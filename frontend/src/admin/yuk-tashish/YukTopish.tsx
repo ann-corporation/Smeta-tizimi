@@ -5,10 +5,14 @@
  * Yuk egasi: kompaniya nomi va STIR tasdig'i (20270220110000). Server hali yangilanmagan bo'lsa shu qator sababi bilan aytiladi.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, Building2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { BadgeCheck, Banknote, CalendarDays, Package } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
+import { Avatar, BoshYuza, NarxKatta, SkeletKartalar, XaritaVaraq, YolChizigi } from '../../umumiy/ui/Yuza';
 import { FmtN } from '../../lib/format';
+import { xaritaQamrov } from '../../lib/logistika/xarita';
+import { UZ_MARKAZ, UZ_ZOOM } from '../../lib/yuk-tashish/geo';
 import { t } from '../../i18n/til';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { moslikBilanTartib, yukMoslik, type Moslik } from '../../lib/yuk-tashish/moslik';
@@ -22,7 +26,6 @@ import { Reyting } from './BahoSorovi';
 import { vaqtMatni } from './vaqt-matni';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
-const KATTA = 'min-h-[52px] w-full rounded-xl px-4 text-[16px] font-semibold disabled:opacity-50';
 const RADIUSLAR = [150, 500, 1500] as const;
 const TOLOV: Readonly<Record<string, string>> = { naqd: 'Naqd', otkazma: 'Bank o‘tkazmasi', ikkalasi: 'Naqd yoki bank o‘tkazmasi' };
 const kun = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : null);
@@ -30,9 +33,10 @@ const kun = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${
 const YANGI_SONIYA = 30;
 const km = (n: number) => String(Math.round(n));
 
-export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif, tez, navbatBor = false }: {
+export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif, tez, navbatBor = false, xaritaJoy }: {
   mashinalar: MashinaQator[]; takliflar: readonly MeningTaklifim[]; oxirgiJoy: { lat: number; lng: number } | null;
   /** Yuk olindi (reys ochiladi). */ onOlindi: () => void; /** Narx yuborildi. */ onTaklif: () => void; /** Liniyada: ro'yxat tez-tez yangilanadi va yangi yuk karta bo'lib chiqadi. */ tez: boolean; /** Server navbat taklifi ekranda — yangi yuk kartasi ustiga chiqmaydi. */ navbatBor?: boolean;
+  /** Xarita chiziladigan joy (sahifa varag'ining tepasi). Berilmasa — o'z xarita va varag'i bilan chiziladi. */ xaritaJoy?: HTMLElement | null;
 }) {
   const [joy, setJoy] = useState<Joy | null>(() => joyEslab() ?? (oxirgiJoy ? { nom: t('Oxirgi turgan joyim'), p: oxirgiJoy, manba: 'qurilma' } : null));
   const [radius, setRadius] = useState<number>(150);
@@ -111,60 +115,63 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
 
   const belgilar: XaritaBelgi[] = [
     ...(joy ? [{ id: 'men', lat: joy.p.lat, lng: joy.p.lng, yorliq: joy.nom, rang: 'mashina' as const }] : []),
-    ...korinadi.filter((y) => y.a_lat != null && y.a_lng != null).map((y) => ({ id: 'y' + y.id, lat: y.a_lat as number, lng: y.a_lng as number, yorliq: y.nom, rang: 'yuk' as const })),
+    ...korinadi.filter((y) => y.a_lat != null && y.a_lng != null).map((y) => ({ id: 'y' + y.id, lat: y.a_lat as number, lng: y.a_lng as number, yorliq: y.nom, rang: 'yuk' as const, ...(y.narx_taklif_qqs_siz != null ? { narx: y.narx_taklif_qqs_siz.toLocaleString('ru-RU') } : {}) })),
   ];
+  /* Yuklar bor — hammasi ko'rinadigan masshtab; hali yo'q — qidiruv joyi. */
+  const qamrov = belgilar.length > 1 ? xaritaQamrov(belgilar, 340, 230) : { markaz: joy?.p ?? UZ_MARKAZ, zoom: joy ? (radius === 150 ? 8 : 6) : UZ_ZOOM };
 
-  return (
-    <section className="flex flex-col gap-3" aria-label={t('Yuk topish')}>
+  const xarita = <TileMap markaz={qamrov.markaz} zoom={Math.min(qamrov.zoom, 11)} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={300} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />;
+  const tarkib = (
+    <section className="flex flex-col gap-4" aria-label={t('Yuk topish')}>
       {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
         ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
-      {joy && <TileMap markaz={joy.p} zoom={radius === 150 ? 8 : 6} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={240} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
       <QidiruvJoyi joy={joy} onJoy={joyTanla} />
       {joy && (
         <>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Qancha uzoqdan')}>
-            {RADIUSLAR.map((r) => <button key={r} type="button" aria-pressed={radius === r} onClick={() => { setRadius(r); setYuklar(null); }} className={`min-h-[44px] rounded-full border px-4 text-[14px] ${radius === r ? 'border-accent bg-accent/10 font-semibold' : 'border-border'}`}>{r === 1500 ? t('Butun O‘zbekiston') : `${r} ${t('km')}`}</button>)}
-            {boshqaTur > 0 && <button type="button" aria-pressed={faqatTur} onClick={() => setFaqatTur(!faqatTur)} className={`min-h-[44px] rounded-full border px-4 text-[14px] ${faqatTur ? 'border-accent bg-accent/10 font-semibold' : 'border-border'}`}>{t('Mashinam turiga mosi')}</button>}
+          <div className="dz-chiplar" role="group" aria-label={t('Qancha uzoqdan')}>
+            {RADIUSLAR.map((r) => <button key={r} type="button" aria-pressed={radius === r} onClick={() => { setRadius(r); setYuklar(null); }} className="dz-chip">{r === 1500 ? t('Butun O‘zbekiston') : `${r} ${t('km')}`}</button>)}
+            {boshqaTur > 0 && <button type="button" aria-pressed={faqatTur} onClick={() => setFaqatTur(!faqatTur)} className="dz-chip">{t('Mashinam turiga mosi')}</button>}
           </div>
           {xato && <div role="alert" className="flex flex-wrap items-center gap-2 text-[14px]">{xabar(xato)}<button type="button" className="fz-btn min-h-[44px]" onClick={() => void yukla()}>{t('Qayta urinish')}</button></div>}
-          {!xato && yuklar == null && <p className="m-0 text-[14px] text-text-mute">{t('Yuklar qidirilmoqda…')}</p>}
-          {yuklar != null && (
-            <h2 className="m-0 text-[17px] font-semibold" data-testid="yuk-soni">{korinadi.length ? t('{n} ta yuk topildi', { n: korinadi.length }) : t('Hozircha bu yerda yuk yo‘q')}</h2>
-          )}
+          {!xato && yuklar == null && <SkeletKartalar matn={t('Yuklar qidirilmoqda…')} />}
+          {yuklar != null && korinadi.length > 0 && <h2 className="dz-sarlavha" data-testid="yuk-soni">{t('{n} ta yuk topildi', { n: korinadi.length })}</h2>}
           {yuklar != null && !korinadi.length && (
-            <div className="flex flex-col gap-2 text-[14px]">
-              <p className="m-0 text-text-mute">{radius < 1500 ? t('Uzoqroqdan qidirib ko‘ring yoki boshqa joyni tanlang.') : t('Butun O‘zbekistonda mashinangizga mos ochiq yuk topilmadi. Yuqoridagi «Liniyadaman» ni yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi (sahifa ochiq tursa).')}</p>
-              {radius < 1500 && <button type="button" className={`${KATTA} border border-border`} onClick={() => { setRadius(1500); setYuklar(null); }}>{t('Butun O‘zbekistondan qidirish')}</button>}
-            </div>
+            <BoshYuza matn={<h2 className="dz-sarlavha" data-testid="yuk-soni">{t('Hozircha bu yerda yuk yo‘q')}</h2>} izoh={radius < 1500 ? t('Uzoqroqdan qidirib ko‘ring yoki boshqa joyni tanlang.') : t('Butun O‘zbekistonda mashinangizga mos ochiq yuk topilmadi. Yuqoridagi «Liniyadaman» ni yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi (sahifa ochiq tursa).')}
+              amal={radius < 1500 ? <button type="button" className="dz-btn dz-btn--yumshoq" onClick={() => { setRadius(1500); setYuklar(null); }}>{t('Butun O‘zbekistondan qidirish')}</button> : undefined} />
           )}
           {korinadi.map((y) => {
             const ega = egalar === 'yoq' ? null : egalar.get(y.id) ?? null;
             const mening = takliflar.find((x) => x.yuk_id === y.id && (x.natija === 'kutilmoqda' || x.natija === 'qarshi'));
             const qatiy = y.narx_rejim === 'qat_iy', d1 = kun(y.sana_dan), d2 = kun(y.sana_gacha);
-            const toliq = [y.nom, y.tonna != null ? `${String(y.tonna).replace('.', ',')} ${t('t')}` : null, y.hajm_m3 != null ? `${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : null, d1 ? (d2 && d2 !== d1 ? `${d1} – ${d2}` : d1) : null].filter(Boolean).join(' · ');
+            const kunlar = d1 ? (d2 && d2 !== d1 ? `${d1} – ${d2}` : d1) : null;
+            const toliq = [y.nom, y.tonna != null ? `${String(y.tonna).replace('.', ',')} ${t('t')}` : null, y.hajm_m3 != null ? `${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : null].filter(Boolean).join(' · ');
             const vaqt = vaqtMatni(taxminiyDaqiqa(y.masofa_km)), kelish = vaqtMatni(taxminiyDaqiqa(y.joydan_km, true));
             return (
-              <article key={y.id} id={'yuk-karta-' + y.id} className="flex flex-col gap-2 rounded-xl border border-border p-3" aria-label={`${y.a_nom ?? '—'} → ${y.b_nom ?? '—'}`}>
-                <h3 className="m-0 break-words text-[16px] font-semibold">{y.a_nom ?? '—'} → {y.b_nom ?? '—'}</h3>
-                <p className="m-0 text-[14px]">{toliq}</p>
-                <p className="m-0 text-[13px] text-text-mute">{t('Yuklash joyigacha')}: {km(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}{y.masofa_km != null ? ` · ${t('Yo‘l')}: ${km(y.masofa_km)} ${t('km')}${vaqt ? ` (${vaqt})` : ''}` : ''}</p>
-                <MoslikBelgi m={y.moslik} />
+              <article key={y.id} id={'yuk-karta-' + y.id} className="dz-karta flex flex-col gap-4" aria-label={`${y.a_nom ?? '—'} → ${y.b_nom ?? '—'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="m-0 min-w-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta kichik qiymat={y.narx_taklif_qqs_siz} izoh={qatiy ? '' : ` · ${t('kelishiladi')}`} /> : <span className="dz-sarlavha">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}</p>
+                  <MoslikBelgi m={y.moslik} />
+                </div>
+                <YolChizigi a={y.a_nom} b={y.b_nom} aIzoh={<>{t('Yuklash joyigacha')}: {km(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={y.masofa_km != null && <>{t('Yo‘l')}: {km(y.masofa_km)} {t('km')}{vaqt ? ` (${vaqt})` : ''}</>} />
+                <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-5 text-text-dim [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:text-text-mute">
+                  <span className="inline-flex items-center gap-1.5"><Package aria-hidden="true" />{toliq}</span>
+                  {kunlar && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" />{kunlar}</span>}
+                  {TOLOV[y.tolov_shakli] && <span className="inline-flex items-center gap-1.5"><Banknote aria-hidden="true" /><span className="sr-only">{t('To‘lov')}: </span>{t(TOLOV[y.tolov_shakli])}</span>}
+                </p>
                 {ega && <EgaQatori e={ega} />}
-                <p className="m-0 text-[18px]">{y.narx_taklif_qqs_siz != null ? <><b><FmtN val={y.narx_taklif_qqs_siz} /></b> <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}{qatiy ? '' : ` · ${t('kelishiladi')}`}</span></> : <span className="text-[14px] text-text-mute">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}
-                  {TOLOV[y.tolov_shakli] && <span className="block text-[13px] text-text-mute">{t('To‘lov')}: {t(TOLOV[y.tolov_shakli])}</span>}</p>
-                {mening && <p className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-[14px]" role="status">{t(TAKLIF_MATN[mening.natija])}{mening.narx_qqs_siz != null && <>: <b><FmtN val={mening.narx_qqs_siz} /></b></>}</p>}
-                {!qatiy && <MoneyInput aria-label={t('Taklif narxi (QQS siz)')} placeholder={t('Sizning narxingiz, so‘m')} value={narx[y.id] ?? ''} onValueChange={(v) => setNarx({ ...narx, [y.id]: v })} className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" />}
-                <button type="button" disabled={band != null || sigimYoq || !y.moslik.mumkin || (qatiy ? y.narx_taklif_qqs_siz == null : !(Number(narx[y.id]) > 0))} onClick={() => void ol(y)} className={`${KATTA} bg-accent text-white`}>{qatiy ? t('Olaman') : mening ? t('Yangi narx yuborish') : t('Narx yuborish')}</button>
+                {mening && <p className="dz-belgi dz-belgi--warn m-0 self-start !whitespace-normal !text-[13px]" role="status">{t(TAKLIF_MATN[mening.natija])}{mening.narx_qqs_siz != null && <>: <b><FmtN val={mening.narx_qqs_siz} /></b></>}</p>}
+                {!qatiy && <MoneyInput aria-label={t('Taklif narxi (QQS siz)')} placeholder={t('Sizning narxingiz, so‘m')} value={narx[y.id] ?? ''} onValueChange={(v) => setNarx({ ...narx, [y.id]: v })} className="dz-maydon" />}
+                <button type="button" disabled={band != null || sigimYoq || !y.moslik.mumkin || (qatiy ? y.narx_taklif_qqs_siz == null : !(Number(narx[y.id]) > 0))} onClick={() => void ol(y)} className="dz-btn dz-btn--keng dz-btn--asosiy">{qatiy ? t('Olaman') : mening ? t('Yangi narx yuborish') : t('Narx yuborish')}</button>
               </article>
             );
           })}
           {korinadi.length > 0 && <>
-            {egalar === 'yoq' && <p className="m-0 text-[12px] text-text-mute">{t('Yuk egasining nomi server yangilangach ko‘rinadi.')}</p>}
-            <p className="m-0 text-[12px] text-text-mute">{t('Vaqt taxminiy: o‘rtacha 40 km/soat.')}</p>
+            {egalar === 'yoq' && <p className="dz-izoh">{t('Yuk egasining nomi server yangilangach ko‘rinadi.')}</p>}
+            <p className="dz-izoh">{t('Vaqt taxminiy: o‘rtacha 40 km/soat.')}</p>
           </>}
         </>
       )}
-      <details className="rounded-xl border border-border px-3 text-[13px]"><summary className="min-h-[44px] cursor-pointer py-3 font-semibold">{t('Qoidalar: to‘lov, bekor qilish, nima ko‘rinadi')}</summary>
+      <details className="dz-ochiladi"><summary>{t('Qoidalar: to‘lov, bekor qilish, nima ko‘rinadi')}</summary>
         <ul className="m-0 flex flex-col gap-2 pb-3 pl-4">
           <li>{t('To‘lov: pulni yuk egasi to‘g‘ridan-to‘g‘ri sizga to‘laydi. QURAI pulni ushlamaydi va kafolat bermaydi.')}</li>
           <li>{t('Bekor qilish: yuk ortilguncha mumkin, sababini tanlaysiz. Jarima yo‘q, lekin bekor qilishlar soni hisobingizda qoladi. Yuk ortilgach bekor qilib bo‘lmaydi.')}</li>
@@ -173,14 +180,15 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
         </ul></details>
     </section>
   );
+  return xaritaJoy === undefined ? <XaritaVaraq xarita={xarita}>{tarkib}</XaritaVaraq> : <>{xaritaJoy && createPortal(xarita, xaritaJoy)}{tarkib}</>;
 }
 
 /** Yuk egasi: kompaniya nomi, tekshirilganmi, bahosi va tugagan reyslari. */
 function EgaQatori({ e }: { e: YukEgasi }) {
   return (
-    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" data-testid="yuk-egasi"><span className="inline-flex items-center gap-1"><Building2 size={14} aria-hidden="true" />{e.nom ?? t('Yuk egasi nomi yo‘q')}</span>
+    <div className="flex items-center gap-3" data-testid="yuk-egasi"><Avatar nom={e.nom} olcham="kichik" /><p className="m-0 flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-[13px] leading-[18px]"><b className="w-full break-words font-semibold">{e.nom ?? t('Yuk egasi nomi yo‘q')}</b>
       {e.stir_tasdiqlangan ? <span className="inline-flex items-center gap-1 text-ok"><BadgeCheck size={14} aria-hidden="true" />{t('Kompaniya tekshirilgan')}</span> : <span className="text-warn">{t('Kompaniya hali tekshirilmagan')}</span>}
-      <Reyting ortacha={e.reyting} reyslar={e.yakunlangan} /></p>
+      <Reyting ortacha={e.reyting} reyslar={e.yakunlangan} /></p></div>
   );
 }
 
@@ -188,11 +196,11 @@ function EgaQatori({ e }: { e: YukEgasi }) {
 export function MoslikBelgi({ m }: { m: Moslik }) {
   const sigim = m.sigim === 'mos' ? t('Sig‘im mos') : m.sigim === 'yetmaydi' ? t('Sig‘im yetmaydi') : t('Sig‘im noma’lum');
   const tur = m.tur === 'boshqa' ? t('Mashina turi boshqa') : m.tur === 'nomalum' ? t('Mashina turi noma’lum') : null;
-  const rang = m.sigim === 'mos' ? 'bg-ok text-white' : m.sigim === 'yetmaydi' ? 'bg-danger text-white' : 'bg-surface-2';
+  const rang = m.sigim === 'mos' ? 'dz-belgi--ok' : m.sigim === 'yetmaydi' ? 'dz-belgi--danger' : '';
   return (
-    <div className="flex flex-wrap gap-1 text-[12px]">
-      <span className={`rounded-full px-2 py-0.5 ${rang}`}>{sigim}</span>
-      {tur && <span className="rounded-full bg-surface-2 px-2 py-0.5">{tur}</span>}
+    <div className="flex flex-wrap gap-1">
+      <span className={`dz-belgi ${rang}`}>{sigim}</span>
+      {tur && <span className="dz-belgi">{tur}</span>}
     </div>
   );
 }

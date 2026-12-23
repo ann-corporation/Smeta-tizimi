@@ -15,6 +15,7 @@ export const TOKENS_RANG = {
     "accent-text": "#5fd6ca",
     "on-accent": "#04211e",
     "accent-soft": "#2ec4b624",
+    "yulduz": "#f0b43c",
     "focus": "#5fd6ca",
     "selection": "#2ec4b640",
     "info": "#86a6ff",
@@ -31,12 +32,12 @@ export const TOKENS_RANG = {
     "kat-ob": "#b9a2f5"
   },
   "light": {
-    "bg": "#f5f4f0",
+    "bg": "#f3f5f6",
     "surface": "#ffffff",
-    "surface-2": "#f1f0eb",
-    "surface-3": "#e7e5de",
-    "border": "#dedbd3",
-    "border-strong": "#8f8a7e",
+    "surface-2": "#eff2f3",
+    "surface-3": "#e4e8ea",
+    "border": "#dfe4e7",
+    "border-strong": "#838e94",
     "text": "#191c1d",
     "text-dim": "#4b5254",
     "text-mute": "#5c6365",
@@ -44,6 +45,7 @@ export const TOKENS_RANG = {
     "accent-text": "#08665f",
     "on-accent": "#ffffff",
     "accent-soft": "#0b7a7214",
+    "yulduz": "#e29a0c",
     "focus": "#0b7a72",
     "selection": "#0b7a7229",
     "info": "#2f54c4",
@@ -61,6 +63,26 @@ export const TOKENS_RANG = {
   }
 } as const;
 export const TOKENS_TIPOGRAFIYA = {
+  "narx": {
+    "size": 36,
+    "line": 40,
+    "weight": 700
+  },
+  "narxKichik": {
+    "size": 22,
+    "line": 26,
+    "weight": 700
+  },
+  "sarlavha": {
+    "size": 17,
+    "line": 23,
+    "weight": 600
+  },
+  "matn": {
+    "size": 15,
+    "line": 21,
+    "weight": 400
+  },
   "display": {
     "size": 26,
     "line": 32,

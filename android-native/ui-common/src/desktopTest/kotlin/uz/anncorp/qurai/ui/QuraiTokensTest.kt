@@ -11,7 +11,7 @@ class QuraiTokensTest {
         assertEquals(0xFFE8ECEA, QuraiTokens.dark.text)
     }
     @Test fun lightMatchesWebGanch() {
-        assertEquals(0xFFF5F4F0, QuraiTokens.light.bg)
+        assertEquals(0xFFF3F5F6, QuraiTokens.light.bg)
         assertEquals(0xFF0B7A72, QuraiTokens.light.accent)
     }
     @Test fun brandMatchesFavicon() { assertEquals(0xFF14213D, QuraiTokens.BRAND_NAVY); assertEquals(0xFFB08D57, QuraiTokens.BRAND_GOLD) }
