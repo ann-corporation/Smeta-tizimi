@@ -8,6 +8,7 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { naryadlarOl } from './t2-naryad';
 import { hrOyOl, hrXodimlarOl } from './t2-hr';
 import { sbAosrV2Ol, sbLabProtokollarOl, SINOV_NATIJA_NOM, SINOV_TURI_NOM } from './t2-ijro';
+import { haqiqiyAkt } from '../lib/aosr-hayot';
 import { murojaatlarOl } from './t2-tomon';
 import { fotoRoyxatOl } from './t2-foto-dalil';
 import { omborHisobot, omborKontekst } from './t2-ombor';
@@ -108,7 +109,8 @@ async function materialOl(kompaniyaId: number, obyektId: number, obyektNom: stri
 async function aosrOl(kompaniyaId: number, obyektId: number): Promise<Manba<AosrYozuv>> {
   const r = await sbAosrV2Ol(kompaniyaId, obyektId);
   if (!r.ok || !massiv(r.qatorlar)) return yoq('АОСР reestri o‘qilmadi');
-  return { ok: true, qatorlar: r.qatorlar.filter((a) => a.holat !== 'bekor').map((a) => ({ sana: a.sana ?? a.tugash_sana, raqam: a.raqam, nom: a.ish_nomi, holat: a.holat })) };
+  // Avtomatik qoralama jurnalga «dalolatnoma» bo'lib kirmaydi (PTO tasdiqlagach o'zi chiqadi).
+  return { ok: true, qatorlar: r.qatorlar.filter(haqiqiyAkt).map((a) => ({ sana: a.sana ?? a.tugash_sana, raqam: a.raqam, nom: a.ish_nomi, holat: a.holat })) };
 }
 async function labOl(kompaniyaId: number, obyektId: number): Promise<Manba<LabYozuv>> {
   const r = await sbLabProtokollarOl(kompaniyaId, obyektId);
