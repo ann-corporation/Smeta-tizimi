@@ -3,6 +3,7 @@
 -- sahifasi, Jarvis va MCP parallel mantiqsiz ishlaydi. t2_ombor_narx_keyin — faqat QQS siz narxning ombor hisobotlari uchun nusxasi.
 --
 --   _t2_haqiqiy_narx_kirim_v1   — ichki yadro: bitta kirimga narx = kuzatuv (+ QQS holati ma'lum bo'lsa narx_keyin). Hamma yo'l shundan o'tadi.
+--   _t2_ombor_narx_keyin_yoz_v1 — ombor domenining ichki yozuvchisi: narx_keyin ga faqat shu funksiya yozadi (audit bilan).
 --   t2_haqiqiy_narx_yoz_v1      — paket kirish nuqtasi (keyin kiritish, 1C/Excel, ESF, shartnoma): 1..200 qator.
 --   t2_haqiqiy_narx_toldir_v1   — eski t2_ombor_narx_keyin qatorlarini kuzatuvga o'tkazish (idempotent, bo'lib-bo'lib; migratsiya o'zi CHAQIRMAYDI).
 --   t2_ombor_prixod_v3, t2_ombor_narx_qoy_v1 — imzosi o'zgarmaydi, endi narxni shu yadro orqali yozadi (boshqa yo'l qolmaydi).
@@ -17,6 +18,24 @@
 
 create unique index if not exists t2_narx_kuzatuv_prixod_bitta_uq
   on public.t2_narx_kuzatuv (kompaniya_id, manba_id) where manba_tur = 'prixod' and holat = 'faol';
+
+-- OMBOR DOMENI: t2_ombor_narx_keyin ning YAGONA yozuvchisi. Narx domeni jadvalga o'zi yozmaydi, shu funksiyani chaqiradi; ombor hisoboti (qoy_v1) ham shundan o'tadi.
+-- Ombor o'z qoidasini o'zi tekshiradi (shu kompaniyaning faol kirimi) va har narxni auditga yozadi. Ruxsat chaqiruvchida tekshirilgan; tashqariga yopiq.
+-- t2_ombor_narx_qoy_v1 bu yerda ishlatilmaydi: u ombor tanlanishini (sklad_id) talab qiladi va o'zi narx yadrosini chaqiradi (aylana chaqiruv).
+create or replace function public._t2_ombor_narx_keyin_yoz_v1(p_actor_id bigint, p_kompaniya_id bigint, p_harakat_id bigint, p_narx numeric)
+returns void
+language plpgsql security definer set search_path to ''
+as $function$
+declare v_sklad bigint;
+begin
+  select h.c11_sklad_id into v_sklad from public.t2_sklad_harakat h
+   where h.id = p_harakat_id and h.kompaniya_id = p_kompaniya_id and h.holat = 'faol' and h.operatsiya = 'prixod';
+  if not found then raise exception 'MOVEMENT_NOT_FOUND' using errcode = 'P0001'; end if;
+  insert into public.t2_ombor_narx_keyin (kompaniya_id, harakat_id, narx, kim) values (p_kompaniya_id, p_harakat_id, p_narx, 'actor:' || p_actor_id::text)
+  on conflict (kompaniya_id, harakat_id) do update set narx = excluded.narx, kim = excluded.kim, yangilandi = pg_catalog.now();
+  perform public.t2_audit_yoz(p_kompaniya_id, 'ombor_narx_qoyildi', 'sklad', null::bigint,
+    pg_catalog.format('sklad_id=%s; harakat_id=%s; narx=%s', v_sklad, p_harakat_id, p_narx), 'actor:' || p_actor_id::text, null);
+end $function$;
 
 -- p_ustiga: 'yoq' — bor narx qoladi (faqat taxminiy narx ishonchlirog'iga almashadi); 'majbur' — tuzatish (qoy_v1).
 create or replace function public._t2_haqiqiy_narx_kirim_v1(
@@ -55,8 +74,7 @@ begin
   if coalesce((v_r ->> 'ok')::boolean, false) is not true then raise exception 'KUZATUV_XATO: %', v_r ->> 'code'; end if;
 
   if v_h.narx is null and p_nds <> 'nomalum' then
-    insert into public.t2_ombor_narx_keyin (kompaniya_id, harakat_id, narx, kim) values (p_kompaniya_id, p_harakat_id, p_narx, 'actor:' || p_actor_id::text)
-    on conflict (kompaniya_id, harakat_id) do update set narx = excluded.narx, kim = excluded.kim, yangilandi = pg_catalog.now();
+    perform public._t2_ombor_narx_keyin_yoz_v1(p_actor_id, p_kompaniya_id, p_harakat_id, p_narx);
   end if;
   return pg_catalog.jsonb_build_object('ok', true, 'id', v_r -> 'id', 'takror', false);
 end $function$;
@@ -159,6 +177,7 @@ end $function$;
 
 -- Eski narxlar (t2_ombor_narx_keyin): manba hujjati, QQS holati va o'z sanasi yozilmagan. Shuning uchun taxminiy + nomalum + izoh. narx_keyin o'zgarmaydi.
 -- p_manba_id berilsa: faqat narxi va birligi shu manbada (t2_narx_manba_qator) haqiqatan bor qatorlar o'tadi; QQS holati MANBADAN olinadi (taxmin emas), ishonch baribir taxminiy.
+-- Narx tengligi tiyingacha, markaziy _t2_pul_yaxlit_v1 bilan solishtiriladi (faqat taqqoslash; saqlanadigan narx o'zgarmaydi).
 -- Takror chaqirish xavfsiz; `qoldi` = 0 bo'lguncha chaqiriladi (bir chaqiruv ko'pi bilan p_limit qator — prod IO uchun).
 create or replace function public.t2_haqiqiy_narx_toldir_v1(p_actor_id bigint, p_kompaniya_id bigint, p_limit integer default 100,
   p_izoh text default '1C davr o''rtacha narxi: nakladnoyning o''z narxi emas', p_manba_id bigint default null)
@@ -181,8 +200,8 @@ begin
     select k.harakat_id, k.narx, k.kim from public.t2_ombor_narx_keyin k
       join public.t2_sklad_harakat h on h.id = k.harakat_id and h.kompaniya_id = k.kompaniya_id and h.holat = 'faol' and h.operatsiya = 'prixod'
      where k.kompaniya_id = p_kompaniya_id and pg_catalog.btrim(coalesce(h.nomi, '')) <> ''
-       and (p_manba_id is null or (pg_catalog.round(k.narx, 2), public.t2_resurs_birlik_kalit(h.birligi)) in (
-         select pg_catalog.round(q.narx, 2), public.t2_resurs_birlik_kalit(q.birlik) from public.t2_narx_manba_qator q where q.manba_id = p_manba_id and q.kompaniya_id = p_kompaniya_id and q.narx is not null))
+       and (p_manba_id is null or (public._t2_pul_yaxlit_v1(k.narx), public.t2_resurs_birlik_kalit(h.birligi)) in (
+         select public._t2_pul_yaxlit_v1(q.narx), public.t2_resurs_birlik_kalit(q.birlik) from public.t2_narx_manba_qator q where q.manba_id = p_manba_id and q.kompaniya_id = p_kompaniya_id and q.narx is not null))
        and not exists (select 1 from public.t2_narx_kuzatuv z where z.kompaniya_id = p_kompaniya_id and z.manba_tur = 'prixod' and z.manba_id = k.harakat_id and z.holat = 'faol')
        and not exists (select 1 from public.t2_narx_kuzatuv z where z.operation_id = pg_catalog.md5('haqiqiy_narx_toldir:' || p_kompaniya_id::text || ':' || k.harakat_id::text)::uuid)
      order by k.harakat_id limit least(greatest(coalesce(p_limit, 100), 1), 500)
@@ -200,8 +219,8 @@ begin
   select count(*) into v_qoldi from public.t2_ombor_narx_keyin k
     join public.t2_sklad_harakat h on h.id = k.harakat_id and h.kompaniya_id = k.kompaniya_id and h.holat = 'faol' and h.operatsiya = 'prixod'
    where k.kompaniya_id = p_kompaniya_id and pg_catalog.btrim(coalesce(h.nomi, '')) <> ''
-       and (p_manba_id is null or (pg_catalog.round(k.narx, 2), public.t2_resurs_birlik_kalit(h.birligi)) in (
-         select pg_catalog.round(q.narx, 2), public.t2_resurs_birlik_kalit(q.birlik) from public.t2_narx_manba_qator q where q.manba_id = p_manba_id and q.kompaniya_id = p_kompaniya_id and q.narx is not null))
+       and (p_manba_id is null or (public._t2_pul_yaxlit_v1(k.narx), public.t2_resurs_birlik_kalit(h.birligi)) in (
+         select public._t2_pul_yaxlit_v1(q.narx), public.t2_resurs_birlik_kalit(q.birlik) from public.t2_narx_manba_qator q where q.manba_id = p_manba_id and q.kompaniya_id = p_kompaniya_id and q.narx is not null))
      and not exists (select 1 from public.t2_narx_kuzatuv z where z.kompaniya_id = p_kompaniya_id and z.manba_tur = 'prixod' and z.manba_id = k.harakat_id and z.holat = 'faol')
      and not exists (select 1 from public.t2_narx_kuzatuv z where z.operation_id = pg_catalog.md5('haqiqiy_narx_toldir:' || p_kompaniya_id::text || ':' || k.harakat_id::text)::uuid);
   return pg_catalog.jsonb_build_object('ok', true, 'yozildi', v_n, 'xato', v_x, 'qoldi', v_qoldi);
@@ -263,13 +282,11 @@ begin
   v_r := public._t2_haqiqiy_narx_kirim_v1(p_kompaniya_id, p_actor_id, pg_catalog.gen_random_uuid(), p_harakat_id, p_narx, 'nomalum', null, 'kuzatilgan',
     pg_catalog.jsonb_build_object('kelib', 'ombor_hisobot'), 'majbur');
   if coalesce((v_r ->> 'ok')::boolean, false) is not true then return v_r; end if;
-  insert into public.t2_ombor_narx_keyin (kompaniya_id, harakat_id, narx, kim) values (p_kompaniya_id, p_harakat_id, p_narx, 'actor:' || p_actor_id::text)
-  on conflict (kompaniya_id, harakat_id) do update set narx = excluded.narx, kim = excluded.kim, yangilandi = pg_catalog.now();
-  perform public.t2_audit_yoz(p_kompaniya_id, 'ombor_narx_qoyildi', 'sklad', null::bigint,
-    pg_catalog.format('sklad_id=%s; harakat_id=%s; narx=%s', p_sklad_id, p_harakat_id, p_narx), 'actor:' || p_actor_id::text, null);
+  perform public._t2_ombor_narx_keyin_yoz_v1(p_actor_id, p_kompaniya_id, p_harakat_id, p_narx);
   return pg_catalog.jsonb_build_object('ok', true, 'harakat_id', p_harakat_id, 'narx', p_narx);
 end $function$;
 
+revoke all on function public._t2_ombor_narx_keyin_yoz_v1(bigint, bigint, bigint, numeric) from public, anon, authenticated, service_role;
 revoke all on function public._t2_haqiqiy_narx_kirim_v1(bigint, bigint, uuid, bigint, numeric, text, numeric, text, jsonb, text) from public, anon, authenticated, service_role;
 revoke all on function public.t2_haqiqiy_narx_yoz_v1(bigint, bigint, uuid, jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public.t2_haqiqiy_narx_toldir_v1(bigint, bigint, integer, text, bigint) from public, anon, authenticated;

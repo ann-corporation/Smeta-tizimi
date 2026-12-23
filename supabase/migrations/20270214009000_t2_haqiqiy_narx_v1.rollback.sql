@@ -78,5 +78,6 @@ END
 $function$;
 
 drop function if exists public._t2_haqiqiy_narx_kirim_v1(bigint, bigint, uuid, bigint, numeric, text, numeric, text, jsonb, text);
+drop function if exists public._t2_ombor_narx_keyin_yoz_v1(bigint, bigint, bigint, numeric);
 drop index if exists public.t2_narx_kuzatuv_prixod_bitta_uq;
 commit;

@@ -48,6 +48,7 @@ const reg = await sql('../migrations/20261013090000_t2_resurs_kategoriya_registr
 await db.exec(extract(reg, 'create or replace function public.t2_resurs_nom_kalit', '$$;'));
 await db.exec(extract(reg, 'create or replace function public.t2_resurs_birlik_kalit', '$$;'));
 await db.exec(extract(await sql('../migrations/20260903050000_t2_actor_azo_tekshir_remove_for_share_p0.sql'), 'create or replace function public.t2_actor_kompaniya_azo_tekshir', 'end $function$;'));
+await db.exec(extract(await sql('../migrations/20270204000900_t2_rahbar_pult_pnl_v1.sql'), 'create or replace function public._t2_pul_yaxlit_v1', '$$;')); // markaziy yaxlitlash - haqiqiy fayldan
 for (const f of ['20270201000100_t2_narx_kuzatuv_v1', '20270107000100_t2_ombor_narx_keyin_v1', '20270201000200_t2_prixod_narx_kuzatuv_v1']) await db.exec(await sql(`../migrations/${f}.sql`));
 // Eski dunyo: 2 kirimga narx bir martalik yo'l bilan qo'yilgan (kuzatuvsiz)
 await db.exec("insert into public.t2_ombor_narx_keyin(kompaniya_id,harakat_id,narx,kim) values (1,7,40000,'actor:10'),(1,8,42000,'actor:10')");
@@ -64,6 +65,8 @@ assert.deepEqual([k.narx, k.xom, k.nds, k.ishonch, k.sana], [1000000, null, 'nds
 assert.deepEqual([k.s.hujjat_raqam, k.s.hujjat_sana, k.s.kelib, k.s.nom, k.s.postavshik, k.s.moslik], ['SF-7', '2026-05-20', 'keyin', 'Sement', 'Alfa', 'tasdiqlangan']);
 [k] = await kuz(2); assert.deepEqual([k.narx, k.xom, k.nds, k.ishonch], [1000000, 1120000, 'nds_bilan', 'taxminiy']);
 assert.equal(await keyin(1), 1000000); assert.equal(await soni('audit_fix', "hodisa='haqiqiy_narx_yozildi'"), 1);
+assert.equal(await soni('audit_fix', "hodisa='ombor_narx_qoyildi'"), 2); // ombor jadvaliga har yozuv ombor domeni yozuvchisidan (auditli) o'tadi
+await assert.rejects(q('select public._t2_ombor_narx_keyin_yoz_v1(10,1,5,10)'), /MOVEMENT_NOT_FOUND/); await assert.rejects(q('select public._t2_ombor_narx_keyin_yoz_v1(10,1,4,10)'), /MOVEMENT_NOT_FOUND/); // begona kompaniya, chiqim
 // Narx dinamikasi shu kuzatuvni ko'radi (parallel mantiqsiz)
 assert.equal(Number((await q("select (public.t2_narx_joriy_v1(1,null,'Sement','tn',null,'2026-06-01') ->> 'narx') n"))[0].n), 1000000);
 assert.equal(await soni('t2_narx_davr', "oy='2026-05-01' and n=2"), 1);
