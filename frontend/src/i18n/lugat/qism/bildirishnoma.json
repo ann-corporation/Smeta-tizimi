@@ -1,4 +1,6 @@
 {
+  "Texnik nazorat qarori chiqdi — navbat sizda": { "ru": "Технадзор принял решение — ваша очередь", "en": "Supervision has decided — it is your turn" },
+  "Sizga texnik nazorat vakolati berildi": { "ru": "Вам переданы полномочия технадзора", "en": "You have been given technical supervision authority" },
   "Yangi qurilmadan kirildi": { "ru": "Выполнен вход с нового устройства", "en": "Signed in from a new device" },
   "Resurs narxi keskin o‘zgardi": { "ru": "Цена ресурса резко изменилась", "en": "A resource price changed sharply" },
   "Hujjat tasdiqingizni kutmoqda": { "ru": "Документ ждёт вашего согласования", "en": "A document awaits your approval" },

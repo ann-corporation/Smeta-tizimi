@@ -15,7 +15,7 @@ export type Kanal = (typeof KANALLAR)[number];
 export const GURUHLAR: Readonly<Record<string, { nom: string; prefikslar: readonly string[] }>> = {
   hujjat: { nom: 'Hujjatlar va xatlar', prefikslar: ['hujjat.'] },
   akt: { nom: 'F-2 va texnadzor', prefikslar: ['akt.', 'tekshiruv.'] },
-  tomon: { nom: 'Taqdim va qarorlar', prefikslar: ['tomon.'] },
+  tomon: { nom: 'Taqdim va qarorlar', prefikslar: ['tomon.', 'nazorat.'] },
   chizma: { nom: 'Chizmalar', prefikslar: ['chizma.'] },
   narx: { nom: 'Narx o‘zgarishi', prefikslar: ['narx.'] },
   bitim: { nom: 'Kafolat, nuqson va topshirish', prefikslar: ['kafolat.', 'nuqson.', 'topshirish.'] },

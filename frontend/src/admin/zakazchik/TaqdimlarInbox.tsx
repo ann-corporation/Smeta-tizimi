@@ -11,8 +11,10 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
-import { izohYoz, taqdimTafsilotOl, taqdimlarOl, taqdimniQaytar, taqdimQarori, type TaqdimQisqa, type TaqdimTafsilot } from '../../api/t2-tomon';
+import { izohYoz, taqdimTafsilotOl, taqdimlarOl, taqdimniQaytar, taqdimQarori, taqdimYubor, type TaqdimQisqa, type TaqdimTafsilot } from '../../api/t2-tomon';
+import { hujjatYoliOl, nazoratQarori, type HujjatYoli as Yol } from '../../api/t2-hujjat-yoli';
 import { t } from '../../i18n/til';
+import { HujjatYoli } from './HujjatYoli';
 import { Bolim, HolatBelgi } from './tomon-ui';
 import { TolovXabarlariKelgan } from './TolovXabarlari';
 import { QatorIzohMuloqot, QatorIzohTugma } from './QatorIzohlari';
@@ -31,25 +33,41 @@ const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_
 
 export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
   const [d, setD] = useState<TaqdimTafsilot | null>(null);
+  // Hujjat yo'li: kim navbatda (server hisoblaydi). null — server hali yangilanmagan: avvalgi ko'rinish.
+  const [yol, setYol] = useState<Yol | null>(null);
   const [izoh, setIzoh] = useState('');
   const [hammasi, setHammasi] = useState(false);
   const [band, setBand] = useState(false);
-  const ol = useCallback(async () => { const r = await taqdimTafsilotOl(kompaniyaId, id); if (r.ok) setD(r.natija); else toast(r.error, 'danger'); }, [kompaniyaId, id]);
-  useEffect(() => { setD(null); setIzoh(''); void ol(); }, [ol]);
+  const ol = useCallback(async () => { const r = await taqdimTafsilotOl(kompaniyaId, id); if (r.ok) setD(r.natija); else toast(r.error, 'danger'); setYol(await hujjatYoliOl(kompaniyaId, id)); }, [kompaniyaId, id]);
+  useEffect(() => { setD(null); setYol(null); setIzoh(''); void ol(); }, [ol]);
+  // Texnik nazorat sababi buyurtmachidan qayta so'ralmaydi: tuzatishga qaytarish izohiga tayyor qo'yiladi (o'zgartirish mumkin).
+  const tayyorIzoh = yol?.navbat.amal === 'yakuniy' && yol.navbat.texnik_qaror !== 'qabul' ? yol.navbat.texnik_izoh ?? '' : '';
+  useEffect(() => { if (tayyorIzoh) setIzoh((x) => x || tayyorIzoh); }, [tayyorIzoh]);
   const aktId = d && d.taqdim.resurs === 'f2' && d.taqdim.manba_jadval === 't2_akt' ? d.taqdim.manba_id : null;
   const qIzoh = useQatorIzohlari(kompaniyaId, aktId, d?.taqdim.aloqa_id);
   const [ochiqQator, setOchiqQator] = useState<number | null>(null);
   if (!d) return <div className="skel h-40 rounded-xl" aria-label={t('Yuklanmoqda…')} />;
   const q = d.taqdim;
   const ochiq = OCHIQ.includes(q.holat);
+  const navbat = yol?.navbat ?? null;
+  const texnikMi = navbat?.amal === 'texnik';
+  /** Qaror tugmalari: navbat ma'lum bo'lsa — faqat navbat menda bo'lganda; aks holda avvalgidek (kelgan va ochiq). */
+  const qarorMumkin = ochiq && (navbat ? texnikMi || navbat.amal === 'yakuniy' : q.kelgan);
+  const texnikRad = navbat?.amal === 'yakuniy' && navbat.texnik_qaror != null && navbat.texnik_qaror !== 'qabul';
+  const yuboruvchi = navbat ? navbat.tomon === 'yuboruvchi' : !q.kelgan;
 
   const qaror = async (qr: 'korilmoqda' | 'qabul' | 'rad' | 'tuzatish') => {
     if ((qr === 'rad' || qr === 'tuzatish') && izoh.trim().length < 3) { toast(t('Rad etish yoki tuzatish so‘rash uchun izoh yozing'), 'danger'); return; }
-    setBand(true); const r = await taqdimQarori(kompaniyaId, q.id, qr, izoh); setBand(false);
+    setBand(true); const r = texnikMi && qr !== 'korilmoqda' ? await nazoratQarori(kompaniyaId, q.id, qr, izoh) : await taqdimQarori(kompaniyaId, q.id, qr, izoh); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
     toast(t('Qaror saqlandi'), 'ok'); setIzoh(''); yangila(); void ol();
   };
   const qaytar = async () => { setBand(true); const r = await taqdimniQaytar(kompaniyaId, q.id, izoh); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { yangila(); void ol(); } };
+  const qaytaYubor = async () => {
+    setBand(true); const r = await taqdimYubor(kompaniyaId, q.aloqa_id, q.resurs, q.manba_id as number, izoh); setBand(false);
+    if (!r.ok) { toast(r.error, 'danger'); return; }
+    toast(t('Hujjat qayta yuborildi'), 'ok'); setIzoh(''); yangila(); void ol();
+  };
   const izohQosh = async () => {
     if (!izoh.trim()) return; setBand(true); const r = await izohYoz(kompaniyaId, { taqdimId: q.id, matn: izoh }); setBand(false);
     if (!r.ok) toast(r.error, 'danger'); else { setIzoh(''); void ol(); }
@@ -80,6 +98,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
         </div>
         {q.taqdim_izoh && <p className="fz-note">{t('Yuboruvchi izohi')}: {q.taqdim_izoh}</p>}
         {q.qaror_izoh && <p className="fz-note fz-note--warn">{t('Qaror izohi')}: {q.qaror_izoh}</p>}
+        {yol && <HujjatYoli yol={yol} />}
         {q.document_id != null && <a className="fz-btn fz-btn--sm self-start" href={hujjatYuklabOlishUrl(q.document_id)}>{t('Hujjat faylini yuklab olish')}</a>}
       </section>
 
@@ -120,13 +139,15 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
         <label className="min-w-[240px] flex-1 text-xs text-text-dim">{t('Izoh')}
           <textarea className={`${inp} mt-1 block h-16 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={t('Izoh yozing (rad etish va tuzatish uchun majburiy)')} /></label>
         <button type="button" className={tugma} disabled={band || !izoh.trim()} onClick={() => void izohQosh()}>{t('Izoh qoldirish')}</button>
-        {q.kelgan && ochiq && q.resurs === 'aosr' && <p className="fz-note w-full">{t('«Qabul qilish» — АОСР «tasdiqlangan» bo‘ladi (qaror o‘zgarmaydi). Kamchilik bo‘lsa — izoh yozib «Tuzatish so‘rash»: pudratchi tuzatib qayta yuboradi.')}</p>}
-        {q.kelgan && ochiq && <>
-          {q.holat === 'yuborilgan' && <button type="button" className={tugma} disabled={band} onClick={() => void qaror('korilmoqda')}>{t('Ko‘rib chiqila boshlandi')}</button>}
-          <button type="button" className={tugmaAsosiy} disabled={band || d.butunlik_ok === false} onClick={() => void qaror('qabul')}>{t('Qabul qilish')}</button>
-          <button type="button" className={tugma} disabled={band} onClick={() => void qaror('tuzatish')}>{t('Tuzatish so‘rash')}</button>
+        {qarorMumkin && !texnikMi && q.resurs === 'aosr' && <p className="fz-note w-full">{t('«Qabul qilish» — АОСР «tasdiqlangan» bo‘ladi (qaror o‘zgarmaydi). Kamchilik bo‘lsa — izoh yozib «Tuzatish so‘rash»: pudratchi tuzatib qayta yuboradi.')}</p>}
+        {qarorMumkin && texnikRad && <p className="fz-note fz-note--warn w-full">{t('Texnik nazorat kamchilik topgani uchun qabul qilib bo‘lmaydi. Uning izohi tayyor yozib qo‘yildi.')}</p>}
+        {qarorMumkin && <>
+          {!texnikMi && q.holat === 'yuborilgan' && <button type="button" className={tugma} disabled={band} onClick={() => void qaror('korilmoqda')}>{t('Ko‘rib chiqila boshlandi')}</button>}
+          <button type="button" className={texnikRad ? tugma : tugmaAsosiy} disabled={band || d.butunlik_ok === false || texnikRad} onClick={() => void qaror('qabul')}>{texnikMi ? t('To‘g‘ri, ma‘qullayman') : t('Qabul qilish')}</button>
+          <button type="button" className={texnikRad ? tugmaAsosiy : tugma} disabled={band} onClick={() => void qaror('tuzatish')}>{t('Tuzatish so‘rash')}</button>
           <button type="button" className={tugma} disabled={band} onClick={() => void qaror('rad')}>{t('Rad etish')}</button></>}
-        {!q.kelgan && q.holat === 'yuborilgan' && <button type="button" className={tugma} disabled={band} onClick={() => void qaytar()}>{t('Qaytarib olish')}</button>}
+        {navbat?.amal === 'tuzat' && q.resurs !== 'aosr' && q.manba_id != null && <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaytaYubor()}>{t('Tuzatdim, qayta yuborish')}</button>}
+        {yuboruvchi && q.holat === 'yuborilgan' && <button type="button" className={tugma} disabled={band} onClick={() => void qaytar()}>{t('Qaytarib olish')}</button>}
       </div>
     </div>
   );

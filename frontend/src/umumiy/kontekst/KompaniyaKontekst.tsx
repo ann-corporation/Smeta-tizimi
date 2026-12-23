@@ -31,6 +31,7 @@ import { boshlangichJoy, shaxsiyBirinchi, shaxsiyYoq } from './shaxsiyTartib';
 import { nashrKontekstOrnat } from '../../lib/imzo/nashr-kontekst';
 import { sozlamaFoydalanuvchi, sozlamaSinxron } from '../../lib/sozlama/foydalanuvchi-sozlama';
 import { appEmbedKompaniya } from '../../lib/app-embed';
+import { KONTEKST_KALITI as KEY } from './joriy-ish-joyi';
 
 export type KompaniyaMavqe = 'zakazchik' | 'pudratchi' | 'loyihachi' | string;
 
@@ -86,7 +87,6 @@ export const useKompaniya = () => useContext(Kontekst);
 /* Kontekst tanlovi ACTOR-ga bog'langan holda saqlanadi (Codex audit P1):
  * bir brauzerni bo'lishgan ikki foydalanuvchi bir-birining tanlovini
  * ko'rmasin. Bitta JSON kalit: { uid, id, global }. */
-const KEY = 't2_kompaniya_kontekst';
 /** Shu sahifa yuklanishida shaxsiy joyni ta'minlash allaqachon so'ralgan foydalanuvchilar (takroriy so'rov/aylanish yo'q). */
 const TAMINLASH_URINILDI = new Set<number>();
 type Saqlangan = { uid: number; id: number | null; global: boolean };
