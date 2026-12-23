@@ -26,6 +26,7 @@ shartnomaSvodIntent, tokenBalansAnswer, tokenIntent, tolovZanjirAnswer, tolovZan
 import { supabaseBaseUrl } from '../supabase-url';
 import { narxDinamikaAnswer, narxDinamikaIntent, type NarxDinamikaIntent } from './narx-dinamika';
 import { yukHolatAnswer, yukHolatIntent } from './logistics';
+import { tannarxAnswer, tannarxIntent, type TannarxIntent } from './real-tannarx';
 
 type Answer = { javob: string; rad?: boolean; dalil?: unknown; sahifalar?: Array<{ yol: string; nom: string }> };
 type LocalCall = { name: JarvisToolName; args: unknown };
@@ -45,7 +46,7 @@ const parsers = {
   narx_dinamika: (q: string) => narxDinamikaIntent(q),
   shartnoma_svod: shartnomaSvodIntent, zakazchik_tolov: zakazchikTolovIntent, tolov_zanjir: tolovZanjirIntent, forma3_royxat: forma3Intent,
   m29_holat: m29Intent, aosr_holat: aosrIntent, kadr_holat: kadrIntent, token_balans: tokenIntent, obyekt_pnl: pnlIntent,
-  yuk_holat: yukHolatIntent,
+  yuk_holat: yukHolatIntent, narx_tannarx: tannarxIntent,
 } satisfies Record<JarvisToolName, (query: string) => unknown>;
 
 export function readToolCall(name: JarvisToolName, query: string, history?: unknown): LocalCall | null {
@@ -76,7 +77,8 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
 
   async function run(call: LocalCall, _modelRequested = false): Promise<Answer | null> {
     const started = Date.now();
-    const signal = AbortSignal.timeout(3500);
+    // Tannarx natijasi keshdan o'qiladi; birinchi marta hisoblanganda sekinroq.
+    const signal = AbortSignal.timeout(call.name === 'narx_tannarx' ? 20_000 : 3500);
     const rpc: JarvisReadRpc = (name, body) => rpcData(env, name, body, signal);
     const rest: JarvisRestRead = async path => {
       const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL!) + '/rest/v1/' + path, { signal, headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY! } });
@@ -126,6 +128,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'token_balans': answer = await tokenBalansAnswer(rpc, scope, men); break;
         case 'obyekt_pnl': answer = await pnlAnswer(rpc, scope, args as NonNullable<ReturnType<typeof pnlIntent>>, men); break;
         case 'narx_dinamika': answer = await narxDinamikaAnswer(rpc, scope, args as NarxDinamikaIntent, men); break;
+        case 'narx_tannarx': answer = await tannarxAnswer(rpc, scope, args as TannarxIntent, men); break;
         case 'yuk_holat': answer = await yukHolatAnswer(rpc, scope, args as NonNullable<ReturnType<typeof yukHolatIntent>>, men); break;
         case 'estimate_total': answer = !visible(call.name) ? denied : await pulJavobi(rpc, {
           actor, kid: company, savol: String(args), tarix: scope.history, obyektId: scope.objectId, ruxsat: categories, text,

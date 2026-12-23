@@ -27,6 +27,7 @@ export const jarvisTools = {
   token_balans: { mode: 'read', description: 'Read the company token balance and plan. Money tool. Query: Token balansi qancha?', permissions: ['company.read'] },
   obyekt_pnl: { mode: 'read', description: 'Read object profit and loss (P&L) from the ledger cache. Boss, admin and accountant only. Query: Obyekt foyda va zarari.', permissions: ['accounting.read'] },
   yuk_holat: { mode: 'read', description: 'Read company cargo (yuk birjasi) and trip status: counts by status, or one cargo trip step by id. No prices, phones or coordinates. Query: Yuklar holati. Yuk #12 holati.', permissions: ['procurement.read'] },
+  narx_tannarx: { mode: 'read', description: 'Read real cost and prices over time: what an object really cost by year, remaining work at current prices, cheaply closed F-2 lines, price history of a resource, supplier prices over 12 months. Query: Obyekt aslida qancha turdi? Qolgan ish bugungi narxda qancha? Beton narxi tarixi.', permissions: ['financial.read'] },
 } as const;
 
 export type JarvisToolName = keyof typeof jarvisTools;

@@ -181,7 +181,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   const writeIntent = f2Write || warehouseIntent;
   const norm = objectScope && so.studio == null && !writeIntent ? readToolCall('norm_reference', savol) : null;
   const local = objectScope && so.studio == null && !writeIntent ? firstReadTool([
-    'narx_dinamika', 'work_usage',
+    'narx_dinamika', 'narx_tannarx', 'work_usage',
     ...(navigatsiyaSorovi(savol) ? [] : ['cumulative'] as const),
     'f2_register', 'warehouse_balance', 'discrepancy',
     ...(norm ? [] : ['material_prices', 'estimate_price', 'catalog_price', 'estimate_row'] as const),
