@@ -84,6 +84,8 @@ const _kalit = (...k: string[]) => (n: unknown) => _obj(n) && k.every((x) => _ar
 export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>) => boolean> = {
   aloqalar: _arr, resurslar: _arr, taqdimlar: _arr, obyektlar: _arr, murojaatlar: _arr, murojaat_turlari: _arr, tolovlar: _arr, tekshiruvlar: _arr, ichki_navbat: _arr,
   aloqa: (n) => _kalit('berilgan', 'olingan', 'hodisalar')(n),
+  // Ikki shakl: taqdim_id bilan — bitta hujjat bosqichlari; usiz — men yuborgan ochiq hujjatlar.
+  yol: (n, p) => (p.taqdim_id != null ? _kalit('bosqichlar')(n) && _obj((n as Record<string, unknown>).navbat) : _kalit('qatorlar')(n)),
   taqdim: (n) => _kalit('qatorlar', 'hodisalar')(n) && _obj((n as Record<string, unknown>).taqdim),
   murojaat: (n) => _kalit('hujjatlar', 'hodisalar')(n) && _obj((n as Record<string, unknown>).murojaat),
   bugun: (n) => _kalit('obyektlar')(n) && _obj((n as Record<string, unknown>).kutayotgan),
