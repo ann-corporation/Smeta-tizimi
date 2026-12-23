@@ -1,0 +1,22 @@
+{
+  "Mehnat muhofazasi instruktaj jurnali": {
+    "ru": "Журнал инструктажей по охране труда",
+    "en": "Safety briefing journal"
+  },
+  "Imzo kutmoqda: {n}": {
+    "ru": "Ждут подписи: {n}",
+    "en": "Awaiting signature: {n}"
+  },
+  "Chiqarilgach o‘zgartirilgan: {n}": {
+    "ru": "Изменены после выпуска: {n}",
+    "en": "Changed after issue: {n}"
+  },
+  "Qo‘lda bekor qilingan nusxa: {n}": {
+    "ru": "Отменённые копии на руках: {n}",
+    "en": "Cancelled copies in circulation: {n}"
+  },
+  "(oxirgi {n} nusxa bo‘yicha)": {
+    "ru": "(по последним {n} копиям)",
+    "en": "(of the last {n} copies)"
+  }
+}

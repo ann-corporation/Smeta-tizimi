@@ -4,6 +4,7 @@ import './hujjat-korinish.css';
 import { Download, Search, X } from 'lucide-react';
 import { hujjatKorinishi, type KorinishQator, type KorinishVaraq } from '../../lib/hujjat-yozuvchi';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import type { NashrMeta } from '../../lib/imzo/nashr';
 
 /**
  * Hujjatni saytda AYNAN hujjatdagiday ko'rish (egasi, 2026-09-25): "hamma hujjatni
@@ -17,7 +18,7 @@ import { downloadBlob } from '../../lib/construction-document-control/export/dow
  */
 const SAHIFA = 400;
 
-export function HujjatKorinish({ bytes, faylNomi, onClose }: { bytes: Uint8Array; faylNomi: string; onClose: () => void }) {
+export function HujjatKorinish({ bytes, faylNomi, onClose, meta }: { bytes: Uint8Array; faylNomi: string; onClose: () => void; /** QR manbasi: ko'rish oynasidan yuklaganda ham fayl yozuvga bog'lanadi. */ meta?: NashrMeta }) {
   const varaqlar = useMemo<KorinishVaraq[]>(() => { try { return hujjatKorinishi(bytes); } catch { return []; } }, [bytes]);
   const [vi, setVi] = useState(0);
   const [qidiruv, setQidiruv] = useState('');
@@ -104,7 +105,7 @@ export function HujjatKorinish({ bytes, faylNomi, onClose }: { bytes: Uint8Array
             <input aria-label={t('Hujjatdan qidirish')} value={qidiruv} onChange={(e) => { setQidiruv(e.target.value); setSahifa(0); }} placeholder={t('Qidirish (kod, nom)…')} />
           </label>
           <label className="hk-check"><input type="checkbox" checked={faqatJami} onChange={(e) => { setFaqatJami(e.target.checked); setSahifa(0); }} /> {t('faqat bo‘lim va jamilar')}</label>
-          <button onClick={() => downloadBlob(bytes, faylNomi)} className="fz-btn fz-btn--sm fz-btn--primary"><Download size={13} /> {t('Excel')}</button>
+          <button onClick={() => downloadBlob(bytes, faylNomi, undefined, meta)} className="fz-btn fz-btn--sm fz-btn--primary"><Download size={13} /> {t('Excel')}</button>
           <button onClick={onClose} aria-label={t('Yopish')} className="fz-btn fz-btn--sm fz-btn--icon"><X size={14} /></button>
         </div>
         <div className="hk-desk">
@@ -140,8 +141,8 @@ export function HujjatKorinish({ bytes, faylNomi, onClose }: { bytes: Uint8Array
 
 /** Ko'rish oynasi holati: `ochish(bytes, nom)` — oynani ochadi; `oyna` — render qilinadigan element. */
 export function useHujjatKorinish() {
-  const [hujjat, setHujjat] = useState<{ bytes: Uint8Array; nom: string } | null>(null);
-  const ochish = useCallback((bytes: Uint8Array, nom: string) => setHujjat({ bytes, nom }), []);
-  const oyna = hujjat ? <HujjatKorinish bytes={hujjat.bytes} faylNomi={hujjat.nom} onClose={() => setHujjat(null)} /> : null;
+  const [hujjat, setHujjat] = useState<{ bytes: Uint8Array; nom: string; meta?: NashrMeta } | null>(null);
+  const ochish = useCallback((bytes: Uint8Array, nom: string, meta?: NashrMeta) => setHujjat({ bytes, nom, meta }), []);
+  const oyna = hujjat ? <HujjatKorinish bytes={hujjat.bytes} faylNomi={hujjat.nom} meta={hujjat.meta} onClose={() => setHujjat(null)} /> : null;
   return { ochish, oyna };
 }

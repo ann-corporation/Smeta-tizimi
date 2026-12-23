@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/f7-bitim",
   "base_sha": "589a4a0860320d45c1d710135fd5abde9ba560c2",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212003900_t2_bitim_eshik_v1.sql",
     "supabase/migrations/20270212003900_t2_bitim_eshik_v1.rollback.sql",
