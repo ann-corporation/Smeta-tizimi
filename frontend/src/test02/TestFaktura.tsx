@@ -23,7 +23,9 @@ import { useKompaniya } from './KompaniyaTanlov';
 
 const kun = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : s || '—');
 const miqdor = (x: { miqdori?: unknown; obyomi?: unknown }) => Number(x.miqdori || x.obyomi);
-const oqi = (f: File) => new Promise<string>((ok, rad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => rad(new Error(t('Faylni o‘qib bo‘lmadi'))); r.readAsDataURL(f); });
+function oqi(f: File): Promise<string> {
+  return new Promise((ok, rad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => rad(new Error(t('Faylni o‘qib bo‘lmadi'))); r.readAsDataURL(f); });
+}
 
 /** Omborga kirim. Har tovar kaliti faktura va qatordan hosil bo'ladi: yarmida uzilsa, qayta bosish faqat qolganini yozadi. */
 export async function omborgaQabul(f: T2Faktura & { id: number }, obyektId: number, sana: string): Promise<{ ok: true } | { ok: false; error: string }> {
