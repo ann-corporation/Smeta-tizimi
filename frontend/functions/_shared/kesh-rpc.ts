@@ -9,6 +9,7 @@ export const KESH_RPC = [
   't2_kesh_bux_pnl_v1',
   't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
   't2_kesh_pul_kechikish_v1', 't2_kesh_pul_material_farq_v1', 't2_kesh_pul_grafik_v1', 't2_kesh_pul_oy_kerak_v1',   // 20270217100000: docs/NAZORAT_2.md
+  't2_kesh_iyerarxiya_v1',   // 20270219100000: docs/IYERARXIYA.md
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
 
@@ -27,13 +28,14 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_pul_material_farq_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_grafik_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_oy_kerak_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_iyerarxiya_v1: 't2_obyekt_jami',   // obyekt ro'yxati bilan bir xil qaror (object.read); loyiha/shartnoma/razdel qavati ruxsati RPC ichida
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
 export const keshAsl = (nom: KeshRpc): string => ASL[nom];
 
 /** Yangi ko'rinish funksiyasi bazada hali yo'q (PostgREST 404 / PGRST202): ekran sababini aytadi, umumiy xato emas. */
 export const keshFunksiyaYoqmi = (nom: KeshRpc, status: number, matn: string): boolean =>
-  nom.startsWith('t2_kesh_pul_') && status === 404 && /PGRST202/.test(matn);
+  (nom.startsWith('t2_kesh_pul_') || nom === 't2_kesh_iyerarxiya_v1') && status === 404 && /PGRST202/.test(matn);
 
 export type KeshArgs =
   | { ok: true; args: Record<string, unknown>; obyektId?: number; kompaniyaId?: number }
@@ -91,7 +93,8 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
     case 't2_kesh_pul_zarar_v1':
     case 't2_kesh_pul_kechikish_v1':
     case 't2_kesh_pul_material_farq_v1':
-    case 't2_kesh_pul_grafik_v1': {
+    case 't2_kesh_pul_grafik_v1':
+    case 't2_kesh_iyerarxiya_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
       return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
     }

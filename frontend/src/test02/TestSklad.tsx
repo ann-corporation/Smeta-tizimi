@@ -19,6 +19,7 @@ import { OmborIshJoyi } from '../components/ombor/OmborIshJoyi';
 import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 
@@ -152,7 +153,7 @@ export default function TestSklad() {
     <Building2 size={15} className="text-text-mute" aria-hidden="true" />
     <select aria-label={t('Obyekt')} value={obyektId ?? ''} disabled={!aktKomp || obyektlarYuklanmoqda} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)} className="min-h-[48px]">
       <option value="">{t('Barcha obyektlar')}</option>
-      {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+      <ObyektOptionlari yordamchi obyektlar={obyektlar} kompaniyaId={aktKomp || null} />
     </select>
   </label>;
   const obyektRangi = useMemo(() => {

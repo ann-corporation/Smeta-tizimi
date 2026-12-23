@@ -1,6 +1,5 @@
 import { t } from '../../i18n/til';
-import { ObyektOptionlari } from '../ui/ObyektOptionlari';
-import { loyihaBoyichaObyektlar } from '../../lib/loyihasiz-obyekt';
+import { IyerarxiyaTanlagich } from '../ui/IyerarxiyaTanlagich';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useKompaniya } from './KompaniyaKontekst';
@@ -551,9 +550,8 @@ export function PTOWorkspaceBar() {
     workspace.setObjectId(id);
   };
 
-  /* Egasi qoidasi: loyihasiz obyekt hech qachon yashirilmaydi — loyiha tanlanganda ham ro'yxatda («Loyihasiz obyektlar» guruhi). */
-  const { loyihali, loyihasiz } = loyihaBoyichaObyektlar(workspace.objects, workspace.scope.projectId);
-  const objects = [...loyihali, ...loyihasiz];
+  /* Tanlagich loyihalar bo'yicha guruhlangan va qidiruvi hamma qavatda ishlaydi: boshqa loyihadagi obyekt ham ko'rinadi (tanlansa loyiha o'zi almashadi). */
+  const objects = workspace.objects;
   const revisions = workspace.scope.sourceDocumentId == null
     ? workspace.revisions
     : workspace.revisions.filter((row) => row.documentId === workspace.scope.sourceDocumentId);
@@ -573,11 +571,8 @@ export function PTOWorkspaceBar() {
         <option value="">Loyiha tanlang</option>
         {workspace.projects.map((row) => <option key={row.id} value={row.id}>{row.nom}</option>)}
       </select>
-      <label className="sr-only" htmlFor="pto-object-select">Obyekt</label>
-      <select id="pto-object-select" aria-label="PTO obyekt" title={nomi(objects, workspace.scope.objectId)} value={workspace.scope.objectId ?? ''} onChange={(event) => obyektTanla(event.target.value ? Number(event.target.value) : null)} disabled={!objects.length} className={`${tanlov} w-[clamp(96px,8.5vw,156px)]`}>
-        <option value="">Obyekt tanlang</option>
-        <ObyektOptionlari obyektlar={objects} kompaniyaId={workspace.companyId} />
-      </select>
+      <IyerarxiyaTanlagich id="pto-object-select" yorliq={t('PTO obyekt')} sarlavha={t('Obyektni tanlang')} bosMatn={t('Obyekt tanlang')} obyektlar={objects} kompaniyaId={workspace.companyId} qiymat={workspace.scope.objectId}
+        onTanla={obyektTanla} bosBolishi eslab={false} disabled={!objects.length} className={mobil ? 'min-h-[44px] w-full py-1 text-[13px]' : 'min-h-[40px] w-[clamp(140px,17vw,300px)] py-0.5 text-xs'} />
       <label className="sr-only" htmlFor="pto-period-select">{t('Oy')}</label>
       <input id="pto-period-select" type="month" aria-label={t('Oy')} title={t('Yagona oy: F2, nakopitelniy va hujjatlar shu oy bilan ishlaydi')} value={workspace.scope.periodId ?? ''} onChange={(event) => workspace.setPeriodId(event.target.value || null)} className={`${tanlov} w-[104px]`} />
       <details className="relative">

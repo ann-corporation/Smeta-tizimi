@@ -47,6 +47,10 @@ import { useJadvalFiltr } from '../../umumiy/jadval-filtr/useJadvalFiltr';
 import { FiltrHolatQatori, UstunFiltrTugma } from '../../umumiy/jadval-filtr/UstunFiltrTugma';
 import { aktUstunlar, BOSQICH_NOMI, reestrUstunlar } from './F2JadvalFiltr';
 import { raqamTozala } from '../../lib/raqam-belgi';
+import { daraxtQur } from '../../lib/obyekt-ierarxiya';
+import { useIyerarxiya } from '../../umumiy/ui/useIyerarxiya';
+import { useJadvalGuruhlari } from '../../umumiy/ui/iyerarxiya-holat';
+import { GuruhQatori } from '../../umumiy/ui/IyerarxiyaRoyxat';
 /** Holat — rang bilan emas, SO'Z bilan (shtamp): tasdiqlangan — muhrlangan, jarayonda — qoralama chizig'i. */
 const BOSQICH_STAMP: Record<F2Bosqich, string> = { tasdiqlangan: 'fz-stamp--ok', jarayonda: 'fz-stamp--warn fz-stamp--draft', rad: 'fz-stamp--danger', bekor: '' };
 
@@ -276,6 +280,10 @@ export default function F2Reestr() {
   const uf = useJadvalFiltr(qatorlar, ustunlar);
   const F = (kalit: string) => <UstunFiltrTugma {...uf.tugma(kalit)} />;
   const korinadi = uf.natija;
+  /* Loyiha › Shartnoma guruhlari (docs/IYERARXIYA.md); ustun saralashi guruh ichida ishlaydi. */
+  const iyerarxiya = useIyerarxiya(kompaniyaId);
+  const daraxt = useMemo(() => daraxtQur(korinadi.map(q => q.obyekt), iyerarxiya), [korinadi, iyerarxiya]);
+  const guruhlar = useJadvalGuruhlari(daraxt, korinadi, q => q.obyekt.id, `f2-reestr:${kompaniyaId ?? '-'}`);
   const korinadiganPortfel = useMemo(() => korinadi.map(q => ({ obyektId: q.obyekt.id })), [korinadi]);
   const korinadiganJami = useMemo(() => {
     let smeta: number | null = null; let tasdiq: Summa = { malum: 0, nomalum: 0, soni: 0 };
@@ -358,7 +366,7 @@ export default function F2Reestr() {
             <th>{t('Oxirgi oy')}{F('oy')}</th><th />
           </tr></thead>
           <tbody>
-            {korinadi.map(q => {
+            {guruhlar.map(g => <Fragment key={g.kalit}><GuruhQatori guruh={g} ustun={10} />{g.ochiq && g.qatorlar.map(q => {
               const o = ochiq.has(q.obyekt.id);
               const fl = fayllar.get(q.obyekt.id);
               const nomi = new Map([...malumot!.faylNomlari, ...(Array.isArray(fl) ? fl : []).map(d => [Number(d.id), d.filename] as const)]);
@@ -371,7 +379,7 @@ export default function F2Reestr() {
                       onClick={e => { e.stopPropagation(); ochYop(q.obyekt.id); }}>{o ? <ChevronDown /> : <ChevronRight />}</button>
                   </td>
                   <td><div className="font-medium text-text">{q.obyekt.nom}</div>
-                    {q.loyiha && <div className="text-[12px] text-text-mute">{q.loyiha}</div>}
+                    {!g.loyiha && q.loyiha && <div className="text-[12px] text-text-mute">{q.loyiha}</div>}
                     {q.ogohlar.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{q.ogohlar.map((g, i) => <span key={i} className="fz-chip fz-chip--warn" style={{ height: 'auto', minHeight: 18, whiteSpace: 'normal', padding: '2px 6px' }}>{ogohMatni(g)}</span>)}</div>}</td>
                   <td>{q.shartnomalar.length ? q.shartnomalar.map(s => <div key={s.id}>№ {raqamTozala(s.raqam)}{s.nom ? ` · ${s.nom}` : ''}
                     <span className="ml-1 text-[12px] text-text-mute">{s.jami_nds_bilan != null ? pulQisqa(s.jami_nds_bilan) : t('summa yo‘q')}</span></div>)
@@ -402,7 +410,7 @@ export default function F2Reestr() {
                   <Link to={tarix} className="fz-btn fz-btn--sm mt-2">{t('Obyektning F2 tarixini ochish')}</Link>
                 </td></tr>}
               </Fragment>;
-            })}
+            })}</Fragment>)}
             {korinadi.length === 0 && qatorlar.length > 0 && <tr><td /><td colSpan={9} className="text-text-mute">{t('Filtr bo‘yicha qator topilmadi.')}</td></tr>}
           </tbody>
           {korinadi.length > 0 && <tfoot><tr className="fz-row-total">
