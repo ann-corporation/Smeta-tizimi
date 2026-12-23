@@ -38,7 +38,7 @@
     <string name="p2_photo_gps_hint">Faqat rasmning o\'zida bo\'lsa olinadi. Sukut bo\'yicha o\'chiq; ilova joylashuvni so\'ramaydi.</string>
     <string name="p2_photo_queue">Navbatga qo\'shish</string>
     <string name="p2_photo_processing">Rasm tayyorlanmoqda…</string>
-    <string name="p2_photo_failed">Rasmni o\'qib bo\'lmadi. Qayta urinib ko\'ring.</string>
+    <string name="p2_photo_failed">Bu rasm ochilmadi, shuning uchun qo\'shilmadi. Qaytadan suratga oling yoki boshqa rasm tanlang.</string>
     <string name="p2_photo_info">%1$d × %2$d · %3$s</string>
     <string name="p2_photo_entry">Foto-dalil</string>
     <string name="p2_photo_pick_title">Smeta qatorini tanlang</string>

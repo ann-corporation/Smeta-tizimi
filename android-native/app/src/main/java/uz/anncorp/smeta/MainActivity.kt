@@ -389,8 +389,8 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
             // Tekshiruv sahifalari ochiq (kirishsiz) sahifa: tizim brauzerida ochiladi.
             val kontekst = androidx.compose.ui.platform.LocalContext.current
             uz.anncorp.smeta.feature.skaner.SkanerScreen(
-                onBack = { nav.popBackStack() }, onOutbox = { nav.navigate(OUTBOX) },
-                onVeb = { url -> runCatching { kontekst.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } },
+                onBack = { nav.popBackStack() }, onOutbox = { nav.navigate(OUTBOX) }, onFoto = { nav.navigate(PICK_PHOTO) },
+                onVeb ={ url -> runCatching { kontekst.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } },
             )
         }
     }

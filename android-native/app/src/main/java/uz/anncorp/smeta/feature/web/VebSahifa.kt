@@ -224,8 +224,9 @@ private class TanlashHolat {
 
 private fun tanlashNatija(code: Int, data: Intent?, kameraFayl: File?, kameraUri: Uri?): Array<Uri>? {
     if (code != Activity.RESULT_OK) return null
-    WebChromeClient.FileChooserParams.parseResult(code, data)?.takeIf { it.isNotEmpty() }?.let { return it }
-    return if (kameraUri != null && kameraFayl != null && kameraFayl.length() > 0) arrayOf(kameraUri) else null
+    // Bir nechta tanlangan rasm `clipData` da keladi (tizimning `parseResult` i uni o'qimasligi mumkin), bittasi `data` da, kamera esa bizning faylga yozadi.
+    val klip = data?.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } }.orEmpty()
+    return VebFayl.natija(klip, data?.data, kameraUri.takeIf { kameraFayl != null && kameraFayl.length() > 0 }).takeIf { it.isNotEmpty() }?.toTypedArray()
 }
 
 private fun jsOyna(context: Context, message: String?, result: JsResult, bekor: Boolean) {
@@ -273,28 +274,53 @@ fun VebSahifaScreen(onBack: () -> Unit, vm: VebSahifaViewModel = hiltViewModel()
         cb?.onReceiveValue(tanlashNatija(res.resultCode, res.data, tanlash.kameraFayl, tanlash.kameraUri))
         tanlash.kameraUri = null; tanlash.kameraFayl = null
     }
-    fun tanlashOch(params: WebChromeClient.FileChooserParams, kamera: Boolean) {
-        var kam: Intent? = null
-        if (kamera) {
-            val f = File(File(context.cacheDir, "webup").apply { mkdirs() }, UUID.randomUUID().toString().take(8) + ".jpg")
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
-            tanlash.kameraUri = uri; tanlash.kameraFayl = f
-            kam = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri).apply { clipData = ClipData.newRawUri("", uri) }
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    /** Sahifa javobsiz qolmasin (aks holda keyingi bosishda tanlash oynasi umuman ochilmaydi); sababi bo'lsa odamga aytiladi. */
+    fun tanlashBekor(sabab: Int?) {
+        tanlash.callback?.onReceiveValue(null); tanlash.callback = null
+        tanlash.kameraUri = null; tanlash.kameraFayl = null
+        sabab?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+    }
+    fun tanlashOch(params: WebChromeClient.FileChooserParams, manba: VebManba) {
+        tanlash.kameraUri = null; tanlash.kameraFayl = null
+        val kopi = params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
+        val intent = when (manba) {
+            VebManba.KAMERA -> {
+                val f = File(File(context.cacheDir, "webup").apply { mkdirs() }, UUID.randomUUID().toString().take(8) + ".jpg")
+                val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
+                tanlash.kameraUri = uri; tanlash.kameraFayl = f
+                Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri).apply { clipData = ClipData.newRawUri("", uri) }
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            VebManba.GALEREYA -> {
+                val req = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                if (kopi) ActivityResultContracts.PickMultipleVisualMedia().createIntent(context, req) else ActivityResultContracts.PickVisualMedia().createIntent(context, req)
+            }
+            VebManba.FAYL -> {
+                val turlar = VebFayl.mimeTurlari(params.acceptTypes.toList())
+                val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(turlar.singleOrNull() ?: "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, kopi)
+                if (turlar.size > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, turlar.toTypedArray())
+                Intent.createChooser(i, context.getString(R.string.web_upload_choose))
+            }
         }
-        val faqatRasm = params.acceptTypes.any { it.startsWith("image/") } && params.acceptTypes.all { it.isBlank() || it.startsWith("image/") }
-        val tanlagich: Intent = if (faqatRasm) {
-            val req = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) ActivityResultContracts.PickMultipleVisualMedia().createIntent(context, req)
-            else ActivityResultContracts.PickVisualMedia().createIntent(context, req)
-        } else params.createIntent()
-        val intent = if (params.isCaptureEnabled && kam != null) kam
-        else Intent.createChooser(tanlagich, context.getString(R.string.web_upload_choose)).also { if (kam != null) it.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(kam)) }
-        runCatching { tanlashLauncher.launch(intent) }.onFailure { tanlash.callback?.onReceiveValue(null); tanlash.callback = null }
+        runCatching { tanlashLauncher.launch(intent) }.onFailure { tanlashBekor(if (manba == VebManba.KAMERA) R.string.foto_kamera_yoq else R.string.web_upload_ilova_yoq) }
     }
     val kameraRuxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { berildi ->
         val p = tanlash.params
-        if (p != null && tanlash.callback != null) tanlashOch(p, kamera = berildi)
+        if (p != null && tanlash.callback != null) { if (berildi) tanlashOch(p, VebManba.KAMERA) else tanlashBekor(R.string.foto_kamera_ruxsat) }
+    }
+    /** Sahifa fayl so'radi: rasm bo'lsa har doim «Kamera / Galereya» tanlovi (saytdagi `capture` faqat kamerani majburlamaydi). */
+    fun tanlashSora(params: WebChromeClient.FileChooserParams) {
+        fun och(m: VebManba) {
+            if (m == VebManba.KAMERA && context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) kameraRuxsat.launch(Manifest.permission.CAMERA)
+            else tanlashOch(params, m)
+        }
+        val manbalar = VebFayl.manbalar(params.acceptTypes.toList(), params.isCaptureEnabled)
+        if (manbalar.size == 1) { och(manbalar[0]); return }
+        val nomlar = manbalar.map { context.getString(when (it) { VebManba.KAMERA -> R.string.qa4_disk_camera; VebManba.GALEREYA -> R.string.qa4_disk_gallery; VebManba.FAYL -> R.string.qa4_disk_file }) }
+        AlertDialog.Builder(context).setTitle(if (VebManba.FAYL in manbalar) R.string.web_upload_choose else R.string.qa2_add_photo)
+            .setItems(nomlar.toTypedArray()) { _, i -> och(manbalar[i]) }
+            .setNegativeButton(R.string.qa4_disk_cancel) { _, _ -> tanlashBekor(null) }
+            .setOnCancelListener { tanlashBekor(null) }.show()
     }
 
     // Veb sessiya cookie'si faqat sayt sahifasi ochiq turganda yashaydi: OXIRGISI yopilganda hammasi tozalanadi.
@@ -362,9 +388,7 @@ fun VebSahifaScreen(onBack: () -> Unit, vm: VebSahifaViewModel = hiltViewModel()
                                     override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                                         tanlash.callback?.onReceiveValue(null)
                                         tanlash.callback = cb; tanlash.params = params
-                                        val rasm = params.acceptTypes.any { it.startsWith("image") } || params.isCaptureEnabled
-                                        if (rasm && ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) kameraRuxsat.launch(Manifest.permission.CAMERA)
-                                        else tanlashOch(params, kamera = rasm)
+                                        tanlashSora(params)
                                         return true
                                     }
                                     // Sayt confirm()/alert() ishlatadi (masalan o'chirish tasdig'i): bularsiz WebView jim «bekor» deb javob beradi.

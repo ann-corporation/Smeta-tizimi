@@ -52,7 +52,9 @@ private fun uploadErrorText(r: ApiResult): String = when {
     r.status == 403 || r.code == "PERMISSION_DENIED" -> "Bu obyektga fayl yuklash uchun ruxsatingiz yo'q."
     r.status == 413 || r.code == "FILE_TOO_LARGE" -> "Fayl juda katta (eng ko'pi 12 MB)."
     r.status == 415 -> "Bu turdagi faylni yuklab bo'lmaydi."
-    else -> "Yuklab bo'lmadi: ${r.code ?: "HTTP ${r.status}"}"
+    r.unauthorized -> "Hisobingizdan chiqib qolgansiz. Qayta kiring va faylni yana yuklang."
+    r.status >= 500 || r.status == 429 -> "Server hozir javob bermadi. Birozdan keyin qayta yuklang."
+    else -> "Server faylni qabul qilmadi. Qayta yuklab ko'ring; takrorlansa shu kodni ayting: ${r.code ?: "HTTP ${r.status}"}"
 }
 
 class EvidenceUploader(private val api: BffApi, private val newId: () -> String = { UUID.randomUUID().toString() }) {
