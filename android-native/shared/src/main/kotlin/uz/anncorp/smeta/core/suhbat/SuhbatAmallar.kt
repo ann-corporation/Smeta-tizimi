@@ -2,6 +2,8 @@ package uz.anncorp.smeta.core.suhbat
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import uz.anncorp.smeta.core.data.BffApi
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -99,3 +101,20 @@ class SuhbatMediaKlient(http: OkHttpClient, private val baseUrl: HttpUrl) : Suhb
 
     companion object { const val MEDIA_API = "/api/suhbat-media" }
 }
+
+/**
+ * Suhbat havolalari — /api/suhbat-bog (sayt `suhbat/bog.ts`), qurilma shlyuzi orqali. To'g'ridan chaqirilmaydi: bu yo'l sayt cookie'sini talab
+ * qiladi va Bearer so'rovga 401 beradi (ilova buni «qurilma uzildi» deb tushunardi). null — havolalar o'qilmadi (shlyuz yo'lni hali ochmagan,
+ * funksiya bazada yo'q, ruxsat yo'q, aloqa yo'q): ro'yxat oddiy ko'rinishda qoladi.
+ */
+suspend fun suhbatBoglari(api: BffApi, kompaniyaId: Long, suhbatlar: List<String>): List<SuhbatBog>? {
+    if (suhbatlar.isEmpty()) return null
+    val r = api.bff("/api/suhbat-bog", "POST", buildJsonObject {
+        put("amal", "royxat"); put("kompaniya_id", kompaniyaId); put("suhbatlar", JsonArray(suhbatlar.take(500).map(::JsonPrimitive)))
+    })
+    val o = r.body as? JsonObject
+    if (!r.ok || (o?.get("ok") as? JsonPrimitive)?.content != "true") return null
+    val boglar = o["boglar"] as? JsonArray ?: return null
+    return runCatching { SUHBAT_JSON.decodeFromJsonElement(ListSerializer(SuhbatBog.serializer()), boglar) }.getOrNull()
+}
+

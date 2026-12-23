@@ -47,6 +47,7 @@ import { onRequestGet as kompaniyaTaklifGet, onRequestPost as kompaniyaTaklifPos
 import { yukTashishAmalmi } from '../../_shared/yuk-tashish';
 import { onRequestGet as grafikGet } from '../grafik';
 import { onRequestGet as imzoGet } from '../imzo';
+import { onRequestPost as suhbatBogPost } from '../suhbat-bog';
 
 // Native Android BFF (P0). Same trust model as api/desktop/bff.ts: verified device Bearer -> server-only cookie -> unchanged
 // middleware + handler. Roles never come from the token; the unchanged middleware derives fresh authority from the database.
@@ -122,9 +123,11 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/grafik': { GET: grafikGet },
   // Native «Imzolarim» / «Imzo nazorati»: FAQAT O'QISH (yolRuxsat: amal=mening|nazorat). Imzo qo'yish va kalit yaratish (POST) qurilmaga ochilmaydi.
   '/api/imzo': { GET: imzoGet },
+  // Native suhbat ro'yxati: suhbat <-> loyiha/shartnoma/obyekt havolalari — FAQAT O'QISH (yolRuxsat: amal=royxat). Bog'lash (`yoz`) saytda.
+  '/api/suhbat-bog': { POST: suhbatBogPost as unknown as PagesFunction<Env> },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik|imzo)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik|imzo|suhbat-bog)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -173,6 +176,8 @@ export const MOBIL_TEKSHIRUV_AMAL: ReadonlySet<string> = new Set(['qaror']);
 export const MOBIL_PAKET_AMAL: ReadonlySet<string> = new Set(['baho', 'yig']);
 /** /api/kirish-taklif is public-by-design (qabul = sign-up without a session): the device may only reach yarat (director creates a phone invite link/code). */
 export const MOBIL_TAKLIF_AMAL: ReadonlySet<string> = new Set(['yarat']);
+/** /api/suhbat-bog: the device only reads the links of its own chats (grouping the chat list); linking a chat (`yoz`) stays web-only. */
+export const MOBIL_SUHBAT_BOG_AMAL: ReadonlySet<string> = new Set(['royxat']);
 const amalRuxsat = (amallar: ReadonlySet<string>, method: string, body: unknown): boolean => {
   if (method !== 'POST') return false;
   try { const o = typeof body === 'string' ? JSON.parse(body) : body; return !!o && typeof o === 'object' && typeof (o as { amal?: unknown }).amal === 'string' && amallar.has((o as { amal: string }).amal); } catch { return false; }
@@ -206,6 +211,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
       /* + PTO hujjat qarzi: FAQAT o'qish; juft belgisi va obyekt nomlari (yozuv) saytda qoladi. */
       || (target.searchParams.get('amal') === 'pto-qarz' && target.searchParams.has('kompaniya_id'))
       || (target.searchParams.get('amal') === 'akt-rekvizit' && target.searchParams.has('kompaniya_id') && target.searchParams.has('akt_id')));
+    case '/api/suhbat-bog': return amalRuxsat(MOBIL_SUHBAT_BOG_AMAL, method, body);
     case '/api/kutilmoqda': return method === 'GET';
     case '/api/qr-holat': return method === 'GET';
     case '/api/grafik': return method === 'GET' && target.searchParams.has('obyekt_id') && !target.searchParams.has('beruvchi_kompaniya_id');

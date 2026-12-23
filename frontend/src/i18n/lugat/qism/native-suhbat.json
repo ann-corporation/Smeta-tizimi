@@ -19,6 +19,7 @@
   "Server qabul qilmadi.": { "ru": "Сервер не принял.", "en": "The server did not accept it." },
   "Uzatilgan": { "ru": "Переслано", "en": "Forwarded" },
   "Xabar juda uzun.": { "ru": "Сообщение слишком длинное.", "en": "The message is too long." },
+  "Veb ko‘rinishda ochish": { "ru": "Открыть в веб-версии", "en": "Open in web view" },
   "ovozsiz": { "ru": "без звука", "en": "muted" },
   "yuborilmadi": { "ru": "не отправлено", "en": "not sent" },
   "yuborilmoqda…": { "ru": "отправляется…", "en": "sending…" }

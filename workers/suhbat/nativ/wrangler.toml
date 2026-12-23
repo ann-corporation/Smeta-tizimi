@@ -1,0 +1,33 @@
+# FAQAT LOKAL SINOV (`wrangler dev --local`). Deploy qilinmaydi: nom alohida, hisob/route yo'q.
+name = "qurai-suhbat-nativ-sinov"
+main = "entry.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "SUHBAT_CHAT"
+class_name = "SuhbatChat"
+
+[[durable_objects.bindings]]
+name = "SUHBAT_USER"
+class_name = "SuhbatUser"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SuhbatChat", "SuhbatUser"]
+
+[[r2_buckets]]
+binding = "R2_CANONICAL"
+bucket_name = "sinov"
+
+# Sinovda chaqirilmaydigan kutubxonalar (frontend node_modules o'rnatilmaydi).
+[alias]
+"fflate" = "./bosh.cjs"
+"@tanstack/react-query" = "./bosh.cjs"
+"react" = "./bosh.cjs"
+"exceljs" = "./bosh.cjs"
+"jspdf" = "./bosh.cjs"
+"jspdf-autotable" = "./bosh.cjs"
+"xlsx-js-style" = "./bosh.cjs"
+"qrcode-generator" = "./bosh.cjs"

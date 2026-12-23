@@ -1,6 +1,8 @@
 package uz.anncorp.smeta.core.suhbat
 
 import kotlinx.serialization.SerialName
+import uz.anncorp.smeta.core.data.HierarchySource
+import uz.anncorp.smeta.core.data.groupOf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -174,3 +176,51 @@ fun suhbatManzili(yol: String): SuhbatManzil? {
 
 internal fun jsonBool(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.booleanOrNull
 internal fun jsonArr(o: JsonObject, k: String) = o[k] as? JsonArray
+
+/* ---------- Bog'langan suhbatlar: LOYIHA › SHARTNOMA › OBYEKT (sayt `qobiq/suhbat-guruh.ts` `suhbatDaraxti`) ---------- */
+
+/** Suhbat havolasi (/api/suhbat-bog `royxat`). Suhbat bittasiga bog'lanadi: loyiha, shartnoma yoki obyekt. */
+@Serializable
+data class SuhbatBog(
+    val suhbat: String,
+    @SerialName("loyiha_id") val loyihaId: Long? = null,
+    @SerialName("shartnoma_id") val shartnomaId: Long? = null,
+    @SerialName("obyekt_id") val obyektId: Long? = null,
+)
+
+/** Bitta guruh: [yol] — nomlar (bog'lanmagan qavat yozilmaydi); [bogsiz] — havolasi yo'q yoki nishoni daraxtda yo'q suhbatlar. */
+data class SuhbatTugun(val kalit: String, val bogsiz: Boolean, val yol: List<String>, val elementlar: List<RoyxatElement>)
+
+/** Saytdagi qoida: obyektdan shartnoma va loyiha, shartnomadan loyiha topiladi; nomdan taxmin yo'q; bog'lanmaganlar oxirida. */
+fun suhbatDaraxti(
+    royxat: List<RoyxatElement>, boglar: List<SuhbatBog>, src: HierarchySource, obyektNomi: Map<Long, String>,
+    loyihasiz: String, shartnomaSoz: String,
+): List<SuhbatTugun> {
+    val loyiha = src.loyihalar.associateBy { it.id }
+    val shartnoma = src.shartnomalar.associateBy { it.id }
+    val obyektlar = obyektNomi.keys + src.obyektLoyiha.keys + src.links.map { it.obyektId }
+    val bog = boglar.associateBy { it.suhbat }
+    val guruhlar = LinkedHashMap<String, Pair<List<String>, MutableList<RoyxatElement>>>()
+    val bogsiz = ArrayList<RoyxatElement>()
+    for (e in royxat) {
+        val b = bog[e.suhbat]
+        val oid = b?.obyektId?.takeIf { it in obyektlar }
+        val (oLid, oSid) = if (oid != null) groupOf(oid, src) else (null to null)
+        val s = (b?.shartnomaId ?: oSid)?.let { shartnoma[it] }
+        val lid = b?.loyihaId ?: oLid ?: s?.loyihaId
+        val l = lid?.let { loyiha[it] }
+        val yol = listOfNotNull(
+            l?.let { it.nom.ifBlank { loyihasiz } },
+            s?.let { x ->
+                val raqam = x.raqam?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("№")) it else "№$it" } ?: "#${x.id}"
+                "$shartnomaSoz $raqam" + (x.nom?.trim()?.takeIf { it.isNotEmpty() }?.let { " $it" } ?: "")
+            },
+            oid?.let { obyektNomi[it] ?: "#$it" },
+        )
+        if (b == null || yol.isEmpty()) { bogsiz.add(e); continue }
+        guruhlar.getOrPut("l:${l?.id ?: "-"}|s:${s?.id ?: "-"}|o:${oid ?: "-"}") { yol to ArrayList() }.second.add(e)
+    }
+    val tartib = guruhlar.map { (k, v) -> SuhbatTugun(k, false, v.first, v.second) }.sortedBy { it.yol.joinToString(" › ").lowercase() }
+    return if (bogsiz.isEmpty()) tartib else tartib + SuhbatTugun("bogsiz", true, emptyList(), bogsiz)
+}
+

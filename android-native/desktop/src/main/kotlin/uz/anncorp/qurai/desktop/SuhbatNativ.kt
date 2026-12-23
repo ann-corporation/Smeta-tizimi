@@ -310,6 +310,10 @@ fun ChatOynaNativ(sv: Services, chatId: String, nom: String, royxat: SuhbatHolat
         chatId, nom, royxat.holat, nazoratTil(), sv.suhbatIchi, sv.suhbatMedia, sv.suhbatNavbat, if (sv.demo) null else sv.push.hodisa, onlayn,
         SuhbatPlatforma({ b, px -> runCatching { rasmOch(b, px) }.getOrNull() }, { n, _, b -> runCatching { saveAndOpen(n, b) }.isSuccess }),
         onOrqaga, royxat.yangila, onKarta, biriktirish = listOf(st("Rasm") to { tanla(true) }, st("Fayl") to { tanla(false) }), tick = tick,
+        onVeb = {
+            val bilet = uz.anncorp.smeta.core.suhbat.SuhbatYol.bilet(chatId); val veb = uz.anncorp.smeta.core.suhbat.SuhbatYol.veb(chatId)
+            if (bilet != null && veb != null) scope.launch { openWebSigned(sv, bilet, veb) }
+        },
     )
 }
 

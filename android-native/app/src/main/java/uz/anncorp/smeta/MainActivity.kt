@@ -235,6 +235,8 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
             uz.anncorp.smeta.feature.suhbat.SuhbatScreen(
                 e.arguments?.getString("id").orEmpty(), e.arguments?.getString("nom").orEmpty(), e.arguments?.getBoolean("yangi") == true, onBack = { nav.popBackStack() },
                 onChat = { id, nom -> nav.navigate("suhbat?id=$id&nom=${Uri.encode(nom)}") }, onObyekt = { nav.navigate("object/$it") }, onBitim = null,
+                // «Veb ko‘rinishda ochish»: `vebOch` suhbat yo‘lini ilova ekraniga buradi, shuning uchun veb marshrutiga to‘g‘ridan.
+                onVeb = { yol, nom -> nav.navigate("veb?yol=${Uri.encode(yol)}&nom=${Uri.encode(nom)}") },
                 onKarta = { k ->
                     val (yol, marshrut) = uz.anncorp.smeta.feature.suhbat.suhbatKartaYoli(k)
                     if (yol != null) vebOch(yol, uz.anncorp.smeta.core.suhbat.KartaKorinish.turi(k.jadval)) else marshrut?.let { nav.navigate(it) }

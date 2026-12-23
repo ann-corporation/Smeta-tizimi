@@ -80,11 +80,19 @@ class SuhbatEkranRasmTest {
         override suspend fun ol(suhbat: String, seq: Long): SuhbatNatija<ByteArray> = SuhbatNatija.Tayyor(surat())
     }
 
-    private val api = java.lang.reflect.Proxy.newProxyInstance(BffApi::class.java.classLoader, arrayOf(BffApi::class.java)) { _, _, a ->
-        @Suppress("UNCHECKED_CAST")
-        (a.last() as kotlin.coroutines.Continuation<ApiResult>).context.let { ApiResult(503, null) }
+    private fun j(s: String) = kotlinx.serialization.json.Json.parseToJsonElement(s)
+
+    /** [boglangan]=false: havolalar o'qilmaydi (eski server) -> oddiy bo'limlar; true: saytdagidek loyiha › shartnoma › obyekt guruhlari. */
+    private fun soxtaApi(boglangan: Boolean) = java.lang.reflect.Proxy.newProxyInstance(BffApi::class.java.classLoader, arrayOf(BffApi::class.java)) { _, _, a ->
+        when {
+            !boglangan -> ApiResult(503, null)
+            a[0] == "/api/suhbat-bog" -> ApiResult(200, j("""{"ok":true,"boglar":[{"suhbat":"dm-1-3","loyiha_id":null,"shartnoma_id":null,"obyekt_id":3},{"suhbat":"g-00000000-0000-0000-0000-000000000001","loyiha_id":null,"shartnoma_id":10,"obyekt_id":null}]}"""))
+            a[0] == "/api/kesh" -> ApiResult(200, j("""{"ok":true,"natija":{"ok":true,"loyihalar":[{"id":1,"nom":"Navoiy bog‘i","holat":"faol"}],"shartnomalar":[{"id":10,"nom":"Bosh pudrat","raqam":"17","loyiha_id":1}],"obyektlar":[{"id":3,"loyiha_id":1,"shartnoma_id":10}],"razdellar":{}}}"""))
+            else -> ApiResult(503, null)
+        }
     } as BffApi
 
+    private val api = soxtaApi(false)
     private val guruh = "g-00000000-0000-0000-0000-000000000001"
     private val holat = SuhbatRoyxatHolat(
         men = 1,
@@ -130,6 +138,11 @@ class SuhbatEkranRasmTest {
                         SuhbatOynaEkran("dm-1-2", "Aziz Karimov", holat, lang, klient(), media, navbat, null, true, platforma, null, {}, {})
                     }
                 }
+            }
+        }
+        for ((dark, lang) in listOf(false to Lang.Uz, true to Lang.Ru)) {
+            yoz(dir, "telefon-boglangan-${if (dark) "dark" else "light"}-${lang.code}", 390, 844, dark) {
+                SuhbatRoyxatEkran(holat, QSuhbatHolat.Tayyor, lang, navbat, klient(), true, soxtaApi(true), 7L, listOf(BoshObyekt(3, "Maktab, 2-blok")), { _, _ -> }, { _, _ -> }, {}, onBitim = {}, onYangi = {})
             }
         }
         // Offline: a message that did not go out stays with «retry».

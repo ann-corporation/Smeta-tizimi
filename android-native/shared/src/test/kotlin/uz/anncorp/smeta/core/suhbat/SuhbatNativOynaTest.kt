@@ -145,4 +145,38 @@ class SuhbatNativOynaTest {
         assertTrue(m.yukla("dm-1-2", "u", SuhbatFayl("a", "x/y", byteArrayOf(1)), null, null) is SuhbatNatija.Xato)
         s.shutdown()
     }
+
+    @Test fun boglanganSuhbatlarLoyihaShartnomaObyektBoyicha() {
+        fun e(id: String) = RoyxatElement(id, "dm")
+        val src = uz.anncorp.smeta.core.data.HierarchySource(
+            listOf(uz.anncorp.smeta.core.data.HLoyiha(1, "Bog'", null)),
+            listOf(uz.anncorp.smeta.core.data.HShartnoma(10, "Pudrat", "17", 1)),
+            listOf(uz.anncorp.smeta.core.data.HLink(3, 10)), mapOf(3L to 1L), emptyMap(),
+        )
+        val g = suhbatDaraxti(
+            listOf(e("dm-1-2"), e("dm-1-3"), e("dm-1-4"), e("dm-1-5")),
+            listOf(SuhbatBog("dm-1-3", obyektId = 3), SuhbatBog("dm-1-4", loyihaId = 1), SuhbatBog("dm-1-5", obyektId = 99)),
+            src, mapOf(3L to "Maktab"), "Loyihasiz", "Shartnoma",
+        )
+        assertEquals(listOf(listOf("Bog'"), listOf("Bog'", "Shartnoma №17 Pudrat", "Maktab"), emptyList<String>()), g.map { it.yol })
+        // havolasi yo'q va nishoni daraxtda yo'q — «Bog'lanmagan», oxirida, hech biri yo'qolmaydi
+        assertEquals(listOf("dm-1-2", "dm-1-5"), g.last().elementlar.map { it.suhbat })
+        assertTrue(g.last().bogsiz)
+    }
+
+    @Test fun havolalarFaqatToliqJavobdanOlinadi() = kotlinx.coroutines.runBlocking {
+        fun api(status: Int, body: String) = object : uz.anncorp.smeta.core.data.BffApi {
+            override suspend fun bff(path: String, method: String, body_: kotlinx.serialization.json.JsonElement?, etag: String?) =
+                uz.anncorp.smeta.core.data.ApiResult(status, kotlinx.serialization.json.Json.parseToJsonElement(body))
+            override suspend fun upload(companyId: Long, obyektId: Long, body: okhttp3.RequestBody) = uz.anncorp.smeta.core.data.ApiResult(404, null)
+        }
+        assertEquals(null, suhbatBoglari(api(200, """{"ok":true}"""), 7, listOf("dm-1-2")))
+        assertEquals(null, suhbatBoglari(api(400, """{"ok":false,"code":"TARGET_INVALID"}"""), 7, listOf("dm-1-2")))
+        assertEquals(emptyList<SuhbatBog>(), suhbatBoglari(api(200, """{"ok":true,"boglar":[]}"""), 7, listOf("dm-1-2")))
+    }
+
+    @Test fun oqildiFreymiAjratiladi() {
+        assertEquals(PushFreym.Kursor("dm-1-2", 2, 9), pushFreym("""{"t":"kursor","suhbat":"dm-1-2","u":2,"seq":9}"""))
+        assertEquals(null, pushFreym("""{"t":"kursor","suhbat":"dm-1-2"}"""))
+    }
 }

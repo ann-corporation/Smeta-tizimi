@@ -57,6 +57,10 @@ import uz.anncorp.smeta.core.data.toggleKey
 import uz.anncorp.smeta.core.i18n.Lang
 import uz.anncorp.smeta.core.nazorat.NMatn
 import uz.anncorp.smeta.core.suhbat.BoshObyekt
+import uz.anncorp.smeta.core.suhbat.RoyxatElement
+import uz.anncorp.smeta.core.suhbat.SuhbatBog
+import uz.anncorp.smeta.core.suhbat.suhbatBoglari
+import uz.anncorp.smeta.core.suhbat.suhbatDaraxti
 import uz.anncorp.smeta.core.suhbat.RoyxatBolim
 import uz.anncorp.smeta.core.suhbat.SuhbatBolimlar
 import uz.anncorp.smeta.core.suhbat.SuhbatNatija
@@ -72,7 +76,8 @@ import uz.anncorp.smeta.core.suhbat.sozla
 /*
  * Suhbatlar ro'yxati (Android va Windows bitta manba): qidiruv, «Qadalganlar», «Obyektlar» (loyiha → shartnoma → obyekt, saytdagi Bosh kabi),
  * kompaniya guruhlari va shaxsiy yozishmalar, arxiv, qoralama va yuborilmagan belgisi. Suhbatni bosib turish — qadash / ovozsiz / arxiv.
- * Suhbat ↔ obyekt bog'lanishi serverda yo'q, shuning uchun daraxt obyekt sahifasini ochadi, suhbatlar o'z bo'limida.
+ * Bog'langan suhbatlar bo'lsa (saytdagi `SuhbatDaraxt`): qadalganlardan keyin suhbatlar «loyiha › shartnoma › obyekt» guruhlarida, qolganlari
+ * «Bog‘lanmagan»da. To'liq daraxt faqat kamida bitta bog'lanish bo'lsa o'qiladi. Havolalar o'qilmasa — avvalgi bo'limlar va obyektlar daraxti.
  */
 
 @Composable
@@ -91,13 +96,21 @@ fun SuhbatRoyxatEkran(
     var obyektOchiq by remember(kompaniyaId) { mutableStateOf(false) }
     var ochiqGuruhlar by remember(kompaniyaId) { mutableStateOf<Set<String>>(emptySet()) }
     var src by remember(kompaniyaId) { mutableStateOf<HierarchySource?>(null) }
+    var boglar by remember(kompaniyaId) { mutableStateOf<List<SuhbatBog>?>(null) }
+    var yopiqYollar by remember(kompaniyaId) { mutableStateOf<Set<String>>(emptySet()) }
     var menyu by remember { mutableStateOf<String?>(null) }
     var xato by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(navbat) { navbat.yukla() }
-    LaunchedEffect(kompaniyaId, obyektOchiq, onlayn) {
+    val idlar = holat.royxat.map { it.suhbat }.sorted()
+    LaunchedEffect(kompaniyaId, idlar.joinToString(","), onlayn) {
         val cid = kompaniyaId ?: return@LaunchedEffect
-        if (obyektOchiq && src == null) src = parseHierarchyBody(fetchIyerarxiya(api, cid).body)
+        if (onlayn) boglar = suhbatBoglari(api, cid, idlar)
+    }
+    val boglangan = !boglar.isNullOrEmpty()
+    LaunchedEffect(kompaniyaId, obyektOchiq, boglangan, onlayn) {
+        val cid = kompaniyaId ?: return@LaunchedEffect
+        if ((obyektOchiq || boglangan) && src == null) src = parseHierarchyBody(fetchIyerarxiya(api, cid).body)
     }
 
     val nomalum = t("Suhbat")
@@ -112,7 +125,15 @@ fun SuhbatRoyxatEkran(
         val d = buildObjectTree(barg, src, TreeFilter(soz))
         if (!obyektOchiq && !qidiruv) emptyList() else flattenTree(d, ochiqGuruhlar, forceOpen = qidiruv)
     }
-    val daraxtBor = !arxivda && obyektlar.isNotEmpty() && (!qidiruv || daraxtQatorlari.isNotEmpty())
+    val loyihasiz = t("Loyihasiz")
+    val shartnomaSoz = t("Shartnoma")
+    val yollar = remember(guruhlar, boglar, src, obyektlar, arxivda) {
+        val s = src
+        val b = boglar
+        if (arxivda || s == null || b.isNullOrEmpty()) emptyList()
+        else suhbatDaraxti(guruhlar.filter { it.bolim != RoyxatBolim.QADALGAN }.flatMap { it.elementlar }, b, s, obyektlar.associate { it.id to it.nom }, loyihasiz, shartnomaSoz)
+    }
+    val daraxtBor = yollar.isEmpty() && !arxivda && obyektlar.isNotEmpty() && (!qidiruv || daraxtQatorlari.isNotEmpty())
 
     Column(modifier.fillMaxSize().background(c.bg)) {
         Column(Modifier.fillMaxWidth().background(c.surface).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -130,16 +151,19 @@ fun SuhbatRoyxatEkran(
         if (natija == QSuhbatHolat.Yopiq) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { QNote(t("Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.")) }
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             if (arxivda) item(key = "_arxivdan") { Sarlavha("← " + t("Arxivdan qaytish"), null) { arxivda = false } }
-            fun chatlar(bolim: RoyxatBolim, nomi: String) {
-                val g = guruhlar.firstOrNull { it.bolim == bolim } ?: return
-                item(key = "_b" + bolim.name) { Sarlavha(t(nomi), null, null) }
-                items(g.elementlar, key = { "c:" + it.suhbat }) { e ->
+            fun qatorChiz(elementlar: List<RoyxatElement>) {
+                items(elementlar, key = { "c:" + it.suhbat }) { e ->
                     val q = qatorlar[e.suhbat] ?: return@items
                     ChatQator(
                         q, t, holat.sozlama[e.suhbat] ?: SuhbatSozlama(), xotira.qoralama[e.suhbat], xotira.navbat.any { it.suhbat == e.suhbat && it.xato != null },
                         e.suhbat == tanlangan, onUzoq = { menyu = e.suhbat; xato = null },
                     ) { onChat(e.suhbat, q.nom) }
                 }
+            }
+            fun chatlar(bolim: RoyxatBolim, nomi: String) {
+                val g = guruhlar.firstOrNull { it.bolim == bolim } ?: return
+                item(key = "_b" + bolim.name) { Sarlavha(t(nomi), null, null) }
+                qatorChiz(g.elementlar)
             }
             chatlar(RoyxatBolim.QADALGAN, "Qadalganlar")
             if (daraxtBor) {
@@ -168,8 +192,18 @@ fun SuhbatRoyxatEkran(
                     }
                 }
             }
-            chatlar(RoyxatBolim.KOMPANIYA, "Kompaniya guruhlari")
-            chatlar(RoyxatBolim.SHAXSIY, "Shaxsiy yozishmalar")
+            if (yollar.isEmpty()) {
+                chatlar(RoyxatBolim.KOMPANIYA, "Kompaniya guruhlari")
+                chatlar(RoyxatBolim.SHAXSIY, "Shaxsiy yozishmalar")
+            } else yollar.forEach { g ->
+                val ochiq = qidiruv || g.kalit !in yopiqYollar
+                item(key = "_y" + g.kalit) {
+                    Sarlavha((if (g.bogsiz) t("Bog‘lanmagan") else g.yol.joinToString(" › ")) + " (${g.elementlar.size})", ochiq) {
+                        yopiqYollar = if (g.kalit in yopiqYollar) yopiqYollar - g.kalit else yopiqYollar + g.kalit
+                    }
+                }
+                if (ochiq) qatorChiz(g.elementlar)
+            }
             if (guruhlar.isEmpty() && natija != QSuhbatHolat.Yopiq) item(key = "_bosh") {
                 Text(
                     t(if (natija == QSuhbatHolat.Yuklanmoqda) "Yuklanmoqda…" else if (qidiruv) "Hech narsa topilmadi." else "Hali suhbat yo‘q. Yangi suhbat boshlang."),

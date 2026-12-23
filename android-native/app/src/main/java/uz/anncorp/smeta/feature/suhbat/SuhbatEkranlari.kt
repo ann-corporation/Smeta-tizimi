@@ -131,7 +131,7 @@ private fun lang(code: String?): Lang = Lang.entries.firstOrNull { it.code == co
 @Composable
 fun SuhbatScreen(
     id: String, nom: String, yangi: Boolean, onBack: () -> Unit, onChat: (String, String) -> Unit, onObyekt: (Long) -> Unit,
-    onBitim: (() -> Unit)?, onKarta: (SuhbatKarta) -> Unit, vm: SuhbatEkranViewModel = hiltViewModel(), royxatVm: SuhbatRoyxatViewModel = hiltViewModel(),
+    onBitim: (() -> Unit)?, onKarta: (SuhbatKarta) -> Unit, onVeb: (yol: String, nom: String) -> Unit, vm: SuhbatEkranViewModel = hiltViewModel(), royxatVm: SuhbatRoyxatViewModel = hiltViewModel(),
 ) {
     val ctx = LocalContext.current
     val til = lang(ctx.til)
@@ -153,7 +153,7 @@ fun SuhbatScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         if (suhbatIdYaroqli(id)) {
-            Oyna(id, nom, holat, til, vm, onBack, royxatVm::yangila, onKarta)
+            Oyna(id, nom, holat, til, vm, onBack, royxatVm::yangila, onKarta, onVeb)
         } else {
             QSahifaSarlavha(SiteI18n.t("Suhbatlar", til), onBack, orqagaMatn = SiteI18n.t("Orqaga", til))
             SuhbatRoyxatEkran(
@@ -168,7 +168,7 @@ fun SuhbatScreen(
 @Composable
 private fun Oyna(
     id: String, nomBerilgan: String, holat: uz.anncorp.smeta.core.suhbat.SuhbatRoyxatHolat, til: Lang, vm: SuhbatEkranViewModel, onBack: () -> Unit,
-    onYangila: () -> Unit, onKarta: (SuhbatKarta) -> Unit,
+    onYangila: () -> Unit, onKarta: (SuhbatKarta) -> Unit, onVeb: (yol: String, nom: String) -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -204,6 +204,7 @@ private fun Oyna(
         id, nom, holat, til, vm.klient, vm.media, vm.navbat, if (vm.demo) null else vm.push.hodisa, onlayn = true,
         platforma = remember { SuhbatPlatforma({ b, px -> runCatching { rasmOch(b, px)?.asImageBitmap() }.getOrNull() }, { n, m, b -> faylKorsat(ctx, n, m, b) }) },
         onOrqaga = onBack, onRoyxatYangila = onYangila, onKarta = onKarta, biriktirish = biriktirish,
+        onVeb = { uz.anncorp.smeta.core.suhbat.SuhbatYol.bilet(id)?.let { onVeb(it, nom) } },
     )
 }
 

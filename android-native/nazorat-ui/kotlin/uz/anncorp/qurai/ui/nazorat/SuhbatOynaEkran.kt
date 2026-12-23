@@ -198,12 +198,14 @@ fun SuhbatOynaEkran(
     chatId: String, nom: String, royxat: SuhbatRoyxatHolat, lang: Lang, klient: SuhbatXabarKlient, media: SuhbatMediaYol, navbat: SuhbatNavbat,
     push: Flow<PushHodisa>?, onlayn: Boolean, platforma: SuhbatPlatforma, onOrqaga: (() -> Unit)?, onRoyxatYangila: () -> Unit,
     onKarta: (SuhbatKarta) -> Unit, modifier: Modifier = Modifier, biriktirish: List<Pair<String, () -> Unit>> = emptyList(), tick: Int = 0,
+    onVeb: (() -> Unit)? = null,
 ) {
     val t = remember(lang) { NMatn(lang) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var h by remember(chatId) { mutableStateOf(SuhbatOynaHolat(chatId)) }
     var yuk by remember(chatId) { mutableStateOf(QSuhbatHolat.Yuklanmoqda) }
+    var kirishKerak by remember(chatId) { mutableStateOf(false) }
     var matn by remember(chatId) { mutableStateOf(navbat.qoralama(chatId)) }
     var javobSeq by remember(chatId) { mutableStateOf<Long?>(null) }
     var qayta by remember(chatId) { mutableIntStateOf(0) }
@@ -221,6 +223,7 @@ fun SuhbatOynaEkran(
     LaunchedEffect(chatId, qayta, tick) {
         val r = klient.tarix(chatId, null)
         yuk = natijaHolati(r)
+        kirishKerak = r is SuhbatNatija.Xato && r.status == 401
         if (r !is SuhbatNatija.Tayyor) return@LaunchedEffect
         h = SuhbatOynaMantiq.tarixKeldi(h, r.qiymat, eski = false)
         kartalar.clear()
@@ -236,7 +239,10 @@ fun SuhbatOynaEkran(
         while (navbat.kutilayotgan(chatId).any { it.xato == null || it.xato == SuhbatNavbat.TARMOQ }) { delay(15_000); navbat.hammasiniYubor() }
     }
     LaunchedEffect(chatId, push) {
-        push?.collect { e -> if ((e is PushHodisa.Xabar && e.suhbat == chatId) || e is PushHodisa.Qayta) qayta++ }
+        push?.collect { e ->
+            if (e is PushHodisa.Kursor && e.suhbat == chatId) kursorlar[e.u] = maxOf(kursorlar[e.u] ?: 0L, e.seq)
+            if ((e is PushHodisa.Xabar && e.suhbat == chatId) || e is PushHodisa.Qayta) qayta++
+        }
     }
     LaunchedEffect(chatId) {
         navbat.yuborildi.collect { x -> if (x.suhbat == chatId) { h = SuhbatOynaMantiq.qabulQilindi(h, x); onRoyxatYangila() } }
@@ -288,6 +294,7 @@ fun SuhbatOynaEkran(
     }
 
     val izoh = ogoh ?: when {
+        kirishKerak -> t("Tizimga qayta kiring.")
         !onlayn -> t("Aloqa yo‘q")
         guruh -> t("Guruh")
         else -> element?.hamroh?.let { royxat.profillar[it.toString()]?.username }?.let { "@$it" }
@@ -345,7 +352,7 @@ fun SuhbatOynaEkran(
     }
 
     if (menyu) SuhbatMenyu(
-        chatId, royxat.sozlama[chatId] ?: SuhbatSozlama(), element?.hamroh?.takeIf { !guruh }, klient, onlayn, t, onRoyxatYangila,
+        chatId, royxat.sozlama[chatId] ?: SuhbatSozlama(), element?.hamroh?.takeIf { !guruh }, klient, onlayn, t, onRoyxatYangila, onVeb,
     ) { menyu = false }
 }
 
@@ -400,7 +407,7 @@ fun SuhbatKartaUi(havola: KartaHavola, k: SuhbatKarta?, xato: Boolean, t: NMatn,
 /** «⋯»: qadash / ovozsiz / arxiv; 1:1 da kontakt va blok. Faqat onlayn; server tasdiqlagandan keyin ko'rinadi. */
 @Composable
 private fun SuhbatMenyu(
-    chatId: String, s: SuhbatSozlama, hamroh: Long?, klient: SuhbatXabarKlient, onlayn: Boolean, t: NMatn, onYangila: () -> Unit, onYop: () -> Unit,
+    chatId: String, s: SuhbatSozlama, hamroh: Long?, klient: SuhbatXabarKlient, onlayn: Boolean, t: NMatn, onYangila: () -> Unit, onVeb: (() -> Unit)?, onYop: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var band by remember { mutableStateOf(false) }
@@ -430,6 +437,8 @@ private fun SuhbatMenyu(
             }
             if (!onlayn) Text(t("Aloqa yo‘q: o‘zgartirish faqat onlayn saqlanadi."), style = Q.type.bodySmall, color = Q.colors.warn)
             if (xato) Text(t("Amal bajarilmadi."), style = Q.type.bodySmall, color = Q.colors.danger)
+            // Ehtiyot yo'li: ilova oynasida muammo bo'lsa suhbat sayt ko'rinishida ochiladi.
+            if (onVeb != null) QButton(t("Veb ko‘rinishda ochish"), { onYop(); onVeb() }, fill = true, kind = QButtonKind.Ghost)
         }
     }
 }
