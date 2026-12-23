@@ -41,7 +41,7 @@ fun QEmpty(text: String, modifier: Modifier = Modifier, icon: ImageVector = QIco
 fun QError(text: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     val c = Q.colors
     Row(
-        modifier.fillMaxWidth().background(c.dangerSoft, Q.shape.small).border(BorderStroke(1.dp, c.danger.copy(alpha = 0.5f)), Q.shape.small).padding(QuraiTokens.SPACE_3.dp),
+        modifier.fillMaxWidth().background(c.dangerSoft, Q.shape.medium).padding(QuraiTokens.SPACE_3.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_3.dp),
     ) {
         Icon(QIcons.TriangleAlert, null, Modifier.size(18.dp), tint = c.danger)
@@ -55,7 +55,7 @@ fun QError(text: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? =
 fun QNote(text: String, modifier: Modifier = Modifier, tone: QTone = QTone.Info) {
     val c = Q.colors
     val (bg, fg) = when (tone) { QTone.Warn -> c.warnSoft to c.warn; QTone.Danger -> c.dangerSoft to c.danger; QTone.Ok -> c.okSoft to c.ok; else -> c.infoSoft to c.info }
-    Row(modifier.fillMaxWidth().background(bg, Q.shape.small).padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = QuraiTokens.SPACE_2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp)) {
+    Row(modifier.fillMaxWidth().background(bg, Q.shape.medium).padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = QuraiTokens.SPACE_2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp)) {
         Icon(QIcons.Info, null, Modifier.size(16.dp), tint = fg)
         Text(text, style = Q.type.bodySmall, color = c.text)
     }
