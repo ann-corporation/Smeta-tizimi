@@ -41,7 +41,11 @@ async function chaqir<T>(amal: string, body: Record<string, unknown>): Promise<Y
 const yoz = <T>(amal: string, data: Record<string, unknown>, operationId: string = yangiOperationId(), kompaniyaId?: number) =>
   chaqir<T>(amal, { data, operation_id: operationId, ...(kompaniyaId != null ? { kompaniya_id: kompaniyaId } : {}) });
 
-export const ytProfil = () => chaqir<{ tashuvchi: TashuvchiProfil | null; mashinalar: MashinaQator[] }>('profil', {});
+export async function ytProfil() {
+  const r = await chaqir<{ tashuvchi: TashuvchiProfil | null; mashinalar: MashinaQator[] }>('profil', {});
+  /* «Profil yo'q» — aniq null; maydonning o'zi yo'q bo'lsa javob chala. */
+  return r.ok && r.natija.tashuvchi === undefined ? { ok: false as const, code: 'JAVOB_NOTOGRI' } : r;
+}
 /** Ro'yxat maydoni massiv bo'lmasa — normal xato (qoida 16: javob chegarada tekshiriladi, sahifa yiqilmaydi). */
 export function royxatTekshir<K extends string, T>(r: YtNatija<Record<K, T[]>>, maydon: K): YtNatija<Record<K, T[]>> {
   if (!r.ok) return r;
