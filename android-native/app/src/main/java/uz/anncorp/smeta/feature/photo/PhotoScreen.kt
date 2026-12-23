@@ -85,7 +85,7 @@ import uz.anncorp.smeta.core.ui.WorkTopBar
 import java.io.File
 
 @Composable
-fun PhotoScreen(onBack: () -> Unit, onQueued: () -> Unit, onQueue: () -> Unit = {}, vm: PhotoViewModel = hiltViewModel()) {
+fun PhotoScreen(onBack: () -> Unit, onQueued: () -> Unit, onQueue: () -> Unit = {}, onLenta: () -> Unit = {}, vm: PhotoViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pickRow by remember { mutableStateOf(false) }
@@ -97,7 +97,7 @@ fun PhotoScreen(onBack: () -> Unit, onQueued: () -> Unit, onQueue: () -> Unit = 
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { WorkTopBar(ui.title.ifBlank { stringResource(R.string.p2_photo_title) }, onBack, actions = { IconButton(onClick = onQueue, modifier = Modifier.size(TouchTarget)) { Icon(Icons.Filled.CloudUpload, stringResource(R.string.fq_title)) } }) },
+        topBar = { WorkTopBar(ui.title.ifBlank { stringResource(R.string.p2_photo_title) }, onBack, actions = { IconButton(onClick = onLenta, modifier = Modifier.size(TouchTarget)) { Icon(Icons.Filled.PhotoLibrary, stringResource(R.string.wt23_foto_lenta)) }; IconButton(onClick = onQueue, modifier = Modifier.size(TouchTarget)) { Icon(Icons.Filled.CloudUpload, stringResource(R.string.fq_title)) } }) },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (ui.stage) {

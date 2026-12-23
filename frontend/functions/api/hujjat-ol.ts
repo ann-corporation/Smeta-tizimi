@@ -5,6 +5,7 @@
  * replica is gone the document still downloads from R2.
  *
  *   GET /api/hujjat-ol?id=<document_id>     (session cookie)
+ *   ...&korish=1  — rasm ekranda ochiladi (inline). Faqat rasm turlari; boshqa hammasi avvalgidek yuklab olinadi.
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -14,6 +15,9 @@ import { mazmunXeshi } from '../../src/api/mazmun-xesh';
 
 /** Mazmun xeshi uchun baytlarni xotiraga o'qish chegarasi (hujjat-yukla CANONICAL_HASH_INLINE_LIMIT bilan bir xil). */
 const MAZMUN_CHEGARA = 25 * 1024 * 1024;
+
+/** Brauzerda ochish xavfsiz bo'lgan rastr rasmlar. SVG va HTML ataylab yo'q: ular bizning domenimizda skript ishga tushira oladi. */
+const KORISH_TURLARI = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; R2_CANONICAL: R2Bucket; HUJJAT_TOLOV_MAJBURIY_SANA?: string };
 
@@ -100,7 +104,9 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
 
     const headers = new Headers();
     headers.set('Content-Type', row.mime_type || 'application/octet-stream');
-    headers.set('Content-Disposition', 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(row.original_filename || ('document-' + id)));
+    const inline = new URL(ctx.request.url).searchParams.get('korish') === '1' && KORISH_TURLARI.has(String(row.mime_type).toLowerCase());
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Content-Disposition', (inline ? 'inline' : 'attachment') + '; filename*=UTF-8\'\'' + encodeURIComponent(row.original_filename || ('document-' + id)));
     if (row.size_bytes) headers.set('Content-Length', String(row.size_bytes));
     if (row.sha256) headers.set('X-Canonical-Sha256', row.sha256);
     headers.set('X-Canonical-Source', 'r2');

@@ -90,7 +90,9 @@ const inner: PagesFunction<Env> = async ctx => {
 /** WebView cookie (api/mobil/web-kirish) is bound to the enrolled device: re-verified on EVERY request, so revoking the device
  *  revokes the web session; 2 h sliding refresh. Normal cookies / Bearer requests pass straight through. */
 export const onRequest: PagesFunction<Env> = async ctx => {
-  const gate = await webGate(ctx.request, ctx.env).catch(() => ({ deny: true as const }));
+  const gate = await webGate(ctx.request, ctx.env).catch(() => ({ deny: true as const, xato: undefined }));
+  // Baza javob bermadi: qurilma bekor qilingan EMAS. 401 bo'lsa ilova butun sahifani qayta ochadi va rasmlar hech qachon oxirigacha yuklanmaydi.
+  if (gate?.deny && gate.xato) return Response.json({ ok: false, code: 'AUTHORITY_UNAVAILABLE', error: 'Server vaqtincha javob bermadi. Birozdan so‘ng qayta urining.' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '2' } });
   if (gate?.deny) return Response.json({ ok: false, code: 'AUTH_REQUIRED', error: 'Tizimga qayta kiring.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   /* Veb sessiyalar: egasi yopgan sessiya (Sozlamalar → Xavfsizlik) shu yerda to'xtaydi; yangi sessiya ro'yxatga olinadi.
    * Tekshiruv 60 s keshlanadi (_shared/veb-seans.ts); migratsiya qo'llanmagan bo'lsa — o'zgarishsiz. */

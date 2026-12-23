@@ -90,7 +90,9 @@ function KorishIzohi({ h, qaytish }: { h: QrHolat; qaytish: string }) {
   );
 }
 
-export function TomonKartasi({ m }: { m: QrTomon }) {
+/** `yoliBor` - kim va qachon tasdiqlagani DalilKartasi da ko'rsatilgan: bu yerda takrorlanmaydi. */
+export function TomonKartasi({ m: m0, yoliBor = false }: { m: QrTomon; yoliBor?: boolean }) {
+  const m: QrTomon = yoliBor ? { ...m0, zanjir: null, chiqargan: null, tekshiruvlar: m0.tekshiruvlar.filter((q) => q.ochiq_taklif) } : m0;
   const bosh = !m.zanjir && !m.tekshiruvlar.length && !m.yetishmaydi.length && !m.bogliq.length && !m.chiqargan && !m.sabab;
   if (bosh) return null;
   return (
