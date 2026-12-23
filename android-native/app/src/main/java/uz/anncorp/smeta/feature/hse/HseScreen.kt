@@ -2,6 +2,8 @@ package uz.anncorp.smeta.feature.hse
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -96,7 +98,7 @@ data class HseUi(
 
 @HiltViewModel
 class HseViewModel @Inject constructor(
-    private val api: BffApi, private val db: AppDb, private val outbox: OutboxRepository, private val processor: OutboxProcessor,
+    val api: BffApi, private val db: AppDb, private val outbox: OutboxRepository, private val processor: OutboxProcessor,
     private val ctx: WorkContext, private val json: Json,
 ) : ViewModel() {
     private val st = MutableStateFlow(HseUi())
@@ -204,8 +206,25 @@ fun HseScreen(onBack: () -> Unit, vm: HseViewModel = hiltViewModel()) {
     LaunchedEffect(ui.oxirgiInstruktor) { if (instruktor.isBlank()) instruktor = ui.oxirgiInstruktor }
     LaunchedEffect(ui.cid) { if (davrMatn.isBlank()) davrMatn = ui.davr?.toString().orEmpty() }
 
+    // «HSE today» (permits, expiring certificates, PPE) is one tap above the briefing list.
+    var bugunOchiq by rememberSaveable { mutableStateOf(false) }
+    val bugunCid = ui.cid
+    if (bugunOchiq && bugunCid != null) {
+        val hseTil = uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == til } ?: uz.anncorp.smeta.core.i18n.Lang.Uz
+        val veb = uz.anncorp.smeta.feature.web.LocalVebOch.current
+        androidx.activity.compose.BackHandler { bugunOchiq = false }
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+            WorkTopBar(t("HSE bugun"), { bugunOchiq = false })
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 28.dp)) {
+                uz.anncorp.qurai.ui.nazorat.HseBugunEkrani(vm.api, bugunCid, hseTil, { y -> veb(y, t("Mehnat muhofazasi")) })
+            }
+        }
+        return
+    }
+
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         WorkTopBar(t("Mehnat muhofazasi"), onBack)
+        if (bugunCid != null) uz.anncorp.qurai.ui.components.QListRow(t("HSE bugun"), sub = t("Naryad-dopusk, guvohnoma, SIZ"), onClick = { bugunOchiq = true })
         val obyektlar = ui.obyektlar
         when {
             obyektlar == null && ui.yuklanmoqda -> SkeletonList(4)

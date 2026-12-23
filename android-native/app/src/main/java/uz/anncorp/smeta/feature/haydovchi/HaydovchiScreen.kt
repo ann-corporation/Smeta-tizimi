@@ -103,6 +103,7 @@ import javax.inject.Inject
  */
 
 private val DRIVER_BUTTON = 64.dp
+private val YT_VAQT_NOMI = mapOf("qabul" to "Qabul qilindi", "keldi" to "Keldi", "yuklandi" to "Yuklandi", "yetkazildi" to "Yetkazildi")
 
 data class HaydovchiUi(
     val profil: YtProfilJavob? = null, val reyslar: List<YtReys>? = null, val navbat: List<YtNavbat> = emptyList(),
@@ -111,7 +112,12 @@ data class HaydovchiUi(
     val dalil: Map<Pair<Long, String>, YtFayl> = emptyMap(),
     /** Upload in progress (trip id), and the last upload error per trip (server code; NETWORK = no connection). */
     val yuklanmoqda: Long? = null, val dalilXato: Map<Long, String> = emptyMap(),
-)
+    /** Server step times and photo counts of the active trips; empty when the server does not give them. */
+    val yakun: Map<Long, YtYakun> = emptyMap(),
+) {
+    /** Linked in this session, or already on the server. */
+    fun fotoBor(bronId: Long, tur: String): Boolean = dalil.containsKey(bronId to tur) || (yakun[bronId]?.fotoSoni?.get(tur) ?: 0) > 0
+}
 
 /** A processed photo that has not reached the server yet: kept so «retry» sends the same bytes with the same upload id (no retake). */
 private class KutilayotganFoto(val bytes: ByteArray, val mime: String, val opId: String)
@@ -147,6 +153,15 @@ class HaydovchiViewModel @Inject constructor(
             db.meta().put(MetaEntity(KEY_PROFIL, p.body.toString()))
             if (r.ok && rr != null) db.meta().put(MetaEntity(KEY_REYS, r.body.toString()))
             st.value = st.value.copy(profil = pp, reyslar = rr ?: emptyList(), syncing = false, failed = false, offline = false)
+            yakunOl(rr.orEmpty().filter { it.faol }.take(3))
+        }
+    }
+
+    private suspend fun yakunOl(reyslar: List<YtReys>) {
+        for (reys in reyslar) {
+            val r = api.bff(YT_PATH, "POST", yakunBody(reys.id))
+            val y = (if (r.ok) parseYakun(r.body) else null) ?: return // not enabled yet: ask no further
+            st.value = st.value.copy(yakun = st.value.yakun + (reys.id to y))
         }
     }
 
@@ -213,7 +228,7 @@ class HaydovchiViewModel @Inject constructor(
 
     /** Delivery: optional signature upload (online), then `yetkazdi` through the outbox with the trip's deterministic id. */
     fun yetkaz(reys: YtReys, qabulNom: String, imzoPng: ByteArray?) {
-        val fotoBor = st.value.dalil.containsKey(reys.id to "yetkazish")
+        val fotoBor = st.value.fotoBor(reys.id, "yetkazish")
         if (yetkazishTekshir(reys, state.value.navbat, fotoBor, qabulNom) != null) return
         viewModelScope.launch {
             var imzo: String? = null
@@ -291,6 +306,10 @@ private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: L
             // Price as the server gave it (excl. VAT); unknown stays unknown, never 0.
             Text(r.narx?.let { stringResource(R.string.hd_price, uz.anncorp.smeta.core.data.formatMoney(it)) } ?: stringResource(R.string.hd_price_unknown), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.hd_step_now, qadamNomi(joriy)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            ui.yakun[r.id]?.vaqtlar?.let { v ->
+                val qator = YT_VAQT_QADAMLARI.mapNotNull { k -> v[k]?.let { yakunVaqti(it) }?.let { SiteI18n.t(YT_VAQT_NOMI.getValue(k), lang) + " " + it } }
+                if (qator.isNotEmpty()) Text(qator.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (!r.faol) Text(stringResource(R.string.hd_delivered), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             if (own.any { it.yuborilmagan() }) {
                 Text(stringResource(R.string.hd_unsent), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
@@ -357,7 +376,7 @@ private fun rememberFotoOl(onUri: (Uri?) -> Unit): () -> Unit {
 @Composable
 private fun FotoQator(r: YtReys, tur: String, yorliq: Int, ui: HaydovchiUi, vm: HaydovchiViewModel, band: Boolean) {
     val ol = rememberFotoOl { uri -> vm.foto(r, tur, uri) }
-    val saqlangan = ui.dalil.containsKey(r.id to tur)
+    val saqlangan = ui.fotoBor(r.id, tur)
     if (saqlangan) Text(stringResource(R.string.hd_photo_saved), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = ol, enabled = !band, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
@@ -376,7 +395,7 @@ private fun YetkazishForma(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, v
     val chiziqlar = remember(r.id) { mutableStateListOf<List<Offset>>() }
     val joriyChiziq = remember(r.id) { mutableStateListOf<Offset>() }
     var olcham by remember(r.id) { mutableStateOf(IntSize.Zero) }
-    val fotoBor = ui.dalil.containsKey(r.id to "yetkazish")
+    val fotoBor = ui.fotoBor(r.id, "yetkazish")
     val rad = yetkazishTekshir(r, navbat, fotoBor, qabulNom)
     FotoQator(r, "yetkazish", R.string.hd_photo_deliver, ui, vm, band)
     OutlinedTextField(

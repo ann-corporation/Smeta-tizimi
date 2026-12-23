@@ -216,6 +216,9 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
     }
     androidx.compose.runtime.CompositionLocalProvider(uz.anncorp.smeta.feature.web.LocalVebOch provides vebOch) {
     Box(androidx.compose.ui.Modifier.fillMaxSize().nestedScroll(fabScroll)) {
+    // «Nima yangi» once after an update, on the signed-in home only and never over the app lock.
+    val qulflangan by lock.locked.collectAsStateWithLifecycle()
+    if (route == HOME && !qulflangan) uz.anncorp.smeta.feature.yangilik.NimaYangi()
     NavHost(nav, startDestination = start) {
         composable(VEB, listOf(navArgument("yol") { type = NavType.StringType; defaultValue = "" }, navArgument("nom") { type = NavType.StringType; defaultValue = "" })) {
             uz.anncorp.smeta.feature.web.VebSahifaScreen(onBack = { nav.popBackStack() })
