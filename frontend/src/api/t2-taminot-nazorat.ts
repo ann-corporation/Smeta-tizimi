@@ -3,11 +3,11 @@
  * Og'ir o'qish izga (fingerprint) bog'lanadi: `nazoratIzi` 3 ta yengil so'rov (limit 1); iz o'zgarmaguncha kirimlar qayta o'qilmaydi.
  * Haqiqiy narx = coalesce(t2_ombor_narx_keyin.narx, t2_sklad_harakat.narx), ikkalasi QQS siz. 0 — «noma'lum».
  */
-import { haqiqiyHarakatlar, type HarakatQator } from '../lib/ombor-moslash/hisobot';
 import type { Kirim, SmetaNarxlar, SmetaNarx } from '../lib/taminot-nazorat/hisob';
 import { materialKaliti } from '../lib/taminot-nazorat/hisob';
 import type { KatalogNarx } from '../lib/taminot-nazorat/narx-harakati';
-import { kuzatuvlarga, type Kuzatuv, type XomKuzatuv } from '../lib/taminot-nazorat/kuzatuv';
+import type { Kuzatuv } from '../lib/taminot-nazorat/kuzatuv';
+import { kirimlarga, kirimlarOqi, KUZ, kuzatuvQatorlari, narxOl, NOTOGRI, son, STORNO, PRIXOD, stornoIdlar, xato, yopilganQatorlarOqi, type Natija } from '../lib/taminot-nazorat/yuklash';
 import type { ExcelNarx, HujjatYozuv, NarxYozuv, NdsTanlov } from '../lib/taminot-nazorat/narx-kiritish';
 import type { YopishQator } from '../lib/taminot-nazorat/solishtirma';
 import { materialmi } from '../lib/taminot-nazorat/materialmi';
@@ -21,10 +21,9 @@ import { t2ToliqOqi } from './t2-toliq-oqish';
 import { narxManbaniYukla, sbNarxManbalarOl } from './t2-narx-dalil';
 
 export type NazoratIzi = { iz: string; /** false — keyin qo'yilgan narxlarni ko'rishga ruxsat yo'q (narx.read). */ narxRuxsat: boolean };
-export type Natija<T> = { ok: true; d: T } | { ok: false; xato: string; code?: string };
+export type { Natija };
 /** react-query uchun: xato javob — istisno (matni foydalanuvchiga ko'rsatiladi). */
 export async function natijaOl<T>(p: Promise<Natija<T>>): Promise<T> { const r = await p; if (!r.ok) throw new Error(r.xato); return r.d; }
-const NOTOGRI = 'Server javobi noto‘g‘ri. Qayta urinib ko‘ring.';
 const RAD = /FORBIDDEN|DENIED/;
 
 /** /api/sb javobi chegarada tekshiriladi: ro'yxat bo'lmasa — oddiy xato (bo'sh ro'yxat emas). */
@@ -32,11 +31,6 @@ async function oqi<T>(s: SbSoro): Promise<SbJavob<T>> {
   const r = await sbOqi<T>(s);
   return r.ok && !Array.isArray(r.qatorlar) ? { ok: false, error: NOTOGRI, code: 'SERVER_JAVOB' } : r;
 }
-const xato = (r: SbJavob<unknown>): { ok: false; xato: string; code?: string } => ({ ok: false, xato: r.error || NOTOGRI, code: r.code });
-
-const PRIXOD = (k: number) => `kompaniya_id=eq.${k}&holat=eq.faol&operatsiya=eq.prixod`;
-const STORNO = (k: number) => `kompaniya_id=eq.${k}&manba=in.(c11_warehouse_storno_v1,ombor_tuzat_storno_v1)`;
-
 export async function nazoratIzi(k: number): Promise<Natija<string>> {
   const [p, s] = await Promise.all([
     oqi<{ id: number }>({ jadval: 't2_sklad_harakat', filtr: PRIXOD(k), ustunlar: 'id', tartib: 'id.desc', limit: 1 }),
@@ -48,28 +42,11 @@ export async function nazoratIzi(k: number): Promise<Natija<string>> {
   return { ok: true, d: `${b(p)}|${b(s)}` };
 }
 
-const son = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) ? n : null; };
-const narxOl = (v: unknown): number | null => { const n = son(v); return n != null && n > 0 ? n : null; };
-type Xom = HarakatQator & { obyekt_id?: number | null; c11_sf_tasdiq?: string | null };
-
-/** Haqiqiy tashqi kirimlar: storno qilinganlar va ombordan obyektga ichki berish (c11_berdim_obyekt_v1) chiqariladi. */
-export function kirimlarga(xom: readonly Xom[]): Kirim[] {
-  return (haqiqiyHarakatlar(xom).haqiqiy as Xom[]).filter((q) => q.operatsiya === 'prixod' && q.manba !== 'c11_berdim_obyekt_v1' && !!q.sana).map((q) => ({
-    id: Number(q.id), sana: String(q.sana).slice(0, 10), nomi: (q.nomi ?? '').trim(), birligi: (q.birligi ?? '').trim(), miqdor: son(q.obyomi),
-    narx: null, taminotchi: q.postavshik?.trim() || null, obyektId: q.obyekt_id ?? q.c11_hedef_obyekt_id ?? null, hujjat: q.c11_sf_tasdiq?.trim() || null,
-  }));
-}
-/** Narxsiz ro'yxat: narx alohida (narxBiriktir), shuning uchun narx yozilganda kirimlar qayta o'qilmaydi. */
-export async function nazoratKirimlari(k: number): Promise<Natija<Kirim[]>> {
-  const ustunlar = 'id,sana,operatsiya,nomi,birligi,obyomi,postavshik,manba,obyekt_id,c11_hedef_obyekt_id,c11_storno_of_id,c11_juft_id,c11_sf_tasdiq';
-  const p = await t2ToliqOqi<Xom>(oqi, { jadval: 't2_sklad_harakat', filtr: PRIXOD(k), ustunlar }, 'id');
-  if (!p.ok) return xato(p);
-  const s = await t2ToliqOqi<Xom>(oqi, { jadval: 't2_sklad_harakat', filtr: STORNO(k), ustunlar }, 'id');
-  return s.ok ? { ok: true, d: kirimlarga([...p.qatorlar!, ...s.qatorlar!]) } : xato(s);
-}
+export { kirimlarga };
+/** Narxsiz ro‘yxat: narx alohida (narxBiriktir), shuning uchun narx yozilganda kirimlar qayta o‘qilmaydi. */
+export const nazoratKirimlari = (k: number): Promise<Natija<Kirim[]>> => kirimlarOqi(oqi, k);
 
 /* ───── Narx kuzatuvlari: hamma o'quvchining yagona narx manbasi ───── */
-const KUZ = (k: number) => `kompaniya_id=eq.${k}&holat=eq.faol&manba_tur=in.(prixod,faktura)`;
 export type KuzatuvPaketi = { iz: string; ruxsat: boolean; qatorlar: Kuzatuv[] };
 const kuzKesh = new Map<number, KuzatuvPaketi>();
 /** Yengil iz (soni + oxirgi id) o'zgarmasa qatorlar qayta o'qilmaydi. Faqat xotirada: narx qurilmada qolmaydi. */
@@ -82,9 +59,9 @@ export async function narxKuzatuvlari(k: number): Promise<Natija<KuzatuvPaketi>>
   if (!s.ok) return xato(s);
   const iz = `${n.jamiServerda ?? '?'}:${n.qatorlar![0]?.id ?? 0}|${s.jamiServerda ?? s.qatorlar!.length}`, bor = kuzKesh.get(k);
   if (bor?.iz === iz) return { ok: true, d: bor };
-  const r = await t2ToliqOqi<XomKuzatuv>(oqi, { jadval: 't2_narx_kuzatuv', filtr: KUZ(k), ustunlar: 'id,manba_tur,manba_id,narx,nds_holati,ishonch,sana,nom_key,birlik_key,manba_snapshot' }, 'id');
-  if (!r.ok) return xato(r);
-  const d = { iz, ruxsat: true, qatorlar: kuzatuvlarga(r.qatorlar!, new Set(s.qatorlar!.flatMap((x) => (x.c11_storno_of_id ? [Number(x.c11_storno_of_id)] : [])))) };
+  const r = await kuzatuvQatorlari(oqi, k, stornoIdlar(s.qatorlar!));
+  if (!r.ok) return r;
+  const d = { iz, ruxsat: true, qatorlar: r.d };
   kuzKesh.set(k, d);
   return { ok: true, d };
 }
@@ -182,35 +159,11 @@ export async function platformaKatalog(xs: readonly { nomi: string; birligi: str
 }
 
 /* ───── Tasdiqlangan F-2 lar ───── */
-const oyOxiri = (s: string | null) => (s && /^\d{4}-\d{2}/.test(s) ? `${s.slice(0, 7)}-31` : null);
 export async function f2Izi(k: number): Promise<Natija<string>> {
   const r = await oqi<{ id: number }>({ jadval: 't2_akt', filtr: `kompaniya_id=eq.${k}&tur=eq.f2&holat=eq.tasdiqlangan`, ustunlar: 'id', tartib: 'id.desc', limit: 1 });
   return r.ok ? { ok: true, d: `${r.jamiServerda ?? '?'}:${r.qatorlar![0]?.id ?? 0}` } : xato(r);
 }
-/** Tasdiqlangan F-2 larning material qatorlari (aktdagi hajm va narx bilan). Faqat o'qish. */
-export async function yopilganQatorlar(k: number): Promise<Natija<YopishQator[]>> {
-  const a = await t2ToliqOqi<{ id: number; obyekt_id: number; raqam: string | null; oy: string | null; sana: string | null }>(oqi, { jadval: 't2_akt', filtr: `kompaniya_id=eq.${k}&tur=eq.f2&holat=eq.tasdiqlangan`, ustunlar: 'id,obyekt_id,raqam,oy,sana' }, 'id');
-  if (!a.ok) return xato(a);
-  const akt = new Map(a.qatorlar!.map((x) => [x.id, x])), idlar = [...akt.keys()];
-  type Q = { id: number; akt_id: number; qator_id: number | null; hajm: unknown; certified_quantity: unknown; narx: unknown; certified_unit_price: unknown };
-  const q: Q[] = [];
-  for (let i = 0; i < idlar.length; i += 100) {
-    const r = await t2ToliqOqi<Q>(oqi, { jadval: 't2_akt_qator', filtr: `kompaniya_id=eq.${k}&akt_id=in.(${idlar.slice(i, i + 100).join(',')})`, ustunlar: 'id,akt_id,qator_id,hajm,certified_quantity,narx,certified_unit_price' }, 'id');
-    if (!r.ok) return xato(r);
-    q.push(...r.qatorlar!);
-  }
-  // Tasdiqlangan akt eski smeta versiyasiga bog'langan bo'lishi mumkin: qator nomi versiyadan qat'i nazar id bo'yicha olinadi.
-  const nom = new Map<number, { nom: string | null; birlik: string | null }>(), qid = [...new Set(q.flatMap((x) => (x.qator_id ? [x.qator_id] : [])))];
-  for (let i = 0; i < qid.length; i += 300) {
-    const r = await oqi<{ id: number; tur: string; kat: string | null; nom: string | null; birlik: string | null }>({ jadval: 't2_qator', filtr: `kompaniya_id=eq.${k}&id=in.(${qid.slice(i, i + 300).join(',')})&tur=in.(rs,mat,ob)`, ustunlar: 'id,tur,kat,nom,birlik', limit: 300 });
-    if (!r.ok) return xato(r);
-    for (const x of r.qatorlar!) if (materialmi(x)) nom.set(x.id, x);
-  }
-  return { ok: true, d: q.flatMap((x): YopishQator[] => {
-    const n = nom.get(x.qator_id ?? 0), t = akt.get(x.akt_id), gacha = oyOxiri(t?.oy ?? null) ?? oyOxiri(t?.sana ?? null), hajm = son(x.certified_quantity) ?? son(x.hajm);
-    return n?.nom && t && gacha && hajm ? [{ ref: x.qator_id!, nomi: n.nom, birligi: n.birlik, hajm, narx: narxOl(x.certified_unit_price) ?? narxOl(x.narx), gacha, obyektId: t.obyekt_id, akt: t.raqam ?? String(t.id) }] : [];
-  }) };
-}
+export const yopilganQatorlar = (k: number): Promise<Natija<YopishQator[]>> => yopilganQatorlarOqi(oqi, k);
 /** Material yoki uskuna (ish haqi va mashina emas). */
 export { materialmi };
 
