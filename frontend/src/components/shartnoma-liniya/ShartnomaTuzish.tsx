@@ -37,7 +37,12 @@ export async function shartnomaHujjatBer(p: {
   if (!kalit) return { ok: false, xabar: TOKEN_YOQ_SABAB };
   let yuklashXato: string | null = null;
   const r = await d.hujjatTokenBilan({ kompaniyaId: p.kompaniyaId, bytes: p.bytes, hujjat: kalit, sabab: p.sabab }, async () => {
-    if (p.amal === 'yuklab') { d.downloadBlob(p.bytes, p.faylNomi); return; }
+    if (p.amal === 'yuklab') {
+      // QR faqat o'z yozuvi bor hujjatda bog'lanadi: shartnoma va mavjud DS. Bekor qilish/qabul/pretenziya matni yozuv emas - «holati noma'lum».
+      const manba = p.hujjat === 'shartnoma' ? { jadval: 't2_shartnoma' as const, id: p.shartnomaId } : p.hujjat === 'ds' && p.dsId ? { jadval: 't2_shartnoma_ds' as const, id: p.dsId } : null;
+      if (manba) d.downloadBlob(p.bytes, p.faylNomi, undefined, { manba }); else d.downloadBlob(p.bytes, p.faylNomi);
+      return;
+    }
     const file = new File([p.bytes as BlobPart], p.faylNomi, { type: XLSX_MIME });
     const y = await d.shartnomaFaylYukla({ file, kompaniyaId: p.kompaniyaId, shartnomaId: p.shartnomaId, dsId: bogTuri(p.hujjat, p.dsId) === 'ds' ? p.dsId : null, tur: bogTuri(p.hujjat, p.dsId), izoh: p.sabab.slice(0, 200) });
     if (!y.ok) yuklashXato = y.xato;

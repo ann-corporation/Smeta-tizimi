@@ -139,5 +139,10 @@
   "Shartnoma": { "ru": "Договор", "en": "Contract" },
   "Almashtirish akti": { "ru": "Акт замены", "en": "Replacement act" },
   "Kadr hujjati": { "ru": "Кадровый документ", "en": "HR document" },
-  "Ish vaqti tabeli": { "ru": "Табель учёта рабочего времени", "en": "Timesheet" }
+  "Ish vaqti tabeli": { "ru": "Табель учёта рабочего времени", "en": "Timesheet" },
+  "Bajarilgan hajmlar": {"ru":"Выполненные объёмы","en":"Completed quantities"},
+  "Bajarilmaydigan ishlar va smeta o‘zgarishlari": {"ru":"Невыполняемые работы и изменения сметы","en":"Dropped works and estimate changes"},
+  "Buxgalteriya yozuvlari": {"ru":"Бухгалтерские записи","en":"Accounting entries"},
+  "Ikkinchi tomon yozuvlari": {"ru":"Записи второй стороны","en":"Counterparty entries"},
+  "Instruktaj yozuvlari": {"ru":"Записи об инструктажах","en":"Briefing records"}
 }

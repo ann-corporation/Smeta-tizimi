@@ -111,3 +111,14 @@ export function qidiruvdaBor(matn: string, qidiruv: string): boolean {
   const q = qidiruvKaliti(qidiruv);
   return !q || qidiruvKaliti(matn).includes(q);
 }
+
+/**
+ * Raqamli kod bosh nollarsiz ham topilsin (PTO N-08): «003456» va «3456» — bitta kod. Faqat BUTUN kod tengligi
+ * (kamida 3 xonali so'rov) — qisqa bo'lakka butun ro'yxat mos kelmaydi. Server qoidasi bilan bir xil (`_t2_kod_kalit_v1`).
+ */
+export function kodTeng(kod: string | null | undefined, qidiruv: string): boolean {
+  const q = qidiruv.trim();
+  const k = String(kod ?? '').trim();
+  if (q.length < 3 || !/^\d+$/.test(q) || !/^\d+$/.test(k)) return false;
+  return k.replace(/^0+/, '') === q.replace(/^0+/, '');
+}

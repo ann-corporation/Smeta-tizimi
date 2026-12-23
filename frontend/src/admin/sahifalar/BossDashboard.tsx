@@ -6,6 +6,7 @@
  */
 import { useState } from 'react';
 import { PultXulosa } from './DirektorPult';
+import { ImzoXulosaQatori } from '../../components/imzo/ImzoNazorati';
 import { NarxXavfiPlitka } from './NarxXavfiPlitka';
 import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 import { Link } from 'react-router-dom';
@@ -75,6 +76,7 @@ export default function BossDashboard() {
           <span>{t('Rahbar paneli yuklanmadi. Qayta urinib ko‘ring.')}</span>
           <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={yangila}>{t('Qayta urinish')}</button>
         </div>}
+        <ImzoXulosaQatori key={'i' + joriy.id} kompaniyaId={joriy.id} rol={joriy.rol ?? ''} />
         <Markaz key={'m' + joriy.id} kompaniyaId={joriy.id} nom={joriy.nom} rp={rp} davr={davr} setDavr={setDavr} davrQ={davrQ} />
         {/* Eski «Direktor pulti» dan ko'chirilgan noyob bloklar (egasi 2026-12-14: ikki sahifa BITTA Rahbar paneli): real foyda, narx xavfi (keshdan), oltita plitka. */}
         <RealFoydaPanel kompaniyaId={joriy.id} />

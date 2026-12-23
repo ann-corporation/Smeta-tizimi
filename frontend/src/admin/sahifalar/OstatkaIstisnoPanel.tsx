@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { kodTeng } from '../../i18n/lotin-kirill';
 import { yangiOperationId, type T2Qator, type T2QatorHolat } from '../../api/supabase';
 import { ostatkaIstisnoYarat, ozgarishQaytar, ozgarishTasdiqla, type OstatkaIstisnoQator } from '../../api/t2-document-control';
 import { ostatkaIstisnolari, type OstatkaIstisno } from '../../lib/ostatka-export';
@@ -79,7 +80,7 @@ export function OstatkaIstisnoPanel({ obyektId, qatorlar, holatlar, royxat, yang
     const f = qidiruv.trim().toLowerCase();
     if (f.length < 2) return [];
     return qatorlar.filter((q) => (q.tur === 'bl' || BARG.has(q.tur ?? '')) && q.hajm != null && q.hajm > 0
-      && ((q.kod ?? '').toLowerCase().includes(f) || (q.nom ?? '').toLowerCase().includes(f))).slice(0, 20);
+      && (kodTeng(q.kod, f) || (q.kod ?? '').toLowerCase().includes(f) || (q.nom ?? '').toLowerCase().includes(f))).slice(0, 20);
   }, [qatorlar, qidiruv]);
 
   /** Yangi hajm = bajarilgan hajm (fakt); bajarilmagan bo'lsa — 0 (to'liq bekor). */

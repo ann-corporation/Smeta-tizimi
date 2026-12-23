@@ -119,10 +119,11 @@ class RahbarViewModel @Inject constructor(private val repo: RahbarRepository, pr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RahbarScreen(onBack: () -> Unit, onOpenObject: (Long) -> Unit, onOpenApprovals: () -> Unit, onDebtors: () -> Unit = {}, vm: RahbarViewModel = hiltViewModel()) {
+fun RahbarScreen(onBack: () -> Unit, onOpenObject: (Long) -> Unit, onOpenApprovals: () -> Unit, onDebtors: () -> Unit = {}, onNazorat: () -> Unit = {}, vm: RahbarViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.mod_rahbar), onBack)
+        uz.anncorp.qurai.ui.components.QListRow(uz.anncorp.smeta.core.i18n.SiteI18n.t("Nazorat", uz.anncorp.smeta.feature.hub.uiLang()), sub = uz.anncorp.smeta.core.i18n.SiteI18n.t("Pul qayerda qotib qolgan", uz.anncorp.smeta.feature.hub.uiLang()), onClick = onNazorat)
         PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.weight(1f).fillMaxWidth()) {
             val d = ui.data
             when {

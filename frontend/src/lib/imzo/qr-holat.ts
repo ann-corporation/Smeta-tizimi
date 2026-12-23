@@ -49,6 +49,7 @@ export const QISM_NOMI: Readonly<Record<string, string>> = {
   ish: 'Ish tavsifi va materiallar', komissiya: 'Komissiya tarkibi', summalar: 'Summasi', aktlar: 'Kirgan F-2 lar ro‘yxati',
   smeta: 'Smeta hajmi yoki narxi', ombor: 'Ombor kirim-chiqimi', predmet: 'Shartnoma predmeti', tomon: 'Ikkinchi tomon', ozgarish: 'O‘zgarish mazmuni', qabul: 'Qabul qilingan hajm',
   sanalar: 'Sanalari', xodim: 'Xodim', shartlar: 'Mehnat shartlari', tabel: 'Tabel belgilari',
+  hajmlar: 'Bajarilgan hajmlar', istisno: 'Bajarilmaydigan ishlar va smeta o‘zgarishlari', hisob: 'Buxgalteriya yozuvlari', ikkinchi_hisob: 'Ikkinchi tomon yozuvlari', instruktaj: 'Instruktaj yozuvlari',
 };
 export const YETISHMAYDI_NOMI: Readonly<Record<string, string>> = {
   raqam: 'Hujjat raqami yozilmagan', sana: 'Hujjat sanasi yozilmagan', imzo_sana: 'Imzolangan sana yozilmagan', skan: 'Imzolangan skan biriktirilmagan',

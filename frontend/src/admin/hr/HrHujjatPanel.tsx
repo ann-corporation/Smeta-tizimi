@@ -37,8 +37,8 @@ const MAYDONLAR: Record<BuyruqTuri, MaydonSoz[]> = {
   mehnat_shartnoma: [{ k: 'lavozim', nom: 'Lavozim' }, { k: 'bolim', nom: 'Bo‘linma' }, { k: 'obyekt', nom: 'Ish joyi (obyekt)' }, { k: 'qabulSana', nom: 'Ish boshlanish sanasi', tur: 'sana' }, { k: 'muddat', nom: 'Shartnoma muddati' }, { k: 'sinov', nom: 'Sinov muddati (ixtiyoriy)' }, ...IMZO],
   shaxsiy_karta: [{ k: 'lavozim', nom: 'Lavozim' }, { k: 'bolim', nom: 'Bo‘linma' }, { k: 'obyekt', nom: 'Ish joyi (obyekt)' }, { k: 'qabulSana', nom: 'Qabul sanasi', tur: 'sana' }, { k: 'boshSana', nom: 'Ishdan bo‘shash sanasi', tur: 'sana' }],
 };
-/** Buyruqning QR kuzatadigan yozuvi. Ta'til sanasi qo'lda ham yoziladi, shaxsiy karta esa yig'ma ko'chirma - ular bog'lanmaydi (QR «holati noma'lum» deydi). */
-const KADR_MANBA: Partial<Record<HrHujjatTuri, 'hr_qabul' | 'hr_boshash' | 'hr_shartnoma'>> = { qabul_buyruq: 'hr_qabul', bosh_buyruq: 'hr_boshash', mehnat_shartnoma: 'hr_shartnoma' };
+/** Buyruqning QR kuzatadigan yozuvi. Ta'til buyrug'i alohida: tatil rejasidan tanlangan yozuv sanalari o'zgarmagan bo'lsagina bog'lanadi (qo'lda yozilgan sana - QR «holati noma'lum»). */
+const KADR_MANBA: Partial<Record<HrHujjatTuri, 'hr_qabul' | 'hr_boshash' | 'hr_shartnoma' | 'hr_karta'>> = { qabul_buyruq: 'hr_qabul', bosh_buyruq: 'hr_boshash', mehnat_shartnoma: 'hr_shartnoma', shaxsiy_karta: 'hr_karta' };
 const TATIL_NOMI: Record<HrTatil['tur'], string> = { otpusk: 'отпуск', otgul: 'отгул', kasal: 'больничный' };
 const ombor = () => (typeof globalThis.localStorage === 'undefined' ? null : globalThis.localStorage);
 
@@ -59,10 +59,11 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
   const [profil, setProfil] = useState<KompaniyaProfil | null>(null);
   const [ozgar, setOzgar] = useState<KadrQolda>({});
   const [band, setBand] = useState(false);
+  const [tatil, setTatil] = useState<HrTatil | null>(null);
   const bugun = useMemo(() => bugunToshkent(), []);
 
   useEffect(() => { if (!ochiq) return; let bekor = false; void imzoProfilOl(kid).then((p) => { if (!bekor) setProfil(p); }); return () => { bekor = true; }; }, [kid, ochiq]);
-  useEffect(() => { setOzgar(qoldaOl(ombor(), kid, xodim.kadr_id, tur)); }, [kid, xodim.kadr_id, tur]);
+  useEffect(() => { setOzgar(qoldaOl(ombor(), kid, xodim.kadr_id, tur)); setTatil(null); }, [kid, xodim.kadr_id, tur]);
 
   const kirish: KadrKirish = useMemo(() => kirishYasa({
     xodim, kompaniya: profil, kunSoat: d.sozlama?.kun_soat ?? null, bugun, qolda: ozgar,
@@ -78,7 +79,8 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
     try {
       const { hujjatYoz } = await import('../../lib/hr/hujjat/yoz');
       const r = hujjatYoz(tur, kirish);
-      const ok = await hujjatBer({ kid, tur, bytes: r.bytes, faylNomi: r.faylNomi, sabab: `${HR_HUJJAT_NOMI[tur]} · ${xodim.ism}`, manba: KADR_MANBA[tur] ? { jadval: KADR_MANBA[tur], id: xodim.kadr_id } : null });
+      const ok = await hujjatBer({ kid, tur, bytes: r.bytes, faylNomi: r.faylNomi, sabab: `${HR_HUJJAT_NOMI[tur]} · ${xodim.ism}`, manba: KADR_MANBA[tur] ? { jadval: KADR_MANBA[tur], id: xodim.kadr_id }
+        : tur === 'tatil_buyruq' && tatil && kirish.tatilDan.v === tatil.dan && kirish.tatilGacha.v === tatil.gacha && kirish.tatilTuri.v === TATIL_NOMI[tatil.tur] ? { jadval: 't2_hr_tatil', id: tatil.id } : null });
       if (ok) raqamniEslab(ombor(), kid, tur, kirish.raqam.v);
     } catch { toast(t('Excel fayli tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); } finally { setBand(false); }
   };
@@ -93,7 +95,7 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
           <label className="flex max-w-sm flex-col gap-1 text-[12px] text-text-mute">{t('Hujjat turi')}
             <select className="input h-8 px-2 text-[13px]" value={tur} onChange={(e) => setTur(e.target.value as BuyruqTuri)}>
               {HR_BUYRUQ_TURLARI.map((k) => <option key={k} value={k}>{t(HR_HUJJAT_NOMI[k])}</option>)}</select></label>
-          {tur === 'tatil_buyruq' && <TatilTanlov kid={kid} kadrId={xodim.kadr_id} qollash={(x) => { ozgart('tatilTuri', TATIL_NOMI[x.tur]); ozgart('tatilDan', x.dan); ozgart('tatilGacha', x.gacha); }} />}
+          {tur === 'tatil_buyruq' && <TatilTanlov kid={kid} kadrId={xodim.kadr_id} qollash={(x) => { setTatil(x); ozgart('tatilTuri', TATIL_NOMI[x.tur]); ozgart('tatilDan', x.dan); ozgart('tatilGacha', x.gacha); }} />}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {MAYDONLAR[tur].map((m) => {
               const q = kirish[m.k as keyof KadrKirish] as { v: string | null; m: keyof typeof MANBA_NOMI | null };

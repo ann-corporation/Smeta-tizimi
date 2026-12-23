@@ -57,6 +57,7 @@ import { TransportPanel } from './TransportPanel';
 import { NarxDinamikaPanel } from './NarxDinamikaPanel';
 import { useTransport } from '../../lib/transport-yoy/useTransport';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { davrManbasi } from '../../lib/imzo/nashr';
 
 /**
  * Kundalik ISHCHI SMETA/LRV sahifasi. Bu komponentda Sheet nomi, Drive
@@ -324,7 +325,7 @@ export function HolatNative() {
       const { bytes, faylNomi } = fayl;
       const t = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes, hujjat: 'OSTATKA', sabab: `Ведомость остатка · ${obyektNom}`, obyekt: obyektId,
           disk: { turi: 'ostatka', obyektId, faylNomi, manba: obyektHujjatManba({ tur: 'ostatka', obyektId, obyekt: obyektNom, oy: null }) } },
-        () => { if (korish) korinish.ochish(bytes, faylNomi); else downloadBlob(bytes, faylNomi); });
+        () => { const qr = { turi: 'ostatka', obyektId, manba: davrManbasi('hisobot_ostatka', obyektId, bugunToshkent()) }; if (korish) korinish.ochish(bytes, faylNomi, qr); else downloadBlob(bytes, faylNomi, undefined, qr); });
       if (!t.ok) { toast(t.xabar, 'danger'); return; }
       const izoh = [
         model.oshibKetgan.length ? `${model.oshibKetgan.length} ta qatorda fakt smetadan oshgan — alohida ro‘yxatda` : '',
@@ -365,7 +366,7 @@ export function HolatNative() {
       const { bytes, faylNomi } = fayl;
       const t = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes, hujjat: 'SLICHITELNIY', sabab: `Сличительная ведомость · ${obyektNom}`, obyekt: obyektId,
           disk: { turi: 'slichitelniy', obyektId, faylNomi, manba: obyektHujjatManba({ tur: 'slichitelniy', obyektId, obyekt: obyektNom, oy: null }) } },
-        () => { if (korish) korinish.ochish(bytes, faylNomi); else downloadBlob(bytes, faylNomi); });
+        () => { const qr = { turi: 'slichitelniy', obyektId, manba: davrManbasi('hisobot_slichitelniy', obyektId, bugunToshkent()) }; if (korish) korinish.ochish(bytes, faylNomi, qr); else downloadBlob(bytes, faylNomi, undefined, qr); });
       if (!t.ok) { toast(t.xabar, 'danger'); return; }
       toast(`Slichitelniy: ${model.barglar} ta pozitsiya, ${model.ortiq} tasida smetadan ortiq, ${model.kam} tasida kam bajarilgan${model.diqqat.length ? `; ${model.diqqat.length} ta pozitsiyada ma’lumot yetishmaydi — jami bo‘sh qoldirildi` : ''}.${t.xabar ? ' ' + t.xabar : ''}`, model.diqqat.length ? 'warn' : 'ok');
     } catch {

@@ -147,7 +147,7 @@ private fun letterLabel(h: String): String = stringResource(when (h) { "olindi" 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HujjatScreen(onBack: () -> Unit, onOpenChain: (Long) -> Unit, onOpenModule: (String, Long?) -> Unit = { _, _ -> }, flowOnly: Boolean = false, vm: HujjatViewModel = hiltViewModel()) {
+fun HujjatScreen(onBack: () -> Unit, onOpenChain: (Long) -> Unit, onOpenModule: (String, Long?) -> Unit = { _, _ -> }, flowOnly: Boolean = false, onImzolarim: (() -> Unit)? = null, vm: HujjatViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     var chainMode by rememberSaveable { mutableStateOf("all") }
     var section by rememberSaveable { mutableStateOf(if (flowOnly) "flow" else "mine") }
@@ -215,6 +215,7 @@ fun HujjatScreen(onBack: () -> Unit, onOpenChain: (Long) -> Unit, onOpenModule: 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         // Same structure as the website: "Disk" = exactly 4 tabs; the approval queue is its own page "Hujjat aylanishi" (flowOnly), not a Disk tab.
         WorkTopBar(stringResource(if (flowOnly) R.string.dl_doc_title else R.string.qa2_disk_title), onBack)
+        if (flowOnly && onImzolarim != null) uz.anncorp.qurai.ui.components.QListRow(uz.anncorp.smeta.core.i18n.SiteI18n.t("Imzolarim", uz.anncorp.smeta.feature.hub.uiLang()), onClick = onImzolarim)
         if (!flowOnly) QDiskTabs(tabs, section, { id ->
             section = id
             when (id) { "mine" -> vm.disk.select(DiskTab.MINE); "company" -> vm.disk.select(DiskTab.COMPANY); "shared" -> vm.disk.select(DiskTab.SHARED); "trash" -> vm.disk.select(DiskTab.TRASH) }
