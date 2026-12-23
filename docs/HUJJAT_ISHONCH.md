@@ -89,10 +89,17 @@ Migratsiya `20270215120000_t2_qr_kengaytma_v1` xuddi shu mexanizmga (`t2_nashr_m
 | Tabel | `hr_tabel`, kompaniya·10⁶ + YYYYMM | oydagi hamma qator tasdiqlangan | ulangan |
 | Naryad | `t2_naryad` | qabul qilingan yoki hisoblangan | ulangan |
 | Qabul / bo'shatish buyrug'i, mehnat shartnomasi | `hr_qabul`, `hr_boshash`, `hr_shartnoma`; kadr_id | xodim kartasidagi sana bor; mehnat shartnomasi bo'shash sanasidan `bekor` | manba uzatiladi, yuklab olish yopiq (token kaliti yo'q) |
-| Ta'til buyrug'i | `t2_hr_tatil` | tasdiqlangan | faqat server: sana qo'lda ham yoziladi, tanlangan yozuv saqlanmaydi |
+| Ta'til buyrug'i | `t2_hr_tatil` | tasdiqlangan | manba uzatiladi (tatil rejasidan tanlangan, sanasi o'zgartirilmagan bo'lsa), yuklab olish yopiq (token kaliti yo'q) |
 | М-4, М-11, М-15 | `t2_sklad_harakat`, guruhning eng kichik id si | harakat faol | manba uzatiladi, yuklab olish yopiq (narx qarori) |
 | Spisaniya akti | `t2_m29_tasdiq` | bugalter qabul qilgan | manba uzatiladi, yuklab olish yopiq |
-| Shartnoma, qo'shimcha kelishuv, smeta o'zgarishi | `t2_shartnoma`, `t2_shartnoma_ds`, `t2_smeta_ozgarish` | imzolangan/faol; DS shartnoma bekor bo'lsa u ham `bekor` | faqat server: shartnoma tuzgich main da, yuklab olish yopiq |
+| Shartnoma, qo'shimcha kelishuv, smeta o'zgarishi | `t2_shartnoma`, `t2_shartnoma_ds`, `t2_smeta_ozgarish` | imzolangan/faol; DS shartnoma bekor bo'lsa u ham `bekor` | manba uzatiladi, yuklab olish yopiq (token kaliti yo'q) |
+| Ostatka, slichitelniy | `hisobot_ostatka`, `hisobot_slichitelniy`; obyekt·10⁶ + YYYYMM | mos (smeta, hajmlar, istisno/o'zgarish, aktlar). Ustama foizi o'zgarishi kuzatilmaydi | ulangan |
+| Akt-sverka (kontragent / ikki kompaniya) | `bux_sverka` (kontragent·10⁸ + YYYYMMDD), `bux_sverka_tomon` | davr yozuvlari o'zgarmagan | ulangan |
+| Instruktaj jurnallari (kirish, ish joyi) | `hse_kirish`, `hse_ish_joyi`; obyekt·10⁶ + YYYYMM, faqat oy boshidan | yozuvlar mos | ulangan |
+| Shaxsiy karta | `hr_karta`, kadr_id | mos (xodim, shartlar) | manba uzatiladi, yuklab olish yopiq |
+| Zayavka | `t2_erp_taminot`, id | tasdiqlangan; rad/bekor = `bekor` | manba uzatiladi, yuklab olish yopiq |
+
+Ostatka ... zayavka qatorlari `20270218120000_t2_qr_qolgan_v1` migratsiyasidan keyin ishlaydi (hali qo'llanmagan); ungacha QR «holati noma'lum» deydi.
 
 Yangi sabab kodlari: `hisobot_mos` («hisobot ma'lumotga mos, lekin tasdiqlangan hujjat emas») va `yozuv_mos` («yozuv amalda, tomonlar imzosi tizimda tekshirilmagan»). «Tasdiqlangan» so'zi faqat tizimda haqiqatan tasdiqlangan hujjatga yoziladi.
 Kadr hujjatida xodim ismi hech bir xulosada chiqmaydi. Kadr, naryad, ombor va spisaniya umumiy «hujjat» granti bilan begona kompaniyaga ochilmaydi.
@@ -101,8 +108,8 @@ Kadr hujjatida xodim ismi hech bir xulosada chiqmaydi. Kadr, naryad, ombor va sp
 
 | Hujjat | Nima kerak |
 |---|---|
-| Slichitelniy, ostatka, akt-sverka, reestrlar, ombor kitoblari | qaysi hisob holatiga bog'lash alohida loyihalanadi; hozir `kuzatilmaydi` |
-| Bitta F-2 ga M-29, xavfsizlik (HSE) hujjatlari, shaxsiy karta, zayavka, buyurtma | bitta yozuvga mos kelmaydi yoki yuklab olish yopiq |
+| Reestrlar, ombor kitoblari | qaysi hisob holatiga bog'lash alohida loyihalanadi; hozir `kuzatilmaydi` |
+| Bitta F-2 ga M-29, erkin matnli HSE hujjatlari (naryad-dopusk, akt-dopusk, buyruq, SIZ vedomosti), buyurtma | manba yozuvi yo'q yoki bitta yozuvga mos kelmaydi |
 | Saqlanmagan F-2, F-2 portfel bitta kitobda, АОСР pechat kitobi | yozuvsiz yoki bitta QR ga ko'p akt |
 | F-2 ustamasi podval saqlanmagan bo'lsa | podvalni nashrda muzlatish |
 | «Sanasiz» chop etilgan АОСР | nashrga «sanasiz» belgisi |

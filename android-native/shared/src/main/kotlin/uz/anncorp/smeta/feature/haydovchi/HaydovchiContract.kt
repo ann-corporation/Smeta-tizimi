@@ -312,3 +312,30 @@ val YT_XATO: Map<String, String> = mapOf(
 )
 
 fun ytXatoKaliti(kod: String?): String = YT_XATO[kod] ?: "Xatolik yuz berdi. Qayta urining."
+
+/*
+ * Trip result (server `yakun`, t2_yb_p4_yakun_v1): step times and the photos the server already holds, so a photo is not asked twice.
+ * A server without this function answers with an error: the card then simply shows nothing extra.
+ */
+fun yakunBody(bronId: Long): JsonObject = buildJsonObject { put("amal", "yakun"); put("data", buildJsonObject { put("bron_id", bronId) }) }
+
+/** [vaqtlar] step -> server time (only known ones); [fotoSoni] photo kind -> count on the server. */
+data class YtYakun(val vaqtlar: Map<String, String>, val fotoSoni: Map<String, Int>)
+
+val YT_VAQT_QADAMLARI = listOf("qabul", "keldi", "yuklandi", "yetkazildi")
+
+/** null = not available or not the expected shape. */
+fun parseYakun(body: JsonElement?): YtYakun? {
+    val n = natija(body) ?: return null
+    val v = n["vaqtlar"].obj() ?: return null
+    val d = n["dalillar"].arr() ?: return null
+    return YtYakun(
+        YT_VAQT_QADAMLARI.mapNotNull { k -> v[k].str()?.let { k to it } }.toMap(),
+        d.mapNotNull { it.obj()?.get("tur").str() }.groupingBy { it }.eachCount(),
+    )
+}
+
+/** «21.12 14:05» in Tashkent time; null when the time is not readable. */
+fun yakunVaqti(s: String): String? = runCatching {
+    OffsetDateTime.parse(s.replace(' ', 'T')).atZoneSameInstant(ZoneId.of("Asia/Tashkent")).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"))
+}.getOrNull()

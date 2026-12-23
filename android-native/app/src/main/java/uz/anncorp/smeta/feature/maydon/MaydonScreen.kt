@@ -1,6 +1,8 @@
 package uz.anncorp.smeta.feature.maydon
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -117,7 +119,7 @@ data class MaydonUi(
 
 @HiltViewModel
 class MaydonViewModel @Inject constructor(
-    private val api: BffApi, private val db: AppDb, private val ctx: WorkContext, saved: SavedStateHandle,
+    val api: BffApi, private val db: AppDb, private val ctx: WorkContext, saved: SavedStateHandle,
 ) : ViewModel() {
     private val st = MutableStateFlow(MaydonUi(tab = MaydonTab.entries.firstOrNull { it.name.equals(saved.get<String>("tab"), true) } ?: MaydonTab.BUGUN))
     val state: StateFlow<MaydonUi> = st.asStateFlow()
@@ -221,8 +223,26 @@ fun MaydonScreen(onBack: () -> Unit, onNaryad: () -> Unit = {}, vm: MaydonViewMo
     val til = LocalConfiguration.current.locales[0].language
     val t: (String) -> String = { SiteI18n.t(it, til) }
     val veb = LocalVebOch.current
+    var hisobot by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val hisobotCid = ui.cid
+    val hisobotOid = ui.obyektId
+    if (hisobot && hisobotCid != null && hisobotOid != null) {
+        androidx.activity.compose.BackHandler { hisobot = false }
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            WorkTopBar(t("Kunlik hisobot"), { hisobot = false })
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 28.dp)) {
+                val hisobotTil = uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == til } ?: uz.anncorp.smeta.core.i18n.Lang.Uz
+                var yangilangan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+                KunlikYozuvBolimi(hisobotCid, hisobotOid, ui.obyektlar.firstOrNull { it.id == hisobotOid }?.nom.orEmpty(), hisobotTil, { yangilangan++ })
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
+                uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(vm.api, hisobotCid, hisobotOid, hisobotTil, { y -> veb(y, t("Kunlik hisobot")) }, tick = yangilangan)
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         WorkTopBar(t("Qurilish maydoni"), onBack)
+        if (hisobotOid != null) uz.anncorp.qurai.ui.components.QListRow(t("Kunlik hisobot"), onClick = { hisobot = true })
         when {
             ui.cid == null -> EmptyState(Icons.Filled.Warning, t(ui.xato ?: "Avval obyektni tanlang."))
             ui.obyektlar.isEmpty() -> EmptyState(Icons.Filled.Warning, t("Obyektlar ro‘yxati telefonda yo‘q. Bosh sahifani internetda bir marta yangilang."))

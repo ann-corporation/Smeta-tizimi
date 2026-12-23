@@ -43,6 +43,7 @@ internal fun AosrSifatEkran(c: AosrContext, o: AosrObyekt) {
     var kirimlar by remember { mutableStateOf<KOut<List<KirimQator>>?>(null) }
     var tanlash by remember { mutableStateOf(false) }
     var kirim by remember { mutableStateOf<KirimQator?>(null) }
+    var sxema by remember { mutableStateOf(false) }
     var yopish by remember { mutableStateOf<Pair<NazoratYozuv, String>?>(null) }
     val yoza = aosrYozaOladi(c.role)
     val bugun = bugunToshkent(c.nowMillis())
@@ -108,7 +109,9 @@ internal fun AosrSifatEkran(c: AosrContext, o: AosrObyekt) {
             }
         }
     }
-    c.openWeb?.let { w -> QButton(t("Sxema / geodeziya qo‘shish (saytda)"), { w("/admin/maydon") }, kind = QButtonKind.Secondary) }
+    if (yoza) QButton(t("Ijro sxemasi qo‘shish"), { xabar = null; sxema = true }, kind = QButtonKind.Secondary)
+    if (sxema) SxemaDialog(c, o, bugun, { sxema = false }) { sxema = false; xabar = t("✓ Sxema yozildi"); nonce++ }
+    c.openWeb?.let { w -> QButton(t("Geodeziya va chetlanishlar (saytda)"), { w("/admin/maydon") }, kind = QButtonKind.Secondary) }
 
     if (tanlash) QDialog(t("Kirimni tanlang"), { tanlash = false }) {
         when (val r = kirimlar) {
