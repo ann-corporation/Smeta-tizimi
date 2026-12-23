@@ -22,6 +22,7 @@
     "fakt": { "joy": { "tur": "asbob", "kod": "fakt" }, "qoshimcha": [{ "tur": "obyektTab", "kod": "fakt" }] },
     "naryad": { "joy": { "tur": "asbob", "kod": "naryad" } },
     "maydon": { "joy": { "tur": "asbob", "kod": "maydon" } },
+    "darvoza": { "joy": { "tur": "asbob", "kod": "darvoza" } },
     "foto": { "joy": { "tur": "asbob", "kod": "foto" } },
     "m29": { "joy": { "tur": "asbob", "kod": "m29" } },
     "f2-tayyorlash": { "joy": { "tur": "asbob", "kod": "f2" }, "qoshimcha": [{ "tur": "obyektTab", "kod": "boshqa" }] },

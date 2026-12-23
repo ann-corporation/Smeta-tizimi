@@ -49,6 +49,8 @@ export const ADMIN_MARSHRUTLARI = [
   'foto',
   /* 2026-12-22: Qurilish maydoni (quruvchi qamrovi). */
   'maydon',
+  /* 2026-12-23: Darvoza (qorovul jurnali). */
+  'darvoza',
   /* 2026-11-12: Texnik nazorat (texnadzor). */
   'nazorat', 'nazorat/tekshiruv', 'nazorat/jurnal',
   /* 2026-11-11: loyihachi / mualliflik nazorati (chizma reyestri + rol uyi «Bugun»). */

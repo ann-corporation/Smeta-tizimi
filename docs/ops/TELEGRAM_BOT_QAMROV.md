@@ -85,6 +85,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/naryad | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | brigada topshirig'i: prorab uchun ro'yxat + «bajarildi» (PR 3) |
 | /admin/foto | ✅ | ✅ | — | — | qisman → qisman | foto-dalil ro'yxati (o'qish) (PR 2) |
 | /admin/maydon | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | qurilish maydoni: obyekt kartasidan veb-sahifa havolasi (keyingi PR) |
+| /admin/darvoza | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | darvoza jurnali: qorovul telefon sahifasida yozadi (oflayn navbat); botda yo'q |
 | /admin/m29 | ❌ | ❌ | ✅ | — | ❌ → qisman | hujjat shu PR da (`hujjat-yarat` m29); kiritish PR 3 |
 | /admin/f2-tayyorlash | ❌ | ❌ | ❌ | — | ❌ → ❌ | AI F-2 tayyorlash: Jarvis + preview (Codex PR-6 bilan) |
 | /admin/f2 | ❌ | ❌ | — | — | ❌ → ❌ | F-2 Excel faylini botga tashlash → import preview (PR 3) |
@@ -152,13 +153,13 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 84 sahifa; +1: /admin/taminot-nazorat; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1), +1: /admin/tomonlar (Tomonlar katalogi), +1: /admin/xarid (Xarid oddiy yo'li), +1: /admin/maydon (Qurilish maydoni) — barchasi ham barcha qatorlarda ❌ ga qo'shildi)
+## 4. Hisob (sahifa darajasida, 85 sahifa; +1: /admin/taminot-nazorat; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1), +1: /admin/tomonlar (Tomonlar katalogi), +1: /admin/xarid (Xarid oddiy yo'li), +1: /admin/maydon (Qurilish maydoni), +1: /admin/darvoza (Darvoza) — barchasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 74 |
-| PR 1 dan keyin | 1 | 18 | 68 |
-| PR 2 dan keyin | 3 | 18 | 68 |
+| PR 1 gacha | 1 | 14 | 75 |
+| PR 1 dan keyin | 1 | 18 | 69 |
+| PR 2 dan keyin | 3 | 18 | 69 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 
