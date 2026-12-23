@@ -1,7 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package uz.anncorp.qurai.ui.aosr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -177,7 +180,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
             var kitobOchiq by remember { mutableStateOf(false) }
             var sanasizKitob by remember { mutableStateOf(false) }
             var kamchilik by remember { mutableStateOf<AosrKamchilik?>(null) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (yoza) {
                     QButton(t("Yangi akt"), { rejim = Rejim.Forma(aosrYangiForma(list, bugun), emptyList()) }, kind = QButtonKind.Primary)
                     QButton(t("Ishlardan akt"), { rejim = Rejim.Ishlar })
@@ -185,7 +188,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                 QButton(t("Yangilash"), { reload() }, kind = QButtonKind.Ghost)
             }
             val boglanmagan = aosrBoglanmaganAktlar(list).size
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (yoza && boglanmagan > 0) QButton(t("Smeta qatoriga bog‘lash ({n})").replace("{n}", boglanmagan.toString()), { rejim = Rejim.Taklif })
                 if (yoza) QButton(t("Imzochilar"), { imzochiOchiq = true }, kind = QButtonKind.Secondary)
                 if (c.pdf != null && list.isNotEmpty()) QButton(t("Pechat kitobi (PDF)"), { kitobOchiq = true }, kind = QButtonKind.Secondary, loading = busy)
@@ -199,7 +202,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
             )
             if (tartibXato) QHint(t("Smeta bo‘limlari tartibi yuklanmadi — akt sanasi bo‘yicha ko‘rsatilmoqda."))
             sana?.let { s ->
-                if (s.jami != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (s.jami != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(t("Sana tekshiruvi:"), style = Q.type.bodySmall, color = Q.colors.textMute)
                     QChip(t("teskari: {n}").replace("{n}", (s.teskari ?: 0).toString()), tone = if ((s.teskari ?: 0) > 0) QTone.Warn else QTone.Neutral)
                     QChip(t("kelajak: {n}").replace("{n}", (s.kelajak ?: 0).toString()), tone = if ((s.kelajak ?: 0) > 0) QTone.Warn else QTone.Neutral)
@@ -258,7 +261,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
             AosrToliqlikQatori(c, list, kamchilik) { kamchilik = it }
             QSearchField(query, { query = it }, Modifier.fillMaxWidth(), t("Raqam yoki ish nomi"))
             val cnt = aosrHolatlarSoni(list)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 QButton(t("Hammasi"), { holat = "" }, kind = if (holat.isEmpty()) QButtonKind.Primary else QButtonKind.Secondary)
                 listOf("yangi", "qogoz", "tasdiqlangan").forEach { h ->
                     QButton("${aosrHolatNomi(t, h)} (${cnt[h] ?: 0})", { holat = h }, kind = if (holat == h) QButtonKind.Primary else QButtonKind.Secondary)
@@ -312,7 +315,7 @@ private fun AosrIshTanlash(c: AosrContext, ishlar: KOut<List<AosrIsh>>?, onBack:
         is KOut.Fail -> QNote(ishlar.matn(t), tone = QTone.Danger)
         is KOut.Ok -> {
             QSearchField(query, { query = it }, Modifier.fillMaxWidth(), t("Ish nomi yoki kodi"))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 QButton(t("Aktsiz ishlar"), { aktsiz = true }, kind = if (aktsiz) QButtonKind.Primary else QButtonKind.Secondary)
                 QButton(t("Hammasi"), { aktsiz = false }, kind = if (!aktsiz) QButtonKind.Primary else QButtonKind.Secondary)
                 QButton("${t("Tanlash")} (${sel.size})", { onTanla(ishlar.v.filter { it.qatorId in sel }) }, kind = QButtonKind.Primary, enabled = sel.isNotEmpty())
@@ -435,7 +438,7 @@ private fun AosrFormaEkran(
     QPanel {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(t("Imzo holati"), style = Q.type.titleSmall, color = Q.colors.text)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 QChip(aosrHolatNomi(t, f.holat), tone = holatTone(f.holat))
                 if (taqdim != null) QChip(aosrTaqdimNomi(t, taqdim.holat), tone = if (taqdim.holat == "qabul") QTone.Ok else QTone.Accent)
                 if (akt?.pdfUrl != null) QChip(t("Fayl biriktirilgan"), tone = QTone.Info)
@@ -463,12 +466,12 @@ private fun AosrFormaEkran(
     }, kind = QButtonKind.Primary, loading = busy)
 
     if (akt != null && !locked) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             QButton(t("Materiallar (tuzilgan)"), { matOchiq = true })
             QButton(t("PDF biriktirish"), { run(t("✓ PDF biriktirildi")) { yukla(c, o, akt, "pdf") } })
             QButton(t("Imzolangan skan"), { run(t("✓ Imzolangan skan biriktirildi")) { yukla(c, o, akt, "skan") } })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (akt.holat == "yangi" && (taqdim == null)) c.openWeb?.let { w -> QButton(t("Zakazchikka yuborish (saytda)"), { w("/admin/aosr?obyekt=${o.id}") }) }
             if (taqdim != null && (taqdim.holat == "tuzatish" || taqdim.holat == "rad")) c.openWeb?.let { w -> QButton(t("Qayta yuborish (saytda)"), { w("/admin/aosr?obyekt=${o.id}") }) }
             if (akt.holat != "bekor") QButton(t("Bekor qilish"), { bekorOchiq = true }, kind = QButtonKind.Danger)
