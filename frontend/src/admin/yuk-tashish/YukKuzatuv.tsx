@@ -14,6 +14,7 @@ import ReysYakun from './ReysYakun';
 import { HolatQatori } from './HolatQatori';
 import { BahoSorovi, Reyting, useBaho } from './BahoSorovi';
 import type { HolatVaqtlar } from '../../lib/yuk-tashish/holat-qatori';
+import { ybYuk } from '../../api/t2-yuk-birjasi';
 
 /** ETA qatori: faqat yangi joydan va haqiqiy yo'l marshrutidan; aks holda «noma'lum». Bir xil nuqtalar uchun marshrut qayta so'ralmaydi. */
 function EtaQator({ d, a, b }: { d: EgaKuzat; a: Nishon | null; b: Nishon | null }) {
@@ -89,12 +90,16 @@ export default function YukKuzatuv({ kompaniyaId, yukId, a = null, b = null }: {
   const [vaqtlar, setVaqtlar] = useState<HolatVaqtlar | null>(null);
   const bronId = d?.bron?.id, qadam = d?.bron?.qadam;
   useEffect(() => { setVaqtlar(null); if (bronId == null) return; let tirik = true; void ytYakun(bronId).then((r) => { if (tirik && r.ok) setVaqtlar(r.natija.vaqtlar); }); return () => { tirik = false; }; }, [bronId, qadam]);
+  /* «Qabul qilindi» vaqti — yuk kartasidagi e'lon vaqti (bir marta o'qiladi). O'qilmasa vaqt yozilmaydi. */
+  const [elon, setElon] = useState<string | null>(null);
+  const bor = d != null;
+  useEffect(() => { setElon(null); if (!bor) return; let tirik = true; void ybYuk(kompaniyaId, yukId).then((r) => { if (tirik && r.ok) setElon(r.natija.yuk.elon_vaqt ?? null); }); return () => { tirik = false; }; }, [kompaniyaId, yukId, bor]);
   const baho = useBaho(qadam === 'yetkazdi');
   if (xato && !d) return <p role="alert" className="text-[13px] text-text-mute">{t('Buyurtma ma‘lumoti hozir mavjud emas.')} {YT_XATO[xato] ? t(YT_XATO[xato]) : ''}</p>;
   if (!d) return <p className="text-[13px] text-text-mute">{t('Yuklanmoqda...')}</p>;
   return (
     <div className="grid gap-3">
-      {!['bekor', 'muddat_tugadi', 'qoralama'].includes(d.yuk_holat) && <HolatQatori yukHolat={d.yuk_holat} qadam={d.bron?.qadam ?? null} vaqtlar={vaqtlar} />}
+      {!['bekor', 'muddat_tugadi', 'qoralama'].includes(d.yuk_holat) && <HolatQatori yukHolat={d.yuk_holat} qadam={d.bron?.qadam ?? null} vaqtlar={{ qabul: null, keldi: null, yuklandi: null, yetkazildi: null, ...vaqtlar, elon }} />}
       {d.bron && <BahoSorovi holat={baho.holat} yangila={baho.yangila} bronId={d.bron.id} />}
       <YukKuzatuvKarta d={d} yukId={yukId} a={a} b={b} />
       {d.bron && <ReysYakun bronId={d.bron.id} yangilash={d.bron.qadam + d.bron.holat} />}

@@ -17,6 +17,7 @@ import { YordamchiSahifaYozuvchi } from '../lib/yordamchi/sahifa-store';
 import { yordamchiRoyxati } from '../lib/yordamchi/sahifa-royxati';
 import { PredpisaniyaOgohlantirish } from './nazorat/PredpisaniyaOgohlantirish';
 import { RuxsatGuard } from '../umumiy/kontekst/RuxsatGuard';
+import { TorDarvoza } from '../qobiq/tor/TorDarvoza';
 import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { t } from '../i18n/til';
@@ -79,10 +80,12 @@ const YOZA_OLMAYDIGAN_ROLLAR = new Set(['rahbar', 'buyurtmachi', 'pudratchi', 'k
 export default function AdminShell() {
   return (
     <KompaniyaProvider>
-      <PTOWorkspaceProvider>
-        <AdminShellInner />
-        <AiHelper />
-      </PTOWorkspaceProvider>
+      <TorDarvoza>
+        <PTOWorkspaceProvider>
+          <AdminShellInner />
+          <AiHelper />
+        </PTOWorkspaceProvider>
+      </TorDarvoza>
     </KompaniyaProvider>
   );
 }
