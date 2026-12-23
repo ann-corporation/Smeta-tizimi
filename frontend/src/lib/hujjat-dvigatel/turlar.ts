@@ -17,7 +17,8 @@ export type HujjatKalit =
   | 'yuk_zayavka' | 'yuk_shartnoma' | 'yuk_ishonchnoma' | 'yuk_ttn' | 'yuk_putevoy' | 'yuk_akt' | 'yuk_sverka'
   | 'shartnoma'
   | 'tolov_topshiriqnoma' | 'shartnoma_ds' | 'zamena_akti' | 'bajarilmadi_akti' | 'esm7' | 'sotuv_akt'
-  | 'm4' | 'm11' | 'm15' | 'spisaniya_akti' | 'buyurtma' | 'kirish_nazorat_jurnal' | 'ijro_sxema' | 'geodezik_akt';
+  | 'm4' | 'm11' | 'm15' | 'spisaniya_akti' | 'buyurtma' | 'kunlik_hisobot'
+  | 'kirish_nazorat_jurnal' | 'ijro_sxema' | 'geodezik_akt';
 
 /** Tomon rollari (t2_yonalish / hujjat-aylanish zanjir kalitlari bilan bir xil). */
 export type TomonRol = 'pudratchi' | 'subpudratchi' | 'buyurtmachi' | 'texnadzor' | 'loyihachi' | 'laboratoriya' | 'yetkazuvchi' | 'ekspertiza'

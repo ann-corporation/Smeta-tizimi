@@ -20,6 +20,8 @@ export type Haftalik = {
   lab: { jami: number; mosEmas: number } | null;
   remark: { berildi: number; yopildi: number; ochiqMuddatiOtgan: number } | null;
   grafik: { kechikmoqda: number } | null;
+  /** Faqat to'xtalish manbasi berilganda (server yangilangan): soat va eng ko'p sabab. null — manba o'qilmadi. */
+  prostoy?: { soni: number; soat: number; sabablar: Array<{ sabab: string; soat: number }> } | null;
   yoq: Array<{ bolim: string; sabab: string }>;
 };
 
@@ -52,8 +54,17 @@ export function haftalikHisobla(m: ManbaToplam, dan: string, gacha: string, graf
     lab: m.lab.ok ? { jami: j.kunlar.reduce((a, k) => a + k.lab.length, 0), mosEmas: j.kunlar.reduce((a, k) => a + k.lab.filter((x) => MOS_EMAS.test(x.natija)).length, 0) } : null,
     remark,
     grafik: grafik.ok ? { kechikmoqda: grafik.kechikmoqda } : null,
+    ...(m.prostoy ? { prostoy: prostoyHafta(m.prostoy, dan, gacha) } : {}),
     yoq,
   };
+}
+
+function prostoyHafta(p: NonNullable<ManbaToplam['prostoy']>, dan: string, gacha: string): Haftalik['prostoy'] {
+  if (!p.ok) return null;
+  const l = p.qatorlar.filter((x) => x.sana >= dan && x.sana <= gacha);
+  const m = new Map<string, number>();
+  for (const x of l) m.set(x.sabab, Math.round(((m.get(x.sabab) ?? 0) + x.soat) * 1000) / 1000);
+  return { soni: l.length, soat: Math.round(l.reduce((a, x) => a + x.soat, 0) * 1000) / 1000, sabablar: [...m].map(([sabab, soat]) => ({ sabab, soat })).sort((a, b) => b.soat - a.soat || a.sabab.localeCompare(b.sabab)) };
 }
 
 /** FNV-1a 32-bit (hex). Kriptografik emas — faqat «o'zgardimi» belgisi. */

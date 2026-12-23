@@ -1530,6 +1530,38 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_usta_zayavka_v1"
     },
     {
+      "amal": "maydon_brigada_saqla_v1",
+      "rpc": "t2_maydon_brigada_saqla_v1"
+    },
+    {
+      "amal": "maydon_brigada_azo_v1",
+      "rpc": "t2_maydon_brigada_azo_v1"
+    },
+    {
+      "amal": "maydon_davomat_yoz_v1",
+      "rpc": "t2_maydon_davomat_yoz_v1"
+    },
+    {
+      "amal": "maydon_prostoy_yoz_v1",
+      "rpc": "t2_maydon_prostoy_yoz_v1"
+    },
+    {
+      "amal": "maydon_prostoy_bekor_v1",
+      "rpc": "t2_maydon_prostoy_bekor_v1"
+    },
+    {
+      "amal": "maydon_material_sorov_v1",
+      "rpc": "t2_maydon_material_sorov_v1"
+    },
+    {
+      "amal": "maydon_naryad_imzo_v1",
+      "rpc": "t2_maydon_naryad_imzo_v1"
+    },
+    {
+      "amal": "maydon_kunlik_hisobot_v1",
+      "rpc": "t2_maydon_kunlik_hisobot_v1"
+    },
+    {
       "amal": "zayavka_sorov_v1",
       "rpc": "t2_zayavka_sorov_v1"
     },

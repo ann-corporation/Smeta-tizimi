@@ -64,7 +64,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_f2_reestr', 't2_hr_oylik_buxgalteriya',
     't2_retention', 't2_avans', // S7 to'lov zanjiri: shartnoma ushlab qolishi va avans zachoti (moliya faktlari)
   ],
-  kadr: ['t2_hr', 't2_naryad', 't2_kadr', 't2_erp_kadr', 't2_hse'],
+  kadr: ['t2_hr', 't2_naryad', 't2_kadr', 't2_erp_kadr', 't2_hse', 't2_maydon'],
   tomonlar: [
     't2_tomon', 't2_yonalish', 't2_shaxs_yonalish', 't2_ish_joyi', 't2_ish_joylarim', 't2_xizmat', 't2_xat', 't2_izoh', 't2_izohlar', 't2_topshiriqlar',
     't2_topshiriq', 't2_zakazchik', 't2_yet', 't2_loyihachi', 't2_kontragent_tomon',
@@ -349,6 +349,8 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
   // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
   '_t2_bux_pul_v1',
+  // QR manba holati: summani xeshlashdan oldin faqat 2 xonaga keltiradi, pul hisobi emas - egasi tasdig'i 23.12.2026
+  '_t2_nashr_manba_holat_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */

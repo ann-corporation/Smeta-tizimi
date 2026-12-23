@@ -64,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uz.anncorp.smeta.R
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.skaner.QrAmal
 import uz.anncorp.smeta.core.skaner.QrXulosa
 import uz.anncorp.smeta.core.skaner.SkanManzil
@@ -378,12 +379,15 @@ private fun xulosaRangi(x: QrXulosa) = when (x) {
 @Composable
 private fun QrEkran(qr: SkanQr, onVeb: (String) -> Unit, onQayta: (String) -> Unit) {
     val n = qr.natija
+    val til = java.util.Locale.getDefault().language
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (qr.begona) item { Text(stringResource(R.string.skan_qr_begona), color = MaterialTheme.colorScheme.error) }
         else if (n == null) item { Text(stringResource(R.string.skan_qr_tekshirilmoqda)) }
         else {
-            item { Text(stringResource(xulosaMatni(n.xulosa)), style = MaterialTheme.typography.headlineSmall, color = xulosaRangi(n.xulosa)) }
-            val hujjat = listOfNotNull(n.turi, n.kompaniya, n.sana?.take(10), n.tahrir).joinToString(" · ")
+            item { Text(n.sarlavha?.let { SiteI18n.t(it, til) } ?: stringResource(xulosaMatni(n.xulosa)), style = MaterialTheme.typography.headlineSmall, color = xulosaRangi(n.xulosa)) }
+            n.izoh?.let { item { Text(SiteI18n.t(it, til)) } }
+            if (n.ozgargan.isNotEmpty()) item { Text(n.ozgargan.joinToString(", ") { SiteI18n.t(it, til) }, color = MaterialTheme.colorScheme.error) }
+            val hujjat = listOfNotNull(n.turi?.let { SiteI18n.t(it, til) }, n.tahrir, n.kompaniya, n.sana?.take(10)).joinToString(" · ")
             if (hujjat.isNotEmpty()) item { Text(hujjat) }
             if (n.imzolar.isNotEmpty()) item { Text(stringResource(R.string.skan_qr_imzolar), style = MaterialTheme.typography.titleSmall) }
             items(n.imzolar) { s ->
@@ -395,11 +399,13 @@ private fun QrEkran(qr: SkanQr, onVeb: (String) -> Unit, onQayta: (String) -> Un
             }
             if (n.bogliq.isNotEmpty()) item { Text(stringResource(R.string.skan_qr_bogliq), style = MaterialTheme.typography.titleSmall) }
             items(n.bogliq) { b -> TextButton({ onVeb(b.havola) }, Modifier.heightIn(min = TouchTarget)) { Text(b.nom) } }
+            n.korishIzoh?.let { item { Text(SiteI18n.t(it, til), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             item {
-                val matn = stringResource(
+                n.amal.izoh?.let { Text(SiteI18n.t(it, til), Modifier.padding(bottom = 6.dp)) }
+                val matn = n.amal.nom?.let { SiteI18n.t(it, til) } ?: stringResource(
                     when (n.amal.tur) {
                         QrAmal.Tur.JORIY_NUSXA -> R.string.skan_qr_joriy
-                        QrAmal.Tur.SAYTDA -> R.string.skan_qr_saytda
+                        QrAmal.Tur.SAYTDA, QrAmal.Tur.SERVER -> R.string.skan_qr_saytda
                         QrAmal.Tur.QAYTA -> R.string.skan_qr_qayta
                     },
                 )

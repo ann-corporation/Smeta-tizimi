@@ -207,6 +207,8 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                      't2_obuna_sorov_v1', 't2_obuna_ortiqcha_v1',
                       /* 2026-12-23 (egasi tasdiqladi, #1182): mehnat muhofazasi yozuvlari. */
                       't2_hse_bekor_v1', 't2_hse_chora_yoz_v1', 't2_hse_guvohnoma_yoz_v1', 't2_hse_hodisa_yoz_v1', 't2_hse_naryad_amal_v1', 't2_hse_naryad_yoz_v1', 't2_hse_siz_yoz_v1', 't2_hse_sozlama_yoz_v1',
+                      /* 2026-12-23 (egasi tasdiqladi, #1180): qurilish maydoni yozuvlari. */
+                      't2_maydon_brigada_azo_v1', 't2_maydon_brigada_saqla_v1', 't2_maydon_davomat_yoz_v1', 't2_maydon_kunlik_hisobot_v1', 't2_maydon_material_sorov_v1', 't2_maydon_naryad_imzo_v1', 't2_maydon_prostoy_bekor_v1', 't2_maydon_prostoy_yoz_v1',
                       /* 2026-12-23 (egasi tasdiqladi, #1181): kirish nazorati va ijro sxema/geodeziya yozuvlari. */
                       't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', 't2_aosr_ijro_sxema_yoz_v1', 't2_aosr_ijro_geodez_yoz_v1', 't2_aosr_ijro_bekor_v1',
                       /* 2026-12-23 (egasi tasdiqladi, #1189): AOSR akt hayoti (tasdiqlash, obyektga o'tkazish, nusxa). */
