@@ -38,6 +38,7 @@ data class SuhbatRoyxatHolat(
     val men: Long? = null,
     val royxat: List<RoyxatElement> = emptyList(),
     val profillar: Map<String, SuhbatProfil> = emptyMap(),
+    val sozlama: Map<String, SuhbatSozlama> = emptyMap(),
 )
 
 /** Vaqt yorlig'i: bugun — soat ("14:05"), kecha — chaqiruvchi tarjima qiladi, undan oldin — sana ("12.12" yoki boshqa yil "12.12.25"). */
@@ -90,7 +91,7 @@ object SuhbatRoyxat {
 
     /** HTTP ro'yxati keldi: id naqshiga mos kelmagan element tashlanadi (manzilga begona matn tushmasin), profillar qo'shib boriladi. */
     fun keldi(h: SuhbatRoyxatHolat, j: RoyxatJavob): SuhbatRoyxatHolat =
-        h.copy(men = j.men ?: h.men, royxat = tartibla(j.royxat.filter { suhbatIdYaroqli(it.suhbat) }.distinctBy { it.suhbat }), profillar = h.profillar + j.profillar)
+        h.copy(men = j.men ?: h.men, royxat = tartibla(j.royxat.filter { suhbatIdYaroqli(it.suhbat) }.distinctBy { it.suhbat }), profillar = h.profillar + j.profillar, sozlama = j.sozlamalar ?: h.sozlama)
 
     /**
      * WS `royxat` freymi (yoki `oqildi` javobi): saytdagi `elementQosh`. Eski freym yangisini bosib ketmaydi — seq va o'qish kursori faqat oldinga.
@@ -103,7 +104,7 @@ object SuhbatRoyxat {
     }
 
     /** Jami o'qilmaganlar (rail / sarlavha nishoni). */
-    fun jamiOqilmagan(h: SuhbatRoyxatHolat): Int = h.royxat.sumOf { it.oqilmagan.coerceAtLeast(0) }
+    fun jamiOqilmagan(h: SuhbatRoyxatHolat): Int = h.royxat.sumOf { if (h.sozlama[it.suhbat]?.ovozsiz == true) 0 else it.oqilmagan.coerceAtLeast(0) }
 
     /** Sarlavha: guruh — nomi; 1:1 — hamroh ismi; topilmasa [nomalum]. */
     fun nomi(h: SuhbatRoyxatHolat, e: RoyxatElement, nomalum: String): String =

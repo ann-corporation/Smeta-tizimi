@@ -8,8 +8,9 @@ import { bugunToshkent } from '../../../src/lib/aosr-sana';
 import { qidiruvSozlari } from '../../../src/lib/jarvis/qidiruv-sozlari';
 import { belgiliSom, somMatni } from '../../../src/lib/narx-dinamika/javob';
 import { davrlarga, oylari, qoldiqYigma, yigma } from '../../../src/lib/real-tannarx/davr';
-import { narxAsosi, narxTarixi, qoldiqSabablari, yetkazuvchilar, yetkazuvchiTartibi, yopilganTahlil } from '../../../src/lib/real-tannarx/narx';
+import { narxAsosi, narxTarixi, qoldiqSabablari, yetkazuvchiTartibi } from '../../../src/lib/real-tannarx/narx';
 import { narxTarixiTekshir, tannarxObyektTekshir, tannarxTekshir } from '../../../src/lib/real-tannarx/tekshir';
+import { taminotShaklmi, yopishShaklmi } from '../../../src/lib/taminot-nazorat/shakl';
 import { jarvisHasPermission } from './authority';
 import { resolveJarvisObject, type JarvisObjectScope, type JarvisReadRpc } from './object-scope';
 import { jarvisText } from './reply-language';
@@ -49,20 +50,23 @@ export async function tannarxAnswer(rpc: JarvisReadRpc, scope: JarvisObjectScope
   };
 
   if (intent.tur === 'yetkazuvchi' || intent.tur === 'tarix') {
-    const n = await oqi('t2_kesh_pul_narx_tarixi_v1', narxTarixiTekshir); if ('x' in n) return n.x;
-    const a = narxAsosi(n.d);
     if (intent.tur === 'tarix') {
+      const n = await oqi('t2_kesh_pul_narx_tarixi_v1', narxTarixiTekshir); if ('x' in n) return n.x;
+      const a = narxAsosi(n.d);
       // Kirim nomi lotincha ham yozilgan bo'ladi: savol va nom bitta lug'at orqali solishtiriladi.
       const mos = narxTarixi(a).filter((r) => { const nom = [r.nomi.toUpperCase().replace(/Ё/g, 'Е'), ...qidiruvSozlari(r.nomi).resurs]; return intent.resurs.every((s) => nom.some((x) => x.includes(s))); });
       if (!mos.length) return yakun('tarix', 't2_kesh_pul_narx_tarixi_v1', [text('Bu resurs bo‘yicha yozilgan haqiqiy narx topilmadi.', 'Фактические цены по этому ресурсу не найдены.')], null, n.d.generated_at);
       return yakun('tarix', 't2_kesh_pul_narx_tarixi_v1', mos.slice(0, 3).flatMap((r) => [`**${plain(r.nomi)}** (${plain(r.birligi)})${r.smeta == null ? '' : ` · ${text('smetada', 'в смете')} ${somMatni(r.smeta)}`}`,
         ...r.oylar.slice(-12).map((o) => `- ${o.oy}: ${text('eng arzon {a}, mediana {m}, oxirgi {o} ({n} ta)', 'мин. {a}, медиана {m}, последняя {o} ({n})', { a: somMatni(o.min), m: somMatni(o.mediana), o: somMatni(o.oxirgi), n: o.soni })}`)]), null, n.d.generated_at);
     }
-    const y = yetkazuvchilar(a, bugunToshkent()), xs = yetkazuvchiTartibi(y.nazorat.taminotchilar).slice(0, 8);
-    return yakun('yetkazuvchi', 't2_kesh_pul_narx_tarixi_v1', !xs.length ? [text('Oxirgi 12 oyda yetkazib beruvchisi yozilgan kirim yo‘q.', 'За 12 месяцев нет поступлений с указанным поставщиком.')]
+    // Ta'minot nazorati sahifasi bilan bitta server natijasi (oxirgi 12 oy, butun kompaniya); kesh kunlik, shuning uchun hisob sanasi — bugun.
+    const n = await oqi('t2_kesh_pul_taminot_v1', (x) => (taminotShaklmi(x) ? x : null), { p_davr: '12' }); if ('x' in n) return n.x;
+    if (!n.d.narxRuxsat) return denied;
+    const xs = yetkazuvchiTartibi(n.d.taminotchilar).slice(0, 8);
+    return yakun('yetkazuvchi', 't2_kesh_pul_taminot_v1', !xs.length ? [text('Oxirgi 12 oyda yetkazib beruvchisi yozilgan kirim yo‘q.', 'За 12 месяцев нет поступлений с указанным поставщиком.')]
       : [text('Oxirgi 12 oy, shu oydagi boshqa yetkazib beruvchilarga nisbatan:', 'За 12 месяцев, к другим поставщикам того же месяца:'), ...xs.map((x) => `- ${plain(x.nom)}: ${x.xulosa.daraja === 'kam' || x.ortachaFarq == null ? text('solishtirilgan kirim kam ({n} ta), xulosa yo‘q', 'мало сопоставимых поступлений ({n}), вывода нет', { n: x.solishtirilgan })
         : `${foiz(x.ortachaFarq)}, ${text('{q} / {n} kirim qimmat', '{q} из {n} поступлений дороже', { q: x.qimmatSoni, n: x.solishtirilgan })}${x.ortiqcha ? `, ${text('ortiqcha', 'переплата')} ${somMatni(x.ortiqcha)}` : ''}`}`),
-        text('Bu isbot emas: sifat va to‘lov sharti farq qilishi mumkin.', 'Это не доказательство: качество и условия оплаты могут отличаться.')], null, n.d.generated_at);
+        text('Bu isbot emas: sifat va to‘lov sharti farq qilishi mumkin.', 'Это не доказательство: качество и условия оплаты могут отличаться.')], null, bugunToshkent());
   }
 
   const selected = await resolveJarvisObject(rpc, scope).catch(() => ({ tur: 'unavailable' as const }));
@@ -72,13 +76,12 @@ export async function tannarxAnswer(rpc: JarvisReadRpc, scope: JarvisObjectScope
   const ob = selected.tur === 'bor' ? selected.obyekt : null;
   if (intent.tur === 'yopilgan') {
     if (!ob) return { javob: text('Qaysi obyektning yopilgan qatorlarini tekshiray? Obyekt nomini yozing.', 'По какому объекту проверить закрытые строки? Укажите название.') };
-    const d = await oqi('t2_kesh_pul_tannarx_obyekt_v1', tannarxObyektTekshir, { p_obyekt_id: ob.id }); if ('x' in d) return d.x;
-    const n = await oqi('t2_kesh_pul_narx_tarixi_v1', narxTarixiTekshir); if ('x' in n) return n.x;
-    const y = yopilganTahlil(d.d, narxAsosi(n.d)).f2, nom = plain(ob.nom);
-    return yakun('yopilgan', 't2_kesh_pul_tannarx_obyekt_v1', [y.tekshirildi === 0 ? text('**{n}**: o‘sha paytdagi haqiqiy narx yozilmagan, tekshirib bo‘lmadi.', '**{n}**: фактических цен того периода нет, проверить нельзя.', { n: nom })
+    const d = await oqi('t2_kesh_pul_yopilgan_narx_v1', (x) => (yopishShaklmi(x) ? x : null), { p_obyekt_id: ob.id }); if ('x' in d) return d.x;
+    const y = d.d, nom = plain(ob.nom);
+    return yakun('yopilgan', 't2_kesh_pul_yopilgan_narx_v1', [y.tekshirildi === 0 ? text('**{n}**: o‘sha paytdagi haqiqiy narx yozilmagan, tekshirib bo‘lmadi.', '**{n}**: фактических цен того периода нет, проверить нельзя.', { n: nom })
       : text('**{n}**: arzon yopilgan qatorlarda {z} yo‘qotilgan, qimmat yopilganlarida {f} yutilgan.', '**{n}**: на дешёвых строках потеряно {z}, на дорогих выиграно {f}.', { n: nom, z: somMatni(y.zarar ?? 0), f: somMatni(y.foyda ?? 0) }),
     ...y.arzon.slice(0, 8).map((x) => `- ${plain(x.nomi)} · ${text('akt', 'акт')} №${plain(x.akt ?? '—')}: ${somMatni(x.narx)} / ${text('haqiqiy', 'фактически')} ${somMatni(x.real.narx)} (${x.real.sana}) → −${somMatni(x.zarar)}`),
-    ...(y.nomalum ? [text('- {k} ta qatorda o‘sha paytdagi narx noma’lum.', '- По {k} строкам цена того периода неизвестна.', { k: y.nomalum })] : [])], ob.id, d.d.generated_at);
+    ...(y.nomalum ? [text('- {k} ta qatorda o‘sha paytdagi narx noma’lum.', '- По {k} строкам цена того периода неизвестна.', { k: y.nomalum })] : [])], ob.id, bugunToshkent());
   }
   if (intent.tur === 'qolgan' && ob) {
     const d = await oqi('t2_kesh_pul_tannarx_obyekt_v1', tannarxObyektTekshir, { p_obyekt_id: ob.id }); if ('x' in d) return d.x;

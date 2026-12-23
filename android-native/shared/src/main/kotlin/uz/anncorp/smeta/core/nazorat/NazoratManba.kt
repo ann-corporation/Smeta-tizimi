@@ -21,6 +21,7 @@ enum class NazoratTuri(val nom: String, val rahbar: Boolean) {
     ZARAR("Qaysi obyekt zarar qilyapti", true),
     KECHIKISH("Kim kechiktiryapti", true),
     MATERIAL("Material: smeta va haqiqat", true),
+    TAMINOT("Ta’minot nazorati", true),
     OY("Bu oy nima kerak", true),
     IMZOLARIM("Imzolarim", false),
     IMZO_NAZORAT("Imzo nazorati", true),
@@ -31,7 +32,7 @@ enum class NazoratTuri(val nom: String, val rahbar: Boolean) {
     }
 }
 
-/** Site page of the parts the apps do not compute natively (Ta'minot nazorati and the F-2 price signal). */
+/** Site page where a missing receipt price is entered. */
 const val TAMINOT_NAZORAT_YOL = "/admin/taminot-nazorat"
 
 sealed interface NJavob {
@@ -55,6 +56,7 @@ class NazoratManba(private val api: BffApi, private val t: NMatn, private val bu
                 NazoratTuri.ZARAR -> zararKorinish(t, kesh("t2_kesh_pul_zarar_v1", kompaniyaId))
                 NazoratTuri.KECHIKISH -> kechikishKorinish(t, kesh("t2_kesh_pul_kechikish_v1", kompaniyaId))
                 NazoratTuri.MATERIAL -> materialKorinish(t, kesh("t2_kesh_pul_material_farq_v1", kompaniyaId))
+                NazoratTuri.TAMINOT -> taminot(kompaniyaId)
                 NazoratTuri.OY -> oy(kompaniyaId)
                 NazoratTuri.IMZOLARIM -> imzolarim(kompaniyaId)
                 NazoratTuri.IMZO_NAZORAT -> imzoNazoratKorinish(t, get("/api/imzo?amal=nazorat&kompaniya_id=$kompaniyaId"))
@@ -64,6 +66,13 @@ class NazoratManba(private val api: BffApi, private val t: NMatn, private val bu
         e.j
     } catch (e: ShaklXato) {
         NJavob.Xato(t("Server javobi kutilgan shaklda emas."))
+    }
+
+    private suspend fun taminot(kid: Long): NKorinish {
+        val x = kesh("t2_kesh_pul_taminot_v1", kid) { put("davr", TAMINOT_DAVR); put("limit", TAMINOT_LIMIT) }
+        // The closed F-2 check needs one more permission; without it the rest is still shown and the section says it was not checked.
+        val yopilgan = try { kesh("t2_kesh_pul_yopilgan_narx_v1", kid) } catch (e: SorovXato) { null }
+        return taminotKorinish(t, x, yopilgan)
     }
 
     private suspend fun oy(kid: Long): NKorinish {

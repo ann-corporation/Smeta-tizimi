@@ -34,7 +34,7 @@ import javax.inject.Inject
 /**
  * Qobiq «Bosh»idagi suhbatlar ro'yxati: POST /api/suhbat {amal:"royxat"} (sayt va Windows bilan bitta BFF, qurilma Bearer'i mavjud
  * [ApiClient.http] interceptor'i orqali) + joriy kompaniya obyektlari (Room, mavjud obyekt ro'yxati). Yangilash — ekran ochilganda va tugma
- * bilan (fon so'rovi yo'q). Ilovada chat oynasi hali yo'q: qator saytdagi suhbat sahifasini qobiq ichida ochadi (`QobiqBolimlar.kt`, `VebSahifa`).
+ * bilan (fon so'rovi yo'q). Suhbat oynasi — `SuhbatEkranlari.kt`.
  */
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +59,9 @@ class SuhbatRoyxatViewModel @Inject constructor(
         .flatMapLatest { w -> if (w == null) flowOf(emptyList<ObyektEntity>()) else objects.observe(w.companyId) }
         .map { l -> l.map { BoshObyekt(it.id, it.nom, SuhbatRoyxat.isoMs(it.yangilandi), it.narxsiz, it.qatorSoni) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Joriy kompaniya (ro'yxatdagi obyektlar daraxti uchun). */
+    val kompaniya: StateFlow<Long?> = work.current.map { it?.companyId }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var yuklanmoqda = false
 

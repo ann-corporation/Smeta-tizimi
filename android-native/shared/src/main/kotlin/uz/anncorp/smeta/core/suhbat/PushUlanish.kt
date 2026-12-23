@@ -53,6 +53,8 @@ sealed interface PushFreym {
     data class Salom(val oq: Map<String, Int>) : PushFreym
     data class Royxat(val suhbat: String, val oqilmagan: Int) : PushFreym
     data class Xabar(val suhbat: String) : PushFreym
+    /** Boshqa a'zo [seq] gacha o'qidi. */
+    data class Kursor(val suhbat: String, val u: Long, val seq: Long) : PushFreym
     data class Signal(val k: String, val kompaniyaId: Long?) : PushFreym
 }
 
@@ -60,6 +62,7 @@ sealed interface PushFreym {
 sealed interface PushHodisa {
     data class Signal(val k: String, val kompaniyaId: Long?) : PushHodisa
     data class Xabar(val suhbat: String) : PushHodisa
+    data class Kursor(val suhbat: String, val u: Long, val seq: Long) : PushHodisa
     data object Qayta : PushHodisa
 }
 
@@ -84,6 +87,11 @@ fun pushFreym(matn: String, json: Json = SUHBAT_JSON): PushFreym? {
         "xabar" -> {
             val x = o["xabar"] as? JsonObject ?: return null
             (x["suhbat"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { PushFreym.Xabar(it) }
+        }
+        "kursor" -> {
+            val u = (o["u"] as? JsonPrimitive)?.longOrNull ?: return null
+            val seq = (o["seq"] as? JsonPrimitive)?.longOrNull ?: return null
+            s("suhbat")?.let { PushFreym.Kursor(it, u, seq) }
         }
         "signal" -> s("k")?.takeIf { it in PushSignal.hammasi }?.let { PushFreym.Signal(it, (o["kompaniya_id"] as? JsonPrimitive)?.longOrNull) }
         else -> null
@@ -110,6 +118,8 @@ class PushUlanish(
     private val _hodisa = MutableSharedFlow<PushHodisa>(extraBufferCapacity = 32, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val hodisa: SharedFlow<PushHodisa> = _hodisa.asSharedFlow()
     private var ish: Job? = null
+    /** Shu klient bir marta ulangan: [toxtat] dan keyin ham (ilova fonga o'tib qaytdi) [PushHodisa.Qayta] beriladi. */
+    @Volatile private var oldinOchilgan = false
 
     /** Ulanishni boshlaydi (takror chaqiruv zararsiz). Oldingi plan/oyna yopilganda [toxtat]. */
     @Synchronized
@@ -126,17 +136,15 @@ class PushUlanish(
 
     private suspend fun sikl() {
         var kutish = 1_000L
-        var oldinOchilgan = false
         while (true) {
-            val ochildi = ulan(oldinOchilgan)
-            if (ochildi) oldinOchilgan = true
+            val ochildi = ulan()
             kutish = pushKutish(kutish, ochildi)
             delay(kutish)
         }
     }
 
     /** Bitta ulanish: yopilguncha to'xtaydi. Qaytadi: ochilganmi. */
-    private suspend fun ulan(qayta: Boolean): Boolean = suspendCancellableCoroutine { cont ->
+    private suspend fun ulan(): Boolean = suspendCancellableCoroutine { cont ->
         val ochildi = AtomicBoolean(false)
         val bitdi = AtomicBoolean(false)
         val tugat = {
@@ -150,7 +158,8 @@ class PushUlanish(
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 ochildi.set(true)
                 _holat.update { it.copy(ochiq = true) }
-                if (qayta) _hodisa.tryEmit(PushHodisa.Qayta)
+                if (oldinOchilgan) _hodisa.tryEmit(PushHodisa.Qayta)
+                oldinOchilgan = true
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val f = pushFreym(text, json) ?: return
@@ -158,6 +167,7 @@ class PushUlanish(
                 when (f) {
                     is PushFreym.Signal -> _hodisa.tryEmit(PushHodisa.Signal(f.k, f.kompaniyaId))
                     is PushFreym.Xabar -> _hodisa.tryEmit(PushHodisa.Xabar(f.suhbat))
+                    is PushFreym.Kursor -> _hodisa.tryEmit(PushHodisa.Kursor(f.suhbat, f.u, f.seq))
                     else -> Unit
                 }
             }
@@ -168,5 +178,6 @@ class PushUlanish(
         cont.invokeOnCancellation { ws.cancel(); _holat.update { it.copy(ochiq = false) } }
     }
 
-    companion object { const val WS_YOL = "/api/suhbat-ws" }
+    /** `x=1` (saytdagidek): server o'qildi (`kursor`) freymlarini ham yuboradi. */
+    companion object { const val WS_YOL = "/api/suhbat-ws?x=1" }
 }

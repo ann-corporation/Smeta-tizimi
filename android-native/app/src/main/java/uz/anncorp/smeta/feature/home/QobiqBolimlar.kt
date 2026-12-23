@@ -61,7 +61,7 @@ import uz.anncorp.smeta.feature.suhbat.SuhbatRoyxatViewModel
  * Qobiq bo'limlari (saytdagi `frontend/src/qobiq/bolimlar.tsx` ning telefon ko'rinishi):
  *  - Bosh: tepa qatorlar (Kutilmoqda + soni, QURAI AI, Barcha obyektlar, Bugun) -> chiplar (reestr `boshChiplari`) -> obyektlar va suhbatlar BITTA ro'yxatda;
  *  - Suhbat: «Bitimlar» qatori -> chiplar (reestr `suhbatChiplari`) -> faqat suhbatlar.
- * Nomlar saytning o'z i18n nusxasidan (kalit = o'zbekcha matn). Suhbat oynasi ilovada yo'q: qator sayt sahifasini QOBIQ ICHIDA ochadi.
+ * Nomlar saytning o'z i18n nusxasidan (kalit = o'zbekcha matn). Suhbat yo'llari (/admin/suhbatlar) MainActivity da ilovaning o'z ekraniga buriladi (suhbatManzili).
  */
 
 @Composable
@@ -146,36 +146,25 @@ internal fun QobiqBoshTab(
     )
 }
 
-/** Suhbat: tepada «Bitimlar» (native bitim ekrani), ostida faqat suhbatlar. */
+/** Suhbat: ilovaning o'z ro'yxati (Windows bilan bitta [uz.anncorp.qurai.ui.nazorat.SuhbatRoyxatEkran]): qadalgan, obyektlar daraxti, guruhlar, arxiv, qoralama. */
 @Composable
-internal fun QobiqSuhbatTab(onOch: (QobiqNishon) -> Unit, vm: SuhbatRoyxatViewModel = hiltViewModel()) {
+internal fun QobiqSuhbatTab(
+    onOch: (QobiqNishon) -> Unit, vm: SuhbatRoyxatViewModel = hiltViewModel(), ekran: uz.anncorp.smeta.feature.suhbat.SuhbatEkranViewModel = hiltViewModel(),
+) {
     val ctx = LocalContext.current
-    val til = ctx.til
+    val til = uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == ctx.til } ?: uz.anncorp.smeta.core.i18n.Lang.Uz
     val holat by vm.holat.collectAsStateWithLifecycle()
     val natija by vm.natija.collectAsStateWithLifecycle()
-    val nomalum = stringResource(R.string.suhbat_r_nomalum)
-    val bm = boshMatn(ctx)
-    var chip by rememberSaveable { mutableStateOf("hammasi") }
-    val hammasi = remember(holat, nomalum, bm.kecha, bm.siz) {
-        SuhbatRoyxat.aralash(SuhbatRoyxat.qatorlar(holat, "", nomalum, System.currentTimeMillis()), emptyList())
-            .map { SuhbatRoyxat.korinish(it, bm) }
-            .map { QSuhbatQator(it.kalit, it.nom, it.korinish, it.vaqt, it.oqilmagan, it.guruh, it.obyekt) }
-    }
-    val chiplar = remember(hammasi, til) { QobiqChiplar.suhbat(hammasi.size, hammasi.count { !it.guruh }).map { QQobiqChip(it.kod, SiteI18n.t(it.nom, til), it.soni) } }
-    val faolChip = chip.takeIf { c -> chiplar.any { it.kod == c } } ?: "hammasi"
-    val qatorlar = remember(hammasi, faolChip) { if (faolChip == "shaxsiy") hammasi.filter { !it.guruh } else hammasi }
-    QBoshRoyxat(
-        tepa = listOf(QTepaQator("bitim", SiteI18n.t(QobiqBitim.GURUH_NOMI, til), QIcons.FileSignature)),
-        onTepa = { onOch(QobiqNishon.Bitim(null)) },
-        chiplar = chiplar, chip = faolChip, onChip = { chip = it },
-        qatorlar = qatorlar, holat = natija, onOch = { ochQator(it, onOch) },
-        matn = royxatMatn().copy(bosh = stringResource(R.string.suhbat_r_bosh)),
-        boshAmallar = listOf(QBoshAmal("yangi", stringResource(R.string.suhbat_r_yangi))),
-        onAmal = { a -> onOch(QobiqNishon.Veb(QobiqNav.YANGI_SUHBAT, a.nom)) },
-        onYangila = vm::yangila,
+    val obyektlar by vm.obyektlar.collectAsStateWithLifecycle()
+    val cid by vm.kompaniya.collectAsStateWithLifecycle()
+    val yangiMatn = SiteI18n.t("Yangi suhbat", ctx.til)
+    uz.anncorp.qurai.ui.nazorat.SuhbatRoyxatEkran(
+        holat, natija, til, ekran.navbat, ekran.klient, natija != QSuhbatHolat.Oflayn, ekran.api, cid, obyektlar,
+        onChat = { id, nom -> SuhbatYol.bilet(id)?.let { onOch(QobiqNishon.Veb(it, nom)) } },
+        onObyekt = { id, _ -> onOch(QobiqNishon.Obyekt(id)) }, onYangila = vm::yangila,
+        onBitim = { onOch(QobiqNishon.Bitim(null)) }, onYangi = { onOch(QobiqNishon.Veb(QobiqNav.YANGI_SUHBAT, yangiMatn)) },
     )
 }
-
 private fun Context.kutString(key: String, fallback: String): String {
     val n = resources.getIdentifier(key, "string", packageName)
     return if (n != 0) getString(n) else fallback

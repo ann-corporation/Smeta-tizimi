@@ -13,12 +13,12 @@ Ishlatilish chastotasi o'lchanmagan, rollarning kundalik ishiga qarab baholangan
 | Asboblar → Foto-dalil | Android: faqat kamera, olingan suratlarni ko'rib bo'lmasdi | `FotoLentaScreen`: obyekt fotolari, sana/razdel/oy bo'yicha; suratga olish bir bosishda |
 | `/admin/haydovchi` havolasi | veb | `HaydovchiScreen` |
 | QR natijasidagi amal | tashqi brauzer | ilova ichida (o'z ekrani bo'lsa o'sha, bo'lmasa kirilgan sahifa) |
+| Suhbatlar (`/admin/suhbatlar`): ro'yxat, suhbat oynasi, yangi suhbat | Android: veb; Windows: faqat matn | ikkalasida o'z ekrani: qadalgan, arxiv, qidiruv, qoralama, javob, rasm/fayl, hujjat kartasi, o'qilgan belgisi, yuborilmaganlar navbati. Saytda qolgani: taklif havolasi, tahrir/o'chirish, reaksiya, uzatish, xabar ichidan qidirish, hujjat biriktirish, ilova yopiqligida bildirishnoma |
 
 ## Hali veb
 
 | # | Ekran | Qayerdan ochiladi | Nega veb | O'z ekrani uchun nima kerak |
 |---|---|---|---|---|
-| 1 | Suhbatlar (`/admin/suhbatlar`) | Suhbatlar ro'yxatidagi qator, yangi suhbat | ilovada xabar oynasi yo'q; shlyuzda suhbat yo'llari ochilmagan | alohida to'lqin: xabar oynasi, fayl, navbat, bildirishnoma |
 | 2 | Parametrli havolalar | «Sizdan kutilmoqda», bildirishnoma, Nazorat qatorlari | aniq yozuvni ochadigan havola (`?akt=…`) o'z ekraniga parametr bermaydi | har ekran uchun «shu yozuvni och» parametri |
 | 3 | Ish grafigi, remark tafsiloti, kunlik hisobot havolalari | Qurilish maydoni ichidagi tugmalar | tahrir faqat saytda | grafik uchun o'qish ekrani; remark yozuvi shlyuzda bor |
 | 4 | Yashirin ishlar: zakazchikka yuborish, chizma, sinov so'rovi | Yashirin ishlar | yuborish (`taqdim_yarat`) qurilmada ataylab yopiq | server qoidasi o'zgarmaguncha saytda qoladi |
