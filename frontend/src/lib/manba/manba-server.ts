@@ -3,7 +3,9 @@
  * KANALni aniqlash. Mijozga ishonilmaydi: kanal doim shu yerda qayta hisoblanadi (mijoz yuborgan `kanal` e'tiborsiz).
  * Sof funksiyalar (Cloudflare Pages Functions va Vitest uchun umumiy). Mijoz tomoni: frontend/public/manba.js.
  */
-export const KANALLAR = ['google_ads', 'facebook', 'instagram', 'telegram', 'organic_search', 'direct', 'referral', 'ilova', 'boshqa', 'nomalum'] as const;
+import { yolMaxfiy } from '../maxfiy-yol';
+
+export const KANALLAR =['google_ads', 'facebook', 'instagram', 'telegram', 'organic_search', 'direct', 'referral', 'ilova', 'boshqa', 'nomalum'] as const;
 export type Kanal = (typeof KANALLAR)[number];
 export const KLIK_TURLARI = ['gclid', 'fbclid', 'yclid', 'ttclid'] as const;
 
@@ -37,12 +39,12 @@ export function referrerTozala(ref: unknown, ownHost = 'qurai.uz'): string {
   if (h === own || h.endsWith('.' + own)) return '';
   let yol = u.pathname; try { yol = decodeURIComponent(u.pathname); } catch { /* xom yo'l */ }
   const segs = yol.split('/').filter(Boolean).map((s) => (s.includes('@') ? '' : /^\d{6,}$/.test(s) ? ':id' : s)).filter(Boolean);
-  return (host + (segs.length ? '/' + segs.join('/') : '')).slice(0, 200);
+  return (host + (segs.length ? yolMaxfiy('/' + segs.join('/')) : '')).slice(0, 200);
 }
 
 const landingTozala = (v: unknown): string => {
   const s = TOZA(v, 400).split('?')[0].split('#')[0];
-  return s.startsWith('/') ? s.slice(0, 200) : '';
+  return s.startsWith('/') ? yolMaxfiy(s).slice(0, 200) : '';
 };
 
 const QIDIRUV = /(^|\.)(google|bing|yandex|duckduckgo|yahoo|ecosia|baidu|search\.brave)\.[a-z.]+$|^(www\.)?(google|bing|yandex|duckduckgo|yahoo|ecosia)\./;

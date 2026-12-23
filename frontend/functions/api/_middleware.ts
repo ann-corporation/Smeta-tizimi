@@ -22,6 +22,10 @@ const inner: PagesFunction<Env> = async ctx => {
     try { const parsed=await ctx.request.clone().json(); if (parsed && typeof parsed==='object' && !Array.isArray(parsed)) sb=parsed as Record<string,unknown>; } catch { sb=null; }
     if (sb) { const g=await qulfDarvoza(ctx.request,ctx.env,api,sb); if (g) return g; }
   }
+  /* Ilovadan Diskka yuklash: oxirgi bo'lak nomi saytning `/api/hujjat-yukla` yo'li bilan bir xil, lekin bu boshqa endpoint — cookie emas, qurilma Bearer'i.
+   * Shu yerda cookie so'ralsa javob doim 401 bo'ladi va ilova odamni hisobidan chiqaradi. Faqat shu ANIQ yo'l: qurilma, jonli hisob, ruxsat, hajm va tur
+   * mobil/hujjat-yukla.ts va hmYukla ichida tekshiriladi (mobil/yukla, mobil/avatar kabi). */
+  if (url.pathname === '/api/mobil/hujjat-yukla') return ctx.next();
   if (!SCOPED_APIS.has(api)) return ctx.next();
   if (api==='agent-ish' && ctx.request.headers.has('X-Kuzatuv-Kalit')) return ctx.next(); // Existing key auth + action whitelist remains mandatory inside that endpoint.
   const verified = await tekshir(ctx.request.headers.get('Cookie'),ctx.env.SESSIYA_KALIT);
