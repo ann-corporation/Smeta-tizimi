@@ -35,6 +35,7 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'narx-manbalari', yol: '/admin/narx-manbalari', marshrut: ['/admin/narx-manbalari'] },
   { kalit: 'narx-indekslari', yol: '/admin/narx-indekslari', marshrut: ['/admin/narx-indekslari'] },
   { kalit: 'solishtiruv', yol: '/admin/solishtiruv', marshrut: ['/admin/solishtiruv'] },
+  { kalit: 'taminot-nazorat', yol: '/admin/taminot-nazorat', marshrut: ['/admin/taminot-nazorat'] },
   { kalit: 'buxgalteriya', yol: '/admin/buxgalteriya', marshrut: ['/admin/buxgalteriya'] },
   { kalit: 'qarzdorlik', yol: '/admin/qarzdorlik', marshrut: ['/admin/qarzdorlik'] },
   { kalit: 'sotuv', yol: '/admin/sotuv', marshrut: ['/admin/sotuv'] },
