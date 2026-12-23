@@ -4,7 +4,7 @@
  * Manba — tayyor .xlsx (`f2Hujjat` / `forma3Hujjat` natijasi) dan `hujjatKorinishi` (saytdagi ko'rinish modeli): ya'ni PDF
  * har doim Excel faylning AYNAN o'zidan chiqadi (bir xil sonlar, bir xil formatlash, yashirin «Тип» ustuni yo'q, BL/MAT/OB qalin,
  * RS kursiv, birlashgan kataklar, qatorlarning katta harfi — hammasi Excel yozuvchisidan). Ikkinchi shablon YO'Q.
- * Kutubxona: jsPDF + autotable (sof JS, Cloudflare Worker va brauzerda ishlaydi); shrift: LiberationSans (kirill).
+ * Kutubxona: jsPDF + autotable (sof JS, Cloudflare Worker va brauzerda ishlaydi); shrift: QURAI Sans = Liberation Sans 2.1.5 kichraytirmasi (kirill; jsPDF dagi ichki nomi eskicha).
  * Sahifa: A4; keng jadval — albom, tor — kitob; jadval sarlavhasi har sahifada takrorlanadi; pastda fayl nomi va «N / M».
  */
 import type { KorinishVaraq, KorinishQator } from '../hujjat-yozuvchi/korinish';

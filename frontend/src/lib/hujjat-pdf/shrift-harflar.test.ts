@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { KorinishVaraq } from '../hujjat-yozuvchi/korinish';
 import { korinishdanPdf } from './pdf';
 
-const HARFLAR = 'ҚқҒғҲҳЎўЁё№«»ʻʼ’‘';
+// Rus alifbosi (33), o'zbek kirilining qo'shimcha harflari, o'zbek lotini va apostroflari.
+const RUS = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+const OZBEK = 'ЎҚҒҲ';
+const LOTIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const HARFLAR = `${RUS}${RUS.toLowerCase()}${OZBEK}${OZBEK.toLowerCase()}${LOTIN}${LOTIN.toLowerCase()}№«»ʻʼ’‘'`;
 const USLUBLAR = [[false, false], [true, false], [false, true], [true, true]] as const;
 
 async function pdfMatni(pdf: Uint8Array): Promise<string> {
@@ -17,8 +21,9 @@ async function pdfMatni(pdf: Uint8Array): Promise<string> {
 describe('hujjat-pdf shrifti', () => {
   it('har bir harf to‘rtala uslubda PDF matnida qoladi', async () => {
     const v = {
-      ustunlar: [{ c: 1, kenglik: 80 }], raqamQatori: null,
-      qatorlar: USLUBLAR.map(([qalin, kursiv], i) => ({ r: i + 1, turi: '', kataklar: [{ c: 1, span: 1, matn: `[${HARFLAR}]`, qalin, kursiv, tekis: 'left' }] })),
+      // Bir qatorga sig'ishi uchun keng (albom) jadval: 6 ustun, matn birlashgan katakda.
+      ustunlar: [1, 2, 3, 4, 5, 6].map((c) => ({ c, kenglik: 40 })), raqamQatori: null,
+      qatorlar: USLUBLAR.map(([qalin, kursiv], i) => ({ r: i + 1, turi: '', kataklar: [{ c: 1, span: 6, matn: `[${HARFLAR}]`, qalin, kursiv, tekis: 'left' }] })),
     } as unknown as KorinishVaraq;
     const matn = await pdfMatni(await korinishdanPdf([v], { faylNomi: 'sinov.xlsx' }));
     const bolaklar = [...matn.matchAll(/\[([^\]]*)\]/g)].map((m) => m[1]);
