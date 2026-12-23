@@ -77,8 +77,18 @@ fun aosrRaqamTekshiruv(akts: List<AosrAkt>): AosrRaqamHolati {
     return AosrRaqamHolati((1..max).filter { it !in bor }, takror.sorted())
 }
 
-/** Auto-made drafts («avto: …» in the note, still a draft) are not part of the print book. */
-fun aosrAvtoQoralama(a: AosrAkt): Boolean = a.holat == "yangi" && Regex("^\\s*avto\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(a.izoh)
+/**
+ * Auto-made drafts are not part of the print book or of any act count. The server's reason wins (`qoralama_sabab`, sent together with
+ * `skan_bor`); an older server has no such field and only the visible marks remain: «avto:» in the note or an automatic number.
+ */
+fun aosrAvtoQoralama(a: AosrAkt): Boolean = aosrQoralamaSababi(a) != null
+
+fun aosrQoralamaSababi(a: AosrAkt): String? {
+    if (a.skanBor != null) return a.qoralamaSabab
+    if (a.holat != "yangi" || a.qoralamaBelgi == false) return null
+    if (Regex("^\\s*avto\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(a.izoh)) return "avto_izoh"
+    return if (Regex("^(A|AU|S|OQ)-\\d{4,}$").matches(a.raqam)) "avto_raqam" else null
+}
 
 /** Acts of the print book in the order of the register: not cancelled, not auto drafts. */
 fun aosrKitobAktlari(akts: List<AosrAkt>, meta: Map<Long, AosrTartibMeta>): List<AosrAkt> =

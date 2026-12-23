@@ -230,7 +230,7 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
       }
       const tk = await hujjatTokenBilan(
         { kompaniyaId: companyId, bytes: h.bytes, hujjat: 'F3', sabab: `Форма №3 (договор) · № ${raqamTozala(sh.raqam)} · ${oy}`, disk: { turi: 'f3', loyihaId: sh.loyiha_id ?? null, faylNomi: h.faylNomi, davr: oy, manba: f3Id ? forma3Manba({ forma3Id: f3Id, shartnomaId: sh.id, raqam: tay.raqam ?? null, shartnomaRaqam: sh.raqam, davr: chegara.oxiri }) : forma3QoralamaManba({ shartnomaId: sh.id, raqam: tay.raqam ?? null, shartnomaRaqam: sh.raqam, davr: chegara.oxiri }) } },
-        () => downloadBlob(h.bytes, h.faylNomi),
+        () => downloadBlob(h.bytes, h.faylNomi, undefined, { turi: 'forma3', manba: f3Id ? { jadval: 't2_forma3', id: f3Id } : null }),
       );
       if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
       if (tk.xabar) toast(tk.xabar, 'ok');

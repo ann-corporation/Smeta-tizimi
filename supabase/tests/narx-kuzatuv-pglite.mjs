@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { auditFkSql, AUDIT_FK_MIGRATSIYA } from './lib/audit-fk.mjs';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
@@ -57,8 +58,10 @@ try {
   await db.exec(extract(pc, 'create table if not exists public.t2_price_basis (', '\n);'));
   await db.exec(extract(pc, 'create table if not exists public.t2_price_basis_line (', '\n);'));
   await db.exec(extract(pc, 'create or replace function public.t2_price_basis_resolve_v1', '$function$;'));
+  await db.exec(auditFkSql({ nusxa: 'insert into public.audit_fix values (p_amal_turi);' })); // audit FK proddagidek
   await db.exec(await sql(migration + '.sql'));
   await db.exec((await sql(migration + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
+  await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
 
   // ── Grantlar / RLS ──
   const g = (await q(`select has_table_privilege('anon','public.t2_narx_kuzatuv','select') a, has_table_privilege('authenticated','public.t2_narx_davr','select') u,

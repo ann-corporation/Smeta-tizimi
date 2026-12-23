@@ -20,9 +20,14 @@ const vaqt = (s: string) => new Date(s).toLocaleString('ru-RU', { dateStyle: 'sh
 export const botNarxMatni = (narxToken: number) => (narxToken > 0 ? `${narxToken} ${t('token')}` : t('Bepul'));
 
 function BotKarta({ b, kid, telegramUlangan, band, onYoz }: { b: BotQatori; kid: number | null; telegramUlangan: boolean; band: boolean; onYoz: OnYoz }) {
-  const [soat, setSoat] = useState(b.soat);
-  const [tg, setTg] = useState(b.telegram);
-  useEffect(() => { setSoat(b.soat); setTg(b.telegram); }, [b.soat, b.telegram]);
+  // Qoralama server qiymati O‘ZGARGANDA render paytida yangilanadi. useEffect bilan nusxalash poyga berardi:
+  // karta ko‘ringan zahoti qilingan tanlovni kechikkan effekt ustidan yozardi.
+  const asos = `${b.soat}:${b.telegram}`;
+  const [qoralama, setQoralama] = useState({ asos, soat: b.soat, tg: b.telegram });
+  if (qoralama.asos !== asos) setQoralama({ asos, soat: b.soat, tg: b.telegram });
+  const { soat, tg } = qoralama;
+  const setSoat = (v: number) => setQoralama((q) => ({ ...q, soat: v }));
+  const setTg = (v: boolean) => setQoralama((q) => ({ ...q, tg: v }));
   const saqla = (yoqilgan: boolean) => onYoz(() => botYoz(kid, { amal: 'bot_sozlama', bot: b.kod, yoqilgan, soat, telegram: tg && telegramUlangan }), yoqilgan ? 'Bot yoqildi' : 'Bot saqlandi');
   return (
     <div className="fz-panel space-y-2" data-testid={`bot-${b.kod}`}>

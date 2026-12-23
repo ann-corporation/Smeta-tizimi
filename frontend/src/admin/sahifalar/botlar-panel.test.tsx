@@ -41,6 +41,24 @@ describe('BotlarPanel', () => {
     await waitFor(() => expect(m.yoz).toHaveBeenCalledWith(5, { amal: 'bot_sozlama', bot: 'kutilmoqda', yoqilgan: true, soat: 6, telegram: true }));
   });
 
+  it('karta ko‘ringan zahoti tanlangan soat kechikkan effekt bilan qaytib ketmaydi', async () => {
+    const g = globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const oldin = g.IS_REACT_ACT_ENVIRONMENT;
+    g.IS_REACT_ACT_ENVIRONMENT = false; // act effektlarni darhol bajaradi — poyga ko‘rinmay qoladi
+    try {
+      qur();
+      // MutationObserver commit dan keyin, passiv effektlardan oldin ishlaydi.
+      const paydo = new Promise<HTMLElement>((ok) => {
+        const o = new MutationObserver(() => { const el = screen.queryByTestId('bot-soat-kutilmoqda'); if (el) { o.disconnect(); ok(el); } });
+        o.observe(document.body, { childList: true, subtree: true });
+      });
+      render(<BotlarPanel kid={5} />);
+      fireEvent.change(await paydo, { target: { value: '6' } });
+      await new Promise((r) => setTimeout(r, 50));
+      expect((screen.getByTestId('bot-soat-kutilmoqda') as HTMLSelectElement).value).toBe('6');
+    } finally { g.IS_REACT_ACT_ENVIRONMENT = oldin; }
+  });
+
   it('qabul ulushi va natija: «Foydali bo‘ldi» bot_holat yuboradi; ulush foizda', async () => {
     qur({ botlar: [bot({ yoqilgan: true, yuborildi_30k: 4, qabul_30k: 3, rad_30k: 1, qabul_ulushi: 0.75 })], natijalar: [natija()] });
     render(<BotlarPanel kid={5} />);

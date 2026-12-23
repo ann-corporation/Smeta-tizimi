@@ -33,6 +33,7 @@ import { korinishdanPdf } from '../../src/lib/hujjat-pdf/pdf';
 import { tekshirBazasi } from '../../src/lib/brend';
 import { imzoRpc } from '../_shared/imzo';
 import { hujjatMazmunXeshi } from '../../src/lib/imzo/mazmun';
+import { serverManbaBogla } from '../_shared/hujjat-nashr';
 import { tasodifiyToken } from '../../src/lib/imzo/yadro';
 import { tizimImzoKodi, tizimImzosiniQoy } from '../../src/lib/hujjat-yozuvchi/tizim-imzo';
 import { NDS_SUKUT_FOIZ } from '../../src/lib/nakopitelniy-vedomost-export';
@@ -185,7 +186,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         // QR: hujjat nashri tokeni (mavjud /t/<token> ochiq tekshiruv sahifasi); baza — BREND_URL yoki joriy sayt. Xato bo'lsa QR siz beriladi.
         const token = await nashrTokeni(ctx.env, actorId, kompaniyaId, obyektId, tayyor);
         // QR texnadzor tekshiruviga ham olib boradi: nashr tokeni F-2 (akt, versiya) ga bog'lanadi; xato PDF ni to'xtatmaydi.
-        if (token && b.tur === 'f2') await imzoRpc(ctx.env, 't2_tekshiruv_bog_v1', { p_actor_id: actorId, p_token: token, p_akt_id: musbat(b.akt_id) }).catch(() => null);
+        if (token && aktId) await imzoRpc(ctx.env, 't2_f2_tekshiruv_bog_v1', { p_actor_id: actorId, p_token: token, p_akt_id: aktId });
+        const f3Id = b.tur === 'forma3' ? musbat(b.f3_id) : null;
+        if (token && (aktId || f3Id)) await serverManbaBogla(ctx.env, actorId, token, aktId ? { jadval: 't2_akt', id: aktId } : { jadval: 't2_forma3', id: f3Id! });
         const baza = tekshirBazasi(ctx.env, ctx.request.url);
         chiqish = await korinishdanPdf(hujjatKorinishi(tayyor.bytes), { faylNomi: tayyor.faylNomi, kod: tizimImzoKodi(tayyor.bytes), ...(token ? { tekshirHavola: `${baza}/t/${token}` } : {}) });
         faylNomi = tayyor.faylNomi.replace(/\.xlsx$/i, '') + '.pdf';

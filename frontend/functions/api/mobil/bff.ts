@@ -195,6 +195,8 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/hujjat-paket': return method === 'GET' ? target.searchParams.get('amal') === 'ol' : amalRuxsat(MOBIL_PAKET_AMAL, method, body);
     /* + skaner: akt-rekvizit FAQAT o'qish (kompaniya_id + akt_id) - skanni F-2 ga bog'lashdan oldin versiya va mavjud skan tekshiriladi. */
     case '/api/hujjat-nazorat': return method === 'GET' && (target.searchParams.get('amal') === 'nakopitelniy'
+      /* + PTO hujjat qarzi: FAQAT o'qish; juft belgisi va obyekt nomlari (yozuv) saytda qoladi. */
+      || (target.searchParams.get('amal') === 'pto-qarz' && target.searchParams.has('kompaniya_id'))
       || (target.searchParams.get('amal') === 'akt-rekvizit' && target.searchParams.has('kompaniya_id') && target.searchParams.has('akt_id')));
     case '/api/kutilmoqda': return method === 'GET';
     case '/api/grafik': return method === 'GET' && target.searchParams.has('obyekt_id') && !target.searchParams.has('beruvchi_kompaniya_id');

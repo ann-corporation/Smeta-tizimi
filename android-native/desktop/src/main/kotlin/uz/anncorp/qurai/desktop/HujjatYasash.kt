@@ -48,8 +48,8 @@ fun DocsHub(c: Ctx, disk: @Composable () -> Unit) {
     var tab by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // «Hujjatlar paketi» (catalogue tool `paket` lands in this hub on Windows): the native package screen ([PaketEkran]).
-        QTabs(listOf(0, 1, 2), tab, { when (it) { 0 -> "Hujjat yasash"; 1 -> "Disk"; else -> st("Hujjatlar paketi") } }, { tab = it })
-        when (tab) { 0 -> HujjatYasashScreen(c); 1 -> disk(); else -> PaketEkran(c) { tab = 0 } }
+        QTabs(listOf(0, 1, 2, 3), tab, { when (it) { 0 -> "Hujjat yasash"; 1 -> "Disk"; 3 -> T("Skaner / QR"); else -> st("Hujjatlar paketi") } }, { tab = it })
+        when (tab) { 0 -> HujjatYasashScreen(c); 1 -> disk(); 3 -> SkanerEkran(c); else -> PaketEkran(c) { tab = 0 } }
     }
 }
 
