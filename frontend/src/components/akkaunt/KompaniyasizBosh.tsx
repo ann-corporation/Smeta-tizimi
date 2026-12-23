@@ -4,12 +4,13 @@
  * Modullarim tanlovi kompaniya bilan bog'langan (server kompaniya bo'yicha saqlaydi) — shuning uchun bu yerda faqat eslatma.
  */
 import { Link } from 'react-router-dom';
-import { AtSign, LayoutGrid, UserRound } from 'lucide-react';
+import { AtSign, LayoutGrid, Truck, UserRound } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { KelganTakliflar } from '../username/KelganTakliflar';
 import { Karta } from './AkkauntUi';
 
 const PLITKALAR = [
+  { yol: '/admin/haydovchi', nom: 'Haydovchiman: yuk topish', izoh: 'Mashinangizni kiriting va yaqin yuklarni oling. Kompaniya kerak emas.', Ikon: Truck },
   { yol: '/admin/akkaunt?bolim=profil', nom: 'Profil va @username', izoh: 'Ismingiz va @username — odamlar sizni shu orqali topadi.', Ikon: AtSign },
   { yol: '/admin/akkaunt?bolim=kirish', nom: 'Kirish usullari', izoh: 'Telefon, Telegram, Google va email — bitta hisob.', Ikon: UserRound },
   { yol: '/admin/akkaunt?bolim=modullarim', nom: 'Modullarim', izoh: 'Kompaniyaga qo‘shilgach, kerakli modullarni o‘zingiz tanlaysiz.', Ikon: LayoutGrid },

@@ -8,7 +8,7 @@ Bog'liq: `PLATFORMA_PARITET.md`, `KMP_SHARED_REJA.md`, `RELIZ_KANALLAR_WINDOWS_A
 | | Compose Desktop | Tauri |
 |---|---|---|
 | Yo'l | `android-native/desktop` (+ `:shared` JVM yadro, `:ui-common` KMP UI) | `frontend/src-tauri` |
-| Versiya | `appVersion = "0.5.0"` (`desktop/build.gradle.kts`) | `0.1.1` (`tauri.conf.json`) |
+| Versiya | `appVersion = "0.5.1"` (`desktop/build.gradle.kts`) | `0.1.1` (`tauri.conf.json`) |
 | Nima | Native ilova: obyekt daraxti, smeta, F-2 qoralama, fakt jurnali, ombor, hujjat, Jarvis, shifrlangan kesh (`Modules.kt`, `FaktJurnal.kt`, `F2Tayyorlash.kt`, `Ombor.kt`, `Services.kt`) | Standart rejimda «onlayn qobiq»: oyna saytni jonli yuklaydi (`DESKTOP_M1_WINDOWS_RELEASE.md`, 2026-11-15 qarori); eski `local-bff` rejimi default o'chiq |
 | Windows paketi | MSI (`windows-desktop.yml`, `packageReleaseMsi`) | NSIS `.exe` (`mobile.yml` `windows` job; `desktop-windows.yml` e2e) |
 | Jonli reliz | `frontend/public/desktop-release.json` = `QURAI-0.2.6.msi`, `NotSigned` | oldingi `.exe` (0.1.x) |

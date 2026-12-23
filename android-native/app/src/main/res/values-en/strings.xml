@@ -189,6 +189,8 @@
     <string name="hub_no_company">No company yet</string>
     <string name="hub_no_company_hint">Apps open inside a company. Create one or join with an invite code.</string>
     <string name="hub_no_company_action">Create or join a company</string>
+    <string name="ob_driver">I am a driver: find a load</string>
+    <string name="ob_driver_title">Find a load</string>
     <string name="hub_sec_modules">Apps</string>
     <string name="hub_sec_objects">Objects</string>
     <string name="hub_sec_rows">Estimate rows</string>
