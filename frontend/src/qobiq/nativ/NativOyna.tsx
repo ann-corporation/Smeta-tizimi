@@ -47,6 +47,7 @@ const IMPORTLAR: Record<string, Parameters<typeof lazy>[0]> = {
   'narx-manbalari': () => import('../../admin/sahifalar/NarxManbalari'),
   'narx-indekslari': () => import('../../admin/sahifalar/NarxIndekslari'),
   'solishtiruv': () => import('../../admin/sahifalar/Solishtiruv'),
+  'taminot-nazorat': () => import('../../admin/sahifalar/TaminotNazorat'),
   'buxgalteriya': () => import('../../admin/sahifalar/Buxgalteriya'),
   'qarzdorlik': () => import('../../admin/sahifalar/Qarzdorlik'),
   'sotuv': () => import('../../admin/sotuv/SotuvSahifa'),

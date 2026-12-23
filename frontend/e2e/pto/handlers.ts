@@ -88,6 +88,8 @@ export function ptoSozlama(): MockSozlama {
       t2_daraxt: daraxt, t2_qator_holat: holat, t2_obyekt_jami: [obyekt], t2_qator: [], t2_akt_qator: [], t2_usta_fakt_qoralama: [], t2_kompaniya_logo: [], t2_loyiha_royxat: [],
       t2_shartnoma: [], t2_shartnoma_bog: [], t2_nakrutka_podval_royxat: [], t2_akt: [], t2_aosr_coverage: [], t2_aosr_qator_holat: [], t2_narx_protokol_qator: [], t2_f2_tafsilot: [],
       t2_kompaniya: [{ id: KOMPANIYA_ID, f2_tasdiq_rejimi: 'shaxsiy' }], t2_kontragent_royxat: [],
+      // F-2 narx signali o'qiydigan jadvallar (soxta serverda bo'sh).
+      t2_narx_kuzatuv: [], t2_sklad_harakat: [],
     },
     soro: {
       price_control_v1: () => bosh,
