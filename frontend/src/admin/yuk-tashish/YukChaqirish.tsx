@@ -36,6 +36,8 @@ import { MASHINA_SINF } from '../../lib/yuk-tashish/shipper';
 import { manzilEsla, manzilTop, narxSabablari, narxTanla, narxYetishmaydi, urlNuqta, type XotiraOmbori } from '../../lib/yuk-tashish/buyurtma';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { YUK_TURI_NOM } from '../yuk-birjasi/yuk-ui';
+import { MashinaRasm, YukRasm } from './MashinaRasm';
+import { RasmTanlov } from './RasmTanlov';
 import YukKuzatuv from './YukKuzatuv';
 import { BahoSorovi, useBaho } from './BahoSorovi';
 
@@ -228,10 +230,10 @@ export default function YukChaqirish() {
           <input className={maydon} aria-label={t('Yuk nomi')} placeholder={t('Yuk nomi (masalan, sement)')} value={nom} onChange={(e) => setNom(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <input className={maydon} aria-label={t('Og‘irlik, tonna')} placeholder={t('Og‘irlik, tonna')} inputMode="decimal" value={tonna} onChange={(e) => setTonna(e.target.value)} />
-            <select className={maydon} aria-label={t('Yuk turi')} value={yukTuri} onChange={(e) => setYukTuri(e.target.value as YukTuri)}>{YUK_TURLARI.map((x) => <option key={x} value={x}>{t(YUK_TURI_NOM[x] ?? x)}</option>)}</select>
+            <input className={maydon} aria-label={t('Hajm, m³')} placeholder={t('Hajm, m³ (ixtiyoriy)')} inputMode="decimal" value={hajm} onChange={(e) => setHajm(e.target.value)} />
           </div>
-          <input className={maydon} aria-label={t('Hajm, m³')} placeholder={t('Hajm, m³ (ixtiyoriy)')} inputMode="decimal" value={hajm} onChange={(e) => setHajm(e.target.value)} />
-          <select className={maydon} aria-label={t('Mashina turi')} value={sinf} onChange={(e) => setSinf(e.target.value)}><option value="">{t('Mashina turi (ixtiyoriy)')}</option>{MASHINA_SINF.map((x) => <option key={x.kod} value={x.kod}>{t(x.nom)}</option>)}</select>
+          <RasmTanlov yorliq={t('Yuk turi')} qiymat={yukTuri} onTanla={(v) => { if (v) setYukTuri(v); }} variantlar={YUK_TURLARI.map((x) => ({ kod: x, nom: t(YUK_TURI_NOM[x] ?? x), rasm: <YukRasm tur={x} /> }))} />
+          <RasmTanlov yorliq={t('Mashina turi (ixtiyoriy)')} qiymat={sinf} ixtiyoriy onTanla={(v) => setSinf(v ?? '')} variantlar={MASHINA_SINF.map((x) => ({ kod: x.kod, nom: t(x.nom), rasm: <MashinaRasm tur={x.kod} /> }))} />
         </section>
 
         <section className="grid gap-2" aria-label={t('2. Qayerdan qayerga')}>
