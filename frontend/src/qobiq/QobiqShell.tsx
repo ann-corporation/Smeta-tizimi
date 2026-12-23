@@ -19,6 +19,7 @@ import { nishonMatni, usePushQobiq } from './usePushQobiq';
 import { t } from '../i18n/til';
 import { Balanslar, IshJoyiTanlagich, ProfilTugma, QidiruvProvider, QobiqQidiruv, QoshTugma } from './QobiqUstBar';
 import { OynaXotira } from './AsbobOyna';
+import { TorDarvoza } from './tor/TorDarvoza';
 import { bolimYoldan, qoshishBandlari } from './reestr';
 import { bolimIkoni } from './ikonlar';
 import { korinadiganBolimlar, tabbarBolimlari } from './bolimKorinish';
@@ -52,7 +53,7 @@ function useAiYuklagich() {
 export default function QobiqShell() {
   return (
     <KompaniyaProvider>
-      <QidiruvProvider><QobiqIchki /></QidiruvProvider>
+      <TorDarvoza><QidiruvProvider><QobiqIchki /></QidiruvProvider></TorDarvoza>
     </KompaniyaProvider>
   );
 }

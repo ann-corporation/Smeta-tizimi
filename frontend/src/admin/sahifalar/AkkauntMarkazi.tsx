@@ -14,6 +14,7 @@ import {
 import { DesktopBolimi } from '../../components/akkaunt/DesktopBolimi';
 import { ImzoBolimi } from '../../components/imzo/KalitlarKarta';
 import { QulfBolimi } from '../../qulf/QulfBolimi';
+import { useTor } from '../../qobiq/tor/torKontekst';
 
 const BOLIMLAR = [
   { id: 'kirish', nom: 'Kirish usullari', Ikon: KeyRound, Korinish: KirishBolimi },
@@ -29,35 +30,39 @@ const BOLIMLAR = [
   { id: 'tarif', nom: 'Tarif va hisob', Ikon: CreditCard, Korinish: TarifBolimi },
   { id: 'hub', nom: 'Sozlamalar markazi', Ikon: LayoutGrid, Korinish: HubBolimi },
 ] as const;
+/** Tor rol qobig'ida (haydovchi) faqat odamning o'ziga tegishli bo'limlar: kompaniya, modul, tarif va dastur sozlamalari yo'q. */
+const TOR_BOLIMLAR = new Set<string>(['kirish', 'profil', 'xavfsizlik', 'qulf', 'bildirishnoma', 'korinish']);
 
 export default function AkkauntMarkazi() {
+  const torRejim = useTor()?.rejim === 'tor';
+  const bolimlar = torRejim ? BOLIMLAR.filter((b) => TOR_BOLIMLAR.has(b.id)) : BOLIMLAR;
   const [qp, setQp] = useSearchParams();
   const kamaytir = useReducedMotion();
   const navRef = useRef<HTMLDivElement>(null);
-  const faol = BOLIMLAR.find((b) => b.id === qp.get('bolim')) ?? BOLIMLAR.find((b) => b.id === 'profil') ?? BOLIMLAR[0];
+  const faol = bolimlar.find((b) => b.id === qp.get('bolim')) ?? bolimlar.find((b) => b.id === 'profil') ?? bolimlar[0];
   const tanla = useCallback((id: string) => setQp({ bolim: id }, { replace: true }), [setQp]);
 
   const klavish = (e: KeyboardEvent) => {
-    const i = BOLIMLAR.findIndex((b) => b.id === faol.id);
+    const i = bolimlar.findIndex((b) => b.id === faol.id);
     let y = i;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') y = (i + 1) % BOLIMLAR.length;
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') y = (i - 1 + BOLIMLAR.length) % BOLIMLAR.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') y = (i + 1) % bolimlar.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') y = (i - 1 + bolimlar.length) % bolimlar.length;
     else if (e.key === 'Home') y = 0;
-    else if (e.key === 'End') y = BOLIMLAR.length - 1;
+    else if (e.key === 'End') y = bolimlar.length - 1;
     else return;
     e.preventDefault();
-    tanla(BOLIMLAR[y].id);
-    const hedef = BOLIMLAR[y].id;
+    tanla(bolimlar[y].id);
+    const hedef = bolimlar[y].id;
     requestAnimationFrame(() => { const el = navRef.current?.querySelector(`[data-bolim="${hedef}"]`); if (el instanceof HTMLElement) el.focus(); });
   };
 
   const Korinish = faol.Korinish;
   return (
-    <Sahifa sarlavha="Akkaunt markazi" tavsif="Akkaunt, kompaniyalar va rollar, xavfsizlik, ko‘rinish va tarif. Kompaniya va tizim sozlamalari — Sozlamalar markazida.">
+    <Sahifa sarlavha="Akkaunt markazi" tavsif={torRejim ? undefined : 'Akkaunt, kompaniyalar va rollar, xavfsizlik, ko‘rinish va tarif. Kompaniya va tizim sozlamalari — Sozlamalar markazida.'}>
       <div className="flex flex-col md:flex-row gap-4 items-start">
         <div ref={navRef} role="tablist" aria-orientation="vertical" aria-label={t('Akkaunt bo‘limlari')} onKeyDown={klavish}
           className="flex md:flex-col gap-1 w-full md:w-56 shrink-0 overflow-x-auto md:overflow-visible pb-1 md:pb-0 md:sticky md:top-0">
-          {BOLIMLAR.map(({ id, nom, Ikon }) => {
+          {bolimlar.map(({ id, nom, Ikon }) => {
             const a = id === faol.id;
             return (
               <button key={id} type="button" role="tab" id={`akkaunt-tab-${id}`} data-bolim={id} aria-selected={a} aria-controls="akkaunt-panel"

@@ -1,0 +1,58 @@
+{
+  "Haydovchi emasman": {
+    "ru": "Я не водитель",
+    "en": "I am not a driver"
+  },
+  "Bu sahifa sizga tegishli emas": {
+    "ru": "Эта страница не для вас",
+    "en": "This page is not for you"
+  },
+  "Bu havola boshqa ish uchun. Sizga kerakli hamma narsa shu ekrandagi bo‘limlarda.": {
+    "ru": "Эта ссылка для другой работы. Всё нужное вам — в разделах на этом экране.",
+    "en": "This link is for a different job. Everything you need is in the sections on this screen."
+  },
+  "Siz hozir haydovchi rejimidasiz. Bu sahifa oddiy ko‘rinishda ochiladi.": {
+    "ru": "Вы сейчас в режиме водителя. Эта страница открывается в обычном виде.",
+    "en": "You are in driver mode. This page opens in the normal view."
+  },
+  "Yuklarga qaytish": {
+    "ru": "Вернуться к грузам",
+    "en": "Back to loads"
+  },
+  "Oddiy ko‘rinishga o‘tish": {
+    "ru": "Перейти в обычный вид",
+    "en": "Switch to the normal view"
+  },
+  "Kompaniyangizdagi hamma ishlar ochiladi.": {
+    "ru": "Откроются все дела вашей компании.",
+    "en": "All your company work opens."
+  },
+  "Ismim, parol va xavfsizlik": {
+    "ru": "Имя, пароль и безопасность",
+    "en": "Name, password and security"
+  },
+  "Yorug‘ yoki tungi": {
+    "ru": "Светлая или тёмная",
+    "en": "Light or dark"
+  },
+  "Qurilish bilan ham ishlayman": {
+    "ru": "Я работаю и в строительстве",
+    "en": "I also work in construction"
+  },
+  "Kompaniya ochish va qurilish bo‘limlari. Haydovchi rejimiga istagan payt qaytasiz.": {
+    "ru": "Открыть компанию и разделы строительства. В режим водителя можно вернуться в любой момент.",
+    "en": "Open a company and the construction sections. You can return to driver mode at any time."
+  },
+  "Sizda faol reys bor. Yangi yuk shu reys tugagach olinadi.": {
+    "ru": "У вас есть активный рейс. Новый груз можно взять после его завершения.",
+    "en": "You have an active trip. You can take a new load once it is finished."
+  },
+  "Reysni ochish": {
+    "ru": "Открыть рейс",
+    "en": "Open the trip"
+  },
+  "Hozir reysingiz yo‘q.": {
+    "ru": "Сейчас у вас нет рейса.",
+    "en": "You have no trip right now."
+  }
+}
