@@ -119,6 +119,8 @@ Qaysi muhit birinchi ochilishi rolga bog'liq: ta'minot huquqi bor — Doska; yo'
 
 **Kechikish qoidasi.** Yetkazilmagan va muddati o'tgan reys kechikkan. Muddat — `kerak_vaqt`; u yo'q bo'lsa `sana_gacha` kunining oxiri; ikkalasi ham yo'q bo'lsa «muddat noma'lum» (kechikkan deb sanalmaydi).
 
+**Shlyuzlar.** Joylar daftari, doska, bekat tuzish va muddat obyektga bog'langan, shuning uchun `/api/logistika` orqali: ta'minot huquqi middleware'da ham, bazada ham tekshiriladi. Kompaniyasiz haydovchiga ochiq `/api/yuk-tashish` da faqat haydovchi chaqiradiganlari bor: bekatlarni ko'rish, tartib, belgi va qadam joylashuvi.
+
 **Hujjat izi.** Joy, bekatlar tartibi, bekatga kelish va tushirish, qadamdagi joylashuv — har biri kim va qachon bilan yoziladi (`t2_yb_hodisa` va o'z jadvallari).
 
 ## 4. Fon joylashuvi (jonli kuzatuv) — faqat dizayn, qurilmagan
