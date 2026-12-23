@@ -8,6 +8,7 @@ export const KESH_RPC = [
   't2_kesh_akt_reestr_v1', 't2_kesh_akt_summa_v1', 't2_kesh_rahbar_panel_v1',
   't2_kesh_bux_pnl_v1',
   't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
+  't2_kesh_pul_kechikish_v1', 't2_kesh_pul_material_farq_v1', 't2_kesh_pul_grafik_v1', 't2_kesh_pul_oy_kerak_v1',   // 20270217100000: docs/NAZORAT_2.md
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
 
@@ -22,13 +23,17 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_bux_pnl_v1: 'bux_obyekt_pnl_v1',   // darvoza qarori (ilova 'moliya', financial.read) obyekt foydasi bilan bir xil
   t2_kesh_pul_qotgan_v1: 'bux_obyekt_pnl_v1',   // shu qaror; rol cheklovi (Qarzdorlik rollari) RPC ichida
   t2_kesh_pul_zarar_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_kechikish_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_material_farq_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_grafik_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_oy_kerak_v1: 'bux_obyekt_pnl_v1',
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
 export const keshAsl = (nom: KeshRpc): string => ASL[nom];
 
 /** Yangi ko'rinish funksiyasi bazada hali yo'q (PostgREST 404 / PGRST202): ekran sababini aytadi, umumiy xato emas. */
 export const keshFunksiyaYoqmi = (nom: KeshRpc, status: number, matn: string): boolean =>
-  (nom === 't2_kesh_pul_qotgan_v1' || nom === 't2_kesh_pul_zarar_v1') && status === 404 && /PGRST202/.test(matn);
+  nom.startsWith('t2_kesh_pul_') && status === 404 && /PGRST202/.test(matn);
 
 export type KeshArgs =
   | { ok: true; args: Record<string, unknown>; obyektId?: number; kompaniyaId?: number }
@@ -83,9 +88,21 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
       return { ok: true, args, kompaniyaId: k };
     }
     case 't2_kesh_pul_qotgan_v1':
-    case 't2_kesh_pul_zarar_v1': {
+    case 't2_kesh_pul_zarar_v1':
+    case 't2_kesh_pul_kechikish_v1':
+    case 't2_kesh_pul_material_farq_v1':
+    case 't2_kesh_pul_grafik_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
       return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
+    }
+    case 't2_kesh_pul_oy_kerak_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      const u = b.ulush; const kech = b.kech ?? [];
+      if (!u || typeof u !== 'object' || Array.isArray(u)) return { ok: false, error: "ulush noto'g'ri" };
+      const juft = Object.entries(u);
+      if (juft.length > 20_000 || !juft.every(([r, v]) => /^[1-9]\d{0,15}$/.test(r) && typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, error: 'ulush: razdel_id -> 0..1' };
+      if (!Array.isArray(kech) || kech.length > 20_000 || !kech.every((v) => id(v) === v)) return { ok: false, error: 'kech: musbat butun sonlar' };
+      return { ok: true, args: { p_kompaniya_id: k, p_ulush: u, p_kech: kech }, kompaniyaId: k };
     }
     case 't2_kesh_bux_pnl_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
