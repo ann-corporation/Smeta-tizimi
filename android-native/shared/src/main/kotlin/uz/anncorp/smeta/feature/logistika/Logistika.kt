@@ -42,15 +42,22 @@ fun nuqta(lat: Double?, lng: Double?): Nuqta? =
 
 private fun s(v: Double) = String.format(Locale.US, "%.6f", v)
 
+/** `geo:` with the place name as the pin label (Android intents guide); without a name, the plain point. */
+private fun geo(p: Nuqta, nom: String?): String {
+    val joy = "${s(p.lat)},${s(p.lng)}"
+    val belgi = nom?.replace(Regex("[()]"), " ")?.trim().orEmpty()
+    return if (belgi.isEmpty()) "geo:$joy?q=$joy" else "geo:0,0?q=$joy(" + java.net.URLEncoder.encode(belgi, "UTF-8").replace("+", "%20") + ")"
+}
+
 /** One way to open a route: [paket] = the app that must take it (null = whoever can). */
 data class Havola(val uri: String, val paket: String?)
 
 /**
- * The attempts, best first: Yandex Navigator (no key, all stops), the Yandex Maps app (all stops), any maps app (`geo:`, the next stop only),
- * then the Yandex Maps page in a browser (all stops).
+ * The attempts, best first: Yandex Navigator (no key, all stops), the Yandex Maps app (all stops),
+ * Google Maps (up to 3 stops on the way), 2GIS (only when there is one point), any maps app (`geo:`, the next stop only), then the Yandex Maps page in a browser (all stops).
  * [nuqtalar] = stops in order, the last one is the final destination. Empty list in -> empty out (the button is hidden).
  */
-fun navigatorHavolalar(nuqtalar: List<Nuqta>): List<Havola> {
+fun navigatorHavolalar(nuqtalar: List<Nuqta>, nom: String? = null): List<Havola> {
     val oxiri = nuqtalar.lastOrNull() ?: return emptyList()
     val via = nuqtalar.dropLast(1)
     val navi = "yandexnavi://build_route_on_map?lat_to=${s(oxiri.lat)}&lon_to=${s(oxiri.lng)}" +
@@ -59,7 +66,16 @@ fun navigatorHavolalar(nuqtalar: List<Nuqta>): List<Havola> {
     val birinchi = nuqtalar.first()
     return listOf(
         Havola(navi, "ru.yandex.yandexnavi"), Havola(xarita, "ru.yandex.yandexmaps"),
-        Havola("geo:${s(birinchi.lat)},${s(birinchi.lng)}?q=${s(birinchi.lat)},${s(birinchi.lng)}", null), Havola(xarita, null),
+        // Google and 2GIS only when no stop would be silently dropped (documented waypoint limit / single destination).
+        *listOfNotNull(
+            if (nuqtalar.size > 4) null else Havola(
+                "https://www.google.com/maps/dir/?api=1&destination=${s(oxiri.lat)}%2C${s(oxiri.lng)}" +
+                    (if (via.isEmpty()) "" else "&waypoints=" + via.joinToString("%7C") { "${s(it.lat)}%2C${s(it.lng)}" }) + "&travelmode=driving",
+                "com.google.android.apps.maps",
+            ),
+            if (via.isNotEmpty()) null else Havola("dgis://2gis.ru/routeSearch/rsType/car/to/${s(oxiri.lng)},${s(oxiri.lat)}", null),
+        ).toTypedArray(),
+        Havola(geo(birinchi, nom), null), Havola(xarita, null),
     )
 }
 
