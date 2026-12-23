@@ -8,11 +8,15 @@ export type KartaAmali = 'ochish' | 'tasdiqlash' | 'rad' | 'izoh' | 'javob' | 'q
 
 /** Hujjat hozir kimda va men nima qila olaman (server: _t2_tomon_navbat_v1). Eski serverda yo'q. */
 export type Navbat = {
-  tomon?: 'yuboruvchi' | 'qabul' | 'vakil'; qadam: 'texnik' | 'yakuniy' | 'tuzatish' | 'tugadi' | 'aloqa_yopiq' | 'tolov';
-  amal: 'texnik' | 'yakuniy' | 'tuzat' | 'tolov' | null; mening_navbatim: boolean;
+  tomon?: 'yuboruvchi' | 'qabul' | 'vakil'; qadam?: 'texnik' | 'yakuniy' | 'tuzatish' | 'tugadi' | 'aloqa_yopiq' | 'tolov';
+  amal?: 'texnik' | 'yakuniy' | 'tuzat' | 'tolov' | null; mening_navbatim?: boolean;
   kutilmoqda_kompaniya_id?: number | null; kutilmoqda_nom?: string | null; nomidan_nom?: string | null;
+  ish?: ObyektIshi; soni?: number;
   texnik_qaror?: 'qabul' | 'tuzatish' | 'rad' | null; texnik_izoh?: string | null; resurs?: string; sana?: string | null;
 };
+
+/** Obyektdagi kundalik ish (server 20270220130000): qaror mavjud sahifada chiqariladi. */
+export type ObyektIshi = 'usta_hajm' | 'naryad' | 'material_tasdiq' | 'material_xarid' | 'material_qabul';
 
 export type Karta = {
   tur: KartaTuri; manba_jadval: string; manba_id: number; obyekt_id: number | null; sarlavha: string; kimdan: string | null;
@@ -30,6 +34,10 @@ export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { na
     case 't2_hujjat_zanjir': return id ? `/admin/hujjat-aylanish?zanjir=${id}` : '/admin/hujjat-aylanish';
     case 't2_xat': return id ? `/admin/hujjat-aylanish?xat=${id}` : '/admin/hujjat-aylanish';
     case 't2_tomon_murojaat': return id ? `/admin/murojaatlar?id=${id}` : '/admin/murojaatlar';
+    /* manba_id = obyekt: bitta obyektning hamma yuborilgan hajmlari bitta ro'yxatda. */
+    case 't2_usta_fakt_qoralama': return id ? `/admin/fakt?obyekt=${id}` : '/admin/fakt';
+    case 't2_naryad': return id ? `/admin/naryad?id=${id}` : '/admin/naryad';
+    case 't2_erp_taminot': case 't2_zayavka_xarid': return '/admin/xarid';
     case 't2_topshiriq': return '/admin/topshiriqlar';
     case 't2_izoh': return '/admin/taqdimlar';
     default: return '/admin/bugun';

@@ -1,14 +1,23 @@
 /**
  * navbat.ts — «mendan nima kutilyapti» va «hozir kimda» gaplari (sof mantiq). Kim navbatda ekanini SERVER hisoblaydi; bu yerda faqat matn kaliti.
  */
-import type { Karta, Navbat } from './kutilmoqda';
+import type { Karta, Navbat, ObyektIshi } from './kutilmoqda';
 
 export type Gap = { matn: string; params?: Record<string, string | number> };
+
+const ISH_GAPI: Record<ObyektIshi, string> = {
+  usta_hajm: 'Usta bajargan ishini yubordi: {n} ta yozuv. Tasdiqlang yoki qaytaring',
+  naryad: 'Usta naryadni bajardim dedi. Ishni ko‘rib, qabul qiling',
+  material_tasdiq: 'Obyekt material so‘radi. Tasdiqlang yoki rad eting',
+  material_xarid: 'Material tasdiqlangan. Endi sotib olish kerak',
+  material_qabul: 'Material sotib olindi, yo‘lda. Kelganda qabul qiling',
+};
 
 /** Bitta karta xulosasi: nima qilish kerak. Navbat ma'lumoti bo'lmasa — null (karta eski ko'rinishda). */
 export function kartaXulosasi(k: Pick<Karta, 'navbat'>): Gap | null {
   const n = k.navbat;
   if (!n) return null;
+  if (n.ish) { const matn = ISH_GAPI[n.ish]; return matn ? (n.ish === 'usta_hajm' ? { matn, params: { n: n.soni ?? 1 } } : { matn }) : null; }
   if (n.amal === 'tolov') return { matn: 'Buyurtmachi pul o‘tkazganini xabar qildi. Pul kelgan bo‘lsa tasdiqlang' };
   if (n.amal === 'tuzat') return { matn: 'Hujjat tuzatishga qaytdi. Tuzatib, qayta yuboring' };
   if (n.amal === 'texnik') {
