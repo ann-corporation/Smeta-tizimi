@@ -4,6 +4,7 @@
  */
 import { yangiOperationId } from './supabase';
 import { egaKuzatTekshir } from '../lib/yuk-tashish/kuzatuv';
+import { yakunTekshir } from '../lib/yuk-tashish/yakun';
 import { manzilOlTekshir, navbatOlTekshir, navbatTakliflarTekshir } from '../lib/yuk-tashish/navbat';
 
 export type YtNatija<T> = { ok: true; natija: T } | { ok: false; code: string };
@@ -103,7 +104,13 @@ export const ytNavbatJavob = (yukId: number, javob: 'qabul' | 'rad', operationId
 export const ytNavbatOl = async (kompaniyaId: number, yukId: number) =>
   tekshirib(await chaqir<unknown>('navbat_ol', { kompaniya_id: kompaniyaId, data: { yuk_id: yukId } }), navbatOlTekshir);
 
+// Reys yakuni (20270218110000): qadam vaqtlari, fotolar, omborga kirim va obyekt xarajati.
+export const ytYakun = async (bronId: number) => tekshirib(await chaqir<unknown>('yakun', { data: { bron_id: bronId } }), yakunTekshir);
+export const ytXarajatYoz = (kompaniyaId: number, bronId: number, tasdiqYetkazish = false) =>
+  yoz<{ xarajat_id: number }>('xarajat_yoz', { bron_id: bronId, ...(tasdiqYetkazish ? { tasdiq_yetkazish: true } : {}) }, yangiOperationId(), kompaniyaId);
+
 export const YT_XATO: Readonly<Record<string, string>> = {
+  YETKAZILMAGAN: 'Reys hali yetkazilmagan.', NARX_YOQ: 'Reys narxi kiritilmagan.', OBYEKT_YOQ: 'Buyurtma obyektga bog‘lanmagan.', YETKAZISH_NARXI_BOR: 'Buyurtmada yetkazish narxi bor.',
   NAVBAT_BOSHQADA: 'Bu yuk hozir boshqa haydovchiga taklif qilingan.', MUDDAT_OTDI: 'Javob vaqti tugadi.', TAKLIF_SIZGA_EMAS: 'Bu taklif sizga emas.', NAVBAT_YOQ: 'Taklif topilmadi.', RAD_ETILGAN: 'Siz bu taklifni rad etgansiz.',
   OBYEKT_SCOPE_MISMATCH: 'Obyekt topilmadi.', BUYURTMA_SCOPE_MISMATCH: 'Buyurtma topilmadi.', ZAYAVKA_SCOPE_MISMATCH: 'So‘rov topilmadi.', OBYEKT_KERAK: 'Obyekt aniqlanmadi.', BOR: 'Nuqta allaqachon saqlangan.', VERSION_CONFLICT: 'Nuqtani boshqa odam o‘zgartirgan. Sahifani yangilang.', KOORDINATA_NOTOGRI: 'Nuqta noto‘g‘ri.',
   NETWORK: 'Tarmoq xatosi. Qayta urining.', JAVOB_NOTOGRI: 'Server javobi kutilgandek emas. Keyinroq urining.', AUTH_REQUIRED: 'Tizimga qayta kiring.', PERMISSION_DENIED: 'Ruxsat yo‘q.', SERVER_YANGILANMAGAN: 'Server hali yangilanmagan.',

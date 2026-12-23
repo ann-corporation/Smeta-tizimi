@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/bitim-reestr",
   "base_sha": "64c9b3313",
-  "status": "in_progress",
+  "status": "merged",
   "depends_on": [],
   "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/architecture/ekotizim/E9_BITIM_REESTR.md"],
   "production_write_allowed": false,

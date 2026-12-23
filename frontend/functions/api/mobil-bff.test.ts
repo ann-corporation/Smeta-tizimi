@@ -703,3 +703,15 @@ describe('mobil BFF: kompaniya bolimi (native)', () => {
     expect(yolRuxsat(k('/api/kompaniya-taklif'), 'POST', 'not json')).toBe(false);
   });
 });
+
+describe('mobil BFF: imzo (native Imzolarim / Imzo nazorati)', () => {
+  const k = (p: string) => new URL(p, 'https://site.test');
+  it('faqat GET amal=mening va nazorat; kalit, hujjat, ochish, qayta va hamma POST yopiq', async () => {
+    expect(MOBIL_PATH.test('/api/imzo?amal=mening')).toBe(true);
+    expect(MOBIL_PATH.test('/api/imzo-kod?kod=1')).toBe(false);
+    expect(MOBIL_PATH.test('/api/imzo-ochiq?token=1')).toBe(false);
+    for (const q of ['?amal=mening', '?amal=nazorat&kompaniya_id=8']) expect(yolRuxsat(k('/api/imzo' + q), 'GET', undefined)).toBe(true);
+    for (const q of ['', '?amal=kalitlar', '?amal=hujjat&hujjat_id=1', '?amal=ochish&token=x', '?amal=qayta&kompaniya_id=8']) expect(yolRuxsat(k('/api/imzo' + q), 'GET', undefined)).toBe(false);
+    for (const amal of ['kalit_yarat', 'kalit_bekor', 'tayyorla', 'yoz', 'nashr_tayyor', 'mening']) expect((await bff('/api/imzo', 'POST', { amal })).status).toBe(400);
+  });
+});

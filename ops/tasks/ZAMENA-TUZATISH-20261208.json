@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/zamena-tuzatish",
   "base_sha": "0fc9f810b71e9a1ee6838afb4e680ec843d97d0d",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212000400_t2_zamena_tuzatish_v1.sql",
     "supabase/migrations/20270212000400_t2_zamena_tuzatish_v1.rollback.sql",

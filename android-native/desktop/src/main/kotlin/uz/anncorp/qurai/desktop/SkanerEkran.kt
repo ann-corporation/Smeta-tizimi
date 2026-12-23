@@ -26,19 +26,18 @@ import uz.anncorp.qurai.ui.components.*
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.data.ApiResult
 import uz.anncorp.smeta.core.data.UPLOAD_MAX_BYTES
-import uz.anncorp.smeta.core.data.sha256Hex
 import uz.anncorp.smeta.core.skaner.OchiqQrManba
 import uz.anncorp.smeta.core.skaner.QrAmal
 import uz.anncorp.smeta.core.skaner.QrNatija
 import uz.anncorp.smeta.core.skaner.QrXulosa
 import uz.anncorp.smeta.core.skaner.ShlyuzQrManba
 import uz.anncorp.smeta.core.skaner.SkanBet
-import uz.anncorp.smeta.core.skaner.SkanFayl
+import uz.anncorp.smeta.core.skaner.SkanNavbatYozuv
+import uz.anncorp.smeta.core.skaner.skanKutadimi
 import uz.anncorp.smeta.core.skaner.SkanIsh
 import uz.anncorp.smeta.core.skaner.SkanManzil
 import uz.anncorp.smeta.core.skaner.SkanMaydon
 import uz.anncorp.smeta.core.skaner.SkanTaklif
-import uz.anncorp.smeta.core.skaner.SkanYuboruvchi
 import uz.anncorp.smeta.core.skaner.quraiQrHavola
 import uz.anncorp.smeta.core.skaner.skanPdf
 import uz.anncorp.smeta.core.skaner.skanTakliflari
@@ -98,21 +97,18 @@ private fun manzilMatni(m: SkanManzil) = when (m) {
     SkanManzil.SHARTNOMA -> "Shartnomaga biriktirish"; SkanManzil.CHAT -> "Suhbatga xabar yozish"; SkanManzil.FAYL -> "Obyekt fayllariga saqlash"
 }
 
-/** The job of one confirmed send: its id is the idempotency key, so «Qayta yuborish» never creates a second document. */
-private class SkanYuborish(val id: String, val papka: File, var payload: String, val sarlavha: String)
-
-private fun tayyorla(c: Ctx, obyektId: Long?, h: SkanHujjat, nom: String, manzil: SkanManzil, manzilId: Long?, izoh: String?, sarlavha: String): SkanYuborish {
+/** Puts one confirmed send into the durable queue; its id is the idempotency key. null = could not be stored. */
+private fun tayyorla(c: Ctx, obyektId: Long?, h: SkanHujjat, nom: String, manzil: SkanManzil, manzilId: Long?, izoh: String?, sarlavha: String): String? = runCatching {
     val id = UUID.randomUUID().toString()
-    val d = File(AppPaths.root, "skaner/$id").apply { mkdirs() }
-    fun yoz(n: String, b: ByteArray) = SkanFayl(File(d, n).apply { writeBytes(b) }.absolutePath, sha256Hex(b))
-    val pdf = yoz("skan.pdf", h.pdf)
-    val betlar = if (manzil == SkanManzil.KIRIM) listOfNotNull(h.jpeg?.let { yoz("bet-0.jpg", it) }) else emptyList()
+    val n = c.sv.skanNavbat
+    val pdf = n.fayl(id, "skan.pdf", h.pdf)
+    val betlar = if (manzil == SkanManzil.KIRIM) listOfNotNull(h.jpeg?.let { n.fayl(id, "bet-0.jpg", it) }) else emptyList()
     val ish = SkanIsh(c.place.companyId, obyektId, manzil, manzilId, null, nom, pdf, betlar, LocalDate.now().toString(), izoh)
-    return SkanYuborish(id, d, ish.json(), sarlavha)
-}
+    id.takeIf { n.qosh(id, "$sarlavha · $nom", ish) }
+}.getOrNull()
 
 private fun xatoMatni(r: ApiResult): String =
-    if (r.status == 0) "Internet yo'q: fayl yuborilmadi. Aloqa qaytganda «Qayta yuborish» ni bosing."
+    if (skanKutadimi(r)) "Hozir yuborib bo'lmadi: fayl navbatda saqlandi va aloqa qaytganda o'zi yuboriladi."
     else ((r.body as? JsonObject)?.get("error") as? JsonPrimitive)?.content ?: "Yuborilmadi (${r.status})"
 
 /** Server texts of the QR verdict are keys of the site dictionary. */
@@ -165,27 +161,33 @@ fun SkanerEkran(c: Ctx) {
         var obyekt by remember(c.place.companyId) { mutableStateOf(c.obj) }
         var takliflar by remember(hujjat, obyekt) { mutableStateOf<List<SkanTaklif>?>(null) }
         var tasdiq by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-        var navbat by remember(c.place.companyId) { mutableStateOf<SkanYuborish?>(null) }
         var band by remember { mutableStateOf(false) }
         var xabar by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+        var ochirish by remember { mutableStateOf<SkanNavbatYozuv?>(null) }
+        // The queue on disk, re-read after every action and every few seconds (the automatic pass runs in the shell).
+        var navbatTick by remember { mutableStateOf(0) }
+        var navbat by remember(c.place.companyId) { mutableStateOf(emptyList<SkanNavbatYozuv>()) }
+        androidx.compose.runtime.LaunchedEffect(c.place.companyId, navbatTick) {
+            while (true) {
+                navbat = withContext(Dispatchers.IO) { c.sv.skanNavbat.royxat() }.filter { it.kompaniyaId == c.place.companyId }
+                kotlinx.coroutines.delay(5_000)
+            }
+        }
 
-        fun yubor(job: SkanYuborish) {
+        fun yubor(id: String, sarlavha: String) {
             if (band) return
-            band = true; xabar = null; navbat = job
+            band = true; xabar = null
             scope.launch {
-                val r = withContext(Dispatchers.IO) {
-                    SkanYuboruvchi(c.sv.api, { runCatching { File(it).readBytes() }.getOrNull() }, { _, p -> job.payload = p },
-                        { _, _, _ -> ApiResult(422, JsonObject(emptyMap()), "BAD_PAYLOAD") }).yubor(job.id, job.payload)
-                }
+                val r = withContext(Dispatchers.IO) { c.sv.skanNavbat.yubor(id) { p, saqla -> c.sv.skanYubor(id, p, saqla) } }
                 band = false
-                if (r.ok) { xabar = true to "✓ ${job.sarlavha}"; job.papka.deleteRecursively(); navbat = null; hujjat = null }
-                else xabar = false to xatoMatni(r)
+                navbatTick++
+                if (r == null || r.ok) xabar = true to "✓ $sarlavha" else xabar = false to xatoMatni(r)
             }
         }
 
         QButton(T("PDF yoki rasm tanlash"), {
             val f = pickFile(T("Skan faylini tanlang")) ?: return@QButton
-            xabar = null; navbat = null; band = true
+            xabar = null; band = true
             scope.launch {
                 val h = withContext(Dispatchers.IO) { runCatching { if (f.length() > 4L * UPLOAD_MAX_BYTES) null else skanHujjat(f.name, f.readBytes()) }.getOrNull() }
                 band = false
@@ -193,7 +195,26 @@ fun SkanerEkran(c: Ctx) {
             }
         }, enabled = !band)
         xabar?.let { (ok, m) -> QNote(m, tone = if (ok) QTone.Ok else QTone.Danger) }
-        navbat?.let { job -> if (!band && xabar?.first == false) QButton(T("Qayta yuborish"), { yubor(job) }, kind = QButtonKind.Primary) }
+        if (navbat.isNotEmpty()) QSectionLabel(T("Yuborilmagan fayllar") + ": " + navbat.size)
+        navbat.forEach { y ->
+            QListRow(y.sarlavha, sub = if (y.rad == null) T("Navbatda: o'zi yuboriladi") else T("Server qabul qilmadi") + " (${y.rad})")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QButton(T("Qayta yuborish"), { yubor(y.id, y.sarlavha) }, kind = QButtonKind.Secondary, enabled = !band)
+                QButton(T("Navbatdan o'chirish"), { ochirish = y }, kind = QButtonKind.Ghost, enabled = !band)
+            }
+        }
+        ochirish?.let { y ->
+            QDialog(T("Navbatdan o'chirish"), { ochirish = null }, confirm = T("O'chirish"), confirmEnabled = !band, onConfirm = { ochirish = null; c.sv.skanNavbat.ochir(y.id); navbatTick++ }) {
+                Text(y.sarlavha, style = Q.type.bodySmall, color = Q.colors.text)
+                QHint(T("Yuborilmagan fayl butunlay o'chadi, uni qayta tanlash kerak bo'ladi."))
+            }
+        }
+        tasdiq?.let { (matn, amal) ->
+            QDialog(T("Yuborish"), { tasdiq = null }, confirm = T("Yuborish"), confirmEnabled = !band, onConfirm = { tasdiq = null; amal() }) {
+                Text(matn, style = Q.type.bodySmall, color = Q.colors.text)
+                QHint(T("Bu qog'oz hujjatning nusxasi, elektron imzo emas."))
+            }
+        }
 
         val h = hujjat ?: return@Column
         QHint("1 " + T("bet") + " · ≈ " + skanHajm(h.pdf.size.toLong()))
@@ -207,7 +228,10 @@ fun SkanerEkran(c: Ctx) {
         }
         fun soraladi(sarlavha: String, nishon: String, manzil: SkanManzil, id: Long?, izoh: String?) {
             val o = obyekt
-            tasdiq = "$sarlavha: $nishon" to { yubor(tayyorla(c, o?.id, h, nom.ifBlank { h.nom }, manzil, id, izoh, sarlavha)) }
+            tasdiq = "$sarlavha: $nishon" to {
+                val job = tayyorla(c, o?.id, h, nom.ifBlank { h.nom }, manzil, id, izoh, sarlavha)
+                if (job == null) xabar = false to T("Faylni navbatga saqlab bo'lmadi.") else { hujjat = null; yubor(job, sarlavha) }
+            }
         }
         val t = takliflar
         if (t == null) QLoading() else t.forEach { x ->
@@ -218,13 +242,6 @@ fun SkanerEkran(c: Ctx) {
         obyekt?.let { o ->
             val s = T(manzilMatni(SkanManzil.FAYL))
             QButton(s, { soraladi(s, o.nom, SkanManzil.FAYL, null, null) }, enabled = !band)
-        }
-        tasdiq?.let { (matn, amal) ->
-            QDialog(T("Yuborish"), { tasdiq = null }, confirm = T("Yuborish"), confirmEnabled = !band, onConfirm = { tasdiq = null; amal() }) {
-                Text(matn, style = Q.type.bodySmall, color = Q.colors.text)
-                QHint("1 " + T("bet") + " · ≈ " + skanHajm(h.pdf.size.toLong()))
-                QHint(T("Bu qog'oz hujjatning nusxasi, elektron imzo emas."))
-            }
         }
     }
 }

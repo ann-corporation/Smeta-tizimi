@@ -46,6 +46,9 @@ export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: s
   // Obyekt id mijozdan OLINMAYDI: server uni shu kompaniyaning buyurtmasi yoki ta'minot so'rovidan topadi.
   manzil_ol: { rpc: 't2_yb_p3_manzil_ol_v1', tur: 'ega_oqish', kalit: ['buyurtma_id', 'zayavka_id'] },
   manzil_saqla: { rpc: 't2_yb_p3_manzil_saqla_v1', tur: 'ega_yozish', kalit: ['nuqta', 'buyurtma_id', 'zayavka_id', 'lat', 'lng', 'nom', 'manba', 'versiya'] },
+  // Reys yakuni (20270218110000): qadam vaqtlari va fotolar; narxni obyekt xarajatiga yozish (financial.write RPC ichida).
+  yakun: { rpc: 't2_yb_p4_yakun_v1', tur: 'iz', kalit: ['bron_id'] },
+  xarajat_yoz: { rpc: 't2_yb_p4_xarajat_yoz_v1', tur: 'ega_yozish', kalit: ['bron_id', 'tasdiq_yetkazish'] },
 };
 export const yukTashishAmalmi = (a: unknown): a is string => typeof a === 'string' && Object.prototype.hasOwnProperty.call(AMALLAR, a);
 

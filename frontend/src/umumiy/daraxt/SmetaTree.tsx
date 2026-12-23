@@ -1,4 +1,5 @@
 import { t } from '../../i18n/til';
+import { kodTeng } from '../../i18n/lotin-kirill';
 import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { TreeNode } from '../../api/types';
@@ -147,7 +148,7 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
     const s = qidiruvKech.trim().toLowerCase();
     const mos = (n: TreeNode) =>
       !s || String(n.nom || '').toLowerCase().includes(s) ||
-      String((n as any).kod || '').toLowerCase().includes(s);
+      kodTeng(String((n as any).kod || ''), s) || String((n as any).kod || '').toLowerCase().includes(s);
     const qatiy = GURUH_FILTR.has(quickFilter);
     const tezMos = (n: TreeNode) => quickFilter === 'all'
       || quickFilter === 'avvalgi'
