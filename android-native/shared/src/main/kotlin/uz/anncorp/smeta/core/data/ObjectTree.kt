@@ -315,3 +315,18 @@ fun scopeSummary(scope: WorkScope, src: HierarchySource?, leaves: List<ObjectLea
 
 fun encodeKeys(keys: Set<String>?): String? = keys?.sorted()?.joinToString("|")
 fun decodeKeys(s: String?): Set<String>? = s?.let { if (it.isEmpty()) emptySet() else it.split('|').toSet() }
+
+// ---------- object pickers ----------
+
+/** "Loyiha › Shartnoma" of one object; null when it has neither (or the tree is not read). */
+fun objectPath(objectId: Long, src: HierarchySource?): String? {
+    if (src == null) return null
+    val (lid, sid) = groupOf(objectId, src)
+    val l = lid?.let { id -> src.loyihalar.firstOrNull { it.id == id }?.nom }
+    val s = sid?.let { id -> src.shartnomalar.firstOrNull { it.id == id }?.let(::shartnomaTitle) }
+    return listOfNotNull(l, s).joinToString(" › ").ifEmpty { null }
+}
+
+/** Picker lists split by path: groups sorted by path, the unlinked ones last, the given order kept inside a group. */
+fun <T> groupByPath(items: List<T>, src: HierarchySource?, id: (T) -> Long): List<Pair<String?, List<T>>> =
+    items.groupBy { objectPath(id(it), src) }.toList().sortedWith(compareBy({ it.first == null }, { it.first?.lowercase().orEmpty() }))

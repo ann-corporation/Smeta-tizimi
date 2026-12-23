@@ -11,6 +11,7 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { Maydon } from '../../umumiy/ui/Sahifa';
 import { IkkiTomonQator, Eksa, Rang } from '../nakopitelniy/PereraschetGrafik';
 import { PUL_ZANJIR, pulBannerlar, pulFarq, pulFarqFoiz, pulUmumiyKoef, pulZanjirQiymat, xarajatQamrovFoiz, type PulKesim, type PulUstamali } from '../../lib/pul-tahlil';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 /**
  * Rahbarlar uchun pul tahlili (egasi 2026-10-24, P0): Nakopitelniy → Shartnoma svodi ichidagi rejim (yangi sahifa emas).
@@ -97,7 +98,7 @@ export default function PulTahlil({ companyId, shartnomaId, obyektlar }: { compa
             <select className="input" style={{ height: 'var(--control-md)', padding: '0 8px' }} value={qamrov} onChange={(e) => setQamrov(e.target.value)}>
               {shartnomaId != null && <option value="sh">{t('Shartnoma')}</option>}
               <option value="jami">{t('Jami (kompaniya)')}</option>
-              {obyektlar.map((o) => <option key={o.id} value={`o:${o.id}`}>{o.nom}</option>)}
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} qiymat={(o) => `o:${o.id}`} />
             </select>
           </Maydon>
           <Maydon nom={t('Davr (gacha)')}>

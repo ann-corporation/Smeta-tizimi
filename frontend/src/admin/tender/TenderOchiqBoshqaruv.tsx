@@ -18,6 +18,7 @@ import { bayonnomaXlsx } from '../../lib/tender-ochiq/bayonnoma-export';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
 const tugma = 'flex min-h-[44px] items-center justify-center rounded-xl px-4 text-[15px] font-semibold';
@@ -72,7 +73,7 @@ function Yangi({ kid, onYaratildi }: { kid: number; onYaratildi: (id: number) =>
       <input className={maydon} aria-label={t('Lot nomi')} placeholder={t('Lot nomi')} value={nom} onChange={(e) => setNom(e.target.value)} />
       {!zayavka && (
         <>
-          <select className={maydon} aria-label={t('Obyekt')} value={obyekt} onChange={(e) => { setObyekt(e.target.value); setBolim(''); }}><option value="">{t('Obyekt (smeta bo‘limi uchun)')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select>
+          <select className={maydon} aria-label={t('Obyekt')} value={obyekt} onChange={(e) => { setObyekt(e.target.value); setBolim(''); }}><option value="">{t('Obyekt (smeta bo‘limi uchun)')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select>
           <select className={maydon} aria-label={t('Smeta bo‘limi')} value={bolim} disabled={!obyekt || bolimlar === null} onChange={(e) => { setBolim(e.target.value); const b = bolimlar?.find((x) => String(x.id) === e.target.value); if (b && !nom.trim()) setNom(`${b.kod ?? ''} ${b.nom ?? ''}`.trim()); }}>
             <option value="">{!obyekt ? t('Avval obyektni tanlang') : bolimlar === null ? t('Yuklanmoqda…') : t('Butun obyekt (barcha bo‘limlar)')}</option>
             {(bolimlar ?? []).map((b) => <option key={b.id} value={b.id}>{`${'· '.repeat(Math.min(b.daraja ?? 0, 4))}${b.kod ?? ''} ${b.nom ?? ''}`}</option>)}

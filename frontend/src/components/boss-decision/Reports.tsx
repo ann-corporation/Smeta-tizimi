@@ -11,6 +11,7 @@ import {readDocuments} from './documents';
 import { completePortfolio, objectUrl, trustedExecutive } from './model';
 import { managementWorkbook, readObjectEvidence, type ReportScope } from './report';
 import CostEvidence from './CostEvidence';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 const input='rounded-xl border border-border bg-surface px-3 py-2 min-w-0';
 export default function Reports({data,initialObjectId,initialProjectId}:{data:BossDashboard;initialObjectId?:number;initialProjectId?:number|null}) {
   const e=trustedExecutive(data);const [kind,setKind]=useState<ReportScope['kind']>(initialObjectId?'object':initialProjectId!==undefined?'project':'company');
@@ -49,7 +50,7 @@ export default function Reports({data,initialObjectId,initialProjectId}:{data:Bo
       <label className="grid gap-1 text-sm">{t('Hisobot darajasi')}<select className={input} value={kind} onChange={ev=>{setKind(ev.target.value as ReportScope['kind']);setError(false);}}>
         <option value="company">{t('Kompaniya')}</option><option value="project">{t('Loyiha')}</option><option value="object">{t('Obyekt')}</option><option value="section">{t('Razdel')}</option></select></label>
       {kind==='project' && <label className="grid gap-1 text-sm">{t('Loyiha')}<select className={input} value={project} onChange={ev=>setProject(ev.target.value)}><option value="">{t('Tanlang')}</option>{e?.projects.map(p=><option key={p.project_id??'none'} value={String(p.project_id??'none')}>{p.name}</option>)}</select></label>}
-      {(kind==='object'||kind==='section') && <label className="grid gap-1 text-sm">{t('Obyekt')}<select className={input} value={objectId} onChange={ev=>{setObject(ev.target.value);setSection('');}}><option value="">{t('Tanlang')}</option>{e?.objects.map(o=><option key={o.object_id} value={o.object_id}>{o.name}</option>)}</select></label>}
+      {(kind==='object'||kind==='section') && <label className="grid gap-1 text-sm">{t('Obyekt')}<select className={input} value={objectId} onChange={ev=>{setObject(ev.target.value);setSection('');}}><option value="">{t('Tanlang')}</option><ObyektOptionlari yordamchi obyektlar={(e?.objects ?? []).map((o) => ({ id: o.object_id, nom: o.name }))} /></select></label>}
       {kind==='section' && <label className="grid gap-1 text-sm">{t('Razdel')}<select className={input} value={section} onChange={ev=>setSection(ev.target.value)} disabled={!rows.data||rows.isFetching}><option value="">{t('Tanlang')}</option>{rows.data?.rows.filter(r=>r.tur==='rz').map(r=><option key={r.id} value={r.id}>{`${'· '.repeat(Math.min(r.daraja??0,8))}${r.nom} (#${r.id})`}</option>)}</select></label>}
       <button type="button" className="rounded-xl bg-accent px-4 py-2 text-white disabled:opacity-40 self-end" disabled={!canExport} onClick={()=>void exportReport()}>{busy?t('Tayyorlanmoqda…'):t('Boshqaruv hisobotini yuklash')}</button>
     </div>

@@ -33,6 +33,7 @@ import { paketRejasi, paketReestriXlsx, paketZipi, type PaketHujjat } from '../.
 import { davrMatni } from '../../lib/nakopitelniy-vedomost-export';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
 
 const BOSQICH_NOMI = { tasdiqlangan: 'Tasdiqlangan', jarayonda: 'Qoralama / tekshiruvda', rad: 'Rad etilgan', bekor: 'Bekor qilingan' } as const;
 const BOSQICH_RANG = { tasdiqlangan: 'text-ok', jarayonda: 'text-warn', rad: 'text-danger', bekor: 'text-text-mute' } as const;
@@ -304,7 +305,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
             <th className={`${sarlavha} text-right`}>{t('QQS bilan')}</th><th className={sarlavha}>{t('Amallar')}</th>
           </tr></thead>
           <tbody>
-            {aktlar.map((a) => {
+            <GuruhliTbody joy="f2-portfel" kompaniyaId={kompaniyaId} ustun={8} qatorlar={aktlar} obyektId={(a) => a.obyekt_id} qator={(a) => {
               const b = portfelBosqich(a); const bekor = b === 'bekor';
               const p = paketOf(a);
               const tahrir = a.holat === 'qoralama' && (a.lifecycle_status ?? 'draft') === 'draft';
@@ -330,7 +331,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
                     : <a className="text-accent underline" href={`/admin/f2-tayyorlash?${q}`}>✎ {t('Tizimda tahrirlash')}</a>)}
                 </td>
               </tr>;
-            })}
+            }} />
           </tbody>
         </table>
       </div>}

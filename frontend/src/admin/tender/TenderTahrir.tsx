@@ -16,6 +16,7 @@ import { TENDER_QQS_SUKUT } from '../../lib/tender/pul';
 import { TENDERGA_YARAYDI, zayavkadanQatorlar } from '../../lib/tender/zayavka';
 import { yangiOperationId } from '../../api/supabase';
 import { MEZON_NOM, isoDanLokal, lokaldanIso, tenderXato, turNomi } from './tender-ui';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 type Qator = { nom: string; birlik: string; miqdor: string; lot_no: string; talab_sana: string; yetkazish_joyi: string; spets: string; zayavka_id?: number; resurs_kodi?: string };
 const bosh = (): Qator => ({ nom: '', birlik: '', miqdor: '', lot_no: '1', talab_sana: '', yetkazish_joyi: '', spets: '' });
@@ -129,7 +130,7 @@ export function TenderTahrir({ ochiq, kompaniyaId, tahrir, onYop, onSaqlandi }: 
           <OpsMaydon nom={t('Turi')}><select value={tur} onChange={(e) => setTur(e.target.value as TenderTur)}>{TENDER_TURLAR.map((x) => <option key={x} value={x}>{turNomi(x)}</option>)}</select></OpsMaydon>
           <OpsMaydon nom={t('Takliflarni qabul qilish muddati')} majburiy izoh={t('Muddat tugamaguncha takliflar sizga ko‘rinmaydi.')}><input type="datetime-local" value={muddat} onChange={(e) => setMuddat(e.target.value)} /></OpsMaydon>
           <OpsMaydon nom={t('Savol berish muddati')}><input type="datetime-local" value={savolMuddat} onChange={(e) => setSavolMuddat(e.target.value)} /></OpsMaydon>
-          <OpsMaydon nom={t('Obyekt')}><select value={obyektId} onChange={(e) => setObyektId(e.target.value)}><option value="">{t('— tanlanmagan —')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></OpsMaydon>
+          <OpsMaydon nom={t('Obyekt')}><select value={obyektId} onChange={(e) => setObyektId(e.target.value)}><option value="">{t('— tanlanmagan —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></OpsMaydon>
         </div>
 
         <fieldset className="rounded border border-border p-3">

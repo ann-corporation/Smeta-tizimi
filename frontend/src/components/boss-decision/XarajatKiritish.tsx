@@ -4,6 +4,7 @@ import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
 import { pulXarajatKirit } from '../../api/t2-pul-tahlil';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 /**
  * Haqiqiy xarajatni qo'lda kiritish (egasi 2026-10-24, pul tahlili P1). Bitta qator: sana, kategoriya, obyekt, summa, dalil (hujjat).
@@ -54,7 +55,7 @@ export default function XarajatKiritish({ companyId, shartnomaId, obyektlar, bos
         </label>
         <label>{t('Obyekt')}
           <select className={kirit} value={tanlanganObyekt} onChange={(e) => setObyektId(e.target.value)}>
-            <option value="">—</option>{obyektlar.map((o) => <option key={o.id} value={String(o.id)}>{o.nom}</option>)}
+            <option value="">—</option><ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </label>
         <label>{t('Summa (QQS siz)')}<MoneyInput className={kirit} value={summa} onValueChange={setSumma} /></label>

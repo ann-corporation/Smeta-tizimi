@@ -12,6 +12,8 @@ import { jamla } from '../../lib/pto-nazorat/shakl';
 import { obyektTaklif } from '../../lib/nazorat/obyekt-taklif';
 import { ObyektSinonimlar } from './ObyektSinonimlar';
 import { t } from '../../i18n/til';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
 
 export type PtoTab = 'qarz' | 'juft' | 'akt' | 'nom';
 const TABLAR: [PtoTab, string][] = [['qarz', 'Hujjat qarzi'], ['juft', 'Shubhali juft'], ['akt', 'Akt va fakt'], ['nom', 'Obyekt nomlari']];
@@ -65,7 +67,9 @@ function HujjatQarzi({ data, obyektId, tanla }: { data: PtoQarz; obyektId: numbe
               {['Obyekt', 'Akt', 'Sanasiz', 'Imzosiz', 'Skansiz', 'Akti yo‘q ish', 'Qisman', 'Avto qoralama'].map((n) => <th key={n} className={th}>{t(n)}</th>)}
             </tr></thead>
             <tbody>
-              {data.obyektlar.map((o) => {
+              <GuruhliTbody joy="pto-qarz" ustun={8} kompaniyaId={data.kompaniya_id} qatorlar={data.obyektlar} obyektId={(o) => o.obyekt_id}
+                yakun={(qs) => <tr className="font-semibold"><th scope="row" className="px-2 py-1.5 text-left">{t('Guruh jami')}</th>{(['bor', 'sanasiz', 'imzosiz', 'skansiz', 'yoq', 'qisman', 'avto'] as Son[]).map((k) => <td key={k} className={td}>{son(jamla(qs.filter((o) => o.holat === 'tayyor').map((o) => hujjati(o, 'aosr')), k))}</td>)}</tr>}
+                qator={(o) => {
                 const h = hujjati(o, 'aosr');
                 return (
                   <tr key={o.obyekt_id} className="border-b border-border">
@@ -75,7 +79,7 @@ function HujjatQarzi({ data, obyektId, tanla }: { data: PtoQarz; obyektId: numbe
                       : <td className={`${td} text-text-dim`} colSpan={7}>{t('Hali hisoblanmagan')}</td>}
                   </tr>
                 );
-              })}
+              }} />
               <tr className="font-semibold" data-testid="pto-qarz-jami">
                 <th scope="row" className="px-2 py-1.5 text-left">{t('Jami')}</th>
                 {(['bor', 'sanasiz', 'imzosiz', 'skansiz', 'yoq', 'qisman', 'avto'] as Son[]).map((k) => <td key={k} className={td}>{son(jamla(tayyor.map((o) => hujjati(o, 'aosr')), k))}</td>)}
@@ -275,7 +279,7 @@ export function PtoQarzNazorat({ kompaniyaId, boshTab = null }: { kompaniyaId: n
           <label className="flex flex-col gap-1 text-[12px] font-medium text-text-dim sm:max-w-sm">{t('Qamrov')}
             <select className="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-[13px] text-text" value={obyektId ?? ''} onChange={(e) => tanla(Number(e.target.value) || null)}>
               <option value="">{t('Barcha obyektlar')}</option>
-              {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} />
             </select>
           </label>
           {tab === 'nom' ? <Nomlar kompaniyaId={kompaniyaId} obyektId={obyektId} /> : <Hisobli q={q} tab={tab} obyektId={obyektId} tanla={tanla} yangila={yangila} />}

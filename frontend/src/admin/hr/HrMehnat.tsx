@@ -23,6 +23,7 @@ import { HSE_TOKEN_KODI, HSE_TURLARI, hseToliqligi, hseYoz, type HseKirish, type
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const HUJJAT_NOMI: Record<HseTuri, string> = {
   vvodniy_jurnal: 'Kirish instruktaji jurnali', ish_joyi_jurnal: 'Ish joyidagi instruktaj jurnali', naryad_dopusk: 'Xavfli ishlar uchun naryad-ruxsatnoma',
@@ -193,7 +194,7 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
         <label className="text-xs text-text-dim">{t('Obyekt')}
           <select className="input mt-1 block h-10 w-full" value={obyektId ?? ''} onChange={(e) => { setObyektId(e.target.value ? Number(e.target.value) : null); setTanlangan(new Set()); }}>
             <option value="">{t('Obyektni tanlang')}</option>
-            {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+            <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select></label>
         <label className="text-xs text-text-dim">{t('Davr: dan')}<input type="date" className="input mt-1 block h-10 w-full" value={dan} onChange={(e) => setDan(e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Davr: gacha')}<input type="date" className="input mt-1 block h-10 w-full" value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
