@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { XARITA, xaritaBloklangan } from '../../lib/logistika/xarita';
+import { useGoogleXarita } from '../../lib/xarita/google';
+import GoogleXarita from './GoogleXarita';
 import { dunyoPiksel, PLITKA, pikseldanNuqta, type Nuqta } from '../../lib/yuk-tashish/geo';
 
 export type XaritaBelgi = { id: string; lat: number; lng: number; yorliq: string; rang?: 'a' | 'b' | 'mashina' | 'yuk' };
@@ -12,7 +14,16 @@ type Props = { markaz: Nuqta; zoom: number; belgilar?: XaritaBelgi[]; iz?: Array
   belgiMarkazlamaydi?: boolean };
 const RANG: Record<string, string> = { a: '#16a34a', b: '#dc2626', mashina: '#2563eb', yuk: '#d97706' };
 
-export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBelgi, balandlik = 280, yorliq, belgiMarkazlamaydi = false }: Props) {
+/** Google sozlangan va yuklangan bo'lsa — Google xaritasi; aks holda (kalit yo'q, rad etildi, yuklanmadi) OSM qatlami. */
+export default function TileMap(p: Props) {
+  const google = useGoogleXarita();
+  if (google === 'tayyor') return <GoogleXarita {...p} belgilar={p.belgilar ?? BOSH} balandlik={p.balandlik ?? 280} />;
+  if (google === 'yuklanmoqda') return <div role="status" aria-label={p.yorliq} style={{ height: p.balandlik ?? 280 }} className="skel w-full rounded-xl" />;
+  return <OsmXarita {...p} />;
+}
+const BOSH: XaritaBelgi[] = [];
+
+function OsmXarita({ markaz, zoom, belgilar = [], iz, onTanla, onBelgi, balandlik = 280, yorliq, belgiMarkazlamaydi = false }: Props) {
   const [yopiq, setYopiq] = useState(XARITA == null);
   useEffect(() => { let tirik = true; void xaritaBloklangan().then((b) => { if (tirik && b) setYopiq(true); }); return () => { tirik = false; }; }, []);
   const ref = useRef<HTMLDivElement>(null);

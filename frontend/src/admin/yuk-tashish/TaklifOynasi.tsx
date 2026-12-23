@@ -9,6 +9,7 @@ import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { taxminiyDaqiqa } from '../../lib/yuk-tashish/yuk-topish';
 import { vaqtMatni } from './vaqt-matni';
+import { masofaMatni } from '../../lib/logistika/masofa';
 
 const KATTA = 'min-h-[60px] w-full rounded-2xl px-4 text-[18px] font-semibold disabled:opacity-50';
 export type TaklifYuk = { nom: string; a_nom: string | null; b_nom: string | null; masofa_km: number | null; joydan_km: number | null; tonna: number | null; hajm_m3: number | null; narx_taklif_qqs_siz: number | null };
@@ -44,9 +45,9 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
           <p className="m-0 text-center text-[34px] font-bold leading-tight">{y.narx_taklif_qqs_siz != null ? <><FmtN val={y.narx_taklif_qqs_siz} /><span className="block text-[13px] font-normal text-text-mute">UZS · {t('QQS siz')}{narxKerak ? ` · ${t('kelishiladi')}` : ''}</span></> : <span className="text-[22px]">{t('Narxni siz aytasiz')}</span>}</p>
           <ol className="m-0 flex list-none flex-col gap-0 p-0">
             <li className="flex gap-3"><span className="flex flex-col items-center"><MapPin size={24} className="text-ok" aria-hidden="true" /><span className="w-0.5 flex-1 bg-border" aria-hidden="true" /></span>
-              <span className="min-w-0 pb-4"><b className="block break-words text-[19px]">{y.a_nom ?? '—'}</b>{y.joydan_km != null && <span className="text-[14px] text-text-mute">{t('Yuklash joyigacha')}: {Math.round(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}</span>}</span></li>
+              <span className="min-w-0 pb-4"><b className="block break-words text-[19px]">{y.a_nom ?? '—'}</b>{masofaMatni(y.joydan_km, 'chiziq') && <span className="text-[14px] text-text-mute">{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq')}{kelish ? ` (${kelish})` : ''}</span>}</span></li>
             <li className="flex gap-3"><Navigation size={24} className="shrink-0 text-danger" aria-hidden="true" />
-              <span className="min-w-0"><b className="block break-words text-[19px]">{y.b_nom ?? '—'}</b>{y.masofa_km != null && <span className="text-[14px] text-text-mute">{t('Yo‘l')}: {Math.round(y.masofa_km)} {t('km')}{yol ? ` (${yol})` : ''}</span>}</span></li>
+              <span className="min-w-0"><b className="block break-words text-[19px]">{y.b_nom ?? '—'}</b>{masofaMatni(y.masofa_km, 'yol') && <span className="text-[14px] text-text-mute">{t('Yo‘l')}: {masofaMatni(y.masofa_km, 'yol')}{yol ? ` (${yol})` : ''}</span>}</span></li>
           </ol>
           <p className="m-0 text-[17px]">{y.nom}{y.tonna != null ? ` · ${String(y.tonna).replace('.', ',')} ${t('t')}` : ''}{y.hajm_m3 != null ? ` · ${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : ''}</p>
           {ega}

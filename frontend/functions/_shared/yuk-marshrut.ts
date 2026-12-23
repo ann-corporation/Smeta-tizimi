@@ -31,7 +31,8 @@ export async function marshrutHisobla(
   const bor = kesh.get(kalit);
   if (bor && hozir - bor.t < KESH_MUDDAT_MS) return { ok: true, natija: { ...bor.v, kesh: true } };
   let yol: Omit<MarshrutJavob, 'kesh'> | null = null;
-  try {
+  /* ROUTING_URL=yoq — tashqi marshrut serveri umuman chaqirilmaydi (ochiq OSRM demo sharti, docs/XARITA_PROVAYDER.md). */
+  if (o.baza?.trim().toLowerCase() !== 'yoq') try {
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), o.vaqtMs ?? 6000);
     try {

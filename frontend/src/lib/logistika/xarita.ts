@@ -12,17 +12,22 @@ export interface XaritaProvayder {
   readonly atribut: string;
   readonly atributHavola: string;
   readonly maxZoom: number;
+  /** Leaflet uchun {z}/{x}/{y} shabloni. */
+  readonly shablon: string;
   plitkaUrl(z: number, x: number, y: number): string;
 }
+const toldir = (s: string, z: number, x: number, y: number) => s.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+const OSM_SHABLON = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export type XaritaSozlama = { VITE_XARITA?: string; VITE_YANDEX_XARITA_KALIT?: string };
 
 const OSM: XaritaProvayder = {
   id: 'osm', atribut: '© OpenStreetMap', atributHavola: 'https://www.openstreetmap.org/copyright', maxZoom: 18,
-  plitkaUrl: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+  shablon: OSM_SHABLON, plitkaUrl: (z, x, y) => toldir(OSM_SHABLON, z, x, y),
 };
 const yandex = (kalit: string): XaritaProvayder => ({
   id: 'yandex', atribut: '© Яндекс', atributHavola: 'https://yandex.ru/legal/maps_termsofuse/', maxZoom: 19,
-  plitkaUrl: (z, x, y) => `https://tiles.api-maps.yandex.ru/v1/tiles/?projection=web_mercator&x=${x}&y=${y}&z=${z}&lang=ru_RU&l=map&apikey=${encodeURIComponent(kalit)}`,
+  shablon: `https://tiles.api-maps.yandex.ru/v1/tiles/?projection=web_mercator&x={x}&y={y}&z={z}&lang=ru_RU&l=map&apikey=${encodeURIComponent(kalit)}`,
+  plitkaUrl(z, x, y) { return toldir(this.shablon, z, x, y); },
 });
 
 export function xaritaTanla(s: XaritaSozlama): XaritaProvayder | null {

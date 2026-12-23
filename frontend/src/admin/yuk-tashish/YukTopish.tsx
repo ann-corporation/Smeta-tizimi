@@ -20,6 +20,7 @@ import { TAKLIF_MATN } from './Takliflarim';
 import { TaklifOynasi } from './TaklifOynasi';
 import { Reyting } from './BahoSorovi';
 import { vaqtMatni } from './vaqt-matni';
+import { masofaMatni } from '../../lib/logistika/masofa';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
 const KATTA = 'min-h-[52px] w-full rounded-xl px-4 text-[16px] font-semibold disabled:opacity-50';
@@ -28,7 +29,6 @@ const TOLOV: Readonly<Record<string, string>> = { naqd: 'Naqd', otkazma: 'Bank o
 const kun = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : null);
 /** Yangi yuk kartasi ekranda turadigan vaqt. Faqat ko'rinish muddati: tugasa yuk ro'yxatda qoladi (server navbati emas). */
 const YANGI_SONIYA = 30;
-const km = (n: number) => String(Math.round(n));
 
 export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif, tez, navbatBor = false }: {
   mashinalar: MashinaQator[]; takliflar: readonly MeningTaklifim[]; oxirgiJoy: { lat: number; lng: number } | null;
@@ -147,7 +147,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
               <article key={y.id} id={'yuk-karta-' + y.id} className="flex flex-col gap-2 rounded-xl border border-border p-3" aria-label={`${y.a_nom ?? '—'} → ${y.b_nom ?? '—'}`}>
                 <h3 className="m-0 break-words text-[16px] font-semibold">{y.a_nom ?? '—'} → {y.b_nom ?? '—'}</h3>
                 <p className="m-0 text-[14px]">{toliq}</p>
-                <p className="m-0 text-[13px] text-text-mute">{t('Yuklash joyigacha')}: {km(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}{y.masofa_km != null ? ` · ${t('Yo‘l')}: ${km(y.masofa_km)} ${t('km')}${vaqt ? ` (${vaqt})` : ''}` : ''}</p>
+                <p className="m-0 text-[13px] text-text-mute">{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq') ?? '—'}{kelish ? ` (${kelish})` : ''}{masofaMatni(y.masofa_km, 'yol') ? ` · ${t('Yo‘l')}: ${masofaMatni(y.masofa_km, 'yol')}${vaqt ? ` (${vaqt})` : ''}` : ''}</p>
                 <MoslikBelgi m={y.moslik} />
                 {ega && <EgaQatori e={ega} />}
                 <p className="m-0 text-[18px]">{y.narx_taklif_qqs_siz != null ? <><b><FmtN val={y.narx_taklif_qqs_siz} /></b> <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}{qatiy ? '' : ` · ${t('kelishiladi')}`}</span></> : <span className="text-[14px] text-text-mute">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}

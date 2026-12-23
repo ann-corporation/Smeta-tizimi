@@ -24,6 +24,9 @@ import { YT_XATO, ytManzilOl, ytManzilSaqla, ytYukQosh } from '../../api/t2-yuk-
 import type { NuqtaManba } from '../../lib/yuk-tashish/navbat';
 import { parametrlarServerdan, shoshilinchlik, SUKUT_PARAMETR, tavsiyaNarx, YUK_TURLARI, type NarxParametr, type YukTuri } from '../../lib/yuk-birjasi/narx';
 import { xaritaQamrov } from '../../lib/logistika/xarita';
+import YolPaneli from '../../components/logistika/YolPaneli';
+import { masofaMatni } from '../../lib/logistika/masofa';
+import { useGoogleXarita } from '../../lib/xarita/google';
 import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type Nuqta } from '../../lib/yuk-tashish/geo';
 import { lgBekatlar, lgBekatSaqla, lgKerakSaqla, lgXato } from '../../api/t2-logistika';
 import { qulayTartib, yolTaxmini } from '../../lib/logistika/tartib';
@@ -99,6 +102,8 @@ export default function YukChaqirish() {
   const bahoH = useBaho(kompaniyaId > 0);
   const buyurtmaId = Number(sp.get('buyurtma')) || undefined;
   const zayavkaId = Number(sp.get('zayavka')) || undefined;
+  const [iz, setIz] = useState<Array<[number, number]>>();
+  const google = useGoogleXarita() === 'tayyor';
   /** Obyekt id URL dan olinmaydi: server uni buyurtma yoki ta'minot so'rovidan (shu kompaniya doirasida) topadi. */
   const havola = useMemo(() => ({ ...(buyurtmaId ? { buyurtma_id: buyurtmaId } : {}), ...(zayavkaId ? { zayavka_id: zayavkaId } : {}) }), [buyurtmaId, zayavkaId]);
 
@@ -251,14 +256,15 @@ export default function YukChaqirish() {
           {bekatYoq && <p className="m-0 text-[12px] text-text-mute">{t(bekatYoq)}</p>}
           {qoshOyna && <Suspense fallback={null}><JoyOyna kompaniyaId={kompaniyaId} sarlavha={t('Yana tushirish joyi')} onYop={() => setQoshOyna(false)}
             onTanla={(j) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); setQosh((x) => [...x, { nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }]); setQoshOyna(false); }} /></Suspense>}
-          <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />
+          <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} iz={iz} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={google ? 320 : 240} />
+          {a.p && bekatlar.every((x) => x.p) && <YolPaneli nuqtalar={[a.p, ...bekatlar.map((x) => x.p as Nuqta)]} onIz={setIz} />}
           {obyektNuqtaYoq && b.p && (
             <label className="flex min-h-[44px] items-center gap-2 text-[13px]">
               <input type="checkbox" checked={obyektgaSaqla} onChange={(e) => setObyektgaSaqla(e.target.checked)} />
               {t('B nuqtani obyekt manzili sifatida saqlash (keyingi safar o‘zi to‘ladi)')}
             </label>
           )}
-          <span className="text-[12px] text-text-mute">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa ? ` · ${masofa.km} ${t('km')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy') + ')' : ''}` : ''}</span>
+          <span className="text-[12px] text-text-mute">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy') + ')' : ''}` : ''}</span>
         </section>
 
         <section className="grid gap-2" aria-label={t('3. Qachon')}>
