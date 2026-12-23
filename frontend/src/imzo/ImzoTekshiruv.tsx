@@ -17,6 +17,7 @@ import { hujjatMazmunXeshi, mazmunFarqi, xlsxKanonik, type KanonMazmun, type Maz
 import { xulosaMatni } from '../lib/imzo/qr-holat';
 import { ChopKorinish } from './ChopKorinish';
 import { DalilKartasi } from './QrDalilKartasi';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { AmalKartasi, Karta, TomonKartasi, XulosaKartasi } from './QrHolatKartasi';
 import { tokenMi } from '../lib/imzo/yadro';
 import { joriyHujjatOrnat } from '../lib/imzo/joriy-hujjat';
@@ -42,7 +43,7 @@ export default function ImzoTekshiruv() {
   const hujjatId = ruxsat.data?.ok ? ruxsat.data.hujjat_id : null;
   useEffect(() => { joriyHujjatOrnat(hujjatId); return () => joriyHujjatOrnat(null); }, [hujjatId]);
 
-  if (!togri || (q.data && !q.data.ok && q.data.code === 'TOPILMADI')) return <Qobiq><XulosaKartasi h={xulosaMatni('topilmadi', 'topilmadi')} /></Qobiq>;
+  if (!togri || (q.data && !q.data.ok && q.data.code === 'TOPILMADI')) return <Qobiq><XulosaKartasi h={xulosaMatni('topilmadi', 'topilmadi')} /><QuraiBelgisi manba="tekshiruv" /></Qobiq>;
   if (q.isLoading) return <Qobiq><Karta><p className="m-0 text-[13px]" role="status">{t('Tekshirilmoqda…')}</p></Karta></Qobiq>;
   if (!h) {
     const kod = q.data && !q.data.ok ? q.data.code : '';
@@ -135,6 +136,7 @@ export default function ImzoTekshiruv() {
           </div>
         )}
       </Karta>
+      <QuraiBelgisi manba="tekshiruv" banner />
       {chop && <ChopKorinish kanon={chop} token={token} origin={window.location.origin} sarlavha={t(h.hujjat.turi_nom)} imzolar={imzolar} yopish={() => setChop(null)} />}
     </Qobiq>
   );

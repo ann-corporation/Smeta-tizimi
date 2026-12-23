@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { FmtN } from '../lib/format';
 import { bzElon, bzFiltr, bzQidir, bzRasmUrl, bzShikoyat, bzSotuvchi, type ElonTafsilot, type OchiqElon, type SotuvchiSahifa } from '../api/t2-bozor';
 import { ELON_TURLARI, HUDUDLAR, KATEGORIYALAR, kategoriyaNomi, qidiruvVariantlari } from '../lib/bozor/katalog';
@@ -180,6 +181,7 @@ export default function BozorOchiq() {
     <main className="min-h-screen bg-bg text-text">
       <Sarlavha />
       {Number.isSafeInteger(e) && e > 0 ? <ElonSahifa id={e} /> : Number.isSafeInteger(s) && s > 0 ? <SotuvchiKorinish id={s} /> : <Vitrina />}
+      <QuraiBelgisi manba="ulashish" />
     </main>
   );
 }
