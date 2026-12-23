@@ -21,15 +21,25 @@ import { SuhbatQator } from './RoyxatQator';
 import { SuhbatOynasi } from './SuhbatOynasi';
 import { XabarNatijalari } from './Oynalar';
 import { chipFiltr, suhbatChiplari, type BoshChipKod, type SuhbatChipKod } from '../qobiq/reestr';
-import { aralashRoyxat, boshChiplari, chatKaliti, korinadiganObyektlar, nisbiVaqt, obyektKaliti, type BoshObyekt } from '../qobiq/bosh';
+import { aralashRoyxat, boshChiplari, boshQismlari, chatKaliti, korinadiganObyektlar, nisbiVaqt, obyektKaliti, type AralashQator, type BoshObyekt } from '../qobiq/bosh';
+import { suhbatGuruhla } from '../qobiq/suhbat-guruh';
+import { daraxtFiltr, daraxtQur, type IerarxiyaManba } from '../lib/obyekt-ierarxiya';
+import { IyerarxiyaRoyxat } from '../umumiy/ui/IyerarxiyaRoyxat';
+import { yolMatni } from '../umumiy/ui/useIyerarxiya';
 
 const NOMALUM = 'Suhbat';
 
-/** Qobiq «Bosh»: obyektlar va suhbatlar BITTA ro'yxatda (faollik bo'yicha); o'ng oyna chat ochilmaganda `oyna`. */
+const RoyxatSarlavha = ({ nom, son }: { nom: string; son?: number }) => (
+  <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-[13px] font-semibold text-text-dim"><span className="flex-1">{nom}</span>{son != null && <span className="tabular-nums">{son}</span>}</h2>
+);
+
+/** Qobiq «Bosh»: qadalganlar, obyektlar daraxti (loyiha › shartnoma › obyekt › razdel) va suhbatlar — alohida bo'limlarda; o'ng oyna chat ochilmaganda `oyna`. */
 export type BoshProps = {
   qidiruv: string; obyektlar: BoshObyekt[]; pinlar: string[]; onPin(kalit: string): void;
   chiplar: { kod: BoshChipKod; nom: string }[]; tepa: ReactNode; oyna: ReactNode; oynaOchiq: boolean;
   faolObyekt: number | null; onObyekt(id: number): void; bosEkran: ReactNode;
+  /** Loyiha/shartnoma/razdel bog'lanishlari (null — hali o'qilmagan: oddiy ro'yxat); `joy` — ochiq/yopiq holat xotirasi. */
+  iyerarxiya: IerarxiyaManba | null; joy: string; onRazdel?(obyektId: number, razdelId: number): void;
 };
 
 /** `qobiq` — yangi Qobiq (/q) ichida: balandlik qobiq beradi, ro'yxat tepasida filtr chiplari chiqadi, «+» → ?yangi=1. */
@@ -133,6 +143,17 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
     ? aralashRoyxat(filtr.map(e => ({ id: e.suhbat, vaqt: e.oxirgi_vaqt, nom: suhbatNomi(h, e, t(NOMALUM)), e })), bosh.obyektlar,
       { chip: faolBoshChip, qidiruv: bosh.qidiruv, pinlar: bosh.pinlar })
     : []), [bosh, filtr, h, faolBoshChip]);
+  const qismlar = useMemo(() => (bosh ? boshQismlari(aralash, bosh.pinlar) : null), [aralash, bosh]);
+  /* Obyektlar daraxti: qidiruv hamma qavat bo'yicha (loyiha, shartnoma, obyekt, razdel). Qadalganlar tepada turadi, bu yerda takrorlanmaydi. */
+  const daraxt = useMemo(() => (bosh && faolBoshChip !== 'odamlar'
+    ? daraxtFiltr(daraxtQur(korinadiganObyektlar(bosh.obyektlar).filter(o => !bosh.pinlar.includes(obyektKaliti(o.id))).sort((a, b) => b.vaqt - a.vaqt || a.nom.localeCompare(b.nom)).map(o => ({ ...o, loyiha_id: o.loyihaId })), bosh.iyerarxiya), bosh.qidiruv)
+    : []), [bosh, faolBoshChip]);
+  /* Qadalgan suhbatlar guruhidan qat'i nazar eng tepada, qolganlari guruhlanadi. */
+  const guruhlar = useMemo((): { kod: string; nom: string; elementlar: RoyxatElement[] }[] => {
+    if (bosh) return [];
+    const qadalgan = filtr.filter(e => sozlamasi(h, e.suhbat).qadalgan);
+    return [...(qadalgan.length ? [{ kod: 'qadalgan', nom: 'Qadalganlar', elementlar: qadalgan }] : []), ...suhbatGuruhla(filtr.filter(e => !qadalgan.includes(e)))];
+  }, [bosh, filtr, h]);
   const element = h.royxat.find(e => e.suhbat === ochiq) ?? null;
 
   if (holat === 'yuklanmoqda') return <div className="p-6 text-sm text-text-dim">{t('Yuklanmoqda…')}</div>;
@@ -185,8 +206,8 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
         {bosh ? (
           <ul className="flex-1 overflow-y-auto" data-testid="bosh-royxat">
             {arxivQatori}
-            {aralash.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
-            {aralash.map(q => {
+            {aralash.length === 0 && daraxt.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
+            {(() => { const qatorChiz = (q: AralashQator<{ id: string; vaqt: number; nom: string; e: RoyxatElement }>) => {
               const pinli = bosh.pinlar.includes(q.kalit);
               const pinTugma = (
                 <button type="button" aria-label={pinli ? t('Qadashni olib tashlash') : t('Qadab qo‘yish')} aria-pressed={pinli} data-testid={`pin-${q.kalit}`}
@@ -195,46 +216,64 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
               if (q.tur === 'obyekt') {
                 const o = q.obyekt;
                 const nv = nisbiVaqt(o.vaqt, Date.now());
+                const yol = pinli ? yolMatni({ id: o.id, nom: o.nom, loyiha_id: o.loyihaId }, bosh.iyerarxiya) : '';
                 const vaqt = nv.kod === 'bugun' ? t('bugun') : nv.kod === 'kecha' ? t('kecha') : nv.kod === 'kun' ? t('{n} kun oldin', { n: nv.n }) : '';
                 const holat = o.holat.kod === 'narxsiz' ? t('{n} qator narxsiz', { n: o.holat.son }) : o.holat.kod === 'qator' ? t('Smeta: {n} qator', { n: o.holat.son }) : t('Smeta hali yuklanmagan');
                 return (
-                  <li key={q.kalit} className="flex items-center">
+                  <div key={q.kalit} className="flex items-center">
                     <button type="button" data-testid={`bosh-obyekt-${o.id}`} onClick={() => bosh.onObyekt(o.id)}
                       className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 ${bosh.faolObyekt === o.id && !ochiq ? 'bg-surface-2' : ''}`}>
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-3)] text-lg" aria-hidden="true"><HardHat size={20} strokeWidth={1.8} /></div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[15px] font-medium">{o.nom}</div>
+                        {yol && <div className="truncate text-[13px] text-text-dim">{yol}</div>}
+                        <div className="line-clamp-2 break-words text-[15px] font-medium">{o.nom}</div>
                         <div className="truncate text-sm text-text-dim">{holat}{vaqt ? ` · ${vaqt}` : ''}</div>
                       </div>
                       {o.kutilmoqda > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-[var(--on-accent)]">{o.kutilmoqda}</span>}
                     </button>
                     {pinTugma}
-                  </li>
+                  </div>
                 );
               }
               const e = q.chat.e;
               const nom = q.chat.nom;
               return (
-                <li key={q.kalit} className="flex items-center">
+                <div key={q.kalit} className="flex items-center">
                   <SuhbatQator {...qatorProps(e)} nom={nom} qadashsiz />
                   {pinTugma}
-                </li>
+                </div>
               );
-            })}
+            };
+            const kutmoqda = (os: readonly { kutilmoqda: number }[]) => { const n = os.reduce((s, o) => s + o.kutilmoqda, 0); return n > 0 ? <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-[var(--on-accent)]" title={t('Kutilmoqda')}>{n}</span> : null; };
+            return (
+              <>
+                {!!qismlar?.qadalgan.length && <li data-testid="bosh-qadalgan"><RoyxatSarlavha nom={t('Qadalganlar')} />{qismlar.qadalgan.map(qatorChiz)}</li>}
+                {daraxt.length > 0 && (
+                  <li data-testid="bosh-daraxt"><RoyxatSarlavha nom={t('Obyektlar')} son={daraxt.reduce((n, l) => n + l.soni, 0)} />
+                    <IyerarxiyaRoyxat daraxt={daraxt} joy={bosh.joy} tanlangan={bosh.faolObyekt} hammasiOchiq={!!bosh.qidiruv.trim()} belgi={kutmoqda} onRazdel={bosh.onRazdel ? (o, r) => bosh.onRazdel!(o.id, r) : undefined}
+                      qator={o => qatorChiz({ tur: 'obyekt', kalit: obyektKaliti(o.id), vaqt: o.vaqt, obyekt: o })} />
+                  </li>
+                )}
+                {!!qismlar?.suhbatlar.length && <li data-testid="bosh-suhbatlar"><RoyxatSarlavha nom={t('Suhbatlar')} son={qismlar.suhbatlar.length} />{qismlar.suhbatlar.map(qatorChiz)}</li>}
+              </>
+            );
+            })()}
             {natijalar}
           </ul>
         ) : (
         <ul className="flex-1 overflow-y-auto" data-testid="suhbat-royxat">
           {arxivQatori}
           {filtr.length === 0 && <li className="p-4 text-center text-sm text-text-dim">{h.royxat.length ? t('Hech narsa topilmadi.') : t('Hali suhbat yo‘q. Yangi suhbat boshlang.')}</li>}
-          {filtr.map(e => {
+          {guruhlar.map(g => <li key={g.kod} data-testid={`suhbat-guruh-${g.kod}`}>
+            {guruhlar.length > 1 && <RoyxatSarlavha nom={t(g.nom)} son={g.elementlar.length} />}
+            <ul>{g.elementlar.map(e => {
             const nom = suhbatNomi(h, e, t(NOMALUM));
             return (
               <li key={e.suhbat}>
                 <SuhbatQator {...qatorProps(e)} nom={nom} />
               </li>
             );
-          })}
+          })}</ul></li>)}
           {natijalar}
         </ul>
         )}

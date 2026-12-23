@@ -1,0 +1,38 @@
+{
+  "Loyihasi aniqlanmagan": {
+    "ru": "Проект не определён",
+    "en": "Project unknown"
+  },
+  "Qadalganlar": {
+    "ru": "Закреплённые",
+    "en": "Pinned"
+  },
+  "Kompaniya guruhlari": {
+    "ru": "Группы компании",
+    "en": "Company groups"
+  },
+  "Shaxsiy yozishmalar": {
+    "ru": "Личные переписки",
+    "en": "Direct messages"
+  },
+  "Razdellar: {nom}": {
+    "ru": "Разделы: {nom}",
+    "en": "Sections: {nom}"
+  },
+  "Nomsiz razdel": {
+    "ru": "Раздел без названия",
+    "en": "Unnamed section"
+  },
+  "Loyiha, shartnoma, obyekt yoki razdel": {
+    "ru": "Проект, договор, объект или раздел",
+    "en": "Project, contract, site or section"
+  },
+  "Oxirgi tanlangan": {
+    "ru": "Последний выбранный",
+    "en": "Last selected"
+  },
+  "PTO obyekt": {
+    "ru": "Объект ПТО",
+    "en": "PTO site"
+  }
+}
