@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { auditFkSql, AUDIT_FK_MIGRATSIYA } from './lib/audit-fk.mjs';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
@@ -35,8 +36,10 @@ try {
   const from = azo.indexOf('create or replace function public.t2_actor_kompaniya_azo_tekshir');
   const endTag = 'end $function$;';
   await db.exec(azo.slice(from, azo.indexOf(endTag, from) + endTag.length));
+  await db.exec(auditFkSql({ nusxa: 'insert into public.audit_fix values (p_amal_turi);' })); // audit FK proddagidek
   await db.exec(await sql('../migrations/20270212012100_t2_shartnoma_karta_v1.sql'));
   await db.exec((await sql('../migrations/20270212012100_t2_shartnoma_karta_v1.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
+  await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
 
   // Bo'sh holat: hamma NULL (0 emas), versiya 0
   let r = await ol(1);

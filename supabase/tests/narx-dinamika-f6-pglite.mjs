@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { auditFkSql, AUDIT_FK_MIGRATSIYA } from './lib/audit-fk.mjs';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
@@ -76,6 +77,7 @@ try {
   await db.exec(extract(pc, 'create table if not exists public.t2_price_basis (', '\n);'));
   await db.exec(extract(pc, 'create table if not exists public.t2_price_basis_line (', '\n);'));
   await db.exec(extract(pc, 'create or replace function public.t2_price_basis_resolve_v1', '$function$;'));
+  await db.exec(auditFkSql({ nusxa: 'insert into public.audit_fix values (p_amal_turi);' })); // audit FK proddagidek
   await db.exec(await sql(f1 + '.sql'));
   await db.exec(await sql(f4 + '.sql'));
   await db.exec((await sql(f4 + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
@@ -98,6 +100,7 @@ try {
   assert.ok(!(await q("select pg_get_functiondef('public.t2_bildirishnoma_tg_navbat_v1(integer,integer)'::regprocedure) d"))[0].d.includes('narx.%'));
   await db.exec(await sql(f6 + '.sql'));
   await db.exec((await sql(f6 + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
+  await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
   assert.ok((await q("select pg_get_functiondef('public.t2_bildirishnoma_tg_navbat_v1(integer,integer)'::regprocedure) d"))[0].d.includes('narx.%'), 'navbat narx.% ni oladi');
 
   // ── Sintetik smeta (obyekt 1, kompaniya 1) ──
