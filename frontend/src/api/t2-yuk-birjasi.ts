@@ -60,8 +60,13 @@ async function oqi<T>(kompaniyaId: number, bolim: Bolim, filtr: Filtr = {}): Pro
   } catch { return { ok: false, code: 'NETWORK' }; }
 }
 
-export const ybYuklarim = (k: number, f: Filtr = {}) => oqi<{ yuklar: YukQator[] }>(k, 'yuklarim', f);
-export const ybYuk = (k: number, id: number) => oqi<YukTafsilot>(k, 'yuk', { id });
+/** Chala javob (masalan faqat {ok:true}) ro'yxat/obyekt sifatida o'tkazilmaydi: sahifa yiqilmasin. */
+async function tekshir<T>(j: Promise<Natija<T>>, toliq: (n: T) => boolean): Promise<Natija<T>> {
+  const r = await j;
+  return r.ok && !toliq(r.natija) ? { ok: false, code: 'JAVOB_NOTOGRI' } : r;
+}
+export const ybYuklarim = (k: number, f: Filtr = {}) => tekshir(oqi<{ yuklar: YukQator[] }>(k, 'yuklarim', f), (n) => Array.isArray(n.yuklar));
+export const ybYuk = (k: number, id: number) => tekshir(oqi<YukTafsilot>(k, 'yuk', { id }), (n) => !!n.yuk && Array.isArray(n.takliflar));
 export const ybSozlama = (k: number) => oqi<NarxSozlama>(k, 'sozlama');
 
 export type YozNatija = { ok: boolean; id?: number; versiya?: number; holat?: string; code?: string; error?: string; takror?: boolean; [k: string]: unknown };
@@ -85,6 +90,7 @@ export async function ybMarshrut(a: { lat: number; lng: number }, b: { lat: numb
 /** Server kodlari → o'zbekcha xabar (kalitlar lug'atda: lugat/qism/yuk-birjasi.json). */
 export const YB_XATO_XABARI: Readonly<Record<string, string>> = {
   NETWORK: 'Tarmoq xatosi. Qayta urining.',
+  JAVOB_NOTOGRI: 'Server javobi kutilgan shaklda emas.', FUNKSIYA_YOQ: 'Server hali yangilanmagan.', SERVER_YANGILANMAGAN: 'Server hali yangilanmagan.',
   NOM_REQUIRED: 'Yuk nomini kiriting.',
   MARSHRUT_KERAK: 'Qayerdan va qayerga manzilini kiriting.',
   HAJM_KERAK: 'Tonna yoki hajmni kiriting.',

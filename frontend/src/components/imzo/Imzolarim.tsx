@@ -45,7 +45,7 @@ function Kutilayotgan({ kompaniyaId }: { kompaniyaId: number }) {
 function Qoyganlarim() {
   const q = useQuery({ queryKey: ['imzo-mening'], queryFn: async () => { const r = await meningImzolarimOl(); if (!r.ok) throw new Error(r.code); return r.imzolar; } });
   if (q.isLoading) return <Skelet qatorlar={3} />;
-  if (q.isError || !Array.isArray(q.data)) return <Nota tur="danger">{t(xatoMatni((q.error as Error | null)?.message ?? 'SERVER_XATO'))}</Nota>;
+  if (q.isError || !Array.isArray(q.data)) return <XatoQayta matn={t(xatoMatni((q.error as Error | null)?.message ?? 'SERVER_XATO'))} onQayta={() => void q.refetch()} />;
   if (!q.data.length) return <p className="m-0 text-[13px] text-text-dim">{t('Hali imzo qo‘yilmagan.')}</p>;
   return (
     <ul className="m-0 p-0 list-none flex flex-col gap-2">
