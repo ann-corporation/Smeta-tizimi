@@ -72,14 +72,19 @@ fun skanTakliflari(nomzodlar: List<SkanNomzod>, matn: String, m: SkanMaydon, bug
     }.sortedByDescending { it.ball }
 }
 
+/** Addresses QURAI has printed on paper over time. A scanned link is only recognised by them; the question always goes to our current server. */
+private val QURAI_HOSTLAR = setOf("qurai.uz", "www.qurai.uz", "smeta-tizimi.pages.dev")
+
 /**
- * A QURAI document QR: only our own server's public verification pages (`/t/<token>`, `/tekshir[/<code>]`). Any other QR content
- * returns null and is never opened.
+ * A QURAI document QR: only our own server's public verification pages: `/t/<token>`, `/tekshir[/<code>]` and the inspector's
+ * `/tekshiruv/<token>` (same token). Paper printed under an older address of ours is accepted too; the result is always a link on
+ * [base] without the query. Any other QR content returns null and is never opened.
  */
 fun quraiQrHavola(qiymat: String?, base: String): String? = runCatching {
     val u = java.net.URI(qiymat!!.trim())
     val b = java.net.URI(base)
-    val yol = u.rawPath.orEmpty()
-    val bizniki = u.scheme.equals(b.scheme, true) && u.host.equals(b.host, true) && u.port == b.port && u.userInfo == null
-    if (bizniki && Regex("^/(t/[A-Za-z0-9_.\\-]{6,200}|tekshir(/[A-Za-z0-9_\\-]{1,80})?)$").matches(yol)) u.toString() else null
+    val yol = u.rawPath.orEmpty().trimEnd('/').let { if (it.startsWith("/tekshiruv/")) "/t/" + it.removePrefix("/tekshiruv/") else it }
+    val shu = u.scheme.equals(b.scheme, true) && u.host.equals(b.host, true) && u.port == b.port
+    val eski = u.scheme.equals("https", true) && u.port == -1 && u.host?.lowercase() in QURAI_HOSTLAR
+    if ((shu || eski) && u.userInfo == null && Regex("^/(t/[A-Za-z0-9_.\\-]{6,200}|tekshir(/[A-Za-z0-9_\\-]{1,80})?)$").matches(yol)) base.trimEnd('/') + yol else null
 }.getOrNull()

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wt23_mod_maydon">Building site</string>
+    <string name="wt23_mod_maydon_d">Today, week plan, crews, remarks, journal</string>
+    <string name="wt23_mod_tabel">Timesheet</string>
+    <string name="wt23_mod_tabel_d">Who came, who did not</string>
+    <string name="wt23_mod_ishhaqi">Payroll</string>
+    <string name="wt23_mod_ishhaqi_d">Monthly calculation and approval</string>
+    <string name="wt23_foto_lenta">Object photos</string>
+</resources>
