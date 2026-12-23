@@ -12,6 +12,7 @@
  * POST {amal:'kalit_bekor', kalit_id, sabab, shubhali_dan?}
  * POST {amal:'tayyorla', hujjat_id, kalit_id, tomon, imzo_kompaniya_id?, nomidan_kompaniya_id?}  -> server vaqti + nonce + zanjir; mijoz shu xabarni imzolaydi
  * POST {amal:'nashr_tayyor', kompaniya_id, obyekt_id?, turi, atama?, mazmun_xesh}  -> manba QR nashri (bir xil mazmun - mavjud token)
+ * POST {amal:'nashr_manba', token, jadval, id}                                      -> nashrni hujjat yozuviga bog'lash (QR hozirgi holatni ko'rsatadi)
  * POST {amal:'nashr_nusxa', token, hujjat_id}                                      -> QR li nusxani nashrga biriktirish
  * POST {amal:'yoz', hujjat_id, kalit_id, tomon, imzo_kompaniya_id?, nomidan_kompaniya_id?, vaqt, nonce, oldingi_xesh, mazmun_xesh, imzo}
  *
@@ -38,7 +39,7 @@ const json = (b: unknown, status = 200) => Response.json(b, { status, headers: N
 const TALAB_KODLARI = new Set([
   'HUJJAT_TAYYOR_EMAS',
   'PAROL_XATO', 'QAYTA_KIRISH_KERAK', 'QURILMA_NOTOGRI', 'KALIT_NOTOGRI', 'KALIT_LIMIT', 'KALIT_BAND', 'KALIT_YOQ', 'KALIT_BEKOR', 'SABAB_KERAK', 'VAQT_NOTOGRI',
-  'TOMON_NOTOGRI', 'VAKOLAT_YOQ', 'IMZO_BOSHQA_KOMPANIYA', 'HUJJAT_TOPILMADI', 'HUJJAT_TAYYOR_EMAS', 'MALUMOT_ESKIRGAN', 'ZANJIR_YANGILANDI', 'VAQT_OYNASI', 'TALAB_NOTOGRI', 'IMZO_TAKROR', 'RUXSAT_YOQ',
+  'TOMON_NOTOGRI', 'VAKOLAT_YOQ', 'IMZO_BOSHQA_KOMPANIYA', 'HUJJAT_TOPILMADI', 'HUJJAT_TAYYOR_EMAS', 'MALUMOT_ESKIRGAN', 'ZANJIR_YANGILANDI', 'VAQT_OYNASI', 'TALAB_NOTOGRI', 'IMZO_TAKROR', 'RUXSAT_YOQ', 'MANBA_TOPILMADI',
 ]);
 
 /** Egasi qarori C4: boshqa kompaniya NOMIDAN imzolash taqiqlangan (SQL `t2_imzo_manba_v1` ham rad etadi; bu - tezkor birinchi qatlam). */
@@ -232,6 +233,15 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       const j = await imzoRpc(env, 't2_nashr_nusxa_v1', { p_actor_id: a.id, p_token: b.token, p_hujjat_id: doc });
       if (!j?.ok) return rpcXato(j);
       return json({ ok: true, hujjat_id: j.hujjat_id });
+    }
+
+    case 'nashr_manba': {
+      const mid = musbat(b.id);
+      if (!tokenMi(b.token) || !mid || typeof b.jadval !== 'string') return talab();
+      if (nashrUrinish.oshdi('m:' + a.id, 240, 60_000)) return json({ ok: false, code: 'KOP_URINISH' }, 429);
+      const j = await imzoRpc(env, 't2_nashr_manba_v1', { p_actor_id: a.id, p_token: b.token, p_jadval: b.jadval, p_id: mid });
+      if (!j?.ok) return rpcXato(j);
+      return json({ ok: true, yangi: j.yangi === true });
     }
 
     default: return talab();

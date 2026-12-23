@@ -3,7 +3,7 @@
  * Alohida fayl: downloadBlob uni FAQAT nashr yoqilganda dinamik yuklaydi (asosiy bundlega tushmaydi).
  */
 import { hujjatYukla } from './t2-hujjat-canonical';
-import type { NashrAdapter } from '../lib/imzo/nashr';
+import { nashrTokenOl, type NashrAdapter, type NashrMeta } from '../lib/imzo/nashr';
 
 async function post(body: Record<string, unknown>, url = '/api/imzo'): Promise<Record<string, unknown> | null> {
   try {
@@ -26,4 +26,10 @@ export const nashrAdapter: NashrAdapter = {
   biriktir: async (token, hujjatId) => (await post({ amal: 'nashr_nusxa', token, hujjat_id: hujjatId })) !== null,
   origin: () => window.location.origin,
   bogla: async (token, aktId) => (await post({ amal: 'bog', token, akt_id: aktId }, '/api/tekshiruv')) !== null,
+  manbaBogla: async (token, m) => (await post({ amal: 'nashr_manba', token, jadval: m.jadval, id: m.id })) !== null,
 };
+
+/** PDF da bosiladigan QR havolasi: PDF qaysi xlsx mazmunidan yasalsa - o'sha mazmunning nashri. Xatoda null (PDF QR siz chiqadi). */
+export async function pdfQrHavolasi(xlsx: Uint8Array, faylNomi: string, meta: NashrMeta): Promise<string | null> {
+  try { const r = await nashrTokenOl(xlsx, faylNomi, meta, nashrAdapter); return r ? nashrAdapter.origin() + '/t/' + r.token : null; } catch { return null; }
+}
