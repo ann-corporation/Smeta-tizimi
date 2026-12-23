@@ -579,4 +579,13 @@ do $g$ declare f text; begin
   end loop;
 end $g$;
 
+-- Arxiv siyosati: birlashtirish jurnali doim saqlanadi (egasi 2026-12-23 tasdiqladi).
+do $$ begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('t2_akkaunt_birlashtirish_jurnal', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'akkauntlarni birlashtirish jurnali (har ko''chgan qatorning eski/yangi qiymati): qaytarish va audit dalili, kichik, sovuq arxivga o''tkazilmaydi; egasi 2026-12-23 tasdiqladi')
+    on conflict (jadval) do nothing;
+  end if;
+end $$;
+
 notify pgrst, 'reload schema';

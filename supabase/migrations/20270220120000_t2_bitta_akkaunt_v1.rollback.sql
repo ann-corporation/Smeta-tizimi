@@ -128,6 +128,7 @@ drop function if exists public._t2_telefon_band_v1(text, bigint);
 drop function if exists public._t2_ism_oxshash_v1(text, text);
 drop function if exists public._t2_ism_kalit_v1(text);
 drop function if exists public._t2_akkaunt_xesh_v1(text, text);
+do $$ begin if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_akkaunt_birlashtirish_jurnal'; end if; end $$;
 drop table if exists public.t2_akkaunt_birlashtirish_jurnal;
 drop table if exists public.t2_akkaunt_birlashtirish;
 drop table if exists public.t2_akkaunt_juftlik;
