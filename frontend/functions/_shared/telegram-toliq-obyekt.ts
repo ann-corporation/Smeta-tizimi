@@ -5,6 +5,7 @@
  */
 import { type TgTil, miniAppYoliTugma, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
+import { kompaniyaNomlari, obNomi } from './telegram-kompaniya';
 import { type BotJavob } from './telegram-bot';
 import { obyektOl, pulMatni, qidiruvSozlari, sbOqi } from './telegram-bot-oqim';
 import {
@@ -36,11 +37,12 @@ export async function obyektlarRoyxati(env: BotEnv, uid: number, til: TgTil, p: 
       markup: { inline_keyboard: [[{ text: tgT('Obyekt qidirish', til), callback_data: 'g:s' }, { text: tgT('Menyu', til), callback_data: 'g:m' }]] } };
   }
   const { qism, sah, jami } = sahifala(ro, p);
+  const kn = await kompaniyaNomlari(env, uid);
   const kk = kid ? `:${kid}` : '';
   return {
     matn: [sarlavha, tgT('Obyektni tanlang ({n} ta):', til, { n: ro.length })].join('\n'),
     markup: { inline_keyboard: [
-      ...qism.map((o) => [{ text: `#${o.id} ${bosh(o.nom, 40)}`.slice(0, 60), callback_data: `g:k:${o.id}` }]),
+      ...qism.map((o) => [{ text: `#${o.id} ${obNomi({ nom: bosh(o.nom, 40), kompaniya: kn.get(o.kompaniya_id as number) })}`.slice(0, 60), callback_data: `g:k:${o.id}` }]),
       ...(sozlar.length ? [] : navQatori(sah, jami, (n) => `g:o:${n}${kk}`)),
       [{ text: tgT('Obyekt qidirish', til), callback_data: 'g:s' + kk }, { text: tgT('Kompaniya', til), callback_data: 'g:c' }],
       [{ text: tgT('Menyu', til), callback_data: 'g:m' }],
@@ -77,7 +79,7 @@ export async function obyektKarta(env: BotEnv, uid: number, til: TgTil, oid: num
   const b = (kalit: string, data: string) => ({ text: tgT(kalit, til), callback_data: data });
   return {
     obyektId: oid,
-    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`), ...satrlar, tgT('Summalar so‘mda; birlik narxi QQS siz.', til)].join('\n'),
+    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`), ...satrlar, tgT('Summalar so‘mda; birlik narxi QQS siz.', til)].join('\n'),
     markup: { inline_keyboard: [
       [...(rol?.ijro ? [b('Fakt kiritish', `g:y:${oid}`)] : []), b('F-2', `g:f:${oid}`)],
       [b('Bo‘limlar', `g:b:${oid}:0`), b('Hujjatlar', `g:h:${oid}`), b('Fakt jurnali', `g:j:${oid}:0:0`)],
@@ -104,7 +106,7 @@ export async function bolimlarJavobi(env: BotEnv, uid: number, til: TgTil, oid: 
       `  ${tgT('Smeta', til)} ${pulMatni(t?.[1]?.[2])} · ${tgT('Fakt', til)} ${pulMatni(t?.[2]?.[2])} · F-2 ${pulMatni(t?.[3]?.[2])}`].join('\n');
   };
   return {
-    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`, tgT('Bo‘limlar', til)), tgT('Ustamasiz summalar (so‘m):', til), ...(qism.length ? qism.map(satr) : [tgT('Bu obyektda bo‘limlar topilmadi.', til)])].join('\n'),
+    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`, tgT('Bo‘limlar', til)), tgT('Ustamasiz summalar (so‘m):', til), ...(qism.length ? qism.map(satr) : [tgT('Bu obyektda bo‘limlar topilmadi.', til)])].join('\n'),
     markup: { inline_keyboard: [...navQatori(sah, jami, (n) => `g:b:${oid}:${n}`), orqaQatori(til, `g:k:${oid}`)] },
   };
 }
