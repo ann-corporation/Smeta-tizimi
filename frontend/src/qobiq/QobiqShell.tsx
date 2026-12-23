@@ -13,6 +13,8 @@ import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
 import { AlertTriangle } from 'lucide-react';
 import { menyuQur } from '../lib/nav/navFiltr';
 import { useNavKontekst } from './useNavKontekst';
+import { YordamchiSahifaYozuvchi } from '../lib/yordamchi/sahifa-store';
+import { yordamchiRoyxati } from '../lib/yordamchi/sahifa-royxati';
 import { nishonMatni, usePushQobiq } from './usePushQobiq';
 import { t } from '../i18n/til';
 import { Balanslar, IshJoyiTanlagich, ProfilTugma, QidiruvProvider, QobiqQidiruv, QoshTugma } from './QobiqUstBar';
@@ -78,6 +80,9 @@ function QobiqIchki() {
     ? b.tablar.map((tb) => ({ yol: tb.yol, nom: tb.nom, guruh: g.nom }))
     : [{ yol: b.yol, nom: b.nom, guruh: g.nom }]))), [nk]);
 
+  /* QURAI AI ochadigan sahifalar (AdminShell bilan bir manba): ro'yxat bo'sh bo'lsa «… och» buyrug'i sahifani ochmaydi. */
+  const yordamchiBandlar = useMemo(() => yordamchiRoyxati(bandlar, nk), [bandlar, nk]);
+
   /* Sozlama bo'limlari qidiruvda: faqat ko'rishga haqi borlari (Sozlama menyusi bilan bir xil qoida). */
   const sozlamalar = useMemo(() => sozlamaBandlari(sozlamaK, t), [sozlamaK]);
 
@@ -100,6 +105,7 @@ function QobiqIchki() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg text-text" data-testid="qobiq-qobiq" data-variant="a" data-mavzu={mavzu} data-qobiq="">
       {aiPanel}
+      <YordamchiSahifaYozuvchi bandlar={yordamchiBandlar} />
       <CommandPalette bandlar={bandlar} permissions={nk.permissions} sozlamalar={sozlamalar} odamlar marshrut={(yol) => (yol.startsWith('/admin/') ? '/q/a/' + yol.slice('/admin/'.length) : yol)} />
       <header className="relative z-10 flex h-14 flex-shrink-0 items-center gap-2 border-b border-border bg-surface px-3 md:gap-3 md:px-4" data-testid="qobiq-ustbar">
         <span aria-hidden="true" className="hidden h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold tracking-tight text-on-accent md:inline-flex">Q</span>

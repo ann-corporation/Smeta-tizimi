@@ -46,7 +46,8 @@ export type MenyuTab = { yol: string; nom: string };
 export type MenyuBand = { yol: string; nom: string; ikonka: NavIkonka; tablar?: MenyuTab[] };
 export type MenyuGuruh = { id: string; nom: string; ikonka: NavIkonka; qatlam: NavQatlam; bandlar: MenyuBand[] };
 
-function ruxsatlar(k: NavKontekst): readonly string[] {
+/** Kontekstdagi capability lar (eski javobda — rolning frontend ko'zgusi). */
+export function ruxsatlar(k: NavKontekst): readonly string[] {
   if (k.permissions) return k.permissions;
   return ROLE_PERMISSIONS[k.rol as CompanyMembershipRole] ?? [];
 }
