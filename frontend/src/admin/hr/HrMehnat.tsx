@@ -4,7 +4,7 @@
  * (taxmin qilinmaydi); guruhga bir bosishda «instruktaj o'tkazildi»; jurnal / ruxsatnoma / buyruq / СИЗ vedomosti Excel (mavjud hujjat dvigateli).
  * Baza (migratsiya 20270212011100) qo'llanmaguncha: HR ro'yxati va hujjatlar ishlaydi, instruktajni saqlash o'chirilgan va sababi aytiladi.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { useHrYukla } from './yukla';
 import { toast } from '../../umumiy/ui/Toast';
@@ -12,7 +12,9 @@ import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { yangiOperationId } from '../../api/supabase';
 import type { HrXodimlarJavob } from '../../api/t2-hr';
-import { hseInstruktajBekor, hseInstruktajYoz, hseQollanmagan, hseRoyxatOl, hseXato, type HseObyekt } from '../../api/t2-hse';
+import { hseInstruktajBekor, hseInstruktajYoz, hseKengaytmaOl, hseOk, hseQollanmagan, hseRoyxatOl, hseSozlamaYoz, hseXato, type HseObyekt } from '../../api/t2-hse';
+import { HSE_BOLIMLAR, HseKengaytma, type HseBolim } from './HseKengaytma';
+import type { HseKengaytma as HseKengData } from '../../lib/hse/kengaytma';
 import {
   INSTRUKTAJ_NOMI, INSTRUKTAJ_TURLARI, davrOqiOmbor, davrOyOqi, davrYozOmbor, davrdaMi, guruhlar, type Holat, type InstruktajTuri, type Odam, type Yozuv,
 } from '../../lib/hse/hisob';
@@ -30,7 +32,10 @@ const HOLAT_NOMI: Record<Holat, string> = {
 };
 const sanaKorinish = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '');
 
-type Props = { kid: number; kompaniyaNom: string; hr: HrXodimlarJavob | null };
+type MehnatBolim = 'instruktaj' | HseBolim;
+type Props = { kid: number; kompaniyaNom: string; hr: HrXodimlarJavob | null; bolim?: MehnatBolim | null };
+export const MEHNAT_BOLIMLAR: readonly MehnatBolim[] = ['bugun', 'instruktaj', 'naryad', 'siz', 'guvohnoma', 'hodisa'];
+export const mehnatBolimOqi = (v: string | null | undefined): MehnatBolim | null => (MEHNAT_BOLIMLAR as readonly string[]).includes(v ?? '') ? (v as MehnatBolim) : null;
 
 /** HR javobidan obyektdagi odamlar (zaxira yo'l: HSE baza qo'llanmagan yoki HSE o'qish ruxsati yo'q). Javob noto'g'ri bo'lsa — bo'sh ro'yxat. */
 export function hrdanOdamlar(hr: HrXodimlarJavob | null, obyektId: number | null): Odam[] {
@@ -83,7 +88,7 @@ type Forma = {
 const BOSH_FORMA = (nom: string, bugun: string): Forma => ({ raqam: bosh, sana: bugun, tashkilot: nom, ishNomi: bosh, ishJoyi: bosh, xavf: bosh, muddatDan: bosh, muddatGacha: bosh, chora: bosh, beruvchi: bosh, rahbar: bosh, ishlabChiqaruvchi: bosh,
   zakazchik: bosh, uchastka: bosh, ishlar: bosh, xavfZona: bosh, zakazchikVakili: bosh, pudratchiVakili: bosh, rahbarIsm: bosh, berilganSana: bugun, manzil: bosh });
 
-export function HrMehnat({ kid, kompaniyaNom, hr }: Props) {
+export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
   const bugun = bugunToshkent();
   const [obyektId, setObyektId] = useState<number | null>(null);
   const [dan, setDan] = useState(`${bugun.slice(0, 7)}-01`);
@@ -116,6 +121,19 @@ export function HrMehnat({ kid, kompaniyaNom, hr }: Props) {
   const kerakniTanla = () => setTanlangan(new Set(g.kerak.map((q) => q.odam.kadrId)));
   const hammasi = () => setTanlangan(new Set(odamlar.map((o) => o.kadrId)));
   const davrOzgar = (v: string) => { const oy = davrOyOqi(v); setDavr(oy); davrYozOmbor(globalThis.localStorage, kid, oy); };
+  /* Kengaytma (naryad, СИЗ, guvohnoma, hodisa, bugun). Qo'llanmagan bo'lsa — bo'limlar sababini aytadi, instruktaj bo'limi avvalgidek ishlaydi. */
+  const [bolim, setBolim] = useState<MehnatBolim>(bolimBosh ?? 'instruktaj');
+  const keng = useHrYukla(() => hseKengaytmaOl(kid, obyektId), [kid, obyektId]);
+  const kengData = keng.data as HseKengData | null;
+  const kengYoq = hseQollanmagan(keng.xato);
+  const serverDavr = kengData?.takroriyDavrOy ?? null;
+  /* Takroriy instruktaj davri — kompaniya sozlamasi (bir marta kiritiladi): serverda bo'lsa o'sha ko'rinadi, o'zgartirilsa serverga yoziladi. */
+  useEffect(() => { if (serverDavr != null) { setDavr(serverDavr); davrYozOmbor(globalThis.localStorage, kid, serverDavr); } }, [serverDavr, kid]);
+  const davrSaqla = async () => {
+    if (!kengData || kengYoq || davr === serverDavr) return;
+    const r = await hseSozlamaYoz(kid, davr, yangiOperationId());
+    if (hseOk(r)) { toast(t('Takroriy instruktaj davri kompaniya sozlamasiga yozildi'), 'ok'); await keng.qayta(); } else toast(t(hseXato(r)), 'danger', undefined, 8000);
+  };
   const sabab = (): string | null => {
     if (qollanmagan) return t('Mehnat muhofazasi bazasi hali yoqilmagan (migratsiya qo‘llanmagan): instruktajni hozircha saqlab bo‘lmaydi. Hujjatlar ishlaydi.');
     if (obyektId == null) return t('Avval obyektni tanlang.');
@@ -179,11 +197,19 @@ export function HrMehnat({ kid, kompaniyaNom, hr }: Props) {
         <label className="text-xs text-text-dim">{t('Davr: dan')}<input type="date" className="input mt-1 block h-10 w-full" value={dan} onChange={(e) => setDan(e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Davr: gacha')}<input type="date" className="input mt-1 block h-10 w-full" value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Takroriy instruktaj davri (oy)')}
-          <input inputMode="numeric" className="input mt-1 block h-10 w-full" value={davr ?? ''} placeholder={t('kiritilmagan')} onChange={(e) => davrOzgar(e.target.value)} />
-          <span className="block text-[11px] text-text-mute">{t('Korxona qoidangiz bo‘yicha kiriting; tizim o‘zi taxmin qilmaydi.')}</span></label>
+          <input inputMode="numeric" className="input mt-1 block h-10 w-full" value={davr ?? ''} placeholder={t('kiritilmagan')} onChange={(e) => davrOzgar(e.target.value)} onBlur={() => void davrSaqla()} />
+          <span className="block text-[11px] text-text-mute" data-testid="manba-davr">{serverDavr != null && davr === serverDavr ? `← ${t('kompaniya sozlamasi')}` : t('Korxona qoidangiz bo‘yicha kiriting; tizim o‘zi taxmin qilmaydi.')}</span></label>
       </div>
 
-      {obyektId == null ? <p className="text-[13px] text-text-mute">{t('Obyektni tanlang: xodimlar va instruktaj muddatlari shu yerda chiqadi.')}</p> : <>
+      <nav className="flex flex-wrap gap-1" aria-label={t('Mehnat muhofazasi bo‘limlari')} data-testid="mehnat-nav">
+        {MEHNAT_BOLIMLAR.map((b) => (
+          <button key={b} type="button" aria-pressed={bolim === b} className={`fz-btn min-h-[40px] ${bolim === b ? 'fz-btn--primary' : 'fz-btn--ghost'}`} onClick={() => setBolim(b)}>
+            {t(b === 'instruktaj' ? 'Instruktaj' : HSE_BOLIMLAR.find((x) => x[0] === b)![1])}</button>))}
+      </nav>
+
+      {bolim !== 'instruktaj' ? <HseKengaytma kid={kid} kompaniyaNom={kompaniyaNom} bolim={bolim} obyektId={obyektId} obyektNomi={obyektNomi || kengData?.obyektlar.find((o) => o.id === obyektId)?.nom || ''}
+          data={kengData} qollanmagan={kengYoq} xato={keng.xato} qayta={keng.qayta} />
+        : obyektId == null ?<p className="text-[13px] text-text-mute">{t('Obyektni tanlang: xodimlar va instruktaj muddatlari shu yerda chiqadi.')}</p> : <>
         <div className="flex flex-wrap items-center gap-2 text-[13px]" data-testid="xulosa">
           <span>{t('Xodimlar')}: {odamlar.length}</span>
           {!qollanmagan && <span>{t('Instruktaj kerak')}: {g.kerak.length}</span>}

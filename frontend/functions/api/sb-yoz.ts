@@ -102,6 +102,15 @@ const AMALLAR = {
   /* Mehnat muhofazasi (20270212011100): instruktaj yozuvi (guruh uchun bitta operatsiya) va storno. RPC a'zolik + document.write ni o'zi tekshiradi. */
   hse_instruktaj_yoz_v1: { rpc: 't2_hr_hse_instruktaj_yoz_v1' },
   hse_instruktaj_bekor_v1: { rpc: 't2_hr_hse_instruktaj_bekor_v1' },
+  /* Mehnat muhofazasi kengaytmasi (20270212014300): sozlama, naryad-dopusk, СИЗ, guvohnoma, hodisa (N-1), chora, storno. Ruxsat document.write RPC ichida. */
+  hse_sozlama_yoz_v1: { rpc: 't2_hse_sozlama_yoz_v1' },
+  hse_naryad_yoz_v1: { rpc: 't2_hse_naryad_yoz_v1' },
+  hse_naryad_amal_v1: { rpc: 't2_hse_naryad_amal_v1' },
+  hse_siz_yoz_v1: { rpc: 't2_hse_siz_yoz_v1' },
+  hse_guvohnoma_yoz_v1: { rpc: 't2_hse_guvohnoma_yoz_v1' },
+  hse_hodisa_yoz_v1: { rpc: 't2_hse_hodisa_yoz_v1' },
+  hse_chora_yoz_v1: { rpc: 't2_hse_chora_yoz_v1' },
+  hse_bekor_v1: { rpc: 't2_hse_bekor_v1' },
   /* Egasi 2026-11-04: buxgalteriya (reja, o'zgarmas jurnal, avto-provodka, davr, bank importi, HR ilgagi). RPC a'zolik + accounting.* ni o'zi tekshiradi; idempotent (operation_id). */
   bux_boshlash_v1: { rpc: 't2_bux_boshlash_v1' },
   bux_hisob_saqla_v1: { rpc: 't2_bux_hisob_saqla_v1' },
@@ -1518,8 +1527,66 @@ export const onRequestPost: PagesFunction<{
         const id = Number(so.id);
         if (!Number.isSafeInteger(id) || id <= 0 || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) return yaroqsiz('Storno: yozuv va sabab (3..300 belgi) talab qilinadi.');
         yuk = { ...asos, p_id: id, p_sabab: so.sabab.trim() };
-      } else {
+      } else if (amal.startsWith('hse_') && !/^hse_(sozlama_yoz|naryad_yoz|naryad_amal|siz_yoz|guvohnoma_yoz|hodisa_yoz|chora_yoz|bekor)_v1$/.test(amal)) {
         return yaroqsiz('Mehnat muhofazasi amali noma’lum.');
+      } else {
+        /* Kengaytma (20270212014300): shakl tekshiriladi, mazmun (muddat, brigada, holat) RPC ichida — xato kodi bilan qaytadi. */
+        const sana = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+        const ixtSana = (v: unknown) => v == null || v === '' || sana(v);
+        const mtn = (v: unknown, max: number) => v == null || (typeof v === 'string' && v.length <= max);
+        const nul = (v: unknown) => (v == null || v === '' ? null : String(v).trim());
+        const idOk = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+        const idlar = (v: unknown, max: number) => Array.isArray(v) && v.length <= max && v.every(idOk);
+        const obj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+        if (amal === 'hse_sozlama_yoz_v1') {
+          const d = so.takroriy_davr_oy;
+          if (d != null && (!Number.isInteger(Number(d)) || Number(d) < 1 || Number(d) > 60)) return yaroqsiz('Takroriy instruktaj davri: 1..60 oy yoki bo‘sh.');
+          yuk = { ...asos, p_takroriy_davr_oy: d == null ? null : Number(d) };
+        } else if (amal === 'hse_naryad_yoz_v1') {
+          if (!idOk(so.obyekt_id) || typeof so.ish_turi !== 'string' || !sana(so.dan) || !sana(so.gacha) || !idlar(so.kadr_ids, 50)
+              || !Array.isArray(so.choralar) || so.choralar.length > 40 || JSON.stringify(so.choralar).length > 20000
+              || ![so.ish_nomi, so.ish_joyi, so.beruvchi, so.rahbar, so.ishlab_chiqaruvchi].every((x) => typeof x === 'string' && x.length <= 300)
+              || !mtn(so.xavf, 1000) || !mtn(so.raqam, 40)) {
+            return yaroqsiz('Naryad: obyekt, ish turi, ish nomi va joyi, muddat (dan/gacha), mas’ullar, choralar (≤40) va brigada (≤50) talab qilinadi.');
+          }
+          yuk = { ...asos, p_obyekt_id: Number(so.obyekt_id), p_ish_turi: so.ish_turi, p_ish_nomi: so.ish_nomi, p_ish_joyi: so.ish_joyi, p_xavf: nul(so.xavf),
+            p_dan: so.dan, p_gacha: so.gacha, p_beruvchi: so.beruvchi, p_rahbar: so.rahbar, p_ishlab_chiqaruvchi: so.ishlab_chiqaruvchi,
+            p_choralar: so.choralar, p_kadr_ids: (so.kadr_ids as unknown[]).map(Number), p_raqam: nul(so.raqam) };
+        } else if (amal === 'hse_naryad_amal_v1') {
+          const bj = so.bajarildi;
+          if (!idOk(so.id) || !['uzaytir', 'yop', 'bekor', 'azo_qosh', 'azo_chiqar', 'chora'].includes(String(so.naryad_amal)) || !ixtSana(so.gacha) || !mtn(so.izoh, 500)
+              || (so.kadr_ids != null && !idlar(so.kadr_ids, 50)) || (bj != null && (!Array.isArray(bj) || bj.length > 40 || bj.some((x: unknown) => typeof x !== 'boolean')))) {
+            return yaroqsiz('Naryad amali: naryad, amal (uzaytir | yop | bekor | azo_qosh | azo_chiqar | chora) va uning maydonlari noto‘g‘ri.');
+          }
+          yuk = { ...asos, p_id: Number(so.id), p_amal: String(so.naryad_amal), p_gacha: nul(so.gacha), p_izoh: nul(so.izoh),
+            p_kadr_ids: so.kadr_ids == null ? null : (so.kadr_ids as unknown[]).map(Number), p_bajarildi: bj == null ? null : bj };
+        } else if (amal === 'hse_siz_yoz_v1') {
+          if (!idOk(so.kadr_id) || !sana(so.berildi) || !Array.isArray(so.qatorlar) || so.qatorlar.length < 1 || so.qatorlar.length > 30
+              || so.qatorlar.some((q: unknown) => !obj(q)) || JSON.stringify(so.qatorlar).length > 20000 || typeof so.imzo !== 'boolean') {
+            return yaroqsiz('СИЗ: xodim, berilgan sana, 1..30 qator va imzo belgisi talab qilinadi.');
+          }
+          yuk = { ...asos, p_kadr_id: Number(so.kadr_id), p_berildi: so.berildi, p_qatorlar: so.qatorlar, p_imzo: so.imzo };
+        } else if (amal === 'hse_guvohnoma_yoz_v1') {
+          if (!idOk(so.kadr_id) || typeof so.tur !== 'string' || !ixtSana(so.berilgan) || !ixtSana(so.amal_gacha) || !mtn(so.raqam, 60) || !mtn(so.tashkilot, 200)
+              || (so.guruh != null && so.guruh !== '' && (!Number.isInteger(Number(so.guruh)) || Number(so.guruh) < 1 || Number(so.guruh) > 5))) {
+            return yaroqsiz('Guvohnoma: xodim, turi, sanalar (YYYY-MM-DD) va guruh (1..5) noto‘g‘ri.');
+          }
+          yuk = { ...asos, p_kadr_id: Number(so.kadr_id), p_tur: so.tur, p_raqam: nul(so.raqam), p_berilgan: nul(so.berilgan), p_amal_gacha: nul(so.amal_gacha),
+            p_guruh: so.guruh == null || so.guruh === '' ? null : Number(so.guruh), p_tashkilot: nul(so.tashkilot) };
+        } else if (amal === 'hse_hodisa_yoz_v1') {
+          if ((so.id != null && !idOk(so.id)) || (so.kutilgan_versiya != null && !idOk(so.kutilgan_versiya)) || !obj(so.hodisa) || JSON.stringify(so.hodisa).length > 60000) {
+            return yaroqsiz('Hodisa: ma’lumot (ob’ekt) talab qilinadi.');
+          }
+          yuk = { ...asos, p_id: so.id == null ? null : Number(so.id), p_kutilgan_versiya: so.kutilgan_versiya == null ? null : Number(so.kutilgan_versiya), p_hodisa: so.hodisa };
+        } else if (amal === 'hse_chora_yoz_v1') {
+          if ((so.id != null && !idOk(so.id)) || !obj(so.chora) || JSON.stringify(so.chora).length > 5000) return yaroqsiz('Chora: ma’lumot (ob’ekt) talab qilinadi.');
+          yuk = { ...asos, p_id: so.id == null ? null : Number(so.id), p_chora: so.chora };
+        } else {
+          if (!['siz', 'guvohnoma', 'hodisa'].includes(String(so.jadval)) || !idOk(so.id) || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) {
+            return yaroqsiz('Storno: yozuv turi, yozuv va sabab (3..300 belgi) talab qilinadi.');
+          }
+          yuk = { ...asos, p_jadval: String(so.jadval), p_id: Number(so.id), p_sabab: so.sabab.trim() };
+        }
       }
     } else if (amal === 'shartnoma_oylik_paket_saqla_v1') {
       /* Shartnoma oylik paketi: manifest ob'ekt (fayllar massivi bilan), ZIP esa kanonik saqlashda (hujjat_id). Server izni o'zi hisoblaydi. */
@@ -4352,6 +4419,10 @@ export const onRequestPost: PagesFunction<{
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'akt_rekvizit_yoz_v1') {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Akt rekvizitlari bu bazada hali yoqilmagan.' }, { status: 501 });
     }
+    /* Mehnat muhofazasi kengaytmasi: migratsiya (20270212014300) hali qo'llanmagan — aniq 501 + FUNKSIYA_YOQ. */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal.startsWith('hse_') && !amal.startsWith('hse_instruktaj_')) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mehnat muhofazasi kengaytmasi bu bazada hali yoqilmagan.' }, { status: 501 });
+      }
     /* Qurilish maydoni: migratsiya (20270212014100) hali qo'llanmagan — 501 + FUNKSIYA_YOQ (UI shaklni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^maydon_/.test(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });

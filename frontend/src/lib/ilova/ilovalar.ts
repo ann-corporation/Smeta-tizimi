@@ -68,6 +68,8 @@ export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   kadr_mustaqil_yarat: 'hr', texnika_mustaqil_yarat: 'hr',
   hr_xodim_saqla_v1: 'hr', hr_sxema_saqla_v1: 'hr', hr_kalendar_saqla_v1: 'hr', hr_tabel_saqla_v1: 'hr', hr_tuzatma_saqla_v1: 'hr', hr_tuzatma_qaror_v1: 'hr', hr_oylik_v1: 'hr', hr_kpi_qoida_saqla_v1: 'hr',
   hse_instruktaj_yoz_v1: 'hr', hse_instruktaj_bekor_v1: 'hr',
+  hse_sozlama_yoz_v1: 'hr', hse_naryad_yoz_v1: 'hr', hse_naryad_amal_v1: 'hr', hse_siz_yoz_v1: 'hr',
+  hse_guvohnoma_yoz_v1: 'hr', hse_hodisa_yoz_v1: 'hr', hse_chora_yoz_v1: 'hr', hse_bekor_v1: 'hr',
   // Buxgalteriya
   bux_boshlash_v1: 'moliya', bux_hisob_saqla_v1: 'moliya', bux_moslik_saqla_v1: 'moliya', bux_avto_v1: 'moliya', bux_qolda_v1: 'moliya', bux_qqs_esf_yoz_v1: 'moliya', bux_storno_v1: 'moliya', bux_davr_v1: 'moliya', bux_shablon_tanla_v1: 'moliya', bux_davr_blok_v1: 'moliya', bux_mat_manba_v1: 'moliya', bux_ustama_taqsimot_v1: 'moliya', bux_tannarx_ulushli_v1: 'moliya', bux_hisob_tasdiq_v1: 'moliya', bux_saldo_import_v1: 'moliya', bux_saldo_bekor_v1: 'moliya', bux_tannarx_v1: 'moliya', bux_hisobot_saqla_v1: 'moliya', bux_bank_yuklash_v1: 'moliya', bux_bank_qabul_v1: 'moliya', bux_kassa_yoz_v1: 'moliya', bux_kassa_bekor_v1: 'moliya', bux_taqsim_saqla_v1: 'moliya',
   bux_ish_haqi_hujjat_yoz_v1: 'moliya', bux_ish_haqi_hujjat_bekor_v1: 'moliya',
