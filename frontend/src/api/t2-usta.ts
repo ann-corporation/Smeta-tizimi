@@ -5,6 +5,8 @@
  */
 import { sbOqi, yozAmali, type AktNatija, type SbJavob } from './supabase';
 import { hujjatYukla } from './t2-hujjat-canonical';
+import { toast } from '../umumiy/ui/Toast';
+import { t } from '../i18n/til';
 import { sbFaktYoz } from './t2-fakt';
 import { TANLANADIGAN_MANBA } from '../lib/fakt-manba/mantiq';
 import type { ManbaYozuv } from '../lib/fakt-manba/joriy';
@@ -57,7 +59,8 @@ export async function navbatYozuviniYubor(y: NavbatYozuv): Promise<YuborNatija> 
     const u = await hujjatYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, documentType: 'hujjat', operationId: y.fotoOperationId ?? y.id });
     if (u.ok) fotoId = u.data.document_id;
     else if (vaqtinchalikXato(u.code) || u.code === 'NETWORK') return { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
-    /* Foto yuklanmasa ham ish hajmi yo'qolmasin: fotosiz davom etamiz (foto ixtiyoriy). */
+    /* Foto yuklanmasa ham ish hajmi yo'qolmasin: fotosiz davom etamiz (foto ixtiyoriy) - lekin odam buni bilsin. */
+    else toast(t('Ish yuboriladi, lekin surat saqlanmadi: {sabab}', { sabab: u.xato || u.code }), 'warn');
   }
   if (y.tur === 'naryad') {
     const p = y.payload as { naryadId: number; versiya: number; qatorlar: Array<{ id: number; bajarilgan_hajm: number }>; tugadi?: boolean; izoh?: string | null };
@@ -85,6 +88,7 @@ export async function faktTogriYoz(y: NavbatYozuv): Promise<YuborNatija> {
     const u = await hujjatYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, documentType: 'hujjat', operationId: y.fotoOperationId ?? y.id });
     if (u.ok) fotoId = u.data.document_id;
     else if (vaqtinchalikXato(u.code) || u.code === 'NETWORK') return { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
+    else toast(t('Ish yuboriladi, lekin surat saqlanmadi: {sabab}', { sabab: u.xato || u.code }), 'warn');
   }
   const asosIzoh = (p.izoh as string) ?? 'Telefondan (Bugun)';
   const izoh = fotoId != null ? `${asosIzoh} · foto: hujjat ${fotoId}` : asosIzoh;

@@ -37,6 +37,7 @@ import { manzilEsla, manzilTop, narxSabablari, narxTanla, narxYetishmaydi, urlNu
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { YUK_TURI_NOM } from '../yuk-birjasi/yuk-ui';
 import YukKuzatuv from './YukKuzatuv';
+import { BahoSorovi, useBaho } from './BahoSorovi';
 
 const JoyOyna = lazy(() => import('../../components/logistika/JoyOyna'));
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
@@ -95,6 +96,7 @@ export default function YukChaqirish() {
   const [kuzat, setKuzat] = useState<number | null>(null);
   const [elonNuqta, setElonNuqta] = useState<{ id: number; a: Nuqta | null; b: Nuqta | null } | null>(null);
   const op = useRef(yangiOperationId());
+  const bahoH = useBaho(kompaniyaId > 0);
   const buyurtmaId = Number(sp.get('buyurtma')) || undefined;
   const zayavkaId = Number(sp.get('zayavka')) || undefined;
   /** Obyekt id URL dan olinmaydi: server uni buyurtma yoki ta'minot so'rovidan (shu kompaniya doirasida) topadi. */
@@ -207,12 +209,20 @@ export default function YukChaqirish() {
     setTasdiq(false); setElonNuqta({ id: s.id, a: a.p, b: oxir.p }); setKuzat(s.id); setQosh([]); void yuklarniOl();
   };
 
+  /** Oldingi buyurtmani bir bosishda takrorlash: nima va qayerdan-qayerga to'ladi; narx va sana yangidan ko'rinadi (tasdiqsiz e'lon qilinmaydi). */
+  const takrorla = (y: YukQator) => {
+    setNom(y.nom); setTonna(y.tonna != null ? String(y.tonna) : ''); setHajm(''); setQatiy(''); setQosh([]); setVaqt(''); setSanaDan(bugunISO());
+    const nuq = (n: string | null, p: Nuqta | null): Nuq => ({ nom: n ?? '', p: p ?? manzilTop(xotira(), kompaniyaId, n) });
+    setA(nuq(y.a_nom, kuzatNuqta(y, 'a_lat', 'a_lng', undefined))); setB(nuq(y.b_nom, kuzatNuqta(y, 'b_lat', 'b_lng', undefined)));
+    window.scrollTo({ top: 0, behavior: 'smooth' }); toast(t('Oldingi buyurtma to‘ldirildi. Narxni ko‘rib, tasdiqlang.'), 'ok');
+  };
   if (!joriy) return <Sahifa sarlavha={t('Yuk chaqirish')}><p className="p-4 text-text-mute">{t('Yuk chaqirish uchun ish joyi kerak.')} <Link className="underline" to="/admin/ish-joylarim">{t('Ish joylarim')}</Link></p></Sahifa>;
   // Hamma nuqta ekranga sig'adi; hali joy tanlanmagan bo'lsa — O'zbekiston.
   const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 220) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
   return (
     <Sahifa sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
       <div className="mx-auto grid max-w-3xl gap-4 p-3">
+        <BahoSorovi holat={bahoH.holat} yangila={bahoH.yangila} />
         <section className="grid gap-2" aria-label={t('1. Nima')}>
           <h2 className="text-[15px] font-semibold">{t('1. Nima tashiladi')}</h2>
           <input className={maydon} aria-label={t('Yuk nomi')} placeholder={t('Yuk nomi (masalan, sement)')} value={nom} onChange={(e) => setNom(e.target.value)} />
@@ -296,7 +306,7 @@ export default function YukChaqirish() {
         {yuklarim.length > 0 && (
           <section aria-label={t('Yuklarim')} className="grid gap-2">
             <h2 className="text-[15px] font-semibold">{t('Yuklarim')}</h2>
-            {yuklarim.slice(0, 8).map((y) => <button key={y.id} type="button" onClick={() => setKuzat(y.id)} className={`flex justify-between rounded-lg border p-2 text-left text-[13px] ${kuzat === y.id ? 'border-blue-600' : 'border-border'}`}><span>{y.nom} · {y.a_nom ?? '—'} → {y.b_nom ?? '—'}</span><span>{y.holat}</span></button>)}
+            {yuklarim.slice(0, 8).map((y) => <div key={y.id} className="flex items-stretch gap-2"><button type="button" onClick={() => setKuzat(y.id)} className={`flex min-h-[44px] min-w-0 flex-1 justify-between gap-2 rounded-lg border p-2 text-left text-[13px] ${kuzat === y.id ? 'border-blue-600' : 'border-border'}`}><span>{y.nom} · {y.a_nom ?? '—'} → {y.b_nom ?? '—'}</span><span>{y.holat}</span></button><button type="button" className="min-h-[44px] shrink-0 rounded-lg border border-border px-3 text-[13px]" onClick={() => takrorla(y)}>{t('Takrorlash')}</button></div>)}
           </section>
         )}
         {kuzat != null && <YukKuzatuv kompaniyaId={kompaniyaId} yukId={kuzat} a={kuzatNuqta(yuklarim.find((y) => y.id === kuzat), 'a_lat', 'a_lng', elonNuqta?.id === kuzat ? elonNuqta.a : undefined)} b={kuzatNuqta(yuklarim.find((y) => y.id === kuzat), 'b_lat', 'b_lng', elonNuqta?.id === kuzat ? elonNuqta.b : undefined)} />}

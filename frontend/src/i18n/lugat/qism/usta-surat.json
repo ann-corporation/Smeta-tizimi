@@ -1,0 +1,22 @@
+{
+  "Ish yuboriladi, lekin surat saqlanmadi: {sabab}": { "ru": "Работа отправлена, но фото не сохранено: {sabab}", "en": "The work is sent, but the photo was not saved: {sabab}" },
+  "Obyektdagi odamlar": { "ru": "Люди на объекте", "en": "People on the site" },
+  "Odam biriktirish": { "ru": "Прикрепить человека", "en": "Add a person" },
+  "Odamlar": { "ru": "Люди", "en": "People" },
+  "{nom} shu obyektdan chiqarilsinmi?": { "ru": "Убрать {nom} с этого объекта?", "en": "Remove {nom} from this site?" },
+  "Chiqarish": { "ru": "Убрать", "en": "Remove" },
+  "Saqlanmadi": { "ru": "Не сохранено", "en": "Not saved" },
+  "Yuklanmoqda…": { "ru": "Загрузка…", "en": "Loading…" },
+  "Odamlar ro‘yxati ochilmadi.": { "ru": "Список людей не открылся.", "en": "Could not open the list of people." },
+  "Qayta urinish": { "ru": "Повторить", "en": "Try again" },
+  "Server odamlar ro‘yxatini yubormadi.": { "ru": "Сервер не прислал список людей.", "en": "The server did not send the list of people." },
+  "Bu obyektda hali hech kim yo‘q.": { "ru": "На этом объекте пока никого нет.", "en": "No one is on this site yet." },
+  "{nom}ni chiqarish": { "ru": "Убрать: {nom}", "en": "Remove {nom}" },
+  "Biriktirishni direktor yoki administrator qiladi.": { "ru": "Прикрепляет директор или администратор.", "en": "A director or administrator assigns people." },
+  "Ism bo‘yicha qidiring": { "ru": "Поиск по имени", "en": "Search by name" },
+  "Bunday odam topilmadi.": { "ru": "Такой человек не найден.", "en": "No such person found." },
+  "Bo‘sh usta, brigadir yoki haydovchi yo‘q.": { "ru": "Свободных мастеров, бригадиров и водителей нет.", "en": "No unassigned workers, foremen or drivers." },
+  "Faqat ustalar va haydovchilar": { "ru": "Только мастера и водители", "en": "Only workers and drivers" },
+  "Boshqa xodimlar ham": { "ru": "Показать и других сотрудников", "en": "Show other staff too" },
+  "Diqqat: ofis xodimiga birinchi biriktirish uning ko‘rinishini faqat biriktirilgan obyektlar bilan cheklaydi.": { "ru": "Внимание: первое прикрепление офисного сотрудника ограничивает его обзор только прикреплёнными объектами.", "en": "Note: the first assignment of an office employee limits their view to assigned sites only." }
+}

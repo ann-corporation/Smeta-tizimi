@@ -454,7 +454,7 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
                         if (ui.offline) item { Text(stringResource(R.string.err_network), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if (bor(TorTab.REYS)) {
                             if (today.isNotEmpty()) item { Text(stringResource(R.string.hd_today) + " (${today.size})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
-                            else item { BoshXabar("Hozir reys yo‘q.", lang, tugma = if (bolim == null) null else "Yuklar", onTugma = { onBolim(TorTab.YUKLAR) }) }
+                            else item { BoshXabar("Hozir reys yo‘q.", lang, tugma = if (bolim == null) null else "Yuk topish", onTugma = { onBolim(TorTab.YUKLAR) }) }
                             if (faolBor) {
                                 if (rozilik == null) item { RuxsatKarta(lang, roziBoldi, { qoyRozilik(false) }) }
                                 if (rozilik == false) item { TextButton(onClick = roziBoldi, modifier = Modifier.heightIn(min = 48.dp)) { Text(SiteI18n.t("Joylashuv o‘chiq. Yoqish", lang)) } }

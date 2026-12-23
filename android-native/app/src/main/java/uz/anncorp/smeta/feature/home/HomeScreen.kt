@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -121,6 +122,9 @@ fun HomeScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.pushToxtat() }
     val openObject: (Long) -> Unit = { vm.opened(it); onOpenObject(it) }
 
+    // Haydovchi yo'li (docs/HAYDOVCHI_YOLI.md): kompaniyasiz — mashina shu yerda kiritiladi, keyin haydovchi qobig'i ochiladi.
+    var haydovchiRoyxat by rememberSaveable { mutableStateOf(false) }
+    val haydovchi = { haydovchiRoyxat = true }
     // «Tor rol qobig'i»: a person whose only job is driving gets the driver shell (no construction sections, no invite-code screen).
     val torVm: uz.anncorp.smeta.feature.haydovchi.TorViewModel = hiltViewModel()
     val tor by torVm.state.collectAsStateWithLifecycle()
@@ -152,20 +156,32 @@ fun HomeScreen(
         return
     }
 
-    // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, or carry on without.
+    val vebOch = LocalVebOch.current
+    // The vehicle form stays up until the server confirms the profile: the workplace screen must not flash in between.
+    LaunchedEffect(tor.profilBor) { if (tor.profilBor == true) haydovchiRoyxat = false }
+    if (haydovchiRoyxat) {
+        uz.anncorp.smeta.feature.haydovchi.HaydovchiRoyxatSahifa(onOrqaga = { haydovchiRoyxat = false }, onTayyor = {
+            torVm.sora()
+            // Someone with other work stays in the normal shell: open the driver screen for him. A driver-only account gets the driver shell by itself.
+            val h = uz.anncorp.smeta.core.qobiq.torHolat(torQ, state.session?.rol, state.workplaces, profilBor = true)
+            if (h == uz.anncorp.smeta.core.qobiq.TorHolat.ARALASH && !tor.tanlov) { haydovchiRoyxat = false; onRoute("haydovchi") }
+        })
+        return
+    }
+
+    // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, drive, or carry on without.
     if (!state.loading && !state.failed && ((state.selected == null && !state.skipped) || state.forceOnboard)) {
         OnboardingScreen(
             busy = state.onboardBusy, error = state.onboardError, onCreate = vm::createCompany, onJoin = vm::joinCompany,
             onSkip = vm::skipOnboarding, onClearError = vm::clearOnboardError, onInvites = onInvites,
             trial = state.sinov?.takeIf { it.canStart && state.selected == null }, trialBusy = state.sinovBusy, trialError = state.sinovError, onTrial = vm::startTrial,
-            forced = state.selected != null,
+            forced = state.selected != null, onDriver = haydovchi,
         )
         return
     }
 
     val ctx = LocalContext.current
     val til = ctx.til
-    val vebOch = LocalVebOch.current
     val korinish = rememberQobiqKorinish()
     val holat = QobiqHolat(tab, bitimOpen, obunaOpen, kutOpen)
     fun qoy(h: QobiqHolat) { tab = h.tab; bitimOpen = h.bitim; obunaOpen = h.obuna; kutOpen = h.kut }
@@ -260,14 +276,14 @@ fun HomeScreen(
                 }
                 tab == TAB_OBYEKTLAR -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(SiteI18n.t("Barcha obyektlar", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
-                    Box(Modifier.weight(1f)) { IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) } }
+                    Box(Modifier.weight(1f)) { IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar, onHaydovchi = haydovchi) { onModule(NativeTarget.APPROVALS) } }
                 }
                 // Bugun = the same parts as the right pane of the Windows Bosh (shared model + ui-common QBugunOyna); the app's today list stays under them.
                 tab == TAB_BUGUN -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(SiteI18n.t("Bugun", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
                     Box(Modifier.weight(1f)) {
                         QobiqBugunSahifa(state.selected?.companyId, korinish, onOch = ::och, onKutilmoqda = { kutOpen = true }, qoshimcha = {
-                            IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) }
+                            IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar, onHaydovchi = haydovchi) { onModule(NativeTarget.APPROVALS) }
                         }, ustBlok = {
                             // «Obyektda»: the on-site actions of the user's role, each one tap from here (Bosh -> Bugun -> action).
                             val amallar = remember(state.selected?.rol, korinish.korinadi) { uz.anncorp.smeta.feature.maydon.maydonAmallari(state.selected?.rol, korinish.korinadi) }
@@ -374,7 +390,7 @@ fun RoleChip(role: String) {
 @Composable
 private fun IchkiSahifa(
     state: HomeState, tab: Int, onRetry: () -> Unit, onOpenObject: (Long) -> Unit, onOutbox: () -> Unit, onOnboard: () -> Unit, onRahbar: () -> Unit,
-    banner: BannerViewModel = hiltViewModel(), onApprovals: () -> Unit,
+    banner: BannerViewModel = hiltViewModel(), onHaydovchi: () -> Unit, onApprovals: () -> Unit,
 ) {
     val bannerState by banner.state.collectAsStateWithLifecycle()
     val obyektlar = tab == TAB_OBYEKTLAR
@@ -395,6 +411,8 @@ private fun IchkiSahifa(
                 Text(stringResource(R.string.workplace_none), style = MaterialTheme.typography.titleMedium, color = Q.colors.text)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.workplace_none_hint), style = MaterialTheme.typography.bodyMedium, color = Q.colors.textDim, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onHaydovchi) { Text(stringResource(R.string.ob_driver)) }
                 TextButton(onClick = onOnboard) { Text(stringResource(R.string.hub_no_company_action)) }
             }
         } else if (obyektlar) {

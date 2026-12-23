@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -143,14 +147,16 @@ fun LiniyaKarta(onlayn: Boolean, band: Boolean, lang: Lang, onAlmashtir: () -> U
         modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (onlayn) c.okSoft else c.surface).border(2.dp, if (onlayn) c.ok else c.border, RoundedCornerShape(14.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The whole row is the switch; the words state the current state in the first person (same words as the site).
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(onlayn, enabled = !band, role = Role.Switch) { onAlmashtir() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(Modifier.size(14.dp).clip(CircleShape).background(if (onlayn) c.ok else c.textDim))
-            Text(t(if (onlayn) "Liniyadasiz" else "Liniyada emassiz", lang), Modifier.padding(start = 10.dp), style = Q.type.titleLarge, color = c.text)
+            Text(t(if (onlayn) "Liniyadaman" else "Liniyada emasman", lang), Modifier.weight(1f).padding(horizontal = 10.dp), style = Q.type.titleLarge, color = c.text)
+            Switch(checked = onlayn, onCheckedChange = null, enabled = !band, colors = SwitchDefaults.colors(checkedTrackColor = c.ok))
         }
-        QButtonSlot(onAlmashtir, Modifier.fillMaxWidth().heightIn(min = 56.dp), if (onlayn) QButtonKind.Secondary else QButtonKind.Primary, enabled = !band, loading = band, fill = true) {
-            Text(t(if (onlayn) "Liniyadan chiqish" else "Liniyaga chiqish", lang), style = Q.type.titleMedium)
-        }
-        if (onlayn) Text(t("Joy 10 daqiqadan eskirsa yangi taklif kelmaydi. Yangilash uchun qayta liniyaga chiqing.", lang), style = Q.type.bodySmall, color = c.textDim)
+        if (onlayn) Text(t("Joy 10 daqiqadan eskirsa yangi taklif kelmaydi. Yangilash uchun o‘chirib qayta yoqing.", lang), style = Q.type.bodySmall, color = c.textDim)
     }
 }
 

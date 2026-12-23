@@ -54,6 +54,9 @@ import uz.anncorp.smeta.feature.haydovchi.YtProfil
 import uz.anncorp.smeta.feature.haydovchi.YtProfilJavob
 import uz.anncorp.smeta.feature.logistika.YaqinYuk
 import uz.anncorp.qurai.ui.logistika.DaromadBlok
+import uz.anncorp.qurai.ui.logistika.BoshXabar
+import uz.anncorp.qurai.ui.logistika.HaydovchiRoyxatForma
+import uz.anncorp.smeta.feature.haydovchi.MashinaKirim
 import uz.anncorp.qurai.ui.logistika.LiniyaKarta
 import uz.anncorp.qurai.ui.logistika.TaklifKarta
 import uz.anncorp.smeta.feature.logistika.Daromad
@@ -159,6 +162,12 @@ class LogistikaRasmTest {
             }
             tab("men", TorTab.MEN) { HaydovchiMen(profil, lang, lang.code, if (dark) "DARK" else "LIGHT", {}, {}, {}, {}, {}, {}) }
             assertTrue(chiz("rejim-uch-qadam", 390, 844, lang, dark) { UchQadam(lang, {}) }.size > 10_000)
+            tab("reys-bosh", TorTab.REYS) { BoshXabar("Hozir reys yo‘q.", lang, tugma = "Yuk topish", onTugma = {}) }
+            fun forma(k: MashinaKirim, malum: Boolean): @Composable () -> Unit = { HaydovchiRoyxatForma(k, false, malum, false, null, lang, {}, {}, {}, {}, {}) }
+            assertTrue(chiz("royxat-bosh", 390, 1100, lang, dark, forma(MashinaKirim(), false)).size > 10_000)
+            val toliq = MashinaKirim("Namuna Haydovchi", "+998 90 000 00 00", "samosval", "20", "01A123BC")
+            assertTrue(chiz("royxat-toliq", 390, 1000, lang, dark, forma(toliq, true)).size > 10_000)
+            assertTrue(chiz("royxat-desktop", 1280, 900, lang, dark, forma(toliq, true)).size > 10_000)
             assertTrue(chiz("haydovchi-taklif", 390, 844, lang, dark) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LiniyaKarta(true, false, lang, {})

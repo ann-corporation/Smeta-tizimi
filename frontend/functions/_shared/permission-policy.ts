@@ -138,7 +138,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'boss-dashboard') return 'financial.read';
   if (api === 'boss-documents') return 'document.read';
   if (api === 'gas') return 'control.global.read'; // T1 emergency adapter is not a tenant permission bypass.
-  if (api === 'hujjat-yukla') return 'document.write';
+  /* Kompaniya hujjati - document.write. self.work.write (usta, brigadir) faqat O'Z ISHI SURATI uchun: cheklovni handler formadagi kompaniya bo'yicha tekshiradi (_shared/oz-ish-surati.ts). */
+  if (api === 'hujjat-yukla') return 'document.write|self.work.write';
   /* Yagona hujjat yasash (royxat + yarat): sayt F-2/F-3 Excel ini yuklab olish bilan bir xil darajada — document.read; obyekt egaligi obyekt_id bo'yicha. */
   if (api === 'hujjat-yarat') return 'document.read';
   /* Laboratoriya: so'rov yuborish — pudratchi (document.write); protokol natijasi laboratoriya a'zosi (inspektor) tomonidan — rol va aloqa bazada tekshiriladi. */

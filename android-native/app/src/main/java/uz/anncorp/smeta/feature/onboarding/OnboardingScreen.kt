@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -58,10 +59,12 @@ private enum class Mode { CHOOSE, CREATE, JOIN }
 /**
  * Shown to an account that has no workplace yet (a fresh Google/Telegram/e-mail sign-up). Same choices as the website's
  * "Kompaniyangizni oching": open your own company (you become its head), join with an invite code, or carry on without one.
+ * [onDriver] — a person with a truck needs none of that: it opens the vehicle form (then loads in the driver shell) straight away.
  */
 @Composable
 fun OnboardingScreen(busy: Boolean, error: OnboardError?, onCreate: (String, String) -> Unit, onJoin: (String) -> Unit, onSkip: () -> Unit, onClearError: () -> Unit, onInvites: (() -> Unit)? = null,
     trial: uz.anncorp.smeta.core.data.SinovState? = null, trialBusy: Boolean = false, trialError: uz.anncorp.smeta.core.data.SinovError? = null, onTrial: () -> Unit = {}, forced: Boolean = false,
+    onDriver: (() -> Unit)? = null,
 ) {
     var mode by rememberSaveable { mutableStateOf(Mode.CHOOSE) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -82,6 +85,7 @@ fun OnboardingScreen(busy: Boolean, error: OnboardError?, onCreate: (String, Str
                         if (trial != null) TrialCard(busy = trialBusy, error = trialError, onStart = onTrial)
                         Button(onClick = { onClearError(); mode = Mode.CREATE }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) { Text(stringResource(R.string.ob_create), style = MaterialTheme.typography.titleMedium) }
                         OutlinedButton(onClick = { onClearError(); mode = Mode.JOIN }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) { Text(stringResource(R.string.ob_join), style = MaterialTheme.typography.titleMedium) }
+                        if (onDriver != null) OutlinedButton(onClick = onDriver, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium) { Text(stringResource(R.string.ob_driver), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                         if (onInvites != null && uz.anncorp.smeta.core.data.Features.USERNAME) OutlinedButton(onClick = onInvites, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) { Text(stringResource(R.string.pe_invites_title), style = MaterialTheme.typography.titleMedium) }
                         TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(if (forced) R.string.p1_back else R.string.ob_skip)) }
                     }
