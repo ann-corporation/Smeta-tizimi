@@ -4290,8 +4290,8 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* maydon_*: talab «a|b» — write-command-policy (middleware bilan bir xil); dataPermission faqat asosiy capability ni tasniflaydi. */
-      if (/^maydon_/.test(amal)) {
+      /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi. */
+      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish') {
         if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
     }
