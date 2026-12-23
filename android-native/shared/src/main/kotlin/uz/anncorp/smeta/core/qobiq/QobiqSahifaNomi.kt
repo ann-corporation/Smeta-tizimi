@@ -60,7 +60,7 @@ object QobiqSahifaNomi {
         "xarid" to "Xarid navbati",
         "taminot-nazorat" to "Ta‘minot nazorati",
         "tender" to "Tender / xarid",
-        "yuk-birjasi" to "Yuk birjasi",
+        "yuk-birjasi" to "Logistika",
         "bozor-sorov" to "Bozordan narx so‘rash",
         "bozor-kabinet" to "Bozor kabineti (sotuvchi)",
         "bozor-moderatsiya" to "Bozor moderatsiyasi",
