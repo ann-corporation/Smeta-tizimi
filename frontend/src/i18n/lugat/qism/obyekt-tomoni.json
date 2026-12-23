@@ -1,0 +1,23 @@
+{
+  "Ish nomi topilmadi": { "ru": "Название работы не найдено", "en": "Work name not found" },
+  "Yana {n} ta ish bor. Kerakligini yuqoridan nomi bilan qidiring.": { "ru": "Ещё работ: {n}. Найдите нужную по названию выше.", "en": "{n} more works. Search by name above." },
+  "Yana {n} ta material bor. Kerakligini yuqoridan nomi bilan qidiring.": { "ru": "Ещё материалов: {n}. Найдите нужный по названию выше.", "en": "{n} more materials. Search by name above." },
+  "Bunday material topilmadi. Boshqa so‘z bilan qidiring.": { "ru": "Такой материал не найден. Попробуйте другое слово.", "en": "No such material. Try another word." },
+  "Bu obyekt smetasida material yo‘q. Prorabingizga ayting.": { "ru": "В смете этого объекта нет материалов. Сообщите прорабу.", "en": "This site's estimate has no materials. Tell your foreman." },
+  "Ustalar yuborgan hajmlarni ochib bo‘lmadi. Kutayotgan ish bo‘lishi mumkin.": { "ru": "Не удалось открыть объёмы, отправленные мастерами. Возможно, есть ожидающие работы.", "en": "Could not open the volumes sent by workers. Some may be waiting for you." },
+  "Ish surati": { "ru": "Фото работы", "en": "Work photo" },
+  "Prorab ko‘rmoqda": { "ru": "На проверке у прораба", "en": "Foreman is reviewing" },
+  "Yuborganlaringiz ro‘yxati ochilmadi.": { "ru": "Не удалось открыть список отправленного.", "en": "Could not open the list of what you sent." },
+  "Yuborganlarim": { "ru": "Отправленное мной", "en": "What I sent" },
+  "Tuzatib qayta yuborish": { "ru": "Исправить и отправить снова", "en": "Fix and send again" },
+  "Yana {n} ta": { "ru": "Ещё {n}", "en": "{n} more" },
+  "Usta bajargan ishini yubordi: {n} ta yozuv. Tasdiqlang yoki qaytaring": { "ru": "Мастер отправил выполненную работу: записей {n}. Примите или верните", "en": "A worker sent completed work: {n} records. Accept or return" },
+  "Usta naryadni bajardim dedi. Ishni ko‘rib, qabul qiling": { "ru": "Мастер сообщил, что наряд выполнен. Осмотрите работу и примите", "en": "The worker says the job order is done. Inspect and accept" },
+  "Obyekt material so‘radi. Tasdiqlang yoki rad eting": { "ru": "Объект запросил материал. Утвердите или отклоните", "en": "The site requested material. Approve or decline" },
+  "Material tasdiqlangan. Endi sotib olish kerak": { "ru": "Материал утверждён. Теперь его нужно купить", "en": "Material is approved. Now it must be bought" },
+  "Material sotib olindi, yo‘lda. Kelganda qabul qiling": { "ru": "Материал куплен и в пути. Примите при поступлении", "en": "Material is bought and on the way. Receive it on arrival" },
+  "Hujjatning asl surati saqlanmadi: {sabab}. Kirimni davom ettiraverishingiz mumkin.": { "ru": "Оригинал документа не сохранён: {sabab}. Приход можно продолжить.", "en": "The original document was not saved: {sabab}. You can continue the receipt." },
+  "Buyurtma yetkazuvchiga yuborildi. Javobi shu sahifadagi buyurtmalar ro‘yxatida ko‘rinadi.": { "ru": "Заказ отправлен поставщику. Ответ появится в списке заказов на этой странице.", "en": "The order was sent to the supplier. The reply will appear in the orders list on this page." },
+  "So‘rov yuborildi. Ta’minot tasdiqlashini kutmoqda.": { "ru": "Заявка отправлена. Ожидает утверждения снабжением.", "en": "Request sent. Waiting for procurement approval." },
+  "Material so‘rovini prorab yoki ta’minotchi beradi. Kelgan materialni «Sklad» bo‘limida qabul qilasiz.": { "ru": "Заявку на материал подаёт прораб или снабженец. Поступивший материал вы принимаете в разделе «Склад».", "en": "The foreman or buyer requests material. You receive arrivals in the Warehouse section." }
+}

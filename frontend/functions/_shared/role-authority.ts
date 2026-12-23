@@ -19,7 +19,24 @@ export function mayWriteCompanies(sess: Sess, companyIds: readonly number[], per
 export const VAKOLAT_KESH_MS = 60_000;
 type Vakolat = Pick<Sess, 'rol' | 'kompaniyalar' | 'permissionsByCompany' | 'explicitDenialsByCompany' | 'modullarOffByCompany'>;
 /** `bekor` — t2_foydalanuvchi.sessiya_bekor_dan (ms). Kesh bilan birga saqlanadi, shunda keshdan o'qilganda ham amal qiladi. */
-const vakolatKesh = new Map<number, { vaqt: number; qiymat: Vakolat; bekor?: number }>();
+const vakolatKesh = new Map<number, { vaqt: number; qiymat: Vakolat; bekor?: number; azolik: AzoKompaniya[] }>();
+/** Haqiqiy faol a'zolik (t2_men_v1.azoliklar). `context_kompaniyalar` dan farqi: superadmin uchun ham BARCHA kompaniya emas. */
+export type AzoKompaniya = { kompaniya_id: number; nom: string; rol: string };
+/** `doira: 'azolik'` sessiyasi: superadmin oddiy a'zoga aylanadi — a'zo bo'lmagan kompaniya va platforma huquqi yo'q. */
+function doiraQolla(s: Sess, azolik: readonly AzoKompaniya[]): Sess {
+  if (s.doira !== 'azolik' || s.rol !== 'superadmin') return s;
+  const ochiq = new Set((s.kompaniyalar ?? []).map((k) => k.kompaniya_id));
+  const kompaniyalar = azolik.filter((a) => ochiq.has(a.kompaniya_id))
+    .map((a) => ({ kompaniya_id: a.kompaniya_id, rol: a.rol === 'superadmin' ? 'boss' : a.rol }));
+  const faqat = <T>(m: Record<number, T> | undefined) => m && Object.fromEntries(kompaniyalar.filter((k) => k.kompaniya_id in m).map((k) => [k.kompaniya_id, m[k.kompaniya_id]]));
+  return { ...s, rol: (kompaniyalar[0]?.rol as Sess['rol']) ?? 'rahbar', kompaniyalar, permissionsByCompany: faqat(s.permissionsByCompany),
+    explicitDenialsByCompany: faqat(s.explicitDenialsByCompany), modullarOffByCompany: faqat(s.modullarOffByCompany) };
+}
+/** Foydalanuvchining a'zo kompaniyalari (nomi bilan) — shu isolate keshidan; kesh yo'q/eskirgan bo'lsa null. */
+export function azoKompaniyalarKeshdan(foydalanuvchiId: number): readonly AzoKompaniya[] | null {
+  const k = vakolatKesh.get(foydalanuvchiId);
+  return k && Date.now() - k.vaqt < VAKOLAT_KESH_MS ? k.azolik : null;
+}
 /** Soat siljishi uchun yumshatish: cookie bekor qilishdan 2 soniya oldin chiqarilgan bo'lsa ham yaroqli deb sanaladi. */
 export const SESSIYA_BEKOR_TOLERANS_MS = 2000;
 /** Sessiya chiqarilgan vaqt (iat) = exp − SESSIYA_MUDDAT_MS. Bekor qilish vaqtidan oldin bo'lsa — sessiya bekor. */
@@ -30,7 +47,7 @@ export function sessiyaBekorQilingan(sess: Pick<Sess, 'exp'>, bekor: number | un
 /** Sessiya ANIQ yaroqsiz (bekor qilingan yoki hisob faol emas/birlashtirilgan) — vaqtinchalik DB xatosidan farqi:
  *  bunday holatda javob 401 bo'lishi kerak (qayta kirish), 503 emas (qayta urinish). Kalit — roleAuthority'ga berilgan sess obyekti. */
 const yaroqsizSessiyalar = new WeakSet<object>();
-type DbVakolat = { authority: Sess | null; bekor?: number; yaroqsiz?: boolean };
+type DbVakolat = { authority: Sess | null; bekor?: number; yaroqsiz?: boolean; azolik?: AzoKompaniya[] };
 type UchishYozuv = { t0: number; p: Promise<DbVakolat> };
 const vakolatUchishda = new Map<number, UchishYozuv>();
 export const AUTHORITY_UMUMIY_MUDDAT_MS = 12_000;
@@ -52,7 +69,7 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
   const k = vakolatKesh.get(id);
   if (k && Date.now() - k.vaqt < VAKOLAT_KESH_MS) {
     if (sessiyaBekorQilingan(sess, k.bekor)) { yaroqsizSessiyalar.add(sess); return null; }
-    return { ...sess, ...k.qiymat };
+    return doiraQolla({ ...sess, ...k.qiymat }, k.azolik);
   }
   // Single-flight: bir sahifa yuklanishi o'nlab parallel /api so'rov yuboradi; kesh sovuq bo'lsa har biri alohida t2_men_v1
   // (~200 ms DB) chaqirardi. Endi bir foydalanuvchi uchun bitta uchishdagi so'rov hammaga umumiy; xato ham umumiy, keshlanmaydi.
@@ -80,18 +97,18 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
       return yangiUchish().p;
     });
   }
-  const { authority: yangi, bekor, yaroqsiz } = natija;
+  const { authority: yangi, bekor, yaroqsiz, azolik = [] } = natija;
   if (yaroqsiz) yaroqsizSessiyalar.add(sess);
   if (yangi) {
     if (vakolatKesh.size > 5000) vakolatKesh.clear();
-    vakolatKesh.set(id, { vaqt: Date.now(), qiymat: { rol: yangi.rol, kompaniyalar: yangi.kompaniyalar, permissionsByCompany: yangi.permissionsByCompany, explicitDenialsByCompany: yangi.explicitDenialsByCompany, modullarOffByCompany: yangi.modullarOffByCompany }, bekor });
+    vakolatKesh.set(id, { vaqt: Date.now(), qiymat: { rol: yangi.rol, kompaniyalar: yangi.kompaniyalar, permissionsByCompany: yangi.permissionsByCompany, explicitDenialsByCompany: yangi.explicitDenialsByCompany, modullarOffByCompany: yangi.modullarOffByCompany }, bekor, azolik });
   } else vakolatKesh.delete(id);
   if (yangi && sessiyaBekorQilingan(sess, bekor)) { yaroqsizSessiyalar.add(sess); return null; }
   // Umumiy natija boshqa sessiya obyektidan yasalgan bo'lishi mumkin: faqat vakolat maydonlari olinadi, qolgani — shu so'rovning o'z sessiyasi.
-  return yangi ? { ...sess, rol: yangi.rol, kompaniyalar: yangi.kompaniyalar, permissionsByCompany: yangi.permissionsByCompany, explicitDenialsByCompany: yangi.explicitDenialsByCompany, modullarOffByCompany: yangi.modullarOffByCompany } : null;
+  return yangi ? doiraQolla({ ...sess, rol: yangi.rol, kompaniyalar: yangi.kompaniyalar, permissionsByCompany: yangi.permissionsByCompany, explicitDenialsByCompany: yangi.explicitDenialsByCompany, modullarOffByCompany: yangi.modullarOffByCompany }, azolik) : null;
 }
 
-async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }): Promise<{ authority: Sess | null; bekor?: number; yaroqsiz?: boolean }> {
+async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }): Promise<DbVakolat> {
   try {
     // Timeout 5 s + 1 qayta urinish (t2_men_v1 — idempotent o'qish). Timeout/tarmoq xatosi catch ga tushadi → authority: null →
     // chaqiruvchilar 503 AUTHORITY_UNAVAILABLE qaytaradi (FAIL CLOSED: hech qachon «ruxsat» yoki sukut rol emas).
@@ -103,7 +120,7 @@ async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE
       return r.ok ? await r.json() : null;
     });
     if (!jav) return { authority: null };
-    const j = jav as { ok?: boolean; platform_role?: string; foydalanuvchi?: { holat?: string; sessiya_bekor_dan?: string | null }; context_kompaniyalar?: { kompaniya_id: number; effective_role: string; permissions?: string[]; explicit_denials?: string[]; modullar_off?: string[] }[]; azoliklar?: { kompaniya_id: number; rol: string; faol?: boolean }[] };
+    const j = jav as { ok?: boolean; platform_role?: string; foydalanuvchi?: { holat?: string; sessiya_bekor_dan?: string | null }; context_kompaniyalar?: { kompaniya_id: number; effective_role: string; permissions?: string[]; explicit_denials?: string[]; modullar_off?: string[] }[]; azoliklar?: { kompaniya_id: number; nom?: string; rol: string; faol?: boolean }[] };
     // Hisob bazada yo'q yoki boshqa hisobga birlashtirilgan (t2_men_v1 → ACTOR_NOT_FOUND) — cookie yaroqsiz, vaqtinchalik
     // xato emas: 401 + cookie tozalash (aks holda eski «admin» cookie'si bilan 503 «Server bilan aloqa yo'q» da qotib qoladi).
     if (!j.ok) return j && (j as { code?: string }).code === 'ACTOR_NOT_FOUND' ? { authority: null, yaroqsiz: true } : { authority: null };
@@ -123,6 +140,7 @@ async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE
       explicitDenialsByCompany: contexts ? Object.fromEntries(contexts.map(k=>[k.kompaniya_id,k.explicit_denials ?? []])) : undefined,
       // T4: faqat DB aniq qaytargan bo'lsa (eski javobda maydon yo'q → cheklov yo'q).
       modullarOffByCompany: contexts?.some(k => Array.isArray(k.modullar_off)) ? Object.fromEntries(contexts.map(k => [k.kompaniya_id, Array.isArray(k.modullar_off) ? k.modullar_off : []])) : undefined };
-    return { authority, bekor };
+    const azolik = (j.azoliklar ?? []).filter(a => a.faol !== false).map(a => ({ kompaniya_id: a.kompaniya_id, nom: String(a.nom ?? ''), rol: a.rol }));
+    return { authority, bekor, azolik };
   } catch { return { authority: null }; }
 }

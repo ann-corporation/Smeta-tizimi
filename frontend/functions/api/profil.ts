@@ -38,7 +38,7 @@ const TALAB_KODLARI = new Set([
   'LOGIN_PAROL_XATO', 'OZI', 'PAROLSIZ_HISOB',
   'USERNAME_QISQA', 'USERNAME_UZUN', 'USERNAME_FORMAT', 'USERNAME_BOSHLANISH', 'USERNAME_UNDERSCORE', 'USERNAME_BAND_SOZ', 'SOZLAMA_NOTOGRI', 'QIYMAT_NOTOGRI', 'GURUH_NOTOGRI', 'KANAL_NOTOGRI', 'TINCH_NOTOGRI',
   'TAKLIF_YAROQSIZ', 'TAKLIF_MUDDATI_OTGAN',
-  'SUPERADMIN_FARQI', 'TELEGRAM_HISOB_YOQ', 'HISOB_YOQ', 'KOD_YAROQSIZ', 'OXIRGI_USUL', 'EMAIL_LOGIN', 'USUL_TOPILMADI', 'USUL_BIRLASHTIRILGAN', 'DOKAZ_NOTOGRI',
+  'SUPERADMIN_FARQI', 'SUPERADMIN_HISOB', 'TELEGRAM_HISOB_YOQ', 'HISOB_YOQ', 'KOD_YAROQSIZ', 'OXIRGI_USUL', 'EMAIL_LOGIN', 'USUL_TOPILMADI', 'USUL_BIRLASHTIRILGAN', 'DOKAZ_NOTOGRI',
 ]);
 
 /* ── Noto'g'ri parol urinishlari: foydalanuvchi bo'yicha, xotirada (isolate) — 5 ta / 15 daqiqa ── */
@@ -81,6 +81,12 @@ function rpcXato(j: Rpc | null): Response {
   if (code === 'SERVER_YANGILANMAGAN' || code === 'TAKLIF_TOPILMADI') return json({ ok: false, code }, 404);
   if (code === 'USERNAME_BAND' || code === 'USERNAME_USHLANGAN') return json({ ok: false, code }, 409);
   if (code === 'USERNAME_LIMIT' || code === 'LIMIT') return json({ ok: false, code }, 429);
+  /* Birlashtirish to'xtadi, hech narsa o'zgarmadi: faqat sabab kodi va (bo'lsa) o'z kompaniyasi — son, rol va domen klientga ketmaydi. */
+  if (code === 'RAD_ETILDI') {
+    const rad = (Array.isArray(j.rad) ? j.rad as { kod?: unknown; kompaniya_id?: unknown }[] : []).filter((x) => typeof x?.kod === 'string')
+      .map((x) => ({ kod: x.kod, ...(Number.isSafeInteger(x.kompaniya_id) ? { kompaniya_id: x.kompaniya_id } : {}) }));
+    return json({ ok: false, code, rad }, 409);
+  }
   if (TALAB_KODLARI.has(code)) {
     const extra = code === 'GOOGLE_BOSHQA_HISOB' && typeof j.boshqa_login === 'string' ? { boshqa_login: j.boshqa_login } : {};
     return json({ ok: false, code, ...extra }, 400);

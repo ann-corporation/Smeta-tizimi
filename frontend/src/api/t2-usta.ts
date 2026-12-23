@@ -39,6 +39,11 @@ export function sbUstaQoralamalarOl(kompaniyaId: number, holat: UstaQoralama['ho
   return sbOqi<UstaQoralama>({ jadval: 't2_usta_fakt_qoralama', filtr: f.join('&'), tartib: 'created_at.desc', limit: 500 });
 }
 
+/** Ustaning O'Z yuborganlari (hamma holat): qabul qilindimi, qaytarildimi va nima uchun. */
+export function sbUstaMenikiOl(kompaniyaId: number, actorId: number, obyektId: number): Promise<SbJavob<UstaQoralama>> {
+  return sbOqi<UstaQoralama>({ jadval: 't2_usta_fakt_qoralama', filtr: `kompaniya_id=eq.${kompaniyaId}&yozgan_actor_id=eq.${actorId}&obyekt_id=eq.${obyektId}`, tartib: 'created_at.desc', limit: 30 });
+}
+
 const VAQTINCHALIK = new Set(['NETWORK', 'OFFLINE', 'SEND_FAILED', 'TIMEOUT', 'SERVER', 'SESSION_EXPIRED', 'SERIALIZE', 'CLIENT']);
 export const vaqtinchalikXato = (code?: string) => !!code && VAQTINCHALIK.has(code);
 

@@ -4,6 +4,7 @@
  * Oqim xaritasi: docs/ops/YAGONA_OQIMLAR.md.
  */
 import { type TgEnv, type TgTil, tgT } from './telegram';
+import { obNomi } from './telegram-kompaniya';
 import { type BotJavob, fotoAmali, jarvisJavobi, obyektlarOl } from './telegram-bot';
 import { faktArgument, faktTaklif, obyektOl } from './telegram-bot-oqim';
 import { omborBuyruq } from './telegram-ombor';
@@ -23,7 +24,7 @@ export const oxirgiObyektYoz = (chatId: number, oid: number) => holatYoz(chatId,
 /** «Qaysi obyekt?» ro'yxati: sinov obyektlarsiz, raqam bilan (foydalanuvchi shu raqamni yozadi). */
 export async function obyektRaqamSorovi(env: BotEnv, uid: number, til: TgTil, fakt = false): Promise<BotJavob> {
   const q = await obyektlarOl(env, uid, 8);
-  return { matn: [fakt ? tgT('Qaysi obyektga fakt yoziladi? Raqamini yozing (masalan: 240):', til) : tgT('Qaysi obyekt? Raqamini yozing (masalan: 240):', til), ...(q ?? []).map((o) => `• #${o.id} ${o.nom}`)].join('\n') };
+  return { matn: [fakt ? tgT('Qaysi obyektga fakt yoziladi? Raqamini yozing (masalan: 240):', til) : tgT('Qaysi obyekt? Raqamini yozing (masalan: 240):', til), ...(q ?? []).map((o) => `• #${o.id} ${obNomi(o)}`)].join('\n') };
 }
 
 /** Foydalanuvchida haqiqiy (sinov bo'lmagan) obyekt bormi — bo'lsa sinov obyekt standart/joriy bo'lmaydi. */
@@ -33,14 +34,14 @@ export async function haqiqiyBormi(env: BotEnv, uid: number): Promise<boolean> {
 }
 
 /** Standart obyekt: chat menyusidagi joriy obyekt → oxirgi ishlatilgan → yagona ochiq obyekt. Sinov obyekt hech qachon standart bo'lmaydi. */
-export async function standartObyekt(env: BotEnv, uid: number, chatId: number): Promise<{ id: number; nom: string } | null> {
+export async function standartObyekt(env: BotEnv, uid: number, chatId: number): Promise<{ id: number; nom: string; kompaniya?: string } | null> {
   const nomzod: (number | null)[] = [await joriyObyektId(env, chatId), (await holatOl<{ oid?: number }>(chatId, 'oxirgi'))?.oid ?? null];
   for (const id of nomzod) {
     const ob = id ? await obyektOl(env, uid, id) : null;
-    if (ob && !(sinovNomi(ob.nom) && await haqiqiyBormi(env, uid))) return { id: ob.id, nom: ob.nom };
+    if (ob && !(sinovNomi(ob.nom) && await haqiqiyBormi(env, uid))) return { id: ob.id, nom: ob.nom, kompaniya: ob.kompaniya };
   }
   const q = await obyektlarOl(env, uid, 3);
-  return q?.length === 1 ? { id: q[0].id, nom: q[0].nom } : null;
+  return q?.length === 1 ? { id: q[0].id, nom: q[0].nom, kompaniya: q[0].kompaniya } : null;
 }
 
 /** /fakt (argumentsiz yoki obyektsiz matn) — kutish holati + so'rov. */
@@ -50,7 +51,7 @@ export async function faktKirish(env: BotEnv, uid: number, til: TgTil, chatId: n
   if (matn) { await holatYoz(chatId, 'kutish', { tur: 'fakt_obyekt', matn } satisfies Kutilgan); return obyektRaqamSorovi(env, uid, til); }
   if (ob) {
     await holatYoz(chatId, 'kutish', { tur: 'fakt', oid: ob.id } satisfies Kutilgan);
-    return { matn: tgT('Fakt: nima bajarilganini va hajmini yozing. Obyekt: {obyekt}. Masalan: 12,5 m3 beton quyildi.', til, { obyekt: `#${ob.id} ${ob.nom}` }) };
+    return { matn: tgT('Fakt: nima bajarilganini va hajmini yozing. Obyekt: {obyekt}. Masalan: 12,5 m3 beton quyildi.', til, { obyekt: `#${ob.id} ${obNomi(ob)}` }) };
   }
   await holatYoz(chatId, 'kutish', { tur: 'fakt' } satisfies Kutilgan);
   return obyektRaqamSorovi(env, uid, til, true);
