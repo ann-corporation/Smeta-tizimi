@@ -283,5 +283,9 @@
     "ru": "Голосовые команды доступны только кладовщикам.",
     "en": "Voice commands are for storekeepers only."
   },
-  "Bu buyruq faqat omborchilar uchun.": { "ru": "Эта команда только для кладовщиков.", "en": "This command is for storekeepers only." }
+  "Bu buyruq faqat omborchilar uchun.": { "ru": "Эта команда только для кладовщиков.", "en": "This command is for storekeepers only." },
+  "sizdan kutilayotgan imzo, tasdiq, javob va topshiriqlar": { "ru": "подписи, согласования, ответы и поручения, которых ждут от вас", "en": "signatures, approvals, replies and tasks waiting for you" },
+  "haydovchi: yangi yuk taklifi va reys holati": { "ru": "водитель: новое предложение груза и статус рейса", "en": "driver: new load offer and trip status" },
+  "qorovul/rahbar: darvoza holati": { "ru": "охрана/руководитель: состояние проходной", "en": "guard/manager: gate status" },
+  "ishchi: davomat, instruktaj, guvohnoma": { "ru": "рабочий: табель, инструктаж, удостоверение", "en": "worker: attendance, briefing, certificate" }
 }

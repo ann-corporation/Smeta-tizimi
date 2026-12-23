@@ -30,5 +30,6 @@
   "🔄 Instagram holatini tekshirish": { "ru": "🔄 Проверить статус Instagram", "en": "🔄 Check Instagram status" },
   "Qisman chiqarildi — natijani ko‘ring": { "ru": "Опубликовано частично — см. результат", "en": "Partly published — see the result" },
   "Hech biri chiqmadi — natijani ko‘ring": { "ru": "Ничего не опубликовано — см. результат", "en": "Nothing was published — see the result" },
-  "Instagram hali tayyor emas — keyinroq qayta bosing": { "ru": "Instagram ещё не готов — нажмите позже", "en": "Instagram is not ready yet — press again later" }
+  "Instagram hali tayyor emas — keyinroq qayta bosing": { "ru": "Instagram ещё не готов — нажмите позже", "en": "Instagram is not ready yet — press again later" },
+  "❌ Kerak emas": { "ru": "❌ Не нужно", "en": "❌ Not needed" }
 }

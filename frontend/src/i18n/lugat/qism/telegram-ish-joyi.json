@@ -50,13 +50,8 @@
   "Reyslarim": { "ru": "Мои рейсы", "en": "My trips" },
   "Darvoza": { "ru": "Проходная", "en": "Gate" },
   "Mening ishim": { "ru": "Моя работа", "en": "My work" },
-  "sizdan kutilayotgan imzo, tasdiq, javob va topshiriqlar": { "ru": "подписи, согласования, ответы и поручения, которых ждут от вас", "en": "signatures, approvals, replies and tasks waiting for you" },
-  "haydovchi: yangi yuk taklifi va reys holati": { "ru": "водитель: новое предложение груза и статус рейса", "en": "driver: new load offer and trip status" },
-  "qorovul/rahbar: darvoza holati": { "ru": "охрана/руководитель: состояние проходной", "en": "guard/manager: gate status" },
-  "ishchi: davomat, instruktaj, guvohnoma": { "ru": "рабочий: табель, инструктаж, удостоверение", "en": "worker: attendance, briefing, certificate" },
   "Qorovul": { "ru": "Охранник", "en": "Guard" },
   "Ishchi": { "ru": "Рабочий", "en": "Worker" },
-  "❌ Kerak emas": { "ru": "❌ Не нужно", "en": "❌ Not needed" },
   "Kanal posti 600 belgidan oshmasin.": { "ru": "Пост для канала — не длиннее 600 знаков.", "en": "A channel post must be at most 600 characters." },
   "Havola faqat https://qurai.uz/...?m=tg ko‘rinishida bo‘lsin (boshqa sayt va parametr mumkin emas).": { "ru": "Ссылка только вида https://qurai.uz/...?m=tg (другие сайты и параметры нельзя).", "en": "Links must look like https://qurai.uz/...?m=tg (no other sites or parameters)." },
   "Bu tugma eski matnga tegishli — oxirgi ko‘rsatuvdagi tugmani bosing": { "ru": "Кнопка относится к старому тексту — нажмите кнопку на последнем предпросмотре", "en": "This button belongs to an older text — use the button on the latest preview" }
