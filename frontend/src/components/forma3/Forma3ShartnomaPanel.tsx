@@ -13,7 +13,8 @@ import { yangiOperationId, type T2Kompaniya } from '../../api/supabase';
 import { forma3DastlabkiOl, forma3QaytaHisobla, forma3ShartnomaAktlarOl, forma3ShartnomaRoyxatOl, forma3Yarat, type Forma3Dastlabki, type Forma3ShartnomaAktlar, type Forma3ShartnomaRoyxatQator } from '../../api/t2-document-control';
 import { forma3ShartnomaHujjat, type Forma3Rekvizit, type F3ShartnomaYigindi } from '../../lib/forma3-export';
 import { Forma3EsfBolim } from './Forma3EsfBolim';
-import { f3AktTanlov, f3OldingiSana, f3OyChegarasi, f3TasdiqlanmaganOgoh, f3YuboriladiganAktlar } from '../../lib/forma3-shartnoma';
+import { pulMatni } from '../../umumiy/ui/ustamaIzohi';
+import { f3AktTanlov, f3OldingiSana, f3OyChegarasi, f3ShartnomadanOshdi, f3TasdiqlanmaganOgoh, f3YuboriladiganAktlar } from '../../lib/forma3-shartnoma';
 import { bugungiOy, f3BoshOy, oyOldin } from '../../lib/pto-markazi/oy';
 import { forma3ShartnomaManbalari } from '../../lib/oylik-hujjat/forma3-shartnoma';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
@@ -209,6 +210,10 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
         ogohlantirishlar: f3TasdiqlanmaganOgoh(royxat.aktlar, new Set(yuboriladi)),
       });
       setDiqqat(h.diqqat);
+      // M-04: «с начала строительства» (shu oy bilan) shartnoma summasidan oshsa — jim o'tmaydi, egasi tasdiqlaydi. QQS bilan QQS bilan solishtiriladi.
+      const oshdi = f3ShartnomadanOshdi(h.yigindi.jami.H.vsego, sh.jami_nds_bilan);
+      if (oshdi != null && !(await tasdiqSora({ sarlavha: t('Shartnoma summasidan oshyapti'), tasdiqMatni: t('Baribir yaratish'),
+        matn: t('Qurilish boshidan bajarilgan ish (QQS bilan) shartnoma summasidan {s} so‘mga ko‘p. Qo‘shimcha kelishuv kerak bo‘lishi mumkin. Davom etasizmi?', { s: pulMatni(oshdi) }) }))) return;
       esfManba.current = { yigindi: h.yigindi, zakazchik };
       // Server yozuvi (bitta F3: shartnoma_id, obyekt NULL, barcha tanlangan aktlar) — hujjat berilishidan OLDIN: band/begona akt bo'lsa fayl chiqmaydi.
       const kalit = `${shartnomaId}|${oy}|${yuboriladi.join(',')}`;

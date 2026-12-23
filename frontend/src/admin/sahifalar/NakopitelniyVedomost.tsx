@@ -1,4 +1,5 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { kodTeng } from '../../i18n/lotin-kirill';
 import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { NakopitelniyGrafik } from '../../components/nakopitelniy/NakopitelniyGrafik';
@@ -239,7 +240,7 @@ function Sessiya({ companyId }: { companyId: number }) {
     const byId = new Map(qatorlar.map(q => [q.qator_id, q]));
     const keep = new Set<number>();
     for (const q of qatorlar) {
-      if ((q.kod || '').toLowerCase().includes(filtr) || (q.nom || '').toLowerCase().includes(filtr)) {
+      if (kodTeng(q.kod, filtr) || (q.kod || '').toLowerCase().includes(filtr) || (q.nom || '').toLowerCase().includes(filtr)) {
         let current: NakopitelniyQator | undefined = q;
         while (current) {
           if (keep.has(current.qator_id)) break;

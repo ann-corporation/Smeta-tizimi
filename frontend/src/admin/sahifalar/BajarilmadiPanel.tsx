@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { kodTeng } from '../../i18n/lotin-kirill';
 import { yangiOperationId, type T2Qator, type T2QatorHolat } from '../../api/supabase';
 import {
   BAJARILMADI_SABABLAR, bajarilmadiBekor, bajarilmadiBelgila, bajarilmadiRoyxatOl, bajarilmadiXato,
@@ -50,7 +51,7 @@ export function BajarilmadiPanel({ kompaniyaId, obyektId, obyektNomi, qatorlar, 
     const f = qidiruv.trim().toLowerCase();
     if (f.length < 2) return [];
     return qatorlar.filter((q) => BARG.has(q.tur ?? '') && q.hajm != null && q.hajm > 0
-      && ((q.kod ?? '').toLowerCase().includes(f) || (q.nom ?? '').toLowerCase().includes(f))).slice(0, 20);
+      && (kodTeng(q.kod, f) || (q.kod ?? '').toLowerCase().includes(f) || (q.nom ?? '').toLowerCase().includes(f))).slice(0, 20);
   }, [qatorlar, qidiruv]);
   const faol = royxat.filter((x) => x.holat === 'faol');
 

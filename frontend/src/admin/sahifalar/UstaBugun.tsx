@@ -6,6 +6,7 @@
  * Pul YO'Q: faqat hajm, material nomi, izoh va foto.
  */
 import { aslFaylSaqla } from '../../api/t2-asl-fayl';
+import { kodTeng } from '../../i18n/lotin-kirill';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Camera, ClipboardList, Hammer, Mic, Minus, Plus, Users, WifiOff } from 'lucide-react';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -129,7 +130,7 @@ export default function UstaBugun() {
 
   const korinadigan = useMemo(() => {
     const q = qidiruv.trim().toLowerCase();
-    return (q ? ishlar.filter((x) => `${x.kod ?? ''} ${x.nom}`.toLowerCase().includes(q)) : ishlar).slice(0, 60);
+    return (q ? ishlar.filter((x) => kodTeng(x.kod, q) || `${x.kod ?? ''} ${x.nom}`.toLowerCase().includes(q)) : ishlar).slice(0, 60);
   }, [ishlar, qidiruv]);
 
   /* ───────── Kiritish ───────── */

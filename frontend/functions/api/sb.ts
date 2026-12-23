@@ -213,6 +213,8 @@ export const onRequestPost: PagesFunction<{
         price_control_v1: 'obyekt_actor',
         /* 20270216100000: obyekt F-2 jami — yagona yadro paketi (har akt o'z podvali). stable; a'zolik + f2.read RPC ichida. */
         obyekt_f2_paket_v1: 'obyekt_actor',
+        /* 20270218100000: bo'lim F-2 paketlari — yagona yadro (har akt o'z podvali). stable; a'zolik + f2.read RPC ichida. */
+        obyekt_f2_bolim_paket_v1: 'obyekt_actor',
         /* WP-11: narx/norma anomaliyalari (faqat o'qish). stable; a'zolik + smeta.read RPC ichida, actor sessiyadan. */
         narx_anomaliya_v1: 'kompaniya_actor',
         f2_exact_qatorlar_v1: 'akt_actor',
@@ -787,6 +789,13 @@ export const onRequestPost: PagesFunction<{
           return Response.json({ ok: false, error: "akt_idlar noto'g'ri (1-12 ta musbat butun son)" });
         }
         q.set('p_akt_ids', `{${idlar.join(',')}}`);
+      }
+      if (so.soro === 'obyekt_f2_bolim_paket_v1') {
+        const idlar = (so as Record<string, unknown>).bolim_ids;
+        if (!Array.isArray(idlar) || idlar.length === 0 || idlar.length > 60 || !idlar.every((x) => Number.isSafeInteger(x) && (x as number) > 0)) {
+          return Response.json({ ok: false, error: "bolim_ids noto'g'ri (1-60 ta musbat butun son)" });
+        }
+        q.set('p_bolim_ids', `{${idlar.join(',')}}`);
       }
       if (so.soro === 'f2_oylik_paket_v1') {
         const sh = Number((so as Record<string, unknown>).shartnoma_id);
