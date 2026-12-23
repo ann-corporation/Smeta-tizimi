@@ -3,6 +3,7 @@ package uz.anncorp.smeta.core.suhbat
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /*
@@ -67,6 +68,11 @@ data class SuhbatXabar(
     val ochirildi: Boolean = false,
     /** Media meta (PR4); ro'yxat uni ochmaydi, shaklini saqlaydi. */
     val media: JsonObject? = null,
+    /** Uzatilgan xabarning asl muallifi va vaqti. */
+    val forward: JsonObject? = null,
+    /** QURAI hujjati havolasi (`jadval`, `id`); nomi/holati huquq bo'yicha BFF'dan. Kartani chizmaydigan ekran `matn` ni ko'rsatadi. */
+    val karta: JsonObject? = null,
+    val reaksiyalar: JsonArray? = null,
 )
 
 /** BFF qo'shadigan profil (`t2_suhbat_profillar_v1`): 1:1 sarlavhasi va muallif ismi. Sxemada yo'q (BFF javobi), `frontend/src/suhbat/holat.ts` Profil bilan bir xil. */

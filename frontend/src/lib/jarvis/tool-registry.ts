@@ -27,6 +27,14 @@ export const jarvisTools = {
   token_balans: { mode: 'read', description: 'Read the company token balance and plan. Money tool. Query: Token balansi qancha?', permissions: ['company.read'] },
   obyekt_pnl: { mode: 'read', description: 'Read object profit and loss (P&L) from the ledger cache. Boss, admin and accountant only. Query: Obyekt foyda va zarari.', permissions: ['accounting.read'] },
   yuk_holat: { mode: 'read', description: 'Read company cargo (yuk birjasi) and trip status: counts by status, or one cargo trip step by id. No prices, phones or coordinates. Query: Yuklar holati. Yuk #12 holati.', permissions: ['procurement.read'] },
+  pul_qotgan: { mode: 'read', description: 'Where money is stuck (not yet F-2, F-3, unpaid, unused material, advances) as on the Moliya page. Query example: "Pul qayerda qotib qolgan?" / "Где застряли деньги?".', permissions: ['financial.read'] },
+  obyekt_zarar: { mode: 'read', description: 'Which objects of the company are loss-making and why. Query example: "Qaysi obyekt zararda va nega?" / "Какие объекты в убытке?".', permissions: ['financial.read'] },
+  kim_kechiktiryapti: { mode: 'read', description: 'Who is delaying work, how many items and how long. Query example: "Kim kechiktiryapti?" / "Кто задерживает?".', permissions: ['financial.read'] },
+  material_farq: { mode: 'read', description: 'Material estimate versus actual, including F-2 lines closed below the real receipt price. Query example: "Material smeta va haqiqat farqi qancha?" / "Расхождение материалов по смете и факту".', permissions: ['financial.read'] },
+  oy_kerak: { mode: 'read', description: 'What money is needed this month and what is expected from the customer. Query example: "Bu oyga qancha pul kerak?" / "Сколько денег нужно в этом месяце?".', permissions: ['financial.read'] },
+  taminot_narx: { mode: 'read', description: 'Supply price control: receipts priced or unpriced and why, suppliers whose price rose. Query example: "Qaysi yetkazib beruvchi qimmatlashtirdi?" / "Какой поставщик подорожал?".', permissions: ['document.read'] },
+  imzo_nazorat: { mode: 'read', description: 'Signature control: waiting signatures, copies changed or cancelled after issue (managers only). Query example: "Imzo kutayotgan hujjatlar va o‘zgargan nusxalar" / "Что ждут подписи?".', permissions: ['document.read'] },
+  pto_qarz: { mode: 'read', description: 'PTO document debt: hidden-work acts and other documents missing, unsigned, undated. Query example: "PTO hujjat qarzi qancha?" / "Долг ПТО по документам".', permissions: ['document.read', 'smeta.read'] },
 } as const;
 
 export type JarvisToolName = keyof typeof jarvisTools;
@@ -37,6 +45,7 @@ export const jarvisToolRules: Partial<Record<JarvisToolName, { any?: readonly st
   forma3_royxat: { any: JARVIS_MONEY_ANY }, token_balans: { any: JARVIS_MONEY_ANY },
   kadr_holat: { any: ['hr.read', 'payroll.read'] },
   obyekt_pnl: { roles: ['boss', 'admin', 'bugalter'] },
+  imzo_nazorat: { roles: ['superadmin', 'admin', 'boss', 'rahbar', 'director'] },
 };
 export const jarvisToolNames = Object.keys(jarvisTools) as JarvisToolName[];
 export const jarvisToolParameters = {

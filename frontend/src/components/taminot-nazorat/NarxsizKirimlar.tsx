@@ -46,7 +46,7 @@ export function NarxsizKirimlar({ kompaniyaId, kirimlar, yozaOladi, kuzatuvlar, 
     {yozaOladi && <RejimTanla rejim={rejim} onRejim={setRejim} />}
     {yozaOladi && <BirCImport kompaniyaId={kompaniyaId} kirimlar={kirimlar} kuzatuvlar={kuzatuvlar} nds={rejim} onYozildi={onYozildi} />}
     {xato && <p role="alert" className="m-0 text-[13px] text-danger">{xato}</p>}
-    {!guruhlar.length && <p className="m-0 text-[14px]">{t('Hamma kirimning narxi bor.')}</p>}
+    {!guruhlar.length && <p className="m-0 text-[14px]">{kirimlar.length ? t('Hamma kirimning narxi bor.') : t('Bu davrda kirim yo‘q. Davrni kengaytiring yoki boshqa obyektni tanlang.')}</p>}
 
     <input className={`${inp} sm:max-w-md`} value={qidir} onChange={(e) => { setQidir(e.target.value); setSoni(30); }} placeholder={t('Material yoki ta’minotchi')} aria-label={t('Material yoki ta’minotchi')} />
     <ul className="m-0 list-none p-0">{korinadi.slice(0, soni).map((g) => {

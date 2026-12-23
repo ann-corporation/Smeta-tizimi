@@ -36,7 +36,9 @@ describe('yagona R2 saqlash qoriqchisi', () => {
      - src/imzo/ImzoKodTekshiruv.tsx: ochiq (kirishsiz) imzo tekshiruv sahifasi; tanlangan fayl FAQAT brauzerda
        xeshlanadi (arrayBuffer → crypto.subtle), tarmoqqa chiqmaydi — sahifa «fayl hech qayerga yuborilmaydi» deydi.
        Dalil: ImzoKodTekshiruv.test.tsx «fayl tanlanganda fetch / sendBeacon / XHR chaqirilmaydi». */
-  const BOSHLIQ = new Set<string>(['src/imzo/ImzoKodTekshiruv.tsx']);
+  /* - src/suhbat/Yozish.tsx: suhbat yozish maydoni; tanlangan fayl shu komponentda saqlanmaydi, yuqoriga uzatiladi va
+       src/suhbat/api.ts orqali /api/suhbat-media -> hmYukla (R2) ga yoziladi. Egasi tasdig'i 23.12.2026. */
+  const BOSHLIQ = new Set<string>(['src/imzo/ImzoKodTekshiruv.tsx', 'src/suhbat/Yozish.tsx']);
   const SAQLAYDI = /t2-asl-fayl|hujjat-yukla|t2-hujjat-canonical|t2-hujjat-arxiv|hujjatYukla|aslFaylSaqla|t2-hujjat-maydoni|fotoYukla|t2-yuk-tashish|HujjatYuklash|bzRasmYukla/;
 
   it('type="file" komponentlari asl faylni R2 ga saqlaydi (yoki ma\'lum bo\'shliq ro\'yxatida)', () => {

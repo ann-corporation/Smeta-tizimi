@@ -12,27 +12,15 @@ import { sinonimXaritasi } from '../lib/taminot-nazorat/bir-c';
 import type { ArzonHolat } from '../lib/nazorat-2/material';
 import { f2Izi, narxKuzatuvlari, natijaOl, omborHuquqi, yopilganQatorlar } from './t2-taminot-nazorat';
 import { keshOl, qayta } from './t2-pul-va-zarar';
+import { grafikShaklmi, kechikishShaklmi, materialShaklmi, oyShaklmi } from '../lib/nazorat-2/shakl';
 
-const obyektmi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const xato = () => new OgirXato('Server javobi kutilgan shaklda emas.', 'SHAKL');
+const tekshirilgan = <T,>(mi: (x: unknown) => x is T) => (x: unknown): T => { if (!mi(x)) throw xato(); return x; };
 
-export function kechikishTekshir(x: unknown): KechikishXom {
-  if (!obyektmi(x) || x.ok !== true || !obyektmi(x.jami) || !obyektmi(x.normalar) || !Array.isArray(x.kimlar) || !x.kimlar.every((k) => obyektmi(k) && Array.isArray(k.ishlar))) throw xato();
-  return x as unknown as KechikishXom;
-}
-export function materialTekshir(x: unknown): MaterialXom {
-  if (!obyektmi(x) || x.ok !== true || !obyektmi(x.qamrov) || !obyektmi(x.royxat)) throw xato();
-  for (const k of ['ortiq_olingan', 'ortiq_sarf', 'kam_sarf', 'faktsiz']) { const r = x.royxat[k]; if (!obyektmi(r) || !Array.isArray(r.top)) throw xato(); }
-  return x as unknown as MaterialXom;
-}
-export function grafikTekshir(x: unknown): GrafikXom {
-  if (!obyektmi(x) || x.ok !== true || typeof x.bugun !== 'string' || !Array.isArray(x.obyektlar) || typeof x.qolgan_soni !== 'number') throw xato();
-  return x as unknown as GrafikXom;
-}
-export function oyTekshir(x: unknown): OyXom {
-  if (!obyektmi(x) || x.ok !== true || !obyektmi(x.material) || !Array.isArray(x.material.top) || !obyektmi(x.ish_haqi) || !obyektmi(x.mashina) || !obyektmi(x.yetkazuvchi_qarz)) throw xato();
-  return x as unknown as OyXom;
-}
+export const kechikishTekshir = tekshirilgan(kechikishShaklmi);
+export const materialTekshir = tekshirilgan(materialShaklmi);
+export const grafikTekshir = tekshirilgan(grafikShaklmi);
+export const oyTekshir = tekshirilgan(oyShaklmi);
 
 const oqi = <T,>(nom: string, k: number, tekshir: (x: unknown) => T, qosh?: Record<string, unknown>, kalit = '') =>
   ogirRpc(`${nom}:${k}:${kalit}`, async () => tekshir(await keshOl(nom, k, qosh)), { ustuvor: OGIR_USTUVOR.rahbar, ttlMs: 0 });

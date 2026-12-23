@@ -9,7 +9,7 @@ import uz.anncorp.smeta.core.data.str
 /* «Imzolarim» (everyone) and «Imzo nazorati» (director) — same reads as site components/imzo. No sums here. */
 
 private val IMZO_HOLAT = mapOf(
-    "haqiqiy" to ("Haqiqiy" to NTon.OK), "imzo_yaroqsiz" to ("Imzo yaroqsiz" to NTon.XAVF), "hujjat_ozgargan" to ("Hujjat o‘zgartirilgan" to NTon.OGOH),
+    "haqiqiy" to ("Imzo haqiqiy" to NTon.OK), "imzo_yaroqsiz" to ("Imzo yaroqsiz" to NTon.XAVF), "hujjat_ozgargan" to ("Hujjat o‘zgartirilgan" to NTon.OGOH),
     "hujjat_almashtirilgan" to ("Hujjat almashtirilgan" to NTon.OGOH), "hujjat_ochirilgan" to ("Hujjat o‘chirilgan" to NTon.OGOH), "shubhali" to ("Kalit shubhali" to NTon.XAVF),
 )
 

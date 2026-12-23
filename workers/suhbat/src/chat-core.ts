@@ -7,8 +7,8 @@
  */
 import { qidiruvKaliti } from '../../../frontend/src/i18n/lotin-kirill';
 import {
-  GURUH_AZO_MAX, SAHIFA_MAX, SAHIFA_SUKUT, SuhbatXato, matnTekshir,
-  type Aktor, type AzoRol, type SuhbatInfo, type SuhbatTuri, type Xabar,
+  GURUH_AZO_MAX, KARTA_BELGI, QIDIRUV_MIN, REAKSIYALAR, SAHIFA_MAX, SAHIFA_SUKUT, SuhbatXato, TAHRIR_MUDDAT_MS, matnTekshir,
+  type Aktor, type AzoRol, type KartaHavola, type MediaMeta, type Reaksiya, type SuhbatInfo, type SuhbatTuri, type Uzatilgan, type Xabar,
 } from './kontrakt';
 import { bitta, type Sql } from './sql';
 
@@ -21,6 +21,9 @@ export const CHAT_SXEMA = [
      seq integer primary key, klient_id text not null unique, muallif integer not null, vaqt integer not null,
      turi text not null default 'matn', matn text, qidiruv text, javob_seq integer,
      forward text, media text, tahrirlandi integer, ochirildi integer)`,
+  `create table if not exists reaksiya (seq integer not null, u integer not null, e text not null, primary key (seq, u)) without rowid`,
+  // 1:1 suhbatda kim bloklagan (BFF yozadi): WebSocket orqali yuborish ham blokni chetlab o'tolmaydi
+  `create table if not exists blok (u integer primary key)`,
 ];
 
 export function chatSxema(sql: Sql): void {
@@ -115,20 +118,51 @@ export function kirish(sql: Sql, aktor: Aktor): Meta {
 
 type XabarQator = {
   seq: number; klient_id: string; muallif: number; vaqt: number; turi: string; matn: string | null;
-  javob_seq: number | null; tahrirlandi: number | null; ochirildi: number | null;
+  javob_seq: number | null; tahrirlandi: number | null; ochirildi: number | null; forward: string | null; media: string | null;
 };
-const USTUNLAR = `seq, klient_id, muallif, vaqt, turi, matn, javob_seq, tahrirlandi, ochirildi`;
+const USTUNLAR = `seq, klient_id, muallif, vaqt, turi, matn, javob_seq, tahrirlandi, ochirildi, forward, media`;
 
-function xabarga(id: string, r: XabarQator): Xabar {
+/** Qator -> kontrakt shakli. Bazada turi='karta' bo'lsa `media` ustunida hujjat havolasi; tashqariga turi='matn' (eski klient belgi matnini ko'rsatadi). */
+function xabarga(id: string, r: XabarQator, reaksiyalar?: Reaksiya[]): Xabar {
   const ochirildi = r.ochirildi != null;
-  return {
+  const x: Xabar = {
     suhbat: id, seq: Number(r.seq), klient_id: r.klient_id, muallif: Number(r.muallif), vaqt: Number(r.vaqt),
-    turi: 'matn', matn: ochirildi ? null : r.matn, javob_seq: r.javob_seq == null ? null : Number(r.javob_seq),
+    turi: r.turi === 'media' && !ochirildi ? 'media' : 'matn', matn: ochirildi ? null : r.matn, javob_seq: r.javob_seq == null ? null : Number(r.javob_seq),
     tahrirlandi: r.tahrirlandi == null ? null : Number(r.tahrirlandi), ochirildi,
   };
+  if (ochirildi) return x;
+  if (r.media) { if (r.turi === 'karta') x.karta = JSON.parse(r.media) as KartaHavola; else x.media = JSON.parse(r.media) as MediaMeta; }
+  if (r.forward) x.forward = JSON.parse(r.forward) as Uzatilgan;
+  if (reaksiyalar?.length) x.reaksiyalar = reaksiyalar;
+  return x;
 }
 
-export type YozKirish = { klient_id: string; matn: string; javob_seq?: number | null; hozir: number };
+function reaksiyaOl(sql: Sql, dan: number, gacha: number): Map<number, Reaksiya[]> {
+  const m = new Map<number, Reaksiya[]>();
+  for (const r of sql.exec<{ seq: number; u: number; e: string }>(`select seq, u, e from reaksiya where seq between ? and ? order by seq, e, u`, dan, gacha)) {
+    const l = m.get(Number(r.seq)) ?? [];
+    const bor = l.find(x => x.e === r.e);
+    if (bor) bor.u.push(Number(r.u)); else l.push({ e: r.e, u: [Number(r.u)] });
+    m.set(Number(r.seq), l);
+  }
+  return m;
+}
+/** Qatorlar -> xabarlar, reaksiyalari bitta qo'shimcha so'rovda. */
+function xabarlarga(sql: Sql, id: string, q: XabarQator[]): Xabar[] {
+  if (!q.length) return [];
+  const s = q.map(r => Number(r.seq));
+  const re = reaksiyaOl(sql, Math.min(...s), Math.max(...s));
+  return q.map(r => xabarga(id, r, re.get(Number(r.seq))));
+}
+
+/** Bitta xabar (a'zolik tekshirilgan): media yuklab olish va uzatish uchun. Yo'q yoki o'chirilgan — SUHBAT_TOPILMADI. */
+export function xabarOl(sql: Sql, aktor: Aktor, seq: number): Xabar {
+  const m = kirish(sql, aktor);
+  return xabarlarga(sql, m.id, [ozgartiriladigan(sql, seq)])[0];
+}
+
+/** Matnli xabar (HTTP/WS) yoki BFF tuzgan maxsus xabar: media (matn = izoh yoki null), hujjat kartasi, uzatilgan. */
+export type YozKirish = { klient_id: string; matn: string | null; javob_seq?: number | null; hozir: number; media?: MediaMeta | null; karta?: KartaHavola | null; forward?: Uzatilgan | null };
 
 /**
  * Xabar yozadi. Idempotent (`klient_id` = operation_id): takror yuborishda xuddi shu xabar qaytadi (`yangi:false`),
@@ -136,25 +170,98 @@ export type YozKirish = { klient_id: string; matn: string; javob_seq?: number | 
  */
 export function xabarYoz(sql: Sql, aktor: Aktor, k: YozKirish): { xabar: Xabar; yangi: boolean } {
   const m = kirish(sql, aktor);
-  k = { ...k, matn: matnTekshir(k.matn) }; // har kirish yo'li (HTTP, WS, ichki) uchun bir xil normallash
+  // Har kirish yo'li (HTTP, WS, ichki) uchun bir xil normallash; matnsiz faqat media yoki karta bo'ladi.
+  const izoh = (k.media || k.karta) && !k.matn?.trim() ? null : matnTekshir(k.matn);
+  const matn = k.karta ? KARTA_BELGI[k.karta.jadval] + (izoh ? '\n' + izoh : '') : izoh;
   const bor = bitta(sql.exec<XabarQator>(`select ${USTUNLAR} from xabar where klient_id = ?`, k.klient_id));
   if (bor) {
-    if (Number(bor.muallif) !== aktor.u || bor.matn !== k.matn) throw new SuhbatXato('KLIENT_ID_ZIDD', 409);
-    return { xabar: xabarga(m.id, bor), yangi: false };
+    // Tahrirlangan/o'chirilgan xabarning kech qolgan takrori zidd emas: hozirgi holati qaytadi.
+    if (Number(bor.muallif) !== aktor.u || (bor.matn !== matn && bor.tahrirlandi == null && bor.ochirildi == null)) throw new SuhbatXato('KLIENT_ID_ZIDD', 409);
+    return { xabar: xabarlarga(sql, m.id, [bor])[0], yangi: false };
   }
+  if (m.turi === 'dm' && bitta(sql.exec(`select u from blok limit 1`))) throw new SuhbatXato('RUXSAT_YOQ', 403);
   const javob = k.javob_seq ?? null;
   if (javob != null && !bitta(sql.exec(`select seq from xabar where seq = ?`, javob))) throw new SuhbatXato('NOTOGRI_SOROV');
   const seq = oxirgiSeq(sql) + 1;
+  const turi = k.media ? 'media' : k.karta ? 'karta' : 'matn';
+  const media = k.media ? JSON.stringify(k.media) : k.karta ? JSON.stringify(k.karta) : null;
+  const forward = k.forward ? JSON.stringify(k.forward) : null;
   sql.exec(
-    `insert into xabar (seq, klient_id, muallif, vaqt, turi, matn, qidiruv, javob_seq) values (?, ?, ?, ?, 'matn', ?, ?, ?)`,
-    seq, k.klient_id, aktor.u, k.hozir, k.matn, qidiruvKaliti(k.matn), javob,
+    `insert into xabar (seq, klient_id, muallif, vaqt, turi, matn, qidiruv, javob_seq, forward, media) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    seq, k.klient_id, aktor.u, k.hozir, turi, matn, qidiruvKaliti([matn, k.media?.nom].filter(Boolean).join(' ')), javob, forward, media,
   );
   // O'z xabari o'qilgan hisoblanadi (o'qilmaganlar soniga kirmaydi).
   sql.exec(`update azo set oqilgan = ? where u = ? and oqilgan < ?`, seq, aktor.u, seq);
   return {
-    xabar: { suhbat: m.id, seq, klient_id: k.klient_id, muallif: aktor.u, vaqt: k.hozir, turi: 'matn', matn: k.matn, javob_seq: javob, tahrirlandi: null, ochirildi: false },
+    xabar: xabarga(m.id, { seq, klient_id: k.klient_id, muallif: aktor.u, vaqt: k.hozir, turi, matn, javob_seq: javob, tahrirlandi: null, ochirildi: null, forward, media }),
     yangi: true,
   };
+}
+
+function ozgartiriladigan(sql: Sql, seq: number): XabarQator {
+  const r = bitta(sql.exec<XabarQator>(`select ${USTUNLAR} from xabar where seq = ?`, seq));
+  if (!r || r.ochirildi != null) throw new SuhbatXato('SUHBAT_TOPILMADI', 404);
+  return r;
+}
+
+/** Tahrir: faqat o'z matnli xabari (yoki media izohi), 48 soat ichida; uzatilgan xabar va hujjat kartasi tahrirlanmaydi. */
+export function xabarTahrir(sql: Sql, aktor: Aktor, k: { seq: number; matn: string; hozir: number }): { xabar: Xabar; ozgardi: boolean } {
+  const m = kirish(sql, aktor);
+  const matn = matnTekshir(k.matn);
+  const r = ozgartiriladigan(sql, k.seq);
+  if (Number(r.muallif) !== aktor.u || r.forward || r.turi === 'karta') throw new SuhbatXato('RUXSAT_YOQ', 403);
+  if (k.hozir - Number(r.vaqt) > TAHRIR_MUDDAT_MS) throw new SuhbatXato('MUDDAT_OTDI', 409);
+  if (r.matn === matn) return { xabar: xabarlarga(sql, m.id, [r])[0], ozgardi: false };
+  const nom = r.media ? (JSON.parse(r.media) as MediaMeta).nom : null;
+  sql.exec(`update xabar set matn = ?, qidiruv = ?, tahrirlandi = ? where seq = ?`, matn, qidiruvKaliti([matn, nom].filter(Boolean).join(' ')), k.hozir, k.seq);
+  return { xabar: xabarlarga(sql, m.id, [{ ...r, matn, tahrirlandi: k.hozir }])[0], ozgardi: true };
+}
+
+/** O'chirish (hammada): o'z xabari 48 soat ichida; guruh egasi/admini istalganini. Iz qoladi («Xabar o'chirildi»), mazmun bazadan ketadi. */
+export function xabarOchir(sql: Sql, aktor: Aktor, k: { seq: number; hozir: number }): { xabar: Xabar } {
+  const m = kirish(sql, aktor);
+  const r = ozgartiriladigan(sql, k.seq);
+  const rol = bitta(sql.exec<{ rol: string }>(`select rol from azo where u = ?`, aktor.u))?.rol;
+  if (!(m.turi === 'guruh' && (rol === 'egasi' || rol === 'admin'))) {
+    if (Number(r.muallif) !== aktor.u) throw new SuhbatXato('RUXSAT_YOQ', 403);
+    if (k.hozir - Number(r.vaqt) > TAHRIR_MUDDAT_MS) throw new SuhbatXato('MUDDAT_OTDI', 409);
+  }
+  sql.exec(`update xabar set matn = null, qidiruv = null, media = null, forward = null, ochirildi = ? where seq = ?`, k.hozir, k.seq);
+  if (bitta(sql.exec(`select seq from reaksiya where seq = ? limit 1`, k.seq))) sql.exec(`delete from reaksiya where seq = ?`, k.seq);
+  return { xabar: xabarga(m.id, { ...r, ochirildi: k.hozir }) };
+}
+
+/** Reaksiya: bir odam — bitta; o'shasi yana bosilsa yoki e=null — olinadi. */
+export function reaksiyaQoy(sql: Sql, aktor: Aktor, k: { seq: number; e: string | null }): { xabar: Xabar } {
+  const m = kirish(sql, aktor);
+  if (k.e != null && !(REAKSIYALAR as readonly string[]).includes(k.e)) throw new SuhbatXato('NOTOGRI_SOROV');
+  const r = ozgartiriladigan(sql, k.seq);
+  const bor = bitta(sql.exec<{ e: string }>(`select e from reaksiya where seq = ? and u = ?`, k.seq, aktor.u))?.e ?? null;
+  if (k.e == null || bor === k.e) { if (bor) sql.exec(`delete from reaksiya where seq = ? and u = ?`, k.seq, aktor.u); }
+  else sql.exec(`insert into reaksiya (seq, u, e) values (?, ?, ?) on conflict (seq, u) do update set e = excluded.e`, k.seq, aktor.u, k.e);
+  return { xabar: xabarlarga(sql, m.id, [r])[0] };
+}
+
+/** Suhbat ichida qidiruv (lotin/kirill farqisiz): yangidan eskiga. O'chirilgan xabar chiqmaydi (qidiruv ustuni bo'shatilgan). */
+export function qidir(sql: Sql, aktor: Aktor, q: { soz: string; oldin?: number | null; limit?: number | null }): { xabarlar: Xabar[]; yana: boolean } {
+  const m = kirish(sql, aktor);
+  const kalit = qidiruvKaliti(q.soz.slice(0, 100));
+  if (kalit.length < QIDIRUV_MIN) throw new SuhbatXato('NOTOGRI_SOROV');
+  const limit = Math.min(Math.max(1, q.limit ?? 30), SAHIFA_SUKUT);
+  const r = sql.exec<XabarQator>(
+    `select ${USTUNLAR} from xabar where seq < ? and qidiruv like ? escape '!' order by seq desc limit ?`,
+    q.oldin ?? Number.MAX_SAFE_INTEGER, '%' + kalit.replace(/[!%_]/g, c => '!' + c) + '%', limit + 1,
+  );
+  return { xabarlar: xabarlarga(sql, m.id, r.slice(0, limit)), yana: r.length > limit };
+}
+
+/** 1:1 blok belgisi (aktorning o'zi uchun). O'zgarmasa yozuv yo'q. */
+export function blokQoy(sql: Sql, aktor: Aktor, yoq: boolean): void {
+  const m = kirish(sql, aktor);
+  if (m.turi !== 'dm') throw new SuhbatXato('NOTOGRI_SOROV');
+  const bor = !!bitta(sql.exec(`select u from blok where u = ?`, aktor.u));
+  if (yoq && !bor) sql.exec(`insert into blok (u) values (?)`, aktor.u);
+  else if (!yoq && bor) sql.exec(`delete from blok where u = ?`, aktor.u);
 }
 
 /** Tarix: `oldin` dan kichik seq'li oxirgi `limit` ta xabar, o'sish tartibida (eski → yangi). */
@@ -166,7 +273,7 @@ export function tarix(sql: Sql, aktor: Aktor, q: { oldin?: number | null; limit?
     `select ${USTUNLAR} from xabar where seq < ? order by seq desc limit ?`, oldin, limit + 1,
   );
   const yana = qatorlar.length > limit;
-  return { xabarlar: qatorlar.slice(0, limit).reverse().map(r => xabarga(m.id, r)), yana };
+  return { xabarlar: xabarlarga(sql, m.id, qatorlar.slice(0, limit).reverse()), yana };
 }
 
 /**

@@ -568,14 +568,14 @@ export function PTOWorkspaceBar() {
   const ichki = (
     <>
       <span className="hidden text-[10.5px] font-semibold uppercase tracking-[0.06em] text-text-mute 2xl:inline">{t('Ish doirasi')}</span>
-      <label className="sr-only" htmlFor="pto-project-select">Loyiha</label>
+      <label className="sr-only" htmlFor="pto-project-select">{t('Loyiha')}</label>
       <select id="pto-project-select" aria-label="PTO loyiha" title={nomi(workspace.projects, workspace.scope.projectId)} value={workspace.scope.projectId ?? ''} onChange={(event) => workspace.setProjectId(event.target.value ? Number(event.target.value) : null)} className={`${tanlov} w-[clamp(88px,7.5vw,148px)]`}>
-        <option value="">Loyiha tanlang</option>
+        <option value="">{t('Loyiha tanlang')}</option>
         {workspace.projects.map((row) => <option key={row.id} value={row.id}>{row.nom}</option>)}
       </select>
-      <label className="sr-only" htmlFor="pto-object-select">Obyekt</label>
+      <label className="sr-only" htmlFor="pto-object-select">{t('Obyekt')}</label>
       <select id="pto-object-select" aria-label="PTO obyekt" title={nomi(objects, workspace.scope.objectId)} value={workspace.scope.objectId ?? ''} onChange={(event) => obyektTanla(event.target.value ? Number(event.target.value) : null)} disabled={!objects.length} className={`${tanlov} w-[clamp(96px,8.5vw,156px)]`}>
-        <option value="">Obyekt tanlang</option>
+        <option value="">{t('Obyekt tanlang')}</option>
         <ObyektOptionlari obyektlar={objects} kompaniyaId={workspace.companyId} />
       </select>
       <label className="sr-only" htmlFor="pto-period-select">{t('Oy')}</label>
@@ -585,12 +585,12 @@ export function PTOWorkspaceBar() {
         <div className="absolute left-0 top-9 z-40 flex w-[280px] flex-col gap-2 rounded-lg border border-border bg-surface p-2 shadow-lg">
           <label className="sr-only" htmlFor="pto-document-select">Source document</label>
           <select id="pto-document-select" aria-label="PTO source document" value={workspace.scope.sourceDocumentId ?? ''} onChange={(event) => workspace.setSourceDocumentId(event.target.value || null)} disabled={!workspace.sourceDocuments.length} className={`${tanlov} w-full`}>
-            <option value="">Source hujjat tanlang</option>
+            <option value="">{t('Manba hujjatini tanlang')}</option>
             {workspace.sourceDocuments.map((row) => <option key={row.id} value={row.id}>{row.filename} · r{row.revision}</option>)}
           </select>
           <label className="sr-only" htmlFor="pto-revision-select">Revision</label>
           <select id="pto-revision-select" aria-label="PTO revision" value={workspace.scope.revisionId ?? ''} onChange={(event) => workspace.setRevisionId(event.target.value || null)} disabled={!revisions.length} className={`${tanlov} w-full`}>
-            <option value="">Revision tanlang</option>
+            <option value="">{t('Tahrirni tanlang')}</option>
             {revisions.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
           </select>
         </div>

@@ -54,7 +54,7 @@ internal fun AosrQoralamaPanel(c: AosrContext, akts: List<AosrAkt>, yoza: Boolea
     var sel by remember { mutableStateOf(setOf<Long>()) }
     var busy by remember { mutableStateOf(false) }
     val tayyor = aosrHayotTayyor(akts)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         QChip(t("Avtomatik qoralamalar") + ": ${q.size}", tone = QTone.Warn)
         if (yoza) QButton(t("Ko‘rib tasdiqlash"), { sel = emptySet(); ochiq = true }, kind = QButtonKind.Secondary, loading = busy)
     }
@@ -120,7 +120,7 @@ internal fun AosrHayotAmallari(c: AosrContext, akt: AosrAkt, hamma: List<AosrAkt
     xato?.let { QNote(it, tone = QTone.Danger) }
     if (!yoza || akt.holat == "bekor" || boshqa.isEmpty()) return
     if (!aosrHayotTayyor(hamma)) { QHint(t("Bu amal server yangilangach ishlaydi.")); return }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         QButton(t("Boshqa obyektga o‘tkazish"), { kochir = true }, kind = QButtonKind.Secondary, loading = busy)
         QButton(t("Nusxa olish"), { nusxa = true }, kind = QButtonKind.Secondary, enabled = !busy)
     }
