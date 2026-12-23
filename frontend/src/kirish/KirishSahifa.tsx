@@ -30,6 +30,9 @@ async function xushKelibsiz(): Promise<void> {
 /** Intro: sessiya javobi shuncha kutiladi, so'ng kirish tugmalari ko'rsatiladi. */
 export const SESSIYA_SKELET_MAX_MS = 3000;
 
+/** Yuk tashish niyati bilan kelgan odam (/yuk sahifasidan): qurilish haqidagi matn emas, o'z yo'li ko'rsatiladi va kirish shakli darhol ochiladi. */
+const yukNiyati = (n: string | null | undefined): 'haydovchi' | 'yuk' | null => (n?.startsWith('/admin/haydovchi') ? 'haydovchi' : n?.startsWith('/admin/yuk-chaqirish') ? 'yuk' : null);
+
 export default function KirishSahifa() {
   const [isLogin, setIsLogin] = useState(true);
   /* Huquqiy rozilik: ro'yxat usullari uchala katakcha belgilanmaguncha yopiq (lib/huquqiy/rozilik-yuk). */
@@ -56,8 +59,18 @@ export default function KirishSahifa() {
   const navigateAsl = useNavigate();
   /* Kirishdagi niyat: ommaviy sahifadagi amal tugmasi (`state.qaytish`) — kirgach o'sha ichki manzilga qaytariladi.
      sessionStorage ga ham yoziladi (sahifa qayta yuklansa / kirish boshqa oynadan qaytsa yo'qolmasin). Faqat ichki yo'l (lib/nav/qaytish). */
-  const niyat = holatdanQaytish(useLocation().state);
+  const joyHolat = useLocation();
+  const niyat = holatdanQaytish(joyHolat.state);
   useEffect(() => { if (niyat) qaytishSaqla(niyat); }, [niyat]);
+  const yuk = yukNiyati(niyat);
+  /* Faqat /yuk dagi «Haydovchi bo‘lish» yangi hisob shaklini ochadi; seansi tugab qaytgan haydovchiga oddiy kirish shakli qoladi. */
+  const yangiHisob = yuk != null && (joyHolat.state as { yangi?: unknown } | null)?.yangi === true;
+  useEffect(() => {
+    if (!yangiHisob) return;
+    setIsLogin(false);
+    const id = window.setTimeout(() => document.getElementById('entry-account')?.scrollIntoView?.({ block: 'start' }), 60);
+    return () => window.clearTimeout(id);
+  }, [yangiHisob]);
   /* Allaqachon tizimda bo'lgan foydalanuvchi (navigatsiya oqimi): «Tizimga kirish» formaga siljitmaydi — bevosita rol/oxirgi obyekt sahifasiga olib boradi. */
   const [kirgan, setKirgan] = useState(false);
   /* Sessiya javobi kelguncha kirish tugmalari o'rniga neytral skelet (aks holda kirgan odam avval «Tizimga kirish / Hisob ochish»ni ko'rib, keyin almashtirilardi).
@@ -149,6 +162,7 @@ export default function KirishSahifa() {
   return (
     <PublicEntry kirgan={kirgan} sessiyaKutilmoqda={sessiyaKutilmoqda && !kirgan} onOpenApp={() => navigate(MAVJUD_FOYDALANUVCHI_KIRISH)} onChooseAuth={(mode) => { setIsLogin(mode === "login"); setError(""); }}>
         <div className="entry-auth">
+          {yuk && <p className="entry-auth-note" role="status" data-testid="yuk-niyati"><b>{yuk === 'haydovchi' ? t('Haydovchi bo‘lib kirasiz.') : t('Mashina chaqirish uchun kirasiz.')}</b> {yuk === 'haydovchi' ? t('Hisob ochilgach mashinangizni kiritasiz va yuklar ro‘yxati ochiladi. Kompaniya yoki taklif kodi kerak emas.') : t('Hisob ochilgach yukni belgilaysiz va haydovchilar ko‘radi.')}</p>}
           <div className="entry-auth-switch">
             <button type="button" aria-pressed={isLogin} onClick={() => { setIsLogin(true); setError(''); }}>
               {isLogin && <motion.span layoutId="entry-auth-pill" className="entry-auth-pill" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
@@ -263,8 +277,8 @@ export default function KirishSahifa() {
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.2 }}
               >
-                <h2 className="entry-auth-title">{t("Bepul sinab ko'rish")}</h2>
-                <p className="entry-auth-note">{t('1 daqiqada hisob oching: emailingizga kod keladi — parol o‘ylab topish shart emas. Bepul tokenlar bilan smeta import, F2 va hujjatlarni o‘zingiz sinab ko‘ring.')}</p>
+                <h2 className="entry-auth-title">{yuk ? t("Ro'yxatdan o'tish") : t("Bepul sinab ko'rish")}</h2>
+                <p className="entry-auth-note">{yuk ? t('Email yoki Google orqali. Emailingizga kod keladi, parol o‘ylab topish shart emas.') : t('1 daqiqada hisob oching: emailingizga kod keladi — parol o‘ylab topish shart emas. Bepul tokenlar bilan smeta import, F2 va hujjatlarni o‘zingiz sinab ko‘ring.')}</p>
 
                 <RozilikKatakchalar onTayyor={setRozilikTayyor} />
                 <div {...(rozilikTayyor ? {} : { inert: '' } as object)} style={rozilikTayyor ? undefined : { opacity: 0.5, pointerEvents: 'none' }} aria-disabled={!rozilikTayyor} data-testid="royxat-usullari">

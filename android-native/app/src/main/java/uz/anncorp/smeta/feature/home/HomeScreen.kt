@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -65,6 +66,7 @@ import uz.anncorp.smeta.feature.company.WorkplaceSheet
 import uz.anncorp.smeta.feature.onboarding.OnboardingScreen
 import uz.anncorp.smeta.feature.profile.ProfileScreen
 import uz.anncorp.smeta.feature.today.TodayScreen
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.feature.web.LocalVebOch
 import uz.anncorp.smeta.feature.work.BannerViewModel
 import uz.anncorp.smeta.feature.work.ObjectsScreen
@@ -120,20 +122,23 @@ fun HomeScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.pushToxtat() }
     val openObject: (Long) -> Unit = { vm.opened(it); onOpenObject(it) }
 
-    // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, or carry on without.
+    val vebOch = LocalVebOch.current
+    val haydovchiNomi = stringResource(R.string.ob_driver_title)
+    // Haydovchi yo'li (docs/HAYDOVCHI_YOLI.md): kompaniyasiz ham ochiladi — mashina, keyin yuklar.
+    val haydovchi = { vebOch(QobiqIlova.biletYol("haydovchi"), haydovchiNomi) }
+    // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, drive, or carry on without.
     if (!state.loading && !state.failed && ((state.selected == null && !state.skipped) || state.forceOnboard)) {
         OnboardingScreen(
             busy = state.onboardBusy, error = state.onboardError, onCreate = vm::createCompany, onJoin = vm::joinCompany,
             onSkip = vm::skipOnboarding, onClearError = vm::clearOnboardError, onInvites = onInvites,
             trial = state.sinov?.takeIf { it.canStart && state.selected == null }, trialBusy = state.sinovBusy, trialError = state.sinovError, onTrial = vm::startTrial,
-            forced = state.selected != null,
+            forced = state.selected != null, onDriver = haydovchi,
         )
         return
     }
 
     val ctx = LocalContext.current
     val til = ctx.til
-    val vebOch = LocalVebOch.current
     val korinish = rememberQobiqKorinish()
     val holat = QobiqHolat(tab, bitimOpen, obunaOpen, kutOpen)
     fun qoy(h: QobiqHolat) { tab = h.tab; bitimOpen = h.bitim; obunaOpen = h.obuna; kutOpen = h.kut }
@@ -358,6 +363,10 @@ private fun IchkiSahifa(
                 Text(stringResource(R.string.workplace_none), style = MaterialTheme.typography.titleMedium, color = Q.colors.text)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.workplace_none_hint), style = MaterialTheme.typography.bodyMedium, color = Q.colors.textDim, textAlign = TextAlign.Center)
+                val vebOch = LocalVebOch.current
+                val nomi = stringResource(R.string.ob_driver_title)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { vebOch(QobiqIlova.biletYol("haydovchi"), nomi) }) { Text(stringResource(R.string.ob_driver)) }
                 TextButton(onClick = onOnboard) { Text(stringResource(R.string.hub_no_company_action)) }
             }
         } else if (obyektlar) {

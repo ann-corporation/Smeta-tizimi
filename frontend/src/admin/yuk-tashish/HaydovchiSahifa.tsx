@@ -1,27 +1,33 @@
 /**
- * Haydovchi yuzi (Logistika P1): telefon-birinchi, katta tugmalar. Liniyaga chiqish, yaqin yuklar (masofa bo'yicha, ro'yxat + xarita), qabul (poyga: bitta yutadi),
+ * Haydovchi yuzi (Logistika P1): telefon-birinchi, katta tugmalar. Yo'l (docs/HAYDOVCHI_YOLI.md): mashina (HaydovchiRoyxat) → yuk (YukTopish, Takliflarim) → reys (ReysKarta). Qabul — poyga: bitta yutadi,
  * qadamlar keldi → yuklandi → yo'lda → yetkazdi (har biri bitta tugma), foto isbot, qabul qiluvchi + imzo, daromad ro'yxati.
  * Joylashuv ruxsati BIR marta, sababi bilan so'raladi (JoyRozilikKarta); rozilik bo'lmasa brauzer so'rovi ham chiqmaydi. Keyingi ish birinchi: manzil, navigator, bitta katta tugma.
  * Joy FAQAT faol reysda va sahifa ochiq paytda yuboriladi (PWA fon joylashuvini kafolatlamaydi — ekranni yoniq qoldiring). Server oxirgi nuqtani saqlaydi.
  * Narx QQS siz. Yakka haydovchi kompaniyasiz ishlaydi (profil — t2_yb_tashuvchi).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Phone } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
-import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
-import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
-import { UZ_MARKAZ, UZ_ZOOM } from '../../lib/yuk-tashish/geo';
-import { keyingiQadam, QADAM_NOM, YT_BEKOR_SABAB } from '../../lib/yuk-tashish/qadam';
-import { moslikBilanTartib, yukMoslik, type Moslik } from '../../lib/yuk-tashish/moslik';
+import { keyingiQadam, YT_BEKOR_SABAB } from '../../lib/yuk-tashish/qadam';
 import {
-  YT_XATO, ytBaho, ytHaydovchiQosh, ytPark, ytTayinla, type ParkHaydovchi, ytBekor, ytDalil, ytFaylYukla, ytHolat, ytJoy, ytProfil, ytReys, ytQabul, ytQadam, ytSaqla, ytYaqin,
-  ytMengaTaklif, ytNavbatJavob, type MashinaQator, type MenikiBron, type TashuvchiProfil, type YaqinYuk,
+  YT_XATO, ytYakun, ytHaydovchiQosh, ytPark, ytTayinla, type ParkHaydovchi, ytBekor, ytDalil, ytFaylYukla, ytHolat, ytJoy, ytProfil, ytReys, ytQadam,
+  ytMengaTaklif, ytNavbatJavob, type MashinaQator, type MenikiBron, type TashuvchiProfil,
 } from '../../api/t2-yuk-tashish';
 import type { NavbatTaklif } from '../../lib/yuk-tashish/navbat';
 import { yangiOperationId } from '../../api/supabase';
 import { ImzoTaxtasi, type ImzoRef } from './ImzoTaxtasi';
+import { HaydovchiRoyxat, Mashinalarim } from './HaydovchiRoyxat';
+import { YukTopish } from './YukTopish';
+import { Takliflarim, useTakliflarim } from './Takliflarim';
+import { yhOl } from '../../api/t2-yuk-hujjat';
+import { TaklifOynasi } from './TaklifOynasi';
+import { HolatQatori } from './HolatQatori';
+import { BahoSorovi, MeningBahom, useBaho } from './BahoSorovi';
+import { reytingSon } from '../../lib/yuk-tashish/baho';
+import { daromad, type DaromadQism, type HolatVaqtlar } from '../../lib/yuk-tashish/holat-qatori';
 import { lgBekatBelgi, lgBekatlar, lgBekatTartib, lgQadamJoy, lgXato, type Bekat } from '../../api/t2-logistika';
 import { keyingiManzil } from '../../lib/logistika/bekat';
 import { qurilmaJoy, rozilikOl, rozilikYoz, type JoyRozilik } from '../../lib/logistika/qurilma-joy';
@@ -39,11 +45,10 @@ export default function HaydovchiSahifa() {
   const [profilXato, setProfilXato] = useState<string | null>(null);
   const [mashinalar, setMashinalar] = useState<MashinaQator[]>([]);
   const [bronlar, setBronlar] = useState<MenikiBron[]>([]);
-  const [yuklar, setYuklar] = useState<YaqinYuk[]>([]);
-  const [joy, setJoy] = useState<{ lat: number; lng: number; vaqt: string } | null>(null);
   const [band, setBand] = useState(false);
-  const [narx, setNarx] = useState<Record<number, string>>({});
   const [rozilik, setRozilik] = useState<JoyRozilik>(rozilikOl);
+  /* Liniyaga chiqishdan oldin joylashuv bir marta so'raladi: joysiz liniyada turish yangi yuk xabarini bermaydi. */
+  const [liniyaKutadi, setLiniyaKutadi] = useState(false);
 
   const yangila = useCallback(async () => {
     const p = await ytProfil();
@@ -57,18 +62,8 @@ export default function HaydovchiSahifa() {
   const faol = useMemo(() => bronlar.find((b) => b.mening && (b.holat === 'bron' || b.holat === 'yolda')) ?? null, [bronlar]);
   const firmaReyslar = useMemo(() => bronlar.filter((b) => !b.mening && (b.holat === 'bron' || b.holat === 'yolda' || b.holat === 'yetkazildi')), [bronlar]);
   const onlayn = !!profil?.onlayn;
-  /* Yuklar MOSLIK bo'yicha: sig'im/mashina turi mos kelganlar birinchi, keyin masofa (yuk-taksi «moslash», lib/yuk-tashish/moslik.ts).
-     Masofa — server joydan_km (aniq A nuqtadan; ro'yxatdagi a_lat/a_lng ~1 km ga yaxlitlangan, shuning uchun mijozda qayta hisoblanmaydi). */
-  const tartiblangan = useMemo(() => moslikBilanTartib(yuklar, (y) => yukMoslik({ ...y, a_lat: null, a_lng: null }, mashinalar, joy, Date.now()), (y) => y.joydan_km), [yuklar, mashinalar, joy]);
-
-  /* Yaqin yuklar: onlayn va faol reys yo'q paytda har 20 s */
-  useEffect(() => {
-    if (!onlayn || faol) { setYuklar([]); return; }
-    let toxta = false;
-    const yukla = async () => { const j = joy ?? await joyOl(); if (j && !joy) setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() }); const r = await ytYaqin(j ? { lat: j.lat, lng: j.lng } : {}); if (!toxta && r.ok) setYuklar(r.natija.yuklar ?? []); };
-    void yukla(); const id = setInterval(() => void yukla(), 20000);
-    return () => { toxta = true; clearInterval(id); };
-  }, [onlayn, faol?.id, rozilik]); // eslint-disable-line react-hooks/exhaustive-deps
+  const takliflarim = useTakliflarim(!!profil && !faol, yangila);
+  const baho = useBaho(!!profil && !faol);
 
   /* Liniyada kutish: joyni har 4 daqiqada yangilash. Server joyi 10 daqiqadan eski haydovchiga yangi yuk yubormaydi (20270212013300) —
      sahifa ochiq turgan kutayotgan haydovchi «eskirgan» bo'lib qolmasin. Sahifa yashirin bo'lsa yuborilmaydi (joy uydirilmaydi). */
@@ -76,7 +71,7 @@ export default function HaydovchiSahifa() {
     if (!onlayn || faol) return;
     const id = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      void joyOl().then((j) => { if (j) { setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() }); void ytHolat(true, { lat: j.lat, lng: j.lng }); } });
+      void joyOl().then((j) => { if (j) void ytHolat(true, { lat: j.lat, lng: j.lng }); });
     }, 240000);
     return () => clearInterval(id);
   }, [onlayn, faol?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,7 +96,7 @@ export default function HaydovchiSahifa() {
     let toxta = false; let lock: { release?(): unknown } | null = null;
     const wl = (navigator as unknown as { wakeLock?: { request(t: string): PromiseLike<{ release(): unknown }> } }).wakeLock;
     if (wl) { try { wl.request('screen').then((l) => { lock = l; }, () => undefined); } catch { /* ekranni yoniq tutish ixtiyoriy */ } }
-    const yubor = async () => { const j = await joyOl(); if (j && !toxta) { setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() }); await ytJoy(faol.id, j.lat, j.lng, j.aniq); } };
+    const yubor = async () => { const j = await joyOl(); if (j && !toxta) await ytJoy(faol.id, j.lat, j.lng, j.aniq); };
     void yubor(); const id = setInterval(() => { if (document.visibilityState === 'visible') void yubor(); }, 20000);
     return () => { toxta = true; clearInterval(id); void lock?.release?.(); };
   }, [faol?.id, rozilik]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -113,100 +108,43 @@ export default function HaydovchiSahifa() {
     const r = await ytHolat(on, j ?? undefined);
     setBand(false);
     if (!r.ok) { toast(xabar(r.code), 'danger'); return; }
-    if (j) setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() });
-    void yangila();
-  };
-
-  const qabul = async (y: YaqinYuk) => {
-    setBand(true);
-    const r = y.narx_rejim === 'qat_iy' ? await ytQabul(y.id, 'bron') : await ytQabul(y.id, 'taklif', Number(narx[y.id]) || undefined);
-    setBand(false);
-    if (!r.ok) { toast(xabar(r.code), 'danger'); void yangila(); return; }
-    toast(y.narx_rejim === 'qat_iy' ? t('Yuk sizniki. Yo‘lga chiqing.') : t('Taklif yuborildi.'), 'ok');
     void yangila();
   };
 
   if (profilXato && profil === undefined) return <Sahifa sarlavha={t('Haydovchi')}><div className="flex flex-col items-start gap-3 p-4"><p className="m-0" role="alert">{xabar(profilXato)}</p><button type="button" className="fz-btn min-h-[44px]" onClick={() => void yangila()}>{t('Qayta urinish')}</button></div></Sahifa>;
   if (profil === undefined) return <Sahifa sarlavha={t('Haydovchi')}><p className="p-4 text-text-mute">{t('Yuklanmoqda...')}</p></Sahifa>;
-  if (!profil) return <Sahifa sarlavha={t('Haydovchi bo‘lish')}><Royxat onTayyor={yangila} /></Sahifa>;
+  if (!profil) return <Sahifa sarlavha={t('Haydovchi bo‘lish')}><HaydovchiRoyxat onTayyor={yangila} /></Sahifa>;
 
-  const belgilar: XaritaBelgi[] = [
-    ...(joy ? [{ id: 'men', lat: joy.lat, lng: joy.lng, yorliq: t('Men'), rang: 'mashina' as const }] : []),
-    ...yuklar.filter((y) => y.a_lat != null && y.a_lng != null).map((y) => ({ id: 'y' + y.id, lat: y.a_lat as number, lng: y.a_lng as number, yorliq: y.nom, rang: 'yuk' as const })),
-  ];
+  const mashinaTayyor = mashinalar.some((m) => m.holat === 'faol' && m.yuk_t != null);
   const yakunlangan = bronlar.filter((b) => b.holat === 'yetkazildi' || b.holat === 'yopildi');
 
   return (
-    <Sahifa sarlavha={t('Haydovchi')} tavsif={`${profil.ism} · ${profil.reyting_ortacha != null ? '★ ' + profil.reyting_ortacha : t('reytingsiz')}`}>
+    <Sahifa sarlavha={t('Haydovchi')} tavsif={`${profil.ism} · ${reytingSon(profil.reyting_ortacha) != null ? '★ ' + reytingSon(profil.reyting_ortacha) : t('yangi')}`}>
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-3">
-        {rozilik == null && <JoyRozilikKarta onJavob={(v) => { rozilikYoz(v); setRozilik(v); if (v === 'ha') void qurilmaJoy().then((j) => { if (j) setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() }); }); }} />}
+        {!faol && mashinaTayyor && <LiniyaTugma onlayn={onlayn} band={band} onBos={() => { if (!onlayn && rozilik == null) setLiniyaKutadi(true); else void holatBer(!onlayn); }} />}
+        {rozilik == null && (faol || onlayn || liniyaKutadi) && <JoyRozilikKarta onJavob={(v) => { rozilikYoz(v); setRozilik(v); setLiniyaKutadi(false); if (liniyaKutadi) void holatBer(true); else if (v === 'ha') void qurilmaJoy(); }} />}
+        {!faol && <BahoSorovi holat={baho.holat} yangila={baho.yangila} />}
         {faol && <ReysKarta bron={faol} onYangila={yangila} />}
-        <button type="button" disabled={band} onClick={() => void holatBer(!onlayn)}
-          className={`${KATTA} ${onlayn ? 'bg-ok text-white' : 'bg-surface-2 text-text'}`}>{onlayn ? t('Liniyadasiz — oflayn bo‘lish') : t('Liniyaga chiqish')}</button>
-        {!onlayn && !faol && <p className="text-[13px] text-text-mute">{t('Liniyaga chiqsangiz, yoningizdagi yuklar ko‘rinadi. Joylashuv faqat reys paytida yuboriladi.')}</p>}
-
-        {rozilik === 'yoq' && <button type="button" className="min-h-[44px] self-start text-[13px] text-accent underline" onClick={() => { rozilikYoz('ha'); setRozilik('ha'); void qurilmaJoy(); }}>{t('Joylashuv o‘chiq. Yoqish')}</button>}
+        {onlayn && !faol && takliflar.slice(0, 1).map((k) => <NavbatKarta key={k.yuk_id} k={k} onTugadi={yangila} onYopildi={() => setTakliflar((x) => x.filter((q) => q.yuk_id !== k.yuk_id))} />)}
+        {!faol && !mashinaTayyor && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
+        {!faol && <Takliflarim holat={takliflarim} onYangila={yangila} />}
+        {!faol && <YukTopish mashinalar={mashinalar} takliflar={takliflarim.royxat} tez={onlayn} navbatBor={takliflar.length > 0} oxirgiJoy={profil.joy_lat != null && profil.joy_lng != null ? { lat: Number(profil.joy_lat), lng: Number(profil.joy_lng) } : null} onOlindi={() => void yangila()} onTaklif={() => void takliflarim.yangila()} />}
+        {rozilik === 'yoq' && (faol || onlayn) && <button type="button" className="min-h-[44px] self-start text-[13px] text-accent underline" onClick={() => { rozilikYoz('ha'); setRozilik('ha'); void qurilmaJoy(); }}>{t('Joylashuv o‘chiq. Yoqish')}</button>}
         {profil.tur === 'firma' && <FirmaPaneli reyslar={firmaReyslar} onYangila={yangila} />}
 
-        {onlayn && !faol && takliflar.map((k) => <NavbatKarta key={k.yuk_id} k={k} onTugadi={yangila} onYopildi={() => setTakliflar((x) => x.filter((q) => q.yuk_id !== k.yuk_id))} />)}
-
-        {onlayn && !faol && (
-          <section className="flex flex-col gap-3" aria-label={t('Yaqin yuklar')}>
-            <h2 className="text-[15px] font-semibold">{t('Yaqin yuklar')} ({yuklar.length})</h2>
-            <TileMap markaz={joy ?? UZ_MARKAZ} zoom={joy ? 9 : UZ_ZOOM} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={220} />
-            {yuklar.length === 0 && <p className="text-[13px] text-text-mute">{t('Hozircha yaqin atrofda yuk yo‘q.')}</p>}
-            {tartiblangan.map((y) => (
-              <article key={y.id} className="rounded-xl border border-border p-3">
-                <div className="flex justify-between gap-2"><b>{y.nom}</b><span className="text-[13px] text-text-mute">{y.joydan_km} {t('km uzoqda')}</span></div>
-                <div className="text-[13px]">{y.a_nom ?? '—'} → {y.b_nom ?? '—'}{y.masofa_km != null ? ` · ${y.masofa_km} ${t('km')}` : ''}{y.tonna != null ? ` · ${y.tonna} ${t('t')}` : ''}{y.hajm_m3 != null ? ` · ${y.hajm_m3} ${t('m³')}` : ''}</div>
-                <MoslikBelgi m={y.moslik} />
-                <div className="mt-1 text-[14px]">
-                  {y.narx_rejim === 'qat_iy'
-                    ? <>{y.narx_taklif_qqs_siz != null ? <b><FmtN val={y.narx_taklif_qqs_siz} /></b> : '—'} <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}</span></>
-                    : <span className="text-text-mute">{t('Narx taklif qilinadi')}</span>}
-                </div>
-                {y.narx_rejim === 'taklif' && <MoneyInput aria-label={t('Taklif narxi (QQS siz)')} placeholder={t('Narx (QQS siz)')} value={narx[y.id] ?? ''} onValueChange={(v) => setNarx({ ...narx, [y.id]: v })} className="mt-2 h-11 w-full rounded-lg border border-border px-3" />}
-                <button type="button" disabled={band || !y.moslik.mumkin} onClick={() => void qabul(y)} className={`${KATTA} mt-2 bg-accent text-white`}>{y.narx_rejim === 'qat_iy' ? t('Qabul qilish') : t('Taklif berish')}</button>
-              </article>
-            ))}
-          </section>
-        )}
-
+        <MeningBahom k={baho.holat?.mening ?? null} />
         <section aria-label={t('Daromad')} className="rounded-xl border border-border p-3">
+          <DaromadKarta reyslar={yakunlangan} />
           <h2 className="text-[15px] font-semibold">{t('Yetkazilgan reyslar')} ({yakunlangan.length})</h2>
           {yakunlangan.length === 0 && <p className="text-[13px] text-text-mute">{t('Hali yetkazilgan reys yo‘q.')}</p>}
           <ul className="mt-1 flex flex-col gap-1 text-[13px]">
-            {yakunlangan.map((b) => <li key={b.id} className="flex flex-col gap-1"><div className="flex justify-between gap-2"><span>{b.yuk}</span><span><FmtN val={b.narx_qqs_siz} /> <span className="text-text-mute">{t('QQS siz')}</span></span></div>{!b.baholangan && !b.haydovchi_id && b.mening && <Baho bronId={b.id} />}</li>)}
+            {yakunlangan.map((b) => <li key={b.id} className="flex flex-col gap-1"><div className="flex justify-between gap-2"><span>{b.yuk}</span><span><FmtN val={b.narx_qqs_siz} /> <span className="text-text-mute">{t('QQS siz')}</span></span></div></li>)}
           </ul>
           <p className="mt-2 text-[11px] text-text-mute">{t('Daromad hisobi: tomonlar kelishgan narx, QQS siz. To‘lov platformada ushlanmaydi — to‘lov holati tomonlar o‘rtasida.')}</p>
         </section>
-        <details className="text-[13px] text-text-mute"><summary>{t('Mashinalarim')} ({mashinalar.length})</summary>
-          <ul>{mashinalar.map((m) => <li key={m.id}>{m.davlat_raqami} · {m.turi}{m.yuk_t != null ? ` · ${m.yuk_t} ${t('t')}` : ''}</li>)}</ul></details>
+        {mashinaTayyor && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
       </div>
     </Sahifa>
-  );
-}
-
-function Royxat({ onTayyor }: { onTayyor: Yangila }) {
-  const [f, setF] = useState({ ism: '', telefon: '', davlat_raqami: '', yuk_t: '' });
-  const [band, setBand] = useState(false);
-  const yubor = async () => {
-    setBand(true);
-    const r = await ytSaqla({ ism: f.ism.trim(), telefon: f.telefon.trim() || undefined, davlat_raqami: f.davlat_raqami.trim() || undefined, yuk_t: Number(f.yuk_t) || undefined });
-    setBand(false);
-    if (!r.ok) { toast(xabar(r.code === 'ISM_KERAK' ? 'NETWORK' : r.code), 'danger'); return; }
-    await onTayyor();
-  };
-  const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
-  return (
-    <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
-      <p className="text-[14px]">{t('Mashinangiz bilan yuk tashishni boshlang: ism, telefon, davlat raqami va sig‘im yetarli.')}</p>
-      <input className={maydon} placeholder={t('Ism')} value={f.ism} onChange={(e) => setF({ ...f, ism: e.target.value })} />
-      <input className={maydon} placeholder={t('Telefon')} inputMode="tel" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} />
-      <input className={maydon} placeholder={t('Davlat raqami')} value={f.davlat_raqami} onChange={(e) => setF({ ...f, davlat_raqami: e.target.value })} />
-      <input className={maydon} placeholder={t('Sig‘im, tonna')} inputMode="decimal" value={f.yuk_t} onChange={(e) => setF({ ...f, yuk_t: e.target.value })} />
-      <button type="button" disabled={band || !f.ism.trim()} onClick={() => void yubor()} className={`${KATTA} bg-accent text-white`}>{t('Haydovchi bo‘lish')}</button>
-    </div>
   );
 }
 
@@ -237,6 +175,11 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   /* Bekatlar serveri yo'q yoki yuk bir joyga — ro'yxat bo'sh, reys oldingidek A → B. */
   const bekatOl = useCallback(async () => { const r = await lgBekatlar([bron.yuk_id]); if (r.ok) setBekatlar(r.natija); }, [bron.yuk_id]);
   useEffect(() => { void bekatOl(); }, [bekatOl]);
+  /* Yuk egasi — kelishilgach ochiladi (reys hujjatlari bilan bir manba). O'qilmasa qator ko'rsatilmaydi, reys to'xtamaydi. */
+  const [ega, setEga] = useState<{ nom: string | null; telefon: string | null } | null>(null);
+  useEffect(() => { let tirik = true; void yhOl(bron.id).then((r) => { if (tirik && r.ok && r.natija.buyurtmachi) setEga({ nom: r.natija.buyurtmachi.nom ?? null, telefon: r.natija.buyurtmachi.telefon ?? null }); }); return () => { tirik = false; }; }, [bron.id]);
+  const [vaqtlar, setVaqtlar] = useState<HolatVaqtlar | null>(null);
+  useEffect(() => { let tirik = true; void ytYakun(bron.id).then((r) => { if (tirik && r.ok) setVaqtlar(r.natija.vaqtlar); }); return () => { tirik = false; }; }, [bron.id, qadam]);
   const manzil = keyingiManzil({ ...bron, qadam }, bekatlar);
   const joriyBekat = qadam === 'yolda' ? manzil.bekat : null;
   const belgila = async (b: Bekat) => {
@@ -288,7 +231,8 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
         <h2 className="m-0 break-words text-[20px] font-semibold" data-testid="keyingi-manzil">{qadam === 'yetkazdi' ? t('Reys tugadi') : <>{qadam === 'bron' ? t('Yuklashga') : qadam === 'keldi' || qadam === 'yuklandi' ? t('Yuklash') : t('Tushirishga')}: {manzil.nom ?? t('joy noma’lum')}</>}</h2></div>
       {qadam !== 'yetkazdi' && qadam !== 'keldi' && <NavigatorTugma katta nuqtalar={[manzil.p, ...(manzil.p ? manzil.yoldagilar : [])]} nom={manzil.nom} />}
       <div className="text-[13px]">{bron.a_nom ?? '—'} → {bron.b_nom ?? '—'} · <b><FmtN val={bron.narx_qqs_siz} /></b>{' UZS '}<span className="text-text-mute">{t('QQS siz')}</span></div>
-      <ol className="flex flex-wrap gap-1 text-[12px]">{(['keldi', 'yuklandi', 'yolda', 'yetkazdi'] as const).map((q) => <li key={q} className={`rounded-full px-2 py-0.5 ${QADAM_NOM.indexOf(q) <= QADAM_NOM.indexOf(qadam as (typeof QADAM_NOM)[number]) ? 'bg-ok text-white' : 'bg-surface-2'}`}>{t(QADAM_NOM_UZ[q])}</li>)}</ol>
+      {ega && (ega.nom || ega.telefon) && <div className="flex items-center justify-between gap-2" data-testid="reys-egasi"><span className="min-w-0 break-words text-[14px]">{t('Yuk egasi')}: <b>{ega.nom ?? '—'}</b></span>{ega.telefon && <a className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border border-border px-4 text-[15px] font-semibold" href={`tel:${ega.telefon.replace(/[^+\d]/g, '')}`}><Phone size={18} aria-hidden="true" />{t('Qo‘ng‘iroq')}</a>}</div>}
+      <HolatQatori qadam={qadam} vaqtlar={vaqtlar} />
       {joriyBekat && (
         <div className="flex flex-col gap-2">
           {joriyBekat.keldi && <input className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" inputMode="decimal" aria-label={t('Shu yerda tushirildi, tonna')} placeholder={`${t('Shu yerda tushirildi, tonna')}${joriyBekat.tonna != null ? ` (${t('reja')}: ${joriyBekat.tonna})` : ''}`} value={fakt} onChange={(e) => setFakt(e.target.value)} />}
@@ -309,25 +253,22 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
         </>
       )}
       {keyingi && !joriyBekat && <button type="button" disabled={band || (keyingi === 'yetkazdi' && (!qabulNom.trim() || !foto.yetkazish))} onClick={() => void bajar()} className={`${KATTA} bg-accent text-white`}>{t(QADAM_TUGMA[keyingi])}</button>}
-      {qadam === 'yetkazdi' && <p className="text-[14px] text-ok">{t('Yetkazildi. Yuk egasi tasdiqlagach reys yopiladi.')}</p>}
+      {qadam === 'yetkazdi' && <p className="text-[14px] text-ok">{t('Yetkazildi. Yuk egasi tasdiqlagach reys yopiladi.')} {t('Pulni yuk egasidan olasiz: QURAI to‘lovni ushlamaydi.')}</p>}
       {(qadam === 'bron' || qadam === 'keldi') && (
-        <div className="flex gap-2">
-          <select className="h-11 flex-1 rounded-lg border border-border px-2" aria-label={t('Bekor qilish sababi')} value={bekorSabab} onChange={(e) => setBekorSabab(e.target.value)}>
+        <div className="flex flex-col gap-1"><div className="flex gap-2">
+          <select className="h-11 min-w-0 flex-1 rounded-lg border border-border px-2" aria-label={t('Bekor qilish sababi')} value={bekorSabab} onChange={(e) => setBekorSabab(e.target.value)}>
             <option value="">{t('Bekor qilish sababi')}</option>{YT_BEKOR_SABAB.map((s) => <option key={s} value={s}>{t(s)}</option>)}
           </select>
           <button type="button" disabled={band || !bekorSabab} onClick={() => void bekor()} className="h-11 rounded-lg border border-border px-3">{t('Bekor qilish')}</button>
-        </div>
+        </div><p className="m-0 text-[12px] text-text-mute">{t('Yuk ortilguncha bekor qilish mumkin, jarima yo‘q. Bekor qilishlar soni hisobingizda qoladi.')}</p></div>
       )}
     </section>
   );
 }
 /** Navbat taklifi kartasi: yuk faqat shu haydovchiga, qolgan soniya ko'rinadi. Qabul — bitta operation_id (qayta bosish ikkinchi bron qilmaydi). */
 function NavbatKarta({ k, onTugadi, onYopildi }: { k: NavbatTaklif; onTugadi: Yangila; onYopildi: () => void }) {
-  const [qoldi, setQoldi] = useState(k.soniya_qoldi);
   const [band, setBand] = useState(false);
   const op = useRef(yangiOperationId());
-  useEffect(() => { setQoldi(k.soniya_qoldi); }, [k.soniya_qoldi]);
-  useEffect(() => { const id = setInterval(() => setQoldi((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(id); }, []);
   const javob = async (j: 'qabul' | 'rad') => {
     setBand(true);
     const r = await ytNavbatJavob(k.yuk_id, j, j === 'qabul' ? op.current : yangiOperationId());
@@ -335,47 +276,30 @@ function NavbatKarta({ k, onTugadi, onYopildi }: { k: NavbatTaklif; onTugadi: Ya
     if (!r.ok) { toast(xabar(r.code), 'danger'); onYopildi(); return; }
     if (j === 'qabul') { toast(t('Yuk sizniki. Yo‘lga chiqing.'), 'ok'); void onTugadi(); } else onYopildi();
   };
+  return <TaklifOynasi y={k} sarlavha={t('Sizga yuk taklifi')} izoh={t('Bu yuk hozir faqat sizga taklif qilingan.')} soniya={k.soniya_qoldi} jami={Math.max(60, k.soniya_qoldi)} band={band} onQabul={() => void javob('qabul')} onOtkaz={() => void javob('rad')} onTugadi={onYopildi} />;
+}
+/** Bitta tugma: liniyadaman / yo'q. Liniyada turganda yangi mos yuk ekranga o'zi chiqadi. */
+function LiniyaTugma({ onlayn, band, onBos }: { onlayn: boolean; band: boolean; onBos: () => void }) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl border-2 border-warn p-3" aria-label={t('Sizga yuk taklifi')}>
-      <div className="flex justify-between gap-2"><h2 className="text-[15px] font-semibold">{t('Sizga yuk taklifi')}: {k.nom}</h2>
-        <span role="timer" aria-live="off" className="text-[14px] font-semibold">{t('{n} s', { n: qoldi })}</span></div>
-      <div className="text-[13px]">{k.a_nom ?? '—'} → {k.b_nom ?? '—'}{k.masofa_km != null ? ` · ${k.masofa_km} ${t('km')}` : ''}{k.tonna != null ? ` · ${k.tonna} ${t('t')}` : ''}{k.hajm_m3 != null ? ` · ${k.hajm_m3} ${t('m³')}` : ''}{k.joydan_km != null ? ` · ${k.joydan_km} ${t('km uzoqda')}` : ''}</div>
-      <div className="text-[14px]">{k.narx_taklif_qqs_siz != null ? <b><FmtN val={k.narx_taklif_qqs_siz} /></b> : '—'} <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}</span></div>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={band} onClick={() => void javob('rad')} className={`${KATTA} border border-border`}>{t('Rad etish')}</button>
-        <button type="button" disabled={band || qoldi <= 0} onClick={() => void javob('qabul')} className={`${KATTA} bg-accent text-white`}>{t('Qabul qilish')}</button>
-      </div>
-    </section>
+    <button type="button" role="switch" aria-checked={onlayn} disabled={band} onClick={onBos} className={`flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left disabled:opacity-60 ${onlayn ? 'bg-ok text-white' : 'border border-border bg-surface-2 text-text'}`}>
+      <span className="min-w-0"><span className="block text-[18px] font-semibold">{onlayn ? t('Liniyadaman') : t('Liniyada emasman')}</span><span className="block text-[13px] opacity-90">{onlayn ? t('Yangi yuk chiqsa, shu ekranga o‘zi keladi. Sahifani ochiq qoldiring.') : t('Yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi.')}</span></span>
+      <span aria-hidden="true" className={`flex h-8 w-14 shrink-0 items-center rounded-full p-1 ${onlayn ? 'justify-end bg-white/35' : 'justify-start bg-border'}`}><span className="h-6 w-6 rounded-full bg-white shadow" /></span>
+    </button>
   );
 }
-/** Moslik belgisi: sig'im va mashina turi. Noma'lum — aytiladi, taxmin qilinmaydi. */
-function MoslikBelgi({ m }: { m: Moslik }) {
-  const sigim = m.sigim === 'mos' ? t('Sig‘im mos') : m.sigim === 'yetmaydi' ? t('Sig‘im yetmaydi') : t('Sig‘im noma’lum');
-  const tur = m.tur === 'boshqa' ? t('Mashina turi boshqa') : m.tur === 'nomalum' ? t('Mashina turi noma’lum') : null;
-  const rang = m.sigim === 'mos' ? 'bg-ok text-white' : m.sigim === 'yetmaydi' ? 'bg-danger text-white' : 'bg-surface-2';
-  return (
-    <div className="mt-1 flex flex-wrap gap-1 text-[12px]">
-      <span className={`rounded-full px-2 py-0.5 ${rang}`}>{sigim}</span>
-      {tur && <span className="rounded-full bg-surface-2 px-2 py-0.5">{tur}</span>}
-    </div>
+/** Bugun va shu hafta: yetkazilgan reyslar soni va kelishilgan narxi (pul kelgani emas — to'lov tomonlar o'rtasida). */
+function DaromadKarta({ reyslar }: { reyslar: MenikiBron[] }) {
+  const d = daromad(reyslar, new Date().toISOString());
+  const katak = (nom: string, q: DaromadQism) => (
+    <div className="rounded-lg bg-surface-2 p-3"><span className="block text-[13px] text-text-mute">{nom}</span><b className="block text-[20px]">{q.soni > 0 && q.soni === q.narxsiz ? '—' : <FmtN val={q.summa} />}</b><span className="text-[13px] text-text-mute">{t('{n} ta reys', { n: q.soni })}</span></div>
   );
+  return <div className="mb-3 grid grid-cols-2 gap-2">{katak(t('Bugun'), d.bugun)}{katak(t('Shu hafta'), d.hafta)}</div>;
 }
-const QADAM_NOM_UZ: Record<string, string> = { keldi: 'Keldim', yuklandi: 'Yukladim', yolda: 'Yo‘lda', yetkazdi: 'Yetkazdim' };
 const QADAM_TUGMA: Record<string, string> = { keldi: 'Yuklash joyiga keldim', yuklandi: 'Yukladim', yolda: 'Yo‘lga chiqdim', yetkazdi: 'Yetkazib berdim' };
 
 function FotoTugma({ yorliq, band, onFayl }: { yorliq: string; band: boolean; onFayl: (f: File | null) => void }) {
   return <label className={`${KATTA} flex cursor-pointer items-center justify-center bg-surface-2 text-center ${band ? 'opacity-50' : ''}`}>📷 {yorliq}
     <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={band} onChange={(e) => onFayl(e.target.files?.[0] ?? null)} /></label>;
-}
-
-function Baho({ bronId }: { bronId: number }) {
-  const [ball, setBall] = useState(0); const [izoh, setIzoh] = useState(''); const [ok, setOk] = useState(false);
-  if (ok) return <p className="text-[13px]">{t('Baho yuborildi.')}</p>;
-  return (
-    <div className="flex flex-col gap-2"><div className="flex gap-1" role="radiogroup" aria-label={t('Yuk egasini baholang')}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={String(n)} onClick={() => setBall(n)} className={`h-11 w-11 rounded-lg ${n <= ball ? 'bg-amber-400' : 'bg-surface-2'}`}>★</button>)}</div>
-      <input className="h-11 rounded-lg border border-border px-3" placeholder={t('Sabab (ixtiyoriy)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />
-      <button type="button" disabled={!ball} onClick={() => void ytBaho(bronId, ball, izoh.trim() || undefined).then((r) => (r.ok ? setOk(true) : toast(xabar(r.code), 'danger')))} className={`${KATTA} bg-accent text-white`}>{t('Baholash')}</button></div>
-  );
 }
 
 /** Firma: haydovchilar (firma a'zosi, login bo'yicha), mashinalar reestri va reyslarni tayinlash. Firma hamma reysni ko'radi. */

@@ -189,6 +189,8 @@
     <string name="hub_no_company">Компании пока нет</string>
     <string name="hub_no_company_hint">Приложения открываются внутри компании. Создайте её или присоединитесь по коду.</string>
     <string name="hub_no_company_action">Создать компанию или присоединиться</string>
+    <string name="ob_driver">Я водитель: найти груз</string>
+    <string name="ob_driver_title">Найти груз</string>
     <string name="hub_sec_modules">Приложения</string>
     <string name="hub_sec_objects">Объекты</string>
     <string name="hub_sec_rows">Строки сметы</string>

@@ -190,6 +190,8 @@
     <string name="hub_no_company">Kompaniya yo\'q</string>
     <string name="hub_no_company_hint">Ilovalar kompaniya ichida ochiladi. Kompaniya yarating yoki taklif kodi bilan qo\'shiling.</string>
     <string name="hub_no_company_action">Kompaniya yaratish yoki qo\'shilish</string>
+    <string name="ob_driver">Haydovchiman: yuk topish</string>
+    <string name="ob_driver_title">Yuk topish</string>
     <string name="hub_sec_modules">Ilovalar</string>
     <string name="hub_sec_objects">Obyektlar</string>
     <string name="hub_sec_rows">Smeta qatorlari</string>

@@ -6,6 +6,8 @@ import { yangiOperationId } from './supabase';
 import { egaKuzatTekshir } from '../lib/yuk-tashish/kuzatuv';
 import { yakunTekshir } from '../lib/yuk-tashish/yakun';
 import { manzilOlTekshir, navbatOlTekshir, navbatTakliflarTekshir } from '../lib/yuk-tashish/navbat';
+import { bahoNazoratTekshir, bahoTekshir } from '../lib/yuk-tashish/baho';
+import { takliflarimTekshir, yukEgalariTekshir } from '../lib/yuk-tashish/yuk-topish';
 
 export type YtNatija<T> = { ok: true; natija: T } | { ok: false; code: string };
 export type YtQadam = 'bron' | 'keldi' | 'yuklandi' | 'yolda' | 'yetkazdi';
@@ -116,6 +118,20 @@ export const ytYakun = async (bronId: number) => tekshirib(await chaqir<unknown>
 export const ytXarajatYoz = (kompaniyaId: number, bronId: number, tasdiqYetkazish = false) =>
   yoz<{ xarajat_id: number }>('xarajat_yoz', { bron_id: bronId, ...(tasdiqYetkazish ? { tasdiq_yetkazish: true } : {}) }, yangiOperationId(), kompaniyaId);
 
+// Haydovchi yuk topishi (20270220110000). Server funksiyasi yo'q bo'lsa — SERVER_YANGILANMAGAN, UI shu qatorni sababi bilan yashiradi.
+export const ytYukEgalari = async (yukIds: number[]) => tekshirib(await chaqir<unknown>('yuk_egalari', { data: { yuk_ids: yukIds.slice(0, 100) } }), yukEgalariTekshir);
+export const ytTakliflarim = async () => tekshirib(await chaqir<unknown>('takliflarim', {}), takliflarimTekshir);
+export const ytTaklifJavob = (taklifId: number, harakat: 'qabul' | 'qaytar', operationId: string = yangiOperationId()) =>
+  yoz<{ ok: true }>('taklif_javob', { taklif_id: taklifId, harakat }, operationId);
+
+// Ikki tomonlama baho (20270220110000): tomonni server aniqlaydi. `tahrir` — 1 soat ichida o'z bahosini o'zgartirish.
+export const ytBahoOl = async () => tekshirib(await chaqir<unknown>('baho_ol', {}), bahoTekshir);
+export const ytBahoBer = (bronId: number, ball: number, sabablar: readonly string[], tahrir = false) =>
+  yoz<{ ok: true }>('baho_ber', { bron_id: bronId, ball, sabablar: sabablar.join(','), ...(tahrir ? { tahrir: true } : {}) });
+
+export const ytBahoNazorat = async () => tekshirib(await chaqir<unknown>('baho_nazorat', {}), bahoNazoratTekshir);
+export const ytBahoBekor = (bahoId: number, sabab: string) => yoz<{ baho_id: number }>('baho_bekor', { baho_id: bahoId, sabab });
+
 export const YT_XATO: Readonly<Record<string, string>> = {
   YETKAZILMAGAN: 'Reys hali yetkazilmagan.', NARX_YOQ: 'Reys narxi kiritilmagan.', OBYEKT_YOQ: 'Buyurtma obyektga bog‘lanmagan.', YETKAZISH_NARXI_BOR: 'Buyurtmada yetkazish narxi bor.',
   NAVBAT_BOSHQADA: 'Bu yuk hozir boshqa haydovchiga taklif qilingan.', MUDDAT_OTDI: 'Javob vaqti tugadi.', TAKLIF_SIZGA_EMAS: 'Bu taklif sizga emas.', NAVBAT_YOQ: 'Taklif topilmadi.', RAD_ETILGAN: 'Siz bu taklifni rad etgansiz.',
@@ -124,5 +140,8 @@ export const YT_XATO: Readonly<Record<string, string>> = {
   YB_TASHUVCHI_YOQ: 'Avval haydovchi profilini yarating.', JOY_KERAK: 'Joylashuvni yoqing.', REJIM_TAKLIF: 'Bu yuk uchun narx taklif qilinadi.', REJIM_QATIY: 'Bu yuk qat‘iy narxda.',
   HOLAT: 'Yuk endi band yoki holati o‘zgargan.', QADAM_TARTIB: 'Qadam tartibi buzildi.', DALIL_KERAK: 'Avval foto qo‘shing.', QABUL_NOM_KERAK: 'Qabul qiluvchi nomini kiriting.',
   BRON_TOPILMADI: 'Reys topilmadi.', REYS_FAOL_EMAS: 'Reys faol emas.', DARAJA_YETARLI_EMAS: 'Mashina va sig‘imni kiriting.', MASHINA_KERAK: 'Avval mashina qo‘shing.', KOD_NOTOGRI: 'Kod noto‘g‘ri.', OZ_YUKI: 'O‘z yukingizni qabul qila olmaysiz: yukni boshqa kompaniya yoki boshqa haydovchi qabul qiladi.',
+  SIGIM_YETMAYDI: 'Bu yuk mashinangizga sig‘maydi.', NARX_KERAK: 'Narxni kiriting.', QATIY_NARX_YOQ: 'Yuk egasi narx yozmagan.', YUK_TOPILMADI: 'Yuk topilmadi.', TAKLIF_TOPILMADI: 'Taklif endi amalda emas.', ISM_KERAK: 'Ismingizni yozing.', TASHUVCHI_BLOKLANGAN: 'Profilingiz vaqtincha to‘xtatilgan.',
+  BALL_NOTOGRI: 'Yulduzni tanlang.', SABAB_KERAK: 'Sababini tanlang.', SABAB_NOTOGRI: 'Sababini ro‘yxatdan tanlang.', BAHO_BERILGAN: 'Bu reysni baholab bo‘lgansiz.', BAHO_QOTGAN: 'Bahoni endi o‘zgartirib bo‘lmaydi.',
+  BAHO_MUDDATI: 'Baholash muddati (14 kun) tugagan.', BAHO_AYBDOR: 'Reysni bekor qilgan tomon baho bermaydi.', OZ_BAHO: 'O‘z kompaniyangiz reysini baholab bo‘lmaydi.', BAHO_TOPILMADI: 'Baho topilmadi yoki allaqachon bekor qilingan.',
   FAQAT_FIRMA: 'Haydovchi qo‘shish faqat firma profili uchun.', FIRMA_AZOSI_EMAS: 'Bu foydalanuvchi firma a‘zosi emas.', FOYDALANUVCHI_TOPILMADI: 'Foydalanuvchi topilmadi.', HAYDOVCHI_FIRMANIKI_EMAS: 'Bu haydovchi firmangizda emas.',
 };
