@@ -22,6 +22,8 @@ import type { YopishSatr } from '../../lib/taminot-nazorat/solishtirma';
 import { chorakNomi, foiz, oyNomi, sana } from '../taminot-nazorat/matn';
 import { KorinishHolati } from '../pul-va-zarar/Holat';
 import { Sahna, Xulosa } from '../nazorat-2/Umumiy';
+import { shkala, Ustun } from '../vizual/Chizma';
+import { SmetaBugun, SmetaHaqiqiy, YutildiYoqotildi } from './Rasm';
 import { TarixTanasi, YetkazuvchiTanasi } from './Narxlar';
 import { Blok, Daraxt, Farq, Pul, Qator, Royxat, Tugmalar, useManba } from './Qismlar';
 
@@ -36,13 +38,13 @@ const KAT = (k: string) => ({ 'ЧЕЛ': t('Ish haqi'), 'МАШ': t('Mashina'), '
 
 /* ───── 1. Aslida qancha turdi ───── */
 function DavrJadvali({ xs, daraja, onDaraja }: { xs: DavrQator[]; daraja: Daraja; onDaraja: (d: Daraja) => void }) {
-  const max = Math.max(0, ...xs.map((x) => x.jami ?? 0));
+  const sh = shkala(xs.map((x) => x.jami));
   return <Blok nom={t('Davr bo‘yicha')} izoh={t('O‘ngda ostida: shu davrda olingan material smeta narxidan qancha farq qildi')} testId="tannarx-davr">
     <Tugmalar<Daraja> yorliq={t('Davr')} joriy={daraja} onTanla={onDaraja} xs={[{ id: 'yil', nom: t('Yil') }, { id: 'chorak', nom: t('Chorak') }, { id: 'oy', nom: t('Oy') }]} />
     <Royxat>{xs.map((x) => <li key={x.davr ?? ''}>
       <Qator nom={davrNomi(x.davr)} izoh={[x.material != null ? `${t('material')} ${som(x.material)}` : null, x.boshqa != null ? `${t('ish haqi va boshqa')} ${som(x.boshqa)}` : null, x.narxsiz > 0 ? t('narxi noma’lum kirim: {n}', { n: x.narxsiz }) : null].filter(Boolean).join(' · ')}
         asosiy={<Pul v={x.jami} />} ost={x.farq == null ? null : <><Farq v={x.farq} />{x.foiz != null && ` (${foiz(x.foiz, true)})`}</>} />
-      {x.jami != null && x.jami > 0 && max > 0 && <span aria-hidden="true" className="mb-1.5 block h-1 rounded bg-accent" style={{ width: `${Math.max(1, (x.jami / max) * 100)}%`, opacity: 0.55 }} />}
+      <div className="mb-2"><Ustun gacha={x.jami} rang="a" sh={sh} balandlik={10} /></div>
     </li>)}</Royxat>
   </Blok>;
 }
@@ -52,9 +54,9 @@ const Tarif = () => <details className="mt-2 text-[12.5px]"><summary className="
 
 export function TurdiTanasi({ xom, manba, onTanla }: { xom: TannarxXom; manba: IerarxiyaManba | null; onTanla: (id: number) => void }) {
   const [daraja, setDaraja] = useState<Daraja>('yil');
-  const gap = turdiXulosa(yigma(oylari(xom.obyektlar)), xom.obyektlar, false);
+  const y = yigma(oylari(xom.obyektlar)), gap = turdiXulosa(y, xom.obyektlar, false);
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null} />
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><SmetaHaqiqiy y={y} /></Xulosa>
     <DavrJadvali xs={davrlarga(xom.obyektlar, daraja)} daraja={daraja} onDaraja={setDaraja} />
     <Daraxt testId="tannarx-daraxt" xs={xom.obyektlar.map(tugun)} manba={manba} onTanla={onTanla} raqam={(ys) => { const y = yigma(oylari(ys)); return { asosiy: <Pul v={y.jami} />, ost: y.farq == null ? null : <Farq v={y.farq} />, izoh: y.narxsiz > 0 ? t('narxi noma’lum kirim: {n}', { n: y.narxsiz }) : null }; }} />
     {xom.boshlanmagan_soni > 0 && <p className="text-[12.5px] text-text-mute">{t('{n} ta obyektda hali kirim ham, xarajat ham yo‘q', { n: xom.boshlanmagan_soni })}</p>}
@@ -65,9 +67,9 @@ export function TurdiTanasi({ xom, manba, onTanla }: { xom: TannarxXom; manba: I
 const razdelNomi = (g: Pick<RazdelGuruh, 'tur' | 'nom'>) => (g.tur === 'razdel' ? g.nom! : g.tur === 'kop' ? t('Bir necha razdelda ishlatiladi') : t('Smetada topilmadi'));
 export function TurdiObyekt({ o, d }: { o: TannarxObyekt; d: TannarxObyektXom }) {
   const [daraja, setDaraja] = useState<Daraja>('yil'); const [ochiq, setOchiq] = useState<string | null>(null);
-  const gap = turdiXulosa(yigma(oylari([o])), [o], true), qimmat = engQimmatlagan(d.materiallar, 3);
+  const y = yigma(oylari([o])), gap = turdiXulosa(y, [o], true), qimmat = engQimmatlagan(d.materiallar, 3);
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} izohlar={gap.izohlar} birinchi={null} ikkinchi={[gap.ikkinchi, qimmat.length ? t('Eng ko‘p qimmatlagani: {r}.', { r: qimmat.map((x) => `${x.nomi} (+${som(x.farq!)})`).join(', ') }) : null].filter(Boolean).join(' ') || null} />
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} izohlar={gap.izohlar} birinchi={null} ikkinchi={[gap.ikkinchi, qimmat.length ? t('Eng ko‘p qimmatlagani: {r}.', { r: qimmat.map((x) => `${x.nomi} (+${som(x.farq!)})`).join(', ') }) : null].filter(Boolean).join(' ') || null}><SmetaHaqiqiy y={y} /></Xulosa>
     <DavrJadvali xs={davrlarga([o], daraja)} daraja={daraja} onDaraja={setDaraja} />
     {razdellarga(d.materiallar).map((g) => <Blok key={`${g.tur}|${g.nom ?? ''}`} testId="tannarx-razdel" nom={razdelNomi(g)} izoh={<><Pul v={g.summa} />{g.farq != null && <> · {t('smetadan farq')} <Farq v={g.farq} /></>}{g.narxsiz > 0 && ` · ${t('narxi noma’lum kirim: {n}', { n: g.narxsiz })}`}</>}>
       <Royxat>{g.materiallar.map((m) => { const k = `${m.nomi}|${m.birligi ?? ''}`; return <li key={k}>
@@ -82,9 +84,9 @@ export function TurdiObyekt({ o, d }: { o: TannarxObyekt; d: TannarxObyektXom })
 
 /* ───── 2. Qolgan ish ───── */
 export function QolganTanasi({ xom, manba, onTanla }: { xom: TannarxXom; manba: IerarxiyaManba | null; onTanla: (id: number) => void }) {
-  const gap = qoldiqXulosa(qoldiqYigma(xom.obyektlar));
+  const q = qoldiqYigma(xom.obyektlar), gap = qoldiqXulosa(q);
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null} />
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><SmetaBugun q={q} /></Xulosa>
     <Daraxt testId="tannarx-daraxt" xs={xom.obyektlar.map(tugun)} manba={manba} onTanla={onTanla} raqam={(ys) => { const q = qoldiqYigma(ys); return q.hisoblangan === 0 ? { asosiy: <span className="font-normal text-text-mute">{t('hisoblanmagan')}</span> }
       : { asosiy: <Farq v={q.malumBaza ? q.farq : null} />, izoh: q.malumBaza ? t('smetada {a}, bugun {b}', { a: som(q.malumBaza), b: som(q.malumJoriy ?? 0) }) : null, ost: q.nomalumBaza ? <span className="text-text-mute">{t('narxi noma’lum')}: <FmtN val={q.nomalumBaza} /></span> : null }; }} />
     <p className="text-[12.5px] text-text-mute">{t('Ustamasiz, QQS siz. Qolgan ish: smeta hajmidan tasdiqlangan F-2 ayirilgani.')}</p>
@@ -96,10 +98,10 @@ export function QolganObyekt({ d, asos, bugun }: { d: TannarxObyektXom; asos: Na
   const p = d.qoldiq?.paket ?? null, resurslar = useMemo(() => (asos ? narxTarixi(asos) : []), [asos]);
   const pr = p && tugash ? prognozHisobla(p, resurslar, bugun, tugash) : null;
   if (!p) return <Xulosa testId="tannarx-xulosa" bosh={t('Qolgan ish hali hisoblanmagan.')} ikkinchi={t('Birozdan keyin qayta oching.')} izohlar={[]} birinchi={null} />;
-  const gap = qoldiqXulosa(qoldiqYigma([{ qoldiq: { sana: d.qoldiq!.sana, eskirgan: d.qoldiq!.eskirgan, baza: p.qoldiq.baza, malum_baza: p.qoldiq.malum.baza, malum_joriy: p.qoldiq.malum.joriy, malum_farq: p.qoldiq.malum.farq, nomalum_baza: p.qoldiq.nomalum.baza } }]));
+  const yq = qoldiqYigma([{ qoldiq: { sana: d.qoldiq!.sana, eskirgan: d.qoldiq!.eskirgan, baza: p.qoldiq.baza, malum_baza: p.qoldiq.malum.baza, malum_joriy: p.qoldiq.malum.joriy, malum_farq: p.qoldiq.malum.farq, nomalum_baza: p.qoldiq.nomalum.baza } }]), gap = qoldiqXulosa(yq);
   const sabab = qoldiqSabablari(p), nom = [...p.nomalum_resurslar].filter((r) => r.qoldiq_baza !== 0).sort((a, b) => b.qoldiq_baza - a.qoldiq_baza).slice(0, 8);
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null} />
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><SmetaBugun q={yq} /></Xulosa>
     {sabab.length > 0 && <Blok nom={t('Farqni shu resurslar keltiryapti')} testId="qolgan-sabab"><Royxat>{sabab.map((r) => <li key={r.kalit}><Qator nom={r.nom ?? r.kalit} izoh={t('qolgan {h} {b}: smetada {a}, bugun {j}', { h: hajmMatni(r.qoldiq_hajm), b: r.birlik ?? '', a: som(r.baza_narx), j: som(r.joriy_narx) })} asosiy={<Farq v={r.qoldiq_farq} />} ost={foiz(r.farq_foiz, true)} /></li>)}</Royxat></Blok>}
     {nom.length > 0 && <Blok nom={t('Bugungi narxi noma’lum')} izoh={t('Smeta narxidagi qiymati. Farqqa qo‘shilmagan.')} testId="qolgan-nomalum"><Royxat>{nom.map((r) => <li key={r.kalit}><Qator nom={r.nom ?? r.kalit} izoh={`${hajmMatni(r.qoldiq_hajm)} ${r.birlik ?? ''}`} asosiy={<Pul v={r.qoldiq_baza} />} /></li>)}</Royxat></Blok>}
     <section className="mb-4 rounded-lg border-2 border-dashed border-border p-4" data-testid="prognoz">
@@ -127,7 +129,7 @@ export function YopilganTanasi({ xom, manba, arzon, onTanla }: { xom: TannarxXom
   const d = arzon.d, gap = yopilganXulosa(d), nom = new Map(xom.obyektlar.map((o) => [o.obyekt_id, o.nom]));
   const xs = xom.obyektlar.map(tugun).filter((o) => [...d.arzon, ...d.qimmat].some((x) => x.obyektId === o.id));
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null} />
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><YutildiYoqotildi d={d} /></Xulosa>
     {xs.length > 0 && <Daraxt testId="tannarx-daraxt" xs={xs} manba={manba} onTanla={onTanla} raqam={(ys) => { const id = new Set(ys.map((y) => y.id)), f = (q: readonly YopishSatr[]) => yig(q.filter((x) => id.has(x.obyektId ?? 0)).map((x) => Math.abs(x.zarar))); const z = f(d.arzon), y = f(d.qimmat);
       return { asosiy: z == null ? <span className="font-normal text-text-mute">{t('arzon yopilgani yo‘q')}</span> : <span className="text-danger">−<FmtN val={z} /></span>, ost: y == null ? null : <span className="text-ok">+<FmtN val={y} /></span> }; }} />}
     {d.arzon.length > 0 && <Blok nom={t('Arzon yopilgan qatorlar')} izoh={t('Akt narxi o‘sha paytdagi haqiqiy narxdan 5% va undan ko‘p past')}><YopiqRoyxat testId="arzon-qatorlar" xs={d.arzon} joy={(x) => [nom.get(x.obyektId ?? 0), x.akt ? `${t('akt')} №${x.akt}` : null].filter(Boolean).join(' · ')} /></Blok>}
@@ -138,7 +140,7 @@ export function YopilganObyekt({ d, asos }: { d: TannarxObyektXom; asos: NarxAso
   const y = useMemo(() => yopilganTahlil(d, asos), [d, asos]), gap = yopilganXulosa(y.f2);
   const f2Joy = (x: YopishSatr) => [y.razdel.get(x.ref), x.akt ? `${t('akt')} №${x.akt}` : null].filter(Boolean).join(' · ');
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null} />
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><YutildiYoqotildi d={y.f2} /></Xulosa>
     {y.f2.arzon.length > 0 && <Blok nom={t('Arzon yopilgan qatorlar')} izoh={t('Akt narxi o‘sha paytdagi haqiqiy narxdan 5% va undan ko‘p past')}><YopiqRoyxat testId="arzon-qatorlar" xs={y.f2.arzon} joy={f2Joy} /></Blok>}
     {y.f2.qimmat.length > 0 && <Blok nom={t('Foydasiga yopilgan qatorlar')}><YopiqRoyxat testId="qimmat-qatorlar" xs={y.f2.qimmat} joy={f2Joy} /></Blok>}
     <Blok nom={t('Ombordan chiqarilgan material (M-29)')} testId="m29" izoh={t('Smeta narxi o‘sha paytdagi haqiqiy narx bilan. F-2 bilan qo‘shilmaydi: bitta material ikkalasida ham bo‘ladi.')}>

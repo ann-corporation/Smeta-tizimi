@@ -6,6 +6,7 @@
 import { t } from '../../i18n/til';
 import { pulMatni } from '../format-yagona';
 import { ayirma2, yigindi2, yigindi2Qatiy } from '../hisob-yadro';
+import type { PulMatn } from '../pul-va-zarar/qotgan';
 
 export type Son = number | null;
 type Kesim = Record<string, Son>;
@@ -38,7 +39,7 @@ export type UchObyekt = {
 };
 export type UchFoydaNatija = { bosh: string; ikkinchi: string | null; omborMatni: string | null; obyektlar: UchObyekt[]; farqliSoni: number; solishtirilmaganSoni: number };
 
-const som = (x: number) => `${pulMatni(Math.abs(x), 0)} ${t('so‘m')}`;
+const somToliq: PulMatn = (x) => `${pulMatni(Math.abs(x), 0)} ${t('so‘m')}`;
 const manfiy = (x: number) => ayirma2(0, x) as number;
 const tashqari = (k: Kesim, chiqar: string[]) => yigindi2(Object.entries(k).filter(([n]) => !chiqar.includes(n)).map(([, v]) => v));
 const jami = (k: Kesim): Son => { const v = Object.values(k).filter((x): x is number => x != null); return v.length ? yigindi2(v) : null; };
@@ -51,7 +52,7 @@ const RAHBAR_SABAB: Record<string, () => string> = {
 /** Xulosada birinchi ko'prik (aniq sabablar) aytiladi; ikkinchisi faqat birinchisi bo'sh bo'lsa: u o'sha materialni bitta umumiy qatorda takrorlaydi. */
 const asosiyQatorlar = (o: Pick<UchObyekt, 'qatorlar12' | 'qatorlar23'>): FarqQator[] => (o.qatorlar12?.length ? o.qatorlar12 : o.qatorlar23 ?? []);
 
-function obyektHisobla(o: UchObyektXom, jurnalBor: boolean): UchObyekt {
+function obyektHisobla(o: UchObyektXom, jurnalBor: boolean, som: PulMatn): UchObyekt {
   const r = o.rahbar, kutilmoqda = o.kutilmoqda?.xarajat ?? {};
   // «Foyda / zarar» sahifasi: jurnal bor — daromad va 2010; jurnal bo'sh — F-2 va xarajatlar jadvali (o'sha sahifadagi qoida).
   const kesim2 = jurnalBor ? o.jurnal.kesim : o.jadval_xarajat;
@@ -116,8 +117,8 @@ function obyektHisobla(o: UchObyektXom, jurnalBor: boolean): UchObyekt {
 /** Ko'prik yopilganini tekshirish: qatorlar yig'indisi = farq (testda va ekranda; mos kelmasa ekran buni ochiq aytadi). */
 export const kopriqYopildi = (farq: Son, q: FarqQator[] | null): boolean => q == null || farq == null || ayirma2(farq, yigindi2Qatiy(q.map((x) => x.summa))) === 0;
 
-export function uchFoydaHisobla(x: UchFoydaXom): UchFoydaNatija {
-  const hammasi = x.obyektlar.map((o) => obyektHisobla(o, x.jurnal_bor));
+export function uchFoydaHisobla(x: UchFoydaXom, som: PulMatn = somToliq): UchFoydaNatija {
+  const hammasi = x.obyektlar.map((o) => obyektHisobla(o, x.jurnal_bor, som));
   const kattalik = (o: UchObyekt) => (o.engKatta ? Math.abs(o.engKatta.summa) : -1);
   const obyektlar = [...hammasi].sort((a, b) => kattalik(b) - kattalik(a) || a.nom.localeCompare(b.nom, 'uz'));
   const solishtirilmaganSoni = obyektlar.filter((o) => !o.birxil && !o.engKatta).length, farqliSoni = obyektlar.filter((o) => o.engKatta).length;
