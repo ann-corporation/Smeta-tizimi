@@ -89,7 +89,7 @@ Belgilar: **✓** bor, **◐** qisman, **✗** yo'q, **—** bu tomonga tegishli
 - **Doira serverda**: mijoz faqat obyekt yoki shartnoma id yuboradi. Resurs va amal ro'yxati `t2_tomon_rol_shablon` dan olinadi.
 - **«Mendan nima kutilyapti»**: xulosa birinchi, hujjat shu yerda ochiladi, qaror 2–3 bosish.
 - **«Men kutyapman»**: yuborilgan hujjat kimda va necha kundan beri. Oynaga qaytilganda yangilanadi; doimiy so'rov yo'q.
-- **Suhbat**: hujjat ichidagi mavjud izoh va hodisalar tarixi ishlatildi. Suhbatlar oynasiga ulash `claude/wt22-suhbat` dan keyin.
+- **Suhbat**: hujjat ichidagi mavjud izoh va hodisalar tarixi ishlatildi. Suhbatlardagi hujjat kartasi shu hujjatni ochadi (`/admin/taqdimlar?id=`). Hujjatdan suhbatga qaytish tugmasi hali yo'q.
 - **Xavfsizlik sinovi**: begona kompaniya, obyekt va shartnoma rad etiladi; summa ko'rmasligi kerak bo'lgan rolga `null` qaytadi; to'xtatilgan aloqada qaror yo'q.
 
 Migratsiya `20270219130000_t2_tomon_doira_navbat_v1` **qo'llanmagan**. Usiz ekranlar avvalgidek ishlaydi.
