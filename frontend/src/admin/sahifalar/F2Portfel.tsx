@@ -222,7 +222,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
         const zipNom = hujjatFaylNomi({ obyekt: tashkilot ?? undefined, hujjat: `ПАКЕТ_Ф-2_${kesimNomi}`.slice(0, 80), kengaytma: 'zip' });
         // BITTA token yechimi: narx har fayl narxining yig'indisi (`fayllar`), xesh — butun paket mazmuni (aynan shu paket qayta yuklansa bepul).
         const rz = await hujjatTokenBilan({ kompaniyaId, bytes: zip, hujjat: 'F2_PORTFEL', sabab: `Пакет Ф-2 ${kesimMatni}`, obyekt: kesim.tur === 'obyekt' ? kesim.id : null, fayllar: tanlanganKatak },
-          () => downloadBlob(zip, zipNom, 'application/zip'));
+          () => downloadBlob(zip, zipNom, 'application/zip', { fayllar: Object.fromEntries(reja.filter((q) => q.hujjat.aktId != null).map((q) => [q.yol, { turi: 'f2', aktId: q.hujjat.aktId }])) }));
         if (!rz.ok) { toast(rz.xabar, 'danger'); return; }
         toast(kirmadi.size ? t('Yuklandi; {n} ta F2 kirmadi (sababi — paket reestri faylida)', { n: kirmadi.size }) : (rz.xabar || t('Yuklandi')), kirmadi.size ? 'warn' : 'ok');
         return;
