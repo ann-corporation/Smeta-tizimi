@@ -116,7 +116,7 @@ function brauzer(D, { dan, obyekt = null, narxli = true, smetali = true }) {
   const xom = [...D.harakat.filter((x) => x.holat === 'faol' && x.operatsiya === 'prixod'), ...D.harakat.filter((x) => STORNO.includes(x.manba))];
   const kirimlar0 = haqiqiyHarakatlar(xom).haqiqiy.filter((x) => x.operatsiya === 'prixod' && x.manba !== 'c11_berdim_obyekt_v1' && !!x.sana).map((x) => ({ id: x.id, sana: x.sana, nomi: (x.nomi ?? '').trim(), birligi: (x.birligi ?? '').trim(), miqdor: son(x.obyomi), narx: null,
     taminotchi: x.postavshik?.trim() || null, obyektId: x.obyekt_id ?? x.c11_hedef_obyekt_id ?? null, hujjat: x.c11_sf_tasdiq?.trim() || null }));
-  const kuz = narxli ? KZ.kuzatuvlarga(D.kuz.filter((x) => x.holat === 'faol' && ['prixod', 'faktura'].includes(x.manba_tur)), new Set(D.harakat.filter((x) => STORNO.includes(x.manba)).flatMap((x) => (x.c11_storno_of_id ? [x.c11_storno_of_id] : [])))) : [];
+  const kuz = narxli ? KZ.kuzatuvlarga(D.kuz.filter((x) => x.holat === 'faol' && ['prixod', 'faktura'].includes(x.manba_tur)), new Set(D.harakat.filter((x) => STORNO.includes(x.manba)).flatMap((x) => { const b = x.c11_storno_of_id ?? x.c11_juft_id; return b ? [b] : []; }))) : []; // 23.12.2026 qoidasi: tuzatish stornosi juft orqali ham narxni bekor qiladi
   const kirimlar = KZ.narxBiriktir(kirimlar0, kuz), mos = (x) => (!dan || x.sana >= dan) && (obyekt == null || x.obyektId === obyekt);
   const davrda = KZ.bittaNds(kirimlar.filter(mos)), smeta = {};
   if (smetali && kirimlar.some((x) => x.narx != null)) for (const p of [...D.paket].sort((a, b) => b.obyekt_id - a.obyekt_id)) for (const r of [...p.paket.resurslar, ...p.paket.nomalum_resurslar]) { const k = H.materialKaliti(r.nom, r.birlik); if (k && r.baza_narx > 0) (smeta[k] ??= []).push({ obyektId: p.obyekt_id, narx: r.baza_narx }); }
@@ -201,6 +201,20 @@ for (const D of T) {
   tek(`5. F-2 signali (saqlangan akt), kompaniya ${D.k}`, () => { const { ok: o, narxBor, ...y } = ra; assert.equal(o, true); assert.deepStrictEqual(y, oz(E.yopishTahlili(saq, real, kalitOl(D)))); });
 }
 tek('5. F-2 solishtirishi bo\'sh emas, faktura asosi ham uchradi', () => { assert.ok(arzonSoni > 20, String(arzonSoni)); assert.ok(faktura > 0); });
+
+/* ───── 5b. Ombor tuzatishi bilan bekor qilingan kirim (faqat c11_juft_id): narxi hech qayerda qatnashmaydi ───── */
+await qosh('t2_kompaniya', { id: 90, nom: 'J' }); await db.exec("insert into public._azo values (90, 7, '{document.read,narx.read,f2.read,smeta.read}')");
+const J = { k: 90, harakat: [], kuz: [], juft: [], manba: [], mq: [], paket: [] };
+for (const [i, sana, narx, manba, juft] of [[900001, '2026-01-10', 110, 'ombor_prixod_v1', null], [900002, '2026-02-10', 500, 'ombor_prixod_v1', null], [900003, '2026-02-11', null, 'ombor_tuzat_storno_v1', 900002]]) {
+  const h = { id: i, kompaniya_id: 90, obyekt_id: null, operatsiya: 'prixod', sana, nomi: 'Sement', birligi: 'tn', obyomi: juft ? -3 : 3, narx: null, holat: 'faol', manba, postavshik: 'Sinov', c11_hedef_obyekt_id: null, c11_storno_of_id: null, c11_juft_id: juft, c11_sf_tasdiq: null };
+  J.harakat.push(h); await qosh('t2_sklad_harakat', h);
+  if (narx) { const z = { id: i, kompaniya_id: 90, manba_tur: 'prixod', manba_id: i, narx, nds_holati: 'nds_siz', ishonch: 'kuzatilgan', sana, nom_key: '', birlik_key: '', manba_snapshot: { nom: 'Sement', birlik: 'tn', postavshik: 'Sinov' }, holat: 'faol' }; J.kuz.push(z); await qosh('t2_narx_kuzatuv', z); }
+}
+await solishtir('5b. tuzatish stornosi', J, {});
+const jr = await chaqir('t2_kesh_pul_f2_narx_v1', [90, 7, null, '2026-03', JSON.stringify([{ ref: 1, nomi: 'Sement', birligi: 'tn', hajm: 2, narx: 100, tur: 'mat', kat: null }])]);
+tek('5b. F-2 signali bekor qilingan 500 ni emas, amaldagi 110 ni oladi: (110 - 100) x 2 = 20', () => assert.deepStrictEqual([jr.tekshirildi, jr.arzon[0]?.real.narx, jr.zarar], [1, 110, 20]));
+const js = await chaqir('t2_kesh_pul_taminot_v1', [90, 7, 'hammasi', null, null]);
+tek('5b. xulosada bitta kirim va bitta narx', () => assert.deepStrictEqual([js.kirimSoni, js.narxliSoni, js.materiallar[0].oxirgi.narx, js.materiallar[0].max], [1, 1, 110, 110]));
 
 /* ───── 6. O'ram: davr, chegara, ruxsat, begona kompaniya ───── */
 const D2 = T[0], tam = (k = 2, a = 7, d = '12', o = null, l = null) => chaqir('t2_kesh_pul_taminot_v1', [k, a, d, o, l]);

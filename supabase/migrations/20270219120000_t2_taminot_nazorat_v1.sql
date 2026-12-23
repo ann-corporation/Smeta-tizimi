@@ -104,7 +104,7 @@ begin
 end $fn$;
 
 -- 2. Manbalar ------------------------------------------------------------------------------------------------------------------------------
--- Narx kuzatuvlari (kirim va faktura). Storno qilingan kirimniki kirmaydi.
+-- Narx kuzatuvlari (kirim va faktura). Storno qilingan kirimniki kirmaydi; ombor tuzatishi (ombor_tuzat_storno_v1) faqat c11_juft_id bilan bog'lanadi.
 create or replace function public._t2_narx_nazorat_kuzatuv_v1(p_kompaniya_id bigint)
 returns table(id bigint, kirim boolean, harakat_id bigint, kalit text, narx numeric, nf float8, nds text, ishonch text, sana text, kun date, taminotchi text, hujjat text)
 language sql stable security definer set search_path = public, pg_temp rows 5000 as $$
@@ -116,8 +116,8 @@ language sql stable security definer set search_path = public, pg_temp rows 5000
       from public.t2_narx_kuzatuv z
      where z.kompaniya_id = p_kompaniya_id and z.holat = 'faol' and z.manba_tur in ('prixod', 'faktura') and z.narx > 0
   ), st as materialized (
-    select distinct h.c11_storno_of_id as hid from public.t2_sklad_harakat h
-     where h.kompaniya_id = p_kompaniya_id and h.manba in ('c11_warehouse_storno_v1', 'ombor_tuzat_storno_v1') and h.c11_storno_of_id <> 0
+    select distinct coalesce(h.c11_storno_of_id, h.c11_juft_id) as hid from public.t2_sklad_harakat h
+     where h.kompaniya_id = p_kompaniya_id and h.manba in ('c11_warehouse_storno_v1', 'ombor_tuzat_storno_v1')
   ), nm as materialized (
     select d.nomi, d.birligi, public._t2_narx_nazorat_kalit_v1(d.nomi, d.birligi) as kalit from (select distinct x.nomi, x.birligi from x) d
   )

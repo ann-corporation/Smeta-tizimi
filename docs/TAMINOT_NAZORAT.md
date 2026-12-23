@@ -18,7 +18,8 @@ Eski narxlar (t2_haqiqiy_narx_toldir_v1) ───────┘               
 2. Ishonchni server qo'yadi: aniq nom va birlik — `kuzatilgan`; odam tasdiqlagan, QQS holati va hujjati bor — `tasdiqlangan`; 3 oylik oynadan olingan — `taxminiy`.
 3. Bitta kirimda bitta amaldagi kuzatuv. Bor narx almashmaydi; faqat `taxminiy` narx kuchlirog'iga almashadi, eskisi `bekor` holatida qoladi.
 4. Moslash qoidasi kodda (`lib/taminot-nazorat/bir-c.ts`), skriptda emas.
-5. O'qiydigan ekranlar faqat `t2_narx_kuzatuv` dan o'qiydi. `t2_ombor_narx_keyin` — ombor hisobotlari uchun QQS siz nusxa; QQS holati noma'lum narx unga yozilmaydi. Jadvalga faqat ombor domenining o'z yozuvchisi `_t2_ombor_narx_keyin_yoz_v1` yozadi (audit bilan); narx yadrosi uni chaqiradi.
+5. Storno qilingan yoki ombor tuzatishi bilan bekor qilingan kirimning narxi hisobga kirmaydi (`c11_storno_of_id`, bo'lmasa `c11_juft_id`; egasi qarori 23.12.2026).
+6. O'qiydigan ekranlar faqat `t2_narx_kuzatuv` dan o'qiydi. `t2_ombor_narx_keyin` — ombor hisobotlari uchun QQS siz nusxa; QQS holati noma'lum narx unga yozilmaydi. Jadvalga faqat ombor domenining o'z yozuvchisi `_t2_ombor_narx_keyin_yoz_v1` yozadi (audit bilan); narx yadrosi uni chaqiradi.
 
 Migratsiya: `20270214009000_t2_haqiqiy_narx_v1` (fayl, hech qayerda qo'llanmagan). Usiz narx yozilmaydi: shlyuz `MIGRATSIYA_YOQ` qaytaradi va ekran buni aytadi.
 
