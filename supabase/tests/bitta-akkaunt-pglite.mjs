@@ -1,0 +1,224 @@
+// BITTA AKKAUNT (20270220120000) - pglite: bir odam = bir akkaunt. Haqiqiy migratsiya bo'laklari ustida: band telefon rad, raqam egasi begonaga oshkor emas, umumiy qurilma ruxsat,
+// bir odam ko'p kompaniya ruxsat, birlashtirish hammasini ko'chiradi va jurnallaydi, sinov rejimi iz qoldirmaydi, qaytarish, superadmin bo'lmagan - rad. Sintetik, prodga ulanmaydi.
+// Ishga tushirish: PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/bitta-akkaunt-pglite.mjs
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const moduleName = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
+const { PGlite } = await import(moduleName);
+const db = new PGlite();
+const papka = new URL('../migrations/', import.meta.url);
+const sql = async (f) => (await readFile(new URL(f, papka), 'utf8')).replace(/\r\n/g, '\n');
+const q = async (s, p) => (await db.query(s, p)).rows;
+const r = async (s, p) => (await q(s, p))[0]?.r;
+const NOM = '20270220120000_t2_bitta_akkaunt_v1';
+let ok = 0; const t = (c, n) => { assert.ok(c, n); ok++; console.log('OK  ', n); };
+const slice = (src, head, tail) => { const a = src.indexOf(head); assert.ok(a >= 0, head); const b = src.indexOf(tail, a + head.length); assert.ok(b >= 0, tail); return src.slice(a, b + tail.length); };
+const op = () => r('select gen_random_uuid()::text as r');
+const fayllar = (await readdir(papka)).filter((f) => f.endsWith('.sql') && !/rollback|acceptance/.test(f)).sort();
+const jadval = async (nom) => { for (const f of fayllar) { const m = (await sql(f)).match(new RegExp(`create table (?:if not exists )?public\\.${nom}\\s*\\([\\s\\S]*?\\)\\s*;`, 'i')); if (m) return m[0]; } throw new Error(nom); };
+const ADMIN = 900, tel = (n) => '+99890' + String(1000000 + n), xesh = (c) => c.repeat(64);
+
+try {
+  await db.exec(`create role service_role; create role anon; create role authenticated;
+    create table public.t2_foydalanuvchi (id bigint primary key, login text unique, email text, ism text, holat text not null default 'faol' check (holat in ('faol', 'bekor', 'birlashtirildi')), yaratildi timestamptz not null default now(),
+      parol_hash text, google_sub text unique, email_tasdiqlandi_at timestamptz, telefon text, telefon_e164 text, telefon_manba text, telefon_tasdiqlangan boolean not null default false, birlashgan_id bigint, sessiya_bekor_dan timestamptz,
+      constraint t2_foydalanuvchi_telefon_manba_chk check (telefon_manba is null or telefon_manba in ('admin', 'telegram')),
+      constraint t2_foydalanuvchi_telefon_e164_chk check (telefon_e164 is null or telefon_e164 ~ '^\\+998[2-9][0-9]{8}$'));
+    create unique index t2_foydalanuvchi_telefon_e164_uq on public.t2_foydalanuvchi (telefon_e164) where telefon_e164 is not null;
+    create table public.t2_kompaniya (id bigint primary key, nom text not null, turi text not null default 'tashkilot', shaxsiy_egasi_id bigint unique);
+    create table public.t2_azolik (id bigint generated always as identity primary key, foydalanuvchi_id bigint not null references public.t2_foydalanuvchi(id), kompaniya_id bigint not null references public.t2_kompaniya(id),
+      rol text not null default 'boss', holat text not null default 'faol' check (holat in ('faol', 'bekor')), ruxsat_versiya integer default 0, unique (foydalanuvchi_id, kompaniya_id));
+    create table public.t2_token_sozlama (id int primary key, royxat_bonus_token numeric default 0); insert into public.t2_token_sozlama values (1, 1000);
+    create table public.t2_token_harakat (id bigint generated always as identity primary key, kompaniya_id bigint not null, foydalanuvchi_id bigint, miqdor numeric(14,2) not null check (miqdor <> 0), tur text not null, amal text,
+      birlik_soni numeric(14,2), izoh text, meta jsonb default '{}', operation_id uuid not null unique, bogliq_operation_id uuid, yaratildi timestamptz not null default now());
+    create function public.t2_token_balans(p bigint) returns numeric language sql as 'select coalesce(sum(miqdor), 0) from public.t2_token_harakat where kompaniya_id = p';
+    create function public.t2_audit_yoz(a bigint, b text, c text, d bigint, e text, f text, g text) returns void language sql as 'select 1';
+    create table public.sinov_audit (actor bigint, amal text, izoh text);
+    create function public._t2_profil_audit(a bigint, b text, c text) returns void language sql as 'insert into public.sinov_audit values (a, b, c)';
+    create function public.t2_platforma_superadmin(p bigint) returns boolean language sql stable as 'select p = ${ADMIN}';
+    create table public.t2_onboarding_command_log (operation_id uuid primary key, actor_id bigint not null, command text not null, natija jsonb not null, created_at timestamptz not null default now());
+    create table public.t2_kirish_nonce (id bigint generated always as identity primary key, nonce_xesh text unique, brauzer_xesh text, belgi text, ip_belgi text, tugaydi timestamptz, maqsad text, actor_id bigint,
+      holat text not null default 'kutmoqda', telefon_e164 text, telegram_user_id bigint, xato_urinish int not null default 0, sorov_soni int not null default 0, ishlatildi_at timestamptz);
+    create function public._t2_kompaniya_yarat_asosiy(a bigint, nom text, inn text, tel text) returns jsonb language sql as $q$ select '{}'::jsonb $q$;
+    create table public.t2_yb_yuk (id bigint primary key, yaratuvchi_id bigint not null);
+    create table public.t2_kadr_mustaqil (id bigint primary key, foydalanuvchi_id bigint);
+    create table public.t2_loyiha (id bigint primary key); create table public.t2_obyekt (id bigint primary key); create table public.t2_tr_mashina (id bigint primary key); create table public.t2_tr_reys (id bigint primary key);
+    create table public.t2_yonalish (kalit text primary key); insert into public.t2_yonalish values ('beton'), ('gisht');
+    create table public.t2_obuna_reja (kod text primary key); insert into public.t2_obuna_reja values ('r1');`);
+  // Haqiqiy jadvallar (migratsiya matnidan) - cheklov va noyobliklar prod bilan bir xil
+  for (const n of ['t2_ozi_royxat_log', 't2_telegram_ulanish', 't2_bildirishnoma_qurilma', 't2_yb_tashuvchi', 't2_yb_mashina', 't2_yb_haydovchi', 't2_yb_taklif', 't2_yb_bron', 't2_yb_baho', 't2_yb_haydovchi_hujjat',
+    't2_reyting_baho', 't2_bz_profil', 't2_bz_elon', 't2_tr_haydovchi', 't2_shaxs_yonalish', 't2_mutaxassis_profil', 't2_obuna_faol', 't2_obuna_oyna']) await db.exec(await jadval(n));
+  await db.exec(`alter table public.t2_yb_bron add column haydovchi_id bigint references public.t2_foydalanuvchi(id);
+    create unique index on public.t2_telegram_ulanish (telegram_user_id) where holat = 'faol'; create unique index on public.t2_telegram_ulanish (foydalanuvchi_id) where holat = 'faol';`);
+  // Haqiqiy funksiyalar
+  await db.exec(slice(await sql('20261110200000_t2_profil_xavfsizlik_v1.sql'), 'create or replace function public._t2_hisob_oxirgi(', 'end $$;'));
+  const em = await sql('20261217200000_t2_kirish_emailsiz_v1.sql');
+  for (const f of ['public.t2_telefon_norm_v1(', 'public._t2_kirish_niqob_v1(']) { const a = em.indexOf('create or replace function ' + f); const d = em.slice(a).match(/as (\$\w*\$)/)[1]; const b = em.indexOf(d, a); await db.exec(em.slice(a, em.indexOf(d, b + d.length) + d.length) + ';'); }
+  const yag = await sql('20261218600000_t2_yagona_akkaunt_v1.sql');
+  await db.exec(slice(yag, 'create table if not exists public.t2_kirish_usul', 'for each row execute function public._t2_usul_trg_tg_v1();'));
+  const kv = await sql('20270204001100_t2_token_kvitansiya_v1.sql');
+  await db.exec(slice(kv, 'create table if not exists public.t2_token_sinov_bonus_hisob', 'execute function public._t2_token_sinov_bonus_bir_marta_trg();'));
+  await db.exec(slice(await sql('20261105310000_t2_token_narx_v2_tolov.sql'), 'create or replace function public._t2_sinov_bonus(', 'end $$;'));
+  await db.exec(slice(await sql('20261105270000_t2_pto_tijorat_v1.sql'), 'create or replace function public.t2_token_toldir_v1(', 'end $$;'));
+  await db.exec(await sql('20270212004950_t2_sinov_bonus_himoya_v1.sql'));
+
+  const ODAM = [[1, 'ali', 'Ali Valiyev'], [2, 'ali2', 'ВАЛИЕВ АЛИ'], [3, 'vali', 'Vali Karimov'], [4, 'gani', 'Gani Sodiqov'], [5, 'soli', 'Soli Toshev'], [6, 'begona', 'Begona Odam'], [7, 'yangi', 'Yangi Mehmon'], [8, 'blok', 'Blok Odam'], [ADMIN, 'admin', 'Platforma']];
+  for (const [id, login, ism] of ODAM) await db.query("insert into public.t2_foydalanuvchi (id, login, ism, parol_hash, yaratildi) values ($1, $2, $3, 'x', now() - interval '10 days')", [id, login, ism]);
+  await db.query("update public.t2_foydalanuvchi set holat = 'bekor' where id = 8");
+  await db.exec(`insert into public.t2_kompaniya (id, nom) values (101, 'A'), (102, 'B'), (103, 'C');`);
+  // Migratsiyadan OLDIN bor tasdiqlangan telefon ham izga tushadi
+  await db.query("update public.t2_foydalanuvchi set telefon_e164 = $1, telefon = $1, telefon_manba = 'telegram', telefon_tasdiqlangan = true where id = 3", [tel(3)]);
+
+  // Hujjatdagi egasi uchun faqat-o'qish SQL: migratsiyadan OLDIN ishlaydi va hech narsa yozmaydi
+  const hujjat = (await readFile(new URL('../../docs/BITTA_AKKAUNT.md', import.meta.url), 'utf8')).replace(/\r\n/g, '\n').match(/```sql\n([\s\S]*?)```/)[1];
+  await db.query("update public.t2_foydalanuvchi set telefon = $1 where id = 4", [tel(3).replace('+998', '+998 ')]);
+  const dub = (await db.exec(hujjat)).flatMap((x) => x.rows ?? []);
+  t(dub.length === 1 && dub[0].belgi === 'telefon' && dub[0].akkauntlar.map(Number).join() === '3,4' && !JSON.stringify(dub).includes('99890'), 'hujjatdagi SQL mavjud dublikatni topadi, raqamni chiqarmaydi');
+  await db.exec('update public.t2_foydalanuvchi set telefon = null where id = 4');
+
+  await db.exec(await sql(`${NOM}.sql`)); await db.exec(await sql(`${NOM}.sql`));
+  t(true, 'migratsiya ikki marta qo\'llanadi (idempotent)');
+  await db.exec(await sql(`${NOM}.acceptance.sql`)); t(true, 'acceptance (faqat o\'qish)');
+  t(Number(await r('select count(*) as r from public.t2_akkaunt_telefon_izi')) === 1 && !JSON.stringify(await q('select * from public.t2_akkaunt_telefon_izi')).includes('99890'), 'mavjud tasdiqlangan telefon izga tushdi, raqamning o\'zi saqlanmaydi (xesh)');
+
+  // ── 1. Band telefon ──
+  const boshla = async (u, p, ip = 'ip-' + u) => r('select public.t2_telefon_gateway_boshla_v1($1, $2, $3, $4::uuid) as r', [u, p, ip, await op()]);
+  const band = await boshla(6, tel(3)), bosh = await boshla(7, tel(500));
+  const shakl = (x) => JSON.stringify({ ...x, log_id: 0 });
+  t(band.ok && shakl(band) === shakl(bosh), 'begona raqam yozganda javob bo\'sh raqamniki bilan AYNAN bir xil - raqam ro\'yxatda borligi bilinmaydi');
+  await r("select public.t2_telefon_gateway_yozuv_v1($1, 'yuborildi', 'rq', null) as r", [band.log_id]);
+  const td = await r('select public.t2_telefon_gateway_tasdiqla_v1(6, $1) as r', [band.log_id]);
+  t(td.ok === false && td.code === 'TELEFON_BAND' && Object.keys(td).length === 2, 'egalik isbotlangach: TELEFON_BAND, lekin kimniki ekani aytilmaydi');
+  t((await r('select telefon_e164 as r from public.t2_foydalanuvchi where id = 6')) === null, 'ikkinchi akkauntga band telefon yozilmadi');
+  t(Number(await r("select count(*) as r from public.t2_akkaunt_signal where tur = 'telefon_toqnash' and a_id = 3 and b_id = 6")) === 1, 'to\'qnashuv superadmin ko\'rigiga belgi bo\'ldi');
+  await db.query("insert into public.t2_kirish_nonce (nonce_xesh, brauzer_xesh, tugaydi, maqsad, actor_id, holat, telefon_e164, telegram_user_id) values ($1, $2, now() + interval '5 min', 'dokaz', 7, 'tasdiqlandi', $3, 77)", [xesh('a'), xesh('b'), tel(3)]);
+  t((await r('select public.t2_telefon_telegram_tasdiqla_v1(7, $1, $2) as r', [xesh('a'), xesh('b')])).code === 'TELEFON_BAND', 'Telegram kontakt yo\'li ham band telefonni rad etadi');
+  await db.query("update public.t2_foydalanuvchi set login = $1 where id = 5", [tel(55)]);
+  const b5 = await boshla(7, tel(55)); await r("select public.t2_telefon_gateway_yozuv_v1($1, 'yuborildi', 'rq2', null) as r", [b5.log_id]);
+  t((await r('select public.t2_telefon_gateway_tasdiqla_v1(7, $1) as r', [b5.log_id])).code === 'TELEFON_BAND', 'usul uzilgan bo\'lsa ham login sifatida turgan raqam ikkinchi akkauntga berilmaydi');
+  await assert.rejects(db.query("update public.t2_foydalanuvchi set telefon_e164 = $1 where id = 4", [tel(3)]), /telefon_e164_uq/); ok++;
+  const toza = await boshla(7, tel(501)); await r("select public.t2_telefon_gateway_yozuv_v1($1, 'yuborildi', 'rq3', null) as r", [toza.log_id]);
+  t((await r('select public.t2_telefon_gateway_tasdiqla_v1(7, $1) as r', [toza.log_id])).ok === true, 'bo\'sh raqam odatdagidek tasdiqlanadi');
+
+  // ── 2. Umumiy qurilma va ko'p kompaniya - qonuniy ──
+  const royxat = async (a = ADMIN) => r('select public.t2_akkaunt_shubha_royxat_v1($1, 100) as r', [a]);
+  const juft = (x, a, b) => x.qatorlar.find((k) => k.a.id === a && k.b.id === b);
+  await db.exec('delete from public.t2_akkaunt_signal');
+  const TOK = 'umumiy-telefon-tokeni-0001';
+  for (const u of [3, 4, 5]) await db.query(`insert into public.t2_bildirishnoma_qurilma (foydalanuvchi_id, platforma, token) values ($1, 'android', $2) on conflict (token) do update set foydalanuvchi_id = excluded.foydalanuvchi_id`, [u, TOK]);
+  t(Number(await r('select count(*) as r from public.t2_akkaunt_qurilma_izi')) === 3 && !JSON.stringify(await q('select * from public.t2_akkaunt_qurilma_izi')).includes('umumiy'), 'uch ishchi bitta telefonda: hammasi ro\'yxatdan o\'tdi (to\'siq yo\'q), iz - faqat xesh');
+  t((await royxat()).jami === 0, 'umumiy qurilmaning o\'zi shubha emas');
+  await db.exec(`insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (4, 101, 'usta'), (4, 102, 'usta'), (4, 103, 'boss')`);
+  t((await r('select public.t2_asosiy_akkaunt_v1(4) as r')).asosiy === true && (await royxat()).jami === 0, 'bir odam uch kompaniyada: bitta akkaunt, asosiy, shubha yo\'q');
+  t((await r('select public.t2_asosiy_akkaunt_v1(4) as r')).telefon_tasdiqlangan === false, 'telefon tasdiqlanmagan eski akkaunt ham ASOSIY bo\'lib qoladi (majburiylik sukutda o\'chiq)');
+
+  // ── 3. Shubhali juftlik belgilari ──
+  await db.query(`insert into public.t2_bildirishnoma_qurilma (foydalanuvchi_id, platforma, token) values (1, 'android', 'ali-telefoni-tokeni-000001')`);
+  await db.query(`update public.t2_bildirishnoma_qurilma set foydalanuvchi_id = 2 where token = 'ali-telefoni-tokeni-000001'`);
+  let R = await royxat();
+  t(R.jami === 1 && juft(R, 1, 2).belgilar.join() === 'qurilma_ism' && juft(R, 1, 2).kuch === 'orta', 'bir qurilma + o\'xshash ism (lotin/kirill, tartib farqli) - ko\'rikka tushadi');
+  await db.exec(`insert into public.t2_telegram_ulanish (foydalanuvchi_id, telegram_user_id, chat_id, holat, uzildi_at) values (1, 555, 555, 'uzildi', now()), (2, 555, 555, 'faol', null);
+    insert into public.t2_yb_haydovchi_hujjat (foydalanuvchi_id, guvohnoma_raqam) values (1, 'AF 0099887'), (2, 'af0099887');`);
+  R = await royxat();
+  t(juft(R, 1, 2).belgilar.join() === 'guvohnoma,qurilma_ism,telegram' && juft(R, 1, 2).kuch === 'kuchli', 'bir Telegram (uzilgani ham) va bir guvohnoma - kuchli belgi');
+  t(!/0099887|ali-telefoni|"555"|:555/i.test(JSON.stringify(R)), 'hisobotda guvohnoma raqami, qurilma va Telegram id yo\'q');
+  await assert.rejects(royxat(6), /SUPERADMIN_KERAK/); ok++;
+  t(true, 'superadmin bo\'lmagan odam ro\'yxatni ko\'ra olmaydi');
+  const boshqa = async (a, x, y, s = 'aka-uka, ko\'rib chiqildi') => r('select public.t2_akkaunt_boshqa_odam_v1($1, $2, $3, $4, $5::uuid) as r', [a, x, y, s, await op()]);
+  t((await boshqa(6, 1, 2)).code === 'SUPERADMIN_KERAK' && (await boshqa(ADMIN, 1, 2, ' ')).code === 'SABAB_KERAK', '«boshqa odam»: faqat superadmin, sabab majburiy');
+  t((await boshqa(ADMIN, 2, 1)).ok && (await royxat()).jami === 0, '«boshqa odam» belgilangach juftlik ro\'yxatdan chiqadi');
+  await db.exec(`insert into public.t2_akkaunt_signal (tur, a_id, b_id) values ('telefon_toqnash', 1, 2)`);
+  t((await royxat()).jami === 1, 'YANGI belgi chiqsa juftlik qayta ko\'rinadi');
+
+  // ── 4. Birlashtirish ──
+  await db.exec(`insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (1, 101, 'usta'), (2, 101, 'boss'), (2, 102, 'pto');
+    insert into public.t2_yb_yuk values (1, 3), (2, 3), (3, 1);
+    insert into public.t2_yb_tashuvchi (foydalanuvchi_id, tur, ism, bekor_soni) values (1, 'yakka', 'Ali', 1), (2, 'yakka', 'Ali', 4);
+    insert into public.t2_yb_mashina (tashuvchi_id, davlat_raqami) values (1, '01A111AA'), (2, '01A111AA'), (2, '01B222BB');
+    insert into public.t2_yb_taklif (yuk_id, tashuvchi_id, mashina_id, kimdan, narx_qqs_siz, holat) values (1, 1, 1, 'tashuvchi', 100, 'qabul'), (2, 2, 3, 'tashuvchi', 100, 'qabul'), (3, 2, 2, 'tashuvchi', 100, 'qabul');
+    insert into public.t2_yb_bron (yuk_id, taklif_id, tashuvchi_id, mashina_id, narx_qqs_siz, qqs_foiz, tolov_shakli, qabul_kod, holat) values (1, 1, 1, 1, 100, 12, 'naqd', '1111', 'yopildi'), (2, 2, 2, 3, 100, 12, 'naqd', '2222', 'yopildi'), (3, 3, 2, 2, 100, 12, 'naqd', '3333', 'yopildi');
+    insert into public.t2_yb_baho (bron_id, kimdan_turi, kimdan_id, ball) values (1, 'ega', 3, 5), (2, 'ega', 3, 1), (3, 'ega', 1, 5);
+    update public.t2_yb_tashuvchi set reyting_ortacha = 5, reyting_soni = 1 where id = 1; update public.t2_yb_tashuvchi set reyting_ortacha = 3, reyting_soni = 2 where id = 2;
+    insert into public.t2_reyting_baho (tur, bitim_id, kimdan_id, kimga_id, ball) values ('bozor', 1, 3, 2, 2), ('bozor', 2, 1, 2, 5), ('bozor', 3, 2, 3, 4);
+    insert into public.t2_bz_profil (foydalanuvchi_id, nom) values (2, 'Ali do''kon'); insert into public.t2_bz_elon (sotuvchi_id, tur, sarlavha, birlik) values (2, 'tovar', 'Sement M400', 'kg');
+    insert into public.t2_shaxs_yonalish (foydalanuvchi_id, yonalish) values (1, 'beton'), (2, 'beton'), (2, 'gisht');
+    insert into public.t2_kadr_mustaqil values (1, 2); insert into public.t2_token_sinov_bonus_hisob (foydalanuvchi_id, kompaniya_id) values (2, 102);
+    insert into public.t2_token_harakat (kompaniya_id, foydalanuvchi_id, miqdor, tur, operation_id) values (102, 2, 700, 'toldirish', gen_random_uuid());`);
+  await db.query("update public.t2_foydalanuvchi set telefon_e164 = $1, telefon = $1, telefon_manba = 'telegram', telefon_tasdiqlangan = true, email = 'ali2@sinov.test' where id = 2", [tel(2)]);
+  const JADVALLAR = ['t2_foydalanuvchi', 't2_azolik', 't2_yb_tashuvchi', 't2_yb_mashina', 't2_yb_taklif', 't2_yb_bron', 't2_yb_baho', 't2_reyting_baho', 't2_bz_profil', 't2_bz_elon', 't2_shaxs_yonalish', 't2_kadr_mustaqil', 't2_token_sinov_bonus_hisob', 't2_telegram_ulanish', 't2_yb_haydovchi_hujjat', 't2_token_harakat', 't2_kirish_usul'];
+  const tartib = (d) => Object.fromEntries(Object.keys(d).sort().map((k) => [k, d[k]]));
+  const surat = async () => { const o = {}; for (const j of JADVALLAR) o[j] = (await q(`select to_jsonb(x) as d from public.${j} x`)).map((x) => tartib(x.d)); return o; };
+  const solishtir = (o, tashla = []) => Object.fromEntries(Object.entries(o).map(([j, l]) => [j, l.map((d) => JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k]) => !tashla.includes(k))))).sort()]));
+  const birl = async (a, x, y, dry, s = 'bir odam: Telegram va guvohnoma bir xil', o) => r('select public.t2_akkaunt_birlashtir_v1($1, $2, $3, $4, $5, $6::uuid) as r', [a, x, y, s, dry, o ?? await op()]);
+  const oldin = await surat();
+  t((await birl(6, 1, 2, false)).code === 'SUPERADMIN_KERAK' && (await birl(null, 1, 2, false)).code === 'SUPERADMIN_KERAK' && (await birl(1, 1, 2, true)).code === 'SUPERADMIN_KERAK', 'superadmin bo\'lmagan (akkaunt egasining o\'zi ham) birlashtira olmaydi');
+  t((await birl(ADMIN, 1, 2, false, '')).code === 'SABAB_KERAK' && (await birl(ADMIN, 1, 1, false)).code === 'JUFTLIK_NOTOGRI' && (await birl(ADMIN, 1, 8, false)).code === 'HISOB_FAOL_EMAS' && (await birl(ADMIN, 1, ADMIN, false)).code === 'SUPERADMIN_HISOB', 'sabab, juftlik, bloklangan va superadmin akkaunt himoyasi');
+  const quruq = await birl(ADMIN, 1, 2, null);
+  t(quruq.ok && quruq.dry_run === true && quruq.birlashtirish_id === null, 'dry_run ko\'rsatilmasa - sinov deb olinadi');
+  assert.deepEqual(solishtir(await surat()), solishtir(oldin)); ok++;
+  t(Number(await r('select count(*) as r from public.t2_akkaunt_birlashtirish')) === 0 && Number(await r('select count(*) as r from public.t2_akkaunt_birlashtirish_jurnal')) === 0, 'sinov rejimi bazada HECH QANDAY iz qoldirmadi');
+  const opB = await op(), n = await birl(ADMIN, 1, 2, false, undefined, opB), bid = n.birlashtirish_id;
+  const toz = (x) => { const y = { ...x }; for (const k of ['dry_run', 'birlashtirish_id', 'qaytarish_muddati']) delete y[k]; return y; };
+  assert.deepEqual(toz(n), toz(quruq)); ok++;
+  t(n.ok && n.dry_run === false && bid > 0, 'haqiqiy natija sinovda ko\'rsatilgani bilan bir xil');
+  t((await birl(ADMIN, 1, 2, false, undefined, opB)).takror === true && (await birl(ADMIN, 1, 3, false, undefined, opB)).code === 'OPERATION_CONFLICT', 'bir operatsiya ikki marta bajarilmaydi');
+  t(n.rol_farqi.length === 1 && n.rol_farqi[0].qoldi === 'usta' && (await r('select rol as r from public.t2_azolik where foydalanuvchi_id = 1 and kompaniya_id = 101')) === 'usta', 'bir kompaniyada ikki rol: asosiyniki qoldi (huquq oshmadi), farq ko\'rsatildi');
+  t((await r("select rol as r from public.t2_azolik where foydalanuvchi_id = 1 and kompaniya_id = 102 and holat = 'faol'")) === 'pto', 'ikkinchi kompaniya a\'zoligi o\'z roli bilan ko\'chdi');
+  const T1 = (await q('select * from public.t2_yb_tashuvchi where id = 1'))[0], T2 = (await q('select * from public.t2_yb_tashuvchi where id = 2'))[0];
+  t(Number(T1.reyting_soni) === 2 && Number(T1.reyting_ortacha) === 3 && T1.bekor_soni === 5 && T2.holat === 'bloklangan', 'yomon baho va bekor tarixi yo\'qolmadi: 5 va 1 → 3.00, o\'ziga qo\'ygan baho hisobdan chiqdi');
+  t(n.ozini_baholagan === 2 && Number(await r('select count(*) as r from public.t2_reyting_baho where kimga_id = 1')) === 1 && Number(await r('select count(*) as r from public.t2_reyting_baho where kimdan_id = 1')) === 1, 'bozor baholari ko\'chdi, ikki akkaunt orasidagi baho olindi (jurnalda)');
+  t(Number(await r('select count(*) as r from public.t2_yb_bron where tashuvchi_id = 1')) === 3 && Number(await r('select sotuvchi_id as r from public.t2_bz_elon')) === 1 && Number(await r('select foydalanuvchi_id as r from public.t2_kadr_mustaqil')) === 1, 'reys tarixi, e\'lon va kadr bog\'i ko\'chdi');
+  t(Number(await r('select count(*) as r from public.t2_token_sinov_bonus_hisob where foydalanuvchi_id = 1')) === 1, 'bepul bonus olingani ko\'chdi - ikkinchi marta olinmaydi');
+  t(Number(await r('select sum(miqdor) as r from public.t2_token_harakat where kompaniya_id = 102')) === 700 && Number(await r('select foydalanuvchi_id as r from public.t2_token_harakat')) === 2, 'token puli kompaniyada qoldi, yozuv muallifi o\'zgarmadi');
+  const U = (await q('select * from public.t2_foydalanuvchi where id in (1, 2) order by id'));
+  t(U[0].telefon_e164 === tel(2) && U[0].telefon_tasdiqlangan && U[1].telefon_e164 === null && U[1].holat === 'birlashtirildi' && Number(U[1].birlashgan_id) === 1 && U[1].sessiya_bekor_dan, 'telefon asosiyga o\'tdi, ikkinchi akkaunt yopildi, sessiyalari bekor');
+  t(Number(await r("select count(*) as r from public.t2_kirish_usul where foydalanuvchi_id = 1 and tashqi_id in ('ali', 'ali2', 'ali2@sinov.test', '555', $1)", [tel(2)])) === 5, 'ikkala akkauntning kirish usullari asosiyda');
+  const jur = await q('select * from public.t2_akkaunt_birlashtirish_jurnal where birlashtirish_id = $1', [bid]);
+  t(jur.length === n.jurnal_soni && jur.filter((x) => x.amal === 'olindi').every((x) => x.eski.ball) && Number(await r("select count(*) as r from public.sinov_audit where amal = 'akkaunt_birlashtir'")) === 1, `har o'zgarish jurnalda (${jur.length} ta), audit yozildi`);
+  const A2 = await r('select public.t2_asosiy_akkaunt_v1(2) as r');
+  t(A2.asosiy === false && A2.sabab === 'birlashtirilgan' && Number(A2.asosiy_id) === 1 && (await r('select public._t2_asosiy_akkauntmi_v1(1) as r')) === true && (await r('select public._t2_asosiy_akkauntmi_v1(12345) as r')) === false, 't2_asosiy_akkaunt_v1: birlashtirilgan - asosiy emas, asosiysini ko\'rsatadi');
+  R = await royxat(); t(R.jami === 0 && R.birlashtirilgan[0].qaytarish_mumkin === true, 'juftlik ro\'yxatdan chiqdi, qaytarish mumkinligi ko\'rinadi');
+
+  // ── 5. Qaytarish ──
+  const qayt = async (a, id, s = 'xato birlashtirilgan', o) => r('select public.t2_akkaunt_birlashtir_qaytar_v1($1, $2, $3, $4::uuid) as r', [a, id, s, o ?? await op()]);
+  t((await qayt(1, bid)).code === 'SUPERADMIN_KERAK' && (await qayt(ADMIN, 9999)).code === 'TOPILMADI', 'qaytarish ham faqat superadminga');
+  await db.query("update public.t2_akkaunt_birlashtirish set qaytarish_muddati = now() - interval '1 day' where id = $1", [bid]);
+  t((await qayt(ADMIN, bid)).code === 'MUDDATI_OTGAN', 'muddat o\'tgach qaytarilmaydi');
+  await db.query("update public.t2_akkaunt_birlashtirish set qaytarish_muddati = now() + interval '1 day' where id = $1", [bid]);
+  const opQ = await op(), qr = await qayt(ADMIN, bid, undefined, opQ);
+  t(qr.ok && qr.qaytarildi === jur.length && Object.keys(qr.otkazildi).length === 0, `hamma yozuv qaytarildi ${JSON.stringify(qr)}`);
+  t((await qayt(ADMIN, bid, undefined, opQ)).takror === true && (await qayt(ADMIN, bid)).code === 'HOLAT_NOTOGRI', 'qaytarish takrori xavfsiz');
+  // id: kirish usuli va olingan baho qayta yoziladi; ulangan_at - telefon usuli trigger bilan qayta ulanadi; reyting_ortacha alohida tekshiriladi (sintetik boshlang'ich)
+  const FARQ = ['sessiya_bekor_dan', 'ruxsat_versiya', 'ulangan_at', 'reyting_ortacha'];
+  const usulsiz = (o) => ({ ...solishtir(o, FARQ), t2_kirish_usul: o.t2_kirish_usul.map((x) => [x.foydalanuvchi_id, x.tur, x.tashqi_id, x.manba, x.tasdiqlangan].join('|')).sort() });
+  assert.deepEqual(usulsiz(await surat()), usulsiz(oldin)); ok++; t(true, 'qaytarishdan keyin 17 jadval birlashtirishdan OLDINGI holatda');
+  t(Number(await r('select reyting_ortacha as r from public.t2_yb_tashuvchi where id = 2')) === 3, 'reyting ham qaytdi');
+  // Keyingi o'zgarish ustiga yozilmaydi
+  const n2 = await birl(ADMIN, 1, 2, false);
+  await db.exec("update public.t2_azolik set holat = 'bekor' where foydalanuvchi_id = 1 and kompaniya_id = 102; update public.t2_kadr_mustaqil set foydalanuvchi_id = 4");
+  const q2 = await qayt(ADMIN, n2.birlashtirish_id);
+  t(q2.ok && q2.otkazildi.t2_kadr_mustaqil === 1 && Number(await r('select foydalanuvchi_id as r from public.t2_kadr_mustaqil')) === 4, 'birlashtirishdan keyin o\'zgargan qatorga tegilmaydi, soni aytiladi');
+
+  // ── 6. Raqamni bo'shatib boshqa akkauntga o'tkazish (yomon bahodan qochish) ko'rinadi ──
+  await db.exec("update public.t2_foydalanuvchi set telefon_e164 = null, telefon = null, telefon_manba = null, telefon_tasdiqlangan = false where id = 3");
+  await db.query("update public.t2_foydalanuvchi set telefon_e164 = $1, telefon = $1, telefon_manba = 'telegram', telefon_tasdiqlangan = true where id = 4", [tel(3)]);
+  t(juft(await royxat(), 3, 4)?.belgilar.includes('telefon_izi') && (await r('select public.t2_asosiy_akkaunt_v1(4) as r')).shubhali === true, 'uzilgan raqam boshqa akkauntda paydo bo\'lsa - kuchli belgi');
+  // ── 7. Majburiylik yoqilsa: faqat KEYIN ochilgan akkaunt ──
+  await db.exec("update public.t2_akkaunt_sozlama set telefon_majburiy_dan = now() - interval '1 day'; insert into public.t2_foydalanuvchi (id, login, ism) values (20, 'telefonsiz', 'Yangi')");
+  t((await r('select public.t2_asosiy_akkaunt_v1(20) as r')).sabab === 'telefon_kerak' && (await r('select public.t2_asosiy_akkaunt_v1(5) as r')).asosiy === true, 'majburiylik yoqilsa: yangi telefonsiz akkaunt asosiy emas, eskilarga tegmaydi');
+
+  await assert.rejects(db.exec('set role authenticated; select public.t2_akkaunt_shubha_royxat_v1(900, 1)'), /permission denied/); await db.exec('reset role'); ok++;
+
+  // ── 8. Rollback ──
+  await db.exec("update public.t2_akkaunt_birlashtirish set holat = 'bajarildi', qaytarish_muddati = now() + interval '1 day' where id = " + bid);
+  const rb = await sql(`${NOM}.rollback.sql`);
+  await assert.rejects(db.exec(rb), /ROLLBACK TOXTADI/); ok++; await db.exec('rollback').catch(() => undefined);
+  await db.exec("update public.t2_akkaunt_birlashtirish set holat = 'qaytarildi'"); await db.exec(rb);
+  t((await r("select count(*)::int as r from pg_class where relname like 't2_akkaunt_%'")) === 0 && (await r("select count(*)::int as r from pg_proc where proname like '%t2_akkaunt_%' or proname like '%asosiy_akkaunt%'")) === 0, 'rollback: jadval va funksiyalar toza');
+  t((await boshla(7, tel(3), 'ipx')).code === 'TELEFON_BAND', 'rollback: oldingi telefon funksiyasi tiklandi');
+  await db.exec(await sql(`${NOM}.sql`)); t(true, 'rollbackdan keyin qayta qo\'llanadi');
+  console.log(`\n${ok} tekshiruv o'tdi`);
+} finally { await db.close(); }

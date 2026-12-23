@@ -37,6 +37,8 @@ const OQISH: Record<string, string> = {
   kamchilik_sozlama: 't2_kamchilik_sozlama_ol_v1',
   /* 15.12: «Shubhali ro'yxatlar» — sinov bonusi himoyasi: takroriy IP / telefon_band akkauntlar + sozlamalar (faqat superadmin, bazada tekshiriladi). */
   sinov_shubhali: 't2_token_sinov_shubhali_royxat_v1',
+  /* Bitta odam = bitta akkaunt: shubhali juftliklar (faqat o'qish; superadmin bazada tekshiriladi). docs/BITTA_AKKAUNT.md */
+  akkaunt_juftlik: 't2_akkaunt_shubha_royxat_v1',
   /* Huquqiy rozilik daftari: jami/to'liq/yo'q statistikasi va har foydalanuvchining hujjat versiyasi + vaqti (20270212004975). */
   rozilik: 't2_boshqaruv_rozilik_v1',
   /* 15.12: B2B schetlar va bizning rekvizitlar — (faqat superadmin, bazada tekshiriladi). */
@@ -63,6 +65,10 @@ const YOZISH: Record<string, string> = {
   /* Sinov bonusini bekor qilish / berish (mavjud daftar funksiyalari + audit) va himoya sozlamalari. */
   sinov_amal: 't2_token_sinov_amal_v1',
   sinov_sozlama_saqla: 't2_token_sinov_sozlama_saqla_v1',
+  /* Shubhali juftlik qarori: birlashtirish (dry_run — sinov), «boshqa odam» belgisi, muddat ichida qaytarish. */
+  akkaunt_birlashtir: 't2_akkaunt_birlashtir_v1',
+  akkaunt_boshqa_odam: 't2_akkaunt_boshqa_odam_v1',
+  akkaunt_birlashtir_qaytar: 't2_akkaunt_birlashtir_qaytar_v1',
   /* Schet: to'landi (token kredit — mavjud t2_token_toldir_v1) yoki bekor; bizning rekvizitlar. */
   schet_holat: 't2_token_schet_holat_v1',
   rekvizit_saqla: 't2_token_rekvizit_saqla_v1',
@@ -138,6 +144,18 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
     case 'sinov_sozlama_saqla':
       if (!/^[a-z_]{3,40}$/.test(String(so.kalit ?? '')) || !Number.isFinite(Number(so.qiymat)) || !UUID.test(String(so.operation_id ?? ''))) return 'kalit, qiymat va operation_id (uuid) kerak';
       return { p_kalit: String(so.kalit), p_qiymat: Number(so.qiymat), p_operation_id: String(so.operation_id) };
+    case 'akkaunt_birlashtir':
+      if (!sonmi(so.asosiy_id) || !sonmi(so.ikkinchi_id) || Number(so.asosiy_id) === Number(so.ikkinchi_id) || String(so.sabab ?? '').trim().length < 3 || !UUID.test(String(so.operation_id ?? ''))) {
+        return 'asosiy_id, ikkinchi_id (har xil), sabab (kamida 3 belgi) va operation_id (uuid) kerak';
+      }
+      // Faqat aniq `false` haqiqiy birlashtirish; qolgan hamma holat — sinov.
+      return { p_asosiy_id: Number(so.asosiy_id), p_ikkinchi_id: Number(so.ikkinchi_id), p_sabab: String(so.sabab).trim().slice(0, 300), p_dry_run: so.dry_run !== false, p_operation_id: String(so.operation_id) };
+    case 'akkaunt_boshqa_odam':
+      if (!sonmi(so.a_id) || !sonmi(so.b_id) || Number(so.a_id) === Number(so.b_id) || String(so.sabab ?? '').trim().length < 3 || !UUID.test(String(so.operation_id ?? ''))) return 'a_id, b_id (har xil), sabab (kamida 3 belgi) va operation_id (uuid) kerak';
+      return { p_a_id: Number(so.a_id), p_b_id: Number(so.b_id), p_sabab: String(so.sabab).trim().slice(0, 300), p_operation_id: String(so.operation_id) };
+    case 'akkaunt_birlashtir_qaytar':
+      if (!sonmi(so.birlashtirish_id) || String(so.sabab ?? '').trim().length < 3 || !UUID.test(String(so.operation_id ?? ''))) return 'birlashtirish_id, sabab (kamida 3 belgi) va operation_id (uuid) kerak';
+      return { p_birlashtirish_id: Number(so.birlashtirish_id), p_sabab: String(so.sabab).trim().slice(0, 300), p_operation_id: String(so.operation_id) };
     case 'schet_holat':
       if (!sonmi(so.schet_id) || !['tolandi', 'bekor'].includes(String(so.qaror)) || !UUID.test(String(so.operation_id ?? ''))) return 'schet_id, qaror (tolandi/bekor) va operation_id (uuid) kerak';
       return { p_schet_id: Number(so.schet_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 300), p_operation_id: String(so.operation_id) };
@@ -253,6 +271,8 @@ async function rpc(env: Env, nom: string, yuk: Record<string, unknown>): Promise
   const text = await r.text();
   if (!r.ok) {
     if (/SUPERADMIN_KERAK/.test(text)) return Response.json({ ok: false, code: 'SUPERADMIN_KERAK', error: 'Bu panel faqat platforma superadmini uchun' }, { status: 403 });
+    // Migratsiya hali qo'llanmagan: ekran «yoqilmagan» deydi (faqat yangi akkaunt bo'limlari; boshqalari eskidek).
+    if (nom.startsWith('t2_akkaunt_') && /PGRST202/.test(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu imkoniyat serverda hali yoqilmagan' }, { status: 503 });
     return Response.json({ ok: false, error: 'Server xatosi' }, { status: 502 });
   }
   let d: unknown = null;
@@ -286,6 +306,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (bolim === 'schetlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
   if (bolim === 'tolovlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
   if (bolim === 'disk') yuk.p_limit = 500;
+  if (bolim === 'akkaunt_juftlik') yuk.p_limit = 100;
   if (bolim === 'rozilik') { yuk.p_limit = 100; yuk.p_qidiruv = q ? q.slice(0, 100) : null; }
   if (bolim === 'manba') { const kun = Number(u.searchParams.get('kun')); yuk.p_kun = Number.isInteger(kun) && kun >= 1 && kun <= 365 ? kun : 30; yuk.p_limit = 50; }
   if (bolim === 'kamchilik') {

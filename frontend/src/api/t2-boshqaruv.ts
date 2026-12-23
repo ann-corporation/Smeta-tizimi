@@ -77,7 +77,7 @@ export const obunalarOl = (n: BObuna): BObunaBerilgan[] => (Array.isArray(n['obu
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali' | 'schetlar' | 'rekvizit' | 'rozilik' | 'obuna' | 'obuna_usd', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali' | 'akkaunt_juftlik' | 'schetlar' | 'rekvizit' | 'rozilik' | 'obuna' | 'obuna_usd', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
@@ -109,6 +109,7 @@ const SHAKL: Partial<Record<Parameters<typeof boshqaruvOqi>[0], (n: unknown) => 
   kamchilik_paket: (n) => n != null,
   kamchilik_sozlama: royxat,
   sinov_shubhali: (n) => obj(n) && royxat(n.qatorlar) && royxat(n.sozlama),
+  akkaunt_juftlik: (n) => obj(n) && Array.isArray(n.qatorlar) && n.qatorlar.every((x) => obj(x) && obj(x.a) && obj(x.b) && royxat(x.belgilar)),
   schetlar: royxat,
   rekvizit: obj,
   rozilik: (n) => obj(n) && royxat(n.hujjatlar) && royxat(n.foydalanuvchilar) && (n.foydalanuvchilar as unknown[]).every((f) => obj(f) && royxat(f.hujjatlar)),
@@ -142,7 +143,22 @@ export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'nar
   } catch { return { ok: false, xabar: 'Tarmoq xatosi' }; }
 }
 
+/** Natijasi ekranda kerak bo'lgan amallar (akkaunt juftligi). Muvaffaqiyat javobi obyekt bo'lmasa — xato (qoida 16). */
+export async function boshqaruvNatija<T = Record<string, unknown>>(amal: 'akkaunt_birlashtir' | 'akkaunt_boshqa_odam' | 'akkaunt_birlashtir_qaytar', so: Record<string, unknown>): Promise<Javob<T>> {
+  try {
+    const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
+    const j: unknown = await r.json();
+    if (!obj(j)) return { ok: false, error: 'Noto‘g‘ri javob' };
+    const kod = typeof j.code === 'string' ? j.code : undefined;
+    if (j.ok !== true) return { ok: false, error: XATO[kod ?? ''] || (typeof j.error === 'string' && j.error) || 'Bajarilmadi', code: kod };
+    if (!obj(j.natija) || j.natija.ok !== true) return { ok: false, error: 'Noto‘g‘ri javob' };
+    return { ok: true, natija: j.natija as T };
+  } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
+}
+
 const XATO: Record<string, string> = {
+  JUFTLIK_NOTOGRI: 'Ikki xil akkauntni tanlang.', HISOB_FAOL_EMAS: 'Akkauntlardan biri bloklangan yoki allaqachon birlashtirilgan.', SUPERADMIN_HISOB: 'Platforma superadmini akkaunti birlashtirilmaydi.',
+  MUDDATI_OTGAN: 'Qaytarish muddati tugagan.', OPERATION_CONFLICT: 'Bu amal boshqa akkauntlar uchun bajarilgan. Sahifani yangilang.', FUNKSIYA_YOQ: 'Bu imkoniyat serverda hali yoqilmagan',
   SUPERADMIN_KERAK: 'Bu amal faqat platforma superadmini uchun.',
   IZOH_MAJBURIY: 'Sababni yozing (audit uchun majburiy).',
   OZINI_BLOKLASH_MUMKIN_EMAS: 'O‘zingizni bloklay olmaysiz.',
