@@ -118,13 +118,34 @@ class NaryadRepository @Inject constructor(private val api: BffApi, private val 
 
 data class NaryadUi(
     val objects: List<uz.anncorp.smeta.core.db.ObyektEntity> = emptyList(), val rows: List<NaryadBrief> = emptyList(), val queued: List<OutboxEntity> = emptyList(),
-    val canReport: Boolean = false, val syncing: Boolean = true, val result: SyncResult? = null, val noCompany: Boolean = false,
+    val canReport: Boolean = false, val syncing: Boolean = true, val result: SyncResult? = null, val noCompany: Boolean = false, val canAccept: Boolean = false,
 )
+
+/** State of the last acceptance attempt for order [naryadId]. */
+data class QabulUi(val naryadId: Long? = null, val busy: Boolean = false, val code: String? = null, val done: Boolean = false, val faktNomalum: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, private val objects: ObjectsRepository, private val ctx: WorkContext) : ViewModel() {
+class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, private val objects: ObjectsRepository, private val ctx: WorkContext, api: BffApi) : ViewModel() {
     private data class Sync(val syncing: Boolean = true, val result: SyncResult? = null)
+    private val qabulApi = NaryadQabul(api)
+    private val qabulOp = QabulOp { UUID.randomUUID().toString() }
+    private val _qabul = MutableStateFlow(QabulUi())
+    val qabul: StateFlow<QabulUi> = _qabul
+
+    /** Runs in the ViewModel scope so closing the sheet or rotating never cancels a write half way. */
+    fun accept(hajm: Map<Long, java.math.BigDecimal>) {
+        val d = detail.value ?: return
+        val w = ctx.current.value ?: return
+        if (_qabul.value.busy) return
+        val op = qabulOp.idFor(d.id, d.versiya, hajm)
+        _qabul.value = QabulUi(d.id, busy = true)
+        viewModelScope.launch {
+            val r = qabulApi.qabul(w.companyId, d, hajm, op)
+            _qabul.value = QabulUi(d.id, code = r.code, done = r.code == null, faktNomalum = r.code == null && r.faktNomalum)
+            if (r.code == null || r.code == "STALE_VERSION" || r.code == "HOLAT_NOTOGRI") { repo.refreshDetail(w.companyId, d.id); repo.refresh(w.companyId) }
+        }
+    }
     private val sync = MutableStateFlow(Sync())
     private val company = ctx.current
 
@@ -132,7 +153,7 @@ class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, pr
         company.flatMapLatest { w -> if (w == null) flowOf(emptyList()) else objects.observe(w.companyId) },
         company.flatMapLatest { w -> if (w == null) flowOf(emptyList()) else repo.list(w.companyId) },
         repo.queued, sync, company,
-    ) { o, r, q, s, w -> NaryadUi(o, r, q, canReportNaryad(w?.rol), s.syncing, s.result, w == null) }
+    ) { o, r, q, s, w -> NaryadUi(o, r, q, canReportNaryad(w?.rol), s.syncing, s.result, w == null, canAcceptNaryad(w?.rol)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NaryadUi())
 
     private var opId = UUID.randomUUID().toString()
@@ -180,7 +201,7 @@ private fun holatTone(h: String) = when (h) { "hisoblandi", "qabul" -> Tone.GOOD
 
 @Composable
 private fun groupLabel(g: NaryadGroup) = stringResource(
-    when (g) { NaryadGroup.ALL -> R.string.docs_filter_all; NaryadGroup.OPEN -> R.string.dl_nar_g_open; NaryadGroup.ACCEPTED -> R.string.dl_nar_s_accepted; NaryadGroup.PAID -> R.string.dl_nar_s_paid; NaryadGroup.CANCELLED -> R.string.dl_nar_s_cancelled },
+    when (g) { NaryadGroup.ALL -> R.string.docs_filter_all; NaryadGroup.WAITING -> R.string.dl_nar_g_waiting;NaryadGroup.OPEN -> R.string.dl_nar_g_open; NaryadGroup.ACCEPTED -> R.string.dl_nar_s_accepted; NaryadGroup.PAID -> R.string.dl_nar_s_paid; NaryadGroup.CANCELLED -> R.string.dl_nar_s_cancelled },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,13 +211,15 @@ fun NaryadScreen(onBack: () -> Unit, onOutbox: () -> Unit, onPhoto: (obyektId: L
     val b by banner.state.collectAsStateWithLifecycle()
     val detail by vm.detail.collectAsStateWithLifecycle()
     val dSync by vm.detailSync.collectAsStateWithLifecycle()
-    var group by rememberSaveable { mutableStateOf(NaryadGroup.ALL) }
+    var picked by rememberSaveable { mutableStateOf<NaryadGroup?>(null) }
     var objectId by rememberSaveable { mutableStateOf<Long?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
     val names = ui.objects.associate { it.id to it.nom }
-    val shown = filterNaryad(ui.rows, group, objectId, query)
     val counts = naryadCounts(ui.rows)
+    // Whoever accepts lands on what is waiting for him; any chip he taps wins.
+    val group = picked ?: if (ui.canAccept && (counts[NaryadGroup.WAITING] ?: 0) > 0) NaryadGroup.WAITING else NaryadGroup.ALL
+    val shown = filterNaryad(ui.rows, group, objectId, query)
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.dl_nar_title), onBack)
@@ -207,7 +230,7 @@ fun NaryadScreen(onBack: () -> Unit, onOutbox: () -> Unit, onPhoto: (obyektId: L
             else -> PullToRefreshBox(isRefreshing = ui.syncing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (ui.queued.isNotEmpty()) item { Text(stringResource(R.string.dl_nar_queued, ui.queued.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary) }
-                    item { ChipRow { NaryadGroup.values().forEach { g -> FilterChip(selected = group == g, onClick = { group = g }, label = { Text(groupLabel(g) + " (" + (counts[g] ?: 0) + ")") }) } } }
+                    item { ChipRow { NaryadGroup.values().forEach { g -> FilterChip(selected = group == g, onClick = { picked = g }, label = { Text(groupLabel(g) + " (" + (counts[g] ?: 0) + ")") }) } } }
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.dl_nar_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -243,14 +266,17 @@ fun NaryadScreen(onBack: () -> Unit, onOutbox: () -> Unit, onPhoto: (obyektId: L
             if (d == null) {
                 if (dSync != null && dSync != SyncResult.Ok) Text(stringResource(R.string.dl_load_failed), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else SkeletonList(2)
-            } else DetailBody(d, ui.canReport, dSync == SyncResult.Offline, vm, onPhoto = { onPhoto(d.obyektId, d.id) })
+            } else DetailBody(d, ui.canReport, ui.canAccept, dSync == SyncResult.Offline, vm, onPhoto = { onPhoto(d.obyektId, d.id) })
         }
     }
 }
 
 @Composable
-private fun DetailBody(d: NaryadDetail, canReport: Boolean, offline: Boolean, vm: NaryadViewModel, onPhoto: () -> Unit) {
+private fun DetailBody(d: NaryadDetail, canReport: Boolean, canAccept: Boolean, offline: Boolean, vm: NaryadViewModel, onPhoto: () -> Unit) {
     var line by rememberSaveable { mutableStateOf<Long?>(null) }
+    var accepting by rememberSaveable { mutableStateOf(false) }
+    val qab by vm.qabul.collectAsStateWithLifecycle()
+    val last = qab.takeIf { it.naryadId == d.id }
     var sent by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -261,6 +287,13 @@ private fun DetailBody(d: NaryadDetail, canReport: Boolean, offline: Boolean, vm
         if (d.davrDan != null || d.davrGacha != null) Text(listOfNotNull(d.davrDan, d.davrGacha).joinToString(" - ") { formatIsoStamp(it) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (offline) Text(stringResource(R.string.dl_nar_cached), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
         if (sent) Text(stringResource(R.string.dl_nar_sent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+        if (last?.done == true) {
+            Text(stringResource(R.string.dl_nar_accept_done), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+            if (last.faktNomalum) Text(stringResource(R.string.dl_nar_accept_fakt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+        }
+        if (canAccept && acceptable(d.holat) && d.lines.isNotEmpty()) {
+            Button(onClick = { accepting = true }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.dl_nar_accept)) }
+        }
         naryadSteps(d.holat).forEach { (c, s) ->
             Text((if (s > 0) "✓ " else if (s == 0) "● " else "○ ") + holatLabel(c), style = MaterialTheme.typography.bodyMedium, color = if (s < 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
         }
@@ -284,6 +317,67 @@ private fun DetailBody(d: NaryadDetail, canReport: Boolean, offline: Boolean, vm
         val l = d.lines.firstOrNull { it.id == id }
         if (l != null) ReportDialog(l, othersUnreported(d.lines, id), vm, onDone = { line = null; sent = true }, onDismiss = { line = null })
     }
+    if (accepting && acceptable(d.holat)) AcceptDialog(d, last, vm, onDismiss = { accepting = false })
+}
+
+private fun android.content.Context.fragmentActivity(): androidx.fragment.app.FragmentActivity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) { if (c is androidx.fragment.app.FragmentActivity) return c; c = c.baseContext }
+    return null
+}
+
+/** Volumes prefilled from the report (else the plan), editable. Confirming asks for the phone unlock when one is set up. */
+@Composable
+private fun AcceptDialog(d: NaryadDetail, last: QabulUi?, vm: NaryadViewModel, onDismiss: () -> Unit) {
+    val values = rememberSaveable(d.id, saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateMap<Long, String>, String>(
+        save = { m -> m.entries.map { "${it.key}=${it.value}" } },
+        restore = { l -> androidx.compose.runtime.mutableStateMapOf<Long, String>().apply { l.forEach { put(it.substringBefore('=').toLong(), it.substringAfter('=')) } } },
+    )) { androidx.compose.runtime.mutableStateMapOf<Long, String>().apply { d.lines.forEach { put(it.id, acceptPrefill(it)) } } }
+    var bad by rememberSaveable(d.id) { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val title = stringResource(R.string.dl_nar_unlock)
+    val cancel = stringResource(R.string.dl_close)
+    val busy = last?.busy == true
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(d.raqam.ifBlank { "#${d.id}" } + " · " + d.ustaNom, maxLines = 2) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.dl_nar_accept_hint), style = MaterialTheme.typography.bodySmall)
+                d.lines.forEach { l ->
+                    Text(l.nom, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.dl_nar_accept_line, formatQty(l.hajm), formatQty(l.bajarilgan), l.birlik), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(values[l.id].orEmpty(), { values[l.id] = it; bad = false }, suffix = { Text(l.birlik) }, singleLine = true,
+                        isError = bad && acceptVolume(values[l.id].orEmpty()) == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                }
+                if (bad) Text(stringResource(R.string.dl_nar_e_volume), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                last?.code?.let { Text(acceptError(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, modifier = Modifier.heightIn(min = TouchTarget), onClick = {
+                val parsed = d.lines.associate { it.id to acceptVolume(values[it.id].orEmpty()) }
+                if (parsed.values.any { it == null }) bad = true
+                else scope.launch {
+                    val a = context.fragmentActivity()
+                    val ok = a == null || !uz.anncorp.smeta.core.security.BiometricGate.unlockAvailable(a) ||
+                        uz.anncorp.smeta.core.security.BiometricGate.unlock(a, title, d.raqam, cancel)
+                    if (ok) vm.accept(parsed.mapValues { it.value!! })
+                }
+            }) { Text(stringResource(R.string.dl_nar_accept_sign)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss, modifier = Modifier.heightIn(min = TouchTarget)) { Text(cancel) } },
+    )
+}
+
+@Composable
+private fun acceptError(code: String): String = when (code) {
+    "NETWORK" -> stringResource(R.string.dl_nar_e_net)
+    "STALE_VERSION" -> stringResource(R.string.dl_nar_e_stale)
+    "HOLAT_NOTOGRI" -> stringResource(R.string.dl_nar_e_state)
+    "PERMISSION_DENIED", "HTTP 403" -> stringResource(R.string.dl_nar_e_perm)
+    else -> stringResource(R.string.dl_nar_e_other, code)
 }
 
 @Composable

@@ -29,7 +29,7 @@ class OutboxProcessor(
     private val json: Json,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private val engine = OutboxEngine(DaoStore(dao), { r -> send(r.toEntity()) }, json, now, setOf(KIND_PHOTO))
+    private val engine = OutboxEngine(DaoStore(dao), { r -> send(r.toEntity()) }, json, now, setOf(KIND_PHOTO, uz.anncorp.smeta.core.skaner.KIND_SKAN))
 
     suspend fun drain(): DrainResult = engine.drain()
 

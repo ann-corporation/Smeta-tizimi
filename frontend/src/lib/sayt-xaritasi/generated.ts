@@ -139,6 +139,8 @@ export const GENERATED_SITE_MAP = {
     "mutaxassis",
     "yuk-birjasi",
     "haydovchi",
+    "yuk-reys",
+    "yuk-dispetcher",
     "buxgalteriya",
     "nakrutka",
     "narx-manbalari",
@@ -1062,7 +1064,7 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "tolov_yoz",
-      "rpc": "t2_tolov_yoz"
+      "rpc": "t2_tolov_yoz_v2"
     },
     {
       "amal": "tolov_tahrir",
@@ -1165,6 +1167,26 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_aosr_nusxa_v1"
     },
     {
+      "amal": "sklad_kirish_nazorat_yoz_v1",
+      "rpc": "t2_sklad_kirish_nazorat_yoz_v1"
+    },
+    {
+      "amal": "sklad_kirish_nazorat_yop_v1",
+      "rpc": "t2_sklad_kirish_nazorat_yop_v1"
+    },
+    {
+      "amal": "aosr_ijro_sxema_yoz_v1",
+      "rpc": "t2_aosr_ijro_sxema_yoz_v1"
+    },
+    {
+      "amal": "aosr_ijro_geodez_yoz_v1",
+      "rpc": "t2_aosr_ijro_geodez_yoz_v1"
+    },
+    {
+      "amal": "aosr_ijro_bekor_v1",
+      "rpc": "t2_aosr_ijro_bekor_v1"
+    },
+    {
       "amal": "aosr_bog_ommaviy_v1",
       "rpc": "t2_aosr_bog_ommaviy_v1"
     },
@@ -1174,7 +1196,7 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "aosr_yoz_v2",
-      "rpc": "t2_aosr_yoz_v2"
+      "rpc": "t2_aosr_yoz_v3"
     },
     {
       "amal": "lab_protokol_yoz",

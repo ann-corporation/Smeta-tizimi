@@ -33,7 +33,14 @@ fun canReportNaryad(role: String?): Boolean = role.orEmpty().trim().lowercase() 
 val NARYAD_STATES = listOf("berildi", "bajarildi", "qabul", "hisoblandi", "bekor")
 
 /** Filter chips of the list. */
-enum class NaryadGroup { ALL, OPEN, ACCEPTED, PAID, CANCELLED }
+enum class NaryadGroup { ALL, WAITING, OPEN, ACCEPTED, PAID, CANCELLED }
+
+/** WAITING is a sub-view of OPEN: the crew reported, the foreman has not accepted yet. */
+fun naryadInGroup(holat: String, g: NaryadGroup): Boolean = when (g) {
+    NaryadGroup.ALL -> true
+    NaryadGroup.WAITING -> holat == "bajarildi"
+    else -> naryadGroup(holat) == g
+}
 
 fun naryadGroup(holat: String): NaryadGroup = when (holat) {
     "berildi", "bajarildi" -> NaryadGroup.OPEN
@@ -77,13 +84,13 @@ fun parseNaryadList(body: JsonElement?): List<NaryadBrief>? {
 fun filterNaryad(rows: List<NaryadBrief>, group: NaryadGroup, obyektId: Long?, query: String): List<NaryadBrief> {
     val q = query.trim()
     return rows.filter { r ->
-        (group == NaryadGroup.ALL || naryadGroup(r.holat) == group) && (obyektId == null || r.obyektId == obyektId) &&
+        naryadInGroup(r.holat, group) && (obyektId == null || r.obyektId == obyektId) &&
             (q.isEmpty() || r.raqam.contains(q, ignoreCase = true) || r.ustaNom.contains(q, ignoreCase = true) || r.brigada.orEmpty().contains(q, ignoreCase = true))
     }
 }
 
 fun naryadCounts(rows: List<NaryadBrief>): Map<NaryadGroup, Int> =
-    NaryadGroup.values().associateWith { g -> if (g == NaryadGroup.ALL) rows.size else rows.count { naryadGroup(it.holat) == g } }
+    NaryadGroup.values().associateWith { g -> rows.count { naryadInGroup(it.holat, g) } }
 
 /** One work line in the WORKER'S own unit: volumes are the server's smeta-unit volume divided by [koef] (1 worker unit = koef estimate units). */
 @Serializable

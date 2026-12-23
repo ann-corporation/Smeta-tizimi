@@ -16,6 +16,8 @@ import { shartnomaLiniyaOl, type Liniya } from '../../api/t2-shartnoma-liniya';
 import { IMZO_TOMONLARI, obyektImzoNomlari, shartnomaImzoNomlari } from '../../lib/obyekt-imzochi';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { t } from '../../i18n/til';
+import { Tanlov } from '../ui/Tanlov';
+import { KASB_MANBA } from '../../lib/tanlov/manba';
 import './hujjat-korinish.css';
 
 const kalit = (kompaniyaId: number | null | undefined) => `hujjat-tomonlari:${kompaniyaId ?? 'umumiy'}`;
@@ -261,7 +263,9 @@ function TomonBlok({ m, qator, tafsilot, zaxira }: { m: (typeof MAYDONLAR)[numbe
             </select>
           )}
           <input aria-label={yorliq(t('Tashkilot'))} value={tashkilot} onChange={(e) => { setTashkilot(e.target.value); setSaqlandi(false); }} placeholder={t('Tashkilot')} className="ht-blok__input" maxLength={200} />
-          <input aria-label={yorliq(t('Lavozim'))} value={lavozim} onChange={(e) => { setLavozim(e.target.value); setSaqlandi(false); }} placeholder={t('Lavozim')} className="ht-blok__input" maxLength={200} />
+          {/* Imzochi lavozimi: to'liq ro'yxat (qidiruvli) yoki erkin matn; rasmiy hujjat uchun ruscha nom saqlanadi, eski matn o'zgarishsiz. */}
+          <Tanlov manba={KASB_MANBA} qiymat={lavozim} xotira="kasb" yorliq={yorliq(t('Lavozim'))} placeholder={t('Lavozim')} boshqaRuxsat
+            onTanla={(kod, b) => { setLavozim((b ? b.ru : kod).slice(0, 200)); setSaqlandi(false); }} />
           <input aria-label={yorliq(t('F.I.O.'))} value={fio} onChange={(e) => { setFio(e.target.value); setSaqlandi(false); }} placeholder={t('F.I.O.')} className="ht-blok__input" maxLength={200} />
           <span className="flex items-center gap-2">
             <button type="button" className="fz-btn fz-btn--sm" disabled={!ozgargan || band} onClick={() => void yoz()}>{t('Saqlash')}</button>

@@ -197,7 +197,8 @@ fun OmborEntryDialog(op: OmborOp, ui: OmborUi, preset: StockRow?, vm: OmborViewM
                 if (tried && errors.isNotEmpty()) {
                     Text(stringResource(errorRes(errors.first())), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
-                Text(stringResource(R.string.ombor_queue_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (op == OmborOp.RECEIVE) Text(stringResource(R.string.ombor_price_central), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                Text(stringResource(R.string.ombor_queue_note),style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(
                     enabled = !sending,
                     onClick = {

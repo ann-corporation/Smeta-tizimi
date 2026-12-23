@@ -86,7 +86,9 @@ private fun TabKatak(b: QRailItem, faol: Boolean, nishon: Int, modifier: Modifie
 @Composable
 fun QQobiqTelefon(
     tablar: List<QRailItem>, tanlangan: String, onTanla: (String) -> Unit, modifier: Modifier = Modifier,
-    nishonlar: Map<String, Int> = emptyMap(), tabbar: Boolean = true, topBar: (@Composable () -> Unit)? = null, content: @Composable () -> Unit,
+    nishonlar: Map<String, Int> = emptyMap(), tabbar: Boolean = true, topBar: (@Composable () -> Unit)? = null,
+    /** O'rtadagi ko'tarilgan dumaloq tugma (Android: skaner); null — tabbar o'zgarmaydi. */
+    markaz: QMarkaz? = null, content: @Composable () -> Unit,
 ) {
     val c = Q.colors
     val chiziq = c.border
@@ -96,7 +98,29 @@ fun QQobiqTelefon(
         if (tabbar) Row(
             Modifier.fillMaxWidth().background(c.surface).drawBehind { drawLine(chiziq, Offset(0f, 0f), Offset(size.width, 0f), 1f) },
             verticalAlignment = Alignment.CenterVertically,
-        ) { tablar.forEach { b -> TabKatak(b, b.id == tanlangan, nishonlar[b.id] ?: 0, Modifier.weight(1f)) { onTanla(b.id) } } }
+        ) {
+            // With a centre button the tabs split around it (3 + button + 2 for five tabs).
+            val oldin = if (markaz == null) tablar.size else (tablar.size + 1) / 2
+            tablar.forEachIndexed { i, b ->
+                if (markaz != null && i == oldin) MarkazTugma(markaz)
+                TabKatak(b, b.id == tanlangan, nishonlar[b.id] ?: 0, Modifier.weight(1f)) { onTanla(b.id) }
+            }
+        }
+    }
+}
+
+/** O'rta tugma: belgi, o'qiladigan nom va amal. */
+data class QMarkaz(val belgi: ImageVector, val nom: String, val onClick: () -> Unit)
+
+@Composable
+private fun MarkazTugma(m: QMarkaz) {
+    val c = Q.colors
+    Box(Modifier.padding(horizontal = 4.dp).offset(y = (-12).dp).size(60.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(60.dp).border(BorderStroke(4.dp, c.surface), CircleShape).background(c.accent, CircleShape)
+                .clickable(role = Role.Button, onClick = m.onClick).semantics { contentDescription = m.nom },
+            contentAlignment = Alignment.Center,
+        ) { Icon(m.belgi, null, Modifier.size(28.dp), tint = c.onAccent) }
     }
 }
 

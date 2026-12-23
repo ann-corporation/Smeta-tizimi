@@ -42,6 +42,10 @@ class SuhbatKlient(private val http: OkHttpClient, private val baseUrl: HttpUrl,
         is SuhbatNatija.Xato -> r
     }
 
+    /** Bitta matnli xabar (`yubor`); [klientId] (uuid) qayta yuborishda takror xabar bo'lmasligini ta'minlaydi. */
+    suspend fun yubor(suhbat: String, klientId: String, matn: String): SuhbatNatija<JsonObject> =
+        post(buildJsonObject { put("amal", "yubor"); put("suhbat", suhbat); put("klient_id", klientId); put("matn", matn) })
+
     private suspend fun post(body: JsonObject): SuhbatNatija<JsonObject> = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(baseUrl.resolve(SUHBAT_API)!!)
             .post(body.toString().toRequestBody("application/json".toMediaType())).build()

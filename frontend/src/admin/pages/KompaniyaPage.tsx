@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from '../../umumiy/ui/Toast';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { KompaniyaSozlamaPanel } from '../../components/kompaniya-sozlama/KompaniyaSozlamaPanel';
 import { KompaniyaEksport } from '../../components/kompaniya-sozlama/KompaniyaEksport';
 import { StirBelgi } from '../../umumiy/ui/StirBelgi';
@@ -307,7 +309,15 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
           {maydon('inn', t('STIR (INN)'))}
           {maydon('manzil', t('Manzil'), true)}
           {maydon('rahbar', t('Rahbar'))}
-          {yangiBor && maydon('rahbar_lavozimi', t('Rahbar lavozimi'))}
+          {yangiBor && (
+            <div className="text-[12px] font-medium text-text-dim"><span>{t('Rahbar lavozimi')}</span>
+              <div className="mt-1">
+                {/* Rasmiy hujjatlar uchun ruscha nom saqlanadi (eski erkin matn o'zgarishsiz hal bo'ladi). */}
+                <Tanlov manba={KASB_MANBA} qiymat={p.rahbar_lavozimi ?? ''} xotira="kasb" yorliq={t('Rahbar lavozimi')} placeholder={t('Lavozim yoki kasbni yozib qidiring…')} boshqaRuxsat disabled={!isDirector}
+                  onTanla={(kod, b) => setDraft({ ...(draft ?? q.data ?? {}), rahbar_lavozimi: b ? b.ru : kod })} />
+              </div>
+            </div>
+          )}
           {yangiBor && maydon('bosh_hisobchi', t('Bosh hisobchi F.I.Sh.'))}
           {yangiBor && maydon('oked', t('OKED'))}
           {maydon('telefon', t('Telefon'))}

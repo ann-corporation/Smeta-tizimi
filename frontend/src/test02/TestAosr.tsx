@@ -44,6 +44,8 @@ import { narxHisob, tokenHolatOl } from '../api/t2-token';
 import { useGlobalObyektId, usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
 import { useKompaniya } from './KompaniyaTanlov';
 import { t } from '../i18n/til';
+import { Tanlov } from '../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../lib/tanlov/manba';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { aosrQoplama, protokolXulosa } from '../lib/aosr-korinish';
@@ -847,7 +849,7 @@ export default function TestAosr() {
                           {([['texnadzor', 'Texnik nazorat'], ['zakazchik', 'Buyurtmachi'], ['pudratchi', 'Pudratchi'], ['loyihachi', 'Loyihachi']] as const).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}
                         </select>
                         <input aria-label={t('F.I.Sh.')} className="h-8 min-w-[9rem] flex-1 px-2 text-[13px]" placeholder={t('F.I.Sh.')} value={imzochiForma.fio} onChange={(e) => setImzochiForma((y) => ({ ...y, fio: e.target.value }))} />
-                        <input aria-label={t('Lavozim')} className="h-8 w-32 px-2 text-[13px]" placeholder={t('Lavozim')} value={imzochiForma.lavozim} onChange={(e) => setImzochiForma((y) => ({ ...y, lavozim: e.target.value }))} />
+                        <Tanlov manba={KASB_MANBA} className="w-44" tugmaClass="h-8" qiymat={imzochiForma.lavozim} xotira="kasb" yorliq={t('Lavozim')} placeholder={t('Lavozim')} boshqaRuxsat onTanla={(kod, b) => setImzochiForma((y) => ({ ...y, lavozim: b ? b.ru : kod }))} />
                         <button type="button" className="fz-btn fz-btn--sm" onClick={() => void imzochiniSaqla()}>{t('Obyekt uchun saqlash')}</button>
                       </div>
                     </div>
@@ -861,7 +863,7 @@ export default function TestAosr() {
                         <div key={i} className="grid grid-cols-[1.1fr_1fr_1fr_1.2fr_auto] gap-1.5">
                           <select className={inp} value={k.rol} onChange={(e) => set({ rol: e.target.value })}>{Object.entries(ROL_NOMI).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}</select>
                           <input className={inp + yet('komissiya.' + k.rol)} placeholder={t('F.I.Sh.')} value={k.fio ?? ''} onChange={(e) => set({ fio: e.target.value })} />
-                          <input className={inp} placeholder={t('Lavozim')} value={k.lavozim ?? ''} onChange={(e) => set({ lavozim: e.target.value })} />
+                          <Tanlov manba={KASB_MANBA} qiymat={k.lavozim ?? ''} xotira="kasb" yorliq={`${t('Lavozim')} ${i + 1}`} placeholder={t('Lavozim')} boshqaRuxsat onTanla={(kod, b) => set({ lavozim: b ? b.ru : kod })} />
                           <input className={inp} placeholder={t('Tashkilot')} value={k.tashkilot ?? ''} onChange={(e) => set({ tashkilot: e.target.value })} />
                           <span className="flex items-center gap-1">
                             {aktToldi && !forma.id && imzochiRoli(k.rol) && String(k.fio ?? '').trim() && !aktToldi.reestrdan.includes(k.rol) && (
