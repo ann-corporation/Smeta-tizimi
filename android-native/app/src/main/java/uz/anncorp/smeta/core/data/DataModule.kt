@@ -113,18 +113,22 @@ object DataModule {
     fun outboxScheduler(@ApplicationContext c: Context): OutboxScheduler = if (Demo.enabled(c)) object : OutboxScheduler { override fun schedule() {} } else WorkManagerScheduler(c)
 
     @Provides @Singleton
-    fun outboxRepository(db: AppDb, scheduler: OutboxScheduler) = OutboxRepository(db.outbox(), scheduler, PhotoRepository.Companion::cleanup)
+    fun outboxRepository(db: AppDb, scheduler: OutboxScheduler) = OutboxRepository(db.outbox(), scheduler) { e ->
+        PhotoRepository.cleanup(e); uz.anncorp.smeta.feature.skaner.SkanStore.cleanup(e)
+    }
 
     @Provides @Singleton
     fun photoSender(db: AppDb, api: BffApi) = PhotoSender(api, db.outbox(), { path -> runCatching { File(path).readBytes() }.getOrNull() }, { path -> runCatching { File(path).delete() } })
 
     /** One outbox, two kinds of entries: the fact write (sb-yoz) and the photo evidence (upload + link). */
     @Provides @Singleton
-    fun outboxProcessor(db: AppDb, api: BffApi, json: Json, photos: PhotoSender) = OutboxProcessor(
+    fun outboxProcessor(db: AppDb, api: BffApi, json: Json, photos: PhotoSender, client: ApiClient) = OutboxProcessor(
         db.outbox(),
         { e ->
             when {
                 e.kind == KIND_PHOTO -> photos.send(e)
+                // Scanned documents: upload, then link to the chosen place (resumable, progress kept in the entry).
+                e.kind == uz.anncorp.smeta.core.skaner.KIND_SKAN -> uz.anncorp.smeta.feature.skaner.skanYubor(e, db.outbox(), api, client)
                 // Driver writes go to the freight gateway, exactly as the web driver page does; a business rejection (200 + natija.ok=false) is mapped to a rejected verdict.
                 uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) -> uz.anncorp.smeta.feature.haydovchi.yukNatijasi(api.bff(uz.anncorp.smeta.feature.haydovchi.YT_PATH, "POST", json.parseToJsonElement(e.payloadJson)))
                 // HSE briefing (sb-yoz): a business rejection in a 200 answer becomes a visible FAILED entry, as on the site (`ok && code == null`).

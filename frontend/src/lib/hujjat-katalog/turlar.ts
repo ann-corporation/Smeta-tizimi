@@ -152,7 +152,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('jurnal_beton', 'ijro', 'Beton ishlari jurnali', 'Журнал бетонных работ', 'Concrete works journal'),
   y('jurnal_payvand', 'ijro', 'Payvandlash ishlari jurnali', 'Журнал сварочных работ', 'Welding journal'),
   y('jurnal_svay', 'ijro', 'Qoziq (svay) qoqish jurnali', 'Журнал погружения свай', 'Pile driving journal'),
-  y('jurnal_kirish_nazorat', 'ijro', 'Kirish nazorati jurnali', 'Журнал входного контроля', 'Incoming control journal'),
+  y('jurnal_kirish_nazorat', 'ijro', 'Kirish nazorati jurnali', 'Журнал входного контроля', 'Incoming control journal', 'kirish_nazorat_jurnal'),
   y('jurnal_muallif_nazorat', 'ijro', 'Muallif nazorati jurnali', 'Журнал авторского надзора', 'Author’s supervision journal'),
   y('jurnal_montaj', 'ijro', 'Konstruksiyalar montaji jurnali', 'Журнал монтажа конструкций', 'Erection journal'),
   y('jurnal_antikorroziya', 'ijro', 'Korroziyaga qarshi himoya jurnali', 'Журнал антикоррозионных работ', 'Anti-corrosion journal'),
@@ -160,6 +160,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('jurnal_betonlash_sovuq', 'ijro', 'Qishda betonlash jurnali', 'Журнал зимнего бетонирования', 'Winter concreting journal'),
   y('jurnal_maxsus_ish', 'ijro', 'Maxsus ishlar jurnali', 'Специальный журнал работ', 'Special works journal'),
   y('ijro_sxema', 'ijro', 'Ijro sxemasi (as-built)', 'Исполнительная схема (as-built)', 'As-built scheme'),
+  y('geodezik_akt', 'ijro', 'Geodezik akt (o‘qlar, reper, ijro s‘yomkasi)', 'Геодезический акт (оси, реперы, исполнительная съёмка)', 'Survey act (axes, benchmarks, as-built survey)'),
   y('ijro_geodeziya_sxema', 'ijro', 'Ijro geodezik sxema', 'Исполнительная геодезическая схема', 'As-built survey scheme'),
   y('ijro_razbivka', 'ijro', 'Razbivka (hajm taqsimoti)', 'Разбивка объёмов', 'Quantity breakdown'),
   y('ijro_reestr', 'ijro', 'Ijro hujjatlari reestri', 'Реестр исполнительной документации', 'Executive documents register'),
@@ -168,6 +169,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('bajarilmadi', 'ijro', 'Bajarilmadi ro‘yxati', 'Перечень невыполненных работ', 'Not-performed list'),
 
   /* ---- Sifat ---- */
+  y('sifat_sertifikat', 'sifat', 'Kirish nazorati sifat hujjati (sertifikat / pasport)', 'Документ о качестве входного контроля (сертификат / паспорт)', 'Incoming control quality document (certificate / passport)'),
   y('sertifikat_muvofiqlik', 'sifat', 'Muvofiqlik sertifikati', 'Сертификат соответствия', 'Certificate of conformity'),
   y('sifat_pasporti', 'sifat', 'Sifat pasporti', 'Паспорт качества', 'Quality passport'),
   y('texnik_pasport', 'sifat', 'Texnik pasport (uskuna, mahsulot)', 'Технический паспорт (оборудование, изделие)', 'Technical passport'),

@@ -1,5 +1,7 @@
 package uz.anncorp.smeta.feature.maydon
 
+import uz.anncorp.smeta.feature.naryad.canAcceptNaryad
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,8 @@ enum class MaydonAmal(val kalit: String, val modul: String?) {
     REYS("Haydovchi", "haydovchi"),
     AI("AI yordamchi", "jarvis"),
     BILDIRISH("Bildirishnomalar", null),
+    HOLAT("Bugungi holat", null),
+    NARYAD("Naryad qabuli", "naryad"),
 }
 
 private val RAHBARLAR = setOf("superadmin", "admin", "boss", "rahbar", "director")
@@ -47,7 +51,8 @@ private fun tartib(rol: String): List<MaydonAmal> = when (rol) {
     "omborchi", "taminotchi" -> listOf(MaydonAmal.KIRIM, MaydonAmal.ZAYAVKA, MaydonAmal.FOTO)
     "pto" -> listOf(MaydonAmal.AOSR, MaydonAmal.FAKT, MaydonAmal.JURNAL, MaydonAmal.FOTO, MaydonAmal.HSE)
     "haydovchi" -> listOf(MaydonAmal.REYS)
-    else -> listOf(MaydonAmal.FAKT, MaydonAmal.FOTO, MaydonAmal.JURNAL, MaydonAmal.HSE, MaydonAmal.ZAYAVKA, MaydonAmal.AOSR, MaydonAmal.KIRIM)
+    in ISH_BOSHI -> listOf(MaydonAmal.FAKT, MaydonAmal.FOTO, MaydonAmal.JURNAL, MaydonAmal.HSE, MaydonAmal.ZAYAVKA, MaydonAmal.HOLAT, MaydonAmal.NARYAD, MaydonAmal.AOSR, MaydonAmal.KIRIM)
+    else -> listOf(MaydonAmal.FAKT,MaydonAmal.FOTO, MaydonAmal.JURNAL, MaydonAmal.HSE, MaydonAmal.ZAYAVKA, MaydonAmal.AOSR, MaydonAmal.KIRIM)
 }
 
 /**
@@ -61,6 +66,8 @@ fun maydonAmallari(rol: String?, korinadi: Set<String>): List<MaydonAmal> {
         MaydonAmal.JURNAL -> r in JURNAL_ROLLAR
         MaydonAmal.ZAYAVKA -> r in ZAYAVKA_ROLLAR
         MaydonAmal.HSE -> r in HSE_ROLLAR
+        MaydonAmal.HOLAT -> r in ISH_BOSHI || r in RAHBARLAR
+        MaydonAmal.NARYAD -> canAcceptNaryad(r) && a.modul in korinadi
         else -> a.modul != null && a.modul in korinadi
     }
     val orta = (tartib(r) + MaydonAmal.entries).distinct().filter { it != MaydonAmal.KUTILMOQDA && it != MaydonAmal.AI && it != MaydonAmal.BILDIRISH }

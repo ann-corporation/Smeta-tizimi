@@ -66,3 +66,8 @@ Server CHECK sabab: tanlanadigan tur batafsil (masalan «Samosval ≈25 t», «A
 
 ## 5. Tekshirilmadi
 UI brauzerda (390 px, yorug'/qorong'i) ko'rilmadi; TanlovQidiruv faqat tip va unit darajasida tekshirilgan.
+
+## 6. Birlashtirilgan tanlov (22.12, uchinchi bosqich)
+Ikki tanlagich (TanlovMaydoni, TanlovQidiruv) va BirlikTanlagich o'rniga BITTA komponent: `umumiy/ui/Tanlov.tsx`; manbalar `lib/tanlov/manba.ts` (hujjat, material, kasb, texnika, birlik), ro'yxat mantig'i `lib/tanlov/royxat.ts`, oxirgi/tez-tez xotirasi `lib/tanlov/oxirgi.ts` (har foydalanuvchi uchun alohida).
+Yangi ulangan lavozim maydonlari: Kompaniya sahifasi "Rahbar lavozimi", HR hujjatlari "Rahbar lavozimi", mehnat muhofazasi mas'ullari, imzochilar reestri (HujjatTomonlari), AOSR komissiya va obyekt imzochisi, ERP kadr "Lavozim / kasb". Rasmiy (ruscha) hujjatga tushadigan imzochi/rahbar lavozimi ruscha nom bilan saqlanadi; eski erkin matn o'zgarishsiz ko'rinadi.
+Server cheklovlari uchun migratsiya (QO'LLANMAGAN): `supabase/migrations/20270212013700_t2_variant_kengaytma_v1.sql` (+ rollback, acceptance, `supabase/tests/variant-kengaytma-pglite.mjs`). UI yangi ustunlarga ulanmagan.

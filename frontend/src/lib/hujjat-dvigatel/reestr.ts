@@ -623,6 +623,56 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: null, tokenYoq: 'Token narxi kaliti (BUYURTMA) hali belgilanmagan — narx egasi qarori; yuklab olish o\'chirilgan, ekranda ko\'rinish ishlaydi',
   },
+  /* SIFAT va GEODEZIYA (20270212014200): raqam va sana yozuvdan; shakl — ekranda rasmiy (ruscha) ko'rinish. Yuklab olish (xlsx) — token kaliti
+     belgilanmaguncha o'chiq (sababi UI da ko'rinadi). */
+  kirish_nazorat_jurnal: {
+    kalit: 'kirish_nazorat_jurnal', nom: 'Materiallarni kirish nazorati jurnali', nomRu: 'Журнал входного контроля материалов', holat: 'ishlaydi',
+    eksport: { modul: 'lib/quruvchi/sifat-hujjat.ts', izoh: 'kirishJurnalHujjat: ombor kirimi + kirish nazorati yozuvi (sifat hujjati, ko‘rik natijasi, tekshirgan); manba RPC sklad_kirish_nazorat_royxat_v1' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'kirimlar', nom: 'Ombor kirimlari (sana, material, miqdor, yetkazuvchi)', manba: 'fakt' },
+      { kalit: 'sertifikat', nom: 'Sifat hujjati (sertifikat / pasport)', manba: 'qolda' },
+      { kalit: 'natija', nom: 'Ko‘rik natijasi va tekshirgan', manba: 'qolda' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null,
+    tokenYoq: 'Yuklab olish narxi kaliti hali belgilanmagan (egasi qarori) — jurnal ekranda ko‘rinadi, yuklab olish o‘chiq.',
+  },
+  ijro_sxema: {
+    kalit: 'ijro_sxema', nom: 'Ijro sxemasi', nomRu: 'Исполнительная схема', holat: 'ishlaydi',
+    eksport: { modul: 'lib/quruvchi/sifat-hujjat.ts', izoh: 'ijroSxemaHujjat: varaq, kim chizdi/tekshirdi, chetlanishlar jadvali (loyiha / haqiqiy / dopusk); manba RPC aosr_ijro_royxat_v1' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'ish', nom: 'Ish yoki АОСР', manba: 'smeta' },
+      { kalit: 'chizdi', nom: 'Kim chizdi', manba: 'qolda' },
+      { kalit: 'chetlanishlar', nom: 'Chetlanishlar (loyiha / haqiqiy / dopusk)', manba: 'qolda' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null,
+    tokenYoq: 'Yuklab olish narxi kaliti hali belgilanmagan (egasi qarori) — sxema fayli va jadval ekranda ko‘rinadi, yuklab olish o‘chiq.',
+  },
+  geodezik_akt: {
+    kalit: 'geodezik_akt', nom: 'Geodezik akt (razbivka, reper, ijro s‘yomkasi)', nomRu: 'Акт разбивки осей / передачи реперов / исполнительной съёмки', holat: 'ishlaydi',
+    eksport: { modul: 'lib/quruvchi/sifat-hujjat.ts', izoh: 'geodezAktHujjat: nuqtalar jadvali, asbob va qiyoslash muddati, imzochilar (imzochilar ma’lumotnomasidan); manba RPC aosr_ijro_royxat_v1' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'nuqtalar', nom: 'Nuqtalar (loyiha / haqiqiy koordinatalar)', manba: 'qolda' },
+      { kalit: 'asbob', nom: 'Asbob va qiyoslash muddati', manba: 'qolda' },
+      { kalit: 'imzochilar', nom: 'Imzochilar', manba: 'tomon' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null,
+    tokenYoq: 'Yuklab olish narxi kaliti hali belgilanmagan (egasi qarori) — akt ekranda ko‘rinadi, yuklab olish o‘chiq.',
+  },
 } as const satisfies Record<HujjatKalit, HujjatTuri>;
 
 export const HUJJAT_KALITLARI = Object.keys(HUJJAT_TURLARI) as HujjatKalit[];

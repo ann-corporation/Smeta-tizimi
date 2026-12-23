@@ -11,6 +11,9 @@ import uz.anncorp.smeta.core.db.OutboxEntity
  */
 @Composable
 fun outboxTitle(e: OutboxEntity): String {
+    if (e.kind == uz.anncorp.smeta.core.skaner.KIND_SKAN) {
+        return stringResource(R.string.skan_outbox, uz.anncorp.smeta.core.skaner.skanIshOqi(e.payloadJson)?.nom.orEmpty()) + " - " + e.obyektNom
+    }
     if (uz.anncorp.smeta.feature.zayavka.isZayavkaKind(e.kind)) {
         val p = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(e.payloadJson) }.getOrNull() as? kotlinx.serialization.json.JsonObject
         val pl = p?.get("payload") as? kotlinx.serialization.json.JsonObject
