@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { auditFkSql, AUDIT_FK_MIGRATSIYA } from './lib/audit-fk.mjs';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
@@ -47,11 +48,13 @@ try {
   await db.exec(extract(reg, 'create or replace function public.t2_resurs_birlik_kalit', '$$;'));
   const azo = await sql('../migrations/20260903050000_t2_actor_azo_tekshir_remove_for_share_p0.sql');
   await db.exec(extract(azo, 'create or replace function public.t2_actor_kompaniya_azo_tekshir', 'end $function$;'));
+  await db.exec(auditFkSql({ nusxa: 'insert into public.audit_fix values (p_amal_turi);' })); // audit FK proddagidek
   await db.exec(await sql('../migrations/20270201000100_t2_narx_kuzatuv_v1.sql'));
   await db.exec(await sql('../migrations/20270107000000_t2_ombor_kirim_narx_v1.sql'));
   const mig = '../migrations/20270201000200_t2_prixod_narx_kuzatuv_v1';
   await db.exec(await sql(mig + '.sql'));
   await db.exec((await sql(mig + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
+  await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
 
   // ── 1) QQS siz narx: prixod + kuzatuv BIR MARTA; harakat.narx = narx ──
   const op1 = randomUUID();

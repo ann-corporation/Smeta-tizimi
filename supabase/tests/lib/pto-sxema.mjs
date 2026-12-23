@@ -1,6 +1,7 @@
 // PTO invariant testi uchun sxema: STUB jadvallar (asosiy jadvallar migratsiyalarda yo'q — `supabase/baseline/README.md`) +
 // HAQIQIY migratsiya ta'riflari. Stublar faqat: asosiy jadvallar (ustunlari — funksiyalar o'qiydigan), auth/audit yordamchilari.
 import { songiTarif, jadvalDDL, faylIboralari, bolak, iboralar } from './migratsiya-yuklash.mjs';
+import { auditFkSql } from './audit-fk.mjs'; // audit yozuvi FK bilan (proddagidek), bo'sh stub emas
 
 export const STUB_SQL = `
   create role anon; create role authenticated; create role service_role;
@@ -27,7 +28,7 @@ export const STUB_SQL = `
   -- auth / audit chegarasi (haqiqiy funksiyalar tashqi autentifikatsiyaga bog'liq) — STUB:
   create function public.t2_actor_kompaniya_azo_tekshir(p_k bigint, p_a bigint) returns text language sql as $$ select 'boss'::text $$;
   create function public.t2_require_permission_v2(p_k bigint, p_a bigint, p_p text) returns void language sql as $$ select $$;
-  create function public.t2_audit_yoz(p_k bigint, a text, b text, c bigint, d text, e text, f text) returns void language sql as $$ select $$;
+  ${auditFkSql()}
   create function public._t2_hujjat_yangila_belgila_v1(p_k bigint, p_t text, p_i bigint, p_o bigint) returns void language sql as $$ select $$;
 `;
 
