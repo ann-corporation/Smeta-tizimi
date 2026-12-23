@@ -7,7 +7,7 @@ export const KESH_RPC = [
   't2_kesh_nakopitelniy_v1', 't2_kesh_ostatka_paket_v1', 't2_kesh_financials_v1',
   't2_kesh_akt_reestr_v1', 't2_kesh_akt_summa_v1', 't2_kesh_rahbar_panel_v1',
   't2_kesh_bux_pnl_v1',
-  't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216100000: docs/PUL_VA_ZARAR.md
+  't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
 
