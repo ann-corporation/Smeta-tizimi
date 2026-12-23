@@ -7,13 +7,18 @@ import TestSklad from './TestSklad';
 import TestBirja from './TestBirja';
 import TestMaterialAlias from './TestMaterialAlias';
 import TestZayavka from './TestZayavka';
+import { useKompaniya } from './KompaniyaTanlov';
 
 type Tab = 'zayavka' | 'sklad' | 'birja' | 'alias';
 
 /** Logistika: zayavka (talab) → sklad (qoldiq) → birja (xarid) → material nomlari sozlamasi.
  *  Kontragentlar bu yerdan olib tashlandi: Tomonlar → Kontragentlar (/admin/kontragentlar) — yagona joy. */
 export default function WrapperLogistika() {
-  const [activeTab, setActiveTab] = useState<Tab>('zayavka');
+  /* Omborchi material so'ramaydi va xarid qilmaydi - uning ishi omborda, shuning uchun darhol «Sklad» ochiladi. */
+  const p = useKompaniya().joriy?.permissions;
+  const omborchi = !!p?.includes('warehouse.write') && !p.includes('procurement.write') && !p.includes('control.company.write');
+  const [tanlov, setActiveTab] = useState<Tab | null>(null);
+  const activeTab: Tab = tanlov ?? (omborchi ? 'sklad' : 'zayavka');
   return (
     <div className="flex h-full flex-col">
       <div className="px-6 pt-3">

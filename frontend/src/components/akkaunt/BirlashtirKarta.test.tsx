@@ -44,6 +44,19 @@ describe('BirlashtirKarta', () => {
     expect(toastMock).not.toHaveBeenCalled();
   });
 
+  it('to‘siq: har sabab odam tilida va keyingi qadam bilan, pul bir marta aytiladi, kod xom ko‘rinmaydi, yordam havolasi bor', async () => {
+    fetchMock(() => ({ status: 409, body: { ok: false, code: 'RAD_ETILDI', rad: [{ kod: 'SINOV_BONUS' }, { kod: 'OBUNA_LIMIT' }, { kod: 'AZOLIK_IKKALASIDA', kompaniya_id: 9 }, { kod: 'KELAJAK_KODI' }] } }));
+    chiz(<BirlashtirKarta profil={PROFIL} />);
+    toldir();
+    const x = await screen.findByTestId('birlashtir-tosiq');
+    expect(x.querySelectorAll('li')).toHaveLength(3);
+    expect(x.textContent).toMatch(/Hech narsa o‘zgarmadi/); expect(x.textContent).toMatch(/Rahbariyatga murojaat qiling/); expect(x.textContent).toMatch(/«№ 9» kompaniyasida/);
+    expect(x.textContent).not.toMatch(/SINOV_BONUS|KELAJAK_KODI|RAD_ETILDI/);
+    expect(screen.getByRole('link', { name: 'Rahbariyatga yozish' }).getAttribute('href')).toMatch(/^(https:\/\/t\.me\/|mailto:)/);
+    expect(screen.queryByTestId('birlashtirish-xulosa')).toBeNull();
+    expect(toastMock).not.toHaveBeenCalled();
+  });
+
   it('tasdiq rad etilsa — so‘rov ketmaydi', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { chaqiruvlar } = fetchMock(() => ({ body: { ok: true } }));

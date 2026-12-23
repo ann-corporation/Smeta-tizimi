@@ -1,6 +1,6 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw, Target } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
@@ -26,6 +26,9 @@ import { bajarilmaydiXarita, faktQamrovBekor, holatXarita, markirovkaIshlari } f
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { bugunEkrani } from '../../lib/reestr/tomonProfil';
+
+const UstaBugun = lazy(() => import('./UstaBugun'));
 
 
 export function FaktNative() {
@@ -122,4 +125,10 @@ export function FaktNative() {
         onYop={() => setMarkirovkaQamrov(null)} onBajarildi={() => holatniYangila()} aktBekor={faktQamrovBekor} />}
     </div></Sahifa>;
 }
-export default FaktNative;
+/** Usta va brigadirning uy sahifasi ham, menyudagi «Fakt kiritish» ham shu yo'l: smeta daraxti va jurnal ularga yopiq (smeta.read, narx.read yo'q),
+ *  shuning uchun o'z telefon ekrani ochiladi - obyekt, ish, hajm, surat. Boshqalarga avvalgi sahifa. */
+export default function FaktSahifa() {
+  const { joriy, superadmin } = useKompaniya();
+  if (bugunEkrani(joriy?.rol, joriy?.permissions, !!superadmin) === 'usta') return <Suspense fallback={<div className="p-6 text-text-dim">{t('Yuklanmoqda...')}</div>}><UstaBugun /></Suspense>;
+  return <FaktNative />;
+}
