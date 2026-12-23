@@ -166,6 +166,7 @@ fun F2DraftScreen(c: Ctx, o: Obj, act: F2Act, onBack: () -> Unit) {
         if (preview == null) error?.let { QNote(it, tone = QTone.Danger) }
         if (errs.isNotEmpty()) QNote("${errs.size} katakda xato: ${errs.values.first()}", tone = QTone.Warn)
         data?.total?.let { t -> Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) { QKv("QQS bilan", money(t.qqsBilan)); QKv("Ustamali (QQS siz)", money(t.ustamali)); QKv("Ustamasiz (QQS siz)", money(t.ustamasiz)) } }
+        if (data != null) uz.anncorp.qurai.ui.nazorat.F2NarxSignaliPanel(c.sv.api, c.place.companyId, act.id, nazoratTil(), data)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val s = sheet) {
                 null -> QLoading()

@@ -125,6 +125,8 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
     }
     /* /api/kesh (hisob keshi, POST): t2_kesh_akt_reestr_v1 -> asl `akt_reestr_obyekt_v1` taqlidi (javob shakli /api/sb bilan bir xil). */
     if (url.pathname === '/api/kesh' && tana) {
+      // F-2 narx signali: haqiqiy narx yo'q kompaniya (signal ko'rinmaydi).
+      if (tana.rpc === 't2_kesh_pul_f2_narx_v1') return json(r, { ok: true, natija: { ok: true, narxBor: false, tekshirildi: 0, nomalum: 0, arzon: [], qimmat: [], zarar: null, foyda: null } });
       const asl = ({ t2_kesh_akt_reestr_v1: 'akt_reestr_obyekt_v1', t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1', t2_kesh_akt_summa_v1: 'akt_summa_paket_v1' } as Record<string, string>)[String(tana.rpc)];
       const f = asl ? s.soro[asl] : undefined;
       if (f) return json(r, { ok: true, natija: f(tana, h) });

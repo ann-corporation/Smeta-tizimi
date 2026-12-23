@@ -1,0 +1,16 @@
+{
+  "Ta’minot xulosasi serverda hali yoqilmagan. Narxsiz kirimlar va narx harakati ishlayveradi.": {"ru": "Вывод по снабжению на сервере ещё не включён. Приходы без цены и движение цен работают.", "en": "The supply conclusion is not enabled on the server yet. Receipts without a price and price movement keep working."},
+  "Bu material tanlangan davrda topilmadi. Ro‘yxatga qayting.": {"ru": "Этот материал не найден в выбранном периоде. Вернитесь к списку.", "en": "This material was not found in the selected period. Go back to the list."},
+  "{n} ta materialning narxi shubhali.": {"ru": "Материалов с подозрительной ценой: {n}.", "en": "Materials with a suspicious price: {n}."},
+  "{n} ta materialning narxini kuzatish kerak.": {"ru": "Материалов, за ценой которых нужно следить: {n}.", "en": "Materials whose price needs watching: {n}."},
+  "Material narxlari odatdagi chegarada.": {"ru": "Цены на материалы в обычных пределах.", "en": "Material prices are within the usual range."},
+  "Narxi shubhali materiallar": {"ru": "Материалы с подозрительной ценой", "en": "Materials with a suspicious price"},
+  "Narxli kirim kam, shuning uchun xulosa chiqarib bo‘lmaydi.": {"ru": "Приходов с ценой мало, поэтому вывод сделать нельзя.", "en": "Too few receipts have a price to draw a conclusion."},
+  "Oxirgi 12 oy, butun kompaniya. Narxlar QQS siz.": {"ru": "Последние 12 месяцев, вся компания. Цены без НДС.", "en": "Last 12 months, whole company. Prices without VAT."},
+  "Oxirgi 12 oyda material kirimi yo‘q.": {"ru": "За последние 12 месяцев приходов материалов нет.", "en": "No material receipts in the last 12 months."},
+  "Qimmat sotayotgan ta’minotchilar": {"ru": "Поставщики, продающие дороже", "en": "Suppliers selling at higher prices"},
+  "Solishtirilgan kirim: {s} ta, kamida {k} ta kerak.": {"ru": "Сопоставлено приходов: {s}, нужно не менее {k}.", "en": "Receipts compared: {s}, at least {k} needed."},
+  "Tekshirildi: {a} ta qator, haqiqiy narxi noma’lum: {b} ta.": {"ru": "Проверено строк: {a}, фактическая цена неизвестна: {b}.", "en": "Rows checked: {a}, real price unknown: {b}."},
+  "Yopilgan aktlarni tekshirib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.": {"ru": "Закрытые акты проверить не удалось. Повторите попытку чуть позже.", "en": "Closed acts could not be checked. Try again shortly."},
+  "F-2 da arzon yopilgan qatorlar «Ta’minot nazorati» bo‘limida": {"ru": "Строки, закрытые в Ф-2 дешевле, — в разделе «Контроль снабжения»", "en": "Rows closed cheaper in F-2 are in the Supply control section"}
+}

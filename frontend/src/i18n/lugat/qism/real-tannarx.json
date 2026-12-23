@@ -1,4 +1,6 @@
 {
+  "Eng qimmat {n} tasi ko‘rsatildi, jami {j} ta": { "ru": "Показано {n} самых дорогих, всего {j}", "en": "Showing the {n} most expensive of {j}" },
+  "Narxlarni ko‘rishga ruxsatingiz yo‘q.": { "ru": "Нет доступа к ценам.", "en": "You do not have access to prices." },
   "Narx va tannarx": { "ru": "Цены и себестоимость", "en": "Prices and real cost" },
   "Savollar": { "ru": "Вопросы", "en": "Questions" },
   "Aslida qancha turdi": { "ru": "Сколько реально стоило", "en": "What it really cost" },

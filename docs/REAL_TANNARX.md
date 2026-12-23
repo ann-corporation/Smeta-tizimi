@@ -68,8 +68,9 @@ Yangi sahifa emas, Moliya bo'limidagi varaq: rahbar pul savollarini shu yerdan s
 | Kirimga smeta narxi | «Qaysi obyekt zararda» dagi moslik (nom va birlik kaliti, faol smeta): farq o'sha yerdagi «narx ta'siri» bilan teng |
 | Qolgan ish | `t2_obyekt_narx_kesh` paketi, o'zgartirilmasdan |
 | Yil / chorak yig'indisi, foiz | `lib/real-tannarx/*` → `hisob-yadro` |
-| F-2 va M-29 qatori | `yopishTahlili` (Ta'minot nazorati bilan bitta funksiya, 5% dan kichik farq aytilmaydi) |
-| Yetkazib beruvchi | `nazoratHisobla` (Ta'minot nazorati bilan bitta funksiya va chegaralar) |
+| F-2 qatori | `t2_kesh_pul_yopilgan_narx_v1` (Ta'minot nazorati bilan bitta server natijasi, 5% dan kichik farq aytilmaydi) |
+| M-29 qatori | `t2_kesh_pul_chiqim_narx_v1` (`_t2_narx_nazorat_yopish_v1`: F-2 bilan bitta qoida) |
+| Yetkazib beruvchi | `t2_kesh_pul_taminot_v1`, 12 oy (Ta'minot nazorati bilan bitta server natijasi); dalili `t2_kesh_pul_taminotchi_dalil_v1` |
 | PROGNOZ | `prognozQur` |
 
 QQS: hamma narx QQS siz. QQS holati yozilmagan narx QQS siz narx bilan aralashtirilmaydi, tarixda belgilanadi.
@@ -88,6 +89,9 @@ haqiqiy raqamlarga qo'shilmaydi va saqlanmaydi.
 `t2_hisob_kesh` da saqlaydi. Kirim, narx, xarajat, F-2 yoki smeta o'zgarsa kalit o'zgaradi va bir marta qayta hisoblanadi.
 Qolgan ish obyekt ochilganda, eskirgan bo'lsa yangilanadi; kompaniya ro'yxatida oxirgi hisob va uning sanasi turadi,
 shuning uchun ro'yxatni ochish hamma smetani qayta hisoblatmaydi.
+
+Yopilgan qatorlar va yetkazib beruvchi xulosasi ham serverda hisoblanadi (`20270219120000`, `20270219180000`), brauzerda ikkinchi hisob yo'q.
+Bekor qilingan (storno yoki omborda tuzatilgan) kirimning narxi solishtirishda ishlatilmaydi. Isbot: `supabase/tests/tannarx-server-pglite.mjs`.
 
 ## 6. Yordamchi
 

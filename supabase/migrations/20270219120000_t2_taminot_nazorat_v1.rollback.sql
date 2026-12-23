@@ -1,0 +1,28 @@
+-- ROLLBACK: 20270219120000_t2_taminot_nazorat_v1. Jadval va trigger yaratilmagan: funksiyalar, tartib qoidasi va kesh qatorlari olib tashlanadi.
+begin;
+drop function if exists public.t2_kesh_pul_f2_narx_v1(bigint, bigint, bigint, text, jsonb);
+drop function if exists public.t2_kesh_pul_yopilgan_narx_v1(bigint, bigint, bigint);
+drop function if exists public.t2_kesh_pul_taminot_material_v1(bigint, bigint, text, text, bigint, jsonb);
+drop function if exists public.t2_kesh_pul_taminot_v1(bigint, bigint, text, bigint, integer);
+drop function if exists public._t2_narx_nazorat_ruxsat_v1(bigint, bigint, bigint, text[]);
+drop function if exists public._t2_narx_nazorat_versiya_v1(bigint, boolean);
+drop function if exists public._t2_narx_nazorat_akt_qator_v1(bigint, bigint, bigint);
+drop function if exists public._t2_narx_nazorat_materialmi_v1(text, text);
+drop function if exists public._t2_narx_nazorat_yopish_v1(bigint, jsonb);
+drop function if exists public._t2_narx_nazorat_hisob_v1(bigint, text, bigint, boolean, boolean, date, text, jsonb, integer);
+drop function if exists public._t2_narx_nazorat_katalog_v1(bigint, text, jsonb);
+drop function if exists public._t2_narx_nazorat_juft_v1(bigint);
+drop function if exists public._t2_narx_nazorat_smeta_v1(bigint, bigint, date);
+drop function if exists public._t2_narx_nazorat_kirim_v1(bigint, boolean);
+drop function if exists public._t2_narx_nazorat_kuzatuv_v1(bigint);
+drop function if exists public._t2_narx_nazorat_lugat_kalit_v1(text);
+drop function if exists public._t2_narx_nazorat_yil_oldin_v1(text);
+drop function if exists public._t2_narx_nazorat_ortiqcha_v1(numeric, float8, numeric);
+drop function if exists public._t2_narx_nazorat_foiz_v1(float8, float8);
+drop function if exists public._t2_narx_nazorat_mediana_v1(float8[]);
+drop function if exists public._t2_narx_nazorat_kalit_v1(text, text);
+drop function if exists public._t2_narx_nazorat_birlik_v1(text);
+drop function if exists public._t2_narx_nazorat_toza_v1(text);
+drop collation if exists public.t2_narx_tartib;
+delete from public.t2_hisob_kesh where tur in ('narx_taminot', 'narx_taminot_material', 'narx_yopilgan', 'narx_f2');
+commit;

@@ -1,13 +1,16 @@
 /** Narx tarixi (bitta resurs, hamma manba) va yetkazib beruvchi 12 oyda. Qoidalar Ta'minot nazorati bilan bitta. */
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { useTaminotchiDalil } from '../../api/t2-taminot-xulosa';
 import { t } from '../../i18n/til';
-import { narxTarixi, yetkazuvchilar, yetkazuvchiTartibi, type NarxAsos, type Resurs } from '../../lib/real-tannarx/narx';
+import { narxTarixi, yetkazuvchiTartibi, type NarxAsos, type Resurs } from '../../lib/real-tannarx/narx';
 import { som } from '../../lib/real-tannarx/xulosa';
 import { QOIDA, type Taminotchi } from '../../lib/taminot-nazorat/hisob';
-import { foizFarq } from '../../lib/taminot-nazorat/statistika';
+import type { TaminotchiDalil, TaminotXulosasi } from '../../lib/taminot-nazorat/shakl';
+import { davrBoshi, foizFarq } from '../../lib/taminot-nazorat/statistika';
 import { NarxChizma } from '../taminot-nazorat/NarxChizma';
 import { DARAJA, foiz, oyNomi, sana, taminotchiMatni } from '../taminot-nazorat/matn';
 import { Xulosa } from '../nazorat-2/Umumiy';
+import { KorinishHolati } from '../pul-va-zarar/Holat';
 import { Blok, Pul, Qator, Royxat } from './Qismlar';
 
 const MANBA = (m: string) => ({ prixod: t('Ombor kirimi'), faktura: t('Faktura (1C)'), kp: t('Tijorat taklifi'), katalog_nashr: t('Katalog'), protokol: t('Kelishilgan narx'), qol: t('Qo‘lda yozilgan') } as Record<string, string>)[m] ?? m;
@@ -44,19 +47,33 @@ export function TarixTanasi({ a }: { a: NarxAsos }) {
   </>;
 }
 
-export function YetkazuvchiTanasi({ a, bugun }: { a: NarxAsos; bugun: string }) {
-  const n = useMemo(() => yetkazuvchilar(a, bugun), [a, bugun]), xs = yetkazuvchiTartibi(n.nazorat.taminotchilar);
+/** Solishtirilgan kirimlar (server, eng qimmatidan). */
+export function DalilRoyxati({ d }: { d: TaminotchiDalil }) {
+  const xs = d.dalil.slice(0, 40);
+  if (!xs.length) return <p className="m-0 mt-1 text-[13px]">{t('Solishtirilgan kirim yo‘q.')}</p>;
+  return <><Royxat>{xs.map((x) => <li key={x.id}><Qator nom={x.nomi} izoh={`${sana(x.sana)} · ${t('u {a}, boshqalar {b}', { a: som(x.narx), b: som(x.boshqalar) })}${x.hujjat ? ` · ${x.hujjat}` : ''}`} asosiy={<span className={x.foiz > 0 ? 'text-danger' : x.foiz < 0 ? 'text-ok' : ''}>{foiz(x.foiz, true)}</span>} ost={x.ortiqcha ? <Pul v={x.ortiqcha} /> : null} /></li>)}</Royxat>
+    {d.jami > xs.length && <p className="m-0 text-[12px] text-text-mute">{t('Eng qimmat {n} tasi ko‘rsatildi, jami {j} ta', { n: xs.length, j: d.jami })}</p>}</>;
+}
+export function DalilServer({ kid, kalit }: { kid: number; kalit: string }) {
+  const q = useTaminotchiDalil(kid, kalit);
+  return q.data ? <DalilRoyxati d={q.data} /> : <KorinishHolati kompaniyaYoq={false} yuklanmoqda={q.isPending} xato={q.error} qayta={() => void q.refetch()} />;
+}
+
+/** `n` — Ta'minot nazoratining 12 oylik server xulosasi; `dalil` bosilganda ochiladi. */
+export function YetkazuvchiTanasi({ n, bugun, dalil }: { n: TaminotXulosasi; bugun: string; dalil: (x: Taminotchi) => ReactNode }) {
+  const xs = yetkazuvchiTartibi(n.taminotchilar);
   const [ochiq, setOchiq] = useState<string | null>(null), shubhali = xs.filter((x) => x.xulosa.daraja === 'shubhali'), solishtirildi = xs.filter((x) => x.xulosa.daraja !== 'kam').length;
+  if (!n.narxRuxsat) return <Xulosa testId="tannarx-xulosa" birinchi={null} ikkinchi={null} izohlar={[]} bosh={t('Narxlarni ko‘rishga ruxsatingiz yo‘q.')} />;
   const gap = (x: Taminotchi) => taminotchiMatni(x.xulosa, x.ortachaFarq, x.qimmatSoni, x.solishtirilgan);
   return <>
     <Xulosa testId="tannarx-xulosa" birinchi={null} bosh={!xs.length ? t('Oxirgi 12 oyda yetkazib beruvchisi yozilgan kirim yo‘q.') : shubhali.length ? t('Muntazam qimmat berayotgan yetkazib beruvchi: {nom}.', { nom: shubhali.map((x) => x.nom).slice(0, 3).join(', ') }) : solishtirildi ? t('Oxirgi 12 oyda muntazam qimmat berayotgan yetkazib beruvchi topilmadi.') : t('Yetkazib beruvchilarni solishtirib bo‘lmaydi: bitta oyda bitta materialni ikki kishi bergan kirimlar kam.')}
       ikkinchi={xs.length ? t('Har kirim shu oyda xuddi shu materialni bergan boshqalar narxi bilan solishtirilgan.') : null} izohlar={[
-        ...(n.nazorat.kirimSoni > n.nazorat.narxliSoni + n.chetda ? [t('{n} ta kirimning narxi noma’lum, solishtirilmadi', { n: n.nazorat.kirimSoni - n.nazorat.narxliSoni - n.chetda })] : []), ...(n.chetda ? [t('{n} ta narxning QQS holati boshqa, solishtirilmadi', { n: n.chetda })] : [])]} />
-    {xs.length > 0 && <Blok nom={t('Yetkazib beruvchilar')} izoh={t('{s} dan beri', { s: sana(n.dan) })}><Royxat testId="yetkazuvchilar">{xs.map((x) => { const dalil = ochiq === x.kalit ? n.dalil(x.kalit) : []; return <li key={x.kalit}>
+        ...(n.kirimSoni > n.narxliSoni + n.chetda ? [t('{n} ta kirimning narxi noma’lum, solishtirilmadi', { n: n.kirimSoni - n.narxliSoni - n.chetda })] : []), ...(n.chetda ? [t('{n} ta narxning QQS holati boshqa, solishtirilmadi', { n: n.chetda })] : [])]} />
+    {xs.length > 0 && <Blok nom={t('Yetkazib beruvchilar')} izoh={t('{s} dan beri', { s: sana(davrBoshi(bugun, '12')!) })}><Royxat testId="yetkazuvchilar">{xs.map((x) => <li key={x.kalit}>
       <Qator onBos={() => setOchiq(ochiq === x.kalit ? null : x.kalit)} nom={x.nom} izoh={gap(x)} asosiy={<span className={DARAJA[x.xulosa.daraja].cl}>{x.xulosa.daraja === 'kam' ? t('xulosa yo‘q') : foiz(x.ortachaFarq, true)}</span>} ost={x.ortiqcha && x.xulosa.daraja !== 'kam' ? t('ortiqcha {p}', { p: som(x.ortiqcha) }) : null} />
       {ochiq === x.kalit && <div className="mb-3 rounded border border-border p-3" data-testid="yetkazuvchi-dalil"><p className="m-0 text-[12.5px] text-text-dim">{t('Kirim: {k}, solishtirilgani: {s}. Xulosa uchun kamida {m} ta kerak.', { k: x.kirimSoni, s: x.solishtirilgan, m: QOIDA.minTaminotchi })}</p>
-        {dalil.length ? <Royxat>{dalil.slice(0, 40).map((d) => <li key={d.id}><Qator nom={d.nomi} izoh={`${sana(d.sana)} · ${t('u {a}, boshqalar {b}', { a: som(d.narx), b: som(d.boshqalar) })}${d.hujjat ? ` · ${d.hujjat}` : ''}`} asosiy={<span className={d.foiz > 0 ? 'text-danger' : d.foiz < 0 ? 'text-ok' : ''}>{foiz(d.foiz, true)}</span>} ost={d.ortiqcha ? <Pul v={d.ortiqcha} /> : null} /></li>)}</Royxat> : <p className="m-0 mt-1 text-[13px]">{t('Solishtirilgan kirim yo‘q.')}</p>}
+        {dalil(x)}
         <p className="m-0 mt-2 text-[12px] text-text-mute">{t('Bu isbot emas: sifat, yetkazib berish va to‘lov sharti farq qilishi mumkin.')}</p></div>}
-    </li>; })}</Royxat></Blok>}
+    </li>)}</Royxat></Blok>}
   </>;
 }
