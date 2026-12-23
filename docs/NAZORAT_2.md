@@ -117,6 +117,8 @@ Bank qoldig'i, ustama xarajatlar va soliq bu hisobga kirmaydi; ekranda shunday y
 - `null` = noma'lum, hech qachon nol emas. Narxsiz, kategoriyasiz, birligi mos kelmagan qatorlar soni ekranda.
 - Grafigi yo'q (boshlanish sanasi yoki mehnati yo'q) razdellar nol deb olinmaydi: «hisobga kirmadi» deb sanaladi.
 - Hamma summa QQS siz. Buyurtmachi qarzi QQS bilan keladi, `hisob-yadro` bilan ajratiladi; foizi noma'lum shartnoma chetda qoladi.
+- «Bu oy»da biror narx yoki grafik yetishmasa summa «kamida» deb yoziladi va «yetadi» deb va'da qilinmaydi; shartnomada QQS foizi
+  yetishmasa «yetmaydi» ham deyilmaydi.
 - Bekor va namuna obyektlar kirmaydi.
 
 ## 5. Tezlik
