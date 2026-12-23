@@ -193,6 +193,9 @@ function Moliya({ data, e }: { data: Dashboard; e: BossExecutive | null }) {
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya">{t('To‘lov va xarajatlarni ochish')}</Link>
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=qotgan">{t('Pul qayerda qotgan')}</Link>
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=zarar">{t('Qaysi obyekt zararda')}</Link>
+          <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=kechikish">{t('Kim kechiktiryapti')}</Link>
+          <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=material">{t('Material: smeta va haqiqat')}</Link>
+          <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=oy">{t('Bu oy nima kerak')}</Link>
           {e && <span className="text-[12px] text-text-dim">{t('To‘lov / xarajat yozuvlari')}: {e.payment_count} / {e.expense_count}</span>}
         </div>
       </div>

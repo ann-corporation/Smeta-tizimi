@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Briefcase, CreditCard, FileText, Hourglass, TrendingDown, TrendingUp } from 'lucide-react';
+import { Briefcase, CalendarClock, CreditCard, FileText, Hourglass, Scale, TrendingDown, TrendingUp, UserRoundX } from 'lucide-react';
 import { t } from '../i18n/til';
 import { OpsTablar } from '../components/kompaniya-ops/OpsUi';
 import { ZanjirChizigi } from '../admin/components/ZanjirChizigi';
@@ -9,9 +9,12 @@ import TestFaktura from './TestFaktura';
 const FoydaZarar = lazy(() => import('../components/moliya/FoydaZarar'));
 const PulQotgan = lazy(() => import('../components/pul-va-zarar/PulQotgan'));
 const ObyektZarar = lazy(() => import('../components/pul-va-zarar/ObyektZarar'));
+const KimKechiktiryapti = lazy(() => import('../components/nazorat-2/KimKechiktiryapti'));
+const MaterialFarqi = lazy(() => import('../components/nazorat-2/MaterialFarqi'));
+const OyKerak = lazy(() => import('../components/nazorat-2/OyKerak'));
 
-type Tab = 'foyda' | 'qotgan' | 'zarar' | 'tolov' | 'faktura';
-const TABLAR: readonly Tab[] = ['foyda', 'qotgan', 'zarar', 'tolov', 'faktura'];
+type Tab = 'foyda' | 'qotgan' | 'zarar' | 'kechikish' | 'material' | 'oy' | 'tolov' | 'faktura';
+const TABLAR: readonly Tab[] = ['foyda', 'qotgan', 'zarar', 'kechikish', 'material', 'oy', 'tolov', 'faktura'];
 
 /* 2026-09-30 egasi: "Smeta & F2" tabi olib tashlandi — smeta, F2, fakt PTO bo'limida
    (/admin/holat, /admin/f2); moliya paneli faqat shartnoma, to'lov va fakturalar. */
@@ -30,6 +33,9 @@ export default function WrapperMoliya() {
           { id: 'foyda', nom: t('Foyda / zarar'), ikon: <TrendingUp /> },
           { id: 'qotgan', nom: t('Pul qayerda qotgan'), ikon: <Hourglass /> },
           { id: 'zarar', nom: t('Qaysi obyekt zararda'), ikon: <TrendingDown /> },
+          { id: 'kechikish', nom: t('Kim kechiktiryapti'), ikon: <UserRoundX /> },
+          { id: 'material', nom: t('Material: smeta va haqiqat'), ikon: <Scale /> },
+          { id: 'oy', nom: t('Bu oy nima kerak'), ikon: <CalendarClock /> },
           { id: 'tolov', nom: t('To‘lovlar'), ikon: <CreditCard /> },
           { id: 'faktura', nom: t('Fakturalar (PDF, AI)'), ikon: <FileText /> },
         ]} />
@@ -40,6 +46,9 @@ export default function WrapperMoliya() {
         {activeTab === 'foyda' && <Suspense fallback={null}><FoydaZarar /></Suspense>}
         {activeTab === 'qotgan' && <Suspense fallback={null}><PulQotgan /></Suspense>}
         {activeTab === 'zarar' && <Suspense fallback={null}><ObyektZarar /></Suspense>}
+        {activeTab === 'kechikish' && <Suspense fallback={null}><KimKechiktiryapti /></Suspense>}
+        {activeTab === 'material' && <Suspense fallback={null}><MaterialFarqi /></Suspense>}
+        {activeTab === 'oy' && <Suspense fallback={null}><OyKerak /></Suspense>}
         {activeTab === 'tolov' && <TestTolov />}
         {activeTab === 'faktura' && <TestFaktura />}
       </div>

@@ -29,11 +29,12 @@ export function zararTekshir(x: unknown): ZararXom {
   return x as unknown as ZararXom;
 }
 
-async function keshOl(rpc: string, kompaniyaId: number): Promise<unknown> {
+/** Shu eshikdan «Nazorat 2» ko'rinishlari ham o'qiydi (api/t2-nazorat-2.ts). */
+export async function keshOl(rpc: string, kompaniyaId: number, qosh: Record<string, unknown> = {}): Promise<unknown> {
   await ogirYuklashKut();
   let r: Response;
   try {
-    r = await vaqtliOqish('/api/kesh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rpc, kompaniya_id: kompaniyaId }) });
+    r = await vaqtliOqish('/api/kesh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rpc, kompaniya_id: kompaniyaId, ...qosh }) });
   } catch (e) { throw new OgirXato(ogirXabar(e, 'Tarmoq xatosi'), ogirTimeoutmi(e) ? OGIR_TIMEOUT_KOD : undefined); }
   if (r.status === 504) throw new OgirXato(ogirXabar({ status: 504 }, ''), OGIR_TIMEOUT_KOD);
   const j = await r.json().catch(() => null) as { ok?: boolean; natija?: unknown; error?: string; code?: string } | null;
@@ -47,7 +48,7 @@ export const pulZararOl = (kompaniyaId: number): Promise<ZararXom> =>
   ogirRpc(`pul-zarar:${kompaniyaId}`, async () => zararTekshir(await keshOl('t2_kesh_pul_zarar_v1', kompaniyaId)), { ustuvor: OGIR_USTUVOR.rahbar, ttlMs: 0 });
 
 const DOIMIY = ['FUNKSIYA_YOQ', 'HTTP_403', 'SHAKL'];
-const qayta = (n: number, e: unknown) => !(e instanceof OgirXato && DOIMIY.includes(e.code ?? '')) && OGIR_QUERY.retry(n, e);
+export const qayta = (n: number, e: unknown) => !(e instanceof OgirXato && DOIMIY.includes(e.code ?? '')) && OGIR_QUERY.retry(n, e);
 
 export function usePulQotgan(kompaniyaId: number | null) {
   return useQuery({ queryKey: ['pul-qotgan-v1', kompaniyaId], enabled: kompaniyaId != null, ...OGIR_QUERY, retry: qayta, queryFn: () => pulQotganOl(kompaniyaId as number) });
