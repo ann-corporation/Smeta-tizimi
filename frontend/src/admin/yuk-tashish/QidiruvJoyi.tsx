@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { LocateFixed, Map as XaritaIkon, MapPin, Search } from 'lucide-react';
 import { t } from '../../i18n/til';
 import TileMap from '../../components/yuk/TileMap';
+import ManzilTakliflari from '../../components/logistika/ManzilTakliflari';
+import { useGoogleXarita } from '../../lib/xarita/google';
 import { HUDUDLAR } from '../../lib/hudud';
-import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type ManzilNatija } from '../../lib/yuk-tashish/geo';
+import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type ManzilNatija, type Nuqta } from '../../lib/yuk-tashish/geo';
 import { qurilmaJoy, rozilikYoz } from '../../lib/logistika/qurilma-joy';
 import type { QidiruvJoyi as Joy } from '../../lib/yuk-tashish/yuk-topish';
 
@@ -21,6 +23,8 @@ export function QidiruvJoyi({ joy, onJoy }: { joy: Joy | null; onJoy: (j: Joy) =
   const [matn, setMatn] = useState('');
   const [natija, setNatija] = useState<ManzilNatija[] | null>(null);
   const [xarita, setXarita] = useState(false);
+  const google = useGoogleXarita() === 'tayyor';
+  const [surilgan, setSurilgan] = useState<Nuqta | null>(null);
   const tanla = (j: Joy) => { setXato(null); setNatija(null); setMatn(''); setXarita(false); setOchiq(false); onJoy(j); };
   const hozirgi = async () => {
     setBand(true); setXato(null);
@@ -32,7 +36,7 @@ export function QidiruvJoyi({ joy, onJoy }: { joy: Joy | null; onJoy: (j: Joy) =
     tanla({ nom: t('Hozir turgan joyim'), p: { lat: q.lat, lng: q.lng }, manba: 'qurilma' });
   };
   const qidir = async () => {
-    if (matn.trim().length < 3) return;
+    if (google || matn.trim().length < 3) return; // Google takliflari yozayotganda chiqadi
     setBand(true); setXato(null);
     try { setNatija(await GEO_PROVAYDER.qidir(matn)); } catch { setNatija([]); }
     setBand(false);
@@ -57,10 +61,12 @@ export function QidiruvJoyi({ joy, onJoy }: { joy: Joy | null; onJoy: (j: Joy) =
         <input type="search" className={MAYDON} aria-label={t('Shahar, tuman yoki joy nomi')} placeholder={t('Shahar, tuman yoki joy nomi')} value={matn} onChange={(e) => { setMatn(e.target.value); setNatija(null); }} />
         <button type="submit" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border disabled:opacity-50" aria-label={t('Qidirish')} disabled={band || matn.trim().length < 3}><Search size={20} aria-hidden="true" /></button>
       </form>
+      {google && <ManzilTakliflari matn={matn} onJoy={(p) => { setSurilgan(p); setXarita(true); }} />}
+      {surilgan && xarita && <p className="m-0 text-[13px] text-text-mute">{t('Joyni xaritada bosib belgilang.')}</p>}
       {natija != null && (natija.length === 0 ? <p className="m-0 text-[13px] text-text-mute">{t('Topilmadi. Joyni xaritadan ko‘rsating.')}</p>
         : natija.map((n, i) => <button key={i} type="button" className="min-h-[44px] rounded-lg border border-border px-3 text-left text-[14px]" onClick={() => tanla({ nom: n.nom, p: { lat: n.lat, lng: n.lng }, manba: 'nom' })}>{n.nom}</button>))}
       {!xarita ? <button type="button" className="flex min-h-[44px] items-center gap-2 self-start text-[14px] text-accent underline" onClick={() => setXarita(true)}><XaritaIkon size={18} aria-hidden="true" />{t('Xaritadan ko‘rsatish')}</button>
-        : <TileMap markaz={joy?.p ?? UZ_MARKAZ} zoom={joy ? 9 : UZ_ZOOM} yorliq={t('Joyni belgilash xaritasi')} balandlik={260} onTanla={(p) => tanla({ nom: t('Xaritada belgilangan joy'), p, manba: 'xarita' })} />}
+        : <TileMap markaz={surilgan ?? joy?.p ?? UZ_MARKAZ} zoom={surilgan ? 14 : joy ? 9 : UZ_ZOOM} yorliq={t('Joyni belgilash xaritasi')} balandlik={260} onTanla={(p) => tanla({ nom: t('Xaritada belgilangan joy'), p, manba: 'xarita' })} />}
       {joy && <button type="button" className="min-h-[44px] self-start text-[13px] text-text-mute underline" onClick={() => setOchiq(false)}>{t('Bekor qilish')}</button>}
     </section>
   );

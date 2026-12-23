@@ -88,6 +88,7 @@ export default function JoyOyna({ kompaniyaId, sarlavha, onTanla, onYop, belgila
           </div>
           <input type="search" className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" aria-label={t('Joy nomi bo‘yicha qidirish')} placeholder={t('Joy nomi bo‘yicha qidirish')}
             value={filtr} onChange={(e) => { setFiltr(e.target.value); setNetda(null); }} />
+          {google && <ManzilTakliflari matn={filtr} onJoy={(p, nom) => { setSurilgan(p); setB({ nom, joy: null, p: null, manba: 'xarita', xarita: true }); }} />}
           {!filtr.trim() && yaqinda.length > 0 && (
             <section aria-label={t('Yaqinda ishlatilgan')}><h3 className="m-0 mb-1 text-[12px] font-semibold text-text-mute">{t('Yaqinda ishlatilgan')}</h3>
               {yaqinda.map((y) => <button key={y.nom} type="button" className={QATOR} onClick={() => onTanla?.({ nom: y.nom, p: y.p })}><Clock />{y.nom}</button>)}</section>
@@ -108,7 +109,6 @@ export default function JoyOyna({ kompaniyaId, sarlavha, onTanla, onYop, belgila
               </section>
             );
           })}
-          {google && <ManzilTakliflari matn={filtr} onJoy={(p, nom) => { setSurilgan(p); setB({ nom, joy: null, p: null, manba: 'xarita', xarita: true }); }} />}
           {!google && !d.yukl && filtr.trim().length >= 3 && netda == null && <button type="button" className={QATOR} disabled={band} onClick={() => void netQidir()}><Search />{t('«{n}» ni internetdan qidirish', { n: filtr.trim() })}</button>}
           {netda != null && (netda.length === 0 ? <p className="m-0 text-[13px] text-text-mute">{t('Topilmadi. Joyni xaritadan ko‘rsating.')}</p>
             : netda.map((n, i) => <button key={i} type="button" className={QATOR} onClick={() => setB({ nom: n.nom, joy: null, p: { lat: n.lat, lng: n.lng }, manba: 'qidiruv', xarita: true })}><Search />{n.nom}</button>))}
@@ -123,7 +123,7 @@ export default function JoyOyna({ kompaniyaId, sarlavha, onTanla, onYop, belgila
           </div>
           {b.xarita && <TileMap markaz={b.p ?? surilgan ?? UZ_MARKAZ} zoom={b.p || surilgan ? 15 : UZ_ZOOM} yorliq={t('Joyni belgilash xaritasi')} balandlik={260} onTanla={(p) => setB({ ...b, p, manba: 'xarita' })} belgiMarkazlamaydi
             belgilar={b.p ? [{ id: 'p', lat: b.p.lat, lng: b.p.lng, yorliq: b.nom || t('Joy'), rang: 'b' }] : []} />}
-          <p className="m-0 text-[13px] text-text-mute" aria-live="polite">{b.p ? `✓ ${t('Joy belgilandi.')}` : b.xarita ? t('Xaritani yaqinlashtiring va kerakli joyni bosing.') : t('Joy hali belgilanmagan.')}</p>
+          <p className={`m-0 text-[13px] ${!b.p && surilgan ? 'font-semibold text-accent' : 'text-text-mute'}`} aria-live="polite">{b.p ? `✓ ${t('Joy belgilandi.')}` : surilgan ? t('Aniq nuqtani tasdiqlash uchun xaritada bosing.') : b.xarita ? t('Xaritani yaqinlashtiring va kerakli joyni bosing.') : t('Joy hali belgilanmagan.')}</p>
           <label className="block text-[13px]">{t('Joy nomi')}
             <input type="text" maxLength={200} className="mt-1 h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" value={b.nom} placeholder={t('Masalan: 3-darvoza yoki Qum karyeri')} onChange={(e) => setB({ ...b, nom: e.target.value })} /></label>
           {saqlashMumkin && !b.joy && (

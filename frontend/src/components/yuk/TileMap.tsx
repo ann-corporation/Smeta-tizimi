@@ -15,7 +15,7 @@ type Props = { markaz: Nuqta; zoom: number; belgilar?: XaritaBelgi[]; iz?: Array
 const RANG: Record<string, string> = { a: '#16a34a', b: '#dc2626', mashina: '#2563eb', yuk: '#d97706' };
 
 /** Google sozlangan va yuklangan bo'lsa — Google xaritasi; aks holda (kalit yo'q, rad etildi, yuklanmadi) OSM qatlami. */
-export default function TileMap(p: Props) {
+export default function TileMap(p: Props & { muqobil?: Array<Array<[number, number]>> }) {
   const google = useGoogleXarita();
   if (google === 'tayyor') return <GoogleXarita {...p} belgilar={p.belgilar ?? BOSH} balandlik={p.balandlik ?? 280} />;
   if (google === 'yuklanmoqda') return <div role="status" aria-label={p.yorliq} style={{ height: p.balandlik ?? 280 }} className="skel w-full rounded-xl" />;

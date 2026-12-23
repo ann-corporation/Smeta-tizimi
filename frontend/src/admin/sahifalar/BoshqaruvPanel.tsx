@@ -676,9 +676,9 @@ export default function BoshqaruvPanel() {
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'kamchilik' && <KamchilikNavbat />}
       {bolim === 'schetlar' && <SchetlarPult />}
-      {bolim === 'shubhali' && <div className="space-y-6"><ShubhaliRoyxatlar /><BahoNazorat /><XaritaHisobi /><RozilikBolimi /></div>}
+      {bolim === 'shubhali' && <div className="space-y-6"><ShubhaliRoyxatlar /><BahoNazorat /><RozilikBolimi /></div>}
       {bolim === 'muhandis' && <Suspense fallback={<Yuklanmoqda />}><AiMuhandis /></Suspense>}
-      {bolim === 'funksiyalar' && <Funksiyalar />}
+      {bolim === 'funksiyalar' && <div className="space-y-6"><XaritaHisobi /><Funksiyalar /></div>}
       {bolim === 'telegram' && <Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense>}
     </Sahifa>
   );
@@ -700,7 +700,7 @@ export function PultQatlamBolimi({ bolim }: { bolim: PultBolimKod }) {
       {bolim === 'tarif' && <><Tolovlar /><TokenHisobi kompaniyalar={royxat} /><Sozlamalar kompaniyaId={joriy?.id ?? null} /></>}
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={royxat.map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'audit' && <Audit kompaniyalar={royxat} />}
-      {bolim === 'soglik' && <><Umumiy /><Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense></>}
+      {bolim === 'soglik' && <><XaritaHisobi /><Umumiy /><Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense></>}
       {bolim === 'kontent' && <Suspense fallback={<Yuklanmoqda />}><div className="space-y-4"><NarxIndeksPaneli /><CatalogReleasePanel /></div></Suspense>}
     </div>
   );

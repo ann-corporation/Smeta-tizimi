@@ -4,6 +4,8 @@ import { t } from '../../i18n/til';
 import type { Nuqta } from '../../lib/transport/geo';
 import { asosiyHavola, navigatorHavola, qurilma } from '../../lib/logistika/navigator';
 
+const IKKINCHI = 'fz-btn min-h-[44px] justify-center';
+
 export function NavigatorTugma({ nuqtalar, nom, katta = false }: { nuqtalar: ReadonlyArray<Nuqta | null>; nom: string | null; katta?: boolean }) {
   const h = navigatorHavola(nuqtalar, nom);
   if (!h) return <p className="m-0 text-[13px] text-text-mute">{t('Bu joy xaritada belgilanmagan. Manzil: {n}', { n: nom ?? '—' })}</p>;
@@ -17,11 +19,11 @@ export function NavigatorTugma({ nuqtalar, nom, katta = false }: { nuqtalar: Rea
         <Navigation />{t('Navigatorda ochish')}
       </a>
       {q !== 'boshqa' && (
-        <div className="flex flex-wrap justify-center gap-x-4 text-[13px]">
-          <a href={h.xarita} target="_blank" rel="noopener" className="inline-flex min-h-[44px] items-center text-accent underline">{t('Yandex Xaritalar')}</a>
-          {h.google && <a href={h.google} target="_blank" rel="noopener" className="inline-flex min-h-[44px] items-center text-accent underline" translate="no">{t('Google Maps')}</a>}
-          {h.gis && <a href={h.gis} className="inline-flex min-h-[44px] items-center text-accent underline" translate="no">{t('2GIS')}</a>}
-          <a href={h.geo} className="inline-flex min-h-[44px] items-center text-accent underline">{t('Boshqa xarita')}</a>
+        <div className="grid grid-cols-2 gap-2">
+          <a href={h.xarita} target="_blank" rel="noopener" className={IKKINCHI}>{t('Yandex Xaritalar')}</a>
+          {h.google && <a href={h.google} target="_blank" rel="noopener" className={IKKINCHI} translate="no">{t('Google Maps')}</a>}
+          {h.gis && <a href={h.gis} className={IKKINCHI} translate="no">{t('2GIS')}</a>}
+          <a href={h.geo} className={IKKINCHI}>{t('Boshqa xarita')}</a>
         </div>
       )}
     </div>

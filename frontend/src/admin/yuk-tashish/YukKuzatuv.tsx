@@ -42,6 +42,7 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
   const reja = etaRejasi(d, a, b);
   const [yangi, setYangi] = useState(0);
   const [yolIz, setYolIz] = useState<Array<[number, number]>>();
+  const [muqobil, setMuqobil] = useState<Array<Array<[number, number]>>>();
   const belgi: XaritaBelgi[] = joy.tur === 'yangi' ? [{ id: 'm', lat: joy.lat, lng: joy.lng, yorliq: t('Mashina'), rang: 'mashina' }] : [];
   return (
     <section className="grid gap-3 rounded-xl border-2 border-blue-600 p-3" aria-label={t('Buyurtma holati')}>
@@ -66,14 +67,11 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
       {!d.bron && d.yuk_holat !== 'bekor' && <p className="text-[13px] text-text-mute">{t('Haydovchi hali qabul qilmadi. Yaqin atrofdagi onlayn haydovchilarga xabar yuborildi.')}</p>}
       {/* Google yo'li ko'rsatilayotganda ikkinchi (boshqa manbali) vaqt chiqmaydi. So'rov qadam o'zgarganda yoki tugma bosilganda (xarajat). */}
       {google && reja.tur === 'hisobla' ? (
-        <>
-          <YolPaneli nuqtalar={[reja.dan, reja.ga]} kalit={`kuzat:${d.bron?.id}:${d.bron?.qadam}:${yangi}`} onIz={setYolIz} />
-          <button type="button" className="fz-btn fz-btn--ghost min-h-[44px] self-start" onClick={() => setYangi((x) => x + 1)}>{t('Vaqtni yangilash')}</button>
-        </>
+          <YolPaneli nuqtalar={[reja.dan, reja.ga]} kalit={`kuzat:${d.bron?.id}:${d.bron?.qadam}:${yangi}`} onYangila={() => setYangi((x) => x + 1)} onIz={(i, m) => { setYolIz(i); setMuqobil(m); }} />
       ) : <EtaQator d={d} a={a} b={b} />}
       {joy.tur === 'yangi' && (
         <>
-          <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} iz={yolIz ?? (d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
+          <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} muqobil={muqobil} iz={yolIz ?? (d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
           <span className="text-[12px] text-text-mute">{t('Oxirgi ma‘lum joy')} · {soatToshkent(joy.vaqt)} · {joy.daqiqa === 0 ? t('hozirgina') : t('{n} daqiqa oldin', { n: joy.daqiqa })}</span>
         </>
       )}

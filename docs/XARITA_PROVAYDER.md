@@ -93,12 +93,43 @@ Koddagi Yandex Xaritalar havolasi `yandex.com/maps` va boshidagi `~` ("turgan jo
 | Qidiruv: ochiq Nominatim | `frontend/src/lib/yuk-tashish/geo.ts`, `frontend/src/lib/geo.ts` | **Xavf:** ilova bo'yicha sekundiga 1 so'rov va natijani keshlash talab qilinadi, bizda ikkalasi ham kafolatlanmagan — https://operations.osmfoundation.org/policies/nominatim/ |
 | Marshrut: router.project-osrm.org | `frontend/functions/_shared/yuk-marshrut.ts` | **Qoidaga zid:** tijoriy foydalanish faqat ochiq (parolsiz) xizmatda — https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy . O'chirish: `ROUTING_URL=yoq` (masofa to'g'ri chiziqdan taxmin, "taxminiy" deb yoziladi) yoki o'z serveri manzili |
 
-Muhim: **bazaga yoziladigan va narxga kiradigan masofa** (`masofa_km`) Google'dan olinmaydi (saqlash taqiq). U hozircha OSRM'dan keladi. Toza yechim — o'z Valhalla serveri yoki saqlashga ruxsat beruvchi pullik xizmat (Stadia Standard).
+Muhim: **bazaga yoziladigan va narxga kiradigan masofa** (`masofa_km`) Google'dan olinmaydi (saqlash taqiq). U hozircha OSRM'dan keladi. Toza yechim — o'z Valhalla serveri (pastdagi bo'lim).
+
+## Bazaga yoziladigan masofa: alohida tugma
+
+Ekrandagi yo'l (Google, jonli, saqlanmaydi) va bazadagi `masofa_km` (narx va takliflar) ataylab ikki alohida manba. `MARSHRUT_SAQLANADIGAN`: bo'sh yoki `osrm` — hozirgi holat (`ROUTING_URL`); `valhalla` — `VALHALLA_URL` dagi server, yuk profili; boshqa har qanday qiymat (`google` ham) — tashqi so'rovsiz to'g'ri chiziq × 1,3, "taxminiy". Sinovlar: `functions/_shared/saqlanadigan-masofa.test.ts`, `src/admin/yuk-tashish/YukChaqirish.saqlash.test.tsx` (ekranda Google 999 km, saqlangan qiymat 10 km).
+
+Rasmiy sahifalar 2026-12-23 da o'qilgan:
+
+| Variant | Narx | Natijani saqlash | Yuk profili |
+|---|---|---|---|
+| Stadia Maps | Free 0 $ (tijorat taqiq), Starter 20 $, Standard 80 $, Pro 250 $/oy; marshrut 20 kredit — https://stadiamaps.com/pricing/ | Marshrut natijasini saqlashga aniq ruxsat yo'q (**tasdiqlanmagan**): serverda kesh taqiq (8.5), muddatsiz saqlash bandi (30.4) faqat geocoding haqida — https://stadiamaps.com/terms-of-service/ | bor: `truck`, og'irlik/balandlik/kenglik — https://docs.stadiamaps.com/routing/standard-routing/ |
+| openrouteservice | bepul tarif; HeiGIT xodimi: tijorat foydalanishga ruxsat (2026-10-12) — https://ask.openrouteservice.org/t/free-plan-in-an-app-with-a-paid-tier-license-cc-by-sa-4-0-personal-data-and-attribution-questions/8079 . Chegaralar **tasdiqlanmagan** (https://account.heigit.org/info/plans o'qilmadi) | natija CC BY-SA 4.0 litsenziyasida (xuddi shu litsenziyada tarqatish sharti) | bepul tarifda yuk profili **tasdiqlanmagan** |
+| GraphHopper | Free 0 € (faqat notijorat), Basic 69 €/oy, Standard 199 € — https://www.graphhopper.com/pricing/ | faqat mijoz tomonida vaqtinchalik kesh (5.2); bazada saqlashga aniq ruxsat yo'q — https://www.graphhopper.com/terms/ | tasdiqlanmagan |
+| O'z Valhalla | server: Hetzner CX23 (2 vCPU, 4 GB) 5,99 €/oy dan, QQSsiz (sahifada vaqtincha mavjud emas deb turgan) — https://www.hetzner.com/cloud/cost-optimized | cheklovsiz (OSM atributsiyasi bilan) | bor: balandlik, kenglik, uzunlik, og'irlik, o'q yuki — https://valhalla.github.io/valhalla/api/route/api-reference/ |
+| O'z OSRM | o'sha server | cheklovsiz | sukut bo'yicha yo'q |
+
+O'zbekiston OSM ko'chirmasi 121 MB (https://download.geofabrik.de/asia/uzbekistan.html). Shu hajmga 4 GB server yetishi — mening **bahoyim**, sinalmagan.
+
+**Tavsiya (bitta): o'z Valhalla serveri**, taxminan 6 €/oy (baho). Saqlashga ruxsati ochiq va yuk profili bor yagona variant. Server paydo bo'lguncha hozirgi OSRM qoladi.
+
+## `ROUTING_URL=yoq` qilinsa nima bo'ladi (egasi qarori; hozir o'chirilmagan)
+
+- Hech bir oqim to'xtamaydi va masofa raqami yo'qolmaydi: yo'l bo'yicha km o'rniga to'g'ri chiziq × 1,3 (vaqt 40 km/soat) keladi.
+- "Mashina chaqirish": "(taxminiy)" belgisi, sababda "to'g'ri chiziq bo'yicha"; narx shu taxmindan hisoblanadi, ya'ni summalar o'zgaradi.
+- Tahrirlash oynasi: "Taxminiy (yo'l xizmati javob bermadi)".
+- Kuzatuvdagi yetib kelish vaqti "noma'lum" bo'ladi (Google jonli yo'li yoqilmagan bo'lsa).
+- **Kamchilik:** taklif va yuk kartochkalaridagi "Yo'l: N km" da taxminiy belgisi yo'q.
+- Ko'p bekatli reys hozir ham shu taxmindan foydalanadi.
+
+## Nominatim: nechta so'rov
+
+Ikki chaqiruv joyi: `lib/yuk-tashish/geo.ts` (`qidir`) va `lib/geo.ts` (`manzilQidir`). Faqat tugma bosilganda, bitta bosish — bitta so'rov; yozish paytida avtomatik so'rov yo'q. Kesh va ilova bo'yicha umumiy tezlik cheklovi yo'q; haqiqiy hajm **noma'lum** (o'lchanmaydi). Google kaliti qo'yilgach uchala qidiruv oynasi Google takliflarini ishlatadi va Nominatim chaqirilmaydi; u faqat kalitsiz yoki Google ishlamaganda zaxira bo'lib qoladi.
 
 ## Tavsiya
 
 - **Hozir, pulsiz:** Google kalitisiz tizim OSM bilan ishlayveradi; navigator tugmalari bepul. OSRM demo va ochiq Nominatim vaqtinchalik — mijoz ko'payguncha almashtirilishi shart.
-- **To'lay olganda:** (1) Google Maps — ekrandagi xarita, qidiruv, jonli yo'l (egasi qarori); (2) bazadagi masofa uchun o'z Valhalla serveri (yuk profili, saqlash erkin).
+- **To'lay olganda:** (1) Google Maps — ekrandagi xarita, qidiruv, jonli yo'l (egasi qarori); (2) bazadagi masofa uchun o'z Valhalla serveri (yuqoridagi jadval).
 
 ## Koddagi yoqish tugmasi
 
@@ -110,20 +141,22 @@ Cloudflare Pages → loyiha → Settings → Variables and Secrets:
 | `GOOGLE_MAPS_BRAUZER_KALIT` | brauzer kaliti (secret) |
 | `GOOGLE_MAPS_SERVER_KALIT` | server kaliti (secret) |
 | `XARITA_KUNLIK_CHEGARA` | kunlik marshrut so'rovi chegarasi (sukut 150) |
-| `ROUTING_URL` | o'z marshrut serveri yoki `yoq` |
+| `ROUTING_URL` | o'z marshrut serveri (OSRM) yoki `yoq` |
+| `MARSHRUT_SAQLANADIGAN` | bazaga yoziladigan masofa manbai: bo'sh/`osrm`, `valhalla`, `yoq` |
+| `VALHALLA_URL` | o'z Valhalla serveri manzili |
 
-Google faqat bayroq va ikkala kalit bo'lsa yoqiladi. Kalit rad etilsa yoki skript yuklanmasa ekran OSM ga qaytadi. Kunlik hisoblagich faqat marshrut so'rovlarini sanaydi (superadmin: Boshqaruv pulti → shubhali ro'yxatlar bo'limi) va parallel so'rovlarda kam sanashi mumkin. Xarita ochilishi va qidiruvni faqat Google Console kvotasi cheklaydi. **Kalitsiz sinovdan o'tgan; jonli Google kaliti bilan sinalmagan.**
+Google faqat bayroq va ikkala kalit bo'lsa yoqiladi. Kalit rad etilsa yoki skript yuklanmasa ekran OSM ga qaytadi. Kunlik hisoblagich faqat marshrut so'rovlarini sanaydi (superadmin: Boshqaruv pulti → Funksiyalar va tizim) va parallel so'rovlarda kam sanashi mumkin. Xarita ochilishi va qidiruvni faqat Google Console kvotasi cheklaydi. **Kalitsiz sinovdan o'tgan; jonli Google kaliti bilan sinalmagan.**
 
 ## Egasi bajaradigan qadamlar (Google Cloud Console)
 
-1. https://console.cloud.google.com da loyiha oching.
-2. Billing: to'lov hisobi va kartani ulang. Shartlarni o'zingiz o'qib qabul qiling.
-3. APIs & Services → Library: **Maps JavaScript API**, **Places API (New)**, **Routes API** ni yoqing.
-4. Credentials → API key № 1 (brauzer): Application restrictions = HTTP referrers, `https://qurai.uz/*`; API restrictions = Maps JavaScript API, Places API (New).
-5. API key № 2 (server): API restrictions = faqat Routes API.
-6. Har API'da kunlik kvota qo'ying, Billing → Budgets da ogohlantirish yarating.
-7. Kalitlarni yuqoridagi nomlar bilan Cloudflare Pages ga o'zingiz kiriting (chatga yubormang) va qayta deploy qiling.
-8. Foydalanish shartlari va maxfiylik sahifasiga Google Maps shartlari eslatmasini qo'shishni so'rang.
+1. https://console.cloud.google.com da yangi loyiha oching.
+2. Billing → to'lov hisobi va kartani ulang; shartlarni o'zingiz o'qib qabul qiling.
+3. APIs & Services → Library: **Maps JavaScript API**, **Places API (New)**, **Routes API** → Enable.
+4. Credentials → Create API key (brauzer): HTTP referrers = `https://qurai.uz/*`; API restrictions = Maps JavaScript API, Places API (New).
+5. Yana bitta kalit (server): API restrictions = faqat Routes API.
+6. Har API'da kunlik kvota qo'ying; Billing → Budgets & alerts da ogohlantirish yarating.
+7. Cloudflare Pages → Settings → Variables and Secrets: `XARITA_PROVAYDER=google`, `GOOGLE_MAPS_BRAUZER_KALIT`, `GOOGLE_MAPS_SERVER_KALIT`; qayta deploy (kalitlarni chatga yubormang).
+8. Foydalanish shartlari va maxfiylik sahifasiga Google Maps eslatmasini qo'shishni buyuring.
 
 ## CSP (hozir qo'shilmaydi — xavfsizlik qarori)
 
@@ -143,5 +176,6 @@ worker-src blob:;
 
 - Joy bo'yicha "bu yo'ldan yuk mashina o'tmaydi" eslatmasi (bazaga ustun — migratsiya kerak).
 - Android ilovasida ichki Google xaritasi (hozir: navigatorda ochish va veb-xarita).
-- Bazadagi masofa uchun o'z marshrut serveri.
+- Valhalla serverini o'rnatish (kod tayyor, server yo'q; jonli serverda sinalmagan).
+- Ekranlar sinov xaritasi bilan ko'rilgan; jonli Google plitkalari va kaliti bilan emas.
 - Foydalanish shartlariga Google Maps eslatmasi.

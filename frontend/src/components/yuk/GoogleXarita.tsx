@@ -4,10 +4,10 @@ import { gmaps, type GMaps } from '../../lib/xarita/google';
 import type { Nuqta } from '../../lib/yuk-tashish/geo';
 import type { XaritaBelgi } from './TileMap';
 
-type Props = { markaz: Nuqta; zoom: number; belgilar: XaritaBelgi[]; iz?: Array<[number, number]>; onTanla?: (p: Nuqta) => void; onBelgi?: (id: string) => void; balandlik: number; yorliq: string };
+type Props = { markaz: Nuqta; zoom: number; belgilar: XaritaBelgi[]; iz?: Array<[number, number]>; muqobil?: Array<Array<[number, number]>>; onTanla?: (p: Nuqta) => void; onBelgi?: (id: string) => void; balandlik: number; yorliq: string };
 const RANG: Record<string, string> = { a: '#16a34a', b: '#dc2626', mashina: '#2563eb', yuk: '#d97706' };
 
-export default function GoogleXarita({ markaz, zoom, belgilar, iz, onTanla, onBelgi, balandlik, yorliq }: Props) {
+export default function GoogleXarita({ markaz, zoom, belgilar, iz, muqobil, onTanla, onBelgi, balandlik, yorliq }: Props) {
   const quti = useRef<HTMLDivElement>(null);
   const xarita = useRef<GMaps>(null);
   const bos = useRef({ onTanla, onBelgi }); bos.current = { onTanla, onBelgi };
@@ -33,11 +33,17 @@ export default function GoogleXarita({ markaz, zoom, belgilar, iz, onTanla, onBe
     });
     return () => qoyilgan.forEach((k) => k.setMap(null));
   }, [belgilar]);
+  /* Tanlanmagan variantlar: kulrang, tanlangan yo'l ostida. */
+  useEffect(() => {
+    const M = gmaps();
+    const chiziqlar = (muqobil ?? []).map((v) => new M.Polyline({ map: xarita.current, path: v.map(([lat, lng]) => ({ lat, lng })), strokeColor: '#8b95a5', strokeWeight: 4, strokeOpacity: 0.8, zIndex: 1 }));
+    return () => chiziqlar.forEach((c) => c.setMap(null));
+  }, [muqobil]);
   const izKalit = iz && iz.length > 1 ? `${iz.length}:${iz[0]}:${iz[iz.length - 1]}` : '';
   useEffect(() => {
     if (!iz || iz.length < 2) return;
     const M = gmaps();
-    const chiziq = new M.Polyline({ map: xarita.current, path: iz.map(([lat, lng]) => ({ lat, lng })), strokeColor: '#2563eb', strokeWeight: 5, strokeOpacity: 0.9 });
+    const chiziq = new M.Polyline({ map: xarita.current, path: iz.map(([lat, lng]) => ({ lat, lng })), strokeColor: '#2563eb', strokeWeight: 5, strokeOpacity: 0.95, zIndex: 2 });
     const chegara = new M.LatLngBounds();
     iz.forEach(([lat, lng]) => chegara.extend({ lat, lng }));
     xarita.current?.fitBounds(chegara, 32);
