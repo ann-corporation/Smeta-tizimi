@@ -90,6 +90,20 @@ function Akkaunt({ x, asosiy, tanla, nom, ochiq }: { x: AkkauntXulosa; asosiy: b
   );
 }
 
+/** Birlashtirishga to'sqinlik qilgan holatlar; tasdiqlash tugmasi bu yerda yo'q. */
+function Tosiqlar({ tosiq, kalit, yop }: { tosiq: Toqnash[]; kalit: string; yop: () => void }) {
+  return (
+    <div className="mt-3 rounded-lg border border-danger p-3" role="alert" data-testid={`tosiq-${kalit}`}>
+      <p className="m-0 font-semibold">{t('Hozir birlashtirib bo‘lmaydi. Avval shular hal qilinsin:')}</p>
+      <ul className="my-2 list-disc space-y-1 pl-5 text-[13px]">
+        {tosiq.map((x, i) => <li key={`${x.kod}-${i}`}>{t(TOSIQ[x.kod] ?? 'Boshqa to‘siq bor ({n} ta).', { n: x.soni, k: x.kompaniya_id ?? '' })}</li>)}
+      </ul>
+      {tosiq.some((x) => x.domen === 'pul') && <p className="m-0 mb-2 text-[12px] text-text-dim">{t('Pul, token va obuna qo‘shib yuborilmaydi: buni platforma egasi hal qiladi.')}</p>}
+      <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={yop}>{t('Yopish')}</button>
+    </div>
+  );
+}
+
 function Juftlik({ q, yangila }: { q: ShubhaliJuftlik; yangila: () => void }) {
   /* Sukutda ESKI akkaunt asosiy: tarixi va bahosi ko'proq bo'lgani odatda shu. */
   const eski = q.b.yaratildi && q.a.yaratildi && q.b.yaratildi < q.a.yaratildi ? q.b.id : q.a.id;
@@ -134,16 +148,8 @@ function Juftlik({ q, yangila }: { q: ShubhaliJuftlik; yangila: () => void }) {
         <legend className="sr-only">{t('Qaysi akkaunt asosiy bo‘lib qoladi')}</legend>
         {[q.a, q.b].map((x) => <Akkaunt key={x.id} x={x} nom={`asosiy-${kalit}`} asosiy={asosiyId === x.id} ochiq={!sinov} tanla={() => setAsosiyId(x.id)} />)}
       </fieldset>
-      {sinov && tosiq.length > 0 ? (
-        <div className="mt-3 rounded-lg border border-danger p-3" role="alert" data-testid={`tosiq-${kalit}`}>
-          <p className="m-0 font-semibold">{t('Hozir birlashtirib bo‘lmaydi. Avval shular hal qilinsin:')}</p>
-          <ul className="my-2 list-disc space-y-1 pl-5 text-[13px]">
-            {tosiq.map((x, i) => <li key={`${x.kod}-${i}`}>{t(TOSIQ[x.kod] ?? 'Boshqa to‘siq bor ({n} ta).', { n: x.soni, k: x.kompaniya_id ?? '' })}</li>)}
-          </ul>
-          {tosiq.some((x) => x.domen === 'pul') && <p className="m-0 mb-2 text-[12px] text-text-dim">{t('Pul, token va obuna qo‘shib yuborilmaydi: buni platforma egasi hal qiladi.')}</p>}
-          <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => setSinov(null)}>{t('Yopish')}</button>
-        </div>
-      ) : sinov ? (
+      {sinov && tosiq.length > 0 && <Tosiqlar tosiq={tosiq} kalit={kalit} yop={() => setSinov(null)} />}
+      {sinov && tosiq.length === 0 && (
         <div className="mt-3 rounded-lg border border-accent p-3" role="status" data-testid={`sinov-${kalit}`}>
           <p className="m-0 font-semibold">{t('#{b} akkaunti #{a} ga qo‘shiladi. Hali hech narsa o‘zgarmagan.', { a: asosiyId, b: ikkinchiId })}</p>
           <ul className="my-2 list-disc pl-5 text-[13px]">
@@ -158,7 +164,8 @@ function Juftlik({ q, yangila }: { q: ShubhaliJuftlik; yangila: () => void }) {
             <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" disabled={band} onClick={() => setSinov(null)}>{t('Bekor qilish')}</button>
           </div>
         </div>
-      ) : (
+      )}
+      {!sinov && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band || superadminBor} onClick={() => void sinab()}><GitMerge size={14} aria-hidden="true" />{t('Bir odam — birlashtirish')}</button>
           <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" disabled={band} onClick={() => void boshqa()}><UserCheck size={14} aria-hidden="true" />{t('Boshqa odam — belgilash')}</button>
