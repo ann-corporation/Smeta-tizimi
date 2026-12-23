@@ -200,6 +200,20 @@ async function narxPaket(env: Env, s: Sess, aid: number, b: Record<string, unkno
   return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
 }
 
+/** 1C moslashda tasdiqlangan nom juftlari (kompaniya darajasida). Ruxsat va shaklni baza ham tekshiradi. */
+async function narxJuft(env: Env, s: Sess, aid: number, b: Record<string, unknown>, yozish: boolean): Promise<Response> {
+  const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
+  const rad = ruxsat(s, kid, false) ?? (yozish ? ruxsat(s, kid, true) : null); if (rad) return rad;
+  if (yozish) {
+    if (!Array.isArray(b.juftlar) || !b.juftlar.length || b.juftlar.length > 500) return fail('INVALID_INPUT', 400);
+    if (typeof b.operation_id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(b.operation_id)) return fail('OPERATION_ID_REQUIRED', 400);
+  }
+  const r = yozish
+    ? await rpc(env, 't2_narx_nom_juft_yoz_v1', { p_actor_id: aid, p_kompaniya_id: kid, p_operation_id: b.operation_id, p_juftlar: b.juftlar })
+    : await rpc(env, 't2_narx_nom_juft_royxat_v1', { p_actor_id: aid, p_kompaniya_id: kid });
+  return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const origin = ctx.request.headers.get('Origin');
   if (ctx.request.headers.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== new URL(ctx.request.url).origin)) return fail('ORIGIN_INVALID', 403);
@@ -226,6 +240,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
 
   // Narx paketi kompaniya darajasida (ombor tanlanmaydi): har kirimning ombori/kompaniyasi bazada tekshiriladi.
   if (amal === 'narx_paket') return narxPaket(ctx.env, s, aid, b);
+  if (amal === 'narx_juft_royxat' || amal === 'narx_juft_yoz') return narxJuft(ctx.env, s, aid, b, amal === 'narx_juft_yoz');
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
   const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir'].includes(amal);
