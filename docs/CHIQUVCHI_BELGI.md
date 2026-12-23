@@ -58,6 +58,6 @@ Egasi (2026-12-23): «ilovadan yuborilayotgan har narsada tizim reklamasi qo'shi
 2. Mavjud «logotip kolontitulda» hujjat dizayni sozlamasi chop ko'rinishi, foto-hisobot va QR markazidagi belgini o'chira oladi. Shunday qolsinmi?
 3. Yuboriladigan rasmlarga kichik suv belgisi qo'yilsinmi?
 
-## Kuzatilgan (bu ishda o'zgartirilmadi)
+## Manba va sir yo'llar
 
-`manba.js` birinchi tashrif yo'lini (`landing`) saqlaydi; QR orqali kirgan mehmonda bu `/t/<token>` bo'ladi. Shu sababli tekshiruv sahifasidagi havola `ref` ni qayta yozmaydi (first-touch), manba `landing` dan ko'rinadi.
+`manba.js` birinchi tashrif yo'lini (`landing`) saqlaydi. Havolaning o'zi sir bo'lgan yo'llarda (`src/lib/maxfiy-yol.ts` ro'yxati) token o'rniga `:token` yorlig'i saqlanadi: mijozda (`manba.js`, eski yozuv ham tozalanadi), serverda (`manba-server.ts`) va kamchilik izida (`yolTozala`). Yangi parametrli marshrut qo'shilsa, `maxfiy-yol.test.ts` uni maxfiy yoki ochiq deb belgilashni talab qiladi. QR dan kirgan mehmonda tekshiruv sahifasidagi havola `ref` ni qayta yozmaydi (first-touch), manba `landing` (`/t/:token`) dan ko'rinadi.

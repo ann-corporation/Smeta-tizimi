@@ -2,6 +2,8 @@
  * «Kamchilik ayting» — tozalash (mijoz VA server uchun yagona manba). Sir, token, email, telefon va uzun raqam yashiriladi;
  * URL dan query/hash olib tashlanadi, raqamli bo'laklar `:id` bo'ladi. Bazada ham ikkinchi qatlam bor (_t2_kamchilik_sir_tozala_v1).
  */
+import { yolMaxfiy } from '../maxfiy-yol';
+
 export const MAX_HARAKAT = 20;
 export const MAX_XATO = 10;
 
@@ -18,7 +20,7 @@ export function sirTozala(s: unknown, max = 300): string {
 
 /** URL/yo'l: faqat pathname; raqamli va uzun bo'laklar `:id`. Tana, query, hash — hech qachon. */
 export function yolTozala(url: unknown): string {
-  const xom = String(url ?? '').split('#')[0].split('?')[0].replace(/^[a-z]+:\/\/[^/]+/i, '');
+  const xom = yolMaxfiy(String(url ?? '').split('#')[0].split('?')[0].replace(/^[a-z]+:\/\/[^/]+/i, ''));
   const yol = xom.split('/').map((b) => (/^\d+$/.test(b) || /^[0-9a-f-]{16,}$/i.test(b) || b.length > 32 ? ':id' : b)).join('/');
   return yol.slice(0, 200) || '/';
 }

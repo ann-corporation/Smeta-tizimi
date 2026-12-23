@@ -15,6 +15,26 @@
   var UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   var KLIK = ['gclid', 'fbclid', 'yclid', 'ttclid'];
 
+  /** Havolaning o'zi sir bo'lgan sahifalar: token o'rniga yorliq saqlanadi (src/lib/maxfiy-yol.ts bilan bir xil ro'yxat, testda tekshiriladi). */
+  var MAXFIY_YOLLAR = ['t', 'tekshir', 'tekshiruv', 'bitim-eshik', 'taklif', 'ulash', 'qoshil', 'kompaniya-taklif'];
+  var MAXFIY_RE = new RegExp('^/+(' + MAXFIY_YOLLAR.join('|') + ')/+[^/].*$', 'i');
+  function yolMaxfiy(yol) {
+    return String(yol).replace(MAXFIY_RE, function (_m, bolim) { return '/' + bolim.toLowerCase() + '/:token'; });
+  }
+  /** Saqlangan (eski) yukdagi tokenli yo'llarni tozalaydi; o'zgarmasa o'sha obyektning o'zi qaytadi. */
+  function sirsiz(p) {
+    var landing = typeof p.landing === 'string' ? yolMaxfiy(p.landing) : p.landing;
+    var ref = typeof p.referrer === 'string'
+      ? p.referrer.replace(/^([^/]*)(\/.*)$/, function (_m, host, yol) { return host + yolMaxfiy(yol); })
+      : p.referrer;
+    if (landing === p.landing && ref === p.referrer) return p;
+    var q = {};
+    for (var k in p) q[k] = p[k];
+    if (landing !== undefined) q.landing = landing;
+    if (ref !== undefined) q.referrer = ref;
+    return q;
+  }
+
   /** Boshqaruv belgilari olinadi, bo'shliq qirqiladi, uzunlik cheklanadi; email ko'rinishidagi qiymat (PII) tashlanadi. */
   function tozala(v, n) {
     if (v == null) return '';
@@ -45,7 +65,7 @@
       if (/^\d{6,}$/.test(s)) return ':id';
       return s;
     }).filter(function (s) { return s; });
-    var out = host + (segs.length ? '/' + segs.join('/') : '');
+    var out = host + (segs.length ? yolMaxfiy('/' + segs.join('/')) : '');
     return out.length > 200 ? out.slice(0, 200) : out;
   }
 
@@ -62,7 +82,7 @@
     if (ref) p.ref_kod = ref;
     var r = referrerTozala(o.referrer, o.host);
     if (r) p.referrer = r;
-    var yol = String(o.pathname || '/').split('?')[0].split('#')[0];
+    var yol = yolMaxfiy(String(o.pathname || '/').split('?')[0].split('#')[0]);
     p.landing = yol.length > 200 ? yol.slice(0, 200) : yol;
     p.birinchi_tashrif = new Date(o.now == null ? Date.now() : o.now).toISOString();
     var til = tozala(o.til, 10);
@@ -93,9 +113,9 @@
     w = w || g;
     var a = null;
     try { a = storageOqi(w.localStorage); } catch (e) { /* storage yopiq */ }
-    if (a) return a;
+    if (a) return sirsiz(a);
     var c = w.document ? cookieOqi(w.document) : null;
-    return yaroqli(c) ? c : null;
+    return yaroqli(c) ? sirsiz(c) : null;
   }
 
   /** Birinchi tashrif: hali saqlanmagan bo'lsa saqlaydi (localStorage + cookie). Saqlangan bo'lsa HECH QACHON qayta yozilmaydi
@@ -108,12 +128,17 @@
       search: loc.search, referrer: d && d.referrer, pathname: loc.pathname, host: loc.hostname,
       til: (d && d.documentElement && d.documentElement.lang) || (w.navigator && w.navigator.language) || '',
     });
-    try { if (!storageOqi(w.localStorage)) w.localStorage.setItem(KALIT, JSON.stringify(p)); } catch (e) { /* storage yopiq */ }
-    if (d && !yaroqli(cookieOqi(d))) cookieYoz(d, p);
+    // Eski yozuvda token qolgan bo'lsa ikkala joy ham qayta yoziladi.
+    try {
+      var s = storageOqi(w.localStorage);
+      if (!s || sirsiz(s) !== s) w.localStorage.setItem(KALIT, JSON.stringify(p));
+    } catch (e) { /* storage yopiq */ }
+    var c = d ? cookieOqi(d) : null;
+    if (d && (!yaroqli(c) || sirsiz(c) !== c)) cookieYoz(d, p);
     return p;
   }
 
-  var api = { KALIT: KALIT, COOKIE: COOKIE, KUN: KUN, parse: parse, referrerTozala: referrerTozala, oqi: oqi, yigish: yigish };
+  var api = { KALIT: KALIT, COOKIE: COOKIE, KUN: KUN, parse: parse, referrerTozala: referrerTozala, oqi: oqi, yigish: yigish, MAXFIY_YOLLAR: MAXFIY_YOLLAR };
   if (typeof module === 'object' && module && module.exports) { module.exports = api; return; }
   g.quraiManba = api;
   try { if (g.document) yigish(g); } catch (e) { /* manba hech qachon sahifani buzmaydi */ }
