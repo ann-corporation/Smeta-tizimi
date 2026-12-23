@@ -1,0 +1,11 @@
+{
+  "Loyiha tanlang": { "ru": "Выберите проект", "en": "Select a project" },
+  "Manba hujjatini tanlang": { "ru": "Выберите исходный документ", "en": "Select a source document" },
+  "Tahrirni tanlang": { "ru": "Выберите редакцию", "en": "Select a revision" },
+  "Smeta,o‘zgarishlar, F2 davrlari va yopilish dalillarini bitta ish oynasida tekshiring.": { "ru": "Проверяйте смету, изменения, периоды Ф-2 и подтверждения закрытия в одном рабочем окне.", "en": "Check the estimate, changes, F-2 periods and close-out evidence in one workspace." },
+  "Mehnat muhofazasi: server javobida obyektlar ro‘yxati yo‘q.": { "ru": "Охрана труда: в ответе сервера нет списка объектов.", "en": "Occupational safety: the server response has no list of sites." },
+  "Mehnat muhofazasi: server javobida odamlar yoki instruktaj yozuvlari ro‘yxati yo‘q.": { "ru": "Охрана труда: в ответе сервера нет списка людей или записей инструктажа.", "en": "Occupational safety: the server response has no list of people or briefing records." },
+  "Mehnat muhofazasi: server javobida bugungi sana yo‘q.": { "ru": "Охрана труда: в ответе сервера нет сегодняшней даты.", "en": "Occupational safety: the server response has no current date." },
+  "Mehnat muhofazasi: server javobi noto‘g‘ri (kutilgan ob’ekt).": { "ru": "Охрана труда: неверный ответ сервера.", "en": "Occupational safety: invalid server response." },
+  "Mehnat muhofazasi: so‘rov rad etildi.": { "ru": "Охрана труда: запрос отклонён.", "en": "Occupational safety: the request was rejected." }
+}
