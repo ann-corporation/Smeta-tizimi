@@ -1,5 +1,5 @@
 -- Jarvis haftalik hisoboti lug'ati: 8 ta nazorat o'qish vositasi (pul qotgan, zarar, kechikish, material, oy ehtiyoji, ta'minot narxi, imzo, PTO qarzi).
--- Funksiya 20270217120000 dagidek (hajmga moslashadi); faqat lug'at va yorliqlar to'ldirildi.
+-- Funksiya 20270217120000 asosida: lug'at va yorliqlar to'ldirildi; sig'masa avval ixcham shakl (hech bir signal tushmaydi), keyin qisqartirish.
 -- Prodga QO'LLANMAYDI (egasi qarori); faqat fayl. Rollback: 20270218130000_t2_jarvis_haftalik_nazorat_v1.rollback.sql
 
 -- >>> HAFTALIK
@@ -8,6 +8,7 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare
   g jsonb; v_id bigint; v_result jsonb; v_rows jsonb; v_evidence jsonb; v_constraint text;
   v_jami int; v_n int; v_tushdi int; v_tanlangan jsonb;
+  v_ixcham boolean := false;
   v_to date := date_trunc('week', current_date)::date;
   v_from date := date_trunc('week', current_date)::date - 7;
 begin
@@ -55,7 +56,7 @@ begin
     return jsonb_build_object('ok', true, 'yaratildi', false, 'sabab', 'NO_ELIGIBLE_FAILURES', 'hafta', v_from, 'gacha', v_to);
   end if;
   -- Hajm chegarasi (mazmun/dalil) faqat umumiy yaratuvchida turadi: u TAKLIF_INVALID desa (hech narsa yozilmaydi),
-  -- eng kam urinishli signal chiqarib tashlanadi va qayta beriladi. Yangi o'qish vositasi hisobotni yiqitmaydi.
+  -- avval ixcham shaklga o'tiladi, keyin eng kam urinishli signal chiqarib tashlanadi. Yangi o'qish vositasi hisobotni yiqitmaydi.
   v_jami := jsonb_array_length(v_rows);
   v_n := v_jami;
   -- Одно immutable snapshot/week. Люди неизвестны: o=0 не превращается в число пользователей.
@@ -75,8 +76,10 @@ begin
     'read.shartnoma_svod','Свод договоров','read.zakazchik_tolov','Оплаты заказчика','read.tolov_zanjir','Цепочка оплат','read.forma3_royxat','Реестр Ф3','read.m29_holat','Статус М-29','read.aosr_holat','Статус АОСР','read.kadr_holat','Кадры','read.token_balans','Баланс токенов','read.obyekt_pnl','Прибыль объекта','read.yuk_holat','Статус грузов',
     'read.pul_qotgan','Застрявшие деньги','read.obyekt_zarar','Убыточные объекты','read.kim_kechiktiryapti','Задержки','read.material_farq','Материалы: смета и факт','read.oy_kerak','Потребность месяца','read.taminot_narx','Контроль цен снабжения','read.imzo_nazorat','Контроль подписей','read.pto_qarz','Долг ПТО',
     'feedback_bad','Отрицательная оценка','feedback_unclear','Неясный ответ')->>(r->>'amal'), r->>'amal') || ': ' ||
-    case r->>'kod' when 'NO_ANSWER' then 'нет ответа' when 'SOURCE_UNAVAILABLE' then 'источник недоступен' else 'оценка пользователя' end ||
-    ' · ' || (r->>'urinishlar') || ' попыток · ' || (r->>'kompaniya_soni') || ' компаний') order by x.tartib) into v_evidence from jsonb_array_elements(v_tanlangan) with ordinality as x(r, tartib);
+    case r->>'kod' when 'NO_ANSWER' then 'нет ответа' when 'SOURCE_UNAVAILABLE' then case when v_ixcham then 'недоступен' else 'источник недоступен' end
+      else case when v_ixcham then 'оценка' else 'оценка пользователя' end end ||
+    ' · ' || (r->>'urinishlar') || case when v_ixcham then '' else ' попыток' end ||
+    ' · ' || (r->>'kompaniya_soni') || case when v_ixcham then '' else ' компаний' end) order by x.tartib) into v_evidence from jsonb_array_elements(v_tanlangan) with ordinality as x(r, tartib);
     if v_tushdi > 0 then
       v_evidence := v_evidence || jsonb_build_array(jsonb_build_object('guruh',
         'Не вошло из-за ограничения размера: ' || v_tushdi::text || ' сигналов'));
@@ -84,16 +87,23 @@ begin
     v_result := public.t2_agent_taklif_yarat_v1(p_actor_id, null, 'rivojlanish', 'global', 'platform_orchestrator',
     'Jarvis: недельный отчёт ' || v_from::text,
     jsonb_build_object('manba', 'jarvis_compact_v1', 'operation_id', p_operation_id, 'jarvis_hafta', v_from, 'gacha', v_to,
-      'vaqt_mintaqa', current_setting('TimeZone'), 'k_min', 5, 'odam_soni', null, 'signallar', v_tanlangan,
+      'vaqt_mintaqa', current_setting('TimeZone'), 'k_min', 5, 'odam_soni', null, 'signallar', case when not v_ixcham then v_tanlangan else (
+        -- Ixcham shakl: hodisa amaldan ma'lum, k_min ga teng kompaniya soni va bo'sh kod yozilmaydi.
+        select jsonb_agg(x.r - 'hodisa'
+          - (case when x.r->>'kompaniya_soni' = '5' then 'kompaniya_soni' else '' end)
+          - (case when x.r->>'kod' = '' then 'kod' else '' end) order by x.tartib)
+          from jsonb_array_elements(v_tanlangan) with ordinality as x(r, tartib)) end,
       'maqsad', 'Проверить повторяющиеся отказы и случаи отсутствия ответа Jarvis.',
       'tavsif', 'Период UTC: ' || v_from::text || ' — ' || (v_to-1)::text || '. Только счётчики попыток. Число людей неизвестно. Изменения требуют рассмотрения.'
+        || case when v_ixcham then ' Краткий вид: доказательство — «попытки · компании»; сигнал без kompaniya_soni — 5 компаний; read.* — ошибка, feedback — пропуск.' else '' end
         || case when v_tushdi > 0 then ' Из-за ограничения размера не вошло сигналов: ' || v_tushdi::text || ' (с наименьшим числом попыток).' else '' end,
       'xavf', 'orta', 'qabul_mezonlari', jsonb_build_array('Сохранить tenant/permission и NULL != 0.',
         'До изменения поведения проверить источник и eval.', 'Никаких автоматических записей, merge или deploy.'))
         || case when v_tushdi > 0 then jsonb_build_object('tushirilgan_signallar', v_tushdi::text) else '{}'::jsonb end,
       v_evidence, null);
-    exit when v_result->>'code' is distinct from 'TAKLIF_INVALID' or v_n <= 1;
-    v_n := v_n - 1;
+    exit when v_result->>'code' is distinct from 'TAKLIF_INVALID' or (v_ixcham and v_n <= 1);
+    -- Avval hammasi ixcham shaklda qayta beriladi; shunda ham sig'masa, eng kam urinishlisi chiqariladi.
+    if v_ixcham then v_n := v_n - 1; else v_ixcham := true; end if;
    end loop;
   exception when unique_violation then
     get stacked diagnostics v_constraint = CONSTRAINT_NAME;
