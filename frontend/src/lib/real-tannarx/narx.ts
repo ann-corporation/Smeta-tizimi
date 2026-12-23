@@ -1,38 +1,28 @@
 /**
- * Narx tarixi, yopilgan qatorlar, yetkazib beruvchi va PROGNOZ. Qoidalar o'zimizniki emas: yopishTahlili, nazoratHisobla, bittaNds va prognozQur
- * (Ta'minot nazorati va narx dinamikasi bilan bitta funksiya), bu yerda faqat ma'lumot shularga beriladi.
+ * Narx tarixi va PROGNOZ. Qoidalar o'zimizniki emas: bittaNds va prognozQur (narx dinamikasi bilan bitta funksiya), bu yerda faqat ma'lumot shularga beriladi.
+ * Yopilgan qatorlar (F-2, M-29) va yetkazib beruvchi xulosasi SERVERDA hisoblanadi (20270219120000, 20270219180000): brauzerda ikkinchi hisob yo'q.
  */
 import { ayir, kop2, qosh } from '../hisob-yadro';
 import type { NarxDinamikaPaket } from '../narx-dinamika/tiplar';
 import { prognozQur } from '../narx-dinamika/prognoz';
 import { lugatKalit } from '../ombor-moslash/lugat';
 import { sinonimXaritasi } from '../taminot-nazorat/bir-c';
-import { materialKaliti, nazoratHisobla, taminotchiKaliti, type Kirim, type Nazorat, type Taminotchi } from '../taminot-nazorat/hisob';
-import { bittaNds, kuzatuvlarga, narxBiriktir, type Kuzatuv, type XomKuzatuv } from '../taminot-nazorat/kuzatuv';
-import { materialmi } from '../taminot-nazorat/materialmi';
-import { realNarxTopuvchi, yopishTahlili, type YopishQator, type YopishTahlil } from '../taminot-nazorat/solishtirma';
-import { davrBoshi, foizFarq, mediana, oyi } from '../taminot-nazorat/statistika';
+import { materialKaliti, type Kirim, type Taminotchi } from '../taminot-nazorat/hisob';
+import { bittaNds, type XomKuzatuv } from '../taminot-nazorat/kuzatuv';
+import { foizFarq, mediana, oyi } from '../taminot-nazorat/statistika';
 import { yig } from './davr';
 import type { NarxTarixiXom, Son, TannarxObyektXom } from './turlar';
 
 export type KalitOl = (nomi: string, birlik: string | null) => string | null;
-export type NarxAsos = { xom: NarxTarixiXom; kuz: Kuzatuv[]; kalitOl: KalitOl };
-/** Bir marta tayyorlanadi, besh savol ham shundan o'qiydi. */
+export type NarxAsos = { xom: NarxTarixiXom; kalitOl: KalitOl };
+/** Bir marta tayyorlanadi: narx tarixi va prognoz shundan o'qiydi. */
 export function narxAsosi(xom: NarxTarixiXom): NarxAsos {
-  return { xom, kuz: kuzatuvlarga(xom.kuzatuvlar), kalitOl: sinonimXaritasi(xom.lugat.map((x) => ({ ibora_kalit: lugatKalit(x.ibora).slice(0, 200), kanonik: x.kanonik, birlik: x.birlik }))) };
+  return { xom, kalitOl: sinonimXaritasi(xom.lugat.map((x) => ({ ibora_kalit: lugatKalit(x.ibora).slice(0, 200), kanonik: x.kanonik, birlik: x.birlik }))) };
 }
 const kalit = (a: NarxAsos, nomi: string, birlik: string | null) => a.kalitOl(nomi, birlik) ?? materialKaliti(nomi, birlik);
 
-/* ───── Yopilgan qatorlar ───── */
-export type Yopilgan = { f2: YopishTahlil; m29: YopishTahlil; /** qator_id -> razdel nomi */ razdel: ReadonlyMap<number, string> };
-export function yopilganTahlil(o: Pick<TannarxObyektXom, 'obyekt_id' | 'yopilgan' | 'chiqim'>, a: NarxAsos): Yopilgan {
-  const real = realNarxTopuvchi(a.kuz), f2 = o.yopilgan.filter((x) => materialmi(x) && !!x.nomi);
-  return {
-    f2: yopishTahlili(f2.map((x): YopishQator => ({ ref: x.qator_id, nomi: x.nomi!, birligi: x.birligi, hajm: x.hajm, narx: x.narx, gacha: `${x.oy}-31`, obyektId: o.obyekt_id, akt: x.akt })), real, a.kalitOl),
-    m29: yopishTahlili(o.chiqim.map((x, i): YopishQator => ({ ref: i, nomi: x.nomi, birligi: x.birligi, hajm: x.hajm, narx: x.smeta_narx, gacha: `${x.oy}-31`, obyektId: o.obyekt_id, akt: x.oy })), real, a.kalitOl),
-    razdel: new Map(f2.flatMap((x) => (x.razdel ? [[x.qator_id, x.razdel] as const] : []))),
-  };
-}
+/** F-2 qatori -> razdel nomi (obyekt javobidan). */
+export const razdelXaritasi = (o: Pick<TannarxObyektXom, 'yopilgan'>): ReadonlyMap<number, string> => new Map(o.yopilgan.flatMap((x) => (x.razdel ? [[x.qator_id, x.razdel] as const] : [])));
 
 /* ───── Narx tarixi ───── */
 export type TarixNuqta = { id: number; sana: string; narx: number; manba: string; taminotchi: string | null; hujjat: string | null; ndsNomalum: boolean; /** QQS holati boshqa: oy hisobiga kirmaydi. */ chetda: boolean };
@@ -64,18 +54,7 @@ export function narxTarixi(a: NarxAsos): Resurs[] {
   }).sort((x, y) => y.soni - x.soni || x.nomi.localeCompare(y.nomi));
 }
 
-/* ───── Yetkazib beruvchi, 12 oy ───── */
-export type Dalil = { id: number; sana: string; nomi: string; birligi: string; narx: number; boshqalar: number; foiz: number; ortiqcha: Son; hujjat: string | null };
-export type YetkazuvchiNatija = { nazorat: Nazorat; dan: string; dalil: (kalit: string) => Dalil[]; chetda: number };
-export function yetkazuvchilar(a: NarxAsos, bugun: string): YetkazuvchiNatija {
-  const dan = davrBoshi(bugun, '12')!;
-  const kir = a.xom.kirimlar.filter((x) => x.sana >= dan).map((x): Kirim => ({ id: Number(x.id), sana: x.sana.slice(0, 10), nomi: (x.nomi ?? '').trim(), birligi: (x.birligi ?? '').trim(), miqdor: x.obyomi == null ? null : Number(x.obyomi), narx: null, taminotchi: matn(x.postavshik), obyektId: x.obyekt_id, hujjat: matn(x.hujjat) }));
-  const b = bittaNds(narxBiriktir(kir, a.kuz)), nazorat = nazoratHisobla(b.kirimlar, {}, null);
-  const dalil = (k: string): Dalil[] => nazorat.materiallar.flatMap((m) => m.kirimlar.flatMap((x): Dalil[] => (x.narx == null || x.asos == null || taminotchiKaliti(x.taminotchi) !== k ? []
-    : [{ id: x.id, sana: x.sana, nomi: x.nomi, birligi: x.birligi, narx: x.narx, boshqalar: x.asos, foiz: foizFarq(x.narx, x.asos)!, ortiqcha: x.ortiqcha, hujjat: x.hujjat }])))
-    .sort((x, y) => y.foiz - x.foiz || y.sana.localeCompare(x.sana));
-  return { nazorat, dan, dalil, chetda: b.chetda };
-}
+/* ───── Yetkazib beruvchi ───── */
 /** Avval shubhali, keyin kuzatuv, keyin arzon/odatdagi; solishtirib bo'lmaydigani oxirida. */
 export function yetkazuvchiTartibi(xs: readonly Taminotchi[]): Taminotchi[] {
   const D = { shubhali: 0, kuzatuv: 1, normal: 2, kam: 3 } as const;

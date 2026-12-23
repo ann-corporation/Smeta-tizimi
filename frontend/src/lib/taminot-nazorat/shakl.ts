@@ -13,6 +13,10 @@ export type MaterialQator = Omit<Material, 'kirimlar' | 'taminotchilar' | 'oylik
 export type MaterialToliq = MaterialQator & Pick<Material, 'oylik' | 'tarqoqlik' | 'taminotchilar'> & { kirimlar: SolishKirim[]; tort: TortNarx; tortXulosa: TortXulosa[] };
 export type TaminotXulosasi = Omit<Nazorat, 'materiallar'> & { narxRuxsat: boolean; materiallar: MaterialQator[]; materialSoni: number; taminotchiSoni: number; darajalar: Record<Daraja, number>; chetda: number; nomalum: number; taxminiy: number; sabab: NarxsizSabab };
 export type YopishNatija = YopishTahlil & { narxBor: boolean };
+/** Yetkazib beruvchining bitta solishtirilgan kirimi: `boshqalar` — shu oyda shu materialni bergan boshqalar narxi medianasi (20270219180000). */
+export type Dalil = { id: number; sana: string; nomi: string; birligi: string; narx: number; boshqalar: number; foiz: number; ortiqcha: number | null; hujjat: string | null };
+/** `dalil` — eng qimmatidan, ko'pi bilan 200 ta; `jami` — hammasi nechta. */
+export type TaminotchiDalil = { kalit: string; dan: string; jami: number; dalil: Dalil[] };
 
 const obyektmi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const sonlar = (x: Record<string, unknown>, k: readonly string[]) => k.every((y) => typeof x[y] === 'number');
@@ -25,5 +29,7 @@ export const materialToliqmi = (x: unknown): x is { ok: true; material: Material
   const m = obyektmi(x) && x.ok === true ? x.material : null;
   return materialmi(m) && ['kirimlar', 'taminotchilar', 'oylik', 'tarqoqlik', 'tortXulosa'].every((k) => Array.isArray(m[k])) && obyektmi(m.tort);
 };
+export const dalilShaklmi = (x: unknown): x is TaminotchiDalil => obyektmi(x) && x.ok === true && typeof x.dan === 'string' && typeof x.jami === 'number'
+  && Array.isArray(x.dalil) && x.dalil.every((d) => obyektmi(d) && typeof d.sana === 'string' && typeof d.nomi === 'string' && sonlar(d, ['id', 'narx', 'boshqalar', 'foiz']));
 export const yopishShaklmi = (x: unknown): x is YopishNatija => obyektmi(x) && x.ok === true && typeof x.narxBor === 'boolean' && sonlar(x, ['tekshirildi', 'nomalum'])
   && [x.arzon, x.qimmat].every((r) => Array.isArray(r) && r.every((s) => obyektmi(s) && obyektmi(s.real) && sonlar(s, ['ref', 'zarar', 'foiz'])));

@@ -5,7 +5,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { OGIR_QUERY, OGIR_USTUVOR, OgirXato, ogirRpc } from '../lib/og-ir-rpc-navbat';
-import { materialToliqmi, taminotShaklmi, yopishShaklmi, type MaterialToliq } from '../lib/taminot-nazorat/shakl';
+import { dalilShaklmi, materialToliqmi, taminotShaklmi, yopishShaklmi, type MaterialToliq } from '../lib/taminot-nazorat/shakl';
 import type { Davr } from '../lib/taminot-nazorat/statistika';
 import { keshOl, qayta } from './t2-pul-va-zarar';
 
@@ -14,7 +14,7 @@ export type F2NarxQator = { ref: number; nomi: string; birligi: string | null; h
 
 const xato = () => new OgirXato('Server javobi kutilgan shaklda emas.', 'SHAKL');
 const shakl = <T,>(mi: (x: unknown) => x is T) => (x: unknown): T => { if (!mi(x)) throw xato(); return x; };
-const taminotTekshir = shakl(taminotShaklmi), yopishTekshir = shakl(yopishShaklmi);
+const taminotTekshir = shakl(taminotShaklmi), yopishTekshir = shakl(yopishShaklmi), dalilTekshir = shakl(dalilShaklmi);
 function materialTekshir(x: unknown): MaterialToliq {
   if ((x as { code?: unknown } | null)?.code === 'TOPILMADI') throw new OgirXato('Bu material tanlangan davrda topilmadi. Ro‘yxatga qayting.', 'TOPILMADI');
   if (!materialToliqmi(x)) throw xato();
@@ -28,6 +28,10 @@ export const taminotOl = (k: number, davr: Davr, o: number | null) => oqi('t2_ke
 export const materialOl = (k: number, kalit: string, davr: Davr, o: number | null, katalog: readonly KatalogTopilma[]) =>
   oqi('t2_kesh_pul_taminot_material_v1', k, materialTekshir, { kalit, davr, ...obyektga(o), ...(katalog.length ? { katalog: katalog.slice(0, 200) } : {}) });
 export const yopilganOl = (k: number, o: number | null) => oqi('t2_kesh_pul_yopilgan_narx_v1', k, yopishTekshir, obyektga(o));
+/** Obyektning M-29 qatorlari (20270219180000): F-2 bilan bir xil qoida, akt o'rnida oy. */
+export const chiqimNarxOl = (k: number, o: number) => oqi('t2_kesh_pul_chiqim_narx_v1', k, yopishTekshir, { obyekt_id: o });
+/** Bitta yetkazib beruvchining oxirgi 12 oydagi solishtirilgan kirimlari. */
+export const dalilOl = (k: number, kalit: string) => oqi('t2_kesh_pul_taminotchi_dalil_v1', k, dalilTekshir, { kalit });
 /** Saytdagi F-2 tahriri: hali saqlanmagan qatorlar yuboriladi, server ularni saqlamaydi. */
 export const f2NarxOl = (k: number, oy: string, qatorlar: readonly F2NarxQator[]) => oqi('t2_kesh_pul_f2_narx_v1', k, yopishTekshir, { oy: oy.slice(0, 7), qatorlar });
 
@@ -39,6 +43,10 @@ export const useMaterialToliq = (k: number, kalit: string, davr: Davr, o: number
   useQuery({ queryKey: ['taminot-nazorat', 'material', k, kalit, davr, o, katalog], ...SOZLAMA, queryFn: () => materialOl(k, kalit, davr, o, katalog), placeholderData: (x) => (x?.kalit === kalit ? x : undefined) });
 export const useYopilganNarx = (k: number | null, o: number | null) =>
   useQuery({ queryKey: ['taminot-nazorat', 'yopilgan', k, o], enabled: k != null, ...SOZLAMA, queryFn: () => yopilganOl(k as number, o) });
+export const useChiqimNarx = (k: number | null, o: number | null) =>
+  useQuery({ queryKey: ['taminot-nazorat', 'chiqim', k, o], enabled: k != null && o != null, ...SOZLAMA, queryFn: () => chiqimNarxOl(k as number, o as number) });
+export const useTaminotchiDalil = (k: number, kalit: string) =>
+  useQuery({ queryKey: ['taminot-nazorat', 'dalil', k, kalit], ...SOZLAMA, queryFn: () => dalilOl(k, kalit) });
 
 /** Xato matni (tarjima kaliti): funksiya bazada hali yo'q bo'lsa sababi aytiladi. */
 export const xulosaXatosi = (e: unknown): string => (e instanceof OgirXato && e.code === 'FUNKSIYA_YOQ' ? 'Ta’minot xulosasi serverda hali yoqilmagan. Narxsiz kirimlar va narx harakati ishlayveradi.'
