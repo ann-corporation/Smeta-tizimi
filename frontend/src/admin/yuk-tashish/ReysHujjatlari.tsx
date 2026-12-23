@@ -13,6 +13,7 @@ import {
   aniqSxema, hujjatZanjiri, keyingiImzo, menTaraflarim, mumkinSxemalar, sanaRu, tomonlar,
   type ReysHujjatMalumot, type Sxema, type Taraf, type Yetishmaydi, type ZanjirQator,
 } from '../../lib/yuk-tashish/bitim-hujjat';
+import ReysYakun from './ReysYakun';
 import { HUJJAT_NOMI, TOKEN_YOQ_SABAB, YUK_TOKEN_KODI, hujjatModel, narxBloki, sverkaModel, type HujjatModel } from '../../lib/yuk-tashish/hujjat-eksport';
 import { serverYoq, yhBitimBogla, yhOl, yhSaqla, yhSverka, yhXato, type HujjatSaqla } from '../../api/t2-yuk-hujjat';
 
@@ -276,6 +277,7 @@ export default function ReysHujjatlari() {
   return (
     <Sahifa sarlavha={t('Reys hujjatlari')} tavsif={t('Bitim, imzolar va barcha yo‘ldosh hujjatlar — bitta reys, bitta ekran')}>
       {xato && <p className="mb-3 rounded-lg bg-warn/10 p-2 text-[14px]" role="alert">{t(yhXato(xato))}</p>}
+      {m && <div className="mb-3"><ReysYakun bronId={m.bron.id} /></div>}
       {m && <ReysHujjatEkran m={m} onSaqla={saqla} onBitim={bitim} band={band} />}
     </Sahifa>
   );
