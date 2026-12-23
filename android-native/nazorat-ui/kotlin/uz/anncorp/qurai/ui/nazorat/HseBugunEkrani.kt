@@ -56,8 +56,9 @@ fun HseBugunEkrani(api: BffApi, kompaniyaId: Long, lang: Lang, openWeb: ((String
             }
             is HseJavob.Ok -> {
                 if (yozildi) QNote(t("SIZ berildi deb yozildi"), tone = QTone.Ok)
-                QButton(t("SIZ berish"), { berish = true; yozildi = false }, kind = QButtonKind.Primary, enabled = j.v.odamlar.isNotEmpty(), fill = true)
-                Korinish(t, j.v.korinish, openWeb)
+                Korinish(t, j.v.korinish, openWeb) {
+                    QButton(t("SIZ berish"), { berish = true; yozildi = false }, kind = QButtonKind.Primary, enabled = j.v.odamlar.isNotEmpty(), fill = true)
+                }
                 if (berish) SizBerish(api, t, kompaniyaId, j.v, onYop = { berish = false }, onYozildi = { berish = false; yozildi = true; nonce++ })
             }
         }
@@ -65,7 +66,7 @@ fun HseBugunEkrani(api: BffApi, kompaniyaId: Long, lang: Lang, openWeb: ((String
 }
 
 @Composable
-private fun SizBerish(api: BffApi, t: NMatn, kompaniyaId: Long, m: HseBugunMalumot, onYop: () -> Unit, onYozildi: () -> Unit) {
+internal fun SizBerish(api: BffApi, t: NMatn, kompaniyaId: Long, m: HseBugunMalumot, onYop: () -> Unit, onYozildi: () -> Unit) {
     val scope = rememberCoroutineScope()
     var odam by remember { mutableStateOf<HseOdam?>(null) }
     var kod by remember { mutableStateOf<String?>(null) }

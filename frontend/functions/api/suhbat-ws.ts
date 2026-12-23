@@ -12,5 +12,5 @@ export const onRequestGet: PagesFunction<SuhbatEnv> = async (ctx) => {
   const aktor = await suhbatAktor(ctx.request, ctx.env);
   if (aktor instanceof Response) return aktor;
   await faollikYoz(ctx.env, aktor.u);
-  return ctx.env.SUHBAT.fetch(ichkiSorov(aktor, '/v1/ws', { headers: { Upgrade: 'websocket' } }));
+  return ctx.env.SUHBAT.fetch(ichkiSorov(aktor, new URL(ctx.request.url).searchParams.get('x') === '1' ? '/v1/ws?x=1' : '/v1/ws', { headers: { Upgrade: 'websocket' } }));
 };

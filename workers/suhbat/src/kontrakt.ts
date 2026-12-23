@@ -13,6 +13,22 @@ export const GURUH_AZO_MAX = 200;
 export const SAHIFA_MAX = 100;
 export const SAHIFA_SUKUT = 50;
 export const KORINISH_MAX = 120;
+/** O'z xabarini tahrirlash/o'chirish muddati (Telegramdagidek 48 soat); guruh egasi/admini muddatsiz o'chiradi. */
+export const TAHRIR_MUDDAT_MS = 48 * 3600_000;
+/** «Kim qayergacha o'qidi» freymi faqat shuncha a'zogacha tarqatiladi (Free tarif: har kursor = a'zolar soni DO so'rovi). */
+export const KURSOR_AZO_MAX = 20;
+export const QIDIRUV_MIN = 2;
+export const ESKIZ_MAX = 24_000;
+/** Ruxsat etilgan reaksiyalar: bir odam — bir xabarga bitta. */
+export const REAKSIYALAR = ['👍', '❤️', '✅', '👀', '🔥', '❓'] as const;
+/** Suhbatga biriktiriladigan QURAI hujjatlari: manba jadvali va karta tanimaydigan eski klient ko'radigan matn (raqam/nom YO'Q — huquqsiz a'zoga chiqmasin). */
+export const KARTA_BELGI = { t2_akt: '📄 F-2', t2_aosr: '📄 АОСР', t2_erp_taminot: '📄 Zayavka' } as const;
+export type KartaJadval = keyof typeof KARTA_BELGI;
+export type KartaHavola = { jadval: KartaJadval; id: number };
+export type Uzatilgan = { muallif: number; vaqt: number };
+export type Reaksiya = { e: string; u: number[] };
+/** Foydalanuvchining shu suhbat uchun shaxsiy sozlamasi. */
+export type SuhbatSozlama = { qadalgan: boolean; ovozsiz: boolean; arxiv: boolean };
 
 export type SuhbatTuri = 'dm' | 'guruh';
 /** 'bot' — AI ishtirokchi (Jarvis) uchun zaxira (ADR §5, M2). */
@@ -34,6 +50,11 @@ export type Xabar = {
   ochirildi: boolean;
   /** Media xabarida (PR4) — meta; fayl R2'da. Matnli xabarda maydon yo'q yoki null. */
   media?: MediaMeta | null;
+  /** Uzatilgan (forward) xabar: asl muallif va vaqt. */
+  forward?: Uzatilgan | null;
+  /** QURAI hujjati: faqat havola. Nomi/holati har ko'ruvchi uchun BFF'dan alohida (huquqi bo'yicha) olinadi; `matn` = belgi [+ yangi qator + izoh]. */
+  karta?: KartaHavola | null;
+  reaksiyalar?: Reaksiya[];
 };
 
 /**
@@ -103,16 +124,19 @@ export type SignalTuri = (typeof SIGNAL_TURLARI)[number];
 
 /** Server → klient (WebSocket). */
 export type WsServer =
-  | { t: 'salom'; v: number; u: number; oq?: Record<string, number> }
+  | { t: 'salom'; v: number; u: number; oq?: Record<string, number>; /** Ovozsiz suhbatlar (faqat ?x=1 ulanishga): nishon sanog'iga kirmaydi. */ ov?: string[] }
   | { t: 'signal'; k: SignalTuri; kompaniya_id?: number | null; v?: string }
   | { t: 'xabar'; xabar: Xabar }
   | { t: 'royxat'; element: RoyxatElement }
   | { t: 'ack'; klient_id: string; suhbat: string; seq: number }
-  | { t: 'xato'; kod: XatoKod; klient_id?: string };
+  | { t: 'xato'; kod: XatoKod; klient_id?: string }
+  /** Quyidagi ikkitasi faqat `?x=1` bilan ulangan (kengaytmani biladigan) klientga boradi. */
+  | { t: 'kursor'; suhbat: string; u: number; seq: number }
+  | { t: 'sozlama'; suhbat: string; sozlama: SuhbatSozlama };
 
 export const XATO_KODLARI = [
   'NOTOGRI_SOROV', 'AKTOR_YOQ', 'SUHBAT_TOPILMADI', 'AZO_EMAS', 'KOMPANIYA_YOPIQ', 'MATN_BOSH', 'MATN_UZUN',
-  'KLIENT_ID_ZIDD', 'TURI_ZIDD', 'AZO_KOP', 'ICHKI_XATO', 'KVOTA_TUGADI',
+  'KLIENT_ID_ZIDD', 'TURI_ZIDD', 'AZO_KOP', 'ICHKI_XATO', 'KVOTA_TUGADI', 'RUXSAT_YOQ', 'MUDDAT_OTDI',
 ] as const;
 export type XatoKod = (typeof XATO_KODLARI)[number];
 
@@ -189,4 +213,37 @@ export function korinish(matn: string | null): string | null {
   const bir = matn.replace(/\s+/g, ' ').trim();
   const b = [...bir];
   return b.length > KORINISH_MAX ? b.slice(0, KORINISH_MAX - 1).join('') + '…' : bir;
+}
+
+/** Xabarning ro'yxatdagi ko'rinishi: media — belgi + fayl nomi (+ izoh), o'chirilgan — null. */
+export function xabarKorinishi(x: Xabar): string | null {
+  if (x.ochirildi) return null;
+  if (!x.media) return korinish(x.matn);
+  const belgi = x.media.mime.startsWith('image/') ? '📷' : '📎';
+  return korinish(`${belgi} ${x.matn ?? x.media.nom ?? ''}`);
+}
+
+const obyektmi = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** BFF yozgan media meta (klientdan kelmaydi: BFF faylni o'zi R2'ga yozib, metani o'zi tuzadi). */
+export function mediaTekshir(v: unknown): MediaMeta {
+  const h = obyektmi(v) && obyektmi(v.hisob) ? v.hisob : null;
+  if (!obyektmi(v) || !h || typeof v.kalit !== 'string' || !v.kalit || v.kalit.length > 300 || typeof v.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(v.sha256)
+    || musbat(v.bayt) === null || typeof v.mime !== 'string' || !v.mime || v.mime.length > 120 || (v.nom != null && (typeof v.nom !== 'string' || v.nom.length > 255))
+    || (v.eskiz != null && (typeof v.eskiz !== 'string' || v.eskiz.length > ESKIZ_MAX || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.eskiz)))
+    || (h.turi !== 'foydalanuvchi' && h.turi !== 'kompaniya') || musbat(h.id) === null) throw new SuhbatXato('NOTOGRI_SOROV');
+  return {
+    kalit: v.kalit, sha256: v.sha256, bayt: musbat(v.bayt)!, mime: v.mime, nom: (v.nom as string | null) ?? null, eskiz: (v.eskiz as string | null) ?? null,
+    davomiylik_ms: null, hisob: { turi: h.turi, id: musbat(h.id)! },
+  };
+}
+export function kartaTekshir(v: unknown): KartaHavola {
+  const id = obyektmi(v) ? musbat(v.id) : null;
+  if (!obyektmi(v) || id === null || typeof v.jadval !== 'string' || !Object.hasOwn(KARTA_BELGI, v.jadval)) throw new SuhbatXato('NOTOGRI_SOROV');
+  return { jadval: v.jadval as KartaJadval, id };
+}
+export function uzatilganTekshir(v: unknown): Uzatilgan {
+  const m = obyektmi(v) ? musbat(v.muallif) : null; const q = obyektmi(v) ? musbat(v.vaqt) : null;
+  if (m === null || q === null) throw new SuhbatXato('NOTOGRI_SOROV');
+  return { muallif: m, vaqt: q };
 }

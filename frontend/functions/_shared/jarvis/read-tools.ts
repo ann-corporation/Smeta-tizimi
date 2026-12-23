@@ -27,6 +27,8 @@ import { supabaseBaseUrl } from '../supabase-url';
 import { narxDinamikaAnswer, narxDinamikaIntent, type NarxDinamikaIntent } from './narx-dinamika';
 import { yukHolatAnswer, yukHolatIntent } from './logistics';
 import { tannarxAnswer, tannarxIntent, type TannarxIntent } from './real-tannarx';
+import { nazoratIntent, NAZORAT_NOMLARI } from '../../../src/lib/jarvis/nazorat/intent';
+import { nazoratAnswer } from './nazorat';
 
 type Answer = { javob: string; rad?: boolean; dalil?: unknown; sahifalar?: Array<{ yol: string; nom: string }> };
 type LocalCall = { name: JarvisToolName; args: unknown };
@@ -47,6 +49,10 @@ const parsers = {
   shartnoma_svod: shartnomaSvodIntent, zakazchik_tolov: zakazchikTolovIntent, tolov_zanjir: tolovZanjirIntent, forma3_royxat: forma3Intent,
   m29_holat: m29Intent, aosr_holat: aosrIntent, kadr_holat: kadrIntent, token_balans: tokenIntent, obyekt_pnl: pnlIntent,
   yuk_holat: yukHolatIntent, narx_tannarx: tannarxIntent,
+  pul_qotgan: (q: string) => nazoratIntent('pul_qotgan', q), obyekt_zarar: (q: string) => nazoratIntent('obyekt_zarar', q),
+  kim_kechiktiryapti: (q: string) => nazoratIntent('kim_kechiktiryapti', q), material_farq: (q: string) => nazoratIntent('material_farq', q),
+  oy_kerak: (q: string) => nazoratIntent('oy_kerak', q), taminot_narx: (q: string) => nazoratIntent('taminot_narx', q),
+  imzo_nazorat: (q: string) => nazoratIntent('imzo_nazorat', q), pto_qarz: (q: string) => nazoratIntent('pto_qarz', q),
 } satisfies Record<JarvisToolName, (query: string) => unknown>;
 
 export function readToolCall(name: JarvisToolName, query: string, history?: unknown): LocalCall | null {
@@ -77,8 +83,9 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
 
   async function run(call: LocalCall, _modelRequested = false): Promise<Answer | null> {
     const started = Date.now();
-    // Tannarx natijasi keshdan o'qiladi; birinchi marta hisoblanganda sekinroq.
-    const signal = AbortSignal.timeout(call.name === 'narx_tannarx' ? 20_000 : 3500);
+    // Nazorat ko'rinishlari sahifadagi kabi bir necha o'qishdan yig'iladi (birinchi hisob sekin, keyin keshdan).
+    const nazorat = (NAZORAT_NOMLARI as readonly string[]).includes(call.name);
+    const signal = AbortSignal.timeout(nazorat || call.name === 'narx_tannarx' ? 20_000 : 3500);
     const rpc: JarvisReadRpc = (name, body) => rpcData(env, name, body, signal);
     const rest: JarvisRestRead = async path => {
       const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL!) + '/rest/v1/' + path, { signal, headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY! } });
@@ -130,6 +137,8 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'narx_dinamika': answer = await narxDinamikaAnswer(rpc, scope, args as NarxDinamikaIntent, men); break;
         case 'narx_tannarx': answer = await tannarxAnswer(rpc, scope, args as TannarxIntent, men); break;
         case 'yuk_holat': answer = await yukHolatAnswer(rpc, scope, args as NonNullable<ReturnType<typeof yukHolatIntent>>, men); break;
+        case 'pul_qotgan': case 'obyekt_zarar': case 'kim_kechiktiryapti': case 'material_farq': case 'oy_kerak': case 'taminot_narx': case 'imzo_nazorat': case 'pto_qarz':
+          answer = await nazoratAnswer(env, scope, men, call.name, rpc, signal); break;
         case 'estimate_total': answer = !visible(call.name) ? denied : await pulJavobi(rpc, {
           actor, kid: company, savol: String(args), tarix: scope.history, obyektId: scope.objectId, ruxsat: categories, text,
         }); break;

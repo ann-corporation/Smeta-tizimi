@@ -11,8 +11,8 @@ const migration = '../migrations/20270121000100_t2_jarvis_haftalik_taklif_v1';
 const registry = await sql('../../frontend/src/lib/jarvis/tool-registry.ts');
 const names = [...registry.matchAll(/^  ([a-z0-9_]+): \{ mode: 'read'/gm)].map(match => match[1]);
 assert.ok(names.length >= 10);
-// Lug'at manbasi: eng yangi funksiya ta'rifi — 20270217120000_t2_jarvis_haftalik_hajm_v1 (lug'ati 20270215140000 dagidek, hajmga moslashadi).
-const lugat = await sql('../migrations/20270217120000_t2_jarvis_haftalik_hajm_v1.sql');
+// Lug'at manbasi: eng yangi funksiya ta'rifi — 20270218130000_t2_jarvis_haftalik_nazorat_v1 (lug'ati 20270215140000 dagidek, hajmga moslashadi).
+const lugat = await sql('../migrations/20270218130000_t2_jarvis_haftalik_nazorat_v1.sql');
 const actualMigration = lugat.slice(lugat.indexOf('-- >>> HAFTALIK'), lugat.indexOf('-- <<< HAFTALIK'));
 assert.ok(actualMigration.includes('t2_jarvis_haftalik_taklif_v1'));
 const vocabulary = actualMigration.match(/c\.amal in \(([^)]*'read\.[^)]*)\)\s*and c\.hodisa = 'xato'/)?.[1];
@@ -45,7 +45,7 @@ try {
   await db.exec((await sql(migration + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
   const config = (await db.query("select proconfig from pg_proc where oid='public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure")).rows[0].proconfig;
   assert.ok(config.some(value => value.toLowerCase() === 'timezone=utc'));
-  await db.exec((await sql('../migrations/20270217120000_t2_jarvis_haftalik_hajm_v1.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
+  await db.exec((await sql('../migrations/20270218130000_t2_jarvis_haftalik_nazorat_v1.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
   assert.equal((await run(8)).code, 'GLOBAL_SCOPE_DENIED');
   assert.equal((await run(null)).code, 'GLOBAL_SCOPE_DENIED');
   assert.equal((await run(7, null)).code, 'OPERATION_REQUIRED');
@@ -132,8 +132,8 @@ try {
   assert.equal(proposal.dalil.length, proposal.mazmun.signallar.length);
   // Yangi migratsiyaning rollback'i avvalgi ta'rifni tiklaydi.
   await db.exec('savepoint hajm_rollback');
-  await db.exec(await sql('../migrations/20270217120000_t2_jarvis_haftalik_hajm_v1.rollback.sql'));
-  assert.ok(!(await db.query("select pg_get_functiondef('public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure) as d")).rows[0].d.includes('tushirilgan_signallar'));
+  await db.exec(await sql('../migrations/20270218130000_t2_jarvis_haftalik_nazorat_v1.rollback.sql'));
+  assert.ok(!(await db.query("select pg_get_functiondef('public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure) as d")).rows[0].d.includes('read.pul_qotgan'));
   await db.exec('rollback to savepoint hajm_rollback');
   // Rollback only disables this wrapper; it must not delete existing counters or review decisions.
   await db.exec(await sql(migration + '.rollback.sql'));
