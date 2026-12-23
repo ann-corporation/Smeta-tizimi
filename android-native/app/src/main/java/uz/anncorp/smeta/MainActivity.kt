@@ -271,6 +271,9 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable(SETTINGS) { uz.anncorp.smeta.feature.settings.SettingsScreen(onBack = { nav.popBackStack() }) }
         composable(KOMPANIYA) { uz.anncorp.smeta.feature.kompaniya.KompaniyaScreen(onBack = { nav.popBackStack() }) }
         composable(AOSR) { uz.anncorp.smeta.feature.aosr.AosrScreen(onBack = { nav.popBackStack() }) }
+        composable("pul_nazorat?korinish={korinish}", listOf(navArgument("korinish") { type = NavType.StringType; defaultValue = "" })) { e ->
+            uz.anncorp.smeta.feature.pulnazorat.RahbarNazoratScreen(onBack = { nav.popBackStack() }, boshla = e.arguments?.getString("korinish")?.ifEmpty { null })
+        }
         composable(NAZORAT) { uz.anncorp.smeta.feature.nazorat.NazoratScreen(onBack = { nav.popBackStack() }) }
         // Bitim kabinetlari (nazorat, tekshiruv, jurnal, zakazchik, laboratoriya): ui-common ekranlari; hujjat qabuli — yuqoridagi NazoratScreen.
         composable("kabinet/{id}", listOf(navArgument("id") { type = NavType.StringType })) { e ->
@@ -319,7 +322,8 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable(PICK_PHOTO) { PickObjectScreen(R.string.mod_photo, onBack = { nav.popBackStack() }) { nav.navigate("photo/$it") } }
         composable("$JARVIS?obyekt={obyekt}", listOf(navArgument("obyekt") { type = NavType.LongType; defaultValue = -1L })) { JarvisScreen(onBack = { nav.popBackStack() }) }
         composable(RAHBAR) {
-            RahbarScreen(onBack = { nav.popBackStack() }, onOpenObject = { nav.navigate("object/$it") }, onOpenApprovals = { nav.popBackStack() }, onDebtors = { nav.navigate(QARZDOR) })
+            RahbarScreen(onBack = { nav.popBackStack() }, onOpenObject = { nav.navigate("object/$it") }, onOpenApprovals = { nav.popBackStack() }, onDebtors = { nav.navigate(QARZDOR) },
+                onNazorat = { nav.navigate("pul_nazorat") })
         }
         composable(SMETA, idArg) { SmetaBrowseScreen(onBack = { nav.popBackStack() }, onDraft = { nav.navigate("draft/$it") }, onJarvis = { nav.navigate("$JARVIS?obyekt=$it") }) }
         composable(F2LIST, idArg) {
@@ -337,7 +341,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable(M29) { uz.anncorp.smeta.feature.m29.M29Screen(onBack = { nav.popBackStack() }, onOutbox = { nav.navigate(OUTBOX) }) }
         composable(NARYAD) { uz.anncorp.smeta.feature.naryad.NaryadScreen(onBack = { nav.popBackStack() }, onOutbox = { nav.navigate(OUTBOX) }, onPhoto = { o, n -> nav.navigate("photo/$o?naryad=$n") }) }
         // "Hujjat aylanishi" = its own page (as on the website), not a Disk tab.
-        composable(AYLANISH, listOf(navArgument("xat") { type = NavType.LongType; defaultValue = -1L })) { uz.anncorp.smeta.feature.hujjat.HujjatScreen(onBack = { nav.popBackStack() }, onOpenChain = { nav.navigate("approval/$it") }, flowOnly = true) }
+        composable(AYLANISH, listOf(navArgument("xat") { type = NavType.LongType; defaultValue = -1L })) { uz.anncorp.smeta.feature.hujjat.HujjatScreen(onBack = { nav.popBackStack() }, onOpenChain = { nav.navigate("approval/$it") }, flowOnly = true, onImzolarim = { nav.navigate("pul_nazorat?korinish=IMZOLARIM") }) }
         composable(HUJJAT) { uz.anncorp.smeta.feature.hujjat.HujjatScreen(onBack = { nav.popBackStack() }, onOpenChain = { nav.navigate("approval/$it") }, onOpenModule = { module, obyekt ->
             // "Tizimda ochish" from the Disk: the screen of this app that made the document (object-scoped ones need the object id; otherwise the object picker).
             when (module) {

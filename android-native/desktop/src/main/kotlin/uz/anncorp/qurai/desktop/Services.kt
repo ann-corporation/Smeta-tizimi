@@ -50,6 +50,13 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
         { row -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(row.payloadJson)) },
         json,
     )
+    /** Confirmed file sends waiting for the network (encrypted on disk, bound to this device credential). */
+    val skanNavbat = uz.anncorp.smeta.core.skaner.SkanNavbat(java.io.File(AppPaths.root, "skaner"), cipher) { if (demo) null else tokens.load()?.deviceId }
+    /** One send of a queued scan: upload, then link - the same steps as the manual send. */
+    suspend fun skanYubor(id: String, payload: String, saqla: (String) -> Unit): ApiResult =
+        uz.anncorp.smeta.core.skaner.SkanYuboruvchi(realApi, skanNavbat::oqi, { _, p -> saqla(p) },
+            { _, _, _ -> ApiResult(422, kotlinx.serialization.json.JsonObject(emptyMap()), "BAD_PAYLOAD") }).yubor(id, payload)
+
     val auth = AuthRepository(
         base, tokens, json, BuildInfo.VERSION,
         deviceName = { System.getenv("COMPUTERNAME") ?: "Windows" },

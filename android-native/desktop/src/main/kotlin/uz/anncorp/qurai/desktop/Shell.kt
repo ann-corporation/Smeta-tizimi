@@ -193,6 +193,13 @@ fun MainScreen(
 
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
+    // Queued file sends go by themselves once a minute (and right at start).
+    LaunchedEffect(sv) {
+        while (true) {
+            if (!sv.demo) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { sv.skanNavbat.hammasi(sv::skanYubor) } }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
     val navbatRows by sv.offline.rows.collectAsState()
     val navbatBlocked by sv.offline.unavailable.collectAsState()
     val navbatN = navbatRows.unsentCount()
@@ -370,7 +377,7 @@ fun MainScreen(
                 Mod.Maydon -> MaydonScreen(ctx)
                 Mod.Money -> MoneyScreen(ctx)
                 Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
-                Mod.Flow -> DocsScreen(ctx)
+                Mod.Flow -> ImzolarimBilan(ctx) { DocsScreen(ctx) }
                 Mod.Notif -> NotifScreen(ctx) { unread = 0 }
                 Mod.Settings -> MenNativ("profil", ctx, places) { place = it; objId = null }
                 Mod.Rahbar -> RahbarScreen(ctx)

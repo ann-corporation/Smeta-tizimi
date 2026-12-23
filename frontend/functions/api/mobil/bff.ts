@@ -46,6 +46,7 @@ import { onRequestGet as laboratoriyaGet, onRequestPost as laboratoriyaPost } fr
 import { onRequestGet as kompaniyaTaklifGet, onRequestPost as kompaniyaTaklifPost } from '../kompaniya-taklif';
 import { yukTashishAmalmi } from '../../_shared/yuk-tashish';
 import { onRequestGet as grafikGet } from '../grafik';
+import { onRequestGet as imzoGet } from '../imzo';
 
 // Native Android BFF (P0). Same trust model as api/desktop/bff.ts: verified device Bearer -> server-only cookie -> unchanged
 // middleware + handler. Roles never come from the token; the unchanged middleware derives fresh authority from the database.
@@ -119,9 +120,11 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/mutaxassis': { GET: mutaxassisGet, POST: mutaxassisPost },
   // Android «Qurilish maydoni» (prorab: bugun / hafta rejasi): ish grafigi — FAQAT O'QISH (GET, t2_grafik_reja_v1; ruxsat va tomon granti bazada). POST (sozlama) ochilmaydi.
   '/api/grafik': { GET: grafikGet },
+  // Native «Imzolarim» / «Imzo nazorati»: FAQAT O'QISH (yolRuxsat: amal=mening|nazorat). Imzo qo'yish va kalit yaratish (POST) qurilmaga ochilmaydi.
+  '/api/imzo': { GET: imzoGet },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik|imzo)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -151,6 +154,8 @@ export const MOBIL_TENDER_P1_AMAL: ReadonlySet<string> = new Set(['lot_smetadan'
 /** /api/mutaxassis: the company side of service offers only (kelgan = incoming offers, mutaxassislar = open-profile search; taklif_javob = accept/reject, ochiq_profil = «takliflarni qabul qilaman»). The specialist's own profile and outgoing offers stay web-only. */
 export const MOBIL_MUTAXASSIS_OQISH: ReadonlySet<string> = new Set(['kelgan','mutaxassislar']);
 export const MOBIL_MUTAXASSIS_YOZISH: ReadonlySet<string> = new Set(['taklif_javob','ochiq_profil']);
+/** /api/imzo: own signatures and the director's control list, read only. kalitlar/hujjat/ochish/qayta and every POST stay web-only. */
+export const MOBIL_IMZO_OQISH: ReadonlySet<string> = new Set(['mening', 'nazorat']);
 /** /api/loyihachi: chizma reyestri o'qish va native kabinet yozishlari (varaq saqlash, revizya qoralamasi, smeta taklifi, chiqarish, bekor). Qolgan amallar (tahrir, bog'lash, PTO qarori, qaror) ochilmaydi. */
 export const MOBIL_LOYIHACHI_OQISH: ReadonlySet<string> = new Set(['royxat','takliflar','taasir','bugun']);
 export const MOBIL_LOYIHACHI_YOZISH: ReadonlySet<string> = new Set(['toplam_saqla','revizya_yarat','taklif_yoz','chiqar','bekor']);
@@ -204,6 +209,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/kutilmoqda': return method === 'GET';
     case '/api/qr-holat': return method === 'GET';
     case '/api/grafik': return method === 'GET' && target.searchParams.has('obyekt_id') && !target.searchParams.has('beruvchi_kompaniya_id');
+    case '/api/imzo': return method === 'GET' && MOBIL_IMZO_OQISH.has(target.searchParams.get('amal') ?? '');
     case '/api/bitim': return method === 'GET' || amalRuxsat(MOBIL_BITIM_YOZISH, method, body);
     case '/api/system-control': return method === 'GET' ? target.searchParams.has('kompaniya_id') : systemControlYozish(body);
     case '/api/kompaniya-sozlama': return method === 'GET' ? target.searchParams.has('kompaniya_id') : true;
