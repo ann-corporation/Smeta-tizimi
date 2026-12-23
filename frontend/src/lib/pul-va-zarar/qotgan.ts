@@ -13,6 +13,8 @@ export type Joy = {
   id: JoyId; nom: string; savol: string;
   /** Asosiy summa, QQS siz. null — noma'lum. */
   summa: Son; ustamasiz: Son; qqsBilan: Son; soni: number; kun: number | null;
+  /** Yana hisobga kirmagan (narxi yoki summasi noma'lum) qism bor: rasmda shtrix. */
+  toliqEmas: boolean;
   top: JoyQator[]; izohlar: string[]; amal: string; yol: string;
 };
 export type QotganNatija = {
@@ -27,15 +29,18 @@ export function kunlarSoni(dan: string | null | undefined, bugun: string): numbe
   return Number.isFinite(f) ? Math.max(0, Math.floor(f)) : null;
 }
 
-const som = (x: number) => `${pulMatni(x, 0)} ${t('so‘m')}`;
+/** Pul matni: sukutda to'liq raqam (yordamchi, hujjat); ekrandagi xulosa qisqa raqam beradi (lib/vizual/matn.ts). */
+export type PulMatn = (x: number) => string;
+const somToliq: PulMatn = (x) => `${pulMatni(x, 0)} ${t('so‘m')}`;
 const obyektYol = (yol: string, id: number | null | undefined) => (id ? `${yol}?obyekt=${id}` : yol);
 
-export function qotganHisobla(x: QotganXom, bugun: string): QotganNatija {
+export function qotganHisobla(x: QotganXom, bugun: string, som: PulMatn = somToliq): QotganNatija {
   const kun = (d: string | null) => kunlarSoni(d, bugun);
 
   const f2siz: Joy = {
     id: 'f2siz', nom: t('Ish bajarilgan, F-2 qilinmagan'), savol: t('Bajarilgan ish tasdiqlangan F-2 ga kirmagan'),
     summa: x.f2siz.soni === 0 && x.f2siz.nomalum_soni > 0 ? null : x.f2siz.ustamali, ustamasiz: x.f2siz.ustamasiz, qqsBilan: null, soni: x.f2siz.soni, kun: kun(x.f2siz.dan),
+    toliqEmas: x.f2siz.nomalum_soni > 0 || x.f2siz.narxsiz_qator_soni > 0,
     top: x.f2siz.top.map((o) => ({ kalit: String(o.obyekt_id), nom: o.nom, summa: o.ustamali, qqsBilan: null, kun: kun(o.dan), yol: obyektYol('/admin/f2-tayyorlash', o.obyekt_id),
       izoh: o.qoralama_ustamali ? t('F-2 qoralamasi bor: {pul}', { pul: som(o.qoralama_ustamali) }) : null })),
     izohlar: [
@@ -49,6 +54,7 @@ export function qotganHisobla(x: QotganXom, bugun: string): QotganNatija {
     id: 'f3siz', nom: t('F-2 tasdiqlangan, F-3 berilmagan'), savol: t('Buyurtmachiga hisob va ESF chiqarilmagan'),
     summa: x.f3siz.soni > 0 && x.f3siz.nomalum_soni >= x.f3siz.soni ? null : x.f3siz.soni === 0 && x.f3siz.noaniq_soni > 0 ? null : x.f3siz.ustamali,
     ustamasiz: x.f3siz.ustamasiz, qqsBilan: null, soni: x.f3siz.soni, kun: kun(x.f3siz.dan),
+    toliqEmas: x.f3siz.nomalum_soni > 0 || x.f3siz.noaniq_soni > 0,
     top: x.f3siz.top.map((o) => ({ kalit: String(o.obyekt_id), nom: o.nom, summa: o.ustamali, qqsBilan: null, kun: kun(o.dan), yol: obyektYol('/admin/nakopitelniy', o.obyekt_id),
       izoh: o.f3_tayyor ? t('{n} ta akt, F-3 qoralamasi bor', { n: o.akt_soni }) : t('{n} ta akt', { n: o.akt_soni }) })),
     izohlar: [
@@ -66,6 +72,7 @@ export function qotganHisobla(x: QotganXom, bugun: string): QotganNatija {
     id: 'tolanmagan', nom: t('F-3 berilgan, buyurtmachi to‘lamagan'), savol: t('Buyurtmachi qarzi'),
     summa: sh.length > 0 && foizsiz === sh.length ? null : yigindi2(sh.map((s) => s.siz)), ustamasiz: null,
     qqsBilan: yigindi2(sh.map((s) => s.qarz_qqs_bilan)), soni: x.tolanmagan.soni, kun: kun(x.tolanmagan.dan),
+    toliqEmas: foizsiz > 0 || x.tolanmagan.nomalum_soni > 0,
     top: sh.slice(0, 5).map((s) => ({ kalit: String(s.shartnoma_id), nom: shNom(s.raqam, s.kontragent), summa: s.siz, qqsBilan: s.qarz_qqs_bilan, kun: kun(s.dan), yol: '/admin/qarzdorlik', izoh: null })),
     izohlar: [
       ...(foizsiz > 0 ? [t('{n} ta shartnomada QQS foizi noma’lum — QQS siz jamiga kirmadi', { n: foizsiz })] : []),
@@ -77,6 +84,7 @@ export function qotganHisobla(x: QotganXom, bugun: string): QotganNatija {
   const material: Joy = {
     id: 'material', nom: t('Material olingan, hisobdan chiqarilmagan'), savol: t('Ombordagi qoldiq, haqiqiy kirim narxida'),
     summa: x.material.soni > 0 && x.material.top.every((m) => m.summa == null) ? null : x.material.summa, ustamasiz: null, qqsBilan: null, soni: x.material.soni, kun: kun(x.material.dan),
+    toliqEmas: x.material.nomalum_soni > 0,
     top: x.material.top.map((m, i) => ({ kalit: `${m.nomi}:${i}`, nom: m.nomi, summa: m.summa, qqsBilan: null, kun: kun(m.dan), yol: obyektYol('/admin/m29', m.obyekt_id),
       izoh: [`${pulMatni(m.qoldiq, 3).replace(/,?0+$/, '')} ${m.birligi ?? ''}`.trim(), m.obyekt ?? t('markaziy ombor'), m.narxsiz ? t('narxi kiritilmagan') : null].filter(Boolean).join(' · ') })),
     izohlar: [
@@ -89,6 +97,7 @@ export function qotganHisobla(x: QotganXom, bugun: string): QotganNatija {
   const avans: Joy = {
     id: 'avans', nom: t('Subpudratga avans berilgan, akt yo‘q'), savol: t('To‘langan pulga qabul qilingan ish yo‘q'),
     summa: x.avans.soni > 0 ? null : 0, ustamasiz: null, qqsBilan: x.avans.summa_qqs_bilan, soni: x.avans.soni, kun: kun(x.avans.dan),
+    toliqEmas: x.avans.nomalum_soni > 0,
     top: x.avans.top.map((s) => ({ kalit: String(s.shartnoma_id), nom: shNom(s.raqam, s.kontragent), summa: null, qqsBilan: s.summa_qqs_bilan, kun: kun(s.dan), yol: '/admin/subpudrat', izoh: null })),
     izohlar: [
       ...(x.avans.soni > 0 ? [t('To‘lovda QQS foizi yozilmagan — shuning uchun jamiga qo‘shilmadi')] : []),

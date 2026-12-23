@@ -13,6 +13,9 @@ import { foydaZararDaraxti, FZ_KATLAR, FZ_KAT_NOM, type FzNode, type FzObyekt } 
 import { foiz } from '../../lib/summa-paket';
 import { ayirma2 } from '../../lib/hisob-yadro/yaxlit';
 import XarajatKiritish from '../boss-decision/XarajatKiritish';
+import { foydaModeli } from '../../lib/vizual/modellar';
+import { ishorali, qisqa } from '../../lib/vizual/matn';
+import { JuftUstun, Ochilma, Sharshara, shkala } from '../vizual/Chizma';
 
 const RANG = { plyus: 'var(--ok)', minus: 'var(--danger)', nomalum: 'var(--text-mute)' } as const;
 const DARAJA_NOM = { kompaniya: 'Butun kompaniya', loyiha: 'Loyiha', shartnoma: 'Shartnoma', obyekt: 'Obyekt' } as const;
@@ -22,7 +25,7 @@ const ishora = (x: number) => (x > 0 ? '+' : x < 0 ? '−' : '');
 
 function Belgi({ n }: { n: FzNode }) {
   if (n.foyda == null) return <span className="text-text-mute" data-testid="fz-nomalum">—</span>;
-  return <span style={{ color: RANG[n.turi] }} className="font-bold" data-testid={`fz-${n.turi}`}>{n.foyda >= 0 ? '+' : '−'}<FmtN val={Math.abs(n.foyda)} /></span>;
+  return <span style={{ color: RANG[n.turi] }} className="font-bold" data-testid={`fz-${n.turi}`}>{ishorali(n.foyda)}</span>;
 }
 
 function Toliqlik({ n }: { n: FzNode }) {
@@ -65,6 +68,10 @@ export default function FoydaZarar() {
   for (const id of yol) { const b = tugun.bola.find((x) => x.id === id); if (!b) break; tugun = b; zanjir.push(b); }
   const xarajatYoq = natija.root.xarajat == null;
   const jur = d.manba === 'jurnal';
+  // Rasm uchun: jadvaldagi bilan bir xil qiymatlar; kiritilmagan xarajat null (shtrix), nol emas.
+  const juftlar = FZ_KATLAR.map((k) => ({ k, m: { tur: 'juft' as const, asosNomi: t('Smeta'), haqiqiyNomi: t('haqiqiy'), birlik: null,
+    asos: tugun.smetaKesim?.[k] ?? null, haqiqiy: tugun.xarajat != null && tugun.xarajatKat[k] > 0 ? tugun.xarajatKat[k] : null } })).filter(({ m }) => (m.asos ?? 0) !== 0 || m.haqiqiy != null);
+  const juftSh = shkala(juftlar.flatMap(({ m }) => [m.asos, m.haqiqiy]));
 
   return (
     <div className="h-full overflow-auto p-4 md:p-6" data-testid="foyda-zarar">
@@ -77,15 +84,62 @@ export default function FoydaZarar() {
         ))}
       </nav>
 
-      <p className="mb-2 rounded-md border border-border px-2 py-1 text-[11.5px] text-text-dim" data-testid="fz-manba" role="note">{jur ? t('Manba: buxgalteriya provodkalari jurnali — yagona hisob. Daromad = Forma-3 realizatsiyasi (QQS siz); xarajat = obyekt xarajatlari (2010); tushgan = to‘lovlar.') : t('Manba: F2, xarajat va to‘lov jadvallari (jurnalda hali provodka yo‘q). Buxgalteriyada «Hujjatlardan yangilash» bosilgach jurnal manba bo‘ladi.')}</p>
       <section className="fz-panel mb-3" data-testid="fz-bosh" style={{ borderLeft: `6px solid ${RANG[tugun.turi]}` }}>
         <p className="text-[12px] text-text-mute">{t(DARAJA_NOM[tugun.daraja])}: {tugun.turi === 'plyus' ? t('PLYUSDA') : tugun.turi === 'minus' ? t('MINUSDA') : t('hisoblanmaydi')}</p>
         <p className="text-[34px] leading-tight md:text-[44px]"><Belgi n={tugun} /> <span className="text-[13px] font-normal text-text-mute">{t('so‘m')}{tugun.foydaFoiz != null ? ` · ${tugun.foydaFoiz} %` : ''}</span></p>
         <p className="text-[14px]" data-testid="fz-sabab">{tugun.sabab || '\u00A0'}</p>
+        <Sharshara testId="fz-sharshara" m={foydaModeli({ daromadNomi: jur ? t('Daromad (F-3)') : t('Bajarilgan ish (F-2)'), daromad: tugun.bajarilgan?.ustamali ?? null, xarajat: tugun.xarajat, foyda: tugun.foyda })} />
         <Toliqlik n={tugun} />
         <p className="mt-1 text-[11px] text-text-mute">{jur ? t('Foyda = daromad (jurnal, QQS siz) − xarajat (jurnal, QQS siz).') : t('Foyda = bajarilgan ish (tasdiqlangan F2, ustamali, QQS siz) − xarajat (QQS siz).')}</p>
       </section>
 
+      {!jur && (xarajatYoq || d.qatorToliqEmas) && (
+        <section className="fz-panel mb-3" data-testid="fz-kiritilmagan" style={{ borderLeft: '4px solid var(--warn)' }}>
+          <p className="text-[13px] font-semibold">{d.qatorToliqEmas ? t('Xarajat yoki to‘lov qatorlari to‘liq o‘qilmadi — foyda ko‘rsatilmaydi.') : t('Xarajatlar tizimda hali kiritilmagan. Shuning uchun foyda ko‘rsatilmaydi — soxta plyus bo‘lmasin.')}</p>
+          <p className="text-[12px] text-text-dim">{t('Eng qisqa yo‘l: xarajatni shu yerning o‘zida kiriting (sana, toifa, obyekt, summa — QQS siz).')}</p>
+          {yozadi
+            ? <button type="button" className="fz-btn fz-btn--sm mt-2" onClick={() => setForma((v) => !v)} data-testid="fz-forma-tugma">{forma ? t('Yopish') : t('Xarajat kiritish')}</button>
+            : <p className="mt-1 text-[11px] text-text-mute">{t('Kiritish uchun moliya yozish huquqi kerak.')}</p>}
+          {forma && kid != null && (
+            <div className="mt-2"><XarajatKiritish companyId={kid} shartnomaId={null} obyektlar={d.panel.obyektlar.map((o) => ({ id: o.obyekt_id, nom: o.nom }))} boshObyektId={null} onSaqlandi={() => void q.refetch()} /></div>
+          )}
+        </section>
+      )}
+
+      <section className="fz-panel mb-3" data-testid="fz-kesim">
+        <h3 className="mb-1 text-[13px] font-semibold">{t('Smeta va haqiqiy xarajat — foyda qayerdan chiqadi')}</h3>
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {juftlar.map(({ k, m }) => { const farq = ayirma2(m.haqiqiy, m.asos), f = farq != null && m.asos ? foiz(farq, m.asos) : null; return (
+            <li key={k}>
+              <p className="mb-1 flex justify-between gap-3 text-[13px]"><span className="font-medium">{t(FZ_KAT_NOM[k])}</span>{farq != null && <span className="shrink-0 tabular-nums" style={{ color: farq > 0 ? RANG.minus : RANG.plyus }}>{ishorali(farq)}{f != null ? ` (${f} %)` : ''}</span>}</p>
+              <JuftUstun m={m} sh={juftSh} matn={(v) => (v == null ? '—' : qisqa(v))} yomon={(farq ?? 0) > 0} />
+            </li>); })}
+        </ul>
+        {tugun.daraja === 'kompaniya' && (natija.taqsimlanmaganXarajat !== 0 || natija.taqsimlanmaganTolov !== 0) && (
+          <p className="mt-1 text-[11px] text-text-mute" data-testid="fz-taqsimlanmagan">{t('Obyekt/shartnomaga biriktirilmagan (faqat kompaniya jamida): xarajat')} <FmtN val={natija.taqsimlanmaganXarajat} />, {t('to‘lov')} <FmtN val={natija.taqsimlanmaganTolov} /></p>
+        )}
+      </section>
+
+      {tugun.bola.length > 0 && (
+        <section data-testid="fz-bolalar">
+          <h3 className="mb-1 text-[13px] font-semibold">{t('Ichida')}</h3>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {tugun.bola.map((b) => (
+              <li key={b.id}>
+                <button type="button" onClick={() => setYol([...yol, b.id])} className="fz-panel w-full text-left" style={{ borderLeft: `4px solid ${RANG[b.turi]}` }}>
+                  <span className="flex items-baseline justify-between gap-2"><span className="truncate text-[13px] font-semibold">{b.nom}</span><span className="text-[18px]"><Belgi n={b} /></span></span>
+                  <span className="block text-[11.5px] text-text-dim">{b.sabab || '\u00A0'}</span>
+                  <Toliqlik n={b} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Ochilma className="fz-panel mt-3" testId="fz-aniq" bosh={<h3 className="text-[13px] font-semibold">{t('Aniq raqamlar')}</h3>}>
+      <p className="text-[14px]">{t('Natija')}: <b>{tugun.foyda == null ? '—' : <>{ishora(tugun.foyda)}<FmtN val={Math.abs(tugun.foyda)} /></>}</b></p>
+      <p className="mb-2 rounded-md border border-border px-2 py-1 text-[11.5px] text-text-dim" data-testid="fz-manba" role="note">{jur ? t('Manba: buxgalteriya provodkalari jurnali — yagona hisob. Daromad = Forma-3 realizatsiyasi (QQS siz); xarajat = obyekt xarajatlari (2010); tushgan = to‘lovlar.') : t('Manba: F2, xarajat va to‘lov jadvallari (jurnalda hali provodka yo‘q). Buxgalteriyada «Hujjatlardan yangilash» bosilgach jurnal manba bo‘ladi.')}</p>
       <div className="mb-3 grid gap-2 md:grid-cols-3" data-testid="fz-uchlik">
         <section className="fz-panel">
           <h3 className="text-[12px] text-text-mute">{jur ? t('1. Daromad (Forma-3, jurnal)') : t('1. Bajarilgan ish (tasdiqlangan F2)')}</h3>
@@ -109,21 +163,6 @@ export default function FoydaZarar() {
         </section>
       </div>
 
-      {!jur && (xarajatYoq || d.qatorToliqEmas) && (
-        <section className="fz-panel mb-3" data-testid="fz-kiritilmagan" style={{ borderLeft: '4px solid var(--warn)' }}>
-          <p className="text-[13px] font-semibold">{d.qatorToliqEmas ? t('Xarajat yoki to‘lov qatorlari to‘liq o‘qilmadi — foyda ko‘rsatilmaydi.') : t('Xarajatlar tizimda hali kiritilmagan. Shuning uchun foyda ko‘rsatilmaydi — soxta plyus bo‘lmasin.')}</p>
-          <p className="text-[12px] text-text-dim">{t('Eng qisqa yo‘l: xarajatni shu yerning o‘zida kiriting (sana, toifa, obyekt, summa — QQS siz).')}</p>
-          {yozadi
-            ? <button type="button" className="fz-btn fz-btn--sm mt-2" onClick={() => setForma((v) => !v)} data-testid="fz-forma-tugma">{forma ? t('Yopish') : t('Xarajat kiritish')}</button>
-            : <p className="mt-1 text-[11px] text-text-mute">{t('Kiritish uchun moliya yozish huquqi kerak.')}</p>}
-          {forma && kid != null && (
-            <div className="mt-2"><XarajatKiritish companyId={kid} shartnomaId={null} obyektlar={d.panel.obyektlar.map((o) => ({ id: o.obyekt_id, nom: o.nom }))} boshObyektId={null} onSaqlandi={() => void q.refetch()} /></div>
-          )}
-        </section>
-      )}
-
-      <section className="fz-panel mb-3" data-testid="fz-kesim">
-        <h3 className="mb-1 text-[13px] font-semibold">{t('Smeta va haqiqiy xarajat — foyda qayerdan chiqadi')}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-[12px]">
             <thead><tr className="text-left text-text-mute"><th>{t('Toifa')}</th><th className="text-right">{t('Smeta puli (bajarilgan hajm)')}</th><th className="text-right">{t('Haqiqiy xarajat')}</th><th className="text-right">{t('Farq')}</th></tr></thead>
@@ -145,27 +184,7 @@ export default function FoydaZarar() {
             </tbody>
           </table>
         </div>
-        {tugun.daraja === 'kompaniya' && (natija.taqsimlanmaganXarajat !== 0 || natija.taqsimlanmaganTolov !== 0) && (
-          <p className="mt-1 text-[11px] text-text-mute" data-testid="fz-taqsimlanmagan">{t('Obyekt/shartnomaga biriktirilmagan (faqat kompaniya jamida): xarajat')} <FmtN val={natija.taqsimlanmaganXarajat} />, {t('to‘lov')} <FmtN val={natija.taqsimlanmaganTolov} /></p>
-        )}
-      </section>
-
-      {tugun.bola.length > 0 && (
-        <section data-testid="fz-bolalar">
-          <h3 className="mb-1 text-[13px] font-semibold">{t('Ichida')}</h3>
-          <ul className="grid gap-2 md:grid-cols-2">
-            {tugun.bola.map((b) => (
-              <li key={b.id}>
-                <button type="button" onClick={() => setYol([...yol, b.id])} className="fz-panel w-full text-left" style={{ borderLeft: `4px solid ${RANG[b.turi]}` }}>
-                  <span className="flex items-baseline justify-between gap-2"><span className="truncate text-[13px] font-semibold">{b.nom}</span><span className="text-[18px]"><Belgi n={b} /></span></span>
-                  <span className="block text-[11.5px] text-text-dim">{b.sabab || '\u00A0'}</span>
-                  <Toliqlik n={b} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </Ochilma>
     </div>
   );
 }

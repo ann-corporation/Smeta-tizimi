@@ -6,6 +6,7 @@ import { t } from '../../i18n/til';
 import { pulMatni } from '../format-yagona';
 import { grafikHisobla, grafikMalumot, ishKunlari, kunRaqami } from '../grafik/reja';
 import { ayirma2, qqsAjrat2, yigindi2 } from '../hisob-yadro';
+import type { PulMatn } from '../pul-va-zarar/qotgan';
 import type { QotganXom } from '../pul-va-zarar/turlar';
 import type { GrafikXom, OyXom, Son } from './turlar';
 
@@ -42,10 +43,10 @@ export function oyUlushlari(x: GrafikXom, bugun: string): OyUlush {
 
 export type OyBolak = { id: 'material' | 'ish_haqi' | 'mashina' | 'qarz'; nom: string; izoh: string; summa: Son; ogoh: string | null };
 export type OyNatija = {
-  bosh: string; ikkinchi: string | null; kerak: Son; kutilgan: Son; yetmaydi: Son; bolaklar: OyBolak[]; izohlar: string[];
+  bosh: string; ikkinchi: string | null; kerak: Son; kutilgan: Son; yetmaydi: Son; /** false — narxi yoki grafigi yo'q ish bor: `kerak` pastki chegara. */ toliq: boolean; bolaklar: OyBolak[]; izohlar: string[];
   birinchi: { matn: string; amal: string; yol: string } | null;
 };
-const som = (x: number) => `${pulMatni(x, 0)} ${t('so‘m')}`;
+const somToliq: PulMatn = (x) => `${pulMatni(x, 0)} ${t('so‘m')}`;
 
 /** Buyurtmachi qarzi, QQS siz. null — o'qilmagan yoki hech birida QQS foizi yo'q. */
 export function kutilganPul(q: QotganXom | null): { summa: Son; foizsiz: number } {
@@ -55,7 +56,7 @@ export function kutilganPul(q: QotganXom | null): { summa: Son; foizsiz: number 
   return { summa: xs.length > 0 && foizsiz === xs.length ? null : yigindi2(xs), foizsiz };
 }
 
-export function oyHisobla(x: OyXom, u: OyUlush, qotgan: QotganXom | null): OyNatija {
+export function oyHisobla(x: OyXom, u: OyUlush, qotgan: QotganXom | null, som: PulMatn = somToliq): OyNatija {
   const narxsiz = (n: number) => (n > 0 ? t('{n} tasining narxi noma’lum — summaga kirmadi', { n }) : null);
   const bolaklar: OyBolak[] = [
     { id: 'material', nom: t('Material olish'), izoh: t('Ombordagi va yo‘ldagi material ayrilgan'), summa: x.material.summa, ogoh: narxsiz(x.material.narxsiz_soni) },
@@ -80,7 +81,7 @@ export function oyHisobla(x: OyXom, u: OyUlush, qotgan: QotganXom | null): OyNat
             : t('Hisoblangan qismiga buyurtmachi qarzi ({qarz}) yetadi, lekin hisob to‘liq emas.', { qarz: som(kutilgan) });
   const kutish = (kutilgan ?? 0) > 0;
   return {
-    bosh, ikkinchi, kerak, kutilgan, yetmaydi, bolaklar,
+    bosh, ikkinchi, kerak, kutilgan, yetmaydi, toliq, bolaklar,
     izohlar: [
       ...(u.grafiksizRazdel > 0 && rejaBor ? [t('{n} ta bo‘limning grafigi yo‘q — hisobga kirmadi, haqiqiy ehtiyoj bundan katta', { n: u.grafiksizRazdel })] : []),
       ...(u.oqilmadi > 0 ? [t('{n} ta obyekt grafigi o‘qilmadi', { n: u.oqilmadi })] : []),
