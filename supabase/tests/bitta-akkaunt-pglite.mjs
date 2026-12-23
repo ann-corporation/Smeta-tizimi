@@ -75,6 +75,13 @@ try {
   await db.exec(slice(await sql('20261105310000_t2_token_narx_v2_tolov.sql'), 'create or replace function public._t2_sinov_bonus(', 'end $$;'));
   await db.exec(slice(await sql('20261105270000_t2_pto_tijorat_v1.sql'), 'create or replace function public.t2_token_toldir_v1(', 'end $$;'));
   await db.exec(await sql('20270212004950_t2_sinov_bonus_himoya_v1.sql'));
+  // Odamning o'zi birlashtirishi: HOZIR prod'dagi (eski) ta'riflar - dalil uchun shu holicha
+  await db.exec(await jadval('t2_azolik_ruxsat_qoshimcha')); await db.exec('alter table public.t2_azolik_ruxsat_qoshimcha add column if not exists berilgan boolean not null default true');
+  await db.exec(slice(await sql('20270220100000_t2_darvoza_v1.sql'), 'create or replace function public._t2_rol_daraja_v1(', '\n$f$;'));
+  await db.exec("create schema extensions; create function extensions.crypt(p text, h text) returns text language sql as $c$ select case when p = 'togri-parol' then h else 'xato' end $c$;");
+  const eskiV1 = slice(await sql('20261110200000_t2_profil_xavfsizlik_v1.sql'), 'create or replace function public.t2_hisob_birlashtir_v1(', '\nend $$;'), eskiV2 = slice(yag, 'create or replace function public.t2_hisob_birlashtir_v2(', '\nend $f$;');
+  await db.exec(eskiV1); await db.exec(eskiV2);
+  const eskiTana = async () => r("select md5(string_agg(prosrc, '|' order by proname)) as r from pg_proc where proname in ('t2_hisob_birlashtir_v1', 't2_hisob_birlashtir_v2')"), eskiXesh = await eskiTana();
 
   const ODAM = [[1, 'ali', 'Ali Valiyev'], [2, 'ali2', 'ВАЛИЕВ АЛИ'], [3, 'vali', 'Vali Karimov'], [4, 'gani', 'Gani Sodiqov'], [5, 'soli', 'Soli Toshev'], [6, 'begona', 'Begona Odam'], [7, 'yangi', 'Yangi Mehmon'], [8, 'blok', 'Blok Odam'], [ADMIN, 'admin', 'Platforma']];
   for (const [id, login, ism] of ODAM) await db.query("insert into public.t2_foydalanuvchi (id, login, ism, parol_hash, yaratildi) values ($1, $2, $3, 'x', now() - interval '10 days')", [id, login, ism]);
@@ -190,6 +197,24 @@ try {
   const solishtir = (o, tashla = []) => Object.fromEntries(Object.entries(o).map(([j, l]) => [j, l.map((d) => JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k]) => !tashla.includes(k))))).sort()]));
   const birl = async (a, x, y, dry, s = 'bir odam: Telegram va guvohnoma bir xil', o) => r('select public.t2_akkaunt_birlashtir_v1($1, $2, $3, $4, $5, $6::uuid) as r', [a, x, y, s, dry, o ?? await op()]);
   const son = async (s) => Number(await r(s));
+  const ozi2 = async (x, y, dokaz = 'email', o) => r('select public.t2_hisob_birlashtir_v2($1, $2, $3, $4::uuid) as r', [x, y, dokaz, o ?? await op()]);
+  const ozi1 = async (x, login, parol = 'togri-parol') => r('select public.t2_hisob_birlashtir_v1($1, $2, $3) as r', [x, login, parol]);
+
+  // 4.0 DALIL: eski yo'l (v1 parol, v2 email/Google/Telegram) nima qilardi. Bitta kompaniya, ochiq reyslar, har xil guvohnoma, ishlatilgan limit va bonus - baribir birlashtirgan
+  for (const [nom, chaqir] of [['v1', () => ozi1(1, 'ali2')], ['v2', () => ozi2(1, 2)]]) {
+    await db.exec('begin'); await db.exec(eskiV1); await db.exec(eskiV2);
+    await db.exec(`insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (2, 101, 'boss'); update public.t2_yb_bron set holat = 'yolda' where id in (1, 2); update public.t2_yb_haydovchi_hujjat set guvohnoma_raqam = 'AB1234567' where foydalanuvchi_id = 2;
+      insert into public.t2_obuna_faol (reja_kod, daraja, kompaniya_id, davr, tugaydi) values ('r1', 'kompaniya', 102, 'oylik', now() + interval '9 days'); insert into public.t2_obuna_oyna (obuna_id, foydalanuvchi_id, oyna5_sarf) select id, 2, 50 from public.t2_obuna_faol;
+      insert into public.t2_token_sinov_bonus_hisob (foydalanuvchi_id, kompaniya_id) values (2, 202); insert into public.t2_token_harakat (kompaniya_id, miqdor, tur, operation_id) values (202, 100, 'bonus', gen_random_uuid());`);
+    const yomon = Number(await r('select reyting_ortacha as r from public.t2_yb_tashuvchi where id = 2')), men = await r('select reyting_ortacha as r from public.t2_yb_tashuvchi where id = 1');
+    t((await chaqir()).ok === true, `eski ${nom}: hech bir to'siqni ko'rmay birlashtirardi`);
+    t(await son('select count(*) as r from public.t2_obuna_oyna where foydalanuvchi_id = 2 and oyna5_sarf = 50') === 1 && await son('select count(*) as r from public.t2_obuna_oyna where foydalanuvchi_id = 1') === 0 && await son("select count(*) as r from public.t2_azolik where foydalanuvchi_id = 1 and kompaniya_id = 102 and holat = 'faol'") === 1,
+      `eski ${nom}, limit: sarf yopilgan akkauntda qolardi, odam o'sha kompaniyaga toza limit bilan kirardi`);
+    t(await son('select count(*) as r from public.t2_token_sinov_bonus_hisob where foydalanuvchi_id = 1') === 0 && await son("select count(*) as r from public.t2_azolik where foydalanuvchi_id = 1 and kompaniya_id = 202 and holat = 'faol'") === 1, `eski ${nom}, bonus: bonus tokenli ikkinchi ish joyi asosiyga o'tardi, «bonus olgan» belgisi o'tmasdi`);
+    t(yomon === 3 && Number(men) === 5 && await son('select count(*) as r from public.t2_yb_baho where 2 in (kimdan_id, kimga_id)') === 3 && await son('select count(*) as r from public.t2_yb_baho where kimga_id = 2 and ball = 1') === 1 && String(await r('select reyting_ortacha as r from public.t2_yb_tashuvchi where id = 1')) === String(men), `eski ${nom}, baho: yomon baholar yopilgan akkauntda qolib, asosiy toza ko'rinardi`);
+    t((await r('select rol as r from public.t2_azolik where foydalanuvchi_id = 1 and kompaniya_id = 101')) === (nom === 'v2' ? 'boss' : 'usta') && await son('select count(*) as r from public.t2_akkaunt_birlashtirish') === 0, `eski ${nom}, a'zolik: ${nom === 'v2' ? 'usta jimgina boss bo\'lardi' : 'ikkinchi rol jimgina yopilardi'}, jurnalsiz (qaytarib bo'lmasdi)`);
+    await db.exec('rollback');
+  }
   t((await birl(6, 1, 2, false)).code === 'SUPERADMIN_KERAK' && (await birl(null, 1, 2, false)).code === 'SUPERADMIN_KERAK' && (await birl(1, 1, 2, true)).code === 'SUPERADMIN_KERAK', 'superadmin bo\'lmagan (akkaunt egasining o\'zi ham) birlashtira olmaydi');
   t((await birl(ADMIN, 1, 2, false, '')).code === 'SABAB_KERAK' && (await birl(ADMIN, 1, 1, false)).code === 'JUFTLIK_NOTOGRI' && (await birl(ADMIN, 1, 8, false)).code === 'HISOB_FAOL_EMAS' && (await birl(ADMIN, 1, ADMIN, false)).code === 'SUPERADMIN_HISOB', 'sabab, juftlik, bloklangan va superadmin akkaunt himoyasi');
 
@@ -199,6 +224,9 @@ try {
     const oldin = solishtir(await surat()), d = await birl(ADMIN, 1, 2, true), h = await birl(ADMIN, 1, 2, false);
     t(d.ok && d.rad.length === jami && d.rad.some((x) => x.kod === kod && x.domen === domen && x.soni > 0) && d.qaytarish_muddati === null && d.domenlar[domen].rad.some((x) => x.kod === kod) && Object.keys(d.domenlar[domen].kochdi).length === 0
       && h.ok === false && h.code === 'RAD_ETILDI' && h.rad.length === jami, `RAD ${kod}: ${nom}`);
+    // Odamning o'zi ham shu qoidalarni chetlab o'ta olmaydi: to'rt isbotning hammasi (email, Google, Telegram, parol) xuddi shu ro'yxat bilan rad etiladi
+    for (const x of [await ozi2(1, 2, 'email'), await ozi2(1, 2, 'google'), await ozi2(1, 2, 'telegram'), await ozi1(1, 'ali2')]) assert.deepEqual(x, h, 'odamning o\'zi: ' + kod);
+    t(await son('select count(*) as r from public.t2_onboarding_command_log') === 0 && await son("select count(*) as r from public.sinov_audit") === 0, `RAD ${kod}: odam o'zi birlashtirganda ham (email, Google, Telegram, parol)`);
     assert.deepEqual(solishtir(await surat()), oldin); ok++;
     await db.exec('rollback'); return d;
   };
@@ -238,6 +266,25 @@ try {
     assert.deepEqual(qay.qoldi, {}); assert.deepEqual(solishtir(await surat(), ['bekor_sabab']), solishtir(oldin, ['bekor_sabab'])); ok++;
     await db.exec('rollback');
   }
+
+  // 4.2b Odamning o'zi: isbot tekshiruvlari joyida, natija superadmin yo'li bilan aynan bir xil, superadmin qaytara oladi
+  t((await ozi2(1, 2, null)).code === 'DOKAZ_NOTOGRI' && (await ozi2(1, 2, 'parol')).code === 'DOKAZ_NOTOGRI' && (await ozi2(1, 1)).code === 'OZI' && (await ozi2(1, 8)).code === 'HISOB_YOQ' && (await ozi2(8, 1)).code === 'ACTOR_NOT_FOUND', 'v2: isbotsiz, o\'zini o\'ziga va bloklangan akkaunt - rad');
+  t((await ozi1(1, 'ali2', 'xato')).code === 'LOGIN_PAROL_XATO' && (await ozi1(1, 'admin', 'xato')).code === 'LOGIN_PAROL_XATO' && (await ozi1(1, 'ali')).code === 'OZI' && (await ozi1(1, 'yoq')).code === 'LOGIN_PAROL_XATO', 'v1: parol xato bo\'lsa to\'siqlar ham, superadmin ekani ham aytilmaydi');
+  t((await ozi2(1, ADMIN)).code === 'SUPERADMIN_FARQI' && (await ozi1(1, 'admin')).code === 'SUPERADMIN_FARQI' && (await ozi2(ADMIN, 1)).code === 'SUPERADMIN_FARQI', 'superadmin akkaunti odamning o\'zi orqali ham birlashtirilmaydi');
+  assert.deepEqual(solishtir(await surat()), solishtir(oldin)); ok++;
+  const holatsiz = async () => { const { t2_akkaunt_birlashtirish: _1, ...o } = await surat(); return solishtir(o, ['sessiya_bekor_dan', 'id', 'birlashtirish_id', 'yaratildi', 'bekor_vaqt', 'uzildi_at', 'yangilandi', 'yangilangan', 'ulangan_at']); };
+  await db.exec('begin'); await birl(ADMIN, 1, 2, false); const namuna = await holatsiz(); await db.exec('rollback');
+  for (const [nom, chaqir] of [['email', () => ozi2(1, 2)], ['parol', () => ozi1(1, 'ali2')]]) {
+    await db.exec('begin'); const x = await chaqir();
+    t(x.ok && Number(x.birlashtirilgan_id) === 2 && x.kochirilgan_kompaniyalar.length === 2 && x.kochirilgan_kompaniyalar.some((k) => k.kompaniya_id === 102 && k.rol === 'pto') && x.qolgan_rollar.length === 0, `odamning o'zi (${nom}): to'siq bo'lmasa birlashadi, javob shakli o'zgarmagan`);
+    assert.deepEqual(await holatsiz(), namuna); ok++;
+    const m = (await q('select * from public.t2_akkaunt_birlashtirish'))[0];
+    t(Number(m.actor_id) === 1 && m.sabab.endsWith('isbot: ' + nom) && (await r('select public.t2_akkaunt_birlashtir_qaytar_v1($1, $2, $3, $4::uuid) as r', [ADMIN, m.id, 'odam yordamga yozdi', await op()])).ok === true && await son("select count(*) as r from public.t2_foydalanuvchi where id = 2 and holat = 'faol'") === 1, `odamning o'zi (${nom}): jurnalda kim va qaysi isbot bilan, superadmin qaytara oladi`);
+    await db.exec('rollback');
+  }
+  await db.exec('begin'); const opO = await op(), o1 = await ozi2(1, 2, 'email', opO), o2 = await ozi2(1, 2, 'email', opO), o3 = await ozi2(1, 2);
+  t(o1.ok && o2.takror === true && o3.allaqachon === true && (await ozi2(3, 2, 'email', opO)).code === 'OPERATION_CONFLICT' && await son('select count(*) as r from public.t2_akkaunt_birlashtirish') === 1, 'takror so\'rov ikki marta birlashtirmaydi');
+  await db.exec('rollback');
 
   // 4.3 Birlashtirish
   const quruq = await birl(ADMIN, 1, 2, null);
@@ -312,6 +359,7 @@ try {
   await db.exec("update public.t2_akkaunt_birlashtirish set holat = 'qaytarildi'"); await db.exec(rb);
   t((await r("select count(*)::int as r from pg_class where relname like 't2_akkaunt_%'")) === 0 && (await r("select count(*)::int as r from pg_proc where proname like '%t2_akkaunt_%' or proname like '%asosiy_akkaunt%'")) === 0, 'rollback: jadval va funksiyalar toza');
   t((await boshla(7, tel(3), 'ipx')).code === 'TELEFON_BAND', 'rollback: oldingi telefon funksiyasi tiklandi');
+  t(await eskiTana() === eskiXesh, 'rollback: odamning o\'zi birlashtirishi (v1, v2) oldingi ta\'rifiga AYNAN qaytdi');
   await db.exec(await sql(`${NOM}.sql`)); t(true, 'rollbackdan keyin qayta qo\'llanadi');
   console.log(`\n${ok} tekshiruv o'tdi`);
 } finally { await db.close(); }

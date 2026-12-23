@@ -350,5 +350,65 @@
   "Holat o‘zgardi, birlashtirib bo‘lmaydi. Qaytadan tekshiring.": {
     "ru": "Ситуация изменилась, объединить нельзя. Проверьте заново.",
     "en": "The situation changed and the accounts cannot be merged. Check again."
+  },
+  "Ikkala akkauntingiz ham «{k}» kompaniyasida. Rahbaridan ikkinchi akkauntingizni chiqarishni so‘rang.": {
+    "ru": "Оба ваших аккаунта состоят в компании «{k}». Попросите руководителя убрать второй аккаунт.",
+    "en": "Both of your accounts are in “{k}”. Ask its manager to remove the second account."
+  },
+  "Ikkala akkauntingizda ham tugamagan reys bor. Avval bittasini yakunlang.": {
+    "ru": "На обоих ваших аккаунтах есть незавершённый рейс. Сначала завершите один.",
+    "en": "Both of your accounts have an unfinished trip. Finish one first."
+  },
+  "Ikkala akkauntingizdan bitta yukka taklif berilgan. Bittasini qaytarib oling.": {
+    "ru": "С обоих аккаунтов сделано предложение на один груз. Отзовите одно из них.",
+    "en": "Both of your accounts made an offer on the same load. Withdraw one."
+  },
+  "Haydovchi profillaringiz har xil kompaniyaga tegishli. Rahbariyatga murojaat qiling.": {
+    "ru": "Ваши профили водителя относятся к разным компаниям. Обратитесь к администрации.",
+    "en": "Your driver profiles belong to different companies. Contact support."
+  },
+  "Haydovchilik guvohnomasi raqamlari har xil. Xato yozilgan bo‘lsa tuzating, bo‘lmasa rahbariyatga murojaat qiling.": {
+    "ru": "Номера водительских удостоверений разные. Исправьте ошибку или обратитесь к администрации.",
+    "en": "The driving licence numbers differ. Correct the mistake or contact support."
+  },
+  "Bozor profillaringiz har xil kompaniyaga tegishli. Rahbariyatga murojaat qiling.": {
+    "ru": "Ваши профили рынка относятся к разным компаниям. Обратитесь к администрации.",
+    "en": "Your market profiles belong to different companies. Contact support."
+  },
+  "Ikkala akkauntingizdan bozordagi bitta so‘rovga taklif berilgan. Bittasini qaytarib oling.": {
+    "ru": "С обоих аккаунтов сделано предложение на один запрос рынка. Отзовите одно из них.",
+    "en": "Both of your accounts made an offer on the same market request. Withdraw one."
+  },
+  "Bitta kompaniyada ikkita xodim kartangiz bor. Kadrlar bo‘limidan bittasini yopishni so‘rang.": {
+    "ru": "В одной компании у вас две карточки сотрудника. Попросите отдел кадров закрыть одну.",
+    "en": "You have two employee cards in one company. Ask HR to close one."
+  },
+  "Ikkinchi akkauntingiz ombor uchun javobgar. Avval topshirish aktini imzolang.": {
+    "ru": "Ваш второй аккаунт материально отвечает за склад. Сначала подпишите акт передачи.",
+    "en": "Your second account is responsible for a warehouse. Sign the handover act first."
+  },
+  "Shaxsiy fayllaringizda bir xil nomlilari bor. Bittasining nomini o‘zgartiring.": {
+    "ru": "Среди ваших личных файлов есть одинаковые имена. Переименуйте один из них.",
+    "en": "Some of your personal files share the same name. Rename one of them."
+  },
+  "Ikkinchi akkauntingizda obuna, bonus, token yoki to‘lov bor. Ular qo‘shib yuborilmaydi. Rahbariyatga murojaat qiling.": {
+    "ru": "На втором аккаунте есть подписка, бонус, токены или платёж. Они не объединяются. Обратитесь к администрации.",
+    "en": "Your second account has a subscription, bonus, tokens or a payment. These are not merged. Contact support."
+  },
+  "Bu holatni o‘zingiz hal qila olmaysiz. Rahbariyatga murojaat qiling.": {
+    "ru": "Вы не можете решить это сами. Обратитесь к администрации.",
+    "en": "You cannot resolve this yourself. Contact support."
+  },
+  "Hozir birlashtirib bo‘lmaydi. Hech narsa o‘zgarmadi.": {
+    "ru": "Сейчас объединить нельзя. Ничего не изменилось.",
+    "en": "These accounts cannot be merged now. Nothing has changed."
+  },
+  "Hal qilgach, qaytadan urinib ko‘ring.": {
+    "ru": "После этого попробуйте ещё раз.",
+    "en": "Try again once this is resolved."
+  },
+  "Rahbariyatga yozish": {
+    "ru": "Написать администрации",
+    "en": "Contact support"
   }
 }

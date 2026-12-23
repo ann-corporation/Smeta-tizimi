@@ -13,6 +13,7 @@ begin
   for r in select f.nom::regprocedure as f, f.tur, f.ochiq from (values
       ('public.t2_akkaunt_shubha_royxat_v1(bigint,integer)', 's', true), ('public.t2_akkaunt_boshqa_odam_v1(bigint,bigint,bigint,text,uuid)', 'v', true),
       ('public.t2_akkaunt_birlashtir_v1(bigint,bigint,bigint,text,boolean,uuid)', 'v', true), ('public.t2_akkaunt_birlashtir_qaytar_v1(bigint,bigint,text,uuid)', 'v', true),
+      ('public.t2_hisob_birlashtir_v1(bigint,text,text)', 'v', true), ('public.t2_hisob_birlashtir_v2(bigint,bigint,text,uuid)', 'v', true), ('public._t2_akkaunt_birlashtir_yadro_v1(bigint,bigint,bigint,text,boolean,uuid)', 'v', false),
       ('public.t2_asosiy_akkaunt_v1(bigint)', 's', true), ('public._t2_asosiy_akkauntmi_v1(bigint)', 's', true),
       ('public.t2_telefon_gateway_boshla_v1(bigint,text,text,uuid)', 'v', true), ('public.t2_telefon_gateway_tasdiqla_v1(bigint,bigint)', 'v', true), ('public.t2_telefon_telegram_tasdiqla_v1(bigint,text,text)', 'v', true),
       ('public._t2_akkaunt_belgilar_v1()', 's', false), ('public._t2_akkaunt_xulosa_v1(bigint)', 's', false), 
@@ -47,8 +48,11 @@ begin
     if position('t2_platforma_superadmin(p_actor_id)' in r.prosrc) = 0 then raise exception 'ACC 6: % superadmin tekshiruvi yo''q', r.proname; end if;
   end loop;
   -- Birlashtirish yadrosi dinamik SQL siz: domen himoyasi ko'rmaydigan yozish yo'li bo'lmasin.
-  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%\_akkaunt\_kochir\_v1' or p.proname like '%\_akkaunt\_qaytar\_v1' or p.proname like 't2\_akkaunt\_birlashtir%')
+  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%\_akkaunt\_kochir\_v1' or p.proname like '%\_akkaunt\_qaytar\_v1' or p.proname like '%t2\_akkaunt\_birlashtir%' or p.proname like 't2\_hisob\_birlashtir%')
       and p.prosrc ~* '\mexecute\M') then raise exception 'ACC 11: birlashtirishda dinamik SQL bor'; end if;
+  -- Chetlab o'tish yo'li yo'q: birlashtiradigan uch kirishning hammasi bitta yadrodan o'tadi.
+  if (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and position('public._t2_akkaunt_birlashtir_yadro_v1(' in p.prosrc) > 0 and p.proname in ('t2_akkaunt_birlashtir_v1', 't2_hisob_birlashtir_v1', 't2_hisob_birlashtir_v2')) <> 3
+    or exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'holat = ''birlashtirildi'', birlashgan_id' and p.proname <> '_t2_platforma_akkaunt_kochir_v1') then raise exception 'ACC 12: birlashtirishning chetlab o''tish yo''li bor'; end if;
   if position('TELEFON_BAND' in (select prosrc from pg_proc where oid = 'public.t2_telefon_gateway_boshla_v1(bigint,text,text,uuid)'::regprocedure)) > 0 then raise exception 'ACC 7: raqam bandligi isbotdan oldin aytilyapti'; end if;
   if not exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 't2_foydalanuvchi_telefon_e164_uq') then raise exception 'ACC 8: telefon yagonaligi indeksi yo''q'; end if;
   -- Bosqichlilik: telefon majburiyligi sukutda O'CHIQ (egasi qaroridan keyin alohida yoqiladi).

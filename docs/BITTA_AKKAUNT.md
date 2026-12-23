@@ -119,7 +119,22 @@ Muallif ustunidagi eski id qayta yozilmaydi. Hozirgi odam `t2_asosiy_akkaunt_v1(
 - asosiy akkauntda qilingan yangi reys, taklif, e'lon, a'zolik o'sha yerda qoladi;
 - 30 kundan keyin qaytarib bo'lmaydi.
 
-Odamning o'zi ham birlashtira oladi: Akkaunt → Kirish usullari (`t2_hisob_birlashtir_v2`, isbot bilan). **Kamchilik:** o'sha yo'l baho va haydovchi profilini ko'chirmaydi va jurnalsiz. Uni shu domen funksiyalariga o'tkazish keyingi qadam.
+### Odam o'zi birlashtirsa
+
+Akkaunt → Kirish usullari. Ikkinchi akkauntga egalik isboti o'zgarmadi: login va parol (`t2_hisob_birlashtir_v1`) yoki email kodi, Google, Telegram (`t2_hisob_birlashtir_v2`). Qolgani superadmin yo'li bilan **bitta yadro** (`_t2_akkaunt_birlashtir_yadro_v1`): o'sha domen funksiyalari, o'sha rad qoidalari, o'sha jurnal. Superadmin qaytara oladi. Rad etilsa hech narsa o'zgarmaydi, ekranda sabab va keyingi qadam chiqadi.
+
+Oldingi yo'l nima qilardi (`bitta-akkaunt-pglite.mjs`, 4.0 — eski funksiyalar ustida o'lchangan):
+
+| Narsa | Oldin | Endi |
+|---|---|---|
+| Obuna limiti | Sarf yopilgan akkauntda qolardi, odam o'sha kompaniyaga toza limit bilan kirardi | To'xtaydi |
+| Sinov bonusi | Bonus tokenli ish joyi asosiyga o'tardi, «olgan» belgisi o'tmasdi | To'xtaydi |
+| Baho | Yomon baho yopilgan akkauntda qolib, asosiy toza ko'rinardi | Baholar ko'chadi |
+| Bir kompaniyada ikkalasi | v2 kattaroq rolni berardi (usta jimgina boss bo'lardi) | To'xtaydi |
+| Ochiq reys, har xil guvohnoma | Tekshirilmasdi | To'xtaydi |
+| Qaytarish | Jurnalsiz, qaytarib bo'lmasdi | 30 kun, superadmin |
+
+Farq: asosiy akkauntda email yoki Google bo'lmasa, ikkinchisiniki profil ustuniga endi yozilmaydi. U bilan kirish ishlaydi va asosiyga tushadi. Ikkalasi superadmin bo'lsa ham endi birlashtirilmaydi.
 
 ### Telefon yo'qolsa
 

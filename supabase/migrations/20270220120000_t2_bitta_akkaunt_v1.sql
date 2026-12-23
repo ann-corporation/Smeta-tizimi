@@ -1,6 +1,6 @@
 -- T2-BITTA-AKKAUNT-V1 (20270220120000): BITTA ODAM = BITTA AKKAUNT nazorati. Hujjat: docs/BITTA_AKKAUNT.md. Additiv, BEGIN/COMMIT yo'q, versiya: texnik.
--- Bor narsa takrorlanmaydi: telefon_e164 yagonaligi (t2_foydalanuvchi_telefon_e164_uq), kirish usullari (t2_kirish_usul) va foydalanuvchining o'zi birlashtirishi
--- (t2_hisob_birlashtir_v2) joyida qoladi. Bu migratsiya qo'shadi:
+-- Bor narsa takrorlanmaydi: telefon_e164 yagonaligi (t2_foydalanuvchi_telefon_e164_uq), kirish usullari (t2_kirish_usul) joyida qoladi.
+-- Odamning o'zi birlashtirishi (t2_hisob_birlashtir_v1 — parol, v2 — email/Google/Telegram) isbotini saqlaydi, lekin ko'chirish endi shu yerdagi yadrodan o'tadi. Bu migratsiya qo'shadi:
 --   1) tasdiqlangan telefon to'qnashuvi: raqam bandligi faqat raqamga egalik ISBOTLANGACH aytiladi (kod so'rash bosqichida emas) va belgi (signal) yoziladi;
 --   2) belgilar: telefon izi, push-qurilma izi (faqat tuzli xesh). Qurilma — BELGI, hech qachon to'siq emas: umumiy telefonda ishlaydigan ishchilar bloklanmaydi;
 --   3) superadmin: shubhali juftliklar (faqat o'qish), «boshqa odam» belgisi, birlashtirish (sinov rejimi, to'liq jurnal) va muddat ichida qaytarish;
@@ -799,21 +799,14 @@ end $f$;
 
 -- 6.12 BIRLASHTIRISH: aniq ro'yxatdagi domen funksiyalarini BITTA tranzaksiyada chaqiradi, har birining sanog'ini jurnalga yozadi. O'zi boshqa domen jadvaliga yozmaydi.
 -- Sinov va haqiqiy bajarish bir xil domenlar jadvalini qaytaradi. Birorta «rad» bo'lsa haqiqiy bajarish HECH NARSA o'zgartirmaydi (kod RAD_ETILDI).
-create or replace function public.t2_akkaunt_birlashtir_v1(p_actor_id bigint, p_asosiy_id bigint, p_ikkinchi_id bigint, p_sabab text, p_dry_run boolean, p_operation_id uuid) returns jsonb
+-- YADRO yopiq: ruxsat va egalik isbotini chaqiruvchi tekshiradi (superadmin — t2_akkaunt_birlashtir_v1; odamning o'zi — t2_hisob_birlashtir_v1/v2). Rad qoidalari hammasiga bir xil.
+create or replace function public._t2_akkaunt_birlashtir_yadro_v1(p_actor_id bigint, p_asosiy_id bigint, p_ikkinchi_id bigint, p_sabab text, p_dry boolean, p_operation_id uuid) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
 declare
-  v_s text := btrim(coalesce(p_sabab, '')); v_dry boolean := coalesce(p_dry_run, true); v_prev public.t2_akkaunt_birlashtirish%rowtype; a public.t2_foydalanuvchi%rowtype; b public.t2_foydalanuvchi%rowtype;
+  v_dry boolean := coalesce(p_dry, true); a public.t2_foydalanuvchi%rowtype; b public.t2_foydalanuvchi%rowtype;
   v_bid bigint; v_muddat timestamptz; v_h jsonb := '{}'::jsonb; v_rad jsonb; v_res jsonb;
 begin
-  if p_actor_id is null or not public.t2_platforma_superadmin(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_KERAK'); end if;
-  if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_REQUIRED'); end if;
-  select * into v_prev from public.t2_akkaunt_birlashtirish where operation_id = p_operation_id;
-  if found then
-    if v_prev.asosiy_id is distinct from p_asosiy_id or v_prev.ikkinchi_id is distinct from p_ikkinchi_id then return jsonb_build_object('ok', false, 'code', 'OPERATION_CONFLICT'); end if;
-    return v_prev.natija || jsonb_build_object('takror', true);
-  end if;
-  if length(v_s) < 3 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
-  if p_asosiy_id is null or p_ikkinchi_id is null or p_asosiy_id = p_ikkinchi_id then return jsonb_build_object('ok', false, 'code', 'JUFTLIK_NOTOGRI'); end if;
+  if exists (select 1 from public.t2_akkaunt_birlashtirish where operation_id = p_operation_id) then return jsonb_build_object('ok', false, 'code', 'OPERATION_CONFLICT'); end if;
   perform 1 from public.t2_foydalanuvchi where id in (p_asosiy_id, p_ikkinchi_id) order by id for update;
   select * into a from public.t2_foydalanuvchi where id = p_asosiy_id;
   select * into b from public.t2_foydalanuvchi where id = p_ikkinchi_id;
@@ -848,14 +841,33 @@ begin
       v_res := jsonb_build_object('ok', false, 'code', 'RAD_ETILDI', 'rad', v_rad);
       raise exception 'AKKAUNT_RAD' using errcode = 'QR002';                                  -- boshqa domenlar yozgani ham qaytadi
     end if;
-    insert into public.t2_akkaunt_birlashtirish (asosiy_id, ikkinchi_id, sabab, actor_id, operation_id, qaytarish_muddati) values (a.id, b.id, left(v_s, 300), p_actor_id, p_operation_id, v_muddat) returning id into v_bid;
+    insert into public.t2_akkaunt_birlashtirish (asosiy_id, ikkinchi_id, sabab, actor_id, operation_id, qaytarish_muddati) values (a.id, b.id, left(p_sabab, 300), p_actor_id, p_operation_id, v_muddat) returning id into v_bid;
     insert into public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, domen, bog, soni, iz)
       select v_bid, d.key, i.key, case jsonb_typeof(i.value) when 'array' then jsonb_array_length(i.value) else 1 end, i.value from jsonb_each(v_h) d cross join lateral jsonb_each(d.value -> 'iz') i order by d.key, i.key;
     v_res := v_res || jsonb_build_object('birlashtirish_id', v_bid);
     update public.t2_akkaunt_birlashtirish set natija = v_res where id = v_bid;
-    perform public._t2_profil_audit(a.id, 'akkaunt_birlashtir', format('hisob %s birlashtirildi (superadmin=%s, birlashtirish=%s)', b.id, p_actor_id, v_bid));
   exception when sqlstate 'QR002' then null;
   end;
+  return v_res;
+end $f$;
+
+create or replace function public.t2_akkaunt_birlashtir_v1(p_actor_id bigint, p_asosiy_id bigint, p_ikkinchi_id bigint, p_sabab text, p_dry_run boolean, p_operation_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_s text := btrim(coalesce(p_sabab, '')); v_prev public.t2_akkaunt_birlashtirish%rowtype; v_res jsonb;
+begin
+  if p_actor_id is null or not public.t2_platforma_superadmin(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_KERAK'); end if;
+  if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_REQUIRED'); end if;
+  select * into v_prev from public.t2_akkaunt_birlashtirish where operation_id = p_operation_id;
+  if found then
+    if v_prev.asosiy_id is distinct from p_asosiy_id or v_prev.ikkinchi_id is distinct from p_ikkinchi_id then return jsonb_build_object('ok', false, 'code', 'OPERATION_CONFLICT'); end if;
+    return v_prev.natija || jsonb_build_object('takror', true);
+  end if;
+  if length(v_s) < 3 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
+  if p_asosiy_id is null or p_ikkinchi_id is null or p_asosiy_id = p_ikkinchi_id then return jsonb_build_object('ok', false, 'code', 'JUFTLIK_NOTOGRI'); end if;
+  v_res := public._t2_akkaunt_birlashtir_yadro_v1(p_actor_id, p_asosiy_id, p_ikkinchi_id, v_s, p_dry_run, p_operation_id);
+  if v_res ->> 'birlashtirish_id' is not null then
+    perform public._t2_profil_audit(p_asosiy_id, 'akkaunt_birlashtir', format('hisob %s birlashtirildi (superadmin=%s, birlashtirish=%s)', p_ikkinchi_id, p_actor_id, v_res ->> 'birlashtirish_id'));
+  end if;
   return v_res;
 end $f$;
 
@@ -895,17 +907,76 @@ begin
   return v_res;
 end $f$;
 
+-- 6.13 ODAMNING O'ZI birlashtirishi (Akkaunt → Kirish usullari). Farqi FAQAT kim boshlashi va ikkinchi akkauntga egalik qanday isbotlanishi: v2 — email kodi, Google yoki Telegram (shlyuz tekshirgan),
+-- v1 — login va parol. Ko'chirish, rad qoidalari, jurnal va qaytarish — superadmin yo'li bilan AYNAN bitta yadro. Oldingi ta'riflar rollback faylida.
+create or replace function public.t2_hisob_birlashtir_v2(p_actor_id bigint, p_boshqa_id bigint, p_dokaz text, p_operation_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_prev public.t2_onboarding_command_log%rowtype; v_o public.t2_foydalanuvchi%rowtype; v_y jsonb; v_res jsonb;
+begin
+  if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
+  select * into v_prev from public.t2_onboarding_command_log where operation_id = p_operation_id;
+  if found then
+    if v_prev.actor_id <> p_actor_id or v_prev.command <> 'hisob_birlashtir_v2' then return jsonb_build_object('ok', false, 'code', 'OPERATION_CONFLICT'); end if;
+    return (v_prev.natija - 'request') || '{"takror":true}'::jsonb;
+  end if;
+  -- ISBOT turi: aniq oq ro'yxat; null/bo'sh/noma'lum — rad (NULL NOT IN (...) NULL beradi, shuning uchun is null alohida).
+  if p_dokaz is null or p_dokaz not in ('email', 'google', 'telegram') then return jsonb_build_object('ok', false, 'code', 'DOKAZ_NOTOGRI'); end if;
+  if p_actor_id is null or p_actor_id <= 0 or p_boshqa_id is null or p_boshqa_id <= 0 then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  if p_actor_id = p_boshqa_id then return jsonb_build_object('ok', false, 'code', 'OZI'); end if;
+  perform 1 from public.t2_foydalanuvchi where id in (p_actor_id, p_boshqa_id) order by id for update;
+  if not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  select * into v_o from public.t2_foydalanuvchi where id = p_boshqa_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'HISOB_YOQ'); end if;
+  if v_o.holat = 'birlashtirildi' and v_o.birlashgan_id = p_actor_id then return jsonb_build_object('ok', true, 'allaqachon', true, 'birlashtirilgan_id', p_boshqa_id, 'kochirilgan_kompaniyalar', '[]'::jsonb, 'qolgan_rollar', '[]'::jsonb); end if;
+  if v_o.holat is distinct from 'faol' then return jsonb_build_object('ok', false, 'code', 'HISOB_YOQ'); end if;
+  if public.t2_platforma_superadmin(p_actor_id) is distinct from public.t2_platforma_superadmin(p_boshqa_id) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_FARQI', 'xato', 'Platforma superadmini belgisi bitta hisobda — bunday hisoblarni platforma administratori qo''lda birlashtiradi.'); end if;
+
+  v_y := public._t2_akkaunt_birlashtir_yadro_v1(p_actor_id, p_actor_id, p_boshqa_id, 'odam o''zi birlashtirdi, isbot: ' || p_dokaz, false, p_operation_id);
+  if (v_y ->> 'ok')::boolean is not true then return v_y; end if;                                  -- rad: hech narsa o'zgarmadi, amal raqami ham band emas (to'siq hal bo'lgach qayta urinadi)
+  perform public._t2_profil_audit(p_actor_id, 'hisob_birlashtir_v2', format('hisob %s birlashtirildi (dokaz=%s, birlashtirish=%s)', p_boshqa_id, p_dokaz, v_y ->> 'birlashtirish_id'));
+  v_res := jsonb_build_object('ok', true, 'birlashtirilgan_id', p_boshqa_id, 'kochirilgan_kompaniyalar', v_y -> 'azoliklar', 'qolgan_rollar', '[]'::jsonb, 'boshqa_jadvallar', v_y -> 'domenlar');
+  insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_operation_id, p_actor_id, 'hisob_birlashtir_v2', v_res);
+  return v_res;
+end $f$;
+
+create or replace function public.t2_hisob_birlashtir_v1(p_actor_id bigint, p_login text, p_parol text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_o public.t2_foydalanuvchi%rowtype; v_oid bigint; v_y jsonb;
+begin
+  if p_actor_id is null then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  if coalesce(btrim(p_login), '') = '' or coalesce(p_parol, '') = '' then return jsonb_build_object('ok', false, 'code', 'LOGIN_PAROL_XATO'); end if;
+  select id into v_oid from public.t2_foydalanuvchi where lower(login) = lower(btrim(p_login)) and holat = 'faol';
+  if v_oid is null then
+    if not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+    return jsonb_build_object('ok', false, 'code', 'LOGIN_PAROL_XATO');
+  end if;
+  if v_oid = p_actor_id then return jsonb_build_object('ok', false, 'code', 'OZI'); end if;
+  perform 1 from public.t2_foydalanuvchi where id in (p_actor_id, v_oid) order by id for update;
+  if not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  select * into v_o from public.t2_foydalanuvchi where id = v_oid and holat = 'faol';
+  if not found then return jsonb_build_object('ok', false, 'code', 'LOGIN_PAROL_XATO'); end if;
+  if v_o.parol_hash is null then return jsonb_build_object('ok', false, 'code', 'PAROLSIZ_HISOB'); end if;
+  if v_o.parol_hash <> extensions.crypt(p_parol, v_o.parol_hash) then return jsonb_build_object('ok', false, 'code', 'LOGIN_PAROL_XATO'); end if;
+  -- Isbotdan KEYIN: begona akkaunt haqida (superadminmi, nimasi bor) parolni bilmagan odamga hech narsa aytilmaydi.
+  if public.t2_platforma_superadmin(p_actor_id) is distinct from public.t2_platforma_superadmin(v_oid) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_FARQI'); end if;
+
+  v_y := public._t2_akkaunt_birlashtir_yadro_v1(p_actor_id, p_actor_id, v_oid, 'odam o''zi birlashtirdi, isbot: parol', false, gen_random_uuid());
+  if (v_y ->> 'ok')::boolean is not true then return v_y; end if;
+  perform public._t2_profil_audit(p_actor_id, 'hisob_birlashtir', format('hisob %s birlashtirildi (dokaz=parol, birlashtirish=%s)', v_oid, v_y ->> 'birlashtirish_id'));
+  return jsonb_build_object('ok', true, 'birlashtirilgan_id', v_oid, 'kochirilgan_kompaniyalar', v_y -> 'azoliklar', 'qolgan_rollar', '[]'::jsonb, 'boshqa_jadvallar', v_y -> 'domenlar');
+end $f$;
+
 -- ═══ 7. Grantlar: hammasi yopiq; shlyuz chaqiradiganlari — service_role ═══
 do $g$ declare f text; begin
   foreach f in array array['_t2_akkaunt_xesh_v1(text,text)', '_t2_ism_kalit_v1(text)', '_t2_ism_oxshash_v1(text,text)', '_t2_telefon_band_v1(text,bigint)', '_t2_akkaunt_signal_yoz_v1(text,bigint,bigint)',
     '_t2_akkaunt_telefon_izi_trg()', '_t2_akkaunt_qurilma_izi_trg()', '_t2_akkaunt_belgilar_v1()', '_t2_akkaunt_xulosa_v1(bigint)', '_t2_akkaunt_iz_v1(jsonb,text)', '_t2_akkaunt_sanoq_v1(jsonb,jsonb,text,bigint)',
-    '_t2_token_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_sklad_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_yb_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_bz_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_tomon_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_kadr_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_loyiha_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_nazorat_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_hm_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_sotuv_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_platforma_akkaunt_kochir_v1(bigint,bigint,boolean)',
+    '_t2_akkaunt_birlashtir_yadro_v1(bigint,bigint,bigint,text,boolean,uuid)', '_t2_token_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_sklad_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_yb_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_bz_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_tomon_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_kadr_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_loyiha_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_nazorat_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_hm_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_sotuv_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_platforma_akkaunt_kochir_v1(bigint,bigint,boolean)',
     '_t2_yb_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_bz_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_tomon_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_kadr_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_loyiha_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_nazorat_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_hm_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_sotuv_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_platforma_akkaunt_qaytar_v1(bigint,bigint,jsonb)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated, service_role';
   end loop;
   foreach f in array array['t2_telefon_gateway_boshla_v1(bigint,text,text,uuid)', 't2_telefon_gateway_tasdiqla_v1(bigint,bigint)', 't2_telefon_telegram_tasdiqla_v1(bigint,text,text)',
     't2_asosiy_akkaunt_v1(bigint)', '_t2_asosiy_akkauntmi_v1(bigint)', 't2_akkaunt_shubha_royxat_v1(bigint,integer)', 't2_akkaunt_boshqa_odam_v1(bigint,bigint,bigint,text,uuid)',
-    't2_akkaunt_birlashtir_v1(bigint,bigint,bigint,text,boolean,uuid)', 't2_akkaunt_birlashtir_qaytar_v1(bigint,bigint,text,uuid)'] loop
+    't2_akkaunt_birlashtir_v1(bigint,bigint,bigint,text,boolean,uuid)', 't2_akkaunt_birlashtir_qaytar_v1(bigint,bigint,text,uuid)', 't2_hisob_birlashtir_v1(bigint,text,text)', 't2_hisob_birlashtir_v2(bigint,bigint,text,uuid)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
     execute 'grant execute on function public.' || f || ' to service_role';
   end loop;

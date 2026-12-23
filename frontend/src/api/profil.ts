@@ -29,10 +29,13 @@ export type ProfilYangilash = { ism?: string; telefon?: string; til?: ProfilTil;
 export type KochirilganKompaniya = { kompaniya_id: number; rol: string };
 export type BirlashtirNatija = { kochirilgan_kompaniyalar: KochirilganKompaniya[]; qolgan_rollar: unknown[] };
 
+/** Birlashtirishni to'xtatgan sabab (RAD_ETILDI): kod va, bo'lsa, qaysi kompaniya. */
+export type BirlashtirRad = { kod: string; kompaniya_id?: number };
+
 /** Server javobining umumiy shakli (muvaffaqiyatsiz holatda `code` + HTTP `status`). */
 export type AmalNatija<T = Record<string, never>> =
   | ({ ok: true } & T)
-  | { ok: false; code: string; status: number; boshqa_login?: string | null };
+  | { ok: false; code: string; status: number; boshqa_login?: string | null; rad?: BirlashtirRad[] };
 
 export class ProfilXatosi extends Error {
   code: string;
@@ -61,6 +64,7 @@ const XATO_XABARLARI: Readonly<Record<string, string>> = {
   GOOGLE_PAROLSIZ: 'Google’ni uzishdan oldin parol o‘rnating — aks holda akkauntga kira olmay qolasiz.',
   GOOGLE_BOSHQA_HISOB: 'Bu Google pochta boshqa hisobga ulangan. Ikkala hisobni birlashtirishingiz mumkin.',
   SUPERADMIN_FARQI: 'Platforma superadmini belgisi bitta hisobda — bunday hisoblarni platforma administratori qo‘lda birlashtiradi.',
+  SUPERADMIN_HISOB: 'Platforma superadmini akkaunti birlashtirilmaydi.', RAD_ETILDI: 'Hozir birlashtirib bo‘lmaydi. Hech narsa o‘zgarmadi.',
   HISOB_YOQ: 'Bunday faol hisob topilmadi.', TELEGRAM_HISOB_YOQ: 'Bu Telegram hech qaysi hisobga ulanmagan yoki tasdiqlangan telefoni yo‘q.', YOQILMAGAN: 'Telegram orqali tasdiqlash hali yoqilmagan.', TOPILMADI: 'So‘rov topilmadi yoki eskirgan. Qaytadan boshlang.', MUDDATI_OTGAN: 'Muddat tugadi. Qaytadan boshlang.', KOD_YAROQSIZ: 'Kod noto‘g‘ri yoki muddati tugagan.', DOKAZ_NOTOGRI: 'Tasdiqlash usuli noto‘g‘ri.',
   OXIRGI_USUL: 'Oxirgi kirish usulini uzib bo‘lmaydi.', EMAIL_LOGIN: 'Bu email sizning loginingiz — uni uzib bo‘lmaydi.', USUL_TOPILMADI: 'Kirish usuli topilmadi.',
   USUL_BIRLASHTIRILGAN: 'Birlashtirilgan hisobdan kelgan usulni uzib bo‘lmaydi.', QAYTA_KIRISH_KERAK: 'Xavfsizlik uchun joriy parolni kiriting yoki qayta kiring.',
@@ -106,7 +110,7 @@ async function amalYubor<T extends object>(body: Record<string, unknown>): Promi
   const j = await r.json().catch(() => null) as ({ ok?: boolean; code?: string; boshqa_login?: string | null } & Record<string, unknown>) | null;
   if (r.status === 404) return { ok: false, code: SERVER_YANGILANMAGAN, status: 404 };
   if (!j || j.ok !== true) {
-    return { ok: false, code: r.status === 429 ? 'KOP_URINISH' : (j?.code ?? 'NOMA_LUM'), status: r.status, boshqa_login: j?.boshqa_login ?? null };
+    return { ok: false, code: r.status === 429 ? 'KOP_URINISH' : (j?.code ?? 'NOMA_LUM'), status: r.status, boshqa_login: j?.boshqa_login ?? null, ...(Array.isArray(j?.rad) ? { rad: j.rad as BirlashtirRad[] } : {}) };
   }
   return j as unknown as AmalNatija<T>;
 }

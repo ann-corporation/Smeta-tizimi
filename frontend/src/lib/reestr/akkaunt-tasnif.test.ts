@@ -86,12 +86,19 @@ describe('akkaunt birlashtirish tasnifi', () => {
     }
   });
 
-  it('orkestr aniq ro\'yxatni chaqiradi, dinamik SQL yo\'q', () => {
-    const b = tana('t2_akkaunt_birlashtir_v1'), q = tana('t2_akkaunt_birlashtir_qaytar_v1');
+  it('yadro aniq ro\'yxatni chaqiradi, dinamik SQL yo\'q', () => {
+    const b = tana('_t2_akkaunt_birlashtir_yadro_v1'), q = tana('t2_akkaunt_birlashtir_qaytar_v1');
     for (const f of [...Object.keys(KOCHADI), ...Object.keys(RAD)]) expect(b.split(`public.${f}(`).length, f).toBe(2);
     for (const f of Object.keys(KOCHADI)) expect(q.split(`public.${qaytarNomi(f)}(`).length, f).toBe(2);
     const hammasi = [...fn.keys()].filter((n) => /_akkaunt_(kochir|qaytar)_v1$/.test(n));
     expect(hammasi.sort()).toEqual([...Object.keys(KOCHADI), ...Object.keys(RAD), ...Object.keys(KOCHADI).map(qaytarNomi)].sort());
-    for (const f of [...hammasi, 't2_akkaunt_birlashtir_v1', 't2_akkaunt_birlashtir_qaytar_v1']) expect(tana(f), f).not.toMatch(/\bexecute\b/);
+    for (const f of [...hammasi, '_t2_akkaunt_birlashtir_yadro_v1', 't2_akkaunt_birlashtir_v1', 't2_akkaunt_birlashtir_qaytar_v1']) expect(tana(f), f).not.toMatch(/\bexecute\b/);
+  });
+
+  it('chetlab o\'tish yo\'li yo\'q: superadmin ham, odamning o\'zi (parol; email, Google, Telegram) ham bitta yadrodan o\'tadi', () => {
+    const kirishlar = ['t2_akkaunt_birlashtir_v1', 't2_hisob_birlashtir_v1', 't2_hisob_birlashtir_v2'];
+    for (const f of kirishlar) { expect(tana(f).split('public._t2_akkaunt_birlashtir_yadro_v1(').length, f).toBe(2); expect(yozadi(tana(f)), `${f} o'zi yozmaydi`).toEqual([]); expect(tana(f), f).not.toMatch(/\bexecute\b/); }
+    const yopadi = [...fn.keys()].filter((n) => /set\s+holat = 'birlashtirildi'/.test(tana(n)));
+    expect(yopadi, 'akkauntni faqat platforma domeni funksiyasi yopadi').toEqual(['_t2_platforma_akkaunt_kochir_v1']);
   });
 });
