@@ -23,6 +23,8 @@ export const XULOSA_MATNI: Readonly<Record<Xulosa, { sarlavha: string; rang: Ran
 /** Sabab kodi -> bitta-ikki gap: nega shunday va nima qilish kerak. */
 export const SABAB_MATNI: Readonly<Record<string, string>> = {
   mos: 'Hujjat tizimda tasdiqlangan, nashrdan keyin raqami va mazmuni o‘zgarmagan.',
+  hisobot_mos: 'Hisobot tizimdagi hozirgi ma’lumotga mos. Bu hisobot, tasdiqlangan hujjat emas: imzolarni qog‘ozdan tekshiring.',
+  yozuv_mos: 'Tizimdagi yozuv amalda va nashrdan keyin o‘zgarmagan. Tomonlar imzosi tizimda tekshirilmaydi — qog‘ozdan qarang.',
   tasdiqlanmagan: 'Hujjat tizimda hali tasdiqlanmagan. Tasdiqlanmaguncha bu qog‘oz bo‘yicha to‘lov qilmang.',
   bekor_qilingan: 'Hujjat chiqarilgandan keyin tizimda bekor qilingan. Bu qog‘oz bo‘yicha ish yoki to‘lov qilmang.',
   yozuv_ochirilgan: 'Hujjat yozuvi tizimdan o‘chirilgan. Bu qog‘oz bo‘yicha ish yoki to‘lov qilmang.',
@@ -45,6 +47,8 @@ export const SABAB_MATNI: Readonly<Record<string, string>> = {
 export const QISM_NOMI: Readonly<Record<string, string>> = {
   raqam: 'Raqami', sana: 'Sanasi', oy: 'Davri', davr: 'Davri', muddat: 'Ish muddati', qatorlar: 'Ish qatorlari va hajmlari', narxlar: 'Narx va summalar', ustama: 'Ustama va jami',
   ish: 'Ish tavsifi va materiallar', komissiya: 'Komissiya tarkibi', summalar: 'Summasi', aktlar: 'Kirgan F-2 lar ro‘yxati',
+  smeta: 'Smeta hajmi yoki narxi', ombor: 'Ombor kirim-chiqimi', predmet: 'Shartnoma predmeti', tomon: 'Ikkinchi tomon', ozgarish: 'O‘zgarish mazmuni', qabul: 'Qabul qilingan hajm',
+  sanalar: 'Sanalari', xodim: 'Xodim', shartlar: 'Mehnat shartlari', tabel: 'Tabel belgilari',
 };
 export const YETISHMAYDI_NOMI: Readonly<Record<string, string>> = {
   raqam: 'Hujjat raqami yozilmagan', sana: 'Hujjat sanasi yozilmagan', imzo_sana: 'Imzolangan sana yozilmagan', skan: 'Imzolangan skan biriktirilmagan',
@@ -53,6 +57,8 @@ type Manba = { jadval: string | null; id: number | null; obyekt_id: number | nul
 type AmalTarif = { nom: string; izoh: string; havola: (o: { token: string; id: number | null; m: Manba }) => string | null };
 const obAkt = (yol: string) => ({ m }: { m: Manba }) => (m.obyekt_id && m.id ? `${yol}?obyekt=${m.obyekt_id}&akt=${m.id}` : yol);
 const aosrYol = ({ m }: { m: Manba }) => '/admin/aosr' + (m.obyekt_id ? '?obyekt=' + m.obyekt_id : '');
+/** Yangi nusxa qayerda yasaladi (F-2 va АОСР - alohida, obyekt bilan). */
+const QAYTA_YOL: Readonly<Record<string, string>> = { t2_sub_akt: '/admin/subpudratchi', t2_naryad: '/admin/naryad', hr_tabel: '/admin/hr', hisobot_m29: '/admin/m29', hisobot_nakopitelniy: '/admin/nakopitelniy' };
 /** Amal kaliti (server) -> tugma matni va ekran. Server yangi kalit qo'shsa, tanimagan mijoz uni tashlaydi. */
 export const AMALLAR: Readonly<Record<string, AmalTarif>> = {
   zanjir_qaror: { nom: 'Tasdiqlash yoki rad etish', izoh: 'Tasdiqlash navbati sizda.', havola: ({ id }) => (id ? '/admin/hujjat-aylanish?zanjir=' + id : null) },
@@ -66,7 +72,7 @@ export const AMALLAR: Readonly<Record<string, AmalTarif>> = {
   skan_biriktir: { nom: 'Skan biriktirish', izoh: 'Qog‘ozda imzolangan nusxaning skani tizimda yo‘q.', havola: (o) => (o.m.jadval === 't2_aosr' ? aosrYol(o) : '/admin/f2-reestr') },
   aosr_yakunla: { nom: 'АОСР ni yakunlash', izoh: 'Dalolatnoma hali tasdiqlanmagan.', havola: aosrYol },
   sub_akt_tuzat: { nom: 'Aktni tuzatib yuborish', izoh: 'Akt bosh pudratchiga hali yuborilmagan yoki tuzatishga qaytgan.', havola: () => '/admin/subpudratchi' },
-  qayta_chiqar: { nom: 'Yangi nusxa chiqarish', izoh: 'Qog‘ozdagi nusxa tizimdagi hujjatga mos emas.', havola: (o) => (o.m.jadval === 't2_aosr' ? aosrYol(o) : o.m.jadval === 't2_akt' ? obAkt('/admin/f2-tarix')(o) : o.m.jadval === 't2_sub_akt' ? '/admin/subpudratchi' : '/admin/nakopitelniy?f3=shartnoma') },
+  qayta_chiqar: { nom: 'Yangi nusxa chiqarish', izoh: 'Qog‘ozdagi nusxa tizimdagi hujjatga mos emas.', havola: (o) => (o.m.jadval === 't2_aosr' ? aosrYol(o) : o.m.jadval === 't2_akt' ? obAkt('/admin/f2-tarix')(o) : QAYTA_YOL[o.m.jadval ?? ''] ?? '/admin/nakopitelniy?f3=shartnoma') },
   joriy_nusxa: { nom: 'Joriy nusxasini ochish', izoh: 'Yangi nusxaning o‘z tekshiruv sahifasi ochiladi.', havola: () => null },
   hujjat_och: { nom: 'Hujjatni ochish', izoh: 'Imzolangan hujjat va imzolar ro‘yxati.', havola: ({ id }) => (id ? '/admin/imzo?bolim=imzolash&hujjat=' + id : null) },
 };

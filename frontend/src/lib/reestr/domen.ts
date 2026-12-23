@@ -351,6 +351,8 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_bux_pul_v1',
   // QR manba holati: summani xeshlashdan oldin faqat 2 xonaga keltiradi, pul hisobi emas - egasi tasdig'i 23.12.2026
   '_t2_nashr_manba_holat_v1',
+  // v2: xuddi shu sabab (xeshdan oldin 2 xonaga keltirish) - egasi tasdig'i 23.12.2026
+  '_t2_nashr_manba_holat_v2',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */

@@ -1,6 +1,7 @@
 /**
  * ImzoKodTekshiruv - `/tekshir` va `/tekshir/:kod`: hujjatda bosilgan «Imzo kodi» (XXXXX-XXXXX) bo'yicha OCHIQ tekshiruv (kirmasdan).
  * Ko'rsatadi: hujjat turi, tahrir, sana, imzolovchi kompaniya va lavozim, imzo vaqti, mazmun xeshi (SHA-256), holat: haqiqiy / o'zgargan.
+ * Birinchi o'rinda - hujjatning hozirgi holati: QR skanerdagi AYNAN O'SHA xulosa va amal (serverdagi bitta hisob).
  * SUMMA, ichki id va hujjat mazmuni YO'Q. Yuklangan fayl xeshi brauzerda hisoblanadi (fayl hech qayerga yuborilmaydi).
  */
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { kodTekshir } from '../api/t2-imzo';
 import { ImzoQatorlari } from '../components/imzo/ImzoUi';
 import { hujjatMazmunXeshi } from '../lib/imzo/mazmun';
 import { sanaMatni } from '../lib/imzo/qr-varaq';
+import { AmalKartasi, TomonKartasi, XulosaKartasi } from './QrHolatKartasi';
 
 const Qobiq = ({ children }: { children: React.ReactNode }) => (
   <main className="min-h-screen px-4 py-6 flex justify-center" style={{ background: 'var(--bg, #f6f8fa)', color: 'var(--text, #1f2328)' }}>
@@ -66,16 +68,21 @@ export default function ImzoKodTekshiruv() {
 
   const joriy = d.imzolar.find((i) => i.joriy) ?? d.imzolar[d.imzolar.length - 1];
   const haqiqiy = d.xulosa === 'haqiqiy';
+  const qr = d.qr?.xulosa && d.qr.hujjat && d.qr.dalil && Array.isArray(d.qr.amallar) ? d.qr : null;   // chala javob - xulosa ko'rsatilmaydi
   const tekshir = async (f: File) => {
     const xesh = await hujjatMazmunXeshi(new Uint8Array(await f.arrayBuffer()));
     setFayl({ nom: f.name, mos: d.imzolar.some((i) => i.mazmun_xesh === xesh) });
   };
   return (
     <Qobiq>
+      {qr && <XulosaKartasi h={qr} />}
+      {qr && <AmalKartasi h={qr} qaytish={'/tekshir/' + kod} />}
+      {qr?.tomon && <TomonKartasi m={qr.tomon} />}
       <Karta>
-        <h1 className="text-[18px] font-semibold m-0">{t('Imzolangan hujjat')}</h1>
-        <p role="status" data-holat={d.xulosa ?? ''} className="m-0 text-[14px] font-semibold" style={{ color: haqiqiy ? 'var(--ok, #1a7f37)' : 'var(--danger, #cf222e)' }}>
-          {haqiqiy ? t('Haqiqiy: hujjat imzolangandan beri o‘zgarmagan.') : d.xulosa === 'hujjat_ozgargan' ? t('O‘zgargan: hujjat imzolangandan keyin o‘zgartirilgan.') : t('Imzo holati tasdiqlanmadi (quyida batafsil).')}
+        {qr ? <h2 className="text-[15px] font-semibold m-0">{t('Imzolangan hujjat')}</h2> : <h1 className="text-[18px] font-semibold m-0">{t('Imzolangan hujjat')}</h1>}
+        {!qr && <p role="note" className="m-0 text-[13px]">{t('Faqat imzo tekshirildi. Hujjat keyin bekor qilingan yoki o‘zgartirilganini hozir tekshirib bo‘lmadi.')}</p>}
+        <p role="status" data-holat={d.xulosa ?? ''} className="m-0 text-[14px] font-semibold" style={{ color: haqiqiy ? (qr ? 'var(--text, #1f2328)' : 'var(--ok, #1a7f37)') : 'var(--danger, #cf222e)' }}>
+          {haqiqiy ? (qr ? t('Imzo haqiqiy') : t('Haqiqiy: hujjat imzolangandan beri o‘zgarmagan.')) : d.xulosa === 'hujjat_ozgargan' ? t('O‘zgargan: hujjat imzolangandan keyin o‘zgartirilgan.') : t('Imzo holati tasdiqlanmadi (quyida batafsil).')}
         </p>
         <dl className="m-0 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-[13px]">
           <dt className="text-text-dim">{t('Hujjat turi')}</dt><dd className="m-0">{d.hujjat.turi || '—'}</dd>

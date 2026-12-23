@@ -16,6 +16,7 @@ import type { KompaniyaProfil } from '../../api/kompaniya-profil-yuklovchi';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import { davrManbasi, type NashrManba } from '../../lib/imzo/nashr';
 import { oyKaliti } from '../../lib/hr/hisob';
 import {
   HR_BUYRUQ_TURLARI, HR_HUJJAT_NOMI, HR_HUJJAT_TOKEN, MANBA_NOMI, kirishYasa, yetishmaydi,
@@ -36,16 +37,18 @@ const MAYDONLAR: Record<BuyruqTuri, MaydonSoz[]> = {
   mehnat_shartnoma: [{ k: 'lavozim', nom: 'Lavozim' }, { k: 'bolim', nom: 'Bo‘linma' }, { k: 'obyekt', nom: 'Ish joyi (obyekt)' }, { k: 'qabulSana', nom: 'Ish boshlanish sanasi', tur: 'sana' }, { k: 'muddat', nom: 'Shartnoma muddati' }, { k: 'sinov', nom: 'Sinov muddati (ixtiyoriy)' }, ...IMZO],
   shaxsiy_karta: [{ k: 'lavozim', nom: 'Lavozim' }, { k: 'bolim', nom: 'Bo‘linma' }, { k: 'obyekt', nom: 'Ish joyi (obyekt)' }, { k: 'qabulSana', nom: 'Qabul sanasi', tur: 'sana' }, { k: 'boshSana', nom: 'Ishdan bo‘shash sanasi', tur: 'sana' }],
 };
+/** Buyruqning QR kuzatadigan yozuvi. Ta'til sanasi qo'lda ham yoziladi, shaxsiy karta esa yig'ma ko'chirma - ular bog'lanmaydi (QR «holati noma'lum» deydi). */
+const KADR_MANBA: Partial<Record<HrHujjatTuri, 'hr_qabul' | 'hr_boshash' | 'hr_shartnoma'>> = { qabul_buyruq: 'hr_qabul', bosh_buyruq: 'hr_boshash', mehnat_shartnoma: 'hr_shartnoma' };
 const TATIL_NOMI: Record<HrTatil['tur'], string> = { otpusk: 'отпуск', otgul: 'отгул', kasal: 'больничный' };
 const ombor = () => (typeof globalThis.localStorage === 'undefined' ? null : globalThis.localStorage);
 
 const Yetmaydi = () => <span className="ml-1 rounded bg-danger/15 px-1 text-[11px] font-normal text-danger" data-testid="toldirilmagan">{t('to‘ldirilmagan')}</span>;
 
 /** Hujjat berish: token kaliti belgilangan bo'lsa — token bilan; belgilanmagan bo'lsa — yuklab berilmaydi (yangi kalit o'ylab topilmaydi). */
-export async function hujjatBer(p: { kid: number; tur: HrHujjatTuri; bytes: Uint8Array; faylNomi: string; sabab: string }): Promise<boolean> {
+export async function hujjatBer(p: { kid: number; tur: HrHujjatTuri; bytes: Uint8Array; faylNomi: string; sabab: string; /** QR qaysi yozuvga bog'lanadi; xodim ismi nashr nomiga yozilmaydi. */ manba?: NashrManba | null }): Promise<boolean> {
   const kalit = HR_HUJJAT_TOKEN[p.tur];
   if (!kalit) { toast(t('Bu hujjat uchun token kaliti hali tasdiqlanmagan — yuklab olish vaqtincha yopiq.'), 'warn'); return false; }
-  const r = await hujjatTokenBilan({ kompaniyaId: p.kid, bytes: p.bytes, hujjat: kalit, sabab: p.sabab }, () => downloadBlob(p.bytes, p.faylNomi));
+  const r = await hujjatTokenBilan({ kompaniyaId: p.kid, bytes: p.bytes, hujjat: kalit, sabab: p.sabab }, () => downloadBlob(p.bytes, p.faylNomi, undefined, p.tur === 'tabel' ? { turi: 'tabel', manba: p.manba } : { turi: 'kadr_hujjati', atama: HR_HUJJAT_NOMI[p.tur], manba: p.manba }));
   toast(r.ok ? (r.xabar || t('Hujjat tayyor')) : r.xabar, r.ok ? 'ok' : 'danger');
   return r.ok;
 }
@@ -75,7 +78,7 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
     try {
       const { hujjatYoz } = await import('../../lib/hr/hujjat/yoz');
       const r = hujjatYoz(tur, kirish);
-      const ok = await hujjatBer({ kid, tur, bytes: r.bytes, faylNomi: r.faylNomi, sabab: `${HR_HUJJAT_NOMI[tur]} · ${xodim.ism}` });
+      const ok = await hujjatBer({ kid, tur, bytes: r.bytes, faylNomi: r.faylNomi, sabab: `${HR_HUJJAT_NOMI[tur]} · ${xodim.ism}`, manba: KADR_MANBA[tur] ? { jadval: KADR_MANBA[tur], id: xodim.kadr_id } : null });
       if (ok) raqamniEslab(ombor(), kid, tur, kirish.raqam.v);
     } catch { toast(t('Excel fayli tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); } finally { setBand(false); }
   };
@@ -168,7 +171,7 @@ export function TabelHujjatTugma({ kid, oy, d, o }: { kid: number; oy: string; d
         kompaniyaNom: profil?.toliq_nom?.trim() || profil?.nom?.trim() || null, rahbar: profil?.rahbar?.trim() || null, rahbarLavozim: profil?.rahbar_lavozimi?.trim() || null,
         oy, kunlar: o.kunlar, xodimlar: d.xodimlar.filter((e) => e.hr_bor).map((e) => ({ kadr_id: e.kadr_id, ism: e.ism, lavozim: e.lavozim })), tabel: o.tabel,
       });
-      await hujjatBer({ kid, tur: 'tabel', bytes: x.bytes, faylNomi: x.faylNomi, sabab: `${HR_HUJJAT_NOMI.tabel} · ${oy}` });
+      await hujjatBer({ kid, tur: 'tabel', bytes: x.bytes, faylNomi: x.faylNomi, sabab: `${HR_HUJJAT_NOMI.tabel} · ${oy}`, manba: davrManbasi('hr_tabel', kid, oy) });
     } catch { toast(t('Excel fayli tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); } finally { setBand(false); }
   };
   return <button type="button" className="fz-btn" disabled={band} onClick={() => void chiqar()}><Download size={14} /> {t('Rasmiy tabel (Excel)')}</button>;

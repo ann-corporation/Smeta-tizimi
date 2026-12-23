@@ -8,6 +8,8 @@
  * GET  ?amal=hujjat&hujjat_id=N           -> hujjat imzolari (tekshirilgan holat bilan; a'zolik SQL da)
  * GET  ?amal=mening                       -> o'zim qo'ygan imzolar
  * GET  ?amal=ochish&token=...             -> token bo'yicha hujjat id (faqat hujjat kompaniyasi a'zosiga) - yuklab olish /api/hujjat-ol
+ * GET  ?amal=nazorat&kompaniya_id=N&dan=   -> rahbar nazorati: imzosiz turgan hujjatlar, eskirgan/bekor nusxalar (faqat rahbar rollari)
+ * GET  ?amal=qayta&kompaniya_id=N&dan=     -> ilgari chop etilgan, kuzatilmaydigan QR lar rejasi (dry-run)
  * POST {amal:'kalit_yarat', qurilma, ochiq_kalit, parol?}  (qayta autentifikatsiya: parol yoki yangi sessiya)
  * POST {amal:'kalit_bekor', kalit_id, sabab, shubhali_dan?}
  * POST {amal:'tayyorla', hujjat_id, kalit_id, tomon, imzo_kompaniya_id?, nomidan_kompaniya_id?}  -> server vaqti + nonce + zanjir; mijoz shu xabarni imzolaydi
@@ -48,6 +50,7 @@ const boshqaKompaniya = () => json({ ok: false, code: 'IMZO_BOSHQA_KOMPANIYA' },
 export const parolUrinish = tezlikOmbori();
 export const yozUrinish = tezlikOmbori();
 export const nashrUrinish = tezlikOmbori();
+export const nazoratUrinish = tezlikOmbori();
 
 /** Parolsiz hisobda kalit yaratish uchun sessiya shuncha yangi bo'lishi shart. */
 export const YANGI_KIRISH_MS = 15 * 60_000;
@@ -126,6 +129,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       const n = await imzoRpc(ctx.env, 't2_nashr_ruxsat_v1', { p_actor_id: a.id, p_token: t });
       if (!n?.ok) return rpcXato(n);
       return json({ ok: true, tur: 'nashr', hujjat_id: n.hujjat_id ?? null, fayl_nomi: n.atama ?? null, hujjat_turi: n.turi, joriy: n.joriy === true, joriy_token: n.joriy_token ?? null });
+    }
+    // Rahbar nazorati va qayta chiqarish rejasi: rol va kompaniya SQL ichida tekshiriladi, summa qaytmaydi, hech narsa yozilmaydi
+    case 'nazorat': case 'qayta': {
+      const komp = musbat(u.searchParams.get('kompaniya_id')); const dan = ixtiyoriMusbat(u.searchParams.get('dan'));
+      if (!komp || dan === undefined) return json({ ok: false, code: 'TALAB_NOTOGRI' }, 400);
+      if (nazoratUrinish.oshdi('z:' + a.id, 20, 60_000)) return json({ ok: false, code: 'KOP_URINISH' }, 429);
+      const j = await imzoRpc(ctx.env, u.searchParams.get('amal') === 'qayta' ? 't2_nashr_qayta_reja_v1' : 't2_imzo_nazorat_v1', { p_actor_id: a.id, p_kompaniya_id: komp, p_dan: dan });
+      if (!j?.ok) return rpcXato(j);
+      return json(j);
     }
     default: return json({ ok: false, code: 'TALAB_NOTOGRI' }, 400);
   }

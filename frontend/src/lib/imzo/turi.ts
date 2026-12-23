@@ -20,6 +20,11 @@ const TURLAR: ReadonlyArray<readonly [string, string, RegExp]> = [
   ['spisaniya_akti', 'Materiallarni hisobdan chiqarish akti', /^(?:spisaniya|акт (?:на )?списани)/],
   ['buyurtma', 'Yetkazuvchiga buyurtma', /^(?:buyurtma|заказ поставщику)/],
   ['zayavka', 'Material zayavkasi', /^(?:zayavka|заявка)/],
+  ['shartnoma_ds', 'Shartnomaga qo‘shimcha kelishuv', /^(?:shartnoma[_ -]?ds|доп(?:олнительное|\.)? ?соглашени)/],
+  ['shartnoma', 'Shartnoma', /^(?:shartnoma|договор)/],
+  ['zamena_akti', 'Almashtirish akti', /^(?:zamena[_ -]?akt|акт замен)/],
+  ['kadr_hujjati', 'Kadr hujjati', /^kadr[_ -]?hujjat/],
+  ['tabel', 'Ish vaqti tabeli', /^(?:tabel|табель)/],
 ];
 const NOMLAR = new Map(TURLAR.map(([k, nom]) => [k, nom]));
 export const NOMALUM_TUR = 'hujjat';

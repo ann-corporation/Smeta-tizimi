@@ -17,11 +17,20 @@ import { nashrKompaniyasi } from './nashr-kontekst';
 import { turiFaylNomidan } from './turi';
 
 /** QR qaysi YOZUVdan chiqqani: skaner qilinganda shu yozuvning hozirgi holati (bekor, almashtirilgan, o'zgargan) tekshiriladi. */
-export type NashrManba = { jadval: 't2_akt' | 't2_aosr' | 't2_forma3' | 't2_sub_akt'; id: number };
+export type NashrManba = { jadval: 't2_akt' | 't2_aosr' | 't2_forma3' | 't2_sub_akt' | 't2_shartnoma' | 't2_shartnoma_ds' | 't2_smeta_ozgarish' | 't2_naryad' | 't2_sklad_harakat' | 't2_m29_tasdiq'
+  | 't2_hr_tatil' | 'hr_qabul' | 'hr_shartnoma' | 'hr_boshash' | 'hr_tabel' | 'hisobot_m29' | 'hisobot_nakopitelniy'; id: number };
+
+/** Davr hisoboti (o'z yozuvi yo'q): manba id = egasi (obyekt, tabelda kompaniya) * 1000000 + YYYYMM. Davr noto'g'ri bo'lsa null - fayl bog'lanmasdan chiqadi. */
+export function davrManbasi(jadval: 'hisobot_m29' | 'hisobot_nakopitelniy' | 'hr_tabel', egaId: number, davr: string): NashrManba | null {
+  const m = /^(20\d\d)-(0[1-9]|1[0-2])/.exec(davr);
+  const id = m ? egaId * 1_000_000 + Number(m[1] + m[2]) : NaN;
+  return Number.isSafeInteger(egaId) && egaId > 0 && Number.isSafeInteger(id) ? { jadval, id } : null;
+}
 
 export type NashrMeta = { turi?: string; obyektId?: number | null; atama?: string; /** F-2: nashr tokeni shu aktga (va uning joriy versiyasiga) bog'lanadi - QR texnadzor tekshiruv paneliga olib boradi (/tekshiruv/<token>). */ aktId?: number | null; /** Hujjat yozuvi (F-3, АОСР, subpudrat akti). F-2 da aktId yetarli. */ manba?: NashrManba | null; /** Zip paket: ichki yo'l -> shu faylning o'z ma'lumoti. */ fayllar?: Readonly<Record<string, NashrMeta>>; /** Server (Worker) yasashi: faol kompaniya global kontekstdan emas, shu yerdan (bir vaqtda bir necha kompaniya). */ kompaniyaId?: number | null };
 
-const MANBA_TURI: Readonly<Record<NashrManba['jadval'], string>> = { t2_akt: 'f2', t2_aosr: 'aosr', t2_forma3: 'forma3', t2_sub_akt: 'sub_akt' };
+const MANBA_TURI: Readonly<Record<NashrManba['jadval'], string>> = { t2_akt: 'f2', t2_aosr: 'aosr', t2_forma3: 'forma3', t2_sub_akt: 'sub_akt', t2_shartnoma: 'shartnoma', t2_shartnoma_ds: 'shartnoma_ds', t2_smeta_ozgarish: 'zamena_akti',
+  t2_naryad: 'naryad', t2_sklad_harakat: 'm4', t2_m29_tasdiq: 'spisaniya_akti', t2_hr_tatil: 'kadr_hujjati', hr_qabul: 'kadr_hujjati', hr_shartnoma: 'kadr_hujjati', hr_boshash: 'kadr_hujjati', hr_tabel: 'tabel', hisobot_m29: 'm29', hisobot_nakopitelniy: 'nakopitelniy' };
 
 export type NashrAdapter = {
   tayyor: (b: { kompaniya_id: number; obyekt_id: number | null; turi: string; atama: string; mazmun_xesh: string }) => Promise<{ ok: true; token: string; yangi: boolean; hujjat_id: number | null } | { ok: false }>;

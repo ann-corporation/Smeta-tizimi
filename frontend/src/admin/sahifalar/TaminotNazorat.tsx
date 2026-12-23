@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
-import { katalogNarxlari, narxKuzatuvlari, nazoratIzi, nazoratKirimlari, natijaOl as ol, obyektPaketlari, omborHuquqi, smetaNarxlari } from '../../api/t2-taminot-nazorat';
+import { katalogNarxlari, narxJuftlari, narxKuzatuvlari, nazoratIzi, nazoratKirimlari, natijaOl as ol, obyektPaketlari, omborHuquqi, smetaNarxlari } from '../../api/t2-taminot-nazorat';
 import { ArzonYopilgan } from '../../components/taminot-nazorat/ArzonYopilgan';
 import { MaterialKarta } from '../../components/taminot-nazorat/MaterialKarta';
 import { NarxHarakatiKorinish } from '../../components/taminot-nazorat/NarxHarakatiKorinish';
@@ -19,7 +19,8 @@ import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { nomKaliti } from '../../lib/ombor-moslash/moslash';
 import { nazoratHisobla, type Daraja, type Nazorat } from '../../lib/taminot-nazorat/hisob';
-import { sinonimXaritasi } from '../../lib/taminot-nazorat/bir-c';
+import { juftXaritasi, sinonimXaritasi } from '../../lib/taminot-nazorat/bir-c';
+import { narxsizSabablari, type NarxsizSabab } from '../../lib/taminot-nazorat/narxsiz-sabab';
 import { bittaNds, narxBiriktir } from '../../lib/taminot-nazorat/kuzatuv';
 import { narxHarakatiQur } from '../../lib/taminot-nazorat/narx-harakati';
 import { davrBoshi, type Davr } from '../../lib/taminot-nazorat/statistika';
@@ -69,11 +70,14 @@ function Ichki({ kid }: { kid: number }) {
   const harakat = useMemo(() => { const p = pak.data?.find((x) => x.obyektId === obyekt); return p && kirimlar ? narxHarakatiQur(p.paket, bittaNds(kirimlar).kirimlar, katalog.data ?? [], kuzatuvlar.filter((x) => x.manba === 'faktura')) : null; }, [pak.data, obyekt, kirimlar, katalog.data, kuzatuvlar]);
   const nomlar = useMemo(() => new Map(obyektlar.map((o) => [o.id, o.nom])), [obyektlar]);
   const obyektNomi = (id: number | null) => (id == null ? t('Markaziy ombor') : nomlar.get(id) ?? `#${id}`);
+  const davrNarxsiz = useMemo(() => (kirimlar ?? []).filter((x) => x.narx == null && (!dan || x.sana >= dan) && (obyekt == null || x.obyektId === obyekt)), [kirimlar, dan, obyekt]);
+  const juft = useQuery({ queryKey: ['taminot-nazorat', 'juft', kid], enabled: davrNarxsiz.length > 0, staleTime: 60_000, retry: false, queryFn: () => ol(narxJuftlari(kid)) });
+  const sabab = useMemo(() => narxsizSabablari(davrNarxsiz, kuzatuvlar, juftXaritasi(juft.data ?? [])), [davrNarxsiz, kuzatuvlar, juft.data]);
   const m = tanlangan ? n.materiallar.find((x) => x.kalit === tanlangan) : undefined;
 
   useSahifaKontekst(sahifaHolati({ kalit: 'taminot-nazorat', kompaniyaId: kid, filtr: { bolim, davr, ...(m ? { material: m.nomi.slice(0, 40), xulosa: `${m.xulosa.daraja}: ${m.xulosa.sabablar.map((s) => s.kod + (s.foiz == null ? '' : ` ${Math.round(s.foiz)}%`)).join(', ')}`.slice(0, 40) } : {}) } }));
 
-  const yangila = () => { for (const x of ['iz', 'kuzatuv', 'huquq', 'f2-iz']) void qc.invalidateQueries({ queryKey: ['taminot-nazorat', x, kid] }); };
+  const yangila = () => { for (const x of ['iz', 'kuzatuv', 'juft', 'huquq', 'f2-iz']) void qc.invalidateQueries({ queryKey: ['taminot-nazorat', x, kid] }); };
   const xato = iz.error ?? kirim.error ?? kuz.error;
   const tanla = (b: Bolim) => { setBolim(b); setTanlangan(null); };
 
@@ -82,7 +86,7 @@ function Ichki({ kid }: { kid: number }) {
       {xato && <p role="alert" className="m-0 text-[14px] text-danger">{t(xato instanceof Error ? xato.message : 'Ma’lumotni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.')}</p>}
       {!kirimlar && !xato && <Skelet qatorlar={5} />}
       {kirimlar && <>
-        <Qamrov n={n} chetda={davrda.chetda} nomalum={davrda.nomalum} taxminiy={taxminiy} narxRuxsat={kuz.data?.ruxsat ?? true} onNarx={bolim === 'narxsiz' ? undefined : () => tanla('narxsiz')} />
+        <Qamrov n={n} sabab={sabab} chetda={davrda.chetda} nomalum={davrda.nomalum} taxminiy={taxminiy} narxRuxsat={kuz.data?.ruxsat ?? true} onNarx={bolim === 'narxsiz' ? undefined : () => tanla('narxsiz')} />
         <div className="flex flex-wrap items-center gap-2">
           <select className="h-[44px] min-w-0 max-w-full rounded-md border border-[var(--border-strong)] px-3 text-[14px]" aria-label={t('Obyekt')} value={obyekt ?? ''} onChange={(e) => { setObyekt(Number(e.target.value) || null); setTanlangan(null); }}>
             <option value="">{t('Hamma obyektlar')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select>
@@ -103,11 +107,15 @@ function Ichki({ kid }: { kid: number }) {
   </Sahifa>;
 }
 
-function Qamrov({ n, chetda, nomalum, taxminiy, narxRuxsat, onNarx }: { n: Nazorat; chetda: number; nomalum: number; taxminiy: number; narxRuxsat: boolean; onNarx?: () => void }) {
+const SABABLAR: [keyof NarxsizSabab, string][] = [['nomTopilmadi', 'shu nom bo‘yicha tizimda narx yo‘q (1C dagi nomi boshqacha bo‘lishi mumkin)'], ['sanaUzoq', 'narx bor, lekin kirimdan 3 oydan uzoq'], ['yozilmagan', '3 oy ichida narx bor, lekin kirimga yozilmagan (ta’minotchi boshqa yoki ikki xil narx)'], ['nomsiz', 'kirimda nom yoki birlik yozilmagan']];
+
+function Qamrov({ n, sabab, chetda, nomalum, taxminiy, narxRuxsat, onNarx }: { n: Nazorat; sabab: NarxsizSabab; chetda: number; nomalum: number; taxminiy: number; narxRuxsat: boolean; onNarx?: () => void }) {
   const [nega, setNega] = useState(false); const narxli = n.narxliSoni + chetda;
   return <div className="flex flex-col gap-2 text-[14px]">
     <p className="m-0" data-testid="qamrov">{t('{j} ta kirimdan {n} tasida narx bor.', { j: n.kirimSoni, n: narxli })}
       {narxli === 0 && n.kirimSoni > 0 && ` ${t('Narx yozilmaguncha tizim hech kimni baholay olmaydi.')}`}</p>
+    {narxRuxsat && SABABLAR.some(([k]) => sabab[k] > 0) && <div className="text-[13px]" data-testid="narxsiz-sabab"><p className="m-0">{t('{n} ta kirimda narx yo‘q. Sababi:', { n: SABABLAR.reduce((a, [k]) => a + sabab[k], 0) })}</p>
+      <ul className="m-0 mt-1 max-w-[75ch] list-disc pl-5 text-text-dim">{SABABLAR.filter(([k]) => sabab[k] > 0).map(([k, matni]) => <li key={k}><b className="tabular-nums text-text">{sabab[k]}</b> — {t(matni)}</li>)}</ul></div>}
     {!narxRuxsat && <p className="m-0 text-[13px] text-warn">{t('Narxlarni ko‘rishga ruxsatingiz yo‘q — ular «noma’lum» bo‘lib turadi.')}</p>}
     {(nomalum > 0 || taxminiy > 0) && <p className="m-0 max-w-[75ch] text-[13px] text-text-dim">{nomalum > 0 && t('{n} ta narxning QQS holati yozilmagan: ular faqat bir-biri bilan solishtiriladi.', { n: nomalum })}{chetda > 0 && ` ${t('QQS holati boshqacha bo‘lgan {n} ta narx solishtirilmadi.', { n: chetda })}`}{taxminiy > 0 && ` ${t('{n} ta narx taxminiy: o‘z hujjatidan emas, o‘rtacha yoki yaqin oydagi fakturadan olingan.', { n: taxminiy })}`}</p>}
     <p className="m-0">{t('Ortiqcha to‘langan (taxmin)')}: <b className="tabular-nums" data-testid="ortiqcha">{n.ortiqcha.summa == null ? t('noma’lum') : pul(n.ortiqcha.summa)}</b>{' '}

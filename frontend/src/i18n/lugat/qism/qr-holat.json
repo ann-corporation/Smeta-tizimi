@@ -123,5 +123,21 @@
   "Qatorlar, hajmlar va texnadzor izohlari shu panelda.": { "ru": "Строки, объёмы и замечания технадзора — в этой панели.", "en": "Lines, quantities and supervisor remarks are in this panel." },
   "Texnadzor bo‘lsangiz: PTO bergan bir martalik kod bilan tekshirish paneliga kiring.": { "ru": "Если вы технадзор: войдите в панель проверки по одноразовому коду от ПТО.", "en": "If you are the technical supervisor: enter the check panel with the one-time code from the PTO." },
   "Panelni ochish": { "ru": "Открыть панель", "en": "Open the panel" },
-  "PDF faylni avtomatik solishtirib bo‘lmaydi: solishtirish Excel mazmuni bo‘yicha. PDF ni yuqoridagi raqam va sana bilan solishtiring yoki Excel nusxasini tanlang.": { "ru": "PDF нельзя сверить автоматически: сверка идёт по содержанию Excel. Сравните PDF с номером и датой выше или выберите копию Excel.", "en": "A PDF cannot be compared automatically: the comparison uses the Excel content. Compare the PDF with the number and date above, or choose the Excel copy." }
+  "PDF faylni avtomatik solishtirib bo‘lmaydi: solishtirish Excel mazmuni bo‘yicha. PDF ni yuqoridagi raqam va sana bilan solishtiring yoki Excel nusxasini tanlang.": { "ru": "PDF нельзя сверить автоматически: сверка идёт по содержанию Excel. Сравните PDF с номером и датой выше или выберите копию Excel.", "en": "A PDF cannot be compared automatically: the comparison uses the Excel content. Compare the PDF with the number and date above, or choose the Excel copy." },
+  "Hisobot tizimdagi hozirgi ma’lumotga mos. Bu hisobot, tasdiqlangan hujjat emas: imzolarni qog‘ozdan tekshiring.": { "ru": "Отчёт совпадает с текущими данными системы. Это отчёт, а не утверждённый документ: подписи проверяйте на бумаге.", "en": "The report matches the current data in the system. It is a report, not an approved document: check the signatures on paper." },
+  "Tizimdagi yozuv amalda va nashrdan keyin o‘zgarmagan. Tomonlar imzosi tizimda tekshirilmaydi — qog‘ozdan qarang.": { "ru": "Запись в системе действует и после выпуска не менялась. Подписи сторон система не проверяет — смотрите на бумаге.", "en": "The record in the system is in force and has not changed since it was issued. The system does not check the parties’ signatures — see the paper." },
+  "Smeta hajmi yoki narxi": { "ru": "Объём или цена по смете", "en": "Estimate quantity or price" },
+  "Ombor kirim-chiqimi": { "ru": "Приход и расход склада", "en": "Warehouse receipts and issues" },
+  "Shartnoma predmeti": { "ru": "Предмет договора", "en": "Subject of the contract" },
+  "O‘zgarish mazmuni": { "ru": "Содержание изменения", "en": "Content of the change" },
+  "Qabul qilingan hajm": { "ru": "Принятый объём", "en": "Accepted quantity" },
+  "Sanalari": { "ru": "Даты", "en": "Dates" },
+  "Xodim": { "ru": "Сотрудник", "en": "Employee" },
+  "Mehnat shartlari": { "ru": "Условия труда", "en": "Employment terms" },
+  "Tabel belgilari": { "ru": "Отметки в табеле", "en": "Timesheet marks" },
+  "Shartnomaga qo‘shimcha kelishuv": { "ru": "Дополнительное соглашение к договору", "en": "Supplementary agreement" },
+  "Shartnoma": { "ru": "Договор", "en": "Contract" },
+  "Almashtirish akti": { "ru": "Акт замены", "en": "Replacement act" },
+  "Kadr hujjati": { "ru": "Кадровый документ", "en": "HR document" },
+  "Ish vaqti tabeli": { "ru": "Табель учёта рабочего времени", "en": "Timesheet" }
 }
