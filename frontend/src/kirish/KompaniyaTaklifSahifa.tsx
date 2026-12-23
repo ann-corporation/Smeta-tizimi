@@ -9,7 +9,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Building2, Loader2 } from 'lucide-react';
 import { ishJoylarim, type IshJoyiKarta } from '../api/t2-ish-joyi';
 import { taklifKorish, taklifQabul, type TaklifKoruv } from '../api/t2-kompaniya-taklif';
-import { joriyIshJoyiQoy } from '../umumiy/kontekst/joriy-ish-joyi';
+import { joriyIshJoyiQoy } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
 import { taklifRolNomi } from '../admin/components/taklif-rollari';
 import { TaklifDoirasi } from './TaklifDoirasi';
