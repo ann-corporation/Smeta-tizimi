@@ -13,6 +13,7 @@
  */
 import { type TgEnv, type TgTil, miniAppUrl, miniAppYoliTugma, tgApi, tgRpc, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
+import { kompaniyaNomlari, obNomi } from './telegram-kompaniya';
 import {
   FAKT_BEKOR, FAKT_SAQLA, FOTO_BOLIM, FOTO_BOLIMLAR, FOTO_QATOR, TASDIQ_HA, TASDIQ_SO_ROV, TASDIQ_YOQ,
   qadamBelgisi, sonlarOl, zanjirHaOl, zanjirIdOl,
@@ -38,12 +39,12 @@ export async function sbOqi<T>(env: BotEnv, uid: number, json: Record<string, un
   return r.status === 200 && r.body?.ok && Array.isArray(r.body.qatorlar) ? r.body.qatorlar : null;
 }
 
-export type ObyektKompaniya = { id: number; nom: string; kompaniya_id: number };
+export type ObyektKompaniya = { id: number; nom: string; kompaniya_id: number; kompaniya?: string };
 /** Bitta obyekt (foydalanuvchiga ochiq bo'lsa). Tenant filtri `sb` da. */
 export async function obyektOl(env: BotEnv, uid: number, oid: number): Promise<ObyektKompaniya | null> {
   const q = await sbOqi<{ id?: number; nom?: string; kompaniya_id?: number }>(env, uid, { jadval: 't2_obyekt', filtr: `id=eq.${oid}`, ustunlar: 'id,nom,kompaniya_id', limit: 1 });
   const x = q?.find((r) => r.id === oid);
-  return x && musbat(x.kompaniya_id) ? { id: oid, nom: bosh(x.nom ?? '—', 80), kompaniya_id: x.kompaniya_id } : null;
+  return x && musbat(x.kompaniya_id) ? { id: oid, nom: bosh(x.nom ?? '—', 80), kompaniya_id: x.kompaniya_id, kompaniya: (await kompaniyaNomlari(env, uid)).get(x.kompaniya_id) } : null;
 }
 
 export const XATO_OQISH = 'Ma’lumotni o‘qib bo‘lmadi. Birozdan keyin urinib ko‘ring.';
@@ -105,7 +106,7 @@ async function hujjatTafsiloti(env: BotEnv, uid: number, til: TgTil, h: ZanjirHo
   const ob = oid ? await obyektOl(env, uid, oid) : null;
   const sana = bosh(akt?.oy || String(z.yaratildi ?? '').slice(0, 10), 20) || '—';
   return {
-    tur: turNomi(akt?.tur === 'f2' ? 'f2' : z.hujjat_turi, til), raqam: bosh(akt?.raqam, 40) || '—', obyekt: ob?.nom ?? '—', sana,
+    tur: turNomi(akt?.tur === 'f2' ? 'f2' : z.hujjat_turi, til), raqam: bosh(akt?.raqam, 40) || '—', obyekt: ob ? obNomi(ob) : (await kompaniyaNomlari(env, uid)).get(h.kompaniya_id) ?? '—', sana,
     jami: akt ? pulMatni(akt.hujjat_jami) : '—', sarlavha: bosh(z.sarlavha, 120) || '—',
   };
 }
@@ -201,7 +202,7 @@ export async function fotoBolimlar(env: BotEnv, uid: number, til: TgTil, fid: nu
   if (p > 0) nav.push({ text: '‹', callback_data: `${FOTO_BOLIMLAR}${fid}:${oid}:${p - 1}` });
   if ((p + 1) * SAHIFA < ro.length) nav.push({ text: '›', callback_data: `${FOTO_BOLIMLAR}${fid}:${oid}:${p + 1}` });
   return {
-    matn: tgT('Obyekt: {obyekt}. Rasm qaysi bo‘limga tegishli? ({a}–{b} / {n})', til, { obyekt: ob.nom, a: p * SAHIFA + 1, b: p * SAHIFA + qism.length, n: ro.length }),
+    matn: tgT('Obyekt: {obyekt}. Rasm qaysi bo‘limga tegishli? ({a}–{b} / {n})', til, { obyekt: obNomi(ob), a: p * SAHIFA + 1, b: p * SAHIFA + qism.length, n: ro.length }),
     markup: { inline_keyboard: [...qism.map((x) => [{ text: [bosh(x.kod, 12), bosh(x.nom, 40)].filter(Boolean).join(' ').slice(0, 60) || '#' + x.id, callback_data: `${FOTO_BOLIM}${fid}:${oid}:${x.id}` }]), ...(nav.length ? [nav] : [])] },
   };
 }
@@ -300,7 +301,7 @@ export async function faktTaklif(env: BotEnv, uid: number, til: TgTil, arg: stri
   const milli = Math.round(hajm * 1000);
   const birlik = bosh(niyat.birlik, 12);
   return {
-    matn: [tgT('Fakt QORALAMASI (tasdiqlanmagan) — ko‘rib chiqing:', til), tgT('Obyekt: {v}', til, { v: ob.nom }),
+    matn: [tgT('Fakt QORALAMASI (tasdiqlanmagan) — ko‘rib chiqing:', til), tgT('Obyekt: {v}', til, { v: obNomi(ob) }),
       tgT('Ish: {v}', til, { v: bosh(niyat.tavsif, 100) }), tgT('Hajm: {v}', til, { v: String(hajm).replace('.', ',') + (birlik ? ' ' + birlik : '') }),
       tgT('Smeta qatori (tanlang):', til), ...n.map((q, i) => `${i + 1}. ${qatorMatni(q)}`),
       tgT('«Saqlash» faqat qoralama yozadi; PTO/prorab tasdiqlaydi.', til)].join('\n'),
@@ -350,7 +351,9 @@ export async function menyuTugmasi(env: BotEnv, uid: number, til: TgTil, chatId:
     let id = oid;
     if (!id) {
       const joriy = await tgApi<{ type?: string; web_app?: { url?: string } }>(env, 'getChatMenuButton', { chat_id: chatId });
-      if (joriy.ok && /[?&]to=[^&]*obyekt%3D\d+/.test(joriy.result?.web_app?.url ?? '')) return false;
+      // Tugmadagi obyekt hali ham ochiq bo'lsa — tegilmaydi; begona/yopilgan obyekt (masalan eski superadmin doirasidan) almashtiriladi.
+      const eski = joriy.ok ? /[?&]to=[^&]*obyekt%3D(\d+)/.exec(joriy.result?.web_app?.url ?? '')?.[1] : undefined;
+      if (eski && await obyektOl(env, uid, Number(eski))) return false;
       id = (await obyektlarOl(env, uid, 1))?.[0]?.id;
     }
     if (!id) return false;
