@@ -101,7 +101,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     // 2026-12-15 (FAOLLASHTIRISH): birinchi qadamlar cheklisti va 1/3-kun eslatma navbati (t2_faollik_nudge) - foydalanuvchi faolligi, platforma.
     't2_faollik',
     // 2026-12-23 (BITTA-AKKAUNT, egasi tasdiqladi): bitta odam - bitta akkaunt (shubhali juftliklar, birlashtirish, asosiy akkaunt, ism solishtirish) - platforma.
-    't2_akkaunt', 't2_asosiy_akkaunt', 't2_ism_kalit', 't2_ism_oxshash',
+    't2_akkaunt', 't2_asosiy_akkaunt', 't2_asosiy_akkauntmi', 't2_ism_kalit', 't2_ism_oxshash',
   ],
 };
 
