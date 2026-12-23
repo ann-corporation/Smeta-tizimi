@@ -7,6 +7,7 @@ export const KESH_RPC = [
   't2_kesh_nakopitelniy_v1', 't2_kesh_ostatka_paket_v1', 't2_kesh_financials_v1',
   't2_kesh_akt_reestr_v1', 't2_kesh_akt_summa_v1', 't2_kesh_rahbar_panel_v1',
   't2_kesh_bux_pnl_v1',
+  't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
 
@@ -19,9 +20,15 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_akt_summa_v1: 'akt_summa_paket_v1',
   t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1',
   t2_kesh_bux_pnl_v1: 'bux_obyekt_pnl_v1',   // darvoza qarori (ilova 'moliya', financial.read) obyekt foydasi bilan bir xil
+  t2_kesh_pul_qotgan_v1: 'bux_obyekt_pnl_v1',   // shu qaror; rol cheklovi (Qarzdorlik rollari) RPC ichida
+  t2_kesh_pul_zarar_v1: 'bux_obyekt_pnl_v1',
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
 export const keshAsl = (nom: KeshRpc): string => ASL[nom];
+
+/** Yangi ko'rinish funksiyasi bazada hali yo'q (PostgREST 404 / PGRST202): ekran sababini aytadi, umumiy xato emas. */
+export const keshFunksiyaYoqmi = (nom: KeshRpc, status: number, matn: string): boolean =>
+  (nom === 't2_kesh_pul_qotgan_v1' || nom === 't2_kesh_pul_zarar_v1') && status === 404 && /PGRST202/.test(matn);
 
 export type KeshArgs =
   | { ok: true; args: Record<string, unknown>; obyektId?: number; kompaniyaId?: number }
@@ -74,6 +81,11 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
         args[param] = d;
       }
       return { ok: true, args, kompaniyaId: k };
+    }
+    case 't2_kesh_pul_qotgan_v1':
+    case 't2_kesh_pul_zarar_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
     }
     case 't2_kesh_bux_pnl_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };

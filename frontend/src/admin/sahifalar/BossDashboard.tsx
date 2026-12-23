@@ -191,6 +191,8 @@ function Moliya({ data, e }: { data: Dashboard; e: BossExecutive | null }) {
         <MoliyaUstunlari moliya={data.moliya} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya">{t('To‘lov va xarajatlarni ochish')}</Link>
+          <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=qotgan">{t('Pul qayerda qotgan')}</Link>
+          <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=zarar">{t('Qaysi obyekt zararda')}</Link>
           {e && <span className="text-[12px] text-text-dim">{t('To‘lov / xarajat yozuvlari')}: {e.payment_count} / {e.expense_count}</span>}
         </div>
       </div>

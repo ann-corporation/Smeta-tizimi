@@ -19,7 +19,7 @@ import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
-import { keshArgs, keshAsl, keshRpcmi } from '../_shared/kesh-rpc';
+import { keshArgs, keshAsl, keshFunksiyaYoqmi, keshRpcmi } from '../_shared/kesh-rpc';
 import { HISOBLANMOQDA, keshNavbatga } from '../_shared/kesh-navbat';
 import { soroIlovasi } from '../../src/lib/ilova/ilovalar';
 
@@ -78,7 +78,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       await keshNavbatga(env, { obyektId: a.obyektId!, actorId: sess.foydalanuvchi_id as number, davr: a.args.p_davr, limit: a.args.p_limit, faqatFaol: a.args.p_faqat_faol, offset: a.args.p_offset }, supabaseBaseUrl);
       return Response.json({ ok: true, natija: HISOBLANMOQDA, ms: Date.now() - t0 }, { headers: NO_STORE });
     }
-    if (!up.ok) return xavfsizUpstream(up.status, await up.text().catch(() => ''), up.status === 403 || up.status === 401 ? 403 : up.status === 400 ? 400 : 502);
+    const xom = up.ok ? '' : await up.text().catch(() => '');
+    if (!up.ok && keshFunksiyaYoqmi(nom, up.status, xom)) return xato(501, 'FUNKSIYA_YOQ', 'Bu hisob serverda hali yoqilmagan');
+    if (!up.ok) return xavfsizUpstream(up.status, xom, up.status === 403 || up.status === 401 ? 403 : up.status === 400 ? 400 : 502);
     const natija: unknown = await up.json();
     return Response.json({ ok: true, natija, ms: Date.now() - t0 }, { headers: NO_STORE });
   } catch (err: unknown) {

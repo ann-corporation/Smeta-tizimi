@@ -383,6 +383,8 @@ export const onRequestPost: PagesFunction<{
         ish_kartasi_ol_v1: 'kompaniya_actor',
         /* NARYAD + LUG'AT (20261214800000): naryadlar ro'yxati/tafsiloti, kompaniya lug'ati. `stable`; a'zolik + smeta.read RPC ichida. */
         naryad_ol_v1: 'kompaniya_actor',
+        /* Qurilish maydoni (20270212014100): brigada tarkibi, tabel, to'xtalish, talabnoma, imzo, kunlik hisobot (fakt.read RPC ichida). */
+        maydon_ol_v1: 'kompaniya_actor',
         /* O'RGANISH HALQASI (20261217400000): taklif/mening tajribam/sozlama/ishqalanish (kompaniya); platforma — takliflar navbati, anonim ishqalanish, hafta. stable; ruxsat RPC ichida. */
         osuvchi_ol_v1: 'kompaniya_actor',
         osuvchi_platforma_ol_v1: 'tizim_actor',
@@ -991,6 +993,27 @@ export const onRequestPost: PagesFunction<{
         q.set('p_bolim', bolim);
         q.set('p_filtr', JSON.stringify(filtr));
       }
+      if (so.soro === 'maydon_ol_v1') {
+        const bolim = String((so as { bolim?: unknown }).bolim ?? '');
+        if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
+        const xf = (so as { filtr?: unknown }).filtr;
+        const f = xf && typeof xf === 'object' && !Array.isArray(xf) ? xf as Record<string, unknown> : {};
+        const filtr: Record<string, string | number> = {};
+        for (const k of ['obyekt_id', 'qator_id', 'id']) {
+          if (f[k] == null || f[k] === '') continue;
+          const n = Number(f[k]);
+          if (!Number.isSafeInteger(n) || n <= 0) return Response.json({ ok: false, error: `${k} noto'g'ri` });
+          filtr[k] = n;
+        }
+        for (const k of ['sana', 'dan', 'gacha']) {
+          if (f[k] == null || f[k] === '') continue;
+          if (typeof f[k] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(f[k] as string)) return Response.json({ ok: false, error: `${k} noto'g'ri` });
+          filtr[k] = f[k] as string;
+        }
+        if (typeof f.qidiruv === 'string' && f.qidiruv.trim()) filtr.qidiruv = f.qidiruv.trim().slice(0, 80);
+        q.set('p_bolim', bolim);
+        q.set('p_filtr', JSON.stringify(filtr));
+      }
       if (so.soro === 'yb_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
         if (!['yuklarim', 'yuk', 'sozlama'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
@@ -1026,6 +1049,10 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
+        /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
+        if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' });

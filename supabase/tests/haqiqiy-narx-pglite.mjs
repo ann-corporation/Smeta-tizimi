@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { auditFkSql, AUDIT_FK_MIGRATSIYA } from './lib/audit-fk.mjs';
 const { PGlite } = await import(process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite');
 const db = new PGlite();
 const sql = (f) => readFile(new URL(f, import.meta.url), 'utf8');
@@ -52,9 +53,11 @@ await db.exec(extract(await sql('../migrations/20270204000900_t2_rahbar_pult_pnl
 for (const f of ['20270201000100_t2_narx_kuzatuv_v1', '20270107000100_t2_ombor_narx_keyin_v1', '20270201000200_t2_prixod_narx_kuzatuv_v1']) await db.exec(await sql(`../migrations/${f}.sql`));
 // Eski dunyo: 2 kirimga narx bir martalik yo'l bilan qo'yilgan (kuzatuvsiz)
 await db.exec("insert into public.t2_ombor_narx_keyin(kompaniya_id,harakat_id,narx,kim) values (1,7,40000,'actor:10'),(1,8,42000,'actor:10')");
+await db.exec(auditFkSql({ nusxa: 'insert into public.audit_fix values (p_amal_turi, p_tafsilot);' })); // audit FK proddagidek
 const mig = '../migrations/20270214009000_t2_haqiqiy_narx_v1';
 await db.exec(await sql(mig + '.sql')); await db.exec(await sql(mig + '.sql')); // qayta qo'llash xavfsiz
 await db.exec(await sql(mig + '.acceptance.sql'));
+await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
 let oldin = JSON.stringify(await q('select * from public.t2_sklad_harakat order by id'));
 
 // 1) Yozish: ishonch server tomonda; hujjat snapshotda; kirimning o'z narxi (3) o'zgarmaydi

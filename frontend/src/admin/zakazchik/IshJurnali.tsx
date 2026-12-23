@@ -16,6 +16,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { jurnalYigish, kunBoshmi, BOLIM_NOMI, davrYaroqlimi, type JurnalModeli, type ManbaToplam } from '../../lib/ish-jurnali/yigish';
+import { PROSTOY_SABAB_NOMI, type ProstoySabab } from '../../lib/quruvchi/maydon';
 import { bushQoshimcha, qoshimchaOl, qoshimchaYoz, type KunQoshimcha, type QoshimchaXarita } from '../../lib/ish-jurnali/qoshimcha';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
@@ -138,6 +139,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
               <Qator nom="Laboratoriya natijalari" yoq={yoq('lab')}>{k?.lab.length ? k.lab.map((x) => `${x.raqam}: ${x.natija}`).join('; ') : <span className="text-text-dim">—</span>}</Qator>
               <Qator nom="Remark va predpisaniyalar" yoq={yoq('murojaat')}>{k?.berilgan.length || k?.yopilgan.length ? <span>{t('berilgan')}: <b>{k?.berilgan.length ?? 0}</b> · {t('yopilgan')}: <b>{k?.yopilgan.length ?? 0}</b></span> : <span className="text-text-dim">—</span>}</Qator>
               <Qator nom="Foto-dalil" yoq={yoq('foto')}>{k?.fotoSoni ? <b>{k.fotoSoni}</b> : <span className="text-text-dim">—</span>}</Qator>
+              {manba?.prostoy && <Qator nom="To‘xtalishlar" yoq={yoq('prostoy')}>{k?.prostoylar?.length ? k.prostoylar.map((x) => `${t(PROSTOY_SABAB_NOMI[x.sabab as ProstoySabab] ?? x.sabab)}: ${x.soat} ${t('soat')}${x.ish ? ` (${x.ish})` : ''}`).join('; ') : <span className="text-text-dim">—</span>}</Qator>}
             </ul>
           </section>
 

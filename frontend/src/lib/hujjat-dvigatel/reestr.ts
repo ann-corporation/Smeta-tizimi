@@ -508,6 +508,21 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: null, tokenYoq: 'Token narxi kaliti (SPISANIYA_AKTI) hali belgilanmagan — narx egasi qarori; yuklab olish o\'chirilgan, ekranda ko\'rinish ishlaydi',
   },
+  kunlik_hisobot: {
+    kalit: 'kunlik_hisobot', nom: 'Buyurtmachiga kunlik hisobot', nomRu: 'Ежедневный отчёт о ходе строительства', holat: 'ishlaydi',
+    eksport: { modul: 'lib/quruvchi/kunlik-hisobot.ts', izoh: 'kunlikHisobotHujjat: fakt hajmi, odamlar (obyekt tabeli), texnika, to\'xtalish, talabnomalar; raqam va sana saqlangan yozuvdan; manba RPC maydon_ol_v1 (hisobot)' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'sana', nom: 'Hisobot kuni', manba: 'qolda' },
+      { kalit: 'odamlar', nom: 'Obyekt tabeli (kim, qancha soat)', manba: 'kadr' },
+      { kalit: 'ishlar', nom: 'Kun fakti (hajm)', manba: 'fakt' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null, tokenYoq: 'Kunlik hisobot uchun token narxi kaliti yo\'q (egasi qarori kerak) — yuklab olish o\'chiq, hujjat ekranda ko\'rinadi',
+  },
   kalendar_reja: {
     kalit: 'kalendar_reja', nom: 'Kalendar reja (ish ishlab chiqarish grafigi)', nomRu: 'Календарный план производства работ', holat: 'ishlaydi',
     eksport: { modul: 'lib/kalendar-reja/eksport.ts', izoh: 'kalendarRejaHujjat: smeta razdellari + t2_grafik_sozlama + fakt (t2_grafik_reja_v1), CPM lib/kalendar-reja/tarmoq.ts' },
