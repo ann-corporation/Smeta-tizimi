@@ -62,4 +62,20 @@
     <string name="skan_qr_joriy">Open the current edition</string>
     <string name="skan_qr_saytda">Open the verification page</string>
     <string name="skan_qr_qayta">Check again</string>
+
+    <string name="skan_win_havola">Document link or code</string>
+    <string name="skan_win_tekshir">Check</string>
+    <string name="skan_win_fayl">Scan file: what do we do?</string>
+    <string name="skan_win_demo">Files are not sent in demo mode</string>
+    <string name="skan_win_tanlash">Choose a PDF or photo</string>
+    <string name="skan_win_tanlang">Choose the scan file</string>
+    <string name="skan_win_oqilmadi">The file cannot be read or is over 12 MB (PDF or photo).</string>
+    <string name="skan_win_yuborilmagan">Unsent files</string>
+    <string name="skan_win_navbatda">Queued: will be sent automatically</string>
+    <string name="skan_win_rad">Server rejected it</string>
+    <string name="skan_win_navbatdan">Remove from queue</string>
+    <string name="skan_win_ochadi">The unsent file is deleted for good, you would have to choose it again.</string>
+    <string name="skan_win_nusxa">This is a copy of a paper document, not an electronic signature.</string>
+    <string name="skan_win_bet">pages</string>
+    <string name="skan_win_saqlanmadi">Could not save the file to the queue.</string>
 </resources>

@@ -99,7 +99,7 @@ private fun Amal(a: NAmal, openWeb: ((String) -> Unit)?, asosiy: Boolean) {
 }
 
 @Composable
-internal fun Korinish(t: NMatn, k: NKorinish, openWeb: ((String) -> Unit)?) {
+internal fun Korinish(t: NMatn, k: NKorinish, openWeb: ((String) -> Unit)?, xulosadanKeyin: @Composable () -> Unit = {}) {
     QPanel(Modifier.fillMaxWidth()) {
         Text(k.bosh, style = Q.type.titleLarge, color = Q.colors.text, fontWeight = FontWeight.Bold)
         k.ikkinchi?.let { Text(it, style = Q.type.bodyMedium, color = Q.colors.text) }
@@ -107,6 +107,7 @@ internal fun Korinish(t: NMatn, k: NKorinish, openWeb: ((String) -> Unit)?) {
         k.birinchi?.let { Amal(it, openWeb, asosiy = true) }
         k.izohlar.forEach { QHint(it) }
     }
+    xulosadanKeyin()
     k.bolimlar.forEach { b -> Bolim(t, b, openWeb) }
 }
 

@@ -105,10 +105,10 @@ fun kechikishKorinish(t: NMatn, x: JsonElement?): NKorinish {
 private class Farq(val id: String, val nom: String, val savol: String, val asos: String, val haqiqiy: String)
 
 private val FARQLAR = listOf(
-    Farq("ortiq_sarf", "Normadan ko‘p sarflangan", "Bajarilgan ishga norma bo‘yicha ketishi kerak bo‘lgandan ko‘p hisobdan chiqarilgan", "norma", "chiqarilgan"),
-    Farq("ortiq_olingan", "Smetadan ko‘p olingan", "Obyektga butun smetadagidan ko‘p material kelgan", "smetada", "olingan"),
-    Farq("kam_sarf", "Ish bajarilgan, material to‘liq chiqarilmagan", "M-29 qilinmagan yoki material kam ishlatilgan", "norma", "chiqarilgan"),
-    Farq("faktsiz", "Material chiqarilgan, bajarilgan ish yozilmagan", "Fakt kiritilmaguncha ortiqcha yoki joyida ekanini aytib bo‘lmaydi", "norma", "chiqarilgan"),
+    Farq("ortiq_sarf", "Normadan ko‘p sarflangan", "Bajarilgan ishga norma bo‘yicha ketishi kerak bo‘lgandan ko‘p hisobdan chiqarilgan", "norma", "hisobdan chiqarilgan"),
+    Farq("ortiq_olingan", "Smetadan ko‘p olingan", "Obyektga butun smetadagidan ko‘p material kelgan", "smetada", "omborga kelgan"),
+    Farq("kam_sarf", "Ish bajarilgan, material to‘liq chiqarilmagan", "M-29 qilinmagan yoki material kam ishlatilgan", "norma", "hisobdan chiqarilgan"),
+    Farq("faktsiz", "Material chiqarilgan, bajarilgan ish yozilmagan", "Fakt kiritilmaguncha ortiqcha yoki joyida ekanini aytib bo‘lmaydi", "norma", "hisobdan chiqarilgan"),
 )
 
 fun materialKorinish(t: NMatn, x: JsonElement?): NKorinish {
@@ -153,7 +153,8 @@ fun materialKorinish(t: NMatn, x: JsonElement?): NKorinish {
                     val birlik = i.matn("birligi").orEmpty()
                     NQator(
                         i.matn("nomi") ?: "—",
-                        listOfNotNull(i.matn("obyekt"), "${t(f.asos)} ${miqdor(i.son("asos"))} $birlik".trim(), "${t(f.haqiqiy)} ${miqdor(i.son("haqiqiy"))} $birlik".trim()).joinToString(" · "),
+                        // Figures first: the two-line row clips its tail, and the tail must be the object name, not the actual amount.
+                        listOfNotNull("${t(f.asos)} ${miqdor(i.son("asos"))} $birlik".trim(), "${t(f.haqiqiy)} ${miqdor(i.son("haqiqiy"))} $birlik".trim(), i.matn("obyekt")).joinToString(" · "),
                         t.pul(i.son("summa")), i.butun("obyekt_id")?.let { "/admin/m29?obyekt=$it" } ?: "/admin/m29",
                     )
                 },
