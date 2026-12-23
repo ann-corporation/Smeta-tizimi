@@ -99,6 +99,7 @@ fun logoTekshir(f: KFayl): KLogoTekshiruv {
 val TAKLIF_ROLLARI = listOf(
     "pto", "prorab", "bugalter", "rahbar", "buyurtmachi", "pudratchi", "kuzatuvchi", "usta", "brigadir", "omborchi", "mexanik", "haydovchi", "kadr", "taminotchi",
     "inspektor", "loyihachi", "sotuvchi", "yurist", "laborant", "dispetcher", "sifat", "mehnat_muhofaza", "tender", "ekspert",
+    "qorovul", "ishchi",
 )
 
 /** `ROLE_LABELS` of permission-labels.ts (the site's wording; translated by the caller). */
@@ -108,6 +109,7 @@ val ROL_NOMI_SAYT: Map<String, String> = mapOf(
     "mexanik" to "Mexanik", "kadr" to "Kadrlar xodimi", "taminotchi" to "Ta’minotchi", "usta" to "Usta", "brigadir" to "Brigadir", "haydovchi" to "Haydovchi",
     "inspektor" to "Inspektor", "loyihachi" to "Loyihachi", "sotuvchi" to "Sotuv menejeri", "yurist" to "Yurist", "laborant" to "Laborant", "dispetcher" to "Dispetcher",
     "sifat" to "Sifat nazoratchisi (OTK)", "mehnat_muhofaza" to "Mehnat muhofazasi muhandisi", "tender" to "Tender mutaxassisi", "ekspert" to "Ekspert",
+    "qorovul" to "Qorovul", "ishchi" to "Ishchi",
 )
 
 /** (hours, label) of the link lifetime picker. */

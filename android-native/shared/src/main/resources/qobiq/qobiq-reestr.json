@@ -129,6 +129,7 @@
       {"kod":"kalk","guruh":"smeta","nom":"Kalkulyatsiya (KP, GTD)","tavsif":"Tijorat taklifi va bojxona kalkulyatsiyasi","ikon":"Calculator","sahifalar":[],"keyin":true},
       {"kod":"fakt","guruh":"ijro","nom":"Fakt kiritish","tavsif":"Bajarilgan ish hajmini kiritish","ikon":"HardHat","sahifalar":["fakt"]},
       {"kod":"maydon","guruh":"ijro","nom":"Qurilish maydoni","tavsif":"Bugun, brigada, texnika, kirish nazorati, ijro va remarklar","ikon":"CalendarCheck","sahifalar":["maydon"]},
+      {"kod":"darvoza","guruh":"ijro","nom":"Darvoza","tavsif":"Kim kirdi, nima chiqdi, tunda kim aylandi.","ikon":"ShieldCheck","sahifalar":["darvoza"]},
       {"kod":"foto","guruh":"ijro","nom":"Foto-dalil","tavsif":"Ishga foto va dalil biriktirish","ikon":"Camera","sahifalar":["foto"]},
       {"kod":"f2","guruh":"ijro","nom":"F-2 akt","tavsif":"Bajarilgan ishlar aktini tayyorlash va imzolash","ikon":"FileCheck","sahifalar":["f2-tayyorlash","f2-reestr","f2","f2-tarix"]},
       {"kod":"aosr","guruh":"ijro","nom":"AOSR","tavsif":"Yashirin ishlar dalolatnomalari","ikon":"ClipboardCheck","sahifalar":["aosr"]},

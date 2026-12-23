@@ -5,10 +5,11 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Bot, Clock, Handshake, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bot, Clock, Handshake, HardHat, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
+import { bugunEkrani } from '../lib/reestr/tomonProfil';
 import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
 import { t } from '../i18n/til';
 import { AsbobOyna } from './AsbobOyna';
@@ -35,7 +36,14 @@ const SuhbatlarSahifa = lazy(() => import('../suhbat/SuhbatlarSahifa'));
 const NativOyna = lazy(() => import('./nativ/NativOyna'));
 const BotlarPanel = lazy(() => import('../admin/sahifalar/BotlarPanel').then((m) => ({ default: m.BotlarPanel })));
 
-export function QobiqUy() { return <Navigate to={QOBIQ_UY.yol} replace />; }
+const MENING_ISHIM_YOL = '/q/a/bugun';
+/** O'z ekrani bor rol (qorovul, ishchi, haydovchi, mehnat muhofazasi) to'g'ri o'sha ekranga tushadi: menyudan izlamaydi. */
+export function QobiqUy() {
+  const k = useKompaniya();
+  if (k.yuklanmoqda && !k.joriy) return <SahifaYuklanmoqda />;
+  const e = k.globalRejim ? 'tugmalar' : bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin);
+  return <Navigate to={e !== 'tugmalar' && e !== 'usta' ? MENING_ISHIM_YOL : QOBIQ_UY.yol} replace />;
+}
 
 /** Eski /q/suhbatlar, /q/obyektlar, /q/tarmoq yo'llari -> Bosh (xatcho'plar sinmasin). */
 export function BoshgaYonalt() {
@@ -126,6 +134,7 @@ export function BoshBolim() {
   const umumiy = sahifaKalitKorinadi(QOBIQ_REESTR.obyektlarUmumiy, nk);
   const tepa = (
     <div data-testid="bosh-tepa" className="px-2 pt-1">
+      {kid != null && bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin) !== 'tugmalar' && <QatorTugma id="bosh-mening-ishim" belgi={HardHat} nom={t('Mening ishim')} onClick={() => navigate(MENING_ISHIM_YOL)} />}
       <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
       <QatorTugma id="bosh-ai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
       <QatorTugma id="bosh-tarmoq" belgi={Handshake} nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />

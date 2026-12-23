@@ -36,6 +36,7 @@ const ROL_NOMZOD: Readonly<Record<string, readonly [readonly Nomzod[], readonly 
   buyurtmachi: [[{ yol: '/admin/zakazchik', nom: 'Kabinet', ikonka: 'Building2' }], [TASDIQ, HUJJAT]],
   omborchi: [[{ yol: '/admin/logistika', nom: 'Ombor', ikonka: 'Truck' }], [HUJJAT]],
   taminotchi: [[{ yol: '/admin/logistika', nom: 'Taminot', ikonka: 'Truck' }], [HUJJAT]],
+  mehnat_muhofaza: [[OBYEKT], [{ yol: '/admin/hr', nom: 'Xavfsizlik', ikonka: 'ShieldCheck' }]],
 };
 const UMUMIY: readonly [readonly Nomzod[], readonly Nomzod[]] = [[OBYEKT], [FAKT, HUJJAT]];
 
