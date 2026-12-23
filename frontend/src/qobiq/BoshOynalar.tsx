@@ -15,6 +15,12 @@ import { useNavKontekst } from './useNavKontekst';
 import { useKutilmoqda } from './useKutilmoqda';
 import { qobiqYoliga, sahifaKalitKorinadi, type Oxirgi } from './reestr';
 import { rangUslubi, type AsbobRang } from './asbobKatalog';
+import { rolTugmalari } from '../lib/reestr/tomonProfil';
+import { RahbarKartalari, type KartaId } from '../components/vizual/RahbarKartalari';
+
+/** Rahbarning uch savoli birinchi ekranda: pulim qayerda, kim kechiktiryapti, qaysi obyekt zararda. */
+const RAHBAR_ROLLARI = new Set(['boss', 'rahbar', 'director']);
+const RAHBAR_KARTALARI: readonly KartaId[] = ['qotgan', 'kechikish', 'zarar'];
 
 /** Bo'sh holat dizayni: katta yumshoq ikon + sarlavha + bir qator izoh (+ ixtiyoriy amal). */
 export function BoshHolat({ ikon: Ikon, sarlavha, matn, amal, testid }: { ikon: LucideIcon; sarlavha: string; matn?: string; amal?: ReactNode; testid?: string }) {
@@ -114,7 +120,8 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }:
   const kut = useKutilmoqda(kid);
   const kartalar = (kut.data?.qatorlar ?? []).slice(0, 4);
   const kechikkan = (kut.data?.qatorlar ?? []).filter((c) => c.kechikkan).length;
-  const tez = ['fakt', 'f2-tayyorlash'].flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
+  /* Har rolning o'z tugmalari (tomonProfil): buxgalterga «Moliya», kadrga «Kadrlar» — hammaga bir xil «Fakt» emas. */
+  const tez = (nk.superadmin ? ['fakt', 'f2-tayyorlash'] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
   const h2 = 'mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim';
   const oxirgilar = oxirgi.slice(0, 5);
   return (
@@ -129,6 +136,12 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }:
             <HolatKarta id="holat-oqilmagan" ikon={MessageSquare} rang={oqilmagan > 0 ? 'accent' : 'dim'} qiymat={oqilmagan} nom={t('O‘qilmagan suhbatlar')} />
           </div>
         </section>
+        {kid != null && !nk.superadmin && RAHBAR_ROLLARI.has(nk.rol) && nk.permissions?.includes('financial.read') && (
+          <section className="mb-6" data-testid="bugun-rahbar">
+            <h3 className={h2}>{t('Pul va kechikish')}</h3>
+            <RahbarKartalari kid={kid} kartalar={RAHBAR_KARTALARI} yol={(id) => qobiqYoliga(`/admin/moliya?tab=${id}`)} />
+          </section>
+        )}
         <section className="mb-6" data-testid="bugun-kutilmoqda">
           <h3 className={h2}>{t('Sizdan kutilmoqda')}{kut.data ? ` · ${kut.data.jami}` : ''}</h3>
           {kut.isPending && kid != null && <div className="h-16 animate-pulse rounded-xl bg-surface-2" />}

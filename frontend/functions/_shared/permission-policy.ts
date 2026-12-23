@@ -63,12 +63,29 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   if (/narx|price|nakrutka|alias/.test(n)) return write ? 'narx.write' : 'narx.read';
   if (/qator|smeta|daraxt|ish_turi|resurs_kategoriya|qoshimcha_ish|zamena_ish|resurs_bola|ish_resurs/.test(n)) return write ? 'smeta.write' : 'smeta.read';
   if (/azolik/.test(n)) return write?'company.member.manage':'company.read';
-  if (/kompaniya_yangila|kompaniya_logo/.test(n)) return 'company.profile.update';
+  /* Logo rasmiy hujjat boshida turadi: ko'rish - kompaniyaning har a'zosi, almashtirish - profil huquqi. */
+  if (/kompaniya_yangila|kompaniya_logo/.test(n)) return write ? 'company.profile.update' : 'company.read';
   if (/platforma_|token_toldir|obuna_belgila|tizim_amal/.test(n)) return write ? 'control.global.write' : 'control.global.read';
   if (/loyiha/.test(n)) return write ? 'project.write' : 'project.read';
   if (/obyekt/.test(n)) return write ? 'object.write' : 'object.read';
   return write ? 'document.write' : 'document.read';
 }
+
+/** Buxgalter pul bilan ishlaydi, pul esa obyekt va loyihaga bog'langan: nomini ko'rmasa to'lovni qayerga yozishni bilmaydi.
+ *  Shu bois obyekt va loyihani O'QISHGA moliya o'qish huquqi ham yetadi. Yozish va kompaniya doirasi o'zgarmaydi;
+ *  a'zoga shaxsan yopilgan asosiy ruxsat ustun turadi (`muqobilRadmi`). */
+const OQISH_MUQOBIL: Readonly<Record<string, string>> = { 'object.read': 'object.read|financial.read', 'project.read': 'project.read|financial.read' };
+const MUQOBIL_OQISH = new Set(Object.values(OQISH_MUQOBIL));
+export function oqishRuxsati(name: string, body: Record<string, unknown> = {}): string {
+  const p = dataPermission(name, false, body);
+  return OQISH_MUQOBIL[p] ?? p;
+}
+export function muqobilRadmi(permission: string, radlar: readonly string[] | undefined): boolean {
+  return MUQOBIL_OQISH.has(permission) && !!radlar?.includes(permission.split('|')[0]);
+}
+
+/** Forma 3 va ESF: bazadagi funksiyalar buxgalterga ruxsat beradi, darvoza ham uni o'tkazadi (aniq rol RPC da tekshiriladi). */
+const MOLIYA_HUJJAT_AMALI = new Set(['forma3-yarat', 'forma3-qayta-hisobla', 'forma3-esf-holat', 'shartnoma-esf-id', 'esf-kod-ol', 'esf-kod-saqla']);
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
@@ -124,7 +141,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'sb' && (b.soro === 'tizim_xaritasi_v1' || b.soro === 'tizim_xaritasi_ruxsat_tekshir_v1')) return null;
   /* «Mening oyligim»: RPC faqat o'z qatorini beradi (foydalanuvchi_id = sessiya); ishchi va haydovchida document.read yo'q. */
   if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
-  if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : dataPermission(String(b.jadval || b.soro || ''),false,b);
+  if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : oqishRuxsati(String(b.jadval || b.soro || ''),b);
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.
   if (api === 'kesh') return keshRpcmi(b.rpc) ? dataPermission(keshAsl(b.rpc), false, b) : 'document.read';
   if (api === 'sb-yoz') return writeCommandPermission(String(b.amal || 'qator_tahrir'),b);
@@ -177,6 +194,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'foto-dalil' || api === 'foto-ai') return 'fakt.read';
   /* Fakt manbasi/prorab tasdig'i (WP-15): o'qish fakt.read, yozish fakt.write; kompaniya a'zoligi va huquq bazada ham tekshiriladi. */
   if (api === 'fakt-manba') return method === 'GET' ? 'fakt.read' : 'fakt.write';
+  if (api === 'hujjat-nazorat' && method === 'POST' && MOLIYA_HUJJAT_AMALI.has(String(b.amal))) return 'document.write|financial.write';
   if (api.startsWith('hujjat')) return method === 'GET' || b.amal === 'royxat' ? 'document.read' : 'document.write';
   return 'document.read';
 }

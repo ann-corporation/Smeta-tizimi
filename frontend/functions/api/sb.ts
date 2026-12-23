@@ -19,14 +19,14 @@
  *   { ok: false, error: "..." }
  */
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
-import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
+import { cachedAuthority, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizUpstream } from '../_shared/xato';
 import { azoKompaniyalar, oqishQarori, rpcKompaniyasi } from '../_shared/tenant-oqish';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { soroIlovasi } from '../../src/lib/ilova/ilovalar';
-import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
+import { roleAuthority, ruxsatBormi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared/kalit-oraliq';
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
@@ -180,8 +180,8 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=dataPermission(String(so.jadval||so.soro||''),false);
-      sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>sess!.permissionsByCompany![a.kompaniya_id]?.includes(permission))};
+      const permission=oqishRuxsati(String(so.jadval||so.soro||''));
+      sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
     }
 
     /* ══════════ O'QISH-RPC (AI konteksti) ══════════════════════════════

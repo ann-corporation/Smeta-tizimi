@@ -5,11 +5,11 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Bot, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bot, BriefcaseBusiness, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
-import { bugunEkrani } from '../lib/reestr/tomonProfil';
+import { bugunEkrani, rolTugmalari } from '../lib/reestr/tomonProfil';
 import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
 import { t } from '../i18n/til';
 import { AsbobOyna } from './AsbobOyna';
@@ -132,8 +132,12 @@ export function BoshBolim() {
   }, [faolObyekt?.id, faolObyekt?.nom, uid, kid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const umumiy = sahifaKalitKorinadi(QOBIQ_REESTR.obyektlarUmumiy, nk);
+  /* Telefonda o'ng oyna (Bugun) ko'rinmaydi: rolning ikki asosiy ishi (buxgalterga Moliya, kadrga Kadrlar) ro'yxat tepasida turadi. */
+  const rolIshi = kid == null || k.superadmin || bugunEkrani(k.joriy?.rol, k.joriy?.permissions, false) !== 'tugmalar' ? []
+    : rolTugmalari(nk.rol).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; }).slice(0, 2);
   const tepa = (
     <div data-testid="bosh-tepa" className="px-2 pt-1">
+      {rolIshi.length > 0 && <div className="md:hidden" data-testid="bosh-rol-ishi">{rolIshi.map((s) => <QatorTugma key={s.kalit} id={`bosh-rol-${s.kalit}`} belgi={BriefcaseBusiness} nom={t(s.nom)} onClick={() => navigate(s.qobiqYol)} />)}</div>}
       {kid != null && bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin) !== 'tugmalar' && <QatorTugma id="bosh-mening-ishim" belgi={HardHat} nom={t('Mening ishim')} onClick={() => navigate(MENING_ISHIM_YOL)} />}
       <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
       <QatorTugma id="bosh-ai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />

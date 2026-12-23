@@ -1,0 +1,310 @@
+{
+  "Bu oy {s} keldi": {
+    "ru": "В этом месяце поступило {s}",
+    "en": "{s} received this month"
+  },
+  "Bu oy hali pul kelmadi. Oxirgi to‘lov: {sana}": {
+    "ru": "В этом месяце денег ещё не было. Последний платёж: {sana}",
+    "en": "No money received this month yet. Last payment: {sana}"
+  },
+  "Hali birorta to‘lov kiritilmagan": {
+    "ru": "Платежей пока не внесено",
+    "en": "No payments entered yet"
+  },
+  "Buyurtmachiga qaytarilgan pul: {n} ta yozuv (yuqoridagi summaga kirmaydi)": {
+    "ru": "Возврат денег заказчику: записей — {n} (в сумму выше не входит)",
+    "en": "Money returned to the customer: {n} entries (not included in the amount above)"
+  },
+  "Oylar bo‘yicha kelgan pul": {
+    "ru": "Поступления по месяцам",
+    "en": "Money received by month"
+  },
+  "Hali faktura kiritilmagan": {
+    "ru": "Счетов-фактур пока нет",
+    "en": "No invoices entered yet"
+  },
+  "Omborga qabul qilinmagan tovar yo‘q": {
+    "ru": "Весь товар принят на склад",
+    "en": "No goods are waiting for the warehouse"
+  },
+  "{n} ta faktura bo‘yicha tovar hali omborga kirmagan": {
+    "ru": "Товар ещё не принят на склад по счетам-фактурам: {n}",
+    "en": "Goods from {n} invoices have not reached the warehouse"
+  },
+  "Fakturalar summasi": {
+    "ru": "Сумма счетов-фактур",
+    "en": "Invoice total"
+  },
+  "Omborga kirmagan": {
+    "ru": "Не принято на склад",
+    "en": "Not in the warehouse"
+  },
+  "Tovarlari yozilmagan": {
+    "ru": "Товары не указаны",
+    "en": "No goods listed"
+  },
+  "Yetkazib beruvchi nomini yozing": {
+    "ru": "Укажите название поставщика",
+    "en": "Enter the supplier name"
+  },
+  "STIR 9 raqam (jismoniy shaxs JSHSHIR — 14 raqam)": {
+    "ru": "ИНН — 9 цифр (ПИНФЛ физлица — 14 цифр)",
+    "en": "Tax ID is 9 digits (personal ID is 14 digits)"
+  },
+  "Faktura raqamini yozing": {
+    "ru": "Укажите номер счёта-фактуры",
+    "en": "Enter the invoice number"
+  },
+  "Summani hujjatdagidek yozing": {
+    "ru": "Укажите сумму как в документе",
+    "en": "Enter the amount as in the document"
+  },
+  "Har tovarda nom, birlik va miqdor bo‘lsin": {
+    "ru": "У каждого товара нужны название, единица и количество",
+    "en": "Each item needs a name, unit and quantity"
+  },
+  "Bu yetkazib beruvchining shu raqamli fakturasi allaqachon kiritilgan": {
+    "ru": "Счёт-фактура этого поставщика с таким номером уже внесён",
+    "en": "This supplier's invoice with this number is already entered"
+  },
+  "Server javobi to‘liq emas.": {
+    "ru": "Ответ сервера неполный.",
+    "en": "The server response is incomplete."
+  },
+  "Bu to‘lov bekor qilinsinmi? Yozuv tarixda qoladi, summa hisobdan chiqadi.": {
+    "ru": "Отменить этот платёж? Запись останется в истории, сумма выйдет из расчёта.",
+    "en": "Cancel this payment? The record stays in history, the amount leaves the totals."
+  },
+  "To‘lov bekor qilindi.": {
+    "ru": "Платёж отменён.",
+    "en": "Payment cancelled."
+  },
+  "To‘lov bekor qilinmadi": {
+    "ru": "Платёж не отменён",
+    "en": "Payment was not cancelled"
+  },
+  "Tasdiqlangan F-2 (ustamasiz)": {
+    "ru": "Утверждённые Ф-2 (без накруток)",
+    "en": "Approved F-2 (without markups)"
+  },
+  "F-2 dan to‘lanmagani": {
+    "ru": "Не оплачено по Ф-2",
+    "en": "Unpaid from F-2"
+  },
+  "F-2 dan ortiq to‘langani": {
+    "ru": "Оплачено сверх Ф-2",
+    "en": "Paid above F-2"
+  },
+  "To‘lanmagani ustamasiz F-2 bo‘yicha. Rasmiy qarz (F-3, QQS bilan) «Qarzdorlik» sahifasida.": {
+    "ru": "Неоплаченное — по Ф-2 без накруток. Официальный долг (Ф-3, с НДС) — на странице «Задолженность».",
+    "en": "Unpaid is by F-2 without markups. The official debt (F-3, with VAT) is on the Debts page."
+  },
+  "Qarzdorlikni ochish": {
+    "ru": "Открыть задолженность",
+    "en": "Open debts"
+  },
+  "Shu shartnomaga to‘lov kiritish": {
+    "ru": "Внести платёж по этому договору",
+    "en": "Add a payment to this contract"
+  },
+  "To‘lovlarni o‘qib bo‘lmadi": {
+    "ru": "Не удалось прочитать платежи",
+    "en": "Could not read payments"
+  },
+  "To‘lov shartnomaga yoziladi. Avval shartnomani kiriting.": {
+    "ru": "Платёж записывается на договор. Сначала внесите договор.",
+    "en": "A payment belongs to a contract. Enter the contract first."
+  },
+  "Shartnoma liniyasini ochish": {
+    "ru": "Открыть линию договоров",
+    "en": "Open the contract line"
+  },
+  "Shartnomalar bo‘yicha": {
+    "ru": "По договорам",
+    "en": "By contract"
+  },
+  "Yozilgan to‘lovlar": {
+    "ru": "Внесённые платежи",
+    "en": "Recorded payments"
+  },
+  "Shartnoma raqami, izoh yoki sana": {
+    "ru": "Номер договора, примечание или дата",
+    "en": "Contract number, note or date"
+  },
+  "To‘lov qidirish": {
+    "ru": "Поиск платежа",
+    "en": "Search payments"
+  },
+  "noma’lum shartnoma": {
+    "ru": "неизвестный договор",
+    "en": "unknown contract"
+  },
+  "To‘lovni bekor qilish: {sana}": {
+    "ru": "Отменить платёж: {sana}",
+    "en": "Cancel payment: {sana}"
+  },
+  "Bunday to‘lov topilmadi.": {
+    "ru": "Такой платёж не найден.",
+    "en": "No such payment found."
+  },
+  "Faktura holati yangilanmadi": {
+    "ru": "Статус счёта-фактуры не обновлён",
+    "en": "Invoice status was not updated"
+  },
+  "Asl fayl saqlanmadi: uni o‘zingizda ham saqlang.": {
+    "ru": "Исходный файл не сохранён: храните его и у себя.",
+    "en": "The original file was not saved: keep your own copy."
+  },
+  "Hujjatdan tovarlar topilmadi": {
+    "ru": "В документе не найдены товары",
+    "en": "No goods found in the document"
+  },
+  "Hujjatni o‘qib bo‘lmadi": {
+    "ru": "Не удалось прочитать документ",
+    "en": "Could not read the document"
+  },
+  "Yetkazib beruvchi yozilmagan": {
+    "ru": "Поставщик не указан",
+    "en": "Supplier not specified"
+  },
+  "Tovarlar ro‘yxati yozilmagan (xizmat fakturasi bo‘lsa, shunday qolaveradi).": {
+    "ru": "Список товаров не указан (для счёта за услуги это нормально).",
+    "en": "No goods listed (this is fine for a service invoice)."
+  },
+  "Fayldan o‘qish": {
+    "ru": "Прочитать из файла",
+    "en": "Read from file"
+  },
+  "Faktura fayli": {
+    "ru": "Файл счёта-фактуры",
+    "en": "Invoice file"
+  },
+  "Fakturalarni o‘qib bo‘lmadi": {
+    "ru": "Не удалось прочитать счета-фактуры",
+    "en": "Could not read invoices"
+  },
+  "AI o‘qimoqda: {nom}": {
+    "ru": "ИИ читает: {nom}",
+    "en": "AI is reading: {nom}"
+  },
+  "AI bu hujjatni o‘qiy olmadi": {
+    "ru": "ИИ не смог прочитать этот документ",
+    "en": "AI could not read this document"
+  },
+  "PDF yoki rasmni yuklang: AI o‘qiydi, siz tekshirasiz. Fayl bo‘lmasa qo‘lda kiriting.": {
+    "ru": "Загрузите PDF или фото: ИИ прочитает, вы проверите. Нет файла — внесите вручную.",
+    "en": "Upload a PDF or photo: AI reads it, you check it. No file? Enter it by hand."
+  },
+  "Yetkazib beruvchi, raqam yoki STIR": {
+    "ru": "Поставщик, номер или ИНН",
+    "en": "Supplier, number or tax ID"
+  },
+  "Faktura qidirish": {
+    "ru": "Поиск счёта-фактуры",
+    "en": "Search invoices"
+  },
+  "Bunday faktura topilmadi.": {
+    "ru": "Такой счёт-фактура не найден.",
+    "en": "No such invoice found."
+  },
+  "Omborga qabulni omborchi yoki rahbar yozadi: sizda ombor huquqi yo‘q.": {
+    "ru": "Приём на склад записывает кладовщик или руководитель: у вас нет прав на склад.",
+    "en": "The storekeeper or the manager records the receipt: you have no warehouse rights."
+  },
+  "Tovar nomi, birligi yoki miqdori yozilmagan: omborga qabul qilib bo‘lmaydi.": {
+    "ru": "Не указано название, единица или количество товара: принять на склад нельзя.",
+    "en": "An item name, unit or quantity is missing: it cannot be received."
+  },
+  "Omborga qabul qilindi": {
+    "ru": "Принято на склад",
+    "en": "Received into the warehouse"
+  },
+  "Qayta bossangiz, yozilganlari takrorlanmaydi.": {
+    "ru": "Нажмите ещё раз: уже записанное не повторится.",
+    "en": "Press again: what is already recorded will not repeat."
+  },
+  "Tovar qaysi obyektga keldi?": {
+    "ru": "На какой объект пришёл товар?",
+    "en": "Which site did the goods arrive at?"
+  },
+  "Faktura saqlanmadi": {
+    "ru": "Счёт-фактура не сохранён",
+    "en": "Invoice was not saved"
+  },
+  "Faktura saqlandi": {
+    "ru": "Счёт-фактура сохранён",
+    "en": "Invoice saved"
+  },
+  "AI hujjatdan o‘qidi. Hujjat bilan solishtiring, xato bo‘lsa shu yerda tuzating.": {
+    "ru": "ИИ прочитал документ. Сверьте с документом и исправьте ошибки здесь.",
+    "en": "AI read the document. Compare it with the original and fix mistakes here."
+  },
+  "Faktura raqami": {
+    "ru": "Номер счёта-фактуры",
+    "en": "Invoice number"
+  },
+  "Jami summa, so‘m (QQS bilan)": {
+    "ru": "Общая сумма, сум (с НДС)",
+    "en": "Total amount, UZS (with VAT)"
+  },
+  "Tovarlar": {
+    "ru": "Товары",
+    "en": "Goods"
+  },
+  "Omborga qabul qilish uchun kerak. Xizmat fakturasi bo‘lsa, bo‘sh qoldiring.": {
+    "ru": "Нужны для приёма на склад. Для счёта за услуги оставьте пустым.",
+    "en": "Needed for the warehouse receipt. Leave empty for a service invoice."
+  },
+  "{n}-tovar nomi": {
+    "ru": "Название товара {n}",
+    "en": "Item {n} name"
+  },
+  "Tovar nomi": {
+    "ru": "Название товара",
+    "en": "Item name"
+  },
+  "{n}-tovar birligi": {
+    "ru": "Единица товара {n}",
+    "en": "Item {n} unit"
+  },
+  "{n}-tovar miqdori": {
+    "ru": "Количество товара {n}",
+    "en": "Item {n} quantity"
+  },
+  "miqdor": {
+    "ru": "кол-во",
+    "en": "quantity"
+  },
+  "{n}-tovar narxi": {
+    "ru": "Цена товара {n}",
+    "en": "Item {n} price"
+  },
+  "{n}-tovarni olib tashlash": {
+    "ru": "Убрать товар {n}",
+    "en": "Remove item {n}"
+  },
+  "Tovar qo‘shish": {
+    "ru": "Добавить товар",
+    "en": "Add item"
+  },
+  "Fakturani tekshiring": {
+    "ru": "Проверьте счёт-фактуру",
+    "en": "Check the invoice"
+  },
+  "Faktura kiritish": {
+    "ru": "Внести счёт-фактуру",
+    "en": "Enter an invoice"
+  },
+  "Pul va kechikish": {
+    "ru": "Деньги и задержки",
+    "en": "Money and delays"
+  },
+  "Tabel tasdiqlangach, ish haqini buxgalter hisoblaydi. Sizdan boshqa hech narsa kerak emas.": {
+    "ru": "После утверждения табеля зарплату считает бухгалтер. От вас больше ничего не нужно.",
+    "en": "Once the timesheet is approved, the accountant calculates pay. Nothing else is needed from you."
+  },
+  "Rahbar yoki buxgalter tasdiqlaydi": {
+    "ru": "Утверждает руководитель или бухгалтер",
+    "en": "The manager or accountant approves"
+  }
+}

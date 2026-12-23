@@ -1,0 +1,91 @@
+# Idora odamlarining oylik ishi: boshidan oxirigacha
+
+Savol bitta: PTO muhandisi, buxgalter, kadrlar xodimi va direktor o'z oylik ishini QURAI da oxirigacha qila oladimi?
+
+**Qanday tekshirildi.** Har rolning menyusidagi hamma sahifa mahalliy saytda ochildi (o'ylab topilgan ma'lumot, haqiqiy darvoza qoidasi `requestPermission` va haqiqiy `ROLE_PERMISSIONS`). Bazadagi rol tekshiruvi migratsiya matnidan o'qildi. PTO zanjirining server qismi `docs/QURUVCHI_YOLI_SINOV.md` dagi PGlite sinoviga tayanadi, bu safar qayta yurgizilmadi. Prodga kirilmadi.
+
+Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lmaydi). «Tuzatildi» — shu PR da.
+
+## PTO muhandisi
+
+| Qadam | Holat | Qayerda qoqiladi | Dalil |
+|---|---|---|---|
+| Smeta yuklash, qatorlar | ishlaydi | | QURUVCHI_YOLI_SINOV 05-qadam |
+| Oy fakti | ishlaydi | | 09-qadam (yozish o'tadi) |
+| F-2 qoralama, tekshirish | chala | sinovda topilgan server nuqsonlari hali o'z hujjatida | 12-qadam |
+| F-2 tasdig'i | ishlaydi | tasdiq `f2.approve` bilan | `write-command-policy.ts:159` |
+| Forma 3 yaratish | yo'q | baza faqat boss, rahbar, buxgalterga ruxsat beradi; PTO ga oldindan aytilmaydi | `20270212000500…sql:26` |
+| Akt rekviziti, F-2 reestri yozuvi | yo'q | `financial.write` kerak, PTO da yo'q | `write-command-policy.ts:105-107` |
+| AOSR va ijro hujjatlari | ishlaydi | xato javobida kod yo'q (Q-A1) | 11-qadam |
+| Buyurtmachiga topshirish | chala | «Buyurtmachi» sahifasi `company.member.manage` so'raydi: 403 | sahifalar aylanmasi |
+| Storno, pereraschet | chala | pereraschet qoidasi egasi qarorini kutyapti | quyida |
+
+## Buxgalter
+
+| Qadam | Holat | Qayerda qoqiladi | Dalil |
+|---|---|---|---|
+| Obyekt va loyiha nomini ko'rish | tuzatildi | 36 sahifaning hammasida 403 edi: pulni qayerga yozishni bilmasdi | `idora-ruxsat.test.ts` |
+| Shartnoma kiritish | tuzatildi | darvoza `document.write` so'rardi, baza esa buxgalterga ruxsat bergan | `write-command-policy.ts` |
+| To'lov kiritish va qarz | tuzatildi | o'qish xatosi «to'lov kiritilmagan» deb ko'rinardi; baza id si chiqardi; o'lik «Excel» tugmasi; bekor qilish yo'q edi | `TolovFaktura.test.tsx` |
+| Yetkazib beruvchi fakturasi | tuzatildi | faqat AI orqali kirardi, AI o'qimasa boshi berk; AI xatosini tuzatib bo'lmasdi | `TolovFaktura.test.tsx` |
+| Tovarni omborga qabul | tuzatildi | uzilib qayta bosilsa kirim ikki marta yozilardi; birinchi obyekt o'zi tanlanib qolardi | `TolovFaktura.test.tsx` |
+| Faktura aslini saqlash | chala | `document.write` kerak; endi saqlanmagani aytiladi | `TestFaktura.tsx` |
+| Yangi yetkazib beruvchi kartasi | yo'q | `kontragent_saqla` `document.write` so'raydi | `write-command-policy.ts:281` |
+| Forma 3 va ESF | tuzatildi | darvozada to'xtardi, baza ruxsat bergan | `idora-ruxsat.test.ts` |
+| Ish haqi | ishlaydi | tabeldan tayyor keladi | `Hr.tsx` |
+| Akt sverka | chala | qaytarilgan pul teskari hisoblanadi (1-qaror) | `korinish.test.ts` |
+| 1C ga eksport | chala | sahifa ochiladi; 1C ga haqiqiy yuklash sinalmadi | `Eksport.test.tsx` |
+
+## Kadrlar xodimi
+
+| Qadam | Holat | Qayerda qoqiladi | Dalil |
+|---|---|---|---|
+| Kirganda o'z ishi | tuzatildi | texnika sahifasiga tushardi, endi «Kadrlar» ga | `BoshRol.test.tsx` |
+| Ishga olish, xodim kartasi | ishlaydi | | `HrXodimlar` |
+| Buyruq, mehnat shartnomasi, karta | yo'q | beshala hujjatga narx kaliti berilmagan: yuklab olish yopiq (sababi yozilgan) | `lib/hr/hujjat/kirish.ts:27` |
+| Tabel | ishlaydi | endi keyingi qadam ham aytiladi: ish haqini buxgalter hisoblaydi | `Hr.tsx` |
+| Ish haqi va KPI tablari | tuzatildi | ko'rinardi, bosilsa rad javobi chiqardi | `BoshRol.test.tsx` |
+| Jarima, bonus | tuzatildi | tasdiq tugmasi unga ishlamasdi; endi «Rahbar yoki buxgalter tasdiqlaydi» | `HrPul.tsx` |
+| Mehnat muhofazasi yozuvi, fayl yuklash | yo'q | `document.write` kerak | sahifalar aylanmasi |
+| Xodimning o'z oyligi | ishlaydi | | `HrMen` |
+
+## Direktor va rahbar
+
+| Qadam | Holat | Qayerda qoqiladi | Dalil |
+|---|---|---|---|
+| Bitta ekran: pul qayerda, kim kechikyapti, qaysi obyekt zararda | tuzatildi | yangi Bosh sahifada pul haqida hech narsa yo'q edi | `BoshRol.test.tsx` |
+| Telefonda shu ekran | tuzatildi | o'ng oyna telefonda ko'rinmaydi; endi asosiy ikki ish ro'yxat tepasida | `BoshTelefon.test.tsx` |
+| Suhbat xizmati ishlamaganda | tuzatildi | butun Bosh sahifa yo'qolib qolardi | `BoshTelefon.test.tsx` |
+| Obyektga tushish | ishlaydi | karta to'liq ko'rinishni ochadi | `RahbarKartalari.tsx` |
+| Telefondan tasdiqlash | boss: ishlaydi, rahbar: yo'q | rahbarda birorta yozish ruxsati yo'q | `effective-authorization.ts:116` |
+| Hamkorlar katalogi | tuzatildi | ro'yxatsiz javobda sahifa yiqilardi | `BoshRol.test.tsx` |
+
+## Eng og'ir 10 to'siq
+
+Tartib: odam ishini umuman tugata olmaydigani birinchi.
+
+1. Buxgalter obyekt va loyihani ko'rmasdi. **Tuzatildi.**
+2. Buxgalter Forma 3, ESF va shartnomani yoza olmasdi. **Tuzatildi.**
+3. Faktura faqat AI orqali kirardi, xatosi tuzatilmasdi. **Tuzatildi.**
+4. Omborga qabul uzilsa, qayta bosish kirimni ikkilantirardi. **Tuzatildi.**
+5. Suhbat ishlamasa Bosh sahifa butunlay yo'qolardi. **Tuzatildi.**
+6. To'lovlarda xato «kiritilmagan» bo'lib ko'rinardi, xato to'lovni bekor qilib bo'lmasdi. **Tuzatildi.**
+7. Qaytarilgan pul qarzni kamaytiradi (teskari). Qaror kerak.
+8. Kadrlar xodimi birorta buyruq yoki shartnomani yuklab ololmaydi. Qaror kerak.
+9. Rahbar roli hech narsani tasdiqlay olmaydi. Qaror kerak.
+10. PTO Forma 3 yarata olmaydi va buyurtmachi sahifasiga kira olmaydi. Qaror kerak.
+
+Keyingi navbat: buxgalterga Bosh sahifadagi «Yangi obyekt» tugmasini yashirish (unda obyekt ochish huquqi yo'q), buxgalterga yetkazib beruvchi kartasini ochish, fakturani obyektga bog'lash (jadvalda ustun yo'q, shuning uchun loyiha bo'yicha guruhlab bo'lmaydi), `/admin/narxlar` va `/admin/narx-manbalari` ning `control.global.read` rad javobi, direktor panelining qolgan bloklari.
+
+## Egasi qarori kerak
+
+| # | Savol | Tavsiya |
+|---|---|---|
+| 1 | Forma qaytarimni manfiy yozadi, bazadagi `t2_bux_dashboard`, qarzdorlik va sverka uni yana ayiradi: 100 to'lov, 30 qaytarim = 130 to'langan. Rahbar paneli esa to'g'ri hisoblaydi. Isbot: `korinish.test.ts` dagi `it.fails` | Forma musbat yozsin; bazadagi manfiy qaytarimlar bir marta, ro'yxati ko'rilib o'girilsin |
+| 2 | Beshta kadr hujjatiga narx kaliti | Tabel bilan bir xil kalit (`ISH_HAQI_VEDOMOST`) |
+| 3 | Rahbar F-2 ni tasdiqlasinmi? | Ha, faqat `f2.approve` |
+| 4 | PTO Forma 3 qoralamasini tayyorlasinmi? | Ha, qoralama; tasdiq rahbar yoki buxgalterda |
+| 5 | Buxgalter yetkazib beruvchi kartasini va faktura aslini saqlasinmi? | Ha, shu ikki amalga alohida ruxsat |
+| 6 | Kadrlar xodimi mehnat muhofazasi yozuvini kiritsinmi? | Ha |
+| 7 | Buxgalter kirganda qaysi sahifa ochilsin? Hozir «Obyektlar», mavjud test shuni talab qiladi | «Moliya» |
+| 8 | Buxgalteriya dizayni (`BUX_1C_DAN_KUCHLI*`), pereraschet va «obyektga oyiga bitta F-2», narx kuzatuvidagi QQS belgisi | Bu yerda hal qilinmadi |

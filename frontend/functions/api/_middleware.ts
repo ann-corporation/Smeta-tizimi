@@ -1,6 +1,6 @@
 import { tekshir } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
-import { SCOPED_APIS, requestPermission, yopiqModul } from '../_shared/permission-policy';
+import { SCOPED_APIS, muqobilRadmi, requestPermission, yopiqModul } from '../_shared/permission-policy';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { webGate } from '../_shared/mobil-bilet';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
@@ -72,7 +72,7 @@ const inner: PagesFunction<Env> = async ctx => {
   }
   const candidates=targets.size?[...targets]:(authority.kompaniyalar??[]).map(a=>a.kompaniya_id);
   // |b (masalan naryad «bajarildi»: self.work.write YOKI smeta.write): bitta ruxsat tanlanadi — hamma nishon kompaniyada bor bo'lgani, aks holda birinchisi (rad).
-  if (permission.includes('|')) { const alt=permission.split('|'); permission=alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p)))??alt[0]; }
+  if (permission.includes('|')) { const alt=permission.split('|'); const talab=permission; const yopiq=candidates.some(id=>muqobilRadmi(talab,authority.explicitDenialsByCompany?.[id])); permission=(yopiq?undefined:alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p))))??alt[0]; }
   // Missing scope may never pick a more privileged company. All possible targets must permit it.
   if (!candidates.length || !candidates.every(id=>authority.permissionsByCompany![id]?.includes('company.read')&&authority.permissionsByCompany![id]?.includes(permission))) return fail('PERMISSION_DENIED');
   // T4: modul holati keshlangan vakolat ichida (qo'shimcha so'rov yo'q). Faqat yozish; o'qish va PTO yadrosi ochiq.

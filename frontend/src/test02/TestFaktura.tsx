@@ -1,346 +1,155 @@
-import { aslFaylSaqla } from '../api/t2-asl-fayl';
-import { moveRow, RowOrderControls } from '../components/row-order/RowOrderControls';
-import { useState, useEffect, useRef } from 'react';
-import { sbFakturalarOl, sbFakturaYoz, sbSkladgaYozish, sbT2ObyektlarOl, yangiOperationId, type T2Faktura, type T2Obyekt } from '../api/supabase';
+/**
+ * Yetkazib beruvchi fakturalari: bitta savol — «Qaysi fakturaning tovari hali omborga kirmagan?» (docs/VIZUAL.md).
+ * Kiritish: fayldan (AI o'qiydi, odam tekshiradi) yoki qo'lda. Omborga qabul: obyekt aniq tanlanadi, qayta bosish kirimni takrorlamaydi.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FileUp, PackagePlus, Pencil } from 'lucide-react';
+import { sbFakturalarOl, sbFakturaYoz, sbSkladgaYozish, sbT2ObyektlarOl, type T2Faktura, type T2Obyekt } from '../api/supabase';
 import { useFakturaAiParse } from '../api/hooks';
-import { CheckCircle2, PackagePlus, AlertCircle, Building2, FileUp, X, Save } from 'lucide-react';
-import { useKompaniya } from './KompaniyaTanlov';
+import { aslFaylSaqla } from '../api/t2-asl-fayl';
+import { arxivOperationId } from '../api/t2-hujjat-arxiv';
+import { FakturaForma } from '../components/moliya/FakturaForma';
+import { Izohlar, Ochilma, UlushTasma } from '../components/vizual/Chizma';
+import { DiskdanTanlashTugma } from '../hujjat-maydoni/DiskdanTanlash';
+import { bugunToshkent } from '../lib/aosr-sana';
+import { FmtN } from '../lib/format';
+import { aidanShakl, bosFaktura, fakturaKorinishi, fakturaSummasi, type FakturaShakl } from '../lib/moliya/faktura-korinish';
+import { qisqa } from '../lib/vizual/matn';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
+import { Sahifa } from '../umumiy/ui/Sahifa';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
-import { FmtN } from '../lib/format';
-import { Sahifa } from '../umumiy/ui/Sahifa';
-import { DiskdanTanlashTugma } from '../hujjat-maydoni/DiskdanTanlash';
-import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
+import { useKompaniya } from './KompaniyaTanlov';
 
-const invoiceRowKeys = new WeakMap<object, string>();
-function invoiceRowKey(row: object) { let key=invoiceRowKeys.get(row); if(!key){key=crypto.randomUUID();invoiceRowKeys.set(row,key);}return key; }
+const kun = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : s || '—');
+const miqdor = (x: { miqdori?: unknown; obyomi?: unknown }) => Number(x.miqdori || x.obyomi);
+const oqi = (f: File) => new Promise<string>((ok, rad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => rad(new Error(t('Faylni o‘qib bo‘lmadi'))); r.readAsDataURL(f); });
+
+/** Omborga kirim. Har tovar kaliti faktura va qatordan hosil bo'ladi: yarmida uzilsa, qayta bosish faqat qolganini yozadi. */
+export async function omborgaQabul(f: T2Faktura & { id: number }, obyektId: number, sana: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  for (const [i, x] of (f.items ?? []).entries()) {
+    const r = await sbSkladgaYozish(f.kompaniya_id, 'prixod', {
+      obyekt_id: obyektId, operatsiya: 'prixod', turi: 'mat', sana, nomi: x.nomi, birligi: x.birligi, obyomi: miqdor(x),
+      postavshik: f.kontragent || undefined, izoh: `Faktura № ${f.raqam}`, operation_id: await arxivOperationId(f.kompaniya_id, null, 'faktura-kirim', `${f.id}|${i}`),
+    } as Parameters<typeof sbSkladgaYozish>[2]);
+    if (!r.ok) return { ok: false, error: r.error || t('Omborga yozilmadi') };
+  }
+  const r = await sbFakturaYoz({ ...f, holat: 'tasdiqlangan', ...(f.versiya == null ? {} : { kutilgan_versiya: f.versiya }) } as T2Faktura);
+  return r.ok ? { ok: true } : { ok: false, error: r.error || t('Faktura holati yangilanmadi') };
+}
 
 export default function TestFaktura() {
-  const { joriy } = useKompaniya();
-  const aktKomp = joriy?.id ?? 0;
-  const [opId, setOpId] = useState(yangiOperationId());
-
-  const [fakturalar, setFakturalar] = useState<T2Faktura[]>([]);
+  const { joriy, superadmin } = useKompaniya();
+  const kid = joriy?.id ?? 0;
+  const bor = (p: string) => !!superadmin || !joriy?.permissions || joriy.permissions.includes(p);
+  const yozadi = bor('financial.write');
+  const omborga = yozadi && (bor('warehouse.write') || bor('document.write'));
+  const [d, setD] = useState<{ kid: number; xs: T2Faktura[] } | null>(null);
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
-  const [tanlanganObId, setTanlanganObId] = useState<number | null>(null);
-  const [yuklanmoqda, setYuklanmoqda] = useState(false);
-  const [xato, setXato] = useState('');
+  const [xato, setXato] = useState<string | null>(null);
+  const [forma, setForma] = useState<{ shakl: FakturaShakl; aidan: boolean } | null>(null);
+  const [oqilmoqda, setOqilmoqda] = useState<string | null>(null);
+  const [aiXato, setAiXato] = useState<string | null>(null);
+  const [qidiruv, setQidiruv] = useState('');
+  const fayl = useRef<HTMLInputElement>(null);
+  const ai = useFakturaAiParse();
 
-  // AI o'qish uchun holatlar
-  const aiParse = useFakturaAiParse();
-  const [modalOchiq, setModalOchiq] = useState(false);
-  const [isParsing, setIsParsing] = useState(false);
-  const [parsingStatus, setParsingStatus] = useState('');
-  const [yangiFaktura, setYangiFaktura] = useState<T2Faktura | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const yukla = useCallback(async () => {
+    if (!kid) return;
+    const r = await sbFakturalarOl(kid);
+    if (!r.ok || !Array.isArray(r.qatorlar)) { if (r.code !== 'ABORTED') setXato(r.error || t('Server javobi to‘liq emas.')); return; }
+    setXato(null); setD({ kid, xs: r.qatorlar });
+  }, [kid]);
   useEffect(() => {
-    if (!aktKomp) { setObyektlar([]); return; }
-    sbT2ObyektlarOl(aktKomp).then(r => {
-      if (r.ok && r.qatorlar) {
-        setObyektlar(r.qatorlar);
-        if (r.qatorlar.length > 0) setTanlanganObId(r.qatorlar[0].id);
-      }
-    });
-    fakturalarniYukla();
-  }, [aktKomp]);
+    if (!kid) return;
+    let faol = true;
+    void yukla();
+    void sbT2ObyektlarOl(kid).then((r) => { if (faol) setObyektlar(r.ok && Array.isArray(r.qatorlar) ? r.qatorlar : []); });
+    return () => { faol = false; };
+  }, [kid, yukla]);
 
-  const fakturalarniYukla = () => {
-    setYuklanmoqda(true);
-    sbFakturalarOl(aktKomp).then((r: any) => {
-      setYuklanmoqda(false);
-      if (r.ok) {
-        setFakturalar(r.qatorlar || []);
-      } else {
-        setXato(r.error || t('Xato yuz berdi'));
-      }
-    });
-  };
+  const m = d && d.kid === kid ? d.xs : null;
+  const korinish = useMemo(() => (m ? fakturaKorinishi(m) : null), [m]);
+  const q = qidiruv.trim().toLowerCase();
+  const mos = (xs: T2Faktura[]) => (q ? xs.filter((f) => `${f.raqam} ${f.kontragent} ${f.inn}`.toLowerCase().includes(q)) : xs);
 
-  const skladgaQabulQil = async (faktura: T2Faktura) => {
-    if (!tanlanganObId) {
-      setXato(t('Obyekt tanlanmagan!'));
-      return;
-    }
-    
-    setYuklanmoqda(true);
-    setXato('');
-    
+  const faylniOqi = async (files: FileList | File[] | null) => {
+    const f = files?.[0];
+    if (fayl.current) fayl.current.value = '';
+    if (!f || !kid) return;
+    setAiXato(null); setOqilmoqda(f.name);
+    void aslFaylSaqla(f, { kompaniyaId: kid, turi: 'asl_boshqa' }).then((r) => { if (!r.ok) toast(t('Asl fayl saqlanmadi: uni o‘zingizda ham saqlang.'), 'warn'); });
     try {
-      if (!faktura.items || faktura.items.length === 0) {
-        setXato(t('Bu fakturada tovarlar ro‘yxati yo‘q. Skladga qabul qilib bo‘lmaydi.'));
-        setYuklanmoqda(false);
-        return;
-      }
-      const items = faktura.items;
-
-      for (const item of items) {
-        const res = await sbSkladgaYozish(aktKomp, 'prixod', {
-          obyekt_id: tanlanganObId, operatsiya: 'prixod',
-          turi: 'mat',
-          sana: new Date().toISOString().split('T')[0],
-          nomi: item.nomi,
-          birligi: item.birligi,
-          obyomi: Number(item.miqdori || item.obyomi)
-        });
-        if (!res.ok) throw new Error(res.error || 'Skladga yozishda xato');
-      }
-
-      const fRes = await sbFakturaYoz({ ...faktura, holat: 'tasdiqlangan', operation_id: opId });
-      if (!fRes.ok) throw new Error(fRes.error || 'Faktura holatini yangilashda xato');
-
-      fakturalarniYukla();
-      setOpId(yangiOperationId());
-      toast(t('Skladga muvaffaqiyatli qabul qilindi'), 'ok');
-    } catch (err: any) {
-      setXato(err.message);
-      toast(err.message, 'danger');
-    } finally {
-      setYuklanmoqda(false);
-    }
+      const r = await ai.mutateAsync({ base64: await oqi(f), mimeType: f.type || 'application/pdf', nomi: f.name });
+      if (!r?.ok || !Array.isArray(r.items) || r.items.length === 0) { setAiXato(r?.xabar || t('Hujjatdan tovarlar topilmadi')); return; }
+      setForma({ aidan: true, shakl: aidanShakl(r.items, r.supplier) });
+    } catch (e) { setAiXato(e instanceof Error ? e.message : t('Hujjatni o‘qib bo‘lmadi')); } finally { setOqilmoqda(null); }
   };
+  const qolda = () => { setAiXato(null); setForma({ aidan: false, shakl: bosFaktura(bugunToshkent()) }); };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement> | { target: { files: File[] } }) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    
-    setIsParsing(true);
-    setYangiFaktura(null);
-    const file = files[0];
-    void aslFaylSaqla(file, { kompaniyaId: aktKomp, turi: 'asl_boshqa' });
-    
-    try {
-      setParsingStatus(`AI o'qimoqda: ${file.name}`);
-      
-      const base64 = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.readAsDataURL(file);
-      });
-
-      const parseRes = await aiParse.mutateAsync({ 
-        base64, 
-        mimeType: file.type || 'application/pdf', 
-        nomi: file.name 
-      });
-
-      if (!parseRes?.ok || !parseRes.items) {
-         toast(`${file.name} ni o'qishda xato: ${parseRes?.xabar}`, 'danger');
-         return;
-      }
-
-      const items = parseRes.items;
-      const supplier = parseRes.supplier || "Noma'lum";
-      
-      if (items.length > 0) {
-        const jamiSumma = items.reduce((acc: number, item: any) => acc + (Number(item.jamiNdsBilan) || 0), 0);
-        const yangi: T2Faktura = {
-          kompaniya_id: aktKomp,
-          raqam: items[0].fakturaRaqami || 'NO_NUM',
-          sana: items[0].kelganSana || new Date().toLocaleDateString('ru-RU'),
-          kontragent: supplier,
-          inn: items[0].postavshikInn || '',
-          summa: jamiSumma,
-          holat: 'yangi',
-          items: items.map((it: any) => ({
-             nomi: it.nomi,
-             birligi: it.birligi,
-             miqdori: it.miqdori,
-             narxi: it.narxi,
-             summa: it.jamiNdsBilan
-          }))
-        };
-        setYangiFaktura(yangi);
-        toast(`Jami ${items.length} ta tovar topildi`, 'ok');
-      } else {
-        toast("Faktura ichidan tovarlarni ajratib bo'lmadi.", 'warn');
-      }
-      
-    } catch (err: any) {
-      console.error(err);
-      toast("Fakturani o'qishda xato: " + (err.message || err));
-    } finally {
-      setIsParsing(false);
-      setParsingStatus('');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  const handleYangiFakturaSaqlash = async () => {
-    if (!yangiFaktura) return;
-    setYuklanmoqda(true);
-    try {
-      const res = await sbFakturaYoz({ ...yangiFaktura, operation_id: yangiOperationId() });
-      if (res.ok) {
-        toast(t('Faktura muvaffaqiyatli saqlandi'), 'ok');
-        setModalOchiq(false);
-        setYangiFaktura(null);
-        fakturalarniYukla();
-      } else {
-        toast(`Xato: ${res.error}`, 'danger');
-      }
-    } catch (err: any) {
-      toast(err.message, 'danger');
-    } finally {
-      setYuklanmoqda(false);
-    }
-  };
-
-  const summaOl = (f: T2Faktura): number | null => { const x = Number(f.summa); return f.summa == null || !Number.isFinite(x) ? null : x; };
-  const qabul = fakturalar.filter((f) => f.holat === 'tasdiqlangan');
-  const kutil = fakturalar.filter((f) => f.holat !== 'tasdiqlangan');
-  const yig = (r: T2Faktura[]) => r.reduce((a, f) => a + (summaOl(f) ?? 0), 0);
-  const summasizSoni = fakturalar.filter((f) => summaOl(f) == null).length;
-  const jamiSumma = yig(fakturalar), qabulSumma = yig(qabul), kutilSumma = yig(kutil);
-  const kontragentlar = (() => {
-    const m = new Map<string, number>();
-    for (const f of fakturalar) m.set(f.kontragent || '—', (m.get(f.kontragent || '—') ?? 0) + (summaOl(f) ?? 0));
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  })();
-  const maxK = Math.max(1, ...kontragentlar.map(([, v]) => v));
-  const [filtr, setFiltr] = useState<'hammasi' | 'yangi' | 'qabul'>('hammasi');
-  const korinadi = fakturalar.filter((f) => filtr === 'hammasi' || (filtr === 'qabul') === (f.holat === 'tasdiqlangan'));
-  const FILTRLAR: Array<['hammasi' | 'yangi' | 'qabul', string]> = [['hammasi', t('Hammasi')], ['yangi', t('Kutilmoqda')], ['qabul', t('Qabul qilingan')]];
+  const qator = (f: T2Faktura) => <li key={f.id ?? `${f.inn}:${f.raqam}`}><Ochilma testId={`faktura-${f.id}`} bosh={<span className="flex items-start justify-between gap-3">
+    <span className="min-w-0"><span className="block break-words text-[14px] font-medium">{f.kontragent || t('Yetkazib beruvchi yozilmagan')}</span><span className="block text-[12.5px] text-text-dim">№ {f.raqam} · {kun(f.sana)}</span></span>
+    <b className="shrink-0 text-[14px] tabular-nums">{fakturaSummasi(f) == null ? t('noma’lum') : qisqa(fakturaSummasi(f))}</b></span>}>
+    <p className="text-[13px] text-text-dim">{t('STIR')}: <span className="tabular-nums text-text">{f.inn || '—'}</span> · {t('Summa')}: <span className="tabular-nums text-text">{fakturaSummasi(f) == null ? t('noma’lum') : <FmtN val={fakturaSummasi(f)} />}</span></p>
+    {f.items?.length ? <ul className="m-0 list-none divide-y divide-border p-0 text-[13px]">{f.items.map((x: { nomi?: string; birligi?: string; miqdori?: unknown; obyomi?: unknown }, i: number) => (
+      <li key={i} className="flex justify-between gap-3 py-1.5"><span className="min-w-0 break-words">{x.nomi}</span><span className="shrink-0 tabular-nums">{miqdor(x) > 0 ? <FmtN val={miqdor(x)} /> : '—'} {x.birligi}</span></li>))}</ul>
+      : <p className="text-[13px] text-text-mute">{t('Tovarlar ro‘yxati yozilmagan (xizmat fakturasi bo‘lsa, shunday qolaveradi).')}</p>}
+    {f.holat === 'yangi' && f.id != null && !!f.items?.length && <Qabul f={f as T2Faktura & { id: number }} obyektlar={obyektlar} omborga={omborga} tayyor={() => void yukla()} />}
+  </Ochilma></li>;
+  const royxat = (nom: string, xs: T2Faktura[]) => xs.length > 0 && <section aria-label={nom} className="flex flex-col gap-2"><h2 className="text-[15px] font-semibold">{nom} <span className="font-normal text-text-mute">{xs.length}</span></h2><ul className="m-0 flex list-none flex-col gap-2 p-0">{xs.map(qator)}</ul></section>;
 
   return (
-    <Sahifa sarlavha={t('Fakturalar')} tavsif={t('Fakturalarni sun‘iy intellekt orqali o‘qish va skladga avto-kirim qilish (PDF / Didox)')}
-      amallar={<button type="button" className="fz-btn fz-btn--primary" onClick={() => setModalOchiq(true)}><FileUp /> {t('Faktura yuklash (AI)')}</button>}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-        {xato && <div role="alert" className="fz-note fz-note--danger"><AlertCircle /><span>{xato}</span></div>}
+    <Sahifa sarlavha={t('Fakturalar')} amallar={yozadi ? <>
+      <button type="button" className="fz-btn min-h-[44px]" onClick={qolda}><Pencil />{t('Qo‘lda kiritish')}</button>
+      <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={oqilmoqda != null} onClick={() => fayl.current?.click()}><FileUp />{t('Fayldan o‘qish')}</button>
+      <DiskdanTanlashTugma accept=".pdf,image/png,image/jpeg" disabled={oqilmoqda != null} onFayllar={(f) => void faylniOqi(f)} />
+    </> : undefined}>
+      <input type="file" accept=".pdf,image/png,image/jpeg" className="hidden" ref={fayl} aria-label={t('Faktura fayli')} onChange={(e) => void faylniOqi(e.target.files)} />
+      <div className="flex flex-col gap-4">
+        {xato && <div role="alert" className="fz-note fz-note--danger flex-wrap"><span>{t('Fakturalarni o‘qib bo‘lmadi')}: {xato}</span><button type="button" className="fz-btn" onClick={() => void yukla()}>{t('Qayta urinish')}</button></div>}
+        {oqilmoqda && <p role="status" className="fz-note fz-note--info"><span>{t('AI o‘qimoqda: {nom}', { nom: oqilmoqda })}</span></p>}
+        {aiXato && <div role="alert" className="fz-note fz-note--danger flex-wrap"><span>{t('AI bu hujjatni o‘qiy olmadi')}: {aiXato}</span><button type="button" className="fz-btn fz-btn--primary" onClick={qolda}>{t('Qo‘lda kiritish')}</button></div>}
+        {!m && !xato && kid > 0 && <div className="skel h-32 rounded-lg" role="status" aria-label={t('Yuklanmoqda…')} />}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-3)' }}>
-          <Building2 size={18} style={{ color: 'var(--text-mute)' }} />
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ color: 'var(--text-dim)' }}>{t('Qaysi obyekt skladiga qabul qilinadi')}:</span>
-            <select className="input" style={{ height: 'var(--control-md)', padding: '0 8px', minWidth: 240 }} value={tanlanganObId || ''} onChange={e => setTanlanganObId(Number(e.target.value))}>
-              <ObyektOptionlari yordamchi obyektlar={obyektlar} />
-            </select>
-          </label>
-          <span style={{ flex: 1 }} />
-          <div role="group" aria-label={t('Holat bo‘yicha filtr')} style={{ display: 'flex', gap: 4 }}>
-            {FILTRLAR.map(([k, nom]) => <button key={k} type="button" aria-pressed={filtr === k} className={'fz-btn fz-btn--sm' + (filtr === k ? '' : ' fz-btn--ghost')} style={filtr === k ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' } : undefined} onClick={() => setFiltr(k)}>{nom}</button>)}
-          </div>
-        </div>
-
-        {yuklanmoqda && <p role="status" style={{ margin: 0, color: 'var(--text-dim)' }}>{t('Yuklanmoqda…')}</p>}
-
-        {fakturalar.length > 0 && (
-          <section className="fz-card" aria-label={t('Fakturalar ko‘rsatkichlari')}>
-            <div className="fz-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <div className="fz-kpis">
-                <div className="fz-kpi"><span className="fz-kpi__label">{t('Jami fakturalar')}</span><span className="fz-kpi__value">{fakturalar.length}</span><span className="fz-kpi__sub">{t('summasi noma’lum: {n}', { n: summasizSoni })}</span></div>
-                <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--border-strong)' }} />{t('Jami summa')}</span><span className="fz-kpi__value"><FmtN val={jamiSumma} /></span><span className="fz-kpi__sub">{t('so‘m')}</span></div>
-                <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--warn)' }} />{t('Kutilmoqda (skladga kirim qilinmagan)')}</span><span className="fz-kpi__value"><FmtN val={kutilSumma} /></span><span className="fz-kpi__sub">{t('{n} ta faktura', { n: kutil.length })}</span></div>
-                <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--ok)' }} />{t('Qabul qilingan')}</span><span className="fz-kpi__value"><FmtN val={qabulSumma} /></span><span className="fz-kpi__sub">{t('{n} ta faktura', { n: qabul.length })}</span></div>
-              </div>
-              <div>
-                <div className="fz-panel__h" style={{ marginBottom: 6 }}><span>{t('Qabul qilingan va kutilayotgan ulushi')}</span><span>{jamiSumma > 0 ? `${Math.round((qabulSumma / jamiSumma) * 100)}%` : '—'}</span></div>
-                <div className="fz-split" role="img" aria-label={t('Qabul qilingan va kutilayotgan fakturalar ulushi')}>
-                  <i style={{ width: `${jamiSumma > 0 ? (qabulSumma / jamiSumma) * 100 : 0}%`, background: 'var(--ok)' }} />
-                  <i style={{ width: `${jamiSumma > 0 ? (kutilSumma / jamiSumma) * 100 : 0}%`, background: 'var(--warn)' }} />
-                </div>
-              </div>
-              <div>
-                <div className="fz-panel__h" style={{ marginBottom: 6 }}><span>{t('Kontragentlar bo‘yicha (eng katta 5)')}</span></div>
-                <div className="fz-bars">
-                  {kontragentlar.map(([nom, v]) => (
-                    <div key={nom} className="fz-bars__q"><span title={nom}>{nom}</span><b><FmtN val={v} /></b><i style={{ ['--w' as string]: `${(v / maxK) * 100}%` }} /></div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 'var(--space-4)' }}>
-          {korinadi.map((f, i) => {
-            const qabulQilingan = f.holat === 'tasdiqlangan';
-            const sm = summaOl(f);
-            return (
-              <article key={i} className="fz-card" style={{ position: 'relative' }}>
-                <div className="fz-card__head">
-                  <h2 className="fz-card__title">№ {f.raqam}</h2>
-                  <span className={'fz-stamp ' + (qabulQilingan ? 'fz-stamp--ok' : 'fz-stamp--warn')}>{qabulQilingan ? <><CheckCircle2 size={12} /> {t('Qabul qilingan')}</> : t('Yangi')}</span>
-                </div>
-                <div className="fz-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                  <div className="fz-doc__meta" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 12px' }}>
-                    <span>{t('Sana')}: <b>{f.sana || '—'}</b></span>
-                    <span>{t('INN')}: <b className="font-mono">{f.inn || '—'}</b></span>
-                    <span style={{ gridColumn: '1 / -1' }}>{t('Kontragent')}: <b>{f.kontragent || '—'}</b></span>
-                  </div>
-                  <div className="fz-kpi"><span className="fz-kpi__label">{t('Summa')}</span><span className="fz-kpi__value">{sm == null ? '—' : <><FmtN val={sm} /> <small style={{ fontSize: 12, color: 'var(--text-mute)' }}>{t('so‘m')}</small></>}</span></div>
-                  <div className="fz-table-wrap" style={{ maxHeight: 150 }}>
-                    {f.items && f.items.length > 0 ? (
-                      <table className="fz-table"><thead><tr><th>{t('Tovar')}</th><th style={{ textAlign: 'right' }}>{t('Miqdor')}</th></tr></thead>
-                        <tbody>{f.items.map((item: any, idx: number) => (
-                          <tr key={idx}><td title={item.nomi} style={{ maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.nomi}</td>
-                            <td className="fz-c-num">{item.miqdori || item.obyomi || '—'} {item.birligi}</td></tr>
-                        ))}</tbody></table>
-                    ) : <p style={{ margin: 8, color: 'var(--text-mute)' }}>{t('Tovarlar ro‘yxati kelmagan')}</p>}
-                  </div>
-                  {f.holat === 'yangi' && (
-                    <button type="button" onClick={() => skladgaQabulQil(f)} disabled={yuklanmoqda} className="fz-btn fz-btn--primary" style={{ width: '100%' }}>
-                      <PackagePlus /> {t('Skladga kirim qilish')}
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-          {korinadi.length === 0 && !yuklanmoqda && (
-            <div className="fz-note fz-note--info" style={{ gridColumn: '1 / -1' }}><span>{t('Hozircha fakturalar yo‘q. EHF (PDF) fayllarni yuklang.')}</span></div>
-          )}
-        </div>
-
-        {modalOchiq && (
-          <div role="dialog" aria-modal="true" aria-label={t('AI orqali PDF o‘qish')} style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'color-mix(in srgb, var(--bg) 70%, transparent)' }}>
-            <div className="fz-card" style={{ width: '100%', maxWidth: 760, maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: 'var(--shadow-pop)' }}>
-              <div className="fz-card__head">
-                <h2 className="fz-card__title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><FileUp size={18} />{t('AI orqali PDF o‘qish')}</h2>
-                <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon" aria-label={t('Yopish')} onClick={() => setModalOchiq(false)}><X /></button>
-              </div>
-              <div className="fz-card__body" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-                {!yangiFaktura ? (
-                  <div style={{ border: '2px dashed var(--border-strong)', borderRadius: 'var(--radius-md)', padding: 40, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center', cursor: 'pointer' }} onClick={() => !isParsing && fileInputRef.current?.click()}>
-                    <input type="file" accept=".pdf, image/png, image/jpeg, image/jpg" className="hidden" ref={fileInputRef} onChange={handleFileUpload} /><DiskdanTanlashTugma accept=".pdf,image/png,image/jpeg" disabled={isParsing} onFayllar={(f) => handleFileUpload({ target: { files: f } })} />
-                    <FileUp size={32} style={{ color: 'var(--accent-text)' }} />
-                    <div><h3 style={{ margin: 0, font: '600 15px/22px var(--font-display)' }}>{t('PDF hujjat tanlang')}</h3>
-                      <p style={{ margin: 0, color: 'var(--text-dim)' }}>{t('Faktura PDF faylini yuklang, AI o‘zi o‘qiydi')}</p></div>
-                    <button type="button" disabled={isParsing} className="fz-btn fz-btn--primary">{isParsing ? t('O‘qilmoqda…') : t('Fayl tanlash')}</button>
-                    {parsingStatus && <div role="status" style={{ color: 'var(--accent-text)' }}>{parsingStatus}</div>}
-                  </div>
-                ) : (
-                  <>
-                    <div className="fz-panel" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                      <div className="fz-kpi"><span className="fz-kpi__label">{t('Faktura №')}</span><b>{yangiFaktura.raqam}</b></div>
-                      <div className="fz-kpi"><span className="fz-kpi__label">{t('Sana')}</span><b>{yangiFaktura.sana}</b></div>
-                      <div className="fz-kpi" style={{ gridColumn: '1 / -1' }}><span className="fz-kpi__label">{t('Kontragent')}</span><b>{yangiFaktura.kontragent}</b></div>
-                      <div className="fz-kpi"><span className="fz-kpi__label">{t('INN')}</span><b className="font-mono">{yangiFaktura.inn || '—'}</b></div>
-                      <div className="fz-kpi"><span className="fz-kpi__label">{t('Jami summa')}</span><b>{summaOl(yangiFaktura) == null ? '—' : <><FmtN val={summaOl(yangiFaktura)} /> {t('so‘m')}</>}</b></div>
-                    </div>
-                    <div>
-                      <h3 className="fz-panel__h" style={{ marginBottom: 8 }}>{t('O‘qilgan tovarlar')} ({yangiFaktura.items?.length})</h3>
-                      <div style={{ maxHeight: '30vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {yangiFaktura.items?.map((it, idx) => (
-                          <div key={invoiceRowKey(it)} className="fz-panel" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '6px 10px' }}>
-                            <RowOrderControls disabled={yuklanmoqda} index={idx} count={yangiFaktura.items?.length ?? 0} label={it.nomi} onMove={to=>setYangiFaktura(current=>current ? {...current, items:moveRow(current.items ?? [],idx,to)} : current)} />
-                            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }} title={it.nomi}>{it.nomi}</span>
-                            <span className="fz-chip font-mono">{it.miqdori} {it.birligi} × {it.narxi == null ? '—' : it.narxi.toLocaleString('ru-RU')}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-                      <button type="button" className="fz-btn" onClick={() => setYangiFaktura(null)}>{t('Bekor qilish')}</button>
-                      <button type="button" className="fz-btn fz-btn--primary" onClick={handleYangiFakturaSaqlash} disabled={yuklanmoqda}><Save /> {t('Tizimga saqlash')}</button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        {m && korinish && <section className="fz-panel" aria-label={korinish.rasm.nom}>
+          <p className="text-[20px] font-semibold leading-snug" data-testid="faktura-xulosa">{korinish.bosh}</p>
+          {m.length > 0 && <><UlushTasma m={korinish.rasm} /><Izohlar qismlar={korinish.rasm.qismlar} nomalumBor={korinish.rasm.nomalumBor} /></>}
+          {m.length === 0 && <p className="text-[13px] text-text-dim">{t('PDF yoki rasmni yuklang: AI o‘qiydi, siz tekshirasiz. Fayl bo‘lmasa qo‘lda kiriting.')}</p>}
+        </section>}
+        {m && m.length > 5 && <input type="search" className="input h-11 w-full px-3 text-[14px] sm:w-80" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Yetkazib beruvchi, raqam yoki STIR')} aria-label={t('Faktura qidirish')} />}
+        {korinish && royxat(t('Omborga kirmagan'), mos(korinish.kutmoqda))}
+        {korinish && royxat(t('Tovarlari yozilmagan'), mos(korinish.tovarsiz))}
+        {korinish && royxat(t('Qabul qilingan'), mos(korinish.qabul))}
+        {m && m.length > 0 && korinish && q && [korinish.kutmoqda, korinish.tovarsiz, korinish.qabul].every((xs) => mos(xs).length === 0) && <p className="text-[13px] text-text-dim">{t('Bunday faktura topilmadi.')}</p>}
       </div>
+      {forma && m && <FakturaForma kompaniyaId={kid} boshlangich={forma.shakl} aidan={forma.aidan} mavjud={m} yop={() => setForma(null)} saqlandi={() => void yukla()} />}
     </Sahifa>
+  );
+}
+
+/** Tovar qaysi obyektga kelgani so'raladi (birinchi obyekt o'zi tanlanib qolmaydi; obyekt bitta bo'lsa — o'sha). */
+function Qabul({ f, obyektlar, omborga, tayyor }: { f: T2Faktura & { id: number }; obyektlar: T2Obyekt[]; omborga: boolean; tayyor: () => void }) {
+  const [obyekt, setObyekt] = useState<number | null>(null);
+  const [band, setBand] = useState(false);
+  /* Kirim yarmida uzilgan bo'lsa obyekt almashmaydi: qolgan tovar ham o'sha obyektga yoziladi. */
+  const [qulf, setQulf] = useState(false);
+  const tanlangan = obyekt ?? (obyektlar.length === 1 ? obyektlar[0].id : null);
+  const chala = (f.items ?? []).some((x: { miqdori?: unknown; obyomi?: unknown; birligi?: string }) => !(miqdor(x) > 0) || !x.birligi);
+  if (!omborga) return <p className="text-[13px] text-text-dim">{t('Omborga qabulni omborchi yoki rahbar yozadi: sizda ombor huquqi yo‘q.')}</p>;
+  if (chala) return <p className="text-[13px] text-text-dim">{t('Tovar nomi, birligi yoki miqdori yozilmagan: omborga qabul qilib bo‘lmaydi.')}</p>;
+  const qabul = async () => {
+    if (tanlangan == null || band) return;
+    setBand(true);
+    const r = await omborgaQabul(f, tanlangan, bugunToshkent());
+    setBand(false); if (!r.ok) setQulf(true);
+    toast(r.ok ? t('Omborga qabul qilindi') : `${r.error}. ${t('Qayta bossangiz, yozilganlari takrorlanmaydi.')}`, r.ok ? 'ok' : 'danger', undefined, r.ok ? undefined : 8000);
+    if (r.ok) tayyor();
+  };
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="min-w-0 grow basis-full text-[12.5px] sm:basis-0 text-text-dim">{t('Tovar qaysi obyektga keldi?')}
+        <select className="input mt-1 h-11 w-full px-2 text-[14px]" disabled={band || qulf} value={tanlangan ?? ''} onChange={(e) => setObyekt(e.target.value ? Number(e.target.value) : null)}><option value="">{t('— tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
+      <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={tanlangan == null || band} onClick={() => void qabul()}><PackagePlus />{band ? t('Yozilmoqda…') : t('Omborga qabul qilish')}</button>
+    </div>
   );
 }

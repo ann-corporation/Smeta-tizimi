@@ -162,8 +162,9 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
   const kontekstObyekt = bosh?.faolObyekt ?? (Number(params.get('obyekt')) || null);
 
   if (holat === 'yuklanmoqda') return <div className="p-6 text-sm text-text-dim">{t('Yuklanmoqda…')}</div>;
-  if (holat === 'yopiq') return <div className="p-6 text-sm text-text-dim">{t('Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.')}</div>;
-  if (holat === 'xato') {
+  /* Bosh sahifada suhbat ishlamasa ham obyektlar, Kutilmoqda va ish tugmalari ochiq qoladi: faqat suhbat qismi xabar beradi. */
+  if (holat === 'yopiq' && !bosh) return <div className="p-6 text-sm text-text-dim">{t('Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.')}</div>;
+  if (holat === 'xato' && !bosh) {
     return (
       <div className="p-6 text-sm">
         {t('Suhbatlarni yuklab bo‘lmadi.')}{' '}
@@ -192,6 +193,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
           <input className="w-full !border-0 !bg-transparent !px-1 text-sm !shadow-none outline-none" placeholder={t('Qidirish')} value={qidiruv} onChange={e => setQidiruv(e.target.value)} />
         </label>}
         {bosh?.tepa ?? tepa}
+        {bosh && holat === 'xato' && <div className="px-3 py-2 text-[13px] text-text-dim" role="status" data-testid="bosh-suhbat-xato">{t('Suhbatlarni yuklab bo‘lmadi.')}{' '}<button type="button" className="text-[var(--accent-text)] underline" onClick={() => void royxatYukla()}>{t('Qayta urinish')}</button></div>}
         {bosh && boshChiplar.length > 1 && (
           <div className="flex gap-2 overflow-x-auto px-3 py-2" role="tablist" aria-label={t('Ro‘yxat turi')} data-testid="bosh-chiplar">
             {boshChiplar.map(c => (
@@ -211,7 +213,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
         {bosh ? (
           <ul className="flex-1 overflow-y-auto" data-testid="bosh-royxat">
             {arxivQatori}
-            {aralash.length === 0 && daraxt.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
+            {aralash.length === 0 && daraxt.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 && holat === 'tayyor' ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
             {(() => { const qatorChiz = (q: AralashQator<{ id: string; vaqt: number; nom: string; e: RoyxatElement }>) => {
               const pinli = bosh.pinlar.includes(q.kalit);
               const pinTugma = (

@@ -28,11 +28,14 @@ const TABLAR: Array<[Tab, string]> = [
 ];
 const OY_KERAK: ReadonlySet<Tab> = new Set(['tabel', 'kalendar', 'tuzatma', 'panel', 'oylik']);
 const KPI_KERAK: ReadonlySet<Tab> = new Set(['panel', 'oylik']);
+/** Ish haqi hisobi — buxgalteriya ishi (payroll.read). Kadrlar bo'limida bu tablar rad javobi bilan ochilmaydi. */
+export const ishHaqiKorinadi = (permissions: readonly string[] | null | undefined): boolean => !permissions || permissions.includes('payroll.read');
 const RUXSAT_YOQ = /PERMISSION_DENIED|42501|403|ruxsat/i;
 
 export default function Hr() {
-  const { joriy } = useKompaniya();
+  const { joriy, superadmin } = useKompaniya();
   const kid = joriy?.id ?? null;
+  const maoshKorinadi = !!superadmin || ishHaqiKorinadi(joriy?.permissions);
   const [qs, setQs] = useSearchParams();
   const [tanlangan, setTanlangan] = useState<Tab | null>(() => (qs.get('tab') === 'men' ? 'men' : qs.get('tab') === 'mehnat' ? 'mehnat' : null));
   /* Bildirishnoma havolasi: ?tab=mehnat&bolim=guvohnoma — Mehnat muhofazasining kerakli bo'limi ochiladi. */
@@ -58,7 +61,7 @@ export default function Hr() {
   /* AI sahifa konteksti: bo'lim (tab), oy; «ish haqi qoralamada» belgisi — faqat yuklangan KPI javobidan (maosh summasi yuborilmaydi). */
   useSahifaKontekst(sahifaHolati({ kalit: 'hr', kompaniyaId: kid, davr: OY_KERAK.has(tab) ? oy : null, filtr: { tab },
     belgilar: { oylik_ochiq: !!kpi.data?.saqlangan?.some((s) => s.holat === 'qoralama') } }));
-  const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ['mehnat', 'Mehnat muhofazasi']] : [['men', 'Mening oyligim va KPI'], ...TABLAR];
+  const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ['mehnat', 'Mehnat muhofazasi']] : [['men', 'Mening oyligim va KPI'], ...TABLAR.filter(([k]) => maoshKorinadi || !KPI_KERAK.has(k))];
 
   return (
     <Sahifa sarlavha={t('Kadrlar, KPI va ish haqi')} tavsif={t('Xodim kartasi, F2 bo‘yicha KPI, jarima/bonus, ish kalendari, tabel va oylik ish haqi qoralamasi.')}>
@@ -71,6 +74,7 @@ export default function Hr() {
           {OY_KERAK.has(tab) && <div className="ml-auto"><OyTanlov oy={oy} onChange={setOy} /></div>}
         </div>
 
+        {!maoshKorinadi && !faqatMen && tab === 'tabel' && <p className="text-[13px] text-text-dim" data-testid="hr-tabel-keyin">{t('Tabel tasdiqlangach, ish haqini buxgalter hisoblaydi. Sizdan boshqa hech narsa kerak emas.')}</p>}
         {kid == null && <div className="text-text-dim">{t('Kompaniya tanlanmagan.')}</div>}
         <XatoQutisi xato={xato} />
 
@@ -81,7 +85,7 @@ export default function Hr() {
         {kid != null && xod.data && tab === 'sozlama' && <HrSozlamaTab key={`${xod.data.sozlama?.versiya ?? 0}-${qoida.data?.kpi_pulga_tasir ? 1 : 0}`} kid={kid} d={xod.data} qayta={xod.qayta} qoida={qoida.data} qoidaQayta={qoida.qayta} />}
         {kid != null && xod.data && oyD.data && tab === 'tabel' && <HrTabel key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
         {kid != null && xod.data && oyD.data && tab === 'kalendar' && <HrKalendar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
-        {kid != null && xod.data && oyD.data && tab === 'tuzatma' && <HrTuzatmalar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
+        {kid != null && xod.data && oyD.data && tab === 'tuzatma' && <HrTuzatmalar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} tasdiqlaydi={!!superadmin || !joriy?.permissions || joriy.permissions.includes('payroll.write')} />}
         {kid != null && kpi.data && tab === 'panel' && <HrPanel kpi={kpi.data} />}
         {kid != null && kpi.data && tab === 'oylik' && <HrIshHaqi kid={kid} oy={oy} kompaniyaNom={kompaniyaNom} kpi={kpi.data} qayta={qaytaHammasi} />}
         {(xod.yuk || oyD.yuk || kpi.yuk) && <div className="text-[12px] text-text-mute" aria-live="polite">{t('Yuklanmoqda…')}</div>}
