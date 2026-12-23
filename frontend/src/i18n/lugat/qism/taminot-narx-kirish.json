@@ -1,0 +1,94 @@
+{
+ "Taklif sababi": {
+  "ru": "Причина предложения",
+  "en": "Why suggested"
+ },
+ "yozuvi boshqacha": {
+  "ru": "написано иначе",
+  "en": "written differently"
+ },
+ "standart raqami yozilishi boshqa": {
+  "ru": "номер стандарта записан иначе",
+  "en": "standard number written differently"
+ },
+ "qisqartirib yozilgan": {
+  "ru": "написано сокращённо",
+  "en": "abbreviated"
+ },
+ "o‘xshash so‘zlar": {
+  "ru": "похожие слова",
+  "en": "similar words"
+ },
+ "manbaning o‘zida yozilgan": {
+  "ru": "указано в самом источнике",
+  "en": "stated in the source"
+ },
+ "yuqorida tanlangan": {
+  "ru": "выбрано выше",
+  "en": "chosen above"
+ },
+ "oldingi «{x}» manbasidan": {
+  "ru": "из прежнего источника «{x}»",
+  "en": "from the earlier source “{x}”"
+ },
+ "manbada yozilmagan": {
+  "ru": "в источнике не указано",
+  "en": "not stated in the source"
+ },
+ "3 oy ichida mos": {
+  "ru": "Совпало в пределах 3 месяцев",
+  "en": "Matched within 3 months"
+ },
+ "Ikki xil narx (noaniq)": {
+  "ru": "Две разные цены (неясно)",
+  "en": "Two different prices (ambiguous)"
+ },
+ "{n} ta nom jufti saqlandi": {
+  "ru": "Сохранено пар названий: {n}",
+  "en": "{n} name pairs saved"
+ },
+ "Juftlarni saqlash": {
+  "ru": "Сохранить пары",
+  "en": "Save pairs"
+ },
+ "Har kirim bo‘yicha hisobot: hujjat raqami, sana va miqdor solishtiriladi, 3 oydan uzoq faktura olinmaydi.": {
+  "ru": "Отчёт по каждому приходу: сравниваются номер документа, дата и количество; счёт дальше 3 месяцев не берётся.",
+  "en": "Per-receipt report: document number, date and quantity are compared; invoices more than 3 months away are not used."
+ },
+ "Material bo‘yicha narx ro‘yxati: nom, birlik va sana solishtiriladi.": {
+  "ru": "Список цен по материалам: сравниваются название, единица и дата.",
+  "en": "Price list by material: name, unit and date are compared."
+ },
+ "Topilmaganlardan {n} tasida taklif bor: tasdiqlasangiz narx oladi.": {
+  "ru": "Из ненайденных для {n} есть предложение: после подтверждения они получат цену.",
+  "en": "{n} of the not-found receipts have a suggestion: confirm it and they get a price."
+ },
+ "Hisobotdagi narxlar": {
+  "ru": "Цены в отчёте",
+  "en": "Prices in the report"
+ },
+ "Nom juftlarini saqlash serverda hali yoqilmagan.": {
+  "ru": "Сохранение пар названий на сервере ещё не включено.",
+  "en": "Saving name pairs is not enabled on the server yet."
+ },
+ "{n} ta kirimda narx yo‘q. Sababi:": {
+  "ru": "Приходов без цены: {n}. Причины:",
+  "en": "{n} receipts have no price. Reasons:"
+ },
+ "shu nom bo‘yicha tizimda narx yo‘q (1C dagi nomi boshqacha bo‘lishi mumkin)": {
+  "ru": "в системе нет цены с таким названием (в 1С оно может называться иначе)",
+  "en": "no price under this name in the system (1C may name it differently)"
+ },
+ "narx bor, lekin kirimdan 3 oydan uzoq": {
+  "ru": "цена есть, но дальше 3 месяцев от прихода",
+  "en": "a price exists but more than 3 months from the receipt"
+ },
+ "3 oy ichida narx bor, lekin kirimga yozilmagan (ta’minotchi boshqa yoki ikki xil narx)": {
+  "ru": "цена в пределах 3 месяцев есть, но в приход не записана (другой поставщик или две разные цены)",
+  "en": "a price within 3 months exists but is not written (different supplier or two prices)"
+ },
+ "kirimda nom yoki birlik yozilmagan": {
+  "ru": "в приходе не указано название или единица",
+  "en": "the receipt has no name or unit"
+ }
+}
