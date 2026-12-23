@@ -60,7 +60,7 @@ private sealed interface Entry {
     data class Done(val text: String, val ok: Boolean) : Entry
 }
 
-private enum class OTab(val title: String) { Cmd("Kirim / chiqim"), Stock("Qoldiq"), Report("Hisobot"), Objects("Obyektlarda") }
+private enum class OTab(val title: String) { Cmd("Kirim / chiqim"), Receipts("Kirimlar"), Stock("Qoldiq"),Report("Hisobot"), Objects("Obyektlarda") }
 
 /** Ombor: voice-free typed commands (kirim / chiqim with the server's preview-confirm flow), stock on any date, period report, object stock. */
 @Composable
@@ -86,6 +86,7 @@ fun OmborScreen(c: Ctx) {
             tab == OTab.Objects -> OmborObjects(c)
             w == null -> QHint("Bu kompaniyada markaziy ombor topilmadi (yoki ruxsat yo'q)")
             tab == OTab.Cmd -> OmborCommands(c, w)
+            tab == OTab.Receipts -> OmborKirimlar(c, w)
             tab == OTab.Stock -> OmborStock(c, w)
             else -> OmborReport(c, w)
         }

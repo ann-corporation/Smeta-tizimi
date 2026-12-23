@@ -231,7 +231,13 @@ object DemoSuhbat {
                 if (chatlar.none { it.id == id }) chatlar += Chat(id, "guruh", s(b, "nom"), null, mutableListOf(), 0)
                 ok(json.encodeToJsonElement(SuhbatInfoJavob.serializer(), SuhbatInfoJavob(SuhbatInfo(id, "guruh", s(b, "nom")))))
             }
-            "sozlama" -> ok(json.encodeToJsonElement(SozlamaJavob.serializer(), SozlamaJavob(sozlama.toMap(), emptyList(), listOf(profillar.getValue("2"), profillar.getValue("3")))))
+            "sozlama" -> ok(json.encodeToJsonElement(SozlamaJavob.serializer(), SozlamaJavob(sozlama.toMap(), bloklar.mapNotNull { profillar[it.toString()] }, kontaktlar.mapNotNull { profillar[it.toString()] })))
+            "blok", "kontakt" -> {
+                val id = s(b, "id")?.toLongOrNull() ?: return SuhbatNatija.Xato("TALAB_NOTOGRI", 400)
+                val set = if (s(b, "amal") == "blok") bloklar else kontaktlar
+                if (s(b, "yoq") == "true") set += id else set -= id
+                ok(JsonObject(emptyMap()))
+            }
             "sozlama_yoz" -> {
                 (b["sozlama"] as? JsonObject)?.forEach { (k, v) -> runCatching { sozlama[k] = json.decodeFromJsonElement(SuhbatQoida.serializer(), v) } }
                 ok(JsonObject(emptyMap()))
@@ -239,6 +245,8 @@ object DemoSuhbat {
             else -> SuhbatNatija.Xato("TALAB_NOTOGRI", 400)
         }
     }
+    private val kontaktlar = mutableSetOf(2L, 3L)
+    private val bloklar = mutableSetOf<Long>()
     private val sozlama = SuhbatMaxfiylik.QATORLAR.associate { it.kalit to SuhbatQoida(if (it.kalit == "yozish" || it.kalit == "guruh") "kontakt" else "hamma") }.toMutableMap()
 
     /** [oflayn] = the demo's offline switch: then every call is a network error (the offline state can be seen without a real network). */
@@ -308,7 +316,29 @@ fun ChatOynaNativ(sv: Services, chatId: String, nom: String, royxat: SuhbatHolat
             if (o != null) scope.launch { (klient.tarix(chatId, o) as? SuhbatNatija.Tayyor)?.let { h = SuhbatOynaMantiq.tarixKeldi(h, it.qiymat, eski = true) } }
         },
         onQayta = { kid -> if (onlayn) h.kutilayotgan.firstOrNull { it.klientId == kid }?.let { k -> h = SuhbatOynaMantiq.qayta(h, kid); yubor(k) } },
+        amallar = element?.hamroh?.takeIf { !guruh }?.let { id -> { KontaktAmallar(klient, id, onlayn) } },
     )
+}
+
+/** «Kontaktga qo'shish» / «Bloklash» in a 1:1 chat (the server's kontakt / blok actions). Nothing is shown until the server said the current state. */
+@Composable
+private fun KontaktAmallar(klient: SuhbatXabarKlient, id: Long, onlayn: Boolean) {
+    val scope = rememberCoroutineScope()
+    var s by remember(id) { mutableStateOf<SozlamaJavob?>(null) }
+    var qayta by remember(id) { mutableIntStateOf(0) }
+    var band by remember(id) { mutableStateOf(false) }
+    var xato by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id, qayta, onlayn) { (klient.sozlama() as? SuhbatNatija.Tayyor)?.let { s = it.qiymat } }
+    val v = s ?: return
+    val kontakt = v.kontaktlar.any { it.id == id }
+    val blok = v.bloklangan.any { it.id == id }
+    fun bajar(amal: suspend () -> SuhbatNatija<Unit>) {
+        band = true; xato = false
+        scope.launch { if (amal() is SuhbatNatija.Tayyor) qayta++ else xato = true; band = false }
+    }
+    if (xato) Text(st("Amal bajarilmadi."), style = Q.type.bodySmall, color = Q.colors.danger)
+    QButton(if (kontakt) st("Kontaktdan olib tashlash") else st("Kontaktga qo'shish"), { bajar { klient.kontakt(id, !kontakt) } }, kind = QButtonKind.Ghost, enabled = onlayn && !band)
+    QButton(if (blok) st("Blokdan chiqarish") else st("Bloklash"), { bajar { klient.blok(id, !blok) } }, kind = if (blok) QButtonKind.Secondary else QButtonKind.Ghost, enabled = onlayn && !band)
 }
 
 private fun suhbatOynaMatn() = QSuhbatOynaMatn(
@@ -550,7 +580,7 @@ fun MaxfiylikNativ(sv: Services, onlayn: Boolean) {
                 if (v.bloklangan.isEmpty()) Text(st("Hech kim bloklanmagan."), style = Q.type.bodySmall, color = Q.colors.textDim)
                 v.bloklangan.forEach { p -> Text(p.ism + (p.username?.let { " @$it" } ?: ""), style = Q.type.bodyMedium, color = Q.colors.text) }
                 Box(Modifier.padding(top = 4.dp)) {
-                    Text(st("Kontakt va blokni boshqarish — suhbat oynasidan."), style = Q.type.bodySmall, color = Q.colors.textDim)
+                    Text(st("Kontakt va blokni boshqarish — shaxsiy suhbat oynasining yuqorisidan."),style = Q.type.bodySmall, color = Q.colors.textDim)
                 }
             }
         }

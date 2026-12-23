@@ -152,7 +152,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('jurnal_beton', 'ijro', 'Beton ishlari jurnali', 'Журнал бетонных работ', 'Concrete works journal'),
   y('jurnal_payvand', 'ijro', 'Payvandlash ishlari jurnali', 'Журнал сварочных работ', 'Welding journal'),
   y('jurnal_svay', 'ijro', 'Qoziq (svay) qoqish jurnali', 'Журнал погружения свай', 'Pile driving journal'),
-  y('jurnal_kirish_nazorat', 'ijro', 'Kirish nazorati jurnali', 'Журнал входного контроля', 'Incoming control journal'),
+  y('jurnal_kirish_nazorat', 'ijro', 'Kirish nazorati jurnali', 'Журнал входного контроля', 'Incoming control journal', 'kirish_nazorat_jurnal'),
   y('jurnal_muallif_nazorat', 'ijro', 'Muallif nazorati jurnali', 'Журнал авторского надзора', 'Author’s supervision journal'),
   y('jurnal_montaj', 'ijro', 'Konstruksiyalar montaji jurnali', 'Журнал монтажа конструкций', 'Erection journal'),
   y('jurnal_antikorroziya', 'ijro', 'Korroziyaga qarshi himoya jurnali', 'Журнал антикоррозионных работ', 'Anti-corrosion journal'),
@@ -160,6 +160,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('jurnal_betonlash_sovuq', 'ijro', 'Qishda betonlash jurnali', 'Журнал зимнего бетонирования', 'Winter concreting journal'),
   y('jurnal_maxsus_ish', 'ijro', 'Maxsus ishlar jurnali', 'Специальный журнал работ', 'Special works journal'),
   y('ijro_sxema', 'ijro', 'Ijro sxemasi (as-built)', 'Исполнительная схема (as-built)', 'As-built scheme'),
+  y('geodezik_akt', 'ijro', 'Geodezik akt (o‘qlar, reper, ijro s‘yomkasi)', 'Геодезический акт (оси, реперы, исполнительная съёмка)', 'Survey act (axes, benchmarks, as-built survey)'),
   y('ijro_geodeziya_sxema', 'ijro', 'Ijro geodezik sxema', 'Исполнительная геодезическая схема', 'As-built survey scheme'),
   y('ijro_razbivka', 'ijro', 'Razbivka (hajm taqsimoti)', 'Разбивка объёмов', 'Quantity breakdown'),
   y('ijro_reestr', 'ijro', 'Ijro hujjatlari reestri', 'Реестр исполнительной документации', 'Executive documents register'),
@@ -168,6 +169,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('bajarilmadi', 'ijro', 'Bajarilmadi ro‘yxati', 'Перечень невыполненных работ', 'Not-performed list'),
 
   /* ---- Sifat ---- */
+  y('sifat_sertifikat', 'sifat', 'Kirish nazorati sifat hujjati (sertifikat / pasport)', 'Документ о качестве входного контроля (сертификат / паспорт)', 'Incoming control quality document (certificate / passport)'),
   y('sertifikat_muvofiqlik', 'sifat', 'Muvofiqlik sertifikati', 'Сертификат соответствия', 'Certificate of conformity'),
   y('sifat_pasporti', 'sifat', 'Sifat pasporti', 'Паспорт качества', 'Quality passport'),
   y('texnik_pasport', 'sifat', 'Texnik pasport (uskuna, mahsulot)', 'Технический паспорт (оборудование, изделие)', 'Technical passport'),
@@ -230,7 +232,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   /* ---- Ta'minot va ombor ---- */
   y('zayavka', 'taminot', 'Material zayavkasi', 'Заявка на материалы', 'Material request'),
   y('taminot_buyurtma', 'taminot', 'Yetkazib berish buyurtmasi', 'Заказ поставщику', 'Purchase order', 'buyurtma'),
-  y('nakladnoy', 'taminot', 'Yuk xati (tovar-transport nakladnoy)', 'Товарно-транспортная накладная', 'Delivery waybill'),
+  y('nakladnoy', 'taminot', 'Yuk xati (tovar-transport nakladnoy)', 'Товарно-транспортная накладная', 'Delivery waybill', 'yuk_ttn'),
   y('tovar_nakladnoy', 'taminot', 'Tovar nakladnoyi', 'Товарная накладная', 'Goods invoice (waybill)'),
   y('kirim_order', 'taminot', 'Kirim orderi (omborga kirim)', 'Приходный ордер', 'Goods receipt note', 'm4'),
   y('chiqim_order', 'taminot', 'Chiqim orderi (ombordan chiqim)', 'Расходный ордер', 'Goods issue note', 'm11', 'm15'),
@@ -243,6 +245,11 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('ombor_qoralama', 'taminot', 'Ombor kirim qoralamasi', 'Черновик прихода на склад', 'Warehouse receipt draft'),
   y('gtd', 'taminot', 'Yuk bojxona deklaratsiyasi (GTD)', 'Грузовая таможенная декларация (ГТД)', 'Customs declaration'),
   y('taminot_sertifikat_toplam', 'taminot', 'Partiya hujjatlari to‘plami (sertifikat + nakladnoy)', 'Комплект документов партии', 'Batch document set'),
+  y('yuk_zayavka', 'taminot', 'Tashish zayavkasi', 'Заявка на перевозку груза', 'Cargo transport request'),
+  y('yuk_shartnoma', 'taminot', 'Tashish shartnomasi', 'Договор перевозки груза', 'Cargo carriage contract'),
+  y('yuk_ishonchnoma', 'taminot', 'Ishonchnoma (yukni olish)', 'Доверенность на получение ТМЦ', 'Power of attorney to receive goods'),
+  y('yuk_akt', 'taminot', 'Bajarilgan xizmat akti (tashish)', 'Акт оказанных услуг по перевозке', 'Transport services acceptance act'),
+  y('yuk_sverka', 'taminot', 'Reyslar sverkasi (davr)', 'Акт сверки рейсов', 'Trip reconciliation act'),
 
   /* ---- Moliya ---- */
   y('tolov_topshiriqnoma', 'moliya', 'To‘lov topshiriqnomasi', 'Платёжное поручение', 'Payment order'),
@@ -304,7 +311,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('kadastr_royxat', 'topshirish', 'Kadastr hujjati / mulk ro‘yxati', 'Кадастровый документ / регистрация', 'Cadastre / registration document'),
 
   /* ---- Texnika ---- */
-  y('putevoy', 'texnika', 'Yo‘l varag‘i', 'Путевой лист', 'Waybill (trip sheet)'),
+  y('putevoy', 'texnika', 'Yo‘l varag‘i', 'Путевой лист', 'Waybill (trip sheet)', 'yuk_putevoy'),
   y('raport', 'texnika', 'Mashina ish soati raporti', 'Рапорт машиниста (машино-часы)', 'Machine hours report'),
   y('gsm', 'texnika', 'Yoqilg‘i sarfi qaydnomasi', 'Ведомость расхода ГСМ', 'Fuel consumption sheet'),
   y('texnika_pasport', 'texnika', 'Texnika pasporti / ro‘yxatdan o‘tish', 'Паспорт / регистрация техники', 'Machinery passport / registration'),

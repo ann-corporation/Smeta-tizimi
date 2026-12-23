@@ -9,7 +9,7 @@ import { pul, qatorTozala, sahifala, son, summaJuft } from '../format';
 import { holatlarOl, kesimJami, obyektBormi, qatorlarOl, serverPaket, ustamaOl, type HolatRow, type QatorRow, type Ustama } from '../malumot';
 import { sozMuqobil } from '../qidiruv';
 import { obyektIdS, tool } from '../tool';
-import { bolimlarHolati, DARAJA, obyektSolishtir } from '../yagona-raqam';
+import { bolimlarHolati, DARAJA, farqSom, obyektSolishtir } from '../yagona-raqam';
 
 type T2QatorFE = Parameters<typeof jurnalQur>[0][number];
 const fe = (rows: QatorRow[]) => rows as unknown as T2QatorFE[];
@@ -37,6 +37,12 @@ function juftlar(b: BolimSumma | undefined, u: Ustama) {
   return { smeta: j(b.smeta), qoshimcha: b.qoshimcha ? j(b.qoshimcha) : null, f2: j(b.f2), fakt: j(b.fakt), qoldiq: j(b.qoldiq) };
 }
 
+/** Yadro paketi — juftlar() bilan bir xil shaklda; nds yadroning o'z QQS qiymati (qayta hisob yo'q). */
+function yadroJuft(y: NonNullable<Awaited<ReturnType<typeof serverPaket>>>) {
+  const nds = farqSom(y.qqs_bilan, y.ustamali);
+  return { ustamasiz: y.ustamasiz, ustamali: y.ustamali, nds, matn: `${pul(y.ustamasiz) ?? '—'} / ustamali ${pul(y.ustamali) ?? '—'}${nds != null ? ` (+NDS ${pul(nds)})` : ''}` };
+}
+
 /** obyekt_holat umumiy statement_timeout (26 000 qatorli obyektda qator+holat+yadro+nakopitelniy 12-25 s). */
 const OBYEKT_HOLAT_TIMEOUT_MS = 30_000;
 
@@ -45,7 +51,7 @@ export const obyektHolat = tool({
   tavsif: 'Obyekt holati bo\'lim (rz) daraxti bo\'yicha: smeta / fakt / F2 / qoldiq / almashtirilgan — har biri ustamasiz va ustamali (ИТОГО-4, NDS siz; NDS alohida), '
     + 'bajarilish ulushi, ish soni. Manba: t2_qator + t2_qator_holat (frontend bolimSummalari/jurnalQur bilan bir xil) va Nakopitelniy jami (t2_nakopitelniy_v2) solishtirish uchun. '
     + '`daraja` — ildiz/`bolim_id` dan necha daraja pastgacha (standart 1; 0 — bo\'limlar so\'ralmagan, `bolimlar_holati` da yoziladi). '
-    + 'RASMIY obyekt jami — `yadro_jami` (_t2_summa_paket_v1); `jami` — bo\'lim daraxti ko\'rinishi; ikkalasi `solishtirish` da tiyingacha taqqoslanadi (farq va sababi).',
+    + 'Obyekt jami smeta/F2/fakt — BITTA raqam: `jami` va `yadro_jami` bir manbadan (_t2_summa_paket_v1, har akt o\'z podvali bilan). Bo\'lim daraxti yig\'indisi (obyektning bitta podvali) — `daraxt_jami`, faqat `solishtirish` uchun (farq va sababi).',
   kirish: {
     obyekt_id: obyektIdS, daraja: z.number().int().min(0).max(10).optional(), bolim_id: z.number().int().positive().optional(),
     nakopitelniy: z.boolean().optional().describe('false — Nakopitelniy jami o\'qilmaydi (katta obyektda eng og\'ir qism: 4–11 s)'),
@@ -101,14 +107,19 @@ export const obyektHolat = tool({
     const ildizB = ildiz != null ? bolimlar.find((b) => b.id === ildiz) : null;
     if (ildiz != null && !ildizB) throw new Error(`Bo'lim #${ildiz} bu obyektda topilmadi (rz bo'lishi kerak).`);
     const ildizJuft = juftlar(sum.get(ildizKalit), u);
+    // Bitta savol — bitta raqam: butun obyekt smeta/F2/fakt jami YADRODAN. Daraxt F-2 ga obyektning bitta podvalini qo'llaydi, yadro esa har aktning
+    // o'z podvalini — ustamali jami farq qilardi. Yadro o'qilmasa daraxt qoladi (manbasi yoziladi). Bo'lim so'ralsa yadro kesimi yo'q — daraxt.
+    const yadrodan = ildiz == null ? (['smeta', 'f2', 'fakt'] as const).filter((k) => yadro[k] != null) : [];
+    const rasmiyJuft = Object.fromEntries(yadrodan.map((k) => [k, yadroJuft(yadro[k]!)]));
     // R-04: F-2 bor, fakt summasi noma'lum barg qatorlar — «fakt − F-2» ularda noma'lum (0 deb ayirilmaydi).
     const faktNomalum = states.filter((s) => ['rs', 'mat', 'ob'].includes(s.tur ?? '') && s.fakt_summa == null && s.f2_summa != null).length;
     return {
       obyekt: ob, ustama: u.holat === 'tayyor' ? (u.izoh ?? 'standart kaskad') : u.izoh,
       qatorlar_soni: rows.length,
-      [ildiz != null ? 'bolim' : 'jami']: { ...(ildizB ? { id: ildizB.id, nom: ildizB.nom, ulush: ildizB.ulush } : {}), ...ildizJuft, almashtirilgan: almJuft(ildizKalit),
-        manba: 'daraxt: bolimSummalari (t2_qator_holat, faol smeta) — bo\'limlarga bo\'lish ko\'rinishi; rasmiy jami — yadro_jami',
+      [ildiz != null ? 'bolim' : 'jami']: { ...(ildizB ? { id: ildizB.id, nom: ildizB.nom, ulush: ildizB.ulush } : {}), ...ildizJuft, ...rasmiyJuft, almashtirilgan: almJuft(ildizKalit),
+        manba: yadrodan.length ? `yadro:_t2_summa_paket_v1 (${yadrodan.join(', ')}) — yadro_jami bilan bir xil; qolgan maydonlar — bo'lim daraxti (daraxt_jami)` : 'daraxt: bolimSummalari (t2_qator_holat, faol smeta) — yadro bu kesimni bermadi',
         qoldiq_izoh: 'qoldiq — daraxt: smeta − F-2 qator bo\'yicha (ustamasiz kesim); yadroda alohida qoldiq o\'lchovi yo\'q' },
+      ...(yadrodan.length ? { daraxt_jami: { smeta: ildizJuft?.smeta ?? null, f2: ildizJuft?.f2 ?? null, fakt: ildizJuft?.fakt ?? null, manba: 'daraxt: bolimSummalari, obyektning bitta podvali — bo\'limlar yig\'indisi; javob sifatida keltirilmaydi' } } : {}),
       bolimlar: tanlangan.map((b) => ({ ...b, ...juftlar(sum.get(b.id), u), almashtirilgan: almJuft(b.id) })),
       bolimlar_holati: bolimlarHolati(dar, tanlangan.length, bolimlar.filter((b) => b.id !== ildiz).length),
       yadro_jami: { ...yadro, manba: 'yadro:_t2_summa_paket_v1 (rasmiy; kesh va ekran jami shu)', darajalar: DARAJA },

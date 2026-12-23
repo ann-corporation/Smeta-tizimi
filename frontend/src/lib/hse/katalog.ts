@@ -7,7 +7,7 @@
  * korxona o'z me'yorlari (kasb bo'yicha) bilan almashtirishi mumkin — har berishda muddat o'zgartiriladi. `null` — «до износа» (sana yo'q).
  * Ish turi bo'yicha talab qilinadigan guvohnomalar va xavfsizlik choralari — tavsiya ro'yxati; naryadni beruvchi to'ldiradi va tahrirlaydi.
  */
-import type { TanlovElement, TanlovGuruh } from '../../umumiy/ui/TanlovQidiruv';
+import type { TanlovBandi as TanlovElement, TanlovGuruhi as TanlovGuruh, TanlovManba } from '../tanlov/manba';
 
 export type IshTuri =
   | 'balandlik' | 'olovli' | 'qazish' | 'yuk_kotarish' | 'yopiq_joy' | 'elektr' | 'lep_zona' | 'gaz_xavfli' | 'demontaj' | 'bosim_sinov' | 'boshqa';
@@ -224,3 +224,13 @@ export function talabOqi(s: string): { tur: string; minGuruh: number | null } {
   const g = n != null && /^\d$/.test(n) ? Number(n) : null;
   return { tur, minGuruh: g };
 }
+
+/** Yagona tanlov (umumiy/ui/Tanlov.tsx) uchun manba: qiymat doim reestr kodi (erkin matn yo'q). */
+const manba = (royxat: readonly TanlovElement[], guruhlar: readonly TanlovGuruh[]): TanlovManba => ({
+  royxat, guruhlar, kodHal: (q) => (q && royxat.some((x) => x.kod === q) ? q : null),
+});
+export const ISH_TURI_MANBA = manba(ISH_TURI_TANLOV, ISH_TURI_GURUH);
+export const GUVOHNOMA_MANBA = manba(GUVOHNOMA_TANLOV, GUVOHNOMA_GURUH);
+export const SIZ_MANBA = manba(SIZ_TANLOV, SIZ_GURUHLAR);
+export const HODISA_VID_MANBA = manba(HODISA_VID_TANLOV, HODISA_VID_GURUH);
+export const SABAB_MANBA = manba(SABAB_TANLOV, SABAB_GURUHLAR);

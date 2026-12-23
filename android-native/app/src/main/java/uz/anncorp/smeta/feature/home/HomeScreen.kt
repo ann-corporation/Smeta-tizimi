@@ -239,12 +239,14 @@ fun HomeScreen(
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.KUTILMOQDA -> kutOpen = true
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.FAKT -> onPickFakt()
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.FOTO -> onPickPhoto()
-                                    // Work journal: assembled by the site from facts, timesheet, trips, warehouse and AOSR; its daily notes have no server store yet -> site page in the app.
-                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.JURNAL -> vebOch(uz.anncorp.smeta.core.qobiq.QobiqIlova.biletYol("hujjat-aylanish"), SiteI18n.t(a.kalit, til))
+                                    // Work journal + «Qurilish maydoni» tabs (today, week plan, brigades, remarks): native over the site's own readers.
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.JURNAL -> onRoute("maydon?tab=jurnal")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.KIRIM -> qoy(qobiqBolimga(TAB_OMBOR))
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.ZAYAVKA -> onRoute("zayavka/new")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.AOSR -> onModule(NativeTarget.AOSR)
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.HSE -> onRoute("hse")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.HOLAT -> onRoute("maydon?tab=bugun")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.NARYAD -> onRoute("naryad")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.REYS -> onRoute("haydovchi")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.AI -> onJarvis()
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.BILDIRISH -> onNotifications()
@@ -262,14 +264,19 @@ fun HomeScreen(
             val klaviatura = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val nishonlar = mapOf("bosh" to push.oqilmagan)
             val tanla: (String) -> Unit = { id -> och(QobiqNishon.Bolim(id)) }
+            val skaner = uz.anncorp.qurai.ui.nav.QMarkaz(uz.anncorp.qurai.ui.icons.QIcons.Camera, androidx.compose.ui.res.stringResource(uz.anncorp.smeta.R.string.skan_tugma)) { onRoute("skaner") }
             if (Q.layout.wide) {
                 // Keng ekran (planshet): chap rels — reestrning hamma bo'limi (Kompaniya bilan), sayt va Windows'dagidek.
                 val rels = remember(state.selected, til) { qobiqRail(state.selected, til) }
                 val past = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
                 QQobiqShell(rels, selected = qobiqFaolBolim(holat), onSelect = tanla, bottomItems = past, modifier = Modifier.navigationBarsPadding(), showBar = !klaviatura, badges = nishonlar) { content() }
+                // Planshetda pastki tabbar yo'q: skaner tugmasi pastki o'rtada turadi.
+                if (!klaviatura) androidx.compose.material3.FloatingActionButton(onClick = skaner.onClick, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().padding(12.dp), shape = androidx.compose.foundation.shape.CircleShape) {
+                    androidx.compose.material3.Icon(skaner.belgi, skaner.nom)
+                }
             } else {
                 val tablar = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
-                QQobiqTelefon(tablar, tanlangan = qobiqFaolBolim(holat), onTanla = tanla, modifier = Modifier.navigationBarsPadding(), nishonlar = nishonlar, tabbar = !klaviatura) { content() }
+                QQobiqTelefon(tablar, tanlangan = qobiqFaolBolim(holat), onTanla = tanla, modifier = Modifier.navigationBarsPadding(), nishonlar = nishonlar, tabbar = !klaviatura, markaz = skaner) { content() }
             }
         }
     }

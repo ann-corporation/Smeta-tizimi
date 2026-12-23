@@ -77,8 +77,10 @@ export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   // Yuk birjasi
   yb_yuk_saqla_v1: 'logistika', yb_yuk_elon_v1: 'logistika', yb_yuk_javob_v1: 'logistika', yb_yuk_bekor_v1: 'logistika', yb_yuk_tasdiq_v1: 'logistika', yb_yuk_baho_v1: 'logistika', yb_yuk_nizo_v1: 'logistika',
   // Hujjat aylanishi (AOSR, laboratoriya)
-  aosr_yoz: 'hujjat', aosr_yoz_v2: 'hujjat', aosr_tahrir_v1: 'hujjat', aosr_reestr_sinx_v1: 'hujjat', aosr_bekor: 'hujjat', aosr_bog_saqla: 'hujjat', aosr_bog_ochir: 'hujjat', aosr_bog_hajm_v1: 'hujjat', aosr_asos_qoralama_v1: 'hujjat', aosr_komissiya_toldir_v1: 'hujjat', aosr_fayl_biriktir_v1: 'hujjat', aosr_bog_ommaviy_v1: 'hujjat', aosr_avto_qoralama_v1: 'hujjat',
+  aosr_yoz: 'hujjat', aosr_yoz_v2: 'hujjat', aosr_tahrir_v1: 'hujjat', aosr_reestr_sinx_v1: 'hujjat', aosr_bekor: 'hujjat', aosr_bog_saqla: 'hujjat', aosr_bog_ochir: 'hujjat', aosr_bog_hajm_v1: 'hujjat', aosr_asos_qoralama_v1: 'hujjat', aosr_komissiya_toldir_v1: 'hujjat', aosr_fayl_biriktir_v1: 'hujjat', aosr_tasdiqla_v1: 'hujjat', aosr_kochir_v1: 'hujjat', aosr_nusxa_v1: 'hujjat', aosr_bog_ommaviy_v1: 'hujjat', aosr_avto_qoralama_v1: 'hujjat',
   lab_protokol_yoz: 'hujjat', lab_protokol_bekor: 'hujjat', lab_protokol_bog_saqla: 'hujjat',
+  // Sifat va geodeziya (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjatlar
+  sklad_kirish_nazorat_yoz_v1: 'hujjat', sklad_kirish_nazorat_yop_v1: 'hujjat', aosr_ijro_sxema_yoz_v1: 'hujjat', aosr_ijro_geodez_yoz_v1: 'hujjat', aosr_ijro_bekor_v1: 'hujjat',
 };
 
 /** Prefiks qoidalari (amal va so'rov nomlari uchun): `sotuv_*`, `tender_*`, `transport_*`. */

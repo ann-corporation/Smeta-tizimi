@@ -43,6 +43,9 @@ export type AosrV2 = {
   /* 20270212009400: sinov parametrlari (reestr_v2.sinov) va «Akt generator» bog'i */
   sinov?: import('../lib/aosr-shablon/sinov-matn').AosrSinovKirish | null;
   generator_akt_id?: string | null; generator_holat?: string | null;
+  /* 20270214021000 (akt hayoti). Maydon YO'Q (undefined) = server hali yangilanmagan; qoralama_sabab null = haqiqiy akt. */
+  qoralama_sabab?: 'belgilangan' | 'avto_izoh' | 'avto_raqam' | 'smeta_sarlavha' | null; qoralama_belgi?: boolean | null;
+  skan_bor?: boolean | null; manba_aosr_id?: number | null; manba_raqam?: string | null; manba_obyekt?: string | null;
 };
 
 /** Tahrirlanadigan maydonlar. */

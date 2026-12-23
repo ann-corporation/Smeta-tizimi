@@ -8,13 +8,13 @@
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
-import { TanlovQidiruv } from '../../umumiy/ui/TanlovQidiruv';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { hseXato } from '../../api/t2-hse';
 import { ismQisqa, muddatTartib, natija, sizSoniXato, type Ichki, type NaryadAmalQoshimcha, type NaryadAmalTuri, type NaryadKartaProps, type Props, type Yuklash } from '../../lib/hse/ekran';
 import { bekorYoz, choraYoz, guvohnomaYoz, hodisaYoz, naryadAmal, naryadYoz, sizYoz } from '../../lib/hse/bir-marta';
 import {
-  GUVOHNOMA, GUVOHNOMA_GURUH, GUVOHNOMA_TANLOV, HODISA_TURI_NOMI, HODISA_VID_GURUH, HODISA_VID_TANLOV, ISH_TURI, ISH_TURI_GURUH, ISH_TURI_TANLOV,
-  OGIRLIK_NOMI, SABABLAR, SABAB_GURUHLAR, SABAB_TANLOV, SIZ, SIZ_GURUHLAR, SIZ_TANLOV, type HodisaTuri, type Ogirlik,
+  GUVOHNOMA, GUVOHNOMA_MANBA, HODISA_TURI_NOMI, HODISA_VID_MANBA, ISH_TURI, ISH_TURI_MANBA,
+  OGIRLIK_NOMI, SABABLAR, SABAB_MANBA, SIZ, SIZ_MANBA, type HodisaTuri, type Ogirlik,
 } from '../../lib/hse/katalog';
 import {
   NARYAD_MAX_KUN, brigadaTekshir, bugunKorinish, hodisaYopishYetishmaydi, muddatHolati, naryadKorinish, naryadMuddatXato, oxirgiGuvohnomalar,
@@ -184,7 +184,7 @@ function Naryadlar({ data, obyektId, kid, qayta, qollanmagan, yuklash, obyektNom
       {ochiq && <Karta sarlavha="Yangi naryad-dopusk" testid="naryad-forma">
         <div className="grid gap-2 md:grid-cols-3">
           <div className="text-xs text-text-dim">{t('Ish turi')}
-            <TanlovQidiruv royxat={ISH_TURI_TANLOV} guruhlar={ISH_TURI_GURUH} qiymat={f.ishTuri} onTanla={(k) => turTanla(k)} yaqinKalit="hse-ish-turi" ariaLabel={t('Ish turi')} boshqaRuxsat={false} className="mt-1" /></div>
+            <Tanlov manba={ISH_TURI_MANBA} qiymat={f.ishTuri} onTanla={(k) => turTanla(k)} xotira="hse-ish-turi" yorliq={t('Ish turi')} className="mt-1" /></div>
           {maydon('ishNomi', 'Ish nomi')}{maydon('ishJoyi', 'Ish joyi')}
           <label className="text-xs text-text-dim md:col-span-3">{t('Xavfli omillar')}
             <input className="input mt-1 block h-10 w-full" value={f.xavf} onChange={(e) => setF((o) => ({ ...o, xavf: e.target.value, xavfManba: false }))} />
@@ -336,7 +336,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
           return (
             <li key={i} className="grid gap-2 rounded-md border border-line p-2 md:grid-cols-5">
               <div className="text-xs text-text-dim md:col-span-2">{t('СИЗ')}
-                <TanlovQidiruv royxat={SIZ_TANLOV} guruhlar={SIZ_GURUHLAR} qiymat={x.kod} onTanla={(k) => tanla(i, k)} yaqinKalit="hse-siz" ariaLabel={t('СИЗ')} boshqaRuxsat={false} className="mt-1" />
+                <Tanlov manba={SIZ_MANBA} qiymat={x.kod} onTanla={(k) => tanla(i, k)} xotira="hse-siz" yorliq={t('СИЗ')} className="mt-1" />
                 {x.kod === 'boshqa' && <input className="input mt-1 block h-10 w-full" aria-label={t('СИЗ nomi')} placeholder={t('СИЗ nomi')} value={x.nom} onChange={(e) => qatorOl(i, { nom: e.target.value })} />}</div>
               <label className="text-xs text-text-dim">{t('O‘lcham')}<input className="input mt-1 block h-10 w-full" value={x.olcham} onChange={(e) => qatorOl(i, { olcham: e.target.value })} /></label>
               <label className="text-xs text-text-dim">{t('Soni')}<input inputMode="numeric" className="input mt-1 block h-10 w-full" value={x.soni} onChange={(e) => qatorOl(i, { soni: e.target.value })} /></label>
@@ -400,7 +400,7 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
           <label className="text-xs text-text-dim">{t('Xodim')}<select className="input mt-1 block h-10 w-full" value={f.kadr} onChange={(e) => setF({ ...f, kadr: e.target.value })}>
             <option value="">{t('Xodimni tanlang')}</option>{odamlar.map((o) => <option key={o.kadrId} value={o.kadrId}>{o.ism}</option>)}</select></label>
           <div className="text-xs text-text-dim md:col-span-2">{t('Hujjat turi')}
-            <TanlovQidiruv royxat={GUVOHNOMA_TANLOV} guruhlar={GUVOHNOMA_GURUH} qiymat={f.tur} onTanla={(k) => setF({ ...f, tur: k })} yaqinKalit="hse-guvohnoma" ariaLabel={t('Hujjat turi')} boshqaRuxsat={false} className="mt-1" /></div>
+            <Tanlov manba={GUVOHNOMA_MANBA} qiymat={f.tur} onTanla={(k) => setF({ ...f, tur: k })} xotira="hse-guvohnoma" yorliq={t('Hujjat turi')} className="mt-1" /></div>
           {tv?.guruhli && <label className="text-xs text-text-dim">{t('Guruh')}<select className="input mt-1 block h-10 w-full" value={f.guruh} onChange={(e) => setF({ ...f, guruh: e.target.value })}>
             <option value="">—</option>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>{g}</option>)}</select></label>}
           <label className="text-xs text-text-dim">{t('Hujjat raqami')}<input className="input mt-1 block h-10 w-full" value={f.raqam} onChange={(e) => setF({ ...f, raqam: e.target.value })} /></label>
@@ -500,7 +500,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
           <label className="text-xs text-text-dim">{t('Vaqt')}<input type="time" className="input mt-1 block h-10 w-full" value={f.soat} onChange={(e) => ol('soat', e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('Joy')}<input className="input mt-1 block h-10 w-full" value={f.joy} onChange={(e) => ol('joy', e.target.value)} /></label>
           <div className="text-xs text-text-dim">{t('Hodisa turi')}
-            <TanlovQidiruv royxat={HODISA_VID_TANLOV} guruhlar={HODISA_VID_GURUH} qiymat={f.hodisaTuri} onTanla={(k) => ol('hodisaTuri', k)} yaqinKalit="hse-hodisa-vid" ariaLabel={t('Hodisa turi')} boshqaRuxsat={false} className="mt-1" /></div>
+            <Tanlov manba={HODISA_VID_MANBA} qiymat={f.hodisaTuri} onTanla={(k) => ol('hodisaTuri', k)} xotira="hse-hodisa-vid" yorliq={t('Hodisa turi')} className="mt-1" /></div>
           {f.turi === 'baxtsiz' && <label className="text-xs text-text-dim">{t('Og‘irlik darajasi')}<select className="input mt-1 block h-10 w-full" value={f.ogirlik} onChange={(e) => ol('ogirlik', e.target.value)}>
             <option value="">—</option>{(Object.keys(OGIRLIK_NOMI) as Ogirlik[]).map((k) => <option key={k} value={k}>{t(OGIRLIK_NOMI[k].uz)}</option>)}</select></label>}
           <label className="text-xs text-text-dim">{t('Uskuna, mashina, asbob')}<input className="input mt-1 block h-10 w-full" value={f.uskuna} onChange={(e) => ol('uskuna', e.target.value)} /></label>
@@ -512,7 +512,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
               <option value="">{t('Jabrlanuvchini xodimlardan qo‘shish')}</option>{data.odamlar.map((o) => <option key={o.kadrId} value={o.kadrId}>{o.ism}</option>)}</select></div>
           <label className="text-xs text-text-dim md:col-span-3">{t('Hodisa holatlari (nima, qanday bo‘ldi)')}<textarea className="input mt-1 block min-h-[72px] w-full" value={f.tavsif} onChange={(e) => ol('tavsif', e.target.value)} /></label>
           <div className="text-xs text-text-dim md:col-span-3">{t('Sabablar')}
-            <TanlovQidiruv royxat={SABAB_TANLOV} guruhlar={SABAB_GURUHLAR} qiymat="" onTanla={(k) => { if (k && !f.sabablar.includes(k)) ol('sabablar', [...f.sabablar, k]); }} yaqinKalit="hse-sabab" ariaLabel={t('Sabab qo‘shish')} boshqaRuxsat={false} className="mt-1" />
+            <Tanlov manba={SABAB_MANBA} qiymat="" onTanla={(k) => { if (k && !f.sabablar.includes(k)) ol('sabablar', [...f.sabablar, k]); }} xotira="hse-sabab" yorliq={t('Sabab qo‘shish')} className="mt-1" />
             <ul className="mt-1 flex flex-wrap gap-1">{f.sabablar.map((s) => (
               <li key={s}><button type="button" className="fz-btn fz-btn--ghost" aria-label={t('Sababni olib tashlash')} onClick={() => ol('sabablar', f.sabablar.filter((x) => x !== s))}>{t(SABABLAR.find((x) => x.kod === s)?.uz ?? s)} ×</button></li>))}</ul></div>
           <label className="text-xs text-text-dim md:col-span-3">{t('Sabab izohi')}<input className="input mt-1 block h-10 w-full" value={f.sababIzoh} onChange={(e) => ol('sababIzoh', e.target.value)} /></label>

@@ -52,17 +52,22 @@ import java.util.concurrent.atomic.AtomicBoolean
  * decoded text only fills the search field ([scanToQuery]). Camera permission is requested here, on first use.
  */
 @Composable
-fun ScanDialog(onResult: (String) -> Unit, onDismiss: () -> Unit) {
+fun ScanDialog(
+    onResult: (String) -> Unit, onDismiss: () -> Unit,
+    sarlavha: Int = R.string.ombor_scan_title, izoh: Int = R.string.ombor_scan_hint,
+    /** QR havolasi qisqartirilmaydi (hujjat tekshiruvi); ombor qidiruvi 60 belgili matn oladi. */
+    toliq: Boolean = false,
+) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = { WorkTopBar(stringResource(R.string.ombor_scan_title), onDismiss) }) { pad ->
+        Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = { WorkTopBar(stringResource(sarlavha), onDismiss) }) { pad ->
             Box(Modifier.padding(pad).fillMaxSize()) {
                 if (granted) {
-                    CameraPreview(onResult)
+                    CameraPreview(toliq, onResult)
                     Text(
-                        stringResource(R.string.ombor_scan_hint), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center,
+                        stringResource(izoh), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(24.dp),
                     )
@@ -81,7 +86,7 @@ fun ScanDialog(onResult: (String) -> Unit, onDismiss: () -> Unit) {
 
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
-private fun CameraPreview(onResult: (String) -> Unit) {
+private fun CameraPreview(toliq: Boolean, onResult: (String) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val done = remember { AtomicBoolean(false) }
@@ -106,7 +111,7 @@ private fun CameraPreview(onResult: (String) -> Unit) {
                 if (media == null || done.get()) { proxy.close(); return@setAnalyzer }
                 scanner.process(InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees))
                     .addOnSuccessListener { codes ->
-                        val text = codes.firstNotNullOfOrNull { b: Barcode -> b.rawValue?.let(::scanToQuery)?.takeIf { it.isNotEmpty() } }
+                        val text = codes.firstNotNullOfOrNull { b: Barcode -> b.rawValue?.let { v -> if (toliq) v.trim() else scanToQuery(v) }?.takeIf { it.isNotEmpty() } }
                         if (text != null && done.compareAndSet(false, true)) view.post { onResult(text) }
                     }
                     .addOnCompleteListener { proxy.close() }
