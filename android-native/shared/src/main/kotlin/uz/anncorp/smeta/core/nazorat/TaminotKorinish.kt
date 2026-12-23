@@ -133,7 +133,7 @@ fun taminotKorinish(t: NMatn, x: JsonElement?, yopilgan: JsonElement?): NKorinis
 
 private fun yopilganBolim(t: NMatn, x: JsonElement?): NBolim {
     val nom = t("Arzon yopilgan ishlar")
-    val o = try { x.okObj().also { if (it.ha("narxBor")) { it.massiv("arzon"); it.shart("tekshirildi"); it.shart("nomalum") } } } catch (e: ShaklXato) { null }
+    val o = try { x.okObj().also { if (it["narxBor"] == null) throw ShaklXato(); it.massiv("arzon"); it.shart("tekshirildi"); it.shart("nomalum") } } catch (e: ShaklXato) { null }
         ?: return NBolim(nom, izohlar = listOf(t("Yopilgan aktlarni tekshirib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.")))
     if (!o.ha("narxBor")) return NBolim(nom, izohlar = listOf(t("Haqiqiy narx hali yo‘q, shuning uchun yopilgan aktlarni tekshirib bo‘lmaydi. Avval «Narxsiz kirimlar» da narx kiriting.")))
     val zarar = o.son("zarar")
