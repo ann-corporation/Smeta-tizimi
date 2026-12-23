@@ -1,47 +1,22 @@
-/** «Uch foyda: nega farq qiladi» — xulosa, omborda turgan material, so'ng har obyekt: uch raqam yonma-yon va farqning har qatori (docs/BUX_1C_DAN_KUCHLI.md). */
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronDown, Package } from 'lucide-react';
+/** «Uch foyda: nega farq qiladi» — xulosa, omborda turgan material, so'ng har obyekt: uch ustun, bosilganda biridan ikkinchisiga o'tish (sharshara) (docs/BUX_1C_DAN_KUCHLI.md). */
+import { useMemo } from 'react';
+import { Package } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useUchFoyda } from '../../api/t2-bux-kuchli';
-import { kopriqYopildi, uchFoydaHisobla, type FarqQator, type OmborXom, type Raqam, type Son, type UchFoydaNatija, type UchFoydaXom, type UchObyekt } from '../../lib/bux-kuchli/uch-foyda';
+import { kopriqYopildi, uchFoydaHisobla, type OmborXom, type Son, type UchFoydaNatija, type UchFoydaXom, type UchObyekt } from '../../lib/bux-kuchli/uch-foyda';
+import type { IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
+import { uchFoydaModeli } from '../../lib/vizual/modellar';
+import { qisqaSom } from '../../lib/vizual/matn';
+import { Natija, Ochilma, Sharshara, shkala, Ustun, type Shkala } from '../vizual/Chizma';
+import { GuruhliRoyxat } from '../vizual/GuruhliRoyxat';
+import { useJoylashuv } from '../vizual/hooklar';
 import { KorinishHolati } from './Holat';
 
 const Pul = ({ v }: { v: Son }) => (v == null ? <>—</> : <>{v > 0 ? '+' : v < 0 ? '−' : ''}<FmtN val={Math.abs(v)} /></>);
 const RANGLI = (v: Son) => (v == null || v === 0 ? undefined : { color: v < 0 ? 'var(--danger)' : 'var(--ok)' });
 const sanaMatni = (s: string) => s.slice(0, 10).split('-').reverse().join('.');
-
-function RaqamKatak({ r, n }: { r: Raqam; n: number }) {
-  return (
-    <div className="min-w-0 rounded-lg border border-border p-3" data-testid={`raqam-${n}`}>
-      <p className="text-[12px] font-medium text-text-dim">{n}. {r.nom}</p>
-      <p className="break-words text-[19px] font-bold leading-tight" style={RANGLI(r.foyda)}><Pul v={r.foyda} /></p>
-      <p className="mt-1 text-[11.5px] text-text-mute">{r.sabab ? t('Noma’lum: {sabab}.', { sabab: r.sabab }) : r.izoh}</p>
-    </div>
-  );
-}
-
-function Koprik({ bosh, oxir, farq, qatorlar, testid }: { bosh: Raqam; oxir: Raqam; farq: Son; qatorlar: FarqQator[] | null; testid: string }) {
-  if (!qatorlar) return <p className="text-[12.5px] text-text-mute">{t('«{a}» va «{b}» solishtirilmadi: biri noma’lum.', { a: bosh.nom, b: oxir.nom })}</p>;
-  if (!qatorlar.length) return <p className="text-[12.5px] text-text-mute">{t('«{a}» va «{b}» bir xil.', { a: bosh.nom, b: oxir.nom })}</p>;
-  return (
-    <div data-testid={testid}>
-      <p className="flex justify-between gap-3 text-[13px] font-semibold"><span>{bosh.nom}</span><span className="shrink-0"><Pul v={bosh.foyda} /></span></p>
-      <ul className="divide-y divide-border border-y border-border">
-        {qatorlar.map((q) => {
-          const ichi = <><span className="min-w-0">{q.nom}<span className="block text-[11.5px] text-text-mute">{q.izoh}</span></span><span className="shrink-0 font-medium"><Pul v={q.summa} /></span></>;
-          return <li key={q.id} data-testid={`farq-${q.id}`}>{q.yol
-            ? <Link to={q.yol} className="flex min-h-[44px] items-center justify-between gap-3 py-1.5 text-[13px] hover:underline">{ichi}</Link>
-            : <span className="flex min-h-[44px] items-center justify-between gap-3 py-1.5 text-[13px]">{ichi}</span>}</li>;
-        })}
-      </ul>
-      <p className="flex justify-between gap-3 text-[13px] font-semibold"><span>{oxir.nom}</span><span className="shrink-0"><Pul v={oxir.foyda} /></span></p>
-      {!kopriqYopildi(farq, qatorlar) && <p role="alert" className="text-[12.5px] text-danger">{t('Farq to‘liq tushuntirilmadi. Bu hisob xatosi, xabar bering.')}</p>}
-    </div>
-  );
-}
 
 function OmborQatori({ o }: { o: OmborXom }) {
   const bor = o.summa > 0 || o.narxsiz_soni > 0 || o.kochgan_summa > 0 || o.kelgan_soni > 0 || o.manfiy_soni > 0;
@@ -60,37 +35,57 @@ function OmborQatori({ o }: { o: OmborXom }) {
   );
 }
 
-function ObyektKarta({ o, ochiqBosh }: { o: UchObyekt; ochiqBosh: boolean }) {
-  const [ochiq, setOchiq] = useState(ochiqBosh);
-  const bor = o.qatorlar12 != null || o.qatorlar23 != null;
+/** Har raqam va har farq nimani anglatishi — matn, faqat so'ralganda. */
+function Izohi({ o }: { o: UchObyekt }) {
+  const qator = (kalit: string, nom: string, izoh: string, v: Son) => (
+    <div key={kalit} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t border-border py-1.5"><dt>{nom}<span className="block text-[11.5px] text-text-mute">{izoh}</span></dt><dd className="m-0 text-right" style={RANGLI(v)}><Pul v={v} /></dd></div>
+  );
   return (
-    <li className="fz-panel" data-testid={`uch-${o.id}`}>
-      <div><h3 className="break-words text-[15px] font-semibold">{o.nom}</h3><p className="text-[13px]">{o.xulosa}</p></div>
-      <div className="grid gap-2 md:grid-cols-3"><RaqamKatak n={1} r={o.rahbar} /><RaqamKatak n={2} r={o.sahifa} /><RaqamKatak n={3} r={o.daftar} /></div>
-      <OmborQatori o={o.ombor} />
-      {bor && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm min-h-[44px] self-start" aria-expanded={ochiq} onClick={() => setOchiq(!ochiq)}>{t('Nega farq qiladi')}<ChevronDown aria-hidden="true" style={{ transform: ochiq ? 'rotate(180deg)' : undefined }} /></button>}
-      {bor && ochiq && (
-        <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-          <Koprik testid="koprik-12" bosh={o.rahbar} oxir={o.sahifa} farq={o.farq12} qatorlar={o.qatorlar12} />
-          <Koprik testid="koprik-23" bosh={o.sahifa} oxir={o.daftar} farq={o.farq23} qatorlar={o.qatorlar23} />
-        </div>
-      )}
-    </li>
+    <Ochilma className="rounded-lg border border-border px-3" bosh={<span className="text-[13px] font-medium">{t('Nega farq qiladi')}</span>}>
+      <dl className="m-0 text-[12.5px]">
+        {[o.rahbar, o.sahifa, o.daftar].map((r) => qator(r.nom, r.nom, r.izoh, r.foyda))}
+        {[...(o.qatorlar12 ?? []), ...(o.qatorlar23 ?? [])].map((q) => qator(q.id, q.nom, q.izoh, q.summa))}
+      </dl>
+    </Ochilma>
   );
 }
 
-export function UchFoydaTanasi({ n, xom }: { n: UchFoydaNatija; xom: UchFoydaXom }) {
-  const m = xom.ombor;
+function ObyektKarta({ o, ochiq, sh }: { o: UchObyekt; ochiq: boolean; sh: Shkala }) {
+  const xato = !kopriqYopildi(o.farq12, o.qatorlar12) || !kopriqYopildi(o.farq23, o.qatorlar23);
+  const uch = [o.rahbar, o.sahifa, o.daftar];
+  return (
+    <div className="pb-2">
+      <Ochilma testId={`uch-${o.id}`} ochiq={ochiq} bosh={<>
+        <h3 className="break-words text-[15px] font-semibold">{o.nom}</h3>
+        <div className="mt-1.5 flex flex-col gap-1 group-open/och:hidden">
+          {uch.map((r, i) => (
+            <div key={r.nom} className="grid grid-cols-[1rem_minmax(0,1fr)_7rem] items-center gap-2 text-[12.5px]"><span className="text-text-mute">{i + 1}</span><Ustun gacha={r.foyda} rang={(r.foyda ?? 0) < 0 ? 'yomon' : 'yaxshi'} sh={sh} balandlik={10} /><Natija v={r.foyda} className="text-right" /></div>
+          ))}
+        </div>
+        <p className="mt-1 text-[12.5px] text-text-dim">{o.xulosa}</p>
+      </>}>
+        <Sharshara m={uchFoydaModeli(o)} testId="uch-sharshara" />
+        {uch.filter((r) => r.sabab).map((r) => <p key={r.nom} className="text-[12.5px] text-text-mute">{r.nom}. {t('Noma’lum: {sabab}.', { sabab: r.sabab as string })}</p>)}
+        {xato && <p role="alert" className="text-[12.5px] text-danger">{t('Farq to‘liq tushuntirilmadi. Bu hisob xatosi, xabar bering.')}</p>}
+        <OmborQatori o={o.ombor} />
+        <Izohi o={o} />
+      </Ochilma>
+    </div>
+  );
+}
+
+export function UchFoydaTanasi({ n, xom, joy }: { n: UchFoydaNatija; xom: UchFoydaXom; joy?: IerarxiyaManba | null }) {
+  const m = xom.ombor, sh = shkala(n.obyektlar.flatMap((o) => [o.rahbar.foyda, o.sahifa.foyda, o.daftar.foyda])), birinchi = n.obyektlar[0];
   return (
     <div className="h-full overflow-y-auto p-3 md:p-6" data-testid="uch-foyda">
-      <div className="mx-auto max-w-[1100px]">
+      <div className="mx-auto max-w-[900px]">
         <section className="fz-panel mb-4" data-testid="uch-xulosa">
           <h2 className="text-[20px] font-bold leading-snug md:text-[24px]">{n.bosh}</h2>
           {n.ikkinchi && <p className="text-[14px]">{n.ikkinchi}</p>}
-          {n.omborMatni && <p className="text-[14px]">{n.omborMatni}{m.markaziy && m.markaziy.summa > 0 && <> {t('Shundan markaziy omborda')}: <FmtN val={m.markaziy.summa} />.</>}{m.narxsiz_soni > 0 && <span className="text-warn"> {t('{n} ta materialning narxi yo‘q: summaga kirmagan.', { n: m.narxsiz_soni })}</span>}</p>}
-          <p className="text-[12.5px] text-text-mute">{t('Har bir raqam boshqa narsani o‘lchaydi. Qaysi biri asosiy bo‘lishi hali tanlanmagan.')}</p>
+          {n.omborMatni && <p className="text-[14px]">{n.omborMatni}{m.markaziy && m.markaziy.summa > 0 && <> {t('Shundan markaziy omborda')}: {qisqaSom(m.markaziy.summa)}.</>}{m.narxsiz_soni > 0 && <span className="text-warn"> {t('{n} ta materialning narxi yo‘q: summaga kirmagan.', { n: m.narxsiz_soni })}</span>}</p>}
+          <p className="text-[12.5px] text-text-mute">1. {t('Rahbar paneli')} · 2. {t('«Foyda / zarar» sahifasi')} · 3. {t('Buxgalteriya: obyekt foydasi')}. {t('Har bir raqam boshqa narsani o‘lchaydi. Qaysi biri asosiy bo‘lishi hali tanlanmagan.')}</p>
         </section>
-        <ul className="grid gap-3">{n.obyektlar.map((o, i) => <ObyektKarta key={o.id} o={o} ochiqBosh={i === 0} />)}</ul>
+        <GuruhliRoyxat xs={n.obyektlar} manba={joy} xotira="uch-foyda" qator={(o) => <ObyektKarta o={o} sh={sh} ochiq={o === birinchi} />} />
         <p className="mt-4 text-[11.5px] text-text-mute">{t('Hamma summa QQS siz. Chiziqcha (—) noma’lum degani, nol emas.')}
           {n.solishtirilmaganSoni > 0 ? ` ${t('{n} ta obyektni solishtirib bo‘lmadi.', { n: n.solishtirilmaganSoni })}` : ''}{xom.generated_at ? ` ${t('Hisoblangan')}: ${xom.generated_at.slice(0, 10)}` : ''}</p>
       </div>
@@ -100,8 +95,8 @@ export function UchFoydaTanasi({ n, xom }: { n: UchFoydaNatija; xom: UchFoydaXom
 
 export default function UchFoyda() {
   const kid = useKompaniya().joriy?.id ?? null;
-  const q = useUchFoyda(kid);
-  const n = useMemo(() => (q.data ? uchFoydaHisobla(q.data) : null), [q.data]);
+  const q = useUchFoyda(kid); const joy = useJoylashuv(kid);
+  const n = useMemo(() => (q.data ? uchFoydaHisobla(q.data, qisqaSom) : null), [q.data]);
   if (!n || !q.data) return <KorinishHolati kompaniyaYoq={kid == null} yuklanmoqda={q.isPending} xato={q.error} qayta={() => void q.refetch()} />;
-  return <UchFoydaTanasi n={n} xom={q.data} />;
+  return <UchFoydaTanasi n={n} xom={q.data} joy={joy} />;
 }

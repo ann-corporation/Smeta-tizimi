@@ -4,6 +4,7 @@
  */
 import { t } from '../../i18n/til';
 import { pulMatni } from '../format-yagona';
+import type { PulMatn } from '../pul-va-zarar/qotgan';
 import type { YopishTahlil } from '../taminot-nazorat/solishtirma';
 import type { FarqRoyxat, FarqTur, MaterialXom, Son } from './turlar';
 
@@ -15,10 +16,10 @@ export type MaterialNatija = {
 /** Arzon yopilgan qatorlar holati: hali o'qilmoqda / o'qib bo'lmadi / haqiqiy narx umuman yo'q / natija. */
 export type ArzonHolat = { tur: 'kutilmoqda' } | { tur: 'xato' } | { tur: 'narx_yoq' } | { tur: 'tayyor'; d: YopishTahlil };
 
-const som = (x: number) => `${pulMatni(x, 0)} ${t('so‘m')}`;
+const somToliq: PulMatn = (x) => `${pulMatni(x, 0)} ${t('so‘m')}`;
 const m29 = (r: FarqRoyxat) => (r.top[0] ? `/admin/m29?obyekt=${r.top[0].obyekt_id}` : '/admin/m29');
 
-export function materialHisobla(x: MaterialXom, arzon: ArzonHolat): MaterialNatija {
+export function materialHisobla(x: MaterialXom, arzon: ArzonHolat, som: PulMatn = somToliq): MaterialNatija {
   const r = x.royxat;
   const bolimlar: FarqBolim[] = [
     { id: 'ortiq_sarf', nom: t('Normadan ko‘p sarflangan'), savol: t('Bajarilgan ishga norma bo‘yicha ketishi kerak bo‘lgandan ko‘p hisobdan chiqarilgan'), asosNomi: t('norma'), haqiqiyNomi: t('chiqarilgan'), r: r.ortiq_sarf },
