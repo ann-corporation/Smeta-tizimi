@@ -23,6 +23,7 @@ import { ybSozlama, ybXato, ybYoz, ybYuklarim, type YukQator } from '../../api/t
 import { YT_XATO, ytManzilOl, ytManzilSaqla, ytYukQosh } from '../../api/t2-yuk-tashish';
 import type { NuqtaManba } from '../../lib/yuk-tashish/navbat';
 import { parametrlarServerdan, shoshilinchlik, SUKUT_PARAMETR, tavsiyaNarx, YUK_TURLARI, type NarxParametr, type YukTuri } from '../../lib/yuk-birjasi/narx';
+import { xaritaQamrov } from '../../lib/logistika/xarita';
 import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type Nuqta } from '../../lib/yuk-tashish/geo';
 import { lgBekatlar, lgBekatSaqla, lgKerakSaqla, lgXato } from '../../api/t2-logistika';
 import { qulayTartib, yolTaxmini } from '../../lib/logistika/tartib';
@@ -207,6 +208,8 @@ export default function YukChaqirish() {
   };
 
   if (!joriy) return <Sahifa sarlavha={t('Yuk chaqirish')}><p className="p-4 text-text-mute">{t('Yuk chaqirish uchun ish joyi kerak.')} <Link className="underline" to="/admin/ish-joylarim">{t('Ish joylarim')}</Link></p></Sahifa>;
+  // Hamma nuqta ekranga sig'adi; hali joy tanlanmagan bo'lsa — O'zbekiston.
+  const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 220) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
   return (
     <Sahifa sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
       <div className="mx-auto grid max-w-3xl gap-4 p-3">
@@ -238,7 +241,7 @@ export default function YukChaqirish() {
           {bekatYoq && <p className="m-0 text-[12px] text-text-mute">{t(bekatYoq)}</p>}
           {qoshOyna && <Suspense fallback={null}><JoyOyna kompaniyaId={kompaniyaId} sarlavha={t('Yana tushirish joyi')} onYop={() => setQoshOyna(false)}
             onTanla={(j) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); setQosh((x) => [...x, { nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }]); setQoshOyna(false); }} /></Suspense>}
-          <TileMap markaz={a.p ?? UZ_MARKAZ} zoom={a.p ? 9 : UZ_ZOOM} belgilar={belgilar} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />
+          <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />
           {obyektNuqtaYoq && b.p && (
             <label className="flex min-h-[44px] items-center gap-2 text-[13px]">
               <input type="checkbox" checked={obyektgaSaqla} onChange={(e) => setObyektgaSaqla(e.target.checked)} />

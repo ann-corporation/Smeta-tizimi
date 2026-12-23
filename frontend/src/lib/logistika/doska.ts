@@ -44,6 +44,14 @@ export function doskaTekshir(x: unknown): Doska {
 }
 
 const KUTILADI = new Set(['elon', 'takliflar', 'bron', 'yolda']);
+/** Doskada muddat: «23.12 18:30» (soat noma'lum bo'lsa — faqat kun). Toshkent vaqti. */
+export function qisqaMuddat(iso: string, soat = true): string {
+  const d = new Date(iso.length === 10 ? iso + 'T12:00:00+05:00' : iso);
+  if (!Number.isFinite(d.getTime())) return iso;
+  const q = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((p) => [p.type, p.value]));
+  return `${q.day}.${q.month}${soat && iso.length > 10 ? ` ${q.hour}:${q.minute}` : ''}`;
+}
+
 /** Muddat (ms) yoki null — noma'lum. */
 export function muddat(y: Pick<DoskaYuk, 'kerak_vaqt' | 'sana_gacha'>): number | null {
   const v = y.kerak_vaqt ? Date.parse(y.kerak_vaqt) : y.sana_gacha ? Date.parse(`${y.sana_gacha.slice(0, 10)}T23:59:59+05:00`) : NaN;

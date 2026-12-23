@@ -15,13 +15,13 @@ import { ybXato, ybYuklarim } from '../../api/t2-yuk-birjasi';
 import { lgBekatlar, lgBekatTartib, lgDoska, lgXato, type Bekat } from '../../api/t2-logistika';
 import { obyektlarKeshdan } from '../../api/t2-obyektlar-kesh';
 import { guruhYorligi, ierarxiyaOl, obyektGuruhla, type IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
-import { guruhi, joyYangi, kechikish, xulosa, yukQatori, type Doska, type DoskaGuruh, type DoskaYuk } from '../../lib/logistika/doska';
+import { guruhi, joyYangi, kechikish, qisqaMuddat, xulosa, yukQatori, type Doska, type DoskaGuruh, type DoskaYuk } from '../../lib/logistika/doska';
 import { xaritaQamrov } from '../../lib/logistika/xarita';
 import type { YukHolat } from '../../lib/yuk-birjasi/holat';
-import { sanaKun, sanaVaqt, YukHolatBelgi } from '../yuk-birjasi/yuk-ui';
+import { YukHolatBelgi } from '../yuk-birjasi/yuk-ui';
 
 const GURUH_NOM: Readonly<Record<DoskaGuruh, string>> = { kechikkan: 'Kechikkan', haydovchisiz: 'Haydovchi kutmoqda', yolda: 'Yo‘lda', yetkazildi: 'Yetkazildi', qoralama: 'Qoralama' };
-const OHANG = { xavf: 'border-red-600 text-red-700 dark:text-red-400', diqqat: 'border-amber-500 text-amber-700 dark:text-amber-400', tinch: 'border-green-600 text-green-700 dark:text-green-400' } as const;
+const OHANG = { xavf: 'border-danger text-danger', diqqat: 'border-warn text-warn', tinch: 'border-ok text-ok' } as const;
 const QADAM_MATN: Readonly<Record<string, string>> = { bron: 'yuklashga ketyapti', keldi: 'yuklash joyida', yuklandi: 'yuklandi', yolda: 'yo‘lda', yetkazdi: 'yetkazdi' };
 const MASHINA_MATN = { bosh: 'bo‘sh', band: 'reysda', remontda: 'ta’mirda', nofaol: 'ishlatilmaydi' } as const;
 type Ob = { id: number; nom: string | null; loyiha_id?: number | null };
@@ -44,8 +44,8 @@ function YukQator({ y, hozir, onOch, onMarshrut }: { y: DoskaYuk; hozir: number;
           {y.bekat_jami > 1 && <span className="text-text-mute">· {t('{n} ta tushirish joyi', { n: y.bekat_jami })}{y.bekat_tushirildi > 0 ? `, ${t('{n} tasi tugadi', { n: y.bekat_tushirildi })}` : ''}</span>}</span>
         <span className="block text-[12px] text-text-mute">
           {y.bron ? `${y.bron.haydovchi ?? t('haydovchi tayinlanmagan')}${y.bron.mashina ? ` · ${y.bron.mashina}` : ''}${QADAM_MATN[y.bron.qadam] ? ` · ${t(QADAM_MATN[y.bron.qadam])}` : ''}` : y.takliflar > 0 ? t('{n} ta taklif keldi', { n: y.takliflar }) : ''}
-          {(y.kerak_vaqt || y.sana_gacha) && `${y.bron || y.takliflar > 0 ? ' · ' : ''}${t('gacha')}: ${y.kerak_vaqt ? sanaVaqt(y.kerak_vaqt) : sanaKun(y.sana_gacha)}`}
-          {y.joy && !joyYangi(y.joy.vaqt, hozir) && ` · ${t('oxirgi signal')}: ${sanaVaqt(y.joy.vaqt)}`}
+          {(y.kerak_vaqt || y.sana_gacha) && `${y.bron || y.takliflar > 0 ? ' · ' : ''}${t('gacha')}: ${qisqaMuddat(y.kerak_vaqt ?? y.sana_gacha ?? '')}`}
+          {y.joy && !joyYangi(y.joy.vaqt, hozir) && ` · ${t('oxirgi signal')}: ${qisqaMuddat(y.joy.vaqt)}`}
         </span>
       </button>
       <span className="flex items-center gap-1 pr-2">
@@ -54,6 +54,11 @@ function YukQator({ y, hozir, onOch, onMarshrut }: { y: DoskaYuk; hozir: number;
       </span>
     </li>
   );
+}
+
+function bekatHolati(x: Bekat) {
+  if (!x.keldi) return undefined;
+  return <span className="text-[12px] text-text-mute">{x.tushirildi ? t('tushirildi') : t('keldi')}</span>;
 }
 
 function MarshrutOyna({ yuk, onYop }: { yuk: DoskaYuk; onYop: () => void }) {
@@ -71,7 +76,7 @@ function MarshrutOyna({ yuk, onYop }: { yuk: DoskaYuk; onYop: () => void }) {
     <OpsOyna ochiq onYop={onYop} band={band} sarlavha={`${t('Marshrut')}: ${yuk.nom}`} amallar={<button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={band || !b} onClick={() => void saqla()}>{t('Saqlash')}</button>}>
       {xato && <p role="alert" className="m-0 text-[13px]">{t(xato)}</p>}
       <p className="m-0 text-[13px] text-text-mute">{t('Tushirish joylarini suring. Haydovchi kelgan joy o‘zgarmaydi.')}</p>
-      {b && <BekatTartib band={band} qatorlar={b.map((x) => ({ id: String(x.id), nom: x.nom, qotgan: !!x.keldi, ost: x.tushirildi ? <span className="text-[12px] text-text-mute">{t('tushirildi')}</span> : x.keldi ? <span className="text-[12px] text-text-mute">{t('keldi')}</span> : undefined }))}
+      {b && <BekatTartib band={band} qatorlar={b.map((x) => ({ id: String(x.id), nom: x.nom, qotgan: !!x.keldi, ost: bekatHolati(x) }))}
         onTartib={(q) => setB(q.map((z) => b.find((x) => String(x.id) === z.id) as Bekat))} />}
     </OpsOyna>
   );
@@ -140,10 +145,10 @@ export default function LogistDoska({ kompaniyaId, onYuk, onBuyurtma, onRoyxat }
           {!toliq && <p className="m-0 text-[13px] text-text-mute">{t('Haydovchi, uning joyi va mashinalar server yangilangach ko‘rinadi.')}</p>}
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Holat bo‘yicha')}>
             {(Object.keys(GURUH_NOM) as DoskaGuruh[]).filter((g) => x.sonlar[g] > 0).map((g) => (
-              <button key={g} type="button" aria-pressed={filtr === g} onClick={() => setFiltr(filtr === g ? null : g)} className={`fz-chip min-h-[44px] px-3 ${filtr === g ? 'fz-chip--accent' : ''}`}>{t(GURUH_NOM[g])}: {x.sonlar[g]}</button>))}
+              <button key={g} type="button" aria-pressed={filtr === g} onClick={() => setFiltr(filtr === g ? null : g)} className={`fz-chip min-h-[44px] px-3 text-[13px] ${filtr === g ? 'fz-chip--accent' : ''}`}>{t(GURUH_NOM[g])}: {x.sonlar[g]}</button>))}
           </div>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,440px)]">
-            <div className="order-2 flex min-w-0 flex-col gap-3 lg:order-1">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] lg:grid-rows-[auto_1fr]">
+            <div className="order-2 flex min-w-0 flex-col gap-3 lg:order-1 lg:row-span-2">
               {korinadi.length === 0 && <div className="fz-card"><p className="m-0 p-4 text-[14px] text-text-mute">{t('Reys yo‘q. «Yuk buyurtma» tugmasi bilan birinchisini chaqiring.')}</p></div>}
               {guruhlar.map((g) => (
                 <section key={g.kalit} aria-label={g.nom} className="fz-card">
@@ -161,6 +166,8 @@ export default function LogistDoska({ kompaniyaId, onYuk, onBuyurtma, onRoyxat }
                 <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onBelgi={(id) => onYuk(Number(id))} yorliq={t('Reyslar xaritasi')} balandlik={280} />
                 <p className="m-0 flex flex-wrap gap-3 text-[12px] text-text-mute"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: '#2563eb' }} />{t('mashina hozir shu yerda')}</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: '#d97706' }} />{t('manzil')}</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: '#dc2626' }} />{t('kechikkan')}</span></p>
               </>}
+            </div>
+            <div className="order-3 min-w-0">
               {d.mashinalar.length > 0 && (
                 <section className="fz-card" aria-label={t('O‘z mashinalarimiz')}>
                   <h2 className="m-0 border-b border-border px-3 py-2 text-[13px] font-semibold text-text-dim">{t('O‘z mashinalarimiz')} · {t('{n} ta bo‘sh', { n: bosh })}</h2>

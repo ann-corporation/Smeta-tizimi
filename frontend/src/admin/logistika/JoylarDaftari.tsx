@@ -29,7 +29,7 @@ export default function JoylarDaftari({ kompaniyaId }: { kompaniyaId: number }) 
         {d.yukl && <p className="m-0 text-[14px] text-text-mute">{t('Yuklanmoqda…')}</p>}
         {d.xato && <p role="alert" className="m-0 text-[14px]">{t(lgXato(d.xato))}</p>}
         {!d.yukl && !d.server && !d.xato && <p className="m-0 text-[13px] text-text-mute">{t('Joy qo‘shish server yangilangach ochiladi. Hozir obyektlar ko‘rsatilgan.')}</p>}
-        {!d.yukl && yoq > 0 && <p className="m-0 border-l-4 border-amber-500 py-1 pl-3 text-[15px] font-semibold">{t('{n} ta joy xaritada belgilanmagan', { n: yoq })}</p>}
+        {!d.yukl && yoq > 0 && <p className="m-0 border-l-4 border-warn py-1 pl-3 text-[15px] font-semibold">{t('{n} ta joy xaritada belgilanmagan', { n: yoq })}</p>}
         {!d.yukl && d.guruhlar.length === 0 && !d.xato && <div className="fz-card"><p className="m-0 p-4 text-[14px] text-text-mute">{t('Hali joy yo‘q.')}</p></div>}
         {d.guruhlar.map((g) => {
           const nom = g.tur === 'obyekt' ? g.nom : t(g.nom);
@@ -38,7 +38,7 @@ export default function JoylarDaftari({ kompaniyaId }: { kompaniyaId: number }) 
               <h2 className="m-0 border-b border-border px-3 py-2 text-[13px] font-semibold text-text-dim">{nom}</h2>
               <ul className="m-0 list-none p-0">{g.joylar.map((j) => (
                 <li key={j.kalit} className="flex items-center gap-2 border-b border-border px-3 py-1 last:border-b-0">
-                  <MapPin className={`h-4 w-4 shrink-0 ${j.p ? 'text-green-600' : 'text-text-mute'}`} aria-hidden />
+                  <MapPin className={`h-4 w-4 shrink-0 ${j.p ? 'text-ok' : 'text-text-mute'}`} aria-hidden />
                   <span className="min-w-0 flex-1 text-[14px]"><span className="block break-words">{j.nom}</span><span className="block break-words text-[12px] text-text-mute">{[g.tur === 'obyekt' || g.tur === 'boshqa' ? t(JOY_TUR_NOM[j.tur]) : null, j.manzil, j.p ? t('belgilangan') : t('belgilanmagan')].filter(Boolean).join(' · ')}</span></span>
                   {d.yozaOladi && <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" onClick={() => setOyna(j)} aria-label={`${j.p ? t('Tuzatish') : t('Belgilash')}: ${j.nom}`}>{j.p ? t('Tuzatish') : t('Belgilash')}</button>}
                   {d.yozaOladi && j.id != null && <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon min-h-[44px] min-w-[44px]" onClick={() => setOchir(j)} aria-label={t('Olib tashlash: {n}', { n: j.nom })}><Trash2 /></button>}

@@ -30,9 +30,9 @@ export type EgaKuzat = {
   joy: null | { lat: number; lng: number; vaqt: string; soniya_oldin: number; iz: Array<[number, number, number]>; arxivlandi?: boolean; iz_km?: number | null; iz_daqiqa?: number | null };
 };
 
-async function chaqir<T>(amal: string, body: Record<string, unknown>): Promise<YtNatija<T>> {
+async function chaqir<T>(amal: string, body: Record<string, unknown>, yol = '/api/yuk-tashish'): Promise<YtNatija<T>> {
   try {
-    const r = await fetch('/api/yuk-tashish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ amal, ...body }) });
+    const r = await fetch(yol, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ amal, ...body }) });
     const j = await r.json().catch(() => null) as { ok?: boolean; natija?: T & { ok?: boolean; code?: string }; code?: string } | null;
     if (!j?.ok || !j.natija) return { ok: false, code: j?.code ?? 'HTTP_' + r.status };
     if ((j.natija as { ok?: boolean }).ok === false) return { ok: false, code: (j.natija as { code?: string }).code ?? 'XATO' };
