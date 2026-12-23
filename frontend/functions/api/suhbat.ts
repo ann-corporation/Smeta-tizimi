@@ -8,7 +8,9 @@
  *    idlar faqat Worker a'zoligidan olinadi (shaxsiy 1:1 hamrohi kompaniyadan chiqsa ham ismi ko'rinadi).
  *  - Xabar matni Postgres'ga yozilmaydi va loglanmaydi.
  *
- * POST { amal: 'royxat' | 'dm' | 'guruh' | 'info' | 'tarix' | 'yubor' | 'oqildi' | 'qidir' | 'sozlama' | 'sozlama_yoz' | 'blok' | 'kontakt' | 'telefon' | 'faollik' | 'havola' | 'havola_bekor' | 'taklif_yubor' | 'havola_kirish', ... }
+ * POST { amal: 'royxat' | 'dm' | 'guruh' | 'info' | 'tarix' | 'yubor' | 'oqildi' | 'qidir' | 'sozlama' | 'sozlama_yoz' | 'blok' | 'kontakt' | 'telefon' | 'faollik' | 'havola' | 'havola_bekor' | 'taklif_yubor' | 'havola_kirish'
+ *        | 'tahrir' | 'ochir' | 'reaksiya' | 'xabar_qidir' | 'sozla' | 'uzat' | 'karta_yubor' | 'kartalar' | 'hujjat_tanla', ... }
+ * Fayl va rasm — /api/suhbat-media. Sayt ham, Android/desktop ham (Bearer) shu bitta yo'ldan foydalanadi.
  */
 import { sessiyaOl, type Sess } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
@@ -67,7 +69,7 @@ export async function faollikYoz(env: SuhbatEnv, u: number): Promise<void> {
   await rpc(env, 't2_suhbat_faollik_yoz_v1', { p_actor_id: u });
 }
 
-async function rpc(env: SuhbatEnv, nom: string, yuk: J): Promise<J | null> {
+export async function rpc(env: SuhbatEnv, nom: string, yuk: J): Promise<J | null> {
   try {
     const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + nom, {
       method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
@@ -78,7 +80,7 @@ async function rpc(env: SuhbatEnv, nom: string, yuk: J): Promise<J | null> {
   } catch { return null; }
 }
 
-async function worker(env: SuhbatEnv, req: Request): Promise<{ status: number; body: J }> {
+export async function worker(env: SuhbatEnv, req: Request): Promise<{ status: number; body: J }> {
   try {
     const r = await env.SUHBAT!.fetch(req);
     const body = (await r.json().catch(() => null)) as J | null;
@@ -110,6 +112,24 @@ async function guruhAdmin(env: SuhbatEnv, aktor: { u: number; k: number[] }, sid
   if (!men || (men.rol !== 'egasi' && men.rol !== 'admin')) return xato('RUXSAT_YOQ', 403);
   return null;
 }
+
+/** 1:1 suhbatga yozish mumkinmi (blok/maxfiylik har yuborishda serverda qayta tekshiriladi). Guruhda — a'zolikni Worker tekshiradi. */
+export async function dmYozish(env: SuhbatEnv, u: number, sid: string): Promise<Response | null> {
+  if (!sid.startsWith('dm-')) return null;
+  const [x, y] = sid.slice(3).split('-').map(Number);
+  const r = await rpc(env, 't2_suhbat_yozish_mumkin_v1', { p_actor_id: u, p_hamroh_id: x === u ? y : x });
+  if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+  return r.ok === true && r.mumkin === true ? null : xato('RUXSAT_YOQ', 403);
+}
+export const suhbatIdmi = (v: unknown): v is string => typeof v === 'string' && SUHBAT_ID.test(v);
+export const klientIdmi = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
+
+const KARTA_JADVAL = ['t2_akt', 't2_aosr', 't2_erp_taminot'];
+const kartaHavola = (v: unknown): { jadval: string; id: number } | null => {
+  const o = v && typeof v === 'object' ? (v as J) : null;
+  const id = musbat(o?.id);
+  return o && id !== null && typeof o.jadval === 'string' && KARTA_JADVAL.includes(o.jadval) ? { jadval: o.jadval, id } : null;
+};
 
 const havolaUrl = (origin: string, kod: string) => `${origin}/suhbat?havola=${kod}`;
 
@@ -178,13 +198,8 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
     case 'yubor': {
       if (!sid || typeof b.klient_id !== 'string' || typeof b.matn !== 'string') return talab();
       await faollikYoz(env, aktor.u);
-      if (sid.startsWith('dm-')) {
-        // blok keyin qo'yilgan bo'lishi mumkin: har yuborishda serverda qayta tekshiriladi
-        const [x, y] = sid.slice(3).split('-').map(Number);
-        const r = await rpc(env, 't2_suhbat_yozish_mumkin_v1', { p_actor_id: aktor.u, p_hamroh_id: x === aktor.u ? y : x });
-        if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
-        if (r.ok !== true || r.mumkin !== true) return xato('RUXSAT_YOQ', 403);
-      }
+      const rad = await dmYozish(env, aktor.u, sid);
+      if (rad) return rad;
       return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/xabar`, {
         method: 'POST', body: { klient_id: b.klient_id, matn: b.matn, javob_seq: b.javob_seq ?? null },
       })));
@@ -221,7 +236,70 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
       if (id === null || typeof b.yoq !== 'boolean') return talab();
       const r = await rpc(env, b.amal === 'blok' ? 't2_suhbat_blok_v1' : 't2_suhbat_kontakt_v1', { p_actor_id: aktor.u, p_id: id, p_yoq: b.yoq });
       if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      // Blok suhbatning o'ziga ham yoziladi: WebSocket orqali yuborish bazaga bormaydi va blokni shu yerdan biladi. Suhbat hali yo'q bo'lsa — e'tiborsiz.
+      if (r.ok === true && b.amal === 'blok' && id !== aktor.u && env.SUHBAT) await worker(env, ichkiSorov(aktor, `/v1/suhbat/dm-${Math.min(aktor.u, id)}-${Math.max(aktor.u, id)}/blok`, { method: 'POST', body: { yoq: b.yoq } }));
       return r.ok === true ? json({ ok: true }) : xato(String(r.code ?? 'ICHKI_XATO'), r.code === 'LIMIT' ? 429 : 400);
+    }
+    case 'tahrir':
+    case 'ochir':
+    case 'reaksiya': {
+      const seq = musbat(b.seq);
+      if (!sid || seq === null || (b.amal === 'tahrir' && typeof b.matn !== 'string') || (b.amal === 'reaksiya' && b.e !== null && typeof b.e !== 'string')) return talab();
+      if (b.amal !== 'ochir') { const rad = await dmYozish(env, aktor.u, sid); if (rad) return rad; }
+      return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/${b.amal}`, { method: 'POST', body: { seq, ...(b.amal === 'tahrir' ? { matn: b.matn } : b.amal === 'reaksiya' ? { e: b.e } : {}) } })));
+    }
+    case 'xabar_qidir': {
+      if (typeof b.soz !== 'string' || (b.suhbat != null && !sid)) return talab();
+      const oldin = b.oldin == null ? null : musbat(b.oldin);
+      if (b.oldin != null && oldin === null) return talab();
+      const w = await worker(env, ichkiSorov(aktor, sid ? `/v1/suhbat/${sid}/qidir` : '/v1/qidir', { method: 'POST', body: sid ? { soz: b.soz, oldin } : { soz: b.soz } }));
+      if (w.body.ok !== true) return chiqar(w);
+      return chiqar(w, { profillar: await profillar(env, aktor.u, ((w.body.xabarlar as J[] | undefined) ?? []).map(x => x.muallif as number)) });
+    }
+    case 'sozla': {
+      const q = Object.fromEntries(['qadalgan', 'ovozsiz', 'arxiv'].filter(k => typeof b[k] === 'boolean').map(k => [k, b[k]]));
+      if (!sid || !Object.keys(q).length) return talab();
+      return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/sozla`, { method: 'POST', body: q })));
+    }
+    case 'uzat': {
+      // Manba xabarni aktor O'ZI o'qiy olishi shart (Worker a'zolikni tekshiradi) — mijoz yuborgan matn/faylga ishonilmaydi
+      const seq = musbat(b.seq);
+      if (!sid || seq === null || !suhbatIdmi(b.qayerga) || !klientIdmi(b.klient_id)) return talab();
+      const m = await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/xabar/${seq}`));
+      if (m.status === 404) return xato('XABAR_OCHIRILGAN', 404);
+      if (m.body.ok !== true) return chiqar(m);
+      const x = (m.body.xabar ?? {}) as J;
+      const rad = await dmYozish(env, aktor.u, b.qayerga);
+      if (rad) return rad;
+      const matn = typeof x.matn === 'string' ? (x.karta ? x.matn.split('\n').slice(1).join('\n') : x.matn) : '';
+      return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${b.qayerga}/maxsus`, { method: 'POST', body: {
+        klient_id: b.klient_id, matn: matn.trim() ? matn : null, media: x.media ?? null, karta: x.karta ?? null, forward: x.forward ?? { muallif: x.muallif, vaqt: x.vaqt },
+      } })));
+    }
+    case 'karta_yubor': {
+      const havola = kartaHavola(b.karta);
+      if (!sid || !havola || !klientIdmi(b.klient_id) || (b.matn != null && typeof b.matn !== 'string')) return talab();
+      const r = await rpc(env, 't2_suhbat_hujjat_karta_v1', { p_actor_id: aktor.u, p_havolalar: [havola] });
+      if (r?.ok !== true) return xato('FUNKSIYA_YOQ', 503);
+      if (((r.kartalar as J[] | undefined) ?? [])[0]?.ochiq !== true) return xato('HUJJAT_YOPIQ', 403);
+      const rad = await dmYozish(env, aktor.u, sid);
+      if (rad) return rad;
+      return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/maxsus`, { method: 'POST', body: { klient_id: b.klient_id, matn: b.matn ?? null, javob_seq: b.javob_seq ?? null, karta: havola } })));
+    }
+    case 'kartalar': {
+      // Har ko'ruvchi O'Z huquqi bo'yicha: ochilmagan karta {ochiq:false} bo'lib qaytadi
+      const hv = Array.isArray(b.havolalar) && b.havolalar.length >= 1 && b.havolalar.length <= 50 ? b.havolalar.map(kartaHavola) : [null];
+      if (hv.some(x => x === null)) return talab();
+      const r = await rpc(env, 't2_suhbat_hujjat_karta_v1', { p_actor_id: aktor.u, p_havolalar: hv });
+      return r?.ok === true && Array.isArray(r.kartalar) ? json({ ok: true, kartalar: r.kartalar }) : xato('FUNKSIYA_YOQ', 503);
+    }
+    case 'hujjat_tanla': {
+      const kompaniya = musbat(b.kompaniya_id);
+      if (kompaniya === null || typeof b.jadval !== 'string' || !KARTA_JADVAL.includes(b.jadval) || (b.soz != null && typeof b.soz !== 'string')) return talab();
+      if (!aktor.k.includes(kompaniya)) return xato('RUXSAT_YOQ', 403);
+      const r = await rpc(env, 't2_suhbat_hujjat_tanla_v1', { p_actor_id: aktor.u, p_kompaniya_id: kompaniya, p_jadval: b.jadval, p_soz: typeof b.soz === 'string' ? b.soz.slice(0, 60) : null, p_limit: 20 });
+      if (r?.ok === false && r.code === 'RUXSAT_YOQ') return xato('RUXSAT_YOQ', 403);
+      return r?.ok === true && Array.isArray(r.royxat) ? json({ ok: true, royxat: r.royxat }) : xato('FUNKSIYA_YOQ', 503);
     }
     case 'telefon': {
       const id = musbat(b.id);

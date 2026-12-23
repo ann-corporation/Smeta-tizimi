@@ -50,7 +50,9 @@
         "TURI_ZIDD",
         "AZO_KOP",
         "ICHKI_XATO",
-        "KVOTA_TUGADI"
+        "KVOTA_TUGADI",
+        "RUXSAT_YOQ",
+        "MUDDAT_OTDI"
       ]
     },
     "xabar": {
@@ -97,7 +99,7 @@
             "null"
           ],
           "maxLength": 4096,
-          "description": "O'chirilgan xabarda null"
+          "description": "O'chirilgan xabarda null; izohsiz media xabarida ham null"
         },
         "javob_seq": {
           "oneOf": [
@@ -131,6 +133,64 @@
               "type": "null"
             }
           ]
+        },
+        "forward": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "muallif",
+                "vaqt"
+              ],
+              "properties": {
+                "muallif": {
+                  "$ref": "#/$defs/id"
+                },
+                "vaqt": {
+                  "$ref": "#/$defs/vaqt"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Uzatilgan xabarning asl muallifi va vaqti"
+        },
+        "karta": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/kartaHavola"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reaksiyalar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "e",
+              "u"
+            ],
+            "properties": {
+              "e": {
+                "type": "string",
+                "maxLength": 8
+              },
+              "u": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -381,6 +441,13 @@
                 "type": "integer",
                 "minimum": 1
               }
+            },
+            "ov": {
+              "description": "Ovozsiz suhbatlar (faqat ?x=1 ulanishda): nishonga kirmaydi",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/suhbatId"
+              }
             }
           }
         },
@@ -490,6 +557,53 @@
               "$ref": "#/$defs/klientId"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Faqat ?x=1: suhbatdosh shu seq gacha o'qidi (20 a'zogacha)",
+          "required": [
+            "t",
+            "suhbat",
+            "u",
+            "seq"
+          ],
+          "properties": {
+            "t": {
+              "const": "kursor"
+            },
+            "suhbat": {
+              "$ref": "#/$defs/suhbatId"
+            },
+            "u": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Faqat ?x=1: qadash/ovozsiz/arxiv boshqa qurilmada o'zgardi",
+          "required": [
+            "t",
+            "suhbat",
+            "sozlama"
+          ],
+          "properties": {
+            "t": {
+              "const": "sozlama"
+            },
+            "suhbat": {
+              "$ref": "#/$defs/suhbatId"
+            },
+            "sozlama": {
+              "$ref": "#/$defs/suhbatSozlama"
+            }
+          }
         }
       ]
     },
@@ -498,7 +612,7 @@
       "type": "object",
       "properties": {
         "GET /v1/royxat": {
-          "const": "{ok, royxat: royxatElement[]}"
+          "const": "{ok, royxat: royxatElement[], sozlamalar: {suhbatId: suhbatSozlama}}"
         },
         "POST /v1/dm": {
           "const": "{hamroh} -> {ok, info: suhbatInfo, yangi}"
@@ -519,10 +633,40 @@
           "const": "{seq} -> {ok, element}"
         },
         "GET /v1/ws": {
-          "const": "WebSocket Upgrade"
+          "const": "WebSocket Upgrade; ?x=1 — klient kursor/sozlama freymlarini biladi"
         },
-        "POST /api/suhbat/{id}/media (PR4)": {
-          "const": "multipart: fayl + klient_id + tasdiq? -> {ok, xabar} | {ok:false, kod:KVOTA_TUGADI, kvota: kvotaHolat}"
+        "POST /v1/suhbat/{id}/maxsus": {
+          "const": "faqat BFF: {klient_id, matn?, javob_seq?, media?|karta?, forward?} -> {ok, xabar}"
+        },
+        "GET /v1/suhbat/{id}/xabar/{seq}": {
+          "const": "{ok, xabar, info}"
+        },
+        "POST /v1/suhbat/{id}/tahrir": {
+          "const": "{seq, matn} -> {ok, xabar} | RUXSAT_YOQ | MUDDAT_OTDI (48 soat)"
+        },
+        "POST /v1/suhbat/{id}/ochir": {
+          "const": "{seq} -> {ok, xabar (ochirildi)}"
+        },
+        "POST /v1/suhbat/{id}/reaksiya": {
+          "const": "{seq, e|null} -> {ok, xabar}"
+        },
+        "POST /v1/suhbat/{id}/qidir": {
+          "const": "{soz, oldin?} -> {ok, xabarlar (yangi->eski), yana}"
+        },
+        "POST /v1/suhbat/{id}/sozla": {
+          "const": "{qadalgan?, ovozsiz?, arxiv?} -> {ok, sozlama}"
+        },
+        "POST /v1/suhbat/{id}/blok": {
+          "const": "faqat 1:1: {yoq} -> {ok}"
+        },
+        "POST /v1/qidir": {
+          "const": "{soz} -> {ok, xabarlar, toliq}"
+        },
+        "POST /api/suhbat-media": {
+          "const": "multipart: fayl + suhbat + klient_id + matn? + javob_seq? + eskiz? -> {ok, xabar} | {ok:false, code:KVOTA_TUGADI}"
+        },
+        "GET /api/suhbat-media?suhbat&seq&korish": {
+          "const": "fayl oqimi (a'zolik har so'rovda tekshiriladi)"
         }
       }
     },
@@ -653,6 +797,48 @@
           ]
         },
         "tasdiq_kerak": {
+          "type": "boolean"
+        }
+      }
+    },
+    "kartaHavola": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "QURAI hujjati. Faqat havola: nomi, holati va keyingi amali har ko'ruvchining huquqi bo'yicha BFF `kartalar` amalidan olinadi. Karta tanimagan klient `matn` ni ko'rsatadi.",
+      "required": [
+        "jadval",
+        "id"
+      ],
+      "properties": {
+        "jadval": {
+          "enum": [
+            "t2_akt",
+            "t2_aosr",
+            "t2_erp_taminot"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "suhbatSozlama": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Shu foydalanuvchining suhbat sozlamasi: qadash, ovozsiz, arxiv",
+      "required": [
+        "qadalgan",
+        "ovozsiz",
+        "arxiv"
+      ],
+      "properties": {
+        "qadalgan": {
+          "type": "boolean"
+        },
+        "ovozsiz": {
+          "type": "boolean"
+        },
+        "arxiv": {
           "type": "boolean"
         }
       }
