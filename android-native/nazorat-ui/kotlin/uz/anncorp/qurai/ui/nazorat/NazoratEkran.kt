@@ -41,7 +41,8 @@ import uz.anncorp.smeta.core.nazorat.NazoratTuri
 
 /** The list of views. Selecting one is the host's state, so the system Back button returns here. */
 @Composable
-fun NazoratRoyxati(lang: Lang, role: String?, onTanla: (NazoratTuri) -> Unit) {
+@Suppress("UNUSED_PARAMETER") // [openWeb]: every view is native now; hosts still pass it.
+fun NazoratRoyxati(lang: Lang, role: String?, onTanla: (NazoratTuri) -> Unit, openWeb: ((String) -> Unit)? = null) {
     val t = remember(lang) { NMatn(lang) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NazoratTuri.korinadigan(role).forEach { v -> QListRow(t(v.nom), onClick = { onTanla(v) }) }

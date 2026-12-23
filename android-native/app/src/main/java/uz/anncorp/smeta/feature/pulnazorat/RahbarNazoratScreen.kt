@@ -68,7 +68,7 @@ fun RahbarNazoratScreen(onBack: () -> Unit, boshla: String? = null, vm: RahbarNa
             val p = place
             when {
                 p == null -> QHint(t("Avval kompaniyani tanlang."))
-                turi == null -> NazoratRoyxati(lang, p.rol, { nom = it.name })
+                turi == null -> NazoratRoyxati(lang, p.rol, { nom = it.name }, openWeb)
                 else -> NazoratKorinishEkrani(turi, p.companyId, manba, lang, openWeb)
             }
         }

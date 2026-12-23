@@ -71,7 +71,7 @@ fun RahbarPanelTab(c: Ctx) {
     nazorat?.let { v -> NazoratOchilgan(c, v) { nazorat = null }; return }
     if (res == null) { QLoading(); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        uz.anncorp.qurai.ui.nazorat.NazoratRoyxati(nazoratTil(), c.place.rol, { nazorat = it })
+        uz.anncorp.qurai.ui.nazorat.NazoratRoyxati(nazoratTil(), c.place.rol, { nazorat = it }, nazoratVeb(c))
         res.Banner()
         val d = res.valueOrNull() ?: return@Column
         QHint(T("Hamma raqam serverdan keladi, qurilmada hisoblanmaydi. Noma'lum qiymat \u2014 chiziqcha (0 emas).") + (d.generatedAt?.let { " " + T("Yangilangan") + ": " + formatIsoStamp(it) } ?: "") + " \u00B7 " + T("Obyektlar") + ": " + d.objectCount)
