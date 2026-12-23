@@ -4,7 +4,9 @@
  */
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
-import { ArrowRight, Phone, RefreshCw, Route, Truck } from 'lucide-react';
+import { ArrowRight, Check, Clock, Package, Phone, RefreshCw, Route, Search, TriangleAlert, Truck } from 'lucide-react';
+import { BoshYuza, SkeletKartalar, XaritaVaraq } from '../../umumiy/ui/Yuza';
+import { MashinaRasm } from '../yuk-tashish/MashinaRasm';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -21,7 +23,8 @@ import type { YukHolat } from '../../lib/yuk-birjasi/holat';
 import { YukHolatBelgi } from '../yuk-birjasi/yuk-ui';
 
 const GURUH_NOM: Readonly<Record<DoskaGuruh, string>> = { kechikkan: 'Kechikkan', haydovchisiz: 'Haydovchi kutmoqda', yolda: 'Yo‘lda', yetkazildi: 'Yetkazildi', qoralama: 'Qoralama' };
-const OHANG = { xavf: 'border-danger text-danger', diqqat: 'border-warn text-warn', tinch: 'border-ok text-ok' } as const;
+const OHANG = { xavf: ['dz-avatar--danger', TriangleAlert], diqqat: ['dz-avatar--warn', Clock], tinch: ['dz-avatar--ok', Check] } as const;
+const GURUH_KOR: Readonly<Record<DoskaGuruh, readonly [string, typeof Truck]>> = { kechikkan: ['dz-avatar--danger', TriangleAlert], haydovchisiz: ['dz-avatar--warn', Search], yolda: ['', Truck], yetkazildi: ['dz-avatar--ok', Check], qoralama: ['dz-avatar--sokin', Package] };
 const QADAM_MATN: Readonly<Record<string, string>> = { bron: 'yuklashga ketyapti', keldi: 'yuklash joyida', yuklandi: 'yuklandi', yolda: 'yo‘lda', yetkazdi: 'yetkazdi' };
 const MASHINA_MATN = { bosh: 'bo‘sh', band: 'reysda', remontda: 'ta’mirda', nofaol: 'ishlatilmaydi' } as const;
 type Ob = { id: number; nom: string | null; loyiha_id?: number | null };
@@ -35,22 +38,23 @@ export function davomiylik(daq: number): string {
 
 function YukQator({ y, hozir, onOch, onMarshrut }: { y: DoskaYuk; hozir: number; onOch: () => void; onMarshrut?: () => void }) {
   const kech = kechikish(y, hozir);
+  const [korRang, KorIkon] = GURUH_KOR[guruhi(y, hozir) ?? 'qoralama'];
   return (
-    <li className="flex flex-wrap items-stretch gap-x-2 border-b border-border last:border-b-0">
-      <button type="button" onClick={onOch} className="min-h-[56px] min-w-0 flex-1 px-3 py-2 text-left hover:bg-surface-2">
-        <span className="flex flex-wrap items-center gap-2"><b className="text-[14px]">{y.nom}</b>{y.tonna != null && <span className="text-[13px] text-text-mute">{y.tonna} {t('t')}</span>}
+    <li className="flex flex-wrap items-center gap-x-2">
+      <button type="button" onClick={onOch} className="dz-qator min-w-0 flex-1 text-left"><span aria-hidden="true" className={`dz-avatar self-start ${korRang}`}><KorIkon /></span><span className="dz-qator__o">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-[16px] font-semibold leading-[21px]">{y.nom}</b>{y.tonna != null && <span className="dz-izoh">{y.tonna} {t('t')}</span>}
           {kech != null ? <span className="fz-stamp fz-stamp--danger">{t('{n} kechikdi', { n: davomiylik(kech) })}</span> : <YukHolatBelgi holat={y.holat as YukHolat} />}</span>
-        <span className="flex flex-wrap items-center gap-1 text-[13px] text-text-dim"><span>{y.a_nom ?? t('joy noma’lum')}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /><span>{y.b_nom ?? t('joy noma’lum')}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[14px] leading-5 text-text-dim"><span>{y.a_nom ?? t('joy noma’lum')}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /><span>{y.b_nom ?? t('joy noma’lum')}</span>
           {y.bekat_jami > 1 && <span className="text-text-mute">· {t('{n} ta tushirish joyi', { n: y.bekat_jami })}{y.bekat_tushirildi > 0 ? `, ${t('{n} tasi tugadi', { n: y.bekat_tushirildi })}` : ''}</span>}</span>
-        <span className="block text-[12px] text-text-mute">
+        <span className="dz-izoh block">
           {y.bron ? `${y.bron.haydovchi ?? t('haydovchi tayinlanmagan')}${y.bron.mashina ? ` · ${y.bron.mashina}` : ''}${QADAM_MATN[y.bron.qadam] ? ` · ${t(QADAM_MATN[y.bron.qadam])}` : ''}` : y.takliflar > 0 ? t('{n} ta taklif keldi', { n: y.takliflar }) : ''}
           {(y.kerak_vaqt || y.sana_gacha) && `${y.bron || y.takliflar > 0 ? ' · ' : ''}${t('gacha')}: ${qisqaMuddat(y.kerak_vaqt ?? y.sana_gacha ?? '')}`}
           {y.joy && !joyYangi(y.joy.vaqt, hozir) && ` · ${t('oxirgi signal')}: ${qisqaMuddat(y.joy.vaqt)}`}
-        </span>
+        </span></span>
       </button>
-      <span className="flex items-center gap-1 pr-2">
-        {onMarshrut && <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" onClick={onMarshrut}><Route /> {t('Marshrut')}</button>}
-        {y.bron?.telefon && <a className="fz-btn fz-btn--ghost fz-btn--icon min-h-[44px] min-w-[44px]" href={`tel:${y.bron.telefon}`} aria-label={t('Haydovchiga qo‘ng‘iroq')}><Phone /></a>}
+      <span className="flex items-center gap-2 pb-1">
+        {onMarshrut && <button type="button" className="dz-btn dz-btn--kichik" onClick={onMarshrut}><Route aria-hidden="true" /> {t('Marshrut')}</button>}
+        {y.bron?.telefon && <a className="dz-btn dz-btn--kichik dz-btn--doira dz-btn--yumshoq" href={`tel:${y.bron.telefon}`} aria-label={t('Haydovchiga qo‘ng‘iroq')}><Phone /></a>}
       </span>
     </li>
   );
@@ -114,6 +118,7 @@ export default function LogistDoska({ kompaniyaId, onYuk, onBuyurtma, onRoyxat }
   }, [kompaniyaId, qc]);
 
   const x = useMemo(() => xulosa(d?.yuklar ?? [], hozir), [d, hozir]);
+  const [ohangRang, OhangIkon] = OHANG[x.bosh.ohang];
   const korinadi = useMemo(() => (d?.yuklar ?? []).filter((y) => { const g = guruhi(y, hozir); return g != null && (!filtr || g === filtr); }), [d, filtr, hozir]);
   const guruhlar = useMemo(() => {
     const ids = [...new Set(korinadi.flatMap((y) => (y.obyekt_id != null ? [y.obyekt_id] : [])))];
@@ -125,60 +130,48 @@ export default function LogistDoska({ kompaniyaId, onYuk, onBuyurtma, onRoyxat }
   const belgilar = useMemo<XaritaBelgi[]>(() => korinadi.flatMap((y): XaritaBelgi[] => {
     if (guruhi(y, hozir) === 'yetkazildi') return [];
     const nom = `${y.nom} → ${y.b_nom ?? ''}`;
-    if (y.joy && joyYangi(y.joy.vaqt, hozir)) return [{ id: String(y.id), lat: y.joy.lat, lng: y.joy.lng, yorliq: nom, rang: 'mashina' }];
+    if (y.joy && joyYangi(y.joy.vaqt, hozir)) return [{ id: String(y.id), lat: y.joy.lat, lng: y.joy.lng, yorliq: nom, rang: kechikish(y, hozir) != null ? 'kech' : 'mashina' }];
     const p = y.bron ? y.b ?? y.a : y.a ?? y.b;
-    return p ? [{ id: String(y.id), lat: p.lat, lng: p.lng, yorliq: nom, rang: kechikish(y, hozir) != null ? 'b' : 'yuk' }] : [];
+    return p ? [{ id: String(y.id), lat: p.lat, lng: p.lng, yorliq: nom, rang: kechikish(y, hozir) != null ? 'kech' : 'yuk' }] : [];
   }), [korinadi, hozir]);
   const qamrov = useMemo(() => xaritaQamrov(belgilar, 340, 280), [belgilar]);
   const bosh = (d?.mashinalar ?? []).filter((m) => m.holat === 'bosh').length;
 
   return (
-    <Sahifa sarlavha="Logist doskasi" amallar={<>
-      <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" onClick={() => void yangila()} disabled={yukl}><RefreshCw className={yukl ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
-      <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" onClick={onBuyurtma}><Truck /> {t('Yuk buyurtma')}</button>
+    <Sahifa keng sarlavha="Logist doskasi" amallar={<>
+      <button type="button" className="dz-btn dz-btn--kichik dz-btn--doira" onClick={() => void yangila()} disabled={yukl} aria-label={t('Yangilash')} title={t('Yangilash')}><RefreshCw className={yukl ? 'animate-spin' : ''} aria-hidden="true" /></button>
+      <button type="button" className="dz-btn dz-btn--kichik dz-btn--asosiy" onClick={onBuyurtma}><Truck aria-hidden="true" /> {t('Yuk buyurtma')}</button>
     </>}>
-      <div className="flex flex-col gap-3 overflow-auto">
-        {xato && <p role="alert" className="m-0 rounded-lg border border-border p-3 text-[14px]">{t(xato)}</p>}
-        {!d && !xato && <p className="m-0 text-[14px] text-text-mute">{t('Yuklanmoqda…')}</p>}
+      <XaritaVaraq royxat xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onBelgi={(id) => onYuk(Number(id))} yorliq={t('Reyslar xaritasi')} balandlik={300} />}>
+        {xato && <p role="alert" className="dz-karta dz-matn">{t(xato)}</p>}
+        {!d && !xato && <SkeletKartalar matn={t('Yuklanmoqda…')} />}
         {d && <>
-          <p data-testid="xulosa" aria-live="polite" className={`m-0 border-l-4 py-1 pl-3 text-[20px] font-semibold ${OHANG[x.bosh.ohang]}`}>{t(x.bosh.kalit, x.bosh.n != null ? { n: x.bosh.n } : undefined)}</p>
-          {!toliq && <p className="m-0 text-[13px] text-text-mute">{t('Haydovchi, uning joyi va mashinalar server yangilangach ko‘rinadi.')}</p>}
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Holat bo‘yicha')}>
+          <div className="dz-xulosa"><span aria-hidden="true" className={`dz-avatar ${ohangRang}`}><OhangIkon /></span><p data-testid="xulosa" aria-live="polite" className="m-0">{t(x.bosh.kalit, x.bosh.n != null ? { n: x.bosh.n } : undefined)}</p></div>
+          {!toliq && <p className="dz-izoh">{t('Haydovchi, uning joyi va mashinalar server yangilangach ko‘rinadi.')}</p>}
+          <div className="dz-chiplar" role="group" aria-label={t('Holat bo‘yicha')}>
             {(Object.keys(GURUH_NOM) as DoskaGuruh[]).filter((g) => x.sonlar[g] > 0).map((g) => (
-              <button key={g} type="button" aria-pressed={filtr === g} onClick={() => setFiltr(filtr === g ? null : g)} className={`fz-chip min-h-[44px] px-3 text-[13px] ${filtr === g ? 'fz-chip--accent' : ''}`}>{t(GURUH_NOM[g])}: {x.sonlar[g]}</button>))}
+              <button key={g} type="button" aria-pressed={filtr === g} onClick={() => setFiltr(filtr === g ? null : g)} className="dz-chip">{t(GURUH_NOM[g])}: <b>{x.sonlar[g]}</b></button>))}
           </div>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] lg:grid-rows-[auto_1fr]">
-            <div className="order-2 flex min-w-0 flex-col gap-3 lg:order-1 lg:row-span-2">
-              {korinadi.length === 0 && <div className="fz-card"><p className="m-0 p-4 text-[14px] text-text-mute">{t('Reys yo‘q. «Yuk buyurtma» tugmasi bilan birinchisini chaqiring.')}</p></div>}
-              {guruhlar.map((g) => (
-                <section key={g.kalit} aria-label={g.nom} className="fz-card">
-                  <h2 className="m-0 border-b border-border px-3 py-2 text-[13px] font-semibold text-text-dim">{g.nom}</h2>
-                  {g.obyektlar.map((o) => (
-                    <div key={o.id}>
-                      {o.nom && <h3 className="m-0 px-3 pt-2 text-[14px] font-semibold">{o.nom} <span className="font-normal text-text-mute">· {t('{n} ta reys', { n: o.yuklar.length })}</span></h3>}
-                      <ul className="m-0 list-none p-0">{o.yuklar.map((y) => <YukQator key={y.id} y={y} hozir={hozir} onOch={() => onYuk(y.id)} onMarshrut={y.bekat_jami > 1 && y.holat !== 'yetkazildi' && y.holat !== 'yopildi' ? () => setMarshrut(y) : undefined} />)}</ul>
-                    </div>))}
-                </section>))}
-              <button type="button" className="fz-btn fz-btn--ghost min-h-[44px] self-start" onClick={onRoyxat}>{t('Hamma yuklar jadvali (yopilganlar ham)')}</button>
-            </div>
-            <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
-              {belgilar.length > 0 && <>
-                <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onBelgi={(id) => onYuk(Number(id))} yorliq={t('Reyslar xaritasi')} balandlik={280} />
-                <p className="m-0 flex flex-wrap gap-3 text-[12px] text-text-mute"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: '#2563eb' }} />{t('mashina hozir shu yerda')}</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: '#d97706' }} />{t('manzil')}</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: '#dc2626' }} />{t('kechikkan')}</span></p>
-              </>}
-            </div>
-            <div className="order-3 min-w-0">
-              {d.mashinalar.length > 0 && (
-                <section className="fz-card" aria-label={t('O‘z mashinalarimiz')}>
-                  <h2 className="m-0 border-b border-border px-3 py-2 text-[13px] font-semibold text-text-dim">{t('O‘z mashinalarimiz')} · {t('{n} ta bo‘sh', { n: bosh })}</h2>
-                  <ul className="m-0 list-none p-0">{d.mashinalar.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-[13px] last:border-b-0"><span className="min-w-0 break-words">{m.nom}{m.raqam ? ` · ${m.raqam}` : ''}{m.yuk_t != null ? ` · ${m.yuk_t} ${t('t')}` : ''}</span>
-                      <span className={`fz-stamp shrink-0 ${m.holat === 'bosh' ? 'fz-stamp--ok' : m.holat === 'band' ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{t(MASHINA_MATN[m.holat])}</span></li>))}</ul>
-                </section>)}
-            </div>
-          </div>
+          {korinadi.length === 0 && <BoshYuza matn={<p className="dz-matn">{t('Reys yo‘q. «Yuk buyurtma» tugmasi bilan birinchisini chaqiring.')}</p>} />}
+          {guruhlar.map((g) => (
+            <section key={g.kalit} aria-label={g.nom} className="flex flex-col gap-2">
+              <h2 className="dz-izoh px-1 font-medium">{g.nom}</h2>
+              {g.obyektlar.map((o) => (
+                <div key={o.id} className="dz-karta !pb-2">
+                  {o.nom && <h3 className="dz-sarlavha">{o.nom} <span className="dz-izoh font-sans font-normal">· {t('{n} ta reys', { n: o.yuklar.length })}</span></h3>}
+                  <ul className="dz-royxat">{o.yuklar.map((y) => <YukQator key={y.id} y={y} hozir={hozir} onOch={() => onYuk(y.id)} onMarshrut={y.bekat_jami > 1 && y.holat !== 'yetkazildi' && y.holat !== 'yopildi' ? () => setMarshrut(y) : undefined} />)}</ul>
+                </div>))}
+            </section>))}
+          {d.mashinalar.length > 0 && (
+            <section className="dz-karta" aria-label={t('O‘z mashinalarimiz')}>
+              <h2 className="dz-sarlavha">{t('O‘z mashinalarimiz')} <span className="dz-izoh font-sans font-normal">· {t('{n} ta bo‘sh', { n: bosh })}</span></h2>
+              <ul className="dz-royxat">{d.mashinalar.map((m) => (
+                <li key={m.id} className="dz-qator"><span className={`shrink-0 ${m.holat === 'bosh' ? 'text-accent' : 'text-text-mute'}`}><MashinaRasm tur={m.turi} kichik /></span><span className="dz-qator__o break-words"><b className="block text-[15px] font-semibold leading-5">{m.nom}</b><span className="dz-izoh">{[m.raqam, m.yuk_t != null ? `${m.yuk_t} ${t('t')}` : null].filter(Boolean).join(' · ')}</span></span>
+                  <span className={`dz-belgi shrink-0 ${m.holat === 'bosh' ? 'dz-belgi--ok' : m.holat === 'band' ? 'dz-belgi--accent' : ''}`}>{t(MASHINA_MATN[m.holat])}</span></li>))}</ul>
+            </section>)}
+          <button type="button" className="dz-havola self-start" onClick={onRoyxat}>{t('Hamma yuklar jadvali (yopilganlar ham)')}</button>
         </>}
-      </div>
+      </XaritaVaraq>
       {marshrut && <MarshrutOyna yuk={marshrut} onYop={() => { setMarshrut(null); void yangila(); }} />}
     </Sahifa>
   );

@@ -13,6 +13,8 @@ import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import ReysYakun from './ReysYakun';
 import { HolatQatori } from './HolatQatori';
 import { BahoSorovi, Reyting, useBaho } from './BahoSorovi';
+import { Avatar } from '../../umumiy/ui/Yuza';
+import { Check, Phone } from 'lucide-react';
 import type { HolatVaqtlar } from '../../lib/yuk-tashish/holat-qatori';
 
 /** ETA qatori: faqat yangi joydan va haqiqiy yo'l marshrutidan; aks holda «noma'lum». Bir xil nuqtalar uchun marshrut qayta so'ralmaydi. */
@@ -30,7 +32,7 @@ function EtaQator({ d, a, b }: { d: EgaKuzat; a: Nishon | null; b: Nishon | null
   if (reja.tur === 'yoq') return null;
   const yorliq = reja.nishon === 'a' ? t('Yuklash joyiga yetib kelish') : t('Manzilga yetib kelish');
   const daqiqa = reja.tur === 'hisobla' && eta?.kalit === kalit ? eta.daqiqa : null;
-  return <p className="text-[13px]" data-testid="eta">{yorliq}: {daqiqa != null ? <b>{t('~{n} daqiqa', { n: daqiqa })}</b> : <span className="text-text-mute">{t('noma‘lum')}</span>}</p>;
+  return <p className="dz-matn" data-testid="eta">{yorliq}: {daqiqa != null ? <b>{t('~{n} daqiqa', { n: daqiqa })}</b> : <span className="text-text-mute">{t('noma‘lum')}</span>}</p>;
 }
 
 export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat; yukId: number; a?: Nishon | null; b?: Nishon | null }) {
@@ -38,39 +40,39 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
   const joy = joyKorinish(d);
   const belgi: XaritaBelgi[] = joy.tur === 'yangi' ? [{ id: 'm', lat: joy.lat, lng: joy.lng, yorliq: t('Mashina'), rang: 'mashina' }] : [];
   return (
-    <section className="grid gap-3 rounded-xl border-2 border-blue-600 p-3" aria-label={t('Buyurtma holati')}>
-      <h2 className="text-[15px] font-semibold">{t('Buyurtma holati')}</h2>
-      {ch.alohida && <p role="status" className="rounded-lg bg-surface-2 p-2 text-[14px] font-semibold">{t(ch.alohida)}</p>}
-      <ol className="grid gap-1" aria-label={t('Holat chizig‘i')}>
+    <section className="dz-karta grid gap-4" aria-label={t('Buyurtma holati')}>
+      <h2 className="dz-sarlavha">{t('Buyurtma holati')}</h2>
+      {ch.alohida && <p role="status" className="dz-belgi dz-belgi--warn m-0 justify-self-start !whitespace-normal !text-[14px]">{t(ch.alohida)}</p>}
+      <ol className="m-0 grid list-none gap-2.5 p-0" aria-label={t('Holat chizig‘i')}>
         {ch.qadamlar.map((q) => (
-          <li key={q.kalit} className="flex items-center gap-2 text-[14px]" aria-current={q.holat === 'joriy' ? 'step' : undefined}>
-            <span aria-hidden className={`inline-block h-3 w-3 shrink-0 rounded-full ${q.holat === 'otdi' ? 'bg-green-600' : q.holat === 'joriy' ? 'bg-blue-600 ring-2 ring-blue-300' : 'bg-surface-2 border border-border'}`} />
+          <li key={q.kalit} className="flex items-center gap-3 text-[15px] leading-5" aria-current={q.holat === 'joriy' ? 'step' : undefined}>
+            <span aria-hidden className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${q.holat === 'otdi' ? 'bg-accent text-white' : q.holat === 'joriy' ? 'border-[6px] border-accent bg-surface ring-4 ring-accent/20' : 'bg-surface-3'}`}>{q.holat === 'otdi' && <Check size={13} strokeWidth={3} />}</span>
             <span className={q.holat === 'kutilmoqda' ? 'text-text-mute' : q.holat === 'joriy' ? 'font-semibold' : ''}>{t(q.nom)}</span>
             {q.holat === 'otdi' && <span className="sr-only">{t('bajarildi')}</span>}
           </li>
         ))}
       </ol>
       {d.bron && (
-        <div className="grid gap-1 text-[14px]">
-          <div><b>{d.bron.tashuvchi}</b>{d.bron.haydovchi ? ` · ${d.bron.haydovchi}` : ''} · <Reyting ortacha={d.bron.reyting} /></div>
-          {d.bron.telefon && <a className="underline" href={'tel:' + d.bron.telefon}>{d.bron.telefon}</a>}
-          <div>{t('Qabul kodi')}: <b className="tracking-widest">{d.bron.qabul_kod}</b> <span className="text-[12px] text-text-mute">{t('yukni olganda haydovchiga ayting')}</span></div>
+        <div className="grid gap-4 border-t border-border pt-4">
+          <div className="flex items-center gap-3"><Avatar nom={d.bron.haydovchi ?? d.bron.tashuvchi} /><span className="min-w-0 flex-1"><b className="block break-words text-[16px] font-semibold leading-[21px]">{d.bron.tashuvchi}</b><span className="dz-izoh">{d.bron.haydovchi ? `${d.bron.haydovchi} · ` : ''}<Reyting ortacha={d.bron.reyting} /></span></span>
+            {d.bron.telefon && <a className="dz-btn dz-btn--kichik dz-btn--yumshoq shrink-0" href={'tel:' + d.bron.telefon}><Phone aria-hidden="true" />{d.bron.telefon}</a>}</div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3"><span className="min-w-0"><span className="block text-[15px] font-medium leading-5">{t('Qabul kodi')}</span><span className="dz-izoh">{t('yukni olganda haydovchiga ayting')}</span></span><b className="dz-narx dz-narx--kichik !tracking-[.16em]">{d.bron.qabul_kod}</b></div>
         </div>
       )}
-      {!d.bron && d.yuk_holat !== 'bekor' && <p className="text-[13px] text-text-mute">{t('Haydovchi hali qabul qilmadi. Yaqin atrofdagi onlayn haydovchilarga xabar yuborildi.')}</p>}
+      {!d.bron && d.yuk_holat !== 'bekor' && <p className="dz-izoh">{t('Haydovchi hali qabul qilmadi. Yaqin atrofdagi onlayn haydovchilarga xabar yuborildi.')}</p>}
       <EtaQator d={d} a={a} b={b} />
       {joy.tur === 'yangi' && (
         <>
           <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} iz={(d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
-          <span className="text-[12px] text-text-mute">{t('Oxirgi ma‘lum joy')} · {soatToshkent(joy.vaqt)} · {joy.daqiqa === 0 ? t('hozirgina') : t('{n} daqiqa oldin', { n: joy.daqiqa })}</span>
+          <span className="dz-izoh">{t('Oxirgi ma‘lum joy')} · {soatToshkent(joy.vaqt)} · {joy.daqiqa === 0 ? t('hozirgina') : t('{n} daqiqa oldin', { n: joy.daqiqa })}</span>
         </>
       )}
       {joy.tur === 'eskirgan' && <p className="text-[13px]" role="status">{t('Joy: ma‘lumot yo‘q')} <span className="text-text-mute">· {t('oxirgi signal {s} ({n} daqiqa oldin)', { s: soatToshkent(joy.vaqt), n: joy.daqiqa })}</span></p>}
-      {joy.tur === 'yoq' && d.bron && d.bron.qadam !== 'yetkazdi' && <p className="text-[13px] text-text-mute">{t('Joy: ma‘lumot yo‘q')}</p>}
-      {d.joy?.arxivlandi && d.joy.iz_km != null && <span className="text-[12px] text-text-mute">{t('Yo‘l')}: {d.joy.iz_km} {t('km')}{d.joy.iz_daqiqa != null ? ` · ${d.joy.iz_daqiqa} ${t('daq.')}` : ''}</span>}
-      {d.bron && <Link className="text-[13px] underline" to={'/admin/yuk-reys?bron=' + d.bron.id}>{t('Reys hujjatlari: shartnoma, TTN, akt')} →</Link>}
-      {d.yuk_holat === 'takliflar' && <Link className="text-[13px] underline" to={'/admin/yuk-birjasi?id=' + yukId}>{t('Takliflarni ko‘rish va tanlash')}</Link>}
-      {d.qabul_so_rov && d.buyurtma_id != null && <Link className="text-[13px] underline" to="/admin/logistika">{t('Yuk yetkazildi — omborga qabul qiling (Ta‘minot va sklad).')}</Link>}
+      {joy.tur === 'yoq' && d.bron && d.bron.qadam !== 'yetkazdi' && <p className="dz-izoh">{t('Joy: ma‘lumot yo‘q')}</p>}
+      {d.joy?.arxivlandi && d.joy.iz_km != null && <span className="dz-izoh">{t('Yo‘l')}: {d.joy.iz_km} {t('km')}{d.joy.iz_daqiqa != null ? ` · ${d.joy.iz_daqiqa} ${t('daq.')}` : ''}</span>}
+      {d.bron && <Link className="dz-havola" to={'/admin/yuk-reys?bron=' + d.bron.id}>{t('Reys hujjatlari: shartnoma, TTN, akt')} →</Link>}
+      {d.yuk_holat === 'takliflar' && <Link className="dz-havola" to={'/admin/yuk-birjasi?id=' + yukId}>{t('Takliflarni ko‘rish va tanlash')}</Link>}
+      {d.qabul_so_rov && d.buyurtma_id != null && <Link className="dz-havola" to="/admin/logistika">{t('Yuk yetkazildi — omborga qabul qiling (Ta‘minot va sklad).')}</Link>}
     </section>
   );
 }
@@ -91,7 +93,7 @@ export default function YukKuzatuv({ kompaniyaId, yukId, a = null, b = null }: {
   useEffect(() => { setVaqtlar(null); if (bronId == null) return; let tirik = true; void ytYakun(bronId).then((r) => { if (tirik && r.ok) setVaqtlar(r.natija.vaqtlar); }); return () => { tirik = false; }; }, [bronId, qadam]);
   const baho = useBaho(qadam === 'yetkazdi');
   if (xato && !d) return <p role="alert" className="text-[13px] text-text-mute">{t('Buyurtma ma‘lumoti hozir mavjud emas.')} {YT_XATO[xato] ? t(YT_XATO[xato]) : ''}</p>;
-  if (!d) return <p className="text-[13px] text-text-mute">{t('Yuklanmoqda...')}</p>;
+  if (!d) return <p className="dz-izoh">{t('Yuklanmoqda...')}</p>;
   return (
     <div className="grid gap-3">
       {!['bekor', 'muddat_tugadi', 'qoralama'].includes(d.yuk_holat) && <HolatQatori yukHolat={d.yuk_holat} qadam={d.bron?.qadam ?? null} vaqtlar={vaqtlar} />}
