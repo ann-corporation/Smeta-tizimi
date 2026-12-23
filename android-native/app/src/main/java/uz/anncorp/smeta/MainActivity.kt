@@ -183,16 +183,24 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
     var jarvisEpoch by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val here by nav.currentBackStackEntryAsState()
     val route = here?.destination?.route.orEmpty()
+    val kontekstTor = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    // Narrow-role shell: while it is on, every other route is closed (absent for this person), and the assistant button is not there.
+    val torHolat by uz.anncorp.smeta.feature.haydovchi.TorRejim.joriy.collectAsStateWithLifecycle()
+    val tor = (torHolat as? uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Tor)?.qobiq
+    LaunchedEffect(tor, route) {
+        if (tor != null && !uz.anncorp.smeta.core.qobiq.torMarshrutMumkin(tor, route, here?.arguments?.getString("yol"))) nav.popBackStack(HOME, false)
+    }
     // Revoked/expired device or explicit sign-out: always back to Login with a clean stack.
     LaunchedEffect(Unit) {
         events.logout.collect {
             lock.reset()
             jarvisEpoch++
+            uz.anncorp.smeta.feature.haydovchi.torTozala(kontekstTor)
             nav.navigate(LOGIN) { popUpTo(nav.graph.id) { inclusive = true }; launchSingleTop = true }
         }
     }
     // Jarvis floating button: on every signed-in screen except where it would be in the way (start, sign-in, camera) or redundant (Jarvis itself).
-    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?") || route.startsWith("suhbat?") || route == "skaner"
+    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?") || route.startsWith("suhbat?") || route == "skaner" || torHolat !is uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Oddiy
     var fabHidden by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val fabScroll = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
@@ -208,22 +216,24 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         { yol, nom ->
             // Suhbat sahifasi ilovaning o'z ekranida ochiladi (taklif havolasi kabi boshqa parametrli yo'l saytda qoladi).
             val s = uz.anncorp.smeta.core.suhbat.suhbatManzili(yol)
-            if (s != null) nav.navigate("suhbat?id=${s.suhbat.orEmpty()}&nom=${Uri.encode(if (s.suhbat != null) nom else "")}&yangi=${s.yangi}")
+            val torQ = (uz.anncorp.smeta.feature.haydovchi.TorRejim.joriy.value as? uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Tor)?.qobiq
+            if (torQ != null && !uz.anncorp.smeta.core.qobiq.torMarshrutMumkin(torQ, "veb", yol)) Unit
+            else if (s != null) nav.navigate("suhbat?id=${s.suhbat.orEmpty()}&nom=${Uri.encode(if (s.suhbat != null) nom else "")}&yangi=${s.yangi}")
             else if (uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(yol)) nav.navigate("veb?yol=${Uri.encode(yol)}&nom=${Uri.encode(nom)}")
         }
     }
     // A tapped reminder opens its page once the signed-in home is up (the lock and sign-in come first).
     val eslatmaHavola by uz.anncorp.smeta.core.eslatma.EslatmaHavola.kutilmoqda.collectAsStateWithLifecycle()
-    LaunchedEffect(route, eslatmaHavola) {
-        if (route == HOME && eslatmaHavola != null) uz.anncorp.smeta.core.eslatma.EslatmaHavola.ol()?.let { h ->
-            if (h.startsWith("native:")) nav.navigate(h.removePrefix("native:")) else vebOch(h, uz.anncorp.smeta.core.i18n.SiteI18n.t("Sizdan kutilmoqda", java.util.Locale.getDefault().language))
+    LaunchedEffect(route, eslatmaHavola, torHolat) {
+        if (route == HOME && eslatmaHavola != null && torHolat != uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Nomalum) uz.anncorp.smeta.core.eslatma.EslatmaHavola.ol()?.let { h ->
+            if (h.startsWith("native:")) { if (tor == null || uz.anncorp.smeta.core.qobiq.torMarshrutMumkin(tor, h.removePrefix("native:"))) nav.navigate(h.removePrefix("native:")) } else vebOch(h,uz.anncorp.smeta.core.i18n.SiteI18n.t("Sizdan kutilmoqda", java.util.Locale.getDefault().language))
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(uz.anncorp.smeta.feature.web.LocalVebOch provides vebOch) {
     Box(androidx.compose.ui.Modifier.fillMaxSize().nestedScroll(fabScroll)) {
     // «Nima yangi» once after an update, on the signed-in home only and never over the app lock.
     val qulflangan by lock.locked.collectAsStateWithLifecycle()
-    if (route == HOME && !qulflangan) uz.anncorp.smeta.feature.yangilik.NimaYangi()
+    if (route == HOME && !qulflangan && torHolat == uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Oddiy) uz.anncorp.smeta.feature.yangilik.NimaYangi()
     NavHost(nav, startDestination = start) {
         composable(VEB, listOf(navArgument("yol") { type = NavType.StringType; defaultValue = "" }, navArgument("nom") { type = NavType.StringType; defaultValue = "" })) {
             uz.anncorp.smeta.feature.web.VebSahifaScreen(onBack = { nav.popBackStack() })

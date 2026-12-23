@@ -41,6 +41,18 @@ import uz.anncorp.smeta.core.i18n.Lang
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.feature.logistika.Bekat
 import uz.anncorp.smeta.feature.logistika.Buyurtma
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import uz.anncorp.qurai.ui.logistika.HaydovchiMen
+import uz.anncorp.qurai.ui.logistika.TorQobiqKorinish
+import uz.anncorp.qurai.ui.logistika.UchQadam
+import uz.anncorp.qurai.ui.logistika.YaqinKarta
+import uz.anncorp.smeta.core.qobiq.TorRollar
+import uz.anncorp.smeta.core.qobiq.TorTab
+import uz.anncorp.smeta.feature.haydovchi.YtMashina
+import uz.anncorp.smeta.feature.haydovchi.YtProfil
+import uz.anncorp.smeta.feature.haydovchi.YtProfilJavob
+import uz.anncorp.smeta.feature.logistika.YaqinYuk
 import uz.anncorp.qurai.ui.logistika.DaromadBlok
 import uz.anncorp.qurai.ui.logistika.LiniyaKarta
 import uz.anncorp.qurai.ui.logistika.TaklifKarta
@@ -122,6 +134,31 @@ class LogistikaRasmTest {
         val toldirilgan = BuyurtmaHolat().apply { b = Buyurtma("Qum", a = Joy("obyekt", "Namuna karyer", null, Nuqta(40.0, 65.0), null), tonna = "20", sana = "2026-12-24") }
         for (dark in listOf(false, true)) for (lang in listOf(Lang.Uz, Lang.Ru)) {
             assertTrue(chiz("haydovchi-bron", 390, 844, lang, dark) { Haydovchi(lang, "bron", ruxsat = true, yuborilmadi = false) }.size > 10_000)
+            val q = TorRollar.HAYDOVCHI
+            val profil = YtProfilJavob(YtProfil(1, "Namuna Haydovchi", "yakka", 4.8, "+998 90 000 00 00", 12), listOf(YtMashina(1, "01 A 001 AA", "Samosval", 20.0)))
+            fun tab(nom: String, t: TorTab, mazmun: @Composable () -> Unit) = assertTrue(chiz("rejim-$nom", 390, 844, lang, dark) {
+                TorQobiqKorinish(q, t, lang, {}) { mazmun() }
+            }.size > 10_000)
+            tab("yuklar", TorTab.YUKLAR) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LiniyaKarta(true, false, lang, {})
+                    TaklifKarta(Taklif(1, "Qum", "Namuna karyer", "Namuna maktab", 2.4, 18.0, 20.0, null, "2026-12-24", 450000.0, 60), lang, false, {}, {})
+                    YaqinKarta(YaqinYuk(2, "Sement", "Namuna zavod", "Namuna bozor", 6.0, 32.0, 10.0, null, "2026-12-24", null, false), lang, false, {})
+                }
+            }
+            tab("reys", TorTab.REYS) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    QadamYoli("yuklandi", lang)
+                    ManzilBlok(keyingiManzil("yuklandi", "Namuna karyer", null, "Namuna maktab", null, emptyList()), lang)
+                    NavigatorTugma(lang, {})
+                    KattaTugma(SiteI18n.t("Yo‘lga chiqdim", lang), {})
+                }
+            }
+            tab("daromad", TorTab.DAROMAD) {
+                Column(Modifier.padding(16.dp)) { DaromadBlok(Daromad(1, 450000.0, 0), Daromad(6, 2_700_000.0, 1), lang) }
+            }
+            tab("men", TorTab.MEN) { HaydovchiMen(profil, lang, lang.code, if (dark) "DARK" else "LIGHT", {}, {}, {}, {}, {}, {}) }
+            assertTrue(chiz("rejim-uch-qadam", 390, 844, lang, dark) { UchQadam(lang, {}) }.size > 10_000)
             assertTrue(chiz("haydovchi-taklif", 390, 844, lang, dark) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LiniyaKarta(true, false, lang, {})

@@ -80,6 +80,13 @@ import uz.anncorp.smeta.feature.logistika.HaydovchiAmal
 import uz.anncorp.qurai.ui.logistika.DaromadBlok
 import uz.anncorp.qurai.ui.logistika.LiniyaKarta
 import uz.anncorp.qurai.ui.logistika.TaklifKarta
+import uz.anncorp.qurai.ui.logistika.BoshXabar
+import uz.anncorp.qurai.ui.logistika.YaqinKarta
+import uz.anncorp.smeta.core.qobiq.TorTab
+import uz.anncorp.smeta.feature.logistika.YaqinYuk
+import uz.anncorp.smeta.feature.logistika.parseYaqin
+import uz.anncorp.smeta.feature.logistika.yaqinBody
+import uz.anncorp.smeta.feature.logistika.yukQabulBody
 import uz.anncorp.smeta.feature.logistika.Taklif
 import uz.anncorp.smeta.feature.logistika.bajarildi
 import uz.anncorp.smeta.feature.logistika.daromad
@@ -155,6 +162,8 @@ data class HaydovchiUi(
     val joyXabar: Pair<String, String?>? = null,
     /** «On the line» as the server says; null = unknown (no switch). Offers of the dispatch queue while online. */
     val onlayn: Boolean? = null, val takliflar: List<Taklif> = emptyList(), val liniyaBand: Boolean = false, val liniyaXato: String? = null,
+    /** Free loads nearby, read on a press; null = not asked yet. */
+    val yaqin: List<YaqinYuk>? = null,
 ) {
     /** Linked in this session, or already on the server. */
     fun fotoBor(bronId: Long, tur: String): Boolean = dalil.containsKey(bronId to tur) || (yakun[bronId]?.fotoSoni?.get(tur) ?: 0) > 0
@@ -175,6 +184,32 @@ class HaydovchiViewModel @Inject constructor(
     val bff: BffApi get() = api
 
     init { refresh() }
+
+    /** Free loads near the place of this press (the driver's consent is checked by the caller). */
+    internal fun yaqinOl(joy: (suspend () -> Fix?)) {
+        if (st.value.liniyaBand) return
+        st.value = st.value.copy(liniyaBand = true, liniyaXato = null)
+        viewModelScope.launch {
+            try {
+                val r = yukNatijasi(api.bff(YT_PATH, "POST", yaqinBody(joy()?.nuqta)))
+                val l = if (r.ok) parseYaqin(r.body) else null
+                if (l != null) st.value = st.value.copy(yaqin = l)
+                else st.value = st.value.copy(liniyaXato = if (r.networkError) "NETWORK" else r.code ?: "XATO")
+            } finally { st.value = st.value.copy(liniyaBand = false) }
+        }
+    }
+
+    fun yukOl(x: YaqinYuk, narx: Double?) {
+        if (st.value.liniyaBand || (!x.qatiy && narx == null)) return
+        st.value = st.value.copy(liniyaBand = true, liniyaXato = null)
+        viewModelScope.launch {
+            try {
+                val r = yukNatijasi(api.bff(YT_PATH, "POST", yukQabulBody(x.id, x.qatiy, narx)))
+                if (r.ok && bajarildi(r.body)) { st.value = st.value.copy(yaqin = st.value.yaqin?.filter { it.id != x.id }); refresh() }
+                else st.value = st.value.copy(liniyaXato = if (r.networkError) "NETWORK" else r.code ?: "XATO")
+            } finally { st.value = st.value.copy(liniyaBand = false) }
+        }
+    }
 
     fun refresh() {
         viewModelScope.launch {
@@ -372,7 +407,7 @@ private fun rozilikSaqla(c: android.content.Context, v: Boolean) { c.getSharedPr
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()) {
+fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel(), bolim: TorTab? = null, onBolim: (TorTab) -> Unit = {}) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -389,8 +424,10 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
     val joy: (suspend () -> Fix?)? = if (rozilik == true) ({ joriyJoy(ctx.applicationContext) }) else null
     // While the screen is open and the driver is online, look for new offers (reads only, no position).
     androidx.compose.runtime.LaunchedEffect(ui.onlayn) { while (ui.onlayn == true) { kotlinx.coroutines.delay(20_000); vm.takliflarOl() } }
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        WorkTopBar(stringResource(R.string.mod_haydovchi), onBack)
+    // Inside the narrow shell ([bolim] != null) the shell draws the title and the bar; here is only the tab's content.
+    Column(if (bolim == null) Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding() else Modifier.fillMaxSize()) {
+        if (bolim == null) WorkTopBar(stringResource(R.string.mod_haydovchi), onBack)
+        fun bor(b: TorTab) = bolim == null || bolim == b
         val reyslar = ui.reyslar
         when {
             reyslar == null && ui.syncing -> SkeletonList(3)
@@ -400,25 +437,43 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
                 val today = bugungiReyslar(reyslar.orEmpty(), bugun)
                 PullToRefreshBox(isRefreshing = ui.syncing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ui.onlayn?.let { on -> if (today.none { it.faol }) item { LiniyaKarta(on, ui.liniyaBand, lang, { vm.liniya(joy) }) } }
-                        ui.liniyaXato?.let { kod -> item { Text(SiteI18n.t(ytXatoKaliti(kod), lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) } }
-                        items(ui.takliflar, key = { "t" + it.yukId }) { x -> TaklifKarta(x, lang, ui.liniyaBand, { vm.javob(x.yukId, true) }, { vm.javob(x.yukId, false) }) }
-                        item {
-                            val kun = LocalDate.parse(bugun)
-                            DaromadBlok(daromad(reyslar.orEmpty(), kun, kun), daromad(reyslar.orEmpty(), kun.minusDays(6), kun), lang)
+                        val faolBor = today.any { it.faol }
+                        if (bor(TorTab.YUKLAR)) {
+                            if (bolim != null && faolBor) item { BoshXabar("Avval joriy reysni yakunlang.", lang, tugma = "Reys", onTugma = { onBolim(TorTab.REYS) }) }
+                            ui.onlayn?.let { on -> if (!faolBor) item { LiniyaKarta(on, ui.liniyaBand, lang, { vm.liniya(joy) }) } }
                         }
-                        item { Text(stringResource(R.string.hd_today) + " (${today.size})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+                        ui.liniyaXato?.let { kod -> if (bor(TorTab.YUKLAR)) item { Text(SiteI18n.t(ytXatoKaliti(kod), lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) } }
+                        if (bor(TorTab.YUKLAR)) items(ui.takliflar, key = { "t" + it.yukId }) { x -> TaklifKarta(x, lang, ui.liniyaBand, { vm.javob(x.yukId, true) }, { vm.javob(x.yukId, false) }) }
+                        if (bolim == TorTab.YUKLAR && !faolBor) {
+                            // The position goes only with this press, and only after consent.
+                            if (rozilik != true) item { RuxsatKarta(lang, roziBoldi, { qoyRozilik(false) }) }
+                            joy?.let { j -> item { uz.anncorp.qurai.ui.components.QButton(SiteI18n.t("Yaqin yuklarni ko‘rsatish", lang), { vm.yaqinOl(j) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), fill = true, enabled = !ui.liniyaBand) } }
+                            if (ui.yaqin?.isEmpty() == true) item { BoshXabar("Yaqin atrofda bo‘sh yuk yo‘q.", lang) }
+                            items(ui.yaqin.orEmpty(), key = { "y" + it.id }) { x -> YaqinKarta(x, lang, ui.liniyaBand, { narx -> vm.yukOl(x, narx) }) }
+                        }
+                        if (bor(TorTab.DAROMAD)) {
+                            item {
+                                val kun = LocalDate.parse(bugun)
+                                DaromadBlok(daromad(reyslar.orEmpty(), kun, kun), daromad(reyslar.orEmpty(), kun.minusDays(6), kun), lang)
+                            }
+                        }
                         if (ui.offline) item { Text(stringResource(R.string.err_network), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        if (today.isEmpty()) item { Text(stringResource(R.string.hd_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        if (today.any { it.faol }) {
-                            if (rozilik == null) item { RuxsatKarta(lang, roziBoldi, { qoyRozilik(false) }) }
-                            if (rozilik == false) item { TextButton(onClick = roziBoldi, modifier = Modifier.heightIn(min = 48.dp)) { Text(SiteI18n.t("Joylashuv o‘chiq. Yoqish", lang)) } }
+                        if (bor(TorTab.REYS)) {
+                            if (today.isNotEmpty()) item { Text(stringResource(R.string.hd_today) + " (${today.size})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+                            else item { BoshXabar("Hozir reys yo‘q.", lang, tugma = if (bolim == null) null else "Yuklar", onTugma = { onBolim(TorTab.YUKLAR) }) }
+                            if (faolBor) {
+                                if (rozilik == null) item { RuxsatKarta(lang, roziBoldi, { qoyRozilik(false) }) }
+                                if (rozilik == false) item { TextButton(onClick = roziBoldi, modifier = Modifier.heightIn(min = 48.dp)) { Text(SiteI18n.t("Joylashuv o‘chiq. Yoqish", lang)) } }
+                            }
+                            ui.joyXabar?.let { (m, km) -> item { Text(SiteI18n.t(m, lang).replace("{n}", km.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
+                            items(today, key = { it.id }) { r -> ReysCard(r, ui.navbat, ui, lang, vm, openWeb, joy) }
                         }
-                        ui.joyXabar?.let { (m, km) -> item { Text(SiteI18n.t(m, lang).replace("{n}", km.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
-                        items(today, key = { it.id }) { r -> ReysCard(r, ui.navbat, ui, lang, vm, openWeb, joy) }
-                        // Earlier delivered trips the server listed (today's are above).
-                        val tarix = reyslar.orEmpty().filter { r -> r.mening && (r.holat == "yetkazildi" || r.holat == "yopildi") && today.none { it.id == r.id } }.take(20)
+                        // Earlier delivered trips the server listed (in the full list today's are already above).
+                        val tarix = if (!bor(TorTab.DAROMAD)) emptyList() else reyslar.orEmpty().filter { r ->
+                            r.mening && (r.holat == "yetkazildi" || r.holat == "yopildi") && (bolim == TorTab.DAROMAD || today.none { it.id == r.id })
+                        }.take(20)
                         if (tarix.isNotEmpty()) item { Text(SiteI18n.t("Reyslar tarixi", lang), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+                        else if (bolim == TorTab.DAROMAD) item { BoshXabar("Hali yetkazilgan reys yo‘q. Birinchi yetkazishdan keyin daromad shu yerda ko‘rinadi.", lang) }
                         items(tarix, key = { "h" + it.id }) { r ->
                             WorkCard {
                                 Column(Modifier.fillMaxWidth().padding(12.dp)) {

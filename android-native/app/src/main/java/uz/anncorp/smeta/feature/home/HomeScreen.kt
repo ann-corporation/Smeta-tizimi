@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -119,6 +120,37 @@ fun HomeScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { vm.pushBoshla() }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.pushToxtat() }
     val openObject: (Long) -> Unit = { vm.opened(it); onOpenObject(it) }
+
+    // «Tor rol qobig'i»: a person whose only job is driving gets the driver shell (no construction sections, no invite-code screen).
+    val torVm: uz.anncorp.smeta.feature.haydovchi.TorViewModel = hiltViewModel()
+    val tor by torVm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.session?.userId) { torVm.sora() }
+    val torQ = uz.anncorp.smeta.core.qobiq.TorRollar.HAYDOVCHI
+    // Decided from live server answers when there are any; otherwise the last answer the server gave on this phone.
+    val jonli = if (!state.loading && !state.failed && !state.offline && state.session != null && tor.soraldi) {
+        uz.anncorp.smeta.core.qobiq.torHolat(torQ, state.session?.rol, state.workplaces, tor.profilBor == true)
+    } else null
+    // An unanswered profile question is not a «no»: keep the remembered answer then.
+    val torHol = if (jonli == uz.anncorp.smeta.core.qobiq.TorHolat.YOQ && tor.profilBor == null) tor.kesh ?: jonli else jonli ?: tor.kesh
+    LaunchedEffect(jonli, tor.profilBor) { if (jonli != null && (tor.profilBor != null || jonli != uz.anncorp.smeta.core.qobiq.TorHolat.YOQ)) torVm.saqla(jonli) }
+    val torFokus = torHol?.let { uz.anncorp.smeta.core.qobiq.torQobiqTanla(torQ, it, tor.tanlov) }
+    LaunchedEffect(torHol, torFokus) {
+        if (torHol != null) uz.anncorp.smeta.feature.haydovchi.TorRejim.joriy.value =
+            torFokus?.let { uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Tor(it) } ?: uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Oddiy
+    }
+    if (torFokus != null) {
+        uz.anncorp.smeta.feature.haydovchi.HaydovchiQobiq(
+            torFokus, tor.qadamlarKorildi, torVm::qadamlarKorildi,
+            onToliq = if (torHol == uz.anncorp.smeta.core.qobiq.TorHolat.ARALASH) ({ torVm.tanla(false) }) else null, onChiqish = vm::requestSignOut,
+        )
+        SignOutDialog(signOut, onSend = vm::sendThenSignOut, onKeep = vm::keepAndSignOut, onDelete = vm::deleteAndSignOut, onCancel = vm::cancelSignOut)
+        return
+    }
+    // Nothing remembered yet and the server has not answered: wait, rather than flash the construction screens at a driver.
+    if (torHol == null && !state.failed && !state.offline && (state.loading || !tor.soraldi)) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { CircularProgressIndicator() }
+        return
+    }
 
     // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, or carry on without.
     if (!state.loading && !state.failed && ((state.selected == null && !state.skipped) || state.forceOnboard)) {
@@ -219,6 +251,7 @@ fun HomeScreen(
                 tab == TAB_MEN -> ProfileScreen(
                     state, bandlar = remember(state.selected) { QobiqMen.menTab(QobiqBolimKorinish.kontekst(state.selected), QobiqPlatforma.ANDROID) }, kabinet = workspace?.takeIf { it.cabinets.size > 1 }?.partyName,
                     onOch = ::och, onKabinet = { cabinetSheet = true }, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut,
+                haydovchiRejimi = if (torHol == uz.anncorp.smeta.core.qobiq.TorHolat.ARALASH) ({ torVm.tanla(true) }) else null,
                     onInvite = onInvite, onInvites = onInvites, onSettings = onSettings,
                 )
                 tab == TAB_OMBOR -> Column(Modifier.fillMaxSize()) {

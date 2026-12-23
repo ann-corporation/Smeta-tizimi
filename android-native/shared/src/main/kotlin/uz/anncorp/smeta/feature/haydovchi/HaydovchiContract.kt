@@ -108,10 +108,12 @@ fun yukNatijasi(r: ApiResult): ApiResult {
     return r.copy(status = 422, code = kod)
 }
 
-data class YtProfil(val id: Long, val ism: String, val tur: String, val reytingOrtacha: Double?)
+data class YtProfil(val id: Long, val ism: String, val tur: String, val reytingOrtacha: Double?, val telefon: String? = null, val reytingSoni: Int = 0)
+
+data class YtMashina(val id: Long, val raqam: String, val turi: String, val tonna: Double?)
 
 /** null = the answer is not the expected shape (never read `.rows` of an unchecked response); profil null inside = no driver profile yet. */
-data class YtProfilJavob(val profil: YtProfil?)
+data class YtProfilJavob(val profil: YtProfil?, val mashinalar: List<YtMashina> = emptyList())
 
 fun parseProfil(body: JsonElement?): YtProfilJavob? {
     val n = natija(body) ?: return null
@@ -119,7 +121,14 @@ fun parseProfil(body: JsonElement?): YtProfilJavob? {
     val t = n["tashuvchi"]
     if (t == null || t is JsonNull) return YtProfilJavob(null)
     val o = t.obj() ?: return null
-    return YtProfilJavob(YtProfil(o["id"].num()?.toLong() ?: return null, o["ism"].str().orEmpty(), o["tur"].str() ?: "yakka", o["reyting_ortacha"].num()))
+    val mashinalar = n["mashinalar"].arr().orEmpty().mapNotNull { e ->
+        val m = e.obj() ?: return@mapNotNull null
+        YtMashina(m["id"].num()?.toLong() ?: return@mapNotNull null, m["davlat_raqami"].str().orEmpty(), m["turi"].str().orEmpty(), m["yuk_t"].num())
+    }
+    return YtProfilJavob(
+        YtProfil(o["id"].num()?.toLong() ?: return null, o["ism"].str().orEmpty(), o["tur"].str() ?: "yakka", o["reyting_ortacha"].num(), o["telefon"].str(), o["reyting_soni"].num()?.toInt() ?: 0),
+        mashinalar,
+    )
 }
 
 data class YtReys(

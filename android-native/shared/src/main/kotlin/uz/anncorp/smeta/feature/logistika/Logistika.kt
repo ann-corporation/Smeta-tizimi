@@ -205,6 +205,32 @@ fun navbatJavobBody(yukId: Long, qabul: Boolean): JsonObject = buildJsonObject {
     put("data", buildJsonObject { put("yuk_id", yukId); put("javob", javob) })
 }
 
+/** A free load near the driver. [qatiy] = fixed price (take it); otherwise the driver names a price. */
+data class YaqinYuk(
+    val id: Long, val nom: String, val aNom: String?, val bNom: String?, val joydanKm: Double?, val masofaKm: Double?,
+    val tonna: Double?, val hajm: Double?, val sana: String?, val narx: Double?, val qatiy: Boolean,
+)
+
+/** Sent only from a press (after consent): the position of that press. */
+fun yaqinBody(joy: Nuqta?): JsonObject = buildJsonObject {
+    put("amal", "yaqin"); put("data", buildJsonObject { if (joy != null) { put("lat", joy.lat); put("lng", joy.lng) } })
+}
+
+fun parseYaqin(body: JsonElement?): List<YaqinYuk>? = natija(body)?.takeIf { it.bool("ok") != false }?.get("yuklar").arr()?.mapNotNull { e ->
+    val o = e.obj() ?: return@mapNotNull null
+    YaqinYuk(
+        o["id"].num()?.toLong() ?: return@mapNotNull null, o["nom"].str().orEmpty(), o["a_nom"].str(), o["b_nom"].str(), o["joydan_km"].num(), o["masofa_km"].num(),
+        o["tonna"].num(), o["hajm_m3"].num(), o["sana_dan"].str(), o["narx_taklif_qqs_siz"].num(), o["narx_rejim"].str() == "qat_iy",
+    )
+}
+
+/** «Take» a fixed-price load, or offer [narx]; the same press retried keeps the same id. */
+fun yukQabulBody(yukId: Long, qatiy: Boolean, narx: Double?): JsonObject = buildJsonObject {
+    val harakat = if (qatiy) "bron" else "taklif"
+    put("amal", "qabul"); put("operation_id", UUID.nameUUIDFromBytes("yt:qabul:$yukId:$harakat:$narx".toByteArray()).toString())
+    put("data", buildJsonObject { put("yuk_id", yukId); put("harakat", harakat); if (!qatiy && narx != null) put("narx_qqs_siz", narx) })
+}
+
 /** True only for `{ok:true, natija:{ok:true,...}}`. */
 fun bajarildi(body: JsonElement?): Boolean = natija(body)?.bool("ok") == true
 
