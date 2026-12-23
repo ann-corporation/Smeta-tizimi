@@ -10,7 +10,7 @@ Egasi (2026-12): «raqam charchatadi odamni, vizual tushuntirishga e'tibor qarat
 4. Rang yagona belgi emas: yonida so'z, ishora (+ / −) yoki yo'nalish (nol chizig'idan chapga yoki o'ngga) bor.
 5. Yangi pul hisobi yo'q. Rasm ham, xulosa ham mavjud `...Hisobla` funksiyalari natijasidan. Sharshara qadamlarining o'rni `hisob-yadro` bilan qo'yiladi; qadamlar natijaga yopilmasa rasm chizilmaydi.
 6. Turli narxdagi pul (sotuv narxi, tannarx, QQS bilan) bitta tasmaga qo'shilmaydi.
-7. Ro'yxat tartibi: loyiha, shartnoma, obyekt. Eng og'ir holat yuqorida.
+7. Ro'yxat tartibi: loyiha, shartnoma, obyekt (umumiy `IyerarxiyaRoyxat`, docs/IYERARXIYA.md). Eng og'ir obyekt turgan loyiha birinchi va ochiq.
 
 ## Ko'rinishlar
 

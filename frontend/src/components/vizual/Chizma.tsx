@@ -209,11 +209,12 @@ export function OyKunlari({ bugun, oxir }: { bugun: string; oxir: string }) {
   const b = Number(bugun.slice(8, 10)), n = Number(oxir.slice(8, 10)), en = 100 / n;
   const s = (x: string) => `${x.slice(8, 10)}.${x.slice(5, 7)}`;
   return (
-    <div>
+    <div className="text-[11.5px] text-text-mute">
+      <p aria-hidden="true" className={`mb-1 whitespace-nowrap ${b > n / 2 ? 'text-right' : ''}`} style={b > n / 2 ? { width: f(b * en) } : { marginLeft: f((b - 1) * en) }}>{t('Bugun')} {s(bugun)}</p>
       <svg width="100%" height={16} className="block" role="img" aria-label={`${t('Bugun')} ${s(bugun)}, ${t('Oy oxiri')} ${s(oxir)}`}>
         {Array.from({ length: n }, (_, i) => <rect key={i} x={f(i * en + 0.3)} width={f(en * 0.8)} y={i + 1 === b ? 1 : 3} height={i + 1 === b ? 14 : 10} rx={2} fill={i + 1 < b ? 'var(--surface-3)' : 'var(--accent)'} stroke={i + 1 === b ? 'var(--text)' : 'none'} strokeWidth={2} />)}
       </svg>
-      <div className="mt-1 flex justify-between text-[11.5px] text-text-mute" aria-hidden="true"><span>{t('Bugun')} {s(bugun)}</span><span>{t('Oy oxiri')} {s(oxir)}</span></div>
+      <p className="mt-1 text-right" aria-hidden="true">{t('Oy oxiri')} {s(oxir)}</p>
     </div>
   );
 }

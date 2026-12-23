@@ -7,7 +7,7 @@ import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePulZarar } from '../../api/t2-pul-va-zarar';
 import { zararHisobla, type ObyektNatija, type Trend, type ZararNatija } from '../../lib/pul-va-zarar/zarar';
-import type { JoylashuvXaritasi } from '../../lib/vizual/guruh';
+import type { IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
 import { obyektOylari, obyektSharsharasi } from '../../lib/vizual/modellar';
 import { ishorali, qisqaSom } from '../../lib/vizual/matn';
 import { Natija, Ochilma, OyUstunlari, Sharshara, shkala, Ustun, type Shkala } from '../vizual/Chizma';
@@ -56,7 +56,7 @@ function Hisob({ o }: { o: ObyektNatija }) {
 function ObyektKarta({ o, ochiq, sh }: { o: ObyektNatija; ochiq: boolean; sh: Shkala }) {
   const batafsil = o.holat !== 'nomalum', sharshara = obyektSharsharasi(o);
   return (
-    <li>
+    <div className="pb-2">
       <Ochilma testId={`zarar-${o.id}`} ochiq={ochiq} bosh={<>
         <div className="flex items-start justify-between gap-3"><h3 className="min-w-0 break-words text-[15px] font-semibold">{o.nom}</h3><Natija v={o.foyda} className="shrink-0 text-right text-[17px]" /></div>
         <div className="mt-1.5"><Ustun gacha={o.foyda} rang={o.holat === 'zarar' ? 'yomon' : 'yaxshi'} sh={sh} /></div>
@@ -68,11 +68,11 @@ function ObyektKarta({ o, ochiq, sh }: { o: ObyektNatija; ochiq: boolean; sh: Sh
         {batafsil && <div className="flex flex-col gap-2"><p className="text-[12.5px] font-medium">{t('Oylar bo‘yicha: F-2 minus xarajat')}</p><OyUstunlari m={obyektOylari(o)} /><TrendQatori x={o.trend} /></div>}
         {batafsil && <Hisob o={o} />}
       </Ochilma>
-    </li>
+    </div>
   );
 }
 
-export function ZararTanasi({ n, boshlanmagan = 0, sana, joy }: { n: ZararNatija; boshlanmagan?: number; sana?: string; joy?: JoylashuvXaritasi | null }) {
+export function ZararTanasi({ n, boshlanmagan = 0, sana, joy }: { n: ZararNatija; boshlanmagan?: number; sana?: string; joy?: IerarxiyaManba | null }) {
   const sh = shkala(n.obyektlar.map((o) => o.foyda)), birinchi = n.obyektlar[0];
   return (
     <div className="h-full overflow-y-auto p-3 md:p-6" data-testid="obyekt-zarar">
@@ -81,7 +81,7 @@ export function ZararTanasi({ n, boshlanmagan = 0, sana, joy }: { n: ZararNatija
           <h2 className="text-[20px] font-bold leading-snug md:text-[24px]">{n.bosh}</h2>
           {n.ikkinchi && <p className="text-[14px]">{n.ikkinchi}</p>}
         </section>
-        <GuruhliRoyxat xs={n.obyektlar} joy={joy} qator={(o) => <ObyektKarta key={o.id} o={o} sh={sh} ochiq={o === birinchi && o.holat === 'zarar'} />} />
+        <GuruhliRoyxat xs={n.obyektlar} manba={joy} xotira="zarar" qator={(o) => <ObyektKarta o={o} sh={sh} ochiq={o === birinchi && o.holat === 'zarar'} />} />
         <p className="mt-4 text-[11.5px] text-text-mute">{t('Natija = tasdiqlangan F-2 (ustamali) minus haqiqiy xarajat. Hamma summa QQS siz.')}
           {boshlanmagan > 0 ? ` ${t('{n} ta obyekt hali boshlanmagan.', { n: boshlanmagan })}` : ''}{sana ? ` ${t('Hisoblangan')}: ${sana}` : ''}</p>
       </div>

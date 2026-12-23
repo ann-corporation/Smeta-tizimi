@@ -8,7 +8,7 @@ import { arzonNamuna, kechikishNamuna, materialNamuna } from '../nazorat-2/namun
 import { BUGUN, qotganNamuna, zararNamuna } from '../pul-va-zarar/namuna.fixture';
 import { qotganHisobla } from '../pul-va-zarar/qotgan';
 import { zararHisobla } from '../pul-va-zarar/zarar';
-import { guruhlarga, joylashuvlar } from './guruh';
+import { muhimiBirinchi, panelManbasi } from './guruh';
 import { foydaModeli, kechikishModeli, materialModeli, obyektSharsharasi, qotganModeli, uchFoydaModeli, zararModeli } from './modellar';
 import { ishorali, modelMatni, qisqa } from './matn';
 
@@ -67,10 +67,11 @@ describe('yozuv va guruh', () => {
   it('matnli muqobil: noma’lum so‘z bilan aytiladi', () => {
     expect(modelMatni({ tur: 'ulush', nom: 'Pul', nomalumBor: true, qismlar: [{ id: 'a', nom: 'A', qiymat: null, rang: 'a' }] })).toBe('Pul. A: noma’lum; yana noma’lum qismi bor.');
   });
-  it('loyiha, shartnoma, obyekt; bog‘lanish o‘qilmagan bo‘lsa guruh yo‘q', () => {
-    const joy = joylashuvlar([{ obyekt_id: 1, loyiha_id: 5, loyiha_nom: 'L', shartnoma: { id: 9, raqam: 'S-1' } }, { obyekt_id: 2, loyiha_id: null, loyiha_nom: null, shartnoma: null }]);
-    const g = guruhlarga([{ id: 2 }, { id: 1 }], joy)!;
-    expect(g.map((x) => x.nom)).toEqual(['Loyihaga biriktirilmagan', 'L']); expect(g[1].shartnomalar[0]).toMatchObject({ nom: 'Shartnoma № S-1', qatorlar: [{ id: 1 }] });
-    expect(guruhlarga([{ id: 1 }], null)).toBeNull();
+  it('daraxt: eng og‘ir obyektning loyihasi birinchi; bog‘lanmagani yo‘qolmaydi; o‘qilmagan bo‘lsa sarlavhasiz', () => {
+    const m = panelManbasi([{ obyekt_id: 1, loyiha_id: 5, loyiha_nom: 'A', shartnoma: { id: 9, raqam: 'S-1' } }, { obyekt_id: 2, loyiha_id: 6, loyiha_nom: 'B', shartnoma: null }, { obyekt_id: 3, loyiha_id: null, loyiha_nom: null, shartnoma: null }]);
+    const xs = [{ id: 2, nom: 'x' }, { id: 1, nom: 'y' }, { id: 3, nom: 'z' }];
+    const g = muhimiBirinchi(xs, m);
+    expect(g.map((l) => l.nom)).toEqual(['B', 'A', null]); expect(g[1].shartnomalar[0].nom).toBe('№S-1');
+    expect(muhimiBirinchi(xs, null)).toMatchObject([{ yashirin: true, soni: 3 }]);
   });
 });

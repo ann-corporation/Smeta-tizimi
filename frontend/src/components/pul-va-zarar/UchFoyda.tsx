@@ -6,7 +6,7 @@ import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useUchFoyda } from '../../api/t2-bux-kuchli';
 import { kopriqYopildi, uchFoydaHisobla, type OmborXom, type Son, type UchFoydaNatija, type UchFoydaXom, type UchObyekt } from '../../lib/bux-kuchli/uch-foyda';
-import type { JoylashuvXaritasi } from '../../lib/vizual/guruh';
+import type { IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
 import { uchFoydaModeli } from '../../lib/vizual/modellar';
 import { qisqaSom } from '../../lib/vizual/matn';
 import { Natija, Ochilma, Sharshara, shkala, Ustun, type Shkala } from '../vizual/Chizma';
@@ -54,7 +54,7 @@ function ObyektKarta({ o, ochiq, sh }: { o: UchObyekt; ochiq: boolean; sh: Shkal
   const xato = !kopriqYopildi(o.farq12, o.qatorlar12) || !kopriqYopildi(o.farq23, o.qatorlar23);
   const uch = [o.rahbar, o.sahifa, o.daftar];
   return (
-    <li>
+    <div className="pb-2">
       <Ochilma testId={`uch-${o.id}`} ochiq={ochiq} bosh={<>
         <h3 className="break-words text-[15px] font-semibold">{o.nom}</h3>
         <div className="mt-1.5 flex flex-col gap-1 group-open/och:hidden">
@@ -70,11 +70,11 @@ function ObyektKarta({ o, ochiq, sh }: { o: UchObyekt; ochiq: boolean; sh: Shkal
         <OmborQatori o={o.ombor} />
         <Izohi o={o} />
       </Ochilma>
-    </li>
+    </div>
   );
 }
 
-export function UchFoydaTanasi({ n, xom, joy }: { n: UchFoydaNatija; xom: UchFoydaXom; joy?: JoylashuvXaritasi | null }) {
+export function UchFoydaTanasi({ n, xom, joy }: { n: UchFoydaNatija; xom: UchFoydaXom; joy?: IerarxiyaManba | null }) {
   const m = xom.ombor, sh = shkala(n.obyektlar.flatMap((o) => [o.rahbar.foyda, o.sahifa.foyda, o.daftar.foyda])), birinchi = n.obyektlar[0];
   return (
     <div className="h-full overflow-y-auto p-3 md:p-6" data-testid="uch-foyda">
@@ -85,7 +85,7 @@ export function UchFoydaTanasi({ n, xom, joy }: { n: UchFoydaNatija; xom: UchFoy
           {n.omborMatni && <p className="text-[14px]">{n.omborMatni}{m.markaziy && m.markaziy.summa > 0 && <> {t('Shundan markaziy omborda')}: {qisqaSom(m.markaziy.summa)}.</>}{m.narxsiz_soni > 0 && <span className="text-warn"> {t('{n} ta materialning narxi yo‘q: summaga kirmagan.', { n: m.narxsiz_soni })}</span>}</p>}
           <p className="text-[12.5px] text-text-mute">1. {t('Rahbar paneli')} · 2. {t('«Foyda / zarar» sahifasi')} · 3. {t('Buxgalteriya: obyekt foydasi')}. {t('Har bir raqam boshqa narsani o‘lchaydi. Qaysi biri asosiy bo‘lishi hali tanlanmagan.')}</p>
         </section>
-        <GuruhliRoyxat xs={n.obyektlar} joy={joy} qator={(o) => <ObyektKarta key={o.id} o={o} sh={sh} ochiq={o === birinchi} />} />
+        <GuruhliRoyxat xs={n.obyektlar} manba={joy} xotira="uch-foyda" qator={(o) => <ObyektKarta o={o} sh={sh} ochiq={o === birinchi} />} />
         <p className="mt-4 text-[11.5px] text-text-mute">{t('Hamma summa QQS siz. Chiziqcha (—) noma’lum degani, nol emas.')}
           {n.solishtirilmaganSoni > 0 ? ` ${t('{n} ta obyektni solishtirib bo‘lmadi.', { n: n.solishtirilmaganSoni })}` : ''}{xom.generated_at ? ` ${t('Hisoblangan')}: ${xom.generated_at.slice(0, 10)}` : ''}</p>
       </div>

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRahbarPanel } from '../../api/t2-rahbar-panel';
-import { joylashuvlar, type JoylashuvXaritasi } from '../../lib/vizual/guruh';
+import type { IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
+import { panelManbasi } from '../../lib/vizual/guruh';
 
 /** Obyekt qaysi loyiha va shartnomada: rahbar panelining keshdagi javobidan. O'qilmasa null — ro'yxat guruhsiz chiqadi, sahifa to'xtamaydi. */
-export function useJoylashuv(kompaniyaId: number | null): JoylashuvXaritasi | null {
+export function useJoylashuv(kompaniyaId: number | null): IerarxiyaManba | null {
   const { data } = useRahbarPanel(kompaniyaId);
-  return useMemo(() => (data ? joylashuvlar(data.obyektlar) : null), [data]);
+  return useMemo(() => (data ? panelManbasi(data.obyektlar) : null), [data]);
 }
 
 /** Og'ir o'qish blok ekranga yaqinlashganda boshlanadi. IntersectionObserver yo'q muhitda (test) — darhol. */
