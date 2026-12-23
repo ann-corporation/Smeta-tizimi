@@ -1,8 +1,7 @@
 /**
- * Geo provayder interfeysi (Logistika P1): xarita plitkasi, manzil qidirish, marshrut — BITTA joyda, almashtiriladigan.
- * Sukut: ochiq ma'lumot (OpenStreetMap plitkasi va Nominatim; pullik kalit YO'Q) + mavjud `/api/yuk-marshrut` (OSRM) masofasi.
- * Eslatma: ochiq OSM plitka serveri yengil foydalanish uchun (siyosat — T tekshirilsin); ko'paygach o'z plitka serveri (PMTiles R2) bilan
- * `GEO_PROVAYDER` almashtiriladi — boshqa kod o'zgarmaydi. Nominatim: 1 so'rov/soniya, avto-to'ldirish YO'Q (faqat tugma/Enter).
+ * Geo provayder interfeysi (Logistika P1): manzil qidirish va marshrut — BITTA joyda, almashtiriladigan. Xarita rasmi (plitka) — lib/logistika/xarita.ts.
+ * Sukut: Nominatim (pullik kalit YO'Q) + mavjud `/api/yuk-marshrut` (OSRM) masofasi.
+ * Shartlar va almashtirish yo'li: docs/LOGISTIKA.md. Nominatim: 1 so'rov/soniya, avto-to'ldirish YO'Q (faqat tugma/Enter).
  */
 export type Nuqta = { lat: number; lng: number };
 export type ManzilNatija = Nuqta & { nom: string };
@@ -10,8 +9,6 @@ export type MarshrutNatija = { km: number; daqiqa: number; manba: 'yol' | 'taxmi
 
 export interface GeoProvayder {
   readonly id: string;
-  readonly atribut: string;
-  plitkaUrl(z: number, x: number, y: number): string;
   qidir(matn: string, signal?: AbortSignal): Promise<ManzilNatija[]>;
   marshrut(a: Nuqta, b: Nuqta): Promise<MarshrutNatija | null>;
 }
@@ -22,8 +19,6 @@ export const UZ_ZOOM = 6;
 
 const OSM: GeoProvayder = {
   id: 'osm',
-  atribut: '© OpenStreetMap',
-  plitkaUrl: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
   async qidir(matn, signal) {
     const q = matn.trim();
     if (q.length < 3) return [];

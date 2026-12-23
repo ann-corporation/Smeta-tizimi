@@ -12,7 +12,8 @@ const id = (v: unknown) => (v != null && v !== '' && Number.isSafeInteger(Number
 
 /** Amal turlari: o'qish (actor, bolim, filtr) | yozish (actor, op, data) | joy (actor, data) | ega o'qish/yozish (kompaniya) */
 type Tur = 'tashuvchi_ol' | 'yozish' | 'filtr' | 'joy' | 'ega_kuzat' | 'ega_yozish' | 'faqat_actor' | 'iz' | 'ega_ids' | 'ega_oqish';
-export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: string; kalit: readonly string[] }>> = {
+export type AmalRoyxat = Readonly<Record<string, { rpc: string; tur: Tur; bolim?: string; kalit: readonly string[] }>>;
+export const AMALLAR: AmalRoyxat = {
   profil: { rpc: 't2_yb_tashuvchi_ol_v1', tur: 'tashuvchi_ol', bolim: 'profil', kalit: [] },
   reys: { rpc: 't2_yb_p2_reys_v1', tur: 'faqat_actor', kalit: [] },
   yaqin: { rpc: 't2_yb_p1_yaqin_v1', tur: 'filtr', kalit: ['lat', 'lng', 'radius_km', 'limit'] },
@@ -49,6 +50,11 @@ export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: s
   // Reys yakuni (20270218110000): qadam vaqtlari va fotolar; narxni obyekt xarajatiga yozish (financial.write RPC ichida).
   yakun: { rpc: 't2_yb_p4_yakun_v1', tur: 'iz', kalit: ['bron_id'] },
   xarajat_yoz: { rpc: 't2_yb_p4_xarajat_yoz_v1', tur: 'ega_yozish', kalit: ['bron_id', 'tasdiq_yetkazish'] },
+  // Reys bekatlari va qadam joylashuvi (20270219160000): haydovchi ham chaqiradi. Kompaniya amallari (joylar daftari, doska, bekat tuzish) — alohida /api/logistika.
+  bekat_ol: { rpc: 't2_lg_bekat_ol_v1', tur: 'joy', kalit: [] },
+  bekat_tartib: { rpc: 't2_lg_bekat_tartib_v1', tur: 'yozish', kalit: ['yuk_id'] },
+  bekat_belgi: { rpc: 't2_lg_bekat_belgi_v1', tur: 'yozish', kalit: ['bekat_id', 'belgi', 'lat', 'lng', 'fakt_tonna'] },
+  qadam_joy: { rpc: 't2_lg_qadam_joy_v1', tur: 'yozish', kalit: ['bron_id', 'qadam', 'lat', 'lng', 'aniqlik_m'] },
 };
 export const yukTashishAmalmi = (a: unknown): a is string => typeof a === 'string' && Object.prototype.hasOwnProperty.call(AMALLAR, a);
 
@@ -64,16 +70,32 @@ function oq(x: unknown, kalitlar: readonly string[]): So {
   return r;
 }
 
+/** Massiv maydonlar: id ro'yxati yoki oq ro'yxatdagi maydonli qatorlar; soni cheklangan. */
+const ROYXAT: Readonly<Record<string, { maydon: string; kalit?: readonly string[]; max: number }>> = {
+  bekat_ol: { maydon: 'yuk_ids', max: 100 },
+  bekat_tartib: { maydon: 'ids', max: 20 },
+  bekat_saqla: { maydon: 'bekatlar', kalit: ['nom', 'lat', 'lng', 'tonna', 'obyekt_id'], max: 20 },
+};
+function royxatQosh(amal: string, xom: unknown, data: So): boolean {
+  const r = ROYXAT[amal];
+  if (!r) return true;
+  const v = (xom as So | undefined)?.[r.maydon];
+  if (!Array.isArray(v) || v.length > r.max) return false;
+  data[r.maydon] = r.kalit ? v.map((x) => oq(x, r.kalit as readonly string[])) : v.map(id).filter((x) => x != null);
+  return true;
+}
+
 export type Qurilgan = { ok: true; rpc: string; body: So; ega: boolean } | { ok: false; code: string };
 
 /** R2 kaliti faqat shu foydalanuvchining yuklash prefiksi ostida bo'lishi shart (boshqa odamning faylini bog'lab bo'lmaydi). */
 export const dalilPrefiks = (actorId: number) => `yb/u${actorId}/`;
 const kalitYaroqli = (k: unknown, actorId: number) => typeof k === 'string' && k.startsWith(dalilPrefiks(actorId)) && k.length <= 300 && !k.includes('..');
 
-export function quraRpc(amal: unknown, actorId: number, so: So): Qurilgan {
-  if (!yukTashishAmalmi(amal)) return { ok: false, code: 'AMAL_NOMA_LUM' };
-  const a = AMALLAR[amal];
+export function quraRpc(amal: unknown, actorId: number, so: So, amallar: AmalRoyxat = AMALLAR): Qurilgan {
+  if (typeof amal !== 'string' || !Object.prototype.hasOwnProperty.call(amallar, amal)) return { ok: false, code: 'AMAL_NOMA_LUM' };
+  const a = amallar[amal];
   const data = oq(so.data, a.kalit);
+  if (!royxatQosh(amal, so.data, data)) return { ok: false, code: 'ROYXAT_NOTOGRI' };
   if (a.tur === 'tashuvchi_ol') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_bolim: a.bolim, p_filtr: {} }, ega: false };
   if (a.tur === 'iz') { const bid = id(data.bron_id); return bid == null ? { ok: false, code: 'BRON_KERAK' } : { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_bron_id: bid }, ega: false }; }
   if (a.tur === 'faqat_actor') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId }, ega: false };

@@ -29,7 +29,7 @@ describe('tashqi (yakka) foydalanuvchi yo‘li', () => {
     }
   });
   it('smeta ma‘lumotiga yo‘l yo‘q: faqat t2_yb_* RPC lar, tanada obyekt/qator kaliti qabul qilinmaydi', () => {
-    for (const a of Object.values(AMALLAR)) { expect(a.rpc).toMatch(/^t2_yb_/); expect(a.kalit.join(',')).not.toMatch(/obyekt|qator|smeta|f2/); }
+    for (const a of Object.values(AMALLAR)) { expect(a.rpc).toMatch(/^(t2_yb_|t2_lg_(bekat_ol|bekat_tartib|bekat_belgi|qadam_joy)_v1$)/); expect(a.kalit.join(',')).not.toMatch(/obyekt|qator|smeta|f2/); }
     const q = quraRpc('saqla', 5, { operation_id: OP, data: { ism: 'A', obyekt_id: 9, qator_id: 1 } });
     expect(q.ok && q.body.p_data).toEqual({ ism: 'A' });
   });

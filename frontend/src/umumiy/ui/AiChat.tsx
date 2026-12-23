@@ -10,6 +10,7 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import { mdBolaklar } from '../../lib/yordamchi/jadval';
 import { ArrowRight, Bot, Mic, MicOff, Send, Square, User } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { qobiqYoliga } from '../../qobiq/reestr';
 import { kasbSavolOqim, niyatLlmOl, suhbatRoyxatOl, suhbatServerdanOl, suhbatServerga, type ServerSuhbat, tizimYordamSavol, type KasbIshchi, type KasbYakun, type Qadam, type SahifaIshora } from '../../api/t2-agent-ish';
 import { appendJarvisMessages, jarvisConversationPage, mutateJarvisConversation, syncJarvisConversation, type ConversationPageCursor } from '../../api/jarvis-suhbat-sync';
 import { jarvisOutboxAcknowledge, jarvisOutboxRead, jarvisOutboxRemove, jarvisOutboxStore, type JarvisQueuedWrite } from '../../lib/jarvis/conversation-outbox';
@@ -106,7 +107,10 @@ const POLL_MIN_MS = 3000;
 const POLL_MAX_MS = 30000;
 
 function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, onOtish, onOqildi, yordamchi, foydalanuvchiId = null, ixcham = false, faol = true }: { faol?: boolean; ixcham?: boolean; foydalanuvchiId?: number | null; kompaniyaId: number | null; kasb: KasbIshchi | null; sahifa: string; generatsiya: number; tayyorSavol?: TayyorSavol | null; onOtish?: () => void; onOqildi?: () => void; yordamchi?: YordamchiUlanish }) {
-  const navigate = useNavigate();
+  const yonalt = useNavigate();
+  const { pathname } = useLocation();
+  /* Qobiqda (/q) sahifa qobiq ichida ochiladi (Ctrl+K bilan bir xil), eski ko'rinishga chiqib ketmaydi. */
+  const navigate = (yol: string) => yonalt(/^\/q(\/|$)/.test(pathname) ? qobiqYoliga(yol) : yol);
   const location = useLocation();
   const [xabarlar, setXabarlar] = useState<Xabar[]>([]);
   const [matn, setMatn] = useState('');

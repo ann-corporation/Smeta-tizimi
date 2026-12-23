@@ -39,7 +39,7 @@ describe('Qobiq qobig‘i', () => {
   it('chap relsda reestr bo‘limlari (direktor: Kompaniya bor, Pult yo‘q), pastki tabbarda 5 ta; Tarmoq yo‘q', () => {
     qur();
     const rels = [...screen.getByTestId('qobiq-rels').querySelectorAll('a')].map((a) => a.getAttribute('data-testid'));
-    expect(rels).toEqual(['rels-bosh', 'rels-suhbat', 'rels-asboblar', 'rels-ai', 'rels-kompaniya', 'rels-men']);
+    expect(rels).toEqual(['rels-bosh', 'rels-suhbat', 'rels-asboblar', 'rels-logistika', 'rels-ai', 'rels-kompaniya', 'rels-men']);
     expect([...screen.getByTestId('qobiq-tablar').querySelectorAll('button')].map((b) => b.getAttribute('data-testid'))).toEqual(['tab-bosh', 'tab-suhbat', 'tab-asboblar', 'tab-ai', 'tab-men']);
     expect(screen.queryByTestId('rels-tarmoq')).toBeNull();
     expect(screen.queryByTestId('rels-pult')).toBeNull();

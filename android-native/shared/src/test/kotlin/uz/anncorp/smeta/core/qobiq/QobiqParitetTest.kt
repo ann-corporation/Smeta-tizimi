@@ -51,11 +51,11 @@ class QobiqParitetTest {
 
     @Test fun rail_saytdagi_bolimlardan_pultsiz() {
         val sayt = vebReestr.bolimlar.map { it.kod }
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "pult", "men"), sayt)
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "pult", "men"), sayt)
         val barcha = QobiqKontekst(rahbar = true, shaxsiy = true, superadmin = true)
         for (p in listOf("windows", "android")) {
             val rail = QobiqBolimKorinish.rail(p, barcha).map { it.kod }
-            assertEquals("$p rail = sayt bo'limlari, faqat Pult (veb) tashqari", sayt - "pult", rail)
+            assertEquals("$p rail = sayt bo'limlari, faqat Pult va Logistika (veb) tashqari", sayt - setOf("pult", "logistika"), rail)
             assertFalse("Pult $p da bo'lmasligi kerak", "pult" in rail)
         }
         assertEquals(sayt, QobiqBolimKorinish.rail("veb", barcha).map { it.kod })

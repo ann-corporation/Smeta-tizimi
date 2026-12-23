@@ -12,8 +12,8 @@ class QobiqReestrTest {
     /** v3 (Variant A): 7 bo'lim saytdagi tartibda; Pult faqat veb va superadmin; Kompaniya ruxsatli; belgi — QIcons.kt dagi lucide nomi. */
     @Test fun bolimlar_v3_yetti_bolim() {
         assertEquals(3, r.versiya)
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "pult", "men"), r.bolimlar.map { it.kod })
-        assertEquals(listOf("House", "MessageSquare", "LayoutDashboard", "Bot", "Building2", "Crown", "User"), r.bolimlar.map { it.belgi })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "pult", "men"), r.bolimlar.map { it.kod })
+        assertEquals(listOf("House", "MessageSquare", "LayoutDashboard", "Truck", "Bot", "Building2", "Crown", "User"), r.bolimlar.map { it.belgi })
         assertEquals("bosh", r.uy.kod)
         val pult = r.bolimlar.single { it.kod == "pult" }
         assertEquals("superadmin", pult.kim)
@@ -22,7 +22,7 @@ class QobiqReestrTest {
         assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "men"), r.bolimlar("windows").map { it.kod })
         assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "men"), r.bolimlar("android").map { it.kod })
         assertEquals(r.bolimlar.map { it.kod }, r.bolimlar("veb").map { it.kod })
-        assertEquals(listOf("kompaniya", "pult"), r.bolimlar.filter { !it.tabbar }.map { it.kod })
+        assertEquals(listOf("logistika", "kompaniya", "pult"), r.bolimlar.filter { !it.tabbar }.map { it.kod })
     }
     @Test fun nusxa_oqiladi_va_uy_bolimi_bor() {
         assertTrue(r.versiya >= 3)

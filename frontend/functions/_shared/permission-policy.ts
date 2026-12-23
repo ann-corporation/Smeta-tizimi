@@ -1,3 +1,4 @@
+import { logistikaRuxsat } from './logistika';
 import { writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 
@@ -83,7 +84,7 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
      Handler aktorni faqat sessiyadan oladi, begona obyekt 404; RPC lar a'zolik/ruxsatni bazada takror tekshiradi (transport.test.ts). */
   'transport',
   /* Narx dinamikasi (F5): keshdan o'qish/yangilash/rahbar yig'indisi. Darvoza smeta.read; handler narx.dinamika.read (= smeta+f2+narx.read; rahbar — financial.read ham) ni tekshiradi. */
-  'narx-dinamika',
+  'narx-dinamika', 'logistika',
   /* Shaxsiy ish joyi va «Men kimman» (egasi 2026-12-08): shaxs darajasi — kompaniyasiz foydalanuvchi ham chaqiradi. Darvoza: sessiya + vakolat
      (middleware), aniq kompaniya ruxsati YO'Q (requestPermission null). Actor faqat sessiyadan; RPC lar faol foydalanuvchi/katalog/limitni bazada tekshiradi. */
   'shaxsiy-ish-joyi',
@@ -128,6 +129,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'system-control') return (b.kompaniya_id || q.get('kompaniya_id')) ? (method === 'GET' ? 'control.company.read' : 'control.company.write') : (method === 'GET' ? 'control.global.read' : 'control.global.write');
   if (api === 'smeta-studio') return b.amal === 'saqla' ? 'smeta.write' : 'smeta.read';
   if (api === 'smeta-yukla') return 'smeta.write';
+  if (api === 'logistika') return logistikaRuxsat(b.amal);
   if (api === 'narx-dinamika') return b.amal === 'rahbar' ? 'financial.read' : 'smeta.read';
   if (api === 'transport') return b.amal === 'yoy' || b.amal === 'belgila' ? 'smeta.write' : 'smeta.read';
   if (api === 'f2-moslash') return 'f2.import';
