@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wt23_mod_maydon">Qurilish maydoni</string>
+    <string name="wt23_mod_maydon_d">Bugun, hafta rejasi, brigadalar, remarklar, jurnal</string>
+    <string name="wt23_mod_tabel">Tabel</string>
+    <string name="wt23_mod_tabel_d">Kim keldi, kim kelmadi</string>
+    <string name="wt23_mod_ishhaqi">Ish haqi</string>
+    <string name="wt23_mod_ishhaqi_d">Oy bo\'yicha hisob va tasdiq</string>
+    <string name="wt23_foto_lenta">Obyekt fotolari</string>
+</resources>

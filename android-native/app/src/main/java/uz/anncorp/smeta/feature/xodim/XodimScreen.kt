@@ -162,12 +162,12 @@ private fun baza(x: Xodim): String = when {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun XodimScreen(onBack: () -> Unit, vm: XodimViewModel = hiltViewModel()) {
+fun XodimScreen(onBack: () -> Unit, boshla: String = "xodim", vm: XodimViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     var form by androidx.compose.runtime.remember { mutableStateOf<XodimForma?>(null) }
-    var kadrTab by rememberSaveable { mutableStateOf("xodim") }
+    var kadrTab by rememberSaveable { mutableStateOf(boshla.takeIf { b -> KADR_BOLIMLAR.any { it.first == b } } ?: "xodim") }
     val lang = androidx.compose.runtime.remember { Lang.entries.firstOrNull { it.code == uiLang() } ?: Lang.Uz }
     val appCtx = androidx.compose.ui.platform.LocalContext.current
     val hujjatPl = androidx.compose.runtime.remember(appCtx) { AndroidHujjatPlatforma(appCtx) }

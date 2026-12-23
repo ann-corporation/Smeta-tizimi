@@ -66,6 +66,11 @@ object ModuleCatalog {
         ModuleDef("sotuv", R.string.mod_sales, R.string.mod_sales_d, ModuleKind.NATIVE, listOf("sales.read"), "module.sotuv", target = NativeTarget.SOTUV, webPath = "/admin/sotuv"),
         // Site page `haydovchi` (sahifa.ts: ruxsat [] = everyone, modul module.erp): driver workplace, own native screen.
         ModuleDef("haydovchi", R.string.mod_haydovchi, R.string.mod_haydovchi_d, ModuleKind.NATIVE, emptyList(), "module.erp", NativeTarget.HAYDOVCHI, webPath = "/admin/haydovchi"),
+        // Site page `maydon` (sahifa.ts ruxsat): the board of the building site, own native screen.
+        ModuleDef("maydon", R.string.wt23_mod_maydon, R.string.wt23_mod_maydon_d, ModuleKind.NATIVE, listOf(BOSS, "fakt.write", "project.write", "object.write", "self.work.write"), target = NativeTarget.MAYDON, webPath = "/admin/maydon"),
+        // Sections of the HR screen with their own tile in Asboblar (site page `hr`).
+        ModuleDef("tabel", R.string.wt23_mod_tabel, R.string.wt23_mod_tabel_d, ModuleKind.NATIVE, listOf("hr.read", "hr.tabel.write"), "module.erp", target = NativeTarget.TABEL, webPath = "/admin/hr"),
+        ModuleDef("ishhaqi", R.string.wt23_mod_ishhaqi, R.string.wt23_mod_ishhaqi_d, ModuleKind.NATIVE, listOf("payroll.read"), "module.erp", target = NativeTarget.ISHHAQI, webPath = "/admin/hr"),
         ModuleDef("kompaniya",R.string.mod_company, R.string.mod_company_d, ModuleKind.NATIVE, listOf(BOSS, "company.member.manage", "company.profile.update"), target = NativeTarget.KOMPANIYA, webPath = "/admin/kompaniya"),
     )
 
