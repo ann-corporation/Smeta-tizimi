@@ -212,6 +212,11 @@ try {
 
   await assert.rejects(db.exec('set role authenticated; select public.t2_akkaunt_shubha_royxat_v1(900, 1)'), /permission denied/); await db.exec('reset role'); ok++;
 
+  // Ikki tomonlama baho migratsiyasi (20270220110000) bor bazada birlashtirish O'SHANING hisobini chaqiradi: hali yopiq baho o'rtachaga sizib chiqmaydi
+  await db.exec("create function public._t2_yb_reyting_hisobla(p_tashuvchi bigint) returns void language sql as $q$ update public.t2_yb_tashuvchi set reyting_soni = 77 where id = p_tashuvchi $q$; select public._t2_yb_reyting_hisob_v1(2);");
+  t(Number(await r('select reyting_soni as r from public.t2_yb_tashuvchi where id = 2')) === 77, 'reyting hisobi: yopiq baho qoidasi bor bo\'lsa o\'sha funksiya ishlaydi');
+  await db.exec('drop function public._t2_yb_reyting_hisobla(bigint); select public._t2_yb_reyting_hisob_v1(2);');
+
   // ── 8. Rollback ──
   await db.exec("update public.t2_akkaunt_birlashtirish set holat = 'bajarildi', qaytarish_muddati = now() + interval '1 day' where id = " + bid);
   const rb = await sql(`${NOM}.rollback.sql`);

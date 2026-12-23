@@ -372,10 +372,14 @@ begin
 end $f$;
 
 create or replace function public._t2_yb_reyting_hisob_v1(p_tashuvchi_id bigint) returns void
-language sql security definer set search_path = public, pg_temp as $f$
+language plpgsql security definer set search_path = public, pg_temp as $f$
+begin
+  -- Yopiq yoki bekor qilingan baho o'rtachaga kirmaydi: shu qoida bor bazada (20270220110000) o'shaning hisobi ishlaydi.
+  if to_regprocedure('public._t2_yb_reyting_hisobla(bigint)') is not null then execute 'select public._t2_yb_reyting_hisobla($1)' using p_tashuvchi_id; return; end if;
   update public.t2_yb_tashuvchi t set reyting_soni = x.soni, reyting_ortacha = round(x.ort, 2)
     from (select count(*) as soni, avg(h.ball) as ort from public.t2_yb_baho h join public.t2_yb_bron br on br.id = h.bron_id where br.tashuvchi_id = p_tashuvchi_id and h.kimdan_turi = 'ega') x
-   where t.id = p_tashuvchi_id $f$;
+   where t.id = p_tashuvchi_id;
+end $f$;
 
 -- BIRLASHTIRISH. p_dry_run=true: hammasi bajariladi va SHU ZAHOTI qaytariladi — natija aniq, bazada iz qolmaydi.
 -- Ko'chadi: kompaniya a'zoliklari, baholar, haydovchi profili/mashina/reys, vazifa, kadr bog'i, ruxsatlar, shaxsiy obuna, kirish usullari (ikkinchi login bilan kirilsa ham asosiyga tushadi).
