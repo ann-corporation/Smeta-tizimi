@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Truck } from 'lucide-react';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
@@ -37,6 +37,14 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
     return () => { bekor = true; };
   }, [kompaniyaId, qatorlar]);
   const qaytaYukla = useCallback(() => setKalit((k) => k + 1), []);
+  // Reys kartasidan «Omborga qabul qilish» (?qabul=<buyurtma>): qabul oynasi o'zi ochiladi — faqat yetkazuvchi topshirgan buyurtmada.
+  const [sp, setSp] = useSearchParams();
+  const havolaId = Number(sp.get('qabul')) || 0;
+  const ochiq = qabul ?? qatorlar?.find((q) => q.id === havolaId && q.holat === 'topshirildi') ?? null;
+  const yop = () => {
+    setQabul(null);
+    if (havolaId) { const n = new URLSearchParams(sp); n.delete('qabul'); setSp(n, { replace: true }); }
+  };
 
   const harakat = (b: BuyurtmaRoyxatQator) => {
     if (b.holat === 'topshirildi') return <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => setQabul(b)}>{yuklar[b.id]?.holat === 'yetkazildi' ? t('Yetkazildi — qabul qiling') : t('Qabul qildim')}</button>;
@@ -80,7 +88,7 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
           </tbody>
         </table>
       </div>
-      {qabul && <BuyurtmaQabul kompaniyaId={kompaniyaId} buyurtma={qabul} onYop={() => setQabul(null)} onTayyor={() => { setQabul(null); qaytaYukla(); onOzgardi?.(); }} />}
+      {ochiq && <BuyurtmaQabul kompaniyaId={kompaniyaId} buyurtma={ochiq} onYop={yop} onTayyor={() => { yop(); qaytaYukla(); onOzgardi?.(); }} />}
     </section>
   );
 }

@@ -1,0 +1,23 @@
+{
+  "Reys yakuni": { "ru": "Итог рейса", "en": "Trip summary" },
+  "foto yo‘q": { "ru": "нет фото", "en": "no photo" },
+  "Qabul qilindi": { "ru": "Принят", "en": "Accepted" },
+  "Yuklashga keldi": { "ru": "Прибыл на погрузку", "en": "Arrived for loading" },
+  "Yuklandi": { "ru": "Загружен", "en": "Loaded" },
+  "Yetkazildi": { "ru": "Доставлен", "en": "Delivered" },
+  "Omborga qabul qilish": { "ru": "Принять на склад", "en": "Receive into warehouse" },
+  "Buyurtma qabul qilingan": { "ru": "Заказ принят", "en": "Order received" },
+  "Buyurtma holatini ko‘rish": { "ru": "Посмотреть статус заказа", "en": "View order status" },
+  "Reys narxi": { "ru": "Стоимость рейса", "en": "Trip price" },
+  "Obyekt xarajati bekor qilingan.": { "ru": "Расход по объекту отменён.", "en": "The object expense was cancelled." },
+  "Obyekt xarajatiga yozilgan (QQS siz).": { "ru": "Записано в расходы объекта (без НДС).", "en": "Recorded as object expense (excl. VAT)." },
+  "Buyurtma obyektga bog‘lanmagan — xarajat yozilmaydi.": { "ru": "Заказ не привязан к объекту — расход не записывается.", "en": "The order is not linked to an object, so no expense is recorded." },
+  "Reys narxi kiritilmagan.": { "ru": "Стоимость рейса не указана.", "en": "The trip price is not set." },
+  "Obyekt xarajatiga yozish uchun moliya ruxsati kerak.": { "ru": "Для записи расхода нужно финансовое разрешение.", "en": "Finance permission is required to record the expense." },
+  "Buyurtmada yetkazish narxi ham bor. Bu reys alohida to‘lanadi (transport ikki marta hisoblanmaydi).": { "ru": "В заказе уже есть цена доставки. Этот рейс оплачивается отдельно (транспорт не считается дважды).", "en": "The order already has a delivery price. This trip is paid separately (transport is not counted twice)." },
+  "Obyekt xarajatiga yozish": { "ru": "Записать в расходы объекта", "en": "Record as object expense" },
+  "Saqlanmadi. Qayta urining.": { "ru": "Не сохранено. Повторите попытку.", "en": "Not saved. Try again." },
+  "Reys hali yetkazilmagan.": { "ru": "Рейс ещё не доставлен.", "en": "The trip is not delivered yet." },
+  "Buyurtma obyektga bog‘lanmagan.": { "ru": "Заказ не привязан к объекту.", "en": "The order is not linked to an object." },
+  "Buyurtmada yetkazish narxi bor.": { "ru": "В заказе есть цена доставки.", "en": "The order has a delivery price." }
+}
