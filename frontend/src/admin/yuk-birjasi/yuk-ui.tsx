@@ -44,11 +44,4 @@ export function sanaVaqt(iso: string | null | undefined): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(tilLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
-/** «41.3111, 69.2797» → {lat,lng} yoki null. */
-export function nuqtaOqi(s: string): { lat: number; lng: number } | null {
-  const m = s.trim().match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
-  if (!m) return null;
-  const lat = Number(m[1].replace(',', '.')), lng = Number(m[2].replace(',', '.'));
-  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
-}
 export const Bosh = ({ children }: { children: React.ReactNode }) => <div className="fz-card"><div className="p-4 text-[13px] text-text-mute">{children}</div></div>;

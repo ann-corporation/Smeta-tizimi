@@ -11,7 +11,7 @@ import { sahifaKorinadi, type NavKontekst } from '../lib/nav/navFiltr';
 import { sozlamaOl, sozlamaYoz } from '../lib/sozlama/foydalanuvchi-sozlama';
 
 /** v3 (Variant A): 7 bo'lim. elgi — lucide nomi (ikonlar.ts / QIcons.kt); kim — ko'rinish qoidasi (bolimKorinish.ts); 	abbar:false — telefon tabbariga chiqmaydi. */
-export type QobiqBolimKod = 'bosh' | 'suhbat' | 'asboblar' | 'ai' | 'kompaniya' | 'pult' | 'men';
+export type QobiqBolimKod = 'bosh' | 'suhbat' | 'asboblar' | 'logistika' | 'ai' | 'kompaniya' | 'pult' | 'men';
 export type QobiqBolim = { kod: QobiqBolimKod; belgi: string; nom: string; yol: string; uy?: true; kim: 'hamma' | 'ruxsatli' | 'superadmin'; platforma: string[]; tabbar?: false };
 export type SuhbatChipKod = 'hammasi' | 'obyektlar' | 'shaxsiy' | 'kanallar' | 'botlar';
 export type BoshChipKod = 'hammasi' | 'obyektlar' | 'odamlar';
@@ -51,6 +51,7 @@ export const QOBIQ_UY: QobiqBolim = QOBIQ_BOLIMLAR.find((b) => b.uy) ?? QOBIQ_BO
 export function bolimYoldan(pathname: string): QobiqBolimKod {
   const m = /^\/q\/([^/?#]+)/.exec(pathname);
   const kod = m?.[1] === 'a' ? 'asboblar' : m?.[1] === 'bitim' ? 'suhbat' : m?.[1];
+  if (/^\/q\/a\/(yuk-(birjasi|chaqirish|dispetcher|reys)|haydovchi)(\/|$)/.test(pathname)) return 'logistika';
   const topildi = QOBIQ_BOLIMLAR.find((b) => b.kod === kod);
   return (topildi ?? QOBIQ_UY).kod;
 }

@@ -44,14 +44,15 @@ const kalit = (kompaniyaId: number) => `yuk-taksi:manzil:${kompaniyaId}`;
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const MAX = 40;
 
-function oqi(o: XotiraOmbori | null, kompaniyaId: number): Record<string, Nuqta> {
+type Eslangan = Nuqta & { nom?: string };
+function oqi(o: XotiraOmbori | null, kompaniyaId: number): Record<string, Eslangan> {
   try {
     const x = JSON.parse(o?.getItem(kalit(kompaniyaId)) ?? '{}') as unknown;
     if (!x || typeof x !== 'object' || Array.isArray(x)) return {};
-    const r: Record<string, Nuqta> = {};
+    const r: Record<string, Eslangan> = {};
     for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
-      const p = v as { lat?: unknown; lng?: unknown };
-      if (typeof p?.lat === 'number' && typeof p?.lng === 'number' && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180) r[k] = { lat: p.lat, lng: p.lng };
+      const p = v as { lat?: unknown; lng?: unknown; nom?: unknown };
+      if (typeof p?.lat === 'number' && typeof p?.lng === 'number' && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180) r[k] = { lat: p.lat, lng: p.lng, ...(typeof p.nom === 'string' ? { nom: p.nom } : {}) };
     }
     return r;
   } catch { return {}; }
@@ -62,14 +63,20 @@ export function manzilEsla(o: XotiraOmbori | null, kompaniyaId: number, nom: str
   if (!o || n.length < 3 || /^-?\d+(\.\d+)?, -?\d+(\.\d+)?$/.test(n)) return;
   const m = oqi(o, kompaniyaId);
   delete m[n];
-  const yangi = { [n]: { lat: p.lat, lng: p.lng }, ...m };
+  const yangi = { [n]: { lat: p.lat, lng: p.lng, nom: nom.trim() }, ...m };
   const qisqa = Object.fromEntries(Object.entries(yangi).slice(0, MAX));
   try { o.setItem(kalit(kompaniyaId), JSON.stringify(qisqa)); } catch { /* xotira to'la — jim */ }
 }
 
 export function manzilTop(o: XotiraOmbori | null, kompaniyaId: number, nom: string | null | undefined): Nuqta | null {
   if (!nom) return null;
-  return oqi(o, kompaniyaId)[norm(nom)] ?? null;
+  const p = oqi(o, kompaniyaId)[norm(nom)];
+  return p ? { lat: p.lat, lng: p.lng } : null;
+}
+
+/** Yaqinda ishlatilgan joylar — oxirgisi birinchi. */
+export function manzilRoyxati(o: XotiraOmbori | null, kompaniyaId: number, n = 5): Array<{ nom: string; p: Nuqta }> {
+  return Object.entries(oqi(o, kompaniyaId)).slice(0, n).map(([k, v]) => ({ nom: v.nom ?? k, p: { lat: v.lat, lng: v.lng } }));
 }
 
 /** URL dan koordinata (zayavka/buyurtma havolasi aniq nuqtani bersa). Noto'g'ri — null. */

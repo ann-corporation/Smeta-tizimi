@@ -42,6 +42,9 @@ async function chaqir<T>(amal: string, body: Record<string, unknown>): Promise<Y
 const yoz = <T>(amal: string, data: Record<string, unknown>, operationId: string = yangiOperationId(), kompaniyaId?: number) =>
   chaqir<T>(amal, { data, operation_id: operationId, ...(kompaniyaId != null ? { kompaniya_id: kompaniyaId } : {}) });
 
+/** Shu shlyuzning umumiy chaqiruvi — boshqa mijoz fayllari (t2-logistika.ts) ham shu yo'ldan foydalanadi. */
+export const ytChaqir = chaqir;
+
 export async function ytProfil() {
   const r = await chaqir<{ tashuvchi: TashuvchiProfil | null; mashinalar: MashinaQator[] }>('profil', {});
   /* «Profil yo'q» — aniq null; maydonning o'zi yo'q bo'lsa javob chala. */

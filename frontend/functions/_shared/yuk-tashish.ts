@@ -49,6 +49,16 @@ export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: s
   // Reys yakuni (20270218110000): qadam vaqtlari va fotolar; narxni obyekt xarajatiga yozish (financial.write RPC ichida).
   yakun: { rpc: 't2_yb_p4_yakun_v1', tur: 'iz', kalit: ['bron_id'] },
   xarajat_yoz: { rpc: 't2_yb_p4_xarajat_yoz_v1', tur: 'ega_yozish', kalit: ['bron_id', 'tasdiq_yetkazish'] },
+  // Logistika markazi (20270219160000): joylar daftari, bekatlar, qadam joylashuvi, muddat, doska. Massivlar pastda ROYXAT bo'yicha alohida tozalanadi.
+  joylar_ol: { rpc: 't2_lg_joylar_ol_v1', tur: 'ega_oqish', kalit: [] },
+  joy_saqla: { rpc: 't2_lg_joy_saqla_v1', tur: 'ega_yozish', kalit: ['id', 'versiya', 'arxiv', 'nom', 'tur', 'manzil', 'lat', 'lng', 'manba', 'obyekt_id', 'sklad_id', 'kontragent_id'] },
+  bekat_ol: { rpc: 't2_lg_bekat_ol_v1', tur: 'joy', kalit: [] },
+  bekat_saqla: { rpc: 't2_lg_bekat_saqla_v1', tur: 'ega_yozish', kalit: ['yuk_id'] },
+  bekat_tartib: { rpc: 't2_lg_bekat_tartib_v1', tur: 'yozish', kalit: ['yuk_id'] },
+  bekat_belgi: { rpc: 't2_lg_bekat_belgi_v1', tur: 'yozish', kalit: ['bekat_id', 'belgi', 'lat', 'lng', 'fakt_tonna'] },
+  qadam_joy: { rpc: 't2_lg_qadam_joy_v1', tur: 'yozish', kalit: ['bron_id', 'qadam', 'lat', 'lng', 'aniqlik_m'] },
+  kerak_saqla: { rpc: 't2_lg_kerak_saqla_v1', tur: 'ega_yozish', kalit: ['yuk_id', 'kerak_vaqt'] },
+  doska: { rpc: 't2_lg_doska_v1', tur: 'ega_oqish', kalit: [] },
 };
 export const yukTashishAmalmi = (a: unknown): a is string => typeof a === 'string' && Object.prototype.hasOwnProperty.call(AMALLAR, a);
 
@@ -64,6 +74,21 @@ function oq(x: unknown, kalitlar: readonly string[]): So {
   return r;
 }
 
+/** Massiv maydonlar: id ro'yxati yoki oq ro'yxatdagi maydonli qatorlar; soni cheklangan. */
+const ROYXAT: Readonly<Record<string, { maydon: string; kalit?: readonly string[]; max: number }>> = {
+  bekat_ol: { maydon: 'yuk_ids', max: 100 },
+  bekat_tartib: { maydon: 'ids', max: 20 },
+  bekat_saqla: { maydon: 'bekatlar', kalit: ['nom', 'lat', 'lng', 'tonna', 'obyekt_id'], max: 20 },
+};
+function royxatQosh(amal: string, xom: unknown, data: So): boolean {
+  const r = ROYXAT[amal];
+  if (!r) return true;
+  const v = (xom as So | undefined)?.[r.maydon];
+  if (!Array.isArray(v) || v.length > r.max) return false;
+  data[r.maydon] = r.kalit ? v.map((x) => oq(x, r.kalit as readonly string[])) : v.map(id).filter((x) => x != null);
+  return true;
+}
+
 export type Qurilgan = { ok: true; rpc: string; body: So; ega: boolean } | { ok: false; code: string };
 
 /** R2 kaliti faqat shu foydalanuvchining yuklash prefiksi ostida bo'lishi shart (boshqa odamning faylini bog'lab bo'lmaydi). */
@@ -74,6 +99,7 @@ export function quraRpc(amal: unknown, actorId: number, so: So): Qurilgan {
   if (!yukTashishAmalmi(amal)) return { ok: false, code: 'AMAL_NOMA_LUM' };
   const a = AMALLAR[amal];
   const data = oq(so.data, a.kalit);
+  if (!royxatQosh(amal, so.data, data)) return { ok: false, code: 'ROYXAT_NOTOGRI' };
   if (a.tur === 'tashuvchi_ol') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_bolim: a.bolim, p_filtr: {} }, ega: false };
   if (a.tur === 'iz') { const bid = id(data.bron_id); return bid == null ? { ok: false, code: 'BRON_KERAK' } : { ok: true, rpc: a.rpc, body: { p_actor_id: actorId, p_bron_id: bid }, ega: false }; }
   if (a.tur === 'faqat_actor') return { ok: true, rpc: a.rpc, body: { p_actor_id: actorId }, ega: false };

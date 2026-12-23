@@ -3,12 +3,13 @@
  * Kalit — reestrdagi bo'lim/qatlam kodi; qiymat — QIcons.kt dagi nom (Windows Shell.kt: House, MessageSquare, LayoutDashboard, Bot, User).
  * Emoji yo'q: qobiq chekkasi, tabbar va profil menyusi shu xaritadan chizadi.
  */
-import { Bot, Building2, Crown, House, LayoutDashboard, MessageSquare, User, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, Crown, House, LayoutDashboard, MessageSquare, Truck, User, type LucideIcon } from 'lucide-react';
 
 export const BOLIM_IKON: Readonly<Record<string, LucideIcon>> = {
   bosh: House,
   suhbat: MessageSquare,
   asboblar: LayoutDashboard,
+  logistika: Truck,
   ai: Bot,
   kompaniya: Building2,
   men: User,
@@ -20,6 +21,7 @@ export const BOLIM_IKON_NOMI: Readonly<Record<string, string>> = {
   bosh: 'House',
   suhbat: 'MessageSquare',
   asboblar: 'LayoutDashboard',
+  logistika: 'Truck',
   ai: 'Bot',
   kompaniya: 'Building2',
   men: 'User',
