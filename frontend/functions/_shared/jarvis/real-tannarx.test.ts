@@ -4,6 +4,7 @@ import type { JarvisEnv } from './chat';
 import { firstReadTool, jarvisReadTools } from './read-tools';
 import { tannarxAnswer, tannarxIntent, type TannarxIntent } from './real-tannarx';
 import { obyektNamuna, tannarxNamuna, tarixNamuna } from '../../../src/lib/real-tannarx/namuna.fixture';
+import { f2Namuna, taminotNamuna } from '../../../src/lib/real-tannarx/server.fixture';
 import { jarvisToolNames } from '../../../src/lib/jarvis/tool-registry';
 
 const m = vi.hoisted(() => ({ rpc: vi.fn(), metric: vi.fn() }));
@@ -15,6 +16,7 @@ const men = (permissions = ['financial.read'], company = 902): RpcNatija => ok({
 const MANBA: Record<string, RpcNatija> = {
   t2_agent_fakt_v1: ok({ ok: true, fakt: { obyektlar: [{ id: 1, nom: 'Obyekt A' }] } }), t2_kesh_pul_tannarx_v1: ok({ ok: true, ...tannarxNamuna() }),
   t2_kesh_pul_tannarx_obyekt_v1: ok({ ok: true, ...obyektNamuna() }), t2_kesh_pul_narx_tarixi_v1: ok({ ok: true, ...tarixNamuna() }),
+  t2_kesh_pul_yopilgan_narx_v1: ok(f2Namuna()), t2_kesh_pul_taminot_v1: ok(taminotNamuna()),
 };
 const chaqiruv: [string, Record<string, unknown>][] = [];
 const sora = (i: TannarxIntent, q = 'Obyekt A', ustiga: Record<string, RpcNatija> = {}, u: RpcNatija | null = men(), objectId: number | null = 1) =>

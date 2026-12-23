@@ -2,7 +2,7 @@
  * «Narx va tannarx» (docs/REAL_TANNARX.md): besh savol, avval bitta gapli javob, keyin loyiha, shartnoma, obyekt, razdel, material.
  * Faqat o'qish. Hisob lib/real-tannarx da; server natijani bir marta hisoblab saqlaydi.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -12,19 +12,21 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useArzonYopilgan } from '../../api/t2-nazorat-2';
 import { useNarxTarixi, useTannarx, useTannarxObyekt } from '../../api/t2-real-tannarx';
+import { useChiqimNarx, useTaminotXulosasi, useYopilganNarx } from '../../api/t2-taminot-xulosa';
 import type { IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
 import type { ArzonHolat } from '../../lib/nazorat-2/material';
 import { davrlarga, engQimmatlagan, oylari, qoldiqYigma, razdellarga, yig, yigma, type Daraja, type DavrQator, type RazdelGuruh } from '../../lib/real-tannarx/davr';
-import { narxAsosi, narxTarixi, prognozHisobla, qoldiqSabablari, yopilganTahlil, type NarxAsos } from '../../lib/real-tannarx/narx';
+import { narxAsosi, narxTarixi, prognozHisobla, qoldiqSabablari, razdelXaritasi, type NarxAsos } from '../../lib/real-tannarx/narx';
 import type { TannarxObyekt, TannarxObyektXom, TannarxXom } from '../../lib/real-tannarx/turlar';
 import { qoldiqXulosa, som, turdiXulosa, yopilganXulosa } from '../../lib/real-tannarx/xulosa';
+import type { YopishNatija } from '../../lib/taminot-nazorat/shakl';
 import type { YopishSatr } from '../../lib/taminot-nazorat/solishtirma';
 import { chorakNomi, foiz, oyNomi, sana } from '../taminot-nazorat/matn';
 import { KorinishHolati } from '../pul-va-zarar/Holat';
 import { Sahna, Xulosa } from '../nazorat-2/Umumiy';
 import { shkala, Ustun } from '../vizual/Chizma';
 import { SmetaBugun, SmetaHaqiqiy, YutildiYoqotildi } from './Rasm';
-import { TarixTanasi, YetkazuvchiTanasi } from './Narxlar';
+import { DalilServer, TarixTanasi, YetkazuvchiTanasi } from './Narxlar';
 import { Blok, Daraxt, Farq, Pul, Qator, Royxat, Tugmalar, useManba } from './Qismlar';
 
 export type Savol = 'turdi' | 'qolgan' | 'yopilgan' | 'tarix' | 'yetkazuvchi';
@@ -136,39 +138,51 @@ export function YopilganTanasi({ xom, manba, arzon, onTanla }: { xom: TannarxXom
   </>;
 }
 
-export function YopilganObyekt({ d, asos }: { d: TannarxObyektXom; asos: NarxAsos }) {
-  const y = useMemo(() => yopilganTahlil(d, asos), [d, asos]), gap = yopilganXulosa(y.f2);
-  const f2Joy = (x: YopishSatr) => [y.razdel.get(x.ref), x.akt ? `${t('akt')} №${x.akt}` : null].filter(Boolean).join(' · ');
+/** `f2` va `m29` — tayyor server natijasi (`f2` Ta'minot nazorati bilan bitta). `m29` hali kelmagan bo'lsa o'rnida `m29Holat` turadi. */
+export function YopilganObyekt({ d, f2, m29, m29Holat = null }: { d: TannarxObyektXom; f2: YopishNatija; m29: YopishNatija | null; m29Holat?: ReactNode }) {
+  const razdel = useMemo(() => razdelXaritasi(d), [d]), gap = yopilganXulosa(f2);
+  const f2Joy = (x: YopishSatr) => [razdel.get(x.ref), x.akt ? `${t('akt')} №${x.akt}` : null].filter(Boolean).join(' · ');
   return <>
-    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><YutildiYoqotildi d={y.f2} /></Xulosa>
-    {y.f2.arzon.length > 0 && <Blok nom={t('Arzon yopilgan qatorlar')} izoh={t('Akt narxi o‘sha paytdagi haqiqiy narxdan 5% va undan ko‘p past')}><YopiqRoyxat testId="arzon-qatorlar" xs={y.f2.arzon} joy={f2Joy} /></Blok>}
-    {y.f2.qimmat.length > 0 && <Blok nom={t('Foydasiga yopilgan qatorlar')}><YopiqRoyxat testId="qimmat-qatorlar" xs={y.f2.qimmat} joy={f2Joy} /></Blok>}
+    <Xulosa testId="tannarx-xulosa" bosh={gap.bosh} ikkinchi={gap.ikkinchi} izohlar={gap.izohlar} birinchi={null}><YutildiYoqotildi d={f2} /></Xulosa>
+    {f2.arzon.length > 0 && <Blok nom={t('Arzon yopilgan qatorlar')} izoh={t('Akt narxi o‘sha paytdagi haqiqiy narxdan 5% va undan ko‘p past')}><YopiqRoyxat testId="arzon-qatorlar" xs={f2.arzon} joy={f2Joy} /></Blok>}
+    {f2.qimmat.length > 0 && <Blok nom={t('Foydasiga yopilgan qatorlar')}><YopiqRoyxat testId="qimmat-qatorlar" xs={f2.qimmat} joy={f2Joy} /></Blok>}
     <Blok nom={t('Ombordan chiqarilgan material (M-29)')} testId="m29" izoh={t('Smeta narxi o‘sha paytdagi haqiqiy narx bilan. F-2 bilan qo‘shilmaydi: bitta material ikkalasida ham bo‘ladi.')}>
-      <p className="m-0 text-[14px]">{y.m29.tekshirildi === 0 ? t('Solishtirib bo‘lmadi: haqiqiy narx yoki smeta narxi yo‘q.') : <>{t('Smetadan qimmat')}: <b><FmtN val={y.m29.zarar ?? 0} /></b> · {t('smetadan arzon')}: <b><FmtN val={y.m29.foyda ?? 0} /></b>{y.m29.nomalum > 0 && ` · ${t('noma’lum')}: ${y.m29.nomalum}`}</>}</p>
-      <YopiqRoyxat testId="m29-qatorlar" xs={[...y.m29.arzon, ...y.m29.qimmat]} joy={(x) => (x.akt ? oyNomi(x.akt) : null)} /></Blok>
+      {m29 ? <><p className="m-0 text-[14px]">{m29.tekshirildi === 0 ? t('Solishtirib bo‘lmadi: haqiqiy narx yoki smeta narxi yo‘q.') : <>{t('Smetadan qimmat')}: <b><FmtN val={m29.zarar ?? 0} /></b> · {t('smetadan arzon')}: <b><FmtN val={m29.foyda ?? 0} /></b>{m29.nomalum > 0 && ` · ${t('noma’lum')}: ${m29.nomalum}`}</>}</p>
+      <YopiqRoyxat testId="m29-qatorlar" xs={[...m29.arzon, ...m29.qimmat]} joy={(x) => (x.akt ? oyNomi(x.akt) : null)} /></> : m29Holat}</Blok>
   </>;
 }
 
 /* ───── Bo'lim ───── */
+type Sorov = { isPending: boolean; error: unknown; refetch: () => unknown };
+const Holat = ({ q, kompaniyaYoq = false }: { q: Sorov; kompaniyaYoq?: boolean }) => <KorinishHolati kompaniyaYoq={kompaniyaYoq} yuklanmoqda={q.isPending} xato={q.error} qayta={() => void q.refetch()} />;
+/** Ta'minot nazorati bilan bitta server natijasi va so'rov kaliti (12 oy, butun kompaniya): raqam ikki sahifada bir xil, ikki marta o'qilmaydi. */
+function YetkazuvchiServer({ kid, bugun }: { kid: number; bugun: string }) {
+  const q = useTaminotXulosasi(kid, '12', null);
+  return q.data ? <YetkazuvchiTanasi n={q.data} bugun={bugun} dalil={(x) => <DalilServer kid={kid} kalit={x.kalit} />} /> : <Holat q={q} />;
+}
+function YopilganServer({ kid, oid, d }: { kid: number | null; oid: number; d: TannarxObyektXom }) {
+  const f2 = useYopilganNarx(kid, oid), m29 = useChiqimNarx(kid, oid);
+  return f2.data ? <YopilganObyekt d={d} f2={f2.data} m29={m29.data ?? null} m29Holat={<Holat q={m29} />} /> : <Holat q={f2} />;
+}
 export default function NarxTannarx() {
   const kid = useKompaniya().joriy?.id ?? null, bugun = bugunToshkent();
   const [qs, setQs] = useSearchParams();
   const xs = savollar(), savol = xs.find((x) => x.id === qs.get('savol'))?.id ?? 'turdi', oq = Number(qs.get('obyekt')), oid = obyektlilar.includes(savol) && Number.isSafeInteger(oq) && oq > 0 ? oq : null;
   const ot = (p: Record<string, string | null>) => setQs((e) => { const n = new URLSearchParams(e); for (const [k, v] of Object.entries(p)) if (v == null) n.delete(k); else n.set(k, v); return n; });
-  const narxKerak = savol === 'tarix' || savol === 'yetkazuvchi' || (oid != null && savol !== 'turdi');
+  const narxKerak = savol === 'tarix' || (oid != null && savol === 'qolgan');
   const q = useTannarx(kid), d = useTannarxObyekt(kid, oid), n = useNarxTarixi(kid, narxKerak), manba = useManba(kid);
   const asos = useMemo(() => (n.data ? narxAsosi(n.data) : null), [n.data]);
   const o = q.data?.obyektlar.find((x) => x.obyekt_id === oid) ?? null, tanla = (id: number) => ot({ obyekt: String(id) });
-  const holat = (x: { isPending: boolean; error: unknown; refetch: () => unknown }) => <KorinishHolati kompaniyaYoq={kid == null} yuklanmoqda={x.isPending} xato={x.error} qayta={() => void x.refetch()} />;
+  const holat = (x: Sorov) => <Holat q={x} kompaniyaYoq={kid == null} />;
   const tana = () => {
     if (savol === 'tarix') return asos ? <TarixTanasi a={asos} /> : holat(n);
-    if (savol === 'yetkazuvchi') return asos ? <YetkazuvchiTanasi a={asos} bugun={bugun} /> : holat(n);
+    if (savol === 'yetkazuvchi') return kid == null ? holat(q) : <YetkazuvchiServer kid={kid} bugun={bugun} />;
     if (!q.data) return holat(q);
     if (oid == null) return savol === 'turdi' ? <TurdiTanasi xom={q.data} manba={manba} onTanla={tanla} /> : savol === 'qolgan' ? <QolganTanasi xom={q.data} manba={manba} onTanla={tanla} /> : <YopilganKompaniya kid={kid} xom={q.data} manba={manba} onTanla={tanla} />;
     if (!d.data) return holat(d);
     if (savol === 'turdi') return o ? <TurdiObyekt o={o} d={d.data} /> : <p className="text-[13px] text-text-dim">{t('Bu obyektda hali kirim ham, xarajat ham yo‘q')}</p>;
     if (savol === 'qolgan') return <QolganObyekt d={d.data} asos={asos} bugun={bugun} />;
-    return asos ? <YopilganObyekt d={d.data} asos={asos} /> : holat(n);
+    return <YopilganServer kid={kid} oid={oid} d={d.data} />;
   };
   return <Sahna testId="narx-tannarx">
     <Tugmalar<Savol> yorliq={t('Savollar')} xs={xs} joriy={savol} onTanla={(x) => ot({ savol: x })} />

@@ -9,8 +9,10 @@ export const KESH_RPC = [
   't2_kesh_bux_pnl_v1',
   't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
   't2_kesh_pul_kechikish_v1', 't2_kesh_pul_material_farq_v1', 't2_kesh_pul_grafik_v1', 't2_kesh_pul_oy_kerak_v1',   // 20270217100000: docs/NAZORAT_2.md
+  't2_kesh_pul_taminot_v1', 't2_kesh_pul_taminot_material_v1', 't2_kesh_pul_yopilgan_narx_v1', 't2_kesh_pul_f2_narx_v1',   // 20270219120000: docs/TAMINOT_NAZORAT.md
   't2_kesh_pul_uch_foyda_v1', 't2_kesh_pul_davr_tekshir_v1',   // 20270218140000: docs/BUX_1C_DAN_KUCHLI.md (accounting.read RPC ichida)
   't2_kesh_pul_tannarx_v1', 't2_kesh_pul_tannarx_obyekt_v1', 't2_kesh_pul_narx_tarixi_v1',   // 20270219170000: docs/REAL_TANNARX.md
+  't2_kesh_pul_chiqim_narx_v1', 't2_kesh_pul_taminotchi_dalil_v1',   // 20270219180000: docs/REAL_TANNARX.md
   't2_kesh_iyerarxiya_v1',   // 20270219100000: docs/IYERARXIYA.md
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
@@ -30,11 +32,18 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_pul_material_farq_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_grafik_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_oy_kerak_v1: 'bux_obyekt_pnl_v1',
+  // Ta'minot nazorati sahifasi ilgari shu jadvallarni /api/sb orqali o'qirdi: darvoza qarori o'zgarmaydi. Narx (narx.read) va F-2 (f2.read, smeta.read) ruxsati RPC ichida.
+  t2_kesh_pul_taminot_v1: 't2_sklad_harakat',
+  t2_kesh_pul_taminot_material_v1: 't2_sklad_harakat',
+  t2_kesh_pul_yopilgan_narx_v1: 't2_akt',
+  t2_kesh_pul_f2_narx_v1: 't2_narx_kuzatuv',
   t2_kesh_pul_uch_foyda_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_davr_tekshir_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_tannarx_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_tannarx_obyekt_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_narx_tarixi_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_chiqim_narx_v1: 'bux_obyekt_pnl_v1',   // narx.read va smeta.read ham RPC ichida
+  t2_kesh_pul_taminotchi_dalil_v1: 't2_narx_kuzatuv',
   t2_kesh_iyerarxiya_v1: 't2_obyekt_jami',   // obyekt ro'yxati bilan bir xil qaror (object.read); loyiha/shartnoma/razdel qavati ruxsati RPC ichida
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
@@ -53,6 +62,8 @@ const id = (v: unknown): number | null => {
   return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : null;
 };
 const bor = (v: unknown) => v != null && v !== '';
+const obyektmi = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const sonmi = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const sana = (v: unknown): string | null => (typeof v === 'string' && /^\d{4}-\d{2}(-\d{2})?$/.test(v) ? (v.length === 7 ? `${v}-01` : v) : null);
 
 /** Tanadan RPC argumentlarini yig'adi. Noma'lum maydonlar e'tiborsiz; actor kiritilmaydi (chaqiruvchi qo'shadi). */
@@ -108,6 +119,12 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
       return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
     }
+    case 't2_kesh_pul_taminotchi_dalil_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      if (typeof b.kalit !== 'string' || !b.kalit || b.kalit.length > 1000) return { ok: false, error: "kalit noto'g'ri" };
+      return { ok: true, args: { p_kompaniya_id: k, p_kalit: b.kalit }, kompaniyaId: k };
+    }
+    case 't2_kesh_pul_chiqim_narx_v1':
     case 't2_kesh_pul_tannarx_obyekt_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
       const o = id(b.obyekt_id); if (!o) return { ok: false, error: "obyekt_id noto'g'ri" };
@@ -126,6 +143,38 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
       if (juft.length > 20_000 || !juft.every(([r, v]) => /^[1-9]\d{0,15}$/.test(r) && typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, error: 'ulush: razdel_id -> 0..1' };
       if (!Array.isArray(kech) || kech.length > 20_000 || !kech.every((v) => id(v) === v)) return { ok: false, error: 'kech: musbat butun sonlar' };
       return { ok: true, args: { p_kompaniya_id: k, p_ulush: u, p_kech: kech }, kompaniyaId: k };
+    }
+    case 't2_kesh_pul_taminot_v1':
+    case 't2_kesh_pul_taminot_material_v1':
+    case 't2_kesh_pul_yopilgan_narx_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      const args: Record<string, unknown> = { p_kompaniya_id: k };
+      // Obyekt shu kompaniyaniki ekanini RPC tekshiradi (OBYEKT_NOT_FOUND).
+      if (bor(b.obyekt_id)) { const o = id(b.obyekt_id); if (!o) return { ok: false, error: "obyekt_id noto'g'ri" }; args.p_obyekt_id = o; }
+      if (nom === 't2_kesh_pul_yopilgan_narx_v1') return { ok: true, args, kompaniyaId: k };
+      if (bor(b.davr)) { if (typeof b.davr !== 'string' || !['3', '6', '12', 'hammasi'].includes(b.davr)) return { ok: false, error: 'davr: 3, 6, 12 yoki hammasi' }; args.p_davr = b.davr; }
+      if (nom === 't2_kesh_pul_taminot_v1') {
+        if (bor(b.limit)) { const n = Number(b.limit); if (!Number.isInteger(n) || n < 1 || n > 5000) return { ok: false, error: 'limit 1..5000' }; args.p_limit = n; }
+        return { ok: true, args, kompaniyaId: k };
+      }
+      if (typeof b.kalit !== 'string' || !b.kalit || b.kalit.length > 1000) return { ok: false, error: "kalit noto'g'ri" };
+      args.p_kalit = b.kalit;
+      if (bor(b.katalog)) {
+        const x = b.katalog;
+        if (!Array.isArray(x) || x.length > 200 || !x.every((v) => obyektmi(v) && sonmi(v.narx) && v.narx > 0 && typeof v.chorak === 'string' && /^\d{4}-Q[1-4]$/.test(v.chorak))) return { ok: false, error: 'katalog: [{narx, chorak}]' };
+        args.p_katalog = x.map((v) => ({ narx: v.narx, chorak: v.chorak }));
+      }
+      return { ok: true, args, kompaniyaId: k };
+    }
+    case 't2_kesh_pul_f2_narx_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      if (bor(b.akt_id)) { const a = id(b.akt_id); return a ? { ok: true, args: { p_kompaniya_id: k, p_akt_id: a }, kompaniyaId: k } : { ok: false, error: "akt_id noto'g'ri" }; }
+      const x = b.qatorlar;
+      if (typeof b.oy !== 'string' || !sana(b.oy)) return { ok: false, error: "oy noto'g'ri" };
+      const matnmi = (v: unknown, n: number) => v == null || (typeof v === 'string' && v.length <= n);
+      if (!Array.isArray(x) || x.length < 1 || x.length > 5000 || !x.every((v) => obyektmi(v) && id(v.ref) === v.ref && typeof v.nomi === 'string' && v.nomi.length <= 4000 && matnmi(v.birligi, 200) && matnmi(v.tur, 50) && matnmi(v.kat, 200)
+        && sonmi(v.hajm) && (v.narx == null || sonmi(v.narx)))) return { ok: false, error: 'qatorlar 1..5000: {ref, nomi, birligi, hajm, narx, tur, kat}' };
+      return { ok: true, args: { p_kompaniya_id: k, p_oy: b.oy.slice(0, 7), p_qatorlar: x.map((v) => ({ ref: v.ref, nomi: v.nomi, birligi: v.birligi ?? null, hajm: v.hajm, narx: v.narx ?? null, tur: v.tur ?? null, kat: v.kat ?? null })) }, kompaniyaId: k };
     }
     case 't2_kesh_bux_pnl_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };

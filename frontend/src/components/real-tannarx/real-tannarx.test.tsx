@@ -5,7 +5,8 @@ import type { ReactElement } from 'react';
 import { narxTarixiOl, tannarxObyektOl, tannarxOl } from '../../api/t2-real-tannarx';
 import { narxAsosi } from '../../lib/real-tannarx/narx';
 import { BUGUN, kuz, obyektA, obyektNamuna, tannarxNamuna, tarixNamuna } from '../../lib/real-tannarx/namuna.fixture';
-import { TarixTanasi, YetkazuvchiTanasi } from './Narxlar';
+import { dalilNamuna, f2Namuna, m29Namuna, taminotNamuna } from '../../lib/real-tannarx/server.fixture';
+import { DalilRoyxati, TarixTanasi, YetkazuvchiTanasi } from './Narxlar';
 import { QolganObyekt, QolganTanasi, TurdiObyekt, TurdiTanasi, YopilganObyekt } from './NarxTannarx';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -33,7 +34,7 @@ describe('ekran', () => {
     fireEvent.change(screen.getByLabelText(/qaysi oyda tugaydi/), { target: { value: '2027-06' } }); expect(matn('prognoz-natija')).toMatch(/920 so‘m.*120 so‘m/); expect(matn('prognoz')).toContain('Bu fakt emas'); expect(matn('tannarx-xulosa')).not.toContain('920');
   });
   it('yopilgan qatorlar: arzoni va foydasiga yopilgani dalili bilan, M-29 alohida', () => {
-    chiz(<YopilganObyekt d={obyektNamuna()} asos={narxAsosi(tarixNamuna())} />); expect(matn('tannarx-xulosa')).toMatch(/500 so‘m yo‘qotildi.*50 so‘m yutildi.*1 ta qatorda/);
+    chiz(<YopilganObyekt d={obyektNamuna()} f2={f2Namuna()} m29={m29Namuna()} />); expect(matn('tannarx-xulosa')).toMatch(/500 so‘m yo‘qotildi.*50 so‘m yutildi.*1 ta qatorda/);
     expect(matn('arzon-qatorlar')).toMatch(/Beton.*Poydevor.*akt №2.*yopilgan 50 so‘m, o‘sha paytda 60 so‘m.*Zavod A/); expect(matn('m29')).toContain('600');
   });
   it('narx tarixi: qidiruv, chizma va manbalar', () => {
@@ -42,7 +43,7 @@ describe('ekran', () => {
     for (const x of ['44% qimmatladi', 'Ombor kirimi', 'Tijorat taklifi', 'Katalog', 'QQS holati noma’lum']) expect(matn('resurs-tarixi')).toContain(x);
   });
   it('yetkazib beruvchi: solishtirish kam bo‘lsa ayb qo‘yilmaydi, dalil ochiladi', () => {
-    chiz(<YetkazuvchiTanasi a={narxAsosi(tarixNamuna())} bugun={BUGUN} />); expect(matn('tannarx-xulosa')).toContain('solishtirib bo‘lmaydi'); fireEvent.click(screen.getByRole('button', { name: /Zavod A/ })); expect(matn('yetkazuvchi-dalil')).toMatch(/u 70 so‘m, boshqalar 65 so‘m/);
+    chiz(<YetkazuvchiTanasi n={taminotNamuna()} bugun={BUGUN} dalil={(x) => <DalilRoyxati d={dalilNamuna(x.kalit)} />} />); expect(matn('tannarx-xulosa')).toContain('solishtirib bo‘lmaydi'); fireEvent.click(screen.getByRole('button', { name: /Zavod A/ })); expect(matn('yetkazuvchi-dalil')).toMatch(/u 70 so‘m, boshqalar 65 so‘m/);
   });
 });
 
