@@ -32,6 +32,14 @@ Jadvalni test o'zi tuzadi: `WindowsParitetInventarTest` → `android-native/desk
   QQS bilan / siz / noma'lum). Hujjat sanasi uchun serverda alohida ustun yo'q — izohga yoziladi.
 * **Suhbat**: shaxsiy suhbatda kontaktga qo'shish / bloklash (`/api/suhbat` `kontakt`, `blok`).
 
+### 4-to'lqin (23.12): AOSR va skaner
+
+* **AOSR** (umumiy `ui-common`, ikkala ilovada): avtomatik qoralamalarni ko'rib tasdiqlash, halol imzo holati, boshqa
+  obyektga o'tkazish va nusxa, to'liqlik sanoqlari; «Hujjat qarzi» (faqat o'qish, `GET hujjat-nazorat amal=pto-qarz`);
+  «Sifat va geodeziya» (kirish nazorati: o'qish, yozish, yopish; sxema va geodeziya faqat o'qish).
+* **Hujjatlar → Skaner / QR**: havola yoki hujjat kodi tekshiruvi; PDF yoki rasm fayli uchun «Nima qilamiz?».
+  Rasm faylidagi QR o'qilmaydi (JVM QR kutubxonasi, `com.google.zxing:core`, qo'shilmagan).
+
 ### «Yo'q» 4 joy — aniq to'siq
 
 | Joy | To'siq |
@@ -116,6 +124,7 @@ QA uchun muhit o'zgaruvchilari: `QURAI_DEMO=1`, `QURAI_DAVOM=1` (saqlangan hisob
 
 ## Hali yo'q / tekshirilmagan
 
+* 4-to'lqin ekranlari (AOSR hayot yo'li, hujjat qarzi, sifat va geodeziya, Skaner / QR) ko'z bilan ko'rilmadi.
 * 3-to'lqin ekranlari (Qurilish maydoni, Ombor → Kirimlar, suhbatdagi kontakt/blok) ko'z bilan ko'rilmadi:
   faqat kompilyatsiya va testlar. Haqiqiy hisobda o'qish/yozish sinalmadi.
 
