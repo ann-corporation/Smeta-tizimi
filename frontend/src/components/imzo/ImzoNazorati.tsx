@@ -100,10 +100,33 @@ function QaytaReja({ kompaniyaId }: { kompaniyaId: number }) {
   );
 }
 
-export function ImzoNazorati({ kompaniyaId }: { kompaniyaId: number }) {
-  const q = useInfiniteQuery({ queryKey: ['imzo-nazorat', kompaniyaId], retry: false, staleTime: 60_000,
+/** Bitta kesh: «Imzo nazorati» sahifasi va rahbar panelidagi qator bir xil so'rovni bo'lishadi. */
+function useNazorat(kompaniyaId: number, enabled = true) {
+  return useInfiniteQuery({ queryKey: ['imzo-nazorat', kompaniyaId], retry: false, staleTime: 60_000, enabled,
     queryFn: async ({ pageParam }) => { const r = await nazoratOl(kompaniyaId, pageParam); if (!r.ok) throw new Error(r.code); return r; },
     initialPageParam: null as number | null, getNextPageParam: (x) => x.keyingi ?? undefined });
+}
+
+/** Rahbar paneli uchun bir qator. Javob kelmasa yoki huquq bo'lmasa hech narsa ko'rsatilmaydi (nol deb emas). */
+export function ImzoXulosaQatori({ kompaniyaId, rol }: { kompaniyaId: number; rol: string }) {
+  const q = useNazorat(kompaniyaId, NAZORAT_ROLLARI.has(rol));
+  if (!NAZORAT_ROLLARI.has(rol) || !q.data) return null;
+  const nusxalar = q.data.pages.flatMap((x) => x.nusxalar);
+  const tekshirildi = q.data.pages.reduce((s, x) => s + x.tekshirildi, 0);
+  return (
+    <Link to="/admin/imzo?bolim=nazorat" data-testid="imzo-xulosa" className="flex flex-wrap items-center gap-x-4 gap-y-1 min-h-[44px] rounded-md border border-[var(--border)] px-3 py-2 text-[13px] text-text">
+      <b>{t('Imzo nazorati')}</b>
+      <span>{t('Imzo kutmoqda: {n}', { n: q.data.pages[0].jami })}</span>
+      <span>{t('Chiqarilgach o‘zgartirilgan: {n}', { n: nusxalar.filter((x) => x.xulosa === 'ozgargan' || x.xulosa === 'yangi_tahrir').length })}</span>
+      <span>{t('Qo‘lda bekor qilingan nusxa: {n}', { n: nusxalar.filter((x) => x.xulosa === 'bekor').length })}</span>
+      {q.data.pages.at(-1)?.keyingi != null && <span className="text-text-dim">{t('(oxirgi {n} nusxa bo‘yicha)', { n: tekshirildi })}</span>}
+      <ArrowRight size={14} aria-hidden="true" />
+    </Link>
+  );
+}
+
+export function ImzoNazorati({ kompaniyaId }: { kompaniyaId: number }) {
+  const q = useNazorat(kompaniyaId);
   if (q.isLoading) return <Skelet qatorlar={5} />;
   if (!q.data) {
     const code = (q.error as Error | null)?.message ?? 'SERVER_XATO';

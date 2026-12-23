@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/mcp-kuchaytirish",
   "base_sha": "cf3fa3900",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "mcp/smeta-mcp/src/db.ts",
     "mcp/smeta-mcp/src/muhit.ts",

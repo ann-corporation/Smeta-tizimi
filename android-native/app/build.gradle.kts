@@ -33,6 +33,9 @@ android {
         buildConfigField("boolean", "SELF_UPDATE", (!playBuild).toString())
     }
 
+    // Screens that need both :shared (logic) and :ui-common (look) - the same folder is compiled by :desktop.
+    sourceSets.getByName("main").kotlin.srcDir("../nazorat-ui/kotlin")
+
     buildFeatures {
         compose = true
         buildConfig = true

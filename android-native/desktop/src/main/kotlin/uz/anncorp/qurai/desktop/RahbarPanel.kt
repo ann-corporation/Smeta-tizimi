@@ -67,8 +67,11 @@ private fun cnt(v: Int?): String = v?.toString() ?: Tx.dash
 fun RahbarPanelTab(c: Ctx) {
     val res = load(c.place.companyId, c.tick) { c.repo.rahbarPanel(c.place.companyId) }
     var selObj by remember { mutableStateOf<Long?>(null) }
+    var nazorat by remember(c.place.companyId) { mutableStateOf<uz.anncorp.smeta.core.nazorat.NazoratTuri?>(null) }
+    nazorat?.let { v -> NazoratOchilgan(c, v) { nazorat = null }; return }
     if (res == null) { QLoading(); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        uz.anncorp.qurai.ui.nazorat.NazoratRoyxati(nazoratTil(), c.place.rol, { nazorat = it }, nazoratVeb(c))
         res.Banner()
         val d = res.valueOrNull() ?: return@Column
         QHint(T("Hamma raqam serverdan keladi, qurilmada hisoblanmaydi. Noma'lum qiymat \u2014 chiziqcha (0 emas).") + (d.generatedAt?.let { " " + T("Yangilangan") + ": " + formatIsoStamp(it) } ?: "") + " \u00B7 " + T("Obyektlar") + ": " + d.objectCount)

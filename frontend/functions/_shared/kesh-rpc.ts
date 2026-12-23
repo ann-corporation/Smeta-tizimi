@@ -9,6 +9,7 @@ export const KESH_RPC = [
   't2_kesh_bux_pnl_v1',
   't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
   't2_kesh_pul_kechikish_v1', 't2_kesh_pul_material_farq_v1', 't2_kesh_pul_grafik_v1', 't2_kesh_pul_oy_kerak_v1',   // 20270217100000: docs/NAZORAT_2.md
+  't2_kesh_pul_uch_foyda_v1', 't2_kesh_pul_davr_tekshir_v1',   // 20270218140000: docs/BUX_1C_DAN_KUCHLI.md (accounting.read RPC ichida)
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
 
@@ -27,6 +28,8 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_pul_material_farq_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_grafik_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_oy_kerak_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_uch_foyda_v1: 'bux_obyekt_pnl_v1',
+  t2_kesh_pul_davr_tekshir_v1: 'bux_obyekt_pnl_v1',
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
 export const keshAsl = (nom: KeshRpc): string => ASL[nom];
@@ -91,9 +94,15 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
     case 't2_kesh_pul_zarar_v1':
     case 't2_kesh_pul_kechikish_v1':
     case 't2_kesh_pul_material_farq_v1':
+    case 't2_kesh_pul_uch_foyda_v1':
     case 't2_kesh_pul_grafik_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
       return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
+    }
+    case 't2_kesh_pul_davr_tekshir_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      const oy = sana(b.oy); if (!oy) return { ok: false, error: "oy noto'g'ri" };
+      return { ok: true, args: { p_kompaniya_id: k, p_oy: `${oy.slice(0, 7)}-01` }, kompaniyaId: k };
     }
     case 't2_kesh_pul_oy_kerak_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };

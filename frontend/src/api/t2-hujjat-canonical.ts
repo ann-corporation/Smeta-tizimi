@@ -94,6 +94,7 @@ export async function hujjatRoyxatOl(p: {
     err.code = (j && j.code) || ('HTTP_' + r.status);
     throw err;
   }
+  if (!Array.isArray(j.documents)) throw Object.assign(new Error('JAVOB_NOTOGRI'), { code: 'JAVOB_NOTOGRI' });
   return j as DocRegistry;
 }
 
