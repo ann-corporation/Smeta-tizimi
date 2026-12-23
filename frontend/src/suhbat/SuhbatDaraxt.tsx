@@ -40,7 +40,7 @@ export function SuhbatDaraxt<E extends { suhbat: string; kompaniya_id: number | 
     void bogYoz(kid, yangi.suhbat, { obyekt_id: yangi.obyektId }, 'yaratishda').then((r) => { if (r.ok) yangila(); });
   }, [yangi, kid, onYangiYozildi, yangila]);
 
-  if (!boglar || kid == null || (boglar.length > 0 && !daraxt)) return <>{p.aks}</>;
+  if (!boglar || kid == null || (!!boglar.length && !daraxt)) return <>{p.aks}</>;
   const qadalgan = p.qadalgan ?? [];
   const guruhlar = suhbatDaraxti(p.elementlar.filter((e) => !qadalgan.includes(e)), boglar, daraxt ?? { loyihalar: [], shartnomalar: [], obyektlar: [] }, {
     loyiha: (_id, nom) => loyihaNomi(nom), shartnoma: (s) => shartnomaNomi(shartnomaYorligi(s)),

@@ -93,13 +93,16 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
      va noyoblik bazada; TELEGRAM_GATEWAY_TOKEN yo'q bo'lsa o'chiq (telefon-tasdiq.test.ts). */
   'telefon-tasdiq',
   /* Keshli hisob o'qish eshigi (POST /api/kesh): 6 ta t2_kesh_* o'ram oq ro'yxati; ruxsat — asl o'qish nomi bo'yicha (sb bilan bir xil), aktor sessiyadan. */
-  'kesh']);
+  'kesh',
+  /* Suhbatni loyiha/shartnoma/obyektga bog'lash (/api/suhbat-bog): kompaniya doirasi va nishon egaligi middleware'da (object.read); suhbat a'zoligi handlerda, ruxsat RPC da takror. */
+  'suhbat-bog']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'men' || api === 'shaxsiy-ish-joyi' || api === 'foydalanuvchi-sozlama' || api === 'telefon-tasdiq') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
   if (api === 'object-financials') return 'object.read';
   if (api === 'object-ostatka') return 'object.read';
+  if (api === 'suhbat-bog') return 'object.read';
   if (api === 'muhr-isit') return 'smeta.read'; // asl qiymatni R2 dan qaytaradi (xesh bilan tekshirilgan); biznes qiymatini o'zgartirmaydi, javobda qaytarmaydi
   if (api === 'obyekt-tugun-summa') return 'smeta.read'; // obyekt-paket bilan bir xil darvoza (handler f2.read + narx.read ni ham talab qiladi)
   if (api === 'f2-qoralama-preview') return 'f2.read'; // RPC a'zolik + f2.read ni bazada takror tekshiradi
