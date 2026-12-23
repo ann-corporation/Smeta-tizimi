@@ -17,7 +17,7 @@ export const QAYTA_ULANISH_MAX_MS = 300_000;
 /** Oxirgi abunachi ketgach ulanish shuncha kutib yopiladi (sahifa almashishda uzilib-ulanmasin). */
 export const YOPISH_KECHIKISH_MS = 5_000;
 
-const standart: UlanishYarat = (f, h) => new SuhbatUlanish(f, h, '/api/suhbat-ws', QAYTA_ULANISH_MAX_MS);
+const standart: UlanishYarat = (f, h) => new SuhbatUlanish(f, h, '/api/suhbat-ws?x=1', QAYTA_ULANISH_MAX_MS);
 
 export class PushMarkaz {
   private u: Ulanish | null = null;
@@ -25,6 +25,8 @@ export class PushMarkaz {
   private yopTaymer: ReturnType<typeof setTimeout> | null = null;
   private oldinOchilgan = false;
   private oq = new Map<string, number>();
+  /** Ovozsiz qilingan suhbatlar: nishon sanog'iga kirmaydi. */
+  private ovozsiz = new Set<string>();
   private _snap: Snap = { ochiq: false, oqilmagan: 0 };
   private freymlar = new Set<(f: WsServer) => void>();
   private snapTinglovchilar = new Set<() => void>();
@@ -79,7 +81,7 @@ export class PushMarkaz {
     for (const f of this.snapTinglovchilar) f();
   }
 
-  private yigindi = (): number => { let n = 0; for (const v of this.oq.values()) n += v; return n; };
+  private yigindi = (): number => { let n = 0; for (const [s, v] of this.oq) if (!this.ovozsiz.has(s)) n += v; return n; };
 
   private holat(ochiq: boolean): void {
     // Uzilib qayta ulanganda o'tkazib yuborilgan hodisalarni bir marta qaytadan o'qish (birinchi ulanishda emas — sahifa o'zi yuklaydi).
@@ -89,9 +91,10 @@ export class PushMarkaz {
   }
 
   private freym(f: WsServer): void {
-    if (f.t === 'salom') this.oq = new Map(Object.entries(f.oq ?? {}).filter(([, n]) => n > 0));
+    if (f.t === 'salom') { this.oq = new Map(Object.entries(f.oq ?? {}).filter(([, n]) => n > 0)); this.ovozsiz = new Set(Array.isArray(f.ov) ? f.ov : []); }
+    else if (f.t === 'sozlama') { if (f.sozlama.ovozsiz) this.ovozsiz.add(f.suhbat); else this.ovozsiz.delete(f.suhbat); }
     else if (f.t === 'royxat') { if (f.element.oqilmagan > 0) this.oq.set(f.element.suhbat, f.element.oqilmagan); else this.oq.delete(f.element.suhbat); }
-    if (f.t === 'salom' || f.t === 'royxat') this.yangila({ ...this._snap, oqilmagan: this.yigindi() });
+    if (f.t === 'salom' || f.t === 'royxat' || f.t === 'sozlama') this.yangila({ ...this._snap, oqilmagan: this.yigindi() });
     for (const t of [...this.freymlar]) t(f);
   }
 

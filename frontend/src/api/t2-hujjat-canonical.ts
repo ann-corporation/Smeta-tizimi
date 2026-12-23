@@ -99,6 +99,7 @@ export async function hujjatRoyxatOl(p: {
 }
 
 /** Canonical download URL — reads R2 via Cloudflare with authorization. Drive EMAS. */
+/** `+ '&korish=1'`: rasm ekranda ochiladi (telefon ilovasida ham), yuklab olinmaydi. Rasm bo'lmagan fayl baribir yuklab olinadi (hujjat-ol.ts). */
 export function hujjatYuklabOlishUrl(documentId: number): string {
   return '/api/hujjat-ol?id=' + Number(documentId);
 }

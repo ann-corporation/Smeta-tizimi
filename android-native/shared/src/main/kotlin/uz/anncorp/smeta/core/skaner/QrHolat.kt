@@ -45,6 +45,10 @@ data class QrNatija(
     val korishIzoh: String? = null,
     /** Parts changed after the paper was issued (names only, never values). */
     val ozgargan: List<String> = emptyList(),
+    /** Who, when, how and who has not yet; null = the server did not send it. */
+    val yoli: QrYoli? = null,
+    /** Reporting month (ISO first day). */
+    val davr: String? = null,
 )
 
 interface QrHolatManba {
@@ -87,10 +91,21 @@ fun qrNatija(status: Int, body: JsonObject?, havola: String): QrNatija {
     return QrNatija(xulosa, h?.get("turi").str(), h?.get("kompaniya").str(), h?.get("sana").str(), h?.get("tahrir").str(), imzolar, amal = amal)
 }
 
-/** Public, sign-in free endpoints: [http] must be a client that adds no credentials. */
+/**
+ * Public, sign-in free endpoints: [http] must be a client that adds no credentials. `/api/qr-holat` gives an anonymous scanner the same
+ * verdict and signing timeline as the website; `/api/imzo-ochiq` is the older, poorer answer.
+ */
 class OchiqQrManba(private val http: OkHttpClient, private val base: HttpUrl) : QrHolatManba {
     override suspend fun holat(havola: String): QrNatija = withContext(Dispatchers.IO) {
         val yol = runCatching { java.net.URI(havola).path }.getOrNull().orEmpty()
+        if (yol.startsWith("/t/")) {
+            val url = base.newBuilder().encodedPath("/api/qr-holat").addQueryParameter("token", yol.removePrefix("/t/")).build()
+            runCatching {
+                http.newCall(Request.Builder().url(url).get().build()).execute().use { r ->
+                    if (r.isSuccessful) qrHolatNatija(r.body?.string()?.let { Json.parseToJsonElement(it) as? JsonObject }, havola) else null
+                }
+            }.getOrNull()?.let { return@withContext it }
+        }
         val url = when {
             yol.startsWith("/t/") -> base.newBuilder().encodedPath("/api/imzo-ochiq").addQueryParameter("token", yol.removePrefix("/t/")).build()
             yol.startsWith("/tekshir/") -> base.newBuilder().encodedPath("/api/imzo-kod").addQueryParameter("kod", yol.removePrefix("/tekshir/")).build()

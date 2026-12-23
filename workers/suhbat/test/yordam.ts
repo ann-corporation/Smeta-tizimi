@@ -25,7 +25,7 @@ export class Tarmoq {
   soat = 1_000;
   chatlar = new Map<string, ChatXizmat>();
   userlar = new Map<number, UserXizmat>();
-  soketlar = new Map<number, { k: number[]; kelgan: WsServer[] }[]>();
+  soketlar = new Map<number, { k: number[]; x?: boolean; kelgan: WsServer[] }[]>();
   /** Fan-out'ni sinash uchun: shu foydalanuvchilarga yetkazish xato bilan tugaydi. */
   buzuq = new Set<number>();
 
@@ -35,6 +35,8 @@ export class Tarmoq {
       c = new ChatXizmat(nodeSql(), (u): UserPort => ({
         suhbatQoshildi: async (uu, k) => { if (this.buzuq.has(uu)) throw new Error('tarmoq'); this.user(uu).suhbatQoshildi(uu, k); },
         xabarKeldi: async (uu, k, m) => { if (this.buzuq.has(uu)) throw new Error('tarmoq'); this.user(uu).xabarKeldi(uu, k, m); },
+        xabarOzgardi: async (uu, k, m) => { this.user(uu).xabarOzgardi(uu, k, m); },
+        kursor: async (uu, k, kim, seq) => { this.user(uu).kursor(uu, k, kim, seq); },
       }), () => ++this.soat);
       this.chatlar.set(id, c);
     }
@@ -44,20 +46,20 @@ export class Tarmoq {
   user(u: number): UserXizmat {
     let x = this.userlar.get(u);
     if (!x) {
-      const port = (id: string): ChatPort => ({ yubor: (a, k) => this.chat(id).yubor(a, k), oqildi: async (a, s) => this.chat(id).oqildi(a, s) });
+      const port = (id: string): ChatPort => ({ yubor: (a, k) => this.chat(id).yubor(a, k), oqildi: async (a, s) => this.chat(id).oqildi(a, s), qidir: async (a, q) => this.chat(id).qidir(a, q) });
       x = new UserXizmat(nodeSql(), port, () => (this.soketlar.get(u) ?? []).map(s => this.ulanish(u, s)));
       this.userlar.set(u, x);
     }
     return x;
   }
 
-  private ulanish(u: number, s: { k: number[]; kelgan: WsServer[] }): Ulanish {
-    return { u, k: s.k, yubor: f => { s.kelgan.push(f); } };
+  private ulanish(u: number, s: { k: number[]; x?: boolean; kelgan: WsServer[] }): Ulanish {
+    return { u, k: s.k, x: s.x, yubor: f => { s.kelgan.push(f); } };
   }
 
   /** Qurilma ulanadi; qaytgan obyektda kelgan freymlar. */
-  ulan(u: number, k: number[] = []): { k: number[]; kelgan: WsServer[]; ulanish: Ulanish } {
-    const s = { k, kelgan: [] as WsServer[] };
+  ulan(u: number, k: number[] = [], x = false): { k: number[]; kelgan: WsServer[]; ulanish: Ulanish } {
+    const s = { k, x, kelgan: [] as WsServer[] };
     this.soketlar.set(u, [...(this.soketlar.get(u) ?? []), s]);
     this.user(u);
     return { ...s, get kelgan() { return s.kelgan; }, ulanish: this.ulanish(u, s) };

@@ -44,7 +44,7 @@ export function AosrDalillari({ kompaniyaId, taqdimId }: { kompaniyaId: number; 
         {d.fotolar.length === 0
           ? <p className="fz-note mt-1">{t('Aktga foto biriktirilmagan')}</p>
           : <div className="mt-1 flex flex-wrap gap-2">{d.fotolar.map((f) => (
-            <a key={f.document_id} href={hujjatYuklabOlishUrl(f.document_id)} target="_blank" rel="noreferrer">
+            <a key={f.document_id} href={hujjatYuklabOlishUrl(f.document_id) + '&korish=1'} target="_blank" rel="noreferrer">
               <img src={hujjatYuklabOlishUrl(f.document_id)} alt={t('Foto')} className="h-20 w-20 rounded-md border border-border object-cover" loading="lazy" />
             </a>))}</div>}
       </div>

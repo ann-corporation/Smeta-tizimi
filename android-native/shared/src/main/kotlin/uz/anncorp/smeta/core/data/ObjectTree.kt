@@ -23,12 +23,18 @@ import kotlinx.serialization.json.put
 @Serializable data class HLoyiha(val id: Long, val nom: String, val holat: String? = null)
 @Serializable data class HShartnoma(val id: Long, val nom: String? = null, val raqam: String? = null, val loyihaId: Long? = null)
 @Serializable data class HLink(val obyektId: Long, val shartnomaId: Long)
+/** Razdel: a section of the object's active estimate; [otaId] is its parent section. */
+@Serializable data class HRazdel(val id: Long, val nom: String? = null, val otaId: Long? = null)
 
-/** Everything the grouping needs from the server for one company. [obyektLoyiha] only holds objects that have a project. */
+/**
+ * Everything the grouping needs from the server for one company. [obyektLoyiha] only holds objects that have a project.
+ * [razdellar] (object id -> sections) is filled only by the single tree read; empty = the server does not give that level yet or the role may not read it.
+ */
 @Serializable
 data class HierarchySource(
     val loyihalar: List<HLoyiha> = emptyList(), val shartnomalar: List<HShartnoma> = emptyList(),
     val links: List<HLink> = emptyList(), val obyektLoyiha: Map<Long, Long> = emptyMap(),
+    val razdellar: Map<Long, List<HRazdel>> = emptyMap(),
 )
 
 // Same tables the website reads for it (all on the /api/sb allow-list, tenant-scoped): no new server path is needed.
@@ -43,6 +49,38 @@ private fun sbRead(table: String, filter: String, columns: String, limit: Int): 
 
 private fun rowsOfSb(e: JsonElement?): List<JsonObject>? = parseSb(e)?.rows
 
+/** The single tree read (migration 20270219100000, docs/IYERARXIYA.md): all four levels in one answer, cached on the server. */
+fun iyerarxiyaRequest(companyId: Long): JsonObject = buildJsonObject { put("rpc", "t2_kesh_iyerarxiya_v1"); put("kompaniya_id", companyId) }
+
+/** Parses the single read; null for any other shape, so a broken answer never becomes an empty tree. */
+fun parseIyerarxiya(body: JsonElement?): HierarchySource? {
+    val n = body.obj()?.get("natija").obj() ?: return null
+    val l = n["loyihalar"].arr() ?: return null
+    val s = n["shartnomalar"].arr() ?: return null
+    val o = n["obyektlar"].arr() ?: return null
+    val rz = n["razdellar"].obj() ?: return null
+    val obyektlar = o.mapNotNull { it.obj() }
+    return HierarchySource(
+        loyihalar = l.mapNotNull { e -> e.obj()?.let { r -> r["id"].num()?.toLong()?.let { HLoyiha(it, r["nom"].str().orEmpty(), r["holat"].str()) } } },
+        shartnomalar = s.mapNotNull { e -> e.obj()?.let { r -> r["id"].num()?.toLong()?.let { HShartnoma(it, r["nom"].str(), r["raqam"].str(), r["loyiha_id"].num()?.toLong()) } } },
+        links = obyektlar.mapNotNull { r -> val ob = r["id"].num()?.toLong(); val sh = r["shartnoma_id"].num()?.toLong(); if (ob != null && sh != null) HLink(ob, sh) else null },
+        obyektLoyiha = obyektlar.mapNotNull { r -> val ob = r["id"].num()?.toLong(); val lid = r["loyiha_id"].num()?.toLong(); if (ob != null && lid != null) ob to lid else null }.toMap(),
+        razdellar = rz.entries.mapNotNull { (k, v) ->
+            val id = k.toLongOrNull() ?: return@mapNotNull null
+            val list = v.arr() ?: return@mapNotNull null
+            id to list.mapNotNull { e -> e.obj()?.let { r -> r["id"].num()?.toLong()?.let { HRazdel(it, r["nom"].str(), r["ota_id"].num()?.toLong()) } } }
+        }.toMap(),
+    )
+}
+
+/** The single tree read first (kept under `d`); a server without it, or a refusal, falls back to [fetchHierarchy]. */
+suspend fun fetchIyerarxiya(api: BffApi, companyId: Long): ApiResult {
+    val bir = api.bff("/api/kesh", "POST", iyerarxiyaRequest(companyId))
+    val body = bir.body
+    if (bir.ok && body != null && parseIyerarxiya(body) != null) return ApiResult(200, buildJsonObject { put("d", body) })
+    return fetchHierarchy(api, companyId)
+}
+
 /**
  * The four reads in parallel, folded into ONE answer `{l,s,b,o}` (so one cache entry / one parse). A read that failed is left out; when none
  * succeeded the most telling failure is returned (network first, so the caller can fall back to its offline copy).
@@ -56,6 +94,7 @@ suspend fun fetchHierarchy(api: BffApi, companyId: Long): ApiResult {
 
 fun parseHierarchyBody(body: JsonElement?): HierarchySource? {
     val o = body.obj() ?: return null
+    o["d"]?.let { return parseIyerarxiya(it) }
     return parseHierarchy(o["l"], o["s"], o["b"], o["o"])
 }
 

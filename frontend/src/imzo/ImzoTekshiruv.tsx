@@ -16,6 +16,7 @@ import { ImzoQatorlari } from '../components/imzo/ImzoUi';
 import { hujjatMazmunXeshi, mazmunFarqi, xlsxKanonik, type KanonMazmun, type MazmunFarqi } from '../lib/imzo/mazmun';
 import { xulosaMatni } from '../lib/imzo/qr-holat';
 import { ChopKorinish } from './ChopKorinish';
+import { DalilKartasi } from './QrDalilKartasi';
 import { AmalKartasi, Karta, TomonKartasi, XulosaKartasi } from './QrHolatKartasi';
 import { tokenMi } from '../lib/imzo/yadro';
 import { joriyHujjatOrnat } from '../lib/imzo/joriy-hujjat';
@@ -31,7 +32,7 @@ export default function ImzoTekshiruv() {
   const { token = '' } = useParams();
   const togri = tokenMi(token);
   const q = useQuery({ queryKey: ['t-qr-holat', token], enabled: togri, queryFn: () => qrHolatOl(token), retry: false });
-  const h = q.data?.ok ? q.data.holat : null; const imzolar = q.data?.ok ? q.data.imzolar : [];
+  const h = q.data?.ok ? q.data.holat : null; const imzolar = q.data?.ok ? q.data.imzolar : []; const yoli = q.data?.ok ? q.data.yoli : null;
   // Asl nusxa: faqat kirgan odam uchun so'raladi, ruxsatni server hal qiladi
   const ruxsat = useQuery({ queryKey: ['t-ruxsat', token], enabled: !!h && (h.korish !== 'ochiq' || h.sabab === 'server_yangilanmagan'), retry: false, queryFn: () => tokenOchish(token) });
   const [fayl, setFayl] = useState<FaylNatija | null>(null);
@@ -85,8 +86,9 @@ export default function ImzoTekshiruv() {
   return (
     <Qobiq>
       <XulosaKartasi h={h} />
+      {yoli && <DalilKartasi y={yoli} />}
       <AmalKartasi h={h} qaytish={'/t/' + token} />
-      {h.tomon && <TomonKartasi m={h.tomon} />}
+      {h.tomon && <TomonKartasi m={h.tomon} yoliBor={!!yoli} />}
 
       {hujjatId && (
         <Karta>

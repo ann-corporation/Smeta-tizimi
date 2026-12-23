@@ -35,7 +35,7 @@ export function FotoYuklash({ kompaniyaId, idlar, onOzgardi, hujjatTuri = 'teksh
     <div className="flex flex-wrap items-center gap-2" data-testid="foto-yuklash">
       {idlar.map((id) => (
         <span key={id} className="relative inline-block">
-          <a href={hujjatYuklabOlishUrl(id)} target="_blank" rel="noreferrer"><img src={hujjatYuklabOlishUrl(id)} alt={t('Foto')} className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" /></a>
+          <a href={hujjatYuklabOlishUrl(id) + '&korish=1'} target="_blank" rel="noreferrer"><img src={hujjatYuklabOlishUrl(id)} alt={t('Foto')} className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" /></a>
           <button type="button" className="absolute -right-1 -top-1 rounded-full bg-bg p-0.5 shadow" aria-label={t('Fotoni olib tashlash')} onClick={() => onOzgardi(idlar.filter((x) => x !== id))}><X size={12} /></button>
         </span>
       ))}

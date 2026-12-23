@@ -13,6 +13,8 @@ import { kodTekshir } from '../api/t2-imzo';
 import { ImzoQatorlari } from '../components/imzo/ImzoUi';
 import { hujjatMazmunXeshi } from '../lib/imzo/mazmun';
 import { sanaMatni } from '../lib/imzo/qr-varaq';
+import { yoliOl } from '../api/t2-qr-holat';
+import { DalilKartasi } from './QrDalilKartasi';
 import { AmalKartasi, TomonKartasi, XulosaKartasi } from './QrHolatKartasi';
 
 const Qobiq = ({ children }: { children: React.ReactNode }) => (
@@ -69,6 +71,7 @@ export default function ImzoKodTekshiruv() {
   const joriy = d.imzolar.find((i) => i.joriy) ?? d.imzolar[d.imzolar.length - 1];
   const haqiqiy = d.xulosa === 'haqiqiy';
   const qr = d.qr?.xulosa && d.qr.hujjat && d.qr.dalil && Array.isArray(d.qr.amallar) ? d.qr : null;   // chala javob - xulosa ko'rsatilmaydi
+  const yoli = qr ? yoliOl(qr.imzo_yoli) : null;
   const tekshir = async (f: File) => {
     const xesh = await hujjatMazmunXeshi(new Uint8Array(await f.arrayBuffer()));
     setFayl({ nom: f.name, mos: d.imzolar.some((i) => i.mazmun_xesh === xesh) });
@@ -76,8 +79,9 @@ export default function ImzoKodTekshiruv() {
   return (
     <Qobiq>
       {qr && <XulosaKartasi h={qr} />}
+      {yoli && <DalilKartasi y={yoli} />}
       {qr && <AmalKartasi h={qr} qaytish={'/tekshir/' + kod} />}
-      {qr?.tomon && <TomonKartasi m={qr.tomon} />}
+      {qr?.tomon && <TomonKartasi m={qr.tomon} yoliBor={!!yoli} />}
       <Karta>
         {qr ? <h2 className="text-[15px] font-semibold m-0">{t('Imzolangan hujjat')}</h2> : <h1 className="text-[18px] font-semibold m-0">{t('Imzolangan hujjat')}</h1>}
         {!qr && <p role="note" className="m-0 text-[13px]">{t('Faqat imzo tekshirildi. Hujjat keyin bekor qilingan yoki o‘zgartirilganini hozir tekshirib bo‘lmadi.')}</p>}

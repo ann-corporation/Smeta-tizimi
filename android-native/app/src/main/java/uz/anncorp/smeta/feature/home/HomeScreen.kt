@@ -144,7 +144,7 @@ fun HomeScreen(
             NativeTarget.TODAY -> qoy(qobiqBolimga(TAB_BUGUN))
             NativeTarget.WAREHOUSE -> qoy(qobiqBolimga(TAB_OMBOR))
             NativeTarget.FAKT -> onPickFakt()
-            NativeTarget.PHOTO -> onPickPhoto()
+            NativeTarget.PHOTO -> onRoute("pick/fotolar")
             NativeTarget.JARVIS -> onJarvis()
             NativeTarget.RAHBAR -> onRahbar()
             NativeTarget.ZAYAVKA -> onZayavka()

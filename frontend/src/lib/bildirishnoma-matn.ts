@@ -21,6 +21,8 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'chizma.qaror': 'Chizma revizyasi bo‘yicha qaror keldi',
   'tomon.taqdim': 'Sizga yangi taqdim keldi',
   'tomon.qaror': 'Taqdim bo‘yicha qaror keldi',
+  'nazorat.texnik_qaror': 'Texnik nazorat qarori chiqdi — navbat sizda',
+  'nazorat.vakolat': 'Sizga texnik nazorat vakolati berildi',
   'akt.tasdiqlandi': 'F-2 tasdiqlandi',
   'akt.rad_etildi': 'F-2 rad etildi',
   'akt.bekor_qilindi': 'F-2 bekor qilindi',
@@ -78,6 +80,8 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
   }
   if (b.mavzu === 'xavfsizlik.yangi_qurilma') return '/admin/akkaunt?bolim=xavfsizlik';
   if (b.mavzu.startsWith('hse.')) return '/admin/hr?tab=mehnat&bolim=guvohnoma';
+  if (b.mavzu === 'nazorat.texnik_qaror') { const tq = musbatId(p.taqdim_id); return tq ? `/admin/taqdimlar?id=${tq}` : '/admin/kutilmoqda'; }
+  if (b.mavzu === 'nazorat.vakolat') return '/admin/kutilmoqda';
   if (b.mavzu.startsWith('chizma.')) return '/admin/chizmalar';
   if (b.mavzu.startsWith('tomon.')) {
     // Tomon hodisasi payload'i (t2_tomon_hodisa → t2_outbox): taqdim_id / murojaat_id. Aniq hujjatni ochamiz.

@@ -64,9 +64,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uz.anncorp.smeta.R
-import uz.anncorp.smeta.core.i18n.SiteI18n
+import uz.anncorp.qurai.ui.nazorat.QrHukm
+import uz.anncorp.smeta.core.i18n.Lang
+import uz.anncorp.smeta.core.qobiq.QobiqNav
 import uz.anncorp.smeta.core.skaner.QrAmal
-import uz.anncorp.smeta.core.skaner.QrXulosa
+
 import uz.anncorp.smeta.core.skaner.SkanManzil
 import uz.anncorp.smeta.core.skaner.SkanTaklif
 import uz.anncorp.smeta.core.ui.TouchTarget
@@ -74,21 +76,24 @@ import uz.anncorp.smeta.core.ui.WorkCard
 import uz.anncorp.smeta.core.ui.WorkTopBar
 import uz.anncorp.smeta.feature.docs.DocFiles
 import uz.anncorp.smeta.feature.ombor.ScanDialog
+import uz.anncorp.smeta.feature.web.LocalVebOch
 import java.io.File
 import java.util.UUID
 
 private tailrec fun Context.activity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
 /**
- * Scanner: opened by the round button in the middle of the bottom bar. The document scanner starts at once; after it the
- * «Nima qilamiz?» page offers where the scan goes. [onVeb] opens a page of our own server (verification).
+ * Scanner: opened by the round button in the middle of the bottom bar. Two equal first steps: check a document QR, or scan a paper.
+ * After a scan the «Nima qilamiz?» page offers where it goes; a QURAI QR found on the scanned page is checked at once. [onVeb] opens a
+ * public verification page of our own server.
  */
 @Composable
 fun SkanerScreen(onBack: () -> Unit, onOutbox: () -> Unit, onVeb: (String) -> Unit, vm: SkanViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var qrKamera by rememberSaveable { mutableStateOf(false) }
-    var avtoOchildi by rememberSaveable { mutableStateOf(false) }
+    // Drafts whose own QR verdict was already shown: Back from it returns to the draft and does not reopen it.
+    var qrKorildi by rememberSaveable { mutableStateOf<String?>(null) }
     // The camera app writes into this file; kept across process death together with the continuation flag.
     var kameraFayl by rememberSaveable { mutableStateOf<String?>(null) }
     var davom by rememberSaveable { mutableStateOf(false) }
@@ -136,8 +141,10 @@ fun SkanerScreen(onBack: () -> Unit, onOutbox: () -> Unit, onVeb: (String) -> Un
         }.onFailure { kamera() }
     }
 
-    LaunchedEffect(ui.companyId) {
-        if (ui.companyId != null && !avtoOchildi) { avtoOchildi = true; skanerla() }
+    LaunchedEffect(ui.ochiq?.id, ui.ochiq?.qr) {
+        val q = ui.ochiq ?: return@LaunchedEffect
+        val havola = q.qr ?: return@LaunchedEffect
+        if (qrKorildi != q.id) { qrKorildi = q.id; vm.qrOqildi(havola) }
     }
     val navbatda = stringResource(R.string.skan_navbatda)
     val xato = stringResource(R.string.skan_xato)
@@ -192,8 +199,8 @@ private fun ObyektTanlash(ui: SkanUi, vm: SkanViewModel) {
 @Composable
 private fun Bosh(ui: SkanUi, vm: SkanViewModel, onSkan: () -> Unit, onKamera: () -> Unit, onQr: () -> Unit, onOutbox: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Keng(stringResource(R.string.skan_qr), asosiy = true, onQr) }
         item { Keng(stringResource(R.string.skan_boshlash), asosiy = true, onSkan) }
-        item { Keng(stringResource(R.string.skan_qr), onClick = onQr) }
         item { Keng(stringResource(R.string.skan_kamera), onClick = onKamera) }
         item { Text(stringResource(R.string.skan_tray), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (ui.qoralamalar.isEmpty()) item { Text(stringResource(R.string.skan_tray_bosh), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -357,59 +364,28 @@ private fun BetTahrir(q: SkanQoralama, i: Int, vm: SkanViewModel, onYop: () -> U
     }
 }
 
-private fun xulosaMatni(x: QrXulosa): Int = when (x) {
-    QrXulosa.HAQIQIY -> R.string.skan_x_haqiqiy
-    QrXulosa.IMZOSIZ -> R.string.skan_x_imzosiz
-    QrXulosa.ESKIRGAN -> R.string.skan_x_eskirgan
-    QrXulosa.OZGARGAN -> R.string.skan_x_ozgargan
-    QrXulosa.BEKOR -> R.string.skan_x_bekor
-    QrXulosa.NOTOGRI -> R.string.skan_x_notogri
-    QrXulosa.TOPILMADI -> R.string.skan_x_topilmadi
-    QrXulosa.ANIQLANMADI -> R.string.skan_x_aniqlanmadi
-}
-
-@Composable
-private fun xulosaRangi(x: QrXulosa) = when (x) {
-    QrXulosa.HAQIQIY -> MaterialTheme.colorScheme.secondary
-    QrXulosa.IMZOSIZ, QrXulosa.ESKIRGAN, QrXulosa.ANIQLANMADI -> MaterialTheme.colorScheme.tertiary
-    QrXulosa.OZGARGAN, QrXulosa.BEKOR, QrXulosa.NOTOGRI, QrXulosa.TOPILMADI -> MaterialTheme.colorScheme.error
-}
-
-/** Verdict first, then the document, its signatures, linked documents and one primary action. */
+/** The shared verdict page ([QrHukm]). A newer copy is checked right here, a work page opens inside the app; only the public check page leaves it. */
 @Composable
 private fun QrEkran(qr: SkanQr, onVeb: (String) -> Unit, onQayta: (String) -> Unit) {
     val n = qr.natija
-    val til = java.util.Locale.getDefault().language
+    val til = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val lang = Lang.entries.firstOrNull { it.code == til } ?: Lang.Uz
+    val vebOch = LocalVebOch.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (qr.begona) item { Text(stringResource(R.string.skan_qr_begona), color = MaterialTheme.colorScheme.error) }
         else if (n == null) item { Text(stringResource(R.string.skan_qr_tekshirilmoqda)) }
         else {
-            item { Text(n.sarlavha?.let { SiteI18n.t(it, til) } ?: stringResource(xulosaMatni(n.xulosa)), style = MaterialTheme.typography.headlineSmall, color = xulosaRangi(n.xulosa)) }
-            n.izoh?.let { item { Text(SiteI18n.t(it, til)) } }
-            if (n.ozgargan.isNotEmpty()) item { Text(n.ozgargan.joinToString(", ") { SiteI18n.t(it, til) }, color = MaterialTheme.colorScheme.error) }
-            val hujjat = listOfNotNull(n.turi?.let { SiteI18n.t(it, til) }, n.tahrir, n.kompaniya, n.sana?.take(10)).joinToString(" · ")
-            if (hujjat.isNotEmpty()) item { Text(hujjat) }
-            if (n.imzolar.isNotEmpty()) item { Text(stringResource(R.string.skan_qr_imzolar), style = MaterialTheme.typography.titleSmall) }
-            items(n.imzolar) { s ->
-                Column {
-                    Text(listOf(s.kim, s.rol).filter { it.isNotBlank() }.joinToString(" · "))
-                    Text(listOf(s.kompaniya, s.vaqt.take(10)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(xulosaMatni(s.holat)), style = MaterialTheme.typography.labelMedium, color = xulosaRangi(s.holat))
-                }
-            }
-            if (n.bogliq.isNotEmpty()) item { Text(stringResource(R.string.skan_qr_bogliq), style = MaterialTheme.typography.titleSmall) }
-            items(n.bogliq) { b -> TextButton({ onVeb(b.havola) }, Modifier.heightIn(min = TouchTarget)) { Text(b.nom) } }
-            n.korishIzoh?.let { item { Text(SiteI18n.t(it, til), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             item {
-                n.amal.izoh?.let { Text(SiteI18n.t(it, til), Modifier.padding(bottom = 6.dp)) }
-                val matn = n.amal.nom?.let { SiteI18n.t(it, til) } ?: stringResource(
-                    when (n.amal.tur) {
-                        QrAmal.Tur.JORIY_NUSXA -> R.string.skan_qr_joriy
-                        QrAmal.Tur.SAYTDA, QrAmal.Tur.SERVER -> R.string.skan_qr_saytda
-                        QrAmal.Tur.QAYTA -> R.string.skan_qr_qayta
-                    },
-                )
-                Keng(matn, asosiy = true) { if (n.amal.tur == QrAmal.Tur.QAYTA) onQayta(n.amal.havola) else onVeb(n.amal.havola) }
+                val sarlavha = stringResource(R.string.skan_qr_title)
+                QrHukm(n, lang) {
+                    val havola = n.amal.havola
+                    val yol = runCatching { java.net.URI(havola).let { u -> u.rawPath + (u.rawQuery?.let { "?$it" } ?: "") } }.getOrNull()
+                    when {
+                        n.amal.tur == QrAmal.Tur.QAYTA || n.amal.tur == QrAmal.Tur.JORIY_NUSXA -> onQayta(havola)
+                        QobiqNav.biletYolYaroqli(yol) -> vebOch(yol!!, sarlavha)
+                        else -> onVeb(havola)
+                    }
+                }
             }
         }
     }

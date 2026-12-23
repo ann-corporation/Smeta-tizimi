@@ -4,12 +4,15 @@
  * va shartnoma tomoni avtomatik ulanadi. INN mavjud kompaniyaga to'g'ri kelsa — faqat o'sha kompaniya boshqaruvchisi ulay oladi,
  * qolgan hollarda superadmin ko'rigi. Taklif qiluvchi kompaniyada hech qanday huquq berilmaydi.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Building2, Loader2 } from 'lucide-react';
 import { ishJoylarim, type IshJoyiKarta } from '../api/t2-ish-joyi';
 import { taklifKorish, taklifQabul, type TaklifKoruv } from '../api/t2-kompaniya-taklif';
+import { joriyIshJoyiQoy } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
+import { taklifRolNomi } from '../admin/components/taklif-rollari';
+import { TaklifDoirasi } from './TaklifDoirasi';
 
 const KALIT = 't2_kompaniya_taklif_kod';
 const tozala = (kod: string) => kod.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
@@ -34,12 +37,15 @@ export default function KompaniyaTaklifSahifa() {
   const [inn, setInn] = useState('');
   const [telefon, setTelefon] = useState('');
   const [xabar, setXabar] = useState('');
+  const uid = useRef<number | null>(null);
 
   useEffect(() => {
     let tirik = true;
     fetch('/api/sessiya').then(async (r) => {
       if (!tirik) return;
       if (!r.ok) { eslab(kod); setHolat('kirish'); return; }
+      const s = await r.json().catch(() => null) as { foydalanuvchi_id?: unknown } | null;
+      uid.current = typeof s?.foydalanuvchi_id === 'number' ? s.foydalanuvchi_id : null;
       const k = await taklifKorish(kod);
       if (!tirik) return;
       if (!k.ok) { setXabar(k.error); setHolat('xato'); return; }
@@ -57,7 +63,10 @@ export default function KompaniyaTaklifSahifa() {
     unut();
     if (r.natija.holat === 'tekshiruvda') { setXabar(t('Taklif qabul qilindi. Kompaniya platforma administratori tekshiruvidan so‘ng ochiladi.')); setHolat('ko_rik'); return; }
     setXabar(t('Kompaniya ulandi')); setHolat('ok');
-    setTimeout(() => navigate('/admin/kompaniya'), 900);
+    // Yangi ulangan kompaniya joriy bo'lsin va odam bo'sh sozlamaga emas, o'zidan kutilayotgan ishlarga tushsin.
+    const joriy = r.natija.kompaniya_id;
+    if (joriy) joriyIshJoyiQoy(uid.current, joriy);
+    setTimeout(() => navigate(taklif?.doira ? '/admin/kutilmoqda' : '/admin/kompaniya'), 900);
   }
 
   return (
@@ -71,7 +80,8 @@ export default function KompaniyaTaklifSahifa() {
           <button type="button" className="tugma tugma-asosiy w-full" onClick={() => navigate('/')}>{t('Kirish / ro‘yxatdan o‘tish')}</button>
         </>}
         {taklif && (holat === 'tayyor' || holat === 'band' || holat === 'xato') && <>
-          <p className="text-sm text-text-dim">{taklif.taklif_qiluvchi ?? '—'} {t('sizni')} <b>{taklif.qabul_rol}</b> {t('sifatida platformaga taklif qildi.')}</p>
+          <p className="text-sm text-text-dim">{taklif.taklif_qiluvchi ?? '—'} {t('sizni')} <b>{t(taklifRolNomi(taklif.qabul_rol))}</b> {t('sifatida platformaga taklif qildi.')}</p>
+          {taklif.doira && <TaklifDoirasi doira={taklif.doira} />}
           {taklif.ozi_azo && <p className="text-sm text-warn">{t('Siz taklif qiluvchi kompaniya a‘zosisiz — taklifni qabul qila olmaysiz.')}</p>}
           <p className="text-[12px] text-text-mute">{t('Taklif qiluvchi kompaniyada sizga hech qanday huquq berilmaydi; ma‘lumotlari faqat u o‘zi ochganicha ko‘rinadi.')}</p>
           {joylar.length > 0 && <div className="flex gap-3 text-sm">
