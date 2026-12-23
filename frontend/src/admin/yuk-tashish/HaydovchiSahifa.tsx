@@ -33,6 +33,7 @@ const KATTA = 'min-h-[52px] w-full rounded-xl px-4 text-[16px] font-semibold dis
 
 export default function HaydovchiSahifa() {
   const [profil, setProfil] = useState<TashuvchiProfil | null | undefined>(undefined);
+  const [profilXato, setProfilXato] = useState<string | null>(null);
   const [mashinalar, setMashinalar] = useState<MashinaQator[]>([]);
   const [bronlar, setBronlar] = useState<MenikiBron[]>([]);
   const [yuklar, setYuklar] = useState<YaqinYuk[]>([]);
@@ -42,8 +43,9 @@ export default function HaydovchiSahifa() {
 
   const yangila = useCallback(async () => {
     const p = await ytProfil();
-    if (!p.ok) { setProfil(null); return; }
-    setProfil(p.natija.tashuvchi); setMashinalar(p.natija.mashinalar ?? []);
+    /* O'qish xatosi «ro'yxatdan o'tmagan» degani emas: ro'yxatdan o'tish shakli ko'rsatilmaydi, xato va qayta urinish chiqadi. */
+    if (!p.ok) { setProfilXato(p.code); return; }
+    setProfilXato(null); setProfil(p.natija.tashuvchi); setMashinalar(p.natija.mashinalar ?? []);
     if (p.natija.tashuvchi) { const m = await ytReys(); if (m.ok) setBronlar(m.natija.bronlar ?? []); }
   }, []);
   useEffect(() => { void yangila(); }, [yangila]);
@@ -120,6 +122,7 @@ export default function HaydovchiSahifa() {
     void yangila();
   };
 
+  if (profilXato && profil === undefined) return <Sahifa sarlavha={t('Haydovchi')}><div className="flex flex-col items-start gap-3 p-4"><p className="m-0" role="alert">{xabar(profilXato)}</p><button type="button" className="fz-btn min-h-[44px]" onClick={() => void yangila()}>{t('Qayta urinish')}</button></div></Sahifa>;
   if (profil === undefined) return <Sahifa sarlavha={t('Haydovchi')}><p className="p-4 text-text-mute">{t('Yuklanmoqda...')}</p></Sahifa>;
   if (!profil) return <Sahifa sarlavha={t('Haydovchi bo‘lish')}><Royxat onTayyor={yangila} /></Sahifa>;
 
