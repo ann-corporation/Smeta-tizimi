@@ -132,7 +132,7 @@ export default function SubpudratchiBugun() {
       qqsFoiz: d.natija.qatorlar.length && d.natija.qatorlar.every((q) => q.qqs_foiz === d.natija.qatorlar[0].qqs_foiz) ? d.natija.qatorlar[0].qqs_foiz : null,
       qatorlar: d.natija.qatorlar.map((q) => ({ kod: q.kod, nom: q.nom, birlik: q.birlik, hajm: q.hajm, narx: q.narx })),
     });
-    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'SUB_AKT', disk: diskJoy({ tur: 'sub_akt', kompaniyaId: kid, oy: a.oy, qism: a.id, qismNom: ` №`, obyekt: a.obyekt_nom, faylNomi }), sabab: `Акт субподрядчика · ${a.obyekt_nom} · ${a.oy.slice(0, 7)}`.slice(0, 120) }, () => downloadBlob(bytes, faylNomi));
+    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'SUB_AKT', disk: diskJoy({ tur: 'sub_akt', kompaniyaId: kid, oy: a.oy, qism: a.id, qismNom: ` №`, obyekt: a.obyekt_nom, faylNomi }), sabab: `Акт субподрядчика · ${a.obyekt_nom} · ${a.oy.slice(0, 7)}`.slice(0, 120) }, () => downloadBlob(bytes, faylNomi, undefined, { turi: 'sub_akt', obyektId: a.obyekt_id, manba: { jadval: 't2_sub_akt', id: a.id } }));
     toast(r.ok ? (r.xabar || t('Akt yuklandi')) : r.xabar, r.ok ? 'ok' : 'danger');
   }
 

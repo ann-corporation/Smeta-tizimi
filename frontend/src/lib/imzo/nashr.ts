@@ -14,14 +14,14 @@ import { unzipSync, zipSync } from 'fflate';
 import { hujjatMazmunXeshi, imzoVaraqiBormi, xlsxMi } from './mazmun';
 import { imzoVaraqQosh } from './qr-varaq';
 import { nashrKompaniyasi } from './nashr-kontekst';
+import { turiFaylNomidan } from './turi';
 
-export type NashrMeta = { turi?: string; obyektId?: number | null; atama?: string; /** F-2: nashr tokeni shu aktga (va uning joriy versiyasiga) bog'lanadi - QR texnadzor tekshiruv paneliga olib boradi (/tekshiruv/<token>). */ aktId?: number | null; /** Server (Worker) yasashi: faol kompaniya global kontekstdan emas, shu yerdan (bir vaqtda bir necha kompaniya). */ kompaniyaId?: number | null };
+/** QR qaysi YOZUVdan chiqqani: skaner qilinganda shu yozuvning hozirgi holati (bekor, almashtirilgan, o'zgargan) tekshiriladi. */
+export type NashrManba = { jadval: 't2_akt' | 't2_aosr' | 't2_forma3' | 't2_sub_akt'; id: number };
 
-/** Fayl nomidan hujjat turi kaliti: «F2_Obyekt_5.xlsx» -> «f2». */
-export function turiFaylNomidan(nom: string): string {
-  const w = nom.replace(/\.[A-Za-z0-9]+$/, '').match(/^[\p{L}\p{N}-]+/u)?.[0] ?? 'hujjat';
-  return w.toLowerCase().slice(0, 40) || 'hujjat';
-}
+export type NashrMeta = { turi?: string; obyektId?: number | null; atama?: string; /** F-2: nashr tokeni shu aktga (va uning joriy versiyasiga) bog'lanadi - QR texnadzor tekshiruv paneliga olib boradi (/tekshiruv/<token>). */ aktId?: number | null; /** Hujjat yozuvi (F-3, АОСР, subpudrat akti). F-2 da aktId yetarli. */ manba?: NashrManba | null; /** Zip paket: ichki yo'l -> shu faylning o'z ma'lumoti. */ fayllar?: Readonly<Record<string, NashrMeta>>; /** Server (Worker) yasashi: faol kompaniya global kontekstdan emas, shu yerdan (bir vaqtda bir necha kompaniya). */ kompaniyaId?: number | null };
+
+const MANBA_TURI: Readonly<Record<NashrManba['jadval'], string>> = { t2_akt: 'f2', t2_aosr: 'aosr', t2_forma3: 'forma3', t2_sub_akt: 'sub_akt' };
 
 export type NashrAdapter = {
   tayyor: (b: { kompaniya_id: number; obyekt_id: number | null; turi: string; atama: string; mazmun_xesh: string }) => Promise<{ ok: true; token: string; yangi: boolean; hujjat_id: number | null } | { ok: false }>;
@@ -30,7 +30,26 @@ export type NashrAdapter = {
   origin: () => string;
   /** Ixtiyoriy: nashr tokenini F-2 (akt, versiya) ga bog'lash. Xato eksportni to'xtatmaydi. */
   bogla?: (token: string, aktId: number) => Promise<boolean>;
+  /** Ixtiyoriy: nashrni manba yozuvi va uning shu paytdagi mazmun izi bilan bog'lash. Server yangilanmagan bo'lsa jim o'tadi. */
+  manbaBogla?: (token: string, manba: NashrManba) => Promise<boolean>;
 };
+
+/** Mazmun (xlsx) uchun nashr tokeni + manbaga bog'lash. xlsx va shu xlsx dan yasalgan PDF uchun BITTA yo'l. Xatoda null. */
+export async function nashrTokenOl(xlsx: Uint8Array, filename: string, meta: NashrMeta | undefined, a: NashrAdapter): Promise<{ token: string; xesh: string; hujjatId: number | null } | null> {
+  const kompaniyaId = meta?.kompaniyaId ?? nashrKompaniyasi();
+  if (!kompaniyaId) return null;
+  const manba = meta?.manba ?? (meta?.aktId ? { jadval: 't2_akt' as const, id: meta.aktId } : null);
+  const xesh = await hujjatMazmunXeshi(xlsx);
+  const atama = (meta?.atama ?? filename.replace(/\.[A-Za-z0-9]+$/, '')).slice(0, 160);
+  const r = await a.tayyor({ kompaniya_id: kompaniyaId, obyekt_id: meta?.obyektId ?? null, turi: meta?.turi ?? (manba ? MANBA_TURI[manba.jadval] : turiFaylNomidan(filename)), atama, mazmun_xesh: xesh });
+  if (!r.ok) return null;
+  // Ikki bog'lash mustaqil: texnadzor paneli (akt versiyasi) va holat tekshiruvi (mazmun izi). Xato eksportni to'xtatmaydi.
+  await Promise.all([
+    meta?.aktId && a.bogla ? a.bogla(r.token, meta.aktId).catch(() => false) : null,
+    manba && a.manbaBogla ? a.manbaBogla(r.token, manba).catch(() => false) : null,
+  ]);
+  return { token: r.token, xesh, hujjatId: r.hujjat_id };
+}
 
 /** Nashr: QR li xlsx baytlarini qaytaradi; qo'llab bo'lmasa (xlsx emas, kontekst yo'q, xato) - null. */
 export async function nashrQoy(bytes: Uint8Array, filename: string, meta: NashrMeta | undefined, a: NashrAdapter): Promise<Uint8Array | null> {
@@ -38,14 +57,11 @@ export async function nashrQoy(bytes: Uint8Array, filename: string, meta: NashrM
   // IMZO varag'i bor fayl (imzolangan nusxa) qayta shtamplanmaydi: imzo qatorlari yo'qolmasin
   if (!kompaniyaId || !/\.(xlsx|xlsm)$/i.test(filename) || !xlsxMi(bytes) || imzoVaraqiBormi(bytes)) return null;
   try {
-    const xesh = await hujjatMazmunXeshi(bytes);
-    const atama = (meta?.atama ?? filename.replace(/\.[A-Za-z0-9]+$/, '')).slice(0, 160);
-    const r = await a.tayyor({ kompaniya_id: kompaniyaId, obyekt_id: meta?.obyektId ?? null, turi: meta?.turi ?? turiFaylNomidan(filename), atama, mazmun_xesh: xesh });
-    if (!r.ok) return null;
-    if (meta?.aktId && a.bogla) await a.bogla(r.token, meta.aktId).catch(() => false);
-    const kop = imzoVaraqQosh(bytes, { imzolar: [], kutilmoqda: [], origin: a.origin(), mazmunXesh: xesh, manbaToken: r.token });
+    const r = await nashrTokenOl(bytes, filename, meta, a);
+    if (!r) return null;
+    const kop = imzoVaraqQosh(bytes, { imzolar: [], kutilmoqda: [], origin: a.origin(), mazmunXesh: r.xesh, manbaToken: r.token });
     if (!kop) return null;
-    if (!r.hujjat_id) {
+    if (!r.hujjatId) {
       const id = await a.yukla({ bytes: kop, nom: filename, kompaniyaId, obyektId: meta?.obyektId ?? null }).catch(() => null);
       if (id) await a.biriktir(r.token, id).catch(() => false);
     }
@@ -61,7 +77,7 @@ export async function nashrQoyZip(bytes: Uint8Array, filename: string, meta: Nas
   let ozgardi = false;
   for (const nom of Object.keys(f)) {
     if (!/\.(xlsx|xlsm)$/i.test(nom)) continue;
-    const q = await nashrQoy(f[nom], nom.split('/').pop() as string, meta, a);
+    const q = await nashrQoy(f[nom], nom.split('/').pop() as string, { ...meta, ...meta?.fayllar?.[nom] }, a);
     if (q) { f[nom] = q; ozgardi = true; }
   }
   return ozgardi ? zipSync(f, { level: 6 }) : null;

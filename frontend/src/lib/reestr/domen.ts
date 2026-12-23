@@ -349,6 +349,8 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
   // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
   '_t2_bux_pul_v1',
+  // QR manba holati: summani xeshlashdan oldin faqat 2 xonaga keltiradi, pul hisobi emas - egasi tasdig'i 23.12.2026
+  '_t2_nashr_manba_holat_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
