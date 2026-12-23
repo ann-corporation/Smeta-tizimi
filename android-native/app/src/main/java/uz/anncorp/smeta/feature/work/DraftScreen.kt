@@ -46,9 +46,6 @@ import uz.anncorp.smeta.core.ui.OutboxBanner
 import uz.anncorp.smeta.core.ui.TouchTarget
 import uz.anncorp.smeta.core.ui.WorkCard
 import uz.anncorp.smeta.core.ui.WorkTopBar
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +66,7 @@ fun DraftScreen(onBack: () -> Unit, onOutbox: () -> Unit, onSaved: () -> Unit, v
         bottomBar = {
             if (ui.lines.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
                 Button(
-                    onClick = { vm.save(onSaved) },
+                    onClick = { vm.save(onSaved) }, enabled = !ui.photoBusy,
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).heightIn(min = TouchTarget),
                 ) { Text(stringResource(R.string.p1_save_queue), style = MaterialTheme.typography.titleSmall) }
             }
@@ -82,7 +79,7 @@ fun DraftScreen(onBack: () -> Unit, onOutbox: () -> Unit, onSaved: () -> Unit, v
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item(key = "head") { DateRow(ui.date, vm::setDate) }
-                    item(key = "photo") { PhotoNoteBlock(ui.photos, ui.note, onNote = vm::setNote, onPick = vm::addPhoto, onClear = vm::clearPhotos) }
+                    item(key = "photo") { PhotoNoteBlock(ui, onNote = vm::setNote, onPick = vm::addPhoto, onClear = vm::clearPhotos) }
                     item(key = "note") {
                         Row(verticalAlignment = Alignment.Top) {
                             Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(18.dp))
@@ -139,11 +136,12 @@ private fun DateRow(date: LocalDate, onPick: (LocalDate) -> Unit) {
 
 /** Fact + photo in ONE flow: attach photos and a note right here; they are sent together with the fact on "Saqlash". */
 @Composable
-private fun PhotoNoteBlock(photos: Int, note: String, onNote: (String) -> Unit, onPick: (android.net.Uri) -> Unit, onClear: () -> Unit) {
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: android.net.Uri? -> if (uri != null) onPick(uri) }
+private fun PhotoNoteBlock(ui: DraftUi, onNote: (String) -> Unit, onPick: (android.net.Uri) -> Unit, onClear: () -> Unit) {
+    val photos = ui.photos; val note = ui.note
+    val tanla = uz.anncorp.smeta.core.ui.rememberFotoTanlash("fakt", onPick)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            OutlinedButton(onClick = tanla, enabled = !ui.photoBusy, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Filled.AddAPhoto, null, Modifier.width(20.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.qa2_add_photo))
             }
             if (photos > 0) {
@@ -151,6 +149,8 @@ private fun PhotoNoteBlock(photos: Int, note: String, onNote: (String) -> Unit, 
                 TextButton(onClick = onClear) { Text(stringResource(R.string.p1_remove)) }
             }
         }
+        if (ui.photoBusy) Text(stringResource(R.string.p2_photo_processing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (ui.photoFailed) Text(stringResource(R.string.p2_photo_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         OutlinedTextField(value = note, onValueChange = onNote, label = { Text(stringResource(R.string.qa2_note)) }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
     }
 }

@@ -88,7 +88,7 @@ private tailrec fun Context.activity(): Activity? = this as? Activity ?: (this a
  * public verification page of our own server.
  */
 @Composable
-fun SkanerScreen(onBack: () -> Unit, onOutbox: () -> Unit, onVeb: (String) -> Unit, vm: SkanViewModel = hiltViewModel()) {
+fun SkanerScreen(onBack: () -> Unit, onOutbox: () -> Unit, onFoto: () -> Unit, onVeb: (String) -> Unit, vm: SkanViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var qrKamera by rememberSaveable { mutableStateOf(false) }
@@ -171,7 +171,7 @@ fun SkanerScreen(onBack: () -> Unit, onOutbox: () -> Unit, onVeb: (String) -> Un
             when {
                 qr != null -> QrEkran(qr, onVeb, { vm.qrOqildi(it) })
                 ochiq != null -> NimaQilamiz(ui, ochiq, vm, { skanerla(davomi = true) })
-                else -> Bosh(ui, vm, { skanerla() }, { davom = false; kamera() }, { qrKamera = true }, onOutbox)
+                else -> Bosh(ui, vm, { skanerla() }, { davom = false; kamera() }, { qrKamera = true }, onOutbox, onFoto)
             }
         }
     }
@@ -197,11 +197,13 @@ private fun ObyektTanlash(ui: SkanUi, vm: SkanViewModel) {
 }
 
 @Composable
-private fun Bosh(ui: SkanUi, vm: SkanViewModel, onSkan: () -> Unit, onKamera: () -> Unit, onQr: () -> Unit, onOutbox: () -> Unit) {
+private fun Bosh(ui: SkanUi, vm: SkanViewModel, onSkan: () -> Unit, onKamera: () -> Unit, onQr: () -> Unit, onOutbox: () -> Unit, onFoto: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Keng(stringResource(R.string.skan_qr), asosiy = true, onQr) }
         item { Keng(stringResource(R.string.skan_boshlash), asosiy = true, onSkan) }
         item { Keng(stringResource(R.string.skan_kamera), onClick = onKamera) }
+        // A photo of the work is not a document: it goes to the object's photos (camera or gallery), not through the scanner.
+        item { Keng(stringResource(R.string.skan_foto), onClick = onFoto) }
         item { Text(stringResource(R.string.skan_tray), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (ui.qoralamalar.isEmpty()) item { Text(stringResource(R.string.skan_tray_bosh), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(ui.qoralamalar, key = { it.id }) { q ->

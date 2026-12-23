@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Link2, Loader2, Send, Share2, X } from 'lucide-react';
 import { aloqaHolati, obyektniUlash, obyektUlashlari, ulashHavolasi, type Ulash, type UlashResurs } from '../../api/t2-tomon';
 import { t } from '../../i18n/til';
+import { belgiliMatn } from '../../lib/brend-belgi';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 
 const RESURSLAR: Array<{ kalit: UlashResurs; nom: string; izoh: string }> = [
@@ -49,7 +50,7 @@ export function ObyektUlash({ kompaniyaId, obyekt, yopish }: { kompaniyaId: numb
     void yukla();
   }
   const almashtir = (k: UlashResurs) => setTanlov((v) => (v.includes(k) ? v.filter((x) => x !== k) : [...v, k]));
-  const tgHavola = havola ? `https://t.me/share/url?url=${encodeURIComponent(havola)}&text=${encodeURIComponent(`${t('Obyekt')}: ${obyekt.nom}`)}` : '';
+  const tgHavola = havola ? `https://t.me/share/url?url=${encodeURIComponent(havola)}&text=${encodeURIComponent(belgiliMatn(`${t('Obyekt')}: ${obyekt.nom}`, t('QURAI — qurilishni boshqarish tizimi')))}` : '';
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('Obyektni ulashish')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">

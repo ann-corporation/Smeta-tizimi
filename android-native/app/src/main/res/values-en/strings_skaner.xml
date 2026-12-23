@@ -6,7 +6,7 @@
     <string name="skan_qr">Check a QR</string>
     <string name="skan_qr_title">Document QR code</string>
     <string name="skan_qr_hint">Point the camera at the QURAI QR code on the document.</string>
-    <string name="skan_kamera">With the plain camera</string>
+    <string name="skan_kamera">Take the document with the plain camera</string>
     <string name="skan_tray">Scans (for later)</string>
     <string name="skan_tray_bosh">No saved scans</string>
     <string name="skan_hujjat">Document</string>
@@ -33,7 +33,7 @@
     <string name="skan_yuborish">Send</string>
     <string name="skan_bekor">Cancel</string>
     <string name="skan_navbatda">Queued, it will be sent when you are online</string>
-    <string name="skan_xato">The scan could not be prepared</string>
+    <string name="skan_xato">The picture did not open, the scan was not saved. Take it again.</string>
     <string name="skan_navbat">Sending status</string>
     <string name="skan_bet_qosh">Add a page</string>
     <string name="skan_tahrir">Crop</string>

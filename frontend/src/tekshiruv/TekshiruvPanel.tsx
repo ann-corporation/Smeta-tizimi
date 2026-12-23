@@ -10,6 +10,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, LogIn, Plus, Search, ShieldQuestion } from 'lucide-react';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { tokenMi } from '../lib/imzo/yadro';
 import { tekshiruvHolat, tekshiruvKodBer, tekshiruvKodOl, tekshiruvOchish, tekshiruvQidir, tekshiruvSaqla, tekshiruvXatoMatni, type TaklifYuki } from '../api/t2-tekshiruv';
 import { BAYROQLAR, HUJJAT_TURLARI, RANGLAR, bolimlarga, takliflarQatorBoyicha, tekshiruvHavolasi, type Bayroq, type PanelJavob, type PanelQator, type PanelTaklif, type Rang, type TekshiruvHolat } from '../lib/tekshiruv/yadro';
@@ -21,7 +22,7 @@ const HOLAT_MATN: Record<TekshiruvHolat, string> = { qoralama: 'Qoralama', korib
 
 const Qobiq = ({ children }: { children: React.ReactNode }) => (
   <main className="min-h-screen px-4 py-4 flex justify-center" style={{ background: 'var(--bg, #f6f8fa)', color: 'var(--text, #1f2328)' }}>
-    <div className="w-full flex flex-col gap-3" style={{ maxWidth: 720 }}>{children}</div>
+    <div className="w-full flex flex-col gap-3" style={{ maxWidth: 720 }}>{children}<QuraiBelgisi manba="tekshiruv" /></div>
   </main>
 );
 const Karta = ({ children, rang }: { children: React.ReactNode; rang?: string }) => (

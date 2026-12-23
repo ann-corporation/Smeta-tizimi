@@ -1,11 +1,6 @@
 package uz.anncorp.smeta.feature.haydovchi
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -23,11 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.IntSize
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import uz.anncorp.smeta.core.media.PhotoProcessor
 import java.io.ByteArrayOutputStream
-import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -560,34 +552,9 @@ private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: L
     }
 }
 
-/** Camera first (CAMERA permission asked when pressed); denied or no camera -> gallery picker. The file goes to the app cache only. */
-@Composable
-private fun rememberFotoOl(onUri: (Uri?) -> Unit): () -> Unit {
-    val ctx = LocalContext.current
-    val fayl = remember { arrayOfNulls<File>(1) }
-    val galereya = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> onUri(uri) }
-    val kamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val f = fayl[0]
-        onUri(if (ok && f != null) FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f) else null)
-    }
-    val galereyaOch = { galereya.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    val kameraOch = {
-        val dir = File(ctx.cacheDir, "webup").also { it.mkdirs() }
-        val f = File(dir, "yuk-" + System.currentTimeMillis() + ".jpg")
-        fayl[0] = f
-        runCatching { kamera.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)) }.onFailure { galereyaOch() }
-        Unit
-    }
-    val ruxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) kameraOch() else galereyaOch() }
-    return {
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) kameraOch()
-        else ruxsat.launch(Manifest.permission.CAMERA)
-    }
-}
-
 @Composable
 private fun FotoQator(r: YtReys, tur: String, yorliq: Int, ui: HaydovchiUi, vm: HaydovchiViewModel, band: Boolean) {
-    val ol = rememberFotoOl { uri -> vm.foto(r, tur, uri) }
+    val ol = uz.anncorp.smeta.core.ui.rememberFotoTanlash("yuk") { uri -> vm.foto(r, tur, uri) }
     val saqlangan = ui.fotoBor(r.id, tur)
     if (saqlangan) Text(stringResource(R.string.hd_photo_saved), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

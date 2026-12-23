@@ -35,7 +35,7 @@
     <string name="p2_photo_gps_hint">Берётся только если есть в самом снимке. По умолчанию выключено; приложение не запрашивает геолокацию.</string>
     <string name="p2_photo_queue">Добавить в очередь</string>
     <string name="p2_photo_processing">Подготовка снимка…</string>
-    <string name="p2_photo_failed">Не удалось прочитать снимок. Повторите.</string>
+    <string name="p2_photo_failed">Снимок не открылся и не добавлен. Снимите ещё раз или выберите другой.</string>
     <string name="p2_photo_info">%1$d × %2$d · %3$s</string>
     <string name="p2_photo_entry">Фото-подтверждение</string>
     <string name="p2_photo_pick_title">Выберите строку сметы</string>

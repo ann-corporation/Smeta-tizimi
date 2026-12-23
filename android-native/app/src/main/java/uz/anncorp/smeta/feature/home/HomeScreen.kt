@@ -301,7 +301,8 @@ fun HomeScreen(
             val klaviatura = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val nishonlar = mapOf("bosh" to push.oqilmagan)
             val tanla: (String) -> Unit = { id -> och(QobiqNishon.Bolim(id)) }
-            val skaner = uz.anncorp.qurai.ui.nav.QMarkaz(uz.anncorp.qurai.ui.icons.QIcons.Camera, androidx.compose.ui.res.stringResource(uz.anncorp.smeta.R.string.skan_tugma)) { onRoute("skaner") }
+            // Skaner belgisi, kamera emas: kamera belgisi «foto qo'shish» deb o'qilib, odam hujjat skaneriga tushib qolardi.
+            val skaner = uz.anncorp.qurai.ui.nav.QMarkaz(uz.anncorp.qurai.ui.icons.QIcons.ScanLine, androidx.compose.ui.res.stringResource(uz.anncorp.smeta.R.string.skan_tugma)) { onRoute("skaner") }
             if (Q.layout.wide) {
                 // Keng ekran (planshet): chap rels — reestrning hamma bo'limi (Kompaniya bilan), sayt va Windows'dagidek.
                 val rels = remember(state.selected, til) { qobiqRail(state.selected, til) }
