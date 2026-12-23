@@ -13,12 +13,19 @@ import { onRequestPost as suhbatPost } from '../../../frontend/functions/api/suh
 import { onRequestGet as mediaGet, onRequestPost as mediaPost } from '../../../frontend/functions/api/suhbat-media';
 import { onRequestGet as wsGet } from '../../../frontend/functions/api/suhbat-ws';
 import { onRequestPost as bffPost } from '../../../frontend/functions/api/mobil/bff';
+// Foto va fayl yuklash yo'llari (YuklashServerSinovTest.kt): ilova ishlatadigan hamma yuklash nuqtasi, haqiqiy handler va haqiqiy lokal R2.
+import { onRequestPost as mobilYukla } from '../../../frontend/functions/api/mobil/yukla';
+import { onRequestPost as mobilDisk } from '../../../frontend/functions/api/mobil/hujjat-yukla';
+import { onRequestPost as mobilYukDalil } from '../../../frontend/functions/api/mobil/yuk-dalil';
+import { onRequestGet as avatarGet, onRequestPost as avatarPost } from '../../../frontend/functions/api/mobil/avatar';
 
 export { SuhbatChat, SuhbatUser } from '../src/index';
 
 const BAZA = 'http://baza.invalid';
 /** Sintetik tokenlar (32 bayt, base64url) — faqat shu lokal server taniydi. Testda ham shu qiymatlar. */
-const TOKENLAR: Record<string, number> = { [token(1)]: 1, [token(2)]: 2 };
+const TOKENLAR: Record<string, number> = { [token(1)]: 1, [token(2)]: 2, [token(3)]: 3 };   // 3 — direktor (yuklash sinovi)
+/** Kanonik reyestr o'rni: hujjat -> { kalit, tugadi }. Foto faqat baytlari yakunlangan hujjatga bog'lanadi (bazadagi qoida). */
+const hujjatlar = new Map<number, { kalit: string; tugadi: boolean }>();
 function token(n: number): string { return btoa(String.fromCharCode(...new Uint8Array(32).fill(n))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const ISMLAR: Record<number, string> = { 1: 'Sinov Bir', 2: 'Sinov Ikki' };
 const fayllar = new Map<number, string>();
@@ -39,7 +46,20 @@ async function baza(nom: string, a: Record<string, unknown>): Promise<unknown> {
       }
       return { ok: false, code: 'TOKEN_NOTOGRI' };
     }
-    case 't2_men_v1': return { ok: true, foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 7, effective_role: 'pto', permissions: ['company.read', 'object.read'] }] };
+    case 't2_document_canonical_reserve_v1': {
+      const n = hujjatlar.size + 1; const kalit = `kanonik/${a.p_kompaniya_id}/${n}`; hujjatlar.set(n, { kalit, tugadi: false });
+      return { ok: true, document_id: n, r2_key: kalit, canonical_storage_status: 'reserved' };
+    }
+    case 't2_document_canonical_share_v1': return { ok: false, code: 'MOS_MANBA_YOQ' };
+    case 't2_document_canonical_finalize_v1': {
+      const h = hujjatlar.get(Number(a.p_document_id)); if (!h || h.kalit !== a.p_r2_key) return { ok: false, code: 'DOCUMENT_NOT_FOUND' };
+      h.tugadi = true; return { ok: true, sha256: a.p_sha256, sha256_verified: a.p_sha256_verified, revision_seq: 1, versiya: 1 };
+    }
+    case 't2_disk_tizim_yoz_v1': return { ok: true, fayl_id: 1, raqam: 1 };
+    case 't2_foto_dalil_bogla_v1': return hujjatlar.get(Number(a.p_document_id))?.tugadi ? { ok: true, id: 100 + Number(a.p_document_id) } : { ok: false, code: 'DOCUMENT_NOT_FOUND' };
+    case 't2_foto_dalil_yangila_v1': return { ok: true, id: a.p_id };
+    case 't2_men_v1': if (a.p_actor_id === 3) return { ok: true, foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 7, effective_role: 'boss', permissions: ['company.read', 'object.read', 'fakt.read', 'document.read', 'document.write'] }] };
+      return { ok: true, foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 7, effective_role: 'pto', permissions: ['company.read', 'object.read'] }] };
     case 't2_suhbat_faollik_yoz_v1': return { ok: true };
     case 't2_suhbat_profillar_v1': return { ok: true, profillar: Object.fromEntries((a.p_idlar as number[]).map(u => [u, { id: u, ism: ISMLAR[u] ?? `#${u}` }])) };
     case 't2_suhbat_hamroh_ruxsat_v1': return { ok: true, ruxsat: a.p_idlar, profillar: Object.fromEntries((a.p_idlar as number[]).map(u => [u, { id: u, ism: ISMLAR[u] }])) };
@@ -57,6 +77,9 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (!url.startsWith(BAZA)) return asl(input, init);
   const nom = new URL(url).pathname.split('/').pop()!;
+  // middleware: obyekt / hujjat qaysi kompaniyaniki
+  if (new URL(url).pathname === '/rest/v1/t2_obyekt') return Response.json([{ kompaniya_id: 7 }]);
+  if (new URL(url).pathname === '/rest/v1/t2_document_registry') return Response.json(hujjatlar.has(Number(new URL(url).searchParams.get('id')?.slice(3))) ? [{ kompaniya_id: 7 }] : []);
   const tana = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
   return Response.json(await baza(nom, tana));
 }) as typeof fetch;
@@ -69,10 +92,18 @@ const YOLLAR: Record<string, Handler> = {
   'POST /api/suhbat-media': mediaPost as unknown as Handler,
   'GET /api/suhbat-ws': wsGet as unknown as Handler,
   'POST /api/mobil/bff': bffPost as unknown as Handler,
+  'POST /api/mobil/yukla': mobilYukla as unknown as Handler,
+  'POST /api/mobil/hujjat-yukla': mobilDisk as unknown as Handler,
+  'POST /api/mobil/yuk-dalil': mobilYukDalil as unknown as Handler,
+  'GET /api/mobil/avatar': avatarGet as unknown as Handler,
+  'POST /api/mobil/avatar': avatarPost as unknown as Handler,
 };
 
 export default {
   async fetch(request: Request, env: Sinov, ectx: ExecutionContext): Promise<Response> {
+    // Sinov uchun: lokal R2 dagi baytlar (saqlangani mijoz yuborgani bilan bir xilmi).
+    const joy = new URL(request.url);
+    if (joy.pathname === '/sinov/r2') { const o = await env.R2_CANONICAL.get(joy.searchParams.get('k') ?? ''); return o ? new Response(o.body as never) : new Response('yoq', { status: 404 }); }
     const h = YOLLAR[`${request.method} ${new URL(request.url).pathname}`];
     // Marshruti yo'q yo'l ham middleware'dan o'tadi: `/api/suhbat-bog` ga to'g'ridan Bearer bilan murojaat saytdagidek rad etiladi.
     const e = {

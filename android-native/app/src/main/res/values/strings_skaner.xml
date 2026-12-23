@@ -6,7 +6,7 @@
     <string name="skan_qr">QR tekshirish</string>
     <string name="skan_qr_title">Hujjat QR kodi</string>
     <string name="skan_qr_hint">Hujjatdagi QURAI QR kodini kameraga ko\'rsating.</string>
-    <string name="skan_kamera">Oddiy kamera bilan</string>
+    <string name="skan_kamera">Hujjatni oddiy kamerada olish</string>
     <string name="skan_tray">Skanerlar (keyinroq)</string>
     <string name="skan_tray_bosh">Saqlangan skan yo\'q</string>
     <string name="skan_hujjat">Hujjat</string>
@@ -33,7 +33,7 @@
     <string name="skan_yuborish">Yuborish</string>
     <string name="skan_bekor">Bekor</string>
     <string name="skan_navbatda">Navbatga qo\'yildi, aloqa bo\'lganda yuboriladi</string>
-    <string name="skan_xato">Skanni tayyorlab bo\'lmadi</string>
+    <string name="skan_xato">Suratni ochib bo\'lmadi, skan saqlanmadi. Qaytadan suratga oling.</string>
     <string name="skan_navbat">Yuborish holati</string>
     <string name="skan_bet_qosh">Bet qo\'shish</string>
     <string name="skan_tahrir">Qirqish</string>

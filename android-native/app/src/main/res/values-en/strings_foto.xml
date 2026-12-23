@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adding photos, English -->
+<resources>
+    <string name="foto_kamera_ruxsat">No camera access. Allow it in the phone settings or choose a photo from the gallery.</string>
+    <string name="foto_kamera_yoq">The camera did not open. Choose a photo from the gallery.</string>
+    <string name="web_upload_ilova_yoq">There is no app on this phone to choose files.</string>
+    <string name="skan_foto">Add a photo to an object</string>
+</resources>

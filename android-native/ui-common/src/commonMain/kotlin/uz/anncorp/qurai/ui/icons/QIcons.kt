@@ -151,6 +151,12 @@ object QIcons {
     val Camera: ImageVector by lazy { lucide("Camera",
         "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
         "M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0") }
+    val ScanLine: ImageVector by lazy { lucide("ScanLine",
+        "M3 7V5a2 2 0 0 1 2-2h2",
+        "M17 3h2a2 2 0 0 1 2 2v2",
+        "M21 17v2a2 2 0 0 1-2 2h-2",
+        "M7 21H5a2 2 0 0 1-2-2v-2",
+        "M7 12h10") }
     val User: ImageVector by lazy { lucide("User",
         "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
         "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0") }

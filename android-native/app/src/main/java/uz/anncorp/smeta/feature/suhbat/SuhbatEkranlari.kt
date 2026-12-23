@@ -175,9 +175,10 @@ private fun Oyna(
     val element = holat.royxat.firstOrNull { it.suhbat == id }
     val nom = element?.let { SuhbatRoyxat.nomi(holat, it, nomBerilgan) }?.takeIf { it.isNotBlank() } ?: nomBerilgan.ifBlank { SiteI18n.t("Suhbat", til) }
 
+    fun xabar(matn: Int) = android.widget.Toast.makeText(ctx, matn, android.widget.Toast.LENGTH_LONG).show()
     fun yubor(uri: Uri) {
         scope.launch {
-            val f = withContext(Dispatchers.IO) { androidFayl(ctx, uri) } ?: return@launch
+            val f = withContext(Dispatchers.IO) { androidFayl(ctx, uri) } ?: return@launch xabar(uz.anncorp.smeta.R.string.qa4_disk_read_failed)
             vm.navbat.yubor(vm.navbat.qoshFayl(id, f, "", null))
         }
     }
@@ -189,9 +190,9 @@ private fun Oyna(
         val f = File(File(ctx.cacheDir, "webup").apply { mkdirs() }, "suhbat-${UUID.randomUUID()}.jpg")
         val u = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
         suratUri = u.toString()
-        runCatching { kamera.launch(u) }
+        runCatching { kamera.launch(u) }.onFailure { xabar(uz.anncorp.smeta.R.string.foto_kamera_yoq) }
     }
-    val ruxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) kameraOch() }
+    val ruxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) kameraOch() else xabar(uz.anncorp.smeta.R.string.foto_kamera_ruxsat) }
     val biriktirish = listOf(
         SiteI18n.t("Rasm", til) to { rasm.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         SiteI18n.t("Suratga olish", til) to {
