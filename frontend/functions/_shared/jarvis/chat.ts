@@ -187,7 +187,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     return { status: 200, body: { ok: true, kasb: ish, model: 'local', provider: 'local', ...answer } };
   }
   const local = objectScope && so.studio == null && !writeIntent ? firstReadTool([
-    'narx_dinamika', 'work_usage',
+    'narx_dinamika', 'narx_tannarx', 'work_usage',
     ...(navigatsiyaSorovi(savol) ? [] : ['cumulative'] as const),
     'f2_register', 'warehouse_balance', 'discrepancy',
     ...(norm ? [] : ['material_prices', 'estimate_price', 'catalog_price', 'estimate_row'] as const),

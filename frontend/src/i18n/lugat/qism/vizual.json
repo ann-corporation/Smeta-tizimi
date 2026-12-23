@@ -26,5 +26,9 @@
   "mln": { "ru": "млн", "en": "m" },
   "ming": { "ru": "тыс.", "en": "k" },
   "Daromad (F-3)": { "ru": "Доход (Ф-3)", "en": "Income (F-3)" },
-  "Bajarilgan ish (F-2)": { "ru": "Выполненные работы (Ф-2)", "en": "Work done (F-2)" }
+  "Bajarilgan ish (F-2)": { "ru": "Выполненные работы (Ф-2)", "en": "Work done (F-2)" },
+  "Material, smetada": { "ru": "Материал по смете", "en": "Material, estimate" },
+  "Material, haqiqiy": { "ru": "Материал, факт", "en": "Material, actual" },
+  "Yutildi": { "ru": "Выиграно", "en": "Gained" },
+  "Yo‘qotildi": { "ru": "Потеряно", "en": "Lost" }
 }

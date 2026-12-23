@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, ChevronRight, CreditCard, FileText, Split, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Briefcase, ChevronRight, CreditCard, FileText, LineChart, Split, TrendingUp, type LucideIcon } from 'lucide-react';
 import { t } from '../i18n/til';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { RahbarKartalari, type KartaId } from '../components/vizual/RahbarKartalari';
@@ -10,12 +10,13 @@ import TestFaktura from './TestFaktura';
 const FoydaZarar = lazy(() => import('../components/moliya/FoydaZarar'));
 const PulQotgan = lazy(() => import('../components/pul-va-zarar/PulQotgan'));
 const ObyektZarar = lazy(() => import('../components/pul-va-zarar/ObyektZarar'));
+const NarxTannarx = lazy(() => import('../components/real-tannarx/NarxTannarx'));
 const UchFoyda = lazy(() => import('../components/pul-va-zarar/UchFoyda'));
 const KimKechiktiryapti = lazy(() => import('../components/nazorat-2/KimKechiktiryapti'));
 const MaterialFarqi = lazy(() => import('../components/nazorat-2/MaterialFarqi'));
 const OyKerak = lazy(() => import('../components/nazorat-2/OyKerak'));
 
-type Tab = 'foyda' | 'qotgan' | 'zarar' | 'uchfoyda' | 'kechikish' | 'material' | 'oy' | 'tolov' | 'faktura';
+type Tab = 'foyda' | 'qotgan' | 'zarar' | 'tannarx' | 'uchfoyda' | 'kechikish' | 'material' | 'oy' | 'tolov' | 'faktura';
 const TABLAR: Record<Tab, { nom: () => string; Tana: ComponentType }> = {
   qotgan: { nom: () => t('Pul qayerda qotgan'), Tana: PulQotgan },
   zarar: { nom: () => t('Qaysi obyekt zararda'), Tana: ObyektZarar },
@@ -23,12 +24,13 @@ const TABLAR: Record<Tab, { nom: () => string; Tana: ComponentType }> = {
   oy: { nom: () => t('Bu oy nima kerak'), Tana: OyKerak },
   material: { nom: () => t('Material: smeta va haqiqat'), Tana: MaterialFarqi },
   foyda: { nom: () => t('Foyda / zarar'), Tana: FoydaZarar },
+  tannarx: { nom: () => t('Narx va tannarx'), Tana: NarxTannarx },
   uchfoyda: { nom: () => t('Uch foyda: nega farq qiladi'), Tana: UchFoyda },
   tolov: { nom: () => t('To‘lovlar'), Tana: TestTolov },
   faktura: { nom: () => t('Fakturalar (PDF, AI)'), Tana: TestFaktura },
 };
 const BOSH: readonly KartaId[] = ['qotgan', 'zarar', 'kechikish', 'oy', 'material'];
-const YANA: readonly (readonly [Tab, LucideIcon])[] = [['foyda', TrendingUp], ['uchfoyda', Split], ['tolov', CreditCard], ['faktura', FileText]];
+const YANA: readonly (readonly [Tab, LucideIcon])[] = [['foyda', TrendingUp], ['tannarx', LineChart], ['uchfoyda', Split], ['tolov', CreditCard], ['faktura', FileText]];
 
 /** Bosh sahifa: beshta savol rasm bilan, qolgani «Yana» ostida (docs/VIZUAL.md). */
 function MoliyaBosh({ yol }: { yol: (x: Tab | null) => string }) {

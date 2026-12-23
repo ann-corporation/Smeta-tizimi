@@ -24,18 +24,19 @@ Egasi (2026-12): «raqam charchatadi odamni, vizual tushuntirishga e'tibor qarat
 | Material: smeta va haqiqat | Material qayerda yo'qolyapti? | Eng uzun ustun | Besh farq umumiy shkalada | Kutilgan va haqiqiy juft ustun; arzon yopilganda aktdagi narxdan haqiqiyga o'q |
 | Uch foyda | Nega foyda uch xil chiqadi? | Uch ustun bir xilmi | Uch ustun | Sharshara: birinchidan ikkinchiga, ikkinchidan uchinchiga; izohlar |
 | Foyda / zarar | Plyusdamizmi? | Ishdan xarajat ayrilsa nima qoladi | Sharshara: ish, xarajat, natija; smeta va haqiqiy juft ustunlar | Aniq raqamlar, manba, jadval |
+| Narx va tannarx | Aslida qancha turdi, qolgani qanchaga tushadi? | Haqiqiy ustun smetadan uzunmi | Juft ustun: smetada va haqiqiy, smetada va bugun, yutildi va yo'qotildi; davrlar ustunda | Davr, razdel, material, narx tarixi chizmasi |
 | Rahbar paneli | Bugun nima yonyapti? | Uch karta | Pul, zarar, kechikish kartalari | Moliyadagi o'sha ko'rinish |
 
 Hali rasmga o'tmagan:
 
 - Rahbar panelining qolgan bloklari (Boshqaruv markazi, real foyda, portfel jadvali).
 - To'lovlar va Fakturalar: ish shakllari, rasm emas, kiritish qulayligi kerak.
-- Narx va tannarx (PR 1219 qo'shilgach).
+- Narx va tannarxning ichki ro'yxatlari va xulosa gaplari (summalar to'liq yozilgan), «Yetkazib beruvchi» savoli.
 - «Kim kechiktiryapti» loyiha bo'yicha guruhlanmaydi: savol odam haqida.
 
 ## Kirish tartibi
 
-`/admin/moliya` tabsiz ochilsa bosh sahifa chiqadi: beshta karta va «Yana» (Foyda / zarar, Uch foyda, To'lovlar, Fakturalar, Shartnoma liniyasi). Eski `?tab=...` havolalarining hammasi o'z ko'rinishini ochadi, `?tab=shartnoma` esa avvalgidek Shartnoma liniyasiga o'tadi. Karta ekranga yaqinlashgandagina o'qiladi (`useKorindi`).
+`/admin/moliya` tabsiz ochilsa bosh sahifa chiqadi: beshta karta va «Yana» (Foyda / zarar, Narx va tannarx, Uch foyda, To'lovlar, Fakturalar, Shartnoma liniyasi). Eski `?tab=...` havolalarining hammasi o'z ko'rinishini ochadi, `?tab=shartnoma` esa avvalgidek Shartnoma liniyasiga o'tadi. Karta ekranga yaqinlashgandagina o'qiladi (`useKorindi`).
 
 ## To'plam
 

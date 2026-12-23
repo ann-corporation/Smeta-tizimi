@@ -10,6 +10,7 @@ vi.mock('./TestFaktura', () => ({ default: () => <p>faktura-tana</p> }));
 vi.mock('../components/moliya/FoydaZarar', () => ({ default: () => <p>foyda-tana</p> }));
 vi.mock('../components/pul-va-zarar/PulQotgan', () => ({ default: () => <p>qotgan-tana</p> }));
 vi.mock('../components/pul-va-zarar/ObyektZarar', () => ({ default: () => <p>zarar-tana</p> }));
+vi.mock('../components/real-tannarx/NarxTannarx', () => ({ default: () => <p>tannarx-tana</p> }));
 vi.mock('../components/pul-va-zarar/UchFoyda', () => ({ default: () => <p>uchfoyda-tana</p> }));
 vi.mock('../components/nazorat-2/KimKechiktiryapti', () => ({ default: () => <p>kechikish-tana</p> }));
 vi.mock('../components/nazorat-2/MaterialFarqi', () => ({ default: () => <p>material-tana</p> }));
@@ -26,7 +27,7 @@ describe('Moliya kirishi', () => {
     expect(screen.getByRole('link', { name: 'To‘lovlar' }).getAttribute('href')).toBe('/admin/moliya?obyekt=7&tab=tolov');
   });
   it('noto‘g‘ri tab bosh sahifani ochadi', () => { och('/admin/moliya?tab=constructor'); expect(screen.getByTestId('moliya-bosh')).toBeTruthy(); });
-  it.each(['foyda', 'qotgan', 'zarar', 'uchfoyda', 'kechikish', 'material', 'oy', 'tolov', 'faktura'])('eski havola ?tab=%s ishlaydi', async (x) => {
+  it.each(['foyda', 'qotgan', 'zarar', 'tannarx', 'uchfoyda', 'kechikish', 'material', 'oy', 'tolov', 'faktura'])('eski havola ?tab=%s ishlaydi', async (x) => {
     och(`/admin/moliya?tab=${x}`); expect(await screen.findByText(`${x}-tana`)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Moliya' }).getAttribute('href')).toBe('/admin/moliya');
   });
