@@ -49,7 +49,7 @@ Server side: `frontend/functions/_shared/desktop-device.ts` (`ANDROID_ORIGIN`, a
 
 1. **Google sign-in.** In Google Cloud Console (same project as the web client) create an **OAuth client of type Android** with package name `uz.anncorp.smeta` and the SHA-1 of the signing key (debug SHA-1 for dev builds, release/Play-signing SHA-1 for production). The app requests the ID token for the **web** client id served by `GET /api/kirish-google`, which is what the server validates (`aud`). No secret is stored in the app.
 2. **Telegram sign-in.** Cloudflare Pages env `KIRISH_TELEGRAM_YOQILGAN=1` (plus the existing bot token / webhook secret). Without it the app shows "Telegram sign-in is not enabled yet".
-3. **Device policy.** Android devices appear in the same "desktop control" admin list (device name = phone model, OS = `Android <release>`). The kill switch / minimum version / per-user device cap apply to them too. The app reports `versionName` `0.1.1` (must match `d.d.d`).
+3. **Device policy.** Android devices appear in the same "desktop control" admin list (device name = phone model, OS = `Android <release>`). The kill switch / minimum version / per-user device cap apply to them too. The app reports `versionName` `0.3.0` (must match `d.d.d`).
 4. **Signing.** `applicationId` is `uz.anncorp.smeta` (same identifier as the Tauri app). There is no earlier Android build, so there is no key continuity to preserve; keep the release keystore safe from day one (Play App Signing recommended).
 
 ## Languages and themes
