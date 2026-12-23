@@ -9,6 +9,7 @@ import uz.anncorp.smeta.core.data.str
 import uz.anncorp.smeta.core.fakt.ayirma2
 import uz.anncorp.smeta.core.fakt.qqsAjrat2
 import uz.anncorp.smeta.core.fakt.yigindi2
+import uz.anncorp.smeta.core.fakt.yigindi2Qatiy
 import java.time.LocalDate
 
 /* «Pul qayerda qotib qolgan» and «Qaysi obyekt zarar qilyapti» — port of frontend/src/lib/pul-va-zarar (same texts, same rules). */
@@ -162,7 +163,7 @@ fun qotganKorinish(t: NMatn, x: JsonElement?, bugun: String): NKorinish {
 private data class Sabab(val nom: String, val summa: Double, val smeta: Double?, val haqiqiy: Double?, val izoh: String?, val amal: NAmal)
 private data class Ob(
     val id: Long, val nom: String, val holat: String, val foyda: Double?, val f2: Double?, val xarajat: Double?, val xulosa: String,
-    val sabablar: List<Sabab>, val tejam: List<Sabab>, val hujjatsiz: Double?, val amal: NAmal?,
+    val sabablar: List<Sabab>, val tejam: List<Sabab>, val hujjatsiz: Double?, val amal: NAmal?, val trend: ZararTrend,
 )
 
 private fun obyektHisobla(t: NMatn, o: JsonObject): Ob {
@@ -170,7 +171,7 @@ private fun obyektHisobla(t: NMatn, o: JsonObject): Ob {
     val nom = o.matn("nom").orEmpty()
     val xar = o.ob("xarajat"); val xarKesim = xar.ob("kesim"); val foydaO = o.ob("foyda")
     val yetmas = xar["yetishmaydi"].arr()?.mapNotNull { it.str() } ?: throw ShaklXato()
-    o["oylar"].arr() ?: throw ShaklXato()
+    val oylar = o.massiv("oylar")
     val narx = o.ob("narx_tasiri"); val narxTop = narx.massiv("top")
     val foyda = foydaO.son("ustamali")
     val fakt = o["fakt"].obj(); val kesim = fakt?.get("kesim").obj()
@@ -227,8 +228,40 @@ private fun obyektHisobla(t: NMatn, o: JsonObject): Ob {
         sabablar.isNotEmpty() -> t("{pul} zararda. Eng katta sabab: {sabab}.", "pul" to t.som(foyda!!), "sabab" to sabablar[0].nom.kichikBosh())
         else -> t("{pul} zararda. Sababini ajratib bo‘lmaydi: bajarilgan ish kiritilmagan.", "pul" to t.som(foyda!!))
     }
-    return Ob(id, nom, holat, foyda, f2, xarJami, xulosa, sabablar, turlar.filter { it.summa < 0 }, hujjatsiz, amal)
+    return Ob(id, nom, holat, foyda, f2, xarJami, xulosa, sabablar, turlar.filter { it.summa < 0 }, hujjatsiz, amal, trendHisobla(oylar, foyda))
 }
+
+/** Last three months against the three before them (site `trendHisobla`): [oylar] is the server's month list; unknown months -> "nomalum". */
+data class ZararTrend(val holat: String, val oxirgi: Double?, val oldingi: Double?)
+
+fun trendHisobla(oylar: List<JsonObject>, foydaUstamali: Double?): ZararTrend {
+    val foyda = oylar.map { ayirma2(it.son("f2_ustamali"), it.son("xarajat")) }
+    if (foydaUstamali == null || oylar.size < 6) return ZararTrend("nomalum", null, null)
+    val oldingi = yigindi2Qatiy(foyda.subList(foyda.size - 6, foyda.size - 3))
+    val oxirgi = yigindi2Qatiy(foyda.takeLast(3))
+    if (oldingi == null || oxirgi == null) return ZararTrend("nomalum", oxirgi, oldingi)
+    fun harakat(x: List<JsonObject>) = x.any { it.son("f2_ustamali") != 0.0 || it.son("xarajat") != 0.0 }
+    val holat = when {
+        !harakat(oylar.takeLast(3)) -> "toxtagan"
+        !harakat(oylar.subList(oylar.size - 6, oylar.size - 3)) -> "yangi"
+        oxirgi < oldingi -> "yomon"
+        oxirgi > oldingi -> "yaxshi"
+        else -> "birxil"
+    }
+    return ZararTrend(holat, oxirgi, oldingi)
+}
+
+private val TREND_MATNI = mapOf(
+    "yomon" to "Oxirgi 3 oyda yomonlashdi", "yaxshi" to "Oxirgi 3 oyda yaxshilandi", "birxil" to "Oxirgi 3 oyda o‘zgarmadi",
+    "yangi" to "Oldingi 3 oyda ish bo‘lmagan, solishtirib bo‘lmaydi", "toxtagan" to "Oxirgi 3 oyda F-2 ham, xarajat ham yo‘q",
+    "nomalum" to "Yo‘nalishi noma’lum: oylik ma’lumot to‘liq emas",
+)
+
+private fun trendQatori(t: NMatn, x: ZararTrend): NQator = NQator(
+    t(TREND_MATNI.getValue(x.holat)),
+    if (x.oldingi != null && x.oxirgi != null && x.holat != "yangi" && x.holat != "toxtagan") "${t.pul(x.oldingi)} → ${t.pul(x.oxirgi)}" else null,
+    ton = when (x.holat) { "yomon", "toxtagan" -> NTon.XAVF; "yaxshi" -> NTon.OK; "nomalum" -> NTon.OGOH; else -> NTon.ODDIY },
+)
 
 fun zararKorinish(t: NMatn, x: JsonElement?): NKorinish {
     val tartib = mapOf("zarar" to 0, "nomalum" to 1, "foyda" to 2)
@@ -253,7 +286,7 @@ fun zararKorinish(t: NMatn, x: JsonElement?): NKorinish {
             NBolim(
                 o.nom, o.xulosa, t.pul(o.foyda),
                 listOf("F-2 " + t.pul(o.f2), t("xarajat") + " " + t.pul(o.xarajat)).joinToString(" · "),
-                qatorlar = o.sabablar.map { s ->
+                qatorlar = (if (o.holat == "nomalum") emptyList() else listOf(trendQatori(t, o.trend))) + o.sabablar.map { s ->
                     NQator(s.nom, listOfNotNull(if (s.smeta != null) t("smetada") + " " + t.pul(s.smeta) + " · " + t("haqiqatda") + " " + t.pul(s.haqiqiy) else null, s.izoh).joinToString(" · ").ifEmpty { null }, t.pul(s.summa), s.amal.yol, NTon.XAVF)
                 } + o.tejam.map { s -> NQator(s.nom, t("smetadan kam"), t.pul(s.summa), s.amal.yol, NTon.OK) },
                 amal = o.amal,

@@ -15,8 +15,8 @@ import uz.anncorp.qurai.ui.kompaniya.str
 
 /*
  * Quality and geodesy of the site (api/t2-sifat.ts, lib/quruvchi/sifat.ts): the incoming-material inspection journal with quarantine,
- * executive schemes and geodetic documents. The device writes only the inspection record and its closing; schemes and geodetic sheets
- * (point tables) stay on the site. Unknown is null, never 0; a broken row is dropped and counted.
+ * executive schemes and geodetic documents. The device writes the inspection record, its closing and a basic scheme record linked to an act
+ * (AosrSxema.kt); deviation tables and geodetic point sheets stay on the site. Unknown is null, never 0; a broken row is dropped and counted.
  */
 
 data class NazoratYozuv(
@@ -164,6 +164,9 @@ private fun yozuvId(b: JsonObject): Long? = (b["natija"].obj() ?: b)["id"].lng()
 
 suspend fun AosrApi.nazoratYoz(o: Long, harakatId: Long, f: NazoratForma, opId: String): KOut<Long> =
     call("/api/sb-yoz", "POST", SifatWire.yoz(kompaniyaId, o, harakatId, f, opId), ::yozuvId)
+
+suspend fun AosrApi.sxemaYoz(body: JsonObject): KOut<Long> =
+    call("/api/sb-yoz", "POST", body, ::yozuvId)
 
 suspend fun AosrApi.nazoratYop(nazoratId: Long, amal: String, sabab: String, opId: String): KOut<Long> =
     call("/api/sb-yoz", "POST", SifatWire.yop(kompaniyaId, nazoratId, amal, sabab, opId), ::yozuvId)

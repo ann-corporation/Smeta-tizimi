@@ -59,7 +59,10 @@ fun MaydonScreen(c: Ctx) {
                 MTab.Bugun -> Bugun(c, o.id, kalit)
                 MTab.Brigada -> Brigada(c, o.id, kalit)
                 MTab.Ijro -> Ijro(c, o.id, kalit)
-                MTab.Hisobot -> uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(c.sv.api, c.place.companyId, o.id, nazoratTil(), nazoratVeb(c), tick = c.tick * 1000 + bump)
+                MTab.Hisobot -> {
+                    KunlikYozuvOyna(c, o.id) { bump++ }
+                    uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(c.sv.api, c.place.companyId, o.id, nazoratTil(), nazoratVeb(c), tick = c.tick * 1000 + bump)
+                }
             }
         }
     }
