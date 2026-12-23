@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { FmtN } from '../lib/format';
 import { tnOchiqLot, tnOchiqRoyxat, type OchiqLot, type OchiqLotRoyxat } from '../api/t2-tender-ochiq';
 
@@ -88,5 +89,5 @@ function Lot({ id }: { id: number }) {
 export default function TenderOchiq() {
   const { lotId } = useParams();
   const n = Number(lotId);
-  return <main className="min-h-screen bg-bg text-text"><Sarlavha />{Number.isSafeInteger(n) && n > 0 ? <Lot id={n} /> : <Royxat />}</main>;
+  return <main className="min-h-screen bg-bg text-text"><Sarlavha />{Number.isSafeInteger(n) && n > 0 ? <Lot id={n} /> : <Royxat />}<QuraiBelgisi manba="ulashish" /></main>;
 }

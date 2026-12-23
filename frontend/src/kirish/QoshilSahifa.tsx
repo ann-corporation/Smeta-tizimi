@@ -8,6 +8,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Link2, Loader2 } from 'lucide-react';
 import { ishJoyiXato, qoshil } from '../api/t2-ish-joyi';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 
 import { QOSHIL_KALIT as KALIT, kodniTozala as tozala, kutilayotganTaklifKodi } from './kutilayotgan-kod';
 export { kutilayotganTaklifKodi };
@@ -49,7 +50,7 @@ export default function QoshilSahifa() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+    <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-4">
       <div className="karta w-full max-w-md space-y-3 p-6 text-center">
         <Link2 className="mx-auto text-accent" size={28} />
         <h1 className="text-lg font-semibold text-text">{t('Ish joyiga taklif')}</h1>
@@ -66,6 +67,7 @@ export default function QoshilSahifa() {
         </>}
         {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-danger' : 'text-sm text-ok'}>{xabar}</p>}
       </div>
+      <QuraiBelgisi manba="taklif" />
     </div>
   );
 }

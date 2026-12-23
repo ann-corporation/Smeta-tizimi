@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import type { Birlik } from '../api/t2-sotuv';
 import { HOLAT_NUQTA, HOLAT_RANG } from '../lib/sotuv/shaxmatka-korinish';
 import {
@@ -186,6 +187,7 @@ function Sahifa({ snap }: { snap: OchiqSnapshot }) {
       )}
 
       <p className="px-4 pt-6 text-[12px] text-text-mute">{t('Narxlar va holat o‘zgarishi mumkin. Aniq shartlar shartnomada belgilanadi.')}</p>
+      <QuraiBelgisi manba="ulashish" />
 
       <nav aria-label={t('Bog‘lanish uchun')} className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-border bg-surface p-3">
         <button type="button" onClick={() => setUmumiy(true)} className={`${katta} flex-1 bg-accent text-white`}>{t('So‘rov qoldirish')}</button>

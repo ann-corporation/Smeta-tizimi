@@ -4,11 +4,12 @@
  * Manba — tayyor .xlsx (`f2Hujjat` / `forma3Hujjat` natijasi) dan `hujjatKorinishi` (saytdagi ko'rinish modeli): ya'ni PDF
  * har doim Excel faylning AYNAN o'zidan chiqadi (bir xil sonlar, bir xil formatlash, yashirin «Тип» ustuni yo'q, BL/MAT/OB qalin,
  * RS kursiv, birlashgan kataklar, qatorlarning katta harfi — hammasi Excel yozuvchisidan). Ikkinchi shablon YO'Q.
- * Kutubxona: jsPDF + autotable (sof JS, Cloudflare Worker va brauzerda ishlaydi); shrift: LiberationSans (kirill).
+ * Kutubxona: jsPDF + autotable (sof JS, Cloudflare Worker va brauzerda ishlaydi); shrift: QURAI Sans = Liberation Sans 2.1.5 kichraytirmasi (kirill; jsPDF dagi ichki nomi eskicha).
  * Sahifa: A4; keng jadval — albom, tor — kitob; jadval sarlavhasi har sahifada takrorlanadi; pastda fayl nomi va «N / M».
  */
 import type { KorinishVaraq, KorinishQator } from '../hujjat-yozuvchi/korinish';
 import { BREND_HUJJAT_MATN } from '../brend';
+import { belgiHavola } from '../brend-belgi';
 import { qrPng } from '../imzo/qr';
 import { BREND_LOGO_PNG_B64 } from './brend-logo.generated';
 import { SHRIFT_BOLD, SHRIFT_BOLDITALIC, SHRIFT_ITALIC, SHRIFT_NORMAL } from './shriftlar.generated';
@@ -108,6 +109,8 @@ export async function korinishdanPdf(varaqlar: readonly KorinishVaraq[], o: PdfO
     doc.setFont(SHRIFT, 'normal'); doc.setFontSize(7); doc.setTextColor(90);
     doc.addImage(logoUrl, 'PNG', MARGIN, H - 9.2, 4.6, 4.6);
     doc.text(BREND_HUJJAT_MATN, MARGIN + 6, H - 6.2, { maxWidth: W - 2 * MARGIN - 45 });
+    // Ko'rinmas havola (logo va yozuv ustida): elektron nusxani olgan odam bir bosishda saytga o'tadi. Maket va sahifa soni o'zgarmaydi.
+    doc.link(MARGIN, H - 9.4, 6 + doc.getTextWidth(BREND_HUJJAT_MATN), 4.8, { url: belgiHavola('hujjat') });
     doc.text(o.faylNomi.replace(/\.xlsx$/i, '') + (o.kod ? ` · ${o.kod}` : ''), MARGIN + 6, H - 3.4, { maxWidth: W - 2 * MARGIN - 45 });
     doc.text(`${i} / ${n}`, W - MARGIN - 13, H - 5, { align: 'right' });
     if (qr) doc.addImage(qr, 'PNG', W - MARGIN - 11, H - 15.5, 11, 11);
