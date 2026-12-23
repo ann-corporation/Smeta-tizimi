@@ -344,6 +344,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
             uz.anncorp.smeta.feature.xodim.XodimScreen(onBack = { nav.popBackStack() }, boshla = e.arguments?.getString("tab") ?: "xodim")
         }
         composable("haydovchi") { uz.anncorp.smeta.feature.haydovchi.HaydovchiScreen(onBack = { nav.popBackStack() }) }
+        composable("logistika") { uz.anncorp.smeta.feature.logistika.LogistikaScreen(onBack = { nav.popBackStack() }, onReyslarim = { nav.navigate("haydovchi") }) }
         composable("hse") { uz.anncorp.smeta.feature.hse.HseScreen(onBack = { nav.popBackStack() }) }
         composable("maydon?tab={tab}", listOf(navArgument("tab") { type = NavType.StringType; defaultValue = "bugun" })) { uz.anncorp.smeta.feature.maydon.MaydonScreen(onBack = { nav.popBackStack() }, onNaryad = { nav.navigate(NARYAD) }) }
         composable(QABUL) { uz.anncorp.smeta.feature.qabul.QabulScreen(onBack = { nav.popBackStack() }, onPhoto = { nav.navigate("photo/$it") }) }

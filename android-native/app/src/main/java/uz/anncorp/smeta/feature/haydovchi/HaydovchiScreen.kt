@@ -67,6 +67,39 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import uz.anncorp.qurai.ui.logistika.BekatRoyxati
+import uz.anncorp.qurai.ui.logistika.KattaTugma
+import uz.anncorp.qurai.ui.logistika.ManzilBlok
+import uz.anncorp.qurai.ui.logistika.NavigatorTugma
+import uz.anncorp.qurai.ui.logistika.QadamYoli
+import uz.anncorp.qurai.ui.logistika.RuxsatKarta
+import uz.anncorp.qurai.ui.logistika.YuborilmadiBlok
+import uz.anncorp.smeta.feature.logistika.Bekat
+import uz.anncorp.smeta.feature.logistika.HaydovchiAmal
+import uz.anncorp.qurai.ui.logistika.DaromadBlok
+import uz.anncorp.qurai.ui.logistika.LiniyaKarta
+import uz.anncorp.qurai.ui.logistika.TaklifKarta
+import uz.anncorp.smeta.feature.logistika.Taklif
+import uz.anncorp.smeta.feature.logistika.bajarildi
+import uz.anncorp.smeta.feature.logistika.daromad
+import uz.anncorp.smeta.feature.logistika.holatBody
+import uz.anncorp.smeta.feature.logistika.navbatJavobBody
+import uz.anncorp.smeta.feature.logistika.parseOnlayn
+import uz.anncorp.smeta.feature.logistika.parseTakliflar
+import uz.anncorp.smeta.feature.logistika.takliflarBody
+import uz.anncorp.smeta.feature.logistika.bekatBelgiBody
+import uz.anncorp.smeta.feature.logistika.bekatOlBody
+import uz.anncorp.smeta.feature.logistika.bekatOperationId
+import uz.anncorp.smeta.feature.logistika.haydovchiAmal
+import uz.anncorp.smeta.feature.logistika.haydovchiTugmaMatni
+import uz.anncorp.smeta.feature.logistika.joyMasofasi
+import uz.anncorp.smeta.feature.logistika.joyXabari
+import uz.anncorp.smeta.feature.logistika.keyingiManzil
+import uz.anncorp.smeta.feature.logistika.korinadiganBekatlar
+import uz.anncorp.smeta.feature.logistika.navigatorHavolalar
+import uz.anncorp.smeta.feature.logistika.parseBekatlar
+import uz.anncorp.smeta.feature.logistika.qadamJoyBody
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -114,6 +147,14 @@ data class HaydovchiUi(
     val yuklanmoqda: Long? = null, val dalilXato: Map<Long, String> = emptyMap(),
     /** Server step times and photo counts of the active trips; empty when the server does not give them. */
     val yakun: Map<Long, YtYakun> = emptyMap(),
+    /** Unloading stops per load id; empty when the server does not give them. */
+    val bekatlar: Map<Long, List<Bekat>> = emptyMap(),
+    /** Trip whose position is being read for a stop button. */
+    val joylashmoqda: Long? = null,
+    /** After a step: «confirmed at the place» / «N km away». */
+    val joyXabar: Pair<String, String?>? = null,
+    /** «On the line» as the server says; null = unknown (no switch). Offers of the dispatch queue while online. */
+    val onlayn: Boolean? = null, val takliflar: List<Taklif> = emptyList(), val liniyaBand: Boolean = false, val liniyaXato: String? = null,
 ) {
     /** Linked in this session, or already on the server. */
     fun fotoBor(bronId: Long, tur: String): Boolean = dalil.containsKey(bronId to tur) || (yakun[bronId]?.fotoSoni?.get(tur) ?: 0) > 0
@@ -144,7 +185,8 @@ class HaydovchiViewModel @Inject constructor(
                 // No network: show what the phone saw last (marked offline); queued steps are overlaid from the outbox.
                 val cp = db.meta().get(KEY_PROFIL)?.let { parseProfil(json.parseToJsonElement(it)) }
                 val cr = db.meta().get(KEY_REYS)?.let { parseReys(json.parseToJsonElement(it)) }
-                st.value = st.value.copy(profil = cp, reyslar = cr, syncing = false, failed = cp == null || cr == null, offline = true)
+                val cb = db.meta().get(KEY_BEKAT)?.let { parseBekatlar(json.parseToJsonElement(it)) }
+                st.value = st.value.copy(profil = cp, reyslar = cr, bekatlar = cb.orEmpty().groupBy { it.yukId }, syncing = false, failed = cp == null || cr == null, offline = true)
                 return@launch
             }
             val pp = if (p.ok) parseProfil(p.body) else null
@@ -152,9 +194,55 @@ class HaydovchiViewModel @Inject constructor(
             if (pp == null || (pp.profil != null && rr == null)) { st.value = st.value.copy(syncing = false, failed = true, offline = false); return@launch }
             db.meta().put(MetaEntity(KEY_PROFIL, p.body.toString()))
             if (r.ok && rr != null) db.meta().put(MetaEntity(KEY_REYS, r.body.toString()))
-            st.value = st.value.copy(profil = pp, reyslar = rr ?: emptyList(), syncing = false, failed = false, offline = false)
+            st.value = st.value.copy(profil = pp, reyslar = rr ?: emptyList(), syncing = false, failed = false, offline = false, onlayn = parseOnlayn(p.body))
+            takliflarOl()
+            bekatOl(rr.orEmpty().filter { it.faol })
             yakunOl(rr.orEmpty().filter { it.faol }.take(3))
         }
+    }
+
+    /** Offers are read while online and without an active trip; no position is sent here. */
+    suspend fun takliflarOl() {
+        val s = st.value
+        if (s.onlayn != true || s.reyslar.orEmpty().any { it.faol }) { if (s.takliflar.isNotEmpty()) st.value = s.copy(takliflar = emptyList()); return }
+        val r = api.bff(YT_PATH, "POST", takliflarBody())
+        val l = if (r.ok) parseTakliflar(r.body) else null
+        st.value = st.value.copy(takliflar = l.orEmpty())
+    }
+
+    /** Online-only writes: the answer is shown at once, nothing is queued. */
+    internal fun liniya(joy: (suspend () -> Fix?)?) {
+        val yangi = st.value.onlayn != true
+        if (st.value.liniyaBand) return
+        st.value = st.value.copy(liniyaBand = true, liniyaXato = null)
+        viewModelScope.launch {
+            try {
+                val fix = if (yangi) joy?.invoke() else null
+                val r = yukNatijasi(api.bff(YT_PATH, "POST", holatBody(yangi, fix?.nuqta)))
+                if (r.ok && bajarildi(r.body)) { st.value = st.value.copy(onlayn = yangi); takliflarOl() }
+                else st.value = st.value.copy(liniyaXato = if (r.networkError) "NETWORK" else r.code ?: "XATO")
+            } finally { st.value = st.value.copy(liniyaBand = false) }
+        }
+    }
+
+    fun javob(yukId: Long, qabul: Boolean) {
+        if (st.value.liniyaBand) return
+        st.value = st.value.copy(liniyaBand = true, liniyaXato = null)
+        viewModelScope.launch {
+            try {
+                val r = yukNatijasi(api.bff(YT_PATH, "POST", navbatJavobBody(yukId, qabul)))
+                if (r.ok && bajarildi(r.body)) { st.value = st.value.copy(takliflar = st.value.takliflar.filter { it.yukId != yukId }); refresh() }
+                else st.value = st.value.copy(liniyaXato = if (r.networkError) "NETWORK" else r.code ?: "XATO")
+            } finally { st.value = st.value.copy(liniyaBand = false) }
+        }
+    }
+
+    private suspend fun bekatOl(faol: List<YtReys>) {
+        if (faol.isEmpty()) return
+        val r = api.bff(YT_PATH, "POST", bekatOlBody(faol.map { it.yukId }))
+        val list = (if (r.ok) parseBekatlar(r.body) else null) ?: return // older server: the card works without stops
+        db.meta().put(MetaEntity(KEY_BEKAT, r.body.toString()))
+        st.value = st.value.copy(bekatlar = list.groupBy { it.yukId })
     }
 
     private suspend fun yakunOl(reyslar: List<YtReys>) {
@@ -174,12 +262,39 @@ class HaydovchiViewModel @Inject constructor(
         }
     }
 
-    /** One press on the big button: validated by the pure rules first (order, duplicates, web-only delivery). */
-    fun qadam(reys: YtReys) {
+    /**
+     * One press on the big button: validated by the pure rules first (order, duplicates, web-only delivery). With consent ([joy] reads the
+     * position) the place of the press is sent once, only after the server has taken the step; offline it is simply not sent.
+     */
+    internal fun qadam(reys: YtReys, joy: (suspend () -> Fix?)?) {
         val (keyingi, rad) = qadamTekshir(reys, state.value.navbat)
         if (keyingi == null || rad != null) return
-        enqueue(qadamOperationId(reys.id, keyingi), qadamBody(reys.id, keyingi))
+        val id = qadamOperationId(reys.id, keyingi)
+        viewModelScope.launch {
+            st.value = st.value.copy(joyXabar = null)
+            outbox.enqueue(OutboxEntity(id, KIND_YT, qadamBody(reys.id, keyingi).toString(), 0L, "", 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
+            val fix = joy?.invoke()
+            runCatching { processor.drain() }
+            if (fix != null && keyingi != "yolda" && outbox.active.first().none { it.id == id }) {
+                val r = api.bff(YT_PATH, "POST", qadamJoyBody(reys.id, keyingi, fix.nuqta, fix.aniqlikM))
+                if (r.ok) joyMasofasi(r.body)?.let { st.value = st.value.copy(joyXabar = joyXabari(it)) }
+            }
+            refresh()
+        }
     }
+
+    /** «Arrived at the stop» / «unloaded»: queued like a step; the position (with consent) travels inside the same write. */
+    internal fun bekat(reys: YtReys, b: Bekat, belgi: String, joy: (suspend () -> Fix?)?) {
+        if (st.value.joylashmoqda != null) return
+        st.value = st.value.copy(joylashmoqda = reys.id, joyXabar = null)
+        viewModelScope.launch {
+            val fix = try { joy?.invoke() } finally { st.value = st.value.copy(joylashmoqda = null) }
+            enqueue(bekatOperationId(b.id, belgi), bekatBelgiBody(reys.id, b.id, belgi, fix?.nuqta))
+        }
+    }
+
+    /** Sends what still waits in the queue. */
+    fun yuborQayta() { viewModelScope.launch { runCatching { processor.drain() }; refresh() } }
 
     fun bekor(reys: YtReys, sabab: String) {
         if (!bekorMumkin(reys, state.value.navbat) || !bekorTekshir(sabab)) return
@@ -248,16 +363,12 @@ class HaydovchiViewModel @Inject constructor(
     fun qayta(id: String) { viewModelScope.launch { outbox.retry(id); runCatching { processor.drain() }; refresh() } }
     fun ochir(id: String) { viewModelScope.launch { outbox.delete(id); refresh() } }
 
-    private companion object { const val KEY_PROFIL = "yt_profil"; const val KEY_REYS = "yt_reys" }
+    private companion object { const val KEY_PROFIL = "yt_profil"; const val KEY_REYS = "yt_reys"; const val KEY_BEKAT = "yt_bekat" }
 }
 
-@Composable
-private fun qadamNomi(q: String): String = stringResource(when (q) {
-    "keldi" -> R.string.hd_s_keldi; "yuklandi" -> R.string.hd_s_yuklandi; "yolda" -> R.string.hd_s_yolda; "yetkazdi" -> R.string.hd_s_yetkazdi; else -> R.string.hd_s_bron
-})
-
-@Composable
-private fun tugmaMatni(q: String): String = stringResource(when (q) { "keldi" -> R.string.hd_step_keldi; "yuklandi" -> R.string.hd_step_yuklandi; else -> R.string.hd_step_yolda })
+/** The location consent, asked once: null = not asked yet. */
+private fun rozilikOl(c: android.content.Context): Boolean? = c.getSharedPreferences("yt", 0).let { if (it.contains("joy")) it.getBoolean("joy", false) else null }
+private fun rozilikSaqla(c: android.content.Context, v: Boolean) { c.getSharedPreferences("yt", 0).edit().putBoolean("joy", v).apply() }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -271,6 +382,13 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
     val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     val sarlavha = stringResource(R.string.mod_haydovchi)
     val openWeb: () -> Unit = { vebOch(QobiqIlova.biletYol("haydovchi"), sarlavha) }
+    var rozilik by remember { mutableStateOf(rozilikOl(ctx)) }
+    val qoyRozilik = { v: Boolean -> rozilikSaqla(ctx, v); rozilik = v }
+    val ruxsatSora = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> qoyRozilik(r.values.any { it }) }
+    val roziBoldi: () -> Unit = { if (joyRuxsatiBor(ctx)) qoyRozilik(true) else ruxsatSora.launch(JOY_RUXSATLARI) }
+    val joy: (suspend () -> Fix?)? = if (rozilik == true) ({ joriyJoy(ctx.applicationContext) }) else null
+    // While the screen is open and the driver is online, look for new offers (reads only, no position).
+    androidx.compose.runtime.LaunchedEffect(ui.onlayn) { while (ui.onlayn == true) { kotlinx.coroutines.delay(20_000); vm.takliflarOl() } }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.mod_haydovchi), onBack)
         val reyslar = ui.reyslar
@@ -282,10 +400,34 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
                 val today = bugungiReyslar(reyslar.orEmpty(), bugun)
                 PullToRefreshBox(isRefreshing = ui.syncing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ui.onlayn?.let { on -> if (today.none { it.faol }) item { LiniyaKarta(on, ui.liniyaBand, lang, { vm.liniya(joy) }) } }
+                        ui.liniyaXato?.let { kod -> item { Text(SiteI18n.t(ytXatoKaliti(kod), lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) } }
+                        items(ui.takliflar, key = { "t" + it.yukId }) { x -> TaklifKarta(x, lang, ui.liniyaBand, { vm.javob(x.yukId, true) }, { vm.javob(x.yukId, false) }) }
+                        item {
+                            val kun = LocalDate.parse(bugun)
+                            DaromadBlok(daromad(reyslar.orEmpty(), kun, kun), daromad(reyslar.orEmpty(), kun.minusDays(6), kun), lang)
+                        }
                         item { Text(stringResource(R.string.hd_today) + " (${today.size})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
                         if (ui.offline) item { Text(stringResource(R.string.err_network), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if (today.isEmpty()) item { Text(stringResource(R.string.hd_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        items(today, key = { it.id }) { r -> ReysCard(r, ui.navbat, ui, lang, vm, openWeb) }
+                        if (today.any { it.faol }) {
+                            if (rozilik == null) item { RuxsatKarta(lang, roziBoldi, { qoyRozilik(false) }) }
+                            if (rozilik == false) item { TextButton(onClick = roziBoldi, modifier = Modifier.heightIn(min = 48.dp)) { Text(SiteI18n.t("Joylashuv o‘chiq. Yoqish", lang)) } }
+                        }
+                        ui.joyXabar?.let { (m, km) -> item { Text(SiteI18n.t(m, lang).replace("{n}", km.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
+                        items(today, key = { it.id }) { r -> ReysCard(r, ui.navbat, ui, lang, vm, openWeb, joy) }
+                        // Earlier delivered trips the server listed (today's are above).
+                        val tarix = reyslar.orEmpty().filter { r -> r.mening && (r.holat == "yetkazildi" || r.holat == "yopildi") && today.none { it.id == r.id } }.take(20)
+                        if (tarix.isNotEmpty()) item { Text(SiteI18n.t("Reyslar tarixi", lang), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+                        items(tarix, key = { "h" + it.id }) { r ->
+                            WorkCard {
+                                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text((r.aNom ?: "—") + " → " + (r.bNom ?: "—"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(listOfNotNull(toshkentSana(r.yetkazildiVaqt), r.yuk, r.narx?.let { uz.anncorp.smeta.core.data.formatMoney(it) + " " + SiteI18n.t("so‘m", lang) }).joinToString(" · "),
+                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -294,27 +436,38 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
 }
 
 @Composable
-private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: Lang, vm: HaydovchiViewModel, openWeb: () -> Unit) {
+private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: Lang, vm: HaydovchiViewModel, openWeb: () -> Unit, joy: (suspend () -> Fix?)?) {
+    val ctx = LocalContext.current
     val own = navbat.filter { it.bronId == r.id }
     val joriy = korinadiganQadam(r, navbat)
     val (keyingi, rad) = qadamTekshir(r, navbat)
     var sabab by rememberSaveable(r.id) { mutableStateOf<String?>(null) }
+    var naviYoq by remember(r.id) { mutableStateOf(false) }
+    val kutilayotganBekat = own.filter { it.amal == "bekat_belgi" && it.yuborilmagan() }.mapNotNull { n -> n.bekatId?.let { id -> n.belgi?.let { id to it } } }
+    val bekatlar = korinadiganBekatlar(ui.bekatlar[r.yukId].orEmpty(), kutilayotganBekat)
+    val amal = if (rad == null || rad == QadamRad.SaytdaYakunlash) haydovchiAmal(joriy, keyingi, bekatlar) else null
     WorkCard {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(r.yuk, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 2)
-            Text((r.aNom ?: "—") + " → " + (r.bNom ?: "—"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             // Price as the server gave it (excl. VAT); unknown stays unknown, never 0.
             Text(r.narx?.let { stringResource(R.string.hd_price, uz.anncorp.smeta.core.data.formatMoney(it)) } ?: stringResource(R.string.hd_price_unknown), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.hd_step_now, qadamNomi(joriy)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            if (r.faol) {
+                QadamYoli(joriy, lang)
+                val manzil = keyingiManzil(joriy, r.aNom, r.a, r.bNom, r.b, bekatlar)
+                ManzilBlok(manzil, lang)
+                BekatRoyxati(bekatlar, lang)
+                // Hidden where there is nowhere to drive (same as the site) or the place has no point.
+                if (joriy != "keldi" && joriy != "yetkazdi" && manzil.yol.isNotEmpty()) NavigatorTugma(lang, { naviYoq = !navigatorOch(ctx, navigatorHavolalar(manzil.yol)) })
+                if (naviYoq) Text(SiteI18n.t("Telefonda xarita ilovasi topilmadi.", lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            } else {
+                Text((r.aNom ?: "—") + " → " + (r.bNom ?: "—"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            }
             ui.yakun[r.id]?.vaqtlar?.let { v ->
                 val qator = YT_VAQT_QADAMLARI.mapNotNull { k -> v[k]?.let { yakunVaqti(it) }?.let { SiteI18n.t(YT_VAQT_NOMI.getValue(k), lang) + " " + it } }
                 if (qator.isNotEmpty()) Text(qator.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!r.faol) Text(stringResource(R.string.hd_delivered), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            if (own.any { it.yuborilmagan() }) {
-                Text(stringResource(R.string.hd_unsent), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
-                Text(stringResource(R.string.hd_unsent_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (own.any { it.yuborilmagan() }) YuborilmadiBlok(lang, vm::yuborQayta)
             if (bekorKutilmoqda(r, navbat)) Text(stringResource(R.string.hd_cancelling), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
             own.filter { it.radEtilgan() }.forEach { n ->
                 Text(stringResource(R.string.hd_rejected, SiteI18n.t(ytXatoKaliti(n.xato), lang)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -331,13 +484,17 @@ private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: L
             if (band) Text(stringResource(R.string.hd_uploading), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // The server refuses `yuklandi` / `yolda` without a loading photo: offered here so the step is not rejected.
             if (yuklashFotoKerak(r, navbat)) FotoQator(r, "yuklash", R.string.hd_photo_load, ui, vm, band)
-            when {
-                keyingi != null && rad == null -> Button(onClick = { vm.qadam(r) }, modifier = Modifier.fillMaxWidth().heightIn(min = DRIVER_BUTTON)) { Text(tugmaMatni(keyingi), style = MaterialTheme.typography.titleMedium) }
-                rad == QadamRad.SaytdaYakunlash -> {
+            val joylashmoqda = ui.joylashmoqda == r.id
+            if (joylashmoqda) Text(SiteI18n.t("Joylashuv aniqlanmoqda…", lang), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            when (amal) {
+                is HaydovchiAmal.Qadam -> KattaTugma(SiteI18n.t(haydovchiTugmaMatni(amal), lang), { vm.qadam(r, joy) })
+                is HaydovchiAmal.BekatKeldi -> KattaTugma(SiteI18n.t(haydovchiTugmaMatni(amal), lang), { vm.bekat(r, amal.bekat, "keldi", joy) }, enabled = !joylashmoqda)
+                is HaydovchiAmal.BekatTushirdim -> KattaTugma(SiteI18n.t(haydovchiTugmaMatni(amal), lang), { vm.bekat(r, amal.bekat, "tushirildi", joy) }, enabled = !joylashmoqda)
+                HaydovchiAmal.Yetkazish -> {
                     YetkazishForma(r, navbat, ui, vm, band)
                     TextButton(onClick = openWeb, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hd_finish_web)) }
                 }
-                else -> Unit
+                null -> Unit
             }
             if (bekorMumkin(r, navbat)) {
                 Text(stringResource(R.string.hd_cancel_reason), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

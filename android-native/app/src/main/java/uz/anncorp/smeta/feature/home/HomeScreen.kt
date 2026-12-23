@@ -155,7 +155,11 @@ fun HomeScreen(
     /** BITTA ochish yo'li: Asboblar, qidiruv, «+», Kutilmoqda kartasi, Men va ro'yxat qatorlari — hammasi shu orqali (shared `QobiqNishon`). */
     fun och(n: QobiqNishon) {
         when (n) {
-            is QobiqNishon.Bolim -> qobiqTabOf(n.kod)?.let { qoy(qobiqBolimga(it)) } ?: if (n.kod == "kompaniya") onKompaniya() else Unit
+            is QobiqNishon.Bolim -> qobiqTabOf(n.kod)?.let { qoy(qobiqBolimga(it)) } ?: when (n.kod) {
+                "kompaniya" -> onKompaniya()
+                "logistika" -> onRoute("logistika")
+                else -> Unit
+            }
             is QobiqNishon.Modul -> {
                 val yol = n.obyektId?.let { modulObyektYoli(n.kod, it) }
                 if (yol != null) onRoute(yol) else korinish.visible.firstOrNull { it.code == n.kod }?.let(::ochModul)

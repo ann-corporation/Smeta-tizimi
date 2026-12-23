@@ -69,6 +69,10 @@ fun ProfileScreen(
         }
         QDivider()
         kompaniya.forEach { b -> QMenQatorUi(QMenQator(b.kod, SiteI18n.t(b.nom, til), state.selected?.nom, QIcons.byName[b.belgi] ?: QIcons.Building2)) { onOch(QobiqNishon.Bolim(b.kod)) } }
+        // Sections that are not on the phone's bottom bar and are not a settings layer (Logistika): reached from here.
+        uz.anncorp.smeta.core.qobiq.QobiqNav.menOrqali(state.selected).filter { s -> kompaniya.none { it.kod == s.kod } && s.kod == "logistika" }.forEach { b ->
+            QMenQatorUi(QMenQator(b.kod, SiteI18n.t(b.nom, til), null, QIcons.byName[b.belgi] ?: QIcons.Truck)) { onOch(QobiqNishon.Bolim(b.kod)) }
+        }
         if (kabinet != null) QMenQatorUi(QMenQator("kabinet", stringResource(R.string.ws_cabinet_switch), kabinet, QIcons.Users), onClick = onKabinet)
         bolimlar.forEach { b ->
             QMenQatorUi(QMenQator(b.kod, SiteI18n.t(b.nom, til), b.izoh?.let { SiteI18n.t(it, til) }, menBelgi(b.kod))) { onOch(QobiqNishon.Sozlama("men", b.kod)) }

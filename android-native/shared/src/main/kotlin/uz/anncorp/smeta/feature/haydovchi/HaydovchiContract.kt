@@ -125,6 +125,8 @@ fun parseProfil(body: JsonElement?): YtProfilJavob? {
 data class YtReys(
     val id: Long, val yukId: Long, val holat: String, val qadam: String, val narx: Double?, val yuk: String, val aNom: String?, val bNom: String?,
     val yetkazildiVaqt: String?, val mening: Boolean,
+    /** Loading / unloading points: only for the navigator, never shown. */
+    val a: uz.anncorp.smeta.feature.logistika.Nuqta? = null, val b: uz.anncorp.smeta.feature.logistika.Nuqta? = null,
 ) {
     /** Active trip of this driver: booked or on the road, and it is his own. */
     val faol: Boolean get() = mening && (holat == "bron" || holat == "yolda")
@@ -140,6 +142,7 @@ fun parseReys(body: JsonElement?): List<YtReys>? {
             o["id"].num()?.toLong() ?: return@mapNotNull null, o["yuk_id"].num()?.toLong() ?: 0L, o["holat"].str().orEmpty(), o["qadam"].str() ?: "bron",
             o["narx_qqs_siz"].num(), o["yuk"].str().orEmpty(), o["a_nom"].str(), o["b_nom"].str(), o["yetkazildi_vaqt"].str(),
             (o["mening"] as? JsonPrimitive)?.booleanOrNull == true,
+            uz.anncorp.smeta.feature.logistika.nuqta(o["a_lat"].num(), o["a_lng"].num()), uz.anncorp.smeta.feature.logistika.nuqta(o["b_lat"].num(), o["b_lng"].num()),
         )
     }
 }
@@ -155,14 +158,18 @@ fun bugungiReyslar(reyslar: List<YtReys>, bugun: String): List<YtReys> {
 }
 
 /** One queued driver write as the screen sees it (from an outbox row of kind [KIND_YT]). */
-data class YtNavbat(val id: String, val amal: String, val bronId: Long, val qadam: String?, val holat: String, val xato: String?)
+data class YtNavbat(
+    val id: String, val amal: String, val bronId: Long, val qadam: String?, val holat: String, val xato: String?,
+    /** `bekat_belgi` writes: which stop and what was pressed. */
+    val bekatId: Long? = null, val belgi: String? = null,
+)
 
 /** Outbox row -> [YtNavbat]; null for foreign or unreadable rows. [holat] is an [OutboxState] value. */
 fun navbatdan(id: String, kind: String, payloadJson: String, holat: String, lastError: String?): YtNavbat? {
     if (!isYukKind(kind)) return null
     val o = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(payloadJson).obj() }.getOrNull() ?: return null
     val d = o["data"].obj() ?: return null
-    return YtNavbat(id, o["amal"].str().orEmpty(), d["bron_id"].num()?.toLong() ?: return null, d["qadam"].str(), holat, lastError)
+    return YtNavbat(id, o["amal"].str().orEmpty(), d["bron_id"].num()?.toLong() ?: return null, d["qadam"].str(), holat, lastError, d["bekat_id"].num()?.toLong(), d["belgi"].str())
 }
 
 /** Undelivered = still to be sent (queued or paused for login). A rejected write is NOT pending: it needs the driver's decision. */

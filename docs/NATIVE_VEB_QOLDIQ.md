@@ -27,7 +27,7 @@ Ishlatilish chastotasi o'lchanmagan, rollarning kundalik ishiga qarab baholangan
 | 7 | Nakopitelniy va F-3 (sayt sahifasi) | Asboblar → F-3 | F-3 yozuvi saytda; ko'rish «Moliya» va «Nakopitelniy» ekranlarida bor | yozuv yo'li uchun step-up |
 | 8 | Ta'minot nazorati | Asboblar, Nazorat | narx tarixi hisoboti faqat saytda | shlyuzda yo'l ochish va umumiy Nazorat chizuvchisi |
 | 9 | Solishtiruv, Kontragentlar | Asboblar | ro'yxat API bor, ilova ekrani yo'q | umumiy ro'yxat ekrani |
-| 10 | Yuk birjasi | Asboblar → Transport | haydovchi qismi o'z ekranida, buyurtma e'loni saytda | birja ekrani |
+| 10 | Logistika (yuk birjasi) | Logistika bo'limi, Asboblar → Transport | haydovchi reysi (liniyaga chiqish, taklifni qabul/rad, tarix), «Yuk buyurtma» va logist doskasi ilovada; xarita, takliflarni qabul qilish va manzillar daftarini tahrirlash saytda; `/api/logistika` qurilmaga ochilmagan (egasi qarori) | shlyuzga o'qish amallari, keyin xarita |
 | 11 | Subpudrat, tender, kabinetlardagi «saytda» tugmalari | Kabinetlar | smeta daraxtidan tanlash, Excel bayonnoma | daraxt tanlagich |
 | 12 | Kompaniya sozlamalarining bir qismi | Kompaniya | kam ishlatiladigan bo'limlar (`QobiqKompaniya.Yol.VEB`) | talabga qarab |
 | 13 | Maxfiylik, Token bo'limlari | Android → Men | Windows'da o'z ekrani bor, Androidda yo'q | ui-common dagi ekranni ulash |
