@@ -13,6 +13,7 @@ import type { ShablonTuri } from '../../lib/hujjat-aylanish/toliqlik';
 import { MANBA_YORLIG, MAYDON, SHABLON_MAYDON, birMarta, sanaRu, xotiraOl, xotiraYoz, xotiragaYoziladi, type Kontekst, type Reja } from '../../lib/hujjat-aylanish/bir-marta';
 import { birMartaObyektlar, birMartaTozala, birMartaYukla } from '../../lib/hujjat-aylanish/bir-marta-yuklash';
 import { inp, tugma } from './tomon-yordam';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 export type BirMartaHolat = {
   faol: boolean;
@@ -150,7 +151,7 @@ export function BirMartaYuqori({ pf }: { pf: BirMartaHolat }) {
       {pf.obyektlar.length > 0 && (
         <label className="block text-xs text-text-dim md:max-w-md">{t('Obyekt')}
           <select className={`${inp} mt-1 block w-full`} value={pf.obyektId ?? ''} onChange={(e) => pf.tanlaObyekt(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('— obyektni tanlang —')}</option>{pf.obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>)}
+            <option value="">{t('— obyektni tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={pf.obyektlar} /></select></label>)}
       {pf.obyektId == null && <p className="text-xs text-text-dim" data-testid="bm-obyekt-yoq">{t('Obyektni tanlang: tomonlar, shartnoma va imzochilar shundan o‘zi to‘ladi.')}</p>}
       {pf.obyektId != null && yet.length > 0 && (
         <div className="rounded border border-border p-2 text-xs" role="status" data-testid="bm-yetishmaydi">

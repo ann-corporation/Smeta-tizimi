@@ -11,6 +11,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const RESURS_NOMI: Record<string, string> = { f2: 'F2 hujjatlari', lab_natija: 'Laboratoriya natijalari', obyekt_holat: 'Obyekt holati' };
 
@@ -53,7 +54,7 @@ export default function NazoratTayinlash({ kompaniyaId }: { kompaniyaId: number 
       <div className="flex flex-wrap gap-2 items-end mb-3">
         <label className="text-xs">{t('Obyekt')}
           <select className={inp} value={obyektId} onChange={(e) => setObyektId(e.target.value)} data-testid="nazorat-obyekt">
-            <option value="">—</option>{obyektlar.map((o) => <option key={o.obyekt_id} value={o.obyekt_id}>{o.obyekt_nom} · #{o.obyekt_id}</option>)}
+            <option value="">—</option><ObyektOptionlari yordamchi obyektlar={obyektlar.map((o) => ({ id: o.obyekt_id, nom: `${o.obyekt_nom} · #${o.obyekt_id}` }))} />
           </select></label>
         <label className="text-xs">{t('Autsorsing texnadzor kompaniyasi')}
           <select className={inp} value={aloqaId} onChange={(e) => setAloqaId(e.target.value)} data-testid="nazorat-aloqa">

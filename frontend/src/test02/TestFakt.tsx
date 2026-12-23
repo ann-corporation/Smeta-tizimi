@@ -7,6 +7,7 @@ import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../api/supabase';
 import { toast } from '../umumiy/ui/Toast';
 import { FmtN } from '../lib/format';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 
 export default function TestFakt() {
   const { joriy } = useKompaniya();
@@ -147,9 +148,7 @@ export default function TestFakt() {
             onChange={e => setTanlanganObyekt(Number(e.target.value))}
           >
             <option value="">-- Tanlang --</option>
-            {obyektlar.map(o => (
-              <option key={o.id} value={o.id}>{o.nom}</option>
-            ))}
+            <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </div>
         {activeTab === 'prorab' && (

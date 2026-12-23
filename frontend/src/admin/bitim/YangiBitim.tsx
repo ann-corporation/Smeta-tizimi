@@ -8,6 +8,7 @@ import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { bitimYoz, yangiOperatsiya } from '../../api/t2-bitim';
 import { QARSHI_YORLIQ, TUR_NOMI, type BitimTuri } from '../../lib/bitim/bitim';
 import { t } from '../../i18n/til';
+import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 const TURLAR: BitimTuri[] = ['yetkazib_berish', 'subpudrat', 'laboratoriya', 'pudrat', 'uk_topshirish'];
 
@@ -44,11 +45,11 @@ export function YangiBitim({ kompaniyaId, onYaratildi, onYopish }: { kompaniyaId
       <fieldset style={{ border: 0, padding: 0 }}>
         <legend>{t('Obyektlar')}</legend>
         {obyektlar.length === 0 && <small>{t('Obyekt yo‘q — keyin qo‘shiladi.')}</small>}
-        {obyektlar.map((o) => (
+        <GuruhliBandlar bandlar={obyektlar} obyektId={(o) => o.id} band={(o) => (
           <label key={o.id} style={{ display: 'block' }}>
             <input type="checkbox" checked={tanlangan.includes(o.id)} onChange={(e) => setTanlangan((a) => (e.target.checked ? [...a, o.id] : a.filter((x) => x !== o.id)))} /> {o.nom}
           </label>
-        ))}
+        )} />
       </fieldset>
       <label>{t('Qarshi tomonni chaqirish')}{' '}
         <select value={usul} onChange={(e) => setUsul(e.target.value as 'havola' | 'telegram')}>

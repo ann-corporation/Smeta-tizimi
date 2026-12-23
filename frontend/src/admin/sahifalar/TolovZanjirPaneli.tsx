@@ -17,6 +17,7 @@ import {
 import type { SummaPaket } from '../../lib/summa-paket';
 import type { SubAktQisqa, SubTopshiriq } from '../../api/t2-sub';
 import type { TolovXabari } from '../../api/t2-tomon';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const yorliq = 'text-[11px] font-medium uppercase tracking-wide text-text-mute';
 
@@ -128,7 +129,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
       <div className="mt-2 flex flex-wrap gap-2">
         <select aria-label={t('Obyekt kesimi')} className={kirit} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">{t('Hamma obyektlar')}</option>
-          {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+          <ObyektOptionlari yordamchi obyektlar={obyektlar} />
         </select>
         <select aria-label={t('Shartnoma kesimi')} className={kirit} value={shartnomaId ?? ''} onChange={(e) => setShartnomaId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">{t('Hamma shartnomalar')}</option>

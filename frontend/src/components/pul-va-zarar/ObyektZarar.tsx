@@ -8,6 +8,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePulZarar } from '../../api/t2-pul-va-zarar';
 import { zararHisobla, type ObyektNatija, type Trend, type ZararNatija } from '../../lib/pul-va-zarar/zarar';
 import { KorinishHolati } from './Holat';
+import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 const RANG = { zarar: 'var(--danger)', foyda: 'var(--ok)', nomalum: 'var(--border)' } as const;
 const Pul = ({ v }: { v: number | null }) => (v == null ? <>—</> : <>{v > 0 ? '+' : v < 0 ? '−' : ''}<FmtN val={Math.abs(v)} /></>);
@@ -74,7 +75,7 @@ export function ZararTanasi({ n, boshlanmagan = 0, sana }: { n: ZararNatija; bos
           <h2 className="text-[20px] font-bold leading-snug md:text-[24px]">{n.bosh}</h2>
           {n.ikkinchi && <p className="text-[14px]">{n.ikkinchi}</p>}
         </section>
-        <ul className="grid gap-3">{n.obyektlar.map((o, i) => <ObyektKarta key={o.id} o={o} ochiqBosh={i === 0 && o.holat === 'zarar'} />)}</ul>
+        <ul className="grid gap-3"><GuruhliBandlar as="li" bandlar={n.obyektlar} obyektId={(o) => o.id} band={(o) => <ObyektKarta key={o.id} o={o} ochiqBosh={o === n.obyektlar[0] && o.holat === 'zarar'} />} /></ul>
         <p className="mt-4 text-[11.5px] text-text-mute">{t('Natija = tasdiqlangan F-2 (ustamali) minus haqiqiy xarajat. Hamma summa QQS siz.')}
           {boshlanmagan > 0 ? ` ${t('{n} ta obyekt hali boshlanmagan.', { n: boshlanmagan })}` : ''}{sana ? ` ${t('Hisoblangan')}: ${sana}` : ''}</p>
       </div>

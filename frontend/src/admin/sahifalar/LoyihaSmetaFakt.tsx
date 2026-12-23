@@ -40,6 +40,7 @@ import { Bolim } from '../zakazchik/tomon-ui';
 import { TahrirFarqi } from './TahrirFarqi';
 import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const FARQ_NOMI: Record<FarqTuri, string> = {
   loyihada_bor_smetada_yoq: 'Loyihada bor — smetada yo‘q', smetada_bor_loyihada_yoq: 'Smetada bor — loyihada yo‘q', hajm_farqi: 'Hajm farqi',
@@ -290,7 +291,7 @@ export default function LoyihaSmetaFakt() {
     <Sahifa sarlavha="Loyiha ↔ Smeta ↔ Fakt" tavsif="Chizma jadvallarini o‘qiydi, smeta qatorlariga moslaydi va loyiha ≠ smeta ≠ fakt farqlarini pul ta’siri bilan ko‘rsatadi. Asl smeta o‘zgarmaydi.">
       <div className="space-y-3">
         <select aria-label={t('Obyekt')} className={inp} value={obyektId} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : '')}>
-          <option value="">{t('Obyektni tanlang')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select>
+          <option value="">{t('Obyektni tanlang')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select>
         {xato && <p className="text-sm text-danger">{xato}</p>}
         <details className="text-xs">
           <summary>{t('Varaq belgisi qoidasi (kompaniya nomlashi)')}</summary>

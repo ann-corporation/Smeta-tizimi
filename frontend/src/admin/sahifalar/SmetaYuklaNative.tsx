@@ -47,6 +47,7 @@ import { IshVarogiTopilmadi, JamiKorinish, MuammolarRoyxati, NatijaEkrani, Sanoq
 import { bosqichIndeksi, daraxtSanoq, muammolarRoyxati, qaytaYuklashMatni, type ExcelTizimXulosa, type Muammo, type YuklashSanoq } from './smeta-yuklash/xulosa';
 import { faylOqishXatosi, importXatoMatni, oldindanKorinish } from './smeta-yuklash/korinish';
 import { keshsizFormulalarniToldir, type ToldirNatija, type ToldirVaraq } from '../../lib/hujjat-tekshir/toldir';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 /** Yuklash ustasidan tashqi sahifaga (HolatNative) chiqish: tab almashtirish, fakt sahifasi, versiya sifatida saqlash. */
 export type YuklashYonaltirish = {
@@ -2201,7 +2202,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             sourceDocumentId.current = undefined; sourceOperationId.current = ''; importOperationId.current = '';
           }}>
           <option value="">Tanlang</option>
-          {objects.map(o => <option key={o.id} value={o.id}>{o.nom}{o.qator_soni ? ` (${o.qator_soni} qator bor)` : ' (bo‘sh)'}</option>)}
+          <ObyektOptionlari yordamchi obyektlar={objects} matn={(o) => `${o.nom}${o.qator_soni ? ` (${o.qator_soni} qator bor)` : ' (bo‘sh)'}`} />
         </select>
       </label>}
       {!natijaRejimi && hududTaklifi && (

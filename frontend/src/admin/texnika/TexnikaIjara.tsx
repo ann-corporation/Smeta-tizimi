@@ -18,6 +18,7 @@ import { t } from '../../i18n/til';
 import { hajmKorsat, pulKorsat } from '../subpudratchi/sub-ui';
 import { HujjatTugma } from '../hujjat-boshqa/HujjatTugma';
 import { esm7HujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 export default function TexnikaIjara() {
   const { joriy } = useKompaniya();
@@ -95,7 +96,7 @@ export default function TexnikaIjara() {
               <label className="flex flex-col gap-1 text-[13px]">{t('Obyekt')}
                 <select className="px-2 py-2" value={f.obyektId} onChange={(e) => setF({ ...f, obyektId: e.target.value })}>
                   <option value="">—</option>
-                  {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+                  <ObyektOptionlari yordamchi obyektlar={obyektlar} />
                 </select></label>
               <label className="flex flex-col gap-1 text-[13px]">{t('Texnika egasi')}
                 <select className="px-2 py-2" value={f.egasi} onChange={(e) => setF({ ...f, egasi: e.target.value })}>

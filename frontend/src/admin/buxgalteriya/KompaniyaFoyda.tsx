@@ -8,6 +8,8 @@ import {
 } from '../../lib/buxgalteriya/kompaniya-pnl';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, td, th, type Davr } from './yordamchi';
+import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
+import { yigindi2Qatiy } from '../../lib/hisob-yadro';
 
 function Nomalum({ n }: { n: number }) {
   return n > 0 ? <span className="ml-1 text-[11px] text-warn">{t('{n} ta obyektda noma‘lum', { n })}</span> : null;
@@ -108,7 +110,9 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
               </tr></thead>
               <tbody>
                 {p.obyektlar.length === 0 && <tr><td colSpan={7} className="px-2 py-4 text-center text-text-mute">{t('Obyekt yo‘q.')}</td></tr>}
-                {p.obyektlar.map((o) => (
+                <GuruhliTbody joy="kompaniya-foyda" ustun={7} qatorlar={p.obyektlar} obyektId={(o) => o.obyekt_id}
+                  yakun={(qs) => <tr className="border-t border-border font-semibold"><td className={td}>{t('Guruh jami')}</td>{(['daromad', 'boshqa_xarajat', 'mat_a', 'mat_b', 'foyda_A', 'foyda_B'] as const).map((k) => <td key={k} className={`${td} text-right`}><Son v={yigindi2Qatiy(qs.map((o) => o[k]))} /></td>)}</tr>}
+                  qator={(o) => (
                   <tr key={o.obyekt_id} className="border-t border-border/50">
                     <td className={td}><button type="button" className="underline" onClick={onObyektOch} title={t('Obyekt foydasini ochish')}>{o.nom ?? `#${o.obyekt_id}`}</button></td>
                     <td className={`${td} text-right`}><Son v={o.daromad} /></td>
@@ -120,7 +124,7 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
                     <td className={`${td} text-right`}><b className={pnlFoydaSinf(o.foyda_B)}><Son v={o.foyda_B} /></b>
                       {o.foyda_B == null && o.sabab_B?.length > 0 && <div className="text-[11px] text-text-mute">{o.sabab_B.map(pnlSababNom).join('; ')}</div>}</td>
                   </tr>
-                ))}
+                )} />
               </tbody>
               {p.obyektlar.length > 0 && (
                 <tfoot><tr className="border-t border-border font-semibold">

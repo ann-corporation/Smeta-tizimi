@@ -20,6 +20,7 @@ import { qidiruvdaBor } from '../../i18n/lotin-kirill';
 import { t } from '../../i18n/til';
 import { bushQator, ishdanQator, matnTakliflari, qoralamaOl, qoralamaYoz, xotiraOl, xotiraYoz, type DefektQator, type SmetaIsh, type Xotira } from '../../lib/hujjat-aylanish/defekt';
 import { inp, tugma } from './tomon-yordam';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 export type DefektKomissiya = { nom: string; lavozim: string; tashkilot: string };
 export type DefektHolat = { obyektId: number | null; qatorlar: DefektQator[]; komissiya: DefektKomissiya[] };
@@ -110,7 +111,7 @@ export function DefektKorinish({ obyektlar, holat, ozgar, ishlar, ishXato, xotir
       <div className="grid gap-2 md:grid-cols-4">
         <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}{holat.obyektId == null && <Yetmaydi />}
           <select className={`${inp} mt-1 block w-full`} value={holat.obyektId ?? ''} onChange={(e) => tanlaObyekt(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('— obyektni tanlang —')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>
+            <option value="">{t('— obyektni tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
         <Maydon nom="Manzil" k="manzil" q={q} ol={ol} manbalar={manbalar} />
         <Maydon nom="Shartnoma (raqam, sana)" k="shartnoma" q={q} ol={ol} manbalar={manbalar} />
         <Maydon nom="Buyurtmachi" k="zakazchik" q={q} ol={ol} manbalar={manbalar} />

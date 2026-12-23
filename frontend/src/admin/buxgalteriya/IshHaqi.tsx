@@ -9,6 +9,7 @@ import { buxIshHaqiHolatOl, buxIshHaqiHujjatBekor, buxIshHaqiHujjatYoz, buxIshHa
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { bugun, ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
+import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 const TUR_NOM: Record<IshHaqiTur, () => string> = {
   tolov: () => t('To‘lov'), avans: () => t('Avans'), zachet: () => t('Avans zachet'), ushlanma: () => t('Ushlab qolish'),
@@ -165,11 +166,11 @@ function TaqsimEditor({ kid, x, onYopish, onSaqlandi, onXato }: { kid: number; x
     <div className="fz-panel space-y-2" role="group" aria-label={t('Obyektlarga taqsimlash')}>
       <div className="text-[12.5px] font-semibold">{t('Taqsimlash')}: {x.ism ?? `#${x.kadr_id}`}</div>
       <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-        {obyektlar.map((o) => (
+        <GuruhliBandlar bandlar={obyektlar} obyektId={(o) => o.id} band={(o) => (
           <label key={o.id} className="flex items-center gap-2 text-[12.5px]"><span className="min-w-0 flex-1 truncate" title={o.nom}>{o.nom}</span>
             <input aria-label={`${o.nom}, %`} inputMode="decimal" className={`${kirit} w-20 text-right`} value={ulush[o.id] ?? ''} onChange={(e) => { setUlush({ ...ulush, [o.id]: e.target.value }); op.current = yangiOperationId(); }} />
           </label>
-        ))}
+        )} />
       </div>
       <p className={`text-[12px] ${jami > 100 ? 'text-danger' : 'text-text-mute'}`}>{t('Taqsimlangan')}: {jami} % · {t('taqsimlanmagan (kompaniya darajasi)')}: {Math.max(0, 100 - jami)} %</p>
       <div className="flex gap-1"><button type="button" className="fz-btn" disabled={jami > 100} onClick={() => void saqla()}>{t('Saqlash')}</button><button type="button" className="fz-btn" onClick={onYopish}>{t('Yopish')}</button></div>

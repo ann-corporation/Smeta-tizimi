@@ -25,6 +25,7 @@ import { birlikJami, davQoralamaOl, davQoralamaYoz, davalcheskiyQatorlari, daval
 import type { M29Kirish, M29Natija } from '../../lib/m29';
 import { Maydon, Yetmaydi, type Manba } from './DefektAkt';
 import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const bosh = (v: string | null | undefined) => !(v ?? '').trim();
 const MAX_TAKLIF = 60;
@@ -58,7 +59,7 @@ export function DavKorinish({ tur, obyektlar, obyektId, tanlaObyekt, davr, davrO
       <div className="grid gap-2 md:grid-cols-4">
         <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}{obyektId == null && <Yetmaydi />}
           <select className={`${inp} mt-1 block w-full`} value={obyektId ?? ''} onChange={(e) => tanlaObyekt(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('— obyektni tanlang —')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>
+            <option value="">{t('— obyektni tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
         <label className="text-xs text-text-dim">{t('Davr (shu oy oxirigacha, boshidan)')}{bosh(davr) && <Yetmaydi />}
           <input type="month" className={`${inp} mt-1 block w-full`} value={davr} onChange={(e) => davrOzgar(e.target.value)} /></label>
         <Maydon nom="Manzil" k="manzil" q={q} ol={ol} manbalar={manbalar} />

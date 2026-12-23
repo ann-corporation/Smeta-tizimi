@@ -1,0 +1,8 @@
+{
+  "Obyektga bog‘lash": { "ru": "Привязать к объекту", "en": "Link to object" },
+  "Bog‘lanmagan": { "ru": "Без привязки", "en": "Not linked" },
+  "Bu suhbatni bog‘lashga ruxsatingiz yo‘q.": { "ru": "У вас нет прав привязывать этот чат.", "en": "You are not allowed to link this chat." },
+  "Bog‘lab bo‘lmadi.": { "ru": "Не удалось привязать.", "en": "Could not link." },
+  "Bog‘lanishni olib tashlash": { "ru": "Убрать привязку", "en": "Remove link" },
+  "Guruh jami": { "ru": "Итого по группе", "en": "Group total" }
+}

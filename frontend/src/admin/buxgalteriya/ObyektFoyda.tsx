@@ -8,6 +8,7 @@ import { davrTogri, matHolatNom, matHolatSinf } from '../../lib/buxgalteriya/mat
 import { pnlFoydaSinf, pnlKatNom, pnlMatKat, pnlSababNom } from '../../lib/buxgalteriya/obyekt-pnl';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 type Obyekt = { id: number; nom: string };
 
@@ -64,7 +65,7 @@ export function ObyektFoyda({ kid, davr, versiya, onMatOch }: { kid: number; dav
           <label className="ml-auto flex items-center gap-1 text-[12px]">{t('Obyekt')}
             <select aria-label={t('Obyekt')} className={`${kirit} w-64`} value={obyekt ?? ''} onChange={(e) => tanla(e.target.value ? Number(e.target.value) : null)}>
               {obyektlar.length === 0 && <option value="">—</option>}
-              {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} />
             </select>
           </label>
         </div>

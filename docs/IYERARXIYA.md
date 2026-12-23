@@ -17,7 +17,7 @@ Egasi (23.12.2026): hamma joyda hamma narsa shu to'rt qavat bo'yicha ajralib ko'
 
 ### Yetishmayotgan bog'lanishlar
 
-- **Suhbat → obyekt/shartnoma: yo'q.** Suhbat yozuvida obyekt ustuni yo'q. Nomga qarab taxmin qilinmaydi; hozir ro'yxat «Kompaniya guruhlari» va «Shaxsiy yozishmalar»ga ajraladi. Bog'lanish qo'shilsa, `src/qobiq/suhbat-guruh.ts` ga obyekt guruhi qo'shiladi.
+- **Suhbat → loyiha/shartnoma/obyekt** — `t2_suhbat_bog` (`20270219150000`, qo'llanmagan), `/api/suhbat-bog`. Suhbat bittasiga bog'lanadi. Obyekt kontekstidan yaratilgan yangi suhbat o'zi bog'lanadi; eskilari «Bog'lanmagan»da, nomdan taxmin qilinmaydi. Bog'lash: 1:1 — ishtirokchi, guruh — egasi/admin; ikkalasida kompaniyada `object.read`. Funksiya yo'q bo'lsa ro'yxat eskicha.
 - **AOSR → shartnoma: yo'q** (`t2_aosr` faqat `obyekt_id`) — obyekt orqali topiladi.
 - **Ombor → obyekt:** ombor kompaniyaniki, harakatdagi obyekt ixtiyoriy; bo'shi «Obyektsiz» bo'lib ko'rinadi.
 
@@ -62,20 +62,26 @@ Funksiya bazada bo'lmasa, sayt va ilovalar eski o'qishlarda ishlayveradi (razdel
 
 Chizma reestri, zamena, AI agentlar, boshqaruv paneli, F-2 import/tarix/tayyorlash, fakt, foto lenta, grafik, holat, M-29, nakopitelniy, nakrutka, narx dalili/nazorati/narxlar, resurs vedomosti, smeta narxlash, murojaatlar. `/admin/obyektlar` — to'liq daraxt.
 
-### Keyingi qadam (hali tekis)
+### Ikkinchi to'lqin
 
-| Bo'lim | Ekranlar | Nima kerak |
-|---|---|---|
-| Rahbar | BossDashboard, PulTahlil, XarajatKiritish, FoydaZarar, RealFoydaPanel, ObyektZarar, MaterialFarqi | jadval guruhlari |
-| Moliya | Qarzdorlik, TolovZanjirPaneli, KompaniyaFoyda, ObyektFoyda, IshHaqi, F-3 | jadval guruhlari, tanlagich |
-| F-2 | F2Takrorlar, F2DavomRoyxat, F2Portfel jadvali, TestF2 | jadval guruhlari |
-| Fakt | FaktTiklash, LoyihaSmetaFakt, UstaBugun, TestFakt | tanlagich; razdel qavati |
-| Nazorat | NazoratUy, PtoQarzNazorat, RaqamNazorat, TekshiruvForma, HujjatNazoratPage | jadval guruhlari |
-| Ta'minot | TaminotNazorat, Xarid, TestZayavka, TestFaktura, TestNarxNazorati | tanlagich |
-| Zakazchik | BugunBolimi, DavalcheskiyAkt, DefektAkt, IshJurnali, NazoratTayinlash, TexnikaHujjat, ZakazchikKabinet | tanlagich |
-| Bitim, subpudrat, tender | Bitimlar, YangiBitim, SubpudratBoshqaruv, TenderOchiqBoshqaruv, TenderTahrir | shartnomadan boshlanadigan tanlov |
-| Kadr, laboratoriya, texnika | HrMehnat, HrPul, HrXodimlar, laboratoriya, TexnikaIjara | tanlagich |
-| Jarvis | `functions/_shared/jarvis` | javobda obyekt yo'li |
-| Android / Windows | obyektlar ro'yxati 3 qavatli; razdel qavati va suhbatlar ro'yxati ko'rsatilmagan | ekranda razdel |
+| Ekran | Endi |
+|---|---|
+| Suhbatlar ro'yxati, Bosh «Suhbatlar» | daraxt bo'yicha, «Obyektga bog‘lash» |
+| Flat `<option>` ro'yxatlari (~30 forma) | guruhli tanlov |
+| BossDashboard, KompaniyaFoyda, F2Portfel, F2DavomRoyxat, PtoQarzNazorat, TestZayavka | jadval guruh qatorlari (`GuruhliTbody`) |
+| UstaBugun, ObyektZarar, Xarid, IshHaqi, YangiBitim | guruhli bandlar (`GuruhliBandlar`) |
+| Jarvis «Qaysi obyekt?» | variantlar yo'li bilan |
+| Android zayavka va ombor tanlovlari | yo'l bo'yicha guruh |
+
+### Hali tekis
+
+| Ekran | Sabab / nima kerak |
+|---|---|
+| F-3 bog'lash (`F3Boglash`) | qatorda `obyekt_id` yo'q |
+| Qarzdorlik | qatorlar shartnoma — loyiha bo'yicha guruh kerak |
+| HrPul ichki F-2 jadvali, ObjectBinding, AmalMenyu | obyekt idsi yo'q yoki satr |
+| NazoratUy, TekshiruvJurnal, TaminotNazorat, MaterialFarqi, F2Takrorlar, ZakazchikKabinet, BugunBolimi | ro'yxat guruhlari |
+| Jarvis boshqa javoblari | obyekt yo'li |
+| Android boshqa ro'yxatlar, Windows tanlovlari | guruh; razdel qavati ekranda |
 
 Qoida: yangi ekran obyekt ro'yxatini o'zi chizmaydi — yuqoridagi to'rt komponentdan birini oladi. Obyekt shartnomasi yoki loyihasi bor bo'lsa, forma uni qayta so'ramaydi.

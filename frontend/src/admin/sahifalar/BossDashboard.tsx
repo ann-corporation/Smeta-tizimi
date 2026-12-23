@@ -40,6 +40,7 @@ import { ustamasizUchlik } from '../../lib/ustamali-summa';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import type { TafsilQism } from '../../lib/summa-tafsilot';
+import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
 
 type Dashboard = NonNullable<ReturnType<typeof useBossDashboard>['data']>;
 
@@ -249,7 +250,7 @@ function Obyektlar({ e, onAsos, ph }: { e: BossExecutive; onAsos: (objectId: num
             <th>{t('Obyekt')}</th><th className="fz-c-num">{t('Smeta qiymati (QQS bilan)')}</th><th className="fz-c-num">{t('Tasdiqlangan F2')}</th><th>{t('E’tibor talab qiladi')}</th>
           </tr></thead>
           <tbody>
-            {objects.map(o => <tr key={o.object_id}>
+            <GuruhliTbody joy="boss-obyektlar" ustun={4} qatorlar={objects} obyektId={o => o.object_id} qator={o => <tr key={o.object_id}>
               <td className="max-w-64">
                 <Link className="inline-flex items-center gap-2 font-medium hover:underline" to={objectUrl(o.object_id, o.project_id)}>{o.name}<ArrowUpRight size={14} aria-hidden="true" /></Link>
                 <p className="mt-1 text-[12px] text-text-dim">{o.project_name ?? t('Loyihaga biriktirilmagan')}</p>
@@ -263,7 +264,7 @@ function Obyektlar({ e, onAsos, ph }: { e: BossExecutive; onAsos: (objectId: num
                 <Link className="text-[10.5px] underline decoration-dotted underline-offset-4 hover:text-accent" to={objectUrl(o.object_id, o.project_id, 'f2-tarix')}>{t('F2 tarixi')}</Link>
               </td>
               <td><ObyektBelgilari o={o} /></td>
-            </tr>)}
+            </tr>} />
           </tbody>
         </table>
       </div>

@@ -13,6 +13,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { yozNatija, type Qayta } from './umumiy';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const SABAB_NOMI: Record<string, string> = { nuqson: 'Nuqsonli ish', kechikish: 'Kechikish', xavfsizlik: 'Xavfsizlik buzilishi', ragbat: 'Rag‘batlantirish', boshqa: 'Boshqa' };
 const HOLAT_NOMI: Record<string, string> = { qoralama: 'Tasdiq kutmoqda', tasdiqlangan: 'Tasdiqlangan', rad: 'Rad etilgan', bekor: 'Bekor' };
@@ -61,7 +62,7 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta }: { kid: number; oy: string
             <select className="input h-8 px-2 text-[13px]" value={f.sabab} onChange={(e) => setF({ ...f, sabab: e.target.value })}>
               {(f.tur === 'jarima' ? ['nuqson', 'kechikish', 'xavfsizlik', 'boshqa'] : ['ragbat', 'boshqa']).map((k) => <option key={k} value={k}>{t(SABAB_NOMI[k])}</option>)}</select></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Obyekt (ixtiyoriy)')}
-            <select className="input h-8 px-2 text-[13px]" value={f.obyekt} onChange={(e) => setF({ ...f, obyekt: e.target.value })}><option value="">{t('— yo‘q —')}</option>{d.obyektlar.map((ob) => <option key={ob.id} value={ob.id}>{ob.nom}</option>)}</select></label>
+            <select className="input h-8 px-2 text-[13px]" value={f.obyekt} onChange={(e) => setF({ ...f, obyekt: e.target.value })}><option value="">{t('— yo‘q —')}</option><ObyektOptionlari yordamchi obyektlar={d.obyektlar} /></select></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Miqdor usuli')}
             <select className="input h-8 px-2 text-[13px]" value={f.usul} onChange={(e) => setF({ ...f, usul: e.target.value === 'foiz' ? 'foiz' : 'summa' })}><option value="summa">{t('Summa (so‘m)')}</option><option value="foiz">{t('Bazadan foiz (%)')}</option></select></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{f.usul === 'summa' ? t('Summa (so‘m)') : t('Foiz (%)')}
