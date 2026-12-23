@@ -29,6 +29,7 @@ import { t } from '../../i18n/til';
 import { MARKAZ_MANBA, markazXulosa, narxOgish } from '../../lib/narx-korinish';
 import { ManbaChip, OgishMeter, QamrovChizigi } from '../../components/narx/NarxKorinish';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { NarxAnomaliyaPanel } from '../../components/narx/NarxAnomaliyaPanel';
 
 // Katalog importi (xlsx/pdf tahlili, ~475 KB) — lazy: Narxlar sahifasi usiz tez ochiladi.
 const KatalogManbaImport = lazy(() => import('./KatalogManbaImport'));
@@ -287,6 +288,7 @@ export default function NarxlarNative() {
       </button>}
     >
       <div className="flex flex-col gap-3">
+        {kompaniyaId && <NarxAnomaliyaPanel kompaniyaId={kompaniyaId} obyektId={obyektId} />}
         <section className="fz-panel" aria-label={t('Narx qayerdan olinadi')} data-testid="markaz-xulosa">
           <div className="fz-panel__h"><span>{t('Narx qayerdan olinadi (ustunlik: belgilangan → sana → smeta, eng kattasi)')}</span><span>{xulosa.jami > 0 ? t('{n} resurs', { n: xulosa.jami.toLocaleString('ru-RU') }) : t('hisoblanmadi — obyekt tanlang yoki resurslar yuklanmoqda')}</span></div>
           {xulosa.jami === 0 ? <p className="text-[12px] text-text-mute" data-testid="markaz-bosh">{t('Narx ko‘rsatkichi 0 emas, balki hisoblanmagan: obyekt tanlanmagan yoki resurs ro‘yxati bo‘sh.')}</p> : null}

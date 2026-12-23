@@ -260,7 +260,7 @@ function SpisaniyaKarta({ kompaniyaId, obyektNom, sp, h, rollar, band, bajar }: 
       <div className="flex flex-wrap items-center gap-2">
         <ClipboardCheck size={15} className="text-text-mute" />
         <span className="font-medium">{t('Spisaniya · {d} · {n} ta material', { d: sp.davr, n: sp.material_soni })}</span>
-        <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={h.obyekt_id} qur={() => spisaniyaAktiModeli(sp, { obyektNom })} />
+        <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={h.obyekt_id} qur={() => spisaniyaAktiModeli(sp, { obyektNom })} manba={{ jadval: 't2_m29_tasdiq', id: sp.id }} />
         <ol className="ml-auto flex gap-1 text-[11.5px]" aria-label={t('Bosqichlar')}>
           {BOSQICHLAR.map((nom, i) => (
             <li key={nom} className={`fz-stamp ${b < 0 ? 'fz-stamp--draft' : i < b ? 'fz-stamp--ok' : i === b ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{t(nom)}</li>

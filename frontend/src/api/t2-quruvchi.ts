@@ -12,6 +12,7 @@ import { grafikOl } from './t2-grafik-avto';
 import { sbZayavkalarOl, type ProcurementRequest } from './t2-zayavka';
 import { hrOyOl, hrXodimlarOl } from './t2-hr';
 import { sbAosrV2Ol, sbLabProtokollarOl } from './t2-ijro';
+import { haqiqiyAkt } from '../lib/aosr-hayot';
 import { sbAosrCoverageOl } from './t2-aosr';
 import { kamchiliklarKeshdan } from './t2-nuqson-royxat';
 import { hseRoyxatOl } from './t2-hse';
@@ -130,7 +131,7 @@ export async function bugunManbaOl(p: { kompaniyaId: number; obyektId: number; b
     ushla(() => grafikQatorlar(p.kompaniyaId, p.obyektId), 'Grafik o‘qilmadi'),
     ushla(() => zayavkalar(p.kompaniyaId, p.obyektId), 'Zayavka o‘qilmadi'),
     ushla(() => bugungiOdamlar(p.kompaniyaId, p.obyektId, p.bugun), 'Tabel o‘qilmadi'),
-    ushla(async () => { const r = await aosrlar(p.kompaniyaId, p.obyektId); return r.ok ? { ok: true as const, qatorlar: r.qatorlar.map((a) => ({ raqam: a.raqam, ish_nomi: a.ish_nomi, holat: a.holat, sana: a.sana })) } : r; }, 'АОСР o‘qilmadi'),
+    ushla(async () => { const r = await aosrlar(p.kompaniyaId, p.obyektId); return r.ok ? { ok: true as const, qatorlar: r.qatorlar.filter(haqiqiyAkt).map((a) => ({ raqam: a.raqam, ish_nomi: a.ish_nomi, holat: a.holat, sana: a.sana })) } : r; }, 'АОСР o‘qilmadi'),
     ushla(async () => { const r = await labProtokollar(p.kompaniyaId, p.obyektId); return r.ok ? { ok: true as const, qatorlar: r.qatorlar.map((l) => ({ raqam: l.raqam, natija: l.natija, sana: l.sana, konstruksiya: l.konstruksiya, holat: l.holat })) } : r; }, 'Laboratoriya o‘qilmadi'),
   ]);
   return { grafik, zayavka, odamlar, aosr, lab };
@@ -159,7 +160,7 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
     return {
       ok: true,
       qamrov: cov.qatorlar.filter(Boolean).map((c) => ({ qator_id: c.qator_id, kod: c.kod, nom: c.nom, birlik: c.birlik, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor, akt_holat: c.akt_holat ?? null })),
-      aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
+      aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, qoralama: x.holat !== 'bekor' && !haqiqiyAkt(x), materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
       aosrBog: bog.xarita,
       lab: l.ok ? l.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, natija: x.natija, holat: x.holat, aosr_ids: massiv(x.aosr_ids) ? x.aosr_ids : [], qator_ids: massiv(x.qator_ids) ? x.qator_ids : [] })) : [],
       labYoq: l.ok ? null : l.sabab,

@@ -43,7 +43,7 @@ export function narxQiymati(narx: number | null, nds: NdsTanlov): NarxQiymat | n
 }
 
 /* ───── Excel ───── */
-export type ExcelNarx = { qator: number; kod: string | null; nomi: string; birligi: string; sana: string | null; taminotchi: string | null; narx: number; hujjat: string | null };
+export type ExcelNarx = { qator: number; kod: string | null; nomi: string; birligi: string; sana: string | null; taminotchi: string | null; narx: number; hujjat: string | null; /** Faqat har kirim bo'yicha hisobotda (sana + hujjat + miqdor ustunlari). */ miqdor?: number | null };
 export type ExcelOqish = { qatorlar: ExcelNarx[]; xatolar: { qator: number; kod: 'NOM_YOQ' | 'BIRLIK_YOQ' | 'NARX_YOQ' | 'SANA_XATO' }[]; sarlavha: 'topildi' | 'topilmadi' };
 type Ustun = 'kod' | 'nomi' | 'birligi' | 'sana' | 'taminotchi' | 'narx' | 'summa' | 'miqdor' | 'hujjat';
 const SARLAVHA: readonly [Ustun, RegExp][] = [
@@ -90,8 +90,11 @@ export function excelNarxOqi(varaq: readonly (readonly unknown[])[]): ExcelOqish
     if (narx == null) { out.xatolar.push({ qator, kod: 'NARX_YOQ' }); return; }
     const sx = ol(r, 'sana'); const sana = sanaOl(sx);
     if (!sana && matn(sx)) { out.xatolar.push({ qator, kod: 'SANA_XATO' }); return; }
-    out.qatorlar.push({ qator, kod: matn(ol(r, 'kod')) || null, nomi, birligi, sana, taminotchi: matn(ol(r, 'taminotchi')) || null, narx, hujjat: matn(ol(r, 'hujjat')) || null });
+    out.qatorlar.push({ qator, kod: matn(ol(r, 'kod')) || null, nomi, birligi, sana, taminotchi: matn(ol(r, 'taminotchi')) || null, narx, hujjat: matn(ol(r, 'hujjat')) || null, ...(u.hujjat != null && u.sana != null && u.miqdor != null ? { miqdor: sonOl(ol(r, 'miqdor')) } : {}) });
   });
   return out;
 }
 
+/** 'kirim' — hisobot har kirim bo'yicha (sana, hujjat raqami, miqdor deyarli hamma qatorda); 'yigma' — material bo'yicha davr jamlanmasi. */
+export const hisobotShakli = (xs: readonly ExcelNarx[]): 'kirim' | 'yigma' =>
+  xs.length > 0 && xs.filter((x) => x.sana && x.hujjat && x.miqdor != null).length >= xs.length * 0.8 ? 'kirim' : 'yigma';

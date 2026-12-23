@@ -39,3 +39,7 @@ Synthetic PGlite запускает реальную migration и existing creat
 BEGIN…ROLLBACK; authority boundary — fixture. Bash workflow test — mocked curl,
 без сети. Эти тесты не доказывают live owner acceptance или реальный scheduled run.
 Generic Studio prior engines k=2 и другие M5 consumers этим не изменены; полный M0–M5 открыт.
+
+Hajm (`20270217120000`): creator chegarasiga sig'magan haftada eng kam urinishli signallar chiqariladi;
+soni `mazmun.tushirilgan_signallar`, tavsif va oxirgi dalil bandida ko'rsatiladi. Sig'sa natija o'zgarmaydi.
+Lug'at va `tool-registry.ts` tengligini `haftalik-lugat.test.ts` tekshiradi.

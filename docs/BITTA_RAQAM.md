@@ -43,7 +43,7 @@ select count(*), count(*) filter (where ap.nk <> public._t2_obyekt_nk_v1(:ob)->'
 
 **Yechim.** `obyekt_holat.jami` (smeta, F-2, fakt) endi yadrodan. Daraxt yig'indisi `daraxt_jami` nomi bilan, faqat solishtirish uchun qoladi.
 
-**Qolgani.** Ish varag'i pastki paneli (`IshVaraq.tsx`) va Fakt jurnali jami (`FaktJurnal.tsx`) F-2 ni hali obyektning bitta podvali bilan ko'rsatadi. Tuzatish: `SummaJuft` ga server paketi (`paket`) berilishi kerak — buning uchun obyekt paketini qaytaradigan server chaqiruvi zarur.
+**Tuzatildi (20270216100000, qo'llanishi kerak).** Ish varag'i pastki panelidagi F-2 va Fakt jurnalidagi «Obyekt F2 jami» qatori `t2_obyekt_f2_paket_v1` paketini ko'rsatadi (`ObyektF2Jami.tsx`). Server funksiyasi yo'q yoki paket ustamasizi ekrandagi qatorlar bilan mos kelmasa — avvalgi ko'rinish. **Qolgani:** bo'lim summalari (ikkala ekran) smeta ustamasida — paket faqat obyekt darajasida.
 
 **Kuzatuv (xato topilmadi).** `_t2_kesh_t2_akt_upd` akt boshqa obyektga ko'chsa faqat yangi obyektni belgilaydi; kodda aktni ko'chiradigan joy topilmadi. Yadro funksiyasi kodi o'zgarsa `t2_obyekt_kesh` o'zi eskirmaydi — bunday migratsiya keshni belgilashi shart.
 

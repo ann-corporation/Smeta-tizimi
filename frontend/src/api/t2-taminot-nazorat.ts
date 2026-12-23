@@ -149,7 +149,7 @@ export async function narxPaketYoz(k: number, manba: NarxManbai, qatorlar: reado
 /** 1C hisoboti asl holida narx manbasi (tur=faktura) bo'lib saqlanadi; kuzatuvlar shu manbaga ishora qiladi. Bir xil fayl — bir xil operation_id. */
 export async function fakturaSaqla(k: number, nom: string, qatorlar: readonly ExcelNarx[], nds: NdsTanlov): Promise<Natija<{ id: number }>> {
   const r = await narxManbaniYukla(k, { tur: 'faktura', nom: nom.slice(0, 200), nds_holati: nds === 'bilan' ? 'nds_bilan' : nds === 'siz' ? 'nds_siz' : 'nomalum' },
-    qatorlar.map((x) => ({ kod: x.kod, nom: x.nomi, birlik: x.birligi, narx: x.narx, izoh: [x.sana, x.taminotchi].filter(Boolean).join(' | ') || null })), await mazmunId([k, 'faktura', nds, qatorlar]));
+    qatorlar.map((x) => ({ kod: x.kod, nom: x.nomi, birlik: x.birligi, narx: x.narx, izoh: [x.sana, x.taminotchi].filter(Boolean).join(' | ') || null })), await mazmunId([k, 'faktura', nds, qatorlar.map((x) => ({ ...x, miqdor: undefined }))]));
   return r.ok && r.id ? { ok: true, d: { id: r.id } } : { ok: false, xato: r.error || NOTOGRI };
 }
 
@@ -223,3 +223,31 @@ export async function omborHuquqi(k: number): Promise<OmborHuquqi> {
 }
 /** Boshqacha yozilgan nom -> kirimdagi material kaliti (tasdiqlangan juftlar). */
 export const materialKalitOl = async (k: number) => sinonimXaritasi((await omborHuquqi(k)).lugat);
+
+/* ───── Tasdiqlangan nom juftlari (kirimdagi nom -> 1C dagi nom), kompaniya bo'yicha ───── */
+export type NomJuft = { kirim_nom: string; kirim_birlik: string; manba_nom: string; manba_birlik: string };
+async function juftSorov(tana: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  try {
+    const x = await fetch('/api/ombor-buyruq', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tana) });
+    return await x.json() as Record<string, unknown> | null;
+  } catch { return null; }
+}
+const juftXato = (r: Record<string, unknown> | null): { ok: false; xato: string; code: string } => {
+  const code = String(r?.code ?? 'SERVER_JAVOB');
+  return { ok: false, code, xato: code === 'MIGRATSIYA_YOQ' ? 'Nom juftlarini saqlash serverda hali yoqilmagan.' : RAD.test(code) ? 'Narx kiritishga ruxsat yo‘q.' : NOTOGRI };
+};
+export async function narxJuftlari(k: number): Promise<Natija<NomJuft[]>> {
+  const r = await juftSorov({ amal: 'narx_juft_royxat', kompaniya_id: k });
+  return r?.ok === true && Array.isArray(r.juftlar) ? { ok: true, d: r.juftlar as NomJuft[] } : juftXato(r);
+}
+/** 500 tadan. Qayta yuborish xavfsiz: bir kirim nomiga bitta juft (oxirgi tasdiq qoladi). */
+export async function narxJuftYoz(k: number, juftlar: readonly NomJuft[]): Promise<Natija<number>> {
+  let n = 0;
+  for (let i = 0; i < juftlar.length; i += 500) {
+    const bolak = juftlar.slice(i, i + 500);
+    const r = await juftSorov({ amal: 'narx_juft_yoz', kompaniya_id: k, operation_id: await mazmunId([k, 'juft', bolak]), juftlar: bolak });
+    if (r?.ok !== true || typeof r.yozildi !== 'number') return juftXato(r);
+    n += r.yozildi;
+  }
+  return { ok: true, d: n };
+}

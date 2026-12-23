@@ -9,7 +9,8 @@
 import type { IjroXarita, SertifikatHolat, SxemaHolat } from './sifat';
 
 export type QamrovKirish = { qator_id: number; kod: string | null; nom: string | null; birlik: string | null; fakt_hajm: number; yashirin: boolean; akt_bor: boolean; akt_holat?: 'yangi' | 'tasdiqlangan' | 'qogoz' | null };
-export type AosrKirish = { id: number; raqam: string | null; holat: string; materiallar_soni: number | null };
+/** `qoralama` — avtomatik qoralama: akt deb sanalmaydi (server qamrovi uni «akt bor» desa ham). */
+export type AosrKirish = { id: number; raqam: string | null; holat: string; materiallar_soni: number | null; qoralama?: boolean };
 export type LabKirish = { id: number; raqam: string; natija: 'mos' | 'mos_emas' | 'kutilmoqda'; holat: 'faol' | 'bekor'; aosr_ids: number[]; qator_ids: number[] };
 
 export type AosrHolati = 'tasdiqlangan' | 'qogoz' | 'yangi' | 'yoq' | 'kerak_emas' | 'bor_holat_nomalum';
@@ -37,9 +38,13 @@ export type IjroToliqlik = {
 const DARAJA: Record<string, number> = { tasdiqlangan: 3, qogoz: 2, yangi: 1 };
 
 export function ijroToliqlik(p: { qamrov: readonly QamrovKirish[]; aosrlar: readonly AosrKirish[]; aosrBog: ReadonlyMap<number, readonly number[]>; lab: readonly LabKirish[]; xarita?: IjroXarita | null }): IjroToliqlik {
-  const aosr = new Map(p.aosrlar.filter((a) => a.holat !== 'bekor').map((a) => [a.id, a] as const));
+  const aosr = new Map(p.aosrlar.filter((a) => a.holat !== 'bekor' && !a.qoralama).map((a) => [a.id, a] as const));
   const qatorAosr = new Map<number, AosrKirish[]>();
   for (const [aid, qids] of p.aosrBog) { const a = aosr.get(aid); if (!a) continue; for (const q of qids) { const l = qatorAosr.get(q) ?? []; l.push(a); qatorAosr.set(q, l); } }
+  // Faqat qoralamaga bog'langan ish: server «akt bor» deydi, lekin haqiqiy akt yo'q.
+  const qoralamaId = new Set(p.aosrlar.filter((a) => a.qoralama).map((a) => a.id));
+  const faqatQoralama = new Set<number>();
+  for (const [aid, qids] of p.aosrBog) if (qoralamaId.has(aid)) for (const q of qids) if (!qatorAosr.has(q)) faqatQoralama.add(q);
   const qatorLab = new Map<number, Set<LabKirish>>();
   const qosh = (q: number, l: LabKirish) => { const s = qatorLab.get(q) ?? new Set<LabKirish>(); s.add(l); qatorLab.set(q, s); };
   for (const l of p.lab) {
@@ -52,7 +57,7 @@ export function ijroToliqlik(p: { qamrov: readonly QamrovKirish[]; aosrlar: read
     const al = qatorAosr.get(c.qator_id) ?? [];
     let holat: AosrHolati;
     if (al.length) holat = al.map((a) => a.holat).sort((a, b) => (DARAJA[b] ?? 0) - (DARAJA[a] ?? 0))[0] as AosrHolati;
-    else if (c.akt_bor) holat = (c.akt_holat ?? 'bor_holat_nomalum') as AosrHolati;
+    else if (c.akt_bor && !faqatQoralama.has(c.qator_id)) holat = (c.akt_holat ?? 'bor_holat_nomalum') as AosrHolati;
     else holat = c.yashirin ? 'yoq' : 'kerak_emas';
     if (!['tasdiqlangan', 'qogoz', 'yangi', 'yoq', 'kerak_emas', 'bor_holat_nomalum'].includes(holat)) holat = 'bor_holat_nomalum';
     const labs = [...(qatorLab.get(c.qator_id) ?? [])];

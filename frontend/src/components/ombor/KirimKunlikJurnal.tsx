@@ -36,11 +36,14 @@ const yozuvga = (r: KunlikHarakat): OmborHarakatYozuvi => ({
   qabul_turi: r.qabul_turi, izoh: r.izoh, narx: r.narx == null ? null : Number(r.narx),
 });
 
+/** Bitta hujjatga kiradigan harakatlar (SQL `_t2_nashr_manba_holat_v2` dagi guruh bilan bir xil). */
+const hujjatGuruhi = (row: KunlikHarakat, hammasi: readonly KunlikHarakat[]) => hammasi.filter((r) => faolmi(r) && r.operatsiya === row.operatsiya && bir(r.sana, row.sana)
+  && (row.operatsiya === 'prixod' ? bir(r.postavshik, row.postavshik) : bir(r.qabul_qiluvchi, row.qabul_qiluvchi) && bir(r.qabul_turi, row.qabul_turi)));
+
 /** Hodisaning o'z hujjati: kirim → М-4 (bir sana + yetkazuvchi); chiqim → М-11 (ishga) yoki М-15 (uchinchi shaxsga). Bekor/teskari yozuvga hujjat yo'q. */
 export function harakatHujjatiQuruvchi(row: KunlikHarakat, hammasi: readonly KunlikHarakat[], k: OmborHujjatKontekst): (() => OmborHujjatModeli) | null {
   if (!faolmi(row) || (row.operatsiya !== 'prixod' && row.operatsiya !== 'rasxod')) return null;
-  const guruh = hammasi.filter((r) => faolmi(r) && r.operatsiya === row.operatsiya && bir(r.sana, row.sana)
-    && (row.operatsiya === 'prixod' ? bir(r.postavshik, row.postavshik) : bir(r.qabul_qiluvchi, row.qabul_qiluvchi) && bir(r.qabul_turi, row.qabul_turi))).map(yozuvga);
+  const guruh = hujjatGuruhi(row, hammasi).map(yozuvga);
   if (row.operatsiya === 'prixod') return () => m4Modeli(guruh, k);
   const tur = chiqimHujjatTuri(row.qabul_turi) ?? 'm11';
   return () => chiqimModeli(tur, guruh, k);
@@ -112,7 +115,7 @@ export function KirimKunlikJurnal({ kompaniyaId, obyektId, obyektNomi, yangilash
             <td>{nomaLum(row.postavshik)}</td><td>{nomaLum(row.qabul_qiluvchi)}</td>
             <td className="max-w-[260px] whitespace-pre-wrap break-words">{row.izoh?.trim() || row.qabul_turi || t('Noma’lum')}{row.izoh?.trim() && row.qabul_turi ? ` · ${row.qabul_turi}` : ''}</td>
             <td>{nomaLum(row.kim)}</td>
-            <td>{(() => { const qur = harakatHujjatiQuruvchi(row, qatorlar, { obyektNom: obyektNomi }); return qur ? <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={obyektId} qur={qur} /> : null; })()}</td>
+            <td>{(() => { const qur = harakatHujjatiQuruvchi(row, qatorlar, { obyektNom: obyektNomi }); return qur ? <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={obyektId} qur={qur} manba={{ jadval: 't2_sklad_harakat', id: Math.min(...hujjatGuruhi(row, qatorlar).map((r) => r.id)) }} /> : null; })()}</td>
           </tr>)}
           {qatorlar.length === 0 && <tr><td colSpan={11}className="py-8 text-center text-sm text-text-mute">{t('Bu obyekt uchun jurnal qatori topilmadi.')}</td></tr>}
         </tbody>

@@ -10,6 +10,7 @@ import { lugatKalit } from '../ombor-moslash/lugat';
 import { nomTokenlari, raqamImzosi, tokenO_xshashlik, trigramO_xshashlik } from '../ombor-moslash/moslash';
 import { guruhla, materialKaliti, type Kirim } from './hisob';
 import type { Kuzatuv } from './kuzatuv';
+import { normalKalit, standartlar, standartsiz, standartZid } from './nom-normal';
 import { narxQiymati, type ExcelNarx, type HujjatYozuv, type Moslik, type NdsTanlov } from './narx-kiritish';
 
 /** Faktura sanasi kirimdan ko'pi bilan shuncha kun farq qiladi (egasi qoidasi 23.12.2026: 3 oylik moslik yetarli). */
@@ -18,7 +19,9 @@ export const KUN_CHEGARA = 92;
 export const KUN_ANIQ = 7;
 export const TAKLIF_BALL = 0.5;
 export type Sinonim = { ibora_kalit: string; kanonik: string; birlik: string | null };
-export type Nomzod = { kalit: string; nomi: string; birligi: string; ball: number };
+/** Nega taklif qilindi: yozuvi yoki so'z tartibi farq qiladi, standart raqami yozilishi, qisqartma, o'xshash so'zlar. */
+export type Sabab = 'yozuv' | 'standart' | 'qisqartma' | 'oxshash';
+export type Nomzod = { kalit: string; nomi: string; birligi: string; ball: number; sabab: Sabab };
 /** `kalit` — kirimdagi material, `tanlangan` va nomzodlar — 1C pozitsiyasi. `kirimlar` — shu nomdagi narxsiz kirimlar. */
 export type Juft = { kalit: string; nomi: string; birligi: string; kirimlar: Kirim[]; holat: 'aniq' | 'eslab' | 'taklif' | 'yoq'; tanlangan: string | null; nomzodlar: Nomzod[] };
 
@@ -43,6 +46,11 @@ export function eslangan(kuz: readonly Kuzatuv[]): Map<string, string> {
   return m;
 }
 
+/** Kompaniya bo'yicha saqlangan tasdiqlar: kirimdagi material kaliti -> 1C dagi material kaliti. */
+export function juftXaritasi(xs: readonly { kirim_nom: string; kirim_birlik: string; manba_nom: string; manba_birlik: string }[]): Map<string, string> {
+  return new Map(xs.flatMap((x) => { const k = materialKaliti(x.kirim_nom, x.kirim_birlik), m = materialKaliti(x.manba_nom, x.manba_birlik); return k && m ? [[k, m] as const] : []; }));
+}
+
 /** Qatorlarining yarmidan ko'pi sanasiz manba — davr o'rtachasi deb taklif qilinadi (odam o'zgartira oladi). */
 export const davrOrtachasi = (satrlar: readonly ExcelNarx[]): boolean => satrlar.filter((x) => !x.sana).length > satrlar.length / 2;
 
@@ -63,12 +71,15 @@ function qisqartmami(a: readonly string[], b: readonly string[]): boolean {
 
 export function kirimJuftla(kirimlar: readonly Kirim[], manba: ReadonlyMap<string, ExcelNarx[]>, eski: ReadonlyMap<string, string> = new Map()): Juft[] {
   type M = { kalit: string; tok: string[]; matn: string; x: ExcelNarx[] };
+  const tokenlar = (nom: string) => nomTokenlari(standartsiz(nom)), normal = new Map<string, M[]>();
+  const normalBelgi = (kalit: string, nom: string) => `${birligi(kalit)}#${normalKalit(nom)}`;
   // Indeks: birlik + o'lcham raqamlari + so'z boshi. Hammani hammaga solishtirmaslik uchun.
   const indeks = new Map<string, M[]>();
   const bosh = (tok: string[]) => [...new Set(tok.filter((x) => /[a-z]{3}/.test(x)).map((x) => x.slice(0, 4)))];
   const belgi = (kalit: string, tok: string[]) => `${birligi(kalit)}#${raqamImzosi(tok)}`;
   for (const [kalit, x] of manba) {
-    const tok = nomTokenlari(x[0].nomi), m: M = { kalit, tok, matn: tok.join(' '), x };
+    const tok = tokenlar(x[0].nomi), m: M = { kalit, tok, matn: tok.join(' '), x };
+    const nk = normalBelgi(kalit, x[0].nomi), bir = normal.get(nk); if (bir) bir.push(m); else normal.set(nk, [m]);
     for (const b of bosh(tok)) { const i = `${belgi(kalit, tok)}#${b}`; const a = indeks.get(i); if (a) a.push(m); else indeks.set(i, [m]); }
   }
   return [...guruhla(kirimlar.filter((x) => x.narx == null), (x) => materialKaliti(x.nomi, x.birligi))].map(([kalit, ks]): Juft => {
@@ -76,18 +87,25 @@ export function kirimJuftla(kirimlar: readonly Kirim[], manba: ReadonlyMap<strin
     if (manba.has(kalit)) return { ...asos, holat: 'aniq', tanlangan: kalit };
     const e = eski.get(kalit);
     if (e && manba.has(e)) return { ...asos, holat: 'eslab', tanlangan: e };
-    const tok = nomTokenlari(ks[0].nomi), matn = tok.join(' ');
+    const tok = tokenlar(ks[0].nomi), matn = tok.join(' '), teng = new Set(normal.get(normalBelgi(kalit, ks[0].nomi)) ?? []);
     const yt = new Set(ks.map((x) => yetkazuvchi(x.taminotchi)).filter(Boolean)), kunlar = ks.map((x) => kun(x.sana));
-    const nomzodlar = [...new Set(bosh(tok).flatMap((b) => indeks.get(`${belgi(kalit, tok)}#${b}`) ?? []))].flatMap((m): Nomzod[] => {
-      const nom = qisqartmami(tok, m.tok) ? 0.9 : 0.55 * tokenO_xshashlik(tok, m.tok) + 0.45 * trigramO_xshashlik(matn, m.matn);
+    const nomzodlar = [...new Set([...teng, ...bosh(tok).flatMap((b) => indeks.get(`${belgi(kalit, tok)}#${b}`) ?? [])])].flatMap((m): Nomzod[] => {
+      if (standartZid(ks[0].nomi, m.x[0].nomi)) return [];
+      const bir = teng.has(m), qisqa = !bir && qisqartmami(tok, m.tok);
+      const nom = bir ? 0.95 : qisqa ? 0.9 : 0.55 * tokenO_xshashlik(tok, m.tok) + 0.45 * trigramO_xshashlik(matn, m.matn);
+      const sabab: Sabab = bir ? (standartlar(ks[0].nomi) || standartlar(m.x[0].nomi) ? 'standart' : 'yozuv') : qisqa ? 'qisqartma' : 'oxshash';
       if (nom < TAKLIF_BALL) return [];
       const y = m.x.some((x) => yt.has(yetkazuvchi(x.taminotchi))) ? 0.1 : 0;
       const s = m.x.some((x) => x.sana && kunlar.some((d) => Math.abs(d - kun(x.sana!)) <= KUN_CHEGARA)) ? 0.05 : 0;
-      return [{ kalit: m.kalit, nomi: m.x[0].nomi, birligi: m.x[0].birligi, ball: Math.min(0.99, nom + y + s) }];
+      return [{ kalit: m.kalit, nomi: m.x[0].nomi, birligi: m.x[0].birligi, ball: Math.min(0.99, nom + y + s), sabab }];
     }).sort((a, b) => b.ball - a.ball || a.nomi.localeCompare(b.nomi)).slice(0, 3);
     return { ...asos, nomzodlar, holat: nomzodlar.length ? 'taklif' : 'yoq', tanlangan: null };
   }).sort((a, b) => b.kirimlar.length - a.kirimlar.length);
 }
+
+const raqamKalit = (s: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\d]/gu, '').replace(/^0+/, '');
+/** Hujjat (nakladnoy/faktura) raqami bir xil; juda qisqa yoki bo'sh raqam dalil emas. */
+const hujjatMos = (a: string | null, b: string | null) => { const x = raqamKalit(a); return x.length >= 2 && x === raqamKalit(b); };
 
 export type Taqsim = {
   yozuvlar: { harakat_id: number; narx: number; moslik: Moslik; qator: number; asl_nom: string | null }[];
@@ -95,7 +113,9 @@ export type Taqsim = {
   ziddiyat: number; sanaUzoq: number; taminotchiBoshqa: number;
 };
 /**
- * Har narxsiz kirimga: (a) ta'minotchi mos (1C da yozilmagan bo'lsa — cheklamaydi); (b) sanasi eng yaqin (<= 92 kun) faktura narxi;
+ * Har narxsiz kirimga: (a) ta'minotchi mos (1C da yozilmagan bo'lsa — cheklamaydi); (b) sanasi eng yaqin (<= 92 kun) faktura narxi.
+ * Har kirim bo'yicha hisobotda (hujjat raqami, miqdor bor) 92 kun ichida avval: hujjat raqami teng, keyin 7 kun ichida miqdori teng,
+ * keyin 7 kun ichida, keyin miqdori teng;
  * (c) yaqin sanali faktura yo'q, lekin sanasiz qatorlarning hammasida narx bitta bo'lsa — o'sha narx. Ikki xil narx chiqsa yozilmaydi.
  * `sanasiz` — eski davr hisoboti (davr o'rtacha narxi): sana chegarasi yo'q, ta'minotchi to'smaydi (o'zinikisi bo'lsa o'sha afzal); har doim 'oyna' (taxminiy).
  */
@@ -111,12 +131,18 @@ export function narxTaqsimla(juftlar: readonly Juft[], manba: ReadonlyMap<string
       const xs = oziniki.length ? oziniki : t && !sanasiz ? hamma.filter((x) => !yetkazuvchi(x.taminotchi)) : hamma;
       if (!xs.length) { out.taminotchiBoshqa += 1; continue; }
       const yaqin = xs.flatMap((x) => { const f = x.sana ? Math.abs(kun(x.sana) - kun(k.sana)) : Infinity; return f <= (sanasiz ? 1e9 : KUN_CHEGARA) ? [{ x, f }] : []; });
-      const eng = Math.min(...yaqin.map((y) => y.f));
-      const tanlov = yaqin.length ? yaqin.filter((y) => y.f === eng).map((y) => y.x) : xs.filter((x) => !x.sana);
+      const daraja = ({ x, f }: { x: ExcelNarx; f: number }) => {
+        if (hujjatMos(x.hujjat, k.hujjat)) return 0;
+        const teng = x.miqdor != null && k.miqdor != null && Math.abs(x.miqdor - k.miqdor) < 1e-6;
+        return f <= KUN_ANIQ ? (teng ? 1 : 2) : teng ? 3 : 4;
+      };
+      const d = Math.min(...yaqin.map(daraja)), ustun = yaqin.filter((y) => daraja(y) === d);
+      const eng = Math.min(...ustun.map((y) => y.f));
+      const tanlov = yaqin.length ? ustun.filter((y) => y.f === eng).map((y) => y.x) : xs.filter((x) => !x.sana);
       const narx = [...new Set(tanlov.map((x) => x.narx))];
       if (!narx.length) out.sanaUzoq += 1;
       else if (narx.length > 1) out.ziddiyat += 1;
-      else out.yozuvlar.push({ harakat_id: k.id, narx: narx[0], moslik: !sanasiz && yaqin.length && eng <= KUN_ANIQ ? (odam ? 'tasdiqlangan' : 'aniq') : 'oyna', qator: tanlov[0].qator, asl_nom: j.tanlangan === j.kalit ? null : tanlov[0].nomi });
+      else out.yozuvlar.push({ harakat_id: k.id, narx: narx[0], moslik: !sanasiz && yaqin.length && (eng <= KUN_ANIQ || d === 0) ? (odam ? 'tasdiqlangan' : 'aniq') : 'oyna', qator: tanlov[0].qator, asl_nom: j.tanlangan === j.kalit ? null : tanlov[0].nomi });
     }
   }
   return out;
