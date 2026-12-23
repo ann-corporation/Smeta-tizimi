@@ -7,9 +7,12 @@
  *   middleware (roleAuthority → t2_men_v1, permissionsByCompany, modul holati, tenant) → shlyuz funksiyasi (RPC birinchi
  *   qatorida a'zolik/rol).  Natija: botda ham veb bilan bir xil ruxsat, bir xil hisob-kitob (aiHisobli, hujjat-sarf, …).
  * Ichki sessiya roli (`prorab`) HUQUQ BERMAYDI — middleware har safar DB vakolatini qayta o'qiydi (roleAuthority).
+ * DOIRA: ichki sessiya `doira: 'azolik'` — bot HAR DOIM faqat faol a'zolik kompaniyalarida ishlaydi, platforma superadmini ham (butun
+ * platforma faqat saytdagi pultda). Yangi buyruq buni o'zi meros oladi; so'rovdagi `kompaniya_id` ham shu yerda tekshiriladi.
  * Token/cookie/matn loglanmaydi.
  */
 import { imzola } from './auth';
+import { botVakolati } from './telegram-kompaniya';
 import { type TgEnv, saytUrl } from './telegram';
 
 export type BotChaqiruv = {
@@ -25,12 +28,24 @@ export type BotNatija<T = Record<string, unknown>> = { status: number; body: T |
 type Handler = (ctx: any) => Promise<Response> | Response;
 type Mw = TgEnv & { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT?: string };
 
-/** Ichki so'rovni middleware → handler zanjirida bajaradi (umumiy qism). `number` — so'rov qurilmadi (503). */
+/** So'rovda aniq kompaniya berilgan bo'lsa (tugma/token/marker dan kelishi mumkin) — faol a'zolik SHART. 0 — ruxsat; aks holda HTTP kod. */
+async function begonaKompaniya(env: Mw, uid: number, c: BotChaqiruv): Promise<number> {
+  const j = c.json && typeof c.json === 'object' && !Array.isArray(c.json) ? c.json as Record<string, unknown> : {};
+  const berilgan = [c.query?.kompaniya_id, j.kompaniya_id, c.form?.get('kompaniya_id')].filter((v) => v != null && v !== '');
+  if (!berilgan.length) return 0;
+  const v = await botVakolati(env, uid);
+  if (!v) return 503;
+  return berilgan.every((k) => v.kompaniyalar?.some((a) => a.kompaniya_id === Number(k))) ? 0 : 403;
+}
+
+/** Ichki so'rovni middleware → handler zanjirida bajaradi (umumiy qism). `number` — so'rov bajarilmadi (503; a'zo bo'lmagan kompaniya — 403). */
 async function chaqir(env: Mw, uid: number, c: BotChaqiruv, middleware: Handler, handler: Handler): Promise<Response | number> {
   if (!Number.isSafeInteger(uid) || uid <= 0 || String(env.SESSIYA_KALIT || '').trim().length < 16) return 503;
   let sess: string;
-  try { sess = await imzola({ rol: 'prorab', email: 'telegram-bot', foydalanuvchi_id: uid, kompaniyalar: [] }, String(env.SESSIYA_KALIT)); }
+  try { sess = await imzola({ rol: 'prorab', email: 'telegram-bot', foydalanuvchi_id: uid, kompaniyalar: [], doira: 'azolik' }, String(env.SESSIYA_KALIT)); }
   catch { return 503; }
+  const rad = await begonaKompaniya(env, uid, c);
+  if (rad) return rad;
   const url = new URL(saytUrl(env) + '/api/' + c.api);
   for (const [k, v] of Object.entries(c.query ?? {})) url.searchParams.set(k, String(v));
   const method = c.method ?? (c.json !== undefined || c.form ? 'POST' : 'GET');

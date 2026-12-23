@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Send } from 'lucide-react';
+import { BIRLASHTIRISH_YOLI } from '../../kirish/RaqamBand';
 import { t } from '../../i18n/til';
 import { telefonHolat, telefonKodTasdiq, telefonKodYubor, telegramBoshla, telegramHolat, type BonusHolat, type TelefonHolat } from '../../api/telefon-tasdiq';
 import { bonusKorinish } from '../../lib/sinov-bonus-xabar';
@@ -41,6 +42,7 @@ export function TelefonBonusKarta() {
   const [kod, setKod] = useState('');
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState('');
+  const [raqamBand, setRaqamBand] = useState(false);
   const [natija, setNatija] = useState('');
   const [yopildi, setYopildi] = useState(false);
   const [tg, setTg] = useState<{ nonce: string; sir: string; belgi: string; havola: string } | null>(null);
@@ -66,7 +68,7 @@ export function TelefonBonusKarta() {
       const r = await telegramHolat(tg.nonce, tg.sir);
       if (tgTugadi.current) return;
       if (r.ok && r.holat === 'tayyor') { tgTugadi.current = true; setTg(null); tayyor(r.bonus, h.miqdor); return; }
-      if (!r.ok && r.code !== 'TARMOQ' && !r.code.startsWith('HTTP_5')) { tgTugadi.current = true; setTg(null); setXato(xatoMatni(r.code)); }
+      if (!r.ok && r.code !== 'TARMOQ' && !r.code.startsWith('HTTP_5')) { tgTugadi.current = true; setTg(null); setXato(xatoMatni(r.code)); setRaqamBand(r.code === 'TELEFON_BAND'); }
     }, TG_SOROV_MS);
     return () => { tgTugadi.current = true; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,20 +79,20 @@ export function TelefonBonusKarta() {
   if (!ushlangan && qadam !== 'tayyor') return null;
 
   const yubor = async () => {
-    setBand(true); setXato('');
+    setBand(true); setXato(''); setRaqamBand(false);
     const r = await telefonKodYubor(tel.replace(/[\s()-]/g, ''));
     setBand(false);
-    if (r.ok) setQadam('kod'); else setXato(xatoMatni(r.code));
+    if (r.ok) setQadam('kod'); else { setXato(xatoMatni(r.code)); setRaqamBand(r.code === 'TELEFON_BAND'); }
   };
   const tasdiq = async () => {
-    setBand(true); setXato('');
+    setBand(true); setXato(''); setRaqamBand(false);
     const r = await telefonKodTasdiq(kod.trim());
     setBand(false);
-    if (!r.ok) { setXato(xatoMatni(r.code)); return; }
+    if (!r.ok) { setXato(xatoMatni(r.code)); setRaqamBand(r.code === 'TELEFON_BAND'); return; }
     tayyor(r.bonus, h.miqdor);
   };
   const tgBoshla = async () => {
-    setBand(true); setXato('');
+    setBand(true); setXato(''); setRaqamBand(false);
     const r = await telegramBoshla();
     setBand(false);
     if (r.ok) setTg({ nonce: r.nonce, sir: r.sir, belgi: r.belgi, havola: r.havola }); else setXato(xatoMatni(r.code));
@@ -144,6 +146,10 @@ export function TelefonBonusKarta() {
         )}
         {qadam !== 'tayyor' && !yollarYoq && <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost mt-2" onClick={() => setYopildi(true)}>{t('Keyinroq')}</button>}
         {xato && <p role="alert" className="mt-2 text-[12px] text-rose-300">{xato}</p>}
+        {raqamBand && <div className="mt-2 text-[12px]" data-testid="raqam-band">
+          <p className="m-0 text-text-dim">{t('Raqam sizniki bo‘lsa, eski akkauntingiz bor. Uni shu akkauntga qo‘shing: baho, tarix va kompaniyalaringiz birga qoladi.')}</p>
+          <a className="fz-btn fz-btn--sm fz-btn--primary mt-2" href={BIRLASHTIRISH_YOLI}>{t('Bu mening raqamim')}</a>
+        </div>}
       </div>
     </section>
   );

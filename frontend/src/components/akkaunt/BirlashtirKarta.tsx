@@ -11,10 +11,11 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { t } from '../../i18n/til';
 import GoogleKirish from '../../kirish/GoogleKirish';
 import { useMen } from '../../api/t2-men';
-import { PROFIL_KALIT, googleUlash, hisobBirlashtir, xatoMatn, type BirlashtirNatija, type Profil } from '../../api/profil';
+import { PROFIL_KALIT, googleUlash, hisobBirlashtir, xatoMatn, type BirlashtirNatija, type BirlashtirRad, type Profil } from '../../api/profil';
 import { rolNomi } from './akkaunt-lib';
 import { INPUT_SINF, INPUT_STIL, Karta, Maydon, Nota, Qator } from './AkkauntUi';
 import { BirlashtirIsbot } from './KirishUsullariKarta';
+import { BirlashtirTosiq } from './BirlashtirTosiq';
 
 /** `qolgan_rollar` elementi satr yoki `{ rol }` bo‘lishi mumkin — ko‘rsatiladigan matn (aniqlanmasa — null). */
 export function rolElementi(x: unknown): string | null {
@@ -77,6 +78,7 @@ export function BirlashtirKarta({ profil }: { profil: Profil }) {
   const [parol, setParol] = useState('');
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState<string | null>(null);
+  const [rad, setRad] = useState<BirlashtirRad[] | null>(null);
   const [xabar, setXabar] = useState<string | null>(null);
   const [natija, setNatija] = useState<BirlashtirNatija | null>(null);
 
@@ -118,10 +120,10 @@ export function BirlashtirKarta({ profil }: { profil: Profil }) {
       tasdiqMatni: t('Birlashtirish'), bekorMatni: t('Bekor qilish'), xavfli: true,
     });
     if (!ha) return;
-    setBand(true); setXato(null);
+    setBand(true); setXato(null); setRad(null);
     const r = await hisobBirlashtir({ login: login.trim(), parol });
     setBand(false);
-    if (!r.ok) { setXato(xatoMatn(r.code)); return; }
+    if (!r.ok) { if (r.rad?.length) setRad(r.rad); else setXato(xatoMatn(r.code)); return; }
     setParol('');
     setNatija({ kochirilgan_kompaniyalar: r.kochirilgan_kompaniyalar ?? [], qolgan_rollar: r.qolgan_rollar ?? [] });
     toast(t('Hisoblar birlashtirildi'), 'ok');
@@ -175,11 +177,12 @@ export function BirlashtirKarta({ profil }: { profil: Profil }) {
               onChange={(e) => { setParol(e.target.value); setXato(null); }} />}
           </Maydon>
           {xato && <Nota tur="danger">{xato}</Nota>}
+          {rad && <BirlashtirTosiq rad={rad} />}
           <div className="flex gap-2 flex-wrap">
             <button type="submit" className="fz-btn fz-btn--primary" disabled={band || !login.trim() || !parol}>
               <GitMerge aria-hidden="true" />{band ? t('Birlashtirilmoqda…') : t('Birlashtirish')}
             </button>
-            <button type="button" className="fz-btn fz-btn--ghost" onClick={() => { setOchiq(false); setXato(null); setXabar(null); setParol(''); }} disabled={band}>{t('Bekor qilish')}</button>
+            <button type="button" className="fz-btn fz-btn--ghost" onClick={() => { setOchiq(false); setXato(null); setRad(null); setXabar(null); setParol(''); }} disabled={band}>{t('Bekor qilish')}</button>
           </div>
         </form>
       )}

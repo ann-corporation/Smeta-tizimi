@@ -141,6 +141,9 @@ export default function KirishSahifa() {
     else navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
   };
 
+  /* «Bu raqam bilan akkaunt bor»: ikkinchi akkaunt ochilmaydi — mavjudiga telefon+parol (yoki yonidagi email/Google) bilan kiriladi. */
+  const mavjudgaKirish = () => { setIsLogin(true); setError(''); setUsul('parol'); };
+
   const parolMaydoni = useRef<HTMLInputElement>(null);
 
   /* Google bilan kirish (egasi 2026-10-02): yangi hisob → «Kompaniyangizni oching»; mavjud hisob → odatdagi rol sahifasi. */
@@ -221,7 +224,7 @@ export default function KirishSahifa() {
                   <EmailKodKirish onKirdi={emailNatija} onXizmatYoq={() => setUsul('parol')} />
                 </div>
                 <div id="entry-usul-telegram" hidden={usul !== 'telegram'}>
-                  {usul === 'telegram' && <TelegramKirish ismKerak onKirdi={telegramNatija} />}
+                  {usul === 'telegram' && <TelegramKirish ismKerak onKirdi={telegramNatija} onBoshqaUsul={mavjudgaKirish} />}
                 </div>
                 <div id="entry-parol-forma" hidden={!parolOchiq}>
                 <form onSubmit={handleLogin} className="entry-auth-form">
@@ -286,7 +289,7 @@ export default function KirishSahifa() {
                 <EmailKodKirish royxat onKirdi={emailNatija} />
                 {tgYoqilgan && <details className="entry-auth-foot">
                   <summary>{t('Emailingiz yo‘qmi? Telegram orqali ro‘yxatdan o‘ting')}</summary>
-                  <TelegramKirish ismKerak onKirdi={telegramNatija} />
+                  <TelegramKirish ismKerak onKirdi={telegramNatija} onBoshqaUsul={mavjudgaKirish} />
                 </details>}
                 <p className="entry-auth-foot" data-testid="telefon-royxat">
                   {t('Telefon raqamingizga taklif kodi kelganmi?')} <Link className="underline" to="/taklif">{t('Telefon va kod bilan ro‘yxatdan o‘ting')}</Link>

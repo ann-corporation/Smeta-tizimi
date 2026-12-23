@@ -9,6 +9,7 @@
  */
 import { type TgTil, miniAppYoliTugma, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
+import { obNomi } from './telegram-kompaniya';
 import { type BotJavob, type Callback, limitOshdi } from './telegram-bot';
 import { bugunToshkent, hajmSon, obyektOl, pulMatni, qatorMatni, qidiruvSozlari, qatorQidir, sbOqi } from './telegram-bot-oqim';
 import { type BotEnv, type CbNatija, XATO_OQISH, bosh, musbat, orqaQatori, soraydi, xatoMatni, yol } from './telegram-toliq-yadro';
@@ -36,8 +37,9 @@ export async function faktQatorlari(env: BotEnv, uid: number, til: TgTil, oid: n
   const r = await qatorQidir(env, uid, oid, sozlar, null, 8);
   if (!r) return { matn: tgT(XATO_OQISH, til) };
   if (!r.length) { const s = faktQidiruviSorovi(til, oid); return { ...s, matn: tgT('Mos smeta qatori topilmadi. Boshqa so‘z yozing.', til) + '\n' + s.matn }; }
+  const ob = await obyektOl(env, uid, oid);
   return {
-    matn: [yol(til, tgT('Obyektlar', til), `#${oid}`, tgT('Fakt kiritish', til)), tgT('Qatorni tanlang:', til), ...r.map((q, i) => `${i + 1}. ${qatorMatni(q)}`)].join('\n'),
+    matn: [yol(til, tgT('Obyektlar', til), `#${oid}${ob ? ' ' + obNomi(ob) : ''}`, tgT('Fakt kiritish', til)), tgT('Qatorni tanlang:', til), ...r.map((q, i) => `${i + 1}. ${qatorMatni(q)}`)].join('\n'),
     markup: { inline_keyboard: [...r.map((q, i) => [{ text: `${i + 1}. ${qatorMatni(q)}`.slice(0, 60), callback_data: `g:r:${oid}:${q.id}` }]), orqaQatori(til, `g:k:${oid}`)] },
   };
 }
@@ -90,7 +92,7 @@ export async function faktPreview(env: BotEnv, uid: number, til: TgTil, oid: num
   const ob = await obyektOl(env, uid, oid);
   if (!ob) return { matn: tgT('Bu obyekt sizga ochiq emas.', til) };
   const r = await vosita(env, uid, ob.kompaniya_id, 'fakt_yoz', { obyekt_id: oid, sana: bugunToshkent(), qatorlar: [{ qator_id: qid, hajm: matn.trim().startsWith('-') ? -hajm : hajm }], izoh: 'Telegram' });
-  return taklifNatijasi(til, yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`, tgT('Fakt kiritish', til)), r);
+  return taklifNatijasi(til, yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`, tgT('Fakt kiritish', til)), r);
 }
 
 /* ═════════ F-2 ═════════ */
@@ -108,7 +110,7 @@ export async function f2Royxati(env: BotEnv, uid: number, til: TgTil, oid: numbe
   const shu = aktlar.filter((a) => musbat(a.id) && String(a.oy ?? a.sana ?? '').slice(0, 7) === oy);
   const nav = [{ text: '‹ ' + oyKaliti(oyNav(ym, -1)), callback_data: `g:f:${oid}:${oyNav(ym, -1)}` }, { text: oy, callback_data: `g:f:${oid}:${ym}` }, { text: oyKaliti(oyNav(ym, 1)) + ' ›', callback_data: `g:f:${oid}:${oyNav(ym, 1)}` }];
   return {
-    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`, 'F-2', oy),
+    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`, 'F-2', oy),
       ...(shu.length ? shu.map((a) => `• № ${bosh(a.raqam, 20) || '—'} · ${bosh(a.lifecycle_status ?? a.holat, 20) || '—'} · ${tgT('Hujjat jami', til)} ${pulMatni(a.hujjat_jami)}`) : [tgT('Bu oyda F-2 yo‘q.', til)]),
       tgT('Har obyekt uchun oyiga bitta F-2.', til)].join('\n'),
     markup: { inline_keyboard: [...shu.slice(0, 8).map((a) => [{ text: `№ ${bosh(a.raqam, 14) || a.id} · ${bosh(a.lifecycle_status ?? a.holat, 12)}`.slice(0, 60), callback_data: `g:a:${oid}:${a.id}` }]), nav, orqaQatori(til, `g:k:${oid}`)] },
@@ -127,7 +129,7 @@ export async function f2AktXulosasi(env: BotEnv, uid: number, til: TgTil, oid: n
   const qator = (b.qatorlar ?? []).filter((x) => musbat(x.qator_id)).sort((p, q) => Math.abs(Number(q.summa ?? 0)) - Math.abs(Number(p.summa ?? 0))).slice(0, 6);
   const tahrir = qoralamami(b.akt);
   return {
-    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`, `F-2 № ${bosh(b.akt.raqam, 20) || '—'}`),
+    matn: [yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`, `F-2 № ${bosh(b.akt.raqam, 20) || '—'}`),
       `${tgT('Holat', til)}: ${bosh(b.akt.lifecycle_status ?? b.akt.holat, 20) || '—'} · ${bosh(b.akt.oy, 10) || '—'}`,
       uchlikQatori(til, tgT('Jami', til), b.summa), ...(b.summa?.narxsiz_soni ? [tgT('Narxsiz qator: {n}', til, { n: b.summa.narxsiz_soni })] : []),
       tgT('Qatorlar: {n}{ko}', til, { n: (b.qatorlar ?? []).length, ko: b.keyingi_offset != null ? '+' : '' }),
@@ -152,7 +154,7 @@ export async function f2TahrirPreview(env: BotEnv, uid: number, til: TgTil, oid:
   const ob = await obyektOl(env, uid, oid);
   if (!ob) return { matn: tgT('Bu obyekt sizga ochiq emas.', til) };
   const r = await vosita(env, uid, ob.kompaniya_id, 'f2_qoralama_tahrir', { akt_id: aktId, ozgartir: [{ qator_id: qid, hajm }] });
-  return taklifNatijasi(til, yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`, `F-2 #${aktId}`, tgT('Tahrir', til)), r);
+  return taklifNatijasi(til, yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`, `F-2 #${aktId}`, tgT('Tahrir', til)), r);
 }
 
 /* ═════════ Tasdiqlash / Bekor (ikkala oqim uchun umumiy) ═════════ */
