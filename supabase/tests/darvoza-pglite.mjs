@@ -33,6 +33,7 @@ await db.exec(`
   create table public.t2_kadr_mustaqil(id bigint primary key, kompaniya_id bigint, ism_sharif text, lavozim text, holat text default 'faol', foydalanuvchi_id bigint);
   create table public.t2_kadr_bog(id bigserial primary key, kadr_id bigint, obyekt_id bigint, holat text default 'faol');
   create table public.t2_hr_tabel(kadr_id bigint, oy date, kompaniya_id bigint, kunlar jsonb default '{}', primary key (kadr_id, oy));
+  create table public.t2_bildirishnoma_sozlama(foydalanuvchi_id bigint primary key, guruhlar jsonb not null default '{}');
   create table public.t2_outbox(id bigserial primary key, mavzu text, payload jsonb, kompaniyalar bigint[], odamlar bigint[], operation_id uuid);
   create table public.t2_outbox_mavzu_ruxsat(mavzu_naqsh text primary key, ruxsatlar text[] not null, izoh text);
   create function public.t2_outbox_yoz(p_k bigint, a text, b text, c bigint, d jsonb, e bigint, f uuid, g bigint default null, h bigint default null, i bigint[] default '{}', j bigint[] default '{}') returns bigint
@@ -42,7 +43,7 @@ await db.exec(`
 await db.exec(iboralar('20260915120000_t2_effective_authorization_core_v1.sql').find((s) => /create table if not exists public\.t2_obyekt_foydalanuvchi_ruxsat/.test(s)));
 const G = { gacha: M };
 const fn = [['t2_permission_catalog_v2', 0], ['t2_role_permissions_v2', 1], ['t2_platforma_superadmin', 1], ['t2_azolik_permissions_v2', 1], ['t2_permission_allowed_v2', 3], ['t2_require_permission_v2', 3],
-  ['t2_actor_kompaniya_azo_tekshir', 2], ['_t2_obyekt_doira_ok', 3], ['_t2_kirish_taklif_rol_yaroqli_v1', 2], ['_t2_rol_daraja_v1', 1], ['t2_ish_joyi_taklif_yarat_v1', 8]];
+  ['t2_actor_kompaniya_azo_tekshir', 2], ['_t2_obyekt_doira_ok', 3], ['_t2_kirish_taklif_rol_yaroqli_v1', 2], ['_t2_rol_daraja_v1', 1], ['t2_ish_joyi_taklif_yarat_v1', 8], ['_t2_bildirishnoma_guruhlar_v1', 0]];
 for (const [f, a] of fn) await db.exec(songiTarif(f, a, G).sql);
 for (const [f, nima] of [['20261124000000_t2_uy_sotuv_v1.sql', 't2_ish_joyi_taklif_yarat_v1'], ['20270208000700_t2_yangi_azo_rollar_v1.sql', 't2_ish_joyi_taklif_yarat_v1']])
   for (const s of faylIboralari(f, (x) => /^do\s/i.test(x) && x.includes(nima))) await db.exec(s);
@@ -84,6 +85,11 @@ assert.equal((await bir(2, { foydalanuvchi_id: 3 })).ok, true); assert.equal((aw
 let h = await holat(3); assert.equal(h.obyekt.nom, 'Maktab'); assert.equal(h.obyekt.shartnoma, '12-SH'); assert.equal(h.obyekt.loyiha, 'Loyiha'); assert.equal(h.sanoq.tabel, null); assert.equal(h.qorovullar, null);
 assert.deepEqual(h.huquq, { yoz: true, ruxsat: false, biriktir: false, kor: true });
 assert.equal((await holat(3, { obyekt_id: 11 })).code, 'OBYEKT_DOIRA');
+// Loyiha domenining ichki yozuvchisi: begona obyekt/odam rad, service_role chaqira olmaydi
+await assert.rejects(rpc('_t2_obyekt_xodim_biriktir_v1', 1, 1, 20, 3, true, U()), /OBYEKT_BEGONA/); await assert.rejects(rpc('_t2_obyekt_xodim_biriktir_v1', 1, 1, 10, 9, true, U()), /AZO_EMAS/);
+await db.exec('set role service_role'); await assert.rejects(rpc('_t2_obyekt_xodim_biriktir_v1', 1, 1, 10, 7, true, U()), /permission denied/); await db.exec('reset role');
+assert.deepEqual(await q('select obyekt_id::int o, foydalanuvchi_id::int f, holat from public.t2_obyekt_foydalanuvchi_ruxsat'), [{ o: 10, f: 3, holat: 'faol' }]);
+ok('biriktirish loyiha domeni funksiyasi orqali; begona obyekt/odam rad; service_role to\'g\'ridan-to\'g\'ri chaqira olmaydi');
 ok('prorab qorovulni qo\'yadi; qorovul faqat o\'z obyektini ko\'radi (loyiha, shartnoma nomi bilan)');
 
 // Begona kompaniya va obyekt
@@ -203,8 +209,9 @@ ok('rahbar hamma darvozani ko\'radi (xavfi bori tepada); olib qo\'yilgan qorovul
 
 // Rollback
 await assert.rejects(db.exec(fayl('.rollback.sql')), /ROLLBACK_BLOCKED/); await db.exec('rollback');
-await db.exec(`drop table public.t2_dv_yozuv, public.t2_dv_ruxsat; delete from public.t2_azolik where rol in ('qorovul', 'ishchi'); delete from public.t2_ish_joyi_taklif`);
+await db.exec(`insert into public.t2_bildirishnoma_sozlama values (1, '{"darvoza":{"push":false},"hse":{"push":false}}'); drop table public.t2_dv_yozuv, public.t2_dv_ruxsat; delete from public.t2_azolik where rol in ('qorovul', 'ishchi'); delete from public.t2_ish_joyi_taklif`);
 await db.exec(fayl('.rollback.sql')); assert.deepEqual(await surat(), OLD); assert.deepEqual(await tana(), OLDT);
-assert.equal((await q(`select count(*)::int c from pg_proc where proname like '%t2_dv_%' or proname = 't2_ishchi_men_v1'`))[0].c, 0);
+assert.equal((await q(`select count(*)::int c from pg_proc where proname like '%t2_dv_%' or proname in ('t2_ishchi_men_v1', '_t2_obyekt_xodim_biriktir_v1')`))[0].c, 0);
+assert.deepEqual((await q('select guruhlar from public.t2_bildirishnoma_sozlama'))[0].guruhlar, { hse: { push: false } });
 ok('rollback: yozuv bo\'lsa to\'xtaydi, bo\'sh bo\'lsa tanalar aynan oldingisiga qaytadi');
 console.log(`OK darvoza: ${n} guruh`);

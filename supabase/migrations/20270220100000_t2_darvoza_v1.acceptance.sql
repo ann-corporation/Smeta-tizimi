@@ -14,6 +14,10 @@ do $$ declare f text; t text; r text; p text[]; k text[] := public.t2_permission
     if has_function_privilege('anon', 'public.' || f, 'execute') or has_function_privilege('authenticated', 'public.' || f, 'execute') then raise exception 'ochiq funksiya: %', f; end if;
     if not has_function_privilege('service_role', 'public.' || f, 'execute') then raise exception 'service_role chaqira olmaydi: %', f; end if;
   end loop;
+  f := '_t2_obyekt_xodim_biriktir_v1(bigint,bigint,bigint,bigint,boolean,uuid)';
+  if to_regprocedure('public.' || f) is null then raise exception 'funksiya yo''q: %', f; end if;
+  if has_function_privilege('anon', 'public.' || f, 'execute') or has_function_privilege('authenticated', 'public.' || f, 'execute') or has_function_privilege('service_role', 'public.' || f, 'execute') then raise exception 'ichki funksiya ochiq: %', f; end if;
+  if not ('darvoza' = any(public._t2_bildirishnoma_guruhlar_v1())) then raise exception 'bildirishnoma guruhi yo''q: darvoza'; end if;
   foreach t in array array['t2_dv_yozuv','t2_dv_ruxsat'] loop
     if not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass) then raise exception 'RLS o''chiq: %', t; end if;
     if has_table_privilege('service_role', 'public.' || t, 'insert') or has_table_privilege('anon', 'public.' || t, 'select') then raise exception 'jadval ochiq: %', t; end if;

@@ -592,6 +592,25 @@ begin
 end $$;
 
 -- ───────────── 8. Qorovulni obyektga qo'yish (biriktirish oynasi avval yo'q edi) ─────────────
+-- LOYIHA domeni egaligi: t2_obyekt_foydalanuvchi_ruxsat ga yozadigan NOMLI ichki funksiya. Ruxsatni CHAQIRUVCHI tekshiradi (bu yerda capability yo'q),
+-- shuning uchun hech kimga EXECUTE berilmaydi (service_role ga ham): faqat security definer funksiyalar ichidan. Tenant va faol a'zolik shu yerda ham tekshiriladi.
+create or replace function public._t2_obyekt_xodim_biriktir_v1(p_kompaniya_id bigint, p_actor_id bigint, p_obyekt_id bigint, p_foydalanuvchi_id bigint, p_bor boolean, p_operation_id uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not exists (select 1 from public.t2_obyekt where id = p_obyekt_id and kompaniya_id = p_kompaniya_id) then raise exception 'OBYEKT_BEGONA' using errcode = '42501'; end if;
+  if not exists (select 1 from public.t2_azolik where kompaniya_id = p_kompaniya_id and foydalanuvchi_id = p_foydalanuvchi_id and holat = 'faol') then raise exception 'AZO_EMAS' using errcode = '42501'; end if;
+  if p_bor then
+    insert into public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id, foydalanuvchi_id, ruxsat, holat, berilgan_by, operation_id)
+    values (p_obyekt_id, p_foydalanuvchi_id, 'write', 'faol', p_actor_id, p_operation_id)
+    on conflict (obyekt_id, foydalanuvchi_id) do update set holat = 'faol', berilgan_by = excluded.berilgan_by, operation_id = excluded.operation_id,
+      versiya = t2_obyekt_foydalanuvchi_ruxsat.versiya + 1, yangilandi = now() where t2_obyekt_foydalanuvchi_ruxsat.holat <> 'faol';
+  else
+    update public.t2_obyekt_foydalanuvchi_ruxsat set holat = 'bekor', versiya = versiya + 1, yangilandi = now(), berilgan_by = p_actor_id, operation_id = p_operation_id
+     where obyekt_id = p_obyekt_id and foydalanuvchi_id = p_foydalanuvchi_id and holat = 'faol';
+  end if;
+end $$;
+revoke all on function public._t2_obyekt_xodim_biriktir_v1(bigint, bigint, bigint, bigint, boolean, uuid) from public, anon, authenticated, service_role;
+
 create or replace function public.t2_dv_biriktir_v1(p_kompaniya_id bigint, p_actor_id bigint, p_operation_id uuid, p_data jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare h jsonb; v_ob bigint; v_kim bigint; v_bor boolean;
@@ -606,15 +625,7 @@ begin
   if v_ob is null or not coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, v_ob), false) then return jsonb_build_object('ok', false, 'code', 'OBYEKT_DOIRA'); end if;
   -- Faqat shu kompaniyaning qorovuli: boshqa rolga biriktirish uning ko'rish doirasini toraytirib qo'yardi.
   if not exists (select 1 from public.t2_azolik where kompaniya_id = p_kompaniya_id and foydalanuvchi_id = v_kim and rol = 'qorovul' and holat = 'faol') then return jsonb_build_object('ok', false, 'code', 'QOROVUL_EMAS'); end if;
-  if v_bor then
-    insert into public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id, foydalanuvchi_id, ruxsat, holat, berilgan_by, operation_id)
-    values (v_ob, v_kim, 'write', 'faol', p_actor_id, p_operation_id)
-    on conflict (obyekt_id, foydalanuvchi_id) do update set holat = 'faol', berilgan_by = excluded.berilgan_by, operation_id = excluded.operation_id,
-      versiya = t2_obyekt_foydalanuvchi_ruxsat.versiya + 1, yangilandi = now() where t2_obyekt_foydalanuvchi_ruxsat.holat <> 'faol';
-  else
-    update public.t2_obyekt_foydalanuvchi_ruxsat set holat = 'bekor', versiya = versiya + 1, yangilandi = now(), berilgan_by = p_actor_id, operation_id = p_operation_id
-     where obyekt_id = v_ob and foydalanuvchi_id = v_kim and holat = 'faol';
-  end if;
+  perform public._t2_obyekt_xodim_biriktir_v1(p_kompaniya_id, p_actor_id, v_ob, v_kim, v_bor, p_operation_id);
   perform public.t2_audit_yoz(p_kompaniya_id, case when v_bor then 'qorovul_qoyildi' else 'qorovul_olindi' end, 'darvoza', v_ob, 'foydalanuvchi:' || v_kim, 'actor:' || p_actor_id, null);
   return jsonb_build_object('ok', true, 'bor', v_bor);
 end $$;
@@ -674,6 +685,11 @@ insert into public.t2_outbox_mavzu_ruxsat (mavzu_naqsh, ruxsatlar, izoh) values
   ('darvoza.%', array['fakt.write', 'warehouse.write', 'logistics.dispatch'], 'darvoza: hujjatsiz material va xavf (prorab, omborchi, logist)'),
   ('darvoza.hodisa', array['quality.inspect'], 'darvoza: xavf (mehnat muhofazasi, sifat)')
 on conflict (mavzu_naqsh) do nothing;
+
+-- Bildirishnoma sozlamasi: «Darvoza» guruhi (kodlar src/lib/bildirishnoma-sozlama.ts GURUHLAR bilan bir xil).
+create or replace function public._t2_bildirishnoma_guruhlar_v1() returns text[]
+language sql immutable parallel safe set search_path = pg_catalog as $$ select array['hujjat','akt','tomon','chizma','narx','bitim','hse','darvoza'] $$;
+revoke all on function public._t2_bildirishnoma_guruhlar_v1() from public, anon, authenticated;
 
 do $$ declare f text; begin
   foreach f in array array['_t2_dv_qotir()', '_t2_dv_huquq_v1(bigint,bigint)', '_t2_dv_raqam_v1(text)', '_t2_dv_tuzatilgan_v1(bigint)', '_t2_dv_manba_soni_v1(text,bigint,text[])',

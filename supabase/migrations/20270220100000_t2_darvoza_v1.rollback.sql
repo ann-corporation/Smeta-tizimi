@@ -10,6 +10,12 @@ delete from public.t2_outbox_mavzu_ruxsat where mavzu_naqsh in ('darvoza.%', 'da
 drop function if exists public.t2_ishchi_men_v1(bigint, bigint, jsonb);
 drop function if exists public.t2_dv_foto_v1(bigint, bigint, jsonb);
 drop function if exists public.t2_dv_biriktir_v1(bigint, bigint, uuid, jsonb);
+drop function if exists public._t2_obyekt_xodim_biriktir_v1(bigint, bigint, bigint, bigint, boolean, uuid);
+-- Bildirishnoma guruhlari: oldingi ro'yxat (20270212014700); saqlangan darvoza tanlovi ham olinadi, aks holda keyingi saqlash GURUH_NOTOGRI bo'ladi.
+do $$ begin if to_regclass('public.t2_bildirishnoma_sozlama') is not null then update public.t2_bildirishnoma_sozlama set guruhlar = guruhlar - 'darvoza' where guruhlar ? 'darvoza'; end if; end $$;
+create or replace function public._t2_bildirishnoma_guruhlar_v1() returns text[]
+language sql immutable parallel safe set search_path = pg_catalog as $$ select array['hujjat','akt','tomon','chizma','narx','bitim','hse'] $$;
+revoke all on function public._t2_bildirishnoma_guruhlar_v1() from public, anon, authenticated;
 drop function if exists public.t2_dv_ruxsat_v1(bigint, bigint, uuid, jsonb);
 drop function if exists public.t2_dv_yoz_v1(bigint, bigint, uuid, jsonb);
 drop function if exists public.t2_dv_holat_v1(bigint, bigint, jsonb);
