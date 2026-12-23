@@ -9,7 +9,7 @@ export type Son = number | null;
 /** Noma'lum summa so'z bilan aytiladi, nol emas. */
 export const Pul = ({ v, ishora = false }: { v: Son; ishora?: boolean }) => (v == null ? <span className="text-text-mute">{t('noma’lum')}</span> : <span className="tabular-nums">{ishora && v > 0 ? '+' : ''}<FmtN val={v} /></span>);
 /** Smetaga nisbatan farq: qimmat — qizil, arzon — yashil. */
-export const Farq = ({ v }: { v: Son }) => <span className={v == null ? '' : v > 0 ? 'text-danger' : v < 0 ? 'text-ok' : ''}><Pul v={v} ishora /></span>;
+export const Farq = ({ v }: { v: Son }) => <span className={v == null ? '' : v > 0 ? 'text-danger' : v < 0 ? 'text-ok' : ''}>{v != null && v < 0 ? <>−<Pul v={-v} /></> : <Pul v={v} ishora />}</span>;
 
 export function Tugmalar<K extends string>({ yorliq, xs, joriy, onTanla }: { yorliq: string; xs: readonly { id: K; nom: string }[]; joriy: K; onTanla: (k: K) => void }) {
   return <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={yorliq}>{xs.map((x) => <button key={x.id} type="button" aria-pressed={x.id === joriy} className={`fz-btn min-h-[40px] ${x.id === joriy ? 'fz-btn--primary' : ''}`} onClick={() => onTanla(x.id)}>{x.nom}</button>)}</div>;

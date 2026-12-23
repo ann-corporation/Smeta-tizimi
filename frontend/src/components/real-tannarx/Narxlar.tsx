@@ -6,7 +6,7 @@ import { som } from '../../lib/real-tannarx/xulosa';
 import { QOIDA, type Taminotchi } from '../../lib/taminot-nazorat/hisob';
 import { foizFarq } from '../../lib/taminot-nazorat/statistika';
 import { NarxChizma } from '../taminot-nazorat/NarxChizma';
-import { DARAJA, foiz, oyNomi, pul, sana, taminotchiMatni } from '../taminot-nazorat/matn';
+import { DARAJA, foiz, oyNomi, sana, taminotchiMatni } from '../taminot-nazorat/matn';
 import { Xulosa } from '../nazorat-2/Umumiy';
 import { Blok, Pul, Qator, Royxat } from './Qismlar';
 
@@ -36,7 +36,7 @@ export function TarixTanasi({ a }: { a: NarxAsos }) {
     {hammasi.length > 0 && <Blok nom={t('Resurslar')} izoh={t('Bosilsa: oyma-oy narx va har bir narx qayerdan olingani. QQS siz.')}>
       <input type="search" className="min-h-[44px] w-full rounded border border-border bg-surface px-3 text-[14px]" placeholder={t('Resurs nomi')} aria-label={t('Resurs nomi')} value={matn} onChange={(e) => setMatn(e.target.value)} />
       <Royxat testId="resurslar">{xs.slice(0, soni).map((r) => <li key={r.kalit}>
-        <Qator nom={r.nomi} izoh={[`${r.birligi}`, t('{n} ta narx', { n: r.soni }), r.smeta == null ? t('smetada yo‘q') : `${t('smeta narxi')} ${pul(r.smeta)}`].join(' · ')} asosiy={<Pul v={r.oxirgi.narx} />} ost={r.farqFoiz == null ? null : <span className={r.farqFoiz > 0 ? 'text-danger' : r.farqFoiz < 0 ? 'text-ok' : ''}>{foiz(r.farqFoiz, true)}</span>} onBos={() => setOchiq(ochiq === r.kalit ? null : r.kalit)} />
+        <Qator nom={r.nomi} izoh={[`${r.birligi}`, t('{n} ta narx', { n: r.soni }), r.smeta == null ? t('smetada yo‘q') : `${t('smeta narxi')} ${som(r.smeta)}`].join(' · ')} asosiy={<Pul v={r.oxirgi.narx} />} ost={r.farqFoiz == null ? null : <span className={r.farqFoiz > 0 ? 'text-danger' : r.farqFoiz < 0 ? 'text-ok' : ''}>{foiz(r.farqFoiz, true)}</span>} onBos={() => setOchiq(ochiq === r.kalit ? null : r.kalit)} />
         {ochiq === r.kalit && <ResursKorinishi r={r} />}</li>)}</Royxat>
       {!xs.length && <p className="m-0 text-[13px] text-text-mute">{t('Bunday resurs topilmadi')}</p>}
       {xs.length > soni && <button type="button" className="fz-btn self-start" onClick={() => setSoni(soni + 60)}>{t('Yana {n} ta', { n: xs.length - soni })}</button>}
@@ -53,7 +53,7 @@ export function YetkazuvchiTanasi({ a, bugun }: { a: NarxAsos; bugun: string }) 
       ikkinchi={xs.length ? t('Har kirim shu oyda xuddi shu materialni bergan boshqalar narxi bilan solishtirilgan.') : null} izohlar={[
         ...(n.nazorat.kirimSoni > n.nazorat.narxliSoni + n.chetda ? [t('{n} ta kirimning narxi noma’lum, solishtirilmadi', { n: n.nazorat.kirimSoni - n.nazorat.narxliSoni - n.chetda })] : []), ...(n.chetda ? [t('{n} ta narxning QQS holati boshqa, solishtirilmadi', { n: n.chetda })] : [])]} />
     {xs.length > 0 && <Blok nom={t('Yetkazib beruvchilar')} izoh={t('{s} dan beri', { s: sana(n.dan) })}><Royxat testId="yetkazuvchilar">{xs.map((x) => { const dalil = ochiq === x.kalit ? n.dalil(x.kalit) : []; return <li key={x.kalit}>
-      <Qator onBos={() => setOchiq(ochiq === x.kalit ? null : x.kalit)} nom={x.nom} izoh={gap(x)} asosiy={<span className={DARAJA[x.xulosa.daraja].cl}>{x.xulosa.daraja === 'kam' ? t('xulosa yo‘q') : foiz(x.ortachaFarq, true)}</span>} ost={x.ortiqcha ? t('ortiqcha {p}', { p: som(x.ortiqcha) }) : null} />
+      <Qator onBos={() => setOchiq(ochiq === x.kalit ? null : x.kalit)} nom={x.nom} izoh={gap(x)} asosiy={<span className={DARAJA[x.xulosa.daraja].cl}>{x.xulosa.daraja === 'kam' ? t('xulosa yo‘q') : foiz(x.ortachaFarq, true)}</span>} ost={x.ortiqcha && x.xulosa.daraja !== 'kam' ? t('ortiqcha {p}', { p: som(x.ortiqcha) }) : null} />
       {ochiq === x.kalit && <div className="mb-3 rounded border border-border p-3" data-testid="yetkazuvchi-dalil"><p className="m-0 text-[12.5px] text-text-dim">{t('Kirim: {k}, solishtirilgani: {s}. Xulosa uchun kamida {m} ta kerak.', { k: x.kirimSoni, s: x.solishtirilgan, m: QOIDA.minTaminotchi })}</p>
         {dalil.length ? <Royxat>{dalil.slice(0, 40).map((d) => <li key={d.id}><Qator nom={d.nomi} izoh={`${sana(d.sana)} · ${t('u {a}, boshqalar {b}', { a: som(d.narx), b: som(d.boshqalar) })}${d.hujjat ? ` · ${d.hujjat}` : ''}`} asosiy={<span className={d.foiz > 0 ? 'text-danger' : d.foiz < 0 ? 'text-ok' : ''}>{foiz(d.foiz, true)}</span>} ost={d.ortiqcha ? <Pul v={d.ortiqcha} /> : null} /></li>)}</Royxat> : <p className="m-0 mt-1 text-[13px]">{t('Solishtirilgan kirim yo‘q.')}</p>}
         <p className="m-0 mt-2 text-[12px] text-text-mute">{t('Bu isbot emas: sifat, yetkazib berish va to‘lov sharti farq qilishi mumkin.')}</p></div>}

@@ -30,7 +30,7 @@ export function qoldiqXulosa(q: QoldiqYigma): Gap {
     : q.farq == null || q.malumBaza == null || q.malumJoriy == null || (q.malumBaza === 0 && q.malumJoriy === 0) ? t('Qolgan ishning bugungi narxi noma’lum: resurslarga yangi narx yozilmagan.')
       : q.farq >= 1 ? t('Qolgan ish bugungi narxda {pul} qimmatroq turadi.', { pul: som(q.farq) }) : q.farq <= -1 ? t('Qolgan ish bugungi narxda {pul} arzonroq turadi.', { pul: som(-q.farq) }) : t('Qolgan ish bugungi narxda ham smetadagidek turadi.');
   return { bosh, ikkinchi: q.malumBaza && q.malumJoriy != null ? t('Smetada {a}, bugungi narxda {b}.', { a: som(q.malumBaza), b: som(q.malumJoriy) }) : null, izohlar: [
-    ...(bor(q.nomalumBaza) ? [t('Smeta narxida {pul} lik ishning bugungi narxi noma’lum, u bu farqqa kirmagan', { pul: som(q.nomalumBaza) })] : []),
+    ...(bor(q.nomalumBaza) ? [t('Smeta narxida {pul} turadigan ishning bugungi narxi noma’lum, u bu farqqa kirmagan', { pul: som(q.nomalumBaza) })] : []),
     ...(q.hisoblanmagan > 0 && q.hisoblangan > 0 ? [t('{n} ta obyektda qolgan ish hali hisoblanmagan, obyekt ochilganda hisoblanadi', { n: q.hisoblanmagan })] : []),
     ...(q.eskirgan > 0 ? [t('{n} ta obyektda hisobdan keyin smeta, narx yoki F-2 o‘zgargan, obyekt ochilganda yangilanadi', { n: q.eskirgan })] : []),
   ] };
