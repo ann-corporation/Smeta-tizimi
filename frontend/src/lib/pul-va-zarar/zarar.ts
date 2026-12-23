@@ -5,6 +5,7 @@
 import { t } from '../../i18n/til';
 import { pulMatni } from '../format-yagona';
 import { ayirma2, yigindi2, yigindi2Qatiy } from '../hisob-yadro';
+import type { PulMatn } from './qotgan';
 import type { Son, ZararObyektXom, ZararXom } from './turlar';
 
 export type SababId = 'hujjatsiz' | 'mat' | 'chel' | 'mash' | 'ob' | 'sub' | 'boshqa';
@@ -13,17 +14,19 @@ export type Trend = { holat: 'yomon' | 'yaxshi' | 'birxil' | 'yangi' | 'toxtagan
 export type ObyektNatija = {
   id: number; nom: string; holat: 'zarar' | 'foyda' | 'nomalum'; foyda: Son; f2: Son; xarajat: Son; smeta: Son;
   xulosa: string; sabablar: Sabab[]; tejamlar: Sabab[]; ustama: Son; hujjatsiz: Son;
+  /** Ko'prikning hamma qatori, natijaga ta'siri bilan (+ oshiradi, - kamaytiradi): yig'indisi = foyda. null — sababni ajratib bo'lmaydi. */
+  kopriq: { id: string; nom: string; summa: number; yol: string | null }[] | null;
   /** Hujjatlanmagan ish ham F-2 ga kirsa natija. */
   hammasiHujjatlansa: Son; trend: Trend; yetishmaydi: string | null; amal: { nom: string; yol: string } | null;
 };
 export type ZararNatija = { bosh: string; ikkinchi: string | null; zararJami: number; zararSoni: number; nomalumSoni: number; obyektlar: ObyektNatija[] };
 
-const som = (x: number) => `${pulMatni(Math.abs(x), 0)} ${t('so‘m')}`;
+const somToliq: PulMatn = (x) => `${pulMatni(Math.abs(x), 0)} ${t('so‘m')}`;
 const KAT_NOM: Record<string, () => string> = { 'ЧЕЛ': () => t('ishchi haqi'), 'МАШ': () => t('mashina'), 'МАТ': () => t('material'), 'ОБ': () => t('uskuna') };
 const manfiy = (x: Son): Son => (x == null ? null : ayirma2(0, x));
 
 /** Ko'prik qatorlari. Xarajat to'liq bo'lmasa yoki bajarilgan ish noma'lum bo'lsa — null (sababni ajratib bo'lmaydi). */
-export function koprik(o: ZararObyektXom): { hujjatsiz: number; ustama: number; turlar: Sabab[] } | null {
+export function koprik(o: ZararObyektXom, som: PulMatn = somToliq): { hujjatsiz: number; ustama: number; turlar: Sabab[] } | null {
   const f = o.fakt, k = f?.kesim, x = o.xarajat.kesim;
   if (o.foyda.ustamali == null || !f || !k || f.ustamali == null || f.ustamasiz == null || o.f2?.ustamali == null) return null;
   const s = (n: string) => k[n] ?? 0, c = (n: string) => x[n] ?? 0;
@@ -56,8 +59,8 @@ export function trendHisobla(o: ZararObyektXom): Trend {
   return { holat: !harakat(o.oylar.slice(-3)) ? 'toxtagan' : !harakat(o.oylar.slice(-6, -3)) ? 'yangi' : oxirgi < oldingi ? 'yomon' : oxirgi > oldingi ? 'yaxshi' : 'birxil', oxirgi, oldingi, oylar };
 }
 
-function obyektHisobla(o: ZararObyektXom): ObyektNatija {
-  const foyda = o.foyda.ustamali, kp = koprik(o);
+function obyektHisobla(o: ZararObyektXom, som: PulMatn): ObyektNatija {
+  const foyda = o.foyda.ustamali, kp = koprik(o, som);
   const hujjat: Sabab | null = kp && kp.hujjatsiz > 0 ? {
     id: 'hujjatsiz', qisqa: 'F-2', nom: t('Ish bajarilgan, F-2 qilinmagan'), summa: kp.hujjatsiz, smeta: null, haqiqiy: null, izoh: t('xarajati bor, daromadi hali yozilmagan'),
     amal: t('F-2 tayyorlash'), yol: `/admin/f2-tayyorlash?obyekt=${o.obyekt_id}` } : null;
@@ -86,14 +89,19 @@ function obyektHisobla(o: ZararObyektXom): ObyektNatija {
           : t('{pul} zararda. Sababini ajratib bo‘lmaydi: bajarilgan ish kiritilmagan.', { pul: som(foyda as number) });
   return {
     id: o.obyekt_id, nom: o.nom, holat, foyda, f2: o.f2?.ustamali ?? null, xarajat: o.xarajat.jami, smeta: o.smeta?.ustamali ?? null, xulosa, sabablar, tejamlar,
+    kopriq: kp ? [
+      { id: 'ustama', nom: t('Smetadagi foyda (ustama)'), summa: kp.ustama, yol: null },
+      ...kp.turlar.map((s) => ({ id: s.id as string, nom: s.summa < 0 ? `${t('Tejaldi')}: ${s.qisqa}` : s.nom, summa: manfiy(s.summa) as number, yol: s.yol })),
+      { id: 'hujjatsiz', nom: t('Ish bajarilgan, F-2 qilinmagan'), summa: manfiy(kp.hujjatsiz) as number, yol: `/admin/f2-tayyorlash?obyekt=${o.obyekt_id}` },
+    ] : null,
     ustama: kp?.ustama ?? null, hujjatsiz: kp?.hujjatsiz ?? null, hammasiHujjatlansa: hammasi, trend: trendHisobla(o), yetishmaydi, amal,
   };
 }
 
 const TARTIB = { zarar: 0, nomalum: 1, foyda: 2 } as const;
 
-export function zararHisobla(x: ZararXom): ZararNatija {
-  const obyektlar = x.obyektlar.map(obyektHisobla)
+export function zararHisobla(x: ZararXom, som: PulMatn = somToliq): ZararNatija {
+  const obyektlar = x.obyektlar.map((o) => obyektHisobla(o, som))
     .sort((a, b) => TARTIB[a.holat] - TARTIB[b.holat] || (a.foyda ?? 0) - (b.foyda ?? 0) || a.id - b.id);
   const zarar = obyektlar.filter((o) => o.holat === 'zarar'), nomalumSoni = obyektlar.filter((o) => o.holat === 'nomalum').length;
   const foydaSoni = obyektlar.length - zarar.length - nomalumSoni;

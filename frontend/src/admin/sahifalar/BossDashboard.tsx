@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { PultXulosa } from './DirektorPult';
 import { ImzoXulosaQatori } from '../../components/imzo/ImzoNazorati';
 import { NarxXavfiPlitka } from './NarxXavfiPlitka';
+import { RahbarKartalari } from '../../components/vizual/RahbarKartalari';
 import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, FileDown, RefreshCw } from 'lucide-react';
@@ -78,6 +79,8 @@ export default function BossDashboard() {
           <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={yangila}>{t('Qayta urinish')}</button>
         </div>}
         <ImzoXulosaQatori key={'i' + joriy.id} kompaniyaId={joriy.id} rol={joriy.rol ?? ''} />
+        {/* Uch asosiy savol rasm bilan (docs/VIZUAL.md); raqamlar Moliya ko'rinishlaridagi bilan bitta hisobdan. */}
+        <RahbarKartalari kid={joriy.id} kartalar={['qotgan', 'zarar', 'kechikish']} yol={(x) => `/admin/moliya?tab=${x}`} />
         <Markaz key={'m' + joriy.id} kompaniyaId={joriy.id} nom={joriy.nom} rp={rp} davr={davr} setDavr={setDavr} davrQ={davrQ} />
         {/* Eski «Direktor pulti» dan ko'chirilgan noyob bloklar (egasi 2026-12-14: ikki sahifa BITTA Rahbar paneli): real foyda, narx xavfi (keshdan), oltita plitka. */}
         <RealFoydaPanel kompaniyaId={joriy.id} />
