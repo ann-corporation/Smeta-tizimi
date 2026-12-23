@@ -13,10 +13,10 @@ const SUPER: NavKontekst = { superadmin: true, rol: 'superadmin' };
 const KUZATUVCHI: NavKontekst = { superadmin: false, rol: 'kuzatuvchi' };
 
 describe('Qobiq bo‘limlar reestri', () => {
-  it('v3: 7 bo‘lim reestr tartibida (Bosh uy), lucide belgi, Pult faqat superadmin/veb, Tarmoq yashirin', () => {
+  it('v3: 8 bo‘lim reestr tartibida (Bosh uy), lucide belgi, Pult faqat superadmin/veb, Tarmoq yashirin', () => {
     expect(QOBIQ_REESTR.versiya).toBe(3);
-    expect(QOBIQ_BOLIMLAR.map((b) => b.kod)).toEqual(['bosh', 'suhbat', 'asboblar', 'ai', 'kompaniya', 'pult', 'men']);
-    expect(QOBIQ_BOLIMLAR.map((b) => b.belgi)).toEqual(['House', 'MessageSquare', 'LayoutDashboard', 'Bot', 'Building2', 'Crown', 'User']);
+    expect(QOBIQ_BOLIMLAR.map((b) => b.kod)).toEqual(['bosh', 'suhbat', 'asboblar', 'logistika', 'ai', 'kompaniya', 'pult', 'men']);
+    expect(QOBIQ_BOLIMLAR.map((b) => b.belgi)).toEqual(['House', 'MessageSquare', 'LayoutDashboard', 'Truck', 'Bot', 'Building2', 'Crown', 'User']);
     expect(QOBIQ_UY.kod).toBe('bosh');
     expect(QOBIQ_BOLIMLAR.filter((b) => b.uy)).toHaveLength(1);
     for (const b of QOBIQ_BOLIMLAR) expect(b.yol).toBe(`/q/${b.kod}`);
@@ -24,7 +24,7 @@ describe('Qobiq bo‘limlar reestri', () => {
     expect(pult.kim).toBe('superadmin');
     expect(pult.platforma).toEqual(['veb']);
     expect(QOBIQ_BOLIMLAR.find((b) => b.kod === 'kompaniya')!.kim).toBe('ruxsatli');
-    expect(QOBIQ_BOLIMLAR.filter((b) => b.kim === 'hamma').map((b) => b.kod)).toEqual(['bosh', 'suhbat', 'asboblar', 'ai', 'men']);
+    expect(QOBIQ_BOLIMLAR.filter((b) => b.kim === 'hamma').map((b) => b.kod)).toEqual(['bosh', 'suhbat', 'asboblar', 'logistika', 'ai', 'men']);
     expect(QOBIQ_REESTR.tarmoq).toEqual([]);
   });
 
