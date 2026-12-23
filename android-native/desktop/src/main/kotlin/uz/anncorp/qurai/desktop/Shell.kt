@@ -306,6 +306,15 @@ fun MainScreen(
     /** A waiting card decides nothing here: it opens the existing flow page (signature, approval) where the decision is made. */
     fun openKarta(k: KutilmoqdaKarta) { oyna = Oyna.Veb(QobiqNishon.Veb(k.sahifa, k.sarlavha), k.sarlavha) }
     fun yangiChat() { yangiChatOchiq = true }
+    /** A document card in a chat: a pending action or a shared copy opens its site page; otherwise the app's own screen of that document. */
+    fun ochSuhbatKarta(k: uz.anncorp.smeta.core.suhbat.SuhbatKarta) {
+        val yol = uz.anncorp.smeta.core.suhbat.KartaKorinish.ochishYoli(k)
+        val nom = uz.anncorp.smeta.core.suhbat.KartaKorinish.turi(k.jadval)
+        if (yol != null) { openNishon(QobiqNishon.Veb(yol, nom), nom); return }
+        val tab = when (k.jadval) { "t2_akt" -> "f2"; "t2_aosr" -> "aosr"; else -> "zayavka" }
+        val obyekt = k.obyektId?.takeIf { id -> list.any { it.id == id } }
+        if (obyekt != null) openObyekt(obyekt, tab) else openMod(tab)
+    }
 
     // Tray badge = the rail badge; a NEW «Sizdan kutilmoqda» card raises one Windows notification; the tray item opens the list.
     val badge = unread + qTop.kutilmoqda.size + pushHolat.oqilmagan
@@ -443,8 +452,8 @@ fun MainScreen(
                     }
                     null -> when (bolim) {
                         "suhbat" -> {
-                            val royxat: @Composable (Modifier) -> Unit = { m -> SuhbatRoyxatUstun(suhbat, !me.offline, suhbatChat?.id, { openBitim(null) }, ::yangiChat, { id, nom -> suhbatChat = BoshOyna.Chat(id, nom) }, m) }
-                            val pane: @Composable () -> Unit = { ChatOyna(sv, suhbatChat, suhbat, onlayn, tick, if (Q.layout.wide) null else ({ suhbatChat = null }), ::yangiChat) }
+                            val royxat: @Composable (Modifier) -> Unit = { m -> SuhbatRoyxatUstun(sv, suhbat, onlayn, suhbatChat?.id, p?.companyId, shown, { openBitim(null) }, ::yangiChat, { openObyekt(it) }, { id, nom -> suhbatChat = BoshOyna.Chat(id, nom) }, m) }
+                            val pane: @Composable () -> Unit = { ChatOyna(sv, suhbatChat, suhbat, onlayn, tick, if (Q.layout.wide) null else ({ suhbatChat = null }), ::yangiChat, ::ochSuhbatKarta) }
                             if (!Q.layout.wide) { if (suhbatChat == null) royxat(Modifier.fillMaxWidth()) else pane() }
                             else Row(Modifier.fillMaxSize()) { royxat(Modifier.width(QobiqMavzu.SUHBAT_ROYXAT.dp)); ajratgich(); Box(Modifier.weight(1f).fillMaxHeight()) { pane() } }
                         }
@@ -494,7 +503,7 @@ fun MainScreen(
                                         if (orqaga != null) PaneSarlavha(st("Barcha obyektlar"), orqaga)
                                         Box(Modifier.weight(1f).fillMaxWidth().padding(Q.layout.gutter)) { modEkran(Mod.Objects) }
                                     }
-                                    is BoshOyna.Chat -> ChatOyna(sv, b, suhbat, onlayn, tick, orqaga, ::yangiChat)
+                                    is BoshOyna.Chat -> ChatOyna(sv, b, suhbat, onlayn, tick, orqaga, ::yangiChat, ::ochSuhbatKarta)
                                     is BoshOyna.Obyekt -> {
                                         val faol = tablar.firstOrNull { it.kod == b.tab } ?: tablar.firstOrNull()
                                         ObyektOyna(list.firstOrNull { it.id == b.id }?.nom ?: st("Obyekt"), tablar, faol, { t -> boshOyna = b.copy(tab = t.kod) }, orqaga) {
@@ -520,10 +529,10 @@ fun MainScreen(
 
 /** Chat pane of Bosh / Suhbat: the NATIVE conversation ([ChatOynaNativ]); nothing chosen (or an id outside the contract) = the site's empty state. */
 @Composable
-private fun ChatOyna(sv: Services, chat: BoshOyna.Chat?, royxat: SuhbatHolati, onlayn: Boolean, tick: Int, onOrqaga: (() -> Unit)?, onYangi: () -> Unit) {
+private fun ChatOyna(sv: Services, chat: BoshOyna.Chat?, royxat: SuhbatHolati, onlayn: Boolean, tick: Int, onOrqaga: (() -> Unit)?, onYangi: () -> Unit, onKarta: (uz.anncorp.smeta.core.suhbat.SuhbatKarta) -> Unit) {
     if (chat == null || !uz.anncorp.smeta.core.suhbat.suhbatIdYaroqli(chat.id)) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         BoshHolat(QobiqIkon.MessageSquarePlus, st("Suhbatni tanlang"), st("Yoki yangi suhbat boshlang."), Modifier.widthIn(max = 420.dp), amal = { ATugma(st("Yangi suhbat"), onYangi) })
-    } else ChatOynaNativ(sv, chat.id, chat.nom, royxat, onlayn, onOrqaga, tick)
+    } else ChatOynaNativ(sv, chat.id, chat.nom, royxat, onlayn, onOrqaga, tick, onKarta)
 }
 
 /** Jarvis panel: the same server brain as the web and Android (shared [uz.anncorp.smeta.core.data.JarvisRepository]) and the SAME chat UI as Android ([QJarvisChat]). */

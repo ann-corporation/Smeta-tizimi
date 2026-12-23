@@ -40,6 +40,7 @@ object WinBildirish {
     fun qaytaOqish(h: PushHodisa, kompaniyaId: Long?): Boolean = when (h) {
         is PushHodisa.Signal -> (h.k == PushSignal.KUTILMOQDA || h.k == PushSignal.BALANS) && (h.kompaniyaId == null || h.kompaniyaId == kompaniyaId)
         PushHodisa.Qayta -> true
+    is PushHodisa.Kursor -> false
         else -> false
     }
 
