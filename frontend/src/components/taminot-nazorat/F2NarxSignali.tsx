@@ -1,38 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import type { F2Qator } from '../../lib/f2-tayyor';
-import type { Kuzatuv } from '../../lib/taminot-nazorat/kuzatuv';
+import type { YopishNatija } from '../../api/t2-taminot-xulosa';
 import { materialmi } from '../../lib/taminot-nazorat/materialmi';
-import { realNarxTopuvchi, yopishTahlili } from '../../lib/taminot-nazorat/solishtirma';
 import { asosMatni } from './ArzonYopilgan';
 import { foiz, pul } from './matn';
 
-type Asos = { kid: number; kuz: Kuzatuv[]; kalitOl: (nomi: string, birlik: string | null) => string | null };
+/** Tahrir tinchigach bitta so'rov ketadi. */
+const KUTISH_MS = 800;
 const solishtiriladi = (q: F2Qator) => materialmi(q) && !q.narxsiz && !q.xato && q.hajm !== 0;
 
 /**
  * F-2 tayyorlashda OGOHLANTIRISH: smeta narxi haqiqiy kirim narxidan past bo'lgan material. Hech narsani to'smaydi, F-2 hajmi, narxi va summasiga tegmaydi.
- * Narx kuzatuvi yo'q, ruxsat yo'q yoki server javob bermasa — ko'rinmaydi.
+ * Solishtirish serverda (t2_kesh_pul_f2_narx_v1): ilovalar ham shu raqamni ko'rsatadi. Narx yo'q, ruxsat yo'q yoki server javob bermasa — ko'rinmaydi.
  */
 export function F2NarxSignali({ kompaniyaId, oy, qatorlar, onOtish }: { kompaniyaId: number; oy: string; qatorlar: readonly F2Qator[]; onOtish: (id: number) => void }) {
-  const [a, setA] = useState<Asos | null>(null); const [hammasi, setHammasi] = useState(false);
-  // Solishtiradigan narsa (hajmi va narxi bor material) bo'lmasa narxlar o'qilmaydi: sahifa ochilishiga ortiqcha so'rov qo'shilmaydi.
-  const kerak = useMemo(() => qatorlar.some(solishtiriladi), [qatorlar]);
+  const [a, setA] = useState<{ kid: number; r: YopishNatija } | null>(null); const [hammasi, setHammasi] = useState(false);
+  // Solishtiradigan narsa (hajmi va narxi bor material) bo'lmasa so'rov ketmaydi; kalit o'zgarmasa (boshqa ustun tahriri) ham qayta so'ralmaydi.
+  const tana = useMemo(() => JSON.stringify(qatorlar.filter(solishtiriladi).map((q) => ({ ref: q.id, nomi: q.nom, birligi: q.birlik, hajm: q.hajm, narx: q.narx, tur: q.tur, kat: q.kat }))), [qatorlar]);
   useEffect(() => {
-    if (!kerak) return;
+    if (tana === '[]') { setA(null); return; }
     let jonli = true;
-    void (async () => {
-      const m = await import('../../api/t2-taminot-nazorat'), r = await m.narxKuzatuvlari(kompaniyaId);
-      if (!r.ok || !r.d.qatorlar.length) return;
-      const kalitOl = await m.materialKalitOl(kompaniyaId);
-      if (jonli) setA({ kid: kompaniyaId, kuz: r.d.qatorlar, kalitOl });
-    })().catch(() => undefined);
-    return () => { jonli = false; };
-  }, [kompaniyaId, kerak]);
-  const real = useMemo(() => (a ? realNarxTopuvchi(a.kuz) : null), [a]);
-  const r = useMemo(() => (a && real ? yopishTahlili(qatorlar.filter(solishtiriladi)
-    .map((q) => ({ ref: q.id, nomi: q.nom, birligi: q.birlik, hajm: q.hajm, narx: q.narx, gacha: `${oy.slice(0, 7)}-31`, akt: String(q.id) })), real, a.kalitOl) : null), [a, real, qatorlar, oy]);
-  if (!a || a.kid !== kompaniyaId || !r?.tekshirildi) return null;
+    const s = setTimeout(() => void (async () => {
+      const { f2NarxOl } = await import('../../api/t2-taminot-xulosa'), r = await f2NarxOl(kompaniyaId, oy, JSON.parse(tana));
+      if (jonli) setA({ kid: kompaniyaId, r });
+    })().catch(() => { if (jonli) setA(null); }), KUTISH_MS);
+    return () => { jonli = false; clearTimeout(s); };
+  }, [kompaniyaId, oy, tana]);
+  const r = a?.kid === kompaniyaId ? a.r : null;
+  if (!r?.tekshirildi) return null;
   return <section className="fz-card p-3 text-[13px]" data-testid="f2-narx-signali" aria-label={t('Haqiqiy narx bilan solishtirish')}>
     <h3 className="m-0 text-[13px] font-semibold text-text">{t('Haqiqiy narx bilan solishtirish')}</h3>
     {r.arzon.length === 0 ? <p className="m-0 mt-1">{t('{n} ta material tekshirildi: smeta narxi kirim narxidan past emas.', { n: r.tekshirildi })}</p> : <>

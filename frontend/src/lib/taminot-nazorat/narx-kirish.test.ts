@@ -5,7 +5,7 @@ import type { Kirim } from './hisob';
 import type { Kuzatuv } from './kuzatuv';
 import { excelNarxOqi, hisobotShakli, type ExcelNarx } from './narx-kiritish';
 import { normalKalit, standartZid } from './nom-normal';
-import { narxsizSabablari } from './narxsiz-sabab';
+import { narxsizSabablari } from './etalon';
 
 /* Sintetik ma'lumot: har kirim bo'yicha hisobot. Kutilgan sonlar qo'lda hisoblangan. */
 const K = (id: number, sana: string, nomi: string, o: Partial<Kirim> = {}): Kirim => ({ id, sana, nomi, birligi: 'tn', miqdor: 10, narx: null, taminotchi: null, obyektId: null, hujjat: null, ...o });

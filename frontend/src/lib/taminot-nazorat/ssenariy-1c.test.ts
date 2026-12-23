@@ -4,7 +4,7 @@ import { davrOrtachasi, eslangan, hujjatQatorlari, kirimJuftla, manbaGuruh, narx
 import type { Kirim } from './hisob';
 import { excelNarxOqi } from './narx-kiritish';
 import { bittaNds, kuzatuvlarga, narxBiriktir, type Kuzatuv } from './kuzatuv';
-import { realNarxTopuvchi, tortNarx, tortXulosa, yopishTahlili } from './solishtirma';
+import { realNarxTopuvchi, tortNarx, tortXulosa, yopishTahlili } from './etalon';
 
 /* Sintetik ma'lumot: 1C ombor hisoboti, to'rt narx va F-2 da arzon yopish. Hamma kutilgan son qo'lda hisoblangan. */
 const K = (id: number, sana: string, nomi: string, birligi: string, narx: number | null, taminotchi: string | null): Kirim => ({ id, sana, nomi, birligi, miqdor: 10, narx, taminotchi, obyektId: null, hujjat: null });

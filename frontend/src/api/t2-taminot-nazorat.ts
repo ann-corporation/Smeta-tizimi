@@ -1,18 +1,17 @@
 /**
- * Ta'minot nazorati — o'qish (faqat /api/sb, joriy ruxsat bilan) va narx paketini yozish (/api/ombor-buyruq `narx_paket`).
+ * Ta'minot nazorati — narx kiritish va «Narx harakati» uchun xom o'qish (faqat /api/sb, joriy ruxsat bilan) va narx paketini yozish (/api/ombor-buyruq `narx_paket`).
+ * Xulosa bu yerda hisoblanmaydi: api/t2-taminot-xulosa.ts (server).
  * Og'ir o'qish izga (fingerprint) bog'lanadi: `nazoratIzi` 3 ta yengil so'rov (limit 1); iz o'zgarmaguncha kirimlar qayta o'qilmaydi.
  * Haqiqiy narx = coalesce(t2_ombor_narx_keyin.narx, t2_sklad_harakat.narx), ikkalasi QQS siz. 0 — «noma'lum».
  */
 import { haqiqiyHarakatlar, type HarakatQator } from '../lib/ombor-moslash/hisobot';
-import type { Kirim, SmetaNarxlar, SmetaNarx } from '../lib/taminot-nazorat/hisob';
-import { materialKaliti } from '../lib/taminot-nazorat/hisob';
+import type { Kirim } from '../lib/taminot-nazorat/hisob';
 import type { KatalogNarx } from '../lib/taminot-nazorat/narx-harakati';
 import { kuzatuvlarga, type Kuzatuv, type XomKuzatuv } from '../lib/taminot-nazorat/kuzatuv';
 import type { ExcelNarx, HujjatYozuv, NarxYozuv, NdsTanlov } from '../lib/taminot-nazorat/narx-kiritish';
 import type { YopishQator } from '../lib/taminot-nazorat/solishtirma';
 import { materialmi } from '../lib/taminot-nazorat/materialmi';
 import { omborKontekst, omborLugatRoyxat, type OmborLugatYozuv } from './t2-ombor';
-import { sinonimXaritasi } from '../lib/taminot-nazorat/bir-c';
 import { narxKatalogi } from '../lib/narx-katalog/price-remote';
 import type { NarxDinamikaPaket } from '../lib/narx-dinamika/tiplar';
 import { narxDinamikaOqi } from './narx-dinamika-api';
@@ -100,15 +99,6 @@ export async function obyektPaketlari(k: number, idlar: readonly number[]): Prom
   }
   return out;
 }
-export function smetaNarxlari(paketlar: readonly ObyektPaket[]): SmetaNarxlar {
-  const m: Record<string, SmetaNarx[]> = {};
-  for (const { obyektId, paket } of paketlar) for (const r of [...paket.resurslar, ...paket.nomalum_resurslar]) {
-    const kalit = materialKaliti(r.nom, r.birlik);
-    if (kalit && r.baza_narx > 0) (m[kalit] ??= []).push({ obyektId, narx: r.baza_narx });
-  }
-  return m;
-}
-
 /** Kompaniya kiritgan katalog narxlari (chorak va QQS siz deb belgilangan manbalar). Boshqa manbalar solishtirilmaydi. */
 export async function katalogNarxlari(k: number): Promise<KatalogNarx[]> {
   const m = await sbNarxManbalarOl(k);
@@ -221,8 +211,6 @@ export async function omborHuquqi(k: number): Promise<OmborHuquqi> {
   const l = s ? await omborLugatRoyxat(k, s.id, 'material') : null;
   return { yozaOladi: !xs.length || !!y, lugat: l?.ok && Array.isArray(l.qatorlar) ? l.qatorlar : [] };
 }
-/** Boshqacha yozilgan nom -> kirimdagi material kaliti (tasdiqlangan juftlar). */
-export const materialKalitOl = async (k: number) => sinonimXaritasi((await omborHuquqi(k)).lugat);
 
 /* ───── Tasdiqlangan nom juftlari (kirimdagi nom -> 1C dagi nom), kompaniya bo'yicha ───── */
 export type NomJuft = { kirim_nom: string; kirim_birlik: string; manba_nom: string; manba_birlik: string };
