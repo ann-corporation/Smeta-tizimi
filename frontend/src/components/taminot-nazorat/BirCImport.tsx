@@ -4,6 +4,7 @@ import { FileSpreadsheet, LoaderCircle } from 'lucide-react';
 import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { fakturaSaqla, manbaQatorlari, narxManbalari, narxPaketYoz, natijaOl } from '../../api/t2-taminot-nazorat';
 import { t } from '../../i18n/til';
+import { readXlsxFonda } from '../../lib/f2-import-parse/xlsxFonda';
 import { davrOrtachasi, eslangan, hujjatQatorlari, kirimJuftla, manbaGuruh, narxTaqsimla, type Juft } from '../../lib/taminot-nazorat/bir-c';
 import type { Kirim } from '../../lib/taminot-nazorat/hisob';
 import type { Kuzatuv } from '../../lib/taminot-nazorat/kuzatuv';
@@ -48,8 +49,7 @@ export function BirCImport({ kompaniyaId, kirimlar, kuzatuvlar, nds, onYozildi }
   const oqi = async (x: File) => {
     setXato(null); setBand(t('Fayl o‘qilmoqda'));
     try {
-      const X = await import('xlsx'), wb = X.read(await x.arrayBuffer(), { type: 'array' });
-      const o = excelNarxOqi(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: true }) as unknown[][]);
+      const o = excelNarxOqi((await readXlsxFonda(await x.arrayBuffer())).sheets[0].rows);
       if (o.sarlavha === 'topilmadi') setXato(t('Faylda «Material», «Birlik» va «Narx» (yoki «Summa» va «Miqdor») ustunlari topilmadi.')); else ochish({ id: null, nom: x.name, nds: null, satrlar: o.qatorlar, xatolar: o.xatolar, fayl: x });
     } catch { setXato(t('Faylni o‘qib bo‘lmadi. .xlsx fayl tanlang.')); }
     setBand(null); if (inp.current) inp.current.value = '';
