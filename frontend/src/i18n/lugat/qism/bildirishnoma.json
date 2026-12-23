@@ -26,5 +26,7 @@
   "Nuqson holati oʻzgardi": { "ru": "Статус дефекта изменён", "en": "Defect status changed" },
   "Nuqsonni bartaraf etish muddati yaqin": { "ru": "Срок устранения дефекта скоро истекает", "en": "Defect fix deadline is approaching" },
   "Nuqsonni bartaraf etish muddati oʻtdi": { "ru": "Срок устранения дефекта истёк", "en": "Defect fix deadline has passed" },
-  "UK ga topshirish holati oʻzgardi": { "ru": "Статус передачи в УК изменён", "en": "Handover to MC status changed" }
+  "UK ga topshirish holati oʻzgardi": { "ru": "Статус передачи в УК изменён", "en": "Handover to MC status changed" },
+  "Guvohnoma yoki tibbiy ko‘rik muddati yaqinlashmoqda": { "ru": "Истекает срок удостоверения или медосмотра", "en": "A certificate or medical check is about to expire" },
+  "Guvohnoma yoki tibbiy ko‘rik muddati tugadi": { "ru": "Срок удостоверения или медосмотра истёк", "en": "A certificate or medical check has expired" }
 }

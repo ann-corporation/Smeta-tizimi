@@ -11,9 +11,10 @@ import type { Nuqson, Taraf } from '../bitim/uk-topshirish';
 import { tarafga } from '../bitim/uk-topshirish';
 import type { TomonRol } from '../bitim/bitim';
 import { muddatHolati, type PredpisaniyaHolat } from '../nazorat/predpisaniya';
+import type { HseChora } from '../hse/kengaytma';
 
-export type KamchilikManba = 'remark' | 'predpisaniya' | 'lab' | 'nuqson';
-export const MANBALAR: readonly KamchilikManba[] = ['remark', 'predpisaniya', 'lab', 'nuqson'];
+export type KamchilikManba = 'remark' | 'predpisaniya' | 'lab' | 'nuqson' | 'hse';
+export const MANBALAR: readonly KamchilikManba[] = ['remark', 'predpisaniya', 'lab', 'nuqson', 'hse'];
 export type KamchilikHolat = 'ochiq' | 'tekshiruvda' | 'yopilgan' | 'rad';
 
 export type Kamchilik = {
@@ -42,7 +43,7 @@ export type Kamchilik = {
   havola: string;
 };
 
-export type ManbaNomi = 'eslatmalar' | 'nuqsonlar';
+export type ManbaNomi = 'eslatmalar' | 'nuqsonlar' | 'hse';
 export type YetishmaydiManba = { manba: ManbaNomi; sabab: string };
 export type KamchilikToplam = { royxat: Kamchilik[]; yetishmaydi: YetishmaydiManba[]; toliqEmas: boolean };
 
@@ -75,6 +76,17 @@ export function nuqsonDan(n: Nuqson, bitimRoli: TomonRol | null, obyektId: numbe
     masul: n.masul_nom ?? null,
     holat, menga: mening ? n.masul_tomon === mening : null, muhimlik: null,
     havola: `/admin/bitimlar?bitim=${n.bitim_id ?? ''}`,
+  };
+}
+
+/* ───── Mehnat muhofazasi chorasi (t2_hse_chora: hodisa tergovi, naryad, tekshiruv) -> Kamchilik ───── */
+export function hseChoraDan(c: HseChora, obyektId: number | null): Kamchilik {
+  const holat: KamchilikHolat = c.holat === 'bajarildi' ? 'yopilgan' : c.holat === 'bekor' ? 'rad' : 'ochiq';
+  const manbaNomi = c.manba === 'hodisa' ? 'Hodisa tergovi chorasi' : c.manba === 'naryad' ? 'Naryad-dopusk chorasi' : 'Mehnat muhofazasi tekshiruvi';
+  return {
+    kalit: `hse_chora:${c.id}`, manba: 'hse', obyektId: c.obyektId ?? obyektId, joy: null, qatorId: null, qatorMatn: null,
+    sarlavha: c.matn, matn: c.izoh, fotoSoni: null, bildirgan: manbaNomi, sana: null, muddat: c.muddat, masul: c.masul,
+    holat, menga: true, muhimlik: null, havola: '/admin/hr?tab=mehnat&bolim=bugun',
   };
 }
 
