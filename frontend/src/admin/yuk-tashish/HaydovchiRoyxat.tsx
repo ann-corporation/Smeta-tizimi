@@ -7,6 +7,7 @@ import { useEffect, useId, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { UchQadam } from './UchQadam';
+import { MashinaRasm } from './MashinaRasm';
 import { profilOl } from '../../api/profil';
 import { telefonE164, telefonNiqob } from '../../lib/telefon-niqob';
 import { mashinaTurNomi, MASHINA_TURLARI, raqamTozala, raqamYaroqli, SIGIMLAR, tonnaOl, type MashinaTuri, type Yangilash } from '../../lib/yuk-tashish/yuk-topish';
@@ -32,7 +33,7 @@ export function MashinaMaydonlari({ q, onQ, raqamQotgan = false }: { q: MashinaQ
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {MASHINA_TURLARI.map((m) => (
             <button key={m.kalit} type="button" aria-pressed={q.turi === m.kalit} onClick={() => onQ({ ...q, turi: m.kalit })} className={TANLOV(q.turi === m.kalit)}>
-              <span className="block text-[15px] font-semibold">{t(m.nom)}</span><span className="block text-[12px] text-text-mute">{t(m.izoh)}</span>
+              <MashinaRasm tur={m.kalit} /><span className="block text-[15px] font-semibold">{t(m.nom)}</span><span className="block text-[12px] text-text-mute">{t(m.izoh)}</span>
             </button>
           ))}
         </div>
@@ -122,7 +123,7 @@ export function Mashinalarim({ profil, mashinalar, onYangila }: { profil: Tashuv
       <h2 className="m-0 text-[15px] font-semibold">{t('Mashinalarim')}</h2>
       {sigimsiz && <p className="m-0 text-[14px]" role="status">{t('Yuk olish uchun mashina va necha tonna ko‘tarishini kiriting.')}</p>}
       {!tahrir && faol.map((m) => (
-        <div key={m.id} className="flex items-center justify-between gap-2 text-[14px]"><span className="min-w-0 break-words"><b>{m.davlat_raqami}</b> · {t(mashinaTurNomi(m.turi))} · {m.yuk_t != null ? `${String(m.yuk_t).replace('.', ',')} ${t('t')}` : t('sig‘im yo‘q')}</span>
+        <div key={m.id} className="flex items-center justify-between gap-2 text-[14px]"><MashinaRasm tur={m.turi} kichik /><span className="min-w-0 flex-1 break-words"><b>{m.davlat_raqami}</b> · {t(mashinaTurNomi(m.turi))} · {m.yuk_t != null ? `${String(m.yuk_t).replace('.', ',')} ${t('t')}` : t('sig‘im yo‘q')}</span>
           <button type="button" className="min-h-[44px] shrink-0 text-[13px] text-accent underline" onClick={() => och(m)}>{t('O‘zgartirish')}</button></div>
       ))}
       {!tahrir && <button type="button" className={sigimsiz && !faol.length ? `${KATTA} bg-accent text-white` : 'min-h-[44px] self-start text-[14px] text-accent underline'} onClick={() => och()}>{t('Mashina qo‘shish')}</button>}
