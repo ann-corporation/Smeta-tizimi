@@ -93,7 +93,7 @@ Hali ekrani yo'q: ESF va shartnoma narxini shu yo'lga yozish (server qabul qilad
 
 ## 4. Xulosa qoidasi
 
-Hisob serverda: `20270219120000_t2_taminot_nazorat_v1` (fayl, hech qayerda qo'llanmagan). Sayt, Windows va Android ilovasi, Jarvis va MCP shu bitta natijani o'qiydi. Brauzerdagi eski hisob `lib/taminot-nazorat/etalon.ts` da faqat tenglik testi uchun qoldi (`supabase/tests/taminot-nazorat-pglite.mjs`), ilova kodi uni import qilmaydi. Chegaralar o'zgarsa ikkalasida va `lib/taminot-nazorat/hisob.ts` dagi `QOIDA` da birga o'zgaradi.
+Hisob serverda: `20270219120000_t2_taminot_nazorat_v1` (fayl, hech qayerda qo'llanmagan). Sayt, Windows va Android ilovasi, Jarvis va MCP shu bitta natijani o'qiydi. Brauzerdagi eski hisob `lib/taminot-nazorat/etalon.ts` da tenglik testi uchun qoldi (`supabase/tests/taminot-nazorat-pglite.mjs`). Hozircha yagona ilova iste'molchisi `lib/real-tannarx/narx.ts` («Narx va tannarx»): u ham serverga o'tishi kerak. Chegaralar o'zgarsa ikkalasida va `lib/taminot-nazorat/hisob.ts` dagi `QOIDA` da birga o'zgaradi.
 
 | Funksiya | Nima beradi |
 | --- | --- |
