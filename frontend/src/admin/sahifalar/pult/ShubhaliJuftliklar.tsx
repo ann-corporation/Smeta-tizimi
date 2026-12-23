@@ -18,9 +18,9 @@ export type AkkauntXulosa = {
 export type ShubhaliJuftlik = { a: AkkauntXulosa; b: AkkauntXulosa; belgilar: string[]; kuch: 'kuchli' | 'orta' };
 type Birlashgan = { id: number; asosiy_id: number; asosiy_ism: string | null; ikkinchi_id: number; ikkinchi_ism: string | null; holat: string; yaratildi: string; qaytarish_muddati: string; qaytarish_mumkin: boolean };
 type Royxat = { jami: number; qatorlar: ShubhaliJuftlik[]; birlashtirilgan?: Birlashgan[] };
-type SinovNatija = {
-  azoliklar?: unknown[]; rol_farqi?: { kompaniya_id: number; qoldi: string; yopildi: string }[]; jadvallar?: Record<string, number>; kochmadi?: Record<string, number>; ozini_baholagan?: number; qaytarish_muddati?: string | null;
-};
+type Toqnash = { kod: string; domen: string; soni: number; kompaniya_id?: number };
+type Domenlar = Record<string, { kochdi?: Record<string, number>; qoldi?: Record<string, number> }>;
+type SinovNatija = { azoliklar?: unknown[]; domenlar?: Domenlar; rad?: Toqnash[]; ozini_baholagan?: number; qaytarish_muddati?: string | null };
 
 const BELGI: Record<string, string> = {
   telefon_toqnash: 'Ikkinchi akkaunt birinchisining telefonini o‘ziniki deb tasdiqladi',
@@ -33,14 +33,39 @@ const BELGI: Record<string, string> = {
   qurilma_ism: 'Bitta telefon qurilmasi va ismi o‘xshash',
   tarmoq_ism: 'Bitta internetdan ro‘yxatdan o‘tgan va ismi o‘xshash',
 };
+/** Odam hal qilmaguncha birlashtirish bajarilmaydigan holatlar (baza kodi → nima qilish kerak). */
+const TOSIQ: Record<string, string> = {
+  AZOLIK_IKKALASIDA: 'Ikkala akkaunt ham #{k} kompaniyada ro‘yxatda. Rahbar ikkinchi akkauntni u yerdan chiqarsin.',
+  OCHIQ_REYS_IKKALASIDA: 'Ikkala akkauntda ham ochiq reys bor. Avval bittasi tugasin.',
+  YUK_TAKLIF_IKKALASIDA: 'Ikkala akkaunt bitta yukka taklif bergan. Bittasi qaytarib olinsin.',
+  TASHUVCHI_PROFIL_FARQLI: 'Haydovchi profillari har xil kompaniyaga tegishli.',
+  GUVOHNOMA_FARQLI: 'Haydovchilik guvohnomasi raqamlari har xil. Bular ikki odam bo‘lishi mumkin.',
+  BOZOR_PROFIL_FARQLI: 'Bozor profillari har xil kompaniyaga tegishli.',
+  BOZOR_TAKLIF_IKKALASIDA: 'Ikkala akkaunt bozordagi bitta so‘rovga taklif bergan.',
+  KADR_KARTA_IKKALASIDA: 'Bitta kompaniyada ikkita xodim kartasi bor. Kadrlar bo‘limi bittasini yopsin.',
+  MODDIY_JAVOBGAR: 'Ikkinchi akkauntda ombor uchun javobgarlik ochiq. Avval topshirish akti imzolansin.',
+  FAYL_NOMI_BIR_XIL: 'Shaxsiy fayllarda bir xil nomlilari bor: {n} ta. Avval nomi o‘zgartirilsin.',
+  OBUNA_SHAXSIY: 'Ikkinchi akkauntda shaxsiy obuna bor.',
+  OBUNA_LIMIT: 'Ikkinchi akkauntda obuna limiti ishlatilgan.',
+  SINOV_BONUS: 'Ikkinchi akkaunt sinov bonusini olgan yoki kutmoqda.',
+  REFERAL: 'Ikkinchi akkauntda do‘st taklif qilish bonusi yozuvi bor.',
+  TOLOV_OCHIQ: 'Ikkinchi akkauntda yakunlanmagan to‘lov bor.',
+  SHAXSIY_TOKEN: 'Ikkinchi akkauntning shaxsiy ish joyida token harakati bor.',
+};
+const GURUH: Record<string, string> = {
+  logistika: 'Reyslar va haydovchi profili', bozor: 'Bozor e’lonlari', tomonlar: 'Vazifalar va xizmat takliflari', kadr: 'Xodim kartasi va naryadlar', loyiha: 'Obyekt va loyiha ruxsatlari', ijro: 'Nazorat ruxsatlari',
+  hujjat: 'Shaxsiy fayllar', sotuv: 'Mijozlar va sotuv bitimlari', platforma: 'Kirish usullari va kontaktlar',
+};
 const USUL: Record<string, string> = { parol: 'Parol', email: 'Email', google: 'Google', telegram: 'Telegram', telefon: 'Telefon' };
 const sana = (s: string | null | undefined) => (s ? sanaFormatla(s, { day: '2-digit', month: '2-digit', year: 'numeric' }) : null);
 const royxat = <T,>(x: T[] | undefined | null): T[] => (Array.isArray(x) ? x : []);
-/** Sinov natijasidagi «jadval.ustun: son» — odam tushunadigan guruhlarga yig'iladi. */
-export function kochadiganlar(j: Record<string, number> | undefined): [string, number][] {
-  const g: [string, RegExp][] = [['Reyslar va haydovchi profili', /^t2_(yb_(?!baho)|tr_)/], ['Baholar', /baho/], ['Bozor e’lonlari', /^t2_bz_/], ['Obyekt va loyiha ruxsatlari', /_ruxsat\./], ['Vazifa va naryadlar', /topshiriq|naryad/]];
+/** Sinov natijasidagi domenlar jadvali — odam tushunadigan guruhlarga yig'iladi. A'zolik, akkaunt bog'i va o'zini baholagani alohida qatorda aytiladi. */
+export function kochadiganlar(d: Domenlar | undefined): [string, number][] {
   const n = new Map<string, number>();
-  for (const [k, v] of Object.entries(j ?? {})) { const nom = g.find(([, r]) => r.test(k))?.[0] ?? 'Boshqa yozuvlar'; n.set(nom, (n.get(nom) ?? 0) + Number(v)); }
+  for (const [domen, x] of Object.entries(d ?? {})) for (const [k, v] of Object.entries(x?.kochdi ?? {})) {
+    if (/^t2_(azolik|foydalanuvchi)\.|\.(bekor_vaqt|olindi)$/.test(k)) continue;
+    const nom = /baho\./.test(k) ? 'Baholar' : GURUH[domen] ?? 'Boshqa yozuvlar'; n.set(nom, (n.get(nom) ?? 0) + Number(v));
+  }
   return [...n.entries()];
 }
 
@@ -100,7 +125,7 @@ function Juftlik({ q, yangila }: { q: ShubhaliJuftlik; yangila: () => void }) {
     if (r.ok) { toast(t('Akkauntlar birlashtirildi'), 'ok'); yangila(); } else setXato(t(r.error));
   };
 
-  const farq = royxat(sinov?.n.rol_farqi), kochmadi = Object.values(sinov?.n.kochmadi ?? {}).reduce((s, x) => s + Number(x), 0);
+  const tosiq = royxat(sinov?.n.rad), kochmadi = Object.values(sinov?.n.domenlar ?? {}).flatMap((x) => Object.values(x?.qoldi ?? {})).reduce((s, x) => s + Number(x), 0);
   return (
     <li className="rounded-xl border border-border p-3 text-sm" data-testid={`juftlik-${kalit}`}>
       <p className="m-0 mb-1 font-semibold">{q.kuch === 'kuchli' ? t('Bir odam bo‘lishi ehtimoli yuqori') : t('Bir odam bo‘lishi mumkin')}</p>
@@ -109,17 +134,25 @@ function Juftlik({ q, yangila }: { q: ShubhaliJuftlik; yangila: () => void }) {
         <legend className="sr-only">{t('Qaysi akkaunt asosiy bo‘lib qoladi')}</legend>
         {[q.a, q.b].map((x) => <Akkaunt key={x.id} x={x} nom={`asosiy-${kalit}`} asosiy={asosiyId === x.id} ochiq={!sinov} tanla={() => setAsosiyId(x.id)} />)}
       </fieldset>
-      {sinov ? (
+      {sinov && tosiq.length > 0 ? (
+        <div className="mt-3 rounded-lg border border-danger p-3" role="alert" data-testid={`tosiq-${kalit}`}>
+          <p className="m-0 font-semibold">{t('Hozir birlashtirib bo‘lmaydi. Avval shular hal qilinsin:')}</p>
+          <ul className="my-2 list-disc space-y-1 pl-5 text-[13px]">
+            {tosiq.map((x, i) => <li key={`${x.kod}-${i}`}>{t(TOSIQ[x.kod] ?? 'Boshqa to‘siq bor ({n} ta).', { n: x.soni, k: x.kompaniya_id ?? '' })}</li>)}
+          </ul>
+          {tosiq.some((x) => x.domen === 'pul') && <p className="m-0 mb-2 text-[12px] text-text-dim">{t('Pul, token va obuna qo‘shib yuborilmaydi: buni platforma egasi hal qiladi.')}</p>}
+          <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => setSinov(null)}>{t('Yopish')}</button>
+        </div>
+      ) : sinov ? (
         <div className="mt-3 rounded-lg border border-accent p-3" role="status" data-testid={`sinov-${kalit}`}>
           <p className="m-0 font-semibold">{t('#{b} akkaunti #{a} ga qo‘shiladi. Hali hech narsa o‘zgarmagan.', { a: asosiyId, b: ikkinchiId })}</p>
           <ul className="my-2 list-disc pl-5 text-[13px]">
             <li>{t('Kompaniya a’zoliklari')}: {royxat(sinov.n.azoliklar).length}</li>
-            {kochadiganlar(sinov.n.jadvallar).map(([nom, n]) => <li key={nom}>{t(nom)}: {n}</li>)}
-            {farq.map((f) => <li key={f.kompaniya_id}>{t('#{k} kompaniyada ikkalasi ham bor: «{a}» roli qoladi, «{b}» yopiladi', { k: f.kompaniya_id, a: f.qoldi, b: f.yopildi })}</li>)}
+            {kochadiganlar(sinov.n.domenlar).map(([nom, n]) => <li key={nom}>{t(nom)}: {n}</li>)}
             {!!sinov.n.ozini_baholagan && <li>{t('O‘ziga o‘zi qo‘ygan {n} ta baho hisobdan chiqadi', { n: sinov.n.ozini_baholagan })}</li>}
             {kochmadi > 0 && <li>{t('{n} ta yozuv ikkinchi akkauntda qoladi (asosiyda shundayi bor)', { n: kochmadi })}</li>}
           </ul>
-          <p className="m-0 mb-2 text-[12px] text-text-dim">{t('Imzolar, hujjat mualliflari va kompaniya tokenlari o‘zgarmaydi.')} {sana(sinov.n.qaytarish_muddati) && t('{s} gacha qaytarish mumkin.', { s: sana(sinov.n.qaytarish_muddati) as string })}</p>
+          <p className="m-0 mb-2 text-[12px] text-text-dim">{t('Imzolar, hujjat mualliflari va tarix o‘zgarmaydi. Yozishmalar va Jarvis suhbatlari ko‘chmaydi.')} {sana(sinov.n.qaytarish_muddati) && t('{s} gacha ko‘chgan yozuvlarni qaytarish mumkin. Orada qilingan yangi ishlar asosiy akkauntda qoladi.', { s: sana(sinov.n.qaytarish_muddati) as string })}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band} onClick={() => void birlashtir()}>{band && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}{t('Birlashtirishni tasdiqlash')}</button>
             <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" disabled={band} onClick={() => setSinov(null)}>{t('Bekor qilish')}</button>
@@ -148,10 +181,11 @@ export function ShubhaliJuftliklar() {
   useEffect(() => { void yukla(); }, [yukla]);
 
   const qaytar = async (b: Birlashgan) => {
-    const s = await matnSora({ matn: t('#{b} akkaunti yana alohida bo‘ladi. Birlashtirishdan keyin o‘zgargan yozuvlarga tegilmaydi.', { b: b.ikkinchi_id }), yorliq: t('Sabab'), majburiy: true, tasdiqMatni: t('Qaytarish') });
+    const s = await matnSora({ matn: t('#{b} akkaunti yana alohida bo‘ladi va ko‘chgan yozuvlari qaytadi. Birlashtirishdan keyin qilingan yangi ishlar #{a} da qoladi.', { a: b.asosiy_id, b: b.ikkinchi_id }), yorliq: t('Sabab'), majburiy: true, tasdiqMatni: t('Qaytarish') });
     if (!s?.trim()) return;
-    const r = await boshqaruvNatija('akkaunt_birlashtir_qaytar', { birlashtirish_id: b.id, sabab: s.trim(), operation_id: yangiOperationId() });
-    toast(r.ok ? t('Akkauntlar yana ajratildi') : t(r.error), r.ok ? 'ok' : 'danger'); if (r.ok) void yukla();
+    const r = await boshqaruvNatija<{ otkazildi?: Record<string, number> }>('akkaunt_birlashtir_qaytar', { birlashtirish_id: b.id, sabab: s.trim(), operation_id: yangiOperationId() });
+    const n = r.ok ? Object.values(r.natija.otkazildi ?? {}).reduce((s2, x) => s2 + Number(x), 0) : 0;
+    toast(!r.ok ? t(r.error) : n > 0 ? t('Akkauntlar ajratildi. {n} ta yozuv qaytmadi: ular keyin o‘zgargan.', { n }) : t('Akkauntlar yana ajratildi'), r.ok ? 'ok' : 'danger'); if (r.ok) void yukla();
   };
 
   const birlashgan = royxat(d?.birlashtirilgan);

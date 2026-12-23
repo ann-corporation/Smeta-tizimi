@@ -66,13 +66,12 @@ create table if not exists public.t2_akkaunt_birlashtirish (
   check (asosiy_id <> ikkinchi_id));
 create index if not exists t2_akkaunt_birlashtirish_juft_idx on public.t2_akkaunt_birlashtirish (ikkinchi_id, asosiy_id);
 
--- Har o'zgargan qator: nima edi, nima bo'ldi. Qaytarish aynan shu jurnaldan ishlaydi.
+-- Har domen nimani ko'chirgani: bog' (jadval.ustun), soni va kalitlar ro'yxati. Qaytarish aynan shundan ishlaydi (eski qiymat = ikkinchi_id, yangi = asosiy_id).
 create table if not exists public.t2_akkaunt_birlashtirish_jurnal (
   id bigint generated always as identity primary key,
   birlashtirish_id bigint not null references public.t2_akkaunt_birlashtirish(id) on delete cascade,
-  amal text not null check (amal in ('yangilandi', 'qoshildi', 'olindi')),
-  jadval text not null, kalit_ustun text not null, kalit text not null,
-  eski jsonb, yangi jsonb, yaratildi timestamptz not null default now());
+  domen text not null, bog text not null, soni integer not null check (soni > 0), iz jsonb not null,
+  yaratildi timestamptz not null default now(), unique (birlashtirish_id, domen, bog));
 create index if not exists t2_akkaunt_birlashtirish_jurnal_idx on public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, id);
 
 do $rls$ declare t text; begin
@@ -357,40 +356,454 @@ begin
   return jsonb_build_object('ok', true);
 end $f$;
 
--- ═══ 6. Birlashtirish: jurnalli yozuvchilar ═══
--- Bitta qatorni o'zgartiradi va eski/yangi qiymatini jurnalga yozadi. Faqat shu migratsiyadagi funksiyalar chaqiradi (jadval nomi — koddan, foydalanuvchidan emas).
-create or replace function public._t2_akkaunt_qator_v1(p_bid bigint, p_jadval text, p_kalit_ustun text, p_kalit text, p_ozg jsonb) returns void
+-- ═══ 6. Birlashtirish: har domen O'Z jadvalini o'zi ko'chiradi ═══
+-- Kelishuv (hamma _t2_<domen>_akkaunt_kochir_v1 uchun bir xil), kirish: (p_eski, p_yangi, p_dry). Natija:
+--   rad   — [{kod, soni, ...}]: odam hal qiladigan to'qnashuv. Bitta bo'lsa ham shu domen HECH NARSA ko'chirmaydi, umumiy birlashtirish ham bajarilmaydi.
+--   iz    — {"jadval.ustun": [ko'chgan kalitlar]}: hisob va qaytarish aynan shu ro'yxatdan. Obyekt qiymat — bitta maxsus o'zgarish (profil yopilishi va h.k.).
+--   qoldi — {"jadval.ustun": n}: asosiyda shundayi bor, ikkinchi akkauntda qolgan qatorlar (o'chirilmaydi).
+-- p_dry (null ham): aynan shu kod ishlaydi va ichki blok bilan darhol qaytariladi — sinov va haqiqiy natija bir xil bo'ladi.
+-- Muallif ustunlari (kim yaratdi, imzoladi, tasdiqladi; audit) KO'CHMAYDI: eski id qoladi, kimligi t2_asosiy_akkaunt_v1 orqali topiladi.
+-- Har ustunning guruhi: frontend/src/lib/reestr/akkaunt-tasnif.ts (yangi jadval guruhsiz qolsa test yiqiladi).
+create or replace function public._t2_akkaunt_iz_v1(p_iz jsonb, p_bog text) returns bigint[]
+language sql immutable set search_path = public, pg_temp as $f$
+  select coalesce(array_agg(x::bigint), '{}') from jsonb_array_elements_text(case when jsonb_typeof(p_iz -> p_bog) = 'array' then p_iz -> p_bog else '[]'::jsonb end) x $f$;
+
+-- Qaytarish sanog'i: p_n ta qator qaytdi, qolgani (keyin o'zgargani) «qoldi» ga yoziladi.
+create or replace function public._t2_akkaunt_sanoq_v1(p_natija jsonb, p_iz jsonb, p_bog text, p_n bigint) returns jsonb
+language sql immutable set search_path = public, pg_temp as $f$
+  select jsonb_build_object('qaytdi', coalesce((p_natija ->> 'qaytdi')::bigint, 0) + p_n,
+    'qoldi', coalesce(p_natija -> 'qoldi', '{}'::jsonb) || case when x.jami > p_n then jsonb_build_object(p_bog, x.jami - p_n) else '{}'::jsonb end)
+    from (select case jsonb_typeof(p_iz -> p_bog) when 'array' then jsonb_array_length(p_iz -> p_bog) when 'object' then 1 else 0 end as jami) x $f$;
+
+-- 6.1 PUL (platforma: token, obuna, bonus, referal). HECH NARSA ko'chirmaydi va qo'shmaydi: ikkinchi akkauntda pul izi bo'lsa birlashtirish RAD (egasi qarorigacha).
+create or replace function public._t2_token_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
-declare v_qator jsonb; v_eski jsonb; v_set text;
+declare v_rad jsonb;
 begin
-  execute format('select to_jsonb(x) from public.%I x where x.%I::text = $1 for update', p_jadval, p_kalit_ustun) into v_qator using p_kalit;
-  if v_qator is null then return; end if;
-  select jsonb_object_agg(k, v_qator -> k), string_agg(format('%I = (jsonb_populate_record(null::public.%I, $2)).%I', k, p_jadval, k), ', ') into v_eski, v_set from jsonb_object_keys(p_ozg) k;
-  execute format('update public.%I x set %s where x.%I::text = $1', p_jadval, v_set, p_kalit_ustun) using p_kalit, p_ozg;
-  insert into public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, amal, jadval, kalit_ustun, kalit, eski, yangi)
-    values (p_bid, 'yangilandi', p_jadval, p_kalit_ustun, coalesce(p_ozg ->> p_kalit_ustun, p_kalit), v_eski, p_ozg);
+  select coalesce(jsonb_agg(jsonb_build_object('kod', x.kod, 'soni', x.soni) order by x.kod), '[]'::jsonb) into v_rad from (
+    select 'OBUNA_SHAXSIY' as kod, (select count(*) from public.t2_obuna_faol where foydalanuvchi_id = p_eski) + (select count(*) from public.t2_obuna_sorov where foydalanuvchi_id = p_eski and holat = 'kutilmoqda') as soni
+    union all select 'OBUNA_LIMIT', (select count(*) from public.t2_obuna_oyna where foydalanuvchi_id = p_eski)
+    union all select 'SINOV_BONUS', (select count(*) from public.t2_token_sinov_bonus_hisob where foydalanuvchi_id = p_eski) + (select count(*) from public.t2_token_sinov_telefon where foydalanuvchi_id = p_eski)
+      + (select count(*) from public.t2_token_sinov_kutish where foydalanuvchi_id = p_eski)
+    union all select 'REFERAL', (select count(*) from public.t2_token_referal where taklif_qiluvchi_id = p_eski or taklif_qilingan_id = p_eski) + (select count(*) from public.t2_token_referal_kod where foydalanuvchi_id = p_eski)
+    union all select 'TOLOV_OCHIQ', (select count(*) from public.t2_tolov_sorov where foydalanuvchi_id = p_eski and holat = 'kutilmoqda') + (select count(*) from public.t2_token_saga where foydalanuvchi_id = p_eski and holat = 'band')
+    union all select 'SHAXSIY_TOKEN', (select count(*) from public.t2_token_harakat h join public.t2_kompaniya k on k.id = h.kompaniya_id where k.shaxsiy_egasi_id = p_eski)
+      + (select count(*) from public.t2_obuna_faol o join public.t2_kompaniya k on k.id = o.kompaniya_id where k.shaxsiy_egasi_id = p_eski)) x where x.soni > 0;
+  return jsonb_build_object('rad', v_rad, 'iz', '{}'::jsonb, 'qoldi', '{}'::jsonb);
 end $f$;
 
-create or replace function public._t2_yb_reyting_hisob_v1(p_tashuvchi_id bigint) returns void
+-- 6.2 LOGISTIKA: haydovchi profili, mashina, reys, taklif, navbat, ikki tomonlama baho, guvohnoma.
+create or replace function public._t2_yb_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
+declare e public.t2_yb_tashuvchi%rowtype; y public.t2_yb_tashuvchi%rowtype; v_iz jsonb := '{}'::jsonb; v_rad jsonb := '[]'::jsonb; v_qoldi jsonb := '{}'::jsonb; v jsonb; n1 bigint; n2 bigint;
 begin
-  -- Yopiq yoki bekor qilingan baho o'rtachaga kirmaydi: shu qoida bor bazada (20270220110000) o'shaning hisobi ishlaydi.
-  if to_regprocedure('public._t2_yb_reyting_hisobla(bigint)') is not null then execute 'select public._t2_yb_reyting_hisobla($1)' using p_tashuvchi_id; return; end if;
-  update public.t2_yb_tashuvchi t set reyting_soni = x.soni, reyting_ortacha = round(x.ort, 2)
-    from (select count(*) as soni, avg(h.ball) as ort from public.t2_yb_baho h join public.t2_yb_bron br on br.id = h.bron_id where br.tashuvchi_id = p_tashuvchi_id and h.kimdan_turi = 'ega') x
-   where t.id = p_tashuvchi_id;
+  perform 1 from public.t2_yb_tashuvchi where foydalanuvchi_id in (p_eski, p_yangi) order by id for update;
+  select * into e from public.t2_yb_tashuvchi where foydalanuvchi_id = p_eski;
+  select * into y from public.t2_yb_tashuvchi where foydalanuvchi_id = p_yangi;
+  select count(*) into n1 from public.t2_yb_bron where holat not in ('yopildi', 'bekor') and (haydovchi_id = p_eski or tashuvchi_id = e.id);
+  select count(*) into n2 from public.t2_yb_bron where holat not in ('yopildi', 'bekor') and (haydovchi_id = p_yangi or tashuvchi_id = y.id);
+  if n1 > 0 and n2 > 0 then v_rad := v_rad || jsonb_build_object('kod', 'OCHIQ_REYS_IKKALASIDA', 'soni', n1 + n2); end if;
+  select (select count(*) from public.t2_yb_taklif a join public.t2_yb_taklif b on b.yuk_id = a.yuk_id and b.tashuvchi_id = y.id and b.holat = 'faol' where a.tashuvchi_id = e.id and a.holat = 'faol')
+       + (select count(*) from public.t2_yb_navbat_taklif a join public.t2_yb_navbat_taklif b on b.yuk_id = a.yuk_id and b.tashuvchi_id = y.id and b.holat in ('kutilmoqda', 'yuborildi') where a.tashuvchi_id = e.id and a.holat in ('kutilmoqda', 'yuborildi')) into n1;
+  if n1 > 0 then v_rad := v_rad || jsonb_build_object('kod', 'YUK_TAKLIF_IKKALASIDA', 'soni', n1); end if;
+  if e.id is not null and y.id is not null and (e.tur, e.kompaniya_id) is distinct from (y.tur, y.kompaniya_id) then v_rad := v_rad || jsonb_build_object('kod', 'TASHUVCHI_PROFIL_FARQLI', 'soni', 2); end if;
+  if (select count(distinct upper(regexp_replace(guvohnoma_raqam, '[^0-9A-Za-zА-Яа-я]', '', 'g'))) from public.t2_yb_haydovchi_hujjat where foydalanuvchi_id in (p_eski, p_yangi) and guvohnoma_raqam is not null) > 1 then
+    v_rad := v_rad || jsonb_build_object('kod', 'GUVOHNOMA_FARQLI', 'soni', 2);
+  end if;
+  if v_rad <> '[]'::jsonb then return jsonb_build_object('rad', v_rad, 'iz', v_iz, 'qoldi', v_qoldi); end if;
+
+  begin
+    -- O'zini o'zi baholagan: o'chirilmaydi, moderatorniki kabi «bekor» belgilanadi (hisobga kirmaydi, sababi yozilgan).
+    with z as (update public.t2_yb_baho h set bekor_vaqt = now(), bekor_sabab = 'Akkauntlar birlashtirildi: o''zini o''zi baholagan' from public.t2_yb_bron b
+      where b.id = h.bron_id and h.bekor_vaqt is null and h.kimdan_id in (p_eski, p_yangi) and (h.kimga_id in (p_eski, p_yangi) or (h.kimdan_turi = 'ega' and b.tashuvchi_id in (e.id, y.id))) returning h.id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_baho.bekor_vaqt', v);
+    with z as (update public.t2_yb_baho set kimdan_id = p_yangi where kimdan_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_baho.kimdan_id', v);
+    with z as (update public.t2_yb_baho set kimga_id = p_yangi where kimga_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_baho.kimga_id', v);
+    if e.id is not null and y.id is null then
+      update public.t2_yb_tashuvchi set foydalanuvchi_id = p_yangi where id = e.id; v_iz := v_iz || jsonb_build_object('t2_yb_tashuvchi.foydalanuvchi_id', jsonb_build_array(e.id));
+    elsif e.id is not null then
+      with z as (update public.t2_yb_bron set tashuvchi_id = y.id where tashuvchi_id = e.id returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_bron.tashuvchi_id', v);
+      with z as (update public.t2_yb_taklif set tashuvchi_id = y.id where tashuvchi_id = e.id returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_taklif.tashuvchi_id', v);
+      with z as (update public.t2_yb_navbat_taklif x set tashuvchi_id = y.id where x.tashuvchi_id = e.id and not exists (select 1 from public.t2_yb_navbat_taklif q where q.yuk_id = x.yuk_id and q.tashuvchi_id = y.id) returning x.id)
+        select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_navbat_taklif.tashuvchi_id', v);
+      with z as (update public.t2_yb_mashina x set tashuvchi_id = y.id where x.tashuvchi_id = e.id and not exists (select 1 from public.t2_yb_mashina q where q.davlat_raqami = x.davlat_raqami and q.tashuvchi_id = y.id) returning x.id)
+        select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_mashina.tashuvchi_id', v);
+      with z as (update public.t2_yb_haydovchi x set tashuvchi_id = y.id where x.tashuvchi_id = e.id and not exists (select 1 from public.t2_yb_haydovchi q where q.foydalanuvchi_id = x.foydalanuvchi_id and q.tashuvchi_id = y.id) returning x.id)
+        select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_haydovchi.tashuvchi_id', v);
+      -- Bekor qilishlar tarixi yo'qolmaydi; bloklangan profil birlashtirish bilan «oqlanmaydi».
+      v_iz := v_iz || jsonb_build_object('t2_yb_tashuvchi.profil', jsonb_build_object('eski_id', e.id, 'yangi_id', y.id, 'eski_holat', e.holat, 'yangi_holat', y.holat, 'eski_onlayn', e.onlayn, 'bekor_soni', e.bekor_soni));
+      update public.t2_yb_tashuvchi set bekor_soni = bekor_soni + e.bekor_soni, holat = case when e.holat = 'bloklangan' then e.holat else holat end where id = y.id;
+      update public.t2_yb_tashuvchi set holat = 'bloklangan', onlayn = false where id = e.id;
+    end if;
+    with z as (update public.t2_yb_haydovchi x set foydalanuvchi_id = p_yangi where x.foydalanuvchi_id = p_eski and not exists (select 1 from public.t2_yb_haydovchi q where q.tashuvchi_id = x.tashuvchi_id and q.foydalanuvchi_id = p_yangi) returning x.id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_haydovchi.foydalanuvchi_id', v);
+    with z as (update public.t2_yb_bron set haydovchi_id = p_yangi where haydovchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_bron.haydovchi_id', v);
+    with z as (update public.t2_yb_haydovchi_hujjat set foydalanuvchi_id = p_yangi where foydalanuvchi_id = p_eski and not exists (select 1 from public.t2_yb_haydovchi_hujjat where foydalanuvchi_id = p_yangi) returning p_eski as id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_yb_haydovchi_hujjat.foydalanuvchi_id', v);
+    with z as (update public.t2_tr_haydovchi set foydalanuvchi_id = p_yangi where foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_tr_haydovchi.foydalanuvchi_id', v);
+    perform public._t2_yb_reyting_hisobla(t.id) from public.t2_yb_tashuvchi t where t.id in (e.id, y.id);
+    v_qoldi := jsonb_strip_nulls(jsonb_build_object('t2_yb_mashina.tashuvchi_id', (select nullif(count(*), 0) from public.t2_yb_mashina where tashuvchi_id = e.id and y.id is not null),
+      't2_yb_navbat_taklif.tashuvchi_id', (select nullif(count(*), 0) from public.t2_yb_navbat_taklif where tashuvchi_id = e.id and y.id is not null),
+      't2_yb_haydovchi.tashuvchi_id', (select nullif(count(*), 0) from public.t2_yb_haydovchi where tashuvchi_id = e.id and y.id is not null),
+      't2_yb_haydovchi.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_yb_haydovchi where foydalanuvchi_id = p_eski),
+      't2_yb_haydovchi_hujjat.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_yb_haydovchi_hujjat where foydalanuvchi_id = p_eski)));
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', v_rad, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', v_qoldi);
 end $f$;
 
--- BIRLASHTIRISH. p_dry_run=true: hammasi bajariladi va SHU ZAHOTI qaytariladi — natija aniq, bazada iz qolmaydi.
--- Ko'chadi: kompaniya a'zoliklari, baholar, haydovchi profili/mashina/reys, vazifa, kadr bog'i, ruxsatlar, shaxsiy obuna, kirish usullari (ikkinchi login bilan kirilsa ham asosiyga tushadi).
--- KO'CHMAYDI: imzo, hujjat, jurnal va audit muallifi (tarix o'zgarmaydi), kompaniya token puli (kompaniyaning o'zida), Jarvis shaxsiy suhbati.
+create or replace function public._t2_yb_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; p jsonb := p_iz -> 't2_yb_tashuvchi.profil'; v_e bigint := (p_iz -> 't2_yb_tashuvchi.profil' ->> 'eski_id')::bigint; v_y bigint := (p_iz -> 't2_yb_tashuvchi.profil' ->> 'yangi_id')::bigint; k text;
+begin
+  k := 't2_tr_haydovchi.foydalanuvchi_id'; update public.t2_tr_haydovchi set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_yb_haydovchi_hujjat.foydalanuvchi_id'; update public.t2_yb_haydovchi_hujjat set foydalanuvchi_id = p_eski where p_iz ? k and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_yb_bron.haydovchi_id'; update public.t2_yb_bron set haydovchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and haydovchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_yb_haydovchi.foydalanuvchi_id'; update public.t2_yb_haydovchi set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  if p is not null then
+    k := 't2_yb_haydovchi.tashuvchi_id'; update public.t2_yb_haydovchi set tashuvchi_id = v_e where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and tashuvchi_id = v_y; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    k := 't2_yb_mashina.tashuvchi_id'; update public.t2_yb_mashina set tashuvchi_id = v_e where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and tashuvchi_id = v_y; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    k := 't2_yb_navbat_taklif.tashuvchi_id'; update public.t2_yb_navbat_taklif set tashuvchi_id = v_e where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and tashuvchi_id = v_y; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    k := 't2_yb_taklif.tashuvchi_id'; update public.t2_yb_taklif set tashuvchi_id = v_e where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and tashuvchi_id = v_y; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    k := 't2_yb_bron.tashuvchi_id'; update public.t2_yb_bron set tashuvchi_id = v_e where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and tashuvchi_id = v_y; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    -- Asosiyga keyin yozilgan bekor qilishlar o'zida qoladi: faqat qo'shilgan son ayriladi. Blok faqat birlashtirish qo'ygan bo'lsa yechiladi.
+    update public.t2_yb_tashuvchi set bekor_soni = greatest(bekor_soni - (p ->> 'bekor_soni')::integer, 0),
+      holat = case when p ->> 'eski_holat' = 'bloklangan' and p ->> 'yangi_holat' = 'faol' then 'faol' else holat end where id = v_y;
+    update public.t2_yb_tashuvchi set holat = p ->> 'eski_holat', onlayn = (p ->> 'eski_onlayn')::boolean where id = v_e and foydalanuvchi_id = p_eski; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, 't2_yb_tashuvchi.profil', n);
+  end if;
+  k := 't2_yb_tashuvchi.foydalanuvchi_id'; update public.t2_yb_tashuvchi set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_yb_baho.kimga_id'; update public.t2_yb_baho set kimga_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and kimga_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_yb_baho.kimdan_id'; update public.t2_yb_baho set kimdan_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and kimdan_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_yb_baho.bekor_vaqt'; update public.t2_yb_baho set bekor_vaqt = null, bekor_sabab = null where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and bekor_kim is null and bekor_sabab like 'Akkauntlar birlashtirildi:%'; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  perform public._t2_yb_reyting_hisobla(t.id) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id in (p_eski, p_yangi);
+  return r;
+end $f$;
+
+-- 6.3 BOZOR: vitrina, e'lon, taklif, umumiy baho, mutaxassis profili.
+create or replace function public._t2_bz_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare e public.t2_bz_profil%rowtype; y public.t2_bz_profil%rowtype; v_iz jsonb := '{}'::jsonb; v_rad jsonb := '[]'::jsonb; v_qoldi jsonb := '{}'::jsonb; v jsonb; n1 bigint;
+begin
+  select * into e from public.t2_bz_profil where foydalanuvchi_id = p_eski for update;
+  select * into y from public.t2_bz_profil where foydalanuvchi_id = p_yangi for update;
+  if e.foydalanuvchi_id is not null and y.foydalanuvchi_id is not null and e.kompaniya_id is distinct from y.kompaniya_id then v_rad := v_rad || jsonb_build_object('kod', 'BOZOR_PROFIL_FARQLI', 'soni', 2); end if;
+  select count(*) into n1 from public.t2_bz_taklif a join public.t2_bz_taklif b on b.sorov_id = a.sorov_id and b.sotuvchi_id = p_yangi and b.holat <> 'rad' where a.sotuvchi_id = p_eski and a.holat <> 'rad';
+  if n1 > 0 then v_rad := v_rad || jsonb_build_object('kod', 'BOZOR_TAKLIF_IKKALASIDA', 'soni', n1); end if;
+  if v_rad <> '[]'::jsonb then return jsonb_build_object('rad', v_rad, 'iz', v_iz, 'qoldi', v_qoldi); end if;
+
+  begin
+    if e.foydalanuvchi_id is not null then
+      -- E'lon profilga bog'langan (FK): asosiyda profil bo'lmasa nusxasi ochiladi, so'ng e'lonlar o'tadi.
+      if y.foydalanuvchi_id is null then
+        insert into public.t2_bz_profil (foydalanuvchi_id, kompaniya_id, tur, nom, telefon, hudud, tavsif, holat, yaratildi) values (p_yangi, e.kompaniya_id, e.tur, e.nom, e.telefon, e.hudud, e.tavsif, e.holat, e.yaratildi);
+      elsif e.holat = 'bloklangan' then update public.t2_bz_profil set holat = 'bloklangan' where foydalanuvchi_id = p_yangi;
+      end if;
+      update public.t2_bz_profil set holat = 'bloklangan' where foydalanuvchi_id = p_eski;
+      v_iz := v_iz || jsonb_build_object('t2_bz_profil.profil', jsonb_build_object('nusxa', y.foydalanuvchi_id is null, 'eski_holat', e.holat, 'yangi_holat', y.holat));
+      with z as (update public.t2_bz_elon set sotuvchi_id = p_yangi where sotuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_bz_elon.sotuvchi_id', v);
+      with z as (update public.t2_bz_taklif x set sotuvchi_id = p_yangi where x.sotuvchi_id = p_eski and not exists (select 1 from public.t2_bz_taklif q where q.sorov_id = x.sorov_id and q.sotuvchi_id = p_yangi) returning x.id)
+        select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_bz_taklif.sotuvchi_id', v);
+    end if;
+    -- O'zini o'zi baholagan: bu jadvalda «bekor» ustuni yo'q, shuning uchun qator olinadi va jurnalda TO'LIQ saqlanadi.
+    with z as (delete from public.t2_reyting_baho x where x.kimdan_id in (p_eski, p_yangi) and x.kimga_id in (p_eski, p_yangi) returning to_jsonb(x) as q) select jsonb_agg(q) into v from z; v_iz := v_iz || jsonb_build_object('t2_reyting_baho.olindi', v);
+    with z as (update public.t2_reyting_baho set kimga_id = p_yangi where kimga_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_reyting_baho.kimga_id', v);
+    with z as (update public.t2_reyting_baho x set kimdan_id = p_yangi where x.kimdan_id = p_eski and not exists (select 1 from public.t2_reyting_baho q where q.tur = x.tur and q.bitim_id = x.bitim_id and q.kimdan_id = p_yangi) returning x.id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_reyting_baho.kimdan_id', v);
+    with z as (update public.t2_baho set baholangan_foydalanuvchi_id = p_yangi where baholangan_foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_baho.baholangan_foydalanuvchi_id', v);
+    with z as (update public.t2_mutaxassis_profil set foydalanuvchi_id = p_yangi where foydalanuvchi_id = p_eski and not exists (select 1 from public.t2_mutaxassis_profil where foydalanuvchi_id = p_yangi) returning p_eski as id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_mutaxassis_profil.foydalanuvchi_id', v);
+    v_qoldi := jsonb_strip_nulls(jsonb_build_object('t2_bz_taklif.sotuvchi_id', (select nullif(count(*), 0) from public.t2_bz_taklif where sotuvchi_id = p_eski),
+      't2_reyting_baho.kimdan_id', (select nullif(count(*), 0) from public.t2_reyting_baho where kimdan_id = p_eski), 't2_mutaxassis_profil.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_mutaxassis_profil where foydalanuvchi_id = p_eski)));
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', v_rad, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', v_qoldi);
+end $f$;
+
+create or replace function public._t2_bz_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text; p jsonb := p_iz -> 't2_bz_profil.profil';
+begin
+  k := 't2_mutaxassis_profil.foydalanuvchi_id'; update public.t2_mutaxassis_profil set foydalanuvchi_id = p_eski where p_iz ? k and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_baho.baholangan_foydalanuvchi_id'; update public.t2_baho set baholangan_foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and baholangan_foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_reyting_baho.kimdan_id'; update public.t2_reyting_baho set kimdan_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and kimdan_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_reyting_baho.kimga_id'; update public.t2_reyting_baho set kimga_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and kimga_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_reyting_baho.olindi';
+  insert into public.t2_reyting_baho (id, tur, bitim_id, kimdan_id, kimga_id, ball, izoh, yaratildi) overriding system value
+    select x.id, x.tur, x.bitim_id, x.kimdan_id, x.kimga_id, x.ball, x.izoh, x.yaratildi from jsonb_populate_recordset(null::public.t2_reyting_baho, coalesce(p_iz -> k, '[]'::jsonb)) x on conflict do nothing;
+  get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  if p is not null then
+    update public.t2_bz_profil set holat = p ->> 'eski_holat' where foydalanuvchi_id = p_eski; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, 't2_bz_profil.profil', n);
+    k := 't2_bz_taklif.sotuvchi_id'; update public.t2_bz_taklif set sotuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and sotuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    k := 't2_bz_elon.sotuvchi_id'; update public.t2_bz_elon set sotuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and sotuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+    -- Asosiyga ochilgan nusxa: birlashtirishdan keyin unga yangi e'lon yoki taklif yozilgan bo'lsa QOLADI.
+    if (p ->> 'nusxa')::boolean then
+      delete from public.t2_bz_profil x where x.foydalanuvchi_id = p_yangi and not exists (select 1 from public.t2_bz_elon where sotuvchi_id = p_yangi) and not exists (select 1 from public.t2_bz_taklif where sotuvchi_id = p_yangi);
+    elsif p ->> 'eski_holat' = 'bloklangan' and p ->> 'yangi_holat' = 'faol' then update public.t2_bz_profil set holat = 'faol' where foydalanuvchi_id = p_yangi;
+    end if;
+  end if;
+  return r;
+end $f$;
+
+-- 6.4 TOMONLAR: topshiriq (ijrochi va javob kutilayotgan odam), yo'nalishlar, xizmat takliflari.
+create or replace function public._t2_tomon_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_iz jsonb := '{}'::jsonb; v_qoldi jsonb := '{}'::jsonb; v jsonb;
+begin
+  begin
+    with z as (update public.t2_topshiriq set ijrochi_foydalanuvchi_id = p_yangi where ijrochi_foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_topshiriq.ijrochi_foydalanuvchi_id', v);
+    with z as (update public.t2_topshiriq set kutayotgan_foydalanuvchi_id = p_yangi where kutayotgan_foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_topshiriq.kutayotgan_foydalanuvchi_id', v);
+    with z as (update public.t2_shaxs_yonalish x set foydalanuvchi_id = p_yangi where x.foydalanuvchi_id = p_eski and not exists (select 1 from public.t2_shaxs_yonalish q where q.yonalish = x.yonalish and q.foydalanuvchi_id = p_yangi) returning x.yonalish)
+      select jsonb_agg(yonalish) into v from z; v_iz := v_iz || jsonb_build_object('t2_shaxs_yonalish.foydalanuvchi_id', v);
+    with z as (update public.t2_xizmat_taklif x set mutaxassis_id = p_yangi where x.mutaxassis_id = p_eski
+      and (x.holat <> 'yuborildi' or not exists (select 1 from public.t2_xizmat_taklif q where q.kompaniya_id = x.kompaniya_id and q.mutaxassis_id = p_yangi and q.holat = 'yuborildi')) returning x.id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_xizmat_taklif.mutaxassis_id', v);
+    v_qoldi := jsonb_strip_nulls(jsonb_build_object('t2_shaxs_yonalish.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_shaxs_yonalish where foydalanuvchi_id = p_eski),
+      't2_xizmat_taklif.mutaxassis_id', (select nullif(count(*), 0) from public.t2_xizmat_taklif where mutaxassis_id = p_eski)));
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', '[]'::jsonb, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', v_qoldi);
+end $f$;
+
+create or replace function public._t2_tomon_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text;
+begin
+  k := 't2_xizmat_taklif.mutaxassis_id'; update public.t2_xizmat_taklif set mutaxassis_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and mutaxassis_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_shaxs_yonalish.foydalanuvchi_id'; update public.t2_shaxs_yonalish set foydalanuvchi_id = p_eski where coalesce(p_iz -> k, '[]'::jsonb) ? yonalish and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_topshiriq.kutayotgan_foydalanuvchi_id'; update public.t2_topshiriq set kutayotgan_foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and kutayotgan_foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_topshiriq.ijrochi_foydalanuvchi_id'; update public.t2_topshiriq set ijrochi_foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and ijrochi_foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  return r;
+end $f$;
+
+-- 6.5 KADR: xodim kartasi va naryad ustasi. Bitta kompaniyada ikkita faol karta — ish haqi ikki joyda yuradi, buni kadrlar bo'limi hal qiladi.
+create or replace function public._t2_kadr_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_iz jsonb := '{}'::jsonb; v jsonb; n1 bigint;
+begin
+  select count(*) into n1 from public.t2_kadr_mustaqil a join public.t2_kadr_mustaqil b on b.kompaniya_id = a.kompaniya_id and b.foydalanuvchi_id = p_yangi and b.holat = 'faol' where a.foydalanuvchi_id = p_eski and a.holat = 'faol';
+  if n1 > 0 then return jsonb_build_object('rad', jsonb_build_array(jsonb_build_object('kod', 'KADR_KARTA_IKKALASIDA', 'soni', n1)), 'iz', v_iz, 'qoldi', '{}'::jsonb); end if;
+  begin
+    with z as (update public.t2_kadr_mustaqil set foydalanuvchi_id = p_yangi where foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_kadr_mustaqil.foydalanuvchi_id', v);
+    with z as (update public.t2_naryad set usta_foydalanuvchi_id = p_yangi where usta_foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_naryad.usta_foydalanuvchi_id', v);
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', '[]'::jsonb, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', '{}'::jsonb);
+end $f$;
+
+create or replace function public._t2_kadr_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text;
+begin
+  k := 't2_naryad.usta_foydalanuvchi_id'; update public.t2_naryad set usta_foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and usta_foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_kadr_mustaqil.foydalanuvchi_id'; update public.t2_kadr_mustaqil set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  return r;
+end $f$;
+
+-- 6.6 LOYIHA: loyiha va obyekt ruxsatlari, obyekt ruxsatnomasi mas'uli. Asosiyda ruxsat qatori bor bo'lsa (yopilgani ham) o'shaniki qoladi: huquq oshmaydi.
+create or replace function public._t2_loyiha_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_iz jsonb := '{}'::jsonb; v_qoldi jsonb := '{}'::jsonb; v jsonb;
+begin
+  begin
+    with z as (update public.t2_loyiha_foydalanuvchi_ruxsat x set foydalanuvchi_id = p_yangi where x.foydalanuvchi_id = p_eski and not exists (select 1 from public.t2_loyiha_foydalanuvchi_ruxsat q where q.loyiha_id = x.loyiha_id and q.foydalanuvchi_id = p_yangi) returning x.id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_loyiha_foydalanuvchi_ruxsat.foydalanuvchi_id', v);
+    with z as (update public.t2_obyekt_foydalanuvchi_ruxsat x set foydalanuvchi_id = p_yangi where x.foydalanuvchi_id = p_eski and not exists (select 1 from public.t2_obyekt_foydalanuvchi_ruxsat q where q.obyekt_id = x.obyekt_id and q.foydalanuvchi_id = p_yangi) returning x.id)
+      select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_obyekt_foydalanuvchi_ruxsat.foydalanuvchi_id', v);
+    with z as (update public.t2_obyekt_ruxsat set masul_id = p_yangi where masul_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_obyekt_ruxsat.masul_id', v);
+    v_qoldi := jsonb_strip_nulls(jsonb_build_object('t2_loyiha_foydalanuvchi_ruxsat.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_loyiha_foydalanuvchi_ruxsat where foydalanuvchi_id = p_eski),
+      't2_obyekt_foydalanuvchi_ruxsat.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_obyekt_foydalanuvchi_ruxsat where foydalanuvchi_id = p_eski)));
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', '[]'::jsonb, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', v_qoldi);
+end $f$;
+
+create or replace function public._t2_loyiha_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text;
+begin
+  k := 't2_obyekt_ruxsat.masul_id'; update public.t2_obyekt_ruxsat set masul_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and masul_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_obyekt_foydalanuvchi_ruxsat.foydalanuvchi_id'; update public.t2_obyekt_foydalanuvchi_ruxsat set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_loyiha_foydalanuvchi_ruxsat.foydalanuvchi_id'; update public.t2_loyiha_foydalanuvchi_ruxsat set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  return r;
+end $f$;
+
+-- 6.7 IJRO: nazorat tayinlovi va tekshiruvga berilgan ruxsat. Kim tekshirgani va qarori muallif ustunlarida — o'zgarmaydi.
+create or replace function public._t2_nazorat_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_iz jsonb := '{}'::jsonb; v_qoldi jsonb := '{}'::jsonb; v jsonb;
+begin
+  begin
+    with z as (update public.t2_nazorat_tayinlash x set foydalanuvchi_id = p_yangi where x.foydalanuvchi_id = p_eski and (x.holat <> 'faol' or not exists (select 1 from public.t2_nazorat_tayinlash q
+      where q.kompaniya_id = x.kompaniya_id and q.obyekt_id = x.obyekt_id and q.foydalanuvchi_id = p_yangi and q.holat = 'faol')) returning x.id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_nazorat_tayinlash.foydalanuvchi_id', v);
+    with z as (update public.t2_f2_tekshiruv_ruxsat set foydalanuvchi_id = p_yangi where foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_f2_tekshiruv_ruxsat.foydalanuvchi_id', v);
+    v_qoldi := jsonb_strip_nulls(jsonb_build_object('t2_nazorat_tayinlash.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_nazorat_tayinlash where foydalanuvchi_id = p_eski)));
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', '[]'::jsonb, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', v_qoldi);
+end $f$;
+
+create or replace function public._t2_nazorat_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text;
+begin
+  k := 't2_f2_tekshiruv_ruxsat.foydalanuvchi_id'; update public.t2_f2_tekshiruv_ruxsat set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_nazorat_tayinlash.foydalanuvchi_id'; update public.t2_nazorat_tayinlash set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  return r;
+end $f$;
+
+-- 6.8 RESURS: moddiy javobgarlik HECH QACHON o'zi o'tmaydi (topshirish akti imzolanadi). Ikkinchi akkauntda ochiq javobgarlik bo'lsa — rad; tugaganlari tarix, tegilmaydi.
+create or replace function public._t2_sklad_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare n1 bigint;
+begin
+  select count(*) into n1 from public.t2_sklad_mjsh where foydalanuvchi_id = p_eski and holat in ('kutilmoqda', 'faol');
+  return jsonb_build_object('rad', case when n1 > 0 then jsonb_build_array(jsonb_build_object('kod', 'MODDIY_JAVOBGAR', 'soni', n1)) else '[]'::jsonb end, 'iz', '{}'::jsonb, 'qoldi', '{}'::jsonb);
+end $f$;
+
+-- 6.9 HUJJAT: shaxsiy fayl va papkalar, odamga ulashilgan fayllar. Imzo, imzo kaliti va hujjat muallifi — hech qachon.
+create or replace function public._t2_hm_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_iz jsonb := '{}'::jsonb; v jsonb; n1 bigint;
+begin
+  -- Ildizda bir xil nomli ikki fayl (noyob indeks): qaysi biri kerakligini odam hal qiladi, aks holda biri ko'rinmay qoladi.
+  select count(*) into n1 from public.t2_hm_fayl a join public.t2_hm_fayl b on b.egasi_foydalanuvchi_id = p_yangi and b.savatda is null and b.papka_id is not distinct from a.papka_id and lower(b.nom) = lower(a.nom) where a.egasi_foydalanuvchi_id = p_eski and a.savatda is null;
+  if n1 > 0 then return jsonb_build_object('rad', jsonb_build_array(jsonb_build_object('kod', 'FAYL_NOMI_BIR_XIL', 'soni', n1)), 'iz', v_iz, 'qoldi', '{}'::jsonb); end if;
+  begin
+    with z as (update public.t2_fayl_papka set egasi_foydalanuvchi_id = p_yangi where egasi_foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_fayl_papka.egasi_foydalanuvchi_id', v);
+    with z as (update public.t2_hm_fayl set egasi_foydalanuvchi_id = p_yangi where egasi_foydalanuvchi_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_hm_fayl.egasi_foydalanuvchi_id', v);
+    with z as (update public.t2_hm_ulashish set subyekt_id = p_yangi where subyekt_turi = 'foydalanuvchi' and subyekt_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_hm_ulashish.subyekt_id', v);
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', '[]'::jsonb, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', '{}'::jsonb);
+end $f$;
+
+create or replace function public._t2_hm_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text;
+begin
+  k := 't2_hm_ulashish.subyekt_id'; update public.t2_hm_ulashish set subyekt_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and subyekt_turi = 'foydalanuvchi' and subyekt_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_hm_fayl.egasi_foydalanuvchi_id'; update public.t2_hm_fayl set egasi_foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and egasi_foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_fayl_papka.egasi_foydalanuvchi_id'; update public.t2_fayl_papka set egasi_foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and egasi_foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  return r;
+end $f$;
+
+-- 6.10 SOTUV: mijoz va bitimga hozir mas'ul menejer (jurnal va narx tarixi muallifi o'zgarmaydi).
+create or replace function public._t2_sotuv_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_iz jsonb := '{}'::jsonb; v jsonb;
+begin
+  begin
+    with z as (update public.t2_sotuv_mijoz set masul_actor_id = p_yangi where masul_actor_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_sotuv_mijoz.masul_actor_id', v);
+    with z as (update public.t2_sotuv_bitim set masul_actor_id = p_yangi where masul_actor_id = p_eski returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_sotuv_bitim.masul_actor_id', v);
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', '[]'::jsonb, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', '{}'::jsonb);
+end $f$;
+
+create or replace function public._t2_sotuv_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text;
+begin
+  k := 't2_sotuv_bitim.masul_actor_id'; update public.t2_sotuv_bitim set masul_actor_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and masul_actor_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_sotuv_mijoz.masul_actor_id'; update public.t2_sotuv_mijoz set masul_actor_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and masul_actor_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  return r;
+end $f$;
+
+-- 6.11 PLATFORMA: a'zolik, taklif, bloklash/kontakt, telefon, Telegram, kirish usullari. Eng OXIRIDA chaqiriladi: ikkinchi akkauntni shu yopadi (eski→yangi bog' = birlashgan_id).
+-- Bir kompaniyada ikkalasida ham a'zolik (yopilgani ham) bo'lsa — RAD: rolni kompaniya rahbari hal qiladi.
+create or replace function public._t2_platforma_akkaunt_kochir_v1(p_eski bigint, p_yangi bigint, p_dry boolean) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare a public.t2_foydalanuvchi%rowtype; b public.t2_foydalanuvchi%rowtype; v_iz jsonb := '{}'::jsonb; v_rad jsonb; v_qoldi jsonb := '{}'::jsonb; v_azo jsonb; v jsonb; v_tg bigint; v_tel boolean := false;
+begin
+  select * into a from public.t2_foydalanuvchi where id = p_yangi;
+  select * into b from public.t2_foydalanuvchi where id = p_eski;
+  select coalesce(jsonb_agg(jsonb_build_object('kod', 'AZOLIK_IKKALASIDA', 'soni', 1, 'kompaniya_id', x.kompaniya_id, 'asosiy_rol', x.asosiy_rol, 'ikkinchi_rol', x.ikkinchi_rol) order by x.kompaniya_id), '[]'::jsonb) into v_rad from (
+    select e.kompaniya_id, min(e.rol) as ikkinchi_rol, min(y.rol) as asosiy_rol from public.t2_azolik e join public.t2_azolik y on y.kompaniya_id = e.kompaniya_id and y.foydalanuvchi_id = p_yangi where e.foydalanuvchi_id = p_eski and e.holat = 'faol' group by e.kompaniya_id) x;
+  if v_rad <> '[]'::jsonb then return jsonb_build_object('rad', v_rad, 'iz', v_iz, 'qoldi', v_qoldi, 'azoliklar', '[]'::jsonb); end if;
+
+  begin
+    with z as (update public.t2_azolik set foydalanuvchi_id = p_yangi where foydalanuvchi_id = p_eski and holat = 'faol' returning id, kompaniya_id, rol)
+      select jsonb_agg(id), jsonb_agg(jsonb_build_object('kompaniya_id', kompaniya_id, 'rol', rol) order by kompaniya_id) into v, v_azo from z; v_iz := v_iz || jsonb_build_object('t2_azolik.foydalanuvchi_id', v);
+    with z as (update public.t2_kompaniya_taklif x set taklif_qilingan_id = p_yangi where x.taklif_qilingan_id = p_eski and x.holat = 'kutmoqda' and not exists (select 1 from public.t2_kompaniya_taklif q where q.kompaniya_id = x.kompaniya_id and q.taklif_qilingan_id = p_yangi and q.holat = 'kutmoqda')
+      and not exists (select 1 from public.t2_azolik m where m.kompaniya_id = x.kompaniya_id and m.foydalanuvchi_id = p_yangi) returning x.id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_kompaniya_taklif.taklif_qilingan_id', v);
+    -- Shaxsiy ish joyi odamga bitta: asosiyda bor bo'lsa ikkinchiniki o'z egasida qoladi, asosiy unga a'zolik orqali kiradi (puli bo'lsa 6.1 allaqachon rad etgan).
+    with z as (update public.t2_kompaniya set shaxsiy_egasi_id = p_yangi where shaxsiy_egasi_id = p_eski and not exists (select 1 from public.t2_kompaniya where shaxsiy_egasi_id = p_yangi) returning id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_kompaniya.shaxsiy_egasi_id', v);
+    -- Bloklash ko'chadi: bloklangan odam birlashtirish orqali blokdan qutulmaydi.
+    with z as (update public.t2_suhbat_blok x set blok_id = p_yangi where x.blok_id = p_eski and x.egasi_id <> p_yangi and not exists (select 1 from public.t2_suhbat_blok q where q.egasi_id = x.egasi_id and q.blok_id = p_yangi) returning x.egasi_id as id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_suhbat_blok.blok_id', v);
+    with z as (update public.t2_suhbat_blok x set egasi_id = p_yangi where x.egasi_id = p_eski and x.blok_id <> p_yangi and not exists (select 1 from public.t2_suhbat_blok q where q.blok_id = x.blok_id and q.egasi_id = p_yangi) returning x.blok_id as id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_suhbat_blok.egasi_id', v);
+    with z as (update public.t2_suhbat_kontakt x set kontakt_id = p_yangi where x.kontakt_id = p_eski and x.egasi_id <> p_yangi and not exists (select 1 from public.t2_suhbat_kontakt q where q.egasi_id = x.egasi_id and q.kontakt_id = p_yangi) returning x.egasi_id as id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_suhbat_kontakt.kontakt_id', v);
+    with z as (update public.t2_suhbat_kontakt x set egasi_id = p_yangi where x.egasi_id = p_eski and x.kontakt_id <> p_yangi and not exists (select 1 from public.t2_suhbat_kontakt q where q.kontakt_id = x.kontakt_id and q.egasi_id = p_yangi) returning x.kontakt_id as id) select jsonb_agg(id) into v from z; v_iz := v_iz || jsonb_build_object('t2_suhbat_kontakt.egasi_id', v);
+    -- Telefon va Telegram: asosiyda yo'q bo'lsa ko'chadi. Email/Google/parol ikkinchida qoladi — u bilan kirilsa asosiyga tushadi (_t2_hisob_oxirgi).
+    if a.telefon_e164 is null and b.telefon_e164 is not null then
+      v_tel := true;
+      update public.t2_foydalanuvchi set telefon_e164 = null, telefon_manba = null, telefon_tasdiqlangan = false where id = b.id;
+      update public.t2_foydalanuvchi set telefon_e164 = b.telefon_e164, telefon_manba = b.telefon_manba, telefon_tasdiqlangan = coalesce(b.telefon_tasdiqlangan, false) where id = a.id;
+    end if;
+    select id into v_tg from public.t2_telegram_ulanish where foydalanuvchi_id = b.id and holat = 'faol';
+    if v_tg is not null and exists (select 1 from public.t2_telegram_ulanish where foydalanuvchi_id = a.id and holat = 'faol') then
+      update public.t2_telegram_ulanish set holat = 'uzildi', uzildi_at = now(), uzish_manba = 'almashtirildi' where id = v_tg; v_iz := v_iz || jsonb_build_object('t2_telegram_ulanish.holat', jsonb_build_array(v_tg));
+    elsif v_tg is not null then
+      update public.t2_telegram_ulanish set foydalanuvchi_id = a.id where id = v_tg; v_iz := v_iz || jsonb_build_object('t2_telegram_ulanish.foydalanuvchi_id', jsonb_build_array(v_tg));
+    end if;
+    update public.t2_foydalanuvchi set holat = 'birlashtirildi', birlashgan_id = a.id, sessiya_bekor_dan = now() where id = b.id;      -- sessiya qaytarishda ham tiklanmaydi: eski qurilmalar yopiq qoladi
+    v_iz := v_iz || jsonb_build_object('t2_foydalanuvchi.birlashgan_id', jsonb_build_object('telefon_xesh', case when v_tel then public._t2_akkaunt_xesh_v1('telefon', b.telefon_e164) end));
+    select jsonb_agg(jsonb_build_object('id', id, 'manba', manba) order by id) into v from public.t2_kirish_usul where foydalanuvchi_id = b.id;
+    update public.t2_kirish_usul set foydalanuvchi_id = a.id, manba = 'birlashtirish' where foydalanuvchi_id = b.id; v_iz := v_iz || jsonb_build_object('t2_kirish_usul.foydalanuvchi_id', v);
+    perform public._t2_usul_sinxron_v1(a.id);
+    v_qoldi := jsonb_strip_nulls(jsonb_build_object('t2_azolik.foydalanuvchi_id', (select nullif(count(*), 0) from public.t2_azolik where foydalanuvchi_id = p_eski), 't2_kompaniya.shaxsiy_egasi_id', (select nullif(count(*), 0) from public.t2_kompaniya where shaxsiy_egasi_id = p_eski),
+      't2_kompaniya_taklif.taklif_qilingan_id', (select nullif(count(*), 0) from public.t2_kompaniya_taklif where taklif_qilingan_id = p_eski and holat = 'kutmoqda')));
+    if coalesce(p_dry, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+  exception when sqlstate 'QR001' then null;
+  end;
+  return jsonb_build_object('rad', v_rad, 'iz', jsonb_strip_nulls(v_iz), 'qoldi', v_qoldi, 'azoliklar', coalesce(v_azo, '[]'::jsonb));
+end $f$;
+
+create or replace function public._t2_platforma_akkaunt_qaytar_v1(p_eski bigint, p_yangi bigint, p_iz jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare r jsonb := '{}'::jsonb; n bigint; k text; a public.t2_foydalanuvchi%rowtype; v_x text := p_iz -> 't2_foydalanuvchi.birlashgan_id' ->> 'telefon_xesh';
+begin
+  k := 't2_kirish_usul.foydalanuvchi_id';
+  update public.t2_kirish_usul u set foydalanuvchi_id = p_eski, manba = x.manba from jsonb_to_recordset(coalesce(p_iz -> k, '[]'::jsonb)) x(id bigint, manba text) where u.id = x.id and u.foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  update public.t2_foydalanuvchi set holat = 'faol', birlashgan_id = null where id = p_eski and holat = 'birlashtirildi' and birlashgan_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, 't2_foydalanuvchi.birlashgan_id', n);
+  if n = 0 then raise exception 'AKKAUNT_QAYTMADI'; end if;
+  k := 't2_telegram_ulanish.foydalanuvchi_id'; update public.t2_telegram_ulanish set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_telegram_ulanish.holat'; update public.t2_telegram_ulanish x set holat = 'faol', uzildi_at = null, uzish_manba = null where x.id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and x.holat = 'uzildi' and x.foydalanuvchi_id = p_eski
+    and not exists (select 1 from public.t2_telegram_ulanish q where q.holat = 'faol' and (q.telegram_user_id = x.telegram_user_id or q.foydalanuvchi_id = p_eski)); get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  -- Telefon: asosiy akkauntda hali ham O'SHA raqam bo'lsa qaytadi (raqamning o'zi jurnalda emas, xeshi).
+  if v_x is not null then
+    select * into a from public.t2_foydalanuvchi where id = p_yangi;
+    if public._t2_akkaunt_xesh_v1('telefon', a.telefon_e164) = v_x then
+      update public.t2_foydalanuvchi set telefon_e164 = null, telefon_manba = null, telefon_tasdiqlangan = false where id = p_yangi;
+      update public.t2_foydalanuvchi set telefon_e164 = a.telefon_e164, telefon_manba = a.telefon_manba, telefon_tasdiqlangan = coalesce(a.telefon_tasdiqlangan, false) where id = p_eski and telefon_e164 is null;
+    else r := jsonb_set(r, '{qoldi,t2_foydalanuvchi.telefon_e164}', '1'::jsonb);
+    end if;
+  end if;
+  k := 't2_suhbat_kontakt.egasi_id'; update public.t2_suhbat_kontakt set egasi_id = p_eski where kontakt_id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and egasi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_suhbat_kontakt.kontakt_id'; update public.t2_suhbat_kontakt set kontakt_id = p_eski where egasi_id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and kontakt_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_suhbat_blok.egasi_id'; update public.t2_suhbat_blok set egasi_id = p_eski where blok_id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and egasi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_suhbat_blok.blok_id'; update public.t2_suhbat_blok set blok_id = p_eski where egasi_id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and blok_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_kompaniya.shaxsiy_egasi_id'; update public.t2_kompaniya set shaxsiy_egasi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and shaxsiy_egasi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_kompaniya_taklif.taklif_qilingan_id'; update public.t2_kompaniya_taklif set taklif_qilingan_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and taklif_qilingan_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  k := 't2_azolik.foydalanuvchi_id'; update public.t2_azolik set foydalanuvchi_id = p_eski where id = any(public._t2_akkaunt_iz_v1(p_iz, k)) and foydalanuvchi_id = p_yangi; get diagnostics n = row_count; r := public._t2_akkaunt_sanoq_v1(r, p_iz, k, n);
+  perform public._t2_usul_sinxron_v1(p_yangi); perform public._t2_usul_sinxron_v1(p_eski);
+  return r;
+end $f$;
+
+-- 6.12 BIRLASHTIRISH: aniq ro'yxatdagi domen funksiyalarini BITTA tranzaksiyada chaqiradi, har birining sanog'ini jurnalga yozadi. O'zi boshqa domen jadvaliga yozmaydi.
+-- Sinov va haqiqiy bajarish bir xil domenlar jadvalini qaytaradi. Birorta «rad» bo'lsa haqiqiy bajarish HECH NARSA o'zgartirmaydi (kod RAD_ETILDI).
 create or replace function public.t2_akkaunt_birlashtir_v1(p_actor_id bigint, p_asosiy_id bigint, p_ikkinchi_id bigint, p_sabab text, p_dry_run boolean, p_operation_id uuid) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
 declare
-  v_s text := btrim(coalesce(p_sabab, '')); v_prev public.t2_akkaunt_birlashtirish%rowtype; a public.t2_foydalanuvchi%rowtype; b public.t2_foydalanuvchi%rowtype; v_bid bigint; v_res jsonb;
-  r record; v_ex public.t2_azolik%rowtype; v_tg bigint; v_ta public.t2_yb_tashuvchi%rowtype; v_tb public.t2_yb_tashuvchi%rowtype;
-  v_azo jsonb := '[]'::jsonb; v_rol jsonb := '[]'::jsonb; v_jad jsonb := '{}'::jsonb; v_qoldi jsonb := '{}'::jsonb; v_ozbaho integer := 0; v_n integer; v_x integer;
-  v_spec text; v_t text; v_c text; v_u text; v_k text; v_shart text; v_kalit text; v_qator jsonb;
+  v_s text := btrim(coalesce(p_sabab, '')); v_dry boolean := coalesce(p_dry_run, true); v_prev public.t2_akkaunt_birlashtirish%rowtype; a public.t2_foydalanuvchi%rowtype; b public.t2_foydalanuvchi%rowtype;
+  v_bid bigint; v_muddat timestamptz; v_h jsonb := '{}'::jsonb; v_rad jsonb; v_res jsonb;
 begin
   if p_actor_id is null or not public.t2_platforma_superadmin(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_KERAK'); end if;
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_REQUIRED'); end if;
@@ -407,129 +820,50 @@ begin
   -- Bloklangan ('bekor') akkaunt birlashtirilmaydi: aks holda blok boshqa akkaunt orqali yechilib qolardi.
   if a.id is null or b.id is null or a.holat is distinct from 'faol' or b.holat is distinct from 'faol' then return jsonb_build_object('ok', false, 'code', 'HISOB_FAOL_EMAS'); end if;
   if public.t2_platforma_superadmin(a.id) or public.t2_platforma_superadmin(b.id) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_HISOB'); end if;
+  select now() + make_interval(days => s.qaytarish_kun) into v_muddat from public.t2_akkaunt_sozlama s where s.id = 1;
 
   begin
-    insert into public.t2_akkaunt_birlashtirish (asosiy_id, ikkinchi_id, sabab, actor_id, operation_id, qaytarish_muddati)
-      select a.id, b.id, left(v_s, 300), p_actor_id, p_operation_id, now() + make_interval(days => s.qaytarish_kun) from public.t2_akkaunt_sozlama s where s.id = 1 returning id into v_bid;
+    v_h := v_h || jsonb_build_object('pul', public._t2_token_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('logistika', public._t2_yb_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('bozor', public._t2_bz_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('tomonlar', public._t2_tomon_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('kadr', public._t2_kadr_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('loyiha', public._t2_loyiha_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('ijro', public._t2_nazorat_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('resurs', public._t2_sklad_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('hujjat', public._t2_hm_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('sotuv', public._t2_sotuv_akkaunt_kochir_v1(b.id, a.id, v_dry));
+    v_h := v_h || jsonb_build_object('platforma', public._t2_platforma_akkaunt_kochir_v1(b.id, a.id, v_dry));
 
-    -- 6.1 A'zoliklar. To'qnashuvda ASOSIY akkauntning roli o'zgarmaydi (birlashtirish hech kimga ortiqcha huquq bermaydi); farq natijada ko'rsatiladi.
-    for r in select * from public.t2_azolik where foydalanuvchi_id = b.id and holat = 'faol' order by id loop
-      select * into v_ex from public.t2_azolik where foydalanuvchi_id = a.id and kompaniya_id = r.kompaniya_id order by (holat = 'faol') desc, id limit 1;
-      if v_ex.id is null then
-        perform public._t2_akkaunt_qator_v1(v_bid, 't2_azolik', 'id', r.id::text, jsonb_build_object('foydalanuvchi_id', a.id));
-        v_azo := v_azo || jsonb_build_object('kompaniya_id', r.kompaniya_id, 'rol', r.rol);
-      else
-        perform public._t2_akkaunt_qator_v1(v_bid, 't2_azolik', 'id', r.id::text, jsonb_build_object('holat', 'bekor'));
-        if v_ex.holat = 'faol' then v_rol := v_rol || jsonb_build_object('kompaniya_id', r.kompaniya_id, 'qoldi', v_ex.rol, 'yopildi', r.rol);
-        else
-          perform public._t2_akkaunt_qator_v1(v_bid, 't2_azolik', 'id', v_ex.id::text, jsonb_build_object('holat', 'faol', 'rol', r.rol));
-          v_azo := v_azo || jsonb_build_object('kompaniya_id', r.kompaniya_id, 'rol', r.rol);
-        end if;
-      end if;
-    end loop;
-
-    -- 6.2 O'zini o'zi baholagan (ikki akkaunt bir-biriga): baho hisobdan OLINADI, o'zi jurnalda to'liq saqlanadi.
-    for r in select 't2_reyting_baho' as j, x.id, to_jsonb(x) as q from public.t2_reyting_baho x where x.kimdan_id in (a.id, b.id) and x.kimga_id in (a.id, b.id)
-             union all
-             select 't2_yb_baho', h.id, to_jsonb(h) from public.t2_yb_baho h join public.t2_yb_bron br on br.id = h.bron_id join public.t2_yb_tashuvchi t on t.id = br.tashuvchi_id join public.t2_yb_yuk y on y.id = br.yuk_id
-              where h.kimdan_id in (a.id, b.id) and t.foydalanuvchi_id in (a.id, b.id) and (h.kimdan_turi = 'ega' or y.yaratuvchi_id in (a.id, b.id)) loop
-      execute format('delete from public.%I where id = $1', r.j) using r.id;
-      insert into public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, amal, jadval, kalit_ustun, kalit, eski) values (v_bid, 'olindi', r.j, 'id', r.id::text, r.q);
-      v_ozbaho := v_ozbaho + 1;
-    end loop;
-
-    -- 6.3 Tashuvchi profili (har odamda bitta): ikkalasida bor bo'lsa reys, taklif, mashina va haydovchilar asosiynikiga o'tadi, ikkinchisi yopiladi.
-    select * into v_ta from public.t2_yb_tashuvchi where foydalanuvchi_id = a.id;
-    select * into v_tb from public.t2_yb_tashuvchi where foydalanuvchi_id = b.id;
-
-    -- 6.4 Bozor vitrinasi: e'lonlar profilga bog'langan — asosiyda profil bo'lmasa nusxasi ochiladi, so'ng e'lonlar o'tadi.
-    if exists (select 1 from public.t2_bz_profil where foydalanuvchi_id = b.id) then
-      if not exists (select 1 from public.t2_bz_profil where foydalanuvchi_id = a.id) then
-        insert into public.t2_bz_profil select (jsonb_populate_record(null::public.t2_bz_profil, to_jsonb(p) || jsonb_build_object('foydalanuvchi_id', a.id))).* from public.t2_bz_profil p where p.foydalanuvchi_id = b.id;
-        select to_jsonb(p) into v_qator from public.t2_bz_profil p where p.foydalanuvchi_id = a.id;
-        insert into public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, amal, jadval, kalit_ustun, kalit, yangi) values (v_bid, 'qoshildi', 't2_bz_profil', 'foydalanuvchi_id', a.id::text, v_qator);
-      end if;
-      perform public._t2_akkaunt_qator_v1(v_bid, 't2_bz_profil', 'foydalanuvchi_id', b.id::text, jsonb_build_object('holat', 'bloklangan'));
+    select coalesce(jsonb_agg(x.r || jsonb_build_object('domen', d.key) order by d.key, x.r ->> 'kod', x.r ->> 'kompaniya_id'), '[]'::jsonb) into v_rad from jsonb_each(v_h) d cross join lateral jsonb_array_elements(d.value -> 'rad') x(r);
+    select jsonb_build_object('ok', true, 'dry_run', v_dry, 'asosiy_id', a.id, 'ikkinchi_id', b.id, 'birlashtirish_id', null, 'rad', v_rad, 'azoliklar', v_h -> 'platforma' -> 'azoliklar',
+      'domenlar', jsonb_object_agg(x.domen, jsonb_build_object('kochdi', x.kochdi, 'qoldi', x.qoldi, 'rad', x.rad)), 'jurnal_soni', sum(x.n),
+      'ozini_baholagan', coalesce(jsonb_array_length(v_h -> 'logistika' -> 'iz' -> 't2_yb_baho.bekor_vaqt'), 0) + coalesce(jsonb_array_length(v_h -> 'bozor' -> 'iz' -> 't2_reyting_baho.olindi'), 0),
+      'qaytarish_muddati', case when v_rad = '[]'::jsonb then v_muddat end) into v_res
+      from (select d.key as domen, d.value -> 'qoldi' as qoldi, d.value -> 'rad' as rad, count(i.key) as n,
+              coalesce(jsonb_object_agg(i.key, case jsonb_typeof(i.value) when 'array' then jsonb_array_length(i.value) else 1 end) filter (where i.key is not null), '{}'::jsonb) as kochdi
+              from jsonb_each(v_h) d left join lateral jsonb_each(d.value -> 'iz') i on true group by d.key, d.value) x;
+    if v_dry then return v_res; end if;
+    if v_rad <> '[]'::jsonb then
+      v_res := jsonb_build_object('ok', false, 'code', 'RAD_ETILDI', 'rad', v_rad);
+      raise exception 'AKKAUNT_RAD' using errcode = 'QR002';                                  -- boshqa domenlar yozgani ham qaytadi
     end if;
-
-    -- 6.5 Qolgan jonli bog'lar: jadval|ustun|noyoblik (bo'sh = yo'q; * = asosiyda umuman bo'lmasa; ustunlar = shu qiymat asosiyda bo'lmasa)|kalit ustuni|qiymat (F = foydalanuvchi, T = tashuvchi)
-    foreach v_spec in array array[
-      't2_yb_tashuvchi|foydalanuvchi_id|*|id|F', 't2_yb_bron|tashuvchi_id||id|T', 't2_yb_taklif|tashuvchi_id||id|T', 't2_yb_mashina|tashuvchi_id|davlat_raqami|id|T', 't2_yb_haydovchi|tashuvchi_id|foydalanuvchi_id|id|T',
-      't2_yb_haydovchi|foydalanuvchi_id|tashuvchi_id|id|F', 't2_yb_bron|haydovchi_id||id|F', 't2_yb_haydovchi_hujjat|foydalanuvchi_id|*|foydalanuvchi_id|F', 't2_yb_baho|kimdan_id||id|F',
-      't2_reyting_baho|kimga_id||id|F', 't2_reyting_baho|kimdan_id|tur,bitim_id|id|F', 't2_baho|baholangan_foydalanuvchi_id||id|F', 't2_bz_elon|sotuvchi_id||id|F',
-      't2_tr_haydovchi|foydalanuvchi_id||id|F', 't2_loyiha_foydalanuvchi_ruxsat|foydalanuvchi_id|loyiha_id|id|F', 't2_obyekt_foydalanuvchi_ruxsat|foydalanuvchi_id|obyekt_id|id|F',
-      't2_shaxs_yonalish|foydalanuvchi_id|yonalish|yonalish|F', 't2_mutaxassis_profil|foydalanuvchi_id|*|foydalanuvchi_id|F', 't2_kadr_mustaqil|foydalanuvchi_id||id|F',
-      't2_topshiriq|ijrochi_foydalanuvchi_id||id|F', 't2_naryad|usta_foydalanuvchi_id||id|F', 't2_kompaniya|shaxsiy_egasi_id|*|id|F',
-      't2_obuna_faol|foydalanuvchi_id|*|id|F', 't2_obuna_oyna|foydalanuvchi_id|obuna_id|obuna_id|F', 't2_token_sinov_bonus_hisob|foydalanuvchi_id|*|foydalanuvchi_id|F', 't2_token_sinov_telefon|foydalanuvchi_id||telefon_e164|F'
-    ] loop
-      v_t := split_part(v_spec, '|', 1); v_c := split_part(v_spec, '|', 2); v_u := split_part(v_spec, '|', 3); v_k := split_part(v_spec, '|', 4);
-      if not exists (select 1 from pg_attribute where attrelid = to_regclass('public.' || v_t) and attname = v_c and attnum > 0 and not attisdropped) then continue; end if;
-      if split_part(v_spec, '|', 5) = 'T' and (v_ta.id is null or v_tb.id is null) then continue; end if;   -- faqat bittasida profil bor: profilning o'zi ko'chadi
-      v_shart := case when v_u = '' then '' when v_u = '*' then format(' and not exists (select 1 from public.%I y where y.%I = $2)', v_t, v_c)
-        else format(' and not exists (select 1 from public.%I y where y.%I = $2 and %s)', v_t, v_c, (select string_agg(format('y.%I is not distinct from x.%I', q, q), ' and ') from unnest(string_to_array(v_u, ',')) q)) end;
-      v_n := 0; v_x := 0;
-      -- «kalit» bir odam doirasida noyob (yonalish, obuna_id) jadvallarda qator (ustun, kalit) juftligi bilan topiladi.
-      for v_kalit in execute format('select x.%I::text from public.%I x where x.%I = $1%s order by 1', v_k, v_t, v_c, v_shart)
-        using case when split_part(v_spec, '|', 5) = 'T' then v_tb.id else b.id end, case when split_part(v_spec, '|', 5) = 'T' then v_ta.id else a.id end loop
-        begin
-          if v_t in ('t2_shaxs_yonalish', 't2_obuna_oyna') then
-            execute format('update public.%I set %I = $1 where %I = $2 and %I::text = $3', v_t, v_c, v_c, v_k) using a.id, b.id, v_kalit;
-            insert into public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, amal, jadval, kalit_ustun, kalit, eski, yangi)
-              values (v_bid, 'yangilandi', v_t, v_k, v_kalit, jsonb_build_object(v_c, b.id), jsonb_build_object(v_c, a.id));
-          else
-            perform public._t2_akkaunt_qator_v1(v_bid, v_t, v_k, v_kalit, jsonb_build_object(v_c, case when split_part(v_spec, '|', 5) = 'T' then v_ta.id else a.id end));
-          end if;
-          v_n := v_n + 1;
-        exception when unique_violation or foreign_key_violation or check_violation then v_x := v_x + 1;
-        end;
-      end loop;
-      if v_n > 0 then v_jad := v_jad || jsonb_build_object(v_t || '.' || v_c, v_n); end if;
-      if v_x > 0 then v_qoldi := v_qoldi || jsonb_build_object(v_t || '.' || v_c, v_x); end if;
-    end loop;
-    if v_ta.id is not null and v_tb.id is not null then
-      perform public._t2_akkaunt_qator_v1(v_bid, 't2_yb_tashuvchi', 'id', v_ta.id::text, jsonb_build_object('bekor_soni', v_ta.bekor_soni + v_tb.bekor_soni));
-      -- Bloklangan profil birlashtirish bilan «oqlanmaydi»: birortasi bloklangan bo'lsa asosiy ham bloklangan qoladi.
-      if v_tb.holat = 'bloklangan' and v_ta.holat <> 'bloklangan' then perform public._t2_akkaunt_qator_v1(v_bid, 't2_yb_tashuvchi', 'id', v_ta.id::text, jsonb_build_object('holat', 'bloklangan')); end if;
-      if v_tb.holat <> 'bloklangan' then perform public._t2_akkaunt_qator_v1(v_bid, 't2_yb_tashuvchi', 'id', v_tb.id::text, jsonb_build_object('holat', 'bloklangan')); end if;
-      perform public._t2_yb_reyting_hisob_v1(v_tb.id);
-    end if;
-    if coalesce(v_ta.id, v_tb.id) is not null then perform public._t2_yb_reyting_hisob_v1(coalesce(v_ta.id, v_tb.id)); end if;
-
-    -- 6.6 Telefon va Telegram: asosiyda yo'q bo'lsa ko'chadi. Email/Google/parol ikkinchida qoladi — u bilan kirilsa asosiyga tushadi (_t2_hisob_oxirgi).
-    if a.telefon_e164 is null and b.telefon_e164 is not null then
-      perform public._t2_akkaunt_qator_v1(v_bid, 't2_foydalanuvchi', 'id', b.id::text, jsonb_build_object('telefon_e164', null, 'telefon_manba', null, 'telefon_tasdiqlangan', false));
-      perform public._t2_akkaunt_qator_v1(v_bid, 't2_foydalanuvchi', 'id', a.id::text, jsonb_build_object('telefon_e164', b.telefon_e164, 'telefon_manba', b.telefon_manba, 'telefon_tasdiqlangan', coalesce(b.telefon_tasdiqlangan, false)));
-    end if;
-    select id into v_tg from public.t2_telegram_ulanish where foydalanuvchi_id = b.id and holat = 'faol';
-    if v_tg is not null then
-      if exists (select 1 from public.t2_telegram_ulanish where foydalanuvchi_id = a.id and holat = 'faol') then
-        perform public._t2_akkaunt_qator_v1(v_bid, 't2_telegram_ulanish', 'id', v_tg::text, jsonb_build_object('holat', 'uzildi', 'uzildi_at', now(), 'uzish_manba', 'almashtirildi'));
-      else perform public._t2_akkaunt_qator_v1(v_bid, 't2_telegram_ulanish', 'id', v_tg::text, jsonb_build_object('foydalanuvchi_id', a.id)); end if;
-    end if;
-
-    perform public._t2_akkaunt_qator_v1(v_bid, 't2_foydalanuvchi', 'id', b.id::text, jsonb_build_object('holat', 'birlashtirildi', 'birlashgan_id', a.id));
-    update public.t2_foydalanuvchi set sessiya_bekor_dan = now() where id = b.id;      -- qaytarishda ham tiklanmaydi: eski sessiyalar yopiq qoladi
-    for r in select id from public.t2_kirish_usul where foydalanuvchi_id = b.id order by id loop
-      perform public._t2_akkaunt_qator_v1(v_bid, 't2_kirish_usul', 'id', r.id::text, jsonb_build_object('foydalanuvchi_id', a.id, 'manba', 'birlashtirish'));
-    end loop;
-    perform public._t2_usul_sinxron_v1(a.id);
-
-    v_res := jsonb_build_object('ok', true, 'dry_run', coalesce(p_dry_run, true), 'birlashtirish_id', case when coalesce(p_dry_run, true) then null else v_bid end, 'asosiy_id', a.id, 'ikkinchi_id', b.id,
-      'azoliklar', v_azo, 'rol_farqi', v_rol, 'jadvallar', v_jad, 'kochmadi', v_qoldi, 'ozini_baholagan', v_ozbaho,
-      'jurnal_soni', (select count(*) from public.t2_akkaunt_birlashtirish_jurnal where birlashtirish_id = v_bid),
-      'qaytarish_muddati', (select qaytarish_muddati from public.t2_akkaunt_birlashtirish where id = v_bid));
-    if coalesce(p_dry_run, true) then raise exception 'AKKAUNT_SINOV' using errcode = 'QR001'; end if;
+    insert into public.t2_akkaunt_birlashtirish (asosiy_id, ikkinchi_id, sabab, actor_id, operation_id, qaytarish_muddati) values (a.id, b.id, left(v_s, 300), p_actor_id, p_operation_id, v_muddat) returning id into v_bid;
+    insert into public.t2_akkaunt_birlashtirish_jurnal (birlashtirish_id, domen, bog, soni, iz)
+      select v_bid, d.key, i.key, case jsonb_typeof(i.value) when 'array' then jsonb_array_length(i.value) else 1 end, i.value from jsonb_each(v_h) d cross join lateral jsonb_each(d.value -> 'iz') i order by d.key, i.key;
+    v_res := v_res || jsonb_build_object('birlashtirish_id', v_bid);
     update public.t2_akkaunt_birlashtirish set natija = v_res where id = v_bid;
     perform public._t2_profil_audit(a.id, 'akkaunt_birlashtir', format('hisob %s birlashtirildi (superadmin=%s, birlashtirish=%s)', b.id, p_actor_id, v_bid));
-  exception when sqlstate 'QR001' then null;                                            -- sinov: ichki blokdagi hamma yozuv qaytarildi, v_res saqlanadi
+  exception when sqlstate 'QR002' then null;
   end;
   return v_res;
 end $f$;
 
--- QAYTARISH: jurnal teskari tartibda. Birlashtirishdan keyin boshqa narsa o'zgartirgan qatorga TEGILMAYDI (otkazildi sanaladi).
+-- QAYTARISH: birlashtirish KO'CHIRGAN qatorlar ikkinchi akkauntga qaytadi — faqat hali ham asosiyda turganlari. Bu «vaqtni orqaga qaytarish» EMAS:
+-- birlashtirishdan keyin asosiy akkauntda qilingan ishlar (yangi reys, baho, a'zolik) asosiyda qoladi, yopilgan sessiyalar ochilmaydi, qaytmagan qatorlar soni «otkazildi» da aytiladi.
 create or replace function public.t2_akkaunt_birlashtir_qaytar_v1(p_actor_id bigint, p_birlashtirish_id bigint, p_sabab text, p_operation_id uuid) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
-declare m public.t2_akkaunt_birlashtirish%rowtype; v_s text := btrim(coalesce(p_sabab, '')); j public.t2_akkaunt_birlashtirish_jurnal%rowtype; v_set text; v_shart text; v_n bigint; v_ok integer := 0; v_skip jsonb := '{}'::jsonb; v_res jsonb; r record;
+declare m public.t2_akkaunt_birlashtirish%rowtype; v_s text := btrim(coalesce(p_sabab, '')); v_iz jsonb; v_h jsonb := '[]'::jsonb; v_res jsonb; e bigint; y bigint;
 begin
   if p_actor_id is null or not public.t2_platforma_superadmin(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'SUPERADMIN_KERAK'); end if;
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_REQUIRED'); end if;
@@ -539,40 +873,34 @@ begin
   if length(v_s) < 3 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
   if m.holat <> 'bajarildi' then return jsonb_build_object('ok', false, 'code', 'HOLAT_NOTOGRI'); end if;
   if m.qaytarish_muddati <= now() then return jsonb_build_object('ok', false, 'code', 'MUDDATI_OTGAN'); end if;
-  perform 1 from public.t2_foydalanuvchi where id in (m.asosiy_id, m.ikkinchi_id) order by id for update;
-  if not exists (select 1 from public.t2_foydalanuvchi where id = m.ikkinchi_id and holat = 'birlashtirildi' and birlashgan_id = m.asosiy_id) or not exists (select 1 from public.t2_foydalanuvchi where id = m.asosiy_id and holat = 'faol') then
+  e := m.ikkinchi_id; y := m.asosiy_id;
+  perform 1 from public.t2_foydalanuvchi where id in (e, y) order by id for update;
+  if not exists (select 1 from public.t2_foydalanuvchi where id = e and holat = 'birlashtirildi' and birlashgan_id = y) or not exists (select 1 from public.t2_foydalanuvchi where id = y and holat = 'faol') then
     return jsonb_build_object('ok', false, 'code', 'HOLAT_NOTOGRI');
   end if;
-  for j in select * from public.t2_akkaunt_birlashtirish_jurnal where birlashtirish_id = m.id order by id desc loop
-    v_n := 0;
-    begin
-      if j.amal = 'yangilandi' then
-        select string_agg(format('%I = (jsonb_populate_record(null::public.%I, $2)).%I', k, j.jadval, k), ', '), string_agg(format('x.%I is not distinct from (jsonb_populate_record(null::public.%I, $3)).%I', k, j.jadval, k), ' and ')
-          into v_set, v_shart from jsonb_object_keys(j.eski) k;
-        execute format('update public.%I x set %s where x.%I::text = $1 and %s', j.jadval, v_set, j.kalit_ustun, v_shart) using j.kalit, j.eski, j.yangi;
-      elsif j.amal = 'olindi' then
-        execute format('insert into public.%I overriding system value select (jsonb_populate_record(null::public.%I, $1)).* on conflict do nothing', j.jadval, j.jadval) using j.eski;
-      else
-        execute format('delete from public.%I x where x.%I::text = $1', j.jadval, j.kalit_ustun) using j.kalit;
-      end if;
-      get diagnostics v_n = row_count;
-    exception when unique_violation or foreign_key_violation or check_violation then v_n := 0;
-    end;
-    if v_n > 0 then v_ok := v_ok + 1; else v_skip := v_skip || jsonb_build_object(j.jadval, coalesce((v_skip ->> j.jadval)::integer, 0) + 1); end if;
-  end loop;
-  if exists (select 1 from public.t2_foydalanuvchi where id = m.ikkinchi_id and holat <> 'faol') then raise exception 'AKKAUNT_QAYTMADI'; end if;
-  for r in select id from public.t2_yb_tashuvchi where foydalanuvchi_id in (m.asosiy_id, m.ikkinchi_id) loop perform public._t2_yb_reyting_hisob_v1(r.id); end loop;
-  perform public._t2_usul_sinxron_v1(m.asosiy_id); perform public._t2_usul_sinxron_v1(m.ikkinchi_id);
-  v_res := jsonb_build_object('ok', true, 'qaytarildi', v_ok, 'otkazildi', v_skip);
+  select coalesce(jsonb_object_agg(x.domen, x.iz), '{}'::jsonb) into v_iz from (select domen, jsonb_object_agg(bog, iz) as iz from public.t2_akkaunt_birlashtirish_jurnal where birlashtirish_id = m.id group by domen) x;
+  v_h := v_h || public._t2_platforma_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'platforma', '{}'::jsonb));
+  v_h := v_h || public._t2_sotuv_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'sotuv', '{}'::jsonb));
+  v_h := v_h || public._t2_hm_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'hujjat', '{}'::jsonb));
+  v_h := v_h || public._t2_nazorat_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'ijro', '{}'::jsonb));
+  v_h := v_h || public._t2_loyiha_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'loyiha', '{}'::jsonb));
+  v_h := v_h || public._t2_kadr_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'kadr', '{}'::jsonb));
+  v_h := v_h || public._t2_tomon_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'tomonlar', '{}'::jsonb));
+  v_h := v_h || public._t2_bz_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'bozor', '{}'::jsonb));
+  v_h := v_h || public._t2_yb_akkaunt_qaytar_v1(e, y, coalesce(v_iz -> 'logistika', '{}'::jsonb));
+  select jsonb_build_object('ok', true, 'qaytarildi', coalesce((select sum((x ->> 'qaytdi')::bigint) from jsonb_array_elements(v_h) x), 0),
+    'otkazildi', coalesce((select jsonb_object_agg(q.key, q.value) from jsonb_array_elements(v_h) x cross join lateral jsonb_each(x -> 'qoldi') q), '{}'::jsonb)) into v_res;
   update public.t2_akkaunt_birlashtirish set holat = 'qaytarildi', qaytardi_actor_id = p_actor_id, qaytarish_sabab = left(v_s, 300), qaytarish_natija = v_res, qaytarish_operation_id = p_operation_id, qaytarildi = now() where id = m.id;
-  perform public._t2_profil_audit(m.asosiy_id, 'akkaunt_birlashtir_qaytar', format('birlashtirish %s qaytarildi (superadmin=%s)', m.id, p_actor_id));
+  perform public._t2_profil_audit(y, 'akkaunt_birlashtir_qaytar', format('birlashtirish %s qaytarildi (superadmin=%s)', m.id, p_actor_id));
   return v_res;
 end $f$;
 
 -- ═══ 7. Grantlar: hammasi yopiq; shlyuz chaqiradiganlari — service_role ═══
 do $g$ declare f text; begin
   foreach f in array array['_t2_akkaunt_xesh_v1(text,text)', '_t2_ism_kalit_v1(text)', '_t2_ism_oxshash_v1(text,text)', '_t2_telefon_band_v1(text,bigint)', '_t2_akkaunt_signal_yoz_v1(text,bigint,bigint)',
-    '_t2_akkaunt_telefon_izi_trg()', '_t2_akkaunt_qurilma_izi_trg()', '_t2_akkaunt_belgilar_v1()', '_t2_akkaunt_xulosa_v1(bigint)', '_t2_akkaunt_qator_v1(bigint,text,text,text,jsonb)', '_t2_yb_reyting_hisob_v1(bigint)'] loop
+    '_t2_akkaunt_telefon_izi_trg()', '_t2_akkaunt_qurilma_izi_trg()', '_t2_akkaunt_belgilar_v1()', '_t2_akkaunt_xulosa_v1(bigint)', '_t2_akkaunt_iz_v1(jsonb,text)', '_t2_akkaunt_sanoq_v1(jsonb,jsonb,text,bigint)',
+    '_t2_token_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_sklad_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_yb_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_bz_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_tomon_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_kadr_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_loyiha_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_nazorat_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_hm_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_sotuv_akkaunt_kochir_v1(bigint,bigint,boolean)', '_t2_platforma_akkaunt_kochir_v1(bigint,bigint,boolean)',
+    '_t2_yb_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_bz_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_tomon_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_kadr_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_loyiha_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_nazorat_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_hm_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_sotuv_akkaunt_qaytar_v1(bigint,bigint,jsonb)', '_t2_platforma_akkaunt_qaytar_v1(bigint,bigint,jsonb)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated, service_role';
   end loop;
   foreach f in array array['t2_telefon_gateway_boshla_v1(bigint,text,text,uuid)', 't2_telefon_gateway_tasdiqla_v1(bigint,bigint)', 't2_telefon_telegram_tasdiqla_v1(bigint,text,text)',

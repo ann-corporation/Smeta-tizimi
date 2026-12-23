@@ -2,7 +2,7 @@
 
 Holat: 2026-12-23, migratsiya `20270220120000_t2_bitta_akkaunt_v1` (hali prodga qo'llanmagan). Fayl yo'llari `supabase/migrations/` ga nisbatan.
 
-**Xulosa.** Bitta telefon bilan ikkita akkaunt ochib bo'lmaydi, lekin telefonsiz (faqat email yoki Google bilan) istagancha ochsa bo'ladi. Shuning uchun haqiqiy langar — tasdiqlangan telefon, u esa hozir majburiy emas. Bu ish raqam to'qnashuvini to'g'ri yopadi, shubhali juftliklarni superadminga ko'rsatadi va xatosiz birlashtirish beradi. Hech kim avtomatik bloklanmaydi.
+**Xulosa.** Bitta telefon bilan ikkita akkaunt ochib bo'lmaydi, lekin telefonsiz (faqat email yoki Google bilan) istagancha ochsa bo'ladi. Shuning uchun haqiqiy langar — tasdiqlangan telefon, u esa hozir majburiy emas. Bu ish raqam to'qnashuvini to'g'ri yopadi, shubhali juftliklarni superadminga ko'rsatadi va sinovli birlashtirish beradi. Pul izi yoki to'qnashuv bo'lsa birlashtirish to'xtaydi. Hech kim avtomatik bloklanmaydi.
 
 ## 1. Bugungi holat (koddan)
 
@@ -60,7 +60,8 @@ Yana bir kamchilik yopildi: `t2_telefon_gateway_boshla_v1` (`20270212004950_t2_s
 | Qurilma — belgi, shaxs emas | Maydonda telefon umumiy | Qurilma almashtirgan firibgarni ushlay olmaymiz |
 | Belgi ko'rikka chiqaradi, bloklamaydi | Aka-uka, ota-bola bir xil belgi berishi mumkin | Superadmin vaqti ketadi |
 | Raqam isboti eski akkauntga **kiritmaydi** | Operator raqamni boshqa odamga qayta sotadi | Eski usulini unutgan odam yordamga yozadi |
-| Birlashtirishda asosiy akkauntning roli qoladi | Birlashtirish orqali huquq oshmasin | Kerak bo'lsa rolni kompaniya rahbari o'zgartiradi |
+| Bir kompaniyada ikkalasi bo'lsa birlashtirish to'xtaydi | Rolni tizim emas, kompaniya rahbari tanlaydi | Avval rahbar ikkinchi akkauntni chiqarishi kerak |
+| Pul hech qachon qo'shilmaydi | Bonus va limit ikki baravar bo'lmasin | Bonus olgan ikkinchi akkaunt egasi qarorigacha birlashmaydi |
 | Bloklangan akkaunt birlashtirilmaydi | Blok boshqa akkaunt orqali yechilmasin | Avval blokni ochish kerak |
 
 ### Belgilar
@@ -77,15 +78,48 @@ Ikki va undan ko'p o'rta belgi — kuchli. Qurilma yoki tarmoqning o'zi belgi em
 
 ### Birlashtirish
 
-Faqat superadmin. Avval sinov: server hammasini bajarib, darhol qaytaradi va nima ko'chishini aytadi. Tasdiqlangach bajariladi, har qator jurnalga eski va yangi qiymati bilan yoziladi.
+Faqat superadmin. Har domen o'z jadvallarini o'zi ko'chiradi: `_t2_<domen>_akkaunt_kochir_v1(eski, yangi, sinov)`, qaytarish — `_t2_<domen>_akkaunt_qaytar_v1`. `t2_akkaunt_birlashtir_v1` ularni aniq ro'yxat bo'yicha bitta tranzaksiyada chaqiradi va har birining sonini jurnalga yozadi. Sinovda aynan shu kod ishlaydi va darhol qaytariladi. Dinamik SQL yo'q.
 
-- **Ko'chadi:** a'zoliklar, baholar, haydovchi profili, mashina, reyslar, bozor e'lonlari, vazifalar, kadr bog'i, ruxsatlar, shaxsiy obuna va limit sarfi, bonus olingani belgisi, kirish usullari.
-- **Hisobdan chiqadi:** ikki akkaunt bir-biriga qo'ygan baho (jurnalda qoladi).
-- **O'zgarmaydi:** imzolar, hujjat va audit mualliflari, kompaniya token puli.
-- **Ikkinchi akkaunt:** o'chirilmaydi, `birlashtirildi` holatiga o'tadi. Uning usuli bilan kirgan odam asosiysiga tushadi.
-- **Qaytarish:** 30 kun ichida (`qaytarish_kun`). Birlashtirishdan keyin o'zgargan qatorga tegilmaydi, soni aytiladi.
+Bazadagi har «odam» ustuni bitta guruhda (`frontend/src/lib/reestr/akkaunt-tasnif.ts`). Yangi jadval guruhsiz qolsa `akkaunt-tasnif.test.ts` yiqiladi.
 
-Odamning o'zi ham birlashtira oladi: Akkaunt → Kirish usullari (`t2_hisob_birlashtir_v2`, isbot bilan). **Kamchilik:** o'sha yo'l baho va haydovchi profilini ko'chirmaydi va jurnalsiz. Uni shu yangi yadroga o'tkazish keyingi qadam.
+| Guruh | Ustun | Nima |
+|---|---|---|
+| Ko'chadi | 45 | A'zolik, haydovchi profili, mashina, reys, baho, e'lon, vazifa, kadr kartasi, ruxsat, shaxsiy fayl, mijoz mas'uli, bloklash, kirish usuli |
+| To'xtatadi | 12 | Pul izi (11 ustun) va ombor javobgarligi |
+| O'zgarmaydi: muallif | 363 | Kim yaratdi, imzoladi, qaror qildi, QR «kim», audit |
+| O'zgarmaydi: texnik | 31 | Qurilma, sozlama, bildirishnoma, tizim xaritasi ruxsati |
+| O'zgarmaydi: maxfiy | 6 | Jarvis suhbati va shaxsiy xotira |
+
+Muallif ustunidagi eski id qayta yozilmaydi. Hozirgi odam `t2_asosiy_akkaunt_v1(eski id)` orqali topiladi (bog' — `birlashgan_id`).
+
+**Birlashtirish to'xtaydigan holatlar** (sinovda ro'yxat chiqadi, haqiqiy bajarish `RAD_ETILDI` beradi):
+
+| Holat | Kim hal qiladi |
+|---|---|
+| Bir kompaniyada ikkalasi ham (asosiysi chiqarilgan bo'lsa ham) | Kompaniya rahbari |
+| Ikkalasida ochiq reys; bitta yukka yoki bozor so'roviga ikkala taklif | Odamning o'zi |
+| Haydovchi yoki bozor profillari har xil kompaniyaniki; guvohnoma raqamlari har xil | Superadmin tekshiradi |
+| Bir kompaniyada ikkita faol xodim kartasi | Kadrlar bo'limi |
+| Ikkinchisida ochiq moddiy javobgarlik | Topshirish akti |
+| Shaxsiy fayllarda bir xil nom | Odamning o'zi |
+| Ikkinchisida shaxsiy obuna, obuna limiti sarfi, sinov bonusi, referal, ochiq to'lov yoki shaxsiy ish joyida token | **Egasi qarori** (4-bo'lim) |
+
+**Birlashtirish hozircha qila olmaydi:**
+
+- Yozishmalar (suhbat xabarlari) alohida xizmatda, akkaunt id si bilan turadi — ko'chmaydi.
+- Ikki shaxsiy ish joyi bittaga qo'shilmaydi: asosiy akkaunt ikkinchisiga a'zolik orqali kiradi.
+- Ikkinchi akkaunt ochgan yuk va bozor so'rovida muallif eski id. Shunga keyin qo'yilgan baho eski akkauntga yoziladi — baho modullari `t2_asosiy_akkaunt_v1` ni chaqirishi kerak.
+- Imzo kaliti ko'chmaydi, asosiyda yangisi ochiladi.
+
+**Baholar.** Hammasi asosiyga o'tadi. Ikki akkaunt bir-biriga qo'ygani hisobdan chiqadi: reys bahosi «bekor» belgilanadi, bozor bahosi olinadi va jurnalda to'liq saqlanadi.
+
+**Qaytarish — to'liq emas.** 30 kun ichida (`qaytarish_kun`) birlashtirish ko'chirgan yozuvlar qaytadi. Darhol qaytarilsa hammasi joyiga tushadi, faqat yopilgan sessiyalar ochilmaydi. Orada ish bo'lgan bo'lsa:
+
+- keyin o'zgargan yozuvga tegilmaydi, soni aytiladi;
+- asosiy akkauntda qilingan yangi reys, taklif, e'lon, a'zolik o'sha yerda qoladi;
+- 30 kundan keyin qaytarib bo'lmaydi.
+
+Odamning o'zi ham birlashtira oladi: Akkaunt → Kirish usullari (`t2_hisob_birlashtir_v2`, isbot bilan). **Kamchilik:** o'sha yo'l baho va haydovchi profilini ko'chirmaydi va jurnalsiz. Uni shu domen funksiyalariga o'tkazish keyingi qadam.
 
 ### Telefon yo'qolsa
 
@@ -147,10 +181,14 @@ Migratsiyadan keyin to'liq ro'yxat: Boshqaruv → «Shubhali juftliklar» yoki `
 | Telefon tasdig'ini yoqish (Telegram Gateway tokeni yoki bot) | Yoqish. Usiz bitta akkaunt qoidasi ishlamaydi |
 | Yangi akkaunt uchun telefon majburiymi | Ha, tasdiq yoqilgandan keyin |
 | Mavjud dublikatlar | Superadmin bittalab ko'radi, avtomatik birlashtirish yo'q |
+| Ikkinchi akkaunt sinov bonusini olgan | «Olgan» belgisi asosiyga o'tsin, token qo'shilmasin. Hozir birlashtirish to'xtaydi |
+| Ikkinchi akkauntda shaxsiy obuna yoki limit sarfi | Obuna tugagach birlashtirish. Limitlar qo'shilmasin |
+| Ikkinchisining shaxsiy ish joyida token qolgan | Token o'z ish joyida qolsin, asosiy unga kiradi. Hozir to'xtaydi |
+| Ikkinchisida referal yozuvi | O'ziga o'zi taklif qilmagan bo'lsa asosiyga o'tsin. Hozir to'xtaydi |
 | Shaxs hujjati raqamini (pasport, JShShIR) yig'ish | Yo'q. Telefon va guvohnoma yetadi |
 | Xorijiy raqam | Birinchi haqiqiy talab chiqqanda alohida ish |
 | Voyaga yetmaganlar | Yosh so'ramaslik, ofertada 18+ yozish |
 
 ## 5. Tekshiruv
 
-`supabase/tests/bitta-akkaunt-pglite.mjs`, `ShubhaliJuftliklar.test.tsx`, `RaqamBand.test.tsx`. Rollback: qaytarish muddati tugamagan birlashtirish bo'lsa to'xtaydi, chunki jurnal ham o'chadi.
+`supabase/tests/bitta-akkaunt-pglite.mjs`, `akkaunt-tasnif.test.ts`, `ShubhaliJuftliklar.test.tsx`, `RaqamBand.test.tsx`. Rollback: qaytarish muddati tugamagan birlashtirish bo'lsa to'xtaydi, chunki jurnal ham o'chadi.

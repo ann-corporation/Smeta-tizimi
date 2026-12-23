@@ -157,7 +157,7 @@ export async function boshqaruvNatija<T = Record<string, unknown>>(amal: 'akkaun
 }
 
 const XATO: Record<string, string> = {
-  JUFTLIK_NOTOGRI: 'Ikki xil akkauntni tanlang.', HISOB_FAOL_EMAS: 'Akkauntlardan biri bloklangan yoki allaqachon birlashtirilgan.', SUPERADMIN_HISOB: 'Platforma superadmini akkaunti birlashtirilmaydi.',
+  JUFTLIK_NOTOGRI: 'Ikki xil akkauntni tanlang.', HISOB_FAOL_EMAS: 'Akkauntlardan biri bloklangan yoki allaqachon birlashtirilgan.', SUPERADMIN_HISOB: 'Platforma superadmini akkaunti birlashtirilmaydi.', RAD_ETILDI: 'Holat o‘zgardi, birlashtirib bo‘lmaydi. Qaytadan tekshiring.',
   MUDDATI_OTGAN: 'Qaytarish muddati tugagan.', OPERATION_CONFLICT: 'Bu amal boshqa akkauntlar uchun bajarilgan. Sahifani yangilang.', FUNKSIYA_YOQ: 'Bu imkoniyat serverda hali yoqilmagan',
   SUPERADMIN_KERAK: 'Bu amal faqat platforma superadmini uchun.',
   IZOH_MAJBURIY: 'Sababni yozing (audit uchun majburiy).',
