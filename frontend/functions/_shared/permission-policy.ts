@@ -40,8 +40,6 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   if (n === 'osuvchi_ol_v1') return 'company.read';
   if (n === 'osuvchi_platforma_ol_v1') return 'control.global.read';
   if (n === 'naryad_yoz_v1') return write && body.naryad_amal === 'bajarildi' ? 'self.work.write|smeta.write' : 'smeta.write';
-  /* Ombor yozuvlari: «warehouse.write|document.write» (ikkalasidan biri) — reyestr qiymati, sb-yoz ijaradorlik tekshiruvi ham shuni qo'llaydi. */
-  if (write && (n === 'sklad_berdim_v1' || n === 'skladga_yozish')) return writeCommandPermission(n, body);
   if (write) {
     if (n === 'akt_tasdiqlash') return 'f2.approve';
     if (n === 'akt_lifecycle_transition_v1') {
