@@ -135,8 +135,7 @@ fun materialKorinish(t: NMatn, x: JsonElement?): NKorinish {
     return NKorinish(
         bosh, tartib.drop(1).joinToString(" ") { it.matn }.ifEmpty { null },
         listOfNotNull(
-            // The "F-2 closed cheaper than the real price" part needs the site's Ta'minot nazorati matching, which the apps do not have.
-            t("F-2 da arzon yopilgan qatorlar bu yerda tekshirilmaydi — saytdagi Ta’minot nazoratida ko‘ring"),
+            t("F-2 da arzon yopilgan qatorlar «Ta’minot nazorati» bo‘limida"),
             q.soni("narxsiz_kirim_soni").takeIf { it > 0 }?.let { t("{n} ta kirimda narx yo‘q — summalar haqiqiydan kam", "n" to it) },
             q.soni("kirimsiz_soni").takeIf { it > 0 }?.let { t("{n} ta materialda ish bajarilgan, lekin ombor kirimi yozilmagan", "n" to it) },
             q.soni("topilmadi_soni").takeIf { it > 0 }?.let { t("{n} ta olingan material smetada shu nom bilan topilmadi", "n" to it) },

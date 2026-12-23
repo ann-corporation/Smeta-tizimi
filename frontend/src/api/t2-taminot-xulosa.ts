@@ -5,43 +5,20 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { OGIR_QUERY, OGIR_USTUVOR, OgirXato, ogirRpc } from '../lib/og-ir-rpc-navbat';
-import type { Daraja, Material, Nazorat, SolishKirim } from '../lib/taminot-nazorat/hisob';
-import type { NarxsizSabab } from '../lib/taminot-nazorat/narxsiz-sabab';
-import type { TortNarx, TortXulosa, YopishTahlil } from '../lib/taminot-nazorat/solishtirma';
+import { materialToliqmi, taminotShaklmi, yopishShaklmi, type MaterialToliq } from '../lib/taminot-nazorat/shakl';
 import type { Davr } from '../lib/taminot-nazorat/statistika';
 import { keshOl, qayta } from './t2-pul-va-zarar';
 
-type OxirgiNarx = { sana: string; narx: number; taminotchi: string | null };
-/** Ro'yxatdagi material: kirimlari va oylik jadvali yo'q (ular `materialOl` da). */
-export type MaterialQator = Omit<Material, 'kirimlar' | 'taminotchilar' | 'oylik' | 'tarqoqlik' | 'oxirgi'> & { taminotchiSoni: number; oxirgi: OxirgiNarx | null };
-/** To'liq material; `kirimlar` yangisidan, ko'pi bilan 200 ta. */
-export type MaterialToliq = MaterialQator & Pick<Material, 'oylik' | 'tarqoqlik' | 'taminotchilar'> & { kirimlar: SolishKirim[]; tort: TortNarx; tortXulosa: TortXulosa[] };
-export type TaminotXulosasi = Omit<Nazorat, 'materiallar'> & { narxRuxsat: boolean; materiallar: MaterialQator[]; materialSoni: number; taminotchiSoni: number; darajalar: Record<Daraja, number>; chetda: number; nomalum: number; taxminiy: number; sabab: NarxsizSabab };
-export type YopishNatija = YopishTahlil & { narxBor: boolean };
 export type KatalogTopilma = { narx: number; chorak: string };
 export type F2NarxQator = { ref: number; nomi: string; birligi: string | null; hajm: number; narx: number | null; tur: string | null; kat: string | null };
 
-const obyektmi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const xato = () => new OgirXato('Server javobi kutilgan shaklda emas.', 'SHAKL');
-const sonlar = (x: Record<string, unknown>, k: readonly string[]) => k.every((y) => typeof x[y] === 'number');
-const materialmi = (m: unknown): m is Record<string, unknown> => obyektmi(m) && typeof m.kalit === 'string' && typeof m.nomi === 'string' && sonlar(m, ['kirimSoni', 'narxliSoni', 'taminotchiSoni']) && obyektmi(m.xulosa) && Array.isArray(m.xulosa.sabablar);
-
-export function taminotTekshir(x: unknown): TaminotXulosasi {
-  if (!obyektmi(x) || x.ok !== true || typeof x.narxRuxsat !== 'boolean' || !Array.isArray(x.materiallar) || !x.materiallar.every(materialmi) || !Array.isArray(x.taminotchilar)
-    || !x.taminotchilar.every((s) => obyektmi(s) && obyektmi(s.xulosa) && Array.isArray(s.yagona)) || !obyektmi(x.darajalar) || !obyektmi(x.ortiqcha) || !obyektmi(x.sabab)
-    || !sonlar(x, ['kirimSoni', 'narxliSoni', 'tashlangan', 'chetda', 'nomalum', 'taxminiy', 'materialSoni', 'taminotchiSoni'])) throw xato();
-  return x as unknown as TaminotXulosasi;
-}
-export function materialTekshir(x: unknown): MaterialToliq {
-  if (obyektmi(x) && x.code === 'TOPILMADI') throw new OgirXato('Bu material tanlangan davrda topilmadi. Ro‘yxatga qayting.', 'TOPILMADI');
-  const m = obyektmi(x) && x.ok === true ? x.material : null;
-  if (!materialmi(m) || !['kirimlar', 'taminotchilar', 'oylik', 'tarqoqlik', 'tortXulosa'].every((k) => Array.isArray(m[k])) || !obyektmi(m.tort)) throw xato();
-  return m as unknown as MaterialToliq;
-}
-export function yopishTekshir(x: unknown): YopishNatija {
-  if (!obyektmi(x) || x.ok !== true || typeof x.narxBor !== 'boolean' || !sonlar(x, ['tekshirildi', 'nomalum'])) throw xato();
-  for (const r of [x.arzon, x.qimmat]) if (!Array.isArray(r) || !r.every((s) => obyektmi(s) && obyektmi(s.real) && sonlar(s, ['ref', 'zarar', 'foiz']))) throw xato();
-  return x as unknown as YopishNatija;
+const shakl = <T,>(mi: (x: unknown) => x is T) => (x: unknown): T => { if (!mi(x)) throw xato(); return x; };
+const taminotTekshir = shakl(taminotShaklmi), yopishTekshir = shakl(yopishShaklmi);
+function materialTekshir(x: unknown): MaterialToliq {
+  if ((x as { code?: unknown } | null)?.code === 'TOPILMADI') throw new OgirXato('Bu material tanlangan davrda topilmadi. Ro‘yxatga qayting.', 'TOPILMADI');
+  if (!materialToliqmi(x)) throw xato();
+  return x.material;
 }
 
 const oqi = <T,>(rpc: string, k: number, tekshir: (x: unknown) => T, qosh: Record<string, unknown>) =>

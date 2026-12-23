@@ -88,7 +88,7 @@ Chiqim bor-u fakt yozilmagan material «ortiqcha sarf» deb hisoblanmaydi, alohi
 ### Arzon yopilgan F-2 qatorlari
 
 Egasining asosiy savoli: F-2 da material smeta narxida yopilgan, haqiqiy kirim narxi esa undan qimmat.
-Bu hisob «Ta'minot nazorati» da bor (`yopishTahlili`). Bu yerda **o'sha funksiya va o'sha kesh** ishlatiladi, ikkinchi formula yo'q.
+Bu hisob «Ta'minot nazorati» da bor (server: `t2_kesh_pul_yopilgan_narx_v1`). Bu yerda **o'sha funksiya va o'sha kesh** ishlatiladi, ikkinchi formula yo'q.
 Narxsiz kirimlar tekshirilmagan bo'lib qoladi va soni aytiladi.
 
 ## 3. Bu oy nima kerak

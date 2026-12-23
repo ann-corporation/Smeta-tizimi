@@ -133,6 +133,8 @@ object DataModule {
                 uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) -> uz.anncorp.smeta.feature.haydovchi.yukNatijasi(api.bff(uz.anncorp.smeta.feature.haydovchi.YT_PATH, "POST", json.parseToJsonElement(e.payloadJson)))
                 // HSE briefing (sb-yoz): a business rejection in a 200 answer becomes a visible FAILED entry, as on the site (`ok && code == null`).
                 uz.anncorp.smeta.feature.hse.isHseKind(e.kind) -> uz.anncorp.smeta.feature.hse.hseNatijasi(api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson)))
+                // Daily report: the entry holds only the intent; the report is composed from server reads at send time.
+                e.kind == uz.anncorp.smeta.feature.quruvchi.KIND_KUNLIK -> uz.anncorp.smeta.feature.quruvchi.kunlikYubor(api, json.parseToJsonElement(e.payloadJson))
                 else -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson))
             }
         },

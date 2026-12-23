@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import type { F2Qator } from '../../lib/f2-tayyor';
-import type { YopishNatija } from '../../api/t2-taminot-xulosa';
+import type { YopishNatija } from '../../lib/taminot-nazorat/shakl';
 import { materialmi } from '../../lib/taminot-nazorat/materialmi';
 import { asosMatni } from './ArzonYopilgan';
 import { foiz, pul } from './matn';

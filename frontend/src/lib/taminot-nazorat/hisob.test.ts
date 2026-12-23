@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nazoratHisobla } from './etalon';
-import { materialKaliti, type Kirim } from './hisob';
+import { materialKaliti, nazoratHisobla, type Kirim } from './hisob';
 import { excelNarxOqi, narxQiymati, summadanNarx } from './narx-kiritish';
 import { choraklar, davrBoshi, foizFarq, mediana, oylar } from './statistika';
 

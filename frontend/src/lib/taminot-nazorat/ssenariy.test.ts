@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nazoratHisobla } from './etalon';
+import { nazoratHisobla } from './hisob';
 import { narxHarakatiQur } from './narx-harakati';
 import { narxsizGuruhlar } from './narx-kiritish';
 import { SSENARIY_KIRIMLAR, SSENARIY_PAKET } from './ssenariy';

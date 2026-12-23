@@ -19,3 +19,5 @@ export type RealNarx = Pick<Kuzatuv, 'narx' | 'sana' | 'taminotchi' | 'manba' | 
 export type YopishSatr = { kalit: string; ref: number; nomi: string; birligi: string; hajm: number; narx: number; real: RealNarx; /** smeta narxi realdan necha foiz farq qiladi (- past) */ foiz: number; /** (real - narx) x hajm: + zarar, - foyda */ zarar: number; obyektId: number | null; akt: string | null };
 export type YopishTahlil = { arzon: YopishSatr[]; qimmat: YopishSatr[]; zarar: number | null; foyda: number | null; tekshirildi: number; nomalum: number };
 
+/** Etalon hisob eski nomi bilan: faqat testlar uchun. Ilova kodi import qilmaydi (etalon.test.ts). */
+export { realNarxTopuvchi, tortNarx, tortXulosa, yopishTahlili } from './etalon';

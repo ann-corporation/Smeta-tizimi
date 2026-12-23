@@ -11,7 +11,6 @@ vi.mock('../../api/t2-asl-fayl', () => ({ aslFaylSaqla: async () => ({ ok: true,
 vi.mock('../../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => ({ obyektlar: [{ id: 5, nom: 'Sinov obyekti' }], xato: '', yuklanmoqda: false }) }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 1, nom: 'Sinov' } }) }));
 vi.mock('../../lib/aosr-sana', async (asl) => ({ ...(await asl<object>()), bugunToshkent: () => '2026-12-23' }));
-vi.mock('../../api/t2-pul-va-zarar', async (asl) => ({ ...(await asl<object>()), keshOl: async (rpc: string, _k: number, q: Record<string, unknown>) => (await import('../../lib/taminot-nazorat/server-namuna.fixture')).serverNamuna(rpc, q, api) }));
 import TaminotNazorat from './TaminotNazorat';
 import { SSENARIY_KIRIMLAR, SSENARIY_PAKET, ssenariyKuzatuv } from '../../lib/taminot-nazorat/ssenariy';
 
@@ -33,7 +32,7 @@ it('qamrov ochiq aytiladi, shubhali material birinchi, «nega?» qoidani ochadi,
   expect(b.textContent).toContain('Sement M400'); expect(b.textContent).toContain('Shubhali.'); expect(b.textContent).toContain('Alfa Snab');
   fireEvent.click(within(b).getByRole('button', { name: 'nega?' })); expect(b.textContent).toContain('Bu statistik belgi, isbot emas');
   fireEvent.click(within(b).getAllByRole('button')[0]);
-  expect(await screen.findByRole('img', { name: 'Oyma-oy narx, QQS siz' })).toBeTruthy(); expect(screen.getByText('Bir oyda har xil narx')).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'Oyma-oy narx, QQS siz' })).toBeTruthy(); expect(screen.getByText('Bir oyda har xil narx')).toBeTruthy();
 });
 it('narxi yo\'q kompaniya: «noma\'lum», 0 emas; smeta o\'qilmaydi; server xatosi ko\'rinadi', async () => {
   api.kuz.mockResolvedValue({ ok: true, d: { iz: 'k', ruxsat: true, qatorlar: [] } });

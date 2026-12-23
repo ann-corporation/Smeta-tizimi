@@ -33,7 +33,6 @@ import uz.anncorp.smeta.core.nazorat.NQator
 import uz.anncorp.smeta.core.nazorat.NTon
 import uz.anncorp.smeta.core.nazorat.NazoratManba
 import uz.anncorp.smeta.core.nazorat.NazoratTuri
-import uz.anncorp.smeta.core.nazorat.TAMINOT_NAZORAT_YOL
 
 /*
  * «Nazorat» for both apps: a plain list of questions -> one tap -> the answer (conclusion, one action, then the numbers).
@@ -42,13 +41,10 @@ import uz.anncorp.smeta.core.nazorat.TAMINOT_NAZORAT_YOL
 
 /** The list of views. Selecting one is the host's state, so the system Back button returns here. */
 @Composable
-fun NazoratRoyxati(lang: Lang, role: String?, onTanla: (NazoratTuri) -> Unit, openWeb: ((String) -> Unit)? = null) {
+fun NazoratRoyxati(lang: Lang, role: String?, onTanla: (NazoratTuri) -> Unit) {
     val t = remember(lang) { NMatn(lang) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NazoratTuri.korinadigan(role).forEach { v -> QListRow(t(v.nom), onClick = { onTanla(v) }) }
-        if (openWeb != null && NazoratTuri.korinadigan(role).any { it.rahbar }) {
-            QListRow(t("Ta’minot nazorati"), sub = t("Saytda ochiladi (kirishingiz saqlanadi)"), onClick = { openWeb(TAMINOT_NAZORAT_YOL) })
-        }
     }
 }
 
@@ -93,13 +89,31 @@ fun KunlikHisobotEkrani(api: uz.anncorp.smeta.core.data.BffApi, kompaniyaId: Lon
     }
 }
 
+/**
+ * F-2 price warning of one act (site: F2NarxSignali). Hidden until the server has something to say; it never blocks the act.
+ * [kalit]: pass the loaded act data, so the signal is read again after every save. Unsaved edits are not in it.
+ */
+@Composable
+fun F2NarxSignaliPanel(api: uz.anncorp.smeta.core.data.BffApi, kompaniyaId: Long, aktId: Long, lang: Lang, kalit: Any?) {
+    val t = remember(lang) { NMatn(lang) }
+    var s by remember(kompaniyaId, aktId) { mutableStateOf<uz.anncorp.smeta.core.nazorat.F2NarxSignal?>(null) }
+    var ochiq by remember(aktId) { mutableStateOf(false) }
+    LaunchedEffect(kompaniyaId, aktId, lang, kalit) { s = uz.anncorp.smeta.core.nazorat.f2NarxSignali(api, t, kompaniyaId, aktId) }
+    val v = s ?: return
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        QNote(v.matn, tone = if (v.zararBor) QTone.Warn else QTone.Info)
+        if (v.qatorlar.isNotEmpty()) QButton(t(if (ochiq) "Yopish" else "Batafsil"), { ochiq = !ochiq }, kind = QButtonKind.Ghost)
+        if (ochiq) { v.qatorlar.take(KOP).forEach { Qator(it, null) }; if (v.qatorlar.size > KOP) QHint(t("Yana {n} ta", "n" to (v.qatorlar.size - KOP))); QHint(v.izoh) }
+    }
+}
+
 @Composable
 private fun Amal(a: NAmal, openWeb: ((String) -> Unit)?, asosiy: Boolean) {
     if (openWeb != null) QButton(a.matn, { openWeb(a.yol) }, kind = if (asosiy) QButtonKind.Primary else QButtonKind.Secondary)
 }
 
 @Composable
-private fun Korinish(t: NMatn, k: NKorinish, openWeb: ((String) -> Unit)?) {
+internal fun Korinish(t: NMatn, k: NKorinish, openWeb: ((String) -> Unit)?) {
     QPanel(Modifier.fillMaxWidth()) {
         Text(k.bosh, style = Q.type.titleLarge, color = Q.colors.text, fontWeight = FontWeight.Bold)
         k.ikkinchi?.let { Text(it, style = Q.type.bodyMedium, color = Q.colors.text) }

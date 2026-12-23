@@ -231,7 +231,11 @@ fun MaydonScreen(onBack: () -> Unit, onNaryad: () -> Unit = {}, vm: MaydonViewMo
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             WorkTopBar(t("Kunlik hisobot"), { hisobot = false })
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 28.dp)) {
-                uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(vm.api, hisobotCid, hisobotOid, uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == til } ?: uz.anncorp.smeta.core.i18n.Lang.Uz, { y -> veb(y, t("Kunlik hisobot")) })
+                val hisobotTil = uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == til } ?: uz.anncorp.smeta.core.i18n.Lang.Uz
+                var yangilangan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+                KunlikYozuvBolimi(hisobotCid, hisobotOid, ui.obyektlar.firstOrNull { it.id == hisobotOid }?.nom.orEmpty(), hisobotTil, { yangilangan++ })
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
+                uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(vm.api, hisobotCid, hisobotOid, hisobotTil, { y -> veb(y, t("Kunlik hisobot")) }, tick = yangilangan)
             }
         }
         return

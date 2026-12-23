@@ -82,3 +82,6 @@ export function guruhla<T>(xs: readonly T[], f: (x: T) => string | null): Map<st
   return m;
 }
 export const narxlar = (xs: readonly { narx: number | null }[]): number[] => xs.flatMap((x) => (x.narx == null ? [] : [x.narx]));
+
+/** Etalon hisob eski nomi bilan: faqat testlar uchun. Ilova kodi import qilmaydi (etalon.test.ts). */
+export { nazoratHisobla } from './etalon';
