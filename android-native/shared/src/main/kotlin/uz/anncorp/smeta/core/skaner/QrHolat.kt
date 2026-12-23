@@ -14,12 +14,8 @@ import uz.anncorp.smeta.core.data.obj
 import uz.anncorp.smeta.core.data.str
 
 /*
- * What a scanned QURAI QR says about the document. The screen depends only on [QrHolatManba]; today it is implemented over the
- * PUBLIC verification endpoints (the same ones the printed QR opens on the website).
- *
- * ADAPTER POINT: the gateway read «qr holati» (branch claude/wt17-hujjat-ishonch, docs/HUJJAT_ISHONCH.md) answers for the person
- * who scanned (verdict, state, linked documents, next action). When it lands, add a second [QrHolatManba] that maps its answer to
- * [QrNatija] and bind it in the app; nothing else changes.
+ * What a scanned QURAI QR says about the document. The screen depends only on [QrHolatManba]: [ShlyuzQrManba] answers for the person
+ * who scanned, [OchiqQrManba] is the PUBLIC check (the endpoints the printed QR opens on the website) used when the gateway cannot answer.
  */
 
 enum class QrXulosa { HAQIQIY, IMZOSIZ, ESKIRGAN, OZGARGAN, BEKOR, NOTOGRI, TOPILMADI, ANIQLANMADI }
@@ -29,8 +25,9 @@ data class QrImzo(val kim: String, val rol: String, val kompaniya: String, val v
 data class QrBogliq(val nom: String, val havola: String)
 
 /** The one primary action for this person. [havola] is always our own server. */
-data class QrAmal(val tur: Tur, val havola: String) {
-    enum class Tur { JORIY_NUSXA, SAYTDA, QAYTA }
+data class QrAmal(val tur: Tur, val havola: String, val nom: String? = null, val izoh: String? = null) {
+    /** SERVER: the action the server named for this person ([nom] is its button text). */
+    enum class Tur { JORIY_NUSXA, SAYTDA, QAYTA, SERVER }
 }
 
 data class QrNatija(
@@ -42,6 +39,12 @@ data class QrNatija(
     val imzolar: List<QrImzo> = emptyList(),
     val bogliq: List<QrBogliq> = emptyList(),
     val amal: QrAmal,
+    /** Server texts (Uzbek dictionary keys); null = the screen uses its own text for [xulosa]. */
+    val sarlavha: String? = null,
+    val izoh: String? = null,
+    val korishIzoh: String? = null,
+    /** Parts changed after the paper was issued (names only, never values). */
+    val ozgargan: List<String> = emptyList(),
 )
 
 interface QrHolatManba {
@@ -61,17 +64,21 @@ private fun imzoXulosa(holat: String?): QrXulosa = when (holat) {
 // The worst finding wins: one broken signature is never hidden behind a good one.
 private val OGIRLIK = listOf(QrXulosa.NOTOGRI, QrXulosa.BEKOR, QrXulosa.OZGARGAN, QrXulosa.ESKIRGAN, QrXulosa.ANIQLANMADI)
 
+internal fun qrImzolar(body: JsonObject): List<QrImzo> = body["imzolar"].arr()?.mapNotNull { it.obj() }.orEmpty().map { i ->
+    QrImzo(i["imzolovchi"].str().orEmpty(), i["rol"].str().orEmpty(), i["imzolovchi_kompaniya"].str().orEmpty(), i["vaqt"].str().orEmpty(), imzoXulosa(i["holat"].str()))
+}
+
 /** Pure mapping of `/api/imzo-ochiq` and `/api/imzo-kod` answers. */
 fun qrNatija(status: Int, body: JsonObject?, havola: String): QrNatija {
     val qayta = QrAmal(QrAmal.Tur.QAYTA, havola)
     val saytda = QrAmal(QrAmal.Tur.SAYTDA, havola)
     if (status == 404) return QrNatija(QrXulosa.TOPILMADI, amal = saytda)
     if (status !in 200..299 || body == null || (body["ok"] as? JsonPrimitive)?.booleanOrNull != true) return QrNatija(QrXulosa.ANIQLANMADI, amal = qayta)
+    // `/api/imzo-kod` carries the full document verdict in `qr`: a valid signature on a cancelled act is not «valid».
+    qrHolatNatija(body["qr"].obj(), havola)?.let { return it.copy(imzolar = qrImzolar(body)) }
     val nashr = body["nashr"].obj()
     val h = nashr ?: body["hujjat"].obj()
-    val imzolar = body["imzolar"].arr()?.mapNotNull { it.obj() }.orEmpty().map { i ->
-        QrImzo(i["imzolovchi"].str().orEmpty(), i["rol"].str().orEmpty(), i["imzolovchi_kompaniya"].str().orEmpty(), i["vaqt"].str().orEmpty(), imzoXulosa(i["holat"].str()))
-    }
+    val imzolar = qrImzolar(body)
     val eski = nashr != null && (nashr["joriy"] as? JsonPrimitive)?.booleanOrNull != true
     val topilgan = imzolar.map { it.holat } + listOfNotNull(QrXulosa.ESKIRGAN.takeIf { eski })
     val xulosa = OGIRLIK.firstOrNull { it in topilgan } ?: if (imzolar.isEmpty()) QrXulosa.IMZOSIZ else QrXulosa.HAQIQIY
