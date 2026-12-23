@@ -37,6 +37,7 @@ import { onRequestPost as f2BuyruqPost } from '../f2-buyruq';
 import { onRequestGet as hujjatPaketGet, onRequestPost as hujjatPaketPost } from '../hujjat-paket';
 import { onRequestGet as tekshiruvGet, onRequestPost as tekshiruvPost } from '../tekshiruv';
 import { onRequestPost as yukTashishPost } from '../yuk-tashish';
+import { onRequestPost as logistikaPost } from '../logistika';
 import { onRequestGet as kutilmoqdaGet } from '../kutilmoqda';
 import { onRequestGet as qrHolatGet } from '../qr-holat';
 import { onRequestGet as kompaniyaSozlamaGet, onRequestPost as kompaniyaSozlamaPost } from '../kompaniya-sozlama';
@@ -102,6 +103,8 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/tekshiruv': { GET: tekshiruvGet, POST: tekshiruvPost },
   // Logistika yuk birjasi (haydovchi/yuk egasi): web bilan bir xil handler; aktor sessiyadan, ruxsat/tenant RPC ichida. Faqat oq ro'yxatdagi amallar.
   '/api/yuk-tashish': { POST: yukTashishPost },
+  // Logistika markazi (logist doskasi): qurilmaga FAQAT ikki o'qish amali (yolRuxsat); ruxsat (procurement.read) middleware va RPC da.
+  '/api/logistika': { POST: logistikaPost },
   // Qobiq «Sizdan kutilmoqda» (faqat o'qish, t2_kutilmoqda_v1; ruxsat/a'zolik bazada): Bosh ro'yxatining qadalgan qatori.
   '/api/kutilmoqda': { GET: kutilmoqdaGet },
   // Skaner: QR xulosasi va shu odamning keyingi amali (faqat o'qish; huquq t2_nashr_holat_v1 da).
@@ -127,7 +130,7 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/suhbat-bog': { POST: suhbatBogPost as unknown as PagesFunction<Env> },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik|imzo|suhbat-bog)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|logistika|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik|imzo|suhbat-bog)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -222,6 +225,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/tender-p1': return amalRuxsat(MOBIL_TENDER_P1_AMAL, method, body);
     case '/api/ombor-ovoz': return method === 'POST';
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
+    case '/api/logistika': return amalRuxsat(new Set(['joylar_ol', 'doska']), method, body);
     case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);
     case '/api/telegram': return method === 'GET' || amalRuxsat(MOBIL_TELEGRAM_AMAL, method, body);
     case '/api/mutaxassis': return method === 'GET' ? MOBIL_MUTAXASSIS_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_MUTAXASSIS_YOZISH, method, body);

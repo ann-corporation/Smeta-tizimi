@@ -55,7 +55,7 @@ class QobiqParitetTest {
         val barcha = QobiqKontekst(rahbar = true, shaxsiy = true, superadmin = true)
         for (p in listOf("windows", "android")) {
             val rail = QobiqBolimKorinish.rail(p, barcha).map { it.kod }
-            assertEquals("$p rail = sayt bo'limlari, faqat Pult va Logistika (veb) tashqari", sayt - setOf("pult", "logistika"), rail)
+            assertEquals("$p rail = sayt bo'limlari, faqat Pult tashqari", sayt - setOf("pult"), rail)
             assertFalse("Pult $p da bo'lmasligi kerak", "pult" in rail)
         }
         assertEquals(sayt, QobiqBolimKorinish.rail("veb", barcha).map { it.kod })
@@ -71,7 +71,7 @@ class QobiqParitetTest {
 
     @Test fun kim_qoidasi_kompaniya_ruxsatli_pult_superadmin() {
         val oddiy = QobiqKontekst()
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "men"), QobiqBolimKorinish.rail("android", oddiy).map { it.kod })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "men"), QobiqBolimKorinish.rail("android", oddiy).map { it.kod })
         assertTrue("kompaniya" in QobiqBolimKorinish.rail("android", QobiqKontekst(rahbar = true)).map { it.kod })
         assertTrue("kompaniya" in QobiqBolimKorinish.rail("windows", QobiqKontekst(shaxsiy = true)).map { it.kod })
         // Superadmin bo'lsa ham Pult ilovada yo'q (reestr platformasi).

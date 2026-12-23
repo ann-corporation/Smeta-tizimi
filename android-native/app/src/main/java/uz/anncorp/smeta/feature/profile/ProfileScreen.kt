@@ -49,6 +49,8 @@ private fun menBelgi(kod: String): ImageVector = when (kod) {
 fun ProfileScreen(
     state: HomeState, bandlar: List<QobiqMen.Band>, kabinet: String?, onOch: (QobiqNishon) -> Unit, onKabinet: () -> Unit, onSwitch: () -> Unit, onSignOut: () -> Unit,
     onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onSettings: () -> Unit = {},
+    /** The «Haydovchi rejimi» switch; null = this person has no driver job beside the others. */
+    haydovchiRejimi: (() -> Unit)? = null,
 ) {
     val til = LocalContext.current.resources.configuration.locales[0].language
     val kompaniya = bandlar.filterIsInstance<QobiqMen.Band.Qatlam>().map { it.bolim }
@@ -69,6 +71,11 @@ fun ProfileScreen(
         }
         QDivider()
         kompaniya.forEach { b -> QMenQatorUi(QMenQator(b.kod, SiteI18n.t(b.nom, til), state.selected?.nom, QIcons.byName[b.belgi] ?: QIcons.Building2)) { onOch(QobiqNishon.Bolim(b.kod)) } }
+        // Sections that are not on the phone's bottom bar and are not a settings layer (Logistika): reached from here.
+        uz.anncorp.smeta.core.qobiq.QobiqNav.menOrqali(state.selected).filter { s -> kompaniya.none { it.kod == s.kod } && s.kod == "logistika" }.forEach { b ->
+            QMenQatorUi(QMenQator(b.kod, SiteI18n.t(b.nom, til), null, QIcons.byName[b.belgi] ?: QIcons.Truck)) { onOch(QobiqNishon.Bolim(b.kod)) }
+        }
+        if (haydovchiRejimi != null) QMenQatorUi(QMenQator("haydovchi_rejimi", SiteI18n.t("Haydovchi rejimi", til), SiteI18n.t("Faqat yuk, reys va daromad", til), QIcons.Truck), onClick = haydovchiRejimi)
         if (kabinet != null) QMenQatorUi(QMenQator("kabinet", stringResource(R.string.ws_cabinet_switch), kabinet, QIcons.Users), onClick = onKabinet)
         bolimlar.forEach { b ->
             QMenQatorUi(QMenQator(b.kod, SiteI18n.t(b.nom, til), b.izoh?.let { SiteI18n.t(it, til) }, menBelgi(b.kod))) { onOch(QobiqNishon.Sozlama("men", b.kod)) }
