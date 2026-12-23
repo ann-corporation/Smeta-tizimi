@@ -58,6 +58,7 @@ object QobiqSahifaNomi {
         "hujjat-aylanish" to "Hujjat aylanishi (kiruvchi, xat, tasdiq)",
         "logistika" to "Ta‘minot va sklad",
         "xarid" to "Xarid navbati",
+        "taminot-nazorat" to "Ta‘minot nazorati",
         "tender" to "Tender / xarid",
         "yuk-birjasi" to "Yuk birjasi",
         "bozor-sorov" to "Bozordan narx so‘rash",

@@ -89,6 +89,7 @@ export const PROFILLAR: Readonly<Record<string, Profil>> = {
   buxgalteriya: { domen: 'moliya', korsatkichlar: [k('pnl', 'Obyekt foyda va zarari', 'pul', 'obyekt_pnl', 'Obyekt foyda va zarari')] },
   logistika: { domen: 'ombor', hujjat: { param: 'zayavka_id', tur: 'zayavka' }, korsatkichlar: [k('qoldiq', 'Markaziy ombor qoldig‘i', 'miqdor', 'warehouse_balance', 'Markaziy ombor qoldig‘i')] },
   xarid: { domen: 'taminot' },
+  'taminot-nazorat': { domen: 'taminot', korsatkichlar: [k('narx_osishi', 'Qolgan ish narxi o‘sishi', 'pul', 'narx_dinamika', 'Obyektda qolgan ish qancha qimmatlashadi?')] },
   /* `yuklar` — yuk_holat (mavjud t2_yb_ol_v1 / t2_yb_p2_ega_kuzat_v1). `reys` — haydovchi reyslari ro'yxati faqat haydovchining o'ziga
      (t2_yb_p2_reys_v1, actor) ochiq: kompaniya nomidan o'quvchi yo'q — noma'lum qoladi. */
   'yuk-birjasi': { domen: 'logistika', hujjat: { param: 'id', tur: 'yuk' }, korsatkichlar: [k('yuklar', 'Yuklar holati', 'soni', 'yuk_holat', 'Yuklar holati'), k('reys', 'Haydovchi reyslari', 'soni', null)] },
