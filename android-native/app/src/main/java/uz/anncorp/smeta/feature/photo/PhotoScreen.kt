@@ -241,15 +241,11 @@ private fun ReviewStage(ui: PhotoUi, vm: PhotoViewModel, onPickRow: () -> Unit, 
                     else Text(stringResource(R.string.p2_photo_row_pick), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
             }
+            if (!ui.forNaryad) { Spacer(Modifier.height(10.dp)); FaktBogla(ui, vm) }
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.p2_photo_gps), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.p2_photo_gps_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.width(12.dp))
-                Switch(checked = ui.includeGps, onCheckedChange = vm::setGps, enabled = photo.lat != null)
-            }
+            JoyStamp(ui, vm)
+            Spacer(Modifier.height(10.dp))
+            OmborKirimTugma()
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {

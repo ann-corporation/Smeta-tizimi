@@ -53,6 +53,7 @@
     "hujjat-aylanish": { "joy": { "tur": "asbob", "kod": "aylanish" }, "qoshimcha": [{ "tur": "bolim", "kod": "bosh" }] },
     "logistika": { "joy": { "tur": "asbob", "kod": "ombor" }, "qoshimcha": [{ "tur": "asbob", "kod": "taminot" }, { "tur": "obyektTab", "kod": "boshqa" }] },
     "xarid": { "joy": { "tur": "asbob", "kod": "taminot" } },
+    "taminot-nazorat": { "joy": { "tur": "asbob", "kod": "taminot-nazorat" } },
     "tender": { "joy": { "tur": "bitim", "kod": "tender" } },
     "yuk-birjasi": { "joy": { "tur": "asbob", "kod": "transport" } },
     "bozor-sorov": { "joy": { "tur": "bolim", "kod": "tarmoq" } },

@@ -8,6 +8,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { hrOyOl, type HrOy, type HrTatil, type HrXodim, type HrXodimlarJavob } from '../../api/t2-hr';
 import { imzoProfilOl } from '../../api/hujjat-imzo-manba';
 import type { KompaniyaProfil } from '../../api/kompaniya-profil-yuklovchi';
@@ -96,6 +98,16 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
             {MAYDONLAR[tur].map((m) => {
               const q = kirish[m.k as keyof KadrKirish] as { v: string | null; m: keyof typeof MANBA_NOMI | null };
               const qiymat = ozgar[m.k] ?? q.v ?? '';
+              if (m.k === 'rahbarLavozim') {
+                // Rahbar lavozimi: to'liq ro'yxat (qidiruvli) yoki erkin matn; rasmiy hujjat uchun ruscha nom saqlanadi. Xodim lavozimi (xodim kartasidan to'lgan) oddiy maydon bo'lib qoladi.
+                return (
+                  <div key={m.k} className="flex flex-col gap-1 text-[12px] text-text-mute"><span>{t(m.nom)}{yetKalit.has(m.k) && <Yetmaydi />}</span>
+                    <Tanlov manba={KASB_MANBA} qiymat={qiymat} xotira="kasb" yorliq={t(m.nom)} placeholder={t('Lavozim yoki kasbni yozib qidiring…')} boshqaRuxsat
+                      onTanla={(kod, b) => ozgart(m.k, b ? b.ru : kod)} />
+                    {q.v && q.m && <span className="text-[11px]" data-testid={`manba-${m.k}`}>{t(MANBA_NOMI[q.m])} · {t('o‘zgartirish mumkin')}</span>}
+                  </div>
+                );
+              }
               return (
                 <label key={m.k} className="flex flex-col gap-1 text-[12px] text-text-mute">{t(m.nom)}{yetKalit.has(m.k) && <Yetmaydi />}
                   <input className="input h-8 px-2 text-[13px]" type={m.tur === 'sana' ? 'date' : 'text'} value={qiymat} onChange={(e) => ozgart(m.k, e.target.value)} />

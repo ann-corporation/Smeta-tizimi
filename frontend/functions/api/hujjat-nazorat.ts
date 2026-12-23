@@ -9,6 +9,10 @@
  *   GET  /api/hujjat-nazorat?amal=closeout&obyekt_id=<n>
  *   GET  /api/hujjat-nazorat?amal=pto-nazorat&kompaniya_id=<n>&obyekt_id=<n>[&limit=<1..200>]
  *        (t2_pto_nazorat_v1: FAQAT O'QISH hisobot — F-2≠reestr, F-2>fakt, yetim reestr, narxsiz, dublikat gumon; a'zolik bazada)
+ *   GET  /api/hujjat-nazorat?amal=pto-qarz&kompaniya_id=<n>[&obyekt_id=<n>]  (t2_kesh_pto_qarz_v1) | amal=obyekt-sinonim&kompaniya_id=<n>
+ *   POST /api/hujjat-nazorat   { amal: 'juft-belgi'|'obyekt-sinonim-yoz', ... }
+ *   GET  /api/hujjat-nazorat?amal=pto-qarz&kompaniya_id=<n>[&obyekt_id=<n>]  (t2_kesh_pto_qarz_v1) | amal=obyekt-sinonim&kompaniya_id=<n>
+ *   POST /api/hujjat-nazorat   { amal: 'juft-belgi'|'obyekt-sinonim-yoz', ... }
  *   GET  /api/hujjat-nazorat?amal=ozgarish-royxat&obyekt_id=<n>[&limit=<n>]
  *   GET  /api/hujjat-nazorat?amal=forma3-royxat&obyekt_id=<n>[&loyiha_id=<n>]
  *   GET  /api/hujjat-nazorat?amal=forma3-shartnoma-aktlar&shartnoma_id=<n>&davr_boshi=YYYY-MM-DD&davr_oxiri=YYYY-MM-DD
@@ -143,6 +147,31 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return reply('t2_forma3_shartnoma_smeta_ol_v1', await rpc(ctx.env, 't2_forma3_shartnoma_smeta_ol_v1',
         { p_shartnoma_id: shartnomaId, p_actor_id: actorId }), 'FORMA3_SMETA_FAILED');
     }
+    if (amal === 'pto-qarz' || amal === 'obyekt-sinonim') {
+      // PTO nazorati (hujjat qarzi, shubhali juft, akt<->fakt) va obyektning hujjatdagi boshqa nomlari; FAQAT O'QISH, a'zolik + smeta.read bazada.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const obyektQ = num(u.searchParams.get('obyekt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || (obyektQ != null && (!Number.isSafeInteger(obyektQ) || obyektQ <= 0)))
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      if (amal === 'obyekt-sinonim')
+        return reply('t2_obyekt_sinonim_royxat_v1', await rpc(ctx.env, 't2_obyekt_sinonim_royxat_v1',
+          { p_actor_id: actorId, p_kompaniya_id: kompaniyaId }), 'OBYEKT_SINONIM_FAILED');
+      return reply('t2_kesh_pto_qarz_v1', await rpc(ctx.env, 't2_kesh_pto_qarz_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_obyekt_id: obyektQ }), 'PTO_QARZ_FAILED');
+    }
+    if (amal === 'pto-qarz' || amal === 'obyekt-sinonim') {
+      // PTO nazorati (hujjat qarzi, shubhali juft, akt<->fakt) va obyektning hujjatdagi boshqa nomlari; FAQAT O'QISH, a'zolik + smeta.read bazada.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const obyektQ = num(u.searchParams.get('obyekt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || (obyektQ != null && (!Number.isSafeInteger(obyektQ) || obyektQ <= 0)))
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      if (amal === 'obyekt-sinonim')
+        return reply('t2_obyekt_sinonim_royxat_v1', await rpc(ctx.env, 't2_obyekt_sinonim_royxat_v1',
+          { p_actor_id: actorId, p_kompaniya_id: kompaniyaId }), 'OBYEKT_SINONIM_FAILED');
+      return reply('t2_kesh_pto_qarz_v1', await rpc(ctx.env, 't2_kesh_pto_qarz_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_obyekt_id: obyektQ }), 'PTO_QARZ_FAILED');
+    }
+
     if (amal === 'raqam-nazorat') {
       // Raqamlar nazorati (FAQAT O'QISH): kompaniya bo'yicha keshdan, obyekt berilsa — shu obyektning batafsil natijasi.
       const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
@@ -233,6 +262,42 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const opId = b.operation_id || crypto.randomUUID();
 
     switch (amal) {
+      case 'juft-belgi':
+      case 'obyekt-sinonim-yoz': {
+        // Yangi ma'lumot faqat belgi/sinonim jadvaliga; fakt va smeta o'zgarmaydi. Ruxsat (fakt.write / smeta.write) bazada ham tekshiriladi.
+        const butun = (v: unknown) => (Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+        const kompaniyaId = butun(b.kompaniya_id), obyektId = butun(b.obyekt_id);
+        const juft = amal === 'juft-belgi';
+        const qa = butun(b.qator_a), qb = butun(b.qator_b), ochirId = butun(b.ochir_id);
+        const nom = typeof b.nom === 'string' ? b.nom.slice(0, 201) : null;
+        if (kompaniyaId == null || obyektId == null || (juft ? qa == null || qb == null : ochirId == null && !nom?.trim()))
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        const fn = juft ? 't2_juft_fakt_belgi_v1' : 't2_obyekt_sinonim_yoz_v1';
+        const r = await rpc(ctx.env, fn, juft
+          ? { p_actor_id: actorId, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_qator_a: qa, p_qator_b: qb,
+              p_izoh: b.izoh == null ? null : String(b.izoh).slice(0, 501), p_belgi: b.belgi !== false, p_operation_id: opId }
+          : { p_actor_id: actorId, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_nom: nom, p_ochir_id: ochirId, p_operation_id: opId });
+        if (r.httpOk && r.j?.ok === false) return Response.json(r.j, { status: 409 });
+        return reply(fn, r, juft ? 'JUFT_BELGI_FAILED' : 'OBYEKT_SINONIM_FAILED');
+      }
+      case 'juft-belgi':
+      case 'obyekt-sinonim-yoz': {
+        // Yangi ma'lumot faqat belgi/sinonim jadvaliga; fakt va smeta o'zgarmaydi. Ruxsat (fakt.write / smeta.write) bazada ham tekshiriladi.
+        const butun = (v: unknown) => (Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+        const kompaniyaId = butun(b.kompaniya_id), obyektId = butun(b.obyekt_id);
+        const juft = amal === 'juft-belgi';
+        const qa = butun(b.qator_a), qb = butun(b.qator_b), ochirId = butun(b.ochir_id);
+        const nom = typeof b.nom === 'string' ? b.nom.slice(0, 201) : null;
+        if (kompaniyaId == null || obyektId == null || (juft ? qa == null || qb == null : ochirId == null && !nom?.trim()))
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        const fn = juft ? 't2_juft_fakt_belgi_v1' : 't2_obyekt_sinonim_yoz_v1';
+        const r = await rpc(ctx.env, fn, juft
+          ? { p_actor_id: actorId, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_qator_a: qa, p_qator_b: qb,
+              p_izoh: b.izoh == null ? null : String(b.izoh).slice(0, 501), p_belgi: b.belgi !== false, p_operation_id: opId }
+          : { p_actor_id: actorId, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_nom: nom, p_ochir_id: ochirId, p_operation_id: opId });
+        if (r.httpOk && r.j?.ok === false) return Response.json(r.j, { status: 409 });
+        return reply(fn, r, juft ? 'JUFT_BELGI_FAILED' : 'OBYEKT_SINONIM_FAILED');
+      }
       case 'ozgarish-yarat':
         if (!b.obyekt_id || !b.tur || !Array.isArray(b.qatorlar)) return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
         return reply('t2_smeta_ozgarish_yarat_v1', await rpc(ctx.env, 't2_smeta_ozgarish_yarat_v1', {

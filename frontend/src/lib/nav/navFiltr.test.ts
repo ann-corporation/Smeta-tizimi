@@ -67,9 +67,9 @@ const FAKT = a('fakt', 'foto', 'maydon', 'naryad', 'm29');
 const F2 = a('f2-tayyorlash', 'f2', 'f2-tarix', 'f2-reestr', 'nakopitelniy');
 const HUJJAT = a('documents', 'hujjat-nazorat', 'aosr', 'nazorat', 'nazorat/tekshiruv', 'nazorat/jurnal', 'chizmalar', 'loyihachi', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish', 'subpudrat', 'subpudratchi');
 const MOLIYA = a('moliya', 'shartnoma-liniya', 'qarzdorlik', 'buxgalteriya', 'kontragentlar', 'solishtiruv');
-const TAMINOT = a('logistika', 'xarid', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr');
+const TAMINOT = a('logistika', 'xarid', 'taminot-nazorat', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr');
 /* «Yetkazuvchi: bugun» — faqat yetkazuvchi roli (supply.*) va rahbariyat; ichki xodim (PTO, prorab) ko'rmaydi (egasi 2026-11-12). */
-const TAMINOT_R = a('logistika', 'xarid', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yetkazuvchi', 'erp', 'hr');
+const TAMINOT_R = a('logistika', 'xarid', 'taminot-nazorat', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yetkazuvchi', 'erp', 'hr');
 /* «Loyihachi: bugun» — loyihachi tomonining uyi (design.write/design.issue) va rahbariyat; ichki xodim (PTO, prorab) ko'rmaydi (pudratchi menyu tozalash PR-1). */
 const HUJJAT_ICHKI = bez(HUJJAT, 'loyihachi');
 const ISH = [...OBYEKT, ...SMETA, ...FAKT, ...F2, ...MOLIYA, ...HUJJAT_ICHKI, ...TAMINOT];
@@ -90,7 +90,7 @@ const KUTILGAN: Record<string, string[]> = {
   /* egasi 2026-12-14 ruxsati: PTO moliya/buxgalteriya olib tashlandi (financial va accounting yo'q). */
   pto: [...bez(ISH, 'dashboard', 'moliya', 'qarzdorlik', 'buxgalteriya', 'solishtiruv'), ...SHAXSIY],
   bugalter: [...a('dashboard', 'obyektlar', 'holat', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'moliya', 'shartnoma-liniya', 'qarzdorlik', 'buxgalteriya', 'kontragentlar', 'solishtiruv',
-    'documents', 'hujjat-nazorat', 'logistika', 'xarid', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr', 'sotuv'), ...SHAXSIY],
+    'documents', 'hujjat-nazorat', 'logistika', 'xarid', 'taminot-nazorat', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr', 'sotuv'), ...SHAXSIY],
   prorab: [...bez(ISH, 'dashboard', 'moliya', 'solishtiruv', 'buxgalteriya', 'qarzdorlik'), ...SHAXSIY],
   usta: [...a('fakt', 'foto', 'maydon', 'documents'), ...SHAXSIY],
   buyurtmachi: [...a('obyektlar', 'loyiha', 'holat', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'shartnoma-liniya', 'kontragentlar',
@@ -267,7 +267,7 @@ describe('yagona manba — boshqa iste‘molchilar o‘zgarmagan', () => {
       '/admin/hujjat-nazorat': 'module.loyiha', '/admin/kontragentlar': 'module.loyiha',
       '/admin/nazorat': 'module.loyiha', '/admin/nazorat/tekshiruv': 'module.loyiha', '/admin/nazorat/jurnal': 'module.loyiha',
       '/admin/zakazchik': 'module.loyiha', '/admin/taqdimlar': 'module.loyiha', '/admin/murojaatlar': 'module.loyiha', '/admin/laboratoriya': 'module.loyiha', '/admin/hujjat-aylanish': 'module.loyiha',
-      '/admin/dashboard': 'module.erp', '/admin/moliya': 'module.erp', '/admin/solishtiruv': 'module.erp', '/admin/logistika': 'module.erp', '/admin/xarid': 'module.erp', '/admin/tender': 'module.erp', '/admin/yuk-birjasi': 'module.erp', '/admin/bozor-sorov': 'module.erp', '/admin/bozor-kabinet': 'module.erp', '/admin/bozor-moderatsiya': 'module.erp', '/admin/tender-ochiq': 'module.erp', '/admin/haydovchi': 'module.erp',
+      '/admin/dashboard': 'module.erp', '/admin/moliya': 'module.erp', '/admin/solishtiruv': 'module.erp', '/admin/taminot-nazorat': 'module.erp', '/admin/logistika': 'module.erp', '/admin/xarid': 'module.erp', '/admin/tender': 'module.erp', '/admin/yuk-birjasi': 'module.erp', '/admin/bozor-sorov': 'module.erp', '/admin/bozor-kabinet': 'module.erp', '/admin/bozor-moderatsiya': 'module.erp', '/admin/tender-ochiq': 'module.erp', '/admin/haydovchi': 'module.erp',
       '/admin/erp': 'module.erp', '/admin/hr': 'module.erp', '/admin/mindmap': 'module.erp',
     });
   });

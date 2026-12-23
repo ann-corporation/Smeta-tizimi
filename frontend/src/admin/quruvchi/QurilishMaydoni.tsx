@@ -1,6 +1,6 @@
 /**
- * QurilishMaydoni.tsx — /admin/maydon: quruvchi (bosh pudratchi / subpudratchi) tomonining kundalik maydon ekrani. 7 ko'rinish, hammasi
- * MAVJUD yozuvlardan quriladi (yangi kiritish yo'q — «bir marta kiritish»): Bugun, Brigada, Texnika, Kirish nazorati, Ijro to'liqligi,
+ * QurilishMaydoni.tsx — /admin/maydon: quruvchi (bosh pudratchi / subpudratchi) tomonining kundalik maydon ekrani. 8 ko'rinish, hammasi
+ * MAVJUD yozuvlardan quriladi (yangi kiritish yo'q — «bir marta kiritish»): Bugun, Brigada, Texnika, Kirish nazorati, Ijro to'liqligi, Geodezist (navbat + akt),
  * Remarklar, Hafta. Har ko'rinish o'z manbasini ko'rsatadi; o'qilmagan manba — «ma'lumot yo'q» (sabab bilan), 0 emas. Pul yo'q.
  * Telefon: 390 px — tablar gorizontal aylanadi, jadval o'rniga kartalar.
  */
@@ -15,6 +15,7 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { t } from '../../i18n/til';
 import { haftaOraligi, kunQosh } from '../../lib/quruvchi/umumiy';
 import { BugunKorinish, BrigadaKorinish, TexnikaKorinish, KirishKorinish, IjroKorinish, EslatmaKorinish, HaftaKorinish } from './korinishlar';
+import { GeodezistKorinish } from './sifat-korinish';
 
 export const MAYDON_TABLAR = [
   { kod: 'bugun', nom: 'Bugun' },
@@ -22,6 +23,7 @@ export const MAYDON_TABLAR = [
   { kod: 'texnika', nom: 'Texnika jurnali' },
   { kod: 'kirish', nom: 'Kirish nazorati' },
   { kod: 'ijro', nom: 'Ijro hujjatlari' },
+  { kod: 'geodezist', nom: 'Geodezist' },
   { kod: 'eslatma', nom: 'Remark va predpisaniya' },
   { kod: 'hafta', nom: 'Haftalik xulosa' },
 ] as const;
@@ -112,7 +114,8 @@ export default function QurilishMaydoni() {
             {tab === 'brigada' && <BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} />}
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
-            {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} />}
+            {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}
+            {tab === 'geodezist' && <GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}
             {tab === 'eslatma' && <EslatmaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} />}
             {tab === 'hafta' && <HaftaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={hafta.dan} gacha={hafta.gacha} bugun={bugun} />}
           </div>

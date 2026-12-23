@@ -1,0 +1,9 @@
+{
+  "sana": "2026-12-23",
+  "sarlavha": "AOSR aktlari: avtomatik qoralama alohida, o'tkazish va nusxa",
+  "bandlar": [
+    "Tizim o'zi yasagan qoralama aktlar endi haqiqiy aktlar soniga qo'shilmaydi: alohida ro'yxatda ko'rib, bir yo'la tasdiqlash mumkin. Hech narsa o'chirilmaydi.",
+    "«Imzolangan» so'zi faqat skan biriktirilgan aktda chiqadi; skansiz bo'lsa «Imzo belgisi bor, skan yo'q» deb yoziladi.",
+    "Aktni sababini yozib boshqa obyektga o'tkazish (raqam va tarix saqlanadi, qaytarsa bo'ladi) va bitta akt namunasidan bir nechta obyektga nusxa olish mumkin. Bu amallar server yangilangach ishlaydi."
+  ]
+}

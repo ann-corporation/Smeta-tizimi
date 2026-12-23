@@ -16,6 +16,7 @@ import { useCompanyLineage } from '../components/pto-workspace/useLineage';
 import { t2NakrutkaOldindan } from '../api/t2-nakrutka-paket';
 import { usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
 import { ObyektUlash } from '../components/ulash/ObyektUlash';
+import { ObyektSinonimlar } from '../admin/nazorat/ObyektSinonimlar';
 import { KeyingiQadamPanel } from '../components/qollanma/KeyingiQadamPanel';
 import { YangiObyektMaydonlari, YANGI_LOYIHA } from '../components/pto-workspace/YangiObyektMaydonlari';
 
@@ -291,6 +292,7 @@ export default function TestObyektlar() {
               <input value={nomi} onChange={e=>setNomi(e.target.value)} aria-label={t('Obyekt nomi')} className="h-9 flex-1 rounded-md border border-[var(--border-strong)] bg-bg px-3 text-sm text-text" placeholder={t('Yangi nomi…')} />
               <input value={tur} onChange={e=>setTur(e.target.value)} aria-label={t('Obyekt turi')} className="h-9 w-1/3 rounded-md border border-[var(--border-strong)] bg-bg px-3 text-sm text-text" placeholder={t('Turi…')} />
             </div>
+            <div className="mb-3"><ObyektSinonimlar kompaniyaId={editObj.kompaniya_id} obyektId={editObj.id} /></div>
             <div className="relative z-0 mb-4 h-[420px] overflow-hidden rounded-md border border-border">
               <Suspense fallback={<div className="skel h-full" />}><ObjectLocationMap position={position} onChange={setPosition} /></Suspense>
             </div>

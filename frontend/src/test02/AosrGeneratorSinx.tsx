@@ -11,6 +11,8 @@ import { aosrReestrSinx, type SinxBand, type SinxNatija } from '../api/t2-aosr-s
 import { yangiOperationId } from '../api/supabase';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
+import { useObyektNomlari } from '../api/t2-document-control';
+import { obyektTaklif } from '../lib/nazorat/obyekt-taklif';
 
 type Props = { kompaniyaId: number; obyektId: number; onTayyor: () => void };
 
@@ -39,6 +41,11 @@ export function AosrGeneratorSinx({ kompaniyaId, obyektId, onTayyor }: Props) {
   const [yarat, setYarat] = useState(false);
   const [band, setBand] = useState(false);
   const [op, setOp] = useState<string | null>(null);
+  const [faylNomi, setFaylNomi] = useState('');
+  /* Fayl nomi boshqa obyektni ko‘rsatsa — «ehtimol» eslatmasi; qo‘llashni foydalanuvchi o‘zi tasdiqlaydi. */
+  const nomlar = useObyektNomlari(kompaniyaId, ochiq);
+  const taklif = nomlar.data ? obyektTaklif(faylNomi, nomlar.data.obyektlar, nomlar.data.sinonimlar) : [];
+  const boshqa = taklif.some((x) => x.obyekt_id === obyektId) ? [] : taklif;
 
   const korish = async (q: GeneratorQator[], y: boolean) => {
     setBand(true);
@@ -52,6 +59,7 @@ export function AosrGeneratorSinx({ kompaniyaId, obyektId, onTayyor }: Props) {
 
   const faylTanla = async (f: File | undefined) => {
     if (!f) return;
+    setFaylNomi(f.name);
     void aslFaylSaqla(f, { kompaniyaId, obyektId, turi: 'asl_boshqa' }); // asl fayl R2 ga (egasi qarori)
     const o = await reestrFayldan(f).catch(() => null);
     if (!o || !o.qatorlar.length) { toast(t('Faylda ACT_ID ustunli REYESTR varag‘i topilmadi'), 'danger'); return; }
@@ -92,6 +100,11 @@ export function AosrGeneratorSinx({ kompaniyaId, obyektId, onTayyor }: Props) {
               {t('QURAI da yo‘q aktlarni qoralama sifatida ochish')}
             </label>
           </div>
+          {boshqa.length > 0 && (
+            <p role="status" className="fz-note fz-note--warn" data-testid="sinx-obyekt-taklif">
+              {t('Bu hujjat ehtimol «{nom}» obyektiga tegishli', { nom: boshqa.map((x) => x.nom).join(', ') })}. {t('Hozir tanlangan obyekt boshqa — qo‘llashdan oldin tekshiring.')}
+            </p>
+          )}
           {natija && s && (
             <div className="rounded-md bg-surface-2 p-2 text-[12px]">
               <p>{natija.dry_run ? t('Oldindan ko‘rish (hali hech narsa yozilmadi):') : t('Natija:')}{' '}

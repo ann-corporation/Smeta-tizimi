@@ -120,9 +120,25 @@ fun KirimPanel(kind: String, ui: SkladUi, vm: OmborSkladViewModel) {
     var price by rememberSaveable(kind) { mutableStateOf("") }; var party by rememberSaveable(kind) { mutableStateOf("") }; var date by rememberSaveable(kind) { mutableStateOf(vm.today()) }
     var balance by rememberSaveable(kind) { mutableStateOf<Double?>(null) }; var asked by rememberSaveable(kind) { mutableStateOf(false) }
     var localError by remember { mutableStateOf<Int?>(null) }
+    var total by rememberSaveable(kind) { mutableStateOf(false) }; var vatUnknown by rememberSaveable(kind) { mutableStateOf(false) }
+    var docNo by rememberSaveable(kind) { mutableStateOf("") }; var docDate by rememberSaveable(kind) { mutableStateOf("") }
     val opId = rememberSaveable(kind, card) { vm.newOperationId() }
     LaunchedEffect(ui.skladId, text, supplier, kind, card) { if (!card && (text.isNotBlank() || supplier != null)) vm.suggest(text, kind, supplier) else vm.clearSuggest() }
-    fun reset() { text = ""; supplier = null; card = false; name = ""; unit = ""; qty = ""; price = ""; party = ""; balance = null; asked = false; localError = null; vm.clearSuggest() }
+    fun reset() { text = ""; supplier = null; card = false; name = ""; unit = ""; qty = ""; price = ""; party = ""; balance = null; asked = false; localError = null; total = false; vatUnknown = false; docNo = ""; docDate = ""; vm.clearSuggest() }
+    fun submit() {
+        when (checkKirim(name, unit, qty, price)) {
+            KirimIssue.REQUIRED -> { localError = R.string.ki_need; return }
+            KirimIssue.PRICE -> { localError = R.string.ki_bad_price; return }
+            null -> {}
+        }
+        val p = if (kirim) unitPriceWire(qty, price, total) else null
+        if (kirim && price.isNotBlank() && p == null) { localError = R.string.ki_bad_price; return }
+        val dd = docDate.trim()
+        if (kirim && dd.isNotEmpty() && !(isIsoDate(dd) && dd <= vm.today())) { localError = R.string.ki_doc_date_bad; return }
+        localError = null
+        vm.saveKirim(KirimInput(kind, name, unit, qty.replace(',', '.').trim(), p, ui.priceMode, date, party.trim().ifEmpty { null }, opId,
+            vatUnknown = vatUnknown, docNo = docNo.trim().ifEmpty { null }, docDate = dd.ifEmpty { null }), ::reset)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!card) {
             OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.ki_input)) }, placeholder = { Text(stringResource(if (kirim) R.string.ki_ph_in else R.string.ki_ph_out)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -132,7 +148,7 @@ fun KirimPanel(kind: String, ui: SkladUi, vm: OmborSkladViewModel) {
                 WorkCard(onClick = {
                     name = e.name; unit = e.unit; qty = e.qtyMedian?.let { formatQty(it) } ?: ""; balance = e.balance
                     price = if (kirim && e.priceLast != null) formatQty(if (ui.priceMode == PriceMode.WITH) e.priceLastGross ?: e.priceLast else e.priceLast) else ""
-                    party = supplier ?: e.supplier ?: ""; card = true; vm.clearSuggest()
+                    party = supplier ?: e.supplier ?: ""; total = false; card = true; vm.clearSuggest()
                 }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) {
                     Column(Modifier.padding(10.dp)) {
                         Row { Text(e.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(e.unit, style = MaterialTheme.typography.labelMedium) }
@@ -152,7 +168,8 @@ fun KirimPanel(kind: String, ui: SkladUi, vm: OmborSkladViewModel) {
                 Text("+ " + stringResource(R.string.ki_new) + ": «" + text.trim() + "»")
             }
         } else {
-            val net = priceNet(numberOf(price), ui.priceMode, ui.vat)
+            val calc = narxHisob(qty, price, total)
+            val net = if (vatUnknown) null else priceNet(calc.unit, ui.priceMode, ui.vat)
             WorkCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,18 +181,31 @@ fun KirimPanel(kind: String, ui: SkladUi, vm: OmborSkladViewModel) {
                         OutlinedTextField(qty, { qty = it }, label = { Text(stringResource(R.string.bd_qty)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
                         OutlinedTextField(unit, { unit = it }, label = { Text(stringResource(R.string.ki_unit)) }, singleLine = true, modifier = Modifier.weight(1f))
                     }
-                    if (kirim) OutlinedTextField(price, { price = it }, label = { Text(stringResource(R.string.ki_price)) }, placeholder = { Text(stringResource(R.string.ki_price_ph)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                    if (kirim) {
+                        // switching the mode clears the number: a unit price must never be read as a total
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(!total, { if (total) { total = false; price = "" } }, label = { Text(stringResource(R.string.ki_price_unit)) })
+                            FilterChip(total, { if (!total) { total = true; price = "" } }, label = { Text(stringResource(R.string.ki_price_total)) })
+                        }
+                        OutlinedTextField(price, { price = it }, label = { Text(stringResource(if (total) R.string.ki_price_total_hint else R.string.ki_price)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                        (if (total) calc.unit?.let { stringResource(R.string.ki_unit_calc, formatMoney(it, 2)) } else calc.total?.let { stringResource(R.string.ki_total_calc, formatMoney(it, 2)) })
+                            ?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                     OutlinedTextField(party, { party = it }, label = { Text(stringResource(if (kirim) R.string.ki_supplier else R.string.ki_to_ph)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     if (kirim) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(ui.priceMode == PriceMode.WITH, { vm.setPriceMode(PriceMode.WITH) }, label = { Text(stringResource(R.string.ki_vat_with)) })
-                            FilterChip(ui.priceMode == PriceMode.WITHOUT, { vm.setPriceMode(PriceMode.WITHOUT) }, label = { Text(stringResource(R.string.ki_vat_wo)) })
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(!vatUnknown && ui.priceMode == PriceMode.WITH, { vatUnknown = false; vm.setPriceMode(PriceMode.WITH) }, label = { Text(stringResource(R.string.ki_vat_with)) })
+                            FilterChip(!vatUnknown && ui.priceMode == PriceMode.WITHOUT, { vatUnknown = false; vm.setPriceMode(PriceMode.WITHOUT) }, label = { Text(stringResource(R.string.ki_vat_wo)) })
+                            FilterChip(vatUnknown, { vatUnknown = true }, label = { Text(stringResource(R.string.ki_vat_unknown)) })
                         }
+                        if (vatUnknown) Text(stringResource(R.string.ki_vat_unknown_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                         if (net != null) Text(stringResource(R.string.ki_vat_wo) + ": " + formatMoney(net) + " · " + stringResource(R.string.ki_vat_with) + " (${ui.vat.toInt()}%): " + formatMoney(priceGross(net, ui.vat)) +
                             (qty.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { " · " + stringResource(R.string.ki_total) + " (" + stringResource(R.string.ki_vat_wo) + "): " + formatMoney(net * it) } ?: ""), style = MaterialTheme.typography.labelSmall)
+                        OutlinedTextField(docNo, { docNo = it.take(200) }, label = { Text(stringResource(R.string.ki_doc_no)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(docDate, { docDate = it }, label = { Text(stringResource(R.string.ki_doc_date)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         if (asked && price.isBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.ki_price_ask), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                            TextButton(onClick = { save(vm, kind, name, unit, qty, price, ui, date, party, opId, ::reset) { localError = it } }) { Text(stringResource(R.string.ki_skip)) }
+                            TextButton(onClick = { submit() }) { Text(stringResource(R.string.ki_skip)) }
                         }
                     }
                     OutlinedTextField(date, { date = it }, label = { Text(stringResource(R.string.bd_date)) }, singleLine = true, isError = !ISO_DATE.matches(date) || date > vm.today(), modifier = Modifier.fillMaxWidth())
@@ -184,20 +214,10 @@ fun KirimPanel(kind: String, ui: SkladUi, vm: OmborSkladViewModel) {
                     Button(onClick = {
                         // price is optional; asked once softly when empty (site narxSoraldi), the second Saqlash saves anyway
                         if (kirim && price.isBlank() && !asked && checkKirim(name, unit, qty, price) == null) asked = true
-                        else save(vm, kind, name, unit, qty, price, ui, date, party, opId, ::reset) { localError = it }
+                        else submit()
                     }, enabled = !ui.kirimBusy, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.ki_save)) }
                 }
             }
         }
     }
-}
-
-private fun save(vm: OmborSkladViewModel, kind: String, name: String, unit: String, qty: String, price: String, ui: SkladUi, date: String, party: String, opId: String, reset: () -> Unit, error: (Int?) -> Unit) {
-    when (checkKirim(name, unit, qty, price)) {
-        KirimIssue.REQUIRED -> { error(R.string.ki_need); return }
-        KirimIssue.PRICE -> { error(R.string.ki_bad_price); return }
-        null -> error(null)
-    }
-    val p = price.replace(',', '.').replace(Regex("[\\s\u00A0\u202F]"), "").trim().ifEmpty { null }
-    vm.saveKirim(KirimInput(kind, name, unit, qty.replace(',', '.').trim(), p, ui.priceMode, date, party.trim().ifEmpty { null }, opId), reset)
 }

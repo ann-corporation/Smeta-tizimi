@@ -40,7 +40,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_namuna_obyekt',
   ],
   smeta: [
-    't2_qator', 't2_smeta', 't2_nakrutka', 't2_podval', 't2_narx', 't2_narxla', 't2_price', 't2_platforma_narx', 't2_normativ', 't2_norma',
+    't2_qator', 't2_smeta', 't2_nakrutka', 't2_podval', 't2_narx', 't2_haqiqiy_narx', 't2_narxla', 't2_price', 't2_platforma_narx', 't2_normativ', 't2_norma',
     't2_norm', 't2_lrv', 't2_svod', 't2_shaxsiy_smeta', 't2_xom', 't2_resurs', 't2_material_alias', 't2_zamena',
     't2_almashtirilgan', 't2_qoshimcha_ish', 't2_resource_observation', 't2_work', 't2_ish_turi', 't2_ish_abc',
     't2_ish_kartasi', 't2_ish_resurslar', 't2_ish_tajriba', 't2_catalog', 't2_katalog', 't2_bosqich_katalog', 't2_birlik',
@@ -106,11 +106,17 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
 /** Aniq nom -> domen (prefiksdan ustun). `noaniq` - egasi aniq emas, vaqtincha shu yerga qo'yilgan (hujjatdagi 'noaniq' soni). */
 export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noaniq?: true }>> = {
   // bir-biriga o'xshash prefiksli, lekin boshqa domenga tegishli (prefiks qoidasi noto'g'ri tushadigan joylar)
+  // PTO nazorati (2026-12-23, egasi tasdiqladi): hujjat qarzi va shubhali juft fakt — ijro faktlari
+  _t2_pto_qarz_belgi_v1: { domen: 'ijro', izoh: 'PTO hujjat qarzi belgisi' },
+  _t2_pto_qarz_hisob_v1: { domen: 'ijro', izoh: 'PTO hujjat qarzi hisobi' },
+  t2_juft_fakt_belgi: { domen: 'ijro', izoh: 'shubhali juft fakt belgisi (jadval)' },
+  t2_juft_fakt_belgi_v1: { domen: 'ijro', izoh: 'shubhali juft fakt belgisi yozish' },
   t2_qator_bez_sklad_trg: { domen: 'resurs', izoh: 'qator o\'chishi/o\'zgarishi sklad qoidasiga tegadi' },
   t2_akt_qator_sklad: { domen: 'resurs', izoh: 'F2 akt qatori -> sklad chiqimi (trigger funksiyasi nomi trg_ prefiksli)' },
   t2_akt_qator_sklad_bekor: { domen: 'resurs', izoh: 'F2 bekor -> sklad qaytarish' },
   _t2_ostatka_agg_v1: { domen: 'smeta', izoh: "Ostatka paketi uchun turkum yig'indisi (t2_object_ostatka_paket_v1 chaqiradi; ta'rif _t2_obyekt_nk_v1 dan)" },
   v_erp_kadrlar_dashboard: { domen: 'kadr', izoh: 'ERP kadr paneli' },
+  t2_amaliy_birlik_kod_v1: { domen: 'smeta', izoh: "amaliy o'lchov birligi kodini tanlov bo'yicha birlashtirish (egasi tasdig'i 22.12.2026)" },
   v_erp_sifat_dashboard: { domen: 'ijro', izoh: 'ERP sifat paneli' },
   v_erp_taminot_dashboard: { domen: 'resurs', izoh: 'ERP ta\'minot paneli' },
   v_erp_texnika_dashboard: { domen: 'resurs', izoh: 'ERP texnika paneli' },
@@ -343,6 +349,8 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
   // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
   '_t2_bux_pul_v1',
+  // QR manba holati: summani xeshlashdan oldin faqat 2 xonaga keltiradi, pul hisobi emas - egasi tasdig'i 23.12.2026
+  '_t2_nashr_manba_holat_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
