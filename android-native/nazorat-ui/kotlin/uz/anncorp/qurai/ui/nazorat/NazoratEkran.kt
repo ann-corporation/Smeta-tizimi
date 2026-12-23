@@ -71,6 +71,28 @@ fun NazoratKorinishEkrani(turi: NazoratTuri, kompaniyaId: Long, manba: NazoratMa
     }
 }
 
+/** «Kunlik hisobot» of one object: the newest report, then the earlier ones. View only. */
+@Composable
+fun KunlikHisobotEkrani(api: uz.anncorp.smeta.core.data.BffApi, kompaniyaId: Long, obyektId: Long, lang: Lang, openWeb: ((String) -> Unit)? = null, tick: Int = 0) {
+    val t = remember(lang) { NMatn(lang) }
+    var nonce by remember(obyektId) { mutableStateOf(0) }
+    var javob by remember(obyektId) { mutableStateOf<NJavob?>(null) }
+    LaunchedEffect(kompaniyaId, obyektId, lang, nonce, tick) {
+        javob = null
+        javob = uz.anncorp.smeta.core.nazorat.kunlikHisobot(api, t, kompaniyaId, obyektId, java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tashkent")).toString())
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        when (val j = javob) {
+            null -> QLoading()
+            is NJavob.Xato -> {
+                QNote(j.matn, tone = if (j.yoqilmagan) QTone.Info else QTone.Warn)
+                if (!j.yoqilmagan) QButton(t("Qayta urinish"), { nonce++ }, kind = QButtonKind.Secondary)
+            }
+            is NJavob.Ok -> Korinish(t, j.v, openWeb)
+        }
+    }
+}
+
 @Composable
 private fun Amal(a: NAmal, openWeb: ((String) -> Unit)?, asosiy: Boolean) {
     if (openWeb != null) QButton(a.matn, { openWeb(a.yol) }, kind = if (asosiy) QButtonKind.Primary else QButtonKind.Secondary)

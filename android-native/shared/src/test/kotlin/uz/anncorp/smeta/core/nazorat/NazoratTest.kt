@@ -85,6 +85,12 @@ class NazoratTest {
         assertTrue(v.bosh.contains("o‘qib bo‘lmadi"))
     }
 
+    @Test fun `kunlik hisobot needs the real shape`() = runBlocking {
+        assertTrue(kunlikHisobot(api(200, """{"ok":true}"""), t, 8, 3, "2026-03-10") is NJavob.Xato)
+        val bosh = kunlikHisobot(api(200, """{"ok":true,"natija":{"ok":true,"qatorlar":[]}}"""), t, 8, 3, "2026-03-10") as NJavob.Ok
+        assertEquals("/admin/maydon", bosh.v.birinchi?.yol)
+    }
+
     @Test fun `only reads are sent`() {
         val paths = mutableListOf<String>()
         ol(NazoratTuri.IMZOLARIM, api(200, """{"ok":true}""", paths = paths))

@@ -29,7 +29,7 @@ import java.time.LocalDate
  * xulosa) and the calendar-schedule lists stay on the site: «Saytda ochish».
  */
 
-private enum class MTab(val nom: String) { Bugun("Bugun"), Brigada("Brigada"), Ijro("Ijro hujjatlari") }
+private enum class MTab(val nom: String) { Bugun("Bugun"), Brigada("Brigada"), Ijro("Ijro hujjatlari"), Hisobot("Kunlik hisobot") }
 
 private fun sayt() { IchkiVebNav.och?.invoke("/admin/maydon", "Qurilish maydoni") }
 
@@ -59,6 +59,7 @@ fun MaydonScreen(c: Ctx) {
                 MTab.Bugun -> Bugun(c, o.id, kalit)
                 MTab.Brigada -> Brigada(c, o.id, kalit)
                 MTab.Ijro -> Ijro(c, o.id, kalit)
+                MTab.Hisobot -> uz.anncorp.qurai.ui.nazorat.KunlikHisobotEkrani(c.sv.api, c.place.companyId, o.id, nazoratTil(), nazoratVeb(c), tick = c.tick * 1000 + bump)
             }
         }
     }

@@ -193,6 +193,13 @@ fun MainScreen(
 
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
+    // Queued file sends go by themselves once a minute (and right at start).
+    LaunchedEffect(sv) {
+        while (true) {
+            if (!sv.demo) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { sv.skanNavbat.hammasi(sv::skanYubor) } }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
     val navbatRows by sv.offline.rows.collectAsState()
     val navbatBlocked by sv.offline.unavailable.collectAsState()
     val navbatN = navbatRows.unsentCount()
