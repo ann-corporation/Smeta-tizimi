@@ -21,6 +21,35 @@ class ObjectTreeTest {
         leaf(201, "Yo'l 1", 56.0, 50.0, 45.0), leaf(301, "Yolg'iz obyekt", 11.2, 10.0, 9.0),
     )
 
+    @Test fun singleTreeReadGivesAllFourLevels() {
+        val body = Json.parseToJsonElement("""{"d":{"ok":true,"natija":{"ok":true,"loyihalar":[{"id":1,"nom":"A","holat":"faol"}],"shartnomalar":[{"id":10,"nom":"Bino","raqam":"7","loyiha_id":1}],
+            "obyektlar":[{"id":101,"nom":"X","loyiha_id":1,"shartnoma_id":10},{"id":102,"nom":"Y","loyiha_id":null,"shartnoma_id":null}],"qoshimcha":[],
+            "razdellar":{"101":[{"id":5,"nom":"Poydevor","ota_id":null},{"id":6,"nom":"Qazish","ota_id":5}]}}}}""")
+        val s = parseHierarchyBody(body)!!
+        assertEquals(1L to 10L, groupOf(101, s))
+        assertEquals(null to null, groupOf(102, s))
+        assertEquals(listOf(null, 5L), s.razdellar[101L]!!.map { it.otaId })
+    }
+
+    @Test fun serverWithoutTheSingleReadFallsBackToTheOlderReads() = kotlinx.coroutines.test.runTest {
+        val paths = mutableListOf<String>()
+        val api = object : BffApi {
+            override suspend fun upload(companyId: Long, obyektId: Long, body: okhttp3.RequestBody): ApiResult = ApiResult(404, null)
+            override suspend fun bff(path: String, method: String, body: kotlinx.serialization.json.JsonElement?, etag: String?): ApiResult {
+                paths += path
+                return if (path == "/api/kesh") ApiResult(501, null, "FUNKSIYA_YOQ") else ApiResult(200, Json.parseToJsonElement("""{"ok":true,"qatorlar":[{"id":1,"nom":"P"}]}"""))
+            }
+        }
+        val s = parseHierarchyBody(fetchIyerarxiya(api, 7).body)!!
+        assertEquals("P", s.loyihalar.single().nom); assertTrue(s.razdellar.isEmpty()); assertEquals(5, paths.size)
+    }
+
+    @Test fun okWithoutListsIsNotAnEmptyTree() {
+        assertNull(parseIyerarxiya(Json.parseToJsonElement("""{"ok":true}""")))
+        assertNull(parseIyerarxiya(Json.parseToJsonElement("""{"ok":true,"natija":{"ok":true}}""")))
+        assertNull(parseIyerarxiya(Json.parseToJsonElement("""{"ok":true,"natija":{"ok":true,"loyihalar":[],"shartnomalar":[],"obyektlar":null,"razdellar":{}}}""")))
+    }
+
     @Test fun groupsByProjectThenContractAndKeepsOrphansLast() {
         val t = buildObjectTree(leaves, src)
         assertEquals(listOf("Navoiy bog'", "Yo'l", null), t.roots.map { it.title })

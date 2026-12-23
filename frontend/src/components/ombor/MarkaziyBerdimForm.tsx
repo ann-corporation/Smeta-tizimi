@@ -3,6 +3,8 @@ import { ArrowUpFromLine, ShieldAlert } from 'lucide-react';
 import { t, raqamFormatla } from '../../i18n/til';
 import { OpsOyna } from '../kompaniya-ops/OpsUi';
 import { OmborTanlov } from './OmborTanlov';
+import { daraxtObyektlari, daraxtQur } from '../../lib/obyekt-ierarxiya';
+import { useIyerarxiya, yolMatni } from '../../umumiy/ui/useIyerarxiya';
 import {
   sbSkladBerdim, sbSkladMarkaziyQoldiq, type BerdimNatija, type MarkaziyQoldiqQator,
 } from '../../api/t2-sklad-kirim';
@@ -66,7 +68,8 @@ export function MarkaziyBerdimForm({ kompaniyaId, skladId, skladNomi, obyektlar,
   const m = berdimMiqdor(miqdor);
   const ortiq = m != null && tanlangan != null && Number(m) > tanlangan.qoldiq;
   const tayyor = !!obyektId && tanlangan != null && m != null && !ortiq && /^\d{4}-\d{2}-\d{2}$/.test(sana);
-  const obyektOptions = useMemo(() => obyektlar.map((o) => ({ value: String(o.id), label: o.nom })), [obyektlar]);
+  const iyerarxiya = useIyerarxiya(kompaniyaId, true);
+  const obyektOptions = useMemo(() => daraxtObyektlari(daraxtQur(obyektlar, iyerarxiya)).map((o) => ({ value: String(o.id), label: o.nom, guruh: yolMatni(o, iyerarxiya) || undefined })), [obyektlar, iyerarxiya]);
 
   const yubor = async () => {
     if (!tayyor || band || !tanlangan || m == null) return;

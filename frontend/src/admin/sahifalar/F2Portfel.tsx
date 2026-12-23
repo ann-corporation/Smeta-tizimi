@@ -32,6 +32,7 @@ import { portfelKitob, portfelSvodVaraq, type PortfelAktVaraq } from '../../lib/
 import { paketRejasi, paketReestriXlsx, paketZipi, type PaketHujjat } from '../../lib/f2-oylik-paket/portfel-zip';
 import { davrMatni } from '../../lib/nakopitelniy-vedomost-export';
 import { raqamTozala } from '../../lib/raqam-belgi';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const BOSQICH_NOMI = { tasdiqlangan: 'Tasdiqlangan', jarayonda: 'Qoralama / tekshiruvda', rad: 'Rad etilgan', bekor: 'Bekor qilingan' } as const;
 const BOSQICH_RANG = { tasdiqlangan: 'text-ok', jarayonda: 'text-warn', rad: 'text-danger', bekor: 'text-text-mute' } as const;
@@ -257,7 +258,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
             {shartnomalar.map((s) => <option key={s.id} value={s.id}>№ {raqamTozala(s.raqam)}{s.nom ? ` · ${s.nom}` : ''}</option>)}</select></label>
         : <label>{t('Obyekt')}
           <select aria-label={t('Obyekt')} value={kesim?.id ?? ''} onChange={(e) => setKesim({ tur: 'obyekt', id: Number(e.target.value) })} className="input mt-1 block h-8 max-w-[260px]">
-            {obyektlarMal.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>}
+            <ObyektOptionlari yordamchi obyektlar={obyektlarMal} kompaniyaId={kompaniyaId} /></select></label>}
       <span className="ml-auto flex flex-wrap items-end gap-2">
         <button type="button" onClick={() => void yukla(true)} disabled={!!band || yuklanmoqda}
           className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-[12px] disabled:opacity-50"><RefreshCw size={14} className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
@@ -289,7 +290,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
       <label>{t('Holat')}<select aria-label={t('F2 holati')} value={holat} onChange={(e) => setHolat(e.target.value as '' | PortfelHolat)} className="input mt-1 block h-8">
         <option value="">{t('Hammasi')}</option><option value="tasdiqlangan">{t('Tasdiqlangan')}</option><option value="qoralama">{t('Qoralama / tekshiruvda')}</option><option value="bekor">{t('Bekor qilingan')}</option></select></label>
       {kesim?.tur === 'shartnoma' && <label>{t('Obyekt')}<select aria-label={t('Obyekt filtri')} value={obyektF} onChange={(e) => setObyektF(Number(e.target.value))} className="input mt-1 block h-8 max-w-[260px]">
-        <option value={0}>{t('Hammasi')}</option>{(javob?.obyektlar ?? []).map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>}
+        <option value={0}>{t('Hammasi')}</option><ObyektOptionlari yordamchi obyektlar={javob?.obyektlar ?? []} kompaniyaId={kompaniyaId} /></select></label>}
       {(oy || holat || obyektF) ? <button type="button" className="pb-2 text-accent underline" onClick={() => { setOy(''); setHolat(''); setObyektF(0); }}>{t('Filtrni tozalash')}</button> : null}
     </div>
 

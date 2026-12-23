@@ -30,6 +30,10 @@ import { sbKontragentlarOl, sbKontragentSaqla, type Kontragent } from '../api/t2
 import { sbT2ObyektlarOlKomp, yangiOperationId, type T2Obyekt } from '../api/supabase';
 import { aosrIlovaExcel, aosrIlovaFaylNomi, aosrKitobExcel, aosrKitobFaylNomi, aosrFaylNomi, aosrKomissiyaTartibi, type AosrKirish } from '../lib/aosr-export';
 import { hajmQatorlari, labIlovaQur, LAB_SOROV_TURI } from '../lib/aosr-ilova';
+import { daraxtQur, type ObyektLike } from '../lib/obyekt-ierarxiya';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
+import { IyerarxiyaRoyxat } from '../umumiy/ui/IyerarxiyaRoyxat';
+import { useIyerarxiya } from '../umumiy/ui/useIyerarxiya';
 import { AosrHayotBlok, AosrQoralamaPanel, AosrSvodPanel, ImzoChip } from './AosrHayot';
 import { IMZO_HOLAT_NOM, aktSoni, imzoHolati, qoralamaSababi } from '../lib/aosr-hayot';
 import { bekorQilsaBoladigan, keyingiAosrRaqam, namunaAkt } from '../lib/aosr-zanjir';
@@ -687,6 +691,9 @@ export default function TestAosr() {
     filtr: { varaq, faqat_aktsiz: faqatAktsiz, bekorlar: bekorKorsat },
     belgilar: { aosrsiz_ish: qoplama.yashirinAktsiz > 0, imzosiz_aosr: faolAktlar.some((a) => a.holat === 'yangi') } }));
 
+  const iyerarxiya = useIyerarxiya(kompaniyaId, true);
+  const tanlovObyektlari: readonly ObyektLike[] = ws.isProvider ? ws.objects : obyektlar;
+  const tanlovDaraxti = useMemo(() => daraxtQur(tanlovObyektlari, iyerarxiya), [tanlovObyektlari, iyerarxiya]);
   const pul2 = (v: number) => v.toLocaleString('ru-RU', { minimumFractionDigits: 2 });
   const foiz = (u: number | null) => (u == null ? '—' : `${Math.round(u * 100)}%`);
 
@@ -696,7 +703,7 @@ export default function TestAosr() {
       tavsif="Yashirin ishlar dalolatnomasi (АОСР) bajarilgan har yashirin ishni qoplashi kerak; laboratoriya protokollari aktlarga ilova qilinadi."
       amallar={ws.isProvider ? undefined : <label className="inline-flex items-center gap-1.5 text-[12px] text-text-dim">{t('Obyekt')}
         <select aria-label={t('Obyekt')} className="h-8 max-w-xs px-2 text-[13px]" value={obyektId ?? ''} onChange={(e) => { const id = Number(e.target.value); setObyektId(id); setQidiruv((p) => { const x = new URLSearchParams(p); x.set('obyekt', String(id)); return x; }, { replace: true }); }}>
-          {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+          <ObyektOptionlari obyektlar={obyektlar} kompaniyaId={kompaniyaId} />
         </select></label>}
     >
       <div className="flex flex-col gap-3">
@@ -705,8 +712,8 @@ export default function TestAosr() {
             <div className="fz-card__head"><div><h2 className="fz-card__title">{t('Obyektni tanlang')}</h2><p className="fz-card__sub">{ws.error ? t('Obyektlar ro‘yxati o‘qilmadi — qayta yuklang.') : t('АОСР shu obyekt bo‘yicha yuritiladi.')}</p></div>
               {ws.error && <button type="button" className="fz-btn fz-btn--sm" onClick={() => ws.refresh?.()}>{t('Qayta yuklash')}</button>}
             </div>
-            <div className="flex flex-wrap gap-2 p-3">
-              {(ws.isProvider ? ws.objects : obyektlar).map((o) => <button key={o.id} type="button" className="fz-btn fz-btn--sm" onClick={() => { setObyektId(o.id); setQidiruv((p) => { const x = new URLSearchParams(p); x.set('obyekt', String(o.id)); return x; }, { replace: true }); }}>{o.nom}</button>)}
+            <div className="p-2">
+              <IyerarxiyaRoyxat daraxt={tanlovDaraxti} joy={`aosr:${kompaniyaId ?? '-'}`} onTanla={(o) => { setObyektId(o.id); setQidiruv((p) => { const x = new URLSearchParams(p); x.set('obyekt', String(o.id)); return x; }, { replace: true }); }} />
             </div>
           </div>
         ) : null}

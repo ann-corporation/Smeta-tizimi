@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
-import { ierarxiyaOl, obyektGuruhla, type IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
+import { ierarxiyaBoglariOl, obyektGuruhla, type IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
 import { useQuery } from '@tanstack/react-query';
 
 export type Son = number | null;
@@ -28,7 +28,7 @@ export function Qator({ nom, izoh, asosiy, ost, onBos }: { nom: ReactNode; izoh?
 }
 export const Royxat = ({ children, testId }: { children: ReactNode; testId?: string }) => <ul className="m-0 list-none divide-y divide-border p-0" data-testid={testId}>{children}</ul>;
 
-export const useManba = (k: number | null) => useQuery({ queryKey: ['obyekt-ierarxiya', k], enabled: k != null, staleTime: 60_000, queryFn: () => ierarxiyaOl(k as number) }).data ?? null;
+export const useManba = (k: number | null) => useQuery({ queryKey: ['obyekt-ierarxiya', k], enabled: k != null, staleTime: 60_000, queryFn: () => ierarxiyaBoglariOl(k as number) }).data ?? null;
 
 type Tugun = { id: number; nom: string | null; loyiha_id: number | null };
 /** Loyiha, shartnoma, obyekt: har qavatda o'z yig'indisi. Yig'indini chaqiruvchi beradi (bitta hisob). */
