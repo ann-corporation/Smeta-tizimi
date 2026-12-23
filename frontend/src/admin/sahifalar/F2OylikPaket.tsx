@@ -25,7 +25,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { Forma3ShaklTanlagich } from '../../components/forma3/Forma3ShaklTanlagich';
-import type { NashrMeta } from '../../lib/imzo/nashr';
+import { davrManbasi, type NashrMeta } from '../../lib/imzo/nashr';
 import { f3PaketTanlovOl, f3PaketTanlovSaqla, forma3SotuvFayllari, type PaketF3Tanlov } from '../../lib/forma3-shakl-tanlov';
 import { hujjatFaylNomi } from '../../lib/hujjat-yozuvchi';
 import { mundarijaXlsx, oylikReestrXlsx, paketTarkibiMatni, paketZip, tarkibBaytlari, TARKIB_FAYL_NOMI } from '../../lib/f2-oylik-paket/eksport';
@@ -343,6 +343,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
           tokenla: async (q) => { tolov.push({ bytes: q.bytes, hujjat: q.hujjat, sabab: q.sabab, obyekt: q.obyektId }); return { ok: true }; } }) };
       }, tick);
       for (const { o, x } of obyektNatija) {
+        for (const f of x.fayllar) if (f.tur === 'nakopitelniy' || f.tur === 'm29') qrManba.current.set(f.bytes, { turi: f.tur, obyektId: o.id, manba: davrManbasi(f.tur === 'm29' ? 'hisobot_m29' : 'hisobot_nakopitelniy', o.id, oyK) });
         if (x.fayllar.length) obyektFayllari.set(o.id, [...(obyektFayllari.get(o.id) ?? []), ...x.fayllar.map((f) => ({ ...f, meta: { hujjat: f.tur === 'nakopitelniy' ? 'Накопительная ведомость' : f.tur === 'm29' ? 'М-29' : f.tur === 'ostatka' ? 'Ведомость остатков' : f.tur === 'slichitelniy' ? 'Сличительная ведомость' : f.tur, obyekt: o.nom, oy: oyK } }))]);
         otkazilgan.push(...x.otkazilgan.map((s) => (oraliq ? `${oyK} · ${s}` : s)));
         if (!oraliq) yangiYaratilgan.set(o.id, x.kataklar);

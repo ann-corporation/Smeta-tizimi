@@ -39,6 +39,7 @@ import type { Podval } from '../../lib/hisob-yadro';
 import { nakopitelniyAktlarKOplate, nakopitelniyAktUstunOl, nakopitelniyHujjatQur, nakopitelniyOylarOl, nakopitelniyQatorlarniTayyorla, nakopitelniySmetaNakrutka, nakopitelniyUstamaOl, nakopitelniyUstamaTayyorEmas, nakopitelniyYukla, type NakopitelniyUstama } from '../../lib/oylik-hujjat/nakopitelniy';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import { davrManbasi } from '../../lib/imzo/nashr';
 import { forma3QoralamaManba, obyektHujjatManba, shartnomaHujjatManba } from '../../lib/disk-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { forma3Tayyorgarlik } from '../../lib/pto-markazi/forma3-tayyorgarlik';
@@ -448,7 +449,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       const h = nakopitelniyHujjatQur({ qatorlar: rows, jami, obyektNom, davr, ustama, oylar, imzo: tomonlar, ndsFoiz: stavkaOl(), aktlarKOplate, aktUstun: aktUstunH });
       const t = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'NAKOPITELNIY', sabab: `Накопительная ведомость · ${obyektNom} · ${davr}`, obyekt: objectId,
           disk: { turi: 'nakopitelniy', obyektId: Number(objectId), loyihaId: loyihaId ?? null, faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: obyektHujjatManba({ tur: 'nakopitelniy', obyektId: Number(objectId), obyekt: obyektNom, oy: davr }) } },
-        () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi); });
+        () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi, undefined, { turi: 'nakopitelniy', obyektId: Number(objectId), manba: davrManbasi('hisobot_nakopitelniy', Number(objectId), davr) }); });
       if (!t.ok) toast(t.xabar, 'danger'); else if (t.xabar) toast(t.xabar, 'ok');
     } catch (e) { setXato(e instanceof HujjatToliqEmasXato ? 'Hujjat to‘liq emas — eksport bloklandi.' : 'Excel fayli tuzilmadi.'); }
   };

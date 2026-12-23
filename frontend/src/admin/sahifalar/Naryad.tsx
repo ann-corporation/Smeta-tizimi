@@ -170,7 +170,7 @@ export default function Naryad() {
             onHujjat={async () => {
               const { bytes, faylNomi } = naryadHujjat(ochiq, { obyektNom });
               const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'NARYAD', disk: diskJoy({ tur: 'naryad', kompaniyaId: kid, obyektId: ochiq.obyekt_id, obyekt: obyektNom, qism: ochiq.raqam, qismNom: `№`, faylNomi }), sabab: `Наряд ${ochiq.raqam}`, obyekt: ochiq.obyekt_id }, () => {
-                downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: 'naryad', obyektId: ochiq.obyekt_id });   // yagona yo'l: tizim imzosi + manba QR
+                downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: 'naryad', obyektId: ochiq.obyekt_id, manba: { jadval: 't2_naryad', id: ochiq.id } });   // yagona yo'l: tizim imzosi + manba QR
               });
               toast(r.xabar, r.ok ? 'ok' : 'danger');
             }} />}

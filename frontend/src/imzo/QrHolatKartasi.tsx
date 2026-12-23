@@ -21,8 +21,9 @@ const oy = (s: string) => `${s.slice(5, 7)}.${s.slice(0, 4)}`;
 const QADAM: Readonly<Record<string, string>> = { kutilmoqda: 'Kutilmoqda', navbat: 'Navbatda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi' };
 const TEKSHIRUV: Readonly<Record<string, string>> = { qoralama: 'Tekshirilmoqda', korib_chiqildi: 'Ko‘rib chiqildi', qaytarildi: 'Tuzatishga qaytarildi', qabul: 'Qabul qilindi' };
 const ROL: Readonly<Record<string, string>> = { boss: 'Rahbar', rahbar: 'Rahbar', pto: 'PTO', bugalter: 'Buxgalter', buyurtmachi: 'Buyurtmachi', texnadzor: 'Texnik nazorat', pudratchi: 'Pudratchi', subpudratchi: 'Subpudratchi', prorab: 'Prorab' };
-const BOGLIQ: Readonly<Record<string, string>> = { f2: 'Forma-2', forma3: 'Forma-3', tolov: 'To‘lov' };
-const HOLAT: Readonly<Record<string, string>> = { draft: 'Qoralama', rejected: 'Tuzatishga qaytarilgan', submitted: 'Tasdiqlashda', checked: 'Tekshirilgan, tasdiqlashda', approved: 'Tasdiqlangan', cancelled: 'Bekor qilingan', superseded: 'Yangisi bilan almashtirilgan', yangi: 'Qoralama', qogoz: 'Qog‘ozda rasmiylashtirilgan', tuzatish: 'Tuzatishga qaytarilgan', qoralama: 'Qoralama', topshirildi: 'Tasdiqlashda', tasdiqlangan: 'Tasdiqlangan', tayyor: 'Tayyor', imzolangan: 'Imzolangan', bekor: 'Bekor qilingan', faol: 'Yozilgan', yuborilgan: 'Yuborilgan', qabul: 'Qabul qilingan' };
+const BOGLIQ: Readonly<Record<string, string>> = { f2: 'Forma-2', forma3: 'Forma-3', tolov: 'To‘lov', shartnoma_ds: 'Qo‘shimcha kelishuv' };
+const HOLAT: Readonly<Record<string, string>> = { draft: 'Qoralama', rejected: 'Tuzatishga qaytarilgan', submitted: 'Tasdiqlashda', checked: 'Tekshirilgan, tasdiqlashda', approved: 'Tasdiqlangan', cancelled: 'Bekor qilingan', superseded: 'Yangisi bilan almashtirilgan', yangi: 'Qoralama', qogoz: 'Qog‘ozda rasmiylashtirilgan', tuzatish: 'Tuzatishga qaytarilgan', qoralama: 'Qoralama', topshirildi: 'Tasdiqlashda', tasdiqlangan: 'Tasdiqlangan', tayyor: 'Tayyor', imzolangan: 'Imzolangan', bekor: 'Bekor qilingan', faol: 'Yozilgan', yuborilgan: 'Yuborilgan', qabul: 'Qabul qilingan', imzolashda: 'Imzolashda', yopilgan: 'Yopilgan', rad: 'Rad etilgan', reja: 'Rejada', berildi: 'Berilgan', bajarildi: 'Bajarilgan', hisoblandi: 'Hisoblangan',
+  pto_kutmoqda: 'PTO tekshiruvida', mjsh_kutmoqda: 'Moddiy javobgar imzosida', bugalter_kutmoqda: 'Buxgalterda', qabul_qilindi: 'Qabul qilingan', rad_etildi: 'Rad etilgan', bugalter_rad: 'Buxgalter qaytargan' };
 const nomi = (m: Readonly<Record<string, string>>, k: string | null) => (k ? t(m[k] ?? k) : '—');
 
 /** Topilmagan QR da faqat xulosa matni bor, hujjat va dalil yo'q. */
@@ -56,7 +57,8 @@ export function XulosaKartasi({ h }: { h: XulosaKirish }) {
   );
 }
 
-export function AmalKartasi({ h, token }: { h: QrHolat; token: string }) {
+/** `qaytish` - kirgandan keyin shu hujjatga qaytish manzili (`/t/<token>` yoki `/tekshir/<kod>`). */
+export function AmalKartasi({ h, qaytish }: { h: QrHolat; qaytish: string }) {
   if (h.amallar.length) {
     return (
       <Karta>
@@ -67,7 +69,7 @@ export function AmalKartasi({ h, token }: { h: QrHolat; token: string }) {
             <Link to={a.havola} className={`fz-btn ${i === 0 ? 'fz-btn--primary' : ''} w-full sm:w-auto sm:self-start justify-center`} data-testid={'qr-amal-' + a.kalit}>{t(a.nom)} <ArrowRight size={14} aria-hidden="true" /></Link>
           </div>
         ))}
-        {h.korish !== 'tomon' && <KorishIzohi h={h} token={token} />}
+        {h.korish !== 'tomon' && <KorishIzohi h={h} qaytish={qaytish} />}
       </Karta>
     );
   }
@@ -75,15 +77,15 @@ export function AmalKartasi({ h, token }: { h: QrHolat; token: string }) {
     <Karta>
       {h.korish === 'tomon'
         ? <p className="m-0 text-[13.5px]">{h.xulosa === 'imzo_yaroqsiz' ? t('Bu nusxa bo‘yicha qaror qabul qilmang: avval asl nusxani so‘rang.') : t('Hozir sizdan hech narsa kutilmayapti.')}</p>
-        : <KorishIzohi h={h} token={token} />}
+        : <KorishIzohi h={h} qaytish={qaytish} />}
     </Karta>
   );
 }
-function KorishIzohi({ h, token }: { h: QrHolat; token: string }) {
+function KorishIzohi({ h, qaytish }: { h: QrHolat; qaytish: string }) {
   return (
     <>
       <p className="m-0 text-[13px]" role="note">{t(h.korish_izoh)}</p>
-      {h.korish === 'ochiq' && <Link to="/" state={{ qaytish: '/t/' + token }} className="fz-btn w-full sm:w-auto sm:self-start justify-center"><LogIn size={14} aria-hidden="true" /> {t('Kirish')}</Link>}
+      {h.korish === 'ochiq' && <Link to="/" state={{ qaytish }} className="fz-btn w-full sm:w-auto sm:self-start justify-center"><LogIn size={14} aria-hidden="true" /> {t('Kirish')}</Link>}
     </>
   );
 }

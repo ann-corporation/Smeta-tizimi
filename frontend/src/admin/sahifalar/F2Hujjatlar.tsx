@@ -10,6 +10,7 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import { davrManbasi } from '../../lib/imzo/nashr';
 import { NDS_SUKUT_FOIZ } from '../../lib/hisob-yadro';
 import { aktOyi, f2HujjatSanoq, f2Hujjatlari, type F2HujjatKalit, type F2HujjatKirish } from '../../lib/hujjat-izi/f2-hujjatlar';
 import { nakopitelniyPaketFayli } from '../../lib/oylik-hujjat/nakopitelniy';
@@ -38,7 +39,8 @@ export function F2Hujjatlar(p: Props) {
       if (!r.ok) { setXato((x) => ({ ...x, [kalit]: r.xato })); toast(r.xato, 'danger'); return; }
       const bytes = r.bytes; const nom = r.nom;
       const tk = await hujjatTokenBilan({ kompaniyaId: p.kompaniyaId, bytes, hujjat, obyekt: p.obyektId,
-        sabab: `${kalit === 'nakopitelniy' ? 'Накопительная ведомость' : 'М-29'} · ${p.obyektNom} · ${oy}`.slice(0, 120) }, () => downloadBlob(bytes, nom));
+        sabab: `${kalit === 'nakopitelniy' ? 'Накопительная ведомость' : 'М-29'} · ${p.obyektNom} · ${oy}`.slice(0, 120) }, () => downloadBlob(bytes, nom, undefined, {
+          turi: kalit, obyektId: p.obyektId, manba: davrManbasi(kalit === 'nakopitelniy' ? 'hisobot_nakopitelniy' : 'hisobot_m29', p.obyektId, oy) }));
       setXato((x) => { const n = { ...x }; delete n[kalit]; return n; });
       toast(tk.ok ? (tk.xabar || t('Hujjat yuklandi')) : tk.xabar, tk.ok ? 'ok' : 'danger');
     } catch {

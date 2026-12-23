@@ -8,6 +8,7 @@ import { hujjatTuri } from '../../lib/hujjat-dvigatel';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import type { NashrManba } from '../../lib/imzo/nashr';
 import { ombordaHujjatXlsx, HUJJAT_SARLAVHA } from '../../lib/ombor-hujjat/eksport';
 import type { OmborHujjatModeli } from '../../lib/ombor-hujjat/model';
 import { OmborHujjatKorinish } from './OmborHujjatKorinish';
@@ -17,8 +18,10 @@ import { OmborHujjatKorinish } from './OmborHujjatKorinish';
  * Yuklab olish FAQAT hujjatTokenBilan orqali; reestrda token kaliti bo'lmasa — o'chirilgan, sababi ekranda (ko'rinish ishlayveradi).
  * Imzochilar: obyekt imzochilar reestri (f2HujjatKonteksti.imzo) — nom o'ylab topilmaydi.
  */
-export function OmborHujjatTugma({ kompaniyaId, obyektId, qur, kichik = true, imzoSinov }: {
+export function OmborHujjatTugma({ kompaniyaId, obyektId, qur, kichik = true, imzoSinov, manba }: {
   kompaniyaId: number; obyektId: number | null; qur: () => OmborHujjatModeli; kichik?: boolean;
+  /** QR qaysi yozuvga bog'lanadi (М-4/М-11/М-15: guruhning eng kichik harakati; spisaniya: uning yozuvi). */
+  manba?: NashrManba;
   /** Faqat sinov/ko'rsatish: imzo nomlarini tashqaridan berish (tarmoqsiz). */
   imzoSinov?: ImzoNomlar;
 }) {
@@ -43,7 +46,7 @@ export function OmborHujjatTugma({ kompaniyaId, obyektId, qur, kichik = true, im
     try {
       const { bytes, faylNomi } = ombordaHujjatXlsx(model, imzo ?? {});
       const r = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: tokenKalit, sabab: `${HUJJAT_SARLAVHA[model.tur].qisqa} ${model.raqam}`, obyekt: obyektId },
-        () => { downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: model.tur, obyektId: obyektId ?? undefined }); });
+        () => { downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: model.tur, obyektId: obyektId ?? undefined, manba }); });
       toast(r.xabar, r.ok ? 'ok' : 'danger');
     } finally { setBand(false); }
   };
