@@ -21,7 +21,7 @@ import { t, tilLocale } from '../../i18n/til';
  *      — bu holda yuklanmoqda/bo'sh/xato holatlari AVTOMAT hal qilinadi.
  */
 export function Sahifa<T = unknown>({
-  sarlavha, tavsif, amallar, yangilangan, onYangila, yangilanmoqda, soragan, bosh, keng = false, children,
+  sarlavha, tavsif, amallar, yangilangan, onYangila, yangilanmoqda, soragan, bosh, keng = false, xaritali = false, children,
 }: {
   sarlavha: string;
   tavsif?: string;
@@ -33,6 +33,8 @@ export function Sahifa<T = unknown>({
   bosh?: { matn: string; izoh?: string; amal?: ReactNode };
   /** Xarita birinchi turadigan ekran: tarkib chetigacha boradi (ichki chekka yo'q) va qobiqning o'zida aylanadi (yopishgan tugma shunda ishlaydi). */
   keng?: boolean;
+  /** Telefonda xarita qobiq sarlavhasi ostidan boshlanadi: sahifa nomi faqat ekran o'qigichga, amallar xarita ustida. */
+  xaritali?: boolean;
   children: ReactNode | ((data: T) => ReactNode);
 }) {
   const ichki = soragan
@@ -43,9 +45,9 @@ export function Sahifa<T = unknown>({
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
-      className={keng ? 'flex min-h-full min-w-0 flex-col' : 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden'}
+      className={keng ? 'relative flex min-h-full min-w-0 flex-col' : 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden'}
     >
-      <header className={`fz-pagehead flex-shrink-0 ${keng ? 'dz-bosh-ixcham' : ''}`}>
+      <header className={`fz-pagehead flex-shrink-0 ${keng ? 'dz-bosh-ixcham' : ''} ${xaritali ? 'dz-bosh-xarita' : ''}`}>
         <div className="min-w-0">
           <h2 className="fz-pagehead__title">{t(sarlavha)}</h2>
           {tavsif && <p className="fz-pagehead__desc">{t(tavsif)}</p>}

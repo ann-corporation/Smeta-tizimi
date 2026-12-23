@@ -225,7 +225,7 @@ export default function YukChaqirish() {
   // Hamma nuqta ekranga sig'adi; hali joy tanlanmagan bo'lsa — O'zbekiston.
   const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 175) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
   return (
-    <Sahifa keng sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
+    <Sahifa keng xaritali sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
       <XaritaVaraq mitti xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />}>
         <BahoSorovi holat={bahoH.holat} yangila={bahoH.yangila} />
         <section className="dz-karta grid gap-3" aria-label={t('1. Nima')}>
@@ -291,7 +291,7 @@ export default function YukChaqirish() {
         </section>
         {!tasdiq && <div className="dz-pastki"><button type="button" disabled={band} onClick={chaqir} className="dz-btn dz-btn--keng dz-btn--katta dz-btn--asosiy">{t('Mashina chaqirish')}</button></div>}
         {tasdiq && (
-          <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="dz-pastki dz-chiq !gap-4 !p-5">
+          <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="dz-pastki dz-pastki--panel dz-chiq !gap-4 !p-5">
             <h2 className="dz-sarlavha">{t('Buyurtmani tasdiqlang')}</h2>
             <div className="text-[16px] leading-6">{rejim === 'qat_iy'
               ? <><span className="sr-only">{t('Narx')}: </span><b className="dz-narx" data-testid="tasdiq-narx">{yakuniy != null ? <FmtN val={yakuniy} /> : '—'}</b> <span className="dz-izoh">UZS · {t('QQS siz')}</span></>

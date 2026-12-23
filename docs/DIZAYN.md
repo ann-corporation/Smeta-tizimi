@@ -19,8 +19,8 @@ Bir jumlada: **xarita ostda, ustida varaq; ramka o'rniga sath; ekranda bitta kat
 - **Rang.** Bitta brend rangi (firuza) — faqat asosiy amal va joriy holat uchun. Neytral kulrang (bej emas). Yashil/sariq/qizil — faqat ma'no uchun. Tun — alohida palitra; xarita plitkasi ham qorayadi.
 - **Balandlik.** Ramka o'rniga soya: `raise` (karta), `suzuvchi` (panel), `varaq` (pastdan chiqadigan varaq). Tunda sath fon farqi bilan ajraladi. ERP jadvallarida ingichka chiziq qoladi.
 - **Burchak.** 8 · 10 · 14 · 20 (karta) · 28 (varaq) · to'liq yumaloq (chip, belgi).
-- **Tartib.** Telefon: xarita → varaq → yopishgan tugma. ≥820 px: chapda 380–440 px ustun, o'ngda butun bo'yli xarita.
-- **Tugma.** Asosiy (to'ldirilgan, ekranda bitta) → yumshoq (firuza tusli) → sokin (kulrang) → havola. O'chiq tugma — kulrang, xira yashil emas. Balandlik 52–56, eng kami 44 (sayt) / 48 (ilova).
+- **Tartib.** Telefon: xarita qobiq sarlavhasi ostidan boshlanadi (sahifa nomi takrorlanmaydi) → varaq → varaqning o'z osti (tugma; suzuvchi ikkinchi karta emas). ≥820 px: chapda 380–440 px ustun, o'ngda butun bo'yli xarita.
+- **Tugma.** Asosiy (to'ldirilgan, ekranda bitta) → yumshoq (firuza tusli) → sokin (kulrang) → havola. Hali bosilmaydigan asosiy tugma — firuzaning och tusi, matni o'qiladi va ostida bir qator: nima yetishmayapti. Balandlik 52–56, eng kami 44 (sayt) / 48 (ilova).
 - **Holat.** Bosqichlar — to'ladigan chiziqlar; yo'l — nuqta, chiziq, to'rtburchak. Mashina turi rasm bilan.
 - **Bo'sh va yuklanish.** Rasm + bitta gap + bitta yo'l; yuklanishda karta shaklidagi skelet.
 - **Harakat.** 120 ms (bosish), 240 ms (varaq, holat). `prefers-reduced-motion` da o'chadi.
@@ -54,7 +54,7 @@ Taqiq: karta ichida ramkali karta; ekranda ikkita asosiy tugma; emoji-ikonka; bo
 
 ## 5. Hali yetmaydi
 
-- Sayt xaritasida yo'l chizig'i yo'q (faqat A/B); marshrut manbasi alohida ishda.
+- Reys xaritasida A–B orasida uzuq to'g'ri chiziq va «Taxminiy yo'nalish» yozuvi turadi. Haqiqiy yo'l PR #1237 dan keladi: `TileMap` ning o'sha `iz` propiga beriladi, `taxminiy` olinadi.
 - Xarita plitkasi (OSM) o'z uslubimizda emas: och/tun filtri bor, lekin vektor xaritadek toza emas.
 - Yuqori panel (`/admin`) hali zich: ko'p kichik tugma. Uni soddalashtirish — menyu ishi.
 - Jadval ekranlari (F-2, smeta) faqat token va tugmalarni oldi, tartibi qayta chizilmagan.

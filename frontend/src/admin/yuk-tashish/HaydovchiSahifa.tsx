@@ -6,7 +6,7 @@
  * Narx QQS siz. Yakka haydovchi kompaniyasiz ishlaydi (profil — t2_yb_tashuvchi).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, MapPin, Phone, Truck } from 'lucide-react';
+import { Camera, Check, MapPin, Maximize2, Phone } from 'lucide-react';
 import { Avatar, NarxKatta, SkeletKartalar, XaritaVaraq, YolChizigi } from '../../umumiy/ui/Yuza';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { xaritaQamrov } from '../../lib/logistika/xarita';
@@ -156,8 +156,8 @@ export default function HaydovchiSahifa() {
   const bahoK = <BahoSorovi holat={baho.holat} yangila={baho.yangila} />;
 
   return (
-    <Sahifa keng sarlavha={tab == null ? t('Haydovchi') : t(TOR_HAYDOVCHI.tablar.find((x) => x.kod === tab)?.nom ?? 'Haydovchi')} tavsif={tab == null ? `${profil.ism} · ${reytingSon(profil.reyting_ortacha) != null ? '★ ' + reytingSon(profil.reyting_ortacha) : t('yangi')}` : undefined}
-      amallar={tor?.rejim === 'oddiy' ? <button type="button" className="fz-btn min-h-[44px]" onClick={tor.och}><Truck size={16} aria-hidden="true" />{t('Haydovchi rejimi')}</button> : undefined}>
+    <Sahifa keng xaritali={reysVaraq || yukVaraq} sarlavha={tab == null ? t('Haydovchi') : t(TOR_HAYDOVCHI.tablar.find((x) => x.kod === tab)?.nom ?? 'Haydovchi')} tavsif={tab == null ? `${profil.ism} · ${reytingSon(profil.reyting_ortacha) != null ? '★ ' + reytingSon(profil.reyting_ortacha) : t('yangi')}` : undefined}
+      amallar={tor?.rejim === 'oddiy' ? <button type="button" className="dz-btn dz-btn--doira dz-btn--kichik dz-btn--sath" aria-label={t('Haydovchi rejimi')} title={t('Haydovchi rejimi')} onClick={tor.och}><Maximize2 aria-hidden="true" /></button> : undefined}>
       {onlayn && !faol && takliflar.slice(0, 1).map((k) => <NavbatKarta key={k.yuk_id} k={k} onTugadi={yangila} onYopildi={() => setTakliflar((x) => x.filter((q) => q.yuk_id !== k.yuk_id))} />)}
       {reysVaraq && faol && <XaritaVaraq xarita={<ReysXarita bron={faol} />}>{rozilikK}<ReysKarta bron={faol} onYangila={yangila} />{quyi}</XaritaVaraq>}
       {yukVaraq && <XaritaVaraq xaritaRef={setXaritaJoy}>
@@ -208,14 +208,14 @@ function JoyRozilikKarta({ onJavob }: { onJavob: (v: 'ha' | 'yoq') => void }) {
   );
 }
 
-/** Reys xaritasi: yuklash va tushirish joylari (yo'l chizig'i — navigatorda). Nuqta yo'q bo'lsa — O'zbekiston. */
+/** Reys xaritasi: yuklash va tushirish joylari (chiziq — taxminiy, to'g'ri; haqiqiy yo'l navigatorda). Nuqta yo'q bo'lsa — O'zbekiston. */
 function ReysXarita({ bron }: { bron: MenikiBron }) {
   const belgilar: XaritaBelgi[] = [
     ...(bron.a_lat != null && bron.a_lng != null ? [{ id: 'a', lat: bron.a_lat, lng: bron.a_lng, yorliq: bron.a_nom ?? t('Yuklash'), rang: 'a' as const }] : []),
     ...(bron.b_lat != null && bron.b_lng != null ? [{ id: 'b', lat: bron.b_lat, lng: bron.b_lng, yorliq: bron.b_nom ?? t('joy noma’lum'), rang: 'b' as const }] : []),
   ];
   const q = xaritaQamrov(belgilar, 340, 230);
-  return <TileMap markaz={q.markaz} zoom={q.zoom} belgilar={belgilar} yorliq={t('Yo‘nalish xaritasi')} balandlik={300} />;
+  return <TileMap markaz={q.markaz} zoom={q.zoom} belgilar={belgilar} taxminiy iz={belgilar.map((b) => [b.lat, b.lng])} yorliq={t('Yo‘nalish xaritasi')} balandlik={300} />;
 }
 
 function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }) {
@@ -281,6 +281,9 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   };
   const bekor = async () => { setBand(true); const r = await ytBekor(bron.id, bekorSabab); setBand(false); if (!r.ok) toast(xabar(r.code), 'danger'); else void onYangila(); };
 
+  /* Tugma nega bosilmayotgani — bir qatorda, tugma ostida. */
+  const yetmaydi = keyingi !== 'yetkazdi' ? null : !foto.yetkazish && !qabulNom.trim() ? t('Foto va qabul qiluvchi ismi kerak') : !foto.yetkazish ? t('Yetkazish fotosi kerak') : !qabulNom.trim() ? t('Qabul qiluvchi ismini yozing') : null;
+
   return (
     <section className="flex flex-col gap-4" aria-label={t('Joriy reys')}>
       <div className="flex flex-col gap-1"><p className="dz-izoh">{t('Joriy reys')}: {bron.yuk}</p>
@@ -310,7 +313,7 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
           <ImzoTaxtasi ref={imzo} yorliq={t('Qabul qiluvchi imzosi')} />
         </div>
       )}
-      {keyingi && !joriyBekat && <div className="dz-pastki"><button type="button" disabled={band || (keyingi === 'yetkazdi' && (!qabulNom.trim() || !foto.yetkazish))} onClick={() => void bajar()} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t(QADAM_TUGMA[keyingi])}</button></div>}
+      {keyingi && !joriyBekat && <div className="dz-pastki"><button type="button" aria-describedby={yetmaydi ? 'reys-yetmaydi' : undefined} disabled={band || yetmaydi != null} onClick={() => void bajar()} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t(QADAM_TUGMA[keyingi])}</button>{yetmaydi && <p id="reys-yetmaydi" className="dz-pastki__izoh">{yetmaydi}</p>}</div>}
       {qadam === 'yetkazdi' && <p className="dz-karta dz-matn !text-ok">{t('Yetkazildi. Yuk egasi tasdiqlagach reys yopiladi.')} {t('Pulni yuk egasidan olasiz: QURAI to‘lovni ushlamaydi.')}</p>}
       {(qadam === 'bron' || qadam === 'keldi') && (
         <div className="flex flex-col gap-2"><div className="flex gap-2">

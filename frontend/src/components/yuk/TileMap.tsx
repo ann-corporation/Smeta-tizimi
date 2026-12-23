@@ -9,7 +9,9 @@ import { dunyoPiksel, PLITKA, pikseldanNuqta, type Nuqta } from '../../lib/yuk-t
 export type XaritaBelgi = { id: string; lat: number; lng: number; yorliq: string; rang?: 'a' | 'b' | 'mashina' | 'yuk' | 'kech'; /** Belgi ustidagi qisqa yozuv (narx). */ narx?: string };
 type Props = { markaz: Nuqta; zoom: number; belgilar?: XaritaBelgi[]; iz?: Array<[number, number]>; onTanla?: (p: Nuqta) => void; onBelgi?: (id: string) => void; balandlik?: number; yorliq: string;
   /** Markaz faqat birinchi marta o'rnatiladi: bosib belgilash paytida xarita sakramaydi. */
-  belgiMarkazlamaydi?: boolean };
+  belgiMarkazlamaydi?: boolean;
+  /** `iz` yo'l emas, nuqtalar orasidagi to'g'ri chiziq: uzuq chiziladi va shunday deb yoziladi. */
+  taxminiy?: boolean };
 /** Belgi ko'rinishi dizayn/yuza.css da (dz-nuqta--*): yozuv o'rniga ikonka. */
 const IKON = { mashina: Truck, yuk: Package, kech: Truck } as const;
 function BelgiIchi({ b }: { b: XaritaBelgi }) {
@@ -19,7 +21,7 @@ function BelgiIchi({ b }: { b: XaritaBelgi }) {
   return <Ikon aria-hidden="true" />;
 }
 
-export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBelgi, balandlik = 280, yorliq, belgiMarkazlamaydi = false }: Props) {
+export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBelgi, balandlik = 280, yorliq, belgiMarkazlamaydi = false, taxminiy = false }: Props) {
   const [yopiq, setYopiq] = useState(XARITA == null);
   useEffect(() => { let tirik = true; void xaritaBloklangan().then((b) => { if (tirik && b) setYopiq(true); }); return () => { tirik = false; }; }, []);
   const ref = useRef<HTMLDivElement>(null);
@@ -70,12 +72,13 @@ export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBe
         const s = surish.current; surish.current = null;
         if (s && !s.moved && onTanla) { bosildi.current = true; const r = ref.current!.getBoundingClientRect(); onTanla(pikseldanNuqta(c.x + (e.clientX - r.left - o.w / 2), c.y + (e.clientY - r.top - o.h / 2), z)); }
       }}>
-      {plitkalar.map((p) => <img key={p.k} src={p.url} alt="" draggable={false} width={PLITKA} height={PLITKA} loading="lazy" style={{ position: 'absolute', left: p.left, top: p.top }} />)}
+      {plitkalar.map((p) => <img key={p.k} src={p.url} alt="" draggable={false} width={PLITKA} height={PLITKA} loading="lazy" onLoad={(e) => { e.currentTarget.dataset.tayyor = ''; }} style={{ position: 'absolute', left: p.left, top: p.top }} />)}
       {iz && iz.length > 1 && (
         <svg className="pointer-events-none absolute inset-0" width={o.w} height={o.h} aria-hidden>
-          <polyline fill="none" stroke="var(--accent)" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" points={iz.map(([la, ln]) => { const e = ekran({ lat: la, lng: ln }); return `${e.x},${e.y}`; }).join(' ')} />
+          <polyline fill="none" stroke="var(--accent)" strokeWidth={taxminiy ? 4 : 5} strokeDasharray={taxminiy ? '2 11' : undefined} strokeLinejoin="round" strokeLinecap="round" points={iz.map(([la, ln]) => { const e = ekran({ lat: la, lng: ln }); return `${e.x},${e.y}`; }).join(' ')} />
         </svg>
       )}
+      {taxminiy && iz && iz.length > 1 && <span className="dz-xarita__taxminiy">{t('Taxminiy yo‘nalish')}</span>}
       {belgilar.map((b) => {
         const e = ekran(b);
         return (
