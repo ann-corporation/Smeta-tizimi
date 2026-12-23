@@ -220,7 +220,7 @@ data class BrigadaKunMalumot(val sana: String, val fakt: Manba<FaktIsh>, val oda
 
 const val NARYAD_TAFSILOT_CHEGARA = 40
 
-private suspend fun faktKuni(api: BffApi, oid: Long, sana: String): Manba<FaktIsh> {
+internal suspend fun faktKuni(api: BffApi, oid: Long, sana: String): Manba<FaktIsh> {
     val a = api.qator(MaydonSorov.faktHujjat(oid))?.takeIf { it.complete } ?: return Manba.Yoq("Fakt hujjatlari o‘qilmadi")
     val aktlar = a.rows.filter { isoKun(it["sana"].str()) == sana }.mapNotNull { it["id"].musbatId() }
     if (aktlar.isEmpty()) return Manba.Bor(emptyList())
