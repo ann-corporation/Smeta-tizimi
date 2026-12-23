@@ -14,7 +14,7 @@
 import { type TgEnv, type TgTil, miniAppYoliTugma, saytUrl, tgFaylOl, tgRpc, tgT } from './telegram';
 import { type Kutilgan, sinovniSuz } from './telegram-holat';
 import { botChaqiruv } from './telegram-amal';
-import { kompaniyaNomlari, obNomi } from './telegram-kompaniya';
+import { kompaniyaNomlari, obNomi, yanaQatori } from './telegram-kompaniya';
 import { FOTO_BOLIMLAR } from './telegram-tugma';
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestGet as aylanishGet } from '../api/hujjat-aylanish';
@@ -45,10 +45,12 @@ export const IJRO_ROLLARI = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'd
 type Men = { ok?: boolean; foydalanuvchi?: { ism?: string | null; login?: string | null }; platform_role?: string;
   azoliklar?: { kompaniya_id?: number; nom?: string; rol?: string; faol?: boolean }[] };
 async function menOl(env: BotEnv, uid: number) { return tgRpc<Men>(env, 't2_men_v1', { p_actor_id: uid }); }
-const azolik = (m: Men) => (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id)).slice(0, 10);
+const faolAzolik = (m: Men) => (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id));
+const AZOLIK_MAX = 10;
+const azolik = (m: Men) => faolAzolik(m).slice(0, AZOLIK_MAX);
 
 /* ───────── /bugun — faqat o'qish ───────── */
-export type BugunSonlar = { tasdiq: number | null; f2Qoralama: number | null; faktQoralama: number | null; rol: string };
+export type BugunSonlar = { tasdiq: number | null; f2Qoralama: number | null; faktQoralama: number | null; rol: string; yana?: number };
 
 export async function bugunSonlari(env: BotEnv, uid: number): Promise<BugunSonlar | null> {
   const m = await menOl(env, uid);
@@ -70,7 +72,7 @@ export async function bugunSonlari(env: BotEnv, uid: number): Promise<BugunSonla
   };
   const ijro = IJRO_ROLLARI.has(rol);
   const [f2Qoralama, faktQoralama] = ijro ? await Promise.all([sanash('f2'), sanash('fakt')]) : [null, null];
-  return { tasdiq, f2Qoralama, faktQoralama, rol };
+  return { tasdiq, f2Qoralama, faktQoralama, rol, yana: faolAzolik(m).length - kk.length };
 }
 
 const korsat = (n: number | null) => (n == null ? '—' : String(n));
@@ -83,6 +85,7 @@ export function bugunMatni(s: BugunSonlar, til: TgTil): string {
       tgT('F-2 qoralamalari: {n}', til, { n: korsat(s.f2Qoralama) }),
       tgT('Tugallanmagan fakt (qoralama): {n}', til, { n: korsat(s.faktQoralama) }),
     ] : []),
+    ...yanaQatori(til, s.yana ?? 0),   // tasdiq soni faqat o'qilgan kompaniyalardan
     tgT('Batafsil — Mini App da.', til),
   ].join('\n');
 }
@@ -238,6 +241,10 @@ export const yordamMatni = (til: TgTil) => [
   tgT('Buyruqlar:', til),
   '/bugun — ' + tgT('bugungi qisqa xulosa', til),
   '/obyektlar — ' + tgT('obyektlar ro‘yxati', til),
+  '/navbat — ' + tgT('sizdan kutilayotgan imzo, tasdiq, javob va topshiriqlar', til),
+  '/reys — ' + tgT('haydovchi: yangi yuk taklifi va reys holati', til),
+  '/darvoza — ' + tgT('qorovul/rahbar: darvoza holati', til),
+  '/ishim — ' + tgT('ishchi: davomat, instruktaj, guvohnoma', til),
   '/jarvis — ' + tgT('Jarvis ga savol (tokenlar sarflanadi)', til),
   '/fakt — ' + tgT('fakt qoralamasi: /fakt <obyekt#> <nima va qancha> (tokenlar sarflanadi)', til),
   '/topshiriq — ' + tgT('bir xabarda topshiriq: /topshiriq Ertaga 3-blok armaturasini tekshirish — Alisherga', til),

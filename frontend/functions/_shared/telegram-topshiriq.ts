@@ -12,7 +12,7 @@
  */
 import { type TgTil, saytUrl, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
-import { obNomi } from './telegram-kompaniya';
+import { obNomi, yanaQatori } from './telegram-kompaniya';
 import { type BotJavob, type Callback, limitOshdi, obyektlarOl } from './telegram-bot';
 import { obyektOl, opId } from './telegram-bot-oqim';
 import { type BotEnv, type CbNatija, bosh, musbat, rolOl } from './telegram-toliq-yadro';
@@ -163,11 +163,12 @@ export async function topshiriqCallback(env: BotEnv, uid: number, til: TgTil, cb
 export async function topshiriqlarim(env: BotEnv, uid: number, til: TgTil): Promise<BotJavob> {
   const rol = await rolOl(env, uid);
   if (!rol?.kompaniyalar.length) return { matn: tgT('Hali hech qaysi ish joyiga a’zo emassiz.', til) };
-  const jav = await Promise.all(rol.kompaniyalar.slice(0, 5).map((k) => topshiriqlarOl(env, uid, k.id, 0)));
+  const jav = await Promise.all(rol.kompaniyalar.slice(0, 10).map((k) => topshiriqlarOl(env, uid, k.id, 0)));
+  const yana = yanaQatori(til, rol.jami - Math.min(10, rol.kompaniyalar.length));
   if (jav.every((j) => typeof j === 'number')) return { matn: tgT('Ma’lumotni o‘qib bo‘lmadi. Birozdan keyin urinib ko‘ring.', til) };
   const ochiq = jav.flatMap((j, i) => (Array.isArray(j) ? j.map((t: Top) => ({ ...t, kid: rol.kompaniyalar[i].id, komp: rol.kompaniyalar.length > 1 ? rol.kompaniyalar[i].nom : '' })) : []))
     .filter((t) => ['berildi', 'qabul_qilindi', 'bajarilmoqda', 'qaytarildi'].includes(String(t.holat))).sort((a, b) => (b.id as number) - (a.id as number)).slice(0, 8);
-  if (!ochiq.length) return { matn: tgT('Ochiq topshiriqlaringiz yo‘q.', til) };
+  if (!ochiq.length) return { matn: [tgT('Ochiq topshiriqlaringiz yo‘q.', til), ...yana].join('\n') };
   const HOLAT = ['berildi', 'qabul_qilindi', 'rad', 'bajarilmoqda', 'bajarildi'];
   const qator = ochiq.map((t) => {
     const a = topshiriqHarakatlari(String(t.holat), 0).find((x) => !x.izohKerak);
@@ -175,7 +176,7 @@ export async function topshiriqlarim(env: BotEnv, uid: number, til: TgTil): Prom
     const yorliq = a?.holat === 'bajarildi' ? '✅ Bajarildi' : a?.holat === 'bajarilmoqda' ? '▶ Boshlash' : 'Qabul qilish';
     return { t, tugma: a && h >= 0 ? [{ text: `${tgT(yorliq, til)} · #${t.id}`, callback_data: `g:zs:${t.kid}:${t.id}:0:${h}` }] : null };
   });
-  return { matn: [tgT('Ochiq topshiriqlarim:', til), ...qator.map(({ t }) => `• #${t.id} ${[t.komp, bosh(t.obyekt_nom, 40)].filter(Boolean).map((v) => v + ' · ').join('')}${bosh(t.sarlavha, 70)}${t.muddat ? ' · ' + bosh(t.muddat, 10) : ''} — ${bosh(t.holat, 20)}`)].join('\n'),
+  return { matn: [tgT('Ochiq topshiriqlarim:', til), ...qator.map(({ t }) => `• #${t.id} ${[t.komp, bosh(t.obyekt_nom, 40)].filter(Boolean).map((v) => v + ' · ').join('')}${bosh(t.sarlavha, 70)}${t.muddat ? ' · ' + bosh(t.muddat, 10) : ''} — ${bosh(t.holat, 20)}`), ...yana].join('\n'),
     markup: { inline_keyboard: qator.flatMap((q) => (q.tugma ? [q.tugma] : [])) } };
 }
 

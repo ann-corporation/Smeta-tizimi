@@ -28,7 +28,10 @@ import sifatMatnlar from '../../src/i18n/lugat/qism/telegram-sifat.json';
 import topshiriqMatnlar from '../../src/i18n/lugat/qism/telegram-topshiriq.json';
 import soglikMatnlar from '../../src/i18n/lugat/qism/telegram-soglik.json';
 import guruhKanalMatnlar from '../../src/i18n/lugat/qism/telegram-guruh-kanal.json';
+import ishJoyiMatnlar from '../../src/i18n/lugat/qism/telegram-ish-joyi.json';
 import { KANONIK_ORIGIN, publicOrigin } from '../../src/lib/sayt-manzil';
+import { BREND } from '../../src/lib/brend';
+import { belgiHavola, belgiQatori } from '../../src/lib/brend-belgi';
 
 export type TgEnv = {
   SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT?: string;
@@ -51,7 +54,7 @@ export const miniAppUrl = (env: TgEnv) => saytUrl(env) + '/tg';
 export const tokenBormi = (env: TgEnv) => /^\d+:[A-Za-z0-9_-]{20,}$/.test(String(env.TELEGRAM_BOT_TOKEN || '').trim());
 
 /* ───────── i18n (lugat/qism/telegram-bot.json; kalit = o'zbek lotin matn) ───────── */
-const LUG = { ...(bildirishnomaMatnlar as Record<string, { ru: string; en: string }>), ...(matnlar as Record<string, { ru: string; en: string }>), ...(kirishMatnlar as Record<string, { ru: string; en: string }>), ...(bot2Matnlar as Record<string, { ru: string; en: string }>), ...(usernameMatnlar as Record<string, { ru: string; en: string }>), ...(kanalMatnlar as Record<string, { ru: string; en: string }>), ...(omborSiklMatnlar as Record<string, { ru: string; en: string }>), ...(omborSavolMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBotMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBot2Matnlar as Record<string, { ru: string; en: string }>),...(relizMatnlar as Record<string, { ru: string; en: string }>), ...(sifatMatnlar as Record<string, { ru: string; en: string }>), ...(topshiriqMatnlar as Record<string, { ru: string; en: string }>), ...(soglikMatnlar as Record<string, { ru: string; en: string }>), ...(guruhKanalMatnlar as Record<string, { ru: string; en: string }>) };
+const LUG = { ...(bildirishnomaMatnlar as Record<string, { ru: string; en: string }>), ...(matnlar as Record<string, { ru: string; en: string }>), ...(kirishMatnlar as Record<string, { ru: string; en: string }>), ...(bot2Matnlar as Record<string, { ru: string; en: string }>), ...(usernameMatnlar as Record<string, { ru: string; en: string }>), ...(kanalMatnlar as Record<string, { ru: string; en: string }>), ...(omborSiklMatnlar as Record<string, { ru: string; en: string }>), ...(omborSavolMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBotMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBot2Matnlar as Record<string, { ru: string; en: string }>),...(relizMatnlar as Record<string, { ru: string; en: string }>), ...(sifatMatnlar as Record<string, { ru: string; en: string }>), ...(topshiriqMatnlar as Record<string, { ru: string; en: string }>), ...(soglikMatnlar as Record<string, { ru: string; en: string }>), ...(guruhKanalMatnlar as Record<string, { ru: string; en: string }>), ...(ishJoyiMatnlar as Record<string, { ru: string; en: string }>) };
 export function tilAniqla(languageCode: unknown): TgTil {
   const s = String(languageCode || '').toLowerCase();
   return s.startsWith('ru') ? 'ru' : s.startsWith('en') ? 'en' : 'uz';
@@ -212,6 +215,21 @@ export async function tgFaylOl(env: TgEnv, fileId: string, maxBayt: number): Pro
   } catch { return null; }
 }
 
+/* QURAI belgisi (docs/CHIQUVCHI_BELGI.md): bot shaxsiy xabarlari ostida. Kanal postlariga QO'SHILMAYDI (o'z kanalimiz). */
+export const botBelgisi = (): string => belgiQatori(BREND);
+export function belgiliXabar(matn: string): string {
+  const belgi = botBelgisi();
+  if (matn.includes(belgi)) return matn;
+  // Tasdiq markerlari (#JF:, #OB:, ...) xabar OXIRIDA qolishi shart — belgi ulardan oldin turadi.
+  const i = matn.search(/\n#(?:JF|OB|SB|TX|KP):/);
+  return i < 0 ? `${matn}\n\n${belgi}` : `${matn.slice(0, i)}\n\n${belgi}${matn.slice(i)}`;
+}
+/** Matni aynan saqlanishi kerak bo'lgan xabarlar (bildirishnoma) uchun belgi — oxirgi tugma qatori. */
+export function belgiliTugmalar(markup?: unknown): { inline_keyboard: unknown[] } {
+  const qatorlar = (markup as { inline_keyboard?: unknown[] } | null | undefined)?.inline_keyboard ?? [];
+  return { inline_keyboard: [...qatorlar, [{ text: botBelgisi(), url: belgiHavola('ulashish') }]] };
+}
+
 export async function xabarYubor(env: TgEnv, chatId: number, matn: string, qoshimcha: Record<string, unknown> = {}): Promise<boolean> {
   // parse_mode yo'q — oddiy matn (foydalanuvchi kiritgan sarlavhalar HTML/Markdown in'ektsiyasi bo'lmasin).
   const r = await tgApi(env, 'sendMessage', { chat_id: chatId, text: matn.slice(0, 4000), disable_web_page_preview: true, ...qoshimcha });
@@ -228,7 +246,7 @@ export async function telegramYubor(env: TgEnv, foydalanuvchiId: number, kalit: 
   if (!tokenBormi(env) || !Number.isSafeInteger(foydalanuvchiId) || foydalanuvchiId <= 0) return false;
   const m = await tgRpc<{ ok?: boolean; yuborish?: boolean; chat_id?: number; til?: TgTil | null }>(env, 't2_telegram_manzil_v1', { p_foydalanuvchi_id: foydalanuvchiId, p_tur: tur });
   if (!m?.ok || !m.yuborish || !Number.isSafeInteger(m.chat_id)) return false;
-  return xabarYubor(env, m.chat_id as number, tgT(kalit, m.til ?? 'uz', p), { reply_markup: miniAppTugma(env, m.til ?? 'uz') });
+  return xabarYubor(env, m.chat_id as number, tgT(kalit, m.til ?? 'uz', p), { reply_markup: belgiliTugmalar(miniAppTugma(env, m.til ?? 'uz')) });
 }
 
 /** Pages `ctx.waitUntil` bo'lmasa (test) — promise jim kutiladi; xato hech qachon asosiy javobni buzmaydi. */

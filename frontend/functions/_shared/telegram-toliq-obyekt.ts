@@ -5,7 +5,7 @@
  */
 import { type TgTil, miniAppYoliTugma, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
-import { kompaniyaNomlari, obNomi } from './telegram-kompaniya';
+import { kompaniyaNomlari, obNomi, yanaQatori } from './telegram-kompaniya';
 import { type BotJavob } from './telegram-bot';
 import { obyektOl, pulMatni, qidiruvSozlari, sbOqi } from './telegram-bot-oqim';
 import {
@@ -56,7 +56,7 @@ export async function kompaniyaTanlash(env: BotEnv, uid: number, til: TgTil): Pr
   if (!r) return { matn: tgT(XATO_OQISH, til) };
   if (!r.kompaniyalar.length) return { matn: tgT('Hali hech qaysi ish joyiga a’zo emassiz.', til) };
   return {
-    matn: [yol(til, tgT('Kompaniya', til)), tgT('Kompaniyani tanlang:', til)].join('\n'),
+    matn: [yol(til, tgT('Kompaniya', til)), tgT('Kompaniyani tanlang:', til), ...yanaQatori(til, r.jami - Math.min(10, r.kompaniyalar.length))].join('\n'),
     markup: { inline_keyboard: [
       ...r.kompaniyalar.slice(0, 10).map((k) => [{ text: k.nom.slice(0, 60), callback_data: `g:o:0:${k.id}` }]),
       [{ text: tgT('Hammasi', til), callback_data: 'g:o:0' }, { text: tgT('Menyu', til), callback_data: 'g:m' }],

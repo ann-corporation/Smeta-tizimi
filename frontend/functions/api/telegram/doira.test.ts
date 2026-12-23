@@ -128,6 +128,7 @@ const TUGMALAR: Record<string, () => Promise<unknown>> = {
   'g:z:': async () => { await bos('g:z:0:0'); await bos('g:z:1:0'); }, 'g:zo:': () => bos(`g:zo:${B.k}:903:0`), 'g:zs:': () => bos(`g:zs:${B.k}:903:0:1`), 'g:zk:': () => bos(`g:zk:${B.k}:903:0:1:1`),
   'g:pk:': () => bos(`g:pk:${B.k}`), 'g:ps:': () => bos(`g:ps:${B.k}`), 'g:pc:': () => bos(`g:pc:${B.k}:1`), 'g:pm:': () => bos(`g:pm:${B.k}:1:202612`), 'g:pf:': () => bos(`g:pf:${B.k}:1`),
   'g:pzm:': () => bos(`g:pzm:${B.k}:1:202612`), 'g:pzf:': () => bos(`g:pzf:${B.k}:1`), 'g:rq:': () => bos('g:rq:901'), 'g:ry:': () => bos('g:ry:901:1-1'),
+  'g:w': () => bos('g:w'), 'g:w:': () => bos('g:w:1'), 'g:rs': () => bos('g:rs'), 'g:im': () => bos('g:im'), 'g:dv': () => bos('g:dv'), 'g:dv:': () => bos(`g:dv:${B.k}:${B.o}`),
   'm:b': () => bos('m:b'), 'm:o': () => bos('m:o'), 'm:y': () => bos('m:y'),
   TASDIQ_SO_ROV: () => bos('tq:901'), TASDIQ_HA: () => bos('tqy:901:1-1'), TASDIQ_YOQ: () => bos('tqn:901'),
   FOTO_BOLIMLAR: () => bos(`fb:5:${B.o}`), FOTO_BOLIM: () => bos(`fd:5:${B.o}:${B.q + 50}`), FOTO_QATOR: () => bos(`fq:5:${B.o}:${B.q}`), FAKT_SAQLA: () => bos(`fs:${B.o}:${B.q}:1000`), FAKT_BEKOR: () => bos('fx'),
@@ -144,7 +145,7 @@ const BUYRUQLAR: Record<string, () => Promise<unknown>> = {
   jarvis: async () => { await msg('/jarvis'); await msg('/jarvis obyektlar qanday?'); },
   taklif: () => msg('/taklif @birov pto'), hisobot: () => msg('/hisobot sement'), kunlik: () => msg('/kunlik on'),
 };
-for (const c of ['menyu', 'menu', 'tasdiqlar', 'post', 'post_ai', 'reliz_elon', 'bugun', 'obyektlar', 'vazifa', 'topshiriqlar', 'vazifalar', 'til', 'qoldiq', 'ostatka', 'yordam', 'help', 'ilova', 'app', 'men', 'username', 'chiqish', 'logout'])
+for (const c of ['menyu', 'menu', 'tasdiqlar', 'post', 'post_ai', 'reliz_elon', 'bugun', 'obyektlar', 'vazifa', 'topshiriqlar', 'vazifalar', 'til', 'qoldiq', 'ostatka', 'yordam', 'help', 'ilova', 'app', 'men', 'username', 'chiqish', 'logout', 'navbat', 'kutilmoqda', 'reys', 'reyslar', 'darvoza', 'ishim'])
   BUYRUQLAR[c] = () => msg('/' + c + (c === 'vazifa' ? ` beton #${B.o}` : ''));
 const JAVOBLAR: Record<string, () => Promise<unknown>> = {
   gs: async () => { await javobQil('[gs:0]', 'begona'); await javobQil(`[gs:${B.k}]`, 'obyekt'); }, gq: () => javobQil(`[gq:${B.o}]`, 'beton'), gh: () => javobQil(`[gh:${B.o}:${B.q}]`, '5'),
@@ -156,7 +157,7 @@ const BOSHQA: Record<string, () => Promise<unknown>> = {
   'rasm: keyin begona raqam yozildi': async () => { await holatYoz(TG, 'kutish', { tur: 'foto', fileId: 'f1', izoh: '' } as never); await msg(String(B.o)); },
   'fakt: keyin begona raqam yozildi': async () => { await holatYoz(TG, 'kutish', { tur: 'fakt_obyekt', matn: 'beton 5 m3' } as never); await msg(String(B.o)); },
   'foto qidiruv markeri': () => javobQil(`[fq:5:${B.o}:${B.q + 50}]`, 'beton'),
-  'doimiy menyu matnlari': async () => { for (const t of ['Obyektlar', 'Bugun', 'Tasdiqlar', 'Bildirishnomalar', 'Fakt kiritish', 'F-2', 'Hujjatlar', 'Menyu']) await msg(t); },
+  'doimiy menyu matnlari': async () => { for (const t of ['Sizdan kutilmoqda', 'Obyektlar', 'Bugun', 'Tasdiqlar', 'Bildirishnomalar', 'Fakt kiritish', 'F-2', 'Hujjatlar', 'Menyu']) await msg(t); },
   'joriy obyekt begona qolgan': async () => { menyuObyekt = B.o; for (const t of ['Fakt kiritish', 'F-2', 'Hujjatlar']) await msg(t); await msg('/fakt'); },
   'oddiy matn': () => msg('salom, BEGONA obyekt bormi'),
   'kunlik xulosa (cron)': async () => { await kunlik({ env: ENV, request: new Request('https://qurai.uz/api/telegram/kunlik', { method: 'POST', headers: { 'X-Cron-Kalit': ENV.BILDIRISHNOMA_CRON_KALIT }, body: '{}' }) } as never); },

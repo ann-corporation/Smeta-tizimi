@@ -9,7 +9,7 @@
  */
 import { type TgTil, miniAppYoliTugma, tgT } from './telegram';
 import { botChaqiruv, botChaqiruvFayl } from './telegram-amal';
-import { obNomi } from './telegram-kompaniya';
+import { obNomi, yanaQatori } from './telegram-kompaniya';
 import { type BotJavob, limitOshdi } from './telegram-bot';
 import { obyektOl, zanjirHolatiOl } from './telegram-bot-oqim';
 import { TASDIQ_SO_ROV, TASDIQ_YOQ } from './telegram-tugma';
@@ -32,11 +32,12 @@ export async function tasdiqlarRoyxati(env: BotEnv, uid: number, til: TgTil, p: 
   if (javoblar.every((j) => j.status !== 200 || !j.body?.ok)) return { matn: xatoMatni(til, javoblar[0]?.status ?? 500) };
   const ro = javoblar.flatMap((j, i) => (j.status === 200 && j.body?.ok ? (j.body.zanjirlar ?? []).map((z) => ({ ...z, komp: r.kompaniyalar.length > 1 ? r.kompaniyalar[i].nom : '' })) : [])).filter((z, i, arr) => musbat(z.id) && arr.findIndex((y) => y.id === z.id) === i).sort((a, b) => (b.id as number) - (a.id as number));
   const sarlavha = yol(til, tgT('Tasdiqlar', til));
-  if (!ro.length) return { matn: [sarlavha, tgT('Hozir sizning qaroringizni kutayotgan hujjat yo‘q.', til)].join('\n'), markup: { inline_keyboard: [orqaQatori(til, 'g:m')] } };
+  const yana = yanaQatori(til, r.jami - Math.min(10, r.kompaniyalar.length));
+  if (!ro.length) return { matn: [sarlavha, tgT('Hozir sizning qaroringizni kutayotgan hujjat yo‘q.', til), ...yana].join('\n'), markup: { inline_keyboard: [orqaQatori(til, 'g:m')] } };
   const { qism, sah, jami } = sahifala(ro, p, 5);
   return {
     matn: [sarlavha, tgT('Qaroringizni kutayotgan hujjatlar: {n}', til, { n: ro.length }),
-      ...qism.map((z) => `• #${z.id} ${z.komp ? z.komp + ' · ' : ''}${bosh(TUR_QISQA[z.hujjat_turi ?? ''] ?? z.hujjat_turi, 20)} — ${bosh(z.sarlavha, 70)}${z.kechikkan ? ' · ' + tgT('muddati o‘tgan', til) : ''}`)].join('\n'),
+      ...qism.map((z) => `• #${z.id} ${z.komp ? z.komp + ' · ' : ''}${bosh(TUR_QISQA[z.hujjat_turi ?? ''] ?? z.hujjat_turi, 20)} — ${bosh(z.sarlavha, 70)}${z.kechikkan ? ' · ' + tgT('muddati o‘tgan', til) : ''}`), ...yana].join('\n'),
     markup: { inline_keyboard: [
       ...qism.map((z) => [{ text: `${tgT('Tasdiqlash', til)} #${z.id}`, callback_data: TASDIQ_SO_ROV + z.id }, { text: `${tgT('Rad etish', til)} #${z.id}`, callback_data: `g:rq:${z.id}` }]),
       ...navQatori(sah, jami, (n) => `g:t:${n}`), orqaQatori(til, 'g:m')] },

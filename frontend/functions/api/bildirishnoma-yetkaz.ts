@@ -9,7 +9,7 @@
  *    Ilova ichidagi qo'ng'iroqcha bunga bog'liq emas: t2_outbox → t2_bildirishnoma ni pg_cron (t2-outbox-bildirishnoma) bajaradi.
  *  • Matn, chat_id, token loglanmaydi; javobda faqat sonlar.
  */
-import { saytUrl, tengSatr, tgApi, tgRpc, tokenBormi, type TgEnv } from '../_shared/telegram';
+import { belgiliTugmalar, saytUrl, tengSatr, tgApi, tgRpc, tokenBormi, type TgEnv } from '../_shared/telegram';
 import { bildirishnomaTugmalari } from '../_shared/telegram-tugma';
 import { fcmBormi, fcmMijoz, type FcmEnv } from '../_shared/fcm';
 import { yetkazPush, type PushNatija, type PushQator } from '../_shared/bildirishnoma-push';
@@ -47,9 +47,8 @@ export function bogliqlik(env: Env): Bogliqlik {
     yubor: async (chatId, matn, til, havola, q) => {
       // «Ko'rish» — Mini App chuqur havola; hujjat tasdiqi navbatida qo'shimcha «Tasdiqlash» (callback; server qayta tekshiradi — telegram-bot.ts).
       const mk = q ? bildirishnomaTugmalari(env, til, q.mavzu, havola, q.parametrlar) : null;
-      const tugma = mk
-        ? { reply_markup: mk }
-        : havola ? { reply_markup: { inline_keyboard: [[{ text: tgTarjima('Hujjatni ochish', til), url: saytUrl(env) + havola }]] } } : {};
+      // Matn aynan qoladi; QURAI belgisi — oxirgi tugma qatori (docs/CHIQUVCHI_BELGI.md).
+      const tugma = { reply_markup: belgiliTugmalar(mk ?? (havola ? { inline_keyboard: [[{ text: tgTarjima('Hujjatni ochish', til), url: saytUrl(env) + havola }]] } : null)) };
       const r = await tgApi(env, 'sendMessage', { chat_id: chatId, text: matn.slice(0, 4000), disable_web_page_preview: true, ...tugma });
       // TOKEN_YOQ — so'rov umuman ketmagan; TARMOQ — ketgan-ketmagani noma'lum (qayta yuborilmaydi).
       return { ok: r.ok, description: r.description, yetdi: r.description === 'TOKEN_YOQ' ? false : undefined };
