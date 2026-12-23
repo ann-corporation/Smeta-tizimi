@@ -50,6 +50,15 @@ export const AMALLAR: AmalRoyxat = {
   // Reys yakuni (20270218110000): qadam vaqtlari va fotolar; narxni obyekt xarajatiga yozish (financial.write RPC ichida).
   yakun: { rpc: 't2_yb_p4_yakun_v1', tur: 'iz', kalit: ['bron_id'] },
   xarajat_yoz: { rpc: 't2_yb_p4_xarajat_yoz_v1', tur: 'ega_yozish', kalit: ['bron_id', 'tasdiq_yetkazish'] },
+  // Haydovchi yuk topishi (20270220110000): yuk egasi kimligi, o'z takliflari natijasi, qarshi narxga javob (faqat qabul/qaytar — yangi taklif 'qabul' amalida).
+  yuk_egalari: { rpc: 't2_yb_p5_yuk_egalari_v1', tur: 'joy', kalit: [] },
+  takliflarim: { rpc: 't2_yb_p5_takliflarim_v1', tur: 'faqat_actor', kalit: [] },
+  taklif_javob: { rpc: 't2_yb_p5_taklif_javob_v1', tur: 'yozish', kalit: ['taklif_id', 'harakat'] },
+  // Ikki tomonlama baho (20270220110000): tomon serverda aniqlanadi; nazorat/bekor — faqat QURAI moderatori (RPC tekshiradi).
+  baho_ol: { rpc: 't2_yb_p5_baho_ol_v1', tur: 'faqat_actor', kalit: [] },
+  baho_ber: { rpc: 't2_yb_p5_baho_ber_v1', tur: 'yozish', kalit: ['bron_id', 'ball', 'sabablar', 'tahrir'] },
+  baho_nazorat: { rpc: 't2_yb_p5_baho_nazorat_v1', tur: 'faqat_actor', kalit: [] },
+  baho_bekor: { rpc: 't2_yb_p5_baho_bekor_v1', tur: 'yozish', kalit: ['baho_id', 'sabab'] },
   // Reys bekatlari va qadam joylashuvi (20270219160000): haydovchi ham chaqiradi. Kompaniya amallari (joylar daftari, doska, bekat tuzish) — alohida /api/logistika.
   bekat_ol: { rpc: 't2_lg_bekat_ol_v1', tur: 'joy', kalit: [] },
   bekat_tartib: { rpc: 't2_lg_bekat_tartib_v1', tur: 'yozish', kalit: ['yuk_id'] },
@@ -73,6 +82,7 @@ function oq(x: unknown, kalitlar: readonly string[]): So {
 /** Massiv maydonlar: id ro'yxati yoki oq ro'yxatdagi maydonli qatorlar; soni cheklangan. */
 const ROYXAT: Readonly<Record<string, { maydon: string; kalit?: readonly string[]; max: number }>> = {
   bekat_ol: { maydon: 'yuk_ids', max: 100 },
+  yuk_egalari: { maydon: 'yuk_ids', max: 100 },
   bekat_tartib: { maydon: 'ids', max: 20 },
   bekat_saqla: { maydon: 'bekatlar', kalit: ['nom', 'lat', 'lng', 'tonna', 'obyekt_id'], max: 20 },
 };

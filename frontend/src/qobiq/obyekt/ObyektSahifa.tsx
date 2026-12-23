@@ -22,6 +22,7 @@ import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { useSarlavha } from './hooks';
 import { bitimZanjiri, faolTab, sahifaTablari, type Pasport } from './obyekt-mantiq';
 import { nativKalit } from '../nativ/nativReestr';
+import { ObyektOdamTugmasi } from './ObyektOdamlar';
 import { BoshqaTab, FaktTab, HujjatlarTab, OgirOyna, SmetaFaktTab } from './Tablar';
 
 const karta = 'rounded-lg border border-border bg-surface px-3 py-3';
@@ -169,6 +170,7 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
         <div className="flex items-center gap-2">
           <button type="button" aria-label={t('Orqaga')} onClick={() => yangila((n) => { for (const x of OYNA_PARAMLARI) n.delete(x); })} className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2 md:hidden"><ArrowLeft size={18} aria-hidden="true" /></button>
           <h2 className="min-w-0 flex-1 truncate text-base font-semibold" data-testid="obyekt-sarlavha">{obyekt.nom}</h2>
+          <ObyektOdamTugmasi oid={obyekt.id} obyektNom={obyekt.nom} />
         </div>
         {yuklanmoqda && <div className="h-5 w-2/3 animate-pulse rounded bg-surface-2" role="status" aria-label={t('Yuklanmoqda…')} />}
         {sar.isError && <p role="alert" className="text-[13px] text-warn" data-testid="sarlavha-xato">{sar.error instanceof Error ? sar.error.message : t('Obyekt ma’lumotini o‘qib bo‘lmadi')} <button type="button" className="underline" onClick={() => { void sar.refetch(); }}>{t('Qayta urinish')}</button></p>}

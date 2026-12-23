@@ -37,6 +37,7 @@ import { pullikTurmi, tolovDalili, tolovRad } from '../_shared/hujjat-tolov';
 import { serverQaytar, serverSarfla, sarfRad } from '../_shared/hujjat-sarf';
 import { mazmunXeshi } from '../../src/api/mazmun-xesh';
 import { diskYoz } from '../_shared/disk-yoz';
+import { ozIshTekshir } from '../_shared/oz-ish-surati';
 
 type Env = {
   SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string;
@@ -122,6 +123,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (!HEX64.test(clientSha)) return Response.json({ ok: false, code: 'DOCUMENT_CONTRACT_INVALID', xato: 'Brauzer tomonidan hisoblangan sha256 (64 hex) majburiy' }, { status: 400 });
     if (declaredSize <= 0) return Response.json({ ok: false, code: 'DOCUMENT_CONTRACT_INVALID', xato: 'Fayl hajmi majburiy' }, { status: 400 });
     if (declaredSize > maxBytes) return Response.json({ ok: false, code: 'FILE_TOO_LARGE', xato: 'Fayl chegaradan katta (' + maxBytes + ' bayt)', max_bytes: maxBytes }, { status: 413 });
+    const ozIshRad = await ozIshTekshir(ctx.env, sess, form, file, { kompaniyaId, obyektId, turi });
+    if (ozIshRad) return ozIshRad;
     /* Yagona R2 xizmati: MIME/kengaytma taqiqi (bajariladigan fayllar). Hajm chegarasi yuqorida (maxBytes). */
     const yt = yuklashTekshir({ nom: file.name, mime: file.type, bayt: declaredSize, maxBayt: maxBytes });
     if (!yt.ok) return Response.json({ ok: false, code: yt.code, xato: 'Fayl turi yoki hajmi ruxsat etilmagan' }, { status: yt.code === 'FILE_TOO_LARGE' ? 413 : 415 });

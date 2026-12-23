@@ -6,11 +6,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
-import { YT_XATO, ytEgaKuzat, type EgaKuzat } from '../../api/t2-yuk-tashish';
+import { YT_XATO, ytEgaKuzat, ytYakun, type EgaKuzat } from '../../api/t2-yuk-tashish';
 import { etaDaqiqa, etaRejasi, holatChizigi, joyKorinish, soatToshkent, type Nishon } from '../../lib/yuk-tashish/kuzatuv';
 import { GEO_PROVAYDER } from '../../lib/yuk-tashish/geo';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import ReysYakun from './ReysYakun';
+import { HolatQatori } from './HolatQatori';
+import { BahoSorovi, Reyting, useBaho } from './BahoSorovi';
+import type { HolatVaqtlar } from '../../lib/yuk-tashish/holat-qatori';
 
 /** ETA qatori: faqat yangi joydan va haqiqiy yo'l marshrutidan; aks holda «noma'lum». Bir xil nuqtalar uchun marshrut qayta so'ralmaydi. */
 function EtaQator({ d, a, b }: { d: EgaKuzat; a: Nishon | null; b: Nishon | null }) {
@@ -49,7 +52,7 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
       </ol>
       {d.bron && (
         <div className="grid gap-1 text-[14px]">
-          <div><b>{d.bron.tashuvchi}</b>{d.bron.haydovchi ? ` · ${d.bron.haydovchi}` : ''}{d.bron.reyting != null ? ` · ★ ${d.bron.reyting} (${d.bron.reyting_soni})` : ''}</div>
+          <div><b>{d.bron.tashuvchi}</b>{d.bron.haydovchi ? ` · ${d.bron.haydovchi}` : ''} · <Reyting ortacha={d.bron.reyting} /></div>
           {d.bron.telefon && <a className="underline" href={'tel:' + d.bron.telefon}>{d.bron.telefon}</a>}
           <div>{t('Qabul kodi')}: <b className="tracking-widest">{d.bron.qabul_kod}</b> <span className="text-[12px] text-text-mute">{t('yukni olganda haydovchiga ayting')}</span></div>
         </div>
@@ -82,10 +85,17 @@ export default function YukKuzatuv({ kompaniyaId, yukId, a = null, b = null }: {
     void ol(); const id = setInterval(() => void ol(), 20000);
     return () => { toxta = true; clearInterval(id); };
   }, [kompaniyaId, yukId]);
+  /* Oddiy holat qatori vaqtlari va reysdan keyingi baho (qadam o'zgarganda bir marta). */
+  const [vaqtlar, setVaqtlar] = useState<HolatVaqtlar | null>(null);
+  const bronId = d?.bron?.id, qadam = d?.bron?.qadam;
+  useEffect(() => { setVaqtlar(null); if (bronId == null) return; let tirik = true; void ytYakun(bronId).then((r) => { if (tirik && r.ok) setVaqtlar(r.natija.vaqtlar); }); return () => { tirik = false; }; }, [bronId, qadam]);
+  const baho = useBaho(qadam === 'yetkazdi');
   if (xato && !d) return <p role="alert" className="text-[13px] text-text-mute">{t('Buyurtma ma‘lumoti hozir mavjud emas.')} {YT_XATO[xato] ? t(YT_XATO[xato]) : ''}</p>;
   if (!d) return <p className="text-[13px] text-text-mute">{t('Yuklanmoqda...')}</p>;
   return (
     <div className="grid gap-3">
+      {!['bekor', 'muddat_tugadi', 'qoralama'].includes(d.yuk_holat) && <HolatQatori yukHolat={d.yuk_holat} qadam={d.bron?.qadam ?? null} vaqtlar={vaqtlar} />}
+      {d.bron && <BahoSorovi holat={baho.holat} yangila={baho.yangila} bronId={d.bron.id} />}
       <YukKuzatuvKarta d={d} yukId={yukId} a={a} b={b} />
       {d.bron && <ReysYakun bronId={d.bron.id} yangilash={d.bron.qadam + d.bron.holat} />}
     </div>
