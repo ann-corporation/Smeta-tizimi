@@ -16,7 +16,7 @@ Bu hujjat koddan yozilgan (22.12.2026). «Bor» — kodda bor va qaysi fayl; «Y
 | Haydovchi ekrani (veb) | `frontend/src/admin/yuk-tashish/HaydovchiSahifa.tsx` (`/admin/haydovchi`) |
 | Android haydovchi | `android-native/.../feature/haydovchi/*` |
 | Shlyuz | `functions/api/yuk-tashish.ts` (oq ro'yxat `functions/_shared/yuk-tashish.ts`), `functions/api/yuk-dalil.ts`, `functions/api/mobil/yuk-dalil.ts` |
-| Narx | `lib/yuk-birjasi/narx.ts` (t·km tavsiya), `lib/yuk-tashish/narx-p2.ts` (baza + km), qiymatlar `t2_yb_sozlama` da |
+| Narx | **Server:** `20270220150000_t2_yuk_tizim_narxi_v1.sql` (t·km, yuk turi, tarif jadvali). Server yangilanmagan bo'lsa avvalgi baho: `lib/yuk-birjasi/narx.ts`, `lib/yuk-tashish/narx-p2.ts` |
 | Moslik, kuzatuv, buyurtma yordamchilari | `lib/yuk-tashish/moslik.ts`, `kuzatuv.ts`, `buyurtma.ts` |
 
 Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg'i), `t2_yb_*` (birja), `t2_texnika_*` (ijara). Ko'prik: `t2_yb_mashina.tr_mashina_id` ustuni bor, lekin uni to'ldiradigan oqim yo'q.
@@ -46,7 +46,7 @@ Reys yakuni migratsiyasi: `20270218110000_t2_yuk_reys_yakun_v1` (yozilgan, **qo'
 | 1. Buyurtma ochish | Zayavka qatoridan (`TestZayavka.tsx`: nom, tonna — birlik «t» bo'lsa, zayavka id), buyurtmadan (`BuyurtmaRoyxati` «Mashina top», `BuyurtmaKabinet` → `lib/yetkazuvchi/transport-sorov.ts`: nom, tonna, olish/yetkazish manzili matni), Jarvisdan (`lib/yordamchi/yuk-slot.ts`). | Ombor hujjatidan (chiqim/ko'chirish) ochish yo'q. Hajm (m³) formada yo'q, ustun (`hajm_m3`) bor. |
 | 2. Qayerdan / qayerga | Matn + Nominatim qidiruv yoki xaritada bosish. **Yangi:** havola `a_lat/a_lng/b_lat/b_lng` bersa nuqta o'zi qo'yiladi; bir marta tanlangan manzil keyingi safar nomi bo'yicha o'zi to'ladi (shu brauzer, shu kompaniya), manbasi kichik matnda («so'rovdan», «oldingi tanlovdan»). | Tuzatish (23.12): `t2_obyekt.lat/lng` ustunlari bor, lekin ko'p obyektda to'ldirilmagan. Joy bir marta belgilanadi va joylar daftarida qoladi — `docs/LOGISTIKA.md` §3. |
 | 3. Qachon | Sana; bugun/ertaga shoshilinchlik narxga ta'sir qiladi. | Soat oralig'i yo'q (faqat kun). |
-| 4. Narx tasdiqdan oldin | Narx mijozda **mavjud dvigatel** bilan hisoblanadi: `t2_yb_sozlama` da `stavka_tkm` kiritilgan bo'lsa — t·km tavsiya (koeffitsiyentlar: yuk turi, bo'sh qaytish, shoshilinchlik, min tarif); bo'lmasa — taxminiy baho (`narx_baza` + km × mashina sinfi stavkasi, P2 migratsiyasidagi TAXMINIY qiymatlar). Qo'lda narx yozish mumkin. **Yangi:** «Mashina chaqirish» bosilganda tasdiq oynasi ochiladi: yuk, yo'nalish, sana, **narx va sababi** (masalan «18.4 km yo'l · 8 t yuk · bugun yuklash»); e'lon faqat «Tasdiqlash» bilan. Stavka, koeffitsiyent, formula endi ko'rsatilmaydi. | Narxni **server hisoblamaydi va qulflamaydi**: e'londagi `narx_taklif_qqs_siz` mijozdan keladi. `stavka_tkm` va `min_tarif` sukutda NULL. → egasi qarori (pastda). |
+| 4. Narx tasdiqdan oldin | Narxni **server** hisoblaydi (pastdagi «Tizim narxi»): to'lanadigan tonna × km × 1 t·km narxi. Shaklda bitta raqam va bir qatorli hisob. Tarif yo'q bo'lsa «Narx hisoblanmadi: tarif kiritilmagan». | E'lon narxini baribir odam tasdiqlaydi yoki o'zgartiradi. |
 | 5. Haydovchi topish | E'londa trigger yaqin radiusdagi (sukut 150 km) eng yaqin 30 ta onlayn haydovchiga bildirishnoma (outbox `yuk.yaqin_yangi`) yuboradi. Qat'iy narxda birinchi qabul qilgan yutadi (`t2_yb_taklif_ber_v1` yuk qatorini qulflaydi); taklif rejimida auktsion. | Taksidagi kabi **bitta haydovchiga taklif + vaqt + keyingisiga o'tish** yo'q (hamma bir vaqtda ko'radi). |
 | 6. Kuzatuv | `t2_yb_p2_ega_kuzat_v1`: holat, qadam, haydovchi, telefon, reyting, qabul kodi, oxirgi joy va necha soniya oldin, iz. **Yangi:** holat chizig'i (qidirilmoqda → qabul qildi → keldi → yuklandi → yo'lda → yetkazildi → yopildi), joy vaqti Toshkent soatida; joy 10 daqiqadan eski bo'lsa **nuqta ko'rsatilmaydi** — «Joy: ma'lumot yo'q · oxirgi signal HH:MM»; javob shakli tekshiriladi (buzuq javobda sahifa yiqilmaydi). | Jonli oqim yo'q (20 s so'rov). Yetib kelish vaqti (ETA) yo'q. |
 | 7. Qabul | Qabul kodi buyurtmachida; haydovchi «yetkazdim» da foto + qabul qiluvchi ismi + imzo talab qilinadi. Yuk egasi tasdiqlaydi (`yb_yuk_tasdiq_v1`) yoki `tasdiq_soat` (48 soat) dan keyin avtomatik yopiladi. | Tarozi cheki alohida dalil turi emas. |
@@ -101,13 +101,13 @@ Reys yakuni migratsiyasi: `20270218110000_t2_yuk_reys_yakun_v1` (yozilgan, **qo'
 | 11 | Onlayn holat va joy eskirsa bildirishnoma ketmasin | Qoldi — triggerga `joy_vaqt` sharti (migratsiya) |
 | 12 | TTN, yo'l varag'i, xizmat akti (rasmiy shakl, ruscha) | **Kodda yopildi** (pastdagi «Reys bitimi va hujjatlari»): ekranda ko'rinadi; yuklab olish — token kaliti va huquqiy tasdiq kutilmoqda |
 | 13 | Reys narxi → obyekt xarajati | **Kodda yopildi** (20270218110000, qo'llanmagan): foydalanuvchi bosganda, МАШ, QQS siz |
-| 14 | Server narxni hisoblasin va qulflasin | Qoldi — tarif qoidasi: egasi qarori |
+| 14 | Server narxni hisoblasin | **Kodda yopildi** (20270220150000, qo'llanmagan): hisob yuk bilan saqlanadi; e'lon narxi qulflanmaydi — qulflash egasi qarori |
 | 15 | Hajm (m³) formada; tarozi cheki dalil turi; ETA; jonli oqim | Qoldi |
 | 16 | Uchta mashina reestrini bog'lash (`tr_mashina_id`) | Qoldi |
 
 ## Egasi qarori kerak
 
-1. **Tarif:** `stavka_tkm`, `min_tarif`, `narx_baza`, km stavkalari — kim va qanday asos bilan belgilaydi; narxni server hisoblab qulflaydimi yoki tavsiya bo'lib qoladimi. Kod tarif o'ylab topmaydi.
+1. **Tarif:** boshlang'ich 1 t·km narxlari, eng kam reys narxi, yaxlitlash va eng kam yuklanish foizi. Jadval tayyor (kompaniya: Logistika → Tariflar; platforma: superadmin pulti → Sozlamalar), raqam kiritilmagan. Kod tarif o'ylab topmaydi.
 2. **Komissiya / token:** reys uchun platforma haqi — komissiya foizi (hozir 0), har yopilgan reysga token, yoki obuna ichida.
 3. **Bekor qilish:** haydovchi yo'lga chiqqach bekor qilsa yoki buyurtmachi kechikib bekor qilsa — to'lov/jarima bormi, qancha, kimga. Hozir faqat sabab va hisoblagich (`bekor_soni`).
 4. **Moslash usuli:** hammaga bir vaqtda (hozirgi) yoki taksidagidek navbat bilan bittadan (taklif muddati necha soniya).
@@ -130,3 +130,20 @@ Bitim modeli: qabul qilingan reys (`t2_yb_bron`) — bitimning o'zi. Tomonlar ha
 Hujjatlar (`lib/yuk-tashish/hujjat-eksport.ts`, reestrda `yuk_*`): Заявка на перевозку (договор-заявка), Договор перевозки (2/3 tomon), Доверенность (М-2 tuzilishi), ТТН (1-Т tuzilishi), Путевой лист (4-П tuzilishi), Акт оказанных услуг, Акт сверки рейсов (davr). Imzo/tasdiq manbai: e'lon tasdig'i, qabul, tayinlash, «Keldim»/«Yuklandi»/«Yetkazdim» qadamlari, yuklash fotosi, qabul qiluvchi ismi+imzo/kod, yuk egasining yakuniy tasdig'i; mexanizmi yo'q imzo «qog'ozda» deb ochiq yoziladi.
 
 Ekranlar: `/admin/yuk-reys?bron=ID` (bitta reys — bitta ekran), `/admin/yuk-dispetcher` (firma: kelgan buyurtmalar → o'z mashinasi (sig'im — `moslik.ts`) → qabul; tayinlash; reyslar hujjat holati bilan). Haydovchi narxni ko'rmaydi (server `null` beradi). Bitim reestri holat funksiyasi (`_t2_bitim_holat_v1`) `t2_yb_bron` uchun tarmoqqa ega emas — bitim kartasida qadamlar bo'sh ko'rinadi (qoldi).
+
+## Tizim narxi (20270220150000)
+
+`narx = eng kattasi(to'lanadigan tonna × km × 1 t·km narxi, oldingi masofa pog'onasi oxiri, eng kam reys narxi) + tanlangan qo'shimchalar`, keyin yaxlitlash. Hammasi QQS siz.
+
+| Qoida | Qanday |
+|---|---|
+| Yuk turi | Material nomidan serverda (`_t2_yb_yuk_sinfi`): sochma, beton, sement/qop, metall, g'isht/blok, uzun, uskuna, boshqa. Odam almashtira oladi. Xavfli va muzlatilgan yuk narxlanmaydi. |
+| To'lanadigan tonna | Eng kattasi: og'irlik; hajm × 1 m³ og'irligi; mashina sig'imi × eng kam yuklanish %. Qiymat kiritilmagan bo'lsa qoida ishlamaydi. |
+| Masofa | Yo'l bo'yicha bo'lmasa (to'g'ri chiziq, bir nechta bekat) — «taxminiy» deb yoziladi. To'g'ri chiziqdan qisqa masofa qabul qilinmaydi. |
+| Stavka | Avval kompaniyaning oxirgi tarifi, unda shu tur bo'lmasa — platformaniki. Qoidalar (eng kam narx va h.k.) stavka olingan tarifniki. Hech qayerda yo'q — narx null va sababi. |
+| Qo'shimcha | Bo'sh qaytish, yuklash-tushirish, kutish: faqat tanlansa, alohida qatorda. Yashirin koeffitsiyent yo'q. |
+| Saqlash | E'londan oldin yukka kirish qiymatlari va tarif versiyasi bilan yoziladi; e'londan keyin o'zgarmaydi. Yuk ma'lumoti o'zgarsa qoralamadagi hisob bekor bo'ladi. |
+| Haydovchi | «Tizim narxidan N% past / baland» — **faqat platforma tarifi** bo'yicha: egasining o'z tarifi tizim narxi bo'lib ko'rinmaydi. |
+| Asos | Tarif ekranida taklif: smetadagi t·km qatorlari medianasi, tugagan reyslar medianasi (kompaniyaniki ≥5; umumiy ≥20 reys va ≥3 kompaniya). O'zi qo'llanmaydi, «Olish» bosiladi. |
+
+Buxgalteriya yozuvlari, token va komissiyaga ta'sir qilmaydi. Hali ulanmagan: `YukTahrir` shakli va Android'dagi alohida buyurtma ekrani.

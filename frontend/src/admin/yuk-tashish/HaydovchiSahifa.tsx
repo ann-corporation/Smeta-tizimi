@@ -24,6 +24,7 @@ import { YukTopish } from './YukTopish';
 import { Takliflarim, useTakliflarim } from './Takliflarim';
 import { yhOl } from '../../api/t2-yuk-hujjat';
 import { TaklifOynasi } from './TaklifOynasi';
+import { NarxBelgisi, useNarxBelgi } from './TizimNarxi';
 import { HolatQatori } from './HolatQatori';
 import { BahoSorovi, MeningBahom, useBaho } from './BahoSorovi';
 import { reytingSon } from '../../lib/yuk-tashish/baho';
@@ -296,6 +297,7 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
 }
 /** Navbat taklifi kartasi: yuk faqat shu haydovchiga, qolgan soniya ko'rinadi. Qabul — bitta operation_id (qayta bosish ikkinchi bron qilmaydi). */
 function NavbatKarta({ k, onTugadi, onYopildi }: { k: NavbatTaklif; onTugadi: Yangila; onYopildi: () => void }) {
+  const belgi = useNarxBelgi(String(k.yuk_id));
   const [band, setBand] = useState(false);
   const op = useRef(yangiOperationId());
   const javob = async (j: 'qabul' | 'rad') => {
@@ -305,7 +307,7 @@ function NavbatKarta({ k, onTugadi, onYopildi }: { k: NavbatTaklif; onTugadi: Ya
     if (!r.ok) { toast(xabar(r.code), 'danger'); onYopildi(); return; }
     if (j === 'qabul') { toast(t('Yuk sizniki. Yo‘lga chiqing.'), 'ok'); void onTugadi(); } else onYopildi();
   };
-  return <TaklifOynasi y={k} sarlavha={t('Sizga yuk taklifi')} izoh={t('Bu yuk hozir faqat sizga taklif qilingan.')} soniya={k.soniya_qoldi} jami={Math.max(60, k.soniya_qoldi)} band={band} onQabul={() => void javob('qabul')} onOtkaz={() => void javob('rad')} onTugadi={onYopildi} />;
+  return <TaklifOynasi y={k} belgi={<NarxBelgisi b={belgi.get(k.yuk_id)} narx={k.narx_taklif_qqs_siz} />} sarlavha={t('Sizga yuk taklifi')} izoh={t('Bu yuk hozir faqat sizga taklif qilingan.')} soniya={k.soniya_qoldi} jami={Math.max(60, k.soniya_qoldi)} band={band} onQabul={() => void javob('qabul')} onOtkaz={() => void javob('rad')} onTugadi={onYopildi} />;
 }
 /** Bitta tugma: liniyadaman / yo'q. Liniyada turganda yangi mos yuk ekranga o'zi chiqadi. */
 function LiniyaTugma({ onlayn, band, onBos }: { onlayn: boolean; band: boolean; onBos: () => void }) {

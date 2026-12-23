@@ -19,6 +19,7 @@ import { QidiruvJoyi } from './QidiruvJoyi';
 import { TAKLIF_MATN } from './Takliflarim';
 import { TaklifOynasi } from './TaklifOynasi';
 import { Reyting } from './BahoSorovi';
+import { NarxBelgisi, useNarxBelgi } from './TizimNarxi';
 import { vaqtMatni } from './vaqt-matni';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
@@ -77,6 +78,8 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
     return () => { tirik = false; };
   }, [idlar]);
 
+  const belgi = useNarxBelgi(idlar);
+
   const faolMashina = useMemo(() => mashinalar.filter((m) => m.holat === 'faol'), [mashinalar]);
   const tartib = useMemo(() => moslikBilanTartib(yuklar ?? [], (y) => yukMoslik({ ...y, a_lat: null, a_lng: null }, faolMashina, null, 0), (y) => y.joydan_km), [yuklar, faolMashina]);
   const korinadi = faqatTur ? tartib.filter((y) => y.moslik.tur !== 'boshqa') : tartib;
@@ -117,7 +120,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   return (
     <section className="flex flex-col gap-3" aria-label={t('Yuk topish')}>
       {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
-        ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
+        belgi={<NarxBelgisi b={belgi.get(yangiYuk.id)} narx={yangiYuk.narx_taklif_qqs_siz} />} ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
       {joy && <TileMap markaz={joy.p} zoom={radius === 150 ? 8 : 6} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={240} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
       <QidiruvJoyi joy={joy} onJoy={joyTanla} />
       {joy && (
@@ -151,6 +154,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
                 <MoslikBelgi m={y.moslik} />
                 {ega && <EgaQatori e={ega} />}
                 <p className="m-0 text-[18px]">{y.narx_taklif_qqs_siz != null ? <><b><FmtN val={y.narx_taklif_qqs_siz} /></b> <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}{qatiy ? '' : ` · ${t('kelishiladi')}`}</span></> : <span className="text-[14px] text-text-mute">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}
+                  <NarxBelgisi b={belgi.get(y.id)} narx={y.narx_taklif_qqs_siz} />
                   {TOLOV[y.tolov_shakli] && <span className="block text-[13px] text-text-mute">{t('To‘lov')}: {t(TOLOV[y.tolov_shakli])}</span>}</p>
                 {mening && <p className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-[14px]" role="status">{t(TAKLIF_MATN[mening.natija])}{mening.narx_qqs_siz != null && <>: <b><FmtN val={mening.narx_qqs_siz} /></b></>}</p>}
                 {!qatiy && <MoneyInput aria-label={t('Taklif narxi (QQS siz)')} placeholder={t('Sizning narxingiz, so‘m')} value={narx[y.id] ?? ''} onValueChange={(v) => setNarx({ ...narx, [y.id]: v })} className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" />}

@@ -1,6 +1,7 @@
 /**
  * Yuk egasi: «Mashina chaqirish» (yuk-taksi, docs/YUK_TAKSI.md) — bitta ekranda 3 qadam (nima · qayerdan→qayerga xaritada · qachon), narx darhol; e'lon faqat
  * TASDIQ oynasidan keyin (narx va uning sababi tasdiqdan oldin ko'rinadi). Foydalanuvchiga faqat narx va sabab — stavka/koeffitsiyent/formula ko'rsatilmaydi.
+ * Tizim narxi (server 20270220150000, TizimNarxi.tsx): t·km va yuk turiga ko'ra SERVERDA; o'shanda bir qatorli hisob ko'rsatiladi (egasi so'rovi). Funksiya yo'q bo'lsa — eski baho.
  * Narx rejimi: qat'iy narx (sukut, lib/yuk-tashish/qadam.ts SUKUT_NARX_REJIMI) yoki «taklif so'rash». Narx QQS siz; stavka kiritilmagan bo'lsa narxni o'zingiz belgilaysiz.
  * Zayavka/buyurtmadan to'ldirish: ?nom=&tonna=&a_nom=&b_nom=&a_lat=&a_lng=&b_lat=&b_lng=&buyurtma=&zayavka= ; koordinata kelmasa — shu nom bilan oldin tanlangan nuqta
  * (manzil xotirasi). Buyurtma/so'rovdan ochilsa serverdagi nuqtalar (buyurtma > obyekt; A — yetkazuvchi) bo'sh nuqtani to'ldiradi, manbasi yoziladi
@@ -40,6 +41,8 @@ import { MashinaRasm, YukRasm } from './MashinaRasm';
 import { RasmTanlov } from './RasmTanlov';
 import YukKuzatuv from './YukKuzatuv';
 import { BahoSorovi, useBaho } from './BahoSorovi';
+import { TizimNarxi, useTizimNarxi } from './TizimNarxi';
+import { narxYoz } from '../../api/t2-yuk-narx';
 
 const JoyOyna = lazy(() => import('../../components/logistika/JoyOyna'));
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
@@ -140,8 +143,10 @@ export default function YukChaqirish() {
   const baho = useMemo(() => tavsiyaNarx({ masofaKm: masofa?.km ?? null, tonna: Number(tonna.replace(',', '.')) || null, yukTuri, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), parametr: param }), [masofa, tonna, yukTuri, sanaDan, param]);
   const p2p = useMemo(() => narxP2Parametr(xom), [xom]);
   const p2 = useMemo(() => narxP2({ km: masofa?.km ?? null, sinf: sinf || 'orta' }, p2p), [masofa, sinf, p2p]);
-  const tanlangan = narxTanla(baho, p2, rejim === 'qat_iy' ? qatiy : '');
-  const taxmin = baho.qqsSiz ?? p2.qqsSiz;
+  const tn = useTizimNarxi(kompaniyaId, masofa ? { nom: nom.trim(), yuk_turi: yukTuri, mashina_sinf: sinf || undefined, km: masofa.km, km_manba: masofa.manba, tonna: sonOl(tonna), hajm_m3: sonOl(hajm) } : null);
+  const eski = narxTanla(baho, p2, rejim === 'qat_iy' ? qatiy : '');
+  const tanlangan = tn.faol && eski.manba !== 'qolda' ? { qqsSiz: tn.natija?.narx ?? null, manba: 'tizim' as const } : eski;
+  const taxmin = tn.faol ? tn.natija?.narx ?? null : baho.qqsSiz ?? p2.qqsSiz;
   const yakuniy = tanlangan.qqsSiz;
   const tonnaSon = Number(tonna.replace(',', '.')) || null;
   const sabablar = narxSabablari({ km: masofa?.km ?? null, kmTaxminiy: masofa?.manba === 'taxminiy', tonna: tonnaSon, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), sinfNom: MASHINA_SINF.find((x) => x.kod === sinf)?.nom ?? null });
@@ -171,6 +176,7 @@ export default function YukChaqirish() {
   /** 1-bosish: tekshiradi va tasdiq oynasini ochadi (narx + sabab). E'lon faqat «Tasdiqlash» bilan. */
   const chaqir = () => {
     if (!nom.trim() || !a.p || !b.p || !miqdorBor) { toast(t('Yuk nomi, tonna va ikkala manzilni kiriting.'), 'warn'); return; }
+    if (rejim === 'qat_iy' && yakuniy == null && tn.faol && !tn.natija) { toast(t('Narx hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && !(yakuniy && yakuniy > 0)) { toast(t('Narxni kiriting (QQS siz).'), 'warn'); return; }
     setTasdiq(true);
   };
@@ -193,6 +199,11 @@ export default function YukChaqirish() {
     if (qosh.length) {
       const w = await lgBekatSaqla(kompaniyaId, s.id, bekatlar.flatMap((x) => (x.p ? [{ nom: x.nom || t('Tushirish joyi'), lat: x.p.lat, lng: x.p.lng, ...(sonOl(x.tonna ?? '') ? { tonna: sonOl(x.tonna ?? '') as number } : {}), ...(x.obyekt_id ? { obyekt_id: x.obyekt_id } : {}) }] : [])));
       if (!w.ok) { setBand(false); toast(t(lgXato(w.code)), 'danger'); return; }
+    }
+    /* Narx hisobi yuk bilan birga saqlanadi (server o'zi hisoblaydi). Saqlanmasa ham yuk e'lon qilinadi: tasdiqlangan narx o'zgarmaydi. */
+    if (tn.natija) {
+      const w = await narxYoz(kompaniyaId, { yuk_id: s.id, km_manba: masofa?.manba, ...tn.tanlov });
+      if (!w.ok) toast(t('Narx hisobi yukka yozilmadi, yuk e‘lon qilinadi.'), 'warn');
     }
     if (vaqt && sanaDan) {
       const v = await lgKerakSaqla(kompaniyaId, s.id, `${sanaDan}T${vaqt}:00+05:00`);
@@ -277,11 +288,12 @@ export default function YukChaqirish() {
 
         <section className="rounded-xl border border-border p-3" aria-live="polite" aria-label={t('Narx')}>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[14px]">{tanlangan.manba === 'qolda' ? t('Sizning narxingiz') : tanlangan.manba === 'taxminiy' ? t('Taxminiy narx') : t('Narx')}</span>
+            <span className="text-[14px]">{tanlangan.manba === 'qolda' ? t('Sizning narxingiz') : tanlangan.manba === 'tizim' ? (tn.natija?.narx != null && tn.natija.taxminiy ? t('Tizim narxi, taxminiy') : t('Tizim narxi')) : tanlangan.manba === 'taxminiy' ? t('Taxminiy narx') : t('Narx')}</span>
             <b className="text-[20px]" data-testid="narx">{yakuniy != null ? <><FmtN val={yakuniy} /> <span className="text-[12px] font-normal text-text-mute">UZS · {t('QQS siz')}</span></> : '—'}</b>
           </div>
-          {sababMatn && <div className="text-[13px] text-text-mute">{t('Sabab')}: {sababMatn}</div>}
-          {yakuniy == null && <div className="text-[13px] text-text-mute">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
+          {tn.faol && <TizimNarxi h={tn} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
+          {!tn.faol && sababMatn && <div className="text-[13px] text-text-mute">{t('Sabab')}: {sababMatn}</div>}
+          {!tn.faol && yakuniy == null && <div className="text-[13px] text-text-mute">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
           {tanlangan.manba === 'taxminiy' && <div className="text-[12px] text-text-mute">{t('Bu taxminiy baho; yakuniy narxni o‘zingiz belgilaysiz.')}</div>}
           {rejim === 'qat_iy' && <MoneyInput aria-label={t('Narx (QQS siz)')} placeholder={taxmin == null ? t('Narx (QQS siz) — o‘zingiz belgilang') : t('Narxni o‘zgartirish (QQS siz)')} value={qatiy} onValueChange={(v) => { setQatiy(v); setTasdiq(false); }} className={`${maydon} mt-2`} />}
           {rejim === 'taklif' && <div className="text-[12px] text-text-mute">{t('Taklif so‘rashda narxni haydovchilar aytadi; siz tanlaysiz.')}</div>}

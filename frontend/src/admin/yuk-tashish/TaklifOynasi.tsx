@@ -13,9 +13,9 @@ import { vaqtMatni } from './vaqt-matni';
 const KATTA = 'min-h-[60px] w-full rounded-2xl px-4 text-[18px] font-semibold disabled:opacity-50';
 export type TaklifYuk = { nom: string; a_nom: string | null; b_nom: string | null; masofa_km: number | null; joydan_km: number | null; tonna: number | null; hajm_m3: number | null; narx_taklif_qqs_siz: number | null };
 
-export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, onQabul, onOtkaz, onTugadi }: {
+export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, belgi, onQabul, onOtkaz, onTugadi }: {
   y: TaklifYuk; sarlavha: string; izoh?: string; soniya: number; jami: number; band: boolean;
-  /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode;
+  /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode; /** Tizim narxiga nisbatan belgi. */ belgi?: React.ReactNode;
   onQabul: (narx: number | null) => void; onOtkaz: () => void; /** Vaqt tugadi. */ onTugadi: () => void;
 }) {
   const id = useId();
@@ -41,7 +41,7 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true"><div className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${Math.min(100, Math.max(0, (qoldi / Math.max(1, jami)) * 100))}%` }} /></div>
         <div className="flex flex-1 flex-col justify-center gap-5 sm:flex-none">
-          <p className="m-0 text-center text-[34px] font-bold leading-tight">{y.narx_taklif_qqs_siz != null ? <><FmtN val={y.narx_taklif_qqs_siz} /><span className="block text-[13px] font-normal text-text-mute">UZS · {t('QQS siz')}{narxKerak ? ` · ${t('kelishiladi')}` : ''}</span></> : <span className="text-[22px]">{t('Narxni siz aytasiz')}</span>}</p>
+          <p className="m-0 text-center text-[34px] font-bold leading-tight">{y.narx_taklif_qqs_siz != null ? <><FmtN val={y.narx_taklif_qqs_siz} /><span className="block text-[13px] font-normal text-text-mute">UZS · {t('QQS siz')}{narxKerak ? ` · ${t('kelishiladi')}` : ''}</span></> : <span className="text-[22px]">{t('Narxni siz aytasiz')}</span>}{belgi && <span className="block font-normal">{belgi}</span>}</p>
           <ol className="m-0 flex list-none flex-col gap-0 p-0">
             <li className="flex gap-3"><span className="flex flex-col items-center"><MapPin size={24} className="text-ok" aria-hidden="true" /><span className="w-0.5 flex-1 bg-border" aria-hidden="true" /></span>
               <span className="min-w-0 pb-4"><b className="block break-words text-[19px]">{y.a_nom ?? '—'}</b>{y.joydan_km != null && <span className="text-[14px] text-text-mute">{t('Yuklash joyigacha')}: {Math.round(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}</span>}</span></li>

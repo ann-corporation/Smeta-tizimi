@@ -54,7 +54,7 @@ Faqat ma'lum foydalanish usuli solishtirildi; nom, rasm va matn olinmagan.
 |---|---|---|
 | Qayerdan va qayerga: nom, xarita, saqlangan joylar | bor | `yt/YukChaqirish.tsx` |
 | Yuk va mashina turini rasm bilan tanlash | bor | `yt/RasmTanlov.tsx`, `yt/MashinaRasm.tsx`; haydovchining mashina tanlovida ham |
-| Buyurtmadan oldin narx | chala | Tarif kiritilgan bo'lsa hisoblanadi, bo'lmasa haydovchi taklif qiladi (7-savol) |
+| Buyurtmadan oldin narx | bor | Tizim o'zi hisoblaydi (t·km, yuk turi), `yt/TizimNarxi.tsx`; tarif kiritilmagan bo'lsa shuni aytadi (7-savol) |
 | «Mashina qidirilmoqda» holati | bor | Kuzatuv kartasi, holat qatori |
 | Haydovchi kartasi: ism, raqam, baho | bor | `yt/YukKuzatuv.tsx` |
 | Jonli yo'l va yetib kelish vaqti | chala | Haydovchining sahifasi ochiq paytdagina (9-savol) |
