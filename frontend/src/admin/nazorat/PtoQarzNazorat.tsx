@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { juftBelgila, useObyektNomlari, usePtoQarz, type PtoHujjat, type PtoHujjatTur, type PtoJuft, type PtoObyekt, type PtoQarz } from '../../api/t2-document-control';
+import { jamla } from '../../lib/pto-nazorat/shakl';
 import { obyektTaklif } from '../../lib/nazorat/obyekt-taklif';
 import { ObyektSinonimlar } from './ObyektSinonimlar';
 import { t } from '../../i18n/til';
@@ -28,12 +29,6 @@ type Son = (typeof USTUN)[number][0] | 'qisman' | 'avto';
 type Yangila = () => unknown;
 
 const son = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('ru-RU'));
-/** Sanoqlar yig‘indisi: birorta ham ma’lum qiymat bo‘lmasa null. */
-function jamla(q: readonly (PtoHujjat | undefined)[], k: Son): number | null {
-  let s: number | null = null;
-  for (const h of q) { const v = h?.[k]; if (v != null) s = (s ?? 0) + v; }
-  return s;
-}
 const hujjati = (o: PtoObyekt, tur: PtoHujjatTur) => o.hujjatlar?.find((h) => h.tur === tur);
 const havola = (tur: 'aosr' | 'fakt', obyektId: number) => `/admin/${tur}?obyekt=${obyektId}`;
 

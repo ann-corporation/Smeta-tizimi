@@ -11,6 +11,7 @@ import { taskListIntent } from './tasks';
 import { approvalsIntent } from './approvals';
 import { verifiedPriceCandidates } from './prices';
 import { firstReadTool, jarvisReadTools, readToolCall } from './read-tools';
+import { NAZORAT_NOMLARI } from '../../../src/lib/jarvis/nazorat/intent';
 import { jarvisToolCallSchema, jarvisToolNames, jarvisTools, parseJarvisToolCall } from '../../../src/lib/jarvis/tool-registry';
 import { AiGatewayError, type AiRequest } from '../ai';
 import { warehouseCall, warehouseTool, warehouseToolSchema, warehouseWriteIntent, type WarehouseTransport } from '../../../src/lib/jarvis/warehouse-command';
@@ -180,6 +181,11 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   const warehouseIntent = kid != null && jarvisHasPermission(men, kid, 'warehouse.write') && warehouseWriteIntent(savol);
   const writeIntent = f2Write || warehouseIntent;
   const norm = objectScope && so.studio == null && !writeIntent ? readToolCall('norm_reference', savol) : null;
+  const nazorat = reads && so.studio == null && !writeIntent && !navigatsiyaSorovi(savol) ? firstReadTool(NAZORAT_NOMLARI, savol) : null;
+  if (reads && nazorat) {
+    const answer = await reads.run(nazorat);
+    return { status: 200, body: { ok: true, kasb: ish, model: 'local', provider: 'local', ...answer } };
+  }
   const local = objectScope && so.studio == null && !writeIntent ? firstReadTool([
     'narx_dinamika', 'work_usage',
     ...(navigatsiyaSorovi(savol) ? [] : ['cumulative'] as const),
