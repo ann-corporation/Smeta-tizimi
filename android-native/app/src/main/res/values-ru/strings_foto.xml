@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Добавление фото, русский -->
+<resources>
+    <string name="foto_kamera_ruxsat">Нет доступа к камере. Разрешите его в настройках телефона или выберите снимок из галереи.</string>
+    <string name="foto_kamera_yoq">Камера не открылась. Выберите снимок из галереи.</string>
+    <string name="web_upload_ilova_yoq">На телефоне нет приложения для выбора файлов.</string>
+    <string name="skan_foto">Добавить фото к объекту</string>
+</resources>

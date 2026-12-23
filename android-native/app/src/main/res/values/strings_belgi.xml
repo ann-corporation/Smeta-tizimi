@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ulashilgan fayl izohi: tizimdan tashqariga chiqadigan narsadagi yagona QURAI belgisi (docs/CHIQUVCHI_BELGI.md). -->
+    <string name="ulash_belgi">QURAI — qurilishni boshqarish tizimi · %1$s</string>
+</resources>

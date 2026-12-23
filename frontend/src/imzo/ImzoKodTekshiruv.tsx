@@ -14,6 +14,7 @@ import { ImzoQatorlari } from '../components/imzo/ImzoUi';
 import { hujjatMazmunXeshi } from '../lib/imzo/mazmun';
 import { sanaMatni } from '../lib/imzo/qr-varaq';
 import { yoliOl } from '../api/t2-qr-holat';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { DalilKartasi } from './QrDalilKartasi';
 import { AmalKartasi, TomonKartasi, XulosaKartasi } from './QrHolatKartasi';
 
@@ -52,7 +53,7 @@ export default function ImzoKodTekshiruv() {
   const q = useQuery({ queryKey: ['tekshir-kod', kod], enabled: !!kod, retry: false, queryFn: () => kodTekshir(kod as string) });
   const [fayl, setFayl] = useState<{ nom: string; mos: boolean } | null>(null);
 
-  if (!xom) return <Qobiq><KodShakli /></Qobiq>;
+  if (!xom) return <Qobiq><KodShakli /><QuraiBelgisi manba="tekshiruv" /></Qobiq>;
   if (!kod || (q.data && !q.data.ok && q.data.status === 404)) {
     return (
       <Qobiq>
@@ -61,6 +62,7 @@ export default function ImzoKodTekshiruv() {
           <p className="m-0 text-[13px]">{t('Bu kod bo‘yicha imzo topilmadi. Kodni tekshirib, qayta kiriting.')}</p>
         </Karta>
         <KodShakli />
+        <QuraiBelgisi manba="tekshiruv" />
       </Qobiq>
     );
   }
@@ -108,6 +110,7 @@ export default function ImzoKodTekshiruv() {
         <input type="file" accept=".xlsx,.xlsm,.pdf" aria-label={t('Faylni tanlang')} onChange={(e) => { const f = e.target.files?.[0]; if (f) void tekshir(f); }} />
         {fayl && <p role="status" className="m-0 text-[13px] font-semibold flex items-center gap-1" style={{ color: fayl.mos ? 'var(--ok, #1a7f37)' : 'var(--danger, #cf222e)' }}><FileCheck2 size={16} aria-hidden="true" /> {fayl.mos ? t('Mos: fayl mazmuni imzolangan/chiqarilgan hujjatga teng.') : t('Mos emas: fayl mazmuni boshqacha.')}</p>}
       </Karta>
+      <QuraiBelgisi manba="tekshiruv" banner />
     </Qobiq>
   );
 }

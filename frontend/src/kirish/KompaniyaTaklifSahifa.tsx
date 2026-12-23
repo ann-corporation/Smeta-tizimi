@@ -11,6 +11,7 @@ import { ishJoylarim, type IshJoyiKarta } from '../api/t2-ish-joyi';
 import { taklifKorish, taklifQabul, type TaklifKoruv } from '../api/t2-kompaniya-taklif';
 import { joriyIshJoyiQoy } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 import { taklifRolNomi } from '../admin/components/taklif-rollari';
 import { TaklifDoirasi } from './TaklifDoirasi';
 
@@ -70,7 +71,7 @@ export default function KompaniyaTaklifSahifa() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+    <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-4">
       <div className="karta w-full max-w-md space-y-3 p-6">
         <Building2 className="mx-auto text-accent" size={28} />
         <h1 className="text-center text-lg font-semibold text-text">{t('Kompaniyangizni platformaga ulang')}</h1>
@@ -103,6 +104,7 @@ export default function KompaniyaTaklifSahifa() {
         </>}
         {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}
       </div>
+      <QuraiBelgisi manba="taklif" />
     </div>
   );
 }

@@ -6,7 +6,7 @@
     <string name="skan_qr">Проверить QR</string>
     <string name="skan_qr_title">QR-код документа</string>
     <string name="skan_qr_hint">Наведите камеру на QR-код QURAI на документе.</string>
-    <string name="skan_kamera">Обычной камерой</string>
+    <string name="skan_kamera">Снять документ обычной камерой</string>
     <string name="skan_tray">Сканы (на потом)</string>
     <string name="skan_tray_bosh">Сохранённых сканов нет</string>
     <string name="skan_hujjat">Документ</string>
@@ -33,7 +33,7 @@
     <string name="skan_yuborish">Отправить</string>
     <string name="skan_bekor">Отмена</string>
     <string name="skan_navbatda">Поставлено в очередь, отправится при появлении связи</string>
-    <string name="skan_xato">Не удалось подготовить скан</string>
+    <string name="skan_xato">Снимок не открылся, скан не сохранён. Снимите ещё раз.</string>
     <string name="skan_navbat">Статус отправки</string>
     <string name="skan_bet_qosh">Добавить страницу</string>
     <string name="skan_tahrir">Обрезать</string>

@@ -12,6 +12,7 @@ import { mehmonTopshirishApi } from '../api/t2-uk-topshirish';
 import { eshikKarta, eshikKartaAmal, eshikKir, eshikOl, sessiyaOl, sessiyaSaqla, sessiyaTozala } from '../api/t2-bitim-eshik';
 import { ROL_NOMI, TUR_NOMI, fragmentSessiya, type EshikKorinish } from '../lib/bitim/bitim';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 
 const BREND = 'QURAI';
 
@@ -84,6 +85,7 @@ export default function BitimEshik() {
           {xato && <div role="alert">{xato}</div>}
           <button type="submit" className="fz-btn fz-btn--primary" disabled={ism.trim().length < 2}>{t('Suhbatga kirish')}</button>
         </form>
+        <QuraiBelgisi manba="taklif" />
       </div>
     );
   }
@@ -111,6 +113,7 @@ export default function BitimEshik() {
             <Link to="/">{t('Tizimga kiring')}</Link>{' '}{t('va «Bitimlar» sahifasida bu suhbatni kompaniyangizga bog‘lang.')}
           </small>
         </footer>
+        <QuraiBelgisi manba="taklif" />
       </main>
     </div>
   );

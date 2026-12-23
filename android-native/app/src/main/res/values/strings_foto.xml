@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto qo'shish, Uzbek (Latin) -->
+<resources>
+    <string name="foto_kamera_ruxsat">Kameraga ruxsat berilmagan. Telefon sozlamalarida ruxsat bering yoki rasmni galereyadan tanlang.</string>
+    <string name="foto_kamera_yoq">Kamera ochilmadi. Rasmni galereyadan tanlang.</string>
+    <string name="web_upload_ilova_yoq">Telefonda fayl tanlaydigan dastur topilmadi.</string>
+    <string name="skan_foto">Obyektga foto qo\'shish</string>
+</resources>

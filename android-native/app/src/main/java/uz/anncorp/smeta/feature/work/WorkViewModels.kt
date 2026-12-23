@@ -304,6 +304,10 @@ data class DraftUi(
     /** Photos attached to this fact (one flow: fact + photo evidence + note), and the note they carry. */
     val photos: Int = 0,
     val note: String = "",
+    /** A picked photo is still being prepared: «Saqlash» waits for it, otherwise the fact would leave without its photo. */
+    val photoBusy: Boolean = false,
+    /** The last picked photo could not be opened; it is not attached and the screen says so. */
+    val photoFailed: Boolean = false,
 ) {
     val exceeding get() = lines.count { it.exceeds }
     val belowZero get() = lines.count { it.goesBelowZero }
@@ -319,16 +323,26 @@ class DraftViewModel @Inject constructor(
     private val saving = MutableStateFlow<String?>(null)
     private val attached = MutableStateFlow<List<uz.anncorp.smeta.core.media.ProcessedPhoto>>(emptyList())
     private val noteFlow = MutableStateFlow("")
+    /** Photos in preparation to «the last one failed». */
+    private val photoWork = MutableStateFlow(0 to false)
 
     val state: StateFlow<DraftUi> = combine(fakt.drafts(id), objects.observeOne(id), date, saving, ctx.current) { d, o, dt, s, w ->
         DraftUi(o?.nom.orEmpty(), d, dt, savedId = s, role = w?.rol.orEmpty())
     }.combine(attached) { ui, p -> ui.copy(photos = p.size) }
         .combine(noteFlow) { ui, n -> ui.copy(note = n) }
+        .combine(photoWork) { ui, w -> ui.copy(photoBusy = w.first > 0, photoFailed = w.second) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DraftUi())
 
     fun setDate(d: LocalDate) { date.value = d }
     fun setNote(s: String) { noteFlow.value = s.take(500) }
-    fun addPhoto(uri: android.net.Uri) { viewModelScope.launch { runCatching { processor.process(uri) }.getOrNull()?.let { p -> attached.update { it + p } } } }
+    fun addPhoto(uri: android.net.Uri) {
+        photoWork.update { (n, _) -> n + 1 to false }
+        viewModelScope.launch {
+            val p = runCatching { processor.process(uri) }.getOrNull()
+            if (p != null) attached.update { it + p }
+            photoWork.update { (n, xato) -> n - 1 to (xato || p == null) }
+        }
+    }
     fun clearPhotos() { attached.value = emptyList() }
     fun updateLine(row: DraftEntity, hajm: Double) { viewModelScope.launch { fakt.addToDraftFromEntity(row, hajm) } }
     fun remove(qatorId: Long) { viewModelScope.launch { fakt.removeFromDraft(id, qatorId) } }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.data.safeFileName
 import java.io.File
 import java.util.UUID
@@ -23,6 +24,9 @@ import java.util.UUID
 object DocFiles {
     private const val SHARED = "shared"
     private const val VIEW = "view"
+
+    /** Faqat manba turi: hujjat, kompaniya yoki shaxs haqida hech narsa yo'q. Veb bilan bir xil (frontend/src/lib/brend-belgi.ts). */
+    private const val BELGI_HAVOLA = "https://qurai.uz/?ref=belgi-ulashish"
 
     private fun dir(context: Context, name: String) = File(context.cacheDir, name).apply { mkdirs() }
 
@@ -38,6 +42,8 @@ object DocFiles {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = mime.ifBlank { "application/octet-stream" }
             putExtra(Intent.EXTRA_STREAM, uriOf(context, stage(context, name, bytes)))
+            // Faylga yo'ldosh izoh; yuboruvchi uni ko'radi va o'chira oladi. Faylning o'zi o'zgarmaydi.
+            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.ulash_belgi, BELGI_HAVOLA))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))

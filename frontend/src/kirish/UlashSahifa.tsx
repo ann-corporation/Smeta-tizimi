@@ -9,6 +9,7 @@ import { Eye, Loader2 } from 'lucide-react';
 import { ishJoylarim, type IshJoyiKarta } from '../api/t2-ish-joyi';
 import { kodBilanQabul } from '../api/t2-tomon';
 import { t } from '../i18n/til';
+import { QuraiBelgisi } from '../components/brend/QuraiBelgisi';
 
 import { ULASH_KALIT as KALIT, kodniTozala as tozala, kutilayotganUlashKodi } from './kutilayotgan-kod';
 export { kutilayotganUlashKodi };
@@ -63,7 +64,7 @@ export default function UlashSahifa() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+    <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-4">
       <div className="karta w-full max-w-md space-y-3 p-6 text-center">
         <Eye className="mx-auto text-accent" size={28} />
         <h1 className="text-lg font-semibold text-text">{t('Sizga obyekt ulashildi')}</h1>
@@ -85,6 +86,7 @@ export default function UlashSahifa() {
         {holat === 'tayyor' && !joylar.length && <p className="text-sm text-warn">{t('Sizda boshqaruvchi bo‘lgan ish joyi yo‘q. Avval shaxsiy ish joyingizni oching.')}</p>}
         {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}
       </div>
+      <QuraiBelgisi manba="taklif" />
     </div>
   );
 }

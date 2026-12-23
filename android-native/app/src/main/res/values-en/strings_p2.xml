@@ -35,7 +35,7 @@
     <string name="p2_photo_gps_hint">Used only if the photo itself carries it. Off by default; the app never asks for location access.</string>
     <string name="p2_photo_queue">Add to queue</string>
     <string name="p2_photo_processing">Preparing the photo…</string>
-    <string name="p2_photo_failed">The photo could not be read. Try again.</string>
+    <string name="p2_photo_failed">This photo did not open and was not added. Take it again or choose another one.</string>
     <string name="p2_photo_info">%1$d × %2$d · %3$s</string>
     <string name="p2_photo_entry">Photo evidence</string>
     <string name="p2_photo_pick_title">Pick an estimate row</string>

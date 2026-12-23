@@ -17,6 +17,17 @@ import java.io.ByteArrayOutputStream
 class ProcessedPhoto(val jpeg: ByteArray, val width: Int, val height: Int, val sha256: String, val lat: Double?, val lng: Double?, val sana: java.time.LocalDate? = null)
 
 /**
+ * Width and height of an image without loading it; null = no file or not an image. With `inJustDecodeBounds` the decoder ALWAYS returns null
+ * and only fills the options, so its return value says nothing: reading that null as a failure refused every photo of the app (until 0.4.0).
+ */
+internal fun rasmOlchami(och: () -> java.io.InputStream?, dekod: (java.io.InputStream, BitmapFactory.Options) -> Any?): Pair<Int, Int>? {
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    val oqim = och() ?: return null
+    oqim.use { dekod(it, o) }
+    return if (o.outWidth > 0 && o.outHeight > 0) o.outWidth to o.outHeight else null
+}
+
+/**
  * Camera or gallery image -> upload-ready JPEG: orientation applied to the pixels, downscaled to <= 2 MP, quality 85,
  * all metadata dropped (re-encoding writes none, [JpegExif.strip] re-checks). The position stored in the SOURCE (if any) is only
  * reported in [ProcessedPhoto.lat]/[ProcessedPhoto.lng]; the caller attaches it ONLY after an explicit user toggle, and then as
@@ -27,10 +38,8 @@ class PhotoProcessor(private val context: Context) {
     /** [maxBytes]: upload ceiling of the target endpoint (default: the outbox photo cap; freight proof photos pass the 2 MiB cap of /api/yuk-dalil). */
     suspend fun process(uri: Uri, maxBytes: Int = uz.anncorp.smeta.core.data.PHOTO_MAX_UPLOAD_BYTES): ProcessedPhoto? = withContext(Dispatchers.IO) {
         val cr = context.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return@withContext null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-        val opts = BitmapFactory.Options().apply { inSampleSize = ImageMath.sampleSize(bounds.outWidth, bounds.outHeight) }
+        val (eni, boyi) = rasmOlchami({ cr.openInputStream(uri) }) { s, o -> BitmapFactory.decodeStream(s, null, o) } ?: return@withContext null
+        val opts = BitmapFactory.Options().apply { inSampleSize = ImageMath.sampleSize(eni, boyi) }
         val decoded = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return@withContext null
 
         var orientation = ExifInterface.ORIENTATION_NORMAL
