@@ -17,6 +17,7 @@ import { kirimYuklari, sanaIso } from '../../lib/hujjat-oqish/yozish';
 import { birlikLugat, lugatMosla, oyrenishYozuvi, type LugatSinonim, type Nomzod } from '../../lib/ombor-moslash/lugat';
 import type { OqilganHujjat, OqilganQator } from '../../lib/hujjat-oqish/turlar';
 import { oxirgiObyektOl } from '../../lib/xarid-avto';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 /**
  * «Hujjatdan to'ldirish»: ombor kirimi va xarid «Keldi» uchun YAGONA panel. Rasm/PDF -> AI (narx oldindan ko'rsatiladi, tasdiqdan keyin),
@@ -225,7 +226,7 @@ export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozil
       {!sana && rejim === 'kirim' && <p className="m-0 text-[12px] text-warn">{t('Hujjatda sana o‘qilmadi — bugungi sana yoziladi (o‘zgartirishingiz mumkin).')}</p>}
       {rejim === 'kirim' && <label className="text-[12px] text-text-dim">{t('Obyekt (ixtiyoriy)')}
         <select className={inp} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)} aria-label={t('Obyekt')}>
-          <option value="">{t('Obyektsiz')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>}
+          <option value="">{t('Obyektsiz')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} kompaniyaId={kompaniyaId} /></select></label>}
 
       {nazorat.hujjat.length > 0 && <ul className="m-0 list-none rounded-md border border-warn p-2 text-[12px] text-warn" data-testid="hujjat-farq">{nazorat.hujjat.map((f, i) => <li key={i}>⚠ {farqSatri(f)}</li>)}</ul>}
       {nazorat.tekshirilmadi.length > 0 && <p className="m-0 text-[12px] text-text-mute">{t('Hujjat jami to‘liq tekshirilmadi: hujjatda yoki qatorlarda summa yo‘q.')}</p>}

@@ -6,17 +6,27 @@
 export type KartaTuri = 'imzo' | 'tasdiq' | 'javob' | 'yuklash';
 export type KartaAmali = 'ochish' | 'tasdiqlash' | 'rad' | 'izoh' | 'javob' | 'qabul' | 'yuklash';
 
+/** Hujjat hozir kimda va men nima qila olaman (server: _t2_tomon_navbat_v1). Eski serverda yo'q. */
+export type Navbat = {
+  tomon?: 'yuboruvchi' | 'qabul' | 'vakil'; qadam: 'texnik' | 'yakuniy' | 'tuzatish' | 'tugadi' | 'aloqa_yopiq' | 'tolov';
+  amal: 'texnik' | 'yakuniy' | 'tuzat' | 'tolov' | null; mening_navbatim: boolean;
+  kutilmoqda_kompaniya_id?: number | null; kutilmoqda_nom?: string | null; nomidan_nom?: string | null;
+  texnik_qaror?: 'qabul' | 'tuzatish' | 'rad' | null; texnik_izoh?: string | null; resurs?: string; sana?: string | null;
+};
+
 export type Karta = {
   tur: KartaTuri; manba_jadval: string; manba_id: number; obyekt_id: number | null; sarlavha: string; kimdan: string | null;
   muddat: string | null; holat: 'yuborildi' | 'korildi'; amallar: KartaAmali[]; summa: number | null; yaratilgan: string;
   kechikkan: boolean; oqilmagan: boolean; bildirishnoma_idlar: number[];
+  obyekt_nom?: string | null; navbat?: Navbat | null;
 };
 
 /** Manba jadval -> mavjud oqim (karta tugmalari shu yerga olib boradi). */
-export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'>): string {
+export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { navbat?: Navbat | null }): string {
   const id = Number.isSafeInteger(k.manba_id) && k.manba_id > 0 ? k.manba_id : null;
   switch (k.manba_jadval) {
-    case 't2_tomon_taqdim': return id ? `/admin/taqdimlar?id=${id}` : '/admin/taqdimlar';
+    case 't2_tomon_taqdim': return id ? `/admin/taqdimlar?${k.navbat?.amal === 'tuzat' ? 'yonalish=yuborilgan&' : ''}id=${id}` : '/admin/taqdimlar';
+    case 't2_tomon_tolov': return '/admin/taqdimlar';
     case 't2_hujjat_zanjir': return id ? `/admin/hujjat-aylanish?zanjir=${id}` : '/admin/hujjat-aylanish';
     case 't2_xat': return id ? `/admin/hujjat-aylanish?xat=${id}` : '/admin/hujjat-aylanish';
     case 't2_tomon_murojaat': return id ? `/admin/murojaatlar?id=${id}` : '/admin/murojaatlar';

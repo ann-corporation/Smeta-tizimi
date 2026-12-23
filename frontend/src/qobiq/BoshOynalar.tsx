@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, Clock, HardHat, Inbox, MessageSquare, PenLine, Upload, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
+import { kartaXulosasi } from '../lib/kutilmoqda/navbat';
 import { kartaHavolasi, turSanoq, type Karta, type KartaTuri } from '../lib/kutilmoqda/kutilmoqda';
 import { useNavKontekst } from './useNavKontekst';
 import { useKutilmoqda } from './useKutilmoqda';
@@ -49,6 +50,7 @@ const TUR_NOMI: Record<KartaTuri, string> = { imzo: 'Imzo', tasdiq: 'Tasdiq', ja
 
 function KutilmoqdaKarta({ c, onOchish }: { c: Karta; onOchish: () => void }) {
   const Ikon = TUR_IKON[c.tur] ?? Inbox;
+  const x = kartaXulosasi(c);
   return (
     <li>
       <button type="button" onClick={onOchish} data-testid="kutilmoqda-karta"
@@ -59,6 +61,7 @@ function KutilmoqdaKarta({ c, onOchish }: { c: Karta; onOchish: () => void }) {
             {c.oqilmagan && <span className="h-2 w-2 flex-none rounded-full bg-accent" data-testid="yangi-belgi" aria-label={t('Yangi')} />}
             <span className="truncate text-[15px] font-semibold">{c.sarlavha}</span>
           </span>
+          {x && <span className="block text-[13px] text-text" data-testid="karta-xulosa">{t(x.matn, x.params)}</span>}
           <span className="block truncate text-[13px] text-text-dim">
             {t(TUR_NOMI[c.tur])}{c.kimdan ? ` · ${c.kimdan}` : ''}{c.muddat ? ` · ${t('Muddat: {sana}', { sana: c.muddat })}` : ''}
           </span>
