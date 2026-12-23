@@ -112,6 +112,7 @@ import { sbT2ZamenaAlmashtirishBelgila } from '../../api/t2-additional-replaceme
 import { KatNishon } from '../../umumiy/ui/KatNishon';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { ishMeter, keyingiF2Raqam, qoralamaKatTaqsimot, tekshiruvBandlari, tekshiruvSanoq, type TekshiruvBand } from '../../lib/f2-tayyorlash-korinish';
+import { F2NarxSignali } from '../../components/taminot-nazorat/F2NarxSignali';
 import { F2KatPanel, F2QoralamaSarlavha, F2TekshiruvPanel, IshMeter, MeterIzohi, NarxManbaChip } from '../../components/f2-tayyorlash/F2TayyorlashKorinish';
 import { avlodKalitlari, bolimTuguni, f2BolimIerarxiya, f2Uchastkalar, korinadiganTugunlar } from '../../lib/f2-bolim-daraxti';
 import type { Ustun } from '../../umumiy/jadval-filtr/ustunFiltr';
@@ -1359,6 +1360,7 @@ export function F2TayyorlashNative() {
           </section>
           <div className="order-first grid min-h-0 content-start gap-3 lg:col-span-2 lg:grid-cols-2 xl:order-none xl:col-span-1 xl:grid-cols-1 xl:overflow-auto">
             <F2TekshiruvPanel sabablar={sabablar} onSababAmal={sababAmali} bandlar={bandlar} onOtish={qatorgaOtish} amal={bandAmali} obyektId={obyektId} yangilaHref={(id) => `/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${id}`} />
+            {joriy?.id != null && <F2NarxSignali kompaniyaId={joriy.id} oy={oy} qatorlar={qatorlar} onOtish={qatorgaOtish} />}
             <F2KatPanel kat={katTaq} manba={jami.manba} />
             {olibList.length > 0 && <section className="fz-card p-3" data-testid="f2-olib-royxat" aria-label={t('Olib tashlangan qatorlar')}>
               <h3 className="mb-1 text-[13px] font-semibold text-text">{t('Olib tashlangan qatorlar')} ({olibList.length})</h3>

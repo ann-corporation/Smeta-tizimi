@@ -55,6 +55,7 @@ const WrapperMoliya = lazy(() => import('./test02/WrapperMoliya'));
 const WrapperLogistika = lazy(() => import('./test02/WrapperLogistika'));
 const TestSmetaBirlashgan = lazy(() => import('./test02/TestSmetaBirlashgan'));
 const Xarid         = lazy(() => import('./admin/sahifalar/Xarid'));
+const TaminotNazorat = lazy(() => import('./admin/sahifalar/TaminotNazorat'));
 const TenderSahifa  = lazy(() => import('./admin/tender/TenderSahifa'));
 const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa'));
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
@@ -246,6 +247,7 @@ export default function App() {
             {/* 2026-12-14: «Ta'minot va sklad» bandida ikki tab — Ta'minot va sklad (zayavkalar shu yerda; eski /admin/zayavka yo'naltiriladi) va Xarid navbati. */}
             <Route path="logistika" element={<WrapperLogistika />} />
             <Route path="xarid" element={<Xarid />} />
+            <Route path="taminot-nazorat" element={<TaminotNazorat />} />
           {/* BOSS PANEL P0 — canonical director dashboard (Supabase read model). */}
           <Route path="dashboard" element={
             <Suspense fallback={<SahifaYuklanmoqda />}>

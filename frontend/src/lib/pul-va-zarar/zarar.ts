@@ -28,7 +28,7 @@ export function koprik(o: ZararObyektXom): { hujjatsiz: number; ustama: number; 
   if (o.foyda.ustamali == null || !f || !k || f.ustamali == null || f.ustamasiz == null || o.f2?.ustamali == null) return null;
   const s = (n: string) => k[n] ?? 0, c = (n: string) => x[n] ?? 0;
   const smetaBoshqa = ayirma2(f.ustamasiz, yigindi2([s('chel'), s('mash'), s('mat'), s('ob'), s('subpudrat')])) as number;
-  const xar = '/admin/moliya?tab=foyda', omb = `/admin/logistika?obyekt=${o.obyekt_id}`;
+  const xar = '/admin/moliya?tab=foyda', omb = '/admin/taminot-nazorat';
   const narx = o.narx_tasiri, qimmat = narx.summa != null && narx.summa > 0;
   const tur = (id: SababId, qisqa: string, nom: string, smeta: number, haqiqiy: number, amal: string, yol: string, izoh: string | null = null): Sabab =>
     ({ id, qisqa, nom, smeta, haqiqiy, summa: ayirma2(haqiqiy, smeta) as number, amal, yol, izoh });
@@ -72,7 +72,7 @@ function obyektHisobla(o: ZararObyektXom): ObyektNatija {
     if (o.foyda.sabab === 'f2_yoq') { yetishmaydi = t('tasdiqlangan F-2 yo‘q'); amal = { nom: t('F-2 tayyorlash'), yol: `/admin/f2-tayyorlash?obyekt=${o.obyekt_id}` }; }
     else if (o.foyda.sabab === 'smeta_yoq') { yetishmaydi = t('smeta summasi yo‘q'); amal = { nom: t('Smetani ochish'), yol: `/admin/holat/${o.obyekt_id}` }; }
     else if (o.xarajat.yetishmaydi.length === 1 && o.xarajat.yetishmaydi[0] === 'МАТ' && narxsiz > 0) {
-      yetishmaydi = t('{n} ta material kirimining narxi kiritilmagan', { n: narxsiz }); amal = { nom: t('Narxini kiritish'), yol: `/admin/logistika?obyekt=${o.obyekt_id}` };
+      yetishmaydi = t('{n} ta material kirimining narxi kiritilmagan', { n: narxsiz }); amal = { nom: t('Narxini kiritish'), yol: '/admin/taminot-nazorat' };
     } else {
       const nomlar = o.xarajat.yetishmaydi.map((x) => KAT_NOM[x]?.() ?? x).join(', ');
       yetishmaydi = nomlar ? t('xarajati kiritilmagan: {nomlar}', { nomlar }) : t('xarajat to‘liq emas'); amal = { nom: t('Xarajat kiritish'), yol: '/admin/moliya?tab=foyda' };

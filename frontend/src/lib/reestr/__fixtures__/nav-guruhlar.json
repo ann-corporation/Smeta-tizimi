@@ -710,6 +710,19 @@
               "accounting.write"
             ],
             "modul": "module.erp"
+          },
+          {
+            "yol": "/admin/taminot-nazorat",
+            "ilova": "xarid",
+            "nom": "Ta‘minot nazorati",
+            "ruxsat": [
+              "control.company.read",
+              "project.write",
+              "object.write",
+              "procurement.approve",
+              "accounting.approve"
+            ],
+            "modul": "module.erp"
           }
         ]
       },

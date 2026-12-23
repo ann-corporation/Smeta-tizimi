@@ -67,7 +67,7 @@ describe('qaysi obyekt zararda', () => {
   });
   it('yetishmagan ma’lumot — noma’lum: nol ham, zarar ham emas; nima qilish aytiladi', () => {
     const c = zararHisobla(zararNamuna()).obyektlar[1];
-    expect(c.foyda).toBeNull(); expect(c.sabablar).toEqual([]); expect(c.xulosa).toContain('1 ta material kirimining narxi kiritilmagan'); expect(c.amal?.yol).toBe('/admin/logistika?obyekt=3');
+    expect(c.foyda).toBeNull(); expect(c.sabablar).toEqual([]); expect(c.xulosa).toContain('1 ta material kirimining narxi kiritilmagan'); expect(c.amal?.yol).toBe('/admin/taminot-nazorat');
     const o = obyektC(); o.xarajat.yetishmaydi = ['ЧЕЛ', 'МАШ'];
     expect(zararHisobla({ ...zararNamuna(), obyektlar: [o] }).bosh).toContain('hisoblab bo‘lmaydi');
   });
