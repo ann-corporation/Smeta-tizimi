@@ -1,0 +1,7 @@
+{
+  "Har akt o‘z podvali bilan": { "ru": "Каждый акт со своим подвалом", "en": "Each act with its own markup footer" },
+  "har akt o‘z podvali bilan": { "ru": "каждый акт со своим подвалом", "en": "each act with its own markup footer" },
+  "Shartnoma summasidan oshyapti": { "ru": "Превышает сумму договора", "en": "Exceeds the contract sum" },
+  "Baribir yaratish": { "ru": "Всё равно создать", "en": "Create anyway" },
+  "Qurilish boshidan bajarilgan ish (QQS bilan) shartnoma summasidan {s} so‘mga ko‘p. Qo‘shimcha kelishuv kerak bo‘lishi mumkin. Davom etasizmi?": { "ru": "Выполнено с начала строительства (с НДС) больше суммы договора на {s} сум. Возможно, нужно дополнительное соглашение. Продолжить?", "en": "Work done since the start of construction (incl. VAT) exceeds the contract sum by {s} UZS. A supplementary agreement may be needed. Continue?" }
+}

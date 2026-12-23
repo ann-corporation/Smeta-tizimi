@@ -4,7 +4,7 @@
  * summalari + yadro `yigindi2`; jamilar — `bolimSummalari` (kalit 0 = butun obyekt).
  */
 import type { T2Qator } from '../../api/supabase';
-import { qidiruvKaliti } from '../../i18n/lotin-kirill';
+import { kodTeng, qidiruvKaliti } from '../../i18n/lotin-kirill';
 import { yigindi2 } from '../hisob-yadro';
 import { chiqarilganmi } from '../resurs-amal';
 import { bosKatKesim, katKesimgaQosh, type KatKesim } from '../ustamali-summa';
@@ -37,7 +37,7 @@ export type VaraqKirish = {
 export function varaqSatrlari(k: VaraqKirish): VSatr[] {
   const out: VSatr[] = [];
   const q = qidiruvKaliti(k.qidiruv.trim());
-  const mos = (x: JurnalQator) => qidiruvKaliti(`${x.kod ?? ''} ${x.nom}`).includes(q);
+  const mos = (x: JurnalQator) => kodTeng(x.kod, k.qidiruv) || qidiruvKaliti(`${x.kod ?? ''} ${x.nom}`).includes(q);
   const ishQidiruvMos = (ish: JurnalIsh) => !q || mos(ish) || ish.resurslar.some(mos) || ish.avtomatik.some(mos);
   const f = k.filtr;
   const ishMos = (ish: JurnalIsh) => ishQidiruvMos(ish) && (!f || f(ish) || ish.resurslar.some(f) || ish.avtomatik.some(f));
