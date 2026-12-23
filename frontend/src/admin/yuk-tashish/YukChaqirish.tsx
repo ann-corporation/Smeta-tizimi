@@ -17,6 +17,8 @@ import { toast } from '../../umumiy/ui/Toast';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
+import { ChevronRight, Plus, RotateCcw } from 'lucide-react';
+import { XaritaVaraq, YolChizigi } from '../../umumiy/ui/Yuza';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { yangiOperationId } from '../../api/supabase';
 import { ybSozlama, ybXato, ybYoz, ybYuklarim, type YukQator } from '../../api/t2-yuk-birjasi';
@@ -26,7 +28,6 @@ import { parametrlarServerdan, shoshilinchlik, SUKUT_PARAMETR, tavsiyaNarx, YUK_
 import { xaritaQamrov } from '../../lib/logistika/xarita';
 import YolPaneli from '../../components/logistika/YolPaneli';
 import { masofaMatni } from '../../lib/logistika/masofa';
-import { useGoogleXarita } from '../../lib/xarita/google';
 import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type Nuqta } from '../../lib/yuk-tashish/geo';
 import { lgBekatlar, lgBekatSaqla, lgKerakSaqla, lgXato } from '../../api/t2-logistika';
 import { qulayTartib, yolTaxmini } from '../../lib/logistika/tartib';
@@ -38,12 +39,15 @@ import { narxP2, narxP2Parametr } from '../../lib/yuk-tashish/narx-p2';
 import { MASHINA_SINF } from '../../lib/yuk-tashish/shipper';
 import { manzilEsla, manzilTop, narxSabablari, narxTanla, narxYetishmaydi, urlNuqta, type XotiraOmbori } from '../../lib/yuk-tashish/buyurtma';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
-import { YUK_TURI_NOM } from '../yuk-birjasi/yuk-ui';
+import { YUK_TURI_NOM, YukHolatBelgi } from '../yuk-birjasi/yuk-ui';
+import type { YukHolat } from '../../lib/yuk-birjasi/holat';
+import { MashinaRasm, YukRasm } from './MashinaRasm';
+import { RasmTanlov } from './RasmTanlov';
 import YukKuzatuv from './YukKuzatuv';
 import { BahoSorovi, useBaho } from './BahoSorovi';
 
 const JoyOyna = lazy(() => import('../../components/logistika/JoyOyna'));
-const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
+const maydon = 'dz-maydon';
 const bugunISO = () => bugunToshkent();
 type Nuq = { nom: string; p: Nuqta | null; obyekt_id?: number | null; tonna?: string; kalit?: string; manba?: 'havola' | 'xotira' | NuqtaManba };
 const MANBA_YORLIQ: Record<string, string> = { xotira: 'oldingi tanlovdan', havola: 'so‘rovdan', buyurtma: 'buyurtmadan', obyekt: 'obyekt manzilidan', yetkazuvchi: 'yetkazuvchi manzilidan' };
@@ -91,7 +95,7 @@ export default function YukChaqirish() {
   const [sanaDan, setSanaDan] = useState(bugunISO());
   const [rejim, setRejim] = useState<'qat_iy' | 'taklif'>(SUKUT_NARX_REJIMI);
   const [qatiy, setQatiy] = useState('');
-  const [masofa, setMasofa] = useState<{ km: number; daqiqa: number; manba: string } | null>(null);
+  const [masofa, setMasofa] = useState<{ km: number; daqiqa: number; manba: string; iz?: Array<[number, number]> } | null>(null);
   const [param, setParam] = useState<NarxParametr>(SUKUT_PARAMETR);
   const [xom, setXom] = useState<Record<string, unknown> | null>(null);
   const [band, setBand] = useState(false);
@@ -102,9 +106,8 @@ export default function YukChaqirish() {
   const bahoH = useBaho(kompaniyaId > 0);
   const buyurtmaId = Number(sp.get('buyurtma')) || undefined;
   const zayavkaId = Number(sp.get('zayavka')) || undefined;
-  const [iz, setIz] = useState<Array<[number, number]>>();
+  const [jonliIz, setJonliIz] = useState<Array<[number, number]>>();
   const [muqobil, setMuqobil] = useState<Array<Array<[number, number]>>>();
-  const google = useGoogleXarita() === 'tayyor';
   /** Obyekt id URL dan olinmaydi: server uni buyurtma yoki ta'minot so'rovidan (shu kompaniya doirasida) topadi. */
   const havola = useMemo(() => ({ ...(buyurtmaId ? { buyurtma_id: buyurtmaId } : {}), ...(zayavkaId ? { zayavka_id: zayavkaId } : {}) }), [buyurtmaId, zayavkaId]);
 
@@ -156,6 +159,10 @@ export default function YukChaqirish() {
 
   const belgilar: XaritaBelgi[] = [...(a.p ? [{ id: 'a', lat: a.p.lat, lng: a.p.lng, yorliq: 'A', rang: 'a' as const }] : []), ...(b.p ? [{ id: 'b', lat: b.p.lat, lng: b.p.lng, yorliq: 'B', rang: 'b' as const }] : []),
     ...qosh.flatMap((q, i) => (q.p ? [{ id: 'q' + i, lat: q.p.lat, lng: q.p.lng, yorliq: `${i + 2}. ${q.nom}`, rang: 'b' as const }] : []))];
+  /* Ko'p bekatda saqlanadigan masofa taxminiy — uning chizig'i yo'q; to'g'ri chiziq uzuq chiziladi. */
+  const yolIz = jonliIz ?? (qosh.length ? undefined : masofa?.iz);
+  const nuqtalar = [a.p, b.p, ...qosh.map((q) => q.p)].filter((p): p is Nuqta => !!p);
+  const togriIz = nuqtalar.length >= 2 ? nuqtalar.map((p): [number, number] => [p.lat, p.lng]) : undefined;
   /* Xaritada bosish: yozilgan nom saqlanadi; nom yo'q bo'lsa — tushunarli matn (koordinata emas). */
   const tanla = (p: Nuqta) => {
     const n = (x: Nuq): Nuq => ({ ...x, nom: x.nom.trim() || t('Xaritada belgilangan joy'), p, manba: undefined });
@@ -224,101 +231,98 @@ export default function YukChaqirish() {
   };
   if (!joriy) return <Sahifa sarlavha={t('Yuk chaqirish')}><p className="p-4 text-text-mute">{t('Yuk chaqirish uchun ish joyi kerak.')} <Link className="underline" to="/admin/ish-joylarim">{t('Ish joylarim')}</Link></p></Sahifa>;
   // Hamma nuqta ekranga sig'adi; hali joy tanlanmagan bo'lsa — O'zbekiston.
-  const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 220) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
+  const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 175) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
   return (
-    <Sahifa sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
-      <div className="mx-auto grid max-w-3xl gap-4 p-3">
+    <Sahifa keng xaritali sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
+      <XaritaVaraq mitti xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} iz={yolIz ?? togriIz} taxminiy={!yolIz} muqobil={muqobil} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />}>
         <BahoSorovi holat={bahoH.holat} yangila={bahoH.yangila} />
-        <section className="grid gap-2" aria-label={t('1. Nima')}>
-          <h2 className="text-[15px] font-semibold">{t('1. Nima tashiladi')}</h2>
+        <section className="dz-karta grid gap-3" aria-label={t('1. Nima')}>
+          <h2 className="dz-sarlavha">{t('1. Nima tashiladi')}</h2>
           <input className={maydon} aria-label={t('Yuk nomi')} placeholder={t('Yuk nomi (masalan, sement)')} value={nom} onChange={(e) => setNom(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <input className={maydon} aria-label={t('Og‘irlik, tonna')} placeholder={t('Og‘irlik, tonna')} inputMode="decimal" value={tonna} onChange={(e) => setTonna(e.target.value)} />
-            <select className={maydon} aria-label={t('Yuk turi')} value={yukTuri} onChange={(e) => setYukTuri(e.target.value as YukTuri)}>{YUK_TURLARI.map((x) => <option key={x} value={x}>{t(YUK_TURI_NOM[x] ?? x)}</option>)}</select>
+            <input className={maydon} aria-label={t('Hajm, m³')} placeholder={t('Hajm, m³ (ixtiyoriy)')} inputMode="decimal" value={hajm} onChange={(e) => setHajm(e.target.value)} />
           </div>
-          <input className={maydon} aria-label={t('Hajm, m³')} placeholder={t('Hajm, m³ (ixtiyoriy)')} inputMode="decimal" value={hajm} onChange={(e) => setHajm(e.target.value)} />
-          <select className={maydon} aria-label={t('Mashina turi')} value={sinf} onChange={(e) => setSinf(e.target.value)}><option value="">{t('Mashina turi (ixtiyoriy)')}</option>{MASHINA_SINF.map((x) => <option key={x.kod} value={x.kod}>{t(x.nom)}</option>)}</select>
+          <RasmTanlov yorliq={t('Yuk turi')} qiymat={yukTuri} onTanla={(v) => { if (v) setYukTuri(v); }} variantlar={YUK_TURLARI.map((x) => ({ kod: x, nom: t(YUK_TURI_NOM[x] ?? x), rasm: <YukRasm tur={x} /> }))} />
+          <RasmTanlov yorliq={t('Mashina turi (ixtiyoriy)')} qiymat={sinf} ixtiyoriy onTanla={(v) => setSinf(v ?? '')} variantlar={MASHINA_SINF.map((x) => ({ kod: x.kod, nom: t(x.nom), rasm: <MashinaRasm tur={x.kod} /> }))} />
         </section>
 
-        <section className="grid gap-2" aria-label={t('2. Qayerdan qayerga')}>
-          <h2 className="text-[15px] font-semibold">{t('2. Qayerdan → qayerga')}</h2>
-          <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerdan (A)')} qiymat={a} manba={a.manba ? MANBA_YORLIQ[a.manba] : undefined} onNom={nomO('a')} onTanla={joyO('a')} faol={qaysi === 'a'} onFaol={() => setQaysi('a')} />
-          <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerga (B)')} qiymat={b} manba={b.manba ? MANBA_YORLIQ[b.manba] : undefined} onNom={nomO('b')} onTanla={joyO('b')} faol={qaysi === 'b'} onFaol={() => setQaysi('b')} />
+        <section className="grid gap-3" aria-label={t('2. Qayerdan qayerga')}>
+          <h2 className="dz-sarlavha">{t('2. Qayerdan → qayerga')}</h2>
+          <div className="dz-manzil"><JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerdan (A)')} qiymat={a} manba={a.manba ? MANBA_YORLIQ[a.manba] : undefined} onNom={nomO('a')} onTanla={joyO('a')} faol={qaysi === 'a'} onFaol={() => setQaysi('a')} />
+          <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerga (B)')} qiymat={b} manba={b.manba ? MANBA_YORLIQ[b.manba] : undefined} onNom={nomO('b')} onTanla={joyO('b')} faol={qaysi === 'b'} onFaol={() => setQaysi('b')} /></div>
           {qosh.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-[14px] font-semibold">{t('Tushirish tartibi')}</h3>
-                <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" disabled={!a.p} onClick={() => bekatYoz(qulayTartib(a.p, bekatlar))}>{t('Qulay tartib')}</button></div>
+            <div className="dz-karta flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="dz-sarlavha">{t('Tushirish tartibi')}</h3>
+                <button type="button" className="dz-havola" disabled={!a.p} onClick={() => bekatYoz(qulayTartib(a.p, bekatlar))}>{t('Qulay tartib')}</button></div>
               <BekatTartib qatorlar={bekatlar.map((x, i) => ({ id: String(i), nom: x.nom || t('joy noma’lum'), x,
-                ost: <label className="mt-1 flex items-center gap-2 text-[12px] text-text-mute">{t('Shu yerda, tonna')}<input className="h-9 w-24 rounded border border-border bg-surface px-2 text-[14px] text-text" inputMode="decimal" value={x.tonna ?? ''} onChange={(e) => bekatYoz(bekatlar.map((q, j) => (j === i ? { ...q, tonna: e.target.value } : q)))} /></label> }))}
+                ost: <label className="mt-1 flex items-center gap-2 text-[12px] text-text-mute">{t('Shu yerda, tonna')}<input className="dz-maydon !h-11 !w-28" inputMode="decimal" value={x.tonna ?? ''} onChange={(e) => bekatYoz(bekatlar.map((q, j) => (j === i ? { ...q, tonna: e.target.value } : q)))} /></label> }))}
                 onTartib={(q) => bekatYoz(q.map((z) => z.x))} onOchir={(id) => bekatYoz(bekatlar.filter((_, i) => String(i) !== id))} />
             </div>
           )}
-          {b.p && <button type="button" disabled={band || bekatYoq != null || bekatlar.length >= 20} onClick={() => void bekatQosh()} className="fz-btn fz-btn--ghost min-h-[44px] self-start">+ {t('Yana tushirish joyi')}</button>}
-          {bekatYoq && <p className="m-0 text-[12px] text-text-mute">{t(bekatYoq)}</p>}
+          {b.p && <button type="button" disabled={band || bekatYoq != null || bekatlar.length >= 20} onClick={() => void bekatQosh()} className="dz-havola justify-self-start disabled:opacity-50"><Plus aria-hidden="true" />{t('Yana tushirish joyi')}</button>}
+          {bekatYoq && <p className="dz-izoh">{t(bekatYoq)}</p>}
           {qoshOyna && <Suspense fallback={null}><JoyOyna kompaniyaId={kompaniyaId} sarlavha={t('Yana tushirish joyi')} onYop={() => setQoshOyna(false)}
             onTanla={(j) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); setQosh((x) => [...x, { nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }]); setQoshOyna(false); }} /></Suspense>}
-          <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} iz={iz} muqobil={muqobil} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={google ? 320 : 240} />
-          {a.p && bekatlar.every((x) => x.p) && <YolPaneli nuqtalar={[a.p, ...bekatlar.map((x) => x.p as Nuqta)]} onIz={(i, m) => { setIz(i); setMuqobil(m); }} />}
+          {a.p && bekatlar.every((x) => x.p) && <YolPaneli nuqtalar={[a.p, ...bekatlar.map((x) => x.p as Nuqta)]} onIz={(i, m) => { setJonliIz(i); setMuqobil(m); }} />}
           {obyektNuqtaYoq && b.p && (
-            <label className="flex min-h-[44px] items-center gap-2 text-[13px]">
+            <label className="flex min-h-[44px] items-center gap-3 text-[14px] leading-5 [&_input]:h-5 [&_input]:w-5">
               <input type="checkbox" checked={obyektgaSaqla} onChange={(e) => setObyektgaSaqla(e.target.checked)} />
               {t('B nuqtani obyekt manzili sifatida saqlash (keyingi safar o‘zi to‘ladi)')}
             </label>
           )}
-          <span className="text-[12px] text-text-mute">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}</span>
-          {masofa && masofaMatni(masofa.km, 'yol') && <span className="text-[13px]">{t('Narx hisobidagi masofa')}: <b>{masofaMatni(masofa.km, 'yol')}</b>{masofa.manba === 'taxminiy' ? ' (' + t('taxminiy') + ')' : ''}</span>}
+          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy') + ')' : ''}` : ''}</span>
         </section>
 
-        <section className="grid gap-2" aria-label={t('3. Qachon')}>
-          <h2 className="text-[15px] font-semibold">{t('3. Qachon')}</h2>
+        <section className="dz-karta grid gap-3" aria-label={t('3. Qachon')}>
+          <h2 className="dz-sarlavha">{t('3. Qachon')}</h2>
           <div className="grid grid-cols-2 gap-2">
-            <input type="date" className={maydon} aria-label={t('Sana')} min={bugunISO()} value={sanaDan} onChange={(e) => setSanaDan(e.target.value)} />
-            <label className="flex items-center gap-2 text-[13px]"><span className="shrink-0">{t('Soat nechagacha')}</span><input type="time" className={maydon} value={vaqt} onChange={(e) => setVaqt(e.target.value)} /></label>
+            <label className="dz-yorliq">{t('Sana')}<input type="date" className={maydon} aria-label={t('Sana')} min={bugunISO()} value={sanaDan} onChange={(e) => setSanaDan(e.target.value)} /></label>
+            <label className="dz-yorliq"><span>{t('Soat nechagacha')}</span><input type="time" className={maydon} value={vaqt} onChange={(e) => setVaqt(e.target.value)} /></label>
           </div>
-          <select className={maydon} aria-label={t('Narx rejimi')} value={rejim} onChange={(e) => setRejim(e.target.value as 'qat_iy' | 'taklif')}>
+        </section>
+
+        <section className="dz-karta grid gap-2" aria-live="polite" aria-label={t('Narx')}>
+          <div className="flex items-end justify-between gap-3">
+            <span className="dz-sarlavha">{tanlangan.manba === 'qolda' ? t('Sizning narxingiz') : tanlangan.manba === 'taxminiy' ? t('Taxminiy narx') : t('Narx')}</span>
+            <b className="dz-narx dz-narx--kichik text-right" data-testid="narx">{yakuniy != null ? <><FmtN val={yakuniy} /> <span className="dz-narx__birlik">UZS · {t('QQS siz')}</span></> : '—'}</b>
+          </div>
+          {sababMatn && <div className="dz-izoh">{t('Sabab')}: {sababMatn}</div>}
+          {yakuniy == null && <div className="dz-izoh">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
+          {tanlangan.manba === 'taxminiy' && <div className="dz-izoh">{t('Bu taxminiy baho; yakuniy narxni o‘zingiz belgilaysiz.')}</div>}
+          <select className={`${maydon} mt-1`} aria-label={t('Narx rejimi')} value={rejim} onChange={(e) => setRejim(e.target.value as 'qat_iy' | 'taklif')}>
             <option value="qat_iy">{t('Qat‘iy narx — birinchi qabul qilgan haydovchi')}</option>
             <option value="taklif">{t('Taklif so‘rash — haydovchilar narx aytadi')}</option>
           </select>
+          {rejim === 'qat_iy' && <MoneyInput aria-label={t('Narx (QQS siz)')} placeholder={taxmin == null ? t('Narx (QQS siz) — o‘zingiz belgilang') : t('Narxni o‘zgartirish (QQS siz)')} value={qatiy} onValueChange={(v) => { setQatiy(v); setTasdiq(false); }} className={maydon} />}
+          {rejim === 'taklif' && <div className="dz-izoh">{t('Taklif so‘rashda narxni haydovchilar aytadi; siz tanlaysiz.')}</div>}
+          <p className="dz-izoh">{t('To‘lov platformada ushlanmaydi: to‘lov holati tomonlar o‘rtasida belgilanadi.')}</p>
         </section>
-
-        <section className="rounded-xl border border-border p-3" aria-live="polite" aria-label={t('Narx')}>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[14px]">{tanlangan.manba === 'qolda' ? t('Sizning narxingiz') : tanlangan.manba === 'taxminiy' ? t('Taxminiy narx') : t('Narx')}</span>
-            <b className="text-[20px]" data-testid="narx">{yakuniy != null ? <><FmtN val={yakuniy} /> <span className="text-[12px] font-normal text-text-mute">UZS · {t('QQS siz')}</span></> : '—'}</b>
-          </div>
-          {sababMatn && <div className="text-[13px] text-text-mute">{t('Sabab')}: {sababMatn}</div>}
-          {yakuniy == null && <div className="text-[13px] text-text-mute">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
-          {tanlangan.manba === 'taxminiy' && <div className="text-[12px] text-text-mute">{t('Bu taxminiy baho; yakuniy narxni o‘zingiz belgilaysiz.')}</div>}
-          {rejim === 'qat_iy' && <MoneyInput aria-label={t('Narx (QQS siz)')} placeholder={taxmin == null ? t('Narx (QQS siz) — o‘zingiz belgilang') : t('Narxni o‘zgartirish (QQS siz)')} value={qatiy} onValueChange={(v) => { setQatiy(v); setTasdiq(false); }} className={`${maydon} mt-2`} />}
-          {rejim === 'taklif' && <div className="text-[12px] text-text-mute">{t('Taklif so‘rashda narxni haydovchilar aytadi; siz tanlaysiz.')}</div>}
-          <p className="mt-2 text-[11px] text-text-mute">{t('To‘lov platformada ushlanmaydi: to‘lov holati tomonlar o‘rtasida belgilanadi.')}</p>
-        </section>
-        {!tasdiq && <button type="button" disabled={band} onClick={chaqir} className="min-h-[52px] rounded-xl bg-blue-600 px-4 text-[16px] font-semibold text-white disabled:opacity-50">{t('Mashina chaqirish')}</button>}
+        {!tasdiq && <div className="dz-pastki"><button type="button" disabled={band} onClick={chaqir} className="dz-btn dz-btn--keng dz-btn--katta dz-btn--asosiy">{t('Mashina chaqirish')}</button></div>}
         {tasdiq && (
-          <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="grid gap-2 rounded-xl border-2 border-blue-600 p-3">
-            <h2 className="text-[15px] font-semibold">{t('Buyurtmani tasdiqlang')}</h2>
-            <div className="text-[14px]">{nom.trim()}{tonnaSon ? ` · ${tonnaSon} ${t('t')}` : ''}{hajmSon != null ? ` · ${hajmSon} ${t('m³')}` : ''}</div>
-            <div className="text-[14px]">{a.nom || '—'} → {bekatlar.map((x) => x.nom || '—').join(' → ')}</div>
-            <div className="text-[14px]">{t('Sana')}: {sanaDan || '—'}{vaqt ? ` · ${t('soat {n} gacha', { n: vaqt })}` : ''}</div>
-            <div className="text-[16px]">{rejim === 'qat_iy'
-              ? <>{t('Narx')}: <b data-testid="tasdiq-narx">{yakuniy != null ? <FmtN val={yakuniy} /> : '—'}</b> UZS · {t('QQS siz')}</>
-              : t('Narxni haydovchilar taklif qiladi')}</div>
-            {sababMatn && <div className="text-[12px] text-text-mute">{t('Sabab')}: {sababMatn}</div>}
+          <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="dz-pastki dz-pastki--panel dz-chiq !gap-4 !p-5">
+            <h2 className="dz-sarlavha">{t('Buyurtmani tasdiqlang')}</h2>
+            <div className="text-[16px] leading-6">{rejim === 'qat_iy'
+              ? <><span className="sr-only">{t('Narx')}: </span><b className="dz-narx" data-testid="tasdiq-narx">{yakuniy != null ? <FmtN val={yakuniy} /> : '—'}</b> <span className="dz-izoh">UZS · {t('QQS siz')}</span></>
+              : <b className="dz-sarlavha">{t('Narxni haydovchilar taklif qiladi')}</b>}</div>
+            <YolChizigi a={a.nom || '—'} b={bekatlar.map((x) => x.nom || '—').join(' → ')} />
+            <div className="dz-matn">{nom.trim()}{tonnaSon ? ` · ${tonnaSon} ${t('t')}` : ''}{hajmSon != null ? ` · ${hajmSon} ${t('m³')}` : ''}<span className="dz-izoh block">{t('Sana')}: {sanaDan || '—'}{vaqt ? ` · ${t('soat {n} gacha', { n: vaqt })}` : ''}</span></div>
+            {sababMatn && <div className="dz-izoh">{t('Sabab')}: {sababMatn}</div>}
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setTasdiq(false)} className="min-h-[52px] rounded-xl border border-border px-4 text-[16px]">{t('O‘zgartirish')}</button>
-              <button type="button" autoFocus disabled={band || !tayyor} onClick={() => void elonQil()} className="min-h-[52px] rounded-xl bg-blue-600 px-4 text-[16px] font-semibold text-white disabled:opacity-50">{t('Tasdiqlash')}</button>
+              <button type="button" onClick={() => setTasdiq(false)} className="dz-btn !px-3">{t('O‘zgartirish')}</button>
+              <button type="button" autoFocus disabled={band || !tayyor} onClick={() => void elonQil()} className="dz-btn dz-btn--asosiy !px-3">{t('Tasdiqlash')}</button>
             </div>
           </section>
         )}
 
         {yuklarim.length > 0 && (
-          <section aria-label={t('Yuklarim')} className="grid gap-2">
-            <h2 className="text-[15px] font-semibold">{t('Yuklarim')}</h2>
-            {yuklarim.slice(0, 8).map((y) => <div key={y.id} className="flex items-stretch gap-2"><button type="button" onClick={() => setKuzat(y.id)} className={`flex min-h-[44px] min-w-0 flex-1 justify-between gap-2 rounded-lg border p-2 text-left text-[13px] ${kuzat === y.id ? 'border-blue-600' : 'border-border'}`}><span>{y.nom} · {y.a_nom ?? '—'} → {y.b_nom ?? '—'}</span><span>{y.holat}</span></button><button type="button" className="min-h-[44px] shrink-0 rounded-lg border border-border px-3 text-[13px]" onClick={() => takrorla(y)}>{t('Takrorlash')}</button></div>)}
+          <section aria-label={t('Yuklarim')} className="dz-karta">
+            <h2 className="dz-sarlavha mb-1">{t('Yuklarim')}</h2>
+            <ul className="dz-royxat">{yuklarim.slice(0, 8).map((y) => <li key={y.id} className="flex items-center gap-1"><button type="button" onClick={() => setKuzat(y.id)} className={`dz-qator flex-1 text-left ${kuzat === y.id ? 'text-accent' : ''}`}><span className="dz-qator__o"><b className="block break-words text-[15px] font-semibold leading-5">{y.nom}</b><span className="dz-izoh">{y.a_nom ?? '—'} → {y.b_nom ?? '—'}</span></span><YukHolatBelgi holat={y.holat as YukHolat} /><ChevronRight size={18} className="shrink-0 text-text-mute" aria-hidden="true" /></button><button type="button" className="dz-btn dz-btn--doira dz-btn--kichik" title={t('Takrorlash')} aria-label={t('Takrorlash')} onClick={() => takrorla(y)}><RotateCcw aria-hidden="true" /></button></li>)}</ul>
           </section>
         )}
         {kuzat != null && <YukKuzatuv kompaniyaId={kompaniyaId} yukId={kuzat} a={kuzatNuqta(yuklarim.find((y) => y.id === kuzat), 'a_lat', 'a_lng', elonNuqta?.id === kuzat ? elonNuqta.a : undefined)} b={kuzatNuqta(yuklarim.find((y) => y.id === kuzat), 'b_lat', 'b_lng', elonNuqta?.id === kuzat ? elonNuqta.b : undefined)} />}
-      </div>
+      </XaritaVaraq>
     </Sahifa>
   );
 }

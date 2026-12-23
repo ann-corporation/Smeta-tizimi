@@ -98,6 +98,16 @@ describe('birlashtir_email_kod — isbot shlyuzda, actor sessiyadan', () => {
     expect(calls(f, 't2_email_kod_dokaz_v1')).toHaveLength(oldin);
     expect(calls(f, 't2_hisob_birlashtir_v2')).toHaveLength(0);
   });
+  it('RAD_ETILDI → 409: faqat sabab kodi va kompaniya, son/rol/domen ketmaydi; cookie yo‘q (parol yo‘li ham)', async () => {
+    const RAD = { ok: false, code: 'RAD_ETILDI', rad: [{ kod: 'SINOV_BONUS', soni: 3, domen: 'pul' }, { kod: 'AZOLIK_IKKALASIDA', soni: 1, domen: 'platforma', kompaniya_id: 17, asosiy_rol: 'usta', ikkinchi_rol: 'boss' }] };
+    mockFetch({ t2_email_kod_dokaz_v1: { ok: true, foydalanuvchi_id: 42 }, t2_hisob_birlashtir_v2: RAD, t2_hisob_birlashtir_v1: RAD });
+    for (const b of [{ amal: 'birlashtir_email_kod', email: 'a@b.uz', kod: '123456', tasdiqlash_id: TID }, { amal: 'hisob_birlashtir', login: 'eski', parol: 'togri-parol-1' }]) {
+      const r = await post(b);
+      expect(r.status).toBe(409);
+      expect(r.headers.get('Set-Cookie')).toBeNull();
+      expect(await r.json()).toEqual({ ok: false, code: 'RAD_ETILDI', rad: [{ kod: 'SINOV_BONUS' }, { kod: 'AZOLIK_IKKALASIDA', kompaniya_id: 17 }] });
+    }
+  });
   it('SUPERADMIN_FARQI → 400, cookie yo‘q', async () => {
     mockFetch({ t2_email_kod_dokaz_v1: { ok: true, foydalanuvchi_id: 42 }, t2_hisob_birlashtir_v2: { ok: false, code: 'SUPERADMIN_FARQI' } });
     const r = await post({ amal: 'birlashtir_email_kod', email: 'a@b.uz', kod: '123456', tasdiqlash_id: TID });

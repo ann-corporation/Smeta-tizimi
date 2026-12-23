@@ -459,6 +459,7 @@ fun MainScreen(
                         }
                         "asboblar" -> AsboblarBolim(oxirgi, boshqa, ::openAsbob) { id -> openMod(id) }
                         "ai" -> jarvisPanel()
+                        "logistika" -> if (p == null) QLoading() else LogistikaBolim(sv.api, p.companyId, nazoratTil(), tick) { openSahifa("yuk-birjasi") }
                         "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
                         "men" -> MenBolim(
                             st("Men"), QobiqNav.menBolimlari(), menBolim, { menBolim = it },

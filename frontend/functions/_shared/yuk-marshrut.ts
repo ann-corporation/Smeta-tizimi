@@ -6,7 +6,9 @@
 import { osrmAdapter, taxminiyMarshrut, togriNuqta, type MarshrutManba, type Nuqta } from '../../src/lib/transport/geo';
 import { saqlanadiganManba, valhallaYol } from './saqlanadigan-masofa';
 
-export type MarshrutJavob = { km: number; daqiqa: number; manba: MarshrutManba; kesh: boolean };
+export type MarshrutJavob = { km: number; daqiqa: number; manba: MarshrutManba; kesh: boolean; /** Haqiqiy yo'l chizig'i (faqat manba 'yol'). */ iz?: Array<[number, number]> };
+/** Ekranga yetarli zichlik: ko'pi bilan ~300 nuqta, oxirgisi saqlanadi. */
+const siyrakla = (g: Array<[number, number]>) => { const q = Math.ceil(g.length / 300); return q <= 1 ? g : g.filter((_, i) => i % q === 0 || i === g.length - 1); };
 export const OSRM_SUKUT = 'https://router.project-osrm.org';
 /** O'zbekiston chegaraviy ramkasi (taxminiy to'rtburchak; aniq chegara tekshiruvi emas). */
 export const UZ_RAMKA = { latMin: 37.0, latMax: 45.7, lngMin: 55.9, lngMax: 73.2 } as const;
@@ -40,7 +42,7 @@ export async function marshrutHisobla(
     try {
       const r = manba.tur === 'valhalla' ? await valhallaYol(manba.url, [a, b], o.fetchFn ?? fetch, ctrl.signal)
         : await osrmAdapter(manba.url || OSRM_SUKUT, o.fetchFn ?? fetch)([a, b], ctrl.signal);
-      if (r) yol = { km: r.km, daqiqa: r.daqiqa, manba: r.manba };
+      if (r) yol = { km: r.km, daqiqa: r.daqiqa, manba: r.manba, ...(r.geometriya && r.geometriya.length >= 2 ? { iz: siyrakla(r.geometriya) } : {}) };
     } finally { clearTimeout(to); }
   } catch { /* taxminiyga o'tamiz */ }
   if (!yol) {

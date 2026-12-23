@@ -30,5 +30,8 @@
   "Nuqsonni bartaraf etish muddati oʻtdi": { "ru": "Срок устранения дефекта истёк", "en": "Defect fix deadline has passed" },
   "UK ga topshirish holati oʻzgardi": { "ru": "Статус передачи в УК изменён", "en": "Handover to MC status changed" },
   "Guvohnoma yoki tibbiy ko‘rik muddati yaqinlashmoqda": { "ru": "Истекает срок удостоверения или медосмотра", "en": "A certificate or medical check is about to expire" },
-  "Guvohnoma yoki tibbiy ko‘rik muddati tugadi": { "ru": "Срок удостоверения или медосмотра истёк", "en": "A certificate or medical check has expired" }
+  "Guvohnoma yoki tibbiy ko‘rik muddati tugadi": { "ru": "Срок удостоверения или медосмотра истёк", "en": "A certificate or medical check has expired" },
+  "Darvozadan xavf haqida xabar keldi": { "ru": "С проходной сообщили об опасности", "en": "The gate reported a hazard" },
+  "Darvozada propuski yo‘q material to‘xtatildi": { "ru": "На проходной остановлен материал без пропуска", "en": "Material without a pass was stopped at the gate" },
+  "Kutilgan yuk darvozaga keldi": { "ru": "Ожидаемый груз прибыл на проходную", "en": "The expected delivery has arrived at the gate" }
 }

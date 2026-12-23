@@ -115,7 +115,8 @@ export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozil
     if (!f) return;
     setXato(null);
     // Asl fayl har doim R2 ga (saqlash qo'riqchisi shartnomasi): xato foydalanuvchi ishini to'xtatmaydi.
-    void aslFaylSaqla(f, { kompaniyaId, obyektId: rejim === 'kirim' ? obyektId : xarid?.obyektId ?? null, turi: 'asl_boshqa' }).catch(() => undefined);
+    void aslFaylSaqla(f, { kompaniyaId, obyektId: rejim === 'kirim' ? obyektId : xarid?.obyektId ?? null, turi: 'asl_boshqa' })
+      .then((r) => { if (!r.ok) toast(t('Hujjatning asl surati saqlanmadi: {sabab}. Kirimni davom ettiraverishingiz mumkin.', { sabab: r.xato }), 'warn'); });
     faylXesh.current = `${f.name}:${f.size}:${f.lastModified}`;
     setFayl(f);
     if (jsonFaylMi(f)) {

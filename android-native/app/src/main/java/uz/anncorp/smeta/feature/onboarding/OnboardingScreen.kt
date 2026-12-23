@@ -59,7 +59,7 @@ private enum class Mode { CHOOSE, CREATE, JOIN }
 /**
  * Shown to an account that has no workplace yet (a fresh Google/Telegram/e-mail sign-up). Same choices as the website's
  * "Kompaniyangizni oching": open your own company (you become its head), join with an invite code, or carry on without one.
- * [onDriver] — a person with a truck needs none of that: it opens the site's driver page (vehicle, then loads) straight away.
+ * [onDriver] — a person with a truck needs none of that: it opens the vehicle form (then loads in the driver shell) straight away.
  */
 @Composable
 fun OnboardingScreen(busy: Boolean, error: OnboardError?, onCreate: (String, String) -> Unit, onJoin: (String) -> Unit, onSkip: () -> Unit, onClearError: () -> Unit, onInvites: (() -> Unit)? = null,

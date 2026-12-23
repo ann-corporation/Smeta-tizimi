@@ -17,6 +17,8 @@ import { hisobTili } from './telegram-holat';
 
 export type KanalEnv = TgEnv & MetaEnv & {
   TG_KANAL?: string; TG_GURUH?: string;
+  /** Kanalga chiqarishga haqli egasi hisob(lar)i: t2_foydalanuvchi id, vergul bilan (bo'sh bo'lsa MONITOR_EGASI_ID). Sozlanmagan bo'lsa — har superadmin. */
+  TG_EGASI_IDS?: string; MONITOR_EGASI_ID?: string;
   R2_CANONICAL?: { put(k: string, v: string): Promise<unknown>; get(k: string): Promise<{ json(): Promise<unknown> } | null> };
 };
 export type ChatAlias = 'kanal' | 'guruh';
@@ -32,6 +34,8 @@ export type Qoralama = {
   /** Ijtimoiy tarmoqlar (eski qoralamalarda yo'q = faqat telegram); natijalar — har tarmoq uchun (token/xom xatosiz). */
   tarmoqlar?: Tarmoq[]; natijalar?: Partial<Record<Tarmoq, TarmoqNatija>>;
   holat: 'kutilmoqda' | 'tahrir' | 'bajarilmoqda' | 'kutish' | 'chiqarildi' | 'bekor' | 'xato'; yaratildi: string; natija_xabar_id?: number;
+  /** Mazmun xeshi (tugma shunga bog'lanadi) va tahrir raqami. */
+  xesh?: string; rev?: number;
 };
 export const TARMOQLAR = ['telegram', 'facebook', 'instagram'] as const;
 export type Tarmoq = typeof TARMOQLAR[number];
@@ -66,6 +70,46 @@ const yangiId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((x) => 
 export async function superadminUid(env: KanalEnv, uid: number): Promise<boolean> {
   const r = await tgRpc<{ ok?: boolean; foydalanuvchi?: unknown }>(env, 't2_boshqaruv_umumiy_v1', { p_actor_id: uid });
   return !!r && typeof r === 'object' && !Array.isArray(r) && 'foydalanuvchi' in r && r.ok !== false;
+}
+
+/** Egasi ro'yxati sozlangan bo'lsa — faqat shu hisoblar (Telegram username emas, hisob id si). */
+export function egasiRoyxatida(env: KanalEnv, uid: number): boolean {
+  const xom = String(env.TG_EGASI_IDS || env.MONITOR_EGASI_ID || '').trim();
+  if (!xom) return true;
+  return xom.split(',').map((x) => Number(x.trim())).includes(uid);
+}
+
+/* ───────── kanal matni tekshiruvi (ko'rsatishdan OLDIN) ───────── */
+export const MAX_KANAL = 600;
+export const MANBA_TEGI = 'm=tg';
+const HAVOLA_TOPISH = /(?:https?:\/\/|www\.)\S+|[\w.+-]*@?\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:uz|com|ru|net|org|io|me|xyz|info|top|link)\b\S*/gi;
+/** null — yaroqli; aks holda egasiga aytiladigan sabab (o'zbek lotin kalit). Havola: faqat https qurai.uz + m=tg yoki botimizning o'zi; yo'lda id/token yo'q. */
+export function kanalMatnXatosi(env: KanalEnv, matn: string): string | null {
+  if (!matn.trim()) return 'Post matni bo‘sh yoki juda uzun.';
+  if (matn.length > MAX_KANAL) return 'Kanal posti 600 belgidan oshmasin.';
+  const sayt = new URL(saytUrl(env)).host;
+  for (const xom of matn.match(HAVOLA_TOPISH) ?? []) {
+    const h = xom.replace(/[).,!?:;»"']+$/, '');
+    if (h.toLowerCase() === `https://t.me/${botNomi(env)}`.toLowerCase()) continue;
+    let u: URL | null = null;
+    try { u = new URL(h); } catch { u = null; }
+    const yaroqli = !!u && u.protocol === 'https:' && (u.host === sayt || u.host === 'qurai.uz') && !u.username && !u.password && !u.hash
+      && /^\/(?:[a-z-]+\/?)*$/i.test(u.pathname) && u.search === '?' + MANBA_TEGI;
+    if (!yaroqli) return 'Havola faqat https://qurai.uz/...?m=tg ko‘rinishida bo‘lsin (boshqa sayt va parametr mumkin emas).';
+  }
+  return null;
+}
+/** Qoralama mazmunining qisqa xeshi: tugma va audit shunga bog'lanadi. */
+export async function qoralamaXeshi(q: Pick<Qoralama, 'chat_id' | 'matn' | 'rasm' | 'video' | 'xabar_id'>): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([q.chat_id, q.matn ?? '', q.rasm ?? '', q.video ?? '', q.xabar_id ?? 0])));
+  return [...new Uint8Array(d)].slice(0, 6).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+/** Bir martalik qulf (ikki marta bosish / parallel webhook): R2 «faqat yo'q bo'lsa yoz». alse — allaqachon band. */
+async function chiqarishQulfi(env: KanalEnv, q: Qoralama): Promise<boolean> {
+  try {
+    const r = await r2Yoz(env.R2_CANONICAL as never, `tg-kanal/qulf/${q.id}`, q.xesh ?? '', { onlyIf: { etagDoesNotMatch: '*' } });
+    return r !== null;
+  } catch { return false; }
 }
 
 /* ───────── rasm ───────── */
@@ -165,16 +209,29 @@ async function egasiChat(env: KanalEnv, egasi: number): Promise<EgasiChat | null
   // Til: egasining HISOB tili (Telegram language_code / ulash paytidagi til emas) — qoralama rus tilida kelmasin.
   return m?.ok && m.yuborish && Number.isSafeInteger(m.chat_id) ? { chat_id: m.chat_id as number, til: await hisobTili(env, egasi) } : null;
 }
+const cbData = (ish: string, q: Qoralama) => `kp:${ish}:${q.id}${q.xesh ? ':' + q.xesh : ''}`;
 const tugmalar = (q: Qoralama, til: TgTil) => ({ inline_keyboard: q.tur === 'post'
-  ? [[{ text: tgT('✅ Chiqarish', til), callback_data: `kp:y:${q.id}` }, { text: tgT('✏️ Tahrirlash', til), callback_data: `kp:e:${q.id}` }, { text: tgT('❌ Bekor', til), callback_data: `kp:n:${q.id}` }]]
-  : [[{ text: tgT('🗑 O‘chirish', til), callback_data: `kp:y:${q.id}` }, { text: tgT('❌ Bekor', til), callback_data: `kp:n:${q.id}` }]] });
+  ? [[{ text: tgT('✅ Chiqarish', til), callback_data: cbData('y', q) }, { text: tgT('✏️ Tahrirlash', til), callback_data: cbData('e', q) }, { text: tgT('❌ Kerak emas', til), callback_data: cbData('n', q) }]]
+  : [[{ text: tgT('🗑 O‘chirish', til), callback_data: cbData('y', q) }, { text: tgT('❌ Bekor', til), callback_data: cbData('n', q) }]] });
 const korinish = (q: Qoralama, til: TgTil) => q.tur === 'post'
   ? [tgT('Post qoralamasi — {chat}', til, { chat: q.chat_id }), tgT('Tarmoqlar: {list}', til, { list: (q.tarmoqlar ?? ['telegram']).join(', ') }),
     q.rasm ? tgT('Rasm: {url}', til, { url: q.rasm }) : '', q.video ? tgT('Video: {url}', til, { url: q.video }) : '', '', q.matn ?? '', '', tgT('Faqat «Chiqarish» bosilganda e’lon qilinadi.', til), BELGI + q.id].filter((x, i) => x !== '' || i === 4 || i > 5).join('\n')
   : [tgT('Postni o‘chirish — {chat}, xabar № {id}', til, { chat: q.chat_id, id: q.xabar_id ?? 0 }), '', tgT('Faqat «O‘chirish» bosilganda o‘chiriladi.', til), BELGI + q.id].join('\n');
 
 async function qoralamaYubor(env: KanalEnv, q: Qoralama, e: EgasiChat) {
+  // Faqat Telegramga chiqadigan post: ko'rsatuv AYNAN kanaldagi ko'rinish (o'sha usul va matn, QURAI belgisisiz), ostida tasdiq tugmalari.
+  if (q.tur === 'post' && (q.tarmoqlar ?? ['telegram']).join() === 'telegram') {
+    const post = postTugmalari(env, q) as { reply_markup?: { inline_keyboard: unknown[] } };
+    const reply_markup = { inline_keyboard: [...tugmalar(q, e.til).inline_keyboard, ...(post.reply_markup?.inline_keyboard ?? [])] };
+    return (await tgYubor(env, e.chat_id, q, { reply_markup })).ok;
+  }
   return xabarYubor(env, e.chat_id, korinish(q, e.til), { reply_markup: tugmalar(q, e.til) });
+}
+/** Ko'rsatuv va chiqarish BIR XIL chaqiruv — farq faqat chat va tugmalarda. */
+function tgYubor(env: KanalEnv, chatId: string | number, q: Qoralama, qoshimcha: Record<string, unknown>) {
+  return q.video ? tgApi<{ message_id?: number }>(env, 'sendVideo', { chat_id: chatId, video: q.video, caption: q.matn, ...qoshimcha })
+    : q.rasm ? tgApi<{ message_id?: number }>(env, 'sendPhoto', { chat_id: chatId, photo: q.rasm, caption: q.matn, ...qoshimcha })
+      : tgApi<{ message_id?: number }>(env, 'sendMessage', { chat_id: chatId, text: q.matn, disable_web_page_preview: false, ...qoshimcha });
 }
 
 /**
@@ -189,6 +246,9 @@ export async function postTaklif(env: KanalEnv, egasi: number, c: { alias: ChatA
   if (b.rasm != null && b.rasm !== '' && !rasm) return { ok: false as const, status: 400, code: 'RASM_MANZIL_NOTOGRI' };
   if (b.video != null && b.video !== '' && !video) return { ok: false as const, status: 400, code: 'VIDEO_MANZIL_NOTOGRI' };
   if (rasm && video) return { ok: false as const, status: 400, code: 'MEDIA_IKKALASI' };
+  if (!egasiRoyxatida(env, egasi)) return { ok: false as const, status: 403, code: 'EGASI_EMAS' };
+  const xato = c.alias === 'kanal' ? kanalMatnXatosi(env, matn) : null;
+  if (xato) return { ok: false as const, status: 400, code: 'KANAL_MATN', xabar: xato };
   let tarmoqlar: Tarmoq[];
   if (b.tarmoqlar == null) tarmoqlar = ['telegram', ...(metaBormi(env) ? (rasm || video ? ['facebook', 'instagram'] : ['facebook']) : [])] as Tarmoq[];
   else {
@@ -201,8 +261,9 @@ export async function postTaklif(env: KanalEnv, egasi: number, c: { alias: ChatA
   const e = await egasiChat(env, egasi);
   if (!e) return { ok: false as const, status: 409, code: 'EGASI_TELEGRAM_ULANMAGAN' };
   const q: Qoralama = { id: yangiId(), tur: 'post', egasi, chat: c.alias, chat_id: c.id, matn, rasm, video, tarmoqlar, holat: 'kutilmoqda', yaratildi: new Date().toISOString() };
+  q.xesh = await qoralamaXeshi(q);
   if (!(await qoralamaSaqla(env, q))) return { ok: false as const, status: 503, code: 'SAQLANMADI' };
-  if (!(await auditYoz(env, 'post_taklif', egasi, { id: q.id, chat: c.alias, uzunlik: matn.length, rasm: !!rasm, video: !!video, tarmoqlar }))) return { ok: false as const, status: 503, code: 'AUDIT_YOZILMADI' };
+  if (!(await auditYoz(env, 'post_taklif', egasi, { id: q.id, xesh: q.xesh, chat: c.alias, uzunlik: matn.length, rasm: !!rasm, video: !!video, tarmoqlar }))) return { ok: false as const, status: 503, code: 'AUDIT_YOZILMADI' };
   if (!(await qoralamaYubor(env, q, e))) return { ok: false as const, status: 502, code: 'TELEGRAM_RAD' };
   return { ok: true as const, qoralama_id: q.id };
 }
@@ -211,6 +272,7 @@ export async function postOchirTaklif(env: KanalEnv, egasi: number, c: { alias: 
   const e = await egasiChat(env, egasi);
   if (!e) return { ok: false as const, status: 409, code: 'EGASI_TELEGRAM_ULANMAGAN' };
   const q: Qoralama = { id: yangiId(), tur: 'ochir', egasi, chat: c.alias, chat_id: c.id, xabar_id: xabarId as number, holat: 'kutilmoqda', yaratildi: new Date().toISOString() };
+  q.xesh = await qoralamaXeshi(q);
   if (!(await qoralamaSaqla(env, q))) return { ok: false as const, status: 503, code: 'SAQLANMADI' };
   if (!(await auditYoz(env, 'post_ochir_taklif', egasi, { id: q.id, chat: c.alias, xabar_id: q.xabar_id }))) return { ok: false as const, status: 503, code: 'AUDIT_YOZILMADI' };
   if (!(await qoralamaYubor(env, q, e))) return { ok: false as const, status: 502, code: 'TELEGRAM_RAD' };
@@ -218,21 +280,24 @@ export async function postOchirTaklif(env: KanalEnv, egasi: number, c: { alias: 
 }
 
 /* ───────── webhook: callback (kp:y|e|n:<id>) va tahrir javobi ───────── */
-export const kanalCallbackmi = (d: unknown) => typeof d === 'string' && /^kp:[yenr]:[a-f0-9]{16}$/.test(d);
+export const kanalCallbackmi = (d: unknown) => typeof d === 'string' && /^kp:[yenr]:[a-f0-9]{16}(:[a-f0-9]{12})?$/.test(d);
 
 export async function kanalCallback(env: KanalEnv, uid: number, til: TgTil, data: string, chatId: number): Promise<{ toast: string; amal: string; tugmalarniOlibTashla?: boolean }> {
-  const [, ish, id] = data.split(':');
+  const [, ish, id, xesh] = data.split(':');
   const yoq = (toast: string, amal: string) => ({ toast: tgT(toast, til), amal });
   const q = await qoralamaOl(env, id);
   if (!q || q.egasi !== uid) return yoq('Qoralama topilmadi', 'kp_yoq');
-  if (!(await superadminUid(env, uid))) return yoq('Faqat egasi uchun', 'kp_ruxsatsiz');
+  if (!egasiRoyxatida(env, uid) || !(await superadminUid(env, uid))) return yoq('Faqat egasi uchun', 'kp_ruxsatsiz');
+  // Tugma ko'rsatilgan mazmunga bog'langan: tahrirdan oldingi (yoki boshqa mazmunli) tugma hech narsa qilmaydi.
+  // 'r' (Instagram holatini tekshirish) — allaqachon tasdiqlangan postning davomi, yangi nashr ruxsati emas.
+  if (ish !== 'r' && ((xesh && xesh !== q.xesh) || (!xesh && (q.rev ?? 0) > 0) || (q.xesh && q.xesh !== await qoralamaXeshi(q)))) return { ...yoq('Bu tugma eski matnga tegishli — oxirgi ko‘rsatuvdagi tugmani bosing', 'kp_eski_tugma'), tugmalarniOlibTashla: true };
   if (q.holat !== 'kutilmoqda' && q.holat !== 'tahrir' && !(ish === 'r' && q.holat === 'kutish')) return { ...yoq('Bu qoralama allaqachon yopilgan', 'kp_yopiq'), tugmalarniOlibTashla: true };
   if (Date.now() - Date.parse(q.yaratildi) > MAX_ISHLATISH_MS) return { ...yoq('Qoralama eskirgan', 'kp_eskirgan'), tugmalarniOlibTashla: true };
   const c = chatTanla(env, q.chat_id);
   if (!c) return yoq('Kanal sozlanmagan', 'kp_chat_yoq');
 
   if (ish === 'n') {
-    q.holat = 'bekor'; await qoralamaSaqla(env, q); await auditYoz(env, 'bekor', uid, { id: q.id, tur: q.tur, chat: q.chat });
+    q.holat = 'bekor'; await qoralamaSaqla(env, q); await auditYoz(env, 'bekor', uid, { id: q.id, xesh: q.xesh ?? null, tur: q.tur, chat: q.chat });
     return { ...yoq('Bekor qilindi', 'kp_bekor'), tugmalarniOlibTashla: true };
   }
   if (ish === 'r') return igYakunla(env, q, uid, til, chatId);
@@ -245,9 +310,10 @@ export async function kanalCallback(env: KanalEnv, uid: number, til: TgTil, data
   // 'y' — FAQAT shu yerda yoziladi. Avval holat «bajarilmoqda» (takror bosish/qayta yuborishdan himoya), so'ng audit, so'ng tarmoqlar.
   const tarm = q.tarmoqlar ?? ['telegram'];
   q.holat = 'bajarilmoqda';
-  if (!(await qoralamaSaqla(env, q)) || !(await auditYoz(env, q.tur === 'post' ? 'chiqarish_urinish' : 'ochirish_urinish', uid, { id: q.id, chat: q.chat, xabar_id: q.xabar_id ?? null, uzunlik: q.matn?.length ?? null, tarmoqlar: q.tur === 'post' ? tarm : null }))) {
+  if (!(await qoralamaSaqla(env, q)) || !(await auditYoz(env, q.tur === 'post' ? 'chiqarish_urinish' : 'ochirish_urinish', uid, { id: q.id, xesh: q.xesh ?? null, chat: q.chat, xabar_id: q.xabar_id ?? null, uzunlik: q.matn?.length ?? null, tarmoqlar: q.tur === 'post' ? tarm : null }))) {
     q.holat = 'kutilmoqda'; await qoralamaSaqla(env, q); return yoq('Audit yozilmadi — bajarilmadi', 'kp_audit_xato');
   }
+  if (!(await chiqarishQulfi(env, q))) return { ...yoq('Bu qoralama allaqachon yopilgan', 'kp_yopiq'), tugmalarniOlibTashla: true };
   if (q.tur === 'post') return postChiqar(env, q, c, uid, til, chatId, tarm);
   const r = await tgApi(env, 'deleteMessage', { chat_id: c.id, message_id: q.xabar_id });
   if (!r.ok) {
@@ -274,10 +340,7 @@ export function postTugmalari(env: KanalEnv, q: Pick<Qoralama, 'chat'>): Record<
 }
 
 async function tgNashr(env: KanalEnv, q: Qoralama, c: { id: string }): Promise<TarmoqNatija> {
-  const t = postTugmalari(env, q);
-  const r = q.video ? await tgApi<{ message_id?: number }>(env, 'sendVideo', { chat_id: c.id, video: q.video, caption: q.matn, ...t })
-    : q.rasm ? await tgApi<{ message_id?: number }>(env, 'sendPhoto', { chat_id: c.id, photo: q.rasm, caption: q.matn, ...t })
-      : await tgApi<{ message_id?: number }>(env, 'sendMessage', { chat_id: c.id, text: q.matn, disable_web_page_preview: false, ...t });
+  const r = await tgYubor(env, c.id, q, postTugmalari(env, q));
   const id = r.result?.message_id;
   return r.ok ? { ok: true, id: id == null ? undefined : String(id), havola: tgHavola(c.id, id) } : { ok: false, kod: 'TG_RAD' };
 }
@@ -311,10 +374,10 @@ async function postChiqar(env: KanalEnv, q: Qoralama, c: { alias: ChatAlias; id:
   q.holat = kutish ? 'kutish' : okSoni ? 'chiqarildi' : 'xato';
   q.natija_xabar_id = Number(natijalar.telegram?.ok ? natijalar.telegram.id : undefined) || undefined;
   await qoralamaSaqla(env, q);
-  if (okSoni) await auditYoz(env, 'chiqarildi', uid, { id: q.id, chat: q.chat, xabar_id: q.natija_xabar_id ?? null, tarmoqlar: tarm.filter((t) => natijalar[t]?.ok) });
+  if (okSoni) await auditYoz(env, 'chiqarildi', uid, { id: q.id, xesh: q.xesh ?? null, chat: q.chat, xabar_id: q.natija_xabar_id ?? null, tarmoqlar: tarm.filter((t) => natijalar[t]?.ok) });
   else await auditYoz(env, 'xato', uid, { id: q.id, tur: q.tur, chat: q.chat, sabab: tarm.map((t) => `${t}:${natijalar[t]?.kod ?? ''}`).join(',').slice(0, 120) });
   const faqatTg = tarm.length === 1 && tarm[0] === 'telegram';
-  if (!faqatTg) await natijaXabari(env, q, til, chatId);
+  if (!faqatTg || natijalar.telegram?.havola) await natijaXabari(env, q, til, chatId);   // chiqqan postning havolasi egasiga
   if (faqatTg) return okSoni ? yoq('Chiqarildi', 'kp_chiqarildi') : yoq('Telegram rad etdi — huquqni tekshiring', 'kp_telegram_rad');
   return okSoni === tarm.length ? yoq('Chiqarildi', 'kp_chiqarildi')
     : okSoni || kutish ? yoq('Qisman chiqarildi — natijani ko‘ring', 'kp_qisman')
@@ -345,11 +408,13 @@ export function tahrirBelgisi(reply: { text?: string } | undefined): string | nu
 }
 export async function kanalTahrirJavobi(env: KanalEnv, uid: number, til: TgTil, chatId: number, id: string, yangiMatn: string): Promise<string> {
   const q = await qoralamaOl(env, id);
-  if (!q || q.egasi !== uid || q.tur !== 'post' || q.holat !== 'tahrir' || !(await superadminUid(env, uid))) { await xabarYubor(env, chatId, tgT('Qoralama topilmadi', til)); return 'kp_tahrir_yoq'; }
+  if (!q || q.egasi !== uid || q.tur !== 'post' || q.holat !== 'tahrir' || !egasiRoyxatida(env, uid) || !(await superadminUid(env, uid))) { await xabarYubor(env, chatId, tgT('Qoralama topilmadi', til)); return 'kp_tahrir_yoq'; }
   const m = yangiMatn.trim();
   if (!m || m.length > (q.rasm || q.video ? 1000 : MAX_POST)) { await xabarYubor(env, chatId, tgT('Matn bo‘sh yoki juda uzun', til)); return 'kp_tahrir_notogri'; }
-  q.matn = m; q.holat = 'kutilmoqda';
-  await qoralamaSaqla(env, q); await auditYoz(env, 'tahrir', uid, { id: q.id, uzunlik: m.length });
+  const xato = q.chat === 'kanal' ? kanalMatnXatosi(env, m) : null;
+  if (xato) { await xabarYubor(env, chatId, tgT(xato, til)); return 'kp_tahrir_notogri'; }
+  q.matn = m; q.holat = 'kutilmoqda'; q.rev = (q.rev ?? 0) + 1; q.xesh = await qoralamaXeshi(q);
+  await qoralamaSaqla(env, q); await auditYoz(env, 'tahrir', uid, { id: q.id, xesh: q.xesh, uzunlik: m.length });
   await qoralamaYubor(env, q, { chat_id: chatId, til });
   return 'kp_tahrir_ok';
 }

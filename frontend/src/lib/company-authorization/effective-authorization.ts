@@ -27,6 +27,8 @@ export const PERMISSIONS = [
   'self.work.read','self.work.write',
   // Uy sotish (SQL: 20261124000000_t2_uy_sotuv_v1)
   'sales.read','sales.write','sales.price','sales.payment',
+  // Darvoza jurnali (20270220100000)
+  'gate.write',
 ] as const;
 export type PermissionCode = typeof PERMISSIONS[number];
 
@@ -39,6 +41,8 @@ export const MEMBERSHIP_ROLES = [
   'sotuvchi',
   // Bo'limlar katalogi uchun yangi a'zo rollari (egasi 05.12; SQL: 20270208000700_t2_yangi_azo_rollar_v1)
   'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert',
+  // Darvoza va oddiy ishchi (20270220100000)
+  'qorovul', 'ishchi',
 ] as const;
 export type CompanyMembershipRole = typeof MEMBERSHIP_ROLES[number];
 /**
@@ -135,10 +139,12 @@ export const ROLE_PERMISSIONS: Record<CompanyMembershipRole, PermissionCode[]> =
   mehnat_muhofaza: ['company.read','object.read','document.read','document.write','quality.read','quality.inspect'],
   tender: ['company.read','project.read','document.read','procurement.read','procurement.write','procurement.approve','narx.read','smeta.read'],
   ekspert: ['company.read','project.read','object.read','document.read','document.write','smeta.read','narx.read'],
+  qorovul: ['company.read','self.work.read','gate.write'],
+  ishchi: ['company.read','self.work.read'],
 };
 
 const EKOTIZIM_ROLLARI = new Set<string>(['omborchi','mexanik','kadr','taminotchi','usta','brigadir','haydovchi','inspektor','loyihachi','sotuvchi',
-  'yurist','laborant','dispetcher','sifat','mehnat_muhofaza','tender','ekspert']);
+  'yurist','laborant','dispetcher','sifat','mehnat_muhofaza','tender','ekspert','qorovul','ishchi']);
 /** Mavjud rollarga faqat yangi domen capability lari (SQL bilan bir xil). */
 const ESKI_ROLGA_QOSHIMCHA: Partial<Record<CompanyMembershipRole, PermissionCode[]>> = {
   rahbar: ['procurement.read','logistics.read','warehouse.read','quality.read','design.read','hr.read','payroll.read','machinery.read','sales.read'],

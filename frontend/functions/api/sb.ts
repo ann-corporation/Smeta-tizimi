@@ -19,7 +19,7 @@
  *   { ok: false, error: "..." }
  */
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
-import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
+import { cachedAuthority, hajmOqishi, hajmUstunlari, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizUpstream } from '../_shared/xato';
@@ -180,8 +180,8 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=dataPermission(String(so.jadval||so.soro||''),false);
-      sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>sess!.permissionsByCompany![a.kompaniya_id]?.includes(permission))};
+      const permission=(so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so)).split('|');
+      sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>permission.some(p=>sess!.permissionsByCompany![a.kompaniya_id]?.includes(p)))};
     }
 
     /* ══════════ O'QISH-RPC (AI konteksti) ══════════════════════════════
@@ -1112,6 +1112,8 @@ export const onRequestPost: PagesFunction<{
       if (okid == null || !azoKompaniyalar(sess).includes(okid)) {
         return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: 'Bu ma\'lumotga ruxsat yo\'q' }, { status: 403 });
       }
+      /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
+      if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
     }
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);

@@ -9,6 +9,7 @@
  */
 import { type TgTil, miniAppYoliTugma, tgT } from './telegram';
 import { botChaqiruv, botChaqiruvFayl } from './telegram-amal';
+import { obNomi, yanaQatori } from './telegram-kompaniya';
 import { type BotJavob, limitOshdi } from './telegram-bot';
 import { obyektOl, zanjirHolatiOl } from './telegram-bot-oqim';
 import { TASDIQ_SO_ROV, TASDIQ_YOQ } from './telegram-tugma';
@@ -29,13 +30,14 @@ export async function tasdiqlarRoyxati(env: BotEnv, uid: number, til: TgTil, p: 
   const javoblar = await Promise.all(r.kompaniyalar.slice(0, 10).map((k) => botChaqiruv<{ ok?: boolean; zanjirlar?: Zanjir[] }>(env, uid,
     { api: 'hujjat-aylanish', method: 'GET', query: { bolim: 'kiruvchi', kompaniya_id: k.id } }, middleware, aylanishGet)));
   if (javoblar.every((j) => j.status !== 200 || !j.body?.ok)) return { matn: xatoMatni(til, javoblar[0]?.status ?? 500) };
-  const ro = javoblar.flatMap((j) => (j.status === 200 && j.body?.ok ? j.body.zanjirlar ?? [] : [])).filter((z, i, arr) => musbat(z.id) && arr.findIndex((y) => y.id === z.id) === i).sort((a, b) => (b.id as number) - (a.id as number));
+  const ro = javoblar.flatMap((j, i) => (j.status === 200 && j.body?.ok ? (j.body.zanjirlar ?? []).map((z) => ({ ...z, komp: r.kompaniyalar.length > 1 ? r.kompaniyalar[i].nom : '' })) : [])).filter((z, i, arr) => musbat(z.id) && arr.findIndex((y) => y.id === z.id) === i).sort((a, b) => (b.id as number) - (a.id as number));
   const sarlavha = yol(til, tgT('Tasdiqlar', til));
-  if (!ro.length) return { matn: [sarlavha, tgT('Hozir sizning qaroringizni kutayotgan hujjat yo‘q.', til)].join('\n'), markup: { inline_keyboard: [orqaQatori(til, 'g:m')] } };
+  const yana = yanaQatori(til, r.jami - Math.min(10, r.kompaniyalar.length));
+  if (!ro.length) return { matn: [sarlavha, tgT('Hozir sizning qaroringizni kutayotgan hujjat yo‘q.', til), ...yana].join('\n'), markup: { inline_keyboard: [orqaQatori(til, 'g:m')] } };
   const { qism, sah, jami } = sahifala(ro, p, 5);
   return {
     matn: [sarlavha, tgT('Qaroringizni kutayotgan hujjatlar: {n}', til, { n: ro.length }),
-      ...qism.map((z) => `• #${z.id} ${bosh(TUR_QISQA[z.hujjat_turi ?? ''] ?? z.hujjat_turi, 20)} — ${bosh(z.sarlavha, 70)}${z.kechikkan ? ' · ' + tgT('muddati o‘tgan', til) : ''}`)].join('\n'),
+      ...qism.map((z) => `• #${z.id} ${z.komp ? z.komp + ' · ' : ''}${bosh(TUR_QISQA[z.hujjat_turi ?? ''] ?? z.hujjat_turi, 20)} — ${bosh(z.sarlavha, 70)}${z.kechikkan ? ' · ' + tgT('muddati o‘tgan', til) : ''}`), ...yana].join('\n'),
     markup: { inline_keyboard: [
       ...qism.map((z) => [{ text: `${tgT('Tasdiqlash', til)} #${z.id}`, callback_data: TASDIQ_SO_ROV + z.id }, { text: `${tgT('Rad etish', til)} #${z.id}`, callback_data: `g:rq:${z.id}` }]),
       ...navQatori(sah, jami, (n) => `g:t:${n}`), orqaQatori(til, 'g:m')] },
@@ -111,7 +113,7 @@ export async function hujjatlarRoyxati(env: BotEnv, uid: number, til: TgTil, oid
   const h = await hujjatRoyxatiOl(env, uid, ob.kompaniya_id, oid);
   const orqa = { inline_keyboard: [orqaQatori(til, `g:k:${oid}`)] };
   if (typeof h === 'number' || h === null) return { matn: xatoMatni(til, h ?? 500), markup: orqa };
-  const sarlavha = yol(til, tgT('Obyektlar', til), `#${oid} ${ob.nom}`, tgT('Hujjatlar', til));
+  const sarlavha = yol(til, tgT('Obyektlar', til), `#${oid} ${obNomi(ob)}`, tgT('Hujjatlar', til));
   if (!h.length) return { matn: [sarlavha, tgT('Tayyor hujjat yo‘q.', til)].join('\n'), markup: orqa };
   return {
     matn: [sarlavha, tgT('Hujjatni tanlang — fayl shu chatga yuboriladi. Birinchi yasash tokenlardan yechadi, qayta yuklash bepul.', til)].join('\n'),
@@ -130,7 +132,7 @@ export async function hujjatSorovi(env: BotEnv, uid: number, til: TgTil, oid: nu
   if (!x) return { matn: tgT('Hujjat topilmadi (holati o‘zgargan bo‘lishi mumkin). Ro‘yxatni qayta oching.', til), markup: { inline_keyboard: [orqaQatori(til, `g:h:${oid}`)] } };
   const fmt = (x.formatlar ?? ['xlsx']).filter((f) => f === 'xlsx' || f === 'pdf');
   return {
-    matn: [yol(til, tgT('Hujjatlar', til)), bosh(x.sarlavha, 120), tgT('Yasash tokenlardan yechiladi (bir xil hujjatni qayta yuklash bepul). Davom etasizmi?', til)].join('\n'),
+    matn: [yol(til, tgT('Hujjatlar', til), `#${oid} ${obNomi(ob)}`), bosh(x.sarlavha, 120), tgT('Yasash tokenlardan yechiladi (bir xil hujjatni qayta yuklash bepul). Davom etasizmi?', til)].join('\n'),
     markup: { inline_keyboard: [fmt.map((f) => ({ text: `${tgT('Tasdiqlash', til)} · ${f.toUpperCase()}`, callback_data: `g:x:${oid}:${f === 'pdf' ? 'p' : 'x'}:${kalit}` })), orqaQatori(til, `g:h:${oid}`)] },
   };
 }

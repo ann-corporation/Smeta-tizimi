@@ -1,5 +1,5 @@
 /** Google «encoded polyline» (5 xona) → [lat, lng][]. Buzuq matn — bo'sh ro'yxat (yarim chiziq chizilmaydi). */
-export function polylineOch(s: string): Array<[number, number]> {
+export function polylineOch(s: string, aniqlik = 1e5): Array<[number, number]> {
   const r: Array<[number, number]> = [];
   let i = 0, lat = 0, lng = 0;
   const son = (): number | null => {
@@ -16,7 +16,7 @@ export function polylineOch(s: string): Array<[number, number]> {
     const a = son(), b = son();
     if (a == null || b == null) return [];
     lat += a; lng += b;
-    r.push([lat / 1e5, lng / 1e5]);
+    r.push([lat / aniqlik, lng / aniqlik]);
   }
   return r;
 }

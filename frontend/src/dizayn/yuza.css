@@ -1,0 +1,274 @@
+/*
+ * YUZA — haydovchi / buyurtmachi / logist ekranlarining umumiy bo'laklari (docs/DIZAYN.md). Komponentlar: umumiy/ui/Yuza.tsx.
+ * Qoida: ramka o'rniga sath (soya + fon farqi); bitta ekranda bitta asosiy tugma; asosiy raqam — eng katta yozuv.
+ * Rang/o'lcham faqat tokenlardan. Ikkala qobiqda (/admin, /q) ishlaydi: rang o'zgaruvchilari qobiq ildizidan olinadi.
+ */
+
+/* ---------- Karta va varaq ---------- */
+.dz-karta {
+  --dz-maydon: var(--surface-2); --dz-maydon-chet: transparent; border: 0; background: var(--surface); color: var(--text); border-radius: var(--radius-karta); box-shadow: var(--shadow-raise);
+  padding: var(--space-4); min-width: 0;
+}
+.dz-bosh-ixcham.fz-pagehead { padding: 12px var(--space-5); align-items: center; }
+@media (max-width: 767px) { .dz-bosh-ixcham.fz-pagehead { padding: 10px var(--space-4); } .dz-ustun { padding-inline: var(--space-4); } }
+
+/* Xarita asosiy qatlam, tarkib uning ustidagi varaqda. Keng joyda — chapda ustun, o'ngda butun bo'yli xarita. */
+.dz-xv { container: dzxv / inline-size; min-height: 100%; }
+.dz-xv__ich { display: flex; flex-direction: column; min-height: 100%; }
+.dz-xv__xarita { position: relative; height: clamp(210px, 34vh, 360px); flex: none; }
+.dz-xv__xarita > * { height: 100% !important; border-radius: 0 !important; border: 0 !important; }
+.dz-xv__varaq {
+  position: relative; z-index: 2; flex: 1; margin-top: calc(var(--radius-varaq) * -1); padding: 26px var(--space-4) var(--space-6);
+  background: var(--bg); border-radius: var(--radius-varaq) var(--radius-varaq) 0 0; box-shadow: var(--shadow-varaq);
+  display: flex; flex-direction: column; gap: var(--space-4); min-width: 0;
+}
+.dz-xv__varaq::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.dz-xv--mitti .dz-xv__xarita { height: clamp(170px, 26vh, 260px); }
+@container dzxv (min-width: 820px) {
+  .dz-xv__ich { display: grid; grid-template-columns: minmax(380px, 440px) minmax(0, 1fr); grid-template-rows: auto; gap: var(--space-5); padding: 4px var(--space-5) var(--space-6); align-items: start; }
+  .dz-xv__xarita { order: 2; height: calc(100dvh - 210px); min-height: 460px; position: sticky; top: 4px; border-radius: var(--radius-varaq); overflow: hidden; box-shadow: var(--shadow-raise); }
+  .dz-xv--mitti .dz-xv__xarita { height: calc(100dvh - 210px); }
+  .dz-xv__varaq { order: 1; margin-top: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  .dz-xv__varaq::before { display: none; }
+  .dz-xv--royxat .dz-xv__ich { grid-template-columns: minmax(400px, 1fr) minmax(0, 1fr); }
+}
+/* Telefonda xarita darhol qobiq sarlavhasi ostidan boshlanadi: sahifa nomi (tabda bor) ko'rinmaydi, amal xarita ustida. */
+@media (max-width: 767px) {
+  .dz-bosh-xarita.fz-pagehead { position: absolute; z-index: 6; top: 12px; left: 12px; padding: 0; border: 0; background: none; width: auto; min-height: 0; }
+  .dz-bosh-xarita > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.dz-ustun { width: 100%; max-width: 640px; padding: 4px var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
+
+/* ---------- Yozuv darajalari ---------- */
+.dz-narx { font: 700 var(--fs-narx)/var(--lh-narx) var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.dz-narx--kichik { font-size: var(--fs-narx-kichik); line-height: var(--lh-narx-kichik); letter-spacing: -.01em; }
+.dz-narx__birlik { display: block; font: 500 13px/18px var(--font-sans); letter-spacing: 0; color: var(--text-mute); }
+.dz-katta { font: 600 24px/30px var(--font-display); letter-spacing: -.015em; margin: 0; overflow-wrap: anywhere; }
+.dz-sarlavha { font: 600 var(--fs-sarlavha)/var(--lh-sarlavha) var(--font-display); letter-spacing: -.005em; margin: 0; }
+.dz-matn { font-size: 15px; line-height: 21px; margin: 0; }
+.dz-izoh { font-size: 13px; line-height: 18px; color: var(--text-mute); margin: 0; }
+
+/* ---------- Tugmalar ---------- */
+.dz-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px;
+  flex-shrink: 0; border: 0; border-radius: 16px; background: var(--tugma-fon); color: var(--text); text-decoration: none; text-align: center;
+  font: 600 16px/20px var(--font-sans); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--harakat-tez) ease, transform var(--harakat-tez) ease, filter var(--harakat-tez) ease;
+}
+.dz-btn svg { width: 20px; height: 20px; flex: none; }
+.dz-btn:hover:not(:disabled) { background: var(--tugma-fon-ustida); }
+.dz-btn:active:not(:disabled) { transform: scale(.975); }
+.dz-btn:disabled { cursor: not-allowed; background: var(--tugma-fon); color: var(--text-mute); }
+.dz-btn--keng { width: 100%; }
+.dz-btn--katta { min-height: var(--control-katta); font-size: 17px; border-radius: 18px; }
+.dz-btn--kichik { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 14px; }
+/* Hali bosilmaydigan asosiy tugma: o'chgan kulrang emas, o'z rangining och holati (yetishmayotgani ostida yoziladi). */
+.dz-btn--asosiy:disabled { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent-text); }
+.dz-btn--asosiy:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+.dz-btn--asosiy:hover:not(:disabled) { background: var(--accent); filter: brightness(1.07); }
+.dz-btn--yumshoq:not(:disabled) { background: var(--accent-soft); color: var(--accent-text); }
+.dz-btn--yumshoq:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.dz-btn--doira { width: 52px; padding: 0; border-radius: 50%; flex: none; }
+.dz-btn--sath:not(:disabled) { background: var(--surface); box-shadow: var(--shadow-suzuvchi); }
+.dz-btn--doira.dz-btn--kichik { width: 44px; }
+.dz-havola {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+  font: 600 14px/20px var(--font-sans); color: var(--accent-text); text-decoration: none; text-align: left;
+}
+.dz-havola:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dz-havola--sokin { color: var(--text-mute); }
+.dz-havola svg { width: 18px; height: 18px; flex: none; }
+
+/* Pastga yopishgan asosiy amal: har doim barmoq ostida. */
+.dz-pastki {
+  /* Varaqning o'z osti: alohida karta emas. Oqimda o'z joyi bor — tarkib oxirida hech narsani yopmaydi; ustidagi soyalanish ostidagi matnni kesilgandek ko'rsatmaydi. */
+  position: sticky; z-index: 5; bottom: 0; display: flex; flex-direction: column; gap: 6px;
+  margin: 0 calc(var(--space-4) * -1); padding: 12px var(--space-4) max(12px, env(safe-area-inset-bottom)); background: var(--bg);
+}
+.dz-pastki::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(to top, var(--bg), transparent); pointer-events: none; }
+.dz-pastki--panel { background: var(--surface); border-radius: 26px 26px 0 0; box-shadow: var(--shadow-varaq); }
+.dz-pastki--panel::before { display: none; }
+.dz-pastki__izoh { margin: 0; text-align: center; font: 500 13px/18px var(--font-sans); color: var(--text-dim); }
+@container dzxv (min-width: 820px) { .dz-pastki { margin-inline: 0; padding-inline: 0; } .dz-pastki--panel { padding-inline: var(--space-4); } }
+.dz-pastki__qator { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@keyframes dz-chiq { from { transform: translateY(24px); opacity: 0; } }
+.dz-chiq { animation: dz-chiq var(--harakat-sokin) cubic-bezier(.2, .8, .2, 1); }
+
+/* ---------- Maydon ---------- */
+/* Kartada — kulrang to'ldirma, sahifa fonida — oq sath: maydon har joyda atrofidan bir pog'ona ajraladi. (Takror klass — /admin umumiy input qoidasidan ustun.) */
+.dz-maydon, .os-app-shell .dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon {
+  width: 100%; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid var(--dz-maydon-chet, var(--border)); border-radius: 14px; box-shadow: none;
+  background-color: var(--dz-maydon, var(--surface)); color: var(--text); font: 500 16px/22px var(--font-sans);
+}
+.dz-manzil { --dz-maydon: var(--surface-2); --dz-maydon-chet: transparent; }
+.dz-maydon:hover:not(:disabled):not(:focus), .os-app-shell .dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon:hover:not(:disabled):not(:focus) { border-color: var(--border-strong); }
+.dz-maydon:focus, .os-app-shell .dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon:focus { outline: none; border-color: var(--accent); background-color: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dz-maydon { text-overflow: ellipsis; }
+.dz-maydon::placeholder { color: var(--text-mute); font-weight: 400; }
+select.dz-maydon, .os-app-shell select.dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon {
+  appearance: none; -webkit-appearance: none; padding-right: 42px; text-overflow: ellipsis; cursor: pointer; background-repeat: no-repeat; background-position: right 14px center; background-size: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808b92' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.dz-yorliq { display: flex; flex-direction: column; gap: 6px; font: 500 13px/18px var(--font-sans); color: var(--text-dim); min-width: 0; }
+
+/* Davlat raqami — haqiqiy raqam taxtachasidek. */
+.dz-raqam { display: flex; align-items: stretch; max-width: 320px; border: 2px solid #15191c; border-radius: 12px; background: #fff; overflow: hidden; }
+.dz-raqam:focus-within { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 1px var(--accent); }
+.dz-raqam > input, .os-app-shell .dz-raqam > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  flex: 1; min-width: 0; height: 56px; border: 0; background: transparent; box-shadow: none; padding: 0 12px; color: #15191c; text-align: center; text-transform: uppercase;
+  font: 700 24px/1 var(--font-display); letter-spacing: .06em; border-radius: 0;
+}
+.dz-raqam > input::placeholder { color: #767f85; font-weight: 500; opacity: 1; }
+.dz-raqam > span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 46px; border-left: 2px solid #15191c; font: 700 12px/1 var(--font-sans); color: #15191c; }
+.dz-raqam > span::after { content: "UZ"; }
+.dz-raqam > span::before { content: ""; width: 22px; height: 14px; border-radius: 2px; background: linear-gradient(#1fa8c9 0 31%, #d8443a 31% 35%, #f2f4f5 35% 65%, #d8443a 65% 69%, #2f9e4f 69%); box-shadow: 0 0 0 1px rgba(21, 25, 28, .15); }
+
+/* ---------- Tanlov: chip, plitka ---------- */
+.dz-chiplar { display: flex; gap: 8px; flex-wrap: wrap; }
+.dz-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--tugma-fon); color: var(--text);
+  font: 500 14px/18px var(--font-sans); cursor: pointer; white-space: nowrap; transition: background-color var(--harakat-tez) ease, color var(--harakat-tez) ease, transform var(--harakat-tez) ease;
+}
+.dz-chip:hover { background: var(--tugma-fon-ustida); }
+.dz-chip:active { transform: scale(.97); }
+.dz-chip[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 600; }
+.dz-chip b { font-variant-numeric: tabular-nums; }
+.dz-plitka {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-raise);
+  text-align: left; cursor: pointer; transition: box-shadow var(--harakat-tez) ease, background-color var(--harakat-tez) ease, transform var(--harakat-tez) ease;
+}
+.dz-karta .dz-plitka:not([aria-pressed="true"]) { background: var(--surface-2); box-shadow: none; }
+.dz-plitka:active { transform: scale(.98); }
+.dz-plitka svg { color: var(--text-dim); transition: color var(--harakat-tez) ease; }
+.dz-plitka[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); }
+.dz-plitka[aria-pressed="true"] svg { color: var(--accent-text); }
+.dz-plitka--son { align-items: center; justify-content: center; padding: 0 6px; border-radius: 14px; font: 600 16px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
+
+/* ---------- Belgi, avatar ---------- */
+.dz-belgi { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--tugma-fon); color: var(--text-dim); font: 600 12px/16px var(--font-sans); white-space: nowrap; }
+.dz-belgi svg { width: 14px; height: 14px; flex: none; }
+.dz-belgi--ok { background: var(--ok-soft); color: var(--ok); }
+.dz-belgi--warn { background: var(--warn-soft); color: var(--warn); }
+.dz-belgi--danger { background: var(--danger-soft); color: var(--danger); }
+.dz-belgi--accent { background: var(--accent-soft); color: var(--accent-text); }
+.dz-avatar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font: 700 16px/1 var(--font-display); }
+.dz-avatar svg { width: 22px; height: 22px; }
+.dz-avatar--kichik { width: 32px; height: 32px; font-size: 12px; }
+.dz-avatar--katta { width: 68px; height: 68px; font-size: 24px; }
+.dz-avatar--ok { background: var(--ok-soft); color: var(--ok); }
+.dz-avatar--warn { background: var(--warn-soft); color: var(--warn); }
+.dz-avatar--danger { background: var(--danger-soft); color: var(--danger); }
+.dz-avatar--sokin { background: var(--tugma-fon); color: var(--text-dim); }
+
+/* ---------- Yo'l: qayerdan → qayerga ---------- */
+.dz-yol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dz-yol > li { position: relative; padding: 0 0 16px 28px; min-width: 0; }
+.dz-yol > li:last-child { padding-bottom: 0; }
+.dz-yol > li::before { content: ""; position: absolute; left: 2px; top: 4px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--accent); background: var(--surface); z-index: 1; }
+.dz-yol > li:last-child::before { border-radius: 4px; border: 0; background: var(--text); }
+.dz-yol > li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 20px; bottom: -2px; width: 2px; background: repeating-linear-gradient(var(--border-strong) 0 3px, transparent 3px 7px); opacity: .7; }
+.dz-yol b { display: block; font: 600 16px/22px var(--font-sans); overflow-wrap: anywhere; }
+.dz-yol--katta b { font: 600 20px/26px var(--font-display); }
+.dz-yol span { font-size: 13px; line-height: 18px; color: var(--text-mute); }
+
+/* Manzil kiritish: ikki maydon bitta kartada, orasida yo'l chizig'i. */
+.dz-manzil { background: var(--surface); border-radius: var(--radius-karta); box-shadow: var(--shadow-raise); overflow: hidden; }
+.dz-manzil > * + * { border-top: 1px solid var(--border); }
+
+/* ---------- Bosqichlar ---------- */
+.dz-qadamlar { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.dz-qadamlar > li { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 12px; line-height: 15px; color: var(--text-mute); }
+.dz-qadamlar > li > i { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.dz-qadamlar > li[data-holat="otdi"] > i { background: var(--accent); }
+.dz-qadamlar > li[data-holat="otdi"] { color: var(--text-dim); }
+.dz-qadamlar > li[data-holat="joriy"] { color: var(--text); font-weight: 600; }
+.dz-qadamlar > li[data-holat="joriy"] > i::after { content: ""; display: block; height: 100%; width: 55%; border-radius: 3px; background: var(--accent); animation: dz-yur 1.8s ease-in-out infinite; }
+@keyframes dz-yur { 0% { width: 12%; } 60%, 100% { width: 70%; } }
+@media (max-width: 480px) { .dz-qadamlar { gap: 5px; } .dz-qadamlar > li { font-size: 11px; line-height: 14px; letter-spacing: -.025em; } }
+.dz-qadamlar time { font-weight: 400; color: var(--text-mute); font-variant-numeric: tabular-nums; }
+
+/* ---------- Ro'yxat qatori ---------- */
+.dz-royxat { list-style: none; margin: 0; padding: 0; }
+.dz-royxat > li + li { box-shadow: inset 0 1px 0 var(--border); }
+.dz-qator { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; min-width: 0; }
+.dz-qator__o { flex: 1; min-width: 0; }
+
+/* ---------- Liniya tugmasi ---------- */
+.dz-liniya { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 0; border-radius: var(--radius-karta); background: var(--surface); color: var(--text); box-shadow: var(--shadow-raise); text-align: left; cursor: pointer; transition: background-color var(--harakat-sokin) ease, color var(--harakat-sokin) ease; }
+.dz-liniya[aria-checked="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 32%, transparent); }
+.dz-liniya:disabled { opacity: .6; }
+.dz-liniya__q { display: flex; align-items: center; flex: none; width: 56px; height: 32px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.dz-liniya__q::after { content: ""; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); transition: transform var(--harakat-sokin) cubic-bezier(.2, .8, .2, 1); }
+.dz-liniya[aria-checked="true"] .dz-liniya__q::after { transform: translateX(24px); }
+
+/* ---------- Taymer halqasi ---------- */
+.dz-taymer { position: relative; width: 56px; height: 56px; flex: none; display: grid; place-items: center; font: 700 17px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.dz-taymer svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.dz-taymer circle { fill: none; stroke-width: 4; stroke: color-mix(in srgb, var(--text) 12%, transparent); }
+.dz-taymer circle + circle { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+
+/* ---------- Taklif oynasi ---------- */
+.dz-oyna-fon { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.dz-oyna { display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 96dvh; overflow: hidden; border-radius: var(--radius-varaq) var(--radius-varaq) 0 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow-varaq); outline: none; animation: dz-chiq var(--harakat-sokin) cubic-bezier(.2, .8, .2, 1); }
+.dz-oyna__xarita { height: 30dvh; min-height: 150px; flex: 0 1 auto; }
+.dz-oyna__xarita > * { height: 100% !important; border-radius: 0 !important; border: 0 !important; }
+.dz-oyna__tana { display: flex; flex-direction: column; gap: 18px; padding: 20px 20px 8px; overflow-y: auto; }
+.dz-oyna__past { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
+@media (min-width: 640px) { .dz-oyna-fon { align-items: center; padding: 16px; } .dz-oyna { border-radius: var(--radius-varaq); max-height: 92vh; } }
+
+/* ---------- Foto dalil, imzo ---------- */
+.dz-foto { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 16px; border-radius: 18px; background: var(--accent-soft); color: var(--accent-text); font: 600 16px/21px var(--font-sans); cursor: pointer; }
+.dz-foto > svg { width: 26px; height: 26px; flex: none; }
+.dz-foto:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dz-imzo { display: block; width: 100%; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+
+/* ---------- Yig'iladigan bo'lim ---------- */
+.dz-ochiladi { border-radius: var(--radius-karta); background: var(--surface); box-shadow: var(--shadow-raise); padding: 0 var(--space-4); font-size: 14px; line-height: 20px; }
+.dz-ochiladi > summary, summary.dz-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; font: 600 15px/20px var(--font-sans); }
+.dz-ochiladi > summary::-webkit-details-marker, summary.dz-summary::-webkit-details-marker { display: none; }
+.dz-ochiladi > summary::after, summary.dz-summary::after { content: ""; width: 9px; height: 9px; margin: -4px 4px 0 0; flex: none; border-right: 2px solid var(--text-mute); border-bottom: 2px solid var(--text-mute); transform: rotate(45deg); transition: transform var(--harakat-sokin) ease; }
+details[open] > summary.dz-summary::after, .dz-ochiladi[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+
+/* ---------- Bo'sh holat, skelet, xulosa ---------- */
+.dz-boshholat { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; text-align: center; }
+.dz-boshholat .dz-rasm { width: 168px; height: auto; color: var(--accent); }
+.dz-xulosa { display: flex; align-items: center; gap: 14px; font: 600 24px/30px var(--font-display); letter-spacing: -.015em; margin: 0; }
+.dz-skelet { display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Xarita ko'rinishi (TileMap) ---------- */
+.dz-xarita { border-radius: var(--radius-karta); background: #1d1c1b; }
+/* Plitka kelguncha — xarita yerining o'z rangi: kechikkan bo'lak «teshik» bo'lib ko'rinmaydi. */
+:root[data-mavzu="ganch"] .dz-xarita { background: #efeeeb; }
+.dz-xarita > img { opacity: 0; transition: opacity var(--harakat-tez) ease; }
+.dz-xarita > img[data-tayyor] { opacity: 1; }
+.dz-xarita__taxminiy { position: absolute; z-index: 1; left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--text-dim); font: 500 12px/16px var(--font-sans); box-shadow: var(--shadow-raise); white-space: nowrap; pointer-events: none; }
+/* Tungi mavzuda oq plitkalar ko'zni olmasin: rasm qatlami qoraytiriladi, belgilar tegilmaydi. */
+:root:not([data-mavzu="ganch"]) .dz-xarita > img { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.86) saturate(.55); }
+:root[data-mavzu="ganch"] .dz-xarita > img { filter: saturate(.72) contrast(.96) brightness(1.02); }
+.dz-nuqta {
+  position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 3px solid #fff; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer;
+  background: var(--accent); box-shadow: 0 3px 10px rgba(10, 20, 28, .35); font: 700 13px/1 var(--font-sans); min-height: 0 !important;
+}
+.dz-nuqta::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.dz-nuqta svg { width: 18px; height: 18px; }
+.dz-nuqta--b { background: #15191c; border-radius: 11px; }
+.dz-nuqta--a { background: #0b7a72; }
+.dz-nuqta--yuk { background: #0b7a72; }
+.dz-nuqta--mashina { background: #2f54c4; }
+.dz-nuqta--mashina::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; background: #2f54c4; opacity: .18; animation: dz-puls 2.4s ease-out infinite; }
+.dz-nuqta--kech { background: #b0301f; }
+.dz-nuqta--narx { width: auto; height: 34px; margin: -42px 0 0; padding: 0 12px; transform: translateX(-50%); border: 0; border-radius: 12px; background: #15191c; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dz-nuqta--narx::after { content: ""; inset: auto; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+@keyframes dz-puls { from { transform: scale(.5); opacity: .4; } to { transform: scale(1.35); opacity: 0; } }
+.dz-xarita__zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-suzuvchi); }
+.dz-xarita__zoom button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--text); cursor: pointer; }
+.dz-xarita__zoom button + button { box-shadow: inset 0 1px 0 var(--border); }
+.dz-xarita__zoom button:hover { background: var(--tugma-fon); }
+.dz-xarita__zoom svg { width: 20px; height: 20px; }
+.dz-xarita__manba { position: absolute; left: 8px; bottom: 8px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--text-dim); font-size: 11px; line-height: 16px; text-decoration: none; }
+.dz-xv__xarita .dz-xarita__manba { bottom: calc(var(--radius-varaq) + 6px); }
+@container dzxv (min-width: 820px) { .dz-xv__xarita .dz-xarita__manba { bottom: 10px; left: 12px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-nuqta--mashina::before, .dz-qadamlar > li > i::after { animation: none !important; }
+}

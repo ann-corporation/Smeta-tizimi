@@ -39,42 +39,39 @@ export default function YolPaneli({ nuqtalar, kalit, onYangila, onIz }: { nuqtal
   }, [chiziq, boshqa]);
   if (!k) return null;
   const belgi = (matn: string, bor: boolean, qoy: (x: boolean) => void) => (
-    <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[13px]"><input type="checkbox" className="h-4 w-4" checked={bor} onChange={(e) => qoy(e.target.checked)} />{matn}</label>
+    <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5" checked={bor} onChange={(e) => qoy(e.target.checked)} />{matn}</label>
   );
   return (
-    <section aria-label={t('Yo‘l')} aria-live="polite" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-      {!j && <p className="m-0 text-[14px] text-text-mute">{t('Yo‘l hisoblanmoqda…')}</p>}
+    <section aria-label={t('Yo‘l')} aria-live="polite" className="dz-karta flex flex-col gap-3">
+      {!j && <p className="dz-izoh">{t('Yo‘l hisoblanmoqda…')}</p>}
       {j && !j.ok && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p role="alert" className="m-0 min-w-0 flex-1 basis-48 text-[14px]">{t(YOL_XATO[j.code] ?? YOL_XATO.PROVAYDER)}</p>
-          {j.code !== 'YOL_TOPILMADI' && j.code !== 'CHEGARA' && <button type="button" className="fz-btn min-h-[44px]" onClick={() => setUrinish((x) => x + 1)}>{t('Qayta urinish')}</button>}
+          <p role="alert" className="dz-matn m-0 min-w-0 flex-1 basis-48">{t(YOL_XATO[j.code] ?? YOL_XATO.PROVAYDER)}</p>
+          {j.code !== 'YOL_TOPILMADI' && j.code !== 'CHEGARA' && <button type="button" className="dz-btn dz-btn--kichik dz-btn--yumshoq" onClick={() => setUrinish((x) => x + 1)}>{t('Qayta urinish')}</button>}
         </div>
       )}
       {tanlangan && (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="m-0 flex flex-wrap items-baseline gap-x-2"><b className="text-[26px] font-semibold leading-tight tracking-tight">{vaqtSoniyadan(tanlangan.soniya)}</b><span className="text-[16px] text-text-mute">{masofaMatni(tanlangan.metr / 1000, 'yol')}</span></p>
-            <p className="m-0 mt-1 text-[12px] text-text-mute">{t('Hozirgi tirbandlik bilan')} · <span translate="no">{t('Google Maps')}</span></p>
+            <p className="m-0 flex flex-wrap items-baseline gap-x-2"><b className="dz-sarlavha">{vaqtSoniyadan(tanlangan.soniya)}</b><span className="dz-izoh">{masofaMatni(tanlangan.metr / 1000, 'yol')}</span></p>
+            <p className="dz-izoh">{t('Hozirgi tirbandlik bilan')} · <span translate="no">{t('Google Maps')}</span></p>
           </div>
-          {onYangila && <button type="button" className="fz-btn fz-btn--ghost min-h-[44px] shrink-0" onClick={onYangila}>{t('Vaqtni yangilash')}</button>}
+          {onYangila && <button type="button" className="dz-havola shrink-0" onClick={onYangila}>{t('Vaqtni yangilash')}</button>}
         </div>
       )}
       {j?.ok && j.marshrutlar.length > 1 && (
-        <div role="group" aria-label={t('Yo‘l variantlari')} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface-2 p-1">
+        <div role="group" aria-label={t('Yo‘l variantlari')} className="dz-chiplar">
           {j.marshrutlar.map((m, i) => (
-            <button key={i} type="button" aria-pressed={i === tanlov} onClick={() => setTanlov(i)} className={`flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-lg px-1 ${i === tanlov ? 'bg-surface shadow-sm ring-1 ring-accent' : 'text-text-mute'}`}>
-              <span className="text-[14px] font-semibold">{vaqtSoniyadan(m.soniya)}</span>
-              <span className="text-[12px]">{masofaMatni(m.metr / 1000, 'yol')}</span>
-            </button>
+            <button key={i} type="button" aria-pressed={i === tanlov} onClick={() => setTanlov(i)} className="dz-chip"><b>{vaqtSoniyadan(m.soniya)}</b> {masofaMatni(m.metr / 1000, 'yol')}</button>
           ))}
         </div>
       )}
       {(tanlangan || pullikYolsiz || kattaYolsiz) && <>
-      <div className="flex flex-wrap items-center gap-x-5 border-t border-border pt-1">
+      <div className="flex flex-wrap items-center gap-x-5">
         {belgi(t('Pullik yo‘lsiz'), pullikYolsiz, setPullik)}
         {belgi(t('Katta trassasiz'), kattaYolsiz, setKatta)}
       </div>
-      <p className="m-0 text-[12px] text-text-mute">{t('Yengil mashina yo‘li: yuk mashinasi cheklovlari hisobga olinmagan.')}</p>
+      <p className="dz-izoh">{t('Yengil mashina yo‘li: yuk mashinasi cheklovlari hisobga olinmagan.')}</p>
       </>}
     </section>
   );

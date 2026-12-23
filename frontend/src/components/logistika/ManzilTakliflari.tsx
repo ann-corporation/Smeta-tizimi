@@ -23,7 +23,7 @@ export default function ManzilTakliflari({ matn, onJoy }: { matn: string; onJoy:
   if (!r.takliflar.length) return <p className="m-0 text-[13px] text-text-mute">{t('Topilmadi. Joyni xaritadan ko‘rsating.')}</p>;
   const tanla = (x: Taklif) => void x.joy().then((p) => { if (!p) return; tanlandi.current = q; setR(null); onJoy(p, x.matn); }, () => setR({ q, takliflar: [], xato: true }));
   return (
-    <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+    <div className="dz-karta shrink-0 overflow-hidden !p-0">
       <ul className="m-0 max-h-60 list-none divide-y divide-border overflow-auto p-0">
         {r.takliflar.map((x) => (
           <li key={x.id}>

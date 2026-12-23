@@ -21,7 +21,7 @@ import { t, tilLocale } from '../../i18n/til';
  *      — bu holda yuklanmoqda/bo'sh/xato holatlari AVTOMAT hal qilinadi.
  */
 export function Sahifa<T = unknown>({
-  sarlavha, tavsif, amallar, yangilangan, onYangila, yangilanmoqda, soragan, bosh, children,
+  sarlavha, tavsif, amallar, yangilangan, onYangila, yangilanmoqda, soragan, bosh, keng = false, xaritali = false, children,
 }: {
   sarlavha: string;
   tavsif?: string;
@@ -31,6 +31,10 @@ export function Sahifa<T = unknown>({
   yangilanmoqda?: boolean;
   soragan?: { data?: T; isLoading: boolean; error: unknown; refetch?: () => void };
   bosh?: { matn: string; izoh?: string; amal?: ReactNode };
+  /** Xarita birinchi turadigan ekran: tarkib chetigacha boradi (ichki chekka yo'q) va qobiqning o'zida aylanadi (yopishgan tugma shunda ishlaydi). */
+  keng?: boolean;
+  /** Telefonda xarita qobiq sarlavhasi ostidan boshlanadi: sahifa nomi faqat ekran o'qigichga, amallar xarita ustida. */
+  xaritali?: boolean;
   children: ReactNode | ((data: T) => ReactNode);
 }) {
   const ichki = soragan
@@ -41,9 +45,9 @@ export function Sahifa<T = unknown>({
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
-      className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden"
+      className={keng ? 'relative flex min-h-full min-w-0 flex-col' : 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden'}
     >
-      <header className="fz-pagehead flex-shrink-0">
+      <header className={`fz-pagehead flex-shrink-0 ${keng ? 'dz-bosh-ixcham' : ''} ${xaritali ? 'dz-bosh-xarita' : ''}`}>
         <div className="min-w-0">
           <h2 className="fz-pagehead__title">{t(sarlavha)}</h2>
           {tavsif && <p className="fz-pagehead__desc">{t(tavsif)}</p>}
@@ -65,7 +69,7 @@ export function Sahifa<T = unknown>({
           {amallar}
         </div>
       </header>
-      <div className="flex-1 min-h-0 min-w-0 overflow-auto px-6 pb-6">{ichki}</div>
+      <div className={keng ? 'min-w-0 flex-1' : 'flex-1 min-h-0 min-w-0 overflow-auto px-6 pb-6'}>{ichki}</div>
     </motion.div>
   );
 }
@@ -193,7 +197,7 @@ export function Jadval<T,>({
                   key={u.kalit}
                   style={{ width: u.en, minWidth: u.en }}
                   className={`sticky top-0 z-[1] bg-[var(--surface-2)] px-4 py-3 font-medium
-                              text-[11px] uppercase tracking-[0.04em] text-text-dim
+                              text-[12px] text-text-dim
                               border-b border-border ${u.raqam ? 'text-right' : 'text-left'}`}
                 >
                   {t(u.nom)}
@@ -248,7 +252,7 @@ export function Nishon({ matn, tur = 'neytral' }: { matn: string; tur?: 'ok' | '
 export function KpiKarta({ nom, qiymat, ost }: { nom: string; qiymat: ReactNode; ost?: ReactNode }) {
   return (
     <div className="karta @container min-w-0 p-4 xl:p-5">
-      <p className="text-[11px] uppercase tracking-[0.04em] text-text-dim">{t(nom)}</p>
+      <p className="text-[12px] font-medium text-text-dim">{t(nom)}</p>
       {/* Raqam karta eniga moslashadi (noutbukda kartadan chiqib ketmaydi). */}
       <p className="kpi-qiymat mt-1 font-semibold text-text tabular-nums">{qiymat}</p>
       {ost && <p className="text-xs text-text-mute mt-1 tabular-nums">{ost}</p>}
@@ -340,7 +344,7 @@ export function Yon({
 export function Maydon({ nom, children, izoh }: { nom: string; children: ReactNode; izoh?: string }) {
   return (
     <label className="block">
-      <span className="block text-[11px] uppercase tracking-[0.04em] text-text-dim mb-1.5">{t(nom)}</span>
+      <span className="block text-[12px] font-medium text-text-dim mb-1.5">{t(nom)}</span>
       {children}
       {izoh && <span className="block text-[11px] text-text-mute mt-1">{t(izoh)}</span>}
     </label>

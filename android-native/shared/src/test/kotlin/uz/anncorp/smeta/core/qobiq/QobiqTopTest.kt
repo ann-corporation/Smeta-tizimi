@@ -61,6 +61,17 @@ class QobiqTopTest {
         assertEquals(mapOf("imzo" to 1, "javob" to 1), Kutilmoqda.tur(n.javob.qatorlar))
     }
 
+    /** 20270220130000: obyekt navbatlari qaror qilinadigan sahifani ochadi (avval noma'lum manba "/admin/bugun" ga tushardi). */
+    @Test fun obyekt_navbatlari_qaror_sahifasini_ochadi() {
+        val j = """{"ok":true,"jami":4,"oqilmagan":0,"qatorlar":[
+            {"tur":"tasdiq","manba_jadval":"t2_usta_fakt_qoralama","manba_id":5,"sarlavha":"Hajm","amallar":["ochish"]},
+            {"tur":"tasdiq","manba_jadval":"t2_naryad","manba_id":7,"sarlavha":"Naryad","amallar":["ochish"]},
+            {"tur":"tasdiq","manba_jadval":"t2_erp_taminot","manba_id":8,"sarlavha":"Material","amallar":["ochish"]},
+            {"tur":"tasdiq","manba_jadval":"t2_zayavka_xarid","manba_id":9,"sarlavha":"Yo'lda","amallar":["ochish"]}]}"""
+        val n = Kutilmoqda.parse(Json.parseToJsonElement(j)) as KutilmoqdaNatija.Tayyor
+        assertEquals(listOf("/admin/fakt?obyekt=5", "/admin/naryad?id=7", "/admin/xarid", "/admin/xarid"), n.javob.qatorlar.map { it.sahifa })
+    }
+
     @Test fun kutilmoqda_xato_va_buzuq_javob() {
         assertTrue(Kutilmoqda.parse(null) is KutilmoqdaNatija.Xato)
         assertEquals("AZO_EMAS", (Kutilmoqda.parse(Json.parseToJsonElement("""{"ok":false,"code":"AZO_EMAS"}""")) as KutilmoqdaNatija.Xato).kod)

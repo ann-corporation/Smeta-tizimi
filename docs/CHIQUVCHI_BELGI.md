@@ -39,6 +39,10 @@ Egasi (2026-12-23): «ilovadan yuborilayotgan har narsada tizim reklamasi qo'shi
 | `/tender`, `/bozor`, `/uy/:slug` | xaridor, yetkazuvchi | **yangi** | sahifa oxiri |
 | `/yuk`, `/ijro`, `/imzo`, mahsulot sahifalari | mehmon | oldin bor | — |
 | Android: fayl ulashish (hujjat, paket, skaner PDF, AOSR, veb yuklab olish) | har kim | **yangi** izoh (`EXTRA_TEXT`) | yuboruvchi o'chira oladi |
+| Telegram bot: ma’lumotli javoblar (`/navbat`, `/reys`, `/darvoza`, `/ishim`, `/bugun`) | foydalanuvchi, u uzatsa boshqalar | **yangi** matn oxiri (`QURAI · qurai.uz`); tasdiq markeri oxirida qoladi | `functions/_shared/telegram.ts` `belgiliXabar` |
+| Telegram bot: bildirishnoma va topshiriq xabari | foydalanuvchi | **yangi** oxirgi tugma qatori (`?ref=belgi-ulashish`), matn o‘zgarmaydi | `belgiliTugmalar` |
+| Telegram bot: qisqa suhbat javoblari, menyu, Jarvis, kamchilik eslatmasi, reliz xabari | foydalanuvchi | hozircha yo‘q (aniq matnni talab qiladigan testlar bor) | — |
+| Telegram kanal postlari | obunachilar | qo‘yilmaydi — o‘z kanalimiz | — |
 | Telegram bot: hujjat/paket yuborish | foydalanuvchi, u orqali boshqalar | fayl ichida (yuqoridagi) | — |
 | Email (kod, eslatma) | o'z foydalanuvchimiz | QURAI nomidan yuboriladi; o'zgartirilmadi | — |
 

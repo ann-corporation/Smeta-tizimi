@@ -19,7 +19,7 @@ export function XaritaHisobi() {
   }, []);
   if (!h) return null;
   return (
-    <section className="rounded-xl border border-border p-4" aria-label={t('Xarita xarajati')}>
+    <section className="dz-karta" aria-label={t('Xarita xarajati')}>
       <h2 className="m-0 text-[15px] font-semibold">{t('Xarita xarajati')}</h2>
       <p className="m-0 mt-1 text-[14px]">{h.google ? t('Bugungi marshrut so‘rovlari: {n} / {c}', { n: h.bugun, c: h.chegara }) : t('Google Maps yoqilmagan: xarita OpenStreetMap da ishlayapti.')}</p>
     </section>

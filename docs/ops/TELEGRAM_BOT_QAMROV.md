@@ -55,6 +55,17 @@ Callback: `j:o:ym:p` jurnal · `jd:o:yozuv:ym:p` · `lq:o:akt:k` / `lo:o:akt:k:v
 
 **Ro'yxatdan o'tish (o'zi register) — amalga oshirilmagan**: egasi qarori kutilmoqda (ADR — PR #678).
 
+## 2c. Yetkazilgan oqimlar (PR 3: `telegram-ish-joyi.ts`, kanal qoralamasi)
+
+- `/navbat`, `/reys`, `/darvoza`, `/ishim` (+ menyu tugmalari, chuqur havolalar `w`, `rs`, `dv`, `im`); `/bugun` ga kutilayotganlar va darvoza soni qo‘shildi. Hammasi faqat o‘qish, mavjud shlyuzlar orqali.
+- **Ko'p kompaniyali odam:** bir javobda ko'pi bilan 10 ta kompaniya o'qiladi (`/bugun` dagi kutilmoqda va darvoza — 3 ta; tashqi so'rov byudjeti); qolgani «Yana N kompaniya» deb aytiladi.
+- **Kanal nashri va doira:** bot ma'lumoti faqat faol a'zolik kompaniyalaridan; nashr ruxsati bunga bog'liq emas — egasi hisob id si (`t2_boshqaruv_umumiy_v1` superadmin tekshiruvi + `TG_EGASI_IDS`) har ko'rsatuv va tugmada bazada qayta tekshiriladi.
+- **Push chegarasi:** Telegramga o‘zi boradigan mavzular — `hujjat.%`, `tomon.taqdim`, `tomon.qaror`, `tekshiruv.yuborildi`, `tekshiruv.qaror`, `chizma.qaror` (`t2_bildirishnoma_yetkaz_mavzu_v1`). Yuk taklifi, darvoza va topshiriq mavzulari uchun migratsiya kerak — hozircha odam so‘rab ko‘radi.
+- **Kanal qoralamasi (faqat egasi):** egasi botga `/post <matn>` yuboradi (yoki qoralama xabariga `/post` deb javob beradi; `---` yoki `## RU` qatori uz va ru ni ikki alohida postga ajratadi) → aynan kanaldagi ko‘rinish + «Chiqarish / Tahrirlash / Kerak emas» → faqat «Chiqarish» dan keyin kanalga chiqadi va egasiga havola keladi. Avtomatik chiqarish va ommaviy yuborish yo‘q. Kanal postiga QURAI belgi qatori qo‘shilmaydi (o‘z kanalimiz).
+  - Cheklovlar (server): 600 belgi; havola faqat `https://qurai.uz/...?m=tg` yoki botning o‘zi; tugma egasi hisobi + qoralama + mazmun xeshiga bog‘langan; ikki marta bosish — bitta post (R2 qulfi); har ko‘rsatuv/nashr/rad `tg-kanal/audit/` ga kim/qachon/xesh bilan yoziladi.
+  - Sozlama: `TG_KANAL` (wrangler.toml da bor), `TG_EGASI_IDS` — egasining QURAI hisob id si (vergul bilan; bo‘sh bo‘lsa `MONITOR_EGASI_ID`, u ham bo‘sh bo‘lsa har superadmin). Superadmin talabi har holda saqlanadi.
+  - Keyingi qadam: `claude/marketing-qoralama` dagi `docs/marketing/qoralama-*.md` ni bot o‘zi o‘qimaydi (ish vaqtida repo yo‘q). Superadmin sessiyasi bilan `POST /api/telegram/kanal {amal:'post_taklif'}` mavjud; birlashtirilgan fayllarni deploydan keyin unga beradigan qadam hali qurilmagan.
+
 ## 3. Matritsa
 
 Belgilar: ✅ to'liq · qisman · ❌ yo'q · — ilovasiz. «Hozir → Keyin» = botdagi umumiy holat (shu PR gacha → shu PR dan keyin).
@@ -85,6 +96,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/naryad | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | brigada topshirig'i: prorab uchun ro'yxat + «bajarildi» (PR 3) |
 | /admin/foto | ✅ | ✅ | — | — | qisman → qisman | foto-dalil ro'yxati (o'qish) (PR 2) |
 | /admin/maydon | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | qurilish maydoni: obyekt kartasidan veb-sahifa havolasi (keyingi PR) |
+| /admin/darvoza | qisman | ❌ | ❌ | ❌ | ❌ → qisman | `/darvoza`: ichkaridagilar, kutilayotganlar, xavf soni (o‘qish); yozuv veb ekranda (chuqur havola) |
 | /admin/m29 | ❌ | ❌ | ✅ | — | ❌ → qisman | hujjat shu PR da (`hujjat-yarat` m29); kiritish PR 3 |
 | /admin/f2-tayyorlash | ❌ | ❌ | ❌ | — | ❌ → ❌ | AI F-2 tayyorlash: Jarvis + preview (Codex PR-6 bilan) |
 | /admin/f2 | ❌ | ❌ | — | — | ❌ → ❌ | F-2 Excel faylini botga tashlash → import preview (PR 3) |
@@ -124,7 +136,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/bozor-moderatsiya | ❌ | ❌ | — | — | ❌ → ❌ | faqat Mini App |
 | /admin/tender-ochiq | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | PR 6 |
 | /admin/yuk-chaqirish | ❌ | ❌ | — | ❌ | ❌ → ❌ | «taksi» modeli (alohida ADR) |
-| /admin/haydovchi | ❌ | ❌ | — | ❌ | ❌ → ❌ | haydovchi rejimi — bot asosiy kanal (alohida ADR) |
+| /admin/haydovchi | qisman | ❌ | — | ❌ | ❌ → qisman | `/reys`: yangi taklif va faol reyslar (o‘qish); qabul qilish va qadamlar veb ekranda. Taklif botga o‘zi kelmaydi (push yo‘q) |
 | /admin/erp | ❌ | ❌ | — | — | ❌ → ❌ | PR 6 |
 | /admin/hr | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | PR 6 |
 | /admin/sotuv | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | cloud mahsulot (alohida) |
@@ -135,7 +147,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tokenlar | ✅ | ❌ | — | ❌ | ❌ → qisman | balans + oxirgi sarflar (PR 2); to'ldirish — Mini App havolasi |
 | /admin/ai-agentlar | ❌ | ❌ | — | — | ❌ → ❌ | Jarvis orqali |
 | /admin/korzinka | ❌ | ❌ | — | — | ❌ → ❌ | PR 6 |
-| /admin/kutilmoqda | ❌ | ❌ | — | — | ❌ → ❌ | «Sizdan kutilmoqda» inbox (S1, #872); Telegram kanal — keyingi bo'lak |
+| /admin/kutilmoqda | qisman | ❌ | — | — | ❌ → qisman | `/navbat`: kartalar + chuqur havola; hujjat tasdiqi botda (ikki bosqich); imzo va javob o‘z ekranida |
 | /admin/suhbatlar | ❌ | ❌ | — | — | ❌ → ❌ | ichki messenger (Suhbat M1); Telegram — faqat yig'ma push (PR5) |
 | /admin/tomonlar | ❌ | ❌ | — | — | ❌ → ❌ | Tomonlar katalogi + Hamkorlarim (handshake, Suhbat DM); Telegram'da hali yo'q |
 | /admin/ish-joylarim | ❌ | ❌ | — | — | ❌ → qisman | kompaniya tanlash (shu PR); yangi kompaniya/ro'yxatdan o'tish — PR 2 |
@@ -152,13 +164,14 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 84 sahifa; +1: /admin/taminot-nazorat; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1), +1: /admin/tomonlar (Tomonlar katalogi), +1: /admin/xarid (Xarid oddiy yo'li), +1: /admin/maydon (Qurilish maydoni) — barchasi ham barcha qatorlarda ❌ ga qo'shildi)
+## 4. Hisob (sahifa darajasida, 85 sahifa; +1: /admin/taminot-nazorat; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1), +1: /admin/tomonlar (Tomonlar katalogi), +1: /admin/xarid (Xarid oddiy yo'li), +1: /admin/maydon (Qurilish maydoni), +1: /admin/darvoza (Darvoza) — barchasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 74 |
-| PR 1 dan keyin | 1 | 18 | 68 |
-| PR 2 dan keyin | 3 | 18 | 68 |
+| PR 1 gacha | 1 | 14 | 75 |
+| PR 1 dan keyin | 1 | 18 | 69 |
+| PR 2 dan keyin | 3 | 18 | 69 |
+| PR 3 dan keyin | 3 | 21 | 66 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 

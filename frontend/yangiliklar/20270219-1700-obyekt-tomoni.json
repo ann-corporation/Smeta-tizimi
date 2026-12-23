@@ -1,0 +1,13 @@
+{
+  "sana": "2027-02-19",
+  "sarlavha": "Obyektdagi odamlar uchun: usta, prorab, omborchi, ta’minotchi",
+  "bandlar": [
+    "Usta va brigadir obyektdagi ishlarini ko‘radi va hajm yuboradi. Avval ro‘yxat ochilmasdi.",
+    "Usta yuborganining taqdirini ko‘radi: qabul qilindi yoki qaytarildi, sababi bilan. Qaytarilganini bir bosishda tuzatib yuboradi.",
+    "Prorabga usta yuborgan hajm va bajarilgan naryad «Sizdan kutilmoqda»da chiqadi. Kim yuborgani va surati ham ko‘rinadi.",
+    "Ta’minotchi yangi material so‘rovini, omborchi yo‘ldagi materialni «Sizdan kutilmoqda»da ko‘radi.",
+    "Prorab va ta’minotchi «Yangi zayavka»ni endi rad etilmasdan yuboradi.",
+    "Omborchi yuk xati suratini saqlay oladi, sahifa unga darhol skladdan ochiladi.",
+    "Brigadir o‘z obyektidagi odamlarga tabel yuritadi."
+  ]
+}

@@ -18,7 +18,7 @@ object DesignTokens {
     )
 
     val light = QuraiPalette(
-        bg = 0xFFF5F4F0, surface = 0xFFFFFFFF, surface2 = 0xFFF1F0EB, surface3 = 0xFFE7E5DE, border = 0xFFDEDBD3, borderStrong = 0xFF8F8A7E,
+        bg = 0xFFF3F5F6, surface = 0xFFFFFFFF, surface2 = 0xFFEFF2F3, surface3 = 0xFFE4E8EA, border = 0xFFDFE4E7, borderStrong = 0xFF838E94,
         text = 0xFF191C1D, textDim = 0xFF4B5254, textMute = 0xFF5C6365,
         accent = 0xFF0B7A72, accentText = 0xFF08665F, onAccent = 0xFFFFFFFF, accentSoft = 0x140B7A72,
         info = 0xFF2F54C4, ok = 0xFF236A34, warn = 0xFF8F5600, danger = 0xFFB0301F, dangerSoft = 0x14B0301F,
@@ -36,14 +36,19 @@ object DesignTokens {
     const val SPACE_5 = 20
     const val SPACE_6 = 24
     const val SPACE_8 = 32
-    const val RADIUS_XS = 3
-    const val RADIUS_SM = 6
-    const val RADIUS_MD = 8
-    const val RADIUS_LG = 12
+    const val RADIUS_XS = 4
+    const val RADIUS_SM = 8
+    const val RADIUS_MD = 10
+    const val RADIUS_LG = 14
+    const val RADIUS_KARTA = 20
+    const val RADIUS_VARAQ = 28
     const val CONTROL_SM = 28
-    const val CONTROL_MD = 32
+    const val CONTROL_MD = 34
     const val CONTROL_LG = 40
     const val CONTROL_TOUCH = 48
+    const val CONTROL_KATTA = 56
+    const val MOTION_TEZ = 120
+    const val MOTION_SOKIN = 240
     const val ROW_DENSE = 32
     const val ROW_COMFORT = 40
     const val SIDEBAR_RAIL = 60
@@ -52,6 +57,10 @@ object DesignTokens {
     const val FONT_SANS = "IBM Plex Sans"
     const val FONT_MONO = "IBM Plex Mono"
 
+    val NARX = DesignTextSpec(36, 40, 700)
+    val NARX_KICHIK = DesignTextSpec(22, 26, 700)
+    val SARLAVHA = DesignTextSpec(17, 23, 600)
+    val MATN = DesignTextSpec(15, 21, 400)
     val DISPLAY = DesignTextSpec(26, 32, 600)
     val HEADLINE = DesignTextSpec(22, 28, 600)
     val PAGE_TITLE = DesignTextSpec(19, 24, 600)

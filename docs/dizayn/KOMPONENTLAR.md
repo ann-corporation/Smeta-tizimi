@@ -19,8 +19,8 @@ Qoida: yangi rang/o'lcham/yorliq — avval `tokens.json`, so'ng generator. Qo'ld
 ## 2. Tokenlar qisqacha
 
 - Mavzu: Tun (asosiy, `:root`) va Ganch (`data-mavzu="ganch"`; Compose: `QuraiTheme(dark=false)`). Semantika: `bg, surface, surface-2, surface-3, border, border-strong, text, text-dim, text-mute, accent, accent-text, on-accent, ok, warn, danger, info` + `*-soft` to'ldirmalar, `kat-chel/mash/mat/ob` (ресурс toifalari).
-- Tipografiya (px/line): sahifa sarlavhasi 19/24 · karta sarlavhasi 15/22 · matn va jadval 13/18 · yorliq 12/16 · chip 11/16. Shrift: IBM Plex Sans / Mono.
-- Oraliq 4·8·12·16·20·24·32; radius 3·6·8·12; boshqaruv balandligi 28/32/40 (telefonda 44–48 touch); jadval qatori 32/40; keng maket ≥ 840 (sidebar + jadval), tor — pastki navigatsiya + ro'yxat.
+- Tipografiya (px/line): sahifa sarlavhasi 19/24 · karta sarlavhasi 15/22 · matn va jadval 13/18 · yorliq 12/16 · chip 11/16. Yo'l ekranlari (haydovchi/buyurtmachi/logist): narx 36/40 · kichik narx 22/26 · sarlavha 17/23 · matn 15/21. Shrift: IBM Plex Sans / Mono.
+- Oraliq 4·8·12·16·20·24·32; radius 4·8·10·14, karta 20, varaq 28; boshqaruv balandligi 28/34/40, katta 56 (telefonda 44–48 touch); soya `raise/pop/suzuvchi/varaq`; harakat 120/240 ms; jadval qatori 32/40; keng maket ≥ 840 (sidebar + jadval), tor — pastki navigatsiya + ro'yxat.
 - Ikonkalar: **lucide**; sayt `lucide-react` nomi = Compose `QIcons.<shu nom>` (generatsiya `tools/gen-lucide.cjs`). Yangi ikonka — ikkala tomonga bir xil nom bilan.
 
 ## 3. Raqam va summa
@@ -57,6 +57,7 @@ Fakt (`qoralama/tasdiqlangan/rad/bekor`) va zayavka (`kutilmoqda/tasdiqlandi/yop
 | Jadval | `fz-table` | `DataGrid` + `GridModel` (Windows, `desktop/DataGrid.kt`), `QListRow` ro'yxat (telefon) | Raqam ustunlari o'ngda, `tabular-nums`; sarlavha qotadi |
 | Summa uchligi | `fz-kpi`/summa bloki | `QSumBlock(qqsBilan, ustamali, ustamasiz)` | §3 tartibi |
 | Preview → Tasdiqlash | `fz-note` + `fz-btn--primary` «Tasdiqlash» | `QNote` + `QButton(Primary)` | Yozuv avval preview (dry-run), faqat «Tasdiqlash»dan keyin bajariladi; pul amalida jami ko'rsatiladi |
+| Yo'l ekranlari (docs/DIZAYN.md) | `umumiy/ui/Yuza.tsx` + `dz-*`: `XaritaVaraq`, `NarxKatta`, `YolChizigi`, `Avatar`, `BoshYuza`, `SkeletKartalar`, `TaymerHalqa`; `dz-btn/maydon/chip/plitka/karta/pastki/qadamlar` | `components/Yuza.kt`: `QVaraq`, `QNarx`, `QYolChizigi`, `QBoshHarf`, `QTaymer`, `QAmal`, `QPlitka`, `QYuzaKarta`, `QQadamlar`, `QLiniya` | Ramka emas — sath; ekranda bitta asosiy tugma |
 | Bo'sh holat | `fz-list` bo'sh blok | `QEmpty(text, icon, action)` | Nima qilish kerakligi bitta tugma |
 | Xato | `fz-note--danger` | `QError(text, onRetry)` | «Qayta urinish» tugmasi; xom xato kodi yashirin |
 | Eslatma | `fz-note(--warn/--info)` | `QNote(tone)` | |

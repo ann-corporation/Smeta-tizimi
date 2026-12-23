@@ -1,0 +1,39 @@
+/**
+ * Darvoza (qorovul) va oddiy ishchi amallari — sof qism: amal → RPC, ruxsat, kirish tozalash (20270220100000_t2_darvoza_v1).
+ * Yakuniy tekshiruv har doim RPC ichida: a'zolik, capability va obyekt doirasi. Bu yerda faqat ortiqcha kalit va noto'g'ri shakl to'xtatiladi.
+ */
+import { operationIdYaroqli } from './yuk-tashish';
+
+type So = Record<string, unknown>;
+export const DARVOZA_AMALLAR: Readonly<Record<string, { rpc: string; yozish: boolean; ruxsat: string; kalit: readonly string[] }>> = {
+  holat: { rpc: 't2_dv_holat_v1', yozish: false, ruxsat: 'company.read', kalit: ['kun'] },
+  men: { rpc: 't2_ishchi_men_v1', yozish: false, ruxsat: 'self.work.read', kalit: [] },
+  /* Qorovul — hammasi; ishchi (self.work.read) — faqat o'z obyekti bo'yicha «hodisa» (RPC tekshiradi). */
+  yoz: { rpc: 't2_dv_yoz_v1', yozish: true, ruxsat: 'gate.write|self.work.read', kalit: ['tur', 'vaqt', 'raqam', 'ism', 'soni', 'matn', 'manba_tur', 'manba_id', 'bog_operation_id', 'foto_r2', 'foto_sha256'] },
+  propusk: { rpc: 't2_dv_ruxsat_v1', yozish: true, ruxsat: 'control.company.write|object.write|warehouse.write|logistics.dispatch', kalit: ['bekor_id', 'tur', 'matn', 'ism', 'raqam', 'kun'] },
+  biriktir: { rpc: 't2_dv_biriktir_v1', yozish: true, ruxsat: 'control.company.write|object.write', kalit: ['foydalanuvchi_id', 'bor'] },
+};
+const amalOl = (a: unknown) => (typeof a === 'string' && Object.prototype.hasOwnProperty.call(DARVOZA_AMALLAR, a) ? DARVOZA_AMALLAR[a] : null);
+/** Middleware uchun; noma'lum amal — boshqaruv ruxsati (yopiq). */
+export const darvozaRuxsat = (amal: unknown): string => amalOl(amal)?.ruxsat ?? 'control.company.write';
+
+const id = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,15}$/.test(v) ? Number(v) : NaN; return Number.isSafeInteger(n) && n > 0 ? n : null; };
+/** Foto kaliti doim shu odamning prefiksida: begona rasmni yozuvga ulab bo'lmaydi. */
+export const darvozaFotoPrefiks = (actorId: number) => `dv/u${actorId}/`;
+
+export function darvozaRpc(so: So, actorId: number): { ok: true; rpc: string; body: So } | { ok: false; code: string } {
+  const a = amalOl(so.amal);
+  if (!a) return { ok: false, code: 'AMAL_NOMA_LUM' };
+  const kid = id(so.kompaniya_id);
+  if (kid == null) return { ok: false, code: 'KOMPANIYA_KERAK' };
+  const kirish = so.data && typeof so.data === 'object' && !Array.isArray(so.data) ? so.data as So : {};
+  const data: So = {};
+  for (const k of a.kalit) { const v = kirish[k]; if (v == null || (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean')) continue; data[k] = typeof v === 'string' ? v.slice(0, 600) : v; }
+  /* Obyekt faqat yuqori darajadan olinadi: middleware uning kompaniyasini shu kalit bo'yicha tekshiradi. */
+  if (so.obyekt_id != null) { const o = id(so.obyekt_id); if (o == null) return { ok: false, code: 'OBYEKT_KERAK' }; data.obyekt_id = o; }
+  if (data.foto_r2 != null && !String(data.foto_r2).startsWith(darvozaFotoPrefiks(actorId))) return { ok: false, code: 'FOTO_INVALID' };
+  const body: So = { p_kompaniya_id: kid, p_actor_id: actorId, p_data: data };
+  if (!a.yozish) return { ok: true, rpc: a.rpc, body };
+  if (!operationIdYaroqli(so.operation_id)) return { ok: false, code: 'OPERATION_ID_REQUIRED' };
+  return { ok: true, rpc: a.rpc, body: { ...body, p_operation_id: so.operation_id } };
+}

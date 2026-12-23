@@ -28,6 +28,7 @@ import { ObunaPult } from './pult/ObunaPult';
 import { KamchilikNavbat } from './pult/KamchilikNavbat';
 import { SchetlarPult } from './pult/SchetlarPult';
 import { ShubhaliRoyxatlar } from './pult/ShubhaliRoyxatlar';
+import { ShubhaliJuftliklar } from './pult/ShubhaliJuftliklar';
 import { BahoNazorat } from './pult/BahoNazorat';
 import { XaritaHisobi } from './pult/XaritaHisobi';
 import { RozilikBolimi } from './pult/RozilikBolimi';
@@ -676,7 +677,7 @@ export default function BoshqaruvPanel() {
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'kamchilik' && <KamchilikNavbat />}
       {bolim === 'schetlar' && <SchetlarPult />}
-      {bolim === 'shubhali' && <div className="space-y-6"><ShubhaliRoyxatlar /><BahoNazorat /><RozilikBolimi /></div>}
+      {bolim === 'shubhali' && <div className="space-y-6"><ShubhaliJuftliklar /><ShubhaliRoyxatlar /><BahoNazorat /><RozilikBolimi /></div>}
       {bolim === 'muhandis' && <Suspense fallback={<Yuklanmoqda />}><AiMuhandis /></Suspense>}
       {bolim === 'funksiyalar' && <div className="space-y-6"><XaritaHisobi /><Funksiyalar /></div>}
       {bolim === 'telegram' && <Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense>}

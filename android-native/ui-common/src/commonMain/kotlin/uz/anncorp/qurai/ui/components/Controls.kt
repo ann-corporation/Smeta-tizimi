@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.height
 import uz.anncorp.qurai.ui.icons.QIcons
 import uz.anncorp.qurai.ui.theme.Q
@@ -53,7 +53,7 @@ import uz.anncorp.smeta.core.ui.QuraiTokens
 
 enum class QButtonKind { Primary, Secondary, Ghost, Danger }
 
-/** Website `.fz-btn`: 32dp on the desktop, 44dp touch target on the phone; primary = accent fill; secondary = surface-2 + border; ghost = text only. */
+/** Website `.fz-btn`: 32dp on the desktop, 44dp touch target on the phone; primary = accent fill; secondary = tonal fill (no outline); ghost = text only. */
 @Composable
 fun QButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: QButtonKind = QButtonKind.Secondary,
@@ -71,16 +71,16 @@ fun QButtonSlot(
     loading: Boolean = false, fill: Boolean = false, content: @Composable RowScope.() -> Unit,
 ) {
     val c = Q.colors
-    val (bg, fg, border) = when (kind) {
-        QButtonKind.Primary -> Triple(c.accent, c.onAccent, c.accent)
-        QButtonKind.Secondary -> Triple(c.surface2, c.text, c.border)
-        QButtonKind.Ghost -> Triple(Color.Transparent, c.textDim, Color.Transparent)
-        QButtonKind.Danger -> Triple(Color.Transparent, c.danger, c.danger)
+    val (bg, fg) = when (kind) {
+        QButtonKind.Primary -> c.accent to c.onAccent
+        QButtonKind.Secondary -> c.surface3 to c.text
+        QButtonKind.Ghost -> Color.Transparent to c.textDim
+        QButtonKind.Danger -> c.dangerSoft to c.danger
     }
     val on = enabled && !loading
     Row(
         modifier.let { if (fill) it.fillMaxWidth() else it }.heightIn(min = Q.layout.control).alpha(if (enabled) 1f else 0.45f)
-            .background(bg, Q.shape.small).border(BorderStroke(1.dp, border), Q.shape.small)
+            .clip(Q.shape.medium).background(bg)
             .clickable(enabled = on, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = if (Q.layout.wide) QuraiTokens.SPACE_3.dp else QuraiTokens.SPACE_4.dp),
         horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
@@ -125,7 +125,7 @@ fun QInput(
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = Q.layout.control).background(c.surface2, Q.shape.small).border(BorderStroke(1.dp, bc), Q.shape.small)
+                    Modifier.fillMaxWidth().heightIn(min = Q.layout.control).background(c.surface2, Q.shape.medium).border(BorderStroke(if (focused) 2.dp else 1.dp, bc), Q.shape.medium)
                         .padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp),
                 ) {
@@ -166,7 +166,7 @@ fun <O> QSelect(
         if (title != null) Text(title, style = Q.type.labelMedium, color = c.textDim)
         Box(if (fill) Modifier.fillMaxWidth() else Modifier) {
             Row(
-                Modifier.let { if (fill) it.fillMaxWidth() else it }.widthIn(min = minWant(minWidth)).heightIn(min = Q.layout.control).background(c.surface2, Q.shape.small).border(BorderStroke(1.dp, c.border), Q.shape.small)
+                Modifier.let { if (fill) it.fillMaxWidth() else it }.widthIn(min = minWant(minWidth)).heightIn(min = Q.layout.control).background(c.surface2, Q.shape.medium).border(BorderStroke(1.dp, c.border), Q.shape.medium)
                     .clickable(enabled = enabled) { open = true }.padding(horizontal = QuraiTokens.SPACE_3.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp),
             ) {
@@ -185,7 +185,7 @@ fun <O> QSelect(
 
 private fun minWant(v: Int) = v.dp
 
-/** `.fz-card`: surface fill, 1dp border, radius-md; optional head (title, sub, actions). */
+/** `.fz-card`: raised surface (soft shadow, no outline), radius-lg; optional head (title, sub, actions). */
 @Composable
 fun QCard(
     modifier: Modifier = Modifier, title: String? = null, sub: String? = null, actions: (@Composable () -> Unit)? = null,
@@ -193,7 +193,7 @@ fun QCard(
 ) {
     val c = Q.colors
     Column(
-        modifier.background(c.surface, Q.shape.medium).border(BorderStroke(1.dp, c.border), Q.shape.medium)
+        modifier.qSath(Q.shape.large)
             .let { if (onClick != null) it.clickable(onClick = onClick) else it },
     ) {
         if (title != null || actions != null) {
@@ -228,7 +228,7 @@ fun QPageHead(title: String, modifier: Modifier = Modifier, desc: String? = null
 
 @Composable
 fun QSectionLabel(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), modifier, style = Q.type.labelSmall, color = Q.colors.textMute, letterSpacing = 0.6.sp)
+    Text(text, modifier, style = Q.type.labelMedium, color = Q.colors.textMute)
 
 @Composable
 fun QContentColor(color: Color, content: @Composable () -> Unit) = CompositionLocalProvider(LocalContentColor provides color, content = content)
@@ -246,4 +246,4 @@ fun QHint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, st
 /** Tinted block that groups related controls (Section): surface-2 fill, radius-sm, 10dp padding. */
 @Composable
 fun QPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    Column(modifier.fillMaxWidth().background(Q.colors.surface2, Q.shape.small).border(BorderStroke(1.dp, Q.colors.border), Q.shape.small).padding(QuraiTokens.SPACE_3.dp), verticalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp)) { content() }
+    Column(modifier.fillMaxWidth().background(Q.colors.surface2, Q.shape.medium).padding(QuraiTokens.SPACE_3.dp), verticalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp)) { content() }

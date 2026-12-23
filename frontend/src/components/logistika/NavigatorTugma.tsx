@@ -4,8 +4,6 @@ import { t } from '../../i18n/til';
 import type { Nuqta } from '../../lib/transport/geo';
 import { asosiyHavola, navigatorHavola, qurilma } from '../../lib/logistika/navigator';
 
-const IKKINCHI = 'fz-btn min-h-[44px] justify-center';
-
 export function NavigatorTugma({ nuqtalar, nom, katta = false }: { nuqtalar: ReadonlyArray<Nuqta | null>; nom: string | null; katta?: boolean }) {
   const h = navigatorHavola(nuqtalar, nom);
   if (!h) return <p className="m-0 text-[13px] text-text-mute">{t('Bu joy xaritada belgilanmagan. Manzil: {n}', { n: nom ?? '—' })}</p>;
@@ -15,15 +13,15 @@ export function NavigatorTugma({ nuqtalar, nom, katta = false }: { nuqtalar: Rea
   const oyna = q === 'boshqa' ? { target: '_blank', rel: 'noopener' } : {};
   return (
     <div className="flex flex-col gap-1">
-      <a href={asosiyHavola(h, q)} onClick={zaxira} {...oyna} className={`flex items-center justify-center gap-2 rounded-xl border border-accent px-4 font-semibold text-accent no-underline [&_svg]:h-5 [&_svg]:w-5 ${katta ? 'min-h-[52px] text-[16px]' : 'min-h-[44px] text-[14px]'}`}>
+      <a href={asosiyHavola(h, q)} onClick={zaxira} {...oyna} className={`dz-btn dz-btn--yumshoq dz-btn--keng ${katta ? '' : 'dz-btn--kichik'}`}>
         <Navigation />{t('Navigatorda ochish')}
       </a>
       {q !== 'boshqa' && (
-        <div className="grid grid-cols-2 gap-2">
-          <a href={h.xarita} target="_blank" rel="noopener" className={IKKINCHI}>{t('Yandex Xaritalar')}</a>
-          {h.google && <a href={h.google} target="_blank" rel="noopener" className={IKKINCHI} translate="no">{t('Google Maps')}</a>}
-          {h.gis && <a href={h.gis} className={IKKINCHI} translate="no">{t('2GIS')}</a>}
-          <a href={h.geo} className={IKKINCHI}>{t('Boshqa xarita')}</a>
+        <div className="flex flex-wrap justify-center gap-x-4 text-[13px]">
+          <a href={h.xarita} target="_blank" rel="noopener" className="dz-havola">{t('Yandex Xaritalar')}</a>
+          {h.google && <a href={h.google} target="_blank" rel="noopener" className="dz-havola" translate="no">{t('Google Maps')}</a>}
+          {h.gis && <a href={h.gis} className="dz-havola" translate="no">{t('2GIS')}</a>}
+          <a href={h.geo} className="dz-havola">{t('Boshqa xarita')}</a>
         </div>
       )}
     </div>

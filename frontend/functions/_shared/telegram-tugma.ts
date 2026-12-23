@@ -42,7 +42,8 @@ export const zanjirIdOl = (data: string, prefiks: string): number | null => {
 /** Bildirishnoma tugmalari: «Ko'rish» (Mini App chuqur havola) + faqat hujjat.tasdiq_kutmoqda uchun «Tasdiqlash». */
 export function bildirishnomaTugmalari(env: TgEnv, til: TgTil, mavzu: string, havola: string | null, parametrlar?: Record<string, unknown> | null) {
   const qator: Record<string, unknown>[] = [];
-  if (havola) qator.push(miniAppYoliTugma(env, til, havola.startsWith('/admin') ? havola : null, 'Ko‘rish'));
+  // /admin dan tashqari yo'l (masalan /tekshiruv/<token>) Mini App ildiziga emas, aynan o'sha sahifaga ochiladi.
+  if (havola) qator.push(/^\/(?!\/|admin)/.test(havola) ? { text: tgT('Ko‘rish', til), url: saytUrl(env) + havola } : miniAppYoliTugma(env, til, havola.startsWith('/admin') ? havola : null, 'Ko‘rish'));
   const z = Number(parametrlar?.zanjir_id);
   if (mavzu === 'hujjat.tasdiq_kutmoqda' && Number.isSafeInteger(z) && z > 0) qator.push({ text: tgT('Tasdiqlash', til), callback_data: TASDIQ_SO_ROV + z });
   return qator.length ? { inline_keyboard: [qator] } : null;

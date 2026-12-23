@@ -12,6 +12,7 @@ import { botChaqiruv, botChaqiruvFayl } from './telegram-amal';
 import { limitOshdi } from './telegram-bot';
 import type { BotJavob } from './telegram-bot';
 import { type BotEnv, type CbNatija, XATO_OQISH, bosh, orqaQatori, rolOl, xatoMatni, yol } from './telegram-toliq-yadro';
+import { yanaQatori } from './telegram-kompaniya';
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestGet as maydonGet } from '../api/hujjat-maydoni';
 import { onRequestGet as maydonOlGet } from '../api/hujjat-maydoni-ol';
@@ -72,7 +73,7 @@ export async function paketBosh(env: BotEnv, uid: number, til: TgTil, kid: numbe
   const sarlavha = yol(til, tgT('Hujjatlar paketi', til));
   if (!k) {
     if (kid) return { matn: xatoMatni(til, 404), markup: orqa };
-    return { matn: [sarlavha, tgT('Ish joyini tanlang:', til)].join('\n'), markup: { inline_keyboard: [...r.kompaniyalar.slice(0, 10).map((x) => [{ text: bosh(x.nom, 40), callback_data: `g:pk:${x.id}` }]), orqa.inline_keyboard[0]] } };
+    return { matn: [sarlavha, tgT('Ish joyini tanlang:', til), ...yanaQatori(til, r.jami - Math.min(10, r.kompaniyalar.length))].join('\n'), markup: { inline_keyboard: [...r.kompaniyalar.slice(0, 10).map((x) => [{ text: bosh(x.nom, 40), callback_data: `g:pk:${x.id}` }]), orqa.inline_keyboard[0]] } };
   }
   const f = await filtrlarOl(env, uid, k.id);
   if (typeof f === 'number') return { matn: xatoMatni(til, f), markup: orqa };

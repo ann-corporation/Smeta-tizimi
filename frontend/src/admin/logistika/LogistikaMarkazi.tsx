@@ -51,9 +51,9 @@ export default function LogistikaMarkazi() {
     ...(taminot ? [{ id: 'joylar' as const, nom: t('Joylar'), ikon: <MapPin /> }] : []),
   ];
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="logistika-markazi">
+    <div className="flex min-h-full min-w-0 flex-col" data-testid="logistika-markazi">
       <div className="px-3 pt-2 sm:px-6"><OpsTablar<Muhit> yorliq={t('Logistika muhitlari')} joriy={yukSahifasi ? 'doska' : muhit} onTanla={tanla} tablar={tablar} /></div>
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-w-0 flex-1">
         <Suspense fallback={<p className="p-4 text-[14px] text-text-mute">{t('Yuklanmoqda…')}</p>}>
           {yukSahifasi ? <YukBirjasiSahifa /> : <>
           {muhit === 'doska' && joriy && <LogistDoska kompaniyaId={joriy.id} onYuk={(id) => setParams({ id: String(id) })} onBuyurtma={() => tanla('buyurtma')} onRoyxat={() => setParams({ royxat: '1' })} />}

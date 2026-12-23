@@ -5,7 +5,7 @@
  */
 export type Nuqta = { lat: number; lng: number };
 export type ManzilNatija = Nuqta & { nom: string };
-export type MarshrutNatija = { km: number; daqiqa: number; manba: 'yol' | 'taxminiy' };
+export type MarshrutNatija = { km: number; daqiqa: number; manba: 'yol' | 'taxminiy'; /** Haqiqiy yo'l chizig'i; yo'q bo'lsa chizma uzuq to'g'ri chiziq. */ iz?: Array<[number, number]> };
 
 export interface GeoProvayder {
   readonly id: string;
@@ -33,8 +33,8 @@ const OSM: GeoProvayder = {
   async marshrut(a, b) {
     try {
       const r = await fetch('/api/yuk-marshrut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, b }) });
-      const j = await r.json() as { ok?: boolean; km?: number; daqiqa?: number; manba?: 'yol' | 'taxminiy' };
-      return j.ok && typeof j.km === 'number' ? { km: j.km, daqiqa: j.daqiqa ?? 0, manba: j.manba ?? 'taxminiy' } : null;
+      const j = await r.json() as { ok?: boolean; km?: number; daqiqa?: number; manba?: 'yol' | 'taxminiy'; iz?: Array<[number, number]> };
+      return j.ok && typeof j.km === 'number' ? { km: j.km, daqiqa: j.daqiqa ?? 0, manba: j.manba ?? 'taxminiy', ...(j.manba === 'yol' && Array.isArray(j.iz) && j.iz.length >= 2 ? { iz: j.iz } : {}) } : null;
     } catch { return null; }
   },
 };

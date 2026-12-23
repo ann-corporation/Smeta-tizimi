@@ -14,10 +14,10 @@ export function OpsTablar<K extends string>({ tablar, joriy, onTanla, yorliq, ox
   tablar: readonly TabYozuv<K>[]; joriy: K; onTanla: (k: K) => void; yorliq: string; oxirida?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-border" role="tablist" aria-label={yorliq}>
+    <div className="flex items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] sm:flex-wrap" role="tablist" aria-label={yorliq}>
       {tablar.map((tb) => (
         <button key={tb.id} type="button" role="tab" aria-selected={joriy === tb.id} onClick={() => onTanla(tb.id)}
-          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors [&_svg]:h-[15px] [&_svg]:w-[15px] ${joriy === tb.id ? 'border-accent text-text' : 'border-transparent text-text-dim hover:text-text'}`}>
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors [&_svg]:h-[15px] [&_svg]:w-[15px] ${joriy === tb.id ? 'border-accent text-text' : 'border-transparent text-text-dim hover:text-text'}`}>
           {tb.ikon}{tb.nom}
           {tb.soni != null && <span className={`fz-chip ${joriy === tb.id ? 'fz-chip--accent' : ''}`}>{tb.soni}</span>}
         </button>

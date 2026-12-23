@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { Avatar } from '../../umumiy/ui/Yuza';
 import type { Yangilash } from '../../lib/yuk-tashish/yuk-topish';
 import { YT_XATO, ytBahoBer, ytBahoOl } from '../../api/t2-yuk-tashish';
 import { BAHO_SABAB, bahoKeyin, bahoSoraladimi, reytingSon, sababNomi, sababShart, type BahoHolat, type BahoKarta, type BahoKutmoqda } from '../../lib/yuk-tashish/baho';
@@ -14,7 +15,7 @@ import { BAHO_SABAB, bahoKeyin, bahoSoraladimi, reytingSon, sababNomi, sababShar
 export function Reyting({ ortacha, reyslar }: { ortacha: number | string | null | undefined; reyslar?: number | null }) {
   const s = reytingSon(ortacha);
   return <span className="inline-flex items-center gap-1 whitespace-nowrap" data-testid="reyting">
-    {s ? <><Star size={13} fill="currentColor" className="text-warn" aria-hidden="true" /><span className="sr-only">{t('Reyting')}</span><b>{s}</b></> : <span>{t('yangi')}</span>}
+    {s ? <><Star size={14} fill="currentColor" className="text-[var(--yulduz)]" aria-hidden="true" /><span className="sr-only">{t('Reyting')}</span><b>{s}</b></> : <span>{t('yangi')}</span>}
     {reyslar != null && reyslar > 0 && <span>· {t('{n} reys', { n: reyslar })}</span>}</span>;
 }
 
@@ -41,23 +42,23 @@ export function BahoKartasi({ k, onTugadi, onKeyin }: { k: BahoKutmoqda; onTugad
   const yulduz = (n: number) => { const s = sabab.filter((x) => BAHO_SABAB[k.tomon].find((y) => y.kalit === x)?.yaxshi === !sababShart(n)); setBall(n); setSabab(s); if (!sababShart(n)) void yubor(n, s); };
   const past = sababShart(ball), kim = k.kim ?? (k.tomon === 'ega' ? t('Haydovchi') : t('Yuk egasi'));
   if (berildi && !tahrir) {
-    return <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-[14px]" role="status"><span className="min-w-0 break-words">{t('Rahmat! Bahongiz')}: <b>{ball}</b> · {kim}</span>
-      <button type="button" className="min-h-[44px] text-[13px] text-accent underline" onClick={() => setTahrir(true)}>{t('O‘zgartirish (1 soat ichida)')}</button></div>;
+    return <div className="dz-karta flex flex-wrap items-center justify-between gap-2 !py-2 text-[15px]" role="status"><span className="min-w-0 break-words">{t('Rahmat! Bahongiz')}: <b>{ball}</b> · {kim}</span>
+      <button type="button" className="dz-havola" onClick={() => setTahrir(true)}>{t('O‘zgartirish (1 soat ichida)')}</button></div>;
   }
   return (
-    <section className="flex flex-col gap-3 rounded-xl border-2 border-accent p-3" aria-label={t('Reysni baholang')}>
-      <div className="text-center"><h2 className="m-0 break-words text-[18px] font-semibold">{kim}</h2>
-        <p className="m-0 text-[13px] text-text-mute">{k.bekor ? t('Reys bekor qilindi') : k.yuk} · {k.a_nom ?? '—'} → {k.b_nom ?? '—'}</p></div>
+    <section className="dz-karta flex flex-col gap-4 !py-6" aria-label={t('Reysni baholang')}>
+      <div className="flex flex-col items-center gap-1 text-center"><Avatar nom={kim} olcham="katta" /><h2 className="dz-katta mt-2 !text-[22px]">{kim}</h2>
+        <p className="dz-izoh">{k.bekor ? t('Reys bekor qilindi') : k.yuk} · {k.a_nom ?? '—'} → {k.b_nom ?? '—'}</p></div>
       <div className="flex justify-center gap-1" role="group" aria-label={k.tomon === 'ega' ? t('Haydovchini baholang') : t('Yuk egasini baholang')}>
-        {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" disabled={band} aria-pressed={ball === n} aria-label={t('{n} yulduz', { n })} onClick={() => yulduz(n)} className={`flex h-14 w-14 items-center justify-center rounded-xl disabled:opacity-50 ${n <= ball ? 'text-warn' : 'text-text-mute'}`}><Star size={36} fill={n <= ball ? 'currentColor' : 'none'} aria-hidden="true" /></button>)}
+        {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" disabled={band} aria-pressed={ball === n} aria-label={t('{n} yulduz', { n })} onClick={() => yulduz(n)} className={`flex h-14 w-14 items-center justify-center rounded-full transition-transform active:scale-90 disabled:opacity-50 ${n <= ball ? 'text-[var(--yulduz)]' : 'text-text-mute opacity-45'}`}><Star size={42} strokeWidth={1.5} fill="currentColor" aria-hidden="true" /></button>)}
       </div>
       {ball > 0 && (
-        <div className="flex flex-col gap-2"><p className="m-0 text-center text-[14px]">{past ? t('Nima yoqmadi? Bittasini tanlang.') : t('Nima yoqdi? (ixtiyoriy)')}</p>
-          <div className="flex flex-wrap justify-center gap-2">{BAHO_SABAB[k.tomon].filter((s) => s.yaxshi === !past).map((s) => { const on = sabab.includes(s.kalit); return <button key={s.kalit} type="button" aria-pressed={on} onClick={() => setSabab(on ? sabab.filter((x) => x !== s.kalit) : [...sabab, s.kalit].slice(-5))} className={`min-h-[44px] rounded-full border px-4 text-[14px] ${on ? 'border-accent bg-accent/10 font-semibold' : 'border-border'}`}>{t(s.nom)}</button>; })}</div>
-          <button type="button" disabled={band || (past && !sabab.length)} onClick={() => void yubor(ball, sabab)} className="min-h-[52px] w-full rounded-xl bg-accent px-4 text-[16px] font-semibold text-white disabled:opacity-50">{t('Yuborish')}</button></div>
+        <div className="dz-chiq flex flex-col gap-3"><p className="dz-matn text-center font-medium">{past ? t('Nima yoqmadi? Bittasini tanlang.') : t('Nima yoqdi? (ixtiyoriy)')}</p>
+          <div className="flex flex-wrap justify-center gap-2">{BAHO_SABAB[k.tomon].filter((s) => s.yaxshi === !past).map((s) => { const on = sabab.includes(s.kalit); return <button key={s.kalit} type="button" aria-pressed={on} onClick={() => setSabab(on ? sabab.filter((x) => x !== s.kalit) : [...sabab, s.kalit].slice(-5))} className="dz-chip">{t(s.nom)}</button>; })}</div>
+          <button type="button" disabled={band || (past && !sabab.length)} onClick={() => void yubor(ball, sabab)} className="dz-btn dz-btn--keng dz-btn--asosiy mt-1">{t('Yuborish')}</button></div>
       )}
-      <p className="m-0 text-center text-[12px] text-text-mute">{t('Baho qarshi tomonga darrov ko‘rinmaydi: ikkalangiz baholagach yoki 14 kundan keyin ochiladi. Kim yozgani aytilmaydi.')}</p>
-      {onKeyin && !berildi && <button type="button" className="min-h-[44px] text-[14px] text-text-mute underline" onClick={onKeyin}>{t('Keyinroq')}</button>}
+      <p className="dz-izoh text-center">{t('Baho qarshi tomonga darrov ko‘rinmaydi: ikkalangiz baholagach yoki 14 kundan keyin ochiladi. Kim yozgani aytilmaydi.')}</p>
+      {onKeyin && !berildi && <button type="button" className="dz-havola dz-havola--sokin self-center" onClick={onKeyin}>{t('Keyinroq')}</button>}
     </section>
   );
 }
@@ -73,7 +74,7 @@ export function BahoSorovi({ holat, yangila, bronId }: { holat: BahoHolat | null
     <>
       {birinchi && <BahoKartasi key={birinchi.bron_id} k={birinchi} onTugadi={() => void yangila()} onKeyin={bronId == null ? () => { bahoKeyin(birinchi.bron_id); qayta((n) => n + 1); } : undefined} />}
       {qolgan.length > 0 && (bronId != null ? qolgan.map((k) => <BahoKartasi key={k.bron_id} k={k} onTugadi={() => void yangila()} />)
-        : <details className="rounded-xl border border-border px-3 text-[14px]"><summary className="min-h-[44px] cursor-pointer py-3">{t('Baholash mumkin bo‘lgan reyslar')} ({qolgan.length})</summary><div className="flex flex-col gap-2 pb-3">{qolgan.map((k) => <BahoKartasi key={k.bron_id} k={k} onTugadi={() => void yangila()} />)}</div></details>)}
+        : <details className="dz-ochiladi"><summary>{t('Baholash mumkin bo‘lgan reyslar')} ({qolgan.length})</summary><div className="flex flex-col gap-2 pb-3">{qolgan.map((k) => <BahoKartasi key={k.bron_id} k={k} onTugadi={() => void yangila()} />)}</div></details>)}
     </>
   );
 }
@@ -82,9 +83,9 @@ export function BahoSorovi({ holat, yangila, bronId }: { holat: BahoHolat | null
 export function MeningBahom({ k }: { k: BahoKarta | null }) {
   if (!k) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border p-3" aria-label={t('Mening bahom')}>
-      <div className="flex items-center justify-between gap-2"><h2 className="m-0 text-[15px] font-semibold">{t('Mening bahom')}</h2><span className="text-[17px]"><Reyting ortacha={k.ortacha} reyslar={k.reyslar} /></span></div>
-      {k.sabablar.length > 0 && <div className="flex flex-wrap gap-2 text-[13px]">{k.sabablar.map((s) => { const n = sababNomi(s.kalit); return n ? <span key={s.kalit} className="rounded-full bg-surface-2 px-3 py-1">{t(n)} · {s.soni}</span> : null; })}</div>}
+    <section className="dz-karta flex flex-col gap-3" aria-label={t('Mening bahom')}>
+      <div className="flex items-center justify-between gap-2"><h2 className="dz-sarlavha">{t('Mening bahom')}</h2><span className="text-[17px]"><Reyting ortacha={k.ortacha} reyslar={k.reyslar} /></span></div>
+      {k.sabablar.length > 0 && <div className="flex flex-wrap gap-2 text-[13px]">{k.sabablar.map((s) => { const n = sababNomi(s.kalit); return n ? <span key={s.kalit} className="dz-belgi">{t(n)} · {s.soni}</span> : null; })}</div>}
     </section>
   );
 }

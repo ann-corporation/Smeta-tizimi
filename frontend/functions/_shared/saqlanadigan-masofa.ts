@@ -5,6 +5,7 @@
  * Noma'lum qiymat yoki Google manzili — tashqi so'rov yuborilmaydi (taxminiy).
  */
 import type { MarshrutNatija, Nuqta } from '../../src/lib/transport/geo';
+import { polylineOch } from '../../src/lib/xarita/polyline';
 
 export type SaqlanadiganManba = { tur: 'osrm' | 'valhalla' | 'yoq'; url: string };
 const googleMi = (u: string) => /(^|[./])(googleapis|google)\.[a-z.]+([/:?]|$)/i.test(u);
@@ -25,8 +26,11 @@ export async function valhallaYol(baza: string, pts: Nuqta[], fetchFn: typeof fe
     body: JSON.stringify({ locations: pts.map((p) => ({ lat: p.lat, lon: p.lng })), costing: 'truck', units: 'kilometers' }),
   });
   if (!r.ok) return null;
-  const s = ((await r.json()) as { trip?: { summary?: { length?: unknown; time?: unknown } } } | null)?.trip?.summary;
+  const trip = ((await r.json()) as { trip?: { summary?: { length?: unknown; time?: unknown }; legs?: Array<{ shape?: unknown }> } } | null)?.trip;
+  const s = trip?.summary;
+  /* Valhalla shakli — 6 xonali encoded polyline. */
+  const chiziq = (trip?.legs ?? []).flatMap((l) => (typeof l.shape === 'string' ? polylineOch(l.shape, 1e6) : []));
   const km = Number(s?.length), soniya = Number(s?.time);
   return Number.isFinite(km) && km > 0 && Number.isFinite(soniya) && soniya > 0
-    ? { km: Math.round(km * 10) / 10, daqiqa: Math.round(soniya / 60), manba: 'yol', geometriya: pts.map((p) => [p.lat, p.lng]) } : null;
+    ? { km: Math.round(km * 10) / 10, daqiqa: Math.round(soniya / 60), manba: 'yol', geometriya: chiziq.length >= 2 ? chiziq : null } : null;
 }

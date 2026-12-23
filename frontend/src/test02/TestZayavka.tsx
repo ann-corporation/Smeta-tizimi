@@ -5,6 +5,7 @@ import { sorovHavolasi } from '../lib/bozor/havola';
 import { ClipboardList, Plus, Building2, Calendar, Send, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useKompaniya } from './KompaniyaTanlov';
 import { toast } from '../umumiy/ui/Toast';
+import { materialSora } from '../api/t2-xarid';
 import { sbZayavkalarOl, sbZayavkaYoz, sbZayavkaHolatYoz, type T2Zayavka, type ZayavkaHolat } from '../api/t2-zayavka';
 import { sbOqi, sbT2ObyektlarOlKomp, type T2Obyekt } from '../api/supabase';
 import { usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
@@ -67,6 +68,10 @@ export default function TestZayavka() {
    *  ular o'z qadamini «Xarid» bo'limida bajaradi (egasi 2026-12-13: har kim faqat o'z ishini ko'rsin). */
   const zPerm = (joriy as { permissions?: string[] } | null | undefined)?.permissions;
   const holatBoshqaradi = !zPerm || zPerm.includes('control.company.write');
+  /** Boshqaruvchi bo'lmagan so'rovchi (prorab, ta'minotchi) zayavkani «Material kerak» yo'li bilan beradi: darhol ta'minot tasdig'iga tushadi.
+   *  Avval forma to'ldirilib, «Yuborish»da rad etilardi. */
+  const soraydi = holatBoshqaradi || !!zPerm?.includes('procurement.write');
+  const smetaOqiydi = !zPerm || zPerm.includes('smeta.read');
   const [params] = useSearchParams();
   const ws = usePTOWorkspace();
   /* Obyekt: URL, bo'lmasa joriy ish konteksti (qayta tanlatmaslik). */
@@ -79,7 +84,7 @@ export default function TestZayavka() {
   const [filtr, setFiltr] = useState<ZayavkaHolat | null>(null);
   const [qidiruv, setQidiruv] = useState('');
 
-  const [isModalOpen, setIsModalOpen] = useState(initYarat);
+  const [isModalOpen, setIsModalOpen] = useState(initYarat && soraydi);
   const [formObyektId, setFormObyektId] = useState('');
   const [formMaxsulot, setFormMaxsulot] = useState('');
   const [formMiqdor, setFormMiqdor] = useState('');
@@ -99,6 +104,8 @@ export default function TestZayavka() {
     setBuyurtmaZ(null);
     setBuyurtmaKalit((k) => k + 1);
     if (!joriy) return;
+    /* Holatni qo'lda surish - faqat boshqaruvchida; ta'minotchiga «qo'lda o'zgartiring» deyish foydasiz edi. */
+    if (!holatBoshqaradi) { toast(t('Buyurtma yetkazuvchiga yuborildi. Javobi shu sahifadagi buyurtmalar ro‘yxatida ko‘rinadi.'), 'ok'); void yukla(); return; }
     try {
       const natija = await sbZayavkaHolatYoz(joriy.id, z, 'ordered');
       if (!natija.ok) toast(t('Buyurtma yuborildi, lekin zayavka holatini yangilab bo‘lmadi. Holatni qo‘lda o‘zgartiring.'), 'warn');
@@ -140,8 +147,12 @@ export default function TestZayavka() {
     const id = Number(formObyektId);
     if (!joriy || !Number.isSafeInteger(id) || id <= 0) return;
     let faol = true;
-    void sbOqi<SmetaMaterial>({ jadval: 't2_qator', filtr: smetaMaterialFiltri(id), ustunlar: 'nom,birlik,hajm', limit: 20000 })
-      .then((r) => { if (faol && r.ok) setSmetaMat(r.qatorlar ?? []); }).catch(() => undefined);
+    /* smeta.read yo'q (ta'minotchi) - o'sha materiallar hajm o'qishidan (pulsiz). */
+    const manba: Promise<{ ok: boolean; qatorlar?: SmetaMaterial[] }> = smetaOqiydi
+      ? sbOqi<SmetaMaterial>({ jadval: 't2_qator', filtr: smetaMaterialFiltri(id), ustunlar: 'nom,birlik,hajm', limit: 20000 })
+      : sbOqi<{ nom: string | null; birlik: string | null; smeta_hajm: number | null }>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${id}&tur=in.(mat,rs)`, ustunlar: 'nom,birlik,smeta_hajm', limit: 20000 })
+        .then((r) => ({ ok: r.ok, qatorlar: (r.qatorlar ?? []).map((x) => ({ nom: x.nom, birlik: x.birlik, hajm: x.smeta_hajm })) }));
+    void manba.then((r) => { if (faol && r.ok) setSmetaMat(r.qatorlar ?? []); }).catch(() => undefined);
     return () => { faol = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- joriy?.id: obyekt identifikatori barqaror (joriy obyekti har renderda yangi bo'lishi mumkin)
   }, [formObyektId, joriy?.id]);
@@ -165,7 +176,9 @@ export default function TestZayavka() {
     }
     setYuklanmoqda(true);
     try {
-      const natija = await sbZayavkaYoz(joriy.id, {
+      const natija = !holatBoshqaradi ? await materialSora({ kompaniyaId: joriy.id, obyektId: parseInt(formObyektId), nomi: formMaxsulot.trim(), miqdor: parseFloat(formMiqdor),
+        birligi: formBirlik.trim() || null, kerakSana: formSana || null, izoh: formIzoh.trim() || null }).then((r) => ({ ok: r.ok, error: r.ok ? undefined : t(r.xato) }))
+        : await sbZayavkaYoz(joriy.id, {
         obyektId: parseInt(formObyektId),
         itemText: formMaxsulot,
         requestedQty: parseFloat(formMiqdor),
@@ -175,7 +188,7 @@ export default function TestZayavka() {
         note: formIzoh,
       });
       if (!natija.ok) throw new Error(natija.error || t('Xato yuz berdi'));
-      toast(t('Zayavka muvaffaqiyatli yaratildi!'), 'ok');
+      toast(holatBoshqaradi ? t('Zayavka muvaffaqiyatli yaratildi!') : t('So‘rov yuborildi. Ta’minot tasdiqlashini kutmoqda.'), 'ok');
       setIsModalOpen(false);
       setFormMaxsulot(''); setFormMiqdor(''); setFormSana(''); setFormIzoh('');
       void yukla();
@@ -221,7 +234,7 @@ export default function TestZayavka() {
       tavsif="Obyektdan kelgan talab → tasdiq → ta’minot → buyurtma → yetkazish. Har qatorda yetkazilgan ulush."
       amallar={<>
         <button type="button" onClick={() => void yukla()} disabled={yuklanmoqda} className="fz-btn fz-btn--ghost"><RefreshCw className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
-        <button type="button" onClick={() => setIsModalOpen(true)} className="fz-btn fz-btn--primary"><Plus /> {t('Yangi zayavka')}</button>
+        {soraydi && <button type="button" onClick={() => setIsModalOpen(true)} className="fz-btn fz-btn--primary"><Plus /> {t('Yangi zayavka')}</button>}
       </>}
     >
       <div className="flex flex-col gap-3">
@@ -266,7 +279,7 @@ export default function TestZayavka() {
             <tbody>
               {korinadi.length === 0 ? (
                 <OpsBoshQator ustun={9} matn={zayavkalar.length ? t('Filtrga mos zayavka yo‘q.') : t('Hozircha zayavkalar yo‘q.')}
-                  izoh={zayavkalar.length ? undefined : t('«Yangi zayavka» tugmasi bilan obyekt uchun material so‘rang.')} />
+                  izoh={zayavkalar.length ? undefined : !soraydi ? t('Material so‘rovini prorab yoki ta’minotchi beradi. Kelgan materialni «Sklad» bo‘limida qabul qilasiz.') : t('«Yangi zayavka» tugmasi bilan obyekt uchun material so‘rang.')} />
               ) : <GuruhliTbody joy="zayavka" ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
                 const yetkazildi = z.deliveredQty || 0;
                 const { ulush, qolgan } = zayavkaYetkazish(z);
@@ -372,13 +385,13 @@ export default function TestZayavka() {
           <OpsMaydon nom={t('Qachonga kerak?')}>
             <input type="date" value={formSana} onChange={(e) => setFormSana(e.target.value)} />
           </OpsMaydon>
-          <OpsMaydon nom={t('Muhimlik')}>
+          {holatBoshqaradi && <OpsMaydon nom={t('Muhimlik')}>
             <select value={formMuhimlik} onChange={(e) => setFormMuhimlik(e.target.value)}>
               <option value="past">{t('Past')}</option>
               <option value="orta">{t('O‘rta')}</option>
               <option value="yuqori">{t('Yuqori')}</option>
             </select>
-          </OpsMaydon>
+          </OpsMaydon>}
         </div>
         <OpsMaydon nom={t('Izoh')}>
           <textarea value={formIzoh} onChange={(e) => setFormIzoh(e.target.value)} rows={2} placeholder={t('Qo‘shimcha ma’lumotlar…')} />
