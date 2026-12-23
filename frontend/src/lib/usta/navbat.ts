@@ -3,7 +3,7 @@
  * serverga yuboriladi. Har yozuv O'Z operation_id'siga ega — qayta yuborish xavfsiz (server idempotent: takror = bitta natija).
  * Pul ma'lumoti saqlanmaydi (faqat hajm, material nomi, izoh, foto). Xotira zaxirasi: IndexedDB yo'q bo'lsa (private rejim) RAM.
  */
-export type NavbatTur = 'fakt' | 'zayavka' | 'naryad';
+export type NavbatTur = 'fakt' | 'zayavka' | 'naryad' | 'darvoza';
 export type NavbatYozuv = {
   /** operation_id (UUID) — yozuv kaliti va server idempotentlik kaliti. */
   id: string;
@@ -40,10 +40,10 @@ export function xotiraOmbor(): NavbatOmbor {
 
 const DB_NOM = 'smeta-usta-navbat'; const JADVAL = 'navbat'; const KESH_JADVAL = 'kesh';
 
-function idbOmbor(): NavbatOmbor | null {
+function idbOmbor(dbNom: string): NavbatOmbor | null {
   if (typeof indexedDB === 'undefined') return null;
   const ochish = () => new Promise<IDBDatabase>((res, rej) => {
-    const r = indexedDB.open(DB_NOM, 2);
+    const r = indexedDB.open(dbNom, 2);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains(JADVAL)) r.result.createObjectStore(JADVAL, { keyPath: 'id' });
       if (!r.result.objectStoreNames.contains(KESH_JADVAL)) r.result.createObjectStore(KESH_JADVAL, { keyPath: 'kalit' });
@@ -68,9 +68,9 @@ function idbOmbor(): NavbatOmbor | null {
   };
 }
 
-/** IndexedDB, ishlamasa (private rejim, kvota) — RAM zaxirasi (sahifa yopilguncha). */
-export function navbatOmbori(): NavbatOmbor {
-  const idb = idbOmbor(); const ram = xotiraOmbor();
+/** IndexedDB, ishlamasa (private rejim, kvota) — RAM zaxirasi (sahifa yopilguncha). `dbNom` — boshqa ekranning o'z navbati (darvoza): yozuvlar aralashmaydi. */
+export function navbatOmbori(dbNom: string = DB_NOM): NavbatOmbor {
+  const idb = idbOmbor(dbNom); const ram = xotiraOmbor();
   if (!idb) return ram;
   const xavfsiz = async <T,>(f: () => Promise<T>, zaxira: () => Promise<T>): Promise<T> => { try { return await f(); } catch { return zaxira(); } };
   return {
@@ -91,10 +91,11 @@ export type YuborNatija =
 export type SyncHisobot = { yuborildi: number; qoldi: number; rad: number };
 
 /** Navbatni ketma-ket yuboradi. Birinchi vaqtinchalik xatoda to'xtaydi (tartib va tarmoq tejaladi). Bir vaqtda bitta sync. */
-let ishda: Promise<SyncHisobot> | null = null;
-export function navbatniYubor(ombor: NavbatOmbor, yubor: (y: NavbatYozuv) => Promise<YuborNatija>, onlayn: () => boolean = () => (typeof navigator === 'undefined' ? true : navigator.onLine)): Promise<SyncHisobot> {
-  if (ishda) return ishda;
-  ishda = (async () => {
+const ishda = new Map<string, Promise<SyncHisobot>>();
+export function navbatniYubor(ombor: NavbatOmbor, yubor: (y: NavbatYozuv) => Promise<YuborNatija>, onlayn: () => boolean = () => (typeof navigator === 'undefined' ? true : navigator.onLine), qulf = 'usta'): Promise<SyncHisobot> {
+  const joriy = ishda.get(qulf);
+  if (joriy) return joriy;
+  const yangi = (async () => {
     const h: SyncHisobot = { yuborildi: 0, qoldi: 0, rad: 0 };
     const royxat = (await ombor.hammasi()).filter((y) => !y.xato);
     for (const y of royxat) {
@@ -107,8 +108,9 @@ export function navbatniYubor(ombor: NavbatOmbor, yubor: (y: NavbatYozuv) => Pro
     }
     h.qoldi = (await ombor.hammasi()).filter((y) => !y.xato).length;
     return h;
-  })().finally(() => { ishda = null; });
-  return ishda;
+  })().finally(() => { ishda.delete(qulf); });
+  ishda.set(qulf, yangi);
+  return yangi;
 }
 
 /**

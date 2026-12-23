@@ -1,0 +1,43 @@
+/**
+ * Darvoza navbati: yozuv AVVAL telefonga saqlanadi, keyin yuboriladi (usta navbati bilan bir xil mexanizm, alohida ombor).
+ * Umumiy telefon: har yozuvda egasi (aktorId) bor — boshqa odam kirsa uning nomidan yuborilmaydi, egasi qaytib kirguncha turadi.
+ */
+import { darvozaYoz, fotoYukla } from '../../api/t2-darvoza';
+import { yangiOperationId } from '../../api/supabase';
+import { navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv, type SyncHisobot, type YuborNatija } from '../usta/navbat';
+import type { YangiYozuv } from './tur';
+
+export const DARVOZA_DB = 'qurai-darvoza-navbat';
+/** Shuncha marta server xatosidan keyin yozuv chetga olinadi: bitta buzuq yozuv qolganlarini ushlab turmasin. */
+export const MAX_URINISH = 6;
+/** Yozuvning o'zi emas, sharoit sababli xato: keyinroq o'tadi. */
+const VAQTINCHA = /^(NETWORK|SERVER_YANGILANMAGAN|AUTH_REQUIRED|JAVOB_NOTOGRI|R2_YOQ|HTTP_(0|401|408|429|5\d\d))$/;
+
+export const ombor = (): NavbatOmbor => navbatOmbori(DARVOZA_DB);
+export const ozimniki = (y: NavbatYozuv, aktorId: number): boolean => y.payload.aktorId === aktorId;
+
+export function yangiNavbatYozuvi(k: { kompaniyaId: number; obyektId: number; aktorId: number; yozuv: YangiYozuv; foto?: Blob | null; hozir?: number }): NavbatYozuv {
+  const hozir = k.hozir ?? Date.now();
+  return { id: yangiOperationId(), tur: 'darvoza', kompaniyaId: k.kompaniyaId, obyektId: k.obyektId, payload: { ...k.yozuv, vaqt: new Date(hozir).toISOString(), aktorId: k.aktorId },
+    foto: k.foto ?? null, fotoOperationId: k.foto ? yangiOperationId() : undefined, yaratildi: hozir, urinish: 0, xato: null };
+}
+
+export async function bittasiniYubor(y: NavbatYozuv): Promise<YuborNatija> {
+  const rad = (code: string): YuborNatija => VAQTINCHA.test(code) || (code === 'SERVER_XATO' && y.urinish + 1 < MAX_URINISH) ? { ok: false, qayta: true, xato: code } : { ok: false, qayta: false, xato: code };
+  const { aktorId: _egasi, ...data } = y.payload;
+  const yuk: Record<string, unknown> = { ...data };
+  if (y.foto) {
+    const f = await fotoYukla(y.kompaniyaId, y.foto, y.fotoOperationId ?? y.id);
+    /* Rasm yaroqsiz bo'lsa yozuv yo'qolmasin: hodisa rasmsiz ham yoziladi. */
+    if (f.ok) { yuk.foto_r2 = f.r2Kalit; yuk.foto_sha256 = f.sha256; }
+    else if (f.code !== 'TUR_NOTOGRI' && f.code !== 'HAJM_NOTOGRI') return rad(f.code);
+  }
+  const r = await darvozaYoz(y.kompaniyaId, y.obyektId, y.id, yuk);
+  return r.ok ? { ok: true } : rad(r.code);
+}
+
+/** Faqat shu odamning yozuvlarini yuboradi. */
+export function darvozaYubor(o: NavbatOmbor, aktorId: number): Promise<SyncHisobot> {
+  const faqat: NavbatOmbor = { ...o, hammasi: async () => (await o.hammasi()).filter((y) => ozimniki(y, aktorId)) };
+  return navbatniYubor(faqat, bittasiniYubor, undefined, `darvoza:${aktorId}`);
+}

@@ -34,6 +34,7 @@ export const PERMISSION_LABELS: Record<PermissionCode, string> = {
   'self.work.read': 'O‘z topshiriqlarini ko‘rish', 'self.work.write': 'O‘z topshiriqlarini bajarish',
   'sales.read': 'Uy sotuvini ko‘rish (shaxmatka, hisobot)', 'sales.write': 'Mijoz, bitim va bron bilan ishlash',
   'sales.price': 'Narx va sotuv holatini o‘zgartirish', 'sales.payment': 'Xaridor to‘lovlarini kiritish',
+  'gate.write': 'Darvoza jurnaliga yozish',
 };
 export const ROLE_LABELS: Record<string, string> = {
   superadmin: 'Superadmin (platforma)', admin: 'Kompaniya administratori', boss: 'Kompaniya rahbari',
@@ -43,4 +44,5 @@ export const ROLE_LABELS: Record<string, string> = {
   brigadir: 'Brigadir', haydovchi: 'Haydovchi', inspektor: 'Inspektor', loyihachi: 'Loyihachi', sotuvchi: 'Sotuv menejeri',
   yurist: 'Yurist', laborant: 'Laborant', dispetcher: 'Dispetcher', sifat: 'Sifat nazoratchisi (OTK)',
   mehnat_muhofaza: 'Mehnat muhofazasi muhandisi', tender: 'Tender mutaxassisi', ekspert: 'Ekspert',
+  qorovul: 'Qorovul', ishchi: 'Ishchi',
 };

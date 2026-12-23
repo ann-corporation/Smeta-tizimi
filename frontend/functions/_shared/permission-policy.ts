@@ -1,6 +1,7 @@
 import { logistikaRuxsat } from './logistika';
 import { writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
+import { darvozaRuxsat } from './darvoza';
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
@@ -93,6 +94,8 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
   /* Telefonni tasdiqlash (Telegram Gateway, 2026-12-15): shaxs darajasi, kompaniya ruxsati YO'Q. Actor faqat sessiyadan, origin tekshiruvi; limitlar (IP/telefon/akkaunt/kunlik byudjet)
      va noyoblik bazada; TELEGRAM_GATEWAY_TOKEN yo'q bo'lsa o'chiq (telefon-tasdiq.test.ts). */
   'telefon-tasdiq',
+  /* Darvoza jurnali va ishchi ekrani (20270220100000): obyekt_id egasi shu yerda, capability va obyekt doirasi RPC da ham tekshiriladi. */
+  'darvoza', 'darvoza-foto',
   /* Keshli hisob o'qish eshigi (POST /api/kesh): 6 ta t2_kesh_* o'ram oq ro'yxati; ruxsat — asl o'qish nomi bo'yicha (sb bilan bir xil), aktor sessiyadan. */
   'kesh',
   /* Suhbatni loyiha/shartnoma/obyektga bog'lash (/api/suhbat-bog): kompaniya doirasi va nishon egaligi middleware'da (object.read); suhbat a'zoligi handlerda, ruxsat RPC da takror. */
@@ -119,6 +122,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   /* Tizim xaritasi — platforma darajasi: kompaniya capability si bilan BERILMAYDI va to'silmaydi. Yagona ruxsat — bazada
    * (superadmin YOKI t2_tizim_xaritasi_ruxsat qatori), actor sessiyadan (sb.ts `tizim_actor`). */
   if (api === 'sb' && (b.soro === 'tizim_xaritasi_v1' || b.soro === 'tizim_xaritasi_ruxsat_tekshir_v1')) return null;
+  /* «Mening oyligim»: RPC faqat o'z qatorini beradi (foydalanuvchi_id = sessiya); ishchi va haydovchida document.read yo'q. */
+  if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
   if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : dataPermission(String(b.jadval || b.soro || ''),false,b);
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.
   if (api === 'kesh') return keshRpcmi(b.rpc) ? dataPermission(keshAsl(b.rpc), false, b) : 'document.read';
@@ -131,6 +136,9 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'smeta-yukla') return 'smeta.write';
   if (api === 'logistika') return logistikaRuxsat(b.amal);
   if (api === 'narx-dinamika') return b.amal === 'rahbar' ? 'financial.read' : 'smeta.read';
+  if (api === 'darvoza') return darvozaRuxsat(b.amal);
+  /* Rasm: kompaniya so'rov manzilida (multipart tanasi middleware'da o'qilmaydi); ko'rish huquqini t2_dv_foto_v1 tekshiradi. */
+  if (api === 'darvoza-foto') return method === 'POST' ? darvozaRuxsat('yoz') : 'company.read';
   if (api === 'transport') return b.amal === 'yoy' || b.amal === 'belgila' ? 'smeta.write' : 'smeta.read';
   if (api === 'f2-moslash') return 'f2.import';
   if (api === 'smeta-narx-agent') return 'narx.read';

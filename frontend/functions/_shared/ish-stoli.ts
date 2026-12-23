@@ -134,8 +134,9 @@ export function tomonAniqla(rol: string | null | undefined, ruxsatlar?: readonly
     case 'pto': case 'loyihachi': return 'pto';
     case 'prorab': case 'usta': case 'brigadir': case 'mexanik': case 'haydovchi': return 'prorab';
     case 'omborchi': return 'omborchi';
-    case 'taminotchi': return 'taminotchi';
-    case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': return 'texnadzor';
+    case 'taminotchi': case 'dispetcher': return 'taminotchi';
+    /* Laborant, sifat va mehnat muhofazasi ham nazorat qiladi: avval ular «taklif kodi bilan qo'shiling» ekraniga tushardi. */
+    case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': case 'laborant': case 'sifat': case 'mehnat_muhofaza': return 'texnadzor';
     case 'pudratchi': return 'subpudratchi';
     case 'bugalter': return 'buxgalter';
     default: {
