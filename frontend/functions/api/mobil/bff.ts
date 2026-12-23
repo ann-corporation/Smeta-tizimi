@@ -38,6 +38,7 @@ import { onRequestGet as hujjatPaketGet, onRequestPost as hujjatPaketPost } from
 import { onRequestGet as tekshiruvGet, onRequestPost as tekshiruvPost } from '../tekshiruv';
 import { onRequestPost as yukTashishPost } from '../yuk-tashish';
 import { onRequestGet as kutilmoqdaGet } from '../kutilmoqda';
+import { onRequestGet as qrHolatGet } from '../qr-holat';
 import { onRequestGet as kompaniyaSozlamaGet, onRequestPost as kompaniyaSozlamaPost } from '../kompaniya-sozlama';
 import { onRequestGet as mutaxassisGet, onRequestPost as mutaxassisPost } from '../mutaxassis';
 import { onRequestGet as systemControlGet, onRequestPost as systemControlPost } from '../system-control';
@@ -101,6 +102,8 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/yuk-tashish': { POST: yukTashishPost },
   // Qobiq «Sizdan kutilmoqda» (faqat o'qish, t2_kutilmoqda_v1; ruxsat/a'zolik bazada): Bosh ro'yxatining qadalgan qatori.
   '/api/kutilmoqda': { GET: kutilmoqdaGet },
+  // Skaner: QR xulosasi va shu odamning keyingi amali (faqat o'qish; huquq t2_nashr_holat_v1 da).
+  '/api/qr-holat': { GET: qrHolatGet },
   // Kompaniya bo'limi (Windows/Android native): F-2 tasdiq tartibi (ruxsat bazada: company.read / company.profile.update) va integratsiya holati + kompaniya modul yoqish. Faqat oq ro'yxatdagi amal (yolRuxsat).
   '/api/kompaniya-sozlama': { GET: kompaniyaSozlamaGet, POST: kompaniyaSozlamaPost },
   // Native Bitim ekrani (#1068, Windows + Android): ro'yxat/suhbat o'qish va karta yozish. Bitim yaratish, taklif, mehmon, UK topshirish — faqat veb.
@@ -118,7 +121,7 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/grafik': { GET: grafikGet },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|qr-holat|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi|grafik)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -199,6 +202,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
       || (target.searchParams.get('amal') === 'pto-qarz' && target.searchParams.has('kompaniya_id'))
       || (target.searchParams.get('amal') === 'akt-rekvizit' && target.searchParams.has('kompaniya_id') && target.searchParams.has('akt_id')));
     case '/api/kutilmoqda': return method === 'GET';
+    case '/api/qr-holat': return method === 'GET';
     case '/api/grafik': return method === 'GET' && target.searchParams.has('obyekt_id') && !target.searchParams.has('beruvchi_kompaniya_id');
     case '/api/bitim': return method === 'GET' || amalRuxsat(MOBIL_BITIM_YOZISH, method, body);
     case '/api/system-control': return method === 'GET' ? target.searchParams.has('kompaniya_id') : systemControlYozish(body);

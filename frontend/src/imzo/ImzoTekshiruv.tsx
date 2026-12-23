@@ -85,7 +85,7 @@ export default function ImzoTekshiruv() {
   return (
     <Qobiq>
       <XulosaKartasi h={h} />
-      <AmalKartasi h={h} token={token} />
+      <AmalKartasi h={h} qaytish={'/t/' + token} />
       {h.tomon && <TomonKartasi m={h.tomon} />}
 
       {hujjatId && (

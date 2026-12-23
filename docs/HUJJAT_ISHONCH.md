@@ -77,17 +77,52 @@ Android: notanish `xulosa` yoki `kalit` kelsa — `sarlavha`, `izoh`, `nom`, `ha
 | 12 | `src/lib/aosr-pdf.ts:18`, `src/lib/aosr-shablon/pdf.ts:17` | АОСР PDF da QR yo'q edi | tuzatildi |
 | 13 | `F2OylikPaket.tsx:394,441,495`, `F2Portfel.tsx:225`, `Forma3ShartnomaPanel.tsx:232`, `SubpudratchiBugun.tsx:135`, `TestAosr.tsx:465,491,553` | QR hujjat yozuviga bog'lanmagan edi | tuzatildi (zip ichida har fayl alohida) |
 
-## 5. Ulash qoldi
+## 5. Qaysi hujjat kuzatiladi
 
-| Hujjat | Hozir | Nima kerak |
-|---|---|---|
-| Migratsiyadan oldin chop etilgan QR lar | F-2 texnadzor bog'i bo'lsa — versiya bo'yicha; qolgani `kuzatilmaydi` | qayta chiqarish; orqaga qarab bog'lanmaydi (o'sha paytdagi iz yo'q) |
-| М-4, М-11, М-15, material zayavkasi, buyurtma | QR umuman chiqmaydi: yuklab olish yopiq (`tokenKalit: null`) | egasining narx qarori, keyin manba qo'shiladi |
-| M-29, nakopitelniy, slichitelniy, ostatka, akt-sverka, reestrlar | `kuzatilmaydi` (yangi nashri chiqsa — `yangi_tahrir`) | bular yozuv emas, hisobot: qaysi hisob holatiga bog'lash alohida loyihalanadi |
-| Shartnoma, qo'shimcha kelishuv, kadr buyruqlari | `kuzatilmaydi` | `_t2_nashr_manba_holat_v1` ga yangi tarmoq |
-| F-2 tayyorlash oynasidan saqlanmagan akt (`F2TayyorlashNative.tsx:951`), F-2 portfel bitta kitobda, АОСР pechat kitobi va ilovalari | `kuzatilmaydi` | saqlanmagan akt — yozuvsiz; kitobda bitta QR ga ko'p akt to'g'ri keladi |
-| F-2 ustamasi podval saqlanmagan bo'lsa | shartnoma foizi o'zgargani sezilmaydi | podvalni nashrda muzlatish |
-| «Sanasiz» chop etilgan АОСР | qog'ozda sana bo'sh, sahifada tizimdagi sana chiqadi | nashrga «sanasiz» belgisi |
-| `/tekshir/<kod>` (qisqa imzo kodi) | faqat imzo haqiqiyligi, hujjat bekor bo'lgani ko'rinmaydi | shu javobga ulash |
+Migratsiya `20270215120000_t2_qr_kengaytma_v1` xuddi shu mexanizmga (`t2_nashr_manba` + xulosa) yangi manbalar qo'shadi. Yangi jadval yo'q.
+
+| Hujjat | Manba kaliti, id | Qachon `amalda` | Eksport |
+|---|---|---|---|
+| F-2, АОСР, Forma-3, subpudrat akti | `t2_akt`, `t2_aosr`, `t2_forma3`, `t2_sub_akt` | tasdiqlangan | ulangan |
+| M-29 | `hisobot_m29`, obyekt·10⁶ + YYYYMM | hisobot tizimdagi hozirgi ma'lumotga mos (F-2 hajmlari, smeta norma/hajm, ombor) | ulangan |
+| Nakopitelniy | `hisobot_nakopitelniy`, o'sha id | mos (F-2 lar, narx, podval, smeta) | ulangan (sahifa, F-2 kartasi, oylik paket) |
+| Tabel | `hr_tabel`, kompaniya·10⁶ + YYYYMM | oydagi hamma qator tasdiqlangan | ulangan |
+| Naryad | `t2_naryad` | qabul qilingan yoki hisoblangan | ulangan |
+| Qabul / bo'shatish buyrug'i, mehnat shartnomasi | `hr_qabul`, `hr_boshash`, `hr_shartnoma`; kadr_id | xodim kartasidagi sana bor; mehnat shartnomasi bo'shash sanasidan `bekor` | manba uzatiladi, yuklab olish yopiq (token kaliti yo'q) |
+| Ta'til buyrug'i | `t2_hr_tatil` | tasdiqlangan | faqat server: sana qo'lda ham yoziladi, tanlangan yozuv saqlanmaydi |
+| М-4, М-11, М-15 | `t2_sklad_harakat`, guruhning eng kichik id si | harakat faol | manba uzatiladi, yuklab olish yopiq (narx qarori) |
+| Spisaniya akti | `t2_m29_tasdiq` | bugalter qabul qilgan | manba uzatiladi, yuklab olish yopiq |
+| Shartnoma, qo'shimcha kelishuv, smeta o'zgarishi | `t2_shartnoma`, `t2_shartnoma_ds`, `t2_smeta_ozgarish` | imzolangan/faol; DS shartnoma bekor bo'lsa u ham `bekor` | faqat server: shartnoma tuzgich main da, yuklab olish yopiq |
+
+Yangi sabab kodlari: `hisobot_mos` («hisobot ma'lumotga mos, lekin tasdiqlangan hujjat emas») va `yozuv_mos` («yozuv amalda, tomonlar imzosi tizimda tekshirilmagan»). «Tasdiqlangan» so'zi faqat tizimda haqiqatan tasdiqlangan hujjatga yoziladi.
+Kadr hujjatida xodim ismi hech bir xulosada chiqmaydi. Kadr, naryad, ombor va spisaniya umumiy «hujjat» granti bilan begona kompaniyaga ochilmaydi.
+
+**Ulash qoldi**
+
+| Hujjat | Nima kerak |
+|---|---|
+| Slichitelniy, ostatka, akt-sverka, reestrlar, ombor kitoblari | qaysi hisob holatiga bog'lash alohida loyihalanadi; hozir `kuzatilmaydi` |
+| Bitta F-2 ga M-29, xavfsizlik (HSE) hujjatlari, shaxsiy karta, zayavka, buyurtma | bitta yozuvga mos kelmaydi yoki yuklab olish yopiq |
+| Saqlanmagan F-2, F-2 portfel bitta kitobda, АОСР pechat kitobi | yozuvsiz yoki bitta QR ga ko'p akt |
+| F-2 ustamasi podval saqlanmagan bo'lsa | podvalni nashrda muzlatish |
+| «Sanasiz» chop etilgan АОСР | nashrga «sanasiz» belgisi |
+
+## 6. `/tekshir/<kod>`, «Imzolarim», «Imzo nazorati»
+
+- Qisqa imzo kodi va QR bitta hisobdan o'tadi: `functions/_shared/qr-holat-javob.ts`. `/api/imzo-kod` javobida `qr` maydoni — §3 dagi shaklning o'zi (`imzolar` siz). O'qilmasa `qr` yo'q va sahifa «faqat imzo tekshirildi» deydi.
+- «Imzolarim» (`/admin/imzo?bolim=mening`): sizdan imzo/tasdiq kutayotganlar (`/api/kutilmoqda`) va siz imzolaganlar.
+- «Imzo nazorati» (`?bolim=nazorat`, `t2_imzo_nazorat_v1`): faqat superadmin, admin, boss, rahbar, director — shu kompaniyaning faol a'zosi. Imzosiz turganlar: tasdiqlash yo'li, taqdim, F-2 tasdig'i, spisaniya, imzolashdagi shartnoma; kimda va necha kun.
+  Nusxalar sahifalab (30 tadan) QR skanerdagi o'sha funksiya bilan tekshiriladi. M-29 va nakopitelniy bu ro'yxatga kirmaydi: har biri butun obyektni o'qiydi.
+- Android: `/api/qr-holat` mobil shlyuzda ochildi (faqat GET). Kirgan odam §2 bo'yicha o'z ko'rinishini oladi.
+
+## 7. Qayta chiqarish (faqat reja)
+
+Bog'lanmagan QR ni orqaga qarab bog'lash mumkin emas: chop etilgan paytdagi mazmun izi yo'q, fayl nomi esa dalil emas. Shuning uchun:
+
+1. **Reja** — `t2_nashr_qayta_reja_v1` (`/api/imzo?amal=qayta`): bog'lanmagan QR lar va har biriga mos yozuv nomzodi (`aniq` / `tanlash` / `topilmadi`). Hech narsa yozmaydi, ekranda tugma o'chiq.
+2. **Bajarish** (yoqilmagan): `aniq` qatorning hujjati o'z quruvchisi bilan qayta yasaladi, `t2_nashr_tayyor_v1` chaqiriladi:
+   - mazmun bir xil — o'sha token qaytadi va yozuvga bog'lanadi: **qo'ldagi eski qog'oz ham kuzatiladi**, qayta chop etish shart emas;
+   - mazmun boshqa — yangi QR chiqadi; eski qog'oz fayl nomi bir xil bo'lsa «yangi tahriri bor» ko'rsatadi, bo'lmasa «noma'lum»ligicha qoladi.
+3. Bajarishdan oldin kerak: egasi ruxsati, token narxi (qayta yasash bepulmi), kichik partiya va to'xtatish tugmasi.
 
 Keyinga: davlat elektron imzosi (ERI/E-IMZO).

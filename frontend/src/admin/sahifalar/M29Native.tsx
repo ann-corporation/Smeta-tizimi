@@ -11,6 +11,7 @@ import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
+import { davrManbasi } from '../../lib/imzo/nashr';
 import { m29Hisobla, type M29Kirish, type M29Natija } from '../../lib/m29';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { M29Korinish } from '../../components/m29/M29Korinish';
@@ -86,7 +87,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       const h = m29HujjatQur({ kirish, davr, obyektNom, pudratchi, imzo: tomonlar });
       const tk = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'M-29', sabab: `М-29 · ${obyektNom} · ${davr}`, obyekt: objectId,
           disk: { turi: 'm29', obyektId: Number(objectId), faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: obyektHujjatManba({ tur: 'm29', obyektId: Number(objectId), obyekt: obyektNom, oy: davr }) } },
-        () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi); });
+        () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi, undefined, { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }); });
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) { setXato(e instanceof Error ? t('M-29 tuzilmadi: {x}', { x: e.message }) : t('M-29 tuzilmadi.')); }
   }

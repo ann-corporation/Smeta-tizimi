@@ -7,6 +7,7 @@ import {
   imzoMazmunToTogri, imzoXabar, sha256Hex, tokenMi, type ImzoMazmun, type ImzoTomon, type ImzoUsul,
 } from '../lib/imzo/yadro';
 import { hujjatMazmunXeshi } from '../lib/imzo/mazmun';
+import type { QrHolat } from '../lib/imzo/qr-holat';
 import { kalitBelgila, kalitOchir, kalitYarat, qurilmaKaliti, xabarImzola } from '../lib/imzo/kalit-saqlash';
 
 export type ImzoHolati = 'haqiqiy' | 'imzo_yaroqsiz' | 'hujjat_ozgargan' | 'hujjat_almashtirilgan' | 'hujjat_ochirilgan' | 'shubhali';
@@ -116,7 +117,7 @@ export async function ochiqTekshir(token: string): Promise<OchiqNatija> {
 }
 
 /** Qisqa imzo kodi (XXXXX-XXXXX) bo'yicha ochiq tekshiruv (/api/imzo-kod). `xulosa` - kod egasi imzoning holati. */
-export type KodNatija = { ok: true; tur: 'imzo'; xulosa: ImzoHolati | null; hujjat: { turi: string | null; tahrir: string | null; sana: string | null; kompaniya: string | null }; imzolar: ImzoKorinish[] } | { ok: false; code: string; status: number };
+export type KodNatija = { ok: true; tur: 'imzo'; xulosa: ImzoHolati | null; hujjat: { turi: string | null; tahrir: string | null; sana: string | null; kompaniya: string | null }; imzolar: ImzoKorinish[]; /** Hujjatning hozirgi holati - QR skaner bilan bir xil xulosa; o'qilmagan bo'lsa yo'q. */ qr?: QrHolat } | { ok: false; code: string; status: number };
 export async function kodTekshir(kod: string): Promise<KodNatija> {
   try {
     const r = await fetch('/api/imzo-kod?kod=' + encodeURIComponent(kod));

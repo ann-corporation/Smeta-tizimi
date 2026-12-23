@@ -1,5 +1,5 @@
 /**
- * Imzo - /admin/imzo: shaxsiy elektron imzo markazi. Bo'limlar (`?bolim=`): imzolash | mening | qurilmalar | tekshirish.
+ * Imzo - /admin/imzo: shaxsiy elektron imzo markazi. Bo'limlar (`?bolim=`): mening | imzolash | nazorat (faqat rahbar) | qurilmalar | tekshirish.
  * «Imzolash» - hujjat markazi (t2_document_registry) hujjatlari: tomon tanlanadi, hujjat yuklanib mazmun xeshi qurilmada tekshiriladi,
  * token yechiladi, qurilma kaliti bilan imzolanadi; hujjat yonida imzolar ro'yxati va «Imzolangan nusxa» (xlsx oxirida IMZO varag'i + QR).
  */
@@ -12,10 +12,12 @@ import { t } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { toast } from '../../umumiy/ui/Toast';
 import { hujjatRoyxatOl, hujjatYuklabOlishUrl, hujjatOl } from '../../api/t2-hujjat-canonical';
-import { hujjatImzolariOl, hujjatniImzola, meningImzolarimOl, xatoMatni, type ImzoKorinish } from '../../api/t2-imzo';
+import { hujjatImzolariOl, hujjatniImzola, xatoMatni, type ImzoKorinish } from '../../api/t2-imzo';
 import { Karta,  Nota, INPUT_SINF, INPUT_STIL, Skelet } from '../../components/akkaunt/AkkauntUi';
 import { ImzoQatorlari, Lbl, faylSaqla } from '../../components/imzo/ImzoUi';
 import { ImzoBolimi } from '../../components/imzo/KalitlarKarta';
+import { Imzolarim } from '../../components/imzo/Imzolarim';
+import { ImzoNazorati, NAZORAT_ROLLARI } from '../../components/imzo/ImzoNazorati';
 import { IMZO_TOMONLAR, tokenMi, type ImzoTomon } from '../../lib/imzo/yadro';
 import { TOMON_NOMI, imzoVaraqQosh, nomidanTomonTaxmin, type ImzoBlokQator } from '../../lib/imzo/qr-varaq';
 import { hujjatMazmunXeshi } from '../../lib/imzo/mazmun';
@@ -23,7 +25,7 @@ import { joriyHujjatOrnat } from '../../lib/imzo/joriy-hujjat';
 import { HUJJAT_TURLARI } from '../../lib/hujjat-dvigatel';
 
 const TEKSHIRUV_NAMUNA = 'https://…/t/…';
-const BOLIMLAR = [['imzolash', 'Imzolash'], ['mening', 'Mening imzolarim'], ['qurilmalar', 'Qurilmalarim'], ['tekshirish', 'Tekshirish']] as const;
+const BOLIMLAR = [['mening', 'Imzolarim'], ['imzolash', 'Imzolash'], ['nazorat', 'Imzo nazorati'], ['qurilmalar', 'Qurilmalarim'], ['tekshirish', 'Tekshirish']] as const;
 
 /** Hujjat turiga mos kutilayotgan tomonlar (hujjat dvigateli reestridagi «imzo tomonlari»); tur noma'lum bo'lsa - bo'sh. */
 function kutilganTomonlar(hujjatTuri: string): ImzoTomon[] {
@@ -120,13 +122,6 @@ function Imzolash() {
   );
 }
 
-function Mening() {
-  const q = useQuery({ queryKey: ['imzo-mening'], queryFn: async () => { const r = await meningImzolarimOl(); if (!r.ok) throw new Error(r.code); return r.imzolar; } });
-  if (q.isLoading) return <Skelet qatorlar={3} />;
-  if (q.isError) return <Nota tur="danger">{xatoMatni((q.error as Error).message)}</Nota>;
-  return <Karta sarlavha="Mening imzolarim"><ImzoQatorlari imzolar={q.data ?? []} /></Karta>;
-}
-
 function Tekshirish() {
   const nav = useNavigate();
   const [v, setV] = useState('');
@@ -143,16 +138,19 @@ function Tekshirish() {
 
 export default function Imzo() {
   const [qp, setQp] = useSearchParams();
-  const faol = BOLIMLAR.find(([id]) => id === qp.get('bolim'))?.[0] ?? 'imzolash';
+  const k = useKompaniya();
+  const bolimlar = BOLIMLAR.filter(([id]) => id !== 'nazorat' || NAZORAT_ROLLARI.has(k.joriy?.rol ?? ''));
+  const faol = bolimlar.find(([id]) => id === qp.get('bolim'))?.[0] ?? (qp.get('hujjat') ? 'imzolash' : 'mening');
   return (
     <Sahifa sarlavha="Imzo" tavsif="Shaxsiy elektron imzo: hujjatga imzo qo‘yish, imzolaringiz, qurilma kalitlari va tekshirish. Bu tizim ichidagi imzo, ERI (E-IMZO) emas.">
       <div role="tablist" className="flex flex-wrap gap-1 mb-3">
-        {BOLIMLAR.map(([id, nom]) => (
+        {bolimlar.map(([id, nom]) => (
           <button key={id} type="button" role="tab" aria-selected={id === faol} className={id === faol ? 'fz-btn fz-btn--primary' : 'fz-btn'} onClick={() => setQp({ bolim: id }, { replace: true })}>{t(nom)}</button>
         ))}
       </div>
       {faol === 'imzolash' && <Imzolash />}
-      {faol === 'mening' && <Mening />}
+      {faol === 'mening' && <Imzolarim kompaniyaId={k.joriyId} />}
+      {faol === 'nazorat' && k.joriyId && <ImzoNazorati key={k.joriyId} kompaniyaId={k.joriyId} />}
       {faol === 'qurilmalar' && <ImzoBolimi />}
       {faol === 'tekshirish' && <Tekshirish />}
     </Sahifa>
