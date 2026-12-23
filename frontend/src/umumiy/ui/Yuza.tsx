@@ -1,11 +1,11 @@
 /** Haydovchi / buyurtmachi / logist ekranlarining umumiy bo'laklari (docs/DIZAYN.md, uslub: dizayn/yuza.css). Faqat ko'rinish: matn va amal chaqiruvchidan. */
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 
 /** Xarita asosiy qatlam, tarkib ustidagi varaqda; keng joyda — chapda ustun, o'ngda butun bo'yli xarita. */
-export function XaritaVaraq({ xarita, children, mitti = false, royxat = false }: { xarita: ReactNode; children: ReactNode; /** Xarita yordamchi (forma ekrani). */ mitti?: boolean; /** Keng ro'yxat (logist). */ royxat?: boolean }) {
-  return <div className={`dz-xv ${mitti ? 'dz-xv--mitti' : ''} ${royxat ? 'dz-xv--royxat' : ''}`}><div className="dz-xv__ich"><div className="dz-xv__xarita">{xarita}</div><div className="dz-xv__varaq">{children}</div></div></div>;
+export function XaritaVaraq({ xarita, xaritaRef, children, mitti = false, royxat = false }: { xarita?: ReactNode; /** Xaritani ichkaridagi bo'lak o'zi chizsa (portal). */ xaritaRef?: Ref<HTMLDivElement>; children: ReactNode; /** Xarita yordamchi (forma ekrani). */ mitti?: boolean; /** Keng ro'yxat (logist). */ royxat?: boolean }) {
+  return <div className={`dz-xv ${mitti ? 'dz-xv--mitti' : ''} ${royxat ? 'dz-xv--royxat' : ''}`}><div className="dz-xv__ich"><div ref={xaritaRef} className="dz-xv__xarita">{xarita}</div><div className="dz-xv__varaq">{children}</div></div></div>;
 }
 
 /** Asosiy raqam: narx eng katta yozuv, birligi ostida kichik. Noma'lum narx chaqiruvchida matn bilan aytiladi. */

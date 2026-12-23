@@ -4,7 +4,8 @@
  * Ekran xaritadan boshlanadi. Liniyada turgan haydovchiga yangi mos yuk butun ekranli karta bo'lib keladi (TaklifOynasi) — ro'yxatdan qidirmaydi.
  * Yuk egasi: kompaniya nomi va STIR tasdig'i (20270220110000). Server hali yangilanmagan bo'lsa shu qator sababi bilan aytiladi.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BadgeCheck, Banknote, CalendarDays, Package } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
@@ -32,10 +33,10 @@ const kun = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${
 const YANGI_SONIYA = 30;
 const km = (n: number) => String(Math.round(n));
 
-export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif, tez, navbatBor = false, tepa, quyi }: {
+export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif, tez, navbatBor = false, xaritaJoy }: {
   mashinalar: MashinaQator[]; takliflar: readonly MeningTaklifim[]; oxirgiJoy: { lat: number; lng: number } | null;
   /** Yuk olindi (reys ochiladi). */ onOlindi: () => void; /** Narx yuborildi. */ onTaklif: () => void; /** Liniyada: ro'yxat tez-tez yangilanadi va yangi yuk karta bo'lib chiqadi. */ tez: boolean; /** Server navbat taklifi ekranda — yangi yuk kartasi ustiga chiqmaydi. */ navbatBor?: boolean;
-  /** Varaq boshida va oxirida turadigan bo'laklar (liniya tugmasi, takliflar, daromad …). */ tepa?: ReactNode; quyi?: ReactNode;
+  /** Xarita chiziladigan joy (sahifa varag'ining tepasi). Berilmasa — o'z xarita va varag'i bilan chiziladi. */ xaritaJoy?: HTMLElement | null;
 }) {
   const [joy, setJoy] = useState<Joy | null>(() => joyEslab() ?? (oxirgiJoy ? { nom: t('Oxirgi turgan joyim'), p: oxirgiJoy, manba: 'qurilma' } : null));
   const [radius, setRadius] = useState<number>(150);
@@ -119,9 +120,8 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   /* Yuklar bor — hammasi ko'rinadigan masshtab; hali yo'q — qidiruv joyi. */
   const qamrov = belgilar.length > 1 ? xaritaQamrov(belgilar, 340, 230) : { markaz: joy?.p ?? UZ_MARKAZ, zoom: joy ? (radius === 150 ? 8 : 6) : UZ_ZOOM };
 
-  return (
-    <XaritaVaraq xarita={<TileMap markaz={qamrov.markaz} zoom={Math.min(qamrov.zoom, 11)} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={300} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}>
-    {tepa}
+  const xarita = <TileMap markaz={qamrov.markaz} zoom={Math.min(qamrov.zoom, 11)} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={300} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />;
+  const tarkib = (
     <section className="flex flex-col gap-4" aria-label={t('Yuk topish')}>
       {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
         ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
@@ -179,9 +179,8 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
           <li>{t('Baho: reysdan keyin ikki tomon bir-birini 1–5 yulduz bilan baholaydi. Ikkalasi baholaguncha yoki 14 kun o‘tguncha baho hech kimga ko‘rinmaydi.')}</li>
         </ul></details>
     </section>
-    {quyi}
-    </XaritaVaraq>
   );
+  return xaritaJoy === undefined ? <XaritaVaraq xarita={xarita}>{tarkib}</XaritaVaraq> : <>{xaritaJoy && createPortal(xarita, xaritaJoy)}{tarkib}</>;
 }
 
 /** Yuk egasi: kompaniya nomi, tekshirilganmi, bahosi va tugagan reyslari. */
