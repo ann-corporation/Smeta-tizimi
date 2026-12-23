@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import type { F2Qator } from '../../lib/f2-tayyor';
 import type { Kuzatuv } from '../../lib/taminot-nazorat/kuzatuv';
+import { materialmi } from '../../lib/taminot-nazorat/materialmi';
 import { realNarxTopuvchi, yopishTahlili } from '../../lib/taminot-nazorat/solishtirma';
 import { asosMatni } from './ArzonYopilgan';
 import { foiz, pul } from './matn';
 
-type Asos = { kid: number; kuz: Kuzatuv[]; kalitOl: (nomi: string, birlik: string | null) => string | null; materialmi: (x: { tur: string; kat?: string | null }) => boolean };
+type Asos = { kid: number; kuz: Kuzatuv[]; kalitOl: (nomi: string, birlik: string | null) => string | null };
+const solishtiriladi = (q: F2Qator) => materialmi(q) && !q.narxsiz && !q.xato && q.hajm !== 0;
 
 /**
  * F-2 tayyorlashda OGOHLANTIRISH: smeta narxi haqiqiy kirim narxidan past bo'lgan material. Hech narsani to'smaydi, F-2 hajmi, narxi va summasiga tegmaydi.
@@ -14,18 +16,21 @@ type Asos = { kid: number; kuz: Kuzatuv[]; kalitOl: (nomi: string, birlik: strin
  */
 export function F2NarxSignali({ kompaniyaId, oy, qatorlar, onOtish }: { kompaniyaId: number; oy: string; qatorlar: readonly F2Qator[]; onOtish: (id: number) => void }) {
   const [a, setA] = useState<Asos | null>(null); const [hammasi, setHammasi] = useState(false);
+  // Solishtiradigan narsa (hajmi va narxi bor material) bo'lmasa narxlar o'qilmaydi: sahifa ochilishiga ortiqcha so'rov qo'shilmaydi.
+  const kerak = useMemo(() => qatorlar.some(solishtiriladi), [qatorlar]);
   useEffect(() => {
+    if (!kerak) return;
     let jonli = true;
     void (async () => {
       const m = await import('../../api/t2-taminot-nazorat'), r = await m.narxKuzatuvlari(kompaniyaId);
       if (!r.ok || !r.d.qatorlar.length) return;
       const kalitOl = await m.materialKalitOl(kompaniyaId);
-      if (jonli) setA({ kid: kompaniyaId, kuz: r.d.qatorlar, kalitOl, materialmi: m.materialmi });
+      if (jonli) setA({ kid: kompaniyaId, kuz: r.d.qatorlar, kalitOl });
     })().catch(() => undefined);
     return () => { jonli = false; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, kerak]);
   const real = useMemo(() => (a ? realNarxTopuvchi(a.kuz) : null), [a]);
-  const r = useMemo(() => (a && real ? yopishTahlili(qatorlar.filter((q) => a.materialmi(q) && !q.narxsiz && !q.xato && q.hajm !== 0)
+  const r = useMemo(() => (a && real ? yopishTahlili(qatorlar.filter(solishtiriladi)
     .map((q) => ({ ref: q.id, nomi: q.nom, birligi: q.birlik, hajm: q.hajm, narx: q.narx, gacha: `${oy.slice(0, 7)}-31`, akt: String(q.id) })), real, a.kalitOl) : null), [a, real, qatorlar, oy]);
   if (!a || a.kid !== kompaniyaId || !r?.tekshirildi) return null;
   return <section className="fz-card p-3 text-[13px]" data-testid="f2-narx-signali" aria-label={t('Haqiqiy narx bilan solishtirish')}>

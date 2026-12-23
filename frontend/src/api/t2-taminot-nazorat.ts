@@ -10,7 +10,7 @@ import type { KatalogNarx } from '../lib/taminot-nazorat/narx-harakati';
 import { kuzatuvlarga, type Kuzatuv, type XomKuzatuv } from '../lib/taminot-nazorat/kuzatuv';
 import type { ExcelNarx, HujjatYozuv, NarxYozuv, NdsTanlov } from '../lib/taminot-nazorat/narx-kiritish';
 import type { YopishQator } from '../lib/taminot-nazorat/solishtirma';
-import { nakrutkaKat } from '../lib/nakrutka-podval';
+import { materialmi } from '../lib/taminot-nazorat/materialmi';
 import { omborKontekst, omborLugatRoyxat, type OmborLugatYozuv } from './t2-ombor';
 import { sinonimXaritasi } from '../lib/taminot-nazorat/bir-c';
 import { narxKatalogi } from '../lib/narx-katalog/price-remote';
@@ -212,7 +212,7 @@ export async function yopilganQatorlar(k: number): Promise<Natija<YopishQator[]>
   }) };
 }
 /** Material yoki uskuna (ish haqi va mashina emas). */
-export const materialmi = (x: { tur: string; kat?: string | null }): boolean => x.tur === 'mat' || x.tur === 'ob' || (x.tur === 'rs' && ['МАТ', 'ОБ'].includes(nakrutkaKat(x.kat) ?? ''));
+export { materialmi };
 
 export type OmborHuquqi = { yozaOladi: boolean; lugat: OmborLugatYozuv[] };
 /** Yozish huquqi (serverdan) va kompaniyaning tasdiqlangan nom juftlari. Aniqlab bo'lmasa forma ochiq qoladi — server o'zi rad etadi. */
