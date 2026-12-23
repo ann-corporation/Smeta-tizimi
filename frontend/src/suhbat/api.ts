@@ -1,6 +1,6 @@
 /** Suhbat BFF klienti (/api/suhbat, /api/suhbat-ws). Odam qidiruvi — /api/suhbat 'qidir' (butun tizim bo'yicha, sozlamalar serverda). */
 import type { Profil, RoyxatElement, Xabar } from './holat';
-import type { SuhbatInfo, WsKlient, WsServer } from '../../../workers/suhbat/src/kontrakt';
+import type { KartaHavola, SuhbatInfo, SuhbatSozlama, WsKlient, WsServer } from '../../../workers/suhbat/src/kontrakt';
 
 export type Odam = Profil & { umumiy_kompaniya: boolean };
 export type Faollik = { k: 'aniq'; onlayn: boolean; oxirgi: string | null } | { k: 'taxminan'; b: 'yaqinda' | 'hafta' | 'oy' | 'uzoq' };
@@ -9,6 +9,12 @@ export type Qoida = { m: Rejim; doim?: number[]; hech?: number[] };
 export type SozlamaKalit = 'yozish' | 'guruh' | 'telefon_topish' | 'telefon_korish' | 'faollik' | 'rasm';
 export type Sozlama = Record<SozlamaKalit, Qoida>;
 
+/** QURAI hujjati kartasi — ko'ruvchining o'z huquqi bo'yicha (server: t2_suhbat_hujjat_karta_v1). */
+export type HujjatAmal = { kalit: string; id?: number | null; token?: string | null };
+export type Karta = {
+  jadval: string; id: number; ochiq: boolean; egasi?: boolean; kompaniya?: string | null; obyekt_id?: number | null; obyekt?: string | null;
+  raqam?: string | null; nom?: string | null; oy?: string | null; sana?: string | null; holat?: string; ichki_holat?: string | null; amal?: HujjatAmal | null; ochish?: HujjatAmal | null;
+};
 export type Javob<T> = ({ ok: true } & T) | { ok: false; code: string };
 
 async function post<T>(url: string, body: unknown): Promise<Javob<T>> {
@@ -23,7 +29,7 @@ async function post<T>(url: string, body: unknown): Promise<Javob<T>> {
 const s = <T>(body: Record<string, unknown>) => post<T>('/api/suhbat', body);
 
 export const suhbatApi = {
-  royxat: () => s<{ men: number; royxat: RoyxatElement[]; profillar: Record<string, Profil> }>({ amal: 'royxat' }),
+  royxat: () => s<{ men: number; royxat: RoyxatElement[]; profillar: Record<string, Profil>; sozlamalar?: Record<string, SuhbatSozlama> }>({ amal: 'royxat' }),
   dm: (hamroh: number) => s<{ info: SuhbatInfo; profillar: Record<string, Profil> }>({ amal: 'dm', hamroh }),
   guruh: (klient_id: string, nom: string, azolar: number[], kompaniya_id: number | null) =>
     s<{ info: SuhbatInfo; profillar: Record<string, Profil> }>({ amal: 'guruh', klient_id, nom, azolar, kompaniya_id }),
@@ -41,8 +47,41 @@ export const suhbatApi = {
   havolaBekor: (suhbat: string) => s<Record<string, never>>({ amal: 'havola_bekor', suhbat }),
   taklifYubor: (suhbat: string, idlar: number[]) => s<{ url: string; yuborildi: number[]; nusxa: number[] }>({ amal: 'taklif_yubor', suhbat, idlar }),
   havolaKirish: (kod: string) => s<{ info: SuhbatInfo; profillar: Record<string, Profil> }>({ amal: 'havola_kirish', kod }),
+  tahrir: (suhbat: string, seq: number, matn: string) => s<{ xabar: Xabar }>({ amal: 'tahrir', suhbat, seq, matn }),
+  ochir: (suhbat: string, seq: number) => s<{ xabar: Xabar }>({ amal: 'ochir', suhbat, seq }),
+  reaksiya: (suhbat: string, seq: number, e: string | null) => s<{ xabar: Xabar }>({ amal: 'reaksiya', suhbat, seq, e }),
+  xabarQidir: (soz: string, suhbat: string | null = null, oldin: number | null = null) => s<{ xabarlar: Xabar[]; yana?: boolean; toliq?: boolean; profillar: Record<string, Profil> }>({ amal: 'xabar_qidir', soz, suhbat, oldin }),
+  sozla: (suhbat: string, q: Partial<SuhbatSozlama>) => s<{ sozlama: SuhbatSozlama }>({ amal: 'sozla', suhbat, ...q }),
+  uzat: (suhbat: string, seq: number, qayerga: string, klient_id: string) => s<{ xabar: Xabar }>({ amal: 'uzat', suhbat, seq, qayerga, klient_id }),
+  kartaYubor: (suhbat: string, klient_id: string, karta: KartaHavola, matn: string | null, javob_seq: number | null) => s<{ xabar: Xabar }>({ amal: 'karta_yubor', suhbat, klient_id, karta, matn, javob_seq }),
+  kartalar: (havolalar: KartaHavola[]) => s<{ kartalar: Karta[] }>({ amal: 'kartalar', havolalar }),
+  hujjatTanla: (kompaniya_id: number, jadval: string, soz: string) => s<{ royxat: Karta[] }>({ amal: 'hujjat_tanla', kompaniya_id, jadval, soz }),
   kontakt: (id: number, yoq: boolean) => s<Record<string, never>>({ amal: 'kontakt', id, yoq }),
 };
+
+export type FaylXato = { ok: false; code: string; ishlatilgan?: number; limit?: number; kompaniya?: boolean };
+/** Fayl/rasm yuborish (multipart). `foiz` — yuklanish ko'rsatkichi (0–100); fetch yuklash jarayonini bermaydi, shuning uchun XHR. */
+export function faylYubor(p: { suhbat: string; klient_id: string; fayl: File; matn: string; javob_seq: number | null; eskiz: string | null }, foiz: (n: number) => void): Promise<{ ok: true; xabar: Xabar } | FaylXato> {
+  const f = new FormData();
+  f.set('fayl', p.fayl, p.fayl.name || 'rasm.png'); f.set('suhbat', p.suhbat); f.set('klient_id', p.klient_id);
+  if (p.matn) f.set('matn', p.matn);
+  if (p.javob_seq != null) f.set('javob_seq', String(p.javob_seq));
+  if (p.eskiz) f.set('eskiz', p.eskiz);
+  return new Promise(hal => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/suhbat-media'); x.timeout = 180_000;
+    x.upload.onprogress = e => { if (e.lengthComputable) foiz(Math.round((e.loaded / e.total) * 100)); };
+    x.onerror = x.ontimeout = () => hal({ ok: false, code: 'TARMOQ' });
+    x.onload = () => {
+      type JavobTana = { ok?: unknown; code?: unknown; xabar?: Xabar; ishlatilgan?: number; limit?: number; kompaniya?: boolean };
+      const j = ((): JavobTana | null => { try { return JSON.parse(x.responseText) as JavobTana | null; } catch { return null; /* HTML xato sahifasi */ } })();
+      if (j?.ok === true && j.xabar) hal({ ok: true, xabar: j.xabar });
+      else hal({ ishlatilgan: j?.ishlatilgan, limit: j?.limit, kompaniya: j?.kompaniya, ok: false, code: String(j?.code ?? (x.status === 413 ? 'FILE_TOO_LARGE' : 'ICHKI_XATO')) });
+    };
+    x.send(f);
+  });
+}
+export const faylManzil = (suhbat: string, seq: number, korish = false): string => `/api/suhbat-media?suhbat=${suhbat}&seq=${seq}${korish ? '&korish=1' : ''}`;
 
 /**
  * WebSocket ulanishi: uzilsa o'sib boruvchi kutish bilan qayta ulanadi (1 s → 30 s), har 25 s ping.
