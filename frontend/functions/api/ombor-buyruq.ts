@@ -184,6 +184,22 @@ async function llmTahlil(env: Env, aktorId: number, kid: number, matn: string, b
   return buyruqTekshir(llmJsonOl(r.text));
 }
 
+/**
+ * HAQIQIY NARX (Ta'minot nazorati): keyin kiritish, 1C/Excel, hujjat — hammasi bitta RPC t2_haqiqiy_narx_yoz_v1 orqali (docs/TAMINOT_NAZORAT.md, 0-bo'lim).
+ * Shakl, QQS holati, ishonch, manba va ruxsatni baza tekshiradi; bu yerda faqat aktor, kompaniya, hajm chegarasi va QQS holati tanlangani.
+ */
+const PAKET_CHEGARA = 200;
+async function narxPaket(env: Env, s: Sess, aid: number, b: Record<string, unknown>): Promise<Response> {
+  const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
+  const q = b.qatorlar;
+  if (!Array.isArray(q) || !q.length || q.length > PAKET_CHEGARA || !b.manba || typeof b.manba !== 'object' || Array.isArray(b.manba)) return ruxsat(s, kid, false) ?? fail('INVALID_INPUT', 400);
+  const rad = ruxsat(s, kid, false) ?? (q.some((x) => (x as Record<string, unknown> | null)?.harakat_id != null) ? ruxsat(s, kid, true) : null); if (rad) return rad;
+  if (typeof b.operation_id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(b.operation_id)) return fail('OPERATION_ID_REQUIRED', 400);
+  if (q.some((x) => !['nds_siz', 'nds_bilan', 'nomalum'].includes(String((x as Record<string, unknown> | null)?.nds_holati)))) return fail('NDS_REQUIRED', 400);
+  const r = await rpc(env, 't2_haqiqiy_narx_yoz_v1', { p_actor_id: aid, p_kompaniya_id: kid, p_operation_id: b.operation_id, p_manba: b.manba, p_qatorlar: q });
+  return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const origin = ctx.request.headers.get('Origin');
   if (ctx.request.headers.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== new URL(ctx.request.url).origin)) return fail('ORIGIN_INVALID', 403);
@@ -208,6 +224,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     return json({ ok: true, omborlar: q.map((x) => ({ ...x, yozish: !ruxsat(s, x.kompaniya_id, true) })) });
   }
 
+  // Narx paketi kompaniya darajasida (ombor tanlanmaydi): har kirimning ombori/kompaniyasi bazada tekshiriladi.
+  if (amal === 'narx_paket') return narxPaket(ctx.env, s, aid, b);
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
   const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir'].includes(amal);

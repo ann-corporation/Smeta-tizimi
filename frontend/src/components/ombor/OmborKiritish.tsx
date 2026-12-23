@@ -10,6 +10,7 @@ import {
 import { omborXatoMatni } from './ombor-xato';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { narxBilanga, narxSizga } from '../../lib/ombor-moslash/narx';
+import { summadanNarx } from '../../lib/taminot-nazorat/narx-kiritish';
 import { joriyNarxQatori, ndsYorliq, type Nds } from './prixod-narx';
 import { HujjatdanToldirish } from './HujjatdanToldirish';
 
@@ -29,7 +30,9 @@ const rejimKalit = (k: number, s: number) => `ombor-narx-rejim:${k}:${s}`;
 const rejimOl = (k: number, s: number): Rejim => { try { return localStorage.getItem(rejimKalit(k, s)) === 'siz' ? 'siz' : 'bilan'; } catch { return 'bilan'; } };
 const rejimSaqla = (k: number, s: number, r: Rejim) => { try { localStorage.setItem(rejimKalit(k, s), r); } catch { /* xotirasiz ham ishlaydi */ } };
 /** F2: `nds` — narxning QQS holati (sukut «noma'lum», taxmin qilinmaydi); `narxSiz` — «QQS bilan» da foydalanuvchi bergan QQS siz qiymat (majburiy). */
-type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narxSiz: string; narxSizHisoblangan?: boolean; nds: Nds; kontragent: string; sana: string; yangi: boolean; qoldiq: number | null; op: string; narxSoraldi?: boolean };
+type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narxSiz: string; narxSizHisoblangan?: boolean; nds: Nds; kontragent: string; sana: string; yangi: boolean; qoldiq: number | null; op: string; narxSoraldi?: boolean;
+  /** Qator summasi (narx = summa / miqdor); hujjat raqami va sanasi (ixtiyoriy). */ jami?: string; hujjat?: string; hujjatSana?: string };
+const raqam = (v: string | undefined) => Number((v ?? '').replace(',', '.').replace(/\s/g, ''));
 
 export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId: number; skladId: number; onYozildi: () => void }) {
   const [tur, setTur] = useState<Tur>('prixod');
@@ -73,6 +76,9 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
     setTimeout(() => miqdorRef.current?.focus(), 0);
   };
 
+  /** Summa yozilgan bo'lsa birlik narxi undan hisoblanadi (hisob-yadro bol2); miqdor o'zgarsa qayta. QQS siz qiymat eskirib qolmasin - tozalanadi. */
+  const summaBilan = (k: Karta): Karta => { if (!k.jami) return k; const x = summadanNarx(raqam(k.jami), raqam(k.miqdor)); return { ...k, narx: x == null ? '' : String(x), narxSiz: '', narxSizHisoblangan: false }; };
+
   const saqla = async (narxsizDavom = false) => {
     if (!karta) return; setXato(null);
     const m = karta.miqdor.replace(',', '.').trim(); const narx = karta.narx.replace(',', '.').replace(/\s/g, '').trim();
@@ -86,8 +92,9 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
     }
     // Narx ixtiyoriy: yozilmagan va tarixda ham yo'q bo'lsa — bir marta yumshoq so'raladi; «O'tkazib yuborish» yoki ikkinchi «Saqlash» baribir saqlaydi.
     if (tur === 'prixod' && !narx && !karta.narxSoraldi && !narxsizDavom) { setKarta({ ...karta, narxSoraldi: true }); return; }
+    const sf = karta.hujjat?.trim() ? [karta.hujjat.trim(), karta.hujjatSana].filter(Boolean).join(' / ') : '';
     setBand(true);
-    const r = await omborYoz(kompaniyaId, skladId, { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, operation_id: karta.op });
+    const r = await omborYoz(kompaniyaId, skladId, { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, ...(tur === 'prixod' && sf ? { sf } : {}), operation_id: karta.op });
     setBand(false);
     if (!r.ok) { setXato(omborXatoMatni(r.code)); return; }
     toast(`${tur === 'prixod' ? t('Kirim yozildi') : t('Chiqim yozildi')}: ${karta.nomi.trim()} ${n(Number(m))} ${karta.birligi}`, 'ok');
@@ -196,11 +203,16 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
         <button type="button" aria-label={t('Bekor')} className="fz-btn min-h-[40px]" onClick={tozala}><X size={16} aria-hidden="true" /></button></p>
       {karta.qoldiq != null && !kirimMi && <p className="m-0 mt-1 text-[12px] text-text-dim">{t('Ostatka')}: {n(karta.qoldiq)} {karta.birligi}</p>}
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <input ref={miqdorRef} aria-label={t('Miqdor')} placeholder={t('Miqdor')} inputMode="decimal" value={karta.miqdor} onChange={(e) => setKarta({ ...karta, miqdor: e.target.value })} className={inp} />
+        <input ref={miqdorRef} aria-label={t('Miqdor')} placeholder={t('Miqdor')} inputMode="decimal" value={karta.miqdor} onChange={(e) => setKarta(summaBilan({ ...karta, miqdor: e.target.value }))} className={inp} />
         <input aria-label={t('Birlik')} placeholder={t('Birlik')} value={karta.birligi} onChange={(e) => setKarta({ ...karta, birligi: e.target.value })} className={inp} />
-        {kirimMi && <MoneyInput aria-label={t('Narx (ixtiyoriy)')} placeholder={karta.nds === 'nds_bilan' ? t('Narx (ixtiyoriy, QQS bilan)') : karta.nds === 'nds_siz' ? t('Narx (ixtiyoriy, QQS siz)') : t('Narx (ixtiyoriy, QQS holati noma‘lum)')} inputMode="decimal" value={karta.narx} onValueChange={(v) => setKarta({ ...karta, narx: v })} className={inp} />}
+        {kirimMi && <MoneyInput aria-label={t('Narx (ixtiyoriy)')} placeholder={karta.nds === 'nds_bilan' ? t('Narx (ixtiyoriy, QQS bilan)') : karta.nds === 'nds_siz' ? t('Narx (ixtiyoriy, QQS siz)') : t('Narx (ixtiyoriy, QQS holati noma‘lum)')} inputMode="decimal" value={karta.narx} onValueChange={(v) => setKarta({ ...karta, narx: v, jami: '' })} className={inp} />}
         <input aria-label={kirimMi ? t('Yetkazuvchi') : t('Kimga (prorab / brigada)')} placeholder={kirimMi ? t('Yetkazuvchi') : t('Kimga (prorab / brigada)')} value={karta.kontragent} onChange={(e) => setKarta({ ...karta, kontragent: e.target.value })} className={inp} />
       </div>
+      {kirimMi && <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <MoneyInput aria-label={t('Yoki jami summa')} placeholder={t('Yoki jami summa')} inputMode="decimal" value={karta.jami ?? ''} onValueChange={(v) => setKarta(v ? summaBilan({ ...karta, jami: v }) : { ...karta, jami: '', narx: '', narxSiz: '' })} className={inp} />
+        <input aria-label={t('Hujjat raqami (ixtiyoriy)')} placeholder={t('Hujjat raqami (ixtiyoriy)')} maxLength={100} value={karta.hujjat ?? ''} onChange={(e) => setKarta({ ...karta, hujjat: e.target.value })} className={inp} />
+        {karta.hujjat?.trim() && <label className="col-span-2 text-[12px] text-text-dim sm:col-span-1">{t('Hujjat sanasi (ixtiyoriy)')}<input type="date" max={bugun()} value={karta.hujjatSana ?? ''} onChange={(e) => setKarta({ ...karta, hujjatSana: e.target.value })} className={inp} /></label>}
+      </div>}
       {kirimMi && <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-text-dim" role="group" aria-label={t('Narxning QQS holati')}>
         {(['nds_siz', 'nds_bilan', 'nomalum'] as const).map((h) => <button key={h} type="button" aria-pressed={karta.nds === h} className={`fz-btn min-h-[40px] ${karta.nds === h ? 'fz-btn--primary' : ''}`} onClick={() => setKarta({ ...karta, nds: h })}>{ndsYorliq(h)}</button>)}
       </div>}
@@ -213,6 +225,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
         : karta.nds === 'nds_bilan'
           ? (sizN > 0 ? <>{t('QQS siz')}: <b>{pul(sizN)}</b> · {t('QQS bilan')}: <b>{pul(narxN)}</b>{miqdorN > 0 ? ` · ${t('Jami')} (${t('QQS siz')}): ${pul(sizN * miqdorN)}` : ''}</> : <>{sizKiriting}</>)
           : <>{t('QQS siz')}: <b>{pul(narxN)}</b> · {t('QQS bilan')} ({qqs}%): <b>{pul(narxBilanga(narxN, qqs))}</b>{miqdorN > 0 ? ` · ${t('Jami')} (${t('QQS siz')}): ${pul(narxN * miqdorN)}` : ''}</>}</p>}
+      {kirimMi && narxN > 0 && karta.nds === 'nomalum' && <p role="status" className="m-0 mt-1 text-[13px] text-warn">{t('«QQS siz» yoki «QQS bilan» ni tanlang, aks holda bu kirim narxsiz hisoblanadi.')}</p>}
       {kirimMi && joriy && <p className="m-0 mt-2 text-[12px] text-text-dim" data-testid="joriy-narx">{joriyNarxQatori(joriy, karta.birligi, pul)}</p>}
       {kirimMi && karta.narxSoraldi && !karta.narx.trim() && <p role="status" className="m-0 mt-2 flex flex-wrap items-center gap-2 text-[13px] text-warn">{t('Narxi ma’lummi? (o‘tkazib yuborish mumkin)')}
         <button type="button" className="fz-btn min-h-[40px]" onClick={() => void saqla(true)}>{t('O‘tkazib yuborish')}</button></p>}
