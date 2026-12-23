@@ -4,8 +4,11 @@
  * bazaga SHA-256 xeshi boradi (tomon.ts bilan bir xil kodXeshi), ochiq kod/havola javobda BIR MARTA qaytadi.
  *
  * GET  ?bolim=royxat|tomonlar&kompaniya_id=N   — o'z kompaniyasi takliflari / taklif qilinadigan shartnoma tomonlari
+ * GET  ?bolim=doira&kompaniya_id=N&rol=texnadzor — shu rolga qaysi obyekt/shartnoma va nima ochilishi (20270219130000)
  * GET  ?bolim=tekshiruv                        — superadmin ko'rigi navbati (RPC ichida superadmin tekshiriladi)
- * POST { amal:'yarat', kompaniya_id, shartnoma_tomon_id? , inn?, nom?, taklif_rol, qabul_rol?, muddat_kun?, operation_id? }
+ * POST { amal:'yarat', kompaniya_id, shartnoma_tomon_id? , inn?, nom?, taklif_rol, qabul_rol?, muddat_kun?, operation_id?,
+ *        obyekt_idlar? | shartnoma_id? }        — doirali taklif (v2): faqat shu obyekt(lar) yoki shu shartnoma ochiladi; resurs ro'yxatini server belgilaydi
+ * POST { amal:'yarat', kompaniya_id, aloqa_id, obyekt_idlar? | shartnoma_id? } — ulangan hamkorga yangi obyekt/shartnoma ochish (havola kerak emas)
  * POST { amal:'bekor', kompaniya_id, aloqa_id }
  * POST { amal:'korish', kod }                  — qabul qiluvchi oldindan ko'radi
  * POST { amal:'qabul', kod, rejim:'yangi'|'mavjud', mavjud_kompaniya_id?, nom, inn, telefon?, operation_id? }
@@ -18,7 +21,7 @@ import { cachedAuthority } from '../_shared/permission-policy';
 import { UUID, originYaroqsiz } from '../_shared/kirish-emailsiz';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { havolaOrigin } from '../../src/lib/sayt-manzil';
-import { kodXeshi, xatoJavobi, yangiKod } from './tomon';
+import { funksiyaYoq, kodXeshi, xatoJavobi, yangiKod } from './tomon';
 
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string; PUBLIC_ORIGIN?: string };
 type Yuk = Record<string, unknown>;
@@ -31,11 +34,31 @@ const opId = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : crypto
 const kodTozala = (k: string) => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const INN = /^[0-9]{9}$/;
 
+/** 20270219130000 RPC lari: baza hali yangilanmagan bo'lsa — FUNKSIYA_YOQ (ekran eski shaklda ishlayveradi). */
+const DOIRA_RPC = new Set(['t2_tomon_doira_variant_v1', 't2_kompaniya_taklif_yarat_v2', 't2_tomon_doira_ber_v1']);
+
+/** Taklif doirasi: obyektlar YOKI bitta shartnoma. Berilmagan — null; noto'g'ri — matn. */
+function doiraOl(so: Yuk): { p_obyekt_idlar: number[] | null; p_shartnoma_id: number | null } | null | string {
+  const obBor = so.obyekt_idlar != null, shBor = so.shartnoma_id != null && so.shartnoma_id !== '';
+  if (!obBor && !shBor) return null;
+  if (obBor && shBor) return 'Obyekt(lar) yoki bitta shartnoma tanlang';
+  if (shBor) return sonmi(so.shartnoma_id) ? { p_obyekt_idlar: null, p_shartnoma_id: Number(so.shartnoma_id) } : 'shartnoma_id noto‘g‘ri';
+  const x = so.obyekt_idlar;
+  if (!Array.isArray(x) || x.length < 1 || x.length > 50 || !x.every(sonmi)) return 'obyekt_idlar: 1–50 ta obyekt kerak';
+  return { p_obyekt_idlar: [...new Set(x.map(Number))], p_shartnoma_id: null };
+}
+
 /** Yozish amalini RPC yukiga aylantiradi (xato bo'lsa — matn). Kod xeshi alohida (async). */
 export function yozishYuki(amal: string, so: Yuk): { rpc: string; yuk: Yuk } | string {
   switch (amal) {
     case 'yarat': {
       if (!sonmi(so.kompaniya_id)) return 'kompaniya_id kerak';
+      const doira = doiraOl(so);
+      if (typeof doira === 'string') return doira;
+      if (so.aloqa_id != null && so.aloqa_id !== '') {
+        if (!sonmi(so.aloqa_id) || !doira) return 'aloqa_id va obyekt(lar) yoki shartnoma kerak';
+        return { rpc: 't2_tomon_doira_ber_v1', yuk: { p_kompaniya_id: Number(so.kompaniya_id), p_aloqa_id: Number(so.aloqa_id), ...doira, p_operation_id: opId(so.operation_id) } };
+      }
       const inn = matn(so.inn, 9);
       if (inn != null && !INN.test(inn)) return 'INN 9 raqamdan iborat bo‘lishi kerak';
       if (!sonmi(so.shartnoma_tomon_id) && !matn(so.nom, 200)) return 'Shartnoma tomoni yoki nom kerak';
@@ -45,7 +68,8 @@ export function yozishYuki(amal: string, so: Yuk): { rpc: string; yuk: Yuk } | s
       if (!sonmi(so.shartnoma_tomon_id) && (!qr || qr.length < 2)) return 'Taklif qilinayotgan tomon roli kerak';
       const kun = so.muddat_kun == null || so.muddat_kun === '' ? 7 : Number(so.muddat_kun);
       if (!Number.isInteger(kun) || kun < 1 || kun > 7) return 'muddat_kun 1–7 bo‘lishi kerak';
-      return { rpc: 't2_kompaniya_taklif_yarat_v1', yuk: {
+      return { rpc: doira ? 't2_kompaniya_taklif_yarat_v2' : 't2_kompaniya_taklif_yarat_v1', yuk: {
+        ...(doira ?? {}),
         p_kompaniya_id: Number(so.kompaniya_id), p_shartnoma_tomon_id: ixtSon(so.shartnoma_tomon_id), p_inn: inn, p_nom: matn(so.nom, 200),
         p_taklif_rol: tr, p_qabul_rol: qr ?? '', p_muddat_kun: kun, p_kod_xesh: null, p_operation_id: opId(so.operation_id) } };
     }
@@ -84,6 +108,10 @@ export function oqishYuki(bolim: string, q: URLSearchParams): { rpc: string; yuk
     case 'royxat': case 'tomonlar':
       if (!sonmi(q.get('kompaniya_id'))) return 'kompaniya_id kerak';
       return { rpc: bolim === 'royxat' ? 't2_kompaniya_taklif_royxat_v1' : 't2_kompaniya_taklif_tomonlar_v1', yuk: { p_kompaniya_id: Number(q.get('kompaniya_id')) } };
+    case 'doira': {
+      const rol = matn(q.get('rol'), 40);
+      return sonmi(q.get('kompaniya_id')) && rol ? { rpc: 't2_tomon_doira_variant_v1', yuk: { p_kompaniya_id: Number(q.get('kompaniya_id')), p_rol: rol } } : 'kompaniya_id va rol kerak';
+    }
     case 'tekshiruv': return { rpc: 't2_kompaniya_taklif_tekshiruv_royxat_v1', yuk: {} };
     default: return 'Bo‘lim ochiq emas';
   }
@@ -94,6 +122,7 @@ async function rpc(env: Env, nom: string, yuk: Yuk): Promise<Response> {
     method: 'POST', headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY!, 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
   });
   const text = await r.text();
+  if (!r.ok && DOIRA_RPC.has(nom) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Obyekt bo‘yicha taklif hali yoqilmagan' }, JAVOB);
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   let d: unknown = null;
   try { d = JSON.parse(text); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }
@@ -129,7 +158,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const y = yozishYuki(amal, so);
   if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
   let ochiqKod: string | null = null;
-  if (amal === 'yarat') { ochiqKod = yangiKod(); y.yuk.p_kod_xesh = await kodXeshi(ochiqKod); }
+  if (amal === 'yarat' && 'p_kod_xesh' in y.yuk) { ochiqKod = yangiKod(); y.yuk.p_kod_xesh = await kodXeshi(ochiqKod); }
   if (amal === 'korish' || amal === 'qabul') y.yuk.p_kod_xesh = await kodXeshi(String(y.yuk.p_kod_xesh));
   const javob = await rpc(ctx.env, y.rpc, { p_actor_id: a, ...y.yuk });
   if (amal !== 'yarat' || !ochiqKod || !javob.ok) return javob;

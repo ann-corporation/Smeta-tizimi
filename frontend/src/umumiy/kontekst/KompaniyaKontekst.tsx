@@ -104,6 +104,8 @@ function yozSaqlangan(s: Saqlangan | null) {
   try { if (s == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(s)); }
   catch { /* private mode */ }
 }
+/** Provider'dan tashqaridagi sahifa (kompaniya taklifini qabul qilish) yangi ulangan kompaniyani joriy qiladi. A'zolikni baribir provider tekshiradi. */
+export function joriyIshJoyiQoy(uid: number | null, id: number): void { if (uid != null) yozSaqlangan({ uid, id, global: false }); }
 
 /** Xom server xatosini foydalanuvchi tiliga o'giradi (ichki). */
 function kompaniyaXatoMatni(e: any): { matn: string; auth: boolean } {
