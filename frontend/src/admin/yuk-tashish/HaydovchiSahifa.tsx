@@ -6,7 +6,7 @@
  * Narx QQS siz. Yakka haydovchi kompaniyasiz ishlaydi (profil — t2_yb_tashuvchi).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Phone } from 'lucide-react';
+import { Phone, Truck } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { FmtN } from '../../lib/format';
@@ -27,12 +27,15 @@ import { TaklifOynasi } from './TaklifOynasi';
 import { HolatQatori } from './HolatQatori';
 import { BahoSorovi, MeningBahom, useBaho } from './BahoSorovi';
 import { reytingSon } from '../../lib/yuk-tashish/baho';
-import { daromad, type DaromadQism, type HolatVaqtlar } from '../../lib/yuk-tashish/holat-qatori';
+import { daromad, sanaToshkent, type DaromadQism, type HolatVaqtlar } from '../../lib/yuk-tashish/holat-qatori';
 import { lgBekatBelgi, lgBekatlar, lgBekatTartib, lgQadamJoy, lgXato, type Bekat } from '../../api/t2-logistika';
 import { keyingiManzil } from '../../lib/logistika/bekat';
 import { qurilmaJoy, rozilikOl, rozilikYoz, type JoyRozilik } from '../../lib/logistika/qurilma-joy';
 import { NavigatorTugma } from '../../components/logistika/NavigatorTugma';
 import { BekatTartib } from '../../components/logistika/BekatTartib';
+import { torProfilXabar, useTor } from '../../qobiq/tor/torKontekst';
+import { TOR_HAYDOVCHI } from '../../qobiq/tor/torRol';
+import { HaydovchiMen } from './HaydovchiMen';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
 /** Rozilik berilmagan bo'lsa joy so'ralmaydi (brauzer oynasi ham chiqmaydi). */
@@ -41,6 +44,10 @@ type Yangila = { (): PromiseLike<void> };
 const KATTA = 'min-h-[52px] w-full rounded-xl px-4 text-[16px] font-semibold disabled:opacity-50';
 
 export default function HaydovchiSahifa() {
+  /* Tor qobiqda (faqat haydovchi) sahifa 4 tabga bo'linadi; oddiy qobiqda va Android ichidagi sahifada hammasi bir varaqda. Sahifa tablar orasida bitta — joy yuborish va navbat to'xtamaydi. */
+  const tor = useTor();
+  const tab = tor?.rejim === 'tor' ? tor.tab ?? 'yuklar' : null;
+  const bor = (...kodlar: string[]) => tab == null || kodlar.includes(tab);
   const [profil, setProfil] = useState<TashuvchiProfil | null | undefined>(undefined);
   const [profilXato, setProfilXato] = useState<string | null>(null);
   const [mashinalar, setMashinalar] = useState<MashinaQator[]>([]);
@@ -54,7 +61,7 @@ export default function HaydovchiSahifa() {
     const p = await ytProfil();
     /* O'qish xatosi «ro'yxatdan o'tmagan» degani emas: ro'yxatdan o'tish shakli ko'rsatilmaydi, xato va qayta urinish chiqadi. */
     if (!p.ok) { setProfilXato(p.code); return; }
-    setProfilXato(null); setProfil(p.natija.tashuvchi); setMashinalar(p.natija.mashinalar ?? []);
+    setProfilXato(null); setProfil(p.natija.tashuvchi); setMashinalar(p.natija.mashinalar ?? []); torProfilXabar(p.natija.tashuvchi);
     if (p.natija.tashuvchi) { const m = await ytReys(); if (m.ok) setBronlar(m.natija.bronlar ?? []); }
   }, []);
   useEffect(() => { void yangila(); }, [yangila]);
@@ -63,7 +70,10 @@ export default function HaydovchiSahifa() {
   const firmaReyslar = useMemo(() => bronlar.filter((b) => !b.mening && (b.holat === 'bron' || b.holat === 'yolda' || b.holat === 'yetkazildi')), [bronlar]);
   const onlayn = !!profil?.onlayn;
   const takliflarim = useTakliflarim(!!profil && !faol, yangila);
-  const baho = useBaho(!!profil && !faol);
+  const baho = useBaho(!!profil && (!faol || tab === 'men'));
+
+  /* Faol reys ochildi (yoki sahifa reys paytida ochildi) — birinchi bo'lib reys ko'rinadi. Keyin tablarni odam o'zi tanlaydi. */
+  useEffect(() => { if (faol && tab === 'yuklar') tor?.otish('reys'); }, [faol?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Liniyada kutish: joyni har 4 daqiqada yangilash. Server joyi 10 daqiqadan eski haydovchiga yangi yuk yubormaydi (20270212013300) —
      sahifa ochiq turgan kutayotgan haydovchi «eskirgan» bo'lib qolmasin. Sahifa yashirin bo'lsa yuborilmaydi (joy uydirilmaydi). */
@@ -119,21 +129,25 @@ export default function HaydovchiSahifa() {
   const yakunlangan = bronlar.filter((b) => b.holat === 'yetkazildi' || b.holat === 'yopildi');
 
   return (
-    <Sahifa sarlavha={t('Haydovchi')} tavsif={`${profil.ism} · ${reytingSon(profil.reyting_ortacha) != null ? '★ ' + reytingSon(profil.reyting_ortacha) : t('yangi')}`}>
+    <Sahifa sarlavha={tab == null ? t('Haydovchi') : t(TOR_HAYDOVCHI.tablar.find((x) => x.kod === tab)?.nom ?? 'Haydovchi')} tavsif={tab == null ? `${profil.ism} · ${reytingSon(profil.reyting_ortacha) != null ? '★ ' + reytingSon(profil.reyting_ortacha) : t('yangi')}` : undefined}
+      amallar={tor?.rejim === 'oddiy' ? <button type="button" className="fz-btn min-h-[44px]" onClick={tor.och}><Truck size={16} aria-hidden="true" />{t('Haydovchi rejimi')}</button> : undefined}>
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-3">
-        {!faol && mashinaTayyor && <LiniyaTugma onlayn={onlayn} band={band} onBos={() => { if (!onlayn && rozilik == null) setLiniyaKutadi(true); else void holatBer(!onlayn); }} />}
-        {rozilik == null && (faol || onlayn || liniyaKutadi) && <JoyRozilikKarta onJavob={(v) => { rozilikYoz(v); setRozilik(v); setLiniyaKutadi(false); if (liniyaKutadi) void holatBer(true); else if (v === 'ha') void qurilmaJoy(); }} />}
-        {!faol && <BahoSorovi holat={baho.holat} yangila={baho.yangila} />}
-        {faol && <ReysKarta bron={faol} onYangila={yangila} />}
+        {tab === 'yuklar' && faol && <YolKarta matn={t('Sizda faol reys bor. Yangi yuk shu reys tugagach olinadi.')} tugma={t('Reysni ochish')} onBos={() => tor?.otish('reys')} />}
+        {tab === 'reys' && !faol && profil.tur !== 'firma' && <YolKarta matn={t('Hozir reysingiz yo‘q.')} tugma={t('Yuk topish')} onBos={() => tor?.otish('yuklar')} />}
+        {bor('yuklar') && !faol && mashinaTayyor && <LiniyaTugma onlayn={onlayn} band={band} onBos={() => { if (!onlayn && rozilik == null) setLiniyaKutadi(true); else void holatBer(!onlayn); }} />}
+        {bor('yuklar', 'reys') && rozilik == null && (faol || onlayn || liniyaKutadi) && <JoyRozilikKarta onJavob={(v) => { rozilikYoz(v); setRozilik(v); setLiniyaKutadi(false); if (liniyaKutadi) void holatBer(true); else if (v === 'ha') void qurilmaJoy(); }} />}
+        {bor('yuklar', 'reys') && !faol && <BahoSorovi holat={baho.holat} yangila={baho.yangila} />}
+        {bor('reys') && faol && <ReysKarta bron={faol} onYangila={yangila} />}
         {onlayn && !faol && takliflar.slice(0, 1).map((k) => <NavbatKarta key={k.yuk_id} k={k} onTugadi={yangila} onYopildi={() => setTakliflar((x) => x.filter((q) => q.yuk_id !== k.yuk_id))} />)}
-        {!faol && !mashinaTayyor && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
-        {!faol && <Takliflarim holat={takliflarim} onYangila={yangila} />}
-        {!faol && <YukTopish mashinalar={mashinalar} takliflar={takliflarim.royxat} tez={onlayn} navbatBor={takliflar.length > 0} oxirgiJoy={profil.joy_lat != null && profil.joy_lng != null ? { lat: Number(profil.joy_lat), lng: Number(profil.joy_lng) } : null} onOlindi={() => void yangila()} onTaklif={() => void takliflarim.yangila()} />}
-        {rozilik === 'yoq' && (faol || onlayn) && <button type="button" className="min-h-[44px] self-start text-[13px] text-accent underline" onClick={() => { rozilikYoz('ha'); setRozilik('ha'); void qurilmaJoy(); }}>{t('Joylashuv o‘chiq. Yoqish')}</button>}
-        {profil.tur === 'firma' && <FirmaPaneli reyslar={firmaReyslar} onYangila={yangila} />}
+        {bor('yuklar') && !faol && !mashinaTayyor && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
+        {bor('yuklar') && !faol && <Takliflarim holat={takliflarim} onYangila={yangila} />}
+        {bor('yuklar') && !faol && <YukTopish mashinalar={mashinalar} takliflar={takliflarim.royxat} tez={onlayn} navbatBor={takliflar.length > 0} oxirgiJoy={profil.joy_lat != null && profil.joy_lng != null ? { lat: Number(profil.joy_lat), lng: Number(profil.joy_lng) } : null} onOlindi={() => void yangila()} onTaklif={() => void takliflarim.yangila()} />}
+        {bor('yuklar', 'reys') && rozilik === 'yoq' && (faol || onlayn) && <button type="button" className="min-h-[44px] self-start text-[13px] text-accent underline" onClick={() => { rozilikYoz('ha'); setRozilik('ha'); void qurilmaJoy(); }}>{t('Joylashuv o‘chiq. Yoqish')}</button>}
+        {bor('reys') && profil.tur === 'firma' && <FirmaPaneli reyslar={firmaReyslar} onYangila={yangila} />}
 
-        <MeningBahom k={baho.holat?.mening ?? null} />
-        <section aria-label={t('Daromad')} className="rounded-xl border border-border p-3">
+        {bor('men') && <MeningBahom k={baho.holat?.mening ?? null} />}
+        {tab === 'reys' && yakunlangan.length > 0 && <OtganReyslar reyslar={yakunlangan} />}
+        {bor('daromad') && <section aria-label={t('Daromad')} className="rounded-xl border border-border p-3">
           <DaromadKarta reyslar={yakunlangan} />
           <h2 className="text-[15px] font-semibold">{t('Yetkazilgan reyslar')} ({yakunlangan.length})</h2>
           {yakunlangan.length === 0 && <p className="text-[13px] text-text-mute">{t('Hali yetkazilgan reys yo‘q.')}</p>}
@@ -141,10 +155,25 @@ export default function HaydovchiSahifa() {
             {yakunlangan.map((b) => <li key={b.id} className="flex flex-col gap-1"><div className="flex justify-between gap-2"><span>{b.yuk}</span><span><FmtN val={b.narx_qqs_siz} /> <span className="text-text-mute">{t('QQS siz')}</span></span></div></li>)}
           </ul>
           <p className="mt-2 text-[11px] text-text-mute">{t('Daromad hisobi: tomonlar kelishgan narx, QQS siz. To‘lov platformada ushlanmaydi — to‘lov holati tomonlar o‘rtasida.')}</p>
-        </section>
-        {mashinaTayyor && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
+        </section>}
+        {(tab === 'men' || (tab == null && mashinaTayyor)) && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
+        {tab === 'men' && tor && <HaydovchiMen telefon={profil.telefon} faqat={tor.faqat} onOddiy={tor.yop} />}
       </div>
     </Sahifa>
+  );
+}
+
+/** Tab bo'sh qolmaydi: nima bo'layotgani va keyingi qadam — bitta tugma. */
+function YolKarta({ matn, tugma, onBos }: { matn: string; tugma: string; onBos: () => void }) {
+  return <section className="flex flex-col gap-3 rounded-xl border border-border p-4"><p className="m-0 text-[16px]">{matn}</p><button type="button" onClick={onBos} className={`${KATTA} bg-accent text-white`}>{tugma}</button></section>;
+}
+/** Tugagan reyslar: nima, qayerdan qayerga, qachon. Pul — «Daromad» tabida. */
+function OtganReyslar({ reyslar }: { reyslar: MenikiBron[] }) {
+  return (
+    <section aria-label={t('Yetkazilgan reyslar')} className="rounded-xl border border-border p-3">
+      <h2 className="m-0 text-[15px] font-semibold">{t('Yetkazilgan reyslar')} ({reyslar.length})</h2>
+      <ul className="m-0 mt-1 flex list-none flex-col p-0 text-[14px]">{reyslar.map((b) => <li key={b.id} className="border-t border-border py-2 first:border-t-0"><b className="block break-words">{b.yuk}</b><span className="text-text-mute">{b.a_nom ?? '—'} → {b.b_nom ?? '—'} · {sanaToshkent(b.yetkazildi_vaqt) ?? '—'}</span></li>)}</ul>
+    </section>
   );
 }
 
