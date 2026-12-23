@@ -29,6 +29,7 @@ import uz.anncorp.smeta.core.demo.Demo
 import uz.anncorp.smeta.core.skaner.OchiqQrManba
 import uz.anncorp.smeta.core.skaner.QrHolatManba
 import uz.anncorp.smeta.core.skaner.QrNatija
+import uz.anncorp.smeta.core.skaner.ShlyuzQrManba
 import uz.anncorp.smeta.core.skaner.SkanManzil
 import uz.anncorp.smeta.core.skaner.SkanNomzod
 import uz.anncorp.smeta.core.skaner.SkanTaklif
@@ -76,8 +77,8 @@ class SkanViewModel @Inject constructor(
     private val _ui = MutableStateFlow(SkanUi())
     val ui: StateFlow<SkanUi> = _ui.asStateFlow()
     private var nomzodlar: List<SkanNomzod> = emptyList()
-    // Public verification reads go without any credentials: a client of its own, never [ApiClient.http].
-    private val qrManba: QrHolatManba by lazy { OchiqQrManba(OkHttpClient(), BuildConfig.API_BASE_URL.toHttpUrl()) }
+    // The gateway answers for the signed-in person; the public check goes without any credentials: a client of its own, never [ApiClient.http].
+    private val qrManba: QrHolatManba by lazy { ShlyuzQrManba(api, OchiqQrManba(OkHttpClient(), BuildConfig.API_BASE_URL.toHttpUrl())) }
     private val suhbatKlient by lazy { SuhbatKlient(client.http, BuildConfig.API_BASE_URL.toHttpUrl()) }
 
     init {
