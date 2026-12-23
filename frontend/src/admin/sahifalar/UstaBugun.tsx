@@ -20,6 +20,7 @@ import { faktTogriYoz, navbatYozuviniYubor, sbUstaQoralamalarOl } from '../../ap
 import { hrOyOl, hrTabelSaqla, hrXodimlarOl, hrXato, type HrOy, type HrXodim } from '../../api/t2-hr';
 import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
 import { birlikIzohi, hajmMatni, QADAM } from '../../lib/usta/birlik';
+import { fotoSiq } from '../../lib/usta/foto-siq';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { useFaktManba } from './fakt-manba/useFaktManba';
@@ -38,16 +39,6 @@ function keshOqi(obyektId: number, tur: string): BugunQator[] | null {
 }
 function keshYoz(obyektId: number, tur: string, q: BugunQator[]) { try { localStorage.setItem(`${KESH}:${tur}:${obyektId}`, JSON.stringify(q.slice(0, 300))); } catch { /* kvota */ } }
 
-/** Foto: eng uzun tomoni 1280 px, JPEG 0.7 — telefon kamerasidan kelgan katta fayl internetni to'ldirmasin. */
-export async function fotoSiq(f: File): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(f);
-    const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('siqilmadi'))), 'image/jpeg', 0.7));
-  } catch { return f; }
-}
 
 type OvozTanish = { start(): void; stop(): void; lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 const ovozBor = () => typeof window !== 'undefined' && !!(Reflect.get(window, 'SpeechRecognition') || Reflect.get(window, 'webkitSpeechRecognition'));

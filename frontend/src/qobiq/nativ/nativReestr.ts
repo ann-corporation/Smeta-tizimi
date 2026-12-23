@@ -50,6 +50,8 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'nazorat/tekshiruv', yol: '/admin/nazorat/tekshiruv', marshrut: ['/admin/nazorat/tekshiruv'] },
   { kalit: 'nazorat/jurnal', yol: '/admin/nazorat/jurnal', marshrut: ['/admin/nazorat/jurnal'] },
   { kalit: 'chizmalar', yol: '/admin/chizmalar', marshrut: ['/admin/chizmalar'] },
+  { kalit: 'bugun', yol: '/admin/bugun', marshrut: ['/admin/bugun'] },
+  { kalit: 'darvoza', yol: '/admin/darvoza', marshrut: ['/admin/darvoza'] },
 ];
 
 const asbobYoldan = (yol: string): NativAsbob | null => {

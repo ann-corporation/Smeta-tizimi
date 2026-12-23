@@ -264,6 +264,19 @@
               "project.write",
               "object.write"
             ]
+          },
+          {
+            "yol": "/admin/darvoza",
+            "ilova": "ff",
+            "nom": "Darvoza",
+            "ruxsat": [
+              "control.company.read",
+              "fakt.write",
+              "warehouse.write",
+              "logistics.dispatch",
+              "project.write",
+              "object.write"
+            ]
           }
         ]
       },

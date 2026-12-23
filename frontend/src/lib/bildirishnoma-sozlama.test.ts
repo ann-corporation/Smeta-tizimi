@@ -73,15 +73,15 @@ describe('guruhlar haqiqiy mavzulardan', () => {
   it('nomaвЂlum mavzu вЂ” guruhsiz', () => { expect(mavzuGuruhi('topshiriq.yangi')).toBeNull(); });
   it('SQL guruhlar roвЂyxati bilan bir xil', () => {
     const oqi = (fayl: string) => {
-      const m = /array\['([^\]]+)'\]/.exec(readFileSync(resolve(process.cwd(), '../supabase/migrations', fayl), 'utf8'));
+      const m = /_t2_bildirishnoma_guruhlar_v1\(\) returns[\s\S]*?array\['([^\]]+)'\]/.exec(readFileSync(resolve(process.cwd(), '../supabase/migrations', fayl), 'utf8'));
       expect(m, fayl).not.toBeNull();
       return m![1].split("','");
     };
     const asos = oqi('20270212010600_t2_bildirishnoma_sozlama_v1.sql');
-    const hse = oqi('20270212014700_t2_bildirishnoma_guruh_hse_v1.sql');
-    expect([...new Set([...asos, ...hse])].sort()).toEqual([...GURUH_KODLARI].sort());
+    const amaldagi = oqi('20270220100000_t2_darvoza_v1.sql');
+    expect([...new Set([...asos, ...amaldagi])].sort()).toEqual([...GURUH_KODLARI].sort());
     // Amaldagi (eng oxirgi) ta'rifning o'zi ham to'liq ro'yxat bo'lishi shart. Egasi tasdig'i 23.12.2026.
-    expect([...hse].sort()).toEqual([...GURUH_KODLARI].sort());
+    expect([...amaldagi].sort()).toEqual([...GURUH_KODLARI].sort());
   });
 });
 

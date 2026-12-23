@@ -80,7 +80,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   ],
   bozor: ['t2_bz', 't2_birja', 't2_mutaxassis', 't2_mutaxassislar', 't2_baho', 't2_reyting'],
   tender: ['t2_tender', 't2_tenderlar', 't2_tn'],
-  logistika: ['t2_yb', 't2_tr', 't2_transport', 't2_lg'],
+  logistika: ['t2_yb', 't2_tr', 't2_transport', 't2_lg', 't2_dv'],
   sotuv: ['t2_sotuv'],
   platforma: [
     /* USERNAME-V1: @username, band so'zlar, o'zgartirish tarixi (platforma identifikatori). */
@@ -197,6 +197,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_pul_cats_v1: { domen: 'moliya', izoh: 'pul kategoriyalari' },
   t2_pul_jadd_v1: { domen: 'moliya', izoh: 'pul jadvali' },
   t2_qarz_asos: { domen: 'moliya', izoh: 'qarz asoslari' },
+  t2_ishchi_men_v1: { domen: 'kadr', izoh: 'oddiy ishchining o\'z ekrani: tabeli, instruktaji, himoya vositasi (faqat o\'qish)' },
   t2_kadr_yarat: { domen: 'kadr', izoh: 'eski kadr yaratish' },
   t2_sub_gc_fakt: { domen: 'ijro', izoh: 'subpudrat GC fakti' },
   t2_signal_obyekt_yengil: { domen: 'platforma', izoh: 'signal (obyekt, yengil)' },

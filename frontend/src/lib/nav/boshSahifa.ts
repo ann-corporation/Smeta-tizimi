@@ -39,6 +39,14 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   kadr: '/admin/erp',
   inspektor: '/admin/nazorat',
   loyihachi: '/admin/loyihachi',
+  /* O'z ekrani bor rollar (2026-12-23): /admin/bugun rolga qarab ochiladi (tomonProfil.bugunEkrani). */
+  haydovchi: '/admin/haydovchi',
+  qorovul: '/admin/bugun',
+  ishchi: '/admin/bugun',
+  mehnat_muhofaza: '/admin/bugun',
+  laborant: '/admin/laboratoriya',
+  sifat: '/admin/nazorat',
+  dispetcher: '/admin/logistika',
 };
 
 /** Joriy kompaniya konteksti bo'yicha bosh sahifa (RolBoshSahifa ishlatadi). Kompaniya tanlanmagan (global rejim,

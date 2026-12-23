@@ -26,6 +26,7 @@ object QobiqSahifaNomi {
         "oferta" to "Tender oferta",
         "fakt" to "Fakt kiritish",
         "maydon" to "Qurilish maydoni",
+        "darvoza" to "Darvoza",
         "naryad" to "Naryad (brigada topshirig‘i)",
         "foto" to "Foto-dalil",
         "m29" to "M-29 (material sarfi)",
