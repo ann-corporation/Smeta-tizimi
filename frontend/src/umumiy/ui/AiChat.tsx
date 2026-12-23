@@ -33,6 +33,7 @@ import { ISHCHI_HODISA, type IshchiHodisa } from './useIshchiNatija';
 import { TOIFA_NOMI } from './ai-harakat';
 import { studioKontekstObuna, studioKontekstOl, studioKontekstScope } from '../../lib/jarvis/studio-kontekst';
 import { sensorliQurilma } from '../../lib/mobil/korinish-viewport';
+import { nazoratSavollari } from '../../lib/jarvis/nazorat/savollar';
 import { sahifaKontekstOl, sahifaTakliflari } from '../../lib/jarvis/sahifa-kontekst';
 import { useJoriySahifaKonteksti } from '../../lib/jarvis/useSahifaKontekst';
 import { SahifaKontekstQatori } from './SahifaKontekstQatori';
@@ -957,6 +958,11 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
             {yordamchi && <div className="mt-2 flex flex-wrap gap-1.5" data-testid="jarvis-namunalar">
               {[t('Mindmapni och'), t('Narxsiz qatorlarni ko‘rsat'), t('F2 tarixini och'), t('Nima qila olasan?')].map((x) => (
                 <button key={x} type="button" onClick={() => void yubor(x)} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{x}</button>
+              ))}
+            </div>}
+            {yordamchi && nazoratSavollari(yordamchi.kim?.ruxsatlar).length > 0 && <div className="mt-2 flex flex-wrap gap-1.5" data-testid="jarvis-nazorat-savollari">
+              {nazoratSavollari(yordamchi.kim?.ruxsatlar).map((x) => (
+                <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-border px-2.5 py-1 text-xs text-text-dim hover:bg-surface-3">{t(x)}</button>
               ))}
             </div>}
             {kasb.taqiq_izoh && <p className="mt-2 text-[11px] text-text-mute">🔒 {kasb.taqiq_izoh}</p>}
