@@ -55,6 +55,7 @@ const WrapperMoliya = lazy(() => import('./test02/WrapperMoliya'));
 const WrapperLogistika = lazy(() => import('./test02/WrapperLogistika'));
 const TestSmetaBirlashgan = lazy(() => import('./test02/TestSmetaBirlashgan'));
 const Xarid         = lazy(() => import('./admin/sahifalar/Xarid'));
+const TaminotNazorat = lazy(() => import('./admin/sahifalar/TaminotNazorat'));
 const TenderSahifa  = lazy(() => import('./admin/tender/TenderSahifa'));
 const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa'));
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
@@ -72,6 +73,8 @@ const BozorSorov = lazy(() => import('./admin/bozor/BozorSorov'));
 const BozorKabinet = lazy(() => import('./admin/bozor/BozorKabinet'));
 const BozorModeratsiya = lazy(() => import('./admin/bozor/BozorModeratsiya'));
 const HaydovchiSahifa = lazy(() => import('./admin/yuk-tashish/HaydovchiSahifa'));
+const ReysHujjatlari = lazy(() => import('./admin/yuk-tashish/ReysHujjatlari'));
+const YukDispetcher = lazy(() => import('./admin/yuk-tashish/Dispetcher'));
 const YukOchiq = lazy(() => import('./admin/yuk-tashish/YukOchiq'));
 const TestTolov     = lazy(() => import('./test02/TestTolov'));
 const TestFaktura   = lazy(() => import('./test02/TestFaktura'));
@@ -244,6 +247,7 @@ export default function App() {
             {/* 2026-12-14: «Ta'minot va sklad» bandida ikki tab — Ta'minot va sklad (zayavkalar shu yerda; eski /admin/zayavka yo'naltiriladi) va Xarid navbati. */}
             <Route path="logistika" element={<WrapperLogistika />} />
             <Route path="xarid" element={<Xarid />} />
+            <Route path="taminot-nazorat" element={<TaminotNazorat />} />
           {/* BOSS PANEL P0 — canonical director dashboard (Supabase read model). */}
           <Route path="dashboard" element={
             <Suspense fallback={<SahifaYuklanmoqda />}>
@@ -273,6 +277,8 @@ export default function App() {
             <Route path="mutaxassis" element={<Suspense fallback={<SahifaYuklanmoqda />}><Mutaxassis /></Suspense>} />
             <Route path="yuk-birjasi" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukBirjasiSahifa /></Suspense>} />
             <Route path="haydovchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><HaydovchiSahifa /></Suspense>} />
+            <Route path="yuk-reys" element={<Suspense fallback={<SahifaYuklanmoqda />}><ReysHujjatlari /></Suspense>} />
+            <Route path="yuk-dispetcher" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukDispetcher /></Suspense>} />
             <Route path="buxgalteriya" element={<Suspense fallback={<SahifaYuklanmoqda />}><Buxgalteriya /></Suspense>} />
             <Route path="nakrutka" element={<NakrutkaNative />} />
             <Route path="narx-manbalari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxManbalari /></Suspense>} />

@@ -8,8 +8,8 @@ import { yangiOperationId } from '../../api/supabase';
 import { hrKpiQoidaSaqla, hrSxemaSaqla, hrXodimSaqla, type HrAzo, type HrBazaTuri, type HrKpiKod, type HrQoida, type HrRol, type HrSozlama, type HrXodim, type HrXodimlarJavob } from '../../api/t2-hr';
 import { BAZA_TURI_NOMI, HR_ROL_BAZA_TURI, KPI_NOMI, ROL_NOMI } from '../../lib/hr/qarorlar';
 import { yozNatija, type Qayta } from './umumiy';
-import { TanlovQidiruv } from '../../umumiy/ui/TanlovQidiruv';
-import { KASBLAR, KASB_GURUHLAR, kasbMatndan } from '../../lib/kasb/reestr';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { HrHujjatPanel } from './HrHujjatPanel';
 
 const ROLLAR: Array<[HrRol, string]> = (Object.keys(ROL_NOMI) as HrRol[]).map((k) => [k, ROL_NOMI[k]]);
@@ -106,9 +106,8 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('F.I.O')}<input className="input h-8 px-2 text-[13px]" value={forma.ism} onChange={(e) => set('ism', e.target.value)} /></label>
             <div className="flex flex-col gap-1 text-[12px] text-text-mute"><span>{t('Lavozim')}</span>
-              <TanlovQidiruv royxat={KASBLAR} guruhlar={KASB_GURUHLAR} qiymat={kasbMatndan(forma.lavozim)?.kod ?? forma.lavozim} yaqinKalit="qurai.kasb.yaqin"
-                ariaLabel={t('Lavozim')} placeholder={t('Lavozim yoki kasbni yozib qidiring…')}
-                onTanla={(kod, el) => set('lavozim', el ? el.uz : kod)} /></div>
+              <Tanlov manba={KASB_MANBA} qiymat={forma.lavozim} xotira="kasb" yorliq={t('Lavozim')} placeholder={t('Lavozim yoki kasbni yozib qidiring…')} boshqaRuxsat
+                onTanla={(kod, b) => set('lavozim', b ? b.uz : kod)} /></div>
             <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Rol')}
               <select className="input h-8 px-2 text-[13px]" value={forma.rol} onChange={(e) => { const rol = e.target.value as HrRol; setForma((f) => (f ? { ...f, rol, ...(f.kadrId == null ? { bazaTuri: HR_ROL_BAZA_TURI[rol] } : {}) } : f)); }}>{ROLLAR.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label>
             {!d.maosh_yopiq && <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Maosh turi')}

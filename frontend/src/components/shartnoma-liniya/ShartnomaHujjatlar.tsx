@@ -18,7 +18,8 @@ import {
 import { hajmKorinish, joriySumma, sanaKorinish } from '../../lib/shartnoma-hujjat-korinish';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
-import { TanlovMaydoni } from '../../umumiy/ui/TanlovMaydoni';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { hujjatManba } from '../../lib/tanlov/manba';
 
 const QABUL = '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.doc,.docx,.xls,.xlsx,application/pdf,image/*';
 
@@ -99,7 +100,7 @@ export function ShartnomaHujjatlar({ kompaniyaId, shartnomaId }: { kompaniyaId: 
         <p className="fz-panel__h">{tr('Asl hujjatlar va qo‘shimcha kelishuvlar')}</p>
         <button type="button" disabled={band || !kompaniyaId} onClick={() => tanla(null)} className="fz-btn fz-btn--sm ml-auto"><Upload size={12} />{band ? tr('Yuklanmoqda…') : tr('Shartnoma faylini yuklash')}</button>
       </div>
-      <div className="mb-1.5"><TanlovMaydoni rejim="hujjat" guruhlar={['shartnoma', 'ruxsat']} xotira="shartnoma-fayl" yorliq={tr('Fayl turi')} qiymat={hujjatTuri} onTanla={setHujjatTuri} disabled={band} /></div>
+      <div className="mb-1.5"><Tanlov manba={hujjatManba(['shartnoma', 'ruxsat'])} xotira="shartnoma-fayl" yorliq={tr('Fayl turi')} qiymat={hujjatTuri} onTanla={(k) => setHujjatTuri(k)} disabled={band} /></div>
       {xato && <p role="alert" className="text-[12px] text-danger">{xato}</p>}
       {!m && !xato && <div className="skel h-12 rounded-md" />}
       {m && <>

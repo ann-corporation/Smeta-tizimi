@@ -49,7 +49,7 @@ const RUXSAT_JADVALLAR = new Set([
   /* F2 / FAKT (E bosqichi) */
   't2_akt', 't2_akt_qator', 't2_akt_reestr', 't2_shartnoma_bog_kompaniya', 't2_qator_holat', 't2_faktura', 't2_ish_turi', 't2_shaxsiy_smeta',
   't2_grafik_holat', 'v_boss_init', 'v_boss_data',
-  't2_birja_rfq', 't2_birja_taklif', 't2_sklad_qoldiq', 't2_sklad_harakat', 't2_m29_hujjat',
+  't2_birja_rfq', 't2_birja_taklif', 't2_sklad_qoldiq', 't2_sklad_harakat', 't2_narx_kuzatuv', 't2_m29_hujjat',
   /* NARXLAR MARKAZI — hammasi FAQAT O'QISH uchun ko'rinishlar.
      `t2_narx_qol_xavf` — odamning qo'lda tuzatgan narxi himoyasiz
      qolgan qatorlar; u BO'SH bo'lishi kerak. */
@@ -69,7 +69,7 @@ const RUXSAT_JADVALLAR = new Set([
   /* AOSR natural-hajm qamrovi (#969, «222/302 dona yopildi»): yengil agregat, qobiq Obyekt → Hujjatlar belgisi uchun (FAQAT O'QISH, view). */
   't2_aosr_natural_qamrov_v1',
   /* Ijro hujjatlari v2 (2026-10-01): АОСР blank maydonlari, laboratoriya, logo */
-  't2_aosr_reestr_v2', 't2_aosr_bog', 't2_lab_protokol_reestr', 't2_kompaniya_logo',
+  't2_aosr_reestr_v2', 't2_aosr_hodisa_v1', 't2_aosr_bog', 't2_lab_protokol_reestr', 't2_kompaniya_logo',
   /* Nakrutka podval konstruktori (2026-10-01) */
   't2_nakrutka_podval_royxat',
   /* Narx manbalari va dalil (2026-10-01) */
@@ -247,6 +247,9 @@ export const onRequestPost: PagesFunction<{
         aosr_slichitelniy_v1: 'obyekt_kompaniya_actor',
         /* АОСР sana muammolari (20270212000900): teskari / kelajak / sanasiz aktlar ro'yxati (obyekt bo'yicha). stable; a'zolik (_t2_tomon_azo) RPC ichida. */
         aosr_sana_muammo_v1: 'obyekt_kompaniya_actor',
+        /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati jurnali va ijro sxemalari / geodezik hujjatlar (obyekt bo'yicha). stable; a'zolik + document.read RPC ichida. */
+        sklad_kirish_nazorat_royxat_v1: 'obyekt_kompaniya_actor',
+        aosr_ijro_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
         aosr_bog_taklif_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261212800000): bir nechta obyekt nakrutkasi BITTA so'rovda. Tenant: kompaniya a'zoligi + har obyekt shu kompaniyaniki; RPC ichida actor a'zoligi qayta tekshiriladi. */
@@ -1023,6 +1026,10 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
+        /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
+        if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' });
+        }
         return Response.json(
           { ok: false, error: 'So\'rov bajarilmadi (' + rr.status + ')' });
       }

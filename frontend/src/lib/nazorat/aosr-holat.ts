@@ -33,6 +33,6 @@ export function aosrYigindi(royxat: readonly AosrQatorHolati[]): Record<AosrIsho
 export const AOSR_ISHORA_MATNI: Record<Exclude<AosrIshora, 'kerak_emas'>, string> = {
   yoq: 'yashirin · АОСР yo‘q',
   kutilmoqda: 'АОСР imzo kutilmoqda',
-  imzolangan: 'АОСР imzolangan',
+  imzolangan: 'АОСР: imzo belgisi bor',
   bor: 'АОСР bor',
 };

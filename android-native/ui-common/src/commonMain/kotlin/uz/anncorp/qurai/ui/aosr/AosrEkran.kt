@@ -34,6 +34,7 @@ import uz.anncorp.qurai.ui.components.QNote
 import uz.anncorp.qurai.ui.components.QPanel
 import uz.anncorp.qurai.ui.components.QSearchField
 import uz.anncorp.qurai.ui.components.QSelect
+import uz.anncorp.qurai.ui.components.QTabs
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KOut
@@ -90,9 +91,19 @@ fun AosrBolimi(c: AosrContext) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (c.obyektlar.isEmpty()) { QHint(t("Obyekt yo‘q")); return@Column }
         QSelect(o, c.obyektlar, { it.nom }, { obyekt = it }, title = t("Obyekt"), fill = true)
-        if (o != null) androidx.compose.runtime.key(o.id) { AosrObyektEkran(c, o) }
+        var bolim by remember { mutableStateOf(AosrBolimTur.AKTLAR) }
+        QTabs(AosrBolimTur.entries, bolim, { t(it.nom) }, { bolim = it })
+        if (o != null) androidx.compose.runtime.key(o.id) {
+            when (bolim) {
+                AosrBolimTur.AKTLAR -> AosrObyektEkran(c, o)
+                AosrBolimTur.QARZ -> AosrQarzEkran(c, o)
+                AosrBolimTur.SIFAT -> AosrSifatEkran(c, o)
+            }
+        }
     }
 }
+
+private enum class AosrBolimTur(val nom: String) { AKTLAR("Aktlar"), QARZ("Hujjat qarzi"), SIFAT("Sifat va geodeziya") }
 
 private sealed interface Rejim {
     data object Royxat : Rejim
@@ -165,6 +176,7 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
             var imzochiOchiq by remember { mutableStateOf(false) }
             var kitobOchiq by remember { mutableStateOf(false) }
             var sanasizKitob by remember { mutableStateOf(false) }
+            var kamchilik by remember { mutableStateOf<AosrKamchilik?>(null) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (yoza) {
                     QButton(t("Yangi akt"), { rejim = Rejim.Forma(aosrYangiForma(list, bugun), emptyList()) }, kind = QButtonKind.Primary)
@@ -242,6 +254,8 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                     Text(t("Sanasiz chop (sanalar bo‘sh qoladi)"), style = Q.type.bodySmall, color = Q.colors.text)
                 }
             }
+            AosrQoralamaPanel(c, list, yoza) { ok, m -> xabar = ok to m; reload() }
+            AosrToliqlikQatori(c, list, kamchilik) { kamchilik = it }
             QSearchField(query, { query = it }, Modifier.fillMaxWidth(), t("Raqam yoki ish nomi"))
             val cnt = aosrHolatlarSoni(list)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -255,7 +269,9 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                 null -> QLoading()
                 is KOut.Fail -> QNote(a.matn(t), tone = if (a.kind == KFail.OFFLINE) QTone.Warn else QTone.Danger)
                 is KOut.Ok -> {
+                    val k = kamchilik
                     val shown = aosrTartibla(aosrFiltr(a.v, holat, query, bekorKorsat), tartibMeta)
+                        .filter { k == null || (it.holat != "bekor" && !aosrAvtoQoralama(it) && k in aosrKamchiliklari(it)) }
                     if (shown.isEmpty()) QEmpty(t("Akt yo‘q — «Ishlardan akt» bilan yarating"))
                     else LazyColumn(Modifier.heightIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(shown, key = { it.id }) { akt ->
@@ -432,6 +448,8 @@ private fun AosrFormaEkran(
             }
         }
     }
+
+    if (akt != null) AosrHayotAmallari(c, akt, hamma, !locked) { m -> onSaved(m) }
 
     // ---- actions
     if (!locked) QButton(t("Saqlash"), {

@@ -32,7 +32,8 @@ import { almashtirganRevizya } from '../../lib/loyihachi/chizma-davom';
 import { JavobsizSavollar, LoyihachiIzohiKorinishi, TaasirRoyxati } from './ChizmaDavom';
 import { inp, sana, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
-import { TanlovMaydoni } from '../../umumiy/ui/TanlovMaydoni';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { hujjatManba } from '../../lib/tanlov/manba';
 import { hujjatKodi } from '../../lib/hujjat-katalog/turlar';
 
 /** Hajm olish asbobi (pdf.js bilan) faqat ochilganda yuklanadi. */
@@ -121,7 +122,7 @@ function YangiRevizya({ kompaniyaId, toplam, onTayyor }: { kompaniyaId: number; 
     <div className="space-y-2 rounded border border-border p-2">
       <div className="text-xs font-semibold">{birinchi ? t('Birinchi chiqarish (rev. 0)') : t('Yangi revizya')}</div>
       <input type="file" className="block text-xs" aria-label={t('Chizma fayli')} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><DiskdanTanlashTugma onFayllar={(f) => setFile(f[0] ?? null)} />
-      <TanlovMaydoni rejim="hujjat" guruhlar={['loyiha', 'ruxsat']} xotira="chizma-fayl" yorliq={t('Hujjat turi')} qiymat={hujjatTuri} onTanla={setHujjatTuri} disabled={band} />
+      <Tanlov manba={hujjatManba(['loyiha', 'ruxsat'])} xotira="chizma-fayl" yorliq={t('Hujjat turi')} qiymat={hujjatTuri} onTanla={(k) => setHujjatTuri(k)} disabled={band} />
       <textarea className={`${inp} block h-14 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={birinchi ? t('Izoh (ixtiyoriy)') : t('Nima o‘zgardi? (majburiy)')} />
       <textarea className={`${inp} block h-12 w-full`} value={taasir} onChange={(e) => setTaasir(e.target.value)} placeholder={t('Smetaga ta’siri (ixtiyoriy): qaysi ish qo‘shiladi, almashadi yoki hajmi o‘zgaradi')} />
       <button type="button" className={tugma} disabled={band || (!birinchi && izoh.trim().length < 3)} onClick={() => void yarat()}>{t('Qoralama yaratish')}</button>

@@ -115,6 +115,8 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.document.scanner)
+    implementation(libs.mlkit.text.recognition)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

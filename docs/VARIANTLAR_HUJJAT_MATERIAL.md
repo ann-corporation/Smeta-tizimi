@@ -84,3 +84,7 @@ Ulanmagan ekranlar va sababi:
 - Server tomonda migratsiya kerak (men o'zgartirmadim): `t2_hujjat_turi` jadvaliga yangi guruhlar (papka/mindmap), `shartnoma_hujjat_bogla_v1` `tur` qiymatlari kengayishi (hozir 4), bozor e'lon kategoriya check (yangi kichik guruhlar bozorga eski 13 kalit orqali ketadi).
 - Xarajat kategoriyalari (ЧЕЛ/МАШ/МАТ/ОБ/М/К/КАБ/БЕЗ СКЛАД) o'zgarmadi - pul toifasi, serverda check.
 - Kasb, texnika turi, birlik, shartnoma shablonlari - boshqa agentlar.
+
+## 5. Birlashtirilgan tanlov va migratsiya (22.12, uchinchi bosqich)
+`TanlovMaydoni` va `TanlovQidiruv` o'rniga yagona `umumiy/ui/Tanlov.tsx` (`lib/tanlov/*`). Hujjat/material manbalari `hujjatManba()` va `MATERIAL_MANBA`.
+Migratsiya fayli (QO'LLANMAGAN): `20270212013700_t2_variant_kengaytma_v1` - `t2_bz_elon.material_kategoriya`, `t2_sklad_harakat.kategoriya`, `t2_erp_taminot.kategoriya`, `t2_hm_fayl.turi` (Disk), kengaytirilgan yuk sinfi/mashina turi va ish kartasi birliklari. Material tanlovi ulanishi ana shu ustunlar qo'llangandan keyingi alohida ish.

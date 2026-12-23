@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_nar_g_waiting">Qabul kutmoqda</string>
+    <string name="dl_nar_accept">Qabul qilish</string>
+    <string name="dl_nar_accept_hint">Har ish bo\'yicha qabul qilinadigan hajmni tekshiring. Kim qabul qilgani serverda yoziladi.</string>
+    <string name="dl_nar_accept_line">Reja: %1$s %3$s. Usta yubordi: %2$s</string>
+    <string name="dl_nar_accept_sign">Qabul qilaman va tasdiqlayman</string>
+    <string name="dl_nar_unlock">Naryad qabulini tasdiqlang</string>
+    <string name="dl_nar_accept_done">Qabul qilindi. Faktga yozish va hisoblash saytda.</string>
+    <string name="dl_nar_accept_fakt">Hozirgi fakt o\'qilmadi: farq naryad berilgan kundagi faktdan hisoblandi. Faktga yozishdan oldin tekshiring.</string>
+    <string name="dl_nar_e_net">Aloqa yo\'q. Kiritganingiz saqlanib turibdi, aloqa bo\'lganda qayta bosing.</string>
+    <string name="dl_nar_e_stale">Naryad boshqa joyda o\'zgargan. Yangilandi: qayta tekshirib tasdiqlang.</string>
+    <string name="dl_nar_e_state">Bu naryad qabul qilinadigan holatda emas.</string>
+    <string name="dl_nar_e_perm">Qabul qilishga ruxsatingiz yo\'q.</string>
+    <string name="dl_nar_e_volume">Hajmlarni tekshiring: har qatorda 0 yoki musbat son bo\'lsin.</string>
+    <string name="dl_nar_e_other">Qabul qilinmadi (%1$s).</string>
+
+    <string name="ki_price_unit">Birlik narxi</string>
+    <string name="ki_price_total">Jami summa</string>
+    <string name="ki_price_total_hint">Jami summa (ixtiyoriy)</string>
+    <string name="ki_unit_calc">Birlik narxi: %1$s (tiyingacha yaxlitlangan)</string>
+    <string name="ki_total_calc">Jami: %1$s</string>
+    <string name="ki_vat_unknown">Noma\'lum</string>
+    <string name="ki_vat_unknown_hint">QQS holati noma\'lum: narx kuzatuv sifatida saqlanadi, ombor summalariga kirmaydi.</string>
+    <string name="ki_doc_no">Yetkazuvchi hujjati raqami (ixtiyoriy)</string>
+    <string name="ki_doc_date">Hujjat sanasi, YYYY-MM-DD (ixtiyoriy)</string>
+    <string name="ki_doc_date_bad">Hujjat sanasi YYYY-MM-DD ko\'rinishida va bugundan keyin bo\'lmasin.</string>
+    <string name="ki_in_no_price">Kirim yozildi, LEKIN narx saqlanmadi.</string>
+    <string name="ombor_price_central">Narx bilan kirim markaziy omborda (Sklad). Obyektga to\'g\'ridan kirimda serverda narx maydoni yo\'q.</string>
+</resources>

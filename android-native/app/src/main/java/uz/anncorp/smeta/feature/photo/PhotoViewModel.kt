@@ -37,6 +37,13 @@ data class PhotoUi(
     val saving: Boolean = false,
     /** The photo is evidence of a work-order (naryad) report: no estimate row is attached. */
     val forNaryad: Boolean = false,
+    /** Chosen fact entry (one `t2_akt_qator` row of the last days): the photo is linked to it ('fakt'). */
+    val fakt: uz.anncorp.smeta.feature.maydon.FaktYozuv? = null,
+    /** Fact entries of the last 7 days; null = not read yet / not readable (offline). */
+    val faktlar: List<uz.anncorp.smeta.feature.maydon.FaktYozuv>? = null,
+    val faktSabab: String? = null,
+    /** Live position taken on request (the person switched it on and allowed it); used when the source has no EXIF position. */
+    val joy: Pair<Double, Double>? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -44,6 +51,7 @@ data class PhotoUi(
 class PhotoViewModel @Inject constructor(
     handle: SavedStateHandle, objects: ObjectsRepository, private val rows: RowsRepository,
     private val processor: PhotoProcessor, private val photos: PhotoRepository, private val ctx: WorkContext,
+    private val api: uz.anncorp.smeta.core.data.BffApi,
 ) : ViewModel() {
     val id: Long = checkNotNull(handle["id"])
     private val naryadId: Long? = handle.get<Long>("naryad")?.takeIf { it > 0 }
@@ -71,8 +79,24 @@ class PhotoViewModel @Inject constructor(
     fun onCaptureFailed() { local.value = local.value.copy(stage = PhotoStage.FAILED) }
     fun retake() { local.value = local.value.copy(stage = PhotoStage.CAPTURE, photo = null, includeGps = false) }
     fun setNote(s: String) { local.value = local.value.copy(note = s.take(500)) }
-    fun setGps(on: Boolean) { local.value = local.value.copy(includeGps = on && local.value.photo?.lat != null) }
-    fun setRow(r: QatorEntity?) { local.value = local.value.copy(row = r) }
+    fun setGps(on: Boolean) { local.value = local.value.copy(includeGps = on && (local.value.photo?.lat != null || local.value.joy != null)) }
+    /** A live position the screen obtained after the person allowed it; switches the stamp on. Null = declined / unavailable (photo still goes). */
+    fun setJoy(p: Pair<Double, Double>?) { local.value = local.value.copy(joy = p, includeGps = p != null || (local.value.includeGps && local.value.photo?.lat != null)) }
+    fun setRow(r: QatorEntity?) { local.value = local.value.copy(row = r, fakt = if (r != null) null else local.value.fakt) }
+    fun setFakt(f: uz.anncorp.smeta.feature.maydon.FaktYozuv?) { local.value = local.value.copy(fakt = f, row = if (f != null) null else local.value.row) }
+
+    /** Fact entries of the object in the last 7 days, by the same reads as the journal (shared MaydonManba.fakt; row ids are kept). */
+    fun faktlarniOqi() {
+        val bugun = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tashkent"))
+        viewModelScope.launch {
+            val m = runCatching { uz.anncorp.smeta.feature.maydon.MaydonManba(api).fakt(id, bugun.minusDays(6).toString(), bugun.toString()) }.getOrNull()
+            local.value = when (m) {
+                is uz.anncorp.smeta.feature.maydon.Manba.Bor -> local.value.copy(faktlar = m.qatorlar.filter { it.aktQatorId != null }.sortedByDescending { it.sana }, faktSabab = null)
+                is uz.anncorp.smeta.feature.maydon.Manba.Yoq -> local.value.copy(faktlar = null, faktSabab = m.sabab)
+                null -> local.value.copy(faktlar = null, faktSabab = "Fakt o‘qilmadi")
+            }
+        }
+    }
 
     /** Moves the photo into the outbox (idempotent, resumable). The position is attached only if the person switched it on. */
     fun queue(onQueued: () -> Unit) {
@@ -82,8 +106,14 @@ class PhotoViewModel @Inject constructor(
         if (ui.saving) return
         local.value = ui.copy(saving = true)
         viewModelScope.launch {
-            val send = if (ui.includeGps) p else ProcessedPhoto(p.jpeg, p.width, p.height, p.sha256, null, null)
-            photos.enqueue(send, w.companyId, id, ui.title.ifBlank { "#$id" }, if (naryadId != null) null else ui.row?.qatorId, ui.note, naryadId = naryadId)
+            // Position: the source EXIF one, else the live one the person allowed; none unless switched on.
+            val lat = if (!ui.includeGps) null else p.lat ?: ui.joy?.first
+            val lng = if (!ui.includeGps) null else p.lng ?: ui.joy?.second
+            val send = ProcessedPhoto(p.jpeg, p.width, p.height, p.sha256, lat, lng, p.sana)
+            // Date: the day of the shot (EXIF), never in the future; a fact entry's own day wins (the evidence belongs to that day).
+            val sana = ui.fakt?.sana?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: p.sana ?: java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tashkent"))
+            photos.enqueue(send, w.companyId, id, ui.title.ifBlank { "#$id" }, if (naryadId != null) null else ui.row?.qatorId, ui.note, date = sana, naryadId = naryadId,
+                aktQatorId = if (naryadId != null) null else ui.fakt?.aktQatorId)
             local.value = PhotoUi()
             onQueued()
         }

@@ -2,6 +2,7 @@ import {
   RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sumFormula, yaxlit2,
   type ImzoNomlar, type RasmiyUstun,
 } from './hujjat-yozuvchi';
+import { imzoHolati, qoralamaSababi } from './aosr-hayot';
 import { aosrTartibla, raqamTekshiruv, type AosrTartibMeta } from './ijro-tayyorla';
 import { LAB_TALAB_NOM, type LabTalab } from './ijro-qoida';
 import { SINOV_NATIJA_NOM, SINOV_TURI_NOM, type AosrHolat, type AosrTur, type AosrV2, type LabProtokol } from '../api/t2-ijro';
@@ -45,7 +46,11 @@ const AOSR_KENGAYTMA_USTUN: RasmiyUstun[] = [
 export function aosrReestrXlsx(aktlar: readonly AosrV2[], o: AosrReestrOpsiya): { bytes: Uint8Array; faylNomi: string } {
   const sana = o.sana ?? bugunSana();
   const tartib = o.tartib;
-  const faolXom = aktlar.filter((a) => a.holat !== 'bekor');
+  const bekorEmas = aktlar.filter((a) => a.holat !== 'bekor');
+  const faolXom = bekorEmas.filter((a) => !qoralamaSababi(a)); // avtomatik qoralama rasmiy reestrga kirmaydi
+  const qoralama = bekorEmas.length - faolXom.length;
+  /* Skan haqida server «yo'q» desa — «подписан» deb yozilmaydi. */
+  const skansiz = (a: AosrV2) => imzoHolati(a) === 'skan_yoq';
   const faol = tartib ? aosrTartibla(faolXom, tartib) : faolXom.slice().sort((a, b) => (a.sana ?? '9999').localeCompare(b.sana ?? '9999') || a.id - b.id);
   const v = new RasmiyVaraq({
     nom: 'Реестр АОСР',
@@ -61,12 +66,12 @@ export function aosrReestrXlsx(aktlar: readonly AosrV2[], o: AosrReestrOpsiya): 
     const yoq = m?.labYetishmaydi ?? [];
     v.qator('oddiy', [
       ++no, a.raqam, sanaRu(a.sana), AOSR_TUR_NOM[a.tur] ?? a.tur, a.ish_nomi,
-      sanaRu(a.boshlanish_sana), sanaRu(a.tugash_sana), a.protokol_soni || null, AOSR_HOLAT_NOM[a.holat] ?? a.holat,
+      sanaRu(a.boshlanish_sana), sanaRu(a.tugash_sana), a.protokol_soni || null, skansiz(a) ? 'отметка о подписи, скана нет' : AOSR_HOLAT_NOM[a.holat] ?? a.holat,
       ...(tartib ? [m?.razdel.nom || null, yoq.length ? `НЕТ: ${yoq.map((t) => LAB_TALAB_NOM[t]).join(', ')}` : null] : []),
     ]);
   }
   v.bosh();
-  v.izoh(`Всего актов: ${faol.length}; подписано — ${faol.filter((a) => a.holat === 'tasdiqlangan').length}; на бумаге — ${faol.filter((a) => a.holat === 'qogoz').length}; черновиков — ${faol.filter((a) => a.holat === 'yangi').length}.`);
+  v.izoh(`Всего актов: ${faol.length}; подписано — ${faol.filter((a) => a.holat === 'tasdiqlangan' && !skansiz(a)).length}; на бумаге — ${faol.filter((a) => a.holat === 'qogoz' && !skansiz(a)).length}; черновиков — ${faol.filter((a) => a.holat === 'yangi').length}${faol.some(skansiz) ? `; отметка о подписи без скана — ${faol.filter(skansiz).length}` : ''}${qoralama ? `; автоматические черновики (не включены) — ${qoralama}` : ''}.`);
   const diqqat = faol.filter((a) => !a.raqam || !a.sana || !a.ish_nomi)
     .map((a) => ({ nom: a.ish_nomi || `Акт id ${a.id}`, sabab: [!a.raqam && 'нет номера', !a.sana && 'нет даты', !a.ish_nomi && 'не указаны работы'].filter(Boolean).join(', ') }));
   if (tartib) {
