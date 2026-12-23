@@ -2,7 +2,12 @@
  * AOSR akt hayoti (20270214021000): avtomatik qoralamalarni tasdiqlash, obyektlar svodi, boshqa obyektga o'tkazish,
  * namunadan nusxa va akt tarixi. Hech narsa o'chirilmaydi; server yangilanmagan bo'lsa amal sababi bilan yopiq.
  */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { daraxtQur } from '../lib/obyekt-ierarxiya';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
+import { useJadvalGuruhlari } from '../umumiy/ui/iyerarxiya-holat';
+import { GuruhQatori } from '../umumiy/ui/IyerarxiyaRoyxat';
+import { useIyerarxiya } from '../umumiy/ui/useIyerarxiya';
 import { sbAosrV2Ol, type AosrV2 } from '../api/t2-ijro';
 import { aosrHodisalar, aosrKochir, aosrNusxa, aosrTasdiqla, type AktHodisa, type Nusxa } from '../api/t2-aosr-hayot';
 import { t } from '../i18n/til';
@@ -91,6 +96,8 @@ export function AosrSvodPanel({ kompaniyaId }: { kompaniyaId: number }) {
     void sbAosrV2Ol(kompaniyaId).then((r) => setHolat(r.ok && Array.isArray(r.qatorlar) ? { aktlar: r.qatorlar } : { xato: r.error || t('Aktlar o‘qilmadi') }));
   };
   const s = holat.aktlar ? aktSvodi(holat.aktlar) : null;
+  const iyerarxiya = useIyerarxiya(ochiq ? kompaniyaId : null);
+  const guruhlar = useJadvalGuruhlari(daraxtQur((s?.obyektlar ?? []).map((o) => ({ id: o.obyektId, nom: o.obyekt })), iyerarxiya), s?.obyektlar ?? [], (o) => o.obyektId, `aosr-svod:${kompaniyaId}`);
   const USTUN = [t('Haqiqiy akt'), t('Imzolangan (skan bor)'), t('Belgi bor, skan yo‘q'), t('Sanasiz'), t('Matnsiz'), t('Avto qoralama')];
   const sonlar = (o: NonNullable<typeof s>['jami']) => [o.haqiqiy, o.imzolangan, o.skanYoq, o.sanasiz, o.matnsiz, o.qoralama];
   return (
@@ -107,7 +114,7 @@ export function AosrSvodPanel({ kompaniyaId }: { kompaniyaId: number }) {
           <table className="w-full text-[12px]" data-testid="aosr-svod-jadval">
             <thead><tr><th className="py-1 pr-2 text-left">{t('Obyekt')}</th>{USTUN.map((u) => <th key={u} className="px-2 py-1 text-right">{u}</th>)}</tr></thead>
             <tbody className="divide-y divide-border">
-              {s.obyektlar.map((o) => <tr key={o.obyektId}><td className="min-w-[8rem] py-1 pr-2">{o.obyekt}</td>{sonlar(o).map((n, i) => <td key={i} className="px-2 py-1 text-right tabular-nums">{n}</td>)}</tr>)}
+              {guruhlar.map((g) => <Fragment key={g.kalit}><GuruhQatori guruh={g} ustun={USTUN.length + 1} />{g.ochiq && g.qatorlar.map((o) => <tr key={o.obyektId}><td className="min-w-[8rem] py-1 pr-2">{o.obyekt}</td>{sonlar(o).map((n, i) => <td key={i} className="px-2 py-1 text-right tabular-nums">{n}</td>)}</tr>)}</Fragment>)}
               <tr className="font-semibold"><td className="py-1 pr-2">{t('Jami')}</td>{sonlar(s.jami).map((n, i) => <td key={i} className="px-2 py-1 text-right tabular-nums">{n}</td>)}</tr>
             </tbody>
           </table>
@@ -217,7 +224,7 @@ export function AosrHayotBlok({ kompaniyaId, akt, obyektlar, onTayyor }: Props) 
         {rejim === 'kochir' && (
           <div className="flex flex-col gap-1.5" data-testid="aosr-kochir">
             <select aria-label={t('Qaysi obyektga')} className="h-8 w-full px-2" value={maqsad} onChange={(e) => setMaqsad(e.target.value)} data-testid="aosr-kochir-obyekt">
-              <option value="">{t('Qaysi obyektga')}</option>{boshqa.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+              <option value="">{t('Qaysi obyektga')}</option><ObyektOptionlari yordamchi obyektlar={boshqa} kompaniyaId={kompaniyaId} />
             </select>
             <input aria-label={t('Sabab')} className="h-8 w-full px-2" placeholder={t('Sabab (majburiy)')} value={sabab} onChange={(e) => setSabab(e.target.value)} data-testid="aosr-kochir-sabab" />
             <input aria-label={t('Yangi raqam')} className="h-8 w-full px-2" placeholder={t('Yangi raqam (bo‘sh — {r} saqlanadi)', { r: akt.raqam ?? '—' })} value={yangiRaqam} onChange={(e) => setYangiRaqam(e.target.value)} />

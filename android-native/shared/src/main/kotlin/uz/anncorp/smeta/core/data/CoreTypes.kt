@@ -50,6 +50,8 @@ enum class ModuleKind { NATIVE }
 
 /** Native destinations the hub can jump to (the UI maps each to a tab or a route). */
 enum class NativeTarget {
+    /** «Qurilish maydoni» board and two sections of the HR screen that have their own tile in Asboblar. */
+    MAYDON, TABEL, ISHHAQI,
     OBJECTS, FAKT, PHOTO, APPROVALS, TODAY, WAREHOUSE, JARVIS, RAHBAR, ZAYAVKA, M29, NARYAD, HUJJAT, F2REESTR, NAKOP, QARZDOR, QABUL, RESURS, NAZORAT,
     /** Smeta (object tree) and F-2 (per object list) open after an object is picked. */
     SMETA, F2,

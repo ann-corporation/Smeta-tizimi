@@ -80,6 +80,12 @@ export function aralashRoyxat<C extends { id: string; vaqt: number; nom: string 
   });
 }
 
+/** Bosh ro'yxati bo'limlari: qadalganlar (obyekt ham, suhbat ham) va qolgan suhbatlar. Qolgan obyektlar — daraxtda (lib/obyekt-ierarxiya.ts). */
+export function boshQismlari<C>(qatorlar: readonly AralashQator<C>[], pinlar: readonly string[]): { qadalgan: AralashQator<C>[]; suhbatlar: AralashQator<C>[] } {
+  const pin = new Set(pinlar);
+  return { qadalgan: qatorlar.filter((q) => pin.has(q.kalit)), suhbatlar: qatorlar.filter((q) => q.tur === 'chat' && !pin.has(q.kalit)) };
+}
+
 export type BoshChipSoni = { kod: BoshChipKod; nom: string; soni: number };
 /** Chip faqat ichida narsa bo'lsa chiqadi (Hammasi — ro'yxat bo'sh bo'lmasa). */
 export function boshChiplari(chiplar: readonly { kod: BoshChipKod; nom: string }[], obyektSoni: number, chatSoni: number): BoshChipSoni[] {

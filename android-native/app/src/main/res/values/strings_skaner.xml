@@ -62,4 +62,21 @@
     <string name="skan_qr_joriy">Joriy nusxani ko\'rish</string>
     <string name="skan_qr_saytda">Tekshiruv sahifasini ochish</string>
     <string name="skan_qr_qayta">Qayta tekshirish</string>
+
+    <!-- Windows skaner sahifasi (desktop SkanerEkran) shu matnlarni o'zbekcha kalit bo'yicha tarjima qiladi. -->
+    <string name="skan_win_havola">Hujjat havolasi yoki kodi</string>
+    <string name="skan_win_tekshir">Tekshirish</string>
+    <string name="skan_win_fayl">Skan fayli: Nima qilamiz?</string>
+    <string name="skan_win_demo">Demo rejimida fayl yuborilmaydi</string>
+    <string name="skan_win_tanlash">PDF yoki rasm tanlash</string>
+    <string name="skan_win_tanlang">Skan faylini tanlang</string>
+    <string name="skan_win_oqilmadi">Faylni o\'qib bo\'lmadi yoki 12 MB dan katta (PDF yoki rasm).</string>
+    <string name="skan_win_yuborilmagan">Yuborilmagan fayllar</string>
+    <string name="skan_win_navbatda">Navbatda: o\'zi yuboriladi</string>
+    <string name="skan_win_rad">Server qabul qilmadi</string>
+    <string name="skan_win_navbatdan">Navbatdan o\'chirish</string>
+    <string name="skan_win_ochadi">Yuborilmagan fayl butunlay o\'chadi, uni qayta tanlash kerak bo\'ladi.</string>
+    <string name="skan_win_nusxa">Bu qog\'oz hujjatning nusxasi, elektron imzo emas.</string>
+    <string name="skan_win_bet">bet</string>
+    <string name="skan_win_saqlanmadi">Faylni navbatga saqlab bo\'lmadi.</string>
 </resources>

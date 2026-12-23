@@ -29,7 +29,7 @@ import uz.anncorp.smeta.core.data.UPLOAD_MAX_BYTES
 import uz.anncorp.smeta.core.skaner.OchiqQrManba
 import uz.anncorp.smeta.core.skaner.QrAmal
 import uz.anncorp.smeta.core.skaner.QrNatija
-import uz.anncorp.smeta.core.skaner.QrXulosa
+
 import uz.anncorp.smeta.core.skaner.ShlyuzQrManba
 import uz.anncorp.smeta.core.skaner.SkanBet
 import uz.anncorp.smeta.core.skaner.SkanNavbatYozuv
@@ -81,16 +81,6 @@ fun skanHujjat(fayl: String, bytes: ByteArray): SkanHujjat? {
     return if (pdf.size <= UPLOAD_MAX_BYTES) SkanHujjat(nom, pdf, jpeg) else null
 }
 
-private fun qrXulosaMatni(x: QrXulosa) = when (x) {
-    QrXulosa.HAQIQIY -> "Haqiqiy: imzolangan va o'zgarmagan"
-    QrXulosa.IMZOSIZ -> "Tizimda bor, lekin hali imzolanmagan"
-    QrXulosa.ESKIRGAN -> "Eskirgan nusxa: hujjatning yangiroq nashri bor"
-    QrXulosa.OZGARGAN -> "Imzodan keyin hujjat o'zgargan"
-    QrXulosa.BEKOR -> "Bekor qilingan: hujjat o'chirilgan"
-    QrXulosa.NOTOGRI -> "Imzo tekshiruvidan o'tmadi. Ishonmang."
-    QrXulosa.TOPILMADI -> "Topilmadi: tizimda bunday hujjat yo'q"
-    QrXulosa.ANIQLANMADI -> "Tekshirib bo'lmadi. Bu hujjat haqida xulosa yo'q."
-}
 
 private fun manzilMatni(m: SkanManzil) = when (m) {
     SkanManzil.AOSR -> "AOSR ga qog'oz skan"; SkanManzil.F2 -> "F-2 aktiga qog'oz skan"; SkanManzil.KIRIM -> "Ombor kirimiga nakladnoy"
@@ -111,8 +101,10 @@ private fun xatoMatni(r: ApiResult): String =
     if (skanKutadimi(r)) "Hozir yuborib bo'lmadi: fayl navbatda saqlandi va aloqa qaytganda o'zi yuboriladi."
     else ((r.body as? JsonObject)?.get("error") as? JsonPrimitive)?.content ?: "Yuborilmadi (${r.status})"
 
-/** Server texts of the QR verdict are keys of the site dictionary. */
-private fun saytMatni(k: String): String = uz.anncorp.smeta.core.i18n.SiteI18n.t(k, DesktopPrefs.lang)
+/** The QR verdict page shared with the phone (nazorat-ui). */
+@Composable
+internal fun QrNatijaKorinishi(n: QrNatija, onAmal: () -> Unit) =
+    uz.anncorp.qurai.ui.nazorat.QrHukm(n, uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == DesktopPrefs.lang } ?: uz.anncorp.smeta.core.i18n.Lang.Uz, onAmal)
 
 @Composable
 fun SkanerEkran(c: Ctx) {
@@ -138,19 +130,16 @@ fun SkanerEkran(c: Ctx) {
         QButton(T("Tekshirish"), { tekshir(kiritma) }, kind = QButtonKind.Primary, loading = tekshirilmoqda, enabled = !c.sv.demo && kiritma.isNotBlank())
         if (begona) QNote(T("Bu QURAI hujjat QR kodi emas. Havola ochilmaydi."), tone = QTone.Danger)
         natija?.let { n ->
-            QNote(n.sarlavha?.let(::saytMatni) ?: T(qrXulosaMatni(n.xulosa)), tone = when (n.xulosa) { QrXulosa.HAQIQIY -> QTone.Ok; QrXulosa.NOTOGRI, QrXulosa.BEKOR, QrXulosa.OZGARGAN -> QTone.Danger; else -> QTone.Warn })
-            n.izoh?.let { QHint(saytMatni(it)) }
-            if (n.ozgargan.isNotEmpty()) QHint(n.ozgargan.joinToString(", ") { saytMatni(it) })
-            val hujjat = listOfNotNull(n.turi?.let(::saytMatni), n.tahrir, n.kompaniya, n.sana?.take(10)).joinToString(" · ")
-            if (hujjat.isNotEmpty()) Text(hujjat, style = Q.type.bodySmall, color = Q.colors.text)
-            n.imzolar.forEach { i -> QListRow(listOf(i.kim, i.rol).filter { it.isNotBlank() }.joinToString(" · "), sub = listOf(i.kompaniya, i.vaqt.take(10), T(qrXulosaMatni(i.holat))).filter { it.isNotBlank() }.joinToString(" · ")) }
-            if (n.bogliq.isNotEmpty()) QHint(n.bogliq.joinToString(" · ") { it.nom })
-            n.korishIzoh?.let { QHint(saytMatni(it)) }
-            n.amal.izoh?.let { QHint(saytMatni(it)) }
-            QButton(
-                n.amal.nom?.let(::saytMatni) ?: T(when (n.amal.tur) { QrAmal.Tur.JORIY_NUSXA -> "Joriy nusxani ko'rish"; QrAmal.Tur.SAYTDA, QrAmal.Tur.SERVER -> "Tekshiruv sahifasini ochish"; QrAmal.Tur.QAYTA -> "Qayta tekshirish" }),
-                { if (n.amal.tur == QrAmal.Tur.QAYTA) tekshir(n.amal.havola) else runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(n.amal.havola)) } },
-            )
+            QrNatijaKorinishi(n) {
+                val havola = n.amal.havola
+                val yol = runCatching { java.net.URI(havola).let { u -> u.rawPath + (u.rawQuery?.let { "?$it" } ?: "") } }.getOrNull()
+                when {
+                    // A newer copy is checked right here; a work page opens inside the shell, signed in.
+                    n.amal.tur == QrAmal.Tur.QAYTA || n.amal.tur == QrAmal.Tur.JORIY_NUSXA -> tekshir(havola)
+                    uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(yol) -> scope.launch { openWebSigned(c.sv, yol!!, yol) }
+                    else -> runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(havola)) }
+                }
+            }
         }
 
         // ---- a paper copy that is already a file

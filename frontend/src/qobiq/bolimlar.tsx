@@ -17,6 +17,8 @@ import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
 import { useKutilmoqda } from './useKutilmoqda';
+import { useIyerarxiya } from '../umumiy/ui/useIyerarxiya';
+import { IyerarxiyaTanlagich } from '../umumiy/ui/IyerarxiyaTanlagich';
 import { useQobiqQidiruv } from './QobiqUstBar';
 import { usePushOqilmagan } from '../push/usePush';
 import { useQuery } from '@tanstack/react-query';
@@ -107,6 +109,8 @@ export function BoshBolim() {
   useEffect(() => { setPinlar(pinOl(uid, kid)); setOxirgi(oxirgiOl(uid, kid)); }, [uid, kid]);
 
   const kutgan = useMemo(() => kutilganObyektBoyicha(kut.data?.qatorlar ?? []), [kut.data]);
+  const iyerarxiya = useIyerarxiya(kid);
+  const faktSahifa = sahifaKalitKorinadi('fakt', nk);
   const boshObyektlar = useMemo(() => obyektlar.map((o) => boshObyekti(o, kutgan)), [obyektlar, kutgan]);
 
   const oRaw = params.get('o');
@@ -142,6 +146,9 @@ export function BoshBolim() {
     onPin: (kalit) => setPinlar(pinAlmashtir(uid, kid, kalit)),
     chiplar: QOBIQ_REESTR.boshChiplari, tepa, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: <BoshEkran />,
     onObyekt: (id) => navigate(`/q/bosh?o=${id}`),
+    iyerarxiya, joy: `bosh:${kid ?? '-'}`,
+    /* Razdel — o'sha bo'limning fakt sahifasi (?bolim=); sahifa ko'rinmaydigan rolda razdel qavati ochilmaydi. */
+    onRazdel: faktSahifa ? (id, razdelId) => navigate(`${faktSahifa.qobiqYol}?obyekt=${id}&bolim=${razdelId}`) : undefined,
   };
   return <Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa qobiq bosh={bosh} /></Suspense>;
 }
@@ -226,14 +233,10 @@ export function AsbobYoli() {
   };
   const korinadi = obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom));
   const tanlagich = bogliq || holatM ? (
-    <label className="ml-auto flex min-w-0 items-center gap-2 text-[14px] text-text-dim">
-      {t('Obyekt')}:
-      <select data-testid="asbob-obyekt" value={tanlangan ?? ''} onChange={(e) => { if (e.target.value) tanla(Number(e.target.value)); }}
-        className="max-w-[220px] truncate rounded-md border border-border bg-surface-2 px-2 py-1.5 text-[14px] text-text">
-        {tanlangan == null && <option value="">{t('— obyektni tanlang —')}</option>}
-        {korinadi.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
-      </select>
-    </label>
+    <div className="ml-auto min-w-0">
+      <IyerarxiyaTanlagich testid="asbob-obyekt" yorliq={t('Obyekt')} bosMatn={t('— obyektni tanlang —')} obyektlar={korinadi} kompaniyaId={kid} qiymat={tanlangan} eslab={false}
+        onTanla={(id) => { if (id != null) tanla(id); }} className="min-h-[44px] w-[min(46vw,320px)] py-1 text-[13px]" />
+    </div>
   ) : null;
   /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
   if (nativ) {

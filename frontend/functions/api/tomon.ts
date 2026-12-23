@@ -68,6 +68,7 @@ const OQISH: Record<string, string> = {
   nazorat_sozlama: 't2_nazorat_sozlama_ol_v1',
   nazorat_tayinlar: 't2_nazorat_tayinlar_v1',
   nazorat_holat: 't2_nazorat_holat_v1',
+  yol: 't2_tomon_yol_v1',                          // 20270219130000: hujjat yo'li (kimda turibdi) yoki men yuborgan ochiq hujjatlar
   ichki_navbat: 't2_nazorat_ichki_navbat_v1',
 };
 /** Yozish amallari: amal → RPC. */
@@ -556,6 +557,8 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
       return { p_kompaniya_id, p_yonalish: y === 'menga' || y === 'mendan' ? y : null, p_holat: h && /^[a-z_]{3,20}$/.test(h) ? h : null, p_aloqa_id: ixtSon(q.get('aloqa_id')), p_limit: ixtSon(q.get('limit')) ?? 100 };
     }
     case 'nazorat_uy': case 'nazorat_sozlama': case 'nazorat_tayinlar': case 'ichki_navbat': return { p_kompaniya_id };
+    case 'yol': return q.get('taqdim_id') == null || q.get('taqdim_id') === '' ? { p_kompaniya_id }
+      : sonmi(q.get('taqdim_id')) ? { p_kompaniya_id, p_taqdim_id: Number(q.get('taqdim_id')) } : 'taqdim_id noto‘g‘ri';
     case 'nazorat_holat': return sonmi(q.get('taqdim_id')) ? { p_kompaniya_id, p_taqdim_id: Number(q.get('taqdim_id')) } : 'taqdim_id kerak';
     case 'tekshiruvlar': {
       const sana = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
@@ -630,6 +633,11 @@ export async function qidiruvBelgisiTogri(kalit: string, actor: number, tomon: n
   return farq === 0;
 }
 
+/** Migratsiya hali qo'llanmagan (PostgREST PGRST202 — funksiya yo'q). */
+export function funksiyaYoq(text: string): boolean {
+  try { return (JSON.parse(text) as { code?: string }).code === 'PGRST202'; } catch { return false; }
+}
+
 /** PostgREST xatosini foydalanuvchiga tushunarli javobga aylantiradi (ichki matn sizdirilmaydi). */
 export function xatoJavobi(text: string): { status: number; body: Yuk } {
   let code = ''; let msg = '';
@@ -657,6 +665,7 @@ async function rpc(env: Env, nom: string, yuk: Yuk): Promise<Response> {
     method: 'POST', headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY!, 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
   });
   const text = await r.text();
+  if (!r.ok && nom === OQISH.yol && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB); // main bazadan oldin chiqadi: ekran eski ko'rinishda qoladi
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   let d: unknown = null;
   try { d = JSON.parse(text); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }

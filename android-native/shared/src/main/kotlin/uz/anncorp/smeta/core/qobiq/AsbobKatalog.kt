@@ -43,7 +43,7 @@ object AsbobKatalog {
         "sotuv" to Nativ(androidModul = "sotuv"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
         "naryad" to Nativ("naryad", "naryad"),
-        "maydon" to Nativ("maydon"),     // Windows: Bugun/Brigada/Ijro (faqat o'qish); Android: veb
+        "maydon" to Nativ("maydon", "maydon"),     // Bugun / Hafta / Brigada / Remark / Jurnal
         "rahbar" to Nativ("rahbar", "rahbar"),
         "pul" to Nativ("moliya", "moliya"),
         "svod" to Nativ("tomonlar", "svod"),
@@ -52,6 +52,8 @@ object AsbobKatalog {
         "m29" to Nativ("m29", "m29"),
         "taminot" to Nativ("zayavka", "tender"),
         "xodim" to Nativ("xodim", "xodim"),
+        "tabel" to Nativ("tabel", "tabel"),         // Xodimlar ekranining Tabel bo'limi (ui-common KadrBolimi)
+        "ishhaqi" to Nativ("ishhaqi", "ishhaqi"),   // o'sha ekranning Ish haqi bo'limi
     )
 
     const val AI_GURUH = "ai"

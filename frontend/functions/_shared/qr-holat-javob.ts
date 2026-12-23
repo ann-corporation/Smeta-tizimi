@@ -7,6 +7,7 @@ import { tekshir } from './auth';
 import { roleAuthority } from './role-authority';
 import { imzoKorinish, imzoRpc, zanjirTekshir, type ImzoEnv, type ImzoXom } from './imzo';
 import { holatJavobi, imzolarBilan, imzoXulosasi, KORISH_IZOHI, qrAmal, xulosaMatni, type QrHolat } from '../../src/lib/imzo/qr-holat';
+import { qrImzoYoli } from '../../src/lib/imzo/qr-dalil';
 import { turiKaliti, turiNomi } from '../../src/lib/imzo/turi';
 import { tokenMi } from '../../src/lib/imzo/yadro';
 
@@ -41,14 +42,14 @@ export async function qrHolatJavobi(env: QrEnv, token: string | null, id: number
   if (!imzoQr && im?.code !== 'TOPILMADI' && im?.code !== 'SERVER_YANGILANMAGAN') return xato('SERVER_XATO');
 
   if (!imzoQr) {
-    const [n, h] = await Promise.all([imzoRpc(env, 't2_nashr_ochiq_v1', { p_token: token }), imzoRpc(env, 't2_nashr_holat_v1', { p_token: token, p_actor_id: id })]);
+    const [n, h, dalil] = await Promise.all([imzoRpc(env, 't2_nashr_ochiq_v1', { p_token: token }), imzoRpc(env, 't2_nashr_holat_v1', { p_token: token, p_actor_id: id }), dalilOl(env, token, id)]);
     if (n?.code === 'SERVER_YANGILANMAGAN') return xato('SERVER_YANGILANMAGAN');
     if (n?.code === 'TOPILMADI') return topilmadi();
     if (n?.ok !== true || !Array.isArray(n.imzolar) || !n.nashr) return xato('SERVER_XATO');   // o'qilmadi != topilmadi
     const q = h?.code === 'SERVER_YANGILANMAGAN' ? eskiServer(n.nashr as Record<string, unknown>, token) : holatJavobi(h, token);
     if (!q) return xato('SERVER_XATO');
     const imzolar = await tekshirilgan(n.imzolar as ImzoXom[], null);
-    return json({ ...imzolarBilan(q, imzolar.map((s) => s.holat)), imzolar });
+    return json({ ...imzolarBilan(q, imzolar.map((s) => s.holat)), imzolar, imzo_yoli: yoli(q, dalil, imzolar) });
   }
 
   const [imzolar, b] = await Promise.all([tekshirilgan(im.imzolar as ImzoXom[], token), imzoRpc(env, 't2_nashr_imzodan_v1', { p_token: token })]);
@@ -56,11 +57,12 @@ export async function qrHolatJavobi(env: QrEnv, token: string | null, id: number
   const shu = imzolar.find((s) => s.joriy);
   const [x, sabab] = imzoXulosasi(shu?.holat ?? null);
   if (b.ok === true && tokenMi(b.nashr_token)) {
-    const q0 = holatJavobi(await imzoRpc(env, 't2_nashr_holat_v1', { p_token: b.nashr_token, p_actor_id: id }), b.nashr_token);
+    const [h0, dalil] = await Promise.all([imzoRpc(env, 't2_nashr_holat_v1', { p_token: b.nashr_token, p_actor_id: id }), dalilOl(env, b.nashr_token, id)]);
+    const q0 = holatJavobi(h0, b.nashr_token);
     if (!q0) return xato('SERVER_XATO');   // manba holati o'qilmadi - «amalda» ham, «noma'lum» ham deb aytmaymiz
     const q = imzolarBilan(q0, imzolar.map((s) => s.holat));
     const almashgan = x === 'yangi_tahrir' && (q.xulosa === 'amalda' || q.xulosa === 'kuzatilmaydi' || q.xulosa === 'qoralama');
-    return json({ ...q, ...(almashgan ? xulosaMatni(x, sabab) : {}), tur: 'imzo', imzolar });
+    return json({ ...q, ...(almashgan ? xulosaMatni(x, sabab) : {}), tur: 'imzo', imzolar, imzo_yoli: yoli(q, dalil, imzolar) });
   }
   // Nashrga bog'lanmagan imzolangan hujjat: xulosa faqat imzodan, manba yozuvi kuzatilmaydi
   const hj = (im.hujjat ?? {}) as Record<string, unknown>;
@@ -73,8 +75,16 @@ export async function qrHolatJavobi(env: QrEnv, token: string | null, id: number
     dalil: { mazmun_xesh: matn(shu?.mazmun_xesh), manba_mos: null, ozgargan: [], tekshirildi: new Date().toISOString() },
     joriy_havola: null, korish, korish_izoh: KORISH_IZOHI[korish], amallar: och ? [och] : [], tomon: null,
   };
-  return json({ ...q, imzolar });
+  return json({ ...q, imzolar, imzo_yoli: yoli(q, null, imzolar, true) });
 }
+
+/** Kim, qachon, qanday (t2_nashr_dalil_v1). O'qilmasa yoki funksiya hali yo'q bo'lsa null: xulosa baribir chiqadi, ro'yxat o'rnida sababi aytiladi. */
+async function dalilOl(env: QrEnv, token: string, id: number | null): Promise<Record<string, unknown> | null> {
+  const d = await imzoRpc(env, 't2_nashr_dalil_v1', { p_token: token, p_actor_id: id }).catch(() => null);
+  return d?.ok === true ? d : null;
+}
+const yoli = (q: QrHolat, dalil: Record<string, unknown> | null, imzolar: Awaited<ReturnType<typeof tekshirilgan>>, nashrsiz = false) =>
+  qrImzoYoli(dalil, imzolar, { tomon: q.tomon, kompaniya: q.hujjat.kompaniya, chiqarilgan: q.hujjat.chiqarilgan, nashrsiz });
 
 async function tekshirilgan(xom: ImzoXom[], token: string | null) {
   const natija = await zanjirTekshir(xom, xom.length >= 50);

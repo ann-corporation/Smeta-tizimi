@@ -27,9 +27,9 @@ class Repo(private val sv: Services) {
     private suspend fun sb(body: JsonObject) = sv.api.bff("/api/sb", "POST", body)
 
     suspend fun objects(cid: Long) = sv.read("obyektlar:$cid", { sb(objectsRequest(cid)) }, ::parseObjs)
-    /** Loyiha > Shartnoma > Obyekt grouping source (4 tenant-scoped reads folded into one cached answer). Forbidden / failed -> the screens show the plain list. */
+    /** Loyiha > Shartnoma > Obyekt grouping source (the single tree read, or 4 older reads folded into one cached answer). Forbidden / failed -> the screens show the plain list. */
     suspend fun hierarchy(cid: Long): Loaded<uz.anncorp.smeta.core.data.HierarchySource> =
-        sv.read("ierarxiya:$cid", { uz.anncorp.smeta.core.data.fetchHierarchy(sv.api, cid) }, ::parseHierarchyBody)
+        sv.read("ierarxiya:$cid", { uz.anncorp.smeta.core.data.fetchIyerarxiya(sv.api, cid) }, ::parseHierarchyBody)
     suspend fun money(cid: Long): Loaded<Map<Long, ObjectMoney>> = sv.read("money:$cid", { sb(rahbarPanelRequest(cid)) }, ::parseRahbarPanel)
     /** Full boss panel (cards, cash flow, objects, attention, approvals) of the same server read; cached under its own key. */
     suspend fun rahbarPanel(cid: Long): Loaded<uz.anncorp.smeta.core.data.RahbarPanelData> = sv.read("rahbar:$cid", { sb(rahbarPanelRequest(cid)) }) { b -> uz.anncorp.smeta.core.data.parseRahbarFull(uz.anncorp.smeta.core.data.rahbarNatija(b)) }
