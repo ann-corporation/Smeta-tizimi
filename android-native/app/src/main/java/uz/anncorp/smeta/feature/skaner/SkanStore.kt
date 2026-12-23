@@ -111,6 +111,9 @@ class SkanStore(private val context: Context, private val now: () -> Long = Syst
         return q.copy(betlar = qoldi).also { saqla(it) }
     }
 
+    /** Page files of one scan in bytes (the PDF is these images plus a small frame). */
+    suspend fun hajm(q: SkanQoralama): Long = withContext(Dispatchers.IO) { q.betlar.sumOf { bet(q, it).length() } }
+
     /** The PDF of the pages in their current order. */
     suspend fun pdf(q: SkanQoralama): ByteArray? = withContext(Dispatchers.IO) {
         val betlar = q.betlar.mapNotNull { n ->
