@@ -1,15 +1,17 @@
 import { lazy, Suspense } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Briefcase, CreditCard, FileText, TrendingUp } from 'lucide-react';
+import { Briefcase, CreditCard, FileText, Hourglass, TrendingDown, TrendingUp } from 'lucide-react';
 import { t } from '../i18n/til';
 import { OpsTablar } from '../components/kompaniya-ops/OpsUi';
 import { ZanjirChizigi } from '../admin/components/ZanjirChizigi';
 import TestTolov from './TestTolov';
 import TestFaktura from './TestFaktura';
 const FoydaZarar = lazy(() => import('../components/moliya/FoydaZarar'));
+const PulQotgan = lazy(() => import('../components/pul-va-zarar/PulQotgan'));
+const ObyektZarar = lazy(() => import('../components/pul-va-zarar/ObyektZarar'));
 
-type Tab = 'foyda' | 'tolov' | 'faktura';
-const TABLAR: readonly Tab[] = ['foyda', 'tolov', 'faktura'];
+type Tab = 'foyda' | 'qotgan' | 'zarar' | 'tolov' | 'faktura';
+const TABLAR: readonly Tab[] = ['foyda', 'qotgan', 'zarar', 'tolov', 'faktura'];
 
 /* 2026-09-30 egasi: "Smeta & F2" tabi olib tashlandi — smeta, F2, fakt PTO bo'limida
    (/admin/holat, /admin/f2); moliya paneli faqat shartnoma, to'lov va fakturalar. */
@@ -26,6 +28,8 @@ export default function WrapperMoliya() {
       <div className="px-6 pt-3">
         <OpsTablar<Tab> yorliq={t('Moliya bo‘limlari')} joriy={activeTab} onTanla={setActiveTab} tablar={[
           { id: 'foyda', nom: t('Foyda / zarar'), ikon: <TrendingUp /> },
+          { id: 'qotgan', nom: t('Pul qayerda qotgan'), ikon: <Hourglass /> },
+          { id: 'zarar', nom: t('Qaysi obyekt zararda'), ikon: <TrendingDown /> },
           { id: 'tolov', nom: t('To‘lovlar'), ikon: <CreditCard /> },
           { id: 'faktura', nom: t('Fakturalar (PDF, AI)'), ikon: <FileText /> },
         ]} />
@@ -34,6 +38,8 @@ export default function WrapperMoliya() {
       {activeTab === 'tolov' && <div className="px-6 pt-3"><ZanjirChizigi joriy="tolov" /></div>}
       <div className="relative flex-1 overflow-hidden">
         {activeTab === 'foyda' && <Suspense fallback={null}><FoydaZarar /></Suspense>}
+        {activeTab === 'qotgan' && <Suspense fallback={null}><PulQotgan /></Suspense>}
+        {activeTab === 'zarar' && <Suspense fallback={null}><ObyektZarar /></Suspense>}
         {activeTab === 'tolov' && <TestTolov />}
         {activeTab === 'faktura' && <TestFaktura />}
       </div>
