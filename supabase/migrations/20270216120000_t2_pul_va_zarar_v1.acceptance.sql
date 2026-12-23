@@ -1,4 +1,4 @@
--- ACCEPTANCE 20270216100000_t2_pul_va_zarar_v1 (yengil: faqat katalog, biznes qatori o'qilmaydi/yozilmaydi; ROLLBACK).
+-- ACCEPTANCE 20270216120000_t2_pul_va_zarar_v1 (yengil: faqat katalog, biznes qatori o'qilmaydi/yozilmaydi; ROLLBACK).
 -- Raqamlar isboti: supabase/tests/pul-va-zarar-pglite.mjs (docs/PUL_VA_ZARAR.md misoli).
 begin;
 set transaction read only;

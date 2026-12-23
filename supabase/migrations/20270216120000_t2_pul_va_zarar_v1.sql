@@ -1,4 +1,4 @@
--- 20270216100000 — «Pul qayerda qotgan» va «Qaysi obyekt zarar qilyapti» (docs/PUL_VA_ZARAR.md).
+-- 20270216120000 — «Pul qayerda qotgan» va «Qaysi obyekt zarar qilyapti» (docs/PUL_VA_ZARAR.md).
 -- FAQAT O'QISH + kesh. Yangi jadval YO'Q, yangi pul formulasi YO'Q: summalar mavjud funksiyalardan olinadi
 --   (_t2_summa_paket_kesh_v1, _t2_summa_paket_v1, t2_qarz_svod_v1, t2_qarzdorlik_royxat_v1, t2_rahbar_pult_pnl_v1, _t2_sklad_summa_v1, _t2_pul_farq_v1).
 -- null = noma'lum (0 emas). QQS bilan kelgan summalar kalitida `_qqs_bilan` deb yozilgan; QQS siz qiymat ekranda hisob-yadro bilan ajratiladi.

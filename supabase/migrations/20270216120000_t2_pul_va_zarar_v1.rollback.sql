@@ -1,4 +1,4 @@
--- ROLLBACK: 20270216100000_t2_pul_va_zarar_v1. Jadval yaratilmagan; faqat funksiyalar, kesh qatorlari va ikki jadvaldagi oqim triggerlari.
+-- ROLLBACK: 20270216120000_t2_pul_va_zarar_v1. Jadval yaratilmagan; faqat funksiyalar, kesh qatorlari va ikki jadvaldagi oqim triggerlari.
 -- t2_sklad_harakat triggerlari QOLDIRILADI: ular 20270212004100 (foyda/zarar keshi) ga ham kerak; ortiqcha qolishi natijani o'zgartirmaydi.
 begin;
 drop function if exists public.t2_kesh_pul_zarar_v1(bigint, bigint);

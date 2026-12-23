@@ -1,4 +1,4 @@
-/** Server javobi (20270216100000). Hamma summa: null — noma'lum, 0 emas. `_qqs_bilan` kalitlari QQS bilan, qolgani QQS siz. */
+/** Server javobi (20270216120000). Hamma summa: null — noma'lum, 0 emas. `_qqs_bilan` kalitlari QQS bilan, qolgani QQS siz. */
 export type Son = number | null;
 
 export type QotganXom = {

@@ -1,4 +1,4 @@
-// 20270216100000 — «Pul qayerda qotgan» va «Qaysi obyekt zarar»: sintetik pglite (haqiqiy bazaga tegilmaydi).
+// 20270216120000 — «Pul qayerda qotgan» va «Qaysi obyekt zarar»: sintetik pglite (haqiqiy bazaga tegilmaydi).
 // Raqamlar docs/PUL_VA_ZARAR.md dagi misol. Haqiqiy matn: foyda funksiyasi, qarz svodi, qarzdorlik ro'yxati, kesh, ombor summasi, kalitlar.
 // Stub: smeta/fakt/F-2 paketlari (kaskad o'z testida) va ruxsat funksiyalari.
 // Ishga tushirish: PGLITE_DIR=<.../@electric-sql/pglite> node supabase/tests/pul-va-zarar-pglite.mjs
@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const sql = (f) => readFile(new URL('../migrations/' + f + '.sql', import.meta.url), 'utf8');
-const NOM = '20270216100000_t2_pul_va_zarar_v1';
+const NOM = '20270216120000_t2_pul_va_zarar_v1';
 const db = new PGlite();
 const q = async (s, p = []) => (await db.query(s, p)).rows;
 const chaqir = async (f, k = 1, a = 7) => (await q(`select public.${f}($1,$2) r`, [k, a]))[0].r;
