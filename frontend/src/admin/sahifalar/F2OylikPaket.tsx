@@ -25,6 +25,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { Forma3ShaklTanlagich } from '../../components/forma3/Forma3ShaklTanlagich';
+import type { NashrMeta } from '../../lib/imzo/nashr';
 import { f3PaketTanlovOl, f3PaketTanlovSaqla, forma3SotuvFayllari, type PaketF3Tanlov } from '../../lib/forma3-shakl-tanlov';
 import { hujjatFaylNomi } from '../../lib/hujjat-yozuvchi';
 import { mundarijaXlsx, oylikReestrXlsx, paketTarkibiMatni, paketZip, tarkibBaytlari, TARKIB_FAYL_NOMI } from '../../lib/f2-oylik-paket/eksport';
@@ -240,6 +241,10 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
   const tayyorgarlik = useMemo(() => (sh && !oraliq ? tayyorgarlikHisobla({ obyektlar: shObyektlar, aktlar: rows, faktSoni, m29, forma3: f3Holat, tekshiruvlar, yaratilgan }) : null),
     [sh, oraliq, shObyektlar, rows, faktSoni, m29, f3Holat, tekshiruvlar, yaratilgan]);
 
+  /** Paketdagi fayl qaysi yozuvdan yasalgani (QR hozirgi holatni ko'rsatishi uchun); papkalarga yig'ishda baytlar o'sha obyekt bo'lib qoladi. */
+  const qrManba = useRef(new WeakMap<Uint8Array, NashrMeta>());
+  const zipMeta = (fayllar: readonly PaketFayl[]): NashrMeta => ({ fayllar: Object.fromEntries(fayllar.flatMap((f) => { const m = qrManba.current.get(f.bytes); return m ? [[f.yol, m]] : []; })) });
+
   /** MUNDARIJA (ildizda, birinchi): har fayl va F2 summalari; token — mazmun xeshi bilan (qayta yuklash bepul). */
   async function mundarijaQosh(jamlangan: PaketFayl[], sarlavha: string, tolov: TolovHujjat[], qoshimcha: readonly MundarijaQator[] = []): Promise<PaketFayl[]> {
     const qatorlar = [...jamlangan.map((f) => ({ yol: f.yol, ...(f.meta ?? { hujjat: f.tur }) })), ...qoshimcha];
@@ -256,6 +261,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
     for (const { sh: s, f3: x } of f.tayyor) {
       for (const h of forma3SotuvFayllari(s, x.id, f3Tanlov, { tashkilot })) {
         tolov.push({ bytes: h.bytes, hujjat: 'F3', sabab: `Форма №3${h.shakl === 'bir_qatorli' ? ' (одностр.)' : ''} · № ${raqamTozala(s.raqam)} · ${x.sotuv_sana}` });
+        qrManba.current.set(h.bytes, { turi: 'forma3', manba: { jadval: 't2_forma3', id: x.id } });
         fayllar.push({ nom: h.faylNomi, bytes: h.bytes, tur: 'forma3', meta: { hujjat: h.shakl === 'bir_qatorli' ? 'Форма № 3 (одностроч.)' : 'Форма № 3', oy: oyK, holat: `№ ${x.raqam ?? x.id} · договор № ${raqamTozala(s.raqam)}` } });
       }
     }
@@ -381,7 +387,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
     const zip = paketZip(jamlangan, tarkib);
     const zipNom = hujjatFaylNomi({ obyekt: tashkilot ?? undefined, hujjat: `ПАКЕТ_${tanlanganShartnoma.raqam}`, davr: davrK, kengaytma: 'zip' });
     manifest.zip = { sha256: await sha256Hex(zip), olcham: zip.byteLength, nom: zipNom };
-    return { bosh: false as const, zip, zipNom, manifest, otkazilgan, tolovXabar: tq.xabar };
+    return { bosh: false as const, zip, zipNom, qrMeta: zipMeta(jamlangan), manifest, otkazilgan, tolovXabar: tq.xabar };
   }
 
   async function shartnomaPaketiniYuklash() {
@@ -391,7 +397,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
     try {
       const x = await shartnomaPaketiniYigish();
       if (!x || x.bosh) { toast(x?.tolovXato ?? t('Paketga hech narsa kirmadi'), 'danger'); return; }
-      downloadBlob(x.zip, x.zipNom);
+      downloadBlob(x.zip, x.zipNom, undefined, x.qrMeta);
       toast(x.otkazilgan.length ? t('Paket yuklandi; {n} ta hujjat kirmadi (ZIP ichidagi ПАКЕТ_СОСТАВ.txt ga qarang)', { n: x.otkazilgan.length }) : t('Paket yuklandi'), x.otkazilgan.length ? 'warn' : 'ok');
     } catch { toast(t('Paketni yig‘ib bo‘lmadi.'), 'danger'); }
     finally { setBand(null); setJarayon(null); }
@@ -431,6 +437,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
     if (!h.ok) return { xato: h.code === 'QATOR_YOQ' ? t('chiqariladigan qator yo‘q') : h.xabar };
     const shRaqam = (malumot.shartnomalar.get(r.akt.obyekt_id) ?? []).find((s) => s.id === shartnomaId)?.raqam ?? (malumot.shartnomalar.get(r.akt.obyekt_id) ?? [])[0]?.raqam ?? null;
     const nom = paketF2FaylNomi({ oy: r.akt.oy, shartnoma: shRaqam, obyekt: r.obyektNom, raqam: r.akt.raqam, aktId: r.akt.id, qoralama: r.bosqich !== 'tasdiqlangan' });
+    qrManba.current.set(h.bytes, { turi: 'f2', obyektId: r.akt.obyekt_id, aktId: r.akt.id });
     return { fayl: { nom, bytes: h.bytes } };
   }
   async function birExcel(r: PaketAkt) {
@@ -438,7 +445,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
     setBand(`akt:${r.akt.id}`);
     try {
       const x = await f2Fayl(r);
-      if ('xato' in x) toast(x.xato, 'danger'); else downloadBlob(x.fayl.bytes, x.fayl.nom);
+      if ('xato' in x) toast(x.xato, 'danger'); else downloadBlob(x.fayl.bytes, x.fayl.nom, undefined, qrManba.current.get(x.fayl.bytes));
     } catch { toast(t('Ф-2 hujjatini yaratib bo‘lmadi.'), 'danger'); }
     finally { setBand(null); setJarayon(null); }
   }
@@ -492,7 +499,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
       if (!tq.ok) { toast(tq.xabar, 'danger'); return; }
       const tarkib = paketTarkibiMatni({ oy: davrK, fayllar: jamlangan, tekshiruvlar: tekshiruvlar.filter((x) => tanlov.has(x.aktId)), otkazilgan });
       const zip = paketZip(jamlangan, tarkib);
-      downloadBlob(zip, hujjatFaylNomi({ obyekt: tashkilot ?? undefined, hujjat: 'ПАКЕТ_Ф-2', davr: davrK, kengaytma: 'zip' }));
+      downloadBlob(zip, hujjatFaylNomi({ obyekt: tashkilot ?? undefined, hujjat: 'ПАКЕТ_Ф-2', davr: davrK, kengaytma: 'zip' }), undefined, zipMeta(jamlangan));
       toast(otkazilgan.length ? t('Paket yuklandi; {n} ta hujjat kirmadi (ZIP ichidagi ПАКЕТ_СОСТАВ.txt ga qarang)', { n: otkazilgan.length }) : t('Paket yuklandi'), otkazilgan.length ? 'warn' : 'ok');
     } catch { toast(t('Paketni yig‘ib bo‘lmadi.'), 'danger'); }
     finally { setBand(null); setJarayon(null); }

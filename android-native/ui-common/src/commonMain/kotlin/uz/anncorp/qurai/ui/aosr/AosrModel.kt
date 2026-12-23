@@ -28,6 +28,8 @@ data class AosrAkt(
     val versiya: Long, val boglanganIsh: Int?, val protokolSoni: Int?, val materialJson: List<AosrMat>, val seriya: String?, val yangilandi: String?,
     /** `bajarilgan` (free text of the done work, used by the volume-from-text rule of the bulk linking); empty when the register does not carry it. */
     val bajarilgan: String = "",
+    /** Life-cycle columns of the register view; null = the server did not send them. */
+    val qoralamaSabab: String? = null, val qoralamaBelgi: Boolean? = null, val skanBor: Boolean? = null,
 )
 
 /** A done work / material / equipment row of the object (`t2_aosr_coverage`): [faktHajm] null = the server sent none (never guessed). */
@@ -219,6 +221,7 @@ fun parseAkt(o: JsonObject): AosrAkt? {
         o["komissiya"].arr()?.mapNotNull { it.obj() }?.map(::parseKom).orEmpty(), o["pdf_url"].str()?.takeIf { it.isNotBlank() }, o.s("izoh"),
         o.s("holat").ifBlank { "yangi" }, o["versiya"].lng() ?: 1L, o["boglangan_ish_soni"].lng()?.toInt(), o["protokol_soni"].lng()?.toInt(),
         o["materiallar_json"].arr()?.mapNotNull { it.obj() }?.map(::parseMat).orEmpty(), o["seriya_nom"].str(), o["yangilandi"].str(), o.s("bajarilgan"),
+        o["qoralama_sabab"].str(), o["qoralama_belgi"].bool(), o["skan_bor"].bool(),
     )
 }
 

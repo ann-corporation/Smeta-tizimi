@@ -257,6 +257,7 @@ private fun NimaQilamiz(ui: SkanUi, q: SkanQoralama, vm: SkanViewModel, onBetQos
             }
         }
         item { OutlinedTextField(nom, { nom = it.take(80); vm.nomOzgartir(nom) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.skan_nom)) }, singleLine = true) }
+        item { Text(stringResource(R.string.skan_bet, q.betlar.size) + (ui.hajm?.let { " · ≈ " + hajmMatni(it) } ?: ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         val oqilgan = listOfNotNull(q.raqam?.let { "№ $it" }, q.sana, q.yetkazuvchi).joinToString(" · ")
         if (oqilgan.isNotEmpty()) item { Text(stringResource(R.string.skan_oqildi, oqilgan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         q.qr?.let { havola ->
@@ -290,7 +291,13 @@ private fun NimaQilamiz(ui: SkanUi, q: SkanQoralama, vm: SkanViewModel, onBetQos
     tasdiq?.let { t ->
         AlertDialog(
             onDismissRequest = { tasdiq = null },
-            text = { Text(stringResource(R.string.skan_tasdiq, t.sarlavha, t.nom)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.skan_tasdiq, t.sarlavha, t.nom))
+                    // What will be uploaded: page count and size.
+                    Text(stringResource(R.string.skan_bet, q.betlar.size) + (ui.hajm?.let { " · ≈ " + hajmMatni(it) } ?: ""), style = MaterialTheme.typography.labelMedium)
+                }
+            },
             confirmButton = { TextButton({ tasdiq = null; t.amal() }, enabled = !ui.band) { Text(stringResource(R.string.skan_yuborish)) } },
             dismissButton = { TextButton({ tasdiq = null }) { Text(stringResource(R.string.skan_bekor)) } },
         )

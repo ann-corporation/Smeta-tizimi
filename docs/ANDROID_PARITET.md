@@ -97,3 +97,10 @@ Kirish: Bosh → **Bugun** → «Obyektda» bloki (rolga qarab tartiblangan katt
 Wave 12, shu 17 oqim bo'yicha: oldin N 10, telefonda o'z ekrani yo'q 7 (c, k, l, m, n, p, q) → keyin N 15 + 1 qisman (l), V 1 (q: naryad qabuli).
 Kompilyatsiya va birlik testlari bilan tekshirilgan; ekranlar qurilmada/emulyatorda KO'RILMAGAN. Allaqachon N bo'lib qolganlar:
 M-29 (omborchi), shartnoma kartasi (`shartnoma-liniya`), qarzdorlik (rahbar), hujjat paketi (ochish/ulashish).
+
+## 8. Wave 13 (23.12)
+
+AOSR (umumiy `ui-common`): avto qoralamalarni tasdiqlash, halol imzo holati, o'tkazish va nusxa, to'liqlik, «Hujjat qarzi»
+(o'qish), «Sifat va geodeziya» (kirish nazorati yozish/yopish onlayn; sxema va geodeziya o'qish). Skaner: yuborishdan oldin
+bet soni va hajmi; ekran mantig'i `SkanBoshqaruv` (test bor). Suhbatga fayl biriktirish yo'q: `/api/suhbat` shlyuzida
+fayl amali yo'q. Bu ekranlar qurilmada/emulyatorda KO'RILMAGAN.

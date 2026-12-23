@@ -8,13 +8,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -31,13 +28,9 @@ import uz.anncorp.smeta.core.skaner.QrHolatManba
 import uz.anncorp.smeta.core.skaner.QrNatija
 import uz.anncorp.smeta.core.skaner.ShlyuzQrManba
 import uz.anncorp.smeta.core.skaner.SkanManzil
-import uz.anncorp.smeta.core.skaner.SkanNomzod
 import uz.anncorp.smeta.core.skaner.SkanTaklif
-import uz.anncorp.smeta.core.skaner.quraiQrHavola
-import uz.anncorp.smeta.core.skaner.skanTakliflari
 import uz.anncorp.smeta.core.suhbat.SuhbatKlient
 import uz.anncorp.smeta.core.suhbat.SuhbatNatija
-import java.time.LocalDate
 import javax.inject.Inject
 
 /** One conversation the scan can be announced in. */
@@ -53,6 +46,8 @@ data class SkanUi(
     val qoralamalar: List<SkanQoralama> = emptyList(),
     /** The scan whose «Nima qilamiz?» sheet is open. */
     val ochiq: SkanQoralama? = null,
+    /** Size of the open scan's pages in bytes; null = not yet known. */
+    val hajm: Long? = null,
     val takliflar: List<SkanTaklif> = emptyList(),
     val suhbatlar: List<SkanSuhbat> = emptyList(),
     val qr: SkanQr? = null,
@@ -62,6 +57,7 @@ data class SkanUi(
 
 enum class SkanXabar { NAVBATDA, XATO }
 
+/** Wires [SkanBoshqaruv] (the screen's logic) to Android: files, outbox, preferences, network. */
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkanViewModel @Inject constructor(
@@ -74,134 +70,81 @@ class SkanViewModel @Inject constructor(
 ) : ViewModel() {
     val store = SkanStore(app)
     private val prefs = app.getSharedPreferences("skaner", Context.MODE_PRIVATE)
-    private val _ui = MutableStateFlow(SkanUi())
-    val ui: StateFlow<SkanUi> = _ui.asStateFlow()
-    private var nomzodlar: List<SkanNomzod> = emptyList()
     // The gateway answers for the signed-in person; the public check goes without any credentials: a client of its own, never [ApiClient.http].
     private val qrManba: QrHolatManba by lazy { ShlyuzQrManba(api, OchiqQrManba(OkHttpClient(), BuildConfig.API_BASE_URL.toHttpUrl())) }
     private val suhbatKlient by lazy { SuhbatKlient(client.http, BuildConfig.API_BASE_URL.toHttpUrl()) }
 
+    private val mantiq = SkanBoshqaruv(
+        scope = viewModelScope,
+        ombor = object : SkanOmbor {
+            override suspend fun royxat(companyId: Long) = store.royxat(companyId)
+            override suspend fun saqla(q: SkanQoralama) = store.saqla(q)
+            override suspend fun ochir(q: SkanQoralama) = store.ochir(q)
+            override suspend fun betOchir(q: SkanQoralama, i: Int) = store.betOchir(q, i)
+            override suspend fun hajm(q: SkanQoralama) = store.hajm(q)
+            override suspend fun navbatga(q: SkanQoralama, obyektId: Long?, obyektNom: String, manzil: SkanManzil, manzilId: Long?, suhbat: String?, izoh: String?) =
+                store.navbatga(q, outbox, obyektId, obyektNom, manzil, manzilId, suhbat, izoh)
+        },
+        eslab = object : SkanEslab {
+            override fun oxirgiObyekt(companyId: Long) = prefs.getLong("obyekt:$companyId", 0L)
+            override fun obyektSaqla(companyId: Long, obyektId: Long) = prefs.edit().putLong("obyekt:$companyId", obyektId).apply()
+        },
+        nomzodlarOl = { companyId, obyektId, bugun -> skanNomzodlari(api, companyId, obyektId, bugun) },
+        qrManba = { qrManba },
+        baza = BuildConfig.API_BASE_URL,
+    )
+    val ui: StateFlow<SkanUi> = mantiq.ui
+
     init {
         viewModelScope.launch {
             work.current.flatMapLatest { w ->
-                _ui.update { SkanUi(companyId = w?.companyId) }
+                mantiq.kompaniyaAlmashdi(w?.companyId)
                 if (w == null) flowOf(emptyList()) else objects.observe(w.companyId)
-            }.collectLatest { list ->
-                val cid = _ui.value.companyId ?: return@collectLatest
-                val tanlangan = obyektTanlovi(list, { it.id }, _ui.value.obyekt?.id, prefs.getLong("obyekt:$cid", 0L))
-                val tray = store.royxat(cid)
-                _ui.update { it.copy(obyektlar = list, obyekt = tanlangan, qoralamalar = tray) }
-            }
+            }.collectLatest { mantiq.obyektlarKeldi(it) }
         }
     }
 
-    fun obyektTanla(o: ObyektEntity) {
-        val cid = _ui.value.companyId ?: return
-        prefs.edit().putLong("obyekt:$cid", o.id).apply()
-        _ui.update { it.copy(obyekt = o) }
-        _ui.value.ochiq?.let { och(it) }
-    }
+    fun obyektTanla(o: ObyektEntity) = mantiq.obyektTanla(o)
 
     /** New pages from the scanner or camera: kept offline first, then read, then the sheet opens. */
     fun betlarKeldi(uris: List<Uri>, nom: String, davomi: SkanQoralama? = null) {
-        val cid = _ui.value.companyId ?: return
+        val cid = ui.value.companyId ?: return
         viewModelScope.launch {
-            _ui.update { it.copy(band = true) }
+            mantiq.band(true)
             val q = runCatching { store.qosh(cid, davomi, nom, uris) }.getOrNull()
             // The plain camera's full-size original (with its metadata) is not kept once the page is stored.
             uris.filter { it.scheme == "file" }.forEach { u -> u.path?.let { java.io.File(it).delete() } }
-            if (q == null) { _ui.update { it.copy(band = false, xabar = SkanXabar.XATO) }; return@launch }
+            if (q == null) { mantiq.xato(); return@launch }
             val oqilgan = skanOqi(q, { store.bet(q, it) }, BuildConfig.API_BASE_URL)
             store.saqla(oqilgan)
-            val tray = store.royxat(cid)
-            _ui.update { it.copy(band = false, qoralamalar = tray) }
-            och(oqilgan)
+            mantiq.yangila()
+            mantiq.band(false)
+            mantiq.och(oqilgan)
         }
     }
 
-    fun och(q: SkanQoralama) {
-        _ui.update { it.copy(ochiq = q, takliflar = emptyList()) }
-        viewModelScope.launch {
-            nomzodlar = runCatching { skanNomzodlari(api, q.companyId, _ui.value.obyekt?.id, LocalDate.now()) }.getOrDefault(emptyList())
-            saralash()
-        }
-    }
-
-    fun yop() { _ui.update { it.copy(ochiq = null, takliflar = emptyList()) } }
-
-    fun xabarKorildi() { _ui.update { it.copy(xabar = null) } }
-
-    /** Any QR text: only our own verification links are asked about; everything else is shown as foreign and never opened. */
-    fun qrOqildi(matn: String) {
-        val havola = quraiQrHavola(matn, BuildConfig.API_BASE_URL)
-        if (havola == null) { _ui.update { it.copy(qr = SkanQr(begona = true)) }; return }
-        _ui.update { it.copy(qr = SkanQr(havola)) }
-        viewModelScope.launch {
-            val n = qrManba.holat(havola)
-            _ui.update { if (it.qr?.havola == havola) it.copy(qr = SkanQr(havola, n)) else it }
-        }
-    }
-
-    fun qrYop() { _ui.update { it.copy(qr = null) } }
-
-    private fun saralash() {
-        val q = _ui.value.ochiq ?: return
-        val t = skanTakliflari(nomzodlar, q.matn, q.maydon, LocalDate.now().toString()).take(12)
-        _ui.update { it.copy(takliflar = t) }
-    }
+    fun och(q: SkanQoralama) = mantiq.och(q)
+    fun yop() = mantiq.yop()
+    fun xabarKorildi() = mantiq.xabarKorildi()
+    fun qrOqildi(matn: String) = mantiq.qrOqildi(matn)
+    fun qrYop() = mantiq.qrYop()
 
     fun suhbatlarniYukla() {
         if (Demo.enabled(app)) return
         viewModelScope.launch {
             val r = suhbatKlient.royxat() as? SuhbatNatija.Tayyor ?: return@launch
-            val list = suhbatlar(r.qiymat, _ui.value.companyId)
-            _ui.update { it.copy(suhbatlar = list) }
+            mantiq.suhbatlarKeldi(suhbatlar(r.qiymat, ui.value.companyId))
         }
     }
 
-    fun nomOzgartir(nom: String) {
-        val q = _ui.value.ochiq ?: return
-        val yangi = q.copy(nom = nom.take(80))
-        _ui.update { it.copy(ochiq = yangi) }
-        viewModelScope.launch { store.saqla(yangi); royxatniYangila() }
-    }
-
-    fun yubor(manzil: SkanManzil, manzilId: Long? = null, suhbat: String? = null, izoh: String? = null) {
-        val q = _ui.value.ochiq ?: return
-        val o = _ui.value.obyekt
-        if (!yuborsaBoladi(_ui.value.band, o != null, manzil)) return
-        _ui.update { it.copy(band = true) }
-        viewModelScope.launch {
-            val ok = runCatching { store.navbatga(q, outbox, o?.id, o?.nom.orEmpty(), manzil, manzilId, suhbat, izoh) }.getOrDefault(false)
-            _ui.update { it.copy(band = false, ochiq = if (ok) null else it.ochiq, xabar = if (ok) SkanXabar.NAVBATDA else SkanXabar.XATO) }
-            royxatniYangila()
-        }
-    }
-
-    fun ochir(q: SkanQoralama) { viewModelScope.launch { store.ochir(q); _ui.update { it.copy(ochiq = null) }; royxatniYangila() } }
-
-    fun betOchir(i: Int) {
-        val q = _ui.value.ochiq ?: return
-        viewModelScope.launch { val y = store.betOchir(q, i); _ui.update { it.copy(ochiq = y) }; royxatniYangila() }
-    }
-
-    fun betSur(i: Int, qadam: Int) {
-        val q = _ui.value.ochiq ?: return
-        val j = i + qadam
-        if (j !in q.betlar.indices) return
-        val y = q.copy(betlar = q.betlar.toMutableList().also { java.util.Collections.swap(it, i, j) })
-        _ui.update { it.copy(ochiq = y) }
-        viewModelScope.launch { store.saqla(y); royxatniYangila() }
-    }
+    fun nomOzgartir(nom: String) = mantiq.nomOzgartir(nom)
+    fun yubor(manzil: SkanManzil, manzilId: Long? = null, suhbat: String? = null, izoh: String? = null) = mantiq.yubor(manzil, manzilId, suhbat, izoh)
+    fun ochir(q: SkanQoralama) = mantiq.ochir(q)
+    fun betOchir(i: Int) = mantiq.betOchir(i)
+    fun betSur(i: Int, qadam: Int) = mantiq.betSur(i, qadam)
 
     fun betAlmashtir(i: Int, bitmap: Bitmap) {
-        val q = _ui.value.ochiq ?: return
-        viewModelScope.launch { val y = store.almashtir(q, i, bitmap); _ui.update { it.copy(ochiq = y) }; royxatniYangila() }
-    }
-
-    private suspend fun royxatniYangila() {
-        val cid = _ui.value.companyId ?: return
-        val l = store.royxat(cid)
-        _ui.update { it.copy(qoralamalar = l) }
+        val q = ui.value.ochiq ?: return
+        viewModelScope.launch { mantiq.ozgardi(store.almashtir(q, i, bitmap)) }
     }
 }

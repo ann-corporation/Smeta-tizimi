@@ -73,6 +73,8 @@ import { AosrTahrirForma } from './AosrTahrirForma';
 import { AosrGeneratorSinx } from './AosrGeneratorSinx';
 import { AosrSkanTugma } from './AosrFaylTugma';
 import { aosrPdfYasa } from '../lib/aosr-pdf';
+import { pdfQrHavolasi } from '../api/t2-nashr';
+import type { NashrMeta } from '../lib/imzo/nashr';
 import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI, bugunToshkent } from '../lib/aosr-sana';
 import { aosrFaylniSaqla } from '../api/t2-aosr-imzo';
 import { AosrChizmaTanlash } from '../admin/loyihachi/AosrChizmaTanlash';
@@ -392,6 +394,8 @@ export default function TestAosr() {
     }
   };
 
+  /** QR shu akt yozuviga bog'lanadi: skaner qilinganda bekor bo'lgani yoki o'zgargani ko'rinadi. */
+  const qrMeta = (a: AosrV2): NashrMeta => ({ turi: 'aosr', kompaniyaId, obyektId: obyektId ?? null, manba: { jadval: 't2_aosr', id: a.id } });
   /** «Pechat kitobi»: hamma faol aktlar (razdel tartibida) bitta xlsx da — har akt alohida varaq + ilovalari. Avto-qoralamalar kirmaydi. */
   const pechatKitobi = async () => {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
@@ -438,7 +442,7 @@ export default function TestAosr() {
     eksportOgoh(a.id);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
-      const r = await aosrPdfYasa(aktKirish(a, logo), { sanasiz });
+      const r = await aosrPdfYasa(aktKirish(a, logo), { sanasiz, qrHavola: (x, nom) => pdfQrHavolasi(x, nom, qrMeta(a)) });
       const tk = await hujjatTokenBilan({ kompaniyaId, bytes: r.xlsx, hujjat: 'AOSR', sabab: `АОСР PDF № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined }, () => {
         downloadBlob(r.pdf, r.faylNomi, 'application/pdf');
       });
@@ -460,7 +464,7 @@ export default function TestAosr() {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
       const kirish = aktKirish(a, logo);
       if (format === 'pdf') {
-        const r = await (await import('../lib/aosr-shablon/pdf')).aosrShablonPdf(kirish, { sanasiz });
+        const r = await (await import('../lib/aosr-shablon/pdf')).aosrShablonPdf(kirish, { sanasiz, qrHavola: (x, nom) => pdfQrHavolasi(x, nom, qrMeta(a)) });
         const tk = await hujjatTokenBilan({ kompaniyaId, bytes: r.xlsx, hujjat: 'AOSR', sabab: `АОСР PDF (шаблон) № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined }, () => {
           downloadBlob(r.pdf, r.faylNomi, 'application/pdf');
         });
@@ -478,7 +482,7 @@ export default function TestAosr() {
       const tk = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'AOSR', sabab: `АОСР (шаблон) № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined,
         /* Disk (A2): har AOSR akti o'z fayli (kalit aosr_akt:<akt_id>); tahrirlanib qayta yasalsa - yangi versiya. */
         ...(obyektId && a.id ? { disk: { turi: 'aosr' as const, obyektId, faylNomi: nom, manba: { turi: 'aosr', id: Number(a.id), kalit: `aosr_akt:${a.id}`, nom: `AOSR №${a.raqam ?? a.id}${a.obyekt ? ` — ${a.obyekt}` : ''}` } } } : {}) }, () => {
-        downloadBlob(bytes, nom); // tizim imzosi shu yo'lda qo'yiladi
+        downloadBlob(bytes, nom, undefined, qrMeta(a)); // tizim imzosi shu yo'lda qo'yiladi
       });
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) {
@@ -496,15 +500,17 @@ export default function TestAosr() {
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
       const { aosrShablonXlsx } = await import('../lib/aosr-shablon/yoz');
-      const fayllar: Record<string, Uint8Array> = {};
+      const fayllar: Record<string, Uint8Array> = {}; const qrlar: Record<string, NashrMeta> = {};
       royxat.forEach((a, i) => {
         const k = aktKirish(a, logo);
-        fayllar[`${String(i + 1).padStart(3, '0')}_${aosrFaylNomi(a.obyekt, a.raqam, sanasiz ? null : a.sana)}`] = aosrShablonXlsx(sanasiz ? { ...k, sana: null, boshlanishSana: null, tugashSana: null } : k);
+        const nom = `${String(i + 1).padStart(3, '0')}_${aosrFaylNomi(a.obyekt, a.raqam, sanasiz ? null : a.sana)}`;
+        qrlar[nom] = qrMeta(a);
+        fayllar[nom] = aosrShablonXlsx(sanasiz ? { ...k, sana: null, boshlanishSana: null, tugashSana: null } : k);
       });
       const zip = zipSync(fayllar, { level: 6 });
       const obyektNomi = obyektlar.find((o) => o.id === obyektId)?.nom ?? 'Объект';
       const tk = await hujjatTokenBilan({ kompaniyaId, bytes: zip, hujjat: 'AOSR_PAKET', sabab: `АОСР (шаблон) · ${obyektNomi} · ${royxat.length} акт`, obyekt: obyektId, fayllar: Object.values(fayllar).map((b) => xlsxYacheykaSoni(b)) },
-        () => downloadBlob(zip, `${obyektNomi.replace(/[\\/:*?"<>|]+/g, '_')}_АОСР_шаблон_${royxat.length}.zip`, 'application/zip'));
+        () => downloadBlob(zip, `${obyektNomi.replace(/[\\/:*?"<>|]+/g, '_')}_АОСР_шаблон_${royxat.length}.zip`, 'application/zip', { fayllar: qrlar }));
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) {
       toast(t('Shablon eksporti yasalmadi: {x}', { x: e instanceof Error ? e.message : String(e) }), 'danger');
@@ -547,12 +553,13 @@ export default function TestAosr() {
         const l = labReestrXlsx(protokollar, { obyektNomi, imzo });
         qosh(l.bytes, `00_${l.faylNomi}`);
       }
-      let no = 0;
+      let no = 0; const qrlar: Record<string, NashrMeta> = {};
       for (const a of tartiblangan.filter((x) => x.holat !== 'bekor' && !qoralamaSababi(x))) {
         no++;
         const tartib = String(no).padStart(3, '0');
         const sanaF = sanasiz ? null : a.sana;
-        qosh(await shablonBaytlari(a, logo), `${tartib}_${aosrFaylNomi(a.obyekt, a.raqam, sanaF)}`);
+        const nom = `${tartib}_${aosrFaylNomi(a.obyekt, a.raqam, sanaF)}`;
+        qosh(await shablonBaytlari(a, logo), nom); qrlar[nom] = qrMeta(a);
         const ilova = await aosrIlovaExcel(aktKirish(a, logo), { sanasiz });
         if (ilova) qosh(ilova, `${tartib}_${aosrIlovaFaylNomi(a.obyekt, a.raqam, sanaF)}`);
       }
@@ -566,7 +573,7 @@ export default function TestAosr() {
       const narx = hisoblar.length && hisoblar.every((x) => x != null) ? { token: hisoblar.reduce((s, x) => s + (x?.token ?? 0), 0), yakuniy_som: hisoblar.reduce((s, x) => s + (x?.yakuniy_som ?? 0), 0) } : null;
       if (narx && !(await tasdiqSora({ sarlavha: t('Ijro paketi'), matn: t('{n} fayl, bitta paket: {tk} token (≈ {som} so‘m). Avval to‘langan o‘zgarmagan paketni qayta yuklash bepul. Davom etasizmi?', { n: fayllarSoni, tk: narx.token, som: Math.round(narx.yakuniy_som).toLocaleString('ru-RU') }), tasdiqMatni: t('Yuklab olish') }))) return;
       const tk = await hujjatTokenBilan({ kompaniyaId, bytes: zip, hujjat: 'AOSR_PAKET', sabab: `Ijro paketi · ${obyektNomi} · ${fayllarSoni} fayl`, obyekt: obyektId, fayllar: fayllarYacheyka },
-        () => downloadBlob(zip, `${obyektNomi.replace(/[\\/:*?"<>|]+/g, '_')}_ИСПОЛНИТЕЛЬНАЯ_ДОКУМЕНТАЦИЯ_${sana}.zip`, 'application/zip'));
+        () => downloadBlob(zip, `${obyektNomi.replace(/[\\/:*?"<>|]+/g, '_')}_ИСПОЛНИТЕЛЬНАЯ_ДОКУМЕНТАЦИЯ_${sana}.zip`, 'application/zip', { fayllar: qrlar }));
       if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
       if (tk.xabar) toast(tk.xabar, 'ok');
       toast(t('✓ Ijro paketi tayyor: {n} fayl', { n: fayllarSoni }), 'ok');
