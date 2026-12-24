@@ -1,0 +1,22 @@
+{
+  "buxgalter": { "ru": "бухгалтер", "en": "accountant" },
+  "hali ochmadi": { "ru": "ещё не открыл", "en": "not opened yet" },
+  "ishni tugatdi": { "ru": "завершил работу", "en": "finished the work" },
+  "Topshirildi: {kim}, {holat}": { "ru": "Передано: {kim}, {holat}", "en": "Handed over: {kim}, {holat}" },
+  "Topshirildi, {holat}": { "ru": "Передано, {holat}", "en": "Handed over, {holat}" },
+  "Kompaniyada buxgalter yo‘q. Uni direktor «A‘zolar» sahifasida qo‘shadi.": { "ru": "В компании нет бухгалтера. Его добавляет директор на странице «Участники».", "en": "The company has no accountant. The director adds one on the Members page." },
+  "Forma 3 № {n} ({oy}): tekshirib, ESF yuboring": { "ru": "Форма 3 № {n} ({oy}): проверьте и отправьте ЭСФ", "en": "Form 3 No. {n} ({oy}): check it and send the e-invoice" },
+  "Forma 3 ni yarating: shartnoma № {n}, {oy}": { "ru": "Создайте Форму 3: договор № {n}, {oy}", "en": "Create Form 3: contract No. {n}, {oy}" },
+  "Shartnoma № {n}, {oy}": { "ru": "Договор № {n}, {oy}", "en": "Contract No. {n}, {oy}" },
+  "Topshirish: {kim} ({rol})": { "ru": "Передать: {kim} ({rol})", "en": "Hand over: {kim} ({rol})" },
+  "Buxgalter ishi": { "ru": "Работа бухгалтера", "en": "Accountant’s work" },
+  "Keyingi qadam buxgalterda: to‘lov.": { "ru": "Следующий шаг у бухгалтера: оплата.", "en": "The next step is the accountant’s: payment." },
+  "Rekvizitni buxgalter yozadi.": { "ru": "Реквизиты вносит бухгалтер.", "en": "The accountant enters the act details." },
+  "Ishni ochish": { "ru": "Открыть работу", "en": "Open the work" },
+  "Texnik nazoratchini direktor tayinlaydi.": { "ru": "Технадзор назначает директор.", "en": "The director assigns technical supervision." },
+  "Bu oydagi hamma F‑2 Forma 3 ga kirgan.": { "ru": "Все Ф‑2 этого месяца уже вошли в Форму 3.", "en": "Every F‑2 of this month is already in a Form 3." },
+  "Kamida bitta F‑2 ni belgilang.": { "ru": "Отметьте хотя бы одну Ф‑2.", "en": "Select at least one F‑2." },
+  "Forma 3 ni buxgalter yoki direktor yaratadi. F‑2 lar tayyor, ishni unga topshiring.": { "ru": "Форму 3 создаёт бухгалтер или директор. Ф‑2 готовы, передайте работу ему.", "en": "The accountant or director creates Form 3. The F‑2 acts are ready, hand the work over." },
+  "Forma 3 ni buxgalter yoki direktor yaratadi.": { "ru": "Форму 3 создаёт бухгалтер или директор.", "en": "The accountant or director creates Form 3." },
+  "F‑2 o‘zgargan, buxgalter qayta hisoblaydi": { "ru": "Ф‑2 изменилась, пересчитает бухгалтер", "en": "F‑2 has changed, the accountant will recalculate" }
+}

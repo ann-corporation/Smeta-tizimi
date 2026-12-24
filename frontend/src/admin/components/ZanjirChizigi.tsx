@@ -7,6 +7,7 @@ import { useForma3Holat, useIshOyi } from '../../lib/pto-markazi/useQadamMalumot
 import { bugungiOy, faolOy } from '../../lib/pto-markazi/oy';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useF2Rejim } from '../../lib/useF2Rejim';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { ZANJIR_YOL, zanjirHisobla, zanjirKirishYasa, zanjirRolKoradi, type QadamHolat, type ZanjirKirish, type ZanjirQadamId, type ZanjirTavsiya } from '../../lib/zanjir/qadamlar';
 
 /**
@@ -74,7 +75,10 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
     const s = p.toString();
     return { pathname: q === 'smeta' || q === 'slichitelniy' ? `${ZANJIR_YOL[q]}/${id}` : ZANJIR_YOL[q], search: s ? `?${s}` : '', hash: q === 'slichitelniy' ? '#slichitelniy' : '' };
   };
-  const keyingi = natija.keyingi;
+  /* To'lov — buxgalter ishi: moliyani ko'rmaydigan odam (PTO) u yerga yuborilmaydi (403), qadam kimda ekani aytiladi. */
+  const moliyaKoradi = useRuxsat('financial.read');
+  const buxgalterda = !moliyaKoradi && natija.keyingi?.id === 'tolov';
+  const keyingi = buxgalterda ? null : natija.keyingi;
   /* URL dagi oy ustun; lekin u boshqa oy bo'lsa va obyektning oxirgi faollik oyi boshqacha bo'lsa — taklif havolasi. */
   const faolOyi = io.manba === 'tanlangan' ? faolOy(aktlar) : null;
   const faolTaklif = faolOyi && faolOyi !== io.oy ? (() => { const p = new URLSearchParams(search); p.set('davr', faolOyi); return { oy: faolOyi, search: `?${p.toString()}` }; })() : null;
@@ -86,6 +90,7 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
           const faol = joriy === q.id;
           const tavsiya = keyingi?.id === q.id;
           const Ikonka = IKONKA[q.holat];
+          if (q.id === 'tolov' && !moliyaKoradi) return <BuxgalterQadami key={q.id} raqam={i + 1} nom={q.nom} holat={q.holat} />;
           return (
             <li key={q.id} className={ZANJIR_LI} data-holat={q.holat}>
               <Link
@@ -123,19 +128,34 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
           </span>
         )}
         {keyingi && <KeyingiBlok keyingi={keyingi} to={havola(keyingi.id)} />}
+        {buxgalterda && <span className="text-sm text-text-dim" data-testid="zanjir-buxgalterda">{t('Keyingi qadam buxgalterda: to‘lov.')}</span>}
         {!keyingi && natija.tugallandi && <span className="text-sm text-ok" data-testid="zanjir-tugadi">{t('Zanjir shu oy uchun yopilgan')}</span>}
       </div>
     </nav>
   );
 }
 
+/** Moliyani ko'rmaydigan odamga to'lov qadami: bosilmaydi, kimning ishi ekani yozilgan. */
+function BuxgalterQadami({ raqam, nom, holat }: { raqam: number; nom: string; holat: string }) {
+  return (
+    <li className={ZANJIR_LI} data-holat={holat}>
+      <div data-testid="zanjir-qadam-tolov" className={`flex h-full min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-lg border px-2 py-1.5 text-sm ${HOLAT_SINF.not_started}`}>
+        <span className="flex min-w-0 items-center gap-1.5"><span className="shrink-0 tabular-nums">{raqam}</span><span className="min-w-0 truncate font-semibold">{nom}</span></span>
+        <span className="min-w-0 text-xs leading-tight opacity-80 line-clamp-1" data-testid="zanjir-izoh-tolov">{t('Buxgalter ishi')}</span>
+      </div>
+    </li>
+  );
+}
+
 /** Kompaniya darajasi: obyekt yo'q — ma'lumot yo'q, shuning uchun hamma qadam «Noma'lum»; har biri o'z sahifasiga havola. */
 function KompaniyaChizig({ joriy, search }: { joriy: ZanjirBelgi | null; search: string }) {
+  const moliyaKoradi = useRuxsat('financial.read');
   const natija = zanjirHisobla(zanjirKirishYasa({ obyekt: null, aktlar: null, oy: bugungiOy() }));
   return (
     <nav aria-label={t('Ish zanjiri')} data-testid="zanjir-chizigi" className="flex min-w-0 flex-col gap-2">
       <ol className={ZANJIR_OL}>
         {natija.qadamlar.map((q, i) => {
+          if (q.id === 'tolov' && !moliyaKoradi) return <BuxgalterQadami key={q.id} raqam={i + 1} nom={q.nom} holat="unknown" />;
           const Ikonka = IKONKA.unknown;
           const p = new URLSearchParams(search);
           if (q.id === 'tolov') p.set('tab', 'tolov');

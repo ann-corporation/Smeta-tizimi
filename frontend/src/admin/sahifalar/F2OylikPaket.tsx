@@ -17,6 +17,7 @@ import { F2BittaBanner } from './F2BittaBanner';
 import { oyTakrorlari, paketRadEtish, paketRadXabari } from '../../lib/f2-bitta-qoida';
 import type { ReestrMalumot } from '../../api/t2-f2-reestr';
 import { f3SvodOl } from '../../api/f2-oylik-paket';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { aktSummalarParallel } from '../../api/t2-f2-portfel';
 import { paketdanMoliya } from '../../lib/f2-oylik-paket/portfel-tez';
 import { paketTokeniYech, parallelIsh, type TolovHujjat } from '../../lib/f2-oylik-paket/paket-tez';
@@ -109,6 +110,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
   const [band, setBand] = useState<string | null>(null);
   const [f3Xabar, setF3Xabar] = useState('');
   // Forma-3 shakli paketda (egasi 2026-11-03): sukut to'liq; tanlov kompaniya bo'yicha eslanadi (faqat qulaylik).
+  const moliyaYozadi = useRuxsat('financial.write');
   const [f3Tanlov, setF3Tanlov] = useState<PaketF3Tanlov>(() => f3PaketTanlovOl(kompaniyaId));
   useEffect(() => { setF3Tanlov(f3PaketTanlovOl(kompaniyaId)); }, [kompaniyaId]);
   const f3TanlovOzgar = (x: PaketF3Tanlov) => { setF3Tanlov(x); f3PaketTanlovSaqla(kompaniyaId, x); };
@@ -554,7 +556,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
       <span className="text-text-dim">{t('Forma-3:')}</span>
       {paketOylari.map((m) => { const h = oyF3Holati(svod, shartnomaId, m);
         return <span key={m} className={`rounded px-1.5 py-0.5 ${F3_HOLAT_RANG[h]}`} data-testid={`f3-holat-${m}`}>{m}: {t(F3_HOLAT_NOMI[h])}
-          {h !== 'saqlangan' && f3SaqlashHref(m) && <a className="ml-1 underline" href={f3SaqlashHref(m)!}>{t('Forma-3 ni saqlash')}</a>}</span>; })}
+          {moliyaYozadi && h !== 'saqlangan' && f3SaqlashHref(m) && <a className="ml-1 underline" href={f3SaqlashHref(m)!}>{t('Forma-3 ni saqlash')}</a>}</span>; })}
     </div>}
     {f3Ogoh.length > 0 && <div role="alert" className="rounded-lg border border-warn/50 bg-warn/10 p-2 text-[12px]">
       <b className="text-warn">{t('Forma-3 rekvizitlari yetishmaydi (hujjat mavjud ma’lumot bilan yasaldi):')}</b>

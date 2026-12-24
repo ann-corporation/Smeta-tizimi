@@ -6,6 +6,8 @@ import { useBolimlar } from '../../api/t2-bolim';
 import { harakatlar, topshiriqBer, topshiriqlarOl, type BolimFiltr, topshiriqOtish, topshiriqXato, type Topshiriq, type TopshiriqHolat } from '../../api/t2-topshiriq';
 import { t } from '../../i18n/til';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { Link, useInRouterContext } from 'react-router-dom';
+import { matnVaHavola } from '../../lib/pto-markazi/forma3-topshirish';
 
 export const HOLAT_NOMI: Record<TopshiriqHolat, string> = {
   berildi: 'Berildi', qabul_qilindi: 'Qabul qilindi', rad: 'Rad etildi', bajarilmoqda: 'Bajarilmoqda',
@@ -21,6 +23,19 @@ const YOPIQ_HOLAT: readonly TopshiriqHolat[] = ['tasdiqlandi', 'bekor', 'rad'];
 function muddatOtganmi(q: Topshiriq): boolean {
   const bugun = bugunToshkent();
   return !!q.muddat && bugun > q.muddat && !YOPIQ_HOLAT.includes(q.holat);
+}
+
+/** Topshiriq matni; oxirida ichki sahifa bo‘lsa — o‘sha ishni ochadigan tugma (oluvchi joyini qidirib yurmaydi). */
+function TopshiriqMatni({ matn }: { matn: string | null }) {
+  const routerda = useInRouterContext();
+  const x = matnVaHavola(matn);
+  if (!x.matn && !x.havola) return null;
+  return (
+    <>
+      {x.matn && <p className="m-0 whitespace-pre-line text-sm text-text">{x.matn}</p>}
+      {x.havola && routerda && <Link to={x.havola} className="fz-btn fz-btn--primary min-h-12 no-underline" data-testid="topshiriq-ochish">{t('Ishni ochish')}</Link>}
+    </>
+  );
 }
 
 export default function Topshiriqlar() {
@@ -99,6 +114,7 @@ export default function Topshiriqlar() {
               <span className={`fz-stamp ${HOLAT_MUHR[q.holat] ?? ''}`}>{t(HOLAT_NOMI[q.holat])}</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-sm text-text-dim">{[q.bolim_nom, q.obyekt_nom, q.beruvchi_nom, q.muddat].filter(Boolean).join(' · ')}{muddatOtganmi(q) && <span className="fz-chip fz-chip--danger">{t('Muddat o‘tgan')}</span>}</div>
+            <TopshiriqMatni matn={q.matn} />
             {q.oxirgi_izoh && <div className="text-sm text-text-dim">{q.oxirgi_izoh}</div>}
             <div className="mt-2 flex flex-wrap gap-2">
               {harakatlar(q.holat, yonalish).map((h) => (

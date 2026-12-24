@@ -104,7 +104,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   sverka_import_v1: 'financial.write',
   f2_reestr_yoz_v1: 'financial.write',
   f2_reestr_bekor_v1: 'financial.write',
-  akt_rekvizit_yoz_v1: 'financial.write',
+  /* PTO (f2.prepare) faqat raqam, imzo sanasi, skan yozadi; qog'oz jamini va boshqa rollarni baza to'xtatadi (20270220210000). */
+  akt_rekvizit_yoz_v1: 'f2.prepare|financial.write',
   tolov_taqsimot_saqla_v1: 'financial.write',
   forma3_f2_bog_v1: 'financial.write',
   fayl_amal_v1: 'document.write',

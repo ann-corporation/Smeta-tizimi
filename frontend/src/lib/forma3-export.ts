@@ -1368,6 +1368,8 @@ export interface Forma3ShartnomaOptions {
   zakazchik?: Forma3Rekvizit | null;
   /** Bloklamaydigan ogohlantirishlar (masalan tasdiqlanmagan F-2) — xizmat varag'iga («Замечания») yoziladi. */
   ogohlantirishlar?: ReadonlyArray<{ nom: string; sabab: string }>;
+  /** Tasdiqlanmagan F-2 lar ro'yxati («№ 12 (Garaj)»): bor bo'lsa hujjat ko'rinadigan qilib ЧЕРНОВИК deb belgilanadi (sarlavha, izoh, fayl nomi). Summalarga ta'sir qilmaydi. */
+  qoralamaF2?: string | null;
 }
 
 /** Bitta pul ustuni, bitta obyekt: ustamasiz (прямые), ustamali (ИТОГО-4, NDS siz), NDS, NDS bilan. null — noma'lum. */
@@ -1531,7 +1533,10 @@ export function forma3ShartnomaHujjat(obyektlar: ReadonlyArray<Forma3ShartnomaOb
   const alohida = kop && rejim === 'alohida';
   const jamiRejim = kop && rejim === 'jami';
   const dizayn = f3EtalonDizayn();
+  const qoralama = o.qoralamaF2?.trim() || null;
+  const qoralamaIzoh = qoralama ? `ЧЕРНОВИК составлен на основании неутвержденных актов Ф-2: ${qoralama}. Суммы могут измениться после утверждения. Не подлежит подписанию и оплате.` : null;
   const baza = {
+    ...(qoralama ? { sarlavhaQoshimcha: 'ЧЕРНОВИК (на основании неутвержденных Ф-2)' } : {}),
     oyMatni: f3OyMatni(o.davr),
     raqam: o.raqam ?? '',
     sana: f3Sana(hujjatSana) ?? '',
@@ -1548,6 +1553,7 @@ export function forma3ShartnomaHujjat(obyektlar: ReadonlyArray<Forma3ShartnomaOb
   const obyektVaraqlari = alohida ? y.obyektlar.map((ob) => {
     const ov = f3RealVaraq({ ...baza, nom: `${F3_VARAQ_NOMI} (${ob.nom})`, obyektMatn: ob.nom, bloklar: [{ nom: ob.nom, ndsFoiz: ob.ndsFoiz, ustun: realUstun(ob.ustun) }], jami: null }).v;
     ov.izoh(PSD);
+    if (qoralamaIzoh) ov.izoh(qoralamaIzoh);
     f3RealImzo(ov, zak, pud);
     return ov;
   }) : [];
@@ -1585,6 +1591,7 @@ export function forma3ShartnomaHujjat(obyektlar: ReadonlyArray<Forma3ShartnomaOb
   // («N строк без цены — итог неполный», замечания) buyurtmachiga beriladigan hujjat tanasiga CHIQMAYDI — ular alohida
   // xizmat varag'ida (pastda). Shartnoma F3 summalari tasdiqlangan F2 dan: smetada narxi yo'q qatorlar uni «to'liq emas» qilmaydi.
   if (!kop) v.izoh(PSD);
+  if (qoralamaIzoh) v.izoh(qoralamaIzoh);
   f3RealImzo(v, zak, pud);
   // 2-varaq: hujjatga kirgan F2 aktlar (o'z podvali bilan).
   const av = new RasmiyVaraq({
@@ -1612,12 +1619,12 @@ export function forma3ShartnomaHujjat(obyektlar: ReadonlyArray<Forma3ShartnomaOb
   // Xizmat varag'i (chop etilmaydi, buyurtmachiga berilmaydi): hal qilinmagan joylar (H7) — sababi bo'yicha guruhlangan.
   const zamechaniya = [...diqqatGuruh(diqqat)];
   // «итог неполный» deyilmaydi: shartnoma F3 ning выполнение summalari tasdiqlangan F2 dan; narxsiz qatorlar faqat smeta qiymatiga (гр. 6–7) ta'sir qiladi.
-  if (narxsizItogMatni(narxsiz)) zamechaniya.unshift({ nom: 'Смета', sabab: `${narxsiz} строк сметы без цены: стоимость по смете (гр. 6–7) по ним не определена; суммы выполнения (гр. 8–16) взяты из утвержденных актов Ф-2` });
+  if (narxsizItogMatni(narxsiz)) zamechaniya.unshift({ nom: 'Смета', sabab: `${narxsiz} строк сметы без цены: стоимость по смете (гр. 6–7) по ним не определена; суммы выполнения (гр. 8–16) взяты из ${qoralama ? 'выбранных актов Ф-2, в том числе неутвержденных' : 'утвержденных актов Ф-2'}` });
   const zv = zamechaniyaVaraq(zamechaniya, `за отчетный месяц ${f3DavrMatni(o.davr)}`);
   const { bytes } = rasmiyKitob([...obyektVaraqlari, v, ...(aktQ.length ? [av] : []), ...(zv ? [zv] : [])], { tur: 'f3', dizayn });
   return {
     bytes,
-    faylNomi: hujjatFaylNomi({ obyekt: `Договор_${o.shartnomaRaqam}`, hujjat: 'ФОРМА_3_ПО_ДОГОВОРУ', davr: o.davr }),
+    faylNomi: hujjatFaylNomi({ obyekt: `Договор_${o.shartnomaRaqam}`, hujjat: `${qoralama ? 'ЧЕРНОВИК_' : ''}ФОРМА_3_ПО_ДОГОВОРУ`, davr: o.davr }),
     yigindi: y,
     oyKOplate: oyTolov,
     propis,

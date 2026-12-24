@@ -42,8 +42,10 @@ export async function topshiriqlarOl(kompaniyaId: number, yonalish: 'menga' | 'm
 }
 
 export const topshiriqBer = (p: { kompaniyaId: number; sarlavha: string; matn?: string; muddat?: string; obyektId?: number | null;
-  ijrochiKompaniyaId?: number | null; ijrochiFoydalanuvchiId?: number | null; aloqaId?: number | null; tur?: string; bolimId?: number | null }) =>
-  post({ amal: 'ber', kompaniya_id: p.kompaniyaId, operation_id: yangiOperationId(), tur: p.tur ?? 'ish', sarlavha: p.sarlavha, matn: p.matn,
+  ijrochiKompaniyaId?: number | null; ijrochiFoydalanuvchiId?: number | null; aloqaId?: number | null; tur?: string; bolimId?: number | null;
+  /** Qayta urinishda bir xil topshiriq ikki marta berilmasin (berilmasa — yangi). */
+  operationId?: string }) =>
+  post({ amal: 'ber', kompaniya_id: p.kompaniyaId, operation_id: p.operationId ?? yangiOperationId(), tur: p.tur ?? 'ish', sarlavha: p.sarlavha, matn: p.matn,
     muddat: p.muddat, obyekt_id: p.obyektId, ijrochi_kompaniya_id: p.ijrochiKompaniyaId, ijrochi_foydalanuvchi_id: p.ijrochiFoydalanuvchiId, aloqa_id: p.aloqaId, bolim_id: p.bolimId ?? undefined });
 
 export const topshiriqOtish = (p: { kompaniyaId: number; topshiriq: Pick<Topshiriq, 'id' | 'versiya'>; holat: TopshiriqHolat; izoh?: string; dalil?: number[] }) =>
