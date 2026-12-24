@@ -1,0 +1,22 @@
+/* Disk ro'yxati telefonda: ustunlar o'rniga qator - nom cho'ziladi, amallar ekrandan chiqmaydi (yon surish yo'q). */
+.disk-tor { display: none; }
+@media (min-width: 640px) {
+  /* Uzun nom jadvalni kengaytirib amallarni ekrandan chiqarmasin. */
+  .disk-jadval td.disk-nom { width: 100%; max-width: 0; }
+  .disk-jadval td.disk-nom > button { max-width: 100%; }
+  .disk-jadval td.disk-keng { white-space: nowrap; }
+}
+@media (max-width: 639px) {
+  .disk-jadval, .disk-jadval tbody { display: block; width: 100%; min-width: 0; }
+  .disk-jadval thead, .disk-jadval .disk-keng { display: none; }
+  .disk-jadval tr { display: flex; align-items: center; }
+  .disk-jadval td { display: block; min-width: 0; height: auto; padding-top: 4px; padding-bottom: 4px; }
+  .disk-jadval tr { border-bottom: 1px solid var(--border); }
+  .disk-jadval td { border-bottom: 0; }
+  .disk-jadval td:first-child { flex: 1; }
+  .disk-jadval td:last-child:not(:first-child) { flex: none; display: flex; align-items: center; gap: 4px; padding-left: 0; }
+  .disk-jadval td:first-child > button { width: 100%; min-height: 44px; }
+  .disk-jadval td:last-child:not(:first-child) .fz-btn { min-width: 40px; min-height: 40px; justify-content: center; }
+  .disk-jadval .disk-tor { display: inline-flex; align-items: center; }
+  .disk-jadval td:last-child:not(:first-child) .disk-keng { display: none; }
+}

@@ -23,6 +23,7 @@ import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { GuruhliTbody } from '../umumiy/ui/GuruhliTbody';
+import { tasdiqSora } from '../umumiy/ui/Tasdiq';
 
 /**
  * Zayavkalar — obyektdan ta'minotga talabnoma (egasi 2026-10-25: Firuza ko'rinishi).
@@ -219,6 +220,8 @@ export default function TestZayavka() {
     }
   };
 
+  const holatSavoli = (id: number, amal: string) => t('#{n} zayavka: «{amal}» bajarilsinmi?', { n: id, amal });
+
   const bugun = bugunToshkent();
   const xulosa = useMemo(() => zayavkaXulosa(zayavkalar, bugun), [zayavkalar, bugun]);
   const quvur = useMemo(() => taqsimot(zayavkalar, (z) => z.status, ZAYAVKA_TARTIB), [zayavkalar]);
@@ -298,7 +301,7 @@ export default function TestZayavka() {
                     ...(z.status === 'approved' || z.status === 'procurement' ? [
                       { nom: t('Bozordan narx so‘rash'), bos: () => navigate(sorovHavolasi({ nom: z.itemText, birlik: z.unit ?? '', hajm: qolgan != null && qolgan > 0 ? qolgan : z.requestedQty, zayavka_id: z.id, obyekt_id: z.obyektId })) },
                       { nom: t('Tenderga chiqarish'), bos: () => navigate(tenderYol) }] : []),
-                    ...(holatBoshqaradi ? QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => ({ nom: t(q.nom), xavfli: q.ga === 'cancelled', tasdiq: t('#{n} zayavka: «{amal}» bajarilsinmi?', { n: z.id, amal: t(q.nom) }), bos: () => void holatOzgartir(z.id, q.ga) })) : []),
+                    ...(holatBoshqaradi ? QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => ({ nom: t(q.nom), xavfli: q.ga === 'cancelled', tasdiq: holatSavoli(z.id, t(q.nom)), bos: () => void holatOzgartir(z.id, q.ga) })) : []),
                   ];
                   return [...amal, nusxaBandi(t('Nomni nusxalash'), z.itemText), nusxaBandi(t('Raqamni nusxalash'), String(z.id))];
                 };
@@ -348,7 +351,7 @@ export default function TestZayavka() {
                               className="fz-btn fz-btn--sm" title={t('Ochiq tender: takliflar muhrlangan keladi')}>{t('Tenderga chiqarish')}</Link>
                           )}
                           {holatBoshqaradi && QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => (
-                            <button key={q.ga} type="button" onClick={() => void holatOzgartir(z.id, q.ga)} className={`fz-btn fz-btn--sm ${q.cls}`} title={t(q.title)}>{t(q.nom)}</button>
+                            <button key={q.ga} type="button" onClick={() => void tasdiqSora({ sarlavha: t(q.nom), matn: holatSavoli(z.id, t(q.nom)), xavfli: q.ga === 'cancelled' }).then((ha) => { if (ha) void holatOzgartir(z.id, q.ga); })} className={`fz-btn fz-btn--sm ${q.cls}`} title={t(q.title)}>{t(q.nom)}</button>
                           ))}
                         </span>
                       )}

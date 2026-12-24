@@ -24,10 +24,24 @@ const RENDERERLAR: Renderlar = {
   word: lazy(() => import('./WordKoruvchi')),
 };
 
-class Chegara extends Component<{ children: ReactNode }, { xato: boolean }> {
+/** Ochib bo'lmaganda: tushunarli matn va yuklab olish (hech qachon bo'sh ekran emas). */
+function Ochilmadi({ fayl, nom, matn, ogoh, children }: { fayl: KoruvFayl; nom?: string; matn: string; ogoh?: boolean; children?: ReactNode }) {
+  return (
+    <div className="kv-bosh" role={ogoh ? 'alert' : undefined}>
+      <FileQuestion size={40} aria-hidden="true" />
+      <p>{matn}</p>
+      <div className="kv-guruh">
+        <a className="fz-btn fz-btn--primary" href={fayl.url} download={nom || fayl.nom}><Download size={14} /> {t('Yuklab olish')}</a>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+class Chegara extends Component<{ fayl: KoruvFayl; children: ReactNode }, { xato: boolean }> {
   state = { xato: false };
   static getDerivedStateFromError() { return { xato: true }; }
-  render() { return this.state.xato ? <Holat xato>{t('Faylni ko‘rsatishda xato yuz berdi. Faylni yuklab oling.')}</Holat> : this.props.children; }
+  render() { return this.state.xato ? <Ochilmadi fayl={this.props.fayl} ogoh matn={t('Faylni ko‘rsatishda xato yuz berdi. Faylni yuklab oling.')} /> : this.props.children; }
 }
 
 const xatoMatni = (x: unknown): string => {
@@ -68,26 +82,16 @@ function Ichi({ fayl, onMalumot }: { fayl: KoruvFayl; onMalumot(o: Ochilgan): vo
   const rendererXato = useCallback((m: string) => setXato(m), []);
 
   if (xato) return (
-    <div className="kv-bosh" role="alert">
-      <FileQuestion size={40} aria-hidden="true" />
-      <p>{xato}</p>
-      <div className="kv-guruh">
-        <a className="fz-btn fz-btn--primary" href={fayl.url} download={fayl.nom}><Download size={14} /> {t('Yuklab olish')}</a>
-        <button type="button" className="fz-btn" onClick={() => { setO(null); setUrinish((n) => n + 1); }}>{t('Qayta urinish')}</button>
-      </div>
-    </div>
+    <Ochilmadi fayl={fayl} matn={xato} ogoh>
+      <button type="button" className="fz-btn" onClick={() => { setO(null); setUrinish((n) => n + 1); }}>{t('Qayta urinish')}</button>
+    </Ochilmadi>
   );
   if (!o) return <Holat>{foiz ? t('Yuklanmoqda… {f}', { f: foiz }) : t('Yuklanmoqda…')}</Holat>;
-  if (o.tur.format === 'yoq') return (
-    <div className="kv-bosh">
-      <FileQuestion size={40} aria-hidden="true" />
-      <p>{o.tur.sabab === 'eski_word' ? t('Eski Word (.doc) formatini ichida ochib bo‘lmaydi. Yuklab oling yoki .docx qilib saqlang.') : t('Bu formatni hozircha ichida ochib bo‘lmaydi.')}</p>
-      <a className="fz-btn fz-btn--primary" href={fayl.url} download={o.nom}><Download size={14} /> {t('Yuklab olish')}</a>
-    </div>
-  );
+  if (!o.yozuv.bayt.length) return <Ochilmadi fayl={fayl} nom={o.nom} ogoh matn={t('Fayl bo‘sh (0 bayt) — ko‘rsatadigan narsa yo‘q.')} />;
+  if (o.tur.format === 'yoq') return <Ochilmadi fayl={fayl} nom={o.nom} matn={o.tur.sabab === 'eski_word' ? t('Eski Word (.doc) formatini ichida ochib bo‘lmaydi. Yuklab oling yoki .docx qilib saqlang.') : t('Bu formatni hozircha ichida ochib bo‘lmaydi.')} />;
   const R = RENDERERLAR[o.tur.format];
   return (
-    <Chegara>
+    <Chegara fayl={fayl}>
       <Suspense fallback={<Holat>{t('Yuklanmoqda…')}</Holat>}>
         <R fayl={fayl} nom={o.nom} yozuv={o.yozuv} tur={o.tur} onXato={rendererXato} />
       </Suspense>
@@ -144,11 +148,32 @@ export function KoruvchiPanel({ fayllar, indeks, onIndeks, onYop }: { fayllar: K
 
 const toxtat = (e: { stopPropagation(): void }) => e.stopPropagation();
 
+/**
+ * Telefonda «orqaga» tugmasi sahifadan chiqib ketmasin, ko'ruvchini yopsin: ochilganda tarixga bitta yozuv qo'shiladi,
+ * boshqa yo'l bilan yopilsa shu yozuv qaytarib olinadi.
+ */
+/** Bitta navbat: ikki yopilish ketma-ket kelsa ham tarixdan faqat bir qadam qaytiladi. */
+let qaytarish: ReturnType<typeof setTimeout> | undefined;
+function useOrqagaYopadi(yop: { current: () => void }) {
+  useEffect(() => {
+    if (!window.history.state?.kvOyna) window.history.pushState({ ...window.history.state, kvOyna: true }, '');
+    const orqaga = () => { if (!window.history.state?.kvOyna) yop.current(); };
+    window.addEventListener('popstate', orqaga);
+    return () => {
+      window.removeEventListener('popstate', orqaga);
+      // Qayta ochilgan (yoki StrictMode qayta ulagan) bo'lsa yozuv qoladi.
+      clearTimeout(qaytarish);
+      qaytarish = setTimeout(() => { if (!document.querySelector('.kv-oyna') && window.history.state?.kvOyna) window.history.back(); }, 0);
+    };
+  }, [yop]);
+}
+
 export default function KoruvchiOyna({ fayllar, boshlangich = 0, onYop }: { fayllar: KoruvFayl[]; boshlangich?: number; onYop(): void }) {
   const [i, setI] = useState(boshlangich);
   const oyna = useRef<HTMLDivElement>(null);
   const yop = useRef(onYop); yop.current = onYop;
   const soni = useRef(fayllar.length); soni.current = fayllar.length;
+  useOrqagaYopadi(yop);
 
   useEffect(() => {
     const oldingi = document.activeElement as HTMLElement | null;

@@ -8,6 +8,7 @@ import { soat, tasmaOrni, xavfliTur, yozuvMazmuni, YOZUV_NOMI } from '../../lib/
 import type { DvYozuv, Ichkarida, YozuvTuri } from '../../lib/darvoza/tur';
 import { t } from '../../i18n/til';
 import type { Foto } from './useDarvoza';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 export const Katta = ({ className = '', asosiy, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { asosiy?: boolean }) =>
   <button type="button" {...p} className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3 text-[16px] font-semibold active:scale-[0.99] disabled:opacity-50 ${asosiy ? 'border-transparent bg-accent text-[var(--on-accent)]' : 'border-border bg-surface text-text'} ${className}`} />;
@@ -119,7 +120,7 @@ export function Lenta({ yozuvlar, kompaniyaId, onTuzat, kimBilan }: { yozuvlar: 
               {y.foto && y.id != null && <button type="button" aria-expanded={rasm === y.id} onClick={() => setRasm(rasm === y.id ? null : y.id)} aria-label={t('Rasmni ko‘rish')} className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-md)] border border-border bg-surface"><Camera size={18} /></button>}
               {onTuzat && y.meniki && !y.telefonda && y.tuzatildi == null && <button type="button" onClick={() => onTuzat(y)} aria-label={t('Xato yozilgan: tuzatish')} className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-md)] text-text-mute"><PencilLine size={17} /></button>}
             </div>
-            {rasm != null && rasm === y.id && <img src={fotoManzili(kompaniyaId, y.id)} alt={t(YOZUV_NOMI[y.tur])} loading="lazy" className="max-h-72 w-full rounded-[var(--radius-md)] object-contain" />}
+            {rasm != null && rasm === y.id && <KorishHavola url={fotoManzili(kompaniyaId, y.id)} nom={`${t(YOZUV_NOMI[y.tur])}.jpg`}><img src={fotoManzili(kompaniyaId, y.id)} alt={t(YOZUV_NOMI[y.tur])} loading="lazy" className="max-h-72 w-full rounded-[var(--radius-md)] object-contain" /></KorishHavola>}
           </li>
         );
       })}

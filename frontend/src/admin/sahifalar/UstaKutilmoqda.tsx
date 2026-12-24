@@ -14,6 +14,7 @@ import type { NaryadQisqa } from '../../lib/naryad';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { Link } from 'react-router-dom';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 /** Tasdiqlanmagan qoralama shuncha kundan keyin ajratib ko'rsatiladi (muddat yo'q — faqat belgi; lead 2026-11-12). */
 export const ESKIRGAN_KUN = 3;
@@ -88,7 +89,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
               <span className="ml-2 text-text-dim">{hajmMatni(Number(x.hajm), q?.birlik)} · {x.sana}{ismlar.has(Number(x.yozgan_actor_id)) ? ` · ${ismlar.get(Number(x.yozgan_actor_id))}` : ''}</span>
               {eski && <span className="block font-semibold text-warn">{t('Eskirgan: {n} kundan beri kutmoqda', { n: yosh })}</span>}
               {x.izoh && <span className="block text-text-mute">{x.izoh}</span>}
-              {x.foto_hujjat_id != null && <a href={hujjatYuklabOlishUrl(x.foto_hujjat_id) + '&korish=1'} target="_blank" rel="noreferrer" className="mt-1 block w-fit"><img src={hujjatYuklabOlishUrl(x.foto_hujjat_id) + '&korish=1'} alt={t('Ish surati')} loading="lazy" className="h-20 w-28 rounded-[var(--radius-sm)] border border-border object-cover" /></a>}</span>
+              {x.foto_hujjat_id != null && <KorishHavola url={hujjatYuklabOlishUrl(x.foto_hujjat_id) + '&korish=1'} kalit={`doc:${x.foto_hujjat_id}`} target="_blank" rel="noreferrer" className="mt-1 block w-fit"><img src={hujjatYuklabOlishUrl(x.foto_hujjat_id) + '&korish=1'} alt={t('Ish surati')} loading="lazy" className="h-20 w-28 rounded-[var(--radius-sm)] border border-border object-cover" /></KorishHavola>}</span>
             <button type="button" disabled={band} onClick={() => void qaror([x.id], 'tasdiqlangan')} className="fz-btn fz-btn--sm">{t('Tasdiqlash')}</button>
             <button type="button" disabled={band} onClick={() => void qaror([x.id], 'rad')} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Rad etish')}</button>
           </li>); })}
