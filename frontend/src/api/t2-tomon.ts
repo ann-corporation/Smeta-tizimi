@@ -93,6 +93,8 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
   nazorat_tayinlar: _kalit('bergan', 'olgan', 'xodimlar', 'kim_tekshiradi'),
   tomon_qidir: _kalit('odamlar', 'tashkilotlar'),
   katalog: _kalit('qatorlar'),
+  hamkorlar: _kalit('aloqalar'),
+  tomon_profil: (n) => _obj(n) && _kalit('yonalishlar')(n.profil),
   faoliyat: _kalit('yonalishlar', 'faoliyat'),
   nazorat_uy: (n) => _kalit('obyektlar')(n) && _obj((n as Record<string, unknown>).jami),
   tekshiruv: (n) => _kalit('fotolar', 'predpisaniyalar')(n) && _obj((n as Record<string, unknown>).tekshiruv),

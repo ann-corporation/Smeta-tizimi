@@ -26,11 +26,13 @@ Egasi (2026-12): «raqam charchatadi odamni, vizual tushuntirishga e'tibor qarat
 | Foyda / zarar | Plyusdamizmi? | Ishdan xarajat ayrilsa nima qoladi | Sharshara: ish, xarajat, natija; smeta va haqiqiy juft ustunlar | Aniq raqamlar, manba, jadval |
 | Narx va tannarx | Aslida qancha turdi, qolgani qanchaga tushadi? | Haqiqiy ustun smetadan uzunmi | Juft ustun: smetada va haqiqiy, smetada va bugun, yutildi va yo'qotildi; davrlar ustunda | Davr, razdel, material, narx tarixi chizmasi |
 | Rahbar paneli | Bugun nima yonyapti? | Uch karta | Pul, zarar, kechikish kartalari | Moliyadagi o'sha ko'rinish |
+| Bosh sahifa (boss, rahbar) | Pulim qayerda, kim kechikyapti? | O'sha uch karta | Pul, kechikish, zarar kartalari | Moliyadagi o'sha ko'rinish |
+| To'lovlar | Bu oy pul keldimi? | Kelgan summa yoki oxirgi to'lov sanasi | 6 oy ustunlari; har shartnomada shartnoma va to'langan juft ustuni | Aniq raqamlar, shu shartnomaga to'lov kiritish |
+| Fakturalar | Qaysi fakturaning tovari omborga kirmagan? | Nechta faktura kutyapti | Bitta tasma: kirmagan, qabul qilingan, tovarsiz, noma'lum | Tovarlar, STIR, omborga qabul |
 
 Hali rasmga o'tmagan:
 
 - Rahbar panelining qolgan bloklari (Boshqaruv markazi, real foyda, portfel jadvali).
-- To'lovlar va Fakturalar: ish shakllari, rasm emas, kiritish qulayligi kerak.
 - Narx va tannarxning ichki ro'yxatlari va xulosa gaplari (summalar to'liq yozilgan), «Yetkazib beruvchi» savoli.
 - «Kim kechiktiryapti» loyiha bo'yicha guruhlanmaydi: savol odam haqida.
 

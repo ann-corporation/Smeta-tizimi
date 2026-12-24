@@ -1,4 +1,5 @@
 import { NDS_SUKUT_FOIZ, qqsAjratTiyin } from './hisob-yadro';
+import { tolovIshorali } from './moliya/tolov-ishora';
 import { raqamTozala } from './raqam-belgi';
 /**
  * Nakopitelniy — SHARTNOMA darajasi (CODEMAP «Nakopitelniy + F3 + Akt TN» qatorining kengaytmasi, yangi modul emas):
@@ -10,7 +11,7 @@ import { raqamTozala } from './raqam-belgi';
  * Qoidalar:
  *  - Hamma pul tiyinda (butun son); yaxlitlash faqat F3 dagi QQS ajratishda (Excel ROUND bilan bir xil).
  *  - Qoldiq (сальдо) = F3 (sotuv) − to'lov; «+» — buyurtmachi qarzi, «−» — pudratchi qarzi (ishlanmagan avans).
- *  - To'lov = avans + to'lov − qaytarim (t2_bux_dashboard bilan bir xil).
+ *  - To'lov = avans + to'lov − qaytarim (ishora: moliya/tolov-ishora; t2_bux_dashboard bilan bir xil).
  *  - Joriy shartnoma summasi = eng oxirgi (sana, id) faol DS; DS yo'q — shartnomaning o'zi; noma'lum — null (NULL ≠ 0).
  *  - Tizimdagi F2 (t2_akt.hujjat_jami) — NAKRUTKASIZ to'g'ri xarajat; F3/to'lov/shartnoma — nakrutka va QQS bilan.
  *    Ular bir darajada EMAS: F2 ni shartnoma yoki F3 dan ayirmaymiz, faqat yonma-yon ko'rsatamiz (daraja yozuvi bilan).
@@ -47,7 +48,7 @@ export const somga = (t: number): number => t / 100;
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
 export function tolovTiyin(t: Pick<SvodTolov, 'summa' | 'tur'>): number {
-  return t.tur === 'qaytarim' ? -tiyin(t.summa) : tiyin(t.summa);
+  return tiyin(tolovIshorali(t));
 }
 
 const sanaKalit = (s: string | null | undefined) => (s ?? '').slice(0, 10);

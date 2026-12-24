@@ -4,7 +4,7 @@ import { rolBoshSahifasi, ZAXIRA_BOSH_SAHIFA } from './boshSahifa';
 describe('rolBoshSahifasi', () => {
   it('ish rollari SINOV qobig‘iga emas, production sahifaga tushadi', () => {
     for (const rol of ['pto', 'bugalter', 'prorab']) {
-      expect(rolBoshSahifasi(rol)).toBe('/admin/obyektlar');
+      expect(rolBoshSahifasi(rol)).toBe(rol === 'bugalter' ? '/admin/moliya' : '/admin/obyektlar');
       expect(rolBoshSahifasi(rol)).not.toMatch(/\/test\//);
     }
   });

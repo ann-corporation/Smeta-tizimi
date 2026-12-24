@@ -5,6 +5,8 @@
  * NULL ≠ 0: noma'lum qiymat null bo'lib qoladi (masalan so'ralgan miqdor 0 bo'lsa ulush — null).
  */
 
+import { tolovIshorali } from './moliya/tolov-ishora';
+
 /** Holat taqsimoti — segmentli chiziq uchun. `tartib` dagi har kalit bo'yicha son (0 ham), keyin noma'lumlar. */
 export type Taqsimot<K extends string> = { kalit: K; soni: number; ulush: number }[];
 
@@ -84,10 +86,11 @@ export function tolovOqimi(qatorlar: readonly { summa: number | null; sana: stri
   let kirim = 0, chiqim = 0;
   const oy = new Map<string, { kirim: number; chiqim: number }>();
   for (const t of qatorlar) {
-    if (t.summa == null || !Number.isFinite(t.summa)) continue;
+    const summa = tolovIshorali(t);
+    if (summa == null) continue;
     const k = (t.sana ?? '').slice(0, 7) || '—';
     const b = oy.get(k) ?? { kirim: 0, chiqim: 0 };
-    if (t.summa >= 0) { kirim += t.summa; b.kirim += t.summa; } else { chiqim += -t.summa; b.chiqim += -t.summa; }
+    if (summa >= 0) { kirim += summa; b.kirim += summa; } else { chiqim += -summa; b.chiqim += -summa; }
     oy.set(k, b);
   }
   const oylar = [...oy.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([o, v]) => ({ oy: o, ...v }));

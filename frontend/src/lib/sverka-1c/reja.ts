@@ -7,6 +7,7 @@
  * operation_id — kalitdan barqaror UUID: qayta yuklash/qayta yuborish ikkinchi yozuv yaratmaydi.
  */
 import { qidiruvKaliti } from '../../i18n/lotin-kirill';
+import { tolovIshorali } from '../moliya/tolov-ishora';
 import { tolovTiyin, tiyin, type TolovTur } from '../nakopitelniy-svod';
 import type { SverkaBlok, SverkaFayl, SverkaQator } from './tahlil';
 import type { MoslashShartnoma, TizimShartnoma } from './turlar';
@@ -199,7 +200,7 @@ export function importReja(fayllar: readonly YuklanganFayl[], tizim: { shartnoma
     for (const t of m.tolovlar) qosh(m.id, { sana: t.sana.slice(0, 10), q: -tolovTiyin(t) });
   }
   for (const y of yozuvlar) if (y.holat === 'yangi' && y.shartnomaId != null && y.tur !== 'nomalum') {
-    qosh(y.shartnomaId, { sana: y.sana, q: y.tur === 'sotuv' ? y.summa : y.tur === 'qaytarim' ? y.summa : -y.summa });
+    qosh(y.shartnomaId, { sana: y.sana, q: y.tur === 'sotuv' ? y.summa : -tolovIshorali(y) });
   }
   const qoldiqGacha = (sh: number, gacha: string | null, qatiy: boolean) =>
     (hodisalar.get(sh) ?? []).filter((h) => !gacha || (qatiy ? h.sana < gacha : h.sana <= gacha)).reduce((a, h) => a + h.q, 0);
@@ -233,7 +234,7 @@ export function importReja(fayllar: readonly YuklanganFayl[], tizim: { shartnoma
     if (b.shartnomaId == null) continue;
     const shId = b.shartnomaId;
     const tolangan = (tizim.moslash.find((m) => m.id === shId)?.tolovlar ?? []).reduce((a, t) => a + tolovTiyin(t), 0)
-      + yangi0.filter((y) => y.shartnomaId === shId).reduce((a, y) => a + (y.tur === 'tolov' ? y.summa : y.tur === 'qaytarim' ? -y.summa : 0), 0);
+      + yangi0.filter((y) => y.shartnomaId === shId).reduce((a, y) => a + (y.tur === 'tolov' || y.tur === 'qaytarim' ? tolovIshorali(y) : 0), 0);
     const tz = tizim.shartnomalar.find((s) => s.id === b.shartnomaId);
     const tizimSumma = tz?.joriySumma != null ? tiyin(tz.joriySumma) : null;
     const chegaralar: [number | null, 'sarlavha' | 'tizim'][] = [[b.sarlavhaSumma, 'sarlavha'], [tizimSumma, 'tizim']];

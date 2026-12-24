@@ -26,7 +26,7 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   superadmin: '/admin/dashboard',
   admin: '/admin/dashboard',
   pto: '/admin/obyektlar',
-  bugalter: '/admin/obyektlar',
+  bugalter: '/admin/moliya',
   prorab: '/admin/obyektlar',
   boss: '/admin/pult',
   rahbar: '/admin/pult',
@@ -36,7 +36,7 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   omborchi: '/admin/logistika',
   taminotchi: '/admin/logistika',
   mexanik: '/admin/erp',
-  kadr: '/admin/erp',
+  kadr: '/admin/hr',
   inspektor: '/admin/nazorat',
   loyihachi: '/admin/loyihachi',
   /* O'z ekrani bor rollar (2026-12-23): /admin/bugun rolga qarab ochiladi (tomonProfil.bugunEkrani). */

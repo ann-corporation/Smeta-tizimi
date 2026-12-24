@@ -19,7 +19,7 @@ const SABAB_NOMI: Record<string, string> = { nuqson: 'Nuqsonli ish', kechikish: 
 const HOLAT_NOMI: Record<string, string> = { qoralama: 'Tasdiq kutmoqda', tasdiqlangan: 'Tasdiqlangan', rad: 'Rad etilgan', bekor: 'Bekor' };
 const num = (s: string): number | null => (s.trim() === '' || !Number.isFinite(Number(s)) ? null : Number(s));
 
-export function HrTuzatmalar({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: HrXodimlarJavob; o: HrOy; qayta: Qayta }) {
+export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid: number; oy: string; d: HrXodimlarJavob; o: HrOy; qayta: Qayta; tasdiqlaydi?: boolean }) {
   const xodimlar = d.xodimlar.filter((x) => x.hr_bor);
   const nomi = (id: number) => d.xodimlar.find((x) => x.kadr_id === id)?.ism ?? `#${id}`;
   const [f, setF] = useState({ kadr: '', tur: 'jarima' as 'jarima' | 'bonus', sabab: 'nuqson', izoh: '', usul: 'summa' as 'summa' | 'foiz', qiymat: '', obyekt: '', akt: '', sifat: '', fayl: '' });
@@ -92,7 +92,8 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta }: { kid: number; oy: string
                   <td className="max-w-[260px] truncate" title={x.izoh ?? ''}>{x.izoh ?? ''}{x.akt_id ? ` · F2 #${x.akt_id}` : ''}{x.sifat_id ? ` · ${t('sifat')} #${x.sifat_id}` : ''}</td>
                   <td>{t(HOLAT_NOMI[x.holat] ?? x.holat)}</td>
                   <td className="flex gap-1">
-                    {x.holat === 'qoralama' && <>
+                    {x.holat === 'qoralama' && !tasdiqlaydi && <span className="self-center text-[12px] text-text-mute">{t('Rahbar yoki buxgalter tasdiqlaydi')}</span>}
+                    {x.holat === 'qoralama' && tasdiqlaydi && <>
                       <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'tasdiqlangan')}><Check size={13} /> {t('Tasdiqlash')}</button>
                       <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'rad')}><X size={13} /> {t('Rad etish')}</button></>}
                     {(x.holat === 'qoralama' || x.holat === 'tasdiqlangan') && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void bekor(x)}>{t('Bekor qilish')}</button>}

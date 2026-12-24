@@ -67,7 +67,7 @@ export async function t2NakrutkaKoefOl(kompaniyaId: number, shartnomaId?: number
 > {
   const r = await soroOqi<{ ok: boolean; shartnoma_id: number | null; koeffitsientlar: NakrutkaKoeffitsientlar; jadval: NakrutkaKategoriyaJadval }>(
     { soro: 'nakrutka_koef_ol_v1', kompaniya_id: kompaniyaId, shartnoma_id: shartnomaId ?? undefined });
-  if (!r.ok || !r.natija || r.natija.ok !== true) {
+  if (!r.ok || !r.natija || r.natija.ok !== true || !r.natija.koeffitsientlar || !r.natija.jadval) {
     return { ok: false, shartnoma_id: null, koeffitsientlar: {} as NakrutkaKoeffitsientlar, jadval: {} as NakrutkaKategoriyaJadval, error: r.error || 'Koeffitsientlar o\'qilmadi' };
   }
   return r.natija;

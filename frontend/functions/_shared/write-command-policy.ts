@@ -32,7 +32,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   naryad_usta_bajarildi_v1: 'smeta.write', // 20261216700000: dinamik — tanada naryad_amal='bajarildi' bo'lsa self.work.write|smeta.write (naryad_yoz_v1 bilan bir xil); RPC usta_foydalanuvchi_id = actor ni tekshiradi
   osuvchi_yoz_v1: 'company.read', // 20261217400000: dinamik (permission-policy.ts): taklif_* - control.global.write, sozlama_saqla - control.company.write; RPC ham tekshiradi
   naryad_yoz_v1: 'smeta.write', // 20261214800000: hisobla — RPC yana financial.write talab qiladi
-  shartnoma_saqla_v2: 'document.write',
+  shartnoma_saqla_v2: 'document.write|financial.write', // bazadagi funksiya buxgalterga ham ruxsat beradi
   qarzdorlik_saqla_v1: 'financial.write',
   qarzdorlik_import_v1: 'financial.write',
   /* 2026-11-04: HR + KPI - RPC aniq ruxsatni (hr.pii.write, hr.write, ...) ichida yana tekshiradi. */
