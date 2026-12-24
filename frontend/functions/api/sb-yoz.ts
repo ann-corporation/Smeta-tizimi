@@ -456,6 +456,8 @@ const AMALLAR = {
   zayavka_sorov_v1: { rpc: 't2_zayavka_sorov_v1' },
   zayavka_tasdiq_v1: { rpc: 't2_zayavka_tasdiq_v1' },
   zayavka_xarid_oldim_v1: { rpc: 't2_zayavka_xarid_oldim_v1' },
+  /* Prorab: kompaniyada bor ustani o'z obyektiga qo'yish/olish (20270220233000). */
+  obyekt_usta_biriktir_v1: { rpc: 't2_obyekt_usta_biriktir_v1' },
   zayavka_xarid_keldi_v1: { rpc: 't2_zayavka_xarid_keldi_v1' },
   zayavka_xarid_tolandi_v1: { rpc: 't2_zayavka_xarid_tolandi_v1' },
   zayavka_xarid_bekor_v1: { rpc: 't2_zayavka_xarid_bekor_v1' },
@@ -3963,6 +3965,12 @@ export const onRequestPost: PagesFunction<{
       } else {
         return yomon('Noma\'lum maydon amali');
       }
+    } else if (amal === 'obyekt_usta_biriktir_v1') {
+      const butun = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+      if (!sess.foydalanuvchi_id || !butun(so.kompaniya_id) || !butun(so.obyekt_id) || !butun(so.foydalanuvchi_id) || typeof so.bor !== 'boolean' || !uuidRe.test(operationId)) {
+        return Response.json({ ok: false, error: 'Obyekt va odamni tanlang.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: Number(so.kompaniya_id), p_obyekt_id: Number(so.obyekt_id), p_foydalanuvchi_id: Number(so.foydalanuvchi_id), p_bor: so.bor, p_operation_id: operationId };
     /* Xarid oddiy yo'li (20270212009300): faqat shakl tekshiruvi; actor sessiyadan; ruxsat (procurement.write/approve,
        warehouse.receive, accounting.write), tenant va holat qoidalari RPC ichida. */
     } else if (amal === 'zayavka_sorov_v1' || amal === 'zayavka_tasdiq_v1' || amal === 'zayavka_xarid_oldim_v1'
