@@ -48,7 +48,9 @@ import { bajarilishMaxraji, manbaTaqsimot, ozgarishlarPaketdan, reestrUlush } fr
 import type { Ustun } from '../../umumiy/jadval-filtr/ustunFiltr';
 import { useJadvalFiltr } from '../../umumiy/jadval-filtr/useJadvalFiltr';
 import { FiltrHolatQatori, UstunFiltrTugma } from '../../umumiy/jadval-filtr/UstunFiltrTugma';
-import { aktUstunlar, BOSQICH_NOMI, reestrUstunlar } from './F2JadvalFiltr';
+import { aktUstunlar, bosqichNomi, BOSQICH_NOMI, reestrUstunlar } from './F2JadvalFiltr';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { daraxtQur } from '../../lib/obyekt-ierarxiya';
 import { useIyerarxiya } from '../../umumiy/ui/useIyerarxiya';
@@ -99,7 +101,8 @@ function ManbaBelgi({ a, fayl }: { a: ReestrAkt; fayl: string | null }) {
 
 /** Obyekt aktlari jadvali (qator ochilganda) — Excel uslubidagi ustun filtrlari bilan (tekis: saralash mumkin). */
 function AktlarJadval({ aktlar, nomi }: { aktlar: ReestrAkt[]; nomi: ReadonlyMap<number, string> }) {
-  const ustunlar = useMemo<Ustun<ReestrAkt>[]>(() => aktUstunlar((a) => (a.hujjat_id != null ? nomi.get(a.hujjat_id) ?? null : null)), [nomi]);
+  const rejim = useF2Rejim();
+  const ustunlar = useMemo<Ustun<ReestrAkt>[]>(() => aktUstunlar((a) => (a.hujjat_id != null ? nomi.get(a.hujjat_id) ?? null : null), rejim), [nomi, rejim]);
   const f = useJadvalFiltr(aktlar, ustunlar);
   const kompaniyaId = useKompaniya().joriy?.id ?? null;
   const F = (kalit: string) => <UstunFiltrTugma {...f.tugma(kalit)} />;
@@ -122,7 +125,7 @@ function AktlarJadval({ aktlar, nomi }: { aktlar: ReestrAkt[]; nomi: ReadonlyMap
         return <tr key={a.id} {...bog(bandlar, { nom: `№ ${a.raqam ?? a.id}`, yol })}>
           <td className="whitespace-nowrap">{davr(a.oy)}</td><td>{a.raqam ?? <span className="text-text-mute">—</span>}</td>
           <td><ManbaBelgi a={a} fayl={a.hujjat_id != null ? nomi.get(a.hujjat_id) ?? null : null} /></td>
-          <td><span className={`fz-stamp ${BOSQICH_STAMP[b]}`}>{t(BOSQICH_NOMI[b])}</span></td>
+          <td><span className={`fz-stamp ${BOSQICH_STAMP[b]}`}>{bosqichNomi(b, rejim)}</span></td>
           <td className="fz-c-num">{a.hujjat_jami != null ? <FmtN val={a.hujjat_jami} /> : <span className="fz-chip fz-chip--warn">{t('noma’lum')}</span>}</td>
           <td className="fz-c-num">{a.qator_soni ?? '—'}{narxsiz && <span className="ml-1 text-warn">{narxsiz}</span>}</td>
           <td>{b === 'tasdiqlangan' ? <AktRekvizit kompaniyaId={kompaniyaId} aktId={a.id} /> : <span className="text-text-mute">—</span>}</td>
@@ -171,6 +174,7 @@ function XulosaTasma({ jami, qatorlar, f2Paket, f2Jami }: { jami: ReestrJami; qa
   const f2Qismlar: TafsilQism[] | undefined = f2Paket.size ? qatorlar.filter(q => q.aktlar.length).map(q => ({ kalit: String(q.obyekt.id), nom: q.obyekt.nom, q: paketUchligi(f2Paket.get(q.obyekt.id) ?? null) })) : undefined;
   const portfel = useMemo(() => qatorlar.map(q => ({ obyektId: q.obyekt.id })), [qatorlar]);
   const f2Bor = qatorlar.filter(q => q.aktlar.length).length;
+  const rejim = useF2Rejim();
   const m = manbaTaqsimot({ tasdiqlangan: jami.boyicha.tasdiqlangan, tasdiqImport: jami.tasdiqImport, tasdiqTizim: jami.tasdiqTizim });
   const radBekor = `${jami.boyicha.rad.soni} / ${jami.boyicha.bekor.soni}`;
   return (
@@ -181,7 +185,7 @@ function XulosaTasma({ jami, qatorlar, f2Paket, f2Jami }: { jami: ReestrJami; qa
         <div className="text-[12px] text-text-mute">{t('F2 si bor: {n}', { n: f2Bor })}</div>
       </div>
       <div className="fz-panel rounded-none border-0">
-        <div className="fz-panel__h"><span>{t('Tasdiqlangan F2')}</span><span>{f2Jami ? t('QQS bilan · ustamali · ustamasiz') : t('ustamasiz')}</span></div>
+        <div className="fz-panel__h"><span>{f2Yorliq('nom', rejim)}</span><span>{f2Jami ? t('QQS bilan · ustamali · ustamasiz') : t('ustamasiz')}</span></div>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-2xl font-semibold" data-testid="reestr-f2-jami">{f2Jami
             ? <SummaJuft paket={f2Jami} yorliq={t('F2, QQS bilan')} qismlar={f2Qismlar} nomalumSoni={jami.boyicha.tasdiqlangan.nomalum} />
@@ -237,6 +241,7 @@ export default function F2Reestr() {
   const [malumot, setMalumot] = useState<ReestrMalumot | null>(null);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
   const [xato, setXato] = useState('');
+  const f2Rejim = useF2Rejim();
   const [filtr, setFiltr] = useState<ReestrFiltr>({ bosqich: 'hammasi', matn: '', faqatMuammo: false });
   const [ochiq, setOchiq] = useState<Set<number>>(new Set());
   const [fayllar, setFayllar] = useState<Map<number, CenterDocument[] | 'xato' | 'yuklanmoqda'>>(new Map());
@@ -290,8 +295,8 @@ export default function F2Reestr() {
   const ustamaliImzo = summaTur === 'ustamali' ? [...portfelUstamali.boYicha].map(([id, v]) => `${id}:${v ?? ''}`).join('|') : '';
   const ustunlar = useMemo(() => {
     const m = new Map(ustamaliImzo ? ustamaliImzo.split('|').map((x) => { const [id, v] = x.split(':'); return [Number(id), v === '' ? null : Number(v)] as const; }) : []);
-    return reestrUstunlar((q) => (ustamaliImzo ? m.get(q.obyekt.id) ?? null : q.obyekt.jami));
-  }, [ustamaliImzo]);
+    return reestrUstunlar((q) => (ustamaliImzo ? m.get(q.obyekt.id) ?? null : q.obyekt.jami), f2Rejim);
+  }, [ustamaliImzo, f2Rejim]);
   const uf = useJadvalFiltr(qatorlar, ustunlar);
   const F = (kalit: string) => <UstunFiltrTugma {...uf.tugma(kalit)} />;
   const korinadi = uf.natija;
@@ -353,7 +358,7 @@ export default function F2Reestr() {
         <label className="text-text-dim">{t('Holat')}
           <select aria-label={t('F2 holati')} value={filtr.bosqich} onChange={e => setFiltr({ ...filtr, bosqich: e.target.value as ReestrFiltr['bosqich'] })} className="input mt-1 block h-8">
             <option value="hammasi">{t('Hammasi')}</option>
-            {(Object.keys(BOSQICH_NOMI) as F2Bosqich[]).map(b => <option key={b} value={b}>{t(BOSQICH_NOMI[b])}</option>)}
+            {(Object.keys(BOSQICH_NOMI) as F2Bosqich[]).map(b => <option key={b} value={b}>{bosqichNomi(b, f2Rejim)}</option>)}
             <option value="f2siz">{t('F2 si yo‘q obyektlar')}</option>
           </select></label>
         <label className="flex items-center gap-1.5 pb-1.5"><input type="checkbox" checked={filtr.faqatMuammo} onChange={e => setFiltr({ ...filtr, faqatMuammo: e.target.checked })} /> {t('Faqat e’tibor talab qiladiganlar')}</label>
@@ -377,7 +382,7 @@ export default function F2Reestr() {
         <table className="fz-table min-w-[1040px]">
           <thead><tr>
             <th className="w-8" /><th>{t('Obyekt')}{F('obyekt')}{F('loyiha')}</th><th>{t('Shartnoma')}{F('shartnoma')}</th>
-            <th className="fz-c-num">{t('Smeta')}{F('smeta')}</th><th className="fz-c-num">{t('Tasdiqlangan F2')}{F('tasdiq')}</th><th title={t('Tasdiqlangan F2 / (asl smeta + o‘zgarishlar), ustamasiz')}>{t('Smeta + o‘zgarishlarga nisbatan')}{F('nisbat')}</th>
+            <th className="fz-c-num">{t('Smeta')}{F('smeta')}</th><th className="fz-c-num">{f2Yorliq('nom', f2Rejim)}{F('tasdiq')}</th><th title={t('Tasdiqlangan F2 / (asl smeta + o‘zgarishlar), ustamasiz')}>{t('Smeta + o‘zgarishlarga nisbatan')}{F('nisbat')}</th>
             <th className="fz-c-num">{t('Import / tizimda')}{F('import')}{F('tizim')}</th><th>{t('Jarayonda · rad · bekor')}{F('holat')}</th>
             <th>{t('Oxirgi oy')}{F('oy')}</th><th />
           </tr></thead>

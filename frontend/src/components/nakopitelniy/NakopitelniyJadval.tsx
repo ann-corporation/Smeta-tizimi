@@ -119,7 +119,7 @@ export function NakopitelniyJadval({ qatorlar, korinadigan, oyKesim, jami, trunc
       { kalit: 'foiz', nom: t('Bajarilish'), tur: 'son', qiymat: (q) => foizOl(q.jami_summa, q.smeta_summa) },
       { kalit: 'qoldi', nom: t('Smetadan qoldi'), tur: 'son', qiymat: (q) => led(q).smetaRemainingQuantity },
       { kalit: 'f2ga', nom: t('F2 ga olish mumkin'), tur: 'son', qiymat: (q) => led(q).f2AvailableQuantity },
-      { kalit: 'shartnoma', nom: t('Shartnomadan qoldi'), tur: 'son', qiymat: (q) => led(q).contractualRemainingQuantity },
+      { kalit: 'shartnoma', nom: t('Smeta − F-2 qoldig‘i'), tur: 'son', qiymat: (q) => led(q).contractualRemainingQuantity },
     ];
     for (const oy of oyKesim?.oylar ?? []) u.push({ kalit: 'oy:' + oy, nom: aktBy.get(oy) ? `Ф-2${aktBy.get(oy)!.raqam ? ' № ' + aktBy.get(oy)!.raqam : ''} · ${davrNomi(aktBy.get(oy)!.oy, tilLocale())}` : davrNomi(oy, tilLocale()), tur: 'son', qiymat: (q) => oyKesim?.qiymat.get(q.qator_id)?.get(oy)?.summa });
     if (!oyKesim?.oylar.length) {
@@ -250,7 +250,7 @@ export function NakopitelniyJadval({ qatorlar, korinadigan, oyKesim, jami, trunc
     [t('F2 jami'), t('Barcha tasdiqlangan oylar yig‘indisi. Yonidagi chiziq — smetaning necha foizi topshirilgani.')],
     [t('Smetadan qoldi'), t('Smeta hajmi − fakt hajmi: hali bajarilmagan qism.')],
     [t('F2 ga olish mumkin'), t('Fakt hajmi − tasdiqlangan F2 hajmi: bajarilgan, lekin aktga kiritilmagan qism. Qizil — F2 faktdan oshib ketgan.')],
-    [t('Shartnomadan qoldi'), t('Shartnoma (tasdiqlangan o‘zgarishlar bilan) hajmi − tasdiqlangan F2 hajmi.')],
+    [t('Smeta − F-2 qoldig‘i'), t('Shartnoma (tasdiqlangan o‘zgarishlar bilan) hajmi − tasdiqlangan F2 hajmi.')],
   ];
 
   return (
@@ -288,7 +288,7 @@ export function NakopitelniyJadval({ qatorlar, korinadigan, oyKesim, jami, trunc
               <th className="fz-c-num" style={{ ...th2, ...chap }}>{t('Summa')}{F('f2')}</th><th style={{ ...th2, textAlign: 'left' }}>{t('Bajarilish')}{F('foiz')}</th>
               <th className="fz-c-num" style={{ ...th2, ...chap }}>{hdr(t('Smetadan qoldi'), t('Smeta hajmi − fakt hajmi: hali bajarilmagan qism.'))}{F('qoldi')}</th>
               <th className="fz-c-num" style={th2}>{hdr(t('F2 ga olish mumkin'), t('Fakt hajmi − tasdiqlangan F2 hajmi: bajarilgan, lekin aktga kiritilmagan qism. Qizil — F2 faktdan oshib ketgan.'))}{F('f2ga')}</th>
-              <th className="fz-c-num" style={th2}>{hdr(t('Shartnomadan qoldi'), t('Shartnoma (tasdiqlangan o‘zgarishlar bilan) hajmi − tasdiqlangan F2 hajmi.'))}{F('shartnoma')}</th>
+              <th className="fz-c-num" style={th2}>{hdr(t('Smeta − F-2 qoldig‘i'), t('Shartnoma (tasdiqlangan o‘zgarishlar bilan) hajmi − tasdiqlangan F2 hajmi.'))}{F('shartnoma')}</th>
               {oyUstunlar ? oyUstunlar.map((oy, i) => (
                 <th key={oy} className="fz-c-num" style={{ ...th2, minWidth: oyKenglik, ...(i === 0 ? chap : {}), color: oy === oxirgiOy ? 'var(--accent-text)' : undefined }}
                   title={oy === oxirgiOy ? t('hisobot davri') : undefined}>

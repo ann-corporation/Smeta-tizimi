@@ -32,6 +32,9 @@ const RANG: Record<Holat, string> = { bor: 'text-ok border-ok', imzolanmagan: 't
 const sanaKorin = (s: string | null) => (s ? s.split('-').reverse().join('.') : '—');
 const faylUrl = (id: number) => '/api/hujjat-ol?id=' + id;
 
+/** Yozuv bor, lekin topshirishga yaramaydi (natija mos emas yoki fayl yo'q) — yashil «bor» ko'rsatilmaydi. */
+const shubha = (y: Yozuv): string | null => (y.holat !== 'bor' ? null : y.belgilar.includes('mos_emas') ? 'mos emas' : y.belgilar.includes('fayl_yoq') || (y.bolim === 'lab' && !y.fayllar.length) ? 'fayl yo‘q' : null);
+
 /** Bir qarashda: qoplangan ulush chizig'i. */
 function Chiziq({ qism, jami }: { qism: number; jami: number }) {
   const f = jami ? Math.round((qism / jami) * 100) : 0;
@@ -116,7 +119,9 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
               <span className="block">{y.raqam ? `№ ${y.raqam} · ` : ''}{y.nom}</span>
               <span className="block text-[12px] text-text-mute">{sanaKorin(y.sana)}{y.belgilar.length > 0 && ` · ${y.belgilar.map((x) => t(BELGI_NOM[x].uz)).join(' · ')}`}</span>
             </span>
-            <span className={`rounded border px-1.5 py-0.5 text-[11px] leading-none ${RANG[y.holat]}`}>{t(HOLAT_NOM[y.holat])}</span>
+            {shubha(y)
+              ? <span className={`rounded border px-1.5 py-0.5 text-[11px] leading-none ${RANG.imzolanmagan}`} data-testid="yozuv-shubha">{t(shubha(y)!)}</span>
+              : <span className={`rounded border px-1.5 py-0.5 text-[11px] leading-none ${RANG[y.holat]}`}>{t(HOLAT_NOM[y.holat])}</span>}
             {y.fayllar.length > 0
               ? <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" onClick={() => och(y)}>{t('Ko‘rish')}{y.fayllar.length > 1 ? ` (${y.fayllar.length})` : ''}</button>
               : <Link className="fz-btn fz-btn--sm min-h-[40px]" to={y.havola}>{t('Manbaga o‘tish')}</Link>}
@@ -193,9 +198,12 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
         </label>
         <label className="text-[12px] text-text-mute">{t('Dan')}<input type="date" className={inp} value={dan} onChange={(e) => setDan(e.target.value)} /></label>
         <label className="text-[12px] text-text-mute">{t('Gacha')}<input type="date" className={inp} value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
-        <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" aria-expanded={paketOchiq} onClick={() => setPaketOchiq(!paketOchiq)} data-testid="toplam-tugma">{t('Topshirish to‘plamini yig‘ish')}</button>
+        <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" aria-expanded={paketOchiq && !oqilmadi.length} disabled={oqilmadi.length > 0} onClick={() => setPaketOchiq(!paketOchiq)} data-testid="toplam-tugma">{t('Topshirish to‘plamini yig‘ish')}</button>
       </div>
-      {paketOchiq && (
+      {oqilmadi.length > 0 && (
+        <p className="text-[12px] text-warn" role="status" data-testid="toplam-yopiq">{t('Ba’zi bo‘limlar o‘qilmadi — to‘plam chala chiqmasligi uchun yig‘ish o‘chirilgan.')} <button type="button" className="fz-btn fz-btn--sm" onClick={yukla}>{t('Qayta urinish')}</button></p>
+      )}
+      {paketOchiq && !oqilmadi.length && (
         <Toplam kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} razdelNom={razdelNom} dan={dan || null} gacha={gacha || null} pudratchi={pudratchi} yozuvlar={suz.yozuvlar} />
       )}
       {(suz.sanasiz > 0 || suz.razdelsiz > 0) && (

@@ -228,6 +228,8 @@ export function F2TayyorlashNative() {
   /** Zanjir chizig'i uchun АОСР qamrovi; null — hali o'qilmadi / o'qilmadi (noma'lum, 0 emas). */
   const [aosrQamrov, setAosrQamrov] = useState<{ yashirin: number; aktsiz: number } | null>(null);
   const [aosrKoz, setAosrKoz] = useState<Map<number, AosrIshora>>(new Map());
+  /** АОСР holati o'qilmadi — tekshiruv ro'yxatidagi «0» ma'lumot emas. */
+  const [aosrXato, setAosrXato] = useState(false);
   /** Shartnoma liniyasidan: imzolovchilar (buyurtmachi, pudratchi, subpudratchi, texnadzor) va shartnoma raqami. */
   const [avto, setAvto] = useState<{ imzo: ImzoNomlar; shartnoma: string | null }>({ imzo: {}, shartnoma: null });
   const operationId = useRef(yangiOperationId());
@@ -281,7 +283,7 @@ export function F2TayyorlashNative() {
     if (!validId) { setRows([]); setHolat([]); setProtokolQ([]); setAosrsiz([]); setAosrQamrov(null); setAosrKoz(new Map()); return; }
     tezlik.current = tezlikBelgisi('f2-tayyorlash');
     setLoading(true); setError(''); setRows([]); setHolat([]); setAkt(null); setAktXato(''); setStornoTahrir(null); setStornoTahrirOchiq(false); aktQollandi.current = null;
-    setProtokolXato(false); setQoralamaXato(false); yukKalit.current = '';
+    setProtokolXato(false); setQoralamaXato(false); setAosrXato(false); yukKalit.current = '';
     try {
       if (aktId != null) {
         void (async () => {
@@ -304,7 +306,7 @@ export function F2TayyorlashNative() {
         const ok = !!r?.ok && r.toliq !== false;
         setProtokolQ(ok ? (r.qatorlar || []).filter((x) => x.holat === 'tasdiqlangan') : []); setProtokolXato(!ok);
       }).catch(() => { if (dolzarb()) { setProtokolQ([]); setProtokolXato(true); } });
-      void sbAosrCoverageOl(obyektId).then((c) => { if (dolzarb()) { setAosrQamrov(c.ok ? { yashirin: (c.qatorlar || []).filter((x) => x.yashirin).length, aktsiz: (c.qatorlar || []).filter((x) => x.yashirin && !x.akt_bor).length } : null); setAosrsiz(c.ok ? (c.qatorlar || []).filter((x) => x.yashirin && !x.akt_bor) : []); setAosrKoz(new Map(c.ok ? (c.qatorlar || []).map((x) => [x.qator_id, aosrIshora(x)] as const) : [])); } }).catch(() => { if (dolzarb()) { setAosrsiz([]); setAosrQamrov(null); } });
+      void sbAosrCoverageOl(obyektId).then((c) => { if (dolzarb()) { setAosrXato(!c.ok); setAosrQamrov(c.ok ? { yashirin: (c.qatorlar || []).filter((x) => x.yashirin).length, aktsiz: (c.qatorlar || []).filter((x) => x.yashirin && !x.akt_bor).length } : null); setAosrsiz(c.ok ? (c.qatorlar || []).filter((x) => x.yashirin && !x.akt_bor) : []); setAosrKoz(new Map(c.ok ? (c.qatorlar || []).map((x) => [x.qator_id, aosrIshora(x)] as const) : [])); } }).catch(() => { if (dolzarb()) { setAosrsiz([]); setAosrQamrov(null); setAosrXato(true); } });
       void Promise.resolve().then(() => f2VersiyaKochirmaOl(obyektId)).then((r) => { if (dolzarb()) setKochirma(r.ok ? r.natija : null); }).catch(() => { if (dolzarb()) setKochirma(null); });
       // Boshqa qoralamalardagi hajm o'qilmasa (A-14) — QORALAMA_TAKROR himoyasi jim o'chmaydi: xato holati.
       void Promise.resolve().then(() => sbF2QoralamaHajmlar(obyektId, aktId)).then((qh) => { if (dolzarb()) { setQoralamaHajm(qh.ok ? qh.hajm : new Map()); setQoralamaXato(!qh.ok); } }).catch(() => { if (dolzarb()) { setQoralamaHajm(new Map()); setQoralamaXato(true); } });
@@ -474,6 +476,8 @@ export function F2TayyorlashNative() {
     if (!akt || aktKorish) return null; // tasdiqlangan/ko'rish rejimi - muzlagan akt jami (alohida yo'l)
     return stornoBlokniSaqla(aktQatorlar, f2Yuk(qatorlar, akt.raqam ?? raqam, manba)).qatorlar;
   }, [validId, qatorlar, aktId, akt, aktKorish, aktQatorlar, raqam, manba]);
+  /** Ochilgan qoralamaning bazadagi summasi — tahrirdagi hisob bilan yonma-yon, aniq yorliq bilan. */
+  const saqlanganJami = useMemo(() => (!akt ? null : { jami: yigindi2(akt.qatorlar.map((x) => sonQ(x.certified_amount))), nomalum: akt.qatorlar.filter((x) => sonQ(x.certified_amount) == null).length }), [akt]);
   const serverJami = useF2QoralamaServerJami({ obyektId: validId ? obyektId : null, aktId, qatorlar: previewQatorlar });
   const saqlanmagan = previewQatorlar != null && f2QoralamaSaqlanmaganmi(previewQatorlar, aktId == null ? null : akt ? akt.qatorlar : null);
   /** Faqat storno bloki tahrirlangan bo'lsa ham qoralama saqlanadi (yangi plyus qatorlarsiz). */
@@ -1356,7 +1360,7 @@ export function F2TayyorlashNative() {
       {validId && !loading && !error && bolimlar.length > 0 && <>
         <F2QoralamaSarlavha raqam={aktId != null ? (akt?.raqam ?? raqam) : raqam} muhr={aktKorish ? 'locked' : aktId != null ? 'edit' : 'draft'} davr={davrNomi(oy, tilLocale())} obyekt={obyektNom} manba={manba}
           shartnoma={avto.shartnoma} ishSoni={jami.ish} qatorSoni={jami.qator}
-          jami={<F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
+          jami={<F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} saqlangan={saqlanganJami} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[clamp(12rem,16vw,16rem)_minmax(0,1fr)] xl:h-[max(30rem,calc(100dvh-8rem))] xl:grid-cols-[clamp(12rem,15vw,16rem)_minmax(0,1fr)_clamp(15rem,19vw,20rem)]">
           {bolimPaneli}
           <section className="karta flex max-h-[78vh] min-h-0 flex-col overflow-hidden xl:max-h-none" aria-label={t('F2 ishlari')}>
@@ -1391,7 +1395,8 @@ export function F2TayyorlashNative() {
             </div>
           </section>
           <div className="order-first grid min-h-0 content-start gap-3 lg:col-span-2 lg:grid-cols-2 xl:order-none xl:col-span-1 xl:grid-cols-1 xl:overflow-auto">
-            <F2TekshiruvPanel sabablar={sabablar} onSababAmal={sababAmali} bandlar={bandlar} onOtish={qatorgaOtish} amal={bandAmali} obyektId={obyektId} yangilaHref={(id) => `/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${id}`} />
+            {aosrXato && <p className="fz-note fz-note--warn" role="alert" data-testid="f2-aosr-oqilmadi">{t('АОСР holati o‘qilmadi — АОСР siz ishlar soni noma’lum.')} <button type="button" className="text-accent underline" onClick={() => void yuklash()}>{t('Qayta urinish')}</button></p>}
+<F2TekshiruvPanel sabablar={sabablar} onSababAmal={sababAmali} bandlar={bandlar} onOtish={qatorgaOtish} amal={bandAmali} obyektId={obyektId} yangilaHref={(id) => `/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${id}`} />
             {joriy?.id != null && <F2NarxSignali kompaniyaId={joriy.id} oy={oy} qatorlar={qatorlar} onOtish={qatorgaOtish} />}
             <F2KatPanel kat={katTaq} manba={jami.manba} />
             {olibList.length > 0 && <section className="fz-card p-3" data-testid="f2-olib-royxat" aria-label={t('Olib tashlangan qatorlar')}>

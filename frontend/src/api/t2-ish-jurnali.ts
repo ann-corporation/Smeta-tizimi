@@ -22,6 +22,13 @@ const matn = (x: unknown): string | null => (typeof x === 'string' && x.trim() ?
 const bo = <T,>(a: readonly T[], n: number): T[][] => { const o: T[][] = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
 const oylar = (dan: string, gacha: string): string[] => { const o: string[] = []; for (let y = +dan.slice(0, 4), m = +dan.slice(5, 7); `${y}-${String(m).padStart(2, '0')}` <= gacha.slice(0, 7); m++) { if (m > 12) { m = 1; y++; } o.push(`${y}-${String(m).padStart(2, '0')}`); if (o.length > 4) break; } return o; };
 
+/** Server bergan sabab yashirilmaydi: «o'qilmadi» yoniga qo'shiladi (nima tuzatilishi kerakligi ko'rinsin). */
+const sababli = (bosh: string, x: unknown): string => {
+  const j = x as { error?: unknown; code?: unknown } | null;
+  const s = matn(j?.error) ?? matn(j?.code);
+  return s ? `${bosh}: ${s}` : bosh;
+};
+
 async function catch_<T>(f: () => Promise<Manba<T>>, sabab: string): Promise<Manba<T>> { try { return await f(); } catch { return yoq(sabab); } }
 
 export async function faktOl(obyektId: number, dan: string, gacha: string): Promise<Manba<FaktYozuv>> {
@@ -55,12 +62,12 @@ export async function faktOl(obyektId: number, dan: string, gacha: string): Prom
 
 export async function odamOl(kompaniyaId: number, obyektId: number, dan: string, gacha: string): Promise<Manba<OdamYozuv>> {
   const x = await hrXodimlarOl(kompaniyaId);
-  if (!('xodimlar' in x) || !massiv(x.xodimlar)) return yoq('Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)');
+  if (!('xodimlar' in x) || !massiv(x.xodimlar)) return yoq(sababli('Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)', x));
   const bog = x.xodimlar.filter((e) => massiv(e.obyektlar) && e.obyektlar.some((o) => o.obyekt_id === obyektId && (!o.dan || o.dan <= gacha) && (!o.gacha || o.gacha >= dan)));
   const out: OdamYozuv[] = [];
   for (const oy of oylar(dan, gacha)) {
     const t = await hrOyOl(kompaniyaId, oy);
-    if (!('tabel' in t) || !massiv(t.tabel)) return yoq('Tabel o‘qilmadi (ruxsat yoki tarmoq)');
+    if (!('tabel' in t) || !massiv(t.tabel)) return yoq(sababli('Tabel o‘qilmadi (ruxsat yoki tarmoq)', t));
     for (const q of t.tabel) {
       const e = bog.find((y) => y.kadr_id === q.kadr_id); if (!e || !q.kunlar || typeof q.kunlar !== 'object') continue;
       for (const [kun, belgi] of Object.entries(q.kunlar)) {
@@ -114,7 +121,7 @@ async function aosrOl(kompaniyaId: number, obyektId: number): Promise<Manba<Aosr
 }
 async function labOl(kompaniyaId: number, obyektId: number): Promise<Manba<LabYozuv>> {
   const r = await sbLabProtokollarOl(kompaniyaId, obyektId);
-  if (!r.ok || !massiv(r.qatorlar)) return yoq('Laboratoriya protokollari o‘qilmadi');
+  if (!r.ok || !massiv(r.qatorlar)) return yoq(sababli('Laboratoriya protokollari o‘qilmadi', r));
   return { ok: true, qatorlar: r.qatorlar.map((a) => ({ sana: a.sana, raqam: a.raqam, tur: SINOV_TURI_NOM[a.sinov_turi] ?? a.sinov_turi, natija: SINOV_NATIJA_NOM[a.natija] ?? a.natija, konstruksiya: a.konstruksiya, id: a.id, sinovTuri: a.sinov_turi, marka: a.marka })) };
 }
 async function murojaatOl(kompaniyaId: number, obyektNom: string): Promise<Manba<MurojaatYozuv>> {

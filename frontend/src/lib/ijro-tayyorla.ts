@@ -43,7 +43,8 @@ export type YetishmaydiGuruh = {
 
 export function yetishmayotganlar(coverage: readonly AosrCoverage[], meta: readonly QatorMeta[]): YetishmaydiGuruh[] {
   const rz = razdelXaritasi(meta);
-  const kerak = coverage.filter((c) => c.yashirin && !c.akt_bor);
+  /* Material/uskuna qatori yashirin ish emas — sahifadagi «Aktsiz yashirin ish» soni bilan bir xil (35 va 36 farqi). */
+  const kerak = coverage.filter((c) => c.yashirin && !c.akt_bor && !resursmi(c));
   const ids = new Set(kerak.map((c) => c.qator_id));
   const ota = new Map(meta.map((m) => [m.id, m.ota_id] as const));
   const guruhlar = new Map<number | null, YetishmaydiGuruh>();

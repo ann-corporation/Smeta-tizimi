@@ -84,7 +84,7 @@ export function TasdiqContainer() {
               </div>
             </div>
             <div className="flex justify-end gap-2 border-t border-border bg-surface-2 px-5 py-3">
-              <button ref={bekorRef} type="button" className="fz-btn" onClick={() => yop(false)}>{t(joriy.bekorMatni ?? 'Bekor qilish')}</button>
+              <button ref={bekorRef} type="button" className="fz-btn" onClick={() => yop(false)}>{t(joriy.bekorMatni ?? (joriy.tasdiqMatni === 'Bekor qilish' || joriy.tasdiqMatni === t('Bekor qilish') ? 'Yopish' : 'Bekor qilish'))}</button>
               <button ref={asosiy} type="button" disabled={!matnYaroqli} className={`fz-btn ${joriy.xavfli ? 'fz-btn--danger' : 'fz-btn--primary'}`} onClick={() => yop(true)}>{t(joriy.tasdiqMatni ?? 'Tasdiqlash')}</button>
             </div>
           </motion.div>

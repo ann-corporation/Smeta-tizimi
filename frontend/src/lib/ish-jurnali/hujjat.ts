@@ -20,7 +20,7 @@ export const sanaRu = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-
 const b = (v?: string | null) => (v && v.trim() ? v.trim() : null);
 const u = (sarlavha: string, kenglik: number, tur: RasmiyUstun['tur'] = 'matn'): RasmiyUstun => ({ sarlavha, kenglik, tur });
 export const SARLAVHA = 'ОБЩИЙ ЖУРНАЛ РАБОТ';
-export const MUROJAAT_TUR_RU: Record<string, string> = { remark: 'Замечание', predpisaniya: 'Предписание' };
+export const MUROJAAT_TUR_RU: Record<string, string> = { remark: 'Замечание', predpisaniya: 'Предписание', mualliflik_remark: 'Замечание авторского надзора' };
 
 export function jurnalYoz(k: JurnalKirish): { bytes: Uint8Array; faylNomi: string; yetishmaydi: number } {
   const m = k.model;
