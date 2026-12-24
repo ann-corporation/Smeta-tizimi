@@ -395,6 +395,8 @@ export const onRequestPost: PagesFunction<{
         naryad_ol_v1: 'kompaniya_actor',
         /* Qurilish maydoni (20270212014100): brigada tarkibi, tabel, to'xtalish, talabnoma, imzo, kunlik hisobot (fakt.read RPC ichida). */
         maydon_ol_v1: 'kompaniya_actor',
+        /* Ish jurnallari (20270222180000): kunlik qism + maxsus jurnal yozuvlari. stable; a'zolik + fakt.read + obyekt RPC ichida. */
+        aosr_jurnal_ol_v1: 'kompaniya_actor',
         /* O'RGANISH HALQASI (20261217400000): taklif/mening tajribam/sozlama/ishqalanish (kompaniya); platforma — takliflar navbati, anonim ishqalanish, hafta. stable; ruxsat RPC ichida. */
         osuvchi_ol_v1: 'kompaniya_actor',
         osuvchi_platforma_ol_v1: 'tizim_actor',
@@ -1017,6 +1019,13 @@ export const onRequestPost: PagesFunction<{
         q.set('p_bolim', bolim);
         q.set('p_filtr', JSON.stringify(filtr));
       }
+      if (so.soro === 'aosr_jurnal_ol_v1') {
+        const s = so as { obyekt_id?: unknown; dan?: unknown; gacha?: unknown; qator_ids?: unknown };
+        const oid = Number(s.obyekt_id);
+        if (!Number.isSafeInteger(oid) || oid <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.dan)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.gacha))) return Response.json({ ok: false, error: 'obyekt_id va davr kerak' });
+        const ids = Array.isArray(s.qator_ids) ? s.qator_ids.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 500) : [];
+        q.set('p_filtr', JSON.stringify({ obyekt_id: oid, dan: s.dan, gacha: s.gacha, qator_ids: ids }));
+      }
       if (so.soro === 'maydon_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
         if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
@@ -1076,6 +1085,9 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
