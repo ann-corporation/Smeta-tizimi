@@ -8,7 +8,8 @@
 import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { kodTeng } from '../../i18n/lotin-kirill';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Camera, ClipboardList, Hammer, Mic, Minus, Plus, Users, WifiOff } from 'lucide-react';
+import { ArrowLeft, Camera, ClipboardList, Hammer, Mic, Minus, PackageSearch, Plus, Users, WifiOff } from 'lucide-react';
+import { Link, useInRouterContext } from 'react-router-dom';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { yangiOperationId } from '../../api/supabase';
@@ -236,6 +237,7 @@ export default function UstaBugun() {
   };
 
   /* ───────── Ko'rinish ───────── */
+  const marshrutda = useInRouterContext();
   const orqaga = () => { if (ekran === 'zayavka' && tanlangan) { setTanlangan(null); setHajm(0); } else if (ekran === 'zayavka') { tozala(); setRejim('ish'); setEkran('ishlar'); if (obyektId != null) void qatorlarniOl(obyektId, 'bl'); } else if (ekran === 'kirit') { tozala(); setEkran('ishlar'); } else if (ekran === 'tabel') setEkran('ishlar'); else { setEkran('bosh'); setObyektId(null); } };
   const sarlavha = ekran === 'bosh' ? t('Bugun') : ekran === 'tabel' ? t('Bugungi davomat') : obyekt?.nom ?? t('Obyekt');
 
@@ -259,6 +261,7 @@ export default function UstaBugun() {
         {obYuklanmoqda && <div className="skel h-14 rounded-[var(--radius-md)]" />}
         {!obYuklanmoqda && obyektlar.length === 0 && <p className="text-[15px] text-text-dim">{t('Sizga obyekt biriktirilmagan. Prorabingizga ayting.')}</p>}
         <GuruhliBandlar bandlar={obyektlar} obyektId={(o) => o.id} band={(o) => <Katta key={o.id} onClick={() => obyektTanla(o.id)}><Hammer />{o.nom}</Katta>} />
+        {marshrutda && <Link to="/admin/xarid" data-testid="usta-zayavkam" className="dz-btn dz-btn--keng"><PackageSearch aria-hidden="true" />{t('So‘ragan materialim qayerda?')}</Link>}
       </section>}
 
       {ekran === 'ishlar' && <section className="flex flex-col gap-3">
