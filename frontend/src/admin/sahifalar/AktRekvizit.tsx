@@ -11,6 +11,7 @@ import { t } from '../../i18n/til';
 import { pulMatni } from '../../lib/format-yagona';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useRekvizitYozadi } from './rekvizit-ruxsat';
 import { DARAJALAR, aktRekvizitYoz, rekvizitFunksiyaYoq, useAktRekvizit, type RekvizitDaraja, type RekvizitXato } from '../../api/t2-akt-rekvizit';
 
 const DARAJA_NOMI: Record<RekvizitDaraja, () => string> = { ustamasiz: () => t('Ustamasiz'), ustamali: () => t('Ustamali'), qqs_bilan: () => t('QQS bilan') };
@@ -53,7 +54,9 @@ export function AktRekvizit({ kompaniyaId, aktId }: { kompaniyaId: number | null
 
 function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null | undefined; aktId: number }) {
   const ochiq = true;
-  const yozadi = useRuxsat('financial.write');
+  const yozadi = useRekvizitYozadi();
+  /** Qog'oz jami (ИТОГО/ВСЕГО) — pul: faqat buxgalter/direktor; PTO formasida bu maydonlar yo'q va yuborilmaydi. */
+  const jamiYozadi = useRuxsat('financial.write');
   const q = useAktRekvizit(kompaniyaId, aktId, ochiq);
   const qc = useQueryClient();
   const [forma, setForma] = useState<Forma | null>(null);
@@ -84,7 +87,7 @@ function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null 
     qiymat('raqam', 'raqam_manba', f.raqam, r?.raqam, f.raqamM, r?.raqam_manba);
     qiymat('imzo_sana', 'sana_manba', f.sana, r?.imzo_sana, f.sanaM, r?.sana_manba);
     qiymat('skan_ref', 'skan_manba', f.skan, r?.skan_ref, f.skanM, r?.skan_manba);
-    for (const [v, dd, mm, kV, kD, kM, eV, eD, eM] of [
+    if (jamiYozadi) for (const [v, dd, mm, kV, kD, kM, eV, eD, eM] of [
       [f.it, f.itD, f.itM, 'qogoz_itogo', 'qogoz_itogo_daraja', 'qogoz_itogo_manba', r?.qogoz_itogo, r?.qogoz_itogo_daraja, r?.qogoz_itogo_manba],
       [f.vs, f.vsD, f.vsM, 'qogoz_vsego', 'qogoz_vsego_daraja', 'qogoz_vsego_manba', r?.qogoz_vsego, r?.qogoz_vsego_daraja, r?.qogoz_vsego_manba],
     ] as const) {
@@ -113,8 +116,8 @@ function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null 
 
   // Sana kiritilgan va manbasi yo'q -> saqlash o'chiq (manba so'raladi). Mavjud qiymat almashsa asos kerak.
   const y = forma ? yig(forma) : null;
-  const manbaYetmaydi = !!forma && ((forma.raqam.trim() && !forma.raqamM.trim()) || (forma.sana.trim() && !forma.sanaM.trim()) || (forma.it.trim() && !forma.itM.trim())
-    || (forma.vs.trim() && !forma.vsM.trim()) || (forma.skan.trim() && !forma.skanM.trim()));
+  const manbaYetmaydi = !!forma && ((forma.raqam.trim() && !forma.raqamM.trim()) || (forma.sana.trim() && !forma.sanaM.trim()) || (forma.skan.trim() && !forma.skanM.trim())
+    || (jamiYozadi && ((forma.it.trim() && !forma.itM.trim()) || (forma.vs.trim() && !forma.vsM.trim()))));
   const sababYetmaydi = !!y && y.almashdi && !forma?.sabab.trim();
 
   const Qiymat = ({ qiymat, manba }: { qiymat: string | null | undefined; manba: string | null | undefined }) => {
@@ -169,7 +172,8 @@ function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null 
               {maydon(t('Imzolangan akt raqami'), 'rk-raqam', forma.raqam, (v) => setForma({ ...forma, raqam: v }), forma.raqamM, (v) => setForma({ ...forma, raqamM: v }))}
               {maydon(t('Imzo sanasi'), 'rk-sana', forma.sana, (v) => setForma({ ...forma, sana: v }), forma.sanaM, (v) => setForma({ ...forma, sanaM: v }), 'date')}
               {forma.sana && !forma.sanaM.trim() && <p className="text-warn" role="status" data-testid="rk-sana-manba-sorov">{t('Sana qayerdan olinganini yozing (masalan: imzolangan akt qog‘ozi).')}</p>}
-              {(['it', 'vs'] as const).map((k) => (
+              {!jamiYozadi && <p className="m-0 text-text-dim" data-testid="rk-jami-kim">{t('Qog‘oz jamini buxgalter yozadi.')}</p>}
+              {jamiYozadi && (['it', 'vs'] as const).map((k) => (
                 <div key={k} className="flex flex-col gap-1">
                   {maydon(k === 'it' ? t('Qog‘oz ИТОГО') : t('Qog‘oz ВСЕГО'), 'rk-' + k, forma[k], (v) => setForma({ ...forma, [k]: v }), forma[k === 'it' ? 'itM' : 'vsM'], (v) => setForma({ ...forma, [k === 'it' ? 'itM' : 'vsM']: v }))}
                   <label className="flex flex-col gap-0.5"><span className="text-text-dim">{t('Qog‘oz jami darajasi')}</span>

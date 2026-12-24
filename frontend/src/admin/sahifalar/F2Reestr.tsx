@@ -37,6 +37,7 @@ import { F2Takrorlar } from './F2Takrorlar';
 import { AktRekvizit } from './AktRekvizit';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { AktRekvizitsiz } from './AktRekvizitsiz';
+import { useRekvizitYozadi } from './rekvizit-ruxsat';
 import { F3Boglash } from './F3Boglash';
 import { ozgarishlarOl } from '../../api/t2-ozgarish';
 import { f2ReestrOl, obyektF2Fayllari, type ReestrMalumot } from '../../api/t2-f2-reestr';
@@ -255,6 +256,7 @@ export default function F2Reestr() {
   /* Moliya ruxsati yo'q (PTO): rahbar paneli so'ralmaydi (403 edi), rekvizit va F-3 bog'lash bo'limlari ko'rsatilmaydi. */
   const moliyaOqiydi = useRuxsat('financial.read');
   const moliyaYozadi = useRuxsat('financial.write');
+  const rekvizitYozadi = useRekvizitYozadi();
   const rp = useRahbarPanel(reestr ? kompaniyaId : null, undefined, null, moliyaOqiydi);
   const f2Paket = useMemo(() => new Map((rp.data?.obyektlar ?? []).map(o => [o.obyekt_id, o.f2] as const)), [rp.data]);
   const f2Jami = rp.data?.kartalar.bajarildi.jami ?? null;
@@ -319,7 +321,7 @@ export default function F2Reestr() {
       {yuklanmoqda && !reestr && <Skelet qatorlar={6} />}
 
       {reestr && <XulosaTasma jami={reestr.jami} qatorlar={reestr.qatorlar} f2Paket={f2Paket} f2Jami={f2Jami} />}
-      {malumot && kompaniyaId != null && moliyaYozadi && <AktRekvizitsiz kompaniyaId={kompaniyaId} aktlar={malumot.aktlar.filter((a) => bosqich(a) === 'tasdiqlangan')
+      {malumot && kompaniyaId != null && rekvizitYozadi && <AktRekvizitsiz kompaniyaId={kompaniyaId} aktlar={malumot.aktlar.filter((a) => bosqich(a) === 'tasdiqlangan')
         .map((a) => ({ id: a.id, oy: a.oy, raqam: a.raqam, obyekt: malumot.obyektlar.find((o) => o.id === a.obyekt_id)?.nom ?? '—' }))} />}
       {kompaniyaId != null && moliyaYozadi && <F3Boglash kompaniyaId={kompaniyaId} obyektNom={(id) => malumot?.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
       <F2DavomRoyxat kompaniyaId={kompaniyaId} />
