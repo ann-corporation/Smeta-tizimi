@@ -24,6 +24,7 @@ import { TAKLIF_MATN } from './Takliflarim';
 import { TaklifOynasi } from './TaklifOynasi';
 import { Reyting } from './BahoSorovi';
 import { vaqtMatni } from './vaqt-matni';
+import { masofaMatni } from '../../lib/logistika/masofa';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
 const RADIUSLAR = [150, 500, 1500] as const;
@@ -31,7 +32,6 @@ const TOLOV: Readonly<Record<string, string>> = { naqd: 'Naqd', otkazma: 'Bank o
 const kun = (iso: string | null) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : null);
 /** Yangi yuk kartasi ekranda turadigan vaqt. Faqat ko'rinish muddati: tugasa yuk ro'yxatda qoladi (server navbati emas). */
 const YANGI_SONIYA = 30;
-const km = (n: number) => String(Math.round(n));
 
 export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif, tez, navbatBor = false, xaritaJoy }: {
   mashinalar: MashinaQator[]; takliflar: readonly MeningTaklifim[]; oxirgiJoy: { lat: number; lng: number } | null;
@@ -152,7 +152,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
                   <p className="m-0 min-w-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta kichik qiymat={y.narx_taklif_qqs_siz} izoh={qatiy ? '' : ` · ${t('kelishiladi')}`} /> : <span className="dz-sarlavha">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}</p>
                   <MoslikBelgi m={y.moslik} />
                 </div>
-                <YolChizigi a={y.a_nom} b={y.b_nom} aIzoh={<>{t('Yuklash joyigacha')}: {km(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={y.masofa_km != null && <>{t('Yo‘l')}: {km(y.masofa_km)} {t('km')}{vaqt ? ` (${vaqt})` : ''}</>} />
+                <YolChizigi a={y.a_nom} b={y.b_nom} aIzoh={<>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq') ?? '—'}{kelish ? ` (${kelish})` : ''}</>} bIzoh={masofaMatni(y.masofa_km, 'yol') && <>{t('Yo‘l')}: {masofaMatni(y.masofa_km, 'yol')}{vaqt ? ` (${vaqt})` : ''}</>} />
                 <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-5 text-text-dim [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:text-text-mute">
                   <span className="inline-flex items-center gap-1.5"><Package aria-hidden="true" />{toliq}</span>
                   {kunlar && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" />{kunlar}</span>}

@@ -3,6 +3,7 @@
  * Maxfiylik qoidasi: foydalanuvchiga faqat narx va sabab (masofa, og'irlik, muddat) ko'rsatiladi — stavka, koeffitsiyent, formula KO'RSATILMAYDI.
  * Narxni bu fayl HISOBLAMAYDI: mavjud lib/yuk-birjasi/narx (tavsiyaNarx) va lib/yuk-tashish/narx-p2 natijasini tanlaydi. NULL = noma'lum (0 emas).
  */
+import { masofaSon } from '../logistika/masofa';
 import type { NarxNatija, Shoshilinch } from '../yuk-birjasi/narx';
 import type { NarxP2Natija } from './narx-p2';
 import type { Nuqta } from './geo';
@@ -23,7 +24,7 @@ export type SababKirish = { km: number | null; kmTaxminiy?: boolean; tonna: numb
 /** Narx sababi — o'zbekcha bo'laklar (har biri t() kaliti + qiymat). Formula yo'q: faqat nimaga bog'liqligi. */
 export function narxSabablari(k: SababKirish): Array<{ kalit: string; n?: string }> {
   const r: Array<{ kalit: string; n?: string }> = [];
-  if (k.km != null) r.push({ kalit: k.kmTaxminiy ? '{n} km (to‘g‘ri chiziq bo‘yicha)' : '{n} km yo‘l', n: String(k.km) });
+  if (k.km != null) r.push({ kalit: k.kmTaxminiy ? '{n} km (to‘g‘ri chiziq bo‘yicha)' : '{n} km yo‘l', n: masofaSon(k.km)?.birlik === 'km' ? masofaSon(k.km)!.son : String(k.km) });
   if (k.tonna != null) r.push({ kalit: '{n} t yuk', n: String(k.tonna) });
   if (k.sinfNom) r.push({ kalit: k.sinfNom }); // sinf nomi o'zi lug'at kaliti (shipper.ts MASHINA_SINF)
   if (k.shoshilinch === 'bugun') r.push({ kalit: 'bugun yuklash' });

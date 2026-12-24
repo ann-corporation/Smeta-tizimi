@@ -4,8 +4,11 @@
  * Faqat O'zbekiston ichki yo'nalishlari (egasi qarori 2026-11-04): koordinata O'zbekiston ramkasidan tashqarida bo'lsa — rad.
  */
 import { osrmAdapter, taxminiyMarshrut, togriNuqta, type MarshrutManba, type Nuqta } from '../../src/lib/transport/geo';
+import { saqlanadiganManba, valhallaYol } from './saqlanadigan-masofa';
 
-export type MarshrutJavob = { km: number; daqiqa: number; manba: MarshrutManba; kesh: boolean };
+export type MarshrutJavob = { km: number; daqiqa: number; manba: MarshrutManba; kesh: boolean; /** Haqiqiy yo'l chizig'i (faqat manba 'yol'). */ iz?: Array<[number, number]> };
+/** Ekranga yetarli zichlik: ko'pi bilan ~300 nuqta, oxirgisi saqlanadi. */
+const siyrakla = (g: Array<[number, number]>) => { const q = Math.ceil(g.length / 300); return q <= 1 ? g : g.filter((_, i) => i % q === 0 || i === g.length - 1); };
 export const OSRM_SUKUT = 'https://router.project-osrm.org';
 /** O'zbekiston chegaraviy ramkasi (taxminiy to'rtburchak; aniq chegara tekshiruvi emas). */
 export const UZ_RAMKA = { latMin: 37.0, latMax: 45.7, lngMin: 55.9, lngMax: 73.2 } as const;
@@ -22,21 +25,24 @@ export type MarshrutXato = 'NUQTA_NOTOGRI' | 'UZ_TASHQARI';
 
 export async function marshrutHisobla(
   a: Partial<Nuqta> | null | undefined, b: Partial<Nuqta> | null | undefined,
-  o: { baza?: string; fetchFn?: typeof fetch; hozir?: number; vaqtMs?: number } = {},
+  o: { baza?: string; saqlanadigan?: string; valhalla?: string; fetchFn?: typeof fetch; hozir?: number; vaqtMs?: number } = {},
 ): Promise<{ ok: true; natija: MarshrutJavob } | { ok: false; code: MarshrutXato }> {
   if (!togriNuqta(a) || !togriNuqta(b)) return { ok: false, code: 'NUQTA_NOTOGRI' };
   if (!uzichida(a) || !uzichida(b)) return { ok: false, code: 'UZ_TASHQARI' };
   const hozir = o.hozir ?? Date.now();
-  const kalit = keshKalit(a, b);
+  const manba = saqlanadiganManba(o);
+  const kalit = `${manba.tur}|${manba.url}|${keshKalit(a, b)}`;
   const bor = kesh.get(kalit);
   if (bor && hozir - bor.t < KESH_MUDDAT_MS) return { ok: true, natija: { ...bor.v, kesh: true } };
   let yol: Omit<MarshrutJavob, 'kesh'> | null = null;
-  try {
+  /* ROUTING_URL=yoq — tashqi marshrut serveri umuman chaqirilmaydi (ochiq OSRM demo sharti, docs/XARITA_PROVAYDER.md). */
+  if (manba.tur !== 'yoq') try {
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), o.vaqtMs ?? 6000);
     try {
-      const r = await osrmAdapter(o.baza || OSRM_SUKUT, o.fetchFn ?? fetch)([a, b], ctrl.signal);
-      if (r) yol = { km: r.km, daqiqa: r.daqiqa, manba: r.manba };
+      const r = manba.tur === 'valhalla' ? await valhallaYol(manba.url, [a, b], o.fetchFn ?? fetch, ctrl.signal)
+        : await osrmAdapter(manba.url || OSRM_SUKUT, o.fetchFn ?? fetch)([a, b], ctrl.signal);
+      if (r) yol = { km: r.km, daqiqa: r.daqiqa, manba: r.manba, ...(r.geometriya && r.geometriya.length >= 2 ? { iz: siyrakla(r.geometriya) } : {}) };
     } finally { clearTimeout(to); }
   } catch { /* taxminiyga o'tamiz */ }
   if (!yol) {

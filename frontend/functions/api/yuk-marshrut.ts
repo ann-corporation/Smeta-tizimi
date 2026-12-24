@@ -6,7 +6,7 @@
 import { tekshir } from '../_shared/auth';
 import { marshrutHisobla } from '../_shared/yuk-marshrut';
 
-type Env = { SESSIYA_KALIT: string; ROUTING_URL?: string };
+type Env = { SESSIYA_KALIT: string; ROUTING_URL?: string; MARSHRUT_SAQLANADIGAN?: string; VALHALLA_URL?: string };
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: NO_STORE });
 
@@ -27,7 +27,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   let b: { a?: { lat?: unknown; lng?: unknown }; b?: { lat?: unknown; lng?: unknown } } = {};
   try { b = await ctx.request.json(); } catch { return json({ ok: false, code: 'BODY_INVALID', error: 'So‘rov noto‘g‘ri.' }, 400); }
   const nuqta = (p?: { lat?: unknown; lng?: unknown }) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? { lat: p.lat, lng: p.lng } : null);
-  const r = await marshrutHisobla(nuqta(b.a), nuqta(b.b), { baza: ctx.env.ROUTING_URL });
+  const r = await marshrutHisobla(nuqta(b.a), nuqta(b.b), { baza: ctx.env.ROUTING_URL, saqlanadigan: ctx.env.MARSHRUT_SAQLANADIGAN, valhalla: ctx.env.VALHALLA_URL });
   if (!r.ok) return json({ ok: false, code: r.code, error: r.code === 'UZ_TASHQARI' ? 'Faqat O‘zbekiston ichidagi yo‘nalishlar.' : 'Koordinata noto‘g‘ri.' }, 400);
   return json({ ok: true, ...r.natija });
 };

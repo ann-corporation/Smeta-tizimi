@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, MapPin, Maximize2, Phone } from 'lucide-react';
 import { Avatar, NarxKatta, SkeletKartalar, XaritaVaraq, YolChizigi } from '../../umumiy/ui/Yuza';
+import { GEO_PROVAYDER } from '../../lib/yuk-tashish/geo';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { xaritaQamrov } from '../../lib/logistika/xarita';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -215,7 +216,16 @@ function ReysXarita({ bron }: { bron: MenikiBron }) {
     ...(bron.b_lat != null && bron.b_lng != null ? [{ id: 'b', lat: bron.b_lat, lng: bron.b_lng, yorliq: bron.b_nom ?? t('joy noma’lum'), rang: 'b' as const }] : []),
   ];
   const q = xaritaQamrov(belgilar, 340, 230);
-  return <TileMap markaz={q.markaz} zoom={q.zoom} belgilar={belgilar} taxminiy iz={belgilar.map((b) => [b.lat, b.lng])} yorliq={t('Yo‘nalish xaritasi')} balandlik={300} />;
+  const [yol, setYol] = useState<{ k: string; iz?: Array<[number, number]> }>();
+  const k = belgilar.map((b) => `${b.lat},${b.lng}`).join(';');
+  useEffect(() => {
+    if (belgilar.length !== 2) return;
+    let tirik = true;
+    void GEO_PROVAYDER.marshrut(belgilar[0], belgilar[1]).then((r) => { if (tirik) setYol({ k, iz: r?.iz }); });
+    return () => { tirik = false; };
+  }, [k]); // eslint-disable-line react-hooks/exhaustive-deps -- k ikkala nuqtani ifodalaydi
+  const iz = yol?.k === k ? yol.iz : undefined;
+  return <TileMap markaz={q.markaz} zoom={q.zoom} belgilar={belgilar} taxminiy={!iz} iz={iz ?? belgilar.map((b) => [b.lat, b.lng])} yorliq={t('Yo‘nalish xaritasi')} balandlik={300} />;
 }
 
 function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }) {
