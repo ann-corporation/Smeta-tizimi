@@ -80,6 +80,50 @@ export async function readXlsxCellEvidence(bytes: Uint8Array, wantedSheet: strin
   return { sheetNames: metadata.SheetNames, sheet: { name, cells } };
 }
 
+/** Faylni faqat KO'RSATISH uchun (hujjat ko'ruvchi): matn ko'rinishi, ustun eni, birlashma — hisob-kitobga ishlatilmaydi. */
+export type XlsxViewSheet = {
+  name: string; hidden: boolean;
+  /** Faqat to'ldirilgan kataklar (0 dan). */
+  cells: Array<{ r: number; c: number; text: string; numeric: boolean }>;
+  merges: Array<{ r1: number; c1: number; r2: number; c2: number }>;
+  cols: Array<{ hidden: boolean; px?: number } | undefined>;
+  rows: Array<{ hidden: boolean; px?: number } | undefined>;
+  /** Avtofiltr sarlavhasi turgan qator (1 dan); yo'q bo'lsa 0. */
+  filterRow: number;
+  /** Chegaradan tashqarida kataklar qoldi. */
+  truncated: boolean;
+};
+export async function readXlsxView(input: Uint8Array | string, o: { maxRows: number; maxCols: number; delimiter?: string }): Promise<XlsxViewSheet[]> {
+  const XLSX = await import('xlsx');
+  const common = { cellStyles: true, cellNF: true, cellText: true, sheetRows: o.maxRows + 1 } as const;
+  const wb = typeof input === 'string'
+    ? XLSX.read(input, { ...common, type: 'string', raw: true, ...(o.delimiter ? { FS: o.delimiter } : {}) })
+    : XLSX.read(input, { ...common, type: 'array' });
+  return wb.SheetNames.map((name, i) => {
+    const ws = wb.Sheets[name];
+    const cells: XlsxViewSheet['cells'] = [];
+    let truncated = false;
+    // Faqat haqiqatda to'ldirilgan kataklar ko'riladi: ba'zi fayllarning «diapazoni» million qatorgacha cho'zilgan.
+    for (const address of Object.keys(ws)) {
+      if (address[0] === '!') continue;
+      const { r, c } = XLSX.utils.decode_cell(address);
+      const k = ws[address] as import('xlsx').CellObject;
+      if (k.t === 'z' || k.v === undefined || k.v === '') continue;
+      if (r >= o.maxRows || c >= o.maxCols) { truncated = true; continue; }
+      cells.push({ r, c, text: k.w ?? (k.v instanceof Date ? k.v.toLocaleDateString('ru-RU') : String(k.v)), numeric: k.t === 'n' });
+    }
+    const filter = (ws['!autofilter'] as { ref?: string } | undefined)?.ref;
+    return {
+      name, hidden: !!wb.Workbook?.Sheets?.[i]?.Hidden, cells, truncated,
+      merges: (ws['!merges'] ?? []).map((m) => ({ r1: m.s.r, c1: m.s.c, r2: m.e.r, c2: m.e.c })),
+      // Fayldagi en (belgi) Excel'dagi 7px shrift bo'yicha: kutubxona wpx'i 6px bilan hisoblab, raqamlarni qirqib qo'yadi.
+      cols: Array.from((ws['!cols'] ?? []) as Array<import('xlsx').ColInfo | undefined>, (u) => u && { hidden: !!u.hidden, px: u.width ? u.width * 7 : u.wpx ?? (u.wch ? u.wch * 7 + 5 : undefined) }),
+      rows: Array.from((ws['!rows'] ?? []) as Array<import('xlsx').RowInfo | undefined>, (u) => u && { hidden: !!u.hidden, px: u.hpx ?? (u.hpt ? u.hpt * 4 / 3 : undefined) }),
+      filterRow: filter ? XLSX.utils.decode_range(filter).s.r + 1 : 0,
+    };
+  });
+}
+
 /** OLE2/CFBF magic bytes -- every legacy binary `.xls` (Excel 97-2003, BIFF8)
  *  file starts with exactly this signature, regardless of extension. Real
  *  `.xlsx` is a ZIP and never starts with this. */

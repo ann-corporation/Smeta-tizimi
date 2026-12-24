@@ -3,7 +3,7 @@
  * Son formati, birlashgan kataklar, ustun eni va qator balandligi mavjud `xlsx` kutubxonasi bergan darajada.
  * Yashirin qator/ustunlar (texnik ustunlar) ko'rsatilmaydi.
  */
-import * as XLSX from 'xlsx';
+import { readXlsxView, type XlsxViewSheet } from '../../lib/f2-import-parse/xlsxReader';
 import { strFromU8, unzipSync } from 'fflate';
 
 export const MAX_QATOR = 100_000;
@@ -44,79 +44,64 @@ function qotirilganlar(bayt: Uint8Array): number[] {
   } catch { return []; }
 }
 
-function varaqModel(nom: string, ws: XLSX.WorkSheet, qotgan: number): JadvalVaraq {
-  const ustunMeta = (ws['!cols'] ?? []) as Array<XLSX.ColInfo | undefined>;
-  const qatorMeta = (ws['!rows'] ?? []) as Array<XLSX.RowInfo | undefined>;
-  const merges = ws['!merges'] ?? [];
-  // Faqat haqiqatda to'ldirilgan kataklar ko'riladi: ba'zi fayllarning «diapazoni» million qatorgacha cho'zilgan.
-  const kataklar = new Map<number, Array<[number, XLSX.CellObject]>>();
-  let oxirgiQ = -1, oxirgiU = -1, kesilgan = false;
-  for (const manzil of Object.keys(ws)) {
-    if (manzil[0] === '!') continue;
-    const { r, c } = XLSX.utils.decode_cell(manzil);
-    const k = ws[manzil] as XLSX.CellObject;
-    if (k.t === 'z' || k.v === undefined || k.v === '') continue;
-    if (r >= MAX_QATOR || c >= MAX_USTUN) { kesilgan = true; continue; }
-    let q = kataklar.get(r); if (!q) kataklar.set(r, q = []);
-    q.push([c, k]);
-    if (r > oxirgiQ) oxirgiQ = r;
-    if (c > oxirgiU) oxirgiU = c;
+function varaqModel(v: XlsxViewSheet, qotgan: number): JadvalVaraq {
+  const kataklar = new Map<number, XlsxViewSheet['cells']>();
+  let oxirgiQ = -1, oxirgiU = -1;
+  for (const k of v.cells) {
+    let q = kataklar.get(k.r); if (!q) kataklar.set(k.r, q = []);
+    q.push(k);
+    if (k.r > oxirgiQ) oxirgiQ = k.r;
+    if (k.c > oxirgiU) oxirgiU = k.c;
   }
-  for (const m of merges) {
-    if (!kataklar.has(m.s.r)) continue;
-    oxirgiQ = Math.max(oxirgiQ, Math.min(m.e.r, m.s.r + 200)); oxirgiU = Math.max(oxirgiU, Math.min(m.e.c, MAX_USTUN - 1));
+  for (const m of v.merges) {
+    if (!kataklar.has(m.r1)) continue;
+    oxirgiQ = Math.max(oxirgiQ, Math.min(m.r2, m.r1 + 200)); oxirgiU = Math.max(oxirgiU, Math.min(m.c2, MAX_USTUN - 1));
   }
 
   const ustunJoy: number[] = []; const ustunlar: number[] = [];
   for (let c = 0; c <= oxirgiU; c++) {
-    const u = ustunMeta[c];
+    const u = v.cols[c];
     if (u?.hidden) { ustunJoy.push(-1); continue; }
     ustunJoy.push(ustunlar.length);
-    // Fayldagi en (belgi) Excel'dagi 7px shrift bo'yicha: kutubxona wpx'i 6px bilan hisoblab, raqamlarni qirqib qo'yadi.
-    ustunlar.push(Math.round(Math.min(600, Math.max(24, u?.width ? u.width * 7 : u?.wpx ?? (u?.wch ?? 10) * 7 + 5))));
+    ustunlar.push(Math.round(Math.min(600, Math.max(24, u?.px ?? 75))));
   }
   const qatorJoy: number[] = []; const qatorlar: JadvalQator[] = []; const balandlik: number[] = [];
   for (let r = 0; r <= oxirgiQ; r++) {
-    const meta = qatorMeta[r];
+    const meta = v.rows[r];
     if (meta?.hidden) { qatorJoy.push(-1); continue; }
     qatorJoy.push(qatorlar.length);
     const q: JadvalQator = { n: r + 1, m: {} };
-    for (const [c, k] of kataklar.get(r) ?? []) {
-      const j = ustunJoy[c]; if (j < 0) continue;
-      q.m[j] = k.w ?? (k.v instanceof Date ? k.v.toLocaleDateString('ru-RU') : String(k.v));
-      if (k.t === 'n') (q.s ??= []).push(j);
+    for (const k of kataklar.get(r) ?? []) {
+      const j = ustunJoy[k.c]; if (j < 0) continue;
+      q.m[j] = k.text;
+      if (k.numeric) (q.s ??= []).push(j);
     }
     qatorlar.push(q);
-    balandlik.push(Math.round(Math.min(400, Math.max(18, meta?.hpx ?? (meta?.hpt ? meta.hpt * 4 / 3 : QATOR_BALAND)))));
+    balandlik.push(Math.round(Math.min(400, Math.max(18, meta?.px ?? QATOR_BALAND))));
   }
 
   const birlashmalar: Birlashma[] = [];
-  for (const m of merges) {
+  for (const m of v.merges) {
     const rs: number[] = [], cs: number[] = [];
-    for (let r = m.s.r; r <= Math.min(m.e.r, oxirgiQ); r++) if (qatorJoy[r] >= 0) rs.push(qatorJoy[r]);
-    for (let c = m.s.c; c <= Math.min(m.e.c, oxirgiU); c++) if (ustunJoy[c] >= 0) cs.push(ustunJoy[c]);
+    for (let r = m.r1; r <= Math.min(m.r2, oxirgiQ); r++) if (qatorJoy[r] >= 0) rs.push(qatorJoy[r]);
+    for (let c = m.c1; c <= Math.min(m.c2, oxirgiU); c++) if (ustunJoy[c] >= 0) cs.push(ustunJoy[c]);
     if (!rs.length || !cs.length || (rs.length === 1 && cs.length === 1)) continue;
     birlashmalar.push({ r: rs[0], c: cs[0], rs: rs.length, cs: cs.length });
   }
 
   // Qotirilgan qator faylda belgilanmagan bo'lsa — avtofiltr sarlavhasi.
-  let ustki = qotgan;
-  const af = (ws['!autofilter'] as { ref?: string } | undefined)?.ref;
-  if (!ustki && af) ustki = XLSX.utils.decode_range(af).s.r + 1;
+  const ustki = qotgan || v.filterRow;
   let muzlatilgan = 0;
   for (let r = 0; r < ustki && r < qatorJoy.length; r++) if (qatorJoy[r] >= 0) muzlatilgan = qatorJoy[r] + 1;
-  return { nom, ustunlar, qatorlar, balandlik, birlashmalar, muzlatilgan, kesilgan };
+  return { nom: v.name, ustunlar, qatorlar, balandlik, birlashmalar, muzlatilgan, kesilgan: v.truncated };
 }
 
-export function jadvalModel(bayt: Uint8Array, mime = ''): JadvalVaraq[] {
+export async function jadvalModel(bayt: Uint8Array, mime = ''): Promise<JadvalVaraq[]> {
   const matnli = mime === 'text/csv' || mime === 'text/tab-separated-values';
-  const umumiy = { cellStyles: true, cellNF: true, cellText: true, sheetRows: MAX_QATOR + 1 } as const;
-  const wb = matnli
-    ? XLSX.read(matnDekod(bayt).replace(/^\uFEFF/, ''), { ...umumiy, type: 'string', raw: true, ...(mime === 'text/tab-separated-values' ? { FS: '\t' } : {}) })
-    : XLSX.read(bayt, { ...umumiy, type: 'array' });
+  const varaqlar = await readXlsxView(
+    matnli ? matnDekod(bayt).replace(/^\uFEFF/, '') : bayt,
+    { maxRows: MAX_QATOR, maxCols: MAX_USTUN, ...(mime === 'text/tab-separated-values' ? { delimiter: '\t' } : {}) },
+  );
   const q = matnli ? [] : qotirilganlar(bayt);
-  const yashirin = wb.Workbook?.Sheets ?? [];
-  return wb.SheetNames
-    .map((nom, i) => (yashirin[i]?.Hidden ? null : varaqModel(nom, wb.Sheets[nom], q[i] ?? 0)))
-    .filter((x): x is JadvalVaraq => !!x);
+  return varaqlar.map((v, i) => (v.hidden ? null : varaqModel(v, q[i] ?? 0))).filter((x): x is JadvalVaraq => !!x);
 }

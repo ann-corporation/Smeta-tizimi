@@ -38,25 +38,25 @@ const kitob = (ws: XLSX.WorkSheet, tur: XLSX.BookType = 'xlsx') => {
 };
 
 describe('jadval modeli', () => {
-  it('birlashma, son formati, saqlangan formula qiymati, ustun eni va yashirin ustun', () => {
+  it('birlashma, son formati, saqlangan formula qiymati, ustun eni va yashirin ustun', async () => {
     const ws = XLSX.utils.aoa_to_sheet([['Sarlavha', null, null, null], ['Nomi', 'maxfiy', 'Hajm', 'Jami'], ['Sinov ishi', 'x', 1234.5, 0]]);
     ws.C3.z = '#,##0.00';
     ws.D3 = { t: 'n', v: 2469, f: 'C3*2', z: '0' };
     ws['!merges'] = [XLSX.utils.decode_range('A1:D1')];
     ws['!cols'] = [{ wpx: 200 }, { hidden: true }, { wpx: 80 }, { wpx: 90 }];
-    const [v] = jadvalModel(kitob(ws));
+    const [v] = await jadvalModel(kitob(ws));
     expect(v.ustunlar).toHaveLength(3);
     expect(v.ustunlar[0]).toBeGreaterThan(150);
     expect(v.birlashmalar).toEqual([{ r: 0, c: 0, rs: 1, cs: 3 }]);
     expect(v.qatorlar[2].m).toEqual({ 0: 'Sinov ishi', 1: '1,234.50', 2: '2469' });
     expect(v.qatorlar[2].s).toEqual([1, 2]);
   });
-  it('avtofiltr sarlavhasi qotib turadi', () => {
+  it('avtofiltr sarlavhasi qotib turadi', async () => {
     const ws = XLSX.utils.aoa_to_sheet([['Titul'], ['Nomi', 'Soni'], ['a', 1]]);
     ws['!autofilter'] = { ref: 'A2:B3' };
-    expect(jadvalModel(kitob(ws))[0].muzlatilgan).toBe(2);
+    expect((await jadvalModel(kitob(ws)))[0].muzlatilgan).toBe(2);
   });
-  it('freeze panes XML dan o‘qiladi', () => {
+  it('freeze panes XML dan o‘qiladi', async () => {
     const x = zipSync({
       '[Content_Types].xml': strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
       '_rels/.rels': strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
@@ -64,15 +64,15 @@ describe('jadval modeli', () => {
       'xl/_rels/workbook.xml.rels': strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
       'xl/worksheets/sheet1.xml': strToU8('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><sheetData><row r="1"><c r="A1" t="str"><v>Nomi</v></c></row><row r="2"><c r="A2"><v>1</v></c></row></sheetData></worksheet>'),
     });
-    expect(jadvalModel(x)[0].muzlatilgan).toBe(1);
+    expect((await jadvalModel(x))[0].muzlatilgan).toBe(1);
   });
-  it('CSV: kirill (windows-1251) va qiymatlar o‘zgarmaydi', () => {
+  it('CSV: kirill (windows-1251) va qiymatlar o‘zgarmaydi', async () => {
     const b = new Uint8Array([0xc8, 0xec, 0xff, 0x3b, 0x30, 0x30, 0x31, 0x32, 0x0a]); // «Имя;0012»
-    expect(jadvalModel(b, 'text/csv')[0].qatorlar[0].m).toEqual({ 0: 'Имя', 1: '0012' });
+    expect((await jadvalModel(b, 'text/csv'))[0].qatorlar[0].m).toEqual({ 0: 'Имя', 1: '0012' });
   });
-  it('20 000 qatorli varaq: hammasi modelda, oynaga faqat bir necha o‘ntasi tushadi', () => {
+  it('20 000 qatorli varaq: hammasi modelda, oynaga faqat bir necha o‘ntasi tushadi', async () => {
     const ws = XLSX.utils.aoa_to_sheet(Array.from({ length: 20_000 }, (_, i) => [i + 1, `ish ${i + 1}`]));
-    const [v] = jadvalModel(kitob(ws));
+    const [v] = await jadvalModel(kitob(ws));
     expect(v.qatorlar).toHaveLength(20_000);
     expect(v.kesilgan).toBe(false);
     const y = joylar(v.balandlik);
