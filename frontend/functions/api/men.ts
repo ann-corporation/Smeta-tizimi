@@ -12,6 +12,7 @@ import { tekshir } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { sessiyaJavob } from '../_shared/sessiya-javob';
 import { callRpc, meBirUchish, stirBelgilari } from '../_shared/men-oqish';
+import { menToraytir } from '../_shared/azolik-doira';
 
 type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string };
 const HDR = { 'Cache-Control': 'private, no-cache', Vary: 'Cookie' };
@@ -50,9 +51,10 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const [men, tizim, modullar, tanlov, balans] = await Promise.all([
     bo(async () => {
       const { r, j } = await meBirUchish(env, actor);
-      return r.ok && j?.ok === true ? await stirBelgilari(env, j) : null;
+      return r.ok && j?.ok === true ? await stirBelgilari(env, menToraytir(j, sess!)) : null;
     }),
     bo(async () => {
+      if (sess!.toraytirilgan) return { ruxsat: false, superadmin: false };
       const { r, j } = await callRpc(env, 't2_tizim_xaritasi_ruxsat_tekshir_v1', { p_actor_id: actor });
       return r.ok && j && j.ok !== false ? { ruxsat: j.ruxsat === true, superadmin: j.superadmin === true } : null;
     }),

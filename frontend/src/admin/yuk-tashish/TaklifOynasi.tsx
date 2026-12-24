@@ -9,6 +9,7 @@ import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { t } from '../../i18n/til';
 import { taxminiyDaqiqa } from '../../lib/yuk-tashish/yuk-topish';
 import { vaqtMatni } from './vaqt-matni';
+import { masofaMatni } from '../../lib/logistika/masofa';
 import { NarxKatta, TaymerHalqa, YolChizigi } from '../../umumiy/ui/Yuza';
 import TileMap from '../../components/yuk/TileMap';
 
@@ -44,7 +45,7 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
             <p className="m-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta qiymat={y.narx_taklif_qqs_siz} izoh={narxKerak ? ` · ${t('kelishiladi')}` : ''} /> : <span className="dz-katta block">{t('Narxni siz aytasiz')}</span>}</p>{belgi}</div>
           <TaymerHalqa qoldi={qoldi} jami={jami} yorliq={t('{n} s', { n: qoldi })} />
         </div>
-        <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={y.joydan_km != null && <>{t('Yuklash joyigacha')}: {Math.round(y.joydan_km)} {t('km')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={y.masofa_km != null && <>{t('Yo‘l')}: {Math.round(y.masofa_km)} {t('km')}{yol ? ` (${yol})` : ''}</>} />
+        <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={masofaMatni(y.joydan_km, 'chiziq') && <>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={masofaMatni(y.masofa_km, 'yol') && <>{t('Yo‘l')}: {masofaMatni(y.masofa_km, 'yol')}{yol ? ` (${yol})` : ''}</>} />
         <p className="dz-matn font-medium">{y.nom}{y.tonna != null ? ` · ${String(y.tonna).replace('.', ',')} ${t('t')}` : ''}{y.hajm_m3 != null ? ` · ${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : ''}</p>
         {ega}
         {izoh && <p className="dz-izoh">{izoh}</p>}

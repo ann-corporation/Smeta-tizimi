@@ -6,6 +6,7 @@ import { webGate } from '../_shared/mobil-bilet';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
+import { azolikDarvoza } from '../_shared/azolik-doira';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -103,6 +104,9 @@ export const onRequest: PagesFunction<Env> = async ctx => {
   const veb = await vebSeansTekshir(ctx.request, ctx.env).catch(() => 'ok' as const);
   if (veb === 'bekor') return yaroqsizSessiyaJavob();
   if (veb === 'xato') return fail('AUTHORITY_UNAVAILABLE', 503);
+  /* Ilova / bot / Mini App sessiyasi (`doira: 'azolik'`): superadmin begona kompaniya raqami bilan ham faqat o'z a'zoliklarida. */
+  const doira = await azolikDarvoza(ctx.request, ctx.env);
+  if (doira) return doira;
   const res = await inner(ctx);
   // «Hujjat doim tayyor»: javob qaytgach fonda navbatdan bitta hujjat (functions/_shared/hujjat-fon.ts). Javobga ta'sir qilmaydi.
   fondaYangila(ctx as never, new URL(ctx.request.url).pathname.split('/').filter(Boolean).at(-1) || '', res.status);

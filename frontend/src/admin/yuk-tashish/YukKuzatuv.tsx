@@ -10,6 +10,8 @@ import { YT_XATO, ytEgaKuzat, ytYakun, type EgaKuzat } from '../../api/t2-yuk-ta
 import { etaDaqiqa, etaRejasi, holatChizigi, joyKorinish, soatToshkent, type Nishon } from '../../lib/yuk-tashish/kuzatuv';
 import { GEO_PROVAYDER } from '../../lib/yuk-tashish/geo';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
+import YolPaneli from '../../components/logistika/YolPaneli';
+import { useGoogleXarita } from '../../lib/xarita/google';
 import ReysYakun from './ReysYakun';
 import { HolatQatori } from './HolatQatori';
 import { BahoSorovi, Reyting, useBaho } from './BahoSorovi';
@@ -39,6 +41,11 @@ function EtaQator({ d, a, b }: { d: EgaKuzat; a: Nishon | null; b: Nishon | null
 export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat; yukId: number; a?: Nishon | null; b?: Nishon | null }) {
   const ch = holatChizigi(d);
   const joy = joyKorinish(d);
+  const google = useGoogleXarita() === 'tayyor';
+  const reja = etaRejasi(d, a, b);
+  const [yangi, setYangi] = useState(0);
+  const [yolIz, setYolIz] = useState<Array<[number, number]>>();
+  const [muqobil, setMuqobil] = useState<Array<Array<[number, number]>>>();
   const belgi: XaritaBelgi[] = joy.tur === 'yangi' ? [{ id: 'm', lat: joy.lat, lng: joy.lng, yorliq: t('Mashina'), rang: 'mashina' }] : [];
   return (
     <section className="dz-karta grid gap-4" aria-label={t('Buyurtma holati')}>
@@ -61,10 +68,13 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
         </div>
       )}
       {!d.bron && d.yuk_holat !== 'bekor' && <p className="dz-izoh">{t('Haydovchi hali qabul qilmadi. Yaqin atrofdagi onlayn haydovchilarga xabar yuborildi.')}</p>}
-      <EtaQator d={d} a={a} b={b} />
+      {/* Google yo'li ko'rsatilayotganda ikkinchi (boshqa manbali) vaqt chiqmaydi. So'rov qadam o'zgarganda yoki tugma bosilganda (xarajat). */}
+      {google && reja.tur === 'hisobla' ? (
+          <YolPaneli nuqtalar={[reja.dan, reja.ga]} kalit={`kuzat:${d.bron?.id}:${d.bron?.qadam}:${yangi}`} onYangila={() => setYangi((x) => x + 1)} onIz={(i, m) => { setYolIz(i); setMuqobil(m); }} />
+      ) : <EtaQator d={d} a={a} b={b} />}
       {joy.tur === 'yangi' && (
         <>
-          <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} iz={(d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
+          <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} muqobil={muqobil} iz={yolIz ?? (d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
           <span className="dz-izoh">{t('Oxirgi ma‘lum joy')} · {soatToshkent(joy.vaqt)} · {joy.daqiqa === 0 ? t('hozirgina') : t('{n} daqiqa oldin', { n: joy.daqiqa })}</span>
         </>
       )}

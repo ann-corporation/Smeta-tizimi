@@ -40,9 +40,11 @@ export type Sess = {
    *  BARCHA kompaniya uchun bir xil bo'lib qolardi. Endi har yozuv o'z
    *  ROLINI olib yuradi. */
   kompaniyalar?: { kompaniya_id: number; rol: string }[];
-  /** 'azolik' — faqat a'zo kompaniyalar (Telegram bot, telegram-amal.ts): platforma superadmini ham oddiy a'zo hisoblanadi.
+  /** 'azolik' — faqat a'zo kompaniyalar (Telegram bot, Mini App, native ilovalar va ularning WebView'i): platforma superadmini ham oddiy a'zo hisoblanadi.
    *  Faqat TORAYTIRADI (roleAuthority qo'llaydi), shuning uchun cookie ichida kelishi xavfsiz. */
   doira?: 'azolik';
+  /** Faqat server xotirasida (doiraQolla): bazada superadmin, lekin shu sessiyada oddiy a'zoga toraytirildi. */
+  toraytirilgan?: true;
 };
 
 async function importKey(secret: string) {

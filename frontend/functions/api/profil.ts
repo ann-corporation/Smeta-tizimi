@@ -94,13 +94,13 @@ function rpcXato(j: Rpc | null): Response {
   return json({ ok: false, code: 'SERVER_XATO' }, 500);
 }
 
-type Identifikator = Pick<Sess, 'rol' | 'email' | 'foydalanuvchi_id' | 'kompaniyalar'>;
+type Identifikator = Pick<Sess, 'rol' | 'email' | 'foydalanuvchi_id' | 'kompaniyalar' | 'doira'>;
 /** Shu qurilma uchun yangi cookie. iat bekor qilish vaqtidan kamida 1 s KEYIN bo'ladi (soat siljishida ham o'zi chiqib ketmasin). */
 async function yangiCookie(env: Env, s: Identifikator, bekorISO?: unknown): Promise<string | null> {
   const bekor = typeof bekorISO === 'string' ? Date.parse(bekorISO) : NaN;
   const hozir = Math.max(Date.now(), Number.isFinite(bekor) ? bekor + 1000 : 0);
   try {
-    const t = await imzola({ rol: s.rol, email: s.email, foydalanuvchi_id: s.foydalanuvchi_id, kompaniyalar: s.kompaniyalar }, env.SESSIYA_KALIT, hozir);
+    const t = await imzola({ rol: s.rol, email: s.email, foydalanuvchi_id: s.foydalanuvchi_id, kompaniyalar: s.kompaniyalar, doira: s.doira }, env.SESSIYA_KALIT, hozir);
     return `sess=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSIYA_MUDDAT_MS / 1000)}`;
   } catch { return null; }
 }

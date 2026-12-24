@@ -29,7 +29,7 @@ function doiraQolla(s: Sess, azolik: readonly AzoKompaniya[]): Sess {
   const kompaniyalar = azolik.filter((a) => ochiq.has(a.kompaniya_id))
     .map((a) => ({ kompaniya_id: a.kompaniya_id, rol: a.rol === 'superadmin' ? 'boss' : a.rol }));
   const faqat = <T>(m: Record<number, T> | undefined) => m && Object.fromEntries(kompaniyalar.filter((k) => k.kompaniya_id in m).map((k) => [k.kompaniya_id, m[k.kompaniya_id]]));
-  return { ...s, rol: (kompaniyalar[0]?.rol as Sess['rol']) ?? 'rahbar', kompaniyalar, permissionsByCompany: faqat(s.permissionsByCompany),
+  return { ...s, toraytirilgan: true, rol: (kompaniyalar[0]?.rol as Sess['rol']) ?? 'rahbar', kompaniyalar, permissionsByCompany: faqat(s.permissionsByCompany),
     explicitDenialsByCompany: faqat(s.explicitDenialsByCompany), modullarOffByCompany: faqat(s.modullarOffByCompany) };
 }
 /** Foydalanuvchining a'zo kompaniyalari (nomi bilan) — shu isolate keshidan; kesh yo'q/eskirgan bo'lsa null. */

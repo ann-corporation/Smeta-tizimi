@@ -46,7 +46,7 @@ export const onRequestPost: PagesFunction<Env> = async ctx => {
   catch (err) { return desktopFail(err instanceof Error && err.message === 'BODY_TOO_LARGE' ? 413 : 400, 'BODY_INVALID'); }
   try {
     const target = new URL('/api/yuk-dalil', incoming.origin);
-    const cookie = await imzola({ rol: sess.rol, foydalanuvchi_id: sess.foydalanuvchi_id }, ctx.env.SESSIYA_KALIT, sess.exp - SESSIYA_MUDDAT_MS);
+    const cookie = await imzola({ rol: sess.rol, foydalanuvchi_id: sess.foydalanuvchi_id, doira: sess.doira }, ctx.env.SESSIYA_KALIT, sess.exp - SESSIYA_MUDDAT_MS);
     const headers = new Headers({ Cookie: 'sess=' + cookie, Origin: target.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': contentType });
     const request = new Request(target.href, { method: 'POST', headers, body: bytes });
     const data = {};

@@ -86,7 +86,8 @@ export async function desktopSessiya(request: Request, env: DesktopEnv): Promise
     const device = r as unknown as VerifiedDevice;
     devices.set(request, device);
     // Neutral role. Never restores roles/permissions from a stored cookie or caller JSON.
-    return { rol: 'rahbar', foydalanuvchi_id: device.foydalanuvchi_id, exp: device.sessiya_exp, jti: device.device_id };
+    // Egasi 2026-12-24: ilovada superadmin ham faqat a'zo kompaniyalari (azolik-doira.ts); platforma ko'rinishi brauzerdagi pultda.
+    return { rol: 'rahbar', doira: 'azolik', foydalanuvchi_id: device.foydalanuvchi_id, exp: device.sessiya_exp, jti: device.device_id };
   } catch { return null; }
 }
 
