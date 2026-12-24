@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { aosrKorikOl, f2TekshiruvOl, type AosrKorik, type F2Muammo, type F2Tekshiruv } from '../../api/t2-nazorat';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { t } from '../../i18n/til';
 
 const NATIJA_NOM: Record<string, string> = { mos: 'mos', mos_emas: 'mos emas', kutilmoqda: 'kutilmoqda' };
@@ -35,7 +36,7 @@ export function AosrDalillari({ kompaniyaId, taqdimId }: { kompaniyaId: number; 
               <span className="text-text-dim">{kun(p.sana)} · {p.sinov_turi ?? '—'} · {[p.konstruksiya, p.marka].filter(Boolean).join(' ') || '—'}</span>
               <span className={p.natija === 'mos_emas' ? 'fz-chip fz-chip--danger' : 'fz-chip'}>{t(NATIJA_NOM[p.natija ?? ''] ?? '—')}</span>
               {p.document_id != null
-                ? <a className="ml-auto text-accent underline" href={hujjatYuklabOlishUrl(p.document_id)} target="_blank" rel="noreferrer">{p.fayl || t('Faylni ochish')}</a>
+                ? <KorishHavola className="ml-auto text-accent underline" url={hujjatYuklabOlishUrl(p.document_id)} nom={p.fayl} kalit={`doc:${p.document_id}`} target="_blank" rel="noreferrer">{p.fayl || t('Faylni ochish')}</KorishHavola>
                 : <span className="ml-auto text-text-mute">{t('fayl yuklanmagan')}</span>}
             </li>))}</ul>}
       </div>
@@ -44,9 +45,9 @@ export function AosrDalillari({ kompaniyaId, taqdimId }: { kompaniyaId: number; 
         {d.fotolar.length === 0
           ? <p className="fz-note mt-1">{t('Aktga foto biriktirilmagan')}</p>
           : <div className="mt-1 flex flex-wrap gap-2">{d.fotolar.map((f) => (
-            <a key={f.document_id} href={hujjatYuklabOlishUrl(f.document_id) + '&korish=1'} target="_blank" rel="noreferrer">
+            <KorishHavola key={f.document_id} url={hujjatYuklabOlishUrl(f.document_id) + '&korish=1'} kalit={`doc:${f.document_id}`} target="_blank" rel="noreferrer">
               <img src={hujjatYuklabOlishUrl(f.document_id)} alt={t('Foto')} className="h-20 w-20 rounded-md border border-border object-cover" loading="lazy" />
-            </a>))}</div>}
+            </KorishHavola>))}</div>}
       </div>
       {d.ishlar.length > 0 && (
         <div>

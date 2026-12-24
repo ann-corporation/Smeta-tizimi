@@ -8,6 +8,7 @@ import { toast } from '../umumiy/ui/Toast';
 import { matnSora } from '../umumiy/ui/Tasdiq';
 import { t, tilLocale } from '../i18n/til';
 import { hmHajm } from '../api/t2-hujjat-maydoni';
+import { KorishTugma } from '../umumiy/koruvchi/useKoruvchi';
 import {
   hmTaqdimNishon, hmTaqdimOlUrl, hmTaqdimQaytar, hmTaqdimRoyxat, hmTaqdimTafsilot, hmTaqdimYarat,
   type HmAloqa, type HmTaqdim, type HmTaqdimTafsilot,
@@ -93,6 +94,7 @@ export function TaqdimPanel({ kompaniyaId, yonalish }: { kompaniyaId: number; yo
             <p className="mt-1 text-[11px] text-text-mute">{t('O‘zgarmas nusxa: faqat ko‘rish va yuklab olish.')}</p>
             <ul className="mt-2 space-y-1">{tanlangan.fayllar.map((f) => (
               <li key={f.id} className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate">{f.yol ? `${f.yol}/` : ''}{f.nom} <span className="text-text-mute">v{f.raqam} · {hmHajm(f.bayt)}</span></span>
+                <KorishTugma url={hmTaqdimOlUrl(tanlangan.id, f.id)} nom={f.nom} bayt={f.bayt} className="fz-btn" />
                 <a className="fz-btn" href={hmTaqdimOlUrl(tanlangan.id, f.id)} aria-label={t('Yuklab olish')}><Download size={13} /></a></li>))}
               {!tanlangan.fayllar.length && <li className="text-text-mute">{t('Taqdim qaytarib olingan yoki aloqa yopilgan: fayllar ko‘rinmaydi.')}</li>}</ul>
             {tanlangan.qaytarish_mumkin && <button type="button" className="fz-btn mt-3" onClick={() => void qaytar()}><Undo2 size={13} /> {t('Qaytarib olish')}</button>}

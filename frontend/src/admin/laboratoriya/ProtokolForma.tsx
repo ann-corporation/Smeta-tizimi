@@ -9,6 +9,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { Kiritma } from '../../umumiy/ui/Sahifa';
 import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
 import { hujjatYukla, hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { natijaYubor, sorovTafsilotOl, type SorovTafsilot } from '../../api/t2-lab-sorov';
 import { maydonXatosi, maydonYuki, natijaMaslahati } from '../../lib/laboratoriya/sinov-maslahat';
 import { t } from '../../i18n/til';
@@ -95,7 +96,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
           {s.xulosa && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1 text-xs">{s.xulosa}</p>}
           {s.predpisaniya_id != null && <p className="text-xs text-danger">{t('Predpisaniya ochilgan — «Murojaatlar» sahifasida; tuzatgach qayta sinov so‘rang.')}</p>}
           <ul>{d.hujjatlar.map((h) => (
-            <li key={h.document_id} className="text-xs"><a className="text-accent underline" href={hujjatYuklabOlishUrl(h.document_id)}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</a></li>))}</ul>
+            <li key={h.document_id} className="text-xs"><KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(h.document_id)} nom={h.fayl} kalit={`doc:${h.document_id}`}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</KorishHavola></li>))}</ul>
         </div>
       )}
       {s.men_laboratoriyaman && yopiq && (
@@ -132,7 +133,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
           <div className="space-y-1">
             <div className="text-xs font-semibold">{t('Protokol fayli (PDF / skan)')}{s.fayl_document_id ? '' : ' *'}</div>
             <ul>{d.hujjatlar.map((h) => (
-              <li key={h.document_id} className="text-xs"><a className="text-accent underline" href={hujjatYuklabOlishUrl(h.document_id)}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</a></li>))}</ul>
+              <li key={h.document_id} className="text-xs"><KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(h.document_id)} nom={h.fayl} kalit={`doc:${h.document_id}`}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</KorishHavola></li>))}</ul>
             <input type="file" multiple accept=".pdf,image/*" className="block text-xs" aria-label={t('Protokol fayli')} onChange={(e) => setFayllar(Array.from(e.target.files ?? []))} /><DiskdanTanlashTugma kopmi accept=".pdf,image/*" onFayllar={(f) => setFayllar(f)} />
           </div>
           <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{s.natija === 'kutilmoqda' ? t('Protokolni yuborish') : t('Protokolni yangilash')}</button>

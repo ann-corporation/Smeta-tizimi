@@ -1,0 +1,80 @@
+/* Yagona fayl ko'ruvchi (docs/DIZAYN.md: ramka o'rniga sath, tokenlar; yorug'/tun tema o'zgaruvchilari). */
+.kv-oyna { position: fixed; inset: 0; z-index: 85; background: var(--bg); color: var(--text); display: flex; outline: none; }
+.kv-panel { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; background: var(--bg); }
+.kv-bosh-qator { display: flex; align-items: center; gap: 4px; padding: max(8px, env(safe-area-inset-top)) 8px 8px; background: var(--surface); box-shadow: var(--shadow-pop); position: relative; z-index: 3; }
+.kv-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 6px; }
+.kv-nom b { font-size: 15px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv-nom span, .kv-izoh { font-size: 12px; line-height: 16px; color: var(--text-mute); white-space: nowrap; }
+.kv-tana { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.kv-asbob { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; padding: 6px 8px; }
+.kv-guruh { display: flex; align-items: center; gap: 4px; }
+.kv-tugma { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+.kv-tugma:hover:not(:disabled) { background: var(--surface-3); }
+.kv-tugma:disabled { opacity: .35; cursor: default; }
+.kv-tugma:focus-visible, .kv-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.kv-tugma--faol { background: var(--surface-3); }
+.kv-tugma--matn { min-width: 56px; font-size: 13px; }
+.kv-son { width: 52px; height: 32px; border: 0; border-radius: 8px; background: var(--surface-2); color: var(--text); text-align: center; font-size: 13px; }
+.kv-qidiruv { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); color: var(--text-mute); }
+.kv-qidiruv input { width: 170px; max-width: 45vw; border: 0; outline: none; background: transparent; color: var(--text); font-size: 13px; }
+
+.kv-maydon { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; outline: none; }
+.kv-holat { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; font-size: 14px; color: var(--text-mute); text-align: center; }
+.kv-bosh { flex: 1; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--text-mute); }
+.kv-bosh p { max-width: 420px; margin: 0; font-size: 15px; color: var(--text); }
+.kv-ogoh { margin: 0; padding: 8px 16px; font-size: 13px; color: var(--text); background: var(--surface-2); text-align: center; }
+
+/* PDF */
+.kv-maydon--pdf { background: var(--surface-3); cursor: grab; }
+.kv-varaqlar { position: relative; margin: 0 auto; box-sizing: content-box; padding: 12px 12px 0; }
+.kv-sahifa { position: absolute; left: 50%; transform: translateX(-50%); margin-top: 12px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+.kv-sahifa canvas { display: block; }
+.kv-sahifa__xato { position: absolute; inset: 40% 0 auto; text-align: center; color: #b91c1c; }
+.kv-matn { position: absolute; inset: 0; overflow: hidden; line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none; forced-color-adjust: none;
+  --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.kv-matn :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
+.kv-matn > :not(.markedContent), .kv-matn .markedContent span:not(.markedContent) { --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.kv-matn .markedContent { display: contents; }
+.kv-matn ::selection { background: rgb(13 148 136 / .3); }
+
+/* Rasm */
+.kv-maydon--rasm { overflow: hidden; touch-action: none; background: var(--surface-3); cursor: grab; }
+.kv-maydon--rasm img { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: 50% 50%; user-select: none; }
+
+/* Jadval */
+.kv-maydon--jadval { background: var(--surface); cursor: grab; }
+.kv-tor { position: relative; }
+.kv-qotgan { position: sticky; top: 0; z-index: 2; background: var(--surface-2); box-shadow: 0 2px 6px rgb(0 0 0 / .14); }
+.kv-qotgan .kv-katak { background: var(--surface-2); font-weight: 600; }
+.kv-katak { position: absolute; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; padding: 1px 6px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); line-height: 1.25; }
+.kv-katak > span { overflow: hidden; max-height: 100%; white-space: pre-wrap; overflow-wrap: break-word; width: 100%; cursor: text; }
+.kv-katak--son { font-variant-numeric: tabular-nums; }
+.kv-katak--son > span { text-align: right; white-space: nowrap; text-overflow: ellipsis; }
+.kv-katak--topildi { background: color-mix(in srgb, var(--accent) 28%, var(--surface)) !important; box-shadow: inset 0 0 0 2px var(--accent); }
+.kv-tablar { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -1px 6px rgb(0 0 0 / .08); position: relative; z-index: 2; }
+.kv-tab { flex: none; border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13px; background: transparent; color: var(--text-dim); cursor: pointer; white-space: nowrap; }
+.kv-tab[aria-selected='true'] { background: var(--surface-3); color: var(--text); font-weight: 600; }
+
+/* Word — qog'oz mavzudan qat'i nazar oq */
+.kv-maydon--word { background: var(--surface-3); padding: 12px; }
+.kv-word { box-sizing: border-box; width: 100%; margin: 0 auto; padding: var(--kv-ust) var(--kv-ong) 72px var(--kv-chap); min-height: 60vh; background: #fff; color: #111; box-shadow: 0 2px 10px rgb(0 0 0 / .18);
+  font-family: 'Times New Roman', Liberation Serif, serif; font-size: 11pt; line-height: 1.35; overflow-wrap: break-word; }
+.kv-word p, .kv-word h1, .kv-word h2, .kv-word h3, .kv-word h4, .kv-word h5, .kv-word h6 { margin: 0 0 6px; white-space: pre-wrap; tab-size: 8; color: inherit; font-family: inherit; }
+.kv-word h1 { font-size: 16pt; } .kv-word h2 { font-size: 14pt; } .kv-word h3, .kv-word h4, .kv-word h5, .kv-word h6 { font-size: 12pt; }
+.kv-word__belgi { display: inline-block; min-width: 2em; text-indent: 0; padding-right: 4px; }
+.kv-word__jadval { overflow-x: auto; margin: 0 0 8px; }
+.kv-word table { border-collapse: collapse; max-width: 100%; }
+.kv-word td { border: 1px solid #777; padding: 3px 6px; vertical-align: top; }
+.kv-word td p { margin: 0; text-indent: 0; }
+.kv-word__sahifa { border: 0; border-top: 1px dashed #bbb; margin: 24px 0; }
+.kv-word__yoq { color: #777; font-size: 9pt; }
+.kv-word img { vertical-align: bottom; height: auto; }
+
+@media (max-width: 640px) {
+  .kv-maydon--word { padding: 0; }
+  .kv-word { padding: 20px 16px 48px; }
+  .kv-asbob { gap: 4px 8px; }
+  .kv-tugma { min-width: 40px; height: 40px; }
+  .kv-bosh-qator { gap: 0; }
+}

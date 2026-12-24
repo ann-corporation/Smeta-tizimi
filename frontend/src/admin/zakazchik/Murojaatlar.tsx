@@ -13,6 +13,7 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { murojaatDalilYukla } from './murojaat-dalil';
 import {
   aloqalarOl, murojaatBekor, murojaatHujjat, murojaatJavob, murojaatQarori, murojaatTafsilotOl, murojaatTurlariOl, murojaatYarat, murojaatlarOl, zakazchikObyektlarOl,
@@ -162,7 +163,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila }: { kompaniyaId: number; i
       <div>
         <div className="text-xs font-semibold">{t('Dalil fayllari')} ({d.hujjatlar.length})</div>
         <ul className="mt-1 space-y-0.5">{d.hujjatlar.map((h) => (
-          <li key={h.document_id} className="text-xs"><a className="text-accent underline" href={hujjatYuklabOlishUrl(h.document_id)}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</a>
+          <li key={h.document_id} className="text-xs"><KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(h.document_id)} nom={h.fayl} kalit={`doc:${h.document_id}`}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</KorishHavola>
             <span className="text-text-dim"> · {h.kompaniya_nom} · {t('raund')} {h.raund}</span></li>))}</ul>
       </div>
 

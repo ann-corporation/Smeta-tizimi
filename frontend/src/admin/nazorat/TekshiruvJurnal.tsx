@@ -11,6 +11,7 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { tekshiruvTafsilotOl, tekshiruvlarOl, type TekshiruvQisqa, type TekshiruvTafsilot } from '../../api/t2-nazorat';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { kunlikJurnalXlsx } from '../../lib/nazorat/tekshiruv';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
@@ -32,7 +33,7 @@ function Tafsilot({ kompaniyaId, id }: { kompaniyaId: number; id: number }) {
     <div className="space-y-2 bg-bg-soft p-3 text-[13px]" data-testid="tekshiruv-tafsilot">
       {bad.length === 0 ? <p className="text-text-dim">{t('Kamchilik topilmagan.')}</p> : <ul className="space-y-1">{bad.map((x) => <li key={x.kod}><b>{x.nom}</b>{x.izoh ? ` — ${x.izoh}` : ''}</li>)}</ul>}
       {d.fotolar.length > 0 && <div className="flex flex-wrap gap-2">{d.fotolar.map((f) => (
-        <a key={f.document_id} href={hujjatYuklabOlishUrl(f.document_id) + '&korish=1'} target="_blank" rel="noreferrer"><img src={hujjatYuklabOlishUrl(f.document_id)} alt={t('Foto')} className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" /></a>))}</div>}
+        <KorishHavola key={f.document_id} url={hujjatYuklabOlishUrl(f.document_id) + '&korish=1'} kalit={`doc:${f.document_id}`} target="_blank" rel="noreferrer"><img src={hujjatYuklabOlishUrl(f.document_id)} alt={t('Foto')} className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" /></KorishHavola>))}</div>}
       {d.predpisaniyalar.length > 0 && (
         <ul className="text-xs">{d.predpisaniyalar.map((p) => (
           <li key={p.id}><Link className="text-accent underline" to={`/admin/murojaatlar?id=${p.id}`}>{p.sarlavha}</Link>

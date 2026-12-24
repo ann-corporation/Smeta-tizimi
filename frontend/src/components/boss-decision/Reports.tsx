@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import type { BossDashboard } from '../../api/t2-boss';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 import {readDocuments} from './documents';
 import { completePortfolio, objectUrl, trustedExecutive } from './model';
 import { managementWorkbook, readObjectEvidence, type ReportScope } from './report';
@@ -70,7 +71,7 @@ export default function Reports({data,initialObjectId,initialProjectId}:{data:Bo
     {docs.isError && <p role="alert" className="text-danger">{t('Hujjatlar ro‘yxati yuklanmadi.')}<button className="ml-2 underline" onClick={()=>void docs.refetch()}>{t('Qayta urinish')}</button></p>}
     {!docs.isError&&docs.data && <><p className="text-xs text-text-dim">{t('Ko‘rsatilgan / jami')}: {documents.length} / {documentTotal}</p>
       {docs.hasNextPage&&<button type="button" disabled={docs.isFetchingNextPage} className="rounded-xl border border-border px-4 py-2 text-sm disabled:opacity-40" onClick={()=>void docs.fetchNextPage()}>{t('Yana hujjatlarni ko‘rsatish')}</button>}
-      <ul className="divide-y divide-border max-h-72 overflow-auto">{documents.map(d=><li key={d.id} className="py-2 flex items-center justify-between gap-4 text-sm"><span className="min-w-0 break-words">{d.filename}<span className="text-text-dim text-xs ml-2">{t('Versiya')}: {d.revision}</span></span>{d.canonicalStatus==='READY'&&Number.isSafeInteger(Number(d.id))&&Number(d.id)>0?<a className="shrink-0 underline" href={hujjatYuklabOlishUrl(Number(d.id))} download>{t('Yuklab olish')}</a>:<span className="text-warn">{t('Hali tayyor emas')}</span>}</li>)}</ul>
+      <ul className="divide-y divide-border max-h-72 overflow-auto">{documents.map(d=><li key={d.id} className="py-2 flex items-center justify-between gap-4 text-sm"><span className="min-w-0 break-words">{d.filename}<span className="text-text-dim text-xs ml-2">{t('Versiya')}: {d.revision}</span></span>{d.canonicalStatus==='READY'&&Number.isSafeInteger(Number(d.id))&&Number(d.id)>0?<span className="flex shrink-0 items-center gap-3"><KorishTugma url={hujjatYuklabOlishUrl(Number(d.id))} nom={d.filename} kalit={`doc:${d.id}`} /><a className="underline" href={hujjatYuklabOlishUrl(Number(d.id))} download>{t('Yuklab olish')}</a></span>:<span className="text-warn">{t('Hali tayyor emas')}</span>}</li>)}</ul>
       {documents.length===0 && <p className="text-sm text-text-dim">{t('Bu kesimda saqlangan hujjat yo‘q. Obyektni tanlab, mavjud hujjat generatorini ochishingiz mumkin.')}</p>}</>}
   </section>;
 }

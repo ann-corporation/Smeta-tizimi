@@ -9,17 +9,18 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, FileArchive, FileText, Folder, FolderPlus, Lock, Search, Settings, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Download, Eye, FileArchive, FileText, Folder, FolderPlus, Lock, Search, Settings, Trash2, Upload } from 'lucide-react';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { toast } from '../umumiy/ui/Toast';
 import { matnSora, tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaKerak } from '../umumiy/kontekst/KompaniyaKerak';
-import { HujjatKorinish } from '../umumiy/hujjat/HujjatKorinish';
+import { useKoruvchi } from '../umumiy/koruvchi/useKoruvchi';
+import type { KoruvFayl } from '../umumiy/koruvchi/turlar';
 import { downloadBlob } from '../lib/construction-document-control/export/download-helper';
 import { t, tilLocale } from '../i18n/til';
 import {
-  hmAbadiy, hmBaytlar, hmBosh, hmFaoliyat, hmFaylAmal, hmHajm, hmKvotaHolat, hmOlUrl, hmPapka, hmQidir, hmRegistryJoy, hmRoyxat, hmUlashilgan, hmYukla,
+  hmAbadiy, hmBosh, hmFaoliyat, hmFaylAmal, hmHajm, hmKvotaHolat, hmOlUrl, hmPapka, hmQidir, hmRegistryJoy, hmRoyxat, hmUlashilgan, hmYukla,
   type HmFayl, type HmRoyxat, type HmUlashilgan, type HmFaoliyat, type Kvota,
 } from '../api/t2-hujjat-maydoni';
 import { FaylYon } from './FaylYon';
@@ -46,6 +47,9 @@ const XATO_MATN: Record<string, string> = {
   PAPKA_TOPILMADI: 'Papka topilmadi. Sahifani yangilang.', FAYL_TOPILMADI: 'Fayl topilmadi.',
 };
 const xatoMatni = (x: { code: string; xato?: string }) => t(XATO_MATN[x.code] ?? x.xato ?? 'Amal bajarilmadi.');
+type Korinadigan = { id: number; nom: string; mime?: string | null; bayt?: number | null; versiya?: number | null; yangilandi?: string; tizim_hujjat?: boolean };
+/** Ko'ruvchiga beriladigan shakl: manzil - mavjud yuklab olish endpointi; kalit - fayl versiyasi (versiyasi noma'lum bo'lsa kesh yo'q). */
+const koruvFayl = (f: Korinadigan): KoruvFayl => ({ url: hmOlUrl(f.id), nom: f.nom, mime: f.mime, bayt: f.bayt, tizim: f.tizim_hujjat, kalit: f.yangilandi ? `hm:${f.id}:${f.versiya ?? ''}:${f.yangilandi}` : null });
 
 function KvotaBar({ k, kompaniya }: { k: Kvota; kompaniya: boolean }) {
   const holat = hmKvotaHolat(k);
@@ -114,8 +118,7 @@ export default function HujjatMaydoni() {
   const [jarayon, setJarayon] = useState<string | null>(null);
   const [ulashilgan, setUlashilgan] = useState<HmUlashilgan[]>([]);
   const [faoliyat, setFaoliyat] = useState<HmFaoliyat[]>([]);
-  const [korinish, setKorinish] = useState<{ bytes: Uint8Array; nom: string } | null>(null);
-  const [rasm, setRasm] = useState<{ url: string; nom: string; pdf: boolean } | null>(null);
+  const koruvchi = useKoruvchi();
   const [hujjatXato, setHujjatXato] = useState<string | null>(null);
   const fayl = useRef<HTMLInputElement>(null);
   /** Eski `?document_id=` havolasi: shu fayl joylashgan papkani ochib, faylni tanlaydi. */
@@ -206,13 +209,8 @@ export default function HujjatMaydoni() {
     const r = await hmQidir(q.trim(), joy === 'kompaniya' ? kompId : null);
     if (r.ok) setNatija(r.royxat);
   };
-  const korish = async (f: { id: number; nom: string; mime?: string }) => {
-    const b = await hmBaytlar(f.id);
-    if (!b) { toast(t('Faylni ochib bo‘lmadi'), 'danger'); return; }
-    if (/\.xlsx?$/i.test(f.nom)) setKorinish({ bytes: b.bayt, nom: f.nom });
-    else if (/^(application\/pdf|image\/(png|jpe?g|gif|webp))$/.test(b.mime)) setRasm({ url: URL.createObjectURL(new Blob([b.bayt as BlobPart], { type: b.mime })), nom: f.nom, pdf: b.mime === 'application/pdf' });
-    else window.location.assign(hmOlUrl(f.id));
-  };
+  /** «Ko‘rish»: yagona ko‘ruvchi; oldingi/keyingi — ochilgan ro‘yxatning o‘zi bo‘yicha. */
+  const korish = (f: Korinadigan, royxat: Korinadigan[] = [f]) => koruvchi.och(royxat.map(koruvFayl), Math.max(0, royxat.findIndex((x) => x.id === f.id)));
   const savatga = async (f: HmFayl) => { const r = await hmFaylAmal(f.id, 'savat'); if (!r.ok) toast(xatoMatni(r), 'danger'); else { setTanlangan(null); await yangila(); } };
   const papkaOchir = async (id: number) => { const r = await hmPapka(joy === 'kompaniya' ? kompId : null, 'ochir', { papkaId: id }); if (!r.ok) toast(xatoMatni(r), 'danger'); else await yangila(); };
   const { bog, menyu: kontekst } = useKontekstMenyu();
@@ -223,7 +221,7 @@ export default function HujjatMaydoni() {
     ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Papkani o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: t('«{nom}» papkasi o‘chirilsinmi?', { nom: p.nom }), bos: () => void papkaOchir(p.id) }] : []),
   ];
   const faylBandlari = (f: HmFayl) => [
-    { nom: t('Ko‘rish'), belgi: <Eye size={16} />, bos: () => void korish(f) },
+    { nom: t('Ko‘rish'), belgi: <Eye size={16} />, bos: () => korish(f, data?.fayllar) },
     { nom: t('Tafsilotlar'), belgi: <FileText size={16} />, bos: () => setTanlangan(f) },
     nusxaBandi(t('Nomni nusxalash'), f.nom),
     { nom: t('Yuklab olish'), belgi: <Download size={16} />, bos: () => window.location.assign(hmOlUrl(f.id)) },
@@ -317,7 +315,7 @@ export default function HujjatMaydoni() {
             </div>
             {natija && (
               <div className="mb-2 rounded border border-border p-2 text-[13px]" aria-label={t('Qidiruv natijasi')}>
-                {natija.length ? natija.map((n) => <button key={n.id} type="button" className="block w-full py-0.5 text-left hover:underline" onClick={() => void korish(n)}><span className="block truncate">{n.nom}{n.mos === 'matn' && <span className="fz-stamp ml-2">{t('matn ichida')}</span>}</span>{n.parcha && <span className="block truncate text-[11px] text-text-mute">{n.parcha}</span>}</button>) : <span className="text-text-mute">{t('Hech narsa topilmadi')}</span>}
+                {natija.length ? natija.map((n) => <button key={n.id} type="button" className="block w-full py-0.5 text-left hover:underline" onClick={() => korish(n, natija)}><span className="block truncate">{n.nom}{n.mos === 'matn' && <span className="fz-stamp ml-2">{t('matn ichida')}</span>}</span>{n.parcha && <span className="block truncate text-[11px] text-text-mute">{n.parcha}</span>}</button>) : <span className="text-text-mute">{t('Hech narsa topilmadi')}</span>}
               </div>
             )}
             {jarayon && <p className="mb-2 text-[12px] text-text-mute" role="status">{jarayon}</p>}
@@ -338,13 +336,13 @@ export default function HujjatMaydoni() {
                     ))}
                     {data.fayllar.map((f) => (
                       <tr key={f.id} className={tanlangan?.id === f.id ? 'bg-accent/10' : ''} {...bog(() => faylBandlari(f), { nom: f.nom })}
-                        onDoubleClick={(e) => { if (!(e.target as Element).closest('a, .fz-btn')) void korish(f); }}>
+                        onDoubleClick={(e) => { if (!(e.target as Element).closest('a, .fz-btn')) korish(f, data.fayllar); }}>
                         <td><button type="button" className="flex items-center gap-2 text-left hover:underline" onClick={() => setTanlangan(f)}>
                           <FileText size={15} /> <span className="truncate">{f.nom}</span>{f.tizim_hujjat && <span className="fz-stamp">{t('tizim')}</span>}{f.qulf_ism && <span title={t('Qulflagan: {kim}', { kim: f.qulf_ism })}><Lock size={12} className="text-text-mute" /></span>}{f.izohlar > 0 && <span className="text-[11px] text-text-mute">({f.izohlar})</span>}</button></td>
                         <td className="fz-c-num">{hmHajm(f.bayt)}</td><td>v{f.versiya ?? 1}</td>
                         <td className="text-[12px] text-text-mute">{new Date(f.yangilandi).toLocaleDateString(tilLocale())}</td>
                         <td className="whitespace-nowrap text-right">
-                          <button type="button" className="fz-btn" aria-label={t('Ko‘rish')} onClick={() => void korish(f)}><Eye size={13} /></button>{' '}
+                          <button type="button" className="fz-btn" aria-label={t('Ko‘rish')} onClick={() => korish(f, data.fayllar)}><Eye size={13} /></button>{' '}
                           <a className="fz-btn" aria-label={t('Yuklab olish')} href={hmOlUrl(f.id)}><Download size={13} /></a>{' '}
                           {yozaOladi && <button type="button" className="fz-btn" aria-label={t('Savatga')} onClick={() => void savatga(f)}><Trash2 size={13} /></button>}
                         </td>
@@ -366,7 +364,7 @@ export default function HujjatMaydoni() {
             {savatKomp && <SavatJadval r={savatKomp} kompaniyaId={kompId} sarlavha={t('Kompaniya savati')} yangila={yangila} />}
           </div>
         )}
-        {diskKorinishi && joy === 'ulashilgan' && <UlashilganBolim kompId={kompId} royxat={ulashilgan} yuklanmoqda={yuk} onKorish={(f) => void korish(f)} />}
+        {diskKorinishi && joy === 'ulashilgan' && <UlashilganBolim kompId={kompId} royxat={ulashilgan} yuklanmoqda={yuk} onKorish={(f) => korish(f, ulashilgan.filter((u) => u.turi === 'fayl'))} />}
         {diskKorinishi && !kompId && kompaniyaJoyi && <KompaniyaKerak nima="Kompaniya diski" />}
 
         {korinishTur === 'faoliyat' && (
@@ -380,13 +378,7 @@ export default function HujjatMaydoni() {
         {yuk && (data || joy === 'ulashilgan' || !diskKorinishi) && <p className="mt-2 text-[12px] text-text-mute" role="status">{t('Yuklanmoqda…')}</p>}
       </div>
 
-      {korinish && <HujjatKorinish bytes={korinish.bytes} faylNomi={korinish.nom} onClose={() => setKorinish(null)} />}
-      {rasm && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-4" role="dialog" aria-label={rasm.nom}>
-          <div className="mb-2 flex items-center justify-between text-white"><span className="truncate">{rasm.nom}</span><button type="button" aria-label={t('Yopish')} onClick={() => { URL.revokeObjectURL(rasm.url); setRasm(null); }}><X size={18} /></button></div>
-          {rasm.pdf ? <iframe title={rasm.nom} src={rasm.url} className="min-h-0 flex-1 rounded bg-white" /> : <img src={rasm.url} alt={rasm.nom} className="min-h-0 flex-1 object-contain" />}
-        </div>
-      )}
+      {koruvchi.oyna}
     </Sahifa>
   );
 }

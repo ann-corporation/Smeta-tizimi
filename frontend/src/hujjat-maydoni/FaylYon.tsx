@@ -12,6 +12,7 @@ import {
   type HmFaoliyat, type HmFayl, type HmIzoh, type HmYuklaFn, type HmOdam, type HmPapka, type HmUlash, type HmVersiya,
 } from '../api/t2-hujjat-maydoni';
 import { TaqdimDialog } from './TaqdimPanel';
+import { KorishTugma } from '../umumiy/koruvchi/useKoruvchi';
 import { tizimdaOchishYoli } from '../lib/disk-manba-yol';
 
 type Tab = 'versiya' | 'izoh' | 'ulashish' | 'faoliyat';
@@ -95,6 +96,7 @@ export function FaylYon(p: {
 
       {tab === 'versiya' && <ul className="mt-2 space-y-1.5">{versiyalar.map((v) => (
         <li key={v.raqam} className="flex items-center gap-2"><span className="w-8 font-semibold">v{v.raqam}</span><span className="min-w-0 flex-1 truncate text-text-dim">{v.kim ?? '—'} · {new Date(v.yaratildi).toLocaleDateString(tilLocale())} · {hmHajm(v.bayt)}</span>
+          <KorishTugma url={hmOlUrl(fayl.id, v.raqam)} nom={fayl.nom} mime={v.mime} bayt={v.bayt} kalit={`hm:${fayl.id}:v${v.raqam}:${v.yaratildi}`} className="fz-btn" />
           <a className="fz-btn" href={hmOlUrl(fayl.id, v.raqam)}>{t('Yuklab olish')}</a>
           {yozaOladi && (v.joriy ? <span className="fz-stamp fz-stamp--ok">{t('joriy')}</span> : <button type="button" className="fz-btn" onClick={() => void amal('versiya_qaytar', { raqam: v.raqam })}>{t('Qaytarish')}</button>)}</li>))}</ul>}
 

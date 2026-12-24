@@ -12,6 +12,7 @@ import { t } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { toast } from '../../umumiy/ui/Toast';
 import { hujjatRoyxatOl, hujjatYuklabOlishUrl, hujjatOl } from '../../api/t2-hujjat-canonical';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 import { hujjatImzolariOl, hujjatniImzola, xatoMatni, type ImzoKorinish } from '../../api/t2-imzo';
 import { Karta,  Nota, INPUT_SINF, INPUT_STIL, Skelet } from '../../components/akkaunt/AkkauntUi';
 import { ImzoQatorlari, Lbl, faylSaqla } from '../../components/imzo/ImzoUi';
@@ -82,6 +83,7 @@ function HujjatQatori({ d, kompaniyaId, userId, tomon, imzoKomp }: { d: { id: st
         <div className="flex flex-wrap gap-2">
           <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void imzola()}><PenLine size={14} aria-hidden="true" /> {band ? t('Imzolanmoqda…') : t('Imzolash')}</button>
           <button type="button" className="fz-btn" onClick={() => setOchiq((x) => !x)}>{ochiq ? t('Imzolarni yopish') : t('Imzolar')}</button>
+          <KorishTugma url={hujjatYuklabOlishUrl(id)} kalit={`doc:${id}`} className="fz-btn" matnli />
           <a className="fz-btn" href={hujjatYuklabOlishUrl(id)}><Download size={14} aria-hidden="true" /> {t('Asl fayl')}</a>
           {/\.xlsx?$/i.test(d.filename) && <button type="button" className="fz-btn" onClick={() => void nusxa()}>{t('Imzolangan nusxa (Excel)')}</button>}
         </div>
