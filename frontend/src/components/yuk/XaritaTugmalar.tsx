@@ -3,9 +3,11 @@ import { useEffect, useState, type RefObject } from 'react';
 import { Maximize2, Minimize2, Minus, Plus, Route } from 'lucide-react';
 import { t } from '../../i18n/til';
 
-export default function XaritaTugmalar({ quti, surilgan, hammasi, chegarada, onZoom, onQaytar }: {
+export default function XaritaTugmalar({ quti, surilgan, hammasi, chegarada, onZoom, onQaytar, daraja }: {
   quti: RefObject<HTMLDivElement | null>; surilgan: boolean; /** Bir nechta nuqta yoki yo'l bor — tugma hammasini sig'diradi. */ hammasi: boolean;
   chegarada?: 1 | -1 | null; onZoom: (yon: 1 | -1) => void; onQaytar: () => void;
+  /** Surgich (slayder): berilsa + va − orasida turadi. */
+  daraja?: { qiymat: number; min: number; max: number; qadam: number; onQiymat: (z: number) => void };
 }) {
   const [toliq, setToliq] = useState(false);
   useEffect(() => {
@@ -18,6 +20,9 @@ export default function XaritaTugmalar({ quti, surilgan, hammasi, chegarada, onZ
     <div className="dz-xarita__amallar">
       <div className="dz-xarita__zoom">
         <button type="button" aria-label={t('Yaqinlashtirish')} title={t('Yaqinlashtirish')} aria-disabled={chegarada === 1} onClick={() => onZoom(1)}><Plus aria-hidden="true" /></button>
+        {daraja && <input type="range" className="dz-xarita__surgich" aria-label={t('Xarita masshtabi')} title={t('Xarita masshtabi')} min={daraja.min} max={daraja.max} step={daraja.qadam} value={daraja.qiymat}
+          /* Surgich xaritaning surilishiga aylanib ketmasin. */
+          onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onChange={(e) => daraja.onQiymat(Number(e.target.value))} />}
         <button type="button" aria-label={t('Uzoqlashtirish')} title={t('Uzoqlashtirish')} aria-disabled={chegarada === -1} onClick={() => onZoom(-1)}><Minus aria-hidden="true" /></button>
       </div>
       <div className="dz-xarita__yon">

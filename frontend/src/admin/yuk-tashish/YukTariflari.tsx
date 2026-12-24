@@ -18,6 +18,19 @@ type Q = { id: number; sinf: YukSinfi; mashina: string; km: string; stavka: stri
 const xabar = (c: string) => t(NARX_XATO[c] ?? 'Xatolik yuz berdi. Qayta urining.');
 const maydon = 'dz-maydon !px-3';
 const sonOl = (s: string): number | null => { const n = Number(s.replace(/\s/g, '').replace(',', '.')); return s.trim() !== '' && Number.isFinite(n) ? n : null; };
+/** Qator xatosi (i18n kaliti): bo‘sh narx — xato emas (saqlanmaydi); yozilgan narx 0 dan katta, masofa manfiy emas. */
+export function qatorXato(q: { km: string; stavka: string }): string | null {
+  if (q.stavka.trim() === '') return null;
+  const st = sonOl(q.stavka), km = q.km.trim() === '' ? 0 : sonOl(q.km);
+  if (st == null || st <= 0) return 'Narx 0 dan katta son bo‘lsin.';
+  return km == null || km < 0 ? 'Masofa 0 yoki undan katta son bo‘lsin.' : null;
+}
+/** Qoida xatosi: bo‘sh — qoida ishlamaydi; yozilgan bo‘lsa 0 dan katta son. */
+export function qoidaXato(v: string): string | null {
+  if (v.trim() === '') return null;
+  const n = sonOl(v);
+  return n == null || n <= 0 ? 'Narx 0 dan katta son bo‘lsin.' : null;
+}
 let navbatdagi = 1;
 const qator = (sinf: YukSinfi, x: Partial<Q> = {}): Q => ({ id: navbatdagi++, sinf, mashina: '', km: '0', stavka: '', manba: 'qolda', soni: null, ...x });
 
@@ -57,8 +70,10 @@ export default function YukTariflari({ kompaniyaId }: { /** null — platforma s
     const bor = qatorlar.find((q) => q.sinf === a.sinf && !q.mashina && Number(q.km) === 0), x = { stavka: String(a.stavka_tkm), manba: a.manba, soni: a.soni };
     if (bor) yangila(bor.id, x); else qosh(qator(a.sinf, x));
   };
+  const xatoli = qatorlar.some((q) => qatorXato(q) != null) || Object.values(p).some((v) => qoidaXato(v ?? '') != null);
+  const narxsizQator = qatorlar.some((q) => q.stavka.trim() === '');
   const saqla = async () => {
-    if (!d) return;
+    if (!d || xatoli) return;
     const params: TarifParams = {};
     for (const k of PARAM_KALIT) { const n = sonOl(p[k] ?? ''); if (n != null) params[k] = n; }
     const toliq = qatorlar.filter((q) => q.stavka.trim() !== '').map((q): TarifQator => ({ sinf: q.sinf, mashina_sinf: q.mashina || null, km_dan: sonOl(q.km) ?? 0, stavka_tkm: sonOl(q.stavka) ?? 0, manba: q.manba, manba_soni: q.soni }));
@@ -88,6 +103,7 @@ export default function YukTariflari({ kompaniyaId }: { /** null — platforma s
                 <label className="flex min-w-[150px] flex-1 items-center gap-1"><MoneyInput className={`${maydon} w-full flex-1`} disabled={!yozish} aria-label={t('1 t·km narxi, so‘m')} placeholder={t('1 t·km narxi')} value={q.stavka} onValueChange={(v) => yangila(q.id, { stavka: v, manba: 'qolda', soni: null })} /> {t('so‘m')}</label>
                 <div className="flex min-w-[240px] flex-1 items-center gap-2 sm:max-w-[270px]"><select className={maydon} disabled={!yozish} aria-label={t('Mashina')} value={q.mashina} onChange={(e) => yangila(q.id, { mashina: e.target.value })}><option value="">{t('Har qanday mashina')}</option>{MASHINA_SINF.map((m) => <option key={m.kod} value={m.kod}>{t(m.nom)}</option>)}</select>
                 {yozish && <button type="button" className="dz-btn dz-btn--doira dz-btn--kichik" aria-label={t('Qatorni olib tashlash')} onClick={() => olib(q.id)}><X /></button>}</div>
+                {qatorXato(q) && <span role="alert" className="basis-full text-[13px] text-danger">{t(qatorXato(q)!)}</span>}
                 {q.manba !== 'qolda' && <span className="dz-izoh basis-full">{q.manba === 'smeta' ? t('Manba: smetalardagi t·km narxi') : t('Manba: tugagan reyslar')}{q.soni != null ? ` · ${t('{n} ta', { n: q.soni })}` : ''}</span>}
               </div>
             ))}
@@ -104,16 +120,16 @@ export default function YukTariflari({ kompaniyaId }: { /** null — platforma s
         <h3 className="dz-sarlavha">{t('Qoidalar')}</h3>
         <p className="dz-izoh">{t('Bo‘sh qoldirilsa, shu qoida ishlamaydi.')}</p>
         {QOIDALAR.map((q) => (
-          <label key={q.k} className="flex items-center justify-between gap-3 text-[15px]"><span className="min-w-0 flex-1">{t(q.nom)}<span className="dz-izoh block">{t(q.izoh)}</span></span>
-            <span className="flex items-center gap-1"><MoneyInput className={`${maydon} !w-32`} disabled={!yozish} value={p[q.k] ?? ''} onValueChange={(v) => { setP({ ...p, [q.k]: v }); tegdi(); }} /><span className="w-9">{t(q.birlik)}</span></span></label>
+          <label key={q.k} className="flex flex-wrap items-center justify-between gap-x-3 text-[15px]"><span className="min-w-0 flex-1">{t(q.nom)}<span className="dz-izoh block">{t(q.izoh)}</span></span>
+            <span className="flex items-center gap-1"><MoneyInput className={`${maydon} !w-32`} disabled={!yozish} value={p[q.k] ?? ''} onValueChange={(v) => { setP({ ...p, [q.k]: v }); tegdi(); }} /><span className="w-9">{t(q.birlik)}</span></span>{qoidaXato(p[q.k] ?? '') && <span role="alert" className="basis-full text-[13px] text-danger">{t(qoidaXato(p[q.k] ?? '')!)}</span>}</label>
         ))}
         <details className="dz-ochiladi"><summary>{t('Yengil yuk: 1 m³ kamida necha tonna hisoblanadi')}</summary>
           <div className="flex flex-col gap-2">{YUK_SINFLARI.map((s) => { const k = `m3_${s.kod}` as const; return (
-            <label key={k} className="flex items-center justify-between gap-2"><span className="min-w-0">{t(s.nom)}</span><span className="flex items-center gap-1"><input className={`${maydon} !w-24`} inputMode="decimal" disabled={!yozish} value={p[k] ?? ''} onChange={(e) => { setP({ ...p, [k]: e.target.value }); tegdi(); }} /><span className="w-9">{t('t')}</span></span></label>); })}</div></details>
+            <label key={k} className="flex items-center justify-between gap-2"><span className="min-w-0">{t(s.nom)}</span><span className="flex items-center gap-1"><input className={`${maydon} !w-24`} inputMode="decimal" disabled={!yozish} value={p[k] ?? ''} onChange={(e) => { setP({ ...p, [k]: e.target.value }); tegdi(); }} /><span className="w-9">{t('t')}</span></span></label>); })}{YUK_SINFLARI.some((s) => qoidaXato(p[`m3_${s.kod}` as const] ?? '')) && <p role="alert" className="m-0 text-[13px] text-danger">{t('Narx 0 dan katta son bo‘lsin.')}</p>}</div></details>
       </section>
       <footer className="dz-pastki"><div className="dz-pastki__qator">
-        <span className="dz-izoh">{!yozish ? t('Faqat ko‘rish: tarifni ta’minotni tasdiqlaydigan xodim o‘zgartiradi.') : d.tarif ? `${t('Versiya')} ${d.tarif.versiya}` : t('Hali saqlanmagan')}</span>
-        {yozish && <button type="button" className="dz-btn dz-btn--asosiy" disabled={!ozgardi || band} onClick={() => void saqla()}>{t('Saqlash')}</button>}
+        <span className="dz-izoh" aria-live="polite">{!yozish ? t('Faqat ko‘rish: tarifni ta’minotni tasdiqlaydigan xodim o‘zgartiradi.') : xatoli ? t('Qizil belgilangan sonlarni tuzating — keyin saqlanadi.') : ozgardi && narxsizQator ? t('Narxi bo‘sh qator saqlanmaydi.') : d.tarif ? `${t('Versiya')} ${d.tarif.versiya}` : t('Hali saqlanmagan')}</span>
+        {yozish && <button type="button" className="dz-btn dz-btn--asosiy" disabled={!ozgardi || band || xatoli} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Saqlash')}</button>}
       </div></footer>
     </section>
   );

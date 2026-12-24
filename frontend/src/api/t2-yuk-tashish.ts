@@ -143,5 +143,6 @@ export const YT_XATO: Readonly<Record<string, string>> = {
   SIGIM_YETMAYDI: 'Bu yuk mashinangizga sig‘maydi.', NARX_KERAK: 'Narxni kiriting.', QATIY_NARX_YOQ: 'Yuk egasi narx yozmagan.', YUK_TOPILMADI: 'Yuk topilmadi.', TAKLIF_TOPILMADI: 'Taklif endi amalda emas.', ISM_KERAK: 'Ismingizni yozing.', TASHUVCHI_BLOKLANGAN: 'Profilingiz vaqtincha to‘xtatilgan.',
   BALL_NOTOGRI: 'Yulduzni tanlang.', SABAB_KERAK: 'Sababini tanlang.', SABAB_NOTOGRI: 'Sababini ro‘yxatdan tanlang.', BAHO_BERILGAN: 'Bu reysni baholab bo‘lgansiz.', BAHO_QOTGAN: 'Bahoni endi o‘zgartirib bo‘lmaydi.',
   BAHO_MUDDATI: 'Baholash muddati (14 kun) tugagan.', BAHO_AYBDOR: 'Reysni bekor qilgan tomon baho bermaydi.', OZ_BAHO: 'O‘z kompaniyangiz reysini baholab bo‘lmaydi.', BAHO_TOPILMADI: 'Baho topilmadi yoki allaqachon bekor qilingan.',
-  FAQAT_FIRMA: 'Haydovchi qo‘shish faqat firma profili uchun.', FIRMA_AZOSI_EMAS: 'Bu foydalanuvchi firma a‘zosi emas.', FOYDALANUVCHI_TOPILMADI: 'Foydalanuvchi topilmadi.', HAYDOVCHI_FIRMANIKI_EMAS: 'Bu haydovchi firmangizda emas.',
+  FAQAT_FIRMA: 'Haydovchi qo‘shish faqat firma profili uchun.', FIRMA_AZOSI_EMAS: 'Bu foydalanuvchi firma a‘zosi emas. Avval uni kompaniyaga a‘zo qiling.', FOYDALANUVCHI_TOPILMADI: 'Bunday loginli foydalanuvchi topilmadi. Login to‘g‘ri yozilganini tekshiring.', HAYDOVCHI_FIRMANIKI_EMAS: 'Bu haydovchi firmangizda emas.',
+  LOGIN_KERAK: 'Haydovchi loginini yozing.', MASHINA_FIRMANIKI_EMAS: 'Bu mashina firmangizda emas.',
 };

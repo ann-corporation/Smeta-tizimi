@@ -4,6 +4,7 @@
  * Birinchi muhit: ta'minot huquqi bor — Doska, yo'q — Haydovchi; oxirgi tanlov eslab qolinadi.
  */
 import { lazy, Suspense, useEffect } from 'react';
+import { ytPark } from '../../api/t2-yuk-tashish';
 import { useSearchParams } from 'react-router-dom';
 import { Building2, LayoutDashboard, MapPin, Package, Tag, Truck } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -44,6 +45,14 @@ export default function LogistikaMarkazi() {
   const bolim = params.get('m');
   useEffect(() => { if (bolim && MUHITLAR.includes(bolim as Muhit)) { try { localStorage.setItem(KALIT, bolim); } catch { /* xotira yopiq — rol bo'yicha ochiladi */ } } }, [bolim]);
   const tanla = (m: Muhit) => setParams({ m });
+  /* Tashuvchi firma (parkida mashinasi bor) birinchi kirishda mijoz shakliga emas, o‘z uyiga tushadi. Havola yoki oxirgi tanlov bo‘lsa — tegilmaydi. */
+  const birinchi = taminot && !['m', 'id', 'yangi', 'royxat', 'chaqirish'].some((k) => params.has(k)) && eslangan() == null;
+  useEffect(() => {
+    if (!birinchi) return;
+    let tirik = true;
+    void ytPark().then((r) => { if (tirik && r.ok && r.natija.tur === 'firma' && r.natija.mashinalar?.length) setParams({ m: 'tashuvchi' }, { replace: true }); });
+    return () => { tirik = false; };
+  }, [birinchi]); // eslint-disable-line react-hooks/exhaustive-deps -- faqat birinchi ochilishda
   /* Mavjud yuk sahifasi (tafsilot, takliflar, e'lon formasi, jadval) — o'z holicha, Doska muhiti ichida. */
   const yukSahifasi = taminot && (!!params.get('id') || params.get('yangi') === '1' || params.get('royxat') === '1');
   const tablar = [
@@ -52,9 +61,10 @@ export default function LogistikaMarkazi() {
     ...(taminot ? [{ id: 'joylar' as const, nom: t('Joylar'), ikon: <MapPin /> }, { id: 'tarif' as const, nom: t('Tariflar'), ikon: <Tag /> }] : []),
   ];
   return (
-    <div className="flex min-h-full min-w-0 flex-col" data-testid="logistika-markazi">
-      <div className="px-3 pt-2 sm:px-6"><OpsTablar<Muhit> yorliq={t('Logistika muhitlari')} joriy={yukSahifasi ? 'doska' : muhit} onTanla={tanla} tablar={tablar} /></div>
-      <div className="min-w-0 flex-1">
+    /* O‘z aylantirish qutisi: yangi qobiqda main overflow-hidden, shuning uchun sahifa g‘ildirak bilan aylanmas, maydonga yozganda esa tablar ekrandan chiqib qaytmas edi. */
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-testid="logistika-markazi">
+      <div className="shrink-0 px-3 pt-2 sm:px-6"><OpsTablar<Muhit> yorliq={t('Logistika muhitlari')} joriy={yukSahifasi ? 'doska' : muhit} onTanla={tanla} tablar={tablar} /></div>
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="logistika-ichi">
         <Suspense fallback={<p className="p-4 text-[14px] text-text-mute">{t('Yuklanmoqda…')}</p>}>
           {yukSahifasi ? <YukBirjasiSahifa /> : <>
           {muhit === 'doska' && joriy && <LogistDoska kompaniyaId={joriy.id} onYuk={(id) => setParams({ id: String(id) })} onBuyurtma={() => tanla('buyurtma')} onRoyxat={() => setParams({ royxat: '1' })} />}
@@ -64,8 +74,8 @@ export default function LogistikaMarkazi() {
           {muhit === 'joylar' && joriy && <JoylarDaftari kompaniyaId={joriy.id} />}
           {muhit === 'tarif' && joriy && <YukTariflari key={joriy.id} kompaniyaId={joriy.id} />}</>}
         </Suspense>
+        {!joriy && muhit !== 'haydovchi' && muhit !== 'tashuvchi' && <Sahifa sarlavha="Logistika"><p className="p-4">{t('Kompaniya tanlang.')}</p></Sahifa>}
       </div>
-      {!joriy && muhit !== 'haydovchi' && muhit !== 'tashuvchi' && <Sahifa sarlavha="Logistika"><p className="p-4">{t('Kompaniya tanlang.')}</p></Sahifa>}
     </div>
   );
 }
