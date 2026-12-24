@@ -56,7 +56,7 @@ function natijaXabar(r: YozNatija, ok: string): boolean {
 }
 
 export default function Xarid() {
-  const { joriy } = useKompaniya();
+  const { joriy, superadmin } = useKompaniya();
   const kid = joriy?.id ?? null;
   const [n, setN] = useState<XaridNavbat | null | undefined>(undefined);
   const [xato, setXato] = useState<{ code?: string; matn: string } | null>(null);
@@ -68,6 +68,8 @@ export default function Xarid() {
   const [tamOchiq, setTamOchiq] = useState(false);
   const [taminotchilar, setTaminotchilar] = useState<Taminotchi[] | null>(null);
   const xaridchi = n?.imkon.xarid === true;
+  // Xarid narxi — ta'minotchi, rahbar va buxgalterga; prorabda bu ruxsat yo'q (server ham shuni tekshiradi).
+  const narxKorar = superadmin || ['procurement.approve', 'financial.read'].some((x) => joriy?.permissions?.includes(x));
   const tamYukla = useCallback(async () => { if (kid != null) setTaminotchilar(await taminotchilarOl(kid)); }, [kid]);
   useEffect(() => { if (xaridchi) void tamYukla(); }, [xaridchi, tamYukla]);
 
@@ -92,13 +94,13 @@ export default function Xarid() {
   const jami = n ? navbatJami(n) : 0;
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col gap-3 overflow-y-auto p-3 text-[13px]" data-testid="xarid-sahifa">
-      <header className="flex items-center gap-2">
+      <header className="flex flex-wrap items-center gap-2">
         <ShoppingCart className="h-5 w-5" />
-        <h2 className="flex-1 text-[17px] font-semibold">{t('Xarid')}</h2>
+        <h2 className="min-w-[7rem] flex-1 text-[17px] font-semibold">{t('Xarid')}</h2>
         {n?.imkon.sorov && !yangi && (
           <button type="button" className="fz-btn fz-btn--primary" onClick={() => setYangi(true)} data-testid="material-kerak"><Plus />{t('Material kerak')}</button>
         )}
-        {n?.imkon.xarid && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setNarx(null)}><LineChart />{t('Narx tarixi')}</button>}
+        {narxKorar && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setNarx(null)}><LineChart />{t('Narx tarixi')}</button>}
         {xaridchi && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setTamOchiq(true)}><Truck />{t('Ta’minotchilar')}</button>}
         <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yukla()} aria-label={t('Yangilash')}><RefreshCw /></button>
       </header>
@@ -122,7 +124,7 @@ export default function Xarid() {
           )}
           {n.imkon.xarid && n.sotib_olish.length > 0 && (
             <Bolim nom={t('Sotib olish')} soni={n.jami.sotib_olish}>
-              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} taminotchilar={taminotchilar} narxTarixi={() => setNarx({ nomi: z.nomi, birligi: z.birligi })} kompaniyaId={kid} band={band} bajar={bajar} />} />
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} taminotchilar={taminotchilar} narxTarixi={narxKorar ? () => setNarx({ nomi: z.nomi, birligi: z.birligi }) : undefined} kompaniyaId={kid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {n.imkon.qabul && n.kelishi.length > 0 && (
@@ -163,7 +165,7 @@ function Bolim({ nom, soni, children }: { nom: string; soni: number; children: R
 
 function Qator({ z, tepa }: { z: { obyekt: string | null; nomi: string; miqdor: number; birligi: string | null; kerak_sana?: string | null; izoh?: string | null }; tepa?: ReactNode }) {
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-[10rem] flex-1">
       <div className="font-medium">{z.nomi} <span className="font-normal">{fmt(z.miqdor)} {z.birligi ?? ''}</span></div>
       <div className="text-[12px] text-text-dim">
         {z.obyekt ?? '—'}{z.kerak_sana ? ' · ' + t('kerak: {d}', { d: sanaKor(z.kerak_sana) }) : ''}{tepa}
@@ -266,7 +268,7 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
     if (sabab) await bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'rad', izoh: sabab }), 'Rad etildi.');
   };
   return (
-    <div className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
+    <div className="fz-card flex flex-wrap items-center gap-2 p-3" data-testid="tasdiq-karta">
       <Qator z={z} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void rad()} aria-label={t('Rad etish')}><X /></button>
@@ -276,7 +278,7 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
   );
 }
 
-function SotibKarta({ z, kompaniyaId, taminotchilar, narxTarixi, band, bajar }: { z: SotibQator; taminotchilar: Taminotchi[] | null; kompaniyaId: number; narxTarixi: () => void; band: boolean; bajar: Bajar }) {
+function SotibKarta({ z, kompaniyaId, taminotchilar, narxTarixi, band, bajar }: { z: SotibQator; taminotchilar: Taminotchi[] | null; kompaniyaId: number; narxTarixi?: () => void; band: boolean; bajar: Bajar }) {
   const [ochiq, setOchiq] = useState(false);
   const [miqdor, setMiqdor] = useState(String(z.qolgan));
   const [narx, setNarx] = useState('');
@@ -316,13 +318,13 @@ function SotibKarta({ z, kompaniyaId, taminotchilar, narxTarixi, band, bajar }: 
   const qisman = z.qolgan < z.miqdor;
   return (
     <div className="fz-card space-y-2 p-3" data-testid="sotib-karta">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Qator z={z} tepa={qisman ? ' · ' + t('qoldi: {n}', { n: fmt(z.qolgan) }) : null} />
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
       <div className="flex flex-wrap gap-x-4">
-        <button type="button" className="dz-havola" onClick={narxTarixi}><LineChart aria-hidden="true" />{t('Oldin qanchadan olingan?')}</button>
+        {narxTarixi && <button type="button" className="dz-havola" onClick={narxTarixi}><LineChart aria-hidden="true" />{t('Oldin qanchadan olingan?')}</button>}
         <Link className="dz-havola" to={sorovHavolasi({ nom: z.nomi, birlik: z.birligi ?? '', hajm: z.qolgan, zayavka_id: z.id, obyekt_id: z.obyekt_id })}><MessageCircleQuestion aria-hidden="true" />{t('Sotuvchilardan narx so‘rash')}</Link>
       </div>
       {ochiq && (
@@ -378,7 +380,7 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
   };
   return (
     <div className="fz-card space-y-2 p-3" data-testid="keldi-karta">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Qator z={x} tepa={' · ' + t('kimdan: {k}', { k: x.yetkazuvchi })} />
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={x.obyekt_id} qur={() => buyurtmaModeli(xariddanBuyurtma(x))} />}
         {bekorQila && !ochiq && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('Xaridni bekor qilish')}><X /></button>}
@@ -414,7 +416,7 @@ function TolashKarta({ x, kompaniyaId, band, bajar }: { x: XaridQator; kompaniya
   const qqsBilan = x.summa != null && x.qqs_foiz != null ? x.summa * (1 + x.qqs_foiz / 100) : null;
   return (
     <div className="fz-card flex items-center gap-2 p-3" data-testid="tolash-karta">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[10rem] flex-1">
         <div className="font-medium">{x.yetkazuvchi} <span className="font-normal">{t('{s} so‘m', { s: pul(x.summa) })}</span></div>
         <div className="text-[12px] text-text-dim">
           {x.nomi} {fmt(x.miqdor)} {x.birligi} · {x.obyekt ?? '—'}
@@ -434,7 +436,7 @@ function MenikiKarta({ z, kompaniyaId }: { z: MenikiQator; kompaniyaId: number }
   const holat = HOLAT_MATN[z.holat] ?? z.holat;
   const yetdi = z.yetkazildi != null && z.yetkazildi > 0 && z.holat !== 'delivered' ? ' · ' + t('keldi: {n}', { n: fmt(z.yetkazildi) }) : '';
   return (
-    <div className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
+    <div className="fz-card flex flex-wrap items-center gap-2 p-3" data-testid="meniki-karta">
       <Qator z={z} tepa={yetdi} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>

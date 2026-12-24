@@ -3862,6 +3862,7 @@
 "Excel (blank)":"Excel (бланк)",
 "Excel (chop etish)":"Excel (для печати)",
 "Excel (token yechiladi)":"Excel (списываются токены)",
+"Excel daftaridan yuklangan qatorlar":"Строки, загруженные из книги Excel",
 "Excel eksport":"Экспорт в Excel",
 "Excel eksporti hozir mumkin emas":"Экспорт в Excel сейчас недоступен",
 "Excel fayl (.xlsx, .xlsm, .xls). Varaqlar avtomatik aniqlanadi. Saqlashdan oldin natijani ko‘rasiz, hech narsa darhol yozilmaydi.":"Файл Excel (.xlsx, .xlsm, .xls). Листы определяются автоматически. Перед сохранением вы увидите результат, ничего не записывается сразу.",

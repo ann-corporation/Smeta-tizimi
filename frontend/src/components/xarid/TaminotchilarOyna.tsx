@@ -4,8 +4,10 @@ import { toast } from '../../umumiy/ui/Toast';
 import { taminotchiQosh, type Taminotchi } from '../../api/t2-taminotchi';
 import { OmborVaraq } from '../ombor/OmborVaraq';
 
+type Yangila = { (): Promise<void> };
+
 /** Ta'minotchi kartasi: faqat nom, bilsa STIR. Rekvizitni keyin buxgalter to'ldiradi — bu yerda so'ralmaydi. */
-export function TaminotchilarOyna({ kompaniyaId, qatorlar, yangila, yop }: { kompaniyaId: number; qatorlar: Taminotchi[] | null; yangila: () => Promise<void>; yop: () => void }) {
+export function TaminotchilarOyna({ kompaniyaId, qatorlar, yangila, yop }: { kompaniyaId: number; qatorlar: Taminotchi[] | null; yangila: Yangila; yop: () => void }) {
   const [nom, setNom] = useState(''); const [inn, setInn] = useState('');
   const [band, setBand] = useState(false); const [xato, setXato] = useState('');
   const stirXato = inn !== '' && !/^\d{9}$/.test(inn);

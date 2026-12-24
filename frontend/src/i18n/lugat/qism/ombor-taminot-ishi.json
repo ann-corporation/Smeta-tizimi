@@ -6,6 +6,7 @@
   "STIR 9 ta raqam bo‘ladi.": { "ru": "ИНН состоит из 9 цифр.", "en": "The tax ID has 9 digits." },
   "Bu STIR bekor qilingan kartada turibdi. Rahbarga ayting.": { "ru": "Этот ИНН записан в отменённой карточке. Сообщите руководителю.", "en": "This tax ID belongs to a cancelled card. Tell your manager." },
   "Ta’minotchi qo‘shilmadi. Qayta urinib ko‘ring.": { "ru": "Поставщик не добавлен. Попробуйте ещё раз.", "en": "The supplier was not added. Try again." },
+  "Excel daftaridan yuklangan qatorlar": { "ru": "Строки, загруженные из книги Excel", "en": "Rows imported from the Excel book" },
   "Qabul qilinganlar": { "ru": "Принятое", "en": "Received" },
   "Qabul qilingan materialni qidirish": { "ru": "Поиск принятого материала", "en": "Search received material" },
   "Bunday material qabul qilinmagan.": { "ru": "Такой материал не принимали.", "en": "No such material has been received." },

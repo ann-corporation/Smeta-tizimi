@@ -99,7 +99,7 @@ function BerishOynasi({ kompaniyaId, skladId, z, yop, tugadi }: { kompaniyaId: n
   const [band, setBand] = useState(false); const [xato, setXato] = useState<string | null>(null);
   const op = useRef(yangiOperationId());
   const son = Number(miqdor.replace(',', '.').replace(/\s/g, ''));
-  const togri = son > 0 && son <= z.qolgan && m != null && son <= m.qoldiq;
+  const togri = m != null && son > 0 && Math.min(z.qolgan, m.qoldiq) >= son;
   // Boshqa ma'lumot — boshqa amal: takroriy bosish esa bitta yozuv bo'lib qoladi.
   const ozgardi = () => { op.current = yangiOperationId(); setXato(null); };
   const ber = async () => {

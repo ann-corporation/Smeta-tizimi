@@ -3862,6 +3862,7 @@
 "Excel (blank)":"Excel (form)",
 "Excel (chop etish)":"Excel (print)",
 "Excel (token yechiladi)":"Excel (tokens are charged)",
+"Excel daftaridan yuklangan qatorlar":"Rows imported from the Excel book",
 "Excel eksport":"Excel export",
 "Excel eksporti hozir mumkin emas":"Excel export is not available right now",
 "Excel fayl (.xlsx, .xlsm, .xls). Varaqlar avtomatik aniqlanadi. Saqlashdan oldin natijani ko‘rasiz, hech narsa darhol yozilmaydi.":"Excel file (.xlsx, .xlsm, .xls). Sheets are detected automatically. You will see the result before saving; nothing is written right away.",
