@@ -33,6 +33,7 @@ import { foizQoll, ustunJoylash, ustunOqi } from '../../lib/fakt-foiz-grid';
 import { f2VersiyaKochirmaOl } from '../../api/t2-f2-versiya-kochirma';
 import { avvalgiBilanF2Qoldiq, avvalgiF2Xaritasi, kochmaganBor, type F2VersiyaKochirma } from '../../lib/f2-versiya-kochirma';
 import { t } from '../../i18n/til';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
 import { kodTeng, qidiruvKaliti } from '../../i18n/lotin-kirill';
@@ -122,6 +123,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   const { kiritmalar, setKiritmalar, tarix, setTarix, ommaviy, orqaga, tozala, kirit, ozgarishSoni } = useKiritmaHolat();
   const [bolimId, setBolimId] = useState<number | null>(boshBolimId);
   const [qidiruv, setQidiruv] = useState('');
+  const { bog, menyu } = useKontekstMenyu();
   const [faqatQoldiq, setFaqatQoldiq] = useState(false);
   const [faktsizF2, setFaktsizF2] = useState(boshFaktsizF2);
   /** Qator ostidagi inline panel (zamena / qo'shimcha ish / material) va «Faqat zamena va qo'shimchalar» filtri. */
@@ -629,15 +631,22 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     : q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && chiq(q)) // chiqarilgan resurs — avval chiqarishni bekor qiling
     ? <button type="button" tabIndex={-1} onClick={() => inlineOch(q.id, 'zamena')} title={sarlavhaBilan(q.tur === 'bl' ? t('Ish zamenasi — boshqa ish bilan almashtirish') : t('Resurs zamenasi — shu ish ichida boshqa resurs bilan almashtirish'), 'z')} aria-label={`Zamena: ${q.nom}`} className={`${tugmaCls} hover:text-[var(--info)]`}><Repeat2 size={kichik ? 12 : 14} /></button> : null;
   /** «Ishdan chiqarish»: ish ichidagi asl resurs (rs/mat/ob) F2 ga kirmaydi — «bajarilmaydi» qatlami, butun smeta hajmi. */
-  const chiqarishTugma = (r: JurnalQator) => {
+  const chiqarishHolati = (r: JurnalQator) => {
     if (r.tur === 'bl' || r.qoshimcha || r.zamena || chiq(r)) return null;
     const ota = r.otaId != null ? rowById.get(r.otaId) : undefined;
     const h = holatMap.get(r.id) as (JurnalHolat & { fakt_manbasi?: string | null }) | undefined;
     // Resursning O'Z fakti: mat/ob — fakt; rs — faqat to'g'ridan-to'g'ri yozilgani (norma × ish faktidan hosila emas).
     const ozFakt = r.tur === 'rs' ? (h?.fakt_manbasi === 'DIRECT' ? r.fakt : 0) : r.fakt;
     const rux = chiqarishRuxsat({ ...r, ishIchida: ota?.tur === 'bl', ozFakt, belgilangan: bajHajm.get(r.id) ?? 0 });
+    const och = () => setChiqModal({ id: r.id, kod: r.kod, nom: r.nom, birlik: r.birlik, smeta: r.smeta, ishNom: ota ? [ota.kod, ota.nom].filter(Boolean).join(' ') || null : null });
+    return { rux, och };
+  };
+  const chiqarishTugma = (r: JurnalQator) => {
+    const h = chiqarishHolati(r);
+    if (!h) return null;
+    const { rux, och } = h;
     if (!rux.mumkin) return <span className={`${tugmaCls} cursor-not-allowed opacity-40`} title={t(rux.sabab)} aria-label={t('Chiqarib bo‘lmaydi: {nom}', { nom: r.nom })} data-testid="chiqarish-yoq"><MinusCircle size={12} /></span>;
-    return <button type="button" tabIndex={-1} onClick={() => setChiqModal({ id: r.id, kod: r.kod, nom: r.nom, birlik: r.birlik, smeta: r.smeta, ishNom: ota ? [ota.kod, ota.nom].filter(Boolean).join(' ') || null : null })}
+    return <button type="button" tabIndex={-1} onClick={och}
       title={t('Resursni ishdan chiqarish — shu ishda ishlatilmadi, F2 ga kirmaydi')} aria-label={t('Ishdan chiqarish: {nom}', { nom: r.nom })} data-testid="chiqarish-tugma" className={`${tugmaCls} hover:text-danger`}><MinusCircle size={12} /></button>;
   };
   const tahrirTugmalar = (q: JurnalQator) => (q.qoshimcha || q.zamena) ? <>
@@ -1058,6 +1067,37 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
         onKengaytirilgan={(tur) => { setInline(null); if (tur === 'zamena') zamenaOch(inlineQator); else setModal({ rejim: { tur: 'additional', bolimId: inlineKontekst.bolim?.id ?? null } }); }}
         onSaqlandi={(xabar) => { setInline(null); toast(xabar, 'ok'); void tuzilmaniYangila(); }} />
     : null;
+  /** O'ng tugma menyusi: qatordagi tugmalarning o'zi va shartlari. Xavflilari o'z oynasida tasdiq so'raydi. */
+  const satrBandlari = (satr: Satr): Band[] => {
+    if (satr.tur === 'bolim') {
+      const b = satr.bolak.bolim;
+      return b ? [
+        { nom: t('Shu bo‘limni ochish'), bos: () => setBolimId(b.id) },
+        { nom: t('Qamrov %'), bos: () => qamrovBolim(b) },
+        nusxaBandi(t('Nomni nusxalash'), b.nom),
+      ] : [];
+    }
+    const q = satr.qator;
+    const b: Band[] = [];
+    if (satr.tur === 'ish') {
+      const ish = satr.qator;
+      const alohida = ish.tur !== 'bl';
+      if (ish.resurslar.length + ish.avtomatik.length > 0) b.push({ nom: ishOchiq(ish.id) ? t('Resurslarni yopish') : t('Resurslarni ko‘rish'), bos: () => ishAlmashtir(ish.id) });
+      if (!alohida) b.push({ nom: t('Qamrov %'), bos: () => qamrovIsh(ish) });
+      if (!alohida && !tenglashYuk && (holatMap.get(ish.id)?.f2_hajm ?? 0) - ish.fakt > 1e-9) b.push({ nom: t('Fakt ni F2 ga tenglash'), bos: () => void tenglashOch(ish.nom, [ish]) });
+    }
+    if (q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && (mehnatResursmi(q) || chiq(q)))) b.push({ nom: t('Zamena'), belgi: <Repeat2 size={16} />, bos: () => inlineOch(q.id, 'zamena') });
+    if (q.qoshimcha || q.zamena) b.push({ nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => tahrirOch(q) });
+    b.push(nusxaBandi(t('Nomni nusxalash'), q.nom));
+    if (q.kod) b.push(nusxaBandi(t('Shifrni nusxalash'), q.kod));
+    if (satr.tur === 'ish' || !satr.avto) b.push({ nom: t('Bajarilmaydi / qilib bo‘lmaydi'), belgi: <Ban size={16} />, xavfli: true, bos: () => bajOch(q) });
+    if ((bajHajm.get(q.id) ?? 0) > 0) b.push({ nom: t('«Bajarilmaydi» belgisini bekor qilish'), xavfli: true, bos: () => void bajBekor(q.id, q.nom) });
+    const c = satr.tur === 'resurs' ? chiqarishHolati(q) : null;
+    if (c?.rux.mumkin) b.push({ nom: t('Resursni ishdan chiqarish'), belgi: <MinusCircle size={16} />, xavfli: true, bos: c.och });
+    if (q.qoshimcha || q.zamena) b.push({ nom: q.zamena ? t('Zamenani bekor qilish') : t('O‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, bos: () => void ochir(q) });
+    return b;
+  };
+  const satrMenyu = (s: Satr) => bog(() => satrBandlari(s), { nom: s.tur === 'bolim' ? s.bolak.bolim?.nom : s.qator.nom });
   const satrChiz = (satr: Satr) => {
     if (satr.tur === 'ish') return <>{ishQatori(satr.qator)}{inlinePanel(satr.qator.id)}</>;
     if (satr.tur === 'resurs') return <>{resursQatori(satr.qator, satr.avto)}{inlinePanel(satr.qator.id)}</>;
@@ -1217,16 +1257,17 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
                 </div>
                 {korinadiIshSoni === 0 && <p className="p-6 text-center text-[13px] text-text-mute">{qidiruv || jf.soni ? t('Hech narsa topilmadi.') : t('Bu bo‘limda (ichki bo‘limlari bilan) ish yo‘q.')}</p>}
                 {kattaJurnal ? <div className="relative" style={{ height: virtual.getTotalSize() }} data-testid="fakt-virtual-royxat">
-                  {virtual.getVirtualItems().map(v => <div key={v.key} data-index={v.index} ref={virtual.measureElement} {...satrAttr(satrlar[v.index])}
+                  {virtual.getVirtualItems().map(v => <div key={v.key} data-index={v.index} ref={virtual.measureElement} {...satrAttr(satrlar[v.index])} {...satrMenyu(satrlar[v.index])}
                     className={`absolute left-0 top-0 w-full border-b border-border ${SATR_FAOL}`} style={{ transform: `translateY(${v.start - 64}px)` }}>
                     {satrChiz(satrlar[v.index])}
                   </div>)}
-                </div> : satrlar.map(s => <div key={s.key} {...satrAttr(s)} className={`border-b border-border ${SATR_FAOL}`}>{satrChiz(s)}</div>)}
+                </div> : satrlar.map(s => <div key={s.key} {...satrAttr(s)} {...satrMenyu(s)} className={`border-b border-border ${SATR_FAOL}`}>{satrChiz(s)}</div>)}
               </div>
             </div>
           </section>
         </div>}
 
+      {menyu}
       <SaqlashPaneli kalit="fakt-jurnal" soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
         qoshimcha={<>
           {paket.xatolar.size > 0 && <span className="fz-chip fz-chip--warn">{t('{n} tasida xato — tuzating', { n: String(paket.xatolar.size) })}</span>}

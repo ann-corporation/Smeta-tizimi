@@ -15,6 +15,7 @@ import { TolovDublikatlar } from './TolovDublikatlar';
 import { HujjatTugma } from '../hujjat-boshqa/HujjatTugma';
 import { tolovHujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
 import { tolovChiqimmi } from '../../lib/hujjat-boshqa/tolov-topshiriq';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 const SABAB: Record<string, () => string> = {
   raqam: () => t('shartnoma raqami bo‘yicha'), inn: () => t('STIR bo‘yicha'), nom: () => t('nomi bo‘yicha'),
@@ -32,6 +33,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
   const [tanlov, setTanlov] = useState<Array<number | null>>([]);
   const [yozilmoqda, setYozilmoqda] = useState(false);
   const opRef = useRef<string>(yangiOperationId());
+  const { bog, menyu } = useKontekstMenyu();
 
   const yukla = useCallback(async () => {
     setYuk(true);
@@ -80,6 +82,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
   return (
     <div className="space-y-4">
       <XatoQator xato={xato} />
+      {menyu}
       <div className="fz-panel space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <label className="fz-btn cursor-pointer"><FileUp size={14} /> {t('Bank ko‘chirmasini yuklash')}
@@ -106,7 +109,10 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
                 <tbody>{parse.qatorlar.map((q, j) => {
                   const m = bankMosla(q, shartnomalar);
                   return (
-                    <tr key={q.i} className="border-t border-border/30">
+                    <tr key={q.i} {...bog(() => [
+                      ...(q.kontragent ? [nusxaBandi(t('Nomni nusxalash'), q.kontragent)] : []),
+                      ...(q.izoh ? [nusxaBandi(t('To‘lov maqsadini nusxalash'), q.izoh)] : []),
+                    ], { nom: q.kontragent ?? undefined })} className="border-t border-border/30">
                       <td className={td}>{ddmmyyyy(q.sana)}</td>
                       <td className={td}>{q.yonalish === 'kirim' ? t('Kirim') : q.yonalish === 'chiqim' ? t('Chiqim') : '—'}</td>
                       <td className={`${td} text-right`}><Son v={q.summa} /></td>
@@ -145,7 +151,11 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
           <tbody>
             {!yuk && (d?.tolovlar.length ?? 0) === 0 && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{d ? t('Bu davrda to‘lov yo‘q.') : t('Yuklanmoqda…')}</td></tr>}
             {(d?.tolovlar ?? []).map((x) => (
-              <tr key={x.id} className="border-t border-border/50">
+              <tr key={x.id} {...bog(() => [
+                ...(x.kontragent ? [nusxaBandi(t('Nomni nusxalash'), x.kontragent)] : []),
+                ...(x.shartnoma_raqam ? [nusxaBandi(t('Shartnoma raqamini nusxalash'), String(x.shartnoma_raqam))] : []),
+                ...(x.hujjat_raqam ? [nusxaBandi(t('Raqamni nusxalash'), x.hujjat_raqam)] : []),
+              ], { nom: x.kontragent ?? undefined })} className="border-t border-border/50">
                 <td className={td}>{ddmmyyyy(x.sana)}</td>
                 <td className={td}>{x.yonalish === 'kirim' ? t('Kirim') : t('Chiqim')}{x.tur === 'qaytarim' ? ` (${t('qaytarim')})` : ''}</td>
                 <td className={td}>{x.kontragent ?? '—'}</td><td className={td}>{x.shartnoma_raqam}</td>

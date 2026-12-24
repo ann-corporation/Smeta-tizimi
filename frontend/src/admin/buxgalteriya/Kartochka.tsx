@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { t, tilLocale } from '../../i18n/til';
 import { buxKartochkaOl, type BuxHisob, type BuxKartochka } from '../../api/t2-bux-hisob';
 import { MANBA_NOM, manbaYol, saldoTomoni } from '../../lib/buxgalteriya/hisob';
 import { Izoh, Son, SonBosh, XatoQator } from './umumiy';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { DT_IZOH, KT_IZOH, ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
 
 /** Hisob kartochkasi (карточка счёта): bitta hisob bo'yicha davrdagi har provodka, qarshi hisob va yuruvchi saldo. */
@@ -12,6 +13,8 @@ export function Kartochka({ kid, davr, versiya, hisoblar, hisob, onHisob }: {
 }) {
   const [d, setD] = useState<BuxKartochka | null>(null);
   const [xato, setXato] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { bog, menyu } = useKontekstMenyu();
   const ru = tilLocale().startsWith('ru');
   const yukla = useCallback(async () => {
     if (!hisob) { setD(null); return; }
@@ -27,6 +30,7 @@ export function Kartochka({ kid, davr, versiya, hisoblar, hisob, onHisob }: {
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      {menyu}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Hisob kartochkasi (карточка счёта)')}</span>
         <select aria-label={t('Hisobni tanlang')} className={`${kirit} w-72`} value={hisob} onChange={(e) => onHisob(e.target.value)}>
@@ -54,7 +58,11 @@ export function Kartochka({ kid, davr, versiya, hisoblar, hisob, onHisob }: {
                 const yol = manbaYol(p.manba_tur);
                 const nom = p.hujjat ?? p.izoh ?? '—';
                 return (
-                  <tr key={p.id} className="border-t border-border/50">
+                  <tr key={p.id} {...bog(() => [
+                    ...(yol ? [{ nom: t('Hujjatga o‘tish'), bos: () => navigate(yol) }, ...havolaBandlari(yol)] : []),
+                    { nom: t('Shu hisob kartochkasini ochish'), bos: () => onHisob(p.korr) },
+                    nusxaBandi(t('Nomni nusxalash'), nom),
+                  ], { nom })} className="border-t border-border/50">
                     <td className={td}>{ddmmyyyy(p.sana)}</td>
                     <td className={td}>
                       {yol ? <Link to={yol} className="text-accent underline" title={t('Hujjatga o‘tish')}>{nom}</Link> : nom}

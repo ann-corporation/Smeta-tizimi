@@ -10,6 +10,7 @@ import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { bugun, ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
 import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 const TUR_NOM: Record<IshHaqiTur, () => string> = {
   tolov: () => t('To‘lov'), avans: () => t('Avans'), zachet: () => t('Avans zachet'), ushlanma: () => t('Ushlab qolish'),
@@ -32,6 +33,7 @@ export function IshHaqi({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }: { kid:
   const [taqsimKadr, setTaqsimKadr] = useState<IshHaqiXodim | null>(null);
   const op = useRef(yangiOperationId());
   const oyBoshi = `${oy}-01`;
+  const { bog, menyu } = useKontekstMenyu();
   const yukla = useCallback(async () => {
     const r = await buxIshHaqiHolatOl(kid, oyBoshi);
     if (r.ok) { setD(r.natija); setXato(null); } else setXato(r.error);
@@ -56,6 +58,7 @@ export function IshHaqi({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }: { kid:
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      {menyu}
       <div className="flex flex-wrap items-end gap-2">
         <span className="text-[13px] font-semibold">{t('Ish haqi: to‘lov, avans, zachet, ushlab qolish')}</span>
         <Izoh matn={t('Oylik kadrlar bo‘limida hisoblanadi va tasdiqlanadi; bu yerda uni to‘lash, avansni zachet qilish va ushlab qolish hujjatlari yoziladi. Har hujjat provodka hosil qiladi (6710 ↔ kassa/bank). Hisob kodlari T — bosh buxgalter tasdiqlasin.')} />
@@ -86,7 +89,11 @@ export function IshHaqi({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }: { kid:
                   const yopiqOylik = x.holat !== 'tasdiqlangan';
                   const holatBelgi = x.oylik_id == null ? t('oylik yo‘q') : yopiqOylik ? t('qoralama') : null;
                   return (
-                    <tr key={x.kadr_id} className="border-t border-border/50">
+                    <tr key={x.kadr_id} {...bog(() => [
+                      ...(yozadi ? [{ nom: t('Hujjat'), bos: () => { setTanlangan(x); setTur(yopiqOylik ? 'avans' : 'tolov'); op.current = yangiOperationId(); } }] : []),
+                      ...(tasdiqlaydi ? [{ nom: t('Taqsimlash'), bos: () => setTaqsimKadr(x) }] : []),
+                      ...(x.ism ? [nusxaBandi(t('Nomni nusxalash'), x.ism)] : []),
+                    ], { nom: x.ism ?? `#${x.kadr_id}` })} className="border-t border-border/50">
                       <td className={td}>{x.ism ?? `#${x.kadr_id}`}{holatBelgi && <span className="ml-1 text-text-mute">{`(${holatBelgi})`}</span>}</td>
                       <td className={`${td} text-right`}><Son v={x.hisoblangan} /></td><td className={`${td} text-right`}><Son v={x.ndfl} /></td><td className={`${td} text-right`}><Son v={x.inps} /></td>
                       <td className={`${td} text-right`}><Son v={x.sof} qalin /></td>
@@ -130,7 +137,10 @@ export function IshHaqi({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }: { kid:
               <tbody>
                 {d.hujjatlar.length === 0 && <tr><td colSpan={6} className="px-2 py-4 text-center text-text-mute">{t('Bu oy uchun hujjat yo‘q.')}</td></tr>}
                 {d.hujjatlar.map((h) => (
-                  <tr key={h.id} className={`border-t border-border/50 ${h.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
+                  <tr key={h.id} {...bog(() => [
+                    nusxaBandi(t('Nomni nusxalash'), ism(h.kadr_id)),
+                    ...(yozadi && h.holat === 'faol' ? [{ nom: t('Hujjatni bekor qilish (storno)'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void bekor(h.id) }] : []),
+                  ], { nom: ism(h.kadr_id) })} className={`border-t border-border/50 ${h.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
                     <td className={td}>{ddmmyyyy(h.sana)}</td><td className={td}>{ism(h.kadr_id)}</td><td className={td}>{TUR_NOM[h.tur]()}</td><td className={td}>{h.dt} / {h.kt}</td>
                     <td className={`${td} text-right`}><Son v={h.summa} /></td>
                     <td className={td}>{yozadi && h.holat === 'faol' && <button type="button" className="fz-btn" title={t('Teskari yozuv (storno)')} onClick={() => void bekor(h.id)}><Undo2 size={12} /></button>}</td>
