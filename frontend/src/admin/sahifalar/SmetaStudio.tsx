@@ -28,7 +28,6 @@ import '../../components/smeta-studio-workspace/studio-desk.css';
 import { CloudDrafts } from '../../components/smeta-studio-workspace/CloudDrafts';
 import { DocumentCenter } from '../../components/smeta-studio-workspace/DocumentCenter';
 import { ObjectBinding } from '../../components/smeta-studio-workspace/ObjectBinding';
-import { ObyektTanlovKartasi } from '../../components/smeta-studio-workspace/ObyektTanlovKartasi';
 import { listLibraryDrafts, readLibraryDraft, writeLibraryDraft, type DraftSummary, type DraftAction } from '../../lib/smeta-studio/draft-library';
 import type { EstimateDoc } from '../../lib/smeta-studio/model';
 import { saveToServer } from '../../lib/smeta-studio/server-save';
@@ -445,7 +444,6 @@ export default function SmetaStudio() {
       <ul className="max-h-64 overflow-auto studio-draft-list">{drafts.map(d=><li key={d.draftId} className="border-b border-border py-2 text-sm"><button type="button" className="text-left underline" disabled={draftBusy || saqlash.holat==='saqlanmoqda'} onClick={()=>void qoralamaOch(d.draftId)}>{d.title || d.objectLabel || t('Nomsiz smeta')}</button><span className="ml-2 text-xs text-text-dim">{t('{n} ta ish',{n:d.works})} · {new Date(d.savedAt).toLocaleString()}</span></li>)}</ul>
     </section>}
 
-    {!doc.context.objectId && !ishlarSoni && joriyId != null && <ObyektTanlovKartasi kompaniyaId={joriyId}/>}
     <div className="studio-guided-bar">
       <div><strong>{t(!ishlarSoni ? 'Birinchi ishni qo‘shing' : hajmsiz ? 'Ishlarning hajmini kiriting' : 'Narxlarni tekshiring va hujjatni oling')}</strong>
       <p>{t(!ishlarSoni ? 'AI yordamchiga maqsadingizni yozing yoki katalogdan ish qo‘shing.' : hajmsiz ? 'Jadvaldagi Hajm kataklariga miqdor yoki formula yozing.' : 'Hajmlar kiritilgan. Narxlar bo‘limida yetishmayotgan narxlarni to‘ldiring, keyin Hujjatlarga o‘ting.')}</p></div>

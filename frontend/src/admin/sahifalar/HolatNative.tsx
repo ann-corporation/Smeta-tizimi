@@ -504,7 +504,7 @@ export function HolatNative() {
         {obyektXato && !selected && <div role="status" className="fz-note fz-note--warn"><AlertTriangle aria-hidden="true" /><span>{t(obyektXato)}</span></div>}
         {obyektBegona && <div role="status" className="fz-note fz-note--warn"><AlertTriangle aria-hidden="true" /><span>{t('Bu obyekt joriy kompaniya ro‘yxatida topilmadi. Yuqoridan obyektni tanlang.')}</span></div>}
 
-        {loading && tree.length === 0 && <div role="status" className="skel grid min-h-[280px] flex-1 place-items-center rounded-xl px-4 text-center text-[13px] text-text-dim">{t('Smeta o‘qilmoqda… katta smeta bir necha soniya olishi mumkin.')}</div>}
+        {loading && tree.length === 0 && <div className="skel min-h-[280px] flex-1 rounded-xl" />}
         {daraxtKorinadi && !loading && !error && tree.length === 0 && (
           <div className="fz-note fz-note--info items-center">
             <Info aria-hidden="true" />

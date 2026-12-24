@@ -1,5 +1,5 @@
 import { bugunToshkent } from '../lib/aosr-sana';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sorovHavolasi } from '../lib/bozor/havola';
 import { ClipboardList, Plus, Building2, Calendar, Send, RefreshCw, AlertTriangle } from 'lucide-react';
@@ -119,23 +119,19 @@ export default function TestZayavka() {
     void yukla();
   };
 
-  /** Eskirgan javob (parallel qayta o'qish) yangiroq ro'yxatni bosib ketmasin. */
-  const yuklashRaqami = useRef(0);
   const yukla = async () => {
     if (!joriy) return;
-    const raqam = ++yuklashRaqami.current;
     setYuklanmoqda(true);
     try {
       const [zRes, oRes] = await Promise.all([sbZayavkalarOl(joriy.id), sbT2ObyektlarOlKomp(joriy.id)]);
-      if (raqam !== yuklashRaqami.current) return;
       if (zRes.error) throw new Error(zRes.error);
       if (oRes.error) throw new Error(oRes.error);
       setZayavkalar(zRes.qatorlar || []);
       setObyektlar(oRes.qatorlar || []);
     } catch (err: any) {
-      if (raqam === yuklashRaqami.current) toast(err.message, 'danger');
+      toast(err.message, 'danger');
     } finally {
-      if (raqam === yuklashRaqami.current) setYuklanmoqda(false);
+      setYuklanmoqda(false);
     }
   };
 
@@ -216,10 +212,7 @@ export default function TestZayavka() {
       const natija = await sbZayavkaHolatYoz(joriy.id, request, yHolat);
       if (!natija.ok) throw new Error(natija.error || t('Xato yuz berdi'));
       toast(t('Holat o‘zgardi: {h}', { h: holatNom(yHolat) }), 'ok');
-      /* Server yozdi — qator darhol yangi holatda; keyin server ro'yxati (versiya) o'qiladi, shu paytgacha tugma band. */
-      yuklashRaqami.current++;
-      setZayavkalar((royxat) => royxat.map((z) => (z.id === id ? { ...z, status: yHolat } : z)));
-      await yukla();
+      void yukla();
     } catch (err: any) {
       toast(err.message, 'danger');
     } finally {
@@ -293,7 +286,7 @@ export default function TestZayavka() {
               {korinadi.length === 0 ? (
                 <OpsBoshQator ustun={9} matn={zayavkalar.length ? t('Filtrga mos zayavka yo‘q.') : t('Hozircha zayavkalar yo‘q.')}
                   izoh={zayavkalar.length ? undefined : !soraydi ? t('Material so‘rovini prorab yoki ta’minotchi beradi. Kelgan materialni «Sklad» bo‘limida qabul qilasiz.') : t('«Yangi zayavka» tugmasi bilan obyekt uchun material so‘rang.')} />
-              ) : <GuruhliTbody joy="zayavka" kutish ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
+              ) : <GuruhliTbody joy="zayavka" ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
                 const yetkazildi = z.deliveredQty || 0;
                 const { ulush, qolgan } = zayavkaYetkazish(z);
                 const yosh = kunYoshi(z.createdAt);

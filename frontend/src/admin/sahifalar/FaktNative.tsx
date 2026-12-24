@@ -90,8 +90,7 @@ export function FaktNative() {
   const amallar = <>
     {valid && <button onClick={() => navigate(`/admin/holat/${obyektId}${workspace.scopeSearch(obyektId)}`)} className="fz-btn">{t('Obyekt holatiga qaytish')}</button>}
     {valid && <button onClick={() => void yuklash()} disabled={loading || yangilanmoqda || saving} className="fz-btn"><RefreshCw size={14} className={yangilanmoqda ? 'animate-spin' : undefined}/> {t('Yangilash')}</button>}
-    {valid && f2Tayyorlaydi && <button disabled={otmoqda} onClick={() => void f2gaOt()} className="fz-btn">{otmoqda ? t('Saqlanmoqda…') : t('F2 tayyorlash →')}</button>}
-    {valid && f2Tayyorlaydi && <button type="button" data-testid="f2-import-kirish" onClick={() => navigate(`/admin/f2?obyekt=${obyektId}`)} className="fz-btn">{t('F2 import')}</button>}
+    {valid && f2Tayyorlaydi && <button disabled={otmoqda} onClick={() => void f2gaOt()} className="fz-btn fz-btn--primary">{t('F2 tayyorlash →')}</button>}
     {yangilanmoqda && <span role="status" className="text-[11px] text-text-mute">{t('Yangilanmoqda…')}</span>}
     {valid && !faktYozadi && !f2Tayyorlaydi && <FaqatKorish />}
     {valid && faktYozadi && <div className="ml-auto flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Fakt ko‘rinishi')}>
@@ -99,7 +98,7 @@ export function FaktNative() {
     </div>}
   </>;
   return <Sahifa sarlavha="Bajarilgan ishlar (Fakt)" tavsif="Smeta hajmi va Faktni RZ → BL → RS/MAT/OB daraxtida boshqaring" amallar={workspace.isProvider && valid ? amallar : undefined}>
-    <div data-ish-muhiti="1" className={`flex flex-col gap-3 ${jurnal ? 'min-h-full' : 'h-full min-h-0'}`}>
+    <div className="flex h-full min-h-0 flex-col gap-3">
       <ZanjirChizigi joriy="fakt" obyektId={valid ? obyektId : null} />
       {valid && joriy?.id && (superadmin || joriy.permissions?.includes('fakt.write')) && <UstaKutilmoqda kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={rows} onTasdiqlandi={() => void holatniYangila()} />}
       {valid && joriy?.id && <FaktManbaPanel kompaniyaId={joriy.id} obyektId={obyektId} yozaOladi={!!superadmin || !!joriy.permissions?.includes('fakt.write')} />}

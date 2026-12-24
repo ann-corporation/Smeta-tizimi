@@ -81,7 +81,6 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
       <PackageOpen size={28} className="mb-2 text-text-mute" aria-hidden="true" />
       <p className="m-0 text-[14px] font-semibold text-text">{Object.keys(filtr).length ? t('Bu shartlarga mos kirim yo‘q.') : t('Bu omborda hali kirim yo‘q.')}</p>
       <p className="mb-0 mt-1 text-[12px] text-text-mute">{t('«Excel’dan yuklash» tugmasi bilan «Приход» varag‘ini yuklang.')}</p>
-      <p className="mb-0 mt-1 text-[12px] text-text-mute">{t('Bu yerda faqat hujjat va Excel kirimlari. Qo‘lda kiritilganlar — «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.')}</p>
     </div>}
 
     {data && jami > 0 && <>
@@ -182,7 +181,7 @@ export function OmborQoldiqJadval({ kompaniyaId, skladId, yangilash }: { kompani
     {!data.rasxod_kiritilgan && <div className="fz-note fz-note--warn" role="status"><ShieldAlert size={16} aria-hidden="true" />
       <span><b>{t('Rasxod hali kiritilmagan.')}</b> {t('Qoldiq = kirim − rasxod; rasxod kiritilguncha qoldiq hisoblanmaydi — quyida faqat kirim ko‘rsatilgan.')}</span></div>}
     {data.jami_materiallar.length === 0
-      ? <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">{t('Bu omborda hali kirim yo‘q.')}<span className="mt-1 block text-[12px]">{t('Bu yerda faqat hujjat va Excel kirimlari. Qo‘lda kiritilganlar — «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.')}</span></div>
+      ? <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">{t('Bu omborda hali kirim yo‘q.')}</div>
       : <MaterialJami data={data} sarlavha={t('Material bo‘yicha qoldiq')} qoldiq />}
   </section>;
 }
