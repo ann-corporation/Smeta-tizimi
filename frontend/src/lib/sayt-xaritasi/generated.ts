@@ -257,7 +257,8 @@ export const GENERATED_SITE_MAP = {
     "kompaniya/*",
     "pult/*",
     "/boss",
-    "eski"
+    "eski",
+    "/index.html"
   ],
   "readTables": [
     "v_sklad_nomlar",

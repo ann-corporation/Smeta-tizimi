@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, Truck, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, Store, Truck, X } from 'lucide-react';
 import { useTil } from '../../i18n/til';
 import { TilTanlagich } from '../../i18n/TilTanlagich';
 import { SinovBelgisi } from '../sinov/SinovBelgisi';
@@ -107,6 +107,21 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
     document.getElementById('entry-account')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     document.getElementById('entry-account')?.focus({ preventScroll: true });
   };
+  /* Boshqa sahifadagi «Bepul boshlash» (/#entry-account) va «Tizimga kirish» (/#kirish): brauzer langarni React chizilguncha qidiradi va
+     sahifa tepasida qoladi. Shakl paydo bo'lgach o'zimiz suramiz; yuqoridagi bo'limlar o'lchami o'zgarishi mumkin, shuning uchun qayta suriladi
+     (odam o'zi harakat qilsa — to'xtaydi). */
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash !== '#entry-account' && hash !== '#kirish') return;
+    onChooseAuth(hash === '#kirish' ? 'login' : 'signup');
+    const sur = () => { const el = document.getElementById('entry-account'); el?.scrollIntoView?.({ block: 'start' }); el?.focus({ preventScroll: true }); };
+    const vaqtlar = [50, 400, 1000, 2000].map((ms) => window.setTimeout(sur, ms));
+    const toxta = () => vaqtlar.forEach((id) => window.clearTimeout(id));
+    const hodisalar = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    hodisalar.forEach((h) => window.addEventListener(h, toxta, { passive: true, once: true }));
+    return () => { toxta(); hodisalar.forEach((h) => window.removeEventListener(h, toxta)); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat sahifa ochilganda
+  }, []);
   const faq = [[c.q1, c.a1], [c.q2, c.a2], [c.q3, c.a3]];
   const [accVisible, setAccVisible] = useState(false);
   useEffect(() => {
@@ -144,9 +159,23 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         <div className="entry-hero-facts">
           <span className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</span>
           <a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={15} aria-hidden="true" />{PHONE_LABEL}<span>{text(c.contact)}</span></a>
-          <a className="entry-hero-contact" href="/yuk" data-testid="entry-yuk"><Truck size={15} aria-hidden="true" />{t('Haydovchimisiz? Yuk toping')}</a>
+          <a className="entry-hero-contact entry-hero-yuk" href="/yuk" data-testid="entry-yuk"><Truck size={15} aria-hidden="true" />{t('Haydovchimisiz? Yuk toping')}</a>
         </div>
       </Hero>
+
+      {/* Smetadan boshqa ikki auditoriya: haydovchi (/yuk) va material sotuvchi (/bozor). Ikkalasi ham tizimda bor yo'l. */}
+      <section id="entry-boshqa" className="entry-section entry-boshqa" aria-label={local(['Haydovchi va sotuvchilar uchun', 'Водителям и продавцам', 'For drivers and sellers'])}>
+        <article data-testid="entry-haydovchi">
+          <h2><Truck size={22} aria-hidden="true" />{t('Haydovchimisiz? Yuk toping')}</h2>
+          <p>{local(['Mashinangiz bo‘lsa, kompaniya ham, taklif kodi ham kerak emas: mashinani kiriting, yuk tanlang, yetkazing.', 'Если у вас есть машина, компания и код приглашения не нужны: укажите машину, выберите груз, доставьте.', 'If you have a truck, no company or invite code is needed: enter the truck, pick a load, deliver.'])}</p>
+          <div className="entry-boshqa-amal"><a className="entry-primary" href="/yuk">{local(['Yuk topish', 'Найти груз', 'Find a load'])}<ArrowRight size={18} aria-hidden="true" /></a><a className="entry-small-button" href={`${tilPrefiks}/ilova`}>{local(['Ilova haqida', 'О приложении', 'About the app'])}</a></div>
+        </article>
+        <article data-testid="entry-sotuvchi">
+          <h2><Store size={22} aria-hidden="true" />{local(['Material sotasizmi?', 'Продаёте материалы?', 'Do you sell materials?'])}</h2>
+          <p>{local(['Ochiq bozorga e’lon qo‘ying: kompaniyasiz, yakka sotuvchi ham bo‘ladi. Bozor sinov bosqichida.', 'Разместите объявление на открытом рынке: можно и без компании, как частный продавец. Рынок работает в бета-режиме.', 'Post a listing on the open marketplace: individual sellers without a company are welcome. The marketplace is in beta.'])}</p>
+          <div className="entry-boshqa-amal"><a className="entry-primary" href="/bozor">{local(['Bozorni ochish', 'Открыть рынок', 'Open the marketplace'])}<ArrowRight size={18} aria-hidden="true" /></a></div>
+        </article>
+      </section>
 
       <section id="entry-audience" className="entry-section entry-audience" aria-labelledby="entry-audience-title" data-testid="entry-audience">
         <h2 id="entry-audience-title">{local(sotuvCopy.audienceTitle)}</h2>
@@ -236,7 +265,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         <div className="entry-footer-col" data-testid="entry-footer-docs"><strong>{local(sotuvCopy.footer.docs)}</strong>
           <a href={`${tilPrefiks}/oferta`}>{local(sotuvCopy.footer.oferta)}</a>
           <a href={`${tilPrefiks}/shartlar`}>{local(sotuvCopy.footer.shartlar)}</a>
-          <a href="/maxfiylik">{local(sotuvCopy.footer.maxfiylik)}</a>
+          <a href={til === 'ru' ? '/maxfiylik#ru' : '/maxfiylik'}>{local(sotuvCopy.footer.maxfiylik)}</a>
           <a href={`${tilPrefiks}/narx`}>{local(sotuvCopy.footer.narx)}</a>
         </div>
         {demo && <a className="entry-primary entry-footer-demo" data-testid="entry-demo" href={demo} target={demo.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{local(sotuvCopy.footer.demo)}<ArrowUpRight size={16} aria-hidden="true" /></a>}
@@ -254,7 +283,7 @@ function EntryHeader({ c, text, local, onLogin, start, kirgan = false }: { c: ty
   return <header className="entry-header">
     <a className="entry-brand" href="#entry-top"><svg className="entry-brand-mark" viewBox="-66.89 -65.5 137.01 137.01" aria-hidden="true" fill="none" strokeWidth={9}><path d="M-26 -34V12A15 15 0 0 0 4 12V-34" stroke="currentColor" /><path d="M4 -34H18A14 14 0 0 1 18 -6H4" stroke="currentColor" /><path d="M13 -6L41.94 37.11" stroke="currentColor" /><circle r="56" className="entry-brand-ring" /><path d="M41.94 37.11L60 64" className="entry-brand-ring" /></svg><span className="entry-brand-word">{BRAND_WORD}<span className="entry-brand-number">{BRAND_NUMBER}</span></span><span className="entry-yuza" data-yuza={yuzaAniqla()}>{"· " + yuzaAniqla()}</span></a>
     <nav aria-label={text(c.capabilities)}><a href="#entry-chain">{text(c.workflow)}</a><a href="#entry-roles">{local(scopeCopy.audiences)}</a><a href="#entry-features">{text(c.capabilities)}</a><a href="#entry-pricing">{local(narxCopy.eyebrow)}</a><a href="#entry-contact">{text(c.contact)}</a></nav>
-    <div className={`entry-header-actions ${kirgan ? 'is-kirgan' : ''}`}><SinovBelgisi /><TilTanlagich ixcham />{!kirgan && <button type="button" className="entry-small-button" onClick={onLogin}>{text(c.login)}</button>}<span className="entry-header-start">{start}</span></div>
+    <div className={`entry-header-actions ${kirgan ? 'is-kirgan' : ''}`}><SinovBelgisi ixcham /><TilTanlagich ixcham />{!kirgan && <button type="button" className="entry-small-button" onClick={onLogin}>{text(c.login)}</button>}<span className="entry-header-start">{start}</span></div>
     <motion.i className="entry-progress" style={{ scaleX: bar }} aria-hidden="true" />
   </header>;
 }

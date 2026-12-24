@@ -670,6 +670,35 @@
   .entry-yuza { display: none; }
   .entry-header-actions.is-kirgan .entry-header-start { font-size: 12px; padding: 0 10px; }
 }
+/* Haydovchi va sotuvchi kirishi, ochiq 404, tor sarlavha (2026-12-24, «ko'chadan kelgan odam» sinovi). */
+.sinov-qisqa { display: none; }
+.entry-hero-yuk { min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text) !important; font-weight: 600; }
+.entry-boshqa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.entry-boshqa article { display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-pop); }
+.entry-boshqa h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 21px; line-height: 1.25; }
+.entry-boshqa h2 svg { flex: none; color: var(--accent-text); }
+.entry-boshqa p { margin: 0; color: var(--text-dim); }
+.entry-boshqa-amal { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
+.entry-boshqa-amal a { min-height: 44px; height: auto; text-decoration: none; }
+.ochiq-404 { max-width: 560px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px 20px; }
+.ochiq-404 h1 { margin: 0; font: 700 28px/1.2 var(--font-display); }
+.ochiq-404-kod { margin: 0; color: var(--accent-text); font: 700 56px/1 var(--font-display); }
+.ochiq-404-yol { margin: 0; color: var(--text-mute); font: 13px/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.ochiq-404 ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.ochiq-404 a { display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-pop); color: var(--text); text-decoration: none; }
+@media (max-width: 760px) { .entry-boshqa { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .entry-header .sinov-tola { display: none; }
+  .entry-header .sinov-qisqa { display: inline; }
+  .entry-header-actions { min-width: 0; flex-shrink: 1; }
+  .entry-header-actions.is-kirgan .entry-header-start { min-width: 0; flex-shrink: 1; }
+  .entry-header-actions.is-kirgan .entry-header-start button { height: auto; min-height: 36px; white-space: normal; line-height: 1.15; }
+}
+@media (max-width: 420px) {
+  .entry-header { gap: 6px; padding: 0 8px; }
+  .entry-header-actions { gap: 4px; }
+  .entry-header-actions label > svg { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .public-entry *, .public-entry *::before, .public-entry *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

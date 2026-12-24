@@ -11,6 +11,7 @@ import { TasdiqContainer } from './umumiy/ui/Tasdiq';
 import { ToastContainer } from './umumiy/ui/Toast';
 import SahifaTopilmadi from './umumiy/ui/SahifaTopilmadi';
 import KirishSahifa from './kirish/KirishSahifa';
+const OchiqTopilmadi = lazy(() => import('./components/public-entry/OchiqTopilmadi'));
 import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
 const AdminShell = lazy(() => import('./admin/AdminShell'));
@@ -500,8 +501,9 @@ export default function App() {
           <Route path="sifat" element={<Navigate to="/admin/hr" replace />} />
         </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Noma'lum manzil: o'xshash nom (sinonim) bo'lsa o'sha sahifaga, aks holda ochiq 404 (avval jim bosh sahifa ochilardi). */}
+        <Route path="/index.html" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Suspense fallback={<SahifaYuklanmoqda />}><OchiqTopilmadi /></Suspense>} />
       </Routes>
       <ToastContainer />
       <TasdiqContainer />

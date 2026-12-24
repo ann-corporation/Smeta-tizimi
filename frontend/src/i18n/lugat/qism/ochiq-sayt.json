@@ -1,0 +1,21 @@
+{
+  "Hisob ochasiz, mashina turini va necha tonna ko‘tarishini tanlaysiz, davlat raqamini yozasiz.": {
+    "ru": "Открываете аккаунт, выбираете тип машины и грузоподъёмность, вписываете госномер.",
+    "en": "Create an account, choose the truck type and capacity, enter the plate number."
+  },
+  "Yuklar xaritada ko‘rinadi. Narxi qat’iy yukni bitta tugma bilan olasiz yoki o‘z narxingizni taklif qilasiz.": {
+    "ru": "Грузы видны на карте. Груз с твёрдой ценой берёте одной кнопкой или предлагаете свою цену.",
+    "en": "Loads appear on the map. Take a fixed-price load with one button or offer your own price."
+  },
+  "Reys qadamlarini belgilab borasiz va yetkazganingizni foto bilan tasdiqlaysiz.": {
+    "ru": "Отмечаете этапы рейса и подтверждаете доставку фотографией.",
+    "en": "Mark the trip steps and confirm delivery with a photo."
+  },
+  "Nima kerak": { "ru": "Что нужно", "en": "What you need" },
+  "Ism va telefon raqami": { "ru": "Имя и номер телефона", "en": "Name and phone number" },
+  "Mashina turi, yuk ko‘tarishi va davlat raqami": { "ru": "Тип машины, грузоподъёмность и госномер", "en": "Truck type, capacity and plate number" },
+  "Telefon yoki kompyuter brauzeri": { "ru": "Браузер на телефоне или компьютере", "en": "A phone or computer browser" },
+  "Android ilovasi va boshqa qurilmalar": { "ru": "Приложение для Android и другие устройства", "en": "Android app and other devices" },
+  "Ro‘yxatdan o‘tish usuli": { "ru": "Способ регистрации", "en": "Sign-up method" },
+  "Beta": { "ru": "Бета", "en": "Beta" }
+}
