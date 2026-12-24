@@ -13,7 +13,17 @@ export type RevizyaKorinishi = {
   ozgarish_izohi: string | null; taasir_izoh: string | null; document_id: number | null; fayl: string | null; ruxsat_vaqti: string | null;
   taqdim_id: number | null; taqdim_holat: TaqdimHolatiK | null; qaror_izoh: string | null; qaror_vaqti: string | null;
   taklif_soni: number; taklif_yangi: number;
+  /** 20270221100000 dan keyin; eski serverda yo'q. Qabul qiluvchiga: ruxsat so'ralgan / tasdiqlangan nusxa. */
+  ruxsat_kerak?: boolean; ishga_ruxsat?: IshgaRuxsat | null;
+  /** Egasiga: buyurtmachi orqali yuborilgan revizyaning zanjiri. */
+  zanjir?: Zanjir | null;
 };
+export type IshgaRuxsat = { kompaniya_nom: string | null; kim: string | null; vaqt: string | null; taqdim_id: number };
+export type Zanjir = {
+  buyurtmachi_nom: string | null; holat: TaqdimHolatiK; vaqt: string | null; kim: string | null; izoh: string | null;
+  pudratchilar: Array<{ nom: string | null; holat: TaqdimHolatiK | null }>;
+};
+export type Buyurtmachi = { aloqa_id: number; nom: string | null; bogliq: boolean };
 export type ToplamKorinishi = {
   id: number; bosqich: ChizmaBosqich; marka: string; varaq: string; nom: string | null; obyekt_id: number; obyekt_nom: string | null; aloqa_id: number;
   egasi: boolean; egasi_nom: string | null; boglanish_soni: number; revizyalar: RevizyaKorinishi[];
@@ -35,6 +45,8 @@ export type BugunSanoq = {
 export type LoyihaJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 /** UI «bajar» yordamchisi uchun: har qanday yozuv amali natijasi. */
 export type YozishFn = () => Promise<LoyihaJavob<unknown>>;
+/** Amalni bajarib, natijani (xato yoki xabar) ko'rsatuvchi yordamchi. */
+export type BajarFn = (f: YozishFn, xabar: string) => Promise<void>;
 type Xom = { ok?: boolean; error?: string; code?: string } & Record<string, unknown>;
 
 async function chaqir(url: string, init?: RequestInit): Promise<Xom> {
@@ -67,6 +79,14 @@ async function massivli<T extends Record<string, unknown>>(p: Promise<LoyihaJavo
   return r;
 }
 export const chizmalarOl = (k: number, obyektId?: number | null) => massivli(loyihaOqi<{ toplamlar: ToplamKorinishi[] }>('royxat', k, { obyekt_id: obyektId }), 'toplamlar');
+export const chizmaBuyurtmachilariOl = (k: number, toplamId: number) =>
+  massivli(loyihaOqi<{ buyurtmachilar: Buyurtmachi[] }>('buyurtmachi', k, { toplam_id: toplamId }), 'buyurtmachilar');
+/** Revizya avval buyurtmachiga; `aloqaIdlar` — ruxsatdan keyin yetkaziladigan tomonlar. Javobda `ruxsat_kutilmoqda` bo'lmasa — xato (soxta muvaffaqiyat yo'q). */
+export async function revizyaChiqarBuyurtmachiga(k: number, revizyaId: number, buyurtmachiAloqaId: number, aloqaIdlar: number[], izoh?: string): Promise<LoyihaJavob<{ ruxsat_kutilmoqda: true }>> {
+  const r = await loyihaYoz<{ ruxsat_kutilmoqda: true }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null, buyurtmachi_aloqa_id: buyurtmachiAloqaId });
+  if (r.ok && r.natija?.ruxsat_kutilmoqda !== true) return { ok: false, error: 'Server javobi noto‘g‘ri', code: 'JAVOB_NOTOGRI' };
+  return r;
+}
 export const chizmaTakliflariOl = (k: number, revizyaId: number) => massivli(loyihaOqi<{ egasi: boolean; obyekt_id: number; takliflar: Taklif[] }>('takliflar', k, { revizya_id: revizyaId }), 'takliflar');
 /**
  * Loyihachiga javobsiz savollar — BITTA ro'yxat (mavjud murojaat oqimi, turi `savol`, holati `ochiq`). Ikki yo'nalish birlashadi
@@ -94,7 +114,10 @@ export const revizyaTahrir = (k: number, p: { revizyaId: number; documentId?: nu
 export const taklifYoz = (k: number, p: { revizyaId: number; tur: Taklif['tur']; nom: string; birlik?: string; hajm?: number | null; izoh?: string }) =>
   loyihaYoz<{ id: number }>('taklif_yoz', k, { revizya_id: p.revizyaId, tur: p.tur, nom: p.nom, birlik: p.birlik || null, hajm: p.hajm ?? null, izoh: p.izoh || null });
 export const revizyaChiqar = (k: number, revizyaId: number, aloqaIdlar: number[], izoh?: string) =>
-  loyihaYoz<{ id: number; revizya: number; qabul_soni: number }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null });
+  loyihaYoz<{ id: number; revizya: number; qabul_soni: number; buyurtmachida?: boolean }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null });
+/** Buyurtmachi bor bo'lsa ham ongli ravishda tasdiqsiz chiqarish (sahifadagi tugma o'chiq). Server auditga yozadi. */
+export const revizyaChiqarTogridan = (k: number, revizyaId: number, aloqaIdlar: number[], izoh?: string) =>
+  loyihaYoz<{ id: number; revizya: number; qabul_soni: number }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null, togridan: true });
 export const revizyaBekor = (k: number, revizyaId: number, sabab: string) => loyihaYoz('bekor', k, { revizya_id: revizyaId, sabab });
 export const chizmaQarori = (k: number, taqdimId: number, qaror: 'korilmoqda' | 'qabul' | 'rad' | 'tuzatish', izoh?: string) => loyihaYoz('qaror', k, { taqdim_id: taqdimId, qaror, izoh: izoh || null });
 export const chizmaBoglash = (k: number, p: { toplamId: number; revizya: number; obyektId: number; qatorId?: number | null; aosrId?: number | null; harakat: 'qosh' | 'ochir' }) =>

@@ -37,10 +37,10 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
   const faol = aloqalar.filter((a) => a.holat === 'faol');
   // Inspektor pasportidan chuqur havola: ?aloqa=&obyekt= oldindan tanlanadi (qiymat faqat son; tekshiruv serverda).
   const [aloqaId, setAloqaId] = useState<number | ''>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('aloqa')); return Number.isSafeInteger(v) && v > 0 ? v : ''; });
-  // ?yangi=predpisaniya — «Bugun» dagi katta tugmadan kelganda tur oldindan tanlangan (Router talab qilinmaydi).
-  const [turi, setTuri] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('yangi') === 'predpisaniya' ? 'predpisaniya' : 'remark'));
+  // ?yangi=predpisaniya|savol — «Bugun» yoki chizma sahifasidan kelganda tur (va sarlavha) oldindan tanlangan (Router talab qilinmaydi).
+  const [turi, setTuri] = useState(() => { const y = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('yangi'); return y === 'predpisaniya' || y === 'savol' ? y : 'remark'; });
   const [foto, setFoto] = useState<File[]>([]);
-  const [sarlavha, setSarlavha] = useState('');
+  const [sarlavha, setSarlavha] = useState(() => (typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('sarlavha') ?? '').slice(0, 200)));
   const [matn, setMatn] = useState('');
   const [muhimlik, setMuhimlik] = useState<Muhimlik>('oddiy');
   const [muddat, setMuddat] = useState('');

@@ -144,7 +144,9 @@ class BitimKabinetApi(private val tr: KTransport, private val k: Long, private v
         unit(lpost(BBody.toplamSaqla(k, aloqaId, obyektId, bosqich, marka, varaq, nom, newOp())))
     suspend fun revizyaYarat(toplamId: Long, ozgarish: String?, taasir: String?, documentId: Long? = null) = unit(lpost(BBody.revizyaYarat(k, toplamId, ozgarish, taasir, newOp(), documentId)))
     suspend fun taklifYoz(revizyaId: Long, tur: String, nom: String, birlik: String?, hajm: Double?, izoh: String?) = unit(lpost(BBody.taklifYoz(k, revizyaId, tur, nom, birlik, hajm, izoh)))
-    suspend fun chiqar(revizyaId: Long, aloqaIdlar: List<Long>, izoh: String?) = unit(lpost(BBody.chiqar(k, revizyaId, aloqaIdlar, izoh)))
+    /** `true` — server revizyani avval buyurtmachiga yubordi (ishga ruxsat); pudratchiga hali yetmagan. */
+    suspend fun chiqar(revizyaId: Long, aloqaIdlar: List<Long>, izoh: String?): KOut<Boolean> =
+        lpost(BBody.chiqar(k, revizyaId, aloqaIdlar, izoh)).out { it["buyurtmachida"].bool() == true }
     suspend fun revizyaBekor(revizyaId: Long, sabab: String?) = unit(lpost(BBody.revizyaBekor(k, revizyaId, sabab)))
 
     private fun aloqa(e: JsonObject): BAloqa? {

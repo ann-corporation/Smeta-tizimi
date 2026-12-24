@@ -12,7 +12,8 @@ import { hrOylikAmal } from '../../api/t2-hr';
 import { sbT2AktReestrOl, sbT2AktTasdiqlash } from '../../api/supabase';
 import { tasdiqRadMatni } from '../f2-tasdiq-sabab';
 import { buyurtmaQabul, buyurtmaTafsilotOl, buyurtmalarOl } from '../../api/t2-buyurtma';
-import { chizmalarOl, revizyaChiqar } from '../../api/t2-loyihachi';
+import { chizmaBuyurtmachilariOl, chizmalarOl, revizyaChiqar, revizyaChiqarBuyurtmachiga } from '../../api/t2-loyihachi';
+import { buyurtmachiSukut } from '../loyihachi/chizma-ruxsat';
 import { pulXarajatKirit } from '../../api/t2-pul-tahlil';
 import { sozlar } from '../yordamchi/matn';
 import { katOl } from '../yordamchi/vosita/yordam';
@@ -277,8 +278,23 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
     korinish: (p, ctx) => ({ matn: `Chizma revizyasi CHIQARILADI: revizya #${String(p.revizya)} -> aloqa #${String(p.aloqa)}, obyekt: ${obyektNomi(ctx, p.obyekt)}. Chiqarilgach tomon ko'radi va qaror beradi.` }),
     ijro: async (p, ctx) => {
       if (ctx.kompaniyaId == null) return { ok: false, xabar: 'Kompaniya tanlanmagan.' };
+      // Sahifadagi sukut bilan bir xil: obyektda faol buyurtmachi bo'lsa revizya avval unga boradi (AI tasdiqni chetlab o'tmaydi).
+      const reyestr = await chizmalarOl(ctx.kompaniyaId, Number(p.obyekt));
+      if (reyestr && !reyestr.ok) return { ok: false, xabar: reyestr.error };
+      const varaq = reyestr?.natija?.toplamlar?.find((x) => x.revizyalar?.some((v) => v.id === Number(p.revizya)));
+      if (varaq) {
+        const bm = await chizmaBuyurtmachilariOl(ctx.kompaniyaId, varaq.id);
+        if (!bm.ok && bm.code !== 'FUNKSIYA_YOQ') return { ok: false, xabar: bm.error };
+        const s = bm.ok ? buyurtmachiSukut(bm.natija.buyurtmachilar) : null;
+        if (s?.yoniq && s.aloqaId != null && s.aloqaId !== Number(p.aloqa)) {
+          const g = await revizyaChiqarBuyurtmachiga(ctx.kompaniyaId, Number(p.revizya), s.aloqaId, [Number(p.aloqa)]);
+          return g.ok ? { ok: true, xabar: 'Chizma buyurtmachiga tasdiqqa yuborildi. Ishga ruxsat berilgach pudratchiga yetadi.', havola: '/admin/chizmalar' } : { ok: false, xabar: g.error };
+        }
+      }
       const r = await revizyaChiqar(ctx.kompaniyaId, Number(p.revizya), [Number(p.aloqa)]);
-      return r.ok ? { ok: true, xabar: 'Chizma revizyasi chiqarildi.', havola: '/admin/chizmalar' } : { ok: false, xabar: r.error ?? 'Amal bajarilmadi.' };
+      // Server o'zi buyurtmachiga burgan bo'lishi mumkin - «chiqarildi» demaymiz.
+      return r.ok ? { ok: true, xabar: r.natija?.buyurtmachida ? 'Chizma buyurtmachiga tasdiqqa yuborildi. Ishga ruxsat berilgach pudratchiga yetadi.' : 'Chizma revizyasi chiqarildi.', havola: '/admin/chizmalar' }
+        : { ok: false, xabar: r.error ?? 'Amal bajarilmadi.' };
     },
   },
   /* 18) Xarajat kiritish — ikki tasdiq; summa hisob-yadro bilan yaxlitlanadi, NDS siz */

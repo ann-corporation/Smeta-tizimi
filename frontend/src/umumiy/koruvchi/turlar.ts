@@ -10,6 +10,8 @@ export type KoruvFayl = {
   kalit?: string | null;
   mime?: string | null;
   bayt?: number | null;
+  /** Sarlavha ostidagi belgi (masalan ishga ruxsat: kim, sana). */
+  belgi?: string | null;
   /** Tizim yasagan jadval: «Qog'oz ko'rinishi» (bo'lim va jamilar) ham taklif qilinadi. */
   tizim?: boolean;
 };

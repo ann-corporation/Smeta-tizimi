@@ -18,6 +18,7 @@ export const OQISH: Record<string, string> = {
   taasir: 't2_chizma_taasir_v1',
   bugun: 't2_loyihachi_bugun_v1',
   olchov: 't2_chizma_olchov_ol_v1',
+  buyurtmachi: 't2_chizma_buyurtmachi_v1',
 };
 export const YOZISH: Record<string, string> = {
   toplam_saqla: 't2_chizma_toplam_saqla_v1',
@@ -31,6 +32,14 @@ export const YOZISH: Record<string, string> = {
   taklif_pto: 't2_chizma_taklif_pto_v1',
   olchov_saqla: 't2_chizma_olchov_saqla_v1',
 };
+
+/** `chiqar` buyurtmachi tanlangan holda: revizya avval faqat buyurtmachiga boradi (ishga ruxsat), keyin pudratchiga. */
+export const CHIQAR_BUYURTMACHIGA = 't2_chizma_buyurtmachiga_chiqar_v1';
+/**
+ * `chiqar` ongli «to‘g‘ridan-to‘g‘ri» (`togridan: true`): faqat saytdagi «Buyurtmachi tasdig‘i bilan» tugmasi o‘chiq holati yuboradi.
+ * Bayroqsiz `chiqar` — server sukuti: obyekt buyurtmachisi bo‘lsa RPC o‘zi avval unga yuboradi (mijozga bog‘liq emas).
+ */
+export const CHIQAR_TOGRIDAN = 't2_chizma_togridan_chiqar_v1';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
@@ -70,7 +79,11 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (!sonmi(so.revizya_id)) return 'revizya_id kerak';
       const idlar = Array.isArray(so.aloqa_idlar) ? (so.aloqa_idlar as unknown[]) : [];
       if (idlar.length > 10 || !idlar.every(sonmi)) return 'aloqa_idlar: ko‘pi bilan 10 ta musbat son';
-      return { p_kompaniya_id, p_revizya_id: Number(so.revizya_id), p_aloqa_idlar: idlar.map(Number), p_izoh: matn(so.izoh, 1000) };
+      const yuk = { p_kompaniya_id, p_revizya_id: Number(so.revizya_id), p_aloqa_idlar: idlar.map(Number), p_izoh: matn(so.izoh, 1000) };
+      if (so.togridan === true && so.buyurtmachi_aloqa_id != null) return 'togridan va buyurtmachi_aloqa_id birga bo‘lmaydi';
+      if (so.buyurtmachi_aloqa_id == null) return yuk;
+      if (!sonmi(so.buyurtmachi_aloqa_id)) return 'buyurtmachi_aloqa_id noto‘g‘ri';
+      return { ...yuk, p_buyurtmachi_aloqa_id: Number(so.buyurtmachi_aloqa_id) };
     }
     case 'bekor':
       if (!sonmi(so.revizya_id)) return 'revizya_id kerak';
@@ -109,6 +122,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'bugun': return { p_kompaniya_id };
     case 'royxat': case 'taasir': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')) };
     case 'olchov': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
+    case 'buyurtmachi': return sonmi(q.get('toplam_id')) ? { p_kompaniya_id, p_toplam_id: Number(q.get('toplam_id')) } : 'toplam_id kerak';
     case 'takliflar': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     default: return 'Bo‘lim ochiq emas';
   }
@@ -124,6 +138,8 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
     if (/PERMISSION_DENIED|TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'RUXSAT_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };
     return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
   }
+  // Funksiya bazada hali yo'q (migratsiya qo'llanmagan) — UI avvalgi xulqda ishlaydi.
+  if (code === 'PGRST202') return { status: 404, body: { ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu imkoniyat serverda hali yoqilmagan' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };
 }
@@ -168,5 +184,6 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!nom) return Response.json({ ok: false, error: 'Amal ochiq emas' }, { status: 400 });
   const yuk = yozishYuki(amal, so);
   if (typeof yuk === 'string') return Response.json({ ok: false, error: yuk }, { status: 400 });
-  return rpc(ctx.env, nom, { p_actor_id: a, ...yuk });
+  const rpcNom = 'p_buyurtmachi_aloqa_id' in yuk ? CHIQAR_BUYURTMACHIGA : amal === 'chiqar' && so.togridan === true ? CHIQAR_TOGRIDAN : nom;
+  return rpc(ctx.env, rpcNom, { p_actor_id: a, ...yuk });
 };

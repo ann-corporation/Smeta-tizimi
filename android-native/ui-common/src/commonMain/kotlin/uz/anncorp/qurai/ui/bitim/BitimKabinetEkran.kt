@@ -294,7 +294,7 @@ private fun ToplamKarta(ctx: BContext, x: BToplam, onChanged: () -> Unit) {
                     Text(t("Revizya") + " " + (r.raqam?.toString() ?: "—"), style = Q.type.bodyMedium, color = Q.colors.text)
                     QChip(holatNomi(t, r.holat), tone = tone(r.holat))
                     if (r.holat == "qoralama") {
-                        QButton(t("Chiqarish"), { amal.bajar(scope, ctx.kctx, "Revizya chiqarildi.", { ctx.api.chiqar(r.id, emptyList(), null) }, { onChanged() }) }, kind = QButtonKind.Ghost, enabled = !amal.busy)
+                        QButton(t("Chiqarish"), { amal.bajar(scope, ctx.kctx, "Revizya chiqarildi.", { ctx.api.chiqar(r.id, emptyList(), null) }, { buyurtmachida -> if (buyurtmachida) amal.xabar = true to ctx.kctx.t("Buyurtmachiga yuborildi — ruxsatdan keyin pudratchiga yetadi"); onChanged() }) }, kind = QButtonKind.Ghost, enabled = !amal.busy)
                         QButton(t("Bekor"), { amal.bajar(scope, ctx.kctx, "Revizya bekor qilindi.", { ctx.api.revizyaBekor(r.id, null) }, { onChanged() }) }, kind = QButtonKind.Ghost, enabled = !amal.busy)
                     }
                 }
