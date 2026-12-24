@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +67,6 @@ import uz.anncorp.smeta.feature.company.WorkplaceSheet
 import uz.anncorp.smeta.feature.onboarding.OnboardingScreen
 import uz.anncorp.smeta.feature.profile.ProfileScreen
 import uz.anncorp.smeta.feature.today.TodayScreen
-import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.feature.web.LocalVebOch
 import uz.anncorp.smeta.feature.work.BannerViewModel
 import uz.anncorp.smeta.feature.work.ObjectsScreen
@@ -122,10 +122,53 @@ fun HomeScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.pushToxtat() }
     val openObject: (Long) -> Unit = { vm.opened(it); onOpenObject(it) }
 
+    // Haydovchi yo'li (docs/HAYDOVCHI_YOLI.md): kompaniyasiz — mashina shu yerda kiritiladi, keyin haydovchi qobig'i ochiladi.
+    var haydovchiRoyxat by rememberSaveable { mutableStateOf(false) }
+    val haydovchi = { haydovchiRoyxat = true }
+    // «Tor rol qobig'i»: a person whose only job is driving gets the driver shell (no construction sections, no invite-code screen).
+    val torVm: uz.anncorp.smeta.feature.haydovchi.TorViewModel = hiltViewModel()
+    val tor by torVm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.session?.userId) { torVm.sora() }
+    val torQ = uz.anncorp.smeta.core.qobiq.TorRollar.HAYDOVCHI
+    // Decided from live server answers when there are any; otherwise the last answer the server gave on this phone.
+    val jonli = if (!state.loading && !state.failed && !state.offline && state.session != null && tor.soraldi) {
+        uz.anncorp.smeta.core.qobiq.torHolat(torQ, state.session?.rol, state.workplaces, tor.profilBor == true)
+    } else null
+    // An unanswered profile question is not a «no»: keep the remembered answer then.
+    val torHol = if (jonli == uz.anncorp.smeta.core.qobiq.TorHolat.YOQ && tor.profilBor == null) tor.kesh ?: jonli else jonli ?: tor.kesh
+    LaunchedEffect(jonli, tor.profilBor) { if (jonli != null && (tor.profilBor != null || jonli != uz.anncorp.smeta.core.qobiq.TorHolat.YOQ)) torVm.saqla(jonli) }
+    val torFokus = torHol?.let { uz.anncorp.smeta.core.qobiq.torQobiqTanla(torQ, it, tor.tanlov) }
+    LaunchedEffect(torHol, torFokus) {
+        if (torHol != null) uz.anncorp.smeta.feature.haydovchi.TorRejim.joriy.value =
+            torFokus?.let { uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Tor(it) } ?: uz.anncorp.smeta.feature.haydovchi.TorRejim.Holat.Oddiy
+    }
+    if (torFokus != null) {
+        uz.anncorp.smeta.feature.haydovchi.HaydovchiQobiq(
+            torFokus, tor.qadamlarKorildi, torVm::qadamlarKorildi,
+            onToliq = if (torHol == uz.anncorp.smeta.core.qobiq.TorHolat.ARALASH) ({ torVm.tanla(false) }) else null, onChiqish = vm::requestSignOut,
+        )
+        SignOutDialog(signOut, onSend = vm::sendThenSignOut, onKeep = vm::keepAndSignOut, onDelete = vm::deleteAndSignOut, onCancel = vm::cancelSignOut)
+        return
+    }
+    // Nothing remembered yet and the server has not answered: wait, rather than flash the construction screens at a driver.
+    if (torHol == null && !state.failed && !state.offline && (state.loading || !tor.soraldi)) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { CircularProgressIndicator() }
+        return
+    }
+
     val vebOch = LocalVebOch.current
-    val haydovchiNomi = stringResource(R.string.ob_driver_title)
-    // Haydovchi yo'li (docs/HAYDOVCHI_YOLI.md): kompaniyasiz ham ochiladi — mashina, keyin yuklar.
-    val haydovchi = { vebOch(QobiqIlova.biletYol("haydovchi"), haydovchiNomi) }
+    // The vehicle form stays up until the server confirms the profile: the workplace screen must not flash in between.
+    LaunchedEffect(tor.profilBor) { if (tor.profilBor == true) haydovchiRoyxat = false }
+    if (haydovchiRoyxat) {
+        uz.anncorp.smeta.feature.haydovchi.HaydovchiRoyxatSahifa(onOrqaga = { haydovchiRoyxat = false }, onTayyor = {
+            torVm.sora()
+            // Someone with other work stays in the normal shell: open the driver screen for him. A driver-only account gets the driver shell by itself.
+            val h = uz.anncorp.smeta.core.qobiq.torHolat(torQ, state.session?.rol, state.workplaces, profilBor = true)
+            if (h == uz.anncorp.smeta.core.qobiq.TorHolat.ARALASH && !tor.tanlov) { haydovchiRoyxat = false; onRoute("haydovchi") }
+        })
+        return
+    }
+
     // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, drive, or carry on without.
     if (!state.loading && !state.failed && ((state.selected == null && !state.skipped) || state.forceOnboard)) {
         OnboardingScreen(
@@ -160,7 +203,11 @@ fun HomeScreen(
     /** BITTA ochish yo'li: Asboblar, qidiruv, «+», Kutilmoqda kartasi, Men va ro'yxat qatorlari — hammasi shu orqali (shared `QobiqNishon`). */
     fun och(n: QobiqNishon) {
         when (n) {
-            is QobiqNishon.Bolim -> qobiqTabOf(n.kod)?.let { qoy(qobiqBolimga(it)) } ?: if (n.kod == "kompaniya") onKompaniya() else Unit
+            is QobiqNishon.Bolim -> qobiqTabOf(n.kod)?.let { qoy(qobiqBolimga(it)) } ?: when (n.kod) {
+                "kompaniya" -> onKompaniya()
+                "logistika" -> onRoute("logistika")
+                else -> Unit
+            }
             is QobiqNishon.Modul -> {
                 val yol = n.obyektId?.let { modulObyektYoli(n.kod, it) }
                 if (yol != null) onRoute(yol) else korinish.visible.firstOrNull { it.code == n.kod }?.let(::ochModul)
@@ -220,6 +267,7 @@ fun HomeScreen(
                 tab == TAB_MEN -> ProfileScreen(
                     state, bandlar = remember(state.selected) { QobiqMen.menTab(QobiqBolimKorinish.kontekst(state.selected), QobiqPlatforma.ANDROID) }, kabinet = workspace?.takeIf { it.cabinets.size > 1 }?.partyName,
                     onOch = ::och, onKabinet = { cabinetSheet = true }, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut,
+                haydovchiRejimi = if (torHol == uz.anncorp.smeta.core.qobiq.TorHolat.ARALASH) ({ torVm.tanla(true) }) else null,
                     onInvite = onInvite, onInvites = onInvites, onSettings = onSettings,
                 )
                 tab == TAB_OMBOR -> Column(Modifier.fillMaxSize()) {
@@ -228,14 +276,14 @@ fun HomeScreen(
                 }
                 tab == TAB_OBYEKTLAR -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(SiteI18n.t("Barcha obyektlar", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
-                    Box(Modifier.weight(1f)) { IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) } }
+                    Box(Modifier.weight(1f)) { IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar, onHaydovchi = haydovchi) { onModule(NativeTarget.APPROVALS) } }
                 }
                 // Bugun = the same parts as the right pane of the Windows Bosh (shared model + ui-common QBugunOyna); the app's today list stays under them.
                 tab == TAB_BUGUN -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(SiteI18n.t("Bugun", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
                     Box(Modifier.weight(1f)) {
                         QobiqBugunSahifa(state.selected?.companyId, korinish, onOch = ::och, onKutilmoqda = { kutOpen = true }, qoshimcha = {
-                            IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) }
+                            IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar, onHaydovchi = haydovchi) { onModule(NativeTarget.APPROVALS) }
                         }, ustBlok = {
                             // «Obyektda»: the on-site actions of the user's role, each one tap from here (Bosh -> Bugun -> action).
                             val amallar = remember(state.selected?.rol, korinish.korinadi) { uz.anncorp.smeta.feature.maydon.maydonAmallari(state.selected?.rol, korinish.korinadi) }
@@ -342,7 +390,7 @@ fun RoleChip(role: String) {
 @Composable
 private fun IchkiSahifa(
     state: HomeState, tab: Int, onRetry: () -> Unit, onOpenObject: (Long) -> Unit, onOutbox: () -> Unit, onOnboard: () -> Unit, onRahbar: () -> Unit,
-    banner: BannerViewModel = hiltViewModel(), onApprovals: () -> Unit,
+    banner: BannerViewModel = hiltViewModel(), onHaydovchi: () -> Unit, onApprovals: () -> Unit,
 ) {
     val bannerState by banner.state.collectAsStateWithLifecycle()
     val obyektlar = tab == TAB_OBYEKTLAR
@@ -363,10 +411,8 @@ private fun IchkiSahifa(
                 Text(stringResource(R.string.workplace_none), style = MaterialTheme.typography.titleMedium, color = Q.colors.text)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.workplace_none_hint), style = MaterialTheme.typography.bodyMedium, color = Q.colors.textDim, textAlign = TextAlign.Center)
-                val vebOch = LocalVebOch.current
-                val nomi = stringResource(R.string.ob_driver_title)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { vebOch(QobiqIlova.biletYol("haydovchi"), nomi) }) { Text(stringResource(R.string.ob_driver)) }
+                Button(onClick = onHaydovchi) { Text(stringResource(R.string.ob_driver)) }
                 TextButton(onClick = onOnboard) { Text(stringResource(R.string.hub_no_company_action)) }
             }
         } else if (obyektlar) {

@@ -41,13 +41,13 @@ describe('doira kengaymaydi', () => {
   it('moliya huquqi obyekt o‘qishni faqat buxgalterga qo‘shadi', () => {
     const yangi = (Object.keys(ROLE_PERMISSIONS) as Rol[]).filter((r) => {
       const l = ROLE_PERMISSIONS[r] as readonly string[];
-      return ruxsatBormi(l, oqishRuxsati('t2_obyekt')) && !l.includes('object.read');
+      return ruxsatBormi(l, oqishRuxsati({ jadval: 't2_obyekt' })) && !l.includes('object.read');
     });
     expect(yangi).toEqual(['bugalter']);
   });
   it('a’zoga shaxsan yopilgan obyekt o‘qish moliya huquqi bilan ochilmaydi', () => {
-    expect(muqobilRadmi(oqishRuxsati('t2_obyekt'), ['object.read'])).toBe(true);
-    expect(muqobilRadmi(oqishRuxsati('t2_obyekt'), ['smeta.read'])).toBe(false);
+    expect(muqobilRadmi(oqishRuxsati({ jadval: 't2_obyekt' }), ['object.read'])).toBe(true);
+    expect(muqobilRadmi(oqishRuxsati({ jadval: 't2_obyekt' }), ['smeta.read'])).toBe(false);
     expect(muqobilRadmi('self.work.write|smeta.write', ['self.work.write'])).toBe(false);
   });
 });

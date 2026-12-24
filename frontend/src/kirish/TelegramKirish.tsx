@@ -7,6 +7,7 @@ import { Loader2, Send } from 'lucide-react';
 import { t } from '../i18n/til';
 import { telegramBoshla, telegramHolat } from '../api/kirish-taklif';
 import { ilovaWebViewmi } from './IlovaKirish';
+import { RaqamBand } from './RaqamBand';
 
 export type TelegramNatija = { yangi: boolean };
 type Holat = { nonce: string; sir: string; belgi: string; havola: string; tugaydi: number };
@@ -25,15 +26,16 @@ const oqi = (): Holat | null => {
 };
 
 /** havolaOch — Mini App ichida t.me havolasini Telegramning o'zida ochish uchun (true qaytarsa oddiy havola bosilmaydi). */
-export function TelegramKirish({ onKirdi, ismKerak = false, havolaOch }: { onKirdi: (n: TelegramNatija) => void; ismKerak?: boolean; havolaOch?: (havola: string) => boolean }) {
+export function TelegramKirish({ onKirdi, ismKerak = false, havolaOch, onBoshqaUsul }: { onKirdi: (n: TelegramNatija) => void; ismKerak?: boolean; havolaOch?: (havola: string) => boolean; onBoshqaUsul?: () => void }) {
   const [ism, setIsm] = useState('');
   const [h, setH] = useState<Holat | null>(() => oqi());
   const [xato, setXato] = useState('');
   const [band, setBand] = useState(false);
+  const [raqamBand, setRaqamBand] = useState(false);
   const tugadi = useRef(false);
 
   const boshla = async () => {
-    setBand(true); setXato('');
+    setBand(true); setXato(''); setRaqamBand(false);
     const r = await telegramBoshla(ism.trim());
     setBand(false);
     if (!r.ok || !r.nonce || !r.sir || !r.havola || !r.belgi) { setXato(t(XATO[r.code || ''] ?? r.xabar ?? 'Boshlab bo‘lmadi. Qayta urinib ko‘ring.')); return; }
@@ -46,7 +48,9 @@ export function TelegramKirish({ onKirdi, ismKerak = false, havolaOch }: { onKir
     if (tugadi.current) return;
     if (r.ok && r.holat === 'tayyor') { tugadi.current = true; saqla(null); onKirdi({ yangi: !!r.yangi }); return; }
     if (!r.ok && r.code !== 'SERVER_XATO' && r.code !== 'TARMOQ') {
-      tugadi.current = true; saqla(null); setH(null); setXato(t(XATO[r.code || ''] ?? 'Kirib bo‘lmadi. Qaytadan boshlang.'));
+      tugadi.current = true; saqla(null); setH(null);
+      if (r.code === 'TELEFON_HISOB_BOR') { setRaqamBand(true); return; }
+      setXato(t(XATO[r.code || ''] ?? 'Kirib bo‘lmadi. Qaytadan boshlang.'));
     }
   }, [onKirdi]);
 
@@ -74,6 +78,7 @@ export function TelegramKirish({ onKirdi, ismKerak = false, havolaOch }: { onKir
       </div>
     );
   }
+  if (raqamBand) return <RaqamBand onKirish={onBoshqaUsul} onYana={() => setRaqamBand(false)} />;
   return (
     <div className="entry-auth-form">
       <p className="entry-auth-note">{t('Email shart emas: telefon raqamingiz Telegramdagi o‘z kontaktingiz orqali tasdiqlanadi. Bepul.')}</p>

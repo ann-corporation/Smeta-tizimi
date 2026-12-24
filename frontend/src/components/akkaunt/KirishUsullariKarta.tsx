@@ -10,8 +10,9 @@ import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { t } from '../../i18n/til';
 import GoogleKirish from '../../kirish/GoogleKirish';
-import { PROFIL_KALIT, birlashtirEmailKod, birlashtirTelegramBoshla, birlashtirTelegramHolat, birlashtirGoogle, emailKodYubor, usulUz, usullarOl, xatoMatn, type BirlashtirNatija, type Usul, type UsulTuri } from '../../api/profil';
+import { PROFIL_KALIT, birlashtirEmailKod, birlashtirTelegramBoshla, birlashtirTelegramHolat, birlashtirGoogle, emailKodYubor, usulUz, usullarOl, xatoMatn, type BirlashtirNatija, type BirlashtirRad, type Usul, type UsulTuri } from '../../api/profil';
 import { INPUT_SINF, INPUT_STIL, Karta, Nota } from './AkkauntUi';
+import { BirlashtirTosiq } from './BirlashtirTosiq';
 
 /** Telegram yo'li serverda yoqilganmi (KIRISH_TELEGRAM_YOQILGAN + bot) — o'chiq bo'lsa tugmalar ko'rinmaydi. */
 function useTelegramYoqilgan(): boolean {
@@ -111,6 +112,7 @@ export function BirlashtirIsbot({ onNatija }: { onNatija: (n: BirlashtirNatija) 
   const [kod, setKod] = useState('');
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState<string | null>(null);
+  const [rad, setRad] = useState<BirlashtirRad[] | null>(null);
   const tgYoqilgan = useTelegramYoqilgan();
   const [tg, setTg] = useState<{ nonce: string; sir: string; belgi: string; havola: string } | null>(null);
   const tgTugadi = useRef(false);
@@ -120,14 +122,16 @@ export function BirlashtirIsbot({ onNatija }: { onNatija: (n: BirlashtirNatija) 
     toast(t('Hisoblar birlashtirildi'), 'ok');
     void qc.invalidateQueries();
   };
+  /** Rad etilganda isbot (kod, Telegram tasdig'i) sarflangan bo'ladi — odam to'siqni hal qilib, yangidan boshlaydi. */
+  const yiqildi = (r: { code: string; rad?: BirlashtirRad[] }) => { if (r.rad?.length) { setRad(r.rad); setTid(null); setKod(''); } else setXato(xatoMatn(r.code)); };
   const google = async (credential: string) => {
-    setXato(null); setBand(true);
+    setXato(null); setRad(null); setBand(true);
     const r = await birlashtirGoogle(credential);
     setBand(false);
-    if (r.ok) tugat(r); else setXato(xatoMatn(r.code));
+    if (r.ok) tugat(r); else yiqildi(r);
   };
   const tgBoshla = async () => {
-    setBand(true); setXato(null);
+    setBand(true); setXato(null); setRad(null);
     const r = await birlashtirTelegramBoshla();
     setBand(false);
     if (r.ok && r.nonce && r.sir && r.havola && r.belgi) { tgTugadi.current = false; setTg({ nonce: r.nonce, sir: r.sir, belgi: r.belgi, havola: r.havola }); } else setXato(xatoMatn(r.ok ? 'YOQILMAGAN' : r.code));
@@ -138,13 +142,13 @@ export function BirlashtirIsbot({ onNatija }: { onNatija: (n: BirlashtirNatija) 
       const r = await birlashtirTelegramHolat(tg.nonce, tg.sir);
       if (tgTugadi.current) return;
       if (r.ok && r.holat === 'tayyor') { tgTugadi.current = true; setTg(null); tugat(r as { ok: true } & BirlashtirNatija); return; }
-      if (!r.ok && r.code !== 'TARMOQ' && r.code !== 'SERVER_XATO') { tgTugadi.current = true; setTg(null); setXato(xatoMatn(r.code)); }
+      if (!r.ok && r.code !== 'TARMOQ' && r.code !== 'SERVER_XATO') { tgTugadi.current = true; setTg(null); yiqildi(r); }
     }, 2500);
     return () => { tgTugadi.current = true; window.clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tg]);
   const kodYubor = async () => {
-    setBand(true); setXato(null);
+    setBand(true); setXato(null); setRad(null);
     const r = await emailKodYubor(email.trim());
     setBand(false);
     if (r.ok && r.tasdiqlash_id) setTid(r.tasdiqlash_id); else setXato(r.xabar || xatoMatn(r.code));
@@ -156,7 +160,7 @@ export function BirlashtirIsbot({ onNatija }: { onNatija: (n: BirlashtirNatija) 
     setBand(true); setXato(null);
     const r = await birlashtirEmailKod({ email: email.trim(), tasdiqlashId: tid, kod: kod.replace(/\s+/g, '') });
     setBand(false);
-    if (r.ok) tugat(r); else setXato(xatoMatn(r.code));
+    if (r.ok) tugat(r); else yiqildi(r);
   };
 
   return (
@@ -183,6 +187,7 @@ export function BirlashtirIsbot({ onNatija }: { onNatija: (n: BirlashtirNatija) 
         </div>
       )}
       {xato && <Nota tur="danger">{xato}</Nota>}
+      {rad && <BirlashtirTosiq rad={rad} />}
     </div>
   );
 }

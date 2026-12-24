@@ -11,7 +11,7 @@
 import {
   type TgEnv, type TgTil, botNomi, fonda, miniAppTugma, saytUrl, tgApi, tgRpc, tgT, ulashKodXesh, ulashKodYaroqli, webhookSirTekshir, xabarYubor,
 } from '../../_shared/telegram';
-import { type BotJavob, type Callback, type TgRasm, bugunJavobi, fotoAmali, jarvisJavobi, kunlikAmali, obyektlarJavobi, yordamMatni } from '../../_shared/telegram-bot';
+import { type BotJavob, type Callback, type TgRasm, fotoAmali, jarvisJavobi, kunlikAmali, obyektlarJavobi, yordamMatni } from '../../_shared/telegram-bot';
 import { callbackIshlaV2, faktTaklif, fotoQidiruv, menyuTugmasi, qidiruvKonteksti } from '../../_shared/telegram-bot-oqim';
 import { hisobTili, holatOch, holatOl, holatYoz, tilOzgartir, tilYaroqli } from '../../_shared/telegram-holat';
 import { type Aloqa, faktKirish, kutilganIshla, oddiyMatnIshla, taklifBosh } from '../../_shared/telegram-sifat';
@@ -22,6 +22,7 @@ import { type KanalEnv, kanalCallback, kanalCallbackmi, kanalTahrirJavobi, tahri
 import { DISK_CB, type TgHujjat, diskCallback, diskFayl } from '../../_shared/telegram-disk';
 import { menUsernameQatori, usernameCallback, usernameJavobi, usernameTaklifi } from '../../_shared/telegram-username';
 import { chuqurHavolaOl, toliqCallback, toliqMatn } from '../../_shared/telegram-toliq';
+import { bugunKengJavobi, darvozaJavobi, ishimJavobi, kutilmoqdaJavobi, reyslarJavobi } from '../../_shared/telegram-ish-joyi';
 import { asosiyMenyuJavobi, doimiyMenyu, menyuAmali, rolOl } from '../../_shared/telegram-toliq-yadro';
 import { type RelizEnv, relizElon, relizTop, relizYubor, relizlarniOl } from '../../_shared/telegram-reliz';
 import { superadminUid } from '../../_shared/telegram-kanal';
@@ -90,6 +91,7 @@ async function guruhJavobi(env: TgEnv, chatId: number, xabarId: number | undefin
 const ROL_NOMI: Record<string, string> = {
   superadmin: 'Superadmin', admin: 'Administrator', boss: 'Rahbar (boss)', rahbar: 'Rahbar', bugalter: 'Buxgalter', pto: 'PTO',
   prorab: 'Prorab', buyurtmachi: 'Buyurtmachi', pudratchi: 'Pudratchi', kuzatuvchi: 'Kuzatuvchi',
+  qorovul: 'Qorovul', ishchi: 'Ishchi',
 };
 
 export function buyruqAjrat(matn: string): { buyruq: string; arg: string } | null {
@@ -411,16 +413,21 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
       return 'salom';
     }
     case 'menyu': case 'menu': {
-      const ijro = (await rolOl(env, uid))?.ijro ?? false;
+      const r = await rolOl(env, uid);
+      const ijro = r?.ijro ?? false;
       await xabarYubor(env, chatId, tgT('Menyu pastda.', til), { reply_markup: doimiyMenyu(til, ijro) });
-      await yubor(env, chatId, asosiyMenyuJavobi(til, ijro));
+      await yubor(env, chatId, asosiyMenyuJavobi(til, ijro, r?.kompaniyalar.map((k) => k.rol)));
       return 'menyu';
     }
     case 'tasdiqlar': { const g = await toliqCallback(env, uid, til, { data: 'g:t:0' }, chatId); if (g?.xabar) await yubor(env, chatId, g.xabar); return 'tasdiqlar'; }
-    case 'post': { const j = await postBuyruq(env as never, uid, til, b?.arg ?? ''); if (j.matn) await xabarYubor(env, chatId, j.matn); return j.amal; }
+    case 'post': { const j = await postBuyruq(env as never, uid, til, b?.arg || (msg.reply_to_message && !msg.reply_to_message.from?.is_bot ? msg.reply_to_message.text ?? '' : '')); if (j.matn) await xabarYubor(env, chatId, j.matn); return j.amal; }
     case 'post_ai': { await tgApi(env, 'sendChatAction', { chat_id: chatId, action: 'typing' }); const j = await postAiBuyruq(env as never, uid, til, b?.arg ?? ''); if (j.matn) await xabarYubor(env, chatId, j.matn); return j.amal; }
     case 'reliz_elon': { const j = await relizElonBuyruq(env, uid, til, b?.arg ?? ''); await xabarYubor(env, chatId, j.matn); return j.amal; }
-    case 'bugun': await yubor(env, chatId, await bugunJavobi(env, uid, til)); return 'bugun';
+    case 'bugun': await yubor(env, chatId, await bugunKengJavobi(env, uid, til)); return 'bugun';
+    case 'navbat': case 'kutilmoqda': await yubor(env, chatId, await kutilmoqdaJavobi(env, uid, til, 0)); return 'kutilmoqda';
+    case 'reys': case 'reyslar': await yubor(env, chatId, await reyslarJavobi(env, uid, til)); return 'reyslar';
+    case 'darvoza': await yubor(env, chatId, await darvozaJavobi(env, uid, til)); return 'darvoza';
+    case 'ishim': await yubor(env, chatId, await ishimJavobi(env, uid, til)); return 'ishim';
     case 'obyektlar': await yubor(env, chatId, await obyektlarJavobi(env, uid, til)); return 'obyektlar';
     case 'jarvis':
       if (b.arg) await yubor(env, chatId, await jarvisJavobi(env, uid, til, b.arg));

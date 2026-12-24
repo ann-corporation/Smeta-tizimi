@@ -1,18 +1,27 @@
 /** Yengil xarita (kutubxonasiz): plitka tarmog'i, surish, +/- zoom, bosib nuqta tanlash, belgilar va yo'l chizig'i. Rasm qatlami: lib/logistika/xarita.ts (almashtiriladigan).
  *  Provayder yo'q yoki bloklangan bo'lsa — joylar ro'yxati ko'rsatiladi, buzilgan xarita emas. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Minus, Package, Plus, Truck } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { XARITA, xaritaBloklangan } from '../../lib/logistika/xarita';
 import { dunyoPiksel, PLITKA, pikseldanNuqta, type Nuqta } from '../../lib/yuk-tashish/geo';
 
-export type XaritaBelgi = { id: string; lat: number; lng: number; yorliq: string; rang?: 'a' | 'b' | 'mashina' | 'yuk' };
+export type XaritaBelgi = { id: string; lat: number; lng: number; yorliq: string; rang?: 'a' | 'b' | 'mashina' | 'yuk' | 'kech'; /** Belgi ustidagi qisqa yozuv (narx). */ narx?: string };
 type Props = { markaz: Nuqta; zoom: number; belgilar?: XaritaBelgi[]; iz?: Array<[number, number]>; onTanla?: (p: Nuqta) => void; onBelgi?: (id: string) => void; balandlik?: number; yorliq: string;
   /** Markaz faqat birinchi marta o'rnatiladi: bosib belgilash paytida xarita sakramaydi. */
-  belgiMarkazlamaydi?: boolean };
-const RANG: Record<string, string> = { a: '#16a34a', b: '#dc2626', mashina: '#2563eb', yuk: '#d97706' };
+  belgiMarkazlamaydi?: boolean;
+  /** `iz` yo'l emas, nuqtalar orasidagi to'g'ri chiziq: uzuq chiziladi va shunday deb yoziladi. */
+  taxminiy?: boolean };
+/** Belgi ko'rinishi dizayn/yuza.css da (dz-nuqta--*): yozuv o'rniga ikonka. */
+const IKON = { mashina: Truck, yuk: Package, kech: Truck } as const;
+function BelgiIchi({ b }: { b: XaritaBelgi }) {
+  if (b.narx) return b.narx;
+  if (b.rang === 'a' || b.rang === 'b') return b.rang.toUpperCase();
+  const Ikon = IKON[b.rang ?? 'yuk'];
+  return <Ikon aria-hidden="true" />;
+}
 
-export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBelgi, balandlik = 280, yorliq, belgiMarkazlamaydi = false }: Props) {
+export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBelgi, balandlik = 280, yorliq, belgiMarkazlamaydi = false, taxminiy = false }: Props) {
   const [yopiq, setYopiq] = useState(XARITA == null);
   useEffect(() => { let tirik = true; void xaritaBloklangan().then((b) => { if (tirik && b) setYopiq(true); }); return () => { tirik = false; }; }, []);
   const ref = useRef<HTMLDivElement>(null);
@@ -48,41 +57,42 @@ export default function TileMap({ markaz, zoom, belgilar = [], iz, onTanla, onBe
   const zoomla = (d: number) => { const nz = Math.max(3, Math.min(17, z + d)); if (nz === z) return; const p = pikseldanNuqta(c.x, c.y, z); setZ(nz); setC(dunyoPiksel(p, nz)); };
 
   if (yopiq || !XARITA) return (
-    <div role="group" aria-label={yorliq} className="rounded-lg border border-border bg-surface-2 p-3 text-[13px]">
-      <p className="m-0 text-text-mute">{onTanla ? t('Xarita hozir ochilmadi. Joyni ro‘yxatdan tanlang yoki «Hozir turgan joyim» ni bosing.') : t('Xarita hozir ochilmadi. Joylar nomi bilan ko‘rsatilgan.')}</p>
+    <div role="group" aria-label={yorliq} className="dz-karta overflow-auto text-[14px]">
+      <p className="dz-izoh">{onTanla ? t('Xarita hozir ochilmadi. Joyni ro‘yxatdan tanlang yoki «Hozir turgan joyim» ni bosing.') : t('Xarita hozir ochilmadi. Joylar nomi bilan ko‘rsatilgan.')}</p>
       {belgilar.length > 0 && <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">{belgilar.map((b) => (
-        <li key={b.id}><button type="button" className="flex min-h-[44px] w-full items-center gap-2 text-left" onClick={() => onBelgi?.(b.id)}><MapPin className="h-4 w-4 shrink-0" style={{ color: RANG[b.rang ?? 'yuk'] }} />{b.yorliq}</button></li>))}</ul>}
+        <li key={b.id}><button type="button" className="flex min-h-[44px] w-full items-center gap-2 text-left" onClick={() => onBelgi?.(b.id)}><MapPin className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />{b.yorliq}</button></li>))}</ul>}
     </div>
   );
   return (
     <div ref={ref} role="application" aria-label={yorliq} style={{ height: balandlik, touchAction: 'none' }}
-      className="relative w-full select-none overflow-hidden rounded-lg border border-border bg-surface-2"
+      className="dz-xarita relative w-full select-none overflow-hidden"
       onPointerDown={(e) => { surish.current = { x: e.clientX, y: e.clientY, moved: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const s = surish.current; if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (Math.abs(dx) + Math.abs(dy) > 4) s.moved = true; if (s.moved) { setC((p) => ({ x: p.x - dx, y: p.y - dy })); s.x = e.clientX; s.y = e.clientY; } }}
       onPointerUp={(e) => {
         const s = surish.current; surish.current = null;
         if (s && !s.moved && onTanla) { bosildi.current = true; const r = ref.current!.getBoundingClientRect(); onTanla(pikseldanNuqta(c.x + (e.clientX - r.left - o.w / 2), c.y + (e.clientY - r.top - o.h / 2), z)); }
       }}>
-      {plitkalar.map((p) => <img key={p.k} src={p.url} alt="" draggable={false} width={PLITKA} height={PLITKA} loading="lazy" style={{ position: 'absolute', left: p.left, top: p.top }} />)}
+      {plitkalar.map((p) => <img key={p.k} src={p.url} alt="" draggable={false} width={PLITKA} height={PLITKA} loading="lazy" onLoad={(e) => { e.currentTarget.dataset.tayyor = ''; }} style={{ position: 'absolute', left: p.left, top: p.top }} />)}
       {iz && iz.length > 1 && (
         <svg className="pointer-events-none absolute inset-0" width={o.w} height={o.h} aria-hidden>
-          <polyline fill="none" stroke="#2563eb" strokeWidth={3} strokeLinejoin="round" points={iz.map(([la, ln]) => { const e = ekran({ lat: la, lng: ln }); return `${e.x},${e.y}`; }).join(' ')} />
+          <polyline fill="none" stroke="var(--accent)" strokeWidth={taxminiy ? 4 : 5} strokeDasharray={taxminiy ? '2 11' : undefined} strokeLinejoin="round" strokeLinecap="round" points={iz.map(([la, ln]) => { const e = ekran({ lat: la, lng: ln }); return `${e.x},${e.y}`; }).join(' ')} />
         </svg>
       )}
+      {taxminiy && iz && iz.length > 1 && <span className="dz-xarita__taxminiy">{t('Taxminiy yo‘nalish')}</span>}
       {belgilar.map((b) => {
         const e = ekran(b);
         return (
           <button key={b.id} type="button" title={b.yorliq} aria-label={b.yorliq} onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()} onClick={() => onBelgi?.(b.id)}
-            style={{ position: 'absolute', left: e.x - 12, top: e.y - 12, width: 24, height: 24, borderRadius: 12, background: RANG[b.rang ?? 'yuk'], color: '#fff', border: '2px solid #fff', fontSize: 11, fontWeight: 700 }}>
-            {b.yorliq.slice(0, 1).toUpperCase()}
+            className={`dz-nuqta ${b.narx ? 'dz-nuqta--narx' : `dz-nuqta--${b.rang ?? 'yuk'}`}`} style={{ left: e.x, top: e.y }}>
+            <BelgiIchi b={b} />
           </button>
         );
       })}
-      <div className="absolute right-2 top-2 flex flex-col gap-1">
-        <button type="button" aria-label="+" className="h-9 w-9 rounded bg-surface text-lg shadow" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={() => zoomla(1)}>+</button>
-        <button type="button" aria-label="−" className="h-9 w-9 rounded bg-surface text-lg shadow" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={() => zoomla(-1)}>−</button>
+      <div className="dz-xarita__zoom">
+        <button type="button" aria-label="+" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={() => zoomla(1)}><Plus /></button>
+        <button type="button" aria-label="−" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={() => zoomla(-1)}><Minus /></button>
       </div>
-      <a href={XARITA.atributHavola} target="_blank" rel="noopener" className="absolute bottom-1 left-1 rounded bg-surface px-1 text-[11px] text-text-dim" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>{XARITA.atribut}</a>
+      <a href={XARITA.atributHavola} target="_blank" rel="noopener" className="dz-xarita__manba" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>{XARITA.atribut}</a>
     </div>
   );
 }

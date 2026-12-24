@@ -13,13 +13,13 @@ export function NavigatorTugma({ nuqtalar, nom, katta = false }: { nuqtalar: Rea
   const oyna = q === 'boshqa' ? { target: '_blank', rel: 'noopener' } : {};
   return (
     <div className="flex flex-col gap-1">
-      <a href={asosiyHavola(h, q)} onClick={zaxira} {...oyna} className={`flex items-center justify-center gap-2 rounded-xl border border-accent px-4 font-semibold text-accent no-underline [&_svg]:h-5 [&_svg]:w-5 ${katta ? 'min-h-[52px] text-[16px]' : 'min-h-[44px] text-[14px]'}`}>
+      <a href={asosiyHavola(h, q)} onClick={zaxira} {...oyna} className={`dz-btn dz-btn--yumshoq dz-btn--keng ${katta ? '' : 'dz-btn--kichik'}`}>
         <Navigation />{t('Navigatorda ochish')}
       </a>
       {q !== 'boshqa' && (
         <div className="flex justify-center gap-4 text-[13px]">
-          <a href={h.xarita} target="_blank" rel="noopener" className="inline-flex min-h-[44px] items-center text-accent underline">{t('Yandex Xaritalar')}</a>
-          <a href={h.geo} className="inline-flex min-h-[44px] items-center text-accent underline">{t('Boshqa xarita')}</a>
+          <a href={h.xarita} target="_blank" rel="noopener" className="dz-havola">{t('Yandex Xaritalar')}</a>
+          <a href={h.geo} className="dz-havola">{t('Boshqa xarita')}</a>
         </div>
       )}
     </div>

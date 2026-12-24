@@ -408,11 +408,11 @@ function AdminShellInner() {
           <PTOWorkspaceBar />
           <span data-kurs="jarvis" className="contents os-mobil-yashir"><AiHelperTugma /><KamchilikTugma /></span>
           <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
-            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text">
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="tugma inline-flex items-center justify-center gap-1 px-2 text-[12px]">
               <Search size={14} aria-hidden="true" /><span className="hidden 2xl:inline">{t('Qidirish')}</span>
             </button>
             <span className="os-mobil-yashir">
-              <span className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-surface-2/40 px-1 py-0.5">
+              <span className="inline-flex items-center gap-0.5">
                 <NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={sess.data?.email} bloklangan={modullarKutmoqda} />
               </span>
             </span>

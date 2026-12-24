@@ -544,6 +544,20 @@ describe('mobil BFF: yuk-tashish (Logistika yuk birjasi)', () => {
     expect(rpcs).toHaveLength(0);
   });
 });
+describe('mobil BFF: logistika markazi (faqat o\'qish)', () => {
+  const u = new URL('/api/logistika', 'https://site.test');
+  it('qurilmaga faqat joylar_ol va doska; bekat/muddat/joy yozuvlari va noma\'lum amal yopiq', async () => {
+    expect(MOBIL_PATH.test('/api/logistika')).toBe(true);
+    expect(MOBIL_PATH.test('/api/logistika-x')).toBe(false);
+    for (const amal of ['joylar_ol', 'doska']) expect(yolRuxsat(u, 'POST', { amal, kompaniya_id: 8 })).toBe(true);
+    for (const body of [{ amal: 'bekat_saqla' }, { amal: 'kerak_saqla' }, { amal: 'joy_saqla' }, { amal: 'admin_hammasi' }, { amal: 'constructor' }, { amal: '' }, { amal: 5 }, {}, 'not json']) {
+      expect(yolRuxsat(u, 'POST', body)).toBe(false);
+      expect((await bff('/api/logistika', 'POST', body)).status).toBe(400);
+    }
+    expect(yolRuxsat(u, 'GET', undefined)).toBe(false);
+    expect((await bff('/api/logistika', 'GET')).status).toBe(400);
+  });
+});
 
 describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
   const notTarget = async (r: Response) => expect(((await r.json().catch(() => ({}))) as { code?: string }).code).not.toBe('TARGET_INVALID');

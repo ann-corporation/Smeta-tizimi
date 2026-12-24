@@ -14,6 +14,7 @@
 import { type TgEnv, type TgTil, miniAppYoliTugma, saytUrl, tgFaylOl, tgRpc, tgT } from './telegram';
 import { type Kutilgan, sinovniSuz } from './telegram-holat';
 import { botChaqiruv } from './telegram-amal';
+import { kompaniyaNomlari, obNomi, yanaQatori } from './telegram-kompaniya';
 import { FOTO_BOLIMLAR } from './telegram-tugma';
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestGet as aylanishGet } from '../api/hujjat-aylanish';
@@ -44,10 +45,12 @@ export const IJRO_ROLLARI = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'd
 type Men = { ok?: boolean; foydalanuvchi?: { ism?: string | null; login?: string | null }; platform_role?: string;
   azoliklar?: { kompaniya_id?: number; nom?: string; rol?: string; faol?: boolean }[] };
 async function menOl(env: BotEnv, uid: number) { return tgRpc<Men>(env, 't2_men_v1', { p_actor_id: uid }); }
-const azolik = (m: Men) => (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id)).slice(0, 10);
+const faolAzolik = (m: Men) => (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id));
+const AZOLIK_MAX = 10;
+const azolik = (m: Men) => faolAzolik(m).slice(0, AZOLIK_MAX);
 
 /* ───────── /bugun — faqat o'qish ───────── */
-export type BugunSonlar = { tasdiq: number | null; f2Qoralama: number | null; faktQoralama: number | null; rol: string };
+export type BugunSonlar = { tasdiq: number | null; f2Qoralama: number | null; faktQoralama: number | null; rol: string; yana?: number };
 
 export async function bugunSonlari(env: BotEnv, uid: number): Promise<BugunSonlar | null> {
   const m = await menOl(env, uid);
@@ -69,7 +72,7 @@ export async function bugunSonlari(env: BotEnv, uid: number): Promise<BugunSonla
   };
   const ijro = IJRO_ROLLARI.has(rol);
   const [f2Qoralama, faktQoralama] = ijro ? await Promise.all([sanash('f2'), sanash('fakt')]) : [null, null];
-  return { tasdiq, f2Qoralama, faktQoralama, rol };
+  return { tasdiq, f2Qoralama, faktQoralama, rol, yana: faolAzolik(m).length - kk.length };
 }
 
 const korsat = (n: number | null) => (n == null ? '—' : String(n));
@@ -82,6 +85,7 @@ export function bugunMatni(s: BugunSonlar, til: TgTil): string {
       tgT('F-2 qoralamalari: {n}', til, { n: korsat(s.f2Qoralama) }),
       tgT('Tugallanmagan fakt (qoralama): {n}', til, { n: korsat(s.faktQoralama) }),
     ] : []),
+    ...yanaQatori(til, s.yana ?? 0),   // tasdiq soni faqat o'qilgan kompaniyalardan
     tgT('Batafsil — Mini App da.', til),
   ].join('\n');
 }
@@ -100,21 +104,23 @@ export async function bugunJavobi(env: BotEnv, uid: number, til: TgTil): Promise
 }
 
 /* ───────── /obyektlar ───────── */
-export type ObyektQator = { id: number; nom: string; kompaniya_id: number };
+/** `kompaniya` — ko'rsatish uchun nom (faqat bir nechta ish joyi bo'lsa); `nom` qidiruv/parser uchun toza qoladi. */
+export type ObyektQator = { id: number; nom: string; kompaniya_id: number; kompaniya?: string };
 export async function obyektlarOl(env: BotEnv, uid: number, limit = 12): Promise<ObyektQator[] | null> {
   // Sinov obyektlari (SINOV…) haqiqiy ro'yxatda chiqmaydi: ularni suzish uchun ko'proq olinadi (telegram-holat.ts).
   const r = await botChaqiruv<{ ok?: boolean; qatorlar?: { id?: number; nom?: string; kompaniya_id?: number }[] }>(env, uid,
     { api: 'sb', json: { jadval: 't2_obyekt', filtr: 'holat=eq.faol', ustunlar: 'id,nom,kompaniya_id', tartib: 'yangilandi.desc', limit: Math.max(limit, 50) } }, middleware, sbPost);
   if (r.status !== 200 || !r.body?.ok || !Array.isArray(r.body.qatorlar)) return null;
+  const kn = await kompaniyaNomlari(env, uid);
   return sinovniSuz(r.body.qatorlar.filter((q) => musbat(q.id) && musbat(q.kompaniya_id))).slice(0, limit)
-    .map((q) => ({ id: q.id as number, nom: String(q.nom ?? '—').replace(/\s+/g, ' ').slice(0, 80), kompaniya_id: q.kompaniya_id as number }));
+    .map((q) => ({ id: q.id as number, nom: String(q.nom ?? '—').replace(/\s+/g, ' ').slice(0, 80), kompaniya_id: q.kompaniya_id as number, kompaniya: kn.get(q.kompaniya_id as number) }));
 }
 
 async function obyektBitta(env: BotEnv, uid: number, id: number): Promise<ObyektQator | undefined> {
   const r = await botChaqiruv<{ ok?: boolean; qatorlar?: { id?: number; nom?: string; kompaniya_id?: number }[] }>(env, uid,
     { api: 'sb', json: { jadval: 't2_obyekt', filtr: `id=eq.${id}&holat=eq.faol`, ustunlar: 'id,nom,kompaniya_id', limit: 1 } }, middleware, sbPost);
   const q = r.status === 200 && r.body?.ok && Array.isArray(r.body.qatorlar) ? r.body.qatorlar.find((x) => x.id === id) : undefined;
-  return q && musbat(q.id) && musbat(q.kompaniya_id) ? { id: q.id, nom: String(q.nom ?? '—').replace(/\s+/g, ' ').slice(0, 80), kompaniya_id: q.kompaniya_id } : undefined;
+  return q && musbat(q.id) && musbat(q.kompaniya_id) ? { id: q.id, nom: String(q.nom ?? '—').replace(/\s+/g, ' ').slice(0, 80), kompaniya_id: q.kompaniya_id, kompaniya: (await kompaniyaNomlari(env, uid)).get(q.kompaniya_id) } : undefined;
 }
 
 export async function obyektlarJavobi(env: BotEnv, uid: number, til: TgTil): Promise<BotJavob> {
@@ -122,9 +128,9 @@ export async function obyektlarJavobi(env: BotEnv, uid: number, til: TgTil): Pro
   if (!q) return { matn: tgT('Ma’lumotni o‘qib bo‘lmadi. Birozdan keyin urinib ko‘ring.', til) };
   if (!q.length) return { matn: tgT('Sizga ochiq obyekt topilmadi.', til), markup: { inline_keyboard: [[miniAppYoliTugma(env, til, '/admin/obyektlar', 'Obyektlar')]] } };
   return {
-    matn: [tgT('Obyektlaringiz (oxirgi yangilanganlari):', til), ...q.map((o) => `• #${o.id} ${o.nom}`), tgT('Rasm yuborganda izohga #raqam yozing — rasm shu obyektga tushadi.', til)].join('\n'),
+    matn: [tgT('Obyektlaringiz (oxirgi yangilanganlari):', til), ...q.map((o) => `• #${o.id} ${obNomi(o)}`), tgT('Rasm yuborganda izohga #raqam yozing — rasm shu obyektga tushadi.', til)].join('\n'),
     markup: { inline_keyboard: [
-      ...q.slice(0, 8).map((o) => [{ text: `#${o.id} ${o.nom}`.slice(0, 60), web_app: miniAppYoliTugma(env, til, '/admin/obyektlar').web_app }]),
+      ...q.slice(0, 8).map((o) => [{ text: `#${o.id} ${obNomi(o)}`.slice(0, 60), web_app: miniAppYoliTugma(env, til, '/admin/obyektlar').web_app }]),
       [miniAppYoliTugma(env, til, '/admin/obyektlar', 'Hammasi — Mini App da')],
     ] },
   };
@@ -191,7 +197,7 @@ export async function fotoAmali(env: BotEnv, uid: number, til: TgTil, rasmlar: T
   if (!obyekt) {
     // Rasm saqlab qo'yiladi: foydalanuvchi obyekt raqamini yozsa («240») rasm qayta yuborilmasdan yakunlanadi (kutilgan niyat).
     return { matn: [tgT(hint ? 'Bu raqamli obyekt sizga ochiq emas.' : 'Qaysi obyektga? Raqamini yozing (masalan: 240):', til),
-      ...obyektlar.slice(0, 8).map((o) => `• #${o.id} ${o.nom}`)].join('\n'),
+      ...obyektlar.slice(0, 8).map((o) => `• #${o.id} ${obNomi(o)}`)].join('\n'),
     kutish: { tur: 'foto', fileId: eng.file_id, w: eng.width, h: eng.height, izoh: izoh.replace(/(?:^|\s)#\d{1,12}(?=\s|$)/g, ' ').trim() } };
   }
   const f = await tgFaylOl(env, eng.file_id, FOTO_MAX_BAYT);
@@ -213,7 +219,7 @@ export async function fotoAmali(env: BotEnv, uid: number, til: TgTil, rasmlar: T
     markup: { inline_keyboard: [[miniAppYoliTugma(env, til, '/admin/foto', 'Foto-dalil')]] } };
   // 2-bosqich: foto-dalil id si bo'lsa — qatorga biriktirish oqimi (Bo'lim → so'z → qator) callback tugmasi bilan boshlanadi.
   const fid = b.body.id;
-  return { matn: tgT('Rasm «{obyekt}» obyektiga dalil sifatida saqlandi (hali faktga biriktirilmagan). Faktga biriktirish uchun tugmani bosing.', til, { obyekt: obyekt.nom }),
+  return { matn: tgT('Rasm «{obyekt}» obyektiga dalil sifatida saqlandi (hali faktga biriktirilmagan). Faktga biriktirish uchun tugmani bosing.', til, { obyekt: obNomi(obyekt) }),
     markup: { inline_keyboard: [[miniAppYoliTugma(env, til, '/admin/foto', 'Faktga biriktirish')],
       ...(musbat(fid) ? [[{ text: tgT('Fakt qatoriga biriktirish', til), callback_data: `${FOTO_BOLIMLAR}${fid}:${obyekt.id}` }]] : [])] }, obyektId: obyekt.id };
 }
@@ -235,6 +241,10 @@ export const yordamMatni = (til: TgTil) => [
   tgT('Buyruqlar:', til),
   '/bugun — ' + tgT('bugungi qisqa xulosa', til),
   '/obyektlar — ' + tgT('obyektlar ro‘yxati', til),
+  '/navbat — ' + tgT('sizdan kutilayotgan imzo, tasdiq, javob va topshiriqlar', til),
+  '/reys — ' + tgT('haydovchi: yangi yuk taklifi va reys holati', til),
+  '/darvoza — ' + tgT('qorovul/rahbar: darvoza holati', til),
+  '/ishim — ' + tgT('ishchi: davomat, instruktaj, guvohnoma', til),
   '/jarvis — ' + tgT('Jarvis ga savol (tokenlar sarflanadi)', til),
   '/fakt — ' + tgT('fakt qoralamasi: /fakt <obyekt#> <nima va qancha> (tokenlar sarflanadi)', til),
   '/topshiriq — ' + tgT('bir xabarda topshiriq: /topshiriq Ertaga 3-blok armaturasini tekshirish — Alisherga', til),

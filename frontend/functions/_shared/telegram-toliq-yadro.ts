@@ -28,22 +28,23 @@ export const sonlar = (data: string, prefiks: string, kamida: number, kopi: numb
 
 /* ───────── rol va kompaniyalar ───────── */
 export type Azolik = { id: number; nom: string; rol: string };
-export type RolMalumot = { ijro: boolean; superadmin: boolean; kompaniyalar: Azolik[] };
+export type RolMalumot = { ijro: boolean; superadmin: boolean; kompaniyalar: Azolik[]; jami: number };
 type Men = { ok?: boolean; platform_role?: string; azoliklar?: { kompaniya_id?: number; nom?: string; rol?: string; faol?: boolean }[] };
 
 export async function rolOl(env: BotEnv, uid: number): Promise<RolMalumot | null> {
   const m = await tgRpc<Men>(env, 't2_men_v1', { p_actor_id: uid });
   if (!m?.ok) return null;
-  const kompaniyalar = (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id))
+  const faol = (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id));
+  const kompaniyalar = faol
     .slice(0, 20).map((a) => ({ id: a.kompaniya_id as number, nom: bosh(a.nom, 40) || String(a.kompaniya_id), rol: String(a.rol ?? '') }));
   const superadmin = m.platform_role === 'superadmin';
-  return { superadmin, kompaniyalar, ijro: superadmin || kompaniyalar.some((k) => IJRO_ROLLARI.has(k.rol)) };
+  return { superadmin, kompaniyalar, jami: faol.length, ijro: superadmin || kompaniyalar.some((k) => IJRO_ROLLARI.has(k.rol)) };
 }
 
 /* ───────── doimiy menyu (reply keyboard) ───────── */
 const YORLIQ = {
   obyektlar: 'Obyektlar', bugun: 'Bugun', tasdiq: 'Tasdiqlar', bildirish: 'Bildirishnomalar', fakt: 'Fakt kiritish',
-  f2: 'F-2', hujjat: 'Hujjatlar', jarvis: 'Jarvis', menyu: 'Menyu',
+  f2: 'F-2', hujjat: 'Hujjatlar', jarvis: 'Jarvis', menyu: 'Menyu', kutilmoqda: 'Sizdan kutilmoqda',
 } as const;
 export type MenyuAmal = keyof typeof YORLIQ;
 
@@ -62,6 +63,7 @@ export function doimiyMenyu(til: TgTil, ijro: boolean) {
   const t = (a: MenyuAmal) => ({ text: tgT(YORLIQ[a], til) });
   const qatorlar = [
     [t('obyektlar'), t('bugun')],
+    [t('kutilmoqda')],
     ...(ijro ? [[t('fakt'), t('f2'), t('hujjat')]] : [[t('hujjat')]]),
     [t('tasdiq'), t('bildirish')],
     [t('jarvis'), t('menyu')],
@@ -70,11 +72,20 @@ export function doimiyMenyu(til: TgTil, ijro: boolean) {
 }
 
 /** Inline asosiy menyu (g:m). */
-export function asosiyMenyuJavobi(til: TgTil, ijro: boolean): BotJavob {
+export function asosiyMenyuJavobi(til: TgTil, ijro: boolean, rollar: readonly string[] = []): BotJavob {
   const b = (kalit: string, data: string) => ({ text: tgT(kalit, til), callback_data: data });
+  const bor = (...r: string[]) => rollar.some((x) => r.includes(x));
+  // Yangi tomonlar: tugma faqat shu ishi bor odamga (kompaniyasiz odam — odatda haydovchi).
+  const tomonlar = [
+    ...(bor('qorovul', 'superadmin', 'admin', 'boss', 'rahbar', 'director') ? [b('Darvoza', 'g:dv')] : []),
+    ...(bor('ishchi') ? [b('Mening ishim', 'g:im')] : []),
+    ...(!rollar.length || bor('haydovchi') ? [b('Reyslarim', 'g:rs')] : []),
+  ];
   return {
     matn: [yol(til), tgT('Nimani bajaramiz? Obyektni tanlasangiz, keyingi amallar shu obyektda bajariladi.', til)].join('\n'),
     markup: { inline_keyboard: [
+      [b('Sizdan kutilmoqda', 'g:w')],
+      ...(tomonlar.length ? [tomonlar] : []),
       [b('Obyektlar', 'g:o:0'), b('Obyekt qidirish', 'g:s')],
       ...(ijro ? [[b('Fakt kiritish', 'g:y'), b('F-2', 'g:f')]] : []),
       [b('Hujjatlar', 'g:h'), b('Tasdiqlar', 'g:t:0')],

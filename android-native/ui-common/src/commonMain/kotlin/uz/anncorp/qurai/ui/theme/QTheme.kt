@@ -50,7 +50,7 @@ class QColors(val p: QuraiPalette, val dark: Boolean) {
 data class QLayout(val widthDp: Float) {
     val wide: Boolean get() = widthDp >= WIDE_MIN
     val compact: Boolean get() = !wide
-    /** Control height: site --control-md (32) on a pointer device, the 44dp touch target on the phone (site mobil.css does the same). */
+    /** Control height: site --control-md (34) on a pointer device, the 44dp touch target on the phone (site mobil.css does the same). */
     val control: Dp get() = if (wide) QuraiTokens.CONTROL_MD.dp else 44.dp
     val controlLg: Dp get() = if (wide) QuraiTokens.CONTROL_LG.dp else 48.dp
     val rowHeight: Dp get() = if (wide) QuraiTokens.ROW_DENSE.dp else 48.dp

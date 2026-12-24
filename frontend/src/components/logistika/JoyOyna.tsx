@@ -19,7 +19,7 @@ import { qurilmaJoy } from '../../lib/logistika/qurilma-joy';
 type Manba = 'xarita' | 'qidiruv' | 'qurilma';
 type Belgilash = { nom: string; joy: Joy | null; p: Nuqta | null; manba: Manba; xarita: boolean };
 const xotira = (): XotiraOmbori | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
-const KATTA = 'flex min-h-[52px] w-full items-center gap-3 rounded-lg border border-border px-3 text-left text-[15px] font-medium disabled:opacity-50 [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 [&_svg]:text-accent';
+const KATTA = 'dz-btn dz-btn--keng !justify-start !px-4 !text-left [&_svg]:text-accent';
 const QATOR = 'flex min-h-[44px] w-full items-center gap-2 rounded px-2 py-1 text-left text-[14px] hover:bg-surface-2 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-text-mute';
 /** Qo'lda qo'shiladigan joy turlari (obyekt, ombor, yetkazuvchi — tizimdan o'zi keladi). */
 const YANGI_TUR: readonly JoyTur[] = ['boshqa', 'karyer', 'zavod'];
@@ -82,7 +82,7 @@ export default function JoyOyna({ kompaniyaId, sarlavha, onTanla, onYop, belgila
             <button type="button" className={KATTA} disabled={band} onClick={() => void joriyJoy()}><LocateFixed />{t('Hozir turgan joyim')}</button>
             <button type="button" className={KATTA} disabled={band} onClick={() => setB({ nom: filtr.trim(), joy: null, p: null, manba: 'xarita', xarita: true })}><XaritaIkon />{t('Xaritadan ko‘rsatish')}</button>
           </div>
-          <input type="search" className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" aria-label={t('Joy nomi bo‘yicha qidirish')} placeholder={t('Joy nomi bo‘yicha qidirish')}
+          <input type="search" className="dz-maydon" aria-label={t('Joy nomi bo‘yicha qidirish')} placeholder={t('Joy nomi bo‘yicha qidirish')}
             value={filtr} onChange={(e) => { setFiltr(e.target.value); setNetda(null); }} />
           {!filtr.trim() && yaqinda.length > 0 && (
             <section aria-label={t('Yaqinda ishlatilgan')}><h3 className="m-0 mb-1 text-[12px] font-semibold text-text-mute">{t('Yaqinda ishlatilgan')}</h3>
@@ -120,11 +120,11 @@ export default function JoyOyna({ kompaniyaId, sarlavha, onTanla, onYop, belgila
             belgilar={b.p ? [{ id: 'p', lat: b.p.lat, lng: b.p.lng, yorliq: b.nom || t('Joy'), rang: 'b' }] : []} />}
           <p className="m-0 text-[13px] text-text-mute" aria-live="polite">{b.p ? `✓ ${t('Joy belgilandi.')}` : b.xarita ? t('Xaritani yaqinlashtiring va kerakli joyni bosing.') : t('Joy hali belgilanmagan.')}</p>
           <label className="block text-[13px]">{t('Joy nomi')}
-            <input type="text" maxLength={200} className="mt-1 h-12 w-full rounded-lg border border-border bg-surface px-3 text-[16px]" value={b.nom} placeholder={t('Masalan: 3-darvoza yoki Qum karyeri')} onChange={(e) => setB({ ...b, nom: e.target.value })} /></label>
+            <input type="text" maxLength={200} className="dz-maydon mt-1" value={b.nom} placeholder={t('Masalan: 3-darvoza yoki Qum karyeri')} onChange={(e) => setB({ ...b, nom: e.target.value })} /></label>
           {saqlashMumkin && !b.joy && (
             <div className="flex flex-wrap items-center gap-3 text-[13px]">
               {!belgila && <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={saqla} onChange={(e) => setSaqla(e.target.checked)} />{t('Manzillar daftariga yozish')}</label>}
-              {(belgila || saqla) && <select aria-label={t('Joy turi')} className="h-11 rounded-lg border border-border bg-surface px-2 text-[14px]" value={tur} onChange={(e) => setTur(e.target.value as JoyTur)}>{YANGI_TUR.map((x) => <option key={x} value={x}>{t(JOY_TUR_NOM[x])}</option>)}</select>}
+              {(belgila || saqla) && <select aria-label={t('Joy turi')} className="dz-maydon" value={tur} onChange={(e) => setTur(e.target.value as JoyTur)}>{YANGI_TUR.map((x) => <option key={x} value={x}>{t(JOY_TUR_NOM[x])}</option>)}</select>}
             </div>
           )}
         </>
