@@ -1,0 +1,290 @@
+{
+  "{n} ta ishdan {m} tasi hujjat bilan qoplangan": {
+    "ru": "Из {n} работ документами закрыто {m}",
+    "en": "{m} of {n} works are covered by documents"
+  },
+  "Manbaga o‘tish": {
+    "ru": "Открыть источник",
+    "en": "Go to source"
+  },
+  "Nomini nusxalash": {
+    "ru": "Копировать название",
+    "en": "Copy name"
+  },
+  "Hujjat talab qiladigan bajarilgan ish hali yo‘q": {
+    "ru": "Выполненных работ, требующих документов, пока нет",
+    "en": "No completed works require documents yet"
+  },
+  "Smeta bo‘yicha qoplanishni hisoblab bo‘lmadi: ish qamrovi yoki AOSR reestri o‘qilmadi": {
+    "ru": "Покрытие по смете не посчитано: не прочитаны объёмы работ или реестр АОСР",
+    "en": "Coverage could not be calculated: work volumes or the AOSR register were not read"
+  },
+  "Topshirish uchun yetishmaydi": {
+    "ru": "Для сдачи не хватает",
+    "en": "Missing for handover"
+  },
+  "Qisqartirish": {
+    "ru": "Свернуть",
+    "en": "Show less"
+  },
+  "Hammasini ko‘rsatish ({n})": {
+    "ru": "Показать все ({n})",
+    "en": "Show all ({n})"
+  },
+  "Smeta ishiga bog‘lanmagan": {
+    "ru": "Не привязаны к работам сметы",
+    "en": "Not linked to estimate works"
+  },
+  "Topshirish to‘plamini yig‘ish": {
+    "ru": "Собрать комплект сдачи",
+    "en": "Assemble handover package"
+  },
+  "Razdelga bog‘lanmagani uchun ko‘rinmaydi: {n}": {
+    "ru": "Скрыто без привязки к разделу: {n}",
+    "en": "Hidden (not linked to a section): {n}"
+  },
+  "Sanasi yo‘qligi uchun ko‘rinmaydi: {n}": {
+    "ru": "Скрыто без даты: {n}",
+    "en": "Hidden (no date): {n}"
+  },
+  "o‘qilmadi": {
+    "ru": "не прочитано",
+    "en": "not read"
+  },
+  "Ish jurnallari bu reestrga hali ulanmagan": {
+    "ru": "Журналы работ к этому реестру ещё не подключены",
+    "en": "Work journals are not connected to this register yet"
+  },
+  "Manba o‘qilmadi": {
+    "ru": "Источник не прочитан",
+    "en": "Source was not read"
+  },
+  "Tizimda hujjat yo‘q": {
+    "ru": "Документов в системе нет",
+    "en": "No documents in the system"
+  },
+  "Bog‘landi": {
+    "ru": "Привязано",
+    "en": "Linked"
+  },
+  "Bog‘lash ({n})": {
+    "ru": "Привязать ({n})",
+    "en": "Link ({n})"
+  },
+  "{n} ta fayl o‘qilmadi — reestrda ko‘rsatildi": {
+    "ru": "Не прочитано файлов: {n} — отмечено в реестре",
+    "en": "{n} files were not read — noted in the register"
+  },
+  "Fayl yaratilmadi": {
+    "ru": "Файл не создан",
+    "en": "File was not created"
+  },
+  "To‘plamga {n} ta hujjat va {m} ta fayl kiradi": {
+    "ru": "В комплект входят документов: {n}, файлов: {m}",
+    "en": "The package includes {n} documents and {m} files"
+  },
+  "Rasmiy reestr ko‘rinishi": {
+    "ru": "Официальная форма реестра",
+    "en": "Official register preview"
+  },
+  "Faqat sizga yuborilgan hujjatlar ko‘rinadi.": {
+    "ru": "Видны только отправленные вам документы.",
+    "en": "Only documents sent to you are shown."
+  },
+  "{n} ta yuborilgan hujjatdan {m} tasi qabul qilingan": {
+    "ru": "Из {n} отправленных документов принято {m}",
+    "en": "{m} of {n} sent documents are accepted"
+  },
+  "Yashirin ishlar dalolatnomalari (AOSR)": {
+    "ru": "Акты освидетельствования скрытых работ (АОСР)",
+    "en": "Hidden works acts (AOSR)"
+  },
+  "Muhim konstruksiyalarni oraliq qabul dalolatnomalari": {
+    "ru": "Акты промежуточной приемки ответственных конструкций",
+    "en": "Intermediate acceptance acts of critical structures"
+  },
+  "Sinov va o‘rnatish dalolatnomalari": {
+    "ru": "Акты испытаний и монтажа",
+    "en": "Test and installation acts"
+  },
+  "Geodezik aktlar": {
+    "ru": "Геодезические акты",
+    "en": "Survey acts"
+  },
+  "Material pasportlari va sertifikatlari": {
+    "ru": "Паспорта и сертификаты на материалы",
+    "en": "Material passports and certificates"
+  },
+  "Ishga ruxsat berilgan chizmalar": {
+    "ru": "Чертежи, выданные в производство работ",
+    "en": "Drawings released for construction"
+  },
+  "Ish jurnallari": {
+    "ru": "Журналы производства работ",
+    "en": "Work journals"
+  },
+  "Nazorat remarklari va ularning yopilishi": {
+    "ru": "Замечания надзора и их устранение",
+    "en": "Supervision remarks and their closure"
+  },
+  "Bajarilgan ish aktlari (F-2, F-3)": {
+    "ru": "Акты выполненных работ (Ф-2, Ф-3)",
+    "en": "Work completion acts (F-2, F-3)"
+  },
+  "Fotodalillar": {
+    "ru": "Фотофиксация",
+    "en": "Photo evidence"
+  },
+  "Ruxsatnomalar va texnik shartlar": {
+    "ru": "Разрешения и технические условия",
+    "en": "Permits and technical conditions"
+  },
+  "imzo belgisi bor, skan yo‘q": {
+    "ru": "отметка о подписи есть, скана нет",
+    "en": "marked signed, no scan"
+  },
+  "qog‘ozda imzolangan": {
+    "ru": "подписан на бумаге",
+    "en": "signed on paper"
+  },
+  "qoralama, imzolanmagan": {
+    "ru": "черновик, не подписан",
+    "en": "draft, not signed"
+  },
+  "natija mos emas": {
+    "ru": "результат не соответствует",
+    "en": "result does not comply"
+  },
+  "natija kutilmoqda": {
+    "ru": "результат ожидается",
+    "en": "result pending"
+  },
+  "sifat hujjati kiritilmagan": {
+    "ru": "нет документа о качестве",
+    "en": "no quality document"
+  },
+  "ishga ruxsat berilmagan": {
+    "ru": "не выдан в производство",
+    "en": "not released for construction"
+  },
+  "bartaraf etilmagan": {
+    "ru": "не устранено",
+    "en": "not resolved"
+  },
+  "bajarildi, tasdiq kutilmoqda": {
+    "ru": "устранено, ждёт подтверждения",
+    "en": "resolved, awaiting confirmation"
+  },
+  "fayl biriktirilmagan": {
+    "ru": "файл не приложен",
+    "en": "no file attached"
+  },
+  "ariza bosqichida": {
+    "ru": "на стадии заявления",
+    "en": "application stage"
+  },
+  "Dalolatnomalar (AOSR va boshqa aktlar)": {
+    "ru": "Акты (АОСР и другие)",
+    "en": "Acts (AOSR and others)"
+  },
+  "Boshqa hujjatlar": {
+    "ru": "Прочие документы",
+    "en": "Other documents"
+  },
+  "Bajarilgan ish aktlari (F-2)": {
+    "ru": "Акты выполненных работ (Ф-2)",
+    "en": "Work completion acts (F-2)"
+  },
+  "Subpudrat aktlari": {
+    "ru": "Акты субподряда",
+    "en": "Subcontract acts"
+  },
+  "AOSR yo‘q (yashirin ish)": {
+    "ru": "Нет АОСР (скрытые работы)",
+    "en": "No AOSR (hidden works)"
+  },
+  "AOSR imzolanmagan": {
+    "ru": "АОСР не подписан",
+    "en": "AOSR not signed"
+  },
+  "Ijro sxemasida chetlanish": {
+    "ru": "Отклонение в исполнительной схеме",
+    "en": "Deviation in as-built drawing"
+  },
+  "Laboratoriya protokoli yo‘q": {
+    "ru": "Нет протокола лаборатории",
+    "en": "No lab protocol"
+  },
+  "Aktlarga biriktirilgan fayllar o‘qilmadi": {
+    "ru": "Файлы актов не прочитаны",
+    "en": "Act files were not read"
+  },
+  "AOSR reestri o‘qilmadi": {
+    "ru": "Реестр АОСР не прочитан",
+    "en": "AOSR register was not read"
+  },
+  "Ijro sxemalari o‘qilmadi": {
+    "ru": "Исполнительные схемы не прочитаны",
+    "en": "As-built drawings were not read"
+  },
+  "Kirish nazorati o‘qilmadi": {
+    "ru": "Входной контроль не прочитан",
+    "en": "Incoming inspection was not read"
+  },
+  "Chizmalar o‘qilmadi": {
+    "ru": "Чертежи не прочитаны",
+    "en": "Drawings were not read"
+  },
+  "F-2 reestri o‘qilmadi": {
+    "ru": "Реестр Ф-2 не прочитан",
+    "en": "F-2 register was not read"
+  },
+  "F-3 ro‘yxati o‘qilmadi": {
+    "ru": "Список Ф-3 не прочитан",
+    "en": "F-3 list was not read"
+  },
+  "Fotodalillar o‘qilmadi": {
+    "ru": "Фотофиксация не прочитана",
+    "en": "Photos were not read"
+  },
+  "Ruxsatnomalar o‘qilmadi": {
+    "ru": "Разрешения не прочитаны",
+    "en": "Permits were not read"
+  },
+  "Ish qamrovi o‘qilmadi": {
+    "ru": "Объёмы работ не прочитаны",
+    "en": "Work volumes were not read"
+  },
+  "Ijro reestri va topshirish to‘plami uchun token narxi hali belgilanmagan — yuklab olish o‘chiq, ekrandagi reestr ishlaydi": {
+    "ru": "Цена в токенах для реестра и комплекта сдачи ещё не назначена — скачивание отключено, реестр на экране работает",
+    "en": "No token price is set yet for the register and handover package — downloads are off, the on-screen register works"
+  },
+  "qaror kutilmoqda": {
+    "ru": "ожидается решение",
+    "en": "awaiting decision"
+  },
+  "qaytarilgan yoki rad etilgan": {
+    "ru": "возвращён или отклонён",
+    "en": "returned or rejected"
+  },
+  "Ijro reestri va topshirish": {
+    "ru": "Реестр и сдача объекта",
+    "en": "Executive register and handover"
+  },
+  "Barcha ijro hujjatlari bitta ro‘yxatda: nima bor, nima yetishmaydi.": {
+    "ru": "Вся исполнительная документация в одном списке: что есть и чего не хватает.",
+    "en": "All executive documents in one list: what exists and what is missing."
+  },
+  "Obyekt bo‘yicha reestr": {
+    "ru": "Реестр по объектам",
+    "en": "Register by object"
+  },
+  "Reestr (PDF)": {
+    "ru": "Реестр (PDF)",
+    "en": "Register (PDF)"
+  },
+  "To‘plam (ZIP)": {
+    "ru": "Комплект (ZIP)",
+    "en": "Package (ZIP)"
+  }
+}
