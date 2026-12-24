@@ -15,9 +15,9 @@ import TileMap from '../../components/yuk/TileMap';
 
 export type TaklifYuk = { nom: string; a_nom: string | null; b_nom: string | null; masofa_km: number | null; joydan_km: number | null; tonna: number | null; hajm_m3: number | null; narx_taklif_qqs_siz: number | null; /** Yuklash nuqtasi (bo'lsa xaritada ko'rsatiladi). */ a_lat?: number | null; a_lng?: number | null };
 
-export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, onQabul, onOtkaz, onTugadi }: {
+export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, belgi, onQabul, onOtkaz, onTugadi }: {
   y: TaklifYuk; sarlavha: string; izoh?: string; soniya: number; jami: number; band: boolean;
-  /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode;
+  /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode; /** Tizim narxiga nisbatan belgi. */ belgi?: React.ReactNode;
   onQabul: (narx: number | null) => void; onOtkaz: () => void; /** Vaqt tugadi. */ onTugadi: () => void;
 }) {
   const id = useId();
@@ -42,7 +42,7 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
         <div className="dz-oyna__tana">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><h2 id={`${id}-s`} className="dz-belgi dz-belgi--accent m-0 mb-2">{sarlavha}</h2>
-            <p className="m-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta qiymat={y.narx_taklif_qqs_siz} izoh={narxKerak ? ` · ${t('kelishiladi')}` : ''} /> : <span className="dz-katta block">{t('Narxni siz aytasiz')}</span>}</p></div>
+            <p className="m-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta qiymat={y.narx_taklif_qqs_siz} izoh={narxKerak ? ` · ${t('kelishiladi')}` : ''} /> : <span className="dz-katta block">{t('Narxni siz aytasiz')}</span>}</p>{belgi}</div>
           <TaymerHalqa qoldi={qoldi} jami={jami} yorliq={t('{n} s', { n: qoldi })} />
         </div>
         <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={masofaMatni(y.joydan_km, 'chiziq') && <>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={masofaMatni(y.masofa_km, 'yol') && <>{t('Yo‘l')}: {masofaMatni(y.masofa_km, 'yol')}{yol ? ` (${yol})` : ''}</>} />

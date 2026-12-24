@@ -10,6 +10,8 @@ import { NarxKatta, YolChizigi } from '../../umumiy/ui/Yuza';
 import type { Yangilash } from '../../lib/yuk-tashish/yuk-topish';
 import { yangiOperationId } from '../../api/supabase';
 import { YT_XATO, ytTaklifJavob, ytTakliflarim } from '../../api/t2-yuk-tashish';
+import type { NarxBelgi } from '../../lib/yuk-tashish/tizim-narx';
+import { NarxBelgisi, useNarxBelgi } from './TizimNarxi';
 import type { MeningTaklifim, TaklifNatija } from '../../lib/yuk-tashish/yuk-topish';
 
 const KATTA = 'dz-btn dz-btn--keng !px-3';
@@ -42,7 +44,7 @@ export function useTakliflarim(faol: boolean, onQabul: () => void): TakliflarHol
   return { royxat, server, yangila };
 }
 
-function Karta({ x, onTugadi }: { x: MeningTaklifim; onTugadi: () => void }) {
+function Karta({ x, belgi, onTugadi }: { x: MeningTaklifim; belgi: NarxBelgi | undefined; onTugadi: () => void }) {
   const [band, setBand] = useState(false);
   const op = useRef(yangiOperationId());
   const javob = async (h: 'qabul' | 'qaytar') => {
@@ -57,7 +59,7 @@ function Karta({ x, onTugadi }: { x: MeningTaklifim; onTugadi: () => void }) {
   return (
     <article className="dz-karta flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2"><span className={`dz-belgi ${qarshi ? 'dz-belgi--warn' : ''}`}>{t(TAKLIF_MATN[x.natija])}</span><span className="dz-izoh min-w-0 truncate">{x.yuk}</span></div>
-      <p className="m-0">{x.narx_qqs_siz != null ? <NarxKatta kichik qiymat={x.narx_qqs_siz} /> : '—'}</p>
+      <p className="m-0">{x.narx_qqs_siz != null ? <NarxKatta kichik qiymat={x.narx_qqs_siz} /> : '—'}<NarxBelgisi b={belgi} narx={x.narx_qqs_siz} /></p>
       <YolChizigi a={x.a_nom} b={x.b_nom} />
       {qarshi && x.mening_narxim != null && <p className="dz-izoh">{t('Siz aytgan narx')}: <FmtN val={x.mening_narxim} /></p>}
       {qarshi
@@ -69,12 +71,13 @@ function Karta({ x, onTugadi }: { x: MeningTaklifim; onTugadi: () => void }) {
 
 export function Takliflarim({ holat, onYangila }: { holat: TakliflarHolat; onYangila: Yangilash }) {
   const ochiq = holat.royxat.filter(ochiqmi), tugagan = holat.royxat.filter((x) => !ochiqmi(x) && x.natija !== 'qabul').slice(0, 5);
+  const belgi = useNarxBelgi(ochiq.map((x) => x.yuk_id).sort((a, b) => a - b).join(','));
   if (!holat.server || (!ochiq.length && !tugagan.length)) return null;
   const tugadi = () => { void holat.yangila(); void onYangila(); };
   return (
     <section className="flex flex-col gap-3" aria-label={t('Takliflarim')}>
       <h2 className="dz-sarlavha">{t('Takliflarim')} ({ochiq.length})</h2>
-      {ochiq.map((x) => <Karta key={x.id} x={x} onTugadi={tugadi} />)}
+      {ochiq.map((x) => <Karta key={x.id} x={x} belgi={belgi.get(x.yuk_id)} onTugadi={tugadi} />)}
       {tugagan.length > 0 && <details className="dz-ochiladi" open={!ochiq.length}><summary>{t('Javobi kelganlar')} ({tugagan.length})</summary>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-4">{tugagan.map((x) => <li key={x.id} className="flex flex-wrap justify-between gap-x-2"><span className="min-w-0 break-words">{x.a_nom ?? '—'} → {x.b_nom ?? '—'}</span><span className="text-text-mute">{t(TAKLIF_MATN[x.natija])}</span></li>)}</ul></details>}
     </section>

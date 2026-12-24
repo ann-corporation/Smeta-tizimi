@@ -39,6 +39,7 @@ const AiMarkaz = lazy(() => import('../ai-markaz/AiMarkaz').then((m) => ({ defau
 const CatalogReleasePanel = lazy(() => import('../catalog-release/CatalogReleasePanel'));
 const TelegramBotPanel = lazy(() => import('../../telegram/TelegramBotPanel'));
 const AiMuhandis = lazy(() => import('../ai-muhandis/AiMuhandis').then((m) => ({ default: m.AiMuhandis })));
+const YukTariflari = lazy(() => import('../yuk-tashish/YukTariflari'));
 const NarxIndeksPaneli = lazy(() => import('../catalog-release/NarxIndeksPaneli'));
 
 const son = (x: number | null | undefined) => (x == null ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
@@ -672,7 +673,7 @@ export default function BoshqaruvPanel() {
       {bolim === 'obuna' && <ObunaPult />}
       {bolim === 'token' && <TokenHisobi kompaniyalar={komp.d ?? []} />}
       {bolim === 'audit' && <Audit kompaniyalar={komp.d ?? []} />}
-      {bolim === 'sozlamalar' && <Sozlamalar kompaniyaId={joriy?.id ?? null} />}
+      {bolim === 'sozlamalar' && <><Sozlamalar kompaniyaId={joriy?.id ?? null} /><Suspense fallback={<Yuklanmoqda />}><YukTariflari kompaniyaId={null} /></Suspense></>}
       {bolim === 'katalog' && <Suspense fallback={<Yuklanmoqda />}><div className="space-y-4"><NarxIndeksPaneli /><CatalogReleasePanel /></div></Suspense>}
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'kamchilik' && <KamchilikNavbat />}
@@ -698,7 +699,7 @@ export function PultQatlamBolimi({ bolim }: { bolim: PultBolimKod }) {
     <div className="flex flex-col gap-4" data-testid={`pult-${bolim}`}>
       {bolim === 'kompaniyalar' && <><PultBolimi kompaniyalar={komp.d} kompaniyaId={joriy?.id ?? null} /><Kompaniyalar d={komp.d} xato={komp.xato} yukla={() => void komp.yukla()} /></>}
       {bolim === 'foydalanuvchilar' && <Foydalanuvchilar kompaniyalar={royxat} />}
-      {bolim === 'tarif' && <><Tolovlar /><TokenHisobi kompaniyalar={royxat} /><Sozlamalar kompaniyaId={joriy?.id ?? null} /></>}
+      {bolim === 'tarif' && <><Tolovlar /><TokenHisobi kompaniyalar={royxat} /><Sozlamalar kompaniyaId={joriy?.id ?? null} /><Suspense fallback={<Yuklanmoqda />}><YukTariflari kompaniyaId={null} /></Suspense></>}
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={royxat.map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'audit' && <Audit kompaniyalar={royxat} />}
       {bolim === 'soglik' && <><XaritaHisobi /><Umumiy /><Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense></>}

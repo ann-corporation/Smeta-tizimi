@@ -23,6 +23,7 @@ import { QidiruvJoyi } from './QidiruvJoyi';
 import { TAKLIF_MATN } from './Takliflarim';
 import { TaklifOynasi } from './TaklifOynasi';
 import { Reyting } from './BahoSorovi';
+import { NarxBelgisi, useNarxBelgi } from './TizimNarxi';
 import { vaqtMatni } from './vaqt-matni';
 import { masofaMatni } from '../../lib/logistika/masofa';
 
@@ -81,6 +82,8 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
     return () => { tirik = false; };
   }, [idlar]);
 
+  const belgi = useNarxBelgi(idlar);
+
   const faolMashina = useMemo(() => mashinalar.filter((m) => m.holat === 'faol'), [mashinalar]);
   const tartib = useMemo(() => moslikBilanTartib(yuklar ?? [], (y) => yukMoslik({ ...y, a_lat: null, a_lng: null }, faolMashina, null, 0), (y) => y.joydan_km), [yuklar, faolMashina]);
   const korinadi = faqatTur ? tartib.filter((y) => y.moslik.tur !== 'boshqa') : tartib;
@@ -124,7 +127,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   const tarkib = (
     <section className="flex flex-col gap-4" aria-label={t('Yuk topish')}>
       {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
-        ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
+        belgi={<NarxBelgisi b={belgi.get(yangiYuk.id)} narx={yangiYuk.narx_taklif_qqs_siz} />} ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
       <QidiruvJoyi joy={joy} onJoy={joyTanla} />
       {joy && (
         <>
@@ -149,7 +152,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
             return (
               <article key={y.id} id={'yuk-karta-' + y.id} className="dz-karta flex flex-col gap-4" aria-label={`${y.a_nom ?? '—'} → ${y.b_nom ?? '—'}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <p className="m-0 min-w-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta kichik qiymat={y.narx_taklif_qqs_siz} izoh={qatiy ? '' : ` · ${t('kelishiladi')}`} /> : <span className="dz-sarlavha">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}</p>
+                  <p className="m-0 min-w-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta kichik qiymat={y.narx_taklif_qqs_siz} izoh={qatiy ? '' : ` · ${t('kelishiladi')}`} /> : <span className="dz-sarlavha">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}<NarxBelgisi b={belgi.get(y.id)} narx={y.narx_taklif_qqs_siz} /></p>
                   <MoslikBelgi m={y.moslik} />
                 </div>
                 <YolChizigi a={y.a_nom} b={y.b_nom} aIzoh={<>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq') ?? '—'}{kelish ? ` (${kelish})` : ''}</>} bIzoh={masofaMatni(y.masofa_km, 'yol') && <>{t('Yo‘l')}: {masofaMatni(y.masofa_km, 'yol')}{vaqt ? ` (${vaqt})` : ''}</>} />

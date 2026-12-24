@@ -1,0 +1,11 @@
+{
+  "sana": "2027-02-20",
+  "sarlavha": "Yuk narxini tizim o‘zi hisoblaydi",
+  "bandlar": [
+    "Yuk chaqirishda narx o‘zi chiqadi: masofa, tonna va yuk turiga qarab. Bitta qatorda qanday chiqqani yozilgan.",
+    "Narx ma’qul bo‘lsa, shu narxda buyurtma berasiz. Xohlasangiz, o‘z narxingizni yozasiz.",
+    "Haydovchi taklif tizim narxidan past yoki balandligini ko‘radi.",
+    "Logistika bo‘limida «Tariflar» ochildi: har yuk turi uchun 1 t·km narxini o‘zingiz kiritasiz.",
+    "Tarif kiritilmagan bo‘lsa, tizim narxni taxmin qilmaydi va shuni aytadi."
+  ]
+}

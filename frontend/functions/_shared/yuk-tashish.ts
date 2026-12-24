@@ -13,6 +13,8 @@ const id = (v: unknown) => (v != null && v !== '' && Number.isSafeInteger(Number
 /** Amal turlari: o'qish (actor, bolim, filtr) | yozish (actor, op, data) | joy (actor, data) | ega o'qish/yozish (kompaniya) */
 type Tur = 'tashuvchi_ol' | 'yozish' | 'filtr' | 'joy' | 'ega_kuzat' | 'ega_yozish' | 'faqat_actor' | 'iz' | 'ega_ids' | 'ega_oqish';
 export type AmalRoyxat = Readonly<Record<string, { rpc: string; tur: Tur; bolim?: string; kalit: readonly string[] }>>;
+const TARIF_KALIT = ['versiya', 'min_reys', 'yaxlit_qadam', 'min_yuklanish_foiz', 'qaytish_km_narx', 'yuklash_narx', 'kutish_soat_narx',
+  'm3_sochma', 'm3_beton', 'm3_qoplangan', 'm3_metall', 'm3_gisht', 'm3_uzun', 'm3_uskuna', 'm3_boshqa'] as const;
 export const AMALLAR: AmalRoyxat = {
   profil: { rpc: 't2_yb_tashuvchi_ol_v1', tur: 'tashuvchi_ol', bolim: 'profil', kalit: [] },
   reys: { rpc: 't2_yb_p2_reys_v1', tur: 'faqat_actor', kalit: [] },
@@ -59,6 +61,14 @@ export const AMALLAR: AmalRoyxat = {
   baho_ber: { rpc: 't2_yb_p5_baho_ber_v1', tur: 'yozish', kalit: ['bron_id', 'ball', 'sabablar', 'tahrir'] },
   baho_nazorat: { rpc: 't2_yb_p5_baho_nazorat_v1', tur: 'faqat_actor', kalit: [] },
   baho_bekor: { rpc: 't2_yb_p5_baho_bekor_v1', tur: 'yozish', kalit: ['baho_id', 'sabab'] },
+  // Tizim narxi va tariflar (20270220150000): narx FAQAT serverda hisoblanadi; mijozdan narx qabul qilinmaydi. Platforma tarifi — superadmin (RPC tekshiradi).
+  narx_hisobla: { rpc: 't2_yb_narx_hisobla_v1', tur: 'ega_oqish', kalit: ['nom', 'yuk_turi', 'sinf', 'mashina_sinf', 'km', 'km_manba', 'tonna', 'hajm_m3', 'qaytish', 'yuklash', 'kutish_soat'] },
+  narx_yoz: { rpc: 't2_yb_narx_yoz_v1', tur: 'ega_yozish', kalit: ['yuk_id', 'km_manba', 'sinf', 'qaytish', 'yuklash', 'kutish_soat'] },
+  narx_belgi: { rpc: 't2_yb_narx_belgi_v1', tur: 'joy', kalit: [] },
+  tarif_ol: { rpc: 't2_yb_tarif_ol_v1', tur: 'ega_oqish', kalit: [] },
+  tarif_saqla: { rpc: 't2_yb_tarif_saqla_v1', tur: 'ega_yozish', kalit: TARIF_KALIT },
+  platforma_tarif_ol: { rpc: 't2_yb_platforma_tarif_ol_v1', tur: 'faqat_actor', kalit: [] },
+  platforma_tarif_saqla: { rpc: 't2_yb_platforma_tarif_saqla_v1', tur: 'yozish', kalit: TARIF_KALIT },
   // Reys bekatlari va qadam joylashuvi (20270219160000): haydovchi ham chaqiradi. Kompaniya amallari (joylar daftari, doska, bekat tuzish) — alohida /api/logistika.
   bekat_ol: { rpc: 't2_lg_bekat_ol_v1', tur: 'joy', kalit: [] },
   bekat_tartib: { rpc: 't2_lg_bekat_tartib_v1', tur: 'yozish', kalit: ['yuk_id'] },
@@ -83,6 +93,9 @@ function oq(x: unknown, kalitlar: readonly string[]): So {
 const ROYXAT: Readonly<Record<string, { maydon: string; kalit?: readonly string[]; max: number }>> = {
   bekat_ol: { maydon: 'yuk_ids', max: 100 },
   yuk_egalari: { maydon: 'yuk_ids', max: 100 },
+  narx_belgi: { maydon: 'yuk_ids', max: 100 },
+  tarif_saqla: { maydon: 'qatorlar', kalit: ['sinf', 'mashina_sinf', 'km_dan', 'stavka_tkm', 'manba', 'manba_soni'], max: 200 },
+  platforma_tarif_saqla: { maydon: 'qatorlar', kalit: ['sinf', 'mashina_sinf', 'km_dan', 'stavka_tkm', 'manba', 'manba_soni'], max: 200 },
   bekat_tartib: { maydon: 'ids', max: 20 },
   bekat_saqla: { maydon: 'bekatlar', kalit: ['nom', 'lat', 'lng', 'tonna', 'obyekt_id'], max: 20 },
 };

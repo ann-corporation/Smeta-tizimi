@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Building2, LayoutDashboard, MapPin, Package, Truck } from 'lucide-react';
+import { Building2, LayoutDashboard, MapPin, Package, Tag, Truck } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { OpsTablar } from '../../components/kompaniya-ops/OpsUi';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -18,9 +18,10 @@ const JoylarDaftari = lazy(() => import('./JoylarDaftari'));
 const YukChaqirish = lazy(() => import('../yuk-tashish/YukChaqirish'));
 const HaydovchiSahifa = lazy(() => import('../yuk-tashish/HaydovchiSahifa'));
 const Dispetcher = lazy(() => import('../yuk-tashish/Dispetcher'));
+const YukTariflari = lazy(() => import('../yuk-tashish/YukTariflari'));
 const YukBirjasiSahifa = lazy(() => import('../yuk-birjasi/YukBirjasiSahifa'));
 
-export const MUHITLAR = ['doska', 'buyurtma', 'haydovchi', 'tashuvchi', 'joylar'] as const;
+export const MUHITLAR = ['doska', 'buyurtma', 'haydovchi', 'tashuvchi', 'joylar', 'tarif'] as const;
 export type Muhit = (typeof MUHITLAR)[number];
 const KALIT = 'logistika:muhit';
 const eslangan = (): Muhit | null => { try { const v = localStorage.getItem(KALIT) as Muhit | null; return v && MUHITLAR.includes(v) ? v : null; } catch { return null; } };
@@ -48,7 +49,7 @@ export default function LogistikaMarkazi() {
   const tablar = [
     ...(taminot ? [{ id: 'doska' as const, nom: t('Doska'), ikon: <LayoutDashboard /> }, { id: 'buyurtma' as const, nom: t('Yuk buyurtma'), ikon: <Package /> }] : []),
     { id: 'haydovchi' as const, nom: t('Reyslarim'), ikon: <Truck /> }, { id: 'tashuvchi' as const, nom: t('Tashuvchi'), ikon: <Building2 /> },
-    ...(taminot ? [{ id: 'joylar' as const, nom: t('Joylar'), ikon: <MapPin /> }] : []),
+    ...(taminot ? [{ id: 'joylar' as const, nom: t('Joylar'), ikon: <MapPin /> }, { id: 'tarif' as const, nom: t('Tariflar'), ikon: <Tag /> }] : []),
   ];
   return (
     <div className="flex min-h-full min-w-0 flex-col" data-testid="logistika-markazi">
@@ -60,7 +61,8 @@ export default function LogistikaMarkazi() {
           {muhit === 'buyurtma' && <YukChaqirish />}
           {muhit === 'haydovchi' && <HaydovchiSahifa />}
           {muhit === 'tashuvchi' && <Dispetcher />}
-          {muhit === 'joylar' && joriy && <JoylarDaftari kompaniyaId={joriy.id} />}</>}
+          {muhit === 'joylar' && joriy && <JoylarDaftari kompaniyaId={joriy.id} />}
+          {muhit === 'tarif' && joriy && <YukTariflari key={joriy.id} kompaniyaId={joriy.id} />}</>}
         </Suspense>
       </div>
       {!joriy && muhit !== 'haydovchi' && muhit !== 'tashuvchi' && <Sahifa sarlavha="Logistika"><p className="p-4">{t('Kompaniya tanlang.')}</p></Sahifa>}
