@@ -1,4 +1,5 @@
 {
+  "Modullar orasidagi farqlar (Solishtiruv)": { "ru": "Расхождения между модулями (сверка)", "en": "Differences between modules (reconciliation)" },
   "Boshqa shaxsiy": { "ru": "Чужие личные", "en": "Other personal" },
   "Bu xizmat boti: u faqat xabar yuboradi, bu yerga javob yozilmaydi.": { "ru": "Это служебный бот: он только присылает сообщения, отвечать сюда нельзя.", "en": "This is a service bot: it only sends messages, you cannot reply here." },
   "Ochgan asboblaringiz shu yerda turadi.": { "ru": "Здесь появятся открытые вами инструменты.", "en": "Tools you open will appear here." },

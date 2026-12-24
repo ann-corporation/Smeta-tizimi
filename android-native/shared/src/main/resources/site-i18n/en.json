@@ -9778,6 +9778,7 @@
 "Modul (f2, ombor…)":"Module (f2, stock…)",
 "Modullar":"Modules",
 "Modullar holatini o‘qib bo‘lmadi.":"Unable to read module state.",
+"Modullar orasidagi farqlar (Solishtiruv)":"Differences between modules (reconciliation)",
 "Modullar orasidagi farqlar bir joyda: nima, qayerda va qayerdan tuzatish. Farq yashirilmaydi — qonuniy bo‘lsa sabab bilan tushuntiriladi.":"Mismatches between modules in one place: what, where and where to fix it. Nothing is hidden — a legitimate one is explained with a reason.",
 "Modullar va integratsiya":"Modules and integrations",
 "Modullar yuklanmoqda...":"Loading modules...",

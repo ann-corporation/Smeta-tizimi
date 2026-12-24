@@ -69,7 +69,8 @@ export function Buxgalteriya() {
 
   const [holat, setHolat] = useState<BuxHolat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('hisobkitob');
+  /* «Asboblar» → «Akt-sverka» havolasi: ?bolim=sverka. */
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('bolim') === 'sverka' ? 'sverka' : 'hisobkitob'));
   const [davr, setDavr] = useState<Davr>({ dan: bugunOyBoshi(), gacha: bugun() });
   const [versiya, setVersiya] = useState(0);
   const [jurnalHisob, setJurnalHisob] = useState('');
@@ -223,7 +224,7 @@ export function Buxgalteriya() {
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
-              {tab === 'sverka' && <SverkaTomon kid={kid} davr={davr} versiya={versiya} />}
+              {tab === 'sverka' && <><Link className="fz-btn fz-btn--ghost mb-2" to="/admin/solishtiruv">{t('Modullar orasidagi farqlar (Solishtiruv)')}</Link><SverkaTomon kid={kid} davr={davr} versiya={versiya} /></>}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'matsverka' && <MatSverka kid={kid} davr={davr} versiya={versiya} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'ustama' && <UstamaTaqsimot kid={kid} versiya={versiya} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
