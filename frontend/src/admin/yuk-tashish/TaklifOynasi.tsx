@@ -9,15 +9,15 @@ import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { t } from '../../i18n/til';
 import { taxminiyDaqiqa } from '../../lib/yuk-tashish/yuk-topish';
 import { vaqtMatni } from './vaqt-matni';
-import { masofaMatni } from '../../lib/logistika/masofa';
+import { masofaMatni, yolMasofaMatni } from '../../lib/logistika/masofa';
 import { NarxKatta, TaymerHalqa, YolChizigi } from '../../umumiy/ui/Yuza';
 import TileMap from '../../components/yuk/TileMap';
 
 export type TaklifYuk = { nom: string; a_nom: string | null; b_nom: string | null; masofa_km: number | null; joydan_km: number | null; tonna: number | null; hajm_m3: number | null; narx_taklif_qqs_siz: number | null; /** Yuklash nuqtasi (bo'lsa xaritada ko'rsatiladi). */ a_lat?: number | null; a_lng?: number | null };
 
-export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, belgi, onQabul, onOtkaz, onTugadi }: {
+export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, belgi, kmTaxminiy, onQabul, onOtkaz, onTugadi }: {
   y: TaklifYuk; sarlavha: string; izoh?: string; soniya: number; jami: number; band: boolean;
-  /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode; /** Tizim narxiga nisbatan belgi. */ belgi?: React.ReactNode;
+  /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode; /** Tizim narxiga nisbatan belgi. */ belgi?: React.ReactNode; /** Yo'l masofasi taxmin (server belgisi). */ kmTaxminiy?: boolean;
   onQabul: (narx: number | null) => void; onOtkaz: () => void; /** Vaqt tugadi. */ onTugadi: () => void;
 }) {
   const id = useId();
@@ -45,7 +45,7 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
             <p className="m-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta qiymat={y.narx_taklif_qqs_siz} izoh={narxKerak ? ` · ${t('kelishiladi')}` : ''} /> : <span className="dz-katta block">{t('Narxni siz aytasiz')}</span>}</p>{belgi}</div>
           <TaymerHalqa qoldi={qoldi} jami={jami} yorliq={t('{n} s', { n: qoldi })} />
         </div>
-        <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={masofaMatni(y.joydan_km, 'chiziq') && <>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={masofaMatni(y.masofa_km, 'yol') && <>{t('Yo‘l')}: {masofaMatni(y.masofa_km, 'yol')}{yol ? ` (${yol})` : ''}</>} />
+        <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={masofaMatni(y.joydan_km, 'chiziq') && <>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={yolMasofaMatni(y.masofa_km, kmTaxminiy) && <>{t('Yo‘l')}: {yolMasofaMatni(y.masofa_km, kmTaxminiy)}{yol ? ` (${yol})` : ''}</>} />
         <p className="dz-matn font-medium">{y.nom}{y.tonna != null ? ` · ${String(y.tonna).replace('.', ',')} ${t('t')}` : ''}{y.hajm_m3 != null ? ` · ${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : ''}</p>
         {ega}
         {izoh && <p className="dz-izoh">{izoh}</p>}
