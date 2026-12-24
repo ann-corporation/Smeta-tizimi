@@ -12,21 +12,33 @@ import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { Avatar } from '../../umumiy/ui/Yuza';
 import { profilOl } from '../../api/profil';
 import { telefonE164, telefonNiqob } from '../../lib/telefon-niqob';
-import { mashinaTurNomi, MASHINA_TURLARI, raqamTozala, raqamYaroqli, SIGIMLAR, tonnaOl, type MashinaTuri, type Yangilash } from '../../lib/yuk-tashish/yuk-topish';
+import { mashinaTurNomi, MASHINA_TURLARI, raqamTozala, raqamXato, raqamYaroqli, SIGIMLAR, tonnaOl, type MashinaTuri, type Yangilash } from '../../lib/yuk-tashish/yuk-topish';
 import { YT_XATO, ytSaqla, type MashinaQator, type TashuvchiProfil } from '../../api/t2-yuk-tashish';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
 const KATTA = 'dz-btn dz-btn--keng';
 const MAYDON = 'dz-maydon';
 
-export type MashinaQiymat = { turi: MashinaTuri | null; yuk_t: string; davlat_raqami: string };
-export const mashinaTayyor = (q: MashinaQiymat) => q.turi != null && tonnaOl(q.yuk_t) != null && raqamYaroqli(q.davlat_raqami);
+export type MashinaQiymat = { turi: MashinaTuri | null; yuk_t: string; davlat_raqami: string; /** Chet el yoki boshqa turdagi raqam: format qat’iy tekshirilmaydi. */ boshqaRaqam?: boolean };
+/** Davlat raqami xatosi (i18n kaliti) yoki null. `eski` — mavjud mashina: raqam o‘zgarmaydi, tekshirilmaydi. */
+const raqamSababi = (q: MashinaQiymat, eski: boolean): string | null => (eski ? null : q.boshqaRaqam ? (raqamYaroqli(q.davlat_raqami) ? null : 'Davlat raqamini yozing.') : raqamXato(q.davlat_raqami));
+export const mashinaTayyor = (q: MashinaQiymat, eski = false) => q.turi != null && tonnaOl(q.yuk_t) != null && raqamSababi(q, eski) == null;
+/** Saqlash tugmasi nega o‘chiq — bitta qator. */
+function mashinaYetmaydi(q: MashinaQiymat, eski: boolean): string | null {
+  if (!q.turi) return t('Mashina turini tanlang.');
+  if (tonnaOl(q.yuk_t) == null) return t('Sig‘imni tanlang.');
+  const x = raqamSababi(q, eski);
+  return x ? t(x) : null;
+}
 
 /** Mashina: turi va sig'im — bosib tanlash, davlat raqami — yozish. `raqamQotgan`: mavjud mashinada raqam o'zgarmaydi (raqam — mashinaning kaliti). */
 export function MashinaMaydonlari({ q, onQ, raqamQotgan = false }: { q: MashinaQiymat; onQ: (q: MashinaQiymat) => void; raqamQotgan?: boolean }) {
   const id = useId();
   const [qolda, setQolda] = useState(() => q.yuk_t !== '' && !SIGIMLAR.some((s) => String(s) === q.yuk_t));
   const t0 = tonnaOl(q.yuk_t);
+  /* Xato har harfda emas: maydondan chiqqanda yoki raqam yetarlicha uzun bo‘lganda aytiladi. */
+  const [chiqdi, setChiqdi] = useState(false);
+  const xato = !raqamQotgan && q.davlat_raqami.trim() !== '' && (chiqdi || q.davlat_raqami.replace(/[\s-]/g, '').length >= 8) ? raqamSababi(q, false) : null;
   return (
     <>
       <div role="group" aria-labelledby={`${id}-tur`} className="flex flex-col gap-3">
@@ -52,7 +64,9 @@ export function MashinaMaydonlari({ q, onQ, raqamQotgan = false }: { q: MashinaQ
         {qolda && q.yuk_t.trim() !== '' && t0 == null && <p role="alert" className="m-0 text-[13px] text-danger">{t('0 dan 100 tonnagacha yozing.')}</p>}
       </div>
       <label className="flex flex-col gap-3"><span className="dz-sarlavha">{t('Davlat raqami')}</span>
-        <span className="dz-raqam"><input autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder={t('01 A 123 BC')} readOnly={raqamQotgan} value={q.davlat_raqami} onChange={(e) => onQ({ ...q, davlat_raqami: e.target.value })} /><span aria-hidden="true" /></span></label>
+        <span className="dz-raqam"><input autoCapitalize="characters" autoComplete="off" maxLength={20} placeholder={t('01 A 123 BC')} readOnly={raqamQotgan} aria-invalid={xato != null} aria-describedby={xato ? `${id}-raqam-xato` : undefined} onBlur={() => setChiqdi(true)} value={q.davlat_raqami} onChange={(e) => onQ({ ...q, davlat_raqami: e.target.value })} /><span aria-hidden="true" /></span></label>
+      {xato && <p id={`${id}-raqam-xato`} role="alert" className="m-0 -mt-4 text-[13px] text-danger">{t(xato)}</p>}
+      {!raqamQotgan && (xato || q.boshqaRaqam) && <label className="-mt-4 flex min-h-[44px] items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5" checked={!!q.boshqaRaqam} onChange={(e) => onQ({ ...q, boshqaRaqam: e.target.checked })} />{t('Chet el yoki boshqa turdagi raqam')}</label>}
     </>
   );
 }
@@ -74,13 +88,14 @@ export function HaydovchiRoyxat({ onTayyor }: { onTayyor: Yangilash }) {
     return () => { tirik = false; };
   }, []);
   const tel = telefonE164(telefon);
-  const yetmaydi = ism.trim().length < 2 ? t('Ismingizni yozing.') : !tel ? t('Telefon raqamingizni yozing.') : !q.turi ? t('Mashina turini tanlang.') : tonnaOl(q.yuk_t) == null ? t('Sig‘imni tanlang.') : !raqamYaroqli(q.davlat_raqami) ? t('Davlat raqamini yozing.') : null;
+  const yetmaydi = ism.trim().length < 2 ? t('Ismingizni yozing.') : !tel ? t('Telefon raqamingizni yozing.') : !q.turi ? t('Mashina turini tanlang.') : tonnaOl(q.yuk_t) == null ? t('Sig‘imni tanlang.') : raqamSababi(q, false) ? t(raqamSababi(q, false)!) : null;
   const yubor = async () => {
     if (yetmaydi || !q.turi || !tel) return;
     setBand(true);
     const r = await ytSaqla({ ism: ism.trim(), telefon: tel, davlat_raqami: raqamTozala(q.davlat_raqami), turi: q.turi, yuk_t: tonnaOl(q.yuk_t) as number });
     setBand(false);
     if (!r.ok) { toast(xabar(r.code), 'danger'); return; }
+    toast(t('Mashina saqlandi.'), 'ok');
     await onTayyor();
   };
   return (
@@ -96,7 +111,7 @@ export function HaydovchiRoyxat({ onTayyor }: { onTayyor: Yangilash }) {
           </div>)}
       <MashinaMaydonlari q={q} onQ={setQ} />
       <div className="dz-pastki">
-        <button type="submit" disabled={band || !!yetmaydi} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t('Yuklarni ko‘rish')}</button>
+        <button type="submit" disabled={band || !!yetmaydi} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{band ? t('Saqlanmoqda…') : t('Yuklarni ko‘rish')}</button>
         {yetmaydi && <p className="dz-izoh text-center" aria-live="polite">{yetmaydi}</p>}
       </div>
     </form>
@@ -109,16 +124,21 @@ export function Mashinalarim({ profil, mashinalar, onYangila }: { profil: Tashuv
   const sigimsiz = !faol.some((m) => m.yuk_t != null);
   const [tahrir, setTahrir] = useState<{ q: MashinaQiymat; eski: boolean } | null>(null);
   const [band, setBand] = useState(false);
+  const [xato, setXato] = useState<string | null>(null);
+  const yetmaydi = tahrir ? mashinaYetmaydi(tahrir.q, tahrir.eski) : null;
   const saqla = async () => {
-    if (!tahrir || !mashinaTayyor(tahrir.q) || !tahrir.q.turi) return;
-    setBand(true);
+    if (!tahrir || !mashinaTayyor(tahrir.q, tahrir.eski) || !tahrir.q.turi) return;
+    setBand(true); setXato(null);
     /* Firma profili: kompaniya_id uzatilmasa server uni yakka haydovchiga aylantirib qo'yadi. Mavjud raqam o'zgartirilmasdan yuboriladi. */
     const r = await ytSaqla({ ism: profil.ism, davlat_raqami: tahrir.eski ? tahrir.q.davlat_raqami : raqamTozala(tahrir.q.davlat_raqami), turi: tahrir.q.turi, yuk_t: tonnaOl(tahrir.q.yuk_t) as number, ...(profil.kompaniya_id != null ? { kompaniya_id: profil.kompaniya_id } : {}) });
     setBand(false);
-    if (!r.ok) { toast(xabar(r.code), 'danger'); return; }
+    if (!r.ok) { setXato(r.code); toast(xabar(r.code), 'danger'); return; }
     toast(t('Mashina saqlandi.'), 'ok'); setTahrir(null); void onYangila();
   };
-  const och = (m?: MashinaQator) => setTahrir(m ? { eski: true, q: { turi: MASHINA_TURLARI.find((x) => x.kalit === m.turi)?.kalit ?? 'boshqa', yuk_t: m.yuk_t != null ? String(m.yuk_t) : '', davlat_raqami: m.davlat_raqami } } : { eski: false, q: { turi: null, yuk_t: '', davlat_raqami: '' } });
+  const och = (m?: MashinaQator) => {
+    setXato(null);
+    setTahrir(m ? { eski: true, q: { turi: MASHINA_TURLARI.find((x) => x.kalit === m.turi)?.kalit ?? 'boshqa', yuk_t: m.yuk_t != null ? String(m.yuk_t) : '', davlat_raqami: m.davlat_raqami } } : { eski: false, q: { turi: null, yuk_t: '', davlat_raqami: '' } });
+  };
   const { bog, menyu } = useKontekstMenyu();
   return (
     <section aria-label={t('Mashinalarim')} className="dz-karta flex flex-col gap-2">
@@ -138,8 +158,10 @@ export function Mashinalarim({ profil, mashinalar, onYangila }: { profil: Tashuv
           <MashinaMaydonlari q={tahrir.q} raqamQotgan={tahrir.eski} onQ={(q) => setTahrir({ ...tahrir, q })} />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={KATTA} onClick={() => setTahrir(null)}>{t('Bekor qilish')}</button>
-            <button type="button" className={`${KATTA} dz-btn--asosiy`} disabled={band || !mashinaTayyor(tahrir.q)} onClick={() => void saqla()}>{t('Saqlash')}</button>
+            <button type="button" className={`${KATTA} dz-btn--asosiy`} disabled={band || yetmaydi != null} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Saqlash')}</button>
           </div>
+          {yetmaydi && <p className="dz-izoh m-0 -mt-3 text-center" aria-live="polite">{yetmaydi}</p>}
+          {xato && <p role="alert" className="m-0 text-[14px] text-danger">{xabar(xato)}</p>}
         </div>)}
     </section>
   );
