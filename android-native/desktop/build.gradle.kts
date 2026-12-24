@@ -16,7 +16,7 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-val appVersion = "0.5.1"
+val appVersion = "0.5.2"
 val javafxVersion = "21.0.5"
 val apiBase = (project.findProperty("apiBase") as String?) ?: "https://qurai.uz"
 
