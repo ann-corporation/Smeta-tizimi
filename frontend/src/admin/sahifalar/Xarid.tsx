@@ -1,6 +1,8 @@
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, LineChart, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Check, LineChart, MessageCircleQuestion, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { sorovHavolasi } from '../../lib/bozor/havola';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { matnSora } from '../../umumiy/ui/Tasdiq';
@@ -305,7 +307,10 @@ function SotibKarta({ z, kompaniyaId, narxTarixi, band, bajar }: { z: SotibQator
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
-      <button type="button" className="dz-havola" onClick={narxTarixi}><LineChart aria-hidden="true" />{t('Oldin qanchadan olingan?')}</button>
+      <div className="flex flex-wrap gap-x-4">
+        <button type="button" className="dz-havola" onClick={narxTarixi}><LineChart aria-hidden="true" />{t('Oldin qanchadan olingan?')}</button>
+        <Link className="dz-havola" to={sorovHavolasi({ nom: z.nomi, birlik: z.birligi ?? '', hajm: z.qolgan, zayavka_id: z.id, obyekt_id: z.obyekt_id })}><MessageCircleQuestion aria-hidden="true" />{t('Sotuvchilardan narx so‘rash')}</Link>
+      </div>
       {ochiq && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
