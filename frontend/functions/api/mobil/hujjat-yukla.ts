@@ -1,4 +1,5 @@
 import { sessiyaOl } from '../../_shared/auth';
+import { azolikTekshir, soroTanasi } from '../../_shared/azolik-doira';
 import { desktopDenyCode, desktopFail, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
 import { roleAuthority, sessiyaYaroqsizmi } from '../../_shared/role-authority';
 import { hmYukla, type HmEnv } from '../../_shared/hujjat-maydoni';
@@ -28,7 +29,8 @@ async function actor(ctx: { request: Request; env: Env }): Promise<number | Resp
   if (!sess || !device) return desktopFail(401, desktopDenyCode(ctx.request));
   const live = await roleAuthority(sess, ctx.env);
   if (!live) return sessiyaYaroqsizmi(sess) ? desktopFail(401, 'DEVICE_AUTH_REQUIRED') : desktopFail(503, 'AUTHORITY_UNAVAILABLE');
-  return device.foydalanuvchi_id;
+  if (!live.toraytirilgan) return device.foydalanuvchi_id;
+  return (await azolikTekshir(live, ctx.env, 'hujjat-maydoni', ctx.request.method, new URL(ctx.request.url).searchParams, await soroTanasi(ctx.request))) ?? device.foydalanuvchi_id;
 }
 
 async function ish(ctx: { request: Request; env: Env }): Promise<Response> {

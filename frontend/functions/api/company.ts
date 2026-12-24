@@ -26,6 +26,7 @@ import { vakolatKeshTozala } from '../_shared/role-authority';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizXato } from '../_shared/xato';
 import { meBirUchish, stirBelgilari } from '../_shared/men-oqish';
+import { menToraytir } from '../_shared/azolik-doira';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 
@@ -120,13 +121,13 @@ function statusFor(code: string, raw: string): number {
   return 502;
 }
 
-async function actor(ctx: any): Promise<{ id: number } | Response> {
+async function actor(ctx: any): Promise<{ id: number; doira?: 'azolik' } | Response> {
   const sess = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
   if (!sess) return Response.json({ ok: false, code: 'AUTH_REQUIRED' }, { status: 401 });
   const id = (sess as any).foydalanuvchi_id;
   if (id == null) return Response.json({ ok: false, code: 'AUTH_REQUIRED', xato: 'Sessiyada foydalanuvchi yo‘q — qayta kiring' }, { status: 401 });
   if (!ctx.env.SUPABASE_URL || !ctx.env.SUPABASE_KEY) return Response.json({ ok: false, code: 'CONFIG' }, { status: 500 });
-  return { id };
+  return { id, doira: sess.doira };
 }
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
@@ -292,7 +293,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         xato: 'Kompaniya ma’lumoti serveri sozlamasida nosozlik. Administrator bilan bog‘laning.' },
         { status: 502 });
     }
-    return Response.json(await stirBelgilari(ctx.env, j));
+    return Response.json(await stirBelgilari(ctx.env, menToraytir(j, a)));
   } catch (err: any) {
     return xavfsizXato('UPSTREAM', 500, err?.message || String(err));
   }

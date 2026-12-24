@@ -123,7 +123,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       if (!r.data || !r.data.ok) return rad(r.data?.code || 'TAKLIF_RAD');
       // Yangi a'zolik sessiyaga kirishi uchun cookie qayta imzolanadi (rol/email o'zgarmaydi; faqat kompaniyalar ro'yxati).
       let sess: string;
-      try { sess = await imzola({ rol: a.sess.rol as Rol, email: a.sess.email, foydalanuvchi_id: a.id, kompaniyalar: r.data.azoliklar || [] }, kalit); }
+      try { sess = await imzola({ rol: a.sess.rol as Rol, email: a.sess.email, foydalanuvchi_id: a.id, kompaniyalar: r.data.azoliklar || [], doira: a.sess.doira }, kalit); }
       catch { return json({ ok: false, code: 'CONFIG' }, 503); }
       return json({ ok: true, kompaniya_id: r.data.kompaniya_id, rol: r.data.rol }, 200, { 'Set-Cookie': sessCookie(sess) });
     }

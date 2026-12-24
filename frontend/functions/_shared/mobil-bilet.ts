@@ -129,6 +129,6 @@ export async function webGate(request: Request, env: DesktopEnv, hozir = Date.no
 }
 
 export async function webCookie(p: { rol: string; u: number; d: string; wh: string; wi: number }, kalit: string, hozir = Date.now()): Promise<string> {
-  const v = await imzola({ rol: p.rol as Rol, foydalanuvchi_id: p.u, wd: p.d, wh: p.wh, wi: p.wi } as never, kalit, hozir - SESSIYA_MUDDAT_MS + WEB_SESSIYA_MS);
+  const v = await imzola({ rol: p.rol as Rol, foydalanuvchi_id: p.u, doira: 'azolik', wd: p.d, wh: p.wh, wi: p.wi } as never, kalit, hozir - SESSIYA_MUDDAT_MS + WEB_SESSIYA_MS);
   return `sess=${v}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${WEB_SESSIYA_MS / 1000}`;
 }
