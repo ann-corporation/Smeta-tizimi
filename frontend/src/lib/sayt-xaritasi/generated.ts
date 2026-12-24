@@ -1576,6 +1576,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_zayavka_xarid_oldim_v1"
     },
     {
+      "amal": "taminotchi_qosh_v1",
+      "rpc": "t2_taminotchi_qosh_v1"
+    },
+    {
+      "amal": "obyekt_usta_biriktir_v1",
+      "rpc": "t2_obyekt_usta_biriktir_v1"
+    },
+    {
       "amal": "zayavka_xarid_keldi_v1",
       "rpc": "t2_zayavka_xarid_keldi_v1"
     },
