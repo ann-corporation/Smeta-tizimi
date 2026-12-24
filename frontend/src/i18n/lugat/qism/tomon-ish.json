@@ -1,0 +1,182 @@
+{
+  "Sizga ochilgan: bajarilish, aktlar va hujjatlar holati": {
+    "ru": "Открыто вам: выполнение, акты и статусы документов",
+    "en": "Shared with you: progress, acts and document statuses"
+  },
+  "Pudratchiga to‘landi (QQS bilan)": {
+    "ru": "Оплачено подрядчику (с НДС)",
+    "en": "Paid to contractor (VAT incl.)"
+  },
+  "To‘lashim kerak (QQS bilan)": {
+    "ru": "Мне нужно оплатить (с НДС)",
+    "en": "I need to pay (VAT incl.)"
+  },
+  "Menga ulashilgan obyektlar": {
+    "ru": "Объекты, открытые мне",
+    "en": "Objects shared with me"
+  },
+  "Ulashilgan obyektlar to‘liq yuklanmadi.": {
+    "ru": "Открытые объекты загрузились не полностью.",
+    "en": "Shared objects did not load fully."
+  },
+  "Qaroringiz kutilmoqda": {
+    "ru": "Ждёт вашего решения",
+    "en": "Waiting for your decision"
+  },
+  "Obyekt egasi": {
+    "ru": "Владелец объекта",
+    "en": "Object owner"
+  },
+  "Imzo va qabul navbati": {
+    "ru": "Очередь на подпись и приёмку",
+    "en": "Signing and acceptance queue"
+  },
+  "Qaroringizni kutayotgan hujjatlar": {
+    "ru": "Документы, ждущие вашего решения",
+    "en": "Documents awaiting your decision"
+  },
+  "Predpisaniya yozish": {
+    "ru": "Выписать предписание",
+    "en": "Write a prescription"
+  },
+  "Remark va savollar": {
+    "ru": "Замечания и вопросы",
+    "en": "Remarks and questions"
+  },
+  "Tekshiruvlar": {
+    "ru": "Проверки",
+    "en": "Inspections"
+  },
+  "Bu obyekt sizga bitim orqali ochilgan: ulashilgan narsalar bitim ichida.": {
+    "ru": "Этот объект открыт вам по сделке: всё открытое находится внутри сделки.",
+    "en": "This object is shared through a deal: what is shared is inside the deal."
+  },
+  "Bu obyekt boshqa ish joyingizda: {kompaniya}": {
+    "ru": "Этот объект в другом вашем рабочем месте: {kompaniya}",
+    "en": "This object is in another of your workplaces: {kompaniya}"
+  },
+  "{kompaniya} ish joyiga o‘tib ochish": {
+    "ru": "Перейти в «{kompaniya}» и открыть",
+    "en": "Switch to {kompaniya} and open"
+  },
+  "Bu obyekt shu ish joyiga ochilmagan yoki topilmadi.": {
+    "ru": "Этот объект не открыт этому рабочему месту или не найден.",
+    "en": "This object is not shared with this workplace or was not found."
+  },
+  "Obyekt egasidan shu ish joyiga ruxsat ochishni so‘rang.": {
+    "ru": "Попросите владельца объекта открыть доступ этому рабочему месту.",
+    "en": "Ask the object owner to share it with this workplace."
+  },
+  "Ta’mir": {
+    "ru": "Ремонт",
+    "en": "Repair"
+  },
+  "Olindi": {
+    "ru": "Принято в работу",
+    "en": "Taken"
+  },
+  "Ish qabul qilindi": {
+    "ru": "Работа принята",
+    "en": "Work accepted"
+  },
+  "Remark bilan qabul": {
+    "ru": "Принято с замечанием",
+    "en": "Accepted with remarks"
+  },
+  "Ish rad etildi": {
+    "ru": "Работа отклонена",
+    "en": "Work rejected"
+  },
+  "Holat yangilandi, qarorni qayta bosing.": {
+    "ru": "Статус обновлён, нажмите решение ещё раз.",
+    "en": "Status updated, press the decision again."
+  },
+  "Topshiriq topilmadi: u boshqa ish joyiga tegishli yoki bekor qilingan bo‘lishi mumkin.": {
+    "ru": "Поручение не найдено: возможно, оно относится к другому рабочему месту или отменено.",
+    "en": "Task not found: it may belong to another workplace or be cancelled."
+  },
+  "Kimdan (siz)": {
+    "ru": "От кого (вы)",
+    "en": "From (you)"
+  },
+  "Oxirgi izoh": {
+    "ru": "Последний комментарий",
+    "en": "Last comment"
+  },
+  "Joy (o‘q, belgi), chizma va foto uchun topshiriqda alohida maydon yo‘q — matnga yoki obyekt hujjatlariga qarang.": {
+    "ru": "Отдельных полей для места (оси, отметка), чертежа и фото в поручении нет — смотрите текст или документы объекта.",
+    "en": "The task has no separate fields for location (axes, level), drawing or photo — see the text or the object documents."
+  },
+  "Ulashilgan hujjat va chizmalar": {
+    "ru": "Открытые документы и чертежи",
+    "en": "Shared documents and drawings"
+  },
+  "Izoh yoki sabab": {
+    "ru": "Комментарий или причина",
+    "en": "Comment or reason"
+  },
+  "Topshiriqni olasizmi? (Bu ishni qabul qilish emas.)": {
+    "ru": "Берёте поручение? (Это не приёмка работы.)",
+    "en": "Will you take the task? (This is not accepting the work.)"
+  },
+  "Ish bo‘yicha qaroringiz": {
+    "ru": "Ваше решение по работе",
+    "en": "Your decision on the work"
+  },
+  "Qaror yuboruvchiga izoh bilan boradi; akt yoki jurnalga o‘zi yozilmaydi.": {
+    "ru": "Решение уйдёт отправителю с комментарием; в акт или журнал оно само не записывается.",
+    "en": "The decision goes to the sender with your comment; it is not written to an act or journal automatically."
+  },
+  "Olmayman": {
+    "ru": "Не беру",
+    "en": "Decline"
+  },
+  "Topshiriqni olaman": {
+    "ru": "Беру поручение",
+    "en": "Take the task"
+  },
+  "Barcha topshiriqlar": {
+    "ru": "Все поручения",
+    "en": "All tasks"
+  },
+  "Bot kartalari barcha ish joylaringiz bo‘yicha yig‘iladi — faqat shu ish joyi emas.": {
+    "ru": "Карточки ботов собираются по всем вашим рабочим местам, а не только по этому.",
+    "en": "Bot cards are collected across all your workplaces, not only this one."
+  },
+  "Kompaniyangiz qurilishda kim?": {
+    "ru": "Кто ваша компания в стройке?",
+    "en": "What is your company in construction?"
+  },
+  "Bir marta tanlang: sizga kerakli asboblar birinchi turadi.": {
+    "ru": "Выберите один раз: нужные вам инструменты будут первыми.",
+    "en": "Choose once: the tools you need will come first."
+  },
+  "Sizning turingiz": {
+    "ru": "Ваш тип",
+    "en": "Your type"
+  },
+  "Sizning ishingiz": {
+    "ru": "Ваша работа",
+    "en": "Your work"
+  },
+  "Boshqa asboblar": {
+    "ru": "Другие инструменты",
+    "en": "Other tools"
+  },
+  "Boshqa asboblarni yig‘ish": {
+    "ru": "Свернуть другие инструменты",
+    "en": "Collapse other tools"
+  },
+  "Qabul navbati": {
+    "ru": "Очередь на приёмку",
+    "en": "Acceptance queue"
+  },
+  "Remark va murojaatlar": {
+    "ru": "Замечания и обращения",
+    "en": "Remarks and requests"
+  },
+  "Sinov so‘rovlari": {
+    "ru": "Заявки на испытания",
+    "en": "Test requests"
+  }
+}

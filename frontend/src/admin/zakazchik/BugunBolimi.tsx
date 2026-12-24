@@ -18,7 +18,7 @@ import { pul, tugma } from './tomon-yordam';
 
 const USTUN_NOMI: Partial<Record<PortfelUstun, string>> = {
   shartnoma: 'Shartnoma (QQS bilan)', smeta_qqs: 'Smeta (QQS bilan)', fakt_qqs: 'Fakt — pudratchi hisoboti (QQS bilan)', f2_qqs: 'Tasdiqlangan F2 (QQS bilan)',
-  f3: 'Forma-3 (QQS bilan)', tolangan: 'To‘langan (QQS bilan)', qarz: 'Qarz (QQS bilan)',
+  f3: 'Forma-3 (QQS bilan)', tolangan: 'Pudratchiga to‘landi (QQS bilan)', qarz: 'To‘lashim kerak (QQS bilan)',
 };
 function Katta({ nom, son, izoh, yol, rang, onClick }: { nom: string; son?: number; izoh: string; yol?: string; rang?: string; onClick?: () => void }) {
   const ichi = (

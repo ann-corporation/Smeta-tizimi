@@ -4,7 +4,7 @@
  * Hammasi mavjud /api/tomon, /api/bitim, /api/shaxsiy-ish-joyi ustida; ruxsat va maxfiylik serverda. /q/tarmoq (qobiq sinov darvozasi ichida).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { hamkorlarOl, type Hamkor } from '../api/t2-katalog';
 import { taklifgaJavob } from '../api/t2-tomon';
@@ -26,6 +26,7 @@ function holatMatni(h: QidiruvOdam['aloqa_holat']): string | null {
 
 export function TarmoqBolim() {
   const k = useKompaniya();
+  const navigate = useNavigate();
   const kid = k.joriy?.id ?? null;
   const [stol, setStol] = useState<ShaxsiyStol | null>(null);
   const [hamkorlar, setHamkorlar] = useState<Hamkor[]>([]);
@@ -143,7 +144,12 @@ export function TarmoqBolim() {
         <h2 className={h2}>{t('Obyektlar umumiy maydoni')}{obyektlar ? ` · ${obyektlar.length}` : ''}</h2>
         {obyektlar && obyektlar.length === 0 && <p className="text-[15px] text-text-dim">{t('Siz bog‘langan obyekt yo‘q.')}</p>}
         <ul className="flex flex-col gap-2">
-          {obyektlar?.map((o) => (
+          {obyektlar?.map((o) => {
+            /* Har element qaysi ish joyimniki ekani yozilgan; joriy ish joyida bo'lmasa bir bosishda o'tib ochiladi. */
+            const shu = o.munosabatlar.some((m) => m.kompaniya_id === kid);
+            const joylar = [...new Map(o.munosabatlar.map((m) => [m.kompaniya_id, m.kompaniya_nom])).entries()];
+            const [boshqaId, boshqaNom] = joylar[0] ?? [null, null];
+            return (
             <li key={o.obyekt_id} className="rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px]" data-testid="tarmoq-obyekt">
               <Link to={`/q/bosh?o=${o.obyekt_id}`} className="font-medium hover:underline">{o.nom}</Link>
               <span className="ml-2 text-sm text-text-dim">{t(BOSQICH_NOMI[o.bosqich] ?? o.bosqich)}{o.boshqaruvchi ? ` · ${o.boshqaruvchi}` : ''}</span>
@@ -152,8 +158,15 @@ export function TarmoqBolim() {
                   <span key={i} className="rounded-full bg-surface-2 px-2 py-0.5 text-sm" title={m.bitim_nom ?? undefined}>{t(ROL_NOMI[m.rol] ?? m.rol)}{m.sabab === 'bitim' ? ` · ${m.kompaniya_nom}` : ''}</span>
                 ))}
               </div>
+              {joylar.length > 0 && <p className="mt-1 text-sm text-text-dim" data-testid="tarmoq-ish-joyi">{t('Ish joyi')}: {joylar.map((x) => x[1]).join(', ')}</p>}
+              {!shu && boshqaId != null && (
+                <button type="button" className={`${tugma} mt-2`} data-testid={`tarmoq-otib-${o.obyekt_id}`} onClick={() => { k.tanla(boshqaId); navigate(`/q/bosh?o=${o.obyekt_id}`); }}>
+                  {t('{kompaniya} ish joyiga o‘tib ochish', { kompaniya: boshqaNom ?? '' })}
+                </button>
+              )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       </section>
     </div>
