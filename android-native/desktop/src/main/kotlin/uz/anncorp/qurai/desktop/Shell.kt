@@ -29,6 +29,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
@@ -91,6 +92,8 @@ import java.util.UUID
 /** Window-level shortcuts: the Window forwards key events here, the shell installs the handler while it is on screen. */
 object Shortcuts {
     @Volatile var handler: ((KeyEvent) -> Boolean)? = null
+    /** The mouse «back» button (installed by the shell, called by the window frame). */
+    @Volatile var orqaga: (() -> Unit)? = null
     fun dispatch(e: KeyEvent): Boolean = handler?.invoke(e) ?: false
 }
 
@@ -339,8 +342,19 @@ fun MainScreen(
     val startTab = remember { System.getenv("QURAI_OBYEKT_TAB") }
     LaunchedEffect(list.firstOrNull()?.id) { val o = list.firstOrNull(); if (startTab != null && o != null && boshOyna !is BoshOyna.Obyekt) { openObyekt(o.id, startTab) } }
     DisposableEffect(kontekst) {
+        // Mouse «back» button and Alt+Left: close what is on top, the same steps as the on-screen back arrows (there is no «forward» history).
+        fun orqagaQayt(): Boolean = when {
+            oyna != null -> { oyna = null; true }
+            bolim == "suhbat" && suhbatChat != null -> { suhbatChat = null; true }
+            boshOyna != BoshOyna.Bugun -> { boshOyna = BoshOyna.Bugun; bugunOchiq = false; true }
+            else -> false
+        }
+        Shortcuts.orqaga = { orqagaQayt() }
         Shortcuts.handler = h@{ e ->
             if (e.type != KeyEventType.KeyDown) return@h false
+            if (e.isAltPressed && e.key == Key.DirectionLeft) return@h orqagaQayt()
+            // Ctrl+F: the search field of the screen (false when there is none, so a table keeps the key).
+            if (e.isCtrlPressed && e.key == Key.F) return@h uz.anncorp.qurai.ui.menyu.QQidiruvFokusi.fokusla()
             val nom = when (e.key) { Key.K -> "K"; Key.F5 -> "F5"; else -> "" }
             when (QobiqTugma.tugma(e.isCtrlPressed, nom)) {
                 // The site's Ctrl+K: the header search (objects, tools, deals, settings).
@@ -355,7 +369,7 @@ fun MainScreen(
                 }
             }
         }
-        onDispose { Shortcuts.handler = null }
+        onDispose { Shortcuts.handler = null; Shortcuts.orqaga = null }
     }
 
     // The same search as Android (shared QobiqQidiruvHamma): objects, tools, deal cabinets, sections and settings parts this user may open.

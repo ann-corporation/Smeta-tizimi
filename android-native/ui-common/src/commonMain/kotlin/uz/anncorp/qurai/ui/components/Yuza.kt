@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +112,7 @@ fun QAmal(matn: String, onClick: () -> Unit, modifier: Modifier = Modifier, tur:
     }
     Row(
         modifier.fillMaxWidth().heightIn(min = QYuza.balandlik).scale(olcham).clip(QYuza.plitka).background(fon)
-            .clickable(src, androidx.compose.foundation.LocalIndication.current, enabled = yoqilgan && !band, role = Role.Button, onClick = onClick)
+            .qQol(yoqilgan && !band).clickable(src, androidx.compose.foundation.LocalIndication.current, enabled = yoqilgan && !band, role = Role.Button, onClick = onClick)
             .padding(horizontal = DesignTokens.SPACE_4.dp, vertical = DesignTokens.SPACE_3.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {

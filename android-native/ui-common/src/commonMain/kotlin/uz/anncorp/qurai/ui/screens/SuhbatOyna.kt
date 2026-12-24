@@ -2,6 +2,10 @@ package uz.anncorp.qurai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.QMenyuli
+import uz.anncorp.qurai.ui.menyu.qNusxalovchi
+import uz.anncorp.qurai.ui.menyu.qQol
+import uz.anncorp.qurai.ui.menyu.qXabarBandlari
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -190,9 +194,11 @@ private fun Iqtibos(q: Pair<String, String>, modifier: Modifier = Modifier) {
 @Composable
 private fun XabarPufak(x: QXabarUi, matn: QSuhbatOynaMatn, onQayta: ((String) -> Unit)?, onOlibTashla: ((String) -> Unit)?, ilovaUi: (@Composable (String) -> Unit)?, onBos: () -> Unit) {
     val c = Q.colors
+    val nusxa = qNusxalovchi()
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalAlignment = if (x.meniki) Alignment.End else Alignment.Start) {
+        QMenyuli({ qXabarBandlari(x.matn.takeIf { !x.ochirilgan }, x.holat == QXabarHolat.Xato, onQayta?.let { f -> { f(x.kalit) } }, onOlibTashla?.let { f -> { f(x.kalit) } }, onBos, nusxa) }) {
         Column(
-            Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(12.dp)).background(if (x.meniki) c.accentSoft else c.surface).clickable(onClick = onBos)
+            Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(12.dp)).background(if (x.meniki) c.accentSoft else c.surface).qQol().clickable(onClick = onBos)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -209,6 +215,7 @@ private fun XabarPufak(x: QXabarUi, matn: QSuhbatOynaMatn, onQayta: ((String) ->
                     Text(if (x.oqilgan) "✓✓ " + matn.oqildi else "✓ " + matn.yetkazildi, style = Q.type.labelSmall, color = if (x.oqilgan) c.accentText else c.textMute)
                 }
             }
+        }
         }
         // Yuborilmagan: sabab va ikkita aniq amal pufakning tagida.
         if (x.holat == QXabarHolat.Xato) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -48,6 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.menyu.QIzohli
+import uz.anncorp.qurai.ui.menyu.qQidiruv
+import uz.anncorp.qurai.ui.menyu.qQol
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.ui.QuraiTokens
 
@@ -81,7 +84,7 @@ fun QButtonSlot(
     Row(
         modifier.let { if (fill) it.fillMaxWidth() else it }.heightIn(min = Q.layout.control).alpha(if (enabled) 1f else 0.45f)
             .clip(Q.shape.medium).background(bg)
-            .clickable(enabled = on, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .qQol(on).clickable(enabled = on, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = if (Q.layout.wide) QuraiTokens.SPACE_3.dp else QuraiTokens.SPACE_4.dp),
         horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -97,10 +100,12 @@ fun QButtonSlot(
 /** Icon-only button (`.fz-btn--icon`), always at least the control size. */
 @Composable
 fun QIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = Q.colors.textDim, enabled: Boolean = true) {
-    Box(
-        modifier.size(Q.layout.control).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).alpha(if (enabled) 1f else 0.45f),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, Modifier.size(18.dp), tint = tint) }
+    QIzohli(description, modifier) {
+        Box(
+            Modifier.size(Q.layout.control).qQol(enabled).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).alpha(if (enabled) 1f else 0.45f),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, description, Modifier.size(18.dp), tint = tint) }
+    }
 }
 
 /** Website input: surface-2 fill, 1dp border (accent on focus), label above, error/hint line below. */
@@ -146,12 +151,12 @@ fun QInput(
 /** Search field: magnifier, clear button. */
 @Composable
 fun QSearchField(value: String, onValue: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "Qidirish...") {
-    QInput(value, onValue, modifier, placeholder = placeholder, leading = QIcons.Search, trailing = if (value.isNotEmpty()) ({ QIconButtonSmall(QIcons.X, "Tozalash") { onValue("") } }) else null)
+    QInput(value, onValue, modifier.qQidiruv(), placeholder = placeholder, leading = QIcons.Search, trailing = if (value.isNotEmpty()) ({ QIconButtonSmall(QIcons.X, "Tozalash") { onValue("") } }) else null)
 }
 
 @Composable
 private fun QIconButtonSmall(icon: ImageVector, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(24.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) { Icon(icon, description, Modifier.size(14.dp), tint = Q.colors.textMute) }
+    QIzohli(description) { Box(Modifier.size(24.dp).qQol().clickable(onClick = onClick), contentAlignment = Alignment.Center) { Icon(icon, description, Modifier.size(14.dp), tint = Q.colors.textMute) } }
 }
 
 /** Dropdown that picks one of [options]. Looks like an input with a chevron; the menu is a Material dropdown restyled with site colours. */
@@ -167,7 +172,7 @@ fun <O> QSelect(
         Box(if (fill) Modifier.fillMaxWidth() else Modifier) {
             Row(
                 Modifier.let { if (fill) it.fillMaxWidth() else it }.widthIn(min = minWant(minWidth)).heightIn(min = Q.layout.control).background(c.surface2, Q.shape.medium).border(BorderStroke(1.dp, c.border), Q.shape.medium)
-                    .clickable(enabled = enabled) { open = true }.padding(horizontal = QuraiTokens.SPACE_3.dp),
+                    .qQol(enabled).clickable(enabled = enabled) { open = true }.padding(horizontal = QuraiTokens.SPACE_3.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_2.dp),
             ) {
                 Text(current?.let(label) ?: placeholder, Modifier.weight(1f, fill = false), style = Q.type.bodyMedium, color = if (current == null) c.textMute else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -194,7 +199,7 @@ fun QCard(
     val c = Q.colors
     Column(
         modifier.qSath(Q.shape.large)
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it },
+            .let { if (onClick != null) it.qQol().clickable(onClick = onClick) else it },
     ) {
         if (title != null || actions != null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = QuraiTokens.SPACE_4.dp, vertical = QuraiTokens.SPACE_3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_3.dp)) {

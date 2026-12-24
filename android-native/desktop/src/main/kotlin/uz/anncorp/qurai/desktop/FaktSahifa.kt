@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,14 +238,17 @@ fun BolimDaraxtiPanel(
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Bo‘limlar").uppercase(), Modifier.weight(1f), style = Q.type.labelSmall, color = c.textMute, fontWeight = FontWeight.SemiBold)
             Text(tr("{a} / {b} tugagan", mapOf("a" to tugagan, "b" to jami)), style = Q.type.labelSmall, color = c.textMute)
-            if (onYig != null) Text("  ◀", Modifier.clickable { onYig() }.padding(4.dp), style = Q.type.bodySmall, color = c.textDim)
+            if (onYig != null) Text("  ◀", Modifier.qQol().clickable { onYig() }.padding(4.dp), style = Q.type.bodySmall, color = c.textDim)
         }
         LazyColumn(Modifier.weight(1f)) {
             items(korinadi, key = { it.id }) { b ->
                 val sel = b.id == tanlangan
+                val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+                val yoyNomi = tr(if (b.id in yopiq) "Yoyish" else "Yig‘ish")
+                uz.anncorp.qurai.ui.menyu.QMenyuli({ uz.anncorp.qurai.ui.menyu.qQatorBandlari({ onTanla(b.id) }, b.nom, nusxa, listOfNotNull(uz.anncorp.qurai.ui.menyu.QBand(yoyNomi) { onYopiq(b.id) }.takeIf { b.id in bolali })) }) {
                 Row(Modifier.fillMaxWidth().background(if (sel) c.accentSoft else Color.Transparent).padding(start = (4 + b.daraja * 14).dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (b.id in bolali) Text(if (b.id in yopiq) "▸" else "▾", Modifier.width(17.dp).clickable { onYopiq(b.id) }, style = Q.type.bodySmall, color = c.textMute) else Box(Modifier.width(17.dp))
-                    Column(Modifier.weight(1f).clickable { onTanla(b.id) }.padding(vertical = 5.dp)) {
+                    if (b.id in bolali) Text(if (b.id in yopiq) "▸" else "▾", Modifier.width(17.dp).qQol().clickable { onYopiq(b.id) }, style = Q.type.bodySmall, color = c.textMute) else Box(Modifier.width(17.dp))
+                    Column(Modifier.weight(1f).qQol().clickable { onTanla(b.id) }.padding(vertical = 5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(b.nom, Modifier.weight(1f), style = Q.type.bodySmall, color = if (sel || b.daraja == 0) c.text else c.textDim, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(tr("{n} ish", mapOf("n" to b.ishSoni)), style = Q.type.labelSmall, color = c.textMute)
@@ -253,9 +257,10 @@ fun BolimDaraxtiPanel(
                         Meter(b.ulush)
                     }
                 }
+                }
             }
             if (bolimsizSoni > 0) item {
-                Text(tr("Bo‘limsiz") + " · " + tr("{n} ish", mapOf("n" to bolimsizSoni)), Modifier.fillMaxWidth().background(if (bolimsizTanlangan) c.accentSoft else Color.Transparent).clickable { onBolimsiz() }.padding(horizontal = 24.dp, vertical = 8.dp), style = Q.type.bodySmall, color = if (bolimsizTanlangan) c.text else c.textDim)
+                Text(tr("Bo‘limsiz") + " · " + tr("{n} ish", mapOf("n" to bolimsizSoni)), Modifier.fillMaxWidth().background(if (bolimsizTanlangan) c.accentSoft else Color.Transparent).qQol().clickable { onBolimsiz() }.padding(horizontal = 24.dp, vertical = 8.dp), style = Q.type.bodySmall, color = if (bolimsizTanlangan) c.text else c.textDim)
             }
         }
     }

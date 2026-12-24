@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,16 +126,21 @@ private fun UstunSarlavha(nom: String, oqilmagan: Int, onlayn: Boolean, amallar:
 @Composable
 private fun KichikTugma(ikon: ImageVector, nom: String, faol: Boolean = false, onClick: () -> Unit) {
     val c = Q.colors
-    Box(Modifier.size(30.dp).clip(RoundedCornerShape(6.dp)).background(if (faol) c.accentSoft else Color.Transparent).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(ikon, nom, Modifier.size(18.dp), tint = if (faol) c.accentText else c.text)
+    uz.anncorp.qurai.ui.menyu.QIzohli(nom) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(6.dp)).background(if (faol) c.accentSoft else Color.Transparent).qQol().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            Icon(ikon, nom, Modifier.size(18.dp), tint = if (faol) c.accentText else c.text)
+        }
     }
 }
 
 @Composable
 private fun RoyxatQator(k: BoshKorinish, tanlangan: Boolean, kutilgan: Int, pinli: Boolean?, onPin: (() -> Unit)?, onClick: () -> Unit) {
     val c = Q.colors
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    val pinNomi = st(if (pinli == true) "Qadashni olib tashlash" else "Qadab qo‘yish")
+    uz.anncorp.qurai.ui.menyu.QMenyuli({ uz.anncorp.qurai.ui.menyu.qQatorBandlari(onClick, k.nom, nusxa, listOfNotNull(onPin?.let { uz.anncorp.qurai.ui.menyu.QBand(pinNomi, ishlat = it) })) }) {
     Row(Modifier.fillMaxWidth().background(if (tanlangan) c.surface2 else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.weight(1f).qQol().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (k.obyekt) Box(Modifier.size(40.dp).background(c.surface3, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(QIcons.HardHat, null, Modifier.size(20.dp), tint = c.text) }
             else Box(Modifier.size(40.dp).background(c.accentSoft, CircleShape), contentAlignment = Alignment.Center) { Text(qAvatarHarflar(k.nom), style = aMatn(QobiqMavzu.F13, FontWeight.Bold), color = c.accentText, maxLines = 1) }
             Column(Modifier.weight(1f)) {
@@ -149,9 +155,12 @@ private fun RoyxatQator(k: BoshKorinish, tanlangan: Boolean, kutilgan: Int, pinl
                 }
             }
         }
-        if (onPin != null) Box(Modifier.padding(end = 6.dp).size(30.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onPin), contentAlignment = Alignment.Center) {
-            Icon(QobiqIkon.Pin, st(if (pinli == true) "Qadashni olib tashlash" else "Qadab qo‘yish"), Modifier.size(16.dp), tint = if (pinli == true) c.accent else c.borderStrong)
+        if (onPin != null) uz.anncorp.qurai.ui.menyu.QIzohli(pinNomi, Modifier.padding(end = 6.dp)) {
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(6.dp)).qQol().clickable(onClick = onPin), contentAlignment = Alignment.Center) {
+                Icon(QobiqIkon.Pin, pinNomi, Modifier.size(16.dp), tint = if (pinli == true) c.accent else c.borderStrong)
+            }
         }
+    }
     }
 }
 
@@ -293,7 +302,7 @@ private fun AsbobKarta(ikon: String, fon: Color, old: Color, nom: String, tavsif
     val c = Q.colors
     Row(
         modifier.heightIn(min = 68.dp).alpha(if (keyin) 0.7f else 1f).clip(RoundedCornerShape(QobiqMavzu.R12.dp)).background(c.surface).border(BorderStroke(1.dp, c.border), RoundedCornerShape(QobiqMavzu.R12.dp))
-            .let { if (keyin) it else it.clickable(onClick = onClick) }.padding(horizontal = 12.dp, vertical = 10.dp),
+            .let { if (keyin) it else it.qQol().clickable(onClick = onClick) }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(44.dp).background(fon, RoundedCornerShape(QobiqMavzu.R12.dp)), contentAlignment = Alignment.Center) { Icon(QobiqIkon.nom(ikon), null, Modifier.size(21.dp), tint = old) }
@@ -344,7 +353,7 @@ fun AsboblarBolim(oxirgi: List<QobiqBoshTarkib.Oxirgi>, boshqa: List<Pair<String
                 if (oxirgilar.isNotEmpty() && guruh == QobiqNav.HAMMASI && soz.isBlank()) Bolak(st("Oxirgi ishlatilganlar")) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         oxirgilar.forEach { a ->
-                            Box(Modifier.clip(CircleShape).background(c.surface).border(BorderStroke(1.dp, c.border), CircleShape).clickable { onAsbob(a) }.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Box(Modifier.clip(CircleShape).background(c.surface).border(BorderStroke(1.dp, c.border), CircleShape).qQol().clickable { onAsbob(a) }.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                 Text(AsbobKatalog.nomi(a, til), style = aMatn(QobiqMavzu.F13, FontWeight.Medium), color = c.text, maxLines = 1)
                             }
                         }
@@ -404,7 +413,7 @@ fun MenBolim(
             Text(sarlavha, Modifier.padding(8.dp), style = aMatn(QobiqMavzu.F20, FontWeight.Bold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             bolimlar.forEach { b ->
                 val tan = b.kod == faol?.kod
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(QobiqMavzu.R10.dp)).background(if (tan) c.accentSoft else Color.Transparent).clickable { onTanla(b.kod) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(QobiqMavzu.R10.dp)).background(if (tan) c.accentSoft else Color.Transparent).qQol().clickable { onTanla(b.kod) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Text(SiteI18n.t(b.nom, til), style = aMatn(QobiqMavzu.F15, if (tan) FontWeight.SemiBold else FontWeight.Medium), color = if (tan) c.accentText else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     b.izoh?.let { Text(SiteI18n.t(it, til), style = aMatn(QobiqMavzu.F12), color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
@@ -429,7 +438,7 @@ fun KompaniyalarimPanel(joylar: List<Workplace>, joriy: Workplace?, onTanla: (Wo
         joylar.forEach { j ->
             val tan = j.companyId == joriy?.companyId
             Row(
-                Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(QobiqMavzu.R12.dp)).background(c.surface).border(BorderStroke(1.dp, if (tan) c.accent else c.border), RoundedCornerShape(QobiqMavzu.R12.dp)).clickable { onTanla(j) }.padding(12.dp),
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(QobiqMavzu.R12.dp)).background(c.surface).border(BorderStroke(1.dp, if (tan) c.accent else c.border), RoundedCornerShape(QobiqMavzu.R12.dp)).qQol().clickable { onTanla(j) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(Modifier.size(40.dp).background(c.accentSoft, RoundedCornerShape(QobiqMavzu.R12.dp)), contentAlignment = Alignment.Center) { Icon(QobiqIkon.nom("Building2"), null, Modifier.size(20.dp), tint = c.accentText) }

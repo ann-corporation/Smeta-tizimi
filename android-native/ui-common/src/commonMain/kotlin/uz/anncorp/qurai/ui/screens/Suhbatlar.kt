@@ -2,6 +2,7 @@ package uz.anncorp.qurai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -131,8 +132,10 @@ fun QSuhbatRoyxati(
 @Composable
 fun QSuhbatQatorUi(q: QSuhbatQator, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Q.colors
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    uz.anncorp.qurai.ui.menyu.QMenyuli({ uz.anncorp.qurai.ui.menyu.qQatorBandlari(onClick, q.nom, nusxa) }, modifier) {
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Q.layout.gutter, vertical = 8.dp),
+        Modifier.fillMaxWidth().qQol().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Q.layout.gutter, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
@@ -155,6 +158,7 @@ fun QSuhbatQatorUi(q: QSuhbatQator, modifier: Modifier = Modifier, onClick: () -
                 if (q.oqilmagan > 0) Nishon(q.oqilmagan)
             }
         }
+    }
     }
 }
 

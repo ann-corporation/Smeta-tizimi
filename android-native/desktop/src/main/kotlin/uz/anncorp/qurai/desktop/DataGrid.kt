@@ -7,6 +7,15 @@ import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import uz.anncorp.qurai.ui.menyu.QBand
+import uz.anncorp.qurai.ui.menyu.QMenyuHolati
+import uz.anncorp.qurai.ui.menyu.QMenyuMatn
+import uz.anncorp.qurai.ui.menyu.QMenyuli
+import uz.anncorp.qurai.ui.menyu.QYonSurgich
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -95,8 +104,11 @@ fun <R> DataGrid(
     groups: List<GridGroup>? = null,
     /** A row drawn as ONE full-width block instead of cells (the in-table section header with its cards): its height and content; not selectable. */
     fullRow: ((R) -> Pair<androidx.compose.ui.unit.Dp, @Composable () -> Unit>?)? = null,
+    /** Extra right-click entries of the screen; [onMenyu] = a right click is about to move the cursor, [onBosildi] = a plain left press on a row. */
+    qoshimcha: (List<R>) -> List<QBand> = { emptyList() }, onMenyu: (Any) -> Unit = {}, onBosildi: (R) -> Unit = {},
 ) {
     val c = Q.colors
+    val menyuHolati = remember { QMenyuHolati() }
     val st by rememberUpdatedState(state)
     val view = remember(rows, cols, state.sort, state.filters, state.query, state.hidden, state.order) { GridLogic.view(rows, cols, state) }
     val keys = remember(view) { view.map { key(it) } }
@@ -137,9 +149,10 @@ fun <R> DataGrid(
         val dbl = now - hooks.lastPress < 350 && hooks.lastKey == k && !ctrl && !shift
         hooks.lastPress = now; hooks.lastKey = k
         if (dbl) view.firstOrNull { key(it) == k }?.let { if (onEdit != null) startEdit(it, null) else onOpen?.invoke(it) }
-        else onState(GridLogic.click(st, keys, idx, ctrl, shift))
+        else { onState(GridLogic.click(st, keys, idx, ctrl, shift)); if (!ctrl && !shift) view.firstOrNull { key(it) == k }?.let(onBosildi) }
     }
-    hooks.menuKey = { k -> hooks.lastMenu = k; if (k !in st.selected) onState(GridLogic.click(st, keys, keys.indexOf(k).coerceAtLeast(0), false, false)) }
+    hooks.ochiladi = onOpen != null
+    hooks.menuKey = { k -> hooks.lastMenu = k; if (k !in st.selected) { onMenyu(k); onState(GridLogic.click(st, keys, keys.indexOf(k).coerceAtLeast(0), false, false)) } }
     hooks.commit = { commit() }
     hooks.cancel = { edit = null; focus.requestFocus() }
     hooks.editText = { editText = it }
@@ -161,6 +174,7 @@ fun <R> DataGrid(
                     e.isCtrlPressed && e.key == Key.F -> onFind()
                     e.key == Key.Delete && onDelete != null -> selectedRows().takeIf { it.isNotEmpty() }?.let(onDelete)
                     e.key == Key.Escape -> onState(GridLogic.clearSelection(st))
+                    e.key == Key.Menu || (e.key == Key.F10 && e.isShiftPressed) -> menyuHolati.och()
                     (e.key == Key.F2 || e.key == Key.Enter) -> view.firstOrNull { key(it) == st.active }?.let { if (onEdit != null) startEdit(it, null) else onOpen?.invoke(it) }
                     else -> return@onKeyEvent false
                 }
@@ -223,17 +237,21 @@ fun <R> DataGrid(
                     }
                     uz.anncorp.qurai.ui.components.QDivider()
                     if (view.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f).padding(24.dp), contentAlignment = Alignment.Center) { Text(empty, color = c.textMute, style = Q.type.bodyMedium) }
-                    else ContextMenuArea(items = {
+                    else QMenyuli({
                         val rowsNow = selectedRows().ifEmpty { view.filter { key(it) == hooks.lastMenu } }
                         buildList {
-                            add(ContextMenuItem("Nusxalash (Ctrl+C)") { copy(false) })
-                            add(ContextMenuItem("Sarlavha bilan nusxalash (Ctrl+Shift+C)") { copy(true) })
-                            if (onExport != null) add(ContextMenuItem("Excelga eksport (CSV)") { onExport(rowsNow) })
-                            if (onEdit != null) add(ContextMenuItem("Tahrirlash (F2)") { rowsNow.firstOrNull()?.let { startEdit(it, null) } })
-                            actions.filter { it.enabled(rowsNow) }.forEach { a -> add(ContextMenuItem(a.label) { a.run(rowsNow) }) }
-                            if (onDelete != null) add(ContextMenuItem("O'chirish (Del)") { onDelete(rowsNow) })
+                            val one = rowsNow.singleOrNull()
+                            if (onOpen != null && one != null) add(QBand(QMenyuMatn.t("Ochish")) { onOpen(one) })
+                            add(QBand(QMenyuMatn.t("Nusxalash (Ctrl+C)")) { copy(false) })
+                            add(QBand(QMenyuMatn.t("Sarlavha bilan nusxalash (Ctrl+Shift+C)")) { copy(true) })
+                            if (onExport != null) add(QBand(QMenyuMatn.t("Excelga eksport (CSV)")) { onExport(rowsNow) })
+                            if (onEdit != null) add(QBand(QMenyuMatn.t("Tahrirlash (F2)")) { rowsNow.firstOrNull()?.let { startEdit(it, null) } })
+                            actions.filter { it.enabled(rowsNow) }.forEach { a -> add(QBand(a.label) { a.run(rowsNow) }) }
+                            addAll(qoshimcha(rowsNow))
+                            // Same as the Del key: in the F-2 draft this only marks rows as removed (reversible, nothing is saved yet).
+                            if (onDelete != null) add(QBand(QMenyuMatn.t("O'chirish (Del)")) { onDelete(rowsNow) })
                         }
-                    }) {
+                    }, holat = menyuHolati) {
                         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(), state = list) {
                             itemsIndexed(view, key = { _, r -> key(r) }, contentType = { _, _ -> "row" }) { idx, r ->
                                 val k = key(r)
@@ -246,6 +264,7 @@ fun <R> DataGrid(
                     }
                 }
             }
+            QYonSurgich(hs, Modifier.align(Alignment.BottomStart).fillMaxWidth())
         }
         Row(Modifier.fillMaxWidth().background(c.surface2).padding(horizontal = 10.dp, vertical = 4.dp)) {
             Text("${view.size} / ${rows.size} qator" + if (state.selected.size > 1) "  \u00B7  ${state.selected.size} tanlangan" else "", style = Q.type.labelSmall, color = c.textMute)
@@ -265,6 +284,7 @@ class RowHooks<R> {
     var lastPress = 0L
     var lastKey: Any? = null
     var lastMenu: Any? = null
+    var ochiladi = false
 }
 
 /**
@@ -277,9 +297,12 @@ private fun <R> GridRow(
     selected: Boolean, active: Boolean, tone: QTone?, @Suppress("UNUSED_PARAMETER") cellsKey: Any?, editCol: String?, editText: String, rowH: androidx.compose.ui.unit.Dp, hooks: RowHooks<R>,
 ) {
     val c = Q.colors
-    val bg = when { selected -> c.accentSoft; tone == QTone.Danger -> c.dangerSoft; tone == QTone.Warn -> c.warnSoft; tone == QTone.Ok -> c.okSoft; else -> Color.Transparent }
+    val src = remember { MutableInteractionSource() }
+    val ustida by src.collectIsHoveredAsState()
+    val bg = when { selected -> c.accentSoft; tone == QTone.Danger -> c.dangerSoft; tone == QTone.Warn -> c.warnSoft; tone == QTone.Ok -> c.okSoft; ustida -> c.surface2; else -> Color.Transparent }
     Row(
         Modifier.fillMaxWidth().height(rowH).background(bg).then(if (active) Modifier.border(androidx.compose.foundation.BorderStroke(1.dp, c.accent)) else Modifier)
+            .hoverable(src).qQol(hooks.ochiladi)
             .pointerInput(k) {
                 awaitPointerEventScope { while (true) {
                     val e = awaitPointerEvent()
@@ -334,6 +357,7 @@ private fun <R> GridRow(
 fun <R> GridTable(
     rows: List<R>, cols: List<uz.anncorp.qurai.ui.components.QCol<R>>, modifier: Modifier = Modifier, key: ((R) -> Any)? = null,
     onClick: ((R) -> Unit)? = null, selected: ((R) -> Boolean)? = null, empty: String = "Ma'lumot yo'q",
+    qoshimcha: (List<R>) -> List<QBand> = { emptyList() },
 ) {
     val gcols = remember(cols) {
         cols.mapIndexed { i, q -> GridCol<R>("c$i", q.title, q.width.value, numeric = q.numeric, mono = q.mono, sortKey = q.sort, value = q.text) }
@@ -341,7 +365,12 @@ fun <R> GridTable(
     val keyOf: (R) -> Any = key ?: remember(rows) { val ids = java.util.IdentityHashMap<R, Int>(); rows.forEachIndexed { i, r -> ids[r] = i }; { r: R -> ids[r] ?: -1 } }
     var st by remember { mutableStateOf(GridState()) }
     val click by rememberUpdatedState(onClick)
-    LaunchedEffect(st.active) { val a = st.active ?: return@LaunchedEffect; rows.firstOrNull { keyOf(it) == a }?.let { click?.invoke(it) } }
+    // A right click only moves the cursor: it must not «open» the row under the menu. The next left press on that row opens it.
+    val menyudan = remember { arrayOfNulls<Any>(1) }
+    LaunchedEffect(st.active) { val a = st.active ?: return@LaunchedEffect; if (menyudan[0] != a) { menyudan[0] = null; rows.firstOrNull { keyOf(it) == a }?.let { click?.invoke(it) } } }
     val csv: (List<R>) -> Unit = { r -> saveAndOpen("jadval.csv", GridLogic.toCsv(r, gcols, st).toByteArray(Charsets.UTF_8)) }
-    DataGrid(rows, gcols, key = keyOf, state = st, onState = { st = it }, modifier = modifier, empty = empty, onOpen = onClick, onExport = csv)
+    DataGrid(
+        rows, gcols, key = keyOf, state = st, onState = { st = it }, modifier = modifier, empty = empty, onOpen = onClick, onExport = csv, qoshimcha = qoshimcha,
+        onMenyu = { menyudan[0] = it }, onBosildi = { r -> if (menyudan[0] == keyOf(r)) { menyudan[0] = null; click?.invoke(r) } },
+    )
 }
