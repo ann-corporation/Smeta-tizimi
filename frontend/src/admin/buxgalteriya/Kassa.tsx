@@ -13,6 +13,7 @@ import { buxKassaBekor, buxKassaKitobOl, buxKassaYoz, buxXato, type BuxHisob, ty
 import { kassaOrderHujjat } from '../../lib/buxgalteriya/eksport';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { KassaKorinishi } from './KassaKorinishi';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { bugun, ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
@@ -25,6 +26,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
   const [summa, setSumma] = useState('');
   const [qarshi, setQarshi] = useState('');
   const [asos, setAsos] = useState('');
+  const [korish, setKorish] = useState<KassaKitob['orderlar'][number] | null>(null);
   const op = useRef(yangiOperationId());
   const { bog, menyu } = useKontekstMenyu();
   const { joriy } = useKompaniya();
@@ -56,11 +58,12 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
   const faol = hisoblar.filter((h) => h.faol && h.kod !== (d?.kassa_hisob ?? '5010'));
   return (
     <div className="space-y-3">
-      <XatoQator xato={xato} />
+      <XatoQator xato={xato} qayta={() => void yukla()} />
       {menyu}
+      {korish && <KassaKorinishi order={korish} kompaniya={(joriy as { nom?: string } | null | undefined)?.nom ?? null} kassaHisob={d?.kassa_hisob ?? '5010'} yop={() => setKorish(null)} onExcel={() => void chop(korish)} />}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Kassa (касса): orderlar va kassa kitobi')}</span>
-        <Izoh matn={t('Kirim va chiqim orderlari yil bo‘yicha alohida raqamlanadi. Order provodka hosil qiladi (kassa hisobi ↔ qarshi hisob). Kassa kitobi jurnaldan hisoblanadi. Shakl va raqamlash tartibi T — tekshirilsin.')} />
+        <Izoh matn={t('Kirim va chiqim orderlari yil bo‘yicha alohida raqamlanadi. Order provodka hosil qiladi (kassa hisobi ↔ qarshi hisob). Kassa kitobi jurnaldan hisoblanadi. Shakl va raqamlash tartibini buxgalter hali tasdiqlamagan.')} />
       </div>
       {yozadi && (
         <div className="fz-panel grid grid-cols-2 gap-2 sm:grid-cols-6" role="group" aria-label={t('Yangi kassa order')}>
@@ -94,7 +97,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
                     nusxaBandi(t('Raqamni nusxalash'), `${o.raqam}/${o.yil}`),
                     ...(yozadi && o.holat === 'faol' ? [{ nom: t('Orderni bekor qilish (storno)'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void bekor(o.id) }] : []),
                   ], { nom: `№ ${o.raqam}/${o.yil}` })} className={`border-t border-border/50 ${o.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
-                    <td className={td}>{o.tur === 'kirim' ? 'ПКО' : 'РКО'} № {o.raqam}/{o.yil}</td><td className={td}>{ddmmyyyy(o.sana)}</td><td className={td}>{o.qarshi_hisob}</td><td className={td}>{o.asos ?? '—'}</td>
+                    <td className={td}><button type="button" className="text-accent underline" title={t('Ekranda ko‘rish')} onClick={() => setKorish(o)}>{o.tur === 'kirim' ? 'ПКО' : 'РКО'} № {o.raqam}/{o.yil}</button></td><td className={td}>{ddmmyyyy(o.sana)}</td><td className={td}>{o.qarshi_hisob}</td><td className={td}>{o.asos ?? '—'}</td>
                     <td className={`${td} text-right`}><Son v={o.summa} /></td>
                     <td className={td}>
                       <button type="button" className="fz-btn" title={t('Chop etish (Excel, token yechiladi)')} onClick={() => void chop(o)}><Download size={12} /></button>

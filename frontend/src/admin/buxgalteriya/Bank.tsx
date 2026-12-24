@@ -81,7 +81,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
   const shartnomalar = d?.shartnomalar ?? [];
   return (
     <div className="space-y-4">
-      <XatoQator xato={xato} />
+      <XatoQator xato={xato} qayta={() => void yukla()} />
       {menyu}
       <div className="fz-panel space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +149,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
             <th className={th}>{t('Hujjat')}</th>
           </tr></thead>
           <tbody>
-            {!yuk && (d?.tolovlar.length ?? 0) === 0 && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{d ? t('Bu davrda to‘lov yo‘q.') : t('Yuklanmoqda…')}</td></tr>}
+            {!yuk && (d?.tolovlar.length ?? 0) === 0 && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{d ? t('Bu davrda to‘lov yo‘q.') : xato ? t('Ro‘yxat o‘qilmadi.') : t('Yuklanmoqda…')}</td></tr>}
             {(d?.tolovlar ?? []).map((x) => (
               <tr key={x.id} {...bog(() => [
                 ...(x.kontragent ? [nusxaBandi(t('Nomni nusxalash'), x.kontragent)] : []),

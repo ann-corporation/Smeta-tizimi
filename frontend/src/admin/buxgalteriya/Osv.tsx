@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { osvXulosa } from '../../lib/buxgalteriya/tekshiruv';
+import { TekshirHolat } from './TekshirHolat';
 import { t, tilLocale } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -45,15 +47,16 @@ export function Osv({ kid, davr, versiya, onHisob }: { kid: number; davr: Davr; 
 
   return (
     <div className="space-y-3">
-      <XatoQator xato={xato} />
+      <XatoQator xato={xato} qayta={() => void yukla()} />
       {menyu}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Oborot-saldo vedomost (оборотно-сальдовая ведомость, ОСВ)')}</span>
         <button type="button" className="fz-btn" disabled={!d || d.qatorlar.length === 0} title={t('Excel (token yechiladi)')} onClick={() => void eksport()}><Download size={13} /> {t('Excel')}</button>
       </div>
-      {m && (m.muvozanatda
-        ? <p className="flex items-center gap-1 text-[12.5px] text-ok"><CheckCircle2 size={14} /> {t('Jami Debet = jami Kredit: hisob muvozanatda.')}</p>
-        : <p role="alert" className="flex items-center gap-1 text-[12.5px] text-danger"><AlertTriangle size={14} /> {t('Muvozanat buzilgan: Debet va Kredit farqi bor.')}</p>)}
+      {d && m && (() => {
+        const x = osvXulosa(d, m.muvozanatda);
+        return <TekshirHolat holat={x.holat} sabab={x.sabab} nom={x.holat === 'mos' ? t('Jami Debet = jami Kredit: hisob muvozanatda.') : x.holat === 'farq' ? t('Muvozanat buzilgan: Debet va Kredit farqi bor.') : undefined} />;
+      })()}
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[900px] text-[12.5px]" aria-label={t('Oborot-saldo vedomost')}>
           <thead className="sticky top-0 z-10 bg-surface">

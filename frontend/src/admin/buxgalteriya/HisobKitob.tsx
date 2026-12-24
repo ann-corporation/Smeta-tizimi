@@ -10,6 +10,7 @@ import { buxKontragentOl, type BuxKontragent } from '../../api/t2-bux-hisob';
 import { kontragentGuruhla, sverkaQatorlari, MANBA_NOM, type KontragentGuruh } from '../../lib/buxgalteriya/hisob';
 import { aktSverkaHujjat } from '../../lib/buxgalteriya/eksport';
 import { yigindi2 } from '../../lib/hisob-yadro';
+import { HujjatHavola } from './HujjatHavola';
 import { Izoh, Son, SonBosh, XatoQator } from './umumiy';
 import { DT_IZOH, KT_IZOH, ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
 
@@ -55,7 +56,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
   const ru = tilLocale().startsWith('ru');
   return (
     <div className="space-y-3">
-      <XatoQator xato={xato} />
+      <XatoQator xato={xato} qayta={() => void yukla()} />
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={t('Qidiruv')} className={`${kirit} w-64`} placeholder={t('Kontragent yoki STIR…')} value={qidir} onChange={(e) => setQidir(e.target.value)} />
         <span className="text-[11.5px] text-text-mute">{t('Saldo = Debet − Kredit. Plyus — ular bizga qarz (debitor); minus — biz qarzmiz (kreditor). Summalar QQS bilan.')}</span>
@@ -136,7 +137,7 @@ function Hujjatlar({ g, x, onEksport }: { g: KontragentGuruh; x: BuxKontragent; 
           {s.qatorlar.map((h, i) => (
             <tr key={i} className="border-t border-border/30">
               <td className={td}>{ddmmyyyy(h.sana)}</td>
-              <td className={td}>{h.hujjat ?? '—'} <span className="text-[10.5px] text-text-mute">{MANBA_NOM[h.manba_tur] ? t(MANBA_NOM[h.manba_tur]) : h.manba_tur}</span></td>
+              <td className={td}><HujjatHavola p={h} /> <span className="text-[10.5px] text-text-mute">{MANBA_NOM[h.manba_tur] ? t(MANBA_NOM[h.manba_tur]) : h.manba_tur}</span></td>
               <td className={td}>{h.shartnoma_raqam ?? '—'}</td><td className={td}>{h.hisob}</td>
               <td className={`${td} text-right`}><SonBosh v={h.dt} /></td><td className={`${td} text-right`}><SonBosh v={h.kt} /></td><td className={`${td} text-right`}><Son v={h.saldo} /></td>
             </tr>

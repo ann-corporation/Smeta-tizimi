@@ -1,0 +1,338 @@
+{
+  "Amortizatsiya foydalanishga berilgan oydan keyingi oydan boshlanadi; yig‘indi boshlang‘ich qiymat minus tugatish qiymatiga tiyinigacha teng. Usul, muddat va hisoblar (Debet 2010/2510/9420, Kredit 0200) buxgalter tasdig‘ini kutadi. Qiymat, sana yoki muddat kiritilmagan vosita amortizatsiya BERMAYDI (0 deb yozilmaydi).": {
+    "ru": "Амортизация начинается со следующего месяца после ввода; сумма равна первоначальной стоимости минус ликвидационная, до тийина. Метод, срок и счета (Дебет 2010/2510/9420, Кредит 0200) ждут подтверждения бухгалтера. Объект без стоимости, даты или срока амортизацию НЕ даёт (не пишется как 0).",
+    "en": "Depreciation starts the month after commissioning; the total equals initial cost minus salvage value, to the tiyin. Method, term and accounts (Dr 2010/2510/9420, Cr 0200) await the accountant’s confirmation. An asset without value, date or term produces NO depreciation (never written as 0)."
+  },
+  "Ro‘yxat o‘qilmadi.": {
+    "ru": "Список не прочитан.",
+    "en": "The list could not be read."
+  },
+  "Hisobot faqat provodkalar jurnalidan hisoblanadi. Qatorlar va ularga tegishli hisoblar ro‘yxatini buxgalter hali rasmiy shakl bilan tasdiqlamagan.": {
+    "ru": "Отчёт считается только из журнала проводок. Строки и их счета бухгалтер ещё не сверил с официальной формой.",
+    "en": "The report is built only from the journal. The accountant has not yet confirmed its lines and accounts against the official form."
+  },
+  "Standart shakl.": {
+    "ru": "Стандартная форма.",
+    "en": "Standard form."
+  },
+  "Teskari qoldiqlarni ko‘rish": {
+    "ru": "Показать обратные остатки",
+    "en": "Show reversed balances"
+  },
+  "Oylik kadrlar bo‘limida hisoblanadi va tasdiqlanadi; bu yerda uni to‘lash, avansni zachet qilish va ushlab qolish hujjatlari yoziladi. Har hujjat provodka hosil qiladi (6710 ↔ kassa/bank). Hisob kodlarini bosh buxgalter hali tasdiqlamagan.": {
+    "ru": "Зарплата начисляется и утверждается в кадрах; здесь оформляются выплата, зачёт аванса и удержания. Каждый документ даёт проводку (6710 ↔ касса/банк). Коды счетов главный бухгалтер ещё не подтвердил.",
+    "en": "Payroll is calculated and approved in HR; here you record payment, advance offset and deductions. Each document posts an entry (6710 ↔ cash/bank). The chief accountant has not yet confirmed the account codes."
+  },
+  "Kiritilmagan stavkalar (buxgalter kiritadi, taxmin qilinmaydi)": {
+    "ru": "Не заданы ставки (вводит бухгалтер, не угадываются)",
+    "en": "Rates not entered (the accountant enters them, nothing is guessed)"
+  },
+  "Kirim va chiqim orderlari yil bo‘yicha alohida raqamlanadi. Order provodka hosil qiladi (kassa hisobi ↔ qarshi hisob). Kassa kitobi jurnaldan hisoblanadi. Shakl va raqamlash tartibini buxgalter hali tasdiqlamagan.": {
+    "ru": "Приходные и расходные ордера нумеруются по годам отдельно. Ордер создаёт проводку (касса ↔ корр. счёт). Кассовая книга считается из журнала. Форму и порядок нумерации бухгалтер ещё не подтвердил.",
+    "en": "Receipt and payment orders are numbered separately per year. An order posts an entry (cash ↔ offset account). The cash book comes from the journal. The accountant has not yet confirmed the form and numbering."
+  },
+  "Ekranda ko‘rish": {
+    "ru": "Показать на экране",
+    "en": "View on screen"
+  },
+  "{n} ta hisob kodini buxgalter rasmiy reja bilan hali tasdiqlamagan.": {
+    "ru": "Бухгалтер ещё не подтвердил {n} кодов счетов по официальному плану.",
+    "en": "The accountant has not yet confirmed {n} account codes against the official chart."
+  },
+  "Ikkala kompaniya daftaridan hisoblanadi. Siz faqat o‘z daftaringizni ko‘rasiz; ikkinchi tomon uchun faqat sana va summa ko‘rsatiladi. Imzolash: Excel ni arxivga saqlab, «Tomonlar» orqali yuboring — ikkinchi tomon qabul qiladi yoki qaytaradi. Juftlash taxminiy.": {
+    "ru": "Считается по учёту обеих компаний. Вы видите только свой учёт; по второй стороне показываются только дата и сумма. Подписание: сохраните Excel в архив и отправьте через «Стороны». Сопоставление приблизительное.",
+    "en": "Calculated from both companies’ books. You see only your own; for the other side only date and amount are shown. To sign, save the Excel to the archive and send it via “Parties”. Matching is approximate."
+  },
+  "Tekshiruv oldi": {
+    "ru": "Перед проверкой",
+    "en": "Pre-audit check"
+  },
+  "Soliq tekshiruvidan oldin: manfiy qoldiq, teskari hisoblar, QQSsiz xarid, ish haqi, kontragentsiz yozuvlar.": {
+    "ru": "Перед налоговой проверкой: отрицательные остатки, обратные счета, покупки без НДС, зарплата, записи без контрагента.",
+    "en": "Before a tax audit: negative balances, reversed accounts, purchases without VAT, payroll, entries without a counterparty."
+  },
+  "Hisoblar ro‘yxati (план счетов) va buxgalter tasdig‘i holati.": {
+    "ru": "План счетов и статус подтверждения бухгалтером.",
+    "en": "Chart of accounts and accountant confirmation status."
+  },
+  "obyekt smetasi (butun, subpudrat ulushi emas):": {
+    "ru": "смета объекта (целиком, не доля субподряда):",
+    "en": "object estimate (whole, not the subcontract share):"
+  },
+  "F-3 berilmagan aktlar bor: bu pul bo‘yicha qarz hali yozilmagan.": {
+    "ru": "Есть акты без Ф-3: долг по этим деньгам ещё не записан.",
+    "en": "Some acts have no F-3: no debt has been recorded for this money yet."
+  },
+  "Yozilgan to‘lovlar ko‘rinmayapti: takror kiritishdan ehtiyot bo‘ling.": {
+    "ru": "Записанные платежи не показаны: не введите платёж повторно.",
+    "en": "Recorded payments are not shown: beware of entering one twice."
+  },
+  "Jurnaldan ochilgan to‘lov ko‘rsatilmoqda.": {
+    "ru": "Показан платёж, открытый из журнала.",
+    "en": "Showing the payment opened from the journal."
+  },
+  "Bu to‘lov topilmadi (bekor qilingan yoki boshqa kompaniyaniki).": {
+    "ru": "Этот платёж не найден (отменён или другой компании).",
+    "en": "This payment was not found (cancelled or belongs to another company)."
+  },
+  "Hamma to‘lovlar": {
+    "ru": "Все платежи",
+    "en": "All payments"
+  },
+  "Hujjat ro‘yxatini ochish (aynan shu hujjatga havola yo‘q)": {
+    "ru": "Открыть список документов (прямой ссылки на этот документ нет)",
+    "en": "Open the document list (no direct link to this document)"
+  },
+  "Bu order bekor qilingan.": {
+    "ru": "Этот ордер отменён.",
+    "en": "This order is cancelled."
+  },
+  "Hujjat raqami va QQS hozircha faqat izohga yoziladi: QQS reyestriga tushmaydi. QQS ni 4410 hisobga alohida provodka bilan yozing.": {
+    "ru": "Номер документа и НДС пока записываются только в примечание: в реестр НДС они не попадают. НДС проведите отдельной проводкой на 4410.",
+    "en": "Document number and VAT are only written into the note for now: they do not reach the VAT register. Post VAT separately to 4410."
+  },
+  "Kontragent tanlanmagan: bu yozuv akt sverkaga tushmaydi.": {
+    "ru": "Контрагент не выбран: эта запись не попадёт в акт сверки.",
+    "en": "No counterparty selected: this entry will not appear in the reconciliation act."
+  },
+  "Kontragentlar daftarini ochish": {
+    "ru": "Открыть справочник контрагентов",
+    "en": "Open counterparty directory"
+  },
+  "Sizda «{nom}» STIR bilan kiritilgan. Endi ikkinchi tomon sizni STIR bilan kiritishi kerak.": {
+    "ru": "У вас «{nom}» внесён с ИНН. Теперь вторая сторона должна внести вас с ИНН.",
+    "en": "You have “{nom}” with a tax ID. Now the other side must enter you with your tax ID."
+  },
+  "«{nom}» daftaringizda STIRsiz turibdi: STIR ni daftarda kiriting.": {
+    "ru": "«{nom}» в вашем справочнике без ИНН: внесите ИНН в справочнике.",
+    "en": "“{nom}” is in your directory without a tax ID: add it there."
+  },
+  "STIR saqlandi": {
+    "ru": "ИНН сохранён",
+    "en": "Tax ID saved"
+  },
+  "«{nom}» STIR i": {
+    "ru": "ИНН «{nom}»",
+    "en": "Tax ID of “{nom}”"
+  },
+  "Buxgalter tasdiqlamagan qoida": {
+    "ru": "Правило не подтверждено бухгалтером",
+    "en": "Rule not confirmed by the accountant"
+  },
+  "Kartochkani ochish": {
+    "ru": "Открыть карточку",
+    "en": "Open account card"
+  },
+  "Jurnalda ko‘rish": {
+    "ru": "Смотреть в журнале",
+    "en": "View in journal"
+  },
+  "Ish haqini ochish": {
+    "ru": "Открыть зарплату",
+    "en": "Open payroll"
+  },
+  "Soliq tekshiruvidan oldin {n} ta joyni tuzating.": {
+    "ru": "Перед налоговой проверкой исправьте мест: {n}.",
+    "en": "Fix {n} places before a tax audit."
+  },
+  "{n} ta bandni tekshirib bo‘lmadi.": {
+    "ru": "Не удалось проверить пунктов: {n}.",
+    "en": "{n} checks could not be run."
+  },
+  "Bu davr yozuvlarida shu beshta xato topilmadi.": {
+    "ru": "В записях этого периода пять проверяемых ошибок не найдено.",
+    "en": "None of these five errors were found in this period’s entries."
+  },
+  "{n} ta topildi": {
+    "ru": "Найдено: {n}",
+    "en": "Found: {n}"
+  },
+  "Buyurtmachidan olingan avans (QQS bilan): {pul}": {
+    "ru": "Аванс, полученный от заказчика (с НДС): {pul}",
+    "en": "Advance received from customers (incl. VAT): {pul}"
+  },
+  "Bajarilgan, F-2 qilinmagan": {
+    "ru": "Выполнено, Ф-2 не оформлен",
+    "en": "Done, no F-2 yet"
+  },
+  "F-2 bor, F-3 berilmagan": {
+    "ru": "Ф-2 есть, Ф-3 не выставлен",
+    "en": "F-2 exists, no F-3"
+  },
+  "F-3 berilgan": {
+    "ru": "Выставлено по Ф-3",
+    "en": "Billed by F-3"
+  },
+  "{n} ta · QQS bilan": {
+    "ru": "{n} шт. · с НДС",
+    "en": "{n} · incl. VAT"
+  },
+  "tizimda zachet yozuvi yo‘q": {
+    "ru": "в системе нет записи о зачёте",
+    "en": "the system has no offset record"
+  },
+  "QQS bilan, avans bilan birga": {
+    "ru": "с НДС, вместе с авансом",
+    "en": "incl. VAT, with advance"
+  },
+  "Qoldiq (to‘lanmagan)": {
+    "ru": "Остаток (не оплачено)",
+    "en": "Balance (unpaid)"
+  },
+  "F-3 yo‘q: qarz hisoblanmaydi": {
+    "ru": "Нет Ф-3: долг не считается",
+    "en": "No F-3: no debt is calculated"
+  },
+  "F-3 − to‘lov, QQS bilan": {
+    "ru": "Ф-3 − оплата, с НДС",
+    "en": "F-3 − payments, incl. VAT"
+  },
+  "Bajarilgandan to‘lovgacha": {
+    "ru": "От выполнения до оплаты",
+    "en": "From work done to payment"
+  },
+  "U yuqoridagi «olinmagan pul»dan ayirilmagan.": {
+    "ru": "Он не вычтен из «неполученных денег» выше.",
+    "en": "It is not deducted from the “money not received” above."
+  },
+  "Qadamlar har xil darajada (QQS siz va QQS bilan), shuning uchun bir-biriga qo‘shilmaydi.": {
+    "ru": "Шаги в разных уровнях (без НДС и с НДС), поэтому не складываются.",
+    "en": "The steps are on different levels (excl. and incl. VAT), so they are not added together."
+  },
+  "F-3 va to‘lovlar yuklanmoqda…": {
+    "ru": "Загружаются Ф-3 и платежи…",
+    "en": "Loading F-3 and payments…"
+  },
+  "F-3 va to‘lovlarni o‘qib bo‘lmadi.": {
+    "ru": "Не удалось прочитать Ф-3 и платежи.",
+    "en": "Could not read F-3 and payments."
+  },
+  "{n} ta shartnomada summa yo‘q — jamiga kirmagan": {
+    "ru": "В {n} договорах нет суммы — не вошли в итог",
+    "en": "{n} contracts have no amount — not in the total"
+  },
+  "Buyurtmachi (daromad)": {
+    "ru": "Заказчик (доход)",
+    "en": "Customer (revenue)"
+  },
+  "Bajarilgan F-2": {
+    "ru": "Выполнено по Ф-2",
+    "en": "Done (F-2)"
+  },
+  "{n} ta akt · ustamasiz, boshqa daraja": {
+    "ru": "{n} актов · без надбавок, другой уровень",
+    "en": "{n} acts · without markups, another level"
+  },
+  "F-3 (sotuv)": {
+    "ru": "Ф-3 (продажа)",
+    "en": "F-3 (sales)"
+  },
+  "Ishlanmagan avans": {
+    "ru": "Неотработанный аванс",
+    "en": "Unearned advance"
+  },
+  "Subpudrat va ta’minot (xarajat)": {
+    "ru": "Субподряд и снабжение (расход)",
+    "en": "Subcontract and supply (cost)"
+  },
+  "Qabul qilingan ish": {
+    "ru": "Принятые работы",
+    "en": "Accepted work"
+  },
+  "shartnoma bo‘yicha qabul summasi bu yerga kelmaydi": {
+    "ru": "сумма приёмки по договору сюда не поступает",
+    "en": "the accepted amount per contract is not available here"
+  },
+  "Bizning qarz": {
+    "ru": "Наш долг",
+    "en": "Our debt"
+  },
+  "qabul summasisiz hisoblanmaydi": {
+    "ru": "без суммы приёмки не считается",
+    "en": "cannot be calculated without the accepted amount"
+  },
+  "Shartnomalar farqi (reja, buyurtmachi − subpudrat)": {
+    "ru": "Разница договоров (план, заказчик − субподряд)",
+    "en": "Contract difference (plan, customer − subcontract)"
+  },
+  "Bu haqiqiy foyda emas: tannarx bo‘yicha foyda Buxgalteriya → Kompaniya foydasida.": {
+    "ru": "Это не фактическая прибыль: прибыль по себестоимости — в Бухгалтерия → Прибыль компании.",
+    "en": "This is not actual profit: cost-based profit is under Accounting → Company profit."
+  },
+  "Smeta shartnomadan katta (QQS siz): smeta": {
+    "ru": "Смета больше договора (без НДС): смета",
+    "en": "Estimate exceeds contract (excl. VAT): estimate"
+  },
+  "Bu davrda F-3 yo‘q: solishtiradigan hujjat yo‘q.": {
+    "ru": "В этом периоде нет Ф-3: сверять нечего.",
+    "en": "No F-3 in this period: nothing to reconcile."
+  },
+  "F-3 yoki daftar summasi noma’lum.": {
+    "ru": "Сумма Ф-3 или учёта неизвестна.",
+    "en": "The F-3 or ledger amount is unknown."
+  },
+  "F-2 summasi noma’lum.": {
+    "ru": "Сумма Ф-2 неизвестна.",
+    "en": "The F-2 amount is unknown."
+  },
+  "Jami summalar noma’lum.": {
+    "ru": "Итоговые суммы неизвестны.",
+    "en": "Totals are unknown."
+  },
+  "Bu davrda provodka yo‘q: tekshiradigan yozuv yo‘q.": {
+    "ru": "В этом периоде нет проводок: проверять нечего.",
+    "en": "No entries in this period: nothing to check."
+  },
+  "Server tekshiruv natijasini bermadi.": {
+    "ru": "Сервер не вернул результат проверки.",
+    "en": "The server returned no check result."
+  },
+  "Balans bo‘sh: bu davrgacha provodka yo‘q. «Hujjatlardan yangilash»ni bosing.": {
+    "ru": "Баланс пуст: проводок до этой даты нет. Нажмите «Обновить из документов».",
+    "en": "The balance sheet is empty: no entries up to this date. Press “Update from documents”."
+  },
+  "Aktiv va passiv teng, lekin {n} qatorda manfiy qoldiq bor: hisob teskari tomonda turibdi.": {
+    "ru": "Актив и пассив равны, но в строках ({n}) отрицательный остаток: счёт стоит не на той стороне.",
+    "en": "Assets equal liabilities, but {n} lines have a negative balance: the account sits on the wrong side."
+  },
+  "Bu davrda ikkala daftarda ham hujjat yo‘q.": {
+    "ru": "В этом периоде нет документов ни в одном учёте.",
+    "en": "No documents in either set of books for this period."
+  },
+  "Oborot-saldo o‘qilmadi.": {
+    "ru": "Оборотно-сальдовая ведомость не прочитана.",
+    "en": "The trial balance could not be read."
+  },
+  "Provodkalar jurnali o‘qilmadi.": {
+    "ru": "Журнал проводок не прочитан.",
+    "en": "The journal could not be read."
+  },
+  "Faqat {n} ta yozuv o‘qildi (jami {jami}). Davrni toraytiring.": {
+    "ru": "Прочитано только {n} записей (всего {jami}). Сузьте период.",
+    "en": "Only {n} entries read (of {jami}). Narrow the period."
+  },
+  "6710: to‘lov hisoblangan ish haqidan ko‘p (hisoblash yozilmagan bo‘lishi mumkin)": {
+    "ru": "6710: выплат больше начисленной зарплаты (возможно, начисление не записано)",
+    "en": "6710: paid more than accrued (the accrual may be missing)"
+  },
+  "Kassa va bank qoldig‘i manfiy emasmi": {
+    "ru": "Нет ли отрицательного остатка кассы и банка",
+    "en": "Are cash and bank balances non-negative"
+  },
+  "Teskari qoldiqli hisoblar": {
+    "ru": "Счета с обратным остатком",
+    "en": "Accounts with reversed balances"
+  },
+  "QQS ajratilmagan xaridlar": {
+    "ru": "Покупки без выделенного НДС",
+    "en": "Purchases without VAT"
+  },
+  "Hisoblanmasdan to‘langan ish haqi": {
+    "ru": "Зарплата выплачена без начисления",
+    "en": "Payroll paid without accrual"
+  },
+  "Kontragentsiz hisob-kitob yozuvlari": {
+    "ru": "Расчётные записи без контрагента",
+    "en": "Settlement entries without a counterparty"
+  }
+}

@@ -80,3 +80,16 @@ export function manbaYol(manbaTur: string): string | null {
   if (manbaTur === 'm29') return '/admin/m29';
   return null;
 }
+
+/**
+ * Jurnal/sverka qatoridagi hujjat havolasi. `aniq` — aynan o'sha hujjat ochiladi (hozircha to'lov);
+ * qolganlarida faqat ro'yxat sahifasi (obyekt ma'lum bo'lsa — shu obyekt). Xarajat hujjatining sahifasi yo'q.
+ */
+export function hujjatYol(manbaTur: string, manbaId: number | null, obyektId?: number | null): { yol: string; aniq: boolean } | null {
+  if (manbaTur === 'tolov' && manbaId != null) return { yol: `/admin/moliya?tab=tolov&tolov=${manbaId}`, aniq: true };
+  if (manbaTur === 'tolov' || manbaTur === 'xarajat') return null;
+  if (manbaTur === 'forma3') return { yol: obyektId ? `/admin/nakopitelniy?obyekt=${obyektId}` : '/admin/nakopitelniy', aniq: false };
+  if (manbaTur === 'm29' && obyektId) return { yol: `/admin/m29?obyekt=${obyektId}`, aniq: false };
+  const yol = manbaYol(manbaTur);
+  return yol ? { yol, aniq: false } : null;
+}
