@@ -1,0 +1,13 @@
+{
+  "Yangi tabda ochish": { "ru": "Открыть в новой вкладке", "en": "Open in new tab" },
+  "Nomni nusxalash": { "ru": "Копировать название", "en": "Copy name" },
+  "Raqamni nusxalash": { "ru": "Копировать номер", "en": "Copy number" },
+  "Shifrni nusxalash": { "ru": "Копировать шифр", "en": "Copy code" },
+  "Marshrutni nusxalash": { "ru": "Копировать маршрут", "en": "Copy route" },
+  "Yetkazuvchini nusxalash": { "ru": "Копировать поставщика", "en": "Copy supplier" },
+  "Shoxni ochish": { "ru": "Развернуть ветку", "en": "Expand branch" },
+  "Shoxni yig‘ish": { "ru": "Свернуть ветку", "en": "Collapse branch" },
+  "Qator tafsilotlari": { "ru": "Подробности строки", "en": "Row details" },
+  "F2 tarixini yangi tabda ochish": { "ru": "Открыть историю Ф-2 в новой вкладке", "en": "Open F-2 history in new tab" },
+  "Tafsilotlar": { "ru": "Подробности", "en": "Details" }
+}

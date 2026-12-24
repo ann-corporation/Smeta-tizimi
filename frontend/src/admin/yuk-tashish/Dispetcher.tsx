@@ -4,10 +4,11 @@
  * Qabul — mavjud `qabul` amali (tashuvchi_id + mashina_id), tayinlash — mavjud `tayinla` amali. Narx QQS siz; narxsiz yukda taklif narxi so'raladi.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { t } from '../../i18n/til';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { yukMoslik, type Moslik } from '../../lib/yuk-tashish/moslik';
 import { reysHujjatQisqa } from '../../lib/yuk-tashish/bitim-hujjat';
 import { YT_XATO, ytPark, ytReys, ytTayinla, type MashinaQator, type MenikiBron, type ParkHaydovchi } from '../../api/t2-yuk-tashish';
@@ -74,9 +75,18 @@ export function LentaKarta({ y, park, onQabul, band }: { y: LentaYuk; park: Park
 export function ReysQator({ b, park, onTayinla, band }: { b: MenikiBron; park: Park; onTayinla: (haydovchiId: number) => void; band: boolean }) {
   const q = reysHujjatQisqa({ holat: b.holat, qadam: b.qadam, haydovchi_id: b.haydovchi_id });
   const [hayd, setHayd] = useState<number | ''>('');
+  const navigate = useNavigate();
+  const { bog, menyu } = useKontekstMenyu();
+  const yol = `/admin/yuk-reys?bron=${b.id}`;
+  const bandlar = () => [
+    { nom: t('Hujjatlar'), bos: () => navigate(yol) },
+    ...havolaBandlari(yol),
+    nusxaBandi(t('Raqamni nusxalash'), `ЮТ-${b.id}`),
+  ];
   const faol = park.haydovchilar.filter((h) => h.holat === 'faol');
   return (
-    <li className="rounded-xl border border-border p-3">
+    <li className="rounded-xl border border-border p-3 hover:bg-surface-2" {...bog(bandlar, { nom: `ЮТ-${b.id}`, yol })}>
+      {menyu}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><b>ЮТ-{b.id}</b> · {b.yuk}</div>
         <span className="text-[12px] text-text-mute">{t('Hujjatlar')}: {q.tayyor}/{q.jami}</span>

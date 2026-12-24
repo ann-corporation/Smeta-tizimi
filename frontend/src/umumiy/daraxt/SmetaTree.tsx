@@ -1,4 +1,5 @@
 import { t } from '../../i18n/til';
+import { nusxaBandi, useKontekstMenyu } from '../ui/KontekstMenyu';
 import { kodTeng } from '../../i18n/lotin-kirill';
 import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -96,6 +97,7 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
   const [expandedDetailId, setExpandedDetailId] = useState<string | null>(null);
   const [draggedNode, setDraggedNode] = useState<TreeNode | null>(null);
   const [tahrirNode, setTahrirNode] = useState<TreeNode | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
   const [qidiruv, setQidiruv] = useState('');
   const [density, setDensity] = useState<'compact' | 'comfort'>(() =>
     omborOqi('t2-smeta-tree-density') === 'comfort' ? 'comfort' : 'compact');
@@ -488,6 +490,14 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
                     setExpandedDetailId(prev => prev === key ? null : key);
                   }
                 }}
+                {...bog(() => [
+                  ...(row.hasChildren ? [{ nom: row.isExpanded ? t('Shoxni yig‘ish') : t('Shoxni ochish'), belgi: row.isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: () => toggleExpand(key) }] : []),
+                  ...(!isEditMode ? [{ nom: t('Qator tafsilotlari'), belgi: <Info size={16} />, bos: () => { setSelectedKey(key); setDrawerTab('umumiy'); setDrawerOpen(true); } }] : []),
+                  ...(onFaktSave ? [{ nom: t('Fakt kiritish'), belgi: <Box size={16} />, bos: () => { setSelectedKey(key); setDrawerTab('fakt'); setDrawerOpen(true); } }] : []),
+                  ...(node.id != null && node.versiya != null ? [{ nom: t('Qatorni tahrirlash'), belgi: <Pencil size={16} />, bos: () => setTahrirNode(node) }] : []),
+                  ...(node.nom ? [nusxaBandi(t('Nomni nusxalash'), node.nom)] : []),
+                  ...(node.kod ? [nusxaBandi(t('Shifrni nusxalash'), node.kod)] : []),
+                ], { nom: node.nom || node.kod || undefined })}
                 onDoubleClick={() => {
                   if (onFaktSave) { setSelectedKey(key); setDrawerTab('fakt'); setDrawerOpen(true); }
                 }}
@@ -847,6 +857,7 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
           </div>
         </aside>
       )}
+      {menyu}
       {tahrirNode && tahrirNode.id != null && tahrirNode.versiya != null && (
         <QatorTahrirModal
           nishon={{

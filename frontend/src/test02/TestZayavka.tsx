@@ -1,10 +1,11 @@
 import { bugunToshkent } from '../lib/aosr-sana';
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sorovHavolasi } from '../lib/bozor/havola';
 import { ClipboardList, Plus, Building2, Calendar, Send, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useKompaniya } from './KompaniyaTanlov';
 import { toast } from '../umumiy/ui/Toast';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../umumiy/ui/KontekstMenyu';
 import { materialSora } from '../api/t2-xarid';
 import { sbZayavkalarOl, sbZayavkaYoz, sbZayavkaHolatYoz, type T2Zayavka, type ZayavkaHolat } from '../api/t2-zayavka';
 import { sbOqi, sbT2ObyektlarOlKomp, type T2Obyekt } from '../api/supabase';
@@ -94,6 +95,8 @@ export default function TestZayavka() {
   const [formIzoh, setFormIzoh] = useState('');
 
   const [amalId, setAmalId] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const { bog, menyu } = useKontekstMenyu();
   /* Buyurtma berish (ta'minotdagi zayavka -> yetkazuvchi): faqat tizimga ulangan (faol aloqali) kompaniyalar. */
   const yetkazuvchilar = useFaolAloqalar(joriy?.id);
   const [buyurtmaZ, setBuyurtmaZ] = useState<T2Zayavka | null>(null);
@@ -286,8 +289,21 @@ export default function TestZayavka() {
                 const yosh = kunYoshi(z.createdAt);
                 const kechikdi = !!z.requiredDate && z.requiredDate.slice(0, 10) < bugun && !['delivered', 'closed', 'cancelled'].includes(z.status);
                 const h = HOLAT[z.status];
+                /* «Keyingi qadam» ustunidagi tugmalarning o‘zi va shartlari. */
+                const tenderYol = `/admin/tender-ochiq?yarat=1&nom=${encodeURIComponent(z.itemText)}&birlik=${encodeURIComponent(z.unit ?? '')}&hajm=${qolgan != null && qolgan > 0 ? qolgan : z.requestedQty}&zayavka_id=${z.id}&obyekt_id=${z.obyektId}`;
+                const bandlar = (): Band[] => {
+                  const amal: Band[] = amalId === z.id ? [] : [
+                    ...(z.status === 'procurement' ? [{ nom: t('Buyurtma berish'), bos: () => setBuyurtmaZ(z) }] : []),
+                    ...(['approved', 'procurement', 'ordered'].includes(z.status) ? [{ nom: t('Mashina top'), bos: () => navigate(yukHavola(z)) }] : []),
+                    ...(z.status === 'approved' || z.status === 'procurement' ? [
+                      { nom: t('Bozordan narx so‘rash'), bos: () => navigate(sorovHavolasi({ nom: z.itemText, birlik: z.unit ?? '', hajm: qolgan != null && qolgan > 0 ? qolgan : z.requestedQty, zayavka_id: z.id, obyekt_id: z.obyektId })) },
+                      { nom: t('Tenderga chiqarish'), bos: () => navigate(tenderYol) }] : []),
+                    ...(holatBoshqaradi ? QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => ({ nom: t(q.nom), xavfli: q.cls.includes('danger'), bos: () => void holatOzgartir(z.id, q.ga) })) : []),
+                  ];
+                  return [...amal, nusxaBandi(t('Nomni nusxalash'), z.itemText), nusxaBandi(t('Raqamni nusxalash'), String(z.id))];
+                };
                 return (
-                  <tr key={z.id}>
+                  <tr key={z.id} {...bog(bandlar, { nom: z.itemText })}>
                     <td>
                       <span className="fz-c-shifr">{'#' + z.id}</span>
                       <span className="block text-[11px] text-text-mute">{yosh == null ? '—' : yosh < 1 ? t('bugun') : t('{n} kun', { n: yosh })}</span>
@@ -328,7 +344,7 @@ export default function TestZayavka() {
                               className="fz-btn fz-btn--sm" title={t('Bozorda ochiq so‘rov: sotuvchilar narx beradi')}>{t('Bozordan narx so‘rash')}</Link>
                           )}
                           {(z.status === 'approved' || z.status === 'procurement') && (
-                            <Link to={`/admin/tender-ochiq?yarat=1&nom=${encodeURIComponent(z.itemText)}&birlik=${encodeURIComponent(z.unit ?? '')}&hajm=${qolgan != null && qolgan > 0 ? qolgan : z.requestedQty}&zayavka_id=${z.id}&obyekt_id=${z.obyektId}`}
+                            <Link to={tenderYol}
                               className="fz-btn fz-btn--sm" title={t('Ochiq tender: takliflar muhrlangan keladi')}>{t('Tenderga chiqarish')}</Link>
                           )}
                           {holatBoshqaradi && QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => (

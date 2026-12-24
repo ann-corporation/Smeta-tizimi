@@ -5,13 +5,14 @@ import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 import { F2HujjatKorinish } from '../../components/f2-hujjat/F2HujjatKorinish';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { toast } from '../../umumiy/ui/Toast';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { rolF2YozishYopiq } from '../../lib/nav/menyuRolYopiq';
@@ -108,6 +109,8 @@ export function F2TarixNative() {
     return () => { faol = false; };
   }, [rejimKompaniya]);
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { bog, menyu } = useKontekstMenyu();
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [reestr, setReestr] = useState<T2AktReestr[]>([]);
   const [tafsilot, setTafsilot] = useState<F2Detail[]>([]);
@@ -437,6 +440,28 @@ export function F2TarixNative() {
     ? <Link className="fz-btn fz-btn--sm" to={`/admin/f2?obyekt=${obyektId}&akt=${akt.id}`} title={t('Import oynasida qayta ochib, xato joylarini tuzatish')}><Pencil />{t('Tahrirlash')}</Link>
     : <><Link className="fz-btn fz-btn--sm" to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${akt.id}`} title={t('F2 tayyorlashda ochib, hajm va narxni yangilash')}><Pencil />{t('Tizimda tahrirlash')}</Link><Link className="fz-btn fz-btn--sm fz-btn--ghost" to={`/admin/f2?obyekt=${obyektId}&akt=${akt.id}`} title={t('Yangi (tuzatilgan) Excel faylni shu qoralamaga yuklash')}><Upload />{t('Fayldan yangilash')}</Link></>);
 
+  /** O‘ng tugma: tanlangan akt ustidagi tugmalarning shartlari bilan bir xil. */
+  const aktBandlari = (akt: T2AktReestr): Band[] => {
+    const tahrir = !f2YozishYopiq && akt.holat === 'qoralama' && (akt.lifecycle_status ?? 'draft') === 'draft' && importSet !== null;
+    const importdan = tahrir && (importSet === 'xato' || importSet.has(akt.id));
+    const storno = mayPrepare && stornoQilinadiAkt(akt) && savingId == null;
+    const q = { id: akt.id, raqam: akt.raqam, oy: akt.oy, hujjat_jami: akt.hujjat_jami };
+    const imp = `/admin/f2?obyekt=${obyektId}&akt=${akt.id}`;
+    return [
+      { nom: t('Ochish'), belgi: <Eye size={16} />, bos: () => aktTanla(akt.id) },
+      ...havolaBandlari(`/admin/f2-tarix?obyekt=${obyektId}&akt=${akt.id}`),
+      ...(akt.raqam ? [nusxaBandi(t('Raqamni nusxalash'), akt.raqam)] : []),
+      ...(tahrir ? importdan
+        ? [{ nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => navigate(imp) }]
+        : [{ nom: t('Tizimda tahrirlash'), belgi: <Pencil size={16} />, bos: () => navigate(`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${akt.id}`) },
+          { nom: t('Fayldan yangilash'), belgi: <Upload size={16} />, bos: () => navigate(imp) }] : []),
+      ...(akt.holat === 'tasdiqlangan' && akt.oy ? [{ nom: t('Forma 3 ga o‘tish'), belgi: <FileText size={16} />, bos: () => navigate(`/admin/nakopitelniy?obyekt=${obyektId}&davr=${encodeURIComponent(akt.oy!)}&f3=1`) }] : []),
+      ...(storno ? [{ nom: t('Pereraschet'), belgi: <Calculator size={16} />, bos: () => setPereraschetOyna(q) },
+        { nom: t('Storno (minus) F2 yaratish'), belgi: <RotateCcw size={16} />, bos: () => setStornoOyna(q) }] : []),
+      ...(bekorMumkin(akt) && savingId == null ? [{ nom: t('Bekor qilish'), belgi: <Ban size={16} />, xavfli: true, bos: () => setBekorOyna([bekorAkt(akt)]) }] : []),
+    ];
+  };
+
   /* AI sahifa konteksti: ochiq akt, bekor qilish uchun belgilangan aktlar, reestr belgilari (son yo'q — faqat «bor»). */
   useSahifaKontekst(sahifaHolati({ kalit: 'f2-tarix', kompaniyaId: workspace.companyId ?? joriy?.id,
     hujjat: { tur: 'f2', id: selectedAkt?.id }, davr: selectedAkt?.oy ?? null,
@@ -444,6 +469,7 @@ export function F2TarixNative() {
     belgilar: { narxsiz_qator: f2Reestr.some((a) => !!a.narxsiz_qator), qoralama_bor: f2Reestr.some((a) => a.holat === 'qoralama'), jami_farqi: f2Reestr.some((a) => a.reestr_holat === 'farq') } }));
   return (
     <>{korinish.oyna}
+    {menyu}
     {bekorOyna && (workspace.companyId ?? joriy?.id) && <F2BekorOyna kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktlar={bekorOyna}
       onYop={() => setBekorOyna(null)} onTugadi={(n) => void bekorTugadi(n)} />}
     {podvalOyna && (workspace.companyId ?? joriy?.id) && <F2PodvalBackfillOyna obyektId={obyektId} kompaniyaId={(workspace.companyId ?? joriy?.id) as number} onYop={() => setPodvalOyna(false)} onTugadi={() => void yuklash()} />}
@@ -480,7 +506,7 @@ export function F2TarixNative() {
                   const active = (selectedAkt?.id ?? null) === akt.id;
                   const st = statusOf(akt);
                   return (
-                    <div key={akt.id} className="flex items-start">
+                    <div key={akt.id} className="flex items-start" {...bog(() => aktBandlari(akt), { nom: `№ ${akt.raqam || akt.id}`, yol: `/admin/f2-tarix?obyekt=${obyektId}&akt=${akt.id}` })}>
                     {bekorMumkin(akt) && <input type="checkbox" className="ml-2 mt-3 shrink-0" aria-label={t('F2 №{r} ni bekor qilish uchun tanlash', { r: akt.raqam || String(akt.id) })}
                       checked={tanlangan.has(akt.id)} onChange={(e) => belgila(akt.id, e.target.checked)} />}
                     <button type="button" className="fz-list__q min-w-0 flex-1" aria-current={active} onClick={() => aktTanla(akt.id)}>

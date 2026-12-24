@@ -21,6 +21,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { forma3Manba, forma3QoralamaManba } from '../../lib/disk-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { toast } from '../../umumiy/ui/Toast';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { forma3Tayyorgarlik } from '../../lib/pto-markazi/forma3-tayyorgarlik';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
@@ -234,6 +235,18 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
   /** Topshiriq obyekti: shartnomada bitta obyekt bo‘lsa — o‘sha, aks holda shartnoma darajasida. */
   const ishObyekti = royxat?.obyektlar.length === 1 ? royxat.obyektlar[0].obyekt_id : null;
 
+  const { bog, menyu } = useKontekstMenyu();
+  /** Qatordagi tugmalarning o‘zi: shartlar ham, o‘chirilgan holat ham bir xil. */
+  const f3Bandlari = (f: Forma3ShartnomaRoyxatQator, xom: boolean): Band[] => [
+    nusxaBandi(t('Raqamni nusxalash'), String(f.raqam ?? f.id)),
+    ...(ishlayapti ? [] : [
+      ...(tasdiqlaydi && f.f2_eskirgan ? [{ nom: t('Forma 3 ni qayta hisoblash'), bos: () => void qaytaHisobla(f) }] : []),
+      ...(tasdiqlaydi && f.holat === 'qoralama' && !xom ? [{ nom: t('Dastlabki (qoralama F-2 bilan)'), bos: () => void dastlabkiOl(f) }] : []),
+      ...(tasdiqlaydi && !xom && f.f2_eskirgan !== true ? [{ nom: t('ESF tayyorlash'), bos: () => void f3Och(f, 'esf') }] : []),
+      ...(yaratadi && f.holat === 'qoralama' && f.esf_holat !== 'yuborildi' && f.esf_holat !== 'qabul' ? [{ nom: t('Faylni olish'), belgi: <Download size={16} />, bos: () => void f3Och(f, 'fayl') }] : []),
+    ]),
+  ];
+
   const yarat = async () => {
     setXato(''); setDiqqat([]);
     if (!sh || !royxat || !chegara) return;
@@ -369,9 +382,10 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
       {(yuklanmoqda || ishlayapti) && <p role="status" style={{ margin: 0 }}>{ishlayapti || t('Yuklanmoqda…')}</p>}
       {f3lar.length > 0 && (
         <div role="group" aria-label={t('Shartnomaning Forma 3 lari')} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {menyu}
           <span className="fz-kpi__label">{tasdiqlaydi ? t('Mavjud Forma 3 lar (ESF tayyorlash uchun tanlang)') : t('Shartnomaning Forma 3 lari')}</span>
           {f3lar.map((f) => { const xom = f3TasdiqlanmaganF2(f, royxat?.aktlar ?? []); return (
-            <div key={f.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <div key={f.id} {...bog(() => f3Bandlari(f, xom.length > 0), { nom: t('Forma 3 № {id}', { id: f.raqam ?? f.id }) })} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <span>{t('Forma 3 № {id}', { id: f.raqam ?? f.id })} · {f.davr_boshi.slice(0, 7)}{f.esf_holat ? ` · ESF: ${f.esf_holat}` : ''}</span>
               {xom.length > 0 && (
                 <div className="fz-note fz-note--warn w-full" data-testid="f3-qoralama-belgi"><AlertTriangle /><span><b>{t('Qoralama: tasdiqlanmagan F‑2 asosida')}</b><br />{t('Tasdiqlanmagan: {r}. Topshirish va ESF ular tasdiqlangach ochiladi.', { r: f2Nomlari(xom) })}
