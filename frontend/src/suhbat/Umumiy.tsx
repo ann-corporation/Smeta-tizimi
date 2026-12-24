@@ -1,8 +1,9 @@
-/** Suhbatlar bo'limining mayda umumiy bo'laklari: avatar, kontekst menyu (kichik ekranda pastdan chiqadi), oddiy oyna. */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+/** Suhbatlar bo'limining mayda umumiy bo'laklari: avatar, oddiy oyna. */
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Users, X } from 'lucide-react';
 import { t } from '../i18n/til';
+import { Menyu, useUzoqBosish, type Band, type MenyuJoy } from '../umumiy/ui/KontekstMenyu';
 
 const RANGLAR = ['--color-t-bl', '--color-t-rs', '--color-t-mat', '--color-t-ob', '--color-info', '--color-accent'];
 /** Odam yoki guruhning doimiy rangi (id bo'yicha): guruhda kim yozganini bir qarashda ajratish uchun. */
@@ -17,11 +18,9 @@ export function Avatar({ nom, guruh, id, kichik }: { nom: string; guruh?: boolea
   return <span aria-hidden="true" style={s} className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${kichik ? 'h-8 w-8 text-xs' : 'h-11 w-11 text-sm'}`}>{guruh ? <Users size={kichik ? 15 : 19} /> : harf}</span>;
 }
 
-export type Band = { nom: string; belgi: ReactNode; bos(): void; xavfli?: boolean };
-export type MenyuJoy = { x: number; y: number };
-const kichikEkran = () => typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
+/* Kontekst menyu yagona: umumiy/ui/KontekstMenyu. */
+export { Menyu, useUzoqBosish, type Band, type MenyuJoy };
 
-/** Kontekst menyu: katta ekranda bosilgan joyda, telefonda pastki varaq. Esc va tashqariga bosish yopadi; ↑/↓ bilan yuriladi. */
 /** Esc har doim eng ustki oynani yopadi — fokus qayerda bo'lmasin (telefonda tegishdan keyin fokus yo'qoladi). */
 function useEsc(yop: () => void) {
   const r = useRef(yop); r.current = yop;
@@ -30,40 +29,6 @@ function useEsc(yop: () => void) {
     document.addEventListener('keydown', f, true);
     return () => document.removeEventListener('keydown', f, true);
   }, []);
-}
-
-export function Menyu({ joy, bandlar, tepa, onYop }: { joy: MenyuJoy; bandlar: Band[]; tepa?: ReactNode; onYop(): void }) {
-  useEsc(onYop);
-  const quti = useRef<HTMLDivElement | null>(null);
-  const [kichik] = useState(kichikEkran);
-  const [s, setS] = useState<CSSProperties>(kichik ? {} : { left: joy.x, top: joy.y, visibility: 'hidden' });
-  useLayoutEffect(() => {
-    const q = quti.current; if (!q) return;
-    if (!kichik) setS({ left: Math.max(8, Math.min(joy.x, innerWidth - q.offsetWidth - 8)), top: Math.max(8, Math.min(joy.y, innerHeight - q.offsetHeight - 8)) });
-  }, [joy.x, joy.y, kichik]);
-  useEffect(() => {
-    const oldin = document.activeElement as HTMLElement | null;
-    (quti.current?.querySelector('[role=menuitem]') as HTMLElement | null)?.focus({ preventScroll: true });
-    return () => { if (document.activeElement === document.body) oldin?.focus?.({ preventScroll: true }); };
-  }, []);
-  return createPortal(
-    <div className={`fixed inset-0 z-[90] ${kichik ? 'flex items-end bg-black/40' : ''}`} onClick={e => { e.stopPropagation(); onYop(); }} onContextMenu={e => { e.preventDefault(); e.stopPropagation(); onYop(); }}>
-      <div ref={quti} role="menu" style={s} onClick={e => e.stopPropagation()}
-        onKeyDown={e => {
-          e.stopPropagation();
-          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-          e.preventDefault();
-          const b = [...(quti.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])]; const i = b.indexOf(document.activeElement as HTMLElement);
-          b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length]?.focus();
-        }}
-        className={`border border-border bg-surface text-text shadow-xl ${kichik ? 'w-full rounded-t-2xl pb-[max(12px,env(safe-area-inset-bottom))] pt-2' : 'absolute min-w-52 rounded-xl py-1.5'}`}>
-        {tepa}
-        {bandlar.map(b => (
-          <button key={b.nom} type="button" role="menuitem" onClick={() => { onYop(); b.bos(); }}
-            className={`flex w-full items-center gap-3 px-4 text-left text-sm outline-none hover:bg-surface-2 focus-visible:bg-surface-2 ${kichik ? 'py-3' : 'py-2'} ${b.xavfli ? 'text-danger' : 'text-text'}`}>{b.belgi}{b.nom}</button>
-        ))}
-      </div>
-    </div>, document.body);
 }
 
 export function Oyna({ nom, onYop, children }: { nom: string; onYop(): void; children: ReactNode }) {
@@ -77,20 +42,4 @@ export function Oyna({ nom, onYop, children }: { nom: string; onYop(): void; chi
         {children}
       </div>
     </div>, document.body);
-}
-
-/** O'ng tugma (kompyuter) yoki uzoq bosish (telefon) — menyu. Barmoq siljisa bekor; ochilgandan keyingi «bosildi» hodisasi yutiladi. */
-export function useUzoqBosish(ochish: (j: MenyuJoy) => void) {
-  const taymer = useRef<ReturnType<typeof setTimeout> | null>(null); const bosh = useRef<MenyuJoy>({ x: 0, y: 0 }); const ishladi = useRef(false);
-  const bekor = () => { if (taymer.current) clearTimeout(taymer.current); taymer.current = null; };
-  useEffect(() => bekor, []);
-  return {
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); bekor(); if (!ishladi.current) ochish({ x: e.clientX, y: e.clientY }); },
-    onTouchStart: (e: React.TouchEvent) => {
-      const p = e.touches[0]; bosh.current = { x: p.clientX, y: p.clientY }; ishladi.current = false; bekor();
-      taymer.current = setTimeout(() => { ishladi.current = true; navigator.vibrate?.(12); ochish(bosh.current); }, 450);
-    },
-    onTouchMove: (e: React.TouchEvent) => { const p = e.touches[0]; if (Math.hypot(p.clientX - bosh.current.x, p.clientY - bosh.current.y) > 10) bekor(); },
-    onTouchEnd: (e: React.TouchEvent) => { bekor(); if (ishladi.current) { e.preventDefault(); setTimeout(() => { ishladi.current = false; }, 400); } },
-  };
 }

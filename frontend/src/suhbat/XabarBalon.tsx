@@ -53,7 +53,7 @@ export const XabarBalon = memo(function XabarBalon(p: Props) {
       {!meniki && guruh && (oxir ? <Avatar kichik nom={p.muallif} id={x.muallif} /> : <span className="w-8 shrink-0" />)}
       <div {...(x.ochirildi ? {} : bosish)} tabIndex={x.ochirildi ? undefined : 0} role="group" aria-label={`${meniki ? t('Siz') : p.muallif}, ${soatMatn(x.vaqt)}: ${xabarQisqa(x)}`} data-testid={`xabar-${x.seq}`}
         onDoubleClick={() => { if (!x.ochirildi) p.onJavob(x); }}
-        onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === 'ContextMenu')) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); p.onMenyu(x, { x: r.left + 12, y: r.top + 12 }); } }}
+        onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); p.onMenyu(x, { x: r.left + 12, y: r.top + 12 }); } }}
         className={`relative min-w-0 max-w-[82%] rounded-2xl px-3 py-1.5 text-[15px] leading-snug text-text outline-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-accent md:max-w-[70%] xl:max-w-[36rem]
           ${meniki ? `bg-[color-mix(in_srgb,var(--accent)_16%,var(--surface))] ${oxir ? 'rounded-br-md' : ''}` : `border border-border bg-surface ${oxir ? 'rounded-bl-md' : ''}`}`}>
         {!meniki && guruh && bosh && <div className="truncate text-[13px] font-semibold" style={{ color: rangi(x.muallif) }}>{p.muallif}</div>}

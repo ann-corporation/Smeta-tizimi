@@ -8,6 +8,7 @@ import { ArrowLeft, Plus, RefreshCw, Truck } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { OpsQidiruv, OpsTablar } from '../../components/kompaniya-ops/OpsUi';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { t } from '../../i18n/til';
 import { ybXato, ybYuklarim, type YukQator } from '../../api/t2-yuk-birjasi';
 import { YUK_YAKUNIY } from '../../lib/yuk-birjasi/holat';
@@ -52,6 +53,7 @@ export default function YukBirjasiSahifa() {
   }, [joriy]);
   useEffect(() => { void yukla(); }, [yukla]);
 
+  const { bog, menyu } = useKontekstMenyu();
   const ochish = (id: number | null) => { const p = new URLSearchParams(params); if (id) p.set('id', String(id)); else p.delete('id'); setParams(p, { replace: false }); };
   const korinadi = qatorlar.filter((q) => (tab === 'yopiq') === YUK_YAKUNIY.has(q.holat)
     && (!qidiruv || `${q.nom} ${q.a_nom ?? ''} ${q.b_nom ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())));
@@ -81,6 +83,7 @@ export default function YukBirjasiSahifa() {
         <Link className="fz-btn fz-btn--ghost" to="/admin/yuk-dispetcher">{t('Dispetcher (logistika firmasi)')}</Link>
       </> : undefined}
     >
+      {menyu}
       <div className="flex flex-col gap-3 overflow-auto">
         {tanlangan ? (
           <YukTafsilot key={tanlangan} kompaniyaId={joriy.id} yukId={tanlangan} orqaga={() => { ochish(null); void yukla(); }} />
@@ -95,7 +98,12 @@ export default function YukBirjasiSahifa() {
               <div className="fz-table-wrap"><table className="fz-table min-w-[720px]">
                 <thead><tr><th>{t('Yuk')}</th><th>{t('Marshrut')}</th><th className="fz-c-num">{t('Tonna')}</th><th>{t('Sana')}</th><th>{t('To‘lov')}</th><th>{t('Holat')}</th><th className="fz-c-num">{t('Takliflar')}</th></tr></thead>
                 <tbody>{korinadi.map((q) => (
-                  <tr key={q.id} className="cursor-pointer" onClick={() => ochish(q.id)}>
+                  <tr key={q.id} className="cursor-pointer" onClick={() => ochish(q.id)} {...bog(() => [
+                    { nom: t('Ochish'), belgi: <Truck size={16} />, bos: () => ochish(q.id) },
+                    ...havolaBandlari(`/admin/yuk-birjasi?id=${q.id}`),
+                    nusxaBandi(t('Nomni nusxalash'), q.nom),
+                    ...(q.a_nom && q.b_nom ? [nusxaBandi(t('Marshrutni nusxalash'), `${q.a_nom} → ${q.b_nom}`)] : []),
+                  ], { nom: q.nom, yol: `/admin/yuk-birjasi?id=${q.id}` })}>
                     <td className="font-medium">{q.nom}</td>
                     <td>{q.a_nom ?? '—'} → {q.b_nom ?? '—'}{q.masofa_km != null && <span className="text-text-mute"> · <FmtN val={q.masofa_km} />{' km'}</span>}</td>
                     <td className="fz-c-num">{q.tonna != null ? <FmtN val={q.tonna} /> : '—'}</td>

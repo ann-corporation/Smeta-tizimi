@@ -11,6 +11,7 @@ import { yozNatija, type Qayta } from './umumiy';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { HrHujjatPanel } from './HrHujjatPanel';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const ROLLAR: Array<[HrRol, string]> = (Object.keys(ROL_NOMI) as HrRol[]).map((k) => [k, ROL_NOMI[k]]);
@@ -42,6 +43,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
   const ochish = (x?: HrXodim) => { setKengaytirilgan(false); const b = boshForma(x); setForma(b); setAslForma(b); };
   const [qidiruv, setQidiruv] = useState('');
   const royxat = useMemo(() => d.xodimlar.filter((x) => `${x.ism} ${x.lavozim ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())), [d.xodimlar, qidiruv]);
+  const { bog, menyu } = useKontekstMenyu();
   const sxemaNomi = (id: number | null) => d.sxemalar.find((s) => s.id === id)?.nom ?? '—';
   const set = <K extends keyof Forma>(k: K, v: Forma[K]) => setForma((f) => (f ? { ...f, [k]: v } : f));
 
@@ -77,6 +79,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
         {d.maosh_yopiq && <span className="fz-chip">{t('Maosh bazasi sizga yopiq')}</span>}
       </div>
 
+      {menyu}
       <div className="fz-table-wrap max-h-[60vh]">
         <table className="fz-table whitespace-nowrap">
           <thead><tr>
@@ -84,7 +87,10 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
           </tr></thead>
           <tbody>
             {royxat.map((x) => (
-              <tr key={x.kadr_id}>
+              <tr key={x.kadr_id} onDoubleClick={() => ochish(x)} {...bog(() => [
+                { nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => ochish(x) },
+                nusxaBandi(t('Nomni nusxalash'), x.ism),
+              ], { nom: x.ism })}>
                 <td><div className="font-medium text-text">{x.ism}</div><div className="text-[11.5px] text-text-mute">{x.lavozim ?? ''}</div></td>
                 <td>{x.hr_bor ? rolNomi(x.rol) : <span className="text-warn">{t('HR kartasi yo‘q')}</span>}</td>
                 <td>{x.grafik ? t('{n} kunlik', { n: x.grafik }) : '—'}</td>

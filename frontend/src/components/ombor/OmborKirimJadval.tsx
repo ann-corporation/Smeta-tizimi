@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, LoaderCircle, PackageOpen, RotateCcw, Search, ShieldAlert } from 'lucide-react';
 import { t, raqamFormatla } from '../../i18n/til';
 import { OpsOyna } from '../kompaniya-ops/OpsUi';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { sbSkladKirimRoyxat, sbSkladKirimStorno, type KirimFiltr, type KirimRoyxat } from '../../api/t2-sklad-kirim';
 import { yangiOperationId } from '../../api/supabase';
 import { stornoMumkin } from '../../lib/ombor-prixod/yozish';
@@ -50,8 +51,11 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
   };
 
   const jami = data?.jami ?? 0;
+  const { bog, menyu } = useKontekstMenyu();
+  const stornoOch = (q: KirimRoyxat['qatorlar'][number]) => setStorno({ id: q.id, nomi: q.nomi, sabab: '', op: yangiOperationId(), band: false, xato: null });
   const inp = 'h-[48px] w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[13px] text-text';
   return <section className="flex flex-col gap-3" aria-label={t('Ombor kirimi')}>
+    {menyu}
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
       <label className="relative block lg:col-span-2">
         <Search size={15} className="absolute left-3 top-4 text-text-mute" aria-hidden="true" />
@@ -86,7 +90,11 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
             <th>{t('Yetkazuvchi')}</th><th>{t('Tur')}</th><th>{t('Manba')}</th><th />
           </tr></thead>
           <tbody className="block md:table-row-group">
-            {data.qatorlar.map((q) => <tr key={q.id} className={`mb-2 grid grid-cols-2 gap-x-2 rounded-md border border-border bg-surface p-2 md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:bg-transparent md:p-0 ${q.storno ? 'opacity-60' : ''}`}>
+            {data.qatorlar.map((q) => <tr key={q.id} {...bog(() => [
+              nusxaBandi(t('Nomni nusxalash'), q.nomi),
+              ...(q.postavshik ? [nusxaBandi(t('Yetkazuvchini nusxalash'), q.postavshik)] : []),
+              ...(yozishMumkin && stornoMumkin(q) ? [{ nom: t('Storno'), belgi: <RotateCcw size={16} />, xavfli: true, bos: () => stornoOch(q) }] : []),
+            ], { nom: q.nomi })} className={`mb-2 grid grid-cols-2 gap-x-2 rounded-md border border-border bg-surface p-2 md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:bg-transparent md:p-0 ${q.storno ? 'opacity-60' : ''}`}>
               <td className="text-[12px] text-text-dim">{q.sana}</td>
               <td className="col-span-2 font-medium text-text md:col-span-1">{q.nomi}{q.storno && <span className="fz-stamp fz-stamp--danger ml-2">{t('storno')}</span>}</td>
               <td className="text-text-dim">{q.birligi}</td>
@@ -96,7 +104,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
               <td className="text-[11px] text-text-mute">{t('Fayl #{fayl} · {varaq} · {qator}-qator', { fayl: String(q.manba_fayl_id ?? '—'), varaq: q.manba_varaq ?? '—', qator: String(q.manba_qator ?? '—') })}</td>
               <td className="col-span-2 md:col-span-1">
                 {yozishMumkin && stornoMumkin(q) && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
-                  onClick={() => setStorno({ id: q.id, nomi: q.nomi, sabab: '', op: yangiOperationId(), band: false, xato: null })}>
+                  onClick={() => stornoOch(q)}>
                   <RotateCcw size={15} aria-hidden="true" />{t('Storno')}</button>}
               </td>
             </tr>)}

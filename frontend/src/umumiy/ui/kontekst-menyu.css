@@ -1,0 +1,5 @@
+/* Telefonda uzoq bosish menyu ochadi — matn belgilash va tizim «callout»i unga xalaqit bermasin. */
+@media (pointer: coarse) {
+  [data-kmenyu] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  [data-kmenyu] :is(input, textarea, [contenteditable='true']) { -webkit-user-select: text; user-select: text; }
+}

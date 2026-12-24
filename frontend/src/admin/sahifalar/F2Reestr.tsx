@@ -10,6 +10,7 @@
  */
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu, yangiTabda } from '../../umumiy/ui/KontekstMenyu';
 import { F2BittaBanner } from './F2BittaBanner';
 import { oyTakrorlari } from '../../lib/f2-bitta-qoida';
 import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
@@ -102,7 +103,9 @@ function AktlarJadval({ aktlar, nomi }: { aktlar: ReestrAkt[]; nomi: ReadonlyMap
   const kompaniyaId = useKompaniya().joriy?.id ?? null;
   const F = (kalit: string) => <UstunFiltrTugma {...f.tugma(kalit)} />;
   const bosh = f.natija.length === 0;
+  const { bog, menyu } = useKontekstMenyu();
   return <>
+    {menyu}
     <div className="mb-1"><FiltrHolatQatori soni={f.soni} natija={f.natija.length} jami={aktlar.length} tozala={f.tozala} /></div>
     <div className="fz-table-wrap"><table className="fz-table">
       <thead><tr><th>{t('Oy')}{F('oy')}</th><th>{t('Raqam')}{F('raqam')}</th><th>{t('Manba')}{F('manba')}</th><th>{t('Holat')}{F('holat')}</th>
@@ -110,7 +113,12 @@ function AktlarJadval({ aktlar, nomi }: { aktlar: ReestrAkt[]; nomi: ReadonlyMap
       <tbody>{f.natija.map(a => {
         const b = bosqich(a);
         const narxsiz = (a.narxsiz_qator ?? 0) > 0 ? t('({n} narxsiz)', { n: a.narxsiz_qator ?? 0 }) : null;
-        return <tr key={a.id}>
+        const yol = a.obyekt_id != null ? `/admin/f2-tarix?obyekt=${a.obyekt_id}&akt=${a.id}` : undefined;
+        const bandlar = () => [
+          ...(yol ? havolaBandlari(yol) : []),
+          ...(a.raqam ? [nusxaBandi(t('Raqamni nusxalash'), a.raqam)] : []),
+        ];
+        return <tr key={a.id} {...bog(bandlar, { nom: `№ ${a.raqam ?? a.id}`, yol })}>
           <td className="whitespace-nowrap">{davr(a.oy)}</td><td>{a.raqam ?? <span className="text-text-mute">—</span>}</td>
           <td><ManbaBelgi a={a} fayl={a.hujjat_id != null ? nomi.get(a.hujjat_id) ?? null : null} /></td>
           <td><span className={`fz-stamp ${BOSQICH_STAMP[b]}`}>{t(BOSQICH_NOMI[b])}</span></td>
@@ -301,6 +309,7 @@ export default function F2Reestr() {
     return { smeta, tasdiq };
   }, [korinadi]);
 
+  const { bog, menyu } = useKontekstMenyu();
   function ochYop(obyektId: number) {
     setOchiq(s => { const x = new Set(s); if (x.has(obyektId)) x.delete(obyektId); else x.add(obyektId); return x; });
     if (kompaniyaId != null && !fayllar.has(obyektId)) {
@@ -379,7 +388,11 @@ export default function F2Reestr() {
               const aktsiz = Array.isArray(fl) ? aktsizFayllar(fl, q.aktlar) : [];
               const tarix = `/admin/f2-tarix?obyekt=${q.obyekt.id}`;
               return <Fragment key={q.obyekt.id}>
-                <tr className="cursor-pointer" onClick={() => ochYop(q.obyekt.id)}>
+                <tr className="cursor-pointer" onClick={() => ochYop(q.obyekt.id)} {...bog(() => [
+                  { nom: o ? t('Yopish') : t('Ochish'), belgi: o ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: () => ochYop(q.obyekt.id) },
+                  ...(q.aktlar.length ? [{ nom: t('F2 tarixini yangi tabda ochish'), belgi: <ExternalLink size={16} />, bos: () => yangiTabda(tarix) }, havolaBandlari(tarix)[1]] : []),
+                  nusxaBandi(t('Nomni nusxalash'), q.obyekt.nom),
+                ], { nom: q.obyekt.nom, yol: q.aktlar.length ? tarix : undefined })}>
                   <td className="text-text-mute">
                     <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-expanded={o} aria-label={t('Aktlarni ko‘rsatish: {nom}', { nom: q.obyekt.nom })}
                       onClick={e => { e.stopPropagation(); ochYop(q.obyekt.id); }}>{o ? <ChevronDown /> : <ChevronRight />}</button>
@@ -432,5 +445,6 @@ export default function F2Reestr() {
         </table>
       </div>}
     </div>
+    {menyu}
   </Sahifa>;
 }

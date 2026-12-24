@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Building2, FileSignature, Link2, Plus, Save, Trash2, Users, X } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { sbT2ObyektlarOlKomp, yangiOperationId } from '../../api/supabase';
@@ -46,6 +47,7 @@ export function ShartnomaLiniya() {
   const [xato, setXato] = useState<string | null>(null);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
   const [shakl, setShakl] = useState<Shakl | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
   /* Ochiq tender g'olibidan kelgan qoralama havolasi (?yangi=1&turi=subpudrat&nom&taraf&loyiha&summa): forma bir marta to'ldirilib ochiladi; saqlashni foydalanuvchi tasdiqlaydi. */
   const havolaQollandi = useRef(false);
   useEffect(() => {
@@ -149,6 +151,11 @@ export function ShartnomaLiniya() {
     return (
       <li key={s.id}>
         <button type="button" onClick={() => ochish(s)} aria-label={`Shartnoma № ${raqamTozala(s.raqam)}`}
+          {...bog(() => [
+            { nom: tr('Ochish'), belgi: <FileSignature size={16} />, bos: () => ochish(s) },
+            nusxaBandi(tr('Raqamni nusxalash'), raqamTozala(s.raqam)),
+            ...(s.nom ? [nusxaBandi(tr('Nomni nusxalash'), s.nom)] : []),
+          ], { nom: `№ ${raqamTozala(s.raqam)}` })}
           aria-current={tanlangan ? 'true' : undefined}
           className={`w-full rounded-lg border px-3 py-2.5 text-left transition ${tanlangan ? 'border-accent bg-accent/5' : 'border-border hover:border-accent/50 hover:bg-surface-2'}`}>
           <div className="flex items-center gap-2">
@@ -353,6 +360,7 @@ export function ShartnomaLiniya() {
         </div>
       )}
       </div>
+      {menyu}
     </Sahifa>
   );
 }
