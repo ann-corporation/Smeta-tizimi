@@ -212,7 +212,8 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       /* 2026-12-23 (egasi tasdiqladi, #1181): kirish nazorati va ijro sxema/geodeziya yozuvlari. */
                       't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', 't2_aosr_ijro_sxema_yoz_v1', 't2_aosr_ijro_geodez_yoz_v1', 't2_aosr_ijro_bekor_v1',
                       /* 2026-12-23 (egasi tasdiqladi, #1189): AOSR akt hayoti (tasdiqlash, obyektga o'tkazish, nusxa). */
-                      't2_aosr_tasdiqla_v1', 't2_aosr_kochir_v1', 't2_aosr_nusxa_v1'].sort();
+                      't2_aosr_tasdiqla_v1', 't2_aosr_kochir_v1', 't2_aosr_nusxa_v1',
+                      't2_aosr_jurnal_import_v1', 't2_aosr_jurnal_kun_yoz_v1', 't2_aosr_jurnal_yozuv_bekor_v1', 't2_aosr_jurnal_yozuv_yoz_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));

@@ -9,6 +9,7 @@ import { bushQoshimcha } from '../ish-jurnali/qoshimcha';
 import { hujjatKorinishi } from '../hujjat-yozuvchi';
 import { HUJJAT_TURLARI } from '../hujjat-dvigatel/reestr';
 import type { FaktYozuv, LabYozuv } from '../ish-jurnali/yigish';
+import { jurnalQisqalari } from './reestr';
 
 const f = (nom: string, birlik: string, hajm: number, qatorId = 1, sana = '2026-12-10'): FaktYozuv => ({ sana, qatorId, aktId: 50, kod: 'Е1', nom, birlik, hajm });
 const lab: LabYozuv[] = [{ id: 9, sana: '2026-12-10', raqam: 'LP-7', tur: 'Бетон', natija: 'Соответствует', konstruksiya: null, sinovTuri: 'beton', marka: 'В22.5' }];
@@ -123,5 +124,17 @@ describe('jurnal .xlsx', () => {
     const r = kirishJurnalYoz({ sarlavha: 'ЖУРНАЛ ВХОДНОГО КОНТРОЛЯ МАТЕРИАЛОВ, ИЗДЕЛИЙ И КОНСТРУКЦИЙ', qism: ['Объект: Объект А'], ustunlar: ['№ п/п', 'Дата поступления', 'Наименование материала'], qatorlar: [['1', '10.12.2026', 'Арматура'], ['2', '11.12.2026', '—']], imzolar: [] }, ['2026-12-10'], titul);
     expect(matn(r.bytes)).toContain('Арматура');
     expect(matn(r.bytes)).not.toContain('—\n');
+  });
+});
+
+describe('ijro reestri uchun jurnal qisqasi', () => {
+  it('har jurnalga bitta yozuv; tasdiqlanmagan kun sanaladi; takror id bir marta; yozuvsiz jurnal yo‘q', () => {
+    const y = (id: number, sana: string, qator_id: number | null) => ({ id, tur: 'beton', sana, qator_id }) as unknown as JurnalYozuv;
+    const r = jurnalQisqalari([{ sana: '2026-12-02', tasdiq: true }, { sana: '2026-12-01', tasdiq: false }], [y(1, '2026-12-05', 7), y(1, '2026-12-05', 7), y(2, '2026-12-03', null)]);
+    expect(r).toEqual([
+      { tur: 'umumiy', nom: 'Общий журнал работ', soni: 2, sana: '2026-12-02', tasdiqsiz: 1, qatorIds: [] },
+      { tur: 'beton', nom: TARIFLAR.beton.ru, soni: 2, sana: '2026-12-05', tasdiqsiz: 0, qatorIds: [7] },
+    ]);
+    expect(jurnalQisqalari([], [])).toEqual([]);
   });
 });

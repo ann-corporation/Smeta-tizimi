@@ -53,9 +53,10 @@ function Qator({ nom, children, yoq }: { nom: string; children?: React.ReactNode
   );
 }
 
-export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number; kompaniyaNom: string | null }) {
+/** `obyekt` berilsa (obyekt ichidan ochilganda) jurnal shu obyektda ochiladi va obyekt qayta so'ralmaydi. */
+export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId: number; kompaniyaNom: string | null; obyekt?: number }) {
   const [obyektlar, setObyektlar] = useState<Array<{ id: number; nom: string }>>([]);
-  const [obyektId, setObyektId] = useState<number | null>(null);
+  const [obyektId, setObyektId] = useState<number | null>(obyekt ?? null);
   const [globalId] = useGlobalObyektId();
   const bugun = bugunToshkent();
   const yozadi = useRuxsat('fakt.write');
@@ -76,6 +77,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
 
   useEffect(() => { let b = false; void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => { if (!b && r.ok && Array.isArray(r.qatorlar)) setObyektlar(r.qatorlar.map((o) => ({ id: o.id, nom: o.nom }))); }); return () => { b = true; }; }, [kompaniyaId]);
   useEffect(() => { if (obyektId == null && globalId != null && obyektlar.some((o) => o.id === globalId)) setObyektId(globalId); }, [globalId, obyektlar, obyektId]);
+  useEffect(() => { if (obyekt != null) setObyektId(obyekt); }, [obyekt]);
   useEffect(() => { setRazdelId(null); }, [kompaniyaId, obyektId]);
   useEffect(() => {
     if (obyektId == null) return; let b = false;
@@ -174,9 +176,9 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
     <Bolim sarlavha={t('Jurnallar')}>
       <p className="mb-2 text-xs text-text-dim">{t('Kun tizimdagi ma’lumotdan o‘zi to‘ladi. Siz faqat tizim bilmaydigan narsani qo‘shasiz va kunni tasdiqlaysiz.')}</p>
       <div className="grid gap-2 md:grid-cols-4">
-        <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}
+        {obyekt == null && <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}
           <select className={kattaInp} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('— obyektni tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
+            <option value="">{t('— obyektni tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>}
         {razdellar.length > 0 && (
           <label className="text-xs text-text-dim">{t('Razdel')}
             <select className={kattaInp} value={razdelId ?? ''} onChange={(e) => setRazdelId(e.target.value ? Number(e.target.value) : null)}>
