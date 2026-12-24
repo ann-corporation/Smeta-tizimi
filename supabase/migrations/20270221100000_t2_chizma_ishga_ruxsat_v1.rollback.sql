@@ -5,6 +5,57 @@ drop trigger if exists t2_chizma_ruxsat_yetkaz_trg on public.t2_tomon_taqdim;
 update public.t2_tomon_taqdim q set holat = 'qaytarilgan', versiya = q.versiya + 1, yangilandi = now()
   from public.t2_chizma_revizya r
  where q.manba_jadval = 't2_chizma_revizya' and q.manba_id = r.id and r.buyurtmachi_aloqa_id = q.aloqa_id and q.holat in ('yuborilgan', 'ko_rilmoqda');
+create or replace function public.t2_chizma_chiqar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_revizya_id bigint, p_aloqa_idlar bigint[], p_izoh text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare r public.t2_chizma_revizya; t public.t2_chizma_toplam; d public.t2_document_registry; a public.t2_tomon_aloqa;
+  v_idlar bigint[]; v_id bigint; v_qarshi bigint; v_qabul bigint[] := '{}'; v_tq bigint; v_nom text; v_snap jsonb; v_xesh text;
+begin
+  perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'korish');
+  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'design.issue');
+  select r2.* into r from public.t2_chizma_revizya r2 where r2.id = p_revizya_id for update;
+  if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Revizya topilmadi'); end if;
+  select * into t from public.t2_chizma_toplam where id = r.toplam_id and kompaniya_id = p_kompaniya_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Revizya topilmadi'); end if;
+  if r.holat <> 'qoralama' then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Bu revizya allaqachon chiqarilgan yoki bekor qilingan'); end if;
+  if r.revizya >= 1 and length(btrim(coalesce(r.ozgarish_izohi, ''))) = 0 then
+    return jsonb_build_object('ok', false, 'code', 'IZOH_KERAK', 'error', 'Nima o''zgarganini yozing - izohsiz yangi revizya chiqarilmaydi');
+  end if;
+  if exists (select 1 from public.t2_chizma_revizya x where x.toplam_id = t.id and x.holat = 'ruxsat' and x.revizya > r.revizya) then
+    return jsonb_build_object('ok', false, 'code', 'ESKIRGAN', 'error', 'Bundan yuqori revizya allaqachon chiqarilgan');
+  end if;
+  select * into d from public.t2_document_registry where id = r.document_id and kompaniya_id = p_kompaniya_id;
+  if not found or d.canonical_storage_status is distinct from 'stored' then
+    return jsonb_build_object('ok', false, 'code', 'FAYL_KERAK', 'error', 'Chiqarishdan oldin chizma faylini (PDF/DWG) yuklang');
+  end if;
+  v_idlar := case when p_aloqa_idlar is null or cardinality(p_aloqa_idlar) = 0 then array[t.aloqa_id] else p_aloqa_idlar end;
+  if cardinality(v_idlar) > 10 then return jsonb_build_object('ok', false, 'code', 'KOP', 'error', 'Ko''pi bilan 10 ta qabul qiluvchi'); end if;
+  v_nom := 'Chizma ' || t.marka || '-' || t.varaq || ' (' || t.bosqich || '), rev. ' || r.revizya;
+  v_snap := jsonb_build_object('tur', 'chizma', 'toplam_id', t.id, 'revizya_id', r.id, 'bosqich', t.bosqich, 'marka', t.marka, 'varaq', t.varaq, 'nom', t.nom,
+    'revizya', r.revizya, 'ozgarish_izohi', r.ozgarish_izohi, 'taasir_izoh', r.taasir_izoh, 'document_id', d.id, 'fayl', d.original_filename, 'sha256', d.sha256);
+  v_xesh := coalesce(d.sha256, md5(v_snap::text));
+  foreach v_id in array v_idlar loop
+    select * into a from public.t2_tomon_aloqa where id = v_id;
+    if not found or (a.taklif_kompaniya_id <> p_kompaniya_id and a.qabul_kompaniya_id is distinct from p_kompaniya_id) or a.holat <> 'faol' then
+      return jsonb_build_object('ok', false, 'code', 'ALOQA', 'error', 'Aloqa topilmadi yoki faol emas: ' || v_id);
+    end if;
+  end loop;
+  update public.t2_chizma_revizya set holat = 'ruxsat', chiqardi_actor_id = p_actor_id, ruxsat_vaqti = now(), versiya = versiya + 1, yangilandi = now() where id = r.id;
+  foreach v_id in array v_idlar loop
+    select * into a from public.t2_tomon_aloqa where id = v_id;
+    v_qarshi := public._t2_tomon_qarshi(a, p_kompaniya_id);
+    insert into public.t2_tomon_taqdim (aloqa_id, taqdim_etuvchi_kompaniya_id, qabul_qiluvchi_kompaniya_id, resurs, manba_jadval, manba_id, obyekt_id, nom,
+                                        snapshot, snapshot_xesh, taqdim_actor_id, taqdim_izoh)
+    values (a.id, p_kompaniya_id, v_qarshi, 'chizma', 't2_chizma_revizya', r.id, t.obyekt_id, v_nom, v_snap, v_xesh, p_actor_id, nullif(btrim(coalesce(p_izoh, '')), ''))
+    on conflict do nothing returning id into v_tq;
+    v_qabul := v_qabul || v_qarshi;
+  end loop;
+  perform public._t2_chizma_xabar(p_kompaniya_id, 'chizma.chiqdi', r.id, t.obyekt_id, t.aloqa_id, p_actor_id, v_qabul,
+    array['boss', 'admin', 'rahbar', 'director', 'pto', 'prorab', 'inspektor'],
+    jsonb_build_object('revizya_id', r.id, 'toplam_id', t.id, 'marka', t.marka, 'varaq', t.varaq, 'revizya', r.revizya));
+  perform public.t2_audit_yoz(p_kompaniya_id, 'chizma_chiqdi', 'chizma', null, format('toplam=%s revizya=%s taqdim_aloqa=%s', t.id, r.revizya, v_idlar), 'actor:' || p_actor_id, null);
+  return jsonb_build_object('ok', true, 'id', r.id, 'revizya', r.revizya, 'holat', 'ruxsat', 'qabul_soni', cardinality(v_qabul));
+end $$;
+
 create or replace function public.t2_chizma_royxat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v jsonb;
@@ -154,5 +205,7 @@ drop function if exists public.t2_chizma_buyurtmachi_v1(bigint,bigint,bigint);
 drop function if exists public._t2_tomon_chizma_ruxsat_sorov_v1(bigint,bigint,bigint,bigint);
 drop function if exists public._t2_tomon_chizma_ruxsat_yetkaz();
 drop function if exists public._t2_chizma_revizya_kor(bigint,bigint);
+drop function if exists public.t2_chizma_togridan_chiqar_v1(bigint,bigint,bigint,bigint[],text);
+drop function if exists public._t2_tomon_chizma_chiqar_v1(bigint,bigint,bigint,bigint[],text);
 alter table public.t2_chizma_revizya drop column if exists kutilgan_aloqalar;
 alter table public.t2_chizma_revizya drop column if exists buyurtmachi_aloqa_id;

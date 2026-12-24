@@ -3140,7 +3140,7 @@
 "Buyurtmachiga kunlik hisobot":"Daily report to the client",
 "Buyurtmachiga qanchasini topshirdim?":"How much is submitted to the client?",
 "Buyurtmachiga qaytarilgani: {s} ({n} ta yozuv). Shartnoma bo‘yicha to‘langan summadan ayirilgan.":"Returned to the customer: {s} ({n} entries). Already deducted from the amount paid under the contract.",
-"Buyurtmachiga yuborildi — ishga ruxsat berilgach pudratchiga yetadi":"Sent to the customer — reaches the contractor once approved",
+"Buyurtmachiga yuborildi — ruxsatdan keyin pudratchiga yetadi":"Sent to the customer — reaches the contractor once approved",
 "Buyurtmachiga yuborish":"Send to customer",
 "Buyurtmada obyekt ko‘rsatilmagan: skladga kirim yozib bo‘lmadi.":"The order has no site: stock receipt could not be recorded.",
 "Buyurtmada yetkazish narxi bor.":"The order has a delivery price.",

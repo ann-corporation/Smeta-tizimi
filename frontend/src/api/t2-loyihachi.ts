@@ -114,7 +114,10 @@ export const revizyaTahrir = (k: number, p: { revizyaId: number; documentId?: nu
 export const taklifYoz = (k: number, p: { revizyaId: number; tur: Taklif['tur']; nom: string; birlik?: string; hajm?: number | null; izoh?: string }) =>
   loyihaYoz<{ id: number }>('taklif_yoz', k, { revizya_id: p.revizyaId, tur: p.tur, nom: p.nom, birlik: p.birlik || null, hajm: p.hajm ?? null, izoh: p.izoh || null });
 export const revizyaChiqar = (k: number, revizyaId: number, aloqaIdlar: number[], izoh?: string) =>
-  loyihaYoz<{ id: number; revizya: number; qabul_soni: number }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null });
+  loyihaYoz<{ id: number; revizya: number; qabul_soni: number; buyurtmachida?: boolean }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null });
+/** Buyurtmachi bor bo'lsa ham ongli ravishda tasdiqsiz chiqarish (sahifadagi tugma o'chiq). Server auditga yozadi. */
+export const revizyaChiqarTogridan = (k: number, revizyaId: number, aloqaIdlar: number[], izoh?: string) =>
+  loyihaYoz<{ id: number; revizya: number; qabul_soni: number }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null, togridan: true });
 export const revizyaBekor = (k: number, revizyaId: number, sabab: string) => loyihaYoz('bekor', k, { revizya_id: revizyaId, sabab });
 export const chizmaQarori = (k: number, taqdimId: number, qaror: 'korilmoqda' | 'qabul' | 'rad' | 'tuzatish', izoh?: string) => loyihaYoz('qaror', k, { taqdim_id: taqdimId, qaror, izoh: izoh || null });
 export const chizmaBoglash = (k: number, p: { toplamId: number; revizya: number; obyektId: number; qatorId?: number | null; aosrId?: number | null; harakat: 'qosh' | 'ochir' }) =>

@@ -37,7 +37,99 @@ begin
      where x.komp is not null), '[]'::jsonb));
 end $$;
 
--- 2. Buyurtmachi orqali chiqarish. p_buyurtmachi_aloqa_id bo'sh bo'lsa - avvalgi (to'g'ridan-to'g'ri) yo'l.
+-- 2. Chiqarish yadrosi: 20261214200000 dagi t2_chizma_chiqar_v1 ning aynan o'zi (faqat nomi boshqa). Holat, izoh, fayl, eskirganlik
+--    tekshiruvlari va taqdim shu yerda. Ichki yordamchi: shlyuz chaqirmaydi.
+create or replace function public._t2_tomon_chizma_chiqar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_revizya_id bigint, p_aloqa_idlar bigint[], p_izoh text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare r public.t2_chizma_revizya; t public.t2_chizma_toplam; d public.t2_document_registry; a public.t2_tomon_aloqa;
+  v_idlar bigint[]; v_id bigint; v_qarshi bigint; v_qabul bigint[] := '{}'; v_tq bigint; v_nom text; v_snap jsonb; v_xesh text;
+begin
+  perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'korish');
+  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'design.issue');
+  select r2.* into r from public.t2_chizma_revizya r2 where r2.id = p_revizya_id for update;
+  if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Revizya topilmadi'); end if;
+  select * into t from public.t2_chizma_toplam where id = r.toplam_id and kompaniya_id = p_kompaniya_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Revizya topilmadi'); end if;
+  if r.holat <> 'qoralama' then return jsonb_build_object('ok', false, 'code', 'HOLAT', 'error', 'Bu revizya allaqachon chiqarilgan yoki bekor qilingan'); end if;
+  if r.revizya >= 1 and length(btrim(coalesce(r.ozgarish_izohi, ''))) = 0 then
+    return jsonb_build_object('ok', false, 'code', 'IZOH_KERAK', 'error', 'Nima o''zgarganini yozing - izohsiz yangi revizya chiqarilmaydi');
+  end if;
+  if exists (select 1 from public.t2_chizma_revizya x where x.toplam_id = t.id and x.holat = 'ruxsat' and x.revizya > r.revizya) then
+    return jsonb_build_object('ok', false, 'code', 'ESKIRGAN', 'error', 'Bundan yuqori revizya allaqachon chiqarilgan');
+  end if;
+  select * into d from public.t2_document_registry where id = r.document_id and kompaniya_id = p_kompaniya_id;
+  if not found or d.canonical_storage_status is distinct from 'stored' then
+    return jsonb_build_object('ok', false, 'code', 'FAYL_KERAK', 'error', 'Chiqarishdan oldin chizma faylini (PDF/DWG) yuklang');
+  end if;
+  v_idlar := case when p_aloqa_idlar is null or cardinality(p_aloqa_idlar) = 0 then array[t.aloqa_id] else p_aloqa_idlar end;
+  if cardinality(v_idlar) > 10 then return jsonb_build_object('ok', false, 'code', 'KOP', 'error', 'Ko''pi bilan 10 ta qabul qiluvchi'); end if;
+  v_nom := 'Chizma ' || t.marka || '-' || t.varaq || ' (' || t.bosqich || '), rev. ' || r.revizya;
+  v_snap := jsonb_build_object('tur', 'chizma', 'toplam_id', t.id, 'revizya_id', r.id, 'bosqich', t.bosqich, 'marka', t.marka, 'varaq', t.varaq, 'nom', t.nom,
+    'revizya', r.revizya, 'ozgarish_izohi', r.ozgarish_izohi, 'taasir_izoh', r.taasir_izoh, 'document_id', d.id, 'fayl', d.original_filename, 'sha256', d.sha256);
+  v_xesh := coalesce(d.sha256, md5(v_snap::text));
+  foreach v_id in array v_idlar loop
+    select * into a from public.t2_tomon_aloqa where id = v_id;
+    if not found or (a.taklif_kompaniya_id <> p_kompaniya_id and a.qabul_kompaniya_id is distinct from p_kompaniya_id) or a.holat <> 'faol' then
+      return jsonb_build_object('ok', false, 'code', 'ALOQA', 'error', 'Aloqa topilmadi yoki faol emas: ' || v_id);
+    end if;
+  end loop;
+  update public.t2_chizma_revizya set holat = 'ruxsat', chiqardi_actor_id = p_actor_id, ruxsat_vaqti = now(), versiya = versiya + 1, yangilandi = now() where id = r.id;
+  foreach v_id in array v_idlar loop
+    select * into a from public.t2_tomon_aloqa where id = v_id;
+    v_qarshi := public._t2_tomon_qarshi(a, p_kompaniya_id);
+    insert into public.t2_tomon_taqdim (aloqa_id, taqdim_etuvchi_kompaniya_id, qabul_qiluvchi_kompaniya_id, resurs, manba_jadval, manba_id, obyekt_id, nom,
+                                        snapshot, snapshot_xesh, taqdim_actor_id, taqdim_izoh)
+    values (a.id, p_kompaniya_id, v_qarshi, 'chizma', 't2_chizma_revizya', r.id, t.obyekt_id, v_nom, v_snap, v_xesh, p_actor_id, nullif(btrim(coalesce(p_izoh, '')), ''))
+    on conflict do nothing returning id into v_tq;
+    v_qabul := v_qabul || v_qarshi;
+  end loop;
+  perform public._t2_chizma_xabar(p_kompaniya_id, 'chizma.chiqdi', r.id, t.obyekt_id, t.aloqa_id, p_actor_id, v_qabul,
+    array['boss', 'admin', 'rahbar', 'director', 'pto', 'prorab', 'inspektor'],
+    jsonb_build_object('revizya_id', r.id, 'toplam_id', t.id, 'marka', t.marka, 'varaq', t.varaq, 'revizya', r.revizya));
+  perform public.t2_audit_yoz(p_kompaniya_id, 'chizma_chiqdi', 'chizma', null, format('toplam=%s revizya=%s taqdim_aloqa=%s', t.id, r.revizya, v_idlar), 'actor:' || p_actor_id, null);
+  return jsonb_build_object('ok', true, 'id', r.id, 'revizya', r.revizya, 'holat', 'ruxsat', 'qabul_soni', cardinality(v_qabul));
+end $$;
+
+-- 2a. Server sukuti: qaysi mijoz chaqirmasin (sayt, Windows, Android, yordamchi), obyektga aloqasi bor buyurtmachi bo'lsa va
+--     undan boshqa qabul qiluvchi (pudratchi) tanlangan bo'lsa - avval buyurtmachiga. Aks holda avvalgi yo'l.
+create or replace function public.t2_chizma_chiqar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_revizya_id bigint, p_aloqa_idlar bigint[], p_izoh text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_toplam bigint; v_aloqa bigint; v_idlar bigint[]; v_buyurtmachi bigint;
+begin
+  perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'korish');
+  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'design.issue');
+  select c.id, c.aloqa_id into v_toplam, v_aloqa from public.t2_chizma_revizya r join public.t2_chizma_toplam c on c.id = r.toplam_id
+   where r.id = p_revizya_id and c.kompaniya_id = p_kompaniya_id;
+  if found then
+    v_idlar := coalesce(nullif(p_aloqa_idlar, '{}'::bigint[]), array[v_aloqa]);
+    select (x ->> 'aloqa_id')::bigint into v_buyurtmachi
+      from jsonb_array_elements(public.t2_chizma_buyurtmachi_v1(p_actor_id, p_kompaniya_id, v_toplam) -> 'buyurtmachilar') x
+     where (x ->> 'bogliq')::boolean
+     order by ((x ->> 'aloqa_id')::bigint = any (v_idlar)) desc, (x ->> 'aloqa_id')::bigint limit 1;
+    if v_buyurtmachi is not null and exists (
+         select 1 from public.t2_tomon_aloqa a, public.t2_tomon_aloqa b
+          where a.id = any (v_idlar) and b.id = v_buyurtmachi
+            and public._t2_tomon_qarshi(a, p_kompaniya_id) is distinct from public._t2_tomon_qarshi(b, p_kompaniya_id)) then
+      return public.t2_chizma_buyurtmachiga_chiqar_v1(p_actor_id, p_kompaniya_id, p_revizya_id, v_idlar, p_izoh, v_buyurtmachi);
+    end if;
+  end if;
+  return public._t2_tomon_chizma_chiqar_v1(p_actor_id, p_kompaniya_id, p_revizya_id, p_aloqa_idlar, p_izoh);
+end $$;
+
+-- 2b. Ongli «to'g'ridan-to'g'ri» tanlov: faqat saytdagi «Buyurtmachi tasdig'i bilan» tugmasi O'CHIQ holati. Kim qilgani auditda.
+create or replace function public.t2_chizma_togridan_chiqar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_revizya_id bigint, p_aloqa_idlar bigint[], p_izoh text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_res jsonb;
+begin
+  v_res := public._t2_tomon_chizma_chiqar_v1(p_actor_id, p_kompaniya_id, p_revizya_id, p_aloqa_idlar, p_izoh);
+  if coalesce((v_res ->> 'ok')::boolean, false) then
+    perform public.t2_audit_yoz(p_kompaniya_id, 'chizma_togridan_chiqdi', 'chizma', null,
+      format('revizya=%s buyurtmachi_tasdigisiz=true', p_revizya_id), 'actor:' || p_actor_id, null);
+  end if;
+  return v_res;
+end $$;
+
+-- 2c. Buyurtmachi orqali chiqarish. p_buyurtmachi_aloqa_id bo'sh bo'lsa - server sukuti (2a).
 create or replace function public.t2_chizma_buyurtmachiga_chiqar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_revizya_id bigint, p_aloqa_idlar bigint[],
   p_izoh text, p_buyurtmachi_aloqa_id bigint)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
@@ -72,12 +164,13 @@ begin
   end if;
   if cardinality(v_pudratchi) > 10 then return jsonb_build_object('ok', false, 'code', 'KOP', 'error', 'Ko''pi bilan 10 ta qabul qiluvchi'); end if;
 
-  -- Barcha mavjud tekshiruvlar (holat, izoh, fayl, eskirganlik) va buyurtmachiga taqdim - v1 ning o'zida.
-  v_res := public.t2_chizma_chiqar_v1(p_actor_id, p_kompaniya_id, p_revizya_id, array[b.id], p_izoh);
+  -- Barcha mavjud tekshiruvlar (holat, izoh, fayl, eskirganlik) va buyurtmachiga taqdim - chiqarish yadrosida.
+  v_res := public._t2_tomon_chizma_chiqar_v1(p_actor_id, p_kompaniya_id, p_revizya_id, array[b.id], p_izoh);
   if coalesce((v_res ->> 'ok')::boolean, false) is not true then return v_res; end if;
   update public.t2_chizma_revizya set buyurtmachi_aloqa_id = b.id, kutilgan_aloqalar = v_pudratchi where id = r.id;
   perform public._t2_tomon_chizma_ruxsat_sorov_v1(r.id, b.id, p_kompaniya_id, p_actor_id);
-  return v_res || jsonb_build_object('ruxsat_kutilmoqda', true);
+  return v_res || jsonb_build_object('ruxsat_kutilmoqda', true, 'buyurtmachida', true,
+    'buyurtmachi_nom', (select k.nom from public.t2_kompaniya k where k.id = v_buyurtmachi));
 end $$;
 
 -- 3. Tomonlar domeni: buyurtmachi taqdimini «ruxsat so'ralgan» deb belgilaydi va eski kutilayotgan so'rovlarni qaytarib oladi.
@@ -316,7 +409,8 @@ declare f text;
 begin
   foreach f in array array[
     't2_chizma_buyurtmachi_v1(bigint,bigint,bigint)', 't2_chizma_buyurtmachiga_chiqar_v1(bigint,bigint,bigint,bigint[],text,bigint)',
-    '_t2_tomon_chizma_ruxsat_sorov_v1(bigint,bigint,bigint,bigint)', '_t2_tomon_chizma_ruxsat_yetkaz()', '_t2_chizma_revizya_kor(bigint,bigint)'
+    '_t2_tomon_chizma_ruxsat_sorov_v1(bigint,bigint,bigint,bigint)', '_t2_tomon_chizma_ruxsat_yetkaz()', '_t2_chizma_revizya_kor(bigint,bigint)',
+    '_t2_tomon_chizma_chiqar_v1(bigint,bigint,bigint,bigint[],text)', 't2_chizma_togridan_chiqar_v1(bigint,bigint,bigint,bigint[],text)', 't2_chizma_chiqar_v1(bigint,bigint,bigint,bigint[],text)'
   ] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);

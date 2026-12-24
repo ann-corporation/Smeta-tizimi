@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { t } from '../../i18n/til';
-import { chizmaBuyurtmachilariOl, revizyaBekor, revizyaChiqar, revizyaChiqarBuyurtmachiga, type Buyurtmachi, type IshgaRuxsat, type RevizyaKorinishi, type ToplamKorinishi, type BajarFn } from '../../api/t2-loyihachi';
+import { chizmaBuyurtmachilariOl, revizyaBekor, revizyaChiqar, revizyaChiqarBuyurtmachiga, revizyaChiqarTogridan, type Buyurtmachi, type IshgaRuxsat, type RevizyaKorinishi, type ToplamKorinishi, type BajarFn } from '../../api/t2-loyihachi';
 import type { Aloqa } from '../../api/t2-tomon';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
@@ -87,9 +87,11 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
   const qabulQiluvchilar = yetkaziladiganlar(tanlangan, buyurtmachilar, orqali);
   const nomzodlar = orqali ? faol.filter((a) => !buyurtmachilar.some((x) => x.aloqa_id === a.id)) : faol;
   const tayyor = bm.tur === 'yoq' || bm.tur === 'bor';
+  // Buyurtmachi bor va tugma o'chiq - ongli «to'g'ridan»: bayroqsiz chaqiruvni server o'zi buyurtmachiga buradi.
   const chiqar = () => bajar(
-    orqali ? () => revizyaChiqarBuyurtmachiga(kompaniyaId, r.id, buyurtmachi!, qabulQiluvchilar, matn) : () => revizyaChiqar(kompaniyaId, r.id, qabulQiluvchilar, matn),
-    orqali ? t('Buyurtmachiga yuborildi — ishga ruxsat berilgach pudratchiga yetadi') : t('Revizya chiqarildi — pudratchi va texnadzor xabar oladi'));
+    orqali ? () => revizyaChiqarBuyurtmachiga(kompaniyaId, r.id, buyurtmachi!, qabulQiluvchilar, matn)
+      : () => (bm.tur === 'bor' && !yoniq ? revizyaChiqarTogridan : revizyaChiqar)(kompaniyaId, r.id, qabulQiluvchilar, matn),
+    orqali ? t('Buyurtmachiga yuborildi — ruxsatdan keyin pudratchiga yetadi') : t('Revizya chiqarildi — pudratchi va texnadzor xabar oladi'));
 
   return (
     <div className="space-y-2 rounded border border-dashed border-border p-2">

@@ -35,6 +35,11 @@ export const YOZISH: Record<string, string> = {
 
 /** `chiqar` buyurtmachi tanlangan holda: revizya avval faqat buyurtmachiga boradi (ishga ruxsat), keyin pudratchiga. */
 export const CHIQAR_BUYURTMACHIGA = 't2_chizma_buyurtmachiga_chiqar_v1';
+/**
+ * `chiqar` ongli «to‘g‘ridan-to‘g‘ri» (`togridan: true`): faqat saytdagi «Buyurtmachi tasdig‘i bilan» tugmasi o‘chiq holati yuboradi.
+ * Bayroqsiz `chiqar` — server sukuti: obyekt buyurtmachisi bo‘lsa RPC o‘zi avval unga yuboradi (mijozga bog‘liq emas).
+ */
+export const CHIQAR_TOGRIDAN = 't2_chizma_togridan_chiqar_v1';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
@@ -75,6 +80,7 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       const idlar = Array.isArray(so.aloqa_idlar) ? (so.aloqa_idlar as unknown[]) : [];
       if (idlar.length > 10 || !idlar.every(sonmi)) return 'aloqa_idlar: ko‘pi bilan 10 ta musbat son';
       const yuk = { p_kompaniya_id, p_revizya_id: Number(so.revizya_id), p_aloqa_idlar: idlar.map(Number), p_izoh: matn(so.izoh, 1000) };
+      if (so.togridan === true && so.buyurtmachi_aloqa_id != null) return 'togridan va buyurtmachi_aloqa_id birga bo‘lmaydi';
       if (so.buyurtmachi_aloqa_id == null) return yuk;
       if (!sonmi(so.buyurtmachi_aloqa_id)) return 'buyurtmachi_aloqa_id noto‘g‘ri';
       return { ...yuk, p_buyurtmachi_aloqa_id: Number(so.buyurtmachi_aloqa_id) };
@@ -178,5 +184,6 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!nom) return Response.json({ ok: false, error: 'Amal ochiq emas' }, { status: 400 });
   const yuk = yozishYuki(amal, so);
   if (typeof yuk === 'string') return Response.json({ ok: false, error: yuk }, { status: 400 });
-  return rpc(ctx.env, 'p_buyurtmachi_aloqa_id' in yuk ? CHIQAR_BUYURTMACHIGA : nom, { p_actor_id: a, ...yuk });
+  const rpcNom = 'p_buyurtmachi_aloqa_id' in yuk ? CHIQAR_BUYURTMACHIGA : amal === 'chiqar' && so.togridan === true ? CHIQAR_TOGRIDAN : nom;
+  return rpc(ctx.env, rpcNom, { p_actor_id: a, ...yuk });
 };

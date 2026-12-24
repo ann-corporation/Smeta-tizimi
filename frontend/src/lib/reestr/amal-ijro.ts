@@ -292,7 +292,9 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
         }
       }
       const r = await revizyaChiqar(ctx.kompaniyaId, Number(p.revizya), [Number(p.aloqa)]);
-      return r.ok ? { ok: true, xabar: 'Chizma revizyasi chiqarildi.', havola: '/admin/chizmalar' } : { ok: false, xabar: r.error ?? 'Amal bajarilmadi.' };
+      // Server o'zi buyurtmachiga burgan bo'lishi mumkin - «chiqarildi» demaymiz.
+      return r.ok ? { ok: true, xabar: r.natija?.buyurtmachida ? 'Chizma buyurtmachiga tasdiqqa yuborildi. Ishga ruxsat berilgach pudratchiga yetadi.' : 'Chizma revizyasi chiqarildi.', havola: '/admin/chizmalar' }
+        : { ok: false, xabar: r.error ?? 'Amal bajarilmadi.' };
     },
   },
   /* 18) Xarajat kiritish — ikki tasdiq; summa hisob-yadro bilan yaxlitlanadi, NDS siz */

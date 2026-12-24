@@ -3140,7 +3140,7 @@
 "Buyurtmachiga kunlik hisobot":"Ежедневный отчёт заказчику",
 "Buyurtmachiga qanchasini topshirdim?":"Сколько сдано заказчику?",
 "Buyurtmachiga qaytarilgani: {s} ({n} ta yozuv). Shartnoma bo‘yicha to‘langan summadan ayirilgan.":"Возвращено заказчику: {s} (записей — {n}). Из оплаченного по договору вычтено.",
-"Buyurtmachiga yuborildi — ishga ruxsat berilgach pudratchiga yetadi":"Отправлено заказчику — после разрешения дойдёт до подрядчика",
+"Buyurtmachiga yuborildi — ruxsatdan keyin pudratchiga yetadi":"Отправлено заказчику — после разрешения дойдёт до подрядчика",
 "Buyurtmachiga yuborish":"Отправить заказчику",
 "Buyurtmada obyekt ko‘rsatilmagan: skladga kirim yozib bo‘lmadi.":"В заказе не указан объект: приход на склад не записан.",
 "Buyurtmada yetkazish narxi bor.":"В заказе есть цена доставки.",

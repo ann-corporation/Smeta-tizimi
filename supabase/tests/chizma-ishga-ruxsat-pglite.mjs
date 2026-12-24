@@ -53,7 +53,8 @@ const T1 = '20261106200000_t2_tomon_aloqa_v1.sql';
 for (const s of iboralar(T1)) if (/^create (unique )?index/i.test(s) || /^insert into public\.t2_tomon_resurs/i.test(s)) await db.exec(s);
 for (const [nom, k] of [['t2_permission_catalog_v2', 0], ['t2_role_permissions_v2', 1], ['t2_platforma_superadmin', 1], ['t2_azolik_permissions_v2', 1], ['t2_permission_allowed_v2', 3], ['t2_require_permission_v2', 3],
   ['t2_actor_kompaniya_azo_tekshir', 2], ['_t2_obyekt_doira_ok', 3], ['_t2_tomon_rol_ok', 2], ['_t2_tomon_azo', 3], ['_t2_tomon_hodisa_yoz', 7], ['_t2_tomon_qarshi', 2], ['t2_outbox_yoz', 11], ['_t2_tomon_hodisa_outbox', 0],
-  ['_t2_tomon_hodisa_ozgarmas', 0], ['_t2_tomon_f2_xesh', 1], ['t2_tomon_taqdim_yarat_v1', 7], ['t2_tomon_taqdimlar_v1', 6], ['t2_tomon_taqdim_tafsilot_v1', 3]]) await f(nom, k);
+  ['_t2_tomon_hodisa_ozgarmas', 0], ['_t2_tomon_f2_xesh', 1], ['t2_tomon_taqdim_yarat_v1', 7], ['t2_tomon_taqdimlar_v1', 6], ['t2_tomon_taqdim_tafsilot_v1', 3],
+  ['t2_outbox_ishlov_v1', 2]]) await f(nom, k);
 for (const s of iboralar('20261218300000_t2_nazorat_uch_tur_v1.sql')) if (!/^(begin|commit)/i.test(s)) { try { await db.exec(s); } catch (e) { throw new Error('nazorat: ' + e.message + '\n' + s.slice(0, 200)); } }
 await db.exec(`
   create trigger t2_tomon_hodisa_ozgarmas before update or delete on public.t2_tomon_hodisa for each row execute function public._t2_tomon_hodisa_ozgarmas();
@@ -78,7 +79,7 @@ await db.exec(`
   insert into t2_foydalanuvchi(id, login, ism) values (11,'l','Loyihachi Sinov'),(21,'b','Buyurtmachi Sinov'),(31,'p','Pudratchi Sinov'),(91,'x','Begona');
   insert into t2_kompaniya(id, nom) values (1,'Sinov Loyiha'),(2,'Sinov Buyurtmachi'),(3,'Sinov Qurilish'),(4,'Boshqa Buyurtmachi'),(9,'Begona MChJ');
   insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol) values (11,1,'loyihachi'),(21,2,'buyurtmachi'),(31,3,'pto'),(91,9,'boss');
-  insert into t2_obyekt(id, nom, kompaniya_id) values (500,'Sinov obyekti',3);
+  insert into t2_obyekt(id, nom, kompaniya_id) values (500,'Sinov obyekti',3), (501,'Buyurtmachisiz obyekt',3);
 `);
 const aloqa = async (kim, rol, qabulRol) => Number(await V(`insert into t2_tomon_aloqa(taklif_kompaniya_id, qabul_kompaniya_id, taklif_rol, qabul_rol, holat, taklif_actor_id)
   values (1, $1, $2, $3, 'faol', 11) returning id`, [kim, rol, qabulRol]));
@@ -87,7 +88,7 @@ const AB = await aloqa(2, 'loyihachi', 'buyurtmachi');
 const AY = await aloqa(4, 'loyihachi', 'zakazchik');
 // pudratchi obyektni loyihachiga ochgan va buyurtmachiga ko'rinish bergan
 await db.exec(`
-  insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, berdi_actor_id) values (${AP},3,1,'obyekt_holat','{korish}',500,31);
+  insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, berdi_actor_id) values (${AP},3,1,'obyekt_holat','{korish}',500,31), (${AP},3,1,'obyekt_holat','{korish}',501,31);
   insert into t2_tomon_aloqa(taklif_kompaniya_id, qabul_kompaniya_id, taklif_rol, qabul_rol, holat, taklif_actor_id) values (3,2,'pudratchi','buyurtmachi','faol',31);
   insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, berdi_actor_id)
     select id,3,2,'obyekt_holat','{korish}',500,31 from t2_tomon_aloqa where taklif_kompaniya_id = 3 and qabul_kompaniya_id = 2;
@@ -130,6 +131,18 @@ const pudratchiKormaydi = async (rev, m) => {
 await db.query(`insert into t2_chizma_taklif(revizya_id, tur, nom, yozdi_actor_id) values ($1, 'qoshimcha', 'Sinov ishi', 11)`, [r0.id]);
 await pudratchiKormaydi(r0, "tasdiqdan oldin: ro'yxat, fayl, takliflar, tafsilot, bog'lash, o'lchov - yopiq");
 ok((await call('t2_loyihachi_bugun_v1', 31, 3)).kelgan_yangi === 0 && (await call('t2_loyihachi_bugun_v1', 31, 3)).taklif_yangi_menga === 0, '«Bugun» sanog‘i ham bo‘sh');
+
+// Xabar: faqat 'buyurtmachi' rolidagi a'zo ham qo'ng'iroq oladi (roli f2.read beradi, tomon.taqdim mavzusi shuni so'raydi; mavzu jadvali prod migratsiyasidan).
+for (const s of iboralar('20261217700000_t2_tomon_uzilish_tuzatish_v1.sql')) if (/^insert into public\.t2_outbox_mavzu_ruxsat/i.test(s)) await db.exec(s);
+const xabarlar = async (uid) => {
+  await db.exec(`update t2_outbox set yaratildi = now() - interval '2 minutes'`);
+  await call('t2_outbox_ishlov_v1', 'bildirishnoma', 500);
+  return q('select mavzu, parametrlar from t2_bildirishnoma where foydalanuvchi_id = $1 order by id', [uid]);
+};
+const x21 = await xabarlar(21);
+ok(x21.length === 1 && x21[0].mavzu === 'tomon.taqdim' && Number(x21[0].parametrlar.taqdim_id) === await taqdimId(r0.id, AB),
+  'buyurtmachi rolidagi a’zoga ruxsat so‘rovi haqida bitta xabar');
+ok((await xabarlar(31)).length === 0, 'tasdiqdan oldin pudratchiga xabar yo‘q');
 
 // ───── 2. Tuzatishga qaytarish: pudratchiga yetmaydi ─────
 const tb0 = await taqdimId(r0.id, AB);
@@ -183,12 +196,39 @@ await call('t2_chizma_bekor_v1', 11, 1, r4.id, 'xato fayl');
 ok((await call('t2_tomon_qaror_v1', 21, 2, tb4, 'qabul', null)).code === 'HOLAT' && (await fayl(31, r4.doc)).ok === false, 'bekor qilingan revizya yetib bormaydi');
 
 // ───── 5. Buyurtmachisiz yo'l o'zgarmagan ─────
-const t2 = (await call('t2_chizma_toplam_saqla_v1', 11, 1, AP, 500, 'RD', 'AR', '2', null, randomUUID())).id;
+const t2 = (await call('t2_chizma_toplam_saqla_v1', 11, 1, AP, 501, 'RD', 'AR', '2', null, randomUUID())).id;
 const d0 = await revizya(null, t2);
 const cd = await call('t2_chizma_buyurtmachiga_chiqar_v1', 11, 1, d0.id, [AP], null, null);
 ok(cd.ok === true && cd.ruxsat_kutilmoqda === undefined && (await fayl(31, d0.doc)).ok === true, 'tasdiqsiz yo‘l: pudratchi darhol oladi');
 const dp = (await royxat(31, 3)).find((t) => t.id === Number(t2)).revizyalar[0];
 ok(dp.ishga_ruxsat === null && dp.ruxsat_kerak === false && (await royxat(11, 1)).find((t) => t.id === Number(t2)).revizyalar[0].zanjir === null, 'ruxsat belgisi va zanjir yo‘q');
 ok((await call('t2_chizma_qaror_v1', 31, 3, dp.taqdim_id, 'qabul', null)).ok === true, 'pudratchi qabuli avvalgidek');
+
+const d1 = await revizya('2-tahrir', t2);
+const cd1 = await call('t2_chizma_chiqar_v1', 11, 1, d1.id, [AP], null);
+ok(cd1.ok === true && cd1.buyurtmachida === undefined && (await fayl(31, d1.doc)).ok === true, 'server sukuti: buyurtmachisiz obyektda pudratchi darhol oladi');
+
+// ───── 6. Server sukuti: qaysi mijoz chaqirmasin, buyurtmachi bo'lsa avval unga ─────
+const r5 = await revizya('5-tahrir');
+const c5 = await call('t2_chizma_chiqar_v1', 11, 1, r5.id, [], null);
+ok(c5.ok === true && c5.buyurtmachida === true && c5.ruxsat_kutilmoqda === true && c5.buyurtmachi_nom === 'Sinov Buyurtmachi',
+  'to‘g‘ridan RPC (eski mijoz): javobda buyurtmachida va uning nomi');
+await pudratchiKormaydi(r5, 'to‘g‘ridan RPC: tasdiqqacha pudratchi o‘qiy olmaydi');
+ok((await call('t2_tomon_qaror_v1', 21, 2, await taqdimId(r5.id, AB), 'qabul', null)).ok === true && (await fayl(31, r5.doc)).ok === true,
+  'ruxsatdan keyin pudratchiga yetdi');
+ok((await call('t2_chizma_chiqar_v1', 11, 1, r5.id, [AP], null)).code === 'HOLAT', 'chiqarilgan revizya qayta chiqmaydi');
+
+const r6 = await revizya('6-tahrir');
+const c6 = await call('t2_chizma_togridan_chiqar_v1', 11, 1, r6.id, [AP], null);
+ok(c6.ok === true && c6.buyurtmachida === undefined && (await fayl(31, r6.doc)).ok === true, 'ongli to‘g‘ridan tanlov: avvalgidek pudratchiga');
+const au = await q(`select kim, tafsilot from t2_audit_log where amal_turi = 'chizma_togridan_chiqdi'`);
+ok(au.length === 1 && au[0].kim === 'actor:11' && au[0].tafsilot.includes(`revizya=${r6.id} `), 'to‘g‘ridan tanlov auditda (kim)');
+const r7 = await revizya('7-tahrir');
+await assert.rejects(call('t2_chizma_togridan_chiqar_v1', 31, 1, r7.id, [AP], null), (e) => e.code === '42501');
+await assert.rejects(call('t2_chizma_chiqar_v1', 91, 1, r7.id, [AP], null), (e) => e.code === '42501');
+ok(true, 'begona na sukut, na to‘g‘ridan yo‘ldan chiqara oladi');
+const c7 = await call('t2_chizma_chiqar_v1', 11, 1, r7.id, [AB], null);
+ok(c7.ok === true && c7.buyurtmachida === undefined && (await fayl(21, r7.doc)).ok === true && (await fayl(31, r7.doc)).ok === false,
+  'faqat buyurtmachining o‘ziga: oddiy taqdim, pudratchiga bormaydi');
 
 console.log(`chizma-ishga-ruxsat-pglite: ${n} tekshiruv OK`);

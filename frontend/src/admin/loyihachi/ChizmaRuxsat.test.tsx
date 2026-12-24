@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ToplamKorinishi, RevizyaKorinishi } from '../../api/t2-loyihachi';
 
-const m = vi.hoisted(() => ({ bm: vi.fn(), chiqar: vi.fn(async () => ({ ok: true, natija: {} })), orqali: vi.fn(async () => ({ ok: true, natija: {} })) }));
-vi.mock('../../api/t2-loyihachi', () => ({ chizmaBuyurtmachilariOl: m.bm, revizyaChiqar: m.chiqar, revizyaChiqarBuyurtmachiga: m.orqali, revizyaBekor: vi.fn() }));
+const m = vi.hoisted(() => ({ bm: vi.fn(), chiqar: vi.fn(async () => ({ ok: true, natija: {} })), orqali: vi.fn(async () => ({ ok: true, natija: {} })), togridan: vi.fn(async () => ({ ok: true, natija: {} })) }));
+vi.mock('../../api/t2-loyihachi', () => ({ chizmaBuyurtmachilariOl: m.bm, revizyaChiqar: m.chiqar, revizyaChiqarBuyurtmachiga: m.orqali, revizyaChiqarTogridan: m.togridan, revizyaBekor: vi.fn() }));
 
 import { ChiqarishPaneli, ChizmaTaqdimKorinish, ZanjirIzoh } from './ChizmaRuxsat';
 
@@ -22,6 +22,15 @@ describe('ChiqarishPaneli', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buyurtmachiga yuborish' }));
     expect(m.orqali).toHaveBeenCalledWith(1, 2, 3, [4], '');
     expect(m.chiqar).not.toHaveBeenCalled();
+  });
+  it('kalit o‘chirilsa — ongli «to‘g‘ridan» chaqiruv (server sukuti emas)', async () => {
+    m.bm.mockResolvedValue({ ok: true, natija: { buyurtmachilar: [{ aloqa_id: 3, nom: 'Buyurtmachi AJ', bogliq: true }] } });
+    panel();
+    fireEvent.click(await screen.findByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: 'Ishga chiqarish' }));
+    expect(m.togridan).toHaveBeenCalledWith(1, 2, [4], '');
+    expect(m.chiqar).not.toHaveBeenCalled();
+    expect(m.orqali).not.toHaveBeenCalled();
   });
   it('buyurtmachi yo‘q yoki server bilmaydi — avvalgidek, kalitsiz', async () => {
     m.bm.mockResolvedValue({ ok: false, error: 'yo‘q', code: 'FUNKSIYA_YOQ' });

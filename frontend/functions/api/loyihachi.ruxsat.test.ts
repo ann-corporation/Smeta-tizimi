@@ -21,7 +21,10 @@ describe('loyihachi shlyuzi: buyurtmachi orqali chiqarish', () => {
     vi.spyOn(permission, 'cachedAuthority').mockReturnValue({ foydalanuvchi_id: 1 } as never);
     await chaqir({ amal: 'chiqar', kompaniya_id: 1, revizya_id: 4, aloqa_idlar: [7], buyurtmachi_aloqa_id: 3 });
     await chaqir({ amal: 'chiqar', kompaniya_id: 1, revizya_id: 4, aloqa_idlar: [7] });
-    expect(manzillar.map((u) => u.split('/rpc/')[1])).toEqual(['t2_chizma_buyurtmachiga_chiqar_v1', 't2_chizma_chiqar_v1']);
+    await chaqir({ amal: 'chiqar', kompaniya_id: 1, revizya_id: 4, aloqa_idlar: [7], togridan: true });
+    await chaqir({ amal: 'chiqar', kompaniya_id: 1, revizya_id: 4, aloqa_idlar: [7], togridan: 'true' });
+    expect(manzillar.map((u) => u.split('/rpc/')[1])).toEqual(['t2_chizma_buyurtmachiga_chiqar_v1', 't2_chizma_chiqar_v1', 't2_chizma_togridan_chiqar_v1', 't2_chizma_chiqar_v1']);
+    expect(yozishYuki('chiqar', { kompaniya_id: 1, revizya_id: 4, togridan: true, buyurtmachi_aloqa_id: 3 })).toBe('togridan va buyurtmachi_aloqa_id birga bo‘lmaydi');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
