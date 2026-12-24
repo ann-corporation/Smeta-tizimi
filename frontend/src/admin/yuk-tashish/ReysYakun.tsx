@@ -9,18 +9,20 @@ import { t, tilLocale } from '../../i18n/til';
 import { YT_XATO, ytXarajatYoz, ytYakun } from '../../api/t2-yuk-tashish';
 import type { ReysYakunMalumot, YakunDalil, YakunPul } from '../../lib/yuk-tashish/yakun';
 import { YukPul } from '../yuk-birjasi/yuk-ui';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 const vaqt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(tilLocale(), { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null);
 
 function Fotolar({ dalillar, tur, nom }: { dalillar: YakunDalil[]; tur: YakunDalil['tur']; nom: string }) {
   const r = dalillar.filter((d) => d.tur === tur);
   if (r.length === 0) return <span className="text-[12px] text-text-mute">{t('foto yo‘q')}</span>;
+  const royxat = r.map((d, i) => ({ url: '/api/yuk-dalil?dalil=' + d.id, nom: `${nom} ${i + 1}` }));
   return (
     <div className="flex flex-wrap gap-2">
       {r.map((d, i) => (
-        <a key={d.id} href={'/api/yuk-dalil?dalil=' + d.id} target="_blank" rel="noreferrer">
+        <KorishHavola key={d.id} url={royxat[i].url} royxat={royxat} target="_blank" rel="noreferrer">
           <img src={'/api/yuk-dalil?dalil=' + d.id} alt={`${nom} ${i + 1}`} loading="lazy" className="h-20 w-20 rounded-lg border border-border object-cover" />
-        </a>
+        </KorishHavola>
       ))}
     </div>
   );

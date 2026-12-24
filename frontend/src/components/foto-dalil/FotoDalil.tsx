@@ -17,6 +17,7 @@ import { fotoAiTavsif, fotoOchir, fotoRoyxatOl, fotoYangila, fotoYukla, rasmKich
 import { fotoIzohi, fotoUrl, manbaNomi, type FotoElement, type FotoTaklif } from '../../lib/foto-dalil';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 
 export type FotoNomzod = { tur: string; id: number; nom: string };
 export type FotoDalilProps = {
@@ -147,6 +148,7 @@ export function FotoDalil({ kompaniyaId, obyektId, loyihaId, manba, nomzodlar = 
               <button type="button" aria-label={t('Yopish')} onClick={() => setKatta(null)}><X size={16} /></button>
             </div>
             <img src={fotoUrl(katta.document_id)} alt={fotoIzohi(katta)} className="mx-auto max-h-[60vh] w-auto" />
+            <div className="mt-1 text-center"><KorishTugma url={fotoUrl(katta.document_id)} nom={katta.original_filename || `${katta.sana}.jpg`} kalit={`doc:${katta.document_id}`} matnli /></div>
             {katta.lat != null && katta.lng != null && <p className="mt-1 text-[11px]">{katta.lat.toFixed(5)}, {katta.lng.toFixed(5)}</p>}
             <label className="mt-2 block text-[12px]">{t('Izoh')}
               <input key={katta.id} className="input mt-1 block w-full" defaultValue={katta.izoh ?? ''} disabled={!yozish} maxLength={500} onBlur={(e) => void izohSaqla(katta, e.target.value)} />
