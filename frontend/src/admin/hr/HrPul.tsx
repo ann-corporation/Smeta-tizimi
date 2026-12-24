@@ -95,8 +95,8 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid
                     {x.holat === 'qoralama' && !tasdiqlaydi && <span className="self-center text-[12px] text-text-mute">{t('Rahbar yoki buxgalter tasdiqlaydi')}</span>}
                     {x.holat === 'qoralama' && tasdiqlaydi && <>
                       <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'tasdiqlangan')}><Check size={13} /> {t('Tasdiqlash')}</button>
-                      <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'rad')}><X size={13} /> {t('Rad etish')}</button></>}
-                    {(x.holat === 'qoralama' || x.holat === 'tasdiqlangan') && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void bekor(x)}>{t('Bekor qilish')}</button>}
+                      <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'rad')}><X size={13} /> {t('Rad etish')}</button></>}
+                    {(x.holat === 'qoralama' || x.holat === 'tasdiqlangan') && <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost" onClick={() => void bekor(x)}>{t('Bekor qilish')}</button>}
                   </td>
                 </tr>
               ))}

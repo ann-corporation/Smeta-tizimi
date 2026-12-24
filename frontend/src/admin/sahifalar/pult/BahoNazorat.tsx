@@ -31,7 +31,7 @@ export function BahoNazorat() {
           <span className="min-w-0 break-words"><b>★ {b.ball}</b> · {b.tomon === 'ega' ? `${b.kompaniya ?? '—'} → ${b.tashuvchi ?? '—'}` : `${b.tashuvchi ?? '—'} → ${b.kompaniya ?? '—'}`} · ЮТ-{b.bron_id}
             {b.sabablar.length > 0 && <span className="block text-text-mute">{b.sabablar.map((s) => t(sababNomi(s) ?? s)).join(', ')}</span>}
             {b.bekor && <span className="block text-text-mute">{t('Bekor qilingan')}: {b.bekor_sabab ?? '—'}</span>}</span>
-          {!b.bekor && <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" disabled={band} onClick={() => void bekor(b.id)}>{t('Bekor qilish')}</button>}
+          {!b.bekor && <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost min-h-[44px]" disabled={band} onClick={() => void bekor(b.id)}>{t('Bekor qilish')}</button>}
         </div>
       ))}
     </section>

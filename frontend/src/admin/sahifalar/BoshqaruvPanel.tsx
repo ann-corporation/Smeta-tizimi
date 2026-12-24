@@ -195,7 +195,7 @@ function Foydalanuvchilar({ kompaniyalar }: { kompaniyalar: BKompaniya[] }) {
                       {f.azoliklar.map((a) => (
                         <span key={a.azolik_id} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${a.rol === 'superadmin' ? 'border-accent text-accent' : 'border-border text-text-dim'}`}>
                           {a.kompaniya}: <b>{a.rol}</b>
-                          <button type="button" aria-label={`${a.kompaniya} a'zoligini olib tashlash`} className="text-text-mute hover:text-danger" onClick={() => void azolik(f.id, a.kompaniya_id, null, `${f.login} — ${a.kompaniya} a'zoligini olib tashlash`)}>×</button>
+                          <button data-sorovli="" type="button" aria-label={`${a.kompaniya} a'zoligini olib tashlash`} className="text-text-mute hover:text-danger" onClick={() => void azolik(f.id, a.kompaniya_id, null, `${f.login} — ${a.kompaniya} a'zoligini olib tashlash`)}>×</button>
                         </span>
                       ))}
                     </div>
@@ -208,7 +208,7 @@ function Foydalanuvchilar({ kompaniyalar }: { kompaniyalar: BKompaniya[] }) {
                         <select className="input h-7 px-2 text-[12px]" value={rolUchun.rol} onChange={(e) => setRolUchun({ ...rolUchun, rol: e.target.value })} aria-label="Rol">
                           {ROLLAR.map((r) => <option key={r}>{r}</option>)}
                         </select>
-                        <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={!rolUchun.kid} onClick={() => void azolik(f.id, Number(rolUchun.kid), rolUchun.rol, `${f.login} — ${kompaniyalar.find((k) => k.id === Number(rolUchun.kid))?.nom}: ${rolUchun.rol}`)}>Saqlash</button>
+                        <button data-sorovli="" type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={!rolUchun.kid} onClick={() => void azolik(f.id, Number(rolUchun.kid), rolUchun.rol, `${f.login} — ${kompaniyalar.find((k) => k.id === Number(rolUchun.kid))?.nom}: ${rolUchun.rol}`)}>Saqlash</button>
                         <button type="button" className="fz-btn fz-btn--sm" onClick={() => setRolUchun(null)}>Bekor</button>
                       </div>
                     ) : <button type="button" className="mt-1 text-[11px] text-accent hover:underline" onClick={() => setRolUchun({ fid: f.id, kid: '', rol: 'pto' })}>+ rol berish</button>}
@@ -253,7 +253,7 @@ function StirNavbat({ d, xato, yangila }: { d: BStirKompaniya[] | null; xato: st
               <td className="py-1 tabular-nums text-text-dim">{k.inn}{k.inn_takror > 0 && <span className="ml-1 text-warn" title={t('Boshqa kompaniyada ham kiritilgan')}>⚠ {k.inn_takror}</span>}</td>
               <td className="py-1 text-right whitespace-nowrap">
                 <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" onClick={() => void qaror(k, 'tasdiqla')}>{t('Tasdiqlash')}</button>{' '}
-                <button type="button" className="fz-btn fz-btn--danger fz-btn--sm" onClick={() => void qaror(k, 'rad')}>{t('Rad etish')}</button>
+                <button data-sorovli="" type="button" className="fz-btn fz-btn--danger fz-btn--sm" onClick={() => void qaror(k, 'rad')}>{t('Rad etish')}</button>
               </td>
             </tr>
           ))}

@@ -41,7 +41,7 @@ export default function JoylarDaftari({ kompaniyaId }: { kompaniyaId: number }) 
                   <MapPin className={`h-4 w-4 shrink-0 ${j.p ? 'text-ok' : 'text-text-mute'}`} aria-hidden />
                   <span className="min-w-0 flex-1 text-[14px]"><span className="block break-words">{j.nom}</span><span className="block break-words text-[12px] text-text-mute">{[g.tur === 'obyekt' || g.tur === 'boshqa' ? t(JOY_TUR_NOM[j.tur]) : null, j.manzil, j.p ? t('belgilangan') : t('belgilanmagan')].filter(Boolean).join(' · ')}</span></span>
                   {d.yozaOladi && <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" onClick={() => setOyna(j)} aria-label={`${j.p ? t('Tuzatish') : t('Belgilash')}: ${j.nom}`}>{j.p ? t('Tuzatish') : t('Belgilash')}</button>}
-                  {d.yozaOladi && j.id != null && <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon min-h-[44px] min-w-[44px]" onClick={() => setOchir(j)} aria-label={t('Olib tashlash: {n}', { n: j.nom })}><Trash2 /></button>}
+                  {d.yozaOladi && j.id != null && <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost fz-btn--icon min-h-[44px] min-w-[44px]" onClick={() => setOchir(j)} aria-label={t('Olib tashlash: {n}', { n: j.nom })}><Trash2 /></button>}
                 </li>))}</ul>
             </section>);
         })}

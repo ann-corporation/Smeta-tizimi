@@ -214,7 +214,7 @@ export default function NarxManbalari() {
                   <span className="fz-bars__q"><span className="sr-only">{t('Pozitsiya')}</span><b>{Number(m.qator_soni).toLocaleString('ru-RU')}</b><i style={{ ['--w' as string]: `${(Number(m.qator_soni) / maxQator) * 100}%` }} /></span>
                 </td>
                 <td className="fz-c-num">{Number(m.dalil_soni) > 0 ? <span className="fz-chip fz-chip--accent">{Number(m.dalil_soni).toLocaleString('ru-RU')}</span> : <span className="text-text-mute">0</span>}</td>
-                <td className="text-right"><button type="button" onClick={() => void bekor(m)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm hover:text-danger" title={t('Bekor qilish')} aria-label={t('Bekor qilish')}><Trash2 size={14} /></button></td>
+                <td className="text-right"><button data-sorovli="" type="button" onClick={() => void bekor(m)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm hover:text-danger" title={t('Bekor qilish')} aria-label={t('Bekor qilish')}><Trash2 size={14} /></button></td>
               </tr>
             ))}
           </tbody>

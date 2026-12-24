@@ -102,7 +102,7 @@ export function ObunaPult() {
                 <td className="p-2 text-text">{s.reja_kod} · {s.davr}{s.orinlar != null ? ` · ${s.orinlar} ${t('o‘rin')}` : ''}</td>
                 <td className="p-2 text-right whitespace-nowrap">
                   <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" onClick={() => void hal(s.id, 'tasdiqlandi')}>{t('Tasdiqlash')}</button>
-                  <button type="button" className="fz-btn fz-btn--danger fz-btn--sm ml-1" onClick={() => void hal(s.id, 'rad')}>{t('Rad etish')}</button>
+                  <button data-sorovli="" type="button" className="fz-btn fz-btn--danger fz-btn--sm ml-1" onClick={() => void hal(s.id, 'rad')}>{t('Rad etish')}</button>
                 </td>
               </tr>
             ))}
@@ -120,7 +120,7 @@ export function ObunaPult() {
                 <td className="p-2 text-text">{o.kompaniya ?? o.login ?? '—'}<div className="text-[11px] text-text-mute">{o.daraja}</div></td>
                 <td className="p-2 text-text">{o.reja_kod} · {o.davr}{o.orinlar != null ? ` · ${o.band_orinlar ?? 0}/${o.orinlar}` : ''}</td>
                 <td className="p-2 text-text-dim">{vaqt(o.boshlandi)} → {vaqt(o.tugaydi)}</td>
-                <td className="p-2 text-right"><button type="button" className="fz-btn fz-btn--danger fz-btn--sm" onClick={() => void bekor(o.id)}>{t('Bekor qilish')}</button></td>
+                <td className="p-2 text-right"><button data-sorovli="" type="button" className="fz-btn fz-btn--danger fz-btn--sm" onClick={() => void bekor(o.id)}>{t('Bekor qilish')}</button></td>
               </tr>
             ))}
           </tbody></table>

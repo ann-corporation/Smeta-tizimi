@@ -123,7 +123,7 @@ export function OdamTakliflari({ kompaniyaId, isDirector }: { kompaniyaId: numbe
           <span>{ROLE_LABELS[x.rol] ?? x.rol}</span>
           <span className="text-text-mute">{t('muddat')}: {new Date(x.tugaydi).toLocaleString('ru-RU')}</span>
           <span className={x.holat === 'kutmoqda' || x.holat === 'ishlatildi' ? 'text-emerald-400' : 'text-text-mute'}>{t(HOLAT_NOMI[x.holat])}</span>
-          {x.holat === 'kutmoqda' && <button type="button" className="ml-auto text-text-mute hover:text-danger" aria-label={`${t('Bekor qilish')}: ${x.ism}`} onClick={() => void bekor(x.id)}><X size={13} /></button>}
+          {x.holat === 'kutmoqda' && <button data-sorovli="" type="button" className="ml-auto text-text-mute hover:text-danger" aria-label={`${t('Bekor qilish')}: ${x.ism}`} onClick={() => void bekor(x.id)}><X size={13} /></button>}
         </li>)}
       </ul>}
     </div>

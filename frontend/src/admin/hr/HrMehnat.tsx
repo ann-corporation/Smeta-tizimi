@@ -243,7 +243,7 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
           {yozuvlar.length > 0 && <details className="mt-3 text-[12px]"><summary className="cursor-pointer">{t('Yozuvlarni ko‘rish / bekor qilish')}</summary>
             <ul className="mt-2 flex flex-col gap-1">{yozuvlar.slice(0, 50).map((y) => (
               <li key={y.id} className={y.bekor ? 'text-text-mute line-through' : ''}>{sanaKorinish(y.sana)} · {odamlar.find((o) => o.kadrId === y.kadrId)?.ism ?? `#${y.kadrId}`} · {t(INSTRUKTAJ_NOMI[y.tur])}
-                {!y.bekor && <button type="button" className="fz-btn fz-btn--ghost ml-2" onClick={() => void bekor(y)}>{t('Bekor qilish')}</button>}</li>))}</ul></details>}
+                {!y.bekor && <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost ml-2" onClick={() => void bekor(y)}>{t('Bekor qilish')}</button>}</li>))}</ul></details>}
         </div>
 
         <div className="rounded-md border border-border p-3" data-testid="hujjat-forma">
