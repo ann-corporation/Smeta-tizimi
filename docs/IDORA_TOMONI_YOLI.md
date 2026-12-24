@@ -85,8 +85,8 @@ Keyingi navbat: buxgalterga Bosh sahifadagi «Yangi obyekt» tugmasini yashirish
 - Qaytarilgan pul to'langan summadan bir marta ayiriladi. Yozuvlar o'zgarmaydi: forma manfiy, 1C sverka musbat saqlaydi, o'qish ikkalasida ham modulini ayiradi.
   Saytda yagona joy `src/lib/moliya/tolov-ishora.ts`; bazadagi 12 o'qish funksiyasi va `t2_bux_dashboard` da xuddi shu qoida (`20270220160000`).
 
-**Hali qamralmagan:** buxgalteriya provodkasi (`_t2_bux_kerak_avto`, `_t2_bux_kerak_v2`) manfiy yozilgan qaytarimni hali ham teskari o'tkazadi, shuning uchun undan yig'iladigan
-hisobotlar (oborot-saldo, bosh daftar, bank taklifi) To'lovlar sahifasidan farq qilishi mumkin. Provodkaga alohida qaror kerak. Uy sotuvi to'lovlari boshqa jadvalda, doim musbat: xato yo'q.
+- Buxgalteriya provodkasida ham shu qoida (`20270220190000`, qo'llangach): qaytarim o'sha hisoblarda minus summa bilan (qizil storno) o'tadi, shuning uchun
+  oborot-saldo, bosh daftar va bank taklifi To'lovlar bilan teng. Sinov: `supabase/tests/bux-qaytarim-ishora-pglite.mjs`. Uy sotuvi to'lovlari boshqa jadvalda, doim musbat: xato yo'q.
 
 ## Egasi qarori kerak
 
@@ -97,5 +97,4 @@ hisobotlar (oborot-saldo, bosh daftar, bank taklifi) To'lovlar sahifasidan farq 
 | 4 | PTO Forma 3 qoralamasini tayyorlasinmi? | Ha, qoralama; tasdiq rahbar yoki buxgalterda |
 | 5 | Buxgalter yetkazib beruvchi kartasini va faktura aslini saqlasinmi? | Ha, shu ikki amalga alohida ruxsat |
 | 6 | Kadrlar xodimi mehnat muhofazasi yozuvini kiritsinmi? | Ha |
-| 1 | Manfiy qaytarimning buxgalteriya provodkasi ham to'g'rilansinmi? | Ha, yopilgan davrlar ro'yxati ko'rilib, alohida PR da |
 | 8 | Buxgalteriya dizayni (`BUX_1C_DAN_KUCHLI*`), pereraschet va «obyektga oyiga bitta F-2», narx kuzatuvidagi QQS belgisi | Bu yerda hal qilinmadi |
