@@ -206,6 +206,5 @@ drop function if exists public._t2_tomon_chizma_ruxsat_sorov_v1(bigint,bigint,bi
 drop function if exists public._t2_tomon_chizma_ruxsat_yetkaz();
 drop function if exists public._t2_chizma_revizya_kor(bigint,bigint);
 drop function if exists public.t2_chizma_togridan_chiqar_v1(bigint,bigint,bigint,bigint[],text);
-drop function if exists public._t2_tomon_chizma_chiqar_v1(bigint,bigint,bigint,bigint[],text);
 alter table public.t2_chizma_revizya drop column if exists kutilgan_aloqalar;
 alter table public.t2_chizma_revizya drop column if exists buyurtmachi_aloqa_id;

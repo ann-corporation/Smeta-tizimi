@@ -231,4 +231,9 @@ const c7 = await call('t2_chizma_chiqar_v1', 11, 1, r7.id, [AB], null);
 ok(c7.ok === true && c7.buyurtmachida === undefined && (await fayl(21, r7.doc)).ok === true && (await fayl(31, r7.doc)).ok === false,
   'faqat buyurtmachining o‘ziga: oddiy taqdim, pudratchiga bormaydi');
 
+// Tanlangan buyurtmachi server sukutiga almashtirilmaydi (ichki chaqiruv qayta burilmaydi).
+const r8 = await revizya('8-tahrir');
+const c8 = await call('t2_chizma_buyurtmachiga_chiqar_v1', 11, 1, r8.id, [AP], null, AY);
+ok(c8.ok === true && Number(await V(`select count(*) from t2_tomon_taqdim where manba_jadval='t2_chizma_revizya' and manba_id=$1 and aloqa_id=$2`, [r8.id, AY])) === 1
+  && Number(await V(`select count(*) from t2_tomon_taqdim where manba_jadval='t2_chizma_revizya' and manba_id=$1`, [r8.id])) === 1, 'tanlangan boshqa buyurtmachiga aynan o‘sha ketdi');
 console.log(`chizma-ishga-ruxsat-pglite: ${n} tekshiruv OK`);
