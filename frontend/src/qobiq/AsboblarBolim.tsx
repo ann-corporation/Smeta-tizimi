@@ -8,7 +8,7 @@ import { toast } from '../umumiy/ui/Toast';
 import { havolaBandlari, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
-import { asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
+import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
 
 /* Asbobdan qaytganda ro'yxat o'sha joyida tursin (foydalanuvchi + ish joyi bo'yicha, xotirada). */
 const SKROLL = new Map<string, number>();
@@ -89,7 +89,7 @@ export function AsboblarBolim() {
                   );
                   const sinf = 'flex min-h-[68px] items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left';
                   return a.sahifa
-                    ? <Link key={a.kod} to={a.sahifa.qobiqYol} {...bog(() => [{ nom: t('Ochish'), belgi: <ArrowRight size={16} aria-hidden="true" />, bos: () => navigate(a.sahifa!.qobiqYol) }, ...havolaBandlari(a.sahifa!.qobiqYol)], { nom: t(a.nom) })} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
+                    ? <Link key={a.kod} to={asbobKalitYoli(a, q, t) ?? a.sahifa.qobiqYol} {...bog(() => [{ nom: t('Ochish'), belgi: <ArrowRight size={16} aria-hidden="true" />, bos: () => navigate(a.sahifa!.qobiqYol) }, ...havolaBandlari(a.sahifa!.qobiqYol)], { nom: t(a.nom) })} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
                         onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: a.sorov ? a.kod : s.kalit, nom: a.sorov ? a.nom : s.nom, yol: s.qobiqYol }); }}>{ichki}</Link>
                     : <button type="button" key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} cursor-not-allowed border-dashed opacity-60`}
                         onClick={() => toast(t('«{nom}» hali tayyor emas.', { nom: t(a.nom) }), 'warn')}>{ichki}</button>;

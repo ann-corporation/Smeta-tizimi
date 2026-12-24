@@ -15,7 +15,7 @@ import { sahifaKalitKorinadi, type AsbobSahifa } from './reestr';
 
 export type AsbobRang = 'accent' | 'ok' | 'warn' | 'danger' | 'dim';
 export type KatalogGuruh = { kod: string; nom: string; ikon: string; rang: AsbobRang };
-export type KatalogAsbob = { kod: string; guruh: string; nom: string; tavsif: string; ikon: string; sahifalar: string[]; keyin?: true; /** Sahifa ichidagi aniq bo'limga so'rov (masalan `panel=versiya`). */ sorov?: string; /** Qidiruv uchun qo'shimcha nomlar (ichki tugma nomi va h.k.). */ kalitlar?: string[] };
+export type KatalogAsbob = { kod: string; guruh: string; nom: string; tavsif: string; ikon: string; sahifalar: string[]; keyin?: true; /** Sahifa ichidagi aniq bo'limga so'rov (masalan `panel=versiya`). */ sorov?: string; /** Qidiruv uchun qo'shimcha nomlar (ichki tugma nomi va h.k.). */ kalitlar?: string[]; /** `kalitlar` bo'yicha topilganda karta shu yo'lni ochadi (ichki sahifa). */ kalitYol?: string };
 type Katalog = { guruhlar: KatalogGuruh[]; asboblar: KatalogAsbob[] };
 
 export const ASBOB_KATALOG = (reestrJson as unknown as { asbobKatalog: Katalog }).asbobKatalog;
@@ -48,6 +48,11 @@ export function asbobKatalogi(nk: NavKontekst, katalog: Katalog = ASBOB_KATALOG)
       }),
     }))
     .filter((g) => g.asboblar.length > 0);
+}
+
+/** Karta faqat qo'shimcha nom bo'yicha topilgan bo'lsa — o'sha ichki sahifa yo'li, aks holda null. */
+export function asbobKalitYoli(a: Pick<KatalogAsbob, 'nom' | 'tavsif' | 'kalitlar' | 'kalitYol'>, q: string, tr: (s: string) => string): string | null {
+  return q.trim() && a.kalitYol && !asbobMos({ nom: a.nom, tavsif: a.tavsif }, q, tr) && asbobMos(a, q, tr) ? a.kalitYol : null;
 }
 
 /** Qidiruv: nom yoki tavsif (tarjima qilingan matn bo'yicha). */

@@ -252,11 +252,10 @@ export function qidiruvNatijasi(q: string, obyektlar: readonly { id: number; nom
   const s = q.trim().toLocaleLowerCase();
   if (!s) return { obyektlar: [], asboblar: [], sahifalar: [] };
   /* «Asboblar» sahifasidagi nomlar ham topilsin (masalan «Narx manbalari»). */
-  const hamma = [...asboblarPanjarasi(nk).flatMap((g) => g.sahifalar), ...asbobKatalogi(nk).flatMap((g) => g.asboblar.flatMap((a) => (a.sahifa ? [{ ...a.sahifa, nom: a.nom }, ...(a.kalitlar ?? []).map((k) => ({ ...a.sahifa!, nom: a.nom, qidirNom: k }))] : [])))];
-  const matn = (x: { nom: string; qidirNom?: string }) => x.qidirNom ?? x.nom;
+  const hamma = [...asboblarPanjarasi(nk).flatMap((g) => g.sahifalar), ...asbobKatalogi(nk).flatMap((g) => g.asboblar.flatMap((a) => (a.sahifa ? [{ ...a.sahifa, nom: a.nom }] : [])))];
   /* Bitta sahifa ikki nom bilan («Fakt» / «Fakt kiritish»): ikkalasi ham qidiriladi, natijada bir marta ko'rinadi. */
   const birMarta = <T extends { kalit: string }>(r: T[]) => r.filter((x, i) => r.findIndex((y) => y.kalit === x.kalit) === i);
-  const asboblar = birMarta(hamma.filter((a) => matn(a).toLocaleLowerCase().includes(s))).slice(0, cheklov);
+  const asboblar = birMarta(hamma.filter((a) => a.nom.toLocaleLowerCase().includes(s))).slice(0, cheklov);
   const korsatilgan = new Set(asboblar.map((a) => a.qobiqYol));
   const ochiq = obyektlar.filter((o) => !sinovNomiMi(o.nom));
   const aniq = {
@@ -267,7 +266,7 @@ export function qidiruvNatijasi(q: string, obyektlar: readonly { id: number; nom
   if (aniq.obyektlar.length || aniq.asboblar.length || aniq.sahifalar.length) return aniq;
   const yaqin = {
     obyektlar: noaniqSarala(s, ochiq, (o) => o.nom, cheklov),
-    asboblar: birMarta(noaniqSarala(s, hamma, matn, cheklov * 2)).slice(0, cheklov),
+    asboblar: birMarta(noaniqSarala(s, hamma, (a) => a.nom, cheklov * 2)).slice(0, cheklov),
     sahifalar: [],
   };
   return yaqin.obyektlar.length || yaqin.asboblar.length ? { ...yaqin, taxminiy: true } : aniq;

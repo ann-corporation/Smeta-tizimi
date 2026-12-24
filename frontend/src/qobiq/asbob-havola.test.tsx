@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASBOB_KATALOG, asbobMos } from './asbobKatalog';
-import { qidiruvNatijasi } from './QobiqUstBar';
+import { ASBOB_KATALOG, asbobKalitYoli, asbobMos } from './asbobKatalog';
 
 const top = (kod: string) => ASBOB_KATALOG.asboblar.find((a) => a.kod === kod)!;
 
@@ -13,9 +12,9 @@ describe('asbob kartalari o‘z ekraniga boradi', () => {
     expect(top('sverka').sahifalar).toEqual(['buxgalteriya', 'solishtiruv']);
     expect(top('sverka').sorov).toBe('bolim=sverka');
   });
-  it('«F2 import» F-2 aktni topadi', () => {
+  it('«F2 import» Asboblar qidiruvida F-2 kartasini topadi va import sahifasiga olib boradi', () => {
     expect(asbobMos(top('f2'), 'f2 import', (s) => s)).toBe(true);
-    const nk = { superadmin: true, rol: 'superadmin' };
-    expect(qidiruvNatijasi('F2 import', [], nk).asboblar.map((a) => a.nom)).toContain('F-2 akt');
+    expect(asbobKalitYoli(top('f2'), 'f2 import', (s) => s)).toBe('/q/a/f2');
+    expect(asbobKalitYoli(top('f2'), 'f-2 akt', (s) => s)).toBeNull();
   });
 });
