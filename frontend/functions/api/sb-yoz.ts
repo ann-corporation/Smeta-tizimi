@@ -132,6 +132,8 @@ const AMALLAR = {
   bux_hisobot_saqla_v1: { rpc: 't2_bux_hisobot_saqla_v1' },
   bux_bank_yuklash_v1: { rpc: 't2_bux_bank_yuklash_v1' },
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
+  /* Eski provodkalarni yangi qoidaga qayta o'tkazish (20270223120000). RPC a'zolik + accounting.approve ni o'zi tekshiradi; idempotent. */
+  bux_qayta_otkazish_v1: { rpc: 't2_bux_qayta_otkazish_v1' },
   /* WP-06 (20270212011800): ikki to'lovni «dublikat emas» deb belgilash (audit jurnali, idempotent; to'lovlarga tegmaydi). RPC a'zolik + financial.write ni o'zi tekshiradi. */
   bux_tolov_dublikat_inkor_v1: { rpc: 't2_tolov_dublikat_inkor_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
@@ -1806,6 +1808,11 @@ export const onRequestPost: PagesFunction<{
           if (so.baza !== 1 && so.baza !== 2) return xato400('baza 1 yoki 2 bo‘lishi kerak.');
           yuk = { ...yuk, p_baza: so.baza };
         }
+      } else if (amal === 'bux_qayta_otkazish_v1') {
+        const hs = so.hujjatlar;
+        if (typeof so.dry !== 'boolean' || !Array.isArray(hs) || hs.length < 1 || hs.length > 500
+          || !hs.every((h: any) => h && typeof h === 'object' && /^[a-z0-9_]{2,30}$/.test(String(h.manba_tur)) && Number.isSafeInteger(h.manba_id) && h.manba_id > 0)) return xato400('dry (true/false) va hujjatlar ro‘yxati (1 dan 500 gacha, {manba_tur, manba_id}) talab qilinadi.');
+        yuk = { ...asos, p_hujjatlar: hs.map((h: any) => ({ manba_tur: String(h.manba_tur), manba_id: h.manba_id })), p_dry: so.dry };
       } else if (amal === 'bux_hisobot_saqla_v1') {
         const qs = so.qatorlar;
         if (!['balans', 'foyda_zarar'].includes(String(so.forma)) || !Array.isArray(qs) || qs.length > 100) return xato400('forma va ≤100 qator talab qilinadi.');

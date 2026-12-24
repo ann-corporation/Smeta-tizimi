@@ -74,7 +74,8 @@ Muvaffaqiyat: qo'lda `{ok:true, id, yopiq_davr_ogohlantirish}`; kassa `{ok:true,
 
 **Keshli o'qish** `POST /api/kesh` `{rpc:'t2_kesh_bux_fakturalanmagan_v1', kompaniya_id}` → `{ok, qatorlar:[{shartnoma_id, shartnoma, obyekt_id, obyekt, f2_soni, fakturalangan_soni, fakturalanmagan_soni, f2_tasdiqlangan, fakturalanmagan, f3_soni, f3_qqs_bilan, avans_zachet:{foiz, manba, xabar}}]}` (`f2_*`, `fakturalanmagan` — yadro summa paketi yoki `null`).
 
-**Qayta o'tkazish buyrug'i** (`t2_bux_qayta_otkazish_v1`) veb-shlyuzga HALI ULANMAGAN: ruxsat jadvaliga qator qo'shish egasi tasdig'ini kutadi. Faqat quruq hisobot ekranda.
+**Qayta o'tkazish buyrug'i** `amal: 'bux_qayta_otkazish_v1'`: `kompaniya_id, hujjatlar:[{manba_tur, manba_id}]` (1 dan 500 gacha), `dry` (majburiy true/false), `operation_id`. Ruxsat `accounting.approve` (har bir buxgalter, egasi 25.12). `dry:false` PIN so'raydi (`STEP_UP_KERAK`), `dry:true` so'ramaydi.
+Javob `{ok, dry, hujjat_soni, yangi, storno}`; rad: `HUJJATLAR_NOTOGRI`, `HUJJAT_TOPILMADI` `{topildi, soralgan}`, `DAVR_YOPIQ` `{xabar}`.
 
 ## Og'irlik
 - Akt sverka: `t2_bux_provodka(kompaniya_id, kontragent_id, sana)` indeksi; ochiq avans bitta guruhlangan o'qish.
