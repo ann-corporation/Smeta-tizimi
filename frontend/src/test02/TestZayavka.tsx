@@ -230,7 +230,7 @@ export default function TestZayavka() {
 
   return (
     <Sahifa
-      sarlavha="Zayavkalar (ta’minot talabnomasi)"
+      sarlavha="Zayavkalar (material so‘rovlari)"
       tavsif="Obyektdan kelgan talab → tasdiq → ta’minot → buyurtma → yetkazish. Har qatorda yetkazilgan ulush."
       amallar={<>
         <button type="button" onClick={() => void yukla()} disabled={yuklanmoqda} className="fz-btn fz-btn--ghost"><RefreshCw className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button>

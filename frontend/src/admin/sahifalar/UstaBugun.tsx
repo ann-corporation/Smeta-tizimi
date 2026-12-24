@@ -147,6 +147,15 @@ export default function UstaBugun() {
   const [manbaT, setManbaT] = useState<TanlovQiymati>({ manba: null, kim: '' });
   const manbaTayyor = !manbaKerak || (manbaT.manba != null && !manbaTekshir(manbaT.manba, manbaT.kim));
   const tozala = () => { setHajm(0); setIzoh(''); setFoto(null); setFotoUrl(null); setTanlangan(null); setManbaT({ manba: null, kim: '' }); };
+  /* «Orqaga» yozilganni o'chirmaydi: har ish/material bo'yicha qoralama xotirada turadi, yuborilgach o'chadi. */
+  const qoralamalar = useRef(new Map<string, { hajm: number; izoh: string; foto: Blob | null }>());
+  const qoralamaKaliti = (e: Ekran, q: BugunQator) => `${e}:${obyektId}:${q.qator_id}`;
+  const qoralamaOchir = () => { if (tanlangan) qoralamalar.current.delete(qoralamaKaliti(ekran, tanlangan)); };
+  const qoralamaSaqla = () => { if (tanlangan && (hajm !== 0 || izoh || foto)) qoralamalar.current.set(qoralamaKaliti(ekran, tanlangan), { hajm, izoh, foto }); };
+  const ishTanla = (e: 'kirit' | 'zayavka', q: BugunQator, boshHajm: number) => {
+    const d = qoralamalar.current.get(qoralamaKaliti(e, q));
+    setTanlangan(q); setHajm(d?.hajm ?? boshHajm); setIzoh(d?.izoh ?? ''); setFoto(d?.foto ?? null); setFotoUrl(d?.foto ? URL.createObjectURL(d.foto) : null); setEkran(e);
+  };
   /** Qaytarilgan yozuv: ish, hajm va izoh to'ldirilgan holda ochiladi - usta faqat xatosini tuzatadi. */
   const qaytaKirit = (y: MeningYozuvim) => {
     setTanlangan(ishlar.find((x) => x.qator_id === y.qator_id) ?? { qator_id: y.qator_id, kod: null, nom: y.nom ?? t('Ish nomi topilmadi'), birlik: y.birlik, smeta_hajm: null, fakt_hajm: null, qoldiq_hajm: null });
@@ -164,6 +173,15 @@ export default function UstaBugun() {
     setYozmoqda(true); try { r.start(); } catch { setYozmoqda(false); }
   };
 
+  /** O'z yozuvimizning taqdiri: navbatda yo'q — ketdi; rad — serverning sababi; aks holda rostdan navbatda turibdi. */
+  const yuborishXabari = async (id: string, ketdi: string) => {
+    const q = (await ombor.current!.hammasi()).find((x) => x.id === id);
+    if (!q) toast(ketdi, 'ok');
+    else if (q.xato) toast(t('Yuborilmadi: {sabab}', { sabab: t(q.xato) }), 'danger');
+    else if (!navigator.onLine) toast(t('Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi.'), 'warn');
+    else toast(t('Hozir yuborilmadi. Saqlab qo‘yildi — keyinroq o‘zi yuboriladi.'), 'warn');
+  };
+
   const yuborFakt = async () => {
     if (!tanlangan || kid == null || obyektId == null || hajm === 0 || yuborilmoqda || !manbaTayyor) return;
     setYuborilmoqda(true);
@@ -174,10 +192,8 @@ export default function UstaBugun() {
       await ombor.current!.qosh(y); await yangilaNavbat();
       const h = await navbatniYubor(ombor.current!, yubor);
       await yangilaNavbat();
-      if (h.yuborildi > 0) toast(faktYoza ? t('Saqlandi') : t('Yuborildi — prorab tasdiqlashini kutmoqda'), 'ok');
-      else if (!navigator.onLine) toast(t('Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi.'), 'warn');
-      else toast(t('Hozir yuborilmadi. Saqlab qo‘yildi — keyinroq o‘zi yuboriladi.'), 'warn');
-      tozala(); setEkran('ishlar');
+      await yuborishXabari(y.id, faktYoza ? t('Saqlandi') : t('Yuborildi — prorab tasdiqlashini kutmoqda'));
+      qoralamaOchir(); tozala(); setEkran('ishlar');
       // Qoldiq va «kutilmoqda» soni darhol yangilansin (oldin eski qoldiq ko'rinib qolardi).
       if (h.yuborildi > 0) void qatorlarniOl(obyektId, 'bl');
     } catch {
@@ -194,7 +210,7 @@ export default function UstaBugun() {
       payload: { naryadId: s.naryadId, versiya: s.versiya, qatorlar: bajarildiYuk(naryadSatr.filter((x) => x.naryadId === s.naryadId), s.naryadQatorId, hajmUsta), tugadi, izoh: izohMatn } };
     await ombor.current!.qosh(y); await yangilaNavbat();
     const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
-    toast(h.yuborildi > 0 ? t('Yuborildi — prorab qabul qilishini kutmoqda') : t('Saqlab qo‘yildi — internet ulanganda yuboriladi.'), h.yuborildi > 0 ? 'ok' : 'warn');
+    await yuborishXabari(y.id, t('Yuborildi — prorab qabul qilishini kutmoqda'));
     if (h.yuborildi > 0) void qatorlarniOl(obyektId, 'bl');
   };
 
@@ -206,8 +222,8 @@ export default function UstaBugun() {
         payload: { nomi: tanlangan.nom, miqdor: hajm, birlik: tanlangan.birlik, izoh: izoh.trim() || null } };
       await ombor.current!.qosh(y);
       const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
-      toast(h.yuborildi > 0 ? t('Zayavka yuborildi') : t('Saqlab qo‘yildi — internet ulanganda yuboriladi.'), h.yuborildi > 0 ? 'ok' : 'warn');
-      tozala(); setEkran('ishlar'); setRejim('ish'); void qatorlarniOl(obyektId, 'bl');
+      await yuborishXabari(y.id, t('Zayavka yuborildi'));
+      qoralamaOchir(); tozala(); setEkran('ishlar'); setRejim('ish'); void qatorlarniOl(obyektId, 'bl');
     } catch {
       toast(t('Saqlab bo‘lmadi. Qayta urinib ko‘ring.'), 'danger');
     } finally {
@@ -236,7 +252,24 @@ export default function UstaBugun() {
   };
 
   /* ───────── Ko'rinish ───────── */
-  const orqaga = () => { if (ekran === 'zayavka' && tanlangan) { setTanlangan(null); setHajm(0); } else if (ekran === 'zayavka') { tozala(); setRejim('ish'); setEkran('ishlar'); if (obyektId != null) void qatorlarniOl(obyektId, 'bl'); } else if (ekran === 'kirit') { tozala(); setEkran('ishlar'); } else if (ekran === 'tabel') setEkran('ishlar'); else { setEkran('bosh'); setObyektId(null); } };
+  const orqaga = () => { if (ekran === 'zayavka' && tanlangan) { qoralamaSaqla(); setTanlangan(null); setHajm(0); } else if (ekran === 'zayavka') { tozala(); setRejim('ish'); setEkran('ishlar'); if (obyektId != null) void qatorlarniOl(obyektId, 'bl'); } else if (ekran === 'kirit') { qoralamaSaqla(); tozala(); setEkran('ishlar'); } else if (ekran === 'tabel') setEkran('ishlar'); else { setEkran('bosh'); setObyektId(null); } };
+  /* Telefonning «orqaga» tugmasi shu sahifa ichida bir qadam qaytaradi (har ichki qadam — bitta tarix yozuvi). */
+  const chuqurlik = ekran === 'bosh' ? 0 : ekran === 'ishlar' ? 1 : ekran === 'zayavka' && tanlangan ? 3 : 2;
+  const qadam = useRef(0); const ozimQaytdim = useRef(false);
+  const orqagaRef = useRef({ orqaga, chuqurlik }); orqagaRef.current = { orqaga, chuqurlik };
+  useEffect(() => {
+    while (qadam.current < chuqurlik) { qadam.current += 1; window.history.pushState({ ...window.history.state, __usta: qadam.current }, ''); }
+    if (qadam.current > chuqurlik) { const farq = chuqurlik - qadam.current; qadam.current = chuqurlik; ozimQaytdim.current = true; window.history.go(farq); }
+  }, [chuqurlik]);
+  useEffect(() => {
+    const pop = (e: PopStateEvent) => {
+      if (ozimQaytdim.current) { ozimQaytdim.current = false; return; }
+      qadam.current = Number((e.state as { __usta?: number } | null)?.__usta ?? 0);
+      if (qadam.current < orqagaRef.current.chuqurlik) orqagaRef.current.orqaga();
+    };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, []);
   const sarlavha = ekran === 'bosh' ? t('Bugun') : ekran === 'tabel' ? t('Bugungi davomat') : obyekt?.nom ?? t('Obyekt');
 
   return (
@@ -273,7 +306,7 @@ export default function UstaBugun() {
         <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-text-mute">{naryadSatr.length > 0 ? t('Boshqa ishlar (naryadsiz)') : t('Bugungi ishlar')}</p>
         {yuk && ishlar.length === 0 && <div className="skel h-20 rounded-[var(--radius-md)]" />}
         {ishXato && <p role="alert" className="m-0 text-[14px] text-danger">{ishXato}</p>}
-        {korinadigan.map((q) => <button key={q.qator_id} type="button" onClick={() => { setTanlangan(q); setHajm(0); setEkran('kirit'); }}
+        {korinadigan.map((q) => <button key={q.qator_id} type="button" onClick={() => ishTanla('kirit', q, 0)}
           className="flex min-h-[72px] w-full flex-col items-start gap-1 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-left active:scale-[0.99]">
           <span className="text-[16px] font-semibold leading-5 text-text">{q.nom}</span>
           <span className="text-[13px] text-text-dim">{t('Qoldi')}: {hajmMatni(q.qoldiq_hajm, q.birlik)}</span>
@@ -285,7 +318,7 @@ export default function UstaBugun() {
       {ekran === 'zayavka' && tanlangan === null && <section className="flex flex-col gap-3" aria-label={t('Material tanlang')}>
         <p className="m-0 text-[15px] text-text-dim">{t('Smetadagi materiallardan tanlang:')}</p>
         <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Materialni qidiring…')} aria-label={t('Materialni qidiring')} className="input h-12 w-full px-3 text-[16px]" />
-        {rejim === 'mat' && korinadigan.map((q) => <Katta key={q.qator_id} onClick={() => { setTanlangan(q); setHajm(1); }} className="justify-start text-left text-[16px]">{q.nom}<span className="ml-auto text-[13px] font-normal text-text-dim">{birlikIzohi(q.birlik) ? q.birlik : q.birlik ?? ''}</span></Katta>)}
+        {rejim === 'mat' && korinadigan.map((q) => <Katta key={q.qator_id} onClick={() => ishTanla('zayavka', q, 1)} className="justify-start text-left text-[16px]">{q.nom}<span className="ml-auto text-[13px] font-normal text-text-dim">{birlikIzohi(q.birlik) ? q.birlik : q.birlik ?? ''}</span></Katta>)}
         {yuk && ishlar.length === 0 && <div className="skel h-14 rounded-[var(--radius-md)]" />}
         {ishXato && <div role="alert" className="flex items-center justify-between gap-2 text-[14px] text-danger"><span>{ishXato}</span><button type="button" className="fz-btn fz-btn--sm" onClick={() => void qatorlarniOl(obyektId!, 'mat')}>{t('Qayta urinish')}</button></div>}
         {yashirin > 0 && <p className="m-0 text-[14px] text-text-dim">{t('Yana {n} ta material bor. Kerakligini yuqoridan nomi bilan qidiring.', { n: yashirin })}</p>}

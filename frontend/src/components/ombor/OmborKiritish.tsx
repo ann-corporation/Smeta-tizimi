@@ -34,7 +34,8 @@ type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narx
   /** Qator summasi (narx = summa / miqdor); hujjat raqami va sanasi (ixtiyoriy). */ jami?: string; hujjat?: string; hujjatSana?: string };
 const raqam = (v: string | undefined) => Number((v ?? '').replace(',', '.').replace(/\s/g, ''));
 
-export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId: number; skladId: number; onYozildi: () => void }) {
+export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = false, onKirimOchildi }: { kompaniyaId: number; skladId: number; onYozildi: () => void; kirimSorovi?: boolean; onKirimOchildi?: () => void }) {
+  const ildiz = useRef<HTMLDivElement>(null);
   const [tur, setTur] = useState<Tur>('prixod');
   const [matn, setMatn] = useState(''); const [ochiq, setOchiq] = useState(false);
   const [takliflar, setTakliflar] = useState<OmborTaklif[]>([]); const [kontragentlar, setKontragentlar] = useState<OmborKontragentTaklif[]>([]); const [qqs, setQqs] = useState(12);
@@ -61,6 +62,16 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
 
   const tozala = () => { tanlovlar.current = {}; setMatn(''); setKarta(null); setNatija(null); setYetkazuvchi(null); setTakliflar([]); setKontragentlar([]); setXato(null); };
   const turTanla = (x: Tur) => { setTur(x); tozala(); setOchiq(true); };
+  // Sahifa boshidagi «KELDI»: kirim kiritish qatori ko'rinadigan joyga keladi va fokuslanadi. Ochiq karta yoki natija o'chirilmaydi.
+  useEffect(() => {
+    if (!kirimSorovi) return;
+    if (!karta && !natija) { if (tur !== 'prixod') turTanla('prixod'); else setOchiq(true); }
+    ildiz.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    if (!karta && !natija) ildiz.current?.querySelector('input')?.focus({ preventScroll: true });
+    toast(karta || natija ? t('Ochiq yozuvni avval saqlang yoki bekor qiling.') : t('Kirim ochildi — nima kelganini yozing.'), karta || natija ? 'warn' : 'ok');
+    onKirimOchildi?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kirimSorovi]);
 
   const tanla = (e: OmborTaklif) => {
     setKarta({ nomi: e.nomi, birligi: e.birligi, miqdor: e.miqdor_median != null ? String(e.miqdor_median) : '',
@@ -154,7 +165,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
   const kutilgan = !karta && !natija;
   const panelKo_rinadi = kutilgan && (ochiq || !!matn || !!yetkazuvchi) && (takliflar.length > 0 || kontragentlar.length > 0 || !!matn.trim());
 
-  return <div className="flex flex-col gap-3" aria-label={t('Kiritish')}>
+  return <div ref={ildiz} className="flex scroll-mt-2 flex-col gap-3" aria-label={t('Kiritish')}>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Amal turi')}>
       <button type="button" aria-pressed={kirimMi} onClick={() => turTanla('prixod')} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${kirimMi ? 'fz-btn--primary' : ''}`}><ArrowDownToLine size={18} aria-hidden="true" />{t('Kirim')}</button>
       <button type="button" aria-pressed={!kirimMi} onClick={() => turTanla('chiqim')} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${!kirimMi ? 'fz-btn--primary' : ''}`}><ArrowUpFromLine size={18} aria-hidden="true" />{t('Chiqim')}</button>

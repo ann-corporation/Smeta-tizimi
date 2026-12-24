@@ -74,9 +74,14 @@ export function navbatOmbori(dbNom: string = DB_NOM): NavbatOmbor {
   if (!idb) return ram;
   const xavfsiz = async <T,>(f: () => Promise<T>, zaxira: () => Promise<T>): Promise<T> => { try { return await f(); } catch { return zaxira(); } };
   return {
-    hammasi: async () => xavfsiz(async () => [...await idb.hammasi(), ...await ram.hammasi()], () => ram.hammasi()),
+    // Bitta yozuv bir marta: RAM dagi nusxa (IndexedDB yozolmagan payt) bazadagini almashtiradi.
+    hammasi: async () => xavfsiz(async () => [...new Map([...await idb.hammasi(), ...await ram.hammasi()].map((y) => [y.id, y])).values()], () => ram.hammasi()),
     qosh: (y) => xavfsiz(() => idb.qosh(y), () => ram.qosh(y)),
-    yangila: async (y) => { await ram.yangila(y).catch(() => undefined); await xavfsiz(() => idb.yangila(y), async () => undefined); },
+    // RAM ga faqat o'zi RAM da turgan (yoki bazaga yozilmagan) yozuv kiradi — aks holda har qator ikkilanadi.
+    yangila: async (y) => {
+      if ((await ram.hammasi()).some((x) => x.id === y.id)) await ram.yangila(y);
+      await xavfsiz(() => idb.yangila(y), () => ram.yangila(y));
+    },
     ochir: async (id) => { await ram.ochir(id).catch(() => undefined); await xavfsiz(() => idb.ochir(id), async () => undefined); },
   };
 }

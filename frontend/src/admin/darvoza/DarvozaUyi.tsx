@@ -20,6 +20,8 @@ const kalit = (x: { manbaTur: string; manbaId: number }) => `${x.manbaTur}:${x.m
 const Maydon = ({ nom, ...p }: { nom: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
   <label className="flex flex-col gap-1 text-[14px] text-text-dim">{nom}<input {...p} className="input h-14 w-full px-3 text-[20px] font-semibold text-text" /></label>
 );
+/** Raqam maydonida Enter = tugma. */
+const enter = (f: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); f(); } };
 /** Ko'p uchraydigan xavflar: bir bosish; matnni yozish shart emas. */
 const XAVFLAR = ['Begona odam', 'O‘g‘irlik', 'Yong‘in', 'Odam jarohatlandi', 'Devor yoki panjara buzilgan', 'Chiroq yoki kamera ishlamayapti'] as const;
 
@@ -126,22 +128,24 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
   switch (oyna.t) {
     case 'mashina': {
       sarlavha = 'Mashina keldi';
-      ich = <>{kutilganlar('mashina')}<Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={t('masalan: 85 A 000 AA')} />
+      const kirdi = () => { if (raqam.trim() || foto) void saqla({ tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}) }); };
+      ich = <>{kutilganlar('mashina')}<Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} onKeyDown={enter(kirdi)} autoCapitalize="characters" autoComplete="off" placeholder={t('masalan: 85 A 000 AA')} />
         <FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
         {!raqam.trim() && !foto && <p className="m-0 text-[13px] text-text-dim">{t('Raqamni yozing yoki rasmga oling: bittasi yetadi.')}</p>}
-        <Katta asosiy disabled={band || (!raqam.trim() && !foto)} onClick={() => void saqla({ tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}) })}>{t('Kirdi')}</Katta></>;
+        <Katta asosiy disabled={band || (!raqam.trim() && !foto)} onClick={kirdi}>{t('Kirdi')}</Katta></>;
       break;
     }
     case 'kutilgan': {
       const x = oyna.k; const mash = x.tur === 'mashina';
       sarlavha = mash ? 'Kutilgan yuk keldi' : 'Kutilgan mehmon keldi';
+      const kirdi = () => { if (mash && !raqam.trim() && !foto) return; void saqla(mash
+        ? { tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId }
+        : { tur: 'mehmon_kirdi', ism: ism.trim() || t('Mehmon'), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId }); };
       ich = <><div className="rounded-[var(--radius-md)] bg-surface-2 p-3"><div className="text-[18px] font-bold text-text">{(mash ? x.nom : x.qayerdan) ?? x.nom}</div><div className="text-[14px] text-text-dim">{[mash ? x.qayerdan : x.nom, x.keldiSoni > 0 ? t('Avval {n} ta mashina kelgan', { n: x.keldiSoni }) : null].filter(Boolean).join(' · ')}</div></div>
-        {mash && <Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} autoCapitalize="characters" autoComplete="off" />}
+        {mash && <Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} onKeyDown={enter(kirdi)} autoCapitalize="characters" autoComplete="off" />}
         <FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
         {mash && !raqam.trim() && !foto && <p className="m-0 text-[13px] text-text-dim">{t('Raqamni yozing yoki rasmga oling: bittasi yetadi.')}</p>}
-        <Katta asosiy disabled={band || (mash && !raqam.trim() && !foto)} onClick={() => void saqla(mash
-          ? { tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId }
-          : { tur: 'mehmon_kirdi', ism: ism.trim() || t('Mehmon'), matn: x.nom ?? undefined, manba_tur: x.manbaTur, manba_id: x.manbaId })}>{t('Kirdi')}</Katta></>;
+        <Katta asosiy disabled={band || (mash && !raqam.trim() && !foto)} onClick={kirdi}>{t('Kirdi')}</Katta></>;
       break;
     }
     case 'mehmon': {

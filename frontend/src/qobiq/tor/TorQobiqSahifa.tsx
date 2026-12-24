@@ -2,6 +2,7 @@
  * Tor rol qobig'i ko'rinishi: tepada ism va yulduz, pastda (keng ekranda tepada) faqat shu ishning tablari. Kompaniya tanlagich, qurilish bo'limlari,
  * yordamchi va qidiruv chizilmaydi — o'chirilgan emas, umuman yo'q. Begona manzil — oddiy izoh va qaytish yo'li.
  */
+import { useEffect } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Package, Truck, User, Wallet } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -18,6 +19,18 @@ export default function TorQobiqSahifa({ q, ism, reyting, tabsiz = false }: { q:
   const tor = useTor();
   const y = torYol(q, joy.pathname, joy.search);
   const faol = y.tur === 'ochiq' ? torTab(q, joy.pathname, joy.search) : null;
+  /* «Haydovchi rejimi» menyularni yashiradi — Esc va ko'rinadigan tugma qaytaradi (faqat haydovchining boshqa ko'rinishi yo'q). */
+  const qayta = tor && !tor.faqat ? tor.yop : null;
+  useEffect(() => {
+    if (!qayta) return;
+    const h = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="dialog"],[role="alertdialog"]') || el?.closest?.('input,textarea,select')) return;
+      qayta();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [qayta]);
   if (y.tur === 'yonalt') return <Navigate to={y.yol} replace />;
   const yulduz = reyting ? reytingSon(reyting.ortacha) : null;
   return (
@@ -27,6 +40,7 @@ export default function TorQobiqSahifa({ q, ism, reyting, tabsiz = false }: { q:
         <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{ism || t('Haydovchi')}</span>
         {reyting && <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1 text-[15px] font-semibold" aria-label={`${t('Reyting')}: ${yulduz ?? t('yangi')}`}>{yulduz != null ? <><span aria-hidden="true" className="text-warn">★</span> {yulduz}</> : t('yangi')}</span>}
         {tabsiz && <button type="button" onClick={() => tor?.yop()} className="min-h-[44px] shrink-0 text-[14px] text-accent underline">{t('Haydovchi emasman')}</button>}
+        {!tabsiz && qayta && <button type="button" onClick={qayta} title={`${t('Oddiy ko‘rinish')} (Esc)`} className="min-h-[44px] shrink-0 rounded-[10px] border border-border px-3 text-[14px] font-semibold">{t('Oddiy ko‘rinish')}</button>}
       </header>
       {!tabsiz && (
         <nav aria-label={t('Bo‘limlar')} data-testid="tor-tablar" style={{ gridTemplateColumns: `repeat(${q.tablar.length}, minmax(0, 1fr))` }}

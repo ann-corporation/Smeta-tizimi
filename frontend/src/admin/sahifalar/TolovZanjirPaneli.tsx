@@ -25,16 +25,16 @@ const QATOR_NOM: Record<string, (rejim: F2TasdiqRejimi) => string> = {
   f2_ustamasiz: (r) => f2Yorliq('f2Holat', r), f2_ustamali: (r) => f2Yorliq('f2Holat', r),
   f3: () => t('F3 (hisob-faktura)'), tolangan: () => t('To‘langan'), qarz: () => t('Qarz (F3 − to‘lov)'),
   xabar_soni: () => t('Xabari kutilayotgan to‘lovlar soni'), xabar_summa: () => t('Xabari kutilayotgan to‘lovlar summasi'),
-  sub_topshirilgan: () => t('Subga topshirilgan (kelishilgan narx × hajm)'), sub_topshirilgan_qabul: () => t('Shundan qabul qilingan hajm bo‘yicha'),
-  sub_qabul_akt_soni: () => t('Qabul qilingan sub-aktlar soni'), sub_qabul_akt_summa: () => t('Qabul qilingan sub-aktlar summasi'),
-  sub_kreditor_qarz: () => t('Kreditor qarz (subga)'), sub_tolangan: () => t('Subga to‘langan'),
+  sub_topshirilgan: () => t('Subpudratchiga topshirilgan (kelishilgan narx × hajm)'), sub_topshirilgan_qabul: () => t('Shundan qabul qilingan hajm bo‘yicha'),
+  sub_qabul_akt_soni: () => t('Qabul qilingan subpudrat aktlari soni'), sub_qabul_akt_summa: () => t('Qabul qilingan subpudrat aktlari summasi'),
+  sub_kreditor_qarz: () => t('Kreditor qarz (subpudratchiga)'), sub_tolangan: () => t('Subpudratchiga to‘langan'),
 };
 const DARAJA_NOM: Record<Daraja, () => string> = {
   qqs_bilan: () => t('QQS bilan'), ustamali: () => t('ustamali (QQS siz)'), ustamasiz: () => t('ustamasiz (QQS siz)'), qqs_siz: () => t('QQS siz'), soni: () => t('soni'),
 };
 const PLATFORMA_NOM: Record<PlatformaKalit, () => string> = {
-  sub_brigada: () => t('Sub → brigada / ishchi'), avans_zachet: () => t('Avans zachoti'), retention: () => t('Retention (ushlab qolish)'),
-  akt_tolov: () => t('Aktga bog‘langan to‘lov'), sub_esf: () => t('Sub ESF'),
+  sub_brigada: () => t('Subpudratchi → brigada / ishchi'), avans_zachet: () => t('Avans zachoti'), retention: () => t('Retention (ushlab qolish)'),
+  akt_tolov: () => t('Aktga bog‘langan to‘lov'), sub_esf: () => t('Subpudratchi ESF'),
 };
 const SABAB_NOM: Record<NomalumSabab, () => string> = {
   obyekt_tanlang: () => t('obyekt tanlansa hisoblanadi'), shartnoma_kesim_yoq: () => t('shartnoma kesimida manba bermaydi'),
@@ -124,8 +124,8 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
 
   return (
     <details open className="fz-panel text-[12.5px]" aria-label={t('To‘lov zanjiri')} data-testid="tolov-zanjir">
-      <summary className="cursor-pointer text-[13px] font-semibold">{t('To‘lov zanjiri: buyurtmachi → GC → sub')}</summary>
-      <p className="mt-1 text-[11px] text-text-mute">{t('Har summa darajasi bilan yoziladi. «noma‘lum» — 0 emas; «ko‘rinmaydi» — sizga ruxsat/grant yo‘q.')}</p>
+      <summary className="cursor-pointer text-[13px] font-semibold">{t('To‘lov zanjiri: buyurtmachi → bosh pudratchi → subpudratchi')}</summary>
+      <p className="mt-1 text-[11px] text-text-mute">{t('Har summa darajasi bilan yoziladi. «noma‘lum» — 0 emas; «ko‘rinmaydi» — sizga ruxsat yo‘q.')}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <select aria-label={t('Obyekt kesimi')} className={kirit} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">{t('Hamma obyektlar')}</option>
@@ -137,8 +137,8 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
         </select>
       </div>
       <div className="mt-2 grid gap-2 lg:grid-cols-3">
-        <Jadval sarlavha={t('1. Buyurtmachi → GC')} qatorlar={buyurtmachi} />
-        <Jadval sarlavha={t('2. GC → sub')} qatorlar={sub} />
+        <Jadval sarlavha={t('1. Buyurtmachi → bosh pudratchi')} qatorlar={buyurtmachi} />
+        <Jadval sarlavha={t('2. Bosh pudratchi → subpudratchi')} qatorlar={sub} />
         <section aria-label={t('3. Platforma kutilmoqda')} className="rounded-md border border-dashed border-border p-2">
           <h4 className="mb-1 text-[12.5px] font-semibold">{t('3. Platforma kutilmoqda')}</h4>
           <ul className="space-y-1">

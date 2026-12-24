@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BadgeCheck, Banknote, CalendarDays, Package } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
+import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { Avatar, BoshYuza, NarxKatta, SkeletKartalar, XaritaVaraq, YolChizigi } from '../../umumiy/ui/Yuza';
 import { FmtN } from '../../lib/format';
@@ -116,6 +117,12 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
     if (qatiy) onOlindi(); else { setNarx((x) => ({ ...x, [y.id]: '' })); onTaklif(); }
   };
 
+  /* Ro'yxatdagi «Olaman» yukni darhol band qiladi — avval yo'nalish, yuk va narx bilan bir marta so'raladi (butun ekranli taklif kartasining o'zi tasdiq). */
+  const olSorab = async (y: YaqinYuk, toliq: string) => {
+    const narxi = y.narx_taklif_qqs_siz == null ? '—' : `${y.narx_taklif_qqs_siz.toLocaleString('ru-RU')} ${t('so‘m')} (${t('QQS siz')})`;
+    if (await tasdiqSora({ sarlavha: t('Shu yukni olasizmi?'), tasdiqMatni: t('Olaman'), matn: `${y.a_nom ?? '—'} → ${y.b_nom ?? '—'}\n${toliq}\n${t('Narx')}: ${narxi}` })) await ol(y);
+  };
+
   const belgilar: XaritaBelgi[] = [
     ...(joy ? [{ id: 'men', lat: joy.p.lat, lng: joy.p.lng, yorliq: joy.nom, rang: 'mashina' as const }] : []),
     ...korinadi.filter((y) => y.a_lat != null && y.a_lng != null).map((y) => ({ id: 'y' + y.id, lat: y.a_lat as number, lng: y.a_lng as number, yorliq: y.nom, rang: 'yuk' as const, ...(y.narx_taklif_qqs_siz != null ? { narx: y.narx_taklif_qqs_siz.toLocaleString('ru-RU') } : {}) })),
@@ -164,7 +171,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
                 {ega && <EgaQatori e={ega} />}
                 {mening && <p className="dz-belgi dz-belgi--warn m-0 self-start !whitespace-normal !text-[13px]" role="status">{t(TAKLIF_MATN[mening.natija])}{mening.narx_qqs_siz != null && <>: <b><FmtN val={mening.narx_qqs_siz} /></b></>}</p>}
                 {!qatiy && <MoneyInput aria-label={t('Taklif narxi (QQS siz)')} placeholder={t('Sizning narxingiz, so‘m')} value={narx[y.id] ?? ''} onValueChange={(v) => setNarx({ ...narx, [y.id]: v })} className="dz-maydon" />}
-                <button type="button" disabled={band != null || sigimYoq || !y.moslik.mumkin || (qatiy ? y.narx_taklif_qqs_siz == null : !(Number(narx[y.id]) > 0))} onClick={() => void ol(y)} className="dz-btn dz-btn--keng dz-btn--asosiy">{qatiy ? t('Olaman') : mening ? t('Yangi narx yuborish') : t('Narx yuborish')}</button>
+                <button type="button" disabled={band != null || sigimYoq || !y.moslik.mumkin || (qatiy ? y.narx_taklif_qqs_siz == null : !(Number(narx[y.id]) > 0))} onClick={() => void (qatiy ? olSorab(y, toliq) : ol(y))} className="dz-btn dz-btn--keng dz-btn--asosiy">{qatiy ? t('Olaman') : mening ? t('Yangi narx yuborish') : t('Narx yuborish')}</button>
               </article>
             );
           })}
