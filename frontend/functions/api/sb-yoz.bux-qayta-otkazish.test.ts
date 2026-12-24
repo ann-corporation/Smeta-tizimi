@@ -14,11 +14,12 @@ const op = '11111111-1111-4111-8111-111111111111';
 const hujjatlar = [{ manba_tur: 'tolov', manba_id: 5 }];
 const asos = { amal: 'bux_qayta_otkazish_v1', kompaniya_id: 3, hujjatlar, operation_id: op };
 const hammasi = PERMISSIONS.filter((p) => !p.startsWith('control.global'));
-const token = (rol: string) => imzola({ rol, foydalanuvchi_id: 7, kompaniyalar: [{ kompaniya_id: 3, rol }] }, env.SESSIYA_KALIT);
-const sorov = async (rol: string, body: unknown) => new Request('https://test/api/sb-yoz', { method: 'POST', headers: { Cookie: 'sess=' + await token(rol), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+type Rol = Parameters<typeof imzola>[0]['rol'];
+const token = (rol: Rol) => imzola({ rol, foydalanuvchi_id: 7, kompaniyalar: [{ kompaniya_id: 3, rol }] }, env.SESSIYA_KALIT);
+const sorov = async (rol: Rol, body: unknown) => new Request('https://test/api/sb-yoz', { method: 'POST', headers: { Cookie: 'sess=' + await token(rol), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const pinli = (): QulfStore => ({ ...xotiraStore(), talab: async () => ({ talab: true, rejim: 'pin', pin: true, kalit: false }) });
 
-function baza(rol: string, permissions: string[]) {
+function baza(rol: Rol, permissions: string[]) {
   const rpc: Record<string, unknown>[] = [];
   vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
     const url = new URL(String(raw));
