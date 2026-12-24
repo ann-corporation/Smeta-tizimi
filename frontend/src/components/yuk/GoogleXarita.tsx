@@ -4,6 +4,9 @@ import { t } from '../../i18n/til';
 import { gmaps, type GMaps } from '../../lib/xarita/google';
 import { bosishAjrat, izKaliti, MIN_ZOOM, qamrovChegara, qamrovNuqtalari, tugmaZoom, useKorinish } from '../../lib/xarita/korinish';
 import XaritaTugmalar from './XaritaTugmalar';
+import { useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
+import { xaritaBandlari } from './xarita-menyu';
+import type { Nuqta } from '../../lib/yuk-tashish/geo';
 import type { TileMapProps, XaritaBelgi } from './TileMap';
 
 /* dizayn/yuza.css dagi dz-nuqta ranglari (Google belgisi CSS klassini olmaydi). */
@@ -15,6 +18,9 @@ const MAX_ZOOM = 20;
 export default function GoogleXarita({ markaz, zoom, belgilar = BOSH, iz, muqobil, onTanla, onBelgi, balandlik = 280, yorliq, taxminiy = false, sigdir, jonli }: TileMapProps) {
   const ildiz = useRef<HTMLDivElement>(null), quti = useRef<HTMLDivElement>(null);
   const [xarita, setXarita] = useState<GMaps>(null);
+  const [daraja, setDaraja] = useState(zoom);
+  const bosilgan = useRef<Nuqta | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
   const izKalit = izKaliti(iz, taxminiy);
   const nuqtalar = qamrovNuqtalari(belgilar, iz);
   const k = useKorinish({ markaz, zoom, jonli, izKalit, tayyor: xarita != null }, () => {
@@ -37,6 +43,10 @@ export default function GoogleXarita({ markaz, zoom, belgilar = BOSH, iz, muqobi
     m.addListener('click', (e: GMaps) => { const l = e.latLng; if (l && f.current.onTanla) ajrat.bos(() => { f.current.k.bosildi(); f.current.onTanla?.({ lat: l.lat(), lng: l.lng() }); }); });
     m.addListener('dblclick', () => { ajrat.bekor(); f.current.k.teg(); });
     m.addListener('dragstart', () => { ajrat.bekor(); f.current.k.teg(); });
+    const eslab = (e: GMaps) => { const l = e?.latLng; if (l) bosilgan.current = { lat: l.lat(), lng: l.lng() }; };
+    m.addListener('contextmenu', eslab);
+    m.addListener('mousedown', eslab);
+    m.addListener('zoom_changed', () => { const z = m.getZoom?.(); if (typeof z === 'number') setDaraja(z); });
     setXarita(m);
     return () => ajrat.bekor();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- xarita bir marta yaratiladi (har yaratish pullik yuklanish)
@@ -72,11 +82,20 @@ export default function GoogleXarita({ markaz, zoom, belgilar = BOSH, iz, muqobi
       ...(taxminiy ? { strokeOpacity: 0, icons: [{ icon: { path: M.SymbolPath.CIRCLE, scale: 2.5, fillColor: rang, fillOpacity: 1, strokeOpacity: 0 }, offset: '0', repeat: '14px' }] } : { strokeOpacity: 0.95 }) });
     return () => chiziq.setMap(null);
   }, [xarita, izKalit]); // eslint-disable-line react-hooks/exhaustive-deps -- chiziq uchlari va uzunligi o'zgarmasa qayta chizilmaydi
+  const bandlar = () => (xarita ? xaritaBandlari({
+    joy: () => bosilgan.current,
+    yaqinlashtir: (n, yon) => { k.teg(); xarita.setCenter(n); xarita.setZoom(tugmaZoom(xarita.getZoom(), yon, MIN_ZOOM, MAX_ZOOM)); },
+    markazga: (n) => { k.teg(); xarita.panTo(n); },
+    onTanla: onTanla && ((n) => { k.bosildi(); onTanla(n); }),
+    hammasi: sigdir != null && nuqtalar.length > 1 ? k.qaytar : undefined,
+  }) : []);
   return (
-    <div ref={ildiz} className="dz-xarita relative w-full overflow-hidden" style={{ height: balandlik }} {...k.tinglash}>
+    <div ref={ildiz} className="dz-xarita relative w-full overflow-hidden" style={{ height: balandlik }} {...k.tinglash} {...bog(bandlar, { nom: yorliq })}>
+      {menyu}
       <div ref={quti} role="application" aria-label={yorliq} className="h-full w-full" />
       {taxminiy && iz && iz.length > 1 && <span className="dz-xarita__taxminiy">{t('Taxminiy yo‘nalish')}</span>}
       <XaritaTugmalar quti={ildiz} surilgan={k.surilgan} hammasi={sigdir != null && nuqtalar.length > 1} onQaytar={k.qaytar}
+        daraja={{ qiymat: daraja, min: MIN_ZOOM, max: MAX_ZOOM, qadam: 1, onQiymat: (z) => { if (!xarita) return; k.teg(); setDaraja(z); xarita.setZoom(z); } }}
         onZoom={(yon) => { if (!xarita) return; k.teg(); xarita.setZoom(tugmaZoom(xarita.getZoom(), yon, MIN_ZOOM, MAX_ZOOM)); }} />
     </div>
   );

@@ -282,7 +282,7 @@ export default function YukChaqirish() {
               {t('B nuqtani obyekt manzili sifatida saqlash (keyingi safar o‘zi to‘ladi)')}
             </label>
           )}
-          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy') + ')' : ''}` : ''}</span>
+          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('to‘g‘ri chiziq bo‘yicha (yo‘l emas)') + ')' : ''}` : ''}</span>
         </section>
 
         <section className="dz-karta grid gap-3" aria-label={t('3. Qachon')}>

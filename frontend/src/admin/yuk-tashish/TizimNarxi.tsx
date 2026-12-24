@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { FmtN } from '../../lib/format';
+import { YOL_KOEF } from '../../lib/transport/geo';
 import { t } from '../../i18n/til';
 import { narxBelgilari, narxHisobla, type NarxKirish, type NarxTanlov } from '../../api/t2-yuk-narx';
 import { narxFarqi, QOSHIMCHA_NOM, SABAB_MATN, YUK_SINFLARI, type NarxBelgi, type TizimNarx, type YukSinfi } from '../../lib/yuk-tashish/tizim-narx';
@@ -64,14 +65,16 @@ export function TizimNarxi({ h, qolda, onTizimga, onOzgardi }: { h: TizimNarxHol
         : <>
           {qolda && <button type="button" className="dz-btn dz-btn--kichik dz-btn--yumshoq self-start" onClick={onTizimga}>{t('Tizim narxiga qaytish')}: <FmtN val={n.narx} kasr={0} /></button>}
           <Izoh n={n} />
-          {n.taxminiy && <p className="dz-izoh !text-warn">{t('Narx taxminiy: masofa yo‘l bo‘yicha emas, to‘g‘ri chiziqdan olingan.')}</p>}
+          {n.taxminiy && <p className="dz-izoh !text-warn">{t('Narx taxminiy: masofa to‘g‘ri chiziqdan olingan (yo‘l emas): to‘g‘ri chiziq × {k}.', { k: String(YOL_KOEF).replace('.', ',') })}</p>}
         </>}
-      {n.sinf && (
-        <label className="dz-yorliq"><span>{n.sinfAniqlanmadi ? t('Yuk turini tanlang') : t('Narx uchun yuk turi')}</span>
-          <select className="dz-maydon" value={n.sinf} onChange={(e) => tanla({ sinf: e.target.value as YukSinfi })}>
-            {YUK_SINFLARI.map((x) => <option key={x.kod} value={x.kod}>{t(x.nom)}</option>)}
-          </select></label>
-      )}
+      {/* Yuk turi bir marta so‘raladi: material nomidan aniqlangan bo‘lsa faqat ko‘rsatiladi, o‘zgartirish — ichida. Aniqlanmasa — tanlanadi. */}
+      {n.sinf && (n.sinfAniqlanmadi ? (
+        <label className="dz-yorliq"><span>{t('Yuk turini tanlang')}</span><span className="dz-izoh">{t('Material nomidan narx turi aniqlanmadi.')}</span>
+          <SinfTanlov sinf={n.sinf} onTanla={(sinf) => tanla({ sinf })} /></label>
+      ) : (
+        <details className="dz-ochiladi" data-testid="narx-turi"><summary>{t('Narx turi')}: <b>{t(YUK_SINFLARI.find((x) => x.kod === n.sinf)?.nom ?? '—')}</b> · {t('O‘zgartirish')}</summary>
+          <label className="dz-yorliq pb-2"><span className="sr-only">{t('Narx uchun yuk turi')}</span><SinfTanlov sinf={n.sinf} onTanla={(sinf) => tanla({ sinf })} /></label></details>
+      ))}
       {n.mumkin.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4" role="group" aria-label={t('Qo‘shimcha xizmatlar')}>
           {n.mumkin.includes('qaytish') && <Belgi yoqilgan={!!h.tanlov.qaytish} onBos={(v) => tanla({ qaytish: v || undefined })}>{t(QOSHIMCHA_NOM.qaytish)}</Belgi>}
@@ -81,6 +84,9 @@ export function TizimNarxi({ h, qolda, onTizimga, onOzgardi }: { h: TizimNarxHol
       )}
     </div>
   );
+}
+function SinfTanlov({ sinf, onTanla }: { sinf: string; onTanla: (s: YukSinfi) => void }) {
+  return <select className="dz-maydon" value={sinf} onChange={(e) => onTanla(e.target.value as YukSinfi)}>{YUK_SINFLARI.map((x) => <option key={x.kod} value={x.kod}>{t(x.nom)}</option>)}</select>;
 }
 function Belgi({ yoqilgan, onBos, children }: { yoqilgan: boolean; onBos: (v: boolean) => void; children: React.ReactNode }) {
   return <label className="flex min-h-[44px] items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5" checked={yoqilgan} onChange={(e) => onBos(e.target.checked)} />{children}</label>;

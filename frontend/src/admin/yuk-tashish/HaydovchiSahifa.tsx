@@ -141,7 +141,7 @@ export default function HaydovchiSahifa() {
   /* Xaritadan keyingi bo'laklar: har tabda faqat o'z ishi, oddiy qobiqda hammasi bir varaqda. */
   const quyi = <>
     {bor('yuklar', 'reys') && rozilik === 'yoq' && (faol || onlayn) && <button type="button" className="dz-havola self-start" onClick={() => { rozilikYoz('ha'); setRozilik('ha'); void qurilmaJoy(); }}>{t('Joylashuv o‘chiq. Yoqish')}</button>}
-    {bor('reys') && profil.tur === 'firma' && <FirmaPaneli reyslar={firmaReyslar} onYangila={yangila} />}
+    {bor('reys') && profil.tur === 'firma' && <FirmaPaneli reyslar={firmaReyslar} onYangila={yangila} parkBelgi={mashinalar.map((m) => `${m.id}:${m.yuk_t}:${m.turi}`).join()} />}
     {bor('men') && <MeningBahom k={baho.holat?.mening ?? null} />}
     {tab === 'reys' && yakunlangan.length > 0 && <OtganReyslar reyslar={yakunlangan} />}
     {bor('daromad') && <section aria-label={t('Daromad')} className="dz-karta flex flex-col gap-3">
@@ -385,7 +385,8 @@ function DaromadKarta({ reyslar }: { reyslar: MenikiBron[] }) {
   );
   return <div className="grid grid-cols-2 gap-3">{katak(t('Bugun'), d.bugun)}{katak(t('Shu hafta'), d.hafta)}</div>;
 }
-const QADAM_TUGMA: Record<string, string> = { keldi: 'Yuklash joyiga keldim', yuklandi: 'Yukladim', yolda: 'Yo‘lga chiqdim', yetkazdi: 'Yetkazib berdim' };
+const REYS_HOLAT: Record<string, string> = { bron: 'Qabul qilindi', keldi: 'Yuklash joyida', yuklandi: 'Yuklandi', yolda: 'Yo‘lda', yetkazdi: 'Yetkazildi' };
+const QADAM_TUGMA: Record<string, string> ={ keldi: 'Yuklash joyiga keldim', yuklandi: 'Yukladim', yolda: 'Yo‘lga chiqdim', yetkazdi: 'Yetkazib berdim' };
 
 function FotoTugma({ yorliq, band, onFayl }: { yorliq: string; band: boolean; onFayl: (f: File | null) => void }) {
   return <label className={`dz-foto ${band ? 'opacity-50' : ''}`}><Camera aria-hidden="true" />{yorliq}
@@ -393,15 +394,24 @@ function FotoTugma({ yorliq, band, onFayl }: { yorliq: string; band: boolean; on
 }
 
 /** Firma: haydovchilar (firma a'zosi, login bo'yicha), mashinalar reestri va reyslarni tayinlash. Firma hamma reysni ko'radi. */
-function FirmaPaneli({ reyslar, onYangila }: { reyslar: MenikiBron[]; onYangila: Yangila }) {
+function FirmaPaneli({ reyslar, onYangila, parkBelgi }: { reyslar: MenikiBron[]; onYangila: Yangila; /** Mashinalarim o‘zgarsa park qayta o‘qiladi (yangi mashina darhol ko‘rinadi). */ parkBelgi: string }) {
   const [haydovchilar, setHaydovchilar] = useState<ParkHaydovchi[]>([]);
   const [mashinalar, setMashinalar] = useState<MashinaQator[]>([]);
   const [login, setLogin] = useState('');
+  const [qoshXato, setQoshXato] = useState<string | null>(null);
+  const [qoshilmoqda, setQoshilmoqda] = useState(false);
   const [tanla, setTanla] = useState<Record<number, { h?: number; m?: number }>>({});
   const [band, setBand] = useState(false);
   const ol = useCallback(async () => { const r = await ytPark(); if (r.ok) { setHaydovchilar(r.natija.haydovchilar ?? []); setMashinalar(r.natija.mashinalar ?? []); } }, []);
-  useEffect(() => { void ol(); }, [ol]);
-  const qosh = async () => { setBand(true); const r = await ytHaydovchiQosh(login.trim()); setBand(false); if (!r.ok) { toast(xabar(r.code), 'danger'); return; } setLogin(''); void ol(); };
+  useEffect(() => { void ol(); }, [ol, parkBelgi]);
+  const qosh = async () => {
+    if (!login.trim()) return;
+    setBand(true); setQoshilmoqda(true); setQoshXato(null);
+    const r = await ytHaydovchiQosh(login.trim());
+    setBand(false); setQoshilmoqda(false);
+    if (!r.ok) { setQoshXato(r.code); toast(xabar(r.code), 'danger'); return; }
+    toast(t('Haydovchi qo‘shildi.'), 'ok'); setLogin(''); void ol();
+  };
   const tayinla = async (b: MenikiBron) => {
     const s = tanla[b.id]; if (!s?.h) return;
     setBand(true); const r = await ytTayinla(b.id, s.h, s.m); setBand(false);
@@ -420,14 +430,16 @@ function FirmaPaneli({ reyslar, onYangila }: { reyslar: MenikiBron[]; onYangila:
       {menyu}
       <h2 className="dz-sarlavha">{t('Firma parki')}</h2>
       <div className="text-[13px]">{t('Haydovchilar')}: {haydovchilar.length === 0 ? '—' : haydovchilar.map((h) => h.ism).join(', ')} · {t('Mashinalar')}: {mashinalar.map((m) => m.davlat_raqami).join(', ') || '—'}</div>
-      <div className="flex gap-2"><input className={`${maydon} flex-1`} placeholder={t('Haydovchi logini (firma a‘zosi)')} value={login} onChange={(e) => setLogin(e.target.value)} />
-        <button type="button" disabled={band || !login.trim()} onClick={() => void qosh()} className="dz-btn shrink-0 !px-4">{t('Qo‘shish')}</button></div>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void qosh(); }}><input className={`${maydon} flex-1`} aria-label={t('Haydovchi logini (firma a‘zosi)')} aria-invalid={qoshXato != null} autoCapitalize="none" autoComplete="off" placeholder={t('Haydovchi logini (firma a‘zosi)')} value={login} onChange={(e) => { setLogin(e.target.value); setQoshXato(null); }} />
+        <button type="submit" disabled={band || !login.trim()} className="dz-btn shrink-0 !px-4">{qoshilmoqda ? t('Qo‘shilmoqda…') : t('Qo‘shish')}</button></form>
+      {qoshXato && <p role="alert" className="m-0 text-[14px] text-danger">{xabar(qoshXato)}</p>}
+      <p className="dz-izoh m-0">{t('Haydovchi avval ro‘yxatdan o‘tib, firmangizga a’zo bo‘lishi kerak: shundan keyin logini bilan qo‘shasiz.')}</p>
       {reyslar.length === 0 && <p className="text-[13px] text-text-mute">{t('Firma reyslari hozircha yo‘q.')}</p>}
       {reyslar.map((b) => (
         <article key={b.id} {...bog(() => firmaBandlari(b), { nom: b.yuk })} className="rounded-2xl bg-surface-2 p-3 text-[14px] leading-5">
-          <div className="flex justify-between gap-2"><b>{b.yuk}</b><span>{b.holat}</span></div>
+          <div className="flex justify-between gap-2"><b>{b.yuk}</b><span className="shrink-0">{t(REYS_HOLAT[b.qadam] ?? 'Holat noma’lum')}</span></div>
           <div>{b.a_nom ?? '—'} → {b.b_nom ?? '—'}</div>
-          {b.haydovchi ? <div className="text-text-mute">{t('Haydovchi')}: {b.haydovchi} · {b.qadam}</div>
+          {b.haydovchi ? <div className="text-text-mute">{t('Haydovchi')}: {b.haydovchi}</div>
             : (b.holat === 'bron' && (b.qadam === 'bron' || b.qadam === 'keldi')) && (
               <div className="mt-1 flex flex-wrap gap-2">
                 <select className={maydon} aria-label={t('Haydovchi')} value={tanla[b.id]?.h ?? ''} onChange={(e) => setTanla({ ...tanla, [b.id]: { ...tanla[b.id], h: Number(e.target.value) || undefined } })}><option value="">{t('Haydovchi')}</option>{haydovchilar.map((h) => <option key={h.foydalanuvchi_id} value={h.foydalanuvchi_id}>{h.ism}</option>)}</select>
