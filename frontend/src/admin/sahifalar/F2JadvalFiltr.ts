@@ -5,6 +5,7 @@
 import { t, tilLocale } from '../../i18n/til';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { shifrKorinish } from '../../lib/f2-resurs-guruh';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { bosqich, type F2Bosqich, type ReestrAkt, type ReestrQator } from '../../lib/f2-reestr/reestr';
 import { bajarilishMaxraji, reestrUlush } from '../../lib/f2-reestr/reestr-korinish';
 import type { F2Bolim, F2Ish, F2Resurs } from '../../lib/f2-tayyor';
@@ -12,6 +13,8 @@ import type { Ustun } from '../../umumiy/jadval-filtr/ustunFiltr';
 import { raqamTozala } from '../../lib/raqam-belgi';
 
 export const BOSQICH_NOMI: Record<F2Bosqich, string> = { tasdiqlangan: 'Tasdiqlangan', jarayonda: 'Jarayonda', rad: 'Rad etilgan', bekor: 'Bekor qilingan' };
+/** Ko'rinadigan bosqich nomi: rejim berilsa «tasdiqlangan» o'rniga yagona F-2 yorlig'i (2Yorliq). */
+export const bosqichNomi = (b: F2Bosqich, rejim?: string | null): string => (b === 'tasdiqlangan' && rejim !== undefined ? f2Yorliq('holat', rejim) : t(BOSQICH_NOMI[b]));
 export const davrMatni = (oy: string | null | undefined): string => (oy ? davrNomi(oy, tilLocale()) || oy.slice(0, 7) : '');
 
 // ── F2 reestri ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -31,13 +34,13 @@ export function shartnomaMatni(q: ReestrQator): string | null {
 /** Summa ustuni: akt bo'lmasa — bo'sh (katakda «—»). Ma'lum qism (noma'lumlar chip bilan alohida). */
 const summaQiymat = (s: { malum: number; soni: number }): number | null => (s.soni ? s.malum : null);
 
-export function reestrUstunlar(smeta: (q: ReestrQator) => number | null | undefined): Ustun<ReestrQator>[] {
+export function reestrUstunlar(smeta: (q: ReestrQator) => number | null | undefined, rejim?: string | null): Ustun<ReestrQator>[] {
   return [
     { kalit: 'obyekt', nom: t('Obyekt'), tur: 'matn', qiymat: (q) => q.obyekt.nom },
     { kalit: 'loyiha', nom: t('Loyiha'), tur: 'matn', qiymat: (q) => q.loyiha },
     { kalit: 'shartnoma', nom: t('Shartnoma'), tur: 'matn', qiymat: shartnomaMatni },
     { kalit: 'smeta', nom: t('Smeta'), tur: 'son', qiymat: smeta },
-    { kalit: 'tasdiq', nom: t('Tasdiqlangan F2'), tur: 'son', qiymat: (q) => summaQiymat(q.boyicha.tasdiqlangan) },
+    { kalit: 'tasdiq', nom: rejim !== undefined ? f2Yorliq('nom', rejim) : t('Tasdiqlangan F2'), tur: 'son', qiymat: (q) => summaQiymat(q.boyicha.tasdiqlangan) },
     { kalit: 'nisbat', nom: t('Smeta + o‘zgarishlarga nisbatan'), tur: 'son', qiymat: (q) => {
       const u = reestrUlush({ tasdiqlangan: q.boyicha.tasdiqlangan, tasdiqImport: q.tasdiqImport, tasdiqTizim: q.tasdiqTizim }, bajarilishMaxraji(q.obyekt).summa);
       return u.foiz == null ? null : Math.round(u.foiz);
@@ -57,12 +60,12 @@ export function aktManbaMatni(a: ReestrAkt, fayl: string | null): string {
   return t('Import') + izoh;
 }
 
-export function aktUstunlar(fayl: (a: ReestrAkt) => string | null): Ustun<ReestrAkt>[] {
+export function aktUstunlar(fayl: (a: ReestrAkt) => string | null, rejim?: string | null): Ustun<ReestrAkt>[] {
   return [
     { kalit: 'oy', nom: t('Oy'), tur: 'matn', qiymat: (a) => davrMatni(a.oy) },
     { kalit: 'raqam', nom: t('Raqam'), tur: 'matn', qiymat: (a) => a.raqam },
     { kalit: 'manba', nom: t('Manba'), tur: 'matn', qiymat: (a) => aktManbaMatni(a, fayl(a)) },
-    { kalit: 'holat', nom: t('Holat'), tur: 'matn', qiymat: (a) => t(BOSQICH_NOMI[bosqich(a)]) },
+    { kalit: 'holat', nom: t('Holat'), tur: 'matn', qiymat: (a) => bosqichNomi(bosqich(a), rejim) },
     { kalit: 'summa', nom: t('Summa'), tur: 'son', qiymat: (a) => a.hujjat_jami },
     { kalit: 'qatorlar', nom: t('Qatorlar'), tur: 'son', qiymat: (a) => a.qator_soni },
   ];

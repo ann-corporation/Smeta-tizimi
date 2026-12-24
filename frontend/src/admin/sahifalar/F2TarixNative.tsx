@@ -392,7 +392,8 @@ export function F2TarixNative() {
   /** Yakuniy tasdiq — bitta bosishda qaytarib bo'lmaydigan qadam, shuning uchun oldin so'raladi. */
   const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
-    matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) }),
+    matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) })
+      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : ''),
   });
   async function tasdiqlash(akt: T2AktReestr) {
     if (rejim === 'shaxsiy') { if (!(await yakuniyTasdiqSora(akt))) return; await holatniOzgartir(akt, ['submitted', 'checked', 'approved']); return; }
@@ -492,13 +493,13 @@ export function F2TarixNative() {
               <ObyektOptionlari obyektlar={obyektlar} />
             </select>
           </label>
-          <div className="flex gap-2 text-[12px] text-text-dim"><AiSon kalit="f2_holat" nom="F2 holati" className="fz-chip">{t('{n} ta F2', { n: f2Reestr.length })}</AiSon><AiSon kalit="f2_holat" nom="F2 holati" className="fz-chip fz-chip--accent">{t('{n} tasi tasdiqlangan', { n: f2Reestr.filter((a) => a.holat === 'tasdiqlangan').length })}</AiSon></div>
+          <div className="flex gap-2 text-[12px] text-text-dim"><AiSon kalit="f2_holat" nom="F2 holati" className="fz-chip">{loading || error ? t('F2 soni noma’lum') : t('{n} ta F2', { n: f2Reestr.length })}</AiSon><AiSon kalit="f2_holat" nom="F2 holati" className="fz-chip fz-chip--accent">{loading || error ? '—' : rejim === 'shaxsiy' ? t('{n} tasi pudratchi yakunlagan (tasdiq emas)', { n: f2Reestr.filter((a) => a.holat === 'tasdiqlangan').length }) : t('{n} tasi tasdiqlangan', { n: f2Reestr.filter((a) => a.holat === 'tasdiqlangan').length })}</AiSon></div>
           {validId && mayPrepare && <button type="button" data-testid="podval-backfill-tugma" className="fz-btn fz-btn--ghost" title={t('Tasdiqlangan F2 ning asl faylidan faqat podvalni o‘qib, akt bilan moslaydi')} onClick={() => setPodvalOyna(true)}><Upload />{t('F2 podvalini fayldan tiklash')}</button>}
           {tanlanganAktlar.length > 0 && <button type="button" className="fz-btn fz-btn--danger" onClick={() => setBekorOyna(tanlanganAktlar.map(bekorAkt))}><Ban />{t('Tanlanganlarni bekor qilish ({n})', { n: tanlanganAktlar.length })}</button>}
         </section>
 
         {!validId && <section className="fz-note fz-note--info"><FileText /> {t('Avval obyektni tanlang — uning barcha F2 hujjatlari shu yerda ko‘rinadi.')}</section>}
-        {error && <section role="alert" className="fz-note fz-note--danger"><ShieldAlert /> {error}</section>}
+        {error && <section role="alert" className="fz-note fz-note--danger"><ShieldAlert /> <span className="min-w-0 flex-1">{error}</span><button type="button" className="fz-btn fz-btn--sm" disabled={loading} onClick={() => void yuklash()}>{t('Qayta urinish')}</button></section>}
         {loading && <div className="skel min-h-[280px] flex-1 rounded-xl" />}
 
         {validId && !loading && !error && (
