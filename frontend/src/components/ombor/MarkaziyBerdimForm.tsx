@@ -46,6 +46,7 @@ export function MarkaziyBerdimForm({ kompaniyaId, skladId, skladNomi, obyektlar,
   const [sana, setSana] = useState(kunlikBugun());
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState<string | null>(null);
+  const [serverQoldiq, setServerQoldiq] = useState<string | null>(null);
   const op = useRef<{ key: string; id: string } | null>(null);
   const scope = useRef(`${kompaniyaId}:${skladId}`);
   scope.current = `${kompaniyaId}:${skladId}`;
@@ -76,7 +77,7 @@ export function MarkaziyBerdimForm({ kompaniyaId, skladId, skladNomi, obyektlar,
     // Bir xil ma'lumot = bir xil operation_id (qayta bosish ikkinchi yozuv yaratmaydi); ma'lumot o'zgarsa — yangi.
     const key = [kompaniyaId, skladId, obyektId, tanlangan.nomi, tanlangan.birligi, m, sana, qabul.trim()].join('|');
     if (op.current?.key !== key) op.current = { key, id: servis.operationId() };
-    setBand(true); setXato(null);
+    setBand(true); setXato(null); setServerQoldiq(null);
     let r: BerdimNatija;
     try {
       r = await servis.berdim({ kompaniyaId, skladId, obyektId: Number(obyektId), nomi: tanlangan.nomi, birligi: tanlangan.birligi,
@@ -86,6 +87,9 @@ export function MarkaziyBerdimForm({ kompaniyaId, skladId, skladNomi, obyektlar,
     if (scope.current !== `${kompaniyaId}:${skladId}`) return;
     if (r.ok) { op.current = null; onYozildi(); return; }
     setXato(xatoMatni(r.code));
+    /* Server ko'rsatilgan qoldiqdan kam deb hisoblasa — ehtimoliy sabab: qo'lda (Omborchi oynasi) kiritilgan kirim «Berdim» hisobiga hali qo'shilmaydi. */
+    if (r.code === 'QOLDIQ_YETMAYDI' && typeof r.qoldiq === 'number' && r.qoldiq < tanlangan.qoldiq)
+      setServerQoldiq(t('Server «Berdim» uchun {q} {birlik} deb hisoblayapti. Sababi: qo‘lda kiritilgan kirim bu hisobga hali qo‘shilmasligi mumkin (server yangilanishi kerak). Hozircha «Omborchi» bo‘limida «Chiqim» bilan yozing.', { q: raqamFormatla(r.qoldiq, { maximumFractionDigits: 6 }), birlik: tanlangan.birligi }));
   };
 
   return (
@@ -125,6 +129,7 @@ export function MarkaziyBerdimForm({ kompaniyaId, skladId, skladNomi, obyektlar,
         <input type="date" value={sana} onChange={(e) => setSana(e.target.value)} className="min-h-[48px] w-full" />
       </label>
       {xato && <div className="fz-note fz-note--danger" role="alert"><ShieldAlert size={16} aria-hidden="true" />{xato}</div>}
+      {xato && serverQoldiq && <p className="m-0 text-[12px] text-text-dim" data-testid="berdim-server-qoldiq">{serverQoldiq}</p>}
     </OpsOyna>
   );
 }
