@@ -27,7 +27,8 @@ function Kartochka({ nom, qiymat, izoh, rang }: { nom: string; qiymat: string; i
 /** Yuborilgan hujjatlar holati — segmentli chiziq (qabul / ko'rilmoqda / kutilmoqda / tuzatish / rad). */
 const HOLAT_RANG: Array<[string, string]> = [['qabul', 'var(--ok)'], ['ko_rilmoqda', 'var(--info)'], ['yuborilgan', 'var(--warn)'], ['tuzatish', 'var(--kat-mash)'], ['rad', 'var(--danger)'], ['qaytarilgan', 'var(--border-strong)']];
 
-export default function ObyektPortali() {
+/** `qobiq` — /q tomon ko'rinishi ichida: «kabinetga qaytish» havolasi yo'q (ko'rinish istalgan tomon uchun). */
+export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   const { aloqaId: aloqaP, obyektId: obyektP } = useParams();
@@ -61,13 +62,13 @@ export default function ObyektPortali() {
   const qabul = yigindi.qabul; const kutayotgan = (yigindi.yuborilgan?.soni ?? 0) + (yigindi.ko_rilmoqda?.soni ?? 0);
 
   return (
-    <Sahifa sarlavha={obyekt?.obyekt_nom ?? 'Obyekt'} tavsif="Pudratchi sizga ochgan obyekt: bajarilish, aktlar va hujjatlar holati">
+    <Sahifa sarlavha={obyekt?.obyekt_nom ?? 'Obyekt'} tavsif={qobiq ? 'Sizga ochilgan: bajarilish, aktlar va hujjatlar holati' : 'Pudratchi sizga ochgan obyekt: bajarilish, aktlar va hujjatlar holati'}>
       <div className="space-y-4">
-        <Link to="/admin/zakazchik" className="fz-btn fz-btn--ghost fz-btn--sm self-start">{t('Buyurtmachi kabinetiga qaytish')}</Link>
+        {!qobiq && <Link to="/admin/zakazchik" className="fz-btn fz-btn--ghost fz-btn--sm self-start">{t('Buyurtmachi kabinetiga qaytish')}</Link>}
         {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
         {yuklandi && !obyekt && !xato && <p className="fz-note">{t('Obyekt topilmadi yoki sizga ochilmagan.')}</p>}
         {obyekt && <>
-          <p className="text-[13px] text-text-dim">{obyekt.qarshi_nom} — {obyekt.qarshi_rol}</p>
+          {!qobiq && <p className="text-[13px] text-text-dim">{obyekt.qarshi_nom} — {obyekt.qarshi_rol}</p>}
           <section className="fz-card fz-kpis p-4" aria-label={t('Obyekt ko‘rsatkichlari')}>
             <Kartochka nom="Shartnoma summasi (QQSsiz)" qiymat={obyekt.shartnoma ? pul(obyekt.shartnoma.summa_bez_nds) : t('ochilmagan')} izoh={obyekt.shartnoma ? `№ ${raqamTozala(obyekt.shartnoma.raqam)}` : undefined} />
             {obyekt.f2?.ustama_jami ? (

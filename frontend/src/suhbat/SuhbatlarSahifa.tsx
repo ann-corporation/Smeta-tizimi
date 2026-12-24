@@ -37,7 +37,8 @@ const RoyxatSarlavha = ({ nom, son }: { nom: string; son?: number }) => (
 /** Qobiq «Bosh»: qadalganlar, obyektlar daraxti (loyiha › shartnoma › obyekt › razdel) va suhbatlar — alohida bo'limlarda; o'ng oyna chat ochilmaganda `oyna`. */
 export type BoshProps = {
   qidiruv: string; obyektlar: BoshObyekt[]; pinlar: string[]; onPin(kalit: string): void;
-  chiplar: { kod: BoshChipKod; nom: string }[]; tepa: ReactNode; oyna: ReactNode; oynaOchiq: boolean;
+  chiplar: { kod: BoshChipKod; nom: string }[]; tepa: ReactNode; oyna: ReactNode;
+  /** Aylanadigan ro'yxat boshida (ulashilgan obyektlar). */ royxatBoshi?: ReactNode; oynaOchiq: boolean;
   faolObyekt: number | null; onObyekt(id: number): void; bosEkran: ReactNode;
   /** Loyiha/shartnoma/razdel bog'lanishlari (null — hali o'qilmagan: oddiy ro'yxat); `joy` — ochiq/yopiq holat xotirasi. */
   iyerarxiya: IerarxiyaManba | null; joy: string; onRazdel?(obyektId: number, razdelId: number): void;
@@ -212,6 +213,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
         )}
         {bosh ? (
           <ul className="flex-1 overflow-y-auto" data-testid="bosh-royxat">
+            {bosh.royxatBoshi && <li>{bosh.royxatBoshi}</li>}
             {arxivQatori}
             {aralash.length === 0 && daraxt.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 && holat === 'tayyor' ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
             {(() => { const qatorChiz = (q: AralashQator<{ id: string; vaqt: number; nom: string; e: RoyxatElement }>) => {

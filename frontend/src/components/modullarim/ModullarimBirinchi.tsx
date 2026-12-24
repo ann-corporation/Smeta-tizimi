@@ -3,7 +3,8 @@
  * keyin shu brauzerda qayta chiqmaydi (localStorage — qulaylik). Server tanlovi bo'lsa (boshqa qurilmada tanlangan) ko'rsatilmaydi.
  */
 import { useEffect, useState } from 'react';
-import { useModulTanlov, korildiOl } from '../../api/modullarim';
+import { useModulTanlov, korildiOl, korildiYoz } from '../../api/modullarim';
+import { qobiqOynaMi } from '../../qobiq/reestr';
 import { t } from '../../i18n/til';
 import { ModullarimTanlagich } from './ModullarimTanlagich';
 
@@ -11,15 +12,24 @@ export function ModullarimBirinchi({ kompaniyaId, onOchiqOzgar }: { kompaniyaId:
   const q = useModulTanlov(kompaniyaId);
   const [yopiq, setYopiq] = useState(false);
   useEffect(() => { setYopiq(false); }, [kompaniyaId]);
-  const ochiq = !yopiq && !!q.data && q.data.tanlangan.length === 0 && q.data.versiya === 0 && !korildiOl(kompaniyaId);
+  /* Aniq yozuvga havola bilan kirilganda (?id=, ?xat=…) yoki /q ichidagi oynada (yon menyu yo'q) ishni to'smaydi. */
+  const chuqurHavola = typeof window !== 'undefined' && /[?&](id|zanjir|xat|topshiriq|taqdim)=/.test(window.location.search);
+  const ochiq = !yopiq && !chuqurHavola && !qobiqOynaMi() && !!q.data && q.data.tanlangan.length === 0 && q.data.versiya === 0 && !korildiOl(kompaniyaId);
+  useEffect(() => {
+    if (!ochiq) return;
+    const tugma = (e: KeyboardEvent) => { if (e.key === 'Escape') { korildiYoz(kompaniyaId); setYopiq(true); } };
+    window.addEventListener('keydown', tugma);
+    return () => window.removeEventListener('keydown', tugma);
+  }, [ochiq, kompaniyaId]);
   useEffect(() => {
     onOchiqOzgar?.(ochiq);
     return () => { onOchiqOzgar?.(false); };
   }, [ochiq, onOchiqOzgar]);
   if (!ochiq) return null;
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="modullarim-birinchi-sarlavha" className="fz-card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }} data-testid="modullarim-fon"
+      onClick={(e) => { if (e.target === e.currentTarget) { korildiYoz(kompaniyaId); setYopiq(true); } }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="modullarim-birinchi-sarlavha" className="fz-card w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3">
         <h2 id="modullarim-birinchi-sarlavha" className="text-[16px] font-semibold text-text m-0">{t('Qaysi modullar kerak?')}</h2>
         <ModullarimTanlagich kompaniyaId={kompaniyaId} onTayyor={() => setYopiq(true)} onKeyin={() => setYopiq(true)} />
       </div>
