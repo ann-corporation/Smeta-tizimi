@@ -19,6 +19,7 @@ import { haftaOraligi, kunQosh } from '../../lib/quruvchi/umumiy';
 import { BugunKorinish, BrigadaKorinish, TexnikaKorinish, KirishKorinish, IjroKorinish, EslatmaKorinish, HaftaKorinish } from './korinishlar';
 import { BugunYozuvlar, BrigadaYozuvlar } from './maydon-yozuv';
 import { GeodezistKorinish } from './sifat-korinish';
+import { TopshirishKorinish } from './TopshirishKorinish';
 
 export const MAYDON_TABLAR = [
   { kod: 'bugun', nom: 'Bugun' },
@@ -26,6 +27,7 @@ export const MAYDON_TABLAR = [
   { kod: 'texnika', nom: 'Texnika jurnali' },
   { kod: 'kirish', nom: 'Kirish nazorati' },
   { kod: 'ijro', nom: 'Ijro hujjatlari' },
+  { kod: 'topshirish', nom: 'Ijro reestri va topshirish' },
   { kod: 'geodezist', nom: 'Geodezist' },
   { kod: 'eslatma', nom: 'Remark va predpisaniya' },
   { kod: 'hafta', nom: 'Haftalik xulosa' },
@@ -68,9 +70,11 @@ export default function QurilishMaydoni() {
   // «Bir marta kiritish»: obyekt ish joyidan (global tanlov) yoki yagona obyektdan o'zi tanlanadi; faqat «O'zgartirish».
   useEffect(() => {
     if (obyektId != null || !obyektlar?.length) return;
-    if (globalId != null && obyektlar.some((o) => o.id === globalId)) { setObyektId(globalId); setObyektManba('ish_joyi'); }
+    const havoladan = Number(qs.get('obyekt'));
+    if (obyektlar.some((o) => o.id === havoladan)) { setObyektId(havoladan); setObyektManba('tanlandi'); }
+    else if (globalId != null && obyektlar.some((o) => o.id === globalId)) { setObyektId(globalId); setObyektManba('ish_joyi'); }
     else if (obyektlar.length === 1) { setObyektId(obyektlar[0].id); setObyektManba('yagona'); }
-  }, [globalId, obyektlar, obyektId]);
+  }, [globalId, obyektlar, obyektId, qs]);
 
   const obyektNom = useMemo(() => obyektlar?.find((o) => o.id === obyektId)?.nom ?? null, [obyektlar, obyektId]);
   if (!kompaniyaId) return <KompaniyaKerak nima="Qurilish maydoni" />;
@@ -118,6 +122,7 @@ export default function QurilishMaydoni() {
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}
+            {tab === 'topshirish' && <TopshirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} pudratchi={joriy?.nom} />}
             {tab === 'geodezist' && <GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}
             {tab === 'eslatma' && <EslatmaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} />}
             {tab === 'hafta' && <HaftaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={hafta.dan} gacha={hafta.gacha} bugun={bugun} />}

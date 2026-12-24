@@ -40,7 +40,7 @@ export function AiQoidalarBolimi() {
         {d.manbalar.length === 0 ? <p className="text-[12px] text-text-mute">{t('Hozircha internetdan o‘qish taqiqlangan (manba yo‘q).')}</p> : (
           <ul className="space-y-1">{d.manbalar.map((x) => (
             <li key={x.domen} className="flex items-center gap-2 text-[13px]"><span className="text-text">{x.nom}</span><span className="text-[11px] text-text-mute">{x.domen}</span>
-              <button type="button" className="fz-btn ml-auto h-7 px-2 text-[12px] text-danger" onClick={() => void ochir(x.domen)}>{t('O‘chirish')}</button></li>
+              <button data-sorovli="" type="button" className="fz-btn ml-auto h-7 px-2 text-[12px] text-danger" onClick={() => void ochir(x.domen)}>{t('O‘chirish')}</button></li>
           ))}</ul>
         )}
       </section>

@@ -15,6 +15,7 @@ import { bronQoldi } from '../../lib/sotuv/bitim-korinish';
 import { Ixcham, Maydon, Pul, Sana } from './umumiy';
 import { HOLAT_NOMI, kirit, sonOl, type SotuvRuxsat } from './sotuv-umumiy';
 import { useShaxmatka } from './sorovlar';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { BronDialog, HolatDialog, NarxDialog } from './ShaxmatkaDialoglar';
 import { BirlikGenerator } from './BirlikGenerator';
 
@@ -41,6 +42,19 @@ export function Shaxmatka({ kid, ruxsat, binolar, obyektId, setObyektId, bitimOc
     if (tanlashRejim) {
       setTanlangan((s) => { const n = new Set(s); if (n.has(b.id)) n.delete(b.id); else n.add(b.id); return n; });
     } else setKarta(b);
+  };
+  const { bog, menyu } = useKontekstMenyu();
+  /* Katak kartasidagi amallar, o‘sha shartlar bilan. */
+  const bandlar = (b: Birlik): Band[] => {
+    const erkin = ruxsat.narx && b.holat !== 'bron' && b.holat !== 'sotilgan';
+    return [
+      { nom: tanlashRejim ? t('Tanlash') : t('Ochish'), bos: () => bos(b) },
+      ...(yozish && b.holat === 'bosh' && b.narx_m2 != null ? [{ nom: t('Bron qilish'), bos: () => setDialog({ bron: b }) }] : []),
+      ...(b.bitim_id != null ? [{ nom: t('Bitimni ochish'), bos: () => bitimOch(b.bitim_id!) }] : []),
+      ...(erkin ? [{ nom: t('Narxni o‘zgartirish'), bos: () => { setTanlangan(new Set([b.id])); setDialog('narx'); } }] : []),
+      ...(erkin ? [{ nom: t('Holatni o‘zgartirish'), bos: () => setDialog({ holat: b }) }] : []),
+      nusxaBandi(t('Nusxalash'), [b.raqam, HOLAT_NOMI[b.holat](), b.maydon, b.narx_jami].filter((x) => x != null).join(' · ')),
+    ];
   };
   const xona = (k: number) => setFiltr((f) => ({ ...f, xonalar: f.xonalar.includes(k) ? f.xonalar.filter((x) => x !== k) : [...f.xonalar, k] }));
   const holatF = (h: BirlikHolat) => setFiltr((f) => ({ ...f, holatlar: f.holatlar.includes(h) ? f.holatlar.filter((x) => x !== h) : [...f.holatlar, h] }));
@@ -129,7 +143,7 @@ export function Shaxmatka({ kid, ruxsat, binolar, obyektId, setObyektId, bitimOc
                           const xira = !mos.has(b.id);
                           const tan = tanlangan.has(b.id);
                           return (
-                            <button key={b.id} type="button" role="gridcell" onClick={() => bos(b)} aria-selected={tanlashRejim ? tan : undefined}
+                            <button key={b.id} type="button" role="gridcell" {...bog(() => bandlar(b), { nom: String(b.raqam) })} onClick={() => bos(b)} aria-selected={tanlashRejim ? tan : undefined}
                               aria-label={`${b.raqam} · ${HOLAT_NOMI[b.holat]()}`}
                               className={`w-[88px] shrink-0 rounded-md border px-1.5 py-1 text-left text-[11px] leading-tight transition ${HOLAT_RANG[b.holat]} ${xira ? 'opacity-25' : ''} ${tan ? 'ring-2 ring-accent' : ''}`}>
                               <span className="flex justify-between font-semibold tabular-nums"><span>{b.raqam}</span><span>{b.xona_soni != null ? `${b.xona_soni}x` : ''}</span></span>
@@ -148,6 +162,7 @@ export function Shaxmatka({ kid, ruxsat, binolar, obyektId, setObyektId, bitimOc
         </div>
       )}
 
+      {menyu}
       {karta && (
         <BirlikKarta b={karta} ruxsat={ruxsat} yozish={yozish} yop={() => setKarta(null)}
           bron={() => { setDialog({ bron: karta }); setKarta(null); }}

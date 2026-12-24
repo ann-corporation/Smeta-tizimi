@@ -81,7 +81,7 @@ export function TaklifHavolalari({ kompaniyaId, isDirector }: { kompaniyaId: num
           <span className="text-text-dim">{x.foydalanildi}/{x.max_soni} {t('kishi')}</span>
           <span className="text-text-mute">{t('muddat')}: {new Date(x.muddat).toLocaleString('ru-RU')}</span>
           <span className={x.holat === 'faol' ? 'text-emerald-400' : 'text-text-mute'}>{t(HOLAT[x.holat])}</span>
-          {x.holat === 'faol' && <button type="button" className="ml-auto text-text-mute hover:text-danger" aria-label={`${t('Bekor qilish')}: #${x.id}`} onClick={() => void bekor(x.id)}><X size={13} /></button>}
+          {x.holat === 'faol' && <button data-sorovli="" type="button" className="ml-auto text-text-mute hover:text-danger" aria-label={`${t('Bekor qilish')}: #${x.id}`} onClick={() => void bekor(x.id)}><X size={13} /></button>}
         </li>)}
       </ul>}
     </div>

@@ -94,7 +94,7 @@ export function KamchilikNavbat() {
               {(q.holat === 'yangi' || q.holat === 'korildi') && <>
                 <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => void holatYoz(q, 'tasdiqlandi')}>{t('Tasdiqlash + mukofot')}</button>
                 {q.takror_id && <button type="button" className={tugma} onClick={() => void holatYoz(q, 'takror')}>{t('Takror')}</button>}
-                <button type="button" className={tugma} onClick={() => void holatYoz(q, 'rad')}>{t('Rad')}</button>
+                <button data-sorovli="" type="button" className={tugma} onClick={() => void holatYoz(q, 'rad')}>{t('Rad')}</button>
               </>}
               {q.holat === 'tasdiqlandi' && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => void holatYoz(q, 'tuzatildi')}>{t('Tuzatildi (foydalanuvchiga xabar)')}</button>}
               <button type="button" className={tugma} onClick={() => void paket(q)}>{t('Dasturchiga yuborish (JSON)')}</button>

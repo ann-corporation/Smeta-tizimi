@@ -116,7 +116,7 @@ function Bugun({ data, obyektId, kid, qayta, qollanmagan }: Ichki) {
           <li key={c.id} className="flex flex-wrap items-center gap-2">
             <span className={c.muddat < data.bugun ? 'text-danger' : ''}>{c.matn} · {c.masul} · {sanaK(c.muddat)}{c.muddat < data.bugun ? ` · ${t('kechikkan')}` : ''}</span>
             <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bajarildi')}>{t('Bajarildi')}</button></Yozadi>
-            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bekor')}>{t('Bekor qilish')}</button></Yozadi>
+            <Yozadi kod="document.write"><button data-sorovli="" type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bekor')}>{t('Bekor qilish')}</button></Yozadi>
           </li>))}</ul> : <p className="text-[13px] text-text-mute">{t('Ochiq chora yo‘q.')}</p>}
         <p className="mt-1 text-[11px] text-text-mute">{t('Choralar umumiy «Kamchiliklar» ro‘yxatida ham ko‘rinadi.')}</p>
         <div className="mt-2 grid gap-2 md:grid-cols-3" data-testid="chora-forma">
@@ -356,7 +356,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
       {kadr != null && <Karta sarlavha="Xodimdagi СИЗ" soni={kadrSiz.length} testid="siz-kadr">
         {kadrSiz.length ? <ul className="flex flex-col gap-1 text-[13px]">{kadrSiz.map((s) => { const h = muddatHolati(s.keyingi, data.bugun); return (
           <li key={s.id} className="flex flex-wrap items-center gap-2"><span className={HOLAT_RANG[h]}>{s.nom}{s.olcham ? ` (${s.olcham})` : ''} × {s.soni} · {sanaK(s.berildi)} → {s.keyingi ? sanaK(s.keyingi) : t('до износа')} · {t(MUDDAT_NOMI[h])}{s.imzo ? '' : ` · ${t('imzosiz')}`}</span>
-            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(s.id)}>{t('Bekor qilish')}</button></Yozadi></li>); })}</ul>
+            <Yozadi kod="document.write"><button data-sorovli="" type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(s.id)}>{t('Bekor qilish')}</button></Yozadi></li>); })}</ul>
           : <p className="text-[13px] text-text-mute">{t('Bu xodimga СИЗ berilgani yozilmagan.')}</p>}
         <button type="button" className="fz-btn fz-btn--ghost mt-2" onClick={() => void yuklash('siz_kartochka', { kadrId: kadr, siz: data.siz }, `Карточка СИЗ · ${ism(kadr)}`)}>{t('Shaxsiy kartochka (Excel)')}</button>
       </Karta>}
@@ -421,7 +421,7 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
         {royxat.length ? <ul className="flex flex-col gap-1 text-[13px]">{royxat.map((g) => { const h = muddatHolati(g.amalGacha, data.bugun); return (
           <li key={g.id} className="flex flex-wrap items-center gap-2" data-testid="guvohnoma-qator" data-holat={h}>
             <span className={HOLAT_RANG[h]}>{ism(g.kadrId)} · {t(GUVOHNOMA(g.tur)?.uz ?? g.tur)}{g.guruh ? ` (${g.guruh})` : ''}{g.raqam ? ` № ${g.raqam}` : ''} · {g.amalGacha ? sanaK(g.amalGacha) : t('muddatsiz')} · {t(MUDDAT_NOMI[h])}</span>
-            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(g.id)}>{t('Bekor qilish')}</button></Yozadi></li>); })}</ul>
+            <Yozadi kod="document.write"><button data-sorovli="" type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(g.id)}>{t('Bekor qilish')}</button></Yozadi></li>); })}</ul>
           : <p className="text-[13px] text-text-mute">{t('Hali yozuv yo‘q.')}</p>}
         <button type="button" className="fz-btn fz-btn--ghost mt-2" onClick={() => void yuklash('guvohnoma_reestr', { guvohnomalar: data.guvohnomalar.filter((g) => korinadi.includes(g.kadrId)) }, 'Реестр удостоверений')}>{t('Reestr (Excel)')}</button>
       </Karta>

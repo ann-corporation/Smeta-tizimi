@@ -788,7 +788,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
                           </select>
                           <button type="button" title={t('F3 (Excel)')} aria-label={t('F3 (Excel)')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm"
                             onClick={() => void f3ServerdanYukla(sh, f3.id)}><Download /></button>
-                          <button type="button" hidden={!moliyaYozadi} title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)', ...(moliyaYozadi ? {} : { display: 'none' }) }} onClick={() => void bekor('f3_sotuv', f3.id, f3.versiya)}><Trash2 /></button>
+                          <button data-sorovli="" type="button" hidden={!moliyaYozadi} title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)', ...(moliyaYozadi ? {} : { display: 'none' }) }} onClick={() => void bekor('f3_sotuv', f3.id, f3.versiya)}><Trash2 /></button>
                         </span>
                       )}
                     </td>
@@ -807,7 +807,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
             {sh.ds.map((d) => (
               <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span>{t('Qo‘shimcha kelishuv')} № {raqamTozala(d.raqam)} · {svodSana(d.sana)}</span><span className="tabular-nums" style={{ marginLeft: 'auto', fontWeight: 600 }}>{svodPul(tiyin(d.jami_nds_bilan))}</span>
-                <button type="button" hidden={!moliyaYozadi} title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)', ...(moliyaYozadi ? {} : { display: 'none' }) }} onClick={() => void bekor('ds', d.id, d.versiya)}><Trash2 /></button>
+                <button data-sorovli="" type="button" hidden={!moliyaYozadi} title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)', ...(moliyaYozadi ? {} : { display: 'none' }) }} onClick={() => void bekor('ds', d.id, d.versiya)}><Trash2 /></button>
               </div>
             ))}
           </div>

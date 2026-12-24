@@ -77,7 +77,7 @@ export function SchetlarPult() {
                 <td className="fz-c-num">{s.token}</td><td className="fz-c-num">{s.summa_som}</td>
                 <td>{t(SCHET_HOLAT_NOMI[s.holat])}</td>
                 <td className="whitespace-nowrap">
-                  {s.holat === 'kutilmoqda' && <><button type="button" className={tugma} onClick={() => void qaror(s, 'tolandi')}>{t('Toʻlandi')}</button><button type="button" className={tugma} onClick={() => void qaror(s, 'bekor')}>{t('Bekor')}</button></>}
+                  {s.holat === 'kutilmoqda' && <><button type="button" className={tugma} onClick={() => void qaror(s, 'tolandi')}>{t('Toʻlandi')}</button><button data-sorovli="" type="button" className={tugma} onClick={() => void qaror(s, 'bekor')}>{t('Bekor')}</button></>}
                   {s.holat !== 'bekor' && <button type="button" className={tugma} onClick={() => void hujjat(s, false)}>{t('Schet (PDF)')}</button>}
                   {s.holat === 'tolandi' && <button type="button" className={tugma} onClick={() => void hujjat(s, true)}>{t('Akt (PDF)')}</button>}
                 </td>

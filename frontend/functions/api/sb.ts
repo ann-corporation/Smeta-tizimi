@@ -256,6 +256,8 @@ export const onRequestPost: PagesFunction<{
         /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati jurnali va ijro sxemalari / geodezik hujjatlar (obyekt bo'yicha). stable; a'zolik + document.read RPC ichida. */
         sklad_kirish_nazorat_royxat_v1: 'obyekt_kompaniya_actor',
         aosr_ijro_royxat_v1: 'obyekt_kompaniya_actor',
+        /* Ijro reestri: aktlarga biriktirilgan fayllar (20270221153000) - stable; a'zolik + document.read bazada. */
+        aosr_fayl_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
         aosr_bog_taklif_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261212800000): bir nechta obyekt nakrutkasi BITTA so'rovda. Tenant: kompaniya a'zoligi + har obyekt shu kompaniyaniki; RPC ichida actor a'zoligi qayta tekshiriladi. */
@@ -1076,7 +1078,7 @@ export const onRequestPost: PagesFunction<{
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
-        if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1')) {
+        if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' });
         }
         return Response.json(

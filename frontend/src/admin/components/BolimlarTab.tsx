@@ -52,7 +52,7 @@ function BolimKarta({ b, kompaniyaId, boshqaruvchi }: { b: Bolim; kompaniyaId: n
         {boshqaruvchi && tahrir === null && (
           <span className="inline-flex gap-1">
             <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon" aria-label={t('Nomini o‘zgartirish')} title={t('Nomini o‘zgartirish')} onClick={() => setTahrir(b.nom)}><Pencil size={13} /></button>
-            <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon text-danger" aria-label={t('Bo‘limni o‘chirish')} title={t('Bo‘limni o‘chirish')} disabled={cmd.ochir.isPending} onClick={() => void ochir()}><Trash2 size={13} /></button>
+            <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon text-danger" aria-label={t('Bo‘limni o‘chirish')} title={t('Bo‘limni o‘chirish')} disabled={cmd.ochir.isPending} onClick={() => void ochir()}><Trash2 size={13} /></button>
           </span>
         )}
       </div>

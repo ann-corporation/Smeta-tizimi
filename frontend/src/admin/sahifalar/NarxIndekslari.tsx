@@ -161,7 +161,7 @@ export default function NarxIndekslari() {
                     <td className="px-1.5 tabular-nums">{oyKorinish(r.baza_davr)}</td>
                     <td className="px-1.5 text-right tabular-nums">{String(Number(r.koef))}</td>
                     <td className="px-1.5"><span className={`fz-chip ${r.manba_tur === 'rasmiy' ? 'fz-chip--ok' : ''}`}>{MANBA_NOMI[r.manba_tur]()}</span> {r.manba_matn}{r.hujjat_ref ? ` · ${r.hujjat_ref}` : ''}</td>
-                    <td className="px-1.5"><button type="button" disabled={band} onClick={() => void bekor(r)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Indeksni bekor qilish')}><Ban size={12} /></button></td>
+                    <td className="px-1.5"><button data-sorovli="" type="button" disabled={band} onClick={() => void bekor(r)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Indeksni bekor qilish')}><Ban size={12} /></button></td>
                   </tr>
                 ))}</tbody>
               </table>

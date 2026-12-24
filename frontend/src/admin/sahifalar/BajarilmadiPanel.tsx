@@ -147,7 +147,7 @@ export function BajarilmadiPanel({ kompaniyaId, obyektId, obyektNomi, qatorlar, 
               <td className="fz-c-num"><FmtN val={x.bajarilmagan_hajm} /> {x.birlik ?? ''}</td>
               <td>{t(sabNom(x.sabab_kod))}{x.sabab_izoh ? ` — ${x.sabab_izoh}` : ''}{x.hujjat_nom ? ` · ${x.hujjat_nom}` : ''}</td>
               <td>{x.sana}</td><td>{x.kim ?? '—'}</td>
-              <td className="flex flex-wrap gap-1"><HujjatTugma kalit="bajarilmadi_akti" kid={kompaniyaId} obyektId={obyektId} sabab={`Акт о невыполнении ${x.id}`} yorliq={t('Akt')} tayyorla={() => bajarilmadiHujjatTayyorla(kompaniyaId, obyektId, x, obyektNomi)} /><Yozadi kod="fakt.write"><button type="button" disabled={band} onClick={() => void bekor(x)} className="fz-btn fz-btn--sm">{t('Bekor qilish')}</button></Yozadi></td>
+              <td className="flex flex-wrap gap-1"><HujjatTugma kalit="bajarilmadi_akti" kid={kompaniyaId} obyektId={obyektId} sabab={`Акт о невыполнении ${x.id}`} yorliq={t('Akt')} tayyorla={() => bajarilmadiHujjatTayyorla(kompaniyaId, obyektId, x, obyektNomi)} /><Yozadi kod="fakt.write"><button data-sorovli="" type="button" disabled={band} onClick={() => void bekor(x)} className="fz-btn fz-btn--sm">{t('Bekor qilish')}</button></Yozadi></td>
             </tr>))}</tbody>
         </table></div>
       )}

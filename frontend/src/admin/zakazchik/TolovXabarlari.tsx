@@ -72,7 +72,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
             <span className="font-semibold">{pul(x.summa)}</span><span className="text-text-dim">{x.obyekt_nom ?? '—'} · {x.qarshi_nom ?? '—'} · {sana(x.sana)}</span>
             <span className={`fz-stamp ${HOLAT_RANG[x.holat]}`}>{t(HOLAT_NOMI[x.holat])}</span>
             {x.qaror_izoh && <span className="text-xs text-text-dim">{x.qaror_izoh}</span>}
-            {x.holat === 'xabar' && <button type="button" className={`${tugma} ml-auto`} onClick={() => void bekor(x.id)}>{t('Bekor qilish')}</button>}
+            {x.holat === 'xabar' && <button data-sorovli="" type="button" className={`${tugma} ml-auto`} onClick={() => void bekor(x.id)}>{t('Bekor qilish')}</button>}
           </li>))}</ul>
       )}
     </Bolim>

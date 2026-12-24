@@ -21,6 +21,7 @@ import { Bolim, HolatBelgi } from './tomon-ui';
 import { TolovXabarlariKelgan } from './TolovXabarlari';
 import { QatorIzohMuloqot, QatorIzohTugma } from './QatorIzohlari';
 import { AosrTaqdimKorinish } from './AosrTaqdimKorinish';
+import { TaqdimReestri } from '../quruvchi/TaqdimReestri';
 import { AosrDalillari, F2Tekshiruvi } from '../nazorat/KorikPanellari';
 import { AosrQamrovPaneli } from './AosrQamrov';
 import { AosrRemarklar } from './AosrRemarklar';
@@ -169,9 +170,10 @@ export default function TaqdimlarInbox() {
   const [royxat, setRoyxat] = useState<TaqdimQisqa[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(qidirParam.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
+  const [reestr, setReestr] = useState(() => qidirParam.get('korinish') === 'reestr');
   // Kabinetdagi «Qaror chiqarish» havolasi sahifa ichida ham hujjatni ochsin (?id= o'zgarsa).
   const idParam = Number(qidirParam.get('id'));
-  useEffect(() => { if (Number.isFinite(idParam) && idParam > 0) setTanlangan(idParam); }, [idParam]);
+  useEffect(() => { if (Number.isFinite(idParam) && idParam > 0) { setTanlangan(idParam); setReestr(false); } }, [idParam]);
 
   const yukla = useCallback(async () => {
     if (!kompaniyaId) return;
@@ -203,9 +205,10 @@ export default function TaqdimlarInbox() {
             {(['yuborilgan', 'ko_rilmoqda', 'tuzatish', 'qabul', 'rad', 'qaytarilgan'] as const).map((h) => <option key={h} value={h}>{t(TAQDIM_HOLAT_NOMI[h])}</option>)}
           </select>
           <span className={`fz-chip ${ochiqSoni ? 'fz-chip--warn' : ''}`}>{t('Ochiq')}: {ochiqSoni}</span>
+          {yonalish === 'kelgan' && <button type="button" aria-pressed={reestr} onClick={() => setReestr(!reestr)} className={`fz-btn fz-btn--sm ${reestr ? 'fz-btn--primary' : ''}`}>{t('Obyekt bo‘yicha reestr')}</button>}
         </div>
         {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
-        <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
+        {reestr && yonalish === 'kelgan' ? <TaqdimReestri royxat={royxat} /> : <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           <Bolim sarlavha="Ro‘yxat">
             {korinadi.length === 0 ? <p className="text-[13px] text-text-mute">{t('Hujjat yo‘q')}</p> : (
               <ul className="fz-list max-h-[70vh] overflow-auto p-0">{korinadi.map((x) => (
@@ -218,7 +221,7 @@ export default function TaqdimlarInbox() {
           <Bolim sarlavha="Hujjat">
             {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan hujjatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} yangila={() => void yukla()} />}
           </Bolim>
-        </div>
+        </div>}
       </div>
     </Sahifa>
   );
