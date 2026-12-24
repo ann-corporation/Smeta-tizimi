@@ -322,7 +322,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   maydon_kunlik_hisobot_v1: 'fakt.write',
   /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
   zayavka_sorov_v1: 'procurement.write',
-  zayavka_tasdiq_v1: 'procurement.approve',
+  zayavka_tasdiq_v1: 'procurement.approve|procurement.write', // 20270220232000: prorab o'z obyektidagi talabnomani tasdiqlaydi (RPC: aniq biriktirilgan obyekt, o'ziniki emas)
   zayavka_xarid_oldim_v1: 'procurement.write',
   zayavka_xarid_keldi_v1: 'warehouse.receive',
   zayavka_xarid_tolandi_v1: 'accounting.write',
