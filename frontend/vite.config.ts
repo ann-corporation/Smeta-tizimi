@@ -10,6 +10,10 @@ const YANGILIKLAR_DIR = resolve(__dirname, 'yangiliklar')
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
+    /* Cloudflare Pages yig'ishi (CF_PAGES=1): chunklar jadvali bir yozishda chiqadi va 2026-12-24 da jurnal chegarasidan oshib,
+     * yig'ish «internal error» bilan aynan shu jadval o'rtasida uzildi (uch marta, bir xil qatorda). U yerda faqat ogohlantirish va xato chiqadi;
+     * lokal va GitHub CI da jadval avvalgidek ko'rinadi. */
+    ...(process.env.CF_PAGES ? { logLevel: 'warn' as const } : {}),
     plugins: [
       tailwindcss(),
       react(),
