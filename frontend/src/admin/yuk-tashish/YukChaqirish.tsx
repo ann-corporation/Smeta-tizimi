@@ -245,7 +245,7 @@ export default function YukChaqirish() {
   const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 175) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
   return (
     <Sahifa keng xaritali sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
-      <XaritaVaraq mitti xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} iz={yolIz ?? togriIz} taxminiy={!yolIz} muqobil={muqobil} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />}>
+      <XaritaVaraq mitti xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} iz={yolIz ?? togriIz} taxminiy={!yolIz} muqobil={muqobil} onTanla={tanla} sigdir={14} yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />}>
         <BahoSorovi holat={bahoH.holat} yangila={bahoH.yangila} />
         <section className="dz-karta grid gap-3" aria-label={t('1. Nima')}>
           <h2 className="dz-sarlavha">{t('1. Nima tashiladi')}</h2>

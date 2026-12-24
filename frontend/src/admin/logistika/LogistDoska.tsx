@@ -142,7 +142,7 @@ export default function LogistDoska({ kompaniyaId, onYuk, onBuyurtma, onRoyxat }
       <button type="button" className="dz-btn dz-btn--kichik dz-btn--doira" onClick={() => void yangila()} disabled={yukl} aria-label={t('Yangilash')} title={t('Yangilash')}><RefreshCw className={yukl ? 'animate-spin' : ''} aria-hidden="true" /></button>
       <button type="button" className="dz-btn dz-btn--kichik dz-btn--asosiy" onClick={onBuyurtma}><Truck aria-hidden="true" /> {t('Yuk buyurtma')}</button>
     </>}>
-      <XaritaVaraq royxat xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onBelgi={(id) => onYuk(Number(id))} yorliq={t('Reyslar xaritasi')} balandlik={300} />}>
+      <XaritaVaraq royxat xarita={<TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} sigdir={13} jonli={filtr ?? 'hammasi'} onBelgi={(id) => onYuk(Number(id))} yorliq={t('Reyslar xaritasi')} balandlik={300} />}>
         {xato && <p role="alert" className="dz-karta dz-matn">{t(xato)}</p>}
         {!d && !xato && <SkeletKartalar matn={t('Yuklanmoqda…')} />}
         {d && <>

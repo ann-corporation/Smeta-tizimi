@@ -1,0 +1,18 @@
+{
+  "Boshlang‘ich ko‘rinishga qaytish": {
+    "ru": "Вернуться к начальному виду",
+    "en": "Back to the initial view"
+  },
+  "Yo‘l va joylarni to‘liq ko‘rsatish": {
+    "ru": "Показать весь маршрут и точки",
+    "en": "Show the whole route and places"
+  },
+  "To‘liq ekrandan chiqish": {
+    "ru": "Выйти из полноэкранного режима",
+    "en": "Exit full screen"
+  },
+  "Xaritani bosing yoki pinni suring.": {
+    "ru": "Нажмите на карту или перетащите метку.",
+    "en": "Tap the map or drag the pin."
+  }
+}

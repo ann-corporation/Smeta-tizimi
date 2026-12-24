@@ -46,7 +46,9 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
   const [yangi, setYangi] = useState(0);
   const [yolIz, setYolIz] = useState<Array<[number, number]>>();
   const [muqobil, setMuqobil] = useState<Array<Array<[number, number]>>>();
-  const belgi: XaritaBelgi[] = joy.tur === 'yangi' ? [{ id: 'm', lat: joy.lat, lng: joy.lng, yorliq: t('Mashina'), rang: 'mashina' }] : [];
+  const belgi: XaritaBelgi[] = joy.tur === 'yangi' ? [
+    ...(a ? [{ id: 'a', lat: a.lat, lng: a.lng, yorliq: t('Yuklash'), rang: 'a' as const }] : []), ...(b ? [{ id: 'b', lat: b.lat, lng: b.lng, yorliq: t('Tushirish joyi'), rang: 'b' as const }] : []),
+    { id: 'm', lat: joy.lat, lng: joy.lng, yorliq: t('Mashina'), rang: 'mashina' }] : [];
   return (
     <section className="dz-karta grid gap-4" aria-label={t('Buyurtma holati')}>
       <h2 className="dz-sarlavha">{t('Buyurtma holati')}</h2>
@@ -74,7 +76,7 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
       ) : <EtaQator d={d} a={a} b={b} />}
       {joy.tur === 'yangi' && (
         <>
-          <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} muqobil={muqobil} iz={yolIz ?? (d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
+          <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} sigdir={14} jonli={String(yukId)} muqobil={muqobil} iz={yolIz ?? (d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={240} />
           <span className="dz-izoh">{t('Oxirgi ma‘lum joy')} · {soatToshkent(joy.vaqt)} · {joy.daqiqa === 0 ? t('hozirgina') : t('{n} daqiqa oldin', { n: joy.daqiqa })}</span>
         </>
       )}

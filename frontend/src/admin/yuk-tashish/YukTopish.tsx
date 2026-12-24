@@ -123,7 +123,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   /* Yuklar bor — hammasi ko'rinadigan masshtab; hali yo'q — qidiruv joyi. */
   const qamrov = belgilar.length > 1 ? xaritaQamrov(belgilar, 340, 230) : { markaz: joy?.p ?? UZ_MARKAZ, zoom: joy ? (radius === 150 ? 8 : 6) : UZ_ZOOM };
 
-  const xarita = <TileMap markaz={qamrov.markaz} zoom={Math.min(qamrov.zoom, 11)} belgilar={belgilar} yorliq={t('Yaqin yuklar xaritasi')} balandlik={300} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />;
+  const xarita = <TileMap markaz={qamrov.markaz} zoom={Math.min(qamrov.zoom, 11)} belgilar={belgilar} sigdir={11} jonli={`${lat},${lng},${radius}`} yorliq={t('Yaqin yuklar xaritasi')} balandlik={300} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />;
   const tarkib = (
     <section className="flex flex-col gap-4" aria-label={t('Yuk topish')}>
       {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
