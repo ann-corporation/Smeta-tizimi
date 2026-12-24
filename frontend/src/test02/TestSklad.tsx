@@ -16,6 +16,8 @@ import { SKLAD_HAMMASI, aniqSklad, boshSkladTanlovi, berdimBoshObyekti, obyektFi
 import { KirimKunlikJurnal } from '../components/ombor/KirimKunlikJurnal';
 import { OmborTanlov } from '../components/ombor/OmborTanlov';
 import { OmborIshJoyi } from '../components/ombor/OmborIshJoyi';
+import { OmborSizga } from '../components/ombor/OmborSizga';
+import { OmborQabullar } from '../components/ombor/OmborQabullar';
 import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
 import { ObyektKochirish } from '../components/ombor/ObyektKochirish';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
@@ -188,6 +190,7 @@ export default function TestSklad() {
       </>}
     >
       <div className="flex flex-col gap-3">
+        {activeTab === 'omborchi' && tanlanganSklad && ruxsat.yozish && <OmborSizga key={`${aktKomp}:${tanlanganSklad.id}:${harakatYangilash}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} onBerildi={() => { setKirimYangilash((n) => n + 1); setHarakatYangilash((n) => n + 1); }} />}
         <OpsKpiQator yorliq={t('Ombor ko‘rsatkichlari')}>
           <OpsKpi nom={t('Obyektlarga berilgan pozitsiyalar')} qiymat={xulosa.pozitsiya} />
           <OpsKpi nom={t('Manfiy qoldiq')} rang="var(--danger)" qiymat={<span className={xulosa.manfiy ? 'text-danger' : ''}>{xulosa.manfiy}</span>} ost={t('chiqim bor, kirim yo‘q — tekshiring')} />
@@ -222,7 +225,10 @@ export default function TestSklad() {
             {tanlanganSklad && activeTab === 'ombor-kirim' && excelOchiq && ruxsat.yozish && <PrixodKitobPreview kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} onYozildi={() => setKirimYangilash((n) => n + 1)} />}
             {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} />}
-            {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-kirim' && <OmborKirimJadval kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yozishMumkin={ruxsat.yozish} yangilash={kirimYangilash} />}
+            {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-kirim' && <OmborQabullar key={`q${aktKomp}:${tanlanganSklad.id}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yozishMumkin={ruxsat.yozish} yangilash={kirimYangilash} onOzgardi={() => setKirimYangilash((n) => n + 1)} />}
+            {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-kirim' && <details open={excelOchiq}><summary className="dz-havola">{t('Excel daftaridan yuklangan qatorlar')}</summary>
+              {/* Daftar stornosi serverda document.write talab qiladi; omborchi kirimni yuqoridagi ro'yxatdan bekor qiladi. */}
+              <OmborKirimJadval kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yozishMumkin={ruxsat.yozish && (joriy?.permissions == null || joriy.permissions.includes('document.write'))} yangilash={kirimYangilash} /></details>}
             {tanlanganSklad && berdimOchiq && ruxsat.yozish && <MarkaziyBerdimForm key={`${aktKomp}:${tanlanganSklad.id}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} obyektlar={obyektlar} boshObyektId={berdimBoshObyekti()} onYop={() => setBerdimOchiq(false)}
               onYozildi={() => { setBerdimOchiq(false); setKirimYangilash((n) => n + 1); setHarakatYangilash((n) => n + 1); toast(t('Obyektga berildi — obyekt qoldigʻiga tushdi.'), 'ok'); }} />}
