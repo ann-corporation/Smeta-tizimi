@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { botOl, botYoz, type BotNatija, type BotQatori } from '../../api/ai-ishchi';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 
 type YozNatija = { ok: boolean; error?: string };
 type YozFn = { (): Promise<YozNatija> };
@@ -88,6 +89,7 @@ export function BotlarPanel({ kid, tanlangan = null }: { kid: number | null; tan
   const [natijalar, setNatijalar] = useState<BotNatija[]>([]);
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
+  const kopIshJoyi = (useKompaniya().kompaniyalar?.length ?? 0) > 1;
 
   const yukla = useCallback(async () => {
     const [a, b] = await Promise.all([botOl('botlar', kid), botOl('bot_natija', kid)]);
@@ -119,6 +121,7 @@ export function BotlarPanel({ kid, tanlangan = null }: { kid: number | null; tan
       {botlar && botlar.length > 0 && (
         <div className="space-y-2" data-testid="bot-natijalar">
           <h3 className="fz-panel__h">{t('Bot natijalari')}</h3>
+          {kopIshJoyi && <p className="text-[12px] text-text-dim" data-testid="bot-barcha-ish-joyi">{t('Bot kartalari barcha ish joylaringiz bo‘yicha yig‘iladi — faqat shu ish joyi emas.')}</p>}
           {natijalar.length === 0
             ? <p className="text-[12px] text-text-dim" data-testid="bot-natija-bosh">{t('Hali karta yo‘q. Bot yoqilgach, birinchi karta tanlangan soatda keladi (faqat sizga kerakli narsa bo‘lsa).')}</p>
             : natijalar.map((n) => <NatijaKarta key={n.id} n={n} band={band} onHolat={(id, holat) => void yoz(() => botYoz(kid, { amal: 'bot_holat', xabar_id: id, holat }), 'Belgilandi')} />)}

@@ -143,7 +143,7 @@
       {"kod":"rahbar","guruh":"moliya","nom":"Rahbar paneli","tavsif":"Obyektlar bo'yicha pul va bajarilish","ikon":"Gauge","sahifalar":["dashboard","grafik"]},
       {"kod":"pul","guruh":"moliya","nom":"Pul va to'lov","tavsif":"To'lov, xarajat va hisoblar","ikon":"Wallet","sahifalar":["moliya"]},
       {"kod":"svod","guruh":"moliya","nom":"Shartnoma svodi","tavsif":"Shartnoma, bajarilgan va qoldiq summalar","ikon":"FileSignature","sahifalar":["shartnoma-liniya"]},
-      {"kod":"sverka","guruh":"moliya","nom":"Akt-sverka","tavsif":"Kontragent bilan solishtirma hisob","ikon":"Scale","sahifalar":["buxgalteriya","solishtiruv"],"sorov":"bolim=sverka"},
+      {"kod":"sverka","guruh":"moliya","nom":"Akt-sverka","tavsif":"Kontragent bilan solishtirma hisob","ikon":"Scale","sahifalar":["solishtiruv"],"vebSahifa":"buxgalteriya","sorov":"bolim=sverka"},
       {"kod":"qarzdor","guruh":"moliya","nom":"Qarzdorlik","tavsif":"Postavshik va subpudrat qarzlari","ikon":"CircleAlert","sahifalar":["qarzdorlik"]},
       {"kod":"f3","guruh":"moliya","nom":"F-3 sotuv","tavsif":"Sotuv shakli va to'lovlar bog'lash","ikon":"Receipt","sahifalar":["nakopitelniy"],"sorov":"f3=shartnoma"},
       {"kod":"kontragent","guruh":"moliya","nom":"Kontragentlar","tavsif":"Hamkor kompaniyalar va aloqalar","ikon":"Users","sahifalar":["kontragentlar"]},
