@@ -34,7 +34,7 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/darvoza': { uz: ['darvoza', 'darvoza jurnali', 'qorovul jurnali', 'kim ichkarida', 'propusk'], ru: ['проходная', 'журнал охраны', 'кто на территории'], en: ['site gate', 'gate log', 'who is on site'] },
   '/admin/m29': { uz: ['m29', 'material sarfi'], ru: ['м29', 'расход материалов'], en: ['m29', 'material consumption'] },
   '/admin/f2-tayyorlash': { uz: ['f2 tayyorlash', 'f2 tayyorla', 'f2 yarat', 'f2 tuz', 'f2 qoralama'], ru: ['подготовка ф2', 'ф2 подготовка', 'ф2 черновик'], en: ['f2 prepare', 'f2 draft'] },
-  '/admin/f2': { uz: ['f2 import', 'f2 yuklash', 'f2 fayl'], ru: ['импорт ф2', 'загрузка ф2'], en: ['f2 import', 'f2 upload'] },
+  '/admin/f2': { uz: ['f2 import', 'f2 yuklash', 'f2 fayl'], ru: ['импорт ф2', 'импорт ф-2', 'загрузка ф2'], en: ['f2 import', 'f2 upload'] },
   '/admin/f2-tarix': { uz: ['f2', 'f2 tarixi', 'f2 royxati', 'f2 tasdiqlash'], ru: ['ф2', 'история ф2', 'список ф2'], en: ['f2', 'f2 history', 'f2 list'] },
   '/admin/f2-reestr': { uz: ['f2 reestri', 'f2 reestr'], ru: ['реестр ф2'], en: ['f2 registry'] },
   '/admin/moliya': { uz: ['moliya', 'tolov', 'xarajat', 'foyda zarar', 'foyda va zarar', 'loyiha plyusdami minusdami', 'plyusdami minusdami'], ru: ['финансы', 'оплата', 'расходы', 'прибыль убыток', 'прибыль и убытки', 'проект в плюсе или в минусе'], en: ['finance', 'payments', 'expenses', 'profit loss', 'profit and loss', 'is the project profitable'] },

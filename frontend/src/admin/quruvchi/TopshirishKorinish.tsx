@@ -107,7 +107,6 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
 
   const izoh = (matn: string) => <p className="text-[13px] text-text-mute">{matn}</p>;
   const bolimTarkibi = (kod: BolimKod, q: Yozuv[], oqilmaganBolim: boolean) => {
-    if (kod === 'jurnal') return izoh(t('Ish jurnallari bu reestrga hali ulanmagan'));
     if (!q.length) return izoh(oqilmaganBolim ? t('Manba o‘qilmadi') : t('Tizimda hujjat yo‘q'));
     return (
       <ul className="flex flex-col gap-1">
@@ -220,7 +219,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
             <details key={b.kod} className="rounded-md border border-border" open={q.length > 0 && q.length <= 12} data-testid={`bolim-${b.kod}`}>
               <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 text-[14px] font-semibold">
                 <span className="min-w-0">{t(b.nom)}</span>
-                <span className="shrink-0 text-[12px] font-normal text-text-mute">{b.kod === 'jurnal' ? '—' : oqilmaganBolim && !q.length ? t('o‘qilmadi') : q.length}</span>
+                <span className="shrink-0 text-[12px] font-normal text-text-mute">{oqilmaganBolim && !q.length ? t('o‘qilmadi') : q.length}</span>
               </summary>
               <div className="px-3 pb-2">
                 {bolimTarkibi(b.kod, q, oqilmaganBolim)}
