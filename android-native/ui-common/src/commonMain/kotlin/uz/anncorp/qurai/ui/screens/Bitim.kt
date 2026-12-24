@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -150,8 +151,10 @@ fun QBitimRoyxati(
 @Composable
 private fun QBitimQatorUi(q: QBitimQator, faol: Boolean, onClick: () -> Unit) {
     val c = Q.colors
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    uz.anncorp.qurai.ui.menyu.QMenyuli({ uz.anncorp.qurai.ui.menyu.qQatorBandlari(onClick, "${q.nom}\t${q.sub}", nusxa) }) {
     Row(
-        Modifier.fillMaxWidth().background(if (faol) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Q.layout.gutter, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(if (faol) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent).qQol().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Q.layout.gutter, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(40.dp).background(c.accentSoft, CircleShape), contentAlignment = Alignment.Center) { Text(q.harf, style = Q.type.titleMedium, color = c.accentText) }
@@ -163,6 +166,7 @@ private fun QBitimQatorUi(q: QBitimQator, faol: Boolean, onClick: () -> Unit) {
             Text(q.sub, style = Q.type.bodySmall, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (q.obyektlar != null) Text(q.obyektlar, style = Q.type.labelSmall, color = c.textMute, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
     }
 }
 

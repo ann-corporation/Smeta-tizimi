@@ -39,6 +39,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.menyu.QBand
+import uz.anncorp.qurai.ui.menyu.QMenyuli
+import uz.anncorp.qurai.ui.menyu.QYonSurgich
+import uz.anncorp.qurai.ui.menyu.qNusxalovchi
+import uz.anncorp.qurai.ui.menyu.qQatorBandlari
+import uz.anncorp.qurai.ui.menyu.qQol
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.ui.QuraiTokens
 
@@ -60,9 +66,11 @@ class QCol<R>(
 fun <R> QTable(
     rows: List<R>, cols: List<QCol<R>>, modifier: Modifier = Modifier, key: ((R) -> Any)? = null,
     onClick: ((R) -> Unit)? = null, selected: ((R) -> Boolean)? = null, empty: String = "Ma'lumot yo'q",
+    menyu: ((R) -> List<QBand>)? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
     val c = Q.colors
+    val nusxa = qNusxalovchi()
     var sortIdx by remember(cols.size) { mutableStateOf(-1) }
     var asc by remember(cols.size) { mutableStateOf(true) }
     val sorted = remember(rows, sortIdx, asc) {
@@ -84,7 +92,7 @@ fun <R> QTable(
                     val mark = if (i == sortIdx) (if (asc) " ▲" else " ▼") else ""
                     Text(
                         (col.title.uppercase() + mark), cellMod(col).padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = 6.dp).let { m ->
-                            if (col.sort != null) m.clickable { if (sortIdx == i) asc = !asc else { sortIdx = i; asc = true } } else m
+                            if (col.sort != null) m.qQol().clickable { if (sortIdx == i) asc = !asc else { sortIdx = i; asc = true } } else m
                         },
                         style = Q.type.labelSmall, color = if (i == sortIdx) c.accentText else c.textMute, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         textAlign = if (col.numeric) TextAlign.End else TextAlign.Start,
@@ -96,24 +104,27 @@ fun <R> QTable(
             LazyColumn(Modifier.weight(1f, fill = false)) {
                 items(sorted, key = key) { r ->
                     val sel = selected?.invoke(r) == true
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = Q.layout.rowHeight).background(if (sel) c.accentSoft else Color.Transparent)
-                            .let { m -> if (onClick != null) m.clickable { onClick(r) } else m },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        cols.forEach { col ->
-                            Text(
-                                col.text(r), cellMod(col).padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = 6.dp),
-                                style = if (col.mono) Q.type.bodySmall else Q.type.bodyMedium, fontFamily = if (col.mono) FontFamily.Monospace else null,
-                                color = if (col.mono) c.textMute else c.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                textAlign = if (col.numeric) TextAlign.End else TextAlign.Start,
-                            )
+                    QMenyuli({ qQatorBandlari(onClick?.let { f -> { f(r) } }, cols.joinToString("\t") { it.text(r) }, nusxa, menyu?.invoke(r).orEmpty()) }) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = Q.layout.rowHeight).background(if (sel) c.accentSoft else Color.Transparent)
+                                .let { m -> if (onClick != null) m.qQol().clickable { onClick(r) } else m },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            cols.forEach { col ->
+                                Text(
+                                    col.text(r), cellMod(col).padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = 6.dp),
+                                    style = if (col.mono) Q.type.bodySmall else Q.type.bodyMedium, fontFamily = if (col.mono) FontFamily.Monospace else null,
+                                    color = if (col.mono) c.textMute else c.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    textAlign = if (col.numeric) TextAlign.End else TextAlign.Start,
+                                )
+                            }
                         }
                     }
                     QDivider()
                 }
             }
         }
+        QYonSurgich(hs, Modifier.fillMaxWidth())
         footer?.invoke()
     }
 }
@@ -125,11 +136,14 @@ private fun <R> cellMod(col: QCol<R>): Modifier = if (col.weight > 0f) Modifier.
 fun QListRow(
     title: String, modifier: Modifier = Modifier, sub: String? = null, meta: String? = null, icon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, selected: Boolean = false,
+    menyu: (() -> List<QBand>)? = null,
 ) {
     val c = Q.colors
+    val nusxa = qNusxalovchi()
+    QMenyuli({ qQatorBandlari(onClick, listOfNotNull(title, sub, meta).joinToString("\t"), nusxa, menyu?.invoke().orEmpty()) }, modifier) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Q.layout.rowHeight).background(if (selected) c.accentSoft else Color.Transparent)
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = Q.layout.gutter, vertical = QuraiTokens.SPACE_2.dp),
+        Modifier.fillMaxWidth().heightIn(min = Q.layout.rowHeight).background(if (selected) c.accentSoft else Color.Transparent)
+            .let { if (onClick != null) it.qQol().clickable(onClick = onClick) else it }.padding(horizontal = Q.layout.gutter, vertical = QuraiTokens.SPACE_2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_3.dp),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = c.textDim)
@@ -140,6 +154,7 @@ fun QListRow(
         if (meta != null) Text(meta, style = Q.type.bodyMedium, color = c.text, textAlign = TextAlign.End, maxLines = 1)
         trailing?.invoke()
         if (onClick != null && trailing == null) Icon(QIcons.ChevronRight, null, Modifier.size(16.dp), tint = c.textMute)
+    }
     }
 }
 
@@ -200,7 +215,7 @@ fun <O> QFilterBar(options: List<O>, selected: O?, label: (O) -> String, onSelec
             val sel = o == selected
             Text(
                 label(o), Modifier.heightIn(min = if (Q.layout.wide) 28.dp else 36.dp).background(if (sel) c.accentSoft else c.surface2, Q.shape.small)
-                    .border(BorderStroke(1.dp, if (sel) c.accent else c.border), Q.shape.small).clickable { onSelect(o) }
+                    .border(BorderStroke(1.dp, if (sel) c.accent else c.border), Q.shape.small).qQol().clickable { onSelect(o) }
                     .padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = 5.dp),
                 style = Q.type.labelMedium, color = if (sel) c.accentText else c.textDim, maxLines = 1,
             )
@@ -216,7 +231,7 @@ fun <O> QTabs(options: List<O>, selected: O, label: (O) -> String, onSelect: (O)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             options.forEach { o ->
                 val sel = o == selected
-                Column(Modifier.clickable { onSelect(o) }.heightIn(min = Q.layout.control), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.qQol().clickable { onSelect(o) }.heightIn(min = Q.layout.control), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(label(o), Modifier.padding(horizontal = QuraiTokens.SPACE_3.dp, vertical = 6.dp), style = Q.type.labelLarge, color = if (sel) c.accentText else c.textDim, maxLines = 1)
                     Box(Modifier.height(2.dp).fillMaxWidth().background(if (sel) c.accent else Color.Transparent))
                 }

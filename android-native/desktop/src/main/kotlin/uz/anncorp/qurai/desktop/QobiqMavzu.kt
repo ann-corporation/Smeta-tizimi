@@ -43,4 +43,11 @@ fun aMatn(olcham: Int, vazn: FontWeight = FontWeight.Normal): TextStyle = uz.ann
 
 /** App theme = the shared Variant A theme ([QuraiTheme] with `variantA = true`, the same as Android) in the Segoe UI font. */
 @Composable
-fun QobiqATheme(dark: Boolean, content: @Composable () -> Unit) = QuraiTheme(dark, variantA = true, shrift = QobiqMavzu.shrift, content = content)
+fun QobiqATheme(dark: Boolean, content: @Composable () -> Unit) = QuraiTheme(dark, variantA = true, shrift = QobiqMavzu.shrift) {
+    // The text fields' own copy / paste menu (and the grid header menu) wear the theme too.
+    val c = uz.anncorp.qurai.ui.theme.Q.colors
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.foundation.LocalContextMenuRepresentation provides androidx.compose.foundation.DefaultContextMenuRepresentation(c.surface2, c.text, c.surface3),
+        content = content,
+    )
+}

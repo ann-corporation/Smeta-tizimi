@@ -75,6 +75,23 @@ object VebMantiq {
     """.trimIndent()
 
     /**
+     * The WebView's own «reload / back» menu must not appear over the site: the site's context menu handles the right click first, and where the
+     * site has none the default is cancelled. Inputs and selected text keep the native copy / paste menu (the same exceptions as the site's menu).
+     */
+    val MENYU_JS: String = """
+        (function(){
+          if (window.__qMenyu) return; window.__qMenyu = 1;
+          window.addEventListener('contextmenu', function(e){
+            if (e.defaultPrevented) return;
+            var t = e.target;
+            if (t && t.closest && t.closest('input,textarea,[contenteditable="true"],[contenteditable=""]')) return;
+            if (String(window.getSelection && window.getSelection() || '')) return;
+            e.preventDefault();
+          });
+        })()
+    """.trimIndent()
+
+    /**
      * Injected once per document: files the page makes (blob / data links, `<a download>` of our own host) are read in the page and handed to
      * `QuraiBridge.save(name, mime, base64)` — WebView has no download manager of its own. `window.__qGrab` lets the app fetch a blob opened by
      * `window.open`. Same idea as Android's `HOOK_JS` + `blobSkript` (shared size limit [MAX_FAYL]).

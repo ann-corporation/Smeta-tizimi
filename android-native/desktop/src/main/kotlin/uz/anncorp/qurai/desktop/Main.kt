@@ -50,6 +50,7 @@ fun main(args: Array<String>) {
     val gallery = args.firstOrNull { it.startsWith("--gallery=") }?.substringAfter("=")
     Log.i("start v${BuildInfo.VERSION} smoke=$smoke java=${System.getProperty("java.version")} os=${System.getProperty("os.name")}")
     Log.i("layers ${OynaQatlam.qoy()}")
+    uz.anncorp.qurai.ui.menyu.QMenyuMatn.tarjima = { st(it) }
     val services = Services()
     if (bench == null && gallery == null) VebSessiya.oldindan()
     val joy = OynaXotira.yukla()

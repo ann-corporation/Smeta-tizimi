@@ -39,6 +39,12 @@ import uz.anncorp.qurai.ui.components.QSearchField
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.menyu.QBand
+import uz.anncorp.qurai.ui.menyu.QMenyuMatn
+import uz.anncorp.qurai.ui.menyu.QMenyuli
+import uz.anncorp.qurai.ui.menyu.qNusxalovchi
+import uz.anncorp.qurai.ui.menyu.qQatorBandlari
+import uz.anncorp.qurai.ui.menyu.qQol
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.ui.QuraiTokens
 
@@ -77,13 +83,18 @@ fun QObjectTree(
     texts: QTreeTexts = QTreeTexts(), contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     if (rows.isEmpty()) { QEmpty(texts.empty, modifier); return }
+    val nusxa = qNusxalovchi()
     Column(modifier.fillMaxSize()) {
         if (!compact) WideHeader(texts)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 2.dp)) {
             items(rows, key = { it.key }) { r ->
                 when (r) {
-                    is QTreeGroup -> if (compact) GroupCompact(r, texts) { onToggle(r.key) } else GroupWide(r) { onToggle(r.key) }
-                    is QTreeLeaf -> if (compact) LeafCompact(r, texts) { onOpen(r.row.id) } else LeafWide(r, texts) { onOpen(r.row.id) }
+                    is QTreeGroup -> QMenyuli({ qQatorBandlari(null, r.title, nusxa, listOf(QBand(QMenyuMatn.t(if (r.open) "Yig'ish" else "Yoyish")) { onToggle(r.key) })) }) {
+                        if (compact) GroupCompact(r, texts) { onToggle(r.key) } else GroupWide(r) { onToggle(r.key) }
+                    }
+                    is QTreeLeaf -> QMenyuli({ qQatorBandlari({ onOpen(r.row.id) }, r.row.name, nusxa) }) {
+                        if (compact) LeafCompact(r, texts) { onOpen(r.row.id) } else LeafWide(r, texts) { onOpen(r.row.id) }
+                    }
                 }
             }
         }
@@ -103,7 +114,7 @@ private fun GroupCompact(g: QTreeGroup, texts: QTreeTexts, onClick: () -> Unit) 
     val bg = if (g.level == 0) c.surface2 else c.surface
     Column(
         Modifier.padding(start = indent(g.depth)).fillMaxWidth().background(bg, Q.shape.medium).border(BorderStroke(1.dp, if (g.level == 0) c.borderStrong else c.border), Q.shape.medium)
-            .clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            .qQol().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,7 +139,7 @@ private fun LeafCompact(l: QTreeLeaf, texts: QTreeTexts, onClick: () -> Unit) {
     val o = l.row
     Column(
         Modifier.padding(start = indent(l.depth)).fillMaxWidth().background(if (l.selected) c.accentSoft else c.surface, Q.shape.medium)
-            .border(BorderStroke(1.dp, if (l.selected) c.accent else c.border), Q.shape.medium).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            .border(BorderStroke(1.dp, if (l.selected) c.accent else c.border), Q.shape.medium).qQol().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(o.name, style = Q.type.titleSmall, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -163,7 +174,7 @@ private fun WideHeader(t: QTreeTexts) {
 private fun GroupWide(g: QTreeGroup, onClick: () -> Unit) {
     val c = Q.colors
     Row(
-        Modifier.fillMaxWidth().background(if (g.level == 0) c.surface2 else c.surface, Q.shape.small).clickable(onClick = onClick).heightIn(min = 36.dp).padding(start = 10.dp + indent(g.depth), end = 10.dp, top = 4.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().background(if (g.level == 0) c.surface2 else c.surface, Q.shape.small).qQol().clickable(onClick = onClick).heightIn(min = 36.dp).padding(start = 10.dp + indent(g.depth), end = 10.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Chevron(g.open)
@@ -183,7 +194,7 @@ private fun LeafWide(l: QTreeLeaf, texts: QTreeTexts, onClick: () -> Unit) {
     val c = Q.colors
     val o = l.row
     Row(
-        Modifier.fillMaxWidth().background(if (l.selected) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent, Q.shape.small).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().background(if (l.selected) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent, Q.shape.small).qQol().clickable(onClick = onClick)
             .heightIn(min = 32.dp).padding(start = 10.dp + 26.dp + indent(l.depth), end = 10.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
