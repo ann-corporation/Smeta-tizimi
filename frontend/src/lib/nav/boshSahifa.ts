@@ -26,7 +26,7 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   superadmin: '/admin/dashboard',
   admin: '/admin/dashboard',
   pto: '/admin/obyektlar',
-  bugalter: '/admin/obyektlar',
+  bugalter: '/admin/moliya',
   prorab: '/admin/obyektlar',
   boss: '/admin/pult',
   rahbar: '/admin/pult',
