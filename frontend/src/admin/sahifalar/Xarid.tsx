@@ -1,6 +1,6 @@
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Check, LineChart, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { matnSora } from '../../umumiy/ui/Tasdiq';
@@ -21,6 +21,7 @@ import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
 } from '../../api/t2-xarid';
+import { NarxTarixiOyna, type NarxSorovi } from '../../components/xarid/NarxTarixiOyna';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
@@ -57,6 +58,8 @@ export default function Xarid() {
   const [xato, setXato] = useState<{ code?: string; matn: string } | null>(null);
   const [band, setBand] = useState(false);
   const [yangi, setYangi] = useState(false);
+  /** undefined — yopiq; null — umumiy tarix; aks holda shu material. */
+  const [narx, setNarx] = useState<NarxSorovi | undefined>(undefined);
 
   const yukla = useCallback(async () => {
     if (kid == null) return;
@@ -85,6 +88,7 @@ export default function Xarid() {
         {n?.imkon.sorov && !yangi && (
           <button type="button" className="fz-btn fz-btn--primary" onClick={() => setYangi(true)} data-testid="material-kerak"><Plus />{t('Material kerak')}</button>
         )}
+        {n?.imkon.xarid && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setNarx(null)}><LineChart />{t('Narx tarixi')}</button>}
         <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yukla()} aria-label={t('Yangilash')}><RefreshCw /></button>
       </header>
 
@@ -107,7 +111,7 @@ export default function Xarid() {
           )}
           {n.imkon.xarid && n.sotib_olish.length > 0 && (
             <Bolim nom={t('Sotib olish')} soni={n.jami.sotib_olish}>
-              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} kompaniyaId={kid} band={band} bajar={bajar} />} />
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} narxTarixi={() => setNarx({ nomi: z.nomi, birligi: z.birligi })} kompaniyaId={kid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {n.imkon.qabul && n.kelishi.length > 0 && (
@@ -131,6 +135,7 @@ export default function Xarid() {
           )}
         </>
       )}
+      {narx !== undefined && <NarxTarixiOyna kompaniyaId={kid} sorov={narx} yop={() => setNarx(undefined)} />}
     </div>
   );
 }
@@ -259,7 +264,7 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
   );
 }
 
-function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaId: number; band: boolean; bajar: Bajar }) {
+function SotibKarta({ z, kompaniyaId, narxTarixi, band, bajar }: { z: SotibQator; kompaniyaId: number; narxTarixi: () => void; band: boolean; bajar: Bajar }) {
   const [ochiq, setOchiq] = useState(false);
   const [miqdor, setMiqdor] = useState(String(z.qolgan));
   const [narx, setNarx] = useState('');
@@ -300,6 +305,7 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
+      <button type="button" className="dz-havola" onClick={narxTarixi}><LineChart aria-hidden="true" />{t('Oldin qanchadan olingan?')}</button>
       {ochiq && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">

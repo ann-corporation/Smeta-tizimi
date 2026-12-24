@@ -13,6 +13,7 @@ export const KESH_RPC = [
   't2_kesh_pul_uch_foyda_v1', 't2_kesh_pul_davr_tekshir_v1',   // 20270218140000: docs/BUX_1C_DAN_KUCHLI.md (accounting.read RPC ichida)
   't2_kesh_pul_tannarx_v1', 't2_kesh_pul_tannarx_obyekt_v1', 't2_kesh_pul_narx_tarixi_v1',   // 20270219170000: docs/REAL_TANNARX.md
   't2_kesh_pul_chiqim_narx_v1', 't2_kesh_pul_taminotchi_dalil_v1',   // 20270219180000: docs/REAL_TANNARX.md
+  't2_kesh_pul_xarid_narx_v1',   // 20270220231000: ta'minotchi uchun xarid narxi tarixi (smeta va F-2 yo'q)
   't2_kesh_iyerarxiya_v1',   // 20270219100000: docs/IYERARXIYA.md
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
@@ -44,6 +45,7 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_pul_narx_tarixi_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_pul_chiqim_narx_v1: 'bux_obyekt_pnl_v1',   // narx.read va smeta.read ham RPC ichida
   t2_kesh_pul_taminotchi_dalil_v1: 't2_narx_kuzatuv',
+  t2_kesh_pul_xarid_narx_v1: 't2_sklad_harakat',   // procurement.approve yoki financial.read RPC ichida
   t2_kesh_iyerarxiya_v1: 't2_obyekt_jami',   // obyekt ro'yxati bilan bir xil qaror (object.read); loyiha/shartnoma/razdel qavati ruxsati RPC ichida
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
@@ -115,6 +117,7 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
     case 't2_kesh_pul_tannarx_v1':
     case 't2_kesh_pul_narx_tarixi_v1':
     case 't2_kesh_pul_grafik_v1':
+    case 't2_kesh_pul_xarid_narx_v1':
     case 't2_kesh_iyerarxiya_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
       return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
