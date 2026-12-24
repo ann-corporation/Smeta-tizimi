@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// BIRINCHI stsenariy (boshqalardan OLDIN, BIR MARTA): "Amfiteatr" smetasini haqiqiy import ekranida yuklaydi.
+// BIRINCHI stsenariy (boshqalardan OLDIN, BIR MARTA): sun'iy namuna smetani (namuna/namuna-smeta.xlsx) haqiqiy import ekranida yuklaydi.
 // Kompaniya 440 (Bosh pudratchi). Qolgan ma'lumot (fakt, F-2) shu import qilingan qatorlar ustiga quriladi.
 //   node ops/qollanma/import.mjs [--quruq]       (--quruq: faqat sozlamani tekshiradi)
 // Fayl: scenariylar.json > import.fayl yoki QOLLANMA_SMETA_FAYL. Obyekt: import.obyektNomi (boshqa agent bo'sh smeta bilan yaratadi).
 // Yozadi: smeta-import/NN-*.png qadam suratlari va smeta-import/import-butun.mp4 (sekin, kursor/bosish belgisi bilan).
 import { mkdirSync, existsSync, statSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, yuklanishniKut, maskala, modulOynasiniOtkaz } from './lib.mjs';
 
 const cfg = sozlama();
 const B = baza(cfg);
-const fayl = process.env[cfg.import.faylEnv] || cfg.import.fayl;
+const fayl = resolve(PAPKA, process.env[cfg.import.faylEnv] || cfg.import.fayl);   // nisbiy yo'l — ops/qollanma dan
 if (!existsSync(fayl)) { console.error('Smeta fayli topilmadi:', fayl); process.exit(2); }
 if (process.argv.includes('--quruq')) { console.log('OK. Fayl:', fayl, '| obyekt:', cfg.import.obyektNomi, '| kompaniya:', cfg.import.kompaniya); process.exit(0); }
 if (!sessiyaBor()) { console.error("Sessiya yo'q. Avval: node ops/qollanma/kirish.mjs"); process.exit(2); }
@@ -78,7 +78,7 @@ try {
   console.log('  ko\'rik: bo\'limlar', son('BO.LIMLAR'), '| ishlar', ishlar, '| resurslar', son('RESURSLAR'), '| jami', (korik.match(/FAYLDAGI JAMI[^\n]*\n\s*([\d\s ,]+)/i) || [])[1]);
   await kadr('korik', 2500);
   if (!ishlar || ishlar <= 0) throw new Error("Ko'rikda ishlar soni 0 yoki o'qilmadi: import BEKOR qilindi (hech narsa saqlanmadi)");
-  // Kutilgan ko'rik (LRV_PLUS, #1044 dan keyin): 139 ish, 1259 resurs, to'g'ri xarajat 12 118 037 723,28, bir nechta bo'lim.
+  // Kutilgan ko'rik: scenariylar.json > import.kutilgan (sun'iy namuna bilan bir xil).
   const kut = cfg.import.kutilgan;
   if (kut) {
     const norm = korik.replace(/[\s ]+/g, ' ').replace(/ ,/g, ',');

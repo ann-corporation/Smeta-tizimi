@@ -27,9 +27,9 @@ Ochilgan oynada egasi hisobi (foydalanuvchi 183) bilan O'ZINGIZ kiring, so'ng te
 Hamma narsa shu import qilingan qatorlar ustiga quriladi, shuning uchun boshqalardan OLDIN:
 ```
 node ops/qollanma/import.mjs --quruq     # fayl/sozlamani tekshiradi
-node ops/qollanma/import.mjs             # 440 da "Amfiteatr — Navoiy (namuna)" obyektiga AMFITEATR xlsx ni yuklaydi
+node ops/qollanma/import.mjs             # 440 da "Namuna obyekt — o‘quv binosi" obyektiga namuna/namuna-smeta.xlsx ni yuklaydi
 ```
-Fayl: `scenariylar.json > import.fayl` (yoki `QOLLANMA_SMETA_FAYL`). Qadam suratlari `smeta-import/1N-import-*.png`, video `smeta-import/import-butun.mp4` (slowMo, kursor belgisi; 60 s dan uzun bo'lsa tezlashtiriladi). Import ustasi tugmalari nomga qarab bosiladi: chiqmasa `import.mjs` dagi `oldinga` regexini UI ga moslang.
+Fayl: `scenariylar.json > import.fayl` (yoki `QOLLANMA_SMETA_FAYL`). Repo OCHIQ: faqat SUN'IY namuna ishlatiladi (`namuna/smeta.mjs` -> `node ops/qollanma/namuna/yasash.mjs`); haqiqiy loyiha smetasi, fayl nomi va summalari repoga ham, suratlarga ham kirmaydi. Qadam suratlari `smeta-import/1N-import-*.png`, video `smeta-import/import-butun.mp4` (slowMo, kursor belgisi; 60 s dan uzun bo'lsa tezlashtiriladi). Import ustasi tugmalari nomga qarab bosiladi: chiqmasa `import.mjs` dagi `oldinga` regexini UI ga moslang.
 
 ## 2. Suratlar va videolar
 ```
