@@ -11,7 +11,7 @@ sahifa: https://qurai.uz/q/a/holat
 ## UZ
 Smeta, fakt va F-2 qoldig'ini bir ekranda ko'ring.
 
-Namuna obyekt: 47 bo'lim, 139 ish, 1 259 resurs. Smeta qiymati 16,40 mlrd so'm QQS bilan: 12,12 mlrd to'g'ri xarajat, ustama va QQS qo'shilgan.
+Namuna obyekt (sun'iy ma'lumot): 8 bo'lim, 32 ish, 92 resurs. Smeta qiymati 7,50 mlrd so'm QQS bilan: 5,49 mlrd to'g'ri xarajat, ustama va QQS qo'shilgan.
 
 Qanday ishlatiladi:
 1. «Asboblar»dan obyektni oching: yuqorida 8 qadam (Smeta, Fakt, AOSR, F2 ...) ko'rinadi.
