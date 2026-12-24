@@ -12,6 +12,7 @@ import { t } from '../i18n/til';
 import { tokenOchish, xatoMatni } from '../api/t2-imzo';
 import { qrHolatOl } from '../api/t2-qr-holat';
 import { hujjatOl, hujjatYuklabOlishUrl } from '../api/t2-hujjat-canonical';
+import { KorishTugma } from '../umumiy/koruvchi/useKoruvchi';
 import { ImzoQatorlari } from '../components/imzo/ImzoUi';
 import { hujjatMazmunXeshi, mazmunFarqi, xlsxKanonik, type KanonMazmun, type MazmunFarqi } from '../lib/imzo/mazmun';
 import { xulosaMatni } from '../lib/imzo/qr-holat';
@@ -95,6 +96,7 @@ export default function ImzoTekshiruv() {
         <Karta>
           <h2 className="text-[15px] font-semibold m-0">{t('Asl nusxa')}</h2>
           <div className="flex flex-wrap gap-2">
+            <KorishTugma url={hujjatYuklabOlishUrl(hujjatId)} kalit={`doc:${hujjatId}`} className="fz-btn" matnli />
             <a href={hujjatYuklabOlishUrl(hujjatId)} className="fz-btn"><Download size={14} aria-hidden="true" /> {t('Yuklab olish')}</a>
             <button type="button" className="fz-btn" disabled={band} onClick={() => void chopOch()}>{t('Chop etish / PDF sifatida saqlash')}</button>
             <Link to={'/admin/imzo?bolim=imzolash&hujjat=' + hujjatId} className="fz-btn">{t('Tizimda ochish')}</Link>

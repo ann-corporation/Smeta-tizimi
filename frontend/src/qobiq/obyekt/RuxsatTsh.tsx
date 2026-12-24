@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Paperclip, Plus } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { hmOdamlar, hmOlUrl, hmYukla } from '../../api/t2-hujjat-maydoni';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { ruxsatRoyxat, ruxsatSaqla } from '../../api/t2-ruxsat';
 import {
   HOLAT_NOMI, HOLAT_TANLOV, RUXSAT_TURLARI, TSH_TURLARI, TUR_NOMI, bosForma, formaTekshir, formadan, guruhlash, holatTon, muddatBelgisi,
@@ -39,9 +40,9 @@ function Satr({ q, tahrir, tahrirla }: { q: RuxsatQator; tahrir: boolean; tahrir
       <div className="flex flex-wrap items-center gap-3 text-[13px]">
         {q.masul_nom && <span>{t('Mas‘ul: {nom}', { nom: q.masul_nom })}</span>}
         {q.fayl_id != null && (
-          <a href={hmOlUrl(q.fayl_id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent underline" data-testid="ruxsat-fayl">
+          <KorishHavola url={hmOlUrl(q.fayl_id)} nom={q.fayl_nom} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent underline" data-testid="ruxsat-fayl">
             <Paperclip size={13} aria-hidden="true" />{q.fayl_nom ?? t('Fayl')}
-          </a>
+          </KorishHavola>
         )}
         {q.izoh && <span className="text-text-dim">{q.izoh}</span>}
         {tahrir && <button type="button" className="ml-auto underline" data-testid="ruxsat-tahrir" onClick={() => tahrirla(q)}>{t('Tahrirlash')}</button>}

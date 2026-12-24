@@ -7,6 +7,7 @@ import type { Kutilayotgan, Xabar } from './holat';
 import { bolakla, hajmMatn, soatMatn, toliqVaqt, xabarMatni, xabarQisqa, xatoMatn } from './yordamchi';
 import { Avatar, rangi, useUzoqBosish, type MenyuJoy } from './Umumiy';
 import { HujjatKarta } from './HujjatKarta';
+import { KorishHavola } from '../umumiy/koruvchi/useKoruvchi';
 
 export function BoyMatn({ matn, menUsername }: { matn: string; menUsername?: string | null }) {
   return <>{bolakla(matn).map((b, i) => (b.tur === 'havola'
@@ -30,11 +31,12 @@ function Rasm({ x, onOch }: { x: Xabar; onOch(): void }) {
 function Fayl({ x }: { x: Xabar }) {
   const m = x.media!;
   return (
-    <a href={faylManzil(x.suhbat, x.seq)} download={m.nom ?? ''} onClick={e => e.stopPropagation()} className="my-1 flex w-[min(16rem,64vw)] items-center gap-3 rounded-xl bg-surface/60 p-2 text-text">
+    // Oddiy bosish — ichida ko'rish (ko'ruvchida yuklab olish tugmasi bor); Ctrl/o'rta tugma va ochilmaydigan turlar — avvalgidek yuklab olish.
+    <KorishHavola url={faylManzil(x.suhbat, x.seq)} nom={m.nom} mime={m.mime} bayt={m.bayt} kalit={`suh:${x.suhbat}:${x.seq}`} download={m.nom ?? ''} onClick={e => e.stopPropagation()} className="my-1 flex w-[min(16rem,64vw)] items-center gap-3 rounded-xl bg-surface/60 p-2 text-text">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]"><FileText size={20} /></span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{m.nom ?? t('Fayl')}</span><span className="text-xs text-text-dim">{hajmMatn(m.bayt)}</span></span>
       <Download size={17} className="shrink-0 text-text-dim" aria-label={t('Yuklab olish')} />
-    </a>
+    </KorishHavola>
   );
 }
 

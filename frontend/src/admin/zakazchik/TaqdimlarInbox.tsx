@@ -11,6 +11,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 import { izohYoz, taqdimTafsilotOl, taqdimlarOl, taqdimniQaytar, taqdimQarori, taqdimYubor, type TaqdimQisqa, type TaqdimTafsilot } from '../../api/t2-tomon';
 import { hujjatYoliOl, nazoratQarori, type HujjatYoli as Yol } from '../../api/t2-hujjat-yoli';
 import { t } from '../../i18n/til';
@@ -99,6 +100,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
         {q.taqdim_izoh && <p className="fz-note">{t('Yuboruvchi izohi')}: {q.taqdim_izoh}</p>}
         {q.qaror_izoh && <p className="fz-note fz-note--warn">{t('Qaror izohi')}: {q.qaror_izoh}</p>}
         {yol && <HujjatYoli yol={yol} />}
+        {q.document_id != null && <KorishTugma url={hujjatYuklabOlishUrl(q.document_id)} kalit={`doc:${q.document_id}`} className="fz-btn fz-btn--sm self-start" matnli />}
         {q.document_id != null && <a className="fz-btn fz-btn--sm self-start" href={hujjatYuklabOlishUrl(q.document_id)}>{t('Hujjat faylini yuklab olish')}</a>}
       </section>
 

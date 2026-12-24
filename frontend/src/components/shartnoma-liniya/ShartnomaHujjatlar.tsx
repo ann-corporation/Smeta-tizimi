@@ -11,6 +11,7 @@ import { t as tr } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 import {
   shartnomaFaylYukla, shartnomaHujjatAjrat, shartnomaHujjatBogla, shartnomaHujjatlarOl, shartnomaHujjatXato,
   type ShartnomaFayl, type ShartnomaHujjatlar as Malumot,
@@ -85,7 +86,8 @@ export function ShartnomaHujjatlar({ kompaniyaId, shartnomaId }: { kompaniyaId: 
         <span className="min-w-0 flex-1 truncate text-text" title={h.original_filename ?? ''}>{h.original_filename || `#${h.document_id}`}</span>
         <span className="shrink-0 tabular-nums text-text-mute">{hajmKorinish(h.size_bytes)}</span>
         {h.saqlangan
-          ? <a href={hujjatYuklabOlishUrl(h.document_id)} download className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={tr('Yuklab olish')}><Download size={12} />{tr('Yuklab olish')}</a>
+          ? <><KorishTugma url={hujjatYuklabOlishUrl(h.document_id)} nom={h.original_filename} mime={h.mime_type} bayt={h.size_bytes} kalit={`doc:${h.document_id}`} className="fz-btn fz-btn--ghost fz-btn--sm" />
+            <a href={hujjatYuklabOlishUrl(h.document_id)} download className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={tr('Yuklab olish')}><Download size={12} />{tr('Yuklab olish')}</a></>
           : <span className="fz-chip fz-chip--warn">{tr('saqlanmoqda')}</span>}
         <button type="button" disabled={band} onClick={() => void ajrat(h)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={tr('Shartnomadan ajratish')}><Unlink size={12} /></button>
       </li>

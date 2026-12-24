@@ -12,6 +12,7 @@ import {
   type NarxProtokol,
 } from '../../api/t2-narx-protokol';
 import { hujjatYukla, hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { NARX_MANBA_TUR_NOMI, type NarxDalilHolat } from '../../api/t2-narx-dalil';
 import type { TaklifNatija } from '../../lib/narx-dalil/taklif';
 import { manbaRekviziti } from '../../lib/narx-asoslash-export';
@@ -160,7 +161,7 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
                   <td className={'px-2 py-1.5 ' + (pr.holat === 'tasdiqlangan' ? 'text-ok' : pr.holat === 'bekor' ? 'text-text-dim line-through' : 'text-warn')}>{t(HOLAT_NOMI[pr.holat])}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{pr.qator_soni}</td>
                   <td className="px-2 py-1.5">{pr.kuchga_kirish?.slice(0, 7) ?? '—'}</td>
-                  <td className="px-2 py-1.5">{pr.document_id ? <a className="text-accent underline" href={hujjatYuklabOlishUrl(pr.document_id)}>{pr.hujjat_nom ?? t('fayl')}</a> : '—'}</td>
+                  <td className="px-2 py-1.5">{pr.document_id ? <KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(pr.document_id)} nom={pr.hujjat_nom} kalit={`doc:${pr.document_id}`}>{pr.hujjat_nom ?? t('fayl')}</KorishHavola> : '—'}</td>
                   <td className="px-2 py-1.5">
                     <div className="flex flex-wrap justify-end gap-1">
                       <button type="button" onClick={() => void hujjat(pr)} className="inline-flex items-center gap-1 rounded border px-2 py-0.5"><FileSpreadsheet size={12} /> {t('Excel')}</button>
