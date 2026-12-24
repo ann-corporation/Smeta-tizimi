@@ -14,10 +14,12 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | Oy fakti | ishlaydi | | 09-qadam (yozish o'tadi) |
 | F-2 qoralama, tekshirish | chala | sinovda topilgan server nuqsonlari hali o'z hujjatida | 12-qadam |
 | F-2 tasdig'i | ishlaydi | tasdiq `f2.approve` bilan | `write-command-policy.ts:159` |
-| Forma 3 yaratish | yo'q | baza faqat boss, rahbar, buxgalterga ruxsat beradi; PTO ga oldindan aytilmaydi | `20270212000500…sql:26` |
-| Akt rekviziti, F-2 reestri yozuvi | yo'q | `financial.write` kerak, PTO da yo'q | `write-command-policy.ts:105-107` |
+| Akt rekviziti | o'qiydi | `financial.write` kerak, PTO da yo'q; ekranda «Rekvizitni buxgalter yozadi» | `write-command-policy.ts:107` |
+| F-2 reestri yozuvi | ishlaydi | F-2 tasdiqlansa qator o'zi yoziladi, PTO kiritmaydi | `pto-oylik-yoli-pglite.mjs` |
+| Forma 3 yaratish | topshiradi | bazada direktor va buxgalter yaratadi; PTO ga ish boshida aytiladi, bitta tugma bilan buxgalterga topshiradi | `pto-oylik-yoli-pglite.mjs` |
+| Forma 3 ni topshirish | ishlaydi | mavjud topshiriq; buxgalter «Ishni ochish» bilan o'sha shartnoma va oyga tushadi | `Forma3Topshirish.test.tsx` |
 | AOSR va ijro hujjatlari | ishlaydi | xato javobida kod yo'q (Q-A1) | 11-qadam |
-| Buyurtmachiga topshirish | chala | «Buyurtmachi» sahifasi `company.member.manage` so'raydi: 403 | sahifalar aylanmasi |
+| Buyurtmachi sahifasi | tuzatildi | 403 beradigan so'rov PTO dan ketmaydi; texnik nazoratni kim olib borayotgani ko'rinadi, tayinlash direktorda | `pto-yoli.test.tsx` |
 | Storno, pereraschet | chala | pereraschet qoidasi egasi qarorini kutyapti | quyida |
 
 ## Buxgalter
@@ -74,7 +76,7 @@ Tartib: odam ishini umuman tugata olmaydigani birinchi.
 7. Qaytarilgan pul to'langan summaga qo'shilib ketardi. **Tuzatildi** (saytda darhol, bazada `20270220160000` qo'llangach).
 8. Kadrlar xodimi birorta buyruq yoki shartnomani yuklab ololmaydi. Qaror kerak.
 9. Rahbar roli hech narsani tasdiqlay olmaydi. Qaror kerak.
-10. PTO Forma 3 yarata olmaydi va buyurtmachi sahifasiga kira olmaydi. Qaror kerak.
+10. PTO Forma 3 ni yarata olmasdi, topshirish yo'li ham yo'q edi, buyurtmachi sahifasi 403 berardi. **Tuzatildi** (o'zi yaratishi uchun 4-savol).
 
 Keyingi navbat: buxgalterga Bosh sahifadagi «Yangi obyekt» tugmasini yashirish (unda obyekt ochish huquqi yo'q), buxgalterga yetkazib beruvchi kartasini ochish, fakturani obyektga bog'lash (jadvalda ustun yo'q, shuning uchun loyiha bo'yicha guruhlab bo'lmaydi), `/admin/narxlar` va `/admin/narx-manbalari` ning `control.global.read` rad javobi, direktor panelining qolgan bloklari.
 

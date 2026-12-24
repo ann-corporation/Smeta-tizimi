@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/til';
 import { pulMatni } from '../../lib/format-yagona';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { DARAJALAR, aktRekvizitYoz, rekvizitFunksiyaYoq, useAktRekvizit, type RekvizitDaraja, type RekvizitXato } from '../../api/t2-akt-rekvizit';
 
 const DARAJA_NOMI: Record<RekvizitDaraja, () => string> = { ustamasiz: () => t('Ustamasiz'), ustamali: () => t('Ustamali'), qqs_bilan: () => t('QQS bilan') };
@@ -52,6 +53,7 @@ export function AktRekvizit({ kompaniyaId, aktId }: { kompaniyaId: number | null
 
 function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null | undefined; aktId: number }) {
   const ochiq = true;
+  const yozadi = useRuxsat('financial.write');
   const q = useAktRekvizit(kompaniyaId, aktId, ochiq);
   const qc = useQueryClient();
   const [forma, setForma] = useState<Forma | null>(null);
@@ -155,7 +157,8 @@ function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null 
                 })}
               </ul>)}
             <p className="text-[11px] text-text-mute">{t('Farq faqat ko‘rsatiladi: na qog‘oz jami, na tizim summasi o‘zgaradi.')}</p></div>
-          {!forma && (
+          {!forma && !yozadi && <p className="m-0 text-[13px] text-text-dim" data-testid="akt-rekvizit-kim">{t('Rekvizitni buxgalter yozadi.')}</p>}
+          {!forma && yozadi && (
             <div className="flex flex-col gap-0.5">
               <button type="button" className="fz-btn fz-btn--sm self-start" disabled={yoq} onClick={boshla} data-testid="akt-rekvizit-ozgartirish"
                 aria-describedby={yoq ? 'akt-rekvizit-sabab' : undefined}>{t('O‘zgartirish')}</button>

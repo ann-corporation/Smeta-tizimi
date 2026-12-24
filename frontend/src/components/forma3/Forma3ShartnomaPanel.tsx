@@ -25,6 +25,10 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { forma3Tayyorgarlik } from '../../lib/pto-markazi/forma3-tayyorgarlik';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { raqamTozala } from '../../lib/raqam-belgi';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { f3Tasdiqlaydi, f3Yaratadi } from '../../lib/pto-markazi/forma3-topshirish';
+import { Forma3Topshirish, useForma3Topshiruv } from './Forma3Topshirish';
 
 const dastlabkiPul = (n: number | null) => n == null ? '—' : new Intl.NumberFormat('uz-UZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
@@ -48,6 +52,14 @@ export function Forma3RejimTanlagich({ qiymat, onChange, disabled }: { qiymat: F
 }
 
 
+/** Topshiriqdagi havola (`f3Havola`): shartnoma va oy aynan shu yerdan — oluvchi qayta tanlamaydi. */
+function havoladan(): { shartnomaId: number; oy: string } | null {
+  if (typeof window === 'undefined') return null;
+  const p = new URLSearchParams(window.location.search);
+  const id = Number(p.get('shartnoma')); const oy = (p.get('davr') ?? '').slice(0, 7);
+  return Number.isSafeInteger(id) && id > 0 && /^\d{4}-\d{2}$/.test(oy) ? { shartnomaId: id, oy } : null;
+}
+
 export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo, boshShartnomaId }: {
   companyId: number;
   pudratchi: Forma3Rekvizit | null;
@@ -57,10 +69,22 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
   boshShartnomaId?: number | null;
 }) {
   const [shartnomalar, setShartnomalar] = useState<Shartnoma[]>([]);
-  const [shartnomaId, setShartnomaId] = useState<number | null>(boshShartnomaId ?? null);
-  const [oy, setOyQiymat] = useState(bugungiOy());
+  const { joriy, superadmin } = useKompaniya();
+  const [havola] = useState(havoladan);
+  /** Server rol sababli rad etdi (bazadagi qoida hali eski) — tugma o‘rniga topshirish yo‘li chiqadi. */
+  const [radEtildi, setRadEtildi] = useState(false);
+  /** Ikki qavat birga: darvoza ruxsati (`document.write|financial.write`) va bazadagi rol ro‘yxati. */
+  const hujjatYozadi = useRuxsat('document.write'); const pulYozadi = useRuxsat('financial.write');
+  const darvoza = hujjatYozadi || pulYozadi;
+  const yaratadi = darvoza && f3Yaratadi(joriy?.rol, superadmin) && !radEtildi;
+  const tasdiqlaydi = darvoza && f3Tasdiqlaydi(joriy?.rol, superadmin);
+  /** Topshiriq berish `fakt.write` so‘raydi; ruxsati yo‘q odamga faqat izoh. */
+  const topshiradi = useRuxsat('fakt.write') && !tasdiqlaydi;
+  const topshiruv = useForma3Topshiruv(companyId, topshiradi);
+  const [shartnomaId, setShartnomaId] = useState<number | null>(havola?.shartnomaId ?? boshShartnomaId ?? null);
+  const [oy, setOyQiymat] = useState(havola?.oy ?? bugungiOy());
   /** Foydalanuvchi oyni o'zi tanlagan bo'lsa — avtomatik oy uni bosmaydi. */
-  const oyQoyil = useRef(false);
+  const oyQoyil = useRef(!!havola);
   const setOy = (v: string) => { oyQoyil.current = true; setOyQiymat(v); };
   const [oyTaklif, setOyTaklif] = useState<string | null>(null);
   const [royxat, setRoyxat] = useState<Forma3ShartnomaAktlar | null>(null);
@@ -102,8 +126,9 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
     return () => { active = false; };
   }, [shartnomaId]);
   const chegara = useMemo(() => f3OyChegarasi(oy), [oy]);
-  const yukla = async () => {
-    setXato(''); setDiqqat([]); setRoyxat(null); setBelgilangan(new Set());
+  /** `xatoQolsin`: xatodan keyin ro'yxat yangilanadi, lekin sababi ekrandan o'chmaydi. */
+  const yukla = async (xatoQolsin = false) => {
+    if (!xatoQolsin) setXato(''); setDiqqat([]); setRoyxat(null); setBelgilangan(new Set());
     if (shartnomaId == null || !chegara) return;
     setYuklanmoqda(true);
     try {
@@ -181,6 +206,8 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
   const tanlov = useMemo(() => (royxat ? f3AktTanlov(royxat.aktlar) : null), [royxat]);
   const yuboriladi = useMemo(() => (royxat ? f3YuboriladiganAktlar(royxat.aktlar, belgilangan) : []), [royxat, belgilangan]);
   const sh = shartnomalar.find((x) => x.id === shartnomaId) ?? null;
+  /** Topshiriq obyekti: shartnomada bitta obyekt bo‘lsa — o‘sha, aks holda shartnoma darajasida. */
+  const ishObyekti = royxat?.obyektlar.length === 1 ? royxat.obyektlar[0].obyekt_id : null;
 
   const yarat = async () => {
     setXato(''); setDiqqat([]);
@@ -230,7 +257,8 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
           : /FORMA3_AKT_INVALID/.test(kod) ? t('Tanlangan aktlar shartnoma/davrga mos kelmadi — ro‘yxatni yangilang.')
           : /DENIED|403/.test(kod) ? t('Forma 3 yaratish uchun ruxsat yo‘q (rahbar/buxgalter kerak).')
           : t('Forma 3 yozuvi yaratilmadi. Qayta urinib ko‘ring.'));
-        void yukla();
+        if (!tasdiqlaydi && /DENIED|403/.test(kod)) { setXato(''); setRadEtildi(true); }
+        void yukla(true);
         return;
       }
       const tk = await hujjatTokenBilan(
@@ -240,7 +268,7 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
       if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
       if (tk.xabar) toast(tk.xabar, 'ok');
       toast(f3Id ? t('Forma 3 yaratildi (№ {id}): {n} ta F2 akt', { id: f3Id, n: yuboriladi.length }) : t('Forma 3 yaratildi'), 'ok');
-      if (esfManba.current) setEsf({ ...esfManba.current, forma3Id: f3Id, shartnomaId: sh.id, oy });
+      if (esfManba.current && tasdiqlaydi) setEsf({ ...esfManba.current, forma3Id: f3Id, shartnomaId: sh.id, oy });
       void yukla(); void f3Royxat();
     } catch (e) {
       setXato(e instanceof Error && e.message === 'MISSING_CERTIFIED_AMOUNT'
@@ -250,7 +278,7 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
   };
 
   return (
-    <section className="fz-card" aria-label={t('Forma 3 — shartnoma bo‘yicha')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+    <section className="fz-card p-4" aria-label={t('Forma 3 — shartnoma bo‘yicha')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       <div>
         <h2 className="fz-card__title">{t('Forma 3 — shartnoma bo‘yicha')}</h2>
         <p className="fz-card__sub">{t('Bitta Forma 3: shartnomaning barcha obyektlari, har obyekt o‘z nakrutkasi bilan.')}</p>
@@ -297,23 +325,32 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
             <input type="checkbox" checked={alohidaVaraq} disabled={!!ishlayapti} onChange={(e) => setAlohidaVaraq(e.target.checked)} />
             {t('Qo‘shimcha: har obyekt alohida varaqda (sukut — bitta varaqda hamma obyekt va jamlanma)')}
           </label>
-          <div>
-            <button type="button" className="fz-btn fz-btn--primary" disabled={!yuboriladi.length || !!ishlayapti || sh == null} onClick={() => void yarat()}>
+          {yaratadi ? <div>
+            <button type="button" className="fz-btn fz-btn--primary min-h-[52px] w-full sm:w-auto" disabled={!yuboriladi.length || !!ishlayapti || sh == null} onClick={() => void yarat()}>
               <FileSpreadsheet /> {t('Forma 3 yaratish')}
             </button>
-          </div>
+            {!yuboriladi.length && tanlov.guruhlar.length > 0 && <p className="dz-izoh mt-2" data-testid="f3-yaratish-sabab">{tanlov.tanlangan.length === 0 ? t('Bu oydagi hamma F‑2 Forma 3 ga kirgan.') : t('Kamida bitta F‑2 ni belgilang.')}</p>}
+          </div> : tanlov.tanlangan.length > 0 && sh && (
+            <div className="flex flex-col gap-2" data-testid="f3-yaratolmaydi">
+              <p className="m-0 text-[14px]">{topshiradi ? t('Forma 3 ni buxgalter yoki direktor yaratadi. F‑2 lar tayyor, ishni unga topshiring.') : t('Forma 3 ni buxgalter yoki direktor yaratadi.')}</p>
+              {topshiradi && <Forma3Topshirish key={`${sh.id}:${oy}`} asosiy kompaniyaId={companyId} d={topshiruv} shartnomaRaqam={raqamTozala(sh.raqam)} ish={{ shartnomaId: sh.id, oy, obyektId: ishObyekti, forma3Id: null }} />}
+            </div>)}
         </div>
       )}
       {(yuklanmoqda || ishlayapti) && <p role="status" style={{ margin: 0 }}>{ishlayapti || t('Yuklanmoqda…')}</p>}
       {f3lar.length > 0 && (
         <div role="group" aria-label={t('Shartnomaning Forma 3 lari')} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="fz-kpi__label">{t('Mavjud Forma 3 lar (ESF tayyorlash uchun tanlang)')}</span>
+          <span className="fz-kpi__label">{tasdiqlaydi ? t('Mavjud Forma 3 lar (ESF tayyorlash uchun tanlang)') : t('Shartnomaning Forma 3 lari')}</span>
           {f3lar.map((f) => (
-            <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <div key={f.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <span>{t('Forma 3 № {id}', { id: f.raqam ?? f.id })} · {f.davr_boshi.slice(0, 7)}{f.esf_holat ? ` · ESF: ${f.esf_holat}` : ''}</span>
-              {f.f2_eskirgan && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti} onClick={() => void qaytaHisobla(f)}>{t('Forma 3 ni qayta hisoblash')}</button>}
-              {f.holat === 'qoralama' && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti} onClick={() => void dastlabkiOl(f)}>{t('Dastlabki (qoralama F-2 bilan)')}</button>}
-              <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti || f.f2_eskirgan === true} onClick={() => void esfOch(f)}>{t('ESF tayyorlash')}</button>
+              {tasdiqlaydi && f.f2_eskirgan && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti} onClick={() => void qaytaHisobla(f)}>{t('Forma 3 ni qayta hisoblash')}</button>}
+              {tasdiqlaydi && f.holat === 'qoralama' && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti} onClick={() => void dastlabkiOl(f)}>{t('Dastlabki (qoralama F-2 bilan)')}</button>}
+              {tasdiqlaydi && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti || f.f2_eskirgan === true} onClick={() => void esfOch(f)}>{t('ESF tayyorlash')}</button>}
+              {!tasdiqlaydi && f.f2_eskirgan && <span className="fz-chip fz-chip--warn">{t('F‑2 o‘zgargan, buxgalter qayta hisoblaydi')}</span>}
+              {topshiradi && sh && f.holat === 'qoralama' && !f.esf_holat && (
+                <Forma3Topshirish asosiy={f.davr_boshi.slice(0, 7) === oy && !yuboriladi.length} kompaniyaId={companyId} d={topshiruv} shartnomaRaqam={raqamTozala(sh.raqam)} f3Raqam={f.raqam}
+                  ish={{ shartnomaId: sh.id, oy: f.davr_boshi.slice(0, 7), obyektId: ishObyekti, forma3Id: f.id }} />)}
               {dastlabki[f.id] && (
                 <span role="status" style={{ display: 'flex', flexDirection: 'column', fontSize: 12 }}>
                   <span>{t('Rasmiy (tasdiqlangan F-2, {n} ta)', { n: dastlabki[f.id].rasmiy.soni })}: {dastlabkiPul(dastlabki[f.id].rasmiy.ustamasiz)}</span>

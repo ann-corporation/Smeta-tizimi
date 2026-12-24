@@ -35,6 +35,7 @@ import { F2Portfel } from './F2Portfel';
 import { HujjatPaket } from './HujjatPaket';
 import { F2Takrorlar } from './F2Takrorlar';
 import { AktRekvizit } from './AktRekvizit';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { AktRekvizitsiz } from './AktRekvizitsiz';
 import { F3Boglash } from './F3Boglash';
 import { ozgarishlarOl } from '../../api/t2-ozgarish';
@@ -251,7 +252,10 @@ export default function F2Reestr() {
   const portfelUstamali = usePortfelUstamali(portfelHammasi);
   /** F2 uchligi — server paketi (rahbar paneli): obyekt bo'yicha va kompaniya jami. Panel o'qilmasa bo'sh (UI «hisoblanmadi» deydi). */
   /* Tezlik: og'ir rahbar paketi reestr jadvali (asosiy ko'rinish) kelgach so'raladi - u bilan raqobatlashmaydi (prod: reestr ~16 s -> 21 s edi). */
-  const rp = useRahbarPanel(reestr ? kompaniyaId : null);
+  /* Moliya ruxsati yo'q (PTO): rahbar paneli so'ralmaydi (403 edi), rekvizit va F-3 bog'lash bo'limlari ko'rsatilmaydi. */
+  const moliyaOqiydi = useRuxsat('financial.read');
+  const moliyaYozadi = useRuxsat('financial.write');
+  const rp = useRahbarPanel(reestr ? kompaniyaId : null, undefined, null, moliyaOqiydi);
   const f2Paket = useMemo(() => new Map((rp.data?.obyektlar ?? []).map(o => [o.obyekt_id, o.f2] as const)), [rp.data]);
   const f2Jami = rp.data?.kartalar.bajarildi.jami ?? null;
   /* Tezlik: «O'zgarishlar» (smeta + o'zgarishlar maxraji) rahbar paketidan olinadi (smeta_joriy - smeta, kesh) - avval har obyekt uchun
@@ -260,13 +264,13 @@ export default function F2Reestr() {
   const panelOzgarish = useMemo(() => ozgarishlarPaketdan(rp.data?.obyektlar), [rp.data]);
   useEffect(() => {
     setOzgarishlar(new Map());
-    if (!reestr || rp.isPending) return;
+    if (!reestr || (moliyaOqiydi && rp.isPending)) return;
     const idlar = reestr.qatorlar.filter(q => q.boyicha.tasdiqlangan.malum > 0 && q.obyekt.jami != null && !panelOzgarish.has(q.obyekt.id)).map(q => q.obyekt.id);
     if (!idlar.length) return;
     let tirik = true;
     void ozgarishlarOl(idlar).then(m => { if (tirik) setOzgarishlar(m); }).catch(() => undefined);
     return () => { tirik = false; };
-  }, [reestr, rp.isPending, panelOzgarish]);
+  }, [reestr, rp.isPending, panelOzgarish, moliyaOqiydi]);
   const ozgarishlarJami = useMemo(() => new Map([...ozgarishlar, ...panelOzgarish]), [ozgarishlar, panelOzgarish]);
   const reestrQatorlar = useMemo(() => (reestr ? reestr.qatorlar.map(q => (ozgarishlarJami.has(q.obyekt.id) ? { ...q, obyekt: { ...q.obyekt, ozgarish: ozgarishlarJami.get(q.obyekt.id) } } : q)) : []), [reestr, ozgarishlarJami]);
   const qatorlar = useMemo(() => tartibla(filtrla(reestrQatorlar, filtr)), [reestrQatorlar, filtr]);
@@ -315,9 +319,9 @@ export default function F2Reestr() {
       {yuklanmoqda && !reestr && <Skelet qatorlar={6} />}
 
       {reestr && <XulosaTasma jami={reestr.jami} qatorlar={reestr.qatorlar} f2Paket={f2Paket} f2Jami={f2Jami} />}
-      {malumot && kompaniyaId != null && <AktRekvizitsiz kompaniyaId={kompaniyaId} aktlar={malumot.aktlar.filter((a) => bosqich(a) === 'tasdiqlangan')
+      {malumot && kompaniyaId != null && moliyaYozadi && <AktRekvizitsiz kompaniyaId={kompaniyaId} aktlar={malumot.aktlar.filter((a) => bosqich(a) === 'tasdiqlangan')
         .map((a) => ({ id: a.id, oy: a.oy, raqam: a.raqam, obyekt: malumot.obyektlar.find((o) => o.id === a.obyekt_id)?.nom ?? '—' }))} />}
-      {kompaniyaId != null && <F3Boglash kompaniyaId={kompaniyaId} obyektNom={(id) => malumot?.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
+      {kompaniyaId != null && moliyaYozadi && <F3Boglash kompaniyaId={kompaniyaId} obyektNom={(id) => malumot?.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
       <F2DavomRoyxat kompaniyaId={kompaniyaId} />
       {malumot && <F2BittaBanner takrorlar={oyTakrorlari(malumot.aktlar)} obyektNom={(id) => malumot.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
       {malumot && <F2Takrorlar malumot={malumot} />}
