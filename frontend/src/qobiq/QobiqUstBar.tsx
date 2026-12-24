@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePushYangila } from '../push/usePush';
-import { Building2, Coins, Globe, Plus, Search } from 'lucide-react';
+import { Globe, Plus, Search } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { sinovNomiMi } from '../umumiy/kontekst/sinovFiltr';
 import type { NavKontekst } from '../lib/nav/navFiltr';
@@ -83,11 +83,11 @@ export function Balanslar() {
     <div className="flex flex-shrink-0 items-center gap-1">
     <div className="flex flex-shrink-0 items-stretch overflow-hidden rounded-[10px] border border-border" data-testid="qobiq-balanslar">
       <button type="button" onClick={och} className={stil(menTolaydi)} title={t('Shaxsiy hisob (shaxsiy ish joyi balansi)')} aria-label={`${t('Men')}: ${balansMatni(men.data)}`} data-testid="balans-men">
-        <span className={yorliq(menTolaydi)}><Coins size={14} aria-hidden="true" className="sm:hidden" /><span className="hidden sm:inline">{t('Men')}</span></span>
+        <span className={yorliq(menTolaydi)}><span className="hidden sm:inline">{t('Men')}</span><span className="text-[10px] sm:hidden" aria-hidden="true">{t('Men')}</span></span>
         <b className="text-[15px] tabular-nums">{balansMatni(men.data)}</b>
       </button>
       <button type="button" onClick={och} className={`${stil(kompTolaydi)} border-l border-border`} title={t('Kompaniya hisobi (tanlangan tashkilot balansi)')} aria-label={`${t('Kompaniya')}: ${balansMatni(tashkilot ? komp.data : null)}`} data-testid="balans-kompaniya">
-        <span className={yorliq(kompTolaydi)}><Building2 size={14} aria-hidden="true" className="sm:hidden" /><span className="hidden sm:inline">{t('Kompaniya')}</span></span>
+        <span className={yorliq(kompTolaydi)}><span className="hidden sm:inline">{t('Kompaniya')}</span><span className="text-[10px] sm:hidden" aria-hidden="true">{t('Firma')}</span></span>
         <b className="text-[15px] tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</b>
       </button>
     </div>

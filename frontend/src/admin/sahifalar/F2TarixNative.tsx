@@ -390,7 +390,10 @@ export function F2TarixNative() {
   }
   /** Shaxsiy: bitta bosishda yakunlash. Korporativ: faqat keyingi bosqich (SoD bazada tekshiriladi). */
   /** Yakuniy tasdiq — bitta bosishda qaytarib bo'lmaydigan qadam, shuning uchun oldin so'raladi. */
-  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
+  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora(rejim === 'shaxsiy' ? {
+    sarlavha: t('F-2 ni yakunlash (pudratchi)'), tasdiqMatni: t('Yakunlash'),
+    matn: t('F-2 № {r} yakunlansinmi? Bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas. Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) }),
+  } : {
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
     matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) }),
   });

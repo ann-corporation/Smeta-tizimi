@@ -12,7 +12,7 @@ export function Nega({ m }: { m: NegaModel }) {
   const sh = shkala(m.qatorlar.map((x) => x.qiymat));
   return (
     <div className="mt-auto pt-1" data-testid="nega">
-      <button type="button" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md pr-2 text-[13px] font-semibold text-accent hover:underline" aria-expanded={ochiq} aria-controls={id} onClick={() => setOchiq((x) => !x)}><CircleHelp size={16} aria-hidden="true" />{ochiq ? t('Yopish') : t('Nega?')}</button>
+      <button type="button" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md pr-2 text-[13px] font-semibold text-accent hover:underline" aria-expanded={ochiq} aria-controls={id} onClick={() => setOchiq((x) => !x)}><CircleHelp size={16} aria-hidden="true" />{ochiq ? t('Yopish') : t('Sababi nima?')}</button>
       {ochiq && (
         <div id={id} className="mt-1 flex flex-col gap-2 rounded-md border border-border bg-surface-2 p-3 text-[13.5px]" data-testid="nega-matn">
           {m.gaplar.map((g) => <p key={g} className="m-0">{g}</p>)}

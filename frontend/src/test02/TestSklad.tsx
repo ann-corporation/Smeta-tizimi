@@ -163,7 +163,8 @@ export default function TestSklad() {
     return m;
   }, [konsQoldiqlar]);
   /** KELDI: kirim har doim omborga (obyektga emas) — omborchi bo'limi tanlangan omborda ochiladi. */
-  const kirimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setExcelOchiq(false); } };
+  const [kirimSorovi, setKirimSorovi] = useState(false);
+  const kirimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setExcelOchiq(false); setKirimSorovi(true); } };
   /** BERDIM: ombordan obyektga — obyekt formada majburiy, oldindan tanlanmaydi. */
   const chiqimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setBerdimOchiq(true); } };
   /* AI sahifa konteksti (Ta'minot va sklad -> sklad): bo'lim, ombor va obyekt filtri; «manfiy / tugagan qoldiq bor» belgilari. */
@@ -175,6 +176,7 @@ export default function TestSklad() {
   return (
     <Sahifa
       sarlavha="Ombor (sklad): qoldiq va harakatlar"
+      telefondaYaxlit
       tavsif="Kirim — omborga keldi, chiqim — obyektga sarflandi. Qoldiq = kirim − chiqim; manfiy qoldiq — kirim kiritilmagan."
       amallar={<>
         <label className="inline-flex items-center gap-1.5 text-[12px] text-text-dim">
@@ -221,7 +223,7 @@ export default function TestSklad() {
               {!skladlarYuklandi ? t('Yuklanmoqda...') : markaziySkladlar.length ? t('Yuqoridan omborni tanlang — kirim va chiqim aniq omborda yoziladi.') : t('Bu kompaniyada hali ombor yo‘q.')}</div>}
             {tanlanganSklad && activeTab === 'ombor-kirim' && excelOchiq && ruxsat.yozish && <PrixodKitobPreview kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} onYozildi={() => setKirimYangilash((n) => n + 1)} />}
-            {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} />}
+            {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} kirimSorovi={kirimSorovi} onKirimOchildi={() => setKirimSorovi(false)} />}
             {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-kirim' && <OmborKirimJadval kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yozishMumkin={ruxsat.yozish} yangilash={kirimYangilash} />}
             {tanlanganSklad && berdimOchiq && ruxsat.yozish && <MarkaziyBerdimForm key={`${aktKomp}:${tanlanganSklad.id}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} obyektlar={obyektlar} boshObyektId={berdimBoshObyekti()} onYop={() => setBerdimOchiq(false)}

@@ -216,6 +216,8 @@ export function F2TayyorlashNative() {
   const [kengaygan, setKengaygan] = useState<Set<number>>(new Set());
   /** Resurs vedomosti (tanlangan ishlar resurslari + narxlash) ochiqmi. */
   const [vedomostOchiq, setVedomostOchiq] = useState(false);
+  /* Past ekranda (noutbuk) pastki panel ro'yxatning uchdan birini yopardi: bitta qatorga yig'iladi, tugma bilan ochiladi. */
+  const [panelYigiq, setPanelYigiq] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-height: 850px)')?.matches === true);
   const [tnOchiq, setTnOchiq] = useState(false);
   const [loading, setLoading] = useState(false);
   /** Asosiy o'qish (daraxt + holat) tugagan obyekt: yon panellar (tayyorlangan F2 lar, eslatma, nuqson) shundan KEYIN yuklanadi — jadvalni kutdirmaydi. */
@@ -1409,7 +1411,7 @@ export function F2TayyorlashNative() {
           <label className="text-[12px] text-text-dim">{t('QQS (НДС), % — hujjat oxirida')}<input aria-label="QQS stavkasi" value={ndsFoiz} onChange={(event) => setNdsFoiz(event.target.value)} placeholder={t('bo‘sh — QQS yo‘q')} inputMode="decimal" className="ml-2 w-32 rounded border border-border bg-bg px-2 py-1" /></label></section>
         {vedomostOchiq && <section aria-label={t('Resurs vedomosti')} className="karta max-h-[40vh] overflow-auto"><F2ResursVedomosti qatorlar={qatorlar} kodOl={resursKodi} obyektId={obyektId} kompaniyaId={joriy?.id} onQollash={narxniQollash} /></section>}
         <section aria-label="F2 jami" className="fz-card sticky bottom-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5" style={{ boxShadow: 'var(--shadow-pop)', overflow: 'visible' }}>
-          <div className="flex flex-col text-[12px] leading-tight text-text-dim">
+          <div className={`flex text-[12px] leading-tight text-text-dim ${panelYigiq ? 'gap-3' : 'flex-col'}`}>
             <span>{t('Tanlangan qatorlar')}: <b className="text-text">{jami.qator}</b></span>
             <span className="text-text-mute">{t('{n} ta ish', { n: jami.ish })}</span>
             {jami.ogoh > 0 && <span className="text-warn">{t('Ogohlantirishlar')}: {jami.ogoh}</span>}
@@ -1417,9 +1419,11 @@ export function F2TayyorlashNative() {
           </div>
           <button type="button" onClick={tekshiruvgaOtish} className={`fz-chip ${holatChip.cls} cursor-pointer`} style={{ height: 24, border: 0 }} title={t('Tekshiruv')}>{holatChip.matn}</button>
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <div className="flex flex-col items-end"><small className="text-[11px] font-semibold uppercase tracking-wide text-text-mute">{t('Jami')}</small>
+            {panelYigiq && <span className="text-[12px] text-text-dim">{t('Jami (ustamasiz, QQS siz)')}: <b className="text-text"><FmtN val={qatorlar.length ? jami.summa : null} /></b></span>}
+            <div className={panelYigiq ? 'hidden' : 'flex flex-col items-end'}><small className="text-[11px] font-semibold uppercase tracking-wide text-text-mute">{t('Jami')}</small>
               <F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right" /></div>
-            <div role="group" aria-label={t('Qo‘shimcha amallar')} className="flex items-center gap-1 border-l border-border pl-3">
+            <button type="button" aria-expanded={!panelYigiq} onClick={() => setPanelYigiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{panelYigiq ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}{panelYigiq ? t('Panelni ochish') : t('Panelni yig‘ish')}</button>
+            <div role="group" aria-label={t('Qo‘shimcha amallar')} className={panelYigiq ? 'hidden' : 'flex items-center gap-1 border-l border-border pl-3'}>
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
               <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
               {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}

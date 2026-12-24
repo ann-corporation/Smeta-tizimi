@@ -23,12 +23,12 @@ const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 1
 const inp = 'h-[48px] w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[14px] text-text';
 type Tab = 'bugun' | 'hisobot' | 'qoldiq' | 'lugat';
 
-export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin }: { kompaniyaId: number; skladId: number; skladNomi: string; yozishMumkin: boolean }) {
+export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, kirimSorovi, onKirimOchildi }: { kompaniyaId: number; skladId: number; skladNomi: string; yozishMumkin: boolean; kirimSorovi?: boolean; onKirimOchildi?: () => void }) {
   const [tab, setTab] = useState<Tab>('bugun');
   const [yangilash, setYangilash] = useState(0);
   const yan = () => setYangilash((x) => x + 1);
   return <section className="flex flex-col gap-4" aria-label={t('Omborchi ish joyi')}>
-    {yozishMumkin && <OmborKiritish kompaniyaId={kompaniyaId} skladId={skladId} onYozildi={yan} />}
+    {yozishMumkin && <OmborKiritish kompaniyaId={kompaniyaId} skladId={skladId} onYozildi={yan} kirimSorovi={kirimSorovi} onKirimOchildi={onKirimOchildi} />}
     <div className="flex gap-1 border-b border-border" role="tablist" aria-label={skladNomi}>
       {(['bugun', 'hisobot', 'qoldiq', 'lugat'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
         className={`-mb-px min-h-[44px] flex-1 border-b-2 px-3 text-[14px] font-medium sm:flex-none sm:px-4 ${tab === k ? 'border-accent text-text' : 'border-transparent text-text-mute'}`}>

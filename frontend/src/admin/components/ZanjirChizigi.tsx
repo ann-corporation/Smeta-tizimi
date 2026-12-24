@@ -66,7 +66,10 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
   /* Forma 3 soni faqat shu oyda tasdiqlangan F2 bor bo'lsagina o'qiladi (mavjud kelishuv) — boshqa holatda null (noma'lum). */
   const f3Kerak = (zanjirKirishYasa(asos).f2TasdiqBuOyda ?? 0) > 0;
   const forma3 = useForma3Holat(id, io.oy, f3Kerak);
-  const natija = zanjirHisobla(zanjirKirishYasa({ ...asos, forma3 }));
+  const kirish = zanjirKirishYasa({ ...asos, forma3 });
+  const natija = zanjirHisobla(kirish);
+  /* F-2 faktsiz ham tuziladi (smeta qoldig'idan): «Avval fakt kerak» bu qadam uchun noto'g'ri. Faqat ko'rsatish matni; holat o'zgarmaydi. */
+  const izohMatni = (q: { id: ZanjirQadamId; izoh: string }) => (q.id === 'f2' && q.izoh === t('Avval fakt kerak') && kirish.smeta.bor !== false ? t('Faktsiz ham tuziladi') : q.izoh);
   const search = ws.scopeSearch?.(id) ?? '';
   const havola = (q: ZanjirQadamId) => {
     const p = new URLSearchParams(search);
@@ -96,8 +99,8 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
               <Link
                 to={havola(q.id)}
                 aria-current={faol ? 'step' : undefined}
-                aria-label={`${i + 1}. ${q.nom} — ${q.izoh}`}
-                title={`${q.nom} — ${q.izoh}`}
+                aria-label={`${i + 1}. ${q.nom} — ${izohMatni(q)}`}
+                title={`${q.nom} — ${izohMatni(q)}`}
                 data-testid={`zanjir-qadam-${q.id}`}
                 className={`flex h-full min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-lg border px-2 py-1.5 text-sm no-underline transition-colors hover:border-accent/60 ${HOLAT_SINF[q.holat]} ${faol ? 'ring-2 ring-accent/60' : ''} ${tavsiya ? 'font-semibold' : ''}`}
               >
@@ -106,7 +109,7 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
                   <span className="min-w-0 truncate font-semibold">{q.nom}</span>
                   <span className="ml-auto shrink-0" role="img" aria-label={HOLAT_NOMI[q.holat]()}><Ikonka aria-hidden className="h-3.5 w-3.5" /></span>
                 </span>
-                <span className="min-w-0 text-xs leading-tight opacity-80 line-clamp-1" data-testid={`zanjir-izoh-${q.id}`}>{q.izoh}</span>
+                <span className="min-w-0 text-xs leading-tight opacity-80 line-clamp-1" data-testid={`zanjir-izoh-${q.id}`}>{izohMatni(q)}</span>
               </Link>
             </li>
           );

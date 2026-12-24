@@ -162,7 +162,7 @@ export default function HaydovchiSahifa() {
 
   return (
     <Sahifa keng xaritali={reysVaraq || yukVaraq} sarlavha={tab == null ? t('Haydovchi') : t(TOR_HAYDOVCHI.tablar.find((x) => x.kod === tab)?.nom ?? 'Haydovchi')} tavsif={tab == null ? `${profil.ism} · ${reytingSon(profil.reyting_ortacha) != null ? '★ ' + reytingSon(profil.reyting_ortacha) : t('yangi')}` : undefined}
-      amallar={tor?.rejim === 'oddiy' ? <button type="button" className="dz-btn dz-btn--doira dz-btn--kichik dz-btn--sath" aria-label={t('Haydovchi rejimi')} title={t('Haydovchi rejimi')} onClick={tor.och}><Maximize2 aria-hidden="true" /></button> : undefined}>
+      amallar={tor?.rejim === 'oddiy' ? <button type="button" className="dz-btn dz-btn--kichik dz-btn--sath" title={t('Haydovchi rejimi: menyular yashirinadi')} onClick={tor.och}><Maximize2 aria-hidden="true" />{t('Haydovchi rejimi')}</button> : undefined}>
       {onlayn && !faol && takliflar.slice(0, 1).map((k) => <NavbatKarta key={k.yuk_id} k={k} onTugadi={yangila} onYopildi={() => setTakliflar((x) => x.filter((q) => q.yuk_id !== k.yuk_id))} />)}
       {reysVaraq && faol && <XaritaVaraq xarita={<ReysXarita bron={faol} />}>{rozilikK}<ReysKarta bron={faol} onYangila={yangila} />{quyi}</XaritaVaraq>}
       {yukVaraq && <XaritaVaraq xaritaRef={setXaritaJoy}>
@@ -247,6 +247,7 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   const [bekorSabab, setBekorSabab] = useState('');
   const [foto, setFoto] = useState<{ yuklash: boolean; yetkazish: boolean }>({ yuklash: false, yetkazish: false });
   const imzo = useRef<ImzoRef>(null);
+  const qabulRef = useRef<HTMLInputElement>(null);
   const keyingi = keyingiQadam(qadam);
   const [bekatlar, setBekatlar] = useState<Bekat[]>([]);
   const [fakt, setFakt] = useState('');
@@ -334,14 +335,16 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
             onTartib={(q) => void tartibla(q.map((z) => Number(z.id)))} /></details>
       )}
       {(keyingi === 'yuklandi' || keyingi === 'yolda') && !foto.yuklash && <FotoTugma yorliq={t('Yuklash fotosi')} band={band} onFayl={(f) => void fotoYukla('yuklash', f)} />}
-      {keyingi === 'yetkazdi' && !joriyBekat && (
-        <div className="dz-karta flex flex-col gap-4">
+      {keyingi === 'yetkazdi' && !joriyBekat && <div className="dz-karta flex flex-col gap-4"><ImzoTaxtasi ref={imzo} yorliq={t('Qabul qiluvchi imzosi')} /></div>}
+      {keyingi && !joriyBekat && <div className="dz-pastki">
+        {/* Majburiy maydonlar tugma yonida: telefonda pastda yashirinib qolmaydi. */}
+        {keyingi === 'yetkazdi' && <>
           {!foto.yetkazish && <FotoTugma yorliq={t('Yetkazish fotosi')} band={band} onFayl={(f) => void fotoYukla('yetkazish', f)} />}
-          <input className="dz-maydon" aria-label={t('Qabul qiluvchi ism-familiyasi')} placeholder={t('Qabul qiluvchi ism-familiyasi')} value={qabulNom} onChange={(e) => setQabulNom(e.target.value)} />
-          <ImzoTaxtasi ref={imzo} yorliq={t('Qabul qiluvchi imzosi')} />
-        </div>
-      )}
-      {keyingi && !joriyBekat && <div className="dz-pastki"><button type="button" aria-describedby={yetmaydi ? 'reys-yetmaydi' : undefined} disabled={band || yetmaydi != null} onClick={() => void bajar()} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t(QADAM_TUGMA[keyingi])}</button>{yetmaydi && <p id="reys-yetmaydi" className="dz-pastki__izoh">{yetmaydi}</p>}</div>}
+          <input ref={qabulRef} className="dz-maydon" aria-label={t('Qabul qiluvchi ism-familiyasi')} placeholder={t('Qabul qiluvchi ism-familiyasi')} value={qabulNom} onChange={(e) => setQabulNom(e.target.value)} />
+        </>}
+        <button type="button" aria-describedby={yetmaydi ? 'reys-yetmaydi' : undefined} disabled={band} onClick={() => { if (yetmaydi) { toast(yetmaydi, 'warn'); if (!qabulNom.trim()) qabulRef.current?.focus(); return; } void bajar(); }} className={`${KATTA} dz-btn--katta dz-btn--asosiy ${yetmaydi ? 'opacity-60' : ''}`}>{t(QADAM_TUGMA[keyingi])}</button>
+        {yetmaydi && <p id="reys-yetmaydi" className="dz-pastki__izoh">{yetmaydi}</p>}
+      </div>}
       {qadam === 'yetkazdi' && <p className="dz-karta dz-matn !text-ok">{t('Yetkazildi. Yuk egasi tasdiqlagach reys yopiladi.')} {t('Pulni yuk egasidan olasiz: QURAI to‘lovni ushlamaydi.')}</p>}
       {(qadam === 'bron' || qadam === 'keldi') && (
         <div className="flex flex-col gap-2"><div className="flex gap-2">
