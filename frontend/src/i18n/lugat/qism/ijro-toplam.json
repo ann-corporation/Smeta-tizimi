@@ -51,9 +51,9 @@
     "ru": "не прочитано",
     "en": "not read"
   },
-  "Ish jurnallari bu reestrga hali ulanmagan": {
-    "ru": "Журналы работ к этому реестру ещё не подключены",
-    "en": "Work journals are not connected to this register yet"
+  "Ish jurnallari o‘qilmadi": {
+    "ru": "Журналы работ не прочитаны",
+    "en": "Work journals could not be read"
   },
   "Manba o‘qilmadi": {
     "ru": "Источник не прочитан",

@@ -7,6 +7,7 @@ import type { AosrV2, LabProtokol } from '../../api/t2-ijro';
 import type { ToplamKorinishi } from '../../api/t2-loyihachi';
 import { imzoHolati, qoralamaSababi } from '../aosr-hayot';
 import type { FotoElement } from '../foto-dalil';
+import type { JurnalQisqa } from '../jurnallar/reestr';
 import type { Kamchilik } from '../nuqson/royxat';
 import type { GeodezYozuv, NazoratYozuv, SxemaYozuv } from '../quruvchi/sifat';
 import type { RazdelInfo } from '../razdel-xaritasi';
@@ -91,15 +92,17 @@ export type Manbalar = {
   f3: Olingan<F3Qisqa[]>;
   foto: Olingan<FotoElement[]>;
   ruxsat: Olingan<RuxsatQator[]>;
+  /** Ish jurnallari (ixtiyoriy manba). */
+  jurnal?: Olingan<JurnalQisqa[]>;
 };
 
 export type ManbaKod = Exclude<keyof Manbalar, 'aosrBog'>;
 export const MANBA_BOLIM: Record<ManbaKod, BolimKod[]> = {
   aosr: ['aosr', 'oraliq', 'sinov'], aosrFayl: ['aosr', 'oraliq', 'sinov'], lab: ['lab'], sxema: ['sxema'], geodez: ['geodez'], nazorat: ['sertifikat'],
-  chizma: ['chizma'], remark: ['remark'], f2: ['akt'], f3: ['akt'], foto: ['foto'], ruxsat: ['ruxsat'],
+  chizma: ['chizma'], remark: ['remark'], f2: ['akt'], f3: ['akt'], foto: ['foto'], ruxsat: ['ruxsat'], jurnal: ['jurnal'],
 };
 export function oqilmaganlar(m: Manbalar): Array<{ manba: ManbaKod; bolimlar: BolimKod[]; sabab: string }> {
-  return (Object.keys(MANBA_BOLIM) as ManbaKod[]).flatMap((k) => { const x = m[k]; return x.ok ? [] : [{ manba: k, bolimlar: MANBA_BOLIM[k], sabab: x.sabab }]; });
+  return (Object.keys(MANBA_BOLIM) as ManbaKod[]).flatMap((k) => { const x = m[k]; return !x || x.ok ? [] : [{ manba: k, bolimlar: MANBA_BOLIM[k], sabab: x.sabab }]; });
 }
 
 const olish = <T,>(x: Olingan<T[]>): T[] => (x.ok ? x.q : []);
@@ -224,6 +227,12 @@ export function reestrYig(m: Manbalar): Yozuv[] {
     out.push({
       kalit: `ruxsat:${r.id}`, bolim: 'ruxsat', nom: r.beruvchi_nom || 'Разрешительный документ', raqam: r.raqam, sana: kun(r.sana),
       holat: r.holat === 'amalda' ? 'bor' : r.holat === 'ariza' ? 'imzolanmagan' : 'yoq', belgilar, qatorIds: [], fayllar, havola: `/admin/obyektlar/${r.obyekt_id}`,
+    });
+  }
+  for (const j of m.jurnal ? olish(m.jurnal) : []) {
+    out.push({
+      kalit: `jurnal:${j.tur}`, bolim: 'jurnal', nom: `${j.nom} (записей: ${j.soni})`, raqam: null, sana: kun(j.sana), holat: j.tasdiqsiz ? 'imzolanmagan' : 'bor',
+      belgilar: j.tasdiqsiz ? ['qoralama'] : [], qatorIds: j.qatorIds, fayllar: [], havola: '/admin/maydon?tab=jurnal',
     });
   }
   return out.sort((a, b) => (TARTIB.get(a.bolim)! - TARTIB.get(b.bolim)!) || (a.sana ?? '9999').localeCompare(b.sana ?? '9999')

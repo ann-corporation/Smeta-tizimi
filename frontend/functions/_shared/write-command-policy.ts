@@ -313,6 +313,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   usta_fakt_qoralama_v1: 'self.work.write',
   usta_zayavka_v1: 'self.work.write',
   /* Qurilish maydoni (20270212014100): RPC bilan bir xil capability (| — ikkalasidan biri). */
+  aosr_jurnal_kun_yoz_v1: 'fakt.write',
+  aosr_jurnal_import_v1: 'fakt.write',
+  aosr_jurnal_yozuv_yoz_v1: 'fakt.write',
+  aosr_jurnal_yozuv_bekor_v1: 'fakt.write',
   maydon_brigada_saqla_v1: 'hr.tabel.write',
   maydon_brigada_azo_v1: 'hr.tabel.write',
   maydon_davomat_yoz_v1: 'hr.tabel.write',

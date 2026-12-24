@@ -48,7 +48,7 @@ export async function faktOl(obyektId: number, dan: string, gacha: string): Prom
   for (const x of aq) {
     const h = son(x.hajm); const mt = meta.get(Number(x.qator_id));
     if (h == null || h === 0 || !mt || (mt.tur && mt.tur !== 'bl')) continue; // faqat ish qatorlari; resurs qatorlari kirmaydi
-    out.push({ sana: sanaOf.get(Number(x.akt_id))!, qatorId: Number(x.qator_id), kod: mt.kod, nom: mt.nom ?? `#${x.qator_id}`, birlik: mt.birlik, hajm: h });
+    out.push({ sana: sanaOf.get(Number(x.akt_id))!, qatorId: Number(x.qator_id), kod: mt.kod, nom: mt.nom ?? `#${x.qator_id}`, birlik: mt.birlik, hajm: h, aktId: Number(x.akt_id) });
   }
   return { ok: true, qatorlar: out };
 }
@@ -101,7 +101,7 @@ async function materialOl(kompaniyaId: number, obyektId: number, obyektNom: stri
     const h = await omborHisobot(kompaniyaId, o.id, { davr: 'ixtiyoriy', dan, gacha, operatsiya: 'prixod', obyekt: obyektNom }, 500, 0);
     if (!('qatorlar' in h) || !massiv(h.qatorlar)) return yoq('Ombor kirimi o‘qilmadi');
     if (h.jami_qator > h.qatorlar.length) return yoq('Ombor kirimi bir sahifaga sig‘madi — to‘liq emas');
-    for (const q of h.qatorlar) if (q.obyekt_id === obyektId || (q.obyekt_id == null && q.obyekt === obyektNom)) out.push({ sana: q.sana.slice(0, 10), nomi: q.nomi, birlik: q.birligi, hajm: q.obyomi, yetkazuvchi: q.kontragent });
+    for (const q of h.qatorlar) if (q.obyekt_id === obyektId || (q.obyekt_id == null && q.obyekt === obyektNom)) out.push({ sana: q.sana.slice(0, 10), nomi: q.nomi, birlik: q.birligi, hajm: q.obyomi, yetkazuvchi: q.kontragent, id: q.id });
   }
   return { ok: true, qatorlar: out };
 }
@@ -115,7 +115,7 @@ async function aosrOl(kompaniyaId: number, obyektId: number): Promise<Manba<Aosr
 async function labOl(kompaniyaId: number, obyektId: number): Promise<Manba<LabYozuv>> {
   const r = await sbLabProtokollarOl(kompaniyaId, obyektId);
   if (!r.ok || !massiv(r.qatorlar)) return yoq('Laboratoriya protokollari o‘qilmadi');
-  return { ok: true, qatorlar: r.qatorlar.map((a) => ({ sana: a.sana, raqam: a.raqam, tur: SINOV_TURI_NOM[a.sinov_turi] ?? a.sinov_turi, natija: SINOV_NATIJA_NOM[a.natija] ?? a.natija, konstruksiya: a.konstruksiya })) };
+  return { ok: true, qatorlar: r.qatorlar.map((a) => ({ sana: a.sana, raqam: a.raqam, tur: SINOV_TURI_NOM[a.sinov_turi] ?? a.sinov_turi, natija: SINOV_NATIJA_NOM[a.natija] ?? a.natija, konstruksiya: a.konstruksiya, id: a.id, sinovTuri: a.sinov_turi, marka: a.marka })) };
 }
 async function murojaatOl(kompaniyaId: number, obyektNom: string): Promise<Manba<MurojaatYozuv>> {
   const [a, b] = await Promise.all([murojaatlarOl(kompaniyaId, { yonalish: 'menga' }), murojaatlarOl(kompaniyaId, { yonalish: 'mendan' })]);
