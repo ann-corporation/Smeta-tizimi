@@ -61,14 +61,15 @@ for (const [yol, en, boy] of [['/admin/fakt', 1280, 750], ['/q/a/fakt', 1280, 75
 }
 
 test('paket sekin yoki 502: jim kulrang quti emas — soniya, sabab, «Qayta urinish» va o‘zi qayta urinish', async ({ page }) => {
+  test.setTimeout(75_000);
   await page.setViewportSize({ width: 1280, height: 750 });
   await mockBffOrnat(page, katta());
   let yiqil = true;
-  // Paket ham, zaxira (sahifalab) o'qish ham avval yiqiladi: 9,5 soniya kutib 502.
+  // Paket ham, zaxira (sahifalab) o'qish ham avval yiqiladi: 16 soniya (paket manzildan OLDINDAN so‘raladi, sahifa uni keyinroq kutadi) kutib 502.
   await page.route((u) => u.pathname === '/api/obyekt-paket' || u.pathname === '/api/sb', async (r) => {
     const daraxtSorovi = r.request().url().includes('obyekt-paket') || /"jadval":"t2_(daraxt|qator_holat)"/.test(r.request().postData() ?? '');
     if (!daraxtSorovi || !yiqil) return r.fallback();
-    if (r.request().url().includes('obyekt-paket')) await new Promise((f) => setTimeout(f, 9500));
+    if (r.request().url().includes('obyekt-paket')) await new Promise((f) => setTimeout(f, 16000));
     await r.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Server band (sinov 502).' }) });
   });
   await page.goto(`/q/a/fakt?obyekt=${OBYEKT_ID}`);
@@ -77,8 +78,8 @@ test('paket sekin yoki 502: jim kulrang quti emas — soniya, sabab, «Qayta uri
   await expect(holati).toContainText('Yuklanmoqda…');
   await expect(page.getByRole('group', { name: 'Fakt ko‘rinishi' })).toHaveCount(0);
   await expect(page.getByTestId('fakt-manba-panel')).toHaveCount(0);
-  await expect(holati).toContainText('Odatdagidan uzoq', { timeout: 12_000 });
-  await expect(page.getByText('Smeta qatorlari yuklanmadi.')).toBeVisible({ timeout: 12_000 });
+  await expect(holati).toContainText('Odatdagidan uzoq', { timeout: 14_000 });
+  await expect(page.getByText('Smeta qatorlari yuklanmadi.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Qayta urinish' })).toBeVisible();
   yiqil = false; // tugma bosilmaydi: o'zi qayta urinadi
   await expect(page.getByText('Sinov ishi 1.1', { exact: true })).toBeInViewport({ timeout: 15_000 });
