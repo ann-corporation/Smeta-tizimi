@@ -4,7 +4,7 @@
   "{n} qatorda summa yo‘q.": { "ru": "В {n} строках нет суммы.", "en": "{n} rows have no amount." },
   "Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.": { "ru": "Внимание: {n} строк без цены — их сумма не входит в акт.", "en": "Note: {n} rows have no price — their amount is not included in the act." },
   "F2 soni noma’lum": { "ru": "Количество Ф-2 неизвестно", "en": "F2 count unknown" },
-  "{n} tasi pudratchi yakunlagan (tasdiq emas)": { "ru": "{n} завершены подрядчиком (это не утверждение)", "en": "{n} closed by the contractor (not an approval)" },
+  "Shaxsiy rejim: bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas": { "ru": "Личный режим: это завершение подрядчиком, а не утверждение заказчика", "en": "Personal mode: this is the contractor’s completion, not the client’s approval" },
   "АОСР holati o‘qilmadi — АОСР siz ishlar soni noma’lum.": { "ru": "Статус АОСР не прочитан — число работ без АОСР неизвестно.", "en": "AOSR status could not be read — the number of works without AOSR is unknown." },
   "Smeta − F-2 qoldig‘i": { "ru": "Остаток смета − Ф-2", "en": "Remaining: estimate − F-2" },
   "jami hisobiga kiradi": { "ru": "входит в итоги", "en": "counted in totals" },
