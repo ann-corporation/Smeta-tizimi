@@ -7,6 +7,7 @@ import { sbSkladKirimRoyxat, sbSkladKirimStorno, type KirimFiltr, type KirimRoyx
 import { yangiOperationId } from '../../api/supabase';
 import { stornoMumkin } from '../../lib/ombor-prixod/yozish';
 import { OmborKirimSifatBolim } from './OmborKirimSifatBolim';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 
 const SAHIFA = 50;
 const n = (v: number | null | undefined) => (v == null ? '—' : raqamFormatla(Number(v), { maximumFractionDigits: 6 }));
@@ -101,7 +102,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
               <td className="fz-c-num font-semibold tabular-nums">{n(q.obyomi)}</td>
               <td className="col-span-2 break-words text-text-dim md:col-span-1">{q.postavshik || t('Ko‘rsatilmagan')}</td>
               <td className="text-[12px] text-text-dim">{q.manba_turi || q.turi || '—'}</td>
-              <td className="text-[11px] text-text-mute">{t('Fayl #{fayl} · {varaq} · {qator}-qator', { fayl: String(q.manba_fayl_id ?? '—'), varaq: q.manba_varaq ?? '—', qator: String(q.manba_qator ?? '—') })}</td>
+              <td className="text-[11px] text-text-mute">{t('Fayl #{fayl} · {varaq} · {qator}-qator', { fayl: String(q.manba_fayl_id ?? '—'), varaq: q.manba_varaq ?? '—', qator: String(q.manba_qator ?? '—') })}{q.manba_fayl_id != null && <> <KorishTugma url={'/api/hujjat-ol?id=' + q.manba_fayl_id} kalit={`doc:${q.manba_fayl_id}`} className="fz-btn fz-btn--sm" matnli /></>}</td>
               <td className="col-span-2 md:col-span-1">
                 {yozishMumkin && stornoMumkin(q) && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
                   onClick={() => stornoOch(q)}>

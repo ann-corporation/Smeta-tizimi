@@ -8,6 +8,8 @@ import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
 import { makeSummarizer, contractObjects, projectObjects, unassignedObjects, type Aggregate, type Metric } from './hierarchy';
 import { useCompanyLineage } from './useLineage';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useTomonBoshqaradi } from '../../umumiy/kontekst/useTomonBoshqaradi';
 import { useObjectFinancials } from './useObjectFinancials';
 import { useVisibleObjects } from './useVisibleObjects';
 import { useOstatkaPaketlari } from './useOstatkaPaketlari';
@@ -77,6 +79,12 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { bog, menyu } = useKontekstMenyu();
+  /* Har yozish amali o'z huquqi bilan (server siyosati bilan bir xil); huquqsiz rolga tugma ko'rsatilmaydi. */
+  const smetaYozadi = useRuxsat('smeta.write');
+  const obyektYozadi = useRuxsat('object.write');
+  const arxivlaydi = useRuxsat('document.write');
+  const tomonBoshqaradi = useTomonBoshqaradi();
+  const ulashadi = !!onShare && tomonBoshqaradi;
   /* Loyiha ochilganda faqat shu loyiha obyektlari so'raladi (baza yuki); zanjir yuklanguncha hech narsa so'ralmaydi. */
   const rawProject = params.get('loyiha');
   /* Ildiz ko'rinishda (loyiha tanlanmagan) faqat ekranda ko'ringan loyiha qatorlarining obyektlari so'raladi; qolganlari
@@ -223,10 +231,10 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
           { nom: t('Smetani ochish'), belgi: <ChevronRight size={16} />, bos: () => onOpen(o, contract?.id) },
           ...havolaBandlari(yol),
           nusxaBandi(t('Nomni nusxalash'), o.nom),
-          { nom: t('Smeta yuklash'), belgi: <Upload size={16} />, bos: () => navigate(`/admin/holat/${o.id}?panel=smeta`) },
-          { nom: t('Obyektni tahrirlash'), belgi: <Edit3 size={16} />, bos: () => onEdit(o) },
-          ...(onShare ? [{ nom: t('Ulashish'), belgi: <Share2 size={16} />, bos: () => onShare(o) }] : []),
-          { nom: t('Korzinkaga'), belgi: <Archive size={16} />, xavfli: true, bos: () => onArchive(o) },
+          ...(smetaYozadi ? [{ nom: t('Smeta yuklash'), belgi: <Upload size={16} />, bos: () => navigate(`/admin/holat/${o.id}?panel=smeta`) }] : []),
+          ...(obyektYozadi ? [{ nom: t('Obyektni tahrirlash'), belgi: <Edit3 size={16} />, bos: () => onEdit(o) }] : []),
+          ...(ulashadi ? [{ nom: t('Ulashish'), belgi: <Share2 size={16} />, bos: () => onShare!(o) }] : []),
+          ...(arxivlaydi ? [{ nom: t('Korzinkaga'), belgi: <Archive size={16} />, xavfli: true, bos: () => onArchive(o) }] : []),
         ];
         return <article key={o.id} {...bog(bandlar, { nom: o.nom })} className="fz-card flex min-w-0 flex-col gap-3 p-4 transition-colors hover:bg-surface-2" style={{ overflow: 'visible' }}>
         <div className="flex items-start gap-2">
@@ -238,7 +246,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <KatTaqsimot obyekt={o} />
         <div className="grid grid-cols-1 gap-x-3 gap-y-3 min-[480px]:grid-cols-2">{FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{metricNom(metric)}</span><b className="min-w-0 break-words text-[15px] font-semibold [overflow-wrap:anywhere]">{amount([o.id],metric,contract?.id,true)}</b></div>)}</div>
         {technicalDetails([o.id],o.nom)}
-        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3"><button className="fz-btn fz-btn--primary flex-1" onClick={() => onOpen(o,contract?.id)}>{t('Smetani ochish')}</button><Link className="fz-btn" to={`/admin/holat/${o.id}?panel=smeta`}><Upload aria-hidden="true" />{t('Smeta yuklash')}</Link><button className="fz-btn fz-btn--icon" aria-label={`${t('Obyektni tahrirlash')}: ${o.nom}`} title={t('Obyektni tahrirlash')} onClick={() => onEdit(o)}><Edit3 aria-hidden="true" /></button>{onShare && <button className="fz-btn fz-btn--icon" aria-label={`${t('Ulashish')}: ${o.nom}`} title={t('Ulashish')} onClick={() => onShare(o)}><Share2 aria-hidden="true" /></button>}<button className="fz-btn" aria-label={`${t('Obyektni arxivlash')}: ${o.nom}`} title={t('Obyektni arxivlash')} onClick={() => onArchive(o)}><Archive aria-hidden="true" />{t('Korzinkaga')}</button></div>
+        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3"><button className="fz-btn fz-btn--primary flex-1" onClick={() => onOpen(o,contract?.id)}>{t('Smetani ochish')}</button>{smetaYozadi && <Link className="fz-btn" to={`/admin/holat/${o.id}?panel=smeta`}><Upload aria-hidden="true" />{t('Smeta yuklash')}</Link>}{obyektYozadi && <button className="fz-btn fz-btn--icon" aria-label={`${t('Obyektni tahrirlash')}: ${o.nom}`} title={t('Obyektni tahrirlash')} onClick={() => onEdit(o)}><Edit3 aria-hidden="true" /></button>}{ulashadi && <button className="fz-btn fz-btn--icon" aria-label={`${t('Ulashish')}: ${o.nom}`} title={t('Ulashish')} onClick={() => onShare!(o)}><Share2 aria-hidden="true" /></button>}{arxivlaydi && <button className="fz-btn" aria-label={`${t('Obyektni arxivlash')}: ${o.nom}`} title={t('Obyektni arxivlash')} onClick={() => onArchive(o)}><Archive aria-hidden="true" />{t('Korzinkaga')}</button>}</div>
       </article>; })}
       {!objectList.length && <p className="fz-note fz-note--info md:col-span-2 xl:col-span-3">{t('Bu tanlov bo‘yicha obyekt topilmadi.')}</p>}
     </div>}

@@ -35,6 +35,7 @@ import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 import { BirMartaMaydon, BirMartaQoshimcha, BirMartaYuqori, useBirMarta } from './BirMartaMaydon';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon' | 'jurnal' | 'ssr';
 const ZANJIR_HOLAT: Record<string, string> = { jarayonda: 'Jarayonda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi — tuzatish kerak', bekor: 'Bekor qilingan' };
@@ -127,7 +128,7 @@ function ZanjirTafsilotPaneli({ kompaniyaId, id, yangila }: { kompaniyaId: numbe
       <div className="flex flex-wrap items-center gap-2 text-sm"><b>{z.sarlavha}</b>
         <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(HUJJAT_TURI_NOMI[z.hujjat_turi] ?? z.hujjat_turi)}</span>
         <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(ZANJIR_HOLAT[z.holat] ?? z.holat)}{z.raund > 1 ? ` · ${t('raund')} ${z.raund}` : ''}</span>
-        {z.document_id != null && <a className="text-xs text-accent underline" href={hujjatYuklabOlishUrl(z.document_id)}><Paperclip size={11} className="mr-1 inline" />{t('Hujjat fayli')}</a>}</div>
+        {z.document_id != null && <KorishHavola className="text-xs text-accent underline" url={hujjatYuklabOlishUrl(z.document_id)} kalit={`doc:${z.document_id}`}><Paperclip size={11} className="mr-1 inline" />{t('Hujjat fayli')}</KorishHavola>}</div>
       <ol className="space-y-1">{d.qadamlar.map((q) => (
         <li key={q.tartib} className={`text-sm ${q.holat === 'navbat' ? 'font-semibold' : ''}`}>{q.tartib}. {q.rol} — {q.kompaniya_nom ?? '—'} · {t(QADAM_HOLAT[q.holat] ?? q.holat)}
           {q.muddat ? <span className="text-text-dim"> · {t('muddat')}: {q.muddat}</span> : null}{q.izoh ? <span className="text-text-dim"> · {q.izoh}</span> : null}</li>))}</ol>
@@ -298,7 +299,7 @@ function Xatlar({ kompaniyaId, aloqalar, tanlangan, tanlash }: { kompaniyaId: nu
         {d && <div className="mt-3 space-y-2 border-t border-border pt-3 text-sm">
           <div><b>{d.xat.mavzu}</b> <span className="text-text-dim">· {d.xat.yuboruvchi_nom} → {d.xat.qabul_nom} · {d.xat.chiquvchi_raqam}{d.xat.kiruvchi_raqam ? ` / ${d.xat.kiruvchi_raqam}` : ''}</span></div>
           {d.xat.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1.5">{d.xat.matn}</p>}
-          {d.xat.document_id != null && <a className="text-xs text-accent underline" href={hujjatYuklabOlishUrl(d.xat.document_id)}><Paperclip size={11} className="mr-1 inline" />{t('Ilova fayli')}</a>}
+          {d.xat.document_id != null && <KorishHavola className="text-xs text-accent underline" url={hujjatYuklabOlishUrl(d.xat.document_id)} kalit={`doc:${d.xat.document_id}`}><Paperclip size={11} className="mr-1 inline" />{t('Ilova fayli')}</KorishHavola>}
           {d.xat.kiruvchi && <div className="flex gap-2">
             {!d.xat.kiruvchi_raqam && <button type="button" className={tugmaAsosiy} onClick={() => void qabulQil(d.xat.id)}>{t('Qabul qilish (kiruvchi raqam berish)')}</button>}
             {d.xat.holat !== 'javob_berildi' && <button type="button" className={tugma} onClick={() => setJavob(true)}>{t('Javob yozish')}</button>}</div>}

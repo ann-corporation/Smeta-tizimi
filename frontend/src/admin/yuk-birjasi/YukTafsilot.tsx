@@ -11,6 +11,7 @@ import { egaAmallari } from '../../lib/yuk-birjasi/holat';
 import { tavsiyadanFarqFoiz } from '../../lib/yuk-birjasi/narx';
 import { FmtN } from '../../lib/format';
 import { Bosh, sanaKun, sanaVaqt, TOLOV_SHAKLI_NOM, TolovBelgi, YukHolatBelgi, YukPul, YUK_TURI_NOM } from './yuk-ui';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 type Amal = 'qarshi' | 'bekor' | 'nizo' | 'baho';
 const AMAL_NOM: Readonly<Record<Amal, string>> = { qarshi: 'Qarshi narx taklif qilish', bekor: 'Yukni bekor qilish', nizo: 'Nizo ochish', baho: 'Tashuvchini baholash' };
@@ -134,7 +135,7 @@ export function YukTafsilot({ kompaniyaId, yukId, orqaga }: { kompaniyaId: numbe
 
       {td.dalil.length > 0 && (
         <div className="fz-card"><div className="fz-card__head"><h3 className="fz-card__title">{t('Isbot (foto / hujjat)')}</h3></div>
-          <ul className="grid gap-1 p-3 text-[12.5px]">{td.dalil.map((d) => <li key={d.id}>{d.tur === 'yuklash' ? t('Yuklash') : d.tur === 'yetkazish' ? t('Yetkazish') : t('Nizo')} · {sanaVaqt(d.yaratildi)} · <span className="text-text-mute">{d.r2_kalit ?? `#${d.document_id}`}</span></li>)}</ul>
+          <ul className="grid gap-1 p-3 text-[12.5px]">{td.dalil.map((d) => <li key={d.id}>{d.tur === 'yuklash' ? t('Yuklash') : d.tur === 'yetkazish' ? t('Yetkazish') : t('Nizo')} · {sanaVaqt(d.yaratildi)} · {d.r2_kalit ? <KorishHavola className="text-accent underline" url={'/api/yuk-dalil?dalil=' + d.id} target="_blank" rel="noreferrer">{t('Faylni ochish')}</KorishHavola> : <span className="text-text-mute">#{d.document_id}</span>}</li>)}</ul>
         </div>
       )}
       {td.nizo && <Bosh>{t('Nizo')}: {td.nizo.sabab} — {td.nizo.holat === 'ochiq' ? t('moderator ko‘rib chiqmoqda') : `${t('qaror')}: ${td.nizo.qaror ?? ''}`}</Bosh>}

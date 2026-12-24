@@ -2,8 +2,12 @@ package uz.anncorp.qurai.desktop
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isBackPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,7 +97,16 @@ fun st(kalit: String, vararg p: Pair<String, Any>): String = SiteI18n.t(kalit, I
 @Composable
 fun QobiqRamka(ustbar: @Composable RowScope.() -> Unit, rels: @Composable () -> Unit, pastki: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
     val c = Q.colors
-    Column(Modifier.fillMaxSize().background(c.bg)) {
+    Column(
+        Modifier.fillMaxSize().background(c.bg).pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    if (e.type == PointerEventType.Press && e.buttons.isBackPressed) Shortcuts.orqaga?.invoke()
+                }
+            }
+        },
+    ) {
         Row(
             Modifier.fillMaxWidth().height(QobiqMavzu.USTBAR.dp).background(c.surface).padding(horizontal = if (Q.layout.wide) 16.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (Q.layout.wide) 12.dp else 8.dp), content = ustbar,
@@ -114,7 +127,7 @@ fun QobiqRels(bolimlar: List<QobiqBolim>, faol: String, boshSoni: Int, yotiq: Bo
     val katak: @Composable (QobiqBolim, Modifier) -> Unit = { b, m ->
         val tanlangan = b.kod == faol
         Column(
-            m.heightIn(min = 56.dp).clip(RoundedCornerShape(QobiqMavzu.R12.dp)).background(if (tanlangan && !yotiq) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent).clickable { onTanla(b.kod) },
+            m.heightIn(min = 56.dp).clip(RoundedCornerShape(QobiqMavzu.R12.dp)).background(if (tanlangan && !yotiq) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent).qQol().clickable { onTanla(b.kod) },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             Box {
@@ -149,7 +162,7 @@ fun IshJoyiTanlagich(joylar: List<Workplace>, joriy: Workplace?, onTanla: (Workp
     var ochiq by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.height(40.dp).clip(RoundedCornerShape(QobiqMavzu.R10.dp)).clickable(enabled = joylar.isNotEmpty()) { ochiq = true }.padding(horizontal = 8.dp),
+            Modifier.height(40.dp).clip(RoundedCornerShape(QobiqMavzu.R10.dp)).qQol(joylar.isNotEmpty()).clickable(enabled = joylar.isNotEmpty()) { ochiq = true }.padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(joriy?.nom?.ifBlank { null } ?: st("— kompaniyani tanlang —"), Modifier.widthIn(max = if (Q.layout.wide) 240.dp else 120.dp), style = aMatn(QobiqMavzu.F13, FontWeight.SemiBold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -211,7 +224,7 @@ fun QobiqQidiruvMaydon(
         if (fokusda && soz.isNotBlank()) Popup(offset = IntOffset(0, olcham.height + 4), onDismissRequest = { yop() }, properties = PopupProperties(focusable = false)) {
             val sarlavha: @Composable (String) -> Unit = { Text(it.uppercase(), Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), style = aMatn(QobiqMavzu.F12, FontWeight.SemiBold), color = c.textDim) }
             val qator: @Composable (String, String?, () -> Unit) -> Unit = { nom, izoh, bos ->
-                Row(Modifier.fillMaxWidth().clickable { bos(); yop() }.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().qQol().clickable { bos(); yop() }.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(nom, style = aMatn(14), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (izoh != null) Text("· $izoh", style = aMatn(14), color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -241,7 +254,7 @@ fun QobiqQidiruvMaydon(
 fun QobiqBalanslarUi(men: QBalansChip, kompaniya: QBalansChip?, onClick: () -> Unit) {
     val c = Q.colors
     val katak: @Composable (QBalansChip) -> Unit = { b ->
-        Column(Modifier.fillMaxHeight().background(if (b.tolaydi) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent).clickable(onClick = onClick).padding(horizontal = 12.dp), verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxHeight().background(if (b.tolaydi) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent).qQol().clickable(onClick = onClick).padding(horizontal = 12.dp), verticalArrangement = Arrangement.Center) {
             Text(b.nom.uppercase(), style = aMatn(11, FontWeight.SemiBold), color = if (b.tolaydi) c.accentText else c.textDim, maxLines = 1)
             Text(b.qiymat, style = aMatn(QobiqMavzu.F15, FontWeight.Bold), color = c.text, maxLines = 1)
         }
@@ -258,7 +271,7 @@ fun QoshTugma(bandlar: List<QobiqNav.Qoshish>, onTanla: (QobiqNav.Qoshish) -> Un
     val c = Q.colors
     var ochiq by remember { mutableStateOf(false) }
     Box {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(c.accent).clickable { ochiq = true }, contentAlignment = Alignment.Center) { Icon(QIcons.Plus, st("Yangi"), Modifier.size(20.dp), tint = c.onAccent) }
+        Box(Modifier.size(40.dp).clip(CircleShape).background(c.accent).qQol().clickable { ochiq = true }, contentAlignment = Alignment.Center) { Icon(QIcons.Plus, st("Yangi"), Modifier.size(20.dp), tint = c.onAccent) }
         DropdownMenu(ochiq, { ochiq = false }) {
             bandlar.forEach { b -> DropdownMenuItem(text = { Text(st(b.nom), style = aMatn(14), color = c.text) }, onClick = { ochiq = false; onTanla(b) }) }
         }
@@ -271,7 +284,7 @@ fun ProfilTugma(harflar: String, menyu: List<QobiqMen.Band>, onBolim: (String) -
     val c = Q.colors
     var ochiq by remember { mutableStateOf(false) }
     Box {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(c.accentSoft).border(BorderStroke(1.dp, c.border), CircleShape).clickable { ochiq = true }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(c.accentSoft).border(BorderStroke(1.dp, c.border), CircleShape).qQol().clickable { ochiq = true }, contentAlignment = Alignment.Center) {
             Text(harflar, style = aMatn(QobiqMavzu.F13, FontWeight.Bold), color = c.accentText, maxLines = 1)
         }
         DropdownMenu(ochiq, { ochiq = false }) {

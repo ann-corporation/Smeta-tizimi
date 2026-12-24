@@ -4,6 +4,7 @@
  * (taxmin qilinmaydi); guruhga bir bosishda «instruktaj o'tkazildi»; jurnal / ruxsatnoma / buyruq / СИЗ vedomosti Excel (mavjud hujjat dvigateli).
  * Baza (migratsiya 20270212011100) qo'llanmaguncha: HR ro'yxati va hujjatlar ishlaydi, instruktajni saqlash o'chirilgan va sababi aytiladi.
  */
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useEffect, useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { useHrYukla } from './yukla';
@@ -236,14 +237,14 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
             <label className="text-xs text-text-dim">{t('Mavzu / instruksiya (ixtiyoriy)')}<input className="input mt-1 block h-10 w-full" value={mavzu} onChange={(e) => setMavzu(e.target.value)} /></label>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={band || !!sabab()} onClick={() => void saqla()}>
-              {t('Instruktaj o‘tkazildi')} ({tanlangan.size})</button>
+            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={band || !!sabab()} onClick={() => void saqla()}>
+              {t('Instruktaj o‘tkazildi')} ({tanlangan.size})</button></Yozadi>
             {sabab() && <span className="text-[12px] text-text-mute" data-testid="saqla-sabab">{sabab()}</span>}
           </div>
           {yozuvlar.length > 0 && <details className="mt-3 text-[12px]"><summary className="cursor-pointer">{t('Yozuvlarni ko‘rish / bekor qilish')}</summary>
             <ul className="mt-2 flex flex-col gap-1">{yozuvlar.slice(0, 50).map((y) => (
               <li key={y.id} className={y.bekor ? 'text-text-mute line-through' : ''}>{sanaKorinish(y.sana)} · {odamlar.find((o) => o.kadrId === y.kadrId)?.ism ?? `#${y.kadrId}`} · {t(INSTRUKTAJ_NOMI[y.tur])}
-                {!y.bekor && <button data-sorovli="" type="button" className="fz-btn fz-btn--ghost ml-2" onClick={() => void bekor(y)}>{t('Bekor qilish')}</button>}</li>))}</ul></details>}
+                {!y.bekor && <Yozadi kod="document.write"><button data-sorovli="" type="button" className="fz-btn fz-btn--ghost ml-2" onClick={() => void bekor(y)}>{t('Bekor qilish')}</button></Yozadi>}</li>))}</ul></details>}
         </div>
 
         <div className="rounded-md border border-border p-3" data-testid="hujjat-forma">

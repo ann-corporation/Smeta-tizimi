@@ -15,6 +15,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
+import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { rolF2YozishYopiq } from '../../lib/nav/menyuRolYopiq';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import {
@@ -91,7 +92,9 @@ class YuklashXato extends Error {}
 export function F2TarixNative() {
   const { joriy, superadmin } = useKompaniya();
   /* Egasi (JQA-10): buxgalter F2 ni faqat o'qiydi — yozish tugmalari unga umuman ko'rinmaydi (lib/nav/menyuRolYopiq). */
-  const f2YozishYopiq=!superadmin&&rolF2YozishYopiq(joriy?.rol);
+  /* Hech bir F2 yozish huquqi yo‘q foydalanuvchi (kuzatuvchi va h.k.) — xuddi shu qoida: faqat o‘qiydi. */
+  const f2Huquqsiz=!!joriy?.permissions&&!['f2.prepare','f2.import','f2.approve','f2.cancel','f2.correct'].some((k)=>joriy.permissions!.includes(k));
+  const f2YozishYopiq=!superadmin&&(rolF2YozishYopiq(joriy?.rol)||f2Huquqsiz);
   const mayApprove=!f2YozishYopiq&&(superadmin||!!joriy?.permissions?.includes('f2.approve'));
   const mayCancel=!f2YozishYopiq&&(superadmin||!!joriy?.permissions?.includes('f2.cancel'));
   const mayPrepare=!f2YozishYopiq&&(superadmin||!!joriy?.permissions?.includes('f2.prepare'));
@@ -478,7 +481,7 @@ export function F2TarixNative() {
     <Sahifa
       sarlavha="F2 tarixi va tasdiqlash"
       tavsif="Qoralama ko‘rib chiqiladi; faqat tasdiqlangan aniq manba LRV va Nakopitelniyga kiradi"
-      amallar={<button type="button" onClick={() => void yuklash()} disabled={!validId || loading} className="fz-btn fz-btn--ghost"><RefreshCw className={loading ? 'animate-spin' : ''} /> {t('Yangilash')}</button>}
+      amallar={<>{f2YozishYopiq && <FaqatKorish />}<button type="button" onClick={() => void yuklash()} disabled={!validId || loading} className="fz-btn fz-btn--ghost"><RefreshCw className={loading ? 'animate-spin' : ''} /> {t('Yangilash')}</button></>}
     >
       <div className="flex h-full min-h-0 flex-col gap-3">
         {validId && <ZanjirChizigi joriy="f2" obyektId={obyektId} />}
@@ -556,7 +559,7 @@ export function F2TarixNative() {
                   {(workspace.companyId ?? joriy?.id) != null && selectedAkt.holat !== 'qoralama' && <RaqamAktQatori kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} aktId={selectedAkt.id} />}
                     </>}
                     {selectedAkt.holat === 'tasdiqlangan' && selectedAkt.oy && <Link to={`/admin/nakopitelniy?obyekt=${obyektId}&davr=${encodeURIComponent(selectedAkt.oy)}&f3=1`} title={t('Fayl yuklamaydi: Nakopitelniy sahifasida shu davr uchun Forma 3 ochiladi')} className="fz-btn"><FileText />{t('Forma 3 ga o‘tish')}</Link>}
-                    {selectedAkt.lifecycle_status === 'approved' && importAkt?.id === selectedAkt.id && importAkt.import === false && <ZakazchigaYuborish kompaniyaId={workspace.companyId ?? joriy?.id} aktId={selectedAkt.id} />}
+                    {!f2YozishYopiq && selectedAkt.lifecycle_status === 'approved' && importAkt?.id === selectedAkt.id && importAkt.import === false && <ZakazchigaYuborish kompaniyaId={workspace.companyId ?? joriy?.id} aktId={selectedAkt.id} />}
                     {mayPrepare && stornoQilinadiAkt(selectedAkt) && <button type="button" data-testid="pereraschet-tugma" className="fz-btn fz-btn--primary" title={t('Eski F2 minus (tepada) + yangi hajmlar faktdan (pastda) — bitta hujjat; fakt o‘zgarmaydi')} onClick={() => setPereraschetOyna({ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, hujjat_jami: selectedAkt.hujjat_jami })} disabled={savingId != null}><Calculator />{t('Pereraschet')}</button>}
                     {mayPrepare && stornoQilinadiAkt(selectedAkt) && <button type="button" className="fz-btn" title={t('Shu F2 qatorlaridan minus (storno) qoralama yaratadi; asl F2 o‘zgarmaydi')} onClick={() => setStornoOyna({ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, hujjat_jami: selectedAkt.hujjat_jami })} disabled={savingId != null}><RotateCcw />{t('Storno (minus) F2 yaratish')}</button>}
                     {bekorMumkin(selectedAkt) && <button type="button" className="fz-btn fz-btn--danger" onClick={() => setBekorOyna([bekorAkt(selectedAkt)])} disabled={savingId != null}><Ban />{t('Bekor qilish')}</button>}

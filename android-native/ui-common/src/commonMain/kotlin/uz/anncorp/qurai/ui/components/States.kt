@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.menyu.qEnter
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.ui.QuraiTokens
 
@@ -78,7 +79,9 @@ fun QDialog(
     val c = Q.colors
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            modifier.widthIn(max = 520.dp).fillMaxWidth(if (Q.layout.wide) 0.5f else 0.92f).background(c.surface, Q.shape.large).border(BorderStroke(1.dp, c.border), Q.shape.large).padding(QuraiTokens.SPACE_5.dp),
+            modifier.widthIn(max = 520.dp).fillMaxWidth(if (Q.layout.wide) 0.5f else 0.92f).background(c.surface, Q.shape.large).border(BorderStroke(1.dp, c.border), Q.shape.large).padding(QuraiTokens.SPACE_5.dp)
+                // Enter = the confirm button (never for a destructive one: that needs a deliberate click).
+                .qEnter(if (buttons == null && !danger && confirm != null && onConfirm != null) ({ if (confirmEnabled) onConfirm() }) else null),
             verticalArrangement = Arrangement.spacedBy(QuraiTokens.SPACE_3.dp),
         ) {
             Text(title, style = Q.type.titleMedium, color = c.text)

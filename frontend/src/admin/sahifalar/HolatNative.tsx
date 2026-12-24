@@ -16,6 +16,8 @@ import { AlertTriangle, ArrowLeft, Ban, ChevronDown, Eye, FileSpreadsheet, FileT
 import { SmetaTree } from '../../umumiy/daraxt/SmetaTree';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
 import { lrvPlusEksportGate, type LrvPlusExportContext } from '../../lib/lrv-plus-export';
@@ -81,12 +83,18 @@ export function HolatNative() {
   /** Yuklash ustasidan «Yangi versiya sifatida saqlash» — fayl «Versiyalar va farq» formasiga oldindan qo'yiladi. */
   const [versiyaFayli, setVersiyaFayli] = useState<File | null>(null);
   /* Ish varag'i rejimi (egasi 2026-11-11): URL `?rejim=varaq` (route emas); sukut — Daraxt. Og'ir panellar — bitta «Boshqa» tugmasi ortida. */
-  const varaq = searchParams.get('rejim') === 'varaq';
+  /* Ish varag‘i — fakt kiritish rejimi: huquqsiz foydalanuvchiga `?rejim=varaq` havolasi ham Daraxtni ochadi. */
+  const faktYozadi = useRuxsat('fakt.write');
+  const varaq = faktYozadi && searchParams.get('rejim') === 'varaq';
   const [boshqaOchiq, setBoshqaOchiq] = useState(false);
   const rejimQoy = (r: 'daraxt' | 'varaq') => setSearchParams((p) => { const n = new URLSearchParams(p); if (r === 'varaq') { n.set('rejim', 'varaq'); n.delete('panel'); setBoshqaOchiq(false); } else n.delete('rejim'); return n; }, { replace: true }); /* panel parametri qolsa (masalan «Smeta va bajarilish» tabi) varaq pastga tushib, tugma «ishlamayotgandek» ko'rinardi */
   /* Daraxt rejimida hamma panel ko'rinadi; varaq rejimida — faqat «Boshqa» ochiq bo'lganda (yoki ?panel= bilan aniq so'ralganda). */
   const panellar = !varaq || boshqaOchiq || requestedPanel != null;
   const { joriy } = useKompaniya();
+  /* Faqat ko‘rish huquqi: yozishga olib boradigan tugmalar ko‘rsatilmaydi (server baribir rad etadi). */
+  const smetaYozadi = useRuxsat('smeta.write');
+  const f2Tayyorlaydi = useRuxsat('f2.prepare');
+  const f2Import = useRuxsat('f2.import');
   /* Obyektlar ro'yxati — umumiy keshdan; uning xatosi faqat obyekt tanlagichga tegishli, daraxtni yashirmaydi. */
   const { obyektlar, xato: obyektXato, yuklanmoqda: obyektYuklanmoqda } = useT2ObyektlarRoyxati(joriy?.id ?? null);
   /* Eksport xatosi — faqat xabar; daraxtni ham, keyingi eksportni ham bloklamaydi. Daraxt xatosi hook'dan. */
@@ -408,8 +416,8 @@ export function HolatNative() {
   const amalTugmalar = (<>
         {selected && <button type="button" className="fz-btn" aria-expanded={exportsOpen} onClick={() => setExportsOpen(v => !v)}><FileSpreadsheet aria-hidden="true" />{t('Hujjatlar va eksport')}<ChevronDown aria-hidden="true" style={{ transform: exportsOpen ? 'rotate(180deg)' : undefined, transition: 'transform .12s' }} /></button>}
         {selected && <ArxivTugma tur="obyekt" id={selected.id} nom={selected.nom} kichik={false} onDone={() => { workspace.setObjectId(null); workspace.refresh(); navigate('/admin/obyektlar'); }} />}
-        {validId && !smetaYoq && <button type="button" onClick={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
-        {validId && !smetaYoq && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
+        {validId && !smetaYoq && faktYozadi && <button type="button" onClick={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
+        {validId && !smetaYoq && f2Tayyorlaydi && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
   </>);
 
   return (
@@ -419,14 +427,14 @@ export function HolatNative() {
       onYangila={validId && !mobil ? () => void yuklash() : undefined}
       yangilanmoqda={loading || yangilanmoqda}
       amallar={mobil ? (<>
-        {validId && !smetaYoq && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
+        {validId && !smetaYoq && f2Tayyorlaydi && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
         <div className="relative">
           <button type="button" className="fz-btn fz-btn--icon" aria-expanded={amalMenyu} aria-haspopup="menu" aria-label={t('Boshqa')} title={t('Boshqa')} data-testid="holat-amal-menyu" onClick={() => setAmalMenyu(v => !v)}><MoreHorizontal aria-hidden="true" /></button>
           {amalMenyu && <div role="menu" data-testid="holat-amal-panel" className="absolute right-0 top-full z-30 mt-1 flex w-64 flex-col items-stretch gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg">
             {validId && <button type="button" role="menuitem" className="fz-btn" disabled={loading || yangilanmoqda} onClick={() => void yuklash()}>{t('Yangilash')}</button>}
         {selected && <button type="button" className="fz-btn" aria-expanded={exportsOpen} onClick={() => setExportsOpen(v => !v)}><FileSpreadsheet aria-hidden="true" />{t('Hujjatlar va eksport')}<ChevronDown aria-hidden="true" style={{ transform: exportsOpen ? 'rotate(180deg)' : undefined, transition: 'transform .12s' }} /></button>}
         {selected && <ArxivTugma tur="obyekt" id={selected.id} nom={selected.nom} kichik={false} onDone={() => { workspace.setObjectId(null); workspace.refresh(); navigate('/admin/obyektlar'); }} />}
-        {validId && !smetaYoq && <button type="button" onClick={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
+        {validId && !smetaYoq && faktYozadi && <button type="button" onClick={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
           </div>}
         </div>
       </>) : amalTugmalar}
@@ -437,8 +445,9 @@ export function HolatNative() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" onClick={() => navigate('/admin/obyektlar')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label="Obyektlarga qaytish" title={t('Obyektlarga qaytish')}><ArrowLeft aria-hidden="true" /></button>
           {validId && <div className="min-w-0 flex-1"><ObjectTrail companyId={joriy?.id ?? null} objectId={obyektId} /></div>}
+          {!faktYozadi && !smetaYozadi && !f2Tayyorlaydi && <FaqatKorish />}
           {yangilanmoqda && tree.length > 0 && <span role="status" className="text-[11px] text-text-mute">{t('Yangilanmoqda…')}</span>}
-          {validId && selected && <div role="group" aria-label={t('Ko‘rinish rejimi')} data-testid="rejim-kaliti" className="ml-auto inline-flex overflow-hidden rounded-md border border-border bg-surface-2 p-0.5" style={{ gap: 2 }}>
+          {validId && selected && faktYozadi && <div role="group" aria-label={t('Ko‘rinish rejimi')} data-testid="rejim-kaliti" className="ml-auto inline-flex overflow-hidden rounded-md border border-border bg-surface-2 p-0.5" style={{ gap: 2 }}>
             {([['daraxt', t('Daraxt')], ['varaq', t('Ish varag‘i')]] as const).map(([r, nom]) => <button key={r} type="button" aria-pressed={varaq === (r === 'varaq')} onClick={() => rejimQoy(r)} className="whitespace-nowrap rounded-[5px] px-3 text-[12.5px]"
               style={{ height: 28, cursor: 'pointer', border: 0, fontWeight: varaq === (r === 'varaq') ? 600 : 500, background: varaq === (r === 'varaq') ? 'var(--surface)' : 'transparent', color: varaq === (r === 'varaq') ? 'var(--accent-text)' : 'var(--text-dim)' }}>{nom}</button>)}
           </div>}
@@ -499,8 +508,8 @@ export function HolatNative() {
         {daraxtKorinadi && !loading && !error && tree.length === 0 && (
           <div className="fz-note fz-note--info items-center">
             <Info aria-hidden="true" />
-            <span className="flex-1">{t('Bu obyektda hali smeta yuklanmagan. Smeta faylini yuklang — qatorlar shu yerda paydo bo‘ladi.')}</span>
-            <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => { setActiveTab('yuklash'); if (varaq) setBoshqaOchiq(true); /* varaq rejimida yuklash bo'limi «Boshqa» ortida — aks holda tugma hech narsa qilmasdi */ }}><Upload aria-hidden="true" />{t('Smeta yuklash')}</button>
+            <span className="flex-1">{smetaYozadi ? t('Bu obyektda hali smeta yuklanmagan. Smeta faylini yuklang — qatorlar shu yerda paydo bo‘ladi.') : t('Bu obyektda hali smeta yuklanmagan.')}</span>
+            {smetaYozadi && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => { setActiveTab('yuklash'); if (varaq) setBoshqaOchiq(true); /* varaq rejimida yuklash bo'limi «Boshqa» ortida — aks holda tugma hech narsa qilmasdi */ }}><Upload aria-hidden="true" />{t('Smeta yuklash')}</button>}
           </div>
         )}
         {panellar && selected && (selected.qator_soni ?? 0) > 0 && <ObyektPodvalOgohi obyektId={selected.id} />}
@@ -508,7 +517,7 @@ export function HolatNative() {
 
         {validId && panellar && <nav aria-label={t('Obyekt ish bo‘limlari')} className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div role="group" className="inline-flex max-w-full overflow-x-auto rounded-md border border-border bg-surface-2 p-0.5" style={{ gap: 2 }}>
-            {TABLAR.map(([tab, nom]) => {
+            {TABLAR.filter(([tab]) => smetaYozadi || tab !== 'yuklash').map(([tab, nom]) => {
               const faol = activeTab === tab;
               return <button type="button" key={tab} aria-pressed={faol} onClick={() => setActiveTab(tab)} className="whitespace-nowrap rounded-[5px] px-3 text-[12.5px]" style={{ height: 28, cursor: 'pointer', fontWeight: faol ? 600 : 500, border: 0,
                 background: faol ? 'var(--surface)' : 'transparent', color: faol ? 'var(--accent-text)' : 'var(--text-dim)', boxShadow: faol ? '0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent)' : 'none' }}>{t(nom)}</button>;
@@ -516,7 +525,7 @@ export function HolatNative() {
           </div>
           <span className="ml-auto flex flex-wrap items-center gap-1.5">
             <VersiyaAlmashtirilganBelgi obyektId={obyektId} onOch={() => setActiveTab('versiya')} />
-            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/f2${obyektSorov(obyektId)}`)}>{t('F2 import')}</button>
+            {f2Import && <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/f2${obyektSorov(obyektId)}`)}>{t('F2 import')}</button>}
             <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy${obyektSorov(obyektId)}`)}>{t('Nakopitelniy va F3')}</button>
           </span>
         </nav>}
@@ -570,7 +579,7 @@ export function HolatNative() {
           <div key={`${joriy?.id}|${obyektId}`} className="shrink-0 space-y-3" aria-label="LRV kundalik boshqaruv panellari">
             <section hidden={activeTab !== 'yuklash'} className="fz-card">
               <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Smeta XLSX yuklash')}</h3></div>
-              {activeTab === 'yuklash' && <div className="p-4"><SmetaYuklaNative obyektId={obyektId} onImportlandi={yuklash}
+              {activeTab === 'yuklash' && smetaYozadi && <div className="p-4"><SmetaYuklaNative obyektId={obyektId} onImportlandi={yuklash}
                 onSmetaOchish={() => setActiveTab('smeta')}
                 onNarxlashOchish={() => setActiveTab('narx')}
                 onFaktgaOtish={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)}

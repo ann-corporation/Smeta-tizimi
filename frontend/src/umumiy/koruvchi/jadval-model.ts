@@ -80,6 +80,19 @@ function varaqModel(v: XlsxViewSheet, qotgan: number): JadvalVaraq {
     balandlik.push(Math.round(Math.min(400, Math.max(18, meta?.px ?? QATOR_BALAND))));
   }
 
+  // Faylda eni berilmagan ustun (CSV va h.k.) — matniga qarab kengayadi, aks holda uzun matn qirqilib qoladi.
+  // Faqat bosh qismdagi qatorlar o'lchanadi; birlashgan katak matni ustunni kengaytirmaydi.
+  const birlashgan = new Set(v.merges.map((m) => `${m.r1}:${m.c1}`));
+  ustunJoy.forEach((j, c) => {
+    if (j < 0 || v.cols[c]?.px != null) return;
+    let uzun = 0;
+    for (let r = 0; r <= Math.min(oxirgiQ, 200); r++) {
+      const i = qatorJoy[r];
+      if (i >= 0 && !birlashgan.has(`${r}:${c}`)) uzun = Math.max(uzun, qatorlar[i].m[j]?.length ?? 0);
+    }
+    ustunlar[j] = Math.min(360, Math.max(ustunlar[j], uzun * 7 + 14));
+  });
+
   const birlashmalar: Birlashma[] = [];
   for (const m of v.merges) {
     const rs: number[] = [], cs: number[] = [];
@@ -98,6 +111,11 @@ function varaqModel(v: XlsxViewSheet, qotgan: number): JadvalVaraq {
 
 export async function jadvalModel(bayt: Uint8Array, mime = ''): Promise<JadvalVaraq[]> {
   const matnli = mime === 'text/csv' || mime === 'text/tab-separated-values';
+  // Kengaytmasi «jadval», ichi esa boshqa ikkilik fayl bo'lsa, kutubxona uni buzuq matn qilib ko'rsatadi — xato deyiladi.
+  const konteyner = (bayt[0] === 0x50 && bayt[1] === 0x4b) || (bayt[0] === 0xd0 && bayt[1] === 0xcf);
+  const utf16 = (bayt[0] === 0xff && bayt[1] === 0xfe) || (bayt[0] === 0xfe && bayt[1] === 0xff);
+  // Eski BIFF2-BIFF4 .xls konteynersiz: 0x09 bilan boshlanadi.
+  if (!konteyner && !utf16 && bayt[0] !== 0x09 && bayt.subarray(0, 4096).includes(0)) throw new Error('JADVAL_EMAS');
   const varaqlar = await readXlsxView(
     matnli ? matnDekod(bayt).replace(/^\uFEFF/, '') : bayt,
     { maxRows: MAX_QATOR, maxCols: MAX_USTUN, ...(mime === 'text/tab-separated-values' ? { delimiter: '\t' } : {}) },

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,7 +115,7 @@ fun QSidebar(
 private fun SidebarItem(item: QNavItem, sel: Boolean, badge: Int, hint: String?, onClick: () -> Unit) {
     val c = Q.colors
     Row(
-        Modifier.fillMaxWidth().height(QuraiTokens.CONTROL_LG.dp).background(if (sel) c.accentSoft else Color.Transparent, Q.shape.small).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().height(QuraiTokens.CONTROL_LG.dp).background(if (sel) c.accentSoft else Color.Transparent, Q.shape.small).qQol().clickable(onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(item.icon, null, Modifier.size(18.dp), tint = if (sel) c.accentText else c.textDim)
@@ -147,7 +148,7 @@ fun QBottomNav(
 @Composable
 internal fun BottomCell(title: String, icon: ImageVector, sel: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
     val c = Q.colors
-    Column(modifier.clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.qQol().clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.background(if (sel) c.accentSoft else Color.Transparent, Q.shape.large).padding(horizontal = 14.dp, vertical = 4.dp)) {
             Icon(icon, null, Modifier.size(20.dp), tint = if (sel) c.accentText else c.textDim)
             if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(c.danger, Q.shape.large))

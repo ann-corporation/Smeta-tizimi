@@ -257,6 +257,7 @@ private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYukl
                                 (e.executeScript("window") as netscape.javascript.JSObject).setMember("QuraiBridge", koprik)
                                 e.executeScript(VebMantiq.HOOK_JS)
                                 e.executeScript(VebMantiq.SESSIYA_JS)
+                                e.executeScript(VebMantiq.MENYU_JS)
                             }.onFailure { Log.i("web bridge ${it::class.simpleName}") }
                         }
                         // A failed main page (no network, DNS) is the offline message, not a blank pane.

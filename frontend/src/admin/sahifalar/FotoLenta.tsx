@@ -18,6 +18,7 @@ import { fotoHisobotHtml, fotoHisobotXlsx, hisobotKalit } from '../../lib/foto-h
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { useKoruvchi } from '../../umumiy/koruvchi/useKoruvchi';
 
 function yuklab(bytes: Uint8Array, nom: string) {
   const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -25,6 +26,7 @@ function yuklab(bytes: Uint8Array, nom: string) {
 }
 
 export function FotoLenta() {
+  const koruvchi = useKoruvchi();
   const { joriy } = useKompaniya();
   const [params, setParams] = useSearchParams();
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
@@ -125,7 +127,9 @@ export function FotoLenta() {
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                   {g.fotolar.map((f) => (
                     <li key={f.id} className="text-[11px]">
-                      <img src={fotoUrl(f.document_id)} alt={fotoIzohi(f)} loading="lazy" className="aspect-square w-full rounded border object-cover" />
+                      <button type="button" className="block w-full" aria-label={t('Fotoni ochish')} onClick={() => koruvchi.och(g.fotolar.map((x) => ({ url: fotoUrl(x.document_id), nom: x.original_filename || `${x.sana}.jpg`, kalit: `doc:${x.document_id}` })), g.fotolar.indexOf(f))}>
+                        <img src={fotoUrl(f.document_id)} alt={fotoIzohi(f)} loading="lazy" className="aspect-square w-full rounded border object-cover" />
+                      </button>
                       <div className="mt-0.5 truncate" title={f.manba_nom ?? ''}>{rejim === 'sana' ? (f.razdel_nom || '—') : f.sana} · {manbaNomi(f.manba_turi)}</div>
                       {fotoIzohi(f) && <div className="truncate italic text-text-dim" title={fotoIzohi(f)}>{fotoIzohi(f)}</div>}
                     </li>
@@ -136,6 +140,7 @@ export function FotoLenta() {
           </section>
         )}
       </div>
+      {koruvchi.oyna}
     </Sahifa>
   );
 }

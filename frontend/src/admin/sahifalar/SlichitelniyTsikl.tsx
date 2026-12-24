@@ -4,6 +4,7 @@
  * yozish — mavjud `t2_akt_yarat_v2` (F2 qoralama). TASDIQLAMAYDI: tasdiqlash F2 tarixida, egasi tomonidan. Asl smeta va tasdiqlangan
  * aktlar o'zgarmaydi.
  */
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FilePlus2, RefreshCw } from 'lucide-react';
@@ -129,12 +130,12 @@ export function SlichitelniyTsikl({ kompaniyaId, obyektId, qatorlar: daraxt, hol
               <input type="month" className="fz-input w-36" value={oy} onChange={(e) => setOy(e.target.value)} />
             </label>
             <F2RaqamOyIzoh raqamManba={raqamManba} oyManba={oyManba} />
-            <button type="button" className="fz-btn" disabled={!yuk.doplata.length || yozilmoqda != null} onClick={() => void yarat('doplata')}>
+            <Yozadi kod="f2.prepare"><button type="button" className="fz-btn" disabled={!yuk.doplata.length || yozilmoqda != null} onClick={() => void yarat('doplata')}>
               <FilePlus2 size={14} aria-hidden="true" /> {t('К доплате → Ф-2 qoralama')}
-            </button>
-            <button type="button" className="fz-btn" disabled={!yuk.snyatie.length || yozilmoqda != null} onClick={() => void yarat('snyatie')}>
+            </button></Yozadi>
+            <Yozadi kod="f2.prepare"><button type="button" className="fz-btn" disabled={!yuk.snyatie.length || yozilmoqda != null} onClick={() => void yarat('snyatie')}>
               <FilePlus2 size={14} aria-hidden="true" /> {t('К снятию → tuzatuvchi Ф-2 qoralama')}
-            </button>
+            </button></Yozadi>
           </div>
         </>
       )}

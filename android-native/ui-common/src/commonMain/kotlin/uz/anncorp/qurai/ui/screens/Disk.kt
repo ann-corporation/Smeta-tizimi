@@ -3,6 +3,7 @@ package uz.anncorp.qurai.ui.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.qQol
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,7 @@ fun QDiskTabs(tabs: List<QDiskTab>, selected: String, onTab: (String) -> Unit, m
         Row(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
             tabs.forEach { t ->
                 val sel = t.id == selected
-                Column(Modifier.clickable { onTab(t.id) }.heightIn(min = Q.layout.control), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.qQol().clickable { onTab(t.id) }.heightIn(min = Q.layout.control), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(t.label, Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = Q.type.labelLarge, color = if (sel) c.accentText else c.textDim, maxLines = 1)
                     Box(Modifier.height(2.dp).fillMaxWidth().background(if (sel) c.accent else Color.Transparent))
                 }

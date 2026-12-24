@@ -3,6 +3,12 @@ package uz.anncorp.qurai.ui.nazorat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import uz.anncorp.qurai.ui.menyu.QBand
+import uz.anncorp.qurai.ui.menyu.QMenyuli
+import uz.anncorp.qurai.ui.menyu.qNusxalovchi
+import uz.anncorp.qurai.ui.menyu.qQatorBandlari
+import uz.anncorp.qurai.ui.menyu.qQol
+import uz.anncorp.qurai.ui.menyu.qSuhbatBandlari
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,15 +155,30 @@ fun SuhbatRoyxatEkran(
             Column { QNote(t("Suhbatlarni yuklab bo‘lmadi."), tone = QTone.Warn); QButton(t("Qayta urinish"), onYangila) }
         }
         if (natija == QSuhbatHolat.Yopiq) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { QNote(t("Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.")) }
+        val nusxa = qNusxalovchi()
+        // Right click on a chat (Windows): the same switches as the long-press sheet; a failure opens the sheet with the reason.
+        fun chatBandlari(id: String, nom: String): List<QBand> {
+            val s = holat.sozlama[id] ?: SuhbatSozlama()
+            fun saqla(amal: suspend () -> SuhbatNatija<Unit>) {
+                scope.launch { if (amal() is SuhbatNatija.Tayyor) onYangila() else { xato = t("Amal bajarilmadi."); menyu = id } }
+            }
+            return qSuhbatBandlari(
+                s.qadalgan, s.ovozsiz, s.arxiv, onlayn, { t(it) }, och = { onChat(id, nom) },
+                qada = { saqla { klient.sozla(id, qadalgan = !s.qadalgan) } }, ovoz = { saqla { klient.sozla(id, ovozsiz = !s.ovozsiz) } },
+                arxivla = { saqla { klient.sozla(id, arxiv = !s.arxiv) } },
+            ) + QBand(t("Nomini nusxalash")) { nusxa(nom) }
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             if (arxivda) item(key = "_arxivdan") { Sarlavha("← " + t("Arxivdan qaytish"), null) { arxivda = false } }
             fun qatorChiz(elementlar: List<RoyxatElement>) {
                 items(elementlar, key = { "c:" + it.suhbat }) { e ->
                     val q = qatorlar[e.suhbat] ?: return@items
-                    ChatQator(
-                        q, t, holat.sozlama[e.suhbat] ?: SuhbatSozlama(), xotira.qoralama[e.suhbat], xotira.navbat.any { it.suhbat == e.suhbat && it.xato != null },
-                        e.suhbat == tanlangan, onUzoq = { menyu = e.suhbat; xato = null },
-                    ) { onChat(e.suhbat, q.nom) }
+                    QMenyuli({ chatBandlari(e.suhbat, q.nom) }) {
+                        ChatQator(
+                            q, t, holat.sozlama[e.suhbat] ?: SuhbatSozlama(), xotira.qoralama[e.suhbat], xotira.navbat.any { it.suhbat == e.suhbat && it.xato != null },
+                            e.suhbat == tanlangan, onUzoq = { menyu = e.suhbat; xato = null },
+                        ) { onChat(e.suhbat, q.nom) }
+                    }
                 }
             }
             fun chatlar(bolim: RoyxatBolim, nomi: String) {
@@ -171,7 +192,7 @@ fun SuhbatRoyxatEkran(
                 items(daraxtQatorlari, key = { "t:" + it.key }) { r ->
                     when (r) {
                         is GroupRow -> Row(
-                            Modifier.fillMaxWidth().clickable { ochiqGuruhlar = toggleKey(ochiqGuruhlar, buildObjectTree(obyektlar.map { ObjectLeaf(it.id, it.nom) }, src), r.key) }
+                            Modifier.fillMaxWidth().qQol().clickable { ochiqGuruhlar = toggleKey(ochiqGuruhlar, buildObjectTree(obyektlar.map { ObjectLeaf(it.id, it.nom) }, src), r.key) }
                                 .heightIn(min = 44.dp).padding(start = (16 + r.depth * 16).dp, end = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -182,12 +203,14 @@ fun SuhbatRoyxatEkran(
                             )
                             Text(r.objects.toString(), style = Q.type.labelSmall, color = c.textDim)
                         }
-                        is LeafRow -> Row(
-                            Modifier.fillMaxWidth().clickable { onObyekt(r.leaf.id, r.leaf.name) }.heightIn(min = 44.dp).padding(start = (16 + r.depth * 16).dp, end = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(QIcons.Building2, null, Modifier.size(16.dp), tint = c.accentText)
-                            Text(r.leaf.name, style = Q.type.bodyMedium, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        is LeafRow -> QMenyuli({ qQatorBandlari({ onObyekt(r.leaf.id, r.leaf.name) }, r.leaf.name, nusxa) }) {
+                            Row(
+                                Modifier.fillMaxWidth().qQol().clickable { onObyekt(r.leaf.id, r.leaf.name) }.heightIn(min = 44.dp).padding(start = (16 + r.depth * 16).dp, end = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(QIcons.Building2, null, Modifier.size(16.dp), tint = c.accentText)
+                                Text(r.leaf.name, style = Q.type.bodyMedium, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
@@ -234,7 +257,7 @@ fun SuhbatRoyxatEkran(
 @Composable
 private fun Sarlavha(nom: String, ochiq: Boolean?, onBos: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().let { if (onBos != null) it.clickable(onClick = onBos) else it }.heightIn(min = if (onBos != null) 44.dp else 32.dp).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().let { if (onBos != null) it.qQol().clickable(onClick = onBos) else it }.heightIn(min = if (onBos != null) 44.dp else 32.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (ochiq != null) Text(if (ochiq) "▾" else "▸", color = Q.colors.textDim)
@@ -249,7 +272,7 @@ private fun ChatQator(
 ) {
     val c = Q.colors
     Row(
-        Modifier.fillMaxWidth().background(if (tanlangan) c.accentSoft else c.bg).combinedClickable(onClick = onBos, onLongClick = onUzoq).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(if (tanlangan) c.accentSoft else c.bg).qQol().combinedClickable(onClick = onBos, onLongClick = onUzoq).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(44.dp).background(c.accentSoft, CircleShape), contentAlignment = Alignment.Center) {

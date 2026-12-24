@@ -9,14 +9,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, FileArchive, FileText, Folder, FolderPlus, Lock, Search, Settings, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, Eye, FileArchive, FileText, Folder, FolderPlus, Info, Lock, Search, Settings, Trash2, Upload } from 'lucide-react';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { toast } from '../umumiy/ui/Toast';
 import { matnSora, tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaKerak } from '../umumiy/kontekst/KompaniyaKerak';
 import { useKoruvchi } from '../umumiy/koruvchi/useKoruvchi';
-import type { KoruvFayl } from '../umumiy/koruvchi/turlar';
+import { ichidaOchiladimi, type KoruvFayl } from '../umumiy/koruvchi/turlar';
 import { downloadBlob } from '../lib/construction-document-control/export/download-helper';
 import { t, tilLocale } from '../i18n/til';
 import {
@@ -28,6 +28,7 @@ import { BoshqaruvBolim } from './BoshqaruvBolim';
 import { UlashilganBolim } from './UlashilganBolim';
 import { YetimTaklif } from './YetimTaklif';
 import { papkaZip } from './diskZip';
+import './disk.css';
 import { nusxaBandi, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 
 type Joy = 'shaxsiy' | 'kompaniya' | 'ulashilgan' | 'savat';
@@ -211,6 +212,15 @@ export default function HujjatMaydoni() {
   };
   /** «Ko‘rish»: yagona ko‘ruvchi; oldingi/keyingi — ochilgan ro‘yxatning o‘zi bo‘yicha. */
   const korish = (f: Korinadigan, royxat: Korinadigan[] = [f]) => koruvchi.och(royxat.map(koruvFayl), Math.max(0, royxat.findIndex((x) => x.id === f.id)));
+  const savatSavoli = (nom: string) => t('«{nom}» savatga olinsinmi?', { nom });
+  const papkaSavoli = (nom: string) => t('«{nom}» papkasi o‘chirilsinmi?', { nom });
+  /** Qator tugmalari ham o'ng tugma menyusi kabi so'raydi. */
+  const sorabBajar = async (sarlavha: string, matn: string, ish: () => unknown) => { if (await tasdiqSora({ sarlavha, matn, xavfli: true })) await ish(); };
+  /** Telefonda fayl bosilsa hujjatning o'zi ochiladi (ko'ruvchi ocholmaydigan turda - tafsilotlar paneli). */
+  const faylBosildi = (f: HmFayl) => {
+    if (window.matchMedia?.('(max-width: 639px)')?.matches && ichidaOchiladimi(f.nom, f.mime)) korish(f, data?.fayllar);
+    else setTanlangan(f);
+  };
   const savatga = async (f: HmFayl) => { const r = await hmFaylAmal(f.id, 'savat'); if (!r.ok) toast(xatoMatni(r), 'danger'); else { setTanlangan(null); await yangila(); } };
   const papkaOchir = async (id: number) => { const r = await hmPapka(joy === 'kompaniya' ? kompId : null, 'ochir', { papkaId: id }); if (!r.ok) toast(xatoMatni(r), 'danger'); else await yangila(); };
   const { bog, menyu: kontekst } = useKontekstMenyu();
@@ -218,14 +228,14 @@ export default function HujjatMaydoni() {
   const papkaBandlari = (p: { id: number; nom: string; tizim?: boolean | null }) => [
     { nom: t('Ochish'), belgi: <Folder size={16} />, bos: () => setPapkaId(p.id) },
     nusxaBandi(t('Nomni nusxalash'), p.nom),
-    ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Papkani o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: t('«{nom}» papkasi o‘chirilsinmi?', { nom: p.nom }), bos: () => void papkaOchir(p.id) }] : []),
+    ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Papkani o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: papkaSavoli(p.nom), bos: () => void papkaOchir(p.id) }] : []),
   ];
   const faylBandlari = (f: HmFayl) => [
     { nom: t('Ko‘rish'), belgi: <Eye size={16} />, bos: () => korish(f, data?.fayllar) },
     { nom: t('Tafsilotlar'), belgi: <FileText size={16} />, bos: () => setTanlangan(f) },
     nusxaBandi(t('Nomni nusxalash'), f.nom),
     { nom: t('Yuklab olish'), belgi: <Download size={16} />, bos: () => window.location.assign(hmOlUrl(f.id)) },
-    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: t('«{nom}» savatga olinsinmi?', { nom: f.nom }), bos: () => void savatga(f) }] : []),
+    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: savatSavoli(f.nom), bos: () => void savatga(f) }] : []),
   ];
 
   /** ZIP eksport (ilgari FaylMenejer da): joriy papka ichki papkalari bilan; ildizda va boshqaruvchi uchun - jadvallar bilan ham. */
@@ -323,7 +333,7 @@ export default function HujjatMaydoni() {
             <div className="flex flex-col gap-3 lg:flex-row">
               <div className="fz-table-wrap relative min-w-0 flex-1" onDragOver={(e) => { if (yozaOladi && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setTortish(true); } }} onDragLeave={() => setTortish(false)} onDrop={(e) => { if (!yozaOladi) return; e.preventDefault(); setTortish(false); void yuklash(e.dataTransfer.files); }}>
                 {tortish && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded border-2 border-dashed border-accent bg-accent/10 text-[14px] font-semibold text-text">{t('Yuklash uchun fayllarni shu yerga tashlang')}</div>}
-                <table className="fz-table">
+                <table className="fz-table disk-jadval">
                   <thead><tr><th>{t('Nomi')}</th><th className="fz-c-num">{t('Hajmi')}</th><th>{t('Versiya')}</th><th>{t('O‘zgargan')}</th><th /></tr></thead>
                   <tbody>
                     {papkalar.map((p) => (
@@ -331,20 +341,21 @@ export default function HujjatMaydoni() {
                         onDoubleClick={(e) => { if (!(e.target as Element).closest('button')) setPapkaId(p.id); }}>
                         <td colSpan={4}><button type="button" className="flex items-center gap-2 hover:underline" onClick={() => setPapkaId(p.id)}><Folder size={15} /> {p.nom}
                           {p.tizim && <span title={t('Tizim papkasi: o‘chirib, ko‘chirib yoki qayta nomlab bo‘lmaydi; ichiga fayl qo‘sha olasiz')} aria-label={t('Tizim papkasi')} data-testid="tizim-papka-belgi"><Lock size={12} className="text-text-mute" /></span>}</button></td>
-                        <td className="text-right">{yozaOladi && !p.tizim && <button type="button" className="fz-btn" aria-label={t('Papkani o‘chirish')} onClick={() => void papkaOchir(p.id)}><Trash2 size={13} /></button>}</td>
+                        <td className="text-right">{yozaOladi && !p.tizim && <button type="button" className="fz-btn" aria-label={t('Papkani o‘chirish')} onClick={() => void sorabBajar(t('Papkani o‘chirish'), papkaSavoli(p.nom), () => papkaOchir(p.id))}><Trash2 size={13} /></button>}</td>
                       </tr>
                     ))}
                     {data.fayllar.map((f) => (
                       <tr key={f.id} className={tanlangan?.id === f.id ? 'bg-accent/10' : ''} {...bog(() => faylBandlari(f), { nom: f.nom })}
                         onDoubleClick={(e) => { if (!(e.target as Element).closest('a, .fz-btn')) korish(f, data.fayllar); }}>
-                        <td><button type="button" className="flex items-center gap-2 text-left hover:underline" onClick={() => setTanlangan(f)}>
-                          <FileText size={15} /> <span className="truncate">{f.nom}</span>{f.tizim_hujjat && <span className="fz-stamp">{t('tizim')}</span>}{f.qulf_ism && <span title={t('Qulflagan: {kim}', { kim: f.qulf_ism })}><Lock size={12} className="text-text-mute" /></span>}{f.izohlar > 0 && <span className="text-[11px] text-text-mute">({f.izohlar})</span>}</button></td>
-                        <td className="fz-c-num">{hmHajm(f.bayt)}</td><td>v{f.versiya ?? 1}</td>
-                        <td className="text-[12px] text-text-mute">{new Date(f.yangilandi).toLocaleDateString(tilLocale())}</td>
+                        <td className="disk-nom"><button type="button" className="flex items-center gap-2 text-left hover:underline" onClick={() => faylBosildi(f)}>
+                          <FileText size={15} className="shrink-0" /> <span className="truncate">{f.nom}</span>{f.tizim_hujjat && <span className="fz-stamp">{t('tizim')}</span>}{f.qulf_ism && <span title={t('Qulflagan: {kim}', { kim: f.qulf_ism })}><Lock size={12} className="text-text-mute" /></span>}{f.izohlar > 0 && <span className="text-[11px] text-text-mute">({f.izohlar})</span>}</button></td>
+                        <td className="fz-c-num disk-keng">{hmHajm(f.bayt)}</td><td className="disk-keng">v{f.versiya ?? 1}</td>
+                        <td className="disk-keng text-[12px] text-text-mute">{new Date(f.yangilandi).toLocaleDateString(tilLocale())}</td>
                         <td className="whitespace-nowrap text-right">
-                          <button type="button" className="fz-btn" aria-label={t('Ko‘rish')} onClick={() => korish(f, data.fayllar)}><Eye size={13} /></button>{' '}
+                          <button type="button" className="fz-btn disk-keng" aria-label={t('Ko‘rish')} onClick={() => korish(f, data.fayllar)}><Eye size={13} /></button>{' '}
+                          <button type="button" className="fz-btn disk-tor" aria-label={t('Tafsilotlar')} title={t('Tafsilotlar')} onClick={() => setTanlangan(f)}><Info size={15} /></button>{' '}
                           <a className="fz-btn" aria-label={t('Yuklab olish')} href={hmOlUrl(f.id)}><Download size={13} /></a>{' '}
-                          {yozaOladi && <button type="button" className="fz-btn" aria-label={t('Savatga')} onClick={() => void savatga(f)}><Trash2 size={13} /></button>}
+                          {yozaOladi && <button type="button" className="fz-btn" aria-label={t('Savatga')} onClick={() => void sorabBajar(t('Savatga'), savatSavoli(f.nom), () => savatga(f))}><Trash2 size={13} /></button>}
                         </td>
                       </tr>
                     ))}

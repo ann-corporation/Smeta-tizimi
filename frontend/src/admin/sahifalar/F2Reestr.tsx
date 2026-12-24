@@ -54,6 +54,7 @@ import { daraxtQur } from '../../lib/obyekt-ierarxiya';
 import { useIyerarxiya } from '../../umumiy/ui/useIyerarxiya';
 import { useJadvalGuruhlari } from '../../umumiy/ui/iyerarxiya-holat';
 import { GuruhQatori } from '../../umumiy/ui/IyerarxiyaRoyxat';
+import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 /** Holat — rang bilan emas, SO'Z bilan (shtamp): tasdiqlangan — muhrlangan, jarayonda — qoralama chizig'i. */
 const BOSQICH_STAMP: Record<F2Bosqich, string> = { tasdiqlangan: 'fz-stamp--ok', jarayonda: 'fz-stamp--warn fz-stamp--draft', rad: 'fz-stamp--danger', bekor: '' };
 
@@ -93,7 +94,7 @@ function ManbaBelgi({ a, fayl }: { a: ReestrAkt; fayl: string | null }) {
   if (a.manba === 'tizim') return <span className="fz-chip fz-chip--accent">{t('Tizimda yasalgan')}</span>;
   if (a.manba !== 'import') return <span className="fz-chip fz-chip--warn">{t('aniqlanmadi')}</span>;
   const izoh = fayl ? ` · ${fayl}` : a.hujjat_id ? ` · ${t('hujjat №{n}', { n: a.hujjat_id })}` : '';
-  return <span className="text-text-dim">{t('Import')}{izoh}</span>;
+  return <span className="text-text-dim">{t('Import')}{izoh}{a.hujjat_id != null && <> <KorishTugma url={'/api/hujjat-ol?id=' + a.hujjat_id} nom={fayl} kalit={`doc:${a.hujjat_id}`} /></>}</span>;
 }
 
 /** Obyekt aktlari jadvali (qator ochilganda) — Excel uslubidagi ustun filtrlari bilan (tekis: saralash mumkin). */

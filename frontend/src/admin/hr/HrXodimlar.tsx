@@ -8,6 +8,8 @@ import { yangiOperationId } from '../../api/supabase';
 import { hrKpiQoidaSaqla, hrSxemaSaqla, hrXodimSaqla, type HrAzo, type HrBazaTuri, type HrKpiKod, type HrQoida, type HrRol, type HrSozlama, type HrXodim, type HrXodimlarJavob } from '../../api/t2-hr';
 import { BAZA_TURI_NOMI, HR_ROL_BAZA_TURI, KPI_NOMI, ROL_NOMI } from '../../lib/hr/qarorlar';
 import { yozNatija, type Qayta } from './umumiy';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { HrHujjatPanel } from './HrHujjatPanel';
@@ -40,7 +42,8 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
   const [kengaytirilgan, setKengaytirilgan] = useState(false);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const yangiMi = forma?.kadrId == null;
-  const ochish = (x?: HrXodim) => { setKengaytirilgan(false); const b = boshForma(x); setForma(b); setAslForma(b); };
+  const yozadi = useRuxsat('hr.write');
+  const ochish = (x?: HrXodim) => { if (!yozadi) return; setKengaytirilgan(false); const b = boshForma(x); setForma(b); setAslForma(b); };
   const [qidiruv, setQidiruv] = useState('');
   const royxat = useMemo(() => d.xodimlar.filter((x) => `${x.ism} ${x.lavozim ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())), [d.xodimlar, qidiruv]);
   const { bog, menyu } = useKontekstMenyu();
@@ -75,7 +78,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <input className="input h-8 w-64 px-2 text-[13px]" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('F.I.O yoki lavozim bo‘yicha qidiruv…')} aria-label={t('Qidiruv')} />
-        <button type="button" className="fz-btn fz-btn--primary" onClick={() => ochish()}><Plus size={14} /> {t('Xodim qo‘shish')}</button>
+        {yozadi ? <button type="button" className="fz-btn fz-btn--primary" onClick={() => ochish()}><Plus size={14} /> {t('Xodim qo‘shish')}</button> : <FaqatKorish />}
         {d.maosh_yopiq && <span className="fz-chip">{t('Maosh bazasi sizga yopiq')}</span>}
       </div>
 
@@ -88,7 +91,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
           <tbody>
             {royxat.map((x) => (
               <tr key={x.kadr_id} onDoubleClick={() => ochish(x)} {...bog(() => [
-                { nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => ochish(x) },
+                ...(yozadi ? [{ nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => ochish(x) }] : []),
                 nusxaBandi(t('Nomni nusxalash'), x.ism),
               ], { nom: x.ism })}>
                 <td><div className="font-medium text-text">{x.ism}</div><div className="text-[11.5px] text-text-mute">{x.lavozim ?? ''}</div></td>
@@ -99,7 +102,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
                 <td className="max-w-[260px] truncate" title={x.obyektlar.map((o) => `${o.obyekt} (${o.ulush_foiz}%)`).join(', ')}>
                   {x.obyektlar.length === 0 ? '—' : x.obyektlar.map((o) => `${o.obyekt}${o.ulush_foiz < 100 ? ` ${o.ulush_foiz}%` : ''}`).join(', ')}
                 </td>
-                <td><button type="button" className="fz-btn fz-btn--ghost fz-btn--icon" onClick={() => ochish(x)} aria-label={t('Tahrirlash')} title={t('Tahrirlash')}><Pencil size={14} /></button></td>
+                <td>{yozadi && <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon" onClick={() => ochish(x)} aria-label={t('Tahrirlash')} title={t('Tahrirlash')}><Pencil size={14} /></button>}</td>
               </tr>
             ))}
             {royxat.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-text-dim">{t('Xodim topilmadi.')}</td></tr>}
@@ -178,6 +181,8 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
 
 export function HrSozlamaTab({ kid, d, qayta, qoida = null, qoidaQayta }: { kid: number; d: HrXodimlarJavob; qayta: Qayta; qoida?: HrQoida | null; qoidaQayta?: Qayta }) {
   const z: NonNullable<HrSozlama> | null = d.sozlama;
+  /* hr_sxema_saqla_v1 va hr_kpi_qoida_saqla_v1 — payroll.write. */
+  const yozadi = useRuxsat('payroll.write');
   const [ndfl, setNdfl] = useState(z?.ndfl_foiz == null ? '' : String(z.ndfl_foiz));
   const [inps, setInps] = useState(z?.inps_foiz == null ? '' : String(z.inps_foiz));
   const [soat, setSoat] = useState(String(z?.kun_soat ?? 8));
@@ -205,7 +210,7 @@ export function HrSozlamaTab({ kid, d, qayta, qoida = null, qoidaQayta }: { kid:
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('NDFL, %')}<input className="input h-8 w-24 px-2 text-[13px]" inputMode="decimal" value={ndfl} onChange={(e) => setNdfl(e.target.value)} /></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('INPS, %')}<input className="input h-8 w-24 px-2 text-[13px]" inputMode="decimal" value={inps} onChange={(e) => setInps(e.target.value)} /></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Ish kuni, soat')}<input className="input h-8 w-24 px-2 text-[13px]" inputMode="decimal" value={soat} onChange={(e) => setSoat(e.target.value)} /></label>
-          <button type="button" className="fz-btn fz-btn--primary" onClick={() => void stavkaSaqla()}>{t('Saqlash')}</button>
+          {yozadi ? <button type="button" className="fz-btn fz-btn--primary" onClick={() => void stavkaSaqla()}>{t('Saqlash')}</button> : <FaqatKorish />}
         </div>
       </section>
 
@@ -221,14 +226,14 @@ export function HrSozlamaTab({ kid, d, qayta, qoida = null, qoidaQayta }: { kid:
                   <td>{s.nom}</td><td className="fz-c-num">{s.f2_foiz == null ? '—' : s.f2_foiz}</td>
                   <td>{s.f2_baza === 'ustamali' ? t('Ustamali (ИТОГО-4)') : t('Ustamasiz')}</td>
                   <td>{s.f2_rejim === 'muallif' ? t('Akt muallifi') : t('Biriktirilgan obyekt')}</td>
-                  <td><button type="button" className="fz-chip" onClick={() => void faolAlmashtir(s.id, !s.faol)}>{s.faol ? t('Faol') : t('Nofaol')}</button></td>
+                  <td>{yozadi ? <button type="button" className="fz-chip" onClick={() => void faolAlmashtir(s.id, !s.faol)}>{s.faol ? t('Faol') : t('Nofaol')}</button> : <span className="fz-chip">{s.faol ? t('Faol') : t('Nofaol')}</span>}</td>
                 </tr>
               ))}
               {d.sxemalar.length === 0 && <tr><td colSpan={5} className="py-4 text-center text-text-dim">{t('Sxema hali yo‘q.')}</td></tr>}
             </tbody>
           </table>
         </div>
-        <div className="mt-3 flex flex-wrap items-end gap-2">
+        {yozadi && <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Nomi')}<input className="input h-8 w-48 px-2 text-[13px]" value={yangi.nom} onChange={(e) => setYangi({ ...yangi, nom: e.target.value })} /></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('F2 bonus, %')}<input className="input h-8 w-24 px-2 text-[13px]" inputMode="decimal" value={yangi.foiz} onChange={(e) => setYangi({ ...yangi, foiz: e.target.value })} /></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Summa bazasi')}
@@ -236,7 +241,7 @@ export function HrSozlamaTab({ kid, d, qayta, qoida = null, qoidaQayta }: { kid:
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Bog‘lash')}
             <select className="input h-8 px-2 text-[13px]" value={yangi.rejim} onChange={(e) => setYangi({ ...yangi, rejim: e.target.value === 'muallif' ? 'muallif' : 'obyekt' })}><option value="obyekt">{t('Biriktirilgan obyekt')}</option><option value="muallif">{t('Akt muallifi')}</option></select></label>
           <button type="button" className="fz-btn fz-btn--primary" disabled={!yangi.nom.trim()} onClick={() => void sxemaQosh()}><Plus size={14} /> {t('Sxema qo‘shish')}</button>
-        </div>
+        </div>}
       </section>
       {qoida && <HrKpiQoidaBlok kid={kid} qoida={qoida} qayta={async () => { await qoidaQayta?.(); }} />}    </div>
   );
@@ -248,6 +253,7 @@ const KPI_KODLAR: HrKpiKod[] = ['f2_hajm', 'f2_vaqtida', 'aosr_vaqtida', 'naryad
 function HrKpiQoidaBlok({ kid, qoida, qayta }: { kid: number; qoida: HrQoida; qayta: Qayta }) {
   const [tahrir, setTahrir] = useState<Record<string, { ogirlik: string; maqsad: string }>>({});
   const kalit = (rol: string, kod: string) => `${rol}|${kod}`;
+  const yozadi = useRuxsat('payroll.write');
   const roller = Array.from(new Set(qoida.qoidalar.map((q) => q.rol)));
   const pulgaAlmashtir = async () => {
     const r = await hrKpiQoidaSaqla({ kompaniyaId: kid, kpiPulga: !qoida.kpi_pulga_tasir, operationId: yangiOperationId() });
@@ -267,7 +273,7 @@ function HrKpiQoidaBlok({ kid, qoida, qayta }: { kid: number; qoida: HrQoida; qa
       <h3 className="mb-1 text-[14px] font-semibold text-text">{t('KPI: pulga ta’siri va qoidalar')}</h3>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <span className="text-[13px]">{qoida.kpi_pulga_tasir ? t('KPI ish haqiga ta’sir qiladi.') : t('KPI faqat ko‘rsatiladi, ish haqiga ta’sir qilmaydi.')}</span>
-        <button type="button" className="fz-btn" onClick={() => void pulgaAlmashtir()}>{qoida.kpi_pulga_tasir ? t('KPI ni faqat ko‘rsatishga qaytarish') : t('KPI pulga ta’sir qilsin')}</button>
+        {yozadi && <button type="button" className="fz-btn" onClick={() => void pulgaAlmashtir()}>{qoida.kpi_pulga_tasir ? t('KPI ni faqat ko‘rsatishga qaytarish') : t('KPI pulga ta’sir qilsin')}</button>}
       </div>
       <p className="mb-2 text-[12px] text-text-mute">{t('Har rol uchun ko‘rsatkichlar tizim ma’lumotlaridan o‘zi hisoblanadi. Maqsad bo‘sh bo‘lsa, faqat qiymat ko‘rsatiladi (ball hisoblanmaydi).')}</p>
       {roller.map((rol) => {
@@ -292,10 +298,10 @@ function HrKpiQoidaBlok({ kid, qoida, qayta }: { kid: number; qoida: HrQoida; qa
                 })}</tbody>
               </table>
             </div>
-            <div className="mt-1 flex gap-2">
+            {yozadi && <div className="mt-1 flex gap-2">
               <button type="button" className="fz-btn fz-btn--primary" onClick={() => void rolSaqla(rol, false)}>{t('Saqlash')}</button>
               {qs[0]?.manba === 'kompaniya' && <button type="button" className="fz-btn" onClick={() => void rolSaqla(rol, true)}>{t('Standartga qaytarish')}</button>}
-            </div>
+            </div>}
           </div>
         );
       })}

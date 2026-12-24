@@ -4,6 +4,8 @@ import { FolderKanban, Plus, Search, MapPin, Network, Building2, FileSignature, 
 import { FmtN } from '../lib/format';
 import { toast } from '../umumiy/ui/Toast';
 import { useKompaniya } from './KompaniyaTanlov';
+import { useRuxsat } from '../umumiy/kontekst/useRuxsat';
+import { FaqatKorish } from '../umumiy/ui/FaqatKorish';
 import { sbT2LoyihalarOl, sbT2LoyihaYoz, type T2Loyiha } from '../api/t2-loyiha';
 import { EntityFormModal } from '../umumiy/ui/forms/SharedForms';
 import { onEntityChanged } from '../api/entity-consistency';
@@ -29,6 +31,7 @@ const fmt = (n: number | null) => (n == null ? '—' : n.toLocaleString('ru-RU',
 export default function TestLoyiha() {
   const { joriy } = useKompaniya();
   const aktKomp = joriy?.id ?? 0;
+  const loyihaYozadi = useRuxsat('project.write');
   const navigate = useNavigate();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -78,7 +81,7 @@ export default function TestLoyiha() {
 
   return (
     <Sahifa sarlavha="Loyihalar" tavsif="Bir nechta obyekt bitta loyihaga guruhlanadi («32 gektar park» — 40 obyekt, 5 shartnoma); loyiha ostida qatnashchilar turli rolda: buyurtmachi, bosh pudratchi, subpudratchi."
-      amallar={<button type="button" onClick={() => setIsFormOpen(true)} className="fz-btn fz-btn--primary"><Plus size={16} />{t('Yangi loyiha')}</button>}>
+      amallar={loyihaYozadi ? <button type="button" onClick={() => setIsFormOpen(true)} className="fz-btn fz-btn--primary"><Plus size={16} />{t('Yangi loyiha')}</button> : <FaqatKorish />}>
       {isFormOpen && (
         <EntityFormModal
           entityType="loyiha"
@@ -174,7 +177,7 @@ export default function TestLoyiha() {
                 })}
                 {!yuklanmoqda && filtered.length === 0 && (
                   <tr><td colSpan={7} className="p-8 text-center text-text-mute">
-                    {loyihalar.length ? t('Qidiruvga mos loyiha yo‘q.') : t('Hali loyiha yaratilmagan — «Yangi loyiha» tugmasi bilan boshlang.')}
+                    {loyihalar.length ? t('Qidiruvga mos loyiha yo‘q.') : loyihaYozadi ? t('Hali loyiha yaratilmagan — «Yangi loyiha» tugmasi bilan boshlang.') : t('Hali loyiha yaratilmagan.')}
                   </td></tr>
                 )}
               </tbody>

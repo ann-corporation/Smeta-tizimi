@@ -1,3 +1,4 @@
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { kodTeng } from '../../i18n/lotin-kirill';
 import { yangiOperationId, type T2Qator, type T2QatorHolat } from '../../api/supabase';
@@ -98,6 +99,7 @@ export function BajarilmadiPanel({ kompaniyaId, obyektId, obyektNomi, qatorlar, 
 
   return (
     <div className="space-y-3 text-[12px]" aria-label={t('Bajarilmadi belgisi')}>
+<Yozadi kod="fakt.write">
       <div className="fz-note fz-note--info"><Info aria-hidden="true" /><span>{t('Bajarilmaydigan ishni sabab bilan belgilang — smeta qatori o‘zgarmaydi. Sabab, sana va dalil hujjat saqlanadi; «Bajarilmagan hajmlar ro‘yxati» shundan olinadi.')}</span></div>
       <input aria-label={t('Ishni qidirish')} value={qidiruv} onChange={(e) => { setQidiruv(e.target.value); setTanlangan(null); }}
         placeholder={t('Ish yoki resursni kod/nom bo‘yicha qidiring…')} className="h-8 w-full rounded-md border border-[var(--border-strong)] bg-bg px-2 text-[13px]" />
@@ -133,6 +135,7 @@ export function BajarilmadiPanel({ kompaniyaId, obyektId, obyektNomi, qatorlar, 
           </div>
         </div>
       )}
+</Yozadi>
       {xabar && <div role={xabar.tur === 'xato' ? 'alert' : 'status'} className={`fz-note ${xabar.tur === 'xato' ? 'fz-note--danger' : 'fz-note--info'}`}><span>{xabar.matn}</span></div>}
       {faol.length > 0 && <div><button type="button" disabled={band} onClick={() => void eksport()} className="fz-btn">{t('Bajarilmagan hajmlar ro‘yxati (Excel)')}</button></div>}
       {faol.length > 0 && (
@@ -144,7 +147,7 @@ export function BajarilmadiPanel({ kompaniyaId, obyektId, obyektNomi, qatorlar, 
               <td className="fz-c-num"><FmtN val={x.bajarilmagan_hajm} /> {x.birlik ?? ''}</td>
               <td>{t(sabNom(x.sabab_kod))}{x.sabab_izoh ? ` — ${x.sabab_izoh}` : ''}{x.hujjat_nom ? ` · ${x.hujjat_nom}` : ''}</td>
               <td>{x.sana}</td><td>{x.kim ?? '—'}</td>
-              <td className="flex flex-wrap gap-1"><HujjatTugma kalit="bajarilmadi_akti" kid={kompaniyaId} obyektId={obyektId} sabab={`Акт о невыполнении ${x.id}`} yorliq={t('Akt')} tayyorla={() => bajarilmadiHujjatTayyorla(kompaniyaId, obyektId, x, obyektNomi)} /><button data-sorovli="" type="button" disabled={band} onClick={() => void bekor(x)} className="fz-btn fz-btn--sm">{t('Bekor qilish')}</button></td>
+              <td className="flex flex-wrap gap-1"><HujjatTugma kalit="bajarilmadi_akti" kid={kompaniyaId} obyektId={obyektId} sabab={`Акт о невыполнении ${x.id}`} yorliq={t('Akt')} tayyorla={() => bajarilmadiHujjatTayyorla(kompaniyaId, obyektId, x, obyektNomi)} /><Yozadi kod="fakt.write"><button data-sorovli="" type="button" disabled={band} onClick={() => void bekor(x)} className="fz-btn fz-btn--sm">{t('Bekor qilish')}</button></Yozadi></td>
             </tr>))}</tbody>
         </table></div>
       )}

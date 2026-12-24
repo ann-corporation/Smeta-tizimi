@@ -14,6 +14,7 @@ import type { InviteParticipantInput } from '../../components/participants';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { t } from '../../i18n/til';
+import { useTomonBoshqaradi } from '../../umumiy/kontekst/useTomonBoshqaradi';
 import { sbT2LoyihalarOl, sbLoyihaQatnashchilarOl, type Loyiha, type LoyihaRol } from '../../api/t2-loyiha';
 
 const ROL_MAP: Record<string, ProjectParticipant['role']> = {
@@ -31,6 +32,7 @@ const TAKLIF_ROL: Record<string, [string, string, string]> = {
 export default function ParticipantsPage() {
   const { joriy } = useKompaniya();
   const ws = usePTOWorkspace();
+  const boshqaradi = useTomonBoshqaradi();
   const skopLoyiha = ws.scope.projectId;
   const [loyihalarYuk, setLoyihalarYuk] = useState(false);
   const [kod, setKod] = useState<string | null>(null);
@@ -107,14 +109,15 @@ export default function ParticipantsPage() {
         ownerCompany={joriy.nom}
         participants={participants}
         invitations={[]}
+        readOnly={!boshqaradi}
         onInvite={(v) => void taklif(v)}
         loading={yuklanmoqda}
         error={xato}
       />
       {kod && <div role="alert" className="mx-6 mb-3 rounded border border-accent/50 bg-accent/5 p-3 text-sm"><div className="text-xs text-text-dim">{t('Taklif kodi — FAQAT HOZIR ko‘rinadi. Uni qarshi tomonga xavfsiz kanal orqali yuboring (7 kun amal qiladi, bir marta ishlatiladi).')}</div><code className="mt-1 inline-block rounded bg-surface-2 px-2 py-1 text-base tracking-widest">{kod}</code></div>}
-      <p className="px-6 pb-6 text-[11.5px] text-text-mute">
+      {boshqaradi && <p className="px-6 pb-6 text-[11.5px] text-text-mute">
         {t('Ishtirokchini taklif qilish: kompaniya STIR/nomini kiriting — taklif aloqa sifatida yuboriladi, qabul qilingach loyihaga biriktirasiz.')}
-      </p>
+      </p>}
     </div>
   );
 }
