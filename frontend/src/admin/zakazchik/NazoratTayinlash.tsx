@@ -11,11 +11,14 @@ import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const RESURS_NOMI: Record<string, string> = { f2: 'F2 hujjatlari', lab_natija: 'Laboratoriya natijalari', obyekt_holat: 'Obyekt holati' };
 
 export default function NazoratTayinlash({ kompaniyaId }: { kompaniyaId: number }) {
+  /** Tayinlash — direktor ishi (server ham shunday tekshiradi). Boshqalar kim tayinlanganini ko‘radi, a‘zolar ruxsati ro‘yxati so‘ralmaydi. */
+  const boshqaradi = useRuxsat('company.member.manage');
   const [d, setD] = useState<NazoratTayinlar | null>(null);
   const [obyektlar, setObyektlar] = useState<ZakazchikObyekt[]>([]);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
@@ -27,13 +30,14 @@ export default function NazoratTayinlash({ kompaniyaId }: { kompaniyaId: number 
   const [yakuniy, setYakuniy] = useState(false);
 
   const ol = useCallback(async () => {
+    if (!boshqaradi) { const a = await nazoratTayinlarOl(kompaniyaId); if (a.ok) setD(a.natija); return; }
     const [a, o, l] = await Promise.all([nazoratTayinlarOl(kompaniyaId), zakazchikObyektlarOl(kompaniyaId), aloqalarOl(kompaniyaId)]);
     if (a.ok) setD(a.natija);
     if (o.ok) setObyektlar(o.natija);
     if (l.ok) setAloqalar(l.natija.filter((x) => x.holat === 'faol' && ['texnadzor', 'inspeksiya'].includes(x.qarshi_rol)));
     /* Faqat sifat qarori (quality.decide) ruxsati bor a'zolar tanlanadi (mavjud a'zolar ruxsati API'si). */
     void azolikRuxsatlariOl(kompaniyaId).then((m) => setNazoratchilar(m.azolar.filter((x) => (x.effective_permissions ?? []).includes('quality.decide')))).catch(() => setNazoratchilar([]));
-  }, [kompaniyaId]);
+  }, [kompaniyaId, boshqaradi]);
   useEffect(() => { void ol(); }, [ol]);
 
   const xato = (e: { error: string }) => toast(e.error, 'danger');
@@ -49,8 +53,9 @@ export default function NazoratTayinlash({ kompaniyaId }: { kompaniyaId: number 
   };
 
   return (
-    <Bolim sarlavha="Texnik nazoratni tayinlash">
-      <p className="text-xs text-text-dim mb-2">{t('Texnik nazorat — funksiya: o‘z xodimingiz yoki siz yollagan autsorsing kompaniya. Vakolat siz pudratchidan olgan ruxsatlardan keng bo‘lmaydi.')}</p>
+    <Bolim sarlavha={boshqaradi ? 'Texnik nazoratni tayinlash' : 'Texnik nazorat'}>
+      {!boshqaradi && <p className="text-xs text-text-dim mb-2" data-testid="nazorat-korish">{t('Texnik nazoratchini direktor tayinlaydi.')}</p>}
+      {boshqaradi && <><p className="text-xs text-text-dim mb-2">{t('Texnik nazorat — funksiya: o‘z xodimingiz yoki siz yollagan autsorsing kompaniya. Vakolat siz pudratchidan olgan ruxsatlardan keng bo‘lmaydi.')}</p>
       <div className="flex flex-wrap gap-2 items-end mb-3">
         <label className="text-xs">{t('Obyekt')}
           <select className={inp} value={obyektId} onChange={(e) => setObyektId(e.target.value)} data-testid="nazorat-obyekt">
@@ -72,18 +77,18 @@ export default function NazoratTayinlash({ kompaniyaId }: { kompaniyaId: number 
             <option value="">—</option>{nazoratchilar.map((m) => <option key={m.azolik_id} value={m.foydalanuvchi_id}>{m.ism || m.login} · {m.rol}</option>)}
           </select></label>
         <button type="button" className={tugma} onClick={() => void xodim()}>{t('Xodimni tayinlash')}</button>
-      </div>
+      </div></>}
       <ul className="divide-y divide-border text-[13px]" data-testid="nazorat-royxat">
         {(d?.bergan ?? []).map((x) => (
           <li key={`v${x.id}`} className="py-2 flex flex-wrap gap-2 items-center">
             <b>{x.vakil_nom}</b><span className="text-text-dim">{x.obyekt_nom}</span><span className="fz-chip">{t('vakil')}</span>
             <span className="text-text-mute">{x.resurslar.map((r) => t(RESURS_NOMI[r] ?? r)).join(', ')}</span>
-            <button type="button" className={`${tugma} ml-auto`} onClick={() => void vakolatBekor(kompaniyaId, x.id).then(() => ol())}>{t('Vakolatni bekor qilish')}</button>
+            {boshqaradi && <button type="button" className={`${tugma} ml-auto`} onClick={() => void vakolatBekor(kompaniyaId, x.id).then(() => ol())}>{t('Vakolatni bekor qilish')}</button>}
           </li>))}
         {(d?.xodimlar ?? []).map((x) => (
           <li key={`x${x.id}`} className="py-2 flex flex-wrap gap-2 items-center">
             <b>{x.ism ?? `#${x.foydalanuvchi_id}`}</b><span className="text-text-dim">{x.obyekt_nom}</span><span className="fz-chip">{t('o‘z xodimi')}</span>
-            <button type="button" className={`${tugma} ml-auto`} onClick={() => void nazoratTayinBekor(kompaniyaId, x.id).then(() => ol())}>{t('Bekor qilish')}</button>
+            {boshqaradi && <button type="button" className={`${tugma} ml-auto`} onClick={() => void nazoratTayinBekor(kompaniyaId, x.id).then(() => ol())}>{t('Bekor qilish')}</button>}
           </li>))}
         {d && d.bergan.length === 0 && d.xodimlar.length === 0 && <li className="py-2 text-text-dim">{t('Texnik nazorat hali tayinlanmagan')}</li>}
       </ul>

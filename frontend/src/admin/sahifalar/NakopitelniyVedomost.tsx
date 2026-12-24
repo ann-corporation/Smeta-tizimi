@@ -63,6 +63,7 @@ import { PereraschetBolimi } from './PereraschetBolimi';
 import { SverkaImportPanel } from '../../components/sverka-import/SverkaImportPanel';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { profilToliqNom } from '../../lib/kompaniya-profil-toliq';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 
 /**
  * T2-PTO-OWNER-CRITICAL-CLOSURE P0-3: the real, line-by-line PTO nakopitelniy
@@ -464,6 +465,8 @@ function Sessiya({ companyId }: { companyId: number }) {
   /* F3 dan keyingi qadam (U4/C-05): to'lov kiritish — umumiy TolovForma; shartnomalar faqat bosilganda o'qiladi. */
   const [tolovShartnomalar, setTolovShartnomalar] = useState<Shartnoma[] | null>(null);
   const [tolovYuklanmoqda, setTolovYuklanmoqda] = useState(false);
+  /** To'lov va akt-sverka yozuvi — `financial.write`; ruxsati yo'q odamga ishlamaydigan tugma ko'rsatilmaydi. */
+  const moliyaYozadi = useRuxsat('financial.write');
   const tolovOch = async () => {
     if (tolovYuklanmoqda) return;
     setTolovYuklanmoqda(true);
@@ -493,7 +496,7 @@ function Sessiya({ companyId }: { companyId: number }) {
           ...(objectId ? [{ kalit: 'f2-tarix', belgi: <History size={16} />, matn: t('Ф-2 — F2 tarixida'), sarlavha: t('Ф-2 hujjati yagona shaklda — F2 tarixida (har tasdiqlangan akt uchun)'), href: `/admin/f2-tarix?obyekt=${objectId}`, ajrat: true }] : []),
         ]} />
       )}
-      {!!objectId && (
+      {!!objectId && moliyaYozadi && (
         <button type="button" className="fz-btn" data-testid="f3-tolov-tugma" onClick={() => void tolovOch()} disabled={tolovYuklanmoqda}>
           <CreditCard aria-hidden="true" /> {t('To‘lov kiritish')}
         </button>
@@ -565,7 +568,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             <span>{t('Tanlangan oy — F2 qoralama. U oldingi / joriy / jami summalarga KIRMAGAN: reestrda faqat tasdiqlangan oylar hisoblanadi.')}</span>
           </div>
         )}
-        {!objectId && <BoshHolatYol testId="nakop-bosh-obyekt" matn="Reestrni ko‘rish uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
+        {!objectId && f3Rejim !== 'shartnoma' && <BoshHolatYol testId="nakop-bosh-obyekt" matn="Reestrni ko‘rish uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
 
         {!busy && hisoblanmoqda > 0 && <p role="status" data-testid="nak-hisoblanmoqda" style={{ margin: 0 }}>{hisoblanmoqda > 10 ? t('hisoblanmoqda… Sahifani birozdan so\'ng yangilang.') : t('hisoblanmoqda…')}</p>}
       {eskirganVaqt !== null && <p role="status" data-testid="nak-eskirgan" style={{ margin: 0 }}>{eskirganYorliq(eskirganVaqt)}</p>}
@@ -620,7 +623,7 @@ function Sessiya({ companyId }: { companyId: number }) {
           <ShartnomaSvodBolimi companyId={companyId} shartnomaId={shartnomaId} tashkilot={kompaniyalar.find((x) => x.id === companyId)?.nom ?? null} />
         )}
         {/* Egasi 2026-10-26: 1C akt-sverka importi — kompaniya darajasida (bir faylda bir nechta shartnoma). */}
-        <SverkaImportPanel companyId={companyId} />
+        {moliyaYozadi && <SverkaImportPanel companyId={companyId} />}
         {objectId && !busy && !xato && !qatorlar.length && (
           <BoshHolatYol testId="nakop-bosh-smeta" matn="Bu obyektda smeta qatori topilmadi. Avval smetani yuklang." tugma="Smetani yuklash" yol={`/admin/holat/${objectId}?panel=smeta`} />
         )}
@@ -640,6 +643,7 @@ const svodSana = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-'
 const svodKirit = 'input w-full h-8 px-2 text-[13px]';
 
 function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId: number; shartnomaId: number; tashkilot: string | null }) {
+  const moliyaYozadi = useRuxsat('financial.write');
   const [hammasi, setHammasi] = useState<SvodShartnoma[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
@@ -776,7 +780,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
                     <td style={{ textAlign: 'right' }}>
                       {f3 && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <select aria-label={t('F3 holati')} className="input" style={{ height: 28, padding: '0 6px', fontSize: 12 }} value={f3.holat}
+                          <select aria-label={t('F3 holati')} className="input" style={{ height: 28, padding: '0 6px', fontSize: 12 }} value={f3.holat} disabled={!moliyaYozadi}
                             onChange={(e) => void yoz('f3_sotuv', { holat: e.target.value as F3Holat }, f3.id, f3.versiya).then((ok) => { if (ok) void yukla(); })}>
                             <option value="qoralama">{t('tayyorlanmagan')}</option>
                             <option value="tayyor">{t('tayyor (yuborildi)')}</option>
@@ -784,7 +788,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
                           </select>
                           <button type="button" title={t('F3 (Excel)')} aria-label={t('F3 (Excel)')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm"
                             onClick={() => void f3ServerdanYukla(sh, f3.id)}><Download /></button>
-                          <button type="button" title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)' }} onClick={() => void bekor('f3_sotuv', f3.id, f3.versiya)}><Trash2 /></button>
+                          <button type="button" hidden={!moliyaYozadi} title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)', ...(moliyaYozadi ? {} : { display: 'none' }) }} onClick={() => void bekor('f3_sotuv', f3.id, f3.versiya)}><Trash2 /></button>
                         </span>
                       )}
                     </td>
@@ -803,13 +807,13 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
             {sh.ds.map((d) => (
               <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span>{t('Qo‘shimcha kelishuv')} № {raqamTozala(d.raqam)} · {svodSana(d.sana)}</span><span className="tabular-nums" style={{ marginLeft: 'auto', fontWeight: 600 }}>{svodPul(tiyin(d.jami_nds_bilan))}</span>
-                <button type="button" title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)' }} onClick={() => void bekor('ds', d.id, d.versiya)}><Trash2 /></button>
+                <button type="button" hidden={!moliyaYozadi} title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)', ...(moliyaYozadi ? {} : { display: 'none' }) }} onClick={() => void bekor('ds', d.id, d.versiya)}><Trash2 /></button>
               </div>
             ))}
           </div>
         )}
 
-        <div className="fz-panel">
+        {moliyaYozadi && <><div className="fz-panel">
           <div className="fz-panel__h"><span>{t('Yangi yozuv kiritish')}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 'var(--space-3)', alignItems: 'end' }}>
             <Maydon nom={t('Yozuv turi')}>
@@ -846,7 +850,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
               </>
             )}
           </div>
-        </div>
+        </div></>}
         <PulTahlil companyId={companyId} shartnomaId={shartnomaId} obyektlar={sh.obyektlar.map((o) => ({ id: o.id, nom: o.nom }))} />
       </div>
     </section>
