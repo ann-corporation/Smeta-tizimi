@@ -1,10 +1,10 @@
 {
   "android": {
-    "version": "0.4.1",
-    "generatedAtUtc": "2026-12-23T18:18:43Z",
-    "file": "qurai-0.4.1-native-release.apk",
-    "bytes": 49950161,
-    "sha256": "e5ab49a5d174c721cca32ce34d18ce6f4aa79a31dadf2ed4d72a1cd741561436",
+    "version": "0.4.2",
+    "generatedAtUtc": "2026-12-23T23:50:15Z",
+    "file": "qurai-0.4.2-native-release.apk",
+    "bytes": 50052561,
+    "sha256": "4dae68952aecbbdf48e81bce3e2803abd94fc6e1d8adf67ac1ac2958d89793aa",
     "signed": true,
     "minSdk": 26
   },
