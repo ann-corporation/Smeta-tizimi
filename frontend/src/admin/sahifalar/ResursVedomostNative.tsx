@@ -108,7 +108,7 @@ function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectI
           <section className="fz-card fz-kpis p-4" aria-label={t('Resurs vedomosti jami')} data-testid="resurs-kpi">
             <div className="fz-kpi"><span className="fz-kpi__label">{t('Smeta')}</span><SummaJuft obyektId={oid} ustamasiz={jamiSmeta} katKesim={smetaKesim} /></div>
             <div className="fz-kpi"><span className="fz-kpi__label">{f2Yorliq('qavs', f2Rejim)}</span><SummaJuft obyektId={oid} ustamasiz={jamiF2} katKesim={f2Kesim} /></div>
-            <div className="fz-kpi"><span className="fz-kpi__label">{t('Qoldiq')}</span><b className="text-[14px] tabular-nums text-text"><FmtN val={jamiQoldiq} /></b><span className="fz-kpi__sub">{t('ustamasiz')}</span></div>
+            <div className="fz-kpi"><span className="fz-kpi__label">{t('Smeta − F-2 qoldig‘i')}</span><b className="text-[14px] tabular-nums text-text"><FmtN val={jamiQoldiq} /></b><span className="fz-kpi__sub">{t('ustamasiz')}</span></div>
           </section>
           {jamiSmeta > 0 && (
             <div className="fz-panel">
@@ -139,7 +139,7 @@ function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectI
                 <KatNishon kat={k.kat} />
                 <span className="text-text-dim font-normal">{KAT_INFO[k.kat] ? t(KAT_INFO[k.kat].nom) : ''} <span className="text-text-mute">({k.qatorlar.length} {t('resurs')})</span></span>
                 <span className="ml-auto text-[11.5px] font-normal text-text-mute tabular-nums">
-                  {t('Smeta')}: <FmtN val={k.jamiSmetaSumma} /> · F2: <FmtN val={k.jamiF2Summa} /> · {t('Qoldiq')}: <FmtN val={k.jamiQoldiqSumma} /> · {t('ustamasiz')}
+                  {t('Smeta')}: <FmtN val={k.jamiSmetaSumma} /> · F2: <FmtN val={k.jamiF2Summa} /> · {t('Smeta − F-2 qoldig‘i')}: <FmtN val={k.jamiQoldiqSumma} /> · {t('ustamasiz')}
                 </span>
               </summary>
               {/* 8 ustun + uzun ruscha resurs nomlari: tor ekranda jadval

@@ -48,7 +48,7 @@ export function FaktStudioBar({ yigindi, obyektId, kompaniyaId, onF2, onYangiIsh
     <div><div className="text-[10px] uppercase text-text-mute">{t('Fakt (hozircha)')}</div>
       <SummaJuft obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={y.faktUstamasiz} katKesim={y.faktKesim} />
       <FaktF2Izoh f2Narxda={y.faktF2Narxda} /></div>
-    {jami && ([['smeta', t('Smeta')], ['f2', f2Yorliq('qavs', f2Rejim)], ['qoldiq', t('Qoldiq')]] as const).map(([k, l]) => <div key={k} data-testid={`fs-jami-${k}`}><div className="text-[10px] uppercase text-text-mute">{l}</div>
+    {jami && ([['smeta', t('Smeta')], ['f2', f2Yorliq('qavs', f2Rejim)], ['qoldiq', t('Smeta − F-2 qoldig‘i')]] as const).map(([k, l]) => <div key={k} data-testid={`fs-jami-${k}`}><div className="text-[10px] uppercase text-text-mute">{l}</div>
       <SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={jami[k].ustamasiz} katKesim={jami[k].kesim} /></div>)}
     <div><div className="text-[10px] uppercase text-text-mute">{t('Smetada yo‘q ishlar')}: <b className="text-text" data-testid="fs-yangi-soni">{y.yangiSoni}</b></div>
       {y.yangiSoni > 0 && <SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={y.yangiUstamasiz} katKesim={y.yangiKesim} />}</div>

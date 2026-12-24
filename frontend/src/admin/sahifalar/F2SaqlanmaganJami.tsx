@@ -7,9 +7,11 @@ import { t } from '../../i18n/til';
  * F-2 oynasi jami: SERVER yadrosi (saqlanmagan qoralama preview) - QQS bilan / ustamali / ustamasiz alohida (SummaJuft paket yo'li).
  * Server javobi bo'lmasa (xato) - eski ekran hisobi faqat KO'RSATISH uchun, «taxminiy» belgisi bilan; u hech qayerga yozilmaydi.
  */
-export function F2SaqlanmaganJami({ server, saqlanmagan, obyektId, kompaniyaId, ustamasiz, katKesim, className, kichik }: {
+export function F2SaqlanmaganJami({ server, saqlanmagan, obyektId, kompaniyaId, ustamasiz, katKesim, className, kichik, saqlangan }: {
   server: F2ServerJami; saqlanmagan: boolean; obyektId: number; kompaniyaId?: number | null;
   ustamasiz: number | null; katKesim: KatKesim | null; className?: string; kichik?: boolean;
+  /** Ochilgan qoralamaning bazadagi qator summalari yig'indisi (ustamasiz); summasiz qatorlar alohida sanaladi. */
+  saqlangan?: { jami: number | null; nomalum: number } | null;
 }) {
   const serverdan = server.holat !== 'xato' && server.paket != null;
   return (
@@ -22,6 +24,12 @@ export function F2SaqlanmaganJami({ server, saqlanmagan, obyektId, kompaniyaId, 
         {server.holat === 'hisoblanmoqda' && <span role="status">{t('server hisoblamoqda…')}</span>}
         {server.holat === 'xato' && <span role="status" className="text-warn" title={server.xato ?? undefined}>{t('server hisobi yo‘q — taxminiy')}</span>}
       </div>
+      {saqlanmagan && saqlangan && saqlangan.jami != null && (
+        <div className="max-w-xs text-right text-[11px] text-text-mute" data-testid="f2-saqlangan-jami">
+          {t('Saqlangan aktda (ustamasiz): {s}. Yuqoridagi son — tahrirdagi qatorlardan; «Saqlash» bosilmaguncha akt o‘zgarmaydi.', { s: saqlangan.jami.toLocaleString('ru-RU', { minimumFractionDigits: 2 }) })}
+          {saqlangan.nomalum > 0 ? ' ' + t('{n} qatorda summa yo‘q.', { n: saqlangan.nomalum }) : ''}
+        </div>
+      )}
     </div>
   );
 }
