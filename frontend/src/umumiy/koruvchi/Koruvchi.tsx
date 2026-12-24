@@ -129,7 +129,7 @@ export function KoruvchiPanel({ fayllar, indeks, onIndeks, onYop }: { fayllar: K
     <div className="kv-panel">
       <header className="kv-bosh-qator">
         {onYop && <button type="button" className="kv-tugma" aria-label={t('Yopish')} title={t('Yopish') + ' (Esc)'} onClick={onYop}><X size={18} /></button>}
-        <div className="kv-nom"><b title={nom}>{nom}</b><span className="tabular-nums">{hajmMatni(joriy?.yozuv.bayt.length ?? fayl.bayt)}</span></div>
+        <div className="kv-nom"><b title={nom}>{nom}</b><span className="tabular-nums">{hajmMatni(joriy?.yozuv.bayt.length ?? fayl.bayt)}</span>{fayl.belgi && <span className="kv-belgi">{fayl.belgi}</span>}</div>
         {fayllar.length > 1 && <div className="kv-guruh">
           <button type="button" className="kv-tugma" aria-label={t('Oldingi fayl')} title={t('Oldingi fayl') + ' (Ctrl+←)'} disabled={indeks <= 0} onClick={() => onIndeks(indeks - 1)}><ChevronLeft size={18} /></button>
           <span className="kv-izoh tabular-nums">{indeks + 1} / {fayllar.length}</span>
