@@ -86,8 +86,8 @@ export default function YukTariflari({ kompaniyaId }: { /** null — platforma s
               <div key={q.id} className="flex flex-wrap items-center gap-2 text-[14px]">
                 <label className="flex items-center gap-1"><input className={`${maydon} !w-[76px]`} inputMode="numeric" disabled={!yozish} aria-label={t('Masofa boshlanishi, km')} value={q.km} onChange={(e) => yangila(q.id, { km: e.target.value })} /> {t('km dan')}</label>
                 <label className="flex min-w-[150px] flex-1 items-center gap-1"><MoneyInput className={`${maydon} w-full flex-1`} disabled={!yozish} aria-label={t('1 t·km narxi, so‘m')} placeholder={t('1 t·km narxi')} value={q.stavka} onValueChange={(v) => yangila(q.id, { stavka: v, manba: 'qolda', soni: null })} /> {t('so‘m')}</label>
-                <select className={`${maydon} !w-auto min-w-[190px] flex-1 sm:max-w-[200px]`} disabled={!yozish} aria-label={t('Mashina')} value={q.mashina} onChange={(e) => yangila(q.id, { mashina: e.target.value })}><option value="">{t('Har qanday mashina')}</option>{MASHINA_SINF.map((m) => <option key={m.kod} value={m.kod}>{t(m.nom)}</option>)}</select>
-                {yozish && <button type="button" className="dz-btn dz-btn--doira dz-btn--kichik" aria-label={t('Qatorni olib tashlash')} onClick={() => olib(q.id)}><X /></button>}
+                <div className="flex min-w-[240px] flex-1 items-center gap-2 sm:max-w-[270px]"><select className={maydon} disabled={!yozish} aria-label={t('Mashina')} value={q.mashina} onChange={(e) => yangila(q.id, { mashina: e.target.value })}><option value="">{t('Har qanday mashina')}</option>{MASHINA_SINF.map((m) => <option key={m.kod} value={m.kod}>{t(m.nom)}</option>)}</select>
+                {yozish && <button type="button" className="dz-btn dz-btn--doira dz-btn--kichik" aria-label={t('Qatorni olib tashlash')} onClick={() => olib(q.id)}><X /></button>}</div>
                 {q.manba !== 'qolda' && <span className="dz-izoh basis-full">{q.manba === 'smeta' ? t('Manba: smetalardagi t·km narxi') : t('Manba: tugagan reyslar')}{q.soni != null ? ` · ${t('{n} ta', { n: q.soni })}` : ''}</span>}
               </div>
             ))}
