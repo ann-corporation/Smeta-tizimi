@@ -33,6 +33,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
+import { jurnalAmalmi, jurnalYuk } from '../_shared/jurnal-yuk';
 import { kirishRadBlokXabari, sifatAmalmi, sifatFunksiyaYoqmi, sifatYuk } from '../_shared/sifat-yuk';
 import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
@@ -349,6 +350,11 @@ const AMALLAR = {
   aosr_ijro_sxema_yoz_v1: { rpc: 't2_aosr_ijro_sxema_yoz_v1' },
   aosr_ijro_geodez_yoz_v1: { rpc: 't2_aosr_ijro_geodez_yoz_v1' },
   aosr_ijro_bekor_v1: { rpc: 't2_aosr_ijro_bekor_v1' },
+  /* ISH JURNALLARI (20270222180000): kunlik qism va maxsus jurnallar. Yuk: _shared/jurnal-yuk.ts; RPC a'zolik + fakt.write; idempotent. */
+  aosr_jurnal_kun_yoz_v1: { rpc: 't2_aosr_jurnal_kun_yoz_v1' },
+  aosr_jurnal_import_v1: { rpc: 't2_aosr_jurnal_import_v1' },
+  aosr_jurnal_yozuv_yoz_v1: { rpc: 't2_aosr_jurnal_yozuv_yoz_v1' },
+  aosr_jurnal_yozuv_bekor_v1: { rpc: 't2_aosr_jurnal_yozuv_bekor_v1' },
   /* AOSR <-> smeta ommaviy bog'lash (20270212000800): dry_run (standart) -> tasdiq; akt yo'q ishlar uchun QORALAMA. */
   aosr_bog_ommaviy_v1: { rpc: 't2_aosr_bog_ommaviy_v1' },
   aosr_avto_qoralama_v1: { rpc: 't2_aosr_avto_qoralama_v1' },
@@ -4332,6 +4338,11 @@ export const onRequestPost: PagesFunction<{
       const y = sotuvYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
       if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
       yuk = y;
+    } else if (jurnalAmalmi(amal)) {
+      /* Ish jurnallari: yuk oq ro'yxatdan (_shared/jurnal-yuk.ts); actor sessiyadan. */
+      const y = jurnalYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
+      if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
+      yuk = y;
     } else if (sifatAmalmi(amal)) {
       /* Sifat va geodeziya: yuk oq ro'yxatdan (_shared/sifat-yuk.ts); actor sessiyadan. */
       const y = sifatYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
@@ -4426,6 +4437,9 @@ export const onRequestPost: PagesFunction<{
     /* Qurilish maydoni: migratsiya (20270212014100) hali qo'llanmagan — 501 + FUNKSIYA_YOQ (UI shaklni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^maydon_/.test(amal)) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && jurnalAmalmi(amal)) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' }, { status: 501 });
     }
     /* Sifat va geodeziya: migratsiya (20270212014200) hali qo'llanmagan — FUNKSIYA_YOQ (UI yo'lni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && sifatFunksiyaYoqmi(amal, r.status, matn)) {

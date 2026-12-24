@@ -5,13 +5,13 @@
  */
 export type Manba<T> = { ok: true; qatorlar: T[] } | { ok: false; sabab: string };
 
-export type FaktYozuv = { sana: string; qatorId: number; kod: string | null; nom: string; birlik: string | null; hajm: number };
+export type FaktYozuv = { sana: string; qatorId: number; kod: string | null; nom: string; birlik: string | null; hajm: number; /** Fakt hujjati (maxsus jurnal bog'lanishi). */ aktId?: number };
 export type OdamYozuv = { sana: string; ism: string };
 export type NaryadYozuv = { raqam: string; usta: string; brigada: string | null; dan: string | null; gacha: string | null; yaratildi: string | null };
 export type TexnikaYozuv = { sana: string; nom: string; raqam: string | null; haydovchi: string | null };
-export type MaterialYozuv = { sana: string; nomi: string; birlik: string; hajm: number; yetkazuvchi: string | null };
+export type MaterialYozuv = { sana: string; nomi: string; birlik: string; hajm: number; yetkazuvchi: string | null; /** Ombor kirimi qatori (t2_sklad_harakat). */ id?: number };
 export type AosrYozuv = { sana: string | null; raqam: string | null; nom: string | null; holat: string };
-export type LabYozuv = { sana: string | null; raqam: string; tur: string; natija: string; konstruksiya: string | null };
+export type LabYozuv = { sana: string | null; raqam: string; tur: string; natija: string; konstruksiya: string | null; id?: number; sinovTuri?: string; marka?: string | null };
 export type MurojaatYozuv = { id: number; turi: string; sarlavha: string; holat: string; berildi: string; yopildi: string | null; muddat: string | null };
 export type FotoYozuv = { sana: string; soni: number };
 /** To'xtalish (Qurilish maydoni, 20270212014100). Bekor qilingani kirmaydi. Pul yo'q. */

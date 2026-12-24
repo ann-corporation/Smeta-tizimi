@@ -13,6 +13,8 @@ export type JurnalKirish = {
   obyekt: string | null; manzil: string | null; shartnoma: string | null; raqam: string | null;
   tomonlar: ImzoNomlar & { loyihachi?: string };
   masullar: ReadonlyArray<{ rol: string; nom: string | null; manba: string | null }>;
+  /** Razdel bo'yicha saralangan bo'lsa — titulda ko'rsatiladi. */
+  razdel?: string | null;
 };
 export const sanaRu = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('.') : '');
 const b = (v?: string | null) => (v && v.trim() ? v.trim() : null);
@@ -30,7 +32,7 @@ export function jurnalYoz(k: JurnalKirish): { bytes: Uint8Array; faylNomi: strin
     ostSarlavha: ['(ШНК 3.01.01-22, приложение 1; сформирован из данных системы)'],
     titul: [
       ['№ журнала:', b(k.raqam)], ['Объект:', b(k.obyekt)], ['Адрес объекта:', b(k.manzil)], ['Договор подряда:', b(k.shartnoma)],
-      ['Период журнала:', davr], ['Заказчик:', b(nom.zakazchik)], ['Подрядчик:', b(nom.pudratchi)], ['Технический надзор:', b(nom.texnadzor)], ['Проектная организация:', b(nom.loyihachi)],
+      ...(b(k.razdel) ? [['Раздел:', b(k.razdel)] as const] : []), ['Период журнала:', davr], ['Заказчик:', b(nom.zakazchik)], ['Подрядчик:', b(nom.pudratchi)], ['Технический надзор:', b(nom.texnadzor)], ['Проектная организация:', b(nom.loyihachi)],
     ],
     ustunlar: [u('№ п/п', 6, 'tartib'), u('Роль', 30), u('Организация, должность, Ф.И.О.', 50), u('Источник', 22)],
   });
@@ -59,6 +61,8 @@ export function jurnalYoz(k: JurnalKirish): { bytes: Uint8Array; faylNomi: strin
     mat('Акты скрытых работ', kun.aosr.length ? kun.aosr.map((x) => [x.raqam ? `№ ${x.raqam}` : null, x.nom].filter(Boolean).join(' ')).join('; ') : null);
     mat('Лабораторные испытания', kun.lab.length ? kun.lab.map((x) => `${x.raqam}: ${x.natija}`).join('; ') : null);
     mat('Фотофиксация', kun.fotoSoni ? `${kun.fotoSoni} фото` : null);
+    /* Prorab to'xtalishni qo'lda yozmagan bo'lsa — tizimdagi (Qurilish maydoni) yozuvi chiqadi. */
+    if (!q?.toxtash.trim() && q?.toxtashSoat == null && kun.prostoylar?.length) mat('Простои', kun.prostoylar.map((x) => ` ч.${x.ish ? ` (${x.ish})` : ''}${x.izoh ? ` — ${x.izoh}` : ''}`).join('; '));
     if (q) {
       mat('Погода', [q.obHavo, q.harorat].map(b).filter(Boolean).join(', ') || null);
       mat('Условия производства работ', b(q.sharoit));

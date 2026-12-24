@@ -45,6 +45,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   /* Qurilish maydoni (20270212014100): o'qish fakt.read (usta, brigadir, prorab, PTO); yozish — write-command-policy.ts dagi aniq
      capability (reyestrda yo'q maydon_* amali fail-closed). Bu yerda faqat ASOSIY capability (tasniflash); «a|b» talabi (ikkalasidan biri) writeCommandPermission da —
      middleware va sb-yoz ijaradorlik tekshiruvi shuni ishlatadi. RPC ham shuni tekshiradi. */
+  /* Ish jurnallari (20270222180000): fakt yozuvi bilan bir xil ruxsat (RPC ham shuni tekshiradi). */
+  if (/^aosr_jurnal_/.test(n)) return write ? 'fakt.write' : 'fakt.read';
   if (/^maydon_/.test(n)) return write ? writeCommandPermission(n, body).split('|')[0] : 'fakt.read';
   if (n === 'naryad_yoz_v1') return write && body.naryad_amal === 'bajarildi' ? 'self.work.write|smeta.write' : 'smeta.write';
   if (write) {

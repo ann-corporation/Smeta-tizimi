@@ -6,7 +6,7 @@
  * Kiritish (20270212014100, maydon-yozuv.tsx): Bugun — to'xtalish, master talabnomasi, buyurtmachiga kunlik hisobot; Brigada — obyekt
  * tabeli, brigada tarkibi, naryad imzosi. Server yangilanmagan bo'lsa shakllar o'rniga sabab ko'rinadi, ko'rinishlar avvalgidek.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -21,6 +21,8 @@ import { BugunYozuvlar, BrigadaYozuvlar } from './maydon-yozuv';
 import { GeodezistKorinish } from './sifat-korinish';
 import { TopshirishKorinish } from './TopshirishKorinish';
 
+const IshJurnali = lazy(() => import('../zakazchik/IshJurnali').then((m) => ({ default: m.IshJurnali })));
+
 export const MAYDON_TABLAR = [
   { kod: 'bugun', nom: 'Bugun' },
   { kod: 'brigada', nom: 'Brigada hisoboti' },
@@ -28,6 +30,7 @@ export const MAYDON_TABLAR = [
   { kod: 'kirish', nom: 'Kirish nazorati' },
   { kod: 'ijro', nom: 'Ijro hujjatlari' },
   { kod: 'topshirish', nom: 'Ijro reestri va topshirish' },
+  { kod: 'jurnal', nom: 'Ish jurnallari' },
   { kod: 'geodezist', nom: 'Geodezist' },
   { kod: 'eslatma', nom: 'Remark va predpisaniya' },
   { kod: 'hafta', nom: 'Haftalik xulosa' },
@@ -123,7 +126,8 @@ export default function QurilishMaydoni() {
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}
             {tab === 'topshirish' && <TopshirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} pudratchi={joriy?.nom} />}
-            {tab === 'geodezist' && <GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}
+            {tab === 'jurnal' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><IshJurnali key={obyektId} kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} obyekt={obyektId} /></Suspense>}
+            {tab === 'geodezist' &&<GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}
             {tab === 'eslatma' && <EslatmaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} />}
             {tab === 'hafta' && <HaftaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={hafta.dan} gacha={hafta.gacha} bugun={bugun} />}
           </div>

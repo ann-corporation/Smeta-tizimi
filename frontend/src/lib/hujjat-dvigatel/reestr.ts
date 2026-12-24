@@ -8,6 +8,24 @@
  */
 import type { HujjatKalit, HujjatTuri, TekshiruvQadam } from './turlar';
 
+/** Ish jurnali turlari bir xil tuzilgan: manba — fakt/tabel/ombor/laboratoriya + odam tasdig'i; taqdim yo'q; token kaliti hali yo'q. */
+function ishJurnali(kalit: HujjatKalit, nom: string, nomRu: string, modul: string, funksiya: string): HujjatTuri {
+  return {
+    kalit, nom, nomRu, holat: 'ishlaydi',
+    eksport: { modul, izoh: funksiya + ': titul + raqamlangan jadval + imzolar; manba — t2_aosr_jurnal_ol_v1 va mavjud o‘qishlar' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'yozuvlar', nom: 'Kunlik yozuvlar (fakt, laboratoriya, ombordan taklif)', manba: 'fakt' },
+      { kalit: 'masul', nom: 'Mas’ul shaxs tasdig‘i', manba: 'qolda' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null,
+    tokenYoq: 'Yuklab olish narxi kaliti hali belgilanmagan (egasi qarori) — jurnal ekranda ko‘rinadi, yuklab olish o‘chiq.',
+  };
+}
 /**
  * Eksportdan oldingi tekshiruv qadamlari («Tayyorgarlik» jadvali ustunlari). TARTIB muhim: UI ustunlari shu tartibda.
  * Hech biri hujjatni bloklamaydi — faqat ✓ / ✗ / ⚠ holat (tayyorgarlikHisobla — lib/f2-oylik-paket/shartnoma.ts).
@@ -638,6 +656,15 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: null, tokenYoq: 'Token narxi kaliti (BUYURTMA) hali belgilanmagan — narx egasi qarori; yuklab olish o\'chirilgan, ekranda ko\'rinish ishlaydi',
   },
+  /* ISH JURNALLARI (20270222180000): ma'lumot tizimdan to'ladi; yuklab olish (xlsx/PDF) — token kaliti egasi belgilamaguncha o'chiq.
+     Maxsus jurnallar ustunlari — lib/jurnallar/turlar.ts (shakl: aniqlashtirish kerak). */
+  ish_jurnali: ishJurnali('ish_jurnali', 'Umumiy ish jurnali', 'Общий журнал работ', 'lib/ish-jurnali/hujjat.ts', 'jurnalYoz'),
+  jurnal_beton: ishJurnali('jurnal_beton', 'Beton ishlari jurnali', 'Журнал бетонных работ', 'lib/jurnallar/hujjat.ts', 'maxsusJurnalYoz'),
+  jurnal_beton_parvarish: ishJurnali('jurnal_beton_parvarish', 'Betonni parvarishlash jurnali', 'Журнал ухода за бетоном', 'lib/jurnallar/hujjat.ts', 'maxsusJurnalYoz'),
+  jurnal_payvand: ishJurnali('jurnal_payvand', 'Payvandlash ishlari jurnali', 'Журнал сварочных работ', 'lib/jurnallar/hujjat.ts', 'maxsusJurnalYoz'),
+  jurnal_montaj: ishJurnali('jurnal_montaj', 'Konstruksiyalarni montaj qilish jurnali', 'Журнал монтажа строительных конструкций', 'lib/jurnallar/hujjat.ts', 'maxsusJurnalYoz'),
+  jurnal_qoziq: ishJurnali('jurnal_qoziq', 'Qoziq ishlari jurnali', 'Журнал свайных работ', 'lib/jurnallar/hujjat.ts', 'maxsusJurnalYoz'),
+  jurnal_antikorroziya: ishJurnali('jurnal_antikorroziya', 'Antikorroziya himoyasi jurnali', 'Журнал антикоррозионных работ', 'lib/jurnallar/hujjat.ts', 'maxsusJurnalYoz'),
   /* SIFAT va GEODEZIYA (20270212014200): raqam va sana yozuvdan; shakl — ekranda rasmiy (ruscha) ko'rinish. Yuklab olish (xlsx) — token kaliti
      belgilanmaguncha o'chiq (sababi UI da ko'rinadi). */
   kirish_nazorat_jurnal: {

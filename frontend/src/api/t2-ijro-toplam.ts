@@ -17,6 +17,10 @@ import type { Kamchilik } from '../lib/nuqson/royxat';
 import type { FotoElement } from '../lib/foto-dalil';
 import type { RuxsatQator } from '../lib/ruxsat/ruxsat';
 import type { AosrFayl, F3Qisqa, Manbalar, Olingan } from '../lib/ijro-toplam/toplam';
+import { jurnalKodMatni, jurnalOl } from './t2-jurnallar';
+import { jurnalQisqalari, type JurnalQisqa } from '../lib/jurnallar/reestr';
+import { bugunToshkent } from '../lib/aosr-sana';
+import { kunQosh } from '../lib/quruvchi/umumiy';
 
 const xato = (e: unknown, zaxira: string): { ok: false; sabab: string } => ({ ok: false, sabab: e instanceof Error && e.message ? e.message : zaxira });
 const tut = async <T,>(f: () => Promise<Olingan<T>>, zaxira: string): Promise<Olingan<T>> => {
@@ -38,12 +42,25 @@ export async function aosrFayllarOl(kompaniyaId: number, obyektId: number): Prom
   }, zaxira);
 }
 
-export type ToplamManba = { manbalar: Manbalar; qamrov: Olingan<AosrCoverage[]>; meta: QatorMetaYozuv[] };
+/** Jurnallar: server bir so'rovda 400 kundan uzun davr bermaydi — oxirgi uch oyna (~3 yil). Bittasi o'qilmasa — butun manba «o'qilmadi». */
+async function jurnallarOl(kompaniyaId: number, obyektId: number): Promise<Olingan<JurnalQisqa[]>> {
+  const bugun = bugunToshkent();
+  const r = await Promise.all([0, 1, 2].map((i) => jurnalOl(kompaniyaId, obyektId, kunQosh(bugun, -400 * (i + 1) + 1), kunQosh(bugun, -400 * i))));
+  const kunlar: Array<{ sana: string; tasdiq: boolean }> = [];
+  const yozuvlar: Parameters<typeof jurnalQisqalari>[1][number][] = [];
+  for (const x of r) {
+    if (x.ok === false) return { ok: false, sabab: x.code === 'FUNKSIYA_YOQ' ? jurnalKodMatni(x.code) : 'Ish jurnallari o‘qilmadi' };
+    kunlar.push(...x.kunlar); yozuvlar.push(...x.yozuvlar);
+  }
+  return { ok: true, q: jurnalQisqalari(kunlar, yozuvlar) };
+}
+
+export type ToplamManba ={ manbalar: Manbalar; qamrov: Olingan<AosrCoverage[]>; meta: QatorMetaYozuv[] };
 
 export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promise<ToplamManba> {
   const aosr = await sb(sbAosrV2Ol(kompaniyaId, obyektId), 'AOSR reestri o‘qilmadi');
   const ids = aosr.ok ? aosr.q.filter((a) => a.holat !== 'bekor').map((a) => a.id) : [];
-  const [aosrFayl, aosrBog, lab, sxemaGeodez, nazorat, chizma, remark, f2, f3, foto, ruxsat, qamrov, meta] = await Promise.all([
+  const [aosrFayl, aosrBog, lab, sxemaGeodez, nazorat, chizma, remark, f2, f3, foto, ruxsat, qamrov, meta, jurnal] = await Promise.all([
     aosrFayllarOl(kompaniyaId, obyektId),
     ids.length ? sbAosrBogOl(kompaniyaId, ids).catch(() => new Map<number, number[]>()) : Promise.resolve(new Map<number, number[]>()),
     sb(sbLabProtokollarOl(kompaniyaId, obyektId), 'Laboratoriya protokollari o‘qilmadi'),
@@ -57,13 +74,14 @@ export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promi
     tut(async () => royxat<RuxsatQator>((await ruxsatRoyxat(kompaniyaId, obyektId)).qatorlar, 'Ruxsatnomalar o‘qilmadi'), 'Ruxsatnomalar o‘qilmadi'),
     tut(async () => { const r = await sbAosrCoverageOl(obyektId); return r.ok ? royxat<AosrCoverage>(r.qatorlar, 'Ish qamrovi o‘qilmadi') : { ok: false as const, sabab: r.error || 'Ish qamrovi o‘qilmadi' }; }, 'Ish qamrovi o‘qilmadi'),
     sbQatorMetaOl(obyektId).catch(() => [] as QatorMetaYozuv[]),
+    tut(() => jurnallarOl(kompaniyaId, obyektId), 'Ish jurnallari o‘qilmadi'),
   ]);
   return {
     manbalar: {
       aosr, aosrFayl, aosrBog, lab,
       sxema: sxemaGeodez.ok ? { ok: true, q: sxemaGeodez.q.sxemalar } : sxemaGeodez,
       geodez: sxemaGeodez.ok ? { ok: true, q: sxemaGeodez.q.geodez } : sxemaGeodez,
-      nazorat, chizma, remark, f2, f3, foto, ruxsat,
+      nazorat, chizma, remark, f2, f3, foto, ruxsat, jurnal,
     },
     qamrov, meta,
   };
