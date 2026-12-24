@@ -120,7 +120,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   m29_tasdiq_mjsh_v1: 'warehouse.receive',
   m29_tasdiq_bugalter_v1: 'accounting.approve',
   /* C11 PR-B: RPC (t2_sklad_markaziy_prixod_import_v1/_storno_v1) ham document.write talab qiladi. */
-  sklad_kirim_import_v1: 'document.write',
+  sklad_kirim_import_v1: 'warehouse.write|document.write', // 20270220234000: omborchi o'z kirim daftarini yuklaydi
   sklad_kirim_storno_v1: 'document.write',
   sklad_berdim_v1: 'warehouse.write|document.write', // 2026-11-15: omborchi (warehouse.write) ham yoza oladi; document.write (pto/prorab) saqlanadi. RPC: 20261224110000 (tasdiq kutadi)
   token_sarfla_v1: 'company.read',
