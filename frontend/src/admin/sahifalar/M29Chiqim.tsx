@@ -9,6 +9,7 @@ import { spisaniyaTaklifi, spisaniyaYarat } from '../../api/t2-sklad-mjsh';
 import { m29Bajar, m29Bekor, m29ChiqimTaklifi, m29HujjatOl, m29IziOl, type M29ChiqimQator, type M29Hujjat, type M29IziChiqim } from '../../api/t2-m29';
 import type { M29Material } from '../../lib/m29';
 import { M29KarantinOgoh } from '../quruvchi/sifat-korinish';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 
 /**
  * M-29 bajarish — ombordan chiqim (egasi 2026-10-21, ADR-3). Fakt omborni kamaytirmaydi; davr uchun M-29 bajarilganda
@@ -116,10 +117,18 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
     } finally { setBand(false); }
   };
 
+  const { bog, menyu } = useKontekstMenyu();
   if (hujjat === undefined) return null;
+  const chiqimOchMumkin = !hujjat && !zanjir?.ochiq && !band && taklif.length > 0;
+  const bandlar = (): Band[] => [
+    ...(chiqimOchMumkin ? [{ nom: ochiq ? t('Yopish') : zanjir && !zanjir.yoqilmagan ? t('Spisaniya tuzish') : t('Ombordan chiqim qilish'), belgi: <PackageMinus size={16} />, bos: () => setOchiq((x) => !x) }] : []),
+    ...(hujjat ? [{ nom: iziOchiq ? t('Izni yopish') : t('Material izi'), belgi: <Link2 size={16} />, bos: () => void iziniKor() }] : []),
+    ...(hujjat && !band ? [{ nom: t('M-29 ni bekor qilish'), belgi: <RotateCcw size={16} />, xavfli: true, bos: () => void bekor() }] : []),
+  ];
   return (
     <section className={`fz-card space-y-2 p-3 text-[12px] ${hujjat ? '' : 'border-l-2'}`} style={hujjat ? undefined : { borderLeftColor: 'var(--accent)' }} aria-label={t('Ombordan chiqim (M-29)')}>
-      <div className="flex flex-wrap items-center gap-2">
+      {menyu}
+      <div className="flex flex-wrap items-center gap-2" {...bog(bandlar, { nom: t('Ombordan chiqim (M-29)') })}>
         <PackageMinus size={16} style={{ color: 'var(--accent-text)' }} />
         <span className="font-semibold text-text">{t('Ombordan chiqim (M-29)')}</span>
         {hujjat
@@ -146,7 +155,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
               </thead>
               <tbody>
                 {qatorlar.map((q, i) => (
-                  <tr key={q.nomi + '|' + q.birligi}>
+                  <tr key={q.nomi + '|' + q.birligi} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), q.nomi)], { nom: q.nomi })}>
                     <td>{q.nomi}</td>
                     <td className="fz-c-unit">{q.birligi ?? '—'}</td>
                     <td className="fz-c-num" title={(q.qatorlar?.length ?? 0) > 1 ? t('Bir nechta smeta qatori — taqsim noma’lum qoladi, uydirilmaydi.') : undefined}>
@@ -179,19 +188,24 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
 
 /** Material izi jadvali: chiqim → smeta ishi. Taqsim noma'lum bo'lsa ochiq aytiladi (NULL ≠ 0). */
 function M29IziJadval({ izi }: { izi: M29IziChiqim[] | null | undefined }) {
+  const { bog, menyu } = useKontekstMenyu();
   if (izi === undefined) return <p className="text-text-mute">…</p>;
   if (izi === null) return <p className="text-text-mute">{t('Material izi o‘qilmadi.')}</p>;
   if (!izi.length) return <p className="text-text-mute">{t('Bu hujjat chiqimlari smeta qatorlariga bog‘lanmagan (izi yoqilishidan oldin bajarilgan).')}</p>;
   const qatorlar = izi.flatMap((c) => (c.qatorlar.length ? c.qatorlar : [null]).map((q, j) => ({ c, q, birinchi: j === 0 })));
   return (
     <div className="fz-table-wrap max-h-[50vh]">
+      {menyu}
       <table className="fz-table">
         <thead>
           <tr><th>{t('Material')}</th><th className="fz-c-num">{t('Chiqim')}</th><th>{t('Smeta ishi')}</th><th className="fz-c-num">{t('Shu ishga')}</th></tr>
         </thead>
         <tbody>
           {qatorlar.map(({ c, q, birinchi }) => (
-            <tr key={c.sklad_harakat_id + '|' + (q?.qator_id ?? 0)}>
+            <tr key={c.sklad_harakat_id + '|' + (q?.qator_id ?? 0)} {...bog(() => [
+              nusxaBandi(t('Nomni nusxalash'), c.nomi),
+              ...(q?.ish_kod ? [nusxaBandi(t('Shifrni nusxalash'), q.ish_kod)] : []),
+            ], { nom: c.nomi })}>
               <td>{birinchi ? c.nomi : ''}</td>
               <td className="fz-c-num">{birinchi ? `${fmt(c.miqdor)} ${c.birligi ?? ''}` : ''}</td>
               <td>{q ? [q.ish_kod, q.ish_nom].filter(Boolean).join(' · ') || q.nom || '—' : <span className="text-text-mute">{t('bog‘lanmagan')}</span>}</td>

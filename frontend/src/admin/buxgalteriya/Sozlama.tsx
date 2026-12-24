@@ -7,6 +7,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { buxDavr, buxDavrBlok, buxHisobSaqla, buxHisobTasdiq, buxMoslikSaqla, buxShablonTanla, buxSozlamaOl, buxXato, type BuxHolat, type BuxHisob, type BuxSozlama } from '../../api/t2-bux-hisob';
 import { Izoh, XatoQator } from './umumiy';
 import { DavrTekshir } from './DavrTekshir';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
 
 const TURLAR: Array<[string, () => string]> = [
@@ -55,6 +56,7 @@ export function Sozlama({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, bolim, ver
 function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: number; versiya: number; holat: BuxHolat; onOzgardi: () => void; tasdiqlaydi: boolean; setXato: (x: string | null) => void; soz: BuxSozlama | null }) {
   const [og, setOg] = useState<{ oy: string; royxat: Array<{ kod: string; xabar: string }> } | null>(null);
   const [tanlangan, setTanlangan] = useState(() => oylar()[1]);
+  const { bog, menyu } = useKontekstMenyu();
   const blokYoq = async (blok: boolean) => {
     const r = await buxDavrBlok(kid, blok, yangiOperationId());
     if (!r.ok) { setXato(buxXato(r)); return; }
@@ -69,6 +71,7 @@ function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz 
   };
   return (
     <section className="space-y-2" aria-label={t('Davrni yopish')}>
+      {menyu}
       <h3 className="text-[13px] font-semibold">{t('Davrni yopish (закрытие периода)')}<Izoh matn={t('Yopilgan oyga provodka yozilmaydi (blok yoqilgan bo‘lsa). Yopish uchun «tasdiqlash» ruxsati kerak.')} /></h3>
       {soz && (
         <label className="flex items-center gap-2 text-[12.5px]">
@@ -92,7 +95,12 @@ function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz 
         {oylar().map((oy) => {
           const yopiq = holatOy.get(oy) === 'yopiq';
           return (
-            <li key={oy} className="flex items-center justify-between rounded-md border border-border/60 px-2 py-1 text-[12.5px]">
+            <li key={oy} {...bog(() => [
+              { nom: t('Nima qolganini ko‘rish'), bos: () => setTanlangan(oy) },
+              ...(tasdiqlaydi ? [yopiq
+                ? { nom: t('Qayta ochish'), belgi: <LockOpen size={16} />, tasdiq: t('{oy} oyi qayta ochilsinmi?', { oy: oy.slice(0, 7) }), bos: () => void amal(oy, 'och', false) }
+                : { nom: t('Oyni yopish'), belgi: <Lock size={16} />, tasdiq: t('{oy} oyi yopilsinmi?', { oy: oy.slice(0, 7) }), bos: () => void amal(oy, 'yop', false) }] : []),
+            ], { nom: oy.slice(0, 7) })} className="flex items-center justify-between rounded-md border border-border/60 px-2 py-1 text-[12.5px]">
               <button type="button" className="min-h-[44px] text-left hover:underline" aria-pressed={tanlangan === oy} aria-label={t('{oy}: nima qolganini ko‘rish', { oy: oy.slice(0, 7) })} onClick={() => setTanlangan(oy)}><b className={tanlangan === oy ? '' : 'font-normal'}>{oy.slice(0, 7)}</b> {yopiq ? <span className="text-text-mute">· {t('yopiq')}</span> : <span className="text-ok">· {t('ochiq')}</span>}</button>
               {tasdiqlaydi && (yopiq
                 ? <button type="button" className="fz-btn" onClick={() => void amal(oy, 'och', false)}><LockOpen size={12} /> {t('Qayta ochish')}</button>
@@ -116,6 +124,7 @@ function Qoidalar({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: n
   };
   const [tahrir, setTahrir] = useState<Record<string, { dt: string; kt: string; q: string }>>({});
   const op = useRef<Record<string, string>>({});
+  const { bog, menyu } = useKontekstMenyu();
   const saqla = async (kalit: string): Promise<boolean> => {
     const x = tahrir[kalit]; if (!x) return true;
     const r = await buxMoslikSaqla({ kompaniyaId: kid, kalit, dtKod: x.dt || null, ktKod: x.kt || null, qiymat: x.q === '' ? null : Number(x.q), operationId: op.current[kalit] ?? (op.current[kalit] = yangiOperationId()) });
@@ -131,6 +140,7 @@ function Qoidalar({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: n
   };
   return (
     <section className="space-y-2" aria-label={t('Provodka qoidalari')}>
+      {menyu}
       <h3 className="text-[13px] font-semibold">{t('Provodka qoidalari (правила проводок)')}<Izoh matn={t('Qaysi hujjat qaysi hisoblarga yoziladi. O‘zgartirsangiz, tarix saqlanadi: eski provodkalar storno qilinib, yangi hisoblarga qayta yoziladi. Debet/Kredit bo‘sh qoida — o‘chirilgan (provodka yozilmaydi).')} /></h3>
       {soz && (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
@@ -148,7 +158,7 @@ function Qoidalar({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: n
             const par = m.kalit.startsWith('param.'); const x = tahrir[m.kalit];
             const nom = QOIDA_NOM[m.kalit]?.() ?? m.izoh ?? m.kalit;
             return (
-              <tr key={m.kalit} className="border-t border-border/50">
+              <tr key={m.kalit} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), nom), nusxaBandi(t('Raqamni nusxalash'), m.kalit)], { nom })} className="border-t border-border/50">
                 <td className={td}>{nom}<span className="block text-[10.5px] text-text-mute">{m.kalit}</span></td>
                 {par ? (
                   <td className={td} colSpan={2}>{tasdiqlaydi ? <input aria-label={nom} className={`${kirit} w-24`} inputMode="decimal" value={x?.q ?? String(m.qiymat ?? '')} onChange={(e) => setTahrir((a) => ({ ...a, [m.kalit]: { dt: '', kt: '', q: e.target.value } }))} /> : (m.qiymat ?? '—')}</td>
@@ -184,6 +194,7 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
     if (!r.ok) { setXato(buxXato(r)); return; }
     setXato(null); toast(t('{n} ta hisob tasdiqlandi', { n: r.tasdiqlandi ?? 0 }), 'ok'); onOzgardi();
   };
+  const { bog, menyu } = useKontekstMenyu();
   const tekshirilmagan = holat.hisoblar.filter((h) => h.tekshirilsin).map((h) => h.kod);
   const yoz = async (h: { kod: string; nom_uz: string; nom_ru: string; tur: string; ka: boolean; faol: boolean }) => {
     const r = await buxHisobSaqla({ kompaniyaId: kid, kod: h.kod, nomUz: h.nom_uz, nomRu: h.nom_ru, tur: h.tur, kontragentAnalitika: h.ka, faol: h.faol, operationId: op.current });
@@ -193,6 +204,7 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
   };
   return (
     <section className="space-y-2" aria-label={t('Hisoblar rejasi')}>
+      {menyu}
       <h3 className="text-[13px] font-semibold">{t('Hisoblar rejasi (план счетов)')}<Izoh matn={t('O‘zbekiston NSBU № 21 asosidagi namuna reja. Kodlarni rasmiy reja bilan solishtiring; nomini o‘zgartirish, yangi hisob qo‘shish va keraksizini o‘chirish (faolsizlantirish) mumkin.')} /></h3>
       {tekshirilmagan.length > 0 && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-warn">
@@ -205,7 +217,11 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute"><th className={th}>{t('Kod')}</th><th className={th}>{t('Nomi')}</th><th className={th}>{t('Turi')}</th><th className={th}>{t('Kontragent bo‘yicha')}<Izoh matn={t('Belgilangan hisob kontragentlar kesimida yuritiladi (xaridor, yetkazuvchi).')} /></th><th className={th}>{t('Faol')}</th></tr></thead>
           <tbody>
             {holat.hisoblar.map((h) => (
-              <tr key={h.kod} className={`border-t border-border/50 ${h.faol ? '' : 'text-text-mute'}`}>
+              <tr key={h.kod} {...bog(() => [
+              nusxaBandi(t('Raqamni nusxalash'), h.kod),
+              nusxaBandi(t('Nomni nusxalash'), h.nom_uz),
+              ...(yozadi ? [{ nom: h.faol ? t('Hisobni faolsizlantirish') : t('Hisobni faollashtirish'), xavfli: h.faol, tasdiq: h.faol ? t('{kod} hisobi faolsizlantirilsinmi?', { kod: h.kod }) : t('{kod} hisobi faollashtirilsinmi?', { kod: h.kod }), bos: () => void yoz({ kod: h.kod, nom_uz: h.nom_uz, nom_ru: h.nom_ru, tur: h.tur, ka: h.kontragent_analitika, faol: !h.faol }) }] : []),
+            ], { nom: `${h.kod} · ${h.nom_uz}` })} className={`border-t border-border/50 ${h.faol ? '' : 'text-text-mute'}`}>
                 <td className={`${td} font-medium`}>{h.kod}{h.tekshirilsin && <span className="ml-1 rounded border border-warn/60 px-1 text-[10px] text-warn" title={t('T — tekshirilsin (buxgalter tasdiqlamagan)')}>T</span>}</td><td className={td}>{h.nom_uz}<span className="block text-[10.5px] text-text-mute">{h.nom_ru}</span></td>
                 <td className={td}>{TURLAR.find(([k]) => k === h.tur)?.[1]() ?? h.tur}</td>
                 <td className={td}>{h.kontragent_analitika ? t('Ha') : '—'}</td>

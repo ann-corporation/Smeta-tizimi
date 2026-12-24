@@ -12,6 +12,7 @@ import { ogohQatori } from '../zakazchik/bugun-yordam';
 import { bugun } from '../../lib/sotuv/bitim-korinish';
 import { Maydon, Pul, Sana } from './umumiy';
 import { USUL_NOMI, kirit, sonOl, useSotuvYangila, xatoMatn } from './sotuv-umumiy';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 const TUR_NOMI: Record<SotuvTolov['tur'], () => string> = { tolov: () => t('To‘lov'), bron: () => t('Bron to‘lovi'), qaytarim: () => t('Qaytarim') };
 
@@ -20,8 +21,10 @@ export function Tolovlar({ kid, bitimId, tolovlar, valyuta, tolovRuxsat, shartno
 }) {
   const [qosh, setQosh] = useState(false);
   const [bekor, setBekor] = useState<SotuvTolov | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
   return (
     <div>
+      {menyu}
       <div className="mb-1 flex items-center justify-between">
         <h4 className="text-[12px] font-semibold uppercase tracking-wide text-text-mute">{t('To‘lovlar')}</h4>
         {tolovRuxsat && <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQosh(true)}><Plus size={14} aria-hidden="true" />{t('To‘lov qo‘shish')}</button>}
@@ -32,7 +35,13 @@ export function Tolovlar({ kid, bitimId, tolovlar, valyuta, tolovRuxsat, shartno
             <thead className="sticky top-0 z-10 bg-surface text-left text-text-mute"><tr><th className="px-1">{t('Sana')}</th><th className="px-1">{t('Tur')}</th><th className="px-1">{t('Usul')}</th><th className="px-1">{t('Hujjat')}</th><th className="px-1 text-right">{t('Summa')}</th><th /></tr></thead>
             <tbody>
               {tolovlar.map((p) => (
-                <tr key={p.id} className={`border-t border-border/50 ${p.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
+                <tr key={p.id} {...bog(() => {
+                  const hujjat = p.hujjat ?? (p as unknown as { hujjat_raqam?: string }).hujjat_raqam;
+                  return [
+                    ...(hujjat ? [nusxaBandi(t('Raqamni nusxalash'), hujjat)] : []),
+                    ...(tolovRuxsat && p.holat !== 'bekor' ? [{ nom: t('To‘lovni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => setBekor(p) }] : []),
+                  ];
+                })} className={`border-t border-border/50 ${p.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
                   <td className="px-1"><Sana v={p.sana} /></td><td className="px-1">{TUR_NOMI[p.tur]?.() ?? p.tur}</td><td className="px-1">{USUL_NOMI[p.usul]?.() ?? p.usul}</td>
                   <td className="px-1">{p.hujjat ?? (p as unknown as { hujjat_raqam?: string }).hujjat_raqam ?? '—'}</td>
                   <td className="px-1 text-right"><Pul val={p.tur === 'qaytarim' ? -p.summa : p.summa} valyuta={valyuta} /></td>

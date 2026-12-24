@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Undo2, X } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
@@ -10,6 +10,7 @@ import { MANBA_NOM, manbaYol } from '../../lib/buxgalteriya/hisob';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { M29Banner } from './M29Banner';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { DT_IZOH, KT_IZOH, bugun, ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
 const TUR_NOM: Record<string, () => string> = { avto: () => t('Avtomatik'), qolda: () => t('Qo‘lda'), storno: () => t('Storno') };
@@ -21,6 +22,8 @@ export function Jurnal({ kid, davr, versiya, hisoblar, hisob, onHisob, onOzgardi
   const [d, setD] = useState<BuxJurnal | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [forma, setForma] = useState(false);
+  const navigate = useNavigate();
+  const { bog, menyu } = useKontekstMenyu();
   const kop = d != null && d.qatorlar.length < d.jami;
   const yukla = useCallback(async () => {
     const r = await buxJurnalOl(kid, { dan: davr.dan, gacha: davr.gacha, hisob: hisob || null, limit: 500 });
@@ -38,6 +41,7 @@ export function Jurnal({ kid, davr, versiya, hisoblar, hisob, onHisob, onOzgardi
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      {menyu}
       <M29Banner kid={kid} davr={davr} versiya={versiya} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Provodkalar jurnali (журнал проводок)')}</span>
@@ -59,7 +63,16 @@ export function Jurnal({ kid, davr, versiya, hisoblar, hisob, onHisob, onOzgardi
             {d && d.qatorlar.length === 0 && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{t('Provodka yo‘q.')}</td></tr>}
             {!d && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{t('Yuklanmoqda…')}</td></tr>}
             {(d?.qatorlar ?? []).map((p) => (
-              <tr key={p.id} className="border-t border-border/50">
+              <tr key={p.id} {...bog(() => {
+                const yol = manbaYol(p.manba_tur);
+                const hujjat = p.hujjat ?? p.izoh;
+                return [
+                  ...(yol ? [{ nom: t('Hujjatga o‘tish'), bos: () => navigate(yol) }, ...havolaBandlari(yol)] : []),
+                  ...(hujjat ? [nusxaBandi(t('Raqamni nusxalash'), hujjat)] : []),
+                  ...(p.kontragent ? [nusxaBandi(t('Nomni nusxalash'), p.kontragent)] : []),
+                  ...(yozadi && p.tur === 'qolda' ? [{ nom: t('Storno'), belgi: <Undo2 size={16} />, xavfli: true, tasdiq: t('Teskari yozuv (storno) yoziladi. Davom etasizmi?'), bos: () => void storno(p.id) }] : []),
+                ];
+              }, { nom: `${p.dt} / ${p.kt}` })} className="border-t border-border/50">
                 <td className={td}>{ddmmyyyy(p.sana)}</td><td className={td}>{p.dt}</td><td className={td}>{p.kt}</td>
                 <td className={`${td} text-right`}><Son v={p.summa} /></td>
                 <td className={td}>{p.kontragent ?? '—'}</td>

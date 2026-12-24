@@ -11,6 +11,7 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { isCompleteMoney, reportMoneyValidity } from '../../lib/money-input';
 import { t, tilLocale } from '../../i18n/til';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -160,6 +161,7 @@ function ResursJadval({ resurslar, ustunlar, qator }: { resurslar: F2Resurs[]; u
  */
 export function F2TayyorlashNative() {
   const moneyScope = useRef<HTMLDivElement>(null);
+  const { bog, menyu } = useKontekstMenyu();
   const { joriy, superadmin, foydalanuvchi } = useKompaniya();
   const foydalanuvchiId = foydalanuvchi?.id ?? null;
   /** «Eski F2 ni storno qilish» ruxsati: F2 tarixidagi storno tugmasi bilan bir xil (f2.prepare, yozish yopiq rol emas). */
@@ -1003,6 +1005,35 @@ export function F2TayyorlashNative() {
         : <span className={xira} title={t(c.sabab)} data-testid="f2-chiqarish-yoq"><MinusCircle size={13} /></span>)}
     </span>;
   }
+  /** O'ng tugma menyusi: qatordagi tugmalarning o'zi (shartlari resursAmallari bilan bir xil). */
+  function resursBandlari(r: F2Resurs, ish: F2Ish | null): Band[] {
+    const b: Band[] = [];
+    if (!(aktKorish || r.qoshimcha || r.zamena)) {
+      if (r.chiqarilgan) b.push({ nom: t('Ishdan chiqarishni bekor qilish'), belgi: <RotateCcw size={16} />, bos: () => void chiqarishBekor(r) });
+      else if (ish) {
+        const hol = holatById.get(r.id) as (QatorHolat & { fakt_manbasi?: string | null }) | undefined;
+        const ozFakt = r.tur === 'rs' ? (hol?.fakt_manbasi === 'DIRECT' ? Number(hol.fakt_hajm ?? 0) : 0) : Number(hol?.fakt_hajm ?? 0);
+        const holatlar = { tur: r.tur, kat: r.kat, nom: r.nom, birlik: r.birlik, ishIchida: true, smeta: r.smeta ?? null, ozFakt, belgilangan: bajHajm.get(r.id) ?? 0 };
+        if (zamenaRuxsat(holatlar).mumkin) b.push({ nom: t('Resurs zamenasi'), belgi: <Repeat2 size={16} />, bos: () => zamenaOch(r, ish) });
+        if (chiqarishRuxsat(holatlar).mumkin) b.push({ nom: t('Resursni ishdan chiqarish'), belgi: <MinusCircle size={16} />, xavfli: true, bos: () => setChiqModal({ id: r.id, kod: r.kod, nom: r.nom, birlik: r.birlik, smeta: r.smeta ?? null, ishNom: [ish.kod, ish.nom].filter(Boolean).join(' ') || null }) });
+      }
+    }
+    if (byId.get(r.id)?.qol) b.push({ nom: t('Smeta normasiga qaytarish'), belgi: <RotateCcw size={16} />, tasdiq: t('«{nom}»: qo‘lda kiritilgan norma va narx o‘chib, smetadagisi qaytadi. Davom etasizmi?', { nom: r.nom }), bos: () => setK((o) => qolniQaytar(o, [r.id])) });
+    b.push(nusxaBandi(t('Nomni nusxalash'), r.nom));
+    if (r.kod) b.push(nusxaBandi(t('Shifrni nusxalash'), r.kod));
+    return b;
+  }
+  function ishBandlari(i: F2Ish, ochilgan: boolean): Band[] {
+    const kiritilgan = (k.hajm[i.id] ?? '') !== '';
+    return [
+      { nom: ochilgan ? t('Yopish') : t('Resurslarni ko‘rish'), belgi: ochilgan ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: () => setOchiq((o) => { const n = new Set(o); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n; }) },
+      ...(i.mumkin !== 0 ? [25, 50, 100].map((f): Band => ({ nom: t('F2 hajmi: mumkin qoldiqning {f}%', { f }), tasdiq: kiritilgan ? t('«{nom}»: kiritilgan hajm almashtiriladi. Davom etasizmi?', { nom: i.nom }) : undefined, bos: () => yoz('hajm', i.id, ulushHajm(i.mumkin, f)) })) : []),
+      nusxaBandi(t('Nomni nusxalash'), i.nom),
+      ...(i.kod ? [nusxaBandi(t('Shifrni nusxalash'), shifrKorinish(i.kod))] : []),
+      ...(kiritilgan ? [{ nom: t('Qatorni F2 dan olib tashlash'), xavfli: true, tasdiq: t('«{nom}»: kiritmalar tozalanadi. Davom etasizmi?', { nom: i.nom }), bos: () => setK((o) => f2QatorniOlibTashla(o, i.id)) }] : []),
+    ];
+  }
+
   /** Zamena belgilari: zamena qatori (asl nomi bilan) va asl qatorning shu F2 da zamena yopgan hajmi. */
   function zamenaBelgi(r: F2Resurs) {
     if (r.zamena) { const asl = r.almashtiradi != null ? rowById.get(r.almashtiradi) : undefined;
@@ -1042,7 +1073,7 @@ export function F2TayyorlashNative() {
     const smetaNarxYoq = smetaNarxda && r.zaxiraNarx !== undefined;
     const zaxiraBor = smetaNarxYoq && r.zaxiraNarx != null && !k.narxsiz[r.id];
     return (
-      <tr key={r.id} data-qator={r.id} className={`border-t border-border align-top ${r.chiqarilgan ? 'opacity-60' : ''} ${r.zamena ? 'border-l-2 border-l-[var(--info)]' : ''}`}>
+      <tr key={r.id} data-qator={r.id} {...bog(() => resursBandlari(r, ish), { nom: r.nom })} className={`border-t border-border align-top ${r.chiqarilgan ? 'opacity-60' : ''} ${r.zamena ? 'border-l-2 border-l-[var(--info)]' : ''}`}>
         <td className="py-1.5 pl-9 pr-2">
           <div className="flex items-center gap-1.5">{katBelgi}<span className={`truncate text-text ${r.chiqarilgan ? 'line-through' : ''}`}>{r.nom}</span></div>
           {r.norma != null && r.avto && <div className="pl-1 text-[11px] text-text-mute">{t('norma')} {r.norma}</div>}
@@ -1106,7 +1137,7 @@ export function F2TayyorlashNative() {
     const chegaraNom = i.erkin ? t('smeta qoldig‘i') : t('F2 mumkin');
     const holat = x?.xato ? 'border-danger/60' : x ? (OSH_OGOH.has(x.ogoh) || meter.oshish != null ? 'border-warn/60 bg-warn/5' : 'border-accent/50 bg-accent/5') : 'border-border';
     return (
-      <div key={i.id} data-qator={i.id} className={`rounded-lg border ${holat}`}>
+      <div key={i.id} data-qator={i.id} {...bog(() => ishBandlari(i, ochilgan), { nom: i.nom })} className={`rounded-lg border ${holat}`}>
         <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5">
           <button type="button" aria-label={`${ochilgan ? t('Yopish') : t('Resurslarni ko‘rish')}: ${i.nom}`} aria-expanded={ochilgan} tabIndex={-1} onClick={() => setOchiq((o) => { const n = new Set(o); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n; })} className="mt-0.5 rounded p-0.5 text-text-mute hover:text-text">
             {ochilgan ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
@@ -1235,6 +1266,7 @@ export function F2TayyorlashNative() {
   return <Sahifa sarlavha="F2 tayyorlash" tavsif="Ishni tanlang — resurslar, narx va summa avtomatik; har narx manbasi ko‘rinadi">
     {korinish.oyna}
     <div ref={moneyScope} className="flex min-h-full flex-col gap-3">
+      {menyu}
       {validId && <ZanjirChizigi joriy="f2" obyektId={obyektId} aosr={aosrQamrov} />}
       {yonPanellar && joriy?.id != null && <EslatmaBayroq kompaniyaId={joriy.id} obyektId={obyektId} aktId={aktId} />}
       {yonPanellar && joriy?.id != null && <NuqsonSoni kompaniyaId={joriy.id} obyektId={obyektId} />}

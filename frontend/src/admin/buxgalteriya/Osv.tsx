@@ -11,12 +11,14 @@ import { osvHujjat } from '../../lib/buxgalteriya/eksport';
 import { osvMuvozanat, saldoTomoni } from '../../lib/buxgalteriya/hisob';
 import { yigindi2 } from '../../lib/hisob-yadro';
 import { Izoh, Son, SonBosh, XatoQator } from './umumiy';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { DT_IZOH, KT_IZOH, td, th, type Davr } from './yordamchi';
 
 /** Oborot-saldo vedomost (ОСВ): davr uchun har hisob — boshlang'ich saldo, oborot, oxirgi saldo. Jami Debet = jami Kredit. */
 export function Osv({ kid, davr, versiya, onHisob }: { kid: number; davr: Davr; versiya: number; onHisob: (kod: string) => void }) {
   const [d, setD] = useState<BuxOsv | null>(null);
   const [xato, setXato] = useState<string | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
   const yukla = useCallback(async () => {
     const r = await buxOsvOl(kid, { dan: davr.dan, gacha: davr.gacha });
     if (r.ok) { setD(r.natija); setXato(null); } else setXato(r.error);
@@ -44,6 +46,7 @@ export function Osv({ kid, davr, versiya, onHisob }: { kid: number; davr: Davr; 
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      {menyu}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Oborot-saldo vedomost (оборотно-сальдовая ведомость, ОСВ)')}</span>
         <button type="button" className="fz-btn" disabled={!d || d.qatorlar.length === 0} title={t('Excel (token yechiladi)')} onClick={() => void eksport()}><Download size={13} /> {t('Excel')}</button>
@@ -68,7 +71,11 @@ export function Osv({ kid, davr, versiya, onHisob }: { kid: number; davr: Davr; 
             {(d?.qatorlar ?? []).map((r) => {
               const o = saldoTomoni(r.ochilish); const y = saldoTomoni(r.yopilish);
               return (
-                <tr key={r.kod} className="cursor-pointer border-t border-border/50 hover:bg-surface-2" title={t('Provodkalarni ko‘rish')} onClick={() => onHisob(r.kod)}>
+                <tr key={r.kod} {...bog(() => [
+                  { nom: t('Provodkalarni ko‘rish'), bos: () => onHisob(r.kod) },
+                  nusxaBandi(t('Raqamni nusxalash'), r.kod),
+                  nusxaBandi(t('Nomni nusxalash'), (ru ? r.nom_ru : r.nom_uz) ?? r.kod),
+                ], { nom: `${r.kod} · ${(ru ? r.nom_ru : r.nom_uz) ?? ''}` })} className="cursor-pointer border-t border-border/50 hover:bg-surface-2" title={t('Provodkalarni ko‘rish')} onClick={() => onHisob(r.kod)}>
                   <td className={`${td} font-medium`}>{r.kod}</td><td className={td}>{ru ? r.nom_ru : r.nom_uz}</td>
                   <td className={`${td} text-right`}><SonBosh v={o.dt} /></td><td className={`${td} text-right`}><SonBosh v={o.kt} /></td>
                   <td className={`${td} text-right`}><SonBosh v={r.dt} /></td><td className={`${td} text-right`}><SonBosh v={r.kt} /></td>

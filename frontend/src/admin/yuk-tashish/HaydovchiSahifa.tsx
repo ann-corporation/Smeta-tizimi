@@ -41,6 +41,7 @@ import { BekatTartib } from '../../components/logistika/BekatTartib';
 import { torProfilXabar, useTor } from '../../qobiq/tor/torKontekst';
 import { TOR_HAYDOVCHI } from '../../qobiq/tor/torRol';
 import { HaydovchiMen } from './HaydovchiMen';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
 /** Rozilik berilmagan bo'lsa joy so'ralmaydi (brauzer oynasi ham chiqmaydi). */
@@ -78,6 +79,7 @@ export default function HaydovchiSahifa() {
   const onlayn = !!profil?.onlayn;
   const takliflarim = useTakliflarim(!!profil && !faol, yangila);
   const baho = useBaho(!!profil && (!faol || tab === 'men'));
+  const { bog, menyu } = useKontekstMenyu();
 
   /* Faol reys ochildi (yoki sahifa reys paytida ochildi) — birinchi bo'lib reys ko'rinadi. Keyin tablarni odam o'zi tanlaydi. */
   useEffect(() => { if (faol && tab === 'yuklar') tor?.otish('reys'); }, [faol?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -143,11 +145,12 @@ export default function HaydovchiSahifa() {
     {bor('men') && <MeningBahom k={baho.holat?.mening ?? null} />}
     {tab === 'reys' && yakunlangan.length > 0 && <OtganReyslar reyslar={yakunlangan} />}
     {bor('daromad') && <section aria-label={t('Daromad')} className="dz-karta flex flex-col gap-3">
+      {menyu}
       <DaromadKarta reyslar={yakunlangan} />
       <h2 className="dz-sarlavha">{t('Yetkazilgan reyslar')} ({yakunlangan.length})</h2>
       {yakunlangan.length === 0 && <p className="dz-izoh">{t('Hali yetkazilgan reys yo‘q.')}</p>}
       {yakunlangan.length > 0 && <ul className="dz-royxat">
-        {yakunlangan.map((b) => <li key={b.id} className="dz-qator"><span className="dz-avatar dz-avatar--ok dz-avatar--kichik"><Check aria-hidden="true" className="!h-4 !w-4" /></span><span className="dz-qator__o break-words text-[15px] font-medium">{b.yuk}</span><span className="text-right text-[15px] font-semibold"><FmtN val={b.narx_qqs_siz} /><span className="dz-izoh block font-normal">{t('QQS siz')}</span></span></li>)}
+        {yakunlangan.map((b) => <li key={b.id} {...bog(() => reysNusxaBandlari(b), { nom: b.yuk })} className="dz-qator"><span className="dz-avatar dz-avatar--ok dz-avatar--kichik"><Check aria-hidden="true" className="!h-4 !w-4" /></span><span className="dz-qator__o break-words text-[15px] font-medium">{b.yuk}</span><span className="text-right text-[15px] font-semibold"><FmtN val={b.narx_qqs_siz} /><span className="dz-izoh block font-normal">{t('QQS siz')}</span></span></li>)}
       </ul>}
       <p className="dz-izoh">{t('Daromad hisobi: tomonlar kelishgan narx, QQS siz. To‘lov platformada ushlanmaydi — to‘lov holati tomonlar o‘rtasida.')}</p>
     </section>}
@@ -182,16 +185,24 @@ export default function HaydovchiSahifa() {
   );
 }
 
+/** Reys qatorining o'ng tugma bandlari: faqat ko'rinib turgan ma'lumotdan nusxa. */
+const reysNusxaBandlari = (b: MenikiBron): Band[] => [
+  nusxaBandi(t('Nomni nusxalash'), b.yuk),
+  ...(b.a_nom || b.b_nom ? [nusxaBandi(t('Marshrutni nusxalash'), `${b.a_nom ?? '—'} → ${b.b_nom ?? '—'}`)] : []),
+];
+
 /** Tab bo'sh qolmaydi: nima bo'layotgani va keyingi qadam — bitta tugma. */
 function YolKarta({ matn, tugma, onBos }: { matn: string; tugma: string; onBos: () => void }) {
   return <section className="dz-karta flex flex-col gap-4"><p className="dz-sarlavha">{matn}</p><button type="button" onClick={onBos} className={`${KATTA} dz-btn--asosiy`}>{tugma}</button></section>;
 }
 /** Tugagan reyslar: nima, qayerdan qayerga, qachon. Pul — «Daromad» tabida. */
 function OtganReyslar({ reyslar }: { reyslar: MenikiBron[] }) {
+  const { bog, menyu } = useKontekstMenyu();
   return (
     <section aria-label={t('Yetkazilgan reyslar')} className="dz-karta flex flex-col gap-2">
+      {menyu}
       <h2 className="dz-sarlavha">{t('Yetkazilgan reyslar')} ({reyslar.length})</h2>
-      <ul className="dz-royxat">{reyslar.map((b) => <li key={b.id} className="dz-qator"><span className="dz-avatar dz-avatar--ok dz-avatar--kichik"><Check aria-hidden="true" className="!h-4 !w-4" /></span><span className="dz-qator__o"><b className="block break-words text-[15px] font-semibold">{b.yuk}</b><span className="dz-izoh">{b.a_nom ?? '—'} → {b.b_nom ?? '—'} · {sanaToshkent(b.yetkazildi_vaqt) ?? '—'}</span></span></li>)}</ul>
+      <ul className="dz-royxat">{reyslar.map((b) => <li key={b.id} {...bog(() => reysNusxaBandlari(b), { nom: b.yuk })} className="dz-qator"><span className="dz-avatar dz-avatar--ok dz-avatar--kichik"><Check aria-hidden="true" className="!h-4 !w-4" /></span><span className="dz-qator__o"><b className="block break-words text-[15px] font-semibold">{b.yuk}</b><span className="dz-izoh">{b.a_nom ?? '—'} → {b.b_nom ?? '—'} · {sanaToshkent(b.yetkazildi_vaqt) ?? '—'}</span></span></li>)}</ul>
     </section>
   );
 }
@@ -295,13 +306,19 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   /* Tugma nega bosilmayotgani — bir qatorda, tugma ostida. */
   const yetmaydi = keyingi !== 'yetkazdi' ? null : !foto.yetkazish && !qabulNom.trim() ? t('Foto va qabul qiluvchi ismi kerak') : !foto.yetkazish ? t('Yetkazish fotosi kerak') : !qabulNom.trim() ? t('Qabul qiluvchi ismini yozing') : null;
 
+  const { bog, menyu } = useKontekstMenyu();
+  const reysBandlari = (): Band[] => [
+    ...(ega?.telefon ? [{ nom: t('Qo‘ng‘iroq'), belgi: <Phone size={16} />, bos: () => window.location.assign(`tel:${ega.telefon!.replace(/[^+\d]/g, '')}`) }] : []),
+    ...reysNusxaBandlari(bron),
+  ];
   return (
     <section className="flex flex-col gap-4" aria-label={t('Joriy reys')}>
+      {menyu}
       <div className="flex flex-col gap-1"><p className="dz-izoh">{t('Joriy reys')}: {bron.yuk}</p>
         <h2 className="dz-katta" data-testid="keyingi-manzil">{qadam === 'yetkazdi' ? t('Reys tugadi') : <>{qadam === 'bron' ? t('Yuklashga') : qadam === 'keldi' || qadam === 'yuklandi' ? t('Yuklash') : t('Tushirishga')}: {manzil.nom ?? t('joy noma’lum')}</>}</h2></div>
       <HolatQatori qadam={qadam} vaqtlar={vaqtlar} />
       {qadam !== 'yetkazdi' && qadam !== 'keldi' && <NavigatorTugma katta nuqtalar={[manzil.p, ...(manzil.p ? manzil.yoldagilar : [])]} nom={manzil.nom} />}
-      <div className="dz-karta flex flex-col gap-4">
+      <div {...bog(reysBandlari, { nom: bron.yuk })} className="dz-karta flex flex-col gap-4">
         <div className="flex items-start justify-between gap-4"><div className="min-w-0 flex-1"><YolChizigi a={bron.a_nom} b={bron.b_nom} /></div><p className="m-0 shrink-0 text-right"><NarxKatta kichik qiymat={bron.narx_qqs_siz} /></p></div>
         {ega && (ega.nom || ega.telefon) && <div className="flex items-center gap-3 border-t border-border pt-4" data-testid="reys-egasi"><Avatar nom={ega.nom} /><span className="min-w-0 flex-1"><span className="dz-izoh block">{t('Yuk egasi')}</span><b className="block break-words text-[15px] font-semibold leading-5">{ega.nom ?? '—'}</b></span>{ega.telefon && <a className="dz-btn dz-btn--kichik dz-btn--yumshoq shrink-0" href={`tel:${ega.telefon.replace(/[^+\d]/g, '')}`}><Phone aria-hidden="true" />{t('Qo‘ng‘iroq')}</a>}</div>}
       </div>
@@ -392,15 +409,22 @@ function FirmaPaneli({ reyslar, onYangila }: { reyslar: MenikiBron[]; onYangila:
     toast(t('Haydovchi tayinlandi.'), 'ok'); void onYangila();
   };
   const maydon = 'dz-maydon min-w-[130px] flex-1';
+  const { bog, menyu } = useKontekstMenyu();
+  const firmaBandlari = (b: MenikiBron): Band[] => [
+    ...(!b.haydovchi && !band && tanla[b.id]?.h && b.holat === 'bron' && (b.qadam === 'bron' || b.qadam === 'keldi')
+      ? [{ nom: t('Tayinlash'), tasdiq: t('«{nom}» reysiga haydovchi tayinlansinmi?', { nom: b.yuk }), bos: () => void tayinla(b) }] : []),
+    ...reysNusxaBandlari(b),
+  ];
   return (
     <section className="dz-karta flex flex-col gap-3" aria-label={t('Firma parki')}>
+      {menyu}
       <h2 className="dz-sarlavha">{t('Firma parki')}</h2>
       <div className="text-[13px]">{t('Haydovchilar')}: {haydovchilar.length === 0 ? '—' : haydovchilar.map((h) => h.ism).join(', ')} · {t('Mashinalar')}: {mashinalar.map((m) => m.davlat_raqami).join(', ') || '—'}</div>
       <div className="flex gap-2"><input className={`${maydon} flex-1`} placeholder={t('Haydovchi logini (firma a‘zosi)')} value={login} onChange={(e) => setLogin(e.target.value)} />
         <button type="button" disabled={band || !login.trim()} onClick={() => void qosh()} className="dz-btn shrink-0 !px-4">{t('Qo‘shish')}</button></div>
       {reyslar.length === 0 && <p className="text-[13px] text-text-mute">{t('Firma reyslari hozircha yo‘q.')}</p>}
       {reyslar.map((b) => (
-        <article key={b.id} className="rounded-2xl bg-surface-2 p-3 text-[14px] leading-5">
+        <article key={b.id} {...bog(() => firmaBandlari(b), { nom: b.yuk })} className="rounded-2xl bg-surface-2 p-3 text-[14px] leading-5">
           <div className="flex justify-between gap-2"><b>{b.yuk}</b><span>{b.holat}</span></div>
           <div>{b.a_nom ?? '—'} → {b.b_nom ?? '—'}</div>
           {b.haydovchi ? <div className="text-text-mute">{t('Haydovchi')}: {b.haydovchi} · {b.qadam}</div>

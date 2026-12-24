@@ -17,6 +17,7 @@ import { Maydon, Pul } from './umumiy';
 import { BOSQICH_NOMI, MANBA_NOMI, kirit, useSotuvYangila, xatoMatn } from './sotuv-umumiy';
 import { useBitimlar } from './sorovlar';
 import { BosqichTanla } from './BosqichAmal';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 export function Kanban({ kid, binolar, boshQidiruv, bitimOch }: {
   kid: number; binolar: ReadonlyArray<{ id: number; nom: string }>; boshQidiruv: string; bitimOch: (id: number) => void;
@@ -62,8 +63,14 @@ export function Kanban({ kid, binolar, boshQidiruv, bitimOch }: {
 function BitimKartochka({ kid, b, binolar, bitimOch }: { kid: number; b: BitimQator; binolar: ReadonlyArray<{ id: number; nom: string }>; bitimOch: (id: number) => void }) {
   const aloqa = aloqaHolat(b.keyingi_aloqa);
   const bron = b.bosqich === 'bron' ? bronQoldi(b.bron_tugaydi) : null;
-  return (
-    <article className="rounded-md border border-border bg-surface p-2 text-[12px] shadow-sm">
+  const { bog, menyu } = useKontekstMenyu();
+  return (<>
+    {menyu}
+    <article {...bog(() => [
+      { nom: t('Ochish'), bos: () => bitimOch(b.id) },
+      nusxaBandi(t('Nomni nusxalash'), b.mijoz),
+      nusxaBandi(t('Telefonni nusxalash'), b.telefon),
+    ], { nom: b.mijoz })} className="rounded-md border border-border bg-surface p-2 text-[12px] shadow-sm">
       <button type="button" className="block w-full text-left" onClick={() => bitimOch(b.id)}>
         <span className="block font-semibold text-text">{b.mijoz}</span>
         <span className="block tabular-nums text-text-dim">{telefonKorinish(b.telefon)}</span>
@@ -81,7 +88,7 @@ function BitimKartochka({ kid, b, binolar, bitimOch }: { kid: number; b: BitimQa
           bitim={{ id: b.id, versiya: b.versiya, bosqich: b.bosqich, birlik_id: b.birlik_id, summa: b.summa, mijoz: b.mijoz }} />
       </div>
     </article>
-  );
+  </>);
 }
 
 export function YangiLid({ kid, yop, tayyor }: { kid: number; yop: () => void; tayyor: (id: number) => void }) {
