@@ -7,8 +7,8 @@ import type { Topshiriq } from '../../api/t2-topshiriq';
 
 /** Bazadagi `t2_forma3_qayta_hisobla_v1`, `_dastlabki_v1` va ESF funksiyalari qabul qiladigan rollar (darvoza ruxsatini panel alohida tekshiradi). */
 export const F3_TASDIQ_ROLLARI: readonly string[] = ['boss', 'superadmin', 'rahbar', 'bugalter'];
-/** Forma 3 qoralamasini yarata oladigan rollar (`t2_forma3_yarat_v1`). */
-export const F3_YARATISH_ROLLARI: readonly string[] = F3_TASDIQ_ROLLARI;
+/** Forma 3 qoralamasini yarata oladigan rollar (`t2_forma3_yarat_v1`); PTO — faqat qoralama (20270220170000). */
+export const F3_YARATISH_ROLLARI: readonly string[] = [...F3_TASDIQ_ROLLARI, 'pto'];
 
 const rolBor = (royxat: readonly string[], rol: string | null | undefined, superadmin?: boolean) => !!superadmin || !rol || royxat.includes(rol);
 /** Rol noma'lum bo'lsa — true (server hal qiladi). */

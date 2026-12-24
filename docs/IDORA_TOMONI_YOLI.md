@@ -16,7 +16,7 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | F-2 tasdig'i | ishlaydi | tasdiq `f2.approve` bilan | `write-command-policy.ts:159` |
 | Akt rekviziti | o'qiydi | `financial.write` kerak, PTO da yo'q; ekranda «Rekvizitni buxgalter yozadi» | `write-command-policy.ts:107` |
 | F-2 reestri yozuvi | ishlaydi | F-2 tasdiqlansa qator o'zi yoziladi, PTO kiritmaydi | `pto-oylik-yoli-pglite.mjs` |
-| Forma 3 yaratish | topshiradi | bazada direktor va buxgalter yaratadi; PTO ga ish boshida aytiladi, bitta tugma bilan buxgalterga topshiradi | `pto-oylik-yoli-pglite.mjs` |
+| Forma 3 yaratish | ishlaydi | faqat qoralama (`20270220170000`, egasi tasdig'i kerak); ESF, qayta hisob, holat buxgalter yoki direktorda | `forma3-pto-qoralama-pglite.mjs` |
 | Forma 3 ni topshirish | ishlaydi | mavjud topshiriq; buxgalter «Ishni ochish» bilan o'sha shartnoma va oyga tushadi | `Forma3Topshirish.test.tsx` |
 | AOSR va ijro hujjatlari | ishlaydi | xato javobida kod yo'q (Q-A1) | 11-qadam |
 | Buyurtmachi sahifasi | tuzatildi | 403 beradigan so'rov PTO dan ketmaydi; texnik nazoratni kim olib borayotgani ko'rinadi, tayinlash direktorda | `pto-yoli.test.tsx` |
