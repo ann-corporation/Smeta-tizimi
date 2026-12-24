@@ -95,6 +95,33 @@ begin
   return jsonb_build_object('kontragent_id', v_kid, 'obyekt_id', v_ob);
 end $$;
 
+-- Zachet foizi va uning manbasi (o'qish modellari ekranda ko'rsatadi)
+create or replace function public._t2_bux_zachet_foiz(p_shartnoma_id bigint) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when x.f is null
+    then jsonb_build_object('foiz', 100, 'manba', 'SUKUT_100', 'xabar', 'Shartnomada avans zachyot foizi yozilmagan: 100% (ochiq avansdan oshmaydi).')
+    else jsonb_build_object('foiz', x.f, 'manba', 'SHARTNOMA', 'xabar', 'Shartnomadagi avans zachyot foizi (ochiq avansdan oshmaydi).') end
+  from (select (select (to_jsonb(s) ->> 'avans_zachet_foiz')::numeric from public.t2_shartnoma s where s.id = p_shartnoma_id) as f) x
+$$;
+
+-- Avans hisobi bor shartnomalar: qo'llanadigan foiz, sababi va daftardagi ochiq avans
+create or replace function public._t2_bux_avans_zachet(p_kompaniya_id bigint, p_shartnoma_ids bigint[]) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  with q as (   -- jurnal bir marta o'qiladi (shartnoma boshiga alohida so'rov emas)
+    select p.shartnoma_id,
+           coalesce(sum(p.summa) filter (where p.kt_kod = '6310'), 0) - coalesce(sum(p.summa) filter (where p.dt_kod = '6310'), 0) as olingan,
+           coalesce(sum(p.summa) filter (where p.dt_kod = '4310'), 0) - coalesce(sum(p.summa) filter (where p.kt_kod = '4310'), 0) as berilgan
+      from public.t2_bux_provodka p
+     where p.kompaniya_id = p_kompaniya_id and p.shartnoma_id = any (p_shartnoma_ids) and (p.dt_kod in ('4310', '6310') or p.kt_kod in ('4310', '6310'))
+     group by p.shartnoma_id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('shartnoma_id', s.id, 'shartnoma', s.raqam,
+           'ochiq_olingan_avans', coalesce(q.olingan, 0), 'ochiq_berilgan_avans', coalesce(q.berilgan, 0))
+         || public._t2_bux_zachet_foiz(s.id) order by s.id), '[]'::jsonb)
+    from public.t2_shartnoma s left join q on q.shartnoma_id = s.id
+   where s.kompaniya_id = p_kompaniya_id and s.id = any (p_shartnoma_ids)
+$$;
+
 -- ---------- 4. «Bo'lishi kerak» to'plami: eski hujjat - eski natija; yangi (yoki qayta o'tkaziladigan) hujjat - avans hisobi + analitika; keyin zachet
 do $$ begin
   if to_regprocedure('public._t2_bux_kerak_v3_s4asos(bigint)') is null then
@@ -107,7 +134,7 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 declare
   v_sh text; v_rows jsonb; v_zachet jsonb := '[]'::jsonb; r record;
   v_ak_dt text; v_ak_kt text; v_ac_dt text; v_ac_kt text; v_zk_dt text; v_zk_kt text; v_zc_dt text; v_zc_kt text;
-  v_kalit text := ''; v_ishlatildi numeric := 0; v_avans numeric; v_z numeric; v_chegara numeric; v_foiz numeric;
+  v_kalit text := ''; v_ochiq numeric := 0; v_z numeric; v_chegara numeric; v_foiz numeric; v_bolak jsonb := '[]'::jsonb;
 begin
   v_sh := coalesce((select s.shablon from public.t2_bux_sozlama s where s.kompaniya_id = p_kompaniya_id), 'pudratchi');
   select max(m.dt_kod) filter (where m.kalit = 'tolov.avans_kirim'), max(m.kt_kod) filter (where m.kalit = 'tolov.avans_kirim'),
@@ -133,6 +160,10 @@ begin
                then b.v || jsonb_build_object('dt_kod', v_ac_dt, 'kt_kod', v_ac_kt, 'avans', 'chiqim')
              when b.yangi and t.tur = 'avans' and v_sh <> 'buyurtmachi' and s.asosiy and v_ak_dt is not null
                then b.v || jsonb_build_object('dt_kod', v_ak_dt, 'kt_kod', v_ak_kt, 'avans', 'kirim')
+             when b.yangi and t.tur = 'qaytarim' and (v_sh = 'buyurtmachi' or not s.asosiy) and v_ac_dt is not null
+               then b.v || jsonb_build_object('qaytarim', 'chiqim')
+             when b.yangi and t.tur = 'qaytarim' and v_sh <> 'buyurtmachi' and s.asosiy and v_ak_dt is not null
+               then b.v || jsonb_build_object('qaytarim', 'kirim')
              else b.v end as v
       from b
       left join public.t2_tolov t on b.v ->> 'manba_tur' = 'tolov' and t.id = (b.v ->> 'manba_id')::bigint and t.kompaniya_id = p_kompaniya_id
@@ -148,37 +179,60 @@ begin
            else a.v end order by a.n), '[]'::jsonb)
     into v_rows from a;
 
-  -- ZACHET: shartnoma bo'yicha, hujjat sanasi tartibida: min(hujjat summasi x avans_zachet_foiz (yozilmagan = 100%), shu sanagacha yopilmagan avans).
+  -- ZACHET va AVANS QAYTARIMI: shartnoma bo'yicha sana tartibida (bir kunda: avans, qaytarim, hujjat).
+  -- Qaytarim avval ochiq avansni kamaytiradi (6310 / 4310), ortig'i odatdagi hisobda qoladi.
+  -- Zachet = min(hujjat summasi x avans_zachet_foiz (yozilmagan = 100%), ochiq avans).
   for r in
     with q as (
       select * from jsonb_to_recordset(v_rows) as x(manba_tur text, manba_id bigint, sana date, dt_kod text, kt_kod text, summa numeric,
-             kontragent_id bigint, shartnoma_id bigint, obyekt_id bigint, avans text)
-    ), av as (
-      select q.avans as yon, q.shartnoma_id, q.sana, sum(q.summa) as summa from q where q.avans is not null group by 1, 2, 3
-    ), h as (
-      select 'kirim'::text as yon, q.shartnoma_id, q.sana, q.manba_id, q.kontragent_id, q.obyekt_id, sum(q.summa) as jami
-        from q where q.manba_tur = 'forma3' and q.dt_kod = v_zk_kt group by 1, 2, 3, 4, 5, 6
+             kontragent_id bigint, shartnoma_id bigint, obyekt_id bigint, avans text, qaytarim text)
+    ), ev as (
+      select q.avans as yon, q.shartnoma_id, q.sana, 1 as tartib, q.manba_id, null::bigint as kontragent_id, null::bigint as obyekt_id, sum(q.summa) as jami
+        from q where q.avans is not null group by 1, 2, 3, 5
       union all
-      select 'chiqim', q.shartnoma_id, q.sana, q.manba_id, q.kontragent_id, q.obyekt_id, sum(q.summa)
-        from q where q.manba_tur in ('ombor_kirim', 'qarz_yetkazish', 'qarz_ish') and q.kt_kod = v_zc_dt group by 1, 2, 3, 4, 5, 6
+      select q.qaytarim, q.shartnoma_id, q.sana, 2, q.manba_id, null, null, -sum(q.summa) from q where q.qaytarim is not null group by 1, 2, 3, 5
+      union all
+      select 'kirim', q.shartnoma_id, q.sana, 3, q.manba_id, q.kontragent_id, q.obyekt_id, sum(q.summa)
+        from q where q.manba_tur = 'forma3' and q.dt_kod = v_zk_kt group by 1, 2, 3, 5, 6, 7
+      union all
+      select 'chiqim', q.shartnoma_id, q.sana, 3, q.manba_id, q.kontragent_id, q.obyekt_id, sum(q.summa)
+        from q where q.manba_tur in ('ombor_kirim', 'qarz_yetkazish', 'qarz_ish') and q.kt_kod = v_zc_dt group by 1, 2, 3, 5, 6, 7
     )
-    select h.*, (select coalesce(sum(av.summa), 0) from av where av.yon = h.yon and av.shartnoma_id = h.shartnoma_id and av.sana <= h.sana) as avans_jami
-      from h where exists (select 1 from av where av.yon = h.yon and av.shartnoma_id = h.shartnoma_id)
-     order by h.yon, h.shartnoma_id, h.sana, h.manba_id
+    select ev.* from ev where exists (select 1 from q where q.avans = ev.yon and q.shartnoma_id = ev.shartnoma_id)
+     order by ev.yon, ev.shartnoma_id, ev.sana, ev.tartib, ev.manba_id
   loop
-    if v_kalit <> r.yon || ':' || r.shartnoma_id then v_kalit := r.yon || ':' || r.shartnoma_id; v_ishlatildi := 0; end if;
-    v_avans := r.avans_jami - v_ishlatildi;
-    if r.jami <= 0 or v_avans <= 0 then continue; end if;
-    select (to_jsonb(s) ->> 'avans_zachet_foiz')::numeric into v_foiz from public.t2_shartnoma s where s.id = r.shartnoma_id;
-    v_chegara := case when v_foiz is null then r.jami else public._t2_bux_pul_v1(r.jami, v_foiz, 100) end;
-    v_z := least(v_chegara, v_avans);
-    if v_z <= 0 then continue; end if;
-    v_ishlatildi := v_ishlatildi + v_z;
-    v_zachet := v_zachet || jsonb_build_array(jsonb_build_object(
-      'manba_tur', case when r.yon = 'kirim' then 'zachet_sotuv' else 'zachet_xarid' end, 'manba_id', r.manba_id, 'qism', 'asosiy', 'sana', r.sana,
-      'dt_kod', case when r.yon = 'kirim' then v_zk_dt else v_zc_dt end, 'kt_kod', case when r.yon = 'kirim' then v_zk_kt else v_zc_kt end,
-      'summa', v_z, 'kontragent_id', r.kontragent_id, 'shartnoma_id', r.shartnoma_id, 'obyekt_id', r.obyekt_id));
+    if v_kalit <> r.yon || ':' || r.shartnoma_id then v_kalit := r.yon || ':' || r.shartnoma_id; v_ochiq := 0; end if;
+    if r.tartib = 1 then v_ochiq := v_ochiq + r.jami; continue; end if;
+    if r.jami <= 0 or v_ochiq <= 0 then continue; end if;
+    if r.tartib = 2 then
+      v_z := least(r.jami, v_ochiq);
+      v_bolak := v_bolak || jsonb_build_array(jsonb_build_object('manba_id', r.manba_id, 'yon', r.yon, 'summa', v_z));
+    else
+      v_foiz := (public._t2_bux_zachet_foiz(r.shartnoma_id) ->> 'foiz')::numeric;
+      v_chegara := public._t2_bux_pul_v1(r.jami, v_foiz, 100);
+      v_z := least(v_chegara, v_ochiq);
+      if v_z <= 0 or (r.yon = 'kirim' and v_zk_dt is null) or (r.yon = 'chiqim' and v_zc_dt is null) then continue; end if;
+      v_zachet := v_zachet || jsonb_build_array(jsonb_build_object(
+        'manba_tur', case when r.yon = 'kirim' then 'zachet_sotuv' else 'zachet_xarid' end, 'manba_id', r.manba_id, 'qism', 'asosiy', 'sana', r.sana,
+        'dt_kod', case when r.yon = 'kirim' then v_zk_dt else v_zc_dt end, 'kt_kod', case when r.yon = 'kirim' then v_zk_kt else v_zc_kt end,
+        'summa', v_z, 'kontragent_id', r.kontragent_id, 'shartnoma_id', r.shartnoma_id, 'obyekt_id', r.obyekt_id));
+    end if;
+    v_ochiq := v_ochiq - v_z;
   end loop;
+
+  if v_bolak <> '[]'::jsonb then
+    select coalesce(jsonb_agg(y.v order by e.n, y.k), '[]'::jsonb) into v_rows
+      from jsonb_array_elements(v_rows) with ordinality e(v, n)
+      left join jsonb_to_recordset(v_bolak) as b(manba_id bigint, yon text, summa numeric)
+        on e.v ->> 'manba_tur' = 'tolov' and e.v ->> 'qaytarim' = b.yon and (e.v ->> 'manba_id')::bigint = b.manba_id
+      cross join lateral (
+        select 1 as k, case when b.summa is null then e.v else e.v || jsonb_build_object('summa', (e.v ->> 'summa')::numeric + b.summa) end as v
+         where b.summa is null or (e.v ->> 'summa')::numeric + b.summa <> 0
+        union all
+        select 2, e.v || jsonb_build_object('summa', -b.summa)
+                     || case when b.yon = 'kirim' then jsonb_build_object('kt_kod', v_ak_kt) else jsonb_build_object('dt_kod', v_ac_dt) end
+         where b.summa is not null) y;
+  end if;
   return v_rows || v_zachet;
 end $$;
 
@@ -237,7 +291,9 @@ begin
                                where not exists (select 1 from public.t2_bux_provodka s where s.storno_id = m.id)))
            order by n.rn) filter (where n.rn <= least(greatest(coalesce(p_limit, 200), 1), 1000)), '[]'::jsonb)
     into v_jami, v_res from n;
-  return jsonb_build_object('ok', true, 'dry', true, 'jami', v_jami, 'hujjatlar', v_res);
+  return jsonb_build_object('ok', true, 'dry', true, 'jami', v_jami, 'hujjatlar', v_res,
+    'avans_zachet', public._t2_bux_avans_zachet(p_kompaniya_id, array(select distinct (e ->> 'shartnoma_id')::bigint from jsonb_array_elements(v_res) h, jsonb_array_elements(h -> 'keyin') e
+      where e ->> 'shartnoma_id' is not null and (e ->> 'dt_kod' in ('4310', '6310') or e ->> 'kt_kod' in ('4310', '6310')))));
 end $$;
 
 create or replace function public.t2_bux_qayta_otkazish_v1(p_actor_id bigint, p_kompaniya_id bigint, p_hujjatlar jsonb, p_dry boolean, p_operation_id uuid)
@@ -433,7 +489,7 @@ begin
   if not exists (select 1 from public.t2_bux_provodka p where p.kompaniya_id = p_kompaniya_id and p.kontragent_id = p_kontragent_id and p.sana <= v_gacha
                    and (p.dt_kod = any (v_h) or p.kt_kod = any (v_h))) then
     return jsonb_build_object('ok', true, 'holat', 'tekshirib_bolmadi', 'sabab', 'YOZUV_YOQ', 'kontragent', v_nom, 'dan', v_dan, 'gacha', v_gacha,
-      'ochilish', null, 'aylanma_dt', null, 'aylanma_kt', null, 'yopilish', null, 'hujjatlar', '[]'::jsonb);
+      'ochilish', null, 'aylanma_dt', null, 'aylanma_kt', null, 'yopilish', null, 'hujjatlar', '[]'::jsonb, 'avans_zachet', '[]'::jsonb);
   end if;
   v_och := public._t2_bux_sverka_ochilish(p_kompaniya_id, p_kontragent_id, v_dan);
   select coalesce(jsonb_agg(jsonb_build_object('sana', g.sana, 'manba_tur', g.manba_tur, 'manba_id', g.manba_id,
@@ -448,7 +504,9 @@ begin
        group by p.manba_tur, p.manba_id, case when p.manba_id is null then p.id end) g
    where g.dt <> 0 or g.kt <> 0;
   return jsonb_build_object('ok', true, 'holat', 'hisoblandi', 'kontragent', v_nom, 'kontragent_id', p_kontragent_id, 'dan', v_dan, 'gacha', v_gacha,
-    'ochilish', v_och, 'aylanma_dt', v_dt, 'aylanma_kt', v_kt, 'yopilish', v_och + v_dt - v_kt, 'hujjatlar', v_q);
+    'ochilish', v_och, 'aylanma_dt', v_dt, 'aylanma_kt', v_kt, 'yopilish', v_och + v_dt - v_kt, 'hujjatlar', v_q,
+    'avans_zachet', public._t2_bux_avans_zachet(p_kompaniya_id, array(select distinct p.shartnoma_id from public.t2_bux_provodka p
+      where p.kompaniya_id = p_kompaniya_id and p.kontragent_id = p_kontragent_id and p.shartnoma_id is not null and (p.dt_kod in ('4310', '6310') or p.kt_kod in ('4310', '6310')))));
 end $$;
 
 -- ---------- 8. Balans: 4010 ning kredit qoldig'i passivda, 6710 ning debet qoldig'i aktivda (manfiy son emas)
@@ -534,7 +592,7 @@ begin
       from a group by 1, 2
   )
   select coalesce(jsonb_agg(jsonb_build_object(
-           'shartnoma_id', g.shartnoma_id, 'shartnoma', s.raqam, 'obyekt_id', g.obyekt_id, 'obyekt', o.nom,
+           'shartnoma_id', g.shartnoma_id, 'shartnoma', s.raqam, 'obyekt_id', g.obyekt_id, 'obyekt', o.nom, 'avans_zachet', case when g.shartnoma_id is null then null else public._t2_bux_zachet_foiz(g.shartnoma_id) end,
            'f2_soni', g.f2_soni, 'fakturalangan_soni', g.fakturalangan_soni, 'fakturalanmagan_soni', coalesce(cardinality(g.ochiq), 0),
            'f2_tasdiqlangan', (select p.paket from public._t2_summa_paket_v1(array[g.obyekt_id], 'aktlar', g.hammasi) p limit 1),
            'fakturalanmagan', case when g.ochiq is null then null else (select p.paket from public._t2_summa_paket_v1(array[g.obyekt_id], 'aktlar', g.ochiq) p limit 1) end,
@@ -567,11 +625,32 @@ end $$;
 revoke all on function public.t2_kesh_bux_fakturalanmagan_v1(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.t2_kesh_bux_fakturalanmagan_v1(bigint, bigint) to service_role;
 
+-- ---------- 9a. Bank ko'chirmasidan qabul: buxgalter to'lovni «avans» deb belgilaydi (p_avans). Matn langari topilmasa migratsiya to'xtaydi.
+do $p$
+declare d text;
+begin
+  if to_regprocedure('public.t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid,boolean)') is null then
+    d := pg_get_functiondef('public.t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid)'::regprocedure);
+    if position('p_operation_id uuid)' in d) = 0 or position('v_tur := ''tolov'';' in d) = 0 or position('if v_tid is null then' in d) = 0 then
+      raise exception 'BANK_AVANS: langar topilmadi';
+    end if;
+    d := replace(d, 'p_operation_id uuid)', 'p_operation_id uuid, p_avans boolean DEFAULT false)');
+    d := replace(d, 'v_tur := ''tolov'';', 'v_tur := case when p_avans is true then ''avans'' else ''tolov'' end;');
+    d := replace(d, 'if v_tid is null then',
+      'if v_tid is not null and p_avans is true and (select t.tur from public.t2_tolov t where t.id = v_tid) is distinct from ''avans'' then return jsonb_build_object(''ok'', false, ''code'', ''TOLOV_AVANS_EMAS'', ''tolov_id'', v_tid, ''xabar'', ''Bu to''''lov avval boshqa tur bilan yozilgan: avval to''''lov turini o''''zgartiring.''); end if;'
+      || chr(10) || '    if v_tid is null then');
+    drop function public.t2_bux_bank_qabul_v1(bigint, bigint, bigint, bigint, bigint, uuid);
+    execute d;
+  end if;
+end $p$;
+revoke all on function public.t2_bux_bank_qabul_v1(bigint, bigint, bigint, bigint, bigint, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.t2_bux_bank_qabul_v1(bigint, bigint, bigint, bigint, bigint, uuid, boolean) to service_role;
+
 -- ---------- 10. Ruxsatlar
 revoke all on function public._t2_bux_turlar(), public._t2_bux_hujjat_nomi(bigint, text, bigint), public._t2_bux_manba_analitika(bigint, text, bigint, bigint),
   public._t2_bux_kerak_v4(bigint, boolean, jsonb), public._t2_bux_kerak_v3(bigint), public._t2_bux_qolda_ogoh(bigint, date, text, text, numeric, bigint),
   public._t2_bux_sverka_asos_v1(bigint, bigint, bigint, date, date), public._t2_bux_pnl_tenglik_asos_v1(bigint, bigint, date, date, bigint[]),
-  public._t2_bux_balans_tasnif(bigint, date, jsonb, text[]),
+  public._t2_bux_balans_tasnif(bigint, date, jsonb, text[]), public._t2_bux_zachet_foiz(bigint), public._t2_bux_avans_zachet(bigint, bigint[]),
   public.t2_bux_qayta_otkazish_korish_v1(bigint, bigint, integer), public.t2_bux_qayta_otkazish_v1(bigint, bigint, jsonb, boolean, uuid),
   public.t2_bux_qolda_provodka_v1(bigint, bigint, date, text, text, numeric, bigint, bigint, bigint, text, uuid, boolean),
   public.t2_bux_kassa_yoz_v1(bigint, bigint, text, date, numeric, text, bigint, bigint, bigint, text, uuid, boolean),

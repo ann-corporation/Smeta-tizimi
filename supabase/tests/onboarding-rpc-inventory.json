@@ -3846,5 +3846,23 @@
   "holat": "xavfli",
   "sabab": "xulosada yo'q: versiya",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_qayta_otkazish_v1",
+  "imzo": "t2_bux_qayta_otkazish_v1(bigint,bigint,jsonb,boolean,uuid)",
+  "command": "bux_qayta_otkazish_v1",
+  "natija_kalitlari": [
+   "dry",
+   "hujjat_soni",
+   "ok",
+   "storno",
+   "yangi"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "buxgalteriya jurnali: qayta o'tkazish, arxivlanmaydi",
+  "pglite": "SINALDI_OK"
  }
 ]

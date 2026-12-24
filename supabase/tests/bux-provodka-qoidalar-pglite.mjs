@@ -36,7 +36,7 @@ await db.exec(`
   create table public.t2_shartnoma_qoshimcha_bog(id ${ID}, shartnoma_id bigint, obyekt_id bigint, holat text default 'faol');
   create table public.t2_forma3(id ${ID}, kompaniya_id bigint, obyekt_id bigint, shartnoma_id bigint, manba text default 'sotuv', holat text, sotuv_summa numeric, sotuv_sana date, davr_oxiri date, nds_foiz numeric, raqam text, bajarilgan_f2_summa numeric, esf_holat text);
   create table public.t2_forma3_akt(forma3_id bigint, akt_id bigint, primary key (forma3_id, akt_id));
-  create table public.t2_tolov(id ${ID}, kompaniya_id bigint, obyekt_id bigint, shartnoma_id bigint, akt_id bigint, sub_akt_id bigint, tur text default 'tolov', summa numeric, sana date, holat text default 'faol', hujjat_raqam text, manba text);
+  create table public.t2_tolov(id ${ID}, kompaniya_id bigint, obyekt_id bigint, shartnoma_id bigint, akt_id bigint, sub_akt_id bigint, tur text default 'tolov', summa numeric, sana date, holat text default 'faol', hujjat_raqam text, manba text, izoh text, operation_id uuid, kim text);
   create table public.t2_sub_akt(id ${ID}, kompaniya_id bigint, obyekt_id bigint);
   create table public.t2_qarz_asos(id ${ID}, kompaniya_id bigint, shartnoma_id bigint, tur text, hujjat_raqam text, sana date, nomi text, birlik text, hajm numeric, narx numeric, summa numeric, izoh text,
     sklad_harakat_id bigint, tolov_id bigint, tartib int default 0, holat text default 'faol', versiya int default 1, yaratildi timestamptz default now(), esf_holat text);
@@ -224,4 +224,53 @@ assert.ok((await q(`select 1 from pg_proc where prosrc like '%p.kt_kod in (''401
 const KOR2 = await r1('select public.t2_bux_qayta_otkazish_korish_v1(1,7) r');
 assert.equal(KOR2.hujjatlar.filter((x) => x.eski_qoida).length, 0);
 tek('yakun: eski qoidada qolgan hujjat yo‘q; «tushgan» 6310 ni ham oladi');
+// ── 7. Avans qaytarimi: avval ochiq avans (6310 / 4310) kamayadi, ortig'i odatdagi hisobda ──
+await db.exec(`insert into public.t2_shartnoma(kompaniya_id,raqam,asosiy) values (1,'Q-1',true),(1,'Q-2',false);
+  insert into public.t2_shartnoma_tomon(kompaniya_id,shartnoma_id,kontragent_id,rol,tartib,nom) values (1,3,1,'Buyurtmachi',1,'B'),(1,4,2,'Yetkazuvchi',1,'Y')`);
+const qt = async (id) => (await jurnal()).filter((x) => x.manba_tur === 'tolov' && x.manba_id === id).map((x) => `${x.dt}/${x.kt}:${x.s}`).sort();
+await tolov(3, 100000, '2026-05-01', 'avans');
+const Q1 = await tolov(3, 30000, '2026-05-02', 'qaytarim');
+await SYNC();
+assert.deepEqual(await qt(Q1), ['5110/6310:-30000']);
+const f = await r1(`insert into public.t2_forma3(kompaniya_id,shartnoma_id,holat,sotuv_summa,sotuv_sana,davr_oxiri,nds_foiz,raqam) values (1,3,'tayyor',56000,'2026-05-03','2026-05-03',12,'F3') returning id::int r`);
+const Q2 = await tolov(3, 20000, '2026-05-04', 'qaytarim'); // ochiq avans 70000 - 56000 = 14000
+await SYNC();
+assert.equal(n(await r1(`select sum(summa) r from public.t2_bux_provodka where manba_tur='zachet_sotuv' and manba_id=$1`, [f])), 56000);
+assert.deepEqual(await qt(Q2), ['5110/4010:-6000', '5110/6310:-14000']);
+await tolov(4, 50000, '2026-05-01', 'avans');
+const Q3 = await tolov(4, 60000, '2026-05-02', 'qaytarim');
+await SYNC();
+assert.deepEqual(await qt(Q3), ['4310/5110:-50000', '6010/5110:-10000']);
+for (const [sh, kod] of [[3, '6310'], [4, '4310']]) assert.equal(n(await r1(`select coalesce(sum(case when dt_kod=$2 then summa when kt_kod=$2 then -summa else 0 end),0) r from public.t2_bux_provodka where shartnoma_id=$1`, [sh, kod])), 0);
+assert.equal((await SYNC()).yangi, 0);
+tek('avans qaytarimi 6310 / 4310 ni kamaytiradi, ortig‘i 4010 / 6010 da; idempotent');
+
+// ── 8. Qo'llangan zachet foizi o'qish modelida ──
+await db.exec('update public.t2_shartnoma set avans_zachet_foiz = 30 where id = 3');
+const as2 = await r1(`select public.t2_bux_akt_sverka_v1(1,7,1,'2026-01-01','2026-12-31') r`);
+const z3 = as2.avans_zachet.find((x) => x.shartnoma_id === 3); const z1 = as2.avans_zachet.find((x) => x.shartnoma_id === 1);
+assert.deepEqual([n(z3.foiz), z3.manba, n(z1.foiz), z1.manba], [30, 'SHARTNOMA', 100, 'SUKUT_100']);
+const fk2 = await r1('select public.t2_bux_fakturalanmagan_v1(1,7) r');
+assert.equal(fk2.qatorlar[0].avans_zachet.manba, 'SUKUT_100');
+await db.exec('update public.t2_shartnoma set avans_zachet_foiz = null where id = 3');
+await SYNC();
+tek('zachet foizi va sababi (SHARTNOMA / SUKUT_100) akt sverka va fakturalanmagan javobida');
+
+// ── 9. Bank ko'chirmasi: «avans» belgisi ──
+const bankQator = async (kalit, summa) => r1(`select public.t2_bux_bank_yuklash_v1(7,1,$1,$2) r`, [JSON.stringify([{ kalit, sana: '2026-06-01', summa: String(summa), yonalish: 'kirim' }]), randomUUID()]);
+await bankQator('k1', 70000); await bankQator('k2', 80000);
+const [b1, b2] = (await q(`select id::int from public.t2_bux_bank_qator where kompaniya_id=1 order by id`)).map((x) => x.id);
+const acc = (id, avans, op = randomUUID()) => r1(`select public.t2_bux_bank_qabul_v1(7,1,$1,3,null,$2,$3) r`, [id, op, avans]);
+const r7 = await acc(b1, true); const r8 = await acc(b2, false);
+assert.equal(r7.ok, true, JSON.stringify(r7)); assert.equal(r8.ok, true);
+assert.deepEqual(await qt(n(r7.tolov_id)), ['5110/6310:70000']);
+assert.deepEqual(await qt(n(r8.tolov_id)), ['5110/4010:80000']);
+assert.equal((await q('select tur from public.t2_tolov where id=$1', [n(r7.tolov_id)]))[0].tur, 'avans');
+tek('bank qabuli: p_avans=true -> tur avans, Dt 5110 Kt 6310; belgisiz avvalgidek 4010');
+
+// ── 10. Orqaga qaytarish va qayta qo'llash ──
+await db.exec(await sql(NOM + '.rollback'));
+assert.equal((await q(`select count(*)::int c from pg_proc where proname='t2_bux_bank_qabul_v1' and pronargs=6`))[0].c, 1);
+await db.exec(migr); await db.exec(await sql(NOM + '.acceptance'));
+tek('rollback + qayta qo‘llash + acceptance');
 console.log(`\nbux-provodka-qoidalar: ${ok} OK`);

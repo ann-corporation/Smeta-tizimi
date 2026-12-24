@@ -23,6 +23,24 @@ do $$ begin
     alter function public._t2_bux_hujjat_nomi_s4asos(bigint, text, bigint) rename to _t2_bux_hujjat_nomi;
   end if;
 end $$;
+do $p$
+declare d text; i integer; j integer;
+begin
+  if to_regprocedure('public.t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid,boolean)') is not null then
+    d := pg_get_functiondef('public.t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid,boolean)'::regprocedure);
+    d := regexp_replace(d, ', p_avans boolean DEFAULT false\)', ')');
+    d := replace(d, 'v_tur := case when p_avans is true then ''avans'' else ''tolov'' end;', 'v_tur := ''tolov'';');
+    i := position('if v_tid is not null and p_avans is true' in d); j := position('if v_tid is null then' in d);
+    if i > 0 and j > i then d := left(d, i - 1) || substr(d, j); end if;
+    drop function public.t2_bux_bank_qabul_v1(bigint, bigint, bigint, bigint, bigint, uuid, boolean);
+    execute d;
+    revoke all on function public.t2_bux_bank_qabul_v1(bigint, bigint, bigint, bigint, bigint, uuid) from public, anon, authenticated;
+    grant execute on function public.t2_bux_bank_qabul_v1(bigint, bigint, bigint, bigint, bigint, uuid) to service_role;
+  end if;
+end $p$;
+drop function if exists public.t2_kesh_bux_fakturalanmagan_v1(bigint, bigint);
+drop function if exists public._t2_bux_avans_zachet(bigint, bigint[]);
+drop function if exists public._t2_bux_zachet_foiz(bigint);
 drop function if exists public.t2_bux_qayta_otkazish_korish_v1(bigint, bigint, integer);
 drop function if exists public.t2_bux_qayta_otkazish_v1(bigint, bigint, jsonb, boolean, uuid);
 drop function if exists public.t2_bux_akt_sverka_v1(bigint, bigint, bigint, date, date);

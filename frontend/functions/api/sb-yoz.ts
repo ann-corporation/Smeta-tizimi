@@ -1822,7 +1822,7 @@ export const onRequestPost: PagesFunction<{
         yuk = { ...asos, p_qatorlar: qatorlar };
       } else if (amal === 'bux_bank_qabul_v1') {
         if (idXato(so.qator_id) || so.qator_id == null || idXato(so.shartnoma_id) || idXato(so.oylik_id) || (so.shartnoma_id == null) === (so.oylik_id == null)) return xato400('qator va bitta nishon (shartnoma yoki oylik) talab qilinadi.');
-        yuk = { ...asos, p_qator_id: Number(so.qator_id), p_shartnoma_id: butun(so.shartnoma_id), p_oylik_id: butun(so.oylik_id) };
+        yuk = { ...asos, p_qator_id: Number(so.qator_id), p_shartnoma_id: butun(so.shartnoma_id), p_oylik_id: butun(so.oylik_id), ...(so.avans === true ? { p_avans: true } : {}) };
       } else if (amal === 'bux_tolov_dublikat_inkor_v1') {
         if (idXato(so.tolov_a) || so.tolov_a == null || idXato(so.tolov_b) || so.tolov_b == null || Number(so.tolov_a) === Number(so.tolov_b) || String(matn(so.sabab, 500) ?? '').trim().length < 3) return xato400('ikki xil to‘lov va sabab (kamida 3 belgi) talab qilinadi.');
         yuk = { ...asos, p_tolov_a: Number(so.tolov_a), p_tolov_b: Number(so.tolov_b), p_sabab: matn(so.sabab, 500) };
