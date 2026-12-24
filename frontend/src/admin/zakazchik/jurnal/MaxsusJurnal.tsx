@@ -8,6 +8,7 @@ import { Pencil, Copy, Ban } from 'lucide-react';
 import { t } from '../../../i18n/til';
 import { toast } from '../../../umumiy/ui/Toast';
 import { useKontekstMenyu } from '../../../umumiy/ui/KontekstMenyu';
+import { useRuxsat } from '../../../umumiy/kontekst/useRuxsat';
 import { KorishTugma } from '../../../umumiy/koruvchi/useKoruvchi';
 import { hujjatYuklabOlishUrl } from '../../../api/t2-hujjat-canonical';
 import { jurnalKodMatni, yozuvBekor, yozuvSaqla, type JurnalQator } from '../../../api/t2-jurnallar';
@@ -33,6 +34,7 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
   const [bekor, setBekor] = useState<{ id: number; sabab: string } | null>(null);
   const [band, setBand] = useState(false);
   const { bog, menyu } = useKontekstMenyu();
+  const yozadi = useRuxsat('fakt.write'); // faqat ko'rish roli: yozish boshqaruvlari yashirin (yakuniy to'siq serverda)
   const yopiq = serverXato != null;
 
   const yangi = () => setShakl({ sana: kun > bugun ? bugun : kun, qiymat: {}, boglam: {} });
@@ -59,16 +61,16 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
     setBekor(null); onOzgardi();
   };
   const ishlar = [...new Map(fakt.map((f) => [f.qatorId, `${f.kod ? `${f.kod} ` : ''}${f.nom}`])).entries()];
-  const bandlar = (y: JurnalYozuv) => () => [
+  const bandlar = (y: JurnalYozuv) => () => (!yozadi ? [] : [
     { nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => tahrir(y) },
     { nom: t('Nusxa olish (bugunga)'), belgi: <Copy size={16} />, bos: () => nusxa(y) },
     { nom: t('Bekor qilish'), belgi: <Ban size={16} />, xavfli: true, bos: () => setBekor({ id: y.id, sabab: '' }) },
-  ];
+  ]);
 
   return (
     <section className="mt-3 space-y-3" aria-label={t(tarif.uz)} data-testid={`jurnal-${tur}`}>
       {serverXato && <p className="rounded border border-border bg-surface-2 p-2 text-sm" role="status">{serverXato}</p>}
-      {takliflar.length > 0 && !shakl && (
+      {yozadi && takliflar.length > 0 && !shakl && (
         <div className="rounded border border-dashed border-accent p-2" data-testid="jurnal-takliflar">
           <div className="text-sm font-semibold">{t('Tizim taklif qiladi')}</div>
           <p className="text-xs text-text-dim">{t('Fakt, laboratoriya va ombordan olindi. Tekshirib qo‘shing.')}</p>
@@ -83,7 +85,7 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
         </div>
       )}
 
-      {!shakl && <button type="button" className={`${tugma} min-h-[44px]`} disabled={yopiq} onClick={yangi}>{t('+ Yozuv qo‘shish')}</button>}
+      {yozadi && !shakl && <button type="button" className={`${tugma} min-h-[44px]`} disabled={yopiq} onClick={yangi}>{t('+ Yozuv qo‘shish')}</button>}
 
       {shakl && (
         <form className="space-y-2 rounded border border-border p-3" onSubmit={(e) => { e.preventDefault(); void saqla(shakl); }} aria-label={t('Jurnal yozuvi')}>
@@ -148,7 +150,7 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {y.lab_id != null && labFayl.has(y.lab_id) && <KorishTugma url={hujjatYuklabOlishUrl(labFayl.get(y.lab_id)!)} kalit={`doc:${labFayl.get(y.lab_id)}`} />}
-                <button type="button" className="fz-btn fz-btn--sm fz-btn--icon min-h-[40px] min-w-[40px]" aria-label={t('Tahrirlash')} disabled={yopiq} onClick={() => tahrir(y)}><Pencil size={14} /></button>
+                {yozadi && <button type="button" className="fz-btn fz-btn--sm fz-btn--icon min-h-[40px] min-w-[40px]" aria-label={t('Tahrirlash')} disabled={yopiq} onClick={() => tahrir(y)}><Pencil size={14} /></button>}
               </div>
             </div>
           </li>

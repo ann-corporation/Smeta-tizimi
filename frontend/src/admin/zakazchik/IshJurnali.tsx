@@ -15,6 +15,7 @@ import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/Hu
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { jurnalYigish, kunBoshmi, BOLIM_NOMI, davrYaroqlimi, type JurnalModeli, type ManbaToplam } from '../../lib/ish-jurnali/yigish';
 import { PROSTOY_SABAB_NOMI, type ProstoySabab } from '../../lib/quruvchi/maydon';
 import { bushQoshimcha, type KunQoshimcha } from '../../lib/ish-jurnali/qoshimcha';
@@ -57,6 +58,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
   const [obyektId, setObyektId] = useState<number | null>(null);
   const [globalId] = useGlobalObyektId();
   const bugun = bugunToshkent();
+  const yozadi = useRuxsat('fakt.write');
   const [dan, setDan] = useState(`${bugun.slice(0, 7)}-01`);
   const [gacha, setGacha] = useState(bugun);
   const [kun, setKun] = useState(bugun);
@@ -213,7 +215,8 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
             </ul>
           </section>
 
-          <section className="mt-3 space-y-2" aria-label={t('Siz qo‘shasiz')}>
+          <section aria-label={t('Siz qo‘shasiz')}>
+            <fieldset disabled={!yozadi} className="m-0 mt-3 min-w-0 space-y-2 border-0 p-0">
             <div className="text-sm font-semibold">{t('Siz qo‘shasiz')} <span className="text-xs font-normal text-text-dim" data-testid="sinx-holat">({sinx.holat.server === 'ishlaydi' ? t('serverda saqlanadi') : t('brauzerda saqlanadi')})</span></div>
             {sinx.holat.server === 'yoq' && <p className="text-xs text-text-dim" role="status">{t(sinx.holat.sabab)}</p>}
             {sinx.ogoh && <p className="text-xs text-danger" role="alert">{t(sinx.ogoh)}</p>}
@@ -236,7 +239,8 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
               <label className="text-xs text-text-dim md:col-span-3">{t('To‘xtab qolish sababi')}<input className={kattaInp} value={q.toxtash} onChange={(e) => ozgar({ toxtash: e.target.value })} /></label>
               <label className="text-xs text-text-dim md:col-span-4">{t('Izoh')}<textarea className={`${kattaInp} h-20`} value={q.izoh} onChange={(e) => ozgar({ izoh: e.target.value })} /></label>
             </div>
-            <button type="button" className={kattaTugma} onClick={tasdiqla} disabled={q.tasdiq}>{q.tasdiq ? t('Kun tasdiqlangan') : kunBoshmi(k) ? t('Kunni tasdiqlash (tizimda yozuv yo‘q)') : t('Kunni tasdiqlash')}</button>
+            {yozadi && <button type="button" className={kattaTugma} onClick={tasdiqla} disabled={q.tasdiq}>{q.tasdiq ? t('Kun tasdiqlangan') : kunBoshmi(k) ? t('Kunni tasdiqlash (tizimda yozuv yo‘q)') : t('Kunni tasdiqlash')}</button>}
+            </fieldset>
           </section>
           </>)}
 
