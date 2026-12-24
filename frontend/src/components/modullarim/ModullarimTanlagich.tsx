@@ -88,7 +88,8 @@ export function ModullarimTanlagich({ kompaniyaId, onTayyor, onKeyin }: { kompan
             })}
           </ul>
         )}
-      <div className="flex items-center gap-2 flex-wrap">
+      {/* Oynada (onKeyin) tugmalar pastda yopishib turadi: uzun ro'yxatda ham «Keyinroq» ko'rinadi. */}
+      <div className={`flex items-center gap-2 flex-wrap ${onKeyin ? 'sticky -bottom-4 -mx-4 border-t border-border bg-surface px-4 py-3' : ''}`}>
         <button type="button" className="fz-btn fz-btn--primary" disabled={band || (!ozgargan && !onKeyin)} onClick={() => void saqla(joriy)}>
           {band ? <Loader2 className="animate-spin" size={14} /> : t('Saqlash')}
         </button>

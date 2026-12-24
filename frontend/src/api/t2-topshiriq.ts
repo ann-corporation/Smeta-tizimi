@@ -31,10 +31,11 @@ async function post(body: Record<string, unknown>): Promise<Javob> {
 
 /** bolim: undefined = eski ro'yxat; 'hammasi' = bo'lim ustunlari bilan; 'mening' = mening bo'limlarimga; son = bitta bo'lim. */
 export type BolimFiltr = undefined | 'hammasi' | 'mening' | number;
-export async function topshiriqlarOl(kompaniyaId: number, yonalish: 'menga' | 'mendan', holat?: TopshiriqHolat, bolim?: BolimFiltr): Promise<{ ok: true; qatorlar: Topshiriq[] } | { ok: false; error: string }> {
+export async function topshiriqlarOl(kompaniyaId: number, yonalish: 'menga' | 'mendan', holat?: TopshiriqHolat, bolim?: BolimFiltr, limit?: number): Promise<{ ok: true; qatorlar: Topshiriq[] } | { ok: false; error: string }> {
   try {
     const q = new URLSearchParams({ kompaniya_id: String(kompaniyaId), yonalish, ...(holat ? { holat } : {}) });
     if (bolim === 'hammasi') q.set('bolim', '1'); else if (bolim === 'mening') q.set('mening', '1'); else if (typeof bolim === 'number') q.set('bolim_id', String(bolim));
+    if (limit) q.set('limit', String(limit));
     const r = await fetch('/api/topshiriq?' + q.toString());
     const j = await r.json() as Javob & { qatorlar?: Topshiriq[] };
     return j.ok && Array.isArray(j.qatorlar) ? { ok: true, qatorlar: j.qatorlar } : { ok: false, error: topshiriqXato(j) };

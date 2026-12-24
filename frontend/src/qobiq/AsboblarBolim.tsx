@@ -7,6 +7,8 @@ import { t } from '../i18n/til';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
+import { ishingizBirinchi } from './tomon/asbobProfil';
+import { TomonIshingiz, useTomonTuri } from './tomon/TomonIshingiz';
 
 /** «Asboblar» (Variant A): guruh chiplari + qidiruv + ikonkali kartalar (nom + bir qatorlik tavsif). Asbob sahifasi o'ng oynada (/q/a/…). */
 export function AsboblarBolim() {
@@ -17,12 +19,19 @@ export function AsboblarBolim() {
   const [guruh, setGuruh] = useState('hammasi');
   const [q, setQ] = useState('');
   const guruhRef = useAylanma<HTMLDivElement>(guruh);
-  const katalog = useMemo(() => asbobKatalogi(nk), [nk]);
+  const tomon = useTomonTuri();
+  const profilKodlari = tomon.profil.map((p) => p.kod).join();
+  const [boshqaOchiq, setBoshqaOchiq] = useState(false);
+  const katalog = useMemo(() => ishingizBirinchi(asbobKatalogi(nk), tomon.profil), [nk, profilKodlari]); // eslint-disable-line react-hooks/exhaustive-deps
   const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob').slice(0, 4), [uid, kid]);
   const korinadi = katalog
     .filter((g) => guruh === 'hammasi' || g.kod === guruh)
     .map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => asbobMos(a, q, t)) }))
     .filter((g) => g.asboblar.length > 0);
+  /* Tomon profili bor: boshqa guruhlar yig'iq (qidiruv yoki guruh tanlansa hammasi ko'rinadi). */
+  const yigiq = katalog[0]?.kod === 'sizning' && guruh === 'hammasi' && !q.trim() && !boshqaOchiq;
+  const koriladi = yigiq ? korinadi.slice(0, 1) : korinadi;
+  const boshqaSoni = katalog.slice(1).reduce((n, g) => n + g.asboblar.length, 0);
   const jami = katalog.reduce((n, g) => n + g.asboblar.length, 0);
   const chip = (faol: boolean) => `h-9 flex-none rounded-full border px-3.5 text-[13px] font-medium ${faol ? 'border-transparent bg-accent text-on-accent' : 'border-border bg-surface hover:bg-surface-3'}`;
   return (
@@ -37,6 +46,7 @@ export function AsboblarBolim() {
               className="h-10 w-full rounded-[10px] border border-border bg-surface-2 pl-9 pr-3 text-[15px] outline-none focus:border-accent" />
           </label>
         </div>
+        <TomonIshingiz tur={tomon} nk={nk} />
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (
           <div ref={guruhRef} className="qb-aylanma -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="tablist" aria-label={t('Asbob guruhlari')}>
@@ -53,7 +63,7 @@ export function AsboblarBolim() {
           </section>
         )}
         {katalog.length > 0 && korinadi.length === 0 && <p className="text-[15px] text-text-dim" data-testid="asbob-topilmadi">{t('Hech narsa topilmadi.')}</p>}
-        {korinadi.map((g) => {
+        {koriladi.map((g) => {
           const GIkon = katalogIkoni(g.ikon);
           return (
             <section key={g.kod} className="mb-6" data-testid={`asbob-bolim-${g.kod}`}>
@@ -84,6 +94,11 @@ export function AsboblarBolim() {
             </section>
           );
         })}
+        {katalog[0]?.kod === 'sizning' && guruh === 'hammasi' && !q.trim() && boshqaSoni > 0 && (
+          <button type="button" data-testid="asbob-boshqalar" aria-expanded={boshqaOchiq} onClick={() => setBoshqaOchiq(!boshqaOchiq)} className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-[15px] font-semibold hover:bg-surface-3">
+            {boshqaOchiq ? t('Boshqa asboblarni yig‘ish') : `${t('Boshqa asboblar')} · ${boshqaSoni}`}
+          </button>
+        )}
       </div>
     </div>
   );

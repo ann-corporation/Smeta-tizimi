@@ -55,7 +55,7 @@ export const TARIFLAR: Record<JurnalTuri, JurnalTarifi> = {
       u('aralashma_t', 'Aralashma harorati, °C', 'Температура смеси, °C', 10),
       u('zichlash', 'Zichlash usuli', 'Способ уплотнения', 14),
       u('namuna', 'Nazorat namunalari №', '№ контрольных образцов', 12),
-      u('protokol', 'Laboratoriya protokoli', 'Протокол лаборатории', 14),
+      u('protokol', 'Protokol raqami', 'Протокол лаборатории', 14),
       u('mustahkamlik', 'Sinov natijasi (mustahkamlik)', 'Результат испытаний (прочность)', 14),
       u('yechish_sana', 'Qolip yechilgan sana', 'Дата распалубливания', 11, 'sana'),
       MASUL, IZOH,
