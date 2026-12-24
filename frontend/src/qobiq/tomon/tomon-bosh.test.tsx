@@ -11,7 +11,7 @@ vi.mock('../useKutilmoqda', () => ({ useKutilmoqda: () => ({ data: { jami: 1, oq
 vi.mock('../../components/vizual/RahbarKartalari', () => ({ RahbarKartalari: () => null }));
 vi.mock('../../umumiy/ui/useIyerarxiya', async (asl) => ({ ...(await asl<object>()), useIyerarxiya: () => null }));
 vi.mock('../../api/t2-obyektlar-kesh', async (asl) => ({ ...(await asl<object>()), useT2ObyektlarRoyxati: () => ({ obyektlar: [], xato: '', yuklanmoqda: false }) }));
-vi.mock('../../suhbat/SuhbatlarSahifa', () => ({ default: ({ bosh }: { bosh: { tepa: React.ReactNode; oyna: React.ReactNode } }) => <><div>{bosh.tepa}</div><div>{bosh.oyna}</div></> }));
+vi.mock('../../suhbat/SuhbatlarSahifa', () => ({ default: ({ bosh }: { bosh: { tepa: React.ReactNode; royxatBoshi?: React.ReactNode; oyna: React.ReactNode } }) => <><div>{bosh.tepa}</div><div>{bosh.royxatBoshi}</div><div>{bosh.oyna}</div></> }));
 
 import { BoshBolim } from '../bolimlar';
 import { TarmoqBolim } from '../TarmoqBolim';

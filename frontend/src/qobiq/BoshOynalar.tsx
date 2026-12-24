@@ -115,7 +115,9 @@ export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
 }
 
 /** «Bugun» (Bosh o'ng paneli): 3 Holat kartasi + Sizdan kutilmoqda + Oxirgi ochilganlar + Tez amallar. Hech qaysi blok «Hozircha hech narsa» matni emas — bo'sh holat dizayni. */
-export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }: { oxirgi: Oxirgi[]; qosh: ReactNode; obyektSoni: number | string; oqilmagan: number; onKutilmoqda: () => void }) {
+export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, tezTomon }: { oxirgi: Oxirgi[]; qosh: ReactNode; obyektSoni: number | string; oqilmagan: number; onKutilmoqda: () => void;
+  /** Tomon turiga mos tez amallar (berilsa rol tugmalari o'rniga). */
+  tezTomon?: readonly { kalit: string; nom: string; qobiqYol: string }[] }) {
   const navigate = useNavigate();
   const k = useKompaniya();
   const nk = useNavKontekst();
@@ -124,7 +126,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }:
   const kartalar = (kut.data?.qatorlar ?? []).slice(0, 4);
   const kechikkan = (kut.data?.qatorlar ?? []).filter((c) => c.kechikkan).length;
   /* Har rolning o'z tugmalari (tomonProfil): buxgalterga «Moliya», kadrga «Kadrlar» — hammaga bir xil «Fakt» emas. */
-  const tez = (nk.superadmin ? ['fakt', 'f2-tayyorlash'] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
+  const tez = tezTomon ?? (nk.superadmin ? ['fakt', 'f2-tayyorlash'] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
   const h2 = 'mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim';
   const oxirgilar = oxirgi.slice(0, 5);
   return (

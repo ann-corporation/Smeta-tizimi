@@ -13,7 +13,7 @@ import { boshqaIshJoyi, ulashilganlar, useUlashilgan } from './ulashilgan';
 import { UlashilganRoyxat } from './UlashilganRoyxat';
 import { UlashilganOyna } from './UlashilganOyna';
 import { TopshiriqOyna } from './TopshiriqOyna';
-import { ishingizBirinchi, profillar } from './asbobProfil';
+import { ishingizBirinchi, profillar, tezAmallar } from './asbobProfil';
 import { TomonIshingiz, useTomonTuri } from './TomonIshingiz';
 import { asbobKatalogi } from '../asbobKatalog';
 import { ModullarimBirinchi } from '../../components/modullarim/ModullarimBirinchi';
@@ -139,6 +139,13 @@ describe('tomon asboblari', () => {
     expect(yangi[0].asboblar.slice(0, 2).map((a) => a.kod)).toEqual(['aosr', 'maydon']);
     expect(kodlar(yangi)).toEqual(kodlar(asl));
     expect(ishingizBirinchi(asl, profillar([]))).toEqual(asl);
+  });
+
+  it('tez amallar: pudratchi va turi yo‘q — odatdagidek; nazorat va buyurtmachi — o‘z ishlari', () => {
+    expect(tezAmallar(profillar([]))).toBeNull();
+    expect(tezAmallar(profillar(['bosh_pudratchi']))).toBeNull();
+    expect(tezAmallar(profillar(['texnadzor']))?.map((x) => x.sahifa)).toEqual(['nazorat', 'murojaatlar', 'taqdimlar']);
+    expect(tezAmallar(profillar(['buyurtmachi']))?.map((x) => x.nom)).toEqual(['Aktlar', 'To‘lovlar', 'Chizmalar']);
   });
 
   function Tur() { const tur = useTomonTuri(); return <TomonIshingiz tur={tur} nk={nk as never} />; }

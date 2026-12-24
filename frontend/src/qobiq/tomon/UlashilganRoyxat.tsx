@@ -7,7 +7,7 @@ import { egaYorligi, rolNomi, type Ulashilgan } from './ulashilgan';
 
 const KORINADI = 5;
 
-export function UlashilganRoyxat({ u }: { u: Ulashilgan }) {
+export function UlashilganRoyxat({ u, korinadi = KORINADI }: { u: Ulashilgan; /** O'z obyektlari bor ish joyida kamroq — ular ekrandan chiqib ketmasin. */ korinadi?: number }) {
   const navigate = useNavigate();
   const [hammasi, setHammasi] = useState(false);
   const { royxat } = u;
@@ -18,7 +18,7 @@ export function UlashilganRoyxat({ u }: { u: Ulashilgan }) {
       {u.xato && <p role="status" className="px-2 pb-1 text-[13px] text-text-dim" data-testid="ulashilgan-xato">{t('Ulashilgan obyektlar to‘liq yuklanmadi.')}{' '}
         <button type="button" className="text-[var(--accent-text)] underline" onClick={u.qayta}>{t('Qayta urinish')}</button></p>}
       <ul>
-        {(hammasi ? royxat : royxat.slice(0, KORINADI)).map((o) => (
+        {(hammasi ? royxat : royxat.slice(0, korinadi)).map((o) => (
           <li key={o.obyektId}>
             <button type="button" data-testid={`ulashilgan-${o.obyektId}`} onClick={() => navigate(`/q/bosh?o=${o.obyektId}`)}
               className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-surface-3">
@@ -33,7 +33,7 @@ export function UlashilganRoyxat({ u }: { u: Ulashilgan }) {
           </li>
         ))}
       </ul>
-      {royxat.length > KORINADI && <button type="button" className="w-full px-2 py-2 text-left text-[13px] font-semibold text-[var(--accent-text)]" onClick={() => setHammasi(!hammasi)}>{hammasi ? t('Qisqartirish') : t('Hammasini ko‘rsatish')}</button>}
+      {royxat.length > korinadi && <button type="button" className="w-full px-2 py-2 text-left text-[13px] font-semibold text-[var(--accent-text)]" onClick={() => setHammasi(!hammasi)}>{hammasi ? t('Qisqartirish') : t('Hammasini ko‘rsatish')}</button>}
     </section>
   );
 }

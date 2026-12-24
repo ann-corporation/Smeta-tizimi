@@ -12,6 +12,8 @@ export type TomonProfili = {
   asboblar: readonly string[];
   /** Katalogda kartasi yo'q sahifalar (mavjud sahifa kaliti; ko'rinmaydigan bo'lsa chiqmaydi). */
   havolalar: readonly { sahifa: string; nom: string }[];
+  /** Bosh «Tez amallar» (berilmasa — havolalarning birinchi uchtasi). */
+  tez?: readonly { sahifa: string; nom: string }[];
 };
 
 const HUJJAT = { sahifa: 'taqdimlar', nom: 'Qabul navbati' };
@@ -21,10 +23,12 @@ const CHIZMA = { sahifa: 'chizmalar', nom: 'Chizmalar' };
 export const TOMON_PROFILLARI_KORINISH: readonly TomonProfili[] = [
   { kod: 'buyurtmachi', nom: 'Buyurtmachi', yonalish: 'buyurtmachi', yonalishlar: ['buyurtmachi', 'investor'],
     asboblar: ['disk', 'aylanish', 'foto', 'paket', 'smeta-fakt', 'nakop', 'svod', 'pul', 'rahbar', 'sverka', 'kontragent', 'ai-f2'],
-    havolalar: [{ sahifa: 'zakazchik', nom: 'Buyurtmachi kabineti' }, HUJJAT, CHIZMA, REMARK] },
+    havolalar: [{ sahifa: 'zakazchik', nom: 'Buyurtmachi kabineti' }, HUJJAT, CHIZMA, REMARK],
+    tez: [{ sahifa: 'taqdimlar', nom: 'Aktlar' }, { sahifa: 'zakazchik', nom: 'To‘lovlar' }, CHIZMA] },
   { kod: 'texnadzor', nom: 'Texnik nazorat', yonalish: 'texnadzor', yonalishlar: ['texnadzor', 'mualliflik_nazorati', 'inspeksiya'],
     asboblar: ['aosr', 'maydon', 'foto', 'disk', 'aylanish', 'paket', 'nakop', 'smeta-fakt', 'ai-aosr'],
-    havolalar: [{ sahifa: 'taqdimlar', nom: 'Imzo va qabul navbati' }, { sahifa: 'murojaatlar', nom: 'Predpisaniyalar' }, { sahifa: 'nazorat', nom: 'Tekshiruvlar' }, CHIZMA] },
+    havolalar: [{ sahifa: 'taqdimlar', nom: 'Imzo va qabul navbati' }, { sahifa: 'murojaatlar', nom: 'Predpisaniyalar' }, { sahifa: 'nazorat', nom: 'Tekshiruvlar' }, CHIZMA],
+    tez: [{ sahifa: 'nazorat', nom: 'Tekshiruvlar' }, { sahifa: 'murojaatlar', nom: 'Predpisaniyalar' }, { sahifa: 'taqdimlar', nom: 'Imzo va qabul navbati' }] },
   { kod: 'loyihachi', nom: 'Loyihachi', yonalish: 'loyihachi', yonalishlar: ['loyihachi', 'ekspertiza'],
     asboblar: ['disk', 'aylanish', 'foto', 'aosr', 'maydon', 'versiya', 'smeta-fakt', 'kontragent'], havolalar: [CHIZMA, HUJJAT, REMARK] },
   { kod: 'laboratoriya', nom: 'Laboratoriya', yonalish: 'laboratoriya', yonalishlar: ['laboratoriya'],
@@ -44,6 +48,12 @@ export function profillar(yonalishlar: readonly string[]): TomonProfili[] {
   const n: TomonProfili[] = [];
   for (const y of yonalishlar) { const p = TOMON_PROFILLARI_KORINISH.find((x) => x.yonalishlar.includes(y)); if (p && !n.includes(p)) n.push(p); }
   return n;
+}
+
+/** Bosh «Tez amallar»: pudratchi/subpudratchi yoki turi belgilanmagan — null (odatdagi Fakt/F-2); boshqa tomon — o'z ishlari. */
+export function tezAmallar(ps: readonly TomonProfili[]): readonly { sahifa: string; nom: string }[] | null {
+  if (ps.length === 0 || ps.some((p) => p.kod === 'bosh-pudratchi' || p.kod === 'subpudratchi')) return null;
+  return ps[0].tez ?? ps[0].havolalar.slice(0, 3);
 }
 
 /** Katalogni qayta tartiblaydi: «sizning» guruhi + qolganlari. Kartalar soni o'zgarmaydi. */

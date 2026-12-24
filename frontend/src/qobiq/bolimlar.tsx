@@ -16,6 +16,8 @@ import { AsbobOyna } from './AsbobOyna';
 export { AsboblarBolim } from './AsboblarBolim';
 import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { useUlashilgan } from './tomon/ulashilgan';
+import { useTomonTuri } from './tomon/TomonIshingiz';
+import { tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
 import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
@@ -116,6 +118,7 @@ export function BoshBolim() {
   const { obyektlar, yuklanmoqda: ozYuklanmoqda } = useT2ObyektlarRoyxati(kid);
   const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
   const ulashilgan = useUlashilgan(kid, ozIdlar);
+  const tomonTez = tezAmallar(useTomonTuri().profil);
   const kut = useKutilmoqda(kid);
   const oqilmaganSoni = usePushOqilmagan();
   const [pinlar, setPinlar] = useState<string[]>(() => pinOl(uid, kid));
@@ -153,10 +156,11 @@ export function BoshBolim() {
       <QatorTugma id="bosh-logistika" belgi={Truck} nom={t('Logistika')} onClick={() => navigate('/q/logistika')} />
       <QatorTugma id="bosh-tarmoq" belgi={Handshake} nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />
       {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi={BarChart3} nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
-      <UlashilganRoyxat u={ulashilgan} />
     </div>
   );
-  const qosh = <>{qoshishBandlari(nk).map((x) => <Link key={x.kod} to={x.qobiqYol} data-testid={`tez-${x.kod}`} className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t(x.nom)}</Link>)}</>;
+  /* Pudratchi bo'lmagan tomonga «Fakt / F-2 / Yangi obyekt» o'rniga o'z tez amallari (sahifa ko'rinmasa chiqmaydi). */
+  const tezTomon = tomonTez?.flatMap((x) => { const s = sahifaKalitKorinadi(x.sahifa, nk); return s ? [{ kalit: s.kalit, nom: t(x.nom), qobiqYol: s.qobiqYol }] : []; });
+  const qosh = <>{qoshishBandlari(nk).filter((x) => !tezTomon || x.kod !== 'obyekt').map((x) => <Link key={x.kod} to={x.qobiqYol} data-testid={`tez-${x.kod}`} className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t(x.nom)}</Link>)}</>;
 
   let oyna: ReactNode;
   if (faolObyekt) oyna = <ObyektOyna obyekt={faolObyekt} tab={params.get('tab')} nk={nk} />;
@@ -165,18 +169,20 @@ export function BoshBolim() {
   else if (oynaTuri === 'k') oyna = <KutilmoqdaOyna orqaga={<Orqaga nom={t('Kutilmoqda')} />} />;
   else if (oynaTuri === 'bar' && umumiy) oyna = ulashilgan.royxat.length === 0 ? <PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} /> : (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="max-h-[45%] flex-none overflow-y-auto border-b border-border px-2 pb-1"><UlashilganRoyxat u={ulashilgan} /></div>
+      <div className="max-h-[45%] flex-none md:hidden overflow-y-auto border-b border-border px-2 pb-1"><UlashilganRoyxat u={ulashilgan} /></div>
       <div className="min-h-0 flex-1"><PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} /></div>
     </div>
   );
-  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} obyektSoni={ulashilgan.yuklanmoqda && boshObyektlar.length === 0 ? '—' : boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} />;
+  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={ulashilgan.yuklanmoqda && boshObyektlar.length === 0 ? '—' : boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} />;
 
   /* Ulashilgan obyekt bor (yoki hali yuklanmoqda) — «hali obyekt yo'q» ekrani ko'rsatilmaydi. */
   const ulashilganBor = ulashilgan.yuklanmoqda || !!ulashilgan.royxat.length;
+  /* Ulashilgan obyektlar aylanadigan ro'yxat ICHIDA: qotgan tepada tursa past oynada o'z obyektlariga joy qolmaydi. */
+  const royxatBoshi = <div className="px-2"><UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} /></div>;
   const bosh: SuhbatBoshProps = {
     qidiruv: q, obyektlar: boshObyektlar, pinlar,
     onPin: (kalit) => setPinlar(pinAlmashtir(uid, kid, kalit)),
-    chiplar: QOBIQ_REESTR.boshChiplari, tepa, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: ulashilganBor ? null : <BoshEkran />,
+    chiplar: QOBIQ_REESTR.boshChiplari, tepa, royxatBoshi, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: ulashilganBor ? null : <BoshEkran />,
     onObyekt: (id) => navigate(`/q/bosh?o=${id}`),
     iyerarxiya, joy: `bosh:${kid ?? '-'}`,
     /* Razdel — o'sha bo'limning fakt sahifasi (?bolim=); sahifa ko'rinmaydigan rolda razdel qavati ochilmaydi. */
