@@ -125,6 +125,8 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
       'kompaniya-taklif',
       /* /api/qr-holat - faqat GET, sessiya ixtiyoriy: token (128 bit) bo'yicha holat; summa qaytmaydi, topilmasa bir xil 404, IP bo'yicha 30/daq (qr-holat.test.ts). Egasi tasdig'i 23.12.2026. */
+      /* /api/xarita: sessiya majburiy (yo'q -> 401), kompaniya ma'lumotiga tegmaydi; GET brauzer kalitini (superadminga hisobni ham) beradi, server kaliti chiqmaydi; POST 20/daqiqa va kunlik chegara (google-marshrut.test.ts). */
+      'xarita',
       'qr-holat']);
     const routes=readdirSync(resolve(root,'frontend/functions/api')).filter(n=>n.endsWith('.ts')&&!n.endsWith('.test.ts')&&!n.startsWith('_')).map(n=>n.slice(0,-3));
     expect(routes.filter(n=>!SCOPED_APIS.has(n)&&!exceptions.has(n))).toEqual([]);
