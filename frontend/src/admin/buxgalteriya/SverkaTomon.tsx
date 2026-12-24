@@ -61,7 +61,7 @@ export function SverkaTomon({ kid, davr, versiya }: { kid: number; davr: Davr; v
             <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Bizning saldo')}</span><Son v={d.yopilish_men} qalin /></div>
             <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Ikkinchi tomon saldosi')}</span><Son v={d.yopilish_ular} qalin /></div>
             <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Farq')}</span><Son v={d.farq} qalin /></div>
-            <div className="flex items-end">{d.farqli_soni === 0 ? <span className="flex items-center gap-1 text-ok"><CheckCircle2 size={14} /> {t('Farq yo‘q')}</span> : <span className="text-danger">{t('Farqli qator: {n}', { n: d.farqli_soni })}</span>}</div>
+            <div className="flex items-end">{d.holat === 'tekshirib_bolmadi' ? <span className="flex items-center gap-1 text-warn"><AlertTriangle size={14} /> {t('Tekshirib bo‘lmadi')}</span> : d.farqli_soni === 0 ? <span className="flex items-center gap-1 text-ok"><CheckCircle2 size={14} /> {t('Farq yo‘q')}</span> : <span className="text-danger">{t('Farqli qator: {n}', { n: d.farqli_soni ?? 0 })}</span>}</div>
           </div>
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[820px] text-[12.5px]" aria-label={t('Akt sverki')}>

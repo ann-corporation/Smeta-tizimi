@@ -79,8 +79,9 @@ export type TannarxNatija = {
 };
 export type BuxSverkaQator = { holat: 'mos' | 'sana_farq' | 'summa_farq' | 'faqat_men' | 'faqat_ular'; hujjat: string | null; manba_tur: string | null; manba_id: number | null; a_sana: string | null; a_summa: number | null; b_sana: string | null; b_summa: number | null; farq: number };
 export type BuxSverka = {
-  ok: true; dan: string; gacha: string; qarshi_kompaniya_id: number; qarshi_nom: string | null; ogohlantirish: string[]; ochilish_men: number; ochilish_ular: number;
-  yopilish_men: number; yopilish_ular: number; farq: number; farqli_soni: number; qatorlar: BuxSverkaQator[];
+  ok: true; dan: string; gacha: string; qarshi_kompaniya_id: number; qarshi_nom: string | null; ogohlantirish: string[]; ochilish_men: number | null; ochilish_ular: number | null;
+  yopilish_men: number | null; yopilish_ular: number | null; farq: number | null; farqli_soni: number | null; qatorlar: BuxSverkaQator[];
+  holat?: 'mos' | 'farq' | 'tekshirib_bolmadi';
 };
 export type BuxSverkaTomonlar = { ok: true; tomonlar: Array<{ kompaniya_id: number; nom: string }> };
 export type BankTaklif = { shartnoma_id: number; raqam: string; kontragent: string | null; ball: number; sabab: string[] };

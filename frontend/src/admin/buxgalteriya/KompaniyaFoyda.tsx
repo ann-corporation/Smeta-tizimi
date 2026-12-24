@@ -73,8 +73,8 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
   useEffect(() => { void yukla(); return () => { if (taymer.current) clearTimeout(taymer.current); }; }, [yukla, versiya]);
 
   const p = d?.pnl; const j = p?.jami; const te = d?.tenglik;
-  const f3h = te ? tenglikHolat(te.f3.farq, te.f3.sinxronlanmagan_soni) : null;
-  const f2h = te ? tenglikHolat(te.f2.farq) : null;
+  const f3h = te && te.f3.holat !== 'tekshirib_bolmadi' ? tenglikHolat(te.f3.farq, te.f3.sinxronlanmagan_soni) : null;
+  const f2h = te && te.f2.holat !== 'tekshirib_bolmadi' ? tenglikHolat(te.f2.farq) : null;
 
   return (
     <div className="space-y-3">
@@ -142,7 +142,7 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
         </>
       )}
 
-      {te && f3h && f2h && (
+      {te && (
         <div className="fz-panel space-y-2 text-[12.5px]" aria-label={t('F-3 / F-2 tenglik')}>
           <div className="flex flex-wrap items-center gap-2">
             <b>{t('Tenglik: hujjatlar ↔ daftar (akt-sverka)')}</b>
@@ -152,14 +152,14 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
             <div>
               <span className="mb-1 block text-[11px] uppercase text-text-mute">{t('F-3 sotuv ↔ daftar (9010 + QQS)')}</span>
               <div>{t('Manba')}: <Son v={te.f3.manba} qalin /> · {t('Daftar')}: <Son v={te.f3.daftar} qalin /> · {t('Farq')}: <Son v={te.f3.farq} qalin /></div>
-              <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[11px] ${tenglikHolatSinf(f3h)}`}>{tenglikHolatNom(f3h)}</span>
+              <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[11px] ${f3h ? tenglikHolatSinf(f3h) : 'border-warn/40 text-warn'}`}>{f3h ? tenglikHolatNom(f3h) : t('Tekshirib bo‘lmadi: davrda F-3 yo‘q')}</span>
               <span className="ml-2 text-[11px] text-text-mute">{t('F-3 soni')}: {te.f3.soni}</span>
               <FarqQatorlar q={te.f3.farqli} f2={false} />
             </div>
             <div>
               <span className="mb-1 block text-[11px] uppercase text-text-mute">{t('F-2: F-3 da saqlangan ↔ jonli aktlar')}</span>
               <div>{t('Saqlangan')}: <Son v={te.f2.saqlangan} qalin /> · {t('Jonli')}: <Son v={te.f2.jonli} qalin /> · {t('Farq')}: <Son v={te.f2.farq} qalin /></div>
-              <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[11px] ${tenglikHolatSinf(f2h)}`}>{tenglikHolatNom(f2h)}</span>
+              <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[11px] ${f2h ? tenglikHolatSinf(f2h) : 'border-warn/40 text-warn'}`}>{f2h ? tenglikHolatNom(f2h) : t('Tekshirib bo‘lmadi: davrda F-3 yo‘q')}</span>
               {te.f2.nomalum_soni > 0 && <span className="ml-2 text-[11px] text-warn">{t('{n} ta F-3 da F-2 summasi noma‘lum', { n: te.f2.nomalum_soni })}</span>}
               <FarqQatorlar q={te.f2.farqli} f2 />
             </div>
