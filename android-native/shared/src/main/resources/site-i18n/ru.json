@@ -3102,7 +3102,7 @@
 "Buyurtmachiga hisob va ESF chiqarilmagan":"Заказчику не выставлены счёт и ЭСФ",
 "Buyurtmachiga kunlik hisobot":"Ежедневный отчёт заказчику",
 "Buyurtmachiga qanchasini topshirdim?":"Сколько сдано заказчику?",
-"Buyurtmachiga qaytarilgan pul: {n} ta yozuv (yuqoridagi summaga kirmaydi)":"Возврат денег заказчику: записей — {n} (в сумму выше не входит)",
+"Buyurtmachiga qaytarilgani: {s} ({n} ta yozuv). Shartnoma bo‘yicha to‘langan summadan ayirilgan.":"Возвращено заказчику: {s} (записей — {n}). Из оплаченного по договору вычтено.",
 "Buyurtmada obyekt ko‘rsatilmagan: skladga kirim yozib bo‘lmadi.":"В заказе не указан объект: приход на склад не записан.",
 "Buyurtmada yetkazish narxi bor.":"В заказе есть цена доставки.",
 "Buyurtmada yetkazish narxi ham bor. Bu reys alohida to‘lanadi (transport ikki marta hisoblanmaydi).":"В заказе уже есть цена доставки. Этот рейс оплачивается отдельно (транспорт не считается дважды).",

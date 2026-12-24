@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { BuxDashboard, Tolov } from '../../api/t2-buxgalteriya';
 import type { T2Faktura } from '../../api/supabase';
 import { tolovYuki } from '../tolov-forma';
-import { tolovTiyin } from '../nakopitelniy-svod';
+import { sverkaHisobla, tolovTiyin } from '../nakopitelniy-svod';
+import { tolanganJami, tolovIshorali } from './tolov-ishora';
 import { loyihaBoyicha, oxirgiOylar, tolovKorinishi } from './tolov-korinish';
 import { aidanShakl, bosFaktura, fakturaKorinishi, fakturaTekshir, fakturaYuki, sanaOqi } from './faktura-korinish';
 
@@ -12,11 +13,11 @@ const faktura = (o: Partial<T2Faktura>): T2Faktura => ({ id: 1, kompaniya_id: 7,
 
 describe('To‘lovlar: bitta xulosa', () => {
   it('oylar yil chegarasidan to‘g‘ri o‘tadi', () => expect(oxirgiOylar('2027-02', 4)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']));
-  it('shu oy kelgan pul; qaytarim qaysi ishorada yozilgan bo‘lsa ham unga qo‘shilmaydi va ayirilmaydi', () => {
+  it('shu oy kelgan pul; qaytarim qaysi ishorada yozilgan bo‘lsa ham alohida aytiladi', () => {
     const k = tolovKorinishi([tolov({}), tolov({ id: 2, summa: 50, tur: 'avans' }), tolov({ id: 3, summa: -30, tur: 'qaytarim' }), tolov({ id: 4, summa: 30, tur: 'qaytarim' })], '2026-12-24', som);
     expect(k.bosh).toContain("150 so'm");
     expect(k.qaytgan).toHaveLength(2);
-    expect(k.izoh).toContain('2');
+    expect(k.izoh).toContain("60 so'm (2 ta");
     expect(k.oylar.oylar.at(-1)).toEqual({ oy: '2026-12', qiymat: 150 });
   });
   it('shu oy kelmagan bo‘lsa oxirgi sana; umuman yo‘q bo‘lsa shunday deyiladi', () => {
@@ -57,12 +58,26 @@ describe('Fakturalar', () => {
   });
 });
 
-/**
- * MA'LUM XATO (tuzatilmagan, egasi qarori kerak — docs/IDORA_TOMONI_YOLI.md): forma qaytarimni MANFIY yozadi, sverka esa (va bazadagi
- * t2_bux_dashboard, 20261212700000: «− sum(summa) FILTER (tur = 'qaytarim')») uni yana ayiradi: 100 to'lov, 30 qaytarim = 130 bo'lib chiqadi.
- * Xato tuzatilganda bu test qizaradi: o'shanda `.fails` olib tashlansin.
- */
-it.fails('qaytarilgan pul to‘langan summani kamaytiradi: 100 − 30 = 70', () => {
+describe('qaytarilgan pul to‘langan summadan bir marta ayiriladi (forma manfiy, 1C sverka musbat yozadi)', () => {
   const yuk = (tur: Tolov['tur'], summa: string) => tolovYuki({ shartnomaId: 5, tur, summa, sana: '2026-12-10', izoh: '' })!;
-  expect(tolovTiyin(yuk('tolov', '100')) + tolovTiyin(yuk('qaytarim', '30'))).toBe(7000);
+  it('100 − 30 = 70, qaysi ishorada saqlangan bo‘lsa ham', () => {
+    expect(tolovTiyin(yuk('tolov', '100')) + tolovTiyin(yuk('qaytarim', '30'))).toBe(7000);
+    for (const q of [-30, 30]) expect(tolanganJami([{ tur: 'tolov', summa: 100 }, { tur: 'qaytarim', summa: q }])).toBe(70);
+  });
+  it('faqat qaytarim: minus 30, qo‘shilib ketmaydi', () => {
+    for (const q of [-30, 30]) expect(tolanganJami([{ tur: 'qaytarim', summa: q }])).toBe(-30);
+  });
+  it('bir nechta qaytarim, ishoralari aralash: har biri bir marta', () => {
+    expect(tolanganJami([{ tur: 'avans', summa: 100 }, { tur: 'qaytarim', summa: -30 }, { tur: 'qaytarim', summa: 20 }, { tur: 'tolov', summa: 10.1 }])).toBe(60.1);
+  });
+  it('qaytarim to‘langandan ko‘p: manfiy qoladi, 0 ga kesilmaydi', () => {
+    expect(tolanganJami([{ tur: 'tolov', summa: 100 }, { tur: 'qaytarim', summa: -130 }])).toBe(-30);
+  });
+  it('noma’lum summa 0 emas: jami ham noma’lum; yozuv yo‘q bo‘lsa ham', () => {
+    expect(tolovIshorali({ tur: 'qaytarim', summa: null })).toBeNull();
+    expect(tolanganJami([{ tur: 'tolov', summa: 100 }, { tur: 'qaytarim', summa: null }])).toBeNull();
+    expect(tolanganJami([])).toBeNull();
+    expect(Object.is(tolovIshorali({ tur: 'qaytarim', summa: 0 }), 0)).toBe(true);
+  });
+  it('oddiy to‘lovning o‘z ishorasi o‘zgarmaydi (eski manfiy tuzatish yozuvi)', () => expect(tolovIshorali({ tur: 'tolov', summa: -5 })).toBe(-5));
 });

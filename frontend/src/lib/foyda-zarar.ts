@@ -6,6 +6,7 @@
  * NULL ≠ 0: xarajat kiritilmagan joyda foyda `null` (soxta plyus yo'q), sababi `toliqlik` da.
  */
 import { ayirma2, yigindi2 } from './hisob-yadro/yaxlit';
+import { tolanganJami, tolovIshorali } from './moliya/tolov-ishora';
 import { foiz, type SummaPaket } from './summa-paket';
 import { t } from '../i18n/til';
 
@@ -55,8 +56,6 @@ const kesimdan = (p: SummaPaket): Record<FzKat, number> => ({
 
 type Yigim = { objs: FzObyekt[]; xar: FzQator[]; tol: FzQator[] };
 
-function tolovIshorali(q: FzQator): number { return q.tur === 'qaytarim' ? -Math.abs(q.summa) : q.summa; }
-
 function hisobla(id: string, daraja: FzDaraja, nom: string, y: Yigim, bola: FzNode[]): FzNode {
   const f2lar = y.objs.map((o) => o.f2).filter((p): p is SummaPaket => p != null);
   const bajarilgan = f2lar.length
@@ -71,7 +70,7 @@ function hisobla(id: string, daraja: FzDaraja, nom: string, y: Yigim, bola: FzNo
     if (k) xarajatKat[k] = yigindi2([xarajatKat[k], q.summa]); else toifasiz = yigindi2([toifasiz, q.summa]);
   }
   const xarajat = y.xar.length ? yigindi2(y.xar.map((q) => q.summa)) : null;
-  const tushgan = y.tol.length ? yigindi2(y.tol.map(tolovIshorali)) : null;
+  const tushgan = tolanganJami(y.tol);
   const foyda = ayirma2(bajarilgan?.ustamali, xarajat);
   const foydaFoiz = foyda != null && bajarilgan && bajarilgan.ustamali !== 0 ? foiz(foyda, bajarilgan.ustamali) : null;
 

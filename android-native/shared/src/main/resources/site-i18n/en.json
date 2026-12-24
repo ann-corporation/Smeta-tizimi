@@ -3102,7 +3102,7 @@
 "Buyurtmachiga hisob va ESF chiqarilmagan":"No invoice or e-invoice sent to the customer",
 "Buyurtmachiga kunlik hisobot":"Daily report to the client",
 "Buyurtmachiga qanchasini topshirdim?":"How much is submitted to the client?",
-"Buyurtmachiga qaytarilgan pul: {n} ta yozuv (yuqoridagi summaga kirmaydi)":"Money returned to the customer: {n} entries (not included in the amount above)",
+"Buyurtmachiga qaytarilgani: {s} ({n} ta yozuv). Shartnoma bo‘yicha to‘langan summadan ayirilgan.":"Returned to the customer: {s} ({n} entries). Already deducted from the amount paid under the contract.",
 "Buyurtmada obyekt ko‘rsatilmagan: skladga kirim yozib bo‘lmadi.":"The order has no site: stock receipt could not be recorded.",
 "Buyurtmada yetkazish narxi bor.":"The order has a delivery price.",
 "Buyurtmada yetkazish narxi ham bor. Bu reys alohida to‘lanadi (transport ikki marta hisoblanmaydi).":"The order already has a delivery price. This trip is paid separately (transport is not counted twice).",

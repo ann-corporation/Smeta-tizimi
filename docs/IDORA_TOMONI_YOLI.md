@@ -24,6 +24,7 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 
 | Qadam | Holat | Qayerda qoqiladi | Dalil |
 |---|---|---|---|
+| Kirganda o'z ishi | tuzatildi | «Obyektlar» ochilardi, endi «Moliya» (egasi tasdiqladi) | `boshSahifa.test.ts` |
 | Obyekt va loyiha nomini ko'rish | tuzatildi | 36 sahifaning hammasida 403 edi: pulni qayerga yozishni bilmasdi | `idora-ruxsat.test.ts` |
 | Shartnoma kiritish | tuzatildi | darvoza `document.write` so'rardi, baza esa buxgalterga ruxsat bergan | `write-command-policy.ts` |
 | To'lov kiritish va qarz | tuzatildi | o'qish xatosi «to'lov kiritilmagan» deb ko'rinardi; baza id si chiqardi; o'lik «Excel» tugmasi; bekor qilish yo'q edi | `TolovFaktura.test.tsx` |
@@ -33,7 +34,7 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | Yangi yetkazib beruvchi kartasi | yo'q | `kontragent_saqla` `document.write` so'raydi | `write-command-policy.ts:281` |
 | Forma 3 va ESF | tuzatildi | darvozada to'xtardi, baza ruxsat bergan | `idora-ruxsat.test.ts` |
 | Ish haqi | ishlaydi | tabeldan tayyor keladi | `Hr.tsx` |
-| Akt sverka | chala | qaytarilgan pul teskari hisoblanadi (1-qaror) | `korinish.test.ts` |
+| Akt sverka, qarzdorlik, To'lovlar | tuzatildi | qaytarilgan pul qo'shilib ketardi: 100 − 30 = 130; endi 70 | `korinish.test.ts`, `supabase/tests/qaytarim-ishora-pglite.mjs` |
 | 1C ga eksport | chala | sahifa ochiladi; 1C ga haqiqiy yuklash sinalmadi | `Eksport.test.tsx` |
 
 ## Kadrlar xodimi
@@ -70,22 +71,31 @@ Tartib: odam ishini umuman tugata olmaydigani birinchi.
 4. Omborga qabul uzilsa, qayta bosish kirimni ikkilantirardi. **Tuzatildi.**
 5. Suhbat ishlamasa Bosh sahifa butunlay yo'qolardi. **Tuzatildi.**
 6. To'lovlarda xato «kiritilmagan» bo'lib ko'rinardi, xato to'lovni bekor qilib bo'lmasdi. **Tuzatildi.**
-7. Qaytarilgan pul qarzni kamaytiradi (teskari). Qaror kerak.
+7. Qaytarilgan pul to'langan summaga qo'shilib ketardi. **Tuzatildi** (saytda darhol, bazada `20270220160000` qo'llangach).
 8. Kadrlar xodimi birorta buyruq yoki shartnomani yuklab ololmaydi. Qaror kerak.
 9. Rahbar roli hech narsani tasdiqlay olmaydi. Qaror kerak.
 10. PTO Forma 3 yarata olmaydi va buyurtmachi sahifasiga kira olmaydi. Qaror kerak.
 
 Keyingi navbat: buxgalterga Bosh sahifadagi «Yangi obyekt» tugmasini yashirish (unda obyekt ochish huquqi yo'q), buxgalterga yetkazib beruvchi kartasini ochish, fakturani obyektga bog'lash (jadvalda ustun yo'q, shuning uchun loyiha bo'yicha guruhlab bo'lmaydi), `/admin/narxlar` va `/admin/narx-manbalari` ning `control.global.read` rad javobi, direktor panelining qolgan bloklari.
 
+## Egasi tasdiqladi (2026-12-24)
+
+- Buxgalter (moliya o'qish huquqi) obyekt va loyihalarni, smetasi bilan, o'qiydi.
+- Buxgalterning birinchi sahifasi «Moliya».
+- Qaytarilgan pul to'langan summadan bir marta ayiriladi. Yozuvlar o'zgarmaydi: forma manfiy, 1C sverka musbat saqlaydi, o'qish ikkalasida ham modulini ayiradi.
+  Saytda yagona joy `src/lib/moliya/tolov-ishora.ts`; bazadagi 12 o'qish funksiyasi va `t2_bux_dashboard` da xuddi shu qoida (`20270220160000`).
+
+**Hali qamralmagan:** buxgalteriya provodkasi (`_t2_bux_kerak_avto`, `_t2_bux_kerak_v2`) manfiy yozilgan qaytarimni hali ham teskari o'tkazadi, shuning uchun undan yig'iladigan
+hisobotlar (oborot-saldo, bosh daftar, bank taklifi) To'lovlar sahifasidan farq qilishi mumkin. Provodkaga alohida qaror kerak. Uy sotuvi to'lovlari boshqa jadvalda, doim musbat: xato yo'q.
+
 ## Egasi qarori kerak
 
 | # | Savol | Tavsiya |
 |---|---|---|
-| 1 | Forma qaytarimni manfiy yozadi, bazadagi `t2_bux_dashboard`, qarzdorlik va sverka uni yana ayiradi: 100 to'lov, 30 qaytarim = 130 to'langan. Rahbar paneli esa to'g'ri hisoblaydi. Isbot: `korinish.test.ts` dagi `it.fails` | Forma musbat yozsin; bazadagi manfiy qaytarimlar bir marta, ro'yxati ko'rilib o'girilsin |
 | 2 | Beshta kadr hujjatiga narx kaliti | Tabel bilan bir xil kalit (`ISH_HAQI_VEDOMOST`) |
 | 3 | Rahbar F-2 ni tasdiqlasinmi? | Ha, faqat `f2.approve` |
 | 4 | PTO Forma 3 qoralamasini tayyorlasinmi? | Ha, qoralama; tasdiq rahbar yoki buxgalterda |
 | 5 | Buxgalter yetkazib beruvchi kartasini va faktura aslini saqlasinmi? | Ha, shu ikki amalga alohida ruxsat |
 | 6 | Kadrlar xodimi mehnat muhofazasi yozuvini kiritsinmi? | Ha |
-| 7 | Buxgalter kirganda qaysi sahifa ochilsin? Hozir «Obyektlar», mavjud test shuni talab qiladi | «Moliya» |
+| 1 | Manfiy qaytarimning buxgalteriya provodkasi ham to'g'rilansinmi? | Ha, yopilgan davrlar ro'yxati ko'rilib, alohida PR da |
 | 8 | Buxgalteriya dizayni (`BUX_1C_DAN_KUCHLI*`), pereraschet va «obyektga oyiga bitta F-2», narx kuzatuvidagi QQS belgisi | Bu yerda hal qilinmadi |

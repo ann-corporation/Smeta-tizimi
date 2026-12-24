@@ -11,9 +11,9 @@
     "ru": "Платежей пока не внесено",
     "en": "No payments entered yet"
   },
-  "Buyurtmachiga qaytarilgan pul: {n} ta yozuv (yuqoridagi summaga kirmaydi)": {
-    "ru": "Возврат денег заказчику: записей — {n} (в сумму выше не входит)",
-    "en": "Money returned to the customer: {n} entries (not included in the amount above)"
+  "Buyurtmachiga qaytarilgani: {s} ({n} ta yozuv). Shartnoma bo‘yicha to‘langan summadan ayirilgan.": {
+    "ru": "Возвращено заказчику: {s} (записей — {n}). Из оплаченного по договору вычтено.",
+    "en": "Returned to the customer: {s} ({n} entries). Already deducted from the amount paid under the contract."
   },
   "Oylar bo‘yicha kelgan pul": {
     "ru": "Поступления по месяцам",

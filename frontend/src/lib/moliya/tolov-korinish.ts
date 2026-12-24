@@ -1,6 +1,6 @@
 /**
  * To'lovlar ko'rinishi: «Bu oy pul keldimi?» — bitta xulosa va oylar rasmi (docs/VIZUAL.md). Yangi pul formulasi yo'q: oy yig'indisi — mavjud
- * `tolovOqimi`. Unga faqat KELGAN pul beriladi; qaytarilgan pul (tur = qaytarim) alohida ro'yxat, chunki bazada uning ishorasi har xil yozilgan.
+ * `tolovOqimi`: kelgan pul (kirim) va qaytarilgani (chiqim) alohida, ishora `tolov-ishora` dan. Shartnoma bo'yicha «To'langan» — sof (qaytarim ayirilgan).
  */
 import { t } from '../../i18n/til';
 import type { BuxDashboard, Tolov } from '../../api/t2-buxgalteriya';
@@ -19,7 +19,7 @@ const kunMatni = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0,
 export function tolovKorinishi(qatorlar: readonly Tolov[], bugun: string, som: (v: number) => string): TolovKorinish {
   const faol = qatorlar.filter((x) => x.holat === 'faol');
   const kelgan = faol.filter((x) => x.tur !== 'qaytarim'), qaytgan = faol.filter((x) => x.tur === 'qaytarim');
-  const oqim = tolovOqimi(kelgan);
+  const oqim = tolovOqimi(faol);
   const oylik = new Map(oqim.oylar.map((o) => [o.oy, o.kirim]));
   const oylar = oxirgiOylar(bugun.slice(0, 7), 6).map((oy) => ({ oy, qiymat: oylik.get(oy) ?? 0 }));
   const shu = oylik.get(bugun.slice(0, 7)) ?? 0;
@@ -27,7 +27,7 @@ export function tolovKorinishi(qatorlar: readonly Tolov[], bugun: string, som: (
   const bosh = shu > 0 ? t('Bu oy {s} keldi', { s: som(shu) })
     : oxirgi ? t('Bu oy hali pul kelmadi. Oxirgi to‘lov: {sana}', { sana: kunMatni(oxirgi) })
     : t('Hali birorta to‘lov kiritilmagan');
-  const izoh = qaytgan.length > 0 ? t('Buyurtmachiga qaytarilgan pul: {n} ta yozuv (yuqoridagi summaga kirmaydi)', { n: qaytgan.length }) : null;
+  const izoh = qaytgan.length > 0 ? t('Buyurtmachiga qaytarilgani: {s} ({n} ta yozuv). Shartnoma bo‘yicha to‘langan summadan ayirilgan.', { s: som(oqim.chiqim), n: qaytgan.length }) : null;
   return { bosh, izoh, oylar: { tur: 'oylar', nom: t('Oylar bo‘yicha kelgan pul'), oylar }, kelgan, qaytgan };
 }
 
