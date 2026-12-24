@@ -7,6 +7,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { buxAmortYurgiz, buxOsOl, buxOsSaqla, buxXato, type AmortNatija, type BuxOs, type BuxOsRoyxat } from '../../api/t2-bux-hisob';
 import { OS_BOSH_SHAKL, OS_USULLAR, OS_XARAJAT_KODLAR, osMuammoMatni, osShakldan, type OsShakl } from '../../lib/buxgalteriya/os';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
 
 function oylar(n = 12, d = new Date()): string[] {
@@ -32,6 +33,7 @@ export function AsosiyVositalar({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }
   const [k, setK] = useState<AmortNatija | null>(null);
   const [band, setBand] = useState(false);
   const op = useRef(yangiOperationId());
+  const { bog, menyu } = useKontekstMenyu();
 
   const yukla = useCallback(async () => {
     const r = await buxOsOl(kid, {});
@@ -86,6 +88,7 @@ export function AsosiyVositalar({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      {menyu}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Asosiy vositalar (основные средства): reestr va amortizatsiya')}</span>
         <Izoh matn={t('Amortizatsiya foydalanishga berilgan oydan keyingi oydan boshlanadi; yig‘indi boshlang‘ich qiymat minus tugatish qiymatiga tiyinigacha teng. Usul, muddat va hisoblar (Debet 2010/2510/9420, Kredit 0200) T — buxgalter tasdig‘ini kutadi. Qiymat, sana yoki muddat kiritilmagan vosita amortizatsiya BERMAYDI (0 deb yozilmaydi).')} />
@@ -130,7 +133,15 @@ export function AsosiyVositalar({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }
               {d.qatorlar.map((o) => {
                 const m = osMuammoMatni(o.muammo, t);
                 return (
-                  <tr key={o.id} className="border-t border-border/50">
+                  <tr key={o.id} {...bog(() => [
+                    ...(yozadi ? [
+                      { nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => setForma({ id: o.id, f: shakldan(o) }) },
+                      { nom: t('Chiqarish'), bos: () => void chiqar(o) },
+                    ] : []),
+                    nusxaBandi(t('Raqamni nusxalash'), o.inv_raqam),
+                    nusxaBandi(t('Nomni nusxalash'), o.nom),
+                    ...(yozadi ? [{ nom: t('O‘chirish'), xavfli: true, bos: () => void ochir(o) }] : []),
+                  ], { nom: o.nom })} className="border-t border-border/50">
                     <td className={td}>{o.inv_raqam}</td>
                     <td className={td}>{o.nom}{o.chiqarilgan_sana && <span className="ml-1 text-text-mute">({t('chiqarilgan')} {ddmmyyyy(o.chiqarilgan_sana)})</span>}{m && <span className="block text-[11px] text-warn" role="status">{m}</span>}</td>
                     <td className={td}>{USUL_NOM[o.usul]()}{o.muddat_oy != null ? ` · ${o.muddat_oy} ${t('oy')}` : ''}</td>

@@ -249,8 +249,8 @@
       "yol": "/q/a/holat/580",
       "kompaniya": 440,
       "oldin": [
-        { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: ОТМОСТКА" },
-        { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: ПОТОЛКИ,СТЕНЫ" },
+        { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: ФУНДАМЕНТЫ" },
+        { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: КАРКАС И ПЕРЕКРЫТИЯ" },
         { "amal": "kor", "matn": "Hammasini yoyish", "blok": "gildirak", "piksel": 150 }
       ],
       "mobil": false,
@@ -1204,11 +1204,11 @@
   },
   "yangiTomonIzoh": "Yangi SINOV kompaniyalar id si (koordinator beradi). null bo'lsa o'sha stsenariy o'tkazib yuboriladi. id ni shu yerga VA ruxsatKompaniyalar ga qo'shing.",
   "import": {
-    "obyektNomi": "Amfiteatr — Navoiy (namuna)",
-    "fayl": "D:\\BOG_MIYASI\\01_SMETALAR\\AMFITEATR\\151_AMFITEATR__SMETA__Amfiteatr - 109983_ALL_01-02_АРХИТЕКТУРНАЯ ЧАСТЬ_LRV_PLUS (1).xlsx",
+    "obyektNomi": "Namuna obyekt — o‘quv binosi",
+    "fayl": "namuna/namuna-smeta.xlsx",
     "kompaniya": 440,
-    "kutilgan": { "ishlar": 139, "resurslar": 1259, "togriXarajat": "12 118 037 723,28", "bolimMin": 1 },
+    "kutilgan": { "ishlar": 32, "resurslar": 92, "togriXarajat": "5 490 183 600,00", "bolimMin": 1 },
     "faylEnv": "QOLLANMA_SMETA_FAYL",
-    "izoh": "import.mjs: BIR MARTA, boshqa stsenariylardan OLDIN ishga tushiriladi."
+    "izoh": "import.mjs: BIR MARTA, boshqa stsenariylardan OLDIN ishga tushiriladi. Fayl — repodagi SUN'IY namuna (namuna/yasash.mjs); haqiqiy loyiha smetasi ishlatilmaydi."
   }
 }

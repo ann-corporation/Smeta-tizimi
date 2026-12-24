@@ -13,6 +13,7 @@ import { buxKassaBekor, buxKassaKitobOl, buxKassaYoz, buxXato, type BuxHisob, ty
 import { kassaOrderHujjat } from '../../lib/buxgalteriya/eksport';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { bugun, ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
 /** Kassa: kirim/chiqim orderlari (yil bo'yicha raqamlash), kunlik kassa kitobi (jurnaldan), chop etish (Excel, token). */
@@ -25,6 +26,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
   const [qarshi, setQarshi] = useState('');
   const [asos, setAsos] = useState('');
   const op = useRef(yangiOperationId());
+  const { bog, menyu } = useKontekstMenyu();
   const { joriy } = useKompaniya();
   const ru = tilLocale().startsWith('ru');
   const yukla = useCallback(async () => {
@@ -55,6 +57,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      {menyu}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Kassa (касса): orderlar va kassa kitobi')}</span>
         <Izoh matn={t('Kirim va chiqim orderlari yil bo‘yicha alohida raqamlanadi. Order provodka hosil qiladi (kassa hisobi ↔ qarshi hisob). Kassa kitobi jurnaldan hisoblanadi. Shakl va raqamlash tartibi T — tekshirilsin.')} />
@@ -86,7 +89,11 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
               <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute"><th className={th}>{t('Order')}</th><th className={th}>{t('Sana')}</th><th className={th}>{t('Qarshi hisob')}</th><th className={th}>{t('Asos')}</th><th className={`${th} text-right`}>{t('Summa')}</th><th className={th} /></tr></thead>
               <tbody>
                 {d.orderlar.map((o) => (
-                  <tr key={o.id} className={`border-t border-border/50 ${o.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
+                  <tr key={o.id} {...bog(() => [
+                    { nom: t('Chop etish (Excel, token yechiladi)'), belgi: <Download size={16} />, tasdiq: t('№ {n} order Excel ga chiqariladi, token yechiladi. Davom etasizmi?', { n: o.raqam }), bos: () => void chop(o) },
+                    nusxaBandi(t('Raqamni nusxalash'), `${o.raqam}/${o.yil}`),
+                    ...(yozadi && o.holat === 'faol' ? [{ nom: t('Orderni bekor qilish (storno)'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void bekor(o.id) }] : []),
+                  ], { nom: `№ ${o.raqam}/${o.yil}` })} className={`border-t border-border/50 ${o.holat === 'bekor' ? 'text-text-mute line-through' : ''}`}>
                     <td className={td}>{o.tur === 'kirim' ? 'ПКО' : 'РКО'} № {o.raqam}/{o.yil}</td><td className={td}>{ddmmyyyy(o.sana)}</td><td className={td}>{o.qarshi_hisob}</td><td className={td}>{o.asos ?? '—'}</td>
                     <td className={`${td} text-right`}><Son v={o.summa} /></td>
                     <td className={td}>

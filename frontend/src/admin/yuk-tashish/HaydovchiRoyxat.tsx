@@ -8,6 +8,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { UchQadam } from './UchQadam';
 import { MashinaRasm } from './MashinaRasm';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { Avatar } from '../../umumiy/ui/Yuza';
 import { profilOl } from '../../api/profil';
 import { telefonE164, telefonNiqob } from '../../lib/telefon-niqob';
@@ -118,12 +119,17 @@ export function Mashinalarim({ profil, mashinalar, onYangila }: { profil: Tashuv
     toast(t('Mashina saqlandi.'), 'ok'); setTahrir(null); void onYangila();
   };
   const och = (m?: MashinaQator) => setTahrir(m ? { eski: true, q: { turi: MASHINA_TURLARI.find((x) => x.kalit === m.turi)?.kalit ?? 'boshqa', yuk_t: m.yuk_t != null ? String(m.yuk_t) : '', davlat_raqami: m.davlat_raqami } } : { eski: false, q: { turi: null, yuk_t: '', davlat_raqami: '' } });
+  const { bog, menyu } = useKontekstMenyu();
   return (
     <section aria-label={t('Mashinalarim')} className="dz-karta flex flex-col gap-2">
+      {menyu}
       <h2 className="dz-sarlavha">{t('Mashinalarim')}</h2>
       {sigimsiz && <p className="dz-matn text-warn" role="status">{t('Yuk olish uchun mashina va necha tonna ko‘tarishini kiriting.')}</p>}
       {!tahrir && faol.map((m) => (
-        <div key={m.id} className="dz-qator"><span className="shrink-0 text-accent"><MashinaRasm tur={m.turi} kichik /></span><span className="dz-qator__o break-words"><b className="block text-[16px] font-semibold leading-[22px]">{m.davlat_raqami}</b><span className="dz-izoh">{t(mashinaTurNomi(m.turi))} · {m.yuk_t != null ? `${String(m.yuk_t).replace('.', ',')} ${t('t')}` : t('sig‘im yo‘q')}</span></span>
+        <div key={m.id} {...bog(() => [
+          { nom: t('O‘zgartirish'), bos: () => och(m) },
+          nusxaBandi(t('Raqamni nusxalash'), m.davlat_raqami),
+        ], { nom: m.davlat_raqami })} className="dz-qator"><span className="shrink-0 text-accent"><MashinaRasm tur={m.turi} kichik /></span><span className="dz-qator__o break-words"><b className="block text-[16px] font-semibold leading-[22px]">{m.davlat_raqami}</b><span className="dz-izoh">{t(mashinaTurNomi(m.turi))} · {m.yuk_t != null ? `${String(m.yuk_t).replace('.', ',')} ${t('t')}` : t('sig‘im yo‘q')}</span></span>
           <button type="button" className="dz-havola shrink-0" onClick={() => och(m)}>{t('O‘zgartirish')}</button></div>
       ))}
       {!tahrir && <button type="button" className={sigimsiz && !faol.length ? `${KATTA} dz-btn--asosiy` : 'dz-havola self-start'} onClick={() => och()}>{t('Mashina qo‘shish')}</button>}

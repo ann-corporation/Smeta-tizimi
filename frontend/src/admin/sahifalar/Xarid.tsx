@@ -23,6 +23,7 @@ import {
 } from '../../api/t2-xarid';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 
 /**
  * Xarid (egasi 2026-12-13: «Bugalterda ham, oddiy ishchida ham Telegram bor va ikkalasining ishi bitadi — platforma ham shunday sodda bo'lsin»).
@@ -248,15 +249,23 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
     const sabab = await matnSora({ matn: t('Nega rad etiladi?'), majburiy: true });
     if (sabab) await bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'rad', izoh: sabab }), 'Rad etildi.');
   };
-  return (
-    <div className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
+  const tasdiqla = () => void bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'tasdiq' }), 'Tasdiqlandi.');
+  const { bog, menyu } = useKontekstMenyu();
+  const bandlar = (): Band[] => [
+    ...(band ? [] : [{ nom: t('Tasdiqlash'), belgi: <Check size={16} />, tasdiq: t('«{nom}» tasdiqlansinmi?', { nom: z.nomi }), bos: tasdiqla }]),
+    nusxaBandi(t('Nomni nusxalash'), z.nomi),
+    ...(band ? [] : [{ nom: t('Rad etish'), belgi: <X size={16} />, xavfli: true, bos: () => void rad() }]),
+  ];
+  return (<>
+    {menyu}
+    <div {...bog(bandlar, { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
       <Qator z={z} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void rad()} aria-label={t('Rad etish')}><X /></button>
       <button type="button" className="fz-btn fz-btn--primary" disabled={band}
-        onClick={() => void bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'tasdiq' }), 'Tasdiqlandi.')}><Check />{t('Tasdiqlash')}</button>
+        onClick={tasdiqla}><Check />{t('Tasdiqlash')}</button>
     </div>
-  );
+  </>);
 }
 
 function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaId: number; band: boolean; bajar: Bajar }) {
@@ -293,8 +302,14 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
     if (ok) setOchiq(false);
   };
   const qisman = z.qolgan < z.miqdor;
-  return (
-    <div className="fz-card space-y-2 p-3" data-testid="sotib-karta">
+  const { bog, menyu } = useKontekstMenyu();
+  const bandlar = (): Band[] => [
+    ...(!ochiq && !band ? [{ nom: t('Sotib oldim'), belgi: <ShoppingCart size={16} />, bos: () => setOchiq(true) }] : []),
+    nusxaBandi(t('Nomni nusxalash'), z.nomi),
+  ];
+  return (<>
+    {menyu}
+    <div {...bog(bandlar, { nom: z.nomi })} className="fz-card space-y-2 p-3" data-testid="sotib-karta">
       <div className="flex items-center gap-2">
         <Qator z={z} tepa={qisman ? ' · ' + t('qoldi: {n}', { n: fmt(z.qolgan) }) : null} />
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
@@ -326,7 +341,7 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
         </div>
       )}
     </div>
-  );
+  </>);
 }
 
 function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator; kompaniyaId: number; bekorQila: boolean; band: boolean; bajar: Bajar }) {
@@ -350,8 +365,16 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
     const ok = await bajar(() => xaridKeldi({ kompaniyaId, xaridId: x.id, miqdor: m }), 'Omborga kirim yozildi.');
     if (ok) setOchiq(false);
   };
-  return (
-    <div className="fz-card space-y-2 p-3" data-testid="keldi-karta">
+  const { bog, menyu } = useKontekstMenyu();
+  const bandlar = (): Band[] => [
+    ...(!ochiq && !band ? [{ nom: t('Keldi'), belgi: <PackageCheck size={16} />, bos: () => setOchiq(true) }] : []),
+    nusxaBandi(t('Nomni nusxalash'), x.nomi),
+    nusxaBandi(t('Yetkazuvchini nusxalash'), x.yetkazuvchi),
+    ...(bekorQila && !ochiq && !band ? [{ nom: t('Xaridni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => void bekor() }] : []),
+  ];
+  return (<>
+    {menyu}
+    <div {...bog(bandlar, { nom: x.nomi })} className="fz-card space-y-2 p-3" data-testid="keldi-karta">
       <div className="flex items-center gap-2">
         <Qator z={x} tepa={' · ' + t('kimdan: {k}', { k: x.yetkazuvchi })} />
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={x.obyekt_id} qur={() => buyurtmaModeli(xariddanBuyurtma(x))} />}
@@ -372,7 +395,7 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
       {!ochiq && <HujjatdanToldirish kompaniyaId={kompaniyaId} rejim="xarid" skladId={skladId} xarid={{ nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor, obyektId: x.obyekt_id }}
         onXaridTanlandi={(r) => { setMiqdor(String(r.miqdor)); setHujjatBelgi(r.hujjat || t('hujjat')); setOchiq(true); }} />}
     </div>
-  );
+  </>);
 }
 
 function TolashJami({ qatorlar }: { qatorlar: XaridQator[] }) {
@@ -386,8 +409,16 @@ function TolashJami({ qatorlar }: { qatorlar: XaridQator[] }) {
 
 function TolashKarta({ x, kompaniyaId, band, bajar }: { x: XaridQator; kompaniyaId: number; band: boolean; bajar: Bajar }) {
   const qqsBilan = x.summa != null && x.qqs_foiz != null ? x.summa * (1 + x.qqs_foiz / 100) : null;
-  return (
-    <div className="fz-card flex items-center gap-2 p-3" data-testid="tolash-karta">
+  const toladi = () => void bajar(() => xaridTolandi({ kompaniyaId, xaridId: x.id }), 'To‘landi deb belgilandi.');
+  const { bog, menyu } = useKontekstMenyu();
+  const bandlar = (): Band[] => [
+    ...(band ? [] : [{ nom: t('To‘landi'), belgi: <Wallet size={16} />, tasdiq: t('«{nom}» to‘landi deb belgilansinmi?', { nom: x.yetkazuvchi }), bos: toladi }]),
+    nusxaBandi(t('Yetkazuvchini nusxalash'), x.yetkazuvchi),
+    nusxaBandi(t('Nomni nusxalash'), x.nomi),
+  ];
+  return (<>
+    {menyu}
+    <div {...bog(bandlar, { nom: x.yetkazuvchi })} className="fz-card flex items-center gap-2 p-3" data-testid="tolash-karta">
       <div className="min-w-0 flex-1">
         <div className="font-medium">{x.yetkazuvchi} <span className="font-normal">{t('{s} so‘m', { s: pul(x.summa) })}</span></div>
         <div className="text-[12px] text-text-dim">
@@ -399,19 +430,21 @@ function TolashKarta({ x, kompaniyaId, band, bajar }: { x: XaridQator; kompaniya
       </div>
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={x.obyekt_id} qur={() => buyurtmaModeli(xariddanBuyurtma(x))} />
       <button type="button" className="fz-btn fz-btn--primary" disabled={band}
-        onClick={() => void bajar(() => xaridTolandi({ kompaniyaId, xaridId: x.id }), 'To‘landi deb belgilandi.')}><Wallet />{t('To‘landi')}</button>
+        onClick={toladi}><Wallet />{t('To‘landi')}</button>
     </div>
-  );
+  </>);
 }
 
 function MenikiKarta({ z, kompaniyaId }: { z: MenikiQator; kompaniyaId: number }) {
   const holat = HOLAT_MATN[z.holat] ?? z.holat;
   const yetdi = z.yetkazildi != null && z.yetkazildi > 0 && z.holat !== 'delivered' ? ' · ' + t('keldi: {n}', { n: fmt(z.yetkazildi) }) : '';
-  return (
-    <div className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
+  const { bog, menyu } = useKontekstMenyu();
+  return (<>
+    {menyu}
+    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi)], { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
       <Qator z={z} tepa={yetdi} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
     </div>
-  );
+  </>);
 }

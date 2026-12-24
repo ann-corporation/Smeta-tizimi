@@ -84,6 +84,7 @@ import { nakQoldiqXaritalari } from '../../lib/f2-moslash-v3/nakQoldiq';
 import { bolimXato, smetaBolimYarat } from '../../api/t2-smeta-bolim';
 import type { Fayl } from '../../lib/fayl-daraxt';
 import { t } from '../../i18n/til';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { aktualVorisOl, faktYozuvlariOl } from '../../api/t2-f2-aktual';
 import { sbFaktYoz } from '../../api/t2-fakt';
 import { faktDeltaReja, faktMavjudYigish, xotiraniAktualla, type FaktReja } from '../../lib/f2-moslash-v3/aktual';
@@ -158,6 +159,7 @@ function Sessiya({ companyId }: { companyId: number }) {
   const [objectId, setObjectId] = useState('');
   const [aktlar, setAktlar] = useState<F2Akt[]>([]);
   const [aktIdx, setAktIdx] = useState(0);
+  const { bog, menyu } = useKontekstMenyu();
   const [davr, setDavr] = useState('');
   // F2 hujjat raqami (akt №). Kalit: obyekt + oy + raqam — bir oyda bir nechta F2 (masalan Sun'iy ko'l 2025-09 da 7 ta) ajraladi.
   const [raqam, setRaqam] = useState('');
@@ -1654,6 +1656,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             {reestrSumma != null && reestrMos.length === 0 && <span className="text-warn">{t('Bu summaga mos varaq topilmadi.')}</span>}
           </div>
           <div className="max-h-56 overflow-auto">
+            {menyu}
             <table className="w-full text-[12px]">
               <thead><tr className="border-b border-border text-text-mute">
                 <th className="px-1 text-left">{t('Varaq')}</th><th className="px-1 text-left">{t('Davr')}</th><th className="px-1 text-right">{t('Ishlar')}</th>
@@ -1664,6 +1667,10 @@ function Sessiya({ companyId }: { companyId: number }) {
                 const kir = varaqKiritilgan(i);
                 return (
                   <tr key={a.varaq + i} onClick={() => { if (!busy && i !== aktIdx) varaqniTanla(i); }}
+                    {...bog(() => [
+                      ...(!busy && i !== aktIdx ? [{ nom: t('Varaqni tanlash'), bos: () => varaqniTanla(i) }] : []),
+                      nusxaBandi(t('Nomni nusxalash'), a.varaq),
+                    ], { nom: a.varaq })}
                     className={`cursor-pointer border-b border-border/40 ${i === aktIdx ? 'bg-accent/10 font-semibold' : 'hover:bg-surface-2'} ${mos ? 'outline outline-2 outline-ok' : ''}`}>
                     <td className="px-1">{i === aktIdx ? '▶ ' : ''}{a.varaq}{manfiyVaraqmi(a) && <span className="ml-1 rounded bg-danger/15 px-1 text-[10px] text-danger">{t('manfiy')}</span>}</td>
                     <td className="px-1">{a.davr ?? '—'}</td>

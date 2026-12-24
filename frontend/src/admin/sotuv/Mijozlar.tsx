@@ -6,13 +6,16 @@ import { telefonKorinish } from '../../lib/sotuv/bitim-korinish';
 import { Sana } from './umumiy';
 import { kirit, manbaNomi } from './sotuv-umumiy';
 import { useMijozlar } from './sorovlar';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 export function Mijozlar({ kid, bitimlariniOch }: { kid: number; bitimlariniOch: (telefon: string) => void }) {
   const [qidiruv, setQidiruv] = useState('');
   const q = useDeferredValue(qidiruv.trim());
   const m = useMijozlar(kid, q);
+  const { bog, menyu } = useKontekstMenyu();
   return (
     <div className="flex flex-col gap-3">
+      {menyu}
       <label className="relative max-w-sm">
         <Search size={14} className="pointer-events-none absolute left-2 top-2.5 text-text-mute" aria-hidden="true" />
         <input className={`${kirit} pl-7`} value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Ism yoki telefon')} aria-label={t('Qidiruv')} />
@@ -28,7 +31,11 @@ export function Mijozlar({ kid, bitimlariniOch }: { kid: number; bitimlariniOch:
             </thead>
             <tbody>
               {m.data.map((x) => (
-                <tr key={x.id} className="cursor-pointer border-t border-border/50 hover:bg-surface-2" onClick={() => bitimlariniOch(x.telefon)}>
+                <tr key={x.id} {...bog(() => [
+                  { nom: t('Bitimlarini ochish'), bos: () => bitimlariniOch(x.telefon) },
+                  nusxaBandi(t('Nomni nusxalash'), x.fio),
+                  nusxaBandi(t('Telefonni nusxalash'), x.telefon),
+                ], { nom: x.fio })} className="cursor-pointer border-t border-border/50 hover:bg-surface-2" onClick={() => bitimlariniOch(x.telefon)}>
                   <td className="px-2 py-1"><button type="button" className="text-left font-medium text-accent" onClick={(e) => { e.stopPropagation(); bitimlariniOch(x.telefon); }}>{x.fio}</button></td>
                   <td className="px-2 tabular-nums">{telefonKorinish(x.telefon)}</td>
                   <td className="px-2">{manbaNomi(x.manba)}</td>

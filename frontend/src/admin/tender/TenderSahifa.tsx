@@ -16,6 +16,7 @@ import { Bosh, HolatBelgi, sanaVaqt, turNomi } from './tender-ui';
 import { TenderTafsilot } from './TenderTafsilot';
 import { TenderTahrir } from './TenderTahrir';
 import { TenderTahlil } from './TenderTahlil';
+import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 type Tab = TenderYonalish | 'tahlil';
 
@@ -42,6 +43,8 @@ export default function TenderSahifa() {
   useEffect(() => { void yukla(); }, [yukla]);
 
   const ochish = (id: number | null) => { const p = new URLSearchParams(params); if (id) p.set('id', String(id)); else p.delete('id'); setParams(p, { replace: false }); };
+  const { bog, menyu } = useKontekstMenyu();
+  const tenderYol = (id: number) => { const p = new URLSearchParams(params); p.set('id', String(id)); return `${window.location.pathname}?${p.toString()}`; };
   const korinadi = qatorlar.filter((q) => !qidiruv || `${q.raqam ?? ''} ${q.nom} ${q.egasi_nom ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase()));
   if (!joriy) return <Sahifa sarlavha="Tender / xarid"><Bosh>{t('Kompaniya tanlang.')}</Bosh></Sahifa>;
 
@@ -55,6 +58,7 @@ export default function TenderSahifa() {
       </> : undefined}
     >
       <div className="flex flex-col gap-3 overflow-auto">
+        {menyu}
         {tanlangan ? (
           <TenderTafsilot key={tanlangan + ':' + v} kompaniyaId={joriy.id} rfqId={tanlangan} orqaga={() => ochish(null)} tahrirlash={(td) => { setTahrirTd(td); setTahrirOchiq(true); }} />
         ) : (
@@ -76,7 +80,12 @@ export default function TenderSahifa() {
                     {!yuk && korinadi.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-text-mute">
                       {tab === 'meniki' ? t('Hali tender yo‘q. «Yangi tender» tugmasi bilan yarating yoki zayavkadan import qiling.') : tab === 'menga' ? t('Sizga taklif qilingan tender yo‘q.') : t('Ochiq e’lonlar yo‘q.')}</td></tr>}
                     {korinadi.map((q) => (
-                      <tr key={q.id} className="cursor-pointer" onClick={() => ochish(q.id)}>
+                      <tr key={q.id} {...bog(() => [
+                        { nom: t('Ochish'), belgi: <FileText size={16} />, bos: () => ochish(q.id) },
+                        ...havolaBandlari(tenderYol(q.id)),
+                        nusxaBandi(t('Nomni nusxalash'), q.nom),
+                        ...(q.raqam ? [nusxaBandi(t('Raqamni nusxalash'), q.raqam)] : []),
+                      ], { nom: q.nom, yol: tenderYol(q.id) })} className="cursor-pointer" onClick={() => ochish(q.id)}>
                         <td><span className="fz-c-shifr">{q.raqam ?? '#' + q.id}</span><span className="block text-[12.5px] font-medium">{q.nom}</span>
                           <span className="block text-[11px] text-text-mute">{turNomi(q.tur)}{q.egasi_nom ? ' · ' + q.egasi_nom : ''}{q.raund > 1 ? ' · ' + t('Raund {n}', { n: q.raund }) : ''}</span></td>
                         <td><HolatBelgi holat={q.effektiv_holat} /></td>

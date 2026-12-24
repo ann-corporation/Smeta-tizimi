@@ -6,6 +6,7 @@ import { buxQqsEsfYoz, buxQqsHolatOl, buxXato, type BuxQqsHolat, type EsfHolat a
 import { deklaratsiyaTekshir, eTiborTalab, QQS_HOLATLAR, QQS_HOLAT_NOM } from '../../lib/buxgalteriya/qqs';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { EsfKiruvchiImport } from './EsfKiruvchiImport';
 import { ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
@@ -21,6 +22,7 @@ export function EsfHolat({ kid, davr, versiya, yozadi, onOzgardi }: { kid: numbe
   const [holat, setHolat] = useState<EsfHolatT | ''>(''); const [tolangan, setTolangan] = useState('');
   const [dekChiq, setDekChiq] = useState(''); const [dekKir, setDekKir] = useState('');
   const op = useRef(yangiOperationId());
+  const { bog, menyu } = useKontekstMenyu();
   const yukla = useCallback(async () => {
     const r = await buxQqsHolatOl(kid, { dan: davr.dan, gacha: davr.gacha });
     if (r.ok) { setD(r.natija); setXato(null); } else setXato(r.error);
@@ -50,6 +52,7 @@ export function EsfHolat({ kid, davr, versiya, yozadi, onOzgardi }: { kid: numbe
       <h3 className="text-[13px] font-semibold">{t('QQS va ESF holati')}
         <Izoh matn={t('2026-yildan har ESF xavf darajasi oladi: yuqori xavfli ESF bo‘yicha kiruvchi QQS faqat to‘langandan keyin hisobga olinadi. Xavf darajasi va to‘lov sanasi hozircha qo‘lda kiritiladi (Didox/Soliq bilan ulanish yo‘q). Qoidani buxgalter tasdiqlasin (T).')} /></h3>
       <XatoQator xato={xato} />
+      {menyu}
       <div className="fz-panel grid grid-cols-2 gap-2 text-[12.5px] md:grid-cols-4" aria-label={t('Kiruvchi QQS holatlari')}>
         {QQS_HOLATLAR.filter((k) => d?.xarid_jami[k]).map((k: QqsHolat) => (
           <div key={k}><span className="mb-1 block text-[11px] uppercase text-text-mute">{t(QQS_HOLAT_NOM[k].nom)}<Izoh matn={t(QQS_HOLAT_NOM[k].izoh)} /> · {d?.xarid_jami[k]?.soni}</span>
@@ -75,7 +78,11 @@ export function EsfHolat({ kid, davr, versiya, yozadi, onOzgardi }: { kid: numbe
             {xaridQatorlar.map((x) => {
               const h = QQS_HOLAT_NOM[x.qqs_holat as QqsHolat];
               return (
-                <tr key={`${x.manba_tur}:${x.manba_id}`} className="border-t border-border/50">
+                <tr key={`${x.manba_tur}:${x.manba_id}`} {...bog(() => [
+                  ...(yozadi && XARID_MANBA.has(x.manba_tur) ? [{ nom: t('ESF kiritish'), bos: () => tahrir(x) }] : []),
+                  ...(x.hujjat ? [nusxaBandi(t('Raqamni nusxalash'), x.hujjat)] : []),
+                  ...(x.kontragent ? [nusxaBandi(t('Nomni nusxalash'), x.kontragent)] : []),
+                ], { nom: x.hujjat ?? x.kontragent ?? undefined })} className="border-t border-border/50">
                   <td className={td}>{ddmmyyyy(x.sana)}</td><td className={td}>{x.hujjat ?? '—'}</td><td className={td}>{x.kontragent ?? '—'}</td>
                   <td className={td}>{x.esf_raqam ?? '—'}</td>
                   <td className={td}>{x.esf_xavf ? t(ORTA_NOM[x.esf_xavf]) : <span className="text-text-mute" title={t('Noma‘lum (kiritilmagan)')}>—</span>}</td>
@@ -123,7 +130,10 @@ export function EsfHolat({ kid, davr, versiya, yozadi, onOzgardi }: { kid: numbe
           <tbody>
             {sotuvQatorlar.length === 0 && <tr><td colSpan={5} className="px-2 py-4 text-center text-text-mute">{t('Bu davrda hujjat yo‘q.')}</td></tr>}
             {sotuvQatorlar.map((x) => (
-              <tr key={`${x.manba_tur}:${x.manba_id}`} className="border-t border-border/50">
+              <tr key={`${x.manba_tur}:${x.manba_id}`} {...bog(() => [
+                ...(x.hujjat ? [nusxaBandi(t('Raqamni nusxalash'), x.hujjat)] : []),
+                ...(x.kontragent ? [nusxaBandi(t('Nomni nusxalash'), x.kontragent)] : []),
+              ], { nom: x.hujjat ?? x.kontragent ?? undefined })} className="border-t border-border/50">
                 <td className={td}>{ddmmyyyy(x.sana)}</td><td className={td}>{x.hujjat ?? '—'}</td><td className={td}>{x.kontragent ?? '—'}</td>
                 <td className={`${td} text-right`}><Son v={x.nds} /></td>
                 <td className={td}>{x.qqs_holat === 'esf_yoq' ? <span className="text-danger">{t('ESF tayyorlanmagan')}</span> : t(SOTUV_ESF_NOM[x.qqs_holat] ?? x.qqs_holat)}</td>

@@ -7,6 +7,7 @@ import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { m29DiqqatXaritasi, m29FarqHolat, m29GuruhKesim, m29EngKopChetlanish, m29MaterialNisbat, m29PulKesim, m29Xulosa } from '../../lib/m29-korinish';
 import { M29NormaChiziq } from './M29NormaChiziq';
 import { M29ChetlanishDiagramma } from './M29Chetlanish';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 /**
  * M-29 natijasining KO'RINISHI (egasi 2026-10-25): xulosa (tejash / ortiqcha — ustamali + ustamasiz, normadan oshgan
@@ -72,6 +73,7 @@ function Korsatkich({ nom, ikon, rang, children, ost }: { nom: string; ikon: Rea
 
 export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId: number }) {
   const [ochiq, setOchiq] = useState<Set<string>>(new Set());
+  const { bog, menyu } = useKontekstMenyu();
   const [faqatMuammo, setFaqatMuammo] = useState(false);
   const [oyna, setOyna] = useState<'jadval' | 'diqqat' | 'yoq'>('jadval');
   useEffect(() => { setOchiq(new Set(natija.guruhlar.map((g) => 'g:' + g.kat))); }, [natija]);
@@ -115,6 +117,7 @@ export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId:
 
   return (
     <>
+        {menyu}
         {faktBor ? (
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("Ko'rsatkichlar")}>
             <Korsatkich nom={t('Materiallar')} ikon={<Scale size={15} />} ost={t('{oy} · boshidan beri', { oy: oyNomi(natija.davr) })}>
@@ -217,7 +220,10 @@ export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId:
                   const gOrtiqcha = ms.filter((m) => { const h = m29MaterialNisbat(m).holat; return h === 'ortiqcha' || h === 'normasiz'; }).length;
                   return (
                     <Fragment key={'g' + g.kat}>
-                      <tr className="fz-row-rz cursor-pointer" onClick={() => almashtir('g:' + g.kat)}>
+                      <tr className="fz-row-rz cursor-pointer" onClick={() => almashtir('g:' + g.kat)} {...bog(() => [
+                        { nom: gOchiq ? t('Shoxni yig‘ish') : t('Shoxni ochish'), belgi: gOchiq ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: () => almashtir('g:' + g.kat) },
+                        nusxaBandi(t('Nomni nusxalash'), g.nom),
+                      ], { nom: g.nom })}>
                         <td colSpan={2}>
                           <span className="inline-flex flex-wrap items-center gap-1.5">
                             {gOchiq ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{g.nom}
@@ -236,7 +242,10 @@ export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId:
                         const izoh = t('Norma: {n} · fakt: {f} {b}', { n: fmt(m.normaJami), f: fmt(m.faktJami), b: m.birlik ?? '' });
                         return (
                           <Fragment key={'m' + m.kalit}>
-                            <tr className={m.ishlar.length ? 'cursor-pointer' : ''} onClick={() => m.ishlar.length && almashtir('m:' + m.kalit)} data-holat={nis.holat}>
+                            <tr className={m.ishlar.length ? 'cursor-pointer' : ''} onClick={() => m.ishlar.length && almashtir('m:' + m.kalit)} data-holat={nis.holat} {...bog(() => [
+                              ...(m.ishlar.length ? [{ nom: mOchiq ? t('Shoxni yig‘ish') : t('Shoxni ochish'), belgi: mOchiq ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: () => almashtir('m:' + m.kalit) }] : []),
+                              nusxaBandi(t('Nomni nusxalash'), m.nom),
+                            ], { nom: m.nom })}>
                               <td title={m.nom} style={{ paddingLeft: 28, boxShadow: yomon ? 'inset 3px 0 0 var(--danger)' : undefined }}>
                                 <div className="flex items-start gap-1">
                                   {m.ishlar.length ? (mOchiq ? <ChevronDown size={13} className="mt-0.5 shrink-0 text-text-mute" /> : <ChevronRight size={13} className="mt-0.5 shrink-0 text-text-mute" />) : <span className="w-[13px] shrink-0" />}
@@ -259,7 +268,10 @@ export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId:
                               <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}><Son x={m.skladQoldiq} /></td>
                             </tr>
                             {mOchiq && m.ishlar.map((ish) => (
-                              <tr key={'i' + m.kalit + ish.blId} className="fz-row-res">
+                              <tr key={'i' + m.kalit + ish.blId} className="fz-row-res" {...bog(() => [
+                                nusxaBandi(t('Nomni nusxalash'), ish.nom),
+                                ...(ish.kod ? [nusxaBandi(t('Shifrni nusxalash'), ish.kod)] : []),
+                              ], { nom: ish.nom })}>
                                 <td style={{ paddingLeft: 52 }} title={ish.nom}>
                                   <span className="line-clamp-1">{ish.kod && <span className="fz-c-shifr mr-1.5">{ish.kod}</span>}{ish.nom}</span>
                                   <span className="mt-0.5 block text-[12px] tabular-nums text-text-dim">
@@ -316,7 +328,7 @@ export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId:
                   </summary>
                   <ul className="max-h-80 divide-y divide-border overflow-auto border-t border-border px-4">
                     {list.map((d, i) => (
-                      <li key={i} className="flex gap-3 py-1.5">
+                      <li key={i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), d.nom)], { nom: d.nom })} className="flex gap-3 py-1.5">
                         <span className="min-w-0 flex-1"><b className="font-medium">{d.nom}</b><span className="block text-[11.5px] text-text-dim">{d.sabab}</span></span>
                         {d.summa != null && <span className="shrink-0 tabular-nums text-danger">{pul(d.summa)}</span>}
                       </li>
@@ -337,7 +349,7 @@ export function M29Korinish({ natija, obyektId }: { natija: M29Natija; obyektId:
                   <th className="fz-c-num">{t('Kirim')}</th><th className="fz-c-num">{t('Chiqim (oy)')}</th><th className="fz-c-num">{t('Chiqim (boshidan)')}</th>
                 </tr></thead>
                 <tbody>{natija.smetadaYoq.map((s, i) => (
-                  <tr key={i}><td>{s.nomi}</td><td className="fz-c-unit">{s.birligi ?? '—'}</td>
+                  <tr key={i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), s.nomi)], { nom: s.nomi })}><td>{s.nomi}</td><td className="fz-c-unit">{s.birligi ?? '—'}</td>
                     <td className="fz-c-num">{fmt(s.kirimJami)}</td><td className="fz-c-num">{fmt(s.chiqimOy)}</td><td className="fz-c-num text-danger">{fmt(s.chiqimJami)}</td></tr>
                 ))}</tbody>
               </table>

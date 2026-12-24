@@ -28,6 +28,7 @@ import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { expandableDepths, expandableIdsAtDepth, flattenVisibleTree } from '../../lib/f2-link-review/tree';
 import { saqlanmaganIsh } from '../../_shared/versiya';
 import { t, t as tarj } from '../../i18n/til';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { almashtirildiMatn, qoralamaAlmashtirilgan } from '../../lib/zamena-qoldiq';
 import { qatorBajarilish } from '../../lib/f2-hujjat-korinish';
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
@@ -255,6 +256,7 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
   const [panellar, setPanellar] = useState<'teng' | 'f2' | 'smeta' | 'ustma'>('teng');
   const [ochiqS, setOchiqS] = useState<Set<number>>(new Set());
   const [yopiqF, setYopiqF] = useState<Set<string>>(new Set());
+  const { bog, menyu } = useKontekstMenyu();
   // PTO birinchi kirganda butun manba daraxtini ko'radi. Virtualizatsiya katta
   // hujjatda DOM hajmini cheklaydi; filtrni operator keyin ongli ravishda tanlaydi.
   const [filtr, setFiltr] = useState<'hammasi' | 'hal' | 'muammo' | 'boglanmagan'>('hammasi');
@@ -836,7 +838,11 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
       const ishliRz = t.bolalar.some((c) => c.tur !== 'rz');
       const rzTaklif = !d?.ok && ishliRz ? rzTaklifHisobla(t, ij, S) : null;
       return (
-        <div data-fuid={t.uid} className="grid grid-cols-[minmax(180px,1fr)_85px_160px] bg-surface-2/80 text-[12px] font-semibold text-text">
+        <div data-fuid={t.uid} {...bog(() => [
+          ...(t.bolalar.length > 0 ? [{ nom: ochiqmi ? tarj('Shoxni yig‘ish') : tarj('Shoxni ochish'), belgi: ochiqmi ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: almashtir }] : []),
+          ...(!d?.ok && !t.podval && rzTaklif && !p.disabled && !mutationBusy ? [{ nom: tarj('Taklif qilingan bo‘limga bog‘lash'), belgi: <Check size={16} />, tasdiq: tarj('«{nom}» bo‘limiga bog‘lansinmi?', { nom: rzTaklif.nom || '' }), bos: () => p.onRzBog(t.uid, rzTaklif.smetaRzId) }] : []),
+          nusxaBandi(tarj('Nomni nusxalash'), t.nom),
+        ], { nom: t.nom })} className="grid grid-cols-[minmax(180px,1fr)_85px_160px] bg-surface-2/80 text-[12px] font-semibold text-text">
           <div onPointerDown={(e) => ptrBoshla(e, t)} data-sudrash={(p.disabled || mutationBusy) ? undefined : 'ha'}
             className={`${KATAK} flex cursor-grab items-center text-left uppercase`} style={{ paddingLeft: 6 + depth * 14 }}
             title="Razdelni o‘ngdagi smeta razdeliga tortsangiz — shu razdel ichidan qidiriladi">
@@ -896,6 +902,14 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
     return (
       <div data-fuid={t.uid} role="group" aria-label={`F2 qatori (${f2QatorTuriYorlig(t.tur)}): ${t.nom}`}
         onPointerDown={(e) => ptrBoshla(e, t)} data-sudrash={(p.disabled || mutationBusy) ? undefined : 'ha'}
+        {...bog(() => [
+          { nom: sel ? tarj('Tanlovni bekor qilish') : tarj('Qator tafsilotlari'), bos: tanla },
+          { nom: belgi.has(t.uid) ? tarj('Belgini olib tashlash') : tarj('Belgilash'), bos: () => belgiBos(t.uid, false) },
+          ...(t.bolalar.length > 0 ? [{ nom: ochiqmi ? tarj('Shoxni yig‘ish') : tarj('Shoxni ochish'), belgi: ochiqmi ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: almashtir }] : []),
+          nusxaBandi(tarj('Nomni nusxalash'), t.nom),
+          ...(t.kod ? [nusxaBandi(tarj('Shifrni nusxalash'), t.kod)] : []),
+          ...(b && !p.disabled && !mutationBusy ? [{ nom: tarj('Uzish'), belgi: <Unlink size={16} />, xavfli: true, tasdiq: tarj('«{nom}»: smeta qatoridan uzilsinmi?', { nom: t.nom }), bos: () => p.onIj(uz(ij, t)) }] : []),
+        ], { nom: t.nom })}
         title={(p.disabled || mutationBusy) ? undefined : 'Sudrab o‘ngdagi smeta qatoriga tashlang: ish → ish (bog‘lash/zamena), ish → razdel (qo‘shimcha)'}
         className={`${F2_GRID} cursor-grab text-[12px] active:cursor-grabbing ${sudrash?.uid === t.uid ? 'opacity-50' : ''} ${sel ? 'bg-accent/15 outline outline-1 outline-accent' : `${QATOR_FON[k]} hover:bg-surface-2/60`} ${ish ? `font-medium text-text ${ISH_CHEGARA}` : `text-text-dim ${RESURS_CHEGARA}`}`}>
         <button type="button" aria-pressed={belgi.has(t.uid)} aria-label={`${tarj('Belgilash')}: ${t.nom}`} onClick={(e) => belgiBos(t.uid, e.shiftKey)}
@@ -1416,6 +1430,8 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
       className={`${KATAK} flex items-start justify-center text-[12px] ${on ? 'bg-accent text-[color:var(--on-accent)]' : 'text-text-mute hover:bg-surface-2'}`}
       title={tarj('bosing: belgilash (Shift: oraliq)')}>{on ? '☑' : '☐'}</button>;
   }
+  /** Saqlanmagan (manfiy id) qator oynasiz o‘chadi — menyudan esa avval so‘raladi. */
+  const qoralamaSavoli = (s: SmetaQator) => (Math.sign(s.id) === -1 ? tarj('«{nom}» qoralamadan olib tashlansinmi?', { nom: s.nom ?? '' }) : undefined);
   function smetaQator(s: SmetaQator, depth: number, tekis = false): React.ReactNode {
     const bolalar = S.bolalar.get(s.id) ?? [];
     const ochiq = !tekis && ochiqS.has(s.id);
@@ -1432,7 +1448,15 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
     const tugma = 'fz-btn fz-btn--sm';
     if (s.tur === 'rz') {
       return (
-        <div data-sid={s.id} {...dropProps(s)} className={`${S_RZ_GRID} text-[12px] font-semibold text-text ${mosNishon(s) ? 'bg-surface-2/80 outline-dashed outline-1 outline-accent/60' : 'bg-surface-2/80'} ${DROP_NISHON}`}>
+        <div data-sid={s.id} {...dropProps(s)} {...bog(() => [
+          ...(bolalar.length > 0 ? [{ nom: ochiq ? tarj('Shoxni yig‘ish') : tarj('Shoxni ochish'), belgi: ochiq ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: toggle }] : []),
+          ...(p.onBolimRejali && !p.disabled && !mutationBusy ? [
+            { nom: tarj('Ichki bo‘lim'), bos: () => void yangiBolim(s) },
+            { nom: tarj('Keyin yangi bo‘lim'), bos: () => void yangiBolim(s.otaId != null ? S.byId.get(s.otaId) ?? null : null, s) },
+          ] : []),
+          nusxaBandi(tarj('Nomni nusxalash'), s.nom ?? ''),
+          ...((s.id < 0 || qoshilganmi(p.raw.get(s.id))) && !p.disabled && !mutationBusy ? [{ nom: tarj('Bo‘limni o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: qoralamaSavoli(s), bos: () => void qoshilganOchir(s.id) }] : []),
+        ], { nom: s.nom ?? undefined })} className={`${S_RZ_GRID} text-[12px] font-semibold text-text ${mosNishon(s) ? 'bg-surface-2/80 outline-dashed outline-1 outline-accent/60' : 'bg-surface-2/80'} ${DROP_NISHON}`}>
           {sBelgiKatak(s)}
           <div className={`${KATAK} flex items-center text-left uppercase`} style={{ paddingLeft: 6 + depth * 14 }}>
             {chevron}
@@ -1465,7 +1489,16 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
     const rang = QATOR_RANG[tur];
     const qoshilgan = tur === 'qoshimcha' || tur === 'zamena';
     return (<>
-      <div data-sid={s.id} data-qator-turi={tur} {...dropProps(s)} className={`${S_GRID} text-[12px] ${ish ? 'font-medium text-text' : 'text-text-dim'} ${rang.chegara} `
+      <div data-sid={s.id} data-qator-turi={tur} {...dropProps(s)} {...bog(() => [
+        { nom: sBelgi.has(s.id) ? tarj('Belgini olib tashlash') : tarj('Belgilash'), bos: () => sBelgiBos(s.id, false) },
+        ...(bolalar.length > 0 && !tekis ? [{ nom: ochiq ? tarj('Shoxni yig‘ish') : tarj('Shoxni ochish'), belgi: ochiq ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: toggle }] : []),
+        ...(tTugun && !tBog && !p.disabled && !mutationBusy ? [{ nom: tarj('Bog‘lash'), belgi: <Link2 size={16} />, tasdiq: tarj('Tanlangan F2 qatori «{nom}» ga bog‘lansinmi?', { nom: s.nom ?? '' }), bos: () => tashla(tTugun.uid, s.id) }] : []),
+        ...(qoshilgan && p.onQoshilganOzgardi && !p.disabled && !mutationBusy ? [{ nom: tarj('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => qoshilganTahrir(s.id) }] : []),
+        nusxaBandi(tarj('Nomni nusxalash'), s.nom ?? ''),
+        ...(s.kod ? [nusxaBandi(tarj('Shifrni nusxalash'), s.kod)] : []),
+        ...(tTugun && tBog && !p.disabled && !mutationBusy ? [{ nom: tarj('Uzish'), belgi: <Unlink size={16} />, xavfli: true, tasdiq: tarj('«{nom}»: smeta qatoridan uzilsinmi?', { nom: tTugun.nom }), bos: () => p.onIj(uz(ij, tTugun)) }] : []),
+        ...(qoshilgan && p.onQoshilganOzgardi && !p.disabled && !mutationBusy ? [{ nom: tarj('O‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: qoralamaSavoli(s), bos: () => void qoshilganOchir(s.id) }] : []),
+      ] as Band[], { nom: s.nom ?? undefined })} className={`${S_GRID} text-[12px] ${ish ? 'font-medium text-text' : 'text-text-dim'} ${rang.chegara} `
         + (tBog ? 'bg-accent/25 outline outline-2 outline-accent' : mosNishon(s) ? 'outline-dashed outline-1 outline-accent/50 hover:bg-accent/10' : rang.fon ? `${rang.fon} hover:brightness-110` : band ? 'bg-ok/[0.07] hover:bg-surface-2/60' : 'hover:bg-surface-2/60')
         + ' ' + (ish ? ISH_CHEGARA : RESURS_CHEGARA) + ' ' + DROP_NISHON}>
         {sBelgiKatak(s)}
@@ -1799,6 +1832,7 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
   const modalF: F2Tugun | null = modal ? (modal.f.tur === 'bl' ? { ...modal.f, bolalar: otadigan(modal.f) } : modal.f) : null;
   return (
     <div className="space-y-2 [&_.fz-btn--sm]:!h-6 [&_.fz-btn--sm]:!gap-1 [&_.fz-btn--sm]:!px-1.5 [&_.fz-btn--sm]:!text-[11px] [&_.fz-btn--sm_svg]:!h-3 [&_.fz-btn--sm_svg]:!w-3">
+      {menyu}
       <div className="fz-card space-y-3 p-3 text-[12px]" aria-label={t('Moslik sifati')}>
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="fz-panel__h m-0">{t('Moslik sifati')}</h3>

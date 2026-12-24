@@ -14,6 +14,7 @@ import {
   type ReysHujjatMalumot, type Sxema, type Taraf, type Yetishmaydi, type ZanjirQator,
 } from '../../lib/yuk-tashish/bitim-hujjat';
 import ReysYakun from './ReysYakun';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { HUJJAT_NOMI, TOKEN_YOQ_SABAB, YUK_TOKEN_KODI, hujjatModel, narxBloki, sverkaModel, type HujjatModel } from '../../lib/yuk-tashish/hujjat-eksport';
 import { serverYoq, yhBitimBogla, yhOl, yhSaqla, yhSverka, yhXato, type HujjatSaqla } from '../../api/t2-yuk-hujjat';
 
@@ -114,9 +115,11 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMa
   const [maydonTahrir, setMaydonTahrir] = useState(false);
   const firma = m.tashuvchi.tur === 'firma';
   const menTashuvchi = m.mening_rolim === 'tashuvchi';
+  const { bog, menyu } = useKontekstMenyu();
 
   return (
     <div className="space-y-4">
+      {menyu}
       <section className="rounded-xl border border-border p-3">
         <div className="text-[13px] text-text-mute">{t('Reys')} ЮТ-{m.bron.id} · {sanaRu(m.bron.yaratildi) ?? '—'}</div>
         <h2 className="text-[18px] font-bold">{m.yuk.nom}</h2>
@@ -148,7 +151,7 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMa
         )}
         <ul className="mt-2 grid gap-1 text-[14px] sm:grid-cols-2">
           {(['buyurtmachi', 'tashuvchi', 'haydovchi', 'yuk_jonatuvchi', 'yuk_oluvchi'] as Taraf[]).map((k) => (
-            <li key={k}><span className="text-text-mute">{t(TARAF_NOM[k])}:</span> {tm[k].nom ?? <span className="text-warn">{t('yo‘q')}</span>} <span className="text-[12px] text-text-mute">({t(tm[k].manba)})</span></li>
+            <li key={k} {...bog(() => (tm[k].nom ? [nusxaBandi(t('Nomni nusxalash'), tm[k].nom as string)] : []), { nom: t(TARAF_NOM[k]) })}><span className="text-text-mute">{t(TARAF_NOM[k])}:</span> {tm[k].nom ?? <span className="text-warn">{t('yo‘q')}</span>} <span className="text-[12px] text-text-mute">({t(tm[k].manba)})</span></li>
           ))}
         </ul>
         {firma && tahrir && !m.bitim && (
@@ -164,7 +167,10 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMa
           {zanjir.map((z) => {
             const model = z.kalit !== 'yuk_sverka' && z.kerak ? hujjatModel(z.kalit, m) : null;
             return (
-              <li key={z.kalit} className="rounded-xl border border-border p-3">
+              <li key={z.kalit} {...bog(() => [
+                ...(model ? [{ nom: ochiq === z.kalit ? t('Yopish') : t('Ko‘rish'), bos: () => setOchiq(ochiq === z.kalit ? null : z.kalit) }] : []),
+                nusxaBandi(t('Nomni nusxalash'), t(HUJJAT_NOMI[z.kalit].uz)),
+              ], { nom: t(HUJJAT_NOMI[z.kalit].uz) })} className="rounded-xl border border-border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold">{t(HUJJAT_NOMI[z.kalit].uz)}</div>

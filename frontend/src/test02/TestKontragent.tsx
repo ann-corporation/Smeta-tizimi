@@ -13,6 +13,7 @@ import { arxivlashJarayoni } from '../api/t2-arxiv';
 import { onEntityChanged } from '../api/entity-consistency';
 import { taqsimot } from '../lib/kompaniya-ops-korinish';
 import { OpsBoshQator, OpsMaydon, OpsTaqsimot } from '../components/kompaniya-ops/OpsUi';
+import { nusxaBandi, useKontekstMenyu, type Band } from '../umumiy/ui/KontekstMenyu';
 
 /**
  * Kontragentlar reestri (egasi 2026-10-25: Firuza ko'rinishi). Chapda — yangi kontragent formasi, o'ngda — ro'yxat;
@@ -108,6 +109,15 @@ export default function TestKontragent() {
     }
   };
 
+  const { bog, menyu } = useKontekstMenyu();
+  const mindmap = (k: Kontragent) => navigate('/admin/mindmap?tugun=kontragent:' + k.id);
+  const bandlar = (k: Kontragent): Band[] => [
+    { nom: t('Mindmap'), belgi: <Network size={16} />, bos: () => mindmap(k) },
+    nusxaBandi(t('Nomni nusxalash'), k.nom),
+    ...(k.inn ? [nusxaBandi(t('STIR ni nusxalash'), String(k.inn))] : []),
+    ...(yozadi ? [{ nom: t('Korzinkaga'), belgi: <Archive size={16} />, xavfli: true, bos: () => void handleOchir(k) }] : []),
+  ];
+
   const rollar = useMemo(() => taqsimot(kontragentlar, (k) => String(k.mavqe ?? ''), ROLLAR.map((r) => r.id)), [kontragentlar]);
 
   if (!joriy) return <section className="fz-note fz-note--warn m-6">{t('Kompaniya tanlanmagan')}</section>;
@@ -119,6 +129,7 @@ export default function TestKontragent() {
       amallar={<>{!yozadi && <FaqatKorish />}<button type="button" onClick={() => void royxatniYangila()} className="fz-btn fz-btn--ghost" aria-label={t('Yangilash')}><RefreshCw className={royxatYuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button></>}
     >
       <div className="flex flex-col gap-3">
+        {menyu}
         <OpsTaqsimot sarlavha={t('Kontragentlar rollar bo‘yicha')} tanlangan={rolFiltr || null}
           onTanla={(k) => setRolFiltr((f) => (f === k || !k ? '' : k))}
           ong={t('{n} ta', { n: kontragentlar.length })}
@@ -183,7 +194,7 @@ export default function TestKontragent() {
                 <tbody>
                   {korinadigan.length === 0 && <OpsBoshQator ustun={4} matn={kontragentlar.length ? t('Bu rolda kontragent yo‘q.') : t('Hozircha hech qanday kontragent qo‘shilmagan.')} />}
                   {korinadigan.map((k) => (
-                    <tr key={k.id} className="group">
+                    <tr key={k.id} {...bog(() => bandlar(k), { nom: k.nom })} className="group">
                       <td>
                         <span className="block font-medium text-text">{k.nom}</span>
                         <span className={`inline-flex items-center gap-1 text-[11px] ${k.qqs_tolovchi ? 'text-text-mute' : 'text-warn'}`}>
@@ -193,7 +204,7 @@ export default function TestKontragent() {
                       <td><span className="fz-c-shifr block">{k.inn || '—'}</span><span className="fz-c-shifr">{k.mfo || '—'}</span></td>
                       <td><span className="fz-chip">{rolNomi(k.mavqe)}</span></td>
                       <td className="whitespace-nowrap text-right">
-                        <button type="button" onClick={() => navigate('/admin/mindmap?tugun=kontragent:' + k.id)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network /> {t('Mindmap')}</button>
+                        <button type="button" onClick={() => mindmap(k)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network /> {t('Mindmap')}</button>
                         {yozadi && <button type="button" onClick={() => void handleOchir(k)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Korzinkaga yuborish (keyin tiklash mumkin)')} aria-label={`${t('Korzinkaga')}: ${k.nom}`}><Archive /></button>}
                       </td>
                     </tr>
