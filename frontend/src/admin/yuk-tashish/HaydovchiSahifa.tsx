@@ -349,7 +349,7 @@ function NavbatKarta({ k, onTugadi, onYopildi }: { k: NavbatTaklif; onTugadi: Ya
     if (!r.ok) { toast(xabar(r.code), 'danger'); onYopildi(); return; }
     if (j === 'qabul') { toast(t('Yuk sizniki. Yo‘lga chiqing.'), 'ok'); void onTugadi(); } else onYopildi();
   };
-  return <TaklifOynasi y={k} belgi={<NarxBelgisi b={belgi.get(k.yuk_id)} narx={k.narx_taklif_qqs_siz} />} sarlavha={t('Sizga yuk taklifi')} izoh={t('Bu yuk hozir faqat sizga taklif qilingan.')} soniya={k.soniya_qoldi} jami={Math.max(60, k.soniya_qoldi)} band={band} onQabul={() => void javob('qabul')} onOtkaz={() => void javob('rad')} onTugadi={onYopildi} />;
+  return <TaklifOynasi y={k} kmTaxminiy={belgi.get(k.yuk_id)?.taxminiy} belgi={<NarxBelgisi b={belgi.get(k.yuk_id)} narx={k.narx_taklif_qqs_siz} />} sarlavha={t('Sizga yuk taklifi')} izoh={t('Bu yuk hozir faqat sizga taklif qilingan.')} soniya={k.soniya_qoldi} jami={Math.max(60, k.soniya_qoldi)} band={band} onQabul={() => void javob('qabul')} onOtkaz={() => void javob('rad')} onTugadi={onYopildi} />;
 }
 /** Bitta tugma: liniyadaman / yo'q. Liniyada turganda yangi mos yuk ekranga o'zi chiqadi. */
 function LiniyaTugma({ onlayn, band, onBos }: { onlayn: boolean; band: boolean; onBos: () => void }) {

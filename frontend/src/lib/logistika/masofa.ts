@@ -19,6 +19,11 @@ export function masofaMatni(km: number | null | undefined, tur: MasofaTur): stri
   const m = `${s.son} ${t(s.birlik)}`;
   return tur === 'yol' ? m : t('{n} (to‘g‘ri chiziq bo‘yicha)', { n: m });
 }
+/** Yo'l masofasi; `taxminiy` — server masofani yo'ldan emas, to'g'ri chiziqdan olgan bo'lsa «taxminan» bilan. */
+export function yolMasofaMatni(km: number | null | undefined, taxminiy: boolean | undefined): string | null {
+  const m = masofaMatni(km, 'yol');
+  return m && taxminiy ? t('taxminan {n}', { n: m }) : m;
+}
 export function vaqtSoniyadan(soniya: number | null | undefined): string | null {
   if (soniya == null || !Number.isFinite(soniya) || soniya <= 0) return null;
   const daq = Math.max(1, Math.round(soniya / 60));

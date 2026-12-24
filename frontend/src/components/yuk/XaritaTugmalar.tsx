@@ -1,6 +1,6 @@
-/** Xarita ustidagi tugmalar — ikkala provayderda bir xil: +, −, boshlang'ich ko'rinishga qaytish (faqat surilganda), to'liq ekran. */
+/** Xarita ustidagi tugmalar — ikkala provayderda bir xil: +, −, yo'lga qaytish (yo'l yoki bir nechta nuqta bo'lib, xarita surilganda), to'liq ekran. */
 import { useEffect, useState, type RefObject } from 'react';
-import { LocateFixed, Maximize, Minimize, Minus, Plus, Route } from 'lucide-react';
+import { Maximize2, Minimize2, Minus, Plus, Route } from 'lucide-react';
 import { t } from '../../i18n/til';
 
 export default function XaritaTugmalar({ quti, surilgan, hammasi, chegarada, onZoom, onQaytar }: {
@@ -13,7 +13,7 @@ export default function XaritaTugmalar({ quti, surilgan, hammasi, chegarada, onZ
     document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f);
   }, [quti]);
   const almash = () => { void (toliq ? document.exitFullscreen() : quti.current?.requestFullscreen())?.catch(() => undefined); };
-  const qaytishNomi = hammasi ? t('Yo‘l va joylarni to‘liq ko‘rsatish') : t('Boshlang‘ich ko‘rinishga qaytish');
+  const qaytishNomi = t('Yo‘l va joylarni to‘liq ko‘rsatish');
   return (
     <div className="dz-xarita__amallar">
       <div className="dz-xarita__zoom">
@@ -21,8 +21,8 @@ export default function XaritaTugmalar({ quti, surilgan, hammasi, chegarada, onZ
         <button type="button" aria-label={t('Uzoqlashtirish')} title={t('Uzoqlashtirish')} aria-disabled={chegarada === -1} onClick={() => onZoom(-1)}><Minus aria-hidden="true" /></button>
       </div>
       <div className="dz-xarita__yon">
-        {surilgan && <button type="button" aria-label={qaytishNomi} title={qaytishNomi} onClick={onQaytar}>{hammasi ? <Route aria-hidden="true" /> : <LocateFixed aria-hidden="true" />}</button>}
-        {document.fullscreenEnabled && <button type="button" aria-label={toliq ? t('To‘liq ekrandan chiqish') : t('To‘liq ekran')} title={toliq ? t('To‘liq ekrandan chiqish') : t('To‘liq ekran')} onClick={almash}>{toliq ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}</button>}
+        {surilgan && hammasi && <button type="button" aria-label={qaytishNomi} title={qaytishNomi} onClick={onQaytar}><Route aria-hidden="true" /></button>}
+        {document.fullscreenEnabled && <button type="button" aria-label={toliq ? t('To‘liq ekrandan chiqish') : t('To‘liq ekran')} title={toliq ? t('To‘liq ekrandan chiqish') : t('To‘liq ekran')} onClick={almash}>{toliq ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}</button>}
       </div>
     </div>
   );
