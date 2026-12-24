@@ -2,7 +2,7 @@
  * POST /api/telegram/miniapp { initData } — Telegram Mini App orqali kirish (egasi 2026-10-28, PR 1).
  *
  * initData imzosi va auth_date yangiligi SERVERDA tekshiriladi (_shared/telegram.ts). Bog'langan Telegram → o'sha
- * t2_foydalanuvchi uchun ODDIY sessiya cookie (email/Google kirish bilan bir xil `imzola`). Keyingi har so'rovda
+ * t2_foydalanuvchi uchun sessiya cookie (`doira: 'azolik'`: superadmin ham botdagi kabi faqat a'zo kompaniyalarini ko'radi). Keyingi har so'rovda
  * vakolat t2_men_v1 + middleware dan olinadi — Telegram uchun alohida ruxsat yo'q. Ulanmagan → 403 ULANMAGAN.
  */
 import { imzola, SESSIYA_MUDDAT_MS, type Rol } from '../../_shared/auth';
@@ -32,7 +32,7 @@ export const onRequestPost: PagesFunction<TgEnv> = async (ctx) => {
   if (d.code === 'LIMIT') return json({ ok: false, code: 'LIMIT', xabar: 'Juda ko‘p urinish. Birozdan keyin qayta oching.' }, 429);
   if (!d.ok || !d.foydalanuvchi_id || !d.login || !d.rol) return json({ ok: false, code: d.code || 'KIRISH_RAD', xabar: 'Kirib bo‘lmadi.' }, 403);
   let sess: string;
-  try { sess = await imzola({ rol: d.rol as Rol, email: d.login, foydalanuvchi_id: d.foydalanuvchi_id, kompaniyalar: d.azoliklar || [] }, String(env.SESSIYA_KALIT)); }
+  try { sess = await imzola({ rol: d.rol as Rol, email: d.login, foydalanuvchi_id: d.foydalanuvchi_id, kompaniyalar: d.azoliklar || [], doira: 'azolik' }, String(env.SESSIYA_KALIT)); }
   catch { return json({ ok: false, code: 'CONFIG' }, 503); }
   return json({ ok: true, rol: d.rol }, 200,
     { 'Set-Cookie': `sess=${sess}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSIYA_MUDDAT_MS / 1000)}` });

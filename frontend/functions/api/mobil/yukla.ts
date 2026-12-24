@@ -52,7 +52,7 @@ export const onRequestPost: PagesFunction<Env> = async ctx => {
     const target = new URL('/api/hujjat-yukla', incoming.origin);
     target.searchParams.set('kompaniya_id', kompaniya);
     if (obyektRaw !== null) target.searchParams.set('obyekt_id', obyekt);
-    const cookie = await imzola({ rol: sess.rol, foydalanuvchi_id: sess.foydalanuvchi_id }, ctx.env.SESSIYA_KALIT, sess.exp - SESSIYA_MUDDAT_MS);
+    const cookie = await imzola({ rol: sess.rol, foydalanuvchi_id: sess.foydalanuvchi_id, doira: sess.doira }, ctx.env.SESSIYA_KALIT, sess.exp - SESSIYA_MUDDAT_MS);
     const headers = new Headers({ Cookie: 'sess=' + cookie, Origin: target.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': contentType });
     const request = new Request(target.href, { method: 'POST', headers, body: bytes });
     const data = {};
