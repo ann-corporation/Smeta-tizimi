@@ -15,7 +15,7 @@ import { sahifaKalitKorinadi, type AsbobSahifa } from './reestr';
 
 export type AsbobRang = 'accent' | 'ok' | 'warn' | 'danger' | 'dim';
 export type KatalogGuruh = { kod: string; nom: string; ikon: string; rang: AsbobRang };
-export type KatalogAsbob = { kod: string; guruh: string; nom: string; tavsif: string; ikon: string; sahifalar: string[]; keyin?: true };
+export type KatalogAsbob = { kod: string; guruh: string; nom: string; tavsif: string; ikon: string; sahifalar: string[]; keyin?: true; /** Sahifa ichidagi aniq bo'limga so'rov (masalan `panel=versiya`). */ sorov?: string };
 type Katalog = { guruhlar: KatalogGuruh[]; asboblar: KatalogAsbob[] };
 
 export const ASBOB_KATALOG = (reestrJson as unknown as { asbobKatalog: Katalog }).asbobKatalog;
@@ -43,7 +43,7 @@ export function asbobKatalogi(nk: NavKontekst, katalog: Katalog = ASBOB_KATALOG)
       ...g,
       asboblar: katalog.asboblar.filter((a) => a.guruh === g.kod).flatMap((a): KorinadiAsbob[] => {
         if (a.keyin || a.sahifalar.length === 0) return [{ ...a, sahifa: null }];
-        for (const k of a.sahifalar) { const s = sahifaKalitKorinadi(k, nk); if (s) return [{ ...a, sahifa: s }]; }
+        for (const k of a.sahifalar) { const s = sahifaKalitKorinadi(k, nk); if (s) return [{ ...a, sahifa: a.sorov ? { ...s, qobiqYol: `${s.qobiqYol}?${a.sorov}` } : s }]; }
         return [];
       }),
     }))

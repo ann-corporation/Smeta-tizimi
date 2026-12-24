@@ -1,17 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAylanma } from './useAylanma';
-import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Search } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
+import { toast } from '../umumiy/ui/Toast';
+import { havolaBandlari, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
+
+/* Asbobdan qaytganda ro'yxat o'sha joyida tursin (foydalanuvchi + ish joyi bo'yicha, xotirada). */
+const SKROLL = new Map<string, number>();
 
 /** «Asboblar» (Variant A): guruh chiplari + qidiruv + ikonkali kartalar (nom + bir qatorlik tavsif). Asbob sahifasi o'ng oynada (/q/a/…). */
 export function AsboblarBolim() {
   const k = useKompaniya();
   const nk = useNavKontekst();
+  const navigate = useNavigate();
+  const { bog, menyu } = useKontekstMenyu();
   const uid = k.foydalanuvchi?.id ?? null;
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const [guruh, setGuruh] = useState('hammasi');
@@ -19,6 +26,10 @@ export function AsboblarBolim() {
   const guruhRef = useAylanma<HTMLDivElement>(guruh);
   const katalog = useMemo(() => asbobKatalogi(nk), [nk]);
   const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob').slice(0, 4), [uid, kid]);
+  const skrollKaliti = `${uid ?? '-'}:${kid ?? '-'}`;
+  const skroll = useRef<HTMLDivElement>(null);
+  const tayyor = katalog.length > 0;
+  useLayoutEffect(() => { if (tayyor && skroll.current) skroll.current.scrollTop = SKROLL.get(skrollKaliti) ?? 0; }, [tayyor, skrollKaliti]);
   const korinadi = katalog
     .filter((g) => guruh === 'hammasi' || g.kod === guruh)
     .map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => asbobMos(a, q, t)) }))
@@ -26,7 +37,7 @@ export function AsboblarBolim() {
   const jami = katalog.reduce((n, g) => n + g.asboblar.length, 0);
   const chip = (faol: boolean) => `h-9 flex-none rounded-full border px-3.5 text-[13px] font-medium ${faol ? 'border-transparent bg-accent text-on-accent' : 'border-border bg-surface hover:bg-surface-3'}`;
   return (
-    <div className="h-full overflow-y-auto" data-testid="asboblar-panjara">
+    <div ref={skroll} onScroll={(e) => SKROLL.set(skrollKaliti, e.currentTarget.scrollTop)} className="h-full overflow-y-auto" data-testid="asboblar-panjara">
       <div className="mx-auto max-w-[1100px] p-4 md:p-6">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <h1 className="text-[24px] font-bold leading-tight">{t('Asboblar')}</h1>
@@ -44,11 +55,13 @@ export function AsboblarBolim() {
             {katalog.map((g) => <button key={g.kod} type="button" role="tab" aria-selected={guruh === g.kod} data-testid={`asbob-guruh-${g.kod}`} className={chip(guruh === g.kod)} onClick={() => setGuruh(g.kod)}>{t(g.nom)}</button>)}
           </div>
         )}
-        {oxirgi.length > 0 && guruh === 'hammasi' && !q && (
+        {/* Joy doim band: «Oxirgi ishlatilganlar» kech paydo bo'lib kartalarni surib yubormasin (noto'g'ri asbob bosilardi). */}
+        {katalog.length > 0 && guruh === 'hammasi' && !q && (
           <section className="mb-5" data-testid="asboblar-oxirgi">
             <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim">{t('Oxirgi ishlatilganlar')}</h2>
-            <div className="flex flex-wrap gap-2">
-              {oxirgi.map((x) => <Link key={x.kalit} to={x.yol} data-testid={`oxirgi-${x.kalit}`} className="rounded-full border border-border bg-surface px-3.5 py-2 text-[14px] font-medium hover:bg-surface-3">{x.nom}</Link>)}
+            <div className="flex h-[42px] flex-nowrap items-start gap-2 overflow-x-auto">
+              {oxirgi.length === 0 && <p className="py-2 text-[13px] text-text-dim">{t('Ochgan asboblaringiz shu yerda turadi.')}</p>}
+              {oxirgi.map((x) => <Link key={x.kalit} to={x.yol} data-testid={`oxirgi-${x.kalit}`} className="flex-none whitespace-nowrap rounded-full border border-border bg-surface px-3.5 py-2 text-[14px] font-medium hover:bg-surface-3">{t(x.nom)}</Link>)}
             </div>
           </section>
         )}
@@ -76,15 +89,17 @@ export function AsboblarBolim() {
                   );
                   const sinf = 'flex min-h-[68px] items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left';
                   return a.sahifa
-                    ? <Link key={a.kod} to={a.sahifa.qobiqYol} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
-                        onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: s.kalit, nom: s.nom, yol: s.qobiqYol }); }}>{ichki}</Link>
-                    : <div key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} opacity-70`}>{ichki}</div>;
+                    ? <Link key={a.kod} to={a.sahifa.qobiqYol} {...bog(() => [{ nom: t('Ochish'), belgi: <ArrowRight size={16} aria-hidden="true" />, bos: () => navigate(a.sahifa!.qobiqYol) }, ...havolaBandlari(a.sahifa!.qobiqYol)], { nom: t(a.nom) })} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
+                        onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: a.sorov ? a.kod : s.kalit, nom: a.sorov ? a.nom : s.nom, yol: s.qobiqYol }); }}>{ichki}</Link>
+                    : <button type="button" key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} cursor-not-allowed border-dashed opacity-60`}
+                        onClick={() => toast(t('«{nom}» hali tayyor emas.', { nom: t(a.nom) }), 'warn')}>{ichki}</button>;
                 })}
               </div>
             </section>
           );
         })}
       </div>
+      {menyu}
     </div>
   );
 }

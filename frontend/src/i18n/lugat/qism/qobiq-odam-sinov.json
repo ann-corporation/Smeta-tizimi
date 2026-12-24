@@ -1,0 +1,15 @@
+{
+  "Boshqa shaxsiy": { "ru": "Чужие личные", "en": "Other personal" },
+  "Bu xizmat boti: u faqat xabar yuboradi, bu yerga javob yozilmaydi.": { "ru": "Это служебный бот: он только присылает сообщения, отвечать сюда нельзя.", "en": "This is a service bot: it only sends messages, you cannot reply here." },
+  "Ochgan asboblaringiz shu yerda turadi.": { "ru": "Здесь появятся открытые вами инструменты.", "en": "Tools you open will appear here." },
+  "«{nom}» hali tayyor emas.": { "ru": "«{nom}» ещё не готов.", "en": "«{nom}» is not ready yet." },
+  "Aniq topilmadi. Balki shuni qidirgandirsiz:": { "ru": "Точных совпадений нет. Возможно, вы искали:", "en": "No exact match. Did you mean:" },
+  "«{q}» topilmadi. Yozilishini tekshiring, nomning bir qismini yozing yoki pastdagi kengroq qidiruvni oching.": { "ru": "«{q}» не найдено. Проверьте написание, введите часть названия или откройте расширенный поиск ниже.", "en": "Nothing found for «{q}». Check the spelling, type part of the name or open the wider search below." },
+  "Joriy balans": { "ru": "Текущий баланс", "en": "Current balance" },
+  "Savol yuborish uchun balans 0 dan katta bo‘lishi kerak; sarf javob uzunligiga bog‘liq. Savolingiz yozish maydonida saqlandi.": { "ru": "Чтобы отправить вопрос, баланс должен быть больше 0; расход зависит от длины ответа. Ваш вопрос сохранён в поле ввода.", "en": "To send a question the balance must be above 0; usage depends on the length of the answer. Your question is kept in the input box." },
+  "Tarif va hisobni to‘ldirish": { "ru": "Тариф и пополнение счёта", "en": "Plan and top-up" },
+  "Fotolar ro‘yxati o‘qilmadi. Internetni tekshirib, qayta urinib ko‘ring; takrorlansa administratorga ayting.": { "ru": "Не удалось загрузить список фото. Проверьте интернет и повторите; если повторится, сообщите администратору.", "en": "Could not load the photo list. Check your connection and retry; if it repeats, tell the administrator." },
+  "Zayavka (material so‘rash)": { "ru": "Заявка (запрос материала)", "en": "Request (ask for material)" },
+  "Har kuni yuborish vaqti": { "ru": "Время ежедневной отправки", "en": "Daily delivery time" },
+  "Telegram xabari ham kelsin": { "ru": "Присылать и в Telegram", "en": "Also send to Telegram" }
+}

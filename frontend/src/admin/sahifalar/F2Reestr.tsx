@@ -229,6 +229,7 @@ export default function F2Reestr() {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   const contextVersion = useRef(0);
+  const paketKorsatildi = useRef(false);
   const requestVersion = useRef(0);
   useEffect(() => {
     contextVersion.current++;
@@ -337,7 +338,7 @@ export default function F2Reestr() {
       <F2DavomRoyxat kompaniyaId={kompaniyaId} />
       {malumot && <F2BittaBanner takrorlar={oyTakrorlari(malumot.aktlar)} obyektNom={(id) => malumot.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
       {malumot && <F2Takrorlar malumot={malumot} />}
-      {kompaniyaId != null && <HujjatPaket kompaniyaId={kompaniyaId} tashkilot={joriy?.nom ?? null} />}
+      {kompaniyaId != null && <div ref={(el) => { if (el && !paketKorsatildi.current && new URLSearchParams(window.location.search).get('bolim') === 'paket') { paketKorsatildi.current = true; setTimeout(() => el.scrollIntoView?.({ block: 'start' }), 600); } }}><HujjatPaket kompaniyaId={kompaniyaId} tashkilot={joriy?.nom ?? null} /></div>}
       {malumot && kompaniyaId != null && (
         <details className="mt-3"><summary className="cursor-pointer text-sm opacity-70">{t('Eski paketlar (vaqtincha, yangi «Hujjatlar paketi» to‘liq tasdiqlangunga qadar)')}</summary>
           <F2Portfel kompaniyaId={kompaniyaId} malumot={malumot} tashkilot={joriy?.nom ?? null} yangila={yangilaJim} />

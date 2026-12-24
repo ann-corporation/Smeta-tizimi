@@ -60,6 +60,8 @@ export function OynaXotira({ children }: { children: ReactNode }) {
     if (n.yonalt) oynagaYolYubor(oynalar.current.get(n.faolId)?.contentWindow ?? null, n.yonalt);
   }, [kompKey]);
   const royxatRef = useRef<Yozuv[]>([]);
+  const faolRef = useRef<number | null>(null);
+  faolRef.current = faolId;
   royxatRef.current = royxat;
 
   useEffect(() => { royxatRef.current = []; setRoyxat([]); setFaolId(null); }, [kompKey]);
@@ -92,7 +94,9 @@ export function OynaXotira({ children }: { children: ReactNode }) {
       for (const [id, w] of oynalar.current) if (w.contentWindow === e.source) manba = royxatRef.current.find((y) => y.id === id);
       if (manba && manba.joriy === yangi) return;
       if (manba) setRoyxat((r) => r.map((y) => (y.id === manba!.id ? { ...y, joriy: yangi } : y)));
-      navigate(qy);
+      if (manba && manba.id !== faolRef.current) return;
+      /* replace: oyna ichidagi o'tish tarixga allaqachon yozilgan; push takror yozuv ochib, brauzer Orqaga tugmasini boshqa sahifaga olib ketardi. */
+      navigate(qy, { replace: true });
     };
     window.addEventListener('message', f);
     return () => window.removeEventListener('message', f);

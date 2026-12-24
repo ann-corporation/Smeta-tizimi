@@ -37,7 +37,7 @@ export default function Hr() {
   const kid = joriy?.id ?? null;
   const maoshKorinadi = !!superadmin || ishHaqiKorinadi(joriy?.permissions);
   const [qs, setQs] = useSearchParams();
-  const [tanlangan, setTanlangan] = useState<Tab | null>(() => (qs.get('tab') === 'men' ? 'men' : qs.get('tab') === 'mehnat' ? 'mehnat' : null));
+  const [tanlangan, setTanlangan] = useState<Tab | null>(() => { const x = qs.get('tab'); return x === 'men' || TABLAR.some(([k]) => k === x) ? (x as Tab) : null; });
   /* Bildirishnoma havolasi: ?tab=mehnat&bolim=guvohnoma — Mehnat muhofazasining kerakli bo'limi ochiladi. */
   const [mehnatBolim] = useState(() => mehnatBolimOqi(qs.get('bolim')));
   const [yangiXodim, setYangiXodim] = useState(0);
@@ -47,7 +47,7 @@ export default function Hr() {
   // hr.* ruxsati yo'q foydalanuvchi: faqat «Mening oyligim» (server o'zi rad etadi - bu faqat ko'rinish).
   const faqatMen = !!xod.xato && RUXSAT_YOQ.test(xod.xato);
   // hr.* ruxsati yo'q, lekin mehnat muhofazasi (document.read) bor foydalanuvchi: «Mening oyligim» va «Mehnat muhofazasi» (server o'zi rad etadi).
-  const tab: Tab = faqatMen ? (tanlangan === 'mehnat' ? 'mehnat' : 'men') : (tanlangan ?? 'xodimlar');
+  const tab: Tab = faqatMen ? (tanlangan === 'mehnat' ? 'mehnat' : 'men') : (tanlangan && (maoshKorinadi || !KPI_KERAK.has(tanlangan)) ? tanlangan : 'xodimlar');
   const setTab = (x: Tab) => { setTanlangan(x); if (qs.get('tab')) { const n = new URLSearchParams(qs); n.delete('tab'); setQs(n, { replace: true }); } };
   const qoida = useHrYukla<HrQoida>(kid != null && !faqatMen && (tab === 'xodimlar' || tab === 'sozlama') ? () => hrQoidaOl(kid) : null, [kid, tab, faqatMen]);
   const oyD = useHrYukla<HrOy>(kid != null && !faqatMen && OY_KERAK.has(tab) && !KPI_KERAK.has(tab) ? () => hrOyOl(kid, oy) : null, [kid, oy, tab, faqatMen]);

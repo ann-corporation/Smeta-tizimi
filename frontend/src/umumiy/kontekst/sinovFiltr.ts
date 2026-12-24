@@ -5,10 +5,11 @@
  * Qoidalar (korinadiganlar):
  *  1) nomi «SINOV» / «TEST» (alohida so'z) bo'lgan joy — yashirin;
  *  2) shaxsiy ish joylaridan faqat BITTASI ko'rinadi (birinchisi; tartib shaxsiyBirinchi dan) — takroriy/test shaxsiylar yashirin;
+ *     boshqa odamniki (a'zo emas, zo === false) hech qachon "o'ziniki" hisoblanmaydi;
  *  3) JORIY tanlangan joy HECH QACHON yashirilmaydi (foydalanuvchi o'zi turgan joydan «yo'qolib» qolmasin);
  *  4) natija bo'sh qolsa — filtr qo'llanmaydi (foydalanuvchi hech narsasiz qolmasin).
  */
-type Joy = { id: number; nom: string; turi?: 'shaxsiy' | 'tashkilot' | string };
+type Joy = { id: number; nom: string; turi?: 'shaxsiy' | 'tashkilot' | string; azo?: boolean };
 
 const SINOV_SOZ = /(^|[^\p{L}\p{N}])(sinov|test|синов|тест)([^\p{L}\p{N}]|$)/iu;
 
@@ -23,6 +24,7 @@ export function korinadiganlar<T extends Joy>(joylar: readonly T[], opt: { joriy
   const chiqish = joylar.filter((j) => {
     if (j.id === opt.joriyId) return true;
     if (sinovNomiMi(j.nom)) return false;
+    if (j.turi === 'shaxsiy' && j.azo === false) return false; // boshqa odamning shaxsiy joyi (superadmin ro'yxati)
     if (j.turi === 'shaxsiy') { if (shaxsiyKorildi) return false; shaxsiyKorildi = true; }
     return true;
   });

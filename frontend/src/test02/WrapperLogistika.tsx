@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Box, ShoppingCart, Layers, ClipboardList, Truck } from 'lucide-react';
 import { t } from '../i18n/til';
 import { OpsTablar } from '../components/kompaniya-ops/OpsUi';
@@ -17,7 +17,9 @@ export default function WrapperLogistika() {
   /* Omborchi material so'ramaydi va xarid qilmaydi - uning ishi omborda, shuning uchun darhol «Sklad» ochiladi. */
   const p = useKompaniya().joriy?.permissions;
   const omborchi = !!p?.includes('warehouse.write') && !p.includes('procurement.write') && !p.includes('control.company.write');
-  const [tanlov, setActiveTab] = useState<Tab | null>(null);
+  const [qs] = useSearchParams();
+  /* «Asboblar» havolasi: ?b=sklad|zayavka — aynan o'sha bo'lim ochiladi. */
+  const [tanlov, setActiveTab] = useState<Tab | null>(() => { const b = qs.get('b'); return b === 'sklad' || b === 'zayavka' ? b : null; });
   const activeTab: Tab = tanlov ?? (omborchi ? 'sklad' : 'zayavka');
   return (
     <div className="flex h-full flex-col">
