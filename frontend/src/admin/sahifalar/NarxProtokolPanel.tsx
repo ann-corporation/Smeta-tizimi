@@ -166,7 +166,7 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
                     <div className="flex flex-wrap justify-end gap-1">
                       <button type="button" onClick={() => void hujjat(pr)} className="inline-flex items-center gap-1 rounded border px-2 py-0.5"><FileSpreadsheet size={12} /> {t('Excel')}</button>
                       {pr.holat === 'qoralama' && <button type="button" onClick={() => setImzoForma({ id: pr.id, fayl: null, oy: keyingiOy() })} className="inline-flex items-center gap-1 rounded border border-accent/50 px-2 py-0.5 text-accent"><FileUp size={12} /> {t('Imzolanganini yuklash')}</button>}
-                      {pr.holat !== 'bekor' && <button type="button" onClick={() => void bekor(pr)} className="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-text-dim hover:text-danger"><XCircle size={12} /> {t('Bekor')}</button>}
+                      {pr.holat !== 'bekor' && <button data-sorovli="" type="button" onClick={() => void bekor(pr)} className="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-text-dim hover:text-danger"><XCircle size={12} /> {t('Bekor')}</button>}
                     </div>
                     {imzoForma?.id === pr.id && (
                       <div className="mt-2 flex flex-wrap items-end justify-end gap-2 rounded border border-accent/30 p-2">

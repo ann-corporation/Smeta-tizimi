@@ -3,3 +3,6 @@
   [data-kmenyu] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   [data-kmenyu] :is(input, textarea, [contenteditable='true']) { -webkit-user-select: text; user-select: text; }
 }
+
+/* Klaviatura bilan tanlangan qator ko‘rinib tursin. */
+[data-kqt]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

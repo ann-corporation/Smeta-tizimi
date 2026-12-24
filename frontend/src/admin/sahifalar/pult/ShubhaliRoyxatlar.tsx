@@ -52,7 +52,7 @@ export function ShubhaliRoyxatlar() {
               <span className="shrink-0 font-semibold">{t(HOLAT_NOMI[q.holat])}{q.bonus_berilgan && q.balans != null ? ` · ${t('balans')} ${q.balans}` : ''}</span>
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {q.bonus_berilgan && q.holat !== 'bekor' && <button type="button" className={tugma} onClick={() => void amal(q, 'bekor')}>{t('Bonusni bekor qilish')}</button>}
+              {q.bonus_berilgan && q.holat !== 'bekor' && <button data-sorovli="" type="button" className={tugma} onClick={() => void amal(q, 'bekor')}>{t('Bonusni bekor qilish')}</button>}
               {(q.holat === 'kutmoqda' || q.holat === 'rad') && !q.bonus_berilgan && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => void amal(q, 'ber')}>{t('Bonusni berish')} ({q.miqdor})</button>}
             </div>
           </li>

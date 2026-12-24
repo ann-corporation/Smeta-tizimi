@@ -1,0 +1,6 @@
+{
+  "«{nom}» bajarilsinmi?": { "ru": "Выполнить «{nom}»?", "en": "Run “{nom}”?" },
+  "Tanlovdan chiqarish": { "ru": "Убрать из выбранных", "en": "Remove from selection" },
+  "Qiymatni nusxalash": { "ru": "Копировать значение", "en": "Copy value" },
+  "Qatorni nusxalash": { "ru": "Копировать строку", "en": "Copy row" }
+}

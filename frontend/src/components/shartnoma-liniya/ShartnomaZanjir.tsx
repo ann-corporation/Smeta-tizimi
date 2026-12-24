@@ -76,13 +76,14 @@ export function ShartnomaZanjir({ sv }: { sv: ShartnomaSvodi }) {
   return (
     <section className="fz-panel" aria-label={t('Shartnoma zanjiri')}>
       <div className="fz-panel__h"><span>{t('Shartnoma zanjiri')}</span><span>{t('QQS bilan, so‘m')}</span></div>
-      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(5,minmax(0,1fr))]">
+      {/* Ustunlar soni QUTI eniga qarab (32rem yon panelda 5 ta ustun summani kesardi). */}
+      <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-2">
         {bosqichlar.map((b, i) => (
           <Fragment key={b.kalit}>
             <li className="relative flex min-w-0 flex-col gap-0.5 rounded-md border border-border bg-surface-2 px-2.5 py-2" style={{ borderTop: `3px solid ${b.rang}` }}>
               <span className="flex items-start gap-1 text-[10.5px] font-semibold uppercase leading-tight tracking-wide text-text-mute"><span className="shrink-0 tabular-nums">{i + 1}</span><span className="min-w-0">{b.nom}</span></span>
               {b.faqatUstamasiz ? <QiymatUchlik q={ustamasizUchlik(b.qiymat)} yorliq={t('F2, QQS bilan')} kichik />
-                : <b className="truncate text-[15px] tabular-nums text-text"><Pul v={b.qiymat} /></b>}
+                : <b className="break-words text-[15px] tabular-nums text-text"><Pul v={b.qiymat} /></b>}
               <span className={`text-[11.5px] ${b.holat === 'warn' ? 'text-warn' : 'text-text-mute'}`}>{b.izoh}</span>
               {i < bosqichlar.length - 1 && <ChevronRight aria-hidden="true" size={14} className="absolute -right-[11px] top-1/2 z-10 hidden -translate-y-1/2 text-text-mute sm:block" />}
             </li>

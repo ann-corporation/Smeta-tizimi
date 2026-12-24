@@ -198,7 +198,7 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
             <ul className="mt-1 flex flex-col gap-1">{qatorlar.map((p) => (
               <li key={p.id} className={`flex flex-wrap items-center justify-between gap-2 rounded border border-border px-2 py-1 ${p.holat === 'bekor' ? 'opacity-60 line-through' : ''}`} data-testid="prostoy-qator">
                 <span>{t(PROSTOY_SABAB_NOMI[p.sabab])} · {son(p.soat)} {t('soat')} · {t(JAVOBGAR_NOMI[p.javobgar])}{p.ish ? ` · ${p.ish}` : ''}{p.brigada ? ` · ${p.brigada}` : ''}</span>
-                {p.holat === 'faol' && <button type="button" className={kichik} onClick={() => bekor(p)}>{t('Bekor qilish')}</button>}
+                {p.holat === 'faol' && <button data-sorovli="" type="button" className={kichik} onClick={() => bekor(p)}>{t('Bekor qilish')}</button>}
               </li>
             ))}</ul>
           </>

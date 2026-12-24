@@ -118,7 +118,7 @@ export default function Topshiriqlar() {
             {q.oxirgi_izoh && <div className="text-sm text-text-dim">{q.oxirgi_izoh}</div>}
             <div className="mt-2 flex flex-wrap gap-2">
               {harakatlar(q.holat, yonalish).map((h) => (
-                <button key={h.holat} type="button" onClick={() => void otkaz(q, h.holat, h.izohKerak)} className="fz-btn fz-btn--lg min-h-12 flex-1 font-semibold">{t(h.nom)}</button>
+                <button key={h.holat} type="button" data-sorovli={h.izohKerak ? '' : undefined} onClick={() => void otkaz(q, h.holat, h.izohKerak)} className="fz-btn fz-btn--lg min-h-12 flex-1 font-semibold">{t(h.nom)}</button>
               ))}
             </div>
           </li>

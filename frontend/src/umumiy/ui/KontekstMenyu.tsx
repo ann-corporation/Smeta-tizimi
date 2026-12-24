@@ -14,6 +14,7 @@ import { Copy, ExternalLink, Link2 } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from './Toast';
 import { tasdiqSora } from './tasdiq-yadro';
+import { qatorKlaviaturasi } from './qator-klaviatura';
 import './kontekst-menyu.css';
 
 /** `tasdiq` — qatordagi tugma so‘ramasdan bajaradigan amal menyudan esa shu savol bilan bajariladi (o‘ng tugmada adashib bosish oson). */
@@ -55,6 +56,7 @@ export function useUzoqBosish(ochish: (j: MenyuJoy, el: Element) => boolean | vo
   const ishladi = useRef(false);
   const bekor = () => { if (taymer.current) clearTimeout(taymer.current); taymer.current = null; };
   useEffect(() => bekor, []);
+  useEffect(qatorKlaviaturasi, []);
   return bogla(ochish, taymer, bosh, ishladi, bekor);
 }
 
@@ -87,7 +89,8 @@ function bogla(
       if (e.touches.length !== 1 || maydonmi(e.target) || korsatkichmi(e.target)) return;
       const p = e.touches[0]; bosh.current = { x: p.clientX, y: p.clientY };
       const el = e.currentTarget;
-      e.stopPropagation();
+      /* Butun sahifa ildizi (`data-kavto`) hodisani to'xtatmaydi: document'dagi `touchstart` tinglovchilar ishlayversin. */
+      if (!el.hasAttribute('data-kavto')) e.stopPropagation();
       taymer.current = setTimeout(() => {
         taymer.current = null;
         if (ochish(bosh.current, el) === false) return;
@@ -133,17 +136,28 @@ export function Menyu({ joy, bandlar, tepa, nom, onYop }: { joy: MenyuJoy; bandl
     const tashqi = (e: Event) => { if (!ichida(e.target)) yopil(); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); yopil(); } };
     document.addEventListener('keydown', esc, true);
+    /* Aylantirish: foydalanuvchiniki (g‘ildirak, barmoq) doim yopadi. Sahifa hali yuklanayotganda kontent o‘sib o‘zi
+       siljitsa (DOM yangigina o‘zgargan) — menyu joyida qoladi. */
+    let ozgardi = 0;
+    const kuzat = typeof MutationObserver === 'undefined' ? null : new MutationObserver((r) => { if (r.some((x) => !ichida(x.target))) ozgardi = Date.now(); });
+    const aylandi = (e: Event) => { if (Date.now() - ozgardi > 400) tashqi(e); };
     /* Telefon varag‘i o‘z foni bilan yopiladi; suzuvchi menyu — tashqariga bosish, aylantirish, oyna o‘zgarishi. */
     if (!kichik) {
+      kuzat?.observe(document.body, { childList: true, subtree: true, characterData: true });
       document.addEventListener('pointerdown', tashqi, true);
-      document.addEventListener('scroll', tashqi, true);
+      document.addEventListener('scroll', aylandi, true);
+      document.addEventListener('wheel', tashqi, { capture: true, passive: true });
+      document.addEventListener('touchmove', tashqi, { capture: true, passive: true });
       window.addEventListener('resize', yopil);
       window.addEventListener('blur', yopil);
     }
     return () => {
       document.removeEventListener('keydown', esc, true);
       document.removeEventListener('pointerdown', tashqi, true);
-      document.removeEventListener('scroll', tashqi, true);
+      kuzat?.disconnect();
+      document.removeEventListener('scroll', aylandi, true);
+      document.removeEventListener('wheel', tashqi, true);
+      document.removeEventListener('touchmove', tashqi, true);
       window.removeEventListener('resize', yopil);
       window.removeEventListener('blur', yopil);
       const a = document.activeElement;
@@ -216,6 +230,7 @@ export function useKontekstMenyu() {
   const sanoq = useRef(0);
   const bekor = () => { if (taymer.current) clearTimeout(taymer.current); taymer.current = null; };
   useEffect(() => bekor, []);
+  useEffect(qatorKlaviaturasi, []);
 
   const bog = (bandlar: () => Band[], o: BogSozlama = {}) => {
     const asos = bogla((joy) => {

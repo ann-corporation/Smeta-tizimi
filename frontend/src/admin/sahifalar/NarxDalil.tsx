@@ -244,7 +244,7 @@ export default function NarxDalil() {
                   <td className="fz-c-num">{pul(d.manba_narx)}</td>
                   <td><OgishMeter og={narxOgish(d.manba_narx, d.hozirgi_narx)} /></td>
                   <td className="text-[12px] text-text-dim">{d.kim ?? '—'} · {d.vaqt?.slice(0, 10) ?? '—'}</td>
-                  <td className="text-right"><button type="button" onClick={() => void ochir(d)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm hover:text-danger" title={t('Dalilni olib tashlash')} aria-label={t('Dalilni olib tashlash')}><Unlink size={13} /></button></td>
+                  <td className="text-right"><button data-sorovli="" type="button" onClick={() => void ochir(d)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm hover:text-danger" title={t('Dalilni olib tashlash')} aria-label={t('Dalilni olib tashlash')}><Unlink size={13} /></button></td>
                 </tr>
               ))}
             </tbody>

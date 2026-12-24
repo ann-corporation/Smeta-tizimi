@@ -52,7 +52,7 @@ export function Sahifa<T = unknown>({
           <h2 className="fz-pagehead__title">{t(sarlavha)}</h2>
           {tavsif && <p className="fz-pagehead__desc">{t(tavsif)}</p>}
         </div>
-        <div className="fz-pagehead__actions flex-shrink-0">
+        <div className="fz-pagehead__actions min-w-0 max-w-full">
           {yangilangan != null && <MalumotYoshi vaqt={yangilangan} />}
           {onYangila && (
             <button

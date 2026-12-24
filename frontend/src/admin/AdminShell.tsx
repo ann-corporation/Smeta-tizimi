@@ -8,6 +8,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, Crown } from 'lu
 import { Map, LogOut, Building2, Tags, Calculator, FileOutput, HardHat, ShieldAlert, Settings, FileText, Link2, FileStack, Gauge, FlaskConical, LayoutDashboard, BarChart, ClipboardList, Briefcase, Box, Trash2, Users, FolderKanban, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Inbox, Truck, User, Search } from 'lucide-react';
 import F2NavbatChip from '../umumiy/ui/F2NavbatChip';
+import { AvtoMenyu } from '../umumiy/ui/AvtoMenyu';
 import { menyuTekshirDev } from '../umumiy/marshrutTekshir';
 import { KompaniyaProvider, useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaLogoRasm } from '../umumiy/hujjat/KompaniyaLogo';
@@ -285,6 +286,7 @@ function AdminShellInner() {
   const bandFaol = (m: MenyuQator, isActive: boolean) => isActive || !!m.tablar?.some(tb => joy.pathname === tb.yol || joy.pathname.startsWith(tb.yol + '/'));
 
   return (
+    <AvtoMenyu>
     <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() || qobiqOynaMi() ? "1" : undefined} data-qobiq-oyna={qobiqOynaMi() ? "1" : undefined}>
       <HotkeyYordam />
       {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
@@ -468,5 +470,6 @@ function AdminShellInner() {
 
       <F2NavbatChip />
     </div>
+    </AvtoMenyu>
   );
 }
