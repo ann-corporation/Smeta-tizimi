@@ -15,6 +15,7 @@ import { ModalOyna } from '../../components/pto-workspace/ModalOyna';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { kodTeng } from '../../i18n/lotin-kirill';
 import { t } from '../../i18n/til';
+import { ObyektUstalar } from './ObyektUstalar';
 
 const DALA = ['usta', 'brigadir', 'haydovchi'];
 
@@ -113,15 +114,18 @@ export function ObyektOdamTugmasi({ oid, obyektNom }: { oid: number; obyektNom: 
   if (kid == null) return null;
   const mumkin = mindmapMasulRuxsati({ superadmin: k.superadmin, joriy: k.joriy, kompaniyaId: kid });
   if (!mumkin && !['prorab', 'pto'].includes(String(k.joriy?.rol ?? ''))) return null;
-  const nom = mumkin ? t('Odam biriktirish') : t('Obyektdagi odamlar');
+  // Dala rahbari: faqat ustalar, faqat o'zi biriktirilgan obyekt — serverda tekshiriladi (t2_obyekt_ustalar_v1).
+  const prorab = !mumkin && ['object.write', 'hr.tabel.write'].every((x) => k.joriy?.permissions?.includes(x));
+  const nom = mumkin || prorab ? t('Odam biriktirish') : t('Obyektdagi odamlar');
   return (
     <>
       <button type="button" data-testid="obyekt-odam-tugma" aria-label={nom} onClick={() => setOchiq(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[14px] font-semibold hover:bg-surface-2">
-        {mumkin ? <UserPlus size={16} aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
+        {mumkin || prorab ? <UserPlus size={16} aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
         <span className="hidden sm:inline">{nom}</span>
         <span className="sm:hidden">{t('Odamlar')}</span>
       </button>
-      {ochiq && <Oyna kid={kid} oid={oid} obyektNom={obyektNom} mumkin={mumkin} yop={() => setOchiq(false)} />}
+      {ochiq && prorab && <ObyektUstalar kid={kid} oid={oid} obyektNom={obyektNom} yop={() => setOchiq(false)} />}
+      {ochiq && !prorab && <Oyna kid={kid} oid={oid} obyektNom={obyektNom} mumkin={mumkin} yop={() => setOchiq(false)} />}
     </>
   );
 }

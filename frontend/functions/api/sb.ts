@@ -353,6 +353,10 @@ export const onRequestPost: PagesFunction<{
         sklad_navbatim_v1: 'kompaniya_actor',
         /* Xarid oddiy yo'li (20270212009300): rolga qarab navbat (tasdiqlash, sotib olish, kelishi, to'lash, mening so'rovlarim). STABLE; a'zolik + capability RPC ichida. */
         zayavka_navbatim_v1: 'kompaniya_actor',
+        /* Ta'minotchilar: faqat id, nom, STIR (20270220235000); STABLE; huquq RPC ichida. */
+        taminotchilar_v1: 'kompaniya_actor',
+        /* Dala odamlari va shu obyektdagilari (20270220233000): STABLE; huquq RPC ichida (rahbar yoki obyektga biriktirilgan prorab). */
+        obyekt_ustalar_v1: 'obyekt_kompaniya_actor',
         /* Moslash qutisi (2026-11-14): kunlik avtomat tekshiruvlar bitta ro'yxatda. FAQAT O'QISH; `stable`; a'zolik + financial.read ichida. */
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
@@ -1074,6 +1078,9 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'obyekt_ustalar_v1' && (rr.status === 404 || rr.status === 403)) {
+          return Response.json({ ok: false, code: rr.status === 404 ? 'FUNKSIYA_YOQ' : 'PERMISSION_DENIED', error: 'Obyekt odamlari ochilmadi.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1')) {

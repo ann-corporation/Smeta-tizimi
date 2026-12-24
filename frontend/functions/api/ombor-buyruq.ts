@@ -8,6 +8,8 @@
  *   tarix     — material kartasi (guruh tarixi)                                           RPC t2_ombor_tarix_v1
  *   yoz       — tezkor kirim/chiqim (web formasi; operation_id bilan idempotent)           RPC t2_ombor_prixod_v1 / _chiqim_v1
  *   tuzat     — aniq yozuvni tuzatish/bekor (sabab majburiy)                              RPC t2_ombor_tuzat_v1
+ *   zayavkalar / zayavka_ber — tasdiqlangan talabnomalar navbati va ombordan berish          RPC t2_ombor_zayavka_navbat_v1 / _berdim_v1
+ *   hujjat_bogla — kirimga asl hujjatni (nakladnoy surati) bog'lash                        RPC t2_ombor_kirim_hujjat_v1
  *   eksport   — ostatka .xlsx (server hujjat yo'li: token serverSarfla orqali yechiladi, qayta yuklash bepul)
  *   alias     — variantlarni tasdiqlash (t2_material_alias ga)                            RPC t2_ombor_alias_tasdiq_v1
  *   tahlil    — matn yoki OVOZ → STT (mavjud /api/ombor-ovoz, ElevenLabs) → oddiy tahlil, kerak bo'lsa LLM (aiHisobli: limit + token yechish)
@@ -264,8 +266,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (amal === 'kochirish_royxat' || amal === 'kochirish_yoz' || amal === 'kochirish_bekor') return kochirish(ctx.env, s, aid, b, amal.slice(10) as 'royxat' | 'yoz' | 'bekor');
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
-  const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir'].includes(amal);
-  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir'].includes(amal)) return fail('AMAL_NOMALUM', 400);
+  const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'zayavkalar', 'zayavka_ber', 'hujjat_bogla'].includes(amal);
+  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir', 'zayavkalar', 'zayavka_ber', 'hujjat_bogla'].includes(amal)) return fail('AMAL_NOMALUM', 400);
   const rad = ruxsat(s, kid, false) ?? (yozish && amal !== 'tahlil' ? ruxsat(s, kid, true) : null);
   if (rad) return rad;
   const baza = { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid };
@@ -325,6 +327,26 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     case 'tuzat': {
       if (!UUID.test(String(b.operation_id ?? '')) || !butun(b.harakat_id)) return fail('REQUIRED_FIELD', 400);
       return rpcNatija(await rpc(ctx.env, 't2_ombor_tuzat_v1', { ...baza, p_harakat_id: butun(b.harakat_id), p_yangi: b.yangi && typeof b.yangi === 'object' ? b.yangi : null, p_sabab: String(b.sabab ?? '').slice(0, 500), p_operation_id: b.operation_id }));
+    }
+    case 'zayavkalar': {
+      const r = await rpc(ctx.env, 't2_ombor_zayavka_navbat_v1', baza);
+      return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+    }
+    case 'zayavka_ber': {
+      // Obyekt, birlik mosligi, qolgan miqdor va ostatkani baza tekshiradi (talabnomaning o'zidan) — mijozdan obyekt qabul qilinmaydi.
+      const zid = butun(b.zayavka_id), miqdor = Number(String(b.miqdor ?? '').replace(',', '.').replace(/\s/g, ''));
+      const nomi = String(b.nomi ?? '').trim(), birligi = String(b.birligi ?? '').trim();
+      if (!zid || !nomi || nomi.length > 500 || !birligi || birligi.length > 100 || !(miqdor > 0 && miqdor <= 1e9)) return fail('INVALID_INPUT', 400);
+      if (!UUID.test(String(b.operation_id ?? ''))) return fail('OPERATION_ID_REQUIRED', 400);
+      const r = await rpc(ctx.env, 't2_ombor_zayavka_berdim_v1', { ...baza, p_zayavka_id: zid, p_nomi: nomi, p_birligi: birligi, p_miqdor: miqdor, p_qabul_qiluvchi: b.qabul_qiluvchi ? String(b.qabul_qiluvchi).slice(0, 200) : null, p_operation_id: b.operation_id });
+      taklifKeshTozala(kid, sid);
+      return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+    }
+    case 'hujjat_bogla': {
+      const did = butun(b.document_id), idlar = Array.isArray(b.harakatlar) ? b.harakatlar.map(butun) : [];
+      if (!did || !idlar.length || idlar.length > 200 || idlar.some((x) => x == null)) return fail('INVALID_INPUT', 400);
+      const r = await rpc(ctx.env, 't2_ombor_kirim_hujjat_v1', { ...baza, p_document_id: did, p_harakatlar: idlar });
+      return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
     }
     case 'eksport': return eksport(ctx, s, kid, sid, b);
     case 'tahlil': return tahlil(ctx, s, kid, sid, b, audio);

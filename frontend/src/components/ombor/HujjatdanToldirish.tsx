@@ -67,6 +67,7 @@ export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozil
   const [ochiq, setOchiq] = useState(false);
   const kamera = useRef<HTMLInputElement>(null); const galereya = useRef<HTMLInputElement>(null);
   const faylXesh = useRef<string | null>(null);
+  const aslId = useRef<Promise<number | null>>(Promise.resolve(null));
 
   // Obyekt ro'yxati (kirim): oxirgi ishlatilgan obyekt oldindan; obyektsiz ham bo'ladi.
   useEffect(() => {
@@ -115,8 +116,8 @@ export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozil
     if (!f) return;
     setXato(null);
     // Asl fayl har doim R2 ga (saqlash qo'riqchisi shartnomasi): xato foydalanuvchi ishini to'xtatmaydi.
-    void aslFaylSaqla(f, { kompaniyaId, obyektId: rejim === 'kirim' ? obyektId : xarid?.obyektId ?? null, turi: 'asl_boshqa' })
-      .then((r) => { if (!r.ok) toast(t('Hujjatning asl surati saqlanmadi: {sabab}. Kirimni davom ettiraverishingiz mumkin.', { sabab: r.xato }), 'warn'); });
+    aslId.current = aslFaylSaqla(f, { kompaniyaId, obyektId: rejim === 'kirim' ? obyektId : xarid?.obyektId ?? null, turi: 'asl_boshqa' })
+      .then((r) => { if (!r.ok) toast(t('Hujjatning asl surati saqlanmadi: {sabab}. Kirimni davom ettiraverishingiz mumkin.', { sabab: r.xato }), 'warn'); return r.ok ? r.documentId : null; }).catch(() => null);
     faylXesh.current = `${f.name}:${f.size}:${f.lastModified}`;
     setFayl(f);
     if (jsonFaylMi(f)) {
@@ -166,12 +167,14 @@ export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozil
       kompaniyaId, skladId, hujjat: { ...hujjat, yetkazuvchi: yetkazuvchi.trim() || null, sana: sana || null }, faylXesh: faylXesh.current, obyektId,
       qatorlar: tanlanganlar.map((i) => ({ q: samarali(i), tanlov: qatorlar[i].tanlov! })), bugun: bugun(),
     });
-    let yozildi = 0;
+    let yozildi = 0; const kirimlar: number[] = [];
     for (const y of yuklar) {
       const r = await servis.yoz(kompaniyaId, skladId, y);
       if (!r.ok) { setXato(`${omborXatoMatni(r.code)} (${yozildi}/${yuklar.length} ${t('qator yozildi; qayta bossangiz qolganlari yoziladi')})`); setBosqich('korik'); return; }
-      yozildi++;
+      yozildi++; if (r.harakatId) kirimlar.push(r.harakatId);
     }
+    const docId = kirimlar.length ? await aslId.current : null;
+    if (docId) await servis.bogla?.(kompaniyaId, skladId, docId, kirimlar).catch(() => undefined);
     // Tasdiqlangan moslik lug'atga o'rganiladi: shu yetkazuvchi iborasi qayta so'ralmaydi.
     for (const i of tanlanganlar) {
       const oy = oyrenishKerak(samarali(i), qatorlar[i].tanlov);
