@@ -1,5 +1,5 @@
 -- FORMA 3 QORALAMASI PTO GA: PTO muhandisi Forma 3 ni o'zi tayyorlaydi, tasdiq va ESF buxgalter yoki direktorda qoladi.
--- ROL RUXSATI KENGAYADI: egasi qarorisiz qo'llanmaydi (docs/IDORA_TOMONI_YOLI.md, 4-savol).
+-- ROL RUXSATI KENGAYADI: egasi 2026-12-24 da tasdiqladi (PR 1250; docs/IDORA_TOMONI_YOLI.md).
 --
 -- Faqat bitta o'zgarish: t2_forma3_yarat_v1 rol ro'yxatiga 'pto' qo'shiladi. Bu funksiya har doim holat='qoralama' yozadi va summani
 -- tasdiqlangan F-2 lardan O'ZI hisoblaydi: summa yuborib bo'lmaydi. Qayta hisoblash (t2_forma3_qayta_hisobla_v1), dastlabki hisob,

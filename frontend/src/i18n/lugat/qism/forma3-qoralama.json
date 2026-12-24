@@ -1,0 +1,8 @@
+{
+  "Qoralama: tasdiqlanmagan F‑2 asosida": { "ru": "Черновик: на основании неутверждённых Ф‑2", "en": "Draft: based on unapproved F‑2 acts" },
+  "Tasdiqlanmagan: {r}. Topshirish va ESF ular tasdiqlangach ochiladi.": { "ru": "Не утверждены: {r}. Передача и ЭСФ откроются после их утверждения.", "en": "Not approved: {r}. Hand-over and the e-invoice open once they are approved." },
+  "Hozirgi F‑2 lar bo‘yicha, ustamasiz: {a}. Shundan tasdiqlangani: {b}.": { "ru": "По текущим Ф‑2, без накруток: {a}. Из них утверждено: {b}.", "en": "From the current F‑2 acts, without markups: {a}. Approved part: {b}." },
+  "Forma 3 qoralamasini yaratish": { "ru": "Создать черновик Формы 3", "en": "Create a Form 3 draft" },
+  "Forma 3 qoralamasi yaratildi": { "ru": "Черновик Формы 3 создан", "en": "Form 3 draft created" },
+  "Faylni olish": { "ru": "Скачать файл", "en": "Get the file" }
+}

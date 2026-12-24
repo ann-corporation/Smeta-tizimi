@@ -14,9 +14,10 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | Oy fakti | ishlaydi | | 09-qadam (yozish o'tadi) |
 | F-2 qoralama, tekshirish | chala | sinovda topilgan server nuqsonlari hali o'z hujjatida | 12-qadam |
 | F-2 tasdig'i | ishlaydi | tasdiq `f2.approve` bilan | `write-command-policy.ts:159` |
-| Akt rekviziti | ishlaydi | raqam, imzo sanasi, skan (`20270220180000`, egasi tasdig'i kerak); qog'oz jami buxgalterda | `akt-rekvizit-pto-pglite.mjs` |
+| Akt rekviziti | ishlaydi | raqam, imzo sanasi, skan (`20270220210000`, egasi tasdiqladi); qog'oz jami buxgalterda | `akt-rekvizit-pto-pglite.mjs` |
 | F-2 reestri yozuvi | ishlaydi | F-2 tasdiqlansa qator o'zi yoziladi, PTO kiritmaydi | `pto-oylik-yoli-pglite.mjs` |
-| Forma 3 yaratish | ishlaydi | faqat qoralama (`20270220170000`, egasi tasdig'i kerak); ESF, qayta hisob, holat buxgalter yoki direktorda | `forma3-pto-qoralama-pglite.mjs` |
+| Forma 3 yaratish | ishlaydi | faqat qoralama (`20270220200000`, egasi tasdiqladi); ESF, qayta hisob, holat buxgalter yoki direktorda | `forma3-pto-qoralama-pglite.mjs` |
+| Tasdiqlanmagan F-2 dan Forma 3 | ishlaydi | faqat «Qoralama» belgisi bilan; topshirish va ESF hamma F-2 tasdiqlanmaguncha bazada yopiq (`20270220220000`) | `forma3-tasdiqlanmagan-f2-pglite.mjs` |
 | Forma 3 ni topshirish | ishlaydi | mavjud topshiriq; buxgalter «Ishni ochish» bilan o'sha shartnoma va oyga tushadi | `Forma3Topshirish.test.tsx` |
 | AOSR va ijro hujjatlari | ishlaydi | xato javobida kod yo'q (Q-A1) | 11-qadam |
 | Buyurtmachi sahifasi | tuzatildi | 403 beradigan so'rov PTO dan ketmaydi; texnik nazoratni kim olib borayotgani ko'rinadi, tayinlash direktorda | `pto-yoli.test.tsx` |
@@ -76,12 +77,13 @@ Tartib: odam ishini umuman tugata olmaydigani birinchi.
 7. Qaytarilgan pul to'langan summaga qo'shilib ketardi. **Tuzatildi** (saytda darhol, bazada `20270220160000` qo'llangach).
 8. Kadrlar xodimi birorta buyruq yoki shartnomani yuklab ololmaydi. Qaror kerak.
 9. Rahbar roli hech narsani tasdiqlay olmaydi. Qaror kerak.
-10. PTO Forma 3 ni yarata olmasdi, topshirish yo'li ham yo'q edi, buyurtmachi sahifasi 403 berardi. **Tuzatildi** (o'zi yaratishi uchun 4-savol).
+10. PTO Forma 3 ni yarata olmasdi, topshirish yo'li ham yo'q edi, buyurtmachi sahifasi 403 berardi. **Tuzatildi.**
 
 Keyingi navbat: buxgalterga Bosh sahifadagi «Yangi obyekt» tugmasini yashirish (unda obyekt ochish huquqi yo'q), buxgalterga yetkazib beruvchi kartasini ochish, fakturani obyektga bog'lash (jadvalda ustun yo'q, shuning uchun loyiha bo'yicha guruhlab bo'lmaydi), `/admin/narxlar` va `/admin/narx-manbalari` ning `control.global.read` rad javobi, direktor panelining qolgan bloklari.
 
 ## Egasi tasdiqladi (2026-12-24)
 
+- PTO Forma 3 qoralamasini yaratadi, tasdiqlanmagan F-2 dan ham; imzolangan akt raqami, sanasi va skanini yozadi. Tasdiq va ESF buxgalter yoki direktorda.
 - Buxgalter (moliya o'qish huquqi) obyekt va loyihalarni, smetasi bilan, o'qiydi.
 - Buxgalterning birinchi sahifasi «Moliya».
 - Qaytarilgan pul to'langan summadan bir marta ayiriladi. Yozuvlar o'zgarmaydi: forma manfiy, 1C sverka musbat saqlaydi, o'qish ikkalasida ham modulini ayiradi.
@@ -96,7 +98,6 @@ hisobotlar (oborot-saldo, bosh daftar, bank taklifi) To'lovlar sahifasidan farq 
 |---|---|---|
 | 2 | Beshta kadr hujjatiga narx kaliti | Tabel bilan bir xil kalit (`ISH_HAQI_VEDOMOST`) |
 | 3 | Rahbar F-2 ni tasdiqlasinmi? | Ha, faqat `f2.approve` |
-| 4 | PTO Forma 3 qoralamasini tayyorlasinmi? | Ha, qoralama; tasdiq rahbar yoki buxgalterda |
 | 5 | Buxgalter yetkazib beruvchi kartasini va faktura aslini saqlasinmi? | Ha, shu ikki amalga alohida ruxsat |
 | 6 | Kadrlar xodimi mehnat muhofazasi yozuvini kiritsinmi? | Ha |
 | 1 | Manfiy qaytarimning buxgalteriya provodkasi ham to'g'rilansinmi? | Ha, yopilgan davrlar ro'yxati ko'rilib, alohida PR da |

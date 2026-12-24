@@ -1,4 +1,4 @@
-/** Akt rekviziti darvozada: PTO o'tadi (torini baza hal qiladi, 20270220180000), o'qish-faqat rollar o'tmaydi. */
+/** Akt rekviziti darvozada: PTO o'tadi (torini baza hal qiladi, 20270220210000), o'qish-faqat rollar o'tmaydi. */
 import { expect, it } from 'vitest';
 import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-authorization';
 import { requestPermission } from './permission-policy';

@@ -1,10 +1,10 @@
-// 20270220180000: PTO imzolangan akt raqami, sanasi va skanini yozadi; qog'oz jami (pul) unga yopiq. Sintetik, prodga ulanmaydi.
+// 20270220210000: PTO imzolangan akt raqami, sanasi va skanini yozadi; qog'oz jami (pul) unga yopiq. Sintetik, prodga ulanmaydi.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/akt-rekvizit-pto-pglite.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { migratsiya, ptoDunyo } from './lib/pto-oylik.mjs';
 
-const nom = '20270220180000_t2_akt_rekvizit_pto_v1';
+const nom = '20270220210000_t2_akt_rekvizit_pto_v1';
 const { db, S, one, op, pulSurat, rekvizit } = await ptoDunyo();
 const yurgiz = async (q = '') => db.exec(await readFile(migratsiya(`${nom}${q}.sql`), 'utf8'));
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

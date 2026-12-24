@@ -1,10 +1,10 @@
-// 20270220170000: PTO Forma 3 QORALAMASINI yaratadi, tasdiq (ESF), qayta hisoblash va pul unga yopiq. Sintetik, prodga ulanmaydi.
+// 20270220200000: PTO Forma 3 QORALAMASINI yaratadi, tasdiq (ESF), qayta hisoblash va pul unga yopiq. Sintetik, prodga ulanmaydi.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/forma3-pto-qoralama-pglite.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { migratsiya, ptoDunyo } from './lib/pto-oylik.mjs';
 
-const nom = '20270220170000_t2_forma3_pto_qoralama_v1';
+const nom = '20270220200000_t2_forma3_pto_qoralama_v1';
 const { db, S, one, rpc, op, pulSurat, f3 } = await ptoDunyo();
 const yurgiz = async (q = '') => db.exec(await readFile(migratsiya(`${nom}${q}.sql`), 'utf8'));
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -29,7 +29,7 @@ eq(await pulSurat(), surat, 'F-2 summasi, qatorlari va reestri o\'zgarmadi');
 const yozuv = async () => JSON.stringify(await one('select holat, esf_holat, bajarilgan_f2_summa::text s from t2_forma3 where id = $1', [x.forma3_id]));
 const oldin = await yozuv();
 eq((await rpc('t2_forma3_esf_holat_v1', { p_actor_id: S.u.pto, p_forma3_id: x.forma3_id, p_holat: 'yuborildi', p_tashqi_id: 'X-1' })).code, 'ESF_DENIED', 'ESF PTO ga yopiq');
-eq((await rpc('t2_forma3_dastlabki_v1', { p_forma3_id: x.forma3_id, p_actor_id: S.u.pto })).code, 'FORMA3_DENIED', 'dastlabki hisob yopiq');
+eq((await rpc('t2_forma3_qayta_hisobla_v1', { p_forma3_id: x.forma3_id, p_kompaniya_id: S.k, p_actor_id: S.u.pto })).code, 'FORMA3_DENIED', 'qayta hisoblash PTO ga yopiq');
 eq(await yozuv(), oldin, 'rad etilgan urinishlar iz qoldirmaydi');
 // Buxgalter o'sha qoralamani davom ettiradi
 eq((await rpc('t2_forma3_esf_holat_v1', { p_actor_id: S.u.bugalter, p_forma3_id: x.forma3_id, p_holat: 'tayyor', p_tashqi_id: null })).ok, true, 'buxgalter ESF yozadi');

@@ -57,6 +57,17 @@ export function f3YuboriladiganAktlar(aktlar: ReadonlyArray<Forma3ShartnomaAkt>,
   return aktlar.filter((a) => !a.band && belgilangan.has(a.akt_id)).map((a) => a.akt_id);
 }
 
+/** F-2 tasdiqlanganmi; holati kelmagan (eski javob) akt tasdiqlangan deb olinadi, avvalgidek. */
+export const f2Tasdiqlanmagan = (a: { holat?: string | null }): boolean => a.holat != null && a.holat !== 'tasdiqlangan';
+
+type F2Nom = { akt_id: number; raqam: string | null; obyekt_nom: string | null };
+/** Forma 3 ichidagi tasdiqlanmagan F-2 lar: serverdan; eski bazada — shu oy ro'yxatidan. */
+export function f3TasdiqlanmaganF2(f: { aktlar: ReadonlyArray<number>; tasdiqlanmagan?: ReadonlyArray<F2Nom> }, oyAktlari: ReadonlyArray<Forma3ShartnomaAkt>): ReadonlyArray<F2Nom> {
+  return f.tasdiqlanmagan ?? oyAktlari.filter((a) => f.aktlar.includes(a.akt_id) && f2Tasdiqlanmagan(a));
+}
+/** «№ 12 (Garaj), № 13 (Asosiy bino)» — ekranda ham, hujjatda ham bir xil. */
+export const f2Nomlari = (aktlar: ReadonlyArray<F2Nom>): string => aktlar.map((a) => `№ ${a.raqam ?? a.akt_id}${a.obyekt_nom ? ` (${a.obyekt_nom})` : ''}`).join(', ');
+
 /**
  * Egasi 2026-11-22: F-3 tasdiqlanmagan F-2 tufayli BLOKLANMAYDI (zanjir uzilmaydi) — faqat ogohlantiriladi.
  * Tanlangan aktlardan holati «tasdiqlangan» bo'lmaganlari — F-3 xizmat varag'i («Замечания») uchun qatorlar.

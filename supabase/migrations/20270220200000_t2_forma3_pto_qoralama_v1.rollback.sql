@@ -1,4 +1,4 @@
--- Orqaga qaytarish: 20270220170000. Rol ro'yxatidan 'pto' olinadi. PTO yaratgan qoralamalar saqlanib qoladi (yozuv o'chirilmaydi).
+-- Orqaga qaytarish: 20270220200000. Rol ro'yxatidan 'pto' olinadi. PTO yaratgan qoralamalar saqlanib qoladi (yozuv o'chirilmaydi).
 do $p$
 declare
   d text := pg_get_functiondef('public.t2_forma3_yarat_v1(bigint,bigint,bigint,bigint,date,date,bigint[],text,uuid)'::regprocedure);

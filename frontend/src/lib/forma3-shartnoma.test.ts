@@ -274,6 +274,22 @@ describe('Forma 3 shartnoma — hujjat tuzilishi va kumulyativ ustunlar (egasi 2
     expect(matnlar((await varaqlar(h2.bytes)).worksheets[0]).join('\n')).not.toContain('ПСД');
   });
 
+  it('tasdiqlanmagan F-2 li qoralama: har varaqda va fayl nomida ЧЕРНОВИК, summalar bir xil; oddiy hujjatda belgi yo‘q', async () => {
+    const o = { varaqRejim: 'alohida' as const, davr: '2026-03', shartnomaRaqam: 'T-1' };
+    const oddiy = forma3ShartnomaHujjat(ikkiObyekt(), o);
+    const h = forma3ShartnomaHujjat(ikkiObyekt(), { ...o, qoralamaF2: '№ 12 (Sinov)' });
+    const wb = await varaqlar(h.bytes);
+    for (const ws of wb.worksheets.slice(0, 3)) {
+      const m = matnlar(ws).join('\n');
+      expect(m).toContain('ЧЕРНОВИК (на основании неутвержденных Ф-2)');
+      expect(m).toContain('неутвержденных актов Ф-2: № 12 (Sinov)');
+    }
+    expect(h.faylNomi).toMatch(/ЧЕРНОВИК/i);
+    expect(h.yigindi).toEqual(oddiy.yigindi);
+    expect(oddiy.faylNomi).not.toMatch(/ЧЕРНОВИК/i);
+    expect(matnlar((await varaqlar(oddiy.bytes)).worksheets[0]).join('\n')).not.toMatch(/ЧЕРНОВИК/i);
+  });
+
   it('asosiy varaq muzlatilmaydi (22 qatorli titul ekranni egallamasin)', async () => {
     const h = forma3ShartnomaHujjat(ikkiObyekt(), { varaqRejim: 'bitta', davr: '2026-03', shartnomaRaqam: 'T-1' });
     const wb = await varaqlar(h.bytes);
