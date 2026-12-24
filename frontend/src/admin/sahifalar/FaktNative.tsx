@@ -1,6 +1,6 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw, Target } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
@@ -8,6 +8,7 @@ import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { SmetaTree } from '../../umumiy/daraxt/SmetaTree';
 import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
+import { YuklanishHolati } from '../../umumiy/ui/YuklanishHolati';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
@@ -33,6 +34,7 @@ import { bugunEkrani } from '../../lib/reestr/tomonProfil';
 const UstaBugun = lazy(() => import('./UstaBugun'));
 
 
+const QAYTA_URINISH_MS = 4000;
 export function FaktNative() {
   const { joriy, superadmin } = useKompaniya(); const navigate = useNavigate(); const [params, setParams] = useSearchParams(); const workspace = usePTOWorkspace();
   const jurnalSaqlash = useRef<SaqlashFn | null>(null); const [otmoqda, setOtmoqda] = useState(false);
@@ -81,6 +83,17 @@ export function FaktNative() {
   /** Avval saqlanmagan kiritmalarni saqlaydi, so'ng F2 tayyorlashga o'tadi (yuqori tugma va Fakt Studio paneli uchun umumiy). */
   const f2gaOt = async (avto = false, oy?: string) => { if (otmoqda) return; setOtmoqda(true); try { const ok = jurnalSaqlash.current ? await jurnalSaqlash.current() : true; if (!ok) { toast('Fakt saqlanmadi. Avval saqlang, keyin F2 tayyorlashga o\u2018ting.', 'warn'); return; } navigate(`/admin/f2-tayyorlash?obyekt=${obyektId}${avto ? '&avto=1' : ''}${(oy ?? workspace.scope?.periodId) ? `&oy=${oy ?? workspace.scope?.periodId}` : ''}`); } finally { setOtmoqda(false); } };
   const birinchiYuklash = loading && tree.length === 0;
+  /** Qatorlar hali yo'q (yuklanmoqda yoki yuklanmadi): manba kartalari va ko'rinish tugmalari ishlaydigandek turmaydi. */
+  const qatorsiz = birinchiYuklash || (!!error && tree.length === 0);
+  /* Birinchi yuklash yiqilsa (502/uzilish) — bir marta o'zi qayta urinadi, keyin foydalanuvchi tugmasi. */
+  const qaytaUrinildi = useRef<number | null>(null);
+  const [qaytaKutilmoqda, setQaytaKutilmoqda] = useState(false);
+  useEffect(() => {
+    if (!valid || !error || tree.length > 0 || loading || qaytaUrinildi.current === obyektId) return;
+    setQaytaKutilmoqda(true);
+    const taymer = setTimeout(() => { qaytaUrinildi.current = obyektId; setQaytaKutilmoqda(false); void yuklash(); }, QAYTA_URINISH_MS);
+    return () => { clearTimeout(taymer); setQaytaKutilmoqda(false); };
+  }, [valid, error, tree.length, loading, obyektId, yuklash]);
   /* AI sahifa konteksti: ko'rinish, markirovka va filtr; «smetadan oshgan fakt bor» belgisi (taqqoslash, hisob yo'q). */
   useSahifaKontekst(sahifaHolati({ kalit: 'fakt', kompaniyaId: joriy?.id, davr: workspace.scope?.periodId ?? null,
     filtr: { korinish, markirovka: marker, faktsiz_f2: boshFaktsizF2 },
@@ -94,15 +107,18 @@ export function FaktNative() {
     {valid && f2Tayyorlaydi && <button type="button" data-testid="f2-import-kirish" onClick={() => navigate(`/admin/f2?obyekt=${obyektId}`)} className="fz-btn">{t('F2 import')}</button>}
     {yangilanmoqda && <span role="status" className="text-[11px] text-text-mute">{t('Yangilanmoqda…')}</span>}
     {valid && !faktYozadi && !f2Tayyorlaydi && <FaqatKorish />}
-    {valid && faktYozadi && <div className="ml-auto flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Fakt ko‘rinishi')}>
+    {valid && faktYozadi && !qatorsiz && <div className="ml-auto flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Fakt ko‘rinishi')}>
       {korinishlar.map(([k, l]) => <button key={k} aria-pressed={korinish === k} onClick={() => setKorinish(k)} className={`fz-btn fz-btn--sm ${korinish === k ? 'border-transparent bg-accent/15 text-text' : 'fz-btn--ghost'}`}>{l}</button>)}
     </div>}
   </>;
   return <Sahifa sarlavha="Bajarilgan ishlar (Fakt)" tavsif="Smeta hajmi va Faktni RZ → BL → RS/MAT/OB daraxtida boshqaring" amallar={workspace.isProvider && valid ? amallar : undefined}>
-    <div data-ish-muhiti="1" className={`flex flex-col gap-3 ${jurnal ? 'min-h-full' : 'h-full min-h-0'}`}>
-      <ZanjirChizigi joriy="fakt" obyektId={valid ? obyektId : null} />
-      {valid && joriy?.id && (superadmin || joriy.permissions?.includes('fakt.write')) && <UstaKutilmoqda kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={rows} onTasdiqlandi={() => void holatniYangila()} />}
-      {valid && joriy?.id && <FaktManbaPanel kompaniyaId={joriy.id} obyektId={obyektId} yozaOladi={!!superadmin || !!joriy.permissions?.includes('fakt.write')} />}
+    <div data-ish-muhiti="1" className={`flex flex-col gap-3 ${qatorsiz || !valid ? 'h-full min-h-0' : 'min-h-full shrink-0'}`}>
+      {!valid && <ZanjirChizigi joriy="fakt" obyektId={null} />}
+      {/* Ikki ixcham karta yonma-yon: jadvalni pastga surmasin. */}
+      <div className="flex flex-wrap items-start gap-2 empty:hidden max-md:contents md:[&>*]:min-w-[280px] md:[&>*]:flex-1">
+      {valid && !qatorsiz && joriy?.id && (superadmin || joriy.permissions?.includes('fakt.write')) && <UstaKutilmoqda kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={rows} onTasdiqlandi={() => void holatniYangila()} />}
+      {valid && !qatorsiz && joriy?.id && <FaktManbaPanel kompaniyaId={joriy.id} obyektId={obyektId} yozaOladi={!!superadmin || !!joriy.permissions?.includes('fakt.write')} />}
+      </div>
       {!workspace.isProvider && <section className="fz-card flex flex-wrap items-end gap-2 p-3">
         <label className="min-w-[260px] flex-1 text-[12px] font-medium text-text-dim">{t('Obyekt')}
           <select aria-label={t('Obyekt')} value={valid ? obyektId : ''} onChange={e => { const o = obyektlar.find(x => x.id === Number(e.target.value)); if (workspace.isProvider) workspace.setObjectId(o?.id ?? null); else setParams(o ? { obyekt: String(o.id) } : {}); }} className="input mt-1.5 block h-9 w-full px-2 text-[13px] text-text">
@@ -122,11 +138,14 @@ export function FaktNative() {
         <span className="text-[11px] text-text-mute">{t('Faqat BL/MAT/OB; RS avtomatik hisoblanadi.')}</span>
       </section>}
       {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn="Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
-      {error && valid && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true"/><span>{error}</span></section>}
-      {birinchiYuklash && <div className="skel min-h-[280px] flex-1 rounded-[var(--radius-md)]"/>}
+      {error && valid && <section role="alert" className="fz-note fz-note--danger flex-wrap items-center gap-2"><AlertTriangle aria-hidden="true"/>
+        <span className="min-w-0 flex-1">{tree.length === 0 && <b className="block">{t('Smeta qatorlari yuklanmadi.')}</b>}{error}{qaytaKutilmoqda && <span className="block">{t('Bir necha soniyada o‘zi qayta urinadi…')}</span>}</span>
+        <button type="button" className="fz-btn fz-btn--sm" disabled={loading} onClick={() => { qaytaUrinildi.current = obyektId; void yuklash(); }}>{t('Qayta urinish')}</button></section>}
+      {birinchiYuklash && <YuklanishHolati nima={t('Smeta qatorlari va fakt holati.')} className="min-h-[280px] flex-1" />}
       {faktYozadi && jurnal && joriy?.id && <FaktJurnal boshFaktsizF2={boshFaktsizF2} boshBolimId={boshBolimId} saqlashRef={jurnalSaqlash} f2Otish={(oy) => void f2gaOt(true, oy)} kompaniyaId={joriy.id} obyektId={obyektId} objects={obyektlar} rows={rows} states={states} holatniYangila={(idlar) => holatniYangila(idlar)} tuzilmaniYangila={() => yuklash()} />}
       {valid && joriy?.id && korinish === 'xotira' && !birinchiYuklash && !error && <XotiradanFakt kompaniyaId={joriy.id} obyektId={obyektId} rows={rows} states={states} holatniYangila={() => holatniYangila()} tuzilmaniYangila={() => yuklash()} />}
-      {korinish === 'daraxt' && tree.length > 0 && <div className="min-h-0 flex-1"><SmetaTree data={tree} priceControlLines={price} onFaktSave={faktSaqlash} onQatorTahrirlandi={(id) => void qatorniYangila(id)}/></div>}
+      {korinish === 'daraxt' && tree.length > 0 && <div className="h-[max(420px,75dvh)] shrink-0"><SmetaTree data={tree} priceControlLines={price} onFaktSave={faktSaqlash} onQatorTahrirlandi={(id) => void qatorniYangila(id)}/></div>}
+      {valid && !qatorsiz && <ZanjirChizigi joriy="fakt" obyektId={obyektId} />}
       {markirovkaQamrov && joriy?.id && <FaktQamrov sarlavha={markirovkaQamrov.sarlavha} ishlar={markirovkaQamrov.ishlar} holatMap={holatMap} narxOl={narxOl}
         obyektId={obyektId} kompaniyaId={joriy.id} sana={bugunToshkent()}
         onYop={() => setMarkirovkaQamrov(null)} onBajarildi={() => holatniYangila()} aktBekor={faktQamrovBekor} />}

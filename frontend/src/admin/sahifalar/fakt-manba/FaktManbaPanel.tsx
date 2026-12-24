@@ -56,6 +56,7 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
   }), [obyektId]);
 
   const [ochiq, setOchiq] = useState(false);
+  const [yoyiq, setYoyiq] = useState(false);
   const [qatorlar, setQatorlar] = useState<FaktManbaQator[] | null>(null);
   const [fotoSoni, setFotoSoni] = useState<Map<number, number>>(new Map());
   const [xato, setXato] = useState('');
@@ -100,7 +101,9 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
   if (holat.t === 'xato') return <p role="note" className="m-0 text-[12px] text-text-mute">{t('Fakt manbasi vaqtincha o‘qilmadi')}: {holat.xabar}</p>;
 
   return (
-    <section className="fz-card flex flex-col gap-3 p-3" aria-label={t('Fakt manbasi')} data-testid="fakt-manba-panel">
+    <section className="fz-card flex flex-col px-3 py-1.5" aria-label={t('Fakt manbasi')} data-testid="fakt-manba-panel">
+      <button type="button" data-testid="fakt-manba-yig" aria-expanded={yoyiq} onClick={() => setYoyiq((v) => !v)} className="cursor-pointer border-0 bg-transparent p-0 py-0.5 text-left text-[13px] font-medium text-text"><span aria-hidden="true">{yoyiq ? '▾' : '▸'}</span> {t('Fakt manbasi')}: {tanlov.manba ? manbaNomi(tanlov.manba) : t('tanlanmagan')} · {t('O‘lchanmagan ulush')}: {foizMatni(holat.ulush)}</button>
+      <div className={yoyiq ? 'mt-2 flex flex-col gap-3' : 'hidden'}>
       <Ulush u={holat.ulush} />
       {yozaOladi && <div className="flex flex-col gap-1.5">
         <p className="m-0 text-[12px] font-semibold text-text-dim">{t('Yangi kiritiladigan fakt manbasi')}</p>
@@ -117,6 +120,7 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
             onFoto={(f) => void foto(q, f)} onManba={(v) => void manbaBelgila(q, v)} onTasdiq={() => void tasdiqla(q)} />)}
         </ul>
       </details>
+      </div>
     </section>
   );
 }

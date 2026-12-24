@@ -130,5 +130,49 @@
   "Ro‘yxat faqat ta’minotchi, subpudrat va xizmat shartnomalaridan tuziladi. Buyurtma va ombor kirimi o‘zi qarz qatori yaratmaydi.": {
     "ru": "Список строится только по договорам поставки, субподряда и услуг. Заказ и приход на склад сами по себе не создают строку долга.",
     "en": "The list is built only from supplier, subcontract and service contracts. An order or a warehouse receipt does not create a debt row by itself."
+  },
+  "tanlanmagan": {
+    "ru": "не выбран",
+    "en": "not selected"
+  },
+  "— tanlang —": {
+    "ru": "— выберите —",
+    "en": "— select —"
+  },
+  "Qoralama saqlandi. Ta’minotga yuborish uchun ro‘yxatdagi «Yuborish» tugmasini bosing.": {
+    "ru": "Черновик сохранён. Чтобы отправить в снабжение, нажмите «Отправить» в списке.",
+    "en": "Draft saved. To send it to supply, press “Send” in the list."
+  },
+  "omborda oldin yozilgan": {
+    "ru": "уже записан на складе",
+    "en": "already recorded in this store"
+  },
+  "Filtr, bo‘limlar, amallar": {
+    "ru": "Фильтр, разделы, действия",
+    "en": "Filters, sections, actions"
+  },
+  "Yuklanmoqda… {n} s": {
+    "ru": "Загрузка… {n} с",
+    "en": "Loading… {n} s"
+  },
+  "Odatdagidan uzoq davom etyapti. Server band bo‘lishi mumkin — kuting, ma’lumot kelishi bilan o‘zi ochiladi.": {
+    "ru": "Дольше обычного. Сервер может быть занят — подождите, данные откроются сами.",
+    "en": "Taking longer than usual. The server may be busy — wait, the data will open by itself."
+  },
+  "Smeta qatorlari va fakt holati.": {
+    "ru": "Строки сметы и факт.",
+    "en": "Estimate rows and fact status."
+  },
+  "Smeta qatorlari yuklanmadi.": {
+    "ru": "Строки сметы не загрузились.",
+    "en": "Estimate rows failed to load."
+  },
+  "Bir necha soniyada o‘zi qayta urinadi…": {
+    "ru": "Повторим автоматически через несколько секунд…",
+    "en": "Retrying automatically in a few seconds…"
+  },
+  "Zayavka avval «Qoralama» bo‘lib saqlanadi. Ta’minotga ketishi uchun ro‘yxatdagi «Yuborish» tugmasini bosing.": {
+    "ru": "Заявка сначала сохраняется как «Черновик». Чтобы отправить в снабжение, нажмите «Отправить» в списке.",
+    "en": "The request is first saved as a draft. To send it to supply, press «Send» in the list."
   }
 }

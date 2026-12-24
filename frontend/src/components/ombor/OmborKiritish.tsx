@@ -205,7 +205,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
           <button type="button" className="fz-btn min-h-[36px]" onClick={() => setYetkazuvchi(null)}>{t('Bekor')}</button></p>}
         {takliflar.map((e) => <button key={e.nomi + '|' + e.birligi} type="button" role="option" aria-selected={false} onMouseDown={(ev) => ev.preventDefault()} onClick={() => tanla(e)}
           className="flex min-h-[56px] w-full flex-col items-start justify-center gap-0.5 border-b border-border px-3 py-2 text-left text-[14px] last:border-b-0 hover:bg-bg-alt">
-          <span className="flex w-full items-baseline justify-between gap-3"><span className="min-w-0 break-words font-medium">{e.nomi}</span><span className="shrink-0 text-[12px] text-text-dim">{e.birligi}</span></span>
+          <span className="flex w-full items-baseline justify-between gap-3"><span className="min-w-0 break-words font-medium">{e.nomi} <span className="fz-chip">{t('omborda oldin yozilgan')}</span></span><span className="shrink-0 text-[12px] text-text-dim">{e.birligi}</span></span>
           <span className="text-[12px] text-text-dim">{[
             e.miqdor_median != null ? `${t('odatda')} ${n(e.miqdor_median)}` : null,
             kirimMi && e.narx_oxirgi != null ? `${t('narx')} ${pul(e.narx_oxirgi)} (${t('QQS bilan')} ${pul(e.narx_oxirgi_qqs)})` : null,
