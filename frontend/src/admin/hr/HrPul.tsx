@@ -1,3 +1,4 @@
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { Fragment, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Download, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -50,7 +51,7 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-md border border-border bg-surface p-3">
+      <Yozadi kod="hr.tabel.write"><section className="rounded-md border border-border bg-surface p-3">
         <h3 className="mb-1 text-[14px] font-semibold text-text">{t('Jarima yoki bonus kiritish')}</h3>
         <p className="mb-2 text-[12px] text-text-mute">{t('Yozuv qoralama bo‘lib tushadi; ish haqiga faqat ish haqi huquqiga ega shaxs tasdiqlagandan keyin kiradi.')}</p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -76,7 +77,7 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid
         <label className="mt-2 flex flex-col gap-1 text-[12px] text-text-mute">{t('Dalil fayli (hujjat identifikatori, ixtiyoriy)')}
           <input className="input h-8 px-2 text-[13px]" value={f.fayl} onChange={(e) => setF({ ...f, fayl: e.target.value })} /></label>
         <button type="button" className="fz-btn fz-btn--primary mt-3" disabled={!f.kadr || !f.qiymat || (f.tur === 'jarima' && !f.izoh.trim())} onClick={() => void yarat()}>{t('Qoralama yaratish')}</button>
-      </section>
+      </section></Yozadi>
 
       <section>
         <div className="mb-2 flex items-center gap-2"><h3 className="text-[14px] font-semibold text-text">{t('Shu oydagi jarima va bonuslar')}</h3>
@@ -96,7 +97,7 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid
                     {x.holat === 'qoralama' && tasdiqlaydi && <>
                       <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'tasdiqlangan')}><Check size={13} /> {t('Tasdiqlash')}</button>
                       <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void qaror(x, 'rad')}><X size={13} /> {t('Rad etish')}</button></>}
-                    {(x.holat === 'qoralama' || x.holat === 'tasdiqlangan') && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void bekor(x)}>{t('Bekor qilish')}</button>}
+                    {(x.holat === 'qoralama' || x.holat === 'tasdiqlangan') && <Yozadi kod="hr.tabel.write"><button type="button" className="fz-btn fz-btn--ghost" onClick={() => void bekor(x)}>{t('Bekor qilish')}</button></Yozadi>}
                   </td>
                 </tr>
               ))}
@@ -144,9 +145,9 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta }: { kid: number; 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void amal('hisobla')}><RefreshCw size={14} /> {t('Hisoblash (qoralama)')}</button>
-        <button type="button" className="fz-btn" disabled={band} onClick={() => void amal('tasdiqla')}><Check size={14} /> {t('Tasdiqlash')}</button>
-        <button type="button" className="fz-btn" disabled={band || tasdiqlanganSoni === 0} onClick={() => void amal('qaytar')}><RotateCcw size={14} /> {t('Qaytarish')}</button>
+        <Yozadi kod="payroll.write"><button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void amal('hisobla')}><RefreshCw size={14} /> {t('Hisoblash (qoralama)')}</button></Yozadi>
+        <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band} onClick={() => void amal('tasdiqla')}><Check size={14} /> {t('Tasdiqlash')}</button></Yozadi>
+        <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band || tasdiqlanganSoni === 0} onClick={() => void amal('qaytar')}><RotateCcw size={14} /> {t('Qaytarish')}</button></Yozadi>
         <button type="button" className="fz-btn" disabled={band || kpi.qatorlar.length === 0} onClick={() => void eksport()}><Download size={14} /> {t('Excel vedomost')}</button>
         <span className="text-[12px] text-text-mute">{t('Tasdiqlash faqat to‘liq (noma’lum qismsiz) hisob uchun. Buxgalteriya provodkasi keyingi bosqichda ulanadi.')}</span>
         <span className="basis-full text-[12px] text-text-mute" data-testid="naryad-qoida">{t('Donabay (naryad) puli naryad orqali alohida to‘langan: u ish haqiga qayta qo‘shilmaydi, naryad kunlari tabel bo‘yicha ikkinchi marta to‘lanmaydi.')}</span>

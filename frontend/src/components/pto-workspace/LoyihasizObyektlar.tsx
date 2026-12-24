@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link2 } from 'lucide-react';
 import { useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { t } from '../../i18n/til';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { sbObyektLoyihagaBiriktir } from '../../api/t2-loyiha';
 import { toast } from '../../umumiy/ui/Toast';
 
@@ -19,6 +20,7 @@ export function LoyihasizObyektlar({ companyId, obyektlar, loyihalar, boshlangic
   const qc = useIxtiyoriyQueryClient();
   const [tanlov, setTanlov] = useState<Record<number, string>>({});
   const [band, setBand] = useState<number | null>(null);
+  const yozadi = useRuxsat('project.write');
   if (!obyektlar.length) return null;
   const tanlangan = (id: number) => tanlov[id] ?? (boshlangichLoyihaId != null ? String(boshlangichLoyihaId) : loyihalar.length === 1 ? String(loyihalar[0].id) : '');
   const biriktir = async (o: Qator) => {
@@ -40,7 +42,7 @@ export function LoyihasizObyektlar({ companyId, obyektlar, loyihalar, boshlangic
     <section className="fz-note fz-note--warn flex-col items-stretch gap-2" aria-label={t('Loyihasiz obyektlar')} data-testid="loyihasiz-obyektlar">
       <div>
         <b>{t('Loyihasiz obyektlar')} ({obyektlar.length})</b>
-        <p className="text-[12px] text-text-dim">{t('Bu obyektlar hech bir loyihaga biriktirilmagan, lekin yashirilmaydi. Loyihaga biriktirsangiz, shartnoma va hisobotlarda to‘g‘ri guruhlanadi.')}</p>
+        <p className="text-[12px] text-text-dim">{yozadi ? t('Bu obyektlar hech bir loyihaga biriktirilmagan, lekin yashirilmaydi. Loyihaga biriktirsangiz, shartnoma va hisobotlarda to‘g‘ri guruhlanadi.') : t('Bu obyektlar hech bir loyihaga biriktirilmagan.')}</p>
       </div>
       <ul className="space-y-1.5">
         {obyektlar.map((o) => (
@@ -48,18 +50,18 @@ export function LoyihasizObyektlar({ companyId, obyektlar, loyihalar, boshlangic
             {onOpen
               ? <button type="button" className="min-w-0 flex-1 truncate text-left font-semibold hover:underline" onClick={() => onOpen(o.id)}>{o.nom}</button>
               : <span className="min-w-0 flex-1 truncate font-semibold">{o.nom}</span>}
-            <select aria-label={`${t('Loyiha')}: ${o.nom}`} value={tanlangan(o.id)} onChange={(e) => setTanlov((p) => ({ ...p, [o.id]: e.target.value }))}
+            {yozadi && <select aria-label={`${t('Loyiha')}: ${o.nom}`} value={tanlangan(o.id)} onChange={(e) => setTanlov((p) => ({ ...p, [o.id]: e.target.value }))}
               className="h-8 max-w-[220px] rounded-md border border-[var(--border-strong)] bg-bg px-2 text-[13px]">
               <option value="">{t('Loyihani tanlang')}</option>
               {loyihalar.map((l) => <option key={l.id} value={l.id}>{l.nom}</option>)}
-            </select>
-            <button type="button" className="fz-btn fz-btn--sm" disabled={!tanlangan(o.id) || band === o.id} onClick={() => void biriktir(o)}>
+            </select>}
+            {yozadi && <button type="button" className="fz-btn fz-btn--sm" disabled={!tanlangan(o.id) || band === o.id} onClick={() => void biriktir(o)}>
               <Link2 size={13} aria-hidden="true" /> {t('Loyihaga biriktirish')}
-            </button>
+            </button>}
           </li>
         ))}
       </ul>
-      {!loyihalar.length && <p className="text-[12px] text-text-dim">{t('Hali loyiha yo‘q.')} <a href="/admin/loyiha" className="text-[var(--accent-text)] underline">{t('Loyiha yaratish')}</a></p>}
+      {yozadi && !loyihalar.length && <p className="text-[12px] text-text-dim">{t('Hali loyiha yo‘q.')} <a href="/admin/loyiha" className="text-[var(--accent-text)] underline">{t('Loyiha yaratish')}</a></p>}
     </section>
   );
 }

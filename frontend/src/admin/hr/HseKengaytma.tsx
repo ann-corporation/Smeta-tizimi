@@ -5,6 +5,7 @@
  * Migratsiya (20270212014300) qo'llanmaguncha: bo'limlar ko'rinadi, saqlash tugmalari o'chirilgan va sababi yozilgan (FUNKSIYA_YOQ).
  * Brigadaga qo'shib bo'lmaydigan odam — belgilab bo'lmaydi va sababi yonida (instruktaj / guvohnoma muddati naryad oxirigacha yetmaydi va h.k.).
  */
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
@@ -114,15 +115,15 @@ function Bugun({ data, obyektId, kid, qayta, qollanmagan }: Ichki) {
         {b.ochiqChoralar.length ? <ul className="flex flex-col gap-1 text-[13px]">{b.ochiqChoralar.slice(0, 80).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2">
             <span className={c.muddat < data.bugun ? 'text-danger' : ''}>{c.matn} · {c.masul} · {sanaK(c.muddat)}{c.muddat < data.bugun ? ` · ${t('kechikkan')}` : ''}</span>
-            <button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bajarildi')}>{t('Bajarildi')}</button>
-            <button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bekor')}>{t('Bekor qilish')}</button>
+            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bajarildi')}>{t('Bajarildi')}</button></Yozadi>
+            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void choraHolat(c.id, 'bekor')}>{t('Bekor qilish')}</button></Yozadi>
           </li>))}</ul> : <p className="text-[13px] text-text-mute">{t('Ochiq chora yo‘q.')}</p>}
         <p className="mt-1 text-[11px] text-text-mute">{t('Choralar umumiy «Kamchiliklar» ro‘yxatida ham ko‘rinadi.')}</p>
         <div className="mt-2 grid gap-2 md:grid-cols-3" data-testid="chora-forma">
           <label className="text-xs text-text-dim md:col-span-3">{t('Tekshiruvda aniqlangan chora')}<input className="input mt-1 block h-10 w-full" value={ch.matn} onChange={(e) => setCh({ ...ch, matn: e.target.value })} /></label>
           <label className="text-xs text-text-dim">{t('Mas’ul (F.I.Sh.)')}<input className="input mt-1 block h-10 w-full" value={ch.masul} onChange={(e) => setCh({ ...ch, masul: e.target.value })} /></label>
           <label className="text-xs text-text-dim">{t('Muddat')}<input type="date" className="input mt-1 block h-10 w-full" value={ch.muddat} onChange={(e) => setCh({ ...ch, muddat: e.target.value })} /></label>
-          <div className="flex items-end"><button type="button" className="fz-btn min-h-[44px]" disabled={!!choraSabab} onClick={() => void choraQosh()}>{t('Chora qo‘shish')}</button></div>
+          <div className="flex items-end"><Yozadi kod="document.write"><button type="button" className="fz-btn min-h-[44px]" disabled={!!choraSabab} onClick={() => void choraQosh()}>{t('Chora qo‘shish')}</button></Yozadi></div>
           {choraSabab && <span className="text-[12px] text-text-mute md:col-span-3">{choraSabab}</span>}
         </div>
       </Karta>
@@ -178,7 +179,7 @@ function Naryadlar({ data, obyektId, kid, qayta, qollanmagan, yuklash, obyektNom
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" aria-expanded={ochiq} onClick={() => setOchiq((x) => !x)}>{t('Yangi naryad-dopusk')}</button>
+        <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" aria-expanded={ochiq} onClick={() => setOchiq((x) => !x)}>{t('Yangi naryad-dopusk')}</button></Yozadi>
         {obyektId == null && <span className="self-center text-[12px] text-text-mute">{t('Obyekt tanlansa — faqat shu obyekt naryadlari ko‘rinadi.')}</span>}
       </div>
       {ochiq && <Karta sarlavha="Yangi naryad-dopusk" testid="naryad-forma">
@@ -220,7 +221,7 @@ function Naryadlar({ data, obyektId, kid, qayta, qollanmagan, yuklash, obyektNom
           })}</ul>
         </fieldset>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab()} onClick={() => void saqla()}>{t('Naryadni ochish')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab()} onClick={() => void saqla()}>{t('Naryadni ochish')}</button></Yozadi>
           {sabab() && <span className="text-[12px] text-text-mute" data-testid="naryad-sabab">{sabab()}</span>}
         </div>
       </Karta>}
@@ -252,8 +253,8 @@ function NaryadKarta({ n, data, kid, qayta, qollanmagan, yuklash }: NaryadKartaP
       <div className="text-text-mute">{t('Bergan')}: {n.beruvchi} · {t('Rahbar')}: {n.rahbar} · {t('Ishlab chiqaruvchi')}: {n.ishlabChiqaruvchi}</div>
       <div className="mt-1">{t('Brigada')}: {faol.map((a) => (
         <span key={a.kadrId} className="mr-2 inline-flex items-center gap-1">{ism(a.kadrId)}
-          {ochiq && faol.length > 1 && <button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} aria-label={t('Brigadadan chiqarish')}
-            onClick={() => void amal('azo_chiqar', { kadrIds: [a.kadrId] }, 'Brigada yangilandi')}>×</button>}</span>))}</div>
+          {ochiq && faol.length > 1 && <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} aria-label={t('Brigadadan chiqarish')}
+            onClick={() => void amal('azo_chiqar', { kadrIds: [a.kadrId] }, 'Brigada yangilandi')}>×</button></Yozadi>}</span>))}</div>
       <ul className="mt-1 flex flex-col gap-0.5">{n.choralar.map((c, i) => (
         <li key={i}><label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={c.bajarildi} disabled={!ochiq || qollanmagan}
           onChange={(e) => void amal('chora', { bajarildi: n.choralar.map((x, j) => (j === i ? e.target.checked : x.bajarildi)) }, 'Choralar yangilandi')} />{c.matn}</label></li>))}</ul>
@@ -262,18 +263,18 @@ function NaryadKarta({ n, data, kid, qayta, qollanmagan, yuklash }: NaryadKartaP
           <label className="text-xs text-text-dim">{t('Brigadaga qo‘shish')}
             <select className="input mt-1 block h-10" value={qosh} onChange={(e) => setQosh(e.target.value)}>
               <option value="">{t('Xodimni tanlang')}</option>{yangilar.map((o) => <option key={o.kadrId} value={o.kadrId}>{o.ism}</option>)}</select></label>
-          <button type="button" className="fz-btn" disabled={qollanmagan || !qosh || qoshSabab.length > 0} onClick={() => void amal('azo_qosh', { kadrIds: [Number(qosh)] }, 'Brigada yangilandi').then((x) => { if (x) setQosh(''); })}>{t('Qo‘shish')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn" disabled={qollanmagan || !qosh || qoshSabab.length > 0} onClick={() => void amal('azo_qosh', { kadrIds: [Number(qosh)] }, 'Brigada yangilandi').then((x) => { if (x) setQosh(''); })}>{t('Qo‘shish')}</button></Yozadi>
           {qoshSabab.length > 0 && <span className="text-[12px] text-danger">{qoshSabab.map((x) => sababMatni(x, t)).join('; ')}</span>}
         </div>
         {!n.uzaytirish.length && <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-text-dim">{t('Uzaytirish: yangi tugash sanasi')}<input type="date" className="input mt-1 block h-10" min={n.gacha} max={max ?? undefined} value={uz.gacha} onChange={(e) => setUz({ ...uz, gacha: e.target.value })} /></label>
           <label className="text-xs text-text-dim">{t('Sabab')}<input className="input mt-1 block h-10" value={uz.sabab} onChange={(e) => setUz({ ...uz, sabab: e.target.value })} /></label>
-          <button type="button" className="fz-btn" disabled={qollanmagan || !uz.gacha || uz.sabab.trim().length < 3 || (max != null && uz.gacha > max) || uz.gacha <= n.gacha}
-            onClick={() => void amal('uzaytir', { gacha: uz.gacha, izoh: uz.sabab.trim() }, 'Naryad uzaytirildi')}>{t('Uzaytirish')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn" disabled={qollanmagan || !uz.gacha || uz.sabab.trim().length < 3 || (max != null && uz.gacha > max) || uz.gacha <= n.gacha}
+            onClick={() => void amal('uzaytir', { gacha: uz.gacha, izoh: uz.sabab.trim() }, 'Naryad uzaytirildi')}>{t('Uzaytirish')}</button></Yozadi>
         </div>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="fz-btn fz-btn--primary" disabled={qollanmagan} onClick={() => { const s = sorab('Yopish izohi (ixtiyoriy):'); void amal('yop', { izoh: s || null }, 'Naryad yopildi'); }}>{t('Ish tugadi — yopish')}</button>
-          <button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => { const s = sorab('Bekor qilish sababi (kamida 3 belgi):'); if (s.length >= 3) void amal('bekor', { izoh: s }, 'Naryad bekor qilindi'); }}>{t('Bekor qilish')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary" disabled={qollanmagan} onClick={() => { const s = sorab('Yopish izohi (ixtiyoriy):'); void amal('yop', { izoh: s || null }, 'Naryad yopildi'); }}>{t('Ish tugadi — yopish')}</button></Yozadi>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => { const s = sorab('Bekor qilish sababi (kamida 3 belgi):'); if (s.length >= 3) void amal('bekor', { izoh: s }, 'Naryad bekor qilindi'); }}>{t('Bekor qilish')}</button></Yozadi>
         </div>
       </div>}
       <button type="button" className="fz-btn fz-btn--ghost mt-2" onClick={() => void yuklash('naryad', { naryad: n }, `Наряд-допуск ${n.raqam}`)}>{t('Rasmiy shakl (Excel)')}</button>
@@ -347,7 +348,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
         })}</ul>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" className="fz-btn" disabled={q.length >= 30} onClick={() => setQ((a) => [...a, { ...BOSH_SIZ }])}>{t('Yana qator')}</button>
-          <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab()} onClick={() => void saqla()}>{t('Berildi deb yozish')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab()} onClick={() => void saqla()}>{t('Berildi deb yozish')}</button></Yozadi>
           {sabab() && <span className="text-[12px] text-text-mute">{sabab()}</span>}
         </div>
         <p className="mt-1 text-[11px] text-text-mute">{t('Kiyish muddatlari — namunaviy; korxonangiz me’yori boshqacha bo‘lsa, shu yerda o‘zgartiring.')}</p>
@@ -355,7 +356,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
       {kadr != null && <Karta sarlavha="Xodimdagi СИЗ" soni={kadrSiz.length} testid="siz-kadr">
         {kadrSiz.length ? <ul className="flex flex-col gap-1 text-[13px]">{kadrSiz.map((s) => { const h = muddatHolati(s.keyingi, data.bugun); return (
           <li key={s.id} className="flex flex-wrap items-center gap-2"><span className={HOLAT_RANG[h]}>{s.nom}{s.olcham ? ` (${s.olcham})` : ''} × {s.soni} · {sanaK(s.berildi)} → {s.keyingi ? sanaK(s.keyingi) : t('до износа')} · {t(MUDDAT_NOMI[h])}{s.imzo ? '' : ` · ${t('imzosiz')}`}</span>
-            <button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(s.id)}>{t('Bekor qilish')}</button></li>); })}</ul>
+            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(s.id)}>{t('Bekor qilish')}</button></Yozadi></li>); })}</ul>
           : <p className="text-[13px] text-text-mute">{t('Bu xodimga СИЗ berilgani yozilmagan.')}</p>}
         <button type="button" className="fz-btn fz-btn--ghost mt-2" onClick={() => void yuklash('siz_kartochka', { kadrId: kadr, siz: data.siz }, `Карточка СИЗ · ${ism(kadr)}`)}>{t('Shaxsiy kartochka (Excel)')}</button>
       </Karta>}
@@ -410,7 +411,7 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
           <label className="text-xs text-text-dim md:col-span-2">{t('Bergan tashkilot / komissiya')}<input className="input mt-1 block h-10 w-full" value={f.tashkilot} onChange={(e) => setF({ ...f, tashkilot: e.target.value })} /></label>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab()} onClick={() => void saqla()}>{t('Saqlash')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab()} onClick={() => void saqla()}>{t('Saqlash')}</button></Yozadi>
           {sabab() && <span className="text-[12px] text-text-mute">{sabab()}</span>}
         </div>
         <p className="mt-1 text-[11px] text-text-mute">{t('Muddat tugashidan 30, 14 kun oldin va tugagan kuni rahbar va mas’ullarga bildirishnoma keladi.')}</p>
@@ -420,7 +421,7 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
         {royxat.length ? <ul className="flex flex-col gap-1 text-[13px]">{royxat.map((g) => { const h = muddatHolati(g.amalGacha, data.bugun); return (
           <li key={g.id} className="flex flex-wrap items-center gap-2" data-testid="guvohnoma-qator" data-holat={h}>
             <span className={HOLAT_RANG[h]}>{ism(g.kadrId)} · {t(GUVOHNOMA(g.tur)?.uz ?? g.tur)}{g.guruh ? ` (${g.guruh})` : ''}{g.raqam ? ` № ${g.raqam}` : ''} · {g.amalGacha ? sanaK(g.amalGacha) : t('muddatsiz')} · {t(MUDDAT_NOMI[h])}</span>
-            <button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(g.id)}>{t('Bekor qilish')}</button></li>); })}</ul>
+            <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--ghost" disabled={qollanmagan} onClick={() => void bekor(g.id)}>{t('Bekor qilish')}</button></Yozadi></li>); })}</ul>
           : <p className="text-[13px] text-text-mute">{t('Hali yozuv yo‘q.')}</p>}
         <button type="button" className="fz-btn fz-btn--ghost mt-2" onClick={() => void yuklash('guvohnoma_reestr', { guvohnomalar: data.guvohnomalar.filter((g) => korinadi.includes(g.kadrId)) }, 'Реестр удостоверений')}>{t('Reestr (Excel)')}</button>
       </Karta>
@@ -489,7 +490,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" onClick={() => setF(BOSH_HODISA(data.bugun))}>{t('Hodisani qayd etish')}</button>
+        <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" onClick={() => setF(BOSH_HODISA(data.bugun))}>{t('Hodisani qayd etish')}</button></Yozadi>
       </div>
       {f && <Karta sarlavha={f.id ? 'Hodisa va tergov' : 'Yangi hodisa'} testid="hodisa-forma">
         <fieldset className="flex flex-wrap gap-3 text-[13px]" disabled={!tergovda || f.id != null}><legend className="sr-only">{t('Hodisa turi')}</legend>
@@ -522,8 +523,8 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
           <label className="text-xs text-text-dim">{t('Talabni buzgan shaxslar (har qatorda: F.I.Sh., lavozim, nimani buzgan)')}<textarea className="input mt-1 block min-h-[64px] w-full" value={f.javobgarlar} onChange={(e) => ol('javobgarlar', e.target.value)} /></label>
         </fieldset>
         {tergovda && <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab(f)} onClick={() => void saqla('tergov')}>{t('Saqlash')}</button>
-          <button type="button" className="fz-btn min-h-[44px]" disabled={!!sabab(f) || f.id == null || yopYetishmaydi.length > 0} onClick={() => void saqla('yopildi')}>{t('Tergovni yopish')}</button>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab(f)} onClick={() => void saqla('tergov')}>{t('Saqlash')}</button></Yozadi>
+          <Yozadi kod="document.write"><button type="button" className="fz-btn min-h-[44px]" disabled={!!sabab(f) || f.id == null || yopYetishmaydi.length > 0} onClick={() => void saqla('yopildi')}>{t('Tergovni yopish')}</button></Yozadi>
           <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setF(null)}>{t('Yopish')}</button>
           {sabab(f) && <span className="text-[12px] text-text-mute">{sabab(f)}</span>}
         </div>}
@@ -536,7 +537,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
             <input className="input h-10 md:col-span-2" aria-label={t('Chora')} placeholder={t('Chora')} value={ch.matn} onChange={(e) => setCh({ ...ch, matn: e.target.value })} />
             <input className="input h-10" aria-label={t('Mas’ul (F.I.Sh.)')} placeholder={t('Mas’ul (F.I.Sh.)')} value={ch.masul} onChange={(e) => setCh({ ...ch, masul: e.target.value })} />
             <input type="date" className="input h-10" aria-label={t('Muddat')} value={ch.muddat} onChange={(e) => setCh({ ...ch, muddat: e.target.value })} />
-            <button type="button" className="fz-btn" disabled={qollanmagan || ch.matn.trim().length < 3 || ch.masul.trim().length < 2 || !ch.muddat} onClick={() => void choraQosh()}>{t('Chora qo‘shish')}</button>
+            <Yozadi kod="document.write"><button type="button" className="fz-btn" disabled={qollanmagan || ch.matn.trim().length < 3 || ch.masul.trim().length < 2 || !ch.muddat} onClick={() => void choraQosh()}>{t('Chora qo‘shish')}</button></Yozadi>
           </div>}
         </div>}
         {tanlangan && <button type="button" className="fz-btn fz-btn--ghost mt-2" onClick={() => void yuklash('akt_n1', { hodisa: tanlangan, choralar: data.choralar }, `Акт ${tanlangan.raqam}`)}>

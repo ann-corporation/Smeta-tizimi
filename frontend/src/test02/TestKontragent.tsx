@@ -5,6 +5,8 @@ import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { useKompaniya } from './KompaniyaTanlov';
+import { useRuxsat } from '../umumiy/kontekst/useRuxsat';
+import { FaqatKorish } from '../umumiy/ui/FaqatKorish';
 import { sbKontragentSaqla, sbKontragentlarOl, stirTaklifOl, type Kontragent } from '../api/t2-kontragent';
 import { royxatdanTopish, stirToliqMi, taklifQoyish, type KontragentForma } from '../lib/kontragent-taklif';
 import { arxivlashJarayoni } from '../api/t2-arxiv';
@@ -30,6 +32,8 @@ export default function TestKontragent() {
   const navigate = useNavigate();
   const { joriy } = useKompaniya();
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
+  /* kontragent_saqla / kontragent_ochir — ikkalasi document.write. */
+  const yozadi = useRuxsat('document.write');
   const [royxatYuklanmoqda, setRoyxatYuklanmoqda] = useState(false);
   const [kontragentlar, setKontragentlar] = useState<Kontragent[]>([]);
   const [rolFiltr, setRolFiltr] = useState('');
@@ -112,7 +116,7 @@ export default function TestKontragent() {
     <Sahifa
       sarlavha="Kontragentlar va hamkorlar"
       tavsif="Buyurtmachi, pudratchi, loyihachi, ta’minotchi va laboratoriyalar reestri. Didox ulanmaguncha rekvizitlar qo‘lda kiritiladi."
-      amallar={<button type="button" onClick={() => void royxatniYangila()} className="fz-btn fz-btn--ghost" aria-label={t('Yangilash')}><RefreshCw className={royxatYuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button>}
+      amallar={<>{!yozadi && <FaqatKorish />}<button type="button" onClick={() => void royxatniYangila()} className="fz-btn fz-btn--ghost" aria-label={t('Yangilash')}><RefreshCw className={royxatYuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button></>}
     >
       <div className="flex flex-col gap-3">
         <OpsTaqsimot sarlavha={t('Kontragentlar rollar bo‘yicha')} tanlangan={rolFiltr || null}
@@ -121,7 +125,7 @@ export default function TestKontragent() {
           segmentlar={rollar.map((r) => ({ kalit: r.kalit, nom: r.kalit ? rolNomi(r.kalit) : t('Rol ko‘rsatilmagan'), soni: r.soni, rang: ROLLAR.find((x) => x.id === r.kalit)?.rang ?? 'var(--border-strong)' }))} />
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <section className="fz-card lg:col-span-5" aria-label={t('Yangi kontragent qo‘shish')}>
+          {yozadi && <section className="fz-card lg:col-span-5" aria-label={t('Yangi kontragent qo‘shish')}>
             <div className="fz-card__head"><h2 className="fz-card__title inline-flex items-center gap-2"><UserPlus size={16} />{t('Yangi kontragent qo‘shish')}</h2></div>
             <div className="space-y-3 p-5">
               <OpsMaydon nom={t('STIR (INN)')}>
@@ -163,9 +167,9 @@ export default function TestKontragent() {
                 {yuklanmoqda ? <RefreshCw className="animate-spin" /> : <Save />} {t('Bazaga saqlash')}
               </button>
             </div>
-          </section>
+          </section>}
 
-          <section className="lg:col-span-7" aria-label={t('Mavjud kontragentlar')}>
+          <section className={yozadi ? 'lg:col-span-7' : 'lg:col-span-12'} aria-label={t('Mavjud kontragentlar')}>
             <div className="mb-2 flex items-center gap-2">
               <span className="text-[12px] font-semibold uppercase tracking-wide text-text-mute">{t('Mavjud kontragentlar')}</span>
               <select value={rolFiltr} onChange={(e) => setRolFiltr(e.target.value)} aria-label={t("Rol bo'yicha filtr")} className="ml-auto h-7 px-2 text-[12px]">
@@ -190,7 +194,7 @@ export default function TestKontragent() {
                       <td><span className="fz-chip">{rolNomi(k.mavqe)}</span></td>
                       <td className="whitespace-nowrap text-right">
                         <button type="button" onClick={() => navigate('/admin/mindmap?tugun=kontragent:' + k.id)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network /> {t('Mindmap')}</button>
-                        <button type="button" onClick={() => void handleOchir(k)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Korzinkaga yuborish (keyin tiklash mumkin)')} aria-label={`${t('Korzinkaga')}: ${k.nom}`}><Archive /></button>
+                        {yozadi && <button type="button" onClick={() => void handleOchir(k)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Korzinkaga yuborish (keyin tiklash mumkin)')} aria-label={`${t('Korzinkaga')}: ${k.nom}`}><Archive /></button>}
                       </td>
                     </tr>
                   ))}

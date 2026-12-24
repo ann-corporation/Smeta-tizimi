@@ -5,6 +5,8 @@
  * «Da'vo ro'yxati» Excel. Smeta tushunish faqat `smeta-anatomiya` orqali; asl smeta (t2_qator) O'ZGARMAYDI.
  * Egasi qarorlari: ekspertiza kesgan, lekin qurilgan hajm — fakt, himoya qilinadi (avtomatik minus yo'q).
  */
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -71,6 +73,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
   /** Yuklash ustasidan kelgan fayl: forma oldindan to'ldiriladi (foydalanuvchi qayta tanlamaydi). */
   boshlangichFayl?: File | null;
 }) {
+  const smetaYozadi = useRuxsat('smeta.write');
   const [versiyalar, setVersiyalar] = useState<SmetaVersiya[] | null>(null);
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const [poz, setPoz] = useState<PozitsiyaQator[] | null>(null);
@@ -324,6 +327,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
       <p className="text-[12px] text-text-dim">{t('Boshqa smeta versiyasini (masalan, ekspertizagacha bo‘lgan smeta) yuklang — tizim uni joriy smeta bilan pozitsiya bo‘yicha solishtiradi. Joriy smeta o‘zgarmaydi; ekspertiza qisqartirgan, lekin qurilgan hajm «talab» sifatida alohida hisoblanadi.')}</p>
       <p className="text-[12px] text-text-dim" data-testid="versiya-izoh">{t('«Eski versiya» — siz yuklagan fayl. «Yangi versiya» — tizimdagi joriy smeta. Farq: eskisidan yangisiga nima o‘zgardi.')}</p>
 
+<Yozadi kod="smeta.write">
       <section className="karta p-3 space-y-2" aria-label={t('Versiya yuklash')}>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[12px]">{t('Smeta fayl(lar)i')}
@@ -343,6 +347,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
         </div>
         {joriy.eskiChiqarildi > 0 && <p className="text-[11px] text-warn">{t('Joriy smetadagi «(ekspertizagacha)» bo‘limlaridagi {n} ta qator solishtirishga kirmaydi (eski smeta shu daraxtga qo‘shilgan).', { n: String(joriy.eskiChiqarildi) })}</p>}
       </section>
+</Yozadi>
 
       {band && <p role="status" className="text-[12px]">{band}</p>}
       {xato && <p role="alert" className="flex items-center gap-1.5 text-danger text-[12px]"><AlertTriangle size={14} /> {xato}</p>}
@@ -354,7 +359,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
               {versiyalar.map((v) => <option key={v.id} value={v.id}>{v.nom} · {t(TUR_NOMI[v.tur])}{v.manba_sana ? ` · ${v.manba_sana}` : ''}{v.holat !== 'tayyor' ? ` · ${t('chala yuklangan')}` : ''}</option>)}
             </select></label>
           {versiya && <button type="button" className="tugma inline-flex items-center gap-1" onClick={() => void tafsilotYukla(versiya.id)}><RefreshCw size={13} /> {t('Yangilash')}</button>}
-          {versiya && <button type="button" className="tugma" onClick={() => void bekorQil()}>{t('Versiyani bekor qilish')}</button>}
+          {smetaYozadi && versiya && <button type="button" className="tugma" onClick={() => void bekorQil()}>{t('Versiyani bekor qilish')}</button>}
           {versiya?.holat === 'yuklanmoqda' && <span className="text-warn text-[12px]">{t('Bu versiya oxirigacha yuklanmagan — fayllarni qayta yuklang yoki bekor qiling.')}</span>}
         </div>
       )}
@@ -453,11 +458,11 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
                       <td className="px-2">
                         {q.e ? (
                           <span className="inline-flex gap-1" role="group" aria-label={t('Qaror')}>
-                            {(['qurilgan', 'qurilmagan', 'qisman'] as Qaror[]).map((k) => (
+                            {!smetaYozadi ? <span>{q.qaror === 'kutilmoqda' ? '—' : qarorNomi(q.qaror)}</span> : (['qurilgan', 'qurilmagan', 'qisman'] as Qaror[]).map((k) => (
                               <button type="button" key={k} tabIndex={-1} aria-pressed={q.qaror === k} onClick={() => qarorQoy(q, q.qaror === k ? 'kutilmoqda' : k)}
                                 className={`rounded border px-1.5 py-0.5 ${q.qaror === k ? 'border-accent bg-accent text-white' : 'border-border'}`}>{qarorNomi(k)}</button>
                             ))}
-                            {q.e && q.m.qator_id != null && q.tasdiq === 'kutilmoqda' && <>
+                            {smetaYozadi && q.e && q.m.qator_id != null && q.tasdiq === 'kutilmoqda' && <>
                               <button type="button" tabIndex={-1} className="rounded border border-border px-1.5 py-0.5" onClick={() => ozgartir(q.m.id, { tasdiq: 'tasdiqlandi' })}>{t('Mos')}</button>
                               <button type="button" tabIndex={-1} className="rounded border border-border px-1.5 py-0.5" onClick={() => ozgartir(q.m.id, { tasdiq: 'rad' })}>{t('Mos emas')}</button>
                             </>}
@@ -466,7 +471,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
                       </td>
                       <td className="px-2 text-right">
                         {q.qaror === 'qisman'
-                          ? <input data-hajm={q.m.id} aria-label={t('Qurilgan hajm')} className="w-24 border rounded px-1 py-0.5 text-right" inputMode="decimal"
+                          ? <input disabled={!smetaYozadi} data-hajm={q.m.id} aria-label={t('Qurilgan hajm')} className="w-24 border rounded px-1 py-0.5 text-right" inputMode="decimal"
                             value={q.qurilganHajm ?? ''} onChange={(e) => { const x = e.target.value.replace(',', '.').trim(); ozgartir(q.m.id, { qurilgan_hajm: x === '' ? null : Number(x) }); }}
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); fokusla(i + 1); } }} />
                           : q.qaror === 'qurilgan' ? <FmtN val={q.eskiHajm} kasr={3} /> : '—'}

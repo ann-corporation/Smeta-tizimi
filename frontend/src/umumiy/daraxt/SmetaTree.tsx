@@ -1,5 +1,6 @@
 import { t } from '../../i18n/til';
 import { nusxaBandi, useKontekstMenyu } from '../ui/KontekstMenyu';
+import { useRuxsat } from '../kontekst/useRuxsat';
 import { kodTeng } from '../../i18n/lotin-kirill';
 import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -92,7 +93,13 @@ function Olchov({ sm, fk, f2, katta = false }: { sm: number | null | undefined; 
   );
 }
 
-export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, setEdits, onNodeDrop, priceControlLines, onQatorTahrirlandi, onFaktSave, onFaktOpen, moslashuvchan = false, muhrFarq, avvalgiVersiya, transportBelgi, onTransportBelgila, otishQatorId }: SmetaTreeProps) {
+export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, setEdits, onNodeDrop, priceControlLines, onQatorTahrirlandi, onFaktSave: faktSaqlovchi, onFaktOpen: faktOchuvchi, moslashuvchan = false, muhrFarq, avvalgiVersiya, transportBelgi, onTransportBelgila: transportBelgilovchi, otishQatorId }: SmetaTreeProps) {
+  /* Faqat ko‘rish huquqi: yozish boshqaruvlari ko‘rsatilmaydi (server baribir rad etadi). */
+  const smetaYozadi = useRuxsat('smeta.write');
+  const faktYozadi = useRuxsat('fakt.write');
+  const onFaktSave = faktYozadi ? faktSaqlovchi : undefined;
+  const onFaktOpen = faktYozadi ? faktOchuvchi : undefined;
+  const onTransportBelgila = smetaYozadi ? transportBelgilovchi : undefined;
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [expandedDetailId, setExpandedDetailId] = useState<string | null>(null);
   const [draggedNode, setDraggedNode] = useState<TreeNode | null>(null);
@@ -494,7 +501,7 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
                   ...(row.hasChildren ? [{ nom: row.isExpanded ? t('Shoxni yig‘ish') : t('Shoxni ochish'), belgi: row.isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />, bos: () => toggleExpand(key) }] : []),
                   ...(!isEditMode ? [{ nom: t('Qator tafsilotlari'), belgi: <Info size={16} />, bos: () => { setSelectedKey(key); setDrawerTab('umumiy'); setDrawerOpen(true); } }] : []),
                   ...(onFaktSave ? [{ nom: t('Fakt kiritish'), belgi: <Box size={16} />, bos: () => { setSelectedKey(key); setDrawerTab('fakt'); setDrawerOpen(true); } }] : []),
-                  ...(node.id != null && node.versiya != null ? [{ nom: t('Qatorni tahrirlash'), belgi: <Pencil size={16} />, bos: () => setTahrirNode(node) }] : []),
+                  ...(smetaYozadi && node.id != null && node.versiya != null ? [{ nom: t('Qatorni tahrirlash'), belgi: <Pencil size={16} />, bos: () => setTahrirNode(node) }] : []),
                   ...(node.nom ? [nusxaBandi(t('Nomni nusxalash'), node.nom)] : []),
                   ...(node.kod ? [nusxaBandi(t('Shifrni nusxalash'), node.kod)] : []),
                 ], { nom: node.nom || node.kod || undefined })}
@@ -575,7 +582,7 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
                         asosidagi eski daraxtda `id`/`versiya` yo'q — u yerda
                         tugma ko'rinmaydi (Drive orqali emas, saytning o'zida
                         tahrirlash faqat kanonik qatorlarda mumkin). */}
-                    {node.id != null && node.versiya != null && (
+                    {smetaYozadi && node.id != null && node.versiya != null && (
                       <button
                         aria-label="Qatorni tahrirlash"
                         title="Qatorni tahrirlash"
@@ -731,7 +738,7 @@ export function SmetaTree({ data, oylar = [], isEditMode = false, edits = {}, se
               {/* Qator maydonlarini (nom/hajm/narx/birlik/kat) to'g'ridan-to'g'ri
                   tahrirlash — Fakt tahriridan alohida: u bajarilgan hajmni
                   yozadi, bu esa smeta qatorining o'zini o'zgartiradi. */}
-              {selected.node.id != null && selected.node.versiya != null && (
+              {smetaYozadi && selected.node.id != null && selected.node.versiya != null && (
                 <button
                   type="button"
                   onClick={() => setTahrirNode(selected.node)}

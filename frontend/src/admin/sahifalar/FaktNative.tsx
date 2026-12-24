@@ -9,6 +9,8 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { SmetaTree } from '../../umumiy/daraxt/SmetaTree';
 import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { yangiOperationId } from '../../api/supabase';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { sbFaktBelgilaV2, sbFaktYoz } from '../../api/t2-fakt';
@@ -36,7 +38,10 @@ export function FaktNative() {
   const jurnalSaqlash = useRef<SaqlashFn | null>(null); const [otmoqda, setOtmoqda] = useState(false);
   const [marker, setMarker] = useState(''); const [saving, setSaving] = useState(false);
   /** Egasi 2026-10-01: tezkor jadval (ko'p qatorni bir yo'la saqlash) asosiy ko'rinish; daraxt — ixtiyoriy. */
-  const [korinish, setKorinish] = useState<'tezkor' | 'daraxt' | 'xotira'>('tezkor');
+  const [tanlanganKorinish, setKorinish] = useState<'tezkor' | 'daraxt' | 'xotira'>('tezkor');
+  /* Faqat ko‘rish huquqi: kiritish ko‘rinishlari yashiriladi, faqat daraxt qoladi (server baribir rad etadi). */
+  const faktYozadi = useRuxsat('fakt.write'); const f2Tayyorlaydi = useRuxsat('f2.prepare');
+  const korinish = faktYozadi ? tanlanganKorinish : 'daraxt';
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
   /** Pereraschet ekranidan havola: `?filtr=faktsiz_f2&bolim=<id>` (fakti yo'q, F2 olingan qatorlar). */
   const boshFaktsizF2 = params.get('filtr') === 'faktsiz_f2';
@@ -85,9 +90,10 @@ export function FaktNative() {
   const amallar = <>
     {valid && <button onClick={() => navigate(`/admin/holat/${obyektId}${workspace.scopeSearch(obyektId)}`)} className="fz-btn">{t('Obyekt holatiga qaytish')}</button>}
     {valid && <button onClick={() => void yuklash()} disabled={loading || yangilanmoqda || saving} className="fz-btn"><RefreshCw size={14} className={yangilanmoqda ? 'animate-spin' : undefined}/> {t('Yangilash')}</button>}
-    {valid && <button disabled={otmoqda} onClick={() => void f2gaOt()} className="fz-btn fz-btn--primary">{t('F2 tayyorlash →')}</button>}
+    {valid && f2Tayyorlaydi && <button disabled={otmoqda} onClick={() => void f2gaOt()} className="fz-btn fz-btn--primary">{t('F2 tayyorlash →')}</button>}
     {yangilanmoqda && <span role="status" className="text-[11px] text-text-mute">{t('Yangilanmoqda…')}</span>}
-    {valid && <div className="ml-auto flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Fakt ko‘rinishi')}>
+    {valid && !faktYozadi && !f2Tayyorlaydi && <FaqatKorish />}
+    {valid && faktYozadi && <div className="ml-auto flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Fakt ko‘rinishi')}>
       {korinishlar.map(([k, l]) => <button key={k} aria-pressed={korinish === k} onClick={() => setKorinish(k)} className={`fz-btn fz-btn--sm ${korinish === k ? 'border-transparent bg-accent/15 text-text' : 'fz-btn--ghost'}`}>{l}</button>)}
     </div>}
   </>;
@@ -106,7 +112,7 @@ export function FaktNative() {
         </label>
         {amallar}
       </section>}
-      {valid && korinish === 'daraxt' && !birinchiYuklash && !error && tree.length > 0 && <section className="fz-card flex flex-wrap items-end gap-3 p-3" aria-label={t('Fakt markirovka boshqaruvi')}>
+      {valid && faktYozadi && korinish === 'daraxt' && !birinchiYuklash && !error && tree.length > 0 && <section className="fz-card flex flex-wrap items-end gap-3 p-3" aria-label={t('Fakt markirovka boshqaruvi')}>
         <span className="text-[12px] text-text-dim" data-ai-korsatkich="farq" data-ai-nom="Smeta va fakt farqi"><b className="text-text">{t('Smeta')}:</b> {smetaJami.toLocaleString('ru-RU')} · <b className="text-text">{t('Fakt')}:</b> {faktJami.toLocaleString('ru-RU')}</span>
         <label className="min-w-[220px] text-[12px] font-medium text-text-dim">{t('Markirovka bo‘yicha 100%')}
           <select aria-label={t('Fakt markirovkasi')} value={marker} onChange={e => setMarker(e.target.value)} className="input mt-1 block h-9 w-full px-2 text-text"><option value="">{t('Markirovkani tanlang')}</option>{markers.map(m => <option key={m} value={m}>{m}</option>)}</select>
@@ -117,7 +123,7 @@ export function FaktNative() {
       {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn="Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
       {error && valid && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true"/><span>{error}</span></section>}
       {birinchiYuklash && <div className="skel min-h-[280px] flex-1 rounded-[var(--radius-md)]"/>}
-      {jurnal && joriy?.id && <FaktJurnal boshFaktsizF2={boshFaktsizF2} boshBolimId={boshBolimId} saqlashRef={jurnalSaqlash} f2Otish={(oy) => void f2gaOt(true, oy)} kompaniyaId={joriy.id} obyektId={obyektId} objects={obyektlar} rows={rows} states={states} holatniYangila={(idlar) => holatniYangila(idlar)} tuzilmaniYangila={() => yuklash()} />}
+      {faktYozadi && jurnal && joriy?.id && <FaktJurnal boshFaktsizF2={boshFaktsizF2} boshBolimId={boshBolimId} saqlashRef={jurnalSaqlash} f2Otish={(oy) => void f2gaOt(true, oy)} kompaniyaId={joriy.id} obyektId={obyektId} objects={obyektlar} rows={rows} states={states} holatniYangila={(idlar) => holatniYangila(idlar)} tuzilmaniYangila={() => yuklash()} />}
       {valid && joriy?.id && korinish === 'xotira' && !birinchiYuklash && !error && <XotiradanFakt kompaniyaId={joriy.id} obyektId={obyektId} rows={rows} states={states} holatniYangila={() => holatniYangila()} tuzilmaniYangila={() => yuklash()} />}
       {korinish === 'daraxt' && tree.length > 0 && <div className="min-h-0 flex-1"><SmetaTree data={tree} priceControlLines={price} onFaktSave={faktSaqlash} onQatorTahrirlandi={(id) => void qatorniYangila(id)}/></div>}
       {markirovkaQamrov && joriy?.id && <FaktQamrov sarlavha={markirovkaQamrov.sarlavha} ishlar={markirovkaQamrov.ishlar} holatMap={holatMap} narxOl={narxOl}

@@ -7,6 +7,8 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Search, X } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { useTomonBoshqaradi } from '../../umumiy/kontekst/useTomonBoshqaradi';
+import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
@@ -121,6 +123,7 @@ function GrantEditor({ kompaniyaId, aloqa, tafsilot, resurslar, yangila }: { kom
   const [tanlanganObyekt, setTanlanganObyekt] = useState<Set<number>>(new Set());
   const [tanlanganResurs, setTanlanganResurs] = useState<Record<string, Set<string>>>({});
   const [band, setBand] = useState(false);
+  const boshqaradi = useTomonBoshqaradi();
   useEffect(() => { void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => setObyektlar((r.ok ? r.qatorlar ?? [] : []) as T2Obyekt[])); }, [kompaniyaId]);
 
   const ochiq = aloqa.holat === 'faol';
@@ -156,7 +159,7 @@ function GrantEditor({ kompaniyaId, aloqa, tafsilot, resurslar, yangila }: { kom
           {tafsilot.berilgan.map((g) => (
             <li key={g.id} className="flex items-center gap-2 text-xs">
               <span className="font-medium">{resursNomi(g.resurs, resurslar)}</span><span className="text-text-dim">· {g.doira_nom ?? '—'} · {g.amallar.join(', ')}</span>
-              <button type="button" className="ml-auto text-text-dim hover:text-danger" title={t('Ruxsatni qaytarish')} onClick={() => void bekor(g.id)}><X size={13} /></button>
+              {boshqaradi && <button type="button" className="ml-auto text-text-dim hover:text-danger" title={t('Ruxsatni qaytarish')} onClick={() => void bekor(g.id)}><X size={13} /></button>}
             </li>
           ))}
         </ul>
@@ -165,7 +168,7 @@ function GrantEditor({ kompaniyaId, aloqa, tafsilot, resurslar, yangila }: { kom
         <div className="text-xs font-semibold">{t('Menga ochilgan ruxsatlar')} ({tafsilot.olingan.length})</div>
         <ul className="mt-1 space-y-0.5">{tafsilot.olingan.map((g) => <li key={g.id} className="text-xs text-text-dim">{resursNomi(g.resurs, resurslar)} · {g.doira_nom ?? '—'} · {g.amallar.join(', ')}</li>)}</ul>
       </div>
-      {ochiq && (
+      {ochiq && boshqaradi && (
         <div className="rounded border border-border p-2">
           <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">{t('Yangi ruxsat berish')}</span>
             <button type="button" className={tugma} onClick={standart}>{t('Kuzatuv to‘plami (holat + shartnoma + F2)')}</button></div>
@@ -196,6 +199,7 @@ function GrantEditor({ kompaniyaId, aloqa, tafsilot, resurslar, yangila }: { kom
 function AloqaTafsiloti({ kompaniyaId, aloqa, resurslar, yangila }: { kompaniyaId: number; aloqa: Aloqa; resurslar: TomonResurs[]; yangila: () => void }) {
   const [tafsilot, setTafsilot] = useState<AloqaTafsilot | null>(null);
   const [sabab, setSabab] = useState('');
+  const boshqaradi = useTomonBoshqaradi();
   const ol = useCallback(async () => { const r = await aloqaTafsilotOl(kompaniyaId, aloqa.id); if (r.ok) setTafsilot(r.natija); }, [kompaniyaId, aloqa.id]);
   useEffect(() => { void ol(); }, [ol]);
   const harakat = async (h: 'toxtatish' | 'davom' | 'yopish' | 'bekor') => {
@@ -208,14 +212,14 @@ function AloqaTafsiloti({ kompaniyaId, aloqa, resurslar, yangila }: { kompaniyaI
   return (
     <div className="space-y-3">
       <GrantEditor kompaniyaId={kompaniyaId} aloqa={aloqa} tafsilot={tafsilot} resurslar={resurslar} yangila={() => { yangila(); void ol(); }} />
-      <div className="flex flex-wrap items-center gap-2">
+      {boshqaradi && <div className="flex flex-wrap items-center gap-2">
         {aloqa.holat === 'faol' && <button type="button" className={tugma} onClick={() => void harakat('toxtatish')}>{t('To‘xtatish')}</button>}
         {aloqa.holat === 'toxtatilgan' && <button type="button" className={tugma} onClick={() => void harakat('davom')}>{t('Davom ettirish')}</button>}
         {aloqa.holat === 'taklif' && aloqa.men_taklif_qildim && <button type="button" className={tugma} onClick={() => void harakat('bekor')}>{t('Taklifni bekor qilish')}</button>}
         {(aloqa.holat === 'faol' || aloqa.holat === 'toxtatilgan') && <>
           <input className={`${inp} w-56`} value={sabab} onChange={(e) => setSabab(e.target.value)} placeholder={t('Yopish sababi')} />
           <button type="button" className={tugma} onClick={() => void harakat('yopish')}>{t('Aloqani yopish')}</button></>}
-      </div>
+      </div>}
       <div>
         <div className="text-xs font-semibold">{t('Tarix')}</div>
         <ul className="mt-1 max-h-48 space-y-0.5 overflow-auto">
@@ -233,6 +237,7 @@ export default function TomonlarAloqa() {
   const [resurslar, setResurslar] = useState<TomonResurs[]>([]);
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [xato, setXato] = useState('');
+  const boshqaradi = useTomonBoshqaradi();
 
   const yukla = useCallback(async () => {
     if (!kompaniyaId) return;
@@ -259,12 +264,12 @@ export default function TomonlarAloqa() {
             <ul className="space-y-2">{kelgan.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <b>{a.qarshi_nom}</b><span className="text-text-dim">{t('sizni “{rol}” sifatida taklif qildi, o‘zi — “{qarshi}”', { rol: a.men_rol, qarshi: a.qarshi_rol })}</span>
-                <span className="ml-auto flex gap-2"><button type="button" className={tugmaAsosiy} onClick={() => void javob(a, 'qabul')}>{t('Qabul qilish')}</button>
-                  <button type="button" className={tugma} onClick={() => void javob(a, 'rad')}>{t('Rad etish')}</button></span>
+                {boshqaradi && <span className="ml-auto flex gap-2"><button type="button" className={tugmaAsosiy} onClick={() => void javob(a, 'qabul')}>{t('Qabul qilish')}</button>
+                  <button type="button" className={tugma} onClick={() => void javob(a, 'rad')}>{t('Rad etish')}</button></span>}
               </li>))}</ul>
           </Bolim>
         )}
-        <div className="grid gap-4 lg:grid-cols-2"><YangiAloqa kompaniyaId={kompaniyaId} onYaratildi={() => void yukla()} /><KodQabul kompaniyaId={kompaniyaId} onQabul={() => void yukla()} /></div>
+        {boshqaradi ? <div className="grid gap-4 lg:grid-cols-2"><YangiAloqa kompaniyaId={kompaniyaId} onYaratildi={() => void yukla()} /><KodQabul kompaniyaId={kompaniyaId} onQabul={() => void yukla()} /></div> : <FaqatKorish />}
         <Bolim sarlavha="Aloqalar">
           {aloqalar.length === 0 ? <p className="text-sm text-text-dim">{t('Hali aloqa yo‘q. Yuqoridan qarshi tomon INN sini kiriting yoki sizga yuborilgan kodni qabul qiling.')}</p> : (
             <div className="max-h-[70vh] overflow-auto"><table className="w-full min-w-[760px] text-xs">

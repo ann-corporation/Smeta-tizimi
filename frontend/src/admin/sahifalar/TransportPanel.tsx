@@ -1,3 +1,4 @@
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw, Upload } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -129,6 +130,7 @@ export function TransportPanel({ kompaniyaId, obyektId, qatorlar, audit, auditXa
         <h4 className="text-[13px] font-semibold text-text">{t('Hisob aktidan taqsimlash')}</h4>
         <p className="mt-0.5 text-[11.5px] text-text-mute">{t('Smeta XLSX dagi «Расчёт затрат транспорта» varag‘i bo‘yicha t·km qatorlari har materialning tagiga qo‘shiladi.')}</p>
 
+<Yozadi kod="smeta.write">
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div>
             <input ref={inputRef} type="file" accept=".xlsx,.xlsm" hidden data-testid="transport-fayl" onChange={(e) => { void faylTanlandi(e.target.files?.[0]); e.target.value = ''; }} />
@@ -150,6 +152,7 @@ export function TransportPanel({ kompaniyaId, obyektId, qatorlar, audit, auditXa
             </>
           )}
         </div>
+</Yozadi>
         {saqlangan && yuk === saqlangan.yuk && <p className="mt-2 text-[12px] text-text-dim" data-testid="transport-taklif-manba">{t('Smeta yuklashdan olingan taklif')}{saqlangan.fayl ? ` — ${saqlangan.fayl}` : ''}. {t('Bo‘lim va narxni tekshirib, «Ko‘rish» ni bosing.')}</p>}
         {yuk && (yuk.topilmadi?.length ?? 0) > 0 && <p className="mt-2 text-[12px] text-warn">{t('Faylda mos resurs topilmagan materiallar')}: {yuk.topilmadi!.slice(0, 6).join('; ')}</p>}
         {yuk && (yuk.ogohlantirish?.length ?? 0) > 0 && <p className="mt-1 text-[12px] text-text-mute">{yuk.ogohlantirish!.slice(0, 3).join(' · ')}</p>}
@@ -182,7 +185,9 @@ export function TransportPanel({ kompaniyaId, obyektId, qatorlar, audit, auditXa
                 <span>{t('Farqni qabul qilaman: farq / topilmagan / qisman guruhlar bilan ham yozilsin')}</span>
               </label>
             )}
+<Yozadi kod="smeta.write">
             <button type="button" className="fz-btn fz-btn--primary" disabled={holat.disabled} onClick={() => void tasdiqla()} data-testid="transport-tasdiq">{band ? t('Yozilmoqda…') : t('Tasdiqlash')}</button>
+</Yozadi>
           </div>
         )}
         {xabar && <p role={xabar.ok ? 'status' : 'alert'} className={`mt-2 text-[12.5px] ${xabar.ok ? 'text-ok' : 'text-danger'}`}>{xabar.matn}</p>}
