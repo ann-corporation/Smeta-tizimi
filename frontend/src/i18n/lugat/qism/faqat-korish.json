@@ -1,0 +1,6 @@
+{
+  "Bu obyektlar hech bir loyihaga biriktirilmagan.": { "ru": "Эти объекты не привязаны ни к одному проекту.", "en": "These objects are not linked to any project." },
+  "Hali loyiha yaratilmagan.": { "ru": "Проект ещё не создан.", "en": "No project has been created yet." },
+  "faqat ko‘rish": { "ru": "только просмотр", "en": "view only" },
+  "Bu obyektda hali smeta yuklanmagan.": { "ru": "В этот объект смета ещё не загружена.", "en": "No estimate has been uploaded to this object yet." }
+}

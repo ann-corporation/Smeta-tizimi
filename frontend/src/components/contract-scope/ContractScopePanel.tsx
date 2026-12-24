@@ -1,3 +1,4 @@
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { contractScopeRead, contractScopeSet, type ScopeData } from '../../api/t2-contract-scope';
 import { scopeBreakdown, SCOPE_KINDS, SCOPE_NAMES, type ScopeBasis, type ScopeLine } from '../../lib/contract-scope/model';
@@ -77,6 +78,7 @@ export function ContractScopePanel({ objectId, lines }: { objectId: number; line
       </div>)}</div>
       <p className="text-sm">{t('Asl smeta bo‘yicha ma’lum summa')}: <b>{display(breakdown.known)} UZS</b>. {t('Bu shartnoma jami yoki nakrutkalar bilan to‘lov summasi emas.')}</p>
       {breakdown.issues.length > 0 && <p role="alert" className="text-warn">{t('Tuzilma yoki qiymat bo‘yicha tekshiruv kerak')}: {breakdown.issues.length}. {t('Yakuniy jami tasdiqlanmaydi.')}</p>}
+<Yozadi kod="smeta.write">
       <fieldset disabled={busy || pending} className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">{t('Qator yoki bo‘lim qidirish')}<input className={input} value={query} onChange={e => { setQuery(e.target.value); setVisibleCount(60); }} /></label>
         <label className="grid gap-1 text-sm">{t('Qator yoki bo‘lim')}<select className={input} value={selected} onChange={e => choose(e.target.value)}>
@@ -90,8 +92,11 @@ export function ContractScopePanel({ objectId, lines }: { objectId: number; line
         <label className="grid gap-1 text-sm">{t('Narxga nakrutkalar kirganmi?')}<select className={input} value={markup} onChange={e => setMarkup(e.target.value)}><option value="">{t('Noma’lum')}</option><option value="included">{t('Kiritilgan')}</option><option value="excluded">{t('Kiritilmagan')}</option></select></label>
         <label className="grid gap-1 text-sm">{t('Asos: hujjat, ilova va band')}<input className={input} value={reference} maxLength={1000} onChange={e => setReference(e.target.value)} /></label>
       </fieldset>
+</Yozadi>
+<Yozadi kod="smeta.write">
       <p className="text-xs text-text-dim">{t('Tasnif narx, norma yoki F2 hajmini o‘zgartirmaydi. Yangi shartnoma pozitsiyasi va uning to‘lov qoidasi alohida tasdiqlanadi.')}</p>
       <button className="tugma tugma-asosiy" disabled={busy || !row?.versiya || !contract || !reference.trim()} onClick={() => void save()}>{busy ? t('Saqlanmoqda…') : pending ? t('Qayta urinish') : t('Tasnifni saqlash')}</button>
+</Yozadi>
     </>}
   </section>;
 }

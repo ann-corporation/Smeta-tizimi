@@ -1,3 +1,4 @@
+import { Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { kodTeng } from '../../i18n/lotin-kirill';
 import { yangiOperationId, type T2Qator, type T2QatorHolat } from '../../api/supabase';
@@ -131,6 +132,7 @@ export function OstatkaIstisnoPanel({ obyektId, qatorlar, holatlar, royxat, yang
         Smetadagi ish bajarilmaydigan yoki bekor qilingan bo‘lsa, shu yerda sababi bilan belgilang. Tasdiqlangach ish ostatkadan chiqadi va
         «Ostatka Excel» hujjatida «ИСКЛЮЧЕНО ИЗ ОСТАТКА» bo‘limida asosi bilan ko‘rsatiladi (jamiga kirmaydi).
       </span></div>
+<Yozadi kod="document.write">
       <div className="space-y-2">
         <input aria-label="Ishni qidirish" value={qidiruv} onChange={(e) => { setQidiruv(e.target.value); setTanlangan(null); }}
           placeholder="Ish yoki resursni kod/nom bo‘yicha qidiring…" className="h-8 w-full rounded-md border border-[var(--border-strong)] bg-bg px-2 text-[13px]" />
@@ -169,6 +171,7 @@ export function OstatkaIstisnoPanel({ obyektId, qatorlar, holatlar, royxat, yang
           </div>
         )}
       </div>
+</Yozadi>
       {xabar && <div role={xabar.tur === 'xato' ? 'alert' : 'status'} className={`fz-note ${xabar.tur === 'xato' ? 'fz-note--danger' : 'fz-note--info'}`}><span>{xabar.matn}</span></div>}
       {royxat.length > 0 && (
         <div className="fz-table-wrap"><table className="fz-table">
@@ -181,10 +184,12 @@ export function OstatkaIstisnoPanel({ obyektId, qatorlar, holatlar, royxat, yang
                 <td>{o.sabab}{o.evidence_izoh ? ` — ${o.evidence_izoh}` : ''}</td>
                 <td><span className={`fz-stamp ${HOLAT_TON[o.holat ?? ''] ?? ''}`}>{HOLAT[o.holat ?? ''] ?? o.holat}</span></td>
                 <td className="whitespace-nowrap">
+<Yozadi kod="document.write">
                   {o.holat === 'qoralama' && (<>
                     <button type="button" disabled={band} onClick={() => void qaror(o, true)} className="fz-btn fz-btn--sm mr-1">Tasdiqlash</button>
                     <button type="button" disabled={band} onClick={() => void qaror(o, false)} className="fz-btn fz-btn--sm">Qaytarish</button>
                   </>)}
+</Yozadi>
                 </td>
               </tr>
             ))}

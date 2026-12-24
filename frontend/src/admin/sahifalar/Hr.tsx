@@ -80,7 +80,7 @@ export default function Hr() {
 
         {kid != null && tab === 'men' && <HrMen kid={kid} />}
         {kid != null && tab === 'mehnat' && <HrMehnat kid={kid} kompaniyaNom={kompaniyaNom} hr={xod.data} bolim={mehnatBolim} />}
-        {kid != null && xod.data && (tab === 'xodimlar' || tab === 'sozlama') && <HrBoshlash d={xod.data} tanla={boshlash} />}
+        {kid != null && xod.data && (tab === 'xodimlar' || tab === 'sozlama') && (!!superadmin || !joriy?.permissions || joriy.permissions.includes('hr.write')) && <HrBoshlash d={xod.data} tanla={boshlash} />}
         {kid != null && xod.data && tab === 'xodimlar' && <HrXodimlar key={`x${yangiXodim}`} kid={kid} d={xod.data} qayta={async () => { await Promise.all([xod.qayta(), qoida.qayta()]); }} azolar={qoida.data?.azolar ?? null} boshidaYangi={yangiXodim > 0} />}
         {kid != null && xod.data && tab === 'sozlama' && <HrSozlamaTab key={`${xod.data.sozlama?.versiya ?? 0}-${qoida.data?.kpi_pulga_tasir ? 1 : 0}`} kid={kid} d={xod.data} qayta={xod.qayta} qoida={qoida.data} qoidaQayta={qoida.qayta} />}
         {kid != null && xod.data && oyD.data && tab === 'tabel' && <HrTabel key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}

@@ -11,6 +11,8 @@ import { sbT2ObyektlarOlKomp, sbObyektTahrirlash, sbObyektLokatsiyaBelgila, sbT2
 import { sbT2LoyihalarOl, sbT2LoyihaYoz, type T2Loyiha } from '../api/t2-loyiha';
 import { toast } from '../umumiy/ui/Toast';
 import { useKompaniya } from './KompaniyaTanlov';
+import { useRuxsat } from '../umumiy/kontekst/useRuxsat';
+import { FaqatKorish } from '../umumiy/ui/FaqatKorish';
 import { KompaniyaKerak } from '../umumiy/kontekst/KompaniyaKerak';
 import { useCompanyLineage } from '../components/pto-workspace/useLineage';
 import { t2NakrutkaOldindan } from '../api/t2-nakrutka-paket';
@@ -29,6 +31,9 @@ export default function TestObyektlar() {
   const navigate = useNavigate();
   const { joriy } = useKompaniya();
   const kompYuklanmoqda = joriy === undefined;
+  /* Faqat ko'rish huquqi: yozish tugmalari ko'rsatilmaydi (server baribir rad etadi). */
+  const obyektYozadi = useRuxsat('object.write');
+  const loyihaYozadi = useRuxsat('project.write');
   const qc = useQueryClient();
   const workspace = usePTOWorkspace();
   /* Tezlik: ProjectNavigator qatorlar kelgach ochiladi — zanjir va rahbar paneli so'rovlari shu paytgacha kutardi.
@@ -203,7 +208,7 @@ export default function TestObyektlar() {
   useEffect(() => {
     if (!yangiKutilmoqda.current || !joriy?.id || loadedCompany !== joriy.id) return;
     yangiKutilmoqda.current = false;
-    yaratishniOch();
+    if (obyektYozadi) yaratishniOch();
   }, [qParams, loadedCompany, joriy?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Obyekt yaratish/o'chirish/tahrirlashdan keyin FAQAT shu sahifaning
@@ -239,10 +244,11 @@ export default function TestObyektlar() {
             <MapPin aria-hidden="true" />
             {t('Xaritada')}
           </button>
-          <button type="button" onClick={yaratishniOch} className="fz-btn fz-btn--primary">
+          {!obyektYozadi && !loyihaYozadi && <FaqatKorish />}
+          {obyektYozadi && <button type="button" onClick={yaratishniOch} className="fz-btn fz-btn--primary">
             <Plus aria-hidden="true" />
             {t('Yangi obyekt')}
-          </button>
+          </button>}
         </>
       }
     >
@@ -253,7 +259,7 @@ export default function TestObyektlar() {
               <ObyektlarXaritasi obyektlar={currentRows}
                 loyihaNomi={(id) => loyihalar.find((l) => l.id === id)?.nom}
                 onOpen={(o) => { workspace.setObjectId(o.id); navigate(`/admin/holat/${o.id}`); }}
-                onBelgila={(o) => { const q = currentRows.find((x) => x.id === o.id); if (q) handleTahrir({ stopPropagation() {} }, q); }} />
+                onBelgila={obyektYozadi ? (o) => { const q = currentRows.find((x) => x.id === o.id); if (q) handleTahrir({ stopPropagation() {} }, q); } : undefined} />
             </Suspense>
           </div>
         )}
@@ -311,15 +317,15 @@ export default function TestObyektlar() {
 
         {currentRows && !currentRows.length && !xato && (
           <BoshHolat matn="Hali birorta obyekt yo‘q" izoh="Obyekt — smeta, bajarilgan ishlar va hujjatlar bir joyda turadigan ish joyi. Boshlash uchun quyidagi qadamlardan birini tanlang."
-            amal={<div className="flex flex-col items-center gap-4">
+            amal={!obyektYozadi && !loyihaYozadi ? undefined : <div className="flex flex-col items-center gap-4">
               <ol className="flex flex-col gap-2 text-left text-[13px] text-text-dim" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                 {[['1', 'Loyiha yarating (ixtiyoriy) — obyektlar shu loyiha ostida guruhlanadi.'], ['2', 'Obyekt qo‘shing va nomini yozing.'], ['3', 'Obyekt ichida smeta XLSX faylini yuklang — smeta, fakt va F2 shu yerdan boshlanadi.']].map(([n, matn]) => (
                   <li key={n} className="flex items-start gap-2.5"><span className="fz-chip fz-chip--accent" style={{ minWidth: 20, justifyContent: 'center' }}>{n}</span><span>{t(matn)}</span></li>
                 ))}
               </ol>
               <div className="flex flex-wrap justify-center gap-2">
-                <Link className="fz-btn" to="/admin/loyiha"><FolderPlus aria-hidden="true" />{t('Loyiha yaratish')}</Link>
-                <button type="button" className="fz-btn fz-btn--primary" onClick={yaratishniOch}><Building2 aria-hidden="true" />{t('Yangi obyekt')}</button>
+                {loyihaYozadi && <Link className="fz-btn" to="/admin/loyiha"><FolderPlus aria-hidden="true" />{t('Loyiha yaratish')}</Link>}
+                {obyektYozadi && <button type="button" className="fz-btn fz-btn--primary" onClick={yaratishniOch}><Building2 aria-hidden="true" />{t('Yangi obyekt')}</button>}
               </div>
             </div>} />
         )}

@@ -6,6 +6,8 @@ import { yangiOperationId } from '../../api/supabase';
 import { hrKalendarSaqla, hrTabelSaqla, type HrOy, type HrTatil, type HrXodimlarJavob } from '../../api/t2-hr';
 import { TABEL_BELGILAR, TABEL_NOMI, bayramlarYil, ishKunlariK, tabelJamlari, tatildanTaklif, type TabelBelgi } from '../../lib/hr/hisob';
 import { yozNatija, type Qayta } from './umumiy';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { FaqatKorish, Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { TabelHujjatTugma } from './HrHujjatPanel';
 
 const HAFTA = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
@@ -20,6 +22,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
   const xodimlar = useMemo(() => d.xodimlar.filter((x) => x.hr_bor), [d.xodimlar]);
   const [tahrir, setTahrir] = useState<Record<number, Record<string, string>>>({});
   const [holatlar, setHolatlar] = useState<Record<number, 'qoralama' | 'tasdiqlangan'>>({});
+  const yozadi = useRuxsat('hr.tabel.write');
   const saqlangan = (id: number) => o.tabel.find((x) => x.kadr_id === id);
   const kunlari = (id: number) => tahrir[id] ?? saqlangan(id)?.kunlar ?? {};
   const grafikOf = (id: number): 5 | 6 => xodimlar.find((x) => x.kadr_id === id)?.grafik ?? 5;
@@ -63,8 +66,9 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
         <span>{t('Katakni bosing: bo‘sh → K → N → O → B → D → bo‘sh')}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="fz-btn" onClick={tatildan}><Wand2 size={14} /> {t('Tasdiqlangan tatildan to‘ldirish')}</button>
-        <button type="button" className="fz-btn" onClick={() => void saqla(true)}><Check size={14} /> {t('Tabelni tasdiqlash')}</button>
+        {!yozadi && <FaqatKorish />}
+        {yozadi && <button type="button" className="fz-btn" onClick={tatildan}><Wand2 size={14} /> {t('Tasdiqlangan tatildan to‘ldirish')}</button>}
+        {yozadi && <button type="button" className="fz-btn" onClick={() => void saqla(true)}><Check size={14} /> {t('Tabelni tasdiqlash')}</button>}
         <TabelHujjatTugma kid={kid} oy={oy} d={d} o={o} />
         <span className="text-[12px] text-text-mute">{t('Norma: 5 kunlik {a} kun / {b} soat; 6 kunlik {c} kun', { a: o.norma['5'].kun, b: o.norma['5'].soat, c: o.norma['6'].kun })}</span>
       </div>
@@ -82,7 +86,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
                 <tr key={x.kadr_id}>
                   <td className="sticky left-0 z-[1]" style={{ background: 'var(--surface)' }}>
                     <div className="flex items-center gap-2"><span className="truncate font-medium text-text">{x.ism}</span>
-                      {yopiq ? <span className="fz-chip">{t('Yopiq')}</span> : <button type="button" className="fz-btn fz-btn--ghost" onClick={() => hammasiK(x.kadr_id)} title={t('Hamma ish kuniga K')}>{t('K⟶')}</button>}
+                      {yopiq ? <span className="fz-chip">{t('Yopiq')}</span> : <Yozadi kod="hr.tabel.write"><button type="button" className="fz-btn fz-btn--ghost" onClick={() => hammasiK(x.kadr_id)} title={t('Hamma ish kuniga K')}>{t('K⟶')}</button></Yozadi>}
                       {saqlangan(x.kadr_id)?.holat === 'tasdiqlangan' && <span className="fz-chip fz-chip--accent">{t('Tasdiq')}</span>}</div></td>
                   {TABEL_BELGILAR.map((b) => <td key={b} className="fz-c-num">{j[b]}</td>)}
                   {o.kunlar.map((k) => {
@@ -90,7 +94,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
                     const ish = turi(k.sana, x.grafik ?? 5) === 'ish';
                     return (
                       <td key={k.sana} className="text-center" style={{ padding: 2 }}>
-                        <button type="button" disabled={yopiq} onClick={() => bos(x.kadr_id, kun)} aria-label={t('{kun}-kun belgisi', { kun })}
+                        <button type="button" disabled={yopiq || !yozadi} onClick={() => bos(x.kadr_id, kun)} aria-label={t('{kun}-kun belgisi', { kun })}
                           className="mx-auto flex h-6 w-6 items-center justify-center rounded-sm border text-[11px] font-semibold"
                           style={{ color: s?.rang ?? 'var(--text-mute)', background: s?.fon ?? (ish ? 'transparent' : 'var(--surface-2)'), borderColor: s ? 'transparent' : 'var(--border)' }}>{b ?? (ish ? '·' : '')}</button>
                       </td>
@@ -110,6 +114,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
 
 export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: HrXodimlarJavob; o: HrOy; qayta: Qayta }) {
   const [tahrir, setTahrir] = useState<Record<string, { tur: string; nom: string }>>({});
+  const yozadi = useRuxsat('hr.write');
   const istisno = (sana: string) => tahrir[sana] ?? o.istisnolar.find((x) => x.sana === sana) ?? { tur: '', nom: '' };
   const [tatil, setTatil] = useState({ kadr: '', tur: 'otpusk' as HrTatil['tur'], dan: '', gacha: '', izoh: '' });
   const xodimlar = d.xodimlar.filter((x) => x.hr_bor);
@@ -143,7 +148,8 @@ export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; 
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h3 className="text-[14px] font-semibold text-text">{t('Ish kalendari')}</h3>
           <span className="text-[12px] text-text-mute">{t('Oylik norma: 5 kunlik {a} kun / {b} soat; 6 kunlik {c} kun / {e} soat', { a: o.norma['5'].kun, b: o.norma['5'].soat, c: o.norma['6'].kun, e: o.norma['6'].soat })}</span>
-          <button type="button" className="fz-btn" onClick={() => void standart()}><CalendarPlus size={14} /> {t('Standart bayramlarni qo‘shish ({yil})', { yil: oy.slice(0, 4) })}</button>
+          {!yozadi && <FaqatKorish />}
+          {yozadi && <button type="button" className="fz-btn" onClick={() => void standart()}><CalendarPlus size={14} /> {t('Standart bayramlarni qo‘shish ({yil})', { yil: oy.slice(0, 4) })}</button>}
         </div>
         <p className="mb-2 text-[12px] text-text-mute">{t('Bayramlar ma’lumot sifatida saqlanadi va tahrirlanadi. Hayit va hukumat qarori bilan ko‘chirilgan kunlarni qo‘lda belgilang (bayram / dam / ko‘chirilgan ish kuni).')}</p>
         <div className="fz-table-wrap max-h-[50vh]">
@@ -155,9 +161,9 @@ export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; 
                 return (
                   <tr key={k.sana} style={{ background: k.tur5 !== 'ish' && k.tur6 !== 'ish' ? 'var(--surface-2)' : undefined }}>
                     <td>{k.sana}</td><td>{t(HAFTA[k.hafta])}</td><td>{t(TURI_NOMI[k.tur5])}</td><td>{t(TURI_NOMI[k.tur6])}</td>
-                    <td><select className="input h-7 px-1 text-[12px]" value={v.tur} aria-label={t('Istisno')} onChange={(e) => setTahrir((p) => ({ ...p, [k.sana]: { tur: e.target.value, nom: v.nom ?? '' } }))}>
+                    <td><select disabled={!yozadi} className="input h-7 px-1 text-[12px]" value={v.tur} aria-label={t('Istisno')} onChange={(e) => setTahrir((p) => ({ ...p, [k.sana]: { tur: e.target.value, nom: v.nom ?? '' } }))}>
                       <option value="">{t('— standart —')}</option><option value="bayram">{t('Bayram')}</option><option value="dam">{t('Dam')}</option><option value="ish">{t('Ish kuni')}</option></select></td>
-                    <td><input className="input h-7 w-56 px-2 text-[12px]" value={v.nom ?? ''} aria-label={t('Izoh')} onChange={(e) => setTahrir((p) => ({ ...p, [k.sana]: { tur: v.tur, nom: e.target.value } }))} /></td>
+                    <td><input disabled={!yozadi} className="input h-7 w-56 px-2 text-[12px]" value={v.nom ?? ''} aria-label={t('Izoh')} onChange={(e) => setTahrir((p) => ({ ...p, [k.sana]: { tur: v.tur, nom: e.target.value } }))} /></td>
                   </tr>
                 );
               })}
@@ -168,7 +174,7 @@ export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; 
 
       <section className="rounded-md border border-border bg-surface p-3">
         <h3 className="mb-2 text-[14px] font-semibold text-text">{t('Tatil va otgul rejasi')}</h3>
-        <div className="mb-3 flex flex-wrap items-end gap-2">
+        {yozadi && <div className="mb-3 flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Xodim')}
             <select className="input h-8 px-2 text-[13px]" value={tatil.kadr} onChange={(e) => setTatil({ ...tatil, kadr: e.target.value })}><option value="">{t('— xodim —')}</option>{xodimlar.map((x) => <option key={x.kadr_id} value={x.kadr_id}>{x.ism}</option>)}</select></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Turi')}
@@ -177,7 +183,7 @@ export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; 
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Gacha')}<input type="date" className="input h-8 px-2 text-[13px]" value={tatil.gacha} onChange={(e) => setTatil({ ...tatil, gacha: e.target.value })} /></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Izoh')}<input className="input h-8 w-48 px-2 text-[13px]" value={tatil.izoh} onChange={(e) => setTatil({ ...tatil, izoh: e.target.value })} /></label>
           <button type="button" className="fz-btn fz-btn--primary" disabled={!tatil.kadr || !tatil.dan} onClick={() => void tatilQosh()}>{t('Rejalash')}</button>
-        </div>
+        </div>}
         <div className="fz-table-wrap">
           <table className="fz-table whitespace-nowrap">
             <thead><tr><th>{t('Xodim')}</th><th>{t('Turi')}</th><th>{t('Dan')}</th><th>{t('Gacha')}</th><th>{t('Holat')}</th><th>{t('Izoh')}</th><th aria-label={t('Amal')} /></tr></thead>
@@ -187,8 +193,8 @@ export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; 
                   <td>{nomi(x.kadr_id)}</td><td>{t(TATIL_NOMI[x.tur])}</td><td>{x.dan}</td><td>{x.gacha}</td>
                   <td>{x.holat === 'tasdiqlangan' ? t('Tasdiqlangan') : t('Reja')}</td><td>{x.izoh ?? ''}</td>
                   <td className="flex gap-1">
-                    {x.holat !== 'tasdiqlangan' && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void tatilHolat(x, 'tasdiqlangan')}>{t('Tasdiqlash')}</button>}
-                    <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void tatilHolat(x, 'bekor')}>{t('Bekor qilish')}</button>
+                    {yozadi && x.holat !== 'tasdiqlangan' && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void tatilHolat(x, 'tasdiqlangan')}>{t('Tasdiqlash')}</button>}
+                    {yozadi && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void tatilHolat(x, 'bekor')}>{t('Bekor qilish')}</button>}
                   </td>
                 </tr>
               ))}
