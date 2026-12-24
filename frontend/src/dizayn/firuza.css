@@ -566,8 +566,6 @@ h1, h2 { font-family: var(--font-display); }
 /* Asosiy ish maydoni (daraxt/jadval) yuqoridagi filtr va kartalar ostida siqilib qolmasin: kamida ekranning
  * deyarli to'liq bo'yi — sahifa pastga suriladi, ish maydoni esa butun ekranni oladi. */
 .ish-maydoni { min-height: max(380px, calc(100dvh - 150px)); }
-/* Keng ekran: bo'limlar paneli va jadval HAR BIRI o'zi skroll qiladi (balandlik aniq), sahifa skrolli ularni birga sudramaydi. */
-@media (min-width: 768px) { .ish-maydoni { min-height: 0; height: max(380px, calc(100dvh - 230px)); flex: none; grid-template-rows: minmax(0, 1fr); } }
 .kpi-qiymat { font-size: clamp(15px, 7.4cqi, 26px); line-height: 1.25; overflow-wrap: anywhere; }
 @media (max-width: 1599px), (max-height: 900px) {
   .fz-pagehead { padding: 14px var(--space-5, 20px) 10px; gap: var(--space-3, 12px); }

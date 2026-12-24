@@ -2,9 +2,8 @@
  * Jadval qatorlari LOYIHA › SHARTNOMA guruhlarida (docs/IYERARXIYA.md). `<tbody>` ichida `rows.map(render)` o'rniga ishlatiladi.
  * Guruh yakuni ixtiyoriy (`yakun`): faqat qatorlarda allaqachon bor raqamlar, `yigindi2Qatiy` bilan (biri noma'lum — yakun ham noma'lum).
  */
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { daraxtQur, ierarxiyaBoglariOl } from '../../lib/obyekt-ierarxiya';
-import { t } from '../../i18n/til';
+import { Fragment, useMemo, type ReactNode } from 'react';
+import { daraxtQur } from '../../lib/obyekt-ierarxiya';
 import { useKompaniya } from '../kontekst/KompaniyaKontekst';
 import { GuruhQatori } from './IyerarxiyaRoyxat';
 import { useJadvalGuruhlari } from './iyerarxiya-holat';
@@ -21,25 +20,13 @@ export function GuruhliTbody<Q>(p: {
   /** Guruhda 2+ qator va bir nechta guruh bo'lsa chiziladigan yakun qatori. */
   yakun?: (qatorlar: readonly Q[]) => ReactNode;
   kompaniyaId?: number | null;
-  /** Qatorlar ichida tugma bor jadval: bog'lanish o'qilguncha tekis chizilmaydi — keyin paydo bo'lgan sarlavha tugmani surib yubormaydi. */
-  kutish?: boolean;
 }) {
   const k = useKompaniya();
   const kid = p.kompaniyaId ?? k?.joriy?.id ?? null;
-  const [tugadi, setTugadi] = useState<number | null>(null);
-  useEffect(() => {
-    if (!p.kutish || kid == null) return;
-    let faol = true;
-    const belgi = () => { if (faol) setTugadi(kid); };
-    /* Keshlangan o'qish: useIyerarxiya bilan bitta so'rov. O'qilmasa ham tugaydi (tekis ko'rinish). */
-    void Promise.resolve(ierarxiyaBoglariOl(kid)).then(belgi, belgi);
-    return () => { faol = false; };
-  }, [p.kutish, kid]);
   const m = useIyerarxiya(p.qatorlar.length ? kid : null, true);
   const { qatorlar, obyektId } = p;
   const daraxt = useMemo(() => daraxtQur([...new Set(qatorlar.map((q) => obyektId(q) ?? 0))].map((id) => ({ id, nom: null })), m), [qatorlar, obyektId, m]);
   const guruhlar = useJadvalGuruhlari(daraxt, qatorlar, (q) => obyektId(q) ?? 0, `${p.joy}:${kid ?? '-'}`);
-  if (!m && p.kutish && kid != null && tugadi !== kid && qatorlar.length) return <tr><td colSpan={p.ustun} role="status" className="p-4 text-text-mute">{t('Yuklanmoqda...')}</td></tr>;
   if (!m) return <>{qatorlar.map((q, i) => p.qator(q, i))}</>;
   return (
     <>
