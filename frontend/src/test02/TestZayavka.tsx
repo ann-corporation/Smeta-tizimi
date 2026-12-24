@@ -298,7 +298,7 @@ export default function TestZayavka() {
                     ...(z.status === 'approved' || z.status === 'procurement' ? [
                       { nom: t('Bozordan narx so‘rash'), bos: () => navigate(sorovHavolasi({ nom: z.itemText, birlik: z.unit ?? '', hajm: qolgan != null && qolgan > 0 ? qolgan : z.requestedQty, zayavka_id: z.id, obyekt_id: z.obyektId })) },
                       { nom: t('Tenderga chiqarish'), bos: () => navigate(tenderYol) }] : []),
-                    ...(holatBoshqaradi ? QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => ({ nom: t(q.nom), xavfli: q.cls.includes('danger'), bos: () => void holatOzgartir(z.id, q.ga) })) : []),
+                    ...(holatBoshqaradi ? QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => ({ nom: t(q.nom), xavfli: q.ga === 'cancelled', tasdiq: t('#{n} zayavka: «{amal}» bajarilsinmi?', { n: z.id, amal: t(q.nom) }), bos: () => void holatOzgartir(z.id, q.ga) })) : []),
                   ];
                   return [...amal, nusxaBandi(t('Nomni nusxalash'), z.itemText), nusxaBandi(t('Raqamni nusxalash'), String(z.id))];
                 };
@@ -363,6 +363,7 @@ export default function TestZayavka() {
         {joriy && <BuyurtmaRoyxati kompaniyaId={joriy.id} yetkazuvchilar={yetkazuvchilar} yangilash={buyurtmaKalit} />}
       </div>
 
+      {menyu}
       {joriy && buyurtmaZ && (
         <BuyurtmaBerish kompaniyaId={joriy.id} zayavka={buyurtmaZ} yetkazuvchilar={yetkazuvchilar}
           onYop={() => setBuyurtmaZ(null)} onBerildi={() => void buyurtmaBerildi(buyurtmaZ)} />

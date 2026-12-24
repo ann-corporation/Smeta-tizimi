@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useKontekstMenyu, type Band } from './KontekstMenyu';
+import { sinovUlagichOrnat } from './tasdiq-yadro';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); window.getSelection()?.removeAllRanges(); });
 
@@ -93,5 +94,32 @@ describe('KontekstMenyu', () => {
     fireEvent(screen.getByText('matn'), new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
     fireEvent.click(screen.getByText('matn'), { ctrlKey: true });
     expect(open.mock.calls).toEqual([['/admin/x?id=1', '_blank', 'noopener'], ['/admin/x?id=1', '_blank', 'noopener']]);
+  });
+
+  it('tasdiqli band menyudan to‘g‘ridan bajarilmaydi: «yo‘q» — hech narsa, «ha» — bajariladi', async () => {
+    const bos = vi.fn();
+    function T() {
+      const { bog, menyu } = useKontekstMenyu();
+      return <><div data-testid="qator" {...bog(() => [{ nom: 'Savatga', xavfli: true, tasdiq: 'Rostdanmi?', bos }])}>x</div>{menyu}</>;
+    }
+    render(<T />);
+    for (const ha of [false, true]) {
+      const savol = vi.fn(() => ha);
+      sinovUlagichOrnat({ tasdiq: savol });
+      ongTugma(qator());
+      await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Savatga' })); });
+      expect(savol).toHaveBeenCalledWith('Rostdanmi?');
+      expect(bos).toHaveBeenCalledTimes(ha ? 1 : 0);
+    }
+    sinovUlagichOrnat(null);
+  });
+
+  /* Menyu chizilmasa o‘ng tugma «yutiladi»: brauzer menyusi ham, bizniki ham chiqmaydi (zayavka jadvalida shunday bo‘lgan). */
+  it('hookni chaqirgan har komponent menyuni chizadi', () => {
+    const manbalar = import.meta.glob<string>(['/src/**/*.tsx', '!/src/**/*.test.tsx'], { query: '?raw', import: 'default', eager: true });
+    const chaqiruvlar = Object.entries(manbalar).flatMap(([yol, m]) => [...m.matchAll(/const \{ bog, menyu(?:: (\w+))? \} = useKontekstMenyu\(\);/g)]
+      .map((x) => ({ yol, chizilgan: m.includes(`{${x[1] ?? 'menyu'}}`) })));
+    expect(chaqiruvlar.length).toBeGreaterThan(5);
+    expect(chaqiruvlar.filter((c) => !c.chizilgan)).toEqual([]);
   });
 });

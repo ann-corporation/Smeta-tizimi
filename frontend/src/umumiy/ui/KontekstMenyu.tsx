@@ -13,9 +13,11 @@ import { createPortal } from 'react-dom';
 import { Copy, ExternalLink, Link2 } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from './Toast';
+import { tasdiqSora } from './tasdiq-yadro';
 import './kontekst-menyu.css';
 
-export type Band = { nom: string; belgi?: ReactNode; bos(): void; xavfli?: boolean };
+/** `tasdiq` — qatordagi tugma so‘ramasdan bajaradigan amal menyudan esa shu savol bilan bajariladi (o‘ng tugmada adashib bosish oson). */
+export type Band = { nom: string; belgi?: ReactNode; bos(): void; xavfli?: boolean; tasdiq?: string };
 export type MenyuJoy = { x: number; y: number };
 
 /* ───────── Tayyor bandlar ───────── */
@@ -166,7 +168,11 @@ export function Menyu({ joy, bandlar, tepa, nom, onYop }: { joy: MenyuJoy; bandl
   const xavfli = bandlar.filter((b) => b.xavfli);
   const band = (b: Band) => (
     <button key={b.nom} type="button" role="menuitem" tabIndex={-1}
-      onClick={() => { fokusQaytar(); onYop(); b.bos(); }}
+      onClick={() => {
+        fokusQaytar(); onYop();
+        if (!b.tasdiq) { b.bos(); return; }
+        void tasdiqSora({ sarlavha: b.nom, matn: b.tasdiq, xavfli: b.xavfli }).then((ha) => { if (ha) b.bos(); });
+      }}
       onPointerMove={(e) => { if (e.pointerType === 'mouse') e.currentTarget.focus({ preventScroll: true }); }}
       className={`flex w-full items-center gap-3 rounded-[var(--radius-sm)] border-0 bg-transparent px-3 text-left !outline-none focus:bg-[var(--surface-3)] ${kichik ? 'min-h-[48px] text-[15px]' : 'min-h-[34px] text-[13px]'} ${b.xavfli ? 'text-danger' : 'text-text'}`}>
       <span aria-hidden="true" className="flex w-4 shrink-0 justify-center">{b.belgi}</span>

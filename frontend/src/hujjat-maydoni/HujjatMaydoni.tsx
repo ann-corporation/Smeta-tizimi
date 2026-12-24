@@ -220,14 +220,14 @@ export default function HujjatMaydoni() {
   const papkaBandlari = (p: { id: number; nom: string; tizim?: boolean | null }) => [
     { nom: t('Ochish'), belgi: <Folder size={16} />, bos: () => setPapkaId(p.id) },
     nusxaBandi(t('Nomni nusxalash'), p.nom),
-    ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Papkani o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, bos: () => void papkaOchir(p.id) }] : []),
+    ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Papkani o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: t('«{nom}» papkasi o‘chirilsinmi?', { nom: p.nom }), bos: () => void papkaOchir(p.id) }] : []),
   ];
   const faylBandlari = (f: HmFayl) => [
     { nom: t('Ko‘rish'), belgi: <Eye size={16} />, bos: () => void korish(f) },
     { nom: t('Tafsilotlar'), belgi: <FileText size={16} />, bos: () => setTanlangan(f) },
     nusxaBandi(t('Nomni nusxalash'), f.nom),
     { nom: t('Yuklab olish'), belgi: <Download size={16} />, bos: () => window.location.assign(hmOlUrl(f.id)) },
-    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, bos: () => void savatga(f) }] : []),
+    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: t('«{nom}» savatga olinsinmi?', { nom: f.nom }), bos: () => void savatga(f) }] : []),
   ];
 
   /** ZIP eksport (ilgari FaylMenejer da): joriy papka ichki papkalari bilan; ildizda va boshqaruvchi uchun - jadvallar bilan ham. */

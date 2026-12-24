@@ -9,5 +9,8 @@
   "Shoxni yig‘ish": { "ru": "Свернуть ветку", "en": "Collapse branch" },
   "Qator tafsilotlari": { "ru": "Подробности строки", "en": "Row details" },
   "F2 tarixini yangi tabda ochish": { "ru": "Открыть историю Ф-2 в новой вкладке", "en": "Open F-2 history in new tab" },
-  "Tafsilotlar": { "ru": "Подробности", "en": "Details" }
+  "Tafsilotlar": { "ru": "Подробности", "en": "Details" },
+  "«{nom}» papkasi o‘chirilsinmi?": { "ru": "Удалить папку «{nom}»?", "en": "Delete the folder «{nom}»?" },
+  "«{nom}» savatga olinsinmi?": { "ru": "Переместить «{nom}» в корзину?", "en": "Move «{nom}» to the bin?" },
+  "#{n} zayavka: «{amal}» bajarilsinmi?": { "ru": "Заявка #{n}: выполнить «{amal}»?", "en": "Request #{n}: perform «{amal}»?" }
 }
