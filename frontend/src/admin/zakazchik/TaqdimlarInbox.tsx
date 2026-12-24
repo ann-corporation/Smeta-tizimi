@@ -15,6 +15,7 @@ import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 import { izohYoz, taqdimTafsilotOl, taqdimlarOl, taqdimniQaytar, taqdimQarori, taqdimYubor, type TaqdimQisqa, type TaqdimTafsilot } from '../../api/t2-tomon';
 import { hujjatYoliOl, nazoratQarori, type HujjatYoli as Yol } from '../../api/t2-hujjat-yoli';
 import { t } from '../../i18n/til';
+import { ChizmaTaqdimKorinish } from '../loyihachi/ChizmaRuxsat';
 import { HujjatYoli } from './HujjatYoli';
 import { Bolim, HolatBelgi } from './tomon-ui';
 import { TolovXabarlariKelgan } from './TolovXabarlari';
@@ -30,7 +31,7 @@ import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 
 const OCHIQ = ['yuborilgan', 'ko_rilmoqda'];
 const KORINADIGAN_QATOR = 200;
-const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol']] as const;
+const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol'], ['chizma', 'Chizmalar']] as const;
 
 export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
   const [d, setD] = useState<TaqdimTafsilot | null>(null);
@@ -56,6 +57,8 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
   const qarorMumkin = ochiq && (navbat ? texnikMi || navbat.amal === 'yakuniy' : q.kelgan);
   const texnikRad = navbat?.amal === 'yakuniy' && navbat.texnik_qaror != null && navbat.texnik_qaror !== 'qabul';
   const yuboruvchi = navbat ? navbat.tomon === 'yuboruvchi' : !q.kelgan;
+  // Chizmaga ishga ruxsat so'ralgan: qarorni chizma kartasidagi ikki katta tugma beradi.
+  const ruxsatSorovi = q.resurs === 'chizma' && q.snapshot?.ruxsat_kerak === true && q.kelgan && ochiq;
 
   const qaror = async (qr: 'korilmoqda' | 'qabul' | 'rad' | 'tuzatish') => {
     if ((qr === 'rad' || qr === 'tuzatish') && izoh.trim().length < 3) { toast(t('Rad etish yoki tuzatish so‘rash uchun izoh yozing'), 'danger'); return; }
@@ -82,7 +85,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
       <section className={`fz-doc__sheet ${q.holat === 'rad' ? 'fz-doc__sheet--danger' : OCHIQ.includes(q.holat) ? 'fz-doc__sheet--draft' : ''}`}>
         <div className="fz-doc__top">
           <div className="min-w-0">
-            <div className="fz-doc__eyebrow">{q.resurs === 'f2' ? t('Ф-2 · bajarilgan ishlar akti') : q.resurs === 'aosr' ? t('АОСР · yashirin ishlar akti') : q.resurs === 'lab_protokol' ? t('Laboratoriya protokoli') : t('Yuborilgan hujjat')}</div>
+            <div className="fz-doc__eyebrow">{q.resurs === 'f2' ? t('Ф-2 · bajarilgan ishlar akti') : q.resurs === 'aosr' ? t('АОСР · yashirin ishlar akti') : q.resurs === 'lab_protokol' ? t('Laboratoriya protokoli') : q.resurs === 'chizma' ? t('Chizma revizyasi') : t('Yuborilgan hujjat')}</div>
             <h3 className="fz-doc__title">{q.nom} <HolatBelgi holat={q.holat} turi="taqdim" /></h3>
             <div className="fz-doc__meta">
               <span>{t('Kimdan')}: <b>{q.etuvchi_nom}</b></span><span>{t('Kimga')}: <b>{q.qabul_qiluvchi_nom}</b></span>
@@ -100,10 +103,11 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
         {q.taqdim_izoh && <p className="fz-note">{t('Yuboruvchi izohi')}: {q.taqdim_izoh}</p>}
         {q.qaror_izoh && <p className="fz-note fz-note--warn">{t('Qaror izohi')}: {q.qaror_izoh}</p>}
         {yol && <HujjatYoli yol={yol} />}
-        {q.document_id != null && <KorishTugma url={hujjatYuklabOlishUrl(q.document_id)} kalit={`doc:${q.document_id}`} className="fz-btn fz-btn--sm self-start" matnli />}
-        {q.document_id != null && <a className="fz-btn fz-btn--sm self-start" href={hujjatYuklabOlishUrl(q.document_id)}>{t('Hujjat faylini yuklab olish')}</a>}
+        {q.document_id != null && q.resurs !== 'chizma' && <KorishTugma url={hujjatYuklabOlishUrl(q.document_id)} kalit={`doc:${q.document_id}`} className="fz-btn fz-btn--sm self-start" matnli />}
+        {q.document_id != null && q.resurs !== 'chizma' && <a className="fz-btn fz-btn--sm self-start" href={hujjatYuklabOlishUrl(q.document_id)}>{t('Hujjat faylini yuklab olish')}</a>}
       </section>
 
+      {q.resurs === 'chizma' && <ChizmaTaqdimKorinish snapshot={q.snapshot} holat={q.holat} qarorMumkin={ruxsatSorovi} band={band} izoh={izoh} setIzoh={setIzoh} onQaror={(x) => void qaror(x)} />}
       {q.resurs === 'lab_protokol' && <LabProtokolKorinish snapshot={q.snapshot} />}
       {q.resurs === 'aosr' && <AosrTaqdimKorinish snapshot={q.snapshot} />}
       {q.resurs === 'aosr' && <AosrDalillari kompaniyaId={kompaniyaId} taqdimId={id} />}
@@ -137,7 +141,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
           <li key={h.id} className={`text-xs ${h.meni ? 'text-text' : 'text-text-dim'}`}><span className="tabular-nums">{sana(h.vaqt)}</span> · {h.kompaniya_nom ?? '—'} · <b>{t(HODISA_NOMI[h.tur] ?? h.tur)}</b>{h.matn ? ` — ${h.matn}` : ''}</li>))}</ul>
       </div>
 
-      <div className="flex flex-wrap items-end gap-2">
+      {!ruxsatSorovi && <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-[240px] flex-1 text-xs text-text-dim">{t('Izoh')}
           <textarea className={`${inp} mt-1 block h-16 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={t('Izoh yozing (rad etish va tuzatish uchun majburiy)')} /></label>
         <button type="button" className={tugma} disabled={band || !izoh.trim()} onClick={() => void izohQosh()}>{t('Izoh qoldirish')}</button>
@@ -148,9 +152,9 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
           <button type="button" className={texnikRad ? tugma : tugmaAsosiy} disabled={band || d.butunlik_ok === false || texnikRad} onClick={() => void qaror('qabul')}>{texnikMi ? t('To‘g‘ri, ma‘qullayman') : t('Qabul qilish')}</button>
           <button type="button" className={texnikRad ? tugmaAsosiy : tugma} disabled={band} onClick={() => void qaror('tuzatish')}>{t('Tuzatish so‘rash')}</button>
           <button type="button" className={tugma} disabled={band} onClick={() => void qaror('rad')}>{t('Rad etish')}</button></>}
-        {navbat?.amal === 'tuzat' && q.resurs !== 'aosr' && q.manba_id != null && <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaytaYubor()}>{t('Tuzatdim, qayta yuborish')}</button>}
+        {navbat?.amal === 'tuzat' && q.resurs !== 'aosr' && q.resurs !== 'chizma' && q.manba_id != null && <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaytaYubor()}>{t('Tuzatdim, qayta yuborish')}</button>}
         {yuboruvchi && q.holat === 'yuborilgan' && <button type="button" className={tugma} disabled={band} onClick={() => void qaytar()}>{t('Qaytarib olish')}</button>}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -161,7 +165,7 @@ export default function TaqdimlarInbox() {
   const [qidirParam] = useSearchParams();
   const [yonalish, setYonalish] = useState<'kelgan' | 'yuborilgan'>(() => (qidirParam.get('yonalish') === 'yuborilgan' ? 'yuborilgan' : 'kelgan'));
   const [holat, setHolat] = useState('');
-  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' ? x : ''; });
+  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' || x === 'chizma' ? x : ''; });
   const [royxat, setRoyxat] = useState<TaqdimQisqa[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(qidirParam.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
@@ -192,7 +196,7 @@ export default function TaqdimlarInbox() {
           </div>
           <div className="inline-flex gap-1" role="group" aria-label={t('Hujjat turi')}>
             {TUR_FILTR.map(([k, nom]) => (
-              <button key={k || 'hammasi'} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn fz-btn--sm ${tur === k ? 'fz-btn--primary' : ''}`}>{k ? nom : t(nom)}{turOchiq(k) > 0 ? `  · ${turOchiq(k)}` : ''}</button>))}
+              <button key={k || 'hammasi'} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn fz-btn--sm ${tur === k ? 'fz-btn--primary' : ''}`}>{k && k !== 'chizma' ? nom : t(nom)}{turOchiq(k) > 0 ? `  · ${turOchiq(k)}` : ''}</button>))}
           </div>
           <select aria-label={t('Holat')} className={inp} value={holat} onChange={(e) => setHolat(e.target.value)}>
             <option value="">{t('Barcha holatlar')}</option>

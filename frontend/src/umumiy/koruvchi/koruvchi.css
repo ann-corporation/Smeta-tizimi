@@ -4,6 +4,7 @@
 .kv-bosh-qator { display: flex; align-items: center; gap: 4px; padding: max(8px, env(safe-area-inset-top)) 8px 8px; background: var(--surface); box-shadow: var(--shadow-pop); position: relative; z-index: 3; }
 .kv-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 6px; }
 .kv-nom b { font-size: 15px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv-nom span.kv-belgi { color: var(--ok); font-weight: 600; white-space: normal; }
 .kv-nom span, .kv-izoh { font-size: 12px; line-height: 16px; color: var(--text-mute); white-space: nowrap; }
 .kv-tana { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .kv-asbob { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; padding: 6px 8px; }
