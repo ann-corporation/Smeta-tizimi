@@ -25,7 +25,7 @@ describe('tizim narxi: server javobi chegarada tekshiriladi', () => {
     expect(narxFarqi(1003, 1000)).toEqual({ holat: 'teng', foiz: 0 });
     expect(narxFarqi(1200, 1000)).toEqual({ holat: 'baland', foiz: 20 });
     expect(narxFarqi(null, 1000)).toBeNull(); expect(narxFarqi(0, 1000)).toBeNull();
-    expect([...narxBelgiTekshir({ narxlar: [{ yuk_id: 5, tizim_narx: '1000', taxminiy: false }, { yuk_id: 6, tizim_narx: null }] })]).toEqual([[5, { tizimNarx: 1000, taxminiy: false }]]);
+    expect([...narxBelgiTekshir({ narxlar: [{ yuk_id: 5, tizim_narx: '1000', taxminiy: false }, { yuk_id: 6, tizim_narx: null }] })]).toEqual([[5, { tizimNarx: 1000, taxminiy: false, egaTarifi: false }]]);
   });
   it('tarif: bo‘sh (hali yo‘q) va to‘liq', () => {
     expect(tarifTekshir({ tarif: null, platforma: null, asos: [], yozish: true })).toEqual({ tarif: null, platforma: null, asos: [], yozish: true });

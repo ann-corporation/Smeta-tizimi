@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const ildiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const T = JSON.parse(readFileSync(resolve(ildiz, 'design/tokens.json'), 'utf8'));
 for (const k of Object.keys(T.status)) if (k.startsWith('$')) delete T.status[k];
-delete T.icons['$comment']; delete T.format['$comment']; delete T.telegram['$comment'];
+delete T.icons['$comment']; delete T.format['$comment']; delete T.telegram['$comment']; delete T.motion['$comment'];
 
 export const MAQSAD = {
   css: 'frontend/src/dizayn/tokens.generated.css',
@@ -31,13 +31,14 @@ const SOZ = (s) => s.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
 function css() {
   const blok = (sel, c, el, qoshimcha) => {
     const q = Object.entries(c).map(([k, v]) => `  --${k}: ${v};`);
-    q.push(`  --shadow-pop: ${el.pop};`, `  --shadow-raise: ${el.raise};`);
+    q.push(...Object.entries(el).map(([k, v]) => `  --shadow-${k}: ${v};`));
     return `${sel} {\n${q.join('\n')}${qoshimcha ?? ''}\n}\n`;
   };
   const umumiy = [
     ...Object.entries(T.spacing).map(([k, v]) => `  --space-${k}: ${v}px;`),
     ...Object.entries(T.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`),
     ...Object.entries(T.control).map(([k, v]) => `  --control-${k}: ${v}px;`),
+    ...Object.entries(T.motion).map(([k, v]) => `  --harakat-${k}: ${v}ms;`),
     ...Object.entries(T.row).map(([k, v]) => `  --row-${k}: ${v}px;`),
     ...Object.entries(T.sidebar).map(([k, v]) => `  --sidebar-${k}: ${v}px;`),
     `  --brand-navy: ${T.brand.navy};`, `  --brand-gold: ${T.brand.gold};`,
@@ -109,6 +110,7 @@ object DesignTokens {
 ${consts(Object.fromEntries(Object.entries(T.spacing).map(([k, v]) => [k, v])), 'SPACE_')}
 ${consts(T.radius, 'RADIUS_')}
 ${consts(T.control, 'CONTROL_')}
+${consts(T.motion, 'MOTION_')}
 ${consts(T.row, 'ROW_')}
 ${consts(T.sidebar, 'SIDEBAR_')}
 ${consts(T.breakpoint, 'BREAKPOINT_')}

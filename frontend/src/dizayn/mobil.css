@@ -33,7 +33,7 @@
   .os-app-shell .os-context-bar .os-menu-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 
   /* Tegish maydoni 44px (jadval ichidagi zich boshqaruvlar bundan mustasno). */
-  .os-workspace :is(button, [role="button"], select, .tugma, .fz-btn, a.fz-btn, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])):not(:is(table, [role="grid"], [role="table"], .studio-desk) *) { min-height: 44px; }
+  .os-workspace :is(button, [role="button"], select, .tugma, .fz-btn, a.fz-btn, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])):not([class*="dz-"]):not(:is(table, [role="grid"], [role="table"], .studio-desk) *) { min-height: 44px; }
   /* Kichik tugmalar (20x44, 29x44, 34x44, 36x44, 28x44): ko'rinish o'zgarmaydi, tegish maydoni kamida 44x44 —
    * ko'rinmas ::after qoplama (jadval ichidagi zich boshqaruvlar va absolyut/yopishqoq elementlar bundan mustasno). */
   :is(.os-context-bar, .os-workspace) :is(.fz-btn--sm, .fz-btn--icon, button.h-7, button.h-8, button.h-9, button.h-10, button.h-11, button.rounded.border, [role="tab"], a.fz-tab):not(:is(table, [role="grid"], [role="table"], .studio-desk) *):not(.absolute):not(.fixed):not(.sticky) {

@@ -29,7 +29,7 @@ alter table public.t2_yb_yuk
   add column if not exists tizim_narx_hisob jsonb,
   add column if not exists platforma_narx_qqs_siz numeric(16, 2) check (platforma_narx_qqs_siz is null or platforma_narx_qqs_siz > 0);
 comment on column public.t2_yb_yuk.tizim_narx_hisob is 'Tizim narxi: kirish, stavka, qoida, qo''shimcha qatorlar va tarif versiyasi. Faqat t2_yb_narx_yoz_v1 yozadi.';
-comment on column public.t2_yb_yuk.platforma_narx_qqs_siz is 'Faqat platforma tarifi bo''yicha narx: haydovchiga shu ko''rsatiladi (yuk egasining o''z tarifi «tizim narxi» bo''lib ko''rinmasin).';
+comment on column public.t2_yb_yuk.platforma_narx_qqs_siz is 'Faqat platforma tarifi bo''yicha narx: narxi kelishiladigan yukda haydovchiga shu ko''rsatiladi (egasining o''z narxi savdodan oldin chiqmasin).';
 
 -- Yuk ma'lumoti o'zgarsa eski narx qolmaydi.
 create or replace function public._t2_yb_tizim_narx_eskirdi() returns trigger language plpgsql set search_path = public, pg_temp as $$
@@ -197,7 +197,9 @@ begin
   return public._t2_yb_saqla_op(p_actor_id, p_operation_id, 'narx_yoz', jsonb_build_object('ok', true, 'yuk_id', y.id, 'hisob', v_h, 'saqlangan', false));
 end $$;
 
--- 3. Haydovchi: ko'rinib turgan yuklarning platforma tarifi bo'yicha narxi. Ko'rinish sharti t2_yb_p5_yuk_egalari_v1 bilan bir xil; yuk egasining o'z tarifi BERILMAYDI.
+-- 3. Haydovchi: ko'rinib turgan yuklarning tizim narxi. Ko'rinish sharti t2_yb_p5_yuk_egalari_v1 bilan bir xil.
+--    Qat'iy narxli yuk (narxi yozilgan): yuk bilan saqlangan narx, ya'ni egasining o'z tarifi ustun; manbasi aytiladi. Narxi kelishiladigan yuk: FAQAT platforma narxi,
+--    aks holda egasining o'z hisobi haydovchi narx aytishidan oldin oshkor bo'lardi. Stavka, qoidalar va hisob hech qachon berilmaydi.
 create or replace function public.t2_yb_narx_belgi_v1(p_actor_id bigint, p_data jsonb)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare tsh public.t2_yb_tashuvchi; v_ids bigint[];
@@ -209,8 +211,12 @@ begin
   select coalesce(array_agg(z.v::bigint), '{}'::bigint[]) into v_ids
     from (select x.v from jsonb_array_elements_text(p_data -> 'yuk_ids') x(v) where x.v ~ '^[0-9]{1,15}$' limit 100) z;
   return jsonb_build_object('ok', true, 'narxlar', coalesce((
-    select jsonb_agg(jsonb_build_object('yuk_id', y.id, 'tizim_narx', y.platforma_narx_qqs_siz, 'taxminiy', coalesce((y.tizim_narx_hisob ->> 'taxminiy')::boolean, true)) order by y.id)
-    from public.t2_yb_yuk y where y.id = any (v_ids) and y.platforma_narx_qqs_siz is not null and (
+    select jsonb_agg(jsonb_build_object('yuk_id', y.id, 'tizim_narx', n.narx, 'manba', n.manba, 'taxminiy', coalesce((y.tizim_narx_hisob ->> 'taxminiy')::boolean, true)) order by y.id)
+    from public.t2_yb_yuk y
+    cross join lateral (select y.narx_rejim = 'qat_iy' and y.narx_taklif_qqs_siz is not null and y.tizim_narx_qqs_siz is not null as ochiq) o
+    cross join lateral (select case when o.ochiq then y.tizim_narx_qqs_siz else y.platforma_narx_qqs_siz end as narx,
+      case when o.ochiq and y.tizim_narx_hisob -> 'tarif' ->> 'manba' = 'kompaniya' then 'kompaniya' else 'platforma' end as manba) n
+    where y.id = any (v_ids) and n.narx is not null and (
       (y.holat in ('elon', 'takliflar') and (y.sana_gacha is null or y.sana_gacha >= current_date)
         and not exists (select 1 from public.t2_yb_navbat n where n.yuk_id = y.id and n.holat = 'faol'))
       or exists (select 1 from public.t2_yb_taklif t where t.yuk_id = y.id and t.tashuvchi_id = tsh.id)

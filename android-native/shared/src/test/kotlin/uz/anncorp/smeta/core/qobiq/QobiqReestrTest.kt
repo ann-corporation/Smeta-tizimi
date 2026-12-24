@@ -19,8 +19,8 @@ class QobiqReestrTest {
         assertEquals("superadmin", pult.kim)
         assertEquals(listOf("veb"), pult.platforma)
         assertEquals("ruxsatli", r.bolimlar.single { it.kod == "kompaniya" }.kim)
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "men"), r.bolimlar("windows").map { it.kod })
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "men"), r.bolimlar("android").map { it.kod })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "men"), r.bolimlar("windows").map { it.kod })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "men"), r.bolimlar("android").map { it.kod })
         assertEquals(r.bolimlar.map { it.kod }, r.bolimlar("veb").map { it.kod })
         assertEquals(listOf("logistika", "kompaniya", "pult"), r.bolimlar.filter { !it.tabbar }.map { it.kod })
     }

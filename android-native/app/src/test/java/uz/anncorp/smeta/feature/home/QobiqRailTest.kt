@@ -21,10 +21,10 @@ class QobiqRailTest {
     }
 
     @Test fun rail_rahbarga_kompaniya_qoshiladi_pult_hech_qachon() {
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "men"), qobiqRail(w("prorab"), "uz").map { it.id })
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "men"), qobiqRail(w("boss"), "uz").map { it.id })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "men"), qobiqRail(w("prorab"), "uz").map { it.id })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "men"), qobiqRail(w("boss"), "uz").map { it.id })
         assertTrue("pult" !in qobiqRail(w("superadmin"), "uz").map { it.id })
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "men"), qobiqRail(null, "uz").map { it.id })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "men"), qobiqRail(null, "uz").map { it.id })
     }
 
     @Test fun nomlar_saytning_i18n_nusxasidan_va_ikonkalar_bor() {

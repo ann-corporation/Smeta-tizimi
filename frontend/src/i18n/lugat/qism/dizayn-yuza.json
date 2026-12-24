@@ -1,0 +1,18 @@
+{
+  "Taxminiy yo‘nalish": {
+    "ru": "Примерное направление",
+    "en": "Approximate direction"
+  },
+  "Foto va qabul qiluvchi ismi kerak": {
+    "ru": "Нужны фото и имя получателя",
+    "en": "Photo and receiver’s name needed"
+  },
+  "Yetkazish fotosi kerak": {
+    "ru": "Нужно фото доставки",
+    "en": "Delivery photo needed"
+  },
+  "Qabul qiluvchi ismini yozing": {
+    "ru": "Укажите имя получателя",
+    "en": "Enter the receiver’s name"
+  }
+}

@@ -70,7 +70,7 @@ class WindowsParitetInventarTest {
         val yoq = j.filter { it.third.startsWith("YOQ") && !(it.first == "Asbob" && it.second in keyin) && it.first != "Bo'lim (rels)" }
         assertTrue("Windows'da ochilmaydigan joy: $yoq", yoq.isEmpty())
         // Only Pult (platform owner) is web-only among the rail sections.
-        assertEquals(listOf("logistika", "pult"), j.filter { it.first == "Bo'lim (rels)" && it.third.startsWith("YOQ") }.map { it.second })
+        assertEquals(listOf("pult"), j.filter { it.first == "Bo'lim (rels)" && it.third.startsWith("YOQ") }.map { it.second })
     }
 
     /** Every VEB target has a ticket path the server accepts, so the in-app page can sign in (no dead «open» button). */

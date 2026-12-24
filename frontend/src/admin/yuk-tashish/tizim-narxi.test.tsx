@@ -57,7 +57,7 @@ describe('buyurtma shaklida tizim narxi', () => {
   it('tarif yo‘q — «tarif kiritilmagan», taxminiy raqam chiqmaydi', async () => {
     hisobJavobi({ ok: true, hisob: { narx: null, sabab: 'TARIF_YOQ', sinf: 'sochma', sinf_manba: 'nom' } }); ochish();
     await screen.findByText('Narx hisoblanmadi: tarif kiritilmagan');
-    expect(screen.getByTestId('narx').textContent).toBe('—');
+    expect(screen.queryByTestId('narx')).toBeNull();
   });
   it('masofa taxminiy bo‘lsa — aytiladi; yengil yuk va eng kam narx izohi', async () => {
     hisobJavobi({ ok: true, hisob: { ...HISOB, taxminiy: true, tonna_sabab: 'hajm', qoida: 'minimum', yol_narxi: 960000, narx: 960000 } }); ochish();
@@ -83,9 +83,10 @@ describe('buyurtma shaklida tizim narxi', () => {
 
 describe('haydovchi belgisi', () => {
   it('past, tizim narxida, baland; ma‘lumot yo‘q — belgi yo‘q', () => {
-    const b = { tizimNarx: 1000, taxminiy: true };
+    const b = { tizimNarx: 1000, taxminiy: true, egaTarifi: false };
     const { rerender, container } = render(<NarxBelgisi b={b} narx={900} />); expect(container.textContent).toMatch(/Tizim narxidan 10% past.*1.000 \(taxminiy\)/);
-    rerender(<NarxBelgisi b={b} narx={1000} />); expect(container.textContent).toContain('Tizim narxida ·');
+    rerender(<NarxBelgisi b={b} narx={1000} />); expect(container.textContent).toMatch(/^Tizim narxidaTizim narxi: /);
+    rerender(<NarxBelgisi b={{ ...b, egaTarifi: true }} narx={1000} />); expect(container.textContent).toContain('Tizim narxi (yuk egasi tarifi)');
     rerender(<NarxBelgisi b={b} narx={1500} />); expect(container.textContent).toContain('50% baland');
     rerender(<NarxBelgisi b={b} narx={null} />); expect(container.textContent).toMatch(/^Tizim narxi/);
     rerender(<NarxBelgisi b={undefined} narx={900} />); expect(container.textContent).toBe('');

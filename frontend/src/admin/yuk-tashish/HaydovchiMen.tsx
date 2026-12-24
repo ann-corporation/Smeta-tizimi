@@ -6,11 +6,11 @@ import { TilTanlagich } from '../../i18n/TilTanlagich';
 import { MavzuTanlagich } from '../../umumiy/ui/Mavzu';
 import { tizimdanChiq } from '../../umumiy/kontekst/chiqish';
 
-const QATOR = 'flex min-h-[56px] w-full items-center justify-between gap-3 border-t border-border px-3 py-2 text-left text-[15px] first:border-t-0';
+const QATOR = 'flex min-h-[56px] w-full items-center justify-between gap-3 border-t border-border py-2 text-left text-[15px] first:border-t-0';
 
 export function HaydovchiMen({ telefon, faqat, onOddiy }: { telefon: string | null; faqat: boolean; onOddiy: () => void }) {
   return (
-    <section aria-label={t('Sozlamalar')} className="flex flex-col rounded-xl border border-border">
+    <section aria-label={t('Sozlamalar')} className="dz-karta flex flex-col !py-1">
       {telefon && <div className={QATOR}><span>{t('Telefon')}</span><b className="min-w-0 break-words">{telefon}</b></div>}
       <Link to="/admin/akkaunt?bolim=profil" className={`${QATOR} text-text no-underline`}><span>{t('Ismim, parol va xavfsizlik')}</span><ChevronRight size={20} className="shrink-0 text-text-mute" aria-hidden="true" /></Link>
       <div className={QATOR}><span>{t('Til')}</span><TilTanlagich /></div>

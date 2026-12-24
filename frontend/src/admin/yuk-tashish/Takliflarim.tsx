@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
+import { NarxKatta, YolChizigi } from '../../umumiy/ui/Yuza';
 import type { Yangilash } from '../../lib/yuk-tashish/yuk-topish';
 import { yangiOperationId } from '../../api/supabase';
 import { YT_XATO, ytTaklifJavob, ytTakliflarim } from '../../api/t2-yuk-tashish';
@@ -13,7 +14,7 @@ import type { NarxBelgi } from '../../lib/yuk-tashish/tizim-narx';
 import { NarxBelgisi, useNarxBelgi } from './TizimNarxi';
 import type { MeningTaklifim, TaklifNatija } from '../../lib/yuk-tashish/yuk-topish';
 
-const KATTA = 'min-h-[52px] w-full rounded-xl px-4 text-[16px] font-semibold disabled:opacity-50';
+const KATTA = 'dz-btn dz-btn--keng !px-3';
 export const TAKLIF_MATN: Readonly<Record<TaklifNatija, string>> = {
   kutilmoqda: 'Javob kutilmoqda', qarshi: 'Yuk egasi boshqa narx aytdi', qabul: 'Yuk sizniki', rad: 'Yuk egasi rad etdi', boshqasi: 'Boshqa haydovchi oldi',
   qaytarildi: 'Siz qaytarib oldingiz', yuk_bekor: 'Yuk egasi yukni bekor qildi', reys_bekor: 'Reys bekor qilindi', muddat: 'Yuk muddati tugadi',
@@ -56,14 +57,14 @@ function Karta({ x, belgi, onTugadi }: { x: MeningTaklifim; belgi: NarxBelgi | u
   };
   const qarshi = x.natija === 'qarshi';
   return (
-    <article className={`flex flex-col gap-2 rounded-xl border p-3 ${qarshi ? 'border-2 border-warn' : 'border-border'}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2"><b className="min-w-0 break-words">{x.a_nom ?? '—'} → {x.b_nom ?? '—'}</b><span className="text-[13px] text-text-mute">{x.yuk}</span></div>
-      <p className="m-0 text-[14px]">{t(TAKLIF_MATN[x.natija])}: <b>{x.narx_qqs_siz != null ? <FmtN val={x.narx_qqs_siz} /> : '—'}</b> <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}</span></p>
-      <NarxBelgisi b={belgi} narx={x.narx_qqs_siz} />
-      {qarshi && x.mening_narxim != null && <p className="m-0 text-[13px] text-text-mute">{t('Siz aytgan narx')}: <FmtN val={x.mening_narxim} /></p>}
+    <article className="dz-karta flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2"><span className={`dz-belgi ${qarshi ? 'dz-belgi--warn' : ''}`}>{t(TAKLIF_MATN[x.natija])}</span><span className="dz-izoh min-w-0 truncate">{x.yuk}</span></div>
+      <p className="m-0">{x.narx_qqs_siz != null ? <NarxKatta kichik qiymat={x.narx_qqs_siz} /> : '—'}<NarxBelgisi b={belgi} narx={x.narx_qqs_siz} /></p>
+      <YolChizigi a={x.a_nom} b={x.b_nom} />
+      {qarshi && x.mening_narxim != null && <p className="dz-izoh">{t('Siz aytgan narx')}: <FmtN val={x.mening_narxim} /></p>}
       {qarshi
-        ? <div className="grid grid-cols-2 gap-2"><button type="button" disabled={band} className={`${KATTA} border border-border`} onClick={() => void javob('qaytar')}>{t('Kerak emas')}</button><button type="button" disabled={band} className={`${KATTA} bg-accent text-white`} onClick={() => void javob('qabul')}>{t('Roziman, olaman')}</button></div>
-        : <button type="button" disabled={band} className="min-h-[44px] self-start text-[13px] text-accent underline" onClick={() => void javob('qaytar')}>{t('Taklifni qaytarib olish')}</button>}
+        ? <div className="grid grid-cols-2 gap-2"><button type="button" disabled={band} className={KATTA} onClick={() => void javob('qaytar')}>{t('Kerak emas')}</button><button type="button" disabled={band} className={`${KATTA} dz-btn--asosiy`} onClick={() => void javob('qabul')}>{t('Roziman, olaman')}</button></div>
+        : <button type="button" disabled={band} className="dz-havola self-start" onClick={() => void javob('qaytar')}>{t('Taklifni qaytarib olish')}</button>}
     </article>
   );
 }
@@ -74,11 +75,11 @@ export function Takliflarim({ holat, onYangila }: { holat: TakliflarHolat; onYan
   if (!holat.server || (!ochiq.length && !tugagan.length)) return null;
   const tugadi = () => { void holat.yangila(); void onYangila(); };
   return (
-    <section className="flex flex-col gap-2" aria-label={t('Takliflarim')}>
-      <h2 className="m-0 text-[15px] font-semibold">{t('Takliflarim')} ({ochiq.length})</h2>
+    <section className="flex flex-col gap-3" aria-label={t('Takliflarim')}>
+      <h2 className="dz-sarlavha">{t('Takliflarim')} ({ochiq.length})</h2>
       {ochiq.map((x) => <Karta key={x.id} x={x} belgi={belgi.get(x.yuk_id)} onTugadi={tugadi} />)}
-      {tugagan.length > 0 && <details className="text-[13px]" open={!ochiq.length}><summary className="min-h-[44px] cursor-pointer py-2">{t('Javobi kelganlar')} ({tugagan.length})</summary>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">{tugagan.map((x) => <li key={x.id} className="flex flex-wrap justify-between gap-x-2"><span className="min-w-0 break-words">{x.a_nom ?? '—'} → {x.b_nom ?? '—'}</span><span className="text-text-mute">{t(TAKLIF_MATN[x.natija])}</span></li>)}</ul></details>}
+      {tugagan.length > 0 && <details className="dz-ochiladi" open={!ochiq.length}><summary>{t('Javobi kelganlar')} ({tugagan.length})</summary>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 pb-4">{tugagan.map((x) => <li key={x.id} className="flex flex-wrap justify-between gap-x-2"><span className="min-w-0 break-words">{x.a_nom ?? '—'} → {x.b_nom ?? '—'}</span><span className="text-text-mute">{t(TAKLIF_MATN[x.natija])}</span></li>)}</ul></details>}
     </section>
   );
 }

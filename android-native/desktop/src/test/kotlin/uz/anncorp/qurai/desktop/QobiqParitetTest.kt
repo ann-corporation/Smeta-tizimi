@@ -49,8 +49,8 @@ class QobiqParitetTest {
 
     /** Rail reestrdan: Windows'da Pult yo'q, Kompaniya faqat ruxsatliga, qolganlari hammaga. */
     @Test fun rail_reestrdan_pultsiz() {
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "men"), QobiqBolimKorinish.rail("windows", QobiqKontekst()).map { it.kod })
-        assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "kompaniya", "men"), QobiqBolimKorinish.rail("windows", QobiqKontekst(rahbar = true, superadmin = true)).map { it.kod })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "men"), QobiqBolimKorinish.rail("windows", QobiqKontekst()).map { it.kod })
+        assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "men"),QobiqBolimKorinish.rail("windows", QobiqKontekst(rahbar = true, superadmin = true)).map { it.kod })
     }
 
     /** Qobiq/Shell fayllarida qo'lda yozilgan rang yo'q: hamma rang `Q.colors` (generatsiya qilingan tokenlar) dan. */

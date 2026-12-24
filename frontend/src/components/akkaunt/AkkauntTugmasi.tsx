@@ -127,7 +127,7 @@ export function AkkauntTugmasi() {
         aria-label={t('Akkaunt menyusi')}
         title={`${nomKorinish} · ${kompaniyaNomi} (${rolMatn})`}
         onClick={() => setOchiq((v) => !v)}
-        className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1.5 py-1 hover:bg-[var(--surface-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus)] max-w-[190px]"
+        className="flex items-center gap-1.5 rounded-full px-1 py-1 hover:bg-[var(--surface-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus)] max-w-[190px]"
       >
         <Avatar ism={bosh} rang={avatarRang} />
         <span className="hidden 2xl:flex flex-col items-start min-w-0 leading-tight">

@@ -143,7 +143,7 @@ Ekranlar: `/admin/yuk-reys?bron=ID` (bitta reys — bitta ekran), `/admin/yuk-di
 | Stavka | Avval kompaniyaning oxirgi tarifi, unda shu tur bo'lmasa — platformaniki. Qoidalar (eng kam narx va h.k.) stavka olingan tarifniki. Hech qayerda yo'q — narx null va sababi. |
 | Qo'shimcha | Bo'sh qaytish, yuklash-tushirish, kutish: faqat tanlansa, alohida qatorda. Yashirin koeffitsiyent yo'q. |
 | Saqlash | E'londan oldin yukka kirish qiymatlari va tarif versiyasi bilan yoziladi; e'londan keyin o'zgarmaydi. Yuk ma'lumoti o'zgarsa qoralamadagi hisob bekor bo'ladi. |
-| Haydovchi | «Tizim narxidan N% past / baland» — **faqat platforma tarifi** bo'yicha: egasining o'z tarifi tizim narxi bo'lib ko'rinmaydi. |
+| Haydovchi | «Tizim narxidan N% past / baland». Qat'iy narxli yukda yuk bilan saqlangan narxga nisbatan; u egasining o'z tarifidan bo'lsa shunday yoziladi. Narxi kelishiladigan yukda faqat platforma tarifi (egasining hisobi savdodan oldin chiqmaydi); platforma tarifi bo'sh bo'lsa belgi yo'q. |
 | Asos | Tarif ekranida taklif: smetadagi t·km qatorlari medianasi, tugagan reyslar medianasi (kompaniyaniki ≥5; umumiy ≥20 reys va ≥3 kompaniya). O'zi qo'llanmaydi, «Olish» bosiladi. |
 
 Buxgalteriya yozuvlari, token va komissiyaga ta'sir qilmaydi. Hali ulanmagan: `YukTahrir` shakli va Android'dagi alohida buyurtma ekrani.

@@ -35,7 +35,6 @@
   "Yuk tashish tariflari": { "ru": "Тарифы на перевозку", "en": "Haulage tariffs" },
   "Yuk tashish: platforma tarifi": { "ru": "Перевозка: тариф платформы", "en": "Haulage: platform tariff" },
   "Narx = masofa × tonna × 1 t·km narxi. Hammasi QQS siz.": { "ru": "Цена = расстояние × тонны × цена 1 т·км. Всё без НДС.", "en": "Price = distance × tonnes × price per t·km. All excluding VAT." },
-  "Kompaniya o‘z tarifini kiritmagan bo‘lsa shu ishlaydi. Haydovchiga «tizim narxi» ham shundan ko‘rinadi.": { "ru": "Действует, если компания не ввела свой тариф. По нему же водитель видит «цену системы».", "en": "Used when a company has no tariff of its own. Drivers also see the “system price” from it." },
   "Bo‘sh qoldirilgan yuk turi platforma tarifida hisoblanadi.": { "ru": "Пустые виды груза считаются по тарифу платформы.", "en": "Cargo types left empty use the platform tariff." },
   "Bo‘sh qoldirilgan yuk turi uchun narx hisoblanmaydi.": { "ru": "Для пустых видов груза цена не считается.", "en": "Cargo types left empty get no price." },
   "Platforma": { "ru": "Платформа", "en": "Platform" },
@@ -74,5 +73,8 @@
   "Tarifni boshqa odam o‘zgartirdi. Sahifa yangilandi, qayta kiriting.": { "ru": "Тариф изменил другой человек. Страница обновлена, введите заново.", "en": "Someone else changed the tariff. The page was refreshed; enter it again." },
   "Har yuk turida birinchi masofa 0 km dan boshlansin.": { "ru": "У каждого вида груза первое расстояние должно начинаться с 0 км.", "en": "The first distance of each cargo type must start at 0 km." },
   "Bir xil masofa ikki marta yozilgan.": { "ru": "Одно и то же расстояние указано дважды.", "en": "The same distance is entered twice." },
-  "Son noto‘g‘ri: 0 dan katta bo‘lsin.": { "ru": "Неверное число: должно быть больше 0.", "en": "Invalid number: it must be greater than 0." }
+  "Son noto‘g‘ri: 0 dan katta bo‘lsin.": { "ru": "Неверное число: должно быть больше 0.", "en": "Invalid number: it must be greater than 0." },
+  "Kompaniya o‘z tarifini kiritmagan bo‘lsa shu ishlaydi.": { "ru": "Действует, если компания не ввела свой тариф.", "en": "Used when a company has no tariff of its own." },
+  "Qat‘iy narxli yukda shu tarif bo‘yicha chiqqan narxni haydovchi ham ko‘radi.": { "ru": "Если цена груза фиксированная, водитель тоже видит цену по этому тарифу.", "en": "For fixed-price cargo the driver also sees the price from this tariff." },
+  "Tizim narxi (yuk egasi tarifi)": { "ru": "Цена системы (по тарифу владельца груза)", "en": "System price (cargo owner’s tariff)" }
 }

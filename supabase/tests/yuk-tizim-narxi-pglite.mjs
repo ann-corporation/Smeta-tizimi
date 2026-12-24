@@ -170,13 +170,20 @@ eq((await yoz(y2)).code, 'HOLAT', 'e‘londan keyin birinchi marta hisoblanmaydi
 // Tarif yo'q bo'lsa — sababi saqlanadi, narx null
 const y3 = await yukYarat(1, 1, { nom: 'Sement' }); eq((await yoz(y3)).hisob.sabab, 'TARIF_YOQ'); eq([(await qator(y3)).t, (await qator(y3)).p], [null, null]);
 
-// ── 8. Haydovchi belgisi: faqat platforma narxi ──
+// ── 8. Haydovchi belgisi: qat'iy narxda yuk bilan saqlangan narx, kelishiladigan narxda faqat platforma ──
 eq((await rpc('t2_yb_narx_belgi_v1', 11, J({ yuk_ids: [y1] }))).code, 'YB_TASHUVCHI_YOQ');
 await rpc('t2_yb_tashuvchi_saqla_v1', 11, op(), J({ ism: 'H', davlat_raqami: '01A11AA', turi: 'samosval', yuk_t: 25 }));
 const y4 = await yukYarat(2, 2); await yoz(y4, { km_manba: 'taxminiy' }, 2, 2); // e'lon qilinmagan
 w = await rpc('t2_yb_narx_belgi_v1', 11, J({ yuk_ids: [y1, y2, y3, y4, 'x', 999] }));
-eq(w.narxlar.map((x) => [Number(x.yuk_id), Number(x.tizim_narx), x.taxminiy]), [[y1, 20000, false]], 'platforma narxi (egasining o‘z tarifi 10000 emas); qoralama va narxsiz yuk yo‘q');
-eq(Object.keys(w.narxlar[0]).sort(), ['taxminiy', 'tizim_narx', 'yuk_id'], 'yuk egasining tarifi va hisobi haydovchiga chiqmaydi');
+eq(w.narxlar.map((x) => [Number(x.yuk_id), Number(x.tizim_narx), x.manba, x.taxminiy]), [[y1, 10000, 'kompaniya', false]], 'qat‘iy narx: yuk bilan saqlangan narx va manbasi; qoralama va narxsiz yuk yo‘q');
+eq(Object.keys(w.narxlar[0]).sort(), ['manba', 'taxminiy', 'tizim_narx', 'yuk_id'], 'stavka, qoida va hisob haydovchiga chiqmaydi');
+const belgi1 = async (y) => (await rpc('t2_yb_narx_belgi_v1', 11, J({ yuk_ids: [y] }))).narxlar.map((x) => [Number(x.tizim_narx), x.manba]);
+await db.query(`update t2_yb_yuk set narx_rejim = 'taklif' where id = $1`, [y1]);
+eq(await belgi1(y1), [[20000, 'platforma']], 'narx kelishiladi — egasining o‘z narxi (10000) oshkor bo‘lmaydi');
+await db.query(`update t2_yb_yuk set platforma_narx_qqs_siz = null where id = $1`, [y1]);
+eq(await belgi1(y1), [], 'kelishiladi va platforma tarifi yo‘q — belgi yo‘q');
+await db.query(`update t2_yb_yuk set narx_rejim = 'qat_iy' where id = $1`, [y1]);
+eq(await belgi1(y1), [[10000, 'kompaniya']], 'platforma tarifi bo‘sh bo‘lsa ham qat‘iy narxli yukda belgi bor');
 await elon(2, 2, y4);
 eq((await rpc('t2_yb_narx_belgi_v1', 11, J({ yuk_ids: [y4] }))).narxlar[0].taxminiy, true);
 await db.query(`insert into t2_yb_navbat(yuk_id, holat) values ($1, 'faol')`, [y4]);

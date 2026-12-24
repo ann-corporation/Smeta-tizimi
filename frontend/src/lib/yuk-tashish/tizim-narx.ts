@@ -51,10 +51,10 @@ export function tizimNarxTekshir(x: unknown): TizimNarx {
   };
 }
 
-export type NarxBelgi = { tizimNarx: number; taxminiy: boolean };
+export type NarxBelgi = { tizimNarx: number; taxminiy: boolean; /** Narx yuk egasining o'z tarifidan (faqat qat'iy narxli yukda); aks holda platforma tarifi. */ egaTarifi: boolean };
 export function narxBelgiTekshir(x: unknown): Map<number, NarxBelgi> {
   const q = soMi(x) && Array.isArray(x.narxlar) ? x.narxlar : xato('narxlar');
-  return new Map(q.flatMap((r): Array<[number, NarxBelgi]> => { const id = soMi(r) ? musbat(r.yuk_id) : null, n = soMi(r) ? musbat(r.tizim_narx) : null; return soMi(r) && id != null && n != null ? [[id, { tizimNarx: n, taxminiy: r.taxminiy !== false }]] : []; }));
+  return new Map(q.flatMap((r): Array<[number, NarxBelgi]> => { const id = soMi(r) ? musbat(r.yuk_id) : null, n = soMi(r) ? musbat(r.tizim_narx) : null; return soMi(r) && id != null && n != null ? [[id, { tizimNarx: n, taxminiy: r.taxminiy !== false, egaTarifi: r.manba === 'kompaniya' }]] : []; }));
 }
 /** Taklif narxi tizim narxiga nisbatan: butun foizgacha yaxlitlanadi, 0 % — «tizim narxida». */
 export function narxFarqi(narx: number | null | undefined, tizim: number): { holat: 'past' | 'teng' | 'baland'; foiz: number } | null {

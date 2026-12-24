@@ -67,7 +67,7 @@ export function IshJoyiAmallari() {
 
   return (
     <span ref={quti} className="relative inline-flex items-center gap-1.5">
-      <button type="button" className="rounded border border-border px-1 py-0.5 text-text-dim hover:text-accent disabled:opacity-50"
+      <button type="button" className="tugma inline-flex items-center justify-center !h-7 !w-7 rounded-full !p-0 disabled:opacity-50"
         aria-label={t('Ish joyi qo‘shish')} aria-expanded={ochiq} disabled={band} onClick={() => setOchiq((v) => !v)} title={t('Yangi ish joyi yoki havola orqali qo‘shilish')}>
         <Plus size={12} />
       </button>
