@@ -353,6 +353,8 @@ export const onRequestPost: PagesFunction<{
         sklad_navbatim_v1: 'kompaniya_actor',
         /* Xarid oddiy yo'li (20270212009300): rolga qarab navbat (tasdiqlash, sotib olish, kelishi, to'lash, mening so'rovlarim). STABLE; a'zolik + capability RPC ichida. */
         zayavka_navbatim_v1: 'kompaniya_actor',
+        /* Ta'minotchilar: faqat id, nom, STIR (20270220235000); STABLE; huquq RPC ichida. */
+        taminotchilar_v1: 'kompaniya_actor',
         /* Dala odamlari va shu obyektdagilari (20270220233000): STABLE; huquq RPC ichida (rahbar yoki obyektga biriktirilgan prorab). */
         obyekt_ustalar_v1: 'obyekt_kompaniya_actor',
         /* Moslash qutisi (2026-11-14): kunlik avtomat tekshiruvlar bitta ro'yxatda. FAQAT O'QISH; `stable`; a'zolik + financial.read ichida. */

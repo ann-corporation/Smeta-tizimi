@@ -1,6 +1,6 @@
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, LineChart, MessageCircleQuestion, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
+import { Check, LineChart, MessageCircleQuestion, PackageCheck, Plus, RefreshCw, ShoppingCart, Truck, Wallet, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { sorovHavolasi } from '../../lib/bozor/havola';
 import { t } from '../../i18n/til';
@@ -23,6 +23,8 @@ import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
 } from '../../api/t2-xarid';
+import { TaminotchilarOyna } from '../../components/xarid/TaminotchilarOyna';
+import { taminotchilarOl, type Taminotchi } from '../../api/t2-taminotchi';
 import { NarxTarixiOyna, type NarxSorovi } from '../../components/xarid/NarxTarixiOyna';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
@@ -63,6 +65,12 @@ export default function Xarid() {
   /** undefined — yopiq; null — umumiy tarix; aks holda shu material. */
   const [narx, setNarx] = useState<NarxSorovi | undefined>(undefined);
 
+  const [tamOchiq, setTamOchiq] = useState(false);
+  const [taminotchilar, setTaminotchilar] = useState<Taminotchi[] | null>(null);
+  const xaridchi = n?.imkon.xarid === true;
+  const tamYukla = useCallback(async () => { if (kid != null) setTaminotchilar(await taminotchilarOl(kid)); }, [kid]);
+  useEffect(() => { if (xaridchi) void tamYukla(); }, [xaridchi, tamYukla]);
+
   const yukla = useCallback(async () => {
     if (kid == null) return;
     const r = await xaridNavbatOl(kid);
@@ -91,6 +99,7 @@ export default function Xarid() {
           <button type="button" className="fz-btn fz-btn--primary" onClick={() => setYangi(true)} data-testid="material-kerak"><Plus />{t('Material kerak')}</button>
         )}
         {n?.imkon.xarid && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setNarx(null)}><LineChart />{t('Narx tarixi')}</button>}
+        {xaridchi && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setTamOchiq(true)}><Truck />{t('Ta’minotchilar')}</button>}
         <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yukla()} aria-label={t('Yangilash')}><RefreshCw /></button>
       </header>
 
@@ -113,7 +122,7 @@ export default function Xarid() {
           )}
           {n.imkon.xarid && n.sotib_olish.length > 0 && (
             <Bolim nom={t('Sotib olish')} soni={n.jami.sotib_olish}>
-              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} narxTarixi={() => setNarx({ nomi: z.nomi, birligi: z.birligi })} kompaniyaId={kid} band={band} bajar={bajar} />} />
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} taminotchilar={taminotchilar} narxTarixi={() => setNarx({ nomi: z.nomi, birligi: z.birligi })} kompaniyaId={kid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {n.imkon.qabul && n.kelishi.length > 0 && (
@@ -137,6 +146,7 @@ export default function Xarid() {
           )}
         </>
       )}
+      {tamOchiq && <TaminotchilarOyna kompaniyaId={kid} qatorlar={taminotchilar} yangila={tamYukla} yop={() => setTamOchiq(false)} />}
       {narx !== undefined && <NarxTarixiOyna kompaniyaId={kid} sorov={narx} yop={() => setNarx(undefined)} />}
     </div>
   );
@@ -266,7 +276,7 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
   );
 }
 
-function SotibKarta({ z, kompaniyaId, narxTarixi, band, bajar }: { z: SotibQator; kompaniyaId: number; narxTarixi: () => void; band: boolean; bajar: Bajar }) {
+function SotibKarta({ z, kompaniyaId, taminotchilar, narxTarixi, band, bajar }: { z: SotibQator; taminotchilar: Taminotchi[] | null; kompaniyaId: number; narxTarixi: () => void; band: boolean; bajar: Bajar }) {
   const [ochiq, setOchiq] = useState(false);
   const [miqdor, setMiqdor] = useState(String(z.qolgan));
   const [narx, setNarx] = useState('');
@@ -288,6 +298,9 @@ function SotibKarta({ z, kompaniyaId, narxTarixi, band, bajar }: { z: SotibQator
     void xaridTaklifOl(kompaniyaId, z.obyekt_id ?? null, z.nomi, z.birligi ?? '').then((r) => { if (faol) setTaklif(r); }).catch(() => undefined);
     return () => { faol = false; };
   }, [ochiq, kompaniyaId, z.obyekt_id, z.nomi, z.birligi]);
+  // Ro'yxatdagi nom aynan yozilsa — karta bog'lanadi; bir nomda ikki firma bo'lsa taxmin qilinmaydi.
+  const moslar = (taminotchilar ?? []).filter((x) => x.nom.toLowerCase() === kimdan.trim().toLowerCase());
+  const mosTaminotchi = moslar.length === 1 ? moslar[0] : null;
   const taklifQolla = () => {
     if (!taklif) return;
     if (taklif.kimdan && kimdan.trim() === '') setKimdan(taklif.kimdan);
@@ -296,7 +309,8 @@ function SotibKarta({ z, kompaniyaId, narxTarixi, band, bajar }: { z: SotibQator
   };
   const yubor = async () => {
     if (!tayyor || m == null) return;
-    const ok = await bajar(() => xaridOldim({ kompaniyaId, zayavkaId: z.id, miqdor: m, narx: nx, qqsFoiz: q, yetkazuvchi: kimdan.trim(), birligi: birlikKerak ? birligi.trim() : null }), 'Sotib olindi deb yozildi.');
+    const ok = await bajar(() => xaridOldim({ kompaniyaId, zayavkaId: z.id, miqdor: m, narx: nx, qqsFoiz: q, yetkazuvchi: kimdan.trim(),
+      kontragentId: mosTaminotchi?.id ?? null, birligi: birlikKerak ? birligi.trim() : null }), 'Sotib olindi deb yozildi.');
     if (ok) setOchiq(false);
   };
   const qisman = z.qolgan < z.miqdor;
@@ -327,7 +341,8 @@ function SotibKarta({ z, kompaniyaId, narxTarixi, band, bajar }: { z: SotibQator
               <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm mt-1" onClick={taklifQolla}>{t('Qo‘llash')}</button>
             </div>
           )}
-          <input className="fz-input w-full" value={kimdan} onChange={(e) => setKimdan(e.target.value)} aria-label={t('Kimdan olindi')} placeholder={t('Kimdan olindi (do‘kon yoki firma)')} />
+          {taminotchilar && taminotchilar.length > 0 && <datalist id={`tam-${z.id}`}>{taminotchilar.map((x) => <option key={x.id} value={x.nom}>{x.inn ?? ''}</option>)}</datalist>}
+          <input className="fz-input w-full" list={taminotchilar?.length ? `tam-${z.id}` : undefined} value={kimdan} onChange={(e) => setKimdan(e.target.value)} aria-label={t('Kimdan olindi')} placeholder={t('Kimdan olindi (do‘kon yoki firma)')} />
           {summa != null && <div className="text-text-dim">{t('Jami: {s} so‘m (QQS siz)', { s: pul(summa) })}</div>}
           {m != null && m > z.qolgan && <div className="text-[12px] text-danger">{t('So‘ralganidan ko‘p sotib olib bo‘lmaydi.')}</div>}
           <div className="flex justify-end gap-2">

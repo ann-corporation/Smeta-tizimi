@@ -324,6 +324,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   zayavka_sorov_v1: 'procurement.write',
   zayavka_tasdiq_v1: 'procurement.approve|procurement.write', // 20270220232000: prorab o'z obyektidagi talabnomani tasdiqlaydi (RPC: aniq biriktirilgan obyekt, o'ziniki emas)
   zayavka_xarid_oldim_v1: 'procurement.write',
+  taminotchi_qosh_v1: 'procurement.write|document.write', // 20270220235000: faqat YANGI ta'minotchi qatori; bor yozuv (rekvizit) o'zgarmaydi
   obyekt_usta_biriktir_v1: 'company.member.manage|hr.tabel.write', // 20270220233000: prorab — RPC ichida object.write + hr.tabel.write + shu obyektga biriktirilgan
   zayavka_xarid_keldi_v1: 'warehouse.receive',
   zayavka_xarid_tolandi_v1: 'accounting.write',
