@@ -409,7 +409,7 @@ export function IshVaraq({ kompaniyaId, obyektId, rows, states, holatniYangila }
     return <IshQatori s={s} k={kiritmalar[id]} xato={paket.xatolar.get(id)} saqlandi={saqlangan.has(id)} faol={faolKey === s.key} amallar={amallar} lug={lug} />;
   };
 
-  return <section className="fz-card flex min-h-0 flex-col" aria-label={t('Ish varag‘i')} data-testid="ish-varaq" data-ish-muhiti="1">
+  return <section className="fz-card flex min-h-0 flex-col" aria-label={t('Ish varag‘i')} data-testid="ish-varaq">
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
       <label className="relative flex min-w-[200px] max-w-[360px] flex-1 items-center">
         <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2 text-text-mute" />

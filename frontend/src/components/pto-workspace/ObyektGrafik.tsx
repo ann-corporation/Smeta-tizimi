@@ -101,20 +101,13 @@ export function LoyihaStack({ qatorlar }: { qatorlar: readonly StackQator[] }) {
     })
     .sort((a, b) => (b.f2 + b.faktOrtiq + b.qoldiq) - (a.f2 + a.faktOrtiq + a.qoldiq))
     .slice(0, 12), [qatorlar]);
-  /* Chizmaga kirmagan qatorlar jimgina yo'qolmasin: «3 shartnoma» bo'lsa, uchalasi ham ko'rinadi (noma'lum ≠ 0). */
-  const chetda = qatorlar.filter((q) => !(q.fin.smeta.present > 0 && q.fin.smeta.known > 0));
-  const chetdaRoyxat = chetda.length > 0 && (
-    <ul data-testid="stack-chetda" className="m-0 list-none p-0 text-[11.5px] text-text-mute">
-      {chetda.map((q) => <li key={q.kalit}>{q.nom}: {q.fin.smeta.present === 0 ? t('smeta noma’lum') : t('smeta 0 — chizmada yo‘q')}</li>)}
-    </ul>
-  );
-  if (data.length < 1 && !chetdaRoyxat) return null;
+  if (data.length < 1) return null;
   const nomF2 = f2Yorliq('f2Holat', f2Rejim), nomFakt = t('fakt (F2 siz)'), nomQoldiq = t('qoldiq');
   const tick = { fill: 'var(--text-mute)', fontSize: 11 };
   return (
     <section className="fz-panel" aria-label={t('Smeta bajarilishi — stack ustunlar')}>
       <div className="fz-panel__h"><span>{t('Smeta bajarilishi (ustamasiz)')}</span><span>{t('so‘m')}</span></div>
-      {data.length > 0 && <div style={{ width: '100%', height: Math.max(120, data.length * 34 + 36) }}>
+      <div style={{ width: '100%', height: Math.max(120, data.length * 34 + 36) }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }} barCategoryGap={8}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
@@ -128,8 +121,7 @@ export function LoyihaStack({ qatorlar }: { qatorlar: readonly StackQator[] }) {
             <Bar dataKey="qoldiq" name={nomQoldiq} stackId="a" fill="var(--surface-3)" stroke="var(--border-strong)" isAnimationActive={!kam} animationDuration={700} />
           </BarChart>
         </ResponsiveContainer>
-      </div>}
-      {chetdaRoyxat}
+      </div>
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11.5px] text-text-mute">
         <span className="inline-flex items-center gap-1.5"><i aria-hidden="true" className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--accent)' }} />{nomF2}</span>
         <span className="inline-flex items-center gap-1.5"><i aria-hidden="true" className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--info)' }} />{nomFakt}</span>

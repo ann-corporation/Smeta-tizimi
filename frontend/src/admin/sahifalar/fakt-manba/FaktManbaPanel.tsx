@@ -9,7 +9,7 @@ import { Camera, CheckCircle2, Info } from 'lucide-react';
 import { faktManbaRoyxatOl, faktManbaTasdiq, faktManbaYoz } from '../../../api/t2-fakt-manba';
 import { fotoRoyxatOl, fotoYukla } from '../../../api/t2-foto-dalil';
 import { manbaTekshir, sanalar, type FaktManbaQator, type FaktUlush } from '../../../lib/fakt-manba/mantiq';
-import { joriyHolat, panelFaolQil, panelFaolsizQil, tanlovOrnat, tinglash } from '../../../lib/fakt-manba/joriy';
+import { panelFaolQil, panelFaolsizQil, tanlovOrnat } from '../../../lib/fakt-manba/joriy';
 import { toast } from '../../../umumiy/ui/Toast';
 import { t } from '../../../i18n/til';
 import { ManbaTanlovi, type TanlovQiymati } from './ManbaTanlovi';
@@ -47,13 +47,6 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
     if (!bor || !yozaOladi) return;
     tanlovOrnat(obyektId, tanlov.manba && !manbaTekshir(tanlov.manba, tanlov.kim) ? { manba: tanlov.manba, kim: tanlov.manba === 'kelishilgan' ? tanlov.kim.trim() : null } : null);
   }, [bor, yozaOladi, obyektId, kompaniyaId, tanlov]);
-
-  /* Saqlash panelida tanlangan manba bu yerda ham ko'rinadi (bitta tanlov). */
-  useEffect(() => tinglash(() => {
-    const h = joriyHolat(obyektId);
-    if (h.holat !== 'bor') return;
-    setTanlov((x) => (x.manba === h.tanlov.manba && (x.kim.trim() || null) === h.tanlov.kim ? x : { manba: h.tanlov.manba, kim: h.tanlov.kim ?? '' }));
-  }), [obyektId]);
 
   const [ochiq, setOchiq] = useState(false);
   const [qatorlar, setQatorlar] = useState<FaktManbaQator[] | null>(null);

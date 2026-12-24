@@ -94,7 +94,6 @@ export function M29Solishtiruv({ kompaniyaId, obyektId, kirish, natija, obyektNo
         ? (
           <div role="alert" className="fz-note fz-note--warn space-y-1" data-testid="kam-signal">
             <p className="flex items-center gap-1.5 font-medium"><AlertTriangle size={14} />{t('Bu F-2 uchun {n} ta material yetmaydi', { n: kam.length })}</p>
-            <p className="text-text-mute" data-testid="kam-asos">{t('Asos: tanlangan F-2 ({raqam}, {oy}, {holat}) va obyektdagi qoldiq. Yuqoridagi material soni boshqa asosda: oyning tasdiqlangan F-2 lari.', { raqam: akt.raqam ?? '№' + akt.aktId, oy: akt.oy, holat: akt.holat === 'tasdiqlangan' ? t('tasdiqlangan') : t('qoralama') })}</p>
             <ul className="space-y-0.5">
               {kam.map((q) => (
                 <li key={q.nomi}>

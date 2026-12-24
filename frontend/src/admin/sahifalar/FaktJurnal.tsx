@@ -71,7 +71,6 @@ import { useKatakFokus, useVirtualSatrlar } from '../../lib/ish-varaq/virtual-sa
 import { chiqarilganlarOl } from '../../lib/ish-varaq/model';
 import { useFaktSaqlash } from '../../lib/ish-varaq/fakt-saqlash';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
-import { SaqlashManbasi } from './fakt-manba/SaqlashManbasi';
 import { faktPaketiQur } from '../../lib/ish-varaq/paket';
 import { FORMULA_ERROR_UZ, formulaMi } from '../../lib/formula/number-formula';
 import { kataAmali } from '../../lib/ish-varaq/kata-klavish';
@@ -472,13 +471,10 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     // eslint-disable-next-line react-hooks/exhaustive-deps -- samaraliFakt kiritmalar/barchaById ga bog'liq
   }, [moslikTuz, kiritmalar, matIshi, barchaById]);
 
-  /** Shu saqlash bilan ketadigan ixtiyoriy izoh va oxirgi muvaffaqiyatli saqlash (ko'rinib turadigan tasdiq). */
-  const [saqlashIzoh, setSaqlashIzoh] = useState('');
-  const [oxirgiSaqlash, setOxirgiSaqlash] = useState<{ vaqt: string; soni: number } | null>(null);
   const { band, saqla, saqlaKlav, ishda: ishdaRef } = useFaktSaqlash({
     obyektId, sana, kiritmalar, paket, faktlar, smetalar, ozgarishSoni, holatniYangila, tozala, qoralamaYozDarhol, qoralamaTozala, fokusgaOt: (id) => fokusgaOt(id),
-    qatorOl: (id) => barchaById.get(id), izoh: `Fakt jurnali: ${paket.qatorlar.length} qator${saqlashIzoh.trim() ? `; ${saqlashIzoh.trim()}` : ''}`,
-    onSaqlandi: (ids) => { setSaqlashIzoh(''); const h = new Date(); setOxirgiSaqlash({ vaqt: `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`, soni: ids.size }); setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
+    qatorOl: (id) => barchaById.get(id), izoh: `Fakt jurnali: ${paket.qatorlar.length} qator`,
+    onSaqlandi: (ids) => { setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
   });
   // Saqlanmagan kiritma bor — yangi versiya chiqsa sahifa avtomatik yangilanmaydi (banner qoralama saqlanganini aytadi).
   useSaqlanmaganHimoya('fakt-jurnal', ozgarishSoni);
@@ -552,7 +548,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     // Formula natijasi saqlashdan OLDIN ko'rinadi: «=SMETA-FAKT» → «= 40 · → …».
     const formulaSon = formulaMi(k.qiymat) ? kiritmaSoni(k.qiymat, q.smeta, formulaKontekst.get(q.id)) : null;
     const formulaNatija = typeof formulaSon === 'number' && Number.isFinite(formulaSon) ? `= ${fmt(formulaSon)} · ` : '';
-    const izoh = yangiFakt != null && <div className={`mt-0.5 max-w-[220px] text-right text-[10.5px] ${oshdi ? 'font-semibold text-warn' : 'text-text-mute'}`} data-testid={oshdi ? 'qoldiqdan-oshdi' : undefined}>{formulaNatija}→ {fmt(yangiFakt)}{q.smeta ? ` / ${fmt(q.smeta)}` : ''}{oshdi ? ` · ${t('qoldiqdan oshdi')} +${fmt(ortiqcha)}` : ''}</div>;
+    const izoh = yangiFakt != null && <div className={`absolute right-0 top-full z-10 mt-0.5 whitespace-nowrap text-[10.5px] ${oshdi ? 'font-semibold text-warn' : 'text-text-mute'}`} data-testid={oshdi ? 'qoldiqdan-oshdi' : undefined}>{formulaNatija}→ {fmt(yangiFakt)}{q.smeta ? ` / ${fmt(q.smeta)}` : ''}{oshdi ? ` · ${t('qoldiqdan oshdi')} +${fmt(ortiqcha)}` : ''}</div>;
     // Birlik xatosi gumoni (bloklamaydi): smeta birligi «100М3» bo'lsa 300 → 3,00 taklifi, bir tugmada tuzatiladi.
     const birlikOgoh = xato ? null : qiymatBirlikOgohi(k.qiymat, k.rejim, q.smeta, q.fakt, q.birlik);
     const asosiy = <div className="flex flex-wrap-reverse items-center justify-end gap-1">
@@ -560,11 +556,11 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
       <div className="inline-flex h-6 overflow-hidden rounded-[var(--radius-xs)] border border-border-strong text-[12px]" role="group" aria-label={t('Kiritish rejimi')}>
         {(['+', '='] as Rejim[]).map((r) => <button key={r} type="button" tabIndex={-1} aria-pressed={k.rejim === r} title={r === '+' ? t('Bugun bajarilgan hajm (qo‘shiladi)') : t('Jami fakt (shu qiymatga tenglashtiriladi)')} onClick={() => kirit(q.id, { rejim: r })} className={`w-6 font-semibold ${k.rejim === r ? 'bg-accent text-[var(--on-accent)]' : 'text-text-dim hover:bg-surface-3'}`}>{r}</button>)}
       </div>
-      <div className="flex flex-col items-end">
+      <div className="relative">
         <input ref={(el) => { if (el) inputlar.current.set(q.id, el); else inputlar.current.delete(q.id); }} onFocus={(e) => { e.currentTarget.select(); setFokusId(q.id); tahrirBosh(q.id); }} value={k.qiymat} onChange={(e) => kirit(q.id, { qiymat: e.target.value })} onKeyDown={(e) => klaviatura(e, q.id)} onPaste={(e) => joyla(e, q.id)} inputMode="decimal"
           placeholder={k.rejim === '+' ? t('bugun') : t('jami')} title={`${t('Son yoki foiz (masalan 50% — smeta hajmining yarmi). Enter — pastga, Excel ustunini joylash mumkin.')} ${t('Formula: =SMETA-FAKT, =QOLDIQ, =SMETA*0.5 (nomlar: SMETA, FAKT, QOLDIQ, F2_MUMKIN)')}`} aria-label={`${k.rejim === '+' ? 'Bugun bajarildi' : 'Jami fakt'}: ${q.nom}`}
           className={`h-7 w-[80px] rounded-[var(--radius-sm)] border bg-bg px-2 text-right font-mono text-[13px] tabular-nums outline-none focus:border-accent ${xato || oshdi ? 'border-warn' : k.qiymat ? 'border-accent' : 'border-border-strong'}`} />
-        {xato ? <div className="mt-0.5 max-w-[220px] text-right text-[10.5px] font-semibold text-warn">{t(xato === 'FORMULA_XATO' ? FORMULA_ERROR_UZ[formulaXatosi(k.qiymat, q.smeta, formulaKontekst.get(q.id)) ?? 'SYNTAX'] : JURNAL_XATO_MATN[xato])}</div> : izoh}
+        {xato ? <div className="absolute right-0 top-full z-10 mt-0.5 whitespace-nowrap text-[10.5px] font-semibold text-warn">{t(xato === 'FORMULA_XATO' ? FORMULA_ERROR_UZ[formulaXatosi(k.qiymat, q.smeta, formulaKontekst.get(q.id)) ?? 'SYNTAX'] : JURNAL_XATO_MATN[xato])}</div> : izoh}
       </div>
     </div>;
     // Doim bir xil o'ram: ogohlantirish paydo bo'lganda input qayta yaratilmaydi (fokus yo'qolmaydi).
@@ -1272,17 +1268,12 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
         </div>}
 
       {menyu}
-      <SaqlashPaneli kalit="fakt-jurnal" className="md:pr-44" soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
+      <SaqlashPaneli kalit="fakt-jurnal" soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
         qoshimcha={<>
           {paket.xatolar.size > 0 && <span className="fz-chip fz-chip--warn">{t('{n} tasida xato — tuzating', { n: String(paket.xatolar.size) })}</span>}
           <span className="text-[12px] text-text-mute">{t('sana: {s}', { s: sana })}</span>
-          <input aria-label={t('Izoh (shu saqlash uchun, ixtiyoriy)')} placeholder={t('Izoh (shu saqlash uchun, ixtiyoriy)')} maxLength={300} value={saqlashIzoh} onChange={(e) => setSaqlashIzoh(e.target.value)}
-            className="h-9 min-w-[180px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-bg px-2 text-[13px] text-text" />
-          <SaqlashManbasi obyektId={obyektId} />
         </>}
         tugmalar={tarix.length > 0 ? <button type="button" onClick={() => orqaga()} className="fz-btn fz-btn--ghost" title={t('Oxirgi ommaviy amalni qaytarish')}>{t('Orqaga')} <kbd className="fz-kbd">Ctrl+Z</kbd></button> : undefined} />
-
-      {oxirgiSaqlash && ozgarishSoni === 0 && <p role="status" data-testid="oxirgi-saqlash" className="m-0 text-[12px] font-semibold text-ok">{t('Saqlandi {v}, qatorlar: {n}.', { v: oxirgiSaqlash.vaqt, n: oxirgiSaqlash.soni })}</p>}
 
       <FaktAiYordamchi kompaniyaId={kompaniyaId} obyektId={obyektId}
         malumot={{ bolimlar, bolimIshlari, holatMap, summalar, bajHajm, materialTakliflari: (id) => takliflarSoni([id]), kiritmaSoni: ozgarishSoni }}

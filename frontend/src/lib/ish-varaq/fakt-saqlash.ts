@@ -13,7 +13,6 @@ import type { Kiritma } from '../fakt-jurnal';
 import { qiymatBirlikOgohi } from '../fakt-birlik-ogoh';
 import { chunkXatosimi, yangiVersiyaChiqdimi, yangiVersiyaniTekshir, yangiVersiyaQoralamaMatni } from '../../_shared/versiya';
 import { faktPaketniYoz } from './faktni-saqla';
-import { joriyHolat } from '../fakt-manba/joriy';
 import type { FaktPaketi } from './paket';
 
 /** O'qish (60 s) + yozish (90 s, +qayta urinish) + zaxira: shundan keyin saqlash «qotdi» deb to'xtatiladi (qayta urinish mumkin). */
@@ -59,13 +58,6 @@ export function useFaktSaqlash(o: {
   };
   const saqlaIchki = async (): SaqlashNatija => {
     if (!paket.ok || band) return false;
-    // Manba tanlanmagan: server baribir rad etadi — talab darhol aytiladi va tanlov fokusga olinadi.
-    if (joriyHolat(obyektId).holat === 'kerak') {
-      toast(t('Saqlanmadi: avval fakt manbasini tanlang.'), 'warn');
-      const el = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-manba-saqlash] [role=radio]') ?? document.querySelector<HTMLElement>('[data-testid=fakt-manba-tanlov] [role=radio]');
-      el?.scrollIntoView?.({ block: 'center' }); el?.focus();
-      return false;
-    }
     // Birlik xatosi gumoni («100М3» ga 300): faqat ogohlantirish — foydalanuvchi baribir saqlashi mumkin.
     const ogohSoni = paket.qatorlar.filter((x) => { const q = qatorOl(x.qator_id); const k = kiritmalar[x.qator_id]; return !!q && !!k && qiymatBirlikOgohi(k.qiymat, k.rejim, q.smeta, q.fakt, q.birlik) != null; }).length;
     if (ogohSoni > 0 && !await tasdiqSora({ matn: t('{n} qatorda fakt smetadan ancha oshgan — baribir saqlansinmi?', { n: ogohSoni }), xavfli: true })) return false;

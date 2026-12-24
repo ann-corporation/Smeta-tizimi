@@ -15,7 +15,7 @@ import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/Konteks
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronDown, ChevronRight, Download, Eye, Save, Search, Sparkles, Upload, Zap } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, Download, Eye, Save, Search, Sparkles, Zap } from 'lucide-react';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
@@ -513,9 +513,6 @@ export function F2TayyorlashNative() {
     return () => { bekor = true; if (!tugadi && davomTekshirildi.current === kalit) davomTekshirildi.current = null; };
   }, [validId, aktId, params, obyektAktlariYuklandi, obyektAktlari, obyektId, oy, setParams, davomKalit]);
   const davomOchildi = aktId != null && params.get('davom') === '1';
-  /* Mavjud qoralama ochilganda o'zgarish ko'rinsin: xabar ko'rinadigan joyga suriladi va fokus oladi. */
-  const davomRef = useRef<HTMLElement>(null);
-  useEffect(() => { if (davomOchildi) { davomRef.current?.scrollIntoView?.({ block: 'center' }); davomRef.current?.focus({ preventScroll: true }); } }, [davomOchildi]);
   /** Storno qoralamasi qaysi eski F2 larni storno qilishi (audit m8: hammasi, faqat birinchisi emas): `raw_snapshot.stornoOf`. */
   const stornoManbaAktlar = useMemo(() => {
     const ids: number[] = [];
@@ -1266,10 +1263,9 @@ export function F2TayyorlashNative() {
     tanlangan: { tur: 'smeta_qator', idlar: Object.keys(k.hajm).map(Number) },
     filtr: { manba, faqat_kiritilgan: faqatKiritilgan, faqat_mumkin: faqatMumkin, bolim: bolimId ?? null },
     belgilar: { narxsiz_qator: narxsizlar.length > 0, aosrsiz_ish: (aosrQamrov?.aktsiz ?? 0) > 0 } }));
-  return <Sahifa sarlavha="F2 tayyorlash" tavsif="Ishni tanlang — resurslar, narx va summa avtomatik; har narx manbasi ko‘rinadi"
-    amallar={<Link to={`/admin/f2${validId ? obyektSorov(obyektId) : ''}`} data-testid="f2-import-kirish" className="fz-btn"><Upload aria-hidden="true" />{t('F2 import')}</Link>}>
+  return <Sahifa sarlavha="F2 tayyorlash" tavsif="Ishni tanlang — resurslar, narx va summa avtomatik; har narx manbasi ko‘rinadi">
     {korinish.oyna}
-    <div ref={moneyScope} data-ish-muhiti="1" className="flex min-h-full flex-col gap-3">
+    <div ref={moneyScope} className="flex min-h-full flex-col gap-3">
       {menyu}
       {validId && <ZanjirChizigi joriy="f2" obyektId={obyektId} aosr={aosrQamrov} />}
       {yonPanellar && joriy?.id != null && <EslatmaBayroq kompaniyaId={joriy.id} obyektId={obyektId} aktId={aktId} />}
@@ -1331,9 +1327,8 @@ export function F2TayyorlashNative() {
         {tahrirHolati}
         <Link className="ml-auto text-accent underline" to={`/admin/f2-tayyorlash?obyekt=${obyektId}&yangi=1`}>{t('Yangi F2 tayyorlash')}</Link>
       </section>}
-      {validId && davomOchildi && <section role="status" ref={davomRef} tabIndex={-1} data-testid="davom-qoralama" className="fz-note fz-note--info flex-wrap" style={{ alignItems: 'center' }}>
+      {validId && davomOchildi && <section role="status" data-testid="davom-qoralama" className="fz-note fz-note--info flex-wrap" style={{ alignItems: 'center' }}>
         <span className="flex-1">{t('Bu oy uchun F2 qoralama bor — u ochildi, yangi akt yaratilmadi. Qatorlarni shu yerda davom ettiring.')}</span>
-        <button type="button" data-testid="davom-korish" className="fz-btn fz-btn--sm fz-btn--primary" disabled={!(tayyor || eskiBloklar.length > 0) || saving} onClick={() => void excelYuklash(true)}><Eye aria-hidden="true" />{t('Hujjat ko‘rinishi (chop etish)')}</button>
         <Link data-testid="yangi-alohida-f2" className="fz-btn fz-btn--sm" to={`/admin/f2-tayyorlash?obyekt=${obyektId}&yangi=1`}>{t('Yangi alohida F2 boshlash')}</Link>
       </section>}
       {validId && pereraschetSarlavha && <section role="status" data-testid="pereraschet-sarlavha" className="fz-note fz-note--info"><b>{pereraschetSarlavha}</b></section>}
@@ -1429,7 +1424,7 @@ export function F2TayyorlashNative() {
               <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
               {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}
               <button type="button" onClick={() => void excelYuklash(false)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}</button>
-              <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm"><Eye aria-hidden="true" />{t('Ko‘rish')}</button>
+              <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon"><Eye aria-hidden="true" /></button>
             </div>
             {toSiqlar.length > 0 && <button type="button" data-testid="saqlash-sabab" onClick={tekshiruvgaOtish} className="max-w-[22rem] text-left text-[11.5px] text-danger underline-offset-2 hover:underline" title={toSiqlar.map((x) => x.matn).join('\n')}>
               {toSiqlar[0].matn}{toSiqlar.length > 1 ? ` (+${toSiqlar.length - 1})` : ''}</button>}
