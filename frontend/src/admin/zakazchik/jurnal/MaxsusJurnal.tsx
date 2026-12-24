@@ -18,6 +18,15 @@ import type { FaktYozuv, LabYozuv, MaterialYozuv } from '../../../lib/ish-jurnal
 import { inp, tugma, tugmaAsosiy } from '../tomon-yordam';
 
 type Shakl = { id?: number; versiya?: number; sana: string; qiymat: Record<string, string>; boglam: Boglam };
+/** Har jurnal uchun bir qatorlik «nima qilish kerak». */
+const YORDAM: Record<JurnalTuri, () => string> = {
+  beton: () => t('Har betonlashdan keyin yozing: konstruksiya, klass, hajm, yetkazib beruvchi va namuna raqami.'),
+  beton_parvarish: () => t('Avval beton jurnaliga yozing, keyin har o‘lchovda harorat va bajarilgan tadbirni kiriting.'),
+  payvand: () => t('Har chok bo‘yicha yozing: element, elektrod, payvandchi va guvohnoma raqami, ko‘rik natijasi.'),
+  montaj: () => t('Har o‘rnatilgan konstruksiyani yozing: marka, soni, pasport raqami, o‘rni va qabul natijasi.'),
+  qoziq: () => t('Har qoziq uchun alohida yozing: raqami, markasi, chuqurligi va otkaz.'),
+  antikor: () => t('Har qoplama ishidan keyin yozing: sirt tayyorlash, material, qatlamlar soni va qalinlik.'),
+};
 const sanaUz = (iso: string) => iso.split('-').reverse().join('.');
 const matnlar = (q: Record<string, string | number>) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)]));
 
@@ -69,6 +78,7 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
 
   return (
     <section className="mt-3 space-y-3" aria-label={t(tarif.uz)} data-testid={`jurnal-${tur}`}>
+      <p className="text-xs text-text-dim" data-testid="jurnal-yordam">{YORDAM[tur]()}</p>
       {serverXato && <p className="rounded border border-border bg-surface-2 p-2 text-sm" role="status">{serverXato}</p>}
       {yozadi && takliflar.length > 0 && !shakl && (
         <div className="rounded border border-dashed border-accent p-2" data-testid="jurnal-takliflar">
