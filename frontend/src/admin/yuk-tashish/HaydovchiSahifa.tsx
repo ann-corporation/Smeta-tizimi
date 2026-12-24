@@ -226,7 +226,7 @@ function ReysXarita({ bron }: { bron: MenikiBron }) {
     return () => { tirik = false; };
   }, [k]); // eslint-disable-line react-hooks/exhaustive-deps -- k ikkala nuqtani ifodalaydi
   const iz = yol?.k === k ? yol.iz : undefined;
-  return <TileMap markaz={q.markaz} zoom={q.zoom} belgilar={belgilar} taxminiy={!iz} iz={iz ?? belgilar.map((b) => [b.lat, b.lng])} yorliq={t('Yo‘nalish xaritasi')} balandlik={300} />;
+  return <TileMap markaz={q.markaz} zoom={q.zoom} belgilar={belgilar} sigdir={14} jonli={String(bron.id)} taxminiy={!iz} iz={iz ?? belgilar.map((b) => [b.lat, b.lng])} yorliq={t('Yo‘nalish xaritasi')} balandlik={300} />;
 }
 
 function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }) {

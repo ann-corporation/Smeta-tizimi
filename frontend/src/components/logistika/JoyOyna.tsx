@@ -121,8 +121,8 @@ export default function JoyOyna({ kompaniyaId, sarlavha, onTanla, onYop, belgila
             <button type="button" className={KATTA} disabled={band} onClick={() => void joriyJoy()}><LocateFixed />{t('Hozir turgan joyim')}</button>
             {!b.xarita && <button type="button" className={KATTA} onClick={() => setB({ ...b, xarita: true })}><XaritaIkon />{t('Xaritadan ko‘rsatish')}</button>}
           </div>
-          {b.xarita && <TileMap markaz={b.p ?? surilgan ?? UZ_MARKAZ} zoom={b.p || surilgan ? 15 : UZ_ZOOM} yorliq={t('Joyni belgilash xaritasi')} balandlik={260} onTanla={(p) => setB({ ...b, p, manba: 'xarita' })} belgiMarkazlamaydi
-            belgilar={b.p ? [{ id: 'p', lat: b.p.lat, lng: b.p.lng, yorliq: b.nom || t('Joy'), rang: 'b' }] : []} />}
+          {b.xarita && <TileMap markaz={b.p ?? surilgan ?? UZ_MARKAZ} zoom={b.p || surilgan ? 15 : UZ_ZOOM} yorliq={t('Joyni belgilash xaritasi')} balandlik={260} onTanla={(p) => setB({ ...b, p, manba: 'xarita' })}
+            belgilar={b.p ? [{ id: 'p', lat: b.p.lat, lng: b.p.lng, yorliq: b.nom || t('Joy'), rang: 'joy', suriladi: true }] : []} />}
           <p className={`m-0 text-[13px] ${!b.p && surilgan ? 'font-semibold text-accent' : 'text-text-mute'}`} aria-live="polite">{b.p ? `✓ ${t('Joy belgilandi.')}` : surilgan ? t('Aniq nuqtani tasdiqlash uchun xaritada bosing.') : b.xarita ? t('Xaritani yaqinlashtiring va kerakli joyni bosing.') : t('Joy hali belgilanmagan.')}</p>
           <label className="block text-[13px]">{t('Joy nomi')}
             <input type="text" maxLength={200} className="dz-maydon mt-1" value={b.nom} placeholder={t('Masalan: 3-darvoza yoki Qum karyeri')} onChange={(e) => setB({ ...b, nom: e.target.value })} /></label>

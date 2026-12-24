@@ -1,38 +1,11 @@
-import 'leaflet/dist/leaflet.css';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
-import L from 'leaflet';
-import icon from 'leaflet/dist/images/marker-icon.png';
-import shadow from 'leaflet/dist/images/marker-shadow.png';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import TileMap from '../yuk/TileMap';
 import ManzilTakliflari from '../logistika/ManzilTakliflari';
 import { useGoogleXarita } from '../../lib/xarita/google';
-import { XARITA } from '../../lib/logistika/xarita';
 import { koordinataMatni, koordinataniOqi, manzilQidir, TOSHKENT, type LatLng, type ManzilNatija } from '../../lib/geo';
 
-const marker = L.icon({ iconUrl: icon, shadowUrl: shadow, iconSize: [25, 41], iconAnchor: [12, 41] });
-
 type Props = { position: LatLng | null; onChange: (p: LatLng) => void };
-
-/** Bosilgan joyga pin qo'yadi; pin sudralsa ham koordinata yangilanadi. */
-function Picker({ position, onChange }: Props) {
-  useMapEvents({ click: (e) => onChange([e.latlng.lat, e.latlng.lng]) });
-  const handlers = useMemo(() => ({
-    dragend(e: L.LeafletEvent) {
-      const ll = (e.target as L.Marker).getLatLng();
-      onChange([ll.lat, ll.lng]);
-    },
-  }), [onChange]);
-  return position ? <Marker position={position} icon={marker} draggable eventHandlers={handlers} /> : null;
-}
-
-/** Tashqaridan (qidiruv/koordinata kiritish) o'zgargan pozitsiyaga xaritani suradi. */
-function Suruvchi({ target }: { target: { p: LatLng; zoom: number } | null }) {
-  const map = useMap();
-  useEffect(() => { if (target) map.setView(target.p, Math.max(map.getZoom(), target.zoom)); }, [target, map]);
-  return null;
-}
 
 export default function ObjectLocationMap({ position, onChange }: Props) {
   const [koordMatn, setKoordMatn] = useState(position ? koordinataMatni(position) : '');
@@ -41,7 +14,10 @@ export default function ObjectLocationMap({ position, onChange }: Props) {
   const [natijalar, setNatijalar] = useState<ManzilNatija[] | null>(null);
   const [qidirilmoqda, setQidirilmoqda] = useState(false);
   const [qidiruvXato, setQidiruvXato] = useState('');
-  const [target, setTarget] = useState<{ p: LatLng; zoom: number } | null>(null);
+  const [target, setTarget] = useState<{ p: LatLng; zoom: number; n: number } | null>(null);
+  const son = useRef(0);
+  /** Qidiruv, koordinata, «Mening joyim»: xarita o'sha joyga boradi (bir xil joy qayta so'ralsa ham). */
+  const bor = (p: LatLng, zoom: number) => setTarget({ p, zoom, n: ++son.current });
   const abort = useRef<AbortController | null>(null);
   const google = useGoogleXarita() === 'tayyor';
 
@@ -49,7 +25,7 @@ export default function ObjectLocationMap({ position, onChange }: Props) {
   useEffect(() => { setKoordMatn(position ? koordinataMatni(position) : ''); setKoordXato(''); }, [position]);
   useEffect(() => () => abort.current?.abort(), []);
 
-  const qoy = (p: LatLng, zoom = 16) => { onChange(p); setTarget({ p, zoom }); };
+  const qoy = (p: LatLng, zoom = 16) => { onChange(p); bor(p, zoom); };
 
   const koordQollash = () => {
     const p = koordinataniOqi(koordMatn);
@@ -98,7 +74,7 @@ export default function ObjectLocationMap({ position, onChange }: Props) {
           </button>
           <button type="button" onClick={joyim} className={btn} title={t('Hozirgi joylashuvim')}>{t('Mening joyim')}</button>
         </div>
-        {google && <ManzilTakliflari matn={so} onJoy={(p) => setTarget({ p: [p.lat, p.lng], zoom: 16 })} />}
+        {google && <ManzilTakliflari matn={so} onJoy={(p) => bor([p.lat, p.lng], 16)} />}
         {natijalar && natijalar.length > 0 && (
           <ul className="max-h-28 overflow-auto rounded-lg border border-border divide-y divide-border bg-bg">
             {natijalar.map((n, i) => (
@@ -117,19 +93,11 @@ export default function ObjectLocationMap({ position, onChange }: Props) {
           <button type="button" onClick={koordQollash} className={btn}>{t('Qo‘llash')}</button>
         </div>
         {koordXato && <p className="text-[11px] text-red-400">{koordXato}</p>}
-        <p className="text-[10px] text-text-mute">{google ? t('Joyni xaritada bosib belgilang.') : t('Xaritani bosing yoki pinni suring. Manzil qidiruvi: OpenStreetMap.')}</p>
+        <p className="text-[10px] text-text-mute">{google ? t('Xaritani bosing yoki pinni suring.') : t('Xaritani bosing yoki pinni suring. Manzil qidiruvi: OpenStreetMap.')}</p>
       </div>
-      <div className="flex-1 min-h-[240px] relative z-0">
-        {google ? (
-          <TileMap markaz={target ? { lat: target.p[0], lng: target.p[1] } : position ? { lat: position[0], lng: position[1] } : { lat: TOSHKENT[0], lng: TOSHKENT[1] }} zoom={target?.zoom ?? (position ? 15 : 7)}
-            balandlik={320} yorliq={t('Joyni belgilash xaritasi')} onTanla={(p) => onChange([p.lat, p.lng])} belgilar={position ? [{ id: 'p', lat: position[0], lng: position[1], yorliq: t('Joy'), rang: 'b' }] : []} />
-        ) : (
-        <MapContainer center={position ?? TOSHKENT} zoom={position ? 15 : 7} style={{ height: '100%', width: '100%' }}>
-          {XARITA && <TileLayer url={XARITA.shablon} attribution={XARITA.atribut} maxZoom={XARITA.maxZoom} />}
-          <Picker position={position} onChange={onChange} />
-          <Suruvchi target={target} />
-        </MapContainer>
-        )}
+      <div className="flex-1 min-h-[240px] relative z-0 [&>*]:!h-full [&>*]:!rounded-none">
+        <TileMap markaz={target ? { lat: target.p[0], lng: target.p[1] } : position ? { lat: position[0], lng: position[1] } : { lat: TOSHKENT[0], lng: TOSHKENT[1] }} zoom={target?.zoom ?? (position ? 15 : 7)} jonli={String(target?.n ?? 0)}
+          yorliq={t('Joyni belgilash xaritasi')} onTanla={(p) => onChange([p.lat, p.lng])} belgilar={position ? [{ id: 'p', lat: position[0], lng: position[1], yorliq: t('Joy'), rang: 'joy', suriladi: true }] : []} />
       </div>
     </div>
   );

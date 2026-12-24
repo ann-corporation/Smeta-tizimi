@@ -21,7 +21,7 @@ const OSM_SHABLON = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export type XaritaSozlama = { VITE_XARITA?: string; VITE_YANDEX_XARITA_KALIT?: string };
 
 const OSM: XaritaProvayder = {
-  id: 'osm', atribut: '© OpenStreetMap', atributHavola: 'https://www.openstreetmap.org/copyright', maxZoom: 18,
+  id: 'osm', atribut: '© OpenStreetMap', atributHavola: 'https://www.openstreetmap.org/copyright', maxZoom: 19,
   shablon: OSM_SHABLON, plitkaUrl: (z, x, y) => toldir(OSM_SHABLON, z, x, y),
 };
 const yandex = (kalit: string): XaritaProvayder => ({
