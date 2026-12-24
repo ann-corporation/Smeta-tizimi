@@ -3,6 +3,7 @@ import { t } from '../../i18n/til';
 import { buxJurnalOl, buxOsvOl, type BuxJurnal, type BuxOsv } from '../../api/t2-bux-hisob';
 import { tekshiruvBandlari, type TekshiruvBand } from '../../lib/buxgalteriya/tekshiruv';
 import { TekshirHolat } from './TekshirHolat';
+import { FakturalanmaganIshlar } from './YangiOqishlar';
 import { Son, XatoQator } from './umumiy';
 import type { Davr } from './yordamchi';
 
@@ -66,6 +67,7 @@ export function TekshiruvOldi({ kid, davr, versiya, onOch }: { kid: number; davr
           ))}
         </ul>
       </>}
+      <FakturalanmaganIshlar kid={kid} versiya={versiya} />
     </div>
   );
 }

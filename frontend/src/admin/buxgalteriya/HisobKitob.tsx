@@ -11,6 +11,7 @@ import { kontragentGuruhla, sverkaQatorlari, MANBA_NOM, type KontragentGuruh } f
 import { aktSverkaHujjat } from '../../lib/buxgalteriya/eksport';
 import { yigindi2 } from '../../lib/hisob-yadro';
 import { HujjatHavola } from './HujjatHavola';
+import { AktSverkaOzDaftar } from './YangiOqishlar';
 import { Izoh, Son, SonBosh, XatoQator } from './umumiy';
 import { DT_IZOH, KT_IZOH, ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
 
@@ -53,6 +54,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
     toast(r.ok ? (r.xabar || t('Akt-sverka yuklandi')) : r.xabar, r.ok ? 'ok' : 'danger');
   };
 
+  const kontragentlar = useMemo(() => kontragentGuruhla(d?.qatorlar ?? [], '').flatMap((g) => (g.kontragent_id == null ? [] : [{ id: g.kontragent_id, nom: g.nom }])), [d]);
   const ru = tilLocale().startsWith('ru');
   return (
     <div className="space-y-3">
@@ -114,6 +116,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
           </tbody>
         </table>
       </div>
+      <AktSverkaOzDaftar kid={kid} davr={davr} versiya={versiya} kontragentlar={kontragentlar} />
     </div>
   );
 }

@@ -13,6 +13,7 @@ const farq: Xulosa3 = { holat: 'farq', sabab: null };
 const nomalum = (sabab: string): Xulosa3 => ({ holat: 'nomalum', sabab });
 
 export function tenglikF3(f3: Tenglik['f3']): Xulosa3 {
+  if (f3.holat === 'tekshirib_bolmadi') return nomalum(t('Bu davrda F-3 yo‘q: solishtiradigan hujjat yo‘q.'));
   if ((f3.farq != null && f3.farq !== 0) || f3.sinxronlanmagan_soni > 0) return farq;
   if (f3.soni === 0) return nomalum(t('Bu davrda F-3 yo‘q: solishtiradigan hujjat yo‘q.'));
   if (f3.farq == null || f3.manba == null || f3.daftar == null) return nomalum(t('F-3 yoki daftar summasi noma’lum.'));
@@ -20,6 +21,7 @@ export function tenglikF3(f3: Tenglik['f3']): Xulosa3 {
 }
 
 export function tenglikF2(f2: Tenglik['f2'], f3Soni: number): Xulosa3 {
+  if (f2.holat === 'tekshirib_bolmadi') return nomalum(t('Bu davrda F-3 yo‘q: solishtiradigan hujjat yo‘q.'));
   if (f2.farq != null && f2.farq !== 0) return farq;
   if (f3Soni === 0) return nomalum(t('Bu davrda F-3 yo‘q: solishtiradigan hujjat yo‘q.'));
   if (f2.nomalum_soni > 0) return nomalum(t('{n} ta F-3 da F-2 summasi noma‘lum', { n: f2.nomalum_soni }));
@@ -52,6 +54,7 @@ export function balansXulosa(h: BuxHisobot): BalansXulosa {
 
 export function sverkaXulosa(s: BuxSverka): Xulosa3 {
   if (s.ogohlantirish.length > 0) return nomalum(t('Kontragent juftligi topilmadi (STIR bo‘yicha): tomonlardan biri ikkinchisini kontragent sifatida STIR bilan kiritmagan.'));
+  if (s.holat === 'tekshirib_bolmadi') return nomalum(t('Server sverkani tekshira olmadi.'));
   if (s.farqli_soni > 0) return farq;
   if (s.qatorlar.length === 0) return nomalum(t('Bu davrda ikkala daftarda ham hujjat yo‘q.'));
   return mos;

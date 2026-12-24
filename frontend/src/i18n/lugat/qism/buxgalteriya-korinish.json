@@ -334,5 +334,57 @@
   "Kontragentsiz hisob-kitob yozuvlari": {
     "ru": "Расчётные записи без контрагента",
     "en": "Settlement entries without a counterparty"
+  },
+  "Kassa, bank va ombor yozuvi uchun hujjat raqami yoki sababini yozing.": {
+    "ru": "Для записи по кассе, банку и складу укажите номер документа или причину.",
+    "en": "For cash, bank and stock entries enter a document number or reason."
+  },
+  "Server sverkani tekshira olmadi.": {
+    "ru": "Сервер не смог проверить сверку.",
+    "en": "The server could not check the reconciliation."
+  },
+  "Fakturalanmagan ishlar": {
+    "ru": "Работы без счёта-фактуры",
+    "en": "Unbilled work"
+  },
+  "F-3 siz tasdiqlangan F-2 topilmadi.": {
+    "ru": "Утверждённых Ф-2 без Ф-3 не найдено.",
+    "en": "No approved F-2 without F-3."
+  },
+  "{n} ta F-2": {
+    "ru": "Ф-2: {n}",
+    "en": "{n} F-2 acts"
+  },
+  "Akt sverka (o‘z daftarimizdan)": {
+    "ru": "Акт сверки (по нашему учёту)",
+    "en": "Reconciliation act (our books)"
+  },
+  "Akt sverkani o‘qib bo‘lmadi.": {
+    "ru": "Не удалось прочитать акт сверки.",
+    "en": "Could not read the reconciliation act."
+  },
+  "Bu kontragent bo‘yicha daftarda yozuv yo‘q.": {
+    "ru": "По этому контрагенту в учёте нет записей.",
+    "en": "No entries for this counterparty in the books."
+  },
+  "Bunday yozuv allaqachon bor": {
+    "ru": "Такая запись уже есть",
+    "en": "Such an entry already exists"
+  },
+  "Shu sana va summada avtomatik yozuv bor: {royxat}. Bu boshqa operatsiya bo‘lsagina yozing.": {
+    "ru": "Есть автоматическая запись на эту дату и сумму: {royxat}. Записывайте, только если это другая операция.",
+    "en": "An automatic entry exists for this date and amount: {royxat}. Post only if this is a different operation."
+  },
+  "Ish haqi hali hisoblanmagan": {
+    "ru": "Зарплата ещё не начислена",
+    "en": "Payroll not accrued yet"
+  },
+  "Hisoblangan ish haqi qoldig‘i to‘lovdan kam ({qoldiq}). Bu avans bo‘lsagina yozing.": {
+    "ru": "Остаток начисленной зарплаты меньше выплаты ({qoldiq}). Записывайте, только если это аванс.",
+    "en": "The accrued payroll balance is below the payment ({qoldiq}). Post only if this is an advance."
+  },
+  "Baribir yozish": {
+    "ru": "Всё равно записать",
+    "en": "Post anyway"
   }
 }

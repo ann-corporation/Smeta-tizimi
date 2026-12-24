@@ -38,7 +38,8 @@ export function SverkaTomon({ kid, davr, versiya }: { kid: number; davr: Davr; v
 
   const x3 = d ? sverkaXulosa(d) : null;
   /* Tekshirib bo'lmagan sverkada 0 ko'rsatilmaydi: saldo noma'lum. */
-  const korinadi = (v: number) => (x3?.holat === 'nomalum' ? null : v);
+  /* Yangi server noma'lumni o'zi null qiladi (bizning tomon ma'lum bo'lsa ko'rsatiladi); eski serverda noma'lum holatdagi 0 yashiriladi. */
+  const korinadi = (v: number) => (d?.holat || x3?.holat !== 'nomalum' ? v : null);
   const eksport = async () => {
     if (!d) return;
     const { bytes, faylNomi } = sverkaTomonHujjat({ kompaniya: (joriy as { nom?: string } | null | undefined)?.nom ?? null, s: d });

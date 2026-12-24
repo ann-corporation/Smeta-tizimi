@@ -9,6 +9,7 @@ import { shartnomaLiniyaOl, type Liniya } from '../../api/t2-shartnoma-liniya';
 import { sbKontragentlarOl } from '../../api/t2-kontragent';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { XatoQator } from './umumiy';
+import { yozTasdiqBilan } from './yozTasdiqBilan';
 import { bugun, kirit, yorliq, type Davr } from './yordamchi';
 
 const HISOB_KITOB = new Set(['4010', '4310', '6010', '6310']);
@@ -31,6 +32,8 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
   const [daftar, setDaftar] = useState<Nomli[]>([]);
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
+  /* Server DALIL_KERAK desa: hujjat raqami yoki sabab to'ldirilmaguncha yozib bo'lmaydi. */
+  const [dalil, setDalil] = useState(false);
   const op = useRef(yangiOperationId());
   const yangiOp = () => { op.current = yangiOperationId(); };
 
@@ -70,9 +73,11 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
   const toliqIzoh = () => [izoh.trim(), raqam.trim() ? `Hujjat № ${raqam.trim()}` : '', qqs.trim() ? `QQS: ${qqs.trim()}` : ''].filter(Boolean).join('; ').slice(0, 300);
   const yoz = async () => {
     setBand(true);
-    const r = await buxQolda({ kompaniyaId: kid, sana, dtKod: dt, ktKod: kt, summa: sonOl(summa) ?? 0, kontragentId: kontragent, shartnomaId: shartnoma, obyektId: obyekt, izoh: toliqIzoh() || null, operationId: op.current });
+    setXato(null);
+    const r = await yozTasdiqBilan((tasdiq) => buxQolda({ kompaniyaId: kid, sana, dtKod: dt, ktKod: kt, summa: sonOl(summa) ?? 0, kontragentId: kontragent, shartnomaId: shartnoma, obyektId: obyekt, izoh: toliqIzoh() || null, operationId: op.current, tasdiq }));
     setBand(false);
-    if (!r.ok) { setXato(buxXato(r)); return; }
+    if (!r) return;
+    if (!r.ok) { if (r.code === 'DALIL_KERAK') setDalil(true); else setXato(buxXato(r)); return; }
     toast(r.yopiq_davr_ogohlantirish ? t('Yozildi. Diqqat: bu oy yopilgan.') : t('Provodka yozildi'), r.yopiq_davr_ogohlantirish ? 'danger' : 'ok');
     onTayyor();
   };
@@ -88,6 +93,7 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
       </select>
     </div>
   );
+  const dalilYoq = dalil && toliqIzoh().length < 3;
   const kontragentKerak = kontragent == null && (HISOB_KITOB.has(dt) || HISOB_KITOB.has(kt));
 
   return (
@@ -106,9 +112,10 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
       </div>
       <p className="text-[11.5px] text-text-mute">{t('Hujjat raqami va QQS hozircha faqat izohga yoziladi: QQS reyestriga tushmaydi. QQS ni 4410 hisobga alohida provodka bilan yozing.')}</p>
       {kontragentKerak && <p role="alert" className="text-[12.5px] text-warn">{t('Kontragent tanlanmagan: bu yozuv akt sverkaga tushmaydi.')}</p>}
+      {dalil && <p role="alert" className={`text-[12.5px] ${dalilYoq ? 'text-danger' : 'text-text-mute'}`}>{t('Kassa, bank va ombor yozuvi uchun hujjat raqami yoki sababini yozing.')}</p>}
       <XatoQator xato={xato} />
       <div className="flex gap-2">
-        <button type="button" className="fz-btn" disabled={band || !dt || !kt || !sonOl(summa)} onClick={() => void yoz()}>{t('Yozish')}</button>
+        <button type="button" className="fz-btn" disabled={band || dalilYoq || !dt || !kt || !sonOl(summa)} onClick={() => void yoz()}>{t('Yozish')}</button>
         <button type="button" className="fz-btn" onClick={onYop}><X size={13} /> {t('Bekor')}</button>
       </div>
     </div>
