@@ -191,6 +191,11 @@ export function HujjatlarTab({ kid, oid, nk, ogirOch }: { kid: number; oid: numb
         <button type="button" data-testid="hujjat-yangila" className={`${tugma} inline-flex items-center gap-2`} onClick={yangila} disabled={aosr.isFetching || disk.isFetching}><RefreshCw size={14} aria-hidden="true" />{t('Yangilash')}</button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
+        <section className={karta} data-testid="hujjat-ijro-karta">
+          <h3 className={h3}>{t('Ijro reestri va topshirish')}</h3>
+          <p className="mb-3 text-[13px] text-text-dim">{t('Barcha ijro hujjatlari bitta ro‘yxatda: nima bor, nima yetishmaydi.')}</p>
+          <button type="button" data-testid="hujjat-ijro" className={tugma} onClick={() => ogirOch(`/admin/maydon?tab=topshirish&obyekt=${oid}`, t('Ijro reestri va topshirish'))}>{t('Ochish')}</button>
+        </section>
         <section className={karta} data-testid="hujjat-aosr-karta">
           <h3 className={h3}>{t('AOSR qamrovi')}</h3>
           {aosr.isPending && <p className="text-[14px] text-text-dim" role="status">{t('Yuklanmoqda…')}</p>}
