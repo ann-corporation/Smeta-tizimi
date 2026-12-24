@@ -54,6 +54,9 @@ export default function KirishSahifa() {
     return () => { tirik = false; };
   }, []);
 
+  /* Ro'yxat: Google tugmasi doim ko'rinadi, ostida Email kod va Telegram teng plitkalar. Yarim qolgan Telegram so'rovi bo'lsa — o'sha ochiladi. */
+  const [royxatUsul, setRoyxatUsul] = useState<'email' | 'telegram'>(() => { try { return sessionStorage.getItem('kirish_tg_holat') ? 'telegram' : 'email'; } catch { return 'email'; } });
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigateAsl = useNavigate();
@@ -286,11 +289,18 @@ export default function KirishSahifa() {
                 <RozilikKatakchalar onTayyor={setRozilikTayyor} />
                 <div {...(rozilikTayyor ? {} : { inert: '' } as object)} style={rozilikTayyor ? undefined : { opacity: 0.5, pointerEvents: 'none' }} aria-disabled={!rozilikTayyor} data-testid="royxat-usullari">
                 <div className="entry-auth-google"><GoogleKirish matn="signup_with" onNatija={googleNatija} onBoshlandi={googleBoshlandi} /></div>
-                <EmailKodKirish royxat onKirdi={emailNatija} />
-                {tgYoqilgan && <details className="entry-auth-foot">
-                  <summary>{t('Emailingiz yo‘qmi? Telegram orqali ro‘yxatdan o‘ting')}</summary>
-                  <TelegramKirish ismKerak onKirdi={telegramNatija} onBoshqaUsul={mavjudgaKirish} />
-                </details>}
+                {tgYoqilgan && <div className="entry-auth-tiles" role="group" aria-label={t('Ro‘yxatdan o‘tish usuli')}>
+                  {([
+                    ['telegram', t('Telegram orqali'), Send],
+                    ['email', t('Email kod'), Mail],
+                  ] as const).map(([k, nom, Ikon]) => (
+                    <button key={k} type="button" className="entry-auth-alt entry-auth-tile" aria-pressed={royxatUsul === k} aria-controls={`royxat-usul-${k}`} onClick={() => { setRoyxatUsul(k); setError(''); }}>
+                      <Ikon size={18} aria-hidden="true" /><span>{nom}</span>
+                    </button>
+                  ))}
+                </div>}
+                <div id="royxat-usul-email" hidden={tgYoqilgan && royxatUsul !== 'email'}><EmailKodKirish royxat onKirdi={emailNatija} /></div>
+                {tgYoqilgan && <div id="royxat-usul-telegram" hidden={royxatUsul !== 'telegram'}><TelegramKirish ismKerak onKirdi={telegramNatija} onBoshqaUsul={mavjudgaKirish} /></div>}
                 <p className="entry-auth-foot" data-testid="telefon-royxat">
                   {t('Telefon raqamingizga taklif kodi kelganmi?')} <Link className="underline" to="/taklif">{t('Telefon va kod bilan ro‘yxatdan o‘ting')}</Link>
                 </p>
