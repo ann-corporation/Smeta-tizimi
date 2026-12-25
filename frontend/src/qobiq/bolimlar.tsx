@@ -9,7 +9,7 @@ import { ArrowLeft, BarChart3, Bot, BriefcaseBusiness, Clock, Handshake, HardHat
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { useKorinadiganObyektlar } from './korinadiganObyektlar';
-import { YolIzi } from './YolIzi';
+import { SevimliTugma, YolBoshi, YolIzi } from './YolIzi';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
 import { bugunEkrani, rolTugmalari } from '../lib/reestr/tomonProfil';
 import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
@@ -310,17 +310,17 @@ export function AsbobYoli() {
   const taxallus = taxallusYoli(splat, joy.search);
   if (taxallus) return <Navigate to={{ pathname: `/q/a/${taxallus.rest}`, search: taxallus.search, hash: joy.hash }} replace />;
   const nomi = sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined;
-  const izi = <YolIzi uid={uid} kid={kid} sahifa={sahifa && nomi ? { kalit: sahifa.kalit, nom: nomi, yol: joy.pathname } : null} obyekt={bogliq || holatM ? korinadi.find((o) => o.id === tanlangan)?.nom : undefined} />;
+  const sevimliSahifa = sahifa && nomi ? { kalit: sahifa.kalit, nom: nomi, yol: joy.pathname } : null;
+  const izi = <YolIzi uid={uid} kid={kid} sahifa={sevimliSahifa} obyekt={bogliq || holatM ? korinadi.find((o) => o.id === tanlangan)?.nom : undefined} />;
   /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
   if (nativ) {
     return (
       <div className="flex h-full min-h-0 flex-col" data-testid="asbob-nativ">
-        <div className="border-b border-border px-3 py-1">{izi}</div>
         {eslatma}
         <div className="min-h-0 flex-1">
           <SubObyektsizKontekst.Provider value={!!eslatma}>
             <Suspense fallback={<SahifaYuklanmoqda />}>
-              <NativOyna sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} />
+              <NativOyna sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} oldin={<YolBoshi />} keyin={sevimliSahifa && <SevimliTugma uid={uid} kid={kid} sahifa={sevimliSahifa} />} />
             </Suspense>
           </SubObyektsizKontekst.Provider>
         </div>
