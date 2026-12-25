@@ -1,8 +1,4 @@
--- 20270225100000_t2_sklad_nazorat_postavshik_v1
--- Kirish nazorati jurnali (pasportlar) HTTP 400 berardi: t2_sklad_harakat da `kontragent` ustuni YO'Q, haqiqiy ustun `postavshik`
--- (supabase/baseline/inventory/columns.json) -> 42703. Faqat o'qish funksiyasi almashtiriladi; ma'lumot va pul o'zgarmaydi.
--- Qo'llanmagan: egasi ruxsatisiz ishga tushirilmaydi.
-
+-- 20270225120000_t2_sklad_nazorat_postavshik_v1 rollback: 20270212014200 dagi avvalgi ta'rif (h.kontragent bilan - 42703 qaytadi).
 begin;
 
 create or replace function public.t2_sklad_kirish_nazorat_royxat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
@@ -20,7 +16,7 @@ begin
   select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id,
     'yozuvlar', coalesce((select jsonb_agg(jsonb_build_object(
         'id', k.id, 'tartib', k.tartib, 'harakat_id', k.sklad_harakat_id, 'kirim_sana', h.sana, 'nomi', h.nomi, 'birligi', h.birligi, 'miqdor', h.obyomi,
-        'yetkazuvchi', h.postavshik, 'qator_id', k.qator_id, 'yetkazuvchi_hujjat', k.yetkazuvchi_hujjat, 'yetkazuvchi_hujjat_sana', k.yetkazuvchi_hujjat_sana,
+        'yetkazuvchi', h.kontragent, 'qator_id', k.qator_id, 'yetkazuvchi_hujjat', k.yetkazuvchi_hujjat, 'yetkazuvchi_hujjat_sana', k.yetkazuvchi_hujjat_sana,
         'sertifikat_turi', k.sertifikat_turi, 'sertifikat_raqam', k.sertifikat_raqam, 'sertifikat_sana', k.sertifikat_sana,
         'sertifikat_bergan', k.sertifikat_bergan, 'sertifikat_amal_gacha', k.sertifikat_amal_gacha,
         'document_id', k.document_id, 'fayl', d.original_filename, 'natija', k.natija, 'izoh', k.izoh, 'rad_miqdor', k.rad_miqdor,

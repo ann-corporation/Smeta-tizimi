@@ -1,4 +1,4 @@
-// 20270225100000_t2_sklad_nazorat_postavshik_v1 uchun lokal sintetik test: t2_sklad_harakat HAQIQIY ustun nomi (postavshik) bilan. Real ma'lumot yo'q.
+// 20270225120000_t2_sklad_nazorat_postavshik_v1 uchun lokal sintetik test: t2_sklad_harakat HAQIQIY ustun nomi (postavshik) bilan. Real ma'lumot yo'q.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/sklad-nazorat-postavshik-pglite.mjs
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -8,7 +8,7 @@ const runtime = process.env.PGLITE_DIR;
 const { PGlite } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/index.js')).href : '@electric-sql/pglite');
 const db = new PGlite();
 const oqi = (nom) => readFile(new URL('../migrations/' + nom, import.meta.url), 'utf8');
-const N = '20270225100000_t2_sklad_nazorat_postavshik_v1';
+const N = '20270225120000_t2_sklad_nazorat_postavshik_v1';
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create table t2_kompaniya(id bigint primary key);
