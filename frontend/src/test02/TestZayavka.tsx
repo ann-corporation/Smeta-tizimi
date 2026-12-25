@@ -83,11 +83,18 @@ export default function TestZayavka() {
   const [zayavkalar, setZayavkalar] = useState<T2Zayavka[]>([]);
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
+  /** Ro'yxat hech bo'lmasa bir marta o'qildimi (kompaniya id): o'qilmaguncha «0 ta» deyilmaydi. */
+  const [oqilganKomp, setOqilganKomp] = useState<number | null>(null);
+  const tayyor = !!joriy && oqilganKomp === joriy.id;
+  /** Forma yuborilyapti — ro'yxat o'qilishidan alohida (ochilishda tugma «Yuborilmoqda» demaydi). */
+  const [yuborilmoqda, setYuborilmoqda] = useState(false);
   const [filtr, setFiltr] = useState<ZayavkaHolat | null>(null);
   const [qidiruv, setQidiruv] = useState('');
 
   const [isModalOpen, setIsModalOpen] = useState(initYarat && soraydi);
-  const [formObyektId, setFormObyektId] = useState('');
+  /* Fakt qatoridan kelgan obyekt darhol tanlangan turadi (nomi URL'da): ro'yxat yuklanishini kutib, qayta so'ralmaydi. */
+  const [formObyektId, setFormObyektId] = useState(() => (/^\d+$/.test(initialObyekt) ? initialObyekt : ''));
+  const [smetaKutilmoqda, setSmetaKutilmoqda] = useState(false);
   /* Fakt qatoridan kelgan material/birlik/qoldiq qayta yozilmaydi (URL'dan tayyor). */
   const [formMaxsulot, setFormMaxsulot] = useState(() => params.get('material') ?? '');
   const [formMiqdor, setFormMiqdor] = useState(() => params.get('miqdor') ?? '');
@@ -136,6 +143,7 @@ export default function TestZayavka() {
       if (oRes.error) throw new Error(oRes.error);
       setZayavkalar((zRes.qatorlar || []).map((z) => { const y = yozilganHolat.current.get(z.id); return y && z.version <= y.versiya ? { ...z, status: y.holat } : z; }));
       setObyektlar(oRes.qatorlar || []);
+      setOqilganKomp(joriy.id);
     } catch (err: any) {
       if (raqam === yuklashRaqami.current) toast(err.message, 'danger');
     } finally {
@@ -148,23 +156,26 @@ export default function TestZayavka() {
 
   useEffect(() => {
     if (!initialObyekt) { setFormObyektId(''); return; }
+    if (!tayyor && /^\d+$/.test(initialObyekt)) { setFormObyektId(initialObyekt); return; }
     const obyekt = obyektlar.find((o) => String(o.id) === initialObyekt || o.nom === initialObyekt);
     setFormObyektId(obyekt ? String(obyekt.id) : '');
-  }, [initialObyekt, obyektlar]);
+  }, [initialObyekt, obyektlar, tayyor]);
 
   /* Smeta materiallari (tanlangan obyekt): birlik va qoldiq shundan olinadi. */
   const [smetaMat, setSmetaMat] = useState<SmetaMaterial[]>([]);
   useEffect(() => {
     setSmetaMat([]);
+    setSmetaKutilmoqda(false);
     const id = Number(formObyektId);
     if (!joriy || !Number.isSafeInteger(id) || id <= 0) return;
     let faol = true;
+    setSmetaKutilmoqda(true);
     /* smeta.read yo'q (ta'minotchi) - o'sha materiallar hajm o'qishidan (pulsiz). */
     const manba: Promise<{ ok: boolean; qatorlar?: SmetaMaterial[] }> = smetaOqiydi
       ? sbOqi<SmetaMaterial>({ jadval: 't2_qator', filtr: smetaMaterialFiltri(id), ustunlar: 'nom,birlik,hajm', limit: 20000 })
       : sbOqi<{ nom: string | null; birlik: string | null; smeta_hajm: number | null }>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${id}&tur=in.(mat,rs)`, ustunlar: 'nom,birlik,smeta_hajm', limit: 20000 })
         .then((r) => ({ ok: r.ok, qatorlar: (r.qatorlar ?? []).map((x) => ({ nom: x.nom, birlik: x.birlik, hajm: x.smeta_hajm })) }));
-    void manba.then((r) => { if (faol && r.ok) setSmetaMat(r.qatorlar ?? []); }).catch(() => undefined);
+    void manba.then((r) => { if (faol && r.ok) setSmetaMat(r.qatorlar ?? []); }).catch(() => undefined).finally(() => { if (faol) setSmetaKutilmoqda(false); });
     return () => { faol = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- joriy?.id: obyekt identifikatori barqaror (joriy obyekti har renderda yangi bo'lishi mumkin)
   }, [formObyektId, joriy?.id]);
@@ -191,7 +202,7 @@ export default function TestZayavka() {
       birlikRef.current?.focus();
       return;
     }
-    setYuklanmoqda(true);
+    setYuborilmoqda(true);
     try {
       const natija = !holatBoshqaradi ? await materialSora({ kompaniyaId: joriy.id, obyektId: parseInt(formObyektId), nomi: formMaxsulot.trim(), miqdor: parseFloat(formMiqdor),
         birligi: formBirlik.trim() || null, kerakSana: formSana || null, izoh: formIzoh.trim() || null }).then((r) => ({ ok: r.ok, error: r.ok ? undefined : t(r.xato) }))
@@ -212,7 +223,7 @@ export default function TestZayavka() {
     } catch (err: any) {
       toast(err.message, 'danger');
     } finally {
-      setYuklanmoqda(false);
+      setYuborilmoqda(false);
     }
   };
 
@@ -243,6 +254,8 @@ export default function TestZayavka() {
   const xulosa = useMemo(() => zayavkaXulosa(zayavkalar, bugun), [zayavkalar, bugun]);
   const quvur = useMemo(() => taqsimot(zayavkalar, (z) => z.status, ZAYAVKA_TARTIB), [zayavkalar]);
   const obyektNomi = (id: number) => obyektlar.find((o) => o.id === id)?.nom || t('Noma’lum obyekt');
+  /** O'qilmagan son 0 emas: yuklanayotganda «…», o'qib bo'lmasa «—». */
+  const son = (n: number) => (tayyor ? n : yuklanmoqda ? '…' : '—');
   const korinadi = zayavkalar.filter((z) => (!filtr || z.status === filtr)
     && (!qidiruv || `${z.itemText} ${obyektNomi(z.obyektId)} ${z.note ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())));
   /* AI sahifa konteksti (Ta'minot va sklad -> zayavka): holat filtri, qidiruv, ochiq buyurtma oynasidagi zayavka; «muddati o'tgan bor» belgisi. */
@@ -268,20 +281,20 @@ export default function TestZayavka() {
           </p>
         )}
         <OpsKpiQator yorliq={t('Zayavka ko‘rsatkichlari')}>
-          <OpsKpi nom={t('Jami zayavka')} qiymat={xulosa.jami} />
-          <OpsKpi nom={t('Ochiq (jarayonda)')} qiymat={xulosa.ochiq} rang="var(--info)" ost={t('yetkazilmagan va bekor qilinmagan')} />
-          <OpsKpi nom={t('Muddati o‘tgan')} qiymat={<span className={xulosa.muddatiOtgan ? 'text-danger' : ''}>{xulosa.muddatiOtgan}</span>} rang="var(--danger)" ost={t('kerakli sana o‘tgan, hali ochiq')} />
-          <OpsKpi nom={t('Yetkazilgan / yopilgan')} qiymat={xulosa.yetkazilgan} rang="var(--ok)" />
+          <OpsKpi nom={t('Jami zayavka')} qiymat={son(xulosa.jami)} />
+          <OpsKpi nom={t('Ochiq (jarayonda)')} qiymat={son(xulosa.ochiq)} rang="var(--info)" ost={t('yetkazilmagan va bekor qilinmagan')} />
+          <OpsKpi nom={t('Muddati o‘tgan')} qiymat={<span className={xulosa.muddatiOtgan ? 'text-danger' : ''}>{son(xulosa.muddatiOtgan)}</span>} rang="var(--danger)" ost={t('kerakli sana o‘tgan, hali ochiq')} />
+          <OpsKpi nom={t('Yetkazilgan / yopilgan')} qiymat={son(xulosa.yetkazilgan)} rang="var(--ok)" />
         </OpsKpiQator>
 
-        <OpsTaqsimot sarlavha={t('Zayavkalar yo‘li — holatlar bo‘yicha')} tanlangan={filtr}
+        {tayyor && <OpsTaqsimot sarlavha={t('Zayavkalar yo‘li — holatlar bo‘yicha')} tanlangan={filtr}
           onTanla={(k) => setFiltr((f) => (f === k ? null : k as ZayavkaHolat))}
           ong={filtr ? <button type="button" className="fz-chip fz-chip--accent" onClick={() => setFiltr(null)}>{t('filtrni olib tashlash')}</button> : t('bosing — filtr')}
-          segmentlar={quvur.map((q) => ({ kalit: q.kalit, nom: holatNom(q.kalit), soni: q.soni, rang: HOLAT[q.kalit]?.rang ?? 'var(--border-strong)' }))} />
+          segmentlar={quvur.map((q) => ({ kalit: q.kalit, nom: holatNom(q.kalit), soni: q.soni, rang: HOLAT[q.kalit]?.rang ?? 'var(--border-strong)' }))} />}
 
         <div className="flex items-center gap-2">
           <OpsQidiruv qiymat={qidiruv} onChange={setQidiruv} placeholder={t('Material, obyekt yoki izoh bo‘yicha…')} />
-          <span className="text-[12px] text-text-mute">{t('{n} ta ko‘rsatilmoqda', { n: korinadi.length })}</span>
+          <span className="text-[12px] text-text-mute">{tayyor ? t('{n} ta ko‘rsatilmoqda', { n: korinadi.length }) : yuklanmoqda ? t('Yuklanmoqda…') : ''}</span>
         </div>
 
         <div className="fz-table-wrap">
@@ -300,7 +313,9 @@ export default function TestZayavka() {
               </tr>
             </thead>
             <tbody>
-              {korinadi.length === 0 ? (
+              {!tayyor && korinadi.length === 0 ? (
+                <OpsBoshQator ustun={9} matn={yuklanmoqda ? t('Zayavkalar yuklanmoqda…') : t('Zayavkalar ro‘yxati yuklanmadi.')} izoh={yuklanmoqda ? undefined : t('«Yangilash» tugmasini bosing.')} />
+              ) : korinadi.length === 0 ? (
                 <OpsBoshQator ustun={9} matn={zayavkalar.length ? t('Filtrga mos zayavka yo‘q.') : t('Hozircha zayavkalar yo‘q.')}
                   izoh={zayavkalar.length ? undefined : !soraydi ? t('Material so‘rovini prorab yoki ta’minotchi beradi. Kelgan materialni «Sklad» bo‘limida qabul qilasiz.') : t('«Yangi zayavka» tugmasi bilan obyekt uchun material so‘rang.')} />
               ) : <GuruhliTbody joy="zayavka" kutish ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
@@ -391,11 +406,11 @@ export default function TestZayavka() {
           onYop={() => setBuyurtmaZ(null)} onBerildi={() => void buyurtmaBerildi(buyurtmaZ)} />
       )}
 
-      <OpsOyna ochiq={isModalOpen} onYop={() => setIsModalOpen(false)} band={yuklanmoqda} ikon={<ClipboardList />} sarlavha={t('Yangi zayavka')}
+      <OpsOyna ochiq={isModalOpen} onYop={() => setIsModalOpen(false)} band={yuborilmoqda} ikon={<ClipboardList />} sarlavha={t('Yangi zayavka')}
         amallar={<>
           <button type="button" onClick={() => setIsModalOpen(false)} className="fz-btn fz-btn--ghost">{t('Bekor qilish')}</button>
-          <button type="button" onClick={() => void handleYuborish()} disabled={yuklanmoqda} className="fz-btn fz-btn--primary">
-            {yuklanmoqda ? t('Yuborilmoqda…') : <><Send /> {t('Yuborish')}</>}
+          <button type="button" onClick={() => void handleYuborish()} disabled={yuborilmoqda} className="fz-btn fz-btn--primary">
+            {yuborilmoqda ? t('Yuborilmoqda…') : <><Send /> {t('Yuborish')}</>}
           </button>
         </>}>
         {params.get('material') && formMaxsulot === params.get('material') && <p className="m-0 text-[12px] text-text-mute" data-testid="zayavka-faktdan">{t('Material va birlik Fakt qatoridan olindi (miqdor: qolgan hajm). Kerak bo‘lsa o‘zgartiring.')}</p>}
@@ -403,9 +418,11 @@ export default function TestZayavka() {
         <OpsMaydon nom={t('Obyekt')} majburiy>
           <select value={formObyektId} onChange={(e) => setFormObyektId(e.target.value)}>
             <option value="">{t('— tanlang —')}</option>
+            {!tayyor && formObyektId !== '' && <option value={formObyektId}>{(formObyektId === initialObyekt && params.get('obyektNom')) || t('Yuklanmoqda…')}</option>}
             <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </OpsMaydon>
+        {((!tayyor && yuklanmoqda) || smetaKutilmoqda) && <p role="status" className="m-0 text-[12px] text-text-mute" data-testid="zayavka-yuklanmoqda">{t('Obyektlar ro‘yxati va smeta ma’lumoti yuklanmoqda…')}</p>}
         <OpsMaydon nom={t('Material / xizmat nomi')} majburiy>
           <input type="text" list="zayavka-materiallar" value={formMaxsulot} onChange={(e) => maxsulotOzgardi(e.target.value)} placeholder={t('M400 beton')} />
           <datalist id="zayavka-materiallar">{materiallar.map((m) => <option key={m.nom + '|' + (m.birlik ?? '')} value={m.nom}>{m.birlik ?? ''}</option>)}</datalist>

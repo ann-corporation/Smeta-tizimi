@@ -13,6 +13,7 @@ import type { Kiritma } from '../fakt-jurnal';
 import { qiymatBirlikOgohi } from '../fakt-birlik-ogoh';
 import { chunkXatosimi, yangiVersiyaChiqdimi, yangiVersiyaniTekshir, yangiVersiyaQoralamaMatni } from '../../_shared/versiya';
 import { faktPaketniYoz } from './faktni-saqla';
+import { maydongaOt } from './maydonga-ot';
 import { chalaTanlov, joriyHolat } from '../fakt-manba/joriy';
 import type { FaktPaketi } from './paket';
 
@@ -63,7 +64,7 @@ export function useFaktSaqlash(o: {
     if (joriyHolat(obyektId).holat === 'kerak') {
       toast(chalaTanlov(obyektId)?.manba === 'kelishilgan' ? t('Saqlanmadi: «Kim bilan kelishilgan» maydonini to‘ldiring.') : t('Saqlanmadi: avval fakt manbasini tanlang.'), 'warn');
       const el = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-manba-saqlash] [data-manba-kerak]') ??document.querySelector<HTMLElement>('[data-testid=fakt-manba-tanlov] [role=radio]');
-      el?.scrollIntoView?.({ block: 'center' }); el?.focus();
+      maydongaOt(el);
       return false;
     }
     // Birlik xatosi gumoni («100М3» ga 300): faqat ogohlantirish — foydalanuvchi baribir saqlashi mumkin.
