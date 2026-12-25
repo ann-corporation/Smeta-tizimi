@@ -8,6 +8,8 @@ import { natijaMaslahati } from '../../lib/laboratoriya/sinov-maslahat';
 import { t } from '../../i18n/til';
 
 export const KUB_KALIT = 'olchangan_mpa';
+/** Alohida kub natijalari: uchta kub maydonidan avtomat to‘ladi, formada alohida chizilmaydi. */
+export const KUB_MAYDON = /^kub\d_mpa$/;
 export type Xatolar = Record<string, { matn: string; bosh?: boolean }>;
 
 export const sonOqi = (v: string | null | undefined): number | null => {
@@ -19,7 +21,7 @@ export const sonOqi = (v: string | null | undefined): number | null => {
 
 /** kalit → [past, yuqori, past qiymatning o‘zi mumkinmi, butun son]. Server 20270226100000 bilan bir xil oraliq. */
 const CHEGARA: Record<string, [number, number, boolean?, boolean?]> = {
-  olchangan_mpa: [0, 200], talab_mpa: [0, 200], yosh_kun: [0, 36500], namuna_soni: [0, 1000, false, true],
+  kub1_mpa: [0, 200], kub2_mpa: [0, 200], kub3_mpa: [0, 200], olchangan_mpa: [0, 200], talab_mpa: [0, 200], yosh_kun: [0, 36500], namuna_soni: [0, 1000, false, true],
   olchangan_k: [0, 1.5], talab_k: [0, 1.5], qalinlik_sm: [0, 10000],
   sinov_bosimi_mpa: [0, 1000], ushlab_turish_min: [0, 100000], bosim_pasayishi_mpa: [0, 1000, true], ruxsat_pasayish_mpa: [0, 1000, true],
   megger_kuchlanish_v: [0, 100000], izolyatsiya_mom: [0, 10000000, true], talab_izolyatsiya_mom: [0, 10000000], kontur_om: [0, 10000000, true],
@@ -65,6 +67,8 @@ export function samaraliQiymat(maydonlar: readonly SinovMaydon[], qiymat: Record
     const o = ortacha(kublar);
     // Xato kub bo‘lsa o‘rtacha yo‘q: xato matni kubning o‘zida, qiymat yuborilmaydi.
     out[KUB_KALIT] = o == null ? '' : String(o);
+    // Har kubning o‘zi ham saqlanadi (katalogda maydon bo‘lsa).
+    [0, 1, 2].forEach((i) => { const k = `kub${i + 1}_mpa`; if (maydonlar.some((m) => m.kalit === k)) out[k] = o == null ? '' : (kublar[i] ?? ''); });
   }
   if (!yoshQolda && maydonlar.some((m) => m.kalit === 'yosh_kun')) {
     const y = yoshKun(qiymat.quyma_sana, sana);
@@ -82,6 +86,7 @@ export function protokolTekshir(p: {
   if (p.natija === 'nomalum') return x;   // noma’lum natijada o‘lchovlar saqlanmaydi
   const q = samaraliQiymat(p.maydonlar, p.qiymat, p.kublar, p.sana, true);
   for (const m of p.maydonlar) {
+    if (KUB_MAYDON.test(m.kalit)) continue;
     if (m.kalit === KUB_KALIT) {
       const xato = p.kublar.map((v, i) => { const e = sonXatosi(KUB_KALIT, v); return e ? `${i + 1}-${t('kub')}: ${e}` : null; }).find(Boolean);
       if (xato) x[m.kalit] = { matn: xato };

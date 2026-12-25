@@ -1,106 +1,157 @@
 /**
- * Yetkazuvchi «Bugun» (ekotizim V3, tomon: yetkazuvchi): bitta sodda ekran — 4 katta tugma, har birida bitta keyingi qadam.
- *   1) Kelgan so'rovlar -> narx va muddat bering   2) Takliflarim -> g'olib bo'ldimmi
- *   3) Buyurtmalar -> qabul / boshlash / tayyor / topshirdim (+ «Transport so'rash»)   4) Transport -> Yuk birjasi
- * Yangi jadval/modul yo'q: mavjud tender (t2_birja_*), buyurtma (t2_buyurtma*) va yuk birjasi (t2_yb_*) zanjiri ulanadi.
- * To'lov: xaridor qabul qilgach qarz yetkazuvchi nomiga xaridorning qarzdorlik jadvalida paydo bo'ladi; to'lov o'sha yerda yopadi.
+ * Yetkazuvchi ish joyi (bitta ekran): So'rovlar → Takliflarim → Buyurtma → Jo'natdim → Qabul → Qarz.
+ * Yangi modul yo'q: mavjud tender, buyurtma va to'lov holati o'qishlari ulanadi. Narx takliflari faqat o'z tarixidan to'ldiriladi.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Gavel, PackageCheck, RefreshCw, Truck } from 'lucide-react';
+import { RefreshCw, Truck } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { t } from '../../i18n/til';
 import { tenderRoyxatOl, type TenderRoyxatQator } from '../../api/t2-tender';
-import { buyurtmalarOl, type BuyurtmaRoyxatQator } from '../../api/t2-buyurtma';
-import { ybYuklarim, type YukQator } from '../../api/t2-yuk-birjasi';
-import { YUK_YAKUNIY } from '../../lib/yuk-birjasi/holat';
-import { buyurtmaHisobi, sorovHisobi } from '../../lib/yetkazuvchi/bugun';
+import { buyurtmaTolovHolatiOl, buyurtmalarOl, type BuyurtmaRoyxatQator, type TolovHolatiQator } from '../../api/t2-buyurtma';
+import { sorovHisobi } from '../../lib/yetkazuvchi/bugun';
+import type { BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
+import { xaridorQarzlari, type XaridorQarzi } from '../../lib/yetkazuvchi/qarz';
 import { BuyurtmaKabinet } from '../../components/buyurtma/BuyurtmaKabinet';
+import { DataTable, DateText, Money, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 import { Bosh, sanaVaqt, turNomi } from '../tender/tender-ui';
+import { SorovTaklif } from './SorovTaklif';
 
-function Katak({ ikon, nom, son, izoh, tugma, yol, rang }: { ikon: ReactNode; nom: string; son: number | null; izoh: string; tugma: string; yol: string; rang?: 'warn' | 'ok' }) {
-  return (
-    <section className="fz-panel flex flex-col gap-2" aria-label={nom}>
-      <div className="flex items-center gap-2 text-[13px] text-text-mute">{ikon}<span>{nom}</span></div>
-      <div className={`text-[30px] font-semibold tabular-nums leading-none ${rang === 'warn' ? 'text-warn' : rang === 'ok' ? 'text-ok' : ''}`}>{son ?? '—'}</div>
-      <p className="text-[12.5px] text-text-mute">{izoh}</p>
-      <Link to={yol} className="fz-btn fz-btn--primary mt-auto w-full text-center">{tugma}</Link>
-    </section>
-  );
-}
+type Qadam = 'sorov' | 'taklif' | 'buyurtma' | 'jonatdim' | 'qabul' | 'qarz';
+const HOLATLAR: Record<'buyurtma' | 'jonatdim' | 'qabul', readonly BuyurtmaHolat[]> = {
+  buyurtma: ['yuborildi', 'qabul_qilindi', 'bajarilmoqda', 'tayyor'],
+  jonatdim: ['topshirildi'],
+  qabul: ['qabul_qilindi_yakuniy', 'qisman', 'nizo'],
+};
 
 export default function YetkazuvchiBugun() {
   const { joriy } = useKompaniya();
   const [sorov, setSorov] = useState<TenderRoyxatQator[] | null>(null);
   const [buyurtma, setBuyurtma] = useState<BuyurtmaRoyxatQator[] | null>(null);
-  const [yuklar, setYuklar] = useState<YukQator[] | null>(null);
+  const [tolov, setTolov] = useState<{ qatorlar: TolovHolatiQator[] } | { sabab: string } | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [yuk, setYuk] = useState(false);
   const [kalit, setKalit] = useState(0);
+  const [qadam, setQadam] = useState<Qadam>('sorov');
+  const [ochiq, setOchiq] = useState<number | null>(null);
 
   const yukla = useCallback(async () => {
     if (!joriy) return;
     setYuk(true);
-    /* Bitta to'lqin (parallel): har bir manba mustaqil — biri yiqilsa qolganlari ko'rinaveradi, sababi yozib qo'yiladi. */
-    const [menga, ochiq, buy, yb] = await Promise.all([
+    /* Har manba mustaqil: biri yiqilsa qolganlari ko'rinaveradi, sababi yozib qo'yiladi. */
+    const [menga, ochiqR, buy, tl] = await Promise.all([
       tenderRoyxatOl({ kompaniyaId: joriy.id, yonalish: 'menga', limit: 100 }),
       tenderRoyxatOl({ kompaniyaId: joriy.id, yonalish: 'ochiq', limit: 100 }),
       buyurtmalarOl({ kompaniyaId: joriy.id, yonalish: 'menga', limit: 100 }),
-      ybYuklarim(joriy.id, { limit: 100 }),
+      buyurtmaTolovHolatiOl(joriy.id),
     ]);
     setYuk(false);
     const xatolar: string[] = [];
-    if (menga.ok || ochiq.ok) setSorov([...(menga.ok ? menga.natija.qatorlar : []), ...(ochiq.ok ? ochiq.natija.qatorlar : [])]);
-    else { setSorov([]); xatolar.push(menga.error ?? ochiq.error ?? ''); }
-    if (buy.ok) setBuyurtma(buy.qatorlar); else { setBuyurtma([]); xatolar.push(buy.error); }
-    if (yb.ok) setYuklar(yb.natija.yuklar); else { setYuklar([]); xatolar.push(yb.error ?? ''); }
-    setXato(xatolar.filter(Boolean)[0] ?? null);
+    const rq = (r: typeof menga) => (r.ok && Array.isArray(r.natija.qatorlar) ? r.natija.qatorlar : []);
+    setSorov([...rq(menga), ...rq(ochiqR)]);
+    if (!menga.ok && !ochiqR.ok) xatolar.push(menga.error);
+    if (buy.ok && Array.isArray(buy.qatorlar)) setBuyurtma(buy.qatorlar); else { setBuyurtma([]); xatolar.push(buy.ok ? 'Server noto‘g‘ri javob qaytardi' : buy.error); }
+    if (tl.ok && Array.isArray(tl.qatorlar)) setTolov({ qatorlar: tl.qatorlar }); else setTolov({ sabab: tl.ok ? 'Server noto‘g‘ri javob qaytardi' : tl.error });
+    setXato(xatolar[0] ?? null);
   }, [joriy]);
-  useEffect(() => { void yukla(); }, [yukla, kalit]);
+  useEffect(() => { setOchiq(null); void yukla(); }, [yukla, kalit]);
 
   const s = useMemo(() => sorovHisobi(sorov ?? []), [sorov]);
-  const b = useMemo(() => buyurtmaHisobi(buyurtma ?? []), [buyurtma]);
-  const faolYuk = useMemo(() => (yuklar ?? []).filter((q) => !YUK_YAKUNIY.has(q.holat)).length, [yuklar]);
+  const takliflar = useMemo(() => [...s.kutilmoqda, ...s.yutdim, ...s.yutqazdim], [s]);
+  const tarixIdlar = useMemo(() => takliflar.map((x) => x.id).sort((a, b) => b - a), [takliflar]);
+  /* Buyurtmada faqat kompaniya id bor — nomini so'rov va to'lov o'qishlaridan olamiz. */
+  const nomlar = useMemo(() => new Map<number, string>([
+    ...(sorov ?? []).flatMap((q) => (q.egasi_nom ? [[q.egasi_kompaniya_id, q.egasi_nom] as [number, string]] : [])),
+    ...(tolov && 'qatorlar' in tolov ? tolov.qatorlar.flatMap((x) => (x.xaridor_nom ? [[x.xaridor_kompaniya_id, x.xaridor_nom] as [number, string]] : [])) : []),
+  ]), [sorov, tolov]);
+  const soni = (k: keyof typeof HOLATLAR) => (buyurtma ? buyurtma.filter((b) => HOLATLAR[k].includes(b.holat)).length : null);
+  const qarzlar = useMemo(() => (tolov && 'qatorlar' in tolov ? xaridorQarzlari(tolov.qatorlar) : null), [tolov]);
 
   if (!joriy) return <Sahifa sarlavha="Yetkazuvchi: bugun"><Bosh>{t('Kompaniya tanlang.')}</Bosh></Sahifa>;
-  const tayyor = sorov !== null && buyurtma !== null && yuklar !== null;
+
+  const qadamlar: Array<[Qadam, string, number | null]> = [
+    ['sorov', 'So‘rovlar', sorov ? s.yangi.length : null], ['taklif', 'Takliflarim', sorov ? takliflar.length : null], ['buyurtma', 'Buyurtma', soni('buyurtma')],
+    ['jonatdim', 'Jo‘natdim', soni('jonatdim')], ['qabul', 'Qabul', soni('qabul')], ['qarz', 'Qarz', qarzlar ? qarzlar.length : null],
+  ];
+  const qarzIzohi = (q: XaridorQarzi) => {
+    if (q.sabab) return <span className="text-[12px] text-text-mute">{t(q.sabab)}</span>;
+    const yopiq = q.qarz != null && q.qarz <= 0;
+    return <StatusBadge tone={yopiq ? 'done' : 'progress'}>{t(yopiq ? 'To‘langan' : 'Qarz bor')}</StatusBadge>;
+  };
+  const qarzUstun: Column<XaridorQarzi>[] = [
+    { key: 'nom', header: t('Xaridor'), primary: true, value: (q) => q.nom, truncate: true },
+    { key: 'son', header: t('Qabul qilingan buyurtma'), type: 'number', value: (q) => q.buyurtmalar },
+    { key: 'qabul', header: t('Qabul (QQS bilan)'), type: 'money', render: (q) => <Money value={q.qabul} /> },
+    { key: 'tolangan', header: t('To‘langan'), type: 'money', render: (q) => <Money value={q.tolangan} /> },
+    { key: 'qarz', header: t('Qarz'), type: 'money', render: (q) => <Money value={q.qarz} /> },
+    { key: 'sabab', header: t('Izoh'), render: qarzIzohi },
+  ];
+  const taklifUstun: Column<TenderRoyxatQator>[] = [
+    { key: 'nom', header: t('So‘rov'), primary: true, value: (q) => q.nom, truncate: true },
+    { key: 'egasi', header: t('Xaridor'), value: (q) => q.egasi_nom, truncate: true },
+    { key: 'holat', header: t('Natija'), type: 'status', render: (q) => {
+      const h = q.mening_taklifim?.holat;
+      return <StatusBadge tone={h === 'golib' ? 'done' : h === 'yutqazdi' ? 'late' : 'progress'}>{t(h === 'golib' ? 'Yutdim' : h === 'yutqazdi' ? 'Yutqazdim' : 'Kutilmoqda')}</StatusBadge>;
+    } },
+    { key: 'muddat', header: t('Muddat'), render: (q) => <DateText value={q.muddat} /> },
+    { key: 'amal', header: '', type: 'actions', render: (q) => <Link to={`/admin/tender?id=${q.id}`} className="fz-btn fz-btn--sm">{t('Ochish')}</Link> },
+  ];
 
   return (
     <Sahifa
       sarlavha="Yetkazuvchi: bugun"
-      tavsif="Sizga kelgan so‘rovlar, narx taklifingiz natijasi, buyurtmalar va transport — bitta joyda."
-      amallar={<button type="button" className="fz-btn fz-btn--ghost" onClick={() => setKalit((k) => k + 1)} disabled={yuk}><RefreshCw className={yuk ? 'animate-spin' : ''} /> {t('Yangilash')}</button>}
+      tavsif="So‘rovdan qarzgacha: taklif bering, buyurtmani bajaring, jo‘nating va pulingizni kuzating."
+      amallar={<>
+        <Link to="/admin/yuk-birjasi" className="fz-btn fz-btn--ghost"><Truck size={14} /> {t('Yuk birjasi')}</Link>
+        <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setKalit((k) => k + 1)} disabled={yuk}><RefreshCw className={yuk ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
+      </>}
     >
-      <div className="flex flex-col gap-4 overflow-auto">
+      <div className="tz-royxat flex flex-col gap-3 overflow-auto">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Katak ikon={<Gavel size={16} />} nom={t('Kelgan so‘rovlar')} son={tayyor ? s.yangi.length : null} rang={s.yangi.length ? 'warn' : undefined}
-            izoh={t('Narx va muddat berishingizni kutmoqda')} tugma={t('Narx berish')} yol={s.yangi[0] ? `/admin/tender?id=${s.yangi[0].id}` : '/admin/tender'} />
-          <Katak ikon={<ClipboardList size={16} />} nom={t('Mening takliflarim')} son={tayyor ? s.kutilmoqda.length : null}
-            izoh={tayyor ? t('Kutilmoqda. Yutgan: {y}, yutqazgan: {q}', { y: s.yutdim.length, q: s.yutqazdim.length }) : ''} tugma={t('Takliflarni ko‘rish')} yol="/admin/tender" />
-          <Katak ikon={<PackageCheck size={16} />} nom={t('Buyurtmalar: sizning qadamingiz')} son={tayyor ? b.harakatKerak.length : null} rang={b.harakatKerak.length ? 'warn' : undefined}
-            izoh={tayyor ? t('Xaridor qabulini kutayotgan: {n}', { n: b.qabulKutilmoqda.length }) : ''} tugma={t('Buyurtmalarga')} yol="#buyurtmalar" />
-          <Katak ikon={<Truck size={16} />} nom={t('Transport')} son={tayyor ? faolYuk : null}
-            izoh={t('Faol yuk e’lonlari. Tayyor buyurtmadan «Transport so‘rash» bosing.')} tugma={t('Yuk birjasi')} yol="/admin/yuk-birjasi" />
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-6" role="tablist" aria-label={t('Ish zanjiri')}>
+          {qadamlar.map(([k, nom, n]) => (
+            <button key={k} type="button" role="tab" aria-selected={qadam === k} onClick={() => setQadam(k)} className={`fz-card min-w-0 p-3 text-left ${qadam === k ? 'ring-2 ring-accent' : ''}`}>
+              <div className="truncate text-[12px] text-text-mute">{t(nom)}</div>
+              <div className="text-2xl font-semibold tabular-nums">{n ?? '—'}</div>
+            </button>
+          ))}
         </div>
 
-        {s.yangi.length > 0 && (
-          <section className="fz-panel" aria-label={t('Kelgan so‘rovlar')}>
-            <div className="fz-panel__h"><span>{t('Kelgan so‘rovlar')}</span><span>{s.yangi.length}</span></div>
-            <ul className="divide-y divide-border text-[13px]">
-              {s.yangi.slice(0, 6).map((q) => (
-                <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="min-w-0"><span className="fz-c-shifr">{q.raqam ?? `#${q.id}`}</span> <span className="font-medium">{q.nom}</span>{' '}
-                    <span className="text-text-mute">{q.egasi_nom ?? ''} · {turNomi(q.tur)} · {t('Qatorlar: {n}', { n: q.qator_soni })}{q.muddat ? ` · ${t('muddat')}: ${sanaVaqt(q.muddat)}` : ''}</span></span>
-                  <Link to={`/admin/tender?id=${q.id}`} className="fz-btn fz-btn--primary fz-btn--sm">{t('Narx berish')}</Link>
-                </li>
-              ))}
-            </ul>
+        {qadam === 'sorov' && (
+          <section className="fz-panel" aria-label={t('Menga kelgan so‘rovlar')}>
+            <div className="fz-panel__h"><span>{t('Menga kelgan so‘rovlar')}</span><span>{sorov ? s.yangi.length : ''}</span></div>
+            {!sorov && <div className="skel h-12 rounded" />}
+            {sorov && !s.yangi.length && <p className="text-[12.5px] text-text-mute">{t('Hozircha yangi so‘rov yo‘q. Ochiq so‘rovlar paydo bo‘lsa shu yerda ko‘rinadi.')}</p>}
+            {sorov && s.yangi.length > 0 && (
+              <ul className="divide-y divide-border text-[13px]">
+                {s.yangi.map((q) => (
+                  <li key={q.id} className="py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0 break-words"><span className="font-medium">{q.nom}</span>{' '}
+                        <span className="text-text-mute">{q.egasi_nom ?? ''} · {turNomi(q.tur)} · {t('Qatorlar: {n}', { n: q.qator_soni })}{q.muddat ? ` · ${t('muddat')}: ${sanaVaqt(q.muddat)}` : ''}</span></span>
+                      <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" aria-expanded={ochiq === q.id} onClick={() => setOchiq(ochiq === q.id ? null : q.id)}>{ochiq === q.id ? t('Yopish') : t('Narx berish')}</button>
+                    </div>
+                    {ochiq === q.id && <div className="mt-2"><SorovTaklif kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} egasiNom={q.egasi_nom} rfqId={q.id} tarixIdlar={tarixIdlar} yuborildi={() => { setOchiq(null); setKalit((k) => k + 1); }} /></div>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 
-        <div id="buyurtmalar"><BuyurtmaKabinet key={kalit} kompaniyaId={joriy.id} /></div>
+        {qadam === 'taklif' && <DataTable<TenderRoyxatQator> label={t('Takliflarim')} columns={taklifUstun} rows={takliflar} rowKey={(q) => q.id} loading={!sorov}
+          empty={{ title: t('Hali taklif bermagansiz.') }} />}
+
+        {(qadam === 'buyurtma' || qadam === 'jonatdim' || qadam === 'qabul') && <BuyurtmaKabinet key={`${kalit}-${qadam}`} kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} nomlar={nomlar} holatlar={HOLATLAR[qadam]} />}
+
+        {qadam === 'qarz' && (
+          <section aria-label={t('Mening qarzdorligim')} className="space-y-2">
+            {tolov && 'sabab' in tolov ? <p className="fz-note" role="alert">{t('Qarzdorlik o‘qilmadi')}: {t(tolov.sabab)}</p> : (
+              <DataTable<XaridorQarzi> label={t('Mening qarzdorligim')} columns={qarzUstun} rows={qarzlar ?? []} rowKey={(q) => q.xaridorId} loading={!tolov}
+                empty={{ title: t('Qabul qilingan buyurtma hali yo‘q — qarz xaridor qabul qilgach paydo bo‘ladi.') }} />)}
+          </section>
+        )}
       </div>
     </Sahifa>
   );

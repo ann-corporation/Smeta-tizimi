@@ -14,9 +14,10 @@ import { ProtokolForma } from './ProtokolForma';
 import { SinovSorovYubor } from './SinovSorovYubor';
 import { SorovlarRoyxati } from './SorovlarRoyxati';
 import { LabStol } from './LabStol';
+import { NamunaNavbat } from './NamunaNavbat';
 import { XatoQayta } from './holat';
 
-type Rejim = 'kelgan' | 'yuborilgan' | 'stol';
+type Rejim = 'kelgan' | 'yuborilgan' | 'stol' | 'namuna';
 
 export default function LabKabinet() {
   const { joriy } = useKompaniya();
@@ -60,10 +61,11 @@ export default function LabKabinet() {
     <Sahifa sarlavha="Laboratoriya" tavsif="Sinov so‘rovlari: pudratchi so‘raydi → laboratoriya protokolni to‘ldiradi → protokol АОСР va ish qatoriga o‘zi ilova bo‘ladi">
       <div className="space-y-3">
         <div className="flex gap-2" role="tablist" aria-label={t('Laboratoriya bo‘limlari')}>
-          <button type="button" role="tab" aria-selected={rejim !== 'stol'} className={`fz-btn fz-btn--sm ${rejim !== 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => setRejim('kelgan')}>{t('So‘rovlar')}</button>
+          <button type="button" role="tab" aria-selected={rejim !== 'stol' && rejim !== 'namuna'} className={`fz-btn fz-btn--sm ${rejim !== 'stol' && rejim !== 'namuna' ? 'fz-btn--primary' : ''}`} onClick={() => setRejim('kelgan')}>{t('So‘rovlar')}</button>
           <button type="button" role="tab" aria-selected={rejim === 'stol'} className={`fz-btn fz-btn--sm ${rejim === 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('stol'); setTanlangan(null); setQayta(null); }}>{t('Laboratoriya stoli')}</button>
+          <button type="button" role="tab" aria-selected={rejim === 'namuna'} className={`fz-btn fz-btn--sm ${rejim === 'namuna' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }}>{t('Sinov navbati')}</button>
         </div>
-        {rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} yangilash={yangilash} /> : (<>
+        {rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} yangilash={yangilash} /> : (<>
         {sanoqXato && <XatoQayta matn={sanoqXato} qayta={() => { setSanoqXato(''); tayyor(); }} />}
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('Bugun')}>
           <button type="button" onClick={() => { setRejim('kelgan'); setTanlangan(null); setQayta(null); }} className={`fz-card p-4 text-left ${rejim === 'kelgan' ? 'ring-2 ring-accent' : ''}`}>

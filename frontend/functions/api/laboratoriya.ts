@@ -6,7 +6,7 @@
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
-import { xatoJavobi } from './tomon';
+import { funksiyaYoq, xatoJavobi } from './tomon';
 
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string };
 type Yuk = Record<string, unknown>;
@@ -23,12 +23,17 @@ const OQISH: Record<string, string> = {
   stol: 't2_lab_stol_v1',
   obyektlar: 't2_lab_obyektlar_v1',
   aosr_lab: 't2_aosr_lab_v1',
+  /* Talab jadvali va namuna seriyalari (20270301100000). */
+  ish: 't2_lab_ish_v1',
 };
 const YOZISH: Record<string, string> = {
   sorov_yarat: 't2_lab_sorov_yarat_v1',
   natija: 't2_lab_sorov_natija_v1',
   protokol_yukla: 't2_lab_protokol_yukla_v1',
   protokol_qayta_yubor: 't2_lab_protokol_qayta_yubor_v1',
+  sozlama_saqla: 't2_lab_sozlama_saqla_v1',
+  namuna_yoz: 't2_lab_namuna_yoz_v1',
+  namuna_amal: 't2_lab_namuna_amal_v1',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -107,6 +112,30 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
     case 'protokol_qayta_yubor':
       if (!sonmi(so.murojaat_id)) return 'murojaat_id kerak';
       return { p_kompaniya_id, p_murojaat_id: Number(so.murojaat_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
+    case 'sozlama_saqla': {
+      const j = so.klass_talab;
+      if (!j || typeof j !== 'object' || Array.isArray(j)) return 'klass_talab: obyekt kerak';
+      if (Object.keys(j as Yuk).length > 40) return 'klass_talab: ko‘pi bilan 40 ta';
+      const v = Number(so.versiya ?? 0);
+      if (!Number.isInteger(v) || v < 0) return 'versiya noto‘g‘ri';
+      return { p_kompaniya_id, p_klass_talab: j, p_standart: matn(so.standart, 200), p_kutilgan_versiya: v };
+    }
+    case 'namuna_yoz': {
+      if (!matn(so.konstruksiya, 300)) return 'konstruksiya kerak';
+      if (!SANA.test(String(so.quyish_sana ?? ''))) return 'quyish_sana YYYY-MM-DD bo‘lishi kerak';
+      const soni = Number(so.kub_soni ?? 3);
+      if (!Number.isInteger(soni) || soni < 1 || soni > 100) return 'kub_soni 1–100';
+      return { p_kompaniya_id, p_operation_id: opId(so.operation_id), p_malumot: { aloqa_id: ixtSon(so.aloqa_id), obyekt_id: ixtSon(so.obyekt_id), obyekt_nom: matn(so.obyekt_nom, 300),
+        konstruksiya: matn(so.konstruksiya, 300), klass: matn(so.klass, 20), quyish_sana: String(so.quyish_sana), kub_soni: soni, izoh: matn(so.izoh, 500) } };
+    }
+    case 'namuna_amal': {
+      if (!sonmi(so.namuna_id)) return 'namuna_id kerak';
+      const a = String(so.namuna_amal);
+      if (a !== 'bog' && a !== 'bekor') return 'namuna_amal: bog | bekor';
+      const kun = ixtSon(so.kun);
+      if (a === 'bog' && (!(kun === 7 || kun === 28) || !sonmi(so.murojaat_id))) return 'bog uchun kun (7|28) va murojaat_id kerak';
+      return { p_kompaniya_id, p_namuna_id: Number(so.namuna_id), p_amal: a, p_kun: kun, p_murojaat_id: ixtSon(so.murojaat_id) };
+    }
     default: return 'Amal ochiq emas';
   }
 }
@@ -117,6 +146,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
   const p_kompaniya_id = Number(k);
   switch (bolim) {
     case 'turlar': return { p_kompaniya_id };
+    case 'ish': return { p_kompaniya_id };
     case 'royxat': {
       const y = q.get('yonalish'), h = q.get('holat');
       return { p_kompaniya_id, p_yonalish: y === 'kelgan' ? 'kelgan' : 'yuborilgan', p_holat: h && /^[a-z_]{3,20}$/.test(h) ? h : null, p_obyekt_id: ixtSon(q.get('obyekt_id')),
@@ -144,6 +174,7 @@ async function rpc(env: Env, nom: string, yuk: Yuk): Promise<Response> {
     method: 'POST', headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY!, 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
   });
   const text = await r.text();
+  if (!r.ok && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu imkoniyat server yangilangandan keyin ishlaydi' }, JAVOB);
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   let d: unknown = null;
   try { d = JSON.parse(text); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }

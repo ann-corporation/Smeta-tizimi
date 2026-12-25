@@ -26,7 +26,8 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
     let bekor = false;
     void buyurtmalarOl({ kompaniyaId, yonalish: 'meniki', limit: 100 }).then((r) => {
       if (bekor) return;
-      if (r.ok) { setQatorlar(r.qatorlar); setXato(null); } else { setXato(r.error); setQatorlar((q) => q ?? []); }
+      if (r.ok && Array.isArray(r.qatorlar)) { setQatorlar(r.qatorlar); setXato(null); }
+      else { setXato(r.ok ? t('Server noto‘g‘ri javob qaytardi') : r.error); setQatorlar((q) => q ?? []); }
     });
     return () => { bekor = true; };
   }, [kompaniyaId, yangilash, kalit]);
