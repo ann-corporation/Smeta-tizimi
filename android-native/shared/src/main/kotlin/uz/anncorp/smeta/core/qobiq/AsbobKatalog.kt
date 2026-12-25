@@ -19,9 +19,10 @@ data class AsbobTavsif(
     val sahifalar: List<String> = emptyList(),
     val ilovaId: String? = null, val androidModul: String? = null,
     val keyin: Boolean = false, val ai: Boolean = false,
+    val ichkiSahifa: String? = null,
 ) {
     /** Saytdagi sahifa (`/admin/<veb>`): ilovada o'z ekrani yo'q platformada ochiladi. Sayt ham ko'rsatadigan birinchi sahifa. */
-    val veb: String? get() = sahifalar.firstOrNull()
+    val veb: String? get() = ichkiSahifa ?: sahifalar.firstOrNull()
 }
 
 object AsbobKatalog {
@@ -67,7 +68,7 @@ object AsbobKatalog {
             val ai = t.guruh == AI_GURUH
             AsbobTavsif(
                 t.kod, t.guruh, t.nom, t.tavsif, t.ikon, t.sahifalar, n?.ilovaId, n?.androidModul,
-                keyin = t.keyin || (t.sahifalar.isEmpty() && !ai), ai = ai,
+                keyin = t.keyin || (t.sahifalar.isEmpty() && !ai), ai = ai, ichkiSahifa = t.vebSahifa.takeIf { t.ichki },
             )
         }
         return g to a

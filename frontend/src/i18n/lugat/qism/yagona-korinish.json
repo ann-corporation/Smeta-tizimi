@@ -46,5 +46,13 @@
   "Tizim boshqaruvi (namoyish)": {
     "ru": "Управление системой (демо)",
     "en": "System control (demo)"
+  },
+  "O'zingiz tomon bo'lgan bitimlar va ularning holati": {
+    "ru": "Сделки, где вы одна из сторон, и их состояние",
+    "en": "Deals you are a party to and their status"
+  },
+  "Logistika firmasi: buyurtma, mashina va haydovchi": {
+    "ru": "Для логистической фирмы: заказы, машины и водители",
+    "en": "For a logistics firm: orders, vehicles and drivers"
   }
 }
