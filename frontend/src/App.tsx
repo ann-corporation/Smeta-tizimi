@@ -9,6 +9,7 @@ import { SahifaYuklanmoqda } from './umumiy/ui/SahifaYuklanmoqda';
 import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
 import { TasdiqContainer } from './umumiy/ui/Tasdiq';
 import { ToastContainer } from './umumiy/ui/Toast';
+import { StandartQatlam } from './umumiy/ui/StandartQatlam';
 import SahifaTopilmadi from './umumiy/ui/SahifaTopilmadi';
 import KirishSahifa from './kirish/KirishSahifa';
 const OchiqTopilmadi = lazy(() => import('./components/public-entry/OchiqTopilmadi'));
@@ -507,6 +508,7 @@ export default function App() {
       </Routes>
       <ToastContainer />
       <TasdiqContainer />
+      <StandartQatlam />
     </BrowserRouter>
   );
 }
