@@ -747,7 +747,25 @@ select pg_temp.sub_yama('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,te
   array['select sum(l.hajm * l.narx) into v_summa from', 'select coalesce(a.summa_qqs_siz, sum(l.hajm * l.narx)) into v_summa from'],
   array['sum(round(l.hajm * l.narx * (1 + t.qqs_foiz / 100), 2)), ''QQS bilan''', 'coalesce(a.summa_qqs_bilan, sum(round(l.hajm * l.narx * (1 + t.qqs_foiz / 100), 2))), ''QQS bilan''']]);
 
--- 11. Ruxsatlar: faqat service_role
+-- Kompaniya rahbari (rahbar roli) SP tomonda taklifni qabul qila olishi uchun: obyekt faqat oyna yaratuvchi ichki funksiyadan
+-- chaqirilganda ochiladi (PG_CONTEXT - PostgREST chaqiruvchisi soxtalashtira olmaydi; 20270212013900 dagi usul). Boshqa chaqiruvda rollar o'zgarmaydi.
+select pg_temp.sub_yama('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)', array[
+  array[$a$v_prev jsonb; v_rol text;$a$, $b$v_prev jsonb; v_ctx text; v_rol text;$b$],
+  array[$a$if v_rol not in ('admin','superadmin','boss','director','pto') then$a$,
+        $b$get diagnostics v_ctx = pg_context;
+  if v_rol not in ('admin','superadmin','boss','director','pto')
+     and not (v_rol = 'rahbar' and coalesce((regexp_match(v_ctx, '\nPL/pgSQL function (?:public\.)?([A-Za-z0-9_]+)\('))[1], '') = '_t2_sub_oyna_yarat_v1') then$b$]]);
+
+-- 11. Saqlash reyestri (arxiv-siyosat.ts bilan bir xil yozuv).
+do $seed$ begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('t2_sub_qamrov_versiya', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'subpudrat kelishuvining o''zgarmas versiyalari (tomonlar rozilik dalili): o''chirilmaydi; egasi 2026-12-26 tasdiqladi')
+    on conflict (jadval) do nothing;
+  end if;
+end $seed$;
+
+-- 12. Ruxsatlar: faqat service_role
 revoke all on function public._t2_sub_topshiriq_qamrov_qorovul(), public._t2_sub_akt_qator_f2_qorovul(), public._t2_sub_sozlama_v1(jsonb),
   public._t2_sub_qamrov_nk_v1(text, jsonb, numeric), public._t2_sub_param_xato(text, jsonb),
   public._t2_sub_qamrov_qur_v1(bigint, bigint, bigint, text, jsonb, jsonb, jsonb, bigint, boolean),

@@ -152,6 +152,27 @@ const korinish = async () => ({
   sub: await call('t2_sub_akt_royxat_v1', 11, 1, 'kelgan'),
 });
 const [tOldin, sOldin, kOldin] = [await tarif(), await sxema(), await korinish()];
+
+// Yamalgan mavjud funksiyalar: qamrovsiz ma'lumotda natija migratsiyadan oldin va keyin AYNAN bir xil (bir xil bazaning ikki nusxasida).
+const eskiSsenariy = async (d) => {
+  const bir = async (s, p = []) => Object.values((await d.query(s, p)).rows[0])[0];
+  const c = async (fn, ...a) => { try { return await bir(`select public.${fn}(${a.map((_, i) => '$' + (i + 1)).join(',')})`, a); } catch (e) { return { xato: e.message }; } };
+  await d.exec(`insert into t2_qator(id, obyekt_id, kompaniya_id, tartib, tur, kat, kod, nom, birlik, hajm, narx, summa) values (12,102,1,2,'mat','МАТ','Z2','Eski yol','t',20,10.33,206.6)`);
+  const n = [await c('t2_sub_topshir_v1', 11, 1, 2, 102, J([{ qator_id: 12, hajm: 8, narx: 7.77 }]), null, 202)];
+  const tid = Number(await bir(`select id from t2_sub_topshiriq where qator_id = 12`));
+  const yoz = await c('t2_sub_akt_yoz_v1', 31, 3, 2, 102, '2027-02-01', J([{ topshiriq_id: tid, hajm: 3 }]), null, null, null, '00000000-0000-0000-0000-000000000001');
+  const yb = await c('t2_sub_akt_yubor_v1', 31, 3, yoz.id, null, '00000000-0000-0000-0000-000000000002');
+  n.push(yoz, yb, await c('t2_sub_akt_qaror_v1', 11, 1, yb.id, 'tuzatish', 'Qayta tekshiring'));
+  const yb2 = await c('t2_sub_akt_yubor_v1', 31, 3, yoz.id, null, '00000000-0000-0000-0000-000000000003');
+  const qabul = await c('t2_sub_akt_qaror_v1', 11, 1, yb2.id, 'qabul', null);
+  assert.equal(qabul.ok, true, J([yb2, qabul]));
+  n.push(yb2, qabul, await c('t2_sub_akt_royxat_v1', 11, 1, 'kelgan'), await c('t2_sub_akt_royxat_v1', 31, 3, 'yuborilgan'),
+    await c('t2_sub_akt_tafsilot_v1', 11, 1, yoz.id), await c('t2_sub_akt_tafsilot_v1', 31, 3, yoz.id), await c('t2_sub_tolov_holati_v1', 31, 3));
+  for (const [actor, op] of [[31, 11], [32, 12]]) n.push(await c('t2_obyekt_yarat_v1', 3, actor, null, 'Qolda ' + actor, `00000000-0000-0000-0000-0000000000${op}`));
+  n.push((await d.query(`select toifa, summa, obyekt_id, shartnoma_id from t2_xarajat order by id`)).rows, (await d.query(`select tur, summa, shartnoma_id from t2_qarz_asos order by id`)).rows);
+  return J(n).replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(\+00(:00)?|Z)?/g, 'VAQT');
+};
+const nusxaOldin = await db.clone();
 const mig = oqi(NOM + '.sql');
 const yon = (tur) => readFileSync(new URL(`../migrations/${NOM}.${tur}.sql`, import.meta.url), 'utf8');
 await db.exec(mig); await db.exec(mig);
@@ -163,6 +184,12 @@ await db.exec(mig);
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 assert.deepEqual(await korinish(), kOldin);
 ok('acceptance; subpudratsiz obyekt natijalari o\'zgarmagan');
+const nusxaKeyin = await db.clone();
+const [eOldin, eKeyin] = [await eskiSsenariy(nusxaOldin), await eskiSsenariy(nusxaKeyin)];
+assert.equal(eKeyin, eOldin);
+assert.match(eOldin, /WRITE_ROLE_REQUIRED/); assert.match(eOldin, /23\.31/);
+await nusxaOldin.close(); await nusxaKeyin.close();
+ok('yamalgan funksiyalar (yubor, qaror, ro\'yxat, tafsilot, to\'lov holati, obyekt yaratish): qamrovsiz natija aynan bir xil');
 
 const saqla = (usul, param, qatorlar, o = {}) => call('t2_sub_qamrov_saqla_v1', o.actor ?? 11, o.komp ?? 1, o.aloqa ?? 2, o.obyekt ?? 101, usul, J(param), J(qatorlar),
   o.qqs ?? 12, o.id ?? null, o.shartnoma === undefined ? 202 : o.shartnoma, o.sozlama ? J(o.sozlama) : null, null, o.op ?? null);
@@ -213,12 +240,11 @@ assert.deepEqual(taf.versiyalar.map((v) => [v.raqam, v.kim_tomon, v.holat, v.par
 ok('muzokara: navbat, versiya tarixi, qoralama va begona yashirin');
 
 const opQ = randomUUID();
-// SP da obyekt ochish huquqi yo'q rol (rahbar) qabul qila olmaydi.
-assert.equal(await kod(javob(32, 3, a.id, 3, 'qabul')), 'ROL_OBYEKT');
-assert.equal(Number(await V(`select count(*) from t2_obyekt where kompaniya_id = 3`)), 0);
-const im = await javob(31, 3, a.id, 3, 'qabul', { op: opQ });
+// Kompaniya rahbari (rahbar) qabul qiladi; direktor - ikkinchi subpudratchida. To'g'ridan obyekt yaratishda rahbar roli o'zgarmagan.
+await assert.rejects(call('t2_obyekt_yarat_v1', 3, 32, null, 'Qolda', randomUUID()), /WRITE_ROLE_REQUIRED/);
+const im = await javob(32, 3, a.id, 3, 'qabul', { op: opQ });
 assert.equal(im.holat, 'imzolangan', J(im)); const oyna = Number(im.oyna_obyekt_id);
-assert.equal(Number((await javob(31, 3, a.id, 3, 'qabul', { op: opQ })).oyna_obyekt_id), oyna);
+assert.equal(Number((await javob(32, 3, a.id, 3, 'qabul', { op: opQ })).oyna_obyekt_id), oyna);
 assert.equal(Number(await V(`select count(*) from t2_obyekt where kompaniya_id = 3`)), 1);
 assert.equal(Number(await V(`select count(*) from t2_sub_topshiriq where qamrov_id = $1`, [a.id])), 2);
 assert.equal(await kod(saqla('koef', { k: 1 }, [{ qator_id: 2 }], { id: a.id })), 'IMZOLANGAN');
@@ -245,6 +271,7 @@ const b2 = await saqla('birlik', {}, [{ qator_id: 5, hajm: 5, narx: 800 }], { al
 assert.equal(b.ok, true, J(b)); assert.equal(b2.ok, true, J(b2));
 assert.equal((await yubor(b.id)).ok, true);
 assert.equal((await yubor(b2.id)).qatorlar[0].sabab, 'HAJM_ORTIQ');
+await db.exec(`update t2_azolik set rol = 'director' where foydalanuvchi_id = 61`);
 const bim = await javob(61, 6, b.id, 1, 'qabul');
 assert.equal(bim.holat, 'imzolangan', J(bim));
 await assert.rejects(db.exec(`insert into t2_sub_topshiriq(kompaniya_id, sub_kompaniya_id, aloqa_id, obyekt_id, qator_id, hajm, kim_actor) values (1,9,2,101,2,0.5,11)`), /SUB_HAJM_ORTIQ/);

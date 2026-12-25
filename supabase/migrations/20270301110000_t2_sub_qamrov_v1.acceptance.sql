@@ -14,5 +14,6 @@ union all select 'qaror: F-2 jami va qator nazorati', pg_get_functiondef('public
   and pg_get_functiondef('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,text)'::regprocedure) like '%t3.qator_id = t.qator_id%'
 union all select 'yuborish/ro''yxat/to''lov F-2 jamini o''qiydi', (select bool_and(pg_get_functiondef(f::regprocedure) like '%summa_qqs_siz%') from unnest(array[
   'public.t2_sub_akt_yubor_v1(bigint,bigint,bigint,text,uuid)', 'public.t2_sub_akt_royxat_v1(bigint,bigint,text)', 'public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', 'public._t2_sub_tolov_asos(bigint,bigint)']) f)
+union all select 'rahbar faqat oyna yaratishda obyekt ochadi', pg_get_functiondef('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)'::regprocedure) like '%_t2_sub_oyna_yarat_v1%'
 union all select 'qator bo''yicha ajratma smeta hajmidan oshmagan', not exists (select 1 from public.t2_sub_topshiriq t join public.t2_qator q on q.id = t.qator_id
   where t.holat = 'faol' and q.hajm is not null and exists (select 1 from public.t2_sub_topshiriq x where x.qator_id = t.qator_id and x.qamrov_id is not null) group by t.qator_id, q.hajm having sum(t.hajm) > q.hajm + 0.000001);

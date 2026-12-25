@@ -53,6 +53,7 @@ export const ARXIV_SIYOSATLARI: readonly ArxivSiyosat[] = [
   SAQLANADI('t2_smeta_ozgarish', 'smeta o\'zgarish arizalari (FK, biznes)'),
   QATOR('t2_akt_qator', 'id', 'bigint', 'yangilandi', 21, 'FAQAT bekor F-2 akt qatorlari: bekor qilinganiga >= 21 kun, boshqa qator havola qilmaydi, tuzatish zanjirida emas (DB sharti: _t2_arxiv_shart_v1); tasdiqlangan/qoralama/fakt HECH QACHON. O\'chirish/tiklash hosila triggerlarsiz (20270208000100)'),
   QATOR('t2_signal', 'id', 'bigint', 'updated_at', 30, 'yopilgan (resolved/dismissed) signallar; ochiq signal HECH QACHON (DB sharti: _t2_arxiv_shart_v1)'),
+  SAQLANADI('t2_sub_qamrov_versiya', "subpudrat kelishuvining o'zgarmas versiyalari (tomonlar rozilik dalili): o'chirilmaydi; egasi 2026-12-26 tasdiqladi"),
   SAQLANADI('t2_arxiv_bolak', 'arxiv manifesti (R2 indeksi)'),
   SAQLANADI('t2_arxiv_siyosat', 'siyosat reyestri'),
   SAQLANADI('t2_ai_ochirgich_jurnal', 'AI o\'chirgich jurnali (kim, qachon, nima uchun o\'chirdi/yoqdi); audit uchun doim saqlanadi, kichik, sovuq arxivga o\'tkazilmaydi; egasi 2026-12-22 tasdiqladi'),

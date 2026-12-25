@@ -43,6 +43,16 @@ select pg_temp.sub_qaytar('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,
   array['select sum(l.hajm * l.narx) into v_summa from', 'select coalesce(a.summa_qqs_siz, sum(l.hajm * l.narx)) into v_summa from'],
   array['sum(round(l.hajm * l.narx * (1 + t.qqs_foiz / 100), 2)), ''QQS bilan''', 'coalesce(a.summa_qqs_bilan, sum(round(l.hajm * l.narx * (1 + t.qqs_foiz / 100), 2))), ''QQS bilan''']]);
 
+select pg_temp.sub_qaytar('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)', array[
+  array[$a$v_prev jsonb; v_rol text;$a$, $b$v_prev jsonb; v_ctx text; v_rol text;$b$],
+  array[$a$if v_rol not in ('admin','superadmin','boss','director','pto') then$a$,
+        $b$get diagnostics v_ctx = pg_context;
+  if v_rol not in ('admin','superadmin','boss','director','pto')
+     and not (v_rol = 'rahbar' and coalesce((regexp_match(v_ctx, '\nPL/pgSQL function (?:public\.)?([A-Za-z0-9_]+)\('))[1], '') = '_t2_sub_oyna_yarat_v1') then$b$]]);
+do $seed$ begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_sub_qamrov_versiya'; end if;
+end $seed$;
+
 drop trigger if exists t2_sub_topshiriq_qamrov_qorovul on public.t2_sub_topshiriq;
 drop trigger if exists t2_sub_akt_qator_f2_qorovul on public.t2_sub_akt_qator;
 drop function if exists public.t2_sub_f2_yubor_v1(bigint, bigint, bigint, bigint, text, uuid);

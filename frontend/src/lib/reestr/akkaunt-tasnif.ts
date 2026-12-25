@@ -92,7 +92,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_sklad_mjsh_akt: qabul_qildi, yaratdi; t2_sklad_mjsh_kirim: kim; t2_smeta_ierarxiya_zaxira: actor_id; t2_smeta_import_sessiya: actor_id; t2_smeta_ozgarish: actor_id, tasdiq_actor_id; t2_smeta_paket: actor_id',
     't2_smeta_paket_import_sessiya: actor_id; t2_smeta_revision: actor_id; t2_smeta_studio_qoralama: yangiladi_actor, yaratdi_actor; t2_smeta_versiya: actor_id, bekor_actor_id',
     't2_smeta_versiya_moslik: qaror_actor_id, tasdiq_actor_id; t2_solishtiruv_istisno: tushuntirgan_id; t2_sorov_hujjat: yangiladi_actor_id; t2_sotuv_audit: actor_id; t2_sotuv_bron: actor_id',
-    't2_sotuv_narx_tarix: actor_id; t2_sotuv_tolov: actor_id; t2_sub_akt: kim_actor; t2_sub_kun_qaror: actor_id; t2_sub_topshiriq: kim_actor; t2_suhbat_bog: boglagan_id; t2_suhbat_havola: yaratuvchi_id',
+    't2_sotuv_narx_tarix: actor_id; t2_sotuv_tolov: actor_id; t2_sub_akt: kim_actor; t2_sub_kun_qaror: actor_id; t2_sub_qamrov: kim_actor; t2_sub_qamrov_versiya: kim_actor; t2_sub_topshiriq: kim_actor; t2_suhbat_bog: boglagan_id; t2_suhbat_havola: yaratuvchi_id',
     't2_svod_yaxlit: actor_id, ochirdi_actor_id; t2_tajriba_sozlama: yangilagan_id; t2_tekshiruv: yaratdi_actor_id; t2_telefon_gateway_log: foydalanuvchi_id; t2_telegram_hodisa: foydalanuvchi_id',
     't2_tender_baho: actor_id; t2_tender_jurnal: actor_id; t2_tender_savol: javob_actor_id, savol_actor_id; t2_texnika_ijara: kim_actor; t2_texnika_ijara_akt: kim_actor, qaror_actor, yuborgan_actor',
     't2_texnika_ijara_kun: imzolagan_actor, yozgan_actor; t2_tizim_xaritasi_ruxsat: berilgan_by; t2_token_harakat: foydalanuvchi_id; t2_token_kvitansiya: foydalanuvchi_id; t2_token_narx_tolovchi: tasdiqladi_actor_id',
