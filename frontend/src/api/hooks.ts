@@ -1297,6 +1297,8 @@ export function useAiSmartF2() {
   });
 }
 
+const SESSIYA_SEKIN = 'Server sekin javob beryapti';
+
 /** Joriy sessiya — rol va yozish huquqi */
 export function useSessiya() {
   return useQuery({
@@ -1307,6 +1309,7 @@ export function useSessiya() {
       const pk = await menPaketOl();
       if (pk.holat === 'bor') { tizimImzoFoydalanuvchi(pk.paket.sessiya.email); return pk.paket.sessiya; }
       if (pk.holat === 'yoq') throw new Error("Sessiya yo'q");
+      if (pk.holat === 'sekin') throw new Error(SESSIYA_SEKIN);
       const n = await sessiyaOl();
       if (n.holat === 'yoq') throw new Error("Sessiya yo'q");
       if (n.holat === 'xato') throw new Error(n.xato);
@@ -1328,8 +1331,8 @@ export function useSessiya() {
      * 401/403 — ya'ni HAQIQATAN sessiya yo'q — qayta urinilMAYDI, u darhol
      * kirish sahifasiga olib boradi (bekorga kutish yo'q). */
     retry: (urinish, xato: Error) =>
-      xato?.message !== "Sessiya yo'q" && urinish < 3,
-    retryDelay: (urinish) => Math.min(500 * 2 ** urinish, 2000),
+      xato?.message !== "Sessiya yo'q" && urinish < (xato?.message === SESSIYA_SEKIN ? 6 : 3),
+    retryDelay: (urinish, xato: Error) => (xato?.message === SESSIYA_SEKIN ? 1000 : Math.min(500 * 2 ** urinish, 2000)),
   });
 }
 
