@@ -89,7 +89,7 @@ describe('/api/men: middleware + handler', () => {
     vi.useFakeTimers(); vi.spyOn(console, 'warn').mockImplementation(() => {});
     let n = 0;
     baza({ men: () => (++n === 1 ? new Promise<Response>(() => {}) : Response.json(javob)) });
-    const s = { rol: 'pto' as const, foydalanuvchi_id: 7, exp: Date.now() + 3_600_000 };
+    const s = { rol: 'pto' as const, foydalanuvchi_id: 7, jti: 'j2', exp: Date.now() + 3_600_000 };
     const tez = { ...s }; const oddiy = { ...s };
     const a = roleAuthority(tez, env, { sekinQaytasiz: true });
     const b = roleAuthority(oddiy, env);
