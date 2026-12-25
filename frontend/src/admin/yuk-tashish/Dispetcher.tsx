@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
+import { SkeletKartalar } from '../../umumiy/ui/Yuza';
 import { t } from '../../i18n/til';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { yukMoslik, type Moslik } from '../../lib/yuk-tashish/moslik';
@@ -128,11 +129,14 @@ export default function Dispetcher() {
   const [xato, setXato] = useState<string | null>(null);
   const [lentaYoq, setLentaYoq] = useState(false);
   const [band, setBand] = useState(false);
+  /* Birinchi javob kelguncha «buyurtma yo‘q» deyilmaydi. */
+  const [keldi, setKeldi] = useState(false);
   const yukla = useCallback(async () => {
     const [p, l, r] = await Promise.all([ytPark(), yhLenta(), ytReys()]);
     if (p.ok && Array.isArray(p.natija.mashinalar) && Array.isArray(p.natija.haydovchilar)) setPark(p.natija); else setXato(p.ok ? 'JAVOB_NOTOGRI' : p.code);
     if (l.ok) { setLenta(l.natija); setLentaYoq(false); } else if (serverYoq(l.code)) setLentaYoq(true); else setXato(l.code);
     if (r.ok) setReyslar(r.natija.bronlar);
+    setKeldi(true);
   }, []);
   useEffect(() => { void yukla(); }, [yukla]);
   const xabar = (c: string) => t(YT_XATO[c] ?? yhXato(c));
@@ -152,9 +156,10 @@ export default function Dispetcher() {
   return (
     <Sahifa sarlavha={t('Dispetcher')} tavsif={t('Kelgan buyurtmalar, o‘z mashina va haydovchini biriktirish, reyslar hujjati')}>
       {xato && <p className="mb-3 rounded-lg bg-warn/10 p-2 text-[14px]" role="alert">{xabar(xato)}</p>}
-      {park && park.tur !== 'firma' && <p className="mb-3 text-[14px] text-text-mute">{t('Bu bo‘lim logistika firmasi uchun. Yakka haydovchi «Reyslarim» bo‘limida ishlaydi.')}</p>}
+      {!keldi && <SkeletKartalar matn={t('Yuklanmoqda…')} />}
+      {park && park.tur !== 'firma' &&<p className="mb-3 text-[14px] text-text-mute">{t('Bu bo‘lim logistika firmasi uchun. Yakka haydovchi «Reyslarim» bo‘limida ishlaydi.')}</p>}
       {park && park.tur === 'firma' && <TashuvchiBosh park={park} reyslar={reyslar} ochiq={lentaYoq ? null : lenta.length} />}
-      <div className="grid gap-4 lg:grid-cols-2">
+      {keldi && <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="lenta-s">
           <h2 id="lenta-s" className="mb-2 text-[16px] font-semibold">{t('Kelgan buyurtmalar')} ({lenta.length})</h2>
           {lentaYoq && <p className="text-[13px] text-text-mute">{t('Server hali yangilanmagan — bu bo‘lim keyinroq ishlaydi')}</p>}
@@ -172,7 +177,7 @@ export default function Dispetcher() {
             </details>
           )}
         </section>
-      </div>
+      </div>}
     </Sahifa>
   );
 }
