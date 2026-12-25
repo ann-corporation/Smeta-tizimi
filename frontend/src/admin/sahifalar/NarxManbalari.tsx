@@ -23,6 +23,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
 
+import { yozuvXatosi } from '../yetkazuvchi/yozuv-xato';
 import { KatalogQidiruv } from './KatalogQidiruv';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -45,6 +46,8 @@ export default function NarxManbalari() {
   const [qolda, setQolda] = useState<KatalogUstunlar | null>(null);
   const [qoldaQatorlar, setQoldaQatorlar] = useState<NarxManbaQatorKirish[]>([]);
   const [jarayon, setJarayon] = useState<string | null>(null);
+  /** Saqlash rad etilsa: sabab va (qo'lda kiritilgan) qator indeksi. */
+  const [xato, setXato] = useState<{ matn: string; qator: number | null } | null>(null);
 
   const yukla = () => { if (kompaniyaId) void sbNarxManbalarOl(kompaniyaId).then((r) => setRoyxat(r.ok ? r.qatorlar ?? [] : [])); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,7 +60,10 @@ export default function NarxManbalari() {
 
   const faylTanla = async (f: File | undefined) => {
     if (!f) return;
-    void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_narx' });
+    void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_narx' }).then((r) => {
+      if (!r.ok) toast(t('Asl fayl arxivga saqlanmadi: {sabab}', { sabab: r.xato }), 'warn');
+    });
+    setXato(null);
     try {
       const wb = await readXlsxFonda(await f.arrayBuffer());
       setKitob(wb); setVaraq(wb.sheets[0]?.name ?? ''); setQolda(null);
@@ -72,18 +78,43 @@ export default function NarxManbalari() {
     if (!kompaniyaId || !forma) return false;
     if (!forma.nom?.trim() || !forma.tur) { toast('Manba turi va nomi majburiy', 'warn'); return false; }
     if (!pozitsiyalar.length) { toast('Pozitsiyalar yo‘q — Excel yuklang yoki qo‘lda kiriting', 'warn'); return false; }
+    /* 0 — ongli nol (ruxsat), narxsiz — null; manfiy yoki son bo'lmagan narx yuborilmaydi. */
+    const yaroqsiz = (n: number | null | undefined) => n != null && (!Number.isFinite(n) || n < 0);
+    if (kitob) {
+      const i = pozitsiyalar.findIndex((q) => yaroqsiz(q.narx));
+      if (i >= 0) {
+        setXato({ matn: t('{n}-pozitsiya «{nom}»: narx manfiy bo‘lishi mumkin emas.', { n: i + 1, nom: pozitsiyalar[i].nom }), qator: null });
+        return false;
+      }
+    } else {
+      const i = qoldaQatorlar.findIndex((q) => q.nom.trim() && yaroqsiz(q.narx));
+      if (i >= 0) {
+        setXato({ matn: t('Narx manfiy bo‘lishi mumkin emas.'), qator: i });
+        moneyScope.current?.querySelector<HTMLInputElement>(`[data-narx-qator="${i}"]`)?.focus();
+        return false;
+      }
+    }
+    setXato(null);
     setJarayon('Yuklanmoqda…');
     const r = await narxManbaniYukla(kompaniyaId, forma, pozitsiyalar, yangiOperationId(), 5000,
       (y, j) => setJarayon(`Yuklanmoqda: ${y.toLocaleString('ru-RU')} / ${j.toLocaleString('ru-RU')}`));
     setJarayon(null);
-    if (!r.ok) { toast(r.error || 'Saqlanmadi', 'danger'); return false; }
+    if (!r.ok) {
+      const x = yozuvXatosi(r);
+      /* Server qator raqami 1 dan — faqat yuborilgan (nomi bor) qo'lda qatorlar orasida. */
+      const q = !kitob && x.qator ? pozitsiyalar[x.qator - 1] : undefined;
+      const i = q ? qoldaQatorlar.indexOf(q) : -1;
+      setXato({ matn: x.matn, qator: i >= 0 ? i : null });
+      if (i >= 0) moneyScope.current?.querySelector<HTMLInputElement>(`[data-narx-qator="${i}"]`)?.focus();
+      return false;
+    }
     toast(`✓ Manba saqlandi: ${pozitsiyalar.length.toLocaleString('ru-RU')} pozitsiya`, 'ok');
     setForma(null); setKitob(null); setVaraq(''); setQolda(null); setQoldaQatorlar([]);
     yukla();
     return true;
   };
 
-  const bekorForma = () => { setForma(null); setKitob(null); setVaraq(''); setQolda(null); setQoldaQatorlar([]); };
+  const bekorForma = () => { setXato(null); setForma(null); setKitob(null); setVaraq(''); setQolda(null); setQoldaQatorlar([]); };
   /** Saqlanmagan o'zgarish: to'ldirilgan rekvizit maydonlari + yuklangan Excel + qo'lda kiritilgan pozitsiyalar. */
   const ozgarish = forma ? ozgarishSoni(forma, BOSH_FORMA, Object.keys(forma) as Array<keyof NarxManbaMalumot>) + (kitob ? 1 : 0) + qoldaQatorlar.filter((q) => q.nom.trim()).length : 0;
 
@@ -91,7 +122,7 @@ export default function NarxManbalari() {
     if (!kompaniyaId) return;
     if (!(await tasdiqSora({ sarlavha: t('Manbani bekor qilish'), matn: t('«{nom}» bekor qilinsinmi? (smeta dalili sifatida ishlatilsa — rad etiladi)', { nom: m.nom }), tasdiqMatni: t('Bekor qilish'), xavfli: true }))) return;
     const r = await sbNarxManbaBekor(kompaniyaId, m.id, m.versiya);
-    if (r.ok) { toast('Bekor qilindi', 'ok'); yukla(); } else toast(r.error || 'Xato', 'danger');
+    if (r.ok) { toast('Bekor qilindi', 'ok'); yukla(); } else toast(yozuvXatosi(r).matn, 'danger');
   };
 
   const f = (k: keyof NarxManbaMalumot) => (e: { target: { value: string } }) =>
@@ -167,12 +198,15 @@ export default function NarxManbalari() {
               {qoldaQatorlar.map((q, i) => {
                 const set = (p: Partial<NarxManbaQatorKirish>) => setQoldaQatorlar((a) => a.map((x, j) => (j === i ? { ...x, ...p } : x)));
                 return (
-                  <div key={i} className="grid grid-cols-[1fr_3fr_1fr_1fr_auto] items-center gap-1">
+                  <div key={i}>
+                  <div className="grid grid-cols-[1fr_1fr_2fr_auto] items-center gap-1 md:grid-cols-[1fr_3fr_1fr_1fr_auto]">
                     <input className={inp} placeholder={t('Kod')} value={q.kod ?? ''} onChange={(e) => set({ kod: e.target.value })} />
-                    <input className={inp} placeholder={t('Nomi *')} value={q.nom} onChange={(e) => set({ nom: e.target.value })} />
+                    <input className={` order-first col-span-4 md:order-none md:col-span-1`} placeholder={t('Nomi *')} value={q.nom} onChange={(e) => set({ nom: e.target.value })} />
                     <input className={inp} placeholder={t('Birlik')} value={q.birlik ?? ''} onChange={(e) => set({ birlik: e.target.value })} />
-                    <MoneyInput numericValue className={inp} placeholder={t('Narx')} inputMode="decimal" value={q.narx ?? ''} onValueChange={(moneyValue) => set({ narx: moneyValue === '' ? null : Number(moneyValue.replace(/\s/g, '').replace(',', '.')) })} />
+                    <MoneyInput numericValue className={inp} data-narx-qator={i} aria-label={t('Narx')} aria-invalid={xato?.qator === i ? true : undefined} placeholder={t('Narx')} inputMode="decimal" value={q.narx ?? ''} onValueChange={(moneyValue) => { setXato(null); set({ narx: moneyValue === '' ? null : Number(moneyValue.replace(/\s/g, '').replace(',', '.')) }); }} />
                     <button type="button" onClick={() => setQoldaQatorlar((a) => a.filter((_, j) => j !== i))} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm hover:text-danger" aria-label={t('Pozitsiyani olib tashlash')}><Trash2 size={14} /></button>
+                  </div>
+                  {xato?.qator === i && <p role="alert" className="mt-0.5 text-right text-[12px] text-danger">{xato.matn}</p>}
                   </div>
                 );
               })}
@@ -189,6 +223,8 @@ export default function NarxManbalari() {
               {pozitsiyalar.length > 50 && <div className="px-3 py-1.5 text-[12px] text-text-mute">{t('… yana {n} ta', { n: (pozitsiyalar.length - 50).toLocaleString('ru-RU') })}</div>}
             </div>
           )}
+
+          {xato && xato.qator === null && <p role="alert" className="text-[12px] text-danger">{xato.matn}</p>}
 
           <div className="flex items-center justify-end gap-2">
             {jarayon && <span className="text-[12px] text-text-dim" role="status">{jarayon}</span>}

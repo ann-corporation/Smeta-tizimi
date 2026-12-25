@@ -13,7 +13,8 @@ import { sbZayavkalarOl, type ProcurementRequest } from './t2-zayavka';
 import { hrOyOl, hrXodimlarOl } from './t2-hr';
 import { sbAosrV2Ol, sbLabProtokollarOl } from './t2-ijro';
 import { haqiqiyAkt } from '../lib/aosr-hayot';
-import { sbAosrCoverageOl } from './t2-aosr';
+import { sbAosrCoverageOl, sbQatorMetaOl } from './t2-aosr';
+import { ishQamrovi } from '../lib/aosr-resurs';
 import { kamchiliklarKeshdan } from './t2-nuqson-royxat';
 import { hseRoyxatOl } from './t2-hse';
 import { grafikHisobla, type GrafikQator as RejaQator } from '../lib/grafik/reja';
@@ -154,12 +155,14 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
     const [cov, a, l] = await Promise.all([sbAosrCoverageOl(p.obyektId), aosrlar(p.kompaniyaId, p.obyektId), labProtokollar(p.kompaniyaId, p.obyektId).catch(() => yoq('Laboratoriya o‘qilmadi'))]);
     if (!cov || !cov.ok || !massiv(cov.qatorlar)) return yoq('Ish qamrovi (fakt hajmi) o‘qilmadi');
     if (!a.ok) return a;
+    const meta = await sbQatorMetaOl(p.obyektId).catch(() => []);
     const ids = a.qatorlar.filter((x) => x && x.holat !== 'bekor').map((x) => x.id);
     const bog = ids.length ? await aosrBog(p.kompaniyaId, ids) : { ok: true as const, xarita: new Map<number, number[]>() };
     if (!bog.ok) return bog;
     return {
       ok: true,
-      qamrov: cov.qatorlar.filter(Boolean).map((c) => ({ qator_id: c.qator_id, kod: c.kod, nom: c.nom, birlik: c.birlik, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor, akt_holat: c.akt_holat ?? null })),
+      // AOSR sahifasi bilan bir xil qoida (ishQamrovi): material/uskuna qatorlari yashirin ISH sanalmaydi.
+      qamrov: ishQamrovi(cov.qatorlar.filter(Boolean), meta).map((c) => ({ qator_id: c.qator_id, kod: c.kod, nom: c.nom, birlik: c.birlik, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor, akt_holat: c.akt_holat ?? null })),
       aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, qoralama: x.holat !== 'bekor' && !haqiqiyAkt(x), materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
       aosrBog: bog.xarita,
       lab: l.ok ? l.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, natija: x.natija, holat: x.holat, aosr_ids: massiv(x.aosr_ids) ? x.aosr_ids : [], qator_ids: massiv(x.qator_ids) ? x.qator_ids : [] })) : [],
