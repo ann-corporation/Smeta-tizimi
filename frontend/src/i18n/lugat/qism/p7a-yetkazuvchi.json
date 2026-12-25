@@ -1,0 +1,17 @@
+{
+  "Narx noto‘g‘ri: manfiy yoki juda katta narx qabul qilinmaydi.": { "ru": "Неверная цена: отрицательная или слишком большая цена не принимается.", "en": "Invalid price: a negative or too large price is not accepted." },
+  "Qator narxi 0 dan katta bo‘lishi kerak.": { "ru": "Цена строки должна быть больше 0.", "en": "The line price must be greater than 0." },
+  "Qator miqdori 0 dan katta bo‘lishi kerak.": { "ru": "Количество в строке должно быть больше 0.", "en": "The line quantity must be greater than 0." },
+  "Yetkazish narxi noto‘g‘ri.": { "ru": "Неверная стоимость доставки.", "en": "Invalid delivery price." },
+  "Miqdor noto‘g‘ri: 0 dan katta son kiriting.": { "ru": "Неверное количество: введите число больше 0.", "en": "Invalid quantity: enter a number greater than 0." },
+  "Saqlanmadi: {sabab}": { "ru": "Не сохранено: {sabab}", "en": "Not saved: {sabab}" },
+  "Saqlanmadi. Server sababini aytmadi.": { "ru": "Не сохранено. Сервер не назвал причину.", "en": "Not saved. The server gave no reason." },
+  "Ro‘yxat yuklanmadi": { "ru": "Список не загрузился", "en": "The list did not load" },
+  "Tovar nomini kiriting.": { "ru": "Введите название товара.", "en": "Enter the product name." },
+  "Hajm 0 dan katta son bo‘lishi kerak.": { "ru": "Объём должен быть числом больше 0.", "en": "The volume must be a number greater than 0." },
+  "Narx 0 dan katta son bo‘lishi kerak.": { "ru": "Цена должна быть числом больше 0.", "en": "The price must be a number greater than 0." },
+  "Takliflar ro‘yxati yuklanmadi: {sabab}": { "ru": "Список предложений не загрузился: {sabab}", "en": "The list of offers did not load: {sabab}" },
+  "Asl fayl arxivga saqlanmadi: {sabab}": { "ru": "Оригинал файла не сохранён в архив: {sabab}", "en": "The original file was not archived: {sabab}" },
+  "{n}-pozitsiya «{nom}»: narx manfiy bo‘lishi mumkin emas.": { "ru": "Позиция {n} «{nom}»: цена не может быть отрицательной.", "en": "Item {n} “{nom}”: the price cannot be negative." },
+  "Narx manfiy bo‘lishi mumkin emas.": { "ru": "Цена не может быть отрицательной.", "en": "The price cannot be negative." }
+}
