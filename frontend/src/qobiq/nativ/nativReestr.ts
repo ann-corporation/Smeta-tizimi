@@ -52,6 +52,12 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'chizmalar', yol: '/admin/chizmalar', marshrut: ['/admin/chizmalar'] },
   { kalit: 'bugun', yol: '/admin/bugun', marshrut: ['/admin/bugun'] },
   { kalit: 'darvoza', yol: '/admin/darvoza', marshrut: ['/admin/darvoza'] },
+  { kalit: 'maydon', yol: '/admin/maydon', marshrut: ['/admin/maydon'] },
+  { kalit: 'foto', yol: '/admin/foto', marshrut: ['/admin/foto'] },
+  { kalit: 'naryad', yol: '/admin/naryad', marshrut: ['/admin/naryad'] },
+  { kalit: 'ai-agentlar', yol: '/admin/ai-agentlar', marshrut: ['/admin/ai-agentlar'] },
+  { kalit: 'tokenlar', yol: '/admin/tokenlar', marshrut: ['/admin/tokenlar'] },
+  { kalit: 'topshiriqlar', yol: '/admin/topshiriqlar', marshrut: ['/admin/topshiriqlar'] },
 ];
 
 const asbobYoldan = (yol: string): NativAsbob | null => {

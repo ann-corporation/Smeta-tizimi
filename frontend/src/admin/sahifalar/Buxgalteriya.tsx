@@ -93,7 +93,8 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
 
   const [holat, setHolat] = useState<BuxHolat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
-  const tabParam = sp.get('tab');
+  /* «Asboblar» → «Akt-sverka» havolasi: ?bolim=sverka. */
+  const tabParam = sp.get('tab') ?? (sp.get('bolim') === 'sverka' ? 'sverka' : null);
   const tab: Tab = TABLAR.find(([k]) => k === tabParam)?.[0] ?? 'hisobkitob';
   const sana = (k: string, sukut: string) => { const v = sp.get(k); return v && SANA.test(v) ? v : sukut; };
   const davr: Davr = { dan: sana('dan', bugunOyBoshi()), gacha: sana('gacha', bugun()) };
@@ -255,7 +256,7 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
-              {tab === 'sverka' && <SverkaTomon kid={kid} davr={davr} versiya={versiya} />}
+              {tab === 'sverka' && <><Link className="fz-btn fz-btn--ghost mb-2" to="/admin/solishtiruv">{t('Modullar orasidagi farqlar (Solishtiruv)')}</Link><SverkaTomon kid={kid} davr={davr} versiya={versiya} /></>}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} onTekshiruv={() => setTab('tekshiruv')} />}
               {tab === 'tekshiruv' && <TekshiruvOldi kid={kid} davr={davr} versiya={versiya} onOch={(m) => otish(m.tab, m.hisob ?? undefined)} />}
               {tab === 'matsverka' && <MatSverka kid={kid} davr={davr} versiya={versiya} tasdiqlaydi={tasdiqlaydi} />}

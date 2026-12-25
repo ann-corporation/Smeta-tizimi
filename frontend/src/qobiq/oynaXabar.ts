@@ -49,7 +49,8 @@ export function useQobiqOynaYoliniYubor(): void {
     const f = (e: MessageEvent) => {
       if (e.source !== window.parent) return;
       const yol = xabardanOynaYol(e.data, e.origin, window.location.origin);
-      if (yol) navigate(yol);
+      /* replace: ota tarix yozuvini allaqachon ochgan (takrorlanmasin). */
+      if (yol) navigate(yol, { replace: true });
     };
     window.addEventListener('message', f);
     return () => window.removeEventListener('message', f);
