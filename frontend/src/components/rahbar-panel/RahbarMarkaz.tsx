@@ -85,6 +85,7 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
   const trend = trendNuqtalari(p.pul_oqimi.oylar, 'bajarildi');
   const tolovTrend = trendNuqtalari(p.pul_oqimi.oylar, 'tolov');
   const yosh = k.debitor.yosh;
+  const debitorKoprik = k.debitor.qiymat != null && k.debitor.hujjatlangan != null && k.debitor.tolangan != null;
   const fk = faktKarta(p);
   // Shartlar JSX dan oldin (til qo'riqchisi: JSX ichida `>`/`<` taqqoslash bo'lmasin).
   const faktFoizBor = fk.foizSmeta != null;
@@ -128,7 +129,10 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
         {k.tolandi.davr == null ? <Kiritilmagan manbalar={k.tolandi.manbalar_yoq} /> : <b className="text-[15px]">{pul(k.tolandi.davr)}</b>}
       </Karta>
       <Karta nom={t('Debitor')} savol={t('Menga kim qancha qarz va necha kundan beri?')} holat={kartaHolati('debitor', p)} href="/admin/qarzdorlik"
-        ost={yosh ? <>0–30: <FmtN val={yosh.k0_30} /> · 30–60: <FmtN val={yosh.k30_60} /> · <span className={yosh.k60 > 0 ? 'text-danger' : ''}>60+: <FmtN val={yosh.k60} /></span></> : undefined}>
+        ost={<>
+          {yosh && <span className="block">0–30: <FmtN val={yosh.k0_30} /> · 30–60: <FmtN val={yosh.k30_60} /> · <span className={yosh.k60 > 0 ? 'text-danger' : ''}>60+: <FmtN val={yosh.k60} /></span></span>}
+          {debitorKoprik && <span className="mt-1 block text-[11px] text-text-mute" data-testid="debitor-kopr">{t('Tasdiqlangan F-2 (QQS bilan)')} <FmtN val={k.debitor.hujjatlangan ?? 0} /> − {t('to‘lovlar (avans bilan)')} <FmtN val={k.debitor.tolangan ?? 0} />. {t('F-3 asosidagi «to‘lanmagan»dan farqi: F-3 berilmagan aktlar.')}</span>}
+        </>}>
         {k.debitor.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <span data-ai-korsatkich="qarz" data-ai-nom="Buyurtmachi qarzi"><QarzSon v={k.debitor.qiymat} bosh /></span>}
       </Karta>
       <Karta nom={t('Kreditor')} savol={t('Men kimga qarzman?')} holat={kartaHolati('kreditor', p)}>
