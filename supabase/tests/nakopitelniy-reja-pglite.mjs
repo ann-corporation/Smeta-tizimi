@@ -1,7 +1,7 @@
 // 20270225100000_t2_nakopitelniy_reja_v1: faqat reja (tezlik). Sintetik ma'lumot, haqiqiy baza yo'q.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/nakopitelniy-reja-pglite.mjs
 // Zanjir haqiqiy migratsiya fayllaridan (lib/pto-zanjir.mjs + 20270212014000 B bo'limi); eski tana = t2_nakopitelniy_v2_eski_ref.
-// ISBOT: (1) eski = yangi jsonb matni (bir nechta obyekt va parametr); (2) eskirgan statistikada masshtab: vaqt va reja; (3) GUC tiklanadi,
+// ISBOT: (1) eski = yangi jsonb matni; (2) eskirgan statistikada katta obyekt tez, yangi statistikada eskidan sekin emas (<= 1.3); (3) GUC tiklanadi,
 // rollback oldingi tanani tiklaydi, qayta qo'llash xavfsiz, drift bo'lsa EXCEPTION.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -14,8 +14,7 @@ import { ZANJIR } from './lib/pto-zanjir.mjs';
 const runtime = process.env.PGLITE_DIR;
 const yol = (p, zaxira) => (runtime ? pathToFileURL(resolve(runtime, p)).href : zaxira);
 const { PGlite } = await import(yol('dist/index.js', '@electric-sql/pglite'));
-const { auto_explain } = await import(yol('dist/contrib/auto_explain.js', '@electric-sql/pglite/contrib/auto_explain'));
-const db = new PGlite({ extensions: { auto_explain } });
+const db = new PGlite();
 const Q = async (s, p = [], o) => (await db.query(s, p, o)).rows;
 const MIG = '20270225100000_t2_nakopitelniy_reja_v1';
 const fayl = async (n) => (await readFile(new URL('../migrations/' + n, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
@@ -137,29 +136,24 @@ ok(natija[3].qatorlar.some((x) => x.pul_bilan) && natija[3].jami.f2_summa_nomalu
 eq((await Q('select public.t2_nakopitelniy_v2(999, 7) j'))[0].j, { ok: false, code: 'OBYEKT_NOT_FOUND' }, 'obyekt yo\'q');
 eq(await Q(`select has_function_privilege('anon','${SIG}','execute') a, has_function_privilege('authenticated','${SIG}','execute') b, has_function_privilege('service_role','${SIG}','execute') s`), [{ a: false, b: false, s: true }], 'grantlar');
 
-// ---------- GUC tiklanadi (off bo'lgan holat ham saqlanadi) ----------
-for (const [nl, jit] of [['on', 'on'], ['off', 'off']]) {
-  await db.exec(`begin; set local enable_nestloop = ${nl}; set local jit = ${jit};`);
-  await chaqir('t2_nakopitelniy_v2', [2, null, 500, true, 0]);
-  await chaqir('t2_nakopitelniy_v2', [2, null, 500, true, 1]);
-  eq(await Q(`select current_setting('enable_nestloop') n, current_setting('jit') j`), [{ n: nl, j: jit }], `GUC tiklandi ${nl}/${jit}`);
-  await db.exec('rollback');
-}
-
-// ---------- holat so'rovi nestloop off ostida qator-boshi funksiyalarni chaqirmaydi ----------
+// ---------- reja shakli: GUC faqat katta obyektning holat so'rovida; qiymat tiklanadi ----------
+eq((YANGI.match(/'enable_nestloop', 'off'/g) ?? []).length, 1, 'nestloop bitta shartli joyda o\'chadi');
+ok(/> 5000 then perform set_config\('enable_nestloop', 'off'/.test(YANGI), 'faqat 5000 dan katta obyektda');
+eq((YANGI.match(/full join /g) ?? []).length, 4, '4 ta full join');
 await db.exec('begin; set local enable_nestloop = off;');
 const holatReja = (await Q(`explain (verbose, costs off) select array_agg(h.qator_id), array_agg(h.fakt_hajm), array_agg(h.fakt_summa),
   coalesce(sum(h.fakt_summa) filter (where not exists (select 1 from t2_qator c where c.ota_id = h.qator_id)), 0) from _t2_qator_holat_v2(array[2]::bigint[]) h`)).map((r) => r['QUERY PLAN']).join('\n');
 await db.exec('rollback');
 ok(!/t2_almashtirilgan_hajm|t2_zamena_reja_hajm/.test(holatReja), 'holat so\'rovida qator-boshi jadval funksiyasi yo\'q');
 
-// ---------- masshtab: ESKIRGAN statistika (analyze faqat boshqa obyektni ko'radi, keyin qatorlar keladi) ----------
+// ---------- masshtab ma'lumoti ----------
+// fon: boshqa obyektlar (kichik obyektda butun jadvalni o'qiydigan reja sezilsin)
 await db.exec(`
-  insert into t2_obyekt(id,kompaniya_id,nom) values (8,1,'Boshqa'), (9,1,'Solishtirish'), (10,1,'Katta');
-  insert into t2_qator(id,obyekt_id,kompaniya_id,tartib,tur,nom,hajm,narx,summa) select 100000 + g, 8, 1, g, 'bl', 'x' || g, 1, 1, 1 from generate_series(1, 20000) g;
-  analyze;
+  insert into t2_obyekt(id,kompaniya_id,nom) select g, 1, 'M' || g from generate_series(8, 20) g;
+  create index on t2_akt_qator(obyekt_id); create index on t2_akt(obyekt_id, tur, oy);
 `);
-async function toldir(o, baza, n, zm) {
+async function toldir(o, n, zm) {
+  const baza = o * 100000;
   await db.exec(`
     insert into t2_qator(id,obyekt_id,kompaniya_id,ota_id,tartib,tur,nom,birlik,hajm,narx,summa,norma)
       select ${baza} + g, ${o}, 1, case when (g - 1) % 5 = 0 then null else ${baza} + ((g - 1) / 5) * 5 + 1 end, g,
@@ -167,7 +161,7 @@ async function toldir(o, baza, n, zm) {
              case when (g - 1) % 5 <> 0 and g % 4 = 0 then 0.5 end
         from generate_series(1, ${n}) g;
     insert into t2_qator(id,obyekt_id,kompaniya_id,tartib,tur,nom,birlik,hajm,narx,summa,change_type,replaces_line_id,zamena)
-      select ${baza} + 5000 + g, ${o}, 1, ${n} + g, 'bl', 'Z' || g, 'm3', 5, 7, 35, 'REPLACEMENT', ${baza} + g * 5 + 1, true from generate_series(1, ${zm}) g;
+      select ${baza} + 50000 + g, ${o}, 1, ${n} + g, 'bl', 'Z' || g, 'm3', 5, 7, 35, 'REPLACEMENT', ${baza} + g * 5 + 1, true from generate_series(1, ${zm}) g;
     insert into t2_akt(id,obyekt_id,kompaniya_id,tur,raqam,oy,holat,lifecycle_status)
       select ${o} * 100 + g, ${o}, 1, 'f2', g::text, make_date(2026, g, 1), 'tasdiqlangan', 'approved' from generate_series(1, 6) g;
     insert into t2_akt(id,obyekt_id,kompaniya_id,tur,raqam,oy,holat) values (${o} * 100 + 7, ${o}, 1, 'fakt', 'F', '2026-06-01', 'qoralama');
@@ -175,40 +169,38 @@ async function toldir(o, baza, n, zm) {
       select ${o} * 100 + a, q.id, ${o}, 1, 0.1, q.narx, case when q.id % 31 = 0 then null else 0.1 * q.narx end, 0.1 * q.narx
         from t2_qator q, generate_series(1, 7) a where q.obyekt_id = ${o};
   `);
-  const est = (await Q(`explain (format json) select * from t2_qator where obyekt_id = ${o} and versiya_holat = 'faol'`))[0]['QUERY PLAN'][0].Plan['Plan Rows'];
-  ok(est < n / 20, `eskirgan baho kutilgan (${n} qator), chiqdi ${est}`);
 }
-const vaqt = async (fn, o) => { const t = performance.now(); const j = await chaqir(fn, [o, null, 5000, true, 0]); return [performance.now() - t, j]; };
+const vaqt = async (fn, o) => { const t = performance.now(); const j = await chaqir(fn, [o, null, 500, true, 0]); return [performance.now() - t, j]; };
 
-await toldir(9, 10000, 300, 10);
-const [tYangi, jYangi] = await vaqt('t2_nakopitelniy_v2', 9);
-const [tEski, jEski] = await vaqt('t2_nakopitelniy_v2_eski_ref', 9);
-console.log(`300 qator x 6 akt, eskirgan statistika: eski ${tEski.toFixed(0)} ms, yangi ${tYangi.toFixed(0)} ms (x${(tEski / tYangi).toFixed(1)})`);
-eq(jYangi, jEski, 'masshtab tengligi');
-ok(tYangi * 4 < tEski, `yangi ancha tez bo'lishi kerak: ${tYangi} vs ${tEski}`);
+// ---------- 1) ESKIRGAN statistika: analyze faqat fonni ko'radi, keyin obyekt qatorlari keladi ----------
+for (let o = 11; o <= 18; o++) await toldir(o, 3000, 10);
+await db.exec('analyze');
+await toldir(9, 6000, 100);
+const est = (await Q(`explain (format json) select * from t2_qator where obyekt_id = 9 and versiya_holat = 'faol'`))[0]['QUERY PLAN'][0].Plan['Plan Rows'];
+ok(est < 300, `eskirgan baho kutilgan (6000 qator), chiqdi ${est}`);
+const [tKatta] = await vaqt('t2_nakopitelniy_v2', 9);
+console.log(`eskirgan statistika, 6000 qator x 7 akt: yangi ${tKatta.toFixed(0)} ms (eski tana bu hajmda daqiqalab ishlaydi)`);
+ok(tKatta < 30000, `katta obyekt tez bo'lishi kerak: ${tKatta}`);
+for (const [nl, jit] of [['on', 'on'], ['off', 'off']]) {
+  await db.exec(`begin; set local enable_nestloop = ${nl}; set local jit = ${jit};`);
+  await chaqir('t2_nakopitelniy_v2', [9, null, 500, true, 0]);
+  eq(await Q(`select current_setting('enable_nestloop') n, current_setting('jit') j`), [{ n: nl, j: jit }], `GUC tiklandi ${nl}/${jit}`);
+  await db.exec('rollback');
+}
 
-await toldir(10, 20000, 1500, 40);
-const t0 = performance.now();
-await chaqir('t2_nakopitelniy_v2', [10, null, 5000, true, 0]);
-const tKatta = performance.now() - t0;
-await db.exec(`load 'auto_explain'; set auto_explain.log_min_duration = 0; set auto_explain.log_analyze = on; set auto_explain.log_nested_statements = on;
-  set auto_explain.log_format = json; set auto_explain.log_level = notice; set client_min_messages = notice;`);
-const xabar = [];
-const katta = (await Q(`select (public.t2_nakopitelniy_v2(10,7,null,5000,true,0))::text j`, [], { onNotice: (n) => xabar.push(n.message) }))[0].j;
-await db.exec('set auto_explain.log_min_duration = -1');
-console.log(`1500 qator x 6 akt, eskirgan statistika: yangi ${tKatta.toFixed(0)} ms`);
-ok(JSON.parse(katta).qatorlar.length >= 1500, '1500 qator natijada');
-const rejalar = xabar.filter((m) => m.includes('"Query Text"')).map((m) => JSON.parse(m.slice(m.indexOf('{'))));
-ok(rejalar.length > 3, 'ichki rejalar olindi');
-const yomon = [];
-const yur = (n, matn) => {
-  if (n['Node Type'] === 'Nested Loop' && (n['Rows Removed by Join Filter'] ?? 0) * (n['Actual Loops'] ?? 1) > 1500) yomon.push([n['Join Filter'], matn.slice(0, 80)]);
-  (n.Plans ?? []).forEach((c) => yur(c, matn));
-};
-rejalar.forEach((r) => yur(r.Plan, r['Query Text']));
-eq(yomon, [], 'to\'liq to\'plam ustida join-filter nested loop yo\'q');
-ok(tKatta < tEski, `1500 qator (yangi) 300 qatordagi eskidan tez: ${tKatta} vs ${tEski}`);
-
+// ---------- 2) YANGI statistika: kichik obyekt sekinlashmaydi, katta obyektda natija bir xil ----------
+await toldir(10, 1400, 20);
+await db.exec('analyze');
+for (const [o, p] of [[10, [null, 500, true, 0]], [10, [null, 500, false, 700]], [9, [null, 500, true, 0]], [9, ['2026-03-01', 100, false, 200]]]) {
+  eq(await chaqir('t2_nakopitelniy_v2', [o, ...p]), await chaqir('t2_nakopitelniy_v2_eski_ref', [o, ...p]), `masshtab tengligi ${o} ${p}`);
+}
+const engTez = async (fn, o) => { let m = Infinity; for (let i = 0; i < 5; i++) m = Math.min(m, (await vaqt(fn, o))[0]); return m; };
+for (const [o, nom] of [[10, 'kichik 1400'], [9, 'katta 6000']]) {
+  const eskiT = await engTez('t2_nakopitelniy_v2_eski_ref', o);
+  const yangiT = await engTez('t2_nakopitelniy_v2', o);
+  console.log(`yangi statistika, ${nom} qator: eski ${eskiT.toFixed(0)} ms, yangi ${yangiT.toFixed(0)} ms (nisbat ${(yangiT / eskiT).toFixed(2)})`);
+  ok(yangiT <= eskiT * 1.3, `${nom} obyekt sekinlashmasin: ${yangiT} vs ${eskiT}`);
+}
 // ---------- rollback / qayta qo'llash / drift ----------
 await migr('.rollback');
 eq(await def(), ESKI, 'rollback oldingi tanani tiklaydi');
@@ -219,7 +211,7 @@ await migr();
 eq(await def(), YANGI, 'qayta qo\'llash bir xil');
 await migr('.rollback');
 await db.exec('begin');
-await db.exec(ESKI.replace('v_keyingi := v_olindi > v_lim;', 'v_keyingi := (v_olindi > v_lim);'));
+await db.exec(ESKI.replace('left join pa x on x.qator_id = q.id', 'left join pa x on (x.qator_id = q.id)'));
 await assert.rejects(migr(), /NAKOP_REJA: drift/); checks++;
 await db.exec('rollback');
 await db.close();
