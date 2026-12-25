@@ -33,7 +33,8 @@ import { DavalcheskiyAkt } from './DavalcheskiyAkt';
 import type { DavTur } from '../../lib/hujjat-aylanish/davalcheskiy';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
-import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
+import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { DataTable, DateText, EmptyState, ErrorState, LoadingState, StatusBadge, sanaMatn, type Column, type HolatTusi } from '../../umumiy/ui/tizim';
 import { BirMartaMaydon, BirMartaQoshimcha, BirMartaYuqori, useBirMarta } from './BirMartaMaydon';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
@@ -55,7 +56,37 @@ const SHABLON_NOMI: Record<ShablonTuri, string> = {
   nuqson_dalolatnoma: 'Nuqson dalolatnomasi', namuna_akti: 'Beton namunalarini olish akti', taklif_solishtirma: 'Takliflar solishtirma jadvali (tender)',
 };
 
-const kech = (b: boolean) => (b ? <span className="ml-1 rounded bg-danger/15 px-1 text-[11px] text-danger">{t('muddat o‘tgan')}</span> : null);
+const ZANJIR_TUSI: Record<string, HolatTusi> = { jarayonda: 'progress', tasdiqlandi: 'done', rad: 'late', qaytarildi: 'late', bekor: 'draft' };
+const XAT_TUSI: Record<string, HolatTusi> = { yuborilgan: 'progress', olindi: 'progress', javob_berildi: 'done' };
+/** Murojaat turi kodi -> odam tilidagi nom (t2_tomon_murojaat_turi urug'i + so'rov turlari); noma'lum kod ko'rsatilmaydi. */
+const MUROJAAT_TURI_NOMI: Record<string, string> = {
+  remark: 'Remark', predpisaniya: 'Predpisaniya', ekspertiza_izoh: 'Ekspertiza izohi', mualliflik_remark: 'Mualliflik remarki', savol: 'Savol (RFI)',
+  sinov_sorovi: 'Sinov so‘rovi', yetkazish_talabi: 'Yetkazib berish talabi', ozgartirish_sorovi: 'O‘zgartirish so‘rovi', hujjat_sorovi: 'Hujjat so‘rovi', boshqa: 'Boshqa',
+};
+const ROL_NOMI: Record<string, string> = { texnadzor: 'Texnik nazorat', zakazchik: 'Buyurtmachi', pudratchi: 'Pudratchi', loyihachi: 'Loyihachi', laboratoriya: 'Laboratoriya', investor: 'Investor' };
+const rolMatni = (r: string) => (ROL_NOMI[r] ? t(ROL_NOMI[r]) : r);
+const TARIX_NOMI: Record<string, string> = { yaratildi: 'Yaratildi', yuborildi: 'Yuborildi', tasdiqlash: 'Tasdiqlandi', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarish: 'Qaytarildi', qaytarildi: 'Qaytarildi', qayta: 'Qayta yuborildi', qayta_yuborildi: 'Qayta yuborildi', bekor: 'Bekor qilindi' };
+
+/** Ro'yxat qatorining umumiy shakli: Mavzu | Kimdan | Turi | Muddat | Holat. */
+type Kirim = { id: number; mavzu: string; kimdan: string | null; turi: string; muddat: string | null; kechikkan: boolean; holat: string; tus: HolatTusi };
+type Muddatli = { muddat: string | null; kechikkan?: boolean };
+function muddatUstuni<T extends Muddatli>() {
+  const ustun: Column<T> = {
+    key: 'muddat', header: t('Muddat'), value: (r) => r.muddat,
+    render: (r) => {
+      if (!r.muddat) return '—';
+      return <DateText value={r.muddat} className={r.kechikkan ? 'text-danger' : ''} />;
+    },
+  };
+  return ustun;
+}
+const kirimUstunlari = (): Column<Kirim>[] => [
+  { key: 'mavzu', header: t('Mavzu'), primary: true, minWidth: 260, value: (r) => r.mavzu },
+  { key: 'kimdan', header: t('Kimdan'), truncate: 220, value: (r) => r.kimdan },
+  { key: 'turi', header: t('Turi'), truncate: 220, value: (r) => r.turi },
+  muddatUstuni<Kirim>(),
+  { key: 'holat', header: t('Holat'), type: 'status', render: (r) => { if (r.kechikkan) return <StatusBadge tone="late">{t('muddat o‘tgan')}</StatusBadge>; return <StatusBadge tone={r.tus}>{r.holat}</StatusBadge>; } },
+];
 
 /** Bitta faylni R2 ga yuklaydi (kompaniyaning umumiy loyihasi ostida); hujjat ID qaytaradi. */
 async function faylYukla(kompaniyaId: number, file: File | null, turi: string): Promise<number | null | 'xato'> {
@@ -71,26 +102,29 @@ async function faylYukla(kompaniyaId: number, file: File | null, turi: string): 
 function KiruvchiQuti({ kompaniyaId, ochish }: { kompaniyaId: number; ochish: (tab: Tab, id: number) => void }) {
   const [d, setD] = useState<Kiruvchi | null>(null);
   const [xato, setXato] = useState('');
-  useEffect(() => { void kiruvchiOl(kompaniyaId).then((r) => { if (r.ok) { setD(r.natija); setXato(''); } else setXato(r.error); }); }, [kompaniyaId]);
-  if (xato) return <p className="text-sm text-danger">{xato}</p>;
-  if (!d) return <p className="text-sm text-text-dim">{t('Yuklanmoqda…')}</p>;
+  const yukla = useCallback(() => { setXato(''); void kiruvchiOl(kompaniyaId).then((r) => { if (r.ok) setD(r.natija); else setXato(r.error); }); }, [kompaniyaId]);
+  useEffect(() => { yukla(); }, [yukla]);
+  if (xato) return <ErrorState reason={xato} onRetry={yukla} />;
+  if (!d) return <LoadingState rows={6} columns={5} />;
   const bosh = !d.zanjirlar.length && !d.xatlar.length && !d.murojaatlar.length;
+  const ustun = kirimUstunlari();
   return (
     <div className="space-y-4">
-      {bosh && <p className="text-sm text-text-dim">{t('Hozircha sizdan hech narsa kutilmayapti.')}</p>}
+      {bosh && <EmptyState title={t('Hozircha sizdan hech narsa kutilmayapti.')} />}
       {d.zanjirlar.length > 0 && <Bolim sarlavha={`${t('Tasdiqingiz kutilmoqda')} (${d.sanoq.zanjir})`}>
-        <ul className="space-y-1">{d.zanjirlar.map((z) => (
-          <li key={z.id} className="text-sm"><button type="button" className="text-accent underline" onClick={() => ochish('zanjir', z.id)}>{z.sarlavha}</button>
-            <span className="text-text-dim"> · {z.egasi_nom} · {z.rol}{z.muddat ? ` · ${t('muddat')}: ${z.muddat}` : ''}{z.raund > 1 ? ` · ${t('raund')} ${z.raund}` : ''}</span>{kech(z.kechikkan)}</li>))}</ul>
+        <DataTable<Kirim> label={t('Tasdiqingiz kutilmoqda')} columns={ustun} rowKey={(r) => r.id} onRowClick={(r) => ochish('zanjir', r.id)}
+          rows={d.zanjirlar.map((z) => ({ id: z.id, mavzu: z.sarlavha, kimdan: z.egasi_nom, kechikkan: z.kechikkan, muddat: z.muddat, tus: 'progress', holat: t('Tasdiq kutilmoqda'),
+            turi: `${rolMatni(z.rol)}${z.raund > 1 ? ` · ${t('raund')} ${z.raund}` : ''}` }))} />
       </Bolim>}
       {d.xatlar.length > 0 && <Bolim sarlavha={`${t('Kiruvchi xatlar')} (${d.sanoq.xat})`}>
-        <ul className="space-y-1">{d.xatlar.map((x) => (
-          <li key={x.id} className="text-sm"><button type="button" className="text-accent underline" onClick={() => ochish('xat', x.id)}>{x.raqam} — {x.mavzu}</button>
-            <span className="text-text-dim"> · {x.qarshi_nom} · {t(XAT_TUR_NOMI[x.turi] ?? x.turi)}{x.javob_muddati ? ` · ${t('javob muddati')}: ${x.javob_muddati}` : ''}</span>{kech(x.kechikkan)}</li>))}</ul>
+        <DataTable<Kirim> label={t('Kiruvchi xatlar')} columns={ustun} rowKey={(r) => r.id} onRowClick={(r) => ochish('xat', r.id)}
+          rows={d.xatlar.map((x) => ({ id: x.id, mavzu: `${x.raqam} — ${x.mavzu}`, kimdan: x.qarshi_nom, kechikkan: x.kechikkan, muddat: x.javob_muddati,
+            turi: t(XAT_TUR_NOMI[x.turi] ?? 'Boshqa'), tus: XAT_TUSI[x.holat] ?? 'progress', holat: t(XAT_HOLAT_NOMI[x.holat] ?? 'Yuborilgan') }))} />
       </Bolim>}
       {d.murojaatlar.length > 0 && <Bolim sarlavha={`${t('Ochiq murojaat va predpisaniyalar')} (${d.sanoq.murojaat})`} amal={<Link to="/admin/murojaatlar" className="text-xs text-accent underline">{t('Hammasi')}</Link>}>
-        <ul className="space-y-1">{d.murojaatlar.map((m) => (
-          <li key={m.id} className="text-sm">{m.sarlavha}<span className="text-text-dim"> · {m.beruvchi_nom} · {m.turi}{m.muddat ? ` · ${t('muddat')}: ${m.muddat}` : ''}</span>{kech(m.kechikkan)}</li>))}</ul>
+        <DataTable<Kirim> label={t('Ochiq murojaat va predpisaniyalar')} columns={ustun} rowKey={(r) => r.id}
+          rows={d.murojaatlar.map((m) => ({ id: m.id, mavzu: m.sarlavha, kimdan: m.beruvchi_nom, kechikkan: m.kechikkan, muddat: m.muddat, tus: 'progress', holat: t('Ochiq'),
+            turi: t(MUROJAAT_TURI_NOMI[m.turi] ?? 'Murojaat') }))} />
       </Bolim>}
     </div>
   );
@@ -130,12 +164,12 @@ function ZanjirTafsilotPaneli({ kompaniyaId, id, yangila }: { kompaniyaId: numbe
         <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(ZANJIR_HOLAT[z.holat] ?? z.holat)}{z.raund > 1 ? ` · ${t('raund')} ${z.raund}` : ''}</span>
         {z.document_id != null && <KorishHavola className="text-xs text-accent underline" url={hujjatYuklabOlishUrl(z.document_id)} kalit={`doc:${z.document_id}`}><Paperclip size={11} className="mr-1 inline" />{t('Hujjat fayli')}</KorishHavola>}</div>
       <ol className="space-y-1">{d.qadamlar.map((q) => (
-        <li key={q.tartib} className={`text-sm ${q.holat === 'navbat' ? 'font-semibold' : ''}`}>{q.tartib}. {q.rol} — {q.kompaniya_nom ?? '—'} · {t(QADAM_HOLAT[q.holat] ?? q.holat)}
-          {q.muddat ? <span className="text-text-dim"> · {t('muddat')}: {q.muddat}</span> : null}{q.izoh ? <span className="text-text-dim"> · {q.izoh}</span> : null}</li>))}</ol>
+        <li key={q.tartib} className={`text-sm ${q.holat === 'navbat' ? 'font-semibold' : ''}`}>{q.tartib}. {rolMatni(q.rol)} — {q.kompaniya_nom ?? '—'} · {t(QADAM_HOLAT[q.holat] ?? q.holat)}
+          {q.muddat ? <span className="text-text-dim"> · {t('muddat')}: {sanaMatn(q.muddat)}</span> : null}{q.izoh ? <span className="text-text-dim"> · {q.izoh}</span> : null}</li>))}</ol>
       <div>
         <div className="text-xs font-semibold">{t('Tarix')}</div>
         <ul className="mt-1 max-h-44 space-y-0.5 overflow-auto">{d.tarix.map((h, i) => (
-          <li key={i} className={`text-xs ${h.men ? 'text-text' : 'text-text-dim'}`}><span className="tabular-nums">{sana(h.vaqt)}</span> · {h.kompaniya_nom ?? '—'} · <b>{h.harakat}</b>{h.izoh ? ` — ${h.izoh}` : ''}</li>))}</ul>
+          <li key={i} className={`text-xs ${h.men ? 'text-text' : 'text-text-dim'}`}><DateText value={h.vaqt} time /> · {h.kompaniya_nom ?? '—'} · <b>{TARIX_NOMI[h.harakat] ? t(TARIX_NOMI[h.harakat]) : h.harakat}</b>{h.izoh ? ` — ${h.izoh}` : ''}</li>))}</ul>
       </div>
       {(menQarorChiqaraman(model) || ega.qayta || ega.bekor) && (
         <div className="space-y-2 rounded border border-border p-2">
@@ -210,7 +244,7 @@ function ZanjirYaratish({ kompaniyaId, aloqalar, onYaratildi }: { kompaniyaId: n
 
 function Zanjirlar({ kompaniyaId, aloqalar, tanlash, tanlangan }: { kompaniyaId: number; aloqalar: Aloqa[]; tanlash: (id: number | null) => void; tanlangan: number | null }) {
   const [yonalish, setYonalish] = useState<'menga' | 'mendan'>('menga');
-  const [royxat, setRoyxat] = useState<ZanjirQisqa[]>([]);
+  const [royxat, setRoyxat] = useState<ZanjirQisqa[] | null>(null);
   const [xato, setXato] = useState('');
   const yukla = useCallback(async () => { const r = await zanjirlarOl(kompaniyaId, { yonalish }); if (r.ok) { setRoyxat(r.natija); setXato(''); } else setXato(r.error); }, [kompaniyaId, yonalish]);
   useEffect(() => { void yukla(); }, [yukla]);
@@ -220,12 +254,15 @@ function Zanjirlar({ kompaniyaId, aloqalar, tanlash, tanlangan }: { kompaniyaId:
       <Bolim sarlavha={t('Tasdiq zanjirlari')} amal={
         <select className={inp} value={yonalish} onChange={(e) => setYonalish(e.target.value as 'menga' | 'mendan')} aria-label={t('Yo‘nalish')}>
           <option value="menga">{t('Menga tasdiqqa kelgan')}</option><option value="mendan">{t('Men yuborgan')}</option></select>}>
-        {xato && <p className="text-sm text-danger">{xato}</p>}
-        {!royxat.length && !xato && <p className="text-sm text-text-dim">{t('Zanjirlar yo‘q.')}</p>}
-        <ul className="space-y-1">{royxat.map((z) => (
-          <li key={z.id} className="text-sm"><button type="button" className={`underline ${tanlangan === z.id ? 'font-semibold text-text' : 'text-accent'}`} onClick={() => tanlash(tanlangan === z.id ? null : z.id)}>{z.sarlavha}</button>
-            <span className="text-text-dim"> · {t(HUJJAT_TURI_NOMI[z.hujjat_turi] ?? z.hujjat_turi)} · {t(ZANJIR_HOLAT[z.holat] ?? z.holat)}{z.navbat_rol && z.holat === 'jarayonda' ? ` · ${t('navbat')}: ${z.navbat_rol}` : ''}</span>
-            {z.navbat_menda && <span className="ml-1 rounded bg-accent/15 px-1 text-[11px]">{t('sizning navbatingiz')}</span>}</li>))}</ul>
+        <DataTable<ZanjirQisqa> label={t('Tasdiq zanjirlari')} rows={royxat ?? []} rowKey={(z) => z.id} loading={royxat == null && !xato}
+          error={xato || undefined} onRetry={() => void yukla()} empty={{ title: t('Zanjirlar yo‘q.') }}
+          onRowClick={(z) => tanlash(tanlangan === z.id ? null : z.id)} selected={(z) => tanlangan === z.id}
+          columns={[
+            { key: 'mavzu', header: t('Mavzu'), primary: true, minWidth: 240, value: (z) => z.sarlavha },
+            { key: 'turi', header: t('Turi'), truncate: 260, value: (z) => t(HUJJAT_TURI_NOMI[z.hujjat_turi] ?? 'Boshqa') },
+            { key: 'holat', header: t('Holat'), type: 'status', render: (z) => <StatusBadge tone={ZANJIR_TUSI[z.holat] ?? 'draft'}>{t(ZANJIR_HOLAT[z.holat] ?? 'Boshqa')}</StatusBadge> },
+            { key: 'navbat', header: t('Navbat'), render: (z) => (z.navbat_menda ? <StatusBadge tone="progress">{t('sizning navbatingiz')}</StatusBadge> : z.navbat_rol && z.holat === 'jarayonda' ? rolMatni(z.navbat_rol) : '—') },
+          ]} />
         {tanlangan != null && <div className="mt-3 border-t border-border pt-3"><ZanjirTafsilotPaneli kompaniyaId={kompaniyaId} id={tanlangan} yangila={() => void yukla()} /></div>}
       </Bolim>
     </div>
@@ -277,7 +314,7 @@ function XatYozish({ kompaniyaId, aloqalar, otaXat, onYuborildi }: { kompaniyaId
 
 function Xatlar({ kompaniyaId, aloqalar, tanlangan, tanlash }: { kompaniyaId: number; aloqalar: Aloqa[]; tanlangan: number | null; tanlash: (id: number | null) => void }) {
   const [yonalish, setYonalish] = useState<'kiruvchi' | 'chiquvchi'>('kiruvchi');
-  const [royxat, setRoyxat] = useState<XatQisqa[]>([]);
+  const [royxat, setRoyxat] = useState<XatQisqa[] | null>(null);
   const [d, setD] = useState<XatTafsilot | null>(null);
   const [javob, setJavob] = useState(false);
   const [xato, setXato] = useState('');
@@ -291,11 +328,18 @@ function Xatlar({ kompaniyaId, aloqalar, tanlangan, tanlash }: { kompaniyaId: nu
       <Bolim sarlavha={t('Xatlar reestri')} amal={
         <select className={inp} value={yonalish} onChange={(e) => { setYonalish(e.target.value as 'kiruvchi' | 'chiquvchi'); tanlash(null); }} aria-label={t('Yo‘nalish')}>
           <option value="kiruvchi">{t('Kiruvchi')}</option><option value="chiquvchi">{t('Chiquvchi')}</option></select>}>
-        {xato && <p className="text-sm text-danger">{xato}</p>}
-        {!royxat.length && !xato && <p className="text-sm text-text-dim">{t('Xatlar yo‘q.')}</p>}
-        <ul className="space-y-1">{royxat.map((x) => (
-          <li key={x.id} className="text-sm"><button type="button" className={`underline ${tanlangan === x.id ? 'font-semibold text-text' : 'text-accent'}`} onClick={() => tanlash(tanlangan === x.id ? null : x.id)}>{x.kiruvchi ? (x.kiruvchi_raqam ?? x.chiquvchi_raqam) : x.chiquvchi_raqam} — {x.mavzu}</button>
-            <span className="text-text-dim"> · {x.qarshi_nom} · {t(XAT_TUR_NOMI[x.turi] ?? x.turi)} · {t(XAT_HOLAT_NOMI[x.holat] ?? x.holat)} · {x.sana}{x.javob_muddati ? ` · ${t('javob muddati')}: ${x.javob_muddati}` : ''}</span>{kech(x.kechikkan)}</li>))}</ul>
+        <DataTable<XatQisqa> label={t('Xatlar reestri')} rows={royxat ?? []} rowKey={(x) => x.id} loading={royxat == null && !xato}
+          error={xato || undefined} onRetry={() => void yukla()} empty={{ title: t('Xatlar yo‘q.') }}
+          onRowClick={(x) => tanlash(tanlangan === x.id ? null : x.id)} selected={(x) => tanlangan === x.id}
+          columns={[
+            { key: 'raqam', header: t('Raqam'), value: (x) => (x.kiruvchi ? (x.kiruvchi_raqam ?? x.chiquvchi_raqam) : x.chiquvchi_raqam) },
+            { key: 'mavzu', header: t('Mavzu'), primary: true, minWidth: 220, value: (x) => x.mavzu },
+            { key: 'tomon', header: t('Qarshi tomon'), truncate: 200, value: (x) => x.qarshi_nom },
+            { key: 'turi', header: t('Turi'), value: (x) => t(XAT_TUR_NOMI[x.turi] ?? 'Boshqa') },
+            { key: 'sana', header: t('Sana'), type: 'date', value: (x) => x.sana },
+            { key: 'muddat', header: t('Javob muddati'), render: (x) => (x.javob_muddati ? <DateText value={x.javob_muddati} className={x.kechikkan ? 'text-danger' : ''} /> : '—') },
+            { key: 'holat', header: t('Holat'), type: 'status', render: (x) => (x.kechikkan ? <StatusBadge tone="late">{t('muddat o‘tgan')}</StatusBadge> : <StatusBadge tone={XAT_TUSI[x.holat] ?? 'progress'}>{t(XAT_HOLAT_NOMI[x.holat] ?? 'Yuborilgan')}</StatusBadge>) },
+          ]} />
         {d && <div className="mt-3 space-y-2 border-t border-border pt-3 text-sm">
           <div><b>{d.xat.mavzu}</b> <span className="text-text-dim">· {d.xat.yuboruvchi_nom} → {d.xat.qabul_nom} · {d.xat.chiquvchi_raqam}{d.xat.kiruvchi_raqam ? ` / ${d.xat.kiruvchi_raqam}` : ''}</span></div>
           {d.xat.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1.5">{d.xat.matn}</p>}
