@@ -36,6 +36,8 @@ export function useFaktSaqlash(o: {
   /** Muvaffaqiyatli saqlangach: kiritmalar/tarix tozalanadi va «saqlandi» belgisi qo'yiladi. */
   tozala: () => void;
   onSaqlandi: (idlar: Set<number>) => void;
+  /** Sahifa tasdiqni o'zi ko'rsatadi — muvaffaqiyat toasti chiqmaydi (ikki xabar bo'lmasin). */
+  ozTasdigi?: boolean;
   qoralamaYozDarhol: () => void; qoralamaTozala: () => void;
   izoh: string;
   fokusgaOt: (id: number | undefined) => void;
@@ -113,7 +115,7 @@ export function useFaktSaqlash(o: {
       onSaqlandi(ids);
       tozala(); op.current = { id: yangiOperationId(), imzo: null };
       qoralamaTozala();
-      toast(`${ids.size} ta qator saqlandi — F2 qoldig‘i yangilandi.`, 'ok');
+      if (!o.ozTasdigi) toast(`${ids.size} ta qator saqlandi — F2 qoldig‘i yangilandi.`, 'ok');
       // Narxsiz qator: fakt yozildi (bloklanmaydi), lekin summasi bo'sh — narx qo'yilguncha pulga kirmaydi (egasi qoidasi: NULL ≠ 0).
       if (r.narxsiz) toast(t('{n} ta qator narxsiz — summa bo‘sh. Narx qo‘ying (Narxlash yoki narx_tuzat).', { n: r.narxsiz }), 'warn', undefined, 12000);
       // Saqlash tugadi — tugma darhol bo'shaydi; holat fonda yangilanadi (sekin o'qish tugmani qotirmasin).

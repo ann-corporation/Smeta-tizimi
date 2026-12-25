@@ -1,9 +1,7 @@
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Ban, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Cpu,MinusCircle, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Repeat2, Search, Trash2, Upload, X } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import { useIchidaOt } from '../../lib/useIchidaOt';
-import { useChetdanOtish } from '../../lib/ish-varaq/chetdan-otish';
 import { chiqarilganmi, chiqarishRuxsat, MEHNAT_ZAMENA_YOQ, mehnatResursmi } from '../../lib/resurs-amal';
 import { ResursChiqarishModal, type ChiqarishQator } from './ResursChiqarishModal';
 import { sbT2ZamenaAlmashtirishBelgila } from '../../api/t2-additional-replacement';
@@ -479,6 +477,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   const [filtrOchiq, setFiltrOchiq] = useState(false);
   const [oxirgiSaqlash, setOxirgiSaqlash] = useState<{ vaqt: string; soni: number } | null>(null);
   const { band, saqla, saqlaKlav, ishda: ishdaRef } = useFaktSaqlash({
+    ozTasdigi: true, // tasdiq bitta: Saqlash tugmasi joyidagi «Saqlandi» qatori
     obyektId, sana, kiritmalar, paket, faktlar, smetalar, ozgarishSoni, holatniYangila, tozala, qoralamaYozDarhol, qoralamaTozala, fokusgaOt: (id) => fokusgaOt(id),
     qatorOl: (id) => barchaById.get(id), izoh: `Fakt jurnali: ${paket.qatorlar.length} qator${saqlashIzoh.trim() ? `; ${saqlashIzoh.trim()}` : ''}`,
     onSaqlandi: (ids) => { setSaqlashIzoh(''); const h = new Date(); setOxirgiSaqlash({ vaqt: `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`, soni: ids.size }); setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
@@ -780,22 +779,6 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
     olch();
     if (typeof ResizeObserver !== 'undefined') { sarlavhaKuzatuv.current = new ResizeObserver(olch); sarlavhaKuzatuv.current.observe(el); }
   }, []);
-  /* Jadval va daraxt oxiriga yetganda sahifa ularni birga sudramaydi — lekin FAQAT ish maydoni ekranda to'liq ko'ringanda.
-     Aks holda g'ildirak avval sahifani suradi: pastdagi qatorlarga yetib borish yopilib qolmasin. */
-  const [maydonToliq, setMaydonToliq] = useState(() => typeof IntersectionObserver === 'undefined');
-  const maydonKuzatuv = useRef<IntersectionObserver | null>(null);
-  const maydonRef = useCallback((el: HTMLDivElement | null) => {
-    maydonKuzatuv.current?.disconnect(); maydonKuzatuv.current = null;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    maydonKuzatuv.current = new IntersectionObserver((y) => { const x = y[y.length - 1]; /* Pastki cheti ko'ringan bo'lsa yetarli: hamma qatorga yetib borsa bo'ladi. */
-      if (x) setMaydonToliq(x.isIntersecting && (x.rootBounds ? x.boundingClientRect.bottom <= x.rootBounds.bottom + 8 : x.intersectionRatio >= 0.98)); }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
-    maydonKuzatuv.current.observe(el);
-  }, []);
-  const ushla = maydonToliq ? 'md:overscroll-contain' : '';
-  /* Quti chetida g'ildirak sahifaga o'tadi (chetdan-otish): pastga tushgan sahifa jadval ustidan ham qaytadi. */
-  const daraxtChet = useChetdanOtish();
-  const jadvalChet = useChetdanOtish();
-  const jadvalUla = useCallback((el: HTMLDivElement | null) => { jadvalRef.current = el; jadvalChet(el); }, [jadvalChet]);
   const kattaJurnal = satrlar.length > 100;
   /** satr.key → indeks (faol qator ref'da; virtual ro'yxat uni doim chizadi — fokus yo'qolmaydi). */
   const keyIndeks = useMemo(() => new Map(satrlar.map((s, i) => [s.key, i])), [satrlar]);
@@ -1219,7 +1202,7 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
               <button type="button" onClick={() => setModal({ rejim: { tur: 'additional' } })} className="fz-btn fz-btn--lg"><Plus size={16} /> {t('Bajarilgan ishni kiritish')}</button>
             </div>
           </section>
-        : <div ref={maydonRef} className={`ish-maydoni grid min-h-0 flex-1 grid-cols-1 gap-2 ${panelOchiq ? 'md:grid-cols-[clamp(220px,20vw,272px)_minmax(0,1fr)]' : 'md:grid-cols-[44px_minmax(0,1fr)]'}`}>
+        : <div className={`ish-maydoni grid min-h-0 flex-1 grid-cols-1 gap-2 ${panelOchiq ? 'md:grid-cols-[clamp(220px,20vw,272px)_minmax(0,1fr)]' : 'md:grid-cols-[44px_minmax(0,1fr)]'}`}>
           {!panelOchiq && <button type="button" onClick={panelAlmashtir} data-testid="bolim-panel-och"
             aria-label={t('Bo‘limlar panelini ochish')} title={t('Bo‘limlar panelini ochish')}
             className="fz-card group hidden min-h-0 flex-col items-center gap-3 py-3 text-text-dim transition-colors hover:border-accent hover:bg-accent/10 hover:text-[var(--accent-text)] md:flex">
@@ -1230,7 +1213,7 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
             <div className="fz-panel__h flex items-center gap-2 border-b border-border py-1.5 pl-3 pr-1.5"><span>{t('Bo‘limlar')}</span><span className="ml-auto tabular-nums">{t('{a} / {b} tugagan', { a: String(xulosa.bolimTugagan), b: String(xulosa.bolimJami) })}</span>
               <button type="button" onClick={panelAlmashtir} data-testid="bolim-panel-yop" aria-label={t('Bo‘limlar panelini yig‘ish')} title={t('Bo‘limlar panelini yig‘ish')}
                 className="hidden h-8 w-8 items-center justify-center rounded-md border border-border text-text-dim hover:border-accent hover:bg-accent/10 hover:text-[var(--accent-text)] md:inline-flex"><PanelLeftClose size={16} /></button></div>
-            <nav ref={daraxtChet} className={`min-h-0 flex-1 overflow-auto py-1 ${ushla}`} data-testid="fakt-bolim-daraxti">
+            <nav className="min-h-0 flex-1 overflow-auto py-1" data-testid="fakt-bolim-daraxti">
               {bolimlar.filter(bolimKorinadi).map((b) => { const tanlangan = b.id === bolimId && !qidiruv; return <div key={b.id} className={`group flex items-center gap-1 border-l-2 pr-2 ${tanlangan ? 'border-l-accent bg-accent/10' : 'border-l-transparent hover:bg-surface-3'}`} style={{ paddingLeft: 4 + b.daraja * 14 }}>
                 {bolaliBolim.has(b.id)
                   ? <button onClick={() => setYopiqBolim((s) => { const n = new Set(s); if (n.has(b.id)) n.delete(b.id); else n.add(b.id); return n; })} className="rounded p-0.5 text-text-mute hover:text-text" aria-label={t('Ichki bo‘limlar')}>{yopiqBolim.has(b.id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}</button>
@@ -1286,7 +1269,7 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
               </div>}
               <FiltrHolatQatori soni={jf.soni} natija={korinadiIshSoni} jami={asosIshSoni} tozala={jf.tozala} />
             </header>
-            <div ref={jadvalUla} tabIndex={0} role="region" aria-label={t('Fakt jadvali')} className={`min-h-0 flex-1 overflow-auto pb-16 focus-visible:outline focus-visible:outline-accent ${ushla}`} style={{ scrollPaddingTop: sarlavhaBoyi }} data-testid="fakt-jadval">
+            <div ref={jadvalRef} tabIndex={0} role="region" aria-label={t('Fakt jadvali')} className={`min-h-0 flex-1 overflow-auto pb-16 focus-visible:outline focus-visible:outline-accent`} style={{ scrollPaddingTop: sarlavhaBoyi }} data-testid="fakt-jadval">
               <div className="min-w-[920px]" role="treegrid" aria-label={t('Fakt qatorlari')}>
                 <div ref={sarlavhaRef} data-testid="fakt-sarlavha" className={`${USTUN} sticky top-0 z-10 min-h-16 border-b border-border-strong bg-surface-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-dim`} role="row">
                   {ustunSarlavha(t('Ish / resurs'), t('holat · belgilar'), { maydonlar: <>{FN(t('kod'), 'kod')}{FN(t('nom'), 'nom')}{FN(t('tur'), 'tur')}{FN(t('holat'), 'holat')}</> })}
@@ -1322,14 +1305,8 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
       <FaktStudioBar yigindi={yigindi} obyektId={obyektId} kompaniyaId={kompaniyaId} onF2={f2Otish} band={band} jami={summalar.get(0)} />
 
       {menyu}
-      {/* Tasdiq ekranga qotirilgan, saqlash paneli joyi tepasida: pastda ishlayotgan odam ham ko'radi. Panel tugmalari bor payt (soni > 0) chiqmaydi. */}
-      {oxirgiSaqlash && ozgarishSoni === 0 && createPortal(<div data-testid="oxirgi-saqlash-joy" className="pointer-events-none fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center">
-        <div role="status" data-testid="oxirgi-saqlash" className="fz-note fz-note--ok pointer-events-auto w-full max-w-[460px] items-center !bg-surface text-[15px] font-semibold shadow-[var(--shadow-pop)]">
-          <span className="min-w-0 flex-1">{t('Saqlandi {v}, qatorlar: {n}.', { v: oxirgiSaqlash.vaqt, n: oxirgiSaqlash.soni })}</span>
-          <button type="button" onClick={() => setOxirgiSaqlash(null)} className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={t('Xabarni yopish')}><X size={14} /></button>
-        </div>
-      </div>, document.body)}
-      <SaqlashPaneli kalit="fakt-jurnal" className="md:pr-44" soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
+      {/* Tasdiq bitta va Saqlash tugmasi turgan joyda: panelning o'zida. */}
+      <SaqlashPaneli kalit="fakt-jurnal" className="md:pr-44" saqlandi={oxirgiSaqlash && <><span data-testid="oxirgi-saqlash">{t('Saqlandi {v}, qatorlar: {n}.', { v: oxirgiSaqlash.vaqt, n: oxirgiSaqlash.soni })}</span><button type="button" onClick={() => setOxirgiSaqlash(null)} className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={t('Xabarni yopish')}><X size={14} /></button></>} soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
         qoshimcha={<>
           {paket.xatolar.size > 0 && <span className="fz-chip fz-chip--warn">{t('{n} tasida xato — tuzating', { n: String(paket.xatolar.size) })}</span>}
           <span className="text-[12px] text-text-mute">{t('sana: {s}', { s: sana })}</span>

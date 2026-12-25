@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { T2Obyekt, T2Qator } from '../../api/supabase';
-import { chetHolati } from '../../lib/ish-varaq/chetdan-otish';
 import { maydongaOt } from '../../lib/ish-varaq/maydonga-ot';
 
 // Sintetik ma'lumot.
@@ -47,17 +46,6 @@ describe('Material qatoridan zayavka: qaysi qobiqda bo‘lsa, o‘sha yerda qola
     render(<MemoryRouter initialEntries={['/admin/fakt?obyekt=8']}>{jurnal}<Joy /></MemoryRouter>);
     zayavkaBos();
     expect(screen.getByTestId('joy').textContent).toMatch(/^\/admin\/logistika\?yarat=1&obyekt=8&/);
-  });
-});
-
-describe('Ichki quti chetida g‘ildirak sahifaga o‘tadi', () => {
-  it('tepada, oxirida va aylanmaydigan qutida — auto; o‘rtada va o‘lchab bo‘lmasa — klass hukmi', () => {
-    const o = { scrollHeight: 1000, clientHeight: 400 };
-    expect(chetHolati({ ...o, scrollTop: 0 })).toBe('auto');
-    expect(chetHolati({ ...o, scrollTop: 600 })).toBe('auto');
-    expect(chetHolati({ ...o, scrollTop: 300 })).toBe('');
-    expect(chetHolati({ scrollTop: 0, scrollHeight: 300, clientHeight: 400 })).toBe('auto');
-    expect(chetHolati({ scrollTop: 0, scrollHeight: 0, clientHeight: 0 })).toBe('');
   });
 });
 
