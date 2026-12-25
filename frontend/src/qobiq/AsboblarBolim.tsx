@@ -54,7 +54,7 @@ export function AsboblarBolim() {
               className="h-10 w-full rounded-[10px] border border-border bg-surface-2 pl-9 pr-3 text-[15px] outline-none focus:border-accent" />
           </label>
         </div>
-        <TomonIshingiz tur={tomon} nk={nk} />
+        <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} />
         {obyektsiz && <p className="mb-4 text-[13px] text-text-dim" data-testid="asbob-obyektsiz">{t('O‘z obyektingiz yo‘q: obyekt bilan ishlaydigan asboblar ko‘rsatilmaydi. Sizga ochilgan obyektlar, aktlar va to‘lovlar — kabinet va qabul navbatida.')}</p>}
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (
