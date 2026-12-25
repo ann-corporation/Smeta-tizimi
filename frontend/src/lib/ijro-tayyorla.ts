@@ -209,13 +209,17 @@ export function aosrTartibla<T extends Pick<AosrV2, 'id' | 'raqam'>>(aktlar: rea
   });
 }
 
-/** Akt raqamlaridagi bo'shliqlar (1..max orasida yo'q) va takrorlar — faqat raqamli raqamlar. */
-export function raqamTekshiruv(aktlar: readonly Pick<AosrV2, 'raqam'>[]): { yoq: number[]; takror: number[] } {
+/**
+ * Akt raqamlaridagi bo'shliqlar (1..max orasida yo'q) va takrorlar — faqat raqamli raqamlar.
+ * `bekor` — bekor qilingan aktlar: ularning raqami band, bo'shliq emas.
+ */
+export function raqamTekshiruv(aktlar: readonly Pick<AosrV2, 'raqam'>[], bekor: readonly Pick<AosrV2, 'raqam'>[] = []): { yoq: number[]; takror: number[] } {
   const soni = aktlar.map((a) => raqamSoni(a.raqam)).filter((n): n is number => n != null && n > 0);
   const bor = new Set<number>(); const takror = new Set<number>();
   for (const n of soni) { if (bor.has(n)) takror.add(n); bor.add(n); }
   const max = soni.length ? Math.max(...soni) : 0;
   const yoq: number[] = [];
-  for (let i = 1; i <= max; i++) if (!bor.has(i)) yoq.push(i);
+  const bekorSon = new Set(bekor.map((a) => raqamSoni(a.raqam)));
+  for (let i = 1; i <= max; i++) if (!bor.has(i) && !bekorSon.has(i)) yoq.push(i);
   return { yoq, takror: [...takror].sort((a, b) => a - b) };
 }
