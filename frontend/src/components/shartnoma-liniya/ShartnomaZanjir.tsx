@@ -14,6 +14,8 @@ import { somga, type ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import { hisobChizigi, qoldiqMazmuni } from '../../lib/shartnoma-zanjir-korinish';
 import { ustamasizUchlik } from '../../lib/ustamali-summa';
 import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
+import { shartnomaQarzi } from '../../lib/raqam-manba';
+import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 
 const Pul = ({ v }: { v: number | null | undefined }) => (v == null ? <span className="text-text-mute">—</span> : <FmtN val={v} kasr={0} />);
 
@@ -34,7 +36,10 @@ export function HisobMeterIxcham({ sv }: { sv: ShartnomaSvodi }) {
 const fmt = (n: number | null) => (n == null ? '—' : n.toLocaleString('ru-RU', { maximumFractionDigits: 0 }));
 
 /** To'liq quvur: 5 bosqich, har birida summa va izoh; ostida «hisoblanmagan qoldiq» chizig'i va ogohlantirishlar. */
-export function ShartnomaZanjir({ sv }: { sv: ShartnomaSvodi }) {
+export function ShartnomaZanjir({ sv, kompaniyaId }: { sv: ShartnomaSvodi; kompaniyaId?: number | null }) {
+  // Buyurtmachi shartnomasi: qoldiq — Rahbar paneli bilan bitta manba. Panelda bo'lmasa (subpudrat, eski server) akt-sverka qoldig'i.
+  const panel = useRaqamPanel(kompaniyaId).p;
+  const yagona = panel && sv.shartnoma.id != null ? shartnomaQarzi(panel, sv.shartnoma.id) : null;
   const kam = useReducedMotion();
   const f2Rejim = useF2Rejim();
   const c = hisobChizigi(sv);
@@ -46,7 +51,9 @@ export function ShartnomaZanjir({ sv }: { sv: ShartnomaSvodi }) {
     { kalit: 'f2', nom: f2Yorliq('f2Holat', f2Rejim), qiymat: somga(sv.f2), izoh: t('{n} ta akt · ustamasiz', { n: sv.f2Soni }), rang: 'var(--border-strong)', holat: sv.f2SummasizSoni ? 'warn' : undefined, faqatUstamasiz: true },
     { kalit: 'f3', nom: t('F3 (sotuv)'), qiymat: c.f3, izoh: t('{n} ta · {m} tasi imzolangan', { n: sv.f3Soni, m: sv.f3Imzolangan }), rang: 'var(--accent)', holat: sv.f3Soni > sv.f3Imzolangan || c.oshdi ? 'warn' : undefined },
     { kalit: 'tl', nom: t('To‘lov'), qiymat: c.tolov, izoh: t('{n} ta to‘lov yozuvi', { n: sv.shartnoma.tolovlar.length }), rang: 'var(--ok)' },
-    { kalit: 'sv', nom: t('Akt-sverka qoldig‘i'), qiymat: somga(sv.qoldiq), izoh: q === 'buyurtmachi_qarzi' ? t('buyurtmachi qarzi') : q === 'avans' ? t('ishlanmagan avans') : t('hisob teng'), rang: q === 'buyurtmachi_qarzi' ? 'var(--warn)' : 'var(--info)' },
+    yagona != null
+      ? { kalit: 'sv', nom: yagona < 0 ? t('Ishlanmagan avans') : t('Buyurtmachi qarzi'), qiymat: Math.abs(yagona), izoh: t('qabul qilingan F-2 − to‘lovlar'), rang: yagona > 0 ? 'var(--warn)' : 'var(--info)' }
+      : { kalit: 'sv', nom: t('Akt-sverka qoldig‘i'), qiymat: somga(sv.qoldiq), izoh: q === 'buyurtmachi_qarzi' ? t('F3 bo‘yicha to‘lanmagan') : q === 'avans' ? t('ishlanmagan avans') : t('hisob teng'), rang: q === 'buyurtmachi_qarzi' ? 'var(--warn)' : 'var(--info)' },
   ];
   return (
     <section className="fz-panel" aria-label={t('Shartnoma zanjiri')}>

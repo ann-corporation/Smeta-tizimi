@@ -13,7 +13,7 @@ export function BuyurtmachiQarziKorinishi({ p }: { p: RahbarPanel }) {
     <div data-testid="buyurtmachi-qarzi-qiymat">
       <p className="text-[12px] text-text-mute">{av ? t('Buyurtmachidan yopilmagan avans (QQS bilan)') : t('Buyurtmachi qarzi (QQS bilan)')}</p>
       <p className="text-[20px] font-semibold"><Money value={av ? avansQismi(q.qiymat) : qarzQismi(q.qiymat)} /></p>
-      {q.asos === 'qabul' && <p className="text-[12.5px]" data-testid="qabul-qilinmagan">{t('Qabul qilinmagan F-2 (qarzga kirmaydi)')}: <Money value={q.qabulQilinmagan} /></p>}
+      {q.asos === 'qabul' && <p className="text-[12.5px]" data-testid="qabul-qilinmagan">{t('Qabul kutilmoqda (qarzga kirmaydi)')}: <Money value={q.qabulQilinmagan} /></p>}
       <Qanday matn={TARIF.qarz(q.asos)} />
     </div>
   );

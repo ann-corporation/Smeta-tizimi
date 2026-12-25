@@ -64,7 +64,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
         <span className="text-[11.5px] text-text-mute">{t('Saldo = Debet − Kredit. Plyus — ular bizga qarz (debitor); minus — biz qarzmiz (kreditor). Summalar QQS bilan.')}</span>
       </div>
       <div className="fz-panel grid grid-cols-2 gap-2 text-[12.5px]" aria-label={t('Jami')}>
-        <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Bizga qarz (debitor)')}<Izoh matn={t('Xaridor va buyurtmachilarning bizdan qarzi (4010 hisob saldosi, Debet tomonda).')} /></span><Son v={jami.debitor} qalin /></div>
+        <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Daftar bo‘yicha debitor (4010)')}<Izoh matn={t('4010 hisob saldosi (Debet). Daftarga o‘tkazilgan hujjatlar bo‘yicha; buyurtmachi qarzi (qabul qilingan F2 − to‘lov) Rahbar panelida.')} /></span><Son v={jami.debitor} qalin /></div>
         <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Biz qarzmiz (kreditor)')}<Izoh matn={t('Yetkazuvchi va pudratchilar oldidagi qarzimiz (6010 hisob saldosi, Kredit tomonda).')} /></span><Son v={jami.kreditor} qalin /></div>
       </div>
       <div className="max-h-[70vh] overflow-auto">

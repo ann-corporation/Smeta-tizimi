@@ -6,6 +6,8 @@ import { FmtN } from '../../lib/format';
 import { ikkiTomon, shartnomaFarqi } from '../../lib/moliya/ikki-tomon';
 import type { ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import { usePortfelUstamali } from '../../umumiy/ui/usePortfelUstamali';
+import { avansQismi, qarz, qarzQismi } from '../../lib/raqam-manba';
+import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 
 const Pul = ({ v }: { v: number | null }) => (v == null ? <span className="text-text-mute">{t('noma’lum')}</span> : <FmtN val={v} kasr={0} />);
 const Qator = ({ nom, v, izoh, testId }: { nom: string; v: number | null; izoh?: string; testId?: string }) => (
@@ -22,8 +24,12 @@ const Blok = ({ nom, soni, children }: { nom: string; soni: number; children: Re
 );
 
 /** Kompaniya bo'yicha ikki alohida blok: daromad va xarajat bitta «jami»ga qo'shilmaydi. */
-export function IkkiTomon({ svodlar }: { svodlar: readonly ShartnomaSvodi[] }) {
+export function IkkiTomon({ svodlar, kompaniyaId }: { svodlar: readonly ShartnomaSvodi[]; kompaniyaId?: number | null }) {
   const { buyurtmachi: b, sub: p } = useMemo(() => ikkiTomon(svodlar), [svodlar]);
+  // Qarz va avans — Rahbar paneli bilan bitta manba; panel o'qilmasa F3 − to'lov qoldig'i o'z nomi bilan.
+  const panel = useRaqamPanel(kompaniyaId).p;
+  const yagona = panel ? qarz(panel).qiymat : null;
+  const avans = avansQismi(yagona);
   const farq = shartnomaFarqi(b, p);
   const summasiz = (n: number) => (n > 0 ? t('{n} ta shartnomada summa yo‘q — jamiga kirmagan', { n }) : undefined);
   return (
@@ -34,8 +40,10 @@ export function IkkiTomon({ svodlar }: { svodlar: readonly ShartnomaSvodi[] }) {
           <Qator nom={t('Bajarilgan F-2')} v={b.f2} izoh={t('{n} ta akt · ustamasiz, boshqa daraja', { n: b.f2Soni })} />
           <Qator nom={t('F-3 (sotuv)')} v={b.f3} izoh={t('{n} ta · QQS bilan', { n: b.f3Soni })} />
           <Qator nom={t('Tushum')} v={b.tushum} izoh={t('avans + to‘lov − qaytarim')} testId="b-tushum" />
-          <Qator nom={t('Buyurtmachi qarzi')} v={b.f3Soni === 0 ? null : b.qarz} izoh={b.f3Soni === 0 ? t('F-3 yo‘q: qarz hisoblanmaydi') : undefined} testId="b-qarz" />
-          {b.ortiqcha > 0 && <Qator nom={t('Ishlanmagan avans')} v={b.ortiqcha} />}
+          {panel
+            ? <Qator nom={t('Buyurtmachi qarzi')} v={qarzQismi(yagona)} izoh={t('qabul qilingan F-2 − to‘lovlar')} testId="b-qarz" />
+            : <Qator nom={t('F3 bo‘yicha to‘lanmagan')} v={b.f3Soni === 0 ? null : b.qarz} izoh={b.f3Soni === 0 ? t('F-3 yo‘q: qarz hisoblanmaydi') : undefined} testId="b-qarz" />}
+          {panel ? avans != null && avans > 0 && <Qator nom={t('Ishlanmagan avans')} v={avans} /> : b.ortiqcha > 0 && <Qator nom={t('Ishlanmagan avans')} v={b.ortiqcha} />}
         </Blok>
         <Blok nom={t('Subpudrat va ta’minot (xarajat)')} soni={p.soni}>
           <Qator nom={t('Shartnoma')} v={p.shartnoma} izoh={summasiz(p.summasiz)} testId="p-shartnoma" />

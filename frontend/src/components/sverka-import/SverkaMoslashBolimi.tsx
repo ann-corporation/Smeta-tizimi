@@ -78,7 +78,7 @@ export function SverkaMoslashBolimi({ companyId, rejim, shartnomalar, moslash, y
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         <div className="fz-kpis">
-          <div className="fz-kpi"><div className="fz-kpi__label">{t('Buyurtmachi qarzi (obyektlar bo‘yicha)')}</div><div className="fz-kpi__value" style={qoldiqRang(qarz)}>{pul(qarz)}</div></div>
+          <div className="fz-kpi"><div className="fz-kpi__label">{t('F3 − to‘lov: to‘lanmagan (obyektlar bo‘yicha)')}</div><div className="fz-kpi__value" style={qoldiqRang(qarz)}>{pul(qarz)}</div></div>
           <div className="fz-kpi"><div className="fz-kpi__label">{t('Yopilmagan avans (obyektlar bo‘yicha)')}</div><div className="fz-kpi__value" style={qoldiqRang(avans)}>{pul(avans)}</div></div>
           <div className="fz-kpi"><div className="fz-kpi__label">{t('Netto')}</div><div className="fz-kpi__value" style={qoldiqRang(qarz + avans)}>{pul(qarz + avans)}</div>
             <div className="fz-kpi__sub">{t('Netto qarz va avansni bir-biriga yopadi — pastdagi kesimga qarang')}</div></div>

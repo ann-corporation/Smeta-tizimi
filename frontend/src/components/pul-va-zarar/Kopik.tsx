@@ -65,6 +65,7 @@ export function KopikKorinishi({ n, b, q: qz }: { n: QotganNatija; b: Buyurtmach
         ))}
       </ol>
       {qz && <p className="text-[13px]" data-testid="kopik-avans">{t('Buyurtmachidan yopilmagan avans (QQS bilan)')}: {son(avansSon)}.{avansBor ? ` ${t('U yuqoridagi «olinmagan pul»dan ayirilmagan.')}` : ''}</p>}
+      {(qz?.qabulQilinmagan ?? 0) > 0 && <p className="text-[13px] text-warn" data-testid="kopik-qabul-kutilmoqda">{t('Qabul kutilmoqda (qarzga kirmaydi)')}: {son(qz!.qabulQilinmagan)}</p>}
       {qz && <Qanday matn={TARIF.qarz(qz.asos)} />}
       <p className="text-[11.5px] text-text-mute">{t('Qadamlar har xil darajada (QQS siz va QQS bilan), shuning uchun bir-biriga qo‘shilmaydi.')}</p>
     </section>

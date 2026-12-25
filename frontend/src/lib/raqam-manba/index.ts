@@ -78,6 +78,21 @@ export function shartnomaQarzi(p: RahbarPanel, shartnomaId: number): number | nu
   return ayir(hujjat, s.tolangan);
 }
 
+/** Obyektning qabul kutayotgan F-2 si (qarzga kirmaydi); server hisoblamasa — null. */
+export const obyektKutilmoqda = (p: RahbarPanel, obyektId: number): number | null =>
+  qabulOqi(p)?.obyektlar.find((x) => x.obyekt_id === obyektId)?.qabul_qilinmagan ?? null;
+
+/** Obyekt shartnomalariga yozilgan, lekin birorta obyektga bog'lanmagan to'lov: obyektlarga TAQSIMLANMAYDI, «shartnoma bo'yicha» ko'rsatiladi. */
+export function shartnomaDarajasidagiTolov(p: RahbarPanel, obyektId: number): number | null {
+  const qoldiqlar = p.shartnomalar.flatMap((s) => {
+    if (s.tolangan == null || !s.obyektlar?.includes(obyektId)) return [];
+    const obyektlarda = yigindi2(s.obyektlar.map((id) => p.obyektlar.find((o) => o.obyekt_id === id)?.tolangan ?? 0));
+    const q = ayirma2(yaxlit2N(s.tolangan), yaxlit2N(obyektlarda));
+    return q != null && q > 0 ? [q] : [];
+  });
+  return qoldiqlar.length ? yigindi2(qoldiqlar) : null;
+}
+
 /** Daromad: davrdagi tasdiqlangan F-2, ustamali, QQS siz (buxgalteriya Forma 2 — boshqa manba: provodkalar). */
 export const daromad = (p: RahbarPanel): number | null => son(p.kartalar?.rentabellik?.daromad);
 
@@ -140,7 +155,7 @@ export function raqamliPanel(p: RahbarPanel): RahbarPanel {
 /** «Qanday hisoblangan» matnlari. */
 export const TARIF = {
   qarz: (asos: QarzAsosi) => (asos === 'qabul'
-    ? t('Buyurtmachi qabul qilgan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Qabul qilinmagan F-2 alohida qator, qarzga kirmaydi.')
+    ? t('Qabul qilingan F-2 (platformada qabul yoki imzolangan F-3), QQS bilan − hamma to‘lovlar (avans ham). Qabul kutayotgan F-2 alohida qator, qarzga kirmaydi.')
     : t('Tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Buyurtmachi qabuli hali alohida hisoblanmaydi, shuning uchun yuborilmagan aktlar ham kirgan.')),
   avans: () => t('To‘lovlarning F-2 summasidan oshgan, hali ish bilan yopilmagan qismi.'),
   daromad: () => t('Davrdagi tasdiqlangan F-2, ustamali, QQS siz. Buxgalteriya Forma 2 faqat provodkalardan hisoblanadi, shuning uchun farq qilishi mumkin.'),

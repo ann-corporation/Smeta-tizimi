@@ -109,6 +109,9 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
 export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noaniq?: true }>> = {
   // bir-biriga o'xshash prefiksli, lekin boshqa domenga tegishli (prefiks qoidasi noto'g'ri tushadigan joylar)
   // PTO nazorati (2026-12-23, egasi tasdiqladi): hujjat qarzi va shubhali juft fakt — ijro faktlari
+  // Qabul qilingan F-2 (egasi tasdiqladi): buyurtmachi qarzi asosi — moliya.
+  _t2_qabul_belgi_v1: { domen: 'moliya', izoh: 'qabul qilingan F-2 xulosasi' },
+  _t2_qabul_xulosa_v1: { domen: 'moliya', izoh: 'qabul qilingan F-2 xulosasi' },
   _t2_pto_qarz_belgi_v1: { domen: 'ijro', izoh: 'PTO hujjat qarzi belgisi' },
   _t2_pto_qarz_hisob_v1: { domen: 'ijro', izoh: 'PTO hujjat qarzi hisobi' },
   t2_juft_fakt_belgi: { domen: 'ijro', izoh: 'shubhali juft fakt belgisi (jadval)' },

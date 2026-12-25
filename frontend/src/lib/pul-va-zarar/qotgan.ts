@@ -69,7 +69,7 @@ export function qotganHisobla(x: QotganXom, bugun: string, som: PulMatn = somTol
   const foizsiz = sh.filter((s) => s.siz == null).length;
   const shNom = (raqam: string | null, k: string | null) => [k, raqam ? `№ ${raqam}` : null].filter(Boolean).join(', ') || t('Shartnoma');
   const tolanmagan: Joy = {
-    id: 'tolanmagan', nom: t('F-3 berilgan, buyurtmachi to‘lamagan'), savol: t('Buyurtmachi qarzi'),
+    id: 'tolanmagan', nom: t('F-3 berilgan, buyurtmachi to‘lamagan'), savol: t('F-3 bo‘yicha to‘lanmagan'),
     summa: sh.length > 0 && foizsiz === sh.length ? null : yigindi2(sh.map((s) => s.siz)), ustamasiz: null,
     qqsBilan: yigindi2(sh.map((s) => s.qarz_qqs_bilan)), soni: x.tolanmagan.soni, kun: kun(x.tolanmagan.dan),
     toliqEmas: foizsiz > 0 || x.tolanmagan.nomalum_soni > 0,

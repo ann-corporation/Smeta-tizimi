@@ -19,7 +19,7 @@ import type { RahbarDiqqat, RahbarObyekt, RahbarPanel, RahbarTasdiq } from '../.
 import { bosqichFoizlari, diqqatYoli, faktKarta, kartaHolati, trendNuqtalari, type DavrTur, type KartaHolat } from '../../lib/rahbar-panel/markaz';
 import { kimMatni } from '../../lib/raqam-belgi';
 import { QarzSon } from './QarzSon';
-import { TARIF, manbaNomi, qarz, smetaShartnomadanKatta, topshirilmagan as ayirmaYaxlit } from '../../lib/raqam-manba';
+import { TARIF, manbaNomi, obyektKutilmoqda, qarz, shartnomaDarajasidagiTolov, smetaShartnomadanKatta, topshirilmagan as ayirmaYaxlit } from '../../lib/raqam-manba';
 import { Qanday } from '../../lib/raqam-manba/Qanday';
 import { tolovDaraja } from '../../lib/rahbar-panel/tolov-daraja';
 
@@ -140,7 +140,7 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
         ost={<>
           {yosh && <span className="block">0–30: <FmtN val={yosh.k0_30} /> · 30–60: <FmtN val={yosh.k30_60} /> · <span className={yosh.k60 > 0 ? 'text-danger' : ''}>60+: <FmtN val={yosh.k60} /></span></span>}
           {debitorKoprik && <span className="mt-1 block text-[11px] text-text-mute" data-testid="debitor-kopr">{dq.asos === 'qabul' ? t('Qabul qilingan F-2 (QQS bilan)') : t('Tasdiqlangan F-2 (QQS bilan)')} <FmtN val={dq.hujjat ?? 0} /> − {t('to‘lovlar (avans bilan)')} <FmtN val={dq.tolangan ?? 0} /></span>}
-          {dq.asos === 'qabul' && <span className="block text-[11px] text-warn" data-testid="qabul-qilinmagan">{t('Qabul qilinmagan F-2 (qarzga kirmaydi)')}: {dq.qabulQilinmagan == null ? '—' : <FmtN val={dq.qabulQilinmagan} />}</span>}
+          {dq.asos === 'qabul' && <span className="block text-[11px] text-warn" data-testid="qabul-qilinmagan">{t('Qabul kutilmoqda (qarzga kirmaydi)')}: {dq.qabulQilinmagan == null ? '—' : <FmtN val={dq.qabulQilinmagan} />}</span>}
           <Qanday matn={TARIF.qarz(dq.asos)} />
         </>}>
         {dq.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <span data-ai-korsatkich="qarz" data-ai-nom="Buyurtmachi qarzi"><QarzSon v={dq.qiymat} bosh /></span>}
@@ -248,6 +248,17 @@ function TolovDarajaKatak({ o, sh, chap = false }: { o: RahbarObyekt; sh: Rahbar
   return <span className="text-text-mute">{t('kiritilmagan')}</span>;
 }
 
+/** Obyekt qarzi ostida: qabul kutayotgan F-2 va obyektga bog'lanmagan (shartnoma bo'yicha) to'lov — qarzga qo'shilmaydi, ayirilmaydi. */
+function ObyektQarzIzoh({ p, id }: { p: RahbarPanel; id: number }) {
+  const kut = obyektKutilmoqda(p, id), shartnoma = shartnomaDarajasidagiTolov(p, id);
+  return (
+    <>
+      {kut != null && kut > 0 && <span className="block text-[11px] text-warn" data-testid="obyekt-qabul-kutilmoqda">{t('qabul kutilmoqda')}: <FmtN val={kut} /></span>}
+      {shartnoma != null && <span className="block text-[11px] text-text-mute" data-testid="obyekt-shartnoma-tolov">{t('shartnoma bo‘yicha to‘lov')}: <FmtN val={shartnoma} /></span>}
+    </>
+  );
+}
+
 export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o: RahbarObyekt) => void }) {
   const ustunlar = useMemo<Ustun<RahbarObyekt>[]>(() => [
     { kalit: 'nom', nom: t('Obyekt'), tur: 'matn', qiymat: (o) => o.nom },
@@ -296,7 +307,7 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
                 <td className="fz-c-num"><SummaJuft paket={o.f2} kichik kesimYoq className="items-end text-right" /></td>
                 <td className="fz-c-num">{o.f2_qoralama.soni > 0 ? <><FmtN val={o.f2_qoralama.qqs_bilan} /><span className="block text-[10px] text-text-mute">{o.f2_qoralama.soni} {t('ta')}</span></> : '—'}</td>
                 <td className="fz-c-num">{o.tolangan_foiz != null ? `${o.tolangan_foiz}%` : <TolovDarajaKatak o={o} sh={p.shartnomalar} />}</td>
-                <td className="fz-c-num"><QarzSon v={o.qarz} /></td>
+                <td className="fz-c-num"><QarzSon v={o.qarz} /><ObyektQarzIzoh p={p} id={o.obyekt_id} /></td>
                 <td className="text-[12px]">{o.signal.soni > 0
                   ? <span className={o.signal.kritik > 0 ? 'text-danger' : 'text-warn'}>{(o.signal.eng_kop && SIGNAL_NOM[o.signal.eng_kop]?.()) || ichkiKalitNomi(o.signal.eng_kop)} · {o.signal.soni}</span>
                   : <span className="text-text-mute">—</span>}</td>
@@ -314,7 +325,7 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
             <SummaJuft paket={o.fakt} kichik kesimYoq yorliq={t('Fakt, QQS bilan')} />
             <SummaJuft paket={o.f2} kichik kesimYoq yorliq={t('F2, QQS bilan')} />
             <Bosqichlar o={o} />
-            <span className="text-[11px] text-text-dim">{t('Qarz')}: <QarzSon v={o.qarz} /></span>
+            <span className="text-[11px] text-text-dim">{t('Qarz')}: <QarzSon v={o.qarz} /><ObyektQarzIzoh p={p} id={o.obyekt_id} /></span>
             {o.tolangan_foiz == null && <span className="text-[11px] text-text-dim">{t('To‘langan')}: <TolovDarajaKatak o={o} sh={p.shartnomalar} chap /></span>}
           </li>
         ))}

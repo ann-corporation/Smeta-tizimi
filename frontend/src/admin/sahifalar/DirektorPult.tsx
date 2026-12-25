@@ -3,6 +3,8 @@
  * Raqamlar serverdan (`t2_rahbar_pult_v1`, «tayyor hisoblar» orqali tez); bu yerda hisob YO'Q.
  * Pul — har doim uchlik (QQS bilan birinchi · ustamali QQS siz · ustamasiz). Noma'lum — «—», nol emas.
  */
+import { qarz as buyurtmachiQarzi } from '../../lib/raqam-manba';
+import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, RefreshCw } from 'lucide-react';
@@ -39,9 +41,12 @@ export function Plitka({ yol, nom, children, ost, xavf = false, testId }: {
 const yoq = <span className="text-text-mute">—</span>;
 const soniMatn = (n: number) => String(n);
 
-export function PultPlitkalari({ d }: { d: RahbarPult }) {
+export function PultPlitkalari({ d, kid }: { d: RahbarPult; kid?: number | null }) {
   const { portfel, bajarildi_oy: oy, hujjat, qarz, kechikkan, xavfli } = d;
-  const deb = qarz.debitor;
+  // Qarz — Rahbar paneli bilan bitta manba; panel o'qilmasa server pulti qiymati qoladi.
+  const panel = useRaqamPanel(kid).p;
+  const yagona = panel ? buyurtmachiQarzi(panel) : null;
+  const deb = yagona ? { qiymat: yagona.qiymat, hujjatlangan: yagona.hujjat, tolangan: yagona.tolangan, yosh: yagona.yosh } : qarz.debitor;
   const kechSoni = kechikkan.predpisaniya.kechikkan + kechikkan.topshiriq.kechikkan;
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -106,7 +111,7 @@ export function PultXulosa({ kompaniyaId }: { kompaniyaId: number }) {
     <div role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true" /><span>{t('Ma’lumotni olib bo‘lmadi')}.</span>
       <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={() => void q.refetch()} disabled={q.isFetching}>{t('Qayta urinish')}</button></div>
   );
-  return q.data ? <PultPlitkalari d={q.data} /> : null;
+  return q.data ? <PultPlitkalari d={q.data} kid={kompaniyaId} /> : null;
 }
 
 export default function DirektorPult() {
@@ -133,7 +138,7 @@ export default function DirektorPult() {
             <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={() => void q.refetch()} disabled={q.isFetching}>{t('Qayta urinish')}</button>
           </div>
         )}
-        {d && <PultPlitkalari d={d} />}
+        {d && <PultPlitkalari d={d} kid={joriy.id} />}
         {d && <RealFoydaPanel kompaniyaId={joriy.id} />}
         {/* Narx dinamikasi (F5): alohida endpoint, faqat keshdan; ruxsati yo'q rahbarda plitka yashirinadi. */}
         {d && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><NarxXavfiPlitka kompaniyaId={joriy.id} /></div>}

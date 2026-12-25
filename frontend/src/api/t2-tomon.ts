@@ -226,10 +226,11 @@ export type BugunObyekt = {
   /** Smeta / fakt / F2: yagona hisob yadrosi paketi (pudratchi ko'radigan raqam bilan bir xil). null = ruxsat yo'q yoki ma'lumot yo'q. */
   smeta: BugunPaket | null;
   fakt: BugunPaket | null;
-  f2: ({ soni: number; oxirgi_oy: string | null } & Partial<BugunPaket>) | null;
+  /** qabul_qqs — buyurtmachi qabul qilgan (platformada yoki imzolangan F-3) F2, QQS bilan; eski serverda kalit yo'q. */
+  f2: ({ soni: number; oxirgi_oy: string | null; qabul_qqs?: number | null } & Partial<BugunPaket>) | null;
   f3: { soni: number; summa: number | null; oxirgi_sana: string | null } | null;
   tolangan: { soni: number; summa: number | null; oxirgi_sana: string | null } | null;
-  /** F3 (QQS bilan) - to'langan; F3 yoki to'lov ruxsati yo'q bo'lsa null. */
+  /** Qabul qilingan F2 − to'langan (QQS bilan); ruxsat yo'q yoki noma'lum bo'lsa null. Eski serverda: F3 − to'langan. */
   qarz: number | null;
   xabar_kutilmoqda: number; kutayotgan_taqdim: number; ochiq_murojaat: number;
 };
