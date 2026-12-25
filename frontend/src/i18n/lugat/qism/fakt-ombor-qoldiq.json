@@ -1,0 +1,22 @@
+{
+  "Shu material uchun zayavka": { "ru": "Заявка на этот материал", "en": "Request this material" },
+  "Zayavka: {nom}": { "ru": "Заявка: {nom}", "en": "Request: {nom}" },
+  "Saqlash uchun «Kim bilan kelishilgan» maydonini to‘ldiring.": { "ru": "Для сохранения заполните поле «С кем согласовано».", "en": "Fill in “Agreed with” to save." },
+  "Saqlanmadi: «Kim bilan kelishilgan» maydonini to‘ldiring.": { "ru": "Не сохранено: заполните поле «С кем согласовано».", "en": "Not saved: fill in “Agreed with”." },
+  "Birlikni kiriting (masalan: t, m3, dona): birliksiz zayavka saqlanmaydi.": { "ru": "Укажите единицу (например: т, м3, шт): заявка без единицы не сохраняется.", "en": "Enter a unit (for example t, m3, pcs): a request without a unit is not saved." },
+  "Zayavka yuborildi. Keyingi qadam: tasdiqlovchi shu ro‘yxatda yoki «Xarid» bo‘limida «Tasdiqlash» tugmasini bosadi.": { "ru": "Заявка отправлена. Следующий шаг: согласующий нажимает «Утвердить» в этом списке или в разделе «Закупки».", "en": "Request sent. Next step: an approver presses “Approve” in this list or in “Purchasing”." },
+  "Tasdiq kutilmoqda: tasdiqlovchi shu yerda yoki": { "ru": "Ожидает утверждения: согласующий утверждает здесь или", "en": "Awaiting approval: an approver approves here or" },
+  "«Xarid» bo‘limida": { "ru": "в разделе «Закупки»", "en": "in “Purchasing”" },
+  "tasdiqlaydi.": { "ru": "(кнопка «Утвердить»).", "en": "(the “Approve” button)." },
+  "Material va birlik Fakt qatoridan olindi (miqdor: qolgan hajm). Kerak bo‘lsa o‘zgartiring.": { "ru": "Материал и единица взяты из строки факта (количество: остаток объёма). При необходимости измените.", "en": "Material and unit come from the Fakt row (quantity: remaining volume). Change if needed." },
+  "Server javob bermadi, yozuv tasdiqlanmadi. «Saqlash» ni qayta bosing: yozuv ikki marta tushmaydi.": { "ru": "Сервер не ответил, запись не подтверждена. Нажмите «Сохранить» ещё раз: запись не задвоится.", "en": "The server did not respond and the entry is not confirmed. Press “Save” again: it will not be recorded twice." },
+  "Barcha ombor yozuvlari: qo‘lda kiritilganlar ham, hujjat/Excel kirimlari ham, chiqimlar ayrilgan.": { "ru": "Все складские записи: и введённые вручную, и приходы из документов/Excel, расход вычтен.", "en": "All warehouse entries: manual ones and document/Excel receipts, with issues subtracted." },
+  "Faqat hujjat va Excel kirimlari bo‘yicha. Qo‘lda kiritilgan kirim-chiqim bu yerga kirmaydi: barcha yozuvlar «Omborchi» bo‘limidagi «Qoldiq»da.": { "ru": "Только по приходам из документов и Excel. Ручные приходы и расходы сюда не входят: все записи — в «Остатке» раздела «Кладовщик».", "en": "Document and Excel receipts only. Manual receipts and issues are not included: all entries are in “Stock” under “Storekeeper”." },
+  "Bu omborda hujjat yoki Excel orqali kirim hali yo‘q.": { "ru": "На этом складе ещё нет приходов по документам или из Excel.", "en": "No document or Excel receipts in this warehouse yet." },
+  "Hujjat/Excel kirimlari, material bo‘yicha": { "ru": "Приходы из документов/Excel по материалам", "en": "Document/Excel receipts by material" },
+  "Hujjat/Excel qoldig‘i": { "ru": "Остаток по документам/Excel", "en": "Document/Excel stock" },
+  "Obyektlarda oxirgi harakat": { "ru": "Последнее движение на объектах", "en": "Last movement on sites" },
+  "ombor kirim-chiqimi bunga kirmaydi": { "ru": "без движений склада", "en": "warehouse movements not included" },
+  "Omborda oxirgi harakat": { "ru": "Последнее движение на складе", "en": "Last warehouse movement" },
+  "tanlangan ombor kirim-chiqimi": { "ru": "приход и расход выбранного склада", "en": "receipts and issues of the selected warehouse" }
+}

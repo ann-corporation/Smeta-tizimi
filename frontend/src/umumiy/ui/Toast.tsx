@@ -66,7 +66,7 @@ export function ToastContainer() {
   const yop = (id: number) => setToasts((prev) => prev.filter((toast) => toast.id !== id));
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <div data-toast-joy="" className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <AnimatePresence initial={false}>
         {toasts.map((item) => (
           <motion.div

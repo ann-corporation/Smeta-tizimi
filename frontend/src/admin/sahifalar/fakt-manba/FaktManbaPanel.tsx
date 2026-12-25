@@ -45,7 +45,8 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
   }, [bor, yozaOladi, obyektId, kompaniyaId]);
   useEffect(() => {
     if (!bor || !yozaOladi) return;
-    tanlovOrnat(obyektId, tanlov.manba && !manbaTekshir(tanlov.manba, tanlov.kim) ? { manba: tanlov.manba, kim: tanlov.manba === 'kelishilgan' ? tanlov.kim.trim() : null } : null);
+    const toliq = tanlov.manba && !manbaTekshir(tanlov.manba, tanlov.kim) ? { manba: tanlov.manba, kim: tanlov.manba === 'kelishilgan' ? tanlov.kim.trim() : null } : null;
+    tanlovOrnat(obyektId, toliq, { manba: tanlov.manba, kim: tanlov.kim });
   }, [bor, yozaOladi, obyektId, kompaniyaId, tanlov]);
 
   /* Saqlash panelida tanlangan manba bu yerda ham ko'rinadi (bitta tanlov). */

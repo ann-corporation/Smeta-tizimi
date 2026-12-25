@@ -40,6 +40,7 @@ export type BoshProps = {
   chiplar: { kod: BoshChipKod; nom: string }[]; tepa: ReactNode; oyna: ReactNode;
   /** Aylanadigan ro'yxat boshida (ulashilgan obyektlar). */ royxatBoshi?: ReactNode; oynaOchiq: boolean;
   faolObyekt: number | null; onObyekt(id: number): void; bosEkran: ReactNode;
+  /** Obyektlar ro'yxati hali o'qilyapti: «hech narsa yo'q» deyilmaydi. */ obyektYuklanmoqda?: boolean;
   /** Loyiha/shartnoma/razdel bog'lanishlari (null — hali o'qilmagan: oddiy ro'yxat); `joy` — ochiq/yopiq holat xotirasi. */
   iyerarxiya: IerarxiyaManba | null; joy: string; onRazdel?(obyektId: number, razdelId: number): void;
 };
@@ -162,7 +163,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
   const yangiYozildi = useCallback(() => setYangiBog(null), []);
   const kontekstObyekt = bosh?.faolObyekt ?? (Number(params.get('obyekt')) || null);
 
-  /* Bosh sahifada obyektlar va ish tugmalari suhbat ro'yxatini KUTMAYDI (bo'sh «Yuklanmoqda» ekrani yo'q). */
+  /* Bosh ramkasi suhbat ro'yxatini kutmaydi: har blok o'z yuklanishini ko'rsatadi. */
   if (holat === 'yuklanmoqda' && !bosh) return <div className="p-6 text-sm text-text-dim">{t('Yuklanmoqda…')}</div>;
   /* Bosh sahifada suhbat ishlamasa ham obyektlar, Kutilmoqda va ish tugmalari ochiq qoladi: faqat suhbat qismi xabar beradi. */
   if (holat === 'yopiq' && !bosh) return <div className="p-6 text-sm text-text-dim">{t('Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.')}</div>;
@@ -176,6 +177,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
   }
 
   const bosOyna = bosh && !ochiq ? bosh.oyna : <div className="m-auto text-sm text-text-dim">{ochiq ? (holat === 'yuklanmoqda' ? t('Yuklanmoqda…') : t('Suhbat topilmadi.')) : t('Suhbatni tanlang')}</div>;
+  const boshKutmoqda = !!bosh && (holat === 'yuklanmoqda' || !!bosh.obyektYuklanmoqda);
   return (
     <div className={`flex min-h-0 overflow-hidden border-border bg-surface ${qobiq ? 'h-full flex-1' : 'h-[calc(100dvh-4rem)] rounded-lg border max-md:h-[calc(100dvh-10rem)]'}`}>
       <aside className={`${ochiq || bosh?.oynaOchiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-border ${bosh ? 'md:w-[360px] md:flex-shrink-0' : 'md:w-80'}`}>
@@ -216,8 +218,8 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
           <ul className="flex-1 overflow-y-auto" data-testid="bosh-royxat">
             {bosh.royxatBoshi && <li>{bosh.royxatBoshi}</li>}
             {arxivQatori}
-            {holat === 'yuklanmoqda' && <li aria-busy="true" data-testid="bosh-royxat-skelet" className="space-y-2 p-3">{[0, 1, 2].map(i => <div key={i} className="h-12 animate-pulse rounded-lg bg-surface-2" />)}</li>}
-            {holat !== 'yuklanmoqda' && aralash.length === 0 && daraxt.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 && holat === 'tayyor' ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
+            {aralash.length === 0 && daraxt.length === 0 && !boshKutmoqda && (bosh.obyektlar.length === 0 && h.royxat.length === 0 && holat === 'tayyor' ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-text-dim">{t('Hech narsa topilmadi.')}</li>)}
+            {boshKutmoqda && <li role="status" data-testid="bosh-yuklanmoqda" className="flex flex-col gap-2 p-3"><span className="sr-only">{t('Yuklanmoqda…')}</span><span className="skel h-10 w-full" /><span className="skel h-10 w-full" /></li>}
             {(() => { const qatorChiz = (q: AralashQator<{ id: string; vaqt: number; nom: string; e: RoyxatElement }>) => {
               const pinli = bosh.pinlar.includes(q.kalit);
               const pinTugma = (

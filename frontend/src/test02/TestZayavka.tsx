@@ -88,9 +88,11 @@ export default function TestZayavka() {
 
   const [isModalOpen, setIsModalOpen] = useState(initYarat && soraydi);
   const [formObyektId, setFormObyektId] = useState('');
-  const [formMaxsulot, setFormMaxsulot] = useState('');
-  const [formMiqdor, setFormMiqdor] = useState('');
-  const [formBirlik, setFormBirlik] = useState('');
+  /* Fakt qatoridan kelgan material/birlik/qoldiq qayta yozilmaydi (URL'dan tayyor). */
+  const [formMaxsulot, setFormMaxsulot] = useState(() => params.get('material') ?? '');
+  const [formMiqdor, setFormMiqdor] = useState(() => params.get('miqdor') ?? '');
+  const [formBirlik, setFormBirlik] = useState(() => params.get('birlik') ?? '');
+  const birlikRef = useRef<HTMLInputElement>(null);
   const [formSana, setFormSana] = useState('');
   const [formMuhimlik, setFormMuhimlik] = useState('orta');
   const [formIzoh, setFormIzoh] = useState('');
@@ -184,6 +186,11 @@ export default function TestZayavka() {
       toast(t('Miqdor 0 dan katta son bo‘lishi kerak'), 'warn');
       return;
     }
+    if (!formBirlik.trim()) {
+      toast(t('Birlikni kiriting (masalan: t, m3, dona): birliksiz zayavka saqlanmaydi.'), 'warn');
+      birlikRef.current?.focus();
+      return;
+    }
     setYuklanmoqda(true);
     try {
       const natija = !holatBoshqaradi ? await materialSora({ kompaniyaId: joriy.id, obyektId: parseInt(formObyektId), nomi: formMaxsulot.trim(), miqdor: parseFloat(formMiqdor),
@@ -217,7 +224,7 @@ export default function TestZayavka() {
       if (!request) throw new Error(t('Zayavka topilmadi'));
       const natija = await sbZayavkaHolatYoz(joriy.id, request, yHolat);
       if (!natija.ok) throw new Error(natija.error || t('Xato yuz berdi'));
-      toast(t('Holat o‘zgardi: {h}', { h: holatNom(yHolat) }), 'ok');
+      toast(yHolat === 'submitted' ? t('Zayavka yuborildi. Keyingi qadam: tasdiqlovchi shu ro‘yxatda yoki «Xarid» bo‘limida «Tasdiqlash» tugmasini bosadi.') : t('Holat o‘zgardi: {h}', { h: holatNom(yHolat) }), 'ok');
       /* Server yozdi — qator darhol yangi holatda; keyin server ro'yxati (versiya) o'qiladi, shu paytgacha tugma band. */
       yuklashRaqami.current++;
       yozilganHolat.current.set(id, { holat: yHolat, versiya: request.version });
@@ -340,7 +347,9 @@ export default function TestZayavka() {
                         <span className="w-9 text-right text-[11.5px] tabular-nums text-text-mute">{ulush == null ? '—' : `${Math.round(ulush * 100)}%`}</span>
                       </span>
                     </td>
-                    <td><span className={`fz-stamp ${h?.stamp ?? ''}`}>{holatNom(z.status)}</span></td>
+                    <td><span className={`fz-stamp ${h?.stamp ?? ''}`}>{holatNom(z.status)}</span>
+                      {z.status === 'submitted' && <span className="mt-0.5 block max-w-[220px] text-[11.5px] leading-4 text-text-mute" data-testid="zayavka-keyingi-qadam">{t('Tasdiq kutilmoqda: tasdiqlovchi shu yerda yoki')} <Link to="/admin/xarid" className="font-semibold text-accent">{t('«Xarid» bo‘limida')}</Link> {t('tasdiqlaydi.')}</span>}
+                    </td>
                     <td className="text-right">
                       {amalId === z.id ? (
                         <span className="animate-pulse text-[12px] text-text-mute">{t('Kuting…')}</span>
@@ -389,6 +398,7 @@ export default function TestZayavka() {
             {yuklanmoqda ? t('Yuborilmoqda…') : <><Send /> {t('Yuborish')}</>}
           </button>
         </>}>
+        {params.get('material') && formMaxsulot === params.get('material') && <p className="m-0 text-[12px] text-text-mute" data-testid="zayavka-faktdan">{t('Material va birlik Fakt qatoridan olindi (miqdor: qolgan hajm). Kerak bo‘lsa o‘zgartiring.')}</p>}
         {holatBoshqaradi && <p className="m-0 text-[12.5px] leading-5 text-text-dim">{t('Zayavka avval «Qoralama» bo‘lib saqlanadi. Ta’minotga ketishi uchun ro‘yxatdagi «Yuborish» tugmasini bosing.')}</p>}
         <OpsMaydon nom={t('Obyekt')} majburiy>
           <select value={formObyektId} onChange={(e) => setFormObyektId(e.target.value)}>
@@ -408,8 +418,8 @@ export default function TestZayavka() {
           <OpsMaydon nom={t('Miqdor')} majburiy>
             <input type="number" min="0" step="any" value={formMiqdor} onChange={(e) => setFormMiqdor(e.target.value)} onFocus={(e) => e.target.select()} placeholder="0.00" className="text-right tabular-nums" />
           </OpsMaydon>
-          <OpsMaydon nom={t('Birlik')}>
-            <input type="text" value={formBirlik} onChange={(e) => setFormBirlik(e.target.value)} placeholder={t('tonna, m3')} />
+          <OpsMaydon nom={t('Birlik')} majburiy>
+            <input ref={birlikRef} type="text" value={formBirlik} onChange={(e) => setFormBirlik(e.target.value)} placeholder={t('tonna, m3')} />
           </OpsMaydon>
         </div>
         <div className="grid grid-cols-[1fr_120px] gap-3">
