@@ -105,6 +105,8 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
   const infoYukla = useCallback(() => { void suhbatApi.info(id).then(r => { if (r.ok && Array.isArray(r.info?.azolar)) { setInfo(r.info); dispatch({ t: 'info_keldi', info: r.info, profillar: r.profillar ?? {} }); } }); }, [id, dispatch]);
   useEffect(() => { infoYukla(); return pushMarkaz.qaytaTingla(infoYukla); }, [infoYukla]);
   const hamroh = guruh ? null : element.hamroh;
+  /* Xizmat botlari (id >= 9e9, functions/_shared/bot-katalog) faqat xabar yuboradi: server ularga yozishni rad etadi. */
+  const bot = hamroh != null && hamroh >= 9_000_000_000;
   useEffect(() => { if (hamroh) void suhbatApi.faollik([hamroh]).then(r => { if (r.ok) setFaollik(r.holat?.[String(hamroh)] ?? null); }); }, [hamroh]);
 
   /* ---------- aylantirish ---------- */
@@ -170,7 +172,16 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
     setFayllar(null); setJavob(null);
   };
   const ozgardi = (r: Awaited<ReturnType<typeof suhbatApi.tahrir>>) => { if (r.ok && r.xabar) dispatch({ t: 'xabar_ozgardi', xabar: r.xabar }); else toast(xatoMatn(r.ok ? 'ICHKI_XATO' : r.code), 'danger'); };
-  const tahrirla = (x: Xabar, matn: string) => { setTahrir(null); if (matn !== xabarMatni(x)) void suhbatApi.tahrir(id, x.seq, matn).then(ozgardi); };
+  /* Tahrir joyida: server tasdiqlamaguncha tahrir rejimi va yozilgan matn saqlanadi (xato bo'lsa yo'qolmaydi, yangi xabar ketmaydi). */
+  const tahrirBand = useRef(false);
+  const tahrirla = (x: Xabar, matn: string) => {
+    if (matn === xabarMatni(x)) { setTahrir(null); return; }
+    if (tahrirBand.current) return;
+    tahrirBand.current = true;
+    void suhbatApi.tahrir(id, x.seq, matn)
+      .then(r => { ozgardi(r); if (r.ok && r.xabar) setTahrir(joriy => (joriy?.seq === x.seq ? null : joriy)); })
+      .finally(() => { tahrirBand.current = false; });
+  };
   const reaksiya = useCallback((x: Xabar, e: string) => {
     if (men === null) return;
     // Darhol ko'rinadi, server javobi ustidan yoziladi; xato bo'lsa asl holatiga qaytadi
@@ -180,7 +191,7 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
     dispatch({ t: 'xabar_ozgardi', xabar: { ...x, reaksiyalar: tozasi.filter(r => r.u.length) } });
     void suhbatApi.reaksiya(x.suhbat, x.seq, bor_ ? null : e).then(r => { if (r.ok && r.xabar) dispatch({ t: 'xabar_ozgardi', xabar: r.xabar }); else { dispatch({ t: 'xabar_ozgardi', xabar: x }); toast(xatoMatn(r.ok ? 'ICHKI_XATO' : r.code), 'danger'); } });
   }, [men, dispatch]);
-  const javobBer = useCallback((x: Xabar) => { setTahrir(null); setJavob(x); }, []);
+  const javobBer = useCallback((x: Xabar) => { if (bot) return; setTahrir(null); setJavob(x); }, [bot]);
   const menyuOch = useCallback((x: Xabar, joy: MenyuJoy) => setMenyu({ x, joy }), []);
   const nusxala = (m: string) => { void navigator.clipboard?.writeText(m).then(() => toast(t('Nusxalandi.')), () => toast(t('Nusxalab bo‘lmadi.'), 'danger')); };
   const uzatish = async (qayerga: string) => {
@@ -190,9 +201,9 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
   };
   const guruhAdmin = !!info && guruh && info.azolar.some(a => a.u === men && (a.rol === 'egasi' || a.rol === 'admin'));
   const xabarBandlari = (x: Xabar): Band[] => [
-    { nom: t('Javob berish'), belgi: <Reply size={17} />, bos: () => javobBer(x) },
+    ...(!bot ? [{ nom: t('Javob berish'), belgi: <Reply size={17} />, bos: () => javobBer(x) }] : []),
     ...(xabarMatni(x) ? [{ nom: t('Matnni nusxalash'), belgi: <Copy size={17} />, bos: () => nusxala(xabarMatni(x)) }] : []),
-    ...(kengaytma && tahrirMumkin(x, men) ? [{ nom: t('Tahrirlash'), belgi: <Pencil size={17} />, bos: () => { setJavob(null); setTahrir(x); } }] : []),
+    ...(kengaytma && !bot && tahrirMumkin(x, men) ? [{ nom: t('Tahrirlash'), belgi: <Pencil size={17} />, bos: () => { setJavob(null); setTahrir(x); } }] : []),
     ...(kengaytma ? [{ nom: t('Uzatish'), belgi: <Forward size={17} />, bos: () => setUzat(x) }] : []),
     ...(kengaytma && ochirishMumkin(x, men, guruhAdmin) ? [{ nom: t('O‘chirish'), belgi: <Trash2 size={17} />, xavfli: true, bos: () => setOchir(x) }] : []),
   ];
@@ -224,9 +235,9 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
         if (kengaytma && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); setQidiruv(q => q ?? ''); }
         else if (e.key === 'Escape' && !e.defaultPrevented) { if (qidiruv !== null) setQidiruv(null); else orqaga(); }
       }}
-      onDragOver={e => { if (kengaytma && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setTashlash(true); } }}
+      onDragOver={e => { if (kengaytma && !bot && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setTashlash(true); } }}
       onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTashlash(false); }}
-      onDrop={e => { setTashlash(false); if (!kengaytma || !e.dataTransfer.files.length) return; e.preventDefault(); setFayllar([...e.dataTransfer.files]); }}>
+      onDrop={e => { setTashlash(false); if (!kengaytma || bot || !e.dataTransfer.files.length) return; e.preventDefault(); setFayllar([...e.dataTransfer.files]); }}>
       <header className="flex shrink-0 items-center gap-1 border-b border-border bg-surface px-2 py-1.5">
         <button type="button" className={`${tugma} md:hidden`} aria-label={t('Orqaga')} onClick={orqaga}><ArrowLeft size={21} /></button>
         <button type="button" disabled={!guruh || !info} onClick={() => setOyna('azolar')} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-0.5 text-left enabled:hover:bg-surface-2">
@@ -255,7 +266,7 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
                       {x.seq === bolinmaSeq && <div data-bolinma="" className="my-2 bg-[var(--accent-soft)] py-1 text-center text-xs font-semibold text-[var(--accent-text)]">{t('Yangi xabarlar')}</div>}
                       <XabarBalon x={x} men={men} guruh={guruh} bosh={j.bosh || x.seq === bolinmaSeq} oxir={j.oxir} oqilgan={x.seq <= oqilganSeq} belgilangan={belgilangan === x.seq}
                         muallif={ism(x.muallif)} forwardNom={x.forward && !x.ochirildi ? ism(x.forward.muallif) : null} aslNom={asl && ism(asl.muallif)} aslMatn={asl && xabarQisqa(asl)} menUsername={men != null ? profillar[String(men)]?.username : null}
-                        ism={ism} onMenyu={menyuOch} onJavob={javobBer} onBor={setBor} onReaksiya={kengaytma ? reaksiya : undefined} onRasm={setRasm} />
+                        ism={ism} onMenyu={menyuOch} onJavob={javobBer} onBor={setBor} onReaksiya={kengaytma && !bot ? reaksiya : undefined} onRasm={setRasm} />
                       {!x.ochirildi && !x.forward && jarvisChaqirildi(x.matn ?? '') && <JarvisJavobOrni js={js} men={men} suhbat={id} klientId={x.klient_id} matn={x.matn} asl={asl} meniki={x.muallif === men} />}
                     </Fragment>
                   );
@@ -273,12 +284,12 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
         )}
       </div>
 
-      <Yozish qoralama={qoralama} onQoralama={onQoralama} javob={javob} tahrir={tahrir} javobNom={javob ? ism(javob.muallif) : ''} onBekor={() => { setJavob(null); setTahrir(null); }}
+      {bot ? <p role="note" data-testid="bot-yozilmaydi" className="shrink-0 border-t border-border bg-surface px-4 py-3 text-center text-sm text-text-dim">{t('Bu xizmat boti: u faqat xabar yuboradi, bu yerga javob yozilmaydi.')}</p> : <Yozish qoralama={qoralama} onQoralama={onQoralama} javob={javob} tahrir={tahrir} javobNom={javob ? ism(javob.muallif) : ''} onBekor={() => { setJavob(null); setTahrir(null); }}
         azolar={azolar} jarvis={(onSavol, onYop) => <JarvisPaneli js={js} men={men} suhbat={id} javob={javob} onSavol={onSavol} onYop={onYop} />} onYubor={yubor} onTahrirla={tahrirla} onOxirgisi={() => { const x = kengaytma ? xabarlar?.findLast(z => z.muallif === men) : undefined; if (x && tahrirMumkin(x, men)) setTahrir(x); }}
-        onFayl={kengaytma ? setFayllar : undefined} onHujjat={kengaytma ? () => setOyna('hujjat') : undefined} />
+        onFayl={kengaytma ? setFayllar : undefined} onHujjat={kengaytma ? () => setOyna('hujjat') : undefined} />}
 
       {tashlash && <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-surface/90 text-lg font-semibold text-[var(--accent-text)]">{t('Faylni shu yerga tashlang')}</div>}
-      {menyu && <Menyu joy={menyu.joy} bandlar={xabarBandlari(menyu.x)} onYop={() => setMenyu(null)} tepa={kengaytma && (
+      {menyu && <Menyu joy={menyu.joy} bandlar={xabarBandlari(menyu.x)} onYop={() => setMenyu(null)} tepa={kengaytma && !bot && (
         <div className="mb-1 flex justify-between gap-1 border-b border-border px-3 pb-2 pt-1">{REAKSIYALAR.map(e => (
           <button key={e} type="button" aria-label={t('Reaksiya: {e}', { e })} className={`flex h-10 w-10 items-center justify-center rounded-full text-xl hover:bg-surface-2 ${menyu.x.reaksiyalar?.some(r => r.e === e && men !== null && r.u.includes(men)) ? 'bg-[var(--accent-soft)]' : ''}`} onClick={() => { const { x } = menyu; setMenyu(null); reaksiya(x, e); }}>{e}</button>))}</div>)} />}
       {boshMenyu && <Menyu joy={boshMenyu} bandlar={boshBandlar} onYop={() => setBoshMenyu(null)} />}
