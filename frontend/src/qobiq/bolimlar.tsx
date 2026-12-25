@@ -21,6 +21,7 @@ import { tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
 import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
+import { taxallusYoli } from './yangiYol';
 import { useKutilmoqda } from './useKutilmoqda';
 import { useIyerarxiya } from '../umumiy/ui/useIyerarxiya';
 import { IyerarxiyaTanlagich } from '../umumiy/ui/IyerarxiyaTanlagich';
@@ -46,9 +47,11 @@ const MENING_ISHIM_YOL = '/q/a/bugun';
 /** O'z ekrani bor rol (qorovul, ishchi, haydovchi, mehnat muhofazasi) to'g'ri o'sha ekranga tushadi: menyudan izlamaydi. */
 export function QobiqUy() {
   const k = useKompaniya();
+  const joy = useLocation();
   if (k.yuklanmoqda && !k.joriy) return <SahifaYuklanmoqda />;
   const e = k.globalRejim ? 'tugmalar' : bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin);
-  return <Navigate to={e !== 'tugmalar' && e !== 'usta' ? MENING_ISHIM_YOL : QOBIQ_UY.yol} replace />;
+  /* Eski `/admin?...#...` havolasi: qidiruv va hash yo'qolmaydi. */
+  return <Navigate to={{ pathname: e !== 'tugmalar' && e !== 'usta' ? MENING_ISHIM_YOL : QOBIQ_UY.yol, search: joy.search, hash: joy.hash }} replace />;
 }
 
 /** Eski /q/suhbatlar, /q/obyektlar, /q/tarmoq yo'llari -> Bosh (xatcho'plar sinmasin). */
@@ -282,6 +285,9 @@ export function AsbobYoli() {
         onTanla={(id) => { if (id != null) tanla(id); }} className="min-h-[44px] w-[min(46vw,320px)] py-1 text-[13px]" />
     </div>
   ) : null;
+  /* Eski nomli yo'l (`/q/a/shartnomalar` kabi) — asl sahifaga. */
+  const taxallus = taxallusYoli(splat, joy.search);
+  if (taxallus) return <Navigate to={{ pathname: `/q/a/${taxallus.rest}`, search: taxallus.search, hash: joy.hash }} replace />;
   /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
   if (nativ) {
     return (

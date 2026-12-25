@@ -38,6 +38,7 @@ const IMPORTLAR: Record<string, Parameters<typeof lazy>[0]> = {
   'dashboard': () => import('../../admin/sahifalar/BossDashboard'),
   'documents': () => import('../../hujjat-maydoni/HujjatMaydoni'),
   'smeta-studio': () => import('../../admin/sahifalar/SmetaStudio'),
+  'begona-smeta': () => import('../../admin/sahifalar/BegonaSmetaTekshir'),
   'loyiha-smeta': () => import('../../admin/sahifalar/LoyihaSmetaFakt'),
   'smeta-narxlash': () => import('../../admin/sahifalar/SmetaNarxlashResNative'),
   'narxlar': () => import('../../admin/sahifalar/Narxlar'),
@@ -70,6 +71,55 @@ const IMPORTLAR: Record<string, Parameters<typeof lazy>[0]> = {
   'ai-agentlar': () => import('../../admin/sahifalar/AiAgentlar'),
   'tokenlar': () => import('../../admin/sahifalar/Tokenlar'),
   'topshiriqlar': () => import('../../admin/sahifalar/Topshiriqlar'),
+  'loyiha': () => import('../../test02/TestLoyiha'),
+  'grafik': () => import('../../admin/sahifalar/GrafikSahifa'),
+  'hujjat-dizayn': () => import('../../admin/sahifalar/HujjatDizayni'),
+  'xarid': () => import('../../admin/sahifalar/Xarid'),
+  'bozor-sorov': () => import('../../admin/bozor/BozorSorov'),
+  'bozor-kabinet': () => import('../../admin/bozor/BozorKabinet'),
+  'bozor-moderatsiya': () => import('../../admin/bozor/BozorModeratsiya'),
+  'tender-ochiq': () => import('../../admin/tender/TenderOchiqBoshqaruv'),
+  'mutaxassis': () => import('../../admin/sahifalar/Mutaxassis'),
+  'haydovchi': () => import('../../admin/yuk-tashish/HaydovchiSahifa'),
+  'oferta': () => import('../../admin/sahifalar/OfertaNative'),
+  'mindmap': () => import('../../test02/TestXarita'),
+  'zakazchik': () => import('../../admin/zakazchik/ZakazchikKabinet'),
+  'tomonlar': () => import('../../admin/tomonlar/TomonlarKatalog'),
+  'taqdimlar': () => import('../../admin/zakazchik/TaqdimlarInbox'),
+  'subpudratchi': () => import('../../admin/subpudratchi/SubBolimlar').then((m) => ({ default: m.SubpudratchiYol })),
+  'subpudrat': () => import('../../admin/subpudratchi/SubBolimlar').then((m) => ({ default: m.SubpudratYol })),
+  'murojaatlar': () => import('../../admin/zakazchik/Murojaatlar'),
+  'loyihachi': () => import('../../admin/loyihachi/LoyihachiBugun'),
+  'system-control': () => import('../../admin/pages/SystemControlPage'),
+  'kompaniya': () => import('../../admin/pages/KompaniyaPage'),
+  'korzinka': () => import('../../test02/TestKorzinka'),
+  'kutilmoqda': () => import('../../admin/kutilmoqda/Kutilmoqda'),
+  'bitimlar': () => import('../../admin/bitim/Bitimlar'),
+  'yetkazuvchi': () => import('../../admin/yetkazuvchi/YetkazuvchiBugun'),
+  'ish-joylarim': () => import('../../admin/sahifalar/IshJoylarim'),
+  'ruxsatlar-jadvali': () => import('../../admin/sahifalar/RuxsatlarJadvali'),
+  'kurs': () => import('../../components/kurs/KursSahifa'),
+  'boshqaruv': () => import('../../admin/sahifalar/BoshqaruvPanel'),
+  'sozlamalar': () => import('../../admin/sahifalar/SozlamalarMarkazi'),
+  'akkaunt': () => import('../../admin/sahifalar/AkkauntMarkazi'),
+  'imzo': () => import('../../admin/sahifalar/Imzo'),
+  'osuvchi': () => import('../../admin/sahifalar/Osuvchi'),
+  'tizim-xaritasi': () => import('../../admin/sahifalar/TizimXaritasi'),
+  'tender': () => import('../../admin/tender/TenderSahifa'),
+  'erp': () => import('../../test02/TestErp'),
+  '_demo/documents': () => import('../../admin/document-center/DocumentCenterDemo'),
+  '_demo/participants': () => import('../../admin/participants/ParticipantNetworkDemo'),
+  '_demo/system-control': () => import('../../admin/system-control/SystemControlDemo'),
+  'test/smeta': () => import('../../test02/TestSmetaBirlashgan'),
+  'test/daraxt': () => import('../../test02/TestDaraxt'),
+  'test/tolov': () => import('../../test02/TestTolov'),
+  'test/faktura': () => import('../../test02/TestFaktura'),
+  'test/hisobot': () => import('../../test02/TestHisobot'),
+  'test/tizim': () => import('../../test02/TestTizim'),
+  'yuk-reys': () => import('../../admin/yuk-tashish/ReysHujjatlari'),
+  'yuk-dispetcher': () => import('../../admin/yuk-tashish/Dispetcher'),
+  'sayt-xaritasi': () => import('../../admin/sahifalar/SaytXaritasi'),
+  'zakazchik/obyekt': () => import('../../admin/zakazchik/ObyektPortali'),
 };
 /* Har bir asbob alohida lazy bo'lak. Tezlik (2026-12-22): ochilayotgan asbob bo'lagi ruxsat tekshiruvi (`/api/company?authorize`) bilan PARALLEL
    yuklana boshlaydi (avval: ruxsat, keyin bo'lak, keyin sahifa so'rovlari — ketma-ket). Modul keshi bir marta yuklaydi. */
@@ -109,7 +159,7 @@ function PaneBosh({ sarlavha, orqaga, amallar }: { sarlavha?: string; orqaga?: (
     <div className="flex items-center gap-2 border-b border-border bg-surface px-2 py-2" data-testid="nativ-sarlavha">
       <button type="button" aria-label={t('Orqaga')} data-testid="nativ-orqaga" onClick={() => { if (oldingiBor()) navigate(-1); else orqaga?.(); }}
         className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-md hover:bg-surface-2"><ArrowLeft size={18} aria-hidden="true" /></button>
-      <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" data-testid="nativ-nom">{nom}</h2>
+      <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" data-testid="nativ-nom">{t(nom)}</h2>
       {amallar && <div className="flex min-w-0 flex-none items-center gap-2">{amallar}</div>}
     </div>
   );
@@ -121,7 +171,8 @@ function Ichki({ sarlavha, orqaga, amallar, bosh }: { sarlavha?: string; orqaga?
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="nativ-oyna" data-obyekt-sarlavhada={bosh && amallar ? "1" : undefined}>
       {bosh && <PaneBosh sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} />}
-      <PTOWorkspaceProvider>
+      {/* Oy va manba hujjati tanlovi (PTO sahifalarida); obyekt sarlavhada bo'lsa takrorlanmaydi. */}
+      <PTOWorkspaceProvider panel={bosh ? { faqatDavr: !!amallar } : undefined}>
         <div className="nativ-tana flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="nativ-tana">
           <Routes>
             <Route element={<SahifaChegarasi><ModulVaRuxsat /></SahifaChegarasi>}>

@@ -1,0 +1,5 @@
+{
+  "Yuk dispetcheri": { "ru": "Диспетчер грузов", "en": "Freight dispatcher" },
+  "Obyekt portali": { "ru": "Портал объекта", "en": "Site portal" },
+  "«{nom}» kompaniyasida sizga hozir faqat ko‘rish huquqlari berilgan.": { "ru": "В компании «{nom}» у вас сейчас только права на просмотр.", "en": "In “{nom}” you currently have view-only access." }
+}

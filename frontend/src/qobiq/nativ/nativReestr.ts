@@ -6,7 +6,9 @@
 import { SAHIFALAR } from '../../lib/reestr/sahifa';
 import { QOBIQ_REESTR } from '../reestr';
 
-export type NativAsbob = { kalit: string; /** Mavjud /admin yo'l shablonlari (react-router sintaksisi). */ marshrut: readonly string[]; /** Asosiy yo'l (sarlavha uchun). */ yol: string };
+export type NativAsbob = { kalit: string; /** Mavjud /admin yo'l shablonlari (react-router sintaksisi). */ marshrut: readonly string[]; /** Asosiy yo'l (sarlavha uchun). */ yol: string; /** Sahifa reestrida yo'q sahifaning sarlavhasi. */ nom?: string };
+
+const oddiy = (kalit: string, nom?: string): NativAsbob => ({ kalit, yol: `/admin/${kalit}`, marshrut: [`/admin/${kalit}`], nom });
 
 export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'holat', yol: '/admin/holat', marshrut: ['/admin/holat/:id', '/admin/holat'] },
@@ -58,6 +60,16 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'ai-agentlar', yol: '/admin/ai-agentlar', marshrut: ['/admin/ai-agentlar'] },
   { kalit: 'tokenlar', yol: '/admin/tokenlar', marshrut: ['/admin/tokenlar'] },
   { kalit: 'topshiriqlar', yol: '/admin/topshiriqlar', marshrut: ['/admin/topshiriqlar'] },
+  /* Egasi 25.12 (yagona ko'rinish): qolgan barcha /admin sahifalari ham shu yerda — o'sha komponent, iframesiz. */
+  ...['loyiha', 'grafik', 'hujjat-dizayn', 'xarid', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'mutaxassis',
+    'haydovchi', 'oferta', 'mindmap', 'zakazchik', 'tomonlar', 'taqdimlar', 'subpudratchi', 'subpudrat', 'murojaatlar', 'loyihachi',
+    'system-control', 'kompaniya', 'korzinka', 'kutilmoqda', 'bitimlar', 'yetkazuvchi', 'ish-joylarim', 'ruxsatlar-jadvali', 'kurs',
+    'boshqaruv', 'sozlamalar', 'akkaunt', 'imzo', 'osuvchi', 'tizim-xaritasi', 'tender', 'erp',
+    '_demo/documents', '_demo/participants', '_demo/system-control', 'test/smeta', 'test/daraxt', 'test/tolov', 'test/faktura', 'test/hisobot', 'test/tizim'].map((x) => oddiy(x)),
+  oddiy('yuk-reys', 'Reys hujjatlari'),
+  oddiy('yuk-dispetcher', 'Yuk dispetcheri'),
+  oddiy('sayt-xaritasi', 'Sayt xaritasi'),
+  { kalit: 'zakazchik/obyekt', yol: '/admin/zakazchik/obyekt', marshrut: ['/admin/zakazchik/obyekt/:aloqaId/:obyektId'], nom: 'Obyekt portali' },
 ];
 
 const asbobYoldan = (yol: string): NativAsbob | null => {
@@ -65,6 +77,7 @@ const asbobYoldan = (yol: string): NativAsbob | null => {
   for (const a of NATIV_ASBOBLAR) {
     if (p === a.yol) return a;
     if (a.kalit === 'holat' && /^\/admin\/holat\/\d{1,12}$/.test(p)) return a;
+    if (a.kalit === 'zakazchik/obyekt' && /^\/admin\/zakazchik\/obyekt\/\d{1,12}\/\d{1,12}$/.test(p)) return a;
   }
   return null;
 };
@@ -79,5 +92,5 @@ export function nativSarlavha(manzil: string): string | null {
   const a = asbobYoldan(manzil);
   if (!a) return null;
   const s = SAHIFALAR.find((x) => x.kalit === a.kalit);
-  return QOBIQ_REESTR.asbobNomlari[a.kalit] ?? s?.nom ?? null;
+  return QOBIQ_REESTR.asbobNomlari[a.kalit] ?? s?.nom ?? a.nom ?? null;
 }
