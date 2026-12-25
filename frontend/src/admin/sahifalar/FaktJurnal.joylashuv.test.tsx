@@ -36,7 +36,11 @@ describe('Fakt: joylashuv va material qatoridan zayavka', () => {
     expect(sarlavha.className.split(' ')).not.toContain('h-16');
     for (const id of ['fakt-jadval', 'fakt-bolim-daraxti']) {
       expect(screen.getByTestId(id).className).toContain('overflow-auto');
-      expect(screen.getByTestId(id).className).toContain('md:overscroll-contain');
+      // Quti g‘ildirakni ushlab qolmaydi: chetiga yetganda sahifa suriladi (pastdan tepaga qaytish mumkin).
+      const quti = screen.getByTestId(id);
+      expect(quti.className).not.toMatch(/overscroll-(y-)?(contain|none)/);
+      expect(quti.style.overscrollBehaviorY).not.toMatch(/contain|none/);
+      expect(fireEvent.wheel(quti, { deltaY: -300 })).toBe(true); // hodisa bekor qilinmagan
     }
   });
   it('material qatorida zayavka tugmasi: nom, birlik va qoldiq URL orqali tayyor boradi', () => {

@@ -10,7 +10,7 @@ import { AlertTriangle, Check, RotateCcw, Save } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { useSaqlanmagan, type SaqlashFn } from './useSaqlanmagan';
 
-export function SaqlashPaneli({ kalit, soni, saqla, bekor, band, taqiq, klaviatura = true, qoralama, qoshimcha, tugmalar, className = '' }: {
+export function SaqlashPaneli({ kalit, soni, saqla, bekor, band, taqiq, klaviatura = true, qoralama, qoshimcha, tugmalar, saqlandi, className = '' }: {
   kalit: string;
   soni: number;
   saqla: SaqlashFn;
@@ -27,18 +27,21 @@ export function SaqlashPaneli({ kalit, soni, saqla, bekor, band, taqiq, klaviatu
   qoshimcha?: ReactNode;
   /** «Bekor qilish»dan oldingi qo'shimcha tugmalar (masalan «Orqaga»). */
   tugmalar?: ReactNode;
+  /** Sahifaning o'z tasdiq matni: o'zgarish qolmaganda panel Saqlash tugmasi o'rnida shuni ko'rsatib turadi (ikkinchi xabar kerak emas). */
+  saqlandi?: ReactNode;
   className?: string;
 }) {
   const h = useSaqlanmagan({ kalit, soni, saqla, klaviatura, qoralama, band, taqiq });
-  const korinadi = soni > 0 || h.holat === 'saqlandi' || h.holat === 'saqlanmoqda' || h.holat === 'xato';
+  const tasdiq = soni === 0 && saqlandi != null && saqlandi !== false;
+  const korinadi = soni > 0 || tasdiq || h.holat === 'saqlandi' || h.holat === 'saqlanmoqda' || h.holat === 'xato';
   if (!korinadi) return null;
-  const toza = soni === 0 && h.holat === 'saqlandi';
+  const toza = tasdiq || (soni === 0 && h.holat === 'saqlandi');
   return (
     <div role="region" aria-label={t('Saqlash paneli')} data-testid="saqlash-paneli" data-holat={h.holat}
       className={`sticky bottom-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-md)] border bg-surface px-4 py-2.5 ${toza ? 'border-ok/50' : h.holat === 'xato' ? 'border-danger/60' : 'border-accent/50'} ${className}`}
       style={{ boxShadow: 'var(--shadow-pop)' }}>
       <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-text">
-        {toza ? <><Check size={14} className="text-ok" aria-hidden="true" /> {t('Saqlandi')}</>
+        {toza ? <><Check size={14} className="text-ok" aria-hidden="true" /> {tasdiq ? saqlandi : t('Saqlandi')}</>
           : h.holat === 'saqlanmoqda' ? t('Saqlanmoqda…')
           : t('O‘zgarishlar saqlanmagan ({n})', { n: String(soni) })}
       </span>

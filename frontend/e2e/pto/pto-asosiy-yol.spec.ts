@@ -50,7 +50,7 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
     await expect(kiritma).toBeVisible();
     await kiritma.fill('60');
     await kiritma.press('Control+s');
-    await expect(page.getByText('1 ta qator saqlandi')).toBeVisible();
+    await expect(page.getByTestId('oxirgi-saqlash')).toHaveText(/Saqlandi \d{2}:\d{2}, qatorlar: 1\./);
     const yoz = sbYoz(h, 'fakt_yoz_v2');
     expect(yoz).toHaveLength(1);
     expect(yoz[0].tana).toMatchObject({ obyekt_id: OBYEKT_ID, qatorlar: [{ qator_id: QATOR.beton, hajm: 60 }] });
