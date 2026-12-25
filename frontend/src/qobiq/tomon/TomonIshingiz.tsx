@@ -27,10 +27,11 @@ export function useTomonTuri() {
   const [xato, setXato] = useState('');
   const [band, setBand] = useState(false);
   const [keyin, setKeyin] = useState(false);
+  const [javobKid, setJavobKid] = useState<number | null>(null);
 
   useEffect(() => {
     let faol = true;
-    setH(null); setXato(''); setKeyin(kid != null && keyinOl(kid));
+    setH(null); setTugadi(null); setXato(''); setKeyin(kid != null && keyinOl(kid));
     if (kid == null) return;
     const boshida = KESH.has(kid);
     let kech = false;
@@ -38,6 +39,7 @@ export function useTomonTuri() {
     const yakun = (yangi: TuriHolati | null) => {
       clearTimeout(taymer);
       if (yangi) KESH.set(kid, yangi);
+      if (faol) setJavobKid(kid);
       if (!faol || (kech && !boshida)) return;
       if (yangi) setH(yangi); else setTugadi(kid);
     };
@@ -45,7 +47,8 @@ export function useTomonTuri() {
     return () => { faol = false; clearTimeout(taymer); };
   }, [kid]);
 
-  const mos = h && h.kid === kid ? h : (kid != null ? KESH.get(kid) ?? null : null);
+  /* Kutish muddati o'tgan bo'lsa kechikkan javob (keshga tushgani ham) shu ochilishda qo'llanmaydi: kartalar siljimasin. */
+  const mos = h && h.kid === kid ? h : (kid != null && tugadi !== kid ? KESH.get(kid) ?? null : null);
   const tayyor = kid == null || mos != null || tugadi === kid;
   const tanla = useCallback(async (p: TomonProfili) => {
     if (kid == null || band) return;
@@ -56,7 +59,7 @@ export function useTomonTuri() {
   }, [kid, band]);
   const keyinroq = () => { if (kid == null) return; try { localStorage.setItem(keyinKaliti(kid), '1'); } catch { /* ixtiyoriy */ } setKeyin(true); };
 
-  return { tayyor, profil: profillar(mos?.yonalishlar ?? []), soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
+  return { tayyor, kutilmoqda: kid != null && mos == null && javobKid !== kid, profil: profillar(mos?.yonalishlar ?? []), soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
 }
 
 export function TomonIshingiz({ tur, nk }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst }) {

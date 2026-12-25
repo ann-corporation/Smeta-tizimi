@@ -32,7 +32,7 @@ import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 
 const OCHIQ = ['yuborilgan', 'ko_rilmoqda'];
 const KORINADIGAN_QATOR = 200;
-const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol'], ['chizma', 'Chizmalar']] as const;
+const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol'], ['chizma', 'Chizmalar'], ['hujjat', 'Ф-3 va boshqa hujjat']] as const;
 
 export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
   const [d, setD] = useState<TaqdimTafsilot | null>(null);
@@ -95,7 +95,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
               {q.resurs === 'f2' && <span>{t('{n} qator', { n: d.qator_jami })}</span>}
             </div>
           </div>
-          {q.summa != null && <div className="fz-doc__total"><small>{t('Summa')}</small><b className="text-[20px] tabular-nums">{pul(q.summa)}</b></div>}
+          {q.summa != null && <div className="fz-doc__total"><small>{q.resurs === 'f2' ? t('Summa (ustamasiz, QQSsiz)') : t('Summa')}</small><b className="text-[20px] tabular-nums">{pul(q.summa)}</b></div>}
         </div>
         <div className="fz-check">
           {d.butunlik_ok === false && <p role="alert" className="fz-check__q fz-check__q--bad">{t('DIQQAT: yuborilgandan keyin hujjat qatorlari o‘zgargan (butunlik xeshi mos kelmaydi). Qaror chiqarishdan oldin yuboruvchidan aniqlang.')}</p>}
@@ -166,7 +166,7 @@ export default function TaqdimlarInbox() {
   const [qidirParam] = useSearchParams();
   const [yonalish, setYonalish] = useState<'kelgan' | 'yuborilgan'>(() => (qidirParam.get('yonalish') === 'yuborilgan' ? 'yuborilgan' : 'kelgan'));
   const [holat, setHolat] = useState('');
-  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' || x === 'chizma' ? x : ''; });
+  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' || x === 'chizma' || x === 'hujjat' ? x : ''; });
   const [royxat, setRoyxat] = useState<TaqdimQisqa[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(qidirParam.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
@@ -198,7 +198,7 @@ export default function TaqdimlarInbox() {
           </div>
           <div className="inline-flex gap-1" role="group" aria-label={t('Hujjat turi')}>
             {TUR_FILTR.map(([k, nom]) => (
-              <button key={k || 'hammasi'} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn fz-btn--sm ${tur === k ? 'fz-btn--primary' : ''}`}>{k && k !== 'chizma' ? nom : t(nom)}{turOchiq(k) > 0 ? `  · ${turOchiq(k)}` : ''}</button>))}
+              <button key={k || 'hammasi'} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn fz-btn--sm ${tur === k ? 'fz-btn--primary' : ''}`}>{k && k !== 'chizma' && k !== 'hujjat' ? nom : t(nom)}{turOchiq(k) > 0 ? `  · ${turOchiq(k)}` : ''}</button>))}
           </div>
           <select aria-label={t('Holat')} className={inp} value={holat} onChange={(e) => setHolat(e.target.value)}>
             <option value="">{t('Barcha holatlar')}</option>
@@ -210,13 +210,14 @@ export default function TaqdimlarInbox() {
         {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
         {reestr && yonalish === 'kelgan' ? <TaqdimReestri royxat={royxat} /> : <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           <Bolim sarlavha="Ro‘yxat">
-            {korinadi.length === 0 ? <p className="text-[13px] text-text-mute">{t('Hujjat yo‘q')}</p> : (
+            {korinadi.length === 0 ? <><p className="text-[13px] text-text-mute">{t('Hujjat yo‘q')}</p>
+              {yonalish === 'kelgan' && royxat.length === 0 && !holat && <p className="mt-1 text-[13px] text-text-mute" data-testid="navbat-bosh">{t('Ro‘yxatga hujjatni pudratchi yuboradi (F2, АОСР). Yuborilgach, shu yerda qaroringizni kutadi.')}</p>}</> : (
               <ul className="fz-list max-h-[70vh] overflow-auto p-0">{korinadi.map((x) => (
                 <li key={x.id}><button type="button" onClick={() => setTanlangan(x.id)} aria-current={tanlangan === x.id} className="fz-list__q">
                   <span className="min-w-0"><span className="fz-list__nom block truncate">{x.nom}</span>
                     <span className="fz-list__sub">{x.qarshi_nom} · {x.obyekt_nom ?? '—'} · {oyMatn(x.oy)}</span>
                     <span className="fz-list__sub">{sana(x.taqdim_vaqti)}</span></span>
-                  <span className="flex flex-col items-end gap-1"><HolatBelgi holat={x.holat} turi="taqdim" /><span className="fz-list__sum text-[12.5px]">{pul(x.summa)}</span></span></button></li>))}</ul>)}
+                  <span className="flex flex-col items-end gap-1"><HolatBelgi holat={x.holat} turi="taqdim" /><span className="fz-list__sum text-[12.5px]">{pul(x.summa)}</span>{x.resurs === 'f2' && x.summa != null && <span className="text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span>}</span></button></li>))}</ul>)}
           </Bolim>
           <Bolim sarlavha="Hujjat">
             {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan hujjatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} yangila={() => void yukla()} />}

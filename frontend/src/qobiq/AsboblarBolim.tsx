@@ -9,8 +9,10 @@ import { havolaBandlari, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
-import { ishingizBirinchi } from './tomon/asbobProfil';
+import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog } from './tomon/asbobProfil';
+import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { TomonIshingiz, useTomonTuri } from './tomon/TomonIshingiz';
+import { roldanProfil, useUlashilgan } from './tomon/ulashilgan';
 
 /* Asbobdan qaytganda ro'yxat o'sha joyida tursin (foydalanuvchi + ish joyi bo'yicha, xotirada). */
 const SKROLL = new Map<string, number>();
@@ -30,14 +32,29 @@ export function AsboblarBolim() {
   const [q, setQ] = useState('');
   const guruhRef = useAylanma<HTMLDivElement>(guruh);
   const tomon = useTomonTuri();
-  const profilKodlari = tomon.profil.map((p) => p.kod).join();
   const [boshqaOchiq, setBoshqaOchiq] = useState(() => KORINISH.get(korinishKaliti)?.boshqaOchiq ?? false);
   useEffect(() => { KORINISH.set(korinishKaliti, { guruh, boshqaOchiq }); }, [korinishKaliti, guruh, boshqaOchiq]);
-  const katalog = useMemo(() => ishingizBirinchi(asbobKatalogi(nk), tomon.profil), [nk, profilKodlari]); // eslint-disable-line react-hooks/exhaustive-deps
-  const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob').slice(0, 4), [uid, kid]);
+  /* Buyurtmachi/nazorat ish joyida o'z obyekti bo'lmasa, o'z obyektini o'qiydigan asboblar taklif qilinmaydi (ro'yxat kelguncha ham). */
+  const { obyektlar: ozObyektlar, yuklanmoqda } = useT2ObyektlarRoyxati(kid);
+  /* Ro'yxat tartibiga ta'sir qiladigan hamma javob kelguncha skelet: kartalar chizilgandan keyin siljimasin. */
+  const ozKutilmoqda = !tomon.tayyor || (yuklanmoqda && ozObyektlar.length === 0);
+  const ulashilgan = useUlashilgan(ozKutilmoqda || tomon.profil.length || ozObyektlar.length ? null : kid, useMemo(() => new Set(ozObyektlar.map((o) => o.id)), [ozObyektlar]));
+  /* Bir marta chizilgan ro'yxat qayta skeletga aylanmaydi; yangi javob to'liq kelguncha oldingi tartib turadi. */
+  const chizildi = useRef<string | null>(null);
+  const oxirgiProfil = useRef<ReturnType<typeof roldanProfil>>([]);
+  const hozirgiProfil = tomon.profil.length || ozObyektlar.length ? tomon.profil : roldanProfil(ulashilgan.royxat);
+  const malum = !ozKutilmoqda && !ulashilgan.yuklanmoqda;
+  if (malum) { chizildi.current = korinishKaliti; oxirgiProfil.current = hozirgiProfil; }
+  const profil = malum ? hozirgiProfil : oxirgiProfil.current;
+  const obyektsiz = faqatBuyurtmachiYokiNazorat(profil) && ozObyektlar.length === 0;
+  const toliq = useMemo(() => asbobKatalogi(nk), [nk]);
+  const katalog = useMemo(() => ishingizBirinchi(obyektsiz ? ozObyektsizKatalog(toliq) : toliq, profil), [toliq, profil.map((p) => p.kod).join(), obyektsiz]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yashirinKalit = useMemo(() => new Set(obyektsiz ? toliq.flatMap((g) => g.asboblar.filter((a) => OZ_OBYEKT_ASBOBLARI.has(a.kod) && a.sahifa).map((a) => a.sahifa!.kalit)) : []), [toliq, obyektsiz]);
+  const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob' && !yashirinKalit.has(x.kalit)).slice(0, 4), [uid, kid, yashirinKalit]);
+  const kutish = chizildi.current !== korinishKaliti;
   const skrollKaliti = `${uid ?? '-'}:${kid ?? '-'}`;
   const skroll = useRef<HTMLDivElement>(null);
-  const tayyor = katalog.length > 0 && tomon.tayyor;
+  const tayyor = katalog.length > 0 && !kutish;
   useLayoutEffect(() => { if (tayyor && skroll.current) skroll.current.scrollTop = SKROLL.get(skrollKaliti) ?? 0; }, [tayyor, skrollKaliti]);
   const korinadi = katalog
     .filter((g) => guruh === 'hammasi' || g.kod === guruh)
@@ -61,12 +78,13 @@ export function AsboblarBolim() {
               className="h-10 w-full rounded-[10px] border border-border bg-surface-2 pl-9 pr-3 text-[15px] outline-none focus:border-accent" />
           </label>
         </div>
-        {!tomon.tayyor && katalog.length > 0 ? (
+        {kutish && katalog.length > 0 ? (
           <div role="status" aria-label={t('Yuklanmoqda…')} data-testid="asboblar-skelet" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 9 }, (_, i) => <div key={i} className="h-[68px] animate-pulse rounded-xl bg-surface-2" />)}
           </div>
         ) : (<>
-        <TomonIshingiz tur={tomon} nk={nk} />
+        <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} />
+        {obyektsiz && <p className="mb-4 text-[13px] text-text-dim" data-testid="asbob-obyektsiz">{t('O‘z obyektingiz yo‘q: obyekt bilan ishlaydigan asboblar ko‘rsatilmaydi. Sizga ochilgan obyektlar, aktlar va to‘lovlar — kabinet va qabul navbatida.')}</p>}
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (
           <div ref={guruhRef} className="qb-aylanma -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="tablist" aria-label={t('Asbob guruhlari')}>

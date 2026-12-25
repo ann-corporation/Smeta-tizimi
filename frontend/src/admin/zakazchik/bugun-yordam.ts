@@ -2,10 +2,20 @@
  * Buyurtmachi «Bugun» portfeli uchun toza yordamchilar (DOM yo'q). Pul qoidasi: null = noma'lum (0 emas); jamlar faqat
  * ma'lum qiymatlardan, nechta noma'lum qolgani alohida aytiladi. Qarz serverda hisoblanadi (F3 - to'langan) — bu yerda qayta hisoblanmaydi.
  */
-import { yaxlit2 } from '../../lib/hisob-yadro';
+import { ayirma2, yaxlit2 } from '../../lib/hisob-yadro';
 import { t } from '../../i18n/til';
 import { pulMatni } from '../../lib/format-yagona';
 import type { Bugun, BugunKutayotgan, BugunObyekt, TolovOgohlantirish, TolovYigmaOgoh } from '../../api/t2-tomon';
+
+/**
+ * «Shundan avans (hali yopilmagan)» = to'langan − pudratchi tasdiqlagan F2 (ikkalasi QQS bilan). FAQAT KO'RSATISH, saqlanmaydi.
+ * null: noma'lum, musbat emas yoki shartnoma bir nechta obyektga umumiy (to'lovlar obyektga ajratilmaydi — ayirma yolg'on bo'lardi).
+ */
+export function yopilmaganAvans(o: BugunObyekt, barchasi: readonly BugunObyekt[]): number | null {
+  if (o.shartnoma_id != null && barchasi.some((x) => x !== o && x.shartnoma_id === o.shartnoma_id)) return null;
+  const farq = ayirma2(o.tolangan?.summa, o.f2?.qqs_bilan);
+  return farq != null && farq > 0 ? farq : null;
+}
 
 export type NullJami = { summa: number | null; nomalum: number };
 

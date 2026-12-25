@@ -56,6 +56,21 @@ export function tezAmallar(ps: readonly TomonProfili[]): readonly { sahifa: stri
   return ps[0].tez ?? ps[0].havolalar.slice(0, 3);
 }
 
+/** Faqat faol kompaniyaning O'Z obyektlarini o'qiydigan asboblar: o'z obyekti yo'q ish joyida bo'sh yoki buzuq ochiladi
+ *  (ulashilgan obyekt kabinet, qabul navbati va obyekt sahifasi orqali ko'riladi). */
+export const OZ_OBYEKT_ASBOBLARI: ReadonlySet<string> = new Set([
+  'smeta-fakt', 'zamena', 'versiya', 'fakt', 'maydon', 'darvoza', 'foto', 'f2', 'aosr', 'nakop', 'paket', 'naryad', 'rahbar', 'pul', 'svod', 'sverka', 'qarzdor', 'f3', 'm29', 'ai-f2', 'ai-aosr', 'ai-kunlik',
+]);
+const NAZORAT_TOMON: ReadonlySet<string> = new Set(['buyurtmachi', 'texnadzor']);
+
+/** Ish joyi FAQAT buyurtmachi / texnik nazorat tomoni (pudratchi va boshqa turi yo'q). */
+export const faqatBuyurtmachiYokiNazorat = (ps: readonly TomonProfili[]): boolean => ps.length > 0 && ps.every((p) => NAZORAT_TOMON.has(p.kod));
+
+/** O'z obyekti yo'q buyurtmachi/nazorat ish joyi: obyektga bog'liq asboblar umuman taklif qilinmaydi (ruxsat o'zgarmaydi). */
+export function ozObyektsizKatalog(katalog: readonly KorinadiGuruh[]): KorinadiGuruh[] {
+  return katalog.map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => !OZ_OBYEKT_ASBOBLARI.has(a.kod)) })).filter((g) => g.asboblar.length > 0);
+}
+
 /** Katalogni qayta tartiblaydi: «sizning» guruhi + qolganlari. Kartalar soni o'zgarmaydi. */
 export function ishingizBirinchi(katalog: readonly KorinadiGuruh[], ps: readonly TomonProfili[]): KorinadiGuruh[] {
   const kodlar = [...new Set(ps.flatMap((p) => p.asboblar))];
