@@ -1,6 +1,7 @@
 /**
  * Rasmiy shaklni EKRANDA bepul ko'rish (egasi qarori 2026-12-25): ko'rish - bepul, yuklab olish (Excel/PDF) - avvalgidek token bilan.
- * Manba - yuklab olinadigan faylni yasaydigan aynan shu quruvchi baytlari (ikkinchi shablon va ikkinchi formula yo'q).
+ * Manba - yuklab olinadigan faylni yasaydigan aynan shu quruvchi baytlari, qulflangan aktda esa serverning shu quruvchidan
+ * olingan ko'rinish modeli (`varaqlar`). Ikkinchi shablon va ikkinchi formula yo'q.
  * Faqat ekran: yuklab olish tugmasi yo'q, baytlar havolaga chiqarilmaydi, matn nusxalanmaydi, brauzer chop etishida ko'rinmaydi.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,9 +13,13 @@ import '../../umumiy/hujjat/hujjat-korinish.css';
 import './bepul-korish.css';
 
 const SAHIFA = 400;
+/** hk-desk va hk-paper ning ikki yon bo'shlig'i (px, yuqoridan olingan zaxira bilan). */
+const CHET = 34;
 
-export function BepulKorish({ bytes, sarlavha, onClose }: { bytes: Uint8Array; sarlavha: string; onClose: () => void }) {
-  const varaqlar = useMemo<KorinishVaraq[]>(() => { try { return hujjatKorinishi(bytes); } catch { return []; } }, [bytes]);
+type Manba = { bytes: Uint8Array; varaqlar?: undefined } | { varaqlar: KorinishVaraq[]; bytes?: undefined };
+
+export function BepulKorish({ bytes, varaqlar: tayyor, sarlavha, onClose }: Manba & { sarlavha: string; onClose: () => void }) {
+  const varaqlar = useMemo<KorinishVaraq[]>(() => { try { return tayyor ?? hujjatKorinishi(bytes!); } catch { return []; } }, [bytes, tayyor]);
   const [vi, setVi] = useState(0);
   const [sahifa, setSahifa] = useState(0);
   const oyna = useRef<HTMLDivElement>(null);
@@ -36,6 +41,21 @@ export function BepulKorish({ bytes, sarlavha, onClose }: { bytes: Uint8Array; s
     while (k > 0 && v.qatorlar[k - 1].turi !== 'bosh') k--;
     return v.qatorlar[k]?.r ?? null;
   }, [v]);
+  /* Tor ekran (telefon): varaq o'z ramkasida yonga surilmasin - butun varaq kenglikka moslab kichraytiriladi. */
+  const stol = useRef<HTMLDivElement>(null);
+  const [stolEni, setStolEni] = useState(0);
+  useEffect(() => {
+    const el = stol.current;
+    if (!el) return;
+    const olch = () => setStolEni(el.clientWidth);
+    olch();
+    if (typeof ResizeObserver === 'undefined') return;
+    const kuzat = new ResizeObserver(olch);
+    kuzat.observe(el);
+    return () => kuzat.disconnect();
+  }, []);
+  const jadvalEni = v ? v.ustunlar.reduce((s, u) => s + Math.round(u.kenglik * 7.2), 0) : 0;
+  const masshtab = stolEni > 0 && jadvalEni > 0 ? Math.min(1, (stolEni - CHET) / (jadvalEni + CHET)) : 1;
   const sahifalar = v ? Math.max(1, Math.ceil(v.qatorlar.length / SAHIFA)) : 1;
 
   const qator = (q: KorinishQator) => {
@@ -65,10 +85,10 @@ export function BepulKorish({ bytes, sarlavha, onClose }: { bytes: Uint8Array; s
           ))}
           <button type="button" onClick={onClose} aria-label={t('Yopish')} className="fz-btn fz-btn--sm fz-btn--icon ml-auto"><X size={14} /></button>
         </div>
-        <div className="hk-desk">
+        <div ref={stol} className="hk-desk">
           {v ? (
-            <div className="hk-paper bk-paper">
-              <table className="border-collapse" style={{ tableLayout: 'fixed', width: v.ustunlar.reduce((s, u) => s + Math.round(u.kenglik * 7.2), 0) }}>
+            <div className="hk-paper bk-paper" style={masshtab < 1 ? { zoom: masshtab } : undefined}>
+              <table className="border-collapse" style={{ tableLayout: 'fixed', width: jadvalEni }}>
                 <colgroup>{v.ustunlar.map((u) => <col key={u.c} style={{ width: Math.round(u.kenglik * 7.2) }} />)}</colgroup>
                 <tbody>{v.qatorlar.slice(sahifa * SAHIFA, (sahifa + 1) * SAHIFA).map(qator)}</tbody>
               </table>
