@@ -20,7 +20,7 @@ import {
 import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi } from './tomon-ui';
 import IchkiNazorat from './IchkiNazorat';
-import { HODISA_NOMI, ROL_TAKLIFLARI, TUR_TAKLIFLARI, inp, resursNomi, sana, tugma, tugmaAsosiy } from './tomon-yordam';
+import { HODISA_NOMI, ROL_TAKLIFLARI, TUR_TAKLIFLARI, inp, resursNomi, rolMatni, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 
 /** Zakazchikka sukut bo'yicha beriladigan kuzatuv to'plami (foydalanuvchi o'zgartira oladi). */
 const KOD_NAMUNA = 'XXXX-XXXX-XXXX';
@@ -263,7 +263,7 @@ export default function TomonlarAloqa() {
           <Bolim sarlavha="Sizga kelgan takliflar">
             <ul className="space-y-2">{kelgan.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <b>{a.qarshi_nom}</b><span className="text-text-dim">{t('sizni “{rol}” sifatida taklif qildi, o‘zi — “{qarshi}”', { rol: a.men_rol, qarshi: a.qarshi_rol })}</span>
+                <b>{a.qarshi_nom}</b><span className="text-text-dim">{t('sizni “{rol}” sifatida taklif qildi, o‘zi — “{qarshi}”', { rol: rolMatni(a.men_rol), qarshi: rolMatni(a.qarshi_rol) })}</span>
                 {boshqaradi && <span className="ml-auto flex gap-2"><button type="button" className={tugmaAsosiy} onClick={() => void javob(a, 'qabul')}>{t('Qabul qilish')}</button>
                   <button type="button" className={tugma} onClick={() => void javob(a, 'rad')}>{t('Rad etish')}</button></span>}
               </li>))}</ul>
@@ -279,7 +279,7 @@ export default function TomonlarAloqa() {
                 <Fragment key={a.id}>
                   <tr className="cursor-pointer border-t hover:bg-surface-2" onClick={() => setOchiq(ochiq === a.id ? null : a.id)}>
                     <td className="px-2 py-1.5"><div className="font-medium">{a.qarshi_nom}</div><div className="text-text-dim">{a.qarshi_inn ?? ''} {a.turi}</div></td>
-                    <td className="px-2 py-1.5">{a.men_rol} → {a.qarshi_rol}</td>
+                    <td className="px-2 py-1.5">{rolMatni(a.men_rol)} → {rolMatni(a.qarshi_rol)}</td>
                     <td className="px-2 py-1.5"><HolatBelgi holat={a.holat} turi="aloqa" />{a.kod_kutilmoqda && <div className="text-[10px] text-warn">{t('kod qabul qilinishi kutilmoqda')}</div>}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums">{a.berilgan_grant_soni} / {a.olingan_grant_soni}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums">{a.kelgan_ochiq_taqdim} / {a.yuborilgan_ochiq_taqdim}</td>

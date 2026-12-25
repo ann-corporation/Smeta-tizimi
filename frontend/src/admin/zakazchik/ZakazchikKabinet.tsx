@@ -14,7 +14,8 @@ import { Bolim, HolatBelgi } from './tomon-ui';
 import NazoratTayinlash from './NazoratTayinlash';
 import BugunBolimi from './BugunBolimi';
 import F2Bayroqlar from './F2Bayroqlar';
-import { oyMatn, pul, sana } from './tomon-yordam';
+import { inp, oyMatn, pul, rolMatni, sana } from './tomon-yordam';
+import { YuklashXatosi } from './YuklashXatosi';
 import { bajarilishFoizi, foizMatni } from './obyekt-portali-yordam';
 import { raqamTozala } from '../../lib/raqam-belgi';
 
@@ -63,6 +64,8 @@ export default function ZakazchikKabinet() {
   const [obyektlar, setObyektlar] = useState<ZakazchikObyekt[] | null>(null);
   const [kelgan, setKelgan] = useState<TaqdimQisqa[] | null>(null);
   const [xato, setXato] = useState('');
+  const [urinish, setUrinish] = useState(0);
+  const [qidiruv, setQidiruv] = useState('');
 
   useEffect(() => {
     // Kompaniya almashganda eski kompaniya raqamlari ko'rinib qolmasin.
@@ -70,32 +73,36 @@ export default function ZakazchikKabinet() {
     if (!kompaniyaId) return;
     let bekor = false;
     const xatoQo = (e: string) => { if (!bekor) setXato((x) => x || e); };
-    void aloqalarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setAloqalar(r.natija); else { setAloqalar([]); xatoQo(r.error); } });
-    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setObyektlar(r.natija); else { setObyektlar([]); xatoQo(r.error); } });
-    void taqdimlarOl(kompaniyaId, { yonalish: 'kelgan' }).then((r) => { if (bekor) return; if (r.ok) setKelgan(r.natija); else { setKelgan([]); xatoQo(r.error); } });
+    void aloqalarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setAloqalar(r.natija); else xatoQo(r.error); });
+    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setObyektlar(r.natija); else xatoQo(r.error); });
+    void taqdimlarOl(kompaniyaId, { yonalish: 'kelgan' }).then((r) => { if (bekor) return; if (r.ok) setKelgan(r.natija); else xatoQo(r.error); });
     return () => { bekor = true; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, urinish]);
 
   const faol = useMemo(() => (aloqalar ? aloqalar.filter((a) => a.holat === 'faol') : null), [aloqalar]);
   const kutayotgan = useMemo(() => (kelgan ? kelgan.filter((x) => x.holat === 'yuborilgan' || x.holat === 'ko_rilmoqda') : null), [kelgan]);
   const f2Jami = useMemo(() => (obyektlar ? obyektlar.reduce((s, o) => s + (o.f2?.jami ?? 0), 0) : null), [obyektlar]);
   const guruhlar = useMemo(() => {
     const m = new Map<number, { nom: string; rol: string; obyektlar: ZakazchikObyekt[] }>();
-    for (const o of obyektlar ?? []) { const g = m.get(o.qarshi_kompaniya_id) ?? { nom: o.qarshi_nom, rol: o.qarshi_rol, obyektlar: [] }; g.obyektlar.push(o); m.set(o.qarshi_kompaniya_id, g); }
+    const q = qidiruv.trim().toLowerCase();
+    for (const o of obyektlar ?? []) {
+      if (q && !`${o.obyekt_nom} ${o.shartnoma?.raqam ?? ''} ${o.qarshi_nom}`.toLowerCase().includes(q)) continue; const g = m.get(o.qarshi_kompaniya_id) ?? { nom: o.qarshi_nom, rol: o.qarshi_rol, obyektlar: [] }; g.obyektlar.push(o); m.set(o.qarshi_kompaniya_id, g); }
     return [...m.entries()];
-  }, [obyektlar]);
+  }, [obyektlar, qidiruv]);
+  // Manba yiqilgan bo'lsa «—» (noma'lum), skelet yoki 0 emas.
+  const nomalum = xato ? '—' : null;
   if (!kompaniyaId) return <KompaniyaKerak nima="Buyurtmachi kabineti" />;
   return (
     <Sahifa sarlavha="Buyurtmachi kabineti" tavsif="Ulangan pudratchilar, ularning sizga ochilgan obyektlari, sertifikatlangan ishlar va qaror kutayotgan hujjatlar">
       <div className="space-y-4">
-        {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
+        {xato && <YuklashXatosi xato={xato} qayta={() => setUrinish((n) => n + 1)} />}
         <BugunBolimi kompaniyaId={kompaniyaId} kompaniyaNomi={joriy?.nom ?? ''} />
         <NazoratTayinlash kompaniyaId={kompaniyaId} />
         <section className="fz-card fz-kpis p-4" aria-label={t('Kabinet ko‘rsatkichlari')}>
-          <Kartochka nom="Faol aloqalar" qiymat={faol ? String(faol.length) : null} rang="var(--ok)" />
-          <Kartochka nom="Ko‘rinadigan obyektlar" qiymat={obyektlar ? String(obyektlar.length) : null} />
-          <Kartochka nom="F2 jami — ustamasiz, QQSsiz" qiymat={f2Jami == null ? null : pul(f2Jami)} izoh="pudratchi tasdiqlagan (sizning qabulingiz emas); sizga ochilgan obyektlar" rang="var(--info)" />
-          <Kartochka nom="Qaror kutayotgan hujjat" qiymat={kutayotgan ? String(kutayotgan.length) : null} rang={kutayotgan && kutayotgan.length ? 'var(--warn)' : undefined} />
+          <Kartochka nom="Faol aloqalar" qiymat={faol ? String(faol.length) : nomalum} rang="var(--ok)" />
+          <Kartochka nom="Ko‘rinadigan obyektlar" qiymat={obyektlar ? String(obyektlar.length) : nomalum} />
+          <Kartochka nom="F2 jami — ustamasiz, QQSsiz" qiymat={f2Jami == null ? nomalum : pul(f2Jami)} izoh="pudratchi tasdiqlagan (sizning qabulingiz emas); sizga ochilgan obyektlar" rang="var(--info)" />
+          <Kartochka nom="Qaror kutayotgan hujjat" qiymat={kutayotgan ? String(kutayotgan.length) : nomalum} rang={kutayotgan && kutayotgan.length ? 'var(--warn)' : undefined} />
         </section>
 
         {kutayotgan && kutayotgan.length > 0 && (
@@ -115,8 +122,14 @@ export default function ZakazchikKabinet() {
           <Bolim sarlavha="Obyektlar"><p className="text-sm text-text-dim">{t('Pudratchilaringiz hali sizga obyekt ochmagan. Ular “Tomonlar aloqasi” sahifasidan ruxsat berishlari kerak.')}</p></Bolim>
         )}
 
+        {obyektlar && obyektlar.length > 0 && (
+          <label className="block text-xs text-text-dim">{t('Obyekt yoki shartnoma raqami bo‘yicha qidirish')}
+            <input type="search" className={`${inp} mt-1 block w-full max-w-md`} value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} /></label>
+        )}
+        {obyektlar && obyektlar.length > 0 && guruhlar.length === 0 && <p className="text-[13px] text-text-mute" role="status">{t('«{q}» bo‘yicha topilmadi', { q: qidiruv.trim() })}</p>}
+
         {guruhlar.map(([id, g]) => (
-          <Bolim key={id} sarlavha={`${g.nom} — ${g.rol}`}>
+          <Bolim key={id} sarlavha={`${g.nom} — ${rolMatni(g.rol)}`}>
             <div className="fz-table-wrap"><table className="fz-table min-w-[820px]">
               <thead><tr><th>{t('Obyekt')}</th><th>{t('Shartnoma')}</th><th className="fz-c-num">{t('Shartnoma summasi (QQS bilan)')}</th>
                 <th className="fz-c-num">{t('F2: soni / jami (ustamasiz, QQSsiz)')}</th><th style={{ minWidth: 140 }}>{t('Bajarilish')}</th><th>{t('Oxirgi F2 oyi')}</th><th className="fz-c-num">{t('Kutayotgan')}</th></tr></thead>

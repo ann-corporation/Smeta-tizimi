@@ -17,6 +17,7 @@ import { labNatijalarOl, type LabNatija } from '../../api/t2-lab-sorov';
 import { nazoratTayinlarOl, type NazoratTayinlar } from '../../api/t2-tomon';
 import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
+import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
 
 type Tugma = { yol: string; nom: string; son?: number; ogoh?: boolean; ikonka: typeof ClipboardCheck; izoh: string };
 
@@ -42,10 +43,13 @@ export default function NazoratUy() {
   const [tayin, setTayin] = useState<NazoratTayinlar | null>(null);
   const [xato, setXato] = useState('');
   const [yuklandi, setYuklandi] = useState(false);
+  const [labXato, setLabXato] = useState('');
+  const [urinish, setUrinish] = useState(0);
 
   useEffect(() => {
     if (!kompaniyaId) return;
     let bekor = false;
+    setXato(''); setLabXato(''); setYuklandi(false);
     void aloqalarOl(kompaniyaId).then((a) => { if (!bekor && a.ok && Array.isArray(a.natija)) setDavlat(a.natija.some((x) => x.holat === 'faol' && davlatAloqami(x.men_rol))); });
     void Promise.all([zakazchikObyektlarOl(kompaniyaId), nazoratUyOl(kompaniyaId)]).then(([o, u]) => {
       if (bekor) return;
@@ -59,10 +63,10 @@ export default function NazoratUy() {
       if (u.ok) setUy(u.natija);
       setYuklandi(true);
     });
-    void labNatijalarOl(kompaniyaId).then((l) => { if (!bekor && l.ok) setLab(l.natija); });
+    void labNatijalarOl(kompaniyaId).then((l) => { if (bekor) return; if (l.ok) setLab(l.natija); else setLabXato(l.error); });
     void nazoratTayinlarOl(kompaniyaId).then((x) => { if (!bekor && x.ok) setTayin(x.natija); });
     return () => { bekor = true; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, urinish]);
 
   const sonlar = useMemo(() => new Map((uy?.obyektlar ?? []).map((x) => [x.obyekt_id, x])), [uy]);
   if (!kompaniyaId) return <KompaniyaKerak nima="Texnik nazorat" />;
@@ -71,14 +75,14 @@ export default function NazoratUy() {
     { yol: '/admin/nazorat/tekshiruv', nom: 'Yangi tekshiruv', ikonka: ClipboardCheck, izoh: 'Obyektga borib, ishni tekshiring va foto bilan yozing', son: j?.qoralama_tekshiruv },
     { yol: '/admin/taqdimlar?tur=aosr', nom: 'АОСР qarori', ikonka: FileSignature, izoh: 'Pudratchi yuborgan yashirin ish aktlari', son: j?.aosr_kutayotgan, ogoh: (j?.aosr_kutayotgan ?? 0) > 0 },
     { yol: '/admin/taqdimlar?tur=f2', nom: 'F2 qarori', ikonka: FileSpreadsheet, izoh: 'Bajarilgan ishlar akti, fakt va АОСР bilan solishtirish', son: j?.f2_kutayotgan, ogoh: (j?.f2_kutayotgan ?? 0) > 0 },
-    { yol: '/admin/murojaatlar', nom: 'Predpisaniyalar', ikonka: ListChecks, izoh: 'Berilgan ko‘rsatmalar, qayta tekshiruv va muddat', son: (j?.pred_qayta_tekshiruv ?? 0) + (j?.pred_kechikkan ?? 0), ogoh: (j?.pred_kechikkan ?? 0) > 0 },
+    { yol: '/admin/murojaatlar?yonalish=mendan&turi=predpisaniya', nom: 'Predpisaniyalar', ikonka: ListChecks, izoh: 'Berilgan ko‘rsatmalar, qayta tekshiruv va muddat', son: (j?.pred_qayta_tekshiruv ?? 0) + (j?.pred_kechikkan ?? 0), ogoh: (j?.pred_kechikkan ?? 0) > 0 },
     { yol: '/admin/nazorat/jurnal', nom: 'Tekshiruvlar jurnali', ikonka: NotebookText, izoh: 'Kunlik jurnal va Excelga yuklash', son: j?.bugungi_tekshiruv },
   ];
 
   return (
     <Sahifa sarlavha={davlat ? 'Davlat nazorati' : 'Texnik nazorat'} tavsif="Bugungi ishingiz: tekshirish, qaror chiqarish, predpisaniyalarni nazorat qilish">
       <div className="space-y-4">
-        {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
+        {xato && <YuklashXatosi xato={xato} qayta={() => setUrinish((n) => n + 1)} />}
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('Asosiy amallar')}>{tugmalar.map((x) => <KattaTugma key={x.yol} x={x} />)}</section>
 
         {j && (j.pred_kechikkan > 0 || j.pred_qayta_tekshiruv > 0) && (
@@ -102,7 +106,8 @@ export default function NazoratUy() {
           </Bolim>
         )}
         <Bolim sarlavha="Laboratoriya natijalari">
-          {yuklandi && lab.length === 0 && <p className="text-sm text-text-dim" data-testid="lab-natija-bosh">{t('Sizga ochilgan laboratoriya natijalari yo‘q. Pudratchi «Tomonlar aloqasi» sahifasidan laboratoriya natijalarini ochadi.')}</p>}
+          {labXato && <YuklashXatosi xato={labXato} qayta={() => setUrinish((n) => n + 1)} />}
+          {yuklandi && !labXato && lab.length === 0 && <p className="text-sm text-text-dim" data-testid="lab-natija-bosh">{t('Sizga ochilgan laboratoriya natijalari yo‘q. Pudratchi «Tomonlar aloqasi» sahifasidan laboratoriya natijalarini ochadi.')}</p>}
           <ul className="divide-y divide-border">
             {lab.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]" data-testid="lab-natija">
@@ -116,7 +121,7 @@ export default function NazoratUy() {
           </ul>
         </Bolim>
         <Bolim sarlavha="Men nazorat qiladigan obyektlar">
-          {yuklandi && obyektlar.length === 0 && <p className="text-sm text-text-dim">{t('Hali sizga obyekt ochilmagan. Pudratchi “Tomonlar aloqasi” sahifasidan obyektni ochib berishi kerak.')}</p>}
+          {yuklandi && !xato && obyektlar.length === 0 && <p className="text-sm text-text-dim">{t('Hali sizga obyekt ochilmagan. Pudratchi “Tomonlar aloqasi” sahifasidan obyektni ochib berishi kerak.')}</p>}
           <ul className="divide-y divide-border">
             {obyektlar.map((o) => {
               const s = sonlar.get(o.obyekt_id);

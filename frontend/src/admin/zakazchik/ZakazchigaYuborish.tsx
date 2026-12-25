@@ -14,7 +14,7 @@ import { t } from '../../i18n/til';
 import { TAQDIM_MANBA_JADVAL, taqdimQabulRollari } from '../../lib/hujjat-dvigatel';
 import { HolatBelgi } from './tomon-ui';
 import { useYuborilganTaqdim } from './taqdim-holat-hook';
-import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { inp, rolMatni, tugma, tugmaAsosiy } from './tomon-yordam';
 
 /** Qaysi resurslar shu tugma bilan yuboriladi va manba jadvali — yagona hujjat dvigateli reestridan (lib/hujjat-dvigatel). */
 export type YuboriladiganResurs = keyof typeof TAQDIM_MANBA_JADVAL;
@@ -103,7 +103,7 @@ export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchili
               <label className="block text-xs text-text-dim">{t('Kimga')}
                 <select className={`${inp} mt-1 block w-full`} value={tanlov} onChange={(e) => setTanlov(e.target.value ? Number(e.target.value) : '')}>
                   <option value="">{t('— tanlang —')}</option>
-                  {aloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({a.qarshi_rol})</option>)}
+                  {aloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({rolMatni(a.qarshi_rol)})</option>)}
                 </select></label>
               <label className="block text-xs text-text-dim">{t('Izoh')}
                 <textarea className={`${inp} mt-1 block h-14 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>

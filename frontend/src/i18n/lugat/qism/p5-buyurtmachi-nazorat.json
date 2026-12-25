@@ -1,0 +1,46 @@
+{
+  "Ma’lumot yuklanmadi": {
+    "ru": "Данные не загрузились",
+    "en": "Data failed to load"
+  },
+  "Aktda qator yo‘q": {
+    "ru": "В акте нет строк",
+    "en": "The act has no lines"
+  },
+  "Shu aktdagi hajm": {
+    "ru": "Объём в этом акте",
+    "en": "Quantity in this act"
+  },
+  "Smeta, oldingi va qoldiq hajm hozircha bu ko‘rinishda berilmaydi.": {
+    "ru": "Объём по смете, ранее выполненный и остаток пока не передаются в этот вид.",
+    "en": "Estimate, previous and remaining quantities are not provided in this view yet."
+  },
+  "Qabul qilish yoki qaytarish": {
+    "ru": "Принять или вернуть",
+    "en": "Accept or return"
+  },
+  "Qatorlarni ochish": {
+    "ru": "Открыть строки",
+    "en": "Open lines"
+  },
+  "Pudratchi bu aktni sizga yubormagan — qatorlari ochilmaydi.": {
+    "ru": "Подрядчик не отправил вам этот акт — строки не открываются.",
+    "en": "The contractor has not sent you this act, so its lines cannot be opened."
+  },
+  "Qabulga tayyor emas — ma’lumot yetarli emas": {
+    "ru": "Не готово к приёмке — недостаточно данных",
+    "en": "Not ready for acceptance — not enough data"
+  },
+  "Hujjat nomi yoki raqami bo‘yicha qidirish": {
+    "ru": "Поиск по названию или номеру документа",
+    "en": "Search by document name or number"
+  },
+  "Obyekt yoki shartnoma raqami bo‘yicha qidirish": {
+    "ru": "Поиск по объекту или номеру договора",
+    "en": "Search by site or contract number"
+  },
+  "Texnika ijarachisi": {
+    "ru": "Арендодатель техники",
+    "en": "Equipment lessor"
+  }
+}

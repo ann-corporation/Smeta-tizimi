@@ -9,6 +9,8 @@ import { murojaatYarat, murojaatlarOl, type MurojaatQisqa } from '../../api/t2-t
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
+import { murojaatOzgardi } from './murojaat-signal';
+import { YuklashXatosi } from './YuklashXatosi';
 
 const SOROV_TURLARI = ['ozgartirish_sorovi', 'hujjat_sorovi'] as const;
 const TUR_NOMI: Record<string, string> = { ozgartirish_sorovi: 'O‘zgartirish / qo‘shimcha ish so‘rovi', hujjat_sorovi: 'Hujjat so‘rovi' };
@@ -21,9 +23,11 @@ export default function ObyektSorovlari({ kompaniyaId, aloqaId, obyektId, obyekt
   const [sarlavha, setSarlavha] = useState('');
   const [matn, setMatn] = useState('');
   const [band, setBand] = useState(false);
+  const [xato, setXato] = useState('');
 
   const yukla = useCallback(async () => {
     const r = await murojaatlarOl(kompaniyaId, { yonalish: 'mendan', aloqaId });
+    setXato(r.ok ? '' : r.error);
     if (r.ok) setRoyxat(r.natija.filter((x) => (SOROV_TURLARI as readonly string[]).includes(x.turi) && x.obyekt_nom === obyektNom));
   }, [kompaniyaId, aloqaId, obyektNom]);
   useEffect(() => { void yukla(); }, [yukla]);
@@ -34,12 +38,12 @@ export default function ObyektSorovlari({ kompaniyaId, aloqaId, obyektId, obyekt
     const r = await murojaatYarat(kompaniyaId, { aloqaId, turi, sarlavha, matn, obyektId });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('So‘rov pudratchiga yuborildi'), 'ok'); setSarlavha(''); setMatn(''); setOchiq(false); void yukla();
+    toast(t('So‘rov pudratchiga yuborildi'), 'ok'); setSarlavha(''); setMatn(''); setOchiq(false); murojaatOzgardi(); void yukla();
   };
 
   return (
     <Bolim sarlavha="So‘rovlar" amal={<div className="flex items-center gap-3">
-      <Link to="/admin/murojaatlar" className="text-xs text-accent underline">{t('Hammasi')}</Link>
+      <Link to={`/admin/murojaatlar?yonalish=mendan&obyekt_nom=${encodeURIComponent(obyektNom)}`} className="text-xs text-accent underline">{t('Hammasi')}</Link>
       <button type="button" className={tugmaAsosiy} onClick={() => setOchiq((v) => !v)}>{t('Yangi so‘rov')}</button></div>}>
       {ochiq && (
         <div className="mb-3 space-y-2 rounded border border-border p-2">
@@ -52,7 +56,7 @@ export default function ObyektSorovlari({ kompaniyaId, aloqaId, obyektId, obyekt
           <div className="flex gap-2"><button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{t('Yuborish')}</button>
             <button type="button" className={tugma} onClick={() => setOchiq(false)}>{t('Bekor qilish')}</button></div>
         </div>)}
-      {royxat.length === 0 ? <p className="text-sm text-text-dim">{t('Bu obyekt bo‘yicha so‘rov yo‘q')}</p> : (
+      {xato ? <YuklashXatosi xato={xato} qayta={() => void yukla()} /> : royxat.length === 0 ? <p className="text-sm text-text-dim">{t('Bu obyekt bo‘yicha so‘rov yo‘q')}</p> : (
         <ul className="space-y-1">{royxat.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-2 text-sm"><b>{x.sarlavha}</b><span className="text-text-dim">{t(TUR_NOMI[x.turi] ?? x.turi)}</span>
             <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(HOLAT_NOMI[x.holat] ?? x.holat)}</span><span className="ml-auto text-xs text-text-dim">{sana(x.yaratildi)}</span></li>))}</ul>)}
