@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, PackageCheck } from 'lucide-react';
-import { t } from '../../i18n/til';
+import { t, tilLocale } from '../../i18n/til';
 import { m29IziOl, type M29IziChiqim } from '../../api/t2-m29';
 import { m29Hisobla, type M29Kirish, type M29Natija } from '../../lib/m29';
 import { m29Aktlari, m29BittaAktHujjat, m29BittaAktKirish } from '../../lib/oylik-hujjat/m29';
@@ -9,8 +9,8 @@ import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { toast } from '../../umumiy/ui/Toast';
-
-const fmt = (x: number | null) => (x == null ? '—' : x.toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
+import { DataTable, LoadingState, Quantity, StatusBadge, type Column } from '../../umumiy/ui/tizim';
+import { davrNomi } from '../../lib/f2-hujjat-korinish';
 
 /** Kam material sababi (T-13): har kam qatorda nima uchun ekani aytiladi. */
 const SABAB: Record<KamSabab, string> = {
@@ -24,6 +24,9 @@ const SABAB: Record<KamSabab, string> = {
  * Material solishtiruv (WP-10): 5 ustun (norma / qabul / chiqarilgan / M-29 / ob'ektdagi qoldiq), tanlangan F-2 uchun kam material
  * signali va bitta F-2 uchun to'liq M-29. Hisob — sof funksiyalar; M-29 yozuvlari o'qilmasa ustun noma'lum (null), 0 emas.
  */
+type KamQator = ReturnType<typeof kamMateriallar>[number];
+type SolishQator = ReturnType<typeof materialSolishtir>[number];
+
 export function M29Solishtiruv({ kompaniyaId, obyektId, kirish, natija, obyektNom, pudratchi, imzo, yangilash }: {
   kompaniyaId: number; obyektId: number; kirish: M29Kirish; natija: M29Natija | null; obyektNom: string; pudratchi: string | null; imzo?: ImzoNomlar; yangilash?: number;
 }) {
@@ -70,6 +73,25 @@ export function M29Solishtiruv({ kompaniyaId, obyektId, kirish, natija, obyektNo
   };
 
   if (!natija) return null;
+  const sababSoni = new Map<KamSabab, number>();
+  for (const q of kam) sababSoni.set(q.sabab, (sababSoni.get(q.sabab) ?? 0) + 1);
+  const kamUstun: Column<KamQator>[] = [
+    { key: 'material', header: t('Material'), primary: true, minWidth: 240, value: (q) => q.nomi },
+    { key: 'birlik', header: t('Birlik'), value: (q) => q.birligi },
+    { key: 'kerak', header: t('Kerak'), type: 'number', value: (q) => q.kerak },
+    { key: 'bor', header: t('Ob’ektda'), type: 'number', value: (q) => q.bor },
+    { key: 'yetmaydi', header: t('Yetmaydi'), type: 'number', value: (q) => q.yetmaydi,
+      render: (q) => (q.yetmaydi != null ? <b className="text-warn"><Quantity value={q.yetmaydi} /></b> : <StatusBadge title={t(SABAB[q.sabab])}>{t('Taqqoslab bo‘lmaydi')}</StatusBadge>) },
+  ];
+  const solishUstun: Column<SolishQator>[] = [
+    { key: 'material', header: t('Material'), primary: true, minWidth: 240, render: (s) => <>{s.nomi}{s.birlikNizo && <span className="ml-1 text-text-mute" title={t(SABAB.BIRLIK_NIZO)}>⚠</span>}</> },
+    { key: 'birlik', header: t('Birlik'), value: (s) => s.birligi },
+    { key: 'norma', header: t('Smeta normasi'), type: 'number', value: (s) => s.norma },
+    { key: 'qabul', header: t('Qabul qilingan'), type: 'number', value: (s) => s.qabul },
+    { key: 'chiqarilgan', header: t('Chiqarilgan'), type: 'number', value: (s) => s.chiqarilgan },
+    { key: 'm29', header: t('M-29 bilan yozilgan'), type: 'number', value: (s) => s.m29 },
+    { key: 'qoldiq', header: t('Ob’ektdagi qoldiq'), headerTitle: t('Ob’ektga yetkazilgan, lekin hali o‘rnatilmagan (qabul − M-29)'), type: 'number', render: (s) => <b><Quantity value={s.obyektQoldiq} /></b> },
+  ];
   return (
     <section className="fz-card space-y-2 p-3 text-[12px]" aria-label={t('Material solishtiruvi')}>
       <div className="flex flex-wrap items-center gap-2">
@@ -92,47 +114,21 @@ export function M29Solishtiruv({ kompaniyaId, obyektId, kirish, natija, obyektNo
 
       {akt && solish && (kam.length > 0
         ? (
-          <div role="alert" className="fz-note fz-note--warn space-y-1" data-testid="kam-signal">
-            <p className="flex items-center gap-1.5 font-medium"><AlertTriangle size={14} />{t('Bu F-2 uchun {n} ta material yetmaydi', { n: kam.length })}</p>
-            <p className="text-text-mute" data-testid="kam-asos">{t('Asos: tanlangan F-2 ({raqam}, {oy}, {holat}) va obyektdagi qoldiq. Yuqoridagi material soni boshqa asosda: oyning tasdiqlangan F-2 lari.', { raqam: akt.raqam ?? '№' + akt.aktId, oy: akt.oy, holat: akt.holat === 'tasdiqlangan' ? t('tasdiqlangan') : t('qoralama') })}</p>
-            <ul className="space-y-0.5">
-              {kam.map((q) => (
-                <li key={q.nomi}>
-                  <span className="font-medium">{q.nomi}</span>
-                  {`: ${t('kerak')} ${fmt(q.kerak)} ${q.birligi ?? ''}, ${t('ob’ektda')} ${fmt(q.bor)}${q.yetmaydi != null ? `, ${t('yetmaydi')} ${fmt(q.yetmaydi)}` : ''} — `}
-                  <span className="text-text-dim">{t(SABAB[q.sabab])}</span>
-                </li>
-              ))}
-            </ul>
+          <div role="alert" className="space-y-2" data-testid="kam-signal">
+            <div className="fz-note fz-note--warn flex-col !gap-1">
+              <p className="m-0 flex items-center gap-1.5 text-[14px] font-semibold"><AlertTriangle size={14} />{t('Bu F-2 uchun {n} ta material yetmaydi', { n: kam.length })}</p>
+              <p className="m-0 flex flex-wrap gap-x-4 gap-y-1">{[...sababSoni].map(([sabab, n]) => <span key={sabab}>{t(SABAB[sabab])}: <b className="tabular-nums">{n}</b></span>)}</p>
+              <p className="m-0 text-text-mute" data-testid="kam-asos">{t('Asos: tanlangan F-2 ({raqam}, {oy}, {holat}) va obyektdagi qoldiq. Yuqoridagi material soni boshqa asosda: oyning tasdiqlangan F-2 lari.', { raqam: akt.raqam ?? '№' + akt.aktId, oy: davrNomi(akt.oy, tilLocale()) || akt.oy, holat: akt.holat === 'tasdiqlangan' ? t('tasdiqlangan') : t('qoralama') })}</p>
+            </div>
+            <DataTable<KamQator> label={t('Yetmayotgan materiallar')} columns={kamUstun} rows={kam} rowKey={(q, i) => `${q.nomi}|${i}`} rowTitle={(q) => t(SABAB[q.sabab])} maxHeight="50vh" />
           </div>)
         : <p className="text-text-mute" data-testid="kam-yoq">{t('Bu F-2 uchun materiallar yetarli (ob’ektdagi qoldiq bo‘yicha).')}</p>)}
 
-      {!solish && <p className="text-text-mute">{t('Yuklanmoqda…')}</p>}
+      {!solish && <LoadingState rows={4} columns={5} />}
       {solish && !solish.length && <p className="text-text-mute">{t('Solishtirish uchun material yo‘q.')}</p>}
       {solish && solish.length > 0 && (
-            <div className="fz-table-wrap max-h-[50vh]">
-              <table className="fz-table">
-                <thead>
-                  <tr>
-                    <th>{t('Material')}</th><th>{t('Birlik')}</th>
-                    <th className="fz-c-num">{t('Smeta normasi')}</th><th className="fz-c-num">{t('Qabul qilingan')}</th>
-                    <th className="fz-c-num">{t('Chiqarilgan')}</th><th className="fz-c-num">{t('M-29 bilan yozilgan')}</th>
-                    <th className="fz-c-num" title={t('Ob’ektga yetkazilgan, lekin hali o‘rnatilmagan (qabul − M-29)')}>{t('Ob’ektdagi qoldiq')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {solish.map((s) => (
-                    <tr key={s.kalit}>
-                      <td>{s.nomi}{s.birlikNizo && <span className="ml-1 text-text-mute" title={t(SABAB.BIRLIK_NIZO)}>⚠</span>}</td>
-                      <td className="fz-c-unit">{s.birligi ?? '—'}</td>
-                      <td className="fz-c-num">{fmt(s.norma)}</td><td className="fz-c-num">{fmt(s.qabul)}</td>
-                      <td className="fz-c-num">{fmt(s.chiqarilgan)}</td><td className="fz-c-num">{fmt(s.m29)}</td>
-                      <td className="fz-c-num font-semibold">{fmt(s.obyektQoldiq)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>)}
+        <DataTable<SolishQator> label={t('Material solishtiruvi')} columns={solishUstun} rows={solish} rowKey={(s) => s.kalit} maxHeight="50vh" />
+      )}
     </section>
   );
 }

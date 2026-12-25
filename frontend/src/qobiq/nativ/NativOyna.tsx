@@ -64,6 +64,12 @@ const IMPORTLAR: Record<string, Parameters<typeof lazy>[0]> = {
   'chizmalar': () => import('../../admin/loyihachi/ChizmaReestri'),
   'bugun': () => import('../../admin/sahifalar/Bugun'),
   'darvoza': () => import('../../admin/darvoza/DarvozaSahifa'),
+  'maydon': () => import('../../admin/quruvchi/QurilishMaydoni'),
+  'foto': () => import('../../admin/sahifalar/FotoLenta'),
+  'naryad': () => import('../../admin/sahifalar/Naryad'),
+  'ai-agentlar': () => import('../../admin/sahifalar/AiAgentlar'),
+  'tokenlar': () => import('../../admin/sahifalar/Tokenlar'),
+  'topshiriqlar': () => import('../../admin/sahifalar/Topshiriqlar'),
 };
 /* Har bir asbob alohida lazy bo'lak. Tezlik (2026-12-22): ochilayotgan asbob bo'lagi ruxsat tekshiruvi (`/api/company?authorize`) bilan PARALLEL
    yuklana boshlaydi (avval: ruxsat, keyin bo'lak, keyin sahifa so'rovlari — ketma-ket). Modul keshi bir marta yuklaydi. */

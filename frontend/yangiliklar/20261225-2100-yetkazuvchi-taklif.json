@@ -1,0 +1,9 @@
+{
+  "sana": "2026-12-25",
+  "sarlavha": "Taklif yuborilmasa, endi sababi ko‘rinadi",
+  "bandlar": [
+    "Manfiy yoki nol narxli taklif yuborilmaydi: xato narx maydoni ostida yoziladi.",
+    "Server rad etsa, «Taklif yuborildi» deyilmaydi, sababi ko‘rsatiladi.",
+    "Narx manbasida manfiy narx saqlanmaydi (0 narx avvalgidek ruxsat)."
+  ]
+}

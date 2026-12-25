@@ -53,7 +53,8 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   useEffect(() => {
     if (joy?.manba !== 'qurilma' || rozilikOl() !== 'ha') return;
     let tirik = true;
-    void qurilmaJoy().then((q) => { if (tirik && q) joyTanla({ nom: t('Hozir turgan joyim'), p: { lat: q.lat, lng: q.lng }, manba: 'qurilma' }); });
+    /* Jim yangilash: ko'rinib turgan ro'yxat o'chirilmaydi (ikkinchi marta kulrang skelet chiqmaydi). */
+    void qurilmaJoy().then((q) => { if (!tirik || !q) return; const j: Joy = { nom: t('Hozir turgan joyim'), p: { lat: q.lat, lng: q.lng }, manba: 'qurilma' }; joySaqla(j); setJoy(j); });
     return () => { tirik = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

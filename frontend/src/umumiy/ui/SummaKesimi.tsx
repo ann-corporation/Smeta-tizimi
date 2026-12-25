@@ -93,7 +93,7 @@ export function SummaKesimi({ paket = null, q = null, zanjir, qismlar, nomalumSo
           <span className="block text-[10px] text-warn" data-testid="summa-tafsilot-nomalum-soni">{t('{n} ta band hisoblanmagan (noma’lum) — yig‘indiga kirmagan', { n: nomalumSoni })}</span>
         )}
         {paket && (
-          <span className="block text-[10px]" data-testid="summa-kesim-soni">{t('qatorlar: {n}', { n: paket.qator_soni })}</span>
+          <span className="block text-[10px]" data-testid="summa-kesim-soni">{t('summaga kirgan qatorlar: {n}', { n: paket.qator_soni })}</span>
         )}
         {paket && paket.narxsiz_soni > 0 && (
           <span className="block text-[10px] text-warn" data-testid="summa-kesim-narxsiz">{t('{n} ta qator narxsiz — summaga kirmagan', { n: paket.narxsiz_soni })}</span>

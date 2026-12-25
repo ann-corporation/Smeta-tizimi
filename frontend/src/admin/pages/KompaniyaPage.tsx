@@ -31,6 +31,8 @@ import { yangiOperationId } from '../../api/supabase';
 import { useMen, useOnboardingCommands, useKompaniyaAzolari, useKompaniyaProfil, useProfilYangila, useKompaniyaRoyxatlar, useAzolikRuxsatlari, type Azolik, type KompaniyaProfil, type KompaniyaRoyxat } from '../../api/t2-men';
 import { useSystemControl } from '../../api/t2-control';
 import { AuditJurnal } from '../components/AuditJurnal';
+import { DataTable, ErrorState, LoadingState, type Column } from '../../umumiy/ui/tizim';
+import type { Band } from '../../umumiy/ui/KontekstMenyu';
 import { useModullar, useModulOzgartir } from '../../api/t2-modul';
 import { t } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -119,6 +121,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
   const cmd = useOnboardingCommands();
   const [tahrirId, setTahrirId] = useState<number | null>(null);
   const [yangiRol, setYangiRol] = useState<string>('prorab');
+  const [qoshishOchiq, setQoshishOchiq] = useState(false);
   const [azoLogin, setAzoLogin] = useState('');
   const [azoRol, setAzoRol] = useState<string>('prorab');
   /* Faqat XOTIRADA — bazaga yozilmagan, sahifa yopilsa yo'qoladi. Bu ATAYLAB:
@@ -149,53 +152,43 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
     if (await tasdiqSora({ sarlavha: t('A‘zolikni bekor qilish'), matn: t('«{n}» a‘zoligi bekor qilinsinmi? Qilgan ishlari saqlanadi.', { n: a.ism || a.login }), xavfli: true })) cmd.azoOchir.mutate({ azolik_id: a.azolik_id });
   };
 
+  type Azo = (typeof faollar)[number];
+  const ustunlar: Column<Azo>[] = [
+    { key: 'xodim', header: t('Xodim'), primary: true, minWidth: 180, render: (a) => <div><div className="font-medium text-text">{a.ism || a.login}</div><div className="fz-c-shifr">{'@' + (unXarita[String(a.foydalanuvchi_id)] || a.login)}</div></div> },
+    { key: 'email', header: t('Email'), truncate: 220, value: (a) => a.email },
+    { key: 'lavozim', header: t('Lavozim'), render: (a) => (tahrirId === a.azolik_id ? (
+      <span className="flex flex-wrap items-center justify-end gap-1.5">
+        <select className="input py-0.5 text-[12px]" aria-label={t('Yangi lavozim')} value={yangiRol} onChange={(e) => setYangiRol(e.target.value)}>
+          {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
+        </select>
+        <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={cmd.azoRol.isPending}
+          onClick={() => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: yangiRol }, { onSuccess: () => { setTahrirId(null); toast(t('Lavozim saqlandi'), 'ok'); } })}>{t('saqlash')}</button>
+        <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => setTahrirId(null)}>{t('bekor')}</button>
+      </span>
+    ) : <span className="fz-chip whitespace-nowrap">{rolNomi(a.rol)}</span>) },
+    { key: 'bolimlar', header: t('Bo‘limlar'), render: (a) => <AzoBolimChiplari royxat={bolimQ.data} azolikId={a.azolik_id} /> },
+  ];
+  /* Amallar «⋯» menyusida (o'ng tugma / uzoq bosish ham); tahrir paytida menyu yo'q. */
+  const amallar = (a: Azo): Band[] => (!isDirector || tahrirId === a.azolik_id ? [] : [
+    { nom: t('Lavozim'), belgi: <Settings2 size={16} />, bos: () => { setTahrirId(a.azolik_id); setYangiRol(a.rol); } },
+    ...(cmd.azoParolBelgila.isPending ? [] : [{ nom: t('Vaqtinchalik parol o‘rnatish'), belgi: <KeyRound size={16} />, bos: () => void parolBelgila(a) }]),
+    ...(cmd.azoOchir.isPending ? [] : [{ nom: t('A‘zolikni bekor qilish'), belgi: <Trash2 size={16} />, xavfli: true, bos: () => void azolikBekor(a) }]),
+  ]);
+  const formaOchiq = qoshishOchiq || (!!q.data && !faollar.length);
+
   return (
-    <section className="fz-card" aria-label={t('A‘zolar')}>
-      <div className="fz-card__head">
+    <section className="fz-card tz-royxat" aria-label={t('A‘zolar')} data-tz-eni="azolar">
+      <div className="fz-card__head flex-wrap">
         <div><h3 className="fz-card__title flex items-center gap-2"><Users size={15} className="text-accent" />{t('{k} — a‘zolar', { k: kompaniyaNom })}</h3>
           <p className="fz-card__sub">{t('Lavozim boshlang‘ich ruxsatlarni beradi; individual o‘zgarishlar — «Rollar va ruxsatlar» bo‘limida.')}</p></div>
-        {q.data && <span className="fz-chip">{t('{n} ta faol', { n: faollar.length })}</span>}
-      </div>
-      {q.isLoading && <Yuklanmoqda />}
-      {q.isError && <div className="p-4"><Xato matn={t('A‘zolar ro‘yxatini o‘qib bo‘lmadi.')} /></div>}
-      {q.data && (faollar.length ? (
-        <div className="overflow-x-auto">
-          <table className="fz-table">
-            <thead><tr><th>{t('Xodim')}</th><th>{t('Email')}</th><th>{t('Lavozim')}</th><th>{t('Bo‘limlar')}</th>{isDirector && <th className="fz-c-num">{t('Amallar')}</th>}</tr></thead>
-            <tbody>
-              {faollar.map((a) => (
-                <tr key={a.azolik_id}>
-                  <td><div className="font-medium text-text">{a.ism || a.login}</div><div className="fz-c-shifr">{unXarita[String(a.foydalanuvchi_id)] ? '@' + unXarita[String(a.foydalanuvchi_id)] : '@' + a.login}</div></td>
-                  <td className="text-text-dim">{a.email || '—'}</td>
-                  <td>{tahrirId === a.azolik_id ? (
-                    <span className="flex items-center gap-1.5">
-                      <select className="input py-0.5 text-[12px]" aria-label={t('Yangi lavozim')} value={yangiRol} onChange={(e) => setYangiRol(e.target.value)}>
-                        {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
-                      </select>
-                      <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={cmd.azoRol.isPending}
-                        onClick={() => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: yangiRol }, { onSuccess: () => { setTahrirId(null); toast(t('Lavozim saqlandi'), 'ok'); } })}>{t('saqlash')}</button>
-                      <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => setTahrirId(null)}>{t('bekor')}</button>
-                    </span>
-                  ) : <span className="fz-stamp" title={a.rol}>{rolNomi(a.rol)}</span>}</td>
-                  <td><AzoBolimChiplari royxat={bolimQ.data} azolikId={a.azolik_id} /></td>
-                  {isDirector && <td className="fz-c-num">
-                    {tahrirId !== a.azolik_id && <span className="inline-flex items-center gap-1">
-                      <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => { setTahrirId(a.azolik_id); setYangiRol(a.rol); }}>{t('Lavozim')}</button>
-                      <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Vaqtinchalik parol o‘rnatish')} disabled={cmd.azoParolBelgila.isPending} onClick={() => void parolBelgila(a)}>
-                        <KeyRound size={12} /> {t('Parol')}
-                      </button>
-                      <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon text-danger" title={t('A‘zolikni bekor qilish')} aria-label={t('A‘zolikni bekor qilish')}
-                        disabled={cmd.azoOchir.isPending} onClick={() => void azolikBekor(a)}>
-                        <Trash2 size={14} />
-                      </button>
-                    </span>}
-                  </td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="flex items-center gap-2">
+          {q.data && <span className="fz-chip">{t('{n} ta faol', { n: faollar.length })}</span>}
+          {isDirector && <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" aria-expanded={formaOchiq} onClick={() => setQoshishOchiq(!formaOchiq)}>{formaOchiq ? t('Formani yopish') : t('A‘zo qo‘shish')}</button>}
         </div>
-      ) : <div className="p-4 text-[13px] text-text-mute">{t('Faol a‘zo yo‘q')}</div>)}
+      </div>
+      {q.isLoading && <div className="p-3"><LoadingState rows={4} columns={4} /></div>}
+      {q.isError && <div className="p-3"><ErrorState title={t('A‘zolar ro‘yxatini o‘qib bo‘lmadi.')} reason={xatoMatn((q.error as { code?: string } | null)?.code)} onRetry={() => void q.refetch?.()} /></div>}
+      {q.data && <div className="p-3"><DataTable<Azo> label={t('A‘zolar')} columns={ustunlar} rows={faollar} rowKey={(a) => a.azolik_id} rowMenu={isDirector ? amallar : undefined} empty={{ title: t('Faol a‘zo yo‘q') }} /></div>}
       <div className="flex flex-col gap-3 p-4">
         {(cmd.azoRol.isError || cmd.azoOchir.isError || cmd.azoParolBelgila.isError) && (
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -211,7 +204,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
             <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => setKorsatilganParol(null)}>{t('yopish')}</button>
           </div>
         )}
-        {isDirector && (
+        {isDirector && formaOchiq && (
           <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto]">
             <input className="input" aria-label={t('Login')} placeholder={t('login')} value={azoLogin} onChange={(e) => setAzoLogin(e.target.value)} />
             <select className="input" aria-label={t('Lavozim')} value={azoRol} onChange={(e) => setAzoRol(e.target.value)}>

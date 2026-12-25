@@ -2,23 +2,28 @@
  * Yukning tizim narxi (server 20270220150000): bitta raqam, bir qatorli izoh («190 km × 10 t × … = …») va yuk turi. Narxni server hisoblaydi, bu yerda hisob yo'q.
  * Server funksiyasi yo'q yoki xato bo'lsa `faol` = false: buyurtma shakli avvalgidek ishlaydi. Tarif yo'q bo'lsa narx taxmin qilinmaydi — sababi aytiladi.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FmtN } from '../../lib/format';
 import { YOL_KOEF } from '../../lib/transport/geo';
 import { t } from '../../i18n/til';
 import { narxBelgilari, narxHisobla, type NarxKirish, type NarxTanlov } from '../../api/t2-yuk-narx';
 import { narxFarqi, QOSHIMCHA_NOM, SABAB_MATN, YUK_SINFLARI, type NarxBelgi, type TizimNarx, type YukSinfi } from '../../lib/yuk-tashish/tizim-narx';
 
-export type TizimNarxHolati = { /** Narxni server beradi (hisoblanmoqda yoki tayyor). */ faol: boolean; natija: TizimNarx | null; tanlov: NarxTanlov; setTanlov: (x: NarxTanlov) => void };
+export type TizimNarxHolati = { /** Narxni server beradi (hisoblanmoqda yoki tayyor). */ faol: boolean; natija: TizimNarx | null; tanlov: NarxTanlov; setTanlov: (x: NarxTanlov) => void; /** Oxirgi so‘rov xatosi kodi (SERVER_YANGILANMAGAN ham). */ xato: string | null; qayta: () => void };
+
+/** Odam shaklda o‘zi tanlagan yuk turidan narx turi (faqat bir ma‘noli turlar). Nomdan tur aniqlansa nom ustun; aniqlanmasa shu tur olinadi va qayta so‘ralmaydi. */
+export const turdanSinf = (yukTuri: string): YukSinfi | undefined => (yukTuri === 'sochma' || yukTuri === 'qoplangan' ? yukTuri : undefined);
 
 /** Kirish null — hali masofa yo'q, so'ralmaydi. Kirish o'zgarsa eski raqam darhol olinadi (eskirgan narx tasdiqlanmasin). */
-export function useTizimNarxi(kompaniyaId: number, kirish: Omit<NarxKirish, keyof NarxTanlov> | null): TizimNarxHolati {
-  const [tanlov, setTanlov] = useState<NarxTanlov>({});
-  const [javob, setJavob] = useState<{ kalit: string; natija: TizimNarx | null } | null>(null);
+export function useTizimNarxi(kompaniyaId: number, kirish: Omit<NarxKirish, keyof NarxTanlov> | null, { tanlanganSinf, boshTanlov }: { tanlanganSinf?: YukSinfi; boshTanlov?: NarxTanlov } = {}): TizimNarxHolati {
+  const [tanlov, setTanlov] = useState<NarxTanlov>(boshTanlov ?? {});
+  const [javob, setJavob] = useState<{ kalit: string; natija: TizimNarx | null; xato: string | null } | null>(null);
+  const [urinish, setUrinish] = useState(0);
   const [serverYoq, setServerYoq] = useState(false);
   const nom = kirish?.nom ?? '', turi = kirish?.yuk_turi ?? '';
   /* Yuk nomi yoki turi o'zgarsa qo'lda tanlangan tur bekor: yangi material — yangi tur. */
-  useEffect(() => { setTanlov((x) => (x.sinf ? { ...x, sinf: undefined } : x)); }, [nom, turi]);
+  const material = useRef(JSON.stringify([nom, turi]));
+  useEffect(() => { const k = JSON.stringify([nom, turi]); if (material.current === k) return; material.current = k; setTanlov((x) => (x.sinf ? { ...x, sinf: undefined } : x)); }, [nom, turi]);
   const kalit = kirish && kompaniyaId ? JSON.stringify([kompaniyaId, { ...kirish, ...tanlov }]) : '';
   useEffect(() => {
     if (!kalit || serverYoq) return;
@@ -28,14 +33,16 @@ export function useTizimNarxi(kompaniyaId: number, kirish: Omit<NarxKirish, keyo
       void narxHisobla(k, d).then((r) => {
         if (!tirik) return;
         if (!r.ok && r.code === 'SERVER_YANGILANMAGAN') setServerYoq(true);
-        setJavob({ kalit, natija: r.ok ? r.natija : null });
+        setJavob({ kalit, natija: r.ok ? r.natija : null, xato: r.ok ? null : r.code });
       });
     }, 250);
     return () => { tirik = false; clearTimeout(id); };
-  }, [kalit, serverYoq]);
+  }, [kalit, serverYoq, urinish]);
   const oz = javob?.kalit === kalit ? javob : null;
+  const aniqlanmadi = !!oz?.natija?.sinfAniqlanmadi;
+  useEffect(() => { if (aniqlanmadi && tanlanganSinf) setTanlov((x) => (x.sinf ? x : { ...x, sinf: tanlanganSinf })); }, [aniqlanmadi, tanlanganSinf, kalit]);
   /* Oxirgi so'rov xato bo'lgan bo'lsa — javob kelguncha ham eski shakl (tugma bekorga to'xtab qolmasin). */
-  return { faol: !!kalit && !serverYoq && (oz ?? javob)?.natija !== null, natija: oz?.natija ?? null, tanlov, setTanlov };
+  return { faol: !!kalit && !serverYoq && (oz ?? javob)?.natija !== null, natija: oz?.natija ?? null, tanlov, setTanlov, xato: serverYoq ? 'SERVER_YANGILANMAGAN' : oz?.xato ?? null, qayta: () => { setJavob(null); setUrinish((x) => x + 1); } };
 }
 
 const son = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
@@ -55,7 +62,7 @@ function Izoh({ n }: { n: TizimNarx }) {
   );
 }
 
-export function TizimNarxi({ h, qolda, onTizimga, onOzgardi }: { h: TizimNarxHolati; /** Odam o'z narxini yozgan. */ qolda: boolean; onTizimga: () => void; onOzgardi: () => void }) {
+export function TizimNarxi({ h, qolda, onTizimga, onOzgardi, kmQolda = false }: { h: TizimNarxHolati; /** Odam o'z narxini yozgan. */ qolda: boolean; onTizimga: () => void; onOzgardi: () => void; /** Masofa qo'lda yozilgan (yo'l xizmatidan emas). */ kmQolda?: boolean }) {
   const n = h.natija, tanla = (x: NarxTanlov) => { h.setTanlov({ ...h.tanlov, ...x }); onOzgardi(); };
   if (!n) return <p className="dz-izoh" role="status">{t('Narx hisoblanmoqda…')}</p>;
   return (
@@ -65,7 +72,7 @@ export function TizimNarxi({ h, qolda, onTizimga, onOzgardi }: { h: TizimNarxHol
         : <>
           {qolda && <button type="button" className="dz-btn dz-btn--kichik dz-btn--yumshoq self-start" onClick={onTizimga}>{t('Tizim narxiga qaytish')}: <FmtN val={n.narx} kasr={0} /></button>}
           <Izoh n={n} />
-          {n.taxminiy && <p className="dz-izoh !text-warn">{t('Narx taxminiy: masofa to‘g‘ri chiziqdan olingan (yo‘l emas): to‘g‘ri chiziq × {k}.', { k: String(YOL_KOEF).replace('.', ',') })}</p>}
+          {n.taxminiy && <p className="dz-izoh !text-warn">{kmQolda ? t('Narx taxminiy: masofa yo‘l xizmatida tekshirilmagan.') : t('Narx taxminiy: masofa to‘g‘ri chiziqdan olingan (yo‘l emas): to‘g‘ri chiziq × {k}.', { k: String(YOL_KOEF).replace('.', ',') })}</p>}
         </>}
       {/* Yuk turi bir marta so‘raladi: material nomidan aniqlangan bo‘lsa faqat ko‘rsatiladi, o‘zgartirish — ichida. Aniqlanmasa — tanlanadi. */}
       {n.sinf && (n.sinfAniqlanmadi ? (

@@ -1,0 +1,13 @@
+{
+  "taxminiy: to‘g‘ri chiziq × 1,3": { "ru": "примерно: по прямой × 1,3", "en": "estimate: straight line × 1.3" },
+  "{n} km (taxminiy: to‘g‘ri chiziq × 1,3)": { "ru": "{n} км (примерно: по прямой × 1,3)", "en": "{n} km (estimate: straight line × 1.3)" },
+  "Yo‘l xizmati javob bermadi. Masofa taxminiy.": { "ru": "Служба маршрутов не ответила. Расстояние приблизительное.", "en": "The routing service did not answer. The distance is an estimate." },
+  "Yo‘l xizmati javob bermadi: taxminiy, to‘g‘ri chiziq × 1,3": { "ru": "Служба маршрутов не ответила: примерно, по прямой × 1,3", "en": "The routing service did not answer: estimate, straight line × 1.3" },
+  "Narx taxminiy: masofa yo‘l xizmatida tekshirilmagan.": { "ru": "Цена приблизительная: расстояние не проверено службой маршрутов.", "en": "The price is an estimate: the distance was not checked by the routing service." },
+  "Qoralamani tahrirlash": { "ru": "Редактирование черновика", "en": "Edit draft" },
+  "Tizim narxi (t·km)": { "ru": "Цена системы (т·км)", "en": "System price (t·km)" },
+  "Tizim narxi hisoblanmadi.": { "ru": "Не удалось рассчитать цену системы.", "en": "The system price could not be calculated." },
+  "Tizim narxi yukka yozilmadi.": { "ru": "Цена системы не записана в груз.", "en": "The system price was not saved on the load." },
+  "QURAI pulni ushlamaydi va kafolat bermaydi: to‘lovni tomonlar o‘zaro kelishadi.": { "ru": "QURAI не удерживает деньги и не даёт гарантий: об оплате стороны договариваются между собой.", "en": "QURAI does not hold money or give a guarantee: the parties agree on payment between themselves." },
+  "O‘z mashina va haydovchingizni bu yukka to‘g‘ridan-to‘g‘ri biriktirib bo‘lmaydi: yuk e’lon qilinib, tashuvchi taklifi qabul qilingach biriktiriladi.": { "ru": "Свою машину и водителя нельзя закрепить за этим грузом напрямую: это происходит после публикации груза и принятия предложения перевозчика.", "en": "You cannot assign your own truck and driver to this load directly: that happens after the load is published and a carrier offer is accepted." }
+}

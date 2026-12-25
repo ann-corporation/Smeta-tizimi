@@ -1,0 +1,78 @@
+{
+  "Ish muddati hozircha yozilmaydi.": {
+    "ru": "Срок работ пока не фиксируется.",
+    "en": "Work deadlines are not recorded yet."
+  },
+  "To‘lov so‘rash va avans hisobi hozircha yo‘q.": {
+    "ru": "Запроса оплаты и учёта аванса пока нет.",
+    "en": "Payment requests and advance tracking are not available yet."
+  },
+  "Bosh pudratchiga yozish": {
+    "ru": "Написать генподрядчику",
+    "en": "Write to the general contractor"
+  },
+  "doim ochiladi": {
+    "ru": "открывается всегда",
+    "en": "always shared"
+  },
+  "Subpudratchiga bu ikkisini belgilamang: u buyurtmachi bilan hisobingizni va ustamangizni ko‘radi.": {
+    "ru": "Субподрядчику эти два пункта не отмечайте: он увидит ваши расчёты с заказчиком и ваши начисления.",
+    "en": "Do not tick these two for a subcontractor: they would see your accounts with the client and your markup."
+  },
+  "oylar, summalar va hujjatdagi ustamalar (podval)": {
+    "ru": "месяцы, суммы и начисления из подвала документа",
+    "en": "months, amounts and the markups in the document footer"
+  },
+  "Subpudrat ishim": {
+    "ru": "Моя работа по субподряду",
+    "en": "My subcontract work"
+  },
+  "Bosh pudratchi bergan ish shu yerda yoziladi, kartalardagi asboblarda emas.": {
+    "ru": "Работа, выданная генподрядчиком, записывается здесь, а не в инструментах на карточках.",
+    "en": "Work given by the general contractor is recorded here, not in the tool cards."
+  },
+  "O‘z obyektingiz uchun": {
+    "ru": "Для ваших собственных объектов",
+    "en": "For your own objects"
+  },
+  "Mening ishlarim (shu obyekt)": {
+    "ru": "Мои работы (этот объект)",
+    "en": "My work (this object)"
+  },
+  "Ishimni yozish": {
+    "ru": "Записать мою работу",
+    "en": "Record my work"
+  },
+  "Tuzatishga qaytgan akt: {n}": {
+    "ru": "Актов возвращено на исправление: {n}",
+    "en": "Acts returned for correction: {n}"
+  },
+  "Ishlar ro‘yxatini yuklab bo‘lmadi.": {
+    "ru": "Не удалось загрузить список работ.",
+    "en": "Could not load the list of work."
+  },
+  "(QQS siz)": {
+    "ru": "(без НДС)",
+    "en": "(excl. VAT)"
+  },
+  "Hammasini ko‘rish": {
+    "ru": "Показать все",
+    "en": "See all"
+  },
+  "Bu ish joyining o‘z obyekti yo‘q, shuning uchun ro‘yxat bo‘sh. Bosh pudratchi bergan ish «Mening ishlarim»da sizga kelishilgan narxda yoziladi.": {
+    "ru": "У этого рабочего места нет своих объектов, поэтому список пуст. Работа, выданная генподрядчиком, записывается в разделе «Мои работы» по согласованной с вами цене.",
+    "en": "This workspace has no objects of its own, so the list is empty. Work given by the general contractor is recorded in «My work» at the price agreed with you."
+  },
+  "Zayavka faqat o‘z obyektingiz uchun. Bosh pudratchi obyektiga material so‘rash hozircha yo‘q — unga murojaat yozing.": {
+    "ru": "Заявка создаётся только по своему объекту. Запроса материалов по объекту генподрядчика пока нет — напишите ему обращение.",
+    "en": "Material requests are for your own objects only. Requesting materials for the general contractor’s object is not available yet — send them a message."
+  },
+  "Aktim": {
+    "ru": "Мой акт",
+    "en": "My act"
+  },
+  "Akt yuborilgan": {
+    "ru": "Акт отправлен",
+    "en": "Act sent"
+  }
+}

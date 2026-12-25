@@ -12,13 +12,14 @@ import { belgiliMatn } from '../../lib/brend-belgi';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 
 const RESURSLAR: Array<{ kalit: UlashResurs; nom: string; izoh: string }> = [
-  { kalit: 'f2', nom: 'Tasdiqlangan F2 aktlari', izoh: 'oylar va summalar' },
+  { kalit: 'f2', nom: 'Tasdiqlangan F2 aktlari', izoh: 'oylar, summalar va hujjatdagi ustamalar (podval)' },
   { kalit: 'shartnoma_xulosa', nom: 'Shartnoma xulosasi', izoh: 'raqam va summa' },
 ];
 const sana = (s: string | null) => (s ? new Date(s).toLocaleDateString('uz-UZ') : '—');
 
 export function ObyektUlash({ kompaniyaId, obyekt, yopish }: { kompaniyaId: number; obyekt: { id: number; nom: string }; yopish: () => void }) {
-  const [tanlov, setTanlov] = useState<UlashResurs[]>(['f2']);
+  /* F-2 sukut bo'yicha BELGILANMAGAN: havolani kim qabul qilishi noma'lum, subpudratchidan bosh pudratchi akti va ustamasi maxfiy. */
+  const [tanlov, setTanlov] = useState<UlashResurs[]>([]);
   const [havola, setHavola] = useState<string | null>(null);
   const [nusxa, setNusxa] = useState(false);
   const [band, setBand] = useState(false);
@@ -67,10 +68,11 @@ export function ObyektUlash({ kompaniyaId, obyekt, yopish }: { kompaniyaId: numb
 
         <fieldset className="space-y-1.5">
           <legend className="mb-1 text-[12px] text-text-mute">{t('Nimani ko‘rsatamiz')}</legend>
-          <label className="flex items-center gap-2 text-[12.5px] text-text-dim"><input type="checkbox" checked disabled /> {t('Obyekt holati va sertifikatlangan jami')}</label>
+          <label className="flex items-center gap-2 text-[12.5px] text-text-dim"><input type="checkbox" checked disabled /> {t('Obyekt holati va sertifikatlangan jami')} <span className="text-text-mute">— {t('doim ochiladi')}</span></label>
           {RESURSLAR.map((r) => <label key={r.kalit} className="flex items-center gap-2 text-[12.5px] text-text">
             <input type="checkbox" checked={tanlov.includes(r.kalit)} onChange={() => almashtir(r.kalit)} /> {t(r.nom)} <span className="text-text-mute">— {t(r.izoh)}</span>
           </label>)}
+          <p className="text-[12px] text-text-mute" data-testid="ulash-ogoh">{t('Subpudratchiga bu ikkisini belgilamang: u buyurtmachi bilan hisobingizni va ustamangizni ko‘radi.')}</p>
         </fieldset>
 
         {!havola && <button type="button" className="tugma tugma-asosiy w-full" disabled={band} onClick={() => void yarat()}>

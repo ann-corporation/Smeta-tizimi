@@ -14,7 +14,7 @@ import { t } from '../../i18n/til';
 import { TAQDIM_MANBA_JADVAL, taqdimQabulRollari } from '../../lib/hujjat-dvigatel';
 import { HolatBelgi } from './tomon-ui';
 import { useYuborilganTaqdim } from './taqdim-holat-hook';
-import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { inp, rolMatni, tugma, tugmaAsosiy } from './tomon-yordam';
 
 /** Qaysi resurslar shu tugma bilan yuboriladi va manba jadvali — yagona hujjat dvigateli reestridan (lib/hujjat-dvigatel). */
 export type YuboriladiganResurs = keyof typeof TAQDIM_MANBA_JADVAL;
@@ -39,7 +39,8 @@ function kamchilikOgohlantirish(kamchiliklar: readonly string[], tasdiq: boolean
   );
 }
 
-export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchiliklar = [], onYuborildi }: { kompaniyaId: number | null | undefined; aktId: number; resurs?: YuboriladiganResurs; kamchiliklar?: readonly string[]; onYuborildi?: () => void }) {
+export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchiliklar = [], blok = null, onYuborildi }: { kompaniyaId: number | null | undefined; aktId: number; resurs?: YuboriladiganResurs; kamchiliklar?: readonly string[];
+  /** Server yuborishni rad etadigan sabab (masalan, sinov mos emas): tugma o'chiq va sabab yozilgan. */ blok?: string | null; onYuborildi?: () => void }) {
   const [ochiq, setOchiq] = useState(false);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
   const [tanlov, setTanlov] = useState<number | ''>('');
@@ -85,10 +86,12 @@ export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchili
         <span role="status" className="max-w-[260px] truncate text-[11px] text-warn" title={taqdim.qaror_izoh}>{t('Qaytardi')}: {taqdim.qaror_izoh}</span>
       )}
       {yubora && (
-        <button type="button" onClick={() => void och()} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text">
-          <Send size={13} />{qaytardi ? t('Qayta yuborish') : t('Zakazchikka yuborish')}</button>
+        <button type="button" onClick={() => void och()} disabled={!!blok} title={blok ?? (kamchiliklar.length > 0 ? `${t('Hujjatda {n} ta kamchilik bor', { n: kamchiliklar.length })}: ${kamchiliklar.map((k) => t(k)).join('; ')}` : undefined)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text disabled:cursor-not-allowed disabled:opacity-60">
+          <Send size={13} />{qaytardi ? t('Qayta yuborish') : t('Zakazchikka yuborish')}
+          {!blok && kamchiliklar.length > 0 && <span className="text-warn" data-testid="yuborish-tasdiq-belgi">· {t('{n} kamchilik, tasdiq so‘raladi', { n: kamchiliklar.length })}</span>}</button>
       )}
-      {ochiq && (
+      {yubora && blok && <span className="max-w-[260px] text-[11px] text-warn" data-testid="yuborish-blok">{blok}</span>}
+      {ochiq && !blok && (
         <div role="dialog" aria-label={t('Zakazchikka yuborish')} className="absolute right-0 top-full z-30 mt-1 w-80 rounded-lg border border-border bg-surface p-3 text-left shadow-xl">
           {aloqalar.length === 0 ? (
             <div className="space-y-2">
@@ -100,7 +103,7 @@ export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchili
               <label className="block text-xs text-text-dim">{t('Kimga')}
                 <select className={`${inp} mt-1 block w-full`} value={tanlov} onChange={(e) => setTanlov(e.target.value ? Number(e.target.value) : '')}>
                   <option value="">{t('— tanlang —')}</option>
-                  {aloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({a.qarshi_rol})</option>)}
+                  {aloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({rolMatni(a.qarshi_rol)})</option>)}
                 </select></label>
               <label className="block text-xs text-text-dim">{t('Izoh')}
                 <textarea className={`${inp} mt-1 block h-14 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>

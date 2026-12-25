@@ -55,6 +55,7 @@ function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: num
 
 function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
   const nazorat = nazoratRolimi(o.menRol);
+  const sub = o.menRol?.trim().toLowerCase() === 'subpudratchi';
   return (
     <div data-testid="tomon-korinishi">
       <div className="mx-auto flex max-w-[960px] flex-col gap-3 px-4 pt-3">
@@ -62,9 +63,15 @@ function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
           <b>{t(egaYorligi(o.egaRol))}:</b> {o.egaNom ?? '—'}
           {o.menRol && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-text">{t('Siz')}: {t(rolNomi(o.menRol))}</span>}
         </p>
+        {sub && (
+          <div className="flex flex-wrap gap-2" data-testid="sub-amallar">
+            <Link to={`/q/a/subpudratchi?obyekt=${o.obyektId}`} data-testid="sub-kabinet" className={asosiy}>{t('Mening ishlarim (shu obyekt)')}</Link>
+            <Link to="/q/a/subpudratchi?bolim=kun" className={ikkinchi}>{t('Ishimni yozish')}</Link>
+          </div>
+        )}
         {o.aloqaId != null && (
           <div className="flex flex-wrap gap-2" data-testid="tomon-amallar">
-            <Link to="/q/a/taqdimlar" className={asosiy}>{t(nazorat ? 'Imzo va qabul navbati' : 'Qaroringizni kutayotgan hujjatlar')}{o.kutayotgan ? ` · ${o.kutayotgan}` : ''}</Link>
+            <Link to="/q/a/taqdimlar" className={sub ? ikkinchi : asosiy}>{t(nazorat ? 'Imzo va qabul navbati' : 'Qaroringizni kutayotgan hujjatlar')}{o.kutayotgan ? ` · ${o.kutayotgan}` : ''}</Link>
             <Link to={nazorat ? '/q/a/murojaatlar?yangi=predpisaniya' : '/q/a/murojaatlar'} className={ikkinchi}>{t(nazorat ? 'Predpisaniya yozish' : 'Remark va savollar')}</Link>
             {nazorat && <Link to="/q/a/nazorat" className={ikkinchi}>{t('Tekshiruvlar')}</Link>}
           </div>

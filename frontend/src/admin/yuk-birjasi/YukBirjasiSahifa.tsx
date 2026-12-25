@@ -13,7 +13,7 @@ import { t } from '../../i18n/til';
 import { ybXato, ybYuklarim, type YukQator } from '../../api/t2-yuk-birjasi';
 import { YUK_YAKUNIY } from '../../lib/yuk-birjasi/holat';
 import { FmtN } from '../../lib/format';
-import { Bosh, sanaKun, TOLOV_SHAKLI_NOM, YukHolatBelgi } from './yuk-ui';
+import { Bosh, kasrXona, sanaKun, TOLOV_SHAKLI_NOM, YukHolatBelgi } from './yuk-ui';
 import { YukTafsilot } from './YukTafsilot';
 import { YukTahrir, type YukBoshlang } from './YukTahrir';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
@@ -105,8 +105,8 @@ export default function YukBirjasiSahifa() {
                     ...(q.a_nom && q.b_nom ? [nusxaBandi(t('Marshrutni nusxalash'), `${q.a_nom} → ${q.b_nom}`)] : []),
                   ], { nom: q.nom, yol: `/admin/yuk-birjasi?id=${q.id}` })}>
                     <td className="font-medium">{q.nom}</td>
-                    <td>{q.a_nom ?? '—'} → {q.b_nom ?? '—'}{q.masofa_km != null && <span className="text-text-mute"> · <FmtN val={q.masofa_km} />{' km'}</span>}</td>
-                    <td className="fz-c-num">{q.tonna != null ? <FmtN val={q.tonna} /> : '—'}</td>
+                    <td>{q.a_nom ?? '—'} → {q.b_nom ?? '—'}{q.masofa_km != null && <span className="text-text-mute"> · <FmtN val={q.masofa_km} kasr={kasrXona(q.masofa_km)} />{' km'}</span>}</td>
+                    <td className="fz-c-num">{q.tonna != null ? <FmtN val={q.tonna} kasr={kasrXona(q.tonna)} /> : '—'}</td>
                     <td>{sanaKun(q.sana_dan)}</td>
                     <td>{t(TOLOV_SHAKLI_NOM[q.tolov_shakli])}</td>
                     <td><YukHolatBelgi holat={q.holat} /></td>

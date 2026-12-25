@@ -181,7 +181,7 @@ export function F2HujjatKorinish(p: {
             {tek.oshgan ? tekQator('warn', AlertTriangle, t('{n} ta qator smeta hajmidan oshgan', { n: tek.oshgan })) : tekQator('ok', CheckCircle2, t('Hech bir qator smetadan oshmagan'))}
             {tek.arifmetik ? tekQator('warn', Sigma, t('{n} ta qatorda hajm × narx ≠ summa', { n: tek.arifmetik })) : tekQator('ok', CheckCircle2, t('Arifmetika to‘g‘ri'))}
             {tek.narxsiz > 0 && tekQator('warn', CircleSlash, t('{n} ta qator narxsiz', { n: tek.narxsiz }))}
-            {tek.manfiy > 0 && tekQator('warn', AlertTriangle, t('{n} ta manfiy qator (chegirma)', { n: tek.manfiy }))}
+            {tek.manfiy > 0 && tekQator('warn', AlertTriangle, t('{n} ta manfiy summali qator (chegirma)', { n: tek.manfiy }))}
             {tek.topilmagan > 0 && tekQator('bad', FileQuestion, t('{n} ta qator smetada topilmadi', { n: tek.topilmagan }))}
             {(tek.zamena > 0 || tek.qoshimcha > 0) && tekQator('warn', Repeat, t('Zamena: {z} · qo‘shimcha: {q}', { z: tek.zamena, q: tek.qoshimcha }))}
             {farq != null && Math.abs(farq) >= 1

@@ -1,0 +1,15 @@
+{
+ "Ma’lumot yuklanmadi": { "ru": "Данные не загружены", "en": "Data failed to load" },
+ "Boshqa amallar": { "ru": "Другие действия", "en": "More actions" },
+ "Amal kodi": { "ru": "Код действия", "en": "Action code" },
+ "Audit faqat rahbar yoki administratorga ochiq.": { "ru": "Аудит доступен только руководителю или администратору.", "en": "Audit is available only to a manager or administrator." },
+ "Server javobi: {x}": { "ru": "Ответ сервера: {x}", "en": "Server response: {x}" },
+ "Ob’ektda": { "ru": "На объекте", "en": "On site" },
+ "Taqqoslab bo‘lmaydi": { "ru": "Нельзя сравнить", "en": "Cannot compare" },
+ "Yetmayotgan materiallar": { "ru": "Недостающие материалы", "en": "Missing materials" },
+ "Mualliflik remarki": { "ru": "Замечание авторского надзора", "en": "Designer supervision remark" },
+ "Savol (RFI)": { "ru": "Вопрос (RFI)", "en": "Question (RFI)" },
+ "O‘zgartirish so‘rovi": { "ru": "Запрос на изменение", "en": "Change request" },
+ "Hujjat so‘rovi": { "ru": "Запрос документа", "en": "Document request" },
+ "Formani yopish": { "ru": "Закрыть форму", "en": "Close form" }
+}

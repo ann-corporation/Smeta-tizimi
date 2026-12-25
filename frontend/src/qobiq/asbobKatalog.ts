@@ -43,7 +43,7 @@ export function asbobKatalogi(nk: NavKontekst, katalog: Katalog = ASBOB_KATALOG)
       ...g,
       asboblar: katalog.asboblar.filter((a) => a.guruh === g.kod).flatMap((a): KorinadiAsbob[] => {
         if (a.keyin || a.sahifalar.length === 0) return [{ ...a, sahifa: null }];
-        for (const k of a.sahifalar) { const s = sahifaKalitKorinadi(k, nk); if (s) return [{ ...a, sahifa: s }]; }
+        for (const k of a.vebSahifa ? [a.vebSahifa, ...a.sahifalar] : a.sahifalar) { const s = sahifaKalitKorinadi(k, nk); if (s) return [{ ...a, sahifa: a.sorov && (!a.vebSahifa || k === a.vebSahifa) ? { ...s, qobiqYol: `${s.qobiqYol}?${a.sorov}` } : s }]; }
         return [];
       }),
     }))

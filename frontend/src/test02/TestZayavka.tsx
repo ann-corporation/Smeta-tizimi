@@ -1,4 +1,4 @@
-import { bugunToshkent } from '../lib/aosr-sana';
+﻿import { bugunToshkent } from '../lib/aosr-sana';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sorovHavolasi } from '../lib/bozor/havola';
@@ -24,6 +24,7 @@ import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { GuruhliTbody } from '../umumiy/ui/GuruhliTbody';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
+import { SubZayavkaIzohi } from '../qobiq/subpudratchi/SubEslatma';
 
 /**
  * Zayavkalar — obyektdan ta'minotga talabnoma (egasi 2026-10-25: Firuza ko'rinishi).
@@ -422,6 +423,7 @@ export default function TestZayavka() {
             <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </OpsMaydon>
+        <SubZayavkaIzohi />
         {((!tayyor && yuklanmoqda) || smetaKutilmoqda) && <p role="status" className="m-0 text-[12px] text-text-mute" data-testid="zayavka-yuklanmoqda">{t('Obyektlar ro‘yxati va smeta ma’lumoti yuklanmoqda…')}</p>}
         <OpsMaydon nom={t('Material / xizmat nomi')} majburiy>
           <input type="text" list="zayavka-materiallar" value={formMaxsulot} onChange={(e) => maxsulotOzgardi(e.target.value)} placeholder={t('M400 beton')} />
