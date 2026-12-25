@@ -5,7 +5,10 @@
  */
 export type Manba<T> = { ok: true; qatorlar: T[] } | { ok: false; sabab: string };
 
-export type FaktYozuv = { sana: string; qatorId: number; kod: string | null; nom: string; birlik: string | null; hajm: number; /** Fakt hujjati (maxsus jurnal bog'lanishi). */ aktId?: number };
+export type FaktYozuv = { sana: string; qatorId: number; kod: string | null; nom: string; birlik: string | null; hajm: number; /** Fakt hujjati (maxsus jurnal bog'lanishi). */ aktId?: number;
+  /** Faqat minus hajmda: smetaning minus qatori (normaga keltirish) yoki avval yozilgan hajmni kamaytirish. */
+  tuzatish?: TuzatishTuri; sabab?: string | null };
+export type TuzatishTuri = 'smeta_minus' | 'kamaytirish';
 export type OdamYozuv = { sana: string; ism: string };
 export type NaryadYozuv = { raqam: string; usta: string; brigada: string | null; dan: string | null; gacha: string | null; yaratildi: string | null };
 export type TexnikaYozuv = { sana: string; nom: string; raqam: string | null; haydovchi: string | null };
@@ -31,7 +34,8 @@ export const BOLIM_NOMI: Record<BolimKalit, string> = {
 
 export type KunYozuvi = {
   sana: string;
-  ishlar: Array<{ kod: string | null; nom: string; birlik: string | null; hajm: number }>;
+  /** `tuzatish` faqat kunlik sof hajm minus bo'lsa turadi — u bajarilgan ish emas, tuzatish. */
+  ishlar: Array<{ kod: string | null; nom: string; birlik: string | null; hajm: number; tuzatish?: TuzatishTuri; sabab?: string | null }>;
   odamlar: string[]; brigadalar: Array<{ usta: string; brigada: string | null }>;
   texnika: TexnikaYozuv[]; materiallar: MaterialYozuv[]; aosr: AosrYozuv[]; lab: LabYozuv[];
   berilgan: MurojaatYozuv[]; yopilgan: MurojaatYozuv[]; fotoSoni: number | null;
@@ -85,9 +89,13 @@ export function jurnalYigish(m: ManbaToplam, dan: string, gacha: string): Jurnal
     for (const f of m.fakt.qatorlar) {
       const k = kun(f.sana); if (!k || !Number.isFinite(f.hajm) || f.hajm === 0) continue;
       const kalit = `${f.sana}:${f.qatorId}`;
-      const e = ish.get(kalit);
-      if (e) e.hajm = r3(e.hajm + f.hajm); else { const y = { kod: f.kod, nom: f.nom, birlik: f.birlik, hajm: r3(f.hajm) }; ish.set(kalit, y); k.ishlar.push(y); }
+      let e = ish.get(kalit);
+      if (e) e.hajm = r3(e.hajm + f.hajm); else { e = { kod: f.kod, nom: f.nom, birlik: f.birlik, hajm: r3(f.hajm) }; ish.set(kalit, e); k.ishlar.push(e); }
+      if (f.tuzatish) { e.tuzatish = f.tuzatish; if (f.sabab) e.sabab = f.sabab; }
     }
+    // Sof hajm minus bo'lmasa — tuzatish belgisi kerak emas (kun ichida netlandi).
+    for (const e of ish.values()) if (e.hajm >= 0) { delete e.tuzatish; delete e.sabab; }
+      else e.tuzatish ??= 'kamaytirish';
   }
   if (m.odam.ok) for (const o of m.odam.qatorlar) { const k = kun(o.sana); if (k && !k.odamlar.includes(o.ism)) k.odamlar.push(o.ism); }
   if (m.texnika.ok) for (const t of m.texnika.qatorlar) kun(t.sana)?.texnika.push(t);

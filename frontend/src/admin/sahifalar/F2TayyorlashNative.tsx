@@ -81,8 +81,9 @@ import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import { t2ObyektNakrutka } from '../../api/t2-nakrutka';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { F2SaqlanmaganJami } from './F2SaqlanmaganJami';
+import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { useF2QoralamaServerJami } from '../../umumiy/ui/useF2QoralamaServerJami';
-import { f2QoralamaSaqlanmaganmi } from '../../lib/f2-qoralama-saqlanmagan';
+import { f2QoralamaFarqi, f2QoralamaSaqlanmaganmi } from '../../lib/f2-qoralama-saqlanmagan';
 import { useAktPodvallar } from '../../umumiy/ui/useAktPodvallar';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { eskiBloklarHujjat, pereraschetBaholash, pereraschetBloklari, type PereraschetSmetaQator as PereraschetSmetaQatorT } from '../../lib/f2-pereraschet';
@@ -1346,7 +1347,8 @@ export function F2TayyorlashNative() {
       </section>}
       {validId && davomOchildi && <section role="status" ref={davomRef} tabIndex={-1} data-testid="davom-qoralama" className="fz-note fz-note--info flex-wrap" style={{ alignItems: 'center' }}>
         <span className="flex-1">{t('Bu oy uchun F2 qoralama bor — u ochildi, yangi akt yaratilmadi. Qatorlarni shu yerda davom ettiring.')}</span>
-        <button type="button" data-testid="davom-korish" className="fz-btn fz-btn--sm fz-btn--primary" disabled={!(tayyor || eskiBloklar.length > 0) || saving} onClick={() => void excelYuklash(true)}><Eye aria-hidden="true" />{t('Hujjat ko‘rinishi (chop etish)')}</button>
+        <button type="button" data-testid="davom-korish" className="fz-btn fz-btn--sm fz-btn--primary" disabled={!(tayyor || eskiBloklar.length > 0) || saving} onClick={() => void excelYuklash(true)}><Eye aria-hidden="true" />{t('Hujjat ko‘rinishi (chop etish)')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
+        <span className="basis-full text-[12px] text-text-mute" data-testid="bepul-tekshirish">{t('Qatorlar va jami shu sahifada bepul tekshiriladi; hujjat shaklini ko‘rish va yuklash token yechadi.')}</span>
         <Link data-testid="yangi-alohida-f2" className="fz-btn fz-btn--sm" to={`/admin/f2-tayyorlash?obyekt=${obyektId}&yangi=1`}>{t('Yangi alohida F2 boshlash')}</Link>
       </section>}
       {validId && pereraschetSarlavha && <section role="status" data-testid="pereraschet-sarlavha" className="fz-note fz-note--info"><b>{pereraschetSarlavha}</b></section>}
@@ -1374,7 +1376,7 @@ export function F2TayyorlashNative() {
       {validId && !loading && !error && bolimlar.length > 0 && <>
         <F2QoralamaSarlavha raqam={aktId != null ? (akt?.raqam ?? raqam) : raqam} muhr={aktKorish ? 'locked' : aktId != null ? 'edit' : 'draft'} davr={davrNomi(oy, tilLocale())} obyekt={obyektNom} manba={manba}
           shartnoma={avto.shartnoma} ishSoni={jami.ish} qatorSoni={jami.qator}
-          jami={<F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} saqlangan={saqlanganJami} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
+          jami={<F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} saqlangan={saqlanganJami} farq={saqlanmagan && akt && previewQatorlar ? f2QoralamaFarqi(previewQatorlar, akt.qatorlar) : null} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[clamp(12rem,16vw,16rem)_minmax(0,1fr)] xl:h-[max(30rem,calc(100dvh-8rem))] xl:grid-cols-[clamp(12rem,15vw,16rem)_minmax(0,1fr)_clamp(15rem,19vw,20rem)]">
           {bolimPaneli}
           <section className="karta flex max-h-[78vh] min-h-0 flex-col overflow-hidden xl:max-h-none" aria-label={t('F2 ishlari')}>
@@ -1431,7 +1433,7 @@ export function F2TayyorlashNative() {
           <div className="flex flex-col text-[12px] leading-tight text-text-dim">
             <span>{t('Tanlangan qatorlar')}: <b className="text-text">{jami.qator}</b></span>
             <span className="text-text-mute">{t('{n} ta ish', { n: jami.ish })}</span>
-            {jami.ogoh > 0 && <span className="text-warn">{t('Ogohlantirishlar')}: {jami.ogoh}</span>}
+            {sanoq.warn > 0 && <span className="text-warn">{t('Ogohlantirishlar')}: {sanoq.warn}</span>}
             {jami.narxsiz > 0 && <span className="text-warn">{t('Narx asosi yo‘q')}: {jami.narxsiz}</span>}
           </div>
           <button type="button" onClick={tekshiruvgaOtish} className={`fz-chip ${holatChip.cls} cursor-pointer`} style={{ height: 24, border: 0 }} title={t('Tekshiruv')}>{holatChip.matn}</button>
@@ -1442,8 +1444,8 @@ export function F2TayyorlashNative() {
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
               <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
               {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}
-              <button type="button" onClick={() => void excelYuklash(false)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}</button>
-              <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm"><Eye aria-hidden="true" />{t('Ko‘rish')}</button>
+              <button type="button" onClick={() => void excelYuklash(false)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
+              <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm"><Eye aria-hidden="true" />{t('Ko‘rish')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
             </div>
             {toSiqlar.length > 0 && <button type="button" data-testid="saqlash-sabab" onClick={tekshiruvgaOtish} className="max-w-[22rem] text-left text-[11.5px] text-danger underline-offset-2 hover:underline" title={toSiqlar.map((x) => x.matn).join('\n')}>
               {toSiqlar[0].matn}{toSiqlar.length > 1 ? ` (+${toSiqlar.length - 1})` : ''}</button>}

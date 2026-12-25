@@ -37,25 +37,27 @@ export async function faktOl(obyektId: number, dan: string, gacha: string): Prom
   const sanaOf = new Map<number, string>();
   for (const x of a.qatorlar) { const s = matn(x.sana)?.slice(0, 10); if (s && s >= dan && s <= gacha) sanaOf.set(Number(x.id), s); }
   if (!sanaOf.size) return { ok: true, qatorlar: [] };
-  const aq: Array<{ akt_id: number; qator_id: number; hajm: number | null }> = [];
+  const aq: Array<{ akt_id: number; qator_id: number; hajm: number | null; izoh?: string | null }> = [];
   for (const b of bo([...sanaOf.keys()], 100)) {
-    const r = await sbOqi<{ akt_id: number; qator_id: number; hajm: number | null }>({ jadval: 't2_akt_qator', filtr: `obyekt_id=eq.${obyektId}&akt_id=in.(${b.join(',')})&hajm=neq.0`, ustunlar: 'akt_id,qator_id,hajm', limit: 200000 });
+    const r = await sbOqi<{ akt_id: number; qator_id: number; hajm: number | null; izoh?: string | null }>({ jadval: 't2_akt_qator', filtr: `obyekt_id=eq.${obyektId}&akt_id=in.(${b.join(',')})&hajm=neq.0`, ustunlar: 'akt_id,qator_id,hajm,izoh', limit: 200000 });
     if (!r.ok || !massiv(r.qatorlar) || r.toliq === false) return yoq('Fakt qatorlari o‘qilmadi');
     aq.push(...r.qatorlar);
   }
   const ids = [...new Set(aq.map((x) => Number(x.qator_id)).filter((x) => Number.isSafeInteger(x) && x > 0))];
-  const meta = new Map<number, { kod: string | null; nom: string | null; birlik: string | null; tur: string | null }>();
+  const meta = new Map<number, { kod: string | null; nom: string | null; birlik: string | null; tur: string | null; smetaMinus: boolean }>();
   for (const b of bo(ids, 100)) {
     // versiya: 'tarix' — fakt eski smeta versiyasidagi qatorga yozilgan bo'lishi mumkin (tarix o'qish, A-qoida emas).
-    const r = await sbOqi<{ id: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null }>({ jadval: 't2_qator', filtr: `obyekt_id=eq.${obyektId}&id=in.(${b.join(',')})`, ustunlar: 'id,kod,nom,birlik,tur', limit: 1000, versiya: 'tarix' });
+    const r = await sbOqi<{ id: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null; hajm?: number | null }>({ jadval: 't2_qator', filtr: `obyekt_id=eq.${obyektId}&id=in.(${b.join(',')})`, ustunlar: 'id,kod,nom,birlik,tur,hajm', limit: 1000, versiya: 'tarix' });
     if (!r.ok || !massiv(r.qatorlar)) return yoq('Smeta qator nomlari o‘qilmadi');
-    for (const x of r.qatorlar) meta.set(Number(x.id), { kod: matn(x.kod), nom: matn(x.nom), birlik: matn(x.birlik), tur: matn(x.tur) });
+    for (const x of r.qatorlar) meta.set(Number(x.id), { kod: matn(x.kod), nom: matn(x.nom), birlik: matn(x.birlik), tur: matn(x.tur), smetaMinus: (son(x.hajm) ?? 0) < 0 });
   }
   const out: FaktYozuv[] = [];
   for (const x of aq) {
     const h = son(x.hajm); const mt = meta.get(Number(x.qator_id));
     if (h == null || h === 0 || !mt || (mt.tur && mt.tur !== 'bl')) continue; // faqat ish qatorlari; resurs qatorlari kirmaydi
-    out.push({ sana: sanaOf.get(Number(x.akt_id))!, qatorId: Number(x.qator_id), kod: mt.kod, nom: mt.nom ?? `#${x.qator_id}`, birlik: mt.birlik, hajm: h, aktId: Number(x.akt_id) });
+    // Minus hajm «bajarilgan ish» emas — tuzatish: sababi bilan belgilanadi (saqlangan hajm o'zgarmaydi).
+    const tuzatish = h < 0 ? { tuzatish: mt.smetaMinus ? 'smeta_minus' as const : 'kamaytirish' as const, sabab: matn(x.izoh) } : {};
+    out.push({ sana: sanaOf.get(Number(x.akt_id))!, qatorId: Number(x.qator_id), kod: mt.kod, nom: mt.nom ?? `#${x.qator_id}`, birlik: mt.birlik, hajm: h, aktId: Number(x.akt_id), ...tuzatish });
   }
   return { ok: true, qatorlar: out };
 }

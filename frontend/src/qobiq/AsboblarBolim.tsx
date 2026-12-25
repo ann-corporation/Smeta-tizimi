@@ -96,7 +96,7 @@ export function AsboblarBolim() {
                   const sinf = 'flex min-h-[68px] items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left';
                   return a.sahifa
                     ? <Link key={a.kod} to={asbobKalitYoli(a, q, t) ?? a.sahifa.qobiqYol} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
-                        onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: s.kalit, nom: s.nom, yol: s.qobiqYol }); }}>{ichki}</Link>
+                        onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: s.kalit, nom: s.nom, yol: s.qobiqYol }); }}>{ichki}{asbobKalitYoli(a, q, t)?.endsWith('tab=jurnal') && <span className="ml-auto shrink-0 text-[12px] font-semibold text-accent" data-testid="asbob-ichki-sahifa">→ {t('Ish jurnallari')}</span>}</Link>
                     : <div key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} opacity-70`}>{ichki}</div>;
                 })}
               </div>

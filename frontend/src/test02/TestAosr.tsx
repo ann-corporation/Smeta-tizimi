@@ -277,6 +277,7 @@ export default function TestAosr() {
     if (!r.ok) { toast(r.error || t('Xato'), 'danger'); return; }
     // Formadagi mos bo'sh komissiya a'zosiga ham qo'yiladi (shu akt uchun darhol ko'rinsin).
     setForma((x) => (x ? { ...x, komissiya: (x.komissiya ?? []).map((k) => (k.rol === imzochiForma.rol && !String(k.fio ?? '').trim() ? { ...k, fio: imzochiForma.fio.trim(), lavozim: k.lavozim || imzochiForma.lavozim.trim() || undefined } : k)) } : x));
+    if (barqaror.current) barqaror.current.imzochiSiz = false;
     toast(t('✓ Imzochi obyekt uchun saqlandi'), 'ok');
   };
 
@@ -312,6 +313,14 @@ export default function TestAosr() {
   const [aktToldi, setAktToldi] = useState<{ reestrdan: string[] } | null>(null);
   const yetRoyxat: string[] = forma && !forma.id && aktToldi ? qoralamaYetishmaydi(forma) : [];
   const yetKalit = new Set(yetRoyxat);
+  /* Forma ochiq turganda sariq bloklar yozish paytida yo'qolib maydonlarni surmasin (ism pastdagi qatorga tushardi):
+   * banner ro'yxati kamaymaydi (to'lgani chizib qo'yiladi), imzochi taklifi forma ochilgandagi holatida qoladi. */
+  const barqaror = useRef<{ yet: Set<string>; imzochiSiz: boolean } | null>(null);
+  if (!forma || forma.id) barqaror.current = null;
+  else {
+    barqaror.current ??= { yet: new Set<string>(), imzochiSiz: (forma.komissiya ?? []).every((k) => !String(k.fio ?? '').trim()) };
+    for (const k of yetKalit) barqaror.current.yet.add(k);
+  }
   const yet = (k: string) => (yetKalit.has(k) ? ' !border-warn' : '');
   const YET_NOMI: Record<string, string> = { loyiha_tashkiloti: 'Loyiha tashkiloti', sanalar: 'Ish sanalari', keyingi_ishlar: 'Keyingi ish', materiallar: 'Materiallar' };
   const yetNomi = (k: string) => (k.startsWith('komissiya.') ? t('{rol} — F.I.Sh.', { rol: t(ROL_NOMI[k.slice(10)] ?? k.slice(10)) }) : t(YET_NOMI[k] ?? k));
@@ -832,7 +841,7 @@ export default function TestAosr() {
             amallar={(a) => <>
               <button type="button" onClick={() => void pdf(a)} className="fz-btn fz-btn--sm"><FileText /> {t('PDF')}</button>
               <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />
-              {a.holat === 'yangi' && <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} />}
+              {a.holat === 'yangi' && <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" blok={sinovHolat.get(a.id)?.bloklangan ? aosrSinovMatni(sinovHolat.get(a.id)) : null} kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} />}
             </>} />
         )}
 
@@ -900,10 +909,10 @@ export default function TestAosr() {
                     <button type="button" onClick={() => setForma(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Yopish')}><X /></button>
                   </div>
                   <AosrTekshiruvPaneli topilmalar={forma.id ? tekshiruv.akt.get(forma.id) ?? [] : aosrTekshir({ ...forma, id: 0, boglangan_ish_soni: undefined, pdf_url: null, generator_akt_id: null }, { ...tekshiruvKontekst, bogQatorlar: undefined }).filter((x) => x.daraja !== 'malumot')} />
-                  {yetKalit.size > 0 ? (
+                  {(barqaror.current?.yet.size ?? 0) > 0 ? (
                     <div className="fz-note fz-note--warn flex-col items-stretch gap-1" role="status" data-testid="aosr-yetishmaydi-banner">
                       <span className="font-medium">{t('{n} ta maydon yetishmaydi', { n: yetKalit.size })}</span>
-                      <span className="text-[12px]">{[...yetKalit].map(yetNomi).join(' · ')}</span>
+                      <span className="text-[12px]">{[...(barqaror.current?.yet ?? [])].map((k, i) => <span key={k}>{i > 0 ? ' · ' : ''}<span className={yetKalit.has(k) ? '' : 'line-through opacity-60'}>{yetNomi(k)}</span></span>)}</span>
                     </div>
                   ) : null}
                   {yetKalit.size === 0 && aktToldi && !forma.id && <div className="fz-note fz-note--info" role="status" data-testid="aosr-toldirildi"><span>{t('Avtomatik to‘ldirildi')}</span></div>}
@@ -928,7 +937,7 @@ export default function TestAosr() {
                   </div>
                   <div><span className={lbl}>{t('Keyingi ishlarga ruxsat (ishlar va konstruksiyalar)')}</span><input className={inp + yet('keyingi_ishlar')} value={forma.keyingi_ishlar ?? ''} onChange={f('keyingi_ishlar')} /></div>
 
-                  {!forma.id && (forma.komissiya ?? []).every((k) => !String(k.fio ?? '').trim()) && (
+                  {!forma.id && barqaror.current?.imzochiSiz && !aktToldi?.reestrdan.length && (
                     <div className="fz-note fz-note--warn flex-col items-stretch gap-1.5" data-testid="aosr-imzochi-taklif">
                       <span>{t('Bu obyekt uchun imzochilar kiritilmagan. Bir marta kiriting — keyingi barcha aktlar va hujjatlarda o‘zi chiqadi.')}</span>
                       <div className="flex flex-wrap items-center gap-1">
@@ -1014,7 +1023,7 @@ export default function TestAosr() {
                   <AosrReestrXulosa k={tekshiruv.korsatkich} />
                   {tartiblangan.map((a) => (
                     <div key={a.id} id={`aosr-akt-${a.id}`} tabIndex={-1} data-yangi={saqlandi?.id === a.id || undefined} className={`cursor-pointer px-4 py-2.5 hover:bg-surface-2 ${a.holat === 'bekor' ? 'opacity-60' : ''} ${saqlandi?.id === a.id ? 'bg-surface-2 ring-2 ring-accent/60' : ''}`} onClick={() => setForma({ ...a, komissiya: Array.isArray(a.komissiya) ? a.komissiya : [], holat: a.holat === 'bekor' ? 'yangi' : a.holat })}>
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
                             <span className="w-6 shrink-0 text-right text-[11.5px] tabular-nums text-text-mute">{a.holat === 'bekor' ? '' : tartibNomi.get(a.id)}</span>
@@ -1028,27 +1037,27 @@ export default function TestAosr() {
                             <span className={`fz-chip ${a.protokol_soni ? 'fz-chip--accent' : ''}`}>{t('{n} protokol', { n: a.protokol_soni })}</span>
                             {tartibMeta.get(a.id)?.razdel.nom && <span className="min-w-0 break-words md:truncate" title={tartibMeta.get(a.id)?.razdel.nom}>{tartibMeta.get(a.id)?.razdel.nom}</span>}
                             {a.holat !== 'bekor' && (sifat.get(a.id) ?? []).length > 0 && (
-                              <span className="fz-chip" title={(sifat.get(a.id) ?? []).map((x) => t(AKT_SIFAT_NOM[x])).join('; ')}>{t('{n} kamchilik', { n: (sifat.get(a.id) ?? []).length })}</span>
+                              <span className="fz-chip" title={(sifat.get(a.id) ?? []).map((x) => t(AKT_SIFAT_NOM[x])).join('; ')}>{t('{n} ta maydon kamchiligi', { n: (sifat.get(a.id) ?? []).length })}</span>
                             )}
                             {a.holat !== 'bekor' && (tekshiruv.akt.get(a.id) ?? []).some((x) => x.daraja !== 'malumot') && (
                               <span className={`fz-chip ${(tekshiruv.akt.get(a.id) ?? []).some((x) => x.daraja === 'xato') ? 'fz-chip--warn' : ''}`} data-testid="aosr-tekshiruv-chip" title={(tekshiruv.akt.get(a.id) ?? []).filter((x) => x.daraja !== 'malumot').map(topilmaMatni).join('; ')}>{t('{n} ta tekshiruv topilmasi', { n: (tekshiruv.akt.get(a.id) ?? []).filter((x) => x.daraja !== 'malumot').length })}</span>
                             )}
                             {dublikat.has(a.id) && <span className="fz-chip fz-chip--warn" title={t('Shu obyektda bir xil ish nomli akt bor')}>{t('dublikat?')}</span>}
                             {a.holat !== 'bekor' && aosrSinovMatni(sinovHolat.get(a.id)) && (
-                              <span className={`fz-chip ${sinovHolat.get(a.id)?.bloklangan ? 'fz-chip--warn' : ''}`} data-testid="aosr-sinov-chip" title={aosrSinovMatni(sinovHolat.get(a.id)) ?? ''}><AlertTriangle size={11} />{sinovHolat.get(a.id)?.holat.nomos.length ? t('Sinov mos emas — yuborib bo‘lmaydi') : t('Sinov natijasi kutilmoqda — yuborib bo‘lmaydi')}</span>
+                              <span className={`fz-chip ${sinovHolat.get(a.id)?.bloklangan ? 'fz-chip--warn' : ''}`} data-testid="aosr-sinov-chip" title={aosrSinovMatni(sinovHolat.get(a.id)) ?? ''}><AlertTriangle size={11} />{sinovHolat.get(a.id)?.holat.nomos.length ? t('Sinov mos emas') : t('Sinov natijasi kutilmoqda')}{sinovHolat.get(a.id)?.bloklangan ? ' · ' + t('yuborib bo‘lmaydi') : ''}</span>
                             )}
                             {a.holat !== 'bekor' && (labYoq.get(a.id) ?? []).length > 0 && (
                               <span className="fz-chip fz-chip--warn" title={t('Bu ish turiga laboratoriya protokoli kerak, lekin ulanmagan')}><AlertTriangle size={11} />{t('protokol yo‘q: {x}', { x: (labYoq.get(a.id) ?? []).map((x) => LAB_TALAB_NOM[x]).join(', ') })}</span>
                             )}
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          {a.holat === 'yangi' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} /></span>}
+                        <div className="flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto sm:max-w-[45%]">
+                          {a.holat === 'yangi' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" blok={sinovHolat.get(a.id)?.bloklangan ? aosrSinovMatni(sinovHolat.get(a.id)) : null} kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} /></span>}
                   {a.holat !== 'bekor' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><AosrFotoBiriktir kompaniyaId={kompaniyaId} aosrId={a.id} /></span>}
-                          {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void pdf(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('PDF (6-ilova shakli)')} aria-label={t('PDF (6-ilova shakli)')} data-testid="aosr-pdf"><FileText /></button>}
+                          {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void pdf(a); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('PDF (6-ilova shakli)')} aria-label={t('PDF (6-ilova shakli)')} data-testid="aosr-pdf"><FileText /> <span className="text-[11px]">{t('PDF')}</span></button>}
                           {a.holat !== 'bekor' && kompaniyaId && <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />}
-                          <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'xlsx'); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Shablon: xlsx')} aria-label={t('Shablon: xlsx')} data-testid="aosr-shablon-xlsx"><FileSpreadsheet /></button>
-                          {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'pdf'); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Shablon: PDF')} aria-label={t('Shablon: PDF')} data-testid="aosr-shablon-pdf"><FileText /></button>}
+                          <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'xlsx'); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Shablon: xlsx')} aria-label={t('Shablon: xlsx')} data-testid="aosr-shablon-xlsx"><FileSpreadsheet /> <span className="text-[11px]">{t('Shablon: xlsx')}</span></button>
+                          {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'pdf'); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Shablon: PDF')} aria-label={t('Shablon: PDF')} data-testid="aosr-shablon-pdf"><FileText /> <span className="text-[11px]">{t('Shablon: PDF')}</span></button>}
                           <button type="button" onClick={(e) => { e.stopPropagation(); void bekorQil(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Bekor qilish')} aria-label={t('Bekor qilish')}><Unlink /></button>
                           {a.holat === 'yangi' && <ArxivTugma tur="aosr" id={a.id} nom={`№ ${a.raqam ?? ''}`} ikonFaqat onDone={() => { setForma(null); yukla(); }} />}
                         </div>

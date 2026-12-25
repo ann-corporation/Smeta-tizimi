@@ -245,7 +245,8 @@ export function yozuvRazdellari(y: Yozuv, xarita: ReadonlyMap<number, RazdelInfo
   return [...new Set(y.qatorIds.map((id) => xarita.get(id)?.id).filter((x): x is number => x != null))];
 }
 
-export type Suzgich = { razdelId: number | null; dan: string | null; gacha: string | null };
+/** `ichida` — tanlangan razdel va uning pastki razdellari (razdelAvlodlari); berilmasa faqat razdelId o'zi. */
+export type Suzgich = { razdelId: number | null; dan: string | null; gacha: string | null; ichida?: ReadonlySet<number> };
 export type Suzilgan = { yozuvlar: Yozuv[]; /** Filtr tufayli ko'rinmayotgan sanasiz / razdelsiz yozuvlar. */ sanasiz: number; razdelsiz: number };
 export function reestrSuz(yozuvlar: readonly Yozuv[], s: Suzgich, xarita: ReadonlyMap<number, RazdelInfo>): Suzilgan {
   let sanasiz = 0, razdelsiz = 0;
@@ -253,7 +254,8 @@ export function reestrSuz(yozuvlar: readonly Yozuv[], s: Suzgich, xarita: Readon
     if (s.razdelId != null) {
       const r = yozuvRazdellari(y, xarita);
       if (!r.length) { razdelsiz++; return false; }
-      if (!r.includes(s.razdelId)) return false;
+      const ichida = s.ichida;
+      if (ichida ? !r.some((x) => ichida.has(x)) : !r.includes(s.razdelId)) return false;
     }
     if (s.dan || s.gacha) {
       if (!y.sana) { sanasiz++; return false; }

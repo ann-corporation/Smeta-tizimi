@@ -39,7 +39,8 @@ function kamchilikOgohlantirish(kamchiliklar: readonly string[], tasdiq: boolean
   );
 }
 
-export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchiliklar = [], onYuborildi }: { kompaniyaId: number | null | undefined; aktId: number; resurs?: YuboriladiganResurs; kamchiliklar?: readonly string[]; onYuborildi?: () => void }) {
+export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchiliklar = [], blok = null, onYuborildi }: { kompaniyaId: number | null | undefined; aktId: number; resurs?: YuboriladiganResurs; kamchiliklar?: readonly string[];
+  /** Server yuborishni rad etadigan sabab (masalan, sinov mos emas): tugma o'chiq va sabab yozilgan. */ blok?: string | null; onYuborildi?: () => void }) {
   const [ochiq, setOchiq] = useState(false);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
   const [tanlov, setTanlov] = useState<number | ''>('');
@@ -85,10 +86,12 @@ export function ZakazchigaYuborish({ kompaniyaId, aktId, resurs = 'f2', kamchili
         <span role="status" className="max-w-[260px] truncate text-[11px] text-warn" title={taqdim.qaror_izoh}>{t('Qaytardi')}: {taqdim.qaror_izoh}</span>
       )}
       {yubora && (
-        <button type="button" onClick={() => void och()} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text">
-          <Send size={13} />{qaytardi ? t('Qayta yuborish') : t('Zakazchikka yuborish')}</button>
+        <button type="button" onClick={() => void och()} disabled={!!blok} title={blok ?? (kamchiliklar.length > 0 ? `${t('Hujjatda {n} ta kamchilik bor', { n: kamchiliklar.length })}: ${kamchiliklar.map((k) => t(k)).join('; ')}` : undefined)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text disabled:cursor-not-allowed disabled:opacity-60">
+          <Send size={13} />{qaytardi ? t('Qayta yuborish') : t('Zakazchikka yuborish')}
+          {!blok && kamchiliklar.length > 0 && <span className="text-warn" data-testid="yuborish-tasdiq-belgi">· {t('{n} kamchilik, tasdiq so‘raladi', { n: kamchiliklar.length })}</span>}</button>
       )}
-      {ochiq && (
+      {yubora && blok && <span className="max-w-[260px] text-[11px] text-warn" data-testid="yuborish-blok">{blok}</span>}
+      {ochiq && !blok && (
         <div role="dialog" aria-label={t('Zakazchikka yuborish')} className="absolute right-0 top-full z-30 mt-1 w-80 rounded-lg border border-border bg-surface p-3 text-left shadow-xl">
           {aloqalar.length === 0 ? (
             <div className="space-y-2">
