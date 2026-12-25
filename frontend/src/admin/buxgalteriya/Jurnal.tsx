@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Undo2 } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { pulSon } from '../../lib/buxgalteriya/pul';
 import { yangiOperationId } from '../../api/supabase';
 import { buxJurnalOl, buxStorno, buxXato, type BuxHisob, type BuxJurnal } from '../../api/t2-bux-hisob';
 import { MANBA_NOM } from '../../lib/buxgalteriya/hisob';
@@ -32,7 +34,15 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void yukla(); }, [yukla, versiya]);
 
-  const storno = async (id: number) => {
+  const [sp] = useSearchParams();
+  const belgilangan = Number(sp.get('yozuv')) || null;
+  /* Storno qilingan yozuvlar: ularga qaratilgan storno qatori shu ro'yxatda bor. */
+  const stornolangan = new Set((d?.qatorlar ?? []).map((x) => x.storno_id).filter((x) => x != null));
+
+  const storno = async (p: BuxJurnal['qatorlar'][number]) => {
+    const id = p.id;
+    const nom = [ddmmyyyy(p.sana), `Dt ${p.dt} Kt ${p.kt}`, pulSon(p.summa), p.hujjat ?? p.izoh].filter(Boolean).join(' · ');
+    if (!(await tasdiqSora({ sarlavha: t('Storno: {hujjat}', { hujjat: nom }), matn: t('Teskari yozuv (storno) yoziladi. Davom etasizmi?'), tasdiqMatni: t('Storno qilish'), bekorMatni: t('Yopish'), xavfli: true }))) return;
     const r = await buxStorno({ kompaniyaId: kid, provodkaId: id, izoh: null, operationId: yangiOperationId() });
     if (!r.ok) { setXato(buxXato(r)); return; }
     toast(t('Storno yozildi'), 'ok'); void yukla(); onOzgardi();
@@ -70,15 +80,15 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
                   ...(yol ? [{ nom: t('Hujjatga o‘tish'), bos: () => navigate(yol) }, ...havolaBandlari(yol)] : []),
                   ...(hujjat ? [nusxaBandi(t('Raqamni nusxalash'), hujjat)] : []),
                   ...(p.kontragent ? [nusxaBandi(t('Nomni nusxalash'), p.kontragent)] : []),
-                  ...(yozadi && p.tur === 'qolda' ? [{ nom: t('Storno'), belgi: <Undo2 size={16} />, xavfli: true, tasdiq: t('Teskari yozuv (storno) yoziladi. Davom etasizmi?'), bos: () => void storno(p.id) }] : []),
+                  ...(yozadi && p.tur === 'qolda' && !stornolangan.has(p.id) ? [{ nom: t('Storno'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void storno(p) }] : []),
                 ];
-              }, { nom: `${p.dt} / ${p.kt}` })} className="border-t border-border/50">
+              }, { nom: `${p.dt} / ${p.kt}` })} aria-current={p.id === belgilangan ? 'true' : undefined} className={`border-t border-border/50 ${p.id === belgilangan ? 'bg-accent/10' : ''} ${stornolangan.has(p.id) ? 'text-text-mute line-through' : ''}`}>
                 <td className={td}>{ddmmyyyy(p.sana)}</td><td className={td}>{p.dt}</td><td className={td}>{p.kt}</td>
                 <td className={`${td} text-right`}><Son v={p.summa} /></td>
                 <td className={td}>{p.kontragent ?? '—'}</td>
                 <td className={td}><HujjatHavola p={p} /> <span className="text-[10.5px] text-text-mute">{MANBA_NOM[p.manba_tur] ? t(MANBA_NOM[p.manba_tur]) : p.manba_tur}</span></td>
-                <td className={td}>{TUR_NOM[p.tur]?.() ?? p.tur}</td>
-                <td className={td}>{yozadi && p.tur === 'qolda' && <button type="button" className="fz-btn" title={t('Teskari yozuv (storno) yozadi')} onClick={() => void storno(p.id)}><Undo2 size={12} /> {t('Storno')}</button>}</td>
+                <td className={td}>{stornolangan.has(p.id) ? t('Storno qilingan') : TUR_NOM[p.tur]?.() ?? p.tur}</td>
+                <td className={td}>{yozadi && p.tur === 'qolda' && !stornolangan.has(p.id) && <button type="button" className="fz-btn" title={t('Teskari yozuv (storno) yozadi')} onClick={() => void storno(p)}><Undo2 size={12} /> {t('Storno')}</button>}</td>
               </tr>
             ))}
           </tbody>

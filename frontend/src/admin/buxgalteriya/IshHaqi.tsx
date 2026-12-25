@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { kassaYetmaydiMatni } from '../../lib/buxgalteriya/pul';
 import { Undo2 } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
@@ -44,7 +45,7 @@ export function IshHaqi({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }: { kid:
   const yoz = async () => {
     if (!tanlangan) return;
     const r = await buxIshHaqiHujjatYoz({ kompaniyaId: kid, tur, kadrId: tanlangan.kadr_id, oy: oyBoshi, sana, summa: sonOl(summa) ?? 0, hisob: hisob || null, izoh: izoh || null, operationId: op.current });
-    if (!r.ok) { setXato(ishHaqiXato(r)); return; }
+    if (!r.ok) { setXato(kassaYetmaydiMatni(r) ?? ishHaqiXato(r)); return; }
     toast(t('{tur} yozildi', { tur: TUR_NOM[tur]() }), 'ok');
     op.current = yangiOperationId(); setSumma(''); setIzoh(''); setTanlangan(null); void yukla(); onOzgardi();
   };

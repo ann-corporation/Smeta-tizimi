@@ -10,7 +10,9 @@ import { shartnomaKontragenti } from '../../lib/buxgalteriya/kontragent';
 import { sbKontragentlarOl } from '../../api/t2-kontragent';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { XatoQator } from './umumiy';
-import { yozTasdiqBilan } from './yozTasdiqBilan';
+import { mavjudYozuvlar, yozTasdiqBilan, type Mavjud } from './yozTasdiqBilan';
+import { MavjudYozuvlar } from './MavjudYozuvlar';
+import { kassaYetmaydiMatni } from '../../lib/buxgalteriya/pul';
 import { bugun, kirit, yorliq, type Davr } from './yordamchi';
 
 const HISOB_KITOB = new Set(['4010', '4310', '6010', '6310']);
@@ -36,8 +38,11 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
   const [band, setBand] = useState(false);
   /* Server DALIL_KERAK desa: hujjat raqami yoki sabab to'ldirilmaguncha yozib bo'lmaydi. */
   const [dalil, setDalil] = useState(false);
+  const [pulXato, setPulXato] = useState<string | null>(null);
+  const [mavjud, setMavjud] = useState<Mavjud[]>([]);
   const op = useRef(yangiOperationId());
-  const yangiOp = () => { op.current = yangiOperationId(); };
+  /* Har o'zgarishda: yangi operatsiya, eski server xabarlari o'chadi. */
+  const yangiOp = () => { op.current = yangiOperationId(); setPulXato(null); setMavjud([]); setXato(null); };
 
   /* Ro'yxatlar o'qilmasa forma ishlayveradi: maydonlar bo'sh qoladi (0 yoki taxmin qo'yilmaydi). */
   useEffect(() => {
@@ -78,11 +83,17 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
   const toliqIzoh = () => [izoh.trim(), raqam.trim() ? `Hujjat № ${raqam.trim()}` : '', qqs.trim() ? `QQS: ${qqs.trim()}` : ''].filter(Boolean).join('; ').slice(0, 300);
   const yoz = async () => {
     setBand(true);
-    setXato(null);
-    const r = await yozTasdiqBilan((tasdiq) => buxQolda({ kompaniyaId: kid, sana, dtKod: dt, ktKod: kt, summa: sonOl(summa) ?? 0, kontragentId: kontragent, shartnomaId: shartnoma, obyektId: obyekt, izoh: toliqIzoh() || null, operationId: op.current, tasdiq }));
-    setBand(false);
+    setXato(null); setPulXato(null); setMavjud([]);
+    let r;
+    try {
+      r = await yozTasdiqBilan((tasdiq) => buxQolda({ kompaniyaId: kid, sana, dtKod: dt, ktKod: kt, summa: sonOl(summa) ?? 0, kontragentId: kontragent, shartnomaId: shartnoma, obyektId: obyekt, izoh: toliqIzoh() || null, operationId: op.current, tasdiq }), (o) => setMavjud(mavjudYozuvlar(o)));
+    } catch (e) { setXato(e instanceof Error && e.message ? e.message : t('Saqlanmadi: aloqa xatosi.')); return; } finally { setBand(false); }
     if (!r) return;
-    if (!r.ok) { if (r.code === 'DALIL_KERAK') setDalil(true); else setXato(buxXato(r)); return; }
+    if (!r.ok) {
+      const kassa = kassaYetmaydiMatni(r);
+      if (kassa) setPulXato(kassa); else if (r.code === 'DALIL_KERAK') setDalil(true); else setXato(buxXato(r));
+      return;
+    }
     toast(r.yopiq_davr_ogohlantirish ? t('Yozildi. Diqqat: bu oy yopilgan.') : t('Provodka yozildi'), r.yopiq_davr_ogohlantirish ? 'danger' : 'ok');
     onTayyor();
   };
@@ -99,6 +110,7 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
     </div>
   );
   const dalilYoq = dalil && toliqIzoh().length < 3;
+  const yetishmaydi = [!dt && t('Debet'), !kt && t('Kredit'), !sonOl(summa) && t('Summa')].filter(Boolean).join(', ');
   const kontragentKerak = kontragent == null && (HISOB_KITOB.has(dt) || HISOB_KITOB.has(kt));
 
   return (
@@ -107,7 +119,7 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
         <div><span className={yorliq}>{t('Sana')}</span><input type="date" aria-label={t('Sana')} className={kirit} value={sana} onChange={(e) => { setSana(e.target.value); yangiOp(); }} /></div>
         <div><span className={yorliq}>{t('Debet')}</span>{sel(dt, setDt, t('Debet hisobi'))}</div>
         <div><span className={yorliq}>{t('Kredit')}</span>{sel(kt, setKt, t('Kredit hisobi'))}</div>
-        <div><span className={yorliq}>{t('Summa (minus mumkin)')}</span><MoneyInput aria-label={t('Summa')} inputMode="decimal" className={`${kirit} tabular-nums`} value={summa} onValueChange={(v) => { setSumma(v); yangiOp(); }} /></div>
+        <div><span className={yorliq}>{t('Summa (minus mumkin)')}</span><MoneyInput aria-label={t('Summa')} inputMode="decimal" className={`${kirit} tabular-nums`} value={summa} onValueChange={(v) => { setSumma(v); yangiOp(); }} aria-invalid={pulXato ? true : undefined} />{pulXato && <p role="alert" className="mt-1 text-[12px] text-danger">{pulXato}</p>}</div>
         {bogSel(t('Kontragent'), kontragent, kontragentlar, kontragentTanla)}
         {bogSel(t('Shartnoma'), shartnoma, korinadiganSh.map((s) => ({ id: s.id, nom: `№ ${s.raqam}${s.kontragent ? ` · ${s.kontragent}` : ''}` })), shartnomaTanla)}
         {bogSel(t('Obyekt'), obyekt, obyektlar, (id) => { setObyekt(id); yangiOp(); })}
@@ -119,9 +131,11 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
       {kontragentYoq && kontragent == null && <p className="text-[12px] text-warn">{t('Bu shartnomaga kontragent bog‘lanmagan: ro‘yxatdan tanlang yoki shartnoma tomonlarida kontragentni belgilang.')}</p>}
       {kontragentKerak && <p role="alert" className="text-[12.5px] text-warn">{t('Kontragent tanlanmagan: bu yozuv akt sverkaga tushmaydi.')}</p>}
       {dalil && <p role="alert" className={`text-[12.5px] ${dalilYoq ? 'text-danger' : 'text-text-mute'}`}>{t('Kassa, bank va ombor yozuvi uchun hujjat raqami yoki sababini yozing.')}</p>}
+      <MavjudYozuvlar royxat={mavjud} />
+      {yetishmaydi && <p className="text-[12px] text-text-mute">{t('Saqlash uchun to‘ldiring: {maydonlar}', { maydonlar: yetishmaydi })}</p>}
       <XatoQator xato={xato} />
       <div className="flex gap-2">
-        <button type="button" className="fz-btn" disabled={band || dalilYoq || !dt || !kt || !sonOl(summa)} onClick={() => void yoz()}>{t('Yozish')}</button>
+        <button type="button" className="fz-btn" disabled={band || dalilYoq || !dt || !kt || !sonOl(summa)} onClick={() => void yoz()}>{band ? t('Saqlanmoqda…') : t('Yozish')}</button>
         <button type="button" className="fz-btn" onClick={onYop}><X size={13} /> {t('Bekor')}</button>
       </div>
     </div>

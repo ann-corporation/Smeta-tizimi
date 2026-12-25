@@ -14,7 +14,9 @@ import { kassaOrderHujjat } from '../../lib/buxgalteriya/eksport';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { KassaKorinishi } from './KassaKorinishi';
-import { yozTasdiqBilan } from './yozTasdiqBilan';
+import { mavjudYozuvlar, yozTasdiqBilan, type Mavjud } from './yozTasdiqBilan';
+import { MavjudYozuvlar } from './MavjudYozuvlar';
+import { kassaYetmaydiMatni, pulSon } from '../../lib/buxgalteriya/pul';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { bugun, ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
@@ -28,6 +30,9 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
   const [qarshi, setQarshi] = useState('');
   const [asos, setAsos] = useState('');
   const [dalil, setDalil] = useState(false);
+  const [pulXato, setPulXato] = useState<string | null>(null);
+  const [mavjud, setMavjud] = useState<Mavjud[]>([]);
+  const [band, setBand] = useState(false);
   const [korish, setKorish] = useState<KassaKitob['orderlar'][number] | null>(null);
   const op = useRef(yangiOperationId());
   const { bog, menyu } = useKontekstMenyu();
@@ -41,15 +46,24 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
   useEffect(() => { void yukla(); }, [yukla, versiya]);
 
   const yoz = async () => {
-    setXato(null);
-    const r = await yozTasdiqBilan((tasdiq) => buxKassaYoz({ kompaniyaId: kid, tur, sana, summa: sonOl(summa) ?? 0, qarshi, asos: asos || null, operationId: op.current, tasdiq }));
+    setXato(null); setPulXato(null); setMavjud([]); setBand(true);
+    let r;
+    try {
+      r = await yozTasdiqBilan((tasdiq) => buxKassaYoz({ kompaniyaId: kid, tur, sana, summa: sonOl(summa) ?? 0, qarshi, asos: asos || null, operationId: op.current, tasdiq }), (o) => setMavjud(mavjudYozuvlar(o)));
+    } catch (e) { setXato(e instanceof Error && e.message ? e.message : t('Saqlanmadi: aloqa xatosi.')); return; } finally { setBand(false); }
     if (!r) return;
-    if (!r.ok) { if (r.code === 'DALIL_KERAK') setDalil(true); else setXato(buxXato(r)); return; }
+    if (!r.ok) {
+      const kassa = kassaYetmaydiMatni(r);
+      if (kassa) setPulXato(kassa); else if (r.code === 'DALIL_KERAK') setDalil(true); else setXato(buxXato(r));
+      return;
+    }
     toast(r.manfiy_qoldiq ? t('Order №{n} yozildi. Diqqat: kassa qoldig‘i manfiy.', { n: r.raqam ?? 0 }) : t('Order №{n} yozildi', { n: r.raqam ?? 0 }), r.manfiy_qoldiq ? 'danger' : 'ok');
     op.current = yangiOperationId(); setSumma(''); setAsos(''); void yukla(); onOzgardi();
   };
   const bekor = async (id: number) => {
-    if (!(await tasdiqSora({ matn: t('Order bekor qilinadi: teskari yozuv (storno) yaratiladi. Davom etasizmi?'), tasdiqMatni: t('Bekor qilish'), xavfli: true }))) return;
+    const o = d?.orderlar.find((x) => x.id === id);
+    const nom = o ? `${o.tur === 'kirim' ? 'ПКО' : 'РКО'} № ${o.raqam}/${o.yil} · ${ddmmyyyy(o.sana)} · ${pulSon(o.summa)}` : `#${id}`;
+    if (!(await tasdiqSora({ sarlavha: t('Storno: {hujjat}', { hujjat: nom }), matn: t('Order bekor qilinadi: teskari yozuv (storno) yaratiladi. Davom etasizmi?'), tasdiqMatni: t('Storno qilish'), bekorMatni: t('Yopish'), xavfli: true }))) return;
     const r = await buxKassaBekor(kid, id, yangiOperationId());
     if (!r.ok) { setXato(buxXato(r)); return; }
     toast(t('Order bekor qilindi (storno)'), 'ok'); void yukla(); onOzgardi();
@@ -72,11 +86,13 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
       {yozadi && (
         <div className="fz-panel grid grid-cols-2 gap-2 sm:grid-cols-6" role="group" aria-label={t('Yangi kassa order')}>
           <div><span className={yorliq}>{t('Tur')}</span><select aria-label={t('Order turi')} className={kirit} value={tur} onChange={(e) => setTur(e.target.value as 'kirim' | 'chiqim')}><option value="kirim">{t('Kirim (ПКО)')}</option><option value="chiqim">{t('Chiqim (РКО)')}</option></select></div>
-          <div><span className={yorliq}>{t('Sana')}</span><input type="date" aria-label={t('Sana')} className={kirit} value={sana} onChange={(e) => setSana(e.target.value)} /></div>
-          <div><span className={yorliq}>{t('Summa')}</span><MoneyInput aria-label={t('Summa')} inputMode="decimal" className=" tabular-nums" value={summa} onValueChange={(v) => { setSumma(v); op.current = yangiOperationId(); }} /></div>
+          <div><span className={yorliq}>{t('Sana')}</span><input type="date" aria-label={t('Sana')} className={kirit} value={sana} onChange={(e) => { setSana(e.target.value); setPulXato(null); setMavjud([]); }} /></div>
+          <div><span className={yorliq}>{t('Summa')}</span><MoneyInput aria-label={t('Summa')} inputMode="decimal" className=" tabular-nums" value={summa} onValueChange={(v) => { setSumma(v); op.current = yangiOperationId(); setPulXato(null); setMavjud([]); }} aria-invalid={pulXato ? true : undefined} />{pulXato && <p role="alert" className="mt-1 text-[12px] text-danger">{pulXato}</p>}</div>
           <div><span className={yorliq}>{t('Qarshi hisob')}</span><select aria-label={t('Qarshi hisob')} className={kirit} value={qarshi} onChange={(e) => { setQarshi(e.target.value); op.current = yangiOperationId(); }}><option value="">—</option>{faol.map((h) => <option key={h.kod} value={h.kod}>{h.kod} · {ru ? h.nom_ru : h.nom_uz}</option>)}</select></div>
           <div><span className={yorliq}>{t('Asos')}</span><input aria-label={t('Asos')} className={kirit} maxLength={300} value={asos} onChange={(e) => setAsos(e.target.value)} /></div>
-          <div className="flex items-end"><button type="button" className="fz-btn" disabled={!qarshi || !sonOl(summa) || (dalil && !asos.trim())} onClick={() => void yoz()}>{t('Yozish')}</button></div>
+          <div className="flex items-end"><button type="button" className="fz-btn" disabled={band || !qarshi || !sonOl(summa) || (dalil && !asos.trim())} onClick={() => void yoz()}>{band ? t('Saqlanmoqda…') : t('Yozish')}</button></div>
+          {(!qarshi || !sonOl(summa)) && <p className="col-span-full text-[12px] text-text-mute">{t('Saqlash uchun to‘ldiring: {maydonlar}', { maydonlar: [!sonOl(summa) && t('Summa'), !qarshi && t('Qarshi hisob')].filter(Boolean).join(', ') })}</p>}
+          {mavjud.length > 0 && <div className="col-span-full"><MavjudYozuvlar royxat={mavjud} /></div>}
           {dalil && <p role="alert" className="col-span-full text-[12.5px] text-danger">{t('Kassa, bank va ombor yozuvi uchun hujjat raqami yoki sababini yozing.')}</p>}
         </div>
       )}

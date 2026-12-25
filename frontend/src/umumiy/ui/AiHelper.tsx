@@ -156,12 +156,15 @@ export function AiHelper() {
   /* Istalgan sahifa/komponent `window.dispatchEvent(new CustomEvent('ai:ochish', { detail: { savol } }))` bilan AI ni tayyor savol bilan ochadi. */
   useEffect(() => {
     const eshit = (e: Event) => {
-      const detail = (e as CustomEvent<{ savol?: string; korsatkich?: unknown }>).detail;
+      const detail = (e as CustomEvent<{ savol?: string; qoralama?: string; korsatkich?: unknown }>).detail;
       const savol = String(detail?.savol ?? '').trim().slice(0, 600);
       /* «Bu raqam qayerdan olingan?»: sahifa kontekstidagi ko'rsatkich kaliti (shakl tekshiriladi; qolgani serverda). */
       const korsatkich = typeof detail?.korsatkich === 'string' && /^[a-z0-9_]{1,40}$/.test(detail.korsatkich) ? detail.korsatkich : undefined;
       setIsOpen(true); setTab('chat');
+      /* `qoralama` — savol kirishga yoziladi, lekin yuborilmaydi. */
+      const qoralama = String(detail?.qoralama ?? '').trim().slice(0, 600);
       if (savol) setTayyor({ id: Date.now(), matn: savol, ...(korsatkich ? { korsatkich } : {}) });
+      else if (qoralama) setTayyor({ id: Date.now(), matn: qoralama, qoralama: true });
     };
     window.addEventListener('ai:ochish', eshit);
     /* «Kamchilik ayting»: shell tugmasi yoki Jarvis («xato bor…») — paneldagi kamchilik oynasini (ixtiyoriy tayyor matn bilan) ochadi. */

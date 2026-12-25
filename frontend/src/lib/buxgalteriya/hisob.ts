@@ -72,6 +72,9 @@ export const MANBA_NOM: Record<string, string> = {
   forma3: 'Forma-3 (realizatsiya)', tolov: 'To‘lov', ombor_kirim: 'Ombor kirimi', qarz_yetkazish: 'Yetkazib berish', qarz_ish: 'Bajarilgan ish (akt)',
   qarz_tolov: 'To‘lov (qarz asosi)', qarz_boshlangich: 'Boshlang‘ich qoldiq', qolda: 'Qo‘lda provodka',
   xarajat: 'Xarajat', taqdim: 'Qabul qilingan Forma-2', m29: 'M-29 sarf (2010)',
+  kassa: 'Kassa orderi', zachet_sotuv: 'Buyurtmachi avansi hisobga olindi', zachet_xarid: 'Yetkazuvchi avansi hisobga olindi',
+  ish_haqi: 'Ish haqi hisoblandi', ish_haqi_hujjat: 'Ish haqi hujjati', boshlangich_saldo: 'Boshlang‘ich qoldiq',
+  tannarx: 'Tannarx yopish', amortizatsiya: 'Amortizatsiya', ustama: 'Ustama taqsimoti',
 };
 export function manbaYol(manbaTur: string): string | null {
   if (manbaTur === 'forma3') return '/admin/moliya';
@@ -79,6 +82,14 @@ export function manbaYol(manbaTur: string): string | null {
   if (manbaTur.startsWith('qarz_') || manbaTur === 'ombor_kirim') return '/admin/qarzdorlik';
   if (manbaTur === 'm29') return '/admin/m29';
   return null;
+}
+
+/** Ogohlantirishdagi mavjud yozuvga havola. */
+export function yozuvYol(manbaTur: string, manbaId: number | null | undefined): string | null {
+  if (manbaId == null) return null;
+  if (manbaTur === 'qolda') return `/admin/buxgalteriya?tab=jurnal&yozuv=${manbaId}`;
+  if (manbaTur === 'kassa') return '/admin/buxgalteriya?tab=kassa';
+  return hujjatYol(manbaTur, manbaId)?.yol ?? null;
 }
 
 /**
