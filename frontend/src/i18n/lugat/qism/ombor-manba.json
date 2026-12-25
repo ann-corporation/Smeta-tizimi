@@ -1,0 +1,7 @@
+{
+  "Bu kirim «Omborchi» bo‘limida tuzatiladi: storno faqat hujjat kirimlari uchun.": { "ru": "Этот приход исправляется в разделе «Кладовщик»: сторно — только для приходов по документам.", "en": "Correct this receipt in the “Storekeeper” section: reversal is only for document receipts." },
+  "Barcha yozuvlar va haqiqiy qoldiq «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.": { "ru": "Все записи и фактический остаток — в разделе «Кладовщик»: «Сегодня», «Отчёт» и «Остаток».", "en": "All entries and the actual stock are in the “Storekeeper” section: “Today”, “Report” and “Stock”." },
+  "Bu yerda kirim va storno ko‘rsatiladi, chiqim va berishlar hisobga olinmaydi. Haqiqiy qoldiq «Omborchi» bo‘limidagi «Qoldiq»da.": { "ru": "Здесь показаны приходы и сторно, расходы и выдачи не учитываются. Фактический остаток — в «Остатке» раздела «Кладовщик».", "en": "Receipts and reversals are shown here; issues are not subtracted. The actual stock is in “Stock” under “Storekeeper”." },
+  "Bu omborda kirim hali yo‘q.": { "ru": "На этом складе ещё нет приходов.", "en": "No receipts in this warehouse yet." },
+  "Kirimlar, material bo‘yicha": { "ru": "Приходы по материалам", "en": "Receipts by material" }
+}
