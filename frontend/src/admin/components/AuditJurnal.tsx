@@ -4,11 +4,12 @@
  * Qatorni bosing — oldin/keyin, operation_id, mijoz/sessiya, IP. Sahifalash — keyset («Yana yuklash»), offset/count yo'q.
  * Pul — jurnalda QAYD ETILGAN hujjat qiymati (qayta hisoblanmaydi): ustamali/ustamasiz juftligi bu yerda ko'rsatilmaydi.
  */
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Bot, ChevronDown, ChevronRight, Cog, Globe, Loader2, Plug, Zap } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { BOSH_FILTR, useAuditJurnal, type AuditJurnalFiltr, type AuditJurnalQator, type AuditKanal } from '../../api/t2-audit';
-import { pulMatni } from '../../lib/format-yagona';
+import { DataTable, DateText, ErrorState, LoadingState, Money, type Column } from '../../umumiy/ui/tizim';
+import { amalNomi, hujjatMatni, modulNomi } from './audit-yorliq';
 import { t } from '../../i18n/til';
 
 const KANAL: Record<AuditKanal, { nom: string; Ikonka: typeof Globe }> = {
@@ -21,7 +22,6 @@ const KANAL: Record<AuditKanal, { nom: string; Ikonka: typeof Globe }> = {
   nomalum: { nom: 'Noma‘lum', Ikonka: AlertTriangle },
 };
 
-const vaqtMatni = (s: string) => new Date(s).toLocaleString('uz-UZ');
 const JSON_CHEGARA = 4000;
 const jsonMatni = (x: unknown) => { const s = JSON.stringify(x, null, 2) ?? ''; return s.length > JSON_CHEGARA ? s.slice(0, JSON_CHEGARA) + '…' : s; };
 
@@ -31,9 +31,9 @@ function PulUstuni({ q }: { q: AuditJurnalQator }) {
   return (
     <div className="whitespace-nowrap text-right tabular-nums">
       {q.pul_oldin != null && q.pul_keyin != null
-        ? <div className="text-text-dim">{pulMatni(q.pul_oldin)} → {pulMatni(q.pul_keyin)}</div>
-        : <div className="text-text-dim">{pulMatni(q.pul_keyin ?? q.pul_oldin)}</div>}
-      {farq != null && farq !== 0 && <div className={farq < 0 ? 'text-danger' : 'text-ok'}>{farq > 0 ? '+' : ''}{pulMatni(farq)}</div>}
+        ? <div className="text-text-dim"><Money value={q.pul_oldin} /> → <Money value={q.pul_keyin} /></div>
+        : <div className="text-text-dim"><Money value={q.pul_keyin ?? q.pul_oldin} /></div>}
+      {farq != null && farq !== 0 && <div className={farq < 0 ? 'text-danger' : 'text-ok'}><Money value={farq} signed /></div>}
     </div>
   );
 }
@@ -43,6 +43,7 @@ function Qator({ nom, qiymat }: { nom: string; qiymat: string | null }) {
   return <div><span className="text-text-mute">{nom}: </span><span className="break-all text-text">{qiymat}</span></div>;
 }
 
+/** Ochilgan qator: ichki identifikatorlar va kodlar FAQAT shu yerda (qo'llab-quvvatlash uchun). */
 function Tafsilot({ q }: { q: AuditJurnalQator }) {
   return (
     <div className="flex flex-col gap-2 p-3 text-[12px]">
@@ -52,7 +53,9 @@ function Tafsilot({ q }: { q: AuditJurnalQator }) {
         <Qator nom={t('Sessiya')} qiymat={q.sessiya} />
         <Qator nom={t('IP manzil')} qiymat={q.ip} />
         <Qator nom={t('Obyekt')} qiymat={q.obyekt_id != null ? '#' + q.obyekt_id : null} />
+        <Qator nom={t('Hujjat')} qiymat={q.hujjat} />
         <Qator nom={t('Tafsilot')} qiymat={q.tafsilot} />
+        <Qator nom={t('Amal kodi')} qiymat={q.amal} />
       </div>
       {(q.oldin || q.keyin) ? (
         <div className="grid gap-2 md:grid-cols-2">
@@ -64,6 +67,11 @@ function Tafsilot({ q }: { q: AuditJurnalQator }) {
   );
 }
 
+const xatoSababi = (e: unknown) => {
+  const x = e instanceof Error ? e.message : String(e ?? '');
+  if (x === 'MANAGEMENT_ROLE_REQUIRED') return t('Audit faqat rahbar yoki administratorga ochiq.');
+  return t('Server javobi: {x}', { x });
+};
 export function AuditJurnal({ kompaniyaId }: { kompaniyaId: number }) {
   const [params] = useSearchParams();
   // Chuqur havola: ?obyekt=<id>&hujjat=<matn> (obyekt/hujjat sahifalaridan to'g'ridan ochish uchun).
@@ -79,8 +87,20 @@ export function AuditJurnal({ kompaniyaId }: { kompaniyaId: number }) {
   const birinchi = q.data?.pages[0];
   const sozla = (k: keyof AuditJurnalFiltr, v: string) => setF((x) => ({ ...x, [k]: v }));
 
+  const ustunlar: Column<AuditJurnalQator>[] = [
+    { key: 'ochish', header: '', width: 32, hideOnPhone: true, render: (e) => <span className="text-text-mute">{ochiq === e.id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</span> },
+    { key: 'vaqt', header: t('Vaqt'), type: 'datetime', value: (e) => e.vaqt },
+    { key: 'kim', header: t('Kim'), primary: true, truncate: 160, value: (e) => e.kim_nom },
+    { key: 'amal', header: t('Amal'), minWidth: 190, value: (e) => amalNomi(e.amal) },
+    { key: 'bolim', header: t('Bo‘lim'), value: (e) => modulNomi(e.modul) },
+    { key: 'hujjat', header: t('Hujjat'), truncate: 180, value: (e) => hujjatMatni(e.hujjat) },
+    { key: 'summa', header: t('Summa (qayd etilgan)'), type: 'money', render: (e) => <PulUstuni q={e} /> },
+    { key: 'sabab', header: t('Nima uchun'), truncate: 180, value: (e) => e.sabab },
+    { key: 'kanal', header: t('Kanal'), render: (e) => { const k = KANAL[e.kanal] ?? KANAL.nomalum; return <span className="relative inline-flex items-center gap-1 whitespace-nowrap text-text-dim" title={t(k.nom)}><k.Ikonka size={12} /><span className="sm:sr-only">{t(k.nom)}</span></span>; } },
+  ];
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="tz-royxat flex flex-col gap-2" data-tz-eni="audit">
       <div className="flex flex-wrap items-end gap-2 text-[12px] text-text-dim">
         <label className="flex flex-col gap-0.5">{t('Kim')}
           <input className="input px-2 py-1 text-[12px]" list="audit-kishilar" value={matn.kim} placeholder={t('Ism yoki ID')} onChange={(e) => setMatn((x) => ({ ...x, kim: e.target.value }))} />
@@ -89,7 +109,7 @@ export function AuditJurnal({ kompaniyaId }: { kompaniyaId: number }) {
         <label className="flex flex-col gap-0.5">{t('Bo‘lim')}
           <select className="input px-2 py-1 text-[12px]" value={f.modul} onChange={(e) => sozla('modul', e.target.value)}>
             <option value="">{t('Hammasi')}</option>
-            {(birinchi?.modullar ?? []).map((m) => <option key={m} value={m}>{m}</option>)}
+            {(birinchi?.modullar ?? []).map((m) => <option key={m} value={m}>{modulNomi(m)}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-0.5">{t('Hujjat')}
@@ -108,38 +128,18 @@ export function AuditJurnal({ kompaniyaId }: { kompaniyaId: number }) {
         {q.isFetching && !q.isFetchingNextPage && <Loader2 size={14} className="animate-spin" aria-label={t('yuklanmoqda…')} />}
       </div>
 
-      {q.isError && <p role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true" />{t('Audit ma’lumotini o‘qib bo‘lmadi.')}</p>}
-      {q.isLoading && <div className="flex items-center gap-2 p-4 text-[13px] text-text-dim"><Loader2 className="animate-spin" size={14} /> {t('yuklanmoqda…')}</div>}
-      {!q.isError && !q.isLoading && qatorlar.length === 0 && <div className="fz-card p-6 text-center text-[13px] text-text-mute">{t('Audit yozuvi yo‘q')}</div>}
-      {!q.isError && !q.isLoading && qatorlar.length > 0 && (
-          <div className="fz-table-wrap max-h-[640px]">
-            <table className="fz-table">
-              <thead><tr>
-                <th aria-label={t('Ochish')} />
-                <th>{t('Vaqt')}</th><th>{t('Kim')}</th><th>{t('Kanal')}</th><th>{t('Amal')}</th><th>{t('Hujjat')}</th>
-                <th className="text-right">{t('Summa (qayd etilgan)')}</th><th>{t('Nima uchun')}</th>
-              </tr></thead>
-              <tbody>{qatorlar.map((e) => {
-                const k = KANAL[e.kanal] ?? KANAL.nomalum; const ochiqmi = ochiq === e.id;
-                return (
-                  <Fragment key={e.id}>
-                    <tr className="cursor-pointer hover:bg-bg-soft" onClick={() => setOchiq(ochiqmi ? null : e.id)} aria-expanded={ochiqmi}>
-                      <td className="w-6 text-text-mute">{ochiqmi ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</td>
-                      <td className="whitespace-nowrap text-text-mute">{vaqtMatni(e.vaqt)}</td>
-                      <td className="font-medium text-text">{e.kim_nom}</td>
-                      <td><span className="inline-flex items-center gap-1 text-text-dim"><k.Ikonka size={12} />{t(k.nom)}</span></td>
-                      <td className="text-text-dim"><span className="text-text">{e.amal ?? '—'}</span>{e.modul ? <span className="text-text-mute"> · {e.modul}</span> : null}</td>
-                      <td className="text-text-dim">{e.hujjat ?? '—'}</td>
-                      <td><PulUstuni q={e} /></td>
-                      <td className="max-w-[320px] text-text-dim">{e.sabab ?? <span className="text-text-mute">—</span>}</td>
-                    </tr>
-                    {ochiqmi && <tr><td colSpan={8} className="bg-bg-soft p-0"><Tafsilot q={e} /></td></tr>}
-                  </Fragment>
-                );
-              })}</tbody>
-            </table>
-          </div>
-        
+      {q.isError && <ErrorState title={t('Audit ma’lumotini o‘qib bo‘lmadi.')} reason={xatoSababi(q.error)} onRetry={() => void q.refetch()} />}
+      {q.isLoading && <LoadingState rows={8} columns={5} />}
+      {!q.isLoading && !(q.isError && qatorlar.length === 0) && (
+        <DataTable<AuditJurnalQator>
+          label={t('Audit')}
+          columns={ustunlar}
+          rows={qatorlar}
+          rowKey={(e) => e.id}
+          onRowClick={(e) => setOchiq(ochiq === e.id ? null : e.id)}
+          expanded={(e) => (ochiq === e.id ? <Tafsilot q={e} /> : null)}
+          empty={{ title: t('Audit yozuvi yo‘q') }}
+        />
       )}
 
       <div className="flex items-center justify-between text-[12px] text-text-dim">

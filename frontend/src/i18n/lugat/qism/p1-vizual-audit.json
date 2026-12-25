@@ -1,0 +1,382 @@
+{
+ "Ish kalendari saqlandi": {
+  "ru": "Рабочий календарь сохранён",
+  "en": "Work calendar saved"
+ },
+ "Ish haqi sxemasi saqlandi": {
+  "ru": "Схема оплаты сохранена",
+  "en": "Pay scheme saved"
+ },
+ "Ish haqi tuzatmasi saqlandi": {
+  "ru": "Корректировка зарплаты сохранена",
+  "en": "Payroll adjustment saved"
+ },
+ "Ish haqi tuzatmasiga qaror": {
+  "ru": "Решение по корректировке",
+  "en": "Adjustment decision"
+ },
+ "Ish haqi tuzatmasi bekor qilindi": {
+  "ru": "Корректировка отменена",
+  "en": "Adjustment cancelled"
+ },
+ "Brigada saqlandi": {
+  "ru": "Бригада сохранена",
+  "en": "Crew saved"
+ },
+ "Brigada a’zosi o‘zgartirildi": {
+  "ru": "Изменён состав бригады",
+  "en": "Crew member changed"
+ },
+ "Davomat yozildi": {
+  "ru": "Явка записана",
+  "en": "Attendance recorded"
+ },
+ "Kunlik hisobot yozildi": {
+  "ru": "Записан дневной отчёт",
+  "en": "Daily report recorded"
+ },
+ "Material so‘raldi": {
+  "ru": "Запрошен материал",
+  "en": "Material requested"
+ },
+ "Naryad imzolandi": {
+  "ru": "Наряд подписан",
+  "en": "Work order signed"
+ },
+ "Bekor turish yozildi": {
+  "ru": "Записан простой",
+  "en": "Downtime recorded"
+ },
+ "Bekor turish yozuvi bekor qilindi": {
+  "ru": "Запись о простое отменена",
+  "en": "Downtime entry cancelled"
+ },
+ "Qo‘lda provodka yozildi": {
+  "ru": "Ручная проводка записана",
+  "en": "Manual entry posted"
+ },
+ "Provodka storno qilindi": {
+  "ru": "Проводка сторнирована",
+  "en": "Entry reversed"
+ },
+ "Avtomatik provodkalar yozildi": {
+  "ru": "Записаны автопроводки",
+  "en": "Automatic entries posted"
+ },
+ "Kassa orderi yozildi": {
+  "ru": "Кассовый ордер записан",
+  "en": "Cash order recorded"
+ },
+ "Kassa orderi bekor qilindi": {
+  "ru": "Кассовый ордер отменён",
+  "en": "Cash order cancelled"
+ },
+ "Bank ko‘chirmasi yuklandi": {
+  "ru": "Загружена выписка банка",
+  "en": "Bank statement imported"
+ },
+ "Bank ko‘chirmasi qabul qilindi": {
+  "ru": "Выписка банка принята",
+  "en": "Bank statement accepted"
+ },
+ "Buxgalteriya boshlandi": {
+  "ru": "Бухгалтерия запущена",
+  "en": "Accounting set up"
+ },
+ "Hisob davri o‘zgartirildi": {
+  "ru": "Изменён учётный период",
+  "en": "Accounting period changed"
+ },
+ "Hisob raqami saqlandi": {
+  "ru": "Счёт сохранён",
+  "en": "Account saved"
+ },
+ "Ish haqi hujjati yozildi": {
+  "ru": "Записан документ зарплаты",
+  "en": "Payroll document posted"
+ },
+ "Ish haqi hujjati bekor qilindi": {
+  "ru": "Документ зарплаты отменён",
+  "en": "Payroll document cancelled"
+ },
+ "QQS (ESF) yozildi": {
+  "ru": "Записан НДС (ЭСФ)",
+  "en": "VAT invoice recorded"
+ },
+ "Akt holati o‘zgardi": {
+  "ru": "Изменён статус акта",
+  "en": "Act status changed"
+ },
+ "Aktga tuzatish yaratildi": {
+  "ru": "Создана корректировка акта",
+  "en": "Act correction created"
+ },
+ "Akt ustamalari saqlandi": {
+  "ru": "Начисления акта сохранены",
+  "en": "Act markups saved"
+ },
+ "F-2 qoralamasi yangilandi": {
+  "ru": "Черновик Ф-2 обновлён",
+  "en": "F-2 draft updated"
+ },
+ "F-2 import qoralamasi saqlandi": {
+  "ru": "Черновик импорта Ф-2 сохранён",
+  "en": "F-2 import draft saved"
+ },
+ "F-2 reestri yozildi": {
+  "ru": "Записан реестр Ф-2",
+  "en": "F-2 register recorded"
+ },
+ "F-3 yaratildi": {
+  "ru": "Создана Ф-3",
+  "en": "F-3 created"
+ },
+ "F-2 F-3 ga bog‘landi": {
+  "ru": "Ф-2 привязана к Ф-3",
+  "en": "F-2 linked to F-3"
+ },
+ "F-3 qayta hisoblandi": {
+  "ru": "Ф-3 пересчитана",
+  "en": "F-3 recalculated"
+ },
+ "AOSR tahrirlandi": {
+  "ru": "АОСР изменён",
+  "en": "AOSR edited"
+ },
+ "AOSR qoralamasi tuzildi": {
+  "ru": "Составлен черновик АОСР",
+  "en": "AOSR draft generated"
+ },
+ "A’zo qo‘shildi": {
+  "ru": "Участник добавлен",
+  "en": "Member added"
+ },
+ "A’zolik bekor qilindi": {
+  "ru": "Членство отменено",
+  "en": "Membership removed"
+ },
+ "Lavozim o‘zgartirildi": {
+  "ru": "Должность изменена",
+  "en": "Role changed"
+ },
+ "Ruxsat olib tashlandi": {
+  "ru": "Право отозвано",
+  "en": "Permission removed"
+ },
+ "Parol belgilandi": {
+  "ru": "Пароль установлен",
+  "en": "Password set"
+ },
+ "Kompaniya rekvizitlari yangilandi": {
+  "ru": "Реквизиты компании обновлены",
+  "en": "Company details updated"
+ },
+ "Kompaniya ochildi": {
+  "ru": "Компания создана",
+  "en": "Company created"
+ },
+ "Taklif yaratildi": {
+  "ru": "Приглашение создано",
+  "en": "Invitation created"
+ },
+ "Taklif qabul qilindi": {
+  "ru": "Приглашение принято",
+  "en": "Invitation accepted"
+ },
+ "Taklif havolasi yaratildi": {
+  "ru": "Создана ссылка-приглашение",
+  "en": "Invite link created"
+ },
+ "Obyekt imzochisi saqlandi": {
+  "ru": "Подписант объекта сохранён",
+  "en": "Object signatory saved"
+ },
+ "Loyiha tahrirlandi": {
+  "ru": "Проект изменён",
+  "en": "Project edited"
+ },
+ "Shartnoma saqlandi": {
+  "ru": "Договор сохранён",
+  "en": "Contract saved"
+ },
+ "Shartnoma bekor qilindi": {
+  "ru": "Договор отменён",
+  "en": "Contract cancelled"
+ },
+ "To‘lov so‘raldi": {
+  "ru": "Запрошен платёж",
+  "en": "Payment requested"
+ },
+ "To‘lov rad etildi": {
+  "ru": "Платёж отклонён",
+  "en": "Payment rejected"
+ },
+ "Smeta paketi yuklandi": {
+  "ru": "Загружен пакет смет",
+  "en": "Estimate package imported"
+ },
+ "Smeta yuklash bekor qilindi": {
+  "ru": "Загрузка сметы отменена",
+  "en": "Estimate import cancelled"
+ },
+ "Smeta saqlandi": {
+  "ru": "Смета сохранена",
+  "en": "Estimate saved"
+ },
+ "Smeta narxlandi": {
+  "ru": "Смета расценена",
+  "en": "Estimate priced"
+ },
+ "Smeta versiyasi faollashtirildi": {
+  "ru": "Активирована версия сметы",
+  "en": "Estimate version activated"
+ },
+ "Smeta o‘zgarishi yaratildi": {
+  "ru": "Создано изменение сметы",
+  "en": "Estimate change created"
+ },
+ "Smeta o‘zgarishi tasdiqlandi": {
+  "ru": "Изменение сметы утверждено",
+  "en": "Estimate change approved"
+ },
+ "Resurs almashtirildi": {
+  "ru": "Ресурс заменён",
+  "en": "Resource substituted"
+ },
+ "Sklad ko‘chirishi yozildi": {
+  "ru": "Записано перемещение склада",
+  "en": "Stock transfer recorded"
+ },
+ "Ombor tuzatildi": {
+  "ru": "Склад скорректирован",
+  "en": "Stock corrected"
+ },
+ "M-29 bajarildi": {
+  "ru": "М-29 выполнен",
+  "en": "M-29 completed"
+ },
+ "M-29 bekor qilindi": {
+  "ru": "М-29 отменён",
+  "en": "M-29 cancelled"
+ },
+ "M-29 tasdiqqa yuborildi": {
+  "ru": "М-29 отправлен на согласование",
+  "en": "M-29 sent for approval"
+ },
+ "M-29 PTO tasdiqladi": {
+  "ru": "М-29 согласован ПТО",
+  "en": "M-29 approved by PTO"
+ },
+ "M-29 moddiy javobgar tasdiqladi": {
+  "ru": "М-29 согласован МОЛ",
+  "en": "M-29 approved by custodian"
+ },
+ "M-29 buxgalter tasdiqladi": {
+  "ru": "М-29 согласован бухгалтером",
+  "en": "M-29 approved by accountant"
+ },
+ "Ish jurnaliga yozildi": {
+  "ru": "Запись в журнале работ",
+  "en": "Work log entry added"
+ },
+ "Ish jurnali yozuvi bekor qilindi": {
+  "ru": "Запись журнала отменена",
+  "en": "Work log entry cancelled"
+ },
+ "Tasdiq zanjiri yaratildi": {
+  "ru": "Создана цепочка согласования",
+  "en": "Approval chain created"
+ },
+ "Tasdiq zanjiri tasdiqlandi": {
+  "ru": "Цепочка согласования утверждена",
+  "en": "Approval chain approved"
+ },
+ "Imzo qo‘yildi": {
+  "ru": "Поставлена подпись",
+  "en": "Signed"
+ },
+ "Foto dalil biriktirildi": {
+  "ru": "Прикреплено фото",
+  "en": "Photo evidence attached"
+ },
+ "Foto dalil o‘chirildi": {
+  "ru": "Фото удалено",
+  "en": "Photo evidence removed"
+ },
+ "Qo‘shildi": {
+  "ru": "Добавлено",
+  "en": "Added"
+ },
+ "O‘zgartirildi": {
+  "ru": "Изменено",
+  "en": "Changed"
+ },
+ "Yangilandi": {
+  "ru": "Обновлено",
+  "en": "Updated"
+ },
+ "Qaror qilindi": {
+  "ru": "Принято решение",
+  "en": "Decided"
+ },
+ "AI agentlar": {
+  "ru": "AI-агенты",
+  "en": "AI agents"
+ },
+ "Akt rekvizitlari": {
+  "ru": "Реквизиты акта",
+  "en": "Act details"
+ },
+ "A’zolik": {
+  "ru": "Членство",
+  "en": "Membership"
+ },
+ "Formula tasdig‘i": {
+  "ru": "Согласование формулы",
+  "en": "Formula approval"
+ },
+ "Narx indeksi": {
+  "ru": "Индекс цен",
+  "en": "Price index"
+ },
+ "Narx kuzatuvi": {
+  "ru": "Мониторинг цен",
+  "en": "Price watch"
+ },
+ "Narx signali sozlamasi": {
+  "ru": "Настройка сигнала цен",
+  "en": "Price alert settings"
+ },
+ "Obyekt ruxsatlari": {
+  "ru": "Права на объекты",
+  "en": "Object permissions"
+ },
+ "Ro‘yxatdan o‘tish": {
+  "ru": "Регистрация",
+  "en": "Onboarding"
+ },
+ "Narx asosi": {
+  "ru": "Основание цены",
+  "en": "Price basis"
+ },
+ "Resurs toifalari": {
+  "ru": "Категории ресурсов",
+  "en": "Resource categories"
+ },
+ "Ta’minot": {
+  "ru": "Снабжение",
+  "en": "Procurement"
+ },
+ "Yechish nuqtasi": {
+  "ru": "Точка списания",
+  "en": "Write-off point"
+ },
+ "O‘zgarish": {
+  "ru": "Изменение",
+  "en": "Change"
+ },
+ "Akt №{n}": {
+  "ru": "Акт №{n}",
+  "en": "Act No. {n}"
+ }
+}
