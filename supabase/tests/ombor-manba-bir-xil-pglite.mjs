@@ -75,12 +75,12 @@ await c11Kirim('C11 material', 7, 1);
 const c11Oldin = await royxat();
 assert.equal(c11Oldin.jami, 1);
 
-const up = await sql('20270225100000_t2_ombor_manba_bir_xil_v1.sql');
+const up = await sql('20270225110000_t2_ombor_manba_bir_xil_v1.sql');
 const rows = async () => jq(`SELECT coalesce(jsonb_agg(to_jsonb(h) ORDER BY id), '[]') r FROM public.t2_sklad_harakat h`);
 const oldin = await rows();
 await db.exec(up);
 assert.deepEqual(await rows(), oldin, 'migratsiya satrlarni o\'zgartirmaydi');
-await db.exec(await sql('20270225100000_t2_ombor_manba_bir_xil_v1.acceptance.sql'));
+await db.exec(await sql('20270225110000_t2_ombor_manba_bir_xil_v1.acceptance.sql'));
 
 // c11 kirim qatori o'zgarmagan (faqat yangi `manba` kaliti)
 const c11Keyin = (await royxat()).qatorlar.find((x) => x.nomi === 'C11 material');
@@ -157,7 +157,7 @@ const yangiMs = await olch();
 const yangiQ = Number(await jq(`SELECT public.t2_ombor_guruh_qoldiq_v1(1,9,'Sintetik material 7','dona') r`));
 
 // 8) rollback eski xulqni qaytaradi, qayta qo'llash ishlaydi
-await db.exec(await sql('20270225100000_t2_ombor_manba_bir_xil_v1.rollback.sql'));
+await db.exec(await sql('20270225110000_t2_ombor_manba_bir_xil_v1.rollback.sql'));
 const eskiMs = await olch();
 assert.equal(Number(await jq(`SELECT public.t2_ombor_guruh_qoldiq_v1(1,9,'Sintetik material 7','dona') r`)), yangiQ, 'optimallashtirish natijani o\'zgartirmaydi');
 assert.equal((await berdim('Maxfiy', 1)).code, 'QOLDIQ_YETMAYDI');
