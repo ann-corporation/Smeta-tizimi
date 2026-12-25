@@ -33,15 +33,15 @@ export default function AktQatorlari({ kompaniyaId, taqdimId }: { kompaniyaId: n
   if (!d || !q) return <div className="skel h-24 rounded-xl" role="status" aria-label={t('Yuklanmoqda…')} />;
   const qatorlar = hammasi ? d.qatorlar : d.qatorlar.slice(0, KORINADIGAN);
   return (
-    <div className="space-y-2" data-testid="akt-qatorlari">
+    <div className="sticky left-0 max-w-[calc(100vw-4.5rem)] space-y-2" data-testid="akt-qatorlari">
       {d.butunlik_ok === false && <p role="alert" className="fz-note fz-note--danger">{t('DIQQAT: yuborilgandan keyin hujjat qatorlari o‘zgargan (butunlik xeshi mos kelmaydi). Qaror chiqarishdan oldin yuboruvchidan aniqlang.')}</p>}
       {d.qatorlar.length === 0 ? <p className="text-[13px] text-text-mute">{t('Aktda qator yo‘q')}</p> : (
         <div className="fz-table-wrap max-h-96">
-          <table className="fz-table min-w-[560px]">
-            <thead><tr><th>№</th><th>{t('Kod')}</th><th>{t('Nomi')}</th><th>{t('Birlik')}</th><th className="fz-c-num">{t('Shu aktdagi hajm')}</th>{aktId != null && <th>{t('Izoh')}</th>}</tr></thead>
+          <table className="fz-table sm:min-w-[560px]">
+            <thead><tr><th className="max-sm:hidden">№</th><th className="max-sm:hidden">{t('Kod')}</th><th>{t('Nomi')}</th><th>{t('Birlik')}</th><th className="fz-c-num">{t('Shu aktdagi hajm')}</th>{aktId != null && <th>{t('Izoh')}</th>}</tr></thead>
             <tbody>{qatorlar.map((x) => (
               <Fragment key={x.qator_id}>
-                <tr><td className="tabular-nums text-text-mute">{x.tartib}</td><td className="fz-c-shifr">{x.kod}</td><td>{x.nom}</td><td className="fz-c-unit">{x.birlik}</td>
+                <tr><td className="tabular-nums text-text-mute max-sm:hidden">{x.tartib}</td><td className="fz-c-shifr max-sm:hidden">{x.kod}</td><td>{x.nom}</td><td className="fz-c-unit">{x.birlik}</td>
                   <td className="fz-c-num">{pul(x.hajm)}</td>
                   {aktId != null && <td>{x.akt_qator_id != null && <QatorIzohTugma soni={izoh.ochiqSoni(x.akt_qator_id)} jami={(izoh.qator.get(x.akt_qator_id) ?? []).length} ochiq={ochiq === x.akt_qator_id} onClick={() => setOchiq(ochiq === x.akt_qator_id ? null : x.akt_qator_id!)} />}</td>}</tr>
                 {aktId != null && x.akt_qator_id != null && ochiq === x.akt_qator_id && (

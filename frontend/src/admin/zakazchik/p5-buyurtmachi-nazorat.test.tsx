@@ -118,12 +118,12 @@ describe('Buyurtmachi', () => {
     expect(q.textContent).toContain('12,5');
     expect(q.textContent).not.toMatch(/777|9\s?712/);
     expect(screen.queryByText(/bosh_pudratchi/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Qaror chiqarish' }).getAttribute('href')).toBe('/admin/taqdimlar?obyekt=3&obyekt_nom=Maktab');
+    expect(screen.getByRole('link', { name: 'Qaror chiqarish' }).getAttribute('href')).toBe('/admin/taqdimlar?taqdim_obyekt=3&obyekt_nom=Maktab');
   });
 
   it('obyektdan ochilgan navbat faqat shu obyektni ko‘rsatadi; raqam bo‘yicha qidiruv «topilmadi» deydi', async () => {
     m.taqdimlarOl.mockResolvedValue({ ok: true, natija: [taqdim(), taqdim({ id: 9, nom: 'AOSR boshqa', resurs: 'aosr', obyekt_id: 4, obyekt_nom: 'Boshqa' })] });
-    render(<MemoryRouter initialEntries={['/admin/taqdimlar?obyekt=3&obyekt_nom=Maktab']}><TaqdimlarInbox /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/admin/taqdimlar?taqdim_obyekt=3&obyekt_nom=Maktab']}><TaqdimlarInbox /></MemoryRouter>);
     await screen.findByText('Ф-2 № 1');
     expect(screen.queryByText('AOSR boshqa')).toBeNull();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'BP-2026/015' } });

@@ -188,8 +188,8 @@ export default function TaqdimlarInbox() {
     setXato(''); setRoyxat(r.natija);
   }, [kompaniyaId, yonalish, holat]);
   useEffect(() => { void yukla(); }, [yukla]);
-  // Obyektdan ochilgan navbat (`?obyekt=`) faqat shu obyekt hujjatlarini ko'rsatadi.
-  const obyektParam = Number(qidirParam.get('obyekt'));
+  // Obyektdan ochilgan navbat (`?taqdim_obyekt=`; `?obyekt=`/`?obyekt_id=` ni PTO ish maydoni o'z obyekti deb oladi va begonasini manzildan o'chiradi) faqat shu obyekt hujjatlarini ko'rsatadi.
+  const obyektParam = Number(qidirParam.get('taqdim_obyekt'));
   const obyektNomi = qidirParam.get('obyekt_nom') ?? '';
   const obyektBor = Number.isSafeInteger(obyektParam) && obyektParam > 0;
   const obyektniki = useMemo(() => (obyektBor ? royxat.filter((x) => (x.obyekt_id != null ? x.obyekt_id === obyektParam : !!obyektNomi && x.obyekt_nom === obyektNomi)) : royxat), [royxat, obyektBor, obyektParam, obyektNomi]);
@@ -197,7 +197,7 @@ export default function TaqdimlarInbox() {
     const q = qidiruv.trim().toLowerCase();
     return obyektniki.filter((x) => (!tur || x.resurs === tur) && (!q || `${x.nom} ${x.obyekt_nom ?? ''} ${x.qarshi_nom ?? ''}`.toLowerCase().includes(q)));
   }, [obyektniki, tur, qidiruv]);
-  const obyektOchir = () => { const p = new URLSearchParams(qidirParam); p.delete('obyekt'); p.delete('obyekt_nom'); setQidirParam(p, { replace: true }); };
+  const obyektOchir = () => { const p = new URLSearchParams(qidirParam); p.delete('taqdim_obyekt'); p.delete('obyekt_nom'); setQidirParam(p, { replace: true }); };
   const ochiqSoni = useMemo(() => korinadi.filter((x) => OCHIQ.includes(x.holat)).length, [korinadi]);
   const turOchiq = (k: string) => obyektniki.filter((x) => OCHIQ.includes(x.holat) && (!k || x.resurs === k)).length;
 

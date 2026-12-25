@@ -114,7 +114,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
             </section>
           )}
 
-          <Bolim sarlavha="Yuborilgan hujjatlar" amal={<Link to={`/admin/taqdimlar?obyekt=${obyekt.obyekt_id}&obyekt_nom=${encodeURIComponent(obyekt.obyekt_nom)}`} className="text-xs text-accent underline">{t('Qaror chiqarish')}</Link>}>
+          <Bolim sarlavha="Yuborilgan hujjatlar" amal={<Link to={`/admin/taqdimlar?taqdim_obyekt=${obyekt.obyekt_id}&obyekt_nom=${encodeURIComponent(obyekt.obyekt_nom)}`} className="text-xs text-accent underline">{t('Qaror chiqarish')}</Link>}>
             {obyektHujjatlari.length === 0 ? (hujjatXato ? null : <p className="text-[13px] text-text-mute">{t('Hujjat yo‘q')}</p>) : (
               <ul className="divide-y divide-border">{obyektHujjatlari.map((x) => (
                 <li key={x.id} className="flex flex-wrap items-center gap-2 py-1.5 text-[13px]">
