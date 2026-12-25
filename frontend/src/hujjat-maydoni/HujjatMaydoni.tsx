@@ -231,7 +231,7 @@ export default function HujjatMaydoni() {
     await yangila();
   };
   const nomla = async (eski: string, yubor: (nom: string) => YozJavob) => {
-    const nom = (await matnSora({ matn: t('Yangi nom'), boshlangich: eski, majburiy: true }))?.trim();
+    const nom = (await matnSora({ matn: t('Yangi nom'), boshlangich: eski, majburiy: true, kopQator: false }))?.trim();
     if (!nom || nom === eski) return;
     const r = await yubor(nom);
     if (!r.ok) toast(xatoMatni(r), 'danger'); else await yangila();
