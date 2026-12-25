@@ -29,7 +29,7 @@ const surish = (id: string) => () => document.getElementById(id)?.scrollIntoView
 export function TashuvchiBosh({ park, reyslar, ochiq }: Kirish) {
   const h = tashuvchiHolati({ park, reyslar, ochiq });
   const pul = daromad(reyslar.filter((b) => b.holat === 'yetkazildi' || b.holat === 'yopildi'), new Date().toISOString());
-  const summa = (q: DaromadQism) => (q.soni > 0 && q.soni === q.narxsiz ? '—' : <FmtN val={q.summa} />);
+  const summa = (q: DaromadQism) => (q.soni > 0 && q.soni === q.narxsiz ? '—' : <FmtN val={q.summa} kasr={Number.isInteger(q.summa) ? 0 : 2} />);
   const karta = (nom: string, qiymat: React.ReactNode, izoh: string) => (
     <div className="min-w-0 rounded-2xl bg-surface-2 p-3"><span className="dz-izoh block">{nom}</span><b className="dz-narx dz-narx--kichik block break-words">{qiymat}</b><span className="dz-izoh block">{izoh}</span></div>
   );

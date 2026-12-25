@@ -381,7 +381,7 @@ function LiniyaTugma({ onlayn, band, onBos }: { onlayn: boolean; band: boolean; 
 function DaromadKarta({ reyslar }: { reyslar: MenikiBron[] }) {
   const d = daromad(reyslar, new Date().toISOString());
   const katak = (nom: string, q: DaromadQism) => (
-    <div className="min-w-0 rounded-2xl bg-surface-2 p-4"><span className="dz-izoh block">{nom}</span><b className="dz-narx dz-narx--kichik block break-words">{q.soni > 0 && q.soni === q.narxsiz ? '—' : <FmtN val={q.summa} />}</b><span className="dz-izoh">{t('{n} ta reys', { n: q.soni })}</span></div>
+    <div className="min-w-0 rounded-2xl bg-surface-2 p-4"><span className="dz-izoh block">{nom}</span><b className="dz-narx dz-narx--kichik block break-words">{q.soni > 0 && q.soni === q.narxsiz ? '—' : <FmtN val={q.summa} kasr={Number.isInteger(q.summa) ? 0 : 2} />}</b><span className="dz-izoh">{t('{n} ta reys', { n: q.soni })}</span></div>
   );
   return <div className="grid grid-cols-2 gap-3">{katak(t('Bugun'), d.bugun)}{katak(t('Shu hafta'), d.hafta)}</div>;
 }
