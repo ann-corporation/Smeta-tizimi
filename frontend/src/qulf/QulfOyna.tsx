@@ -39,7 +39,7 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
       const hl = await qulfSoz<QulfHolatJavob>('holat', { yangi: true });
       const s = r.code === 'BLOKLANGAN' ? Number(r.qolgan_soniya) || Number(hl.qolgan_soniya) || 900 : Number(hl.qolgan_soniya) || 0;
       setBlokSoniya(s); setQolgan(typeof hl.qolgan_urinish === 'number' ? hl.qolgan_urinish : null);
-      setXabar(r.code === 'BLOKLANGAN' || s > 0 ? null : t('PIN noto‘g‘ri'));
+      setXabar(r.code === 'BLOKLANGAN' ? null : t('PIN noto‘g‘ri'));
       return;
     }
     if (r.status === 401) { setXabar(t('Sessiya tugagan. Tizimga qayta kiring.')); return; }
@@ -57,8 +57,6 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
   /* Oyna ochilganda biometrikni darrov taklif qilamiz (foydalanuvchi PIN terishga majbur emas). */
   useEffect(() => { if (bioRuxsat) void bio(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   useEffect(() => { ref.current?.focus(); }, []);
-  /* Tekshiruvda tugmalar o'chadi va fokus yo'qoladi: qaytariladi, aks holda xato PINdan keyin klaviatura ishlamay qolardi. */
-  useEffect(() => { if (!h.band && !ref.current?.contains(document.activeElement)) ref.current?.focus(); }, [h.band]);
 
   const blokDaq = Math.ceil(blokSoniya / 60);
   const bloklangan = blokSoniya > 0 && !xabar;
@@ -72,20 +70,11 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
   useEffect(() => { if (uzunlik && h.raqamlar.length === uzunlik && !h.band && blokSoniya <= 0) void yubor(h); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [h.raqamlar]);
 
   const klavish = (e: React.KeyboardEvent) => {
-    /* Enter «Chiqish»/biometrik tugmasi ustida — o'sha tugmani bossin (PIN yuborilmasin). */
-    if (e.key === 'Enter' && (e.target as HTMLElement).closest('[data-qulf-amal]')) return;
     if (blokSoniya > 0 && e.key !== 'Escape') return;
     if (/^\d$/.test(e.key)) { e.preventDefault(); setH((x) => pinRaqam(x, e.key)); }
     else if (e.key === 'Backspace') { e.preventDefault(); setH((x) => pinOchir(x)); }
     else if (e.key === 'Enter') { e.preventDefault(); void yubor(h); }
     else if (e.key === 'Escape' && rejim === 'tasdiq') onBekor?.();
-  };
-
-  const qoyish = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    if (blokSoniya > 0) return;
-    const raqamlar = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, PIN_MAX);
-    if (raqamlar) setH((x) => [...raqamlar].reduce(pinRaqam, { ...x, raqamlar: '' }));
   };
 
   const sarlavha = rejim === 'qulf' ? t('Ilova qulflangan') : t('Amalni tasdiqlang');
@@ -94,10 +83,10 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
   const Ikon = rejim === 'qulf' ? Lock : ShieldCheck;
 
   const oyna = (
-    <div role="dialog" aria-modal="true" aria-label={sarlavha} data-qulf={rejim} onKeyDown={klavish} onPaste={qoyish} ref={ref} tabIndex={-1}
-      style={{ position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', overflowY: 'auto', padding: 16,
+    <div role="dialog" aria-modal="true" aria-label={sarlavha} data-qulf={rejim} onKeyDown={klavish} ref={ref} tabIndex={-1}
+      style={{ position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
         background: rejim === 'qulf' ? 'var(--bg, #0B0E14)' : 'rgba(8,10,16,.72)', backdropFilter: 'blur(14px)', outline: 'none' }}>
-      <div className="fz-card" style={{ width: 'min(100%, 340px)', margin: 'auto', flexShrink: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+      <div className="fz-card" style={{ width: 'min(100%, 340px)', padding: 20, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
         <Ikon size={28} aria-hidden="true" />
         <h2 style={{ margin: 0, fontSize: 18 }}>{sarlavha}</h2>
         <p style={{ margin: 0, fontSize: 13, textAlign: 'center', color: 'var(--text-dim)' }}>{izoh}</p>
@@ -110,14 +99,14 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%' }}>
               {RAQAMLAR.map((d) => <button key={d} type="button" style={tugmaStil} disabled={h.band || blokSoniya > 0} onClick={() => setH((x) => pinRaqam(x, d))}>{d}</button>)}
-              <button type="button" style={{ ...tugmaStil, display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-label={t('O‘chirish')} disabled={h.band} onClick={() => setH((x) => pinOchir(x))}><Delete size={18} aria-hidden="true" /></button>
+              <button type="button" style={tugmaStil} aria-label={t('O‘chirish')} disabled={h.band} onClick={() => setH((x) => pinOchir(x))}><Delete size={18} aria-hidden="true" /></button>
               <button type="button" style={tugmaStil} disabled={h.band || blokSoniya > 0} onClick={() => setH((x) => pinRaqam(x, '0'))}>0</button>
               <button type="button" style={{ ...tugmaStil, background: 'var(--accent, #4f8cff)', color: '#fff' }} disabled={!pinTayyor(h) || blokSoniya > 0} onClick={() => void yubor(h)}>{h.band ? t('Tekshirilmoqda…') : t('OK')}</button>
             </div>
           </>
         )}
         {bioRuxsat && (
-          <button type="button" data-qulf-amal="" onClick={() => void bio()} className="fz-btn" style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%', height: 44, cursor: 'pointer' }}>
+          <button type="button" onClick={() => void bio()} className="fz-btn" style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%', height: 44, cursor: 'pointer' }}>
             <Fingerprint size={18} aria-hidden="true" /> {t('Biometrik bilan ochish')}
           </button>
         )}
@@ -125,9 +114,9 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
         {!bloklangan && qolgan != null && qolgan < 5 && pinBor && <div style={{ fontSize: 12, textAlign: 'center', color: 'var(--text-dim)' }}>{t('Qolgan urinishlar')}: {qolgan}</div>}
         {xabar && <div role="alert" style={{ color: 'var(--danger, #ef4444)', fontSize: 13, textAlign: 'center' }}>{xabar}</div>}
         <div style={{ display: 'flex', gap: 12 }}>
-          {rejim === 'tasdiq' && <button type="button" data-qulf-amal="" onClick={onBekor} style={{ cursor: 'pointer', background: 'none', border: 0, color: 'var(--text-dim)', fontSize: 13 }}>{t('Bekor qilish')}</button>}
-          {rejim === 'qulf' && pinBor && <button type="button" data-qulf-amal="" onClick={onChiqish} style={{ cursor: 'pointer', background: 'none', border: 0, color: 'var(--text-dim)', fontSize: 13, textDecoration: 'underline' }}>{t('PIN esdan chiqdi')}</button>}
-          {rejim === 'qulf' && <button type="button" data-qulf-amal="" onClick={onChiqish} style={{ cursor: 'pointer', background: 'none', border: 0, color: 'var(--text-dim)', fontSize: 13 }}>{t('Chiqish')}</button>}
+          {rejim === 'tasdiq' && <button type="button" onClick={onBekor} style={{ cursor: 'pointer', background: 'none', border: 0, color: 'var(--text-dim)', fontSize: 13 }}>{t('Bekor qilish')}</button>}
+          {rejim === 'qulf' && pinBor && <button type="button" onClick={onChiqish} style={{ cursor: 'pointer', background: 'none', border: 0, color: 'var(--text-dim)', fontSize: 13, textDecoration: 'underline' }}>{t('PIN esdan chiqdi')}</button>}
+          {rejim === 'qulf' && <button type="button" onClick={onChiqish} style={{ cursor: 'pointer', background: 'none', border: 0, color: 'var(--text-dim)', fontSize: 13 }}>{t('Chiqish')}</button>}
         </div>
       </div>
     </div>

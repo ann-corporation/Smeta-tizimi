@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAylanma } from './useAylanma';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
@@ -14,6 +14,8 @@ import { TomonIshingiz, useTomonTuri } from './tomon/TomonIshingiz';
 
 /* Asbobdan qaytganda ro'yxat o'sha joyida tursin (foydalanuvchi + ish joyi bo'yicha, xotirada). */
 const SKROLL = new Map<string, number>();
+/* Tanlangan guruh va «Boshqa asboblar» ochiqligi ham qaytganda saqlanadi — aks holda ro'yxat qisqarib, aylantirish o'rni yo'qoladi. */
+const KORINISH = new Map<string, { guruh: string; boshqaOchiq: boolean }>();
 
 /** «Asboblar» (Variant A): guruh chiplari + qidiruv + ikonkali kartalar (nom + bir qatorlik tavsif). Asbob sahifasi o'ng oynada (/q/a/…). */
 export function AsboblarBolim() {
@@ -23,17 +25,19 @@ export function AsboblarBolim() {
   const { bog, menyu } = useKontekstMenyu();
   const uid = k.foydalanuvchi?.id ?? null;
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
-  const [guruh, setGuruh] = useState('hammasi');
+  const korinishKaliti = `${uid ?? '-'}:${kid ?? '-'}`;
+  const [guruh, setGuruh] = useState(() => KORINISH.get(korinishKaliti)?.guruh ?? 'hammasi');
   const [q, setQ] = useState('');
   const guruhRef = useAylanma<HTMLDivElement>(guruh);
   const tomon = useTomonTuri();
   const profilKodlari = tomon.profil.map((p) => p.kod).join();
-  const [boshqaOchiq, setBoshqaOchiq] = useState(false);
+  const [boshqaOchiq, setBoshqaOchiq] = useState(() => KORINISH.get(korinishKaliti)?.boshqaOchiq ?? false);
+  useEffect(() => { KORINISH.set(korinishKaliti, { guruh, boshqaOchiq }); }, [korinishKaliti, guruh, boshqaOchiq]);
   const katalog = useMemo(() => ishingizBirinchi(asbobKatalogi(nk), tomon.profil), [nk, profilKodlari]); // eslint-disable-line react-hooks/exhaustive-deps
   const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob').slice(0, 4), [uid, kid]);
   const skrollKaliti = `${uid ?? '-'}:${kid ?? '-'}`;
   const skroll = useRef<HTMLDivElement>(null);
-  const tayyor = katalog.length > 0;
+  const tayyor = katalog.length > 0 && tomon.tayyor;
   useLayoutEffect(() => { if (tayyor && skroll.current) skroll.current.scrollTop = SKROLL.get(skrollKaliti) ?? 0; }, [tayyor, skrollKaliti]);
   const korinadi = katalog
     .filter((g) => guruh === 'hammasi' || g.kod === guruh)
@@ -57,6 +61,11 @@ export function AsboblarBolim() {
               className="h-10 w-full rounded-[10px] border border-border bg-surface-2 pl-9 pr-3 text-[15px] outline-none focus:border-accent" />
           </label>
         </div>
+        {!tomon.tayyor && katalog.length > 0 ? (
+          <div role="status" aria-label={t('Yuklanmoqda…')} data-testid="asboblar-skelet" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 9 }, (_, i) => <div key={i} className="h-[68px] animate-pulse rounded-xl bg-surface-2" />)}
+          </div>
+        ) : (<>
         <TomonIshingiz tur={tomon} nk={nk} />
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (
@@ -113,6 +122,7 @@ export function AsboblarBolim() {
             {boshqaOchiq ? t('Boshqa asboblarni yig‘ish') : `${t('Boshqa asboblar')} · ${boshqaSoni}`}
           </button>
         )}
+        </>)}
       </div>
       {menyu}
     </div>
