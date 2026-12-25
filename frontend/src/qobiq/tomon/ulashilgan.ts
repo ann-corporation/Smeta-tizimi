@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { aloqalarOl, zakazchikObyektlarOl, type Aloqa, type ZakazchikObyekt } from '../../api/t2-tomon';
 import { umumiyObyektlarOl, type UmumiyObyekt } from '../../api/t2-ekotizim';
+import { profillar, type TomonProfili } from './asbobProfil';
 
 export type UlashilganObyekt = {
   obyektId: number; nom: string; egaNom: string | null; egaRol: string | null; menRol: string | null;
@@ -20,6 +21,15 @@ export const rolNomi = (r: string): string => ROL[r.trim().toLowerCase()] ?? r;
 export const egaYorligi = (r: string | null): string => (!r ? 'Obyekt egasi' : r.trim().toLowerCase() === 'pudratchi' ? 'Bosh pudratchi' : rolNomi(r));
 export const buyurtmachiRolimi = (r: string | null): boolean => !!r && ['zakazchik', 'buyurtmachi', 'investor'].includes(r.trim().toLowerCase());
 export const nazoratRolimi = (r: string | null): boolean => !!r && ['texnadzor', 'inspeksiya', 'nazoratchi'].includes(r.trim().toLowerCase());
+
+/**
+ * Kompaniya turi belgilanmagan, o'z obyekti yo'q ish joyi: turi ulashilgan obyektlardagi rolidan olinadi (faqat ko'rinish, saqlanmaydi).
+ * Rollarning HAMMASI buyurtmachi / texnik nazorat bo'lsagina; aks holda bo'sh (odatdagi tartib).
+ */
+export function roldanProfil(royxat: readonly UlashilganObyekt[]): TomonProfili[] {
+  const kodlar = royxat.map((x) => (nazoratRolimi(x.menRol) ? 'texnadzor' : buyurtmachiRolimi(x.menRol) ? 'buyurtmachi' : null));
+  return kodlar.length === 0 || kodlar.includes(null) ? [] : profillar(kodlar as string[]);
+}
 
 export function ulashilganlar(grantlar: readonly ZakazchikObyekt[], aloqalar: readonly Aloqa[], umumiy: readonly UmumiyObyekt[], kid: number, ozIdlar: ReadonlySet<number>): UlashilganObyekt[] {
   const men = new Map(aloqalar.map((a) => [a.id, a.men_rol]));
