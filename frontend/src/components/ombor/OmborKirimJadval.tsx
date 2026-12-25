@@ -10,6 +10,8 @@ import { OmborKirimSifatBolim } from './OmborKirimSifatBolim';
 import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 
 const SAHIFA = 50;
+/** Storno RPC faqat hujjat (c11) kirimini qabul qiladi; manba kelmasa (eski server) ro'yxatda faqat shu tur bor. */
+const stornoTuri = (q: { manba?: string | null }) => q.manba == null || q.manba === 'c11_warehouse_receipt_v1';
 const n = (v: number | null | undefined) => (v == null ? '—' : raqamFormatla(Number(v), { maximumFractionDigits: 6 }));
 const STORNO_XATO: Record<string, string> = {
   STORNO_WINDOW_EXPIRED: 'Storno faqat yozilganidan keyin 24 soat ichida mumkin.',
@@ -81,7 +83,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
       <PackageOpen size={28} className="mb-2 text-text-mute" aria-hidden="true" />
       <p className="m-0 text-[14px] font-semibold text-text">{Object.keys(filtr).length ? t('Bu shartlarga mos kirim yo‘q.') : t('Bu omborda hali kirim yo‘q.')}</p>
       <p className="mb-0 mt-1 text-[12px] text-text-mute">{t('«Excel’dan yuklash» tugmasi bilan «Приход» varag‘ini yuklang.')}</p>
-      <p className="mb-0 mt-1 text-[12px] text-text-mute">{t('Bu yerda faqat hujjat va Excel kirimlari. Qo‘lda kiritilganlar — «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.')}</p>
+      <p className="mb-0 mt-1 text-[12px] text-text-mute">{t('Barcha yozuvlar va haqiqiy qoldiq «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.')}</p>
     </div>}
 
     {data && jami > 0 && <>
@@ -95,7 +97,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
             {data.qatorlar.map((q) => <tr key={q.id} {...bog(() => [
               nusxaBandi(t('Nomni nusxalash'), q.nomi),
               ...(q.postavshik ? [nusxaBandi(t('Yetkazuvchini nusxalash'), q.postavshik)] : []),
-              ...(yozishMumkin && stornoMumkin(q) ? [{ nom: t('Storno'), belgi: <RotateCcw size={16} />, xavfli: true, bos: () => stornoOch(q) }] : []),
+              ...(yozishMumkin && stornoTuri(q) && stornoMumkin(q) ? [{ nom: t('Storno'), belgi: <RotateCcw size={16} />, xavfli: true, bos: () => stornoOch(q) }] : []),
             ], { nom: q.nomi })} className={`mb-2 grid grid-cols-2 gap-x-2 rounded-md border border-border bg-surface p-2 md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:bg-transparent md:p-0 ${q.storno ? 'opacity-60' : ''}`}>
               <td className="text-[12px] text-text-dim">{q.sana}</td>
               <td className="col-span-2 font-medium text-text md:col-span-1">{q.nomi}{q.storno && <span className="fz-stamp fz-stamp--danger ml-2">{t('storno')}</span>}</td>
@@ -105,9 +107,14 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
               <td className="text-[12px] text-text-dim">{q.manba_turi || q.turi || '—'}</td>
               <td className="text-[11px] text-text-mute">{t('Fayl #{fayl} · {varaq} · {qator}-qator', { fayl: String(q.manba_fayl_id ?? '—'), varaq: q.manba_varaq ?? '—', qator: String(q.manba_qator ?? '—') })}{q.manba_fayl_id != null && <> <KorishTugma url={'/api/hujjat-ol?id=' + q.manba_fayl_id} kalit={`doc:${q.manba_fayl_id}`} className="fz-btn fz-btn--sm" matnli /></>}</td>
               <td className="col-span-2 md:col-span-1">
-                {yozishMumkin && stornoMumkin(q) && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
+                {yozishMumkin && stornoTuri(q) && stornoMumkin(q) && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
                   onClick={() => stornoOch(q)}>
                   <RotateCcw size={15} aria-hidden="true" />{t('Storno')}</button>}
+                {yozishMumkin && !q.storno && !stornoTuri(q) && <>
+                  <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto" disabled>
+                    <RotateCcw size={15} aria-hidden="true" />{t('Storno')}</button>
+                  <p className="m-0 mt-1 text-[11px] text-text-mute">{t('Bu kirim «Omborchi» bo‘limida tuzatiladi: storno faqat hujjat kirimlari uchun.')}</p>
+                </>}
               </td>
             </tr>)}
           </tbody>
@@ -179,11 +186,11 @@ export function OmborQoldiqJadval({ kompaniyaId, skladId, yangilash }: { kompani
   if (xato) return <div className="fz-note fz-note--danger" role="alert"><ShieldAlert size={16} aria-hidden="true" />{t('Qoldiqni o‘qib bo‘lmadi.')}</div>;
   if (!data) return <div className="skel h-40 rounded-xl" />;
   return <section className="flex flex-col gap-3" aria-label={t('Ombor qoldig‘i')}>
-    <p className="m-0 text-[12px] text-text-dim" data-testid="hujjat-qoldiq-manba">{t('Faqat hujjat va Excel kirimlari bo‘yicha. Qo‘lda kiritilgan kirim-chiqim bu yerga kirmaydi: barcha yozuvlar «Omborchi» bo‘limidagi «Qoldiq»da.')}</p>
+    <p className="m-0 text-[12px] text-text-dim" data-testid="hujjat-qoldiq-manba">{t('Bu yerda kirim va storno ko‘rsatiladi, chiqim va berishlar hisobga olinmaydi. Haqiqiy qoldiq «Omborchi» bo‘limidagi «Qoldiq»da.')}</p>
     {!data.rasxod_kiritilgan && <div className="fz-note fz-note--warn" role="status"><ShieldAlert size={16} aria-hidden="true" />
       <span><b>{t('Rasxod hali kiritilmagan.')}</b> {t('Qoldiq = kirim − rasxod; rasxod kiritilguncha qoldiq hisoblanmaydi — quyida faqat kirim ko‘rsatilgan.')}</span></div>}
     {data.jami_materiallar.length === 0
-      ? <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">{t('Bu omborda hujjat yoki Excel orqali kirim hali yo‘q.')}</div>
-      : <MaterialJami data={data} sarlavha={t('Hujjat/Excel kirimlari, material bo‘yicha')} qoldiq />}
+      ? <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">{t('Bu omborda kirim hali yo‘q.')}</div>
+      : <MaterialJami data={data} sarlavha={t('Kirimlar, material bo‘yicha')} qoldiq />}
   </section>;
 }
