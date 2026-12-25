@@ -24,6 +24,7 @@ import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { GuruhliTbody } from '../umumiy/ui/GuruhliTbody';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
+import { SubZayavkaIzohi } from '../qobiq/subpudratchi/SubEslatma';
 
 /**
  * Zayavkalar — obyektdan ta'minotga talabnoma (egasi 2026-10-25: Firuza ko'rinishi).
@@ -406,6 +407,7 @@ export default function TestZayavka() {
             <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </OpsMaydon>
+        <SubZayavkaIzohi />
         <OpsMaydon nom={t('Material / xizmat nomi')} majburiy>
           <input type="text" list="zayavka-materiallar" value={formMaxsulot} onChange={(e) => maxsulotOzgardi(e.target.value)} placeholder={t('M400 beton')} />
           <datalist id="zayavka-materiallar">{materiallar.map((m) => <option key={m.nom + '|' + (m.birlik ?? '')} value={m.nom}>{m.birlik ?? ''}</option>)}</datalist>

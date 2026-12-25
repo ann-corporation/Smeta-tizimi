@@ -57,7 +57,7 @@ export function boshqaIshJoyi(umumiy: readonly UmumiyObyekt[], kid: number, obye
 }
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
-async function yoki<T>(p: Promise<Javob<T>>): Promise<T> {
+export async function yoki<T>(p: Promise<Javob<T>>): Promise<T> {
   const r = await p;
   if (!r.ok) throw Object.assign(new Error(r.error), { kod: r.code });
   return r.natija;
@@ -82,6 +82,7 @@ export function useUlashilgan(kid: number | null, ozIdlar: ReadonlySet<number>) 
   return {
     royxat: kid == null ? [] : ulashilganlar(g.data ?? [], a.data ?? [], umumiy, kid, ozIdlar),
     umumiy,
+    aloqalar: (a.data ?? []) as readonly Aloqa[],
     yuklanmoqda: yoq && (g.isPending || a.isPending || u.isPending),
     xato: [g, u].some((x) => x.isError && !ruxsatXatosi(x.error)),
     qayta: () => { void g.refetch(); void a.refetch(); void u.refetch(); },

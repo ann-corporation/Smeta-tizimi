@@ -1,5 +1,6 @@
 /** «Asboblar» tepasi: tomon turi bo'yicha tez havolalar; kompaniya turi belgilanmagan bo'lsa bir bosishli tanlov (bir marta). */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { faoliyatOl, faoliyatSaqla } from '../../api/t2-katalog';
@@ -9,6 +10,7 @@ import { sahifaKalitKorinadi } from '../reestr';
 import { profillar, TOMON_PROFILLARI_KORINISH, type TomonProfili } from './asbobProfil';
 
 const keyinKaliti = (kid: number) => `fz-tomon-turi-keyin:${kid}`;
+type Tur = { kid: number; yonalishlar: string[]; tashkilot: boolean };
 const keyinOl = (kid: number) => { try { return localStorage.getItem(keyinKaliti(kid)) === '1'; } catch { return false; } };
 
 /** Kompaniya turi (mavjud faoliyat o'qishi). `soraladi` — tur yo'q va shu foydalanuvchi saqlay oladi. Server javob bermasa jim: tartib o'zgarmaydi. */
@@ -16,7 +18,10 @@ export function useTomonTuri() {
   const k = useKompaniya();
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const saqlayOladi = !!k.joriy?.is_director || !!k.superadmin;
-  const [h, setH] = useState<{ kid: number; yonalishlar: string[]; tashkilot: boolean } | null>(null);
+  /* Oxirgi javob so'rov keshida: asboblar qayta ochilganda kartalar birinchi chizishdayoq o'z joyida turadi. */
+  const kesh = useContext(QueryClientContext);
+  const keshdan = kid != null ? kesh?.getQueryData<Tur>(['tomon-faoliyat', kid]) ?? null : null;
+  const [h, setH] = useState<Tur | null>(keshdan);
   const [xato, setXato] = useState('');
   const [band, setBand] = useState(false);
   const [keyin, setKeyin] = useState(false);
@@ -24,14 +29,18 @@ export function useTomonTuri() {
 
   useEffect(() => {
     let faol = true;
-    setH(null); setXato(''); setKeyin(kid != null && keyinOl(kid));
+    setH(kid != null ? kesh?.getQueryData<Tur>(['tomon-faoliyat', kid]) ?? null : null); setXato(''); setKeyin(kid != null && keyinOl(kid));
     if (kid == null) return;
     void faoliyatOl(kid).then((r) => {
       if (faol) setJavobKid(kid);
-      if (faol && r.ok && Array.isArray(r.natija?.faoliyat)) setH({ kid, yonalishlar: r.natija.faoliyat.map((x) => x.yonalish), tashkilot: r.natija.turi !== 'shaxsiy' });
+      if (faol && r.ok && Array.isArray(r.natija?.faoliyat)) {
+        const yangi: Tur = { kid, yonalishlar: r.natija.faoliyat.map((x) => x.yonalish), tashkilot: r.natija.turi !== 'shaxsiy' };
+        kesh?.setQueryData(['tomon-faoliyat', kid], yangi);
+        setH(yangi);
+      }
     });
     return () => { faol = false; };
-  }, [kid]);
+  }, [kid, kesh]);
 
   const mos = h && h.kid === kid ? h : null;
   const tanla = useCallback(async (p: TomonProfili) => {
@@ -39,11 +48,11 @@ export function useTomonTuri() {
     setBand(true); setXato('');
     const r = await faoliyatSaqla(kid, [{ yonalish: p.yonalish, hudud: null, izoh: null }]);
     setBand(false);
-    if (r.ok) setH({ kid, yonalishlar: [p.yonalish], tashkilot: true }); else setXato(r.error);
-  }, [kid, band]);
+    if (r.ok) { const yangi: Tur = { kid, yonalishlar: [p.yonalish], tashkilot: true }; kesh?.setQueryData(['tomon-faoliyat', kid], yangi); setH(yangi); } else setXato(r.error);
+  }, [kid, band, kesh]);
   const keyinroq = () => { if (kid == null) return; try { localStorage.setItem(keyinKaliti(kid), '1'); } catch { /* ixtiyoriy */ } setKeyin(true); };
 
-  return { kutilmoqda: kid != null && javobKid !== kid, profil: profillar(mos?.yonalishlar ?? []),soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
+  return { kutilmoqda: kid != null && javobKid !== kid && !mos, profil: profillar(mos?.yonalishlar ?? []),soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
 }
 
 export function TomonIshingiz({ tur, nk }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst }) {

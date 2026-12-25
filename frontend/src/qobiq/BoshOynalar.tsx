@@ -115,9 +115,11 @@ export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
 }
 
 /** «Bugun» (Bosh o'ng paneli): 3 Holat kartasi + Sizdan kutilmoqda + Oxirgi ochilganlar + Tez amallar. Hech qaysi blok «Hozircha hech narsa» matni emas — bo'sh holat dizayni. */
-export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, tezTomon }: { oxirgi: Oxirgi[]; qosh: ReactNode; obyektSoni: number | string; oqilmagan: number; onKutilmoqda: () => void;
+export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, tezTomon, birinchi }: { oxirgi: Oxirgi[]; qosh: ReactNode; obyektSoni: number | string; oqilmagan: number; onKutilmoqda: () => void;
   /** Tomon turiga mos tez amallar (berilsa rol tugmalari o'rniga). */
-  tezTomon?: readonly { kalit: string; nom: string; qobiqYol: string }[] }) {
+  tezTomon?: readonly { kalit: string; nom: string; qobiqYol: string }[];
+  /** Tomon ish joyining asosiy bloki (subpudratchi: «Mening ishlarim») — sahifa tepasida. */
+  birinchi?: ReactNode }) {
   const navigate = useNavigate();
   const k = useKompaniya();
   const nk = useNavKontekst();
@@ -133,6 +135,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
     <div className="h-full overflow-y-auto" data-testid="bugun-oyna">
       <div className="mx-auto max-w-[760px] p-4 md:p-6">
         <h2 className="mb-4 text-[24px] font-bold leading-tight">{t('Bugun')}</h2>
+        {birinchi && <div className="mb-6">{birinchi}</div>}
         <section className="mb-6" data-testid="bugun-holat">
           <h3 className={h2}>{t('Holat')}</h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
