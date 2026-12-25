@@ -935,7 +935,7 @@ export default function TestAosr() {
                       <span className="text-[12px]">{[...(barqaror.current?.yet ?? [])].map((k, i) => <span key={k}>{i > 0 ? ' · ' : ''}<span className={yetKalit.has(k) ? '' : 'line-through opacity-60'}>{yetNomi(k)}</span></span>)}</span>
                     </div>
                   ) : null}
-                  {yetKalit.size === 0 && aktToldi && !forma.id && <div className="fz-note fz-note--info" role="status" data-testid="aosr-toldirildi"><span>{t('Avtomatik to‘ldirildi')}</span></div>}
+                  {yetKalit.size === 0 && !barqaror.current?.yet.size && aktToldi && !forma.id && <div className="fz-note fz-note--info" role="status" data-testid="aosr-toldirildi"><span>{t('Avtomatik to‘ldirildi')}</span></div>}
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                     <div><span className={lbl}>{t('Turi')}</span><select className={inp} value={forma.tur ?? 'aosr'} onChange={f('tur')}>{Object.entries(TUR_NOMI).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></div>
                     <div><span className={lbl}>{t('Raqam')}</span><input className={inp} value={forma.raqam ?? ''} onChange={f('raqam')} /></div>

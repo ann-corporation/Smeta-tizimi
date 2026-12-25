@@ -12,7 +12,7 @@ export type KirimQator = {
   id: number; sklad_id: number; sana: string; nomi: string; birligi: string; obyomi: number;
   postavshik: string | null; turi: string | null; manba_turi: string | null; sf_tasdiq: string | null;
   yaratildi: string; manba_fayl_id: number | null; manba_sha256: string | null; manba_varaq: string | null;
-  manba_qator: number | null; storno: boolean; storno_id: number | null; manba?: string | null;
+  manba_qator: number | null; storno: boolean; storno_id: number | null; manba?: string | null; actor_id?: number | null;
 };
 export type KirimMaterialJami = { nomi: string; birligi: string; kirim: number; storno: number; sof_kirim: number };
 export type KirimFiltr = { dan?: string; gacha?: string; qidir?: string; tur?: string; yetkazuvchi?: string };

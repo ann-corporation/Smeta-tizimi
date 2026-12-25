@@ -47,7 +47,11 @@ export async function oldinTolangan(env: SarfEnv, p: { kompaniyaId: number; turi
 
 /** Tayyor hujjat (bayt) uchun aniq narx va «bepul» belgisi. */
 export async function tayyorNarxi(env: SarfEnv, j: Jadval, t: { kompaniyaId: number; turi: string; obyektId: number | null; davr: string | null; xesh: string; bytes: Uint8Array }) {
-  const yacheyka = xlsxYacheykaSoni(t.bytes);
+  return yacheykaNarxi(env, j, t, xlsxYacheykaSoni(t.bytes));
+}
+
+/** `tayyorNarxi` ning o'zi, yacheyka soni oldindan ma'lum bo'lganda (keshlangan ko'rinish - bayt yo'q). */
+export async function yacheykaNarxi(env: SarfEnv, j: Jadval, t: { kompaniyaId: number; turi: string; obyektId: number | null; davr: string | null; xesh: string }, yacheyka: number) {
   const bepul = await oldinTolangan(env, t);
   return { yacheyka, narx_token: bepul === true ? 0 : hujjatNarxToken(j, t.turi, yacheyka), narx_aniq: true, bepul };
 }

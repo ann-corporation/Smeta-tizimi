@@ -11,7 +11,7 @@ import { sbAosrV2Ol, sbLabProtokollarOl, SINOV_NATIJA_NOM, SINOV_TURI_NOM } from
 import { haqiqiyAkt } from '../lib/aosr-hayot';
 import { murojaatlarOl } from './t2-tomon';
 import { fotoRoyxatOl } from './t2-foto-dalil';
-import { omborHisobot, omborKontekst } from './t2-ombor';
+import { obyektKirimlariOl } from './t2-obyekt-kirim';
 import { funksiyaYoqmi, prostoyOl } from './t2-maydon';
 import type { AosrYozuv, FaktYozuv, FotoYozuv, LabYozuv, Manba, ManbaToplam, MaterialYozuv, MurojaatYozuv, NaryadYozuv, OdamYozuv, ProstoyYozuv, TexnikaYozuv } from '../lib/ish-jurnali/yigish';
 
@@ -102,17 +102,10 @@ async function texnikaOl(kompaniyaId: number, obyektId: number, dan: string, gac
   return { ok: true, qatorlar: out };
 }
 
-async function materialOl(kompaniyaId: number, obyektId: number, obyektNom: string, dan: string, gacha: string): Promise<Manba<MaterialYozuv>> {
-  const k = await omborKontekst();
-  if (!('omborlar' in k) || !massiv(k.omborlar)) return yoq('Ombor ro‘yxati o‘qilmadi');
-  const out: MaterialYozuv[] = [];
-  for (const o of k.omborlar.filter((x) => x.kompaniya_id === kompaniyaId)) {
-    const h = await omborHisobot(kompaniyaId, o.id, { davr: 'ixtiyoriy', dan, gacha, operatsiya: 'prixod', obyekt: obyektNom }, 500, 0);
-    if (!('qatorlar' in h) || !massiv(h.qatorlar)) return yoq('Ombor kirimi o‘qilmadi');
-    if (h.jami_qator > h.qatorlar.length) return yoq('Ombor kirimi bir sahifaga sig‘madi — to‘liq emas');
-    for (const q of h.qatorlar) if (q.obyekt_id === obyektId || (q.obyekt_id == null && q.obyekt === obyektNom)) out.push({ sana: q.sana.slice(0, 10), nomi: q.nomi, birlik: q.birligi, hajm: q.obyomi, yetkazuvchi: q.kontragent, id: q.id });
-  }
-  return { ok: true, qatorlar: out };
+async function materialOl(obyektId: number, dan: string, gacha: string): Promise<Manba<MaterialYozuv>> {
+  const kelgan = await obyektKirimlariOl(obyektId, dan, gacha);
+  if (!kelgan) return yoq('Obyekt kirimi o‘qilmadi');
+  return { ok: true, qatorlar: kelgan.map((q) => ({ sana: q.sana.slice(0, 10), nomi: q.nomi, birlik: q.birligi ?? '', hajm: Number(q.obyomi), yetkazuvchi: q.postavshik, id: q.id })) };
 }
 
 async function aosrOl(kompaniyaId: number, obyektId: number): Promise<Manba<AosrYozuv>> {
@@ -154,7 +147,7 @@ export async function ishJurnaliManbalari(p: { kompaniyaId: number; obyektId: nu
   const { kompaniyaId: k, obyektId: o, obyektNom: nom, dan, gacha } = p;
   const [fakt, odam, naryad, texnika, material, aosr, lab, murojaat, foto, prostoy] = await Promise.all([
     catch_(() => faktOl(o, dan, gacha), 'Fakt o‘qilmadi'), catch_(() => odamOl(k, o, dan, gacha), 'Tabel o‘qilmadi'), catch_(() => naryadOl(k, o), 'Naryad o‘qilmadi'),
-    catch_(() => texnikaOl(k, o, dan, gacha), 'Reyslar o‘qilmadi'), catch_(() => materialOl(k, o, nom, dan, gacha), 'Ombor o‘qilmadi'), catch_(() => aosrOl(k, o), 'АОСР o‘qilmadi'),
+    catch_(() => texnikaOl(k, o, dan, gacha), 'Reyslar o‘qilmadi'), catch_(() => materialOl(o, dan, gacha), 'Ombor o‘qilmadi'), catch_(() => aosrOl(k, o), 'АОСР o‘qilmadi'),
     catch_(() => labOl(k, o), 'Laboratoriya o‘qilmadi'), catch_(() => murojaatOl(k, nom), 'Murojaatlar o‘qilmadi'), catch_(() => fotoOl(k, o, dan, gacha), 'Foto o‘qilmadi'),
     catch_(() => prostoyManbaOl(k, o, dan, gacha), 'To‘xtalishlar o‘qilmadi'),
   ]);
