@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Box, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, QrCode, Building2, History, Layers, FileSpreadsheet, Plus, Warehouse } from 'lucide-react';
 import { useKompaniya } from './KompaniyaTanlov';
@@ -20,6 +20,7 @@ import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
 import { OmborHisobotPaneli } from '../components/ombor/OmborHisobot';
 import { ObyektKochirish } from '../components/ombor/ObyektKochirish';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
+import { OmborOxirgiHarakat } from '../components/ombor/OmborOxirgiHarakat';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
@@ -205,13 +206,14 @@ export default function TestSklad() {
           <OpsKpi nom={t('Obyektlarga berilgan pozitsiyalar')} qiymat={xulosa.pozitsiya} />
           <OpsKpi nom={t('Manfiy qoldiq')} rang="var(--danger)" qiymat={<span className={xulosa.manfiy ? 'text-danger' : ''}>{xulosa.manfiy}</span>} ost={t('chiqim bor, kirim yo‘q — tekshiring')} />
           <OpsKpi nom={t('Tugagan (0)')} rang="var(--warn)" qiymat={xulosa.nol} />
-          <OpsKpi nom={t('Oxirgi harakat')} qiymat={<span className="text-[15px]">{vaqtKorinishi(xulosa.oxirgi)}</span>} />
+          <OpsKpi nom={t('Obyektlarda oxirgi harakat')} qiymat={<span className="text-[15px]">{vaqtKorinishi(xulosa.oxirgi)}</span>} ost={t('ombor kirim-chiqimi bunga kirmaydi')} />
+          {tanlanganSklad && ruxsat.korish && <OmborOxirgiHarakat key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yangilash={kirimYangilash} />}
         </OpsKpiQator>
 
         <OpsTablar<Tab> yorliq={t('Ombor bo‘limlari')} joriy={activeTab} onTanla={setActiveTab} tablar={[
           { id: 'omborchi', nom: t('Omborchi'), ikon: <Warehouse /> },
           { id: 'ombor-kirim', nom: t('Kirim'), ikon: <ArrowDownToLine /> },
-          { id: 'ombor-qoldiq', nom: t('Qoldiq'), ikon: <Warehouse /> },
+          { id: 'ombor-qoldiq', nom: t('Hujjat/Excel qoldig‘i'), ikon: <Warehouse /> },
           { id: 'konsolidatsiya', nom: t('Jamlangan ombor'), ikon: <Layers /> },
           { id: 'qoldiq', nom: t('Obyekt qoldiqlari'), ikon: <Box />, soni: skladQoldiq.length },
           { id: 'kirim', nom: t('Harakatlar tarixi'), ikon: <History /> },
@@ -245,7 +247,7 @@ export default function TestSklad() {
             </details>}
             {tanlanganSklad && activeTab === 'ombor-kirim' && excelOchiq&& ruxsat.yozish && <PrixodKitobPreview kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} onYozildi={() => setKirimYangilash((n) => n + 1)} />}
-            {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} kirimSorovi={kirimSorovi} />}
+            {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} kirimSorovi={kirimSorovi} onOzgardi={() => setKirimYangilash((n) => n + 1)} />}
             {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-kirim' && <OmborKirimJadval kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yozishMumkin={ruxsat.yozish} yangilash={kirimYangilash} />}
             {tanlanganSklad && berdimOchiq && ruxsat.yozish && <MarkaziyBerdimForm key={`${aktKomp}:${tanlanganSklad.id}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} obyektlar={obyektlar} boshObyektId={berdimBoshObyekti()} onYop={() => setBerdimOchiq(false)}

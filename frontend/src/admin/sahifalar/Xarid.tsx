@@ -201,10 +201,11 @@ function MaterialForma({ kompaniyaId, usta, band, bajar, onYop }: { kompaniyaId:
     if (v) { setNomi(v.nomi); setBirligi(v.birligi); }
   };
   const m = sonOl(miqdor);
-  const tayyor = !!obyekt && nomi.trim() !== '' && m != null && m > 0;
+  const birliksiz = nomi.trim() !== '' && m != null && m > 0 && !birligi.trim();
+  const tayyor = !!obyekt && nomi.trim() !== '' && m != null && m > 0 && !birliksiz;
   const yubor = async () => {
     if (!tayyor || m == null) return;
-    const ok = await bajar(() => materialSora({ kompaniyaId, obyektId: Number(obyekt), nomi: nomi.trim(), miqdor: m, birligi: birligi.trim() || null,
+    const ok = await bajar(() => materialSora({ kompaniyaId, obyektId: Number(obyekt), nomi: nomi.trim(), miqdor: m, birligi: birligi.trim(),
       kerakSana: sana || null, izoh: izoh.trim() || null, usta }), 'So‘rov yuborildi.');
     if (ok) { oxirgiObyektSaqla(kompaniyaId, Number(obyekt)); onYop(); }
   };
@@ -235,6 +236,7 @@ function MaterialForma({ kompaniyaId, usta, band, bajar, onYop }: { kompaniyaId:
         <input className="fz-input w-24" value={birligi} onChange={(e) => setBirligi(e.target.value)} placeholder={t('Birlik')} aria-label={t('Birlik')} />
         <input className="fz-input w-40" type="date" value={sana} onChange={(e) => setSana(e.target.value)} aria-label={t('Qachon kerak')} />
       </div>
+      {birliksiz && <p role="alert" className="m-0 text-[12px] font-semibold text-warn">{t('Birlikni kiriting (masalan: t, m3, dona): birliksiz zayavka saqlanmaydi.')}</p>}
       <input className="fz-input w-full" value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={t('Izoh (ixtiyoriy)')} aria-label={t('Izoh')} />
       <div className="flex justify-end gap-2">
         <button type="button" className="fz-btn fz-btn--ghost" onClick={onYop}>{t('Bekor')}</button>
