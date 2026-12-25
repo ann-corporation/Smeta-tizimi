@@ -227,7 +227,7 @@ export type BugunObyekt = {
   smeta: BugunPaket | null;
   fakt: BugunPaket | null;
   /** qabul_qqs — buyurtmachi qabul qilgan (platformada yoki imzolangan F-3) F2, QQS bilan; eski serverda kalit yo'q. */
-  f2: ({ soni: number; oxirgi_oy: string | null; qabul_qqs?: number | null } & Partial<BugunPaket>) | null;
+  f2: ({ soni: number; oxirgi_oy: string | null; qabul_qqs?: number | null; qabul_belgisiz?: boolean } & Partial<BugunPaket>) | null;
   f3: { soni: number; summa: number | null; oxirgi_sana: string | null } | null;
   tolangan: { soni: number; summa: number | null; oxirgi_sana: string | null } | null;
   /** Qabul qilingan F2 − to'langan (QQS bilan); ruxsat yo'q yoki noma'lum bo'lsa null. Eski serverda: F3 − to'langan. */

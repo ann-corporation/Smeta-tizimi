@@ -19,8 +19,9 @@ import type { RahbarDiqqat, RahbarObyekt, RahbarPanel, RahbarTasdiq } from '../.
 import { bosqichFoizlari, diqqatYoli, faktKarta, kartaHolati, trendNuqtalari, type DavrTur, type KartaHolat } from '../../lib/rahbar-panel/markaz';
 import { kimMatni } from '../../lib/raqam-belgi';
 import { QarzSon } from './QarzSon';
-import { TARIF, manbaNomi, obyektKutilmoqda, qarz, shartnomaDarajasidagiTolov, smetaShartnomadanKatta, topshirilmagan as ayirmaYaxlit } from '../../lib/raqam-manba';
+import { TARIF, manbaNomi, obyektBelgisiz, obyektKutilmoqda, qarz, shartnomaDarajasidagiTolov, smetaShartnomadanKatta, topshirilmagan as ayirmaYaxlit } from '../../lib/raqam-manba';
 import { Qanday } from '../../lib/raqam-manba/Qanday';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { tolovDaraja } from '../../lib/rahbar-panel/tolov-daraja';
 
 const KIRITISH_YOL = '/admin/moliya';
@@ -141,6 +142,7 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
           {yosh && <span className="block">0–30: <FmtN val={yosh.k0_30} /> · 30–60: <FmtN val={yosh.k30_60} /> · <span className={yosh.k60 > 0 ? 'text-danger' : ''}>60+: <FmtN val={yosh.k60} /></span></span>}
           {debitorKoprik && <span className="mt-1 block text-[11px] text-text-mute" data-testid="debitor-kopr">{dq.asos === 'qabul' ? t('Qabul qilingan F-2 (QQS bilan)') : t('Tasdiqlangan F-2 (QQS bilan)')} <FmtN val={dq.hujjat ?? 0} /> − {t('to‘lovlar (avans bilan)')} <FmtN val={dq.tolangan ?? 0} /></span>}
           {dq.asos === 'qabul' && <span className="block text-[11px] text-warn" data-testid="qabul-qilinmagan">{t('Qabul kutilmoqda (qarzga kirmaydi)')}: {dq.qabulQilinmagan == null ? '—' : <FmtN val={dq.qabulQilinmagan} />}</span>}
+          {dq.asos === 'belgisiz' && <QabulBelgisiz />}
           <Qanday matn={TARIF.qarz(dq.asos)} />
         </>}>
         {dq.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <span data-ai-korsatkich="qarz" data-ai-nom="Buyurtmachi qarzi"><QarzSon v={dq.qiymat} bosh /></span>}
@@ -253,6 +255,7 @@ function ObyektQarzIzoh({ p, id }: { p: RahbarPanel; id: number }) {
   const kut = obyektKutilmoqda(p, id), shartnoma = shartnomaDarajasidagiTolov(p, id);
   return (
     <>
+      {obyektBelgisiz(p, id) && <QabulBelgisiz />}
       {kut != null && kut > 0 && <span className="block text-[11px] text-warn" data-testid="obyekt-qabul-kutilmoqda">{t('qabul kutilmoqda')}: <FmtN val={kut} /></span>}
       {shartnoma != null && <span className="block text-[11px] text-text-mute" data-testid="obyekt-shartnoma-tolov">{t('shartnoma bo‘yicha to‘lov')}: <FmtN val={shartnoma} /></span>}
     </>

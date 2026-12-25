@@ -92,10 +92,23 @@ const qator = (o = {}) => ({ qarshi_kompaniya_id: 1, obyekt_id: 1, shartnoma_id:
 let m = await mijoz(qator());
 eq([m.f2.qabul_qqs, m.qarz], [300.02, 250.02], 'qabul qilingan + imzolangan F-3, to\'lov ayriladi');
 m = await mijoz(qator({ obyekt_id: 2, f2: { soni: 1, qqs_bilan: 200 }, tolangan: { summa: null } }));
-eq([m.f2.qabul_qqs, m.qarz], [0, 0], 'qabul ham, F-3 ham yo\'q (13 - yuborilmagan) - qarzga kirmaydi; f2 jami alohida ko\'rinadi');
+eq([m.f2.qabul_qqs, m.f2.qabul_belgisiz, m.qarz], [undefined, true, 200], 'qamrovda belgi yo\'q (13 - yuborilmagan): qarz tasdiqlangan F-2 dan, ajratishsiz');
 await db.exec(`insert into public.t2_shartnoma_bog(shartnoma_id, obyekt_id) values (4,1), (4,2)`);
 m = await mijoz(qator({ shartnoma_id: 4, obyekt_id: 2 }));
 eq([m.f2.qabul_qqs, m.qarz], [0, 250.02], 'umumiy shartnoma: qarz shartnoma qamrovida, obyekt F-2 si alohida');
+// Uch holat (egasi qarori): belgi umuman yo'q -> birinchi belgi -> to'lov aktlardan oshgan.
+await db.exec(`update public.t2_tomon_taqdim set holat = 'yuborilgan'; update public.t2_forma3 set holat = 'tayyor' where kompaniya_id = 1`);
+r = await xulosa();
+eq([r.jami.qabul_soni, r.jami.akt_soni], [0, 3], 'belgi yo\'q: ekran tasdiqlangan asosda qoladi');
+m = await mijoz(qator());
+eq([m.f2.qabul_belgisiz, m.qarz], [true, 250.02], 'belgi yo\'q: tasdiqlangan 300.02 - 50 (manfiy emas)');
+eq((await mijoz(qator({ tolangan: { summa: 400 } }))).qarz, -99.98, 'belgi yo\'q, to\'lov aktlardan oshgan: haqiqiy avans');
+await db.exec(`update public.t2_tomon_taqdim set holat = 'qabul' where taqdim_etuvchi_kompaniya_id = 1 and manba_id = 10 and resurs = 'f2' and id = 1`);
+eq((await xulosa()).jami.qabul_soni, 1, 'birinchi belgi');
+m = await mijoz(qator());
+eq([m.f2.qabul_qqs, m.f2.qabul_belgisiz, m.qarz], [100.01, undefined, 50.01], 'birinchi belgidan keyin: qabul qilingan - to\'lov');
+eq((await mijoz(qator({ tolangan: { summa: 400 } }))).qarz, -299.99, 'to\'lov qabul qilingandan oshgan: avans');
+await db.exec(`update public.t2_forma3 set holat = 'imzolangan' where id = 5`);
 eq((await mijoz(qator({ tolangan: null }))).qarz, null, 'to\'lov ruxsati yo\'q - noma\'lum');
 eq((await mijoz(qator({ f2: null }))).qarz, null, 'F-2 ruxsati yo\'q - noma\'lum');
 eq((await Q('select public._t2_tomon_qabul_mijoz_v1(8, $1::jsonb) r', [JSON.stringify(qator())]))[0].r.qarz, 123, 'buyurtmachi bo\'lmasa - tegilmaydi');

@@ -102,7 +102,7 @@ create or replace function public._t2_tomon_qabul_mijoz_v1(p_oluvchi bigint, p_q
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $fn$
 declare v_egasi bigint := (p_qator->>'qarshi_kompaniya_id')::bigint; v_ob bigint := (p_qator->>'obyekt_id')::bigint;
   v_sh bigint := (p_qator->>'shartnoma_id')::bigint; v_qamrov bigint[]; o bigint; v_ids bigint[]; v_s numeric;
-  v_oz numeric; v_jami numeric := 0; v_nomalum boolean := false; vx jsonb := p_qator;
+  v_oz numeric; v_jami numeric := 0; v_nomalum boolean := false; vx jsonb := p_qator; v_belgisiz boolean; v_hamma bigint[];
 begin
   if not public._t2_tomon_mijoz_mi(p_oluvchi, v_egasi) then return p_qator; end if;
   if jsonb_typeof(p_qator->'f2') is distinct from 'object' then return p_qator || jsonb_build_object('qarz', null); end if;
@@ -111,11 +111,15 @@ begin
       from public.t2_shartnoma_bog b where b.shartnoma_id = v_sh and b.holat = 'faol';
   end if;
   if not v_ob = any (coalesce(v_qamrov, '{}'::bigint[])) then v_qamrov := array_append(coalesce(v_qamrov, '{}'::bigint[]), v_ob); end if;
+  -- Qamrovda qabul belgisi yo'q (yuborilgan tasdiqlangan akt bor, birortasi ham qabul qilinmagan) - asos tasdiqlangan akt.
+  select count(*) > 0 and not coalesce(bool_or(public._t2_tomon_f2_qabul_mi(v_egasi, t.id)), false) into v_belgisiz from public.t2_akt t
+   where t.obyekt_id = any (v_qamrov) and t.kompaniya_id = v_egasi and t.tur = 'f2' and t.holat = 'tasdiqlangan'
+     and public._t2_tomon_f2_yuborilgan(t.id, v_egasi, p_oluvchi);
   foreach o in array v_qamrov loop
     if not public.t2_tomon_ruxsat_bor(p_oluvchi, v_egasi, 'f2', 'korish', o) then v_nomalum := true; continue; end if;
     select coalesce(array_agg(t.id), '{}'::bigint[]) into v_ids from public.t2_akt t
      where t.obyekt_id = o and t.kompaniya_id = v_egasi and t.tur = 'f2' and t.holat = 'tasdiqlangan'
-       and public._t2_tomon_f2_yuborilgan(t.id, v_egasi, p_oluvchi) and public._t2_tomon_f2_qabul_mi(v_egasi, t.id);
+       and public._t2_tomon_f2_yuborilgan(t.id, v_egasi, p_oluvchi) and (v_belgisiz or public._t2_tomon_f2_qabul_mi(v_egasi, t.id));
     v_s := 0;
     if cardinality(v_ids) > 0 then
       v_s := null;
@@ -124,7 +128,9 @@ begin
     if o = v_ob then v_oz := v_s; end if;
     if v_s is null then v_nomalum := true; else v_jami := v_jami + v_s; end if;
   end loop;
-  vx := jsonb_set(vx, array['f2', 'qabul_qqs'], coalesce(to_jsonb(round(v_oz, 2)), 'null'::jsonb));
+  -- Belgisiz holatda qabul_qqs berilmaydi: ekran ajratishsiz, «qabul belgilanmagan» belgisi bilan ko'rsatadi.
+  vx := case when v_belgisiz then jsonb_set(vx, array['f2', 'qabul_belgisiz'], 'true'::jsonb)
+    else jsonb_set(vx, array['f2', 'qabul_qqs'], coalesce(to_jsonb(round(v_oz, 2)), 'null'::jsonb)) end;
   return vx || jsonb_build_object('qarz', case when not v_nomalum and jsonb_typeof(vx->'tolangan') = 'object'
     then round(v_jami - coalesce((vx->'tolangan'->>'summa')::numeric, 0), 2) end);
 end $fn$;

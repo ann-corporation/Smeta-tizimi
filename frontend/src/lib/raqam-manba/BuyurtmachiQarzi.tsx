@@ -5,15 +5,17 @@ import { Money } from '../../umumiy/ui/tizim';
 import { rahbarPanelOl, type RahbarPanel } from '../../api/t2-rahbar-panel';
 import { TARIF, avansQismi, qarz, qarzQismi } from './index';
 import { Qanday } from './Qanday';
+import { QabulBelgisiz } from './QabulBelgisiz';
 
 export function BuyurtmachiQarziKorinishi({ p }: { p: RahbarPanel }) {
   const q = qarz(p);
   const av = q.qiymat != null && q.qiymat < 0;
   return (
     <div data-testid="buyurtmachi-qarzi-qiymat">
-      <p className="text-[12px] text-text-mute">{av ? t('Buyurtmachidan yopilmagan avans (QQS bilan)') : t('Buyurtmachi qarzi (QQS bilan)')}</p>
+      <p className="text-[12px] text-text-mute">{av ? t('Buyurtmachidan avans / ortiqcha to‘lov (QQS bilan)') : t('Buyurtmachi qarzi (QQS bilan)')}</p>
       <p className="text-[20px] font-semibold"><Money value={av ? avansQismi(q.qiymat) : qarzQismi(q.qiymat)} /></p>
       {q.asos === 'qabul' && <p className="text-[12.5px]" data-testid="qabul-qilinmagan">{t('Qabul kutilmoqda (qarzga kirmaydi)')}: <Money value={q.qabulQilinmagan} /></p>}
+      {q.asos === 'belgisiz' && <QabulBelgisiz />}
       <Qanday matn={TARIF.qarz(q.asos)} />
     </div>
   );

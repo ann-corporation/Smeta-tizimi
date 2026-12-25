@@ -4,6 +4,8 @@
  * Noma'lum — null (ekranda «—»), 0 emas. Saqlangan pul o'zgarmaydi; ekrandagi ayirma ekrandagi yaxlitlangan sonlardan.
  *
  * Qarz = buyurtmachi QABUL QILGAN F-2 (QQS bilan) − to'lovlar (avans ichida). Qabul qilinmagan F-2 — alohida qator.
+ * Qamrovda (kompaniya / obyekt / shartnoma) BIRORTA ham qabul belgisi bo'lmasa (egasi qarori): qarz = tasdiqlangan F-2 − to'lovlar,
+ * «qabul belgilanmagan» belgisi bilan, ajratishsiz. Birinchi belgidan boshlab yuqoridagi qoida ishlaydi.
  * Server `qabul` kalitini bermasa (migratsiya 20270227110000 qo'llanmagan) — avvalgi asos (tasdiqlangan F-2) va ta'rifda shu aytiladi.
  */
 import { t } from '../../i18n/til';
@@ -16,7 +18,8 @@ export type Qabul = {
   jami: { tasdiqlangan: number | null; qabul: number | null; qabul_qilinmagan: number | null; yuborilgan: number | null; akt_soni: number; qabul_soni: number; yosh: Yosh | null };
   obyektlar: QabulObyekt[];
 };
-export type QarzAsosi = 'qabul' | 'tasdiqlangan';
+/** 'belgisiz' — qamrovda qabul belgisi yo'q; 'tasdiqlangan' — eski server (qabul hisoblanmaydi). */
+export type QarzAsosi = 'qabul' | 'belgisiz' | 'tasdiqlangan';
 export type Qarz = {
   /** Ishorali: manfiy — yopilmagan avans. */
   qiymat: number | null; asos: QarzAsosi; hujjat: number | null; tolangan: number | null;
@@ -50,8 +53,9 @@ const ayir = (hujjat: number | null, tolangan: number | null) => ayirma2(yaxlit2
 export function qarz(p: RahbarPanel): Qarz {
   const q = qabulOqi(p), d = p.kartalar?.debitor;
   const tolangan = son(d?.tolangan) ?? son(p.kartalar?.tolandi?.jami);
-  if (q) return { qiymat: ayir(q.jami.qabul, tolangan), asos: 'qabul', hujjat: q.jami.qabul, tolangan, qabulQilinmagan: q.jami.qabul_qilinmagan, yosh: q.jami.yosh };
-  return { qiymat: son(d?.qiymat), asos: 'tasdiqlangan', hujjat: son(d?.hujjatlangan), tolangan: son(d?.tolangan), qabulQilinmagan: null, yosh: d?.yosh ?? null };
+  const belgisiz = !!q && q.jami.akt_soni > 0 && q.jami.qabul_soni === 0;
+  if (q && !belgisiz) return { qiymat: ayir(q.jami.qabul, tolangan), asos: 'qabul', hujjat: q.jami.qabul, tolangan, qabulQilinmagan: q.jami.qabul_qilinmagan, yosh: q.jami.yosh };
+  return { qiymat: son(d?.qiymat), asos: belgisiz ? 'belgisiz' : 'tasdiqlangan', hujjat: son(d?.hujjatlangan), tolangan: son(d?.tolangan), qabulQilinmagan: null, yosh: d?.yosh ?? null };
 }
 
 /** Musbat qarz qismi (qarz yo'q — 0, noma'lum — null). */
@@ -60,9 +64,23 @@ export const qarzQismi = (v: number | null): number | null => (v == null ? null 
 export const avansQismi = (v: number | null): number | null => (v == null ? null : v < 0 ? -v : 0);
 export const avans = (p: RahbarPanel): number | null => avansQismi(qarz(p).qiymat);
 
+/** Qamrov obyektlarida tasdiqlangan akt bor, lekin birortasida ham qabul belgisi yo'q. */
+function qamrovBelgisiz(q: Qabul, obyektlar: readonly number[]): boolean {
+  const xs = q.obyektlar.filter((x) => obyektlar.includes(x.obyekt_id));
+  return xs.some((x) => x.akt_soni > 0) && xs.every((x) => x.qabul_soni === 0);
+}
+export function obyektBelgisiz(p: RahbarPanel, obyektId: number): boolean {
+  const q = qabulOqi(p);
+  return !!q && qamrovBelgisiz(q, [obyektId]);
+}
+export function shartnomaBelgisiz(p: RahbarPanel, shartnomaId: number): boolean {
+  const q = qabulOqi(p), s = p.shartnomalar.find((x) => x.id === shartnomaId);
+  return !!q && !!s && qamrovBelgisiz(q, s.obyektlar);
+}
+
 export function obyektQarzi(p: RahbarPanel, o: RahbarObyekt): number | null {
   const q = qabulOqi(p);
-  if (!q) return o.qarz ?? null;
+  if (!q || qamrovBelgisiz(q, [o.obyekt_id])) return o.qarz ?? null;
   const qo = q.obyektlar.find((x) => x.obyekt_id === o.obyekt_id);
   return qo ? ayir(qo.qabul, o.tolangan) : null;
 }
@@ -72,7 +90,7 @@ export function shartnomaQarzi(p: RahbarPanel, shartnomaId: number): number | nu
   const s = p.shartnomalar.find((x) => x.id === shartnomaId);
   if (!s) return null;
   const q = qabulOqi(p);
-  const hujjat = q
+  const hujjat = q && !qamrovBelgisiz(q, s.obyektlar)
     ? yigindi2Qatiy(s.obyektlar.map((id) => q.obyektlar.find((x) => x.obyekt_id === id)?.qabul ?? null))
     : s.f2_qqs_bilan;
   return ayir(hujjat, s.tolangan);
@@ -80,7 +98,7 @@ export function shartnomaQarzi(p: RahbarPanel, shartnomaId: number): number | nu
 
 /** Obyektning qabul kutayotgan F-2 si (qarzga kirmaydi); server hisoblamasa — null. */
 export const obyektKutilmoqda = (p: RahbarPanel, obyektId: number): number | null =>
-  qabulOqi(p)?.obyektlar.find((x) => x.obyekt_id === obyektId)?.qabul_qilinmagan ?? null;
+  (obyektBelgisiz(p, obyektId) ? null : qabulOqi(p)?.obyektlar.find((x) => x.obyekt_id === obyektId)?.qabul_qilinmagan ?? null);
 
 /** Obyekt shartnomalariga yozilgan, lekin birorta obyektga bog'lanmagan to'lov: obyektlarga TAQSIMLANMAYDI, «shartnoma bo'yicha» ko'rsatiladi. */
 export function shartnomaDarajasidagiTolov(p: RahbarPanel, obyektId: number): number | null {
@@ -133,14 +151,15 @@ export function raqamliPanel(p: RahbarPanel): RahbarPanel {
       const summa = d.kod === 'fakt_topshirilmagan' ? topshirilmagan(fakt, f2) : topshirilmagan(f2, fakt);
       return [summa == null ? d : { ...d, summa_tasir: summa }];
     }
-    if (q && d.kod === 'tolov_kechikkan') {
+    if (q && d.kod === 'tolov_kechikkan' && !(q.jami.akt_soni > 0 && q.jami.qabul_soni === 0)) {
       const k60 = q.jami.yosh?.k60;
       return k60 != null && k60 > 0 ? [{ ...d, summa_tasir: k60 }] : [];
     }
     return [d];
   });
-  if (!q) return { ...p, diqqat };
   const j = qarz(p);
+  // Kompaniyada qabul belgisi yo'q — karta, matritsa, prognoz va diqqat serverdagi (tasdiqlangan F-2) sonida qoladi.
+  if (!q || j.asos === 'belgisiz') return { ...p, diqqat };
   const d = p.kartalar.debitor;
   const pr = p.pul_oqimi?.prognoz;
   return {
@@ -154,7 +173,9 @@ export function raqamliPanel(p: RahbarPanel): RahbarPanel {
 
 /** «Qanday hisoblangan» matnlari. */
 export const TARIF = {
-  qarz: (asos: QarzAsosi) => (asos === 'qabul'
+  qarz: (asos: QarzAsosi) => (asos === 'belgisiz'
+    ? t('Hech bir aktda qabul belgisi yo‘q (platformada qabul yoki imzolangan F-3), shuning uchun: tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Birinchi belgidan keyin faqat qabul qilingan F-2 sanaladi. F-3 F-2 ga bog‘langan bo‘lishi kerak.')
+    : asos === 'qabul'
     ? t('Qabul qilingan F-2 (platformada qabul yoki imzolangan F-3), QQS bilan − hamma to‘lovlar (avans ham). Qabul kutayotgan F-2 alohida qator, qarzga kirmaydi.')
     : t('Tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Buyurtmachi qabuli hali alohida hisoblanmaydi, shuning uchun yuborilmagan aktlar ham kirgan.')),
   avans: () => t('To‘lovlarning F-2 summasidan oshgan, hali ish bilan yopilmagan qismi.'),

@@ -17,6 +17,7 @@ import { EKRAN_USTUNLAR, TAQDIM_RESURS_NOMI, etiborBelgisi, kutishJami, portfelJ
 import { pul, tugma } from './tomon-yordam';
 import { YuklashXatosi } from './YuklashXatosi';
 import { ayirma2 } from '../../lib/hisob-yadro';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 
 const USTUN_NOMI: Partial<Record<PortfelUstun, string>> = {
   shartnoma: 'Shartnoma (QQS bilan)', smeta_qqs: 'Smeta (QQS bilan)', fakt_qqs: 'Fakt — pudratchi hisoboti (QQS bilan)', f2_qqs: 'F2 — pudratchi tasdiqlagan (QQS bilan, ustama bilan)',
@@ -115,7 +116,8 @@ function Hujayra({ o, u }: { o: BugunObyekt; u: PortfelUstun }) {
   const kutilmoqda = o.f2?.qabul_qqs != null ? ayirma2(o.f2.qqs_bilan, o.f2.qabul_qqs) : null;
   return (
     <>
-      {q == null ? '—' : pul(q)}
+      {q == null ? '—' : u === 'qarz' && q < 0 ? <span className="text-warn">{t('avans / ortiqcha to‘lov')}: {pul(-q)}</span> : pul(q)}
+      {u === 'qarz' && o.f2?.qabul_belgisiz && <QabulBelgisiz amal={false} />}
       {kichik && q != null && (
         <span className="block text-[10px] text-text-mute">
           {t('QQSsiz')} — {t('ustamali')}: {pul(ustunQiymati(o, kichik[0]))}

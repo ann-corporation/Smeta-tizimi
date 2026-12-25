@@ -4,6 +4,7 @@
  * Pul — har doim uchlik (QQS bilan birinchi · ustamali QQS siz · ustamasiz). Noma'lum — «—», nol emas.
  */
 import { qarz as buyurtmachiQarzi } from '../../lib/raqam-manba';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -76,7 +77,7 @@ export function PultPlitkalari({ d, kid }: { d: RahbarPult; kid?: number | null 
           ? t('To‘lov yozuvlari kiritilmagan')
           : <>{t('Hujjatlangan')}: <FmtN val={deb.hujjatlangan} kasr={0} /> · {t('To‘langan')}: <FmtN val={deb.tolangan} kasr={0} />
               {deb.yosh && deb.yosh.k60 > 0 && <> · {t('60 kundan oshgan')}: <FmtN val={deb.yosh.k60} kasr={0} /></>}</>}>
-        {deb.qiymat == null ? yoq : <><QarzSon v={deb.qiymat} kasr={0} /> <span className="text-[13px] font-normal text-text-mute">{t('QQS bilan, debitor')}</span></>}
+        {deb.qiymat == null ? yoq : <><QarzSon v={deb.qiymat} kasr={0} /> <span className="text-[13px] font-normal text-text-mute">{t('QQS bilan, debitor')}</span></>}{yagona?.asos === 'belgisiz' && <QabulBelgisiz amal={false} />}
       </Plitka>
 
       <Plitka yol="/admin/murojaatlar" nom="Kechikkanlar" testId="pult-kechikkan" xavf={kechSoni > 0}

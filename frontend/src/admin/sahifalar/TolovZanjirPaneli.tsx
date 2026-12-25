@@ -18,7 +18,8 @@ import type { SummaPaket } from '../../lib/summa-paket';
 import type { SubAktQisqa, SubTopshiriq } from '../../api/t2-sub';
 import type { TolovXabari } from '../../api/t2-tomon';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
-import { obyektQarzi, qarz, shartnomaQarzi } from '../../lib/raqam-manba';
+import { obyektBelgisiz, obyektQarzi, qarz, shartnomaBelgisiz, shartnomaQarzi } from '../../lib/raqam-manba';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 
 const yorliq = 'text-[11px] font-medium uppercase tracking-wide text-text-mute';
@@ -58,7 +59,7 @@ export function ZanjirKatak({ katak, soni = false, kalit }: { katak: Katak; soni
   return <span data-testid={tid} data-holat="nomalum" className="text-text-mute">{t('noma‘lum')}{katak.sabab ? <span className="ml-1 text-[10.5px]">({SABAB_NOM[katak.sabab]()})</span> : null}</span>;
 }
 
-function Jadval({ sarlavha, qatorlar, yagona = false }: { sarlavha: string; qatorlar: ZanjirQator[]; yagona?: boolean }) {
+function Jadval({ sarlavha, qatorlar, yagona = false, tasdiqlangan = false }: { sarlavha: string; qatorlar: ZanjirQator[]; yagona?: boolean; tasdiqlangan?: boolean }) {
   const f2Rejim = useF2Rejim();
   return (
     <section aria-label={sarlavha} className="rounded-md border border-border/60 p-2">
@@ -67,7 +68,7 @@ function Jadval({ sarlavha, qatorlar, yagona = false }: { sarlavha: string; qato
         <tbody>
           {qatorlar.map((q) => (
             <tr key={q.kalit} className="border-t border-border/40">
-              <td className="py-1 pr-2">{yagona && q.kalit === 'qarz' ? t('Qarz (qabul qilingan F2 − to‘lov; manfiy — avans)') : QATOR_NOM[q.kalit](f2Rejim)}</td>
+              <td className="py-1 pr-2">{yagona && q.kalit === 'qarz' ? (tasdiqlangan ? t('Qarz (tasdiqlangan F2 − to‘lov; manfiy — avans)') : t('Qarz (qabul qilingan F2 − to‘lov; manfiy — avans)')) : QATOR_NOM[q.kalit](f2Rejim)}</td>
               <td className={`py-1 pr-2 ${yorliq}`}>{DARAJA_NOM[q.daraja]()}</td>
               <td className="py-1 text-right" {...(q.kalit === 'qarz' && q.katak.holat === 'qiymat' ? { 'data-ai-korsatkich': 'qarz', 'data-ai-nom': 'Buyurtmachi qarzi' } : {})}><ZanjirKatak katak={q.katak} kalit={q.kalit} soni={q.daraja === 'soni'} /></td>
             </tr>))}
@@ -128,6 +129,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
   // Qarz qatori — Rahbar paneli bilan bitta manba; panel o'qilmasa F3 − to'lov qatori qoladi.
   const panel = useRaqamPanel(kid).p;
   const yagonaQarz = !panel ? null : shartnomaId != null ? shartnomaQarzi(panel, shartnomaId) : obyektId != null ? qarzObyektda(panel, obyektId) : qarz(panel).qiymat;
+  const belgisiz = !!panel && (shartnomaId != null ? shartnomaBelgisiz(panel, shartnomaId) : obyektId != null ? obyektBelgisiz(panel, obyektId) : qarz(panel).asos === 'belgisiz');
   const buyurtmachi = buyurtmachiGc({ debitor, kesim, f2Paket, xabarlar }).map((q): ZanjirQator => (!panel || q.kalit !== 'qarz' ? q
     : { ...q, katak: yagonaQarz == null ? { holat: 'nomalum', sabab: 'malumot_yoq' } : { holat: 'qiymat', qiymat: yagonaQarz } }));
   const sub = gcSub({ topshiriqlar, aktlar, kreditor, kesim });
@@ -147,8 +149,9 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
           {shartnomaRoyxat.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
         </select>
       </div>
+      {belgisiz && <QabulBelgisiz />}
       <div className="mt-2 grid gap-2 lg:grid-cols-3">
-        <Jadval sarlavha={t('1. Buyurtmachi → GC')} qatorlar={buyurtmachi} yagona={!!panel} />
+        <Jadval sarlavha={t('1. Buyurtmachi → GC')} qatorlar={buyurtmachi} yagona={!!panel} tasdiqlangan={belgisiz || (!!panel && qarz(panel).asos === 'tasdiqlangan')} />
         <Jadval sarlavha={t('2. GC → sub')} qatorlar={sub} />
         <section aria-label={t('3. Platforma kutilmoqda')} className="rounded-md border border-dashed border-border p-2">
           <h4 className="mb-1 text-[12.5px] font-semibold">{t('3. Platforma kutilmoqda')}</h4>

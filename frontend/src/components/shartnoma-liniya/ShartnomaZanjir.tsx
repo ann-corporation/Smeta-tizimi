@@ -14,7 +14,8 @@ import { somga, type ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import { hisobChizigi, qoldiqMazmuni } from '../../lib/shartnoma-zanjir-korinish';
 import { ustamasizUchlik } from '../../lib/ustamali-summa';
 import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
-import { shartnomaQarzi } from '../../lib/raqam-manba';
+import { qarz, shartnomaBelgisiz, shartnomaQarzi } from '../../lib/raqam-manba';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 
 const Pul = ({ v }: { v: number | null | undefined }) => (v == null ? <span className="text-text-mute">—</span> : <FmtN val={v} kasr={0} />);
@@ -40,6 +41,8 @@ export function ShartnomaZanjir({ sv, kompaniyaId }: { sv: ShartnomaSvodi; kompa
   // Buyurtmachi shartnomasi: qoldiq — Rahbar paneli bilan bitta manba. Panelda bo'lmasa (subpudrat, eski server) akt-sverka qoldig'i.
   const panel = useRaqamPanel(kompaniyaId).p;
   const yagona = panel && sv.shartnoma.id != null ? shartnomaQarzi(panel, sv.shartnoma.id) : null;
+  const belgisiz = !!panel && sv.shartnoma.id != null && shartnomaBelgisiz(panel, sv.shartnoma.id);
+  const qabulAsosida = !!panel && !belgisiz && qarz(panel).asos !== 'tasdiqlangan';
   const kam = useReducedMotion();
   const f2Rejim = useF2Rejim();
   const c = hisobChizigi(sv);
@@ -52,7 +55,7 @@ export function ShartnomaZanjir({ sv, kompaniyaId }: { sv: ShartnomaSvodi; kompa
     { kalit: 'f3', nom: t('F3 (sotuv)'), qiymat: c.f3, izoh: t('{n} ta · {m} tasi imzolangan', { n: sv.f3Soni, m: sv.f3Imzolangan }), rang: 'var(--accent)', holat: sv.f3Soni > sv.f3Imzolangan || c.oshdi ? 'warn' : undefined },
     { kalit: 'tl', nom: t('To‘lov'), qiymat: c.tolov, izoh: t('{n} ta to‘lov yozuvi', { n: sv.shartnoma.tolovlar.length }), rang: 'var(--ok)' },
     yagona != null
-      ? { kalit: 'sv', nom: yagona < 0 ? t('Ishlanmagan avans') : t('Buyurtmachi qarzi'), qiymat: Math.abs(yagona), izoh: t('qabul qilingan F-2 − to‘lovlar'), rang: yagona > 0 ? 'var(--warn)' : 'var(--info)' }
+      ? { kalit: 'sv', nom: yagona < 0 ? t('Ishlanmagan avans') : t('Buyurtmachi qarzi'), qiymat: Math.abs(yagona), izoh: qabulAsosida ? t('qabul qilingan F-2 − to‘lovlar') : t('tasdiqlangan F-2 − to‘lovlar'), rang: yagona > 0 ? 'var(--warn)' : 'var(--info)' }
       : { kalit: 'sv', nom: t('Akt-sverka qoldig‘i'), qiymat: somga(sv.qoldiq), izoh: q === 'buyurtmachi_qarzi' ? t('F3 bo‘yicha to‘lanmagan') : q === 'avans' ? t('ishlanmagan avans') : t('hisob teng'), rang: q === 'buyurtmachi_qarzi' ? 'var(--warn)' : 'var(--info)' },
   ];
   return (
@@ -72,6 +75,7 @@ export function ShartnomaZanjir({ sv, kompaniyaId }: { sv: ShartnomaSvodi; kompa
           </Fragment>
         ))}
       </ol>
+      {belgisiz && <QabulBelgisiz />}
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-text-dim">
           <span>{t('Shartnoma bo‘yicha hisob (F3) holati')}</span>

@@ -4,7 +4,8 @@ import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { qarzSvodOl } from '../../api/t2-qarzdorlik';
 import { debitorJami, debitorOgoh, debitorQatorlar, type DebitorOgoh, type DebitorQator } from '../../lib/qarzdorlik/debitor';
-import { avansQismi, qarz, qarzQismi, shartnomaQarzi } from '../../lib/raqam-manba';
+import { avansQismi, qarz, qarzQismi, shartnomaBelgisiz, shartnomaQarzi } from '../../lib/raqam-manba';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 
 const yorliq = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-text-mute';
@@ -28,7 +29,7 @@ function QarzKatak({ x }: { x: Pick<DebitorQator, 'qarz' | 'qarz_sabab'> }) {
 
 /** Rahbar paneli bilan bir xil qarz (ishorali); manfiy — avans. */
 function PanelQarz({ q }: { q: number | null }) {
-  if (q != null && q < 0) return <span className="text-warn">{t('avans')} <Son v={avansQismi(q)} /></span>;
+  if (q != null && q < 0) return <span className="text-warn">{t('avans / ortiqcha to‘lov')} <Son v={avansQismi(q)} /></span>;
   return <Son v={qarzQismi(q)} />;
 }
 
@@ -55,7 +56,7 @@ export function DebitorPanel({ kid }: { kid: number }) {
         <div><span className={yorliq}>{t('F2 (ustamasiz)')}</span><Son v={jami.f2} /></div>
         <div><span className={yorliq}>{t('F3 (hisob-faktura)')}</span><Son v={jami.f3} /></div>
         <div><span className={yorliq}>{t('To‘langan')}</span><Son v={jami.tolangan} /></div>
-        <div><span className={yorliq}>{t('Qarz')}</span><b>{panel ? <PanelQarz q={qarz(panel).qiymat} /> : <Son v={jami.qarz} />}</b></div>
+        <div><span className={yorliq}>{t('Qarz')}</span><b>{panel ? <PanelQarz q={qarz(panel).qiymat} /> : <Son v={jami.qarz} />}</b>{panel && qarz(panel).asos === 'belgisiz' && <QabulBelgisiz />}</div>
       </div>
       {!panel && jami.qarzNomalum > 0 && <p className="mt-1 text-[11px] text-text-mute">{t('{n} ta shartnomada qarz noma‘lum — jamiga kirmagan.', { n: jami.qarzNomalum })}</p>}
       {!panel && jami.qarzF3Yoq > 0 && <p className="mt-1 text-[11px] text-text-mute">{t('{n} tasida F-3 sotuvi yo‘q: to‘lov ko‘rinadi, qarz esa F-3 chiqarilgach hisoblanadi.', { n: jami.qarzF3Yoq })}</p>}
@@ -71,7 +72,7 @@ export function DebitorPanel({ kid }: { kid: number }) {
               <tr key={x.shartnoma_id} className="border-t border-border/60">
                 <td className="px-2 py-1 font-medium">{x.kontragent ?? '—'}</td><td className="px-2 py-1">{x.raqam ?? '—'}</td>
                 <td className="px-2 py-1 text-right"><Son v={x.f2_nakrutkasiz} /></td><td className="px-2 py-1 text-right"><Son v={x.f3_sotuv} /></td>
-                <td className="px-2 py-1 text-right"><Son v={x.tolangan} /></td><td className="px-2 py-1 text-right"><b>{panel ? <PanelQarz q={shartnomaQarzi(panel, x.shartnoma_id)} /> : <QarzKatak x={x} />}</b></td>
+                <td className="px-2 py-1 text-right"><Son v={x.tolangan} /></td><td className="px-2 py-1 text-right"><b>{panel ? <PanelQarz q={shartnomaQarzi(panel, x.shartnoma_id)} /> : <QarzKatak x={x} />}</b>{panel && shartnomaBelgisiz(panel, x.shartnoma_id) && <QabulBelgisiz amal={false} />}</td>
                 <td className="px-2 py-1"><span className="flex flex-wrap gap-1">{debitorOgoh(x).map((o) => (
                   <span key={o} className="inline-flex items-center gap-0.5 rounded bg-warn/15 px-1 text-[10.5px] text-warn"><AlertTriangle size={11} />{OGOH_MATN[o]()}</span>))}</span></td>
               </tr>))}
