@@ -6,7 +6,8 @@
  * scope) aynan o'sha. Ro'yxatda yo'q yo'l — iframe zaxirasi. Og'ir kod faqat shu asbob ochilganda lazy yuklanadi.
  */
 import { Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate, Outlet } from 'react-router-dom';
+import NativTablar from './NativTablar';
 import { ArrowLeft } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { SahifaChegarasi } from '../../umumiy/ui/XatoChegarasi';
@@ -165,7 +166,7 @@ function PaneBosh({ sarlavha, orqaga, amallar }: { sarlavha?: string; orqaga?: (
   );
 }
 
-function Ichki({ sarlavha, orqaga, amallar, bosh }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; bosh: boolean }) {
+function Ichki({ sarlavha, orqaga, amallar, bosh, tabli }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; bosh: boolean; tabli: boolean }) {
   const { pathname } = useLocation();
   useEffect(() => { asbobBolaginiYukla(pathname); }, [pathname]);
   return (
@@ -175,11 +176,13 @@ function Ichki({ sarlavha, orqaga, amallar, bosh }: { sarlavha?: string; orqaga?
       <PTOWorkspaceProvider panel={bosh ? { faqatDavr: !!amallar } : undefined}>
         <div className="nativ-tana flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="nativ-tana">
           <Routes>
+            <Route element={tabli ? <NativTablar /> : <Outlet />}>
             <Route element={<SahifaChegarasi><ModulVaRuxsat /></SahifaChegarasi>}>
               {NATIV_ASBOBLAR.flatMap((a) => a.marshrut.map((m) => {
                 const K = KOMPONENT[a.kalit];
                 return <Route key={m} path={m} element={<Suspense fallback={<SahifaYuklanmoqda />}><K /></Suspense>} />;
               }))}
+            </Route>
             </Route>
             <Route path="*" element={<IframeZaxira />} />
           </Routes>
@@ -196,7 +199,7 @@ function Ichki({ sarlavha, orqaga, amallar, bosh }: { sarlavha?: string; orqaga?
 export default function NativOyna({ manzil, sarlavha, orqaga, amallar, bosh = true }: { manzil?: string; sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; bosh?: boolean }) {
   return (
     <SanalYonaltirgich manzil={manzil}>
-      <Ichki sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} bosh={bosh} />
+      <Ichki sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} bosh={bosh} tabli={bosh && !manzil} />
     </SanalYonaltirgich>
   );
 }

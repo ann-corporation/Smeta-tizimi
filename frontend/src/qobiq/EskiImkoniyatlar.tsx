@@ -3,6 +3,8 @@
  * Komponentlar AYNAN o'shalar; ular `/admin/...` yo'llarini kutadi, shuning uchun `SanalYonaltirgich` ichida turadi.
  */
 import { AlertTriangle, Search } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { useKeyinroq } from './useKeyinroq';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { SanalYonaltirgich } from './nativ/SanalYonaltirgich';
 import { Qongiroqcha } from '../components/hujjat-aylanish/Qongiroqcha';
@@ -23,6 +25,8 @@ const YOZA_OLMAYDIGAN_ROLLAR = new Set(['rahbar', 'buyurtmachi', 'pudratchi', 'k
 
 /** Yuqori paneldagi tugmalar: qidiruv (telefonda), yangiliklar, darslar, «?», sinov belgisi, qo'ng'iroqcha. */
 export function UstPanelImkoniyatlari({ foydalanuvchi, bloklangan }: { foydalanuvchi: string | null | undefined; bloklangan: boolean }) {
+  /* Tashqi (haqiqiy /q) manzil: SanalYonaltirgich tashqarisida o'qiladi. */
+  const tayyor = useKeyinroq(!useLocation().pathname.startsWith('/q/a/'));
   return (
     <SanalYonaltirgich>
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" data-testid="qobiq-izlash"
@@ -31,10 +35,10 @@ export function UstPanelImkoniyatlari({ foydalanuvchi, bloklangan }: { foydalanu
         <Search size={18} aria-hidden="true" />
       </button>
       <span className="hidden items-center gap-0.5 lg:inline-flex">
-        <NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={foydalanuvchi} bloklangan={bloklangan} />
+        {tayyor && <NimaYangiBelgi />}<KursYordam /><QollanmaBoshqaruv foydalanuvchi={foydalanuvchi} bloklangan={bloklangan} />
       </span>
       <span className="hidden xl:contents"><SinovBelgisi /></span>
-      <Qongiroqcha />
+      <Qongiroqcha tayyor={tayyor} />
     </SanalYonaltirgich>
   );
 }
@@ -43,6 +47,9 @@ export function UstPanelImkoniyatlari({ foydalanuvchi, bloklangan }: { foydalanu
 export function TasmaVaOynalar({ onModulOynasi }: { onModulOynasi: (ochiq: boolean) => void }) {
   const k = useKompaniya();
   const joriy = !k.globalRejim ? k.joriy : null;
+  const tayyor = useKeyinroq(!useLocation().pathname.startsWith('/q/a/'));
+  /* Ism allaqachon kompaniya konteksti bilan kelgan — ismi bor odam uchun profil so'ralmaydi. */
+  const ismsiz = (k.foydalanuvchi?.ism ?? '').trim().length < 2;
   const faqatKorish = !!joriy && (joriy.permissions
     ? !joriy.permissions.some((p) => /\.write$|f2\.(import|prepare|approve|cancel|correct)$/.test(p))
     : YOZA_OLMAYDIGAN_ROLLAR.has(k.superadmin ? 'superadmin' : (joriy.rol ?? '')));
@@ -54,11 +61,11 @@ export function TasmaVaOynalar({ onModulOynasi }: { onModulOynasi: (ochiq: boole
           <span className="flex-1">{t('«{nom}» kompaniyasida sizga hozir faqat ko‘rish huquqlari berilgan.', { nom: joriy!.nom })}</span>
         </div>
       )}
-      {joriy && <AsosiyOqimYol kompaniyaId={joriy.id} />}
-      {joriy && <PredpisaniyaOgohlantirish kompaniyaId={joriy.id} />}
-      {joriy && <ModullarimBirinchi kompaniyaId={joriy.id} onOchiqOzgar={onModulOynasi} />}
+      {joriy && tayyor && <AsosiyOqimYol kompaniyaId={joriy.id} />}
+      {joriy && tayyor && <PredpisaniyaOgohlantirish kompaniyaId={joriy.id} />}
+      {joriy && tayyor && <ModullarimBirinchi kompaniyaId={joriy.id} onOchiqOzgar={onModulOynasi} />}
       <HotkeyYordam />
-      <IsmQadam />
+      {tayyor && ismsiz && <IsmQadam />}
       <KursYurish />
     </SanalYonaltirgich>
   );

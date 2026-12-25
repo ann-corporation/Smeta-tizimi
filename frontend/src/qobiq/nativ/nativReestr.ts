@@ -63,9 +63,19 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   /* Egasi 25.12 (yagona ko'rinish): qolgan barcha /admin sahifalari ham shu yerda — o'sha komponent, iframesiz. */
   ...['loyiha', 'grafik', 'hujjat-dizayn', 'xarid', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'mutaxassis',
     'haydovchi', 'oferta', 'mindmap', 'zakazchik', 'tomonlar', 'taqdimlar', 'subpudratchi', 'subpudrat', 'murojaatlar', 'loyihachi',
-    'system-control', 'kompaniya', 'korzinka', 'kutilmoqda', 'bitimlar', 'yetkazuvchi', 'ish-joylarim', 'ruxsatlar-jadvali', 'kurs',
+    'system-control', 'kompaniya', 'korzinka', 'kutilmoqda', 'yetkazuvchi', 'ish-joylarim', 'ruxsatlar-jadvali', 'kurs',
     'boshqaruv', 'sozlamalar', 'akkaunt', 'imzo', 'osuvchi', 'tizim-xaritasi', 'tender', 'erp',
-    '_demo/documents', '_demo/participants', '_demo/system-control', 'test/smeta', 'test/daraxt', 'test/tolov', 'test/faktura', 'test/hisobot', 'test/tizim'].map((x) => oddiy(x)),
+    ].map((x) => oddiy(x)),
+  oddiy('test/smeta', 'Sinov: smeta'),
+  oddiy('test/daraxt', 'Sinov: daraxt'),
+  oddiy('test/tolov', 'Sinov: to‘lov'),
+  oddiy('test/faktura', 'Sinov: faktura'),
+  oddiy('test/hisobot', 'Sinov: hisobot'),
+  oddiy('test/tizim', 'Sinov: tizim'),
+  oddiy('_demo/documents', 'Hujjat markazi (namoyish)'),
+  oddiy('_demo/participants', 'Ishtirokchilar tarmog‘i (namoyish)'),
+  oddiy('_demo/system-control', 'Tizim boshqaruvi (namoyish)'),
+  oddiy('bitimlar', 'Bitimlar'),
   oddiy('yuk-reys', 'Reys hujjatlari'),
   oddiy('yuk-dispetcher', 'Yuk dispetcheri'),
   oddiy('sayt-xaritasi', 'Sayt xaritasi'),
@@ -91,6 +101,17 @@ export function nativKalit(manzil: string | null | undefined): string | null {
 export function nativSarlavha(manzil: string): string | null {
   const a = asbobYoldan(manzil);
   if (!a) return null;
-  const s = SAHIFALAR.find((x) => x.kalit === a.kalit);
+  const s = SAHIFALAR.find((x) => x.kalit === a.kalit) ?? SAHIFALAR.find((x) => x.yol === a.yol);
   return QOBIQ_REESTR.asbobNomlari[a.kalit] ?? s?.nom ?? a.nom ?? null;
+}
+
+/**
+ * Menyuda bandi yo'q native sahifalar Ctrl+K da ham topilsin. Menyuda bor sahifa bu yerga KIRMAYDI (uni rol/ruxsat filtri hal qiladi);
+ * sayt xaritasi, sinov va namoyish sahifalari faqat superadminga; obyekt portali parametrsiz ochilmaydi.
+ */
+export function qidiruvQoshimchaBandlari(superadmin: boolean): { yol: string; nom: string; guruh: string }[] {
+  const menyuda = new Set<string>(SAHIFALAR.map((s) => s.yol));
+  return NATIV_ASBOBLAR.filter((a) => !menyuda.has(a.yol) && a.nom && a.kalit !== 'zakazchik/obyekt'
+    && (superadmin || !/^(_demo\/|test\/|sayt-xaritasi$)/.test(a.kalit)))
+    .map((a) => ({ yol: a.yol, nom: a.nom as string, guruh: 'Boshqa' }));
 }

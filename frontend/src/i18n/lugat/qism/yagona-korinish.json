@@ -1,5 +1,50 @@
 {
-  "Yuk dispetcheri": { "ru": "Диспетчер грузов", "en": "Freight dispatcher" },
-  "Obyekt portali": { "ru": "Портал объекта", "en": "Site portal" },
-  "«{nom}» kompaniyasida sizga hozir faqat ko‘rish huquqlari berilgan.": { "ru": "В компании «{nom}» у вас сейчас только права на просмотр.", "en": "In “{nom}” you currently have view-only access." }
+  "Yuk dispetcheri": {
+    "ru": "Диспетчер грузов",
+    "en": "Freight dispatcher"
+  },
+  "Obyekt portali": {
+    "ru": "Портал объекта",
+    "en": "Site portal"
+  },
+  "«{nom}» kompaniyasida sizga hozir faqat ko‘rish huquqlari berilgan.": {
+    "ru": "В компании «{nom}» у вас сейчас только права на просмотр.",
+    "en": "In “{nom}” you currently have view-only access."
+  },
+  "Sinov: smeta": {
+    "ru": "Тест: смета",
+    "en": "Test: estimate"
+  },
+  "Sinov: daraxt": {
+    "ru": "Тест: дерево",
+    "en": "Test: tree"
+  },
+  "Sinov: to‘lov": {
+    "ru": "Тест: платежи",
+    "en": "Test: payments"
+  },
+  "Sinov: faktura": {
+    "ru": "Тест: счёт-фактура",
+    "en": "Test: invoice"
+  },
+  "Sinov: hisobot": {
+    "ru": "Тест: отчёт",
+    "en": "Test: report"
+  },
+  "Sinov: tizim": {
+    "ru": "Тест: система",
+    "en": "Test: system"
+  },
+  "Hujjat markazi (namoyish)": {
+    "ru": "Центр документов (демо)",
+    "en": "Document center (demo)"
+  },
+  "Ishtirokchilar tarmog‘i (namoyish)": {
+    "ru": "Сеть участников (демо)",
+    "en": "Participant network (demo)"
+  },
+  "Tizim boshqaruvi (namoyish)": {
+    "ru": "Управление системой (демо)",
+    "en": "System control (demo)"
+  }
 }

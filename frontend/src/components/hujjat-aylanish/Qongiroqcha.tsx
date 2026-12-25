@@ -13,7 +13,8 @@ import { FOKUS_MIN_MS, oraliqOtdimi } from '../../lib/yagona-sorov';
 import { usePushYangila } from '../../push/usePush';
 import { MUDDAT_MATN, bildirishnomaHavolasi, bildirishnomaMatnKaliti, muddatKorinishi } from '../../lib/bildirishnoma-matn';
 
-export function Qongiroqcha() {
+/** `tayyor=false` — birinchi o'qish kechiktiriladi (tugma darhol turadi, bosilsa o'qiydi). */
+export function Qongiroqcha({ tayyor = true }: { tayyor?: boolean }) {
   const [ochiq, setOchiq] = useState(false);
   const [qatorlar, setQatorlar] = useState<Bildirishnoma[]>([]);
   const [oqilmagan, setOqilmagan] = useState(0);
@@ -28,7 +29,7 @@ export function Qongiroqcha() {
   }, []);
 
   /* F3 push: bir marta yuklanadi; keyin server ildirish signali (yoki WS qayta ulanishi) kelganda qayta o'qiladi. Davriy so'rov YO'Q;\n     WS tushganda faqat sekin zaxira (usePush.ZAXIRA_MS). Qo'ng'iroqcha ochilganda (>=60 s) baribir yangilanadi. */
-  useEffect(() => { void yukla(); }, [yukla]);
+  useEffect(() => { if (tayyor) void yukla(); }, [yukla, tayyor]);
   usePushYangila('bildirish', () => { void yukla(); });
 
   useEffect(() => {
