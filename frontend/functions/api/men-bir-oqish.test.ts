@@ -2,7 +2,7 @@
 /** t2_men_v1 bir so'rovda BIR marta; vakolat qarorlari (401/403/503) o'zgarmagan. Sintetik ma'lumot. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { imzola } from '../_shared/auth';
-import { vakolatKeshTozala } from '../_shared/role-authority';
+import { roleAuthority, sessiyaSekinmi, vakolatKeshTozala } from '../_shared/role-authority';
 import { vebKeshTozala } from '../_shared/veb-seans';
 import { onRequest } from './_middleware';
 import { onRequestGet as men } from './men';
@@ -24,7 +24,7 @@ function baza(o: { men?: () => Response | Promise<Response>; veb?: unknown } = {
 }
 const menSoni = () => chaqiruvlar.filter((c) => c === 't2_men_v1').length;
 async function sorov(yol = '/api/men', cookie?: string) {
-  const token = cookie ?? await imzola({ rol: 'pto', foydalanuvchi_id: 7, jti: 'j1' }, env.SESSIYA_KALIT);
+  const token = cookie ?? await imzola({ rol: 'pto', foydalanuvchi_id: 7 }, env.SESSIYA_KALIT);
   const data: Record<string, unknown> = {};
   const request = new Request('https://site' + yol, { headers: { Cookie: 'sess=' + token } });
   const next = async () => men({ request, env, data } as never) as Promise<Response>;
@@ -75,7 +75,7 @@ describe('/api/men: middleware + handler', () => {
   it('DB muddatida javob bermasa: 5 s da 503 + sekin, jim qayta urinish yo\'q', async () => {
     vi.useFakeTimers(); vi.spyOn(console, 'warn').mockImplementation(() => {});
     baza({ men: () => new Promise<Response>(() => {}) });
-    const token = await imzola({ rol: 'pto', foydalanuvchi_id: 7, jti: 'j1' }, env.SESSIYA_KALIT);
+    const token = await imzola({ rol: 'pto', foydalanuvchi_id: 7 }, env.SESSIYA_KALIT);
     let tayyor: Response | null = null;
     void sorov('/api/men', token).then((r) => { tayyor = r; });
     await vi.waitFor(() => expect(menSoni()).toBe(1));
@@ -85,9 +85,22 @@ describe('/api/men: middleware + handler', () => {
     expect(await tayyor!.json()).toMatchObject({ ok: false, code: 'AUTHORITY_UNAVAILABLE', sekin: true });
     expect(menSoni()).toBe(1);
   });
+  it('qayta urinmaydigan o\'qishga qo\'shilgan oddiy so\'rov o\'z qayta urinishini saqlaydi', async () => {
+    vi.useFakeTimers(); vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let n = 0;
+    baza({ men: () => (++n === 1 ? new Promise<Response>(() => {}) : Response.json(javob)) });
+    const s = { rol: 'pto' as const, foydalanuvchi_id: 7, exp: Date.now() + 3_600_000 };
+    const tez = { ...s }; const oddiy = { ...s };
+    const a = roleAuthority(tez, env, { sekinQaytasiz: true });
+    const b = roleAuthority(oddiy, env);
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(await a).toBeNull(); expect(sessiyaSekinmi(tez)).toBe(true);
+    expect((await b)?.rol).toBe('pto'); expect(sessiyaSekinmi(oddiy)).toBe(false);
+    expect(menSoni()).toBe(2);
+  });
   it('ruxsatsiz yozuv → 403 o\'zgarmagan', async () => {
     baza();
-    const token = await imzola({ rol: 'pto', foydalanuvchi_id: 7, jti: 'j1' }, env.SESSIYA_KALIT);
+    const token = await imzola({ rol: 'pto', foydalanuvchi_id: 7 }, env.SESSIYA_KALIT);
     const request = new Request('https://site/api/sb-yoz', { method: 'POST', headers: { Cookie: 'sess=' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ amal: 'akt_tasdiqlash', kompaniya_id: 17 }) });
     const next = vi.fn(async () => Response.json({ ok: true }));
     const r = await onRequest({ request, env, data: {}, next } as never) as Response;
