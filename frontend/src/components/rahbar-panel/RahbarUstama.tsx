@@ -64,7 +64,7 @@ export function UstamaSharshara({ obyektlar, kompaniyaId }: { obyektlar: readonl
     const q = [
       { nom: t('To‘g‘ridan-to‘g‘ri'), baza: 0, qiymat: asos, rang: 'var(--border-strong)', jami: asos },
       { nom: t('Ustama va qo‘shimchalar'), baza: asos, qiymat: Math.max(0, us - asos), rang: 'var(--accent)', jami: us - asos },
-      { nom: t('ИТОГО-4'), baza: 0, qiymat: us, rang: 'var(--info)', jami: us },
+      { nom: t('Ustamali jami'), baza: 0, qiymat: us, rang: 'var(--info)', jami: us },
       { nom: t('QQS'), baza: us, qiymat: Math.max(0, nds - us), rang: 'var(--warn)', jami: nds - us },
       { nom: t('ВСЕГО'), baza: 0, qiymat: nds, rang: 'var(--ok)', jami: nds },
     ];
@@ -88,7 +88,7 @@ export function UstamaSharshara({ obyektlar, kompaniyaId }: { obyektlar: readonl
         </BarChart>
       </ResponsiveContainer>
     </div>
-    <p className="text-[12px] text-text-mute">{p.nomalumSoni > 0 ? t('{n} / {jami} obyekt ustamasi noma’lum', { n: p.nomalumSoni, jami: p.jamiSoni }) : t('ИТОГО-4 — QQS siz ustamali jami; QQS alohida ko‘rsatilgan.')}</p>
+    <p className="text-[12px] text-text-mute">{p.nomalumSoni > 0 ? t('{n} / {jami} obyekt ustamasi noma’lum', { n: p.nomalumSoni, jami: p.jamiSoni }) : t('Ustamali jami — QQS siz; QQS alohida ko‘rsatilgan.')}</p>
   </>;
   return <GrafikKarta sarlavha={t('Ustama sharsharasi')} izoh={t('To‘g‘ridan-to‘g‘ri xarajatdan ustamali jamigacha (hisoblangan obyektlar yig‘indisi)')}>{tana}</GrafikKarta>;
 }

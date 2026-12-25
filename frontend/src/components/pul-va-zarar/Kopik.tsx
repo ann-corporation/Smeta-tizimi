@@ -8,6 +8,9 @@ import { ikkiTomon, type BuyurtmachiTomon } from '../../lib/moliya/ikki-tomon';
 import { shartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import type { QotganNatija } from '../../lib/pul-va-zarar/qotgan';
 import { qisqa } from '../../lib/vizual/matn';
+import { useRahbarPanel } from '../../api/t2-rahbar-panel';
+import { TARIF, avansQismi, qarz, qarzQismi, type Qarz } from '../../lib/raqam-manba';
+import { Qanday } from '../../lib/raqam-manba/Qanday';
 
 function useBuyurtmachi(kid: number | null): { b: BuyurtmachiTomon | null; yuklanmoqda: boolean; xato: boolean; qayta: () => void } {
   const q = useQuery({
@@ -20,14 +23,23 @@ function useBuyurtmachi(kid: number | null): { b: BuyurtmachiTomon | null; yukla
 
 const son = (v: number | null) => (v == null ? t('noma’lum') : qisqa(v));
 
-/** Bosh sahifa kartasi uchun bitta qator: olingan avans (olinmagan puldan ayirilmaydi — yonida ko'rsatiladi). */
-export function OlinganAvans({ kid }: { kid: number }) {
-  const { b } = useBuyurtmachi(kid);
-  if (!b) return null;
-  return <p className="text-[12.5px]" data-testid="olingan-avans">{t('Buyurtmachidan olingan avans (QQS bilan): {pul}', { pul: son(b.avans) })}{b.avans > 0 ? ` — ${t('yuqoridagi summadan ayirilmagan')}` : ''}</p>;
+/** Buyurtmachi qarzi/avansi — rahbar paneli bilan bitta manba. Paket yo'q yoki chala — null. */
+function useQarz(kid: number | null): Qarz | null {
+  const p = useRahbarPanel(kid).data;
+  return p?.kartalar?.debitor ? qarz(p) : null;
 }
 
-export function KopikKorinishi({ n, b }: { n: QotganNatija; b: BuyurtmachiTomon | null }) {
+/** Bosh sahifa kartasi uchun bitta qator: yopilmagan avans (olinmagan puldan ayirilmaydi — yonida ko'rsatiladi). */
+export function OlinganAvans({ kid }: { kid: number }) {
+  const q = useQarz(kid);
+  if (!q) return null;
+  const a = avansQismi(q.qiymat);
+  return <p className="text-[12.5px]" data-testid="olingan-avans">{t('Buyurtmachidan yopilmagan avans (QQS bilan)')}: {son(a)}{a != null && a > 0 ? ` — ${t('yuqoridagi summadan ayirilmagan')}` : ''}</p>;
+}
+
+export function KopikKorinishi({ n, b, q: qz }: { n: QotganNatija; b: BuyurtmachiTomon | null; q: Qarz | null }) {
+  const avansSon = avansQismi(qz?.qiymat ?? null);
+  const avansBor = avansSon != null && avansSon > 0;
   const f3Yoq = b != null && b.f3Soni === 0;
   const qadamlar: { kalit: string; nom: string; v: number | null; izoh: string }[] = [
     { kalit: 'f2siz', nom: t('Bajarilgan, F-2 qilinmagan'), v: n.joylar[0]?.summa ?? null, izoh: t('ustamali, QQS siz') },
@@ -35,7 +47,7 @@ export function KopikKorinishi({ n, b }: { n: QotganNatija; b: BuyurtmachiTomon 
     { kalit: 'f3', nom: t('F-3 berilgan'), v: b ? b.f3 : null, izoh: b ? t('{n} ta · QQS bilan', { n: b.f3Soni }) : t('o‘qilmadi') },
     { kalit: 'zachot', nom: t('Avans zachoti'), v: null, izoh: t('tizimda zachet yozuvi yo‘q') },
     { kalit: 'tolangan', nom: t('To‘langan'), v: b ? b.tushum : null, izoh: t('QQS bilan, avans bilan birga') },
-    { kalit: 'qoldiq', nom: t('Qoldiq (to‘lanmagan)'), v: b && !f3Yoq ? b.qarz : null, izoh: f3Yoq ? t('F-3 yo‘q: qarz hisoblanmaydi') : t('F-3 − to‘lov, QQS bilan') },
+    { kalit: 'qoldiq', nom: t('Buyurtmachi qarzi (QQS bilan)'), v: qarzQismi(qz?.qiymat ?? null), izoh: qz?.asos === 'qabul' ? t('qabul qilingan F-2 − to‘lovlar') : t('tasdiqlangan F-2 − to‘lovlar') },
   ];
   return (
     <section className="fz-panel mb-4" aria-label={t('Bajarilgandan to‘lovgacha')} data-testid="kopik">
@@ -52,7 +64,8 @@ export function KopikKorinishi({ n, b }: { n: QotganNatija; b: BuyurtmachiTomon 
           </li>
         ))}
       </ol>
-      {b && <p className="text-[13px]" data-testid="kopik-avans">{t('Buyurtmachidan olingan avans (QQS bilan): {pul}', { pul: son(b.avans) })}.{b.avans > 0 ? ` ${t('U yuqoridagi «olinmagan pul»dan ayirilmagan.')}` : ''}</p>}
+      {qz && <p className="text-[13px]" data-testid="kopik-avans">{t('Buyurtmachidan yopilmagan avans (QQS bilan)')}: {son(avansSon)}.{avansBor ? ` ${t('U yuqoridagi «olinmagan pul»dan ayirilmagan.')}` : ''}</p>}
+      {qz && <Qanday matn={TARIF.qarz(qz.asos)} />}
       <p className="text-[11.5px] text-text-mute">{t('Qadamlar har xil darajada (QQS siz va QQS bilan), shuning uchun bir-biriga qo‘shilmaydi.')}</p>
     </section>
   );
@@ -60,9 +73,10 @@ export function KopikKorinishi({ n, b }: { n: QotganNatija; b: BuyurtmachiTomon 
 
 export default function Kopik({ n, kid }: { n: QotganNatija; kid: number | null }) {
   const { b, yuklanmoqda, xato, qayta } = useBuyurtmachi(kid);
+  const q = useQarz(kid);
   return (
     <>
-      <KopikKorinishi n={n} b={b} />
+      <KopikKorinishi n={n} b={b} q={q} />
       {yuklanmoqda && <p role="status" className="mb-3 text-[12px] text-text-mute">{t('F-3 va to‘lovlar yuklanmoqda…')}</p>}
       {xato && <p role="alert" className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px] text-danger">{t('F-3 va to‘lovlarni o‘qib bo‘lmadi.')}<button type="button" className="fz-btn fz-btn--sm" onClick={qayta}>{t('Qayta urinish')}</button></p>}
     </>
