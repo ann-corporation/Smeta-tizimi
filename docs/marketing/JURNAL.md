@@ -41,3 +41,25 @@
 2. Logistika ekranlari videoga tayyormi, hal qilish.
 3. 0.4.2 / 0.5.2 ochiq yuklab olishga chiqadimi, hal qilish.
 4. Eski 4-band yopildi: `KANALLAR_HOLATI.md` va `DIZAYN.md` endi bor.
+
+## 2026-12-25
+
+- **Oxirgi ko'rilgan commit:** `6c0be5c` (#1277), origin/main.
+- **Yozilgan fayllar:** `qoralama-2026-12-25.md`, `JURNAL.md`.
+- **Haftalik fayl:** yozilmadi (juma). Keyingisi dushanba, 28.12.
+- **Yopildi:** 0.4.2 ochiq yuklab olishga chiqdi (Windows 0.5.3). 24.12 dagi 1-post eskirdi.
+
+**Kechiktirilgan mavzular:**
+
+- #1264, #1267, #1245, #1242: migratsiyalar PR matni bo'yicha qo'llanmagan.
+- #1250 (PTO Forma 3): qo'llangani tasdiqlanmagan.
+- #1266 (ijro reestri): yuklab olish o'chiq.
+- Buxgalteriya (#1272) va tashuvchi logistikasi (#1278) tuzatishlari: keyingi qoralamalarga.
+- 24.12 dan qolganlar (obyekt tomoni, darvoza, haydovchi baholashi): qo'llangani haqida dalil yo'q.
+
+**Egasidan kutilayotgan:**
+
+1. 1-postdan oldin Android 0.4.2 ni telefonga o'rnatib ko'rish.
+2. 2 va 3-postlar va guruh xabaridan oldin saytda tekshirish.
+3. Yuqoridagi migratsiyalar qachon qo'llanishini aytish (yoki `docs/KANALLAR_HOLATI.md` ga yozish).
+4. Windows fayli kod imzosisiz: guruhda savol bo'lsa nima deyishni hal qilish.
