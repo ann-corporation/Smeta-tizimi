@@ -6,6 +6,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { buxQolda, buxTolovOl, buxXato, type BuxHisob, type BuxShartnoma } from '../../api/t2-bux-hisob';
 import { shartnomaLiniyaOl, type Liniya } from '../../api/t2-shartnoma-liniya';
+import { shartnomaKontragenti } from '../../lib/buxgalteriya/kontragent';
 import { sbKontragentlarOl } from '../../api/t2-kontragent';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { XatoQator } from './umumiy';
@@ -16,7 +17,7 @@ const HISOB_KITOB = new Set(['4010', '4310', '6010', '6310']);
 type Nomli = { id: number; nom: string };
 
 /** Qo'lda provodka. Kontragent / shartnoma / obyekt tanlanganidan bir-birini to'ldiradi; hujjat № va QQS hozircha izohga yoziladi. */
-export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: number; davr: Davr; hisoblar: BuxHisob[]; onYop: () => void; onTayyor: () => void }) {
+export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, onTayyor }: { kid: number; kompaniyaNomi?: string | null; davr: Davr; hisoblar: BuxHisob[]; onYop: () => void; onTayyor: () => void }) {
   const faol = hisoblar.filter((h) => h.faol);
   const [sana, setSana] = useState(bugun());
   const [dt, setDt] = useState(''); const [kt, setKt] = useState('');
@@ -30,6 +31,7 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
   const [shartnomalar, setShartnomalar] = useState<BuxShartnoma[]>([]);
   const [liniya, setLiniya] = useState<Liniya | null>(null);
   const [daftar, setDaftar] = useState<Nomli[]>([]);
+  const [kontragentYoq, setKontragentYoq] = useState(false);
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
   /* Server DALIL_KERAK desa: hujjat raqami yoki sabab to'ldirilmaguncha yozib bo'lmaydi. */
@@ -49,8 +51,9 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
   const kontragentlar = useMemo(() => {
     const m = new Map<number, string>(daftar.map((k) => [k.id, k.nom]));
     for (const s of shartnomalar) if (s.kontragent_id != null && s.kontragent) m.set(s.kontragent_id, s.kontragent);
+    for (const x of (liniya?.shartnomalar ?? []).flatMap((sh) => sh.tomonlar ?? [])) if (x.kontragent_id != null && x.tomon_kompaniya_id !== kid && !m.has(x.kontragent_id)) m.set(x.kontragent_id, x.nom);
     return [...m].map(([id, nom]) => ({ id, nom }));
-  }, [daftar, shartnomalar]);
+  }, [daftar, shartnomalar, liniya, kid]);
   const obyektlariga = (sh: number | null) => (sh == null ? null : liniya?.shartnomalar.find((x) => x.id === sh)?.obyektlar ?? null);
   const mumkin = obyektlariga(shartnoma);
   const obyektlar = (liniya?.obyektlar ?? []).filter((o) => !mumkin?.length || mumkin.includes(o.id));
@@ -59,12 +62,14 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
   const shartnomaTanla = (id: number | null) => {
     setShartnoma(id); yangiOp();
     const s = shartnomalar.find((x) => x.id === id);
-    if (s?.kontragent_id != null) setKontragent(s.kontragent_id);
+    const k = shartnomaKontragenti(s, liniya?.shartnomalar.find((x) => x.id === id), daftar, kid, kompaniyaNomi);
+    if (s) setKontragent(k);
+    setKontragentYoq(s != null && k == null);
     const ob = obyektlariga(id);
     if (ob) setObyekt(ob.length === 1 ? ob[0] : ob.includes(obyekt ?? -1) ? obyekt : null);
   };
   const kontragentTanla = (id: number | null) => {
-    setKontragent(id); yangiOp();
+    setKontragent(id); setKontragentYoq(false); yangiOp();
     const s = shartnomalar.filter((x) => x.kontragent_id === id);
     if (id != null && s.length === 1) shartnomaTanla(s[0].id);
     else if (shartnoma != null && !s.some((x) => x.id === shartnoma)) setShartnoma(null);
@@ -111,6 +116,7 @@ export function QoldaForma({ kid, davr, hisoblar, onYop, onTayyor }: { kid: numb
         <div className="col-span-2 sm:col-span-3"><span className={yorliq}>{t('Izoh')}</span><input aria-label={t('Izoh')} className={kirit} value={izoh} onChange={(e) => { setIzoh(e.target.value); yangiOp(); }} maxLength={300} /></div>
       </div>
       <p className="text-[11.5px] text-text-mute">{t('Hujjat raqami va QQS hozircha faqat izohga yoziladi: QQS reyestriga tushmaydi. QQS ni 4410 hisobga alohida provodka bilan yozing.')}</p>
+      {kontragentYoq && kontragent == null && <p className="text-[12px] text-warn">{t('Bu shartnomaga kontragent bog‘lanmagan: ro‘yxatdan tanlang yoki shartnoma tomonlarida kontragentni belgilang.')}</p>}
       {kontragentKerak && <p role="alert" className="text-[12.5px] text-warn">{t('Kontragent tanlanmagan: bu yozuv akt sverkaga tushmaydi.')}</p>}
       {dalil && <p role="alert" className={`text-[12.5px] ${dalilYoq ? 'text-danger' : 'text-text-mute'}`}>{t('Kassa, bank va ombor yozuvi uchun hujjat raqami yoki sababini yozing.')}</p>}
       <XatoQator xato={xato} />

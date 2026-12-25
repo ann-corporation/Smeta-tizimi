@@ -24,7 +24,7 @@ const son = (v: number | null) => (v == null ? t('noma’lum') : qisqa(v));
 export function OlinganAvans({ kid }: { kid: number }) {
   const { b } = useBuyurtmachi(kid);
   if (!b) return null;
-  return <p className="text-[12.5px]" data-testid="olingan-avans">{t('Buyurtmachidan olingan avans (QQS bilan): {pul}', { pul: son(b.avans) })}</p>;
+  return <p className="text-[12.5px]" data-testid="olingan-avans">{t('Buyurtmachidan olingan avans (QQS bilan): {pul}', { pul: son(b.avans) })}{b.avans > 0 ? ` — ${t('yuqoridagi summadan ayirilmagan')}` : ''}</p>;
 }
 
 export function KopikKorinishi({ n, b }: { n: QotganNatija; b: BuyurtmachiTomon | null }) {
