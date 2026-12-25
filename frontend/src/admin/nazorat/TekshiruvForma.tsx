@@ -20,6 +20,8 @@ import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { inp } from '../zakazchik/tomon-yordam';
 import { FotoYuklash } from './FotoYuklash';
+import { murojaatOzgardi } from '../zakazchik/murojaat-signal';
+import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
 
 const NATIJA_TUGMA: Array<[BandNatija, string, string]> = [['mos', 'Mos', 'fz-btn--primary'], ['mos_emas', 'Mos emas', 'fz-btn--danger'], ['yoq', 'O‘tkazish', '']];
 const MUHIMLIK: Array<[Muhimlik, string]> = [['past', 'Past'], ['oddiy', 'Oddiy'], ['yuqori', 'Yuqori'], ['kritik', 'Kritik']];
@@ -47,7 +49,9 @@ export default function TekshiruvForma() {
   const [id, setId] = useState<number | null>(() => { const v = Number(qs.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [qoshimcha, setQoshimcha] = useState('');
   const [band, setBand] = useState(false);
-  const [natija, setNatija] = useState<{ natija: 'mos' | 'mos_emas'; predpisaniyalar: number; yaratilmadi: boolean } | null>(null);
+  const [natija, setNatija] = useState<{ natija: 'mos' | 'mos_emas'; predpisaniyalar: number; birinchiId: number | null; yaratilmadi: boolean } | null>(null);
+  const [obyektXato, setObyektXato] = useState('');
+  const [urinish, setUrinish] = useState(0);
   const operationId = useRef(yangiOperationId());
   const [ozgargan, setOzgargan] = useState(false);
   const [tiklandi, setTiklandi] = useState(false);
@@ -77,9 +81,10 @@ export default function TekshiruvForma() {
   useEffect(() => {
     if (!kompaniyaId) return;
     let bekor = false;
-    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (!bekor && r.ok) setObyektlar(r.natija); });
+    setObyektXato('');
+    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setObyektlar(r.natija); else setObyektXato(r.error); });
     return () => { bekor = true; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, urinish]);
 
   useEffect(() => {
     if (!kompaniyaId || id == null) return;
@@ -120,7 +125,8 @@ export default function TekshiruvForma() {
     setId(r.natija.id);
     qoralamaOchir(kompaniyaId); setOzgargan(false); setTiklandi(false);
     if (yakunla && r.natija.holat === 'yakunlandi') {
-      setNatija({ natija: r.natija.natija ?? 'mos', predpisaniyalar: r.natija.predpisaniyalar?.length ?? 0, yaratilmadi: r.natija.predpisaniya_yaratilmadi === true });
+      setNatija({ natija: r.natija.natija ?? 'mos', predpisaniyalar: r.natija.predpisaniyalar?.length ?? 0, birinchiId: r.natija.predpisaniyalar?.[0] ?? null, yaratilmadi: r.natija.predpisaniya_yaratilmadi === true });
+      murojaatOzgardi();
       toast(t('Tekshiruv yakunlandi'), 'ok');
     } else toast(t('Qoralama saqlandi'), 'ok');
   }
@@ -135,7 +141,7 @@ export default function TekshiruvForma() {
           </p>
           <div className="flex flex-wrap gap-2">
             <Link className="fz-btn fz-btn--primary" to="/admin/nazorat/tekshiruv" reloadDocument>{t('Yangi tekshiruv')}</Link>
-            {natija.predpisaniyalar > 0 && <Link className="fz-btn" to="/admin/murojaatlar">{t('Predpisaniyalarni ko‘rish')}</Link>}
+            {natija.predpisaniyalar > 0 && <Link className="fz-btn" to={`/admin/murojaatlar?yonalish=mendan${natija.birinchiId != null ? `&id=${natija.birinchiId}` : ''}`}>{t('Predpisaniyalarni ko‘rish')}</Link>}
             <Link className="fz-btn" to="/admin/nazorat">{t('Bosh sahifa')}</Link>
           </div>
         </div>
@@ -149,6 +155,7 @@ export default function TekshiruvForma() {
           <p className="fz-note" data-testid="tekshiruv-tiklandi">{t('Saqlanmagan yozganingiz tiklandi.')}{' '}
             <button type="button" className="underline" onClick={tozala}>{t('Tozalash')}</button></p>
         )}
+        {obyektXato && <YuklashXatosi xato={obyektXato} qayta={() => setUrinish((n) => n + 1)} />}
         <Bolim sarlavha="Qayerda va nima">
           <div className="grid gap-3 md:grid-cols-4">
             <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}

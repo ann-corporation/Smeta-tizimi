@@ -1,6 +1,14 @@
 /** Tomon sahifalari uchun komponent bo'lmagan yordamchilar (tomon-ui.tsx dagi komponentlar bilan birga ishlatiladi). */
-import { tilOl } from '../../i18n/til';
+import { t, tilOl } from '../../i18n/til';
 import type { TaqdimHolat, TomonResurs } from '../../api/t2-tomon';
+
+/** Ichki kod ko'rinishidagi rol kalitlari → odam tilidagi nom. Oddiy so'z (pudratchi, zakazchik …) va erkin matn o'zicha qoladi. */
+const ROL_NOMI: Record<string, string> = { bosh_pudratchi: 'Bosh pudratchi', texnika_ijarachi: 'Texnika ijarachisi' };
+export const rolMatni = (r: string | null | undefined): string => {
+  if (!r) return '—';
+  const n = ROL_NOMI[r.trim().toLowerCase()];
+  return n ? t(n) : r;
+};
 
 export const ROL_TAKLIFLARI = ['pudratchi', 'zakazchik', 'subpudratchi', 'texnadzor', 'laboratoriya', 'taminotchi', 'loyihachi', 'investor', 'bank', 'inspeksiya'] as const;
 export const TUR_TAKLIFLARI = ['shartnoma', 'nazorat', 'ta‘minot', 'loyiha', 'moliya'] as const;

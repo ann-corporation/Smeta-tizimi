@@ -15,6 +15,7 @@ import { Bolim } from './tomon-ui';
 import { TolovXabariYozish } from './TolovXabarlari';
 import { EKRAN_USTUNLAR, TAQDIM_RESURS_NOMI, etiborBelgisi, kutishJami, portfelJami, pudratchiBoyicha, ustunQiymati, yopilmaganAvans, type PortfelUstun } from './bugun-yordam';
 import { pul, tugma } from './tomon-yordam';
+import { YuklashXatosi } from './YuklashXatosi';
 
 const USTUN_NOMI: Partial<Record<PortfelUstun, string>> = {
   shartnoma: 'Shartnoma (QQS bilan)', smeta_qqs: 'Smeta (QQS bilan)', fakt_qqs: 'Fakt — pudratchi hisoboti (QQS bilan)', f2_qqs: 'F2 — pudratchi tasdiqlagan (QQS bilan, ustama bilan)',
@@ -34,6 +35,7 @@ function Katta({ nom, son, izoh, yol, rang, onClick }: { nom: string; son?: numb
 export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaId: number; kompaniyaNomi: string }) {
   const [d, setD] = useState<Bugun | null>(null);
   const [xato, setXato] = useState('');
+  // Obyekt sukut bo'yicha TANLANMAYDI: pul xabari adashib boshqa obyektga ketmasin. null = forma yopiq, 0 = obyekt tanlanmagan.
   const [tolovObyekt, setTolovObyekt] = useState<number | null>(null);
   const [band, setBand] = useState(false);
   const ol = useCallback(async () => {
@@ -60,7 +62,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
     setBand(false);
   }
 
-  if (xato) return <div className="fz-note" data-testid="bugun-xato">{xato}</div>;
+  if (xato) return <div data-testid="bugun-xato"><YuklashXatosi rol="status" xato={xato} qayta={() => { setXato(''); void ol(); }} /></div>;
   if (!d || !kutish || !jami) return <div className="skel h-24 rounded-xl" role="status" aria-label={t('Yuklanmoqda…')} data-testid="bugun-yuklanmoqda" />;
   return (
     <div className="space-y-4" data-testid="bugun-bolimi">
@@ -68,7 +70,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
         <Katta nom="Hujjatlar: qabul / qaytarish" son={kutish.hujjat} izoh="Forma-2, Forma-3, АОСР — sizning qaroringiz kutilmoqda" yol="/admin/taqdimlar" />
         <Katta nom="Murojaatlar" son={kutish.murojaatJavob + kutish.murojaatTekshiruv} izoh="Javob berish yoki bajarilganini tekshirish" yol="/admin/murojaatlar" />
         <Katta nom="Predpisaniya / remark berish" son={kutish.kechikkan} rang="fz-chip--danger" izoh="Muddat va foto-dalil bilan; muddati o‘tganlar qizil" yol="/admin/murojaatlar?yangi=predpisaniya" />
-        <Katta nom="To‘lov xabari" son={d.kutayotgan.tolov_xabar_kutilmoqda} izoh="Forma-3 bo‘yicha to‘lagan summangizni yozing" onClick={() => setTolovObyekt(d.obyektlar[0]?.obyekt_id ?? null)} />
+        <Katta nom="To‘lov xabari" son={d.kutayotgan.tolov_xabar_kutilmoqda} izoh="Forma-3 bo‘yicha to‘lagan summangizni yozing" onClick={() => setTolovObyekt(0)} />
         <Katta nom="Oylik hisobot (Excel)" izoh={band ? 'Yig‘ilmoqda…' : 'Butun portfel bo‘yicha, bitta fayl'} onClick={() => void hisobotYukla()} />
         <Katta nom="Pudratchilar va ruxsatlar" izoh="Kim bilan ulangansiz, nimani ko‘rasiz" yol="/admin/aloqalar" />
       </section>
@@ -93,7 +95,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
           <p className="mt-1 text-[11px] text-text-mute">{t('F2 — pudratchi o‘z ichida tasdiqlagan; bu sizning qabulingiz emas. «Avans (hali yopilmagan)» — hisoblangan: to‘langan − shu F2, QQS bilan.')}</p>
         </Bolim>
       )}
-      {tolovObyekt != null && <TolovXabariYozish kompaniyaId={kompaniyaId} obyektlar={d.obyektlar} tanlangan={tolovObyekt} onOzgardi={() => void ol()} />}
+      {tolovObyekt != null && <TolovXabariYozish key={tolovObyekt} kompaniyaId={kompaniyaId} obyektlar={d.obyektlar} tanlangan={tolovObyekt || null} onOzgardi={() => void ol()} />}
     </div>
   );
 }
