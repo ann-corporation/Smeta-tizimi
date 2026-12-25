@@ -17,7 +17,8 @@ import { downloadBlob } from '../lib/construction-document-control/export/downlo
  * Qiymat yo'q bo'lsa — bo'sh qoladi (o'ylab topilmaydi); Excel'da to'ldirish chizig'i.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive } from 'lucide-react';
+import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive, Eye } from 'lucide-react';
+import { BepulKorish } from '../components/f2-hujjat/BepulKorish';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { coverageTurBilan, resursKatmi } from '../lib/aosr-resurs';
 import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogSaqla, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, sbFaktSanalarOl, sbObyektManzilOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
@@ -438,6 +439,18 @@ export default function TestAosr() {
     return aosrShablonXlsx(sanasiz ? { ...k, sana: null, boshlanishSana: null, tugashSana: null } : k);
   };
 
+  /* Bepul ko'rish (egasi 2026-12-25): shablonning aynan yuklab olinadigan baytlari ekranda; token olinmaydi, fayl berilmaydi, hech narsa yozilmaydi. */
+  const [bepulNusxa, setBepulNusxa] = useState<{ bytes: Uint8Array; sarlavha: string } | null>(null);
+  const korish = async (a: AosrV2) => {
+    if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
+    try {
+      const logo = await sbKompaniyaLogoOl(kompaniyaId);
+      setBepulNusxa({ bytes: await shablonBaytlari(a, logo), sarlavha: `АОСР № ${a.raqam ?? '—'} · ${a.ish_nomi ?? ''}` });
+    } catch (e) {
+      toast(t('Ko‘rish nusxasi tuzilmadi: {x}', { x: e instanceof Error ? e.message : String(e) }), 'danger');
+    }
+  };
+
   /**
    * Ijro hujjati (AOSR) prorab tasdig'isiz chiqmaydi (WP-15, A-15): bog'langan ishlarning fakt qatorlarida tasdiq bo'lmasa, sabab ko'rsatiladi va
    * prorab (fakt.write) tasdiqlagandan keyingina davom etadi. Tekshiruv o'qilmasa - fail-closed (hujjat chiqmaydi). Server funksiyasi yo'q (migratsiya
@@ -774,6 +787,7 @@ export default function TestAosr() {
         </select></label>}
     >
       <div className="flex flex-col gap-3">
+        {bepulNusxa && <BepulKorish bytes={bepulNusxa.bytes} sarlavha={bepulNusxa.sarlavha} onClose={() => setBepulNusxa(null)} />}
         {!obyektId ? (
           <div className="fz-card" data-testid="aosr-obyekt-tanla">
             <div className="fz-card__head"><div><h2 className="fz-card__title">{t('Obyektni tanlang')}</h2><p className="fz-card__sub">{ws.error ? t('Obyektlar ro‘yxati o‘qilmadi — qayta yuklang.') : t('АОСР shu obyekt bo‘yicha yuritiladi.')}</p></div>
@@ -839,6 +853,7 @@ export default function TestAosr() {
           <AosrToliqlik kompaniyaId={kompaniyaId} obyektId={obyektId} aktlar={aktlar} onYangila={yukla}
             onOch={(x) => setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat })}
             amallar={(a) => <>
+              <button type="button" onClick={() => void korish(a)} className="fz-btn fz-btn--sm" data-testid="aosr-korish-toliqlik"><Eye /> {t('Ko‘rish')}</button>
               <button type="button" onClick={() => void pdf(a)} className="fz-btn fz-btn--sm"><FileText /> {t('PDF')}</button>
               <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />
               {a.holat === 'yangi' && <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" blok={sinovHolat.get(a.id)?.bloklangan ? aosrSinovMatni(sinovHolat.get(a.id)) : null} kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} />}
@@ -906,7 +921,12 @@ export default function TestAosr() {
                 <div id="aosr-akt-forma" className="max-h-[75vh] space-y-2.5 overflow-y-auto p-4">
                   <div className="flex items-center justify-between">
                     <div className="text-[14px] font-semibold text-text">{forma.id ? t('Akt № {r}', { r: forma.raqam ?? '' }) : t('Yangi akt')}</div>
-                    <button type="button" onClick={() => setForma(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Yopish')}><X /></button>
+                    <div className="flex items-center gap-1">
+                      {forma.id && aktlar.some((x) => x.id === forma.id && x.holat !== 'bekor') && (
+                        <button type="button" onClick={() => void korish(aktlar.find((x) => x.id === forma.id)!)} className="fz-btn fz-btn--sm" data-testid="aosr-korish-forma" title={t('Saqlangan aktni hujjat shaklida ko‘rish (bepul)')}><Eye /> {t('Ko‘rish')}</button>
+                      )}
+                      <button type="button" onClick={() => setForma(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Yopish')}><X /></button>
+                    </div>
                   </div>
                   <AosrTekshiruvPaneli topilmalar={forma.id ? tekshiruv.akt.get(forma.id) ?? [] : aosrTekshir({ ...forma, id: 0, boglangan_ish_soni: undefined, pdf_url: null, generator_akt_id: null }, { ...tekshiruvKontekst, bogQatorlar: undefined }).filter((x) => x.daraja !== 'malumot')} />
                   {(barqaror.current?.yet.size ?? 0) > 0 ? (
@@ -1054,6 +1074,7 @@ export default function TestAosr() {
                         <div className="flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto sm:max-w-[45%]">
                           {a.holat === 'yangi' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" blok={sinovHolat.get(a.id)?.bloklangan ? aosrSinovMatni(sinovHolat.get(a.id)) : null} kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} /></span>}
                   {a.holat !== 'bekor' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><AosrFotoBiriktir kompaniyaId={kompaniyaId} aosrId={a.id} /></span>}
+                          {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void korish(a); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Saqlangan aktni hujjat shaklida ko‘rish (bepul)')} aria-label={t('Ko‘rish')} data-testid="aosr-korish"><Eye /> <span className="text-[11px]">{t('Ko‘rish')}</span></button>}
                           {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void pdf(a); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('PDF (6-ilova shakli)')} aria-label={t('PDF (6-ilova shakli)')} data-testid="aosr-pdf"><FileText /> <span className="text-[11px]">{t('PDF')}</span></button>}
                           {a.holat !== 'bekor' && kompaniyaId && <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />}
                           <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'xlsx'); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Shablon: xlsx')} aria-label={t('Shablon: xlsx')} data-testid="aosr-shablon-xlsx"><FileSpreadsheet /> <span className="text-[11px]">{t('Shablon: xlsx')}</span></button>
