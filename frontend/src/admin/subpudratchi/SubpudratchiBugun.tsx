@@ -7,7 +7,7 @@
  */
 import { bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, FileCheck2, HardHat, RefreshCw, Wallet, Handshake } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -64,7 +64,11 @@ export default function SubpudratchiBugun() {
     for (const i of ishlar ?? []) m.set(`${i.aloqa_id}:${i.obyekt_id}`, { aloqaId: i.aloqa_id, obyektId: i.obyekt_id, nom: `${i.gc_nom} - ${i.obyekt_nom}` });
     return [...m.entries()].map(([k, v]) => ({ k, ...v }));
   }, [ishlar]);
-  const tanlangan = juftlar.find((j) => j.k === tanlov) ?? juftlar[0] ?? null;
+  /* /q dan: ?obyekt= — shu obyekt tanlanadi; ?bolim=akt|tolov — shu bo'limga suriladi. */
+  const [urlP] = useSearchParams();
+  const urlObyekt = Number(urlP.get('obyekt')) || null;
+  const bolim = urlP.get('bolim');
+  const tanlangan = juftlar.find((j) => j.k === tanlov) ?? juftlar.find((j) => j.obyektId === urlObyekt) ?? juftlar[0] ?? null;
   const qatorlar = useMemo(() => (ishlar ?? []).filter((i) => tanlangan && i.aloqa_id === tanlangan.aloqaId && i.obyekt_id === tanlangan.obyektId), [ishlar, tanlangan]);
   const joriyAkt = useMemo(() => (aktlar ?? []).find((a) => tanlangan && a.aloqa_id === tanlangan.aloqaId && a.obyekt_id === tanlangan.obyektId && a.oy.slice(0, 7) === oy && a.holat !== 'bekor') ?? null, [aktlar, tanlangan, oy]);
   const tahrirlanadi = !joriyAkt || joriyAkt.holat === 'qoralama' || joriyAkt.holat === 'tuzatish';
@@ -136,8 +140,11 @@ export default function SubpudratchiBugun() {
     toast(r.ok ? (r.xabar || t('Akt yuklandi')) : r.xabar, r.ok ? 'ok' : 'danger');
   }
 
-  if (!joriy) return <KompaniyaKerak nima="Subpudratchi: bugun" />;
   const tayyor = ishlar !== null && aktlar !== null && tolov !== null && aloqalar !== null;
+  useEffect(() => {
+    if (tayyor && (bolim === 'akt' || bolim === 'tolov')) document.getElementById(bolim)?.scrollIntoView?.();
+  }, [tayyor, bolim]);
+  if (!joriy) return <KompaniyaKerak nima="Subpudratchi: bugun" />;
   const aktBoshqaOy = (a: SubAktQisqa) => { setTanlov(`${a.aloqa_id}:${a.obyekt_id}`); setOy(a.oy.slice(0, 7)); document.getElementById('akt')?.scrollIntoView({ behavior: 'smooth' }); };
 
   return (
@@ -175,7 +182,7 @@ export default function SubpudratchiBugun() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[12px] text-text-mute">{t('Bu yerda faqat sizga kelishilgan narx ko‘rinadi.')}</p>
+          <p className="mt-2 text-[12px] text-text-mute">{t('Bu yerda faqat sizga kelishilgan narx ko‘rinadi.')} {t('Ish muddati hozircha yozilmaydi.')}</p>
         </section>
 
         <section id="akt" className="fz-panel" aria-label={t('Faktim va aktim')}>
@@ -257,6 +264,7 @@ export default function SubpudratchiBugun() {
             })}
           </ul>
           <p className="mt-2 text-[12px] text-text-mute">{t('To‘lov ma‘lumotini bosh pudratchi ochsa ko‘rinadi.')}</p>
+          <p className="mt-1 text-[12px] text-text-mute">{t('To‘lov so‘rash va avans hisobi hozircha yo‘q.')} <Link className="underline" to="/admin/murojaatlar">{t('Bosh pudratchiga yozish')}</Link></p>
         </section>
       </div>
     </Sahifa>

@@ -11,6 +11,10 @@ import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
 import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog } from './tomon/asbobProfil';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
+import { useModullar } from '../api/t2-modul';
+import { sahifaKalitKorinadi } from './reestr';
+import { SUB_AMALLAR, subpudratchiIshJoyi } from './subpudratchi/aniqlash';
+import { profillar } from './tomon/asbobProfil';
 import { TomonIshingiz, useTomonTuri } from './tomon/TomonIshingiz';
 import { roldanProfil, useUlashilgan } from './tomon/ulashilgan';
 
@@ -39,16 +43,22 @@ export function AsboblarBolim() {
   /* Ro'yxat tartibiga ta'sir qiladigan hamma javob kelguncha skelet: kartalar chizilgandan keyin siljimasin. */
   const ozKutilmoqda = !tomon.tayyor || (yuklanmoqda && ozObyektlar.length === 0);
   const ulashilgan = useUlashilgan(ozKutilmoqda || tomon.profil.length || ozObyektlar.length ? null : kid, useMemo(() => new Set(ozObyektlar.map((o) => o.id)), [ozObyektlar]));
+  const modullarYuk = !!useModullar(kid).isLoading;
   /* Bir marta chizilgan ro'yxat qayta skeletga aylanmaydi; yangi javob to'liq kelguncha oldingi tartib turadi. */
   const chizildi = useRef<string | null>(null);
-  const oxirgiProfil = useRef<ReturnType<typeof roldanProfil>>([]);
-  const hozirgiProfil = tomon.profil.length || ozObyektlar.length ? tomon.profil : roldanProfil(ulashilgan.royxat);
-  const malum = !ozKutilmoqda && !ulashilgan.yuklanmoqda;
-  if (malum) { chizildi.current = korinishKaliti; oxirgiProfil.current = hozirgiProfil; }
-  const profil = malum ? hozirgiProfil : oxirgiProfil.current;
+  const oxirgiHolat = useRef<{ profil: ReturnType<typeof roldanProfil>; sub: boolean; subObyektsiz: boolean }>({ profil: [], sub: false, subObyektsiz: false });
+  /* Subpudratchi: kompaniya turi yoki faol aloqadagi roli. O'z obyekti yo'q bo'lsa obyektsiz ishlaydiganlari birinchi turadi (hech narsa yashirilmaydi). */
+  const hozirSub = kid != null && !ozKutilmoqda && subpudratchiIshJoyi(tomon.profil, ulashilgan.aloqalar, ozObyektlar.length);
+  const hozirSubObyektsiz = hozirSub && ozObyektlar.length === 0;
+  const asosProfil = tomon.profil.length || ozObyektlar.length ? tomon.profil : hozirSub ? profillar(['subpudratchi']) : roldanProfil(ulashilgan.royxat);
+  const hozirgiProfil = hozirSubObyektsiz ? asosProfil.map((p) => (p.kod === 'subpudratchi' ? { ...p, asboblar: ['tabel', 'xodim', 'ishhaqi', 'disk', 'aylanish', 'foto', 'kontragent', ...p.asboblar] } : p)) : asosProfil;
+  const malum = !ozKutilmoqda && !ulashilgan.yuklanmoqda && !modullarYuk;
+  if (malum) { chizildi.current = korinishKaliti; oxirgiHolat.current = { profil: hozirgiProfil, sub: hozirSub, subObyektsiz: hozirSubObyektsiz }; }
+  const { profil, sub, subObyektsiz } = malum ? { profil: hozirgiProfil, sub: hozirSub, subObyektsiz: hozirSubObyektsiz } : oxirgiHolat.current;
+  const subKabinet = sub && !!sahifaKalitKorinadi('subpudratchi', nk);
   const obyektsiz = faqatBuyurtmachiYokiNazorat(profil) && ozObyektlar.length === 0;
   const toliq = useMemo(() => asbobKatalogi(nk), [nk]);
-  const katalog = useMemo(() => ishingizBirinchi(obyektsiz ? ozObyektsizKatalog(toliq) : toliq, profil), [toliq, profil.map((p) => p.kod).join(), obyektsiz]); // eslint-disable-line react-hooks/exhaustive-deps
+  const katalog = useMemo(() => ishingizBirinchi(obyektsiz ? ozObyektsizKatalog(toliq) : toliq, profil), [toliq, profil.map((p) => p.kod).join(), obyektsiz, subObyektsiz]); // eslint-disable-line react-hooks/exhaustive-deps
   const yashirinKalit = useMemo(() => new Set(obyektsiz ? toliq.flatMap((g) => g.asboblar.filter((a) => OZ_OBYEKT_ASBOBLARI.has(a.kod) && a.sahifa).map((a) => a.sahifa!.kalit)) : []), [toliq, obyektsiz]);
   const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob' && !yashirinKalit.has(x.kalit)).slice(0, 4), [uid, kid, yashirinKalit]);
   const kutish = chizildi.current !== korinishKaliti;
@@ -83,6 +93,16 @@ export function AsboblarBolim() {
             {Array.from({ length: 9 }, (_, i) => <div key={i} className="h-[68px] animate-pulse rounded-xl bg-surface-2" />)}
           </div>
         ) : (<>
+        {subKabinet && (
+          <section className="mb-5 rounded-xl border border-accent/40 bg-accent-soft p-3" data-testid="asbob-subpudrat">
+            <h2 className="text-[15px] font-semibold">{t('Subpudrat ishim')}</h2>
+            <p className="mb-2 text-[13px] text-text-dim">{t('Bosh pudratchi bergan ish shu yerda yoziladi, kartalardagi asboblarda emas.')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/q/bosh?ishlarim=1" data-testid="asbob-sub-ishlarim" className="inline-flex min-h-11 items-center rounded-[10px] bg-accent px-4 text-[15px] font-semibold text-on-accent hover:opacity-90">{t('Mening ishlarim')}</Link>
+              {SUB_AMALLAR.map((a) => <Link key={a.kalit} to={a.yol} data-testid={`asbob-${a.kalit}`} className="inline-flex min-h-11 items-center rounded-[10px] border border-border bg-surface px-4 text-[14px] font-medium hover:bg-surface-3">{t(a.nom)}</Link>)}
+            </div>
+          </section>
+        )}
         <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} />
         {obyektsiz && <p className="mb-4 text-[13px] text-text-dim" data-testid="asbob-obyektsiz">{t('O‘z obyektingiz yo‘q: obyekt bilan ishlaydigan asboblar ko‘rsatilmaydi. Sizga ochilgan obyektlar, aktlar va to‘lovlar — kabinet va qabul navbatida.')}</p>}
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
@@ -119,7 +139,7 @@ export function AsboblarBolim() {
                       <span className="grid h-11 w-11 flex-none place-items-center rounded-xl" style={rangUslubi(g.rang)} aria-hidden="true"><Ikon size={21} strokeWidth={1.8} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold">{t(a.nom)}</span>
-                        <span className="block truncate text-[13px] text-text-dim">{t(a.tavsif)}</span>
+                        <span className="block truncate text-[13px] text-text-dim">{subObyektsiz && OZ_OBYEKT_ASBOBLARI.has(a.kod) ? t('O‘z obyektingiz uchun') : t(a.tavsif)}</span>
                       </span>
                       {!a.sahifa && <span className="flex-none rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-text-dim">{t('Keyin')}</span>}
                     </>
