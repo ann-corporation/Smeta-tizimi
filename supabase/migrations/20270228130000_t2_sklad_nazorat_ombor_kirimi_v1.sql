@@ -98,4 +98,5 @@ begin
   end if;
   return null;
 end $$;
+comment on function public.t2_sklad_kirish_nazorat_yoz_v1(bigint, bigint, bigint, bigint, bigint, bigint, bigint, jsonb, uuid) is 'versiya: tarix — smeta qatori faqat id + obyekt tegishliligi bo''yicha tekshiriladi';
 commit;
