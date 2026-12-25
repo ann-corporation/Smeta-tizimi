@@ -46,13 +46,15 @@ describe('Standart qatlam: o‘ng tugma hamma joyda foydali', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Ochish' }));
     expect(ochildi).toHaveBeenCalledOnce();
   });
-  it('AI dan so‘rash mavjud AI paneli hodisasini qator matni bilan chaqiradi', () => {
+  it('AI dan so‘rash panelni tayyor matn bilan ochadi, lekin yubormaydi', () => {
     render(<Sahna />);
     window.addEventListener('ai:ochish', hodisa);
     fireEvent.contextMenu(screen.getByText('Sement'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'AI dan so‘rash' }));
     window.removeEventListener('ai:ochish', hodisa);
-    expect((hodisa.mock.calls[0][0] as CustomEvent).detail.savol).toContain('«Sement»');
+    const { detail } = hodisa.mock.calls[0][0] as CustomEvent;
+    expect(detail.qoralama).toContain('«Sement»');
+    expect(detail.savol).toBeUndefined();
   });
   it('bo‘sh joy: orqaga, yangilash, havola, qidiruv, AI, kamchilik, yorliqlar', () => {
     render(<Sahna />);

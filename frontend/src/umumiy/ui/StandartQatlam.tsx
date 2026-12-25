@@ -24,7 +24,7 @@ export const ishYoli = (yol: string): boolean => /^\/(q|admin|boss)(\/|$)/.test(
 
 function aiBandi(matn: string): Band[] {
   const m = matn.slice(0, 300);
-  return m ? [{ nom: t('AI dan so‘rash'), belgi: belgi(Bot), bos: () => hodisa('ai:ochish', { savol: `${t('Bu nimani bildiradi va qanday hisoblangan?')} «${m}»` }) }] : [];
+  return m ? [{ nom: t('AI dan so‘rash'), belgi: belgi(Bot), bos: () => hodisa('ai:ochish', { qoralama: `${t('Bu nimani bildiradi va qanday hisoblangan?')} «${m}»` }) }] : [];
 }
 
 export const standartQoshimcha: MenyuQoshimcha = {
