@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TekshiruvOldi, type TekshiruvManzil } from './TekshiruvOldi';
 import { AlertTriangle, Lock, LockOpen, Plus } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
@@ -10,6 +11,7 @@ import { Tasdiqlanmagan } from './TekshirHolat';
 import { DavrTekshir } from './DavrTekshir';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
+import type { Davr } from './yordamchi';
 
 const TURLAR: Array<[string, () => string]> = [
   ['aktiv', () => t('Aktiv')], ['passiv', () => t('Passiv')], ['aktiv_passiv', () => t('Aktiv-passiv')], ['daromad', () => t('Daromad')],
@@ -26,6 +28,12 @@ const QOIDA_NOM: Record<string, () => string> = {
   'ish_haqi.ndfl': () => t('Ish haqidan daromad solig‘i (НДФЛ)'), 'ish_haqi.inps': () => t('Ish haqidan ИНПС'), 'ish_haqi.ish_beruvchi': () => t('Ish beruvchi badallari'),
   'taqdim.f2': () => t('Qabul qilingan Forma-2: kapital qo‘yilma (QQS siz)'), 'taqdim.nds': () => t('Qabul qilingan Forma-2: kiruvchi QQS'),
   'xarajat.chel': () => t('Xarajat: mehnat (ЧЕЛ)'), 'xarajat.mash': () => t('Xarajat: mexanizm (МАШ)'), 'xarajat.ob': () => t('Xarajat: uskuna (ОБ)'),
+  'kassa.hisob': () => t('Kassa hisobi'), 'm29.sarf': () => t('M-29 material sarfi'), 'tannarx.yopish': () => t('Tannarxni yopish'),
+  'tolov.avans_kirim': () => t('Buyurtmachidan kelgan avans'), 'tolov.avans_chiqim': () => t('Kontragentga berilgan avans'),
+  'avans.zachet_kirim': () => t('Buyurtmachi avansini hisobga olish'), 'avans.zachet_chiqim': () => t('Yetkazuvchi avansini hisobga olish'),
+  'ustama.taqsimot': () => t('Ustama xarajatni obyektlarga taqsimlash'), 'ustama.qoldiq': () => t('Taqsimlanmay qolgan ustama xarajat'),
+  'param.ustama_baza': () => t('Ustamani taqsimlash bazasi'), 'param.ustama_ulush': () => t('Taqsimlanadigan ustama ulushi'), 'param.ish_beruvchi_foiz': () => t('Ish beruvchi badali, %'),
+  'xarajat.nak': () => t('Xarajat: ustama'), 'xarajat.naryad_pudrat': () => t('Xarajat: naryad bo‘yicha pudrat ishi'),
   'xarajat.mat': () => t('Xarajat: material (МАТ) — o‘chirilgan'), 'xarajat.sub': () => t('Xarajat: subpudrat (SUB) — o‘chirilgan'), 'xarajat.otk': () => t('Xarajat: boshqa (OTK) — o‘chirilgan'),
 };
 
@@ -38,8 +46,8 @@ function oylar(n = 6, d = new Date()): string[] {
 export type SozlamaBolim = 'reja' | 'qoida' | 'davr';
 
 /** Sozlama bo'limlari: Hisoblar rejasi (план счетов), Qoidalar (правила проводок), Davrni yopish (закрытие периода). */
-export function Sozlama({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, bolim, versiya = 0 }: {
-  kid: number; holat: BuxHolat; onOzgardi: () => void; yozadi: boolean; tasdiqlaydi: boolean; bolim: SozlamaBolim; versiya?: number;
+export function Sozlama({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, bolim, versiya = 0, onTekshiruvOch }: {
+  kid: number; holat: BuxHolat; onOzgardi: () => void; yozadi: boolean; tasdiqlaydi: boolean; bolim: SozlamaBolim; versiya?: number; onTekshiruvOch?: (m: TekshiruvManzil, davr: Davr) => void;
 }) {
   const [xato, setXato] = useState<string | null>(null);
   const [soz, setSoz] = useState<BuxSozlama | null>(null);
@@ -51,16 +59,21 @@ export function Sozlama({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, bolim, ver
   return (
     <div className="space-y-6">
       <XatoQator xato={xato} />
-      {bolim === 'davr' && <DavrYopish kid={kid} versiya={versiya} holat={holat} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} soz={soz} />}
+      {bolim === 'davr' && <DavrYopish kid={kid} versiya={versiya} holat={holat} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} soz={soz} onTekshiruvOch={onTekshiruvOch} />}
       {bolim === 'qoida' && <Qoidalar kid={kid} holat={holat} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} soz={soz} />}
       {bolim === 'reja' && <Reja kid={kid} holat={holat} onOzgardi={onOzgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} />}
     </div>
   );
 }
 
-function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: number; versiya: number; holat: BuxHolat; onOzgardi: () => void; tasdiqlaydi: boolean; setXato: (x: string | null) => void; soz: BuxSozlama | null }) {
+function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz, onTekshiruvOch }: { kid: number; versiya: number; holat: BuxHolat; onOzgardi: () => void; tasdiqlaydi: boolean; setXato: (x: string | null) => void; soz: BuxSozlama | null; onTekshiruvOch?: (m: TekshiruvManzil, davr: Davr) => void }) {
   const [og, setOg] = useState<{ oy: string; royxat: Array<{ kod: string; xabar: string }> } | null>(null);
   const [tanlangan, setTanlangan] = useState(() => oylar()[1]);
+  /* Oyning oxirgi kuni (hisob-kitobsiz: keyingi oyning 0-kuni). */
+  const oyDavri = useMemo<Davr>(() => ({ dan: tanlangan, gacha: `${tanlangan.slice(0, 8)}${String(new Date(Number(tanlangan.slice(0, 4)), Number(tanlangan.slice(5, 7)), 0).getDate()).padStart(2, '0')}` }), [tanlangan]);
+  /* Ogohlantirish bo'lim tepasida chiqadi, «Yopish» tugmalari pastda: ko'rinadigan joyga suriladi. */
+  const ogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { ogRef.current?.scrollIntoView?.({ block: 'center' }); }, [og]);
   const { bog, menyu } = useKontekstMenyu();
   const blokYoq = async (blok: boolean) => {
     const r = await buxDavrBlok(kid, blok, yangiOperationId());
@@ -86,7 +99,7 @@ function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz 
         </label>
       )}
       {og && (
-        <div role="alert" className="rounded-md border border-warn/50 bg-warn/10 p-2 text-[12.5px]">
+        <div ref={ogRef} role="alert" className="rounded-md border border-warn/50 bg-warn/10 p-2 text-[12.5px]">
           <p className="flex items-center gap-1 font-medium"><AlertTriangle size={14} /> {t('Yopishdan oldin ogohlantirish:')}</p>
           <ul className="ml-5 list-disc">{og.royxat.map((x) => <li key={x.kod}>{x.kod === 'PROVODKASIZ_HUJJAT' ? t('Bu oyda hali provodkaga aylanmagan hujjatlar bor («Hujjatlardan yangilash»).') : x.kod === 'OLDINGI_OY_OCHIQ' ? t('Oldingi oylardan yopilmagani bor.') : x.xabar}</li>)}</ul>
           <div className="mt-2 flex gap-2">
@@ -96,6 +109,10 @@ function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz 
         </div>
       )}
       <DavrTekshir kid={kid} oy={tanlangan} versiya={versiya} />
+      <div className="space-y-1" data-testid="davr-bux-tekshiruv">
+        <h4 className="text-[13px] font-semibold">{t('{oy}: yozuvlar tekshiruvi (takror, bank farqi, kassa, ish haqi, QQS, kontragent)', { oy: `${tanlangan.slice(5, 7)}.${tanlangan.slice(0, 4)}` })}</h4>
+        <TekshiruvOldi kid={kid} davr={oyDavri} versiya={versiya} onOch={(m) => onTekshiruvOch?.(m, oyDavri)} />
+      </div>
       <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
         {oylar().map((oy) => {
           const yopiq = holatOy.get(oy) === 'yopiq';
@@ -166,7 +183,7 @@ function Qoidalar({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: n
             const nom = QOIDA_NOM[m.kalit]?.() ?? (m.izoh?.replace(TEKSHIRILSIN, ' ').trim() || m.kalit);
             return (
               <tr key={m.kalit} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), nom), nusxaBandi(t('Raqamni nusxalash'), m.kalit)], { nom })} className="border-t border-border/50">
-                <td className={td} title={m.kalit}>{nom}{tasdiqsiz && <Tasdiqlanmagan />}</td>
+                <td className={td}>{nom}{tasdiqsiz && <Tasdiqlanmagan />}</td>
                 {par ? (
                   <td className={td} colSpan={2}>{tasdiqlaydi ? <input aria-label={nom} className={`${kirit} w-24`} inputMode="decimal" value={x?.q ?? String(m.qiymat ?? '')} onChange={(e) => setTahrir((a) => ({ ...a, [m.kalit]: { dt: '', kt: '', q: e.target.value } }))} /> : (m.qiymat ?? '—')}</td>
                 ) : (<>

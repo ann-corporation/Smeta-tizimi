@@ -65,6 +65,9 @@ export default function TestKontragent() {
    * keyin platformadagi OCHIQ profil (faqat nom). Tashqi reestrga (Didox/Soliq) so'rov yo'q — qat'iy qoida: mock ham yo'q. */
   const oxirgiSorov = useRef('');
   const [taklifManba, setTaklifManba] = useState<'royxat' | 'platforma' | null>(null);
+  /* So'rov kutilayotganda odam yozishda davom etadi: taklif eski nusxaga emas, hozirgi formaga qo'yiladi. */
+  const formaRef = useRef(formData);
+  formaRef.current = formData;
   const taklifQil = useCallback(async (stir: string, qolda: boolean) => {
     if (!joriy || !stirToliqMi(stir)) return;
     if (!qolda && oxirgiSorov.current === stir) return;   // bir STIR uchun bitta so'rov (tez-tez tergan odam bazani urmasin)
@@ -72,29 +75,33 @@ export default function TestKontragent() {
     const mavjud = royxatdanTopish(kontragentlar, stir);
     let ochiq: { nom: string; hudud?: string | null; stir_holat?: string | null } | null = null;
     if (!mavjud) { try { ochiq = await stirTaklifOl(joriy.id, stir); } catch { ochiq = null; } }
-    const r = taklifQoyish(formData as KontragentForma, mavjud, ochiq);
+    if (oxirgiSorov.current !== stir) return;   // STIR o'zgargan: eski javob tashlanadi
+    const r = taklifQoyish(formaRef.current as KontragentForma, mavjud, ochiq);
     setFormData(r.forma as typeof formData);
     setTaklifManba(r.manba);
     if (qolda && !mavjud && !ochiq) toast(t('Bu STIR bo‘yicha tayyor ma‘lumot topilmadi — rekvizitlarni bir marta kiriting, keyingi safar o‘zi chiqadi.'), 'warn');
-  }, [joriy, kontragentlar, formData]);
+  }, [joriy, kontragentlar]);
   useEffect(() => { if (stirToliqMi(inn)) void taklifQil(inn, false); else { oxirgiSorov.current = ''; setTaklifManba(null); } }, [inn, taklifQil]);
   const handleFetchINN = () => taklifQil(inn, true);
 
+  const [saqlashXato, setSaqlashXato] = useState<string | null>(null);
   const handleSave = async () => {
     if (!joriy) return;
-    if (!formData.nom.trim()) { toast(t('Kompaniya nomini kiritish shart!'), 'danger'); return; }
+    setSaqlashXato(null);
+    if (!formData.nom.trim()) { setSaqlashXato(t('Kompaniya nomini kiritish shart!')); toast(t('Kompaniya nomini kiritish shart!'), 'danger'); return; }
     setYuklanmoqda(true);
     try {
-      await sbKontragentSaqla({
+      const r = await sbKontragentSaqla({
         kompaniyaId: joriy.id, inn: inn || undefined, nom: formData.nom, rahbar: formData.rahbar, manzil: formData.manzil,
         mfo: formData.mfo, hisobRaqam: formData.hisobRaqam, qqsTolovchi: formData.qqsTolovchi, mavqe: formData.mavqe,
       });
+      if (!r.ok) { const sabab = r.error || r.sabab || t('Kontragent saqlanmadi'); setSaqlashXato(sabab); toast(sabab, 'danger'); return; }
       toast(t('Kontragent bazaga saqlandi!'), 'ok');
       setInn('');
       setFormData({ nom: '', rahbar: '', manzil: '', mfo: '', hisobRaqam: '', qqsTolovchi: false, mavqe: 'subpudratchi' });
       void royxatniYangila();
     } catch (e: any) {
-      toast(e.message, 'danger');
+      setSaqlashXato(e.message); toast(e.message, 'danger');
     } finally {
       setYuklanmoqda(false);
     }
@@ -174,6 +181,7 @@ export default function TestKontragent() {
                 <input type="checkbox" id="qqs" checked={formData.qqsTolovchi} onChange={(e) => setFormData((p) => ({ ...p, qqsTolovchi: e.target.checked }))} />
                 {t('QQS (NDS) to‘lovchisi')}
               </label>
+              {saqlashXato && <p role="alert" className="m-0 text-[12.5px] text-danger">{t(saqlashXato)}</p>}
               <button type="button" onClick={() => void handleSave()} disabled={yuklanmoqda} className="fz-btn fz-btn--primary w-full">
                 {yuklanmoqda ? <RefreshCw className="animate-spin" /> : <Save />} {t('Bazaga saqlash')}
               </button>

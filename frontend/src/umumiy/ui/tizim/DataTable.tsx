@@ -4,11 +4,12 @@
  * Faqat ko'rsatadi: saralash/filtr/hisob chaqiruvchida. Qo'llanma: VIZUAL-TIZIM.md.
  */
 import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
 import { t } from '../../../i18n/til';
 import { Menyu, useKontekstMenyu, type Band, type MenyuJoy } from '../KontekstMenyu';
 import { EmptyState, ErrorState, LoadingState } from './Holat';
 import { DateText, Money, Quantity } from './Qiymat';
+import { tartibla } from './tartibla';
 import './tizim.css';
 
 export type ColumnType = 'text' | 'number' | 'money' | 'date' | 'datetime' | 'status' | 'actions';
@@ -78,6 +79,10 @@ export function DataTable<T>({
   const { bog, menyu } = useKontekstMenyu();
   const [tugmaMenyu, setTugmaMenyu] = useState<{ joy: MenyuJoy; bandlar: Band[] } | null>(null);
   const [fokus, setFokus] = useState(0);
+  /* Sarlavhani bosish: o'sish -> kamayish -> asl tartib. */
+  const [saralash, setSaralash] = useState<{ key: string; kamayish: boolean } | null>(null);
+  const saralanadi = (c: Column<T>) => !!c.value && c.type !== 'actions' && rows.length > 1;
+  const tartibli = saralash ? tartibla(rows, columns.find((c) => c.key === saralash.key), saralash.kamayish) : rows;
 
   const xato = error ? <ErrorState reason={error} onRetry={onRetry} /> : null;
   if (!rows.length) {
@@ -105,20 +110,31 @@ export function DataTable<T>({
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.key} title={c.headerTitle} className={ongda(c.type ?? 'text') ? '!text-right' : ''} style={{ width: c.width, minWidth: c.minWidth }}>{c.header}</th>
+                <th key={c.key} title={c.headerTitle} className={ongda(c.type ?? 'text') ? '!text-right' : ''} style={{ width: c.width, minWidth: c.minWidth }}
+                  aria-sort={saralash?.key === c.key ? (saralash.kamayish ? 'descending' : 'ascending') : undefined}>
+                  {saralanadi(c) ? (
+                    <button type="button" className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-inherit [font:inherit] [letter-spacing:inherit] [text-transform:inherit]"
+                      title={c.headerTitle ?? t('{nom}: saralash', { nom: c.header })}
+                      onClick={() => setSaralash((s) => (s?.key !== c.key ? { key: c.key, kamayish: false } : s.kamayish ? null : { key: c.key, kamayish: true }))}>
+                      {c.header}
+                      {saralash?.key === c.key && (saralash.kamayish ? <ArrowDown size={12} aria-hidden="true" /> : <ArrowUp size={12} aria-hidden="true" />)}
+                    </button>
+                  ) : c.header}
+                </th>
               ))}
               {menyuli && <th className="w-10 !text-right"><span className="sr-only">{t('Amallar')}</span></th>}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, i) => {
+            {tartibli.map((row, i) => {
               const ochiq = expanded?.(row);
               const bandlar = rowMenu?.(row) ?? [];
               const bosiladi = !!onRowClick;
+              const menyuQator = rowMenu ? bog(() => rowMenu(row)) : null;
               return (
                 <Fragment key={rowKey(row, i)}>
                   <tr
-                    {...(rowMenu ? bog(() => rowMenu(row)) : {})}
+                    {...(menyuQator ?? {})}
                     data-tz-qator=""
                     className={`${bosiladi ? 'cursor-pointer' : ''} ${selected?.(row) ? 'tz-tanlangan' : ''}`}
                     title={rowTitle?.(row)}
@@ -127,7 +143,7 @@ export function DataTable<T>({
                     aria-selected={selected ? selected(row) : undefined}
                     onFocus={() => setFokus(i)}
                     onClick={onRowClick ? (e) => { if (!(e.target as Element).closest('a,button,input,select,textarea,label')) onRowClick(row); } : undefined}
-                    onKeyDown={(e) => tugma(e, row)}
+                    onKeyDown={(e) => { menyuQator?.onKeyDown(e); if (!e.defaultPrevented) tugma(e, row); }}
                   >
                     {columns.map((c) => {
                       const tur = c.type ?? 'text';

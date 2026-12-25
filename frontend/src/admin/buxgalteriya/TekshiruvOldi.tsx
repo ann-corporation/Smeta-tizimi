@@ -5,6 +5,7 @@ import { bankMosligi, tekshiruvBandlari, type TekshiruvBand } from '../../lib/bu
 import { TekshirHolat } from './TekshirHolat';
 import { FakturalanmaganIshlar } from './YangiOqishlar';
 import { BankFarqMatni } from './BankMosligi';
+import { BankFarqHujjatlar } from './BankFarqHujjatlar';
 import { HujjatHavola } from './HujjatHavola';
 import { MANBA_NOM } from '../../lib/buxgalteriya/hisob';
 import { Son, XatoQator } from './umumiy';
@@ -59,7 +60,7 @@ export function TekshiruvOldi({ kid, davr, versiya, onOch }: { kid: number; davr
             <li key={b.id} className="fz-panel space-y-1" data-testid={`tekshiruv-${b.id}`}>
               <b className="text-[13px]">{b.nom}</b>
               <TekshirHolat holat={b.holat} sabab={b.sabab} nom={b.id === 'bank_mos' ? undefined : b.holat === 'farq' ? t('{n} ta topildi', { n: b.qatorlar.length }) : b.holat === 'mos' ? t('Topilmadi') : undefined} />
-              {b.id === 'bank_mos' && b.holat === 'farq' && <BankFarqMatni m={bankMosligi(osv, tolov)} />}
+              {b.id === 'bank_mos' && b.holat === 'farq' && <><BankFarqMatni m={bankMosligi(osv, tolov)} /><BankFarqHujjatlar kid={kid} davr={davr} versiya={versiya} /></>}
               {b.qatorlar.length > 0 && (
                 <ul className="m-0 list-none divide-y divide-border p-0">
                   {b.qatorlar.slice(0, ENG_KOP).map((q) => (
