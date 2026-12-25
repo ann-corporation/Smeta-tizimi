@@ -53,6 +53,7 @@ export function TomonSummaJuft({ u, kichik = false }: { u: Pick<AktUstama, 'prya
   return (
     <span className="contents" data-testid="tomon-summa-juft">
       <QiymatUchlik q={q} kichik={kichik}>
+        <span className="text-[10px] text-text-mute">{t('ustamasiz ham QQSsiz')}</span>
         {u.katsiz > 0 && <span className="text-[10px] text-warn">{t('taxminiy (kat noma’lum: {pul} so‘m)', { pul: pul(u.katsiz) })}</span>}
         {u.narxsiz_qator > 0 && <span className="text-[10px] text-warn">{t('narxsiz qator: {n} ta', { n: u.narxsiz_qator })}</span>}
       </QiymatUchlik>
