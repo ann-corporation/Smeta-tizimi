@@ -7,6 +7,8 @@ import { dublikatSababMatni, tolovDublikatEmas, tolovDublikatRoyxat, type Dublik
 import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, kirit } from './yordamchi';
 
+const MANBA_TOLOV: Record<string, () => string> = { qolda: () => t('Qo‘lda kiritilgan'), sverka_1c: () => t('1C akt-sverkadan'), bank_import: () => t('Bank ko‘chirmasidan') };
+
 /**
  * «Ehtimoliy dublikat to'lovlar» — buxgalter uchun FAQAT O'QISH ro'yxati (+ «Dublikat emas» belgisi).
  * To'lov hech qachon bloklanmaydi, o'zgarmaydi va o'chmaydi. Belgi — auditli jurnal; belgilangan juft qayta chiqmaydi.
@@ -65,7 +67,7 @@ export function TolovDublikatlar({ kid, shartnomaRaqam, onOzgardi }: { kid: numb
               <table className="mt-1 w-full text-[12px]" aria-label={t('Ikki to‘lov')}>
                 <tbody>
                   {([['a', j.a_id, j.a], ['b', j.b_id, j.b]] as const).map(([k, id, y]) => (
-                    <tr key={k}><td className="pr-3">#{id}</td><td className="pr-3">{y.sana ? ddmmyyyy(y.sana) : '—'}</td><td className="pr-3">{y.hujjat_raqam ?? '—'}</td><td>{y.manba ?? ''}</td></tr>
+                    <tr key={k}><td className="pr-3">#{id}</td><td className="pr-3">{y.sana ? ddmmyyyy(y.sana) : '—'}</td><td className="pr-3">{y.hujjat_raqam ?? '—'}</td><td>{y.manba ? MANBA_TOLOV[y.manba]?.() ?? t('Boshqa manba') : ''}</td></tr>
                   ))}
                 </tbody>
               </table>

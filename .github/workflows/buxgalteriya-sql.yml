@@ -8,6 +8,7 @@ on:
       - 'supabase/tests/buxgalteriya-pglite.mjs'
       - 'supabase/migrations/*t2_bux_*'
       - 'supabase/tests/bux-provodka-qoidalar-pglite.mjs'
+      - 'supabase/tests/bux-dubl-kassa-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -30,3 +31,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/buxgalteriya-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-provodka-qoidalar-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-dubl-kassa-pglite.mjs

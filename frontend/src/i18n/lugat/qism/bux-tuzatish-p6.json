@@ -1,0 +1,162 @@
+{
+ "To‘lov bor, provodkasi yo‘q": {
+  "ru": "Платёж есть, проводки нет",
+  "en": "Payment recorded, no posting"
+ },
+ "Daftarda bor, to‘lovlar reestrida yo‘q": {
+  "ru": "Есть в журнале, нет в реестре платежей",
+  "en": "In the ledger, not in the payment register"
+ },
+ "Summasi ikki joyda har xil": {
+  "ru": "Суммы в двух местах различаются",
+  "en": "Amounts differ between the two"
+ },
+ "Farq qiluvchi hujjatlar ro‘yxatini o‘qib bo‘lmadi.": {
+  "ru": "Не удалось прочитать список расходящихся документов.",
+  "en": "Could not load the list of differing documents."
+ },
+ "Yozuvlarning hammasi o‘qilmadi: ro‘yxat to‘liq emas. Davrni toraytiring.": {
+  "ru": "Прочитаны не все записи: список неполный. Сузьте период.",
+  "en": "Not all entries were read: the list is incomplete. Narrow the period."
+ },
+ "Farqni quyidagi hujjatlar tashkil qiladi.": {
+  "ru": "Расхождение складывается из следующих документов.",
+  "en": "The difference comes from the documents below."
+ },
+ "Storno: {hujjat}": {
+  "ru": "Сторно: {hujjat}",
+  "en": "Reversal: {hujjat}"
+ },
+ "Storno qilingan": {
+  "ru": "Сторнировано",
+  "en": "Reversed"
+ },
+ "Saqlanmadi: aloqa xatosi.": {
+  "ru": "Не сохранено: ошибка связи.",
+  "en": "Not saved: connection error."
+ },
+ "Saqlash uchun to‘ldiring: {maydonlar}": {
+  "ru": "Чтобы сохранить, заполните: {maydonlar}",
+  "en": "To save, fill in: {maydonlar}"
+ },
+ "Mavjud yozuv": {
+  "ru": "Существующая запись",
+  "en": "Existing entry"
+ },
+ "Bunday hisob yo‘q yoki faol emas": {
+  "ru": "Такого счёта нет или он неактивен",
+  "en": "No such account, or it is inactive"
+ },
+ "Qarshi hisobning o‘zi: boshqa hisob tanlang": {
+  "ru": "Это сам корреспондирующий счёт: выберите другой",
+  "en": "This is the offset account itself: choose another"
+ },
+ "Summa noto‘g‘ri": {
+  "ru": "Неверная сумма",
+  "en": "Invalid amount"
+ },
+ "Kontragent, shartnoma yoki obyekt topilmadi": {
+  "ru": "Контрагент, договор или объект не найден",
+  "en": "Counterparty, contract or site not found"
+ },
+ "Qator yaroqsiz": {
+  "ru": "Строка непригодна",
+  "en": "Invalid row"
+ },
+ "Tannarxni yopish": {
+  "ru": "Закрытие себестоимости",
+  "en": "Cost closing"
+ },
+ "Buyurtmachidan kelgan avans": {
+  "ru": "Аванс от заказчика",
+  "en": "Advance from the client"
+ },
+ "Kontragentga berilgan avans": {
+  "ru": "Аванс, выданный контрагенту",
+  "en": "Advance paid to a counterparty"
+ },
+ "Buyurtmachi avansini hisobga olish": {
+  "ru": "Зачёт аванса заказчика",
+  "en": "Offsetting the client advance"
+ },
+ "Yetkazuvchi avansini hisobga olish": {
+  "ru": "Зачёт аванса поставщику",
+  "en": "Offsetting the supplier advance"
+ },
+ "Ustama xarajatni obyektlarga taqsimlash": {
+  "ru": "Распределение накладных расходов по объектам",
+  "en": "Allocating overheads to sites"
+ },
+ "Taqsimlanmay qolgan ustama xarajat": {
+  "ru": "Нераспределённые накладные расходы",
+  "en": "Unallocated overheads"
+ },
+ "Ustamani taqsimlash bazasi": {
+  "ru": "База распределения накладных",
+  "en": "Overhead allocation base"
+ },
+ "Taqsimlanadigan ustama ulushi": {
+  "ru": "Распределяемая доля накладных",
+  "en": "Share of overheads to allocate"
+ },
+ "Ish beruvchi badali, %": {
+  "ru": "Взносы работодателя, %",
+  "en": "Employer contribution, %"
+ },
+ "Xarajat: ustama": {
+  "ru": "Расход: накладные",
+  "en": "Expense: overheads"
+ },
+ "Xarajat: naryad bo‘yicha pudrat ishi": {
+  "ru": "Расход: подрядная работа по наряду",
+  "en": "Expense: contract work by work order"
+ },
+ "{oy}: yozuvlar tekshiruvi (takror, bank farqi, kassa, ish haqi, QQS, kontragent)": {
+  "ru": "{oy}: проверка записей (дубли, расхождение с банком, касса, зарплата, НДС, контрагент)",
+  "en": "{oy}: entry checks (duplicates, bank difference, cash, payroll, VAT, counterparty)"
+ },
+ "Qo‘lda kiritilgan": {
+  "ru": "Введено вручную",
+  "en": "Entered by hand"
+ },
+ "1C akt-sverkadan": {
+  "ru": "Из акта сверки 1С",
+  "en": "From a 1C reconciliation"
+ },
+ "Bank ko‘chirmasidan": {
+  "ru": "Из банковской выписки",
+  "en": "From a bank statement"
+ },
+ "Aynan shunday yozuv (sana, hisoblar, summa, kontragent) bor: {royxat}. Ikkinchisi kerak bo‘lsagina saqlang.": {
+  "ru": "Точно такая запись (дата, счета, сумма, контрагент) уже есть: {royxat}. Сохраняйте, только если нужна вторая.",
+  "en": "An identical entry (date, accounts, amount, counterparty) exists: {royxat}. Save only if you need a second one."
+ },
+ "Bank qoldig‘i manfiyga tushadi": {
+  "ru": "Остаток в банке станет отрицательным",
+  "en": "The bank balance will go negative"
+ },
+ "Baribir saqlash": {
+  "ru": "Всё равно сохранить",
+  "en": "Save anyway"
+ },
+ "Mavjud to‘lov": {
+  "ru": "Существующий платёж",
+  "en": "Existing payment"
+ },
+ "Shu shartnomada shunday to‘lov bor: {hujjat}. Ikkinchisi kerak bo‘lsagina saqlang.": {
+  "ru": "По этому договору такой платёж уже есть: {hujjat}. Сохраняйте, только если нужен второй.",
+  "en": "This contract already has such a payment: {hujjat}. Save only if you need a second one."
+ },
+ "Kassada mablag‘ yetmaydi: {hisob} hisobida {sana} holatiga {mavjud} so‘m bor. Summani kamaytiring yoki avval kirim orderini yozing.": {
+  "ru": "В кассе не хватает денег: на счёте {hisob} на {sana} есть {mavjud} сум. Уменьшите сумму или сначала оформите приходный ордер.",
+  "en": "Not enough cash: account {hisob} holds {mavjud} UZS as of {sana}. Reduce the amount or record a cash receipt first."
+ },
+ "{hisob} bank hisobida {mavjud} so‘m bor, chiqim {summa} so‘m: qoldiq manfiyga tushadi. Ko‘chirma to‘liq kiritilmagan bo‘lsagina saqlang.": {
+  "ru": "На банковском счёте {hisob} есть {mavjud} сум, расход {summa} сум: остаток станет отрицательным. Сохраняйте, только если выписка внесена не полностью.",
+  "en": "Bank account {hisob} holds {mavjud} UZS and the payment is {summa} UZS: the balance will go negative. Save only if the statement is not fully entered."
+ },
+ "Kontragent saqlanmadi": {
+  "ru": "Контрагент не сохранён",
+  "en": "Counterparty not saved"
+ }
+}

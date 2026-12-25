@@ -45,7 +45,7 @@ type Xabar = { id: string; rol: 'user' | 'ai'; matn: string; yakun?: KasbYakun; 
   jarvis?: boolean; taklif?: IshlovTaklif; obyektTanla?: ObyektQisqa[]; kutadi?: string;
   /** Aniqlashtiruvchi savol variantlari (bosilsa shu matn javob sifatida yuboriladi). */ tanlov?: Variant[] };
 /** Istalgan joydan chatni tayyor savol bilan ochish: AiHelper `ai:ochish` hodisasini (detail: { savol }) eshitadi. */
-export type TayyorSavol = { id: number; matn: string; korsatkich?: string };
+export type TayyorSavol = { id: number; matn: string; korsatkich?: string; /** Faqat kirishga yoziladi: yuborishni foydalanuvchi o'zi bosadi (token sarflanmaydi). */ qoralama?: boolean };
 
 /** Server «ok» dedi, lekin matn ham, karta ham, amal ham yo'q — jim qolmaymiz, xato deb aytamiz. */
 const boshJavob = (y: KasbYakun): boolean => y.ok && !y.javob?.trim() && !y.f2_preview && !y.warehouse_reply && !y.ochish && !y.harakatlar?.length;
@@ -227,10 +227,15 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   }, [!!yordamchi]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tayyorSavolOqildi = useRef<number | null>(null);
+  const kirishRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (tayyorSavol?.matn && !outboxLoading && tayyorSavolOqildi.current !== tayyorSavol.id) {
       tayyorSavolOqildi.current = tayyorSavol.id;
-      void yubor(tayyorSavol.matn, undefined, tayyorSavol.korsatkich ? { korsatkich: tayyorSavol.korsatkich } : undefined);
+      if (tayyorSavol.qoralama) {
+        setMatn(tayyorSavol.matn);
+        /* Panel ochilish fokusidan keyin: kursor matn oxirida. */
+        setTimeout(() => { const el = kirishRef.current; el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); }, 0);
+      } else void yubor(tayyorSavol.matn, undefined, tayyorSavol.korsatkich ? { korsatkich: tayyorSavol.korsatkich } : undefined);
       onOqildi?.();
     }
   }, [tayyorSavol?.id, outboxScope, scope]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1004,7 +1009,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       <div className="shrink-0 border-t border-border bg-surface-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {cacheWarning && <div role="status" className="fz-note fz-note--warn">{t('Suhbatning mahalliy nusxasi shifrlanib saqlanmadi. Eski nusxa o‘chirilmadi.')}</div>}
         <div className="relative">
-          <textarea readOnly={tahrirBand || outboxLoading} value={matn} onChange={(e) => setMatn(e.target.value)} rows={2} id="jarvis-kirish" data-testid="jarvis-kirish" autoFocus={!!yordamchi && !ixcham && !sensorliQurilma()}
+          <textarea ref={kirishRef} readOnly={tahrirBand || outboxLoading} value={matn} onChange={(e) => setMatn(e.target.value)} rows={2} id="jarvis-kirish" data-testid="jarvis-kirish" autoFocus={!!yordamchi && !ixcham && !sensorliQurilma()}
             placeholder={yordamchi ? t('Masalan: «mindmapni och», «narxsiz qatorlar», «Yevropa 1 F2»') : t('Xabaringizni yozing...')}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void yubor(matn); } }}
             className={`max-h-[40vh] min-h-[72px] w-full resize-none [field-sizing:content] rounded-xl border border-border bg-surface py-3 pl-4 text-sm text-text focus:border-accent focus:outline-none ${ovozBor ? 'pr-28' : 'pr-12'}`} />

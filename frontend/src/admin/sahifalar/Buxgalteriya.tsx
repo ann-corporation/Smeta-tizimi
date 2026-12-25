@@ -250,7 +250,7 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
             <div role="tabpanel">
               {tab === 'hisobkitob' && <HisobKitob kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'bank' && <Bank kid={kid} davr={davr} versiya={versiya} onOzgardi={ozgardi} />}
-              {(tab === 'osv' || tab === 'hisobot') && <BankOgoh kid={kid} davr={davr} versiya={versiya} />}
+              {(tab === 'osv' || tab === 'hisobot' || tab === 'bank') && <BankOgoh kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'osv' && <Osv kid={kid} davr={davr} versiya={versiya} onHisob={(k) => otish('kartochka', k)} />}
               {tab === 'kartochka' && <Kartochka kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} />}
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
@@ -269,7 +269,7 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
               {tab === 'eksport' && <Eksport kid={kid} davr={davr} versiya={versiya} perm={perm} />}
               {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'jurnal' && <Jurnal kid={kid} kompaniyaNomi={(joriy as { nom?: string } | null | undefined)?.nom ?? null} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} onOzgardi={ozgardi} yozadi={yozadi} />}
-              {(tab === 'reja' || tab === 'qoida' || tab === 'davr') && <Sozlama kid={kid} holat={holat} onOzgardi={ozgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} bolim={tab} versiya={versiya} />}
+              {(tab === 'reja' || tab === 'qoida' || tab === 'davr') && <Sozlama kid={kid} holat={holat} onOzgardi={ozgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} bolim={tab} versiya={versiya} onTekshiruvOch={(m, d) => { setDavr(d); otish(m.tab, m.hisob ?? undefined); }} />}
             </div>
           </>
         )}

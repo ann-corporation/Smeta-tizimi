@@ -7,6 +7,9 @@ import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { yangiOperationId } from '../../api/supabase';
 import { sbT2TolovYoz } from '../../api/t2-buxgalteriya';
+import { dublikatSababMatni, tolovDublikatTekshir, type DublikatTolov } from '../../api/t2-tolov-dublikat';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { TolovDublikatRoyxati } from './TolovDublikatRoyxati';
 import { TOLOV_TURLARI, bosTolovShakl, tolovTekshir, tolovYuki, type TolovShakl, type TolovTuri } from '../../lib/tolov-forma';
 
 export type TolovShartnoma = { id: number; raqam: string; nom?: string | null; taraf?: string | null; jami_nds_bilan?: number | null };
@@ -25,10 +28,12 @@ export function TolovForma({ kompaniyaId, shartnomalar, shartnomaId = null, yop,
   const [shakl, setShakl] = useState<TolovShakl>(() => bosTolovShakl(shartnomaId ?? (shartnomalar.length === 1 ? shartnomalar[0].id : null)));
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [urinildi, setUrinildi] = useState(false);
+  const [dublikat, setDublikat] = useState<DublikatTolov[]>([]);
+  const [xabar, setXabar] = useState<string | null>(null);
   const operatsiya = useRef(yangiOperationId());
   const xatolar = useMemo(() => tolovTekshir(shakl), [shakl]);
   const xato = (j: string) => (urinildi ? xatolar.find((x) => x.joy === j)?.matn : undefined);
-  const ozgar = (p: Partial<TolovShakl>) => setShakl((s) => ({ ...s, ...p }));
+  const ozgar = (p: Partial<TolovShakl>) => { setShakl((s) => ({ ...s, ...p })); setDublikat([]); setXabar(null); };
   const sh = shartnomalar.find((x) => x.id === shakl.shartnomaId) ?? null;
 
   const saqla = async () => {
@@ -36,14 +41,24 @@ export function TolovForma({ kompaniyaId, shartnomalar, shartnomaId = null, yop,
     const yuk = tolovYuki(shakl);
     if (!yuk || saqlanmoqda) return;
     setSaqlanmoqda(true);
+    setXabar(null);
     try {
+      /* Saqlashdan OLDIN: shu shartnomada shunday to'lov bo'lsa tasdiq so'raladi. Tekshiruv javob bermasa to'lov avvalgidek saqlanadi. */
+      const d = await tolovDublikatTekshir({ kompaniyaId, shartnomaId: yuk.shartnomaId, summa: yuk.summa, sana: yuk.sana, tur: yuk.tur });
+      if (d.ok && d.dublikatlar.length > 0) {
+        setDublikat(d.dublikatlar);
+        const b = d.dublikatlar[0];
+        const hujjat = [b.sana ? b.sana.split('-').reverse().join('.') : '—', b.summa == null ? '—' : b.summa.toLocaleString('ru-RU', { maximumFractionDigits: 2 }), b.hujjat_raqam, dublikatSababMatni(b.sabab, t)].filter(Boolean).join(' · ');
+        if (!(await tasdiqSora({ sarlavha: t('Bunday yozuv allaqachon bor'), matn: t('Shu shartnomada shunday to‘lov bor: {hujjat}. Ikkinchisi kerak bo‘lsagina saqlang.', { hujjat }), tasdiqMatni: t('Baribir saqlash'), xavfli: true }))) return;
+      }
       const r = await sbT2TolovYoz({ ...yuk, operationId: operatsiya.current });
-      if (!r.ok) { toast(r.error || r.sabab || t('To‘lov saqlanmadi'), 'danger'); return; }
+      if (!r.ok) { const sabab = r.error || r.sabab || t('To‘lov saqlanmadi'); setXabar(sabab); toast(sabab, 'danger'); return; }
       toast(r.takror ? t('Bu to‘lov allaqachon saqlangan.') : t('To‘lov saqlandi.'), 'ok');
       onSaved?.();
       yop();
     } catch (e) {
-      toast(e instanceof Error ? e.message : t('To‘lov saqlanmadi'), 'danger');
+      const sabab = e instanceof Error ? e.message : t('To‘lov saqlanmadi');
+      setXabar(sabab); toast(sabab, 'danger');
     } finally { setSaqlanmoqda(false); }
   };
 
@@ -79,6 +94,8 @@ export function TolovForma({ kompaniyaId, shartnomalar, shartnomaId = null, yop,
         <label className="block"><span className={yorliq}>{t('Izoh')}</span>
           <textarea aria-label={t('Izoh')} rows={2} className={kirit} value={shakl.izoh} maxLength={500} onChange={(e) => ozgar({ izoh: e.target.value })} />
         </label>
+        <TolovDublikatRoyxati royxat={dublikat} />
+        {xabar && <p role="alert" className="m-0 text-[12px] text-danger">{t(xabar)}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" className="fz-btn fz-btn--ghost" onClick={yop}>{t('Bekor qilish')}</button>
           <button type="submit" className="fz-btn fz-btn--primary" disabled={saqlanmoqda}>{saqlanmoqda ? t('Saqlanmoqda…') : t('Saqlash')}</button>
