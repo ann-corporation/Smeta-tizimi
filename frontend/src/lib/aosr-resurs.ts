@@ -19,3 +19,10 @@ export function coverageTurBilan<T extends { qator_id: number; kat: string | nul
     return (t === 'mat' || t === 'ob') && !resursKatmi(c.kat) ? { ...c, kat: t } : c;
   });
 }
+
+/**
+ * AOSR hisobiga kiradigan ISHLAR: smeta turi bo'yicha to'ldirilgach material/uskuna qatorlari chiqariladi.
+ * AOSR sahifasi, «Topshirish to'plami» va F-2 oynasi SHU funksiyadan sanaydi — sonlar bir xil bo'ladi.
+ */
+export const ishQamrovi = <T extends { qator_id: number; kat: string | null }>(coverage: readonly T[], meta: readonly { id: number; tur: string | null }[]): T[] =>
+  coverageTurBilan(coverage, meta).filter((c) => !resursKatmi(c.kat));

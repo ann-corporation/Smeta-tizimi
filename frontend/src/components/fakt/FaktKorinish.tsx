@@ -24,11 +24,14 @@ export function HolatMuhr({ holat, className = '' }: { holat: Holat; className?:
 }
 
 /** Qator: chiziq (F2 da olingan | F2 ga hali olinmagan fakt | bugungi kiritma) + foiz; ostida fakt va F2 hajmi. */
-export function QatorMeter({ m, fakt, f2, f2Qoldiq, smeta, kichik }: {
-  m: FaktMeter; fakt: number; f2: number | null; f2Qoldiq: number | null; smeta: number | null; kichik?: boolean;
+/** Shaxsiy rejimda «tasdiqlangan» so'zi ishlatilmaydi — F-2 faqat pudratchi tomonidan yakunlangan. */
+const f2Sarlavha = (rejim?: string | null) => (rejim === 'shaxsiy' ? t('F2 da (pudratchi yakunlagan)') : t('F2 da (tasdiqlangan)'));
+
+export function QatorMeter({ m, fakt, f2, f2Qoldiq, smeta, kichik, rejim }: {
+  m: FaktMeter; fakt: number; f2: number | null; f2Qoldiq: number | null; smeta: number | null; kichik?: boolean; rejim?: string | null;
 }) {
   const over = m.oshdi || m.yangiOshdi;
-  const izoh = t('Smeta: {s} · F2 da (tasdiqlangan): {f2} · fakt: {f} · F2 qoldiq: {q}', { s: fmt(smeta), f2: fmt(f2), f: fmt(fakt), q: fmt(f2Qoldiq) });
+  const izoh = t('Smeta: {s} · {h}: {f2} · fakt: {f} · F2 qoldiq: {q}', { s: fmt(smeta), h: f2Sarlavha(rejim), f2: fmt(f2), f: fmt(fakt), q: fmt(f2Qoldiq) });
   const faktMatn = t('Fakt');
   const f2Matn = t('F2');
   return <span className="flex min-w-0 flex-col gap-0.5" title={izoh}>
@@ -61,11 +64,11 @@ export function BolimMeter({ ulush }: { ulush: number | null }) {
 }
 
 /** Jadval sarlavhasi ostidagi chiziq legendasi — ranglarning ma'nosi so'z bilan. */
-export function MeterLegenda() {
+export function MeterLegenda({ rejim }: { rejim?: string | null }) {
   const kv = (bg: string, op?: number) => <i className="inline-block h-2 w-2.5 rounded-[2px]" style={{ background: bg, opacity: op }} aria-hidden="true" />;
   return <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-mute" data-testid="meter-legenda">
     <span className="font-semibold text-text-dim">{t('Chiziq = smeta 100%')}</span>
-    <span className="inline-flex items-center gap-1">{kv('var(--border-strong)')}{t('F2 da (tasdiqlangan)')}</span>
+    <span className="inline-flex items-center gap-1">{kv('var(--border-strong)')}{f2Sarlavha(rejim)}</span>
     <span className="inline-flex items-center gap-1">{kv('var(--accent)')}{t('fakt, F2 ga hali olinmagan')}</span>
     <span className="inline-flex items-center gap-1">{kv('var(--accent)', 0.45)}{t('bugungi kiritma')}</span>
     <span className="inline-flex items-center gap-1">{kv('var(--warn)')}{t('smetadan oshdi')}</span>
