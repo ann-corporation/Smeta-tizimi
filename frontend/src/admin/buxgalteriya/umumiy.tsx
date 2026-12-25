@@ -30,6 +30,12 @@ export function SaldoKataklari({ net, sinf = 'text-right' }: { net: number | nul
   </>);
 }
 
-export function XatoQator({ xato }: { xato: string | null }) {
-  return xato ? <p role="alert" className="text-[13px] text-danger">{xato}</p> : null;
+export function XatoQator({ xato, qayta }: { xato: string | null; qayta?: () => void }) {
+  if (!xato) return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-danger">
+      <span className="min-w-0">{xato}</span>
+      {qayta && <button type="button" className="fz-btn" onClick={qayta}>{t('Qayta urinish')}</button>}
+    </div>
+  );
 }

@@ -18,6 +18,7 @@ import { kechikishModeli, materialModeli, oyModeli, qotganModeli, zararModeli } 
 import { qisqa, qisqaSom } from '../../lib/vizual/matn';
 import type { UstunModel } from '../../lib/vizual/turlar';
 import { holatMatni } from '../pul-va-zarar/Holat';
+import { OlinganAvans } from '../pul-va-zarar/Kopik';
 import { Izohlar, KechikishOqi, KechikishYoli, Natija, QoplamaChizma, shkala, UlushTasma, Ustun } from './Chizma';
 import { useKorindi } from './hooklar';
 import { Nega } from './Nega';
@@ -57,7 +58,7 @@ function Qotgan({ kid }: { kid: number }) {
   const q = usePulQotgan(kid);
   const n = useMemo(() => (q.data ? qotganHisobla(q.data, bugunToshkent(), qisqaSom) : null), [q.data]);
   const m = n && qotganModeli(n);
-  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaQotgan(n)}>{m && <><UlushTasma m={m} /><Izohlar qismlar={m.qismlar} nomalumBor={m.nomalumBor} /></>}</Ichi>;
+  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaQotgan(n)}>{m && <><UlushTasma m={m} /><Izohlar qismlar={m.qismlar} nomalumBor={m.nomalumBor} /><OlinganAvans kid={kid} /></>}</Ichi>;
 }
 
 function Zarar({ kid }: { kid: number }) {

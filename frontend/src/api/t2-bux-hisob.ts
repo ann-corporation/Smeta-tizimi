@@ -81,6 +81,8 @@ export type BuxSverkaQator = { holat: 'mos' | 'sana_farq' | 'summa_farq' | 'faqa
 export type BuxSverka = {
   ok: true; dan: string; gacha: string; qarshi_kompaniya_id: number; qarshi_nom: string | null; ogohlantirish: string[]; ochilish_men: number; ochilish_ular: number;
   yopilish_men: number; yopilish_ular: number; farq: number; farqli_soni: number; qatorlar: BuxSverkaQator[];
+  /** 20270223: yangi server juftlik topilmasa 'tekshirib_bolmadi' beradi (summalar null bo'lishi mumkin). */
+  holat?: 'mos' | 'farq' | 'tekshirib_bolmadi';
 };
 export type BuxSverkaTomonlar = { ok: true; tomonlar: Array<{ kompaniya_id: number; nom: string }> };
 export type BankTaklif = { shartnoma_id: number; raqam: string; kontragent: string | null; ball: number; sabab: string[] };
@@ -223,9 +225,9 @@ export const buxMoslikSaqla = (p: { kompaniyaId: number; kalit: string; dtKod: s
   yozAmali({ amal: 'bux_moslik_saqla_v1', kompaniya_id: p.kompaniyaId, kalit: p.kalit, dt_kod: p.dtKod, kt_kod: p.ktKod, qiymat: p.qiymat, operation_id: p.operationId });
 export const buxAvto = (kompaniyaId: number, dry: boolean, operationId: string): Promise<AvtoNatija> =>
   yozAmali({ amal: 'bux_avto_v1', kompaniya_id: kompaniyaId, dry, operation_id: operationId }) as Promise<AvtoNatija>;
-export const buxQolda = (p: { kompaniyaId: number; sana: string; dtKod: string; ktKod: string; summa: number; kontragentId?: number | null; shartnomaId?: number | null; obyektId?: number | null; izoh?: string | null; operationId: string }): Promise<YozNatija & { id?: number; yopiq_davr_ogohlantirish?: boolean }> =>
+export const buxQolda = (p: { kompaniyaId: number; sana: string; dtKod: string; ktKod: string; summa: number; kontragentId?: number | null; shartnomaId?: number | null; obyektId?: number | null; izoh?: string | null; operationId: string; tasdiq?: boolean }): Promise<YozNatija & { id?: number; yopiq_davr_ogohlantirish?: boolean }> =>
   yozAmali({ amal: 'bux_qolda_v1', kompaniya_id: p.kompaniyaId, sana: p.sana, dt_kod: p.dtKod, kt_kod: p.ktKod, summa: p.summa, kontragent_id: p.kontragentId ?? null,
-    shartnoma_id: p.shartnomaId ?? null, obyekt_id: p.obyektId ?? null, izoh: p.izoh ?? null, operation_id: p.operationId });
+    shartnoma_id: p.shartnomaId ?? null, obyekt_id: p.obyektId ?? null, izoh: p.izoh ?? null, operation_id: p.operationId, ...(p.tasdiq ? { tasdiq: true } : {}) });
 export const buxStorno = (p: { kompaniyaId: number; provodkaId: number; izoh?: string | null; operationId: string }): Promise<YozNatija> =>
   yozAmali({ amal: 'bux_storno_v1', kompaniya_id: p.kompaniyaId, provodka_id: p.provodkaId, izoh: p.izoh ?? null, operation_id: p.operationId });
 export const buxDavr = (p: { kompaniyaId: number; oy: string; amal: 'yop' | 'och'; tasdiq: boolean; izoh?: string | null; operationId: string }): Promise<YozNatija & { ogohlantirishlar?: Array<{ kod: string; xabar: string }> }> =>
@@ -272,8 +274,8 @@ export const buxBankYuklash = (kompaniyaId: number, qatorlar: ReadonlyArray<Bank
   yozAmali({ amal: 'bux_bank_yuklash_v1', kompaniya_id: kompaniyaId, qatorlar, operation_id: operationId }) as unknown as Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }>;
 export const buxBankQabul = (p: { kompaniyaId: number; qatorId: number; shartnomaId?: number | null; oylikId?: number | null; operationId: string }): Promise<YozNatija & { takror?: boolean; ogohlantirish?: TolovOgohlantirish }> =>
   yozAmali({ amal: 'bux_bank_qabul_v1', kompaniya_id: p.kompaniyaId, qator_id: p.qatorId, shartnoma_id: p.shartnomaId ?? null, oylik_id: p.oylikId ?? null, operation_id: p.operationId });
-export const buxKassaYoz = (p: { kompaniyaId: number; tur: 'kirim' | 'chiqim'; sana: string; summa: number; qarshi: string; kontragentId?: number | null; shartnomaId?: number | null; obyektId?: number | null; asos?: string | null; operationId: string }): Promise<YozNatija & { id?: number; yil?: number; raqam?: number; manfiy_qoldiq?: boolean }> =>
-  yozAmali({ amal: 'bux_kassa_yoz_v1', kompaniya_id: p.kompaniyaId, tur: p.tur, sana: p.sana, summa: p.summa, qarshi: p.qarshi, kontragent_id: p.kontragentId ?? null, shartnoma_id: p.shartnomaId ?? null, obyekt_id: p.obyektId ?? null, asos: p.asos ?? null, operation_id: p.operationId });
+export const buxKassaYoz = (p: { kompaniyaId: number; tur: 'kirim' | 'chiqim'; sana: string; summa: number; qarshi: string; kontragentId?: number | null; shartnomaId?: number | null; obyektId?: number | null; asos?: string | null; operationId: string; tasdiq?: boolean }): Promise<YozNatija & { id?: number; yil?: number; raqam?: number; manfiy_qoldiq?: boolean }> =>
+  yozAmali({ amal: 'bux_kassa_yoz_v1', kompaniya_id: p.kompaniyaId, tur: p.tur, sana: p.sana, summa: p.summa, qarshi: p.qarshi, kontragent_id: p.kontragentId ?? null, shartnoma_id: p.shartnomaId ?? null, obyekt_id: p.obyektId ?? null, asos: p.asos ?? null, operation_id: p.operationId, ...(p.tasdiq ? { tasdiq: true } : {}) });
 export const buxKassaBekor = (kompaniyaId: number, orderId: number, operationId: string): Promise<YozNatija> =>
   yozAmali({ amal: 'bux_kassa_bekor_v1', kompaniya_id: kompaniyaId, order_id: orderId, operation_id: operationId });
 export type BankYuk = { kalit: string; sana: string; summa: number; yonalish: 'kirim' | 'chiqim'; shartnoma_id: number; hujjat_raqam?: string | null; izoh?: string | null };

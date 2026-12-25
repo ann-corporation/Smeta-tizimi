@@ -3,7 +3,7 @@
  * to'lov kiritish, pastda yozilgan to'lovlar. To'lov — haqiqiy pul harakati: ustama qo'llanmaydi.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Undo2 } from 'lucide-react';
 import { sbT2BuxDashboardOl, sbT2TolovlarOl, sbT2TolovOchir, type BuxDashboard, type Tolov } from '../api/t2-buxgalteriya';
 import { sbT2ShartnomalarOl, type Shartnoma } from '../api/t2-shartnoma';
@@ -24,7 +24,8 @@ const TUR_NOM: Record<Tolov['tur'], string> = { avans: 'Avans', tolov: 'To‘lov
 const ENG_KOP = 20;
 const kun = (s: string) => (/^\d{4}-\d{2}-\d{2}/.test(s) ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : s);
 
-type Malumot = { kid: number; dash: BuxDashboard[]; tolovlar: Tolov[]; shartnomalar: Shartnoma[] };
+/** Har ro'yxat alohida: biri o'qilmasa (server band) qolganlari ishlayveradi. null — hali o'qilmagan. */
+type Malumot = { kid: number; dash: BuxDashboard[] | null; tolovlar: Tolov[] | null; shartnomalar: Shartnoma[] | null };
 
 export default function TestTolov() {
   const { joriy, superadmin } = useKompaniya();
@@ -39,22 +40,33 @@ export default function TestTolov() {
 
   const yukla = useCallback(async () => {
     if (!kid) return;
-    const [dash, tol, sh] = await Promise.all([sbT2BuxDashboardOl(kid), sbT2TolovlarOl(), sbT2ShartnomalarOl(kid, false)]);
-    /* O'qilmagan ro'yxat «to'lov yo'q» deb ko'rsatilmaydi: buxgalter bor to'lovni ikkinchi marta kiritib yuboradi. */
-    const buzuq = [dash, tol, sh].find((r) => !r.ok || !Array.isArray(r.qatorlar));
-    if (buzuq) { if (buzuq.code !== 'ABORTED') setXato(buzuq.error || t('Server javobi to‘liq emas.')); return; }
     setXato(null);
-    setD({ kid, dash: dash.qatorlar as BuxDashboard[], tolovlar: (tol.qatorlar as Tolov[]).filter((x) => x.kompaniya_id === kid), shartnomalar: (sh.qatorlar as Shartnoma[]).filter((x) => x.holat !== 'bekor') });
+    /* O'qilmagan ro'yxat «to'lov yo'q» deb ko'rsatilmaydi: buxgalter bor to'lovni ikkinchi marta kiritib yuboradi. */
+    const ol = async <K extends 'dash' | 'tolovlar' | 'shartnomalar'>(k: K, soro: Promise<{ ok: boolean; qatorlar?: unknown; code?: string; error?: string }>, tayyorla: (q: never[]) => NonNullable<Malumot[K]>) => {
+      const r = await soro.catch((e: unknown) => ({ ok: false, qatorlar: undefined, code: undefined, error: e instanceof Error ? e.message : undefined }));
+      if (!r.ok || !Array.isArray(r.qatorlar)) { if (r.code !== 'ABORTED') setXato(r.error || t('Server javobi to‘liq emas.')); return; }
+      const q = tayyorla(r.qatorlar as never[]);
+      setD((x) => ({ ...(x && x.kid === kid ? x : { kid, dash: null, tolovlar: null, shartnomalar: null }), [k]: q }));
+    };
+    await Promise.all([
+      ol('dash', sbT2BuxDashboardOl(kid), (q) => q as BuxDashboard[]),
+      ol('tolovlar', sbT2TolovlarOl(), (q) => (q as Tolov[]).filter((x) => x.kompaniya_id === kid)),
+      ol('shartnomalar', sbT2ShartnomalarOl(kid, false), (q) => (q as Shartnoma[]).filter((x) => x.holat !== 'bekor')),
+    ]);
   }, [kid]);
   useEffect(() => { void yukla(); }, [yukla]);
 
   const m = d && d.kid === kid ? d : null;
-  const korinish = useMemo(() => (m ? tolovKorinishi(m.tolovlar, bugunToshkent(), qisqaSom) : null), [m]);
-  const loyihalar = useMemo(() => (m ? loyihaBoyicha(m.dash, new Map(m.shartnomalar.map((s) => [s.id, s.loyiha_id])), new Map((manba?.loyihalar ?? []).map((l) => [l.id, l.nom])), new Set(m.tolovlar.map((x) => x.shartnoma_id))) : []), [m, manba]);
+  const korinish = useMemo(() => (m?.tolovlar ? tolovKorinishi(m.tolovlar, bugunToshkent(), qisqaSom) : null), [m?.tolovlar]);
+  const loyihalar = useMemo(() => (m?.dash && m.tolovlar && m.shartnomalar ? loyihaBoyicha(m.dash, new Map(m.shartnomalar.map((s) => [s.id, s.loyiha_id])), new Map((manba?.loyihalar ?? []).map((l) => [l.id, l.nom])), new Set(m.tolovlar.map((x) => x.shartnoma_id))) : []), [m, manba]);
   const raqam = useMemo(() => new Map((m?.shartnomalar ?? []).map((s) => [s.id, s.raqam])), [m]);
   const sh = shkala(loyihalar.flatMap((l) => l.shartnomalar.flatMap((s) => [s.dogSumma, s.tolangan])));
   const q = qidiruv.trim().toLowerCase();
-  const mos = (m?.tolovlar ?? []).filter((x) => !q || `${x.izoh ?? ''} ${raqam.get(x.shartnoma_id) ?? ''} ${kun(x.sana)}`.toLowerCase().includes(q));
+  /* ?tolov=ID — jurnaldagi hujjat havolasi: aynan shu to'lov ko'rsatiladi. */
+  const [sorov, setSorov] = useSearchParams();
+  const tanlangan = Number(sorov.get('tolov')) || null;
+  const hammasiniKor = () => setSorov((p) => { p.delete('tolov'); return p; }, { replace: true });
+  const mos = (m?.tolovlar ?? []).filter((x) => (tanlangan != null ? x.id === tanlangan : !q || `${x.izoh ?? ''} ${raqam.get(x.shartnoma_id) ?? ''} ${kun(x.sana)}`.toLowerCase().includes(q)));
   const korinadi = hammasi ? mos : mos.slice(0, ENG_KOP);
 
   const bekor = async (x: Tolov) => {
@@ -81,18 +93,19 @@ export default function TestTolov() {
   );
 
   return (
-    <Sahifa sarlavha={t('To‘lovlar')} amallar={yozadi ? <button type="button" onClick={() => setForma({ shartnomaId: null })} disabled={!m || m.shartnomalar.length === 0} className="fz-btn fz-btn--primary min-h-[44px]"><Plus /> {t('To‘lov kiritish')}</button> : undefined}>
+    <Sahifa sarlavha={t('To‘lovlar')} amallar={yozadi ? <button type="button" onClick={() => setForma({ shartnomaId: null })} disabled={!m?.shartnomalar?.length} className="fz-btn fz-btn--primary min-h-[44px]"><Plus /> {t('To‘lov kiritish')}</button> : undefined}>
       <div className="flex flex-col gap-4">
-        {xato && <div role="alert" className="fz-note fz-note--danger flex-wrap"><span>{t('To‘lovlarni o‘qib bo‘lmadi')}: {xato}</span><button type="button" className="fz-btn" onClick={() => void yukla()}>{t('Qayta urinish')}</button></div>}
+        {!kid && <p className="text-[13px] text-text-mute">{t('Avval kompaniyani tanlang.')}</p>}
+        {xato && <div role="alert" className="fz-note fz-note--danger flex-wrap"><span>{t('To‘lovlarni o‘qib bo‘lmadi')}: {xato}{m?.shartnomalar && !m.tolovlar ? ` ${t('Yozilgan to‘lovlar ko‘rinmayapti: takror kiritishdan ehtiyot bo‘ling.')}` : ''}</span><button type="button" className="fz-btn" onClick={() => void yukla()}>{t('Qayta urinish')}</button></div>}
         {!m && !xato && kid > 0 && <div className="skel h-40 rounded-lg" role="status" aria-label={t('Yuklanmoqda…')} />}
 
-        {m && korinish && <section className="fz-panel" aria-label={korinish.oylar.nom}>
+        {korinish && <section className="fz-panel" aria-label={korinish.oylar.nom}>
           <p className="text-[20px] font-semibold leading-snug" data-testid="tolov-xulosa">{korinish.bosh}</p>
           {korinish.kelgan.length > 0 && <OyUstunlari m={korinish.oylar} balandlik={96} />}
           {korinish.izoh && <p className="text-[12.5px] text-text-dim">{korinish.izoh}</p>}
         </section>}
 
-        {m && m.shartnomalar.length === 0 && <div className="fz-note fz-note--info"><span>{t('To‘lov shartnomaga yoziladi. Avval shartnomani kiriting.')} <Link className="underline" to="/admin/shartnoma-liniya">{t('Shartnoma liniyasini ochish')}</Link></span></div>}
+        {m?.shartnomalar && m.shartnomalar.length === 0 && <div className="fz-note fz-note--info"><span>{t('To‘lov shartnomaga yoziladi. Avval shartnomani kiriting.')} <Link className="underline" to="/admin/shartnoma-liniya">{t('Shartnoma liniyasini ochish')}</Link></span></div>}
 
         {loyihalar.length > 0 && <section aria-label={t('Shartnomalar bo‘yicha')} className="flex flex-col gap-3">
           <h2 className="text-[15px] font-semibold">{t('Shartnomalar bo‘yicha')}</h2>
@@ -102,7 +115,9 @@ export default function TestTolov() {
           </div>)}
         </section>}
 
-        {m && m.tolovlar.length > 0 && <section aria-label={t('Yozilgan to‘lovlar')} className="flex flex-col gap-2">
+        {tanlangan != null && m?.tolovlar && <div className="fz-note fz-note--info flex-wrap" data-testid="tolov-tanlangan"><span>{mos.length ? t('Jurnaldan ochilgan to‘lov ko‘rsatilmoqda.') : t('Bu to‘lov topilmadi (bekor qilingan yoki boshqa kompaniyaniki).')}</span><button type="button" className="fz-btn" onClick={hammasiniKor}>{t('Hamma to‘lovlar')}</button></div>}
+
+        {m?.tolovlar && m.tolovlar.length > 0 && <section aria-label={t('Yozilgan to‘lovlar')} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold">{t('Yozilgan to‘lovlar')} <span className="font-normal text-text-mute">{m.tolovlar.length}</span></h2>
             <input type="search" className="input h-11 w-full px-3 text-[14px] sm:w-72" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Shartnoma raqami, izoh yoki sana')} aria-label={t('To‘lov qidirish')} />
@@ -120,7 +135,7 @@ export default function TestTolov() {
           {!hammasi && mos.length > ENG_KOP && <button type="button" className="fz-btn min-h-[44px] self-center" onClick={() => setHammasi(true)}>{t('Yana {n} ta', { n: mos.length - ENG_KOP })}</button>}
         </section>}
       </div>
-      {forma && m && <TolovForma kompaniyaId={kid} shartnomalar={m.shartnomalar} shartnomaId={forma.shartnomaId} yop={() => setForma(null)} onSaved={() => void yukla()} />}
+      {forma && m?.shartnomalar && <TolovForma kompaniyaId={kid} shartnomalar={m.shartnomalar} shartnomaId={forma.shartnomaId} yop={() => setForma(null)} onSaved={() => void yukla()} />}
     </Sahifa>
   );
 }
