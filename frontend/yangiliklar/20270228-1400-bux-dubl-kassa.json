@@ -1,0 +1,10 @@
+{
+    "sana":  "2027-02-28",
+    "sarlavha":  "Buxgalteriya: takror yozuv va kassa nazorati",
+    "bandlar":  [
+                    "Aynan shunday qo‘lda yozuv, kassa orderi yoki to‘lov bo‘lsa, saqlashdan oldin tasdiq so‘raladi va mavjud yozuvga havola beriladi.",
+                    "Kassadan qoldiqdan ortiq chiqim yozilmaydi; bank qoldig‘i manfiyga tushsa, tasdiq so‘raladi.",
+                    "Storno oldidan hujjat nomi ko‘rsatiladi, storno qilingan qator jurnalda belgilanadi.",
+                    "Bank va to‘lovlar farqi hujjatma-hujjat ko‘rsatiladi; oy yopishda yozuvlar tekshiruvi chiqadi."
+                ]
+}
