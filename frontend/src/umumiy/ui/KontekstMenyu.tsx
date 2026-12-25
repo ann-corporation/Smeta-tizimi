@@ -6,7 +6,7 @@
  * Brauzerning o‘z menyusi qoladi: maydonlarda, belgilangan matnda, Ctrl/Shift + o‘ng tugmada va biz ulamagan joyda.
  */
 import {
-  useEffect, useLayoutEffect, useRef, useState,
+  Fragment, useEffect, useLayoutEffect, useRef, useState,
   type KeyboardEvent as RKeyboard, type MouseEvent as RMouse, type ReactNode, type TouchEvent as RTouch,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,10 +15,11 @@ import { t } from '../../i18n/til';
 import { toast } from './Toast';
 import { tasdiqSora } from './tasdiq-yadro';
 import { qatorKlaviaturasi } from './qator-klaviatura';
+import { menyuQoshimcha } from './menyu-qoshimcha';
 import './kontekst-menyu.css';
 
 /** `tasdiq` — qatordagi tugma so‘ramasdan bajaradigan amal menyudan esa shu savol bilan bajariladi (o‘ng tugmada adashib bosish oson). */
-export type Band = { nom: string; belgi?: ReactNode; bos(): void; xavfli?: boolean; tasdiq?: string };
+export type Band = { nom: string; belgi?: ReactNode; bos(): void; xavfli?: boolean; tasdiq?: string; /** Banddan oldin ajratgich (umumiy bandlar guruhi). */ ajrat?: boolean };
 export type MenyuJoy = { x: number; y: number };
 
 /* ───────── Tayyor bandlar ───────── */
@@ -202,7 +203,7 @@ export function Menyu({ joy, bandlar, tepa, nom, onYop }: { joy: MenyuJoy; bandl
         className={`overflow-y-auto bg-surface text-text shadow-[var(--shadow-pop)] ${kichik ? 'max-h-[80dvh] w-full rounded-t-[var(--radius-varaq,28px)] px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2' : 'fixed z-[90] max-h-[calc(100dvh-16px)] w-max min-w-[220px] max-w-[min(320px,calc(100vw-16px))] rounded-[var(--radius-lg)] p-1.5'}`}>
         {tepa}
         {nom && <div className="truncate px-3 pb-1 pt-1.5 text-[12px] text-text-mute">{nom}</div>}
-        {oddiy.map(band)}
+        {oddiy.map((b, i) => (b.ajrat && i > 0 ? <Fragment key={b.nom}><div role="separator" className="mx-2 my-1 border-t border-border" />{band(b)}</Fragment> : band(b)))}
         {oddiy.length > 0 && xavfli.length > 0 && <div role="separator" className="mx-2 my-1 border-t border-border" />}
         {xavfli.map(band)}
       </div>
@@ -233,9 +234,11 @@ export function useKontekstMenyu() {
   useEffect(qatorKlaviaturasi, []);
 
   const bog = (bandlar: () => Band[], o: BogSozlama = {}) => {
-    const asos = bogla((joy) => {
-      const b = bandlar();
+    const asos = bogla((joy, el) => {
+      let b = bandlar();
       if (!b.length) return false;
+      /* Butun sahifa o'rami (`data-kavto`) bandlarini `avto-bandlar` o'zi to'ldiradi. */
+      if (!el.hasAttribute('data-kavto')) b = [...b, ...(menyuQoshimcha()?.element(el as HTMLElement, b) ?? [])];
       setHolat({ joy, bandlar: b, nom: o.nom, n: ++sanoq.current });
     }, taymer, bosh, ishladi, bekor);
     if (!o.yol) return asos;

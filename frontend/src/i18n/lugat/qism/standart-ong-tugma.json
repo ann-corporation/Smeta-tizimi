@@ -1,0 +1,9 @@
+{
+  "AI dan so‘rash": { "ru": "Спросить у AI", "en": "Ask AI" },
+  "Bu nimani bildiradi va qanday hisoblangan?": { "ru": "Что это означает и как рассчитано?", "en": "What does this mean and how is it calculated?" },
+  "Qidirish (Ctrl+K)": { "ru": "Поиск (Ctrl+K)", "en": "Search (Ctrl+K)" },
+  "Klaviatura yorliqlari (?)": { "ru": "Горячие клавиши (?)", "en": "Keyboard shortcuts (?)" },
+  "Internet aloqasi yo‘q": { "ru": "Нет подключения к интернету", "en": "No internet connection" },
+  "Matnni nusxalash": { "ru": "Копировать текст", "en": "Copy text" },
+  "{nom}: saralash": { "ru": "{nom}: сортировка", "en": "{nom}: sort" }
+}

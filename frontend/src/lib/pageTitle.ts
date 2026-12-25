@@ -2,6 +2,8 @@ import { navSahifa } from './nav/navReestr';
 import { BREND, sahifaSarlavhasi } from './brend';
 export const APP_TITLE = BREND;
 const titles: Array<[RegExp, string]> = [
+  [/^\/q\/bosh(?:\/|$)/, 'Bosh'], [/^\/q\/suhbat(?:\/|$)/, 'Suhbat'], [/^\/q\/asboblar(?:\/|$)/, 'Asboblar'], [/^\/q\/logistika(?:\/|$)/, 'Logistika'], [/^\/q\/ai(?:\/|$)/, 'AI'],
+  [/^\/q\/kompaniya(?:\/|$)/, 'Kompaniya'], [/^\/q\/men(?:\/|$)/, 'Men'], [/^\/q\/pult(?:\/|$)/, 'Pult'], [/^\/q\/bitim(?:\/|$)/, 'Bitim'],
   [/^\/admin\/storage(?:\/|$)/, 'Fayl saqlash'], [/^\/admin\/(?:test\/)?saqlash(?:\/|$)/, 'Fayl saqlash'],
   [/^\/admin\/mindmap(?:\/|$)/, 'Mindmap'], [/^\/admin\/(?:test\/)?xarita(?:\/|$)/, 'Mindmap'],
   [/^\/admin\/zakazchik(?:\/|$)/, 'Buyurtmachi kabineti'], [/^\/admin\/taqdimlar(?:\/|$)/, 'Tomonlar hujjatlari'], [/^\/admin\/aloqalar(?:\/|$)/, 'Tomonlar aloqasi'], [/^\/admin\/murojaatlar(?:\/|$)/, 'Murojaatlar'], [/^\/admin\/chizmalar(?:\/|$)/, 'Chizmalar'], [/^\/admin\/loyihachi(?:\/|$)/, 'Loyihachi: bugun'], [/^\/admin\/hujjat-aylanish(?:\/|$)/, 'Hujjat aylanishi'],

@@ -7,6 +7,7 @@ import { createElement } from 'react';
 import { ArrowLeft, Copy, ExternalLink, RotateCw } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { havolaBandlari, nusxaBandi, type Band } from './KontekstMenyu';
+import { menyuQoshimcha } from './menyu-qoshimcha';
 
 /** O‘zi ro‘yxat bandi ekanini bildiradigan elementlar. */
 const BAND = 'tr, li, [role="row"], [data-kqator], article';
@@ -123,7 +124,7 @@ function qatorAmallari(band: HTMLElement, bosiladi: boolean): Band[] {
   });
 }
 
-function sahifaBandlari(): Band[] {
+export function sahifaBandlari(): Band[] {
   return [
     { nom: t('Orqaga'), belgi: createElement(ArrowLeft, { size: 16, 'aria-hidden': true }), bos: () => window.history.back() },
     { nom: t('Sahifani yangilash'), belgi: createElement(RotateCw, { size: 16, 'aria-hidden': true }), bos: () => window.location.reload() },
@@ -141,27 +142,53 @@ function noyob(bandlar: Band[]): Band[] {
   });
 }
 
+/**
+ * Sarlavha qatori (`thead`, `div[role=row]`) yoki bir xil tugma takrorlanadigan quti — bitta narsa emas: faqat
+ * bosilgan katakning amali olinadi (aks holda menyuda «Ustun filtri (2) … (14)» chiqardi).
+ */
+const sarlavhaQatori = (band: Element): boolean => !!band.closest('thead') || (band.getAttribute('role') === 'row' && band.tagName !== 'TR');
+function katakkaToraytir(band: HTMLElement, nishon: Element): HTMLElement {
+  if (!sarlavhaQatori(band)) return band;
+  const soni = new Map<string, number>();
+  for (const el of amallari(band)) { const n = yorliq(el); soni.set(n, (soni.get(n) ?? 0) + 1); }
+  if (![...soni.values()].some((n) => n >= 3)) return band;
+  let el: Element = nishon;
+  while (el !== band && el.parentElement && el.parentElement !== band) el = el.parentElement;
+  return el as HTMLElement;
+}
+
 /** `teginish` — telefonda uzoq bosish: faqat qator/karta ustida ochiladi, bo‘sh joyda matn belgilashga xalaqit bermaydi. */
 export function avtoBandlar(nishon: Element, ildiz: Element, teginish: boolean): { bandlar: Band[] } {
   if (nishon.closest('[role="menu"]')) return { bandlar: [] };
   const havola = nishon.closest<HTMLAnchorElement>('a[href]');
   const yol = havola?.getAttribute('href') ?? '';
   const havolali = yol.startsWith('/') ? havolaBandlari(yol) : [];
-  const band = bandElementi(nishon, ildiz);
+  const topilgan = bandElementi(nishon, ildiz);
+  const band = topilgan && katakkaToraytir(topilgan, nishon);
+  const q = menyuQoshimcha();
 
   if (band && !band.closest('nav')) {
     const bosh = !!band.closest('thead');
     const katak = nishon.closest('td, th, dd, dt');
     const qiymat = matni(katak && band.contains(katak) ? katak : (nishon === band ? band : nishon));
     const bosiladi = !bosh && !band.matches(AMAL) && bosiladimi(band);
-    const amal = bosh ? [] : qatorAmallari(band, bosiladi);
+    let amal = bosh ? [] : qatorAmallari(band, bosiladi);
+    /* Sarlavha katagida bir xil nomli tugmalar («Ustun filtri (2), (3)…») — menyuda bittasi yetarli. */
+    if (topilgan && sarlavhaQatori(topilgan)) amal = amal.filter((b, i) => amal.findIndex((x) => x.nom === b.nom) === i);
     const ochish: Band[] = bosiladi
       ? [{ nom: t('Ochish'), belgi: createElement(ExternalLink, { size: 16, 'aria-hidden': true }), bos: () => band.click() }] : [];
     const butun = qatorMatni(band);
     const nusxa: Band[] = [];
     if (qiymat && qiymat !== butun) nusxa.push(nusxaBandi(t('Qiymatni nusxalash'), qiymat));
-    if (butun) nusxa.push(nusxaBandi(t('Qatorni nusxalash'), butun));
+    if (butun) nusxa.push(nusxaBandi(q && !band.matches(BAND) ? t('Matnni nusxalash') : t('Qatorni nusxalash'), butun));
     const bandlar = [...ochish, ...amal, ...havolali, ...nusxa, ...eksportBandlari(ildiz)];
+    if (q) {
+      bandlar.push(...q.ai(matni(band)).map((b) => ({ ...b, ajrat: true })));
+      /* O'z amali yo'q quti (faqat nusxa) — sahifa amallari ham beriladi, menyu befoyda bo'lmasin. */
+      if (!ochish.length && !amal.length && !havolali.length && !nishon.closest('[role="dialog"], [role="alertdialog"]')) {
+        bandlar.push(...sahifaBandlari().map((b, i) => (i === 0 ? { ...b, ajrat: true } : b)), ...q.sahifa().filter((b) => !bandlar.some((x) => x.nom === b.nom)).map((b) => ({ ...b, ajrat: false })));
+      }
+    }
     return { bandlar: noyob(bandlar) };
   }
 
@@ -175,5 +202,5 @@ export function avtoBandlar(nishon: Element, ildiz: Element, teginish: boolean):
   const oz = nishon.childElementCount === 0 ? matni(nishon) : '';
   const nusxa: Band[] = oz ? [{ nom: t('Nusxalash'), belgi: createElement(Copy, { size: 16, 'aria-hidden': true }), bos: nusxaBandi('', oz).bos }] : [];
   const oynada = !!nishon.closest('[role="dialog"], [role="alertdialog"]');
-  return { bandlar: noyob([...nusxa, ...(oynada ? [] : [...eksportBandlari(ildiz), ...sahifaBandlari()])]) };
+  return { bandlar: noyob([...nusxa, ...(oynada ? [] : [...eksportBandlari(ildiz), ...sahifaBandlari(), ...(q?.sahifa() ?? [])])]) };
 }
