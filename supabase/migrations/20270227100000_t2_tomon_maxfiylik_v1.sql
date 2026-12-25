@@ -19,7 +19,6 @@ declare x record;
 begin
   for x in select * from (values
     ('t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', '_t2_zakazchik_obyektlar_asos'),
-    ('t2_zakazchik_bugun_v1(bigint,bigint)', '_t2_zakazchik_bugun_asos'),
     ('t2_tomon_taqdimlar_v1(bigint,bigint,text,text,bigint,integer)', '_t2_tomon_taqdimlar_asos'),
     ('t2_tomon_taqdim_tafsilot_v1(bigint,bigint,bigint)', '_t2_tomon_tafsilot_asos'),
     ('t2_kutilmoqda_v1(bigint,bigint,integer,integer,bigint)', '_t2_kutilmoqda_asos'),
@@ -239,34 +238,83 @@ end $$;
 -- 5. "Bugun"
 create or replace function public.t2_zakazchik_bugun_v1(p_actor_id bigint, p_kompaniya_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v jsonb; x jsonb; k text; v_out jsonb := '[]'::jsonb; v_egasi bigint; v_ob bigint; v_ids bigint[]; v_oy date; v_p jsonb; v_f2 jsonb;
+declare v_ob jsonb; v_kut jsonb; v jsonb; vx jsonb; vk text; v_out jsonb := '[]'::jsonb; v_egasi bigint; v_obid bigint; v_ids bigint[]; v_oy date; v_p jsonb; v_f2 jsonb;
 begin
-  v := public._t2_zakazchik_bugun_asos(p_actor_id, p_kompaniya_id);
-  for x in select * from jsonb_array_elements(v->'obyektlar') loop
-    v_egasi := (x->>'qarshi_kompaniya_id')::bigint; v_ob := (x->>'obyekt_id')::bigint;
+  perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'korish');
+  -- qarz = F3 (QQS bilan) - to'langan; F3 yoki to'lov RUXSATI yo'q bo'lsa NULL. To'lov yozuvi yo'q: tolangan.summa NULL (noma'lum, 0 emas), qarz = F3 (20270208000200)
+  select coalesce(jsonb_agg(x2 order by x2->>'qarshi_nom', x2->>'obyekt_nom'), '[]'::jsonb) into v_ob from (
+   select x || jsonb_build_object('qarz', case when jsonb_typeof(x->'f3') = 'object' and jsonb_typeof(x->'tolangan') = 'object' and (x->'f3'->>'summa') is not null
+                                              then (x->'f3'->>'summa')::numeric - coalesce((x->'tolangan'->>'summa')::numeric, 0) end) x2 from (
+    select jsonb_build_object(
+      'aloqa_id', a.id, 'qarshi_kompaniya_id', c.id, 'qarshi_nom', c.nom, 'obyekt_id', o.id, 'obyekt_nom', o.nom,
+      'shartnoma_id', sh.id, 'shartnoma_raqam', sh.raqam,
+      'shartnoma_summa', case when sh.id is not null and public.t2_tomon_ruxsat_bor(p_kompaniya_id, c.id, 'shartnoma_xulosa', 'korish', o.id)
+        then coalesce((select d.jami_nds_bilan from public.t2_shartnoma_ds d where d.shartnoma_id = sh.id and d.holat = 'faol' order by d.sana desc, d.id desc limit 1), sh.jami_nds_bilan) end,
+      -- Smeta / fakt / F2: YAGONA hisob yadrosi _t2_summa_paket_v1 (pudratchi ekranidagi raqam bilan aynan bir xil), grant bo'yicha qirqilgan.
+      'smeta', public._t2_zakazchik_paket_v1(p_kompaniya_id, c.id, o.id, 'shartnoma_xulosa', 'smeta'),
+      'fakt', public._t2_zakazchik_paket_v1(p_kompaniya_id, c.id, o.id, 'fakt', 'fakt'),
+      'f2', case when public.t2_tomon_ruxsat_bor(p_kompaniya_id, c.id, 'f2', 'korish', o.id) then (
+          select jsonb_build_object('soni', count(*), 'oxirgi_oy', max(t.oy))
+            from public.t2_akt t where t.obyekt_id = o.id and t.kompaniya_id = c.id and t.tur = 'f2' and t.holat = 'tasdiqlangan')
+          || coalesce(public._t2_zakazchik_paket_v1(p_kompaniya_id, c.id, o.id, 'f2', 'f2'), '{}'::jsonb) end,
+      'f3', case when public.t2_tomon_ruxsat_bor(p_kompaniya_id, c.id, 'tolov_holati', 'korish', o.id) then (
+          select jsonb_build_object('soni', count(*), 'summa', sum(f.sotuv_summa), 'oxirgi_sana', max(f.sotuv_sana))
+            from public.t2_forma3 f where f.kompaniya_id = c.id and f.manba = 'sotuv' and f.holat <> 'bekor'
+             and (f.obyekt_id = o.id or (sh.id is not null and f.shartnoma_id = sh.id))) end,
+      'tolangan', case when public.t2_tomon_ruxsat_bor(p_kompaniya_id, c.id, 'tolov_holati', 'korish', o.id) then (
+          select jsonb_build_object('soni', count(*), 'summa', sum(case when t3.tur = 'qaytarim' then -t3.summa else t3.summa end), 'oxirgi_sana', max(t3.sana))
+            from public.t2_tolov t3 where t3.kompaniya_id = c.id and t3.holat <> 'bekor'
+             and (t3.obyekt_id = o.id or (sh.id is not null and t3.shartnoma_id = sh.id))) end,
+      'xabar_kutilmoqda', (select coalesce(sum(x2.summa), 0) from public.t2_tomon_tolov x2 where x2.tolovchi_kompaniya_id = p_kompaniya_id and x2.obyekt_id = o.id and x2.holat = 'xabar'),
+      'kutayotgan_taqdim', (select count(*) from public.t2_tomon_taqdim q3 where q3.obyekt_id = o.id and q3.qabul_qiluvchi_kompaniya_id = p_kompaniya_id and q3.holat in ('yuborilgan','ko_rilmoqda')),
+      'ochiq_murojaat', (select count(*) from public.t2_tomon_murojaat m where m.obyekt_id = o.id and m.beruvchi_kompaniya_id = p_kompaniya_id and m.holat in ('ochiq','bajarildi'))
+    ) x
+      from public.t2_tomon_aloqa a
+      join public.t2_kompaniya c on c.id = public._t2_tomon_qarshi(a, p_kompaniya_id)
+      join public.t2_obyekt o on o.kompaniya_id = c.id and o.holat = 'faol'
+      left join lateral (select s.id, s.raqam, s.jami_nds_bilan from public.t2_shartnoma s join public.t2_shartnoma_bog b on b.shartnoma_id = s.id and b.holat = 'faol'
+                          where b.obyekt_id = o.id and s.holat = 'faol' order by s.asosiy desc nulls last, s.id limit 1) sh on true
+     where a.holat = 'faol' and (a.taklif_kompaniya_id = p_kompaniya_id or a.qabul_kompaniya_id = p_kompaniya_id)
+       and public.t2_tomon_ruxsat_bor(p_kompaniya_id, c.id, 'obyekt_holat', 'korish', o.id)
+   ) s0
+  ) s;
+
+  select jsonb_build_object(
+    'taqdim', coalesce((select jsonb_object_agg(r, n) from (select q.resurs r, count(*) n from public.t2_tomon_taqdim q
+                         where q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id and q.holat in ('yuborilgan','ko_rilmoqda') group by q.resurs) z), '{}'::jsonb),
+    'murojaat_menga_ochiq', (select count(*) from public.t2_tomon_murojaat m where m.ijrochi_kompaniya_id = p_kompaniya_id and m.holat = 'ochiq'),
+    'murojaat_tekshiruv', (select count(*) from public.t2_tomon_murojaat m where m.beruvchi_kompaniya_id = p_kompaniya_id and m.holat = 'bajarildi'),
+    'murojaat_kechikkan', (select count(*) from public.t2_tomon_murojaat m where m.beruvchi_kompaniya_id = p_kompaniya_id and m.holat = 'ochiq' and m.muddat < current_date),
+    'tolov_xabar_kutilmoqda', (select count(*) from public.t2_tomon_tolov x where x.tolovchi_kompaniya_id = p_kompaniya_id and x.holat = 'xabar')
+  ) into v_kut;
+  v := jsonb_build_object('ok', true, 'obyektlar', v_ob, 'kutayotgan', v_kut, 'sana', current_date);
+
+  -- Maxfiylik (20270227100000): subpudratchiga pulsiz; buyurtmachi darajasiga ustamasiz va yuborilmagan F-2 siz.
+  for vx in select * from jsonb_array_elements(v->'obyektlar') loop
+    v_egasi := (vx->>'qarshi_kompaniya_id')::bigint; v_obid := (vx->>'obyekt_id')::bigint;
     if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) then
-      x := x || jsonb_build_object('shartnoma_id', null, 'shartnoma_raqam', null, 'shartnoma_summa', null, 'smeta', null, 'fakt', null,
+      vx := vx || jsonb_build_object('shartnoma_id', null, 'shartnoma_raqam', null, 'shartnoma_summa', null, 'smeta', null, 'fakt', null,
                                    'f2', null, 'f3', null, 'tolangan', null, 'qarz', null);
     elsif public._t2_tomon_mijoz_mi(p_kompaniya_id, v_egasi) then
-      foreach k in array array['smeta', 'fakt'] loop
-        if jsonb_typeof(x->k) = 'object' then x := jsonb_set(x, array[k], (x->k) - 'ustamasiz'); end if;
+      foreach vk in array array['smeta', 'fakt'] loop
+        if jsonb_typeof(vx->vk) = 'object' then vx := jsonb_set(vx, array[vk], (vx->vk) - 'ustamasiz'); end if;
       end loop;
-      if jsonb_typeof(x->'f2') = 'object' then
+      if jsonb_typeof(vx->'f2') = 'object' then
         select coalesce(array_agg(t.id), '{}'::bigint[]), max(t.oy) into v_ids, v_oy from public.t2_akt t
-         where t.obyekt_id = v_ob and t.kompaniya_id = v_egasi and t.tur = 'f2' and t.holat = 'tasdiqlangan'
+         where t.obyekt_id = v_obid and t.kompaniya_id = v_egasi and t.tur = 'f2' and t.holat = 'tasdiqlangan'
            and public._t2_tomon_f2_yuborilgan(t.id, v_egasi, p_kompaniya_id);
         v_f2 := jsonb_build_object('soni', cardinality(v_ids), 'oxirgi_oy', v_oy);
         if cardinality(v_ids) > 0 then
-          select s.paket into v_p from public._t2_summa_paket_v1(array[v_ob], 'aktlar', v_ids) s where s.obyekt_id = v_ob;
+          select s.paket into v_p from public._t2_summa_paket_v1(array[v_obid], 'aktlar', v_ids) s where s.obyekt_id = v_obid;
           if v_p is not null then
             v_f2 := v_f2 || jsonb_build_object('qqs_bilan', v_p->'qqs_bilan', 'ustamali', v_p->'ustamali',
               'narxsiz_soni', coalesce((v_p->>'narxsiz_soni')::integer, 0), 'qator_soni', coalesce((v_p->>'qator_soni')::integer, 0));
           end if;
         end if;
-        x := jsonb_set(x, array['f2'], v_f2);
+        vx := jsonb_set(vx, array['f2'], v_f2);
       end if;
     end if;
-    v_out := v_out || jsonb_build_array(x);
+    v_out := v_out || jsonb_build_array(vx);
   end loop;
   select v_out || coalesce(jsonb_agg(jsonb_build_object(
            'aloqa_id', z.aloqa_id, 'qarshi_kompaniya_id', c.id, 'qarshi_nom', c.nom, 'obyekt_id', o.id, 'obyekt_nom', o.nom,
@@ -303,32 +351,11 @@ begin
   return v;
 end $$;
 
--- 7. Qoida 4: buyurtmachi darajasidagi qator summasi. Rasmiy akt jami (_t2_f2_ustamali) qatorlarga ustama koeffitsienti
---    nisbatida taqsimlanadi (to'planma yaxlitlash: qatorlar yig'indisi = akt jami, tiyinigacha). Saqlangan qiymat o'zgarmaydi.
-create or replace function public._t2_f2_mijoz_taqsim_v1(p_akt_id bigint, p_egasi bigint)
-returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v_u jsonb; v_t numeric; v_nk jsonb; v_kf jsonb; v_q jsonb;
-begin
-  v_u := public._t2_f2_ustamali(p_egasi, null, array[p_akt_id]);
-  v_t := (v_u->>'ustamali')::numeric;
-  select p.nk into v_nk from public.t2_akt_podval p where p.akt_id = p_akt_id order by p.blok limit 1;
-  if v_nk is null then
-    select public._t2_obyekt_nk_v1(a.obyekt_id)->'nk' into v_nk from public.t2_akt a where a.id = p_akt_id;
-  end if;
-  v_kf := public.t2_nakrutka_koef_jadval_v1(coalesce(v_nk, public.t2_nakrutka_default_v1()));
-  select coalesce(jsonb_object_agg(y.id::text, y.summa), '{}'::jsonb) into v_q from (
-    select w.id, case when w.og is null or v_t is null or w.jami_og = 0 then null
-                      else round(v_t * w.toplam / w.jami_og, 2) - round(v_t * (w.toplam - w.og) / w.jami_og, 2) end as summa
-      from (select s.id, s.og, sum(s.og) over (order by s.id) as toplam, sum(s.og) over () as jami_og
-              from (select aq.id, coalesce(aq.certified_amount, aq.summa) * coalesce((v_kf->>coalesce(qq.kat, ''))::numeric, 1) as og
-                      from public.t2_akt_qator aq join public.t2_qator qq on qq.id = aq.qator_id where aq.akt_id = p_akt_id) s) w) y;
-  return jsonb_build_object('qatorlar', v_q,
-    'jami', jsonb_build_object('ustamali', v_u->'ustamali', 'qqs_bilan', v_u->'paket'->'qqs_bilan', 'narxsiz_soni', v_u->'narxsiz_qator'));
-end $$;
-
+-- 7. Qoida 4: buyurtmachi darajasidagi qator o'qishi: hajm kesimi, izohlar soni va akt jami (yadro: _t2_f2_ustamali).
+--    Qator bo'yicha summa/narx BERILMAYDI: ustamali summaning qator kesimi yadroda yo'q.
 create or replace function public.t2_tomon_taqdim_tafsilot_v1(p_actor_id bigint, p_kompaniya_id bigint, p_taqdim_id bigint)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare v jsonb; q public.t2_tomon_taqdim; a public.t2_akt; v_q jsonb := '[]'::jsonb; v_t jsonb; v_pul boolean;
+declare v jsonb; q public.t2_tomon_taqdim; a public.t2_akt; v_q jsonb := '[]'::jsonb; v_u jsonb;
 begin
   v := public._t2_tomon_tafsilot_asos(p_actor_id, p_kompaniya_id, p_taqdim_id);
   if (v->>'ok') is distinct from 'true' then return v; end if;
@@ -344,8 +371,7 @@ begin
     return v || jsonb_build_object('qatorlar', '[]'::jsonb, 'qator_jami', 0, 'qisqartirilgan', false);
   end if;
   select * into a from public.t2_akt where id = q.manba_id;
-  v_pul := public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id);
-  if v_pul then v_t := public._t2_f2_mijoz_taqsim_v1(a.id, q.taqdim_etuvchi_kompaniya_id); end if;
+  if public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then v_u := public._t2_f2_ustamali(q.taqdim_etuvchi_kompaniya_id, null, array[a.id]); end if;
   with oldingi as (
     select aq.qator_id, sum(coalesce(aq.certified_quantity, aq.hajm)) as h
       from public.t2_akt b join public.t2_akt_qator aq on aq.akt_id = b.id
@@ -360,8 +386,6 @@ begin
            'oldingi_hajm', coalesce(o.h, 0),
            'joriy_hajm', z.e->'hajm',
            'qoldiq_hajm', qq.hajm - coalesce(o.h, 0) - (z.e->>'hajm')::numeric,
-           'summa_mijoz', v_t->'qatorlar'->(z.e->>'akt_qator_id'),
-           'narx_mijoz', round((v_t->'qatorlar'->>(z.e->>'akt_qator_id'))::numeric / nullif((z.e->>'hajm')::numeric, 0), 2),
            'izoh_soni', (select count(*) from public.t2_izoh i where i.manba_jadval = 't2_akt_qator' and i.manba_id = (z.e->>'akt_qator_id')::bigint
                           and (i.kompaniya_id = p_kompaniya_id or i.aloqa_id = q.aloqa_id)),
            'izoh_ochiq', (select count(*) from public.t2_izoh i where i.manba_jadval = 't2_akt_qator' and i.manba_id = (z.e->>'akt_qator_id')::bigint
@@ -371,7 +395,8 @@ begin
     from jsonb_array_elements(v->'qatorlar') with ordinality z(e, n)
     left join public.t2_qator qq on qq.id = (z.e->>'qator_id')::bigint
     left join oldingi o on o.qator_id = qq.id;
-  return v || jsonb_build_object('qatorlar', v_q, 'mijoz_jami', v_t->'jami');
+  return v || jsonb_build_object('qatorlar', v_q, 'mijoz_jami', case when v_u is not null then
+    jsonb_build_object('ustamali', v_u->'ustamali', 'qqs_bilan', v_u->'paket'->'qqs_bilan', 'narxsiz_soni', v_u->'narxsiz_qator') end);
 end $$;
 
 -- 8. "Mendan nima kutilyapti"
@@ -510,14 +535,14 @@ begin
 end $$;
 
 -- 12. Huquqlar: faqat service_role; "asos" va yordamchilar to'g'ridan chaqirilmaydi.
-revoke all on function public._t2_zakazchik_obyektlar_asos(bigint, bigint, bigint, boolean), public._t2_zakazchik_bugun_asos(bigint, bigint),
+revoke all on function public._t2_zakazchik_obyektlar_asos(bigint, bigint, bigint, boolean),
   public._t2_tomon_taqdimlar_asos(bigint, bigint, text, text, bigint, integer), public._t2_tomon_tafsilot_asos(bigint, bigint, bigint),
   public._t2_kutilmoqda_asos(bigint, bigint, integer, integer, bigint), public._t2_tomon_grafik_asos(bigint, bigint, bigint, bigint),
   public._t2_sub_tolov_asos(bigint, bigint),
   public._t2_chizma_chiqar_asos(bigint, bigint, bigint, bigint[], text), public._t2_chizma_buyurtmachiga_asos(bigint, bigint, bigint, bigint[], text, bigint),
   public._t2_chizma_buyurtmachi_asos(bigint, bigint, bigint), public._t2_tomon_aloqa_sub(bigint, bigint), public._t2_tomon_sub_mi(bigint, bigint),
   public._t2_tomon_mijoz_mi(bigint, bigint), public._t2_tomon_f2_yuborilgan(bigint, bigint, bigint), public._t2_tomon_grant_sub_qorovul(),
-  public._t2_tomon_taqdim_sub_qorovul(), public._t2_f2_mijoz_taqsim_v1(bigint, bigint), public._t2_sub_shartnoma_ozimniki(bigint, bigint, bigint),
+  public._t2_tomon_taqdim_sub_qorovul(), public._t2_sub_shartnoma_ozimniki(bigint, bigint, bigint),
   public._t2_obyekt_ishtirokchi(bigint, bigint), public._t2_chizma_begona_aloqa(bigint, bigint, bigint[])
   from public, anon, authenticated, service_role;
 revoke all on function public.t2_tomon_grant_saqla_v1(bigint, bigint, bigint, jsonb), public.t2_zakazchik_obyektlar_v2(bigint, bigint, bigint, boolean),

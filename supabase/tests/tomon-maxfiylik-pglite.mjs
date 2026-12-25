@@ -237,13 +237,13 @@ for (const [tq, aktId] of [[t1.id, 301], [t3.id, 303]]) {
   assert.ok(d.qatorlar.every((x) => x.narx === null && x.summa === null));
   const akt_ = await call('_t2_f2_ustamali', 1, null, [aktId]);
   const tiyin = (v) => Math.round(Number(v) * 100);
-  assert.equal(d.qatorlar.reduce((s, x) => s + tiyin(x.summa_mijoz), 0), tiyin(akt_.ustamali), 'qatorlar yig\'indisi = akt jami');
+  assert.ok(d.qatorlar.every((x) => !('summa_mijoz' in x) && !('narx_mijoz' in x)), 'qator puli berilmaydi');
   assert.equal(tiyin(d.mijoz_jami.ustamali), tiyin(akt_.ustamali));
   const [o] = await obyektlar(21, 2, true);
   assert.equal(tiyin(o.f2.royxat.find((x) => x.akt_id === aktId).ustama.ustamali), tiyin(akt_.ustamali));
   assert.ok(tiyin(akt_.ustamali) > tiyin(akt_.pryamye), 'ustama bilan');
 }
-ok('4: qator summalari yig\'indisi buyurtmachi ko\'radigan akt jamiga tiyinigacha teng');
+ok('4: tafsilotdagi akt jami = buyurtmachi ko\'radigan rasmiy akt jami; qator puli berilmaydi');
 const d3 = await call('t2_tomon_taqdim_tafsilot_v1', 21, 2, t3.id);
 const q1 = d3.qatorlar.find((x) => x.qator_id === 1);
 assert.deepEqual([q1.smeta_hajm, q1.oldingi_hajm, q1.joriy_hajm, q1.qoldiq_hajm].map(Number), [100, 10, 5, 85]);

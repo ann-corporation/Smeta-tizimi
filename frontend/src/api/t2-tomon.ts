@@ -33,8 +33,8 @@ export type TaqdimQisqa = {
   obyekt_id?: number | null; manba_jadval?: string; manba_id?: number;
 };
 export type TaqdimQator = { akt_qator_id?: number; qator_id: number; tartib: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null; kat: string | null; hajm: number | null; narx: number | null; summa: number | null; narx_manba: string | null;
-  /** Buyurtmachi/nazorat ko‘rinishi (20270227100000): ustama bilan, QQS siz; hajm kesimi. Eski serverda yo‘q. */
-  summa_mijoz?: number | null; narx_mijoz?: number | null; smeta_hajm?: number | null; oldingi_hajm?: number | null; joriy_hajm?: number | null; qoldiq_hajm?: number | null; izoh_soni?: number; izoh_ochiq?: number };
+  /** Buyurtmachi/nazorat ko‘rinishi (20270227100000): hajm kesimi va izohlar soni. Eski serverda yo‘q. */
+  smeta_hajm?: number | null; oldingi_hajm?: number | null; joriy_hajm?: number | null; qoldiq_hajm?: number | null; izoh_soni?: number; izoh_ochiq?: number };
 export type TaqdimTafsilot = {
   taqdim: Omit<TaqdimQisqa, 'qarshi_nom'> & {
     snapshot: Record<string, unknown>; etuvchi_nom: string | null; qabul_qiluvchi_nom: string | null; taqdim_izoh: string | null; document_id: number | null; manba_jadval?: string; manba_id?: number;
