@@ -144,7 +144,7 @@
       {"kod":"nazorat","guruh":"ijro","nom":"Texnik nazorat","tavsif":"Tekshiruvlar va nazorat jurnali","ikon":"ShieldCheck","sahifalar":["nazorat"]},
       {"kod":"loyihachi","guruh":"ijro","nom":"Loyihachi kabineti","tavsif":"Chizmalar bo'yicha bugungi ishlar","ikon":"Sunrise","sahifalar":["loyihachi"]},
       {"kod":"chizma","guruh":"ijro","nom":"Chizmalar","tavsif":"Chizmalar va revizyalar","ikon":"BookOpen","sahifalar":["chizmalar"]},
-      {"kod":"qabul","guruh":"ijro","nom":"Qabul navbati","tavsif":"Sizga yuborilgan aktlar va hujjatlar","ikon":"FileCheck","sahifalar":["taqdimlar"]},
+      {"kod":"qabul","guruh":"ijro","nom":"Taqdim etilgan hujjatlar","tavsif":"Sizga yuborilgan aktlar va hujjatlar","ikon":"FileCheck","sahifalar":["taqdimlar"]},
       {"kod":"murojaat","guruh":"ijro","nom":"Remark va murojaatlar","tavsif":"Remark, savol va predpisaniyalar","ikon":"CircleAlert","sahifalar":["murojaatlar"]},
       {"kod":"zakazchik","guruh":"moliya","nom":"Buyurtmachi kabineti","tavsif":"Sizga ochilgan obyektlar va to'lovlar","ikon":"Landmark","sahifalar":["zakazchik"]},
       {"kod":"yetkazuvchi","guruh":"ombor","nom":"Yetkazuvchi kabineti","tavsif":"Kelgan so'rovlar va buyurtmalar","ikon":"ShoppingCart","sahifalar":["yetkazuvchi"]},
