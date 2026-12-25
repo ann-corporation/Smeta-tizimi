@@ -32,22 +32,27 @@ export type TaqdimQisqa = {
   /** 20261108102000 dan keyin; eski serverda yo'q. */
   obyekt_id?: number | null; manba_jadval?: string; manba_id?: number;
 };
-export type TaqdimQator = { akt_qator_id?: number; qator_id: number; tartib: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null; kat: string | null; hajm: number | null; narx: number | null; summa: number | null; narx_manba: string | null };
+export type TaqdimQator = { akt_qator_id?: number; qator_id: number; tartib: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null; kat: string | null; hajm: number | null; narx: number | null; summa: number | null; narx_manba: string | null;
+  /** Buyurtmachi/nazorat ko‘rinishi (20270227100000): ustama bilan, QQS siz; hajm kesimi. Eski serverda yo‘q. */
+  summa_mijoz?: number | null; narx_mijoz?: number | null; smeta_hajm?: number | null; oldingi_hajm?: number | null; joriy_hajm?: number | null; qoldiq_hajm?: number | null; izoh_soni?: number; izoh_ochiq?: number };
 export type TaqdimTafsilot = {
   taqdim: Omit<TaqdimQisqa, 'qarshi_nom'> & {
     snapshot: Record<string, unknown>; etuvchi_nom: string | null; qabul_qiluvchi_nom: string | null; taqdim_izoh: string | null; document_id: number | null; manba_jadval?: string; manba_id?: number;
   };
   qatorlar: TaqdimQator[]; qator_jami: number; qisqartirilgan: boolean; butunlik_ok: boolean | null; hodisalar: Hodisa[];
+  /** Faqat buyurtmachi darajasidagi ko‘ruvchiga: rasmiy akt jami (ustama bilan). */
+  mijoz_jami?: { ustamali: number | null; qqs_bilan: number | null; narxsiz_soni: number } | null;
 };
 /** Rasmiy hujjatdagi ikki raqam + podval satrlari (server hisoblaydi; ichki koeffitsient/marja ko'rsatilmaydi). */
 export type AktUstama = {
-  pryamye: number; ustamali: number; katsiz: number; narxsiz_qator: number;
+  /** Buyurtmachi/nazoratga server bermaydi. */
+  pryamye?: number; ustamali: number; katsiz: number; narxsiz_qator: number;
   podval: Partial<Record<'tr_mat' | 'skl_mat' | 'tr_kab' | 'itogo1' | 'prochie' | 'itogo2' | 'tr_ob' | 'zag_ob' | 'itogo3' | 'strax' | 'risk' | 'itogo4' | 'nds' | 'vsego', number | null>>;
 };
 export type ZakazchikObyekt = {
   aloqa_id: number; qarshi_kompaniya_id: number; qarshi_nom: string; qarshi_rol: string; obyekt_id: number; obyekt_nom: string;
   shartnoma: { raqam: string; nom: string | null; summa_bez_nds: number | null; jami_nds_bilan: number | null } | null;
-  f2: { soni: number; jami: number; oxirgi_oy: string | null; royxat: Array<{ akt_id: number; raqam: string | null; oy: string | null; jami: number | null; ustama?: AktUstama }>; ustama_jami?: AktUstama | null } | null;
+  f2: { soni: number; jami: number | null; oxirgi_oy: string | null; royxat: Array<{ akt_id: number; raqam: string | null; oy: string | null; jami: number | null; ustama?: AktUstama }>; ustama_jami?: AktUstama | null } | null;
   kutayotgan_taqdim: number;
 };
 

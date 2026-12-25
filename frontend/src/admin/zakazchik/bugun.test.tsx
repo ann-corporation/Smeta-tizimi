@@ -40,7 +40,7 @@ describe('Buyurtmachi «Bugun»', () => {
     expect(screen.getAllByText('300').length).toBeGreaterThan(0);
     expect(screen.queryByText('Fakt — pudratchi hisoboti (QQS bilan)')).toBeNull();   // fakt ma'lumoti/ruxsati yo'q: ustun chizilmaydi, 0 ko'rsatilmaydi
     expect(screen.getAllByText('7 840').length).toBeGreaterThan(0);  // smeta QQS bilan birinchi
-    expect(screen.getAllByText(/ustamali: 4 000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ustamali: 4 000/).length).toBeGreaterThan(0); expect(screen.queryByText(/ustamasiz:/)).toBeNull();
     expect(screen.getByText(/2 hujjat kutmoqda/)).toBeTruthy();
   });
 

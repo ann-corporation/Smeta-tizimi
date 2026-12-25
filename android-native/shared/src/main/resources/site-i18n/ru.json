@@ -4509,6 +4509,7 @@
 "F2, QQS bilan":"Ф2, с НДС",
 "F2, so‘m":"Ф2, сум",
 "F2/fakt aktlari":"акты Ф-2/факт",
+"F2: soni":"Ф-2: количество",
 "F2: soni / jami (ustamasiz, QQSsiz)":"Ф-2: кол-во / сумма (без наценки, без НДС)",
 "F2: tekshiruv / qoralama":"Ф2: на проверке / черновики",
 "F2: {f2} · bajarilgan: {fakt}":"Ф2: {f2} · выполнено: {fakt}",

@@ -99,6 +99,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
             </div>
           </div>
           {q.summa != null && <div className="fz-doc__total"><small>{q.resurs === 'f2' ? t('Summa (ustamasiz, QQSsiz)') : t('Summa')}</small><b className="text-[20px] tabular-nums">{pul(q.summa)}</b></div>}
+          {q.summa == null && d.mijoz_jami?.ustamali != null && <div className="fz-doc__total"><small>{t('Summa')} ({t('ustamali, QQS siz')})</small><b className="text-[20px] tabular-nums">{pul(d.mijoz_jami.ustamali)}</b></div>}
         </div>
         <div className="fz-check">
           {d.butunlik_ok === false && <p role="alert" className="fz-check__q fz-check__q--bad">{t('DIQQAT: yuborilgandan keyin hujjat qatorlari o‘zgargan (butunlik xeshi mos kelmaydi). Qaror chiqarishdan oldin yuboruvchidan aniqlang.')}</p>}
@@ -124,11 +125,11 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
         <div className="fz-table-wrap max-h-96">
           <table className="fz-table min-w-[720px]">
             <thead><tr><th>№</th><th>{t('Kod')}</th><th>{t('Nomi')}</th><th>{t('Birlik')}</th>
-              <th className="fz-c-num">{t('Hajm')}</th><th className="fz-c-num">{t('Narx')}<SummaYorliq tur="narx" /></th><th className="fz-c-num">{t('Summa')}</th>{aktId != null && <th>{t('Izoh')}</th>}</tr></thead>
+              <th className="fz-c-num">{t('Hajm')}</th><th className="fz-c-num">{t('Narx')}{d.mijoz_jami ? <span className="block text-[10px] font-normal text-text-mute">{t('ustamali, QQS siz')}</span> : <SummaYorliq tur="narx" />}</th><th className="fz-c-num">{t('Summa')}</th>{aktId != null && <th>{t('Izoh')}</th>}</tr></thead>
             <tbody>{qatorlar.map((x) => (
               <Fragment key={x.qator_id}>
                 <tr><td className="tabular-nums text-text-mute">{x.tartib}</td><td className="fz-c-shifr">{x.kod}</td><td>{x.nom}</td><td className="fz-c-unit">{x.birlik}</td>
-                  <td className="fz-c-num">{pul(x.hajm)}</td><td className="fz-c-num">{pul(x.narx)}</td><td className="fz-c-num font-semibold">{pul(x.summa)}</td>
+                  <td className="fz-c-num">{pul(x.hajm)}</td><td className="fz-c-num">{pul(d.mijoz_jami ? x.narx_mijoz : x.narx)}</td><td className="fz-c-num font-semibold">{pul(d.mijoz_jami ? x.summa_mijoz : x.summa)}</td>
                   {aktId != null && <td>{x.akt_qator_id != null && <QatorIzohTugma soni={qIzoh.ochiqSoni(x.akt_qator_id)} jami={(qIzoh.qator.get(x.akt_qator_id) ?? []).length} ochiq={ochiqQator === x.akt_qator_id} onClick={() => setOchiqQator(ochiqQator === x.akt_qator_id ? null : x.akt_qator_id!)} />}</td>}</tr>
                 {aktId != null && x.akt_qator_id != null && ochiqQator === x.akt_qator_id && (
                   <tr><td colSpan={8} className="p-0"><QatorIzohMuloqot kompaniyaId={kompaniyaId} aloqaId={q.aloqa_id} aktQatorId={x.akt_qator_id} izohlar={qIzoh.qator.get(x.akt_qator_id) ?? []} ichkiMumkin={!q.kelgan} yangila={() => void qIzoh.yukla()} /></td></tr>)}
