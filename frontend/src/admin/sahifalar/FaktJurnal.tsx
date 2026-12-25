@@ -674,7 +674,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
         <span className={`${sonKatak} ${kichik ? 'text-text-dim' : 'text-text'}`}>{fmt(q.smeta)} <span className="font-sans text-[11px] text-text-mute">{q.birlik ?? ''}</span></span>
         <span className="mt-0.5 font-mono text-[11px] tabular-nums text-text-mute">{narxKatak(q)}</span>
       </span>
-      <QatorMeter m={m} fakt={q.fakt} f2={f2} f2Qoldiq={f2ql} smeta={q.smeta} />
+      <QatorMeter m={m} fakt={q.fakt} f2={f2} f2Qoldiq={f2ql} smeta={q.smeta} rejim={f2Rejim} />
       {kiritma}
       {chiqRes
         ? <span className={`${sonKatak} text-text-mute`} data-testid={`ochiq-${q.id}`} title={t('Resurs ishdan chiqarilgan — F2 ga kirmaydi')}>—</span>
@@ -1239,7 +1239,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
                     {hammaYopiq ? <ChevronRight size={13} /> : <ChevronDown size={13} />}{hammaYopiq ? t('Hammasini ochish') : t('Hammasini yopish')}</button>
                 </div>
               </div>
-              <div className="fk-past-yashir fk-telefonda-yashir"><MeterLegenda /></div>
+              <div className="fk-past-yashir fk-telefonda-yashir"><MeterLegenda rejim={f2Rejim} /></div>
               {qoldimXabar && <div role="status" data-testid="qoldim-xabar" className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--info)]">
                 <span>{t('Siz shu yerda to‘xtagansiz: {nom}', { nom: qoldimXabar })}</span>
                 <span className="text-text-mute">{t('qaytish: g, keyin l')}</span>

@@ -24,11 +24,14 @@ export function NarxManbaChip({ manba, protokol }: { manba: NarxManba; protokol?
 }
 
 /** Ish bo'yicha chiziq: tasdiqlangan F2 (kulrang) + boshqa qoralamalar (ko'k) + shu F2 (firuza; oshsa sariq). */
-export function IshMeter({ m, birlik }: { m: IshMeterQiymat; birlik: string | null }) {
+/** Shaxsiy rejimda «tasdiqlangan» deyilmaydi (lib/f2-holat-yorliq bilan bir xil qoida). */
+const f2Olingan = (rejim?: string | null) => (rejim === 'shaxsiy' ? t('pudratchi yakunlagan F2') : t('tasdiqlangan F2'));
+
+export function IshMeter({ m, birlik, rejim }: { m: IshMeterQiymat; birlik: string | null; rejim?: string | null }) {
   const { b } = m;
   if (b.foiz == null) return <span className="fz-meter__f" title={t('Smeta hajmi noma’lum')}>—</span>;
-  const izoh = t('Smeta {m} · tasdiqlangan F2 {o} · boshqa qoralamalar {q} · shu F2 {s} · qoldiq {r}', {
-    m: fmt(b.smeta), o: fmt(m.tasdiq), q: fmt(m.qoralama), s: fmt(b.shu), r: fmt(b.qoldiq),
+  const izoh = t('Smeta {m} · {h} {o} · boshqa qoralamalar {q} · shu F2 {s} · qoldiq {r}', {
+    m: fmt(b.smeta), h: f2Olingan(rejim), o: fmt(m.tasdiq), q: fmt(m.qoralama), s: fmt(b.shu), r: fmt(b.qoldiq),
   }) + (birlik ? ` ${birlik}` : '');
   return (
     <span className={`fz-meter ${b.oshdi ? 'fz-meter--over' : ''}`} title={izoh} aria-label={izoh}>
@@ -43,10 +46,10 @@ export function IshMeter({ m, birlik }: { m: IshMeterQiymat; birlik: string | nu
 }
 
 /** Chiziq ranglari izohi (ro'yxat tepasida bir marta). */
-export function MeterIzohi() {
+export function MeterIzohi({ rejim }: { rejim?: string | null }) {
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-text-mute">
-      <span className="inline-flex items-center gap-1"><i className="fz-meter__oldin inline-block h-2 w-3 rounded-sm" />{t('tasdiqlangan F2')}</span>
+      <span className="inline-flex items-center gap-1"><i className="fz-meter__oldin inline-block h-2 w-3 rounded-sm" />{f2Olingan(rejim)}</span>
       <span className="inline-flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: 'var(--info)' }} />{t('boshqa qoralamalar')}</span>
       <span className="inline-flex items-center gap-1"><i className="fz-meter__shu inline-block h-2 w-3 rounded-sm" />{t('shu F2')}</span>
       <span>{t('smeta = 100%')}</span>

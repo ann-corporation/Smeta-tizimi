@@ -26,6 +26,7 @@ import { boglanmaganlar, qamrovHisobi, type Qamrov } from '../../lib/ijro-toplam
 import {
   primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, REESTR_SARLAVHA, REESTR_USTUNLARI, TOKEN_KALITI, TOKEN_YOQ_SABAB, type ReestrSarlavha,
 } from '../../lib/ijro-toplam/hujjat';
+import { ishQamrovi } from '../../lib/aosr-resurs';
 
 const inp = 'mt-1 block min-h-[40px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
 const RANG: Record<Holat, string> = { bor: 'text-ok border-ok', imzolanmagan: 'text-warn border-warn', yoq: 'text-danger border-danger' };
@@ -77,7 +78,8 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
     let qamrov: Qamrov | null = null;
     if (data.qamrov.ok && m.aosr.ok) {
       qamrov = qamrovHisobi({
-        qamrov: data.qamrov.q.map((c) => ({ ...c, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor })),
+        // AOSR sahifasi bilan bir xil ro'yxat: material/uskuna qatorlari ish emas.
+        qamrov: ishQamrovi(data.qamrov.q, data.meta).map((c) => ({ ...c, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor })),
         aosrlar: m.aosr.q.map((a) => ({ id: a.id, raqam: a.raqam, holat: a.holat, qoralama: a.holat !== 'bekor' && !!qoralamaSababi(a), materiallar_soni: null })),
         aosrBog: m.aosrBog, lab: m.lab.ok ? m.lab.q : null,
         xarita: m.sxema.ok && m.geodez.ok ? ijroXaritasi({ ijro: { sxemalar: m.sxema.q, geodez: m.geodez.q }, nazorat: m.nazorat.ok ? m.nazorat.q : null, aosrBog: m.aosrBog }) : null,

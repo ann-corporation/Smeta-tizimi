@@ -1,0 +1,12 @@
+{
+  "Har bir ishga qabul hajmini yozing (bajarilmagan bo‘lsa 0). Bo‘sh yoki noto‘g‘ri hajm bilan qabul qilinmaydi.": { "ru": "Впишите принимаемый объём по каждой работе (если не выполнена — 0). С пустым или неверным объёмом приёмка не проходит.", "en": "Enter the accepted volume for every item (0 if not done). Acceptance is blocked while a volume is empty or invalid." },
+  "Qabul hajmi 0 dan katta bo‘lishi kerak — hozir hamma ishda 0.": { "ru": "Принимаемый объём должен быть больше 0 — сейчас по всем работам 0.", "en": "The accepted volume must be above 0 — every item is 0 now." },
+  "Hajm o‘qilmadi — «Qabul» ichida tekshiring": { "ru": "Объём не прочитан — проверьте внутри «Принять»", "en": "Volume could not be read — check it inside “Accept”" },
+  "hajm kiritilmagan": { "ru": "объём не указан", "en": "volume not entered" },
+  "pudratchi yakunlagan F2": { "ru": "Ф-2, завершённая подрядчиком", "en": "F-2 closed by contractor" },
+  "Smeta {m} · {h} {o} · boshqa qoralamalar {q} · shu F2 {s} · qoldiq {r}": { "ru": "Смета {m} · {h} {o} · другие черновики {q} · эта Ф-2 {s} · остаток {r}", "en": "Estimate {m} · {h} {o} · other drafts {q} · this F-2 {s} · remainder {r}" },
+  "pudratchi yakunlagan": { "ru": "завершено подрядчиком", "en": "closed by contractor" },
+  "F2 da (pudratchi yakunlagan)": { "ru": "в Ф-2 (завершено подрядчиком)", "en": "in F-2 (closed by contractor)" },
+  "Smeta: {s} · {h}: {f2} · fakt: {f} · F2 qoldiq: {q}": { "ru": "Смета: {s} · {h}: {f2} · факт: {f} · остаток Ф-2: {q}", "en": "Estimate: {s} · {h}: {f2} · actual: {f} · F-2 remainder: {q}" },
+  "Bu — Smeta − F-2 qoldig‘i": { "ru": "Это остаток «смета − Ф-2»", "en": "This is the estimate − F-2 remainder" }
+}
