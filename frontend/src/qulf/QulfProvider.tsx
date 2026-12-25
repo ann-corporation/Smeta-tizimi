@@ -6,10 +6,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { qulfSoz, tauriMi, type QulfHolatJavob } from './api';
 import { interseptorOrnat } from './interseptor';
-import { BOSH_STANDART_DAQ, biometrikIshlaydi, keyingiTekshiruvMs, qulfKerakmi, yangiSessiyami } from './mantiq';
+import { BOSH_STANDART_DAQ, biometrikIshlaydi, keyingiTekshiruvMs, muddatMs, qulfKerakmi, yangiSessiyami } from './mantiq';
 import { QulfOyna } from './QulfOyna';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { sessiyaOl } from '../lib/sessiya-holat';
+import { qobiqOynaMi } from '../qobiq/reestr';
 import { oraliqOtdimi } from '../lib/yagona-sorov';
 
 const LS_OXIRGI = 'qulf.oxirgi';
@@ -18,6 +19,10 @@ const LS_DAQ = 'qulf.daq';
 const LS_YOQ = 'qulf.yoqilgan';
 const LS_SESSIYA = 'qulf.sessiya';
 const FAOLLIK_YOZISH_MS = 5000;
+/** Qobiq asbob oynasi (iframe, o'z origin) ichidagi harakat: ota oynaga uzatiladi. */
+const OYNA_FAOL_HODISA = 'qulf:faol';
+/* Asbob oynasi shu ilovaning ichida: qulfni faqat OTA oyna boshqaradi (u oyna bilan birga hammasini yashiradi). */
+const otaBoshqaradi = () => { try { return qobiqOynaMi() && window.parent.location.origin === window.location.origin; } catch { return false; } };
 /** Fokusda holatni qayta o'qishning eng kam oralig'i (avval har fokusda: /api/sessiya + /api/qulf = t2_men_v1 + 3 qulf so'rovi). */
 const QULF_FOKUS_MIN_MS = 120_000;
 
@@ -37,6 +42,7 @@ export function QulfProvider({ children }: { children: ReactNode }) {
   const yashirinBoshi = useRef<number | null>(null);
   const yozilgan = useRef(0);
   const sessiyaBoshi = useRef<number | null>(null);
+  const tekshirRef = useRef<() => boolean>(() => false);
 
   const kalitlar = holat?.kalitlar ?? [];
   const webauthnBor = biometrikIshlaydi({
@@ -45,7 +51,9 @@ export function QulfProvider({ children }: { children: ReactNode }) {
   });
   /* Holat yuklanguncha oxirgi ma'lum qiymatdan (localStorage) foydalanamiz: sahifa yangilanganda kontent bir lahza ham ochilib qolmasin. */
   /* Qulf FAQAT PIN bor bo'lsa yoqiladi (PINsiz biometrik zaxirasiz tutib qo'yadi). Server qulf_yoqilgan: global o'chirgich (QULF_YOQILGAN=0), kompaniya siyosati 'off', PIN boshqa kalit bilan yozilgani. */
-  const yoqilgan = holat ? (holat.ok && (holat.qulf_yoqilgan ?? (!!holat.pin_bor && !holat.pin_kalit_boshqa))) : lsOl(LS_YOQ) === '1';
+  const yoqilganHolat = holat ? (holat.ok && (holat.qulf_yoqilgan ?? (!!holat.pin_bor && !holat.pin_kalit_boshqa))) : lsOl(LS_YOQ) === '1';
+  const oynaIchida = otaBoshqaradi();
+  const yoqilgan = yoqilganHolat && !oynaIchida;
   const daq = holat?.bosh_vaqt_daq ?? (Number(lsOl(LS_DAQ)) || BOSH_STANDART_DAQ);
 
   const oxirgiHolat = useRef(0);
@@ -57,12 +65,13 @@ export function QulfProvider({ children }: { children: ReactNode }) {
        Sessiya so'rovi qobiq/kirish sahifasi bilan BIRLASHADI (lib/sessiya-holat) — qo'shimcha yuk yo'q. */
     if (!kirgan.current) {
       const s = await sessiyaOl({ yangi: yangiKirish });
-      if (s.holat === 'yoq') { setHolat(null); lsYoz(LS_YOQ, null); return; }
+      /* Sessiya yo'q (chiqildi): kirish sahifasi ustida qulf qolib tutib qo'ymasin. LS_QULF tegilmaydi — boshqa varaq ochilib ketmaydi. */
+      if (s.holat === 'yoq') { setHolat(null); lsYoz(LS_YOQ, null); setQulflangan(false); return; }
       if (s.holat === 'xato') return; // vaqtincha xato: oldingi holat saqlanadi
       kirgan.current = true;
     }
     const r = await qulfSoz<QulfHolatJavob>('holat');
-    if (r.status === 401 || r.status === 501) { if (r.status === 401) kirgan.current = false; setHolat(null); lsYoz(LS_YOQ, null); return; }
+    if (r.status === 401 || r.status === 501) { if (r.status === 401) kirgan.current = false; setHolat(null); lsYoz(LS_YOQ, null); setQulflangan(false); return; }
     if (!r.ok) return; // vaqtincha xato: oldingi holat saqlanadi
     /* Yangi kirish (server sessiya_iat saqlanganidan yangi): eski faollik vaqti va qulf bayrog'i yaroqsiz -- kirgan zahoti qulflanmasin. */
     if (typeof r.sessiya_iat === 'number') {
@@ -106,23 +115,37 @@ export function QulfProvider({ children }: { children: ReactNode }) {
     return interseptorOrnat(sora);
   }, []);
 
+  const muddatRef = useRef(muddatMs(daq));
+  muddatRef.current = muddatMs(daq);
+
   // Faollik kuzatuvi
   useEffect(() => {
     const faol = () => {
-      const n = Date.now(); oxirgiFaol.current = n;
+      const n = Date.now();
+      /* Muddat o'tib bo'lgan (uyqu/to'xtab qolgan taymer): harakat qulfni «tiriltirmaydi», avval tekshiriladi. */
+      if (n - oxirgiFaol.current >= muddatRef.current && tekshirRef.current()) return;
+      oxirgiFaol.current = n;
       if (n - yozilgan.current > FAOLLIK_YOZISH_MS) { yozilgan.current = n; lsYoz(LS_OXIRGI, String(n)); }
+      if (otaBoshqaradi()) { try { window.parent.dispatchEvent(new Event(OYNA_FAOL_HODISA)); } catch { /* ota yopilgan */ } }
     };
+    window.addEventListener(OYNA_FAOL_HODISA, faol);
     const hodisalar: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pointermove'];
     hodisalar.forEach((h) => window.addEventListener(h, faol, { passive: true }));
-    return () => hodisalar.forEach((h) => window.removeEventListener(h, faol));
+    return () => { window.removeEventListener(OYNA_FAOL_HODISA, faol); hodisalar.forEach((h) => window.removeEventListener(h, faol)); };
   }, []);
 
   // Qulflash qarori: taymer + varaq ko'rinishi + ochilishdagi tekshiruv
   useEffect(() => {
-    if (!yoqilgan) return;
+    if (!yoqilgan) { tekshirRef.current = () => false; return; }
     const tekshir = () => {
-      if (qulfKerakmi({ yoqilgan, oxirgiFaol: oxirgiFaol.current, yashirinBoshi: yashirinBoshi.current, hozir: Date.now(), daqiqa: daq, sessiyaBoshi: sessiyaBoshi.current })) qulfla();
+      /* Faollik BARCHA varaq va asbob oynalari bo'yicha bitta: aks holda eskirgan varaq ishlab turgan odamni qulflab qo'yardi. */
+      const boshqa = Number(lsOl(LS_OXIRGI)) || 0;
+      const yashirin = yashirinBoshi.current == null ? null : Math.max(yashirinBoshi.current, boshqa);
+      const kerak = qulfKerakmi({ yoqilgan, oxirgiFaol: Math.max(oxirgiFaol.current, boshqa), yashirinBoshi: yashirin, hozir: Date.now(), daqiqa: daq, sessiyaBoshi: sessiyaBoshi.current });
+      if (kerak) qulfla();
+      return kerak;
     };
+    tekshirRef.current = tekshir;
     const korinish = () => {
       if (document.visibilityState === 'hidden') yashirinBoshi.current = Date.now();
       else { tekshir(); yashirinBoshi.current = null; }
@@ -133,16 +156,30 @@ export function QulfProvider({ children }: { children: ReactNode }) {
     return () => { document.removeEventListener('visibilitychange', korinish); window.clearInterval(iv); };
   }, [yoqilgan, daq, qulfla]);
 
+  /* Varaqlar bir xil: birida qulflansa hammasi qulflanadi; PIN bilan ochilsa (o'sha sessiya) qolganlari ham ochiladi. */
+  useEffect(() => {
+    const f = (e: StorageEvent) => {
+      if (e.key !== LS_QULF) return;
+      if (e.newValue === '1') { setQulflangan(true); return; }
+      if (sessiyaBoshi.current != null && Number(lsOl(LS_SESSIYA)) === sessiyaBoshi.current) { oxirgiFaol.current = Date.now(); yashirinBoshi.current = null; setQulflangan(false); }
+    };
+    window.addEventListener('storage', f);
+    return () => window.removeEventListener('storage', f);
+  }, []);
+
   // Qulf paytida kontent yashiriladi: ildiz inert (klaviatura/ekran o'quvchi ham yetmaydi)
   useEffect(() => {
     const root = document.getElementById('root'); if (!root) return;
-    if (qulflangan && yoqilgan) { root.setAttribute('inert', ''); root.style.visibility = 'hidden'; }
-    else { root.removeAttribute('inert'); root.style.visibility = ''; }
-    return () => { root.removeAttribute('inert'); root.style.visibility = ''; };
+    if (!(qulflangan && yoqilgan)) { root.removeAttribute('inert'); root.style.visibility = ''; return; }
+    root.setAttribute('inert', ''); root.style.visibility = 'hidden';
+    /* Ochiq qolgan oynalar (body portallari) ham klaviaturadan yopiladi; holati (saqlanmagan shakl) o'z joyida qoladi. */
+    const boshqalar = Array.from(document.body.children).filter((el) => el !== root && !el.matches('[data-qulf]') && !el.querySelector('[data-qulf]') && !el.hasAttribute('inert'));
+    boshqalar.forEach((el) => el.setAttribute('inert', ''));
+    return () => { root.removeAttribute('inert'); root.style.visibility = ''; boshqalar.forEach((el) => el.removeAttribute('inert')); };
   }, [qulflangan, yoqilgan]);
 
   // Qulf bayrog'i bor, lekin PIN endi yo'q (o'chirilgan): qulfni olib tashlaymiz
-  useEffect(() => { if (holat && !yoqilgan && qulflangan) ochish(); }, [holat, yoqilgan, qulflangan, ochish]);
+  useEffect(() => { if (!oynaIchida && holat && !yoqilgan && qulflangan) ochish(); }, [oynaIchida, holat, yoqilgan, qulflangan, ochish]);
 
   /* Xavfsizlik klapani: server PIN_YOQ / 501 / PIN_KALIT_BOSHQA / kutilmagan xato desa, qulf foydalanuvchini tutib qolmasin -- eski bayroqni tozalab, ochamiz va holatni qayta o'qiymiz. */
   const tutilgan = useCallback(() => { lsYoz(LS_YOQ, null); ochish(); void yangila(); }, [ochish, yangila]);
@@ -155,7 +192,7 @@ export function QulfProvider({ children }: { children: ReactNode }) {
       {yoqilgan && qulflangan && (
         <QulfOyna rejim="qulf" pinBor={holat ? !!holat.pin_bor : true} biometrik={webauthnBor} onOchildi={ochish} pinUzunlik={holat?.pin_uzunlik} qolganUrinish={holat?.qolgan_urinish} qolganSoniya={holat?.qolgan_soniya} onTutilgan={tutilgan} onChiqish={() => { void tizimdanChiq(); }} />
       )}
-      {tasdiq && !qulflangan && (
+      {tasdiq && !(qulflangan && yoqilgan) && (
         <QulfOyna rejim="tasdiq" pinBor={tasdiq.usullar.includes('pin')} biometrik={webauthnBor} usullar={tasdiq.usullar} onOchildi={ochish} onBekor={bekor} onTutilgan={bekor} pinUzunlik={holat?.pin_uzunlik} qolganUrinish={holat?.qolgan_urinish} qolganSoniya={holat?.qolgan_soniya} />
       )}
     </QulfKontekst.Provider>
