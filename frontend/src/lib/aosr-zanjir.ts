@@ -205,10 +205,16 @@ export function namunaAkt<T extends Pick<AosrV2, 'holat' | 'komissiya'>>(aktlar:
 /* ── Raqamlash va avto-qoralama belgisi ──────────────────────────── */
 const raqamSoni = (r: string | null | undefined): number | null => { const m = /\d+/.exec(String(r ?? '')); return m ? Number(m[0]) : null; };
 
-/** Obyekt bo'yicha davomli raqam: bekor qilinmagan aktlarning eng kattasi + 1 (bo'sh ro'yxat — 1). */
+/**
+ * Obyekt bo'yicha davomli raqam: bekor qilinmagan aktlarning eng kattasi + 1 (bo'sh ro'yxat — 1).
+ * Bekor qilingan aktning raqami qayta berilmaydi (reestrda ikkita bir xil raqam turmasin).
+ */
 export function keyingiAosrRaqam(aktlar: readonly Pick<AosrV2, 'raqam' | 'holat'>[]): number {
   const sonlar = aktlar.filter((a) => a.holat !== 'bekor').map((a) => raqamSoni(a.raqam)).filter((n): n is number => n != null && n > 0);
-  return (sonlar.length ? Math.max(...sonlar) : 0) + 1;
+  const band = new Set(aktlar.filter((a) => a.holat === 'bekor').map((a) => raqamSoni(a.raqam)));
+  let n = (sonlar.length ? Math.max(...sonlar) : 0) + 1;
+  while (band.has(n)) n++;
+  return n;
 }
 
 /** Tizim o'zi yasagan (slichitelniy asosi — `izoh: 'avto: …'`) va hali qoralama holatidagi akt. */

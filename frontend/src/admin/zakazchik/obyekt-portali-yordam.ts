@@ -6,6 +6,19 @@ export function bajarilishFoizi(f2Jami: number | null | undefined, shartnomaBezN
   return Math.round((f2Jami / shartnomaBezNds) * 1000) / 10;
 }
 
+/** Foizning yagona ko'rinishi: ko'pi bilan bitta o'nlik (4,9 · 25). */
+export const foizMatni = (f: number): string => f.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+
+/** Aktning BUYURTMACHI qabuli (ichki tasdiqdan alohida): shu aktga oxirgi kelgan taqdim.
+ *  'yuborilmagan' — sizga yuborilmagan; null — server taqdimni aktga bog'lamaydi (aniqlab bo'lmaydi). */
+export function aktQabuli(aktId: number, hujjatlar: readonly TaqdimQisqa[]): TaqdimQisqa | 'yuborilmagan' | null {
+  const f2 = hujjatlar.filter((x) => x.resurs === 'f2');
+  let oxirgi: TaqdimQisqa | null = null;
+  for (const x of f2) if (x.manba_id === aktId && (x.manba_jadval == null || x.manba_jadval === 't2_akt') && (!oxirgi || x.id > oxirgi.id)) oxirgi = x;
+  if (oxirgi) return oxirgi;
+  return f2.some((x) => x.manba_id == null) ? null : 'yuborilmagan';
+}
+
 /** Yuborilgan hujjatlar yig'indisi holat bo'yicha (summasi yo'q hujjat yig'indiga kirmaydi, soni alohida). */
 export function holatYigindisi(royxat: readonly TaqdimQisqa[]) {
   const m: Record<string, { soni: number; summa: number; summasiz: number }> = {};
