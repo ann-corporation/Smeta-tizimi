@@ -17,6 +17,7 @@ import { KirimKunlikJurnal } from '../components/ombor/KirimKunlikJurnal';
 import { OmborTanlov } from '../components/ombor/OmborTanlov';
 import { OmborIshJoyi } from '../components/ombor/OmborIshJoyi';
 import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
+import { OmborHisobotPaneli } from '../components/ombor/OmborHisobot';
 import { ObyektKochirish } from '../components/ombor/ObyektKochirish';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
@@ -57,6 +58,8 @@ export default function TestSklad() {
   const [berdimOchiq, setBerdimOchiq] = useState(false);
   const [kirimYangilash, setKirimYangilash] = useState(0);
   const [skladYaratilmoqda, setSkladYaratilmoqda] = useState(false);
+  const [kirimSorovi, setKirimSorovi] = useState(0);
+  const [yangiSkladNomi, setYangiSkladNomi] = useState('');
 
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useState<number | null>(null);
@@ -117,7 +120,17 @@ export default function TestSklad() {
     if (r.ok) { toast(t('Ombor yaratildi.'), 'ok'); skladlarniYukla(NAVOIY_SKLAD_NOMI); }
     else toast(t('Xato yuz berdi: {x}', { x: r.error ?? '' }), 'danger');
   };
-  const skladTanlovi: SkladTanlovi = markaziyId ?? SKLAD_HAMMASI;
+  /** Umumiy «Ombor yaratish»: server ruxsatni o'zi tekshiradi (mind-xarita ham shu amalni ishlatadi). */
+  const skladYarat = async () => {
+    const nomi = yangiSkladNomi.trim();
+    if (!nomi || skladYaratilmoqda) return;
+    setSkladYaratilmoqda(true);
+    const r = await sbSkladYarat({ kompaniyaId: aktKomp, nomi });
+    setSkladYaratilmoqda(false);
+    if (r.ok) { toast(t('Ombor yaratildi.'), 'ok'); setYangiSkladNomi(''); skladlarniYukla(nomi); }
+    else toast(t('Xato yuz berdi: {x}', { x: r.error ?? '' }), 'danger');
+  };
+  const skladTanlovi: SkladTanlovi =markaziyId ?? SKLAD_HAMMASI;
   const tanlanganSklad = aniqSklad(markaziySkladlar, skladTanlovi);
 
   useEffect(() => {
@@ -163,7 +176,7 @@ export default function TestSklad() {
     return m;
   }, [konsQoldiqlar]);
   /** KELDI: kirim har doim omborga (obyektga emas) — omborchi bo'limi tanlangan omborda ochiladi. */
-  const kirimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setExcelOchiq(false); } };
+  const kirimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setExcelOchiq(false); setKirimSorovi((x) => x + 1); } };
   /** BERDIM: ombordan obyektga — obyekt formada majburiy, oldindan tanlanmaydi. */
   const chiqimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setBerdimOchiq(true); } };
   /* AI sahifa konteksti (Ta'minot va sklad -> sklad): bo'lim, ombor va obyekt filtri; «manfiy / tugagan qoldiq bor» belgilari. */
@@ -219,9 +232,20 @@ export default function TestSklad() {
             {!ruxsat.korish && <p className="m-0 text-[12px] text-warn">{t('Omborni ko‘rish uchun «Hujjatlarni ko‘rish» huquqi kerak.')}</p>}
             {!tanlanganSklad && <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">
               {!skladlarYuklandi ? t('Yuklanmoqda...') : markaziySkladlar.length ? t('Yuqoridan omborni tanlang — kirim va chiqim aniq omborda yoziladi.') : t('Bu kompaniyada hali ombor yo‘q.')}</div>}
-            {tanlanganSklad && activeTab === 'ombor-kirim' && excelOchiq && ruxsat.yozish && <PrixodKitobPreview kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
+            {skladlarYuklandi && ruxsat.yozish && <details className="text-[13px]" data-testid="obyekt-ombori">
+              <summary className="min-h-[40px] cursor-pointer py-2 text-text-dim">{t('Obyektga ombor kerakmi? Yangi ombor')}</summary>
+              <p className="m-0 text-text-dim">{t('Alohida obyekt ombori shart emas: materialni kompaniya omboriga «Kirim» qiling, keyin «Berdim → obyekt» bilan obyektga bering.')}{' '}
+                {t('Omborni obyektga bog‘lash mind-xaritada: ombordan obyektga chiziq torting.')}{' '}
+                <Link to="/admin/mindmap" className="font-semibold underline">{t('Mind-xaritani ochish')}</Link></p>
+              <form className="mt-2 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void skladYarat(); }}>
+                <input aria-label={t('Yangi ombor nomi')} placeholder={t('Yangi ombor nomi')} maxLength={200} value={yangiSkladNomi} onChange={(e) => setYangiSkladNomi(e.target.value)}
+                  className="min-h-[48px] min-w-0 flex-1 rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[14px] text-text" />
+                <button type="submit" className="fz-btn min-h-[48px] justify-center" disabled={!yangiSkladNomi.trim() || skladYaratilmoqda}><Plus size={16} aria-hidden="true" />{t('Ombor yaratish')}</button>
+              </form>
+            </details>}
+            {tanlanganSklad && activeTab === 'ombor-kirim' && excelOchiq&& ruxsat.yozish && <PrixodKitobPreview kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} onYozildi={() => setKirimYangilash((n) => n + 1)} />}
-            {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} />}
+            {tanlanganSklad && ruxsat.korish && activeTab === 'omborchi' && <OmborIshJoyi key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi} yozishMumkin={ruxsat.yozish} kirimSorovi={kirimSorovi} />}
             {tanlanganSklad && ruxsat.korish && activeTab === 'ombor-kirim' && <OmborKirimJadval kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yozishMumkin={ruxsat.yozish} yangilash={kirimYangilash} />}
             {tanlanganSklad && berdimOchiq && ruxsat.yozish && <MarkaziyBerdimForm key={`${aktKomp}:${tanlanganSklad.id}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id}
               skladNomi={tanlanganSklad.nomi} obyektlar={obyektlar} boshObyektId={berdimBoshObyekti()} onYop={() => setBerdimOchiq(false)}
@@ -325,7 +349,9 @@ export default function TestSklad() {
 
         {activeTab === 'kirim' && <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">{obyektSelect}</div>
-          {!tanlanganObyekt && <p className="m-0 text-[13px] text-text-mute">{t('Obyekt jurnalini ko‘rish uchun obyektni tanlang (omborga kirimlar «Kirim» bo‘limida).')}</p>}
+          {!tanlanganObyekt && <p className="m-0 text-[13px] text-text-mute">{t('Obyekt jurnali uchun obyektni tanlang. Tanlanmaganda — tanlangan omborning kirim-chiqimlari.')}</p>}
+          {!tanlanganObyekt && tanlanganSklad && ruxsat.korish && <OmborHisobotPaneli key={`${aktKomp}:${tanlanganSklad.id}`} kompaniyaId={aktKomp} skladId={tanlanganSklad.id} yangilash={harakatYangilash} />}
+          {!tanlanganObyekt && !tanlanganSklad && <p className="m-0 text-[13px] text-text-mute">{t('Yuqoridan omborni tanlang.')}</p>}
           <KirimKunlikJurnal kompaniyaId={aktKomp} obyektId={tanlanganObyekt?.id ?? null} obyektNomi={tanlanganObyekt?.nom} yangilashKaliti={harakatYangilash} />
         </div>}
       </div>

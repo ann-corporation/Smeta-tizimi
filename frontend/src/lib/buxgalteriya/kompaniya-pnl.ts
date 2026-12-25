@@ -26,8 +26,8 @@ export type KompaniyaPnl = {
 export type TenglikFarqli = { forma3_id: number; obyekt_id: number | null; manba?: number | null; daftar?: number | null; saqlangan?: number | null; jonli?: number | null; farq: number | null; holat?: 'farq' | 'sinxronlanmagan' };
 export type Tenglik = {
   ok: true; rejim: 'tenglik'; mos: boolean;
-  f3: { soni: number; manba: number | null; daftar: number | null; farq: number | null; mos: boolean; sinxronlanmagan_soni: number; farqli: TenglikFarqli[] };
-  f2: { saqlangan: number | null; jonli: number | null; farq: number | null; mos: boolean; nomalum_soni: number; farqli: TenglikFarqli[] };
+  f3: { holat?: 'tekshirib_bolmadi'; soni: number; manba: number | null; daftar: number | null; farq: number | null; mos: boolean; sinxronlanmagan_soni: number; farqli: TenglikFarqli[] };
+  f2: { holat?: 'tekshirib_bolmadi'; saqlangan: number | null; jonli: number | null; farq: number | null; mos: boolean; nomalum_soni: number; farqli: TenglikFarqli[] };
   obyektlar: Array<{ obyekt_id: number | null; f3_soni: number; f3_manba: number | null; f3_daftar: number | null; f3_farq: number | null; f2_saqlangan: number | null; f2_jonli: number | null }>;
   yetim_daftar: { summa: number | null; qator_soni: number | null };
 };

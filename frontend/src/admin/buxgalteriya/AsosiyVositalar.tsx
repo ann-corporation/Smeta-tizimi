@@ -91,7 +91,7 @@ export function AsosiyVositalar({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }
       {menyu}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Asosiy vositalar (основные средства): reestr va amortizatsiya')}</span>
-        <Izoh matn={t('Amortizatsiya foydalanishga berilgan oydan keyingi oydan boshlanadi; yig‘indi boshlang‘ich qiymat minus tugatish qiymatiga tiyinigacha teng. Usul, muddat va hisoblar (Debet 2010/2510/9420, Kredit 0200) T — buxgalter tasdig‘ini kutadi. Qiymat, sana yoki muddat kiritilmagan vosita amortizatsiya BERMAYDI (0 deb yozilmaydi).')} />
+        <Izoh matn={t('Amortizatsiya foydalanishga berilgan oydan keyingi oydan boshlanadi; yig‘indi boshlang‘ich qiymat minus tugatish qiymatiga tiyinigacha teng. Usul, muddat va hisoblar (Debet 2010/2510/9420, Kredit 0200) buxgalter tasdig‘ini kutadi. Qiymat, sana yoki muddat kiritilmagan vosita amortizatsiya BERMAYDI (0 deb yozilmaydi).')} />
         {yozadi && <button type="button" className="fz-btn" onClick={() => setForma({ id: null, f: OS_BOSH_SHAKL })}><Plus size={13} /> {t('Yangi vosita')}</button>}
       </div>
 

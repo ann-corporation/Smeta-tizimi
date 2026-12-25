@@ -28,19 +28,21 @@ import { BankAniq } from '../buxgalteriya/BankAniq';
 import { Eksport } from '../buxgalteriya/Eksport';
 import { Kassa } from '../buxgalteriya/Kassa';
 import { IshHaqi } from '../buxgalteriya/IshHaqi';
+import { TekshiruvOldi } from '../buxgalteriya/TekshiruvOldi';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport';
+type Tab = 'tekshiruv' | 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
+  ['tekshiruv', () => t('Tekshiruv oldi'), () => t('Soliq tekshiruvidan oldin: manfiy qoldiq, teskari hisoblar, QQSsiz xarid, ish haqi, kontragentsiz yozuvlar.')],
   ['osv', () => t('Oborot-saldo'), () => t('Davr uchun hamma hisoblar: boshlang‘ich saldo, oborot, oxirgi saldo.')],
   ['nds', () => t('QQS reyestri'), () => t('Sotuv va xarid bo‘yicha QQS.')],
   ['kartochka', () => t('Hisob kartochkasi'), () => t('Bitta hisob bo‘yicha hamma provodka va yuruvchi saldo (карточка счёта).')],
   ['jurnal', () => t('Provodkalar jurnali'), () => t('Barcha provodkalar (журнал проводок). Hujjatga o‘tish, qo‘lda provodka va storno.')],
-  ['reja', () => t('Hisoblar rejasi'), () => t('Hisoblar ro‘yxati (план счетов); T — buxgalter tasdig‘i kutilmoqda.')],
+  ['reja', () => t('Hisoblar rejasi'), () => t('Hisoblar ro‘yxati (план счетов) va buxgalter tasdig‘i holati.')],
   ['qoida', () => t('Qoidalar'), () => t('Qaysi hujjat qaysi hisoblarga yoziladi (правила проводок); tomon shabloni.')],
   ['bankaniq', () => t('Bank: aniqlash'), () => t('Bank ko‘chirmasi qatorlari: taklif, bir bosishda qabul, aniqlanmaganlar navbati (выписка банка).')],
   ['ishhaqi', () => t('Ish haqi'), () => t('Ish haqi to‘lovi, avans va zachet, ushlab qolish, obyektlarga taqsimlash (зарплата).')],
@@ -58,7 +60,7 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
 /** Har kungi ish (egasi 2026-12-13: «sodda va aniq»): qolgan bo'limlar «Yana» ichida, kerak bo'lganda ochiladi. */
-const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv']);
+const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv', 'tekshiruv']);
 
 export function Buxgalteriya() {
   const { joriy } = useKompaniya();
@@ -169,7 +171,7 @@ export function Buxgalteriya() {
       )}
     >
       <div className="space-y-3">
-        <XatoQator xato={xato} />
+        <XatoQator xato={xato} qayta={() => { setXato(null); void yukla(); }} />
         {kid && tolashSoni > 0 && (
           <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-[12.5px]">
             <ShoppingCart size={14} />
@@ -225,7 +227,8 @@ export function Buxgalteriya() {
               {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'sverka' && <><Link className="fz-btn fz-btn--ghost mb-2" to="/admin/solishtiruv">{t('Modullar orasidagi farqlar (Solishtiruv)')}</Link><SverkaTomon kid={kid} davr={davr} versiya={versiya} /></>}
-              {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} />}
+              {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} onTekshiruv={() => setTab('tekshiruv')} />}
+              {tab === 'tekshiruv' && <TekshiruvOldi kid={kid} davr={davr} versiya={versiya} onOch={(m) => { if (m.hisob) setJurnalHisob(m.hisob); setTab(m.tab); }} />}
               {tab === 'matsverka' && <MatSverka kid={kid} davr={davr} versiya={versiya} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'ustama' && <UstamaTaqsimot kid={kid} versiya={versiya} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'kompaniyafoyda' && <KompaniyaFoyda kid={kid} davr={davr} versiya={versiya} onObyektOch={() => setTab('obyektfoyda')} />}

@@ -10,37 +10,12 @@ import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
-import { somga, type ShartnomaSvodi, type SvodJami } from '../../lib/nakopitelniy-svod';
+import { somga, type ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import { hisobChizigi, qoldiqMazmuni } from '../../lib/shartnoma-zanjir-korinish';
 import { ustamasizUchlik } from '../../lib/ustamali-summa';
 import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
 
 const Pul = ({ v }: { v: number | null | undefined }) => (v == null ? <span className="text-text-mute">—</span> : <FmtN val={v} kasr={0} />);
-
-/** Kompaniya bo'yicha jami (shartnomalar svodi). */
-export function ZanjirKpi({ jami, soni }: { jami: SvodJami; soni: number }) {
-  const f2Rejim = useF2Rejim();
-  const qoldiq = qoldiqMazmuni(jami.qoldiq);
-  const qoldiqIzoh = qoldiq === 'buyurtmachi_qarzi' ? t('buyurtmachi qarzi') : qoldiq === 'avans' ? t('ishlanmagan avans') : t('teng');
-  const k = (rang: string | null, label: string, value: ReactNode, sub: ReactNode) => (
-    <div className="fz-kpi" key={label}>
-      <span className="fz-kpi__label">{rang && <i style={{ background: rang }} />}{label}</span>
-      <span className="fz-kpi__value">{value}</span>
-      <span className="fz-kpi__sub">{sub}</span>
-    </div>
-  );
-  return (
-    <section className="fz-card p-4" aria-label={t('Shartnomalar bo‘yicha jami')}>
-      <div className="fz-kpis">
-        {k('var(--text-dim)', t('Shartnomalar (qo‘shimcha kelishuvlar bilan)'), <Pul v={somga(jami.shartnomaSumma)} />, jami.shartnomaNomalum > 0 ? t('{n} ta shartnoma · {m} tasida summa yo‘q', { n: soni, m: jami.shartnomaNomalum }) : t('{n} ta shartnoma · QQS bilan', { n: soni }))}
-        {k('var(--border-strong)', f2Yorliq('f2Holat', f2Rejim), <QiymatUchlik q={ustamasizUchlik(somga(jami.f2))} yorliq={t('F2, QQS bilan')} />, t('ustamasiz — boshqa daraja'))}
-        {k('var(--accent)', t('F3 (sotuv)'), <Pul v={somga(jami.f3)} />, t('QQS bilan'))}
-        {k('var(--ok)', t('To‘lov'), <Pul v={somga(jami.tolov)} />, t('avans + to‘lov − qaytarim'))}
-        {k(qoldiq === 'buyurtmachi_qarzi' ? 'var(--warn)' : 'var(--info)', t('Akt-sverka qoldig‘i'), <Pul v={somga(jami.qoldiq)} />, qoldiqIzoh)}
-      </div>
-    </section>
-  );
-}
 
 /** Ro'yxatdagi shartnoma uchun ixcham chiziq: shartnoma = 100%, to'langan + to'lanmagan F3. */
 export function HisobMeterIxcham({ sv }: { sv: ShartnomaSvodi }) {

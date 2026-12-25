@@ -310,7 +310,7 @@ export default function YukChaqirish() {
           {rejim === 'taklif' && <div className="dz-izoh">{t('Taklif so‘rashda narxni haydovchilar aytadi; siz tanlaysiz.')}</div>}
           <p className="dz-izoh">{t('To‘lov platformada ushlanmaydi: to‘lov holati tomonlar o‘rtasida belgilanadi.')}</p>
         </section>
-        {!tasdiq && <div className="dz-pastki"><button type="button" disabled={band} onClick={chaqir} className="dz-btn dz-btn--keng dz-btn--katta dz-btn--asosiy">{t('Mashina chaqirish')}</button></div>}
+        {!tasdiq && <div className="dz-pastki"><p className="mb-2 mt-0 text-[13.5px] leading-5 text-text">{t('Obyekt «Qayerga (B)» da «Tanlash» orqali belgilanadi. Bu tugma avval narxni ko‘rsatib tasdiq so‘raydi; tasdiqlasangiz buyurtma yuk birjasida haydovchilarga ko‘rinadi.')}</p><button type="button" disabled={band} onClick={chaqir} className="dz-btn dz-btn--keng dz-btn--katta dz-btn--asosiy">{t('Mashina chaqirish')}</button></div>}
         {tasdiq && (
           <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="dz-pastki dz-pastki--panel dz-chiq !gap-4 !p-5">
             <h2 className="dz-sarlavha">{t('Buyurtmani tasdiqlang')}</h2>
