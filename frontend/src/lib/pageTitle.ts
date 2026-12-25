@@ -14,7 +14,8 @@ const titles: Array<[RegExp, string]> = [
   [/^\/admin\/narxlar(?:\/|$)/, 'Narxlar nazorati'],  [/^\/admin\/kompaniya(?:\/|$)/, 'Kompaniya va a\'zolik'],
 ];
 /** Sahifa nomi: avval aniq qoidalar, keyin YAGONA navigatsiya reestri (menyu nomi bilan bir xil), oxirida umumiy. */
-export function titleForPath(pathname: string): string {
+export function titleForPath(manzil: string): string {
+  const pathname = manzil.startsWith('/q/a/') ? '/admin/' + manzil.slice('/q/a/'.length) : manzil;
   const match = titles.find(([pattern]) => pattern.test(pathname));
   if (match) return sahifaSarlavhasi(match[1]);
   const reestr = pathname.startsWith('/admin/') ? navSahifa(pathname.replace(/\/+$/, '')) : null;

@@ -81,7 +81,7 @@ for (const o of OLCHAMLAR) {
     await expect(karta).toContainText('Tizimda');
     await expect(page.getByTestId('raqam-jami')).toHaveAttribute('data-yashil', '0');
     await expect(karta).toContainText('Solishtirib bo‘lmadi');
-    await expect(karta.getByRole('link').first()).toHaveAttribute('href', `/admin/f2-tarix?obyekt=${OBYEKT_ID}&akt=11`);
+    await expect(karta.getByRole('link').first()).toHaveAttribute('href', `/q/a/f2-tarix?obyekt=${OBYEKT_ID}&akt=11`);
     await karta.scrollIntoViewIfNeeded();
     await karta.screenshot({ path: `D:\\Dev\\isbot-ekran\\raqam-royxat-ochiq-${o.nom}.png` });
     await page.screenshot({ path: `D:\\Dev\\isbot-ekran\\raqam-sahifa-${o.nom}.png` });

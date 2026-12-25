@@ -109,6 +109,7 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
     if (url.pathname === '/api/sb' && tana) {
       const soro = tana.soro as string | undefined;
       if (soro) {
+        if (soro === 'obuna_holat_v1') return json(r, { ok: true, natija: { ok: false } });
         if (soro === 'modul_holat_v1') return json(r, { ok: true, natija: { ok: true, modullar: [] } });
         if (soro === 'tizim_xaritasi_ruxsat_tekshir_v1') return json(r, { ok: true, natija: { ok: true, ruxsat: false, superadmin: false } });
         const f = s.soro[soro];
