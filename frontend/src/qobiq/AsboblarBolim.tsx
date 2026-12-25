@@ -9,7 +9,7 @@ import { havolaBandlari, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
-import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog } from './tomon/asbobProfil';
+import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog, SUB_OBYEKTSIZ_ASBOBLARI } from './tomon/asbobProfil';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { useModullar } from '../api/t2-modul';
 import { sahifaKalitKorinadi } from './reestr';
@@ -51,7 +51,7 @@ export function AsboblarBolim() {
   const hozirSub = kid != null && !ozKutilmoqda && subpudratchiIshJoyi(tomon.profil, ulashilgan.aloqalar, ozObyektlar.length);
   const hozirSubObyektsiz = hozirSub && ozObyektlar.length === 0;
   const asosProfil = tomon.profil.length || ozObyektlar.length ? tomon.profil : hozirSub ? profillar(['subpudratchi']) : roldanProfil(ulashilgan.royxat);
-  const hozirgiProfil = hozirSubObyektsiz ? asosProfil.map((p) => (p.kod === 'subpudratchi' ? { ...p, asboblar: ['tabel', 'xodim', 'ishhaqi', 'disk', 'aylanish', 'foto', 'kontragent', ...p.asboblar] } : p)) : asosProfil;
+  const hozirgiProfil = hozirSubObyektsiz ? asosProfil.map((p) => (p.kod === 'subpudratchi' ? { ...p, asboblar: SUB_OBYEKTSIZ_ASBOBLARI } : p)) : asosProfil;
   const malum = !ozKutilmoqda && !ulashilgan.yuklanmoqda && !modullarYuk;
   if (malum) { chizildi.current = korinishKaliti; oxirgiHolat.current = { profil: hozirgiProfil, sub: hozirSub, subObyektsiz: hozirSubObyektsiz }; }
   const { profil, sub, subObyektsiz } = malum ? { profil: hozirgiProfil, sub: hozirSub, subObyektsiz: hozirSubObyektsiz } : oxirgiHolat.current;
@@ -103,7 +103,7 @@ export function AsboblarBolim() {
             </div>
           </section>
         )}
-        <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} />
+        <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} yashir={katalog[0]?.kod === 'sizning' ? katalog[0].asboblar.flatMap((a) => (a.sahifa ? [a.sahifa.kalit] : [])) : undefined} />
         {obyektsiz && <p className="mb-4 text-[13px] text-text-dim" data-testid="asbob-obyektsiz">{t('O‘z obyektingiz yo‘q: obyekt bilan ishlaydigan asboblar ko‘rsatilmaydi. Sizga ochilgan obyektlar, aktlar va to‘lovlar — kabinet va qabul navbatida.')}</p>}
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (

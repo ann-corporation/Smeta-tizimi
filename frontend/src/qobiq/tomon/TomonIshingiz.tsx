@@ -3,15 +3,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { faoliyatOl, faoliyatSaqla } from '../../api/t2-katalog';
+import { kompaniyaProfilOl } from '../../api/kompaniya-profil-yuklovchi';
 import { t } from '../../i18n/til';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { sahifaKalitKorinadi } from '../reestr';
-import { profillar, TOMON_PROFILLARI_KORINISH, type TomonProfili } from './asbobProfil';
+import { mavqeYonalishi, profillar, TOMON_PROFILLARI_KORINISH, type TomonProfili } from './asbobProfil';
 
 const keyinKaliti = (kid: number) => `fz-tomon-turi-keyin:${kid}`;
 const keyinOl = (kid: number) => { try { return localStorage.getItem(keyinKaliti(kid)) === '1'; } catch { return false; } };
 
 type TuriHolati = { kid: number; yonalishlar: string[]; tashkilot: boolean };
+/** Kompaniya «Mavqe»si (profil). O'qib bo'lmasa (ruxsat yo'q, server xatosi) — null: faoliyat bo'yicha ishlayveradi. */
+const mavqeOl = (kid: number): Promise<string | null> => kompaniyaProfilOl(kid)
+  .then((p) => mavqeYonalishi(typeof p?.mavqe === 'string' ? p.mavqe : null), () => null);
 /* Oxirgi javob (xotirada): qayta ochilganda ro'yxat darhol to'g'ri tartibda chiziladi. */
 const KESH = new Map<number, TuriHolati>();
 /** Javob shundan kech kelsa shu ochilishda tartib o'zgartirilmaydi (kartalar qo'l ostidan siljimasin). */
@@ -43,7 +47,11 @@ export function useTomonTuri() {
       if (!faol || (kech && !boshida)) return;
       if (yangi) setH(yangi); else setTugadi(kid);
     };
-    void faoliyatOl(kid).then((r) => yakun(r.ok && Array.isArray(r.natija?.faoliyat) ? { kid, yonalishlar: r.natija.faoliyat.map((x) => x.yonalish), tashkilot: r.natija.turi !== 'shaxsiy' } : null), () => yakun(null));
+    void Promise.all([faoliyatOl(kid).catch(() => null), mavqeOl(kid)]).then(([r, m]) => {
+      const faoliyat = r?.ok && Array.isArray(r.natija?.faoliyat) ? r.natija.faoliyat.map((x) => x.yonalish) : null;
+      /* Mavqe birinchi: kompaniya o'zi tanlagan tomon faoliyat ro'yxatidan ustun. */
+      yakun(faoliyat || m ? { kid, yonalishlar: [...(m ? [m] : []), ...(faoliyat ?? [])], tashkilot: !!r && r.ok && r.natija.turi !== 'shaxsiy' } : null);
+    });
     return () => { faol = false; clearTimeout(taymer); };
   }, [kid]);
 
@@ -62,8 +70,8 @@ export function useTomonTuri() {
   return { tayyor, kutilmoqda: kid != null && mos == null && javobKid !== kid, profil: profillar(mos?.yonalishlar ?? []), soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
 }
 
-export function TomonIshingiz({ tur, nk }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst }) {
-  const havolalar = [...new Map(tur.profil.flatMap((p) => p.havolalar).map((h) => [h.sahifa, h])).values()]
+export function TomonIshingiz({ tur, nk, yashir }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst; /** Pastda kartasi turgan sahifalar: chip takrorlanmaydi. */ yashir?: readonly string[] }) {
+  const havolalar = [...new Map(tur.profil.flatMap((p) => p.havolalar).filter((h) => !yashir?.includes(h.sahifa)).map((h) => [h.sahifa, h])).values()]
     .flatMap((h) => { const s = sahifaKalitKorinadi(h.sahifa, nk); return s ? [{ ...h, yol: s.qobiqYol }] : []; });
   const chip = 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-[14px] font-medium hover:bg-surface-3 disabled:opacity-50';
   if (tur.soraladi) {

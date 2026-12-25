@@ -14,6 +14,10 @@ const MAVQE: Record<string, { nom: string; izoh: string }> = {
   zakazchik: { nom: 'Buyurtmachi', izoh: 'Pudratchi aktlarini qabul qiladi, tasdiqlaydi va to‘lovni nazorat qiladi.' },
   pudratchi: { nom: 'Pudratchi', izoh: 'Smeta, F2 akt va resurs vedomostlarini tayyorlaydi; F2 tasdiqlash tartibi shu yerda qo‘llanadi.' },
   loyihachi: { nom: 'Loyihachi', izoh: 'Loyiha va smeta hujjatlarini tayyorlaydi; hujjat dizayni va imzo tomonlari muhim.' },
+  subpudratchi: { nom: 'Subpudratchi', izoh: 'Bosh pudratchi bergan ishni bajaradi va o‘z aktini yuboradi.' },
+  texnadzor: { nom: 'Texnik nazorat', izoh: 'Ishlarni tekshiradi, predpisaniya yozadi va hujjatlarni imzolaydi.' },
+  laboratoriya: { nom: 'Laboratoriya', izoh: 'Sinov so‘rovlarini qabul qiladi va protokol beradi.' },
+  yetkazuvchi: { nom: 'Yetkazib beruvchi', izoh: 'So‘rovlarga narx beradi va buyurtmalarni yetkazadi.' },
 };
 
 const REJIMLAR: Array<{ k: F2TasdiqRejimi; nom: string; izoh: string }> = [

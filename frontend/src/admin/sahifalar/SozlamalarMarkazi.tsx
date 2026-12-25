@@ -25,7 +25,7 @@ const QATLAM_IZOH: Record<SozlamaQatlam, string> = {
 /* Egasi 2026-10-27: tizim qatlami haqidagi gap ham faqat superadminga (boshqalar uchun u umuman yo'q). */
 const TAVSIF_KOMPANIYA = 'Akkaunt — faqat siz uchun; Kompaniya — admin panelida butun jamoa uchun.';
 const QATLAM_IKON: Record<SozlamaQatlam, typeof UserRound> = { akkaunt: UserRound, kompaniya: Building2, tizim: ServerCog };
-const MAVQE_NOMI: Record<string, string> = { zakazchik: 'Buyurtmachi', pudratchi: 'Pudratchi', loyihachi: 'Loyihachi' };
+const MAVQE_NOMI: Record<string, string> = { zakazchik: 'Buyurtmachi', pudratchi: 'Pudratchi', subpudratchi: 'Subpudratchi', loyihachi: 'Loyihachi', texnadzor: 'Texnik nazorat', laboratoriya: 'Laboratoriya', yetkazuvchi: 'Yetkazib beruvchi' };
 
 function SozlamaKarta({ s, xira = false }: { s: Sozlama; xira?: boolean }) {
   return (
