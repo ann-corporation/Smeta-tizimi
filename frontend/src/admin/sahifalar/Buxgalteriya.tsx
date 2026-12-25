@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BookOpen, ChevronDown, ChevronUp, RefreshCw, ShoppingCart } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useInRouterContext, useSearchParams } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
@@ -29,6 +29,7 @@ import { Eksport } from '../buxgalteriya/Eksport';
 import { Kassa } from '../buxgalteriya/Kassa';
 import { IshHaqi } from '../buxgalteriya/IshHaqi';
 import { TekshiruvOldi } from '../buxgalteriya/TekshiruvOldi';
+import { BankOgoh } from '../buxgalteriya/BankMosligi';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
@@ -62,7 +63,28 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
 /** Har kungi ish (egasi 2026-12-13: «sodda va aniq»): qolgan bo'limlar «Yana» ichida, kerak bo'lganda ochiladi. */
 const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv', 'tekshiruv']);
 
+/** Bo'lim, davr va hisob filtri manzil satrida turadi: «Orqaga» aynan o'sha ko'rinishga qaytaradi. */
+type ManzilProps = { sp: URLSearchParams; yozManzil: (o: Record<string, string>, almashtir: boolean) => void };
+function ManzilliSahifa() {
+  const [sp, setSp] = useSearchParams();
+  return <Sahifasi sp={sp} yozManzil={(o, almashtir) => setSp((old) => qoshib(old, o), { replace: almashtir })} />;
+}
+function ManzilsizSahifa() {
+  const [sp, setSp] = useState(() => new URLSearchParams());
+  return <Sahifasi sp={sp} yozManzil={(o) => setSp((old) => qoshib(old, o))} />;
+}
+function qoshib(old: URLSearchParams, o: Record<string, string>) {
+  const n = new URLSearchParams(old);
+  for (const [k, v] of Object.entries(o)) if (v) n.set(k, v); else n.delete(k);
+  return n;
+}
+const SANA = /^\d{4}-\d{2}-\d{2}$/;
+
 export function Buxgalteriya() {
+  return useInRouterContext() ? <ManzilliSahifa /> : <ManzilsizSahifa />;
+}
+
+function Sahifasi({ sp, yozManzil }: ManzilProps) {
   const { joriy } = useKompaniya();
   const kid = joriy?.id ?? null;
   const perm = (joriy as { permissions?: string[] } | null | undefined)?.permissions;
@@ -72,10 +94,17 @@ export function Buxgalteriya() {
   const [holat, setHolat] = useState<BuxHolat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   /* «Asboblar» → «Akt-sverka» havolasi: ?bolim=sverka. */
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('bolim') === 'sverka' ? 'sverka' : 'hisobkitob'));
-  const [davr, setDavr] = useState<Davr>({ dan: bugunOyBoshi(), gacha: bugun() });
+  const tabParam = sp.get('tab') ?? (sp.get('bolim') === 'sverka' ? 'sverka' : null);
+  const tab: Tab = TABLAR.find(([k]) => k === tabParam)?.[0] ?? 'hisobkitob';
+  const sana = (k: string, sukut: string) => { const v = sp.get(k); return v && SANA.test(v) ? v : sukut; };
+  const davr: Davr = { dan: sana('dan', bugunOyBoshi()), gacha: sana('gacha', bugun()) };
+  const jurnalHisob = sp.get('hisob') ?? '';
+  /* Bo'lim almashishi — tarixga yangi qadam; davr va filtr o'zgarishi — joriy qadam ichida. */
+  const otish = (k: Tab, hisob?: string) => yozManzil({ tab: k, ...(hisob === undefined ? {} : { hisob }) }, false);
+  const setTab = (k: Tab) => otish(k);
+  const setJurnalHisob = (h: string) => yozManzil({ hisob: h }, true);
+  const setDavr = (d: Davr) => yozManzil({ dan: d.dan, gacha: d.gacha }, true);
   const [versiya, setVersiya] = useState(0);
-  const [jurnalHisob, setJurnalHisob] = useState('');
   const [kutmoqda, setKutmoqda] = useState<AvtoNatija | null>(null);
   const [band, setBand] = useState(false);
   const boshOp = useRef(yangiOperationId());
@@ -110,7 +139,7 @@ export function Buxgalteriya() {
   /** Jarvis (yagona yordamchi): «oborotka», «60 schyot kartochkasi», «provodkalar» — kerakli bo'limni ochadi. */
   useYordamchiSahifaAmallari(holat?.boshlangan ? [
     { id: 'bux_osv', nom: t('Oborot-saldo vedomostni ochish'), kalitlar: ['oborotka', 'oborot saldo', 'оборотка', 'осв', 'trial balance'], run: () => setTab('osv') },
-    { id: 'bux_kartochka_60', nom: t('60-hisob (6010) kartochkasi'), kalitlar: ['60 schyot kartochkasi', '60 hisob kartochkasi', 'карточка 60', 'карточка счета 60', 'account card 60'], run: () => { setJurnalHisob('6010'); setTab('kartochka'); } },
+    { id: 'bux_kartochka_60', nom: t('60-hisob (6010) kartochkasi'), kalitlar: ['60 schyot kartochkasi', '60 hisob kartochkasi', 'карточка 60', 'карточка счета 60', 'account card 60'], run: () => otish('kartochka', '6010') },
     { id: 'bux_kartochka', nom: t('Hisob kartochkasini ochish'), kalitlar: ['schyot kartochkasi', 'hisob kartochkasi', 'карточка счета', 'account card'], run: () => setTab('kartochka') },
     { id: 'bux_jurnal', nom: t('Provodkalar jurnalini ochish'), kalitlar: ['provodkalar', 'provodka jurnali', 'проводки', 'журнал проводок', 'journal entries'], run: () => setTab('jurnal') },
     { id: 'bux_reja', nom: t('Hisoblar rejasini ochish'), kalitlar: ['hisoblar rejasi', 'план счетов', 'chart of accounts'], run: () => setTab('reja') },
@@ -203,8 +232,8 @@ export function Buxgalteriya() {
               </p>
             )}
             <div className="flex flex-wrap items-end gap-2">
-              <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Davr: dan')}</span><input type="date" aria-label={t('Davr boshi')} className={`${kirit} w-36`} value={davr.dan} onChange={(e) => e.target.value && setDavr((d) => ({ ...d, dan: e.target.value }))} /></div>
-              <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('gacha')}</span><input type="date" aria-label={t('Davr oxiri')} className={`${kirit} w-36`} value={davr.gacha} onChange={(e) => e.target.value && setDavr((d) => ({ ...d, gacha: e.target.value }))} /></div>
+              <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Davr: dan')}</span><input type="date" aria-label={t('Davr boshi')} className={`${kirit} w-36`} value={davr.dan} onChange={(e) => e.target.value && setDavr({ ...davr, dan: e.target.value })} /></div>
+              <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('gacha')}</span><input type="date" aria-label={t('Davr oxiri')} className={`${kirit} w-36`} value={davr.gacha} onChange={(e) => e.target.value && setDavr({ ...davr, gacha: e.target.value })} /></div>
               {davrTugma(t('Bu oy'), bugunOyBoshi())}{davrTugma(t('Chorak'), chorakBoshi())}{davrTugma(t('Yil'), yilBoshi())}
             </div>
             <div role="tablist" aria-label={t('Buxgalteriya bo‘limlari')} className="flex flex-wrap gap-1 border-b border-border">
@@ -221,14 +250,15 @@ export function Buxgalteriya() {
             <div role="tabpanel">
               {tab === 'hisobkitob' && <HisobKitob kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'bank' && <Bank kid={kid} davr={davr} versiya={versiya} onOzgardi={ozgardi} />}
-              {tab === 'osv' && <Osv kid={kid} davr={davr} versiya={versiya} onHisob={(k) => { setJurnalHisob(k); setTab('kartochka'); }} />}
+              {(tab === 'osv' || tab === 'hisobot') && <BankOgoh kid={kid} davr={davr} versiya={versiya} />}
+              {tab === 'osv' && <Osv kid={kid} davr={davr} versiya={versiya} onHisob={(k) => otish('kartochka', k)} />}
               {tab === 'kartochka' && <Kartochka kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} />}
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'sverka' && <><Link className="fz-btn fz-btn--ghost mb-2" to="/admin/solishtiruv">{t('Modullar orasidagi farqlar (Solishtiruv)')}</Link><SverkaTomon kid={kid} davr={davr} versiya={versiya} /></>}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} onTekshiruv={() => setTab('tekshiruv')} />}
-              {tab === 'tekshiruv' && <TekshiruvOldi kid={kid} davr={davr} versiya={versiya} onOch={(m) => { if (m.hisob) setJurnalHisob(m.hisob); setTab(m.tab); }} />}
+              {tab === 'tekshiruv' && <TekshiruvOldi kid={kid} davr={davr} versiya={versiya} onOch={(m) => otish(m.tab, m.hisob ?? undefined)} />}
               {tab === 'matsverka' && <MatSverka kid={kid} davr={davr} versiya={versiya} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'ustama' && <UstamaTaqsimot kid={kid} versiya={versiya} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'kompaniyafoyda' && <KompaniyaFoyda kid={kid} davr={davr} versiya={versiya} onObyektOch={() => setTab('obyektfoyda')} />}
@@ -238,7 +268,7 @@ export function Buxgalteriya() {
               {tab === 'saldo' && <Saldo kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'eksport' && <Eksport kid={kid} davr={davr} versiya={versiya} perm={perm} />}
               {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
-              {tab === 'jurnal' && <Jurnal kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} onOzgardi={ozgardi} yozadi={yozadi} />}
+              {tab === 'jurnal' && <Jurnal kid={kid} kompaniyaNomi={(joriy as { nom?: string } | null | undefined)?.nom ?? null} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} onOzgardi={ozgardi} yozadi={yozadi} />}
               {(tab === 'reja' || tab === 'qoida' || tab === 'davr') && <Sozlama kid={kid} holat={holat} onOzgardi={ozgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} bolim={tab} versiya={versiya} />}
             </div>
           </>
