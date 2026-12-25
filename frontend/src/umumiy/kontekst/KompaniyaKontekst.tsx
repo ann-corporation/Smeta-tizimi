@@ -139,8 +139,12 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   const men: Men | null = men_q.data ?? null;
   const yuklanmoqda = men_q.isLoading;
   const xatoHolat = useMemo(
-    () => (men_q.isError ? kompaniyaXatoMatni(men_q.error) : { matn: '', auth: false }),
-    [men_q.isError, men_q.error],
+    () => {
+      const x = men_q.isError ? kompaniyaXatoMatni(men_q.error) : { matn: '', auth: false };
+      /* Oldingi ro'yxat turgan bo'lsa vaqtinchalik xato ekranni buzmaydi (qobiq bannerda aytadi); auth xatosi doim ko'rsatiladi. */
+      return x.matn && men_q.data && !x.auth ? { matn: '', auth: false } : x;
+    },
+    [men_q.isError, men_q.error, men_q.data],
   );
   const xato = xatoHolat.matn;
   const authXato = xatoHolat.auth;

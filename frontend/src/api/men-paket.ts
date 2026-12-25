@@ -10,6 +10,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { Men } from './t2-men';
 import type { Modul } from '../lib/modul-tur';
 import type { SessiyaJavob } from '../lib/sessiya-holat';
+import { menKeshKuzat, menKeshUrugla, menKeshYoz, type KeshAmal } from './men-kesh';
 
 export type MenPaket = {
   ok: true; v: number;
@@ -21,7 +22,8 @@ export type MenPaket = {
   tanlov: { tanlangan: string[]; tartib: string[]; versiya: number } | null;
   balanslar: Record<string, number> | null;
 };
-export type PaketNatija = { holat: 'bor'; paket: MenPaket } | { holat: 'yoq' } | { holat: 'yoq_endpoint' } | { holat: 'xato'; xato: string };
+/** `sekin` - shlyuz DB javobini vaqtida olmadi (503 + sekin): eski endpointga qaytmasdan qayta so'raladi. */
+export type PaketNatija = { holat: 'bor'; paket: MenPaket } | { holat: 'yoq' } | { holat: 'yoq_endpoint' } | { holat: 'sekin' } | { holat: 'xato'; xato: string };
 
 /** Paket shuncha vaqt qayta ishlatiladi (bir yuklanishdagi hook'lar uchun); uzoq kesh — react-query staleTime (5 daqiqa). */
 export const PAKET_DEDUPE_MS = 3_000;
@@ -50,6 +52,7 @@ async function sorov(kid: number | null): Promise<PaketNatija> {
     const r = await fetch('/api/men' + (kid ? `?kompaniya_id=${kid}` : ''), { signal: ac.signal, credentials: 'same-origin' });
     if (r.status === 401 || r.status === 403) return { holat: 'yoq' };
     if (r.status === 404 || r.status === 405) return { holat: 'yoq_endpoint' };
+    if (r.status === 503 && (await r.clone().json().catch(() => null) as { sekin?: boolean } | null)?.sekin === true) return { holat: 'sekin' };
     if (!r.ok) return { holat: 'xato', xato: 'Server xatosi: ' + r.status };
     const j = await r.json().catch(() => null) as MenPaket | null;
     if (!j || j.ok !== true || !j.sessiya) return { holat: 'xato', xato: 'Server xatosi: javob oʻqilmadi' };
@@ -89,9 +92,13 @@ function paketKalit(k: number): Promise<PaketNatija> {
   uchishda.set(k, p);
   return p;
 }
-/** main.tsx: paket kelganda ikki balansni qobiq keshiga qo'yadi; mutatsiya invalidatsiyasi paketni tozalaydi. */
-export function menPaketniUla(qc: QueryClient): void {
+/** main.tsx: paket kelganda ikki balansni qobiq keshiga qo'yadi; mutatsiya invalidatsiyasi paketni tozalaydi.
+ *  Qobiq oxirgi sessiya/profildan darhol chiziladi (men-kesh.ts). */
+export function menPaketniUla(qc: QueryClient, amal?: KeshAmal): void {
+  menKeshKuzat(amal);
+  menKeshUrugla(qc);
   tinglovchilar.add((p) => {
+    menKeshYoz(p, qc, amal);
     for (const [id, v] of Object.entries(p.balanslar ?? {})) qc.setQueryData(['qobiq-balans', Number(id)], v);
   });
   const KALITLAR = new Set(['men', 'sessiya', 'modullar', 'modullarim', 'tizim-xaritasi-ruxsat']);

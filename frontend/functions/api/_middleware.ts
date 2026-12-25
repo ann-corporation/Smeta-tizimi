@@ -1,5 +1,5 @@
 import { tekshir } from '../_shared/auth';
-import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
+import { roleAuthority, sessiyaSekinmi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { SCOPED_APIS, muqobilRadmi, requestPermission, yopiqModul } from '../_shared/permission-policy';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { webGate } from '../_shared/mobil-bilet';
@@ -12,11 +12,34 @@ type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
 const fail = (code:string, status=403) => Response.json({ok:false,code,error:code==='AUTH_REQUIRED'?'Tizimga qayta kiring.':'Bu amal uchun ruxsatingiz yo‘q yoki ruxsatlar yangilangan.'},{status});
 
-/** Mandatory tenant feature gate; underlying endpoints retain ownership/version/business validation. */
-const inner: PagesFunction<Env> = async ctx => {
+const apiNomi = (url:URL):string|null => { try { return decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1)||''); } catch { return null; } };
+
+/** Imzoli cookie -> DB vakolati. `men`/`sessiya` da shlyuz jim qayta urinmaydi; `men` ga xom javob kontekst orqali beriladi (ikkinchi o'qish yo'q). */
+async function vakolatOl(ctx:Parameters<PagesFunction<Env>>[0], api:string) {
+  const verified = await tekshir(ctx.request.headers.get('Cookie'),ctx.env.SESSIYA_KALIT);
+  if (!verified) return { verified:null, authority:null };
+  const authority = await roleAuthority(verified,ctx.env,{ sekinQaytasiz: api==='men'||api==='sessiya', men: api==='men' ? j => { ctx.data.menJavob = j; } : undefined });
+  return { verified, authority };
+}
+
+/** Veb-sessiya tekshiruvi va vakolat o'qishi bir-biriga bog'liq emas - parallel boshlanadi. Qaror tartibi o'zgarmaydi:
+ *  yopilgan sessiya baribir 401 oladi, bu o'qish natijasi ishlatilmaydi. */
+function vakolatOldindan(ctx:Parameters<PagesFunction<Env>>[0]) {
   const url = new URL(ctx.request.url);
-  let api:string;
-  try { api=decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1)||''); } catch { return fail('PATH_INVALID',400); }
+  const api = apiNomi(url);
+  if (!api || !SCOPED_APIS.has(api) || url.pathname === '/api/mobil/hujjat-yukla') return null;
+  if (api==='agent-ish' && ctx.request.headers.has('X-Kuzatuv-Kalit')) return null;
+  if (!ctx.request.headers.get('Cookie')?.includes('sess=')) return null;
+  const p = vakolatOl(ctx,api);
+  p.catch(() => {});
+  return p;
+}
+
+/** Mandatory tenant feature gate; underlying endpoints retain ownership/version/business validation. */
+const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<typeof vakolatOldindan>):Promise<Response> => {
+  const url = new URL(ctx.request.url);
+  const api = apiNomi(url);
+  if (api===null) return fail('PATH_INVALID',400);
   /* QULF/TASDIQ (step-up): imzo / hujjat zanjiri qarori ham shu yerda (SCOPED emas); sb-yoz pul buyruqlari ham. Tanani bir marta o'qiydi. */
   if (ctx.request.method==='POST' && (api==='sb-yoz'||api==='imzo'||api==='hujjat-aylanish'||api==='tomon'||api==='f2-buyruq') && /application\/json/i.test(ctx.request.headers.get('Content-Type')||'')) {
     let sb:Record<string,unknown>|null=null;
@@ -29,11 +52,10 @@ const inner: PagesFunction<Env> = async ctx => {
   if (url.pathname === '/api/mobil/hujjat-yukla') return ctx.next();
   if (!SCOPED_APIS.has(api)) return ctx.next();
   if (api==='agent-ish' && ctx.request.headers.has('X-Kuzatuv-Kalit')) return ctx.next(); // Existing key auth + action whitelist remains mandatory inside that endpoint.
-  const verified = await tekshir(ctx.request.headers.get('Cookie'),ctx.env.SESSIYA_KALIT);
+  const { verified, authority } = await (oldindan ?? vakolatOl(ctx,api));
   if (!verified) return fail('AUTH_REQUIRED',401);
-  const authority = await roleAuthority(verified,ctx.env);
   if (!authority && sessiyaYaroqsizmi(verified)) return yaroqsizSessiyaJavob();
-  if (!authority) return fail('AUTHORITY_UNAVAILABLE',503);
+  if (!authority) return sessiyaSekinmi(verified) ? sekin() : fail('AUTHORITY_UNAVAILABLE',503);
   ctx.data.roleAuthority = authority;
   let b:Record<string,unknown>={};
   const contentType=ctx.request.headers.get('Content-Type')||'';
@@ -92,6 +114,9 @@ const inner: PagesFunction<Env> = async ctx => {
   return ctx.next();
 };
 
+/** 503 AUTHORITY_UNAVAILABLE (kodi o'zgarmagan) + `sekin`: DB muddatida javob bermadi. */
+const sekin = () => Response.json({ok:false,code:'AUTHORITY_UNAVAILABLE',sekin:true,error:'Server sekin javob beryapti.'},{status:503,headers:{'Cache-Control':'no-store','Retry-After':'1'}});
+
 /** WebView cookie (api/mobil/web-kirish) is bound to the enrolled device: re-verified on EVERY request, so revoking the device
  *  revokes the web session; 2 h sliding refresh. Normal cookies / Bearer requests pass straight through. */
 export const onRequest: PagesFunction<Env> = async ctx => {
@@ -101,13 +126,14 @@ export const onRequest: PagesFunction<Env> = async ctx => {
   if (gate?.deny) return Response.json({ ok: false, code: 'AUTH_REQUIRED', error: 'Tizimga qayta kiring.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   /* Veb sessiyalar: egasi yopgan sessiya (Sozlamalar → Xavfsizlik) shu yerda to'xtaydi; yangi sessiya ro'yxatga olinadi.
    * Tekshiruv 60 s keshlanadi (_shared/veb-seans.ts); migratsiya qo'llanmagan bo'lsa — o'zgarishsiz. */
+  const oldindan = vakolatOldindan(ctx);
   const veb = await vebSeansTekshir(ctx.request, ctx.env).catch(() => 'ok' as const);
   if (veb === 'bekor') return yaroqsizSessiyaJavob();
   if (veb === 'xato') return fail('AUTHORITY_UNAVAILABLE', 503);
   /* Ilova / bot / Mini App sessiyasi (`doira: 'azolik'`): superadmin begona kompaniya raqami bilan ham faqat o'z a'zoliklarida. */
   const doira = await azolikDarvoza(ctx.request, ctx.env);
   if (doira) return doira;
-  const res = await inner(ctx);
+  const res = await inner(ctx, oldindan);
   // «Hujjat doim tayyor»: javob qaytgach fonda navbatdan bitta hujjat (functions/_shared/hujjat-fon.ts). Javobga ta'sir qilmaydi.
   fondaYangila(ctx as never, new URL(ctx.request.url).pathname.split('/').filter(Boolean).at(-1) || '', res.status);
   if (!gate || !gate.refresh) return res;

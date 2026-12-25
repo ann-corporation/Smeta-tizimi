@@ -14523,6 +14523,7 @@
 "Server saqlash hali faollashtirilmagan yoki xato berdi. Qoralama brauzerda saqlanib turibdi.":"Server save is not activated yet or failed. The draft is kept in the browser.",
 "Server sekin javob bermoqda yoki aloqa uzilgan. Qayta urinib ko‘ring.":"The server is responding slowly or the connection was lost. Please try again.",
 "Server sekin javob bermoqda yoki tarmoq uzildi. Qayta urinib ko‘ring.":"The server is responding slowly or the network dropped. Please try again.",
+"Server sekin javob beryapti… {n} s":"The server is responding slowly… {n} s",
 "Server standarti":"Server default",
 "Server sverkani tekshira olmadi.":"The server could not check the reconciliation.",
 "Server tekshiruv natijasini bermadi.":"The server returned no check result.",

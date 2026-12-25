@@ -43,6 +43,7 @@ async function menPaketdan(): Promise<Men> {
   const n = await menPaketOl();
   if (n.holat === 'bor' && n.paket.men) return n.paket.men;
   if (n.holat === 'yoq') throw toErr({ code: 'AUTH_REQUIRED' }, 401);
+  if (n.holat === 'sekin') throw toErr({ code: 'SERVER_SEKIN' }, 503);
   return menOl();
 }
 
@@ -55,8 +56,8 @@ export function useMen() {
     queryFn: menPaketdan,
     staleTime: MEN_STALE_MS,
     refetchOnWindowFocus: true,
-    retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && n < 3,
-    retryDelay: (n) => Math.min(1000 * 2 ** n, 8000), // 1s, 2s, 4s
+    retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && n < (e?.code === 'SERVER_SEKIN' ? 6 : 3),
+    retryDelay: (n, e: any) => (e?.code === 'SERVER_SEKIN' ? 1000 : Math.min(1000 * 2 ** n, 8000)), // 1s, 2s, 4s
   });
 }
 

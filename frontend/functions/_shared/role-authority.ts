@@ -1,6 +1,6 @@
 import { SESSIYA_MUDDAT_MS, type Sess } from './auth';
 import { supabaseBaseUrl } from './supabase-url';
-import { sbMuddat, sbUrinish } from './sb-fetch';
+import { sbMuddat, sbUrinish, SbTimeoutError } from './sb-fetch';
 
 /** Ruxsat talabi: |b — bittasi yetarli (masalan naryad «bajarildi»: usta self.work.write YOKI prorab smeta.write). Oddiy nom — aynan shu. */
 export const ruxsatBormi = (list: readonly string[] | undefined, permission: string): boolean => !!list && permission.split('|').some((p) => list.includes(p));
@@ -47,8 +47,18 @@ export function sessiyaBekorQilingan(sess: Pick<Sess, 'exp'>, bekor: number | un
 /** Sessiya ANIQ yaroqsiz (bekor qilingan yoki hisob faol emas/birlashtirilgan) — vaqtinchalik DB xatosidan farqi:
  *  bunday holatda javob 401 bo'lishi kerak (qayta kirish), 503 emas (qayta urinish). Kalit — roleAuthority'ga berilgan sess obyekti. */
 const yaroqsizSessiyalar = new WeakSet<object>();
-type DbVakolat = { authority: Sess | null; bekor?: number; yaroqsiz?: boolean; azolik?: AzoKompaniya[] };
-type UchishYozuv = { t0: number; p: Promise<DbVakolat> };
+/** `sekin` - DB muddatida javob bermadi (rad EMAS, ruxsat ham emas). `men` - shu o'qishning xom javobi (kesh qilinmaydi). */
+type DbVakolat = { authority: Sess | null; bekor?: number; yaroqsiz?: boolean; azolik?: AzoKompaniya[]; sekin?: boolean; men?: unknown };
+type UchishYozuv = { t0: number; p: Promise<DbVakolat>; qaytasiz: boolean };
+const sekinSessiyalar = new WeakSet<object>();
+/** roleAuthority null qaytarganda: sababi DB sekinligimi (javobga `sekin: true` belgisi). */
+export function sessiyaSekinmi(sess: object | null | undefined): boolean { return !!sess && sekinSessiyalar.has(sess); }
+export type VakolatTanlov = {
+  /** true - muddat o'tsa shlyuz jim qayta urinmaydi, «sekin» belgisi qaytadi (klient ramka ustida kutishni ko'rsatadi). */
+  sekinQaytasiz?: boolean;
+  /** Shu chaqiruvda DB dan yangi o'qilgan t2_men_v1 javobi (keshdan olinsa chaqirilmaydi). */
+  men?: (j: unknown) => void;
+};
 const vakolatUchishda = new Map<number, UchishYozuv>();
 export const AUTHORITY_UMUMIY_MUDDAT_MS = 12_000;
 /** Qo'shilgan so'rov umumiy va'dani O'Z taymeri bilan (qolgan muddat + zaxira) kutadi: odatda umumiy va'da o'zi avval hal
@@ -63,7 +73,7 @@ export function yaroqsizSessiyaJavob(): Response {
 export function vakolatKeshTozala(foydalanuvchiId?: number) { if (foydalanuvchiId == null) vakolatKesh.clear(); else vakolatKesh.delete(foydalanuvchiId); }
 
 /** DB authority (keshlangan, ≤60 s); signed login role is not a live permission. */
-export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }): Promise<Sess | null> {
+export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }, tanlov: VakolatTanlov = {}): Promise<Sess | null> {
   if (!Number.isSafeInteger(sess.foydalanuvchi_id) || !sess.foydalanuvchi_id) return null;
   const id = sess.foydalanuvchi_id as number;
   const k = vakolatKesh.get(id);
@@ -78,9 +88,9 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
   // isolate'dagi barcha keyingi so'rovlari cheksiz osilardi. Endi: (1) eskirgan yozuv vaqt bo'yicha almashtiriladi;
   // (2) qo'shilgan har so'rov O'Z taymeri bilan kutadi va muddat o'tsa o'zi yangidan so'raydi.
   const yangiUchish = (): UchishYozuv => {
-    const y: UchishYozuv = { t0: Date.now(), p: undefined as unknown as Promise<DbVakolat> };
-    y.p = sbMuddat('t2_men_v1', roleAuthorityDb(sess, env), AUTHORITY_UMUMIY_MUDDAT_MS)
-      .catch((): DbVakolat => ({ authority: null })) // fail closed: timeout = vakolat yo'q (503), hech qachon ruxsat emas
+    const y: UchishYozuv = { t0: Date.now(), p: undefined as unknown as Promise<DbVakolat>, qaytasiz: !!tanlov.sekinQaytasiz };
+    y.p = sbMuddat('t2_men_v1', roleAuthorityDb(sess, env, !!tanlov.sekinQaytasiz), AUTHORITY_UMUMIY_MUDDAT_MS)
+      .catch((): DbVakolat => ({ authority: null, sekin: true })) // fail closed: timeout = vakolat yo'q (503), hech qachon ruxsat emas
       .finally(() => { if (vakolatUchishda.get(id) === y) vakolatUchishda.delete(id); });
     vakolatUchishda.set(id, y);
     return y;
@@ -96,8 +106,12 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
       if (vakolatUchishda.get(id) === bor) vakolatUchishda.delete(id);
       return yangiUchish().p;
     });
+    /* Qayta urinmaydigan so'rovga qo'shilib «sekin» olgan oddiy so'rov o'z qayta urinishli o'qishini saqlaydi. */
+    if (natija.sekin && bor.qaytasiz && !tanlov.sekinQaytasiz) natija = await (vakolatUchishda.get(id) ?? yangiUchish()).p;
   }
   const { authority: yangi, bekor, yaroqsiz, azolik = [] } = natija;
+  if (natija.sekin) sekinSessiyalar.add(sess);
+  if (natija.men !== undefined) tanlov.men?.(natija.men);
   if (yaroqsiz) yaroqsizSessiyalar.add(sess);
   if (yangi) {
     if (vakolatKesh.size > 5000) vakolatKesh.clear();
@@ -108,7 +122,7 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
   return yangi ? doiraQolla({ ...sess, rol: yangi.rol, kompaniyalar: yangi.kompaniyalar, permissionsByCompany: yangi.permissionsByCompany, explicitDenialsByCompany: yangi.explicitDenialsByCompany, modullarOffByCompany: yangi.modullarOffByCompany }, azolik) : null;
 }
 
-async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }): Promise<DbVakolat> {
+async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }, sekinQaytasiz: boolean): Promise<DbVakolat> {
   try {
     // Timeout 5 s + 1 qayta urinish (t2_men_v1 — idempotent o'qish). Timeout/tarmoq xatosi catch ga tushadi → authority: null →
     // chaqiruvchilar 503 AUTHORITY_UNAVAILABLE qaytaradi (FAIL CLOSED: hech qachon «ruxsat» yoki sukut rol emas).
@@ -118,7 +132,7 @@ async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE
         body: JSON.stringify({ p_actor_id: sess.foydalanuvchi_id }), signal,
       });
       return r.ok ? await r.json() : null;
-    });
+    }, { timeoutQayta: !sekinQaytasiz });
     if (!jav) return { authority: null };
     const j = jav as { ok?: boolean; platform_role?: string; foydalanuvchi?: { holat?: string; sessiya_bekor_dan?: string | null }; context_kompaniyalar?: { kompaniya_id: number; effective_role: string; permissions?: string[]; explicit_denials?: string[]; modullar_off?: string[] }[]; azoliklar?: { kompaniya_id: number; nom?: string; rol: string; faol?: boolean }[] };
     // Hisob bazada yo'q yoki boshqa hisobga birlashtirilgan (t2_men_v1 → ACTOR_NOT_FOUND) — cookie yaroqsiz, vaqtinchalik
@@ -141,6 +155,6 @@ async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE
       // T4: faqat DB aniq qaytargan bo'lsa (eski javobda maydon yo'q → cheklov yo'q).
       modullarOffByCompany: contexts?.some(k => Array.isArray(k.modullar_off)) ? Object.fromEntries(contexts.map(k => [k.kompaniya_id, Array.isArray(k.modullar_off) ? k.modullar_off : []])) : undefined };
     const azolik = (j.azoliklar ?? []).filter(a => a.faol !== false).map(a => ({ kompaniya_id: a.kompaniya_id, nom: String(a.nom ?? ''), rol: a.rol }));
-    return { authority, bekor, azolik };
-  } catch { return { authority: null }; }
+    return { authority, bekor, azolik, men: j };
+  } catch (e) { return { authority: null, sekin: e instanceof SbTimeoutError }; }
 }

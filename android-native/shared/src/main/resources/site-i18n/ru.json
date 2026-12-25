@@ -14523,6 +14523,7 @@
 "Server saqlash hali faollashtirilmagan yoki xato berdi. Qoralama brauzerda saqlanib turibdi.":"Сохранение на сервере ещё не активировано или вернуло ошибку. Черновик сохранён в браузере.",
 "Server sekin javob bermoqda yoki aloqa uzilgan. Qayta urinib ko‘ring.":"Сервер отвечает медленно или нет связи. Повторите попытку.",
 "Server sekin javob bermoqda yoki tarmoq uzildi. Qayta urinib ko‘ring.":"Сервер отвечает слишком долго или пропала сеть. Попробуйте ещё раз.",
+"Server sekin javob beryapti… {n} s":"Сервер отвечает медленно… {n} с",
 "Server standarti":"Стандарт сервера",
 "Server sverkani tekshira olmadi.":"Сервер не смог проверить сверку.",
 "Server tekshiruv natijasini bermadi.":"Сервер не вернул результат проверки.",

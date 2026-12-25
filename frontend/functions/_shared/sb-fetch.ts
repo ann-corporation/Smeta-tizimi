@@ -18,7 +18,7 @@ function qaytaUrinsaBoladi(e: unknown): boolean {
 }
 
 /** `run` ga AbortSignal beriladi; signalga e'tibor bermasa ham (yoki hech qachon yechilmasa) taymer o'z vaqtida rad etadi. */
-export async function sbUrinish<T>(rpc: string, run: (signal: AbortSignal) => Promise<T>, opts: { timeoutMs?: number; retries?: number } = {}): Promise<T> {
+export async function sbUrinish<T>(rpc: string, run: (signal: AbortSignal) => Promise<T>, opts: { timeoutMs?: number; retries?: number; /** false - muddat o'tsa qayta urinilmaydi (tarmoq xatosida baribir bir marta). */ timeoutQayta?: boolean } = {}): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? SB_TIMEOUT_MS;
   const retries = Math.max(0, opts.retries ?? 1);
   let oxirgi: unknown;
@@ -36,7 +36,7 @@ export async function sbUrinish<T>(rpc: string, run: (signal: AbortSignal) => Pr
     } catch (e) {
       oxirgi = e;
       if (e instanceof SbTimeoutError) console.warn('[sb-timeout] rpc=' + rpc + ' ms=' + (Date.now() - t0) + ' urinish=' + (urinish + 1));
-      if (urinish >= retries || !qaytaUrinsaBoladi(e)) throw e;
+      if (urinish >= retries || !qaytaUrinsaBoladi(e) || (opts.timeoutQayta === false && e instanceof SbTimeoutError)) throw e;
     } finally { if (taymer) clearTimeout(taymer); }
   }
   throw oxirgi;
