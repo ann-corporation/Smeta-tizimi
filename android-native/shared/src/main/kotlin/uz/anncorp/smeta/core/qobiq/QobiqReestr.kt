@@ -66,6 +66,8 @@ data class QobiqKatalogGuruh(val kod: String, val nom: String, val ikon: String 
 data class QobiqKatalogAsbob(
     val kod: String, val guruh: String, val nom: String, val tavsif: String = "", val ikon: String = "",
     val sahifalar: List<String> = emptyList(), val keyin: Boolean = false,
+    /** [ichki] bo'lsa [vebSahifa] — o'z sahifa kaliti yo'q ichki sahifa (`/admin/<x>`); [qobiqYol] — faqat sayt uchun. */
+    val ichki: Boolean = false, val vebSahifa: String? = null, val qobiqYol: String? = null,
 )
 
 /** Bitim ichidagi sahifa (kabinet): [kod] — `/q/bitim?s=<kod>`, [sahifa] — eski `/admin/<sahifa>` kaliti. */

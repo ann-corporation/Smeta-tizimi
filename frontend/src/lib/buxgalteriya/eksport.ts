@@ -180,6 +180,9 @@ export function hisobotHujjat(k: { kompaniya: string | null; h: BuxHisobot }): {
 const SVERKA_HOLAT_RU: Record<string, string> = { mos: 'Совпадает', sana_farq: 'Расхождение по дате', summa_farq: 'Расхождение по сумме', faqat_men: 'Только у нас', faqat_ular: 'Только у контрагента' };
 
 /** Tomonlararo akt-sverka (взаимных расчётов, по данным ОБЕИХ учётов) — RUS Excel. Imzo: shu fayl arxivga saqlanib, taqdim -> qaror zanjiri orqali ikkinchi tomonga yuboriladi. */
+/** Noma'lum (null) saldo bo'sh katak bo'lib qoladi, 0 emas. */
+const sn = (x: number | null) => (x == null ? null : yaxlit2(x));
+
 export function sverkaTomonHujjat(k: { kompaniya: string | null; s: BuxSverka }): { bytes: Uint8Array; faylNomi: string } {
   const v = new RasmiyVaraq({
     nom: 'Акт сверки',
@@ -199,10 +202,10 @@ export function sverkaTomonHujjat(k: { kompaniya: string | null; s: BuxSverka })
     ],
     yonalish: 'landscape',
   });
-  v.qator('oddiy', () => [null, ddmmyyyy(k.s.dan), 'Сальдо на начало периода', yaxlit2(k.s.ochilish_men), null, yaxlit2(k.s.ochilish_ular), ayirma2(k.s.ochilish_men, k.s.ochilish_ular), null] as Qiymat[]);
+  v.qator('oddiy', () => [null, ddmmyyyy(k.s.dan), 'Сальдо на начало периода', sn(k.s.ochilish_men), null, sn(k.s.ochilish_ular), k.s.ochilish_men == null || k.s.ochilish_ular == null ? null : ayirma2(k.s.ochilish_men, k.s.ochilish_ular), null] as Qiymat[]);
   k.s.qatorlar.forEach((q, i) => v.qator('ish', () => [i + 1, q.a_sana ? ddmmyyyy(q.a_sana) : null, q.hujjat ?? null, q.a_summa == null ? null : yaxlit2(q.a_summa),
     q.b_sana ? ddmmyyyy(q.b_sana) : null, q.b_summa == null ? null : yaxlit2(q.b_summa), yaxlit2(q.farq), SVERKA_HOLAT_RU[q.holat] ?? q.holat] as Qiymat[]));
-  v.qator('jami', () => [null, null, 'Сальдо на конец периода', yaxlit2(k.s.yopilish_men), null, yaxlit2(k.s.yopilish_ular), yaxlit2(k.s.farq), k.s.farqli_soni > 0 ? `Расхождений: ${k.s.farqli_soni}` : 'Расхождений нет'] as Qiymat[]);
+  v.qator('jami', () => [null, null, 'Сальдо на конец периода', sn(k.s.yopilish_men), null, sn(k.s.yopilish_ular), sn(k.s.farq), k.s.holat === 'tekshirib_bolmadi' ? 'Сверка не проведена: контрагент не найден по ИНН' : (k.s.farqli_soni ?? 0) > 0 ? `Расхождений: ${k.s.farqli_soni}` : 'Расхождений нет'] as Qiymat[]);
   v.izoh('Подписано сторонами через модуль «Стороны» (передача документа и решение принять/вернуть).');
   v.imzo(imzoTomonlari(['СОСТАВИЛ', 'ПРОВЕРИЛ']));
   const { bytes } = rasmiyKitob([v]);

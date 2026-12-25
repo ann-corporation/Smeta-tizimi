@@ -581,6 +581,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_bank_qabul_v1"
     },
     {
+      "amal": "bux_qayta_otkazish_v1",
+      "rpc": "t2_bux_qayta_otkazish_v1"
+    },
+    {
       "amal": "bux_tolov_dublikat_inkor_v1",
       "rpc": "t2_tolov_dublikat_inkor_v1"
     },

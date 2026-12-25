@@ -132,6 +132,8 @@ const AMALLAR = {
   bux_hisobot_saqla_v1: { rpc: 't2_bux_hisobot_saqla_v1' },
   bux_bank_yuklash_v1: { rpc: 't2_bux_bank_yuklash_v1' },
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
+  /* Eski provodkalarni yangi qoidaga qayta o'tkazish (20270223120000). RPC a'zolik + accounting.approve ni o'zi tekshiradi; idempotent. */
+  bux_qayta_otkazish_v1: { rpc: 't2_bux_qayta_otkazish_v1' },
   /* WP-06 (20270212011800): ikki to'lovni «dublikat emas» deb belgilash (audit jurnali, idempotent; to'lovlarga tegmaydi). RPC a'zolik + financial.write ni o'zi tekshiradi. */
   bux_tolov_dublikat_inkor_v1: { rpc: 't2_tolov_dublikat_inkor_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
@@ -1759,7 +1761,7 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'bux_qolda_v1') {
         if (sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || idXato(so.kontragent_id) || idXato(so.shartnoma_id) || idXato(so.obyekt_id)) return xato400('sana, summa va analitika noto‘g‘ri.');
         yuk = { ...asos, p_sana: String(so.sana), p_dt_kod: matn(so.dt_kod, 4), p_kt_kod: matn(so.kt_kod, 4), p_summa: Number(so.summa),
-          p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_izoh: matn(so.izoh, 300) };
+          p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_izoh: matn(so.izoh, 300), ...(so.tasdiq === true ? { p_tasdiq: true } : {}) };
       } else if (amal === 'bux_storno_v1') {
         if (idXato(so.provodka_id) || so.provodka_id == null) return xato400('provodka talab qilinadi.');
         yuk = { ...asos, p_provodka_id: Number(so.provodka_id), p_izoh: matn(so.izoh, 300) };
@@ -1806,6 +1808,11 @@ export const onRequestPost: PagesFunction<{
           if (so.baza !== 1 && so.baza !== 2) return xato400('baza 1 yoki 2 bo‘lishi kerak.');
           yuk = { ...yuk, p_baza: so.baza };
         }
+      } else if (amal === 'bux_qayta_otkazish_v1') {
+        const hs = so.hujjatlar;
+        if (typeof so.dry !== 'boolean' || !Array.isArray(hs) || hs.length < 1 || hs.length > 500
+          || !hs.every((h: any) => h && typeof h === 'object' && /^[a-z0-9_]{2,30}$/.test(String(h.manba_tur)) && Number.isSafeInteger(h.manba_id) && h.manba_id > 0)) return xato400('dry (true/false) va hujjatlar ro‘yxati (1 dan 500 gacha, {manba_tur, manba_id}) talab qilinadi.');
+        yuk = { ...asos, p_hujjatlar: hs.map((h: any) => ({ manba_tur: String(h.manba_tur), manba_id: h.manba_id })), p_dry: so.dry };
       } else if (amal === 'bux_hisobot_saqla_v1') {
         const qs = so.qatorlar;
         if (!['balans', 'foyda_zarar'].includes(String(so.forma)) || !Array.isArray(qs) || qs.length > 100) return xato400('forma va ≤100 qator talab qilinadi.');
@@ -1822,13 +1829,13 @@ export const onRequestPost: PagesFunction<{
         yuk = { ...asos, p_qatorlar: qatorlar };
       } else if (amal === 'bux_bank_qabul_v1') {
         if (idXato(so.qator_id) || so.qator_id == null || idXato(so.shartnoma_id) || idXato(so.oylik_id) || (so.shartnoma_id == null) === (so.oylik_id == null)) return xato400('qator va bitta nishon (shartnoma yoki oylik) talab qilinadi.');
-        yuk = { ...asos, p_qator_id: Number(so.qator_id), p_shartnoma_id: butun(so.shartnoma_id), p_oylik_id: butun(so.oylik_id) };
+        yuk = { ...asos, p_qator_id: Number(so.qator_id), p_shartnoma_id: butun(so.shartnoma_id), p_oylik_id: butun(so.oylik_id), ...(so.avans === true ? { p_avans: true } : {}) };
       } else if (amal === 'bux_tolov_dublikat_inkor_v1') {
         if (idXato(so.tolov_a) || so.tolov_a == null || idXato(so.tolov_b) || so.tolov_b == null || Number(so.tolov_a) === Number(so.tolov_b) || String(matn(so.sabab, 500) ?? '').trim().length < 3) return xato400('ikki xil to‘lov va sabab (kamida 3 belgi) talab qilinadi.');
         yuk = { ...asos, p_tolov_a: Number(so.tolov_a), p_tolov_b: Number(so.tolov_b), p_sabab: matn(so.sabab, 500) };
       } else if (amal === 'bux_kassa_yoz_v1') {
         if (!['kirim', 'chiqim'].includes(String(so.tur)) || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || !/^\d{4}$/.test(String(so.qarshi || '')) || idXato(so.kontragent_id) || idXato(so.shartnoma_id) || idXato(so.obyekt_id)) return xato400('kassa order maydonlari noto‘g‘ri.');
-        yuk = { ...asos, p_tur: String(so.tur), p_sana: String(so.sana), p_summa: Number(so.summa), p_qarshi: String(so.qarshi), p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_asos: matn(so.asos, 300) };
+        yuk = { ...asos, p_tur: String(so.tur), p_sana: String(so.sana), p_summa: Number(so.summa), p_qarshi: String(so.qarshi), p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_asos: matn(so.asos, 300), ...(so.tasdiq === true ? { p_tasdiq: true } : {}) };
       } else if (amal === 'bux_ish_haqi_hujjat_yoz_v1') {
         if (!['tolov', 'avans', 'zachet', 'ushlanma'].includes(String(so.tur)) || idXato(so.kadr_id) || so.kadr_id == null || sanaXato(so.oy) || !so.oy || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || (so.hisob != null && !/^\d{4}$/.test(String(so.hisob)))) return xato400('ish haqi hujjati maydonlari noto‘g‘ri.');
         yuk = { ...asos, p_tur: String(so.tur), p_kadr_id: Number(so.kadr_id), p_oy: String(so.oy), p_sana: String(so.sana), p_summa: Number(so.summa), p_hisob: so.hisob == null ? null : String(so.hisob), p_izoh: matn(so.izoh, 300) };

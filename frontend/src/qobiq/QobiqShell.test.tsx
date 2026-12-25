@@ -103,12 +103,12 @@ describe('Qobiq qobig‘i', () => {
     expect(screen.queryByTestId('qidiruv-obyekt-6')).toBeNull();
   });
 
-  it('telefon tabi bo‘limga o‘tkazadi; profil menyusida «Eski ko‘rinish» bor', () => {
+  it('telefon tabi bo‘limga o‘tkazadi; profil menyusida «Eski ko‘rinish» yo‘q', () => {
     qur();
     fireEvent.click(screen.getByTestId('tab-bosh'));
     expect(screen.getByText('BOSH')).toBeTruthy();
     fireEvent.click(screen.getByTestId('qobiq-profil'));
-    expect(screen.getByTestId('qobiq-eski')).toBeTruthy();
+    expect(screen.queryByTestId('qobiq-eski')).toBeNull();
   });
 
   it('token sarflangach yuqori paneldagi balans qayta so‘rovsiz yangilanadi', async () => {

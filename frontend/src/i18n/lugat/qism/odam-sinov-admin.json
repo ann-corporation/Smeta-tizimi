@@ -23,10 +23,6 @@
     "ru": "История движений и исправление",
     "en": "Movement history and correction"
   },
-  "Bu yerda faqat hujjat va Excel kirimlari. Qo‘lda kiritilganlar — «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.": {
-    "ru": "Здесь только приходы из документов и Excel. Введённые вручную — в разделе «Кладовщик»: «Сегодня», «Отчёт» и «Остаток».",
-    "en": "Only document and Excel receipts are listed here. Manual entries are in the «Storekeeper» section: «Today», «Report» and «Stock»."
-  },
   "AI shart emas: masalan «10 qop sement» deb yozib Enter bosing yoki ro‘yxatdan tanlang.": {
     "ru": "ИИ не обязателен: напишите, например, «10 qop sement» и нажмите Enter или выберите из списка.",
     "en": "AI is not required: type e.g. «10 qop sement» and press Enter, or pick from the list."

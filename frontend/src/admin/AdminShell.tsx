@@ -49,6 +49,7 @@ import { YuzaBelgisi } from '../components/brend/YuzaBelgisi';
 import { appEmbedMi } from '../lib/app-embed';
 import { QobiqKirishHavola } from '../qobiq/KirishHavola';
 import { qobiqOynaMi } from '../qobiq/reestr';
+import { YangiQobiqDarvoza } from '../qobiq/YangiQobiqDarvoza';
 import { useTizimRuxsat } from '../api/t2-tizim-xaritasi';
 import { useModullar } from '../api/t2-modul';
 import { useModulTanlov } from '../api/modullarim';
@@ -82,10 +83,13 @@ export default function AdminShell() {
   return (
     <KompaniyaProvider>
       <TorDarvoza>
-        <PTOWorkspaceProvider>
-          <AdminShellInner />
-          <AiHelper />
-        </PTOWorkspaceProvider>
+        {/* Egasi 25.12: brauzerda yagona ko'rinish — /q; quyidagi qobiq faqat ilova ichi va iframe zaxirasi uchun. */}
+        <YangiQobiqDarvoza>
+          <PTOWorkspaceProvider>
+            <AdminShellInner />
+            <AiHelper />
+          </PTOWorkspaceProvider>
+        </YangiQobiqDarvoza>
       </TorDarvoza>
     </KompaniyaProvider>
   );

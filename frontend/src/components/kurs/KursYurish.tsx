@@ -6,6 +6,7 @@ import { darsOl } from '../../lib/kurs/darslar';
 import { korsatkichElementi } from '../../lib/kurs/element';
 import { sahifaYoli } from '../../lib/kurs/yol';
 import { useKursKontekst, useYurish, yurishAmal } from './store';
+import { qobiqYoliga } from '../../qobiq/reestr';
 
 type Ramka = { x: number; y: number; w: number; h: number };
 
@@ -25,7 +26,9 @@ export function KursYurish() {
 
   // Qadam almashganda tegishli sahifaga o‘tamiz (faqat shu paytda; foydalanuvchi keyin erkin yuradi).
   useEffect(() => {
-    if (yol && window.location.pathname !== yol) navigate(yol + window.location.search);
+    /* Yangi ko'rinishda sahifa manzili /q/a/… — to'g'ridan-to'g'ri o'sha yerga (/admin orqali o'tsa qobiq qayta o'rnatilib, aylanib qoladi). */
+    const maqsad = yol && window.location.pathname.startsWith('/q') ? qobiqYoliga(yol) : yol;
+    if (maqsad && window.location.pathname !== maqsad) navigate(maqsad + window.location.search);
   }, [dars?.id, holat?.qadam, yol]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Yoritish: element kech paydo bo‘lishi mumkin — qisqa interval bilan qayta qidiramiz.
