@@ -7,6 +7,7 @@ export const KESH_RPC = [
   't2_kesh_nakopitelniy_v1', 't2_kesh_ostatka_paket_v1', 't2_kesh_financials_v1',
   't2_kesh_akt_reestr_v1', 't2_kesh_akt_summa_v1', 't2_kesh_rahbar_panel_v1',
   't2_kesh_bux_pnl_v1',
+  't2_kesh_bux_fakturalanmagan_v1',   // 20270223120000: tasdiqlangan F-2 - F-3 (accounting.read RPC ichida)
   't2_kesh_pul_qotgan_v1', 't2_kesh_pul_zarar_v1',   // 20270216120000: docs/PUL_VA_ZARAR.md
   't2_kesh_pul_kechikish_v1', 't2_kesh_pul_material_farq_v1', 't2_kesh_pul_grafik_v1', 't2_kesh_pul_oy_kerak_v1',   // 20270217100000: docs/NAZORAT_2.md
   't2_kesh_pul_taminot_v1', 't2_kesh_pul_taminot_material_v1', 't2_kesh_pul_yopilgan_narx_v1', 't2_kesh_pul_f2_narx_v1',   // 20270219120000: docs/TAMINOT_NAZORAT.md
@@ -25,6 +26,7 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_akt_reestr_v1: 'akt_reestr_obyekt_v1',
   t2_kesh_akt_summa_v1: 'akt_summa_paket_v1',
   t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1',
+  t2_kesh_bux_fakturalanmagan_v1: 'bux_obyekt_pnl_v1',
   t2_kesh_bux_pnl_v1: 'bux_obyekt_pnl_v1',   // darvoza qarori (ilova 'moliya', financial.read) obyekt foydasi bilan bir xil
   t2_kesh_pul_qotgan_v1: 'bux_obyekt_pnl_v1',   // shu qaror; rol cheklovi (Qarzdorlik rollari) RPC ichida
   t2_kesh_pul_zarar_v1: 'bux_obyekt_pnl_v1',
@@ -175,6 +177,10 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
       if (!Array.isArray(x) || x.length < 1 || x.length > 5000 || !x.every((v) => obyektmi(v) && id(v.ref) === v.ref && typeof v.nomi === 'string' && v.nomi.length <= 4000 && matnmi(v.birligi, 200) && matnmi(v.tur, 50) && matnmi(v.kat, 200)
         && sonmi(v.hajm) && (v.narx == null || sonmi(v.narx)))) return { ok: false, error: 'qatorlar 1..5000: {ref, nomi, birligi, hajm, narx, tur, kat}' };
       return { ok: true, args: { p_kompaniya_id: k, p_oy: b.oy.slice(0, 7), p_qatorlar: x.map((v) => ({ ref: v.ref, nomi: v.nomi, birligi: v.birligi ?? null, hajm: v.hajm, narx: v.narx ?? null, tur: v.tur ?? null, kat: v.kat ?? null })) }, kompaniyaId: k };
+    }
+    case 't2_kesh_bux_fakturalanmagan_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      return { ok: true, args: { p_kompaniya_id: k }, kompaniyaId: k };
     }
     case 't2_kesh_bux_pnl_v1': {
       const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };

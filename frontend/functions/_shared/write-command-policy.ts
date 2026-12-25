@@ -74,6 +74,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_hisobot_saqla_v1: 'financial.write',
   bux_bank_yuklash_v1: 'financial.write',
   bux_bank_qabul_v1: 'financial.write',
+  bux_qayta_otkazish_v1: 'accounting.approve',
   bux_tolov_dublikat_inkor_v1: 'financial.write',
   bux_kassa_yoz_v1: 'financial.write',
   bux_kassa_bekor_v1: 'financial.write',
@@ -358,7 +359,7 @@ export function writeCommandPermission(amal: string, body: Record<string, unknow
  * Server: api/_middleware.ts -> STEP_UP_KERAK (403). Klient: src/qulf (fetch interseptor) modal ochadi va so'rovni qayta yuboradi.
  * Yangi pul buyrug'i qo'shilganda shu ro'yxatga ham qo'shing (write-command-policy.test.ts ro'yxat reyestrda borligini tekshiradi). */
 /** Ko'rik (dry=true) yozmaydi: step-up faqat tasdiqlash (dry emas) da talab qilinadi (ustama taqsimoti / ulushli tannarx). */
-const STEP_UP_DRY_EMAS: ReadonlySet<string> = new Set(['bux_ustama_taqsimot_v1', 'bux_tannarx_ulushli_v1']);
+const STEP_UP_DRY_EMAS: ReadonlySet<string> = new Set(['bux_ustama_taqsimot_v1', 'bux_tannarx_ulushli_v1', 'bux_qayta_otkazish_v1']);
 export const STEP_UP_BUYRUQLAR: ReadonlySet<string> = new Set([
   'bux_kassa_yoz_v1', 'bux_kassa_bekor_v1', 'bux_ish_haqi_hujjat_yoz_v1', 'bux_ish_haqi_hujjat_bekor_v1', 'bux_bank_qabul_v1', 'bux_bank_import_v1', 'bux_storno_v1', 'bux_qolda_v1', 'bux_hisob_tasdiq_v1',
   'bux_davr_blok_v1', 'bux_saldo_import_v1', 'bux_saldo_bekor_v1', 'tolov_yoz', 'tolov_tahrir', 'tolov_ochir', 'tolov_sorov_yarat_v1',
