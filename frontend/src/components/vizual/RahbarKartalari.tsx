@@ -58,7 +58,7 @@ function Qotgan({ kid }: { kid: number }) {
   const q = usePulQotgan(kid);
   const n = useMemo(() => (q.data ? qotganHisobla(q.data, bugunToshkent(), qisqaSom) : null), [q.data]);
   const m = n && qotganModeli(n);
-  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaQotgan(n)}>{m && <><UlushTasma m={m} /><Izohlar qismlar={m.qismlar} nomalumBor={m.nomalumBor} /><OlinganAvans kid={kid} /></>}</Ichi>;
+  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaQotgan(n)}>{m && <><UlushTasma m={m} /><Izohlar qismlar={m.qismlar} nomalumBor={m.nomalumBor} />{(n?.joylar[1]?.soni ?? 0) > 0 && <p className="text-[12px] text-warn" data-testid="f3-kopr">{t('«F-3 bo‘yicha to‘lanmagan» faqat F-3 berilgan ishlarni sanaydi: F-3 berilmagan aktlar bor, shuning uchun bu qarz yo‘q degani emas. F-2 bo‘yicha qarz — rahbar panelidagi «Debitor» kartasida.')}</p>}<OlinganAvans kid={kid} /></>}</Ichi>;
 }
 
 function Zarar({ kid }: { kid: number }) {
