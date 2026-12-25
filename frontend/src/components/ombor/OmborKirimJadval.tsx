@@ -179,10 +179,11 @@ export function OmborQoldiqJadval({ kompaniyaId, skladId, yangilash }: { kompani
   if (xato) return <div className="fz-note fz-note--danger" role="alert"><ShieldAlert size={16} aria-hidden="true" />{t('Qoldiqni o‘qib bo‘lmadi.')}</div>;
   if (!data) return <div className="skel h-40 rounded-xl" />;
   return <section className="flex flex-col gap-3" aria-label={t('Ombor qoldig‘i')}>
+    <p className="m-0 text-[12px] text-text-dim" data-testid="hujjat-qoldiq-manba">{t('Faqat hujjat va Excel kirimlari bo‘yicha. Qo‘lda kiritilgan kirim-chiqim bu yerga kirmaydi: barcha yozuvlar «Omborchi» bo‘limidagi «Qoldiq»da.')}</p>
     {!data.rasxod_kiritilgan && <div className="fz-note fz-note--warn" role="status"><ShieldAlert size={16} aria-hidden="true" />
       <span><b>{t('Rasxod hali kiritilmagan.')}</b> {t('Qoldiq = kirim − rasxod; rasxod kiritilguncha qoldiq hisoblanmaydi — quyida faqat kirim ko‘rsatilgan.')}</span></div>}
     {data.jami_materiallar.length === 0
-      ? <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">{t('Bu omborda hali kirim yo‘q.')}<span className="mt-1 block text-[12px]">{t('Bu yerda faqat hujjat va Excel kirimlari. Qo‘lda kiritilganlar — «Omborchi» bo‘limidagi «Bugun», «Hisobot» va «Qoldiq»da.')}</span></div>
-      : <MaterialJami data={data} sarlavha={t('Material bo‘yicha qoldiq')} qoldiq />}
+      ? <div className="rounded-md border border-dashed border-[var(--border-strong)] px-4 py-8 text-center text-[13px] text-text-mute">{t('Bu omborda hujjat yoki Excel orqali kirim hali yo‘q.')}</div>
+      : <MaterialJami data={data} sarlavha={t('Hujjat/Excel kirimlari, material bo‘yicha')} qoldiq />}
   </section>;
 }

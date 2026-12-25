@@ -13,7 +13,7 @@ import type { Kiritma } from '../fakt-jurnal';
 import { qiymatBirlikOgohi } from '../fakt-birlik-ogoh';
 import { chunkXatosimi, yangiVersiyaChiqdimi, yangiVersiyaniTekshir, yangiVersiyaQoralamaMatni } from '../../_shared/versiya';
 import { faktPaketniYoz } from './faktni-saqla';
-import { joriyHolat } from '../fakt-manba/joriy';
+import { chalaTanlov, joriyHolat } from '../fakt-manba/joriy';
 import type { FaktPaketi } from './paket';
 
 /** O'qish (60 s) + yozish (90 s, +qayta urinish) + zaxira: shundan keyin saqlash «qotdi» deb to'xtatiladi (qayta urinish mumkin). */
@@ -61,8 +61,8 @@ export function useFaktSaqlash(o: {
     if (!paket.ok || band) return false;
     // Manba tanlanmagan: server baribir rad etadi — talab darhol aytiladi va tanlov fokusga olinadi.
     if (joriyHolat(obyektId).holat === 'kerak') {
-      toast(t('Saqlanmadi: avval fakt manbasini tanlang.'), 'warn');
-      const el = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-manba-saqlash] [role=radio]') ?? document.querySelector<HTMLElement>('[data-testid=fakt-manba-tanlov] [role=radio]');
+      toast(chalaTanlov(obyektId)?.manba === 'kelishilgan' ? t('Saqlanmadi: «Kim bilan kelishilgan» maydonini to‘ldiring.') : t('Saqlanmadi: avval fakt manbasini tanlang.'), 'warn');
+      const el = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-manba-saqlash] [data-manba-kerak]') ??document.querySelector<HTMLElement>('[data-testid=fakt-manba-tanlov] [role=radio]');
       el?.scrollIntoView?.({ block: 'center' }); el?.focus();
       return false;
     }

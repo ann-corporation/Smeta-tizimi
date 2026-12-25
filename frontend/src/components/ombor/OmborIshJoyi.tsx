@@ -24,10 +24,10 @@ const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 1
 const inp = 'h-[48px] w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[14px] text-text';
 type Tab = 'bugun' | 'hisobot' | 'qoldiq' | 'lugat';
 
-export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, kirimSorovi }: { kompaniyaId: number; skladId: number; skladNomi: string; yozishMumkin: boolean; kirimSorovi?: number }) {
+export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, kirimSorovi, onOzgardi }: { kompaniyaId: number; skladId: number; skladNomi: string; yozishMumkin: boolean; kirimSorovi?: number; onOzgardi?: () => void }) {
   const [tab, setTab] = useState<Tab>('bugun');
   const [yangilash, setYangilash] = useState(0);
-  const yan = () => setYangilash((x) => x + 1);
+  const yan = () => { setYangilash((x) => x + 1); onOzgardi?.(); };
   return <section className="flex flex-col gap-4" aria-label={t('Omborchi ish joyi')}>
     {yozishMumkin && <OmborKiritish kompaniyaId={kompaniyaId} skladId={skladId} onYozildi={yan} kirimSorovi={kirimSorovi} />}
     <div className="flex gap-1 border-b border-border" role="tablist" aria-label={skladNomi}>
@@ -68,6 +68,7 @@ function QoldiqJadval({ kompaniyaId, skladId, yozishMumkin, yangilash, onO_zgard
   const jami = data?.jami ?? 0;
   const { bog, menyu } = useKontekstMenyu();
   return <div className="flex flex-col gap-3">
+    <p className="m-0 text-[12px] text-text-dim" data-testid="qoldiq-manba">{t('Barcha ombor yozuvlari: qo‘lda kiritilganlar ham, hujjat/Excel kirimlari ham, chiqimlar ayrilgan.')}</p>
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
       <label className="relative block sm:col-span-2"><Search size={15} className="absolute left-3 top-4 text-text-mute" aria-hidden="true" />
         <input aria-label={t('Material qidirish')} placeholder={t('Qidirish: nom, lotin yoki kirill')} value={qidir} onChange={(e) => setQidir(e.target.value)} className={`${inp} pl-9`} /></label>
