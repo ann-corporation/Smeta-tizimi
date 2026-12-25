@@ -10,6 +10,11 @@ on:
       - 'supabase/migrations/20270209000100_t2_qator_holat_zr_bir_marta_v1.sql'
       - 'supabase/migrations/20270224100000_t2_obyekt_paket_tez_v1*'
       - 'supabase/tests/obyekt-paket-tez-pglite.mjs'
+      - 'supabase/migrations/20270225100000_t2_nakopitelniy_reja_v1*'
+      - 'supabase/migrations/20270212014000_t2_nomalum_nol_emas_v1.sql'
+      - 'supabase/tests/lib/pto-*.mjs'
+      - 'supabase/tests/lib/migratsiya-yuklash.mjs'
+      - 'supabase/tests/nakopitelniy-reja-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -32,3 +37,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/delta-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/delta-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-paket-delta-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/delta-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-paket-tez-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/delta-db/node_modules/@electric-sql/pglite" node supabase/tests/nakopitelniy-reja-pglite.mjs
