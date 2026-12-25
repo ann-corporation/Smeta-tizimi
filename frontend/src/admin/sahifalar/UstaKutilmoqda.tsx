@@ -70,13 +70,13 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
   if (!royxat.length && !naryadlar.length) return xatoQatori || null;
   const nom = (id: number) => qatorlar.find((x) => x.id === id);
   return (
-    <section className="fz-card flex flex-col gap-2 p-3" aria-label={t('Tasdiqlash kutilmoqda')} data-testid="usta-tasdiq-kutilmoqda">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-[14px] font-semibold text-text">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</h3>
-        {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm">{t('Hammasini tasdiqlash')}</button>}
-      </div>
+    <section className="fz-card flex flex-col px-3 py-1.5" aria-label={t('Tasdiqlash kutilmoqda')} data-testid="usta-tasdiq-kutilmoqda">
       {xatoQatori}
-      <p className="m-0 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
+      {/* Yopiq turadi: ro'yxat fakt jadvalini ekrandan surib yubormasin. */}
+      <details>
+      <summary className="cursor-pointer py-0.5 text-[13px] font-semibold text-warn">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</summary>
+      {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm my-1">{t('Hammasini tasdiqlash')}</button>}
+      <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {naryadlar.map((n) => (
           <li key={`naryad-${n.id}`} data-testid="usta-naryad-kutilmoqda" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-2 px-2.5 py-1.5 text-[13px]">
@@ -94,6 +94,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
             <button type="button" disabled={band} onClick={() => void qaror([x.id], 'rad')} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Rad etish')}</button>
           </li>); })}
       </ul>
+      </details>
     </section>
   );
 }

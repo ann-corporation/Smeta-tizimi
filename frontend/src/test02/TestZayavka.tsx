@@ -1,5 +1,5 @@
 import { bugunToshkent } from '../lib/aosr-sana';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sorovHavolasi } from '../lib/bozor/havola';
 import { ClipboardList, Plus, Building2, Calendar, Send, RefreshCw, AlertTriangle } from 'lucide-react';
@@ -119,19 +119,25 @@ export default function TestZayavka() {
     void yukla();
   };
 
+  /** Eskirgan javob (parallel qayta o'qish) yangiroq ro'yxatni bosib ketmasin. */
+  const yuklashRaqami = useRef(0);
+  /** Server yozgan holat: eskirgan o'qish (versiya oshmagan) uni eski holatga qaytarmasin. */
+  const yozilganHolat = useRef(new Map<number, { holat: ZayavkaHolat; versiya: number }>());
   const yukla = async () => {
     if (!joriy) return;
+    const raqam = ++yuklashRaqami.current;
     setYuklanmoqda(true);
     try {
       const [zRes, oRes] = await Promise.all([sbZayavkalarOl(joriy.id), sbT2ObyektlarOlKomp(joriy.id)]);
+      if (raqam !== yuklashRaqami.current) return;
       if (zRes.error) throw new Error(zRes.error);
       if (oRes.error) throw new Error(oRes.error);
-      setZayavkalar(zRes.qatorlar || []);
+      setZayavkalar((zRes.qatorlar || []).map((z) => { const y = yozilganHolat.current.get(z.id); return y && z.version <= y.versiya ? { ...z, status: y.holat } : z; }));
       setObyektlar(oRes.qatorlar || []);
     } catch (err: any) {
-      toast(err.message, 'danger');
+      if (raqam === yuklashRaqami.current) toast(err.message, 'danger');
     } finally {
-      setYuklanmoqda(false);
+      if (raqam === yuklashRaqami.current) setYuklanmoqda(false);
     }
   };
 
@@ -192,7 +198,7 @@ export default function TestZayavka() {
         note: formIzoh,
       });
       if (!natija.ok) throw new Error(natija.error || t('Xato yuz berdi'));
-      toast(holatBoshqaradi ? t('Zayavka muvaffaqiyatli yaratildi!') : t('So‘rov yuborildi. Ta’minot tasdiqlashini kutmoqda.'), 'ok');
+      toast(holatBoshqaradi ? t('Qoralama saqlandi. Ta’minotga yuborish uchun ro‘yxatdagi «Yuborish» tugmasini bosing.') : t('So‘rov yuborildi. Ta’minot tasdiqlashini kutmoqda.'), 'ok');
       setIsModalOpen(false);
       setFormMaxsulot(''); setFormMiqdor(''); setFormSana(''); setFormIzoh('');
       void yukla();
@@ -212,7 +218,11 @@ export default function TestZayavka() {
       const natija = await sbZayavkaHolatYoz(joriy.id, request, yHolat);
       if (!natija.ok) throw new Error(natija.error || t('Xato yuz berdi'));
       toast(t('Holat o‘zgardi: {h}', { h: holatNom(yHolat) }), 'ok');
-      void yukla();
+      /* Server yozdi — qator darhol yangi holatda; keyin server ro'yxati (versiya) o'qiladi, shu paytgacha tugma band. */
+      yuklashRaqami.current++;
+      yozilganHolat.current.set(id, { holat: yHolat, versiya: request.version });
+      setZayavkalar((royxat) => royxat.map((z) => (z.id === id ? { ...z, status: yHolat } : z)));
+      await yukla();
     } catch (err: any) {
       toast(err.message, 'danger');
     } finally {
@@ -286,7 +296,7 @@ export default function TestZayavka() {
               {korinadi.length === 0 ? (
                 <OpsBoshQator ustun={9} matn={zayavkalar.length ? t('Filtrga mos zayavka yo‘q.') : t('Hozircha zayavkalar yo‘q.')}
                   izoh={zayavkalar.length ? undefined : !soraydi ? t('Material so‘rovini prorab yoki ta’minotchi beradi. Kelgan materialni «Sklad» bo‘limida qabul qilasiz.') : t('«Yangi zayavka» tugmasi bilan obyekt uchun material so‘rang.')} />
-              ) : <GuruhliTbody joy="zayavka" ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
+              ) : <GuruhliTbody joy="zayavka" kutish ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
                 const yetkazildi = z.deliveredQty || 0;
                 const { ulush, qolgan } = zayavkaYetkazish(z);
                 const yosh = kunYoshi(z.createdAt);
@@ -379,6 +389,7 @@ export default function TestZayavka() {
             {yuklanmoqda ? t('Yuborilmoqda…') : <><Send /> {t('Yuborish')}</>}
           </button>
         </>}>
+        {holatBoshqaradi && <p className="m-0 text-[12.5px] leading-5 text-text-dim">{t('Zayavka avval «Qoralama» bo‘lib saqlanadi. Ta’minotga ketishi uchun ro‘yxatdagi «Yuborish» tugmasini bosing.')}</p>}
         <OpsMaydon nom={t('Obyekt')} majburiy>
           <select value={formObyektId} onChange={(e) => setFormObyektId(e.target.value)}>
             <option value="">{t('— tanlang —')}</option>

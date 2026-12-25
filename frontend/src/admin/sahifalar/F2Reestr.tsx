@@ -328,8 +328,9 @@ export default function F2Reestr() {
   }
 
   return <Sahifa sarlavha={t('F2 reestri')} tavsif={t('Kompaniyaning barcha obyektlari bo‘yicha F2: shartnoma, import qilingan va tizimda yasalgan aktlar, summalar va holat')}
-    amallar={<button type="button" onClick={() => void yukla()} disabled={yuklanmoqda || kompaniyaId == null} className="fz-btn fz-btn--ghost">
-      <RefreshCw className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button>}>
+    amallar={<><Link to="/admin/f2" data-testid="f2-import-kirish" className="fz-btn">{t('F2 import')}</Link>
+      <button type="button" onClick={() => void yukla()} disabled={yuklanmoqda || kompaniyaId == null} className="fz-btn fz-btn--ghost">
+      <RefreshCw className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button></>}>
     <div className="flex flex-col gap-3">
       {kompaniyaId == null && <div className="fz-note fz-note--info">{t('Avval kompaniyani tanlang.')}</div>}
       {xato && <div role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true" /><span>{t('F2 reestri o‘qilmadi: {x}', { x: xato })}</span></div>}

@@ -13,6 +13,7 @@ import { OmborKiritish } from './OmborKiritish';
 import { OmborHisobotPaneli } from './OmborHisobot';
 import { OmborLugat } from './OmborLugat';
 import { omborXatoMatni } from './ombor-xato';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
 /**
  * Omborchi ish joyi — SODDA: bitta kiritish qatori (matn/ovoz) + takliflar + Kirim/Chiqim tugmalari, bugungi ro'yxat, «Hisobot» va «Qoldiq».
@@ -23,12 +24,12 @@ const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 1
 const inp = 'h-[48px] w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[14px] text-text';
 type Tab = 'bugun' | 'hisobot' | 'qoldiq' | 'lugat';
 
-export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin }: { kompaniyaId: number; skladId: number; skladNomi: string; yozishMumkin: boolean }) {
+export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, kirimSorovi }: { kompaniyaId: number; skladId: number; skladNomi: string; yozishMumkin: boolean; kirimSorovi?: number }) {
   const [tab, setTab] = useState<Tab>('bugun');
   const [yangilash, setYangilash] = useState(0);
   const yan = () => setYangilash((x) => x + 1);
   return <section className="flex flex-col gap-4" aria-label={t('Omborchi ish joyi')}>
-    {yozishMumkin && <OmborKiritish kompaniyaId={kompaniyaId} skladId={skladId} onYozildi={yan} />}
+    {yozishMumkin && <OmborKiritish kompaniyaId={kompaniyaId} skladId={skladId} onYozildi={yan} kirimSorovi={kirimSorovi} />}
     <div className="flex gap-1 border-b border-border" role="tablist" aria-label={skladNomi}>
       {(['bugun', 'hisobot', 'qoldiq', 'lugat'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
         className={`-mb-px min-h-[44px] flex-1 border-b-2 px-3 text-[14px] font-medium sm:flex-none sm:px-4 ${tab === k ? 'border-accent text-text' : 'border-transparent text-text-mute'}`}>
@@ -65,6 +66,7 @@ function QoldiqJadval({ kompaniyaId, skladId, yozishMumkin, yangilash, onO_zgard
     downloadBlob(new Uint8Array(await r.blob.arrayBuffer()), r.faylNomi);
   };
   const jami = data?.jami ?? 0;
+  const { bog, menyu } = useKontekstMenyu();
   return <div className="flex flex-col gap-3">
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
       <label className="relative block sm:col-span-2"><Search size={15} className="absolute left-3 top-4 text-text-mute" aria-hidden="true" />
@@ -84,12 +86,13 @@ function QoldiqJadval({ kompaniyaId, skladId, yozishMumkin, yangilash, onO_zgard
     {xato && <p role="alert" className="m-0 text-[13px] text-danger">{xato}</p>}
     <div className="overflow-x-auto"><table className="w-full min-w-[560px] border-collapse text-[13px]">
       <thead><tr className="text-left text-text-mute"><th className="p-2">{t('Material')}</th><th className="p-2">{t('Birlik')}</th><th className="p-2 text-right">{t('Kirim')}</th><th className="p-2 text-right">{t('Chiqim')}</th><th className="p-2 text-right">{t('Ostatka')}</th></tr></thead>
-      <tbody>{(data?.qatorlar ?? []).map((g) => <tr key={g.kalit + g.birligi} className="cursor-pointer border-t border-border hover:bg-bg-alt" tabIndex={0} onClick={() => setKarta(g)} onKeyDown={(e) => { if (e.key === 'Enter') setKarta(g); }}>
+      <tbody>{(data?.qatorlar ?? []).map((g) => <tr key={g.kalit + g.birligi} {...bog(() => [{ nom: t('Harakatlar tarixi va tuzatish'), bos: () => setKarta(g) }, nusxaBandi(t('Nomni nusxalash'), g.nomi)], { nom: g.nomi })} className="cursor-pointer border-t border-border hover:bg-bg-alt" tabIndex={0} onClick={() => setKarta(g)} onKeyDown={(e) => { if (e.key === 'Enter') setKarta(g); }}>
         <td className="p-2">{g.nomi}{g.variantlar_soni > 1 && <span className="ml-1 text-[11px] text-text-mute">({g.variantlar_soni} {t('yozuv')})</span>}</td>
         <td className="p-2">{g.birligi}</td><td className="p-2 text-right">{n(g.kirim)}</td><td className="p-2 text-right">{n(g.chiqim)}</td>
         <td className={`p-2 text-right font-semibold ${g.qoldiq < 0 ? 'text-danger' : ''}`}>{n(g.qoldiq)}</td></tr>)}
         {!yuk && data && data.qatorlar.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-text-mute">{t('Hech narsa topilmadi.')}</td></tr>}</tbody></table></div>
     <Sahifalash jami={jami} offset={offset} sahifa={SAHIFA} yuk={yuk} onO_zgar={setOffset} />
+    {menyu}
     {karta && <MaterialKartasi kompaniyaId={kompaniyaId} skladId={skladId} guruh={karta} yozishMumkin={yozishMumkin} onYop={() => setKarta(null)} onO_zgardi={() => { onO_zgardi(); void yukla(); }} />}
   </div>;
 }

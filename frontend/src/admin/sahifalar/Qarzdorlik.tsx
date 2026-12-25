@@ -372,6 +372,7 @@ export function Qarzdorlik() {
         </div>
 
         <div className="max-h-[70vh] overflow-auto">
+          <p className="m-0 px-2 py-1.5 text-[11.5px] text-text-mute" data-testid="qarz-asos">{t('Ro‘yxat faqat ta’minotchi, subpudrat va xizmat shartnomalaridan tuziladi. Buyurtma va ombor kirimi o‘zi qarz qatori yaratmaydi.')}</p>
           <table className="w-full min-w-[1080px] text-[12.5px]" aria-label={t('Qarzdorlik ro‘yxati')}>
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="text-left text-[11px] uppercase text-text-mute">

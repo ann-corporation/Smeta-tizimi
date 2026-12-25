@@ -100,6 +100,8 @@ export function useT2Daraxt(obyektId: number | null) {
   const keshgaYoz = useCallback((id: number, e: number) => {
     if (!qc || !rowsRef.current.length || !tirik(e, id)) return;
     const snap: DaraxtKesh = { rows: rowsRef.current, states: statesRef.current, price: priceRef.current, avvalgi: avvalgiRef.current, oz: ozRef.current };
+    /* Sahifadan chiqib qaytganda paket qayta kutilmasin: xotirada 30 daqiqa (DOIM fonda qayta tekshiriladi). */
+    qc.setQueryDefaults(daraxtKaliti(id), { gcTime: 30 * 60_000 });
     qc.setQueryData(daraxtKaliti(id), snap);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qc]);
