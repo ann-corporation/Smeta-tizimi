@@ -38,11 +38,13 @@ import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
 import { serverUchligi } from '../../lib/ustamali-summa';
 import { f2HujjatKonteksti, type F2HujjatKonteksti } from '../../api/f2-hujjat-kontekst';
 import { hujjatYarat as hujjatYaratYuklab } from '../../api/hujjat-yarat';
-import { hujjatNarxOl } from '../../api/hujjat-yarat';
+import { hujjatKorinishOl, hujjatNarxOl } from '../../api/hujjat-yarat';
+import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import type { KorinishVaraq } from '../../lib/hujjat-yozuvchi/korinish';
 import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
-import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
+
 import { F2TayyorBelgi } from './F2TayyorBelgi';
 import { F2Hujjatlar } from './F2Hujjatlar';
 import { RaqamAktQatori } from '../nazorat/RaqamNazorat';
@@ -132,8 +134,9 @@ export function F2TarixNative() {
   const [smetaRows, setSmetaRows] = useState<T2Qator[]>([]);
   const [chiqarilmoqda, setChiqarilmoqda] = useState(false);
   /** Yuklashdan oldingi narx tasdig'i: server aytgan aniq token (null — aniqlanmadi). */
-  const [narxTasdiq, setNarxTasdiq] = useState<{ akt: T2AktReestr; korish: boolean; token: number | null } | null>(null);
-  const korinish = useHujjatKorinish();
+  const [narxTasdiq, setNarxTasdiq] = useState<{ akt: T2AktReestr; token: number | null } | null>(null);
+  const [bepulNusxa, setBepulNusxa] = useState<{ varaqlar: KorinishVaraq[]; sarlavha: string } | null>(null);
+
   const [selectedAktId, setSelectedAktId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -358,29 +361,40 @@ export function F2TarixNative() {
   /* Egasi (2026-10-02): tasdiqlangan F2 ham yangi Ф-2 shablonida chiqadi. Sertifikatlangan raqamlar aynan
    * (lib/f2-akt-hujjat). Token: bitta F2 (obyekt + oy + raqam) uchun bir marta — qayta chiqarish bepul. */
   /* Jarvis (registry hook): tanlangan F2 ni Excel ga yuklash — shu sahifaning o'z yo'li (tokenBilan, xesh bo'yicha qayta yuklash bepul). */
-  useYordamchiSahifaAmallari(selectedAkt ? [{ id: 'f2.eksport', nom: t('F2 ni Excel ga yuklash (tanlangan akt)'), kalitlar: ['f2 excel', 'f2 eksport', 'f2 yuklab ber', 'ф2 excel', 'f2 xlsx'], tasdiq: true, pul: true, izoh: t('Token yechiladi (hujjat hajmiga qarab; aniq summa yuklashdan oldin ko‘rsatiladi); shu hujjatni qayta yuklash — bepul.'), run: () => { void narxBilanChiqar(selectedAkt, false); } }] : []);
+  useYordamchiSahifaAmallari(selectedAkt ? [{ id: 'f2.eksport', nom: t('F2 ni Excel ga yuklash (tanlangan akt)'), kalitlar: ['f2 excel', 'f2 eksport', 'f2 yuklab ber', 'ф2 excel', 'f2 xlsx'], tasdiq: true, pul: true, izoh: t('Token yechiladi (hujjat hajmiga qarab; aniq summa yuklashdan oldin ko‘rsatiladi); shu hujjatni qayta yuklash — bepul.'), run: () => { void narxBilanChiqar(selectedAkt); } }] : []);
   /* Yagona hujjat dvigateli (egasi 2026-11-16): Ф-2 ni SERVER yasaydi (`POST /api/hujjat-yarat`, quruvchi — `f2Hujjat`, ma'lumot
    * yuklovchilari va o'z podvali/bekor akt qoidalari server tomonda, mobil ilova bilan bir xil); token ham serverda
    * (obyekt + oy + raqam kaliti — qayta yuklash bepul). Bu yerda faqat so'rov, ko'rsatish va R2 arxiv. */
   /** Avval aniq narx (token yechilmaydi): oldin to'langan bo'lsa — darhol; aks holda narxni ko'rsatib tasdiq so'raladi. */
-  async function narxBilanChiqar(akt: T2AktReestr, korish: boolean) {
+  async function narxBilanChiqar(akt: T2AktReestr) {
     const kompaniyaId = workspace.companyId ?? joriy?.id;
     if (!kompaniyaId || chiqarilmoqda) return;
     setChiqarilmoqda(true);
     let n: Awaited<ReturnType<typeof hujjatNarxOl>>;
     try { n = await hujjatNarxOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } }); }
     finally { setChiqarilmoqda(false); }
-    if (n.ok && (n.bepul === true || n.narxToken === 0)) { void hujjatChiqar(akt, korish); return; }
-    setNarxTasdiq({ akt, korish, token: n.ok ? n.narxToken : null });
+    if (n.ok && (n.bepul === true || n.narxToken === 0)) { void hujjatChiqar(akt); return; }
+    setNarxTasdiq({ akt, token: n.ok ? n.narxToken : null });
   }
-  async function hujjatChiqar(akt: T2AktReestr, korish: boolean) {
+  /** Ekranda ko'rish BEPUL (egasi 2026-12-25): token yechilmaydi, fayl berilmaydi — faqat ko'rinish nusxasi. */
+  async function ekrandaKor(akt: T2AktReestr) {
+    const kompaniyaId = workspace.companyId ?? joriy?.id;
+    if (!kompaniyaId || chiqarilmoqda) return;
+    setChiqarilmoqda(true);
+    try {
+      const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
+      if (!r.ok) { toast(r.xabar, 'danger', undefined, 9000); return; }
+      setBepulNusxa({ varaqlar: r.varaqlar, sarlavha: `Ф-2 № ${akt.raqam || '—'} · ${(akt.oy || '').slice(0, 7)}` });
+    } finally { setChiqarilmoqda(false); }
+  }
+  async function hujjatChiqar(akt: T2AktReestr) {
     const kompaniyaId = workspace.companyId ?? joriy?.id;
     if (!kompaniyaId || chiqarilmoqda) return;
     setChiqarilmoqda(true);
     try {
       const r = await hujjatYaratYuklab({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id, disk_afzal: 1 } });
       if (!r.ok) { toast(r.code === 'F2_QATOR_TOPILMADI' ? t('Ф-2 hujjati tuzilmadi: {x}', { x: r.xabar }) : r.xabar, 'danger', undefined, 9000); return; }
-      if (korish) korinish.ochish(r.bytes, r.faylNomi); else downloadBlob(r.bytes, r.faylNomi, undefined, { turi: 'f2', obyektId, aktId: akt.id });
+      downloadBlob(r.bytes, r.faylNomi, undefined, { turi: 'f2', obyektId, aktId: akt.id });
       if (r.bepulTakror) toast('Bu hujjat avval to‘langan — qayta yuklash bepul', 'ok');
       else if (r.sarflandi) toast(`${r.sarflandi} token`, 'ok');
       // Disk: tasdiqlangan F-2 serverda (/api/hujjat-yarat) avtomatik saqlanadi (f2:<akt_id>; qayta chiqarilsa - yangi versiya); xato bo'lsa shu yerda aytiladi.
@@ -472,7 +486,7 @@ export function F2TarixNative() {
     tanlangan: { tur: 'f2_akt', idlar: tanlangan },
     belgilar: { narxsiz_qator: f2Reestr.some((a) => !!a.narxsiz_qator), qoralama_bor: f2Reestr.some((a) => a.holat === 'qoralama'), jami_farqi: f2Reestr.some((a) => a.reestr_holat === 'farq') } }));
   return (
-    <>{korinish.oyna}
+    <>{bepulNusxa && <BepulKorish varaqlar={bepulNusxa.varaqlar} sarlavha={bepulNusxa.sarlavha} onClose={() => setBepulNusxa(null)} />}
     {menyu}
     {bekorOyna && (workspace.companyId ?? joriy?.id) && <F2BekorOyna kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktlar={bekorOyna}
       onYop={() => setBekorOyna(null)} onTugadi={(n) => void bekorTugadi(n)} />}
@@ -549,11 +563,11 @@ export function F2TarixNative() {
                     {!f2YozishYopiq && selectedAkt.holat === 'qoralama' && tugmaMatni(selectedAkt) && <button type="button" title={avtoNarxsiz > 0 ? t('{n} ta qator narxsiz (avtomatik) — avval narx kiriting yoki «narxsiz» deb belgilang', { n: avtoNarxsiz }) : tugmaRuxsat(selectedAkt) ? (rejim === 'korporativ' ? t('Har bosqichni boshqa xodim bajaradi (tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi)') : '') : t('F2 tasdiqlash ruxsati berilmagan')} onClick={() => void tasdiqlash(selectedAkt)} disabled={savingId != null || !tugmaRuxsat(selectedAkt) || avtoNarxsiz > 0 || tasdiqBlok.length > 0} className="fz-btn fz-btn--primary"><CheckCircle2 />{savingId === selectedAkt.id ? '…' : t(tugmaMatni(selectedAkt) ?? '')}</button>}
                     {tahrirHavolalari(selectedAkt)}
                     {selectedLines.length > 0 && <>
-                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, true)} disabled={chiqarilmoqda} className="fz-btn"><Eye />{t('Koʻrish')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
-                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, false)} disabled={chiqarilmoqda} className="fz-btn"><Download />{t('Ф-2 Excel')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
+                      <button type="button" data-testid="f2-ekranda-korish" onClick={() => void ekrandaKor(selectedAkt)} disabled={chiqarilmoqda} className="fz-btn"><Eye />{t('Koʻrish')}</button>
+                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt)} disabled={chiqarilmoqda} className="fz-btn"><Download />{t('Ф-2 Excel')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
                       {narxTasdiq?.akt.id === selectedAkt.id && <span className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/60 px-2 py-1 text-[12px] text-text" role="group" aria-label={t('Ф-2 narxi')} data-testid="f2-narx-tasdiq">
                         {narxTasdiq.token != null ? t('Bu Ф-2: {n} token yechiladi; qayta yuklash bepul.', { n: narxTasdiq.token }) : t('Narxni oldindan aniqlab boʻlmadi; token hujjat hajmiga qarab yechiladi.')}
-                        <button type="button" className="fz-btn fz-btn--primary" disabled={chiqarilmoqda} onClick={() => { const q = narxTasdiq; setNarxTasdiq(null); void hujjatChiqar(q.akt, q.korish); }}>{narxTasdiq.korish ? t('Koʻrish') : t('Yuklab olish')}</button>
+                        <button type="button" className="fz-btn fz-btn--primary" disabled={chiqarilmoqda} onClick={() => { const q = narxTasdiq; setNarxTasdiq(null); void hujjatChiqar(q.akt); }}>{t('Yuklab olish')}</button>
                         <button type="button" className="fz-btn" onClick={() => setNarxTasdiq(null)}>{t('Bekor')}</button>
                       </span>}
           {(workspace.companyId ?? joriy?.id) != null && <F2TayyorBelgi kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktId={selectedAkt.id} />}
