@@ -19,6 +19,7 @@ import { UlashilganOyna } from './tomon/UlashilganOyna';
 import { TomonUy } from './tomon/TomonUy';
 import { TilTugmalari } from './TilTugmalari';
 import { tilSoroviMi } from './tilTanlov';
+import { YolIzi } from './YolIzi';
 import { ProfilForma } from '../components/akkaunt/ProfilForma';
 import { ProfilBolimi } from '../components/akkaunt/Bolimlar';
 import { PROFIL } from '../components/akkaunt/test-yordam';
@@ -221,5 +222,28 @@ describe('til almashtirish', () => {
   it('qidiruv «til», «язык», «language» so‘rovini taniydi', () => {
     for (const q of ['til', 'ilova tili', 'язык', 'language', 'lang']) expect(tilSoroviMi(q), q).toBe(true);
     for (const q of ['tilla', 'sotilgan', 'beton', '']) expect(tilSoroviMi(q), q).toBe(false);
+  });
+});
+describe('qayerdaman va sevimlilar', () => {
+  const sahifa = { kalit: 'fakt', nom: 'Fakt', yol: '/q/a/fakt' };
+
+  it('bo‘lim havola, sahifa va obyekt ko‘rinadi; yulduzcha saqlaydi va olib tashlaydi', () => {
+    render(<YolIzi uid={1} kid={77} sahifa={sahifa} obyekt="Maktab" />, { wrapper: oram });
+    const iz = screen.getByTestId('yol-izi');
+    expect(iz.querySelector('a')?.getAttribute('href')).toBe('/q/asboblar');
+    expect(iz.textContent).toContain('Fakt');
+    expect(iz.textContent).toContain('Maktab');
+    const tugma = screen.getByTestId('sevimli-tugma');
+    fireEvent.click(tugma);
+    expect(tugma.getAttribute('aria-pressed')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('qurai-sevimli:1:77') as string)).toEqual([sahifa]);
+    fireEvent.click(tugma);
+    expect(tugma.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('buzuq xotira yiqitmaydi', () => {
+    localStorage.setItem('qurai-sevimli:1:77', '{"ok":true}');
+    render(<YolIzi uid={1} kid={77} sahifa={sahifa} />, { wrapper: oram });
+    expect(screen.getByTestId('sevimli-tugma').getAttribute('aria-pressed')).toBe('false');
   });
 });

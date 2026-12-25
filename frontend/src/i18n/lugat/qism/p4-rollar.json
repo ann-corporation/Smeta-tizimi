@@ -1,4 +1,5 @@
 {
+  "Taqdim etilgan hujjatlar": { "ru": "Поданные документы", "en": "Submitted documents" },
   "Laboratoriya kabineti": {
     "ru": "Кабинет лаборатории",
     "en": "Laboratory workspace"
@@ -66,5 +67,25 @@
   "Til profilga saqlanmadi": {
     "ru": "Язык не сохранён в профиле",
     "en": "Language was not saved to the profile"
+  },
+  "Qayerdaman": {
+    "ru": "Где я",
+    "en": "Where am I"
+  },
+  "Sevimlilar": {
+    "ru": "Избранное",
+    "en": "Favourites"
+  },
+  "Sevimlilarga qo‘shish": {
+    "ru": "Добавить в избранное",
+    "en": "Add to favourites"
+  },
+  "Sevimlilardan olib tashlash": {
+    "ru": "Убрать из избранного",
+    "en": "Remove from favourites"
+  },
+  "Klaviatura yorliqlari": {
+    "ru": "Горячие клавиши",
+    "en": "Keyboard shortcuts"
   }
 }

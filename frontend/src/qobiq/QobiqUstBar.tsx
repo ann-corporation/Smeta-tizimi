@@ -4,7 +4,7 @@
  * mavjud token_holat_v1 — yangi daftar yo'q), «+» tugmasi va profil.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePushYangila } from '../push/usePush';
 import { Building2, Coins, Globe, Plus, Search } from 'lucide-react';
@@ -29,6 +29,7 @@ import { useTezYaratish } from './tezYaratish';
 import { IshJoyiAmallari } from '../umumiy/kontekst/IshJoyiAmallari';
 import { TILLAR, tilOl } from '../i18n/til';
 import { TilTugmalari } from './TilTugmalari';
+import { YORDAM_HODISA } from '../lib/hotkeys/useHotkeys';
 import { tilAlmashtir, tilSoroviMi } from './tilTanlov';
 import { KamchilikTugma } from '../umumiy/ui/AiHelper';
 import { useNavKontekst } from './useNavKontekst';
@@ -207,8 +208,8 @@ export function ProfilTugma() {
   const el = (yol: string, nom: string, id: string, kod: string) => {
     const Ikon = bolimIkoni(kod);
     return (
-      <li role="none"><button type="button" role="menuitem" data-testid={id} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
-        onClick={() => { setOchiq(false); navigate(yol); }}><Ikon size={16} aria-hidden="true" className="text-text-dim" />{nom}</button></li>
+      <li role="none"><Link to={yol} role="menuitem" data-testid={id} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
+        onClick={() => setOchiq(false)}><Ikon size={16} aria-hidden="true" className="text-text-dim" />{nom}</Link></li>
     );
   };
   return (
@@ -227,6 +228,13 @@ export function ProfilTugma() {
           </li>
           {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — eski sozlama sahifalari shu yerga xaritalangan. */}
           {QOBIQ_REESTR.sozlama.qatlamlar.filter((q) => q.platforma.includes('veb') && qatlamKorinadi(q, QOBIQ_REESTR.sozlama.bolimlar, sozlamaK)).map((q) => el(q.yol, t(q.nom), 'profil-' + q.kod, q.kod))}
+          <li role="none" className="border-t border-border">
+            {([['korinish', 'Mavzu', '/q/men/korinish'], ['bildirish', 'Bildirishnomalar', '/q/men/bildirish'], ['seans', 'Seanslar va qurilmalar', '/q/men/seans']] as const).map(([kod, nom, yol]) => (
+              <Link key={kod} to={yol} role="menuitem" data-testid={`profil-tez-${kod}`} onClick={() => setOchiq(false)} className="block px-3 py-2 text-[14px] hover:bg-surface-3">{t(nom)}</Link>
+            ))}
+            <button type="button" role="menuitem" data-testid="profil-yorliqlar" className="hidden w-full px-3 py-2 text-left text-[14px] hover:bg-surface-3 md:block"
+              onClick={() => { setOchiq(false); window.dispatchEvent(new CustomEvent(YORDAM_HODISA)); }}>{t('Klaviatura yorliqlari')} (?)</button>
+          </li>
           <li role="none" className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2"><KamchilikTugma /></li>
           <li role="none">
             <button type="button" role="menuitem" className="w-full px-3 py-2.5 text-left text-[14px] text-danger hover:bg-surface-2"
