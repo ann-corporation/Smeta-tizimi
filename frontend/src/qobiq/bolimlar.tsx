@@ -15,7 +15,7 @@ import { t } from '../i18n/til';
 import { AsbobOyna } from './AsbobOyna';
 export { AsboblarBolim } from './AsboblarBolim';
 import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
-import { useUlashilgan } from './tomon/ulashilgan';
+import { roldanProfil, useUlashilgan } from './tomon/ulashilgan';
 import { useTomonTuri } from './tomon/TomonIshingiz';
 import { tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
@@ -118,7 +118,9 @@ export function BoshBolim() {
   const { obyektlar, yuklanmoqda: ozYuklanmoqda } = useT2ObyektlarRoyxati(kid);
   const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
   const ulashilgan = useUlashilgan(kid, ozIdlar);
-  const tomonTez = tezAmallar(useTomonTuri().profil);
+  const tomonTur = useTomonTuri();
+  /* Turi belgilanmagan, o'z obyekti yo'q: ulashilgan roldan (Texnik nazorat / Buyurtmachi). */
+  const tomonTez = tezAmallar(tomonTur.profil.length || ozYuklanmoqda || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat));
   const kut = useKutilmoqda(kid);
   const oqilmaganSoni = usePushOqilmagan();
   const [pinlar, setPinlar] = useState<string[]>(() => pinOl(uid, kid));
@@ -167,6 +169,10 @@ export function BoshBolim() {
   else if (oynaTuri === 'u') oyna = <Suspense fallback={<SahifaYuklanmoqda />}><UlashilganOyna obyektId={oId as number} u={ulashilgan} ozYuklanmoqda={ozYuklanmoqda} orqaga={<Orqaga nom={t('Obyekt')} />} /></Suspense>;
   else if (oynaTuri === 't') oyna = <Suspense fallback={<SahifaYuklanmoqda />}><TopshiriqOyna id={topshiriqId as number} orqaga={<Orqaga nom={t('Topshiriq')} />} /></Suspense>;
   else if (oynaTuri === 'k') oyna = <KutilmoqdaOyna orqaga={<Orqaga nom={t('Kutilmoqda')} />} />;
+  /* O'z obyekti yo'q, faqat ulashilganlar: Rahbar paneli (o'z obyektlarini o'qiydi) bo'sh chiqardi — faqat ulashilgan ro'yxat. */
+  else if (oynaTuri === 'bar' && umumiy && !ozYuklanmoqda && boshObyektlar.length === 0 && ulashilgan.royxat.length > 0) oyna = (
+    <div className="h-full min-h-0 overflow-y-auto p-3" data-testid="bar-faqat-ulashilgan"><UlashilganRoyxat u={ulashilgan} /></div>
+  );
   else if (oynaTuri === 'bar' && umumiy) oyna = ulashilgan.royxat.length === 0 ? <PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} /> : (
     <div className="flex h-full min-h-0 flex-col">
       <div className="max-h-[45%] flex-none md:hidden overflow-y-auto border-b border-border px-2 pb-1"><UlashilganRoyxat u={ulashilgan} /></div>
