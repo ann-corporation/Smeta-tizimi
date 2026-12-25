@@ -10,7 +10,7 @@ import { usePulQotgan } from '../../api/t2-pul-va-zarar';
 import { qarz, shartnomaQarzi } from '../../lib/raqam-manba';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 import type { RahbarPanel } from '../../api/t2-rahbar-panel';
-import type { QotganXom } from '../../lib/pul-va-zarar/qotgan';
+import type { QotganXom } from '../../lib/pul-va-zarar/turlar';
 import { useOyKerak } from '../../api/t2-nazorat-2';
 import { oyHisobla, oyOxiri, type OyNatija, type OyUlush } from '../../lib/nazorat-2/oy';
 import type { OyMaterial } from '../../lib/nazorat-2/turlar';

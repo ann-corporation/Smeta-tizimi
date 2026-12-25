@@ -8,7 +8,7 @@ import type { F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
 import { qarzSvodOl, type QarzShartnoma } from '../../api/t2-qarzdorlik';
 import { tolovXabarlariOl } from '../../api/t2-tomon';
 import { subAktlarOl, subBoshqaruvOl } from '../../api/t2-sub';
-import { rahbarPanelOl } from '../../api/t2-rahbar-panel';
+import { rahbarPanelOl, type RahbarPanel } from '../../api/t2-rahbar-panel';
 import type { DebitorQator } from '../../lib/qarzdorlik/debitor';
 import {
   YUKLANMOQDA, buyurtmachiGc, tomonManba, gcSub, okManba, platformaQatorlar, xatoManba,
@@ -22,6 +22,11 @@ import { obyektQarzi, qarz, shartnomaQarzi } from '../../lib/raqam-manba';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 
 const yorliq = 'text-[11px] font-medium uppercase tracking-wide text-text-mute';
+/** Obyekt qarzi: panelda obyekt bo'lmasa noma'lum (null). */
+const qarzObyektda = (p: RahbarPanel, id: number): number | null => {
+  const o = p.obyektlar.find((x) => x.obyekt_id === id);
+  return o ? obyektQarzi(p, o) : null;
+};
 
 const QATOR_NOM: Record<string, (rejim: F2TasdiqRejimi) => string> = {
   f2_ustamasiz: (r) => f2Yorliq('f2Holat', r), f2_ustamali: (r) => f2Yorliq('f2Holat', r),
@@ -122,7 +127,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
   const kreditor: Manba<QarzShartnoma[]> = shartnomalar ? okManba(shartnomalar) : YUKLANMOQDA;
   // Qarz qatori — Rahbar paneli bilan bitta manba; panel o'qilmasa F3 − to'lov qatori qoladi.
   const panel = useRaqamPanel(kid).p;
-  const yagonaQarz = !panel ? null : shartnomaId != null ? shartnomaQarzi(panel, shartnomaId) : obyektId != null ? obyektQarzi(panel, obyektId) : qarz(panel).qiymat;
+  const yagonaQarz = !panel ? null : shartnomaId != null ? shartnomaQarzi(panel, shartnomaId) : obyektId != null ? qarzObyektda(panel, obyektId) : qarz(panel).qiymat;
   const buyurtmachi = buyurtmachiGc({ debitor, kesim, f2Paket, xabarlar }).map((q): ZanjirQator => (!panel || q.kalit !== 'qarz' ? q
     : { ...q, katak: yagonaQarz == null ? { holat: 'nomalum', sabab: 'malumot_yoq' } : { holat: 'qiymat', qiymat: yagonaQarz } }));
   const sub = gcSub({ topshiriqlar, aktlar, kreditor, kesim });
