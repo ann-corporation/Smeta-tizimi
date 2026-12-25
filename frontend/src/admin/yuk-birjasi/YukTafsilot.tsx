@@ -1,6 +1,7 @@
 /** Yuk kartasi (egasi): takliflar (qabul / qarshi narx / rad), bron va qabul kodi, isbot, to‘lov holati, tasdiq, baho, nizo, hodisalar. */
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Check, KeyRound, MessageSquareReply, X } from 'lucide-react';
+import { ArrowLeft, Check, KeyRound, MessageSquareReply, Pencil, Send, X } from 'lucide-react';
+import { YukTahrir } from './YukTahrir';
 import { toast } from '../../umumiy/ui/Toast';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { OpsMaydon, OpsOyna } from '../../components/kompaniya-ops/OpsUi';
@@ -10,7 +11,7 @@ import { t } from '../../i18n/til';
 import { egaAmallari } from '../../lib/yuk-birjasi/holat';
 import { tavsiyadanFarqFoiz } from '../../lib/yuk-birjasi/narx';
 import { FmtN } from '../../lib/format';
-import { Bosh, sanaKun, sanaVaqt, TOLOV_SHAKLI_NOM, TolovBelgi, YukHolatBelgi, YukPul, YUK_TURI_NOM } from './yuk-ui';
+import { Bosh, kasrXona, sanaKun, sanaVaqt, TOLOV_SHAKLI_NOM, TolovBelgi, YukHolatBelgi, YukPul, YUK_TURI_NOM } from './yuk-ui';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 
 type Amal = 'qarshi' | 'bekor' | 'nizo' | 'baho';
@@ -30,6 +31,7 @@ export function YukTafsilot({ kompaniyaId, yukId, orqaga }: { kompaniyaId: numbe
   const [matn, setMatn] = useState('');
   const [ball, setBall] = useState('5');
   const [band, setBand] = useState(false);
+  const [tahrir, setTahrir] = useState(false);
 
   const yukla = useCallback(async () => {
     const r = await ybYuk(kompaniyaId, yukId);
@@ -78,22 +80,27 @@ export function YukTafsilot({ kompaniyaId, yukId, orqaga }: { kompaniyaId: numbe
         <button type="button" className="fz-btn fz-btn--ghost" onClick={orqaga}><ArrowLeft /> {t('Orqaga')}</button>
         <h3 className="text-[15px] font-semibold">{yuk.nom}</h3>
         <YukHolatBelgi holat={yuk.holat} />
-        <span className="fz-chip">{t(TOLOV_SHAKLI_NOM[yuk.tolov_shakli])}{yuk.escrow ? ` · ${t('platforma orqali')}` : ''}</span>
+        <span className="fz-chip">{t(TOLOV_SHAKLI_NOM[yuk.tolov_shakli])}</span>
         <span className="flex-1" />
-        {mumkin.includes('tasdiq') && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void yoz('tasdiq', { yuk_id: yuk.id }, 'Yetkazish tasdiqlandi. Yuk yopildi.')}><Check /> {t('Yetkazildi — tasdiqlayman')}</button>}
+        {yuk.holat === 'qoralama' && mumkin.includes('tahrir') && <button type="button" className="fz-btn" disabled={band} onClick={() => setTahrir(true)}><Pencil /> {t('Tahrirlash')}</button>}
+        {mumkin.includes('elon') && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void yoz('elon', { id: yuk.id, versiya: yuk.versiya }, 'Yuk e’lon qilindi. Tashuvchilar takliflari shu yerda chiqadi.')}><Send /> {t('E’lon qilish')}</button>}
+        {mumkin.includes('tasdiq') &&<button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void yoz('tasdiq', { yuk_id: yuk.id }, 'Yetkazish tasdiqlandi. Yuk yopildi.')}><Check /> {t('Yetkazildi — tasdiqlayman')}</button>}
         {mumkin.includes('baho') && <button type="button" className="fz-btn" onClick={() => setAmal('baho')}>{t(AMAL_NOM.baho)}</button>}
         {mumkin.includes('nizo') && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setAmal('nizo')}>{t(AMAL_NOM.nizo)}</button>}
         {mumkin.includes('bekor') && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setAmal('bekor')}><X /> {t(AMAL_NOM.bekor)}</button>}
       </div>
 
       <div className="fz-card"><div className="grid gap-2 p-3 text-[12.5px] sm:grid-cols-3">
-        <div><div className="text-text-mute">{t('Marshrut')}</div>{yuk.a_nom ?? '—'} → {yuk.b_nom ?? '—'}{yuk.masofa_km != null && <> · <FmtN val={yuk.masofa_km} />{' km'}</>}</div>
-        <div><div className="text-text-mute">{t('Yuk')}</div>{t(YUK_TURI_NOM[yuk.yuk_turi])} · {yuk.tonna != null ? <><FmtN val={yuk.tonna} /> t</> : '—'}</div>
+        <div><div className="text-text-mute">{t('Marshrut')}</div>{yuk.a_nom ?? '—'} → {yuk.b_nom ?? '—'}{yuk.masofa_km != null && <> · <FmtN val={yuk.masofa_km} kasr={kasrXona(yuk.masofa_km)} />{' km'}</>}</div>
+        <div><div className="text-text-mute">{t('Yuk')}</div>{t(YUK_TURI_NOM[yuk.yuk_turi])} · {yuk.tonna != null ? <><FmtN val={yuk.tonna} kasr={kasrXona(yuk.tonna)} /> t</> : '—'}</div>
         <div><div className="text-text-mute">{t('Sana')}</div>{sanaKun(yuk.sana_dan)}{yuk.sana_gacha ? ` – ${sanaKun(yuk.sana_gacha)}` : ''}</div>
         <div><div className="text-text-mute">{t('Qat’iy narx')}</div><YukPul qqsSiz={yuk.narx_taklif_qqs_siz} foiz={yuk.qqs_foiz} /></div>
         <div><div className="text-text-mute">{t('Tavsiya narx')}</div><YukPul qqsSiz={yuk.narx_tavsiya_qqs_siz} foiz={yuk.qqs_foiz} /></div>
         {yuk.izoh && <div><div className="text-text-mute">{t('Izoh')}</div>{yuk.izoh}</div>}
       </div></div>
+
+      {yuk.holat === 'qoralama' && <p className="text-[12.5px] text-text-mute">{t('O‘z mashina va haydovchingizni bu yukka to‘g‘ridan-to‘g‘ri biriktirib bo‘lmaydi: yuk e’lon qilinib, tashuvchi taklifi qabul qilingach biriktiriladi.')}</p>}
+      {tahrir && <YukTahrir ochiq kompaniyaId={kompaniyaId} yuk={yuk} onYop={() => setTahrir(false)} onSaqlandi={() => { setTahrir(false); void yukla(); }} />}
 
       {bron && (
         <div className="fz-card">
