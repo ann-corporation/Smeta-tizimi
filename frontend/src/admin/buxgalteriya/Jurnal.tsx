@@ -16,8 +16,8 @@ import { DT_IZOH, KT_IZOH, ddmmyyyy, kirit, td, th, type Davr } from './yordamch
 const TUR_NOM: Record<string, () => string> = { avto: () => t('Avtomatik'), qolda: () => t('Qo‘lda'), storno: () => t('Storno') };
 
 /** Jurnal: barcha provodkalar (o'zgarmas). Tuzatish — faqat storno yoki yangi provodka. */
-export function Jurnal({ kid, davr, versiya, hisoblar, hisob, onHisob, onOzgardi, yozadi }: {
-  kid: number; davr: Davr; versiya: number; hisoblar: BuxHisob[]; hisob: string; onHisob: (k: string) => void; onOzgardi: () => void; yozadi: boolean;
+export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, hisob, onHisob, onOzgardi, yozadi }: {
+  kid: number; kompaniyaNomi?: string | null; davr: Davr; versiya: number; hisoblar: BuxHisob[]; hisob: string; onHisob: (k: string) => void; onOzgardi: () => void; yozadi: boolean;
 }) {
   const [d, setD] = useState<BuxJurnal | null>(null);
   const [xato, setXato] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function Jurnal({ kid, davr, versiya, hisoblar, hisob, onHisob, onOzgardi
         {yozadi && <button type="button" className="fz-btn" onClick={() => setForma((x) => !x)}><Plus size={14} /> {t('Qo‘lda provodka')}</button>}
         <span className="text-[11.5px] text-text-mute">{t('Provodka o‘zgartirilmaydi: xato bo‘lsa «Storno» (teskari yozuv) qiling.')}</span>
       </div>
-      {forma && <QoldaForma kid={kid} davr={davr} hisoblar={hisoblar} onYop={() => setForma(false)} onTayyor={() => { setForma(false); void yukla(); onOzgardi(); }} />}
+      {forma && <QoldaForma kid={kid} kompaniyaNomi={kompaniyaNomi} davr={davr} hisoblar={hisoblar} onYop={() => setForma(false)} onTayyor={() => { setForma(false); void yukla(); onOzgardi(); }} />}
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[960px] text-[12.5px]" aria-label={t('Provodkalar jurnali')}>
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute">

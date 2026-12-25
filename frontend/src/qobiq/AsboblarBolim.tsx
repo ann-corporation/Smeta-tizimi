@@ -6,7 +6,7 @@ import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
-import { asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
+import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
 import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog } from './tomon/asbobProfil';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { TomonIshingiz, useTomonTuri } from './tomon/TomonIshingiz';
@@ -95,7 +95,7 @@ export function AsboblarBolim() {
                   );
                   const sinf = 'flex min-h-[68px] items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left';
                   return a.sahifa
-                    ? <Link key={a.kod} to={a.sahifa.qobiqYol} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
+                    ? <Link key={a.kod} to={asbobKalitYoli(a, q, t) ?? a.sahifa.qobiqYol} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
                         onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: s.kalit, nom: s.nom, yol: s.qobiqYol }); }}>{ichki}</Link>
                     : <div key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} opacity-70`}>{ichki}</div>;
                 })}
