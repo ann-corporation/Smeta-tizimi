@@ -7,10 +7,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { yangiOperationId } from '../../api/supabase';
 import { sbUstaQaror, sbUstaQoralamalarOl, ustaXatoMatni, type UstaQoralama } from '../../api/t2-usta';
 import { hajmMatni } from '../../lib/usta/birlik';
-import { naryadlarOl } from '../../api/t2-naryad';
+import { naryadOl, naryadlarOl } from '../../api/t2-naryad';
 import { kompaniyaAzolariOl } from '../../api/t2-men';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
-import type { NaryadQisqa } from '../../lib/naryad';
+import type { NaryadQator, NaryadQisqa } from '../../lib/naryad';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { Link } from 'react-router-dom';
@@ -39,6 +39,16 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
     if (nar) setNaryadlar(nar);
   }, [kompaniyaId, obyektId]);
   useEffect(() => { void yukla(); }, [yukla]);
+  /** «Qabul» dan OLDIN hajm ko'rinsin: har naryadning bajarilgan ishlari (dastlabki 5 tasi). O'qilmasa — belgi qoladi, nol emas. */
+  const [hajmlar, setHajmlar] = useState<ReadonlyMap<number, NaryadQator[] | null>>(new Map());
+  useEffect(() => {
+    if (!naryadlar.length) return;
+    let faol = true;
+    void Promise.all(naryadlar.slice(0, 5).map(async (n) => {
+      try { return [n.id, (await naryadOl(kompaniyaId, n.id))?.qatorlar ?? null] as const; } catch { return [n.id, null] as const; }
+    })).then((x) => { if (faol) setHajmlar(new Map(x)); });
+    return () => { faol = false; };
+  }, [naryadlar, kompaniyaId]);
   /** Kim yubordi: hajmni tekshirish uchun prorab ustani bilishi kerak. O'qilmasa ro'yxat ismsiz ko'rinadi. */
   const yozuvBor = royxat.length > 0;
   useEffect(() => {
@@ -70,17 +80,22 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
   if (!royxat.length && !naryadlar.length) return xatoQatori || null;
   const nom = (id: number) => qatorlar.find((x) => x.id === id);
   return (
-    <section className="fz-card flex flex-col gap-2 p-3" aria-label={t('Tasdiqlash kutilmoqda')} data-testid="usta-tasdiq-kutilmoqda">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-[14px] font-semibold text-text">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</h3>
-        {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm">{t('Hammasini tasdiqlash')}</button>}
-      </div>
+    <section className="fz-card flex flex-col px-3 py-1.5" aria-label={t('Tasdiqlash kutilmoqda')} data-testid="usta-tasdiq-kutilmoqda">
       {xatoQatori}
-      <p className="m-0 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
+      {/* Yopiq turadi: ro'yxat fakt jadvalini ekrandan surib yubormasin. */}
+      <details>
+      <summary className="cursor-pointer py-0.5 text-[13px] font-semibold text-warn">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</summary>
+      {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm my-1">{t('Hammasini tasdiqlash')}</button>}
+      <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {naryadlar.map((n) => (
           <li key={`naryad-${n.id}`} data-testid="usta-naryad-kutilmoqda" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-2 px-2.5 py-1.5 text-[13px]">
-            <span className="min-w-0 flex-1"><b className="text-text">{t('Naryad')} {n.raqam}</b><span className="ml-2 text-text-dim">{n.usta_nom} · {t('{n} ta ish bajarildi', { n: n.qator_soni })}</span></span>
+            <span className="min-w-0 flex-1"><b className="text-text">{t('Naryad')} {n.raqam}</b><span className="ml-2 text-text-dim">{n.usta_nom} · {t('{n} ta ish bajarildi', { n: n.qator_soni })}</span>
+              {hajmlar.get(n.id) === null && <span className="block text-warn">{t('Hajm o‘qilmadi — «Qabul» ichida tekshiring')}</span>}
+              {hajmlar.get(n.id)?.slice(0, 3).map((h) => (
+                <span key={h.id} className="block text-text-dim" data-testid="usta-naryad-hajm">{h.nom} — {h.bajarilgan_hajm == null ? t('hajm kiritilmagan') : hajmMatni(Number(h.bajarilgan_hajm), h.birlik)}</span>))}
+              {(hajmlar.get(n.id)?.length ?? 0) > 3 && <span className="block text-text-mute">{t('yana {n} ta', { n: (hajmlar.get(n.id)?.length ?? 0) - 3 })}</span>}
+            </span>
             <Link to={`/admin/naryad?id=${n.id}`} className="fz-btn fz-btn--primary fz-btn--sm">{t('Qabul')}</Link>
           </li>))}
         {royxat.map((x) => { const q = nom(x.qator_id); const yosh = qoralamaYoshi(x.created_at); const eski = yosh >= ESKIRGAN_KUN; return (
@@ -94,6 +109,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
             <button type="button" disabled={band} onClick={() => void qaror([x.id], 'rad')} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Rad etish')}</button>
           </li>); })}
       </ul>
+      </details>
     </section>
   );
 }

@@ -124,6 +124,7 @@ function Sessiya({ companyId }: { companyId: number }) {
           <div className="flex flex-wrap items-end gap-2">
             <button type="button" className="fz-btn fz-btn--ghost" disabled={!objectId || busy} onClick={() => void yukla(oid)}><RefreshCw className={busy ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
             {natija && <AiSon kalit="m29_holat" nom="M-29 holati" className="fz-chip">{t('{n} ta material', { n: natija.guruhlar.reduce((s, g) => s + g.materiallar.length, 0) })}</AiSon>}
+            {natija && <span className="text-[11.5px] text-text-mute" data-testid="m29-asos">{t('asos: tasdiqlangan F-2, {oy}', { oy: davr })}</span>}
           </div>
         </section>
 

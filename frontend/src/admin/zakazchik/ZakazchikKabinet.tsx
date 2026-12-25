@@ -15,7 +15,7 @@ import NazoratTayinlash from './NazoratTayinlash';
 import BugunBolimi from './BugunBolimi';
 import F2Bayroqlar from './F2Bayroqlar';
 import { oyMatn, pul, sana } from './tomon-yordam';
-import { bajarilishFoizi } from './obyekt-portali-yordam';
+import { bajarilishFoizi, foizMatni } from './obyekt-portali-yordam';
 import { raqamTozala } from '../../lib/raqam-belgi';
 
 /** qiymat === null — manba hali javob bermadi: «0» EMAS, yuklanish belgisi (NULL ≠ 0). */
@@ -48,9 +48,9 @@ function Bajarilish({ o }: { o: ZakazchikObyekt }) {
   const foiz = bajarilishFoizi(o.f2?.jami, o.shartnoma?.summa_bez_nds);
   if (foiz == null) return <span className="text-text-mute">—</span>;
   return (
-    <span className={`fz-meter ${foiz > 100 ? 'fz-meter--over' : ''}`} title={t('sertifikatlangan F2 / shartnoma')}>
+    <span className={`fz-meter ${foiz > 100 ? 'fz-meter--over' : ''}`} title={t('F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)')}>
       <span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${Math.min(foiz, 100)}%` }} /></span>
-      <span className="fz-meter__f">{Math.round(foiz)}%</span>
+      <span className="fz-meter__f">{foizMatni(foiz)}%</span>
     </span>
   );
 }
@@ -94,7 +94,7 @@ export default function ZakazchikKabinet() {
         <section className="fz-card fz-kpis p-4" aria-label={t('Kabinet ko‘rsatkichlari')}>
           <Kartochka nom="Faol aloqalar" qiymat={faol ? String(faol.length) : null} rang="var(--ok)" />
           <Kartochka nom="Ko‘rinadigan obyektlar" qiymat={obyektlar ? String(obyektlar.length) : null} />
-          <Kartochka nom="Tasdiqlangan F2 jami" qiymat={f2Jami == null ? null : pul(f2Jami)} izoh="faqat sizga ochilgan obyektlar bo‘yicha" rang="var(--info)" />
+          <Kartochka nom="F2 jami — ustamasiz, QQSsiz" qiymat={f2Jami == null ? null : pul(f2Jami)} izoh="pudratchi tasdiqlagan (sizning qabulingiz emas); sizga ochilgan obyektlar" rang="var(--info)" />
           <Kartochka nom="Qaror kutayotgan hujjat" qiymat={kutayotgan ? String(kutayotgan.length) : null} rang={kutayotgan && kutayotgan.length ? 'var(--warn)' : undefined} />
         </section>
 
@@ -119,7 +119,7 @@ export default function ZakazchikKabinet() {
           <Bolim key={id} sarlavha={`${g.nom} — ${g.rol}`}>
             <div className="fz-table-wrap"><table className="fz-table min-w-[820px]">
               <thead><tr><th>{t('Obyekt')}</th><th>{t('Shartnoma')}</th><th className="fz-c-num">{t('Shartnoma summasi (QQS bilan)')}</th>
-                <th className="fz-c-num">{t('Tasdiqlangan F2 (soni / jami)')}</th><th style={{ minWidth: 140 }}>{t('Bajarilish')}</th><th>{t('Oxirgi F2 oyi')}</th><th className="fz-c-num">{t('Kutayotgan')}</th></tr></thead>
+                <th className="fz-c-num">{t('F2: soni / jami (ustamasiz, QQSsiz)')}</th><th style={{ minWidth: 140 }}>{t('Bajarilish')}</th><th>{t('Oxirgi F2 oyi')}</th><th className="fz-c-num">{t('Kutayotgan')}</th></tr></thead>
               <tbody>{g.obyektlar.map((o) => (
                 <tr key={o.obyekt_id}>
                   <td className="font-medium"><Link to={`/admin/zakazchik/obyekt/${o.aloqa_id}/${o.obyekt_id}`} className="text-accent underline">{o.obyekt_nom}</Link></td>

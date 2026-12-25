@@ -35,7 +35,7 @@ export default function BolimTablari() {
   const tabSearch = (yol: string) => (joriyTab?.yol === yol ? search : tabXotiraOl(tabXotiraKaliti(kompaniyaId, obyektId, yol))) ?? ws.scopeSearch(obyektId);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col has-[[data-ish-muhiti]]:min-h-0">
       {tablar && tablar.length > 1 && (
         <nav ref={lenta} aria-label={t('Bo‘lim sahifalari')} data-qobiq-yashir="1" className="sticky top-0 z-10 flex flex-shrink-0 gap-1 overflow-x-auto overscroll-x-contain border-b border-border bg-bg/90 px-3 backdrop-blur-sm sm:px-4">
           {tablar.map((tb) => (

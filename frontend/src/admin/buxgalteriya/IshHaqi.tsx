@@ -61,12 +61,12 @@ export function IshHaqi({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }: { kid:
       {menyu}
       <div className="flex flex-wrap items-end gap-2">
         <span className="text-[13px] font-semibold">{t('Ish haqi: to‘lov, avans, zachet, ushlab qolish')}</span>
-        <Izoh matn={t('Oylik kadrlar bo‘limida hisoblanadi va tasdiqlanadi; bu yerda uni to‘lash, avansni zachet qilish va ushlab qolish hujjatlari yoziladi. Har hujjat provodka hosil qiladi (6710 ↔ kassa/bank). Hisob kodlari T — bosh buxgalter tasdiqlasin.')} />
+        <Izoh matn={t('Oylik kadrlar bo‘limida hisoblanadi va tasdiqlanadi; bu yerda uni to‘lash, avansni zachet qilish va ushlab qolish hujjatlari yoziladi. Har hujjat provodka hosil qiladi (6710 ↔ kassa/bank). Hisob kodlarini bosh buxgalter hali tasdiqlamagan.')} />
         <div className="ml-auto"><span className={yorliq}>{t('Oy')}</span><input type="month" aria-label={t('Oy')} className={`${kirit} w-36`} value={oy} onChange={(e) => setOy(e.target.value)} /></div>
       </div>
       {d && d.sozlama.yetishmaydi.length > 0 && (
         <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[12.5px]">
-          {t('Kiritilmagan stavkalar (T — buxgalter kiritadi, taxmin qilinmaydi)')}: {d.sozlama.yetishmaydi.map((k) => (STAVKA_NOM[k] ? STAVKA_NOM[k]() : k)).join(', ')}. {t('Shu sababli sof ish haqi noma‘lum bo‘lishi mumkin — u 0 deb olinmaydi.')}
+          {t('Kiritilmagan stavkalar (buxgalter kiritadi, taxmin qilinmaydi)')}: {d.sozlama.yetishmaydi.map((k) => (STAVKA_NOM[k] ? STAVKA_NOM[k]() : k)).join(', ')}. {t('Shu sababli sof ish haqi noma‘lum bo‘lishi mumkin — u 0 deb olinmaydi.')}
         </p>
       )}
       {d && (

@@ -6,6 +6,7 @@ import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { yangiOperationId } from '../../api/supabase';
 import { buxDavr, buxDavrBlok, buxHisobSaqla, buxHisobTasdiq, buxMoslikSaqla, buxShablonTanla, buxSozlamaOl, buxXato, type BuxHolat, type BuxHisob, type BuxSozlama } from '../../api/t2-bux-hisob';
 import { Izoh, XatoQator } from './umumiy';
+import { Tasdiqlanmagan } from './TekshirHolat';
 import { DavrTekshir } from './DavrTekshir';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
@@ -208,7 +209,7 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
       <h3 className="text-[13px] font-semibold">{t('Hisoblar rejasi (план счетов)')}<Izoh matn={t('O‘zbekiston NSBU № 21 asosidagi namuna reja. Kodlarni rasmiy reja bilan solishtiring; nomini o‘zgartirish, yangi hisob qo‘shish va keraksizini o‘chirish (faolsizlantirish) mumkin.')} /></h3>
       {tekshirilmagan.length > 0 && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-warn">
-          <AlertTriangle size={13} /> {t('T — tekshirilsin: {n} ta hisob kodi buxgalter tomonidan rasmiy reja bilan hali tasdiqlanmagan.', { n: tekshirilmagan.length })}
+          <AlertTriangle size={13} /> {t('{n} ta hisob kodini buxgalter rasmiy reja bilan hali tasdiqlamagan.', { n: tekshirilmagan.length })}
           {tasdiqlaydi && <button type="button" className="fz-btn" onClick={() => void tasdiq(tekshirilmagan)}>{t('Hammasini tasdiqlash')}</button>}
         </p>
       )}
@@ -222,7 +223,7 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
               nusxaBandi(t('Nomni nusxalash'), h.nom_uz),
               ...(yozadi ? [{ nom: h.faol ? t('Hisobni faolsizlantirish') : t('Hisobni faollashtirish'), xavfli: h.faol, tasdiq: h.faol ? t('{kod} hisobi faolsizlantirilsinmi?', { kod: h.kod }) : t('{kod} hisobi faollashtirilsinmi?', { kod: h.kod }), bos: () => void yoz({ kod: h.kod, nom_uz: h.nom_uz, nom_ru: h.nom_ru, tur: h.tur, ka: h.kontragent_analitika, faol: !h.faol }) }] : []),
             ], { nom: `${h.kod} · ${h.nom_uz}` })} className={`border-t border-border/50 ${h.faol ? '' : 'text-text-mute'}`}>
-                <td className={`${td} font-medium`}>{h.kod}{h.tekshirilsin && <span className="ml-1 rounded border border-warn/60 px-1 text-[10px] text-warn" title={t('T — tekshirilsin (buxgalter tasdiqlamagan)')}>T</span>}</td><td className={td}>{h.nom_uz}<span className="block text-[10.5px] text-text-mute">{h.nom_ru}</span></td>
+                <td className={`${td} font-medium`}>{h.kod}{h.tekshirilsin && <Tasdiqlanmagan />}</td><td className={td}>{h.nom_uz}<span className="block text-[10.5px] text-text-mute">{h.nom_ru}</span></td>
                 <td className={td}>{TURLAR.find(([k]) => k === h.tur)?.[1]() ?? h.tur}</td>
                 <td className={td}>{h.kontragent_analitika ? t('Ha') : '—'}</td>
                 <td className={td}>{yozadi

@@ -103,6 +103,8 @@ const HOLAT_STAMP: Record<string, string> = { yangi: 'fz-stamp--draft', tasdiqla
 const NATIJA_STAMP: Record<string, string> = { mos: 'fz-stamp--ok', mos_emas: 'fz-stamp--danger', kutilmoqda: 'fz-stamp--warn' };
 
 type AktForma = AosrMalumot & { id?: number; versiya?: number };
+/** Reestrdagi akt → forma (bekor qilingani ochilsa, saqlashda yangidan «yangi» bo'ladi). */
+const aktFormaga = (a: AosrV2): AktForma => ({ ...a, komissiya: Array.isArray(a.komissiya) ? a.komissiya : [], holat: a.holat === 'bekor' ? 'yangi' : a.holat });
 
 /** Ro'yxat belgisi: qoralama АОСР qarshi tomonga yuborilgan bo'lsa — «Qoralama» emas, taqdim holati (yuborilgan / qaror). */
 function aktHolatBelgisi(a: AosrV2, taqdim: TaqdimHolat | undefined) {
@@ -142,6 +144,8 @@ export default function TestAosr() {
   const [saqlashXato, setSaqlashXato] = useState<string | null>(null);
   /** Hozirgina saqlangan akt: ro'yxat yangilangach ko'rsatiladi va fokuslanadi. */
   const [saqlandi, setSaqlandi] = useState<{ id: number; raqam: string } | null>(null);
+  /** Yangi yaratilgan akt id si — ro'yxatdan o'qilishi bilan ochiladi. */
+  const ochiladi = useRef<number | null>(null);
   const [faqatAktsiz, setFaqatAktsiz] = useState(false);
   const [qatorMeta, setQatorMeta] = useState<QatorMetaYozuv[]>([]);
   // Resurs belgisi smeta daraxtidagi turdan (kategoriyasiz material ish bilan adashmasin).
@@ -212,7 +216,8 @@ export default function TestAosr() {
   const ierarxiyaYuklanmoqda = ws.isProvider && !!ws.loading?.hierarchy;
   useEffect(() => {
     oqishRaqam.current++;
-    setYuklandi(false); setForma(null); setPForma(null); setSaqlandi(null); setOqishXato({ akt: false, ish: false, lab: false });
+    ochiladi.current = null;
+    setYuklandi(false); setForma(null); setPForma(null); setSaqlandi(null);setOqishXato({ akt: false, ish: false, lab: false });
     setAktlar([]); setCoverage([]); setProtokollar([]); setQatorMeta([]);
   }, [obyektId, kompaniyaId]);
   useEffect(() => { if (!ierarxiyaYuklanmoqda) yukla(); }, [obyektId, kompaniyaId, ierarxiyaYuklanmoqda]);
@@ -224,7 +229,7 @@ export default function TestAosr() {
   const tartibMeta = useMemo(() => new Map(aktlar.map((a) => [a.id, aosrTartibMeta(a, bog.get(a.id) ?? [], rz)] as const)), [aktlar, bog, rz]);
   const labYoq = useMemo(() => new Map(aktlar.map((a) => [a.id, labYetishmaydi(a, protokollar.filter((p) => p.aosr_ids?.includes(a.id)).map((p) => p.sinov_turi))] as const)), [aktlar, protokollar]);
   const tartiblangan = useMemo(() => aosrTartibla(aktlar.filter((a) => bekorKorsat || a.holat !== 'bekor'), tartibMeta), [aktlar, tartibMeta, bekorKorsat]);
-  const raqamHolati = useMemo(() => raqamTekshiruv(faolAktlar), [aktlar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const raqamHolati = useMemo(() => raqamTekshiruv(faolAktlar, aktlar.filter((a) => a.holat === 'bekor')), [aktlar]); // eslint-disable-line react-hooks/exhaustive-deps
   const sifat = useMemo(() => new Map(aktlar.map((a) => [a.id, aktSifatMuammolari(a)] as const)), [aktlar]);
   const dublikat = useMemo(() => new Set(aktDublikatlari(aktlar)), [aktlar]);
   const tartibNomi = useMemo(() => { const m = new Map<number, number>(); let n = 0; for (const a of tartiblangan) if (a.holat !== 'bekor') m.set(a.id, ++n); return m; }, [tartiblangan]);
@@ -239,6 +244,14 @@ export default function TestAosr() {
   const oqilmadi = yuklandi && (oqishXato.akt || oqishXato.ish || oqishXato.lab);
   const nomalumOst = (xato: boolean) => (yuklandi && xato ? t('o‘qilmadi') : t('o‘qilmoqda…'));
 
+  /* YANGI akt saqlangach ro'yxatdan o'qilgan nusxasi o'zi ochiladi (bir marta; boshqa forma ochiq bo'lsa tegilmaydi). */
+  useEffect(() => {
+    if (yuklanmoqda || ochiladi.current == null) return;
+    const a = aktlar.find((x) => x.id === ochiladi.current);
+    if (!a) return;
+    ochiladi.current = null;
+    setForma((x) => x ?? aktFormaga(a));
+  }, [yuklanmoqda, aktlar]);
   /* Saqlangandan keyin: ro'yxat yangilangach yangi akt ko'rinadigan joyga suriladi va fokuslanadi. */
   useEffect(() => {
     if (!saqlandi || yuklanmoqda || forma) return;
@@ -376,6 +389,7 @@ export default function TestAosr() {
     toast(t('✓ Akt saqlandi'), 'ok');
     const yangiId = id ?? r.id;
     setSaqlandi(yangiId ? { id: yangiId, raqam: String(malumot.raqam ?? '') } : null);
+    ochiladi.current = !id && yangiId ? yangiId : null;
     setForma(null);
     yukla();
   };
@@ -875,8 +889,9 @@ export default function TestAosr() {
                 </div>
               </div>
               {kompaniyaId && obyektId ? <div className="px-4 pt-3"><AosrImzoPanel kompaniyaId={kompaniyaId} obyektId={obyektId} yangilanish={aktlar.length} onYangila={yukla} onAktOch={(id) => { const x = aktlar.find((q) => q.id === id); if (x) setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat }); }} /></div> : null}
-              {saqlandi && !forma && (
-                <div className="fz-note fz-note--info mx-4 mt-3" role="status" data-testid="aosr-saqlandi"><CheckCircle2 /><span>{t('✓ Akt № {r} saqlandi', { r: saqlandi.raqam })}{yuklanmoqda ? ' · ' + t('ro‘yxat yangilanmoqda…') : ''}</span></div>
+              {saqlandi && (!forma || forma.id === saqlandi.id) && (
+                <div className="fz-note fz-note--info mx-4 mt-3" role="status" data-testid="aosr-saqlandi"><CheckCircle2 /><span>{t('✓ Akt № {r} saqlandi', { r: saqlandi.raqam })}{yuklanmoqda ? ' · ' + t('ro‘yxat yangilanmoqda…') : ''}</span>
+                  <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm ml-auto" aria-label={t('Xabarni yopish')} onClick={() => setSaqlandi(null)}><X /></button></div>
               )}
               {forma ? (
                 <div id="aosr-akt-forma" className="max-h-[75vh] space-y-2.5 overflow-y-auto p-4">

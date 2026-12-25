@@ -20,12 +20,14 @@ export function useTomonTuri() {
   const [xato, setXato] = useState('');
   const [band, setBand] = useState(false);
   const [keyin, setKeyin] = useState(false);
+  const [javobKid, setJavobKid] = useState<number | null>(null);
 
   useEffect(() => {
     let faol = true;
     setH(null); setXato(''); setKeyin(kid != null && keyinOl(kid));
     if (kid == null) return;
     void faoliyatOl(kid).then((r) => {
+      if (faol) setJavobKid(kid);
       if (faol && r.ok && Array.isArray(r.natija?.faoliyat)) setH({ kid, yonalishlar: r.natija.faoliyat.map((x) => x.yonalish), tashkilot: r.natija.turi !== 'shaxsiy' });
     });
     return () => { faol = false; };
@@ -41,7 +43,7 @@ export function useTomonTuri() {
   }, [kid, band]);
   const keyinroq = () => { if (kid == null) return; try { localStorage.setItem(keyinKaliti(kid), '1'); } catch { /* ixtiyoriy */ } setKeyin(true); };
 
-  return { profil: profillar(mos?.yonalishlar ?? []), soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
+  return { kutilmoqda: kid != null && javobKid !== kid, profil: profillar(mos?.yonalishlar ?? []),soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
 }
 
 export function TomonIshingiz({ tur, nk }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst }) {

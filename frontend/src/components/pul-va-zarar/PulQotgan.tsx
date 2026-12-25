@@ -1,5 +1,5 @@
 /** «Pul qayerda qotgan» — avval xulosa va bitta tasma, keyin besh joy: bosilganda aniq summa, eng kattalari va bitta ish (docs/PUL_VA_ZARAR.md). */
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -12,16 +12,17 @@ import { JOY_RANG, qotganModeli } from '../../lib/vizual/modellar';
 import { qisqa, qisqaSom } from '../../lib/vizual/matn';
 import { Belgi, Izohlar, Ochilma, shkala, UlushTasma, Ustun, type Shkala } from '../vizual/Chizma';
 import { KorinishHolati } from './Holat';
+import Kopik from './Kopik';
 
 const kunMatni = (k: number | null) => (k == null ? null : k === 0 ? t('bugundan') : t('{n} kundan beri', { n: k }));
 
 /** Bir joy: ko'rinib turgani — nom, qisqa summa, yoshi va ustun; bosilganda — aniq summa va eng kattalari. */
-function JoyQatori({ j, sh }: { j: Joy; sh: Shkala | null }) {
+function JoyQatori({ j, sh, nega }: { j: Joy; sh: Shkala | null; nega?: string }) {
   const bosh = j.soni === 0 && j.izohlar.length === 0;
   const faqatQqs = j.summa == null && j.qqsBilan != null && j.qqsBilan > 0;
   const v = faqatQqs ? j.qqsBilan : j.summa;
   const nom = <h3 className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold"><Belgi rang={JOY_RANG[j.id]} nomalum={!bosh && v == null} /><span className="min-w-0 break-words">{j.nom}</span></h3>;
-  if (bosh) return <section className="fz-panel" data-testid={`qotgan-${j.id}`}><div className="flex items-center justify-between gap-3">{nom}<span className="shrink-0 text-[13px] text-ok">{t('Yo‘q')}</span></div></section>;
+  if (bosh) return <section className="fz-panel" data-testid={`qotgan-${j.id}`}><div className="flex items-center justify-between gap-3">{nom}<span className={`shrink-0 text-[13px] ${nega ? 'text-warn' : 'text-ok'}`}>{nega ? t('Tekshirib bo‘lmadi') : t('Yo‘q')}</span></div>{nega && <p className="text-[12px] text-warn">{nega}</p>}</section>;
   return (
     <Ochilma testId={`qotgan-${j.id}`} bosh={<>
       <div className="flex items-start justify-between gap-3">{nom}
@@ -58,7 +59,7 @@ function JoyQatori({ j, sh }: { j: Joy; sh: Shkala | null }) {
   );
 }
 
-export function QotganTanasi({ n, sana }: { n: QotganNatija; sana?: string }) {
+export function QotganTanasi({ n, sana, kopik }: { n: QotganNatija; sana?: string; kopik?: ReactNode }) {
   const m = qotganModeli(n), sh = shkala(m.qismlar.map((x) => x.qiymat));
   return (
     <div className="h-full overflow-y-auto p-3 md:p-6" data-testid="pul-qotgan">
@@ -72,8 +73,10 @@ export function QotganTanasi({ n, sana }: { n: QotganNatija; sana?: string }) {
           {n.birinchi && <div className="flex flex-wrap items-center gap-2 text-[13px]"><span>{t('Birinchi ish: {nom}', { nom: n.birinchi.matn })}</span>
             <Link className="fz-btn fz-btn--primary fz-btn--sm" to={n.birinchi.yol}>{n.birinchi.amal}<ArrowRight aria-hidden="true" /></Link></div>}
         </section>
+        {kopik}
         <h2 className="mb-2 text-[13px] font-semibold">{t('Buyurtmachidan olinmagan')}</h2>
-        <div className="mb-5 grid gap-2">{n.joylar.slice(0, 3).map((j) => <JoyQatori key={j.id} j={j} sh={sh} />)}</div>
+        <div className="mb-5 grid gap-2">{n.joylar.slice(0, 3).map((j) => <JoyQatori key={j.id} j={j} sh={sh}
+            nega={j.id === 'tolanmagan' && (n.joylar[1]?.soni ?? 0) > 0 ? t('F-3 berilmagan aktlar bor: bu pul bo‘yicha qarz hali yozilmagan.') : undefined} />)}</div>
         <h2 className="mb-2 text-[13px] font-semibold">{t('O‘zimiz bog‘lab qo‘ygan pul')}</h2>
         <div className="grid gap-2">{n.joylar.slice(3).map((j) => <JoyQatori key={j.id} j={j} sh={null} />)}</div>
         <p className="mt-4 text-[11.5px] text-text-mute">{t('Buyurtmachidan olinmagan')}: <FmtN val={n.buyurtmachida} /> ({t('QQS siz')}). {t('Olinmagan pul sotuv narxida, ombor va avans xarajat narxida turadi, shuning uchun ikkalasi qo‘shilmaydi.')}{sana ? ` ${t('Hisoblangan')}: ${sana}` : ''}</p>
@@ -87,5 +90,5 @@ export default function PulQotgan() {
   const q = usePulQotgan(kid);
   const n = useMemo(() => (q.data ? qotganHisobla(q.data, bugunToshkent(), qisqaSom) : null), [q.data]);
   if (!n) return <KorinishHolati kompaniyaYoq={kid == null} yuklanmoqda={q.isPending} xato={q.error} qayta={() => void q.refetch()} />;
-  return <QotganTanasi n={n} sana={q.data?.generated_at?.slice(0, 10)} />;
+  return <QotganTanasi n={n} sana={q.data?.generated_at?.slice(0, 10)} kopik={<Kopik n={n} kid={kid} />} />;
 }
