@@ -12,7 +12,7 @@ import type { JuftModel, KechikishModel, OylarModel, QoplamaModel, SharsharaMode
 
 /* ── Pul qayerda qotgan ── */
 export const JOY_RANG: Record<JoyId, VRang> = { f2siz: 'a', f3siz: 'b', tolanmagan: 'c', material: 'd', avans: 'neytral' };
-export const joyQisqa = (id: JoyId): string => ({ f2siz: t('F-2 qilinmagan'), f3siz: t('F-3 berilmagan'), tolanmagan: t('To‘lanmagan'), material: t('Ombordagi material'), avans: t('Aktsiz avans') })[id];
+export const joyQisqa = (id: JoyId): string => ({ f2siz: t('F-2 qilinmagan'), f3siz: t('F-3 berilmagan'), tolanmagan: t('F-3 bo‘yicha to‘lanmagan'), material: t('Ombordagi material'), avans: t('Aktsiz avans') })[id];
 /** Buyurtmachidagi pul — uch bosqich bitta tasmada. Ombor va avans boshqa narxda, bu tasmaga qo'shilmaydi. */
 export function qotganModeli(n: Pick<QotganNatija, 'joylar'>): UlushModel {
   const xs = n.joylar.filter((j) => j.id === 'f2siz' || j.id === 'f3siz' || j.id === 'tolanmagan');
