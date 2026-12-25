@@ -20,13 +20,14 @@ import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { aloqalarOl, zakazchikObyektlarOl, type Aloqa, type ZakazchikObyekt } from '../../api/t2-tomon';
 import {
-  chizmaBoglash, chizmaQarori, chizmaTaasiriOl, chizmaTakliflariOl, chizmalarOl, revizyaBekor, revizyaYarat, taklifQarori, taklifYoz, toplamSaqla,
+  chizmaBoglash, chizmaQarori, chizmaTaasiriOl, chizmaTakliflariOl, chizmalarOl, revizyaBekor, revizyaTahrir, revizyaYarat, taklifQarori, taklifYoz, toplamSaqla,
   type Boglanish, type RevizyaKorinishi, type Taklif, type ToplamKorinishi, type YozishFn,
 } from '../../api/t2-loyihachi';
 import { CHIZMA_MARKALARI } from '../../lib/loyihachi/chizma-revizya';
 import { KORINISH_NOMI, TAKLIF_TURI_NOMI, TAQDIM_NOMI, joriyRevizyasi, revizyaHolatlari, type ChizmaBosqich } from '../../lib/loyihachi/chizma-yadro';
 import { t } from '../../i18n/til';
 import { QatorTanlagich, type TanlanganQator } from './QatorTanlagich';
+import { MaydonXato, RoyxatSkeleti, XatoQayta } from '../laboratoriya/holat';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { almashtirganRevizya } from '../../lib/loyihachi/chizma-davom';
@@ -115,25 +116,53 @@ function YangiRevizya({ kompaniyaId, toplam, onTayyor }: { kompaniyaId: number; 
   const [taasir, setTaasir] = useState('');
   const [band, setBand] = useState(false);
   const [hujjatTuri, setHujjatTuri] = useState('chizma');
+  const [faylXato, setFaylXato] = useState('');
+  const [kalit, setKalit] = useState(0);   // yaratilgach fayl maydoni tozalanadi (eski nom turib qolmasin)
   const birinchi = toplam.revizyalar.length === 0;
+  const tanla = (f: File | null) => { setFile(f); if (f) setFaylXato(''); };
   const yarat = async () => {
+    if (!file) { setFaylXato(t('Revizya uchun chizma faylini biriktiring')); return; }
+    setFaylXato('');
     setBand(true);
-    let docId: number | null = null;
-    if (file) { docId = await faylYukla(kompaniyaId, file, hujjatTuri); if (docId == null) { setBand(false); return; } }
+    const docId = await faylYukla(kompaniyaId, file, hujjatTuri);
+    if (docId == null) { setBand(false); return; }
     const r = await revizyaYarat(kompaniyaId, { toplamId: toplam.id, documentId: docId, ozgarishIzohi: izoh, taasirIzoh: taasir });
     setBand(false);
-    if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Revizya qoralamasi tayyor — endi chiqaring'), 'ok'); setFile(null); setIzoh(''); setTaasir(''); onTayyor();
+    if (!r.ok) {
+      if (r.code === 'FAYL_KERAK') { setFaylXato(t('Revizya uchun chizma faylini biriktiring')); return; }
+      toast(r.error, 'danger'); return;
+    }
+    toast(t('Revizya qoralamasi tayyor — endi chiqaring'), 'ok'); setFile(null); setIzoh(''); setTaasir(''); setKalit((x) => x + 1); onTayyor();
   };
   return (
     <div className="space-y-2 rounded border border-border p-2">
       <div className="text-xs font-semibold">{birinchi ? t('Birinchi chiqarish (rev. 0)') : t('Yangi revizya')}</div>
-      <input type="file" className="block text-xs" aria-label={t('Chizma fayli')} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><DiskdanTanlashTugma onFayllar={(f) => setFile(f[0] ?? null)} />
+      <input key={kalit} type="file" className="block max-w-full text-xs" aria-label={t('Chizma fayli')} aria-invalid={!!faylXato} onChange={(e) => tanla(e.target.files?.[0] ?? null)} /><DiskdanTanlashTugma onFayllar={(f) => tanla(f[0] ?? null)} />
+      <MaydonXato kalit="fayl" matn={faylXato} />
       <Tanlov manba={hujjatManba(['loyiha', 'ruxsat'])} xotira="chizma-fayl" yorliq={t('Hujjat turi')} qiymat={hujjatTuri} onTanla={(k) => setHujjatTuri(k)} disabled={band} />
       <textarea className={`${inp} block h-14 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={birinchi ? t('Izoh (ixtiyoriy)') : t('Nima o‘zgardi? (majburiy)')} />
       <textarea className={`${inp} block h-12 w-full`} value={taasir} onChange={(e) => setTaasir(e.target.value)} placeholder={t('Smetaga ta’siri (ixtiyoriy): qaysi ish qo‘shiladi, almashadi yoki hajmi o‘zgaradi')} />
       <button type="button" className={tugma} disabled={band || (!birinchi && izoh.trim().length < 3)} onClick={() => void yarat()}>{t('Qoralama yaratish')}</button>
     </div>
+  );
+}
+
+/** Faylsiz qolgan eski qoralamaga fayl qo'shish (izohlar o'zgarishsiz qaytariladi). */
+function QoralamaFayli({ kompaniyaId, r, onTayyor }: { kompaniyaId: number; r: RevizyaKorinishi; onTayyor: () => void }) {
+  const [band, setBand] = useState(false);
+  const biriktir = async (file: File | undefined) => {
+    if (!file) return;
+    setBand(true);
+    const docId = await faylYukla(kompaniyaId, file);
+    if (docId == null) { setBand(false); return; }
+    const x = await revizyaTahrir(kompaniyaId, { revizyaId: r.id, documentId: docId, ozgarishIzohi: r.ozgarish_izohi ?? undefined, taasirIzoh: r.taasir_izoh ?? undefined });
+    setBand(false);
+    if (!x.ok) { toast(x.error, 'danger'); return; }
+    toast(t('Fayl biriktirildi'), 'ok'); onTayyor();
+  };
+  return (
+    <label className="block">{band ? t('Yuborilmoqda…') : t('Qoralamada fayl yo‘q — faylni biriktiring')}
+      <input type="file" className="mt-1 block max-w-full text-xs" disabled={band} onChange={(e) => void biriktir(e.target.files?.[0])} /></label>
   );
 }
 
@@ -238,6 +267,7 @@ function RevizyaQator({ kompaniyaId, toplam, r, korinish, aloqalar, taklifOch, k
       {r.taasir_izoh && <p className="whitespace-pre-wrap"><b>{t('Smetaga ta’siri')}:</b> {r.taasir_izoh}</p>}
       {r.qaror_izoh && <p className="text-text-dim"><b>{t('Qaror izohi')}:</b> {r.qaror_izoh}</p>}
 
+      {egasi && r.holat === 'qoralama' && r.document_id == null && <QoralamaFayli kompaniyaId={kompaniyaId} r={r} onTayyor={yangila} />}
       {egasi && r.holat === 'qoralama' && <ChiqarishPaneli kompaniyaId={kompaniyaId} toplam={toplam} r={r} aloqalar={aloqalar} matn={matn} setMatn={setMatn} band={band} bajar={bajar} />}
       {egasi && r.holat === 'ruxsat' && (
         <div className="flex flex-wrap items-center gap-2">
@@ -362,15 +392,15 @@ export default function ChizmaReestri() {
     <Sahifa sarlavha="Chizmalar" tavsif={buyurtmachi ? 'Obyektlaringiz bo‘yicha sizga yuborilgan chizmalar va revizyalar' : 'Obyekt bo‘yicha chizmalar va revizyalar: loyihachi chiqaradi → pudratchi va texnadzor qabul qiladi → smeta va АОСР joriy revizyaga bog‘lanadi'}>
       <div className="space-y-3">
         {loyihachi && <Bolim sarlavha="Yangi chizma varag‘i"><YangiVaraq kompaniyaId={kompaniyaId} aloqalar={aloqalar} onTayyor={() => void yukla()} /></Bolim>}
-        {!buyurtmachi && aloqaKeldi && !tur.kutilmoqda && <Bolim sarlavha="Loyihachiga javobsiz savollar"><JavobsizSavollar kompaniyaId={kompaniyaId} /></Bolim>}
+        {!buyurtmachi && aloqaKeldi && !tur.kutilmoqda && <Bolim sarlavha="Javobsiz savollar"><JavobsizSavollar kompaniyaId={kompaniyaId} /></Bolim>}
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label={t('Obyekt')} className={inp} value={obyektFiltr} onChange={(e) => setObyektFiltr(e.target.value ? Number(e.target.value) : '')}>
             <option value="">{t('Barcha obyektlar')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select>
           <div className="inline-flex flex-wrap overflow-hidden rounded border text-xs">{FILTRLAR.map(([k, nom]) => (
             <button key={k} type="button" onClick={() => setFiltr(k)} className={'px-3 py-1.5 ' + (filtr === k ? 'bg-accent/15 text-accent' : '')}>{t(nom)}</button>))}</div>
         </div>
-        {xato && <div role="alert" className="rounded border border-danger/40 bg-danger/5 px-3 py-2 text-sm text-danger">{xato}</div>}
-        {toplamlar == null && !xato && <p className="text-sm text-text-dim">{t('Yuklanmoqda…')}</p>}
+        {xato && <XatoQayta matn={xato} qayta={() => { setXato(''); void yukla(); }} />}
+        {toplamlar == null && !xato && <RoyxatSkeleti />}
         {toplamlar != null && korinadigan.length === 0 && <p className="text-sm text-text-dim" data-testid="chizma-bosh">{t(buyurtmachi ? 'Sizga hali chizma yuborilmagan. Chizmani loyihachi (yoki pudratchi) yuklab yuboradi; kelganda shu yerda va «Tomonlar hujjatlari»da ko‘rinadi.' : 'Chizma yo‘q')}</p>}
         <div className="space-y-2">{korinadigan.map((x) => {
           const amal = amalToplam(x);

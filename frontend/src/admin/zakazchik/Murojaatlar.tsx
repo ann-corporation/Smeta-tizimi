@@ -5,7 +5,10 @@
  */
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
+import { murojaatOzgardi, useMurojaatSignali } from './murojaat-signal';
+import { YuklashXatosi } from './YuklashXatosi';
 import { Paperclip } from 'lucide-react';import { kechikkanKun } from '../../lib/nazorat/predpisaniya';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -21,7 +24,7 @@ import {
 } from '../../api/t2-tomon';
 import { t, tilOl } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
-import { HODISA_NOMI, inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
+import { HODISA_NOMI, inp, rolMatni, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { QatorTanlagich, type TanlanganQator } from '../loyihachi/QatorTanlagich';
 import { eslatmaYoz } from '../../api/t2-nazorat';
@@ -33,7 +36,7 @@ const HOLAT_NOMI: Record<string, string> = { ochiq: 'Ochiq', bajarildi: 'Bajaril
 const MUR_HODISA: Record<string, string> = { murojaat: 'Murojaat yozildi', murojaat_javob: 'Bajarildi (javob)', murojaat_dalil: 'Dalil biriktirildi', murojaat_yopildi: 'Yopildi', murojaat_qayta: 'Qayta ochildi', murojaat_bekor: 'Bekor qilindi' };
 const turNomi = (k: string, turlar: readonly MurojaatTuri[]) => { const x = turlar.find((q) => q.kalit === k); return !x ? k : (tilOl() === 'ru' && x.nom_ru) ? x.nom_ru : x.nom; };
 
-function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId: number; aloqalar: Aloqa[]; turlar: MurojaatTuri[]; onYaratildi: () => void }) {
+function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId: number; aloqalar: Aloqa[]; turlar: MurojaatTuri[]; onYaratildi: (id: number | null) => void }) {
   const faol = aloqalar.filter((a) => a.holat === 'faol');
   // Inspektor pasportidan chuqur havola: ?aloqa=&obyekt= oldindan tanlanadi (qiymat faqat son; tekshiruv serverda).
   const [aloqaId, setAloqaId] = useState<number | ''>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('aloqa')); return Number.isSafeInteger(v) && v > 0 ? v : ''; });
@@ -75,7 +78,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
       setBand(false);
       if (!e.ok) { toast(e.error, 'danger'); return; }
       toast(t('Eslatma yuborildi'), 'ok');
-      setSarlavha(''); setMatn(''); setJoy(''); setMuddat(''); setFoto([]); setQator(null); onYaratildi();
+      setSarlavha(''); setMatn(''); setJoy(''); setMuddat(''); setFoto([]); setQator(null); onYaratildi(e.natija?.id ?? null);
       return;
     }
     const r = await murojaatYarat(kompaniyaId, { aloqaId, turi, sarlavha, matn, muhimlik, muddat, joy, obyektId: obyektId === '' ? null : obyektId });
@@ -84,14 +87,14 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
     for (const id of y.idlar) { const h = await murojaatHujjat(kompaniyaId, r.natija.id, id); if (!h.ok) biriktirilmadi++; }
     setBand(false);
     toast(biriktirilmadi ? t('Murojaat yuborildi, lekin {n} ta foto biriktirilmadi — murojaatni ochib qayta qo‘shing', { n: biriktirilmadi }) : t('Murojaat yuborildi'), biriktirilmadi ? 'warn' : 'ok');
-    setSarlavha(''); setMatn(''); setJoy(''); setMuddat(''); setFoto([]); onYaratildi();
+    setSarlavha(''); setMatn(''); setJoy(''); setMuddat(''); setFoto([]); onYaratildi(r.natija?.id ?? null);
   };
   if (!faol.length) return <p className="text-sm text-text-dim">{t('Murojaat yozish uchun avval faol aloqa kerak (Tomonlar aloqasi).')}</p>;
   return (
     <div className="grid gap-2 md:grid-cols-4">
       <label className="text-xs text-text-dim">{t('Kimga / kim bilan')}
         <select className={`${inp} mt-1 block w-full`} value={aloqaId} onChange={(e) => setAloqaId(e.target.value ? Number(e.target.value) : '')}>
-          <option value="">{t('— tanlang —')}</option>{faol.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({a.qarshi_rol})</option>)}</select></label>
+          <option value="">{t('— tanlang —')}</option>{faol.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom} ({rolMatni(a.qarshi_rol)})</option>)}</select></label>
       <label className="text-xs text-text-dim">{t('Turi')}
         <select className={`${inp} mt-1 block w-full`} value={turi} onChange={(e) => setTuri(e.target.value)}>{turlar.map((x) => <option key={x.kalit} value={x.kalit}>{turNomi(x.kalit, turlar)}</option>)}</select></label>
       <label className="text-xs text-text-dim">{t('Muhimlik')}
@@ -112,13 +115,22 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
   );
 }
 
-function Tafsilot({ kompaniyaId, id, turlar, yangila }: { kompaniyaId: number; id: number; turlar: MurojaatTuri[]; yangila: () => void }) {
+function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId: number; id: number; turlar: MurojaatTuri[]; yangila: () => void; onOchildi: (m: MurojaatTafsilot['murojaat']) => void }) {
   const [d, setD] = useState<MurojaatTafsilot | null>(null);
   const [matn, setMatn] = useState('');
   const [fayllar, setFayllar] = useState<File[]>([]);
   const [band, setBand] = useState(false);
-  const ol = useCallback(async () => { const r = await murojaatTafsilotOl(kompaniyaId, id); if (r.ok) setD(r.natija); else toast(r.error, 'danger'); }, [kompaniyaId, id]);
+  const [xato, setXato] = useState('');
+  const soralgan = useRef(id);
+  soralgan.current = id;
+  const ol = useCallback(async () => {
+    setXato('');
+    const r = await murojaatTafsilotOl(kompaniyaId, id);
+    if (soralgan.current !== id) return; // boshqa yozuv tanlangan: eski javob tashlanadi
+    if (r.ok) { setD(r.natija); onOchildi(r.natija.murojaat); } else setXato(r.error);
+  }, [kompaniyaId, id, onOchildi]);
   useEffect(() => { setD(null); setMatn(''); setFayllar([]); void ol(); }, [ol]);
+  if (xato) return <YuklashXatosi xato={xato} qayta={() => void ol()} />;
   if (!d) return <p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>;
   const m = d.murojaat;
 
@@ -193,7 +205,15 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila }: { kompaniyaId: number; i
   );
 }
 
+/** Manzil o'zgarsa (`?id=`, `?yonalish=` …) ochiq turgan sahifa ham unga ergashadi — holat faqat birinchi chizishda o'qilmaydi. */
+function ManzilKuzatuv({ ozgardi }: { ozgardi: (search: string) => void }) {
+  const { search } = useLocation();
+  useEffect(() => { ozgardi(search); }, [search, ozgardi]);
+  return null;
+}
+
 export default function Murojaatlar() {
+  const routerda = useInRouterContext();
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   /* Rol uyidan («Bugun») chuqur havola: ?turi=savol|mualliflik_remark&yonalish=menga|mendan. */
@@ -205,9 +225,32 @@ export default function Murojaatlar() {
   const [turlar, setTurlar] = useState<MurojaatTuri[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
-  const [turFiltr, setTurFiltr] = useState(/^[a-z][a-z0-9_]{1,40}$/.test(qidiruv.get('turi') ?? '') ? (qidiruv.get('turi') as string) : '');
-  const korinadi = turFiltr ? royxat.filter((x) => x.turi === turFiltr) : royxat;
   const [faqatKechikkan, setFaqatKechikkan] = useState(false);
+  const [turFiltr, setTurFiltr] = useState(/^[a-z][a-z0-9_]{1,40}$/.test(qidiruv.get('turi') ?? '') ? (qidiruv.get('turi') as string) : '');
+  const [obyektFiltr, setObyektFiltr] = useState(qidiruv.get('obyekt_nom') ?? '');
+  const [yuklandi, setYuklandi] = useState(false);
+  const [formaKaliti, setFormaKaliti] = useState('');
+  const havolaId = useRef<number | null>(tanlangan);
+  const sorov = useRef(0);
+  const ildiz = useRef<HTMLDivElement>(null);
+  const manzilOzgardi = useCallback((search: string) => {
+    const p = new URLSearchParams(search);
+    const id = Number(p.get('id'));
+    const y = p.get('yonalish');
+    const tur = p.get('turi') ?? '';
+    if (y === 'menga' || y === 'mendan') setYonalish(y);
+    setTurFiltr(/^[a-z][a-z0-9_]{1,40}$/.test(tur) ? tur : '');
+    setObyektFiltr(p.get('obyekt_nom') ?? '');
+    if (Number.isSafeInteger(id) && id > 0) { havolaId.current = id; setTanlangan(id); setHolat(''); setFaqatKechikkan(false); }
+    if (p.has('yangi') || p.has('obyekt') || p.has('aloqa')) setFormaKaliti(search);
+  }, []);
+  /* Havola bilan ochilgan yozuv qaysi tomonda bo'lsa, ro'yxat ham o'sha tabga o'tadi (bir marta). */
+  const ochildi = useCallback((m: MurojaatTafsilot['murojaat']) => {
+    if (havolaId.current !== m.id) return;
+    havolaId.current = null;
+    if (m.men_beruvchiman) setYonalish('mendan'); else if (m.menga) setYonalish('menga');
+  }, []);
+  const korinadi = useMemo(() => royxat.filter((x) => (!turFiltr || x.turi === turFiltr) && (!obyektFiltr || x.obyekt_nom === obyektFiltr)), [royxat, turFiltr, obyektFiltr]);
   const bugun = bugunToshkent();
   const korinadigan = useMemo(() => faqatKechikkan
     ? korinadi.filter((x) => x.kechikkan).sort((a, b) => kechikkanKun(b, bugun) - kechikkanKun(a, bugun) || a.id - b.id)
@@ -216,7 +259,10 @@ export default function Murojaatlar() {
 
   const yukla = useCallback(async () => {
     if (!kompaniyaId) return;
+    const tartib = ++sorov.current;
     const r = await murojaatlarOl(kompaniyaId, { yonalish, holat: holat || undefined });
+    if (tartib !== sorov.current) return; // eskirgan javob yangisini bosib ketmasin
+    setYuklandi(true);
     if (!r.ok) { setXato(r.error); return; }
     setXato(''); setRoyxat(r.natija);
   }, [kompaniyaId, yonalish, holat]);
@@ -227,11 +273,20 @@ export default function Murojaatlar() {
     void murojaatTurlariOl(kompaniyaId).then((r) => { if (r.ok) setTurlar(r.natija); });
   }, [kompaniyaId]);
 
+  useMurojaatSignali(() => void yukla(), ildiz, !!kompaniyaId);
+  const yaratildi = (id: number | null) => {
+    murojaatOzgardi();
+    setTurFiltr(''); setObyektFiltr(''); setFaqatKechikkan(false); setHolat('');
+    if (id != null) setTanlangan(id);
+    if (yonalish === 'mendan' && !holat) void yukla(); else setYonalish('mendan');
+  };
+
   if (!kompaniyaId) return <KompaniyaKerak nima="Murojaatlar" />;
   return (
     <Sahifa sarlavha="Murojaatlar" tavsif="Remark, predpisaniya, savol va sinov so‘rovlari: yozing → ijrochi bajaradi va dalil qo‘yadi → siz yopasiz yoki qayta ochasiz">
-      <div className="space-y-3">
-        <Bolim sarlavha="Yangi murojaat"><Yaratish kompaniyaId={kompaniyaId} aloqalar={aloqalar} turlar={turlar} onYaratildi={() => void yukla()} /></Bolim>
+      <div className="space-y-3" ref={ildiz}>
+        {routerda && <ManzilKuzatuv ozgardi={manzilOzgardi} />}
+        <Bolim sarlavha="Yangi murojaat"><Yaratish key={formaKaliti} kompaniyaId={kompaniyaId} aloqalar={aloqalar} turlar={turlar} onYaratildi={yaratildi} /></Bolim>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex overflow-hidden rounded border text-xs">
             {(['menga', 'mendan'] as const).map((y) => (
@@ -243,10 +298,11 @@ export default function Murojaatlar() {
             <option value="">{t('Barcha turlar')}</option>{turlar.map((x) => <option key={x.kalit} value={x.kalit}>{turNomi(x.kalit, turlar)}</option>)}</select>
           <label className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={faqatKechikkan} onChange={(e) => setFaqatKechikkan(e.target.checked)} />{t('Faqat muddati o‘tganlar')} ({kechikkanSoni})</label>
         </div>
-        {xato && <div role="alert" className="rounded border border-danger/40 bg-danger/5 px-3 py-2 text-sm text-danger">{xato}</div>}
+        {obyektFiltr && <button type="button" className={tugma} data-testid="obyekt-filtr" onClick={() => setObyektFiltr('')}>{t('Obyekt')}: {obyektFiltr} ×</button>}
+        {xato && <YuklashXatosi xato={xato} qayta={() => void yukla()} />}
         <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           <Bolim sarlavha="Ro‘yxat">
-            {korinadigan.length === 0 ? <p className="text-sm text-text-dim">{t('Murojaat yo‘q')}</p> : (
+            {korinadigan.length === 0 ? (xato ? null : <p className="text-sm text-text-dim">{t(yuklandi ? 'Murojaat yo‘q' : 'Yuklanmoqda…')}</p>) : (
               <ul className="max-h-[65vh] space-y-1 overflow-auto">{korinadigan.map((x) => (
                 <li key={x.id}><button type="button" onClick={() => setTanlangan(x.id)} className={`w-full rounded border px-2 py-1.5 text-left text-xs hover:border-accent ${tanlangan === x.id ? 'border-accent bg-accent/5' : 'border-border'}`}>
                   <div className="flex items-center justify-between gap-2"><b>{x.sarlavha}</b>
@@ -255,7 +311,7 @@ export default function Murojaatlar() {
                   <div className="text-text-dim">{x.qarshi_nom} · {turNomi(x.turi, turlar)} · {t(MUHIMLIK_NOMI[x.muhimlik])}{x.muddat ? ` · ${x.muddat}` : ''}{x.raund > 1 ? ` · ${t('raund')} ${x.raund}` : ''}</div></button></li>))}</ul>)}
           </Bolim>
           <Bolim sarlavha="Murojaat">
-            {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan murojaatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} turlar={turlar} yangila={() => void yukla()} />}
+            {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan murojaatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} turlar={turlar} yangila={() => void yukla()} onOchildi={ochildi} />}
           </Bolim>
         </div>
       </div>
