@@ -17,7 +17,7 @@ const Yoq = ({ izoh }: { izoh?: string }) => <span className="text-text-mute" ti
  * Bu yerda hisob YO‘Q — qiymatlar `qiymatUchligi`/`portfelUchligi` dan (yoki server javobidan). Noma’lum — «—» + izoh.
  * Taxminiy (kat noma’lum) bo‘lsa ikkala ustamali qiymat ham «≈» bilan.
  */
-export function QiymatUchlik({ q, yuklanmoqda = false, yorliq, kichik = false, className = '', title, asosiyBosish, rang, kesim, kiritishYoli, zanjir, qismlar, nomalumSoni, tafsilYoq = false, children }: {
+export function QiymatUchlik({ q, yuklanmoqda = false, yorliq, kichik = false, className = '', title, asosiyBosish, rang, kesim, kiritishYoli, zanjir, qismlar, nomalumSoni, tafsilYoq = false, ustamasizYoq = false, children }: {
   q: Uchlik;
   yuklanmoqda?: boolean;
   /** Asosiy qator yorlig‘i (sukut: «QQS bilan»), masalan «F2, QQS bilan». */
@@ -41,6 +41,8 @@ export function QiymatUchlik({ q, yuklanmoqda = false, yorliq, kichik = false, c
   nomalumSoni?: number;
   /** Tafsilotni (▸ kesim va hisob) ko‘rsatmaslik — faqat juda zich kataklar uchun. */
   tafsilYoq?: boolean;
+  /** Buyurtmachi/texnik nazorat ko‘rinishi: to‘g‘ri xarajat (ustamasiz) qatori umuman chizilmaydi. */
+  ustamasizYoq?: boolean;
   /** Qo‘shimcha kichik qatorlar (taxminiy izohi, qayta urinish va h.k.). */
   children?: ReactNode;
 }) {
@@ -74,9 +76,9 @@ export function QiymatUchlik({ q, yuklanmoqda = false, yorliq, kichik = false, c
       <span className="text-[10.5px] text-text-mute" data-testid="summa-ustamali">
         {t('ustamali, QQS siz')}: {q.ustamali != null ? <>{belgi}<FmtN val={q.ustamali} /></> : <Yoq izoh={sabab} />}
       </span>
-      <span className="text-[10.5px] text-text-mute" data-testid="summa-ustamasiz">
+      {!ustamasizYoq && <span className="text-[10.5px] text-text-mute" data-testid="summa-ustamasiz">
         {t('to‘g‘ri xarajat (ustamasiz)')}: {q.ustamasiz != null ? <FmtN val={q.ustamasiz} /> : <Yoq />}
-      </span>
+      </span>}
       {!tafsilYoq && !yuklanmoqda && <SummaKesimi paket={kesim ?? null} q={q} zanjir={zanjir} qismlar={qismlar} nomalumSoni={nomalumSoni} />}
       {children}
     </span>

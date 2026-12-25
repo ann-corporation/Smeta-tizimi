@@ -105,7 +105,7 @@ describe('foiz, avans, qabul holati', () => {
     qur(<BugunBolimi kompaniyaId={5} kompaniyaNomi="Sinov" />);
     expect((await screen.findByTestId('avans')).textContent).toMatch(/shundan avans \(hali yopilmagan\): 1\s121,1.*hisoblangan/);
     expect(screen.getByText('F2 — pudratchi tasdiqlagan (QQS bilan, ustama bilan)')).toBeTruthy();
-    expect(screen.getAllByText(/QQSsiz — ustamali:/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/QQSsiz — ustamali:/).length).toBeGreaterThan(0); expect(screen.queryByText(/ustamasiz:/)).toBeNull();
   });
   it('obyekt sahifasi: yuborilmagan akt «qabul qilinmagan» deb, foiz asosi yozilgan', async () => {
     qur(<Routes><Route path="/x/:aloqaId/:obyektId" element={<ObyektPortali qobiq />} /></Routes>, '/x/3/100');

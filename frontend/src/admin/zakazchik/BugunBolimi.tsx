@@ -115,7 +115,7 @@ function Hujayra({ o, u }: { o: BugunObyekt; u: PortfelUstun }) {
       {q == null ? '—' : pul(q)}
       {kichik && q != null && (
         <span className="block text-[10px] text-text-mute">
-          {t('QQSsiz')} — {t('ustamali')}: {pul(ustunQiymati(o, kichik[0]))} · {t('ustamasiz')}: {pul(ustunQiymati(o, kichik[1]))}
+          {t('QQSsiz')} — {t('ustamali')}: {pul(ustunQiymati(o, kichik[0]))}
         </span>)}
       {u === 'f2_qqs' && o.f2 && <span className="block text-[10px] text-text-mute">{o.f2.soni} {t('ta akt')}</span>}
       {!!nx && <span className="block text-[10px] text-warn">{t('narxsiz qator: {n} ta', { n: nx })}</span>}

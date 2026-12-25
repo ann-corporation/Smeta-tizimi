@@ -69,12 +69,15 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
   const [yoniq, setYoniq] = useState(false);
   const [buyurtmachi, setBuyurtmachi] = useState<number | null>(null);
   const [tanlangan, setTanlangan] = useState<number[]>([toplam.aloqa_id]);
-  const faol = aloqalar.filter((a) => a.holat === 'faol');
+  // Obyekt ishtirokchilari (server); eski serverda yo‘q — null: ro‘yxat avvalgidek.
+  const [ishtirokchi, setIshtirokchi] = useState<number[] | null>(null);
+  const faol = aloqalar.filter((a) => a.holat === 'faol' && (ishtirokchi == null || ishtirokchi.includes(a.id)));
   const ol = useCallback(async () => {
     setBm({ tur: 'yuklanmoqda' });
     const x = await chizmaBuyurtmachilariOl(kompaniyaId, toplam.id);
     // Faqat «funksiya yo'q» — eski xulq. Boshqa xatoda chiqarish yopiq: aks holda tasdiq jim chetlab o'tiladi.
     if (!x.ok) { setBm(x.code === 'FUNKSIYA_YOQ' ? { tur: 'yoq' } : { tur: 'xato', matn: x.error }); return; }
+    setIshtirokchi(x.natija.ishtirokchilar?.map(Number) ?? null);
     const royxat = x.natija.buyurtmachilar;
     if (!royxat.length) { setBm({ tur: 'yoq' }); return; }
     const s = buyurtmachiSukut(royxat);

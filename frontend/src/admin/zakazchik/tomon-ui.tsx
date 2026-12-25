@@ -48,12 +48,11 @@ const PODVAL_NOMI: Array<[keyof AktUstama['podval'], string]> = [
  * Egasi qoidasi (2026-10-27): QQS BILAN asosiy (katta; server podvali `vsego`), ostida ustamali (QQS siz) va to‘g‘ri xarajat —
  * yagona `QiymatUchlik`. Kategoriyasiz qism taxminiy deb aytiladi («≈» ikkala ustamali qiymatda ham).
  */
-export function TomonSummaJuft({ u, kichik = false }: { u: Pick<AktUstama, 'pryamye' | 'ustamali' | 'katsiz' | 'narxsiz_qator'> & { podval?: AktUstama['podval'] }; kichik?: boolean }) {
-  const q = { ...serverUchligi({ itogo4: u.ustamali, vsego: u.podval?.vsego ?? null }, u.pryamye), taxminiy: u.katsiz > 0, nomalum: u.katsiz };
+export function TomonSummaJuft({ u, kichik = false }: { u: Pick<AktUstama, 'ustamali' | 'katsiz' | 'narxsiz_qator'> & { podval?: AktUstama['podval'] }; kichik?: boolean }) {
+  const q = { ...serverUchligi({ itogo4: u.ustamali, vsego: u.podval?.vsego ?? null }, null), taxminiy: u.katsiz > 0, nomalum: u.katsiz };
   return (
     <span className="contents" data-testid="tomon-summa-juft">
-      <QiymatUchlik q={q} kichik={kichik}>
-        <span className="text-[10px] text-text-mute">{t('ustamasiz ham QQSsiz')}</span>
+      <QiymatUchlik q={q} kichik={kichik} ustamasizYoq tafsilYoq>
         {u.katsiz > 0 && <span className="text-[10px] text-warn">{t('taxminiy (kat noma’lum: {pul} so‘m)', { pul: pul(u.katsiz) })}</span>}
         {u.narxsiz_qator > 0 && <span className="text-[10px] text-warn">{t('narxsiz qator: {n} ta', { n: u.narxsiz_qator })}</span>}
       </QiymatUchlik>

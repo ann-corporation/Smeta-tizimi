@@ -82,6 +82,8 @@ export default function ZakazchikKabinet() {
   const faol = useMemo(() => (aloqalar ? aloqalar.filter((a) => a.holat === 'faol') : null), [aloqalar]);
   const kutayotgan = useMemo(() => (kelgan ? kelgan.filter((x) => x.holat === 'yuborilgan' || x.holat === 'ko_rilmoqda') : null), [kelgan]);
   const f2Jami = useMemo(() => (obyektlar ? obyektlar.reduce((s, o) => s + (o.f2?.jami ?? 0), 0) : null), [obyektlar]);
+  // Server F2 jamini bermasa (buyurtmachi/nazoratdan ustamasiz yashirin) — karta va ustun chizilmaydi; 0 emas.
+  const f2JamiYashirin = !!obyektlar?.some((o) => o.f2 != null && o.f2.jami == null);
   const guruhlar = useMemo(() => {
     const m = new Map<number, { nom: string; rol: string; obyektlar: ZakazchikObyekt[] }>();
     const q = qidiruv.trim().toLowerCase();
@@ -101,7 +103,7 @@ export default function ZakazchikKabinet() {
         <section className="fz-card fz-kpis p-4" aria-label={t('Kabinet ko‘rsatkichlari')}>
           <Kartochka nom="Faol aloqalar" qiymat={faol ? String(faol.length) : nomalum} rang="var(--ok)" />
           <Kartochka nom="Ko‘rinadigan obyektlar" qiymat={obyektlar ? String(obyektlar.length) : nomalum} />
-          <Kartochka nom="F2 jami — ustamasiz, QQSsiz" qiymat={f2Jami == null ? nomalum : pul(f2Jami)} izoh="pudratchi tasdiqlagan (sizning qabulingiz emas); sizga ochilgan obyektlar" rang="var(--info)" />
+          {!f2JamiYashirin && <Kartochka nom="F2 jami — ustamasiz, QQSsiz" qiymat={f2Jami == null ? nomalum : pul(f2Jami)} izoh="pudratchi tasdiqlagan (sizning qabulingiz emas); sizga ochilgan obyektlar" rang="var(--info)" />}
           <Kartochka nom="Qaror kutayotgan hujjat" qiymat={kutayotgan ? String(kutayotgan.length) : nomalum} rang={kutayotgan && kutayotgan.length ? 'var(--warn)' : undefined} />
         </section>
 
@@ -132,13 +134,13 @@ export default function ZakazchikKabinet() {
           <Bolim key={id} sarlavha={`${g.nom} — ${rolMatni(g.rol)}`}>
             <div className="fz-table-wrap"><table className="fz-table min-w-[820px]">
               <thead><tr><th>{t('Obyekt')}</th><th>{t('Shartnoma')}</th><th className="fz-c-num">{t('Shartnoma summasi (QQS bilan)')}</th>
-                <th className="fz-c-num">{t('F2: soni / jami (ustamasiz, QQSsiz)')}</th><th style={{ minWidth: 140 }}>{t('Bajarilish')}</th><th>{t('Oxirgi F2 oyi')}</th><th className="fz-c-num">{t('Kutayotgan')}</th></tr></thead>
+                <th className="fz-c-num">{f2JamiYashirin ? t('F2: soni') : t('F2: soni / jami (ustamasiz, QQSsiz)')}</th><th style={{ minWidth: 140 }}>{t('Bajarilish')}</th><th>{t('Oxirgi F2 oyi')}</th><th className="fz-c-num">{t('Kutayotgan')}</th></tr></thead>
               <tbody>{g.obyektlar.map((o) => (
                 <tr key={o.obyekt_id}>
                   <td className="font-medium"><Link to={`/admin/zakazchik/obyekt/${o.aloqa_id}/${o.obyekt_id}`} className="text-accent underline">{o.obyekt_nom}</Link></td>
                   <td>{o.shartnoma ? `№ ${raqamTozala(o.shartnoma.raqam)}` : <span className="text-text-mute">{t('ochilmagan')}</span>}</td>
                   <td className="fz-c-num">{o.shartnoma ? pul(o.shartnoma.jami_nds_bilan) : '—'}</td>
-                  <td className="fz-c-num">{o.f2 ? `${o.f2.soni} / ${pul(o.f2.jami)}` : <span className="text-text-mute">{t('ochilmagan')}</span>}</td>
+                  <td className="fz-c-num">{o.f2 ? f2JamiYashirin ? o.f2.soni : `${o.f2.soni} / ${pul(o.f2.jami)}` : <span className="text-text-mute">{t('ochilmagan')}</span>}</td>
                   <td><Bajarilish o={o} /></td>
                   <td>{o.f2 ? oyMatn(o.f2.oxirgi_oy) : '—'}</td>
                   <td className="fz-c-num">{o.kutayotgan_taqdim ? <span className="fz-chip fz-chip--warn">{o.kutayotgan_taqdim}</span> : ''}</td>

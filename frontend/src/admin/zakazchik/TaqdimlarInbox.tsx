@@ -99,6 +99,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
             </div>
           </div>
           {q.summa != null && <div className="fz-doc__total"><small>{q.resurs === 'f2' ? t('Summa (ustamasiz, QQSsiz)') : t('Summa')}</small><b className="text-[20px] tabular-nums">{pul(q.summa)}</b></div>}
+          {q.summa == null && d.mijoz_jami?.ustamali != null && <div className="fz-doc__total"><small>{t('Summa')} ({t('ustamali, QQS siz')})</small><b className="text-[20px] tabular-nums">{pul(d.mijoz_jami.ustamali)}</b></div>}
         </div>
         <div className="fz-check">
           {d.butunlik_ok === false && <p role="alert" className="fz-check__q fz-check__q--bad">{t('DIQQAT: yuborilgandan keyin hujjat qatorlari o‘zgargan (butunlik xeshi mos kelmaydi). Qaror chiqarishdan oldin yuboruvchidan aniqlang.')}</p>}

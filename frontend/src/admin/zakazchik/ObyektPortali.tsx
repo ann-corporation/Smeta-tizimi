@@ -92,8 +92,8 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
               <div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: 'var(--info)' }} />{t('Sertifikatlangan F2 jami')}</span>
                 <span className="fz-kpi__value"><TomonSummaJuft u={obyekt.f2.ustama_jami} /></span><span className="fz-kpi__sub">{obyekt.f2.soni} {t('ta akt')} · {t('pudratchi tasdiqlagan, sizning qabulingiz emas')}</span></div>
             ) : (
-              <Kartochka nom="Sertifikatlangan F2 jami" qiymat={obyekt.f2 ? pul(obyekt.f2.jami) : t('ochilmagan')} izoh={obyekt.f2 ? `${obyekt.f2.soni} ${t('ta akt')} · ${t('pudratchi tasdiqlagan')} · ${t('ustamasiz, QQSsiz')}` : undefined} />)}
-            <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh="F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)" />
+              <Kartochka nom="Sertifikatlangan F2 jami" qiymat={obyekt.f2 ? pul(obyekt.f2.jami) : t('ochilmagan')} izoh={obyekt.f2 ? `${obyekt.f2.soni} ${t('ta akt')} · ${t('pudratchi tasdiqlagan')}${obyekt.f2.jami != null ? ` · ${t('ustamasiz, QQSsiz')}` : ''}` : undefined} />)}
+            <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? undefined : 'F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)'} />
             <Kartochka nom="Qaror kutayotgan hujjat" qiymat={String(kutayotgan)} izoh={qabul ? `${t('Qabul qilingan')}: ${qabul.soni}` : undefined} rang={kutayotgan ? 'var(--warn)' : undefined} />
           </section>
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
@@ -141,7 +141,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
                     <td className="fz-c-num">{a.ustama ? (
                       <div className="flex flex-col items-end gap-1"><TomonSummaJuft u={a.ustama} kichik />
                         <details className="text-left"><summary className="cursor-pointer text-[11px] text-accent">{t('Hujjatdagi podval')}</summary><PodvalJadvali podval={a.ustama.podval} /></details></div>
-                    ) : <span className="tabular-nums">{pul(a.jami)}<span className="block text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span></span>}</td></tr>
+                    ) : <span className="tabular-nums">{pul(a.jami)}{a.jami != null && <span className="block text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span>}</span>}</td></tr>
                   {ochiq && yuborilgan && <tr><td colSpan={5}><AktQatorlari kompaniyaId={kompaniyaId} taqdimId={yuborilgan.id} /></td></tr>}
                   </Fragment>); })}</tbody></table></div></>)}
           </Bolim>
