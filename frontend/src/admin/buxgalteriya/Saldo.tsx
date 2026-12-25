@@ -18,6 +18,11 @@ const MAYDON_NOM: Record<SaldoMaydon, () => string> = {
   hisob: () => t('Hisob (счёт)'), kontragent: () => t('Kontragent'), shartnoma: () => t('Shartnoma'), dt: () => t('Debet'), kt: () => t('Kredit'), saldo: () => t('Saldo (ishorali)'),
 };
 
+const XATO_NOM: Record<string, () => string> = {
+  HISOB_YOQ: () => t('Bunday hisob yo‘q yoki faol emas'), QARSHI_HISOBNING_OZI: () => t('Qarshi hisobning o‘zi: boshqa hisob tanlang'),
+  SUMMA_NOTOGRI: () => t('Summa noto‘g‘ri'), ANALITIKA_NOTOGRI: () => t('Kontragent, shartnoma yoki obyekt topilmadi'),
+};
+
 /** Boshlang'ich qoldiq (1C dan o'tish): Excel/CSV ОСВ eksporti → ustun moslash → ko'rik (xato, Dt = Kt) → bitta idempotent partiya. */
 export function Saldo({ kid, onOzgardi, tasdiqlaydi }: { kid: number; onOzgardi: () => void; tasdiqlaydi: boolean }) {
   const [fayl, setFayl] = useState<{ nom: string; grid: Grid } | null>(null);
@@ -107,7 +112,7 @@ export function Saldo({ kid, onOzgardi, tasdiqlaydi }: { kid: number; onOzgardi:
           {(koruv.xatolar?.length ?? 0) > 0 && (
             <table className="w-full max-w-md text-[12px]" aria-label={t('Xatolar')}>
               <thead><tr className="text-left text-text-mute"><th className={th}>{t('Qator')}</th><th className={th}>{t('Xato')}</th></tr></thead>
-              <tbody>{koruv.xatolar?.map((x, i) => <tr key={i} className="border-t border-border/50"><td className={td}>{x.qator}</td><td className={td}>{x.kod}{x.hisob ? ` (${x.hisob})` : ''}</td></tr>)}</tbody>
+              <tbody>{koruv.xatolar?.map((x, i) => <tr key={i} className="border-t border-border/50"><td className={td}>{x.qator}</td><td className={td}>{XATO_NOM[x.kod]?.() ?? t('Qator yaroqsiz')}{x.hisob ? ` (${x.hisob})` : ''}</td></tr>)}</tbody>
             </table>
           )}
         </div>

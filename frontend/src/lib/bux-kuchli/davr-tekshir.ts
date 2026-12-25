@@ -7,6 +7,7 @@ export type BandHolat = 'qoldi' | 'nomalum' | 'malumot' | 'toza';
 export type BandKorinish = { kod: string; holat: BandHolat; soni: number | null; nom: string; amal: string; yol: string | null; misol: string[]; ost: string | null };
 export type DavrNatija = { bosh: string; qoldi: BandKorinish[]; nomalum: BandKorinish[]; malumot: BandKorinish[]; toza: BandKorinish[] };
 
+const BUX = '/admin/buxgalteriya?tab=';
 const OMBOR = '/admin/logistika', MOLIYA = '/admin/moliya', F2 = '/admin/f2', M29 = '/admin/m29';
 /** malumot — hal qilinmasa ham yopsa bo'ladi: qoidasi egasi qarorini kutadi yoki keyingi oyda ham bajarsa bo'ladi. */
 const BAND: Record<string, { nom: () => string; amal: () => string; yol: string | null; malumot?: boolean }> = {
@@ -18,20 +19,20 @@ const BAND: Record<string, { nom: () => string; amal: () => string; yol: string 
   F3_ESF_YOQ: { nom: () => t('Buyurtmachiga ESF yuborilmagan F-3'), amal: () => t('Elektron faktura yuboring'), yol: `${MOLIYA}?tab=qotgan` },
   KIRIM_NARXSIZ: { nom: () => t('Narxi kiritilmagan kirim'), amal: () => t('Haqiqiy narxni kiriting'), yol: '/admin/taminot-nazorat' },
   M29_NARXSIZ: { nom: () => t('Ishlatilgan materialning narxi yo‘q (M-29)'), amal: () => t('Shu materialning kirim narxini kiriting'), yol: '/admin/taminot-nazorat' },
-  M29_QOIDA: { nom: () => t('M-29 jurnalga yozilmaydi: qoidasi o‘chiq'), amal: () => t('«Qoidalar» bo‘limida M-29 qoidasini tekshiring'), yol: null },
+  M29_QOIDA: { nom: () => t('M-29 jurnalga yozilmaydi: qoidasi o‘chiq'), amal: () => t('«Qoidalar» bo‘limida M-29 qoidasini tekshiring'), yol: `${BUX}qoida` },
   M29_YOQ: { nom: () => t('Ish bajarilgan, M-29 qilinmagan obyekt'), amal: () => t('M-29 qiling: material xarajati shundan keyin tushadi'), yol: M29 },
   SPISANIYA_KUTMOQDA: { nom: () => t('Imzo kutayotgan material hisobdan chiqarish'), amal: () => t('Imzolarni yakunlang'), yol: M29 },
   MANFIY_QOLDIQ: { nom: () => t('Obyekt qoldig‘i manfiy material (bugungi holat)'), amal: () => t('Kirim kiritilmagan yoki ortiqcha chiqim: tekshiring'), yol: OMBOR },
   KOCHIRISH_QOIDASIZ: { nom: () => t('Obyektlararo ko‘chirilgan material'), amal: () => t('Xarajati beruvchi obyektda qoladi. Qoidasi rahbar qarorini kutmoqda'), yol: OMBOR, malumot: true },
-  BANK_KUTMOQDA: { nom: () => t('Bank ko‘chirmasida aniqlanmagan qator'), amal: () => t('«Bank ko‘chirmasi» bo‘limida kimning puli ekanini belgilang'), yol: null },
+  BANK_KUTMOQDA: { nom: () => t('Bank ko‘chirmasida aniqlanmagan qator'), amal: () => t('«Bank ko‘chirmasi» bo‘limida kimning puli ekanini belgilang'), yol: `${BUX}bankaniq` },
   TOLOV_EGASIZ: { nom: () => t('Shartnomasi ko‘rsatilmagan to‘lov'), amal: () => t('To‘lovni shartnomaga bog‘lang'), yol: `${MOLIYA}?tab=tolov` },
   AVANS_STAVKASIZ: { nom: () => t('Subpudrat avansi: QQS stavkasi yozilmagan'), amal: () => t('Tizim hozir avans stavkasini saqlamaydi. Qoidasi rahbar qarorini kutmoqda'), yol: null, malumot: true },
   XARAJAT_KATSIZ: { nom: () => t('Turi ko‘rsatilmagan xarajat'), amal: () => t('Ishchi, mashina, material yoki boshqa ekanini belgilang'), yol: `${MOLIYA}?tab=foyda` },
   XARID_ESF_YOQ: { nom: () => t('Yetkazib beruvchidan ESF qabul qilinmagan'), amal: () => t('ESF ni qabul qiling, aks holda QQS hisobga olinmaydi'), yol: '/admin/taminot-nazorat' },
-  OYLIK_TASDIQSIZ: { nom: () => t('Tasdiqlanmagan oylik'), amal: () => t('Oylik varaqasini tasdiqlang'), yol: null },
-  AMORTIZATSIYA: { nom: () => t('Amortizatsiya yozilmagan'), amal: () => t('«Asosiy vositalar» bo‘limida shu oyni hisoblang'), yol: null },
-  USTAMA: { nom: () => t('Ustama xarajat obyektlarga taqsimlanmagan'), amal: () => t('«Ustama» bo‘limida taqsimotni yozing'), yol: null },
-  TANNARX: { nom: () => t('Tannarx yopilmagan'), amal: () => t('«Tannarx» bo‘limida qadamni bajaring'), yol: null },
+  OYLIK_TASDIQSIZ: { nom: () => t('Tasdiqlanmagan oylik'), amal: () => t('Oylik varaqasini tasdiqlang'), yol: `${BUX}ishhaqi` },
+  AMORTIZATSIYA: { nom: () => t('Amortizatsiya yozilmagan'), amal: () => t('«Asosiy vositalar» bo‘limida shu oyni hisoblang'), yol: `${BUX}os` },
+  USTAMA: { nom: () => t('Ustama xarajat obyektlarga taqsimlanmagan'), amal: () => t('«Ustama» bo‘limida taqsimotni yozing'), yol: `${BUX}ustama` },
+  TANNARX: { nom: () => t('Tannarx yopilmagan'), amal: () => t('«Tannarx» bo‘limida qadamni bajaring'), yol: `${BUX}tannarx` },
   OLDINGI_OY_OCHIQ: { nom: () => t('Yopilmagan oldingi oylar'), amal: () => t('Avval eski oylarni yoping'), yol: null },
 };
 const TUR_NOM: Record<string, () => string> = {
