@@ -9,6 +9,7 @@ import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
 import { sinovTurlariOl, sorovYubor, type SinovTuri } from '../../api/t2-lab-sorov';
 import { t, tilOl } from '../../i18n/til';
 import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
+import { RoyxatSkeleti, XatoQayta } from './holat';
 
 export type SorovKontekst = { obyektId: number; aosrId?: number | null; aosrNom?: string | null; qatorId?: number | null; qatorNom?: string | null; aslSorovId?: number | null; sinovTuri?: string; konstruksiya?: string };
 
@@ -27,17 +28,21 @@ export function SinovSorovYubor({ kompaniyaId, kontekst, onYuborildi, onYopish }
   const [majburiy, setMajburiy] = useState(true);
   const [band, setBand] = useState(false);
   const qayta = kontekst.aslSorovId != null;
+  const [yuklashXato, setYuklashXato] = useState('');
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let tirik = true;
     void Promise.all([aloqalarOl(kompaniyaId), sinovTurlariOl(kompaniyaId)]).then(([a, tr]) => {
       if (!tirik) return;
-      const lablar = a.ok ? a.natija.filter((x) => x.holat === 'faol' && x.qarshi_rol.trim().toLowerCase() === 'laboratoriya') : [];
-      setAloqalar(lablar); setTurlar(tr.ok ? tr.natija : []);
+      if (!a.ok) { setYuklashXato(a.error); return; }
+      if (!tr.ok) { setYuklashXato(tr.error); return; }
+      const lablar = a.natija.filter((x) => x.holat === 'faol' && x.qarshi_rol.trim().toLowerCase() === 'laboratoriya');
+      setYuklashXato(''); setAloqalar(lablar); setTurlar(tr.natija);
       if (lablar.length === 1) setAloqaId(lablar[0].id);
     });
     return () => { tirik = false; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, tick]);
 
   const tanlanganTur = useMemo(() => turlar.find((x) => x.kalit === turi), [turlar, turi]);
   const yubor = async () => {
@@ -54,7 +59,8 @@ export function SinovSorovYubor({ kompaniyaId, kontekst, onYuborildi, onYopish }
     onYuborildi();
   };
 
-  if (aloqalar == null) return <p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>;
+  if (yuklashXato) return <XatoQayta matn={yuklashXato} qayta={() => { setYuklashXato(''); setTick((x) => x + 1); }} />;
+  if (aloqalar == null) return <RoyxatSkeleti qatorlar={2} />;
   if (aloqalar.length === 0) return <p className="text-sm text-text-dim">{t('Laboratoriya bilan faol aloqa yo‘q. «Tomonlar aloqasi» sahifasida laboratoriyani taklif qiling (rol: laboratoriya).')}</p>;
   return (
     <div className="space-y-2" data-testid="sinov-sorov-yubor">
