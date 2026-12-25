@@ -54,6 +54,13 @@ function Qator({ nom, children, yoq }: { nom: string; children?: React.ReactNode
 }
 
 /** `obyekt` berilsa (obyekt ichidan ochilganda) jurnal shu obyektda ochiladi va obyekt qayta so'ralmaydi. */
+/** Ruscha rasmiy hujjatdagi «Источник» ustuni (ekranda t() bilan o'zbekcha). */
+const MANBA_RU: Record<string, string> = {
+  'imzochilar reestri (o‘zi tayinlagan)': 'реестр подписантов (назначено самим участником)',
+  'imzochilar reestri (kiritilgan)': 'реестр подписантов (введено вручную)',
+  'shartnoma yoki kompaniya profili': 'договор или профиль компании',
+};
+
 export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId: number; kompaniyaNom: string | null; obyekt?: number }) {
   const [obyektlar, setObyektlar] = useState<Array<{ id: number; nom: string }>>([]);
   const [obyektId, setObyektId] = useState<number | null>(obyekt ?? null);
@@ -164,7 +171,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId:
   const umumiyYasa = async () => {
     const { jurnalYoz } = await import('../../lib/ish-jurnali/hujjat');
     return jurnalYoz({ model: model!, qoshimcha: xarita, obyekt: obyektNom, manzil, shartnoma, raqam: raqam.trim() || null, razdel: razdelNom, tomonlar,
-      masullar: masullar.map((x) => ({ rol: RU_ROL[x.rol] ?? x.rol, nom: x.qiymat || null, manba: x.man ? t(x.man) : null })) });
+      masullar: masullar.map((x) => ({ rol: RU_ROL[x.rol] ?? x.rol, nom: x.qiymat || null, manba: x.man ? MANBA_RU[x.man] ?? null : null })) });
   };
   const maxsusYasa = async () => {
     const { maxsusJurnalYoz } = await import('../../lib/jurnallar/hujjat');
@@ -204,7 +211,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId:
           <section className="mt-3 space-y-2" aria-label={t('Kun ma’lumoti')}>
             <div className="text-sm font-semibold">{t('Tizimdan to‘lgan')} · {kun.split('-').reverse().join('.')}{k == null && manba && !yuklanmoqda && <span className="ml-2 text-xs font-normal text-text-dim">{t('Bu kunda tizimda yozuv yo‘q')}</span>}</div>
             <ul className="grid gap-2 md:grid-cols-2">
-              <Qator nom="Bajarilgan ishlar" yoq={yoq('fakt')}>{k?.ishlar.length ? <ul>{k.ishlar.map((i) => <li key={`${i.kod}${i.nom}`}>{i.kod ? `${i.kod} ` : ''}{i.nom}: <b>{i.hajm}</b> {i.birlik ?? ''}</li>)}</ul> : <span className="text-text-dim">—</span>}</Qator>
+              <Qator nom="Bajarilgan ishlar" yoq={yoq('fakt')}>{k?.ishlar.length ? <ul>{k.ishlar.map((i) => <li key={`${i.kod}${i.nom}`}>{i.tuzatish && <span className="fz-chip fz-chip--warn mr-1" data-testid="jurnal-tuzatish">{t('tuzatish')}</span>}{i.kod ? `${i.kod} ` : ''}{i.nom}: <b>{i.hajm}</b> {i.birlik ?? ''}{i.tuzatish && <span className="block text-xs text-text-mute">{i.tuzatish === 'smeta_minus' ? t('Smetaning minus qatori (normaga keltirish) — bajarilgan ish emas.') : t('Avval yozilgan hajm kamaytirilgan — bajarilgan ish emas.')}{i.sabab ? ` ${i.sabab}` : ''}</span>}</li>)}</ul> : <span className="text-text-dim">—</span>}</Qator>
               <Qator nom="Odamlar (tabel)" yoq={yoq('odam')}>{k?.odamlar.length ? <span><b>{k.odamlar.length}</b> {t('kishi')}: {k.odamlar.join(', ')}</span> : <span className="text-text-dim">—</span>}</Qator>
               <Qator nom="Brigadalar (naryad)" yoq={yoq('naryad')}>{k?.brigadalar.length ? k.brigadalar.map((b) => [b.usta, b.brigada].filter(Boolean).join(' / ')).join('; ') : <span className="text-text-dim">—</span>}</Qator>
               <Qator nom="Texnika (reyslar)" yoq={yoq('texnika')}>{k?.texnika.length ? k.texnika.map((x) => [x.nom, x.raqam, x.haydovchi].filter(Boolean).join(', ')).join('; ') : <span className="text-text-dim">—</span>}</Qator>

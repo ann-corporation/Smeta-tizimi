@@ -19,9 +19,9 @@ import { obyektImzochilarOl } from '../../api/obyekt-imzochi';
 import { obyektZakazchikNomi } from '../../lib/pto-markazi/obyekt-zakazchik';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { qoralamaSababi } from '../../lib/aosr-hayot';
-import { razdelXaritasi } from '../../lib/razdel-xaritasi';
+import { razdelAvlodlari, razdelXaritasi } from '../../lib/razdel-xaritasi';
 import { ijroXaritasi } from '../../lib/quruvchi/sifat';
-import { BELGI_NOM, BOLIMLAR, HOLAT_NOM, oqilmaganlar, reestrSuz, reestrYig, type BolimKod, type Holat, type Yozuv } from '../../lib/ijro-toplam/toplam';
+import { BELGI_NOM, BOLIMLAR, HOLAT_NOM, oqilmaganlar, reestrSuz, reestrYig, yozuvRazdellari, type BolimKod, type Holat, type Yozuv } from '../../lib/ijro-toplam/toplam';
 import { boglanmaganlar, qamrovHisobi, type Qamrov } from '../../lib/ijro-toplam/qamrov';
 import {
   primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, REESTR_SARLAVHA, REESTR_USTUNLARI, TOKEN_KALITI, TOKEN_YOQ_SABAB, type ReestrSarlavha,
@@ -91,13 +91,15 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
     return { razdel, yozuvlar, qamrov, razdellar, oqilmadi: oqilmaganlar(m) };
   }, [data]);
 
-  const suz = useMemo(() => (hisob ? reestrSuz(hisob.yozuvlar, { razdelId, dan: dan || null, gacha: gacha || null }, hisob.razdel) : null), [hisob, razdelId, dan, gacha]);
+  // Yuqori razdel pastki razdellarini ham yig'adi.
+  const ichida = useMemo(() => (data && razdelId != null ? razdelAvlodlari(data.meta, razdelId) : undefined), [data, razdelId]);
+  const suz = useMemo(() => (hisob ? reestrSuz(hisob.yozuvlar, { razdelId, ichida, dan: dan || null, gacha: gacha || null }, hisob.razdel) : null), [hisob, razdelId, ichida, dan, gacha]);
 
   if (xato) return <div className="text-[13px] text-danger" role="alert">{xato} <button type="button" className="fz-btn fz-btn--sm" onClick={yukla}>{t('Qayta urinish')}</button></div>;
   if (!data || !hisob || !suz) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
 
   const { qamrov, razdellar, oqilmadi } = hisob;
-  const ishlar = qamrov ? qamrov.ishlar.filter((i) => razdelId == null || i.razdel.id === razdelId) : [];
+  const ishlar = qamrov ? qamrov.ishlar.filter((i) => !ichida || (i.razdel.id != null && ichida.has(i.razdel.id))) : [];
   const yetishmas = ishlar.filter((i) => !i.qoplangan);
   const bogsiz = boglanmaganlar(hisob.yozuvlar);
   const razdelNom = razdelId == null ? null : razdellar.find((r) => r.id === razdelId)?.nom ?? null;
@@ -143,14 +145,20 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
               {qamrov.jami ? t('{n} ta ishdan {m} tasi hujjat bilan qoplangan', { n: qamrov.jami, m: qamrov.qoplangan }) : t('Hujjat talab qiladigan bajarilgan ish hali yo‘q')}
             </p>
             <ul className="flex flex-col gap-1.5">
-              {qamrov.razdellar.map((r) => (
-                <li key={r.razdel.id ?? 0}>
-                  <button type="button" disabled={r.razdel.id == null} aria-pressed={razdelId != null && razdelId === r.razdel.id} onClick={() => setRazdelId(razdelId === r.razdel.id ? null : r.razdel.id)}
-                    className="grid w-full grid-cols-[minmax(0,1fr)_minmax(80px,45%)_auto] items-center gap-2 rounded px-1 py-1 text-left text-[13px] enabled:hover:bg-surface2 aria-pressed:bg-surface2" data-testid="razdel-chiziq">
-                    <span className="truncate">{r.razdel.nom || t('Razdelsiz')}</span><Chiziq qism={r.qoplangan} jami={r.jami} /><span className="text-[12px] tabular-nums text-text-mute">{r.qoplangan}/{r.jami}</span>
-                  </button>
-                </li>
-              ))}
+              {qamrov.razdellar.map((r) => {
+                // Son ham pastki razdellar bilan — bosilganda chiqadigan ro'yxatga teng.
+                const ost = r.razdel.id == null ? null : razdelAvlodlari(data.meta, r.razdel.id);
+                const ichki = ost ? qamrov.razdellar.filter((x) => x.razdel.id != null && ost.has(x.razdel.id)) : [r];
+                const qoplangan = ichki.reduce((n, x) => n + x.qoplangan, 0), jami = ichki.reduce((n, x) => n + x.jami, 0);
+                return (
+                  <li key={r.razdel.id ?? 0}>
+                    <button type="button" disabled={r.razdel.id == null} aria-pressed={razdelId != null && razdelId === r.razdel.id} onClick={() => setRazdelId(razdelId === r.razdel.id ? null : r.razdel.id)}
+                      className="grid w-full grid-cols-[minmax(0,1fr)_minmax(80px,45%)_auto] items-center gap-2 rounded px-1 py-1 text-left text-[13px] enabled:hover:bg-surface2 aria-pressed:bg-surface2" data-testid="razdel-chiziq">
+                      <span className="truncate">{r.razdel.nom || t('Razdelsiz')}</span><Chiziq qism={qoplangan} jami={jami} /><span className="text-[12px] tabular-nums text-text-mute">{qoplangan}/{jami}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : <p className="text-[13px] text-text-dim" data-testid="malumot-yoq">{t('Smeta bo‘yicha qoplanishni hisoblab bo‘lmadi: ish qamrovi yoki AOSR reestri o‘qilmadi')}</p>}
@@ -217,6 +225,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
       {oqilmadi.length > 0 && (
         <ul className="rounded border border-border px-2 py-1.5 text-[12px] text-text-dim" data-testid="oqilmadi">
           {oqilmadi.map((o) => <li key={o.manba}>{o.bolimlar.map((b) => t(BOLIMLAR.find((x) => x.kod === b)!.nom)).join(', ')}: {t('o‘qilmadi')} ({t(o.sabab)})</li>)}
+          <li className="mt-1 text-text-mute" data-testid="oqilmadi-nima-qilish">{t('Bu siz kiritgan ma’lumot xatosi emas — server so‘rovni bajarmadi. «Qayta urinish»ni bosing; takrorlansa, shu satrni administratorga yuboring.')}</li>
         </ul>
       )}
 
@@ -225,14 +234,18 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
         {BOLIMLAR.map((b) => {
           const q = suz.yozuvlar.filter((y) => y.bolim === b.kod);
           const oqilmaganBolim = oqilmadi.some((o) => o.bolimlar.includes(b.kod));
+          // Razdel tanlanganda: hech bir ishga bog'lanmagan (butun obyekt) hujjatlar yalang «0» bo'lib ko'rinmasin.
+          const obyektniki = razdelId == null ? 0 : hisob.yozuvlar.filter((y) => y.bolim === b.kod && !yozuvRazdellari(y, hisob.razdel).length).length;
           return (
             <details key={b.kod} className="rounded-md border border-border" open={q.length > 0 && q.length <= 12} data-testid={`bolim-${b.kod}`}>
               <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 text-[14px] font-semibold">
                 <span className="min-w-0">{t(b.nom)}</span>
-                <span className="shrink-0 text-[12px] font-normal text-text-mute">{oqilmaganBolim && !q.length ? t('o‘qilmadi') : q.length}</span>
+                <span className="shrink-0 text-[12px] font-normal text-text-mute">{oqilmaganBolim && !q.length ? t('o‘qilmadi') : q.length}{obyektniki > 0 && <span data-testid="obyekt-boyicha"> · {t('razdelsiz: {n}', { n: obyektniki })}</span>}</span>
               </summary>
               <div className="px-3 pb-2">
-                {bolimTarkibi(b.kod, q, oqilmaganBolim)}
+                {obyektniki > 0 && !q.length
+                  ? izoh(t('Bu hujjatlar razdelga bog‘lanmagan ({n} ta) — ko‘rish uchun «Butun obyekt»ni tanlang.', { n: obyektniki }))
+                  : bolimTarkibi(b.kod, q, oqilmaganBolim)}
               </div>
             </details>
           );
