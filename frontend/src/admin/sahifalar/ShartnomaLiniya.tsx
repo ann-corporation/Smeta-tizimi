@@ -16,10 +16,11 @@ import {
   ROL_TAKLIF, TUR_TAKLIF, liniyaDaraxt, shaklQur, shaklTekshir, shaklYuk, shartnomasizObyektlar, takliflar, tanlashMumkin, type Shakl,
 } from '../../lib/shartnoma-liniya';
 import { shartnomaSvodOl } from '../../api/t2-nakopitelniy';
-import { shartnomaSvodi, svodJami, type ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
+import { shartnomaSvodi, type ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import { PortfelSummaJuft } from '../../umumiy/ui/PortfelSummaJuft';
 import { usePortfelUstamali } from '../../umumiy/ui/usePortfelUstamali';
-import { HisobMeterIxcham, ShartnomaZanjir, ZanjirKpi } from '../../components/shartnoma-liniya/ShartnomaZanjir';
+import { HisobMeterIxcham, ShartnomaZanjir } from '../../components/shartnoma-liniya/ShartnomaZanjir';
+import { IkkiTomon, SmetaOshdi } from '../../components/shartnoma-liniya/IkkiTomon';
 import { ShartnomaHujjatlar } from '../../components/shartnoma-liniya/ShartnomaHujjatlar';
 import { ShartnomaKarta, type KartaMaydonKod } from '../../components/shartnoma-liniya/ShartnomaKarta';
 import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
@@ -89,7 +90,7 @@ export function ShartnomaLiniya() {
     catch { setSvod(null); }
   }, [kid]);
   useEffect(() => { void svodYukla(); }, [svodYukla]);
-  const svodJ = useMemo(() => (svod && svod.size ? svodJami([...svod.values()]) : null), [svod]);
+  const svodlar = useMemo(() => (svod && svod.size ? [...svod.values()] : null), [svod]);
 
   const yukla = useCallback(async () => {
     if (!kid) return;
@@ -164,9 +165,10 @@ export function ShartnomaLiniya() {
             <span className={`fz-chip ${s.asosiy ? 'fz-chip--accent' : ''}`}>{s.asosiy ? tr('asosiy') : (s.turi || tr('qo‘shimcha'))}</span>
             {s.asosiy && s.turi && <span className="shrink-0 truncate text-[11px] text-text-mute">{s.turi}</span>}
             <span className="ml-auto shrink-0 text-right text-sm tabular-nums text-text-dim">{s.jami_nds_bilan != null ? <FmtN val={s.jami_nds_bilan} /> : <span className="text-text-mute">{tr('summa kiritilmagan')}</span>}
-              {(() => { const a = smetaAloqa(s.obyektlar, smetalar); return a.smeta != null ? <span className="mt-0.5 flex items-start justify-end gap-1.5 text-xs text-text-mute">{tr('smeta:')} <PortfelSummaJuft kichik obyektlar={s.obyektlar.map((obyektId) => ({ obyektId, shartnomaId: s.id ?? null }))} ustamasiz={a.smeta} kompaniyaId={kid} /></span> : null; })()}</span>
+              {(() => { const a = smetaAloqa(s.obyektlar, smetalar); return a.smeta != null ? <span className="mt-0.5 flex items-start justify-end gap-1.5 text-xs text-text-mute">{s.asosiy ? tr('smeta:') : tr('obyekt smetasi (butun, subpudrat ulushi emas):')} <PortfelSummaJuft kichik obyektlar={s.obyektlar.map((obyektId) => ({ obyektId, shartnomaId: s.id ?? null }))} ustamasiz={a.smeta} kompaniyaId={kid} /></span> : null; })()}</span>
           </div>
           {s.nom && <div className="mt-0.5 truncate text-[12px] text-text-dim">{s.nom}</div>}
+          {s.asosiy && s.obyektlar.length > 0 && <SmetaOshdi kompaniyaId={kid} shartnomaId={s.id} obyektlar={s.obyektlar} togri={smetaAloqa(s.obyektlar, smetalar).smeta} summa={s.summa_bez_nds} />}
           {svod?.get(s.id) && <div className="mt-1.5 max-w-sm"><HisobMeterIxcham sv={svod.get(s.id)!} /></div>}
           {s.tomonlar.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{s.tomonlar.map((t, i) => <span key={i} className="fz-chip font-normal"><span className="text-text-mute">{t.rol}:</span> {t.nom}</span>)}</div>}
           {s.obyektlar.length > 0 && <ul className="mt-1.5 space-y-0.5 border-l border-border pl-2">{s.obyektlar.map((o) => <li key={o} className="flex items-center gap-1 truncate text-[12px] text-text"><Building2 size={11} className="shrink-0 text-text-mute" />{obNom.get(o) ?? `#${o}`}</li>)}</ul>}
@@ -317,7 +319,7 @@ export function ShartnomaLiniya() {
       {!kid && <section className="fz-card p-4 text-text-dim">{tr('Avval kompaniyani tanlang.')}</section>}
       {xato && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle size={16} />{xato}</section>}
       {!liniya && yuklanmoqda && <div className="skel min-h-[280px] rounded-xl" />}
-      {liniya && svodJ && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><ZanjirKpi jami={svodJ} soni={svod?.size ?? 0} /></div>}
+      {liniya && svodlar && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><IkkiTomon svodlar={svodlar} /></div>}
       {liniya && (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
           <div className="min-h-0 space-y-3 overflow-auto">

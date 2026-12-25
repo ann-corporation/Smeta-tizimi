@@ -1,7 +1,7 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { obyektHujjatManba } from '../../lib/disk-hujjat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Eye, RefreshCw, AlertTriangle, Building2, ShieldAlert, FileSignature, Inbox } from 'lucide-react';
+import { Download, Eye, RefreshCw, AlertTriangle, Building2, FileSignature } from 'lucide-react';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { m29HujjatQur, m29KirishOl, m29Oylari, pudratchiNomiOl } from '../../lib/oylik-hujjat/m29';
 import { t, tilLocale } from '../../i18n/til';
@@ -10,6 +10,7 @@ import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { EmptyState, ErrorState, LoadingState } from '../../umumiy/ui/tizim';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { davrManbasi } from '../../lib/imzo/nashr';
 import { m29Hisobla, type M29Kirish, type M29Natija } from '../../lib/m29';
@@ -124,6 +125,7 @@ function Sessiya({ companyId }: { companyId: number }) {
           <div className="flex flex-wrap items-end gap-2">
             <button type="button" className="fz-btn fz-btn--ghost" disabled={!objectId || busy} onClick={() => void yukla(oid)}><RefreshCw className={busy ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
             {natija && <AiSon kalit="m29_holat" nom="M-29 holati" className="fz-chip">{t('{n} ta material', { n: natija.guruhlar.reduce((s, g) => s + g.materiallar.length, 0) })}</AiSon>}
+            {natija && <span className="text-[11.5px] text-text-mute" data-testid="m29-asos">{t('asos: tasdiqlangan F-2, {oy}', { oy: oyNomi(davr) })}</span>}
           </div>
         </section>
 
@@ -131,15 +133,12 @@ function Sessiya({ companyId }: { companyId: number }) {
           setObjectId(String(o)); workspace.setObjectId(o); if (d) setDavr(d);
         }} />
         {!objectId && <section className="fz-note fz-note--info"><Building2 /> {t('Obyektni tanlang — M-29 norma va sklad chiqimini shu obyekt bo‘yicha taqqoslaydi.')}</section>}
-        {busy && <div className="skel min-h-[220px] rounded-xl" aria-label={t('Yuklanmoqda…')} />}
-        {xato && <section role="alert" className="fz-note fz-note--danger"><ShieldAlert /> {xato}</section>}
+        {busy && <LoadingState rows={8} columns={5} />}
+        {xato && <ErrorState reason={xato} onRetry={objectId ? () => void yukla(oid) : undefined} />}
         {ogoh && !boshObyekt && <section className="fz-note fz-note--warn"><AlertTriangle /> {ogoh}</section>}
         {boshObyekt && (
-          <section className="fz-card flex flex-col items-center gap-2 px-6 py-12 text-center" data-testid="m29-bosh">
-            <Inbox size={40} strokeWidth={1.5} className="text-text-mute" />
-            <p className="font-medium text-text">{t('M-29 uchun ma’lumot yo‘q')}</p>
-            <p className="max-w-lg text-[12.5px] text-text-dim">{t('Bu obyektda tasdiqlangan F2 ham, sklad harakati ham yo‘q. Avval F2 aktini tasdiqlang (norma shundan olinadi) va obyekt skladiga kirim/chiqim kiriting.')}</p>
-          </section>
+          <EmptyState testId="m29-bosh" title={t('M-29 uchun ma’lumot yo‘q')}
+            hint={t('Bu obyektda tasdiqlangan F2 ham, sklad harakati ham yo‘q. Avval F2 aktini tasdiqlang (norma shundan olinadi) va obyekt skladiga kirim/chiqim kiriting.')} />
         )}
         {/* Egasi 2026-10-21 (ADR-3): ombor Fakt bilan emas — shu davr uchun bajarilgan M-29 bilan kamayadi. */}
         {natija && objectId && davr && (

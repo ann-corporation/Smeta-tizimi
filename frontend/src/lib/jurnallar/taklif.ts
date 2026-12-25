@@ -16,10 +16,14 @@ export type TaklifManba = { fakt: readonly FaktYozuv[]; lab: readonly LabYozuv[]
 
 const BETON = /бетон/i;
 const YIGMA = /сборн|монтаж|установк|разборк|демонтаж|сверл|резк/i;
+/* Bo'lak so'z bilan taklif qilinmaydi: ankerlash/teshik ishlari va g'isht-blok terish betonlash emas; pardoz (plitka, gipsokarton, shift) montaj emas. */
+/* «по бетону» — beton YUZASIDAGI ish (suvoq, bo'yoq), betonlash emas; izolyatsiya va dyubel otish ham betonlash emas. */
+const BETON_EMAS = /анкер|болт|закладн|отверст|штраб|кладк|плитк|плиточ|облицов|керам|штукатур|шпатл|окраск|огрунтов|дюбел|пристрел|минеральноват|минеральной ват|woolan|изоляци[яи] (покрыт|перекрыт|кровл|стен)|по бетону/i;
+const PARDOZ = /плитк|плиточ|облицов|керам|гипсокарт|подвесн|потолк|утепл|теплоизол|анкер|болт/i;
 const QOIDA: Record<Exclude<JurnalTuri, 'beton_parvarish'>, (nom: string) => boolean> = {
-  beton: (n) => BETON.test(n) && !YIGMA.test(n),
+  beton: (n) => BETON.test(n) && !YIGMA.test(n) && !BETON_EMAS.test(n),
   payvand: (n) => /сварк|сварн|сваривани/i.test(n),
-  montaj: (n) => /монтаж|установк/i.test(n) && /конструкц|балк|балок|плит|колонн|ферм|прогон|панел|лестнич|перемыч/i.test(n),
+  montaj: (n) => !PARDOZ.test(n) && /монтаж|установк/i.test(n) && /конструкц|балк|балок|плит|колонн|ферм|прогон|панел|лестнич|перемыч/i.test(n),
   qoziq: (n) => /(^|[^а-яё])сва(я|и|й|е|ю)(ми|х|м)?([^а-яё]|$)|свайн|свае/i.test(n),
   antikor: (n) => /антикорроз|огрунтовк|окраск[а-яё]*[^.]*металл|защит[а-яё]*[^.]*от коррози/i.test(n),
 };

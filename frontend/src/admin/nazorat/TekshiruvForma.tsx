@@ -11,6 +11,7 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
+import { useSaqlanmagan } from '../../umumiy/ui/useSaqlanmagan';
 import { yangiOperationId } from '../../api/supabase';
 import { zakazchikObyektlarOl, type Muhimlik, type ZakazchikObyekt } from '../../api/t2-tomon';
 import { tekshiruvTafsilotOl, tekshiruvYoz, type BandNatija, type TekshiruvBand } from '../../api/t2-nazorat';
@@ -19,10 +20,19 @@ import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { inp } from '../zakazchik/tomon-yordam';
 import { FotoYuklash } from './FotoYuklash';
+import { murojaatOzgardi } from '../zakazchik/murojaat-signal';
+import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
 
 const NATIJA_TUGMA: Array<[BandNatija, string, string]> = [['mos', 'Mos', 'fz-btn--primary'], ['mos_emas', 'Mos emas', 'fz-btn--danger'], ['yoq', 'O‘tkazish', '']];
 const MUHIMLIK: Array<[Muhimlik, string]> = [['past', 'Past'], ['oddiy', 'Oddiy'], ['yuqori', 'Yuqori'], ['kritik', 'Kritik']];
 const bugun = () => bugunToshkent();
+/* Saqlanmagan yangi tekshiruv: brauzer «orqaga» bossa ham yozilgan matn yo'qolmasin (faqat shu brauzerda, kompaniya bo'yicha). */
+const qoralamaKaliti = (kid: number) => `fz-tekshiruv-qoralama:${kid}`;
+type Qoralama = { tanlov: string; shablon: string; joy: string; sana: string; bandlar: TekshiruvBand[]; izoh: string; muddatKun: number | '' };
+const qoralamaOl = (kid: number): Qoralama | null => {
+  try { const x = JSON.parse(localStorage.getItem(qoralamaKaliti(kid)) ?? 'null') as Qoralama | null; return x && Array.isArray(x.bandlar) ? x : null; } catch { return null; }
+};
+const qoralamaOchir = (kid: number) => { try { localStorage.removeItem(qoralamaKaliti(kid)); } catch { /* ixtiyoriy */ } };
 
 export default function TekshiruvForma() {
   const { joriy } = useKompaniya();
@@ -39,15 +49,42 @@ export default function TekshiruvForma() {
   const [id, setId] = useState<number | null>(() => { const v = Number(qs.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [qoshimcha, setQoshimcha] = useState('');
   const [band, setBand] = useState(false);
-  const [natija, setNatija] = useState<{ natija: 'mos' | 'mos_emas'; predpisaniyalar: number; yaratilmadi: boolean } | null>(null);
+  const [natija, setNatija] = useState<{ natija: 'mos' | 'mos_emas'; predpisaniyalar: number; birinchiId: number | null; yaratilmadi: boolean } | null>(null);
+  const [obyektXato, setObyektXato] = useState('');
+  const [urinish, setUrinish] = useState(0);
   const operationId = useRef(yangiOperationId());
+  const [ozgargan, setOzgargan] = useState(false);
+  const [tiklandi, setTiklandi] = useState(false);
+  const muddatXato = muddatKun !== '' && !(Number.isInteger(muddatKun) && muddatKun >= 1 && muddatKun <= 60);
+
+  /* Yangi forma (id yo'q): boshqa obyekt uchun ochilgan bo'lsa eski qoralama qo'yilmaydi. */
+  useEffect(() => {
+    if (!kompaniyaId || qs.get('id')) return;
+    const x = qoralamaOl(kompaniyaId);
+    if (!x || (tanlov && x.tanlov && x.tanlov !== tanlov)) return;
+    setTanlov(x.tanlov || tanlov); setShablon(x.shablon); setJoy(x.joy); setSana(x.sana); setBandlar(x.bandlar); setIzoh(x.izoh); setMuddatKun(x.muddatKun);
+    setOzgargan(true); setTiklandi(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kompaniyaId]);
+
+  useEffect(() => {
+    if (!kompaniyaId || !ozgargan || id != null) return;
+    try { localStorage.setItem(qoralamaKaliti(kompaniyaId), JSON.stringify({ tanlov, shablon, joy, sana, bandlar, izoh, muddatKun } satisfies Qoralama)); } catch { /* ixtiyoriy */ }
+  }, [kompaniyaId, ozgargan, id, tanlov, shablon, joy, sana, bandlar, izoh, muddatKun]);
+  useSaqlanmagan({ kalit: 'tekshiruv-forma', soni: ozgargan ? 1 : 0, saqla: () => saqla(false), qoralama: true });
+  const tozala = () => {
+    if (!kompaniyaId) return;
+    qoralamaOchir(kompaniyaId); setOzgargan(false); setTiklandi(false); setJoy(''); setIzoh(''); setMuddatKun(''); setSana(bugun());
+    setBandlar(bandlarniBoshlash(tekshiruvShabloni(shablon) ?? tekshiruvShabloni('beton')!));
+  };
 
   useEffect(() => {
     if (!kompaniyaId) return;
     let bekor = false;
-    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (!bekor && r.ok) setObyektlar(r.natija); });
+    setObyektXato('');
+    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setObyektlar(r.natija); else setObyektXato(r.error); });
     return () => { bekor = true; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, urinish]);
 
   useEffect(() => {
     if (!kompaniyaId || id == null) return;
@@ -66,27 +103,30 @@ export default function TekshiruvForma() {
   const obyekt = useMemo(() => obyektlar.find((o) => `${o.aloqa_id}:${o.obyekt_id}` === tanlov) ?? null, [obyektlar, tanlov]);
   const xulosa = useMemo(() => tekshiruvXulosa(bandlar), [bandlar]);
   const shablonNomi = tekshiruvShabloni(shablon)?.nom ?? 'Boshqa ish';
-  const ozgartir = (i: number, p: Partial<TekshiruvBand>) => { setBandlar((b) => b.map((x, k) => (k === i ? { ...x, ...p } : x))); setNatija(null); };
+  const ozgartir = (i: number, p: Partial<TekshiruvBand>) => { setBandlar((b) => b.map((x, k) => (k === i ? { ...x, ...p } : x))); setNatija(null); setOzgargan(true); };
 
   async function shablonTanla(k: string) {
     const s = tekshiruvShabloni(k); if (!s) return;
     if (bandlar.some((x) => x.natija !== 'yoq') && !(await tasdiqSora({ matn: 'Joriy belgilar o‘chadi. Davom etamizmi?', xavfli: true }))) return;
-    setShablon(k); setBandlar(bandlarniBoshlash(s)); setNatija(null);
+    setShablon(k); setBandlar(bandlarniBoshlash(s)); setNatija(null); setOzgargan(true);
   }
   function bandQosh() {
     const nom = qoshimcha.trim(); if (nom.length < 2) return;
-    setBandlar((b) => [...b, { kod: `x${b.length + 1}`, nom, natija: 'yoq', izoh: '', muhimlik: 'yuqori', document_ids: [] }]); setQoshimcha('');
+    setBandlar((b) => [...b, { kod: `x${b.length + 1}`, nom, natija: 'yoq', izoh: '', muhimlik: 'yuqori', document_ids: [] }]); setQoshimcha(''); setOzgargan(true);
   }
 
   async function saqla(yakunla: boolean) {
     if (!kompaniyaId || !obyekt) { toast(t('Avval obyektni tanlang'), 'danger'); return; }
+    if (muddatXato) { toast(t('Bartaraf etish muddati 1 dan 60 kungacha butun son bo‘lishi kerak'), 'danger'); return; }
     setBand(true);
     const r = await tekshiruvYoz(kompaniyaId, { id, aloqaId: obyekt.aloqa_id, obyektId: obyekt.obyekt_id, sana, ishTuri: shablonNomi, joy, bandlar, izoh, yakunla, muddatKun: muddatKun === '' ? null : muddatKun, operationId: operationId.current });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
     setId(r.natija.id);
+    qoralamaOchir(kompaniyaId); setOzgargan(false); setTiklandi(false);
     if (yakunla && r.natija.holat === 'yakunlandi') {
-      setNatija({ natija: r.natija.natija ?? 'mos', predpisaniyalar: r.natija.predpisaniyalar?.length ?? 0, yaratilmadi: r.natija.predpisaniya_yaratilmadi === true });
+      setNatija({ natija: r.natija.natija ?? 'mos', predpisaniyalar: r.natija.predpisaniyalar?.length ?? 0, birinchiId: r.natija.predpisaniyalar?.[0] ?? null, yaratilmadi: r.natija.predpisaniya_yaratilmadi === true });
+      murojaatOzgardi();
       toast(t('Tekshiruv yakunlandi'), 'ok');
     } else toast(t('Qoralama saqlandi'), 'ok');
   }
@@ -101,7 +141,7 @@ export default function TekshiruvForma() {
           </p>
           <div className="flex flex-wrap gap-2">
             <Link className="fz-btn fz-btn--primary" to="/admin/nazorat/tekshiruv" reloadDocument>{t('Yangi tekshiruv')}</Link>
-            {natija.predpisaniyalar > 0 && <Link className="fz-btn" to="/admin/murojaatlar">{t('Predpisaniyalarni ko‘rish')}</Link>}
+            {natija.predpisaniyalar > 0 && <Link className="fz-btn" to={`/admin/murojaatlar?yonalish=mendan${natija.birinchiId != null ? `&id=${natija.birinchiId}` : ''}`}>{t('Predpisaniyalarni ko‘rish')}</Link>}
             <Link className="fz-btn" to="/admin/nazorat">{t('Bosh sahifa')}</Link>
           </div>
         </div>
@@ -111,10 +151,15 @@ export default function TekshiruvForma() {
   return (
     <Sahifa sarlavha="Yangi tekshiruv" tavsif="Obyektni tanlang, ish turini belgilang, har bandni tekshiring">
       <div className="space-y-4">
+        {tiklandi && (
+          <p className="fz-note" data-testid="tekshiruv-tiklandi">{t('Saqlanmagan yozganingiz tiklandi.')}{' '}
+            <button type="button" className="underline" onClick={tozala}>{t('Tozalash')}</button></p>
+        )}
+        {obyektXato && <YuklashXatosi xato={obyektXato} qayta={() => setUrinish((n) => n + 1)} />}
         <Bolim sarlavha="Qayerda va nima">
           <div className="grid gap-3 md:grid-cols-4">
             <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}
-              <select className={`${inp} mt-1 block w-full`} value={tanlov} onChange={(e) => setTanlov(e.target.value)}>
+              <select className={`${inp} mt-1 block w-full`} value={tanlov} onChange={(e) => { setTanlov(e.target.value); setOzgargan(true); }}>
                 <option value="">{t('Tanlang…')}</option>
                 {obyektlar.map((o) => <option key={`${o.aloqa_id}:${o.obyekt_id}`} value={`${o.aloqa_id}:${o.obyekt_id}`}>{o.obyekt_nom} — {o.qarshi_nom}</option>)}
               </select></label>
@@ -122,8 +167,8 @@ export default function TekshiruvForma() {
               <select className={`${inp} mt-1 block w-full`} value={shablon} onChange={(e) => shablonTanla(e.target.value)}>
                 {TEKSHIRUV_SHABLONLAR.map((s) => <option key={s.kalit} value={s.kalit}>{t(s.nom)}</option>)}
               </select></label>
-            <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={sana} onChange={(e) => setSana(e.target.value)} /></label>
-            <label className="text-xs text-text-dim md:col-span-4">{t('Joy (qavat, o‘q, uchastka)')}<input className={`${inp} mt-1 block w-full`} value={joy} onChange={(e) => setJoy(e.target.value)} /></label>
+            <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={sana} onChange={(e) => { setSana(e.target.value); setOzgargan(true); }} /></label>
+            <label className="text-xs text-text-dim md:col-span-4">{t('Joy (qavat, o‘q, uchastka)')}<input className={`${inp} mt-1 block w-full`} value={joy} onChange={(e) => { setJoy(e.target.value); setOzgargan(true); }} /></label>
           </div>
         </Bolim>
 
@@ -155,9 +200,10 @@ export default function TekshiruvForma() {
 
         <Bolim sarlavha="Yakun">
           <div className="grid gap-3 md:grid-cols-3">
-            <label className="text-xs text-text-dim md:col-span-2">{t('Umumiy izoh')}<textarea className={`${inp} mt-1 block w-full`} rows={2} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>
+            <label className="text-xs text-text-dim md:col-span-2">{t('Umumiy izoh')}<textarea className={`${inp} mt-1 block w-full`} rows={2} value={izoh} onChange={(e) => { setIzoh(e.target.value); setOzgargan(true); }} /></label>
             <label className="text-xs text-text-dim">{t('Kamchilikni bartaraf etish muddati (kun)')}
-              <input type="number" min={1} max={60} className={`${inp} mt-1 block w-full`} placeholder={String(muddatKunTaklif('yuqori'))} value={muddatKun} onChange={(e) => setMuddatKun(e.target.value === '' ? '' : Number(e.target.value))} /></label>
+              <input type="number" min={1} max={60} className={`${inp} mt-1 block w-full`} placeholder={String(muddatKunTaklif('yuqori'))} value={muddatKun} aria-invalid={muddatXato} onChange={(e) => { setMuddatKun(e.target.value === '' ? '' : Number(e.target.value)); setOzgargan(true); }} />
+              {muddatXato && <span role="alert" className="block text-danger">{t('Bartaraf etish muddati 1 dan 60 kungacha butun son bo‘lishi kerak')}</span>}</label>
           </div>
           <p className="mt-2 text-xs text-text-dim" data-testid="tekshiruv-xulosa">{t('Mos')}: {xulosa.mos} · {t('Mos emas')}: {xulosa.mosEmas} · {t('Tekshirilmadi')}: {xulosa.yoq}</p>
           {xulosa.muammolar.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-warn">{xulosa.muammolar.map((m) => <li key={m}>{m}</li>)}</ul>}

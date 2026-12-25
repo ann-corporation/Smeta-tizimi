@@ -8,7 +8,10 @@ import { labStolOl, protokolQaytaYubor, type LabStol as LabStolT, type LabStolFi
 import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi } from '../zakazchik/tomon-ui';
 import { Tafsilot } from '../zakazchik/TaqdimlarInbox';
-import { sana, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
+import { tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
+import { RoyxatSkeleti, XatoQayta } from './holat';
+import { ProtokolKartaYukla } from './ProtokolKarta';
+import { sanaKun } from './protokol-tekshiruv';
 import { LabProtokolYuklash } from './LabProtokolYuklash';
 
 const FILTRLAR: Array<[LabStolFiltr, string]> = [['hammasi', 'Hammasi'], ['kutayotgan', 'Qaror kutayotgan'], ['tuzatish', 'Tuzatish kerak'], ['nomos', 'Mos emas / noma‘lum'], ['kutilmoqda', 'So‘rov (natija kutilmoqda)']];
@@ -35,14 +38,14 @@ export function LabStol({ kompaniyaId, yangilash }: { kompaniyaId: number; yangi
         {FILTRLAR.map(([k, nom]) => <button key={k} type="button" aria-pressed={filtr === k} onClick={() => { setFiltr(k); setTanlangan(null); }} className={`fz-btn fz-btn--sm ${filtr === k ? 'fz-btn--primary' : ''}`}>{t(nom)}{d ? ` (${d.jami[k]})` : ''}</button>)}
         <button type="button" className={tugmaAsosiy} onClick={() => { setYangi('yangi'); setTanlangan(null); }}>{t('Yangi protokol yuklash')}</button>
       </div>
-      {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
+      {xato && <XatoQayta matn={xato} qayta={() => { setXato(''); setTick((x) => x + 1); }} />}
       <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
         <Bolim sarlavha="Protokollarim">
-          {!d ? <div className="skel h-24 rounded-xl" aria-label={t('Yuklanmoqda…')} /> : d.qatorlar.length === 0 ? <p className="text-[13px] text-text-mute">{t('Protokol yo‘q')}</p> : (
+          {!d ? (xato ? null : <RoyxatSkeleti />) : d.qatorlar.length === 0 ? <p className="text-[13px] text-text-mute">{t('Protokol yo‘q')}</p> : (
             <ul className="fz-list max-h-[70vh] overflow-auto p-0">{d.qatorlar.map((x) => (
               <li key={x.id}><button type="button" aria-current={tanlangan === x.taqdim_id} className="fz-list__q" onClick={() => { setTanlangan(x.taqdim_id); setYangi(null); }}>
                 <span className="min-w-0"><span className="fz-list__nom block truncate">{x.sinov_nom}{x.protokol_raqam ? ` · № ${x.protokol_raqam}` : ''}</span>
-                  <span className="fz-list__sub">{x.obyekt_nom ?? '—'}{x.aosr_raqam ? ` · АОСР № ${x.aosr_raqam}` : ''}{x.protokol_sana ? ` · ${sana(x.protokol_sana)}` : ''}{x.qayta_sinov ? ` · ${t('qayta sinov')}` : ''}</span></span>
+                  <span className="fz-list__sub">{x.obyekt_nom ?? '—'}{x.aosr_raqam ? ` · АОСР № ${x.aosr_raqam}` : ''}{x.protokol_sana ? ` · ${sanaKun(x.protokol_sana)}` : ''}{x.qayta_sinov ? ` · ${t('qayta sinov')}` : ''}</span></span>
                 <span className="flex flex-col items-end gap-1">
                   <span className={`fz-chip ${x.natija === 'mos' ? '' : 'fz-chip--warn'}`} data-testid={`natija-${x.id}`}>{t(NATIJA_BELGI[x.natija] ?? x.natija)}</span>
                   {x.taqdim_holat && <HolatBelgi holat={x.taqdim_holat} turi="taqdim" />}</span></button></li>))}</ul>)}
@@ -51,6 +54,7 @@ export function LabStol({ kompaniyaId, yangilash }: { kompaniyaId: number; yangi
           {yangi ? <LabProtokolYuklash kompaniyaId={kompaniyaId} aslSorov={yangi === 'yangi' ? null : yangi} onTayyor={() => { setYangi(null); setTick((x) => x + 1); }} onYopish={() => setYangi(null)} />
             : tanlangan == null || !tanla ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan protokolni tanlang')}</p> : (
               <div className="space-y-3">
+                {tanla.natija !== 'kutilmoqda' && <ProtokolKartaYukla kompaniyaId={kompaniyaId} id={tanla.id} namuna={tanla.namuna} yangilash={tick} />}
                 <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} yangila={() => setTick((x) => x + 1)} />
                 <div className="flex flex-wrap gap-2">
                   {tanla.taqdim_holat === 'tuzatish' && <button type="button" className={tugmaAsosiy} onClick={() => void qayta(tanla.id)}>{t('Tuzatib qayta yuborish')}</button>}

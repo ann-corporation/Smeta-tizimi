@@ -9,7 +9,7 @@ import { useSessiya } from '../api/hooks';
 import { KompaniyaProvider, useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { CommandPalette } from '../umumiy/ui/CommandPalette';
 import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
-import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
+import { QobiqSkelet, SekinTasma } from './QobiqKutish';
 import { AlertTriangle } from 'lucide-react';
 import { menyuQur } from '../lib/nav/navFiltr';
 import { useNavKontekst } from './useNavKontekst';
@@ -87,9 +87,11 @@ function QobiqIchki() {
   /* Sozlama bo'limlari qidiruvda: faqat ko'rishga haqi borlari (Sozlama menyusi bilan bir xil qoida). */
   const sozlamalar = useMemo(() => sozlamaBandlari(sozlamaK, t), [sozlamaK]);
 
-  if (sess.isLoading) return <SahifaYuklanmoqda />;
-  if (sess.isError) {
-    if ((sess.error as Error)?.message === "Sessiya yo'q") return <Navigate to="/" replace />;
+  if (sess.isLoading) return <QobiqSkelet />;
+  const sessiyaYoq = sess.isError && (sess.error as Error)?.message === "Sessiya yo'q";
+  if (sessiyaYoq) return <Navigate to="/" replace />;
+  /* Saqlangan sessiya bilan chizilgan qobiq vaqtinchalik xatoda yopilmaydi — tepada tasma chiqadi. */
+  if (sess.isError && !sess.data) {
     return (
       <div className="flex h-dvh items-center justify-center bg-bg">
         <div className="max-w-sm px-6 text-center">
@@ -117,6 +119,13 @@ function QobiqIchki() {
         <QoshTugma bandlar={qoshish} />
         <ProfilTugma />
       </header>
+      <SekinTasma />
+      {sess.isError && !sess.isFetching && (
+        <div role="alert" data-testid="qobiq-aloqa-yoq" className="flex flex-shrink-0 items-center justify-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-[13px]">
+          {t('Server bilan aloqa yo‘q')}
+          <button type="button" className="font-semibold text-accent-text underline" onClick={() => { void sess.refetch(); k.qayta(); }}>{t('Qayta urinish')}</button>
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         <nav aria-label={t('Asosiy bo‘limlar')} data-testid="qobiq-rels" className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-surface py-2 md:flex">
           {bolimlar.map((b) => {

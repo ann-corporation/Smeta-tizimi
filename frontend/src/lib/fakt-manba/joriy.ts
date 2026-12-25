@@ -10,7 +10,10 @@ export type ManbaTanlov = { manba: Exclude<FaktManba, 'nomalum'>; kim: string | 
 export type ManbaYozuv = ManbaTanlov & { kompaniyaId: number };
 export type JoriyHolat = { holat: 'yoq' } | { holat: 'kerak' } | { holat: 'bor'; tanlov: ManbaYozuv };
 
-let faol: { obyektId: number; kompaniyaId: number; tanlov: ManbaTanlov | null } | null = null;
+/** Tanlangan, lekin hali to'liq bo'lmagan tanlov (masalan «Kelishilgan» bor, «Kim bilan» bo'sh): xabar aynan yetishmaydigan maydonni aytadi. */
+export type ChalaTanlov = { manba: ManbaTanlov['manba'] | null; kim: string };
+
+let faol: { obyektId: number; kompaniyaId: number; tanlov: ManbaTanlov | null; chala?: ChalaTanlov | null } | null = null;
 const tinglovchilar = new Set<() => void>();
 const bildir = () => tinglovchilar.forEach((f) => f());
 
@@ -18,7 +21,8 @@ const bildir = () => tinglovchilar.forEach((f) => f());
 export function panelFaolQil(obyektId: number, kompaniyaId: number): void { if (faol?.obyektId !== obyektId || faol.kompaniyaId !== kompaniyaId) { faol = { obyektId, kompaniyaId, tanlov: null }; bildir(); } }
 /** Panel yopildi yoki server funksiyasi yo'q. */
 export function panelFaolsizQil(obyektId: number): void { if (faol?.obyektId === obyektId) { faol = null; bildir(); } }
-export function tanlovOrnat(obyektId: number, tanlov: ManbaTanlov | null): void { if (faol?.obyektId === obyektId) { faol = { ...faol, tanlov }; bildir(); } }
+export function tanlovOrnat(obyektId: number, tanlov: ManbaTanlov | null, chala: ChalaTanlov | null = null): void { if (faol?.obyektId === obyektId) { faol = { ...faol, tanlov, chala: tanlov ? null : chala }; bildir(); } }
+export function chalaTanlov(obyektId: number): ChalaTanlov | null { return faol?.obyektId === obyektId && !faol.tanlov ? faol.chala ?? null : null; }
 export function joriyHolat(obyektId: number): JoriyHolat {
   if (!faol || faol.obyektId !== obyektId) return { holat: 'yoq' };
   return faol.tanlov ? { holat: 'bor', tanlov: { ...faol.tanlov, kompaniyaId: faol.kompaniyaId } } : { holat: 'kerak' };

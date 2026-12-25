@@ -79,6 +79,9 @@ function KutilmoqdaKarta({ c, onOchish }: { c: Karta; onOchish: () => void }) {
   );
 }
 
+/** «Ochish» aynan o'sha yozuvni ochadi: topshiriq o'z oynasida (umumiy ro'yxat emas), qolganlari mavjud havola bilan. */
+const ochishYoli = (c: Karta) => (c.manba_jadval === 't2_topshiriq' ? `/q/bosh?k=1&topshiriq=${c.manba_id}` : qobiqYoliga(kartaHavolasi(c)));
+
 /** «Kutilmoqda» (native, A): tur chiplari + kartalar. Eski /admin/kutilmoqda sahifasi o'z joyida (to'liq ko'rinish havolasi). */
 export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
   const k = useKompaniya();
@@ -105,14 +108,18 @@ export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
         )}
         {kid != null && kut.isPending && <div className="h-16 animate-pulse rounded-xl bg-surface-2" />}
         {kid != null && kut.data && hammasi.length === 0 && <BoshHolat ikon={CheckCircle2} sarlavha={t('Hammasi tayyor')} matn={t('Hozircha sizdan hech narsa kutilmayapti')} testid="kutilmoqda-bosh" />}
-        <ul className="flex flex-col gap-2">{royxat.map((c) => <KutilmoqdaKarta key={`${c.manba_jadval}:${c.manba_id}`} c={c} onOchish={() => navigate(qobiqYoliga(kartaHavolasi(c)))} />)}</ul>
+        <ul className="flex flex-col gap-2">{royxat.map((c) => <KutilmoqdaKarta key={`${c.manba_jadval}:${c.manba_id}`} c={c} onOchish={() => navigate(ochishYoli(c))} />)}</ul>
       </div>
     </div>
   );
 }
 
 /** «Bugun» (Bosh o'ng paneli): 3 Holat kartasi + Sizdan kutilmoqda + Oxirgi ochilganlar + Tez amallar. Hech qaysi blok «Hozircha hech narsa» matni emas — bo'sh holat dizayni. */
-export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }: { oxirgi: Oxirgi[]; qosh: ReactNode; obyektSoni: number; oqilmagan: number; onKutilmoqda: () => void }) {
+export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, tezTomon, birinchi }: { oxirgi: Oxirgi[]; qosh: ReactNode; obyektSoni: number | string; oqilmagan: number; onKutilmoqda: () => void;
+  /** Tomon turiga mos tez amallar (berilsa rol tugmalari o'rniga). */
+  tezTomon?: readonly { kalit: string; nom: string; qobiqYol: string }[];
+  /** Tomon ish joyining asosiy bloki (subpudratchi: «Mening ishlarim») — sahifa tepasida. */
+  birinchi?: ReactNode }) {
   const navigate = useNavigate();
   const k = useKompaniya();
   const nk = useNavKontekst();
@@ -121,13 +128,14 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }:
   const kartalar = (kut.data?.qatorlar ?? []).slice(0, 4);
   const kechikkan = (kut.data?.qatorlar ?? []).filter((c) => c.kechikkan).length;
   /* Har rolning o'z tugmalari (tomonProfil): buxgalterga «Moliya», kadrga «Kadrlar» — hammaga bir xil «Fakt» emas. */
-  const tez = (nk.superadmin ? ['fakt', 'f2-tayyorlash'] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
+  const tez = tezTomon ?? (nk.superadmin ? ['fakt', 'f2-tayyorlash'] : rolTugmalari(nk.rol)).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
   const h2 = 'mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim';
   const oxirgilar = oxirgi.slice(0, 5);
   return (
     <div className="h-full overflow-y-auto" data-testid="bugun-oyna">
       <div className="mx-auto max-w-[760px] p-4 md:p-6">
         <h2 className="mb-4 text-[24px] font-bold leading-tight">{t('Bugun')}</h2>
+        {birinchi && <div className="mb-6">{birinchi}</div>}
         <section className="mb-6" data-testid="bugun-holat">
           <h3 className={h2}>{t('Holat')}</h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -146,7 +154,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda }:
           <h3 className={h2}>{t('Sizdan kutilmoqda')}{kut.data ? ` · ${kut.data.jami}` : ''}</h3>
           {kut.isPending && kid != null && <div className="h-16 animate-pulse rounded-xl bg-surface-2" />}
           {kut.data && kartalar.length === 0 && <BoshHolat ikon={CheckCircle2} sarlavha={t('Hammasi tayyor')} matn={t('Hozircha sizdan hech narsa kutilmayapti')} testid="bugun-kutilmoqda-bosh" />}
-          <ul className="flex flex-col gap-2">{kartalar.map((c) => <KutilmoqdaKarta key={`${c.manba_jadval}:${c.manba_id}`} c={c} onOchish={() => navigate(qobiqYoliga(kartaHavolasi(c)))} />)}</ul>
+          <ul className="flex flex-col gap-2">{kartalar.map((c) => <KutilmoqdaKarta key={`${c.manba_jadval}:${c.manba_id}`} c={c} onOchish={() => navigate(ochishYoli(c))} />)}</ul>
         </section>
         <section className="mb-6" data-testid="bugun-oxirgi">
           <h3 className={h2}>{t('Oxirgi ochilganlar')}</h3>

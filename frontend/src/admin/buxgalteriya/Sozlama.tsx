@@ -6,6 +6,7 @@ import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { yangiOperationId } from '../../api/supabase';
 import { buxDavr, buxDavrBlok, buxHisobSaqla, buxHisobTasdiq, buxMoslikSaqla, buxShablonTanla, buxSozlamaOl, buxXato, type BuxHolat, type BuxHisob, type BuxSozlama } from '../../api/t2-bux-hisob';
 import { Izoh, XatoQator } from './umumiy';
+import { Tasdiqlanmagan } from './TekshirHolat';
 import { DavrTekshir } from './DavrTekshir';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
@@ -21,10 +22,14 @@ const QOIDA_NOM: Record<string, () => string> = {
   'tolov.kirim': () => t('Buyurtmachidan kelgan to‘lov'), 'tolov.chiqim': () => t('Kontragentga to‘langan to‘lov'),
   'boshlangich.kreditor': () => t('Kreditor boshlang‘ich qoldig‘i'), 'ish_haqi.hisoblash': () => t('Ish haqi hisoblandi (Kadrlar — keyin)'),
   'ish_haqi.tolash': () => t('Ish haqi to‘landi (Kadrlar — keyin)'), 'param.nds_foiz': () => t('QQS stavkasi, %'),
+  'ish_haqi.avans': () => t('Xodimga avans berildi'), 'ish_haqi.zachet': () => t('Xodim avansi ish haqidan ushlandi'), 'ish_haqi.ushlanma': () => t('Ish haqidan ushlab qolindi'),
+  'ish_haqi.ndfl': () => t('Ish haqidan daromad solig‘i (НДФЛ)'), 'ish_haqi.inps': () => t('Ish haqidan ИНПС'), 'ish_haqi.ish_beruvchi': () => t('Ish beruvchi badallari'),
   'taqdim.f2': () => t('Qabul qilingan Forma-2: kapital qo‘yilma (QQS siz)'), 'taqdim.nds': () => t('Qabul qilingan Forma-2: kiruvchi QQS'),
   'xarajat.chel': () => t('Xarajat: mehnat (ЧЕЛ)'), 'xarajat.mash': () => t('Xarajat: mexanizm (МАШ)'), 'xarajat.ob': () => t('Xarajat: uskuna (ОБ)'),
   'xarajat.mat': () => t('Xarajat: material (МАТ) — o‘chirilgan'), 'xarajat.sub': () => t('Xarajat: subpudrat (SUB) — o‘chirilgan'), 'xarajat.otk': () => t('Xarajat: boshqa (OTK) — o‘chirilgan'),
 };
+
+const TEKSHIRILSIN = /(?:Hisob\s+)?T\s*[—-]\s*tekshirilsin[.;]?/i;
 
 function oylar(n = 6, d = new Date()): string[] {
   return Array.from({ length: n }, (_, i) => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-01`; });
@@ -156,10 +161,12 @@ function Qoidalar({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: n
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute"><th className={th}>{t('Hujjat')}</th><th className={th}>{t('Debet')}</th><th className={th}>{t('Kredit')}</th><th className={th} /></tr></thead>
           <tbody>{holat.moslik.map((m) => {
             const par = m.kalit.startsWith('param.'); const x = tahrir[m.kalit];
-            const nom = QOIDA_NOM[m.kalit]?.() ?? m.izoh ?? m.kalit;
+            /* Serverdagi «T - tekshirilsin» ichki belgisi matndan olinadi va «tasdiqlanmagan» yorlig'i bo'lib chiqadi. */
+            const tasdiqsiz = TEKSHIRILSIN.test(m.izoh ?? '');
+            const nom = QOIDA_NOM[m.kalit]?.() ?? (m.izoh?.replace(TEKSHIRILSIN, ' ').trim() || m.kalit);
             return (
               <tr key={m.kalit} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), nom), nusxaBandi(t('Raqamni nusxalash'), m.kalit)], { nom })} className="border-t border-border/50">
-                <td className={td}>{nom}<span className="block text-[10.5px] text-text-mute">{m.kalit}</span></td>
+                <td className={td} title={m.kalit}>{nom}{tasdiqsiz && <Tasdiqlanmagan />}</td>
                 {par ? (
                   <td className={td} colSpan={2}>{tasdiqlaydi ? <input aria-label={nom} className={`${kirit} w-24`} inputMode="decimal" value={x?.q ?? String(m.qiymat ?? '')} onChange={(e) => setTahrir((a) => ({ ...a, [m.kalit]: { dt: '', kt: '', q: e.target.value } }))} /> : (m.qiymat ?? '—')}</td>
                 ) : (<>
@@ -208,7 +215,7 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
       <h3 className="text-[13px] font-semibold">{t('Hisoblar rejasi (план счетов)')}<Izoh matn={t('O‘zbekiston NSBU № 21 asosidagi namuna reja. Kodlarni rasmiy reja bilan solishtiring; nomini o‘zgartirish, yangi hisob qo‘shish va keraksizini o‘chirish (faolsizlantirish) mumkin.')} /></h3>
       {tekshirilmagan.length > 0 && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-warn">
-          <AlertTriangle size={13} /> {t('T — tekshirilsin: {n} ta hisob kodi buxgalter tomonidan rasmiy reja bilan hali tasdiqlanmagan.', { n: tekshirilmagan.length })}
+          <AlertTriangle size={13} /> {t('{n} ta hisob kodini buxgalter rasmiy reja bilan hali tasdiqlamagan.', { n: tekshirilmagan.length })}
           {tasdiqlaydi && <button type="button" className="fz-btn" onClick={() => void tasdiq(tekshirilmagan)}>{t('Hammasini tasdiqlash')}</button>}
         </p>
       )}
@@ -222,7 +229,7 @@ function Reja({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, setXato }: { kid: nu
               nusxaBandi(t('Nomni nusxalash'), h.nom_uz),
               ...(yozadi ? [{ nom: h.faol ? t('Hisobni faolsizlantirish') : t('Hisobni faollashtirish'), xavfli: h.faol, tasdiq: h.faol ? t('{kod} hisobi faolsizlantirilsinmi?', { kod: h.kod }) : t('{kod} hisobi faollashtirilsinmi?', { kod: h.kod }), bos: () => void yoz({ kod: h.kod, nom_uz: h.nom_uz, nom_ru: h.nom_ru, tur: h.tur, ka: h.kontragent_analitika, faol: !h.faol }) }] : []),
             ], { nom: `${h.kod} · ${h.nom_uz}` })} className={`border-t border-border/50 ${h.faol ? '' : 'text-text-mute'}`}>
-                <td className={`${td} font-medium`}>{h.kod}{h.tekshirilsin && <span className="ml-1 rounded border border-warn/60 px-1 text-[10px] text-warn" title={t('T — tekshirilsin (buxgalter tasdiqlamagan)')}>T</span>}</td><td className={td}>{h.nom_uz}<span className="block text-[10.5px] text-text-mute">{h.nom_ru}</span></td>
+                <td className={`${td} font-medium`}>{h.kod}{h.tekshirilsin && <Tasdiqlanmagan />}</td><td className={td}>{h.nom_uz}<span className="block text-[10.5px] text-text-mute">{h.nom_ru}</span></td>
                 <td className={td}>{TURLAR.find(([k]) => k === h.tur)?.[1]() ?? h.tur}</td>
                 <td className={td}>{h.kontragent_analitika ? t('Ha') : '—'}</td>
                 <td className={td}>{yozadi

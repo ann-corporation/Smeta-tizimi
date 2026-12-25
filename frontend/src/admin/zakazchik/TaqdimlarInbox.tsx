@@ -29,10 +29,11 @@ import { AosrLabPaneli, LabProtokolKorinish } from './AosrLabPaneli';
 import { useQatorIzohlari } from './qator-izohlari-hook';
 import { HODISA_NOMI, inp, oyMatn, pul, sana, TAQDIM_HOLAT_NOMI, tugma, tugmaAsosiy } from './tomon-yordam';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
+import { YuklashXatosi } from './YuklashXatosi';
 
 const OCHIQ = ['yuborilgan', 'ko_rilmoqda'];
 const KORINADIGAN_QATOR = 200;
-const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol'], ['chizma', 'Chizmalar']] as const;
+const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol'], ['chizma', 'Chizmalar'], ['hujjat', 'Ф-3 va boshqa hujjat']] as const;
 
 export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
   const [d, setD] = useState<TaqdimTafsilot | null>(null);
@@ -41,7 +42,8 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
   const [izoh, setIzoh] = useState('');
   const [hammasi, setHammasi] = useState(false);
   const [band, setBand] = useState(false);
-  const ol = useCallback(async () => { const r = await taqdimTafsilotOl(kompaniyaId, id); if (r.ok) setD(r.natija); else toast(r.error, 'danger'); setYol(await hujjatYoliOl(kompaniyaId, id)); }, [kompaniyaId, id]);
+  const [yukXato, setYukXato] = useState('');
+  const ol = useCallback(async () => { setYukXato(''); const r = await taqdimTafsilotOl(kompaniyaId, id); if (r.ok) setD(r.natija); else setYukXato(r.error); setYol(await hujjatYoliOl(kompaniyaId, id)); }, [kompaniyaId, id]);
   useEffect(() => { setD(null); setYol(null); setIzoh(''); void ol(); }, [ol]);
   // Texnik nazorat sababi buyurtmachidan qayta so'ralmaydi: tuzatishga qaytarish izohiga tayyor qo'yiladi (o'zgartirish mumkin).
   const tayyorIzoh = yol?.navbat.amal === 'yakuniy' && yol.navbat.texnik_qaror !== 'qabul' ? yol.navbat.texnik_izoh ?? '' : '';
@@ -49,6 +51,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
   const aktId = d && d.taqdim.resurs === 'f2' && d.taqdim.manba_jadval === 't2_akt' ? d.taqdim.manba_id : null;
   const qIzoh = useQatorIzohlari(kompaniyaId, aktId, d?.taqdim.aloqa_id);
   const [ochiqQator, setOchiqQator] = useState<number | null>(null);
+  if (yukXato && !d) return <YuklashXatosi xato={yukXato} qayta={() => void ol()} />;
   if (!d) return <div className="skel h-40 rounded-xl" aria-label={t('Yuklanmoqda…')} />;
   const q = d.taqdim;
   const ochiq = OCHIQ.includes(q.holat);
@@ -95,7 +98,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
               {q.resurs === 'f2' && <span>{t('{n} qator', { n: d.qator_jami })}</span>}
             </div>
           </div>
-          {q.summa != null && <div className="fz-doc__total"><small>{t('Summa')}</small><b className="text-[20px] tabular-nums">{pul(q.summa)}</b></div>}
+          {q.summa != null && <div className="fz-doc__total"><small>{q.resurs === 'f2' ? t('Summa (ustamasiz, QQSsiz)') : t('Summa')}</small><b className="text-[20px] tabular-nums">{pul(q.summa)}</b></div>}
         </div>
         <div className="fz-check">
           {d.butunlik_ok === false && <p role="alert" className="fz-check__q fz-check__q--bad">{t('DIQQAT: yuborilgandan keyin hujjat qatorlari o‘zgargan (butunlik xeshi mos kelmaydi). Qaror chiqarishdan oldin yuboruvchidan aniqlang.')}</p>}
@@ -163,13 +166,15 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
 export default function TaqdimlarInbox() {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
-  const [qidirParam] = useSearchParams();
+  const [qidirParam, setQidirParam] = useSearchParams();
   const [yonalish, setYonalish] = useState<'kelgan' | 'yuborilgan'>(() => (qidirParam.get('yonalish') === 'yuborilgan' ? 'yuborilgan' : 'kelgan'));
   const [holat, setHolat] = useState('');
-  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' || x === 'chizma' ? x : ''; });
+  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' || x === 'chizma' || x === 'hujjat' ? x : ''; });
   const [royxat, setRoyxat] = useState<TaqdimQisqa[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(qidirParam.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
+  const [yuklandi, setYuklandi] = useState(false);
+  const [qidiruv, setQidiruv] = useState('');
   const [reestr, setReestr] = useState(() => qidirParam.get('korinish') === 'reestr');
   // Kabinetdagi «Qaror chiqarish» havolasi sahifa ichida ham hujjatni ochsin (?id= o'zgarsa).
   const idParam = Number(qidirParam.get('id'));
@@ -178,13 +183,23 @@ export default function TaqdimlarInbox() {
   const yukla = useCallback(async () => {
     if (!kompaniyaId) return;
     const r = await taqdimlarOl(kompaniyaId, { yonalish, holat: holat || undefined });
+    setYuklandi(true);
     if (!r.ok) { setXato(r.error); return; }
     setXato(''); setRoyxat(r.natija);
   }, [kompaniyaId, yonalish, holat]);
   useEffect(() => { void yukla(); }, [yukla]);
-  const korinadi = useMemo(() => (tur ? royxat.filter((x) => x.resurs === tur) : royxat), [royxat, tur]);
+  // Obyektdan ochilgan navbat (`?taqdim_obyekt=`; `?obyekt=`/`?obyekt_id=` ni PTO ish maydoni o'z obyekti deb oladi va begonasini manzildan o'chiradi) faqat shu obyekt hujjatlarini ko'rsatadi.
+  const obyektParam = Number(qidirParam.get('taqdim_obyekt'));
+  const obyektNomi = qidirParam.get('obyekt_nom') ?? '';
+  const obyektBor = Number.isSafeInteger(obyektParam) && obyektParam > 0;
+  const obyektniki = useMemo(() => (obyektBor ? royxat.filter((x) => (x.obyekt_id != null ? x.obyekt_id === obyektParam : !!obyektNomi && x.obyekt_nom === obyektNomi)) : royxat), [royxat, obyektBor, obyektParam, obyektNomi]);
+  const korinadi = useMemo(() => {
+    const q = qidiruv.trim().toLowerCase();
+    return obyektniki.filter((x) => (!tur || x.resurs === tur) && (!q || `${x.nom} ${x.obyekt_nom ?? ''} ${x.qarshi_nom ?? ''}`.toLowerCase().includes(q)));
+  }, [obyektniki, tur, qidiruv]);
+  const obyektOchir = () => { const p = new URLSearchParams(qidirParam); p.delete('taqdim_obyekt'); p.delete('obyekt_nom'); setQidirParam(p, { replace: true }); };
   const ochiqSoni = useMemo(() => korinadi.filter((x) => OCHIQ.includes(x.holat)).length, [korinadi]);
-  const turOchiq = (k: string) => royxat.filter((x) => OCHIQ.includes(x.holat) && (!k || x.resurs === k)).length;
+  const turOchiq = (k: string) => obyektniki.filter((x) => OCHIQ.includes(x.holat) && (!k || x.resurs === k)).length;
 
   if (!kompaniyaId) return <KompaniyaKerak nima="Hujjatlar almashinuvi" />;
   return (
@@ -198,7 +213,7 @@ export default function TaqdimlarInbox() {
           </div>
           <div className="inline-flex gap-1" role="group" aria-label={t('Hujjat turi')}>
             {TUR_FILTR.map(([k, nom]) => (
-              <button key={k || 'hammasi'} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn fz-btn--sm ${tur === k ? 'fz-btn--primary' : ''}`}>{k && k !== 'chizma' ? nom : t(nom)}{turOchiq(k) > 0 ? `  · ${turOchiq(k)}` : ''}</button>))}
+              <button key={k || 'hammasi'} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn fz-btn--sm ${tur === k ? 'fz-btn--primary' : ''}`}>{k && k !== 'chizma' && k !== 'hujjat' ? nom : t(nom)}{turOchiq(k) > 0 ? `  · ${turOchiq(k)}` : ''}</button>))}
           </div>
           <select aria-label={t('Holat')} className={inp} value={holat} onChange={(e) => setHolat(e.target.value)}>
             <option value="">{t('Barcha holatlar')}</option>
@@ -207,16 +222,21 @@ export default function TaqdimlarInbox() {
           <span className={`fz-chip ${ochiqSoni ? 'fz-chip--warn' : ''}`}>{t('Ochiq')}: {ochiqSoni}</span>
           {yonalish === 'kelgan' && <button type="button" aria-pressed={reestr} onClick={() => setReestr(!reestr)} className={`fz-btn fz-btn--sm ${reestr ? 'fz-btn--primary' : ''}`}>{t('Obyekt bo‘yicha reestr')}</button>}
         </div>
-        {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
-        {reestr && yonalish === 'kelgan' ? <TaqdimReestri royxat={royxat} /> : <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
+        <div className="flex flex-wrap items-center gap-2">
+          {obyektBor && <button type="button" className="fz-btn fz-btn--sm" data-testid="obyekt-filtr" onClick={obyektOchir}>{t('Obyekt')}: {obyektNomi || obyektParam} ×</button>}
+          <input type="search" aria-label={t('Hujjat nomi yoki raqami bo‘yicha qidirish')} placeholder={t('Hujjat nomi yoki raqami bo‘yicha qidirish')} className={`${inp} w-full max-w-xs`} value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} />
+        </div>
+        {xato && <YuklashXatosi xato={xato} qayta={() => void yukla()} />}
+        {reestr && yonalish === 'kelgan' ? <TaqdimReestri royxat={obyektniki} /> : <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           <Bolim sarlavha="Ro‘yxat">
-            {korinadi.length === 0 ? <p className="text-[13px] text-text-mute">{t('Hujjat yo‘q')}</p> : (
+            {korinadi.length === 0 ? (xato ? null : <><p className="text-[13px] text-text-mute">{!yuklandi ? t('Yuklanmoqda…') : qidiruv.trim() ? t('«{q}» bo‘yicha topilmadi', { q: qidiruv.trim() }) : t('Hujjat yo‘q')}</p>
+              {yuklandi && yonalish === 'kelgan' && royxat.length === 0 && !holat && <p className="mt-1 text-[13px] text-text-mute" data-testid="navbat-bosh">{t('Ro‘yxatga hujjatni pudratchi yuboradi (F2, АОСР). Yuborilgach, shu yerda qaroringizni kutadi.')}</p>}</>) : (
               <ul className="fz-list max-h-[70vh] overflow-auto p-0">{korinadi.map((x) => (
                 <li key={x.id}><button type="button" onClick={() => setTanlangan(x.id)} aria-current={tanlangan === x.id} className="fz-list__q">
                   <span className="min-w-0"><span className="fz-list__nom block truncate">{x.nom}</span>
                     <span className="fz-list__sub">{x.qarshi_nom} · {x.obyekt_nom ?? '—'} · {oyMatn(x.oy)}</span>
                     <span className="fz-list__sub">{sana(x.taqdim_vaqti)}</span></span>
-                  <span className="flex flex-col items-end gap-1"><HolatBelgi holat={x.holat} turi="taqdim" /><span className="fz-list__sum text-[12.5px]">{pul(x.summa)}</span></span></button></li>))}</ul>)}
+                  <span className="flex flex-col items-end gap-1"><HolatBelgi holat={x.holat} turi="taqdim" /><span className="fz-list__sum text-[12.5px]">{pul(x.summa)}</span>{x.resurs === 'f2' && x.summa != null && <span className="text-[10px] text-text-mute">{t('ustamasiz, QQSsiz')}</span>}</span></button></li>))}</ul>)}
           </Bolim>
           <Bolim sarlavha="Hujjat">
             {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan hujjatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} yangila={() => void yukla()} />}

@@ -10,6 +10,7 @@ import { usePushYangila } from '../push/usePush';
 import { Building2, Coins, Globe, Plus, Search } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { sinovNomiMi } from '../umumiy/kontekst/sinovFiltr';
+import { useKorinadiganJoylar } from '../umumiy/kontekst/useSinovKorinish';
 import type { NavKontekst } from '../lib/nav/navFiltr';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { turiPrefiksi } from '../umumiy/kontekst/IshJoyiAmallari';
@@ -22,7 +23,12 @@ import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
 import { bolimIkoni } from './ikonlar';
 import { LimitHalqa } from './LimitHalqa';
 import { sahifaQidiruv, type SahifaQidiruv } from './sahifaJoyi';
-import { QOBIQ_REESTR, asboblarPanjarasi, korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
+import { noaniqSarala } from './noaniqQidiruv';
+import { asbobKatalogi } from './asbobKatalog';
+import { useTezYaratish } from './tezYaratish';
+import { useNavKontekst } from './useNavKontekst';
+import { qidiruvdaBor } from '../i18n/lotin-kirill';
+import { QOBIQ_REESTR, asboblarPanjarasi, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
 import { qatlamKorinadi } from './sozlama/ruxsat';
 import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 
@@ -95,27 +101,50 @@ export function Balanslar() {
     </div>
   );
 }
+/** Tanlagich guruhlari: Mening (o'z shaxsiy joyi) / Tashkilotlar / Sinov / boshqalarning shaxsiy joylari (faqat superadmin tugmasi bilan). Bo'sh guruh tushib qoladi. */
+export function ishJoyiGuruhlari<T extends { id: number; nom: string; turi?: string; azo?: boolean }>(royxat: readonly T[]): { nom: string; joylar: T[] }[] {
+  const tur = (c: T) => sinovNomiMi(c.nom) ? 'Sinov' : c.turi !== 'shaxsiy' ? 'Tashkilotlar' : c.azo === false ? 'Boshqa shaxsiy' : 'Mening';
+  /* Mening/Tashkilotlar — ro'yxatdagi birinchi uchrash tartibida (ro'yxat allaqachon shaxsiy birinchi saralangan); Sinov va boshqalarniki oxirida. */
+  const asosiy = [...new Set(royxat.map(tur).filter((x) => x === 'Mening' || x === 'Tashkilotlar'))];
+  return [...asosiy, 'Sinov', 'Boshqa shaxsiy'].map((nom) => ({ nom, joylar: royxat.filter((c) => tur(c) === nom) })).filter((g) => g.joylar.length > 0);
+}
+
 export function IshJoyiTanlagich() {
   const k = useKompaniya();
+  /* Eski qobiq bilan bir xil filtr (sinovFiltr) va bir xil superadmin tugmasi. */
+  const { joylar, yashirin, superadmin, hammasi, qoy } = useKorinadiganJoylar();
   if (k.yuklanmoqda) return <span aria-busy="true" data-testid="ish-joyi-skelet" className="inline-block h-10 w-40 animate-pulse rounded-[10px] bg-surface-2" />;
-  const royxat = korinadiganIshJoylari(k.kompaniyalar, k.joriyId);
+  const guruhlar = ishJoyiGuruhlari(joylar);
   const qiymat = k.globalRejim ? 'global' : (k.joriyId != null ? String(k.joriyId) : '');
-  if (!royxat.length && !k.superadmin) return <span className="text-[14px] text-warn">{t('Hali ish joyingiz yo‘q')}</span>;
+  if (!joylar.length && !k.superadmin) return <span className="text-[14px] text-warn">{t('Hali ish joyingiz yo‘q')}</span>;
   return (
-    <label className="inline-flex items-center gap-1.5">
-      {k.globalRejim ? <Globe size={14} className="text-accent" aria-hidden="true" /> : null}
-      <select
-        aria-label={t('Ish joyi')}
-        data-testid="qobiq-ish-joyi"
-        value={qiymat}
-        onChange={(e) => { const v = e.target.value; if (v === 'global') k.globalGa(); else if (v) k.tanla(Number(v)); }}
-        className="h-10 min-w-0 max-w-[120px] cursor-pointer truncate sm:max-w-[170px] rounded-[10px] border border-transparent bg-transparent px-2 text-[13px] font-semibold text-text outline-none hover:bg-surface-3 focus:border-accent md:max-w-[240px]"
-      >
-        {qiymat === '' && <option value="" disabled>{t('— kompaniyani tanlang —')}</option>}
-        {k.superadmin && <option value="global">{`🌐 ${t('Global rejim')}`}</option>}
-        {royxat.map((c) => <option key={c.id} value={String(c.id)}>{turiPrefiksi(c.turi) + c.nom}</option>)}
-      </select>
-    </label>
+    <span className="inline-flex min-w-0 items-center gap-1">
+      <label className="inline-flex items-center gap-1.5">
+        {k.globalRejim ? <Globe size={14} className="text-accent" aria-hidden="true" /> : null}
+        <select
+          aria-label={t('Ish joyi')}
+          data-testid="qobiq-ish-joyi"
+          value={qiymat}
+          onChange={(e) => { const v = e.target.value; if (v === 'global') k.globalGa(); else if (v) k.tanla(Number(v)); }}
+          className="h-10 min-w-0 max-w-[120px] cursor-pointer truncate sm:max-w-[170px] rounded-[10px] border border-transparent bg-transparent px-2 text-[13px] font-semibold text-text outline-none hover:bg-surface-3 focus:border-accent md:max-w-[240px]"
+        >
+          {qiymat === '' && <option value="" disabled>{t('— kompaniyani tanlang —')}</option>}
+          {k.superadmin && <option value="global">{`🌐 ${t('Global rejim')}`}</option>}
+          {guruhlar.map((g) => (
+            <optgroup key={g.nom} label={t(g.nom)}>
+              {g.joylar.map((c) => <option key={c.id} value={String(c.id)}>{turiPrefiksi(c.turi) + c.nom}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {superadmin && (yashirin > 0 || hammasi) && (
+        <button type="button" data-testid="qobiq-sinov" aria-pressed={hammasi} onClick={() => qoy(!hammasi)}
+          title={t('Sinov va takroriy shaxsiy ish joylarini ko‘rsatish/yashirish')}
+          className="h-8 flex-none whitespace-nowrap rounded-[8px] border border-border px-2 text-[12px] font-medium text-text-dim hover:bg-surface-3">
+          {hammasi ? t('Sinovni yashir') : t('Sinov ({n})', { n: yashirin })}
+        </button>
+      )}
+    </span>
   );
 }
 
@@ -123,6 +152,7 @@ export function QoshTugma({ bandlar }: { bandlar: readonly QoshishKorinadi[] }) 
   const [ochiq, setOchiq] = useState(false);
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
+  const qoshimcha = useTezYaratish(useNavKontekst());
   useEffect(() => {
     if (!ochiq) return;
     const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOchiq(false); };
@@ -138,7 +168,7 @@ export function QoshTugma({ bandlar }: { bandlar: readonly QoshishKorinadi[] }) 
       </button>
       {ochiq && (
         <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[180px] overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-[var(--shadow-pop)]">
-          {bandlar.map((b) => (
+          {[...bandlar, ...qoshimcha].map((b) => (
             <li key={b.kod} role="none">
               <button type="button" role="menuitem" data-testid={`qosh-${b.kod}`} className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
                 onClick={() => { setOchiq(false); navigate(b.qobiqYol); }}>{t(b.nom)}</button>
@@ -214,18 +244,32 @@ export type QidiruvNatija = {
   asboblar: { kalit: string; nom: string; qobiqYol: string }[];
   /** Eski /admin sahifalari (sahifa-joyi.json): asbob panjarasida to'g'ridan-to'g'ri yo'q ichki bo'lim/sozlama/yashirin sahifalar. */
   sahifalar: SahifaQidiruv[];
+  /** Aniq moslik yo'q — natijalar xatoli yozuvga yaqinlari. */
+  taxminiy?: boolean;
 };
 /** Sof: obyekt (SINOV yashirin) va asbob nomi bo'yicha guruhlangan natija. */
 export function qidiruvNatijasi(q: string, obyektlar: readonly { id: number; nom: string }[], nk: NavKontekst, cheklov = 5): QidiruvNatija {
   const s = q.trim().toLocaleLowerCase();
   if (!s) return { obyektlar: [], asboblar: [], sahifalar: [] };
-  const asboblar = asboblarPanjarasi(nk).flatMap((g) => g.sahifalar).filter((a) => a.nom.toLocaleLowerCase().includes(s)).slice(0, cheklov);
+  /* «Asboblar» sahifasidagi nomlar ham topilsin (masalan «Narx manbalari»). */
+  const hamma = [...asboblarPanjarasi(nk).flatMap((g) => g.sahifalar), ...asbobKatalogi(nk).flatMap((g) => g.asboblar.flatMap((a) => (a.sahifa ? [{ ...a.sahifa, nom: a.nom }] : [])))];
+  /* Bitta sahifa ikki nom bilan («Fakt» / «Fakt kiritish»): ikkalasi ham qidiriladi, natijada bir marta ko'rinadi. */
+  const birMarta = <T extends { kalit: string }>(r: T[]) => r.filter((x, i) => r.findIndex((y) => y.kalit === x.kalit) === i);
+  const asboblar = birMarta(hamma.filter((a) => a.nom.toLocaleLowerCase().includes(s))).slice(0, cheklov);
   const korsatilgan = new Set(asboblar.map((a) => a.qobiqYol));
-  return {
-    obyektlar: obyektlar.filter((o) => !sinovNomiMi(o.nom) && o.nom.toLocaleLowerCase().includes(s)).slice(0, cheklov),
+  const ochiq = obyektlar.filter((o) => !sinovNomiMi(o.nom));
+  const aniq = {
+    obyektlar: ochiq.filter((o) => qidiruvdaBor(o.nom, s)).slice(0, cheklov),
     asboblar,
     sahifalar: sahifaQidiruv(q, nk, cheklov).filter((x) => !korsatilgan.has(x.qobiqYol)),
   };
+  if (aniq.obyektlar.length || aniq.asboblar.length || aniq.sahifalar.length) return aniq;
+  const yaqin = {
+    obyektlar: noaniqSarala(s, ochiq, (o) => o.nom, cheklov),
+    asboblar: birMarta(noaniqSarala(s, hamma, (a) => a.nom, cheklov * 2)).slice(0, cheklov),
+    sahifalar: [],
+  };
+  return yaqin.obyektlar.length || yaqin.asboblar.length ? { ...yaqin, taxminiy: true } : aniq;
 }
 
 export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
@@ -243,20 +287,34 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
     document.addEventListener('mousedown', f);
     return () => document.removeEventListener('mousedown', f);
   }, [fokus]);
+  const maydon = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyK') { e.preventDefault(); maydon.current?.focus(); maydon.current?.select(); } };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
   const git = (yol: string) => { setFokus(false); navigate(yol); };
+  const palitra = () => { setFokus(false); window.dispatchEvent(new CustomEvent('palitra:och', { detail: { q } })); };
+  const birinchi = natija.obyektlar[0] ? `/q/bosh?o=${natija.obyektlar[0].id}` : natija.asboblar[0]?.qobiqYol ?? natija.sahifalar[0]?.qobiqYol ?? null;
+  const topilmadi = !birinchi;
   const qatorStil = 'block w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3';
   const sarlavha = 'px-3 pt-2 text-[12px] font-semibold uppercase tracking-wide text-text-dim';
   return (
     <div className="relative min-w-0 flex-1 md:max-w-lg md:mx-auto" ref={ref}>
       <label className="flex h-10 items-center gap-2 rounded-[10px] border border-transparent bg-surface-2 px-3 text-text-dim hover:border-border-strong focus-within:border-accent focus-within:bg-surface">
         <Search size={16} aria-hidden="true" />
-        <input data-testid="qobiq-qidiruv" type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFokus(true)}
-          onKeyDown={(e) => { if (e.key === 'Escape') setFokus(false); }}
+        <input ref={maydon} data-testid="qobiq-qidiruv" type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFokus(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setFokus(false);
+            else if (e.key === 'Enter' && q.trim()) { e.preventDefault(); if (birinchi) git(birinchi); else palitra(); }
+          }}
           aria-label={t('Obyekt, suhbat, asbob')} placeholder={t('Obyekt, suhbat, asbob')}
           className="w-full min-w-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-dim" />
       </label>
       {fokus && q.trim() && (
         <div data-testid="qobiq-qidiruv-natija" className="absolute left-0 right-0 z-30 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface pb-1 shadow-[var(--shadow-pop)]">
+          {natija.taxminiy && <p role="status" data-testid="qidiruv-taxminiy" className="px-3 pt-2 text-[13px] text-text-dim">{t('Aniq topilmadi. Balki shuni qidirgandirsiz:')}</p>}
+          {topilmadi && <p role="status" data-testid="qidiruv-topilmadi" className="px-3 py-2.5 text-[14px] text-text-dim">{t('«{q}» topilmadi. Yozilishini tekshiring, nomning bir qismini yozing yoki pastdagi kengroq qidiruvni oching.', { q: q.trim() })}</p>}
           {natija.obyektlar.length > 0 && <p className={sarlavha}>{t('Obyektlar')}</p>}
           {natija.obyektlar.map((o) => <button key={o.id} type="button" data-testid={`qidiruv-obyekt-${o.id}`} className={qatorStil} onClick={() => git(`/q/bosh?o=${o.id}`)}>🏗 {o.nom}</button>)}
           {natija.asboblar.length > 0 && <p className={sarlavha}>{t('Asboblar')}</p>}
@@ -264,7 +322,7 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
           {natija.sahifalar.length > 0 && <p className={sarlavha}>{t('Sahifalar')}</p>}
           {natija.sahifalar.map((x) => <button key={x.kalit} type="button" data-testid={`qidiruv-sahifa-${x.kalit}`} className={qatorStil} onClick={() => git(x.qobiqYol)}>▤ {x.nom} <span className="text-text-dim">· {t(x.joyNomi)}</span></button>)}
           <button type="button" data-testid="qidiruv-hammasi" className={`${qatorStil} border-t border-border text-text-dim`}
-            onClick={() => { setFokus(false); window.dispatchEvent(new CustomEvent('palitra:och', { detail: { q } })); }}>{t('Odam, hujjat, sozlama va sahifalardan izlash')}</button>
+            onClick={palitra}>{t('Odam, hujjat, sozlama va sahifalardan izlash')}</button>
         </div>
       )}
     </div>

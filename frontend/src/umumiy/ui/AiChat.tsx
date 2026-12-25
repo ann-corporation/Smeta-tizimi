@@ -8,6 +8,7 @@ import { suhbatKonteksti } from '../../lib/ai-yordamchi/suhbat-kontekst';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 import { aiXatoMatni, ichkiYolmi, Markdown } from './AiMatn';
+import { AiTokenKam } from './AiTokenKam';
 import { ArrowRight, Bot, Mic, MicOff, Send, Square, User } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { qobiqYoliga } from '../../qobiq/reestr';
@@ -813,6 +814,8 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     setBand(false);
     busy.current = false;
     /* Hech qachon rad etmaymiz: doiradan tashqari/xato bo'lsa — eng yaqin sahifalar tugma bo'lib qo'shiladi. */
+      /* Token yetmadi: savol yo'qolmasin — yozish maydoniga qaytadi (foydalanuvchi yangisini yozayotgan bo'lsa tegilmaydi). */
+      if (!yakun.ok && yakun.code === 'TOKEN_YETMAYDI') setMatn((joriy) => joriy || s);
     const sahMerge = [...(yakun.sahifalar ?? []), ...qoshHavola, ...((yakun.rad || !yakun.ok) ? yaqinHavola : [])]
       .filter((q, i, a) => a.findIndex((z) => z.yol === q.yol) === i);
     setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? {
@@ -974,7 +977,8 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
               {m.rol === 'ai' && m.jonli && !m.qadamlar?.length && !m.matn && <span className="text-xs text-text-dim">{t('Ulanmoqda…')}</span>}
               {m.rol === 'ai' && m.jonli && !m.matn && <span className="inline-flex items-center gap-1 text-xs text-text-dim" role="status" data-testid="jarvis-yozmoqda">{t('Jarvis yozmoqda…')}<span aria-hidden className="animate-pulse">●●●</span></span>}
               {m.matn && <div className="prose prose-invert prose-sm max-w-none"><Markdown matn={m.matn} bogla={markdownBogla} />{m.jonli && <span aria-hidden className="animate-pulse text-accent" data-testid="jarvis-kursor">▍</span>}</div>}
-              {m.rol === 'ai' && m.yakun?.rad && <div className="mt-1 text-[11px] text-warn">🛑 {t('Doiradan tashqari savol — model chaqirilmadi')}</div>}
+              {kompaniyaId != null && m.yakun?.code === 'TOKEN_YETMAYDI' && <AiTokenKam kompaniyaId={kompaniyaId} onTarif={() => navigate('/admin/tokenlar')} />}
+      {m.rol === 'ai' && m.yakun?.rad && <div className="mt-1 text-[11px] text-warn">🛑 {t('Doiradan tashqari savol — model chaqirilmadi')}</div>}
               {m.rol === 'ai' && (m.qadamlar?.length || m.jonli) ? <AiQadamlar qadamlar={m.qadamlar ?? []} jonli={m.jonli === true} /> : null}
               <OtishTugmalari royxat={m.sahifalar ?? m.yakun?.sahifalar} ochish={ochish} />
               {m.obyektTanla?.length ? <div className="mt-2 flex flex-wrap gap-1.5" data-testid="yordamchi-obyekt-tanla">{m.obyektTanla.map((o) => (

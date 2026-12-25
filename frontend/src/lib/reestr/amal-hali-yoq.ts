@@ -143,6 +143,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   bux_taqsim_saqla_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_os_saqla_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_amort_yurgiz_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  bux_qayta_otkazish_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifada tugma yo'q)",
   aosr_bog_hajm_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   aosr_asos_qoralama_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   aosr_bog_ommaviy_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",

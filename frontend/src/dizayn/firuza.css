@@ -566,6 +566,23 @@ h1, h2 { font-family: var(--font-display); }
 /* Asosiy ish maydoni (daraxt/jadval) yuqoridagi filtr va kartalar ostida siqilib qolmasin: kamida ekranning
  * deyarli to'liq bo'yi — sahifa pastga suriladi, ish maydoni esa butun ekranni oladi. */
 .ish-maydoni { min-height: max(380px, calc(100dvh - 150px)); }
+/* Keng ekran: bo'limlar paneli va jadval HAR BIRI o'zi skroll qiladi (balandlik aniq), sahifa skrolli ularni birga sudramaydi. */
+@media (min-width: 768px) { .ish-maydoni { min-height: 0; height: max(400px, calc(100dvh - 190px)); flex: none; grid-template-rows: minmax(0, 1fr); } }
+/* Past ekran (noutbuk): bo'lim sarlavhasidagi qo'shimcha qatorlar yashirinadi, jadvalga joy qoladi. */
+@media (max-height: 900px) { .fk-past-yashir { display: none; } .fz-pagehead:has(+ * [data-ish-muhiti]) .fz-pagehead__desc { display: none; } }
+/* Fakt filtr va amallari: past ekran va telefonda bitta tugma ostida. */
+.fk-filtr { display: contents; }
+.fk-filtr-tugma { display: none; }
+@media (max-width: 767px), (max-height: 900px) { .fk-filtr:not([data-ochiq]) { display: none; } .fk-filtr-tugma { display: inline-flex; } }
+@media (max-width: 767px) { [data-testid="fakt-manba-panel"] { order: 9; } }
+/* Telefonda Fakt sarlavhasi bitta qator: amallar yonga suriladi, jadvalga joy qoladi. */
+@media (max-width: 767px) {
+  .fz-pagehead:has(+ * [data-ish-muhiti]) { padding-top: 6px !important; padding-bottom: 6px !important; gap: 4px; }
+  .fz-pagehead:has(+ * [data-ish-muhiti]) .fz-pagehead__actions { flex-wrap: nowrap !important; overflow-x: auto; max-width: 100%; }
+  .fz-pagehead:has(+ * [data-ish-muhiti]) .fz-pagehead__actions > * { flex: none !important; flex-wrap: nowrap !important; }
+  [data-ish-muhiti] .fk-telefonda-yashir { display: none !important; }
+  [data-ish-muhiti] .fk-holat:not([data-ochiq]) { display: none; }
+}
 .kpi-qiymat { font-size: clamp(15px, 7.4cqi, 26px); line-height: 1.25; overflow-wrap: anywhere; }
 @media (max-width: 1599px), (max-height: 900px) {
   .fz-pagehead { padding: 14px var(--space-5, 20px) 10px; gap: var(--space-3, 12px); }
@@ -576,5 +593,7 @@ h1, h2 { font-family: var(--font-display); }
 @media (max-height: 800px) {
   .fz-pagehead__desc { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 }
+/* Pastda saqlash paneli turganda xabarlar uning ustiga tushmaydi (tugmani yopib qo'ymasin): yuqoriga ko'chadi. */
+body:has([data-testid='saqlash-paneli']) [data-toast-joy] { top: 64px; bottom: auto; }
 /* Ish/resurs nomi kesilmaydi: 4 qatorgacha o'raladi (egasi: «to'liq o'qib bo'ladigan bo'lsin»), qolgani title'da. */
 .nom-toliq { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

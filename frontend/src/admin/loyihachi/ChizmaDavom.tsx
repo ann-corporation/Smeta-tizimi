@@ -14,11 +14,13 @@ import { loyihachiIzohi, taasirRoyxati, varaqHolati } from '../../lib/loyihachi/
 import { olchovYukla } from '../../lib/loyihachi/chizma-olchov-saqlash';
 import { t } from '../../i18n/til';
 import { sana } from '../zakazchik/tomon-yordam';
+import { RoyxatSkeleti, XatoQayta } from '../laboratoriya/holat';
 
 /* ───────────── L-05 ───────────── */
 export function JavobsizSavollar({ kompaniyaId }: { kompaniyaId: number }) {
   const [royxat, setRoyxat] = useState<Array<MurojaatQisqa & { kechikdi: boolean }> | null>(null);
   const [xato, setXato] = useState('');
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let bekor = false;
     void javobsizSavollarOl(kompaniyaId, bugunToshkent()).then((r) => {
@@ -26,19 +28,29 @@ export function JavobsizSavollar({ kompaniyaId }: { kompaniyaId: number }) {
       if (r.ok) { setRoyxat(r.natija); setXato(''); } else setXato(r.error);
     });
     return () => { bekor = true; };
-  }, [kompaniyaId]);
-  if (xato) return <p role="alert" className="text-xs text-danger">{xato}</p>;
-  if (!royxat) return <p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>;
+  }, [kompaniyaId, tick]);
+  if (xato) return <XatoQayta matn={xato} qayta={() => { setXato(''); setRoyxat(null); setTick((x) => x + 1); }} />;
+  if (!royxat) return <RoyxatSkeleti qatorlar={2} />;
   if (royxat.length === 0) return <p className="text-xs text-text-dim">{t('Javobsiz savol yo‘q')}</p>;
+  /* Ikki yo'nalish alohida: menga kelgan (javob men berishim kerak) va men yozgan (javob kutyapman). */
+  const guruhlar = [
+    { nom: t('Menga kelgan — javob berishim kerak'), qatorlar: royxat.filter((s) => s.menga) },
+    { nom: t('Men yozgan — javob kutilyapti'), qatorlar: royxat.filter((s) => !s.menga) },
+  ].filter((g) => g.qatorlar.length > 0);
   return (
-    <ul className="space-y-1 text-xs" data-testid="javobsiz-savollar">{royxat.map((s) => (
-      <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1">
-        <Link className="text-accent underline" to="/admin/murojaatlar?turi=savol">{s.sarlavha}</Link>
-        {s.obyekt_nom && <span className="text-text-dim">{s.obyekt_nom}</span>}
-        {s.qarshi_nom && <span className="text-text-dim">{s.menga ? t('Kimdan') : t('Kimga')}: {s.qarshi_nom}</span>}
-        {s.muddat ? <span className={s.kechikdi ? 'fz-stamp fz-stamp--warn' : 'text-text-dim'}>{t('Muddat')}: {sana(s.muddat)}{s.kechikdi ? ` — ${t('kechikkan')}` : ''}</span> : <span className="text-text-dim">{t('Muddatsiz')}</span>}
-      </li>))}
-    </ul>
+    <div className="space-y-2 text-xs" data-testid="javobsiz-savollar">{guruhlar.map((g) => (
+      <div key={g.nom} className="space-y-1">
+        <div className="font-semibold">{g.nom} ({g.qatorlar.length})</div>
+        <ul className="space-y-1">{g.qatorlar.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1">
+            <Link className="text-accent underline" to="/admin/murojaatlar?turi=savol">{s.sarlavha}</Link>
+            {s.obyekt_nom && <span className="text-text-dim">{s.obyekt_nom}</span>}
+            {s.qarshi_nom && <span className="text-text-dim">{s.menga ? t('Kimdan') : t('Kimga')}: {s.qarshi_nom}</span>}
+            {s.muddat ? <span className={s.kechikdi ? 'fz-stamp fz-stamp--warn' : 'text-text-dim'}>{t('Muddat')}: {sana(s.muddat)}{s.kechikdi ? ` — ${t('kechikkan')}` : ''}</span> : <span className="text-text-dim">{t('Muddatsiz')}</span>}
+          </li>))}
+        </ul>
+      </div>))}
+    </div>
   );
 }
 
@@ -47,15 +59,17 @@ export function TaasirRoyxati({ kompaniyaId, toplam, boglanishlar }: { kompaniya
   const holat = varaqHolati(toplam);
   const [sonlar, setSonlar] = useState<Record<number, number>>({});
   const eski = useMemo(() => toplam.revizyalar.filter((r) => holat.almashtirilgan.includes(r.id)), [toplam.revizyalar, holat.almashtirilgan]);
+  /* Effekt ID matniga bog'lanadi: `eski` har chizishda yangi massiv — unga bog'lansa so'rov va chizish cheksiz aylanardi. */
+  const eskiKalit = eski.map((r) => r.id).join(',');
   useEffect(() => {
     let bekor = false;
     void (async () => {
       const m: Record<number, number> = {};
-      for (const r of eski) { try { const x = await olchovYukla(kompaniyaId, r.id); if (x.tolam?.olchovlar.length) m[r.id] = x.tolam.olchovlar.length; } catch { /* mahalliy xato — o'tkazamiz */ } }
+      for (const id of eskiKalit ? eskiKalit.split(',').map(Number) : []) { try { const x = await olchovYukla(kompaniyaId, id); if (x.tolam?.olchovlar.length) m[id] = x.tolam.olchovlar.length; } catch { /* mahalliy xato — o'tkazamiz */ } }
       if (!bekor) setSonlar(m);
     })();
     return () => { bekor = true; };
-  }, [kompaniyaId, eski]);
+  }, [kompaniyaId, eskiKalit]);
   const royxat = useMemo(() => taasirRoyxati(toplam, boglanishlar, sonlar), [toplam, boglanishlar, sonlar]);
   if (holat.almashtirilgan.length === 0) return null;
   return (

@@ -136,6 +136,8 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
     if (holat === 'partial') return <span className="text-text-mute" title={t('Qisman — hamma obyekt hali yuklanmagan (ko‘ringanda yuklanadi)')}>{t('Qisman / noma’lum')}</span>;
     if (holat === 'failed') return <span className="text-text-mute" title={t('Moliyaviy ko‘rsatkich o‘qilmadi — Qayta urinish tugmasini bosing')}>—</span>;
     const agg = financials.sum(objectIds)[metric];
+    /* NULL ≠ 0: smeta summasi umuman noma'lum bo'lsa server uchligi (0 qaytarishi mumkin) so'ralmaydi. */
+    if (metric === 'smeta' && agg.present === 0) return <Value value={agg} money />;
     if (metric === 'smeta') return <>
       {/* Egasi 2026-10-27: QQS bilan (katta) + ustamali va ustamasiz (kichik) — yagona QiymatUchlik (PortfelSummaJuft). */}
       <PortfelSummaJuft className={kartada ? tekis : undefined} kompaniyaId={companyId} obyektlar={objectIds.map(obyektId => ({ obyektId, shartnomaId: sid ?? null }))} ustamasiz={agg.present === 0 ? null : agg.known} />
@@ -170,10 +172,17 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {financial.legacy > 0 && <p className="mt-1 text-warn">{t('Eski F2 yozuvlari: manbada tasdiqlangan summa bo‘lmasa, eski summa ishlatilgan.')} {financial.legacy}</p>}
     </details>;
   };
-  const row = (key: string, name: string, objectIds: number[], action: () => void, icon: ReactNode, yol: string, subtitle?: string, sid?: number) => {
+  /* Qo'shimcha (subpudrat) shartnoma qatoridagi raqamlar — butun obyektniki; shartnomaning o'z summasi alohida yoziladi. */
+  const qoshimchaIzoh = (s: { asosiy: boolean; summa_bez_nds: number | null }) => {
+    if (s.asosiy) return null;
+    return <span className="mt-0.5 block text-[12px] text-warn" data-testid="qoshimcha-izoh">
+      {t('Qo‘shimcha shartnoma. O‘z summasi (QQS siz):')} {s.summa_bez_nds == null ? t('Noma’lum') : <FmtN val={s.summa_bez_nds} kasr={0} />}. {t('Smeta, fakt, F2 va ostatka — butun obyektniki, bu shartnomaniki emas.')}
+    </span>;
+  };
+  const row = (key: string, name: string, objectIds: number[], action: () => void, icon: ReactNode, yol: string, subtitle?: string, sid?: number, izoh?: ReactNode) => {
     const bandlar = () => [{ nom: t('Ochish'), belgi: <ChevronRight size={16} />, bos: action }, ...havolaBandlari(yol), nusxaBandi(t('Nomni nusxalash'), name)];
     return <tr key={key} ref={rootView ? track(key, objectIds) : undefined} {...bog(bandlar, { nom: name, yol })}>
-      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{financials.state(objectIds) === 'ready' && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
+      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{izoh}{financials.state(objectIds) === 'ready' && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
       {FINANCIAL_METRICS.map(metric => <td key={metric} className="p-3 text-right" title={sid != null ? t(contractBasis) : undefined}>{amount(objectIds,metric,sid)}</td>)}
     </tr>;
   };
@@ -188,6 +197,12 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {projectId !== undefined && <><ChevronRight size={14} className="text-text-mute" /><button className="fz-btn fz-btn--sm" onClick={() => go(projectId)}>{projectName}</button></>}
       {contractRaw && <><ChevronRight size={14} className="text-text-mute" /><span aria-current="page" className="font-semibold">{contract ? `№ ${raqamTozala(contract.raqam)} · ${contract.nom ?? ''}` : t('Shartnomaga biriktirilmagan')}</span></>}
     </nav>
+    <p className="text-[12px] font-semibold text-text-dim" data-testid="kpi-qamrov">
+      {contractRaw ? t('Shu tanlovdagi obyektlar jami ({n} obyekt)', { n: new Set(ids).size })
+        : projectId !== undefined ? t('Loyiha jami ({n} obyekt)', { n: new Set(ids).size })
+          : t('Barcha loyihalar jami ({n} obyekt)', { n: new Set(ids).size })}
+    </p>
+    {contract && qoshimchaIzoh(contract)}
     <div aria-label={t('Moliyaviy ko‘rsatkichlar')} className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
       {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{metricNom(metric)}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{amount(ids,metric,contract?.id,true)}</b></div></div>)}
     </div>
@@ -217,7 +232,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         {line.loyihalar.filter(p => matches(p.nom) || line.obyektlar.some(o => o.loyiha_id === p.id && matches(o.nom))).map(p => row(`p${p.id}`,p.nom, projectObjects(line, p.id), () => { go(p.id); }, <FolderKanban size={20} className="shrink-0 text-accent" />, goYol(p.id), `${line.shartnomalar.filter(s => s.loyiha_id === p.id).length} ${t('shartnoma')}`))}
         {projectObjects(line,null).length > 0 && row('unassigned-project',t('Loyihasiz obyektlar'), projectObjects(line,null), () => { go(null,'biriktirilmagan'); }, <FolderKanban size={20} className="shrink-0 text-text-mute" />, goYol(null, 'biriktirilmagan'))}
       </> : <>
-        {contracts.filter(s => matches(`${s.raqam} ${s.nom ?? ''}`) || line.obyektlar.some(o => s.obyektlar.includes(o.id) && matches(o.nom))).map(s => row(`s${s.id}`,`№ ${raqamTozala(s.raqam)} · ${s.nom ?? ''}`, contractObjects(line,s.id), () => { go(projectId,s.id); }, <FileSignature size={20} className="shrink-0 text-accent" />, goYol(projectId ?? null, s.id), s.tomonlar.map(p => `${p.rol}: ${p.nom}`).join(' · '),s.id))}
+        {contracts.filter(s => matches(`${s.raqam} ${s.nom ?? ''}`) || line.obyektlar.some(o => s.obyektlar.includes(o.id) && matches(o.nom))).map(s => row(`s${s.id}`,`№ ${raqamTozala(s.raqam)} · ${s.nom ?? ''}`, contractObjects(line,s.id), () => { go(projectId,s.id); }, <FileSignature size={20} className="shrink-0 text-accent" />, goYol(projectId ?? null, s.id), s.tomonlar.map(p => `${p.rol}: ${p.nom}`).join(' · '),s.id,qoshimchaIzoh(s)))}
         {unassignedObjects(line,projectId ?? null).length > 0 && row('unassigned-contract',t('Shartnomaga biriktirilmagan'),unassignedObjects(line,projectId ?? null),() => { go(projectId,'biriktirilmagan'); },<Building2 size={20} className="shrink-0 text-text-mute" />, goYol(projectId ?? null, 'biriktirilmagan'))}
       </>}
     </tbody></table>{projectId !== undefined && !contracts.length && <p className="p-4 text-text-dim">{t('Bu loyihada shartnoma hali yo‘q.')}</p>}</div> : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

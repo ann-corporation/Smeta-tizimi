@@ -11,6 +11,7 @@ import { Kiritma } from '../../umumiy/ui/Sahifa';
 import { t } from '../../i18n/til';
 import { tolovXabarBekor, tolovXabarlariOl, tolovXabarQarori, tolovXabarYoz, type BugunObyekt, type TolovXabari } from '../../api/t2-tomon';
 import { Bolim } from './tomon-ui';
+import { YuklashXatosi } from './YuklashXatosi';
 import { inp, pul, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 import { ogohQatori, tolovOgoh } from './bugun-yordam';
 import { pulMatni } from '../../lib/format-yagona';
@@ -28,8 +29,9 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
   const [izoh, setIzoh] = useState('');
   const [band, setBand] = useState(false);
   const [royxat, setRoyxat] = useState<TolovXabari[]>([]);
+  const [xato, setXato] = useState('');
   useEffect(() => { if (tanlangan != null) setObyektId(tanlangan); }, [tanlangan]);
-  const ol = useCallback(async () => { const r = await tolovXabarlariOl(kompaniyaId, { yonalish: 'mendan' }); if (r.ok) setRoyxat(r.natija); }, [kompaniyaId]);
+  const ol = useCallback(async () => { const r = await tolovXabarlariOl(kompaniyaId, { yonalish: 'mendan' }); setXato(r.ok ? '' : r.error); if (r.ok) setRoyxat(r.natija); }, [kompaniyaId]);
   useEffect(() => { void ol(); }, [ol]);
   const tolovBor = obyektlar.filter((o) => o.tolangan != null || o.f3 != null);
   const ogoh = tolovOgoh(obyektlar.find((o) => o.obyekt_id === obyektId)?.qarz, Number(summa.replace(/\s/g, '').replace(',', '.')));
@@ -66,6 +68,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
           <label className="text-xs text-text-dim md:col-span-6">{t('Izoh')}<input className={`${inp} mt-1 block w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>
         </div>
       )}
+      {xato && <YuklashXatosi xato={xato} qayta={() => void ol()} />}
       {royxat.length > 0 && (
         <ul className="mt-3 divide-y divide-border text-[13px]">{royxat.slice(0, 8).map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-2 py-1.5">
@@ -84,8 +87,10 @@ export function TolovXabarlariKelgan({ kompaniyaId }: { kompaniyaId: number }) {
   const [royxat, setRoyxat] = useState<TolovXabari[]>([]);
   const [sabab, setSabab] = useState<Record<number, string>>({});
   const [band, setBand] = useState(false);
-  const ol = useCallback(async () => { const r = await tolovXabarlariOl(kompaniyaId, { yonalish: 'menga', holat: 'xabar' }); if (r.ok) setRoyxat(r.natija); }, [kompaniyaId]);
+  const [xato, setXato] = useState('');
+  const ol = useCallback(async () => { const r = await tolovXabarlariOl(kompaniyaId, { yonalish: 'menga', holat: 'xabar' }); setXato(r.ok ? '' : r.error); if (r.ok) setRoyxat(r.natija); }, [kompaniyaId]);
   useEffect(() => { void ol(); }, [ol]);
+  if (xato) return <YuklashXatosi xato={xato} qayta={() => void ol()} />;
   if (royxat.length === 0) return null;
   const qaror = async (x: TolovXabari, q: 'tasdiq' | 'rad') => {
     if (q === 'rad' && (sabab[x.id] ?? '').trim().length < 3) { toast(t('Rad etish sababini yozing'), 'danger'); return; }

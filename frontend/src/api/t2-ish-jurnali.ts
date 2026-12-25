@@ -22,6 +22,13 @@ const matn = (x: unknown): string | null => (typeof x === 'string' && x.trim() ?
 const bo = <T,>(a: readonly T[], n: number): T[][] => { const o: T[][] = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
 const oylar = (dan: string, gacha: string): string[] => { const o: string[] = []; for (let y = +dan.slice(0, 4), m = +dan.slice(5, 7); `${y}-${String(m).padStart(2, '0')}` <= gacha.slice(0, 7); m++) { if (m > 12) { m = 1; y++; } o.push(`${y}-${String(m).padStart(2, '0')}`); if (o.length > 4) break; } return o; };
 
+/** Server bergan sabab yashirilmaydi: «o'qilmadi» yoniga qo'shiladi (nima tuzatilishi kerakligi ko'rinsin). */
+const sababli = (bosh: string, x: unknown): string => {
+  const j = x as { error?: unknown; code?: unknown } | null;
+  const s = matn(j?.error) ?? matn(j?.code);
+  return s ? `${bosh}: ${s}` : bosh;
+};
+
 async function catch_<T>(f: () => Promise<Manba<T>>, sabab: string): Promise<Manba<T>> { try { return await f(); } catch { return yoq(sabab); } }
 
 export async function faktOl(obyektId: number, dan: string, gacha: string): Promise<Manba<FaktYozuv>> {
@@ -30,37 +37,39 @@ export async function faktOl(obyektId: number, dan: string, gacha: string): Prom
   const sanaOf = new Map<number, string>();
   for (const x of a.qatorlar) { const s = matn(x.sana)?.slice(0, 10); if (s && s >= dan && s <= gacha) sanaOf.set(Number(x.id), s); }
   if (!sanaOf.size) return { ok: true, qatorlar: [] };
-  const aq: Array<{ akt_id: number; qator_id: number; hajm: number | null }> = [];
+  const aq: Array<{ akt_id: number; qator_id: number; hajm: number | null; izoh?: string | null }> = [];
   for (const b of bo([...sanaOf.keys()], 100)) {
-    const r = await sbOqi<{ akt_id: number; qator_id: number; hajm: number | null }>({ jadval: 't2_akt_qator', filtr: `obyekt_id=eq.${obyektId}&akt_id=in.(${b.join(',')})&hajm=neq.0`, ustunlar: 'akt_id,qator_id,hajm', limit: 200000 });
+    const r = await sbOqi<{ akt_id: number; qator_id: number; hajm: number | null; izoh?: string | null }>({ jadval: 't2_akt_qator', filtr: `obyekt_id=eq.${obyektId}&akt_id=in.(${b.join(',')})&hajm=neq.0`, ustunlar: 'akt_id,qator_id,hajm,izoh', limit: 200000 });
     if (!r.ok || !massiv(r.qatorlar) || r.toliq === false) return yoq('Fakt qatorlari o‘qilmadi');
     aq.push(...r.qatorlar);
   }
   const ids = [...new Set(aq.map((x) => Number(x.qator_id)).filter((x) => Number.isSafeInteger(x) && x > 0))];
-  const meta = new Map<number, { kod: string | null; nom: string | null; birlik: string | null; tur: string | null }>();
+  const meta = new Map<number, { kod: string | null; nom: string | null; birlik: string | null; tur: string | null; smetaMinus: boolean }>();
   for (const b of bo(ids, 100)) {
     // versiya: 'tarix' — fakt eski smeta versiyasidagi qatorga yozilgan bo'lishi mumkin (tarix o'qish, A-qoida emas).
-    const r = await sbOqi<{ id: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null }>({ jadval: 't2_qator', filtr: `obyekt_id=eq.${obyektId}&id=in.(${b.join(',')})`, ustunlar: 'id,kod,nom,birlik,tur', limit: 1000, versiya: 'tarix' });
+    const r = await sbOqi<{ id: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null; hajm?: number | null }>({ jadval: 't2_qator', filtr: `obyekt_id=eq.${obyektId}&id=in.(${b.join(',')})`, ustunlar: 'id,kod,nom,birlik,tur,hajm', limit: 1000, versiya: 'tarix' });
     if (!r.ok || !massiv(r.qatorlar)) return yoq('Smeta qator nomlari o‘qilmadi');
-    for (const x of r.qatorlar) meta.set(Number(x.id), { kod: matn(x.kod), nom: matn(x.nom), birlik: matn(x.birlik), tur: matn(x.tur) });
+    for (const x of r.qatorlar) meta.set(Number(x.id), { kod: matn(x.kod), nom: matn(x.nom), birlik: matn(x.birlik), tur: matn(x.tur), smetaMinus: (son(x.hajm) ?? 0) < 0 });
   }
   const out: FaktYozuv[] = [];
   for (const x of aq) {
     const h = son(x.hajm); const mt = meta.get(Number(x.qator_id));
     if (h == null || h === 0 || !mt || (mt.tur && mt.tur !== 'bl')) continue; // faqat ish qatorlari; resurs qatorlari kirmaydi
-    out.push({ sana: sanaOf.get(Number(x.akt_id))!, qatorId: Number(x.qator_id), kod: mt.kod, nom: mt.nom ?? `#${x.qator_id}`, birlik: mt.birlik, hajm: h, aktId: Number(x.akt_id) });
+    // Minus hajm «bajarilgan ish» emas — tuzatish: sababi bilan belgilanadi (saqlangan hajm o'zgarmaydi).
+    const tuzatish = h < 0 ? { tuzatish: mt.smetaMinus ? 'smeta_minus' as const : 'kamaytirish' as const, sabab: matn(x.izoh) } : {};
+    out.push({ sana: sanaOf.get(Number(x.akt_id))!, qatorId: Number(x.qator_id), kod: mt.kod, nom: mt.nom ?? `#${x.qator_id}`, birlik: mt.birlik, hajm: h, aktId: Number(x.akt_id), ...tuzatish });
   }
   return { ok: true, qatorlar: out };
 }
 
 export async function odamOl(kompaniyaId: number, obyektId: number, dan: string, gacha: string): Promise<Manba<OdamYozuv>> {
   const x = await hrXodimlarOl(kompaniyaId);
-  if (!('xodimlar' in x) || !massiv(x.xodimlar)) return yoq('Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)');
+  if (!('xodimlar' in x) || !massiv(x.xodimlar)) return yoq(sababli('Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)', x));
   const bog = x.xodimlar.filter((e) => massiv(e.obyektlar) && e.obyektlar.some((o) => o.obyekt_id === obyektId && (!o.dan || o.dan <= gacha) && (!o.gacha || o.gacha >= dan)));
   const out: OdamYozuv[] = [];
   for (const oy of oylar(dan, gacha)) {
     const t = await hrOyOl(kompaniyaId, oy);
-    if (!('tabel' in t) || !massiv(t.tabel)) return yoq('Tabel o‘qilmadi (ruxsat yoki tarmoq)');
+    if (!('tabel' in t) || !massiv(t.tabel)) return yoq(sababli('Tabel o‘qilmadi (ruxsat yoki tarmoq)', t));
     for (const q of t.tabel) {
       const e = bog.find((y) => y.kadr_id === q.kadr_id); if (!e || !q.kunlar || typeof q.kunlar !== 'object') continue;
       for (const [kun, belgi] of Object.entries(q.kunlar)) {
@@ -114,7 +123,7 @@ async function aosrOl(kompaniyaId: number, obyektId: number): Promise<Manba<Aosr
 }
 async function labOl(kompaniyaId: number, obyektId: number): Promise<Manba<LabYozuv>> {
   const r = await sbLabProtokollarOl(kompaniyaId, obyektId);
-  if (!r.ok || !massiv(r.qatorlar)) return yoq('Laboratoriya protokollari o‘qilmadi');
+  if (!r.ok || !massiv(r.qatorlar)) return yoq(sababli('Laboratoriya protokollari o‘qilmadi', r));
   return { ok: true, qatorlar: r.qatorlar.map((a) => ({ sana: a.sana, raqam: a.raqam, tur: SINOV_TURI_NOM[a.sinov_turi] ?? a.sinov_turi, natija: SINOV_NATIJA_NOM[a.natija] ?? a.natija, konstruksiya: a.konstruksiya, id: a.id, sinovTuri: a.sinov_turi, marka: a.marka })) };
 }
 async function murojaatOl(kompaniyaId: number, obyektNom: string): Promise<Manba<MurojaatYozuv>> {

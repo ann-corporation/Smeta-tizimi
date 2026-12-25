@@ -10,6 +10,8 @@ import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
@@ -459,6 +461,8 @@ function Sessiya({ companyId }: { companyId: number }) {
   const davrQator = davrlar.find((d) => d.oy === davr);
   const sertifikat = davrQator?.certified === true;
   const tasdiqlanganSoni = davrlar.filter((d) => d.certified).length;
+  /* F-2 holat nomi bitta manbadan: shaxsiy rejimda «tasdiqlangan» emas, «pudratchi yakunlagan». */
+  const f2Rejim = useF2Rejim(companyId);
   const davrOzgartir = (oy: string) => { if (objectId) void yukla(Number(objectId), oy); };
   const eksportOchiq = qatorlar.length > 0;
 
@@ -544,11 +548,11 @@ function Sessiya({ companyId }: { companyId: number }) {
           )}
           {!!davr && !!davrQator && (
             <span className={'fz-stamp ' + (sertifikat ? 'fz-stamp--ok' : 'fz-stamp--warn fz-stamp--draft')} style={{ alignSelf: 'flex-end', marginBottom: 6 }}
-              title={sertifikat ? t('Tasdiqlangan F2 — jami hisobiga kiradi') : t('Qoralama F2 — jami hisobiga kirmaydi')}>
-              {sertifikat ? t('Tasdiqlangan') : t('Qoralama')}
+              title={sertifikat ? f2Yorliq('nom', f2Rejim) + ' — ' + t('jami hisobiga kiradi') : t('Qoralama F2 — jami hisobiga kirmaydi')}>
+              {sertifikat ? f2Yorliq('holat', f2Rejim) : t('Qoralama')}
             </span>
           )}
-          {!!davrlar.length && <span style={{ alignSelf: 'flex-end', marginBottom: 6, fontSize: 12, color: 'var(--text-mute)' }}><AiSon kalit="nakopitelniy" nom="Nakopitelniy">{t('Tasdiqlangan oylar: {a} / {b}', { a: tasdiqlanganSoni, b: davrlar.length })}</AiSon></span>}
+          {!!davrlar.length && <span style={{ alignSelf: 'flex-end', marginBottom: 6, fontSize: 12, color: 'var(--text-mute)' }}><AiSon kalit="nakopitelniy" nom="Nakopitelniy">{f2Rejim === 'shaxsiy' ? t('Pudratchi yakunlagan oylar: {a} / {b}', { a: tasdiqlanganSoni, b: davrlar.length }) : t('Tasdiqlangan oylar: {a} / {b}', { a: tasdiqlanganSoni, b: davrlar.length })}</AiSon></span>}
           {qatorlar.length > 0 && (
             <label style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="fz-kpi__label">{t('Qidirish')}</span>
@@ -565,7 +569,7 @@ function Sessiya({ companyId }: { companyId: number }) {
 
         {!!davrQator && !sertifikat && (
           <div className="fz-note fz-note--warn"><AlertTriangle />
-            <span>{t('Tanlangan oy — F2 qoralama. U oldingi / joriy / jami summalarga KIRMAGAN: reestrda faqat tasdiqlangan oylar hisoblanadi.')}</span>
+            <span>{f2Rejim === 'shaxsiy' ? t('Tanlangan oy — F2 qoralama. U oldingi / joriy / jami summalarga KIRMAGAN: reestrda faqat pudratchi yakunlagan oylar hisoblanadi.') : t('Tanlangan oy — F2 qoralama. U oldingi / joriy / jami summalarga KIRMAGAN: reestrda faqat tasdiqlangan oylar hisoblanadi.')}</span>
           </div>
         )}
         {!objectId && f3Rejim !== 'shartnoma' && <BoshHolatYol testId="nakop-bosh-obyekt" matn="Reestrni ko‘rish uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}

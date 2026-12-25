@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { sverkaXulosa } from '../../lib/buxgalteriya/tekshiruv';
+import { TekshirHolat } from './TekshirHolat';
+import { StirKiritish } from './StirKiritish';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -33,6 +36,10 @@ export function SverkaTomon({ kid, davr, versiya }: { kid: number; davr: Davr; v
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void yukla(); }, [yukla, versiya]);
 
+  const x3 = d ? sverkaXulosa(d) : null;
+  /* Tekshirib bo'lmagan sverkada 0 ko'rsatilmaydi: saldo noma'lum. */
+  /* Yangi server noma'lumni o'zi null qiladi (bizning tomon ma'lum bo'lsa ko'rsatiladi); eski serverda noma'lum holatdagi 0 yashiriladi. */
+  const korinadi = (v: number) => (d?.holat || x3?.holat !== 'nomalum' ? v : null);
   const eksport = async () => {
     if (!d) return;
     const { bytes, faylNomi } = sverkaTomonHujjat({ kompaniya: (joriy as { nom?: string } | null | undefined)?.nom ?? null, s: d });
@@ -41,7 +48,7 @@ export function SverkaTomon({ kid, davr, versiya }: { kid: number; davr: Davr; v
   };
   return (
     <div className="space-y-3">
-      <XatoQator xato={xato} />
+      <XatoQator xato={xato} qayta={() => void yukla()} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Akt sverki tomonlar o‘rtasida (акт сверки)')}</span>
         <select aria-label={t('Qarshi tomon')} className={`${kirit} w-72`} value={qarshi ?? ''} onChange={(e) => setQarshi(e.target.value === '' ? null : Number(e.target.value))}>
@@ -49,19 +56,18 @@ export function SverkaTomon({ kid, davr, versiya }: { kid: number; davr: Davr; v
           {tomonlar.map((x) => <option key={x.kompaniya_id} value={x.kompaniya_id}>{x.nom}</option>)}
         </select>
         <button type="button" className="fz-btn" disabled={!d} onClick={() => void eksport()}><Download size={13} /> {t('Excel')}</button>
-        <Izoh matn={t('Ikkala kompaniya daftaridan hisoblanadi. Siz faqat o‘z daftaringizni ko‘rasiz; ikkinchi tomon uchun faqat sana va summa ko‘rsatiladi. Imzolash: Excel ni arxivga saqlab, «Tomonlar» orqali yuboring — ikkinchi tomon qabul qiladi yoki qaytaradi. Juftlash taxminiy (T).')} />
+        <Izoh matn={t('Ikkala kompaniya daftaridan hisoblanadi. Siz faqat o‘z daftaringizni ko‘rasiz; ikkinchi tomon uchun faqat sana va summa ko‘rsatiladi. Imzolash: Excel ni arxivga saqlab, «Tomonlar» orqali yuboring — ikkinchi tomon qabul qiladi yoki qaytaradi. Juftlash taxminiy.')} />
       </div>
       {tomonlar.length === 0 && <p className="text-[12.5px] text-text-mute">{t('Faol aloqador kompaniya yo‘q: avval «Tomonlar» orqali bog‘laning.')}</p>}
-      {d && d.ogohlantirish.length > 0 && (
-        <p role="alert" className="flex items-center gap-1 text-[12.5px] text-warn"><AlertTriangle size={14} /> {t('Kontragent juftligi topilmadi (STIR bo‘yicha): tomonlardan biri ikkinchisini kontragent sifatida STIR bilan kiritmagan.')}</p>
-      )}
-      {d && (
+      {d && x3 && (
         <>
-          <div className="fz-panel grid grid-cols-2 gap-2 text-[12.5px] sm:grid-cols-4">
-            <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Bizning saldo')}</span><Son v={d.yopilish_men} qalin /></div>
-            <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Ikkinchi tomon saldosi')}</span><Son v={d.yopilish_ular} qalin /></div>
-            <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Farq')}</span><Son v={d.farq} qalin /></div>
-            <div className="flex items-end">{d.holat === 'tekshirib_bolmadi' ? <span className="flex items-center gap-1 text-warn"><AlertTriangle size={14} /> {t('Tekshirib bo‘lmadi')}</span> : d.farqli_soni === 0 ? <span className="flex items-center gap-1 text-ok"><CheckCircle2 size={14} /> {t('Farq yo‘q')}</span> : <span className="text-danger">{t('Farqli qator: {n}', { n: d.farqli_soni ?? 0 })}</span>}</div>
+          <TekshirHolat holat={x3.holat} sabab={x3.sabab}
+            nom={x3.holat === 'mos' ? t('Farq yo‘q') : x3.holat === 'farq' ? t('Farqli qator: {n}', { n: d.farqli_soni }) : undefined}
+            amal={d.ogohlantirish.length > 0 && d.qarshi_nom ? <StirKiritish kid={kid} nom={d.qarshi_nom} onSaqlandi={() => void yukla()} /> : null} />
+          <div className="fz-panel grid grid-cols-2 gap-2 text-[12.5px] sm:grid-cols-3">
+            <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Bizning saldo')}</span><Son v={korinadi(d.yopilish_men)} qalin /></div>
+            <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Ikkinchi tomon saldosi')}</span><Son v={korinadi(d.yopilish_ular)} qalin /></div>
+            <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Farq')}</span><Son v={korinadi(d.farq)} qalin /></div>
           </div>
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[820px] text-[12.5px]" aria-label={t('Akt sverki')}>

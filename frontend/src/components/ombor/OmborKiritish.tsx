@@ -5,13 +5,14 @@ import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
 import {
   omborJoriyNarx, omborTahlilMatn, omborTahlilOvoz, omborTaklif, omborTasdiq, omborYoz,
-  type OmborBuyruqNatija, type OmborJoriyNarx, type OmborKontragentTaklif, type OmborNomzod, type OmborTaklif, type OmborTanlov,
+  type OmborBuyruqNatija, type YozInput, type OmborJoriyNarx, type OmborKontragentTaklif, type OmborNomzod, type OmborTaklif, type OmborTanlov,
 } from '../../api/t2-ombor';
 import { omborXatoMatni } from './ombor-xato';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { narxBilanga, narxSizga } from '../../lib/ombor-moslash/narx';
 import { summadanNarx } from '../../lib/taminot-nazorat/narx-kiritish';
 import { joriyNarxQatori, ndsYorliq, type Nds } from './prixod-narx';
+import { birlikKanonik, matnAjrat } from '../../lib/ombor-moslash/matn-ajrat';
 import { HujjatdanToldirish } from './HujjatdanToldirish';
 
 /**
@@ -25,6 +26,8 @@ const pul = (v: number | null | undefined) => (v == null ? '—' : raqamFormatla
 const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
 const inp = 'h-[48px] w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[14px] text-text';
 type Tur = 'prixod' | 'chiqim';
+/** Server ishlamay qolgan javob (BFF: SERVER_XATO 502 yoki boshqa 5xx) — yozuv taqdiri noma'lum, qayta yuborish xavfsiz (operation_id). */
+const serverJavobBermadi = (code?: string) => code === 'SERVER_XATO' || /^HTTP_5/.test(code ?? '');
 type Rejim = 'bilan' | 'siz';
 const rejimKalit = (k: number, s: number) => `ombor-narx-rejim:${k}:${s}`;
 const rejimOl = (k: number, s: number): Rejim => { try { return localStorage.getItem(rejimKalit(k, s)) === 'siz' ? 'siz' : 'bilan'; } catch { return 'bilan'; } };
@@ -34,7 +37,8 @@ type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narx
   /** Qator summasi (narx = summa / miqdor); hujjat raqami va sanasi (ixtiyoriy). */ jami?: string; hujjat?: string; hujjatSana?: string };
 const raqam = (v: string | undefined) => Number((v ?? '').replace(',', '.').replace(/\s/g, ''));
 
-export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId: number; skladId: number; onYozildi: () => void }) {
+export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0 }: { kompaniyaId: number; skladId: number; onYozildi: () => void;
+  /** «KELDI — omborga kirim» har bosilganda oshadi: Kirim tanlanadi, qator ko'rinadigan joyga suriladi va fokus oladi. */ kirimSorovi?: number }) {
   const [tur, setTur] = useState<Tur>('prixod');
   const [matn, setMatn] = useState(''); const [ochiq, setOchiq] = useState(false);
   const [takliflar, setTakliflar] = useState<OmborTaklif[]>([]); const [kontragentlar, setKontragentlar] = useState<OmborKontragentTaklif[]>([]); const [qqs, setQqs] = useState(12);
@@ -44,14 +48,14 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
   const [karta, setKarta] = useState<Karta | null>(null);
   const [natija, setNatija] = useState<OmborBuyruqNatija | null>(null);
   const [band, setBand] = useState(false); const [xato, setXato] = useState<string | null>(null); const [yozilmoqda, setYozilmoqda] = useState(false);
-  const rec = useRef<MediaRecorder | null>(null); const bo_laklar = useRef<Blob[]>([]); const avlod = useRef(0); const miqdorRef = useRef<HTMLInputElement>(null);
+  const rec = useRef<MediaRecorder | null>(null); const bo_laklar = useRef<Blob[]>([]); const avlod = useRef(0); const miqdorRef = useRef<HTMLInputElement>(null); const matnRef = useRef<HTMLInputElement>(null);
 
   // Takliflar: fokusda yoki yozilganda; kartada kerak emas.
   useEffect(() => {
     if (karta || natija || !(ochiq || matn || yetkazuvchi)) return;
     const g = ++avlod.current;
     const id = setTimeout(() => {
-      void omborTaklif(kompaniyaId, skladId, matn.trim(), tur, yetkazuvchi ?? undefined, 6).then((r) => {
+      void omborTaklif(kompaniyaId, skladId, matnAjrat(matn).nomi || matn.trim(), tur, yetkazuvchi ?? undefined, 6).then((r) => {
         if (g !== avlod.current || !r.ok) return;
         setTakliflar(r.takliflar); setKontragentlar(r.kontragentlar); setQqs(r.qqs_foiz);
       });
@@ -62,8 +66,20 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
   const tozala = () => { tanlovlar.current = {}; setMatn(''); setKarta(null); setNatija(null); setYetkazuvchi(null); setTakliflar([]); setKontragentlar([]); setXato(null); };
   const turTanla = (x: Tur) => { setTur(x); tozala(); setOchiq(true); };
 
+  useEffect(() => {
+    if (!kirimSorovi) return;
+    turTanla('prixod');
+    const id = setTimeout(() => { matnRef.current?.scrollIntoView?.({ block: 'center' }); matnRef.current?.focus(); }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kirimSorovi]);
+
+  /** Yozilgan gapdan ajratilgan nom/miqdor/birlik: yozilgan miqdor odatiydan ustun; birlik bir xil bo'lsa material yozuvi saqlanadi. */
+  const bolak = matnAjrat(matn);
+  const yangiNom = bolak.nomi || matn.trim();
   const tanla = (e: OmborTaklif) => {
-    setKarta({ nomi: e.nomi, birligi: e.birligi, miqdor: e.miqdor_median != null ? String(e.miqdor_median) : '',
+    const birligi = !bolak.birligi || birlikKanonik(e.birligi) === bolak.birligi ? e.birligi : bolak.birligi;
+    setKarta({ nomi: e.nomi, birligi, miqdor: bolak.miqdor || (e.miqdor_median != null ? String(e.miqdor_median) : ''),
       // Narx OLDINDAN TO'LDIRILMAYDI: eski narx yangi «haqiqiy xarid» kuzatuvi bo'lib yozilib ketmasin.
       narx: '', narxSiz: '', nds: 'nomalum', kontragent: yetkazuvchi ?? e.kontragent ?? '', sana: bugun(), yangi: false, qoldiq: e.qoldiq ?? null, op: yangiOperationId() });
     setTakliflar([]); setKontragentlar([]); setOchiq(false);
@@ -71,14 +87,23 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
   };
   const yangiMaterial = () => {
     if (!matn.trim()) return;
-    setKarta({ nomi: matn.trim(), birligi: '', miqdor: '', narx: '', narxSiz: '', nds: 'nomalum', kontragent: yetkazuvchi ?? '', sana: bugun(), yangi: true, qoldiq: null, op: yangiOperationId() });
+    setKarta({ nomi: yangiNom, birligi: bolak.birligi, miqdor: bolak.miqdor, narx: '', narxSiz: '', nds: 'nomalum', kontragent: yetkazuvchi ?? '', sana: bugun(), yangi: true, qoldiq: null, op: yangiOperationId() });
     setTakliflar([]); setKontragentlar([]); setOchiq(false);
     setTimeout(() => miqdorRef.current?.focus(), 0);
+  };
+
+  /** «10 qop sement» — AI siz: mavjud materialga moslab (nomdagi hamma so'z mos) tasdiq kartasi ochiladi; mos yo'q — kirimda yangi material. */
+  const mahalliyOch = async () => {
+    const r = await omborTaklif(kompaniyaId, skladId, bolak.nomi, tur, yetkazuvchi ?? undefined, 6);
+    const sozlar = bolak.nomi.toLowerCase().split(/\s+/).filter(Boolean);
+    const mos = r.ok && sozlar.length ? r.takliflar.find((x) => sozlar.every((s) => x.nomi.toLowerCase().includes(s))) : undefined;
+    if (mos) tanla(mos); else if (tur === 'prixod') yangiMaterial(); else void yubor();
   };
 
   /** Summa yozilgan bo'lsa birlik narxi undan hisoblanadi (hisob-yadro bol2); miqdor o'zgarsa qayta. QQS siz qiymat eskirib qolmasin - tozalanadi. */
   const summaBilan = (k: Karta): Karta => { if (!k.jami) return k; const x = summadanNarx(raqam(k.jami), raqam(k.miqdor)); return { ...k, narx: x == null ? '' : String(x), narxSiz: '', narxSizHisoblangan: false }; };
 
+  const yozilyapti = useRef(false);
   const saqla = async (narxsizDavom = false) => {
     if (!karta) return; setXato(null);
     const m = karta.miqdor.replace(',', '.').trim(); const narx = karta.narx.replace(',', '.').replace(/\s/g, '').trim();
@@ -93,17 +118,23 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
     // Narx ixtiyoriy: yozilmagan va tarixda ham yo'q bo'lsa — bir marta yumshoq so'raladi; «O'tkazib yuborish» yoki ikkinchi «Saqlash» baribir saqlaydi.
     if (tur === 'prixod' && !narx && !karta.narxSoraldi && !narxsizDavom) { setKarta({ ...karta, narxSoraldi: true }); return; }
     const sf = karta.hujjat?.trim() ? [karta.hujjat.trim(), karta.hujjatSana].filter(Boolean).join(' / ') : '';
+    if (yozilyapti.current) return;
+    yozilyapti.current = true;
     setBand(true);
-    const r = await omborYoz(kompaniyaId, skladId, { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, ...(tur === 'prixod' && sf ? { sf } : {}), operation_id: karta.op });
+    const yuk: YozInput = { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, ...(tur === 'prixod' && sf ? { sf } : {}), operation_id: karta.op };
+    let r = await omborYoz(kompaniyaId, skladId, yuk);
+    // Server birinchi urinishda javob bermasligi mumkin: AYNAN shu operation_id bilan bir marta qayta yuboriladi (takror yozilmaydi).
+    if (!r.ok && serverJavobBermadi(r.code)) r = await omborYoz(kompaniyaId, skladId, yuk);
+    yozilyapti.current = false;
     setBand(false);
-    if (!r.ok) { setXato(omborXatoMatni(r.code)); return; }
+    if (!r.ok) { setXato(serverJavobBermadi(r.code) ? t('Server javob bermadi, yozuv tasdiqlanmadi. «Saqlash» ni qayta bosing: yozuv ikki marta tushmaydi.') : omborXatoMatni(r.code)); return; }
     toast(`${tur === 'prixod' ? t('Kirim yozildi') : t('Chiqim yozildi')}: ${karta.nomi.trim()} ${n(Number(m))} ${karta.birligi}`, 'ok');
     tozala(); onYozildi();
   };
 
   const tahlilNatija = (r: Awaited<ReturnType<typeof omborTahlilMatn>>) => {
     setBand(false);
-    if (!r.ok) { setNatija(null); setXato(omborXatoMatni(r.code, r.xabar)); return; }
+    if (!r.ok) { setNatija(null); setXato(omborXatoMatni(r.code, r.xabar) + (r.code === 'TOKEN_YETMAYDI' || r.code === 'BYUDJET_TUGADI' ? ' ' + t('AI shart emas: masalan «10 qop sement» deb yozib Enter bosing yoki ro‘yxatdan tanlang.') : '')); return; }
     setNatija(r); if (r.matn) setMatn(r.matn);
   };
   // Ketma-ket savollar (material -> yetkazuvchi -> obyekt): oldingi tanlovlar saqlanadi, aks holda savol qayta chiqadi. Matn o'zgarsa yoki bekor qilinsa tozalanadi.
@@ -156,8 +187,8 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
 
   return <div className="flex flex-col gap-3" aria-label={t('Kiritish')}>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Amal turi')}>
-      <button type="button" aria-pressed={kirimMi} onClick={() => turTanla('prixod')} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${kirimMi ? 'fz-btn--primary' : ''}`}><ArrowDownToLine size={18} aria-hidden="true" />{t('Kirim')}</button>
-      <button type="button" aria-pressed={!kirimMi} onClick={() => turTanla('chiqim')} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${!kirimMi ? 'fz-btn--primary' : ''}`}><ArrowUpFromLine size={18} aria-hidden="true" />{t('Chiqim')}</button>
+      <button type="button" aria-pressed={kirimMi} onClick={() => { turTanla('prixod'); matnRef.current?.focus(); }} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${kirimMi ? 'fz-btn--primary' : ''}`}><ArrowDownToLine size={18} aria-hidden="true" />{t('Kirim')}</button>
+      <button type="button" aria-pressed={!kirimMi} onClick={() => { turTanla('chiqim'); matnRef.current?.focus(); }} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${!kirimMi ? 'fz-btn--primary' : ''}`}><ArrowUpFromLine size={18} aria-hidden="true" />{t('Chiqim')}</button>
     </div>
 
     {kirimMi && !karta && !natija && <HujjatdanToldirish kompaniyaId={kompaniyaId} skladId={skladId} rejim="kirim" onYozildi={onYozildi} />}
@@ -165,11 +196,11 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
     <div className="relative">
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <input aria-label={t('Material yoki buyruq')} value={matn} autoComplete="off" inputMode="search" disabled={!!karta}
+          <input ref={matnRef} aria-label={t('Material yoki buyruq')} value={matn} autoComplete="off" inputMode="search" disabled={!!karta}
             placeholder={kirimMi ? t('Nima keldi? Yozing yoki ayting: «sement 10 tonna»') : t('Nima berildi? Yozing yoki ayting: «mix 20 kg Aliga»')}
             onFocus={() => setOchiq(true)} onBlur={() => setTimeout(() => setOchiq(false), 150)}
             onChange={(e) => { setMatn(e.target.value); setNatija(null); setOchiq(true); tanlovlar.current = {}; }}
-            onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (/\d/.test(matn) || /(qancha|qoldiq|hisobot|nima)/i.test(matn)) void yubor(); else yangiMaterial(); }}
+            onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (/(qancha|qoldiq|hisobot|nima)/i.test(matn)) void yubor(); else if (bolak.miqdor && bolak.birligi && !/(^|\s)\d+([.,]\d+)?(\s|$)/.test(bolak.nomi)) void mahalliyOch(); else if (/\d/.test(matn)) void yubor(); else yangiMaterial(); }}
             className={inp} />
           {matn && !karta && <button type="button" aria-label={t('Tozalash')} onClick={tozala} className="absolute right-2 top-3 text-text-mute"><X size={18} aria-hidden="true" /></button>}
         </div>
@@ -183,7 +214,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
           <button type="button" className="fz-btn min-h-[36px]" onClick={() => setYetkazuvchi(null)}>{t('Bekor')}</button></p>}
         {takliflar.map((e) => <button key={e.nomi + '|' + e.birligi} type="button" role="option" aria-selected={false} onMouseDown={(ev) => ev.preventDefault()} onClick={() => tanla(e)}
           className="flex min-h-[56px] w-full flex-col items-start justify-center gap-0.5 border-b border-border px-3 py-2 text-left text-[14px] last:border-b-0 hover:bg-bg-alt">
-          <span className="flex w-full items-baseline justify-between gap-3"><span className="min-w-0 break-words font-medium">{e.nomi}</span><span className="shrink-0 text-[12px] text-text-dim">{e.birligi}</span></span>
+          <span className="flex w-full items-baseline justify-between gap-3"><span className="min-w-0 break-words font-medium">{e.nomi} <span className="fz-chip">{t('omborda oldin yozilgan')}</span></span><span className="shrink-0 text-[12px] text-text-dim">{e.birligi}</span></span>
           <span className="text-[12px] text-text-dim">{[
             e.miqdor_median != null ? `${t('odatda')} ${n(e.miqdor_median)}` : null,
             kirimMi && e.narx_oxirgi != null ? `${t('narx')} ${pul(e.narx_oxirgi)} (${t('QQS bilan')} ${pul(e.narx_oxirgi_qqs)})` : null,
@@ -191,7 +222,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
         {!yetkazuvchi && kontragentlar.length > 0 && <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2" aria-label={kirimMi ? t('Yetkazuvchilar') : t('Qabul qiluvchilar')}>
           {kontragentlar.map((k) => <button key={k.nomi} type="button" onMouseDown={(ev) => ev.preventDefault()} onClick={() => { setYetkazuvchi(k.nomi); setMatn(''); }}
             className="fz-btn min-h-[40px]" title={k.materiallar.map((m) => m.nomi).join(', ')}>{k.nomi}</button>)}</div>}
-        {matn.trim() && <button type="button" onMouseDown={(ev) => ev.preventDefault()} onClick={yangiMaterial} className="min-h-[48px] w-full px-3 py-2 text-left text-[14px] text-accent hover:bg-bg-alt">+ {t('Yangi material')}: «{matn.trim()}»</button>}
+        {matn.trim() && <button type="button" onMouseDown={(ev) => ev.preventDefault()} onClick={yangiMaterial} className="min-h-[48px] w-full px-3 py-2 text-left text-[14px] text-accent hover:bg-bg-alt">+ {t('Yangi material')}: «{yangiNom}»{bolak.miqdor ? ` · ${bolak.miqdor} ${bolak.birligi}` : ''}</button>}
       </div> : null}
     </div>
 
@@ -228,7 +259,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
       {kirimMi && narxN > 0 && karta.nds === 'nomalum' && <p role="status" className="m-0 mt-1 text-[13px] text-warn">{t('«QQS siz» yoki «QQS bilan» ni tanlang, aks holda bu kirim narxsiz hisoblanadi.')}</p>}
       {kirimMi && joriy && <p className="m-0 mt-2 text-[12px] text-text-dim" data-testid="joriy-narx">{joriyNarxQatori(joriy, karta.birligi, pul)}</p>}
       {kirimMi && karta.narxSoraldi && !karta.narx.trim() && <p role="status" className="m-0 mt-2 flex flex-wrap items-center gap-2 text-[13px] text-warn">{t('Narxi ma’lummi? (o‘tkazib yuborish mumkin)')}
-        <button type="button" className="fz-btn min-h-[40px]" onClick={() => void saqla(true)}>{t('O‘tkazib yuborish')}</button></p>}
+        <button type="button" className="fz-btn min-h-[40px]" disabled={band} onClick={() => void saqla(true)}>{t('O‘tkazib yuborish')}</button></p>}
       <input type="date" aria-label={t('Sana')} value={karta.sana} max={bugun()} onChange={(e) => setKarta({ ...karta, sana: e.target.value })} className={`${inp} mt-2 sm:w-48`} />
       <button type="submit" disabled={band} className="fz-btn fz-btn--primary mt-3 min-h-[52px] w-full justify-center text-[15px] font-semibold">
         {band && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}{t('Saqlash')}</button>

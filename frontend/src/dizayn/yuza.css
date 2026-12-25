@@ -273,6 +273,10 @@ details[open] > summary.dz-summary::after, .dz-ochiladi[open] > summary::after {
 .dz-xarita__amallar button + button { box-shadow: inset 0 1px 0 var(--border); }
 .dz-xarita__amallar button:hover { background: var(--tugma-fon); }
 .dz-xarita__amallar svg { width: 20px; height: 20px; }
+/* Surgich tik: tepada yaqin, pastda uzoq. Past xaritada qisqaradi, juda past xaritada yashiriladi (+ va − qoladi). */
+.dz-xarita__surgich { writing-mode: vertical-lr; direction: rtl; align-self: center; width: 28px; height: 110px; margin: 6px 0; cursor: pointer; accent-color: var(--accent); touch-action: none; }
+@container xarita (max-height: 320px) { .dz-xarita__surgich { height: 72px; margin: 2px 0; } }
+@container xarita (max-height: 210px) { .dz-xarita__surgich { display: none; } }
 /* Past xaritada tugmalar ixcham: xaritaning o'ng tepasi ko'rinib tursin. */
 @container xarita (max-height: 300px) {
   .dz-xarita__amallar { right: 8px; top: 8px; gap: 6px; }

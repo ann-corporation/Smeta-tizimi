@@ -28,6 +28,7 @@ import {
 import type { SmetaQator, UstamaKirish } from '../../lib/ish-kartasi';
 import { HOLAT_NOMI, NARYAD_HOLATLAR, faktTaklif, katUchlik, mehnatUchlik, naryadJami, qatorKatBirlik, qatorSurati, satrTahlil, ustaNarxTaklif, type Harakat, type Naryad, type NaryadKat, type NaryadHolat, type NaryadQisqa } from '../../lib/naryad';
 import { naryadHujjat } from '../../lib/naryad/hujjat';
+import { QABUL_XATO_MATNI, qabulTekshir } from '../../lib/naryad/qabul-tekshir';
 import { kelishuvHisob, koefTaklif, ustaBirlikNorm } from '../../lib/naryad/kelishuv';
 import { birlikOdam, lugatKengaytir, lugatOrnat, odamNomi } from '../../lib/qurilish-lugat';
 import { TAJRIBA_BELGI, friksiyaYoz, tajribaKalit, tajribaNatija, tajribaTaklif, tajribaYoz, useFriksiya, type TajribaTaklif } from '../../lib/osuvchi';
@@ -258,7 +259,13 @@ function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNar
           onBajarildi(q);
         }}>{t('Bajarildi (usta)')}</button>}
         {n.holat === 'bajarildi' && <button type="button" className={tugma} disabled={band} onClick={() => onBajarildi(n.qatorlar.map((x) => ({ id: x.id, bajarilgan_hajm: sonOl(kirit1[x.id] ?? '') ?? x.bajarilgan_hajm ?? x.hajm })))}>{t('Hajmni yangilash')}</button>}
-        {tahrir && <button type="button" className={asosiyTugma} disabled={band} onClick={() => onQabul(n.qatorlar.map((x) => ({ id: x.id, qabul_hajm: sonOl(kirit1[x.id] ?? '') ?? x.bajarilgan_hajm ?? x.hajm })))}>{t('Qabul qilish (prorab)')}</button>}
+        {tahrir && <button type="button" className={asosiyTugma} disabled={band} onClick={() => {
+          // Maydonda ko'rinib turgan qiymatning o'zi yuboriladi: bo'sh maydon reja hajmiga jim almashtirilmaydi.
+          const h = n.qatorlar.map((x) => sonOl(qiymat(x.id, x.bajarilgan_hajm)));
+          const xato = qabulTekshir(h);
+          if (xato) { toast(t(QABUL_XATO_MATNI[xato]), 'warn'); return; }
+          onQabul(n.qatorlar.map((x, i) => ({ id: x.id, qabul_hajm: h[i] as number })));
+        }}>{t('Qabul qilish (prorab)')}</button>}
         {n.holat === 'qabul' && n.fakt_holat !== 'yozildi' && <button type="button" className={asosiyTugma} disabled={band} onClick={onFakt}>{t('Faktga yozish')}</button>}
         {n.holat === 'qabul' && <button type="button" className={asosiyTugma} disabled={band || (n.fakt_holat !== 'yozildi' && faktTakliflari.length > 0)} onClick={onHisobla}>{t('Hisoblash (xarajatga)')}</button>}
         {(n.holat === 'berildi' || n.holat === 'bajarildi' || (n.holat === 'qabul' && n.fakt_holat !== 'yozildi')) && <button type="button" className={tugma} disabled={band} onClick={onBekor}><X size={14} />{t('Bekor qilish')}</button>}

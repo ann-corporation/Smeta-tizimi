@@ -13,12 +13,13 @@ import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { Bolim } from './tomon-ui';
 import { TolovXabariYozish } from './TolovXabarlari';
-import { EKRAN_USTUNLAR, TAQDIM_RESURS_NOMI, etiborBelgisi, kutishJami, portfelJami, pudratchiBoyicha, ustunQiymati, type PortfelUstun } from './bugun-yordam';
+import { EKRAN_USTUNLAR, TAQDIM_RESURS_NOMI, etiborBelgisi, kutishJami, portfelJami, pudratchiBoyicha, ustunQiymati, yopilmaganAvans, type PortfelUstun } from './bugun-yordam';
 import { pul, tugma } from './tomon-yordam';
+import { YuklashXatosi } from './YuklashXatosi';
 
 const USTUN_NOMI: Partial<Record<PortfelUstun, string>> = {
-  shartnoma: 'Shartnoma (QQS bilan)', smeta_qqs: 'Smeta (QQS bilan)', fakt_qqs: 'Fakt — pudratchi hisoboti (QQS bilan)', f2_qqs: 'Tasdiqlangan F2 (QQS bilan)',
-  f3: 'Forma-3 (QQS bilan)', tolangan: 'To‘langan (QQS bilan)', qarz: 'Qarz (QQS bilan)',
+  shartnoma: 'Shartnoma (QQS bilan)', smeta_qqs: 'Smeta (QQS bilan)', fakt_qqs: 'Fakt — pudratchi hisoboti (QQS bilan)', f2_qqs: 'F2 — pudratchi tasdiqlagan (QQS bilan, ustama bilan)',
+  f3: 'Forma-3 (QQS bilan)', tolangan: 'Pudratchiga to‘landi (QQS bilan)', qarz: 'To‘lashim kerak (QQS bilan)',
 };
 function Katta({ nom, son, izoh, yol, rang, onClick }: { nom: string; son?: number; izoh: string; yol?: string; rang?: string; onClick?: () => void }) {
   const ichi = (
@@ -34,6 +35,7 @@ function Katta({ nom, son, izoh, yol, rang, onClick }: { nom: string; son?: numb
 export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaId: number; kompaniyaNomi: string }) {
   const [d, setD] = useState<Bugun | null>(null);
   const [xato, setXato] = useState('');
+  // Obyekt sukut bo'yicha TANLANMAYDI: pul xabari adashib boshqa obyektga ketmasin. null = forma yopiq, 0 = obyekt tanlanmagan.
   const [tolovObyekt, setTolovObyekt] = useState<number | null>(null);
   const [band, setBand] = useState(false);
   const ol = useCallback(async () => {
@@ -60,7 +62,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
     setBand(false);
   }
 
-  if (xato) return <div className="fz-note" data-testid="bugun-xato">{xato}</div>;
+  if (xato) return <div data-testid="bugun-xato"><YuklashXatosi rol="status" xato={xato} qayta={() => { setXato(''); void ol(); }} /></div>;
   if (!d || !kutish || !jami) return <div className="skel h-24 rounded-xl" role="status" aria-label={t('Yuklanmoqda…')} data-testid="bugun-yuklanmoqda" />;
   return (
     <div className="space-y-4" data-testid="bugun-bolimi">
@@ -68,7 +70,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
         <Katta nom="Hujjatlar: qabul / qaytarish" son={kutish.hujjat} izoh="Forma-2, Forma-3, АОСР — sizning qaroringiz kutilmoqda" yol="/admin/taqdimlar" />
         <Katta nom="Murojaatlar" son={kutish.murojaatJavob + kutish.murojaatTekshiruv} izoh="Javob berish yoki bajarilganini tekshirish" yol="/admin/murojaatlar" />
         <Katta nom="Predpisaniya / remark berish" son={kutish.kechikkan} rang="fz-chip--danger" izoh="Muddat va foto-dalil bilan; muddati o‘tganlar qizil" yol="/admin/murojaatlar?yangi=predpisaniya" />
-        <Katta nom="To‘lov xabari" son={d.kutayotgan.tolov_xabar_kutilmoqda} izoh="Forma-3 bo‘yicha to‘lagan summangizni yozing" onClick={() => setTolovObyekt(d.obyektlar[0]?.obyekt_id ?? null)} />
+        <Katta nom="To‘lov xabari" son={d.kutayotgan.tolov_xabar_kutilmoqda} izoh="Forma-3 bo‘yicha to‘lagan summangizni yozing" onClick={() => setTolovObyekt(0)} />
         <Katta nom="Oylik hisobot (Excel)" izoh={band ? 'Yig‘ilmoqda…' : 'Butun portfel bo‘yicha, bitta fayl'} onClick={() => void hisobotYukla()} />
         <Katta nom="Pudratchilar va ruxsatlar" izoh="Kim bilan ulangansiz, nimani ko‘rasiz" yol="/admin/aloqalar" />
       </section>
@@ -83,16 +85,17 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
             <tbody>
               {guruhlar.map((g) => [
                 <tr key={`g${g.id}`}><td colSpan={korinadigan.length + 3} className="bg-surface-2 text-xs font-semibold">{g.nom}</td></tr>,
-                ...g.obyektlar.map((o) => <Qator key={o.obyekt_id} o={o} ustunlar={korinadigan} onTolov={() => setTolovObyekt(o.obyekt_id)} />),
+                ...g.obyektlar.map((o) => <Qator key={o.obyekt_id} o={o} ustunlar={korinadigan} avans={yopilmaganAvans(o, d.obyektlar)} onTolov={() => setTolovObyekt(o.obyekt_id)} />),
               ])}
               <tr className="fz-row-total"><td>{t('Jami')}</td>{korinadigan.map((u) => (
                 <td key={u} className="fz-c-num">{jami[u].summa == null ? '—' : pul(jami[u].summa)}{jami[u].nomalum > 0 && <span className="block text-[10px] text-warn">{t('{n} ta obyektda noma’lum', { n: jami[u].nomalum })}</span>}</td>))}<td /><td /></tr>
             </tbody>
           </table></div>
           <p className="mt-2 text-[11px] text-text-mute">{t('«—» = noma’lum yoki pudratchi bu ko‘rsatkichni sizga ochmagan (nol emas). Fakt — pudratchi o‘zi kiritgan hisobot; sertifikatlangan emas. Tasdiqlanmagan to‘lov xabari qarzdan ayirilmaydi.')}</p>
+          <p className="mt-1 text-[11px] text-text-mute">{t('F2 — pudratchi o‘z ichida tasdiqlagan; bu sizning qabulingiz emas. «Avans (hali yopilmagan)» — hisoblangan: to‘langan − shu F2, QQS bilan.')}</p>
         </Bolim>
       )}
-      {tolovObyekt != null && <TolovXabariYozish kompaniyaId={kompaniyaId} obyektlar={d.obyektlar} tanlangan={tolovObyekt} onOzgardi={() => void ol()} />}
+      {tolovObyekt != null && <TolovXabariYozish key={tolovObyekt} kompaniyaId={kompaniyaId} obyektlar={d.obyektlar} tanlangan={tolovObyekt || null} onOzgardi={() => void ol()} />}
     </div>
   );
 }
@@ -112,20 +115,21 @@ function Hujayra({ o, u }: { o: BugunObyekt; u: PortfelUstun }) {
       {q == null ? '—' : pul(q)}
       {kichik && q != null && (
         <span className="block text-[10px] text-text-mute">
-          {t('ustamali')}: {pul(ustunQiymati(o, kichik[0]))} · {t('ustamasiz')}: {pul(ustunQiymati(o, kichik[1]))}
+          {t('QQSsiz')} — {t('ustamali')}: {pul(ustunQiymati(o, kichik[0]))} · {t('ustamasiz')}: {pul(ustunQiymati(o, kichik[1]))}
         </span>)}
       {u === 'f2_qqs' && o.f2 && <span className="block text-[10px] text-text-mute">{o.f2.soni} {t('ta akt')}</span>}
       {!!nx && <span className="block text-[10px] text-warn">{t('narxsiz qator: {n} ta', { n: nx })}</span>}
     </>
   );
 }
-function Qator({ o, ustunlar, onTolov }: { o: BugunObyekt; ustunlar: readonly PortfelUstun[]; onTolov: () => void }) {
+function Qator({ o, ustunlar, avans, onTolov }: { o: BugunObyekt; ustunlar: readonly PortfelUstun[]; avans: number | null; onTolov: () => void }) {
   const b = etiborBelgisi(o);
   return (
     <tr>
       <td className="font-medium"><Link to={`/admin/zakazchik/obyekt/${o.aloqa_id}/${o.obyekt_id}`} className="text-accent underline">{o.obyekt_nom}</Link>
         {o.shartnoma_raqam && <span className="block text-[10px] text-text-mute">№ {o.shartnoma_raqam}</span>}</td>
-      {ustunlar.map((u) => <td key={u} className={`fz-c-num ${u === 'qarz' && o.qarz != null && o.qarz > 0 ? 'text-danger font-semibold' : ''}`}><Hujayra o={o} u={u} /></td>)}
+      {ustunlar.map((u) => <td key={u} className={`fz-c-num ${u === 'qarz' && o.qarz != null && o.qarz > 0 ? 'text-danger font-semibold' : ''}`}><Hujayra o={o} u={u} />
+        {u === 'tolangan' && avans != null && <span className="block text-[10px] text-warn" data-testid="avans">{t('shundan avans (hali yopilmagan)')}: {pul(avans)} <span className="text-text-mute">({t('hisoblangan')})</span></span>}</td>)}
       <td className="text-xs">
         {b === 'qaror' && <Link to="/admin/taqdimlar" className="fz-chip fz-chip--warn">{o.kutayotgan_taqdim} {t('hujjat kutmoqda')}</Link>}
         {b === 'qarz' && <span className="fz-chip fz-chip--danger">{t('qarz bor')}</span>}

@@ -102,7 +102,7 @@ export async function azolikDarvoza(request: Request, env: Env): Promise<Respons
   /* Kompaniya/yozuv raqami yo'q va middleware ruxsat so'ramaydigan yo'l (o'z hisobi): tekshiradigan narsa yo'q, bazaga bormaymiz. */
   const r = raqamlar(api, url.searchParams, b);
   if (!SCOPED_APIS.has(api) && !r.kompaniya.size && !r.yozuv.size) return null;
-  const authority = await roleAuthority(s, env);
+  const authority = await roleAuthority(s, env, { sekinQaytasiz: api === 'men' || api === 'sessiya' });
   if (!authority) return sessiyaYaroqsizmi(s) ? yaroqsizSessiyaJavob() : rad('AUTHORITY_UNAVAILABLE', 503);
   if (!authority.toraytirilgan) return null;
   return azolikTekshir(authority, env, api, request.method, url.searchParams, b);

@@ -9,6 +9,7 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
+import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
 import { tekshiruvTafsilotOl, tekshiruvlarOl, type TekshiruvQisqa, type TekshiruvTafsilot } from '../../api/t2-nazorat';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
@@ -26,7 +27,10 @@ const kun = (s: string) => s.slice(0, 10).split('-').reverse().join('.');
 
 function Tafsilot({ kompaniyaId, id }: { kompaniyaId: number; id: number }) {
   const [d, setD] = useState<TekshiruvTafsilot | null>(null);
-  useEffect(() => { let b = false; void tekshiruvTafsilotOl(kompaniyaId, id).then((r) => { if (!b && r.ok) setD(r.natija); }); return () => { b = true; }; }, [kompaniyaId, id]);
+  const [xato, setXato] = useState('');
+  const [urinish, setUrinish] = useState(0);
+  useEffect(() => { let b = false; setXato(''); void tekshiruvTafsilotOl(kompaniyaId, id).then((r) => { if (b) return; if (r.ok) setD(r.natija); else setXato(r.error); }); return () => { b = true; }; }, [kompaniyaId, id, urinish]);
+  if (xato) return <YuklashXatosi xato={xato} qayta={() => setUrinish((n) => n + 1)} />;
   if (!d) return <div className="skel h-12 rounded-lg" />;
   const bad = d.tekshiruv.bandlar.filter((x) => x.natija === 'mos_emas');
   return (
@@ -36,7 +40,7 @@ function Tafsilot({ kompaniyaId, id }: { kompaniyaId: number; id: number }) {
         <KorishHavola key={f.document_id} url={hujjatYuklabOlishUrl(f.document_id) + '&korish=1'} kalit={`doc:${f.document_id}`} target="_blank" rel="noreferrer"><img src={hujjatYuklabOlishUrl(f.document_id)} alt={t('Foto')} className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" /></KorishHavola>))}</div>}
       {d.predpisaniyalar.length > 0 && (
         <ul className="text-xs">{d.predpisaniyalar.map((p) => (
-          <li key={p.id}><Link className="text-accent underline" to={`/admin/murojaatlar?id=${p.id}`}>{p.sarlavha}</Link>
+          <li key={p.id}><Link className="text-accent underline" to={`/admin/murojaatlar?id=${p.id}&yonalish=mendan`}>{p.sarlavha}</Link>
             {` · ${t('holat')}: ${p.holat}${p.raund > 1 ? ` · ${t('raund')} ${p.raund}` : ''}${p.muddat ? ` · ${t('muddat')} ${kun(p.muddat)}` : ''}`}{p.kechikkan && <span className="fz-chip fz-chip--warn ml-1">{t('kechikkan')}</span>}</li>))}</ul>)}
     </div>
   );
@@ -50,11 +54,13 @@ export default function TekshiruvJurnal() {
   const [royxat, setRoyxat] = useState<TekshiruvQisqa[]>([]);
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [yuklandi, setYuklandi] = useState(false);
+  const [xato, setXato] = useState('');
 
   const ol = useCallback(async () => {
     if (!kompaniyaId) return;
     const r = await tekshiruvlarOl(kompaniyaId, { dan, gacha, limit: 500 });
-    if (r.ok) setRoyxat(r.natija); else toast(r.error, 'danger');
+    setXato(r.ok ? '' : r.error);
+    if (r.ok) setRoyxat(r.natija);
     setYuklandi(true);
   }, [kompaniyaId, dan, gacha]);
   useEffect(() => { void ol(); }, [ol]);
@@ -77,7 +83,8 @@ export default function TekshiruvJurnal() {
           </div>
         </Bolim>
         <Bolim sarlavha="Tekshiruvlar" amal={<Link className="fz-btn fz-btn--sm" to="/admin/nazorat/tekshiruv">{t('Yangi tekshiruv')}</Link>}>
-          {yuklandi && royxat.length === 0 && <p className="text-sm text-text-dim">{t('Bu davrda tekshiruv yo‘q.')}</p>}
+          {xato && <YuklashXatosi xato={xato} qayta={() => void ol()} />}
+          {yuklandi && !xato && royxat.length === 0 && <p className="text-sm text-text-dim">{t('Bu davrda tekshiruv yo‘q.')}</p>}
           <ul className="divide-y divide-border">
             {royxat.map((x) => (
               <li key={x.id} className="py-2">

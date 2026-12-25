@@ -1,6 +1,7 @@
 /** Yuk birjasi ekranlarining umumiy bo‘laklari: holat belgilari, QQS bilan pul (asosiy) + QQS siz, sana, qisqa matnlar. */
 import { FmtN } from '../../lib/format';
-import { t, tilLocale } from '../../i18n/til';
+import { t } from '../../i18n/til';
+import { sanaRu } from '../../lib/yuk-tashish/bitim-hujjat';
 import { qqsBilan } from '../../lib/hisob-yadro';
 import { TOLOV_HOLAT_NOMI, YUK_HOLAT_NOMI, type TolovHolat, type YukHolat } from '../../lib/yuk-birjasi/holat';
 
@@ -27,21 +28,19 @@ export function YukPul({ qqsSiz, foiz }: { qqsSiz: number | null | undefined; fo
   return (
     <span className="inline-flex flex-col leading-tight">
       {bilan != null
-        ? <span className="font-semibold"><FmtN val={bilan} /> <span className="text-[11px] font-normal text-text-mute">UZS · {t('QQS bilan')}</span></span>
+        ? <span className="font-semibold"><FmtN val={bilan} kasr={kasrXona(bilan)} /> <span className="text-[11px] font-normal text-text-mute">UZS · {t('QQS bilan')}</span></span>
         : <span className="text-[12px] text-text-mute">{t('QQS stavkasi noma’lum')}</span>}
-      <span className="text-[11px] text-text-mute">{t('QQS siz')}: <FmtN val={qqsSiz} /></span>
+      <span className="text-[11px] text-text-mute">{t('QQS siz')}: <FmtN val={qqsSiz} kasr={kasrXona(qqsSiz)} /></span>
     </span>
   );
 }
 
-export function sanaKun(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso);
-  return Number.isNaN(d.getTime()) ? String(iso).slice(0, 10) : d.toLocaleDateString(tilLocale(), { dateStyle: 'medium' });
-}
+/** Sana hamma tilda bir xil: kk.oo.yyyy, Toshkent vaqti (brauzerning «2026 M12 26» formati chiqmaydi). */
+export const sanaKun = (iso: string | null | undefined): string => sanaRu(iso) ?? '—';
 export function sanaVaqt(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(tilLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(ms) ? `${sanaRu(iso)} ${new Date(ms + 5 * 3600_000).toISOString().slice(11, 16)}` : '—';
 }
+/** Ko'rsatish: butun sonda «,00» yozilmaydi, kasr bo'lsa 2 xona (qiymat o'zgarmaydi). */
+export const kasrXona = (v: number | null | undefined): number => (v != null && Number.isInteger(Number(v)) ? 0 : 2);
 export const Bosh = ({ children }: { children: React.ReactNode }) => <div className="fz-card"><div className="p-4 text-[13px] text-text-mute">{children}</div></div>;

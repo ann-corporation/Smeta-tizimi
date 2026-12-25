@@ -17,6 +17,7 @@ import { ASOS_TURLAR, qarzHisobla, qatorSumma, royxatJami, type AsosQator, type 
 import { parseVaraqlar, readWorkbookGrids, sonOl, type ImportNatija } from '../../lib/qarzdorlik/parse';
 import { qarzdorlikXlsxYarat } from '../../lib/qarzdorlik/eksport';
 import { DebitorPanel } from './DebitorPanel';
+import { ozKompaniyami } from '../../lib/buxgalteriya/kontragent';
 import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
@@ -286,6 +287,7 @@ function ImportOyna({ kid, obyektlar, onYop, onTayyor }: { kid: number; obyektla
 export function Qarzdorlik() {
   const { joriy } = useKompaniya();
   const kid = joriy?.id ?? null;
+  const ozNomi = (joriy as { nom?: string } | null | undefined)?.nom ?? null;
   const [royxat, setRoyxat] = useState<QarzRoyxat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
@@ -372,6 +374,7 @@ export function Qarzdorlik() {
         </div>
 
         <div className="max-h-[70vh] overflow-auto">
+          <p className="m-0 px-2 py-1.5 text-[11.5px] text-text-mute" data-testid="qarz-asos">{t('Ro‘yxat faqat ta’minotchi, subpudrat va xizmat shartnomalaridan tuziladi. Buyurtma va ombor kirimi o‘zi qarz qatori yaratmaydi.')}</p>
           <table className="w-full min-w-[1080px] text-[12.5px]" aria-label={t('Qarzdorlik ro‘yxati')}>
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="text-left text-[11px] uppercase text-text-mute">
@@ -392,7 +395,7 @@ export function Qarzdorlik() {
                   <Fragment key={sh.shartnoma_id}>
                     <tr className={`cursor-pointer border-t border-border/60 hover:bg-surface-2 ${ochiqmi ? 'bg-surface-2' : ''}`} onClick={() => setOchiq(ochiqmi ? null : sh.shartnoma_id)}>
                       <td className="px-1 py-2"><button type="button" aria-label={ochiqmi ? t('Yig‘ish') : t('Asoslarni ochish')} aria-expanded={ochiqmi} className="text-text-mute">{ochiqmi ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button></td>
-                      <td className="px-2 py-2 font-medium">{sh.kontragent ?? '—'}</td>
+                      <td className="px-2 py-2 font-medium">{sh.kontragent ?? '—'}{ozKompaniyami(sh.kontragent, ozNomi) && <span className="block text-[11px] font-normal text-warn" data-testid="oz-kontragent">{t('Bu o‘z kompaniyangiz: shartnoma tomonlarida qarshi tomonni birinchi qilib belgilang.')}</span>}</td>
                       <td className="px-2 py-2"><span>{sh.raqam}</span>{(sh.predmet || sh.nom) && <span className="block max-w-[260px] truncate text-[11px] text-text-mute">{sh.predmet ?? sh.nom}</span>}</td>
                       <td className="px-2 py-2">{sh.turi && SH_TURI[sh.turi] ? SH_TURI[sh.turi]() : (sh.turi ?? '—')}</td>
                       <td className="px-2 py-2 text-right"><Son v={sh.shartnoma_summa} /></td>

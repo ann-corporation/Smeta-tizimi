@@ -26,6 +26,20 @@ export function tonnaOl(matn: string): number | null {
 /** Davlat raqami: katta harf, bo'shliqsiz — «01 a 123 bc» va «01A123BC» bitta mashina. */
 export const raqamTozala = (s: string): string => s.toUpperCase().replace(/[\s-]+/g, '').slice(0, 30);
 export const raqamYaroqli = (s: string): boolean => /^(?=.*\d)[\p{L}\d]{4,12}$/u.test(raqamTozala(s));
+/**
+ * Yangi O‘zbekiston davlat raqami: 2 xonali viloyat kodi, keyin 5–6 ta lotin harfi/raqami (kamida 1 harf va 3 raqam): 01 A 123 BC, 01 123 ABC.
+ * Xato bo‘lsa sababi (i18n kaliti), to‘g‘ri bo‘lsa null. Boshqa turdagi raqam uchun — raqamYaroqli (odam o‘zi belgilaydi).
+ */
+export function raqamXato(s: string): string | null {
+  const r = s.toUpperCase().replace(/[\s-]+/g, '');
+  if (!r) return 'Davlat raqamini yozing.';
+  if (/[^A-Z0-9]/.test(r)) return 'Raqamda faqat lotin harflari va sonlar bo‘ladi (masalan 01 A 123 BC).';
+  if (!/^\d{2}/.test(r)) return 'Raqam viloyat kodidan boshlanadi: 01, 10, 20 … (masalan 01 A 123 BC).';
+  if (r.length < 7) return 'Raqam to‘liq emas (masalan 01 A 123 BC).';
+  if (r.length > 8) return 'Raqam juda uzun (masalan 01 A 123 BC).';
+  if (!/[A-Z]/.test(r.slice(2)) || (r.slice(2).match(/\d/g)?.length ?? 0) < 3) return 'Raqam ko‘rinishi mos emas (masalan 01 A 123 BC yoki 01 123 ABC).';
+  return null;
+}
 
 /** Yo'l vaqti, soat (taxminiy): mavjud o'rtacha tezlik (lib/transport/geo). `togri` — to'g'ri chiziq masofasi, yo'l koeffitsienti qo'shiladi. */
 export function taxminiyDaqiqa(km: number | null | undefined, togri = false): number | null {

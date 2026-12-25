@@ -11,6 +11,8 @@ import { Info } from 'lucide-react';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ConstructionDocumentWorkbench } from '../../components/construction-document-control';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
@@ -30,6 +32,7 @@ const SorovPaketi = lazy(() => import('../sorov/SorovPaketi'));
 
 export default function HujjatNazoratPage() {
   const { joriy } = useKompaniya();
+  const f2Rejim = useF2Rejim();
   const [loyihalar, setLoyihalar] = useState<Loyiha[]>([]);
   const [loyihaId, setLoyihaId] = useState<number | null>(null);
   const [obyektId, setObyektId] = useState<number | null>(null);
@@ -85,7 +88,7 @@ export default function HujjatNazoratPage() {
   const yorliq = 'min-w-[200px] text-[12px] font-medium text-text-dim';
   const sahifaMatn = page ? (page.totalCount === 0 ? t('Qator topilmadi') : t('{a}–{b} / {n} qator', { a: page.query.offset + 1, b: page.query.offset + page.rows.length, n: page.totalCount })) : '';
   return (
-    <Sahifa sarlavha="Nakopitelniy va tasdiqlangan F2" tavsif="Smeta, o‘zgarishlar, F2 davrlari va yopilish dalillarini bitta ish oynasida tekshiring."
+    <Sahifa sarlavha={`${t('Nakopitelniy')} · ${f2Yorliq('nom', f2Rejim)}`} tavsif="Smeta, o‘zgarishlar, F2 davrlari va yopilish dalillarini bitta ish oynasida tekshiring."
       amallar={<span className="fz-stamp fz-stamp--ok" title={t('Ma’lumot bevosita bazadan olingan')}>{t('jonli maʼlumot')}</span>}>
       <div className="flex flex-col gap-3 text-text">
         <PtoQarzNazorat kompaniyaId={joriy.id} />

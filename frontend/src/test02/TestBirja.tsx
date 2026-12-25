@@ -1,5 +1,5 @@
 import { MoneyInput } from '../umumiy/ui/MoneyInput';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Gavel, PackageSearch, Plus, Clock, ChevronRight, ChevronLeft, Save, RefreshCw, Handshake, CheckCircle2 } from 'lucide-react';
 import { toast } from '../umumiy/ui/Toast';
 import { FmtN } from '../lib/format';
@@ -8,6 +8,7 @@ import { t } from '../i18n/til';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { BirjaTaqqoslash } from './BirjaTaqqoslash';
 import { BuyurtmaKabinet } from '../components/buyurtma/BuyurtmaKabinet';
+import { musbatSon, yozuvXatosi } from '../admin/yetkazuvchi/yozuv-xato';
 import { sbBirjaSorovOl, sbBirjaTakliflarOl, sbBirjaRfqYarat, sbBirjaTaklifBer, type BirjaRfq, type BirjaTaklif } from '../api/t2-birja';
 import { OpsChiziq, OpsMaydon, OpsOyna, OpsTablar } from '../components/kompaniya-ops/OpsUi';
 
@@ -30,11 +31,18 @@ export default function TestBirja() {
   const [takliflar, setTakliflar] = useState<BirjaTaklif[]>([]);
   const [taklifYuklanmoqda, setTaklifYuklanmoqda] = useState(false);
   const [yangiTaklif, setYangiTaklif] = useState({ narx: '', izoh: '' });
+  const [taklifXato, setTaklifXato] = useState<{ narx?: string; umumiy?: string }>({});
+  const [royxatXato, setRoyxatXato] = useState<string | null>(null);
+  const [rfqXato, setRfqXato] = useState<{ nom?: string; hajm?: string; umumiy?: string }>({});
+  const narxRef = useRef<HTMLInputElement>(null);
+  const nomRef = useRef<HTMLInputElement>(null);
+  const hajmRef = useRef<HTMLInputElement>(null);
 
   const yuklaRfq = async () => {
     setYuklanmoqda(true);
     try {
       const res = await sbBirjaSorovOl();
+      if (res.ok === false) { if (res.code !== 'ABORTED') toast(res.error || t('Ro‘yxat yuklanmadi'), 'danger'); return; }
       setRfqList(res.qatorlar || []);
     } catch (e: any) {
       toast(e.message, 'danger');
@@ -46,46 +54,75 @@ export default function TestBirja() {
 
   const handleYaratRfq = async () => {
     if (!joriy) return toast(t('Kompaniya tanlang'), 'warn');
-    if (!yangiRfq.nom || !yangiRfq.hajm) return toast(t('Nomi va hajmini kiriting'), 'warn');
+    const hajm = musbatSon(yangiRfq.hajm);
+    if (!yangiRfq.nom.trim()) { setRfqXato({ nom: t('Tovar nomini kiriting.') }); nomRef.current?.focus(); return; }
+    if (hajm === null) { setRfqXato({ hajm: t('Hajm 0 dan katta son bo‘lishi kerak.') }); hajmRef.current?.focus(); return; }
+    setRfqXato({});
     setSaqlamoqda(true);
     try {
-      await sbBirjaRfqYarat({ nom: yangiRfq.nom, birlik: yangiRfq.birlik, hajm: Number(yangiRfq.hajm), izoh: yangiRfq.izoh, kompaniya_id: joriy.id });
+      const r = await sbBirjaRfqYarat({ nom: yangiRfq.nom.trim(), birlik: yangiRfq.birlik, hajm, izoh: yangiRfq.izoh, kompaniya_id: joriy.id });
+      if (!r.ok) {
+        const x = yozuvXatosi(r);
+        setRfqXato(x.maydon === 'miqdor' ? { hajm: x.matn } : { umumiy: x.matn });
+        if (x.maydon === 'miqdor') hajmRef.current?.focus();
+        return;
+      }
       toast(t('Yangi RFQ tenderga qo‘yildi!'), 'ok');
       setIsModalOpen(false);
       setYangiRfq({ nom: '', birlik: 'tonna', hajm: '', izoh: '' });
       void yuklaRfq();
-    } catch (e: any) {
-      toast(e.message, 'danger');
+    } catch (e) {
+      setRfqXato({ umumiy: yozuvXatosi({ error: e instanceof Error ? e.message : String(e) }).matn });
     } finally {
       setSaqlamoqda(false);
     }
   };
 
+  const yuklaTakliflar = async (rfqId: number) => {
+    try {
+      const res = await sbBirjaTakliflarOl(rfqId);
+      if (res.ok === false) { setRoyxatXato(res.error || t('Ro‘yxat yuklanmadi')); return; }
+      setRoyxatXato(null);
+      setTakliflar(res.qatorlar || []);
+    } catch (e) {
+      setRoyxatXato(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const korishRfq = async (r: BirjaRfq) => {
     setTanlanganRfq(r);
+    setTakliflar([]);
+    setYangiTaklif({ narx: '', izoh: '' });
+    setTaklifXato({});
+    setRoyxatXato(null);
     setTaklifYuklanmoqda(true);
-    try {
-      const res = await sbBirjaTakliflarOl(r.id);
-      setTakliflar(res.qatorlar || []);
-    } catch (e: any) {
-      toast(e.message, 'danger');
-    } finally {
-      setTaklifYuklanmoqda(false);
-    }
+    await yuklaTakliflar(r.id);
+    setTaklifYuklanmoqda(false);
   };
 
   const handleTaklifBer = async () => {
     if (!tanlanganRfq || !joriy) return;
-    if (!yangiTaklif.narx) return toast(t('Narxni kiriting'), 'warn');
+    const narx = musbatSon(yangiTaklif.narx);
+    if (narx === null) {
+      setTaklifXato({ narx: yangiTaklif.narx ? t('Narx 0 dan katta son bo‘lishi kerak.') : t('Narxni kiriting') });
+      narxRef.current?.focus();
+      return;
+    }
+    setTaklifXato({});
     setSaqlamoqda(true);
     try {
-      await sbBirjaTaklifBer(tanlanganRfq.id, joriy.id, Number(yangiTaklif.narx), yangiTaklif.izoh);
+      const r = await sbBirjaTaklifBer(tanlanganRfq.id, joriy.id, narx, yangiTaklif.izoh);
+      if (!r.ok) {
+        const x = yozuvXatosi(r);
+        setTaklifXato(x.maydon === 'narx' ? { narx: x.matn } : { umumiy: x.matn });
+        narxRef.current?.focus();
+        return;
+      }
       toast(t('Taklif yuborildi!'), 'ok');
       setYangiTaklif({ narx: '', izoh: '' });
-      const res = await sbBirjaTakliflarOl(tanlanganRfq.id);
-      setTakliflar(res.qatorlar || []);
-    } catch (e: any) {
-      toast(e.message, 'danger');
+      await yuklaTakliflar(tanlanganRfq.id);
+    } catch (e) {
+      setTaklifXato({ umumiy: yozuvXatosi({ error: e instanceof Error ? e.message : String(e) }).matn });
     } finally {
       setSaqlamoqda(false);
     }
@@ -142,11 +179,13 @@ export default function TestBirja() {
                 <div className="mt-2 space-y-3 border-t border-border pt-3">
                   <h3 className="inline-flex items-center gap-2 text-[13px] font-semibold"><Handshake size={15} />{t('Taklif yuborish')}</h3>
                   <OpsMaydon nom={t('Sizning narxingiz (so‘m / {b})', { b: tanlanganRfq.birlik })}>
-                    <MoneyInput value={yangiTaklif.narx} onValueChange={(v) => setYangiTaklif({ ...yangiTaklif, narx: v })} className="h-8 w-full px-2 text-right font-semibold tabular-nums" placeholder={t('masalan: 1200000')} />
+                    <MoneyInput ref={narxRef} value={yangiTaklif.narx} onValueChange={(v) => { setYangiTaklif({ ...yangiTaklif, narx: v }); setTaklifXato({}); }} aria-invalid={taklifXato.narx ? true : undefined} aria-describedby={taklifXato.narx ? 'taklif-narx-xato' : undefined} className="h-8 w-full px-2 text-right font-semibold tabular-nums" placeholder={t('masalan: 1200000')} />
                   </OpsMaydon>
+                  {taklifXato.narx && <p id="taklif-narx-xato" role="alert" className="text-[12px] text-danger">{taklifXato.narx}</p>}
                   <OpsMaydon nom={t('Izoh / muddat')}>
                     <input type="text" value={yangiTaklif.izoh} onChange={(e) => setYangiTaklif({ ...yangiTaklif, izoh: e.target.value })} placeholder={t('3 kunda yetkazib beramiz')} />
                   </OpsMaydon>
+                  {taklifXato.umumiy && <p role="alert" className="text-[12px] text-danger">{taklifXato.umumiy}</p>}
                   <button type="button" onClick={() => void handleTaklifBer()} disabled={saqlamoqda} className="fz-btn fz-btn--primary w-full">
                     {saqlamoqda ? <RefreshCw className="animate-spin" /> : <CheckCircle2 />} {t('Yuborish')}
                   </button>
@@ -156,9 +195,15 @@ export default function TestBirja() {
 
             <section className="fz-panel" aria-label={t('Kelib tushgan takliflar')}>
               <div className="fz-panel__h"><span>{t('Kelib tushgan takliflar')}</span><span>{takliflar.length}</span></div>
-              {taklifYuklanmoqda ? <div className="skel h-24 rounded" /> : takliflar.length === 0 ? (
+              {royxatXato && (
+                <div role="alert" className="flex flex-wrap items-center gap-2 text-[12px] text-danger">
+                  <span>{t('Takliflar ro‘yxati yuklanmadi: {sabab}', { sabab: royxatXato })}</span>
+                  <button type="button" onClick={() => void yuklaTakliflar(tanlanganRfq.id)} className="fz-btn fz-btn--sm">{t('Yangilash')}</button>
+                </div>
+              )}
+              {taklifYuklanmoqda ? <div className="skel h-24 rounded" /> : takliflar.length === 0 ? (royxatXato ? null : (
                 <p className="fz-note"><Clock /><span>{t('Hozircha hech qanday zavod taklif bermagan.')}</span></p>
-              ) : (<>
+              )) : (<>
                 <BirjaTaqqoslash rfq={tanlanganRfq} takliflar={takliflar} />
                 <div className="max-h-[500px] space-y-2 overflow-y-auto pr-1">
                   {takliflar.map((tk, idx) => (
@@ -204,19 +249,20 @@ export default function TestBirja() {
         {activeTab === 'tarix' && <section className="fz-note"><Clock /><span>{t('Yopilgan va hal qilingan tenderlar tarixi shu yerda ko‘rinadi (keyingi bosqich).')}</span></section>}
       </div>
 
-      <OpsOyna ochiq={isModalOpen} onYop={() => setIsModalOpen(false)} band={saqlamoqda} ikon={<Gavel />} sarlavha={t('Yangi RFQ qo‘shish')}
+      <OpsOyna ochiq={isModalOpen} onYop={() => { setIsModalOpen(false); setRfqXato({}); }} band={saqlamoqda} ikon={<Gavel />} sarlavha={t('Yangi RFQ qo‘shish')}
         amallar={<>
-          <button type="button" onClick={() => setIsModalOpen(false)} className="fz-btn fz-btn--ghost">{t('Bekor qilish')}</button>
+          <button type="button" onClick={() => { setIsModalOpen(false); setRfqXato({}); }} className="fz-btn fz-btn--ghost">{t('Bekor qilish')}</button>
           <button type="button" onClick={() => void handleYaratRfq()} disabled={saqlamoqda} className="fz-btn fz-btn--primary">
             {saqlamoqda ? <RefreshCw className="animate-spin" /> : <Save />} {t('Tenderga e’lon qilish')}
           </button>
         </>}>
         <OpsMaydon nom={t('Tovarning to‘liq nomi')} majburiy>
-          <input value={yangiRfq.nom} onChange={(e) => setYangiRfq({ ...yangiRfq, nom: e.target.value })} placeholder={t('masalan: M400 sement')} />
+          <input ref={nomRef} aria-invalid={rfqXato.nom ? true : undefined} value={yangiRfq.nom} onChange={(e) => { setYangiRfq({ ...yangiRfq, nom: e.target.value }); setRfqXato({}); }} placeholder={t('masalan: M400 sement')} />
         </OpsMaydon>
+        {rfqXato.nom && <p role="alert" className="text-[12px] text-danger">{rfqXato.nom}</p>}
         <div className="grid grid-cols-[1fr_120px] gap-3">
           <OpsMaydon nom={t('Hajm')} majburiy>
-            <input type="number" value={yangiRfq.hajm} onChange={(e) => setYangiRfq({ ...yangiRfq, hajm: e.target.value })} placeholder="100" className="text-right tabular-nums" />
+            <input ref={hajmRef} type="number" aria-invalid={rfqXato.hajm ? true : undefined} value={yangiRfq.hajm} onChange={(e) => { setYangiRfq({ ...yangiRfq, hajm: e.target.value }); setRfqXato({}); }} placeholder="100" className="text-right tabular-nums" />
           </OpsMaydon>
           <OpsMaydon nom={t('O‘lchov birligi')}>
             <select value={yangiRfq.birlik} onChange={(e) => setYangiRfq({ ...yangiRfq, birlik: e.target.value })}>
@@ -224,6 +270,8 @@ export default function TestBirja() {
             </select>
           </OpsMaydon>
         </div>
+        {rfqXato.hajm && <p role="alert" className="text-[12px] text-danger">{rfqXato.hajm}</p>}
+        {rfqXato.umumiy && <p role="alert" className="text-[12px] text-danger">{rfqXato.umumiy}</p>}
         <OpsMaydon nom={t('Qo‘shimcha izoh')}>
           <textarea value={yangiRfq.izoh} onChange={(e) => setYangiRfq({ ...yangiRfq, izoh: e.target.value })} rows={3} placeholder={t('Zavodga qo‘shimcha talablar…')} />
         </OpsMaydon>

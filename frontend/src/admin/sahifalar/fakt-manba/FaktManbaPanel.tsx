@@ -9,7 +9,7 @@ import { Camera, CheckCircle2, Info } from 'lucide-react';
 import { faktManbaRoyxatOl, faktManbaTasdiq, faktManbaYoz } from '../../../api/t2-fakt-manba';
 import { fotoRoyxatOl, fotoYukla } from '../../../api/t2-foto-dalil';
 import { manbaTekshir, sanalar, type FaktManbaQator, type FaktUlush } from '../../../lib/fakt-manba/mantiq';
-import { panelFaolQil, panelFaolsizQil, tanlovOrnat } from '../../../lib/fakt-manba/joriy';
+import { joriyHolat, panelFaolQil, panelFaolsizQil, tanlovOrnat, tinglash } from '../../../lib/fakt-manba/joriy';
 import { toast } from '../../../umumiy/ui/Toast';
 import { t } from '../../../i18n/til';
 import { ManbaTanlovi, type TanlovQiymati } from './ManbaTanlovi';
@@ -45,10 +45,19 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
   }, [bor, yozaOladi, obyektId, kompaniyaId]);
   useEffect(() => {
     if (!bor || !yozaOladi) return;
-    tanlovOrnat(obyektId, tanlov.manba && !manbaTekshir(tanlov.manba, tanlov.kim) ? { manba: tanlov.manba, kim: tanlov.manba === 'kelishilgan' ? tanlov.kim.trim() : null } : null);
+    const toliq = tanlov.manba && !manbaTekshir(tanlov.manba, tanlov.kim) ? { manba: tanlov.manba, kim: tanlov.manba === 'kelishilgan' ? tanlov.kim.trim() : null } : null;
+    tanlovOrnat(obyektId, toliq, { manba: tanlov.manba, kim: tanlov.kim });
   }, [bor, yozaOladi, obyektId, kompaniyaId, tanlov]);
 
+  /* Saqlash panelida tanlangan manba bu yerda ham ko'rinadi (bitta tanlov). */
+  useEffect(() => tinglash(() => {
+    const h = joriyHolat(obyektId);
+    if (h.holat !== 'bor') return;
+    setTanlov((x) => (x.manba === h.tanlov.manba && (x.kim.trim() || null) === h.tanlov.kim ? x : { manba: h.tanlov.manba, kim: h.tanlov.kim ?? '' }));
+  }), [obyektId]);
+
   const [ochiq, setOchiq] = useState(false);
+  const [yoyiq, setYoyiq] = useState(false);
   const [qatorlar, setQatorlar] = useState<FaktManbaQator[] | null>(null);
   const [fotoSoni, setFotoSoni] = useState<Map<number, number>>(new Map());
   const [xato, setXato] = useState('');
@@ -93,7 +102,9 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
   if (holat.t === 'xato') return <p role="note" className="m-0 text-[12px] text-text-mute">{t('Fakt manbasi vaqtincha o‘qilmadi')}: {holat.xabar}</p>;
 
   return (
-    <section className="fz-card flex flex-col gap-3 p-3" aria-label={t('Fakt manbasi')} data-testid="fakt-manba-panel">
+    <section className="fz-card flex flex-col px-3 py-1.5" aria-label={t('Fakt manbasi')} data-testid="fakt-manba-panel">
+      <button type="button" data-testid="fakt-manba-yig" aria-expanded={yoyiq} onClick={() => setYoyiq((v) => !v)} className="cursor-pointer border-0 bg-transparent p-0 py-0.5 text-left text-[13px] font-medium text-text"><span aria-hidden="true">{yoyiq ? '▾' : '▸'}</span> {t('Fakt manbasi')}: {tanlov.manba ? manbaNomi(tanlov.manba) : t('tanlanmagan')} · {t('O‘lchanmagan ulush')}: {foizMatni(holat.ulush)}</button>
+      <div className={yoyiq ? 'mt-2 flex flex-col gap-3' : 'hidden'}>
       <Ulush u={holat.ulush} />
       {yozaOladi && <div className="flex flex-col gap-1.5">
         <p className="m-0 text-[12px] font-semibold text-text-dim">{t('Yangi kiritiladigan fakt manbasi')}</p>
@@ -110,6 +121,7 @@ export function FaktManbaPanel({ kompaniyaId, obyektId, yozaOladi, onOzgardi }: 
             onFoto={(f) => void foto(q, f)} onManba={(v) => void manbaBelgila(q, v)} onTasdiq={() => void tasdiqla(q)} />)}
         </ul>
       </details>
+      </div>
     </section>
   );
 }

@@ -53,7 +53,8 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   useEffect(() => {
     if (joy?.manba !== 'qurilma' || rozilikOl() !== 'ha') return;
     let tirik = true;
-    void qurilmaJoy().then((q) => { if (tirik && q) joyTanla({ nom: t('Hozir turgan joyim'), p: { lat: q.lat, lng: q.lng }, manba: 'qurilma' }); });
+    /* Jim yangilash: ko'rinib turgan ro'yxat o'chirilmaydi (ikkinchi marta kulrang skelet chiqmaydi). */
+    void qurilmaJoy().then((q) => { if (!tirik || !q) return; const j: Joy = { nom: t('Hozir turgan joyim'), p: { lat: q.lat, lng: q.lng }, manba: 'qurilma' }; joySaqla(j); setJoy(j); });
     return () => { tirik = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -139,7 +140,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
           {!xato && yuklar == null && <SkeletKartalar matn={t('Yuklar qidirilmoqda…')} />}
           {yuklar != null && korinadi.length > 0 && <h2 className="dz-sarlavha" data-testid="yuk-soni">{t('{n} ta yuk topildi', { n: korinadi.length })}</h2>}
           {yuklar != null && !korinadi.length && (
-            <BoshYuza matn={<h2 className="dz-sarlavha" data-testid="yuk-soni">{t('Hozircha bu yerda yuk yo‘q')}</h2>} izoh={radius < 1500 ? t('Uzoqroqdan qidirib ko‘ring yoki boshqa joyni tanlang.') : t('Butun O‘zbekistonda mashinangizga mos ochiq yuk topilmadi. Yuqoridagi «Liniyadaman» ni yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi (sahifa ochiq tursa).')}
+            <BoshYuza matn={<h2 className="dz-sarlavha" data-testid="yuk-soni">{t('Hozircha bu yerda yuk yo‘q')}</h2>} izoh={radius < 1500 ? t('Uzoqroqdan qidirib ko‘ring yoki boshqa joyni tanlang.') : tez ? t('Butun O‘zbekistonda mashinangizga mos ochiq yuk topilmadi. Liniyadasiz: yaqin yuk chiqqanda o‘zi ekranga keladi (sahifa ochiq tursin).') : t('Butun O‘zbekistonda mashinangizga mos ochiq yuk topilmadi. Yuqoridagi «Liniyadaman» ni yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi (sahifa ochiq tursa).')}
               amal={radius < 1500 ? <button type="button" className="dz-btn dz-btn--yumshoq" onClick={() => { setRadius(1500); setYuklar(null); }}>{t('Butun O‘zbekistondan qidirish')}</button> : undefined} />
           )}
           {korinadi.map((y) => {

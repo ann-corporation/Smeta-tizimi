@@ -12,7 +12,7 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
-import { sbT2ObyektlarOlKomp } from '../../api/supabase';
+import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { t } from '../../i18n/til';
 import { haftaOraligi, kunQosh } from '../../lib/quruvchi/umumiy';
@@ -53,7 +53,9 @@ export default function QurilishMaydoni() {
   const tab: MaydonTab = tabMi(qs.get('tab')) ? (qs.get('tab') as MaydonTab) : 'bugun';
   const setTab = (k: MaydonTab) => { const n = new URLSearchParams(qs); n.set('tab', k); setQs(n, { replace: true }); };
   const bugun = bugunToshkent();
-  const [obyektlar, setObyektlar] = useState<Array<{ id: number; nom: string }> | null>(null);
+  /* Boshqa sahifalar bilan umumiy kesh: ro'yxat qayta so'ralmaydi (ochilishdagi kutish shundan edi). */
+  const royxat = useT2ObyektlarRoyxati(kompaniyaId);
+  const obyektlar = useMemo<Array<{ id: number; nom: string }> | null>(() => (royxat.yuklanmoqda ? null : royxat.obyektlar.map((o) => ({ id: o.id, nom: o.nom }))), [royxat.yuklanmoqda, royxat.obyektlar]);
   const [obyektId, setObyektId] = useState<number | null>(null);
   const [obyektManba, setObyektManba] = useState<'ish_joyi' | 'yagona' | 'tanlandi' | null>(null);
   const [globalId] = useGlobalObyektId();
@@ -62,14 +64,6 @@ export default function QurilishMaydoni() {
   const [gacha, setGacha] = useState(bugun);
   const [haftaBosh, setHaftaBosh] = useState(haftaOraligi(bugun).dan);
 
-  useEffect(() => {
-    if (!kompaniyaId) return; let b = false;
-    void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => {
-      if (b) return;
-      setObyektlar(r.ok && Array.isArray(r.qatorlar) ? r.qatorlar.map((o) => ({ id: o.id, nom: o.nom })) : []);
-    }).catch(() => { if (!b) setObyektlar([]); });
-    return () => { b = true; };
-  }, [kompaniyaId]);
   // «Bir marta kiritish»: obyekt ish joyidan (global tanlov) yoki yagona obyektdan o'zi tanlanadi; faqat «O'zgartirish».
   useEffect(() => {
     if (obyektId != null || !obyektlar?.length) return;

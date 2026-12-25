@@ -4,8 +4,11 @@ import { buxKompaniyaPnlOl, buxXato } from '../../api/t2-bux-hisob';
 import { davrTogri } from '../../lib/buxgalteriya/mat-sverka';
 import { pnlFoydaSinf, pnlSababNom } from '../../lib/buxgalteriya/obyekt-pnl';
 import {
-  pnlHisoblanmoqdami, tenglikHolat, tenglikHolatNom, tenglikHolatSinf, type KompaniyaPnlKesh, type TenglikFarqli,
+  pnlHisoblanmoqdami, tenglikHolat, tenglikHolatNom, type KompaniyaPnlKesh, type TenglikFarqli,
 } from '../../lib/buxgalteriya/kompaniya-pnl';
+import { Link } from 'react-router-dom';
+import { tenglikF2, tenglikF3 } from '../../lib/buxgalteriya/tekshiruv';
+import { TekshirHolat } from './TekshirHolat';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, td, th, type Davr } from './yordamchi';
 import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
@@ -73,12 +76,14 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
   useEffect(() => { void yukla(); return () => { if (taymer.current) clearTimeout(taymer.current); }; }, [yukla, versiya]);
 
   const p = d?.pnl; const j = p?.jami; const te = d?.tenglik;
-  const f3h = te && te.f3.holat !== 'tekshirib_bolmadi' ? tenglikHolat(te.f3.farq, te.f3.sinxronlanmagan_soni) : null;
-  const f2h = te && te.f2.holat !== 'tekshirib_bolmadi' ? tenglikHolat(te.f2.farq) : null;
+  const f3h = te ? tenglikF3(te.f3) : null;
+  const f2h = te ? tenglikF2(te.f2, te.f3.soni) : null;
+  const f3Nom = te && f3h?.holat !== 'nomalum' ? tenglikHolatNom(tenglikHolat(te.f3.farq, te.f3.sinxronlanmagan_soni)) : undefined;
+  const f2Nom = te && f2h?.holat !== 'nomalum' ? tenglikHolatNom(tenglikHolat(te.f2.farq)) : undefined;
 
   return (
     <div className="space-y-3">
-      <XatoQator xato={xato} />
+      <XatoQator xato={xato} qayta={() => void yukla()} />
       <div className="fz-panel space-y-1 text-[12.5px]">
         <div className="flex flex-wrap items-center gap-2">
           <b>{t('Kompaniya foyda/zarari (daftardan)')}</b>
@@ -142,7 +147,7 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
         </>
       )}
 
-      {te && (
+      {te && f3h && f2h && (
         <div className="fz-panel space-y-2 text-[12.5px]" aria-label={t('F-3 / F-2 tenglik')}>
           <div className="flex flex-wrap items-center gap-2">
             <b>{t('Tenglik: hujjatlar ↔ daftar (akt-sverka)')}</b>
@@ -152,14 +157,14 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
             <div>
               <span className="mb-1 block text-[11px] uppercase text-text-mute">{t('F-3 sotuv ↔ daftar (9010 + QQS)')}</span>
               <div>{t('Manba')}: <Son v={te.f3.manba} qalin /> · {t('Daftar')}: <Son v={te.f3.daftar} qalin /> · {t('Farq')}: <Son v={te.f3.farq} qalin /></div>
-              <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[11px] ${f3h ? tenglikHolatSinf(f3h) : 'border-warn/40 text-warn'}`}>{f3h ? tenglikHolatNom(f3h) : t('Tekshirib bo‘lmadi: davrda F-3 yo‘q')}</span>
-              <span className="ml-2 text-[11px] text-text-mute">{t('F-3 soni')}: {te.f3.soni}</span>
+              <TekshirHolat holat={f3h.holat} nom={f3Nom} sabab={f3h.sabab} amal={te.f3.soni === 0 ? <Link className="fz-btn fz-btn--sm" to="/admin/nakopitelniy">{t('F-3 chiqarish')}</Link> : null} />
+              <span className="text-[11px] text-text-mute">{t('F-3 soni')}: {te.f3.soni}</span>
               <FarqQatorlar q={te.f3.farqli} f2={false} />
             </div>
             <div>
               <span className="mb-1 block text-[11px] uppercase text-text-mute">{t('F-2: F-3 da saqlangan ↔ jonli aktlar')}</span>
               <div>{t('Saqlangan')}: <Son v={te.f2.saqlangan} qalin /> · {t('Jonli')}: <Son v={te.f2.jonli} qalin /> · {t('Farq')}: <Son v={te.f2.farq} qalin /></div>
-              <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[11px] ${f2h ? tenglikHolatSinf(f2h) : 'border-warn/40 text-warn'}`}>{f2h ? tenglikHolatNom(f2h) : t('Tekshirib bo‘lmadi: davrda F-3 yo‘q')}</span>
+              <TekshirHolat holat={f2h.holat} nom={f2Nom} sabab={f2h.sabab} />
               {te.f2.nomalum_soni > 0 && <span className="ml-2 text-[11px] text-warn">{t('{n} ta F-3 da F-2 summasi noma‘lum', { n: te.f2.nomalum_soni })}</span>}
               <FarqQatorlar q={te.f2.farqli} f2 />
             </div>

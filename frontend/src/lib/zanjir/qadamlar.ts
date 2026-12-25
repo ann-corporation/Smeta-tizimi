@@ -42,7 +42,7 @@ export type ZanjirKirish = {
   faktSaqlangan: number | null;
   faktQoralama: number | null;
   /** АОСР qamrovi: yashirin ish qatorlari va ulardan АОСР siz qolgani; null — shu sahifada o'qilmagan. */
-  aosr: { yashirin: number; aktsiz: number } | null;
+  aosr: { yashirin: number; aktsiz: number; /** faqat imzosiz qoralama bilan */ qoralama?: number } | null;
   /** Ish oyida (bekor qilinmagan) F2 bormi; null — noma'lum. */
   f2BuOyda: boolean | null;
   f2TasdiqBuOyda: number | null;
@@ -150,6 +150,7 @@ function ozi(id: ZanjirQadamId, k: ZanjirKirish): { own: Own; izoh: string; amal
       }
       if (!k.aosr) return { own: 'unknown', izoh: nomalum, amal: t('АОСР ni tekshiring') };
       if (k.aosr.aktsiz > 0) return { own: 'todo', izoh: t('{n} ta yashirin ish АОСР siz', { n: k.aosr.aktsiz }), amal: t('АОСР tayyorlang') };
+      if (musbat(k.aosr.qoralama)) return { own: 'todo', izoh: t('{n} ta yashirin ishda faqat imzosiz АОСР qoralamasi', { n: k.aosr.qoralama }), amal: t('АОСР ni ko‘ring') };
       return { own: 'done', izoh: k.aosr.yashirin > 0 ? t('{a}/{y} yashirin ish АОСР bilan yopilgan',{ a: k.aosr.yashirin - k.aosr.aktsiz, y: k.aosr.yashirin }) : t('Yashirin ish yo‘q'), amal: t('АОСР ni ko‘ring') };
     }
     case 'f2': {
@@ -260,7 +261,7 @@ export function zanjirKirishYasa(p: {
   aktlar: readonly MarkazAkt[] | null;
   oy: string;
   forma3?: number | null;
-  aosr?: { yashirin: number; aktsiz: number } | null;
+  aosr?: ZanjirKirish['aosr'];
   tolovYozilgan?: number | null;
   smetaQator?: number | null;
   faktQamrov?: number | null;

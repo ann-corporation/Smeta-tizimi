@@ -14,6 +14,7 @@ import { ProtokolForma } from './ProtokolForma';
 import { SinovSorovYubor } from './SinovSorovYubor';
 import { SorovlarRoyxati } from './SorovlarRoyxati';
 import { LabStol } from './LabStol';
+import { XatoQayta } from './holat';
 
 type Rejim = 'kelgan' | 'yuborilgan' | 'stol';
 
@@ -28,6 +29,7 @@ export default function LabKabinet() {
   const [qayta, setQayta] = useState<SorovQisqa | null>(null);
   const [soni, setSoni] = useState<{ kelgan: number; kechikkan: number; yuborilgan: number } | null>(null);
 
+  const [sanoqXato, setSanoqXato] = useState('');
   useEffect(() => {
     setObyektlar([]); setObyektFiltr('');
     if (!kompaniyaId) return;
@@ -41,10 +43,13 @@ export default function LabKabinet() {
     let tirik = true;
     void Promise.all([sorovlarOl(kompaniyaId, { yonalish: 'kelgan', holat: 'ochiq' }), sorovlarOl(kompaniyaId, { yonalish: 'yuborilgan', holat: 'ochiq' })]).then(([k, y]) => {
       if (!tirik) return;
-      const kl = k.ok ? k.natija : [];
-      setSoni({ kelgan: kl.length, kechikkan: kl.filter((x) => x.kechikkan).length, yuborilgan: y.ok ? y.natija.length : 0 });
+      if (!k.ok) { setSanoqXato(k.error); return; }   // xato — sonlar «—», 0 emas
+      if (!y.ok) { setSanoqXato(y.error); return; }
+      setSanoqXato('');
+      const kl = k.natija;
+      setSoni({ kelgan: kl.length, kechikkan: kl.filter((x) => x.kechikkan).length, yuborilgan: y.natija.length });
       // Faqat bitta yo'nalishda so'rov bo'lsa — shuni ko'rsatamiz (laboratoriya kompaniyasi kelganlarni, pudratchi yuborganlarini).
-      if (!kl.length && y.ok && y.natija.length) setRejim('yuborilgan');
+      if (!kl.length && y.natija.length) setRejim('yuborilgan');
     });
     return () => { tirik = false; };
   }, [kompaniyaId, yangilash]);
@@ -59,6 +64,7 @@ export default function LabKabinet() {
           <button type="button" role="tab" aria-selected={rejim === 'stol'} className={`fz-btn fz-btn--sm ${rejim === 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('stol'); setTanlangan(null); setQayta(null); }}>{t('Laboratoriya stoli')}</button>
         </div>
         {rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} yangilash={yangilash} /> : (<>
+        {sanoqXato && <XatoQayta matn={sanoqXato} qayta={() => { setSanoqXato(''); tayyor(); }} />}
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('Bugun')}>
           <button type="button" onClick={() => { setRejim('kelgan'); setTanlangan(null); setQayta(null); }} className={`fz-card p-4 text-left ${rejim === 'kelgan' ? 'ring-2 ring-accent' : ''}`}>
             <div className="text-xs text-text-dim">{t('Bugun: kelgan so‘rovlar')}</div><div className="text-2xl font-semibold tabular-nums">{soni?.kelgan ?? '—'}</div></button>

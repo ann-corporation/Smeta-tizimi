@@ -46,7 +46,7 @@ import { MashinaRasm, YukRasm } from './MashinaRasm';
 import { RasmTanlov } from './RasmTanlov';
 import YukKuzatuv from './YukKuzatuv';
 import { BahoSorovi, useBaho } from './BahoSorovi';
-import { TizimNarxi, useTizimNarxi } from './TizimNarxi';
+import { TizimNarxi, turdanSinf, useTizimNarxi } from './TizimNarxi';
 import { narxYoz } from '../../api/t2-yuk-narx';
 
 const JoyOyna = lazy(() => import('../../components/logistika/JoyOyna'));
@@ -85,6 +85,9 @@ export default function YukChaqirish() {
   const [obyektNuqtaYoq, setObyektNuqtaYoq] = useState(false);
   const [obyektgaSaqla, setObyektgaSaqla] = useState(true);
   const [yukTuri, setYukTuri] = useState<YukTuri>('sochma');
+  /** Odam yuk turini o'zi bosgan (sukut emas): narx turi qayta so'ralmaydi. */
+  const [turTanlandi, setTurTanlandi] = useState(false);
+  const [yolUrinish, setYolUrinish] = useState(0);
   const [sinf, setSinf] = useState('');
   const [a, setA] = useState<Nuq>(() => boshNuqta(kompaniyaId, sp.get('a_nom'), sp.get('a_lat'), sp.get('a_lng')));
   const [b, setB] = useState<Nuq>(() => boshNuqta(kompaniyaId, sp.get('b_nom'), sp.get('b_lat'), sp.get('b_lng')));
@@ -145,19 +148,20 @@ export default function YukChaqirish() {
     let tirik = true;
     void GEO_PROVAYDER.marshrut(a.p, b.p).then((r) => { if (tirik) setMasofa(r); });
     return () => { tirik = false; };
-  }, [a.p, b.p, qosh]);
+  }, [a.p, b.p, qosh, yolUrinish]);
 
   const baho = useMemo(() => tavsiyaNarx({ masofaKm: masofa?.km ?? null, tonna: Number(tonna.replace(',', '.')) || null, yukTuri, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), parametr: param }), [masofa, tonna, yukTuri, sanaDan, param]);
   const p2p = useMemo(() => narxP2Parametr(xom), [xom]);
   const p2 = useMemo(() => narxP2({ km: masofa?.km ?? null, sinf: sinf || 'orta' }, p2p), [masofa, sinf, p2p]);
-  const tn = useTizimNarxi(kompaniyaId, masofa ? { nom: nom.trim(), yuk_turi: yukTuri, mashina_sinf: sinf || undefined, km: masofa.km, km_manba: masofa.manba, tonna: sonOl(tonna), hajm_m3: sonOl(hajm) } : null);
+  const tn = useTizimNarxi(kompaniyaId, masofa ? { nom: nom.trim(), yuk_turi: yukTuri, mashina_sinf: sinf || undefined, km: masofa.km, km_manba: masofa.manba, tonna: sonOl(tonna), hajm_m3: sonOl(hajm) } : null, { tanlanganSinf: turTanlandi ? turdanSinf(yukTuri) : undefined });
   const eski = narxTanla(baho, p2, rejim === 'qat_iy' ? qatiy : '');
   const tanlangan = tn.faol && eski.manba !== 'qolda' ? { qqsSiz: tn.natija?.narx ?? null, manba: 'tizim' as const } : eski;
   const taxmin = tn.faol ? tn.natija?.narx ?? null : baho.qqsSiz ?? p2.qqsSiz;
   const yakuniy = tanlangan.qqsSiz;
   const tonnaSon = Number(tonna.replace(',', '.')) || null;
   const sabablar = narxSabablari({ km: masofa?.km ?? null, kmTaxminiy: masofa?.manba === 'taxminiy', tonna: tonnaSon, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), sinfNom: MASHINA_SINF.find((x) => x.kod === sinf)?.nom ?? null });
-  const sababMatn = sabablar.map((s) => t(s.kalit, s.n != null ? { n: s.n } : undefined)).join(' · ');
+  /* Masofa matni hamma joyda bir xil: taxminiy = to‘g‘ri chiziq × 1,3. */
+  const sababMatn = sabablar.map((s) => t(s.kalit === '{n} km (to‘g‘ri chiziq bo‘yicha)' ? '{n} km (taxminiy: to‘g‘ri chiziq × 1,3)' : s.kalit, s.n != null ? { n: s.n } : undefined)).join(' · ');
   const hajmSon = sonOl(hajm);
   const miqdorBor = (tonnaSon ?? 0) > 0 || hajmSon != null;
   const tayyor = !!nom.trim() && !!a.p && !!b.p && miqdorBor && (rejim === 'taklif' || (yakuniy != null && yakuniy > 0));
@@ -254,7 +258,7 @@ export default function YukChaqirish() {
             <input className={maydon} aria-label={t('Og‘irlik, tonna')} placeholder={t('Og‘irlik, tonna')} inputMode="decimal" value={tonna} onChange={(e) => setTonna(e.target.value)} />
             <input className={maydon} aria-label={t('Hajm, m³')} placeholder={t('Hajm, m³ (ixtiyoriy)')} inputMode="decimal" value={hajm} onChange={(e) => setHajm(e.target.value)} />
           </div>
-          <RasmTanlov yorliq={t('Yuk turi')} qiymat={yukTuri} onTanla={(v) => { if (v) setYukTuri(v); }} variantlar={YUK_TURLARI.map((x) => ({ kod: x, nom: t(YUK_TURI_NOM[x] ?? x), rasm: <YukRasm tur={x} /> }))} />
+          <RasmTanlov yorliq={t('Yuk turi')} qiymat={yukTuri} onTanla={(v) => { if (v) { setYukTuri(v); setTurTanlandi(true); } }} variantlar={YUK_TURLARI.map((x) => ({ kod: x, nom: t(YUK_TURI_NOM[x] ?? x), rasm: <YukRasm tur={x} /> }))} />
           <RasmTanlov yorliq={t('Mashina turi (ixtiyoriy)')} qiymat={sinf} ixtiyoriy onTanla={(v) => setSinf(v ?? '')} variantlar={MASHINA_SINF.map((x) => ({ kod: x.kod, nom: t(x.nom), rasm: <MashinaRasm tur={x.kod} /> }))} />
         </section>
 
@@ -276,13 +280,14 @@ export default function YukChaqirish() {
           {qoshOyna && <Suspense fallback={null}><JoyOyna kompaniyaId={kompaniyaId} sarlavha={t('Yana tushirish joyi')} onYop={() => setQoshOyna(false)}
             onTanla={(j) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); setQosh((x) => [...x, { nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }]); setQoshOyna(false); }} /></Suspense>}
           {a.p && bekatlar.every((x) => x.p) && <YolPaneli nuqtalar={[a.p, ...bekatlar.map((x) => x.p as Nuqta)]} onIz={(i, m) => { setJonliIz(i); setMuqobil(m); }} />}
+          {masofa?.manba === 'taxminiy' && !qosh.length && <p className="dz-izoh !text-warn" role="status">{t('Yo‘l xizmati javob bermadi. Masofa taxminiy.')} <button type="button" className="dz-havola" onClick={() => setYolUrinish((x) => x + 1)}>{t('Qayta urinish')}</button></p>}
           {obyektNuqtaYoq && b.p && (
             <label className="flex min-h-[44px] items-center gap-3 text-[14px] leading-5 [&_input]:h-5 [&_input]:w-5">
               <input type="checkbox" checked={obyektgaSaqla} onChange={(e) => setObyektgaSaqla(e.target.checked)} />
               {t('B nuqtani obyekt manzili sifatida saqlash (keyingi safar o‘zi to‘ladi)')}
             </label>
           )}
-          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy') + ')' : ''}` : ''}</span>
+          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy: to‘g‘ri chiziq × 1,3') + ')' : ''}` : ''}</span>
         </section>
 
         <section className="dz-karta grid gap-3" aria-label={t('3. Qachon')}>
@@ -310,7 +315,7 @@ export default function YukChaqirish() {
           {rejim === 'taklif' && <div className="dz-izoh">{t('Taklif so‘rashda narxni haydovchilar aytadi; siz tanlaysiz.')}</div>}
           <p className="dz-izoh">{t('To‘lov platformada ushlanmaydi: to‘lov holati tomonlar o‘rtasida belgilanadi.')}</p>
         </section>
-        {!tasdiq && <div className="dz-pastki"><button type="button" disabled={band} onClick={chaqir} className="dz-btn dz-btn--keng dz-btn--katta dz-btn--asosiy">{t('Mashina chaqirish')}</button></div>}
+        {!tasdiq && <div className="dz-pastki"><p className="mb-2 mt-0 text-[13.5px] leading-5 text-text">{t('Obyekt «Qayerga (B)» da «Tanlash» orqali belgilanadi. Bu tugma avval narxni ko‘rsatib tasdiq so‘raydi; tasdiqlasangiz buyurtma yuk birjasida haydovchilarga ko‘rinadi.')}</p><button type="button" disabled={band} onClick={chaqir} className="dz-btn dz-btn--keng dz-btn--katta dz-btn--asosiy">{t('Mashina chaqirish')}</button></div>}
         {tasdiq && (
           <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="dz-pastki dz-pastki--panel dz-chiq !gap-4 !p-5">
             <h2 className="dz-sarlavha">{t('Buyurtmani tasdiqlang')}</h2>

@@ -1,6 +1,6 @@
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { Ban, CheckCircle2, ChevronDown, ChevronRight, Cpu, MinusCircle, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Repeat2, Search, Trash2, Upload, X } from 'lucide-react';
+import { Ban, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Cpu,MinusCircle, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Repeat2, Search, Trash2, Upload, X } from 'lucide-react';
 import { ichkiOt } from '../../lib/ichki-otish';
 import { chiqarilganmi, chiqarishRuxsat, MEHNAT_ZAMENA_YOQ, mehnatResursmi } from '../../lib/resurs-amal';
 import { ResursChiqarishModal, type ChiqarishQator } from './ResursChiqarishModal';
@@ -71,6 +71,7 @@ import { useKatakFokus, useVirtualSatrlar } from '../../lib/ish-varaq/virtual-sa
 import { chiqarilganlarOl } from '../../lib/ish-varaq/model';
 import { useFaktSaqlash } from '../../lib/ish-varaq/fakt-saqlash';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
+import { SaqlashManbasi } from './fakt-manba/SaqlashManbasi';
 import { faktPaketiQur } from '../../lib/ish-varaq/paket';
 import { FORMULA_ERROR_UZ, formulaMi } from '../../lib/formula/number-formula';
 import { kataAmali } from '../../lib/ish-varaq/kata-klavish';
@@ -471,10 +472,14 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     // eslint-disable-next-line react-hooks/exhaustive-deps -- samaraliFakt kiritmalar/barchaById ga bog'liq
   }, [moslikTuz, kiritmalar, matIshi, barchaById]);
 
+  /** Shu saqlash bilan ketadigan ixtiyoriy izoh va oxirgi muvaffaqiyatli saqlash (ko'rinib turadigan tasdiq). */
+  const [saqlashIzoh, setSaqlashIzoh] = useState('');
+  const [filtrOchiq, setFiltrOchiq] = useState(false);
+  const [oxirgiSaqlash, setOxirgiSaqlash] = useState<{ vaqt: string; soni: number } | null>(null);
   const { band, saqla, saqlaKlav, ishda: ishdaRef } = useFaktSaqlash({
     obyektId, sana, kiritmalar, paket, faktlar, smetalar, ozgarishSoni, holatniYangila, tozala, qoralamaYozDarhol, qoralamaTozala, fokusgaOt: (id) => fokusgaOt(id),
-    qatorOl: (id) => barchaById.get(id), izoh: `Fakt jurnali: ${paket.qatorlar.length} qator`,
-    onSaqlandi: (ids) => { setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
+    qatorOl: (id) => barchaById.get(id), izoh: `Fakt jurnali: ${paket.qatorlar.length} qator${saqlashIzoh.trim() ? `; ${saqlashIzoh.trim()}` : ''}`,
+    onSaqlandi: (ids) => { setSaqlashIzoh(''); const h = new Date(); setOxirgiSaqlash({ vaqt: `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`, soni: ids.size }); setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
   });
   // Saqlanmagan kiritma bor — yangi versiya chiqsa sahifa avtomatik yangilanmaydi (banner qoralama saqlanganini aytadi).
   useSaqlanmaganHimoya('fakt-jurnal', ozgarishSoni);
@@ -548,7 +553,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     // Formula natijasi saqlashdan OLDIN ko'rinadi: «=SMETA-FAKT» → «= 40 · → …».
     const formulaSon = formulaMi(k.qiymat) ? kiritmaSoni(k.qiymat, q.smeta, formulaKontekst.get(q.id)) : null;
     const formulaNatija = typeof formulaSon === 'number' && Number.isFinite(formulaSon) ? `= ${fmt(formulaSon)} · ` : '';
-    const izoh = yangiFakt != null && <div className={`absolute right-0 top-full z-10 mt-0.5 whitespace-nowrap text-[10.5px] ${oshdi ? 'font-semibold text-warn' : 'text-text-mute'}`} data-testid={oshdi ? 'qoldiqdan-oshdi' : undefined}>{formulaNatija}→ {fmt(yangiFakt)}{q.smeta ? ` / ${fmt(q.smeta)}` : ''}{oshdi ? ` · ${t('qoldiqdan oshdi')} +${fmt(ortiqcha)}` : ''}</div>;
+    const izoh = yangiFakt != null && <div className={`mt-0.5 max-w-[220px] text-right text-[10.5px] ${oshdi ? 'font-semibold text-warn' : 'text-text-mute'}`} data-testid={oshdi ? 'qoldiqdan-oshdi' : undefined}>{formulaNatija}→ {fmt(yangiFakt)}{q.smeta ? ` / ${fmt(q.smeta)}` : ''}{oshdi ? ` · ${t('qoldiqdan oshdi')} +${fmt(ortiqcha)}` : ''}</div>;
     // Birlik xatosi gumoni (bloklamaydi): smeta birligi «100М3» bo'lsa 300 → 3,00 taklifi, bir tugmada tuzatiladi.
     const birlikOgoh = xato ? null : qiymatBirlikOgohi(k.qiymat, k.rejim, q.smeta, q.fakt, q.birlik);
     const asosiy = <div className="flex flex-wrap-reverse items-center justify-end gap-1">
@@ -556,11 +561,11 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
       <div className="inline-flex h-6 overflow-hidden rounded-[var(--radius-xs)] border border-border-strong text-[12px]" role="group" aria-label={t('Kiritish rejimi')}>
         {(['+', '='] as Rejim[]).map((r) => <button key={r} type="button" tabIndex={-1} aria-pressed={k.rejim === r} title={r === '+' ? t('Bugun bajarilgan hajm (qo‘shiladi)') : t('Jami fakt (shu qiymatga tenglashtiriladi)')} onClick={() => kirit(q.id, { rejim: r })} className={`w-6 font-semibold ${k.rejim === r ? 'bg-accent text-[var(--on-accent)]' : 'text-text-dim hover:bg-surface-3'}`}>{r}</button>)}
       </div>
-      <div className="relative">
+      <div className="flex flex-col items-end">
         <input ref={(el) => { if (el) inputlar.current.set(q.id, el); else inputlar.current.delete(q.id); }} onFocus={(e) => { e.currentTarget.select(); setFokusId(q.id); tahrirBosh(q.id); }} value={k.qiymat} onChange={(e) => kirit(q.id, { qiymat: e.target.value })} onKeyDown={(e) => klaviatura(e, q.id)} onPaste={(e) => joyla(e, q.id)} inputMode="decimal"
           placeholder={k.rejim === '+' ? t('bugun') : t('jami')} title={`${t('Son yoki foiz (masalan 50% — smeta hajmining yarmi). Enter — pastga, Excel ustunini joylash mumkin.')} ${t('Formula: =SMETA-FAKT, =QOLDIQ, =SMETA*0.5 (nomlar: SMETA, FAKT, QOLDIQ, F2_MUMKIN)')}`} aria-label={`${k.rejim === '+' ? 'Bugun bajarildi' : 'Jami fakt'}: ${q.nom}`}
           className={`h-7 w-[80px] rounded-[var(--radius-sm)] border bg-bg px-2 text-right font-mono text-[13px] tabular-nums outline-none focus:border-accent ${xato || oshdi ? 'border-warn' : k.qiymat ? 'border-accent' : 'border-border-strong'}`} />
-        {xato ? <div className="absolute right-0 top-full z-10 mt-0.5 whitespace-nowrap text-[10.5px] font-semibold text-warn">{t(xato === 'FORMULA_XATO' ? FORMULA_ERROR_UZ[formulaXatosi(k.qiymat, q.smeta, formulaKontekst.get(q.id)) ?? 'SYNTAX'] : JURNAL_XATO_MATN[xato])}</div> : izoh}
+        {xato ? <div className="mt-0.5 max-w-[220px] text-right text-[10.5px] font-semibold text-warn">{t(xato === 'FORMULA_XATO' ? FORMULA_ERROR_UZ[formulaXatosi(k.qiymat, q.smeta, formulaKontekst.get(q.id)) ?? 'SYNTAX'] : JURNAL_XATO_MATN[xato])}</div> : izoh}
       </div>
     </div>;
     // Doim bir xil o'ram: ogohlantirish paydo bo'lganda input qayta yaratilmaydi (fokus yo'qolmaydi).
@@ -575,7 +580,8 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
    * Ish/resurs (holat muhri + bitta belgi guruhi) | Smeta (hajm, birlik, narx) | Bajarilish (chiziq) | Bu fakt |
    * Ochiq qoldiq | F2 ga olish mumkin | Fakt summasi | amallar.
    */
-  const USTUN = 'grid grid-cols-[minmax(220px,1fr)_92px_132px_140px_80px_84px_112px_auto] items-start gap-x-2';
+  /* Oxirgi ustun (amal tugmalari) QAT'IY kenglikda: `auto` bo'lsa sarlavha (bo'sh katak) va qatorlar ustunlari bir-biridan siljib ketadi. */
+const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104px_84px] items-start gap-x-1.5';
   const sonKatak = 'text-right font-mono text-[12px] tabular-nums';
   /** F2 qoldig'i (smeta − F2 − almashtirilgan) — yagona `ochiqQoldiq` ning F2 rejimi. */
   const f2QoldiqOl = (q: JurnalQator): number | null => ochiqQoldiq({ smeta: q.smeta, f2: Number(holatMap.get(q.id)?.f2_hajm ?? 0), almashtirilgan: q.almashtirilgan }, 'f2');
@@ -626,6 +632,14 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     </>;
   };
   const tugmaCls = 'rounded-[var(--radius-xs)] p-1 text-text-mute hover:bg-surface-3';
+  /** Material/uskuna qatoridan zayavka: nom, birlik va qoldiq (smeta − fakt) tayyor keladi, qayta yozilmaydi. */
+  const zayavkaBoladi = (q: JurnalQator) => { if (q.tur === 'bl') return false; const kat = q.kat ?? katAniqla(null, q.tur, q.birlik); return kat === 'МАТ' || kat === 'ОБ'; };
+  const zayavkaOch = (q: JurnalQator) => {
+    const p = new URLSearchParams({ yarat: '1', obyekt: String(obyektId), material: q.nom });
+    if (q.birlik) p.set('birlik', q.birlik);
+    if (q.qoldiq != null && q.qoldiq > 0) p.set('miqdor', String(q.qoldiq));
+    ichkiOt(`/admin/logistika?${p.toString()}`);
+  };
   const zamenaTugma = (q: JurnalQator, kichik?: boolean) => q.otaId != null && !q.qoshimcha && !q.zamena && q.tur !== 'bl' && mehnatResursmi(q)
     ? <span className={`${tugmaCls} cursor-not-allowed opacity-40`} title={t(MEHNAT_ZAMENA_YOQ)} aria-label={t('Zamena yo‘q: {nom}', { nom: q.nom })} data-testid="zamena-yoq"><Repeat2 size={kichik ? 12 : 14} /></span>
     : q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && chiq(q)) // chiqarilgan resurs — avval chiqarishni bekor qiling
@@ -669,7 +683,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
         <span className={`${sonKatak} ${kichik ? 'text-text-dim' : 'text-text'}`}>{fmt(q.smeta)} <span className="font-sans text-[11px] text-text-mute">{q.birlik ?? ''}</span></span>
         <span className="mt-0.5 font-mono text-[11px] tabular-nums text-text-mute">{narxKatak(q)}</span>
       </span>
-      <QatorMeter m={m} fakt={q.fakt} f2={f2} f2Qoldiq={f2ql} smeta={q.smeta} />
+      <QatorMeter m={m} fakt={q.fakt} f2={f2} f2Qoldiq={f2ql} smeta={q.smeta} rejim={f2Rejim} />
       {kiritma}
       {chiqRes
         ? <span className={`${sonKatak} text-text-mute`} data-testid={`ochiq-${q.id}`} title={t('Resurs ishdan chiqarilgan — F2 ga kirmaydi')}>—</span>
@@ -750,11 +764,33 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   const satrIndeks = useMemo(() => new Map(satrlar.flatMap((s, i) => s.tur === 'bolim' ? [] : [[s.qator.id, i] as const])), [satrlar]);
   const kirishTartib = useMemo(() => satrlar.flatMap(s => (s.tur === 'ish' || s.tur === 'resurs' && !s.avto) && !tuzatish.asos.has(s.qator.id) ? [s.qator.id] : []), [satrlar, tuzatish]);
   const kirishIndeks = useMemo(() => new Map(kirishTartib.map((id, i) => [id, i])), [kirishTartib]);
+  /* Jadval sarlavhasi balandligi ustun kengligiga qarab o'zgaradi (filtr yorliqlari o'raladi): o'lchanadi, qatorlar uning OSTIDAN boshlanadi. */
+  const [sarlavhaBoyi, setSarlavhaBoyi] = useState(64);
+  const sarlavhaKuzatuv = useRef<ResizeObserver | null>(null);
+  const sarlavhaRef = useCallback((el: HTMLDivElement | null) => {
+    sarlavhaKuzatuv.current?.disconnect(); sarlavhaKuzatuv.current = null;
+    if (!el) return;
+    const olch = () => { if (el.offsetHeight > 0) setSarlavhaBoyi(el.offsetHeight); };
+    olch();
+    if (typeof ResizeObserver !== 'undefined') { sarlavhaKuzatuv.current = new ResizeObserver(olch); sarlavhaKuzatuv.current.observe(el); }
+  }, []);
+  /* Jadval va daraxt oxiriga yetganda sahifa ularni birga sudramaydi — lekin FAQAT ish maydoni ekranda to'liq ko'ringanda.
+     Aks holda g'ildirak avval sahifani suradi: pastdagi qatorlarga yetib borish yopilib qolmasin. */
+  const [maydonToliq, setMaydonToliq] = useState(() => typeof IntersectionObserver === 'undefined');
+  const maydonKuzatuv = useRef<IntersectionObserver | null>(null);
+  const maydonRef = useCallback((el: HTMLDivElement | null) => {
+    maydonKuzatuv.current?.disconnect(); maydonKuzatuv.current = null;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    maydonKuzatuv.current = new IntersectionObserver((y) => { const x = y[y.length - 1]; /* Pastki cheti ko'ringan bo'lsa yetarli: hamma qatorga yetib borsa bo'ladi. */
+      if (x) setMaydonToliq(x.isIntersecting && (x.rootBounds ? x.boundingClientRect.bottom <= x.rootBounds.bottom + 8 : x.intersectionRatio >= 0.98)); }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
+    maydonKuzatuv.current.observe(el);
+  }, []);
+  const ushla = maydonToliq ? 'md:overscroll-contain' : '';
   const kattaJurnal = satrlar.length > 100;
   /** satr.key → indeks (faol qator ref'da; virtual ro'yxat uni doim chizadi — fokus yo'qolmaydi). */
   const keyIndeks = useMemo(() => new Map(satrlar.map((s, i) => [s.key, i])), [satrlar]);
   const { virtual, faolRef, fokusgaOt } = useVirtualSatrlar({
-    satrlar, yoqilgan: kattaJurnal, jadvalRef, taxminBalandlik: (s) => (s.tur === 'ish' ? 84 : 64), keyIndeks, satrIndeks, fokus: katakFokus,
+    satrlar, yoqilgan: kattaJurnal, jadvalRef, taxminBalandlik: (s) => (s.tur === 'ish' ? 84 : 64), keyIndeks, satrIndeks, fokus: katakFokus, scrollMargin: sarlavhaBoyi,
   });
   useEffect(() => {
     if (jadvalRef.current) jadvalRef.current.scrollTop = 0;
@@ -988,7 +1024,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
         </div>
       </div>
       {raqamlar(ish, kiritish(ish))}
-      <div className="flex items-center justify-end gap-0.5">
+      <div className="flex flex-wrap items-center justify-end">
         {tahrirTugmalar(ish)}
         <button type="button" tabIndex={-1} onClick={() => bajOch(ish)} title={sarlavhaBilan(t('Bajarilmaydi / qilib bo‘lmaydi'), 'ctrl+b')} aria-label={t('Bajarilmaydi: {nom}', { nom: ish.nom })} className={`${tugmaCls} hover:text-danger`}><Ban size={13} /></button>
         {!alohida && <button type="button" tabIndex={-1} onClick={() => qamrovIsh(ish)} title={t('Qamrov %: shu ish (va ichidagi material/uskuna) — foiz × ochiq qoldiq (katakda «%»)')} aria-label={t('Qamrov %: {nom}', { nom: ish.nom })} data-testid="qamrov-ish"
@@ -1005,13 +1041,13 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     const tk = !avto && !kiritmalar[r.id]?.qiymat.trim() ? matTaklifi(r.id) : null;
     const ikkinchi = belgiBor(r) || r.holat === 'oshdi' || tk != null;
     return <div key={r.id} className={`${USTUN} py-1 pl-3 pr-3 ${avto ? 'opacity-80' : ''} ${satrFon(r)}`} data-testid={`resurs-${r.id}`}>
-      <div className="flex min-w-0 flex-col gap-0.5 pl-9">
-        <div className="flex min-w-0 items-start gap-1.5">
+      <div className="flex min-w-0 flex-col gap-0.5 pl-6">
+        <div className="flex min-w-0 flex-wrap items-start gap-x-1.5">
           <span className="text-text-mute/60" aria-hidden="true">└</span>
           <KatNishon kat={r.kat ?? katAniqla(null, r.tur, r.birlik)} />
           {avto && <span className="fz-chip shrink-0" title={t('Avtomatik: norma × ish fakti')} data-testid="avto-belgi"><Cpu size={10} aria-hidden="true" />{t('avto')}</span>}
           {r.kod && <span className="shrink-0 font-mono text-[10.5px] text-text-mute">{r.kod}</span>}
-          <span className={`nom-toliq min-w-0 flex-1 text-[12px] leading-4 ${avto ? 'text-text-mute' : 'text-text-dim'}`} title={`${r.kod ? r.kod + ' ' : ''}${r.nom}`}>{r.nom}</span>
+          <span className={`nom-toliq min-w-[132px] flex-1 text-[12px] leading-4 ${avto ? 'text-text-mute' : 'text-text-dim'}`} title={`${r.kod ? r.kod + ' ' : ''}${r.nom}`}>{r.nom}</span>
         </div>
         {ikkinchi && <div className="flex min-w-0 flex-wrap items-center gap-1 pl-4">{r.holat === 'oshdi' && <HolatMuhr holat="oshdi" />}{belgilar(r)}
           {tk && <button type="button" tabIndex={-1} onClick={() => kirit(r.id, { rejim: '+', qiymat: String(tk.hajm) })} data-testid="material-taklif"
@@ -1022,8 +1058,9 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
       {raqamlar(r, avto
         ? <span className="text-right text-[11px] text-text-mute" title={t('Avtomatik: norma × ish fakti')}>{r.norma != null ? `${t('norma')} ${fmt(r.norma)}` : t('avto')}</span>
         : kiritish(r, true), true)}
-      <div className="flex items-center justify-end gap-0.5">
+      <div className="flex flex-wrap items-center justify-end">
         {tahrirTugmalar(r)}
+        {zayavkaBoladi(r) && <button type="button" tabIndex={-1} onClick={() => zayavkaOch(r)} title={t('Shu material uchun zayavka')} aria-label={t('Zayavka: {nom}', { nom: r.nom })} data-testid="satr-zayavka" className={`${tugmaCls} hover:text-[var(--accent-text)]`}><ClipboardList size={13} /></button>}
         {!avto && <button type="button" tabIndex={-1} onClick={() => bajOch(r)} title={sarlavhaBilan(t('Bajarilmaydi / qilib bo‘lmaydi'), 'ctrl+b')} aria-label={t('Bajarilmaydi: {nom}', { nom: r.nom })} className={`${tugmaCls} hover:text-danger`}><Ban size={13} /></button>}
         {chiqarishTugma(r)}
         {zamenaTugma(r, true)}
@@ -1088,8 +1125,9 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     }
     if (q.otaId != null && !q.qoshimcha && !q.zamena && !(q.tur !== 'bl' && (mehnatResursmi(q) || chiq(q)))) b.push({ nom: t('Zamena'), belgi: <Repeat2 size={16} />, bos: () => inlineOch(q.id, 'zamena') });
     if (q.qoshimcha || q.zamena) b.push({ nom: t('Tahrirlash'), belgi: <Pencil size={16} />, bos: () => tahrirOch(q) });
+    if (zayavkaBoladi(q)) b.push({ nom: t('Shu material uchun zayavka'), belgi: <ClipboardList size={16} />, bos: () => zayavkaOch(q) });
     b.push(nusxaBandi(t('Nomni nusxalash'), q.nom));
-    if (q.kod) b.push(nusxaBandi(t('Shifrni nusxalash'), q.kod));
+    if (q.kod)b.push(nusxaBandi(t('Shifrni nusxalash'), q.kod));
     if (satr.tur === 'ish' || !satr.avto) b.push({ nom: t('Bajarilmaydi / qilib bo‘lmaydi'), belgi: <Ban size={16} />, xavfli: true, bos: () => bajOch(q) });
     if ((bajHajm.get(q.id) ?? 0) > 0) b.push({ nom: t('«Bajarilmaydi» belgisini bekor qilish'), xavfli: true, bos: () => void bajBekor(q.id, q.nom) });
     const c = satr.tur === 'resurs' ? chiqarishHolati(q) : null;
@@ -1120,19 +1158,23 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex shrink-0 grow flex-col gap-2">
       <section className="fz-card flex shrink-0 flex-wrap items-center gap-3 px-3 py-2">
         <label className="flex items-center gap-2 text-[12px] font-medium text-text-dim">{t('Sana')}<input type="date" value={sana} onChange={(e) => setSana(e.target.value)} className="input h-8 px-2 text-[13px] text-text" aria-label={t('Fakt sanasi')} /></label>
-        <div className="relative min-w-[240px] flex-1"><Search size={14} className="absolute left-2.5 top-2 text-text-mute" />
+        <div className="relative min-w-[130px] flex-1 md:min-w-[240px]"><Search size={14} className="absolute left-2.5 top-2 text-text-mute" />
           <input ref={qidiruvRef} value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} onKeyDown={qidiruvKlav} placeholder={t('Butun obyekt bo‘yicha qidirish…  ( / )')} aria-label={t('Qidirish')} className="input h-8 w-full pl-8 pr-8 text-[13px]" />
           {qidiruv && <button onClick={() => setQidiruv('')} className="absolute right-2 top-2 text-text-mute" aria-label={t('Qidiruvni tozalash')}><X size={14} /></button>}</div>
+        <button type="button" className="fz-btn fz-btn--sm fk-filtr-tugma" aria-expanded={filtrOchiq} onClick={() => setFiltrOchiq((v) => !v)}>{t('Filtr, bo‘limlar, amallar')}</button>
+        <div className="fk-filtr" data-ochiq={filtrOchiq || undefined}>
         <label className="flex items-center gap-1.5 text-[12px] text-text-dim"><input type="checkbox" checked={faqatQoldiq} onChange={(e) => setFaqatQoldiq(e.target.checked)} /> {t('faqat bajarilmaganlar')}</label>
         <label className="flex items-center gap-1.5 text-[12px] text-text-dim" title={t('Pereraschet uchun: tasdiqlangan F2 olingan, lekin fakt belgilanmagan qatorlar (butun obyekt bo‘yicha)')}><input type="checkbox" checked={faktsizF2} onChange={(e) => setFaktsizF2(e.target.checked)} /> {t('fakti yo‘q, F2 olingan')}</label>
         <label className="flex items-center gap-1.5 text-[12px] text-text-dim" title={t('Butun obyekt bo‘yicha: zamena qilingan, almashtirilgan va qo‘shimcha qatorlar')}><input type="checkbox" checked={faqatOzgarish} onChange={(e) => setFaqatOzgarish(e.target.checked)} data-testid="faqat-ozgarish" /> {t('Faqat zamena va qo‘shimchalar')}</label>
-        <span className="inline-flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Holat filtri')} data-testid="holat-filtr">
+        </div>
+        <span data-ochiq={filtrOchiq || undefined} className="fk-holat inline-flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="group" aria-label={t('Holat filtri')} data-testid="holat-filtr">
           {HOLAT_FILTRLAR.map((f) => <button key={f.kalit} type="button" aria-pressed={holatFiltr === f.kalit} onClick={() => filtrQoy(f.kalit)} title={sarlavhaBilan(t(f.nom), f.tugma)}
             className={`fz-btn fz-btn--sm ${holatFiltr === f.kalit ? 'border-transparent bg-accent/15 text-text' : 'fz-btn--ghost'}`}>{t(f.nom)}</button>)}
         </span>
+        <div className="fk-filtr" data-ochiq={filtrOchiq || undefined}>
         <button type="button" onClick={() => yordamOch()} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Klaviatura tugmalari')} data-testid="klaviatura-yordam">{t('Klaviatura')} <kbd className="fz-kbd">?</kbd></button>
         {tanlanganBolim && <button type="button" onClick={() => void tenglashOch(tanlanganBolim.nom, bolimIshlariYigish(tanlanganBolim.id, bolimIshlari, bolimBolalari, true))} disabled={tenglashYuk}
           title={sarlavhaBilan(t('Shu bo‘lim (ichki bo‘limlari bilan): F2 hajmi fakt dan ko‘p ishlarga farqni yozish'), 'f')} aria-label={t('Fakt = F2: bo‘lim')}
@@ -1149,23 +1191,18 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
         {egizaklar.length > 0 && <button type="button" onClick={() => setEgizakOyna(true)} data-testid="fakt-egizak-och" className="fz-btn"
           title={t('Shu faktni bir loyihadagi egizak obyektlarga ham yozish — oldindan ko‘rish bilan')}>{t('Egizaklarga ham yozish')}</button>}
         <button onClick={() => setModal({ rejim: { tur: 'additional', bolimId: bolimId === BOLIMSIZ ? null : bolimId } })} className="fz-btn"><Plus size={14} className="text-accent" /> {t('Smetadan tashqari ish')}</button>
+        </div>
       </section>
-
-      {bolimlar.length > 0 && <details className="group rounded-[var(--radius-md)] border border-border bg-surface-1" data-testid="fakt-tahlil">
-        <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-[12px] text-text-dim">
-          <ChevronRight size={13} className="transition-transform group-open:rotate-90" aria-hidden="true" />
-          {t('Bajarilish tahlili')}
-        </summary>
-        <div className="border-t border-border p-2"><FaktXulosaPanel x={xulosa} obyekt={obyektUlushi} /></div>
-      </details>}
 
       {kochmaganBor(kochirma) && <div className="fz-card flex shrink-0 flex-wrap items-center gap-2 px-3 py-1.5 text-[12px] text-warn" data-testid="avvalgi-f2-kochmagan" role="status">
         {t('Avvalgi smeta versiyasidagi tasdiqlangan F2: {k} qator yangi qatorlarga ko‘rsatildi, {w} tasi moslik tasdig‘ini kutmoqda, {n} tasi yangi smetada topilmadi — «Versiyalar va farq» panelida ko‘ring.', { k: String(kochirma!.jami.kochdi_soni), w: String(kochirma!.jami.kutilmoqda_soni), n: String(kochirma!.jami.moslanmagan_soni) })}
       </div>}
       {tiklandi && <FaktQoralamaBanner soni={Object.keys(tiklandi.kiritmalar).length} ziddiyatlar={tiklandi.ziddiyatlar} band={band}
         nomi={(id) => barchaById.get(id)?.nom} onSaqla={() => void saqla()} onBekor={qoralamaBekor} />}
-      {bolimlar.length > 0 && <ObyektF2Qator obyektId={obyektId} versiya={summalar.get(0)?.f2.ustamasiz} />}
-      <FaktStudioBar yigindi={yigindi} obyektId={obyektId} kompaniyaId={kompaniyaId} onF2={f2Otish} band={band} jami={summalar.get(0)} />
+      {oxirgiSaqlash && ozgarishSoni === 0 && <div role="status" data-testid="oxirgi-saqlash" className="fz-note fz-note--ok shrink-0 items-center text-[15px] font-semibold">
+        <span className="min-w-0 flex-1">{t('Saqlandi {v}, qatorlar: {n}.', { v: oxirgiSaqlash.vaqt, n: oxirgiSaqlash.soni })}</span>
+        <button type="button" onClick={() => setOxirgiSaqlash(null)} className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={t('Xabarni yopish')}><X size={14} /></button>
+      </div>}
 
       {bolimlar.length === 0 && ildizIshlari.length === 0
         ? <section className="fz-card flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
@@ -1176,18 +1213,18 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
               <button type="button" onClick={() => setModal({ rejim: { tur: 'additional' } })} className="fz-btn fz-btn--lg"><Plus size={16} /> {t('Bajarilgan ishni kiritish')}</button>
             </div>
           </section>
-        : <div className={`ish-maydoni grid min-h-0 flex-1 grid-cols-1 gap-2 ${panelOchiq ? 'md:grid-cols-[clamp(220px,20vw,272px)_minmax(0,1fr)]' : 'md:grid-cols-[44px_minmax(0,1fr)]'}`}>
+        : <div ref={maydonRef} className={`ish-maydoni grid min-h-0 flex-1 grid-cols-1 gap-2 ${panelOchiq ? 'md:grid-cols-[clamp(220px,20vw,272px)_minmax(0,1fr)]' : 'md:grid-cols-[44px_minmax(0,1fr)]'}`}>
           {!panelOchiq && <button type="button" onClick={panelAlmashtir} data-testid="bolim-panel-och"
             aria-label={t('Bo‘limlar panelini ochish')} title={t('Bo‘limlar panelini ochish')}
             className="fz-card group hidden min-h-0 flex-col items-center gap-3 py-3 text-text-dim transition-colors hover:border-accent hover:bg-accent/10 hover:text-[var(--accent-text)] md:flex">
             <PanelLeftOpen size={20} />
             <span className="text-[12px] font-semibold uppercase tracking-[0.08em] [writing-mode:vertical-rl] rotate-180">{t('Bo‘limlar')} · {t('{a} / {b} tugagan', { a: String(xulosa.bolimTugagan), b: String(xulosa.bolimJami) })}</span>
           </button>}
-          <aside className={`fz-card min-h-0 flex-col ${panelOchiq ? 'flex' : 'flex md:hidden'}`} aria-label={t('Bo‘limlar')}>
+          <aside className={`fz-card max-h-40 min-h-0 flex-col md:max-h-none ${filtrOchiq ? '' : 'max-md:!hidden'} ${panelOchiq ? 'flex' : 'flex md:hidden'}`} aria-label={t('Bo‘limlar')}>
             <div className="fz-panel__h flex items-center gap-2 border-b border-border py-1.5 pl-3 pr-1.5"><span>{t('Bo‘limlar')}</span><span className="ml-auto tabular-nums">{t('{a} / {b} tugagan', { a: String(xulosa.bolimTugagan), b: String(xulosa.bolimJami) })}</span>
               <button type="button" onClick={panelAlmashtir} data-testid="bolim-panel-yop" aria-label={t('Bo‘limlar panelini yig‘ish')} title={t('Bo‘limlar panelini yig‘ish')}
                 className="hidden h-8 w-8 items-center justify-center rounded-md border border-border text-text-dim hover:border-accent hover:bg-accent/10 hover:text-[var(--accent-text)] md:inline-flex"><PanelLeftClose size={16} /></button></div>
-            <nav className="min-h-0 flex-1 overflow-auto py-1">
+            <nav className={`min-h-0 flex-1 overflow-auto py-1 ${ushla}`} data-testid="fakt-bolim-daraxti">
               {bolimlar.filter(bolimKorinadi).map((b) => { const tanlangan = b.id === bolimId && !qidiruv; return <div key={b.id} className={`group flex items-center gap-1 border-l-2 pr-2 ${tanlangan ? 'border-l-accent bg-accent/10' : 'border-l-transparent hover:bg-surface-3'}`} style={{ paddingLeft: 4 + b.daraja * 14 }}>
                 {bolaliBolim.has(b.id)
                   ? <button onClick={() => setYopiqBolim((s) => { const n = new Set(s); if (n.has(b.id)) n.delete(b.id); else n.add(b.id); return n; })} className="rounded p-0.5 text-text-mute hover:text-text" aria-label={t('Ichki bo‘limlar')}>{yopiqBolim.has(b.id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}</button>
@@ -1207,22 +1244,22 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
           </aside>
 
           <section className="fz-card flex min-h-0 flex-col">
-            <header className="flex flex-col gap-2 border-b border-border px-4 py-3">
+            <header className="flex flex-col gap-1 border-b border-border px-4 py-2">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                   <h2 className="fz-card__title truncate" title={tanlanganBolim?.nom}>{sarlavha}</h2>
                   <span className="text-[11px] tabular-nums text-text-mute" data-testid="fakt-royxat-soni">{t('{n} ish · {q} qator', { n: String(korinadiIshSoni), q: String(satrlar.filter(s => s.tur !== 'bolim').length) })}</span>
-                  {!qidiruv && tanlanganBolim && <div className="flex flex-wrap items-center gap-3 text-[12px] text-text-dim">
+                  {!qidiruv && tanlanganBolim && <div className="fk-past-yashir flex flex-wrap items-center gap-3 text-[12px] text-text-dim">
                     <span className="tabular-nums">{t('{a} / {b} ish bajarilgan', { a: String(tanlanganBolim.tugaganSoni), b: String(tanlanganBolim.ishSoni) })}</span>
                     <span className="w-[180px]"><BolimMeter ulush={tanlanganBolim.ulush} /></span>
                   </div>}
-                  {!qidiruv && tanlanganBolim && <details className="text-[11px] text-text-mute">
+                  {!qidiruv && tanlanganBolim && <details className="fk-past-yashir text-[11px] text-text-mute">
                     <summary className="cursor-pointer py-0.5">{t('Bo‘lim summalari')}</summary>
                     {summaQatori(summalar.get(tanlanganBolim.id), tanlanganBolim.id)}
                   </details>}
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  {korinadiIshSoni > 0 && <span className="flex items-center gap-0.5" role="group" aria-label={t('Ko‘rinadigan ishlarga jami foiz')} data-testid="foiz-chiplar">
+                  {korinadiIshSoni > 0 && <span className="fk-telefonda-yashir flex items-center gap-0.5" role="group" aria-label={t('Ko‘rinadigan ishlarga jami foiz')} data-testid="foiz-chiplar">
                     <span className="mr-1 text-[11px] text-text-mute">{t('Jami %:')}</span>
                     {[25, 50, 75, 100].map((p) => <button key={p} type="button" tabIndex={-1} onClick={() => foizChip(p)} aria-label={t('Ko‘rinadigan ishlar: jami {p}%', { p })}
                       title={t('Ko‘rinadigan barcha ish va resurslar: jami fakt = smetaning {p}% (qoralamaga; saqlash — bitta, orqaga — Ctrl+Z)', { p })}
@@ -1235,7 +1272,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
                     {hammaYopiq ? <ChevronRight size={13} /> : <ChevronDown size={13} />}{hammaYopiq ? t('Hammasini ochish') : t('Hammasini yopish')}</button>
                 </div>
               </div>
-              <MeterLegenda />
+              <div className="fk-past-yashir fk-telefonda-yashir"><MeterLegenda rejim={f2Rejim} /></div>
               {qoldimXabar && <div role="status" data-testid="qoldim-xabar" className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--info)]">
                 <span>{t('Siz shu yerda to‘xtagansiz: {nom}', { nom: qoldimXabar })}</span>
                 <span className="text-text-mute">{t('qaytish: g, keyin l')}</span>
@@ -1243,9 +1280,9 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
               </div>}
               <FiltrHolatQatori soni={jf.soni} natija={korinadiIshSoni} jami={asosIshSoni} tozala={jf.tozala} />
             </header>
-            <div ref={jadvalRef} tabIndex={0} role="region" aria-label={t('Fakt jadvali')} className="min-h-0 flex-1 overflow-auto pb-16 focus-visible:outline focus-visible:outline-accent" data-testid="fakt-jadval">
-              <div className="min-w-[980px]" role="treegrid" aria-label={t('Fakt qatorlari')}>
-                <div className={`${USTUN} sticky top-0 z-10 h-16 border-b border-border-strong bg-surface-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-dim`} role="row">
+            <div ref={jadvalRef} tabIndex={0} role="region" aria-label={t('Fakt jadvali')} className={`min-h-0 flex-1 overflow-auto pb-16 focus-visible:outline focus-visible:outline-accent ${ushla}`} style={{ scrollPaddingTop: sarlavhaBoyi }} data-testid="fakt-jadval">
+              <div className="min-w-[920px]" role="treegrid" aria-label={t('Fakt qatorlari')}>
+                <div ref={sarlavhaRef} data-testid="fakt-sarlavha" className={`${USTUN} sticky top-0 z-10 min-h-16 border-b border-border-strong bg-surface-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-dim`} role="row">
                   {ustunSarlavha(t('Ish / resurs'), t('holat · belgilar'), { maydonlar: <>{FN(t('kod'), 'kod')}{FN(t('nom'), 'nom')}{FN(t('tur'), 'tur')}{FN(t('holat'), 'holat')}</> })}
                   {ustunSarlavha(t('Smeta'), t('hajm · birlik narxi'), { ong: true, maydonlar: <>{FN(t('hajm'), 'hajm')}{FN(t('birlik'), 'birlik')}{FN(t('narx'), 'narx')}</> })}
                   {ustunSarlavha(t('Bajarilish'), t('fakt va F2, smetaga nisbatan'), { maydonlar: <>{FN(t('foiz'), 'foiz')}{FN(t('fakt'), 'fakt')}{FN(t('F2'), 'f2')}</> })}
@@ -1258,7 +1295,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
                 {korinadiIshSoni === 0 && <p className="p-6 text-center text-[13px] text-text-mute">{qidiruv || jf.soni ? t('Hech narsa topilmadi.') : t('Bu bo‘limda (ichki bo‘limlari bilan) ish yo‘q.')}</p>}
                 {kattaJurnal ? <div className="relative" style={{ height: virtual.getTotalSize() }} data-testid="fakt-virtual-royxat">
                   {virtual.getVirtualItems().map(v => <div key={v.key} data-index={v.index} ref={virtual.measureElement} {...satrAttr(satrlar[v.index])} {...satrMenyu(satrlar[v.index])}
-                    className={`absolute left-0 top-0 w-full border-b border-border ${SATR_FAOL}`} style={{ transform: `translateY(${v.start - 64}px)` }}>
+                    className={`absolute left-0 top-0 w-full border-b border-border ${SATR_FAOL}`} style={{ transform: `translateY(${v.start - sarlavhaBoyi}px)` }}>
                     {satrChiz(satrlar[v.index])}
                   </div>)}
                 </div> : satrlar.map(s => <div key={s.key} {...satrAttr(s)} {...satrMenyu(s)} className={`border-b border-border ${SATR_FAOL}`}>{satrChiz(s)}</div>)}
@@ -1267,11 +1304,25 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
           </section>
         </div>}
 
+      {bolimlar.length > 0 && <details className="group rounded-[var(--radius-md)] border border-border bg-surface-1" data-testid="fakt-tahlil">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-[12px] text-text-dim">
+          <ChevronRight size={13} className="transition-transform group-open:rotate-90" aria-hidden="true" />
+          {t('Bajarilish tahlili')}
+        </summary>
+        <div className="border-t border-border p-2"><FaktXulosaPanel x={xulosa} obyekt={obyektUlushi} /></div>
+      </details>}
+
+      {bolimlar.length > 0 && <ObyektF2Qator obyektId={obyektId} versiya={summalar.get(0)?.f2.ustamasiz} />}
+      <FaktStudioBar yigindi={yigindi} obyektId={obyektId} kompaniyaId={kompaniyaId} onF2={f2Otish} band={band} jami={summalar.get(0)} />
+
       {menyu}
-      <SaqlashPaneli kalit="fakt-jurnal" soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
+      <SaqlashPaneli kalit="fakt-jurnal" className="md:pr-44" soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
         qoshimcha={<>
           {paket.xatolar.size > 0 && <span className="fz-chip fz-chip--warn">{t('{n} tasida xato — tuzating', { n: String(paket.xatolar.size) })}</span>}
           <span className="text-[12px] text-text-mute">{t('sana: {s}', { s: sana })}</span>
+          <input aria-label={t('Izoh (shu saqlash uchun, ixtiyoriy)')} placeholder={t('Izoh (shu saqlash uchun, ixtiyoriy)')} maxLength={300} value={saqlashIzoh} onChange={(e) => setSaqlashIzoh(e.target.value)}
+            className="h-9 min-w-[180px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-bg px-2 text-[13px] text-text" />
+          <SaqlashManbasi obyektId={obyektId} />
         </>}
         tugmalar={tarix.length > 0 ? <button type="button" onClick={() => orqaga()} className="fz-btn fz-btn--ghost" title={t('Oxirgi ommaviy amalni qaytarish')}>{t('Orqaga')} <kbd className="fz-kbd">Ctrl+Z</kbd></button> : undefined} />
 

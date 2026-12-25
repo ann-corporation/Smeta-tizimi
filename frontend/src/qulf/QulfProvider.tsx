@@ -11,6 +11,7 @@ import { QulfOyna } from './QulfOyna';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { sessiyaOl } from '../lib/sessiya-holat';
 import { oraliqOtdimi } from '../lib/yagona-sorov';
+import { menKeshTozala } from '../api/men-kesh';
 
 const LS_OXIRGI = 'qulf.oxirgi';
 const LS_QULF = 'qulf.qulf';
@@ -78,7 +79,7 @@ export function QulfProvider({ children }: { children: ReactNode }) {
     lsYoz(LS_YOQ, (r.qulf_yoqilgan ?? (r.pin_bor && !r.pin_kalit_boshqa)) ? '1' : null);
   }, []);
 
-  const qulfla = useCallback(() => { lsYoz(LS_QULF, '1'); setQulflangan(true); }, []);
+  const qulfla = useCallback(() => { lsYoz(LS_QULF, '1'); menKeshTozala(); setQulflangan(true); }, []);
   const ochish = useCallback(() => {
     oxirgiFaol.current = Date.now(); yashirinBoshi.current = null;
     lsYoz(LS_OXIRGI, String(oxirgiFaol.current)); lsYoz(LS_QULF, null);

@@ -9,7 +9,7 @@
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
-import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
+import { roleAuthority, sessiyaSekinmi, sessiyaYaroqsizmi,yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { sessiyaJavob } from '../_shared/sessiya-javob';
 import { callRpc, meBirUchish, stirBelgilari } from '../_shared/men-oqish';
 import { menToraytir } from '../_shared/azolik-doira';
@@ -37,9 +37,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   let sess = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), env.SESSIYA_KALIT);
   if (!sess) return Response.json({ ok: false }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   const tekshirilgan = sess;
-  sess = cachedAuthority(ctx) ?? await roleAuthority(sess, env);
+  /* t2_men_v1 bir so'rovda BIR marta: vakolat o'qigan xom javob (middleware kontekstida yoki shu yerda) `men` bo'lagiga ham ketadi. */
+  let xom = (ctx.data as { menJavob?: unknown } | undefined)?.menJavob;
+  sess = cachedAuthority(ctx) ?? await roleAuthority(sess, env, { sekinQaytasiz: true, men: (j) => { xom = j; } });
   if (!sess && sessiyaYaroqsizmi(tekshirilgan)) return yaroqsizSessiyaJavob();
-  if (!sess) return Response.json({ ok: false, code: 'AUTHORITY_UNAVAILABLE' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  if (!sess) return Response.json({ ok: false, code: 'AUTHORITY_UNAVAILABLE', ...(sessiyaSekinmi(tekshirilgan) ? { sekin: true } : {}) }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  let meVada: ReturnType<typeof meBirUchish> | null = null;
+  /* Vakolat keshdan bo'lsa (≤60 s) xom javob yo'q — u holda bitta yangi o'qish. */
+  const meOl = () => (meVada ??= xom !== undefined ? Promise.resolve({ r: { ok: true } as Response, j: xom as any, text: '' }) : meBirUchish(env, actor));
   const actor = Number(sess.foydalanuvchi_id);
   if (!Number.isSafeInteger(actor) || actor <= 0) return Response.json({ ok: false, code: 'AUTH_REQUIRED' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
 
@@ -50,7 +55,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
 
   const [men, tizim, modullar, tanlov, balans] = await Promise.all([
     bo(async () => {
-      const { r, j } = await meBirUchish(env, actor);
+      const { r, j } = await meOl();
       return r.ok && j?.ok === true ? await stirBelgilari(env, menToraytir(j, sess!)) : null;
     }),
     bo(async () => {
@@ -72,7 +77,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     bo(async () => {
       const ids = new Set<number>();
       if (kid) ids.add(kid);
-      const { r, j } = await meBirUchish(env, actor);
+      const { r, j } = await meOl();
       const kl: any[] = r.ok && Array.isArray(j?.context_kompaniyalar) ? j.context_kompaniyalar : [];
       const sh = kl.find((k) => k?.turi === 'shaxsiy' && k.faol !== false && k.membership_role != null && azo(Number(k.kompaniya_id)));
       if (sh) ids.add(Number(sh.kompaniya_id));
