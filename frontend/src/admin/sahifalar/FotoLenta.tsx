@@ -45,8 +45,8 @@ export function FotoLenta() {
   const nomzodlar: FotoNomzod[] = useMemo(() => (rows ?? []).filter((r) => r.tur === 'rz' && r.ota_id == null).slice(0, 40).map((r) => ({ tur: 'qator', id: r.id, nom: `${r.kod ?? ''} ${r.nom ?? ''}`.trim() })), [rows]);
 
   const yukla = useCallback(async () => {
-    if (!valid || !joriy?.id) { setData(null); return; }
     setXato(null);
+    if (!valid || !joriy?.id) { setData(null); return; }
     try { setData(await fotoRoyxatOl(joriy.id, obyektId, { razdelId, dan: oraliq?.[0] ?? null, gacha: oraliq?.[1] ?? null, limit: 200 })); }
     catch (e) { setXato((e as Error).message); }
   }, [valid, joriy?.id, obyektId, razdelId, oraliq]);
@@ -111,7 +111,12 @@ export function FotoLenta() {
           </div>
         </section>
         {!valid && <section className="fz-note fz-note--info"><span>{t('Avval obyektni tanlang.')}</span></section>}
-        {xato && <section role="alert" className="fz-note fz-note--danger"><span>{xato}</span></section>}
+        {xato && (
+          <section role="alert" className="fz-note fz-note--danger shrink-0 flex-wrap items-center gap-2 text-[13px]">
+            <span className="min-w-0 flex-1">{t('Fotolar ro‘yxati o‘qilmadi. Internetni tekshirib, qayta urinib ko‘ring; takrorlansa administratorga ayting.')} <span className="text-text-dim">({xato})</span></span>
+            <button type="button" className="fz-btn fz-btn--sm" onClick={() => void yukla()}>{t('Qayta urinish')}</button>
+          </section>
+        )}
         {valid && joriy?.id && (
           <section className="fz-card p-3">
             <FotoDalil kompaniyaId={joriy.id} obyektId={obyektId} nomzodlar={nomzodlar} onChange={() => setVersiya((v) => v + 1)} ixcham />

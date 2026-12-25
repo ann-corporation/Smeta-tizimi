@@ -42,13 +42,13 @@ function BotKarta({ b, kid, telegramUlangan, band, onYoz }: { b: BotQatori; kid:
       </div>
       <p className="text-[12px] text-text-mute">{t(b.tavsif)}</p>
       <div className="flex flex-wrap items-center gap-3 text-[12px]">
-        <label className="flex items-center gap-1">{t('Har kuni soat')}
+        <label className="flex items-center gap-1">{t('Har kuni yuborish vaqti')}
           <select className="h-7 px-1" value={soat} onChange={(e) => setSoat(Number(e.target.value))} data-testid={`bot-soat-${b.kod}`}>
             {Array.from({ length: 24 }, (_, i) => <option key={i} value={i}>{soatMatni(i)}</option>)}
           </select>
         </label>
         <label className="flex items-center gap-1" title={telegramUlangan ? '' : t('Avval Telegramni ulang: Men → Kirish')}>
-          <input type="checkbox" checked={tg && telegramUlangan} disabled={!telegramUlangan} onChange={(e) => setTg(e.target.checked)} data-testid={`bot-tg-${b.kod}`} />{t('Telegramga ham yuborish')}
+          <input type="checkbox" checked={tg && telegramUlangan} disabled={!telegramUlangan} onChange={(e) => setTg(e.target.checked)} data-testid={`bot-tg-${b.kod}`} />{t('Telegram xabari ham kelsin')}
         </label>
         {(soat !== b.soat || (tg && telegramUlangan) !== b.telegram) && b.yoqilgan && (
           <button type="button" disabled={band} className="fz-btn fz-btn--sm" onClick={() => void saqla(true)}>{t('Saqlash')}</button>
@@ -83,7 +83,7 @@ function NatijaKarta({ n, band, onHolat }: { n: BotNatija; band: boolean; onHola
   );
 }
 
-export function BotlarPanel({ kid }: { kid: number | null }) {
+export function BotlarPanel({ kid, tanlangan = null }: { kid: number | null; tanlangan?: string | null }) {
   const [botlar, setBotlar] = useState<BotQatori[] | null>(null);
   const [telegramUlangan, setTelegramUlangan] = useState(false);
   const [natijalar, setNatijalar] = useState<BotNatija[]>([]);
@@ -98,6 +98,8 @@ export function BotlarPanel({ kid }: { kid: number | null }) {
     setNatijalar(b.ok ? b.data.royxat : []);
   }, [kid]);
   useEffect(() => { void yukla(); }, [yukla]);
+  const bor = !!botlar?.length;
+  useEffect(() => { if (bor && tanlangan) document.querySelector(`[data-testid="bot-${CSS.escape(tanlangan)}"]`)?.scrollIntoView?.({ block: 'start' }); }, [bor, tanlangan]);
 
   const yoz: OnYoz = async (fn, xabar) => {
     setBand(true);
@@ -115,7 +117,7 @@ export function BotlarPanel({ kid }: { kid: number | null }) {
       </div>
       {xato && <p className="text-[12px] text-danger" data-testid="botlar-xato">{xato}</p>}
       {botlar && botlar.length === 0 && <p className="text-[12px] text-text-dim" data-testid="botlar-bosh">{t('Sizning rolingiz uchun bot yo‘q.')}</p>}
-      {botlar?.map((b) => <BotKarta key={b.kod} b={b} kid={kid} telegramUlangan={telegramUlangan} band={band} onYoz={yoz} />)}
+      {botlar?.map((b) => <div key={b.kod} className={b.kod === tanlangan ? 'rounded-xl ring-2 ring-accent' : undefined}><BotKarta b={b} kid={kid} telegramUlangan={telegramUlangan} band={band} onYoz={yoz} /></div>)}
       {botlar && botlar.length > 0 && (
         <div className="space-y-2" data-testid="bot-natijalar">
           <h3 className="fz-panel__h">{t('Bot natijalari')}</h3>

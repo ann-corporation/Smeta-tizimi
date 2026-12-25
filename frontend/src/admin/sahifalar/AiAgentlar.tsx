@@ -10,6 +10,7 @@
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AgentControlCenter } from '../../components/agent-control/AgentControlCenter';
 import { agentApprovalDecide, agentControlOl, agentRunStart, agentRunTransition, agentWorkerRun } from '../../api/t2-agent-control';
 import type { AgentControlReadModel } from '../../lib/agent-control-plane';
@@ -39,7 +40,10 @@ export default function AiAgentlar() {
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useState<number | null>(null);
   const [natija, setNatija] = useState<Record<string, unknown> | null>(null);
-  const [ishchi, setIshchi] = useState<keyof typeof ISHCHILAR>('quality_handover');
+  /* «Asboblar» havolasi: ?agent=<ishchi> — o'sha tekshiruv ochiq holda; ?bot=<kod> — o'sha bot kartasi. */
+  const [qs] = useSearchParams();
+  const agentHavola = qs.get('agent');
+  const [ishchi, setIshchi] = useState<keyof typeof ISHCHILAR>(agentHavola && agentHavola in ISHCHILAR ? (agentHavola as keyof typeof ISHCHILAR) : 'quality_handover');
   /* Fon AI ishchilari (kompaniya) va — faqat superadmin uchun — tizim ishchilari/manbalar: <AiIshchilar/> (migratsiya 20261218500000).
      Model tanlash va boshqaruvchi agent takliflari Boshqaruv → AI markazi da qoladi. */
   useEffect(() => {
@@ -68,7 +72,7 @@ export default function AiAgentlar() {
       </div>
       {joriy?.id && <AgentKompaniyaSozlama kompaniyaId={joriy.id} />}
       {/* F6 (egasi 08.12): fon «AI ishchilar» to'xtatildi (30 kunda 0 qabul) — o'rniga botlar. Eski panel AiIshchilar.tsx ulanmagan; qaytarish: 20270212004220 rollback. */}
-      <BotlarPanel kid={joriy?.id ?? null} />
+      <BotlarPanel kid={joriy?.id ?? null} tanlangan={qs.get('bot')} />
       {joriy?.id && (
         <details className="fz-panel">
           <summary className="cursor-pointer text-sm font-medium">{t('Kompaniya AI sozlamalari (admin)')}</summary>
@@ -78,7 +82,7 @@ export default function AiAgentlar() {
           </div>
         </details>
       )}
-      <details className="fz-panel" data-testid="eski-agentlar">
+      <details className="fz-panel" data-testid="eski-agentlar" open={!!agentHavola || undefined} ref={(el) => { if (el && agentHavola) el.scrollIntoView?.({ block: 'start' }); }}>
         <summary className="cursor-pointer text-sm font-medium">{t('Obyekt tahlili agentlari (AI’siz, qo‘lda tasdiq bilan)')}</summary>
         <p className="mt-2 text-xs text-text-dim">{t('Bular AI emas: deterministik tekshiruvlar (АОСР qamrovi, narx dalili, ombor). Kerak bo‘lganda qo‘lda ishga tushiriladi.')}</p>
         <div className="mt-3 space-y-3">

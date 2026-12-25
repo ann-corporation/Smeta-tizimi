@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, FileArchive, FileText, Folder, FolderPlus, Info, Lock, Search, Settings, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, Eye, FileArchive, FileText, Folder, FolderPlus, Info, Lock, Pencil, Search, Settings, Trash2, Upload } from 'lucide-react';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { toast } from '../umumiy/ui/Toast';
 import { matnSora, tasdiqSora } from '../umumiy/ui/Tasdiq';
@@ -31,6 +31,8 @@ import { papkaZip } from './diskZip';
 import './disk.css';
 import { nusxaBandi, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 
+/** Disk yozuv amallari (papka/fayl) javobi. */
+type YozJavob = ReturnType<typeof hmPapka>;
 type Joy = 'shaxsiy' | 'kompaniya' | 'ulashilgan' | 'savat';
 type Korinish = 'disk' | 'faoliyat' | 'boshqaruv';
 const FAAL_NOMI: Record<string, string> = {
@@ -221,19 +223,37 @@ export default function HujjatMaydoni() {
     if (window.matchMedia?.('(max-width: 639px)')?.matches && ichidaOchiladimi(f.nom, f.mime)) korish(f, data?.fayllar);
     else setTanlangan(f);
   };
-  const savatga = async (f: HmFayl) => { const r = await hmFaylAmal(f.id, 'savat'); if (!r.ok) toast(xatoMatni(r), 'danger'); else { setTanlangan(null); await yangila(); } };
-  const papkaOchir = async (id: number) => { const r = await hmPapka(joy === 'kompaniya' ? kompId : null, 'ochir', { papkaId: id }); if (!r.ok) toast(xatoMatni(r), 'danger'); else await yangila(); };
+  /* Optimistik: o'chirilgan element darhol ro'yxatdan chiqadi; server rad etsa ro'yxat qayta o'qilib qaytadi. */
+  const savatga = async (f: HmFayl) => {
+    setTanlangan(null);
+    setData((d) => (d ? { ...d, fayllar: d.fayllar.filter((x) => x.id !== f.id) } : d));
+    const r = await hmFaylAmal(f.id, 'savat'); if (!r.ok) toast(xatoMatni(r), 'danger');
+    await yangila();
+  };
+  const nomla = async (eski: string, yubor: (nom: string) => YozJavob) => {
+    const nom = (await matnSora({ matn: t('Yangi nom'), boshlangich: eski, majburiy: true, kopQator: false }))?.trim();
+    if (!nom || nom === eski) return;
+    const r = await yubor(nom);
+    if (!r.ok) toast(xatoMatni(r), 'danger'); else await yangila();
+  };
+  const papkaOchir = async (id: number) => {
+    setData((d) => (d ? { ...d, papkalar: d.papkalar.filter((x) => x.id !== id) } : d));
+    const r = await hmPapka(joy === 'kompaniya' ? kompId : null, 'ochir', { papkaId: id }); if (!r.ok) toast(xatoMatni(r), 'danger');
+    await yangila();
+  };
   const { bog, menyu: kontekst } = useKontekstMenyu();
   /** Qatordagi tugmalar bilan bir xil amal va shartlar. */
   const papkaBandlari = (p: { id: number; nom: string; tizim?: boolean | null }) => [
     { nom: t('Ochish'), belgi: <Folder size={16} />, bos: () => setPapkaId(p.id) },
     nusxaBandi(t('Nomni nusxalash'), p.nom),
+    ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Nomini o‘zgartirish'), belgi: <Pencil size={16} />, bos: () => void nomla(p.nom, (nom) => hmPapka(joy === 'kompaniya' ? kompId : null, 'nomla', { papkaId: p.id, nom })) }] : []),
     ...((data?.daraja ?? 0) >= 3 && !p.tizim ? [{ nom: t('Papkani o‘chirish'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: papkaSavoli(p.nom), bos: () => void papkaOchir(p.id) }] : []),
   ];
   const faylBandlari = (f: HmFayl) => [
     { nom: t('Ko‘rish'), belgi: <Eye size={16} />, bos: () => korish(f, data?.fayllar) },
     { nom: t('Tafsilotlar'), belgi: <FileText size={16} />, bos: () => setTanlangan(f) },
     nusxaBandi(t('Nomni nusxalash'), f.nom),
+    ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Nomini o‘zgartirish'), belgi: <Pencil size={16} />, bos: () => void nomla(f.nom, (nom) => hmFaylAmal(f.id, 'nomla', { nom })) }] : []),
     { nom: t('Yuklab olish'), belgi: <Download size={16} />, bos: () => window.location.assign(hmOlUrl(f.id)) },
     ...((data?.daraja ?? 0) >= 3 ? [{ nom: t('Savatga'), belgi: <Trash2 size={16} />, xavfli: true, tasdiq: savatSavoli(f.nom), bos: () => void savatga(f) }] : []),
   ];
