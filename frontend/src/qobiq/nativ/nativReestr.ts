@@ -6,7 +6,9 @@
 import { SAHIFALAR } from '../../lib/reestr/sahifa';
 import { QOBIQ_REESTR } from '../reestr';
 
-export type NativAsbob = { kalit: string; /** Mavjud /admin yo'l shablonlari (react-router sintaksisi). */ marshrut: readonly string[]; /** Asosiy yo'l (sarlavha uchun). */ yol: string };
+export type NativAsbob = { kalit: string; /** Mavjud /admin yo'l shablonlari (react-router sintaksisi). */ marshrut: readonly string[]; /** Asosiy yo'l (sarlavha uchun). */ yol: string; /** Sahifa reestrida yo'q sahifaning sarlavhasi. */ nom?: string };
+
+const oddiy = (kalit: string, nom?: string): NativAsbob => ({ kalit, yol: `/admin/${kalit}`, marshrut: [`/admin/${kalit}`], nom });
 
 export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'holat', yol: '/admin/holat', marshrut: ['/admin/holat/:id', '/admin/holat'] },
@@ -58,6 +60,26 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'ai-agentlar', yol: '/admin/ai-agentlar', marshrut: ['/admin/ai-agentlar'] },
   { kalit: 'tokenlar', yol: '/admin/tokenlar', marshrut: ['/admin/tokenlar'] },
   { kalit: 'topshiriqlar', yol: '/admin/topshiriqlar', marshrut: ['/admin/topshiriqlar'] },
+  /* Egasi 25.12 (yagona ko'rinish): qolgan barcha /admin sahifalari ham shu yerda — o'sha komponent, iframesiz. */
+  ...['loyiha', 'grafik', 'hujjat-dizayn', 'xarid', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'mutaxassis',
+    'haydovchi', 'oferta', 'mindmap', 'zakazchik', 'tomonlar', 'taqdimlar', 'subpudratchi', 'subpudrat', 'murojaatlar', 'loyihachi',
+    'system-control', 'kompaniya', 'korzinka', 'kutilmoqda', 'yetkazuvchi', 'ish-joylarim', 'ruxsatlar-jadvali', 'kurs',
+    'boshqaruv', 'sozlamalar', 'akkaunt', 'imzo', 'osuvchi', 'tizim-xaritasi', 'tender', 'erp',
+    ].map((x) => oddiy(x)),
+  oddiy('test/smeta', 'Sinov: smeta'),
+  oddiy('test/daraxt', 'Sinov: daraxt'),
+  oddiy('test/tolov', 'Sinov: to‘lov'),
+  oddiy('test/faktura', 'Sinov: faktura'),
+  oddiy('test/hisobot', 'Sinov: hisobot'),
+  oddiy('test/tizim', 'Sinov: tizim'),
+  oddiy('_demo/documents', 'Hujjat markazi (namoyish)'),
+  oddiy('_demo/participants', 'Ishtirokchilar tarmog‘i (namoyish)'),
+  oddiy('_demo/system-control', 'Tizim boshqaruvi (namoyish)'),
+  oddiy('bitimlar', 'Bitimlar'),
+  oddiy('yuk-reys', 'Reys hujjatlari'),
+  oddiy('yuk-dispetcher', 'Yuk dispetcheri'),
+  oddiy('sayt-xaritasi', 'Sayt xaritasi'),
+  { kalit: 'zakazchik/obyekt', yol: '/admin/zakazchik/obyekt', marshrut: ['/admin/zakazchik/obyekt/:aloqaId/:obyektId'], nom: 'Obyekt portali' },
 ];
 
 const asbobYoldan = (yol: string): NativAsbob | null => {
@@ -65,6 +87,7 @@ const asbobYoldan = (yol: string): NativAsbob | null => {
   for (const a of NATIV_ASBOBLAR) {
     if (p === a.yol) return a;
     if (a.kalit === 'holat' && /^\/admin\/holat\/\d{1,12}$/.test(p)) return a;
+    if (a.kalit === 'zakazchik/obyekt' && /^\/admin\/zakazchik\/obyekt\/\d{1,12}\/\d{1,12}$/.test(p)) return a;
   }
   return null;
 };
@@ -78,6 +101,17 @@ export function nativKalit(manzil: string | null | undefined): string | null {
 export function nativSarlavha(manzil: string): string | null {
   const a = asbobYoldan(manzil);
   if (!a) return null;
-  const s = SAHIFALAR.find((x) => x.kalit === a.kalit);
-  return QOBIQ_REESTR.asbobNomlari[a.kalit] ?? s?.nom ?? null;
+  const s = SAHIFALAR.find((x) => x.kalit === a.kalit) ?? SAHIFALAR.find((x) => x.yol === a.yol);
+  return QOBIQ_REESTR.asbobNomlari[a.kalit] ?? s?.nom ?? a.nom ?? null;
+}
+
+/**
+ * Menyuda bandi yo'q native sahifalar Ctrl+K da ham topilsin. Menyuda bor sahifa bu yerga KIRMAYDI (uni rol/ruxsat filtri hal qiladi);
+ * sayt xaritasi, sinov va namoyish sahifalari faqat superadminga; obyekt portali parametrsiz ochilmaydi.
+ */
+export function qidiruvQoshimchaBandlari(superadmin: boolean): { yol: string; nom: string; guruh: string }[] {
+  const menyuda = new Set<string>(SAHIFALAR.map((s) => s.yol));
+  return NATIV_ASBOBLAR.filter((a) => !menyuda.has(a.yol) && a.nom && a.kalit !== 'zakazchik/obyekt'
+    && (superadmin || !/^(_demo\/|test\/|sayt-xaritasi$)/.test(a.kalit)))
+    .map((a) => ({ yol: a.yol, nom: a.nom as string, guruh: 'Boshqa' }));
 }

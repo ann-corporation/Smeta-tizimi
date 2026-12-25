@@ -80,7 +80,7 @@ async function massivli<T extends Record<string, unknown>>(p: Promise<LoyihaJavo
 }
 export const chizmalarOl = (k: number, obyektId?: number | null) => massivli(loyihaOqi<{ toplamlar: ToplamKorinishi[] }>('royxat', k, { obyekt_id: obyektId }), 'toplamlar');
 export const chizmaBuyurtmachilariOl = (k: number, toplamId: number) =>
-  massivli(loyihaOqi<{ buyurtmachilar: Buyurtmachi[] }>('buyurtmachi', k, { toplam_id: toplamId }), 'buyurtmachilar');
+  massivli(loyihaOqi<{ buyurtmachilar: Buyurtmachi[]; ishtirokchilar?: number[] }>('buyurtmachi', k, { toplam_id: toplamId }), 'buyurtmachilar');
 /** Revizya avval buyurtmachiga; `aloqaIdlar` — ruxsatdan keyin yetkaziladigan tomonlar. Javobda `ruxsat_kutilmoqda` bo'lmasa — xato (soxta muvaffaqiyat yo'q). */
 export async function revizyaChiqarBuyurtmachiga(k: number, revizyaId: number, buyurtmachiAloqaId: number, aloqaIdlar: number[], izoh?: string): Promise<LoyihaJavob<{ ruxsat_kutilmoqda: true }>> {
   const r = await loyihaYoz<{ ruxsat_kutilmoqda: true }>('chiqar', k, { revizya_id: revizyaId, aloqa_idlar: aloqaIdlar, izoh: izoh || null, buyurtmachi_aloqa_id: buyurtmachiAloqaId });

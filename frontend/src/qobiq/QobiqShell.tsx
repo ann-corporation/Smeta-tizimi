@@ -12,6 +12,10 @@ import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
 import { QobiqSkelet, SekinTasma } from './QobiqKutish';
 import { AlertTriangle } from 'lucide-react';
 import { menyuQur } from '../lib/nav/navFiltr';
+import { BolimTablariKontekst } from '../admin/bolimTablariKontekst';
+import { ishJoyiMenyu } from '../lib/nav/ishJoyiMenyu';
+import { useYangiMenyu } from '../lib/nav/yangiMenyu';
+import { qidiruvQoshimchaBandlari } from './nativ/nativReestr';
 import { useNavKontekst } from './useNavKontekst';
 import { YordamchiSahifaYozuvchi } from '../lib/yordamchi/sahifa-store';
 import { yordamchiRoyxati } from '../lib/yordamchi/sahifa-royxati';
@@ -27,18 +31,22 @@ import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 import { sozlamaBandlari } from './sozlama/qidiruv';
 import { useMavzu } from '../umumiy/ui/Mavzu';
 import { useQobiqKontekstQabul } from '../lib/jarvis/useSahifaKontekst';
+import { AvtoMenyu } from '../umumiy/ui/AvtoMenyu';
+import { SanalYonaltirgich } from './nativ/SanalYonaltirgich';
+import { TasmaVaOynalar, UstPanelImkoniyatlari } from './EskiImkoniyatlar';
 import './qobiq-a.css';
 
-/* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» so'rovigacha yuklanmaydi;
-   yuklangach so'rov (savol bilan) AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */
+/* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» yoki «kamchilik:ochish»
+   so'rovigacha yuklanmaydi; yuklangach so'rov AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */
+const AI_HODISALAR = ['ai:ochish', 'kamchilik:ochish'] as const;
 function useAiYuklagich() {
   const [kerak, setKerak] = useState(false);
   const saqla = useRef<CustomEvent | null>(null);
   useEffect(() => {
     if (kerak) return;
-    const f = (e: Event) => { saqla.current = new CustomEvent('ai:ochish', { detail: (e as CustomEvent).detail ?? {} }); setKerak(true); };
-    window.addEventListener('ai:ochish', f, { once: true });
-    return () => window.removeEventListener('ai:ochish', f);
+    const f = (e: Event) => { saqla.current = new CustomEvent(e.type, { detail: (e as CustomEvent).detail ?? {} }); setKerak(true); };
+    for (const h of AI_HODISALAR) window.addEventListener(h, f, { once: true });
+    return () => { for (const h of AI_HODISALAR) window.removeEventListener(h, f); };
   }, [kerak]);
   const Panel = useMemo(() => lazy(async () => {
     const m = await import('../umumiy/ui/AiHelper');
@@ -66,6 +74,7 @@ function QobiqIchki() {
   const nk = useNavKontekst();
   const sozlamaK = useSozlamaKontekst();
   const aiPanel = useAiYuklagich();
+  const [modulOynasi, setModulOynasi] = useState(false);
   /* Oyna (iframe) ichidagi sahifa konteksti -> Qobiq yordamchisi (o'z origin, o'z oynasi, tekshirilgan shakl). */
   useQobiqKontekstQabul(k.joriyId ?? null);
   const oqilmagan = nishonMatni(usePushQobiq());
@@ -80,6 +89,14 @@ function QobiqIchki() {
   const bandlar = useMemo(() => menyuQur({ ...nk, ilova: 'hammasi' }).flatMap((g) => g.bandlar.flatMap((b) => (b.tablar
     ? b.tablar.map((tb) => ({ yol: tb.yol, nom: tb.nom, guruh: g.nom }))
     : [{ yol: b.yol, nom: b.nom, guruh: g.nom }]))), [nk]);
+
+  /* Sahifa tepasidagi bo'lim tablari — menyu bilan bir manba (rol/ruxsat/modul filtridan o'tgan). */
+  const [yangiMenyu] = useYangiMenyu();
+  const tabGuruhlari = useMemo(() => (yangiMenyu
+    ? ishJoyiMenyu({ ...nk, ilova: 'hammasi' }).flatMap((g) => [...g.bandlar, ...g.yana])
+    : menyuQur({ ...nk, ilova: 'hammasi' }).flatMap((g) => g.bandlar)
+  ).flatMap((b) => (b.tablar ? [b.tablar] : [])), [nk, yangiMenyu]);
+  const qidiruvBandlari = useMemo(() => [...bandlar, ...qidiruvQoshimchaBandlari(!!nk.superadmin)], [bandlar, nk.superadmin]);
 
   /* QURAI AI ochadigan sahifalar (AdminShell bilan bir manba): ro'yxat bo'sh bo'lsa «… och» buyrug'i sahifani ochmaydi. */
   const yordamchiBandlar = useMemo(() => yordamchiRoyxati(bandlar, nk), [bandlar, nk]);
@@ -106,10 +123,11 @@ function QobiqIchki() {
   }
 
   return (
+    <AvtoMenyu>
     <div className="flex h-dvh flex-col overflow-hidden bg-bg text-text" data-testid="qobiq-qobiq" data-variant="a" data-mavzu={mavzu} data-qobiq="">
-      {aiPanel}
+      <SanalYonaltirgich>{aiPanel}</SanalYonaltirgich>
       <YordamchiSahifaYozuvchi bandlar={yordamchiBandlar} />
-      <CommandPalette bandlar={bandlar} permissions={nk.permissions} sozlamalar={sozlamalar} odamlar marshrut={(yol) => (yol.startsWith('/admin/') ? '/q/a/' + yol.slice('/admin/'.length) : yol)} />
+      <CommandPalette bandlar={qidiruvBandlari} permissions={nk.permissions} sozlamalar={sozlamalar} odamlar marshrut={(yol) => (yol.startsWith('/admin/') ? '/q/a/' + yol.slice('/admin/'.length) : yol)} />
       <header className="relative z-10 flex h-14 flex-shrink-0 items-center gap-2 border-b border-border bg-surface px-3 md:gap-3 md:px-4" data-testid="qobiq-ustbar">
         <span aria-hidden="true" className="hidden h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold tracking-tight text-on-accent md:inline-flex">Q</span>
         <IshJoyiTanlagich />
@@ -117,9 +135,11 @@ function QobiqIchki() {
         <span className="flex-1 sm:hidden" />
         <Balanslar />
         <QoshTugma bandlar={qoshish} />
+        <UstPanelImkoniyatlari foydalanuvchi={sess.data?.email} bloklangan={modulOynasi} />
         <ProfilTugma />
       </header>
       <SekinTasma />
+      <TasmaVaOynalar onModulOynasi={setModulOynasi} />
       {sess.isError && !sess.isFetching && (
         <div role="alert" data-testid="qobiq-aloqa-yoq" className="flex flex-shrink-0 items-center justify-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-[13px]">
           {t('Server bilan aloqa yo‘q')}
@@ -140,7 +160,9 @@ function QobiqIchki() {
           })}
         </nav>
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <OynaXotira><SahifaChegarasi><Outlet /></SahifaChegarasi></OynaXotira>
+          <BolimTablariKontekst.Provider value={tabGuruhlari}>
+            <OynaXotira><SahifaChegarasi><Outlet /></SahifaChegarasi></OynaXotira>
+          </BolimTablariKontekst.Provider>
         </main>
       </div>
       <nav aria-label={t('Bo‘limlar')} data-testid="qobiq-tablar" style={{ gridTemplateColumns: `repeat(${tabbar.length}, minmax(0, 1fr))` }} className="grid flex-shrink-0 border-t border-border bg-surface md:hidden">
@@ -155,5 +177,6 @@ function QobiqIchki() {
         })}
       </nav>
     </div>
+    </AvtoMenyu>
   );
 }

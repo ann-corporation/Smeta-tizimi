@@ -1,5 +1,5 @@
 /**
- * katak-xarita.ts — egasining АКТ shablonidagi (ШНК 3.01.01-22 Прил.6, NEW TIMES logosi) KATAK XARITASI.
+ * katak-xarita.ts — egasining АКТ shablonidagi (ШНК 3.01.01-22 Прил.6) KATAK XARITASI.
  *
  * Manba: Google Apps Script «AKT ULTRA» generatori (repo: `Akt generator/Code.js`, `CONFIG`):
  *   CONFIG.CELLS              -> CELLS_COMMON   (ikkala variantda bir xil kataklar)
@@ -9,7 +9,8 @@
  * PROJ = `loyihachi`, SUB = `subpudratchi`, ORG = `tashkilot` (blank A24).
  *
  * YANGI MAYDON QO'SHISH (masalan yangi tur yoki sinov maydoni): (1) CELLS_COMMON ga katak, (2) UMUMIY_QOIDALAR ga bitta qator
- * (qiymat funksiyasi). Boshqa joy o'zgarmaydi. `null` qaytarsa shablondagi qiymat (to'ldirish chizig'i) qoladi — o'ylab topilmaydi.
+ * (qiymat funksiyasi). Boshqa joy o'zgarmaydi. `null` qaytarsa shablondagi qiymat qoladi: ma'lumot kataklari shablonda BO'SH
+ * (sanalarda to'ldirish chizig'i). Shablonga hech qachon real loyiha matni yozilmaydi (shablon-meros.test.ts).
  */
 import { aosrSana, obyektMatni, AOSR_SARLAVHA, type AosrKirish, type AosrKomissiyaAzo } from '../aosr-export';
 import { birinchiBand } from './sinov-matn';

@@ -32,7 +32,7 @@ describe('Obyekt portali: ustamali + ustamasiz + podval + so‘rov', () => {
     await screen.findByText('Sertifikatlangan F2 aktlar');
     expect(screen.getAllByTestId('tomon-summa-juft').length).toBeGreaterThanOrEqual(2);     // karta + akt
     expect(screen.getAllByTestId('summa-qqs')[0].textContent).toMatch(/QQS bilan.*2\s?900/);  // asosiy — QQS bilan (podval vsego)
-    expect(screen.getAllByTestId('summa-ustamasiz')[0].textContent).toMatch(/2\s?200/);
+    expect(screen.queryAllByTestId('summa-ustamasiz')).toHaveLength(0);                   // buyurtmachiga ustamasiz ko‘rsatilmaydi
     expect(screen.getByText(/taxminiy/)).toBeTruthy();                                       // katsiz=200
     expect(screen.getByText('Прочие затраты подрядчика')).toBeTruthy();                      // rasmiy podval nomi
     expect(screen.getByText('ВСЕГО (с НДС)')).toBeTruthy();

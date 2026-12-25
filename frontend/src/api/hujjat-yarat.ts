@@ -4,6 +4,7 @@
  * tokenni o'zi yechadi (F-2: obyekt+oy+raqam kaliti; qayta yuklash bepul) va tayyor fayl baytlarini qaytaradi.
  */
 import { vaqtliOqish } from './vaqtli-fetch';
+import type { KorinishVaraq } from '../lib/hujjat-yozuvchi/korinish';
 
 export type HujjatTur = 'f2' | 'forma3' | 'nakopitelniy' | 'm29' | 'slichitelniy' | 'ostatka';
 export type HujjatFormat = 'xlsx' | 'pdf';
@@ -66,6 +67,23 @@ export async function hujjatNarxOl(p: { kompaniyaId: number; obyektId: number; t
     if (!r.ok || !j?.ok) return { ok: false, xabar: j?.xato || `Narx aniqlanmadi (HTTP ${r.status})` };
     const n = Number(j.narx_token);
     return { ok: true, narxToken: j.narx_token == null || !Number.isFinite(n) ? null : n, bepul: j.bepul ?? null };
+  } catch (e) { return { ok: false, xabar: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+
+export type HujjatEkran = { ok: true; varaqlar: KorinishVaraq[] } | { ok: false; xabar: string };
+
+/** Qulflangan hujjatni EKRANDA bepul ko'rish (egasi 2026-12-25): o'sha `korinish` amali — token yechilmaydi, Diskka yozilmaydi,
+ * fayl baytlari berilmaydi (faqat ko'rinish modeli); ruxsat yuklab olish yo'li bilan bir xil. */
+export async function hujjatKorinishOl(p: { kompaniyaId: number; obyektId: number; tur: HujjatTur; parametrlar?: Record<string, number | string> }): Promise<HujjatEkran> {
+  try {
+    const r = await vaqtliOqish('/api/hujjat-yarat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amal: 'korinish', tur: p.tur, kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ...(p.parametrlar ?? {}) }),
+    }, YAKUN);
+    const j = await r.json().catch(() => null) as { ok?: boolean; varaqlar?: KorinishVaraq[]; xato?: string } | null;
+    if (r.status === 401) return { ok: false, xabar: 'Sessiya tugadi — qayta kiring.' };
+    if (!r.ok || !j?.ok || !j.varaqlar) return { ok: false, xabar: j?.xato || `Hujjat ko‘rinishi ochilmadi (HTTP ${r.status})` };
+    return { ok: true, varaqlar: j.varaqlar };
   } catch (e) { return { ok: false, xabar: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 

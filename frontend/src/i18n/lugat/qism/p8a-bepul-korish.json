@@ -1,0 +1,6 @@
+{
+ "Ko‘rish nusxasi — QURAI": { "ru": "Копия для просмотра — QURAI", "en": "Preview copy — QURAI" },
+ "Hujjat shaklini ekranda ko‘rish bepul; yuklab olish (Excel) token yechadi.": { "ru": "Просмотр формы на экране бесплатный; скачивание (Excel) списывает токены.", "en": "Viewing the form on screen is free; downloading (Excel) costs tokens." },
+ "Saqlangan aktni hujjat shaklida ko‘rish (bepul)": { "ru": "Посмотреть сохранённый акт в форме документа (бесплатно)", "en": "View the saved act in its official form (free)" },
+ "Ko‘rish nusxasi tuzilmadi: {x}": { "ru": "Не удалось составить копию для просмотра: {x}", "en": "Could not build the preview copy: {x}" }
+}

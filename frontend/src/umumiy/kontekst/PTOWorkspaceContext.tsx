@@ -273,7 +273,8 @@ export function validateDetail(cur: PtoScope, d: PtoObjectDetail): PtoScope {
  * the LATEST parameters (including a write made earlier in the same tick) and written with replace.
  * Opening a PTO route without scope parameters restores the last scope of this tab.
  */
-export function PTOWorkspaceProvider({ children }: { children: ReactNode }) {
+/** `panel` — ish doirasi paneli bolalar tepasida chiziladi (yangi ko'rinishda oy/manba tanlovi; AdminShell uni o'z sarlavhasiga qo'yadi). */
+export function PTOWorkspaceProvider({ children, panel }: { children: ReactNode; panel?: { faqatDavr: boolean } }) {
   const kompaniya = useKompaniya();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -502,7 +503,12 @@ export function PTOWorkspaceProvider({ children }: { children: ReactNode }) {
     setProjectId, setObjectId, setPeriodId, setSourceDocumentId, setRevisionId, clearScope, refresh, scopeSearch,
   }), [companyId, scope, projects, objects, periods, sourceDocuments, revisions, loading, error, setProjectId, setObjectId, setPeriodId, setSourceDocumentId, setRevisionId, clearScope, refresh, scopeSearch]);
 
-  return <PtoWorkspaceContext.Provider value={value}>{children}</PtoWorkspaceContext.Provider>;
+  return (
+    <PtoWorkspaceContext.Provider value={value}>
+      {panel && <div className="relative flex flex-none items-center gap-2 border-b border-border bg-surface px-2 py-1 empty:hidden"><PTOWorkspaceBar faqatDavr={panel.faqatDavr} /></div>}
+      {children}
+    </PtoWorkspaceContext.Provider>
+  );
 }
 
 export function usePTOWorkspace(): PtoWorkspaceValue {
@@ -531,7 +537,8 @@ export function useGlobalObyektId(): [number | null, (v: number | null | ((eski:
 }
 
 /** AdminShell uchun umumiy, deep-link bilan birga ishlaydigan scope bar. */
-export function PTOWorkspaceBar() {
+/** `faqatDavr` — loyiha/obyekt tanlovi sahifa sarlavhasida turganda (yangi ko'rinish) faqat oy va manba. */
+export function PTOWorkspaceBar({ faqatDavr = false }: { faqatDavr?: boolean } = {}) {
   const workspace = usePTOWorkspace();
   const location = useLocation();
   const navigate = useNavigate();
@@ -566,6 +573,7 @@ export function PTOWorkspaceBar() {
   const ichki = (
     <>
       <span className="hidden text-[10.5px] font-semibold uppercase tracking-[0.06em] text-text-mute 2xl:inline">{t('Ish doirasi')}</span>
+      {!faqatDavr && <>
       <label className="sr-only" htmlFor="pto-project-select">{t('Loyiha')}</label>
       <select id="pto-project-select" aria-label="PTO loyiha" title={nomi(workspace.projects, workspace.scope.projectId)} value={workspace.scope.projectId ?? ''} onChange={(event) => workspace.setProjectId(event.target.value ? Number(event.target.value) : null)} className={`${tanlov} w-[clamp(88px,7.5vw,148px)]`}>
         <option value="">{t('Loyiha tanlang')}</option>
@@ -573,6 +581,7 @@ export function PTOWorkspaceBar() {
       </select>
       <IyerarxiyaTanlagich id="pto-object-select" yorliq={t('PTO obyekt')} sarlavha={t('Obyektni tanlang')} bosMatn={t('Obyekt tanlang')} obyektlar={objects} kompaniyaId={workspace.companyId} qiymat={workspace.scope.objectId}
         onTanla={obyektTanla} bosBolishi eslab={false} disabled={!objects.length} className={mobil ? 'min-h-[44px] w-full py-1 text-[13px]' : 'min-h-[40px] w-[clamp(140px,17vw,300px)] py-0.5 text-xs'} />
+      </>}
       <label className="sr-only" htmlFor="pto-period-select">{t('Oy')}</label>
       <input id="pto-period-select" type="month" aria-label={t('Oy')} title={t('Yagona oy: F2, nakopitelniy va hujjatlar shu oy bilan ishlaydi')} value={workspace.scope.periodId ?? ''} onChange={(event) => workspace.setPeriodId(event.target.value || null)} className={`${tanlov} w-[104px]`} />
       <details className="relative">

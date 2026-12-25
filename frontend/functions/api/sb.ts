@@ -305,6 +305,9 @@ export const onRequestPost: PagesFunction<{
   bux_pul_korinish_v1: 'kompaniya_actor',
   bux_hisobot_v1: 'kompaniya_actor',
   bux_sverka_v1: 'kompaniya_actor',
+  /* 20270223120000: o'z daftaridan akt sverka va eski provodkalarni qayta o'tkazishning quruq hisoboti. STABLE; a'zolik + accounting.read RPC ichida. */
+  bux_akt_sverka_v1: 'kompaniya_actor',
+  bux_qayta_otkazish_korish_v1: 'kompaniya_actor',
   bux_bank_taklif_v1: 'kompaniya_actor',
   bux_kassa_kitob_v1: 'kompaniya_actor',
   bux_ish_haqi_holat_v1: 'kompaniya_actor',

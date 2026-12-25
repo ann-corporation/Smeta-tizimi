@@ -19,7 +19,10 @@ import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronDown, ChevronRight, Download, Eye, Save, Search, Sparkles, Upload, Zap } from 'lucide-react';
-import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
+
+import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { hujjatKorinishOl } from '../../api/hujjat-yarat';
+import type { KorinishVaraq } from '../../lib/hujjat-yozuvchi/korinish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
 import { toast } from '../../umumiy/ui/Toast';
@@ -924,8 +927,49 @@ export function F2TayyorlashNative() {
     else if (s.amal === 'narxsiz') narxsizBelgila();
   };
 
-  const korinish = useHujjatKorinish();
-  const excelYuklash = async (korish = false) => {
+
+  /* Qoralama Ф-2 quruvchisi - yuklab olinadigan fayl va bepul ekran ko'rinishi uchun YAGONA (bir xil ma'lumot, bir xil sonlar). */
+  const qoralamaHujjati = async (obyektNom: string) => {
+    // QQS stavkasi bo'sh qolsa ham tizim stavkasi (NDS_SUKUT_FOIZ) olinadi - hujjat QQS siz chiqmaydi.
+    const stavkaXom = ndsFoiz.trim() === '' ? NDS_SUKUT_FOIZ : Number(ndsFoiz.replace(',', '.'));
+    const stavka = Number.isFinite(stavkaXom) ? stavkaXom : NDS_SUKUT_FOIZ;
+    // Kompaniya «Hujjat dizayni» (qator balandligi, shrift, Тип …) — server qiymati hujjatdan oldin qo'llanadi.
+    const [nk, kont] = await Promise.all([t2ObyektNakrutka(obyektId).catch(() => null), joriy?.id ? f2HujjatKonteksti(joriy.id, obyektId).catch(() => null) : Promise.resolve(null)]); // kontekst: dizayn (yagona manba) + kanonik imzo
+    const podval = await obyektPodvali(joriy?.id, obyektId, nk?.ok ? nk.shartnoma_id : null);
+    // Qo'lda kiritilgan imzo (panel) — shartnomadagidan ustun; bo'sh maydon — shartnomadagi qoladi.
+    const qolda = Object.fromEntries(Object.entries(tomonlar).filter(([, x]) => typeof x === 'string' && x.trim())) as ImzoNomlar;
+    return f2Hujjat(bolimlar, qatorlar, {
+      obyektNom, davr: oy, raqam, imzo: { ...avto.imzo, ...(kont?.imzo ?? {}), ...qolda }, shartnoma: kont?.shartnoma ?? avto.shartnoma,
+      ndsFoiz: stavka,
+      nakrutka: nk?.ok ? nk.koeffitsientlar ?? null : null, podval, nkManba: nk?.ok ? nk.nk_manba ?? null : null, rows,
+      // Svod yaxlit bo'lim qatorlari ustamasiz (imzolangan hujjat/server bilan bir xil).
+      yaxlitIds: yaxlitQatorIdlari(rows, nk?.ok ? nk.svod_yaxlit ?? null : null),
+      eskiBloklar: eskiBloklar.length ? eskiBloklarHujjat(eskiBloklar, blokNk) : undefined,
+    });
+  };
+  /* Bepul ko'rish (egasi 2026-12-25): saqlanmagan/qoralama Ф-2 shu yerda quriladi, qulflangan akt serverdan ko'rinish modeli
+   * bo'lib keladi. Ikkala yo'lda ham token olinmaydi, fayl berilmaydi. */
+  const [bepulNusxa, setBepulNusxa] = useState<({ sarlavha: string } & ({ bytes: Uint8Array; varaqlar?: undefined } | { varaqlar: KorinishVaraq[]; bytes?: undefined })) | null>(null);
+  const bepulKorish = async () => {
+    if (!moneyValid()) return;
+    if (!validId || !(tayyor || eskiBloklar.length > 0)) return;
+    const object = obyektlar.find((item) => item.id === obyektId);
+    if (!object) { toast('Obyekt topilmadi.', 'danger'); return; }
+    const sarlavha = `Ф-2 № ${raqam || '—'} · ${object.nom} · ${oy.slice(0, 7)}`;
+    if (aktKorish) {
+      if (!akt || !joriy?.id) return;
+      const r = await hujjatKorinishOl({ kompaniyaId: joriy.id, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
+      if (!r.ok) { toast(r.xabar, 'danger', undefined, 9000); return; }
+      setBepulNusxa({ varaqlar: r.varaqlar, sarlavha });
+      return;
+    }
+    if (eskiBloklar.length > 0 && aktPodval.holat !== 'tayyor') { toast(t('Hujjat podvallari o‘qilmadi — Excel tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); return; }
+    try {
+      const h = await qoralamaHujjati(object.nom);
+      setBepulNusxa({ bytes: h.bytes, sarlavha });
+    } catch { toast('Forma-2 Excel qoralamasini yaratib bo‘lmadi.', 'danger'); }
+  };
+  const excelYuklash = async () => {
     if (!moneyValid()) return;
     if (!validId || !(tayyor || eskiBloklar.length > 0)) return;
     const object = obyektlar.find((item) => item.id === obyektId);
@@ -936,7 +980,7 @@ export function F2TayyorlashNative() {
     if (aktKorish && akt && joriy?.id) {
       const r = await hujjatYaratYuklab({ kompaniyaId: joriy.id, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
       if (!r.ok) { toast(r.xabar, 'danger', undefined, 9000); return; }
-      if (korish) korinish.ochish(r.bytes, r.faylNomi); else downloadBlob(r.bytes, r.faylNomi, undefined, { turi: 'f2', obyektId, aktId: akt.id });
+      downloadBlob(r.bytes, r.faylNomi, undefined, { turi: 'f2', obyektId, aktId: akt.id });
       if (r.bepulTakror) toast('Bu hujjat avval to‘langan — qayta yuklash bepul', 'ok'); else if (r.sarflandi) toast(`${r.sarflandi} token`, 'ok');
       diskHolatiniKorsat(r.diskHolat);
       return;
@@ -944,29 +988,14 @@ export function F2TayyorlashNative() {
     // Eski F2 bloklari o'z hujjat podvali bilan yoziladi: podval o'qilmasa jim smeta podvaliga o'tilmaydi.
     if (eskiBloklar.length > 0 && aktPodval.holat !== 'tayyor') { toast(t('Hujjat podvallari o‘qilmadi — Excel tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); return; }
     try {
-      // QQS stavkasi bo'sh qolsa ham tizim stavkasi (NDS_SUKUT_FOIZ) olinadi - hujjat QQS siz chiqmaydi.
-      const stavkaXom = ndsFoiz.trim() === '' ? NDS_SUKUT_FOIZ : Number(ndsFoiz.replace(',', '.'));
-      const stavka = Number.isFinite(stavkaXom) ? stavkaXom : NDS_SUKUT_FOIZ;
-      // Kompaniya «Hujjat dizayni» (qator balandligi, shrift, Тип …) — server qiymati hujjatdan oldin qo'llanadi.
-      const [nk, kont] = await Promise.all([t2ObyektNakrutka(obyektId).catch(() => null), joriy?.id ? f2HujjatKonteksti(joriy.id, obyektId).catch(() => null) : Promise.resolve(null)]); // kontekst: dizayn (yagona manba) + kanonik imzo
-      const podval = await obyektPodvali(joriy?.id, obyektId, nk?.ok ? nk.shartnoma_id : null);
-      // Qo'lda kiritilgan imzo (panel) — shartnomadagidan ustun; bo'sh maydon — shartnomadagi qoladi.
-      const qolda = Object.fromEntries(Object.entries(tomonlar).filter(([, x]) => typeof x === 'string' && x.trim())) as ImzoNomlar;
-      const h = f2Hujjat(bolimlar, qatorlar, {
-        obyektNom: object.nom, davr: oy, raqam, imzo: { ...avto.imzo, ...(kont?.imzo ?? {}), ...qolda }, shartnoma: kont?.shartnoma ?? avto.shartnoma,
-        ndsFoiz: stavka,
-        nakrutka: nk?.ok ? nk.koeffitsientlar ?? null : null, podval, nkManba: nk?.ok ? nk.nk_manba ?? null : null, rows,
-        // Svod yaxlit bo'lim qatorlari ustamasiz (imzolangan hujjat/server bilan bir xil).
-        yaxlitIds: yaxlitQatorIdlari(rows, nk?.ok ? nk.svod_yaxlit ?? null : null),
-        eskiBloklar: eskiBloklar.length ? eskiBloklarHujjat(eskiBloklar, blokNk) : undefined,
-      });
+      const h = await qoralamaHujjati(object.nom);
       // Token (egasi 2026-10-02): hujjat avval yaratiladi (xato bo'lsa token olinmaydi), keyin "f2_hujjat" sarfi bilan beriladi.
       // Mazmun xeshi: aynan shu hujjat qayta ochilsa/yuklansa — qayta to'lov yo'q. Sabab daftarda ko'rinadi.
       if (!joriy?.id) return;
       const xesh = f2HujjatKaliti(obyektId, oy, raqam) ?? await mazmunXeshi(h.bytes);
       const t = await tokenBilan({ kompaniyaId: joriy.id, amal: 'f2_hujjat', birlikSoni: h.yacheykalar,
         meta: { hujjat: 'F2', sabab: `F2 №${raqam || '—'} · ${object.nom} · ${oy}`.slice(0, 200), obyekt: obyektId, yacheyka: h.yacheykalar, xesh } }, async () => {
-        if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi);
+        downloadBlob(h.bytes, h.faylNomi);
         return true;
       });
       if (!t.ok) toast(t.xabar, 'danger');
@@ -1280,7 +1309,8 @@ export function F2TayyorlashNative() {
     belgilar: { narxsiz_qator: narxsizlar.length > 0, aosrsiz_ish: (aosrQamrov?.aktsiz ?? 0) > 0 } }));
   return <Sahifa sarlavha="F2 tayyorlash" tavsif="Ishni tanlang — resurslar, narx va summa avtomatik; har narx manbasi ko‘rinadi"
     amallar={<Link to={`/admin/f2${validId ? obyektSorov(obyektId) : ''}`} data-testid="f2-import-kirish" className="fz-btn"><Upload aria-hidden="true" />{t('F2 import')}</Link>}>
-    {korinish.oyna}
+
+    {bepulNusxa && <BepulKorish {...bepulNusxa} onClose={() => setBepulNusxa(null)} />}
     <div ref={moneyScope} data-ish-muhiti="1" className="flex min-h-full flex-col gap-3">
       {menyu}
       {validId && <ZanjirChizigi joriy="f2" obyektId={obyektId} aosr={aosrQamrov} />}
@@ -1347,8 +1377,8 @@ export function F2TayyorlashNative() {
       </section>}
       {validId && davomOchildi && <section role="status" ref={davomRef} tabIndex={-1} data-testid="davom-qoralama" className="fz-note fz-note--info flex-wrap" style={{ alignItems: 'center' }}>
         <span className="flex-1">{t('Bu oy uchun F2 qoralama bor — u ochildi, yangi akt yaratilmadi. Qatorlarni shu yerda davom ettiring.')}</span>
-        <button type="button" data-testid="davom-korish" className="fz-btn fz-btn--sm fz-btn--primary" disabled={!(tayyor || eskiBloklar.length > 0) || saving} onClick={() => void excelYuklash(true)}><Eye aria-hidden="true" />{t('Hujjat ko‘rinishi (chop etish)')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
-        <span className="basis-full text-[12px] text-text-mute" data-testid="bepul-tekshirish">{t('Qatorlar va jami shu sahifada bepul tekshiriladi; hujjat shaklini ko‘rish va yuklash token yechadi.')}</span>
+        <button type="button" data-testid="davom-korish" className="fz-btn fz-btn--sm fz-btn--primary" disabled={!(tayyor || eskiBloklar.length > 0) || saving} onClick={() => void bepulKorish()}><Eye aria-hidden="true" />{t('Ko‘rish')}</button>
+        <span className="basis-full text-[12px] text-text-mute" data-testid="bepul-tekshirish">{t('Hujjat shaklini ekranda ko‘rish bepul; yuklab olish (Excel) token yechadi.')}</span>
         <Link data-testid="yangi-alohida-f2" className="fz-btn fz-btn--sm" to={`/admin/f2-tayyorlash?obyekt=${obyektId}&yangi=1`}>{t('Yangi alohida F2 boshlash')}</Link>
       </section>}
       {validId && pereraschetSarlavha && <section role="status" data-testid="pereraschet-sarlavha" className="fz-note fz-note--info"><b>{pereraschetSarlavha}</b></section>}
@@ -1444,8 +1474,8 @@ export function F2TayyorlashNative() {
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
               <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
               {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}
-              <button type="button" onClick={() => void excelYuklash(false)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
-              <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm"><Eye aria-hidden="true" />{t('Ko‘rish')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
+              <button type="button" onClick={() => void excelYuklash()} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
+              <button type="button" onClick={() => void bepulKorish()} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm"><Eye aria-hidden="true" />{t('Ko‘rish')}</button>
             </div>
             {toSiqlar.length > 0 && <button type="button" data-testid="saqlash-sabab" onClick={tekshiruvgaOtish} className="max-w-[22rem] text-left text-[11.5px] text-danger underline-offset-2 hover:underline" title={toSiqlar.map((x) => x.matn).join('\n')}>
               {toSiqlar[0].matn}{toSiqlar.length > 1 ? ` (+${toSiqlar.length - 1})` : ''}</button>}

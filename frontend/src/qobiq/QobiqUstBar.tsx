@@ -26,9 +26,12 @@ import { sahifaQidiruv, type SahifaQidiruv } from './sahifaJoyi';
 import { noaniqSarala } from './noaniqQidiruv';
 import { asbobKatalogi } from './asbobKatalog';
 import { useTezYaratish } from './tezYaratish';
+import { IshJoyiAmallari } from '../umumiy/kontekst/IshJoyiAmallari';
+import { TilTanlagich } from '../i18n/TilTanlagich';
+import { KamchilikTugma } from '../umumiy/ui/AiHelper';
 import { useNavKontekst } from './useNavKontekst';
 import { qidiruvdaBor } from '../i18n/lotin-kirill';
-import { QOBIQ_REESTR, asboblarPanjarasi, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
+import { QOBIQ_REESTR, asboblarPanjarasi, type QoshishKorinadi } from './reestr';
 import { qatlamKorinadi } from './sozlama/ruxsat';
 import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 
@@ -116,7 +119,7 @@ export function IshJoyiTanlagich() {
   if (k.yuklanmoqda) return <span aria-busy="true" data-testid="ish-joyi-skelet" className="inline-block h-10 w-40 animate-pulse rounded-[10px] bg-surface-2" />;
   const guruhlar = ishJoyiGuruhlari(joylar);
   const qiymat = k.globalRejim ? 'global' : (k.joriyId != null ? String(k.joriyId) : '');
-  if (!joylar.length && !k.superadmin) return <span className="text-[14px] text-warn">{t('Hali ish joyingiz yo‘q')}</span>;
+  if (!joylar.length && !k.superadmin) return <span className="inline-flex items-center gap-1.5"><span className="text-[14px] text-warn">{t('Hali ish joyingiz yo‘q')}</span><IshJoyiAmallari /></span>;
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
       <label className="inline-flex items-center gap-1.5">
@@ -144,6 +147,8 @@ export function IshJoyiTanlagich() {
           {hammasi ? t('Sinovni yashir') : t('Sinov ({n})', { n: yashirin })}
         </button>
       )}
+      {/* Yangi ish joyi ochish / havola orqali qo'shilish (eski paneldagi ＋). */}
+      <IshJoyiAmallari />
     </span>
   );
 }
@@ -185,7 +190,6 @@ export function ProfilTugma() {
   const navigate = useNavigate();
   const [ochiq, setOchiq] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const uid = k.foydalanuvchi?.id ?? null;
   useEffect(() => {
     if (!ochiq) return;
     const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOchiq(false); };
@@ -213,10 +217,7 @@ export function ProfilTugma() {
         <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-[var(--shadow-pop)]">
           {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — eski sozlama sahifalari shu yerga xaritalangan. */}
           {QOBIQ_REESTR.sozlama.qatlamlar.filter((q) => q.platforma.includes('veb') && qatlamKorinadi(q, QOBIQ_REESTR.sozlama.bolimlar, sozlamaK)).map((q) => el(q.yol, t(q.nom), 'profil-' + q.kod, q.kod))}
-          <li role="none">
-            <button type="button" role="menuitem" data-testid="qobiq-eski" className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
-              onClick={() => { qobiqTanlovQoy(uid, false); window.location.assign('/admin'); }}>{t('Eski ko‘rinish')}</button>
-          </li>
+          <li role="none" className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2"><TilTanlagich /><KamchilikTugma /></li>
           <li role="none">
             <button type="button" role="menuitem" className="w-full px-3 py-2.5 text-left text-[14px] text-danger hover:bg-surface-2"
               onClick={() => { void tizimdanChiq(); }}>{t('Tizimdan chiqish')}</button>

@@ -1,0 +1,10 @@
+/* Bepul ko'rish nusxasi: nusxalanmaydi, chop etilmaydi (chop etish va yuklab olish - to'lovli yo'l). */
+.bk-overlay { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bk-paper { position: relative; }
+.bk-cell { padding: 2px 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bk-paper .hk-cell { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Yengil suv belgisi - matn CSS orqali (hujjat matniga aralashmaydi). */
+.bk-belgi { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 140px 80px; padding: 60px 20px; }
+.bk-belgi span::after { content: attr(data-matn); }
+.bk-belgi span { display: inline-block; transform: rotate(-24deg); white-space: nowrap; font: 600 18px/1 var(--font-sans); color: rgba(30, 60, 110, .09); }
+@media print { .bk-overlay { display: none !important; } }
