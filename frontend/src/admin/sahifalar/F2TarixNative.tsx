@@ -527,7 +527,7 @@ export function F2TarixNative() {
                       <span className="fz-list__sub" style={{ gridColumn: '1 / -1' }}>
                         <span className={`fz-stamp ${stampCls(st)}`}>{t(holatYorligi(akt))}</span>
                         {!!akt.narxsiz_qator && <span className="fz-chip fz-chip--warn">{t('{n} narxsiz', { n: akt.narxsiz_qator })}</span>}
-                        {!!akt.manfiy_qator && <span className="fz-chip fz-chip--warn">{t('{n} manfiy', { n: akt.manfiy_qator })}</span>}
+                        {!!akt.manfiy_qator && <span className="fz-chip fz-chip--warn">{t('{n} manfiy hajmli', { n: akt.manfiy_qator })}</span>}
                         {akt.reestr_holat === 'farq' && <span className="fz-chip fz-chip--danger">{t('jami farqi')}</span>}
                         {akt.reestr_holat === 'jami_nomalum' && <span className="fz-chip">{t('jami noma’lum')}</span>}
                       </span>

@@ -20,6 +20,14 @@ export const sanaRu = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-
 const b = (v?: string | null) => (v && v.trim() ? v.trim() : null);
 const u = (sarlavha: string, kenglik: number, tur: RasmiyUstun['tur'] = 'matn'): RasmiyUstun => ({ sarlavha, kenglik, tur });
 export const SARLAVHA = 'ОБЩИЙ ЖУРНАЛ РАБОТ';
+/** Minus hajmli satr «bajarilgan ish» emas: примечаниеда nima uchun tuzatilgani yoziladi. */
+export const tuzatishIzohi = (i: { tuzatish?: string; sabab?: string | null }): string | null => {
+  if (!i.tuzatish) return null;
+  const asos = i.tuzatish === 'smeta_minus'
+    ? 'минусовая строка сметы (приведение к норме), не выполненный объём'
+    : 'уменьшение ранее записанного объёма, не выполненный объём';
+  return b(i.sabab) ? `${asos}. ${b(i.sabab)}` : asos;
+};
 export const MUROJAAT_TUR_RU: Record<string, string> = { remark: 'Замечание', predpisaniya: 'Предписание', mualliflik_remark: 'Замечание авторского надзора' };
 
 export function jurnalYoz(k: JurnalKirish): { bytes: Uint8Array; faylNomi: string; yetishmaydi: number } {
@@ -52,7 +60,7 @@ export function jurnalYoz(k: JurnalKirish): { bytes: Uint8Array; faylNomi: strin
     const d = sanaRu(kun.sana);
     let birinchi = true;
     const sana = () => { const x = birinchi ? d : null; birinchi = false; return x; };
-    for (const i of kun.ishlar) kunlar.qator('oddiy', [sana(), `${i.kod ? `${i.kod} ` : ''}${i.nom}`, b(i.birlik), i.hajm, null]);
+    for (const i of kun.ishlar) kunlar.qator('oddiy', [sana(), `${i.tuzatish ? 'Корректировка: ' : ''}${i.kod ? `${i.kod} ` : ''}${i.nom}`, b(i.birlik), i.hajm, tuzatishIzohi(i)]);
     const mat = (nomi: string, v: string | null) => { if (v) kunlar.qator('oddiy', [sana(), `${nomi}: ${v}`, null, null, null]); };
     mat('Рабочие (по табелю)', kun.odamlar.length ? `${kun.odamlar.length} чел. — ${kun.odamlar.join(', ')}` : null);
     mat('Бригады (наряды)', kun.brigadalar.length ? kun.brigadalar.map((x) => [x.usta, x.brigada].filter(Boolean).join(' / ')).join('; ') : null);
@@ -72,7 +80,8 @@ export function jurnalYoz(k: JurnalKirish): { bytes: Uint8Array; faylNomi: strin
   }
   if (!m.kunlar.length) kunlar.qator('oddiy', [null, null, null, null, null]);
   kunlar.bosh();
-  m.jami.forEach((j, i) => kunlar.qator('jami', [null, i === 0 ? 'ИТОГО за период по видам единиц измерения' : null, b(j.birlik), j.hajm, null]));
+  const tuzatishBor = m.kunlar.some((x) => x.ishlar.some((i) => i.tuzatish));
+  m.jami.forEach((j, i) => kunlar.qator('jami', [null, i === 0 ? `ИТОГО за период по видам единиц измерения${tuzatishBor ? ' (с учётом корректировок)' : ''}` : null, b(j.birlik), j.hajm, null]));
   kunlar.diqqat(yetish.map((y) => ({ nom: y.nom, sabab: y.sabab })));
   kunlar.imzo(imzoTomonlari(['ПОДРЯДЧИК', 'ТЕХНАДЗОР'], nom));
 

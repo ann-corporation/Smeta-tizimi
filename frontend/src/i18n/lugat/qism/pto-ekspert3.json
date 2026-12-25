@@ -1,0 +1,19 @@
+{
+  "Bu siz kiritgan ma’lumot xatosi emas — server so‘rovni bajarmadi. «Qayta urinish»ni bosing; takrorlansa, shu satrni administratorga yuboring.": { "ru": "Это не ошибка ваших данных — сервер не выполнил запрос. Нажмите «Повторить»; если повторится, отправьте эту строку администратору.", "en": "This is not an error in your data: the server did not complete the request. Press “Retry”; if it repeats, send this line to the administrator." },
+  "razdelsiz: {n}": { "ru": "без раздела: {n}", "en": "no section: {n}" },
+  "Bu hujjatlar razdelga bog‘lanmagan ({n} ta) — ko‘rish uchun «Butun obyekt»ni tanlang.": { "ru": "Эти документы не привязаны к разделу ({n}) — чтобы увидеть, выберите «Весь объект».", "en": "These documents are not linked to a section ({n}); choose “Whole site” to see them." },
+  "tuzatish": { "ru": "корректировка", "en": "correction" },
+  "Smetaning minus qatori (normaga keltirish) — bajarilgan ish emas.": { "ru": "Минусовая строка сметы (приведение к норме) — это не выполненная работа.", "en": "A negative estimate line (norm adjustment): not work performed." },
+  "Avval yozilgan hajm kamaytirilgan — bajarilgan ish emas.": { "ru": "Уменьшен ранее записанный объём — это не выполненная работа.", "en": "A previously recorded quantity was reduced: not work performed." },
+  "{n} kamchilik, tasdiq so‘raladi": { "ru": "замечаний: {n}, потребуется подтверждение", "en": "{n} issues, confirmation required" },
+  "Sinov mos emas": { "ru": "Испытание не соответствует", "en": "Test failed" },
+  "Sinov natijasi kutilmoqda": { "ru": "Ожидается результат испытания", "en": "Test result pending" },
+  "yuborib bo‘lmaydi": { "ru": "отправить нельзя", "en": "cannot be sent" },
+  "summaga kirgan qatorlar: {n}": { "ru": "строк в сумме: {n}", "en": "rows in the sum: {n}" },
+  "{n} ta manfiy summali qator (chegirma)": { "ru": "Строк с отрицательной суммой (вычет): {n}", "en": "{n} rows with a negative amount (deduction)" },
+  "{n} manfiy hajmli": { "ru": "с отриц. объёмом: {n}", "en": "{n} negative quantity" },
+  "Farq: qo‘shilgan {a}, olingan {b}, hajmi {c}, narxi {d}, faqat summasi {e} qatorda.": { "ru": "Различия, строк: добавлено {a}, убрано {b}, объём {c}, цена {d}, только сумма {e}.", "en": "Differences, rows: added {a}, removed {b}, quantity {c}, price {d}, amount only {e}." },
+  "Qatorlar va jami shu sahifada bepul tekshiriladi; hujjat shaklini ko‘rish va yuklash token yechadi.": { "ru": "Строки и итоги проверяются на этой странице бесплатно; просмотр и выгрузка формы документа списывают токены.", "en": "Rows and totals are checked on this page for free; previewing and downloading the document form costs tokens." },
+  "oyma-oy va jamlanma": { "ru": "по месяцам и нарастающим итогом", "en": "by month and cumulative" },
+  "{n} ta maydon kamchiligi": { "ru": "Замечаний по полям: {n}", "en": "{n} field issues" }
+}

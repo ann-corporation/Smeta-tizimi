@@ -7,6 +7,7 @@ import { useForma3Holat, useIshOyi } from '../../lib/pto-markazi/useQadamMalumot
 import { bugungiOy, faolOy } from '../../lib/pto-markazi/oy';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useF2Rejim } from '../../lib/useF2Rejim';
+import { useZanjirAosr } from '../../lib/zanjir/useZanjirAosr';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { ZANJIR_YOL, zanjirHisobla, zanjirKirishYasa, zanjirRolKoradi, type QadamHolat, type ZanjirKirish, type ZanjirQadamId, type ZanjirTavsiya } from '../../lib/zanjir/qadamlar';
 
@@ -14,7 +15,7 @@ import { ZANJIR_YOL, zanjirHisobla, zanjirKirishYasa, zanjirRolKoradi, type Qada
  * Pudratchi ish zanjiri chizig'i — YAGONA «keyingi qadam» vidjeti (obyekt sahifasi va zanjirning hamma qadam sahifalari).
  * Smeta → Fakt → АОСР → F2 → Forma 3 → To'lov. Hisob — lib/zanjir/qadamlar (sof); bu yerda faqat chizish.
  * Ma'lumot: mavjud keshlangan hook (akt reestri; obyekt sahifasi bilan bir so'rov), obyekt jami — workspace ro'yxatidan.
- * Yangi so'rov YO'Q. Sahifada bor bo'lgan qo'shimcha ma'lumot (masalan АОСР qamrovi) `aosr` orqali beriladi; yo'q bo'lsa — noma'lum.
+ * АОСР qamrovi `aosr` orqali beriladi; sahifa umuman bermasa `useZanjirAosr` o'zi o'qiydi (60 s kesh), o'qilmasa — noma'lum.
  * Har qadam — o'sha ish bajariladigan sahifaga havola (obyekt va tanlangan davr qidiruv qatorida ketadi).
  */
 export type ZanjirBelgi = ZanjirQadamId;
@@ -50,10 +51,10 @@ export function ZanjirChizigi({ joriy, obyektId, aosr, qoshimcha }: { joriy?: Za
   if (!zanjirRolKoradi(kompaniya?.rol)) return null;
   /* Obyekt tanlanmagan (kompaniya darajasi): qadamlar baribir bosiladi, holat — «Noma'lum» (hech narsa taxmin qilinmaydi). */
   if (id == null) return ws.companyId == null ? null : <KompaniyaChizig joriy={joriy ?? null} search={ws.scopeSearch?.(null) ?? ''} />;
-  return <Chizig obyektId={id} joriy={joriy ?? null} aosr={aosr ?? null} qoshimcha={qoshimcha} />;
+  return <Chizig obyektId={id} joriy={joriy ?? null} aosr={aosr} qoshimcha={qoshimcha} />;
 }
 
-function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; joriy: ZanjirBelgi | null; aosr: ZanjirKirish['aosr']; qoshimcha?: ZanjirQoshimcha }) {
+function Chizig({ obyektId: id, joriy, aosr: berilganAosr, qoshimcha }: { obyektId: number; joriy: ZanjirBelgi | null; aosr?: ZanjirKirish['aosr']; qoshimcha?: ZanjirQoshimcha }) {
   const ws = usePTOWorkspace();
   const io = useIshOyi(id);
   const obyekt = (ws.objects ?? []).find((o) => o.id === id) ?? null;
@@ -62,6 +63,9 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
   const tasdiqlangan = obyekt != null;
   const aktlar = tasdiqlangan ? io.malumot.aktlar : null;
   const f2Rejim = useF2Rejim();
+  // Sahifa qamrovni umuman bermagan bo'lsa (undefined) — o'zi o'qiydi; null («hali yuklanmoqda») bo'lsa so'ramaydi.
+  const yuklanganAosr = useZanjirAosr(berilganAosr === undefined && tasdiqlangan ? id : null);
+  const aosr = berilganAosr === undefined ? yuklanganAosr : berilganAosr;
   const asos = { obyekt, aktlar, oy: io.oy, aosr: tasdiqlangan ? aosr : null, f2Rejim, ...(tasdiqlangan ? qoshimcha : {}) };
   /* Forma 3 soni faqat shu oyda tasdiqlangan F2 bor bo'lsagina o'qiladi (mavjud kelishuv) — boshqa holatda null (noma'lum). */
   const f3Kerak = (zanjirKirishYasa(asos).f2TasdiqBuOyda ?? 0) > 0;
