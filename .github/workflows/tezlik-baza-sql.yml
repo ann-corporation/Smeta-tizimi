@@ -8,6 +8,8 @@ on:
       - 'supabase/tests/tezlik-baza-pglite.mjs'
       - 'supabase/migrations/*t2_f2_qoralama_yozuv_yengil*'
       - 'supabase/tests/qoralama-yozuv-pglite.mjs'
+      - 'supabase/migrations/*t2_kesh_fon_yengil*'
+      - 'supabase/tests/kesh-fon-yengil-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -31,3 +33,4 @@ jobs:
           export PGLITE_DIR="$RUNNER_TEMP/tz-db/node_modules/@electric-sql/pglite"
           node supabase/tests/tezlik-baza-pglite.mjs
           node supabase/tests/qoralama-yozuv-pglite.mjs
+          node supabase/tests/kesh-fon-yengil-pglite.mjs

@@ -327,7 +327,7 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (!sonmi(so.murojaat_id) || !sonmi(so.document_id)) return 'murojaat_id va document_id kerak';
       return { p_kompaniya_id, p_id: son(so.murojaat_id), p_document_id: son(so.document_id) };
     case 'murojaat_qaror':
-      if (!sonmi(so.murojaat_id) || !['yopish', 'qayta_ochish'].includes(String(so.qaror))) return 'murojaat_id va qaror (yopish/qayta_ochish) kerak';
+      if (!sonmi(so.murojaat_id) || !['tasdiqlash', 'yopish', 'qayta_ochish'].includes(String(so.qaror))) return 'murojaat_id va qaror (tasdiqlash/yopish/qayta_ochish) kerak';
       return { p_kompaniya_id, p_id: son(so.murojaat_id), p_qaror: String(so.qaror), p_izoh: matn(so.izoh, 2000) };
     case 'qator_izoh': {
       if (so.manba_jadval !== 't2_akt_qator' || !sonmi(so.manba_id)) return 'manba_jadval (t2_akt_qator) va manba_id kerak';

@@ -17,6 +17,8 @@ on:
       - 'supabase/tests/aosr-reestr-sinx-pglite.mjs'
       - 'supabase/migrations/*t2_nazorat_eslatma*'
       - 'supabase/tests/nazorat-eslatma-pglite.mjs'
+      - 'supabase/migrations/*t2_lab_predpisaniya_qoralama*'
+      - 'supabase/tests/lab-predpisaniya-qoralama-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -44,3 +46,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-yadro-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-reestr-sinx-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-eslatma-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-predpisaniya-qoralama-pglite.mjs
