@@ -1,5 +1,8 @@
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, tolaganimizTrendi, yetkazuvchiQarzi } from './tort-raqam';
+import { TortRaqam } from '../../components/rahbar-panel/RahbarBugun';
+import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, yetkazuvchiQarzi } from './tort-raqam';
 
 // Faqat sintetik ma'lumot; kutilgan sonlar qo'lda hisoblangan.
 const k = (id: number, nom: string, kod: string, yopilish: number) => ({ kontragent_id: id, kontragent: nom, inn: null, kod, nom_uz: null, nom_ru: null, ochilish: 0, dt: 0, kt: 0, yopilish });
@@ -35,7 +38,17 @@ describe('4 raqam tanlovchilari', () => {
     expect(pulTrendi(1000, { qatorlar: q, jami: 3 }, ['2026-10', '2026-11', '2026-12'])).toEqual([700, 1100, 1000]);
     expect(pulTrendi(1000, { qatorlar: q, jami: 9 }, ['2026-12'])).toBeNull();
     expect(pulTrendi(null, { qatorlar: q, jami: 3 }, ['2026-12'])).toBeNull();
-    expect(tolaganimizTrendi({ qatorlar: q, jami: 3 }, ['2026-11', '2026-12'])).toEqual([0, 100]);
+  });
+  it('mini-grafik faqat o‘z qiymatining tarixi bor kartada (pul) chiziladi', () => {
+    const d = {
+      bugun: '2026-12-26',
+      osv: { qatorlar: [{ kod: '5110', nom_uz: null, nom_ru: null, tur: 'aktiv', ochilish: 0, dt: 0, kt: 0, yopilish: 1000 }] },
+      kontragent: { qatorlar: [k(1, 'A', '6010', -700)] },
+      jurnalTrend: { jami: 1, qatorlar: [p(1, '2026-11-05', '5110', '4010', 400)] },
+      panel: null, pnl: null,
+    };
+    const { container } = render(<MemoryRouter><TortRaqam d={d as never} /></MemoryRouter>);
+    expect([...container.querySelectorAll('svg polyline')].map((x) => x.closest('[data-testid^="raqam-"]')?.getAttribute('data-testid'))).toEqual(['raqam-pul']);
   });
   it('pul xulosasi: noma’lum bo‘lsa xulosa yo‘q', () => {
     expect(pulXulosasi(100, 40)).toEqual({ holat: 'yetadi', farq: 60 });

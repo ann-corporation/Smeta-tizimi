@@ -9,7 +9,7 @@ import { Money } from '../../umumiy/ui/tizim';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { TARIF, avansQismi, qarz, qarzQismi, shartnomaQarzi } from '../../lib/raqam-manba';
 import { pulQoldigi } from '../../lib/raqam-manba/PulBugun';
-import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, tolaganimizTrendi, yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
+import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
 import { yigindi2Qatiy } from '../../lib/hisob-yadro/yaxlit';
 import type { RahbarPanel } from '../../api/t2-rahbar-panel';
 import type { TopilmaKirish } from '../../lib/buxgalteriya/topilma';
@@ -33,7 +33,9 @@ function Chiziq({ q, nom }: { q: Array<number | null> | null; nom: string }) {
 }
 
 function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, izoh }: {
-  id: string; nom: string; qiymat: number | null | undefined; sabab: string | null; trend: Array<number | null> | null; trendNom: string;
+  id: string; nom: string; qiymat: number | null | undefined; sabab: string | null;
+  /** Faqat sarlavhadagi qiymatning o'z tarixi beriladi; boshqa ko'rsatkichni «trend» qilib chizish taqiq. */
+  trend?: Array<number | null> | null; trendNom?: string;
   tarif: string; qatorlar: Qator[]; yol: string; izoh?: ReactNode;
 }) {
   const [ochiq, setOchiq] = useState(false);
@@ -52,7 +54,7 @@ function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, 
       <p className="m-0 break-words text-[22px] font-bold leading-tight tabular-nums">{yuklanmoqda ? <span aria-busy="true" className="text-text-mute">…</span> : <Money value={qiymat} />}</p>
       {!yuklanmoqda && sabab && <p className="m-0 text-[11.5px] text-warn">{sabab}</p>}
       {izoh}
-      <Chiziq q={trend} nom={trendNom} />
+      {trend !== undefined && <Chiziq q={trend} nom={trendNom ?? ''} />}
       <button type="button" className="mt-auto self-start text-[11.5px] text-text-mute underline decoration-dotted underline-offset-2" aria-expanded={ochiq} onClick={() => setOchiq((v) => !v)}>{t('qanday hisoblangan')}</button>
       {ochiq && (
         <div className="text-[12px]" data-testid={`tafsil-${id}`}>
@@ -125,8 +127,6 @@ export function TortRaqam({ d }: { d: BuxManba }) {
   const xulosa = pulXulosasi(pul ?? null, qarzim ?? null);
   const yetishmaydi = [yet !== undefined && yet?.jami == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish !== undefined && ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null].filter(Boolean) as string[];
   const pnl = d.pnl && 'pnl' in d.pnl ? d.pnl.pnl : null;
-  const tushum = d.panel?.pul_oqimi?.oylar?.slice(-6).map((o) => o.tolov) ?? null;
-  const f2Oylar = d.panel?.pul_oqimi?.oylar?.slice(-6).map((o) => o.bajarildi) ?? null;
   const eng = Math.max(pul ?? 0, m?.qiymat ?? 0, qarzim ?? 0, 1);
   const ustun = (nom: string, v: number | null | undefined, rang: string) => (
     <div className="flex items-center gap-2 text-[11.5px]">
@@ -143,16 +143,16 @@ export function TortRaqam({ d }: { d: BuxManba }) {
           tarif={t('Buxgalteriya kassa va bank hisoblari (50xx, 51xx, 52xx) bugungi qoldig‘i.')}
           qatorlar={(osv ?? []).filter((q) => /^5[012]/.test(q.kod)).map((q) => ({ nom: `${q.kod} · ${q.nom_uz ?? ''}`, summa: q.yopilish, yol: `${BUX}kartochka&hisob=${q.kod}` }))} />
         <Raqam id="menga" nom={t('Buyurtmachi menga qarz (QQS bilan)')} qiymat={m === undefined ? undefined : m.qiymat} sabab={m?.sabab ?? null}
-          trend={tushum} trendNom={t('oylik tushgan pul')} yol="/admin/qarzdorlik" tarif={m?.asos ? TARIF.qarz(m.asos) : t('Rahbar paneli manbasi o‘qilmadi.')} qatorlar={m?.qatorlar ?? []}
+          yol="/admin/qarzdorlik" tarif={m?.asos ? TARIF.qarz(m.asos) : t('Rahbar paneli manbasi o‘qilmadi.')} qatorlar={m?.qatorlar ?? []}
           izoh={m?.avans ? <p className="m-0 text-[11.5px] text-text-dim">{t('Yopilmagan avans')}: <Money value={m.avans} /></p> : m?.asos === 'belgisiz' ? <p className="m-0 text-[11.5px] text-warn">{t('Qabul belgilanmagan')}</p> : null} />
         <Raqam id="qarzim" nom={t('Men qarzman')} qiymat={qarzim}
           sabab={qarzim === undefined || !yetishmaydi.length ? null : t('Kirmagan: {m}', { m: yetishmaydi.join(', ') })}
-          trend={tolaganimizTrendi(d.jurnalTrend ?? null, oylar)} trendNom={t('oylik to‘lovlarimiz')} yol={`${BUX}hisobkitob`}
+          yol={`${BUX}hisobkitob`}
           tarif={t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710), buxgalteriya yozuvlaridan. Soliqlar kirmaydi. To‘lov muddati hujjatlarda saqlanmaydi.')}
           qatorlar={[...(ish == null ? [] : [{ nom: t('Ish haqi (6710)'), summa: ish, yol: `${BUX}ishhaqi` }]), ...(yet?.royxat ?? []).slice(0, 20).map((r) => ({ nom: r.nom || t('Kontragent ko‘rsatilmagan'), summa: r.summa, yol: `${BUX}hisobkitob` }))]} />
         <Raqam id="natija" nom={t('Shu oy natijasi (foyda / zarar)')} qiymat={oy === undefined ? undefined : oy.qiymat}
           sabab={oy && oy.qiymat == null ? (oy.hisoblanmoqda ? t('Hisoblanmoqda — birozdan keyin yangilang.') : t('Shu oyda daromad yoki xarajat provodkasi yo‘q.')) : null}
-          trend={f2Oylar} trendNom={t('oylik bajarilgan F-2')} yol={`${BUX}kompaniyafoyda`}
+          yol={`${BUX}kompaniyafoyda`}
           tarif={t('Shu oy: F-3 bilan tan olingan daromad − buxgalteriya daftaridagi xarajat (material M-29 bilan). QQS siz.')}
           qatorlar={(pnl?.obyektlar ?? []).map((o) => ({ nom: o.nom ?? `#${o.obyekt_id}`, summa: o.foyda_A, yol: `${BUX}obyektfoyda` }))} />
       </div>

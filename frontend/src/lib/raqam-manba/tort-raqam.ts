@@ -51,12 +51,6 @@ export function pulTrendi(bugungi: number | null, jurnal: { qatorlar: readonly B
   });
 }
 
-/** Oylik to'lovlarimiz (yetkazuvchi va xodimlarga: Dt 6010/6710, Kt pul). Jurnal to'liq emas — null. */
-export function tolaganimizTrendi(jurnal: { qatorlar: readonly BuxProvodka[]; jami: number } | null, oylar: readonly string[]): number[] | null {
-  if (!jurnal || jurnal.qatorlar.length < jurnal.jami) return null;
-  return oylar.map((oy) => yigindi2(jurnal.qatorlar.filter((p) => p.sana.slice(0, 7) === oy && (p.dt === '6010' || p.dt === '6710') && PUL.test(p.kt)).map((p) => p.summa)));
-}
-
 export type Xulosa = { holat: 'yetadi' | 'yetmaydi' | 'nomalum'; farq: number | null };
 /** Kassadagi pul hozirgi qarzlarni yopadimi. Biri noma'lum — xulosa chiqarilmaydi. */
 export function pulXulosasi(pul: number | null, qarzim: number | null): Xulosa {
