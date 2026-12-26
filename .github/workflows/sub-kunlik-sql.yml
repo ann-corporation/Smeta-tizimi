@@ -12,6 +12,7 @@ on:
       - 'supabase/migrations/*t2_sub_qamrov*'
       - 'supabase/migrations/*t2_tomon_maxfiylik*'
       - 'supabase/tests/sub-qamrov-pglite.mjs'
+      - 'supabase/tests/sub-qamrov-yama-pglite.mjs'
       - 'supabase/tests/lib/migratsiya-yuklash.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

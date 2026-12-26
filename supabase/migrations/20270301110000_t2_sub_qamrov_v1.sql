@@ -749,12 +749,20 @@ select pg_temp.sub_yama('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,te
 
 -- Kompaniya rahbari (rahbar roli) SP tomonda taklifni qabul qila olishi uchun: obyekt faqat oyna yaratuvchi ichki funksiyadan
 -- chaqirilganda ochiladi (PG_CONTEXT - PostgREST chaqiruvchisi soxtalashtira olmaydi; 20270212013900 dagi usul). Boshqa chaqiruvda rollar o'zgarmaydi.
+-- Repodagi ikki ta'rifga ham mos: ruxsat tekshiruvisiz (20261021090000) va object.write tekshiruvli (20261017100629, productiondagi).
+-- Tekshiruv O'CHIRILMAYDI: faqat rahbar + oyna yaratish chaqiruvi uchun tor istisno.
 select pg_temp.sub_yama('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)', array[
-  array[$a$v_prev jsonb; v_rol text;$a$, $b$v_prev jsonb; v_ctx text; v_rol text;$b$],
-  array[$a$if v_rol not in ('admin','superadmin','boss','director','pto') then$a$,
-        $b$get diagnostics v_ctx = pg_context;
-  if v_rol not in ('admin','superadmin','boss','director','pto')
-     and not (v_rol = 'rahbar' and coalesce((regexp_match(v_ctx, '\nPL/pgSQL function (?:public\.)?([A-Za-z0-9_]+)\('))[1], '') = '_t2_sub_oyna_yarat_v1') then$b$]]);
+  array[$a$v_prev jsonb; v_rol text;$a$, $b$v_prev jsonb; v_ctx text; v_sub boolean; v_rol text;$b$],
+  array[$a$v_rol := public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);$a$,
+        $b$v_rol := public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  get diagnostics v_ctx = pg_context;
+  v_sub := v_rol = 'rahbar' and coalesce((regexp_match(v_ctx, '\nPL/pgSQL function (?:public\.)?([A-Za-z0-9_]+)\('))[1], '') = '_t2_sub_oyna_yarat_v1';$b$],
+  array[$a$if v_rol not in ('admin','superadmin','boss','director','pto')$a$,
+        $b$if v_sub is not true and v_rol not in ('admin','superadmin','boss','director','pto')$b$]]);
+select pg_temp.sub_yama('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)', array[
+  array[$a$perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.write');$a$,
+        $b$if v_sub is not true then perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.write'); end if;$b$]])
+  where position('t2_require_permission_v2' in pg_get_functiondef('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)'::regprocedure)) > 0;
 
 -- 11. Saqlash reyestri (arxiv-siyosat.ts bilan bir xil yozuv).
 do $seed$ begin
