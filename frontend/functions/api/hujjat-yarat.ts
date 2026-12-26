@@ -43,7 +43,8 @@ import { hmRpc } from '../_shared/hujjat-maydoni';
 import { r2Oqi } from '../_shared/r2-saqlash';
 import { HUJJAT_TURLARI } from '../../src/lib/hujjat-dvigatel/reestr';
 import type { HujjatTuri } from '../../src/lib/hujjat-dvigatel/turlar';
-import { hujjatNarxToken, narxJadvali, tayyorNarxi } from '../_shared/hujjat-narx';
+import { hujjatNarxToken, narxJadvali, tayyorNarxi, yacheykaNarxi } from '../_shared/hujjat-narx';
+import { f2Korinish } from '../_shared/hujjat-korinish-kesh';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; BREND_URL?: string; R2_CANONICAL?: R2Bucket };
 export type HujjatFormat = 'xlsx' | 'pdf';
@@ -154,6 +155,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (b.amal === 'korinish') {
       const aktIdK = b.tur === 'f2' ? musbat(b.akt_id) : null;
       if (b.tur === 'f2' && !aktIdK) throw new Rad(400, 'PARAMETR_YOQ', 'akt_id kerak');
+      if (aktIdK) {
+        // Qulflangan F-2 o'zgarmaydi: ko'rinish bir marta hisoblanadi (kesh / Diskdagi tayyor fayl).
+        const k = await f2Korinish(ctx as never, { actorId, kompaniyaId, obyektId, aktId: aktIdK }, () => yasa(b, kompaniyaId, obyektId, aktIdK));
+        const jadvalF2 = await narxJadvali(ctx.env, kompaniyaId, actorId);
+        const narx = await yacheykaNarxi(ctx.env, jadvalF2, { kompaniyaId, turi: k.turi, obyektId, davr: k.davr, xesh: k.xesh }, k.yacheyka);
+        return Response.json({ ok: true, tur: b.tur, tur_nom: turNomi('f2'), fayl_nomi: k.faylNomi, varaqlar: k.varaqlar, ...narx }, { headers: { 'Cache-Control': 'no-store' } });
+      }
       const t = await ichkiRejimda(ctx, () => yasa(b, kompaniyaId, obyektId, aktIdK));
       const jadval = await narxJadvali(ctx.env, kompaniyaId, actorId);
       const n = await tayyorNarxi(ctx.env, jadval, { kompaniyaId, turi: t.turi, obyektId, davr: t.davr, xesh: t.xesh, bytes: t.bytes });

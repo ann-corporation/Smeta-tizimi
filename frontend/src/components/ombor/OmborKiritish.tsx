@@ -26,6 +26,8 @@ const pul = (v: number | null | undefined) => (v == null ? '—' : raqamFormatla
 const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
 const inp = 'h-[48px] w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[14px] text-text';
 type Tur = 'prixod' | 'chiqim';
+/** Gapda yo'nalish so'zi bor - ekrandagi tugma yuborilmaydi (aytilgan so'z ustun). */
+const YONALISH_SOZI = /keld|oldik|kirim|qabul|chiq|berd|beril|ketdi|sarf|приш|приход|получ|завез|расход|выда|списа/i;
 /** Server ishlamay qolgan javob (BFF: SERVER_XATO 502 yoki boshqa 5xx) — yozuv taqdiri noma'lum, qayta yuborish xavfsiz (operation_id). */
 const serverJavobBermadi = (code?: string) => code === 'SERVER_XATO' || /^HTTP_5/.test(code ?? '');
 type Rejim = 'bilan' | 'siz';
@@ -143,7 +145,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
     if (!matn.trim()) return; setXato(null); setBand(true); setOchiq(false);
     if (tanlov) tanlovlar.current = { ...tanlovlar.current, ...tanlov };
     const jamiTanlov = Object.keys(tanlovlar.current).length ? tanlovlar.current : undefined;
-    tahlilNatija(await omborTahlilMatn(kompaniyaId, skladId, matn.trim(), jamiTanlov, rejimTanlov ?? rejimOl(kompaniyaId, skladId)));
+    tahlilNatija(await omborTahlilMatn(kompaniyaId, skladId, matn.trim(), jamiTanlov, rejimTanlov ?? rejimOl(kompaniyaId, skladId), ...(YONALISH_SOZI.test(matn) || jamiTanlov?.amal ? [] : [tur] as const)));
   };
   const yozishBosh = async () => {
     setXato(null);
@@ -153,7 +155,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi, kirimSorovi = 0
       mr.ondataavailable = (e) => { if (e.data.size) bo_laklar.current.push(e.data); };
       mr.onstop = () => {
         stream.getTracks().forEach((x) => x.stop()); setYozilmoqda(false); setBand(true);
-        void omborTahlilOvoz(kompaniyaId, skladId, new Blob(bo_laklar.current, { type: mr.mimeType || 'audio/webm' })).then(tahlilNatija);
+        void omborTahlilOvoz(kompaniyaId, skladId, new Blob(bo_laklar.current, { type: mr.mimeType || 'audio/webm' }), 'auto', tur).then(tahlilNatija);
       };
       rec.current = mr; mr.start(); setYozilmoqda(true);
     } catch { setXato(t('Mikrofonga ruxsat berilmadi.')); }

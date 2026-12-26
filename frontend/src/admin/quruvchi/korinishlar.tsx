@@ -198,6 +198,7 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
       {nazorat ? <KirishNazoratXulosa nazorat={nazorat} obyektNom={obyektNom} son={j.nazoratSon} /> : <SifatYoqOgoh sabab={nz.xato ?? SIFAT_YOQ_SABAB} />}
       {!yoqilgan && <div className="mb-2 text-[12px] text-text-mute">{t('Sertifikat (pasport) raqami va ko‘rik natijasi hali o‘qilmadi — «noma’lum» deb ko‘rsatiladi, «mos» deb emas.')}</div>}
       <div className="mb-2 text-[13px]">{t('Jami')}: <b>{jamiMatn(j.jami)}</b>{j.ogohSoni > 0 && <> · <Chip rang="warn">{t('{n} ta yozuvda kamchilik', { n: j.ogohSoni })}</Chip></>}</div>
+      {j.qatorlar.some((q) => q.ombor) && <div className="fz-note fz-note--info mb-2" data-testid="kirish-omborda">{t('Ombor nomi yozilgan qatorlar omborga kelgan (obyekti ko‘rsatilmagan) — ularni ham shu yerda tekshirish mumkin.')}</div>}
       {j.qatorlar.length === 0 ? <Bosh matn="Bu davrda obyektga material kirimi yozilmagan" /> : (
         <ul className="flex flex-col gap-1">{j.qatorlar.map((q) => (
           <Karta key={q.id} testId="kirish-qator">
@@ -260,6 +261,7 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
         <div>{t('АОСР imzolanmagan')}: <b>{m.son.aosrImzosiz}</b></div><div>{t('Laboratoriya: mos emas')}: <b className={m.son.labMosEmas ? 'text-danger' : ''}>{m.son.labMosEmas}</b></div>
         <div>{t('Ma’lum qismi to‘liq')}: <b>{m.son.malumToliq}</b></div>
       </div>
+      <p className="mb-2 text-[11px] text-text-mute" data-testid="ijro-sanoq-izoh">{t('Bu yerda faqat fakti bor ishlar sanaladi; chala qoralama АОСР hisobga olinmaydi.')}</p>
       {m.ijroSon && <div className="mb-2 grid grid-cols-2 gap-1 text-[13px] sm:grid-cols-3">
         <div>{t('Ijro sxemasi yo‘q')}: <b className={m.ijroSon.sxemaYoq ? 'text-danger' : ''}>{m.ijroSon.sxemaYoq}</b></div>
         <div>{t('Sxemada chetlanish')}: <b className={m.ijroSon.sxemaChetda ? 'text-danger' : ''}>{m.ijroSon.sxemaChetda}</b></div>

@@ -42,7 +42,7 @@ export const SIFAT_XATO: Readonly<Record<string, string>> = {
   RAD_MIQDOR: 'Rad miqdori 0 dan katta va kirimdan oshmasin',
   SABAB_KERAK: 'Sababini yozing',
   NAZORAT_BOR: 'Bu kirim allaqachon tekshirilgan.',
-  KIRIM_TOPILMADI: 'Kirim topilmadi yoki bu obyektga tegishli emas.',
+  KIRIM_TOPILMADI: 'Kirim topilmadi yoki bu obyektga tegishli emas. Omborga yozilgan kirimni tekshirib bo‘lmasa, avval omborda «Berdim → obyekt» qiling.',
   FAYL_BEGONA: 'Fayl boshqa kompaniyaga tegishli.',
   PROTOKOL_BEGONA: 'Laboratoriya protokoli bu obyektga tegishli emas.',
   QATOR_BEGONA: 'Ish bu obyektga tegishli emas.',

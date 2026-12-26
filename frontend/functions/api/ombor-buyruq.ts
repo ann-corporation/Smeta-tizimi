@@ -428,12 +428,16 @@ async function tahlil(ctx: Context, s: Sess, kid: number, sid: number, b: Record
     // 1) deterministik (bepul) tahlil; 2) aniq bo'lmasa LLM (ombor tarixidan ishora bilan); 3) hali ham noaniq bo'lsa — bitta aniqlovchi savol.
     const o = oddiyTahlil(matn);
     buyruq = o.buyruq; qisman = o.qisman ?? null;
+    // Ekranda tanlangan «Kirim/Chiqim»: faqat matnda yo'nalish aytilmagan bo'lsa ishlatiladi (aytilgan so'z ustun).
+    const sukut = b.sukut_amal === 'prixod' || b.sukut_amal === 'chiqim' ? b.sukut_amal : null;
+    const sukutdan = !!(sukut && !buyruq && qisman && !qisman.yonalish);
+    if (sukutdan) { qisman = { ...qisman!, yonalish: sukut! }; buyruq = qismanBuyruq(qisman, sukut!); }
     if (qisman && tanlovAmal && (!buyruq || buyruq.amal === 'prixod' || buyruq.amal === 'chiqim')) buyruq = qismanBuyruq(qisman, tanlovAmal);
-    const aniq = o.ishonch === 'yuqori' || (tanlovAmal != null && !!buyruq?.nomi && !!buyruq.miqdor);
+    const aniq = o.ishonch === 'yuqori' || (sukutdan && !!buyruq?.nomi && !!buyruq.miqdor && !qisman?.miqdorSozdan) || (tanlovAmal != null && !!buyruq?.nomi && !!buyruq.miqdor);
     if (!buyruq || !aniq) {
       try {
         const tn = await tarixOl(env, kid, sid, 'prixod');
-        const l = await llmTahlil(env, aid, kid, matn, bugun, tn ? llmIshora(tn.materiallar, tn.kontragentlar) : '');
+        const l = await llmTahlil(env, aid, kid, matn, bugun, (tn ? llmIshora(tn.materiallar, tn.kontragentlar) : '') + (sukut ? ` Ekranda tanlangan amal: ${sukut}. Matnda yo'nalish aytilmagan bo'lsa shuni ol.` : ''));
         llmIshlatildi = true;
         if (l) buyruq = buyruqBirlashtir(tanlovAmal && (l.amal === 'prixod' || l.amal === 'chiqim') ? { ...l, amal: tanlovAmal } : l, qisman);
       } catch (e) {
