@@ -12,7 +12,9 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
-import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
+import { useKorinadiganObyektlar } from '../../qobiq/korinadiganObyektlar';
+import { rolNomi } from '../../qobiq/tomon/ulashilgan';
+import { ProrabBugun } from './ProrabBugun';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { t } from '../../i18n/til';
 import { haftaOraligi, kunQosh } from '../../lib/quruvchi/umumiy';
@@ -54,8 +56,10 @@ export default function QurilishMaydoni() {
   const setTab = (k: MaydonTab) => { const n = new URLSearchParams(qs); n.set('tab', k); setQs(n, { replace: true }); };
   const bugun = bugunToshkent();
   /* Boshqa sahifalar bilan umumiy kesh: ro'yxat qayta so'ralmaydi (ochilishdagi kutish shundan edi). */
-  const royxat = useT2ObyektlarRoyxati(kompaniyaId);
-  const obyektlar = useMemo<Array<{ id: number; nom: string }> | null>(() => (royxat.yuklanmoqda ? null : royxat.obyektlar.map((o) => ({ id: o.id, nom: o.nom }))), [royxat.yuklanmoqda, royxat.obyektlar]);
+  const royxat = useKorinadiganObyektlar(kompaniyaId);
+  /* Hook har renderda yangi massiv beradi — ro'yxat faqat mazmuni o'zgarganda yangilanadi. */
+  const royxatKaliti = royxat.yuklanmoqda ? null : JSON.stringify(royxat.obyektlar);
+  const obyektlar = useMemo(() => (royxatKaliti == null ? null : (JSON.parse(royxatKaliti) as typeof royxat.obyektlar)), [royxatKaliti]);
   const [obyektId, setObyektId] = useState<number | null>(null);
   const [obyektManba, setObyektManba] = useState<'ish_joyi' | 'yagona' | 'tanlandi' | null>(null);
   const [globalId] = useGlobalObyektId();
@@ -73,7 +77,8 @@ export default function QurilishMaydoni() {
     else if (obyektlar.length === 1) { setObyektId(obyektlar[0].id); setObyektManba('yagona'); }
   }, [globalId, obyektlar, obyektId, qs]);
 
-  const obyektNom = useMemo(() => obyektlar?.find((o) => o.id === obyektId)?.nom ?? null, [obyektlar, obyektId]);
+  const tanlangan = obyektlar?.find((o) => o.id === obyektId) ?? null;
+  const obyektNom = tanlangan?.nom ?? null;
   if (!kompaniyaId) return <KompaniyaKerak nima="Qurilish maydoni" />;
   const hafta = { dan: haftaBosh, gacha: kunQosh(haftaBosh, 6) };
   const davrXato = !(dan <= gacha) || (Date.parse(gacha) - Date.parse(dan)) / 86_400_000 > 61;
@@ -90,7 +95,7 @@ export default function QurilishMaydoni() {
           <label className="min-w-[200px] flex-1 text-[12px] text-text-dim">{t('Obyekt')}
             <select className={inp} value={obyektId ?? ''} onChange={(e) => { setObyektId(e.target.value ? Number(e.target.value) : null); setObyektManba('tanlandi'); }} aria-label={t('Obyekt')}>
               <option value="">{obyektlar == null ? t('Yuklanmoqda…') : t('Obyektni tanlang')}</option>
-              {(obyektlar ?? []).map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+              {(obyektlar ?? []).map((o) => <option key={o.id} value={o.id}>{o.manba === 'ulashilgan' ? `${o.nom} — ${t(o.rol ? rolNomi(o.rol) : 'Ulashilgan')}` : o.nom}</option>)}
             </select>
             {obyektManba && obyektManba !== 'tanlandi' && <span className="mt-0.5 block text-[11px] text-text-mute" data-testid="obyekt-manba">{obyektManba === 'ish_joyi' ? t('Manba: joriy ish joyingiz (tepada tanlangan obyekt)') : t('Manba: kompaniyada yagona obyekt')}</span>}
           </label>
@@ -114,7 +119,9 @@ export default function QurilishMaydoni() {
         {(obyektId == null || obyektNom == null) && (obyektlar?.length ?? 0) > 0 && <div className="text-[13px] text-text-mute">{t('Obyektni tanlang')}</div>}
         {obyektId != null && obyektNom != null && (
           <div role="tabpanel" aria-label={t(MAYDON_TABLAR.find((m) => m.kod === tab)!.nom)}>
-            {tab === 'bugun' && <div className="flex flex-col gap-3"><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /><BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
+            {tab === 'bugun' && <div className="flex flex-col gap-3">{tanlangan?.faqatOqish
+              ? <p className="m-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>
+              : <><ProrabBugun kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} /><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></>}<BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
             {tab === 'brigada' && <div className="flex flex-col gap-3"><BrigadaYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /><BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /></div>}
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}

@@ -10,6 +10,7 @@ import {
 import { OpsOyna } from '../kompaniya-ops/OpsUi';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { OmborKiritish } from './OmborKiritish';
+import { OmborAmallar } from './OmborAmallar';
 import { OmborHisobotPaneli } from './OmborHisobot';
 import { OmborLugat } from './OmborLugat';
 import { omborXatoMatni } from './ombor-xato';
@@ -29,6 +30,7 @@ export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, ki
   const [yangilash, setYangilash] = useState(0);
   const yan = () => { setYangilash((x) => x + 1); onOzgardi?.(); };
   return <section className="flex flex-col gap-4" aria-label={t('Omborchi ish joyi')}>
+    <OmborAmallar kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} yozishMumkin={yozishMumkin} onOzgardi={yan} />
     {yozishMumkin && <OmborKiritish kompaniyaId={kompaniyaId} skladId={skladId} onYozildi={yan} kirimSorovi={kirimSorovi} />}
     <div className="flex gap-1 border-b border-border" role="tablist" aria-label={skladNomi}>
       {(['bugun', 'hisobot', 'qoldiq', 'lugat'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}

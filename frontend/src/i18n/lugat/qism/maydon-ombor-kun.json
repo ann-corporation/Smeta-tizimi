@@ -1,0 +1,338 @@
+{
+  "Smeta ishlari o‘qilmadi.": {
+    "ru": "Работы сметы не прочитаны.",
+    "en": "Estimate works could not be read."
+  },
+  "Ish grafigi o‘qilmadi — ishlar kod bo‘yicha tartiblandi.": {
+    "ru": "График не прочитан — работы отсортированы по шифру.",
+    "en": "Schedule not read — works are sorted by code."
+  },
+  "Kechagi fakt o‘qilmadi.": {
+    "ru": "Вчерашний факт не прочитан.",
+    "en": "Yesterday’s progress could not be read."
+  },
+  "Bajarilgan hajmni yozing yoki foiz tugmasini bosing.": {
+    "ru": "Введите выполненный объём или нажмите кнопку процента.",
+    "en": "Enter the completed quantity or tap a percentage."
+  },
+  "Fakt manbasini tanlang (yuqorida).": {
+    "ru": "Выберите источник факта (выше).",
+    "en": "Choose the source of the progress entry (above)."
+  },
+  "Telefonda saqlandi — internet qaytganda o‘zi yuboriladi.": {
+    "ru": "Сохранено на телефоне — отправится само, когда появится интернет.",
+    "en": "Saved on the phone — it will be sent when you are back online."
+  },
+  "Fakt yozildi.": {
+    "ru": "Факт записан.",
+    "en": "Progress recorded."
+  },
+  "Yuborildi — rahbar tasdiqlagach faktga o‘tadi.": {
+    "ru": "Отправлено — попадёт в факт после подтверждения руководителем.",
+    "en": "Sent — it becomes actual progress after a manager approves it."
+  },
+  "Manba: smeta qoldig‘i, ish grafigi va kechagi fakt. Foizni bosing — hajm o‘zi to‘ladi.": {
+    "ru": "Источник: остаток по смете, график и вчерашний факт. Нажмите процент — объём заполнится сам.",
+    "en": "Source: estimate remainder, schedule and yesterday’s progress. Tap a percentage and the quantity fills in."
+  },
+  "Qoldig‘i bor ish yo‘q.": {
+    "ru": "Нет работ с остатком.",
+    "en": "No works with remaining quantity."
+  },
+  "Bugun kiritilgan": {
+    "ru": "Введено сегодня",
+    "en": "Entered today"
+  },
+  "{nom}: qoldiqning {foiz}%": {
+    "ru": "{nom}: {foiz}% остатка",
+    "en": "{nom}: {foiz}% of the remainder"
+  },
+  "{nom}: bajarilgan hajm": {
+    "ru": "{nom}: выполненный объём",
+    "en": "{nom}: completed quantity"
+  },
+  "Foto tayyor": {
+    "ru": "Фото готово",
+    "en": "Photo ready"
+  },
+  "Yana ishlar": {
+    "ru": "Ещё работы",
+    "en": "More works"
+  },
+  "Bugungi ishlar smeta normasi bo‘yicha": {
+    "ru": "По сметной норме для сегодняшних работ",
+    "en": "Estimate norm for today’s works"
+  },
+  "Zayavka yozilmadi.": {
+    "ru": "Заявка не записана.",
+    "en": "The request was not saved."
+  },
+  "Zayavka yuborildi.": {
+    "ru": "Заявка отправлена.",
+    "en": "Request sent."
+  },
+  "Zayavka qoralama bo‘lib saqlandi — Ta’minotda yuboring.": {
+    "ru": "Заявка сохранена черновиком — отправьте в Снабжении.",
+    "en": "Saved as a draft request — send it from Supply."
+  },
+  "Kunlik hisobot saqlandi — u shu sahifadagi «Buyurtmachiga kunlik hisobot» bo‘limida ko‘rinadi.": {
+    "ru": "Ежедневный отчёт сохранён — он виден в разделе «Ежедневный отчёт заказчику» на этой странице.",
+    "en": "Daily report saved — see the client daily report section on this page."
+  },
+  "Server hali yangilanmagan — jurnal varag‘ini ko‘rish ishlaydi.": {
+    "ru": "Сервер ещё не обновлён — просмотр листа журнала работает.",
+    "en": "The server is not updated yet — the journal page preview still works."
+  },
+  "Ichki havola nusxalandi.": {
+    "ru": "Внутренняя ссылка скопирована.",
+    "en": "Internal link copied."
+  },
+  "Bugunga material": {
+    "ru": "Материалы на сегодня",
+    "en": "Materials for today"
+  },
+  "Sklad bilan solishtirish": {
+    "ru": "Сравнить со складом",
+    "en": "Compare with stock"
+  },
+  "Avval bugungi hajmni yozing — kerakli material smeta normasi bo‘yicha chiqadi.": {
+    "ru": "Сначала введите сегодняшний объём — материалы посчитаются по сметной норме.",
+    "en": "Enter today’s quantity first — materials are calculated from the estimate norm."
+  },
+  "skladda": {
+    "ru": "на складе",
+    "en": "in stock"
+  },
+  "Skladda bu material bo‘yicha yozuv yo‘q — qoldiq noma’lum.": {
+    "ru": "По этому материалу на складе нет записей — остаток неизвестен.",
+    "en": "No stock records for this material — the balance is unknown."
+  },
+  "Zayavka allaqachon bor": {
+    "ru": "Заявка уже есть",
+    "en": "A request already exists"
+  },
+  "{n} ta resursda norma yo‘q — hisobga kirmadi.": {
+    "ru": "У {n} ресурсов нет нормы — в расчёт не вошли.",
+    "en": "{n} resources have no norm and were left out."
+  },
+  "Kunlik hisobot va jurnal": {
+    "ru": "Ежедневный отчёт и журнал",
+    "en": "Daily report and journal"
+  },
+  "Muammo bo‘lsa yozing (ixtiyoriy)": {
+    "ru": "Если есть проблемы — напишите (необязательно)",
+    "en": "Describe any problems (optional)"
+  },
+  "Jurnal varag‘ini ko‘rish": {
+    "ru": "Посмотреть лист журнала",
+    "en": "View journal page"
+  },
+  "Kunlik hisobotni saqlash": {
+    "ru": "Сохранить ежедневный отчёт",
+    "en": "Save daily report"
+  },
+  "Ichki havola": {
+    "ru": "Внутренняя ссылка",
+    "en": "Internal link"
+  },
+  "Hujjat tashqariga yuborilmaydi: ko‘rish bepul, yuklab olish bu yerda yo‘q (narx kaliti belgilanmagan).": {
+    "ru": "Документ наружу не отправляется: просмотр бесплатный, скачивания здесь нет (тариф не задан).",
+    "en": "Nothing is sent outside: viewing is free, download is not available here (no price key set)."
+  },
+  "Umumiy ish jurnali": {
+    "ru": "Общий журнал работ",
+    "en": "General work journal"
+  },
+  "bugun rejada": {
+    "ru": "по плану сегодня",
+    "en": "planned today"
+  },
+  "kecha ishlangan": {
+    "ru": "работали вчера",
+    "en": "worked yesterday"
+  },
+  "Bu obyekt sizga ulashilgan — faqat ko‘rish.": {
+    "ru": "Этот объект вам открыт другой компанией — только просмотр.",
+    "en": "This project is shared with you — view only."
+  },
+  "Sanoq": {
+    "ru": "Инвентаризация",
+    "en": "Stock count"
+  },
+  "Me’yor va chiqim": {
+    "ru": "Норма и расход",
+    "en": "Norm vs issue"
+  },
+  "Material, birlik va kelgan miqdorni yozing.": {
+    "ru": "Укажите материал, единицу и поступившее количество.",
+    "en": "Enter material, unit and received quantity."
+  },
+  "Yaroqsiz miqdor kelgandan ko‘p bo‘lmaydi.": {
+    "ru": "Брак не может превышать поступившее.",
+    "en": "Defective quantity cannot exceed the received quantity."
+  },
+  "Kirim yozilmadi.": {
+    "ru": "Приход не записан.",
+    "en": "Receipt was not saved."
+  },
+  "Kirim obyekt skladiga yozildi.": {
+    "ru": "Приход записан на склад объекта.",
+    "en": "Receipt saved to the site stock."
+  },
+  "Zayavka «yetkazildi» bo‘ldi.": {
+    "ru": "Заявка стала «доставлена».",
+    "en": "Request is now delivered."
+  },
+  "Zayavka «qisman yetkazildi» bo‘ldi.": {
+    "ru": "Заявка стала «частично доставлена».",
+    "en": "Request is now partially delivered."
+  },
+  "Zayavka holati o‘zgarmadi.": {
+    "ru": "Статус заявки не изменился.",
+    "en": "Request status did not change."
+  },
+  "Zayavka hali buyurtma qilinmagan — holati o‘zgarmadi.": {
+    "ru": "Заявка ещё не заказана — статус не изменён.",
+    "en": "The request is not ordered yet — status unchanged."
+  },
+  "Nakladnoy fotosi saqlandi.": {
+    "ru": "Фото накладной сохранено.",
+    "en": "Waybill photo saved."
+  },
+  "Nakladnoy fotosi saqlanmadi.": {
+    "ru": "Фото накладной не сохранено.",
+    "en": "Waybill photo was not saved."
+  },
+  "Kirish nazorati yozuvi ulandi.": {
+    "ru": "Запись входного контроля привязана.",
+    "en": "Incoming inspection record linked."
+  },
+  "Kirish nazorati yozilmadi — «Qurilish maydoni → Kirish nazorati»da yozing.": {
+    "ru": "Входной контроль не записан — запишите в «Стройплощадка → Входной контроль».",
+    "en": "Incoming inspection not saved — record it under Site → Incoming inspection."
+  },
+  "M-4 kirim orderini ko‘rish": {
+    "ru": "Посмотреть приходный ордер М-4",
+    "en": "View receipt order M-4"
+  },
+  "M-7 farq dalolatnomasini ko‘rish": {
+    "ru": "Посмотреть акт расхождения М-7",
+    "en": "View discrepancy act M-7"
+  },
+  "Yana qabul qilish": {
+    "ru": "Принять ещё",
+    "en": "Receive another"
+  },
+  "Kutilayotgan zayavkalar": {
+    "ru": "Ожидаемые заявки",
+    "en": "Expected requests"
+  },
+  "Kutilayotgan zayavkalar — bosing, o‘zi to‘ladi": {
+    "ru": "Ожидаемые заявки — нажмите, заполнится само",
+    "en": "Expected requests — tap to prefill"
+  },
+  "Hujjat bilan teng.": {
+    "ru": "Совпадает с документом.",
+    "en": "Matches the document."
+  },
+  "Kam keldi: {n}": {
+    "ru": "Недостача: {n}",
+    "en": "Short by {n}"
+  },
+  "Ortiq keldi: {n}": {
+    "ru": "Излишек: {n}",
+    "en": "Over by {n}"
+  },
+  "Nakladnoy raqami": {
+    "ru": "Номер накладной",
+    "en": "Waybill number"
+  },
+  "Yaroqsiz miqdor": {
+    "ru": "Брак (количество)",
+    "en": "Defective quantity"
+  },
+  "Nakladnoy fotosi": {
+    "ru": "Фото накладной",
+    "en": "Waybill photo"
+  },
+  "Sanaldi: {s} / {j}; farqli: {f}": {
+    "ru": "Посчитано: {s} / {j}; с расхождением: {f}",
+    "en": "Counted: {s} / {j}; differing: {f}"
+  },
+  "Ro‘yxat to‘liq emas: {j} tadan {s} tasi ko‘rsatilmoqda.": {
+    "ru": "Список неполный: показано {s} из {j}.",
+    "en": "Incomplete list: showing {s} of {j}."
+  },
+  "hisobda": {
+    "ru": "по учёту",
+    "en": "on record"
+  },
+  "{nom}: sanalgan miqdor": {
+    "ru": "{nom}: фактическое количество",
+    "en": "{nom}: counted quantity"
+  },
+  "Skladda qoldiq yo‘q.": {
+    "ru": "На складе нет остатков.",
+    "en": "No stock on hand."
+  },
+  "Inventarizatsiya varag‘ini ko‘rish": {
+    "ru": "Посмотреть инвентаризационную опись",
+    "en": "View inventory sheet"
+  },
+  "Sanoqni tozalash": {
+    "ru": "Очистить подсчёт",
+    "en": "Clear the count"
+  },
+  "Sanoq shu telefonda saqlanadi va ombor qoldig‘ini o‘zgartirmaydi.": {
+    "ru": "Подсчёт хранится на этом телефоне и не меняет остатки.",
+    "en": "The count is kept on this phone and does not change stock."
+  },
+  "Inventarizatsiya varag‘i": {
+    "ru": "Инвентаризационная опись",
+    "en": "Inventory sheet"
+  },
+  "Fakt hajmlari o‘qilmadi.": {
+    "ru": "Фактические объёмы не прочитаны.",
+    "en": "Actual quantities could not be read."
+  },
+  "Asos: bajarilgan fakt × smeta normasi; berilgani — obyekt skladidan chiqim.": {
+    "ru": "Основа: выполненный факт × сметная норма; выдано — списание со склада объекта.",
+    "en": "Basis: actual work × estimate norm; issued means write-offs from the site stock."
+  },
+  "Rasmiy M-29": {
+    "ru": "Официальный М-29",
+    "en": "Official M-29"
+  },
+  "Bajarilgan ish yoki material yozuvi yo‘q.": {
+    "ru": "Нет выполненных работ или записей по материалам.",
+    "en": "No completed work or material records."
+  },
+  "Perasxod: {n} ta material": {
+    "ru": "Перерасход: {n} материалов",
+    "en": "Overuse: {n} materials"
+  },
+  "{nom}: perasxod sababi": {
+    "ru": "{nom}: причина перерасхода",
+    "en": "{nom}: reason for overuse"
+  },
+  "Sababi (masalan: chiqindi, qayta ishlash)": {
+    "ru": "Причина (например: отходы, переделка)",
+    "en": "Reason (e.g. waste, rework)"
+  },
+  "Skladdan chiqim yozilmagan — noma’lum.": {
+    "ru": "Списание со склада не внесено — неизвестно.",
+    "en": "No stock write-off recorded — unknown."
+  },
+  "Tushuntirish xatini ko‘rish": {
+    "ru": "Посмотреть объяснительную",
+    "en": "View explanatory note"
+  },
+  "Perasxod tushuntirishi": {
+    "ru": "Объяснение перерасхода",
+    "en": "Overuse explanation"
+  },
+  "Issiq": {
+    "ru": "Жарко",
+    "en": "Hot"
+  }
+}
