@@ -51,6 +51,10 @@ const OQISH: Record<string, string> = {
   sub_kun_navbat: 't2_sub_kun_navbat_v1',
   sub_oy_xulosa: 't2_sub_oy_xulosa_v1',
   texnika_ijaralar: 't2_texnika_ijara_royxat_v1',
+  /* 20270301110000: subpudrat qamrovi (ajratish, kelishuv, oyna obyekt); marja faqat bosh pudratchiga (bazada tekshiriladi) */
+  sub_qamrovlar: 't2_sub_qamrov_royxat_v1',
+  sub_qamrov: 't2_sub_qamrov_tafsilot_v1',
+  sub_qamrov_hisob: 't2_sub_qamrov_hisob_v1',
   /* Texnik nazorat (texnadzor) */
   nazorat_uy: 't2_nazorat_uy_v1',
   tekshiruvlar: 't2_nazorat_tekshiruvlar_v1',
@@ -113,6 +117,11 @@ const YOZISH: Record<string, string> = {
   texnika_kun_imzo: 't2_texnika_kun_imzo_v1',
   texnika_akt_yoz: 't2_texnika_akt_yoz_v1',
   texnika_akt_amal: 't2_texnika_akt_amal_v1',
+  sub_qamrov_saqla: 't2_sub_qamrov_saqla_v1',
+  sub_qamrov_yubor: 't2_sub_qamrov_yubor_v1',
+  sub_qamrov_javob: 't2_sub_qamrov_javob_v1',
+  sub_qamrov_bekor: 't2_sub_qamrov_bekor_v1',
+  sub_f2_yubor: 't2_sub_f2_yubor_v1',
   tekshiruv_yoz: 't2_nazorat_tekshiruv_yoz_v1',
   aosr_foto: 't2_aosr_foto_biriktir_v1',
   aosr_remark: 't2_aosr_remark_yoz_v1',
@@ -205,6 +214,33 @@ function eslatmaYuki(so: Yuk, p_kompaniya_id: number): Yuk | string {
       if (!sonmi(so.obyekt_id) && !sonmi(so.qator_id)) return 'obyekt_id yoki qator_id kerak';
       return { p_kompaniya_id, p_aloqa_id: son(so.aloqa_id), p_turi: String(so.turi), p_sarlavha: sarlavha, p_matn: matn(so.matn, 4000), p_muhimlik: muhimlik, p_muddat: muddat,
                p_obyekt_id: ixtSon(so.obyekt_id), p_qator_id: ixtSon(so.qator_id), p_joy: matn(so.joy, 300), p_document_ids: idlar.map(Number), p_operation_id: opId(so.operation_id) };
+}
+
+const obyektmi = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Ixtiyoriy manfiy bo'lmagan son; bo'sh/yaroqsiz — null (0 emas). */
+const sonYokiYoq = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+
+/** Qoralama saqlash yuki; hajm/ulush/narx berilmasa umuman yuborilmaydi (server «qolgan hammasi» deb oladi). */
+function qamrovSaqlaYuki(p_kompaniya_id: number, so: Yuk): Yuk | string {
+  if (!sonmi(so.aloqa_id) || !sonmi(so.obyekt_id)) return 'aloqa_id va obyekt_id kerak';
+  const usul = String(so.usul ?? '');
+  if (!['koef', 'birlik', 'foiz'].includes(usul)) return 'usul: koef | birlik | foiz';
+  const qs = Array.isArray(so.qatorlar) ? (so.qatorlar as Array<Record<string, unknown>>) : [];
+  if (!qs.length || qs.length > 2000) return 'Qatorlar: 1 dan 2000 tagacha';
+  const toza: Yuk[] = [];
+  for (const e of qs) {
+    const q: Yuk = {};
+    if (sonmi(e.qator_id)) q.qator_id = son(e.qator_id); else if (sonmi(e.bolim_id)) q.bolim_id = son(e.bolim_id); else return 'Har qatorda qator_id yoki bolim_id kerak';
+    for (const k of ['hajm', 'ulush_foiz', 'narx'] as const) {
+      if (e[k] == null || e[k] === '') continue;
+      const n = sonYokiYoq(e[k]);
+      if (n == null) return k + ' noto‘g‘ri';
+      q[k] = n;
+    }
+    toza.push(q);
+  }
+  return { p_kompaniya_id, p_aloqa_id: son(so.aloqa_id), p_obyekt_id: son(so.obyekt_id), p_usul: usul, p_param: obyektmi(so.param) ? so.param : {}, p_qatorlar: toza,
+           p_qqs_foiz: sonYokiYoq(so.qqs_foiz), p_qamrov_id: ixtSon(so.qamrov_id), p_shartnoma_id: ixtSon(so.shartnoma_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
 }
 
 export function yozishYuki(amal: string, so: Yuk): Yuk | string {
@@ -346,6 +382,20 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       return { p_kompaniya_id, p_obyekt_id: son(so.obyekt_id), p_rol: String(so.rol), p_daraja: daraja, p_razdel_id: daraja === 'razdel' ? son(so.razdel_id) : null,
                p_tashkilot: matn(so.tashkilot, 200), p_lavozim: matn(so.lavozim, 200), p_fio: matn(so.fio, 200), p_operation_id: opId(so.operation_id) };
     }
+    case 'sub_qamrov_saqla': return qamrovSaqlaYuki(p_kompaniya_id, so);
+    case 'sub_qamrov_yubor': return sonmi(so.qamrov_id) ? { p_kompaniya_id, p_qamrov_id: son(so.qamrov_id), p_operation_id: opId(so.operation_id) } : 'qamrov_id kerak';
+    case 'sub_qamrov_bekor': return sonmi(so.qamrov_id) ? { p_kompaniya_id, p_qamrov_id: son(so.qamrov_id) } : 'qamrov_id kerak';
+    case 'sub_qamrov_javob': {
+      const javob = String(so.javob ?? '');
+      if (!sonmi(so.qamrov_id) || !sonmi(so.versiya)) return 'qamrov_id va versiya kerak';
+      if (!['qabul', 'qarshi', 'rad'].includes(javob)) return 'javob: qabul | qarshi | rad';
+      const narxlar = Array.isArray(so.narxlar) ? (so.narxlar as Array<Record<string, unknown>>) : null;
+      if (narxlar && (narxlar.length > 2000 || !narxlar.every((n) => sonmi(n.qator_id) && sonYokiYoq(n.narx) != null))) return 'narxlar: [{qator_id, narx}]';
+      return { p_kompaniya_id, p_qamrov_id: son(so.qamrov_id), p_versiya: son(so.versiya), p_javob: javob, p_param: obyektmi(so.param) ? so.param : null,
+               p_narxlar: narxlar ? narxlar.map((n) => ({ qator_id: son(n.qator_id), narx: Number(n.narx) })) : null, p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
+    }
+    case 'sub_f2_yubor': return sonmi(so.qamrov_id) && sonmi(so.f2_akt_id)
+      ? { p_kompaniya_id, p_qamrov_id: son(so.qamrov_id), p_f2_akt_id: son(so.f2_akt_id), p_izoh: matn(so.izoh, 2000), p_operation_id: opId(so.operation_id) } : 'qamrov_id va f2_akt_id kerak';
     case 'sub_topshir': {
       if (!sonmi(so.aloqa_id) || !sonmi(so.obyekt_id)) return 'aloqa_id va obyekt_id kerak';
       const qs = Array.isArray(so.qatorlar) ? (so.qatorlar as Array<Record<string, unknown>>) : [];
@@ -602,6 +652,8 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     }
     case 'texnika_ijaralar': return q.get('ijara_id') == null || q.get('ijara_id') === '' ? { p_kompaniya_id }
       : sonmi(q.get('ijara_id')) ? { p_kompaniya_id, p_ijara_id: Number(q.get('ijara_id')) } : 'ijara_id noto‘g‘ri';
+    case 'sub_qamrovlar': return { p_kompaniya_id };
+    case 'sub_qamrov': case 'sub_qamrov_hisob': return sonmi(q.get('qamrov_id')) ? { p_kompaniya_id, p_qamrov_id: Number(q.get('qamrov_id')) } : 'qamrov_id kerak';
     case 'sub_akt': return sonmi(q.get('sub_akt_id')) ? { p_kompaniya_id, p_sub_akt_id: Number(q.get('sub_akt_id')) } : 'sub_akt_id kerak';
     case 'qidir': {
       const inn = (q.get('inn') ?? '').trim();
@@ -650,6 +702,8 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   if (code === '23514' && /SUB_KUN_QABUL_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'SUB_KUN_QABUL_KERAK', error: 'Kunlik yozuvlar PTO tomonidan qabul qilinmagan - avval «Qabul qilinganlardan to‘ldirish»' } };
   if (code === '23514' && /ZANJIR_QABUL_QAROR_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'ZANJIR_QABUL_QAROR_KERAK', error: 'Pastki darajadagi subpudratchi aktini qabul qilish qoidasi hali tasdiqlanmagan — akt yuborilgan holatda qoladi' } };
   if (code === '23514' && /ZANJIR_[A-Z_]+/.test(msg)) return { status: 409, body: { ok: false, code: /ZANJIR_[A-Z_]+/.exec(msg)![0], error: 'Subpudrat zanjiri qoidasiga zid: hajm, halqa yoki daraja chegarasi' } };
+  const subQulf = /SUB_(QAMROV_QULF|AKT_F2_QULF|AKT_FAQAT_F2|HAJM_ORTIQ)/.exec(msg)?.[0];
+  if (subQulf) return { status: 409, body: { ok: false, code: subQulf, error: 'Subpudrat kelishuvi qoidasiga zid' } };
   if (code === '42501' && /DALIL_BEGONA/.test(msg)) return { status: 403, body: { ok: false, code: 'DALIL_BEGONA', error: 'Dalil fayli sizning kompaniyangizniki emas yoki hali saqlanmagan' } };
   if (code === '42501') {
     if (/TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };
@@ -665,6 +719,7 @@ async function rpc(env: Env, nom: string, yuk: Yuk): Promise<Response> {
     method: 'POST', headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY!, 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
   });
   const text = await r.text();
+  if (!r.ok && /^t2_sub_(qamrov_|f2_yubor)/.test(nom) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB);
   if (!r.ok && nom === OQISH.yol && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB); // main bazadan oldin chiqadi: ekran eski ko'rinishda qoladi
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   let d: unknown = null;

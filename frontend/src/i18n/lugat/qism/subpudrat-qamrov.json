@@ -1,0 +1,794 @@
+{
+  "Smeta yuklanmadi": {
+    "ru": "Смета не загрузилась",
+    "en": "The estimate did not load"
+  },
+  "Razdel va ishlar": {
+    "ru": "Разделы и работы",
+    "en": "Sections and works"
+  },
+  "Ajratilgan / qolgan": {
+    "ru": "Распределено / остаток",
+    "en": "Assigned / remaining"
+  },
+  "Qolgan: {q} {b}": {
+    "ru": "Остаток: {q} {b}",
+    "en": "Remaining: {q} {b}"
+  },
+  "Ajratilgan: {n}%": {
+    "ru": "Распределено: {n}%",
+    "en": "Assigned: {n}%"
+  },
+  "Beriladigan hajm": {
+    "ru": "Передаваемый объём",
+    "en": "Volume to hand over"
+  },
+  "tanlangan ishlar: {n}": {
+    "ru": "выбрано работ: {n}",
+    "en": "works selected: {n}"
+  },
+  "Hajm: {nom}": {
+    "ru": "Объём: {nom}",
+    "en": "Volume: {nom}"
+  },
+  "qolgan hajm: {n}": {
+    "ru": "остаток объёма: {n}",
+    "en": "remaining volume: {n}"
+  },
+  "hajm noto‘g‘ri": {
+    "ru": "неверный объём",
+    "en": "invalid volume"
+  },
+  "Kimga berishni tanlang.": {
+    "ru": "Выберите, кому передать.",
+    "en": "Choose who to hand it to."
+  },
+  "Narx usuli qiymatini to‘ldiring.": {
+    "ru": "Заполните значение способа цены.",
+    "en": "Fill in the price method value."
+  },
+  "QQS foizini kiriting.": {
+    "ru": "Укажите процент НДС.",
+    "en": "Enter the VAT rate."
+  },
+  "Qoralama saqlandi — uni «Subpudratchilar» sahifasidan yuborasiz.": {
+    "ru": "Черновик сохранён — отправьте его со страницы «Субподрядчики».",
+    "en": "Draft saved — send it from the “Subcontractors” page."
+  },
+  "Ishlarni ajratish": {
+    "ru": "Распределить работы",
+    "en": "Split the works"
+  },
+  "Smetadan ishlarni tanlang, keyin kimga va qaysi narxda berishni belgilang.": {
+    "ru": "Выберите работы из сметы, затем укажите, кому и по какой цене их передать.",
+    "en": "Pick works from the estimate, then say who gets them and at what price."
+  },
+  "Subpudratchi ko‘rib, qabul qiladi yoki qarshi taklif beradi.": {
+    "ru": "Субподрядчик посмотрит и примет или даст встречное предложение.",
+    "en": "The subcontractor will review and accept or make a counter-offer."
+  },
+  "Kelishuvni ochish": {
+    "ru": "Открыть договорённость",
+    "en": "Open the agreement"
+  },
+  "{a} ta ishdan {b} tasi subpudratga berilgan.": {
+    "ru": "Из {a} работ в субподряд передано {b}.",
+    "en": "{b} of {a} works are subcontracted."
+  },
+  "Avval obyekt va smeta yuklang.": {
+    "ru": "Сначала загрузите объект и смету.",
+    "en": "Upload a site and estimate first."
+  },
+  "Smetada ajratiladigan ish yo‘q": {
+    "ru": "В смете нет работ для распределения",
+    "en": "The estimate has no works to hand over"
+  },
+  "Obyektga smeta yuklang.": {
+    "ru": "Загрузите смету в объект.",
+    "en": "Upload an estimate to the site."
+  },
+  "Butun razdelni tanlash": {
+    "ru": "Выбрать весь раздел",
+    "en": "Select the whole section"
+  },
+  "Hammasini berish": {
+    "ru": "Передать всё",
+    "en": "Hand over all"
+  },
+  "Yarmini berish": {
+    "ru": "Передать половину",
+    "en": "Hand over half"
+  },
+  "40% ini berish": {
+    "ru": "Передать 40%",
+    "en": "Hand over 40%"
+  },
+  "Tanlovdan olib tashlash": {
+    "ru": "Убрать из выбора",
+    "en": "Remove from selection"
+  },
+  "Tanlangan ishlar: {n}": {
+    "ru": "Выбрано работ: {n}",
+    "en": "Works selected: {n}"
+  },
+  "Razdel yoki ishni belgilang (o‘ng tugma — qisman berish).": {
+    "ru": "Отметьте раздел или работу (правая кнопка — частичная передача).",
+    "en": "Tick a section or a work (right click to hand over a part)."
+  },
+  "Xato hajmli qatorlar: {n}": {
+    "ru": "Строк с неверным объёмом: {n}",
+    "en": "Rows with invalid volume: {n}"
+  },
+  "Subpudratchiga berish": {
+    "ru": "Передать субподрядчику",
+    "en": "Hand to a subcontractor"
+  },
+  "Kimga beramiz?": {
+    "ru": "Кому передаём?",
+    "en": "Who gets it?"
+  },
+  "Subpudratchi aloqasi yo‘q": {
+    "ru": "Нет связи с субподрядчиком",
+    "en": "No subcontractor connection"
+  },
+  "Kompaniyani aloqaga taklif qiling (roli: subpudratchi). U qabul qilgach shu yerda chiqadi.": {
+    "ru": "Пригласите компанию в связи (роль: субподрядчик). После принятия она появится здесь.",
+    "en": "Invite the company to connect (role: subcontractor). It appears here once accepted."
+  },
+  "Aloqaga taklif qilish": {
+    "ru": "Пригласить в связи",
+    "en": "Invite to connect"
+  },
+  "Kompaniya nomi bo‘yicha qidirish": {
+    "ru": "Поиск по названию компании",
+    "en": "Search by company name"
+  },
+  "Kompaniya qidirish": {
+    "ru": "Поиск компании",
+    "en": "Company search"
+  },
+  "Qanday narxda? — {n} ta ish uchun uch variant": {
+    "ru": "По какой цене? — три варианта для работ: {n}",
+    "en": "At what price? Three options for {n} works"
+  },
+  "QQS, % (shartnoma bo‘yicha; QQS to‘lamaydigan — 0)": {
+    "ru": "НДС, % (по договору; неплательщик НДС — 0)",
+    "en": "VAT, % (per contract; non-VAT payer — 0)"
+  },
+  "{kim} ga {n} ta ish taklif qilinadi.": {
+    "ru": "Предложение для «{kim}», работ: {n}.",
+    "en": "{n} works will be offered to {kim}."
+  },
+  "Smeta versiyasi o‘zgargan — marja hisoblanmadi.": {
+    "ru": "Версия сметы изменилась — маржа не посчитана.",
+    "en": "The estimate version changed — margin not calculated."
+  },
+  "Sizning marjangiz": {
+    "ru": "Ваша маржа",
+    "en": "Your margin"
+  },
+  "Smeta bo‘yicha (sizda)": {
+    "ru": "По смете (у вас)",
+    "en": "Per estimate (yours)"
+  },
+  "Sizga qoladi (marja)": {
+    "ru": "Остаётся вам (маржа)",
+    "en": "You keep (margin)"
+  },
+  "Ko‘k qism — subpudratchiga, qolgani — sizning marjangiz": {
+    "ru": "Синяя часть — субподрядчику, остальное — ваша маржа",
+    "en": "Blue part goes to the subcontractor, the rest is your margin"
+  },
+  "Bajarildi: {n}%": {
+    "ru": "Выполнено: {n}%",
+    "en": "Done: {n}%"
+  },
+  "Qabul qilingan aktlar": {
+    "ru": "Принятые акты",
+    "en": "Accepted acts"
+  },
+  "Marja (ustamasiz)": {
+    "ru": "Маржа (без начислений)",
+    "en": "Margin (direct, no overheads)"
+  },
+  "Smeta to‘g‘ri xarajati − subpudrat narxi. Ustamali marja kelishuv ichida.": {
+    "ru": "Прямые затраты по смете минус цена субподряда. Маржа с начислениями — внутри договорённости.",
+    "en": "Estimate direct cost minus subcontract price. Margin with overheads is inside the agreement."
+  },
+  "Kimda qaysi ish, qancha bajarildi va sizni nima kutyapti.": {
+    "ru": "У кого какие работы, сколько выполнено и что ждёт вас.",
+    "en": "Who has which works, how much is done and what waits for you."
+  },
+  "Qator bo‘yicha topshirish": {
+    "ru": "Передача по строкам",
+    "en": "Assign row by row"
+  },
+  "Menga taklif qilingan ishlar": {
+    "ru": "Работы, предложенные мне",
+    "en": "Works offered to me"
+  },
+  "Sizni kutyapti": {
+    "ru": "Ждёт вас",
+    "en": "Waiting for you"
+  },
+  "yuborilmagan qoralama": {
+    "ru": "неотправленный черновик",
+    "en": "unsent draft"
+  },
+  "qarshi taklif keldi": {
+    "ru": "пришло встречное предложение",
+    "en": "counter-offer received"
+  },
+  "Akt: {sp} · {ob} · {oy}": {
+    "ru": "Акт: {sp} · {ob} · {oy}",
+    "en": "Act: {sp} · {ob} · {oy}"
+  },
+  "Qaytarish sababi (tuzatish uchun)": {
+    "ru": "Причина возврата (на исправление)",
+    "en": "Reason for returning (to be fixed)"
+  },
+  "Hali ish ajratilmagan": {
+    "ru": "Работы ещё не распределены",
+    "en": "No works assigned yet"
+  },
+  "Smetadan razdel yoki ishni tanlang va subpudratchiga taklif yuboring.": {
+    "ru": "Выберите раздел или работу из сметы и отправьте предложение субподрядчику.",
+    "en": "Pick a section or work from the estimate and send an offer to a subcontractor."
+  },
+  "Shartnoma va ilova": {
+    "ru": "Договор и приложение",
+    "en": "Contract and appendix"
+  },
+  "Shu obyektdan yana ish ajratish": {
+    "ru": "Передать ещё работы этого объекта",
+    "en": "Hand over more works of this site"
+  },
+  "Yuborilmagan": {
+    "ru": "Не отправлен",
+    "en": "Not sent"
+  },
+  "F-2 ro‘yxati yuklanmadi": {
+    "ru": "Список Ф-2 не загрузился",
+    "en": "The F-2 list did not load"
+  },
+  "F-2 genpodryadga yuborildi.": {
+    "ru": "Ф-2 отправлена генподрядчику.",
+    "en": "F-2 sent to the general contractor."
+  },
+  "F-2 № {n}, {oy}": {
+    "ru": "Ф-2 № {n}, {oy}",
+    "en": "F-2 No. {n}, {oy}"
+  },
+  "Avval tasdiqlang": {
+    "ru": "Сначала утвердите",
+    "en": "Approve it first"
+  },
+  "Genpodryadga yuborish": {
+    "ru": "Отправить генподрядчику",
+    "en": "Send to general contractor"
+  },
+  "F-2 ni genpodryadga yuborish": {
+    "ru": "Отправка Ф-2 генподрядчику",
+    "en": "Send F-2 to the general contractor"
+  },
+  "Hali F-2 yo‘q": {
+    "ru": "Ф-2 пока нет",
+    "en": "No F-2 yet"
+  },
+  "Obyektda fakt kiriting va F-2 tayyorlang — u shu yerda chiqadi.": {
+    "ru": "Внесите факт на объекте и подготовьте Ф-2 — она появится здесь.",
+    "en": "Record actuals on the site and prepare an F-2 — it appears here."
+  },
+  "Subpudrat kelishuvi": {
+    "ru": "Договорённость субподряда",
+    "en": "Subcontract agreement"
+  },
+  "Kelishuv tanlanmagan.": {
+    "ru": "Договорённость не выбрана.",
+    "en": "No agreement selected."
+  },
+  "Taklifda ma’lumot yo‘q.": {
+    "ru": "В предложении нет данных.",
+    "en": "The offer has no data."
+  },
+  "Koeffitsient 0 dan katta, 10 gacha bo‘lsin.": {
+    "ru": "Коэффициент должен быть больше 0 и не больше 10.",
+    "en": "The coefficient must be above 0 and at most 10."
+  },
+  "Hech bo‘lmasa bitta narxni o‘zgartiring.": {
+    "ru": "Измените хотя бы одну цену.",
+    "en": "Change at least one price."
+  },
+  "Qabul qilindi — kelishuv imzolandi.": {
+    "ru": "Принято — договорённость подписана.",
+    "en": "Accepted — the agreement is signed."
+  },
+  "Taklif bekor qilinsinmi?": {
+    "ru": "Отменить предложение?",
+    "en": "Cancel the offer?"
+  },
+  "Obyekt ochildi": {
+    "ru": "Объект открыт",
+    "en": "Site opened"
+  },
+  "Kelishilgan ishlar sizning obyektingizga aylandi: odatdagi Fakt, F-2, M-29 ishlaydi.": {
+    "ru": "Согласованные работы стали вашим объектом: обычные Факт, Ф-2, М-29 работают.",
+    "en": "The agreed works became your site: the usual Actuals, F-2 and M-29 work."
+  },
+  "Kelishildi. Subpudratchi aktlari kelganda ularni «Subpudratchilar» sahifasida qabul qilasiz.": {
+    "ru": "Согласовано. Акты субподрядчика вы примете на странице «Субподрядчики».",
+    "en": "Agreed. You will accept the subcontractor's acts on the “Subcontractors” page."
+  },
+  "Bu qoralama — subpudratchi hali ko‘rmaydi.": {
+    "ru": "Это черновик — субподрядчик его ещё не видит.",
+    "en": "This is a draft — the subcontractor does not see it yet."
+  },
+  "Sizning navbatingiz.": {
+    "ru": "Ваша очередь.",
+    "en": "Your turn."
+  },
+  "Qarshi taklif": {
+    "ru": "Встречное предложение",
+    "en": "Counter-offer"
+  },
+  "Qabul qilaman": {
+    "ru": "Принимаю",
+    "en": "Accept"
+  },
+  "Qarshi tomonning javobi kutilmoqda.": {
+    "ru": "Ждём ответа другой стороны.",
+    "en": "Waiting for the other side's reply."
+  },
+  "Qabul qilsangiz kelishuv imzolanadi va sizda shu ishlar bilan obyekt ochiladi.": {
+    "ru": "Если примете, договорённость будет подписана и у вас откроется объект с этими работами.",
+    "en": "If you accept, the agreement is signed and a site with these works opens for you."
+  },
+  "Qabul qilsangiz kelishuv imzolanadi: subpudratchida obyekt ochiladi.": {
+    "ru": "Если примете, договорённость будет подписана: у субподрядчика откроется объект.",
+    "en": "If you accept, the agreement is signed and a site opens for the subcontractor."
+  },
+  "Narx: {nom}": {
+    "ru": "Цена: {nom}",
+    "en": "Price: {nom}"
+  },
+  "Ortga": {
+    "ru": "Назад",
+    "en": "Back"
+  },
+  "Ha, qabul qilaman": {
+    "ru": "Да, принимаю",
+    "en": "Yes, accept"
+  },
+  "Qarshi taklifni yuborish": {
+    "ru": "Отправить встречное предложение",
+    "en": "Send counter-offer"
+  },
+  "Pudratchining boshqa xarajatlari, %": {
+    "ru": "Прочие затраты подрядчика, %",
+    "en": "Contractor's other costs, %"
+  },
+  "Material transporti, %": {
+    "ru": "Транспорт материалов, %",
+    "en": "Material transport, %"
+  },
+  "Ombor xarajati, %": {
+    "ru": "Складские расходы, %",
+    "en": "Storage costs, %"
+  },
+  "Sug‘urta, %": {
+    "ru": "Страхование, %",
+    "en": "Insurance, %"
+  },
+  "Risk, %": {
+    "ru": "Риск, %",
+    "en": "Risk, %"
+  },
+  "Boshqa foiz, %": {
+    "ru": "Прочий процент, %",
+    "en": "Other rate, %"
+  },
+  "{n}-variant": {
+    "ru": "Вариант {n}",
+    "en": "Version {n}"
+  },
+  "Koeffitsient: {a} → {b}": {
+    "ru": "Коэффициент: {a} → {b}",
+    "en": "Coefficient: {a} → {b}"
+  },
+  "qo‘shildi": {
+    "ru": "добавлено",
+    "en": "added"
+  },
+  "olib tashlandi": {
+    "ru": "убрано",
+    "en": "removed"
+  },
+  "yana {n} ta o‘zgarish — ilovada ko‘ring": {
+    "ru": "ещё изменений: {n} — смотрите в приложении",
+    "en": "{n} more changes — see the appendix"
+  },
+  "Bu imkoniyat serverda hali yoqilmagan.": {
+    "ru": "Эта возможность на сервере ещё не включена.",
+    "en": "This feature is not enabled on the server yet."
+  },
+  "Obyekt topilmadi yoki faol emas.": {
+    "ru": "Объект не найден или не активен.",
+    "en": "The site was not found or is not active."
+  },
+  "Bu kompaniya bilan faol subpudratchi aloqasi yo‘q. Avval uni aloqaga taklif qiling.": {
+    "ru": "Нет активной связи с этой компанией как субподрядчиком. Сначала пригласите её в связи.",
+    "en": "No active subcontractor connection with this company. Invite it first."
+  },
+  "Narx usulini tanlang.": {
+    "ru": "Выберите способ цены.",
+    "en": "Choose a price method."
+  },
+  "QQS foizi 0 dan 100 gacha bo‘lishi kerak.": {
+    "ru": "НДС должен быть от 0 до 100.",
+    "en": "VAT must be from 0 to 100."
+  },
+  "Koeffitsient yoki foiz qiymati noto‘g‘ri: koeffitsient 0 dan katta va 10 gacha, foiz 0 dan 100 gacha.": {
+    "ru": "Неверный коэффициент или процент: коэффициент больше 0 и до 10, процент от 0 до 100.",
+    "en": "Invalid coefficient or rate: coefficient above 0 up to 10, rate 0 to 100."
+  },
+  "Bu sozlama bilan faqat birlik narx usuli mumkin.": {
+    "ru": "С этой настройкой возможен только способ цены за единицу.",
+    "en": "With this setting only the unit price method is possible."
+  },
+  "Ajratiladigan ish tanlanmagan.": {
+    "ru": "Работы для передачи не выбраны.",
+    "en": "No works selected."
+  },
+  "Smetada narxi yo‘q resurs bor — bu usulda hisoblab bo‘lmaydi. Narxni to‘ldiring yoki birlik narx usulini tanlang.": {
+    "ru": "В смете есть ресурс без цены — этим способом посчитать нельзя. Заполните цену или выберите цену за единицу.",
+    "en": "The estimate has a resource without a price — this method cannot calculate. Fill in the price or use unit prices."
+  },
+  "Har bir ish qatoriga narx kiriting.": {
+    "ru": "Введите цену для каждой работы.",
+    "en": "Enter a price for every work."
+  },
+  "Ba’zi qatorlarni ajratib bo‘lmaydi — qator yonidagi sababni o‘qing.": {
+    "ru": "Некоторые строки передать нельзя — причина указана у строки.",
+    "en": "Some rows cannot be handed over — see the reason next to the row."
+  },
+  "Kelishuv topilmadi.": {
+    "ru": "Договорённость не найдена.",
+    "en": "The agreement was not found."
+  },
+  "Kelishuv holati o‘zgargan — sahifani yangilang.": {
+    "ru": "Состояние договорённости изменилось — обновите страницу.",
+    "en": "The agreement status changed — refresh the page."
+  },
+  "Kelishuv imzolangan: o‘zgartirish faqat qo‘shimcha kelishuv bilan.": {
+    "ru": "Договорённость подписана: изменения только дополнительным соглашением.",
+    "en": "The agreement is signed: changes only by an additional agreement."
+  },
+  "Hozir qarshi tomonning navbati.": {
+    "ru": "Сейчас очередь другой стороны.",
+    "en": "It is the other side's turn."
+  },
+  "Taklif o‘zgargan — eng oxirgi variantni ko‘rib, qayta javob bering.": {
+    "ru": "Предложение изменилось — посмотрите последний вариант и ответьте снова.",
+    "en": "The offer changed — review the latest version and reply again."
+  },
+  "Smeta versiyasi o‘zgargan — taklifni qayta tuzing.": {
+    "ru": "Версия сметы изменилась — составьте предложение заново.",
+    "en": "The estimate version changed — build the offer again."
+  },
+  "Ajratilgan hajm smeta hajmidan oshib ketdi — boshqa subpudratchiga berilgan qismni ayiring.": {
+    "ru": "Распределённый объём превысил сметный — вычтите часть, переданную другому субподрядчику.",
+    "en": "Assigned volume exceeds the estimate — subtract the part given to another subcontractor."
+  },
+  "Qator bu subpudratchiga allaqachon ajratilgan.": {
+    "ru": "Строка уже передана этому субподрядчику.",
+    "en": "The row is already assigned to this subcontractor."
+  },
+  "Qabul qilishni obyekt ocha oladigan xodim (admin, boss, direktor, rahbar, PTO) bajarishi kerak.": {
+    "ru": "Принять должен сотрудник, который может открывать объекты (админ, босс, директор, руководитель, ПТО).",
+    "en": "Someone who can open sites must accept (admin, boss, director, manager, PTO)."
+  },
+  "Javob turi noto‘g‘ri.": {
+    "ru": "Неверный тип ответа.",
+    "en": "Invalid reply type."
+  },
+  "Qarshi taklifda hech narsa o‘zgarmagan — qabul qiling yoki narxni o‘zgartiring.": {
+    "ru": "Во встречном предложении ничего не изменено — примите или измените цену.",
+    "en": "Nothing changed in the counter-offer — accept or change the price."
+  },
+  "F-2 topilmadi.": {
+    "ru": "Ф-2 не найдена.",
+    "en": "F-2 not found."
+  },
+  "Avval F-2 ni tasdiqlang.": {
+    "ru": "Сначала утвердите Ф-2.",
+    "en": "Approve the F-2 first."
+  },
+  "F-2 oyi ko‘rsatilmagan.": {
+    "ru": "Не указан месяц Ф-2.",
+    "en": "The F-2 month is missing."
+  },
+  "F-2 podval foizlari kelishilganidan farq qiladi.": {
+    "ru": "Проценты подвала Ф-2 отличаются от согласованных.",
+    "en": "F-2 footer rates differ from the agreed ones."
+  },
+  "F-2 kelishilgan qatorlar va narxlarga mos emas.": {
+    "ru": "Ф-2 не соответствует согласованным строкам и ценам.",
+    "en": "F-2 does not match the agreed rows and prices."
+  },
+  "Subpudratchi F-2 ni bekor qilgan — qayta yuborishini so‘rang.": {
+    "ru": "Субподрядчик отменил Ф-2 — попросите отправить заново.",
+    "en": "The subcontractor cancelled the F-2 — ask to resend."
+  },
+  "Sizning faktingiz bilan birga hajm smetadan oshib ketadi.": {
+    "ru": "Вместе с вашим фактом объём превысит сметный.",
+    "en": "Together with your actuals the volume would exceed the estimate."
+  },
+  "Bu ish bo‘yicha akt faqat F-2 dan yuboriladi.": {
+    "ru": "Акт по этой работе отправляется только из Ф-2.",
+    "en": "The act for this work is sent only from an F-2."
+  },
+  "F-2 dan yuborilgan akt F-2 orqali o‘zgartiriladi.": {
+    "ru": "Акт, отправленный из Ф-2, меняется через Ф-2.",
+    "en": "An act sent from an F-2 is changed through the F-2."
+  },
+  "Kelishuvga kirgan qator faqat qo‘shimcha kelishuv bilan o‘zgaradi.": {
+    "ru": "Строка из договорённости меняется только дополнительным соглашением.",
+    "en": "A row in the agreement changes only by an additional agreement."
+  },
+  "Rolingiz bu amal uchun yetarli emas. Birinchi taklifni direktor yoki rahbar yuboradi.": {
+    "ru": "Вашей роли недостаточно. Первое предложение отправляет директор или руководитель.",
+    "en": "Your role is not enough. The first offer is sent by the director or manager."
+  },
+  "Siz bu kompaniyaning faol a’zosi emassiz.": {
+    "ru": "Вы не активный участник этой компании.",
+    "en": "You are not an active member of this company."
+  },
+  "Internet aloqasi yo‘q. Qayta urinib ko‘ring.": {
+    "ru": "Нет интернета. Повторите попытку.",
+    "en": "No internet connection. Try again."
+  },
+  "Server xatosi. Qayta urinib ko‘ring.": {
+    "ru": "Ошибка сервера. Повторите попытку.",
+    "en": "Server error. Try again."
+  },
+  "bu qator kelishuvga kirmagan": {
+    "ru": "эта строка не входит в договорённость",
+    "en": "this row is not in the agreement"
+  },
+  "bu turdagi qator ajratilmaydi": {
+    "ru": "строки такого типа не передаются",
+    "en": "rows of this type cannot be assigned"
+  },
+  "ish ichidagi resurs alohida ajratilmaydi": {
+    "ru": "ресурс внутри работы отдельно не передаётся",
+    "en": "a resource inside a work is not assigned separately"
+  },
+  "ulush 0 dan 100 gacha": {
+    "ru": "доля от 0 до 100",
+    "en": "share from 0 to 100"
+  },
+  "narx manfiy bo‘lmaydi": {
+    "ru": "цена не может быть отрицательной",
+    "en": "price cannot be negative"
+  },
+  "bu subpudratchiga allaqachon berilgan": {
+    "ru": "уже передано этому субподрядчику",
+    "en": "already assigned to this subcontractor"
+  },
+  "qolgan hajmdan oshib ketdi": {
+    "ru": "превышает остаток объёма",
+    "en": "exceeds the remaining volume"
+  },
+  "narx kelishilganidan farq qiladi": {
+    "ru": "цена отличается от согласованной",
+    "en": "price differs from the agreed one"
+  },
+  "summa hajm × narxga teng emas": {
+    "ru": "сумма не равна объём × цена",
+    "en": "amount does not equal volume × price"
+  },
+  "resursning ish qatori F-2 da yo‘q": {
+    "ru": "в Ф-2 нет строки работы этого ресурса",
+    "en": "the F-2 lacks the work row of this resource"
+  },
+  "resurs hajmi normadan oshgan": {
+    "ru": "объём ресурса превышает норму",
+    "en": "resource volume exceeds the norm"
+  },
+  "qator kelishuvga mos emas": {
+    "ru": "строка не соответствует договорённости",
+    "en": "the row does not match the agreement"
+  },
+  "Subpudratchi javobi kutilmoqda": {
+    "ru": "Ждём субподрядчика",
+    "en": "Waiting for the subcontractor"
+  },
+  "Qarshi taklif keldi": {
+    "ru": "Пришло встречное предложение",
+    "en": "Counter-offer received"
+  },
+  "Kelishildi": {
+    "ru": "Согласовано",
+    "en": "Agreed"
+  },
+  "Birlik narx": {
+    "ru": "Цена за единицу",
+    "en": "Unit price"
+  },
+  "Smeta narxi bitta songa ko‘paytiriladi: 0,85 bo‘lsa subpudratchi smetaning 85 foizini oladi.": {
+    "ru": "Сметная цена умножается на одно число: при 0,85 субподрядчик получает 85 процентов сметы.",
+    "en": "The estimate price is multiplied by one number: at 0.85 the subcontractor gets 85 percent of the estimate."
+  },
+  "Har bir ishga o‘zingiz narx yozasiz: subpudratchi hajm × shu narxni oladi.": {
+    "ru": "Вы сами ставите цену каждой работе: субподрядчик получает объём × эту цену.",
+    "en": "You price each work yourself: the subcontractor gets volume × that price."
+  },
+  "Subpudratchi smeta to‘g‘ri narxida ishlaydi va ustiga kelishilgan foizlarni qo‘shadi.": {
+    "ru": "Субподрядчик работает по прямой цене сметы и добавляет согласованные проценты.",
+    "en": "The subcontractor works at the estimate direct price plus the agreed percentages."
+  },
+  "Summa (ustamasiz, QQS siz)": {
+    "ru": "Сумма (без начислений, без НДС)",
+    "en": "Amount (direct, excl. VAT)"
+  },
+  "Subpudrat shartnomasi (loyiha) № {n}": {
+    "ru": "Договор субподряда (проект) № {n}",
+    "en": "Subcontract (draft) No. {n}"
+  },
+  "Bosh pudratchi: {bp}. Subpudratchi: {sp}. Obyekt: {ob}.": {
+    "ru": "Генподрядчик: {bp}. Субподрядчик: {sp}. Объект: {ob}.",
+    "en": "General contractor: {bp}. Subcontractor: {sp}. Site: {ob}."
+  },
+  "Shartnoma summasi (QQS siz)": {
+    "ru": "Сумма договора (без НДС)",
+    "en": "Contract amount (excl. VAT)"
+  },
+  "QQS bilan ({n}%)": {
+    "ru": "С НДС ({n}%)",
+    "en": "Incl. VAT ({n}%)"
+  },
+  "Ishlar ro‘yxati, hajmi va narxi 1-ilovada.": {
+    "ru": "Перечень работ, объёмы и цены — в приложении 1.",
+    "en": "The list of works, volumes and prices is in appendix 1."
+  },
+  "Akt summasi subpudratchining F-2 jamiga teng.": {
+    "ru": "Сумма акта равна итогу Ф-2 субподрядчика.",
+    "en": "The act total equals the subcontractor's F-2 total."
+  },
+  "Imzodan keyin narx va hajm faqat qo‘shimcha kelishuv bilan o‘zgaradi.": {
+    "ru": "После подписания цена и объём меняются только дополнительным соглашением.",
+    "en": "After signing, price and volume change only by an additional agreement."
+  },
+  "To‘lov buyurtmachi to‘loviga bog‘liq emas.": {
+    "ru": "Оплата не зависит от оплаты заказчика.",
+    "en": "Payment does not depend on the customer's payment."
+  },
+  "Genpodryad foizi va material qiymati avtomatik ushlanmaydi.": {
+    "ru": "Генподрядный процент и стоимость материалов автоматически не удерживаются.",
+    "en": "The general contractor's percentage and material cost are not withheld automatically."
+  },
+  "1-ilova. Ishlar, hajm, narx": {
+    "ru": "Приложение 1. Работы, объём, цена",
+    "en": "Appendix 1. Works, volume, price"
+  },
+  "Kalendar reja (ko‘rib chiqish)": {
+    "ru": "Календарный план (предпросмотр)",
+    "en": "Calendar plan (preview)"
+  },
+  "Ishlar ulushi: {n}%": {
+    "ru": "Доля работ: {n}%",
+    "en": "Share of works: {n}%"
+  },
+  "Muddatlar ishlar summasiga mutanosib taxmin qilinadi va saqlanmaydi — tomonlar o‘zaro kelishadi.": {
+    "ru": "Сроки оцениваются пропорционально суммам работ и не сохраняются — стороны согласуют их сами.",
+    "en": "Dates are estimated in proportion to work amounts and are not saved — the parties agree them."
+  },
+  "Bu hujjat uchun yuklab olish hali yoqilmagan — ekranda ko‘rish bepul.": {
+    "ru": "Скачивание этого документа пока не включено — просмотр на экране бесплатный.",
+    "en": "Downloading this document is not enabled yet — viewing on screen is free."
+  },
+  "Javobingiz kutilmoqda": {
+    "ru": "Ждёт вашего ответа",
+    "en": "Waiting for your reply"
+  },
+  "Qarshi taklifingiz yuborildi": {
+    "ru": "Ваше встречное предложение отправлено",
+    "en": "Your counter-offer was sent"
+  },
+  "Yangilangan": {
+    "ru": "Обновлено",
+    "en": "Updated"
+  },
+  "Ishlash": {
+    "ru": "Работать",
+    "en": "Work"
+  },
+  "{n} ta taklif javobingizni kutmoqda.": {
+    "ru": "Предложений, ждущих ответа: {n}.",
+    "en": "Offers waiting for your reply: {n}."
+  },
+  "Hozir javob kutayotgan taklif yo‘q.": {
+    "ru": "Сейчас нет предложений, ждущих ответа.",
+    "en": "No offers are waiting for a reply."
+  },
+  "Kunlik ishlarim va aktlar": {
+    "ru": "Мои дневные работы и акты",
+    "en": "My daily work and acts"
+  },
+  "Taklif yo‘q": {
+    "ru": "Предложений нет",
+    "en": "No offers"
+  },
+  "Boshqa foizlar": {
+    "ru": "Другие проценты",
+    "en": "Other rates"
+  },
+  "Narx kiritilmagan ishlar: {n}. Pastdagi jadvalga yozing.": {
+    "ru": "Работ без цены: {n}. Впишите в таблицу ниже.",
+    "en": "Works without a price: {n}. Fill in the table below."
+  },
+  "Hamma ishga narx kiritilgan.": {
+    "ru": "Цены введены по всем работам.",
+    "en": "All works are priced."
+  },
+  "Subpudratchi oladi": {
+    "ru": "Получит субподрядчик",
+    "en": "Subcontractor gets"
+  },
+  "«{usul}» bo‘yicha subpudratchiga {sp} so‘m berasiz, o‘zingizda {m} so‘m qoladi (ustamali, QQS siz).": {
+    "ru": "По способу «{usul}» субподрядчик получает {sp} сум, вам остаётся {m} сум (с начислениями, без НДС).",
+    "en": "With “{usul}” you pay the subcontractor {sp} UZS and keep {m} UZS (with overheads, excl. VAT)."
+  },
+  "Usul qiymatini kiriting — natija shu yerda chiqadi.": {
+    "ru": "Введите значение способа — результат появится здесь.",
+    "en": "Enter the method value — the result appears here."
+  },
+  "Bu saqlashdan oldingi hisob. Aniq raqamni server taklif yuborilganda tekshiradi.": {
+    "ru": "Это расчёт до сохранения. Точную сумму сервер проверит при отправке предложения.",
+    "en": "This is a pre-save estimate. The server checks the exact figure when the offer is sent."
+  },
+  "Smeta birlik puli": {
+    "ru": "Сметная цена за единицу",
+    "en": "Estimate unit price"
+  },
+  "To‘g‘ri xarajat, ustamasiz, QQS siz": {
+    "ru": "Прямые затраты, без начислений и без НДС",
+    "en": "Direct cost, no overheads, excl. VAT"
+  },
+  "Smeta bo‘yicha to‘ldirib, keyin tuzating:": {
+    "ru": "Заполнить по смете и поправить:",
+    "en": "Fill from the estimate, then adjust:"
+  },
+  "Birlik narxlar": {
+    "ru": "Цены за единицу",
+    "en": "Unit prices"
+  },
+  "Marja": {
+    "ru": "Маржа",
+    "en": "Margin"
+  },
+  "Razdellar bo‘yicha (ustamali, QQS siz)": {
+    "ru": "По разделам (с начислениями, без НДС)",
+    "en": "By section (with overheads, excl. VAT)"
+  },
+  "Razdellar bo‘yicha marja": {
+    "ru": "Маржа по разделам",
+    "en": "Margin by section"
+  },
+  "Smeta ustamasi yuklanmagan: marja faqat to‘g‘ri xarajat bo‘yicha ko‘rsatildi.": {
+    "ru": "Начисления сметы не загружены: маржа показана только по прямым затратам.",
+    "en": "Estimate overheads are not loaded: margin is shown on direct cost only."
+  },
+  "Smeta ishlarini subpudratchiga ajratib, narx bilan taklif yuborish": {
+    "ru": "Выделить работы из сметы субподрядчику и отправить предложение с ценой",
+    "en": "Split estimate works for a subcontractor and send a priced offer"
+  },
+  "Takliflar, shartnomalar va aktlar holati": {
+    "ru": "Состояние предложений, договоров и актов",
+    "en": "Status of offers, contracts and acts"
+  },
+  "Boshqa pudratchi sizga taklif qilgan subpudrat ishlari": {
+    "ru": "Субподрядные работы, предложенные вам другим подрядчиком",
+    "en": "Subcontract works another contractor offered you"
+  }
+}
