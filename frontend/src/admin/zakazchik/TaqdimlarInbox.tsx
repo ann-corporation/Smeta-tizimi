@@ -27,6 +27,7 @@ import { AosrQamrovPaneli } from './AosrQamrov';
 import { AosrRemarklar } from './AosrRemarklar';
 import { AosrLabPaneli, LabProtokolKorinish } from './AosrLabPaneli';
 import { useQatorIzohlari } from './qator-izohlari-hook';
+import { bahsliQatorlar, etirozMatni, QabulXulosa } from './QabulXulosa';
 import { HODISA_NOMI, inp, oyMatn, pul, sana, TAQDIM_HOLAT_NOMI, tugma, tugmaAsosiy } from './tomon-yordam';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { YuklashXatosi } from './YuklashXatosi';
@@ -51,6 +52,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
   const aktId = d && d.taqdim.resurs === 'f2' && d.taqdim.manba_jadval === 't2_akt' ? d.taqdim.manba_id : null;
   const qIzoh = useQatorIzohlari(kompaniyaId, aktId, d?.taqdim.aloqa_id);
   const [ochiqQator, setOchiqQator] = useState<number | null>(null);
+  const [faqatBahsli, setFaqatBahsli] = useState(false);
   if (yukXato && !d) return <YuklashXatosi xato={yukXato} qayta={() => void ol()} />;
   if (!d) return <div className="skel h-40 rounded-xl" aria-label={t('Yuklanmoqda…')} />;
   const q = d.taqdim;
@@ -80,8 +82,15 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
     if (!izoh.trim()) return; setBand(true); const r = await izohYoz(kompaniyaId, { taqdimId: q.id, matn: izoh }); setBand(false);
     if (!r.ok) toast(r.error, 'danger'); else { setIzoh(''); void ol(); }
   };
-  const qatorlar = hammasi ? d.qatorlar : d.qatorlar.slice(0, KORINADIGAN_QATOR);
-  const yashirinBor = !hammasi && d.qatorlar.length > KORINADIGAN_QATOR;
+  const bahsli = aktId != null ? bahsliQatorlar(d.qatorlar, qIzoh.qator) : [];
+  const bahsliId = new Set(bahsli.map((b) => b.aktQatorId));
+  const asos = faqatBahsli && bahsli.length > 0 ? d.qatorlar.filter((x) => x.akt_qator_id != null && bahsliId.has(x.akt_qator_id)) : d.qatorlar;
+  const qatorlar = hammasi ? asos : asos.slice(0, KORINADIGAN_QATOR);
+  const yashirinBor = !hammasi && asos.length > KORINADIGAN_QATOR;
+  /* Smeta / oldingi / qoldiq - faqat server bergan bo'lsa (buyurtmachi ko'rinishi). */
+  const hajmKorinadi = d.qatorlar.some((x) => x.smeta_hajm != null || x.oldingi_hajm != null || x.qoldiq_hajm != null);
+  const ustunSoni = 8 + (hajmKorinadi ? 3 : 0);
+  const hajmKatak = (v: number | null | undefined) => (v == null ? '—' : pul(v));
 
   return (
     <div className="space-y-3">
@@ -121,18 +130,25 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
       {q.resurs === 'f2' && aktId != null && <F2Tekshiruvi kompaniyaId={kompaniyaId} taqdimId={id} />}
       {q.resurs === 'f2' && aktId != null && <AosrQamrovPaneli kompaniyaId={kompaniyaId} taqdimId={id} />}
 
+      {q.resurs === 'f2' && aktId != null && q.kelgan && d.qatorlar.length > 0 && !qIzoh.xato && (
+        <QabulXulosa jami={d.qatorlar.length} bahsli={bahsli} faqatBahsli={faqatBahsli} setFaqatBahsli={setFaqatBahsli}
+          onIzohTayyorla={qarorMumkin ? () => setIzoh(etirozMatni(bahsli)) : undefined} />
+      )}
+
       {q.resurs === 'f2' && (
         <div className="fz-table-wrap max-h-96">
           <table className="fz-table min-w-[720px]">
             <thead><tr><th>№</th><th>{t('Kod')}</th><th>{t('Nomi')}</th><th>{t('Birlik')}</th>
+              {hajmKorinadi && <><th className="fz-c-num">{t('Smeta')}</th><th className="fz-c-num">{t('Oldingi')}</th><th className="fz-c-num">{t('Qoldiq')}</th></>}
               <th className="fz-c-num">{t('Hajm')}</th><th className="fz-c-num">{t('Narx')}<SummaYorliq tur="narx" /></th><th className="fz-c-num">{t('Summa')}</th>{aktId != null && <th>{t('Izoh')}</th>}</tr></thead>
             <tbody>{qatorlar.map((x) => (
               <Fragment key={x.qator_id}>
                 <tr><td className="tabular-nums text-text-mute">{x.tartib}</td><td className="fz-c-shifr">{x.kod}</td><td>{x.nom}</td><td className="fz-c-unit">{x.birlik}</td>
+                  {hajmKorinadi && <><td className="fz-c-num">{hajmKatak(x.smeta_hajm)}</td><td className="fz-c-num">{hajmKatak(x.oldingi_hajm)}</td><td className="fz-c-num">{hajmKatak(x.qoldiq_hajm)}</td></>}
                   <td className="fz-c-num">{pul(x.hajm)}</td><td className="fz-c-num">{pul(x.narx)}</td><td className="fz-c-num font-semibold">{pul(x.summa)}</td>
                   {aktId != null && <td>{x.akt_qator_id != null && <QatorIzohTugma soni={qIzoh.ochiqSoni(x.akt_qator_id)} jami={(qIzoh.qator.get(x.akt_qator_id) ?? []).length} ochiq={ochiqQator === x.akt_qator_id} onClick={() => setOchiqQator(ochiqQator === x.akt_qator_id ? null : x.akt_qator_id!)} />}</td>}</tr>
                 {aktId != null && x.akt_qator_id != null && ochiqQator === x.akt_qator_id && (
-                  <tr><td colSpan={8} className="p-0"><QatorIzohMuloqot kompaniyaId={kompaniyaId} aloqaId={q.aloqa_id} aktQatorId={x.akt_qator_id} izohlar={qIzoh.qator.get(x.akt_qator_id) ?? []} ichkiMumkin={!q.kelgan} yangila={() => void qIzoh.yukla()} /></td></tr>)}
+                  <tr><td colSpan={ustunSoni} className="p-0"><QatorIzohMuloqot sabablar={q.kelgan} kompaniyaId={kompaniyaId} aloqaId={q.aloqa_id} aktQatorId={x.akt_qator_id} izohlar={qIzoh.qator.get(x.akt_qator_id) ?? []} ichkiMumkin={!q.kelgan} yangila={() => void qIzoh.yukla()} /></td></tr>)}
               </Fragment>))}</tbody>
           </table>
           <div className="flex items-center gap-2 px-2 py-1 text-[11px] text-text-dim">{t('Qatorlar')}: {d.qator_jami}{d.qisqartirilgan ? ` (${t('birinchi 5000 ta')})` : ''}

@@ -8,6 +8,7 @@ import { TayyorlanganF2lar } from './TayyorlanganF2lar';
 import { F2AiYordamchi } from './F2AiYordamchi';
 import { tkmBirlikmi, tkmTaklif } from '../../lib/f2-moslash-v3/tkm';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { UlashilganBelgi, UlashilganOptionlar, useUlashilganTanlov } from '../../components/ulashilgan-tanlov';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { isCompleteMoney, reportMoneyValidity } from '../../lib/money-input';
 import { t, tilLocale } from '../../i18n/til';
@@ -241,6 +242,10 @@ export function F2TayyorlashNative() {
   const [avto, setAvto] = useState<{ imzo: ImzoNomlar; shartnoma: string | null }>({ imzo: {}, shartnoma: null });
   const operationId = useRef(yangiOperationId());
   const obyektId = Number(params.get('obyekt'));
+  /* Ulashilganlar faqat kerak bo'lganda o'qiladi: tanlagich ochilganda, o'z obyekti yo'qda yoki URL dagi obyekt o'zimniki bo'lmaganda. */
+  const [tanlovOchildi, setTanlovOchildi] = useState(false);
+  const [ozYuklandi, setOzYuklandi] = useState(false);
+  const ulashilgan = useUlashilganTanlov(joriy?.id ?? null, tanlovOchildi || (ozYuklandi && (!obyektlar.length || (obyektId > 0 && !obyektlar.some((o) => o.id === obyektId)))));
   const validId = Number.isSafeInteger(obyektId) && obyektId > 0;
   const [tomonlar, setTomonlar, imzoTafsilot] = useHujjatTomonlari(joriy?.id, validId ? obyektId : null);
   const aktParam = Number(params.get('akt'));
@@ -271,7 +276,7 @@ export function F2TayyorlashNative() {
     setEskiNomlar(obyektNomlariOqi(kid, foydalanuvchiId) ?? []);
     void (qc ? obyektlarKeshdan(qc, kid) : sbT2ObyektlarOlKomp(kid)).then((result) => {
       const r = (result.ok ? result.qatorlar : []) as T2Obyekt[];
-      setObyektlar(r);
+      setObyektlar(r); setOzYuklandi(true);
       setEskiNomlar([]);
       if (result.ok) obyektNomlariYoz(kid, foydalanuvchiId, r);
     });
@@ -629,7 +634,7 @@ export function F2TayyorlashNative() {
       : null,
   }), [validId, joriy?.id, loading, error, aktId, akt, aktXato, aktKorish, qatorlar, pulXato, dublikatlar, obyektAktlariYuklandi, obyektAktlariXato, qoshTayyor, bajXato, zamenaXato, protokolXato, qoralamaXato, narxsizlar, stornoOzgardi, stornoManbaXato]);
   const toSiqlar = useMemo(() => bloklovchi(sabablar), [sabablar]);
-  const saqlashMumkin = toSiqlar.length === 0;
+  const saqlashMumkin = toSiqlar.length === 0 && !ulashilgan.royxat.some((o) => o.id === obyektId);
   const bolimIer = useMemo(() => f2BolimIerarxiya(rows, bolimlar), [rows, bolimlar]);
   const tanlanganBolim: number | null = bolimId !== undefined ? bolimId : bolimlar[0] ? bolimlar[0].id ?? -1 : null;
   const tanlanganAvlod = useMemo(() => (tanlanganBolim == null ? new Set<number>() : avlodKalitlari(bolimIer, tanlanganBolim)), [bolimIer, tanlanganBolim]);
@@ -1313,6 +1318,8 @@ export function F2TayyorlashNative() {
     {bepulNusxa && <BepulKorish {...bepulNusxa} onClose={() => setBepulNusxa(null)} />}
     <div ref={moneyScope} data-ish-muhiti="1" className="flex min-h-full flex-col gap-3">
       {menyu}
+      {ulashilgan.koprik}
+      <UlashilganBelgi royxat={ulashilgan.royxat} obyektId={validId ? obyektId : null} />
       {validId && <ZanjirChizigi joriy="f2" obyektId={obyektId} aosr={aosrQamrov} />}
       {yonPanellar && joriy?.id != null && <EslatmaBayroq kompaniyaId={joriy.id} obyektId={obyektId} aktId={aktId} />}
       {yonPanellar && joriy?.id != null && <NuqsonSoni kompaniyaId={joriy.id} obyektId={obyektId} />}
@@ -1326,8 +1333,9 @@ export function F2TayyorlashNative() {
       {yonPanellar && <TayyorlanganF2lar kompaniyaId={joriy?.id} obyektId={obyektId} />}
       <section className="fz-card flex flex-wrap items-end gap-3 p-3" aria-label={t('F2 parametrlari')}>
         <label className="min-w-[240px] flex-1 text-[12px] font-medium text-text-dim">{t('Obyekt')}
-          <select aria-label={t('Obyekt')} value={validId ? obyektId : ''} onChange={(event) => { const object = tanlagichObyektlari.find((item) => item.id === Number(event.target.value)); if (workspace.isProvider) workspace.setObjectId(object?.id ?? null); else setParams(object ? { obyekt: String(object.id) } : {}); }} className="mt-1.5 block w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-text">
-            <option value="">{t('-- obyektni tanlang --')}</option>{validId && !tanlagichObyektlari.some((item) => item.id === obyektId) && <option value={obyektId}>{t('Obyekt')} {'#'}{obyektId}</option>}<ObyektOptionlari obyektlar={tanlagichObyektlari} kompaniyaId={obyektlar.length ? undefined : (joriy?.id ?? null)} />
+          <select aria-label={t('Obyekt')} value={validId ? obyektId : ''} onFocus={() => setTanlovOchildi(true)} onChange={(event) => { const object = tanlagichObyektlari.find((item) => item.id === Number(event.target.value)) ?? ulashilgan.royxat.find((item) => item.id === Number(event.target.value)); if (workspace.isProvider) workspace.setObjectId(object?.id ?? null); else setParams(object ? { obyekt: String(object.id) } : {}); }} className="mt-1.5 block w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-text">
+            <option value="">{t('-- obyektni tanlang --')}</option>{validId && !tanlagichObyektlari.some((item) => item.id === obyektId) && !ulashilgan.royxat.some((item) => item.id === obyektId) && <option value={obyektId}>{t('Obyekt')} {'#'}{obyektId}</option>}<ObyektOptionlari obyektlar={tanlagichObyektlari} kompaniyaId={obyektlar.length ? undefined : (joriy?.id ?? null)} />
+            <UlashilganOptionlar royxat={ulashilgan.royxat} />
           </select>
         </label>
         {workspace.isProvider ? <div className="text-[12px] font-medium text-text-dim" title={t('Oyni yuqoridagi «Oy» dan o‘zgartiring')}>{t('Oy')}<div aria-label="F2 davri" className="mt-1.5 block rounded-lg border border-border bg-surface-2 px-3 py-2 text-text">{oy.slice(0, 7)}</div></div> : <label className="text-[12px] font-medium text-text-dim">{t('Oy')}<input aria-label="F2 davri" type="month" disabled={aktId != null} title={aktId != null ? t('Qoralama davri tahrirda o‘zgarmaydi') : undefined} value={oy.slice(0, 7)} onChange={(event) => { oyAvto.current = false; setOy(`${event.target.value}-01`); }} className="mt-1.5 block rounded-lg border border-border bg-surface-2 px-3 py-2 text-text" /></label>}
@@ -1473,6 +1481,7 @@ export function F2TayyorlashNative() {
             <div role="group" aria-label={t('Qo‘shimcha amallar')} className="flex items-center gap-1 border-l border-border pl-3">
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
               <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
+              {aktId != null && akt && <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}&akt=${aktId}&topshirish=1`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Oyni topshirish')}</Link>}
               {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}
               <button type="button" onClick={() => void excelYuklash()} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}<TokenNarx kompaniyaId={joriy?.id} amal="f2_hujjat" /></button>
               <button type="button" onClick={() => void bepulKorish()} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm"><Eye aria-hidden="true" />{t('Ko‘rish')}</button>
