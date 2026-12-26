@@ -1,0 +1,283 @@
+/**
+ * ProrabBugun — prorabning telefondagi «Bugun»i: ishlar o'zi chiqadi (smeta qoldig'i + grafik + kechagi fakt), fakt 25/50/75/100% yoki son bilan
+ * bir bosishda (oflayn navbat), foto, bugungi ishlarga kerakli material ↔ sklad va bir bosishda zayavka, kunlik hisobot va ish jurnali varag'i.
+ * Faqat HAJM: pul ko'rsatilmaydi. Noma'lum — «—» (0 emas). Server funksiyasi yo'q bo'lsa — sababi yoziladi, qolgani ishlaydi.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Check, Link2 } from 'lucide-react';
+import { t, raqamFormatla } from '../../i18n/til';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { toast } from '../../umumiy/ui/Toast';
+import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { bugunManbaOl } from '../../api/t2-quruvchi';
+import { faktOl } from '../../api/t2-ish-jurnali';
+import { faktTogriYoz, navbatYozuviniYubor } from '../../api/t2-usta';
+import { sbZayavkaHolatYoz, sbZayavkaYoz, sbZayavkalarOl, type ProcurementRequest } from '../../api/t2-zayavka';
+import { kodMatni, funksiyaYoqmi, kunlikHisobotYoz } from '../../api/t2-maydon';
+import { texnikaMalumotOl } from '../../api/t2-texnika-hujjat';
+import { texnikaKunlik } from '../../lib/quruvchi/texnika-kunlik';
+import { kunlikBolimlar } from '../../lib/quruvchi/kunlik-hisobot';
+import { bugunTaxta } from '../../lib/quruvchi/bugun-taxta';
+import { kunQosh } from '../../lib/quruvchi/umumiy';
+import { bugungiIshlarManbasi } from '../../lib/usta/bugungi-ishlar';
+import { navbatOmbori, navbatniYubor, type NavbatYozuv } from '../../lib/usta/navbat';
+import { fotoSiq } from '../../lib/usta/foto-siq';
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
+import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
+import { matKalit, type M29Kirish } from '../../lib/m29';
+import { bugunIshlari, materialEhtiyoji, songa, ulushHajm, type BugunIsh, type MaterialEhtiyoj } from '../../lib/maydon-bugun/model';
+import { ishJurnaliVaragi } from '../../lib/maydon-bugun/hujjatlar';
+import { useFaktManba } from '../sahifalar/fakt-manba/useFaktManba';
+import { ManbaTanlovi, type TanlovQiymati } from '../sahifalar/fakt-manba/ManbaTanlovi';
+import { manbaTekshir } from '../../lib/fakt-manba/mantiq';
+
+const n = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? '—' : raqamFormatla(x, { maximumFractionDigits: 3 }));
+const inp = 'fz-input min-h-[48px] w-full text-[16px]';
+const katta = 'fz-btn min-h-[48px] justify-center';
+const SABAB = { kechikkan: 'kechikmoqda', reja: 'bugun rejada', kecha: 'kecha ishlangan' } as const;
+const OB_HAVO = ['Ochiq', 'Bulutli', 'Yomg‘ir', 'Qor', 'Shamol', 'Issiq'] as const;
+
+type Manbalar = {
+  ishlar: BugunIsh[]; odam: number | null; texnika: string[]; texnikaKun: ReturnType<typeof texnikaKunlik>['qatorlar'];
+  bugunFakt: Array<{ qatorId: number; kod: string | null; nom: string; birlik: string | null; hajm: number; sana: string }>; ogoh: string[];
+};
+
+async function manbalarOl(kid: number, obyektId: number, bugun: string): Promise<Manbalar> {
+  const kecha = kunQosh(bugun, -1);
+  const [ish, taxta, fakt, tex] = await Promise.all([
+    bugungiIshlarManbasi(obyektId, 'bl'),
+    bugunManbaOl({ kompaniyaId: kid, obyektId, bugun }).catch(() => null),
+    faktOl(obyektId, kecha, bugun).catch(() => null),
+    texnikaMalumotOl(kid, bugun, bugun).catch(() => null),
+  ]);
+  if (!ish.ok) throw new Error(t('Smeta ishlari o‘qilmadi.'));
+  const ogoh: string[] = [];
+  const b = taxta ? bugunTaxta({ bugun, ...taxta }) : null;
+  const grafik = taxta?.grafik.ok ? taxta.grafik.qatorlar.map((q) => ({ id: q.id, kechikmoqda: q.holat === 'kechikmoqda', bosh: q.oz?.bosh, tugash: q.oz?.tugash })) : [];
+  if (!taxta?.grafik.ok) ogoh.push(t('Ish grafigi o‘qilmadi — ishlar kod bo‘yicha tartiblandi.'));
+  if (!fakt || !fakt.ok) ogoh.push(t('Kechagi fakt o‘qilmadi.'));
+  const f = fakt && fakt.ok ? fakt.qatorlar : [];
+  const texnikaKun = tex && tex.ok ? texnikaKunlik({ obyektId, dan: bugun, gacha: bugun, mashinalar: tex.mashinalar, haydovchilar: tex.haydovchilar, reyslar: tex.reyslar, bekatlar: tex.bekatlar }).qatorlar : [];
+  return {
+    ishlar: bugunIshlari({ ishlar: ish.qatorlar, grafik, fakt: f, bugun, kecha }),
+    odam: b?.odam.ok ? b.odam.keldi : null,
+    texnika: texnikaKun.map((x) => x.mashina), texnikaKun,
+    bugunFakt: f.filter((x) => x.sana === bugun), ogoh,
+  };
+}
+
+export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompaniyaId: number; obyektId: number; obyektNom: string; bugun: string }) {
+  const { joriy, superadmin } = useKompaniya() as { joriy?: { permissions?: string[] } | null; superadmin?: boolean };
+  const ruxsat = (p: string) => !!superadmin || !!joriy?.permissions?.includes(p);
+  const faktYoza = ruxsat('fakt.write');
+  const [m, setM] = useState<Manbalar | null>(null);
+  const [xato, setXato] = useState<string | null>(null);
+  const [v, setV] = useState(0);
+  const [kiritma, setKiritma] = useState<Record<number, string>>({});
+  const [foto, setFoto] = useState<Record<number, Blob>>({});
+  const [ochiq, setOchiq] = useState<number | null>(null);
+  const [yuk, setYuk] = useState<number | null>(null);
+  const [xabar, setXabar] = useState<{ tur: 'ok' | 'xato'; matn: string } | null>(null);
+  const [qidir, setQidir] = useState('');
+  const [hammasi, setHammasi] = useState(false);
+  const { holat } = useFaktManba(kompaniyaId, obyektId);
+  const manbaKerak = holat.t === 'bor';
+  const [manba, setManba] = useState<TanlovQiymati>({ manba: null, kim: '' });
+  const ombor = useRef(navbatOmbori());
+
+  useEffect(() => {
+    let faol = true; setXato(null);
+    manbalarOl(kompaniyaId, obyektId, bugun).then((x) => { if (faol) setM(x); }, (e: unknown) => { if (faol) setXato(e instanceof Error ? e.message : t('Ma’lumot o‘qilmadi')); });
+    return () => { faol = false; };
+  }, [kompaniyaId, obyektId, bugun, v]);
+  useEffect(() => { setM(null); setKiritma({}); setFoto({}); setOchiq(null); setXabar(null); }, [obyektId]);
+
+  const yubor = useCallback((y: NavbatYozuv) => (faktYoza && y.tur === 'fakt' ? faktTogriYoz(y) : navbatYozuviniYubor(y)), [faktYoza]);
+
+  const saqla = async (q: BugunIsh) => {
+    const hajm = songa(kiritma[q.qator_id] ?? '');
+    if (hajm == null || hajm <= 0) { setXabar({ tur: 'xato', matn: t('Bajarilgan hajmni yozing yoki foiz tugmasini bosing.') }); return; }
+    if (manbaKerak && (!manba.manba || manbaTekshir(manba.manba, manba.kim))) { setXabar({ tur: 'xato', matn: t('Fakt manbasini tanlang (yuqorida).') }); return; }
+    setYuk(q.qator_id); setXabar(null);
+    const y: NavbatYozuv = {
+      id: crypto.randomUUID(), tur: 'fakt', kompaniyaId, obyektId, yaratildi: Date.now(), urinish: 0,
+      payload: { sana: bugun, qatorlar: [{ qator_id: q.qator_id, hajm }], izoh: '', ...(manbaKerak && manba.manba ? { manba: manba.manba, kelishdi_kim: manba.manba === 'kelishilgan' ? manba.kim.trim() : null } : {}) },
+      ...(foto[q.qator_id] ? { foto: foto[q.qator_id], fotoOperationId: crypto.randomUUID() } : {}),
+    };
+    try {
+      await ombor.current.qosh(y);
+      const h = await navbatniYubor(ombor.current, yubor);
+      const qoldi = (await ombor.current.hammasi()).find((x) => x.id === y.id);
+      if (qoldi?.xato) { await ombor.current.ochir(y.id); setXabar({ tur: 'xato', matn: qoldi.xato }); return; }
+      setKiritma((k) => ({ ...k, [q.qator_id]: '' })); setFoto((k) => { const x = { ...k }; delete x[q.qator_id]; return x; }); setOchiq(null);
+      setXabar({ tur: 'ok', matn: qoldi ? t('Telefonda saqlandi — internet qaytganda o‘zi yuboriladi.') : faktYoza ? t('Fakt yozildi.') : t('Yuborildi — rahbar tasdiqlagach faktga o‘tadi.') });
+      if (h.yuborildi) setV((x) => x + 1);
+    } finally { setYuk(null); }
+  };
+
+  const korinadigan = useMemo(() => {
+    const r = (m?.ishlar ?? []).filter((x) => !qidir.trim() || `${x.kod ?? ''} ${x.nom}`.toLowerCase().includes(qidir.trim().toLowerCase()));
+    return hammasi || qidir.trim() ? r.slice(0, 60) : r.slice(0, 8);
+  }, [m, qidir, hammasi]);
+
+  if (xato) return <div role="alert" className="text-[13px] text-danger">{xato} <button type="button" className="fz-btn fz-btn--sm" onClick={() => setV((x) => x + 1)}>{t('Qayta urinish')}</button></div>;
+  if (!m) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="prorab-bugun">
+      <section className="rounded-md border border-border p-3" aria-label={t('Bugungi ishlar')}>
+        <h3 className="mb-1 text-[16px] font-semibold">{t('Bugungi ishlar')}</h3>
+        <p className="mb-2 text-[12px] text-text-mute">{t('Manba: smeta qoldig‘i, ish grafigi va kechagi fakt. Foizni bosing — hajm o‘zi to‘ladi.')}</p>
+        {m.ogoh.map((o) => <p key={o} className="mb-1 text-[12px] text-warn">{o}</p>)}
+        {manbaKerak && <div className="mb-2"><ManbaTanlovi qiymat={manba} onOzgar={setManba} katta /></div>}
+        {m.ishlar.length > 8 && <input className={`${inp} mb-2`} value={qidir} onChange={(e) => setQidir(e.target.value)} placeholder={t('Ish qidirish')} aria-label={t('Ish qidirish')} />}
+        {!m.ishlar.length && <p className="text-[13px] text-text-mute">{t('Qoldig‘i bor ish yo‘q.')}</p>}
+        <ul className="flex flex-col gap-2">
+          {korinadigan.map((q) => (
+            <li key={q.qator_id} className="rounded-md border border-border p-2" data-testid="bugun-ish">
+              <button type="button" className="block min-h-[44px] w-full text-left" aria-expanded={ochiq === q.qator_id} onClick={() => setOchiq(ochiq === q.qator_id ? null : q.qator_id)}>
+                <span className="block text-[14px] font-medium">{q.nom}</span>
+                <span className="block text-[12px] text-text-mute">{q.kod ? `${q.kod} · ` : ''}{t('qoldiq')}: {n(q.qoldiq_hajm)} {q.birlik ?? ''}{q.kecha != null && ` · ${t('kecha')}: ${n(q.kecha)}`}{q.sabab && ` · ${t(SABAB[q.sabab])}`}</span>
+                {q.bugunKiritilgan != null && <span className="inline-flex items-center gap-1 text-[12px] text-ok"><Check size={14} aria-hidden="true" />{t('Bugun kiritilgan')}: {n(q.bugunKiritilgan)} {q.birlik ?? ''}</span>}
+              </button>
+              <div className="mt-1 grid grid-cols-4 gap-1">
+                {[25, 50, 75, 100].map((f) => {
+                  const h = ulushHajm(q.qoldiq_hajm, f);
+                  return <button key={f} type="button" className={`${katta} ${h != null && kiritma[q.qator_id] === String(h) ? 'fz-btn--primary' : ''}`} disabled={h == null} aria-label={t('{nom}: qoldiqning {foiz}%', { nom: q.nom, foiz: f })}
+                    onClick={() => { setKiritma((k) => ({ ...k, [q.qator_id]: String(h) })); setOchiq(q.qator_id); }}>{f}%</button>;
+                })}
+              </div>
+              {(ochiq === q.qator_id || !!kiritma[q.qator_id]) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input className="fz-input min-h-[48px] w-[120px] text-right text-[16px]" inputMode="decimal" value={kiritma[q.qator_id] ?? ''} aria-label={t('{nom}: bajarilgan hajm', { nom: q.nom })} onChange={(e) => setKiritma((k) => ({ ...k, [q.qator_id]: e.target.value }))} />
+                  <span className="text-[13px] text-text-dim">{q.birlik}</span>
+                  <label className={`${katta} cursor-pointer`}><Camera size={18} aria-hidden="true" />{foto[q.qator_id] ? t('Foto tayyor') : t('Foto')}
+                    <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_boshqa' }); const b = await fotoSiq(f); setFoto((k) => ({ ...k, [q.qator_id]: b })); } }} /></label>
+                  <button type="button" className={`${katta} fz-btn--primary flex-1`} disabled={yuk != null} onClick={() => void saqla(q)}>{yuk === q.qator_id ? t('Saqlanmoqda…') : t('Saqlash')}</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {!qidir && !hammasi && m.ishlar.length > 8 && <button type="button" className={`${katta} mt-2 w-full`} onClick={() => setHammasi(true)}>{t('Yana ishlar')} ({m.ishlar.length - 8})</button>}
+        {xabar && <p role={xabar.tur === 'ok' ? 'status' : 'alert'} className={`mt-2 text-[14px] ${xabar.tur === 'ok' ? 'text-ok' : 'text-danger'}`}>{xabar.matn}</p>}
+        <p className="mt-2 text-[12px] text-text-dim">{t('Odamlar')}: {m.odam == null ? '—' : m.odam} · {t('Texnika')}: {m.texnika.length ? m.texnika.join(', ') : '—'}</p>
+      </section>
+      <MaterialVaHisobot kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} m={m} kiritma={kiritma} zayavkaYoza={ruxsat('document.write') || ruxsat('supply.write') || faktYoza} />
+    </div>
+  );
+}
+
+function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma, zayavkaYoza }: {
+  kompaniyaId: number; obyektId: number; obyektNom: string; bugun: string; m: Manbalar; kiritma: Record<number, string>; zayavkaYoza: boolean;
+}) {
+  const [smeta, setSmeta] = useState<M29Kirish | null>(null);
+  const [zayavkalar, setZayavkalar] = useState<ProcurementRequest[]>([]);
+  const [matXato, setMatXato] = useState<string | null>(null);
+  const [yuk, setYuk] = useState(false);
+  const [band, setBand] = useState<string | null>(null);
+  const [obHavo, setObHavo] = useState('');
+  const [muammo, setMuammo] = useState('');
+  const [jurnal, setJurnal] = useState<Uint8Array | null>(null);
+  const [hisobot, setHisobot] = useState<string | null>(null);
+
+  const materialOl = async (): Promise<M29Kirish | null> => {
+    if (smeta) return smeta;
+    setYuk(true); setMatXato(null);
+    try {
+      const [r, z] = await Promise.all([m29KirishOl(obyektId, { yengil: true }), sbZayavkalarOl(kompaniyaId, obyektId).catch(() => null)]);
+      setSmeta(r.kirish); if (z?.ok && Array.isArray(z.qatorlar)) setZayavkalar(z.qatorlar);
+      if (r.ogoh) setMatXato(r.ogoh);
+      return r.kirish;
+    } catch (e) { setMatXato(e instanceof Error ? e.message : t('Ma’lumot o‘qilmadi')); return null; } finally { setYuk(false); }
+  };
+  /* Bugungi hajm: yozilgan fakt; yozilmagan bo'lsa — kiritilayotgan son. */
+  const hajmlar = useMemo(() => {
+    const h = new Map<number, number>();
+    for (const f of m.bugunFakt) h.set(f.qatorId, (h.get(f.qatorId) ?? 0) + f.hajm);
+    for (const [id, s] of Object.entries(kiritma)) { const x = songa(s); if (x) h.set(Number(id), (h.get(Number(id)) ?? 0) + x); }
+    return h;
+  }, [m.bugunFakt, kiritma]);
+  const ehtiyoj = useMemo(() => (smeta ? materialEhtiyoji(smeta.smeta, hajmlar, smeta.sklad) : null), [smeta, hajmlar]);
+  const ochiqZayavka = (x: MaterialEhtiyoj) => zayavkalar.find((z) => !['delivered', 'closed', 'cancelled'].includes(z.status) && matKalit(z.itemText, z.unit) === x.kalit);
+
+  const zayavka = async (x: MaterialEhtiyoj) => {
+    const miqdor = x.yetmaydi ?? x.kerak;
+    setBand(x.kalit);
+    try {
+      const r = await sbZayavkaYoz(kompaniyaId, { obyektId, itemText: x.nom, requestedQty: miqdor, unit: x.birlik ?? undefined, requiredDate: bugun, note: t('Bugungi ishlar smeta normasi bo‘yicha') });
+      if (!r.ok) { toast(t('Zayavka yozilmadi.'), 'danger'); return; }
+      const z = await sbZayavkalarOl(kompaniyaId, obyektId);
+      const q = z.ok && Array.isArray(z.qatorlar) ? z.qatorlar : [];
+      const yangi = q.find((y) => y.id === r.id);
+      const yuborildi = yangi ? (await sbZayavkaHolatYoz(kompaniyaId, yangi, 'submitted')).ok : false;
+      setZayavkalar(yangi ? q.map((y) => (y.id === yangi.id && yuborildi ? { ...y, status: 'submitted' as const } : y)) : q);
+      toast(yuborildi ? t('Zayavka yuborildi.') : t('Zayavka qoralama bo‘lib saqlandi — Ta’minotda yuboring.'), 'ok');
+    } finally { setBand(null); }
+  };
+
+  const muzlatilganIzoh = (material: Array<{ nom: string; birlik: string | null; hajm: number }>) =>
+    [obHavo && `Погода: ${obHavo}`, material.length ? `Материалы (расход со склада): ${material.map((x) => `${x.nom} ${x.hajm} ${x.birlik ?? ''}`).join('; ')}` : '', muammo.trim() && `Проблемы: ${muammo.trim()}`].filter(Boolean).join('\n');
+  const bugunChiqim = (k: M29Kirish | null) => (k?.sklad ?? []).filter((s) => s.operatsiya === 'rasxod' && s.sana.slice(0, 10) === bugun && s.obyomi != null).map((s) => ({ nom: s.nomi ?? '', birlik: s.birligi, hajm: Number(s.obyomi) }));
+
+  const korish = async () => {
+    const k = await materialOl();
+    setJurnal(ishJurnaliVaragi({ obyekt: obyektNom, sana: bugun, obHavo, muammo: muammo.trim(), odamlar: m.odam, texnika: m.texnika, ishlar: m.bugunFakt, materiallar: bugunChiqim(k) }));
+  };
+  const hisobotYoz = async () => {
+    setBand('hisobot'); setHisobot(null);
+    try {
+      const k = await materialOl();
+      const bolimlar = kunlikBolimlar({ sana: bugun, fakt: m.bugunFakt, texnika: m.texnikaKun, fotoSoni: null, izoh: muzlatilganIzoh(bugunChiqim(k)) });
+      const r = await kunlikHisobotYoz({ kompaniyaId, obyektId, sana: bugun, bolimlar });
+      setHisobot(r.ok ? t('Kunlik hisobot saqlandi — u shu sahifadagi «Buyurtmachiga kunlik hisobot» bo‘limida ko‘rinadi.') : funksiyaYoqmi(r) ? t('Server hali yangilanmagan — jurnal varag‘ini ko‘rish ishlaydi.') : t(kodMatni(r.code)));
+    } finally { setBand(null); }
+  };
+  const havola = async () => {
+    const url = `${window.location.origin}/admin/maydon?tab=bugun&obyekt=${obyektId}`;
+    try { await navigator.clipboard.writeText(url); toast(t('Ichki havola nusxalandi.'), 'ok'); } catch { toast(url, 'ok'); }
+  };
+
+  return (
+    <>
+      <section className="rounded-md border border-border p-3" aria-label={t('Bugunga material')}>
+        <h3 className="mb-2 text-[16px] font-semibold">{t('Bugunga material')}</h3>
+        {!smeta && <button type="button" className={`${katta} w-full`} disabled={yuk} onClick={() => void materialOl()}>{yuk ? t('Yuklanmoqda…') : t('Sklad bilan solishtirish')}</button>}
+        {matXato && <p className="text-[12px] text-warn">{matXato}</p>}
+        {ehtiyoj && !ehtiyoj.materiallar.length && <p className="text-[13px] text-text-mute">{t('Avval bugungi hajmni yozing — kerakli material smeta normasi bo‘yicha chiqadi.')}</p>}
+        <ul className="flex flex-col gap-2">
+          {ehtiyoj?.materiallar.map((x) => {
+            const bor = ochiqZayavka(x);
+            const tugma = !bor && zayavkaYoza && (x.yetmaydi == null || x.yetmaydi > 0);
+            return (
+              <li key={x.kalit} className="rounded-md border border-border p-2 text-[13px]" data-testid="ehtiyoj">
+                <div className="font-medium">{x.nom}</div>
+                <div className="text-text-mute">{t('kerak')}: {n(x.kerak)} · {t('skladda')}: {n(x.skladda)} {x.birlik ?? ''}</div>
+                {x.yetmaydi != null && x.yetmaydi > 0 && <div className="text-danger">{t('yetmaydi')}: {n(x.yetmaydi)} {x.birlik ?? ''}</div>}
+                {x.skladda == null && <div className="text-warn">{t('Skladda bu material bo‘yicha yozuv yo‘q — qoldiq noma’lum.')}</div>}
+                {bor && <div className="text-ok">{t('Zayavka allaqachon bor')}</div>}
+                  {tugma && <button type="button" className={`${katta} mt-1 w-full`} disabled={band != null} onClick={() => void zayavka(x)}>{t('Zayavka yuborish')}: {n(x.yetmaydi ?? x.kerak)} {x.birlik ?? ''}</button>}
+              </li>
+            );
+          })}
+        </ul>
+        {!!ehtiyoj?.normasiz && <p className="mt-1 text-[12px] text-text-mute">{t('{n} ta resursda norma yo‘q — hisobga kirmadi.', { n: ehtiyoj.normasiz })}</p>}
+      </section>
+      <section className="rounded-md border border-border p-3" aria-label={t('Kunlik hisobot va jurnal')}>
+        <h3 className="mb-2 text-[16px] font-semibold">{t('Kunlik hisobot va jurnal')}</h3>
+        <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('Ob-havo')}>
+          {OB_HAVO.map((o) => <button key={o} type="button" role="radio" aria-checked={obHavo === o} className={`${katta} ${obHavo === o ? 'fz-btn--primary' : ''}`} onClick={() => setObHavo(obHavo === o ? '' : o)}>{t(o)}</button>)}
+        </div>
+        <textarea className={`${inp} mt-2 min-h-[72px]`} value={muammo} maxLength={800} onChange={(e) => setMuammo(e.target.value)} aria-label={t('Muammolar')} placeholder={t('Muammo bo‘lsa yozing (ixtiyoriy)')} />
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <button type="button" className={katta} onClick={() => void korish()}>{t('Jurnal varag‘ini ko‘rish')}</button>
+          <button type="button" className={`${katta} fz-btn--primary`} disabled={band != null} onClick={() => void hisobotYoz()}>{t('Kunlik hisobotni saqlash')}</button>
+          <button type="button" className={katta} onClick={() => void havola()}><Link2 size={16} aria-hidden="true" />{t('Ichki havola')}</button>
+        </div>
+        {hisobot && <p role="status" className="mt-2 text-[13px]">{hisobot}</p>}
+        <p className="mt-2 text-[11px] text-text-mute">{t('Hujjat tashqariga yuborilmaydi: ko‘rish bepul, yuklab olish bu yerda yo‘q (narx kaliti belgilanmagan).')}</p>
+      </section>
+      {jurnal && <BepulKorish bytes={jurnal} sarlavha={t('Umumiy ish jurnali')} onClose={() => setJurnal(null)} />}
+    </>
+  );
+}
