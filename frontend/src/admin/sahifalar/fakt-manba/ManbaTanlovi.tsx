@@ -15,6 +15,7 @@ export function ManbaTanlovi({ qiymat, onOzgar, katta = false, turlar = TANLANAD
         {turlar.map((m) => (
           <button key={m} type="button" role="radio" aria-checked={qiymat.manba === m} onClick={() => onOzgar({ ...qiymat, manba: m })}
             className={`rounded-[var(--radius-md)] border px-2 text-left text-[13px] font-medium leading-4 ${katta ? 'min-h-[56px] text-[15px]' : 'min-h-[44px]'} ${qiymat.manba === m ? 'border-transparent bg-accent/15 text-text' : 'border-border bg-surface text-text-dim'}`}>
+            <span aria-hidden="true" className={`mr-2 inline-block h-3.5 w-3.5 flex-none rounded-full align-[-2px] ${qiymat.manba === m ? 'border-4 border-accent' : 'border-2 border-[var(--border-strong)]'}`} />
             {manbaNomi(m)}
           </button>))}
       </div>

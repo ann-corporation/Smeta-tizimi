@@ -9,7 +9,7 @@ vi.mock('../../api/t2-zayavka', () => ({ sbZayavkalarOl: m.zayavka, sbZayavkaHol
 vi.mock('../../api/t2-obyekt-kirim', () => ({ obyektKirimlariOl: m.kirim }));
 vi.mock('../../api/t2-sifat', () => ({ kirishNazoratYoz: m.nazorat }));
 vi.mock('../../api/t2-hujjat-canonical', () => ({ hujjatYukla: vi.fn() }));
-vi.mock('../../api/t2-ombor', () => ({ omborQoldiq: m.qoldiq }));
+vi.mock('../../api/t2-ombor', () => ({ omborQoldiq: m.qoldiq, omborYoz: m.yoz }));
 vi.mock('../../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => ({ obyektlar: OBYEKTLAR, yuklanmoqda: false }) }));
 vi.mock('../../umumiy/kontekst/PTOWorkspaceContext', () => ({ useGlobalObyektId: () => [null, () => {}] }));
 const OBYEKTLAR = [{ id: 8, nom: 'Sinov obyekt' }];
@@ -29,7 +29,7 @@ describe('OmborAmallar', () => {
 
   it('zayavkadan qabul: kam kelgani yoziladi, holat qisman, nazorat ulanadi, M-7 chiqadi', async () => {
     m.zayavka.mockResolvedValue({ ok: true, qatorlar: [{ id: 5, obyektId: 8, itemText: 'Sement', requestedQty: 10, unit: 't', status: 'ordered', deliveredQty: 0, remainingQty: 10, version: 1 }] });
-    m.yoz.mockResolvedValue({ ok: true });
+    m.yoz.mockResolvedValue({ ok: true, harakat_id: 77 });
     m.holat.mockResolvedValue({ ok: true });
     m.kirim.mockResolvedValue([{ id: 77, sana: '2026-12-26', nomi: 'Sement', birligi: 't', obyomi: 9, postavshik: null, izoh: 'Накладная № 15; заявка №5' }]);
     m.nazorat.mockResolvedValue({ ok: true });

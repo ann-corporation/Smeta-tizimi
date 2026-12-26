@@ -9,7 +9,7 @@ import { havolaBandlari, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
-import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog, SUB_OBYEKTSIZ_ASBOBLARI } from './tomon/asbobProfil';
+import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog, ozObyektsizYashirin, SUB_OBYEKTSIZ_ASBOBLARI } from './tomon/asbobProfil';
 import { useSevimlilar } from './sevimli';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { useModullar } from '../api/t2-modul';
@@ -60,8 +60,8 @@ export function AsboblarBolim() {
   const subKabinet = sub && !!sahifaKalitKorinadi('subpudratchi', nk);
   const obyektsiz = faqatBuyurtmachiYokiNazorat(profil) && ozObyektlar.length === 0;
   const toliq = useMemo(() => asbobKatalogi(nk), [nk]);
-  const katalog = useMemo(() => ishingizBirinchi(obyektsiz ? ozObyektsizKatalog(toliq) : toliq, profil), [toliq, profil.map((p) => p.kod).join(), obyektsiz, subObyektsiz]); // eslint-disable-line react-hooks/exhaustive-deps
-  const yashirinKalit = useMemo(() => new Set(obyektsiz ? toliq.flatMap((g) => g.asboblar.filter((a) => OZ_OBYEKT_ASBOBLARI.has(a.kod) && a.sahifa).map((a) => a.sahifa!.kalit)) : []), [toliq, obyektsiz]);
+  const katalog = useMemo(() => ishingizBirinchi(obyektsiz ? ozObyektsizKatalog(toliq, profil) : toliq, profil), [toliq, profil.map((p) => p.kod).join(), obyektsiz, subObyektsiz]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yashirinKalit = useMemo(() => new Set(obyektsiz ? toliq.flatMap((g) => g.asboblar.filter((a) => ozObyektsizYashirin(a.kod, profil) && a.sahifa).map((a) => a.sahifa!.kalit)) : []), [toliq, obyektsiz, profil.map((p) => p.kod).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob' && !yashirinKalit.has(x.kalit)).slice(0, 4), [uid, kid, yashirinKalit]);
   const kutish = chizildi.current !== korinishKaliti;
   const skrollKaliti = `${uid ?? '-'}:${kid ?? '-'}`;

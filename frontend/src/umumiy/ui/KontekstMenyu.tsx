@@ -50,6 +50,15 @@ function tabiiyKerak(e: RMouse): boolean {
 /** «Bu son qayerdan?» o‘z menyusini o‘zi ochadi (AiKorsatkich). */
 const korsatkichmi = (n: EventTarget | null) => n instanceof Element && !!n.closest('[data-ai-korsatkich]');
 
+/** Klaviaturadan ochilgan menyu joyi: fokusdagi element yonida; element katta (sahifa/bo'sh joy) bo'lsa — ekran o'rtasi, chap-yuqori burchak emas. */
+export function klaviaturaJoyi(el: Element | null): MenyuJoy {
+  const r = el && el !== document.body && el !== document.documentElement ? el.getBoundingClientRect() : null;
+  if (!r || r.height > innerHeight / 2) return { x: Math.round(innerWidth / 2 - 110), y: Math.round(innerHeight / 3) };
+  return { x: r.left + 12, y: r.bottom };
+}
+/** Brauzer klaviatura bilan yuborgan `contextmenu` hodisasida koordinata yo'q (0,0). */
+export function kursorsiz(e: { clientX: number; clientY: number }): boolean { return e.clientX <= 1 && e.clientY <= 1; }
+
 /** O‘ng tugma, klaviatura (Menu / Shift+F10) va uzoq bosish. `ochish` false qaytarsa — hech narsa ushlanmaydi. */
 export function useUzoqBosish(ochish: (j: MenyuJoy, el: Element) => boolean | void) {
   const taymer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -75,14 +84,13 @@ function bogla(
       if (tabiiyKerak(e) || korsatkichmi(e.target)) return;
       const teginish = !!taymer.current;
       bekor();
-      if (ochish({ x: e.clientX, y: e.clientY }, e.currentTarget) === false) return;
+      if (ochish(kursorsiz(e) ? klaviaturaJoyi(document.activeElement) : { x: e.clientX, y: e.clientY }, e.currentTarget) === false) return;
       if (teginish) ishladi.current = true;
       e.preventDefault(); e.stopPropagation();
     },
     onKeyDown: (e: RKeyboard) => {
       if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) || maydonmi(e.target)) return;
-      const r = (e.target as Element).getBoundingClientRect();
-      if (ochish({ x: r.left + 12, y: r.bottom }, e.currentTarget) === false) return;
+      if (ochish(klaviaturaJoyi(e.target as Element), e.currentTarget) === false) return;
       e.preventDefault(); e.stopPropagation();
     },
     onTouchStart: (e: RTouch) => {

@@ -125,6 +125,8 @@ export default function TestAosr() {
   /* Obyekt: ?obyekt= (qadam chizig'i/boshqa sahifalardan) — birinchi obyektga o'zi tushmaydi (audit 47). */
   const [qidiruv, setQidiruv] = useSearchParams();
   const urlObyekt = Number(qidiruv.get('obyekt')) || null;
+  /* «Oyni topshirish → Tuzatish» shu oyga olib keladi. */
+  const oyUrl = /^\d{4}-\d{2}$/.test(qidiruv.get('oy') ?? '') ? qidiruv.get('oy')! : null;
   const [varaq, setVaraq] = useState<'akt' | 'lab'>('akt');
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useGlobalObyektId(); // yagona yuqori tanlov (navigatsiya oqimi)
@@ -233,6 +235,7 @@ export default function TestAosr() {
   const tartibMeta = useMemo(() => new Map(aktlar.map((a) => [a.id, aosrTartibMeta(a, bog.get(a.id) ?? [], rz)] as const)), [aktlar, bog, rz]);
   const labYoq = useMemo(() => new Map(aktlar.map((a) => [a.id, labYetishmaydi(a, protokollar.filter((p) => p.aosr_ids?.includes(a.id)).map((p) => p.sinov_turi))] as const)), [aktlar, protokollar]);
   const tartiblangan = useMemo(() => aosrTartibla(aktlar.filter((a) => bekorKorsat || a.holat !== 'bekor'), tartibMeta), [aktlar, tartibMeta, bekorKorsat]);
+  const korinadiganAktlar = oyUrl ? tartiblangan.filter((a) => String(a.sana ?? '').startsWith(oyUrl)) : tartiblangan;
   const raqamHolati = useMemo(() => raqamTekshiruv(faolAktlar, aktlar.filter((a) => a.holat === 'bekor')), [aktlar]); // eslint-disable-line react-hooks/exhaustive-deps
   const sifat = useMemo(() => new Map(aktlar.map((a) => [a.id, aktSifatMuammolari(a)] as const)), [aktlar]);
   const dublikat = useMemo(() => new Set(aktDublikatlari(aktlar)), [aktlar]);
@@ -1050,7 +1053,13 @@ export default function TestAosr() {
                     </span></div>
                   )}
                   <AosrReestrXulosa k={tekshiruv.korsatkich} />
-                  {tartiblangan.map((a) => (
+                  {oyUrl && (
+                    <div className="fz-note fz-note--info m-3 flex flex-wrap items-center gap-2" data-testid="aosr-oy-filtr">
+                      <span>{t('Faqat {oy} oyi aktlari: {n} ta', { oy: oyUrl, n: korinadiganAktlar.length })}</span>
+                      <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQidiruv((p) => { const x = new URLSearchParams(p); x.delete('oy'); return x; }, { replace: true })}>{t('Hamma oylar')}</button>
+                    </div>
+                  )}
+                  {korinadiganAktlar.map((a) => (
                     <div key={a.id} id={`aosr-akt-${a.id}`} tabIndex={-1} data-yangi={saqlandi?.id === a.id || undefined} className={`cursor-pointer px-4 py-2.5 hover:bg-surface-2 ${a.holat === 'bekor' ? 'opacity-60' : ''} ${saqlandi?.id === a.id ? 'bg-surface-2 ring-2 ring-accent/60' : ''}`} onClick={() => setForma({ ...a, komissiya: Array.isArray(a.komissiya) ? a.komissiya : [], holat: a.holat === 'bekor' ? 'yangi' : a.holat })}>
                       <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
                         <div className="min-w-0">

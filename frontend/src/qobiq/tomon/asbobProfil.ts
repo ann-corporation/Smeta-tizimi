@@ -77,9 +77,14 @@ const NAZORAT_TOMON: ReadonlySet<string> = new Set(['buyurtmachi', 'texnadzor'])
 /** Ish joyi FAQAT buyurtmachi / texnik nazorat tomoni (pudratchi va boshqa turi yo'q). */
 export const faqatBuyurtmachiYokiNazorat = (ps: readonly TomonProfili[]): boolean => ps.length > 0 && ps.every((p) => NAZORAT_TOMON.has(p.kod));
 
+/** Texnik nazorat ulashilgan obyektda ishlaydi: AOSR, Qurilish maydoni va Foto-dalil o'z obyekti bo'lmasa ham qoladi. */
+const NAZORATDA_QOLADI: ReadonlySet<string> = new Set(['aosr', 'maydon', 'foto']);
+export const ozObyektsizYashirin = (kod: string, ps: readonly TomonProfili[] = []): boolean =>
+  OZ_OBYEKT_ASBOBLARI.has(kod) && !(NAZORATDA_QOLADI.has(kod) && ps.some((p) => p.kod === 'texnadzor'));
+
 /** O'z obyekti yo'q buyurtmachi/nazorat ish joyi: obyektga bog'liq asboblar umuman taklif qilinmaydi (ruxsat o'zgarmaydi). */
-export function ozObyektsizKatalog(katalog: readonly KorinadiGuruh[]): KorinadiGuruh[] {
-  return katalog.map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => !OZ_OBYEKT_ASBOBLARI.has(a.kod)) })).filter((g) => g.asboblar.length > 0);
+export function ozObyektsizKatalog(katalog: readonly KorinadiGuruh[], ps: readonly TomonProfili[] = []): KorinadiGuruh[] {
+  return katalog.map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => !ozObyektsizYashirin(a.kod, ps)) })).filter((g) => g.asboblar.length > 0);
 }
 
 /** Katalogni qayta tartiblaydi: «sizning» guruhi + qolganlari. Kartalar soni o'zgarmaydi. */
