@@ -112,7 +112,7 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
               <span className="min-w-0 flex-1">{t(shaxsiy && x.kod === 'tasdiq' && x.holat === 'ok' ? 'F-2 yakunlangan (pudratchi tomonidan, buyurtmachi tasdig‘i emas)' : x.holat === 'ok' ? NOMI[x.kod].ok : NOMI[x.kod].yoq)}
                 {x.holat === 'kamchilik' && x.kod !== 'tasdiq' && <b> — {x.soni}</b>}
                 {x.holat === 'nomalum' && <span className="text-text-mute"> — {t('tekshirib bo‘lmadi')}</span>}</span>
-              {x.holat === 'kamchilik' && NOMI[x.kod].yol && <Link className="text-[12px] text-accent underline" to={`${NOMI[x.kod].yol}?obyekt=${obyektId}`}>{t('Tuzatish')}</Link>}
+              {x.holat === 'kamchilik' && NOMI[x.kod].yol && <Link className="text-[12px] text-accent underline" to={`${NOMI[x.kod].yol}?obyekt=${obyektId}${NOMI[x.kod].yol === '/admin/aosr' ? `&oy=${oy}` : ''}`}>{t('Tuzatish')}</Link>}
             </div>
             {x.namuna.length > 0 && <div className="truncate pl-6 text-[11.5px] text-text-mute">{x.namuna.join(' · ')}</div>}
           </li>

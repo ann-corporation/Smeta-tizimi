@@ -65,6 +65,47 @@ begin
   return jsonb_build_object('ok', true, 'qayd', jsonb_build_object('id', v.id, 'sana', v.sana, 'malumot', v.malumot, 'vaqt', v.yaratilgan));
 end $$;
 
+-- Kirim STORNO qilinganda zayavka holati orqaga qaytadi (holat mashinasi orqaga yurmaydi - faqat shu tor yo'l).
+-- Miqdor serverdagi yozuvdan olinadi; yozuv haqiqatan bekor qilingan va aynan shu zayavkaga belgilangan bo'lishi shart; har yozuv uchun BIR MARTA.
+create or replace function public.t2_ombor_zayavka_qaytar_v1(
+  p_actor_id bigint, p_kompaniya_id bigint, p_sklad_id bigint, p_harakat_id bigint, p_zayavka_id bigint)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_kirish text; h public.t2_sklad_harakat; z public.t2_erp_taminot; v_op uuid; v_tag text; v_sof numeric; v_yangi numeric; v_holat text;
+begin
+  v_kirish := public.t2_ombor_kirish_v1(p_actor_id, p_kompaniya_id, p_sklad_id, true);
+  if v_kirish is distinct from 'OK' then return jsonb_build_object('ok', false, 'code', coalesce(v_kirish, 'PERMISSION_DENIED')); end if;
+  select * into h from public.t2_sklad_harakat x
+   where x.id = p_harakat_id and x.kompaniya_id = p_kompaniya_id and x.c11_sklad_id = p_sklad_id and x.operatsiya = 'prixod';
+  if not found then return jsonb_build_object('ok', false, 'code', 'KIRIM_TOPILMADI'); end if;
+  if not exists (select 1 from public.t2_sklad_harakat r where r.kompaniya_id = p_kompaniya_id and r.holat = 'faol'
+       and ((r.c11_juft_id = h.id and r.manba = 'ombor_tuzat_storno_v1') or r.c11_storno_of_id = h.id)) then
+    return jsonb_build_object('ok', false, 'code', 'KIRIM_BEKOR_EMAS'); end if;
+  v_tag := 'заявка №' || p_zayavka_id || '([^0-9]|$)';
+  if coalesce(h.izoh, '') !~ v_tag then return jsonb_build_object('ok', false, 'code', 'ZAYAVKA_BOGLANMAGAN'); end if;
+  select * into z from public.t2_erp_taminot t where t.id = p_zayavka_id and t.kompaniya_id = p_kompaniya_id for update;
+  if not found then return jsonb_build_object('ok', false, 'code', 'ZAYAVKA_TOPILMADI'); end if;
+  v_op := md5('ombor_zayavka_qaytar:' || p_kompaniya_id || ':' || p_harakat_id)::uuid;
+  if exists (select 1 from public.t2_procurement_request_operation o where o.kompaniya_id = p_kompaniya_id and o.operation_id = v_op) then
+    return jsonb_build_object('ok', true, 'status', z.status, 'takror', true); end if;
+  if z.status not in ('partially_delivered', 'delivered') then return jsonb_build_object('ok', false, 'code', 'ZAYAVKA_HOLATI', 'status', z.status); end if;
+  -- shu zayavkaga belgilangan, bekor qilinmagan ombor kirimlari yig'indisi (ortiq kelganda miqdor kesilgan bo'lishi mumkin)
+  select coalesce(sum(x.obyomi), 0) into v_sof from public.t2_sklad_harakat x
+   where x.kompaniya_id = p_kompaniya_id and x.operatsiya = 'prixod' and x.holat = 'faol' and x.c11_sklad_id is not null
+     and x.c11_storno_of_id is null and x.manba <> 'ombor_tuzat_storno_v1' and coalesce(x.izoh, '') ~ v_tag
+     and not exists (select 1 from public.t2_sklad_harakat r where r.kompaniya_id = x.kompaniya_id and r.holat = 'faol'
+           and ((r.c11_juft_id = x.id and r.manba = 'ombor_tuzat_storno_v1') or r.c11_storno_of_id = x.id));
+  v_yangi := least(z.delivered_qty, greatest(v_sof, z.delivered_qty - h.obyomi, 0));
+  v_holat := case when v_yangi <= 0 then 'ordered' when v_yangi < z.requested_qty then 'partially_delivered' else 'delivered' end;
+  update public.t2_erp_taminot set status = v_holat, delivered_qty = v_yangi, version = version + 1 where id = z.id returning * into z;
+  insert into public.t2_procurement_request_operation (kompaniya_id, operation_id, request_id, action, result_version)
+    values (p_kompaniya_id, v_op, z.id, 'transition', z.version);
+  perform public.t2_audit_yoz(p_kompaniya_id, 'zayavka_storno_qaytdi', 'taminot', z.obyekt_id,
+    format('zayavka_id=%s; harakat_id=%s; holat=%s; yetkazilgan=%s; actor_id=%s', z.id, h.id, v_holat, v_yangi, p_actor_id), 'actor:' || p_actor_id, null);
+  return jsonb_build_object('ok', true, 'status', v_holat, 'delivered_qty', v_yangi, 'takror', false);
+end $$;
+
+revoke all on function public.t2_ombor_zayavka_qaytar_v1(bigint, bigint, bigint, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.t2_ombor_zayavka_qaytar_v1(bigint, bigint, bigint, bigint, bigint) to service_role;
 revoke all on function public.t2_ombor_qayd_yoz_v1(bigint, bigint, bigint, text, bigint, date, jsonb, uuid) from public, anon, authenticated;
 revoke all on function public.t2_ombor_qayd_oxirgi_v1(bigint, bigint, bigint, text, bigint) from public, anon, authenticated;
 grant execute on function public.t2_ombor_qayd_yoz_v1(bigint, bigint, bigint, text, bigint, date, jsonb, uuid) to service_role;

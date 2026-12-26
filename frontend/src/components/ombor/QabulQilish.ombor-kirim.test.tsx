@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { QabulQilish } from './QabulQilish';
 
-const m = vi.hoisted(() => ({ yoz: vi.fn(), tuzat: vi.fn(), obyektSklad: vi.fn(), zayavka: vi.fn(), holat: vi.fn(), nazorat: vi.fn(), yop: vi.fn() }));
+const m = vi.hoisted(() => ({ yoz: vi.fn(), tuzat: vi.fn(), obyektSklad: vi.fn(), zayavka: vi.fn(), holat: vi.fn(), nazorat: vi.fn(), yop: vi.fn(), qaytar: vi.fn() }));
 vi.mock('../../api/supabase', () => ({ sbSkladgaYozish: m.obyektSklad, yangiOperationId: () => 'op-1' }));
-vi.mock('../../api/t2-ombor', () => ({ omborYoz: m.yoz, omborTuzat: m.tuzat }));
+vi.mock('../../api/t2-ombor', () => ({ omborYoz: m.yoz, omborTuzat: m.tuzat, omborZayavkaQaytar: m.qaytar }));
 vi.mock('../../api/t2-zayavka', () => ({ sbZayavkalarOl: m.zayavka, sbZayavkaHolatYoz: m.holat }));
 vi.mock('../../api/t2-sifat', () => ({ kirishNazoratYoz: m.nazorat, kirishNazoratYop: m.yop }));
 vi.mock('../../api/t2-hujjat-canonical', () => ({ hujjatYukla: vi.fn() }));
@@ -43,6 +43,25 @@ describe('QabulQilish — ombor kirimi', () => {
     await screen.findByText(/Kirim bekor qilindi/);
     expect(m.tuzat).toHaveBeenCalledWith(1, 2, expect.objectContaining({ harakat_id: 77, yangi: null, sabab: 'xato kiritildi' }));
     expect(m.yop).toHaveBeenCalledWith(expect.objectContaining({ nazoratId: 5, amal: 'bekor' }));
+  });
+
+  it('zayavkali kirim storno qilinsa zayavka holati serverda qaytariladi', async () => {
+    m.zayavka.mockResolvedValue({ ok: true, qatorlar: [{ id: 5, obyektId: 8, itemText: 'Sement', requestedQty: 10, unit: 't', status: 'ordered', deliveredQty: 0, remainingQty: 10, version: 1 }] });
+    m.yoz.mockResolvedValue({ ok: true, harakat_id: 77 });
+    m.holat.mockResolvedValue({ ok: true });
+    m.nazorat.mockResolvedValue({ ok: true, id: 5 });
+    m.tuzat.mockResolvedValue({ ok: true, teskari_id: 78 });
+    m.yop.mockResolvedValue({ ok: true });
+    m.qaytar.mockResolvedValue({ ok: true, status: 'ordered' });
+    och();
+    fireEvent.click(await screen.findByRole('radio', { name: /Sement/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Qabul qildim' }));
+    await screen.findByTestId('qabul-natija');
+    fireEvent.click(screen.getByRole('button', { name: 'Kirimni bekor qilish (storno)' }));
+    fireEvent.change(screen.getByLabelText('Sabab (majburiy)'), { target: { value: 'xato' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Storno qilish' }));
+    await screen.findByText(/Zayavka holati qaytdi/);
+    expect(m.qaytar).toHaveBeenCalledWith(1, 2, 77, 5);
   });
 
   it('server {ok:true} (harakat_id siz): yiqilmaydi, storno taklif qilinmaydi, nazorat sababi aytiladi', async () => {

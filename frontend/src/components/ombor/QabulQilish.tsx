@@ -9,7 +9,7 @@ import { Camera } from 'lucide-react';
 import { t, raqamFormatla } from '../../i18n/til';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
 import { yangiOperationId } from '../../api/supabase';
-import { omborTuzat, omborYoz } from '../../api/t2-ombor';
+import { omborTuzat, omborYoz, omborZayavkaQaytar } from '../../api/t2-ombor';
 import { sbZayavkaHolatYoz, sbZayavkalarOl, type ProcurementRequest, type ProcurementStatus } from '../../api/t2-zayavka';
 import { kirishNazoratYop, kirishNazoratYoz } from '../../api/t2-sifat';
 import { hujjatYukla } from '../../api/t2-hujjat-canonical';
@@ -26,7 +26,7 @@ const n = (x: number) => raqamFormatla(x, { maximumFractionDigits: 3 });
 /* Tasdiqlanmagan (qoralama/yuborilgan) zayavka bo'yicha mol qabul qilinmaydi. */
 const KUTILAYOTGAN: ReadonlySet<ProcurementStatus> = new Set(['approved', 'procurement', 'ordered', 'partially_delivered']);
 type Maydon = 'obyekt' | 'nom' | 'birlik' | 'keldi' | 'yaroqsiz';
-type Natija = { q: QabulKirish; farq: number | null; bandlar: string[]; harakatId: number | null; nazoratId: number | null; zayavkaOzgardi: boolean };
+type Natija = { q: QabulKirish; farq: number | null; bandlar: string[]; harakatId: number | null; nazoratId: number | null; zayavkaId: number | null };
 
 /** Zayavkani kelgan miqdor bo'yicha oldinga suradi: tasdiqlangan → xaridda → buyurtma → qisman/yetkazildi (server holat mashinasi). */
 async function zayavkaSur(kompaniyaId: number, z: ProcurementRequest, keldi: number): Promise<'delivered' | 'partially_delivered' | null> {
@@ -61,15 +61,19 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, onYozildi }: { ko
   const op = useRef(yangiOperationId());
   const shakl = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    let faol = true; setZayavkalar([]); setZ(null); setTasdiqsiz(0);
-    if (obyektId != null) void sbZayavkalarOl(kompaniyaId, obyektId).then((r) => {
-      if (!faol || !r.ok || !Array.isArray(r.qatorlar)) return;
+  const oqishRaqam = useRef(0);
+  const zayavkaOqi = useCallback((id: number) => {
+    const raqam = ++oqishRaqam.current;
+    return sbZayavkalarOl(kompaniyaId, id).then((r) => {
+      if (raqam !== oqishRaqam.current || !r.ok || !Array.isArray(r.qatorlar)) return;
       setZayavkalar(r.qatorlar.filter((x) => KUTILAYOTGAN.has(x.status)));
       setTasdiqsiz(r.qatorlar.filter((x) => x.status === 'submitted').length);
     }, () => undefined);
-    return () => { faol = false; };
-  }, [kompaniyaId, obyektId]);
+  }, [kompaniyaId]);
+  useEffect(() => {
+    oqishRaqam.current++; setZayavkalar([]); setZ(null); setTasdiqsiz(0);
+    if (obyektId != null) void zayavkaOqi(obyektId);
+  }, [obyektId, zayavkaOqi]);
 
   const zayavkaTanla = (x: ProcurementRequest) => {
     setZ(x); setNom(x.itemText); setBirlik(x.unit ?? '');
@@ -109,10 +113,10 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, onYozildi }: { ko
       if (!r.ok) return rad(omborXatoMatni(r.code, r.xabar));
       const harakatId = Number(r.harakat_id) > 0 ? Number(r.harakat_id) : null;
       bandlar.push(t('Kirim «{ombor}» omboriga yozildi: qoldiq, harakatlar tarixi va sanoqda ko‘rinadi.', { ombor: skladNomi }));
-      let zayavkaOzgardi = false;
+      let zayavkaId: number | null = null;
       if (z) {
         const h = await zayavkaSur(kompaniyaId, z, kel).catch(() => null);
-        zayavkaOzgardi = h != null;
+        if (h != null) zayavkaId = z.id;
         bandlar.push(h === 'delivered' ? t('Zayavka «yetkazildi» bo‘ldi.') : h ? t('Zayavka «qisman yetkazildi» bo‘ldi.') : t('Zayavka holati o‘zgarmadi.'));
       }
       let documentId: number | undefined;
@@ -130,7 +134,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, onYozildi }: { ko
         const s = await kirishNazoratYoz({ kompaniyaId, obyektId, harakatId, documentId, forma: { natija: yomon ? 'rad' : toliqIzoh ? 'izohli' : 'qabul', izoh: toliqIzoh || undefined, rad_miqdor: yomon ? String(brak) : undefined, yetkazuvchi_hujjat: nakladnoy.trim() || undefined, yetkazuvchi_hujjat_sana: nakladnoy.trim() ? sana : undefined, tekshiruv_sana: sana } });
         if (s.ok) { nazoratId = s.id; bandlar.push(t('Kirish nazorati yozuvi ulandi.')); } else bandlar.push(s.xato ? `${nazoratYoq} (${s.xato})` : nazoratYoq);
       } else bandlar.push(nazoratYoq);
-      setNatija({ farq: farq?.farq ?? null, bandlar, harakatId, nazoratId, zayavkaOzgardi,
+      setNatija({ farq: farq?.farq ?? null, bandlar, harakatId, nazoratId, zayavkaId,
         q: { obyekt: ob.nom, sana, nakladnoy: nakladnoy.trim(), yetkazuvchi: yetkazuvchi.trim(), zayavka: z ? `Заявка №${z.id}` : null, nom: nom.trim(), birlik: birlik.trim(), kutilgan: kut, keldi: kel, yaroqsiz: brak, izoh: toliqIzoh } });
       onYozildi();
     } finally { setBand(false); }
@@ -149,7 +153,11 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, onYozildi }: { ko
         const y = await kirishNazoratYop({ kompaniyaId, nazoratId: natija.nazoratId, amal: 'bekor', sabab });
         tamom.push(y.ok ? t('Kirish nazorati yozuvi ham bekor qilindi.') : t('Kirish nazorati yozuvi bekor bo‘lmadi — uni «Kirish nazorati»da bekor qiling.'));
       }
-      if (natija.zayavkaOzgardi) tamom.push(t('Zayavka holati avtomatik qaytmaydi — Ta’minotda tekshiring.'));
+      if (natija.zayavkaId != null) {
+        const q = await omborZayavkaQaytar(kompaniyaId, skladId, natija.harakatId, natija.zayavkaId).catch(() => null);
+        tamom.push(q?.ok ? t('Zayavka holati qaytdi — u yana kutilayotganlar ro‘yxatida.') : t('Zayavka holati qaytmadi (server hali yangilanmagan yoki holat o‘zgargan) — Ta’minotda tekshiring.'));
+        if (q?.ok && obyektId != null) void zayavkaOqi(obyektId);
+      }
       setStorno({ ...storno, xato: null, tamom });
       onYozildi();
     } finally { setBand(false); }

@@ -69,7 +69,9 @@ describe('asboblar: o‘z obyekti yo‘q buyurtmachi/nazorat', () => {
     await screen.findByTestId('asbob-obyektsiz');
     expect(screen.getByTestId('asbob-disk')).toBeTruthy();
     fireEvent.click(screen.getByTestId('asbob-boshqalar'));
-    for (const k of ['svod', 'pul', 'smeta-fakt', 'rahbar', 'aosr']) expect(screen.queryByTestId(`asbob-${k}`)).toBeNull();
+    for (const k of ['svod', 'pul', 'smeta-fakt', 'rahbar']) expect(screen.queryByTestId(`asbob-${k}`)).toBeNull();
+    /* Texnik nazoratga AOSR qaytarilgan (egasi ruxsati); buyurtmachida yo'q. */
+    expect(screen.queryAllByTestId('asbob-aosr').length > 0).toBe(y === 'texnadzor');
   });
   it('o‘z obyekti bor buyurtmachida asboblar qoladi', async () => {
     ST.ozObyektlar = [{ id: 1, nom: 'O‘zimniki' }];
@@ -124,12 +126,12 @@ describe('texnik nazorat: turi belgilanmagan ish joyi', () => {
     expect(roldanProfil([r(null)])).toEqual([]);
     expect(roldanProfil([])).toEqual([]);
   });
-  it('asboblarda maydon, AOSR, foto taklif qilinmaydi', async () => {
+  it('asboblarda maydon, AOSR, foto taklif qilinadi (ulashilgan obyektda ishlaydi)', async () => {
     ST.yonalish = null; ST.menRol = 'texnadzor';
     qur(<AsboblarBolim />);
     await screen.findByTestId('asbob-obyektsiz');
     expect(screen.getByTestId('asbob-disk')).toBeTruthy();
-    for (const k of ['maydon', 'aosr', 'foto']) expect(screen.queryByTestId(`asbob-${k}`)).toBeNull();
+    for (const k of ['maydon', 'aosr', 'foto']) expect(screen.queryAllByTestId(`asbob-${k}`).length).toBeGreaterThan(0);
   });
   it('muddat -5: odam tilidagi xato, so‘rov ketmaydi; yozilgan matn qayta ochilganda turadi', async () => {
     const forma = () => qur(<TekshiruvForma />, '/admin/nazorat/tekshiruv?aloqa=3&obyekt=100');

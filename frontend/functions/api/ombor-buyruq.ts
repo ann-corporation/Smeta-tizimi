@@ -264,8 +264,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (amal === 'kochirish_royxat' || amal === 'kochirish_yoz' || amal === 'kochirish_bekor') return kochirish(ctx.env, s, aid, b, amal.slice(10) as 'royxat' | 'yoz' | 'bekor');
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
-  const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'qayd_yoz'].includes(amal);
-  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir', 'qayd_yoz', 'qayd_oxirgi'].includes(amal)) return fail('AMAL_NOMALUM', 400);
+  const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'qayd_yoz', 'zayavka_qaytar'].includes(amal);
+  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir', 'qayd_yoz', 'qayd_oxirgi', 'zayavka_qaytar'].includes(amal)) return fail('AMAL_NOMALUM', 400);
   const rad = ruxsat(s, kid, false) ?? (yozish && amal !== 'tahlil' ? ruxsat(s, kid, true) : null);
   if (rad) return rad;
   const baza = { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid };
@@ -315,6 +315,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     case 'hisobot': return hisobotJavob(ctx.env, kid, sid, b, lim, off);
     case 'eksport_reja': return eksportReja(ctx.env, kid, sid, b);
     /* Sanoq hujjati va perasxod sababi (20270301170000): qoldiqqa ta'sir qilmaydi. */
+    case 'zayavka_qaytar': {
+      /* Kirim storno qilingach zayavka holati qaytadi; miqdor va bog'lanishni baza o'zi tekshiradi. */
+      const r = await rpc(ctx.env, 't2_ombor_zayavka_qaytar_v1', { ...baza, p_harakat_id: butun(b.harakat_id), p_zayavka_id: butun(b.zayavka_id) });
+      return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+    }
     case 'qayd_yoz': case 'qayd_oxirgi': {
       const umumiy = { ...baza, p_tur: String(b.tur ?? ''), p_obyekt_id: butun(b.obyekt_id) };
       const r = amal === 'qayd_oxirgi' ? await rpc(ctx.env, 't2_ombor_qayd_oxirgi_v1', umumiy)

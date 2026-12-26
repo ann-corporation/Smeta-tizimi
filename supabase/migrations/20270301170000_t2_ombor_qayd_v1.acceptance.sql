@@ -1,9 +1,9 @@
 -- 20270301170000_t2_ombor_qayd_v1 tekshiruvi: faqat o'qiydi, har qator ok = true bo'lishi kerak.
 with f as (
   select p.oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and p.proname in ('t2_ombor_qayd_yoz_v1', 't2_ombor_qayd_oxirgi_v1')
+   where n.nspname = 'public' and p.proname in ('t2_ombor_qayd_yoz_v1', 't2_ombor_qayd_oxirgi_v1', 't2_ombor_zayavka_qaytar_v1')
 )
-select 'ikkala funksiya bor' as tekshiruv, count(*) = 2 as ok from f
+select 'uchala funksiya bor' as tekshiruv, count(*) = 3 as ok from f
 union all
 select 'anon/authenticated chaqira olmaydi, service_role chaqiradi', coalesce(bool_and(not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute') and has_function_privilege('service_role', oid, 'execute')), false) from f
 union all

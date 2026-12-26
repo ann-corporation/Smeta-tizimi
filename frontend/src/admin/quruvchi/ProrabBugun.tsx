@@ -24,6 +24,7 @@ import { navbatOmbori, navbatniYubor, type NavbatYozuv } from '../../lib/usta/na
 import { fotoSiq } from '../../lib/usta/foto-siq';
 import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
+import { markaziyQoldiqOl } from '../../lib/maydon-bugun/markaziy-qoldiq';
 import { matKalit, type M29Kirish } from '../../lib/m29';
 import { bugunIshlari, materialEhtiyoji, songa, ulushHajm, type BugunIsh, type MaterialEhtiyoj } from '../../lib/maydon-bugun/model';
 import { ishJurnaliVaragi } from '../../lib/maydon-bugun/hujjatlar';
@@ -232,6 +233,8 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
   const [smeta, setSmeta] = useState<M29Kirish | null>(null);
   const [zayavkalar, setZayavkalar] = useState<ProcurementRequest[]>([]);
   const [matXato, setMatXato] = useState<string | null>(null);
+  /* Omborchi ko'radigan AYNAN o'sha qoldiq; null - o'qilmadi yoki ombor ruxsati yo'q (0 emas). */
+  const [markaziy, setMarkaziy] = useState<Map<string, number> | null>(null);
   const [yuk, setYuk] = useState(false);
   const [band, setBand] = useState<string | null>(null);
   const [obHavo, setObHavo] = useState('');
@@ -244,6 +247,7 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
     setYuk(true); setMatXato(null);
     try {
       const [r, z] = await Promise.all([m29KirishOl(obyektId, { yengil: true }), sbZayavkalarOl(kompaniyaId, obyektId).catch(() => null)]);
+      void markaziyQoldiqOl(kompaniyaId).then(setMarkaziy);
       setSmeta(r.kirish); if (z?.ok && Array.isArray(z.qatorlar)) setZayavkalar(z.qatorlar);
       if (r.ogoh) setMatXato(r.ogoh);
       return r.kirish;
@@ -310,7 +314,8 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
             return (
               <li key={x.kalit} className="rounded-md border border-border p-2 text-[13px]" data-testid="ehtiyoj">
                 <div className="font-medium">{x.nom}</div>
-                <div className="text-text-mute">{t('kerak')}: {n(x.kerak)} · {t('skladda')}: {n(x.skladda)} {x.birlik ?? ''}</div>
+                <div className="text-text-mute">{t('kerak')}: {n(x.kerak)} · {t('obyektda')}: {n(x.skladda)} {x.birlik ?? ''}</div>
+                <div className="text-text-mute" data-testid="ehtiyoj-markaziy">{markaziy == null ? t('Markaziy ombor qoldig‘i sizga ko‘rinmaydi.') : <>{t('markaziy omborda')}: {n(markaziy.get(x.kalit) ?? null)} {x.birlik ?? ''}</>}</div>
                 {x.yetmaydi != null && x.yetmaydi > 0 && <div className="text-danger">{t('yetmaydi')}: {n(x.yetmaydi)} {x.birlik ?? ''}</div>}
                 {x.skladda == null && <div className="text-warn">{t('Skladda bu material bo‘yicha yozuv yo‘q — qoldiq noma’lum.')}</div>}
                 {bor && <div className="text-ok">{t('Zayavka allaqachon bor')}</div>}
