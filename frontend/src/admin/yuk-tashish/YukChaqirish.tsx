@@ -107,6 +107,7 @@ export default function YukChaqirish() {
   /** Yo'l so'rovi javobi (kalit — qaysi nuqtalar uchun); natija null — xizmat javob bermadi. */
   const [yol, setYol] = useState<{ kalit: string; natija: { km: number; daqiqa: number; iz?: Array<[number, number]> } | null } | null>(null);
   const [qolKm, setQolKm] = useState('');
+  const [kutish, setKutish] = useState('');
   const [param, setParam] = useState<NarxParametr>(SUKUT_PARAMETR);
   const [xom, setXom] = useState<Record<string, unknown> | null>(null);
   const [band, setBand] = useState(false);
@@ -209,11 +210,17 @@ export default function YukChaqirish() {
   /** 1-bosish: tekshiradi va tasdiq oynasini ochadi (narx + sabab). E'lon faqat «Tasdiqlash» bilan. */
   const chaqir = () => {
     if (!nom.trim() || !a.p || !b.p || !miqdorBor) { toast(t('Yuk nomi, tonna va ikkala manzilni kiriting.'), 'warn'); return; }
-    if (!masofa) { toast(t(yolXato ? 'Yo‘l masofasi hisoblanmadi — qayta urinish' : 'Yo‘l hisoblanmoqda…'), 'warn'); return; }
+    if (!masofa) { if (!yolXato) setKutish(nuqtaKalit); toast(t(yolXato ? 'Yo‘l masofasi hisoblanmadi — qayta urinish' : 'Yo‘l hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && yakuniy == null && tn.faol && !tn.natija) { toast(t('Narx hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && !(yakuniy && yakuniy > 0)) { toast(t('Narxni kiriting (QQS siz).'), 'warn'); return; }
     setTasdiq(true);
   };
+  /* Yo'l hisoblanayotganda bosilgan «Mashina chaqirish» yo'qolmaydi: javob kelgach tasdiq oynasi ochiladi. */
+  useEffect(() => {
+    if (!kutish || (kutish === nuqtaKalit && !yolJoriy)) return;
+    setKutish('');
+    if (kutish === nuqtaKalit) chaqir();
+  });
 
   const elonQil = async () => {
     if (!tayyor || !a.p || !b.p) return;
