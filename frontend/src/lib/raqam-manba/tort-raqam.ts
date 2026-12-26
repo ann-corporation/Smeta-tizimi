@@ -8,6 +8,12 @@ import type { BuxKontragentQator, BuxOsvQator, BuxProvodka } from '../../api/t2-
 
 const PUL = /^5[012]/;
 
+/** Kassa va bank hisoblari qoldig'i; bunday hisobda provodka yo'q bo'lsa — null (0 emas). */
+export function pulQoldigi(qatorlar: readonly BuxOsvQator[]): number | null {
+  const pul = qatorlar.filter((q) => PUL.test(q.kod));
+  return pul.length ? yigindi2(pul.map((q) => q.yopilish)) : null;
+}
+
 /** Yetkazib beruvchi va pudratchilar (6010) oldidagi qarz: kontragent bo'yicha Kt qoldiqlar (avans bilan netlanmaydi). */
 export function yetkazuvchiQarzi(qatorlar: readonly BuxKontragentQator[]): { jami: number | null; royxat: Array<{ id: number | null; nom: string; summa: number }> } {
   const q = qatorlar.filter((x) => x.kod === '6010');

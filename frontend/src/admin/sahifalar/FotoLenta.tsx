@@ -5,9 +5,10 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { UlashilganOptionlar, useUlashilganTanlov } from '../../components/ulashilgan-tanlov';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { useT2Daraxt } from '../../umumiy/daraxt/useT2Daraxt';
@@ -31,7 +32,10 @@ export function FotoLenta() {
   const [params, setParams] = useSearchParams();
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
   const { obyektlar } = useT2ObyektlarRoyxati(joriy?.id ?? null);
-  const { rows } = useT2Daraxt(valid ? obyektId : null);
+  const ulashilgan = useUlashilganTanlov(joriy?.id ?? null);
+  /* Egasi ulashgan obyekt: foto shlyuzi faqat o'z obyektini o'qiydi/yozadi — so'rov yuborilmaydi, sababi aytiladi. */
+  const begona = ulashilgan.royxat.some((o) => o.id === obyektId);
+  const { rows } = useT2Daraxt(valid && !begona ? obyektId : null);
   const [rejim, setRejim] = useState<'sana' | 'razdel'>('sana');
   const [oy, setOy] = useState(''); const [razdelId, setRazdelId] = useState<number | null>(null);
   const [data, setData] = useState<FotoRoyxat | null>(null);
@@ -46,10 +50,10 @@ export function FotoLenta() {
 
   const yukla = useCallback(async () => {
     setXato(null);
-    if (!valid || !joriy?.id) { setData(null); return; }
+    if (!valid || begona || !joriy?.id) { setData(null); return; }
     try { setData(await fotoRoyxatOl(joriy.id, obyektId, { razdelId, dan: oraliq?.[0] ?? null, gacha: oraliq?.[1] ?? null, limit: 200 })); }
     catch (e) { setXato((e as Error).message); }
-  }, [valid, joriy?.id, obyektId, razdelId, oraliq]);
+  }, [valid, begona, joriy?.id, obyektId, razdelId, oraliq]);
   useEffect(() => { void yukla(); }, [yukla, versiya]);
 
   const guruhlar = useMemo(() => fotoGuruhla(data?.fotolar ?? [], rejim), [data, rejim]);
@@ -91,6 +95,7 @@ export function FotoLenta() {
             <select aria-label={t('Obyekt')} value={valid ? obyektId : ''} onChange={(e) => setParams(e.target.value ? { obyekt: e.target.value } : {})} className="input mt-1.5 block h-9 w-full px-2 text-[13px] text-text">
               <option value="">{t('-- obyektni tanlang --')}</option>
               <ObyektOptionlari obyektlar={obyektlar} />
+              <UlashilganOptionlar royxat={ulashilgan.royxat} />
             </select>
           </label>
           <label className="text-[12px] font-medium text-text-dim">{t('Oy')}
@@ -106,10 +111,12 @@ export function FotoLenta() {
             {(['sana', 'razdel'] as const).map((k) => <button key={k} type="button" aria-pressed={rejim === k} onClick={() => setRejim(k)} className={`fz-btn fz-btn--sm ${rejim === k ? 'fz-btn--primary' : ''}`}>{k === 'sana' ? t('Sana bo‘yicha') : t('Razdel bo‘yicha')}</button>)}
           </div>
           <div className="ml-auto flex gap-2">
-            <button type="button" className="fz-btn" disabled={!valid || eksport} onClick={() => void excel()}><Download size={14} aria-hidden /> {t('Foto-hisobot (Excel)')}</button>
-            <button type="button" className="fz-btn" disabled={!valid || eksport} onClick={() => void chop()}><Printer size={14} aria-hidden /> {t('Foto-hisobot (PDF)')}</button>
+            <button type="button" className="fz-btn" disabled={!valid || begona || eksport} onClick={() => void excel()}><Download size={14} aria-hidden /> {t('Foto-hisobot (Excel)')}</button>
+            <button type="button" className="fz-btn" disabled={!valid || begona || eksport} onClick={() => void chop()}><Printer size={14} aria-hidden /> {t('Foto-hisobot (PDF)')}</button>
           </div>
         </section>
+        {ulashilgan.koprik}
+        {begona && <section className="fz-note fz-note--info flex-wrap gap-2" data-testid="foto-ulashilgan"><span>{t('Bu obyekt sizga ulashilgan. Foto lentasi hozircha faqat obyekt egasiga ochiq; sizga yuborilgan aktga biriktirilgan fotolar hujjat ko‘rigida ko‘rinadi.')}</span> <Link className="underline" to="/admin/taqdimlar">{t('Kelgan hujjatlar')}</Link></section>}
         {!valid && <section className="fz-note fz-note--info"><span>{t('Avval obyektni tanlang.')}</span></section>}
         {xato && (
           <section role="alert" className="fz-note fz-note--danger shrink-0 flex-wrap items-center gap-2 text-[13px]">
@@ -117,12 +124,12 @@ export function FotoLenta() {
             <button type="button" className="fz-btn fz-btn--sm" onClick={() => void yukla()}>{t('Qayta urinish')}</button>
           </section>
         )}
-        {valid && joriy?.id && (
+        {valid && !begona && joriy?.id && (
           <section className="fz-card p-3">
             <FotoDalil kompaniyaId={joriy.id} obyektId={obyektId} nomzodlar={nomzodlar} onChange={() => setVersiya((v) => v + 1)} ixcham />
           </section>
         )}
-        {valid && data && (
+        {valid && !begona && data && (
           <section aria-label={t('Foto lentasi')} className="flex flex-col gap-3">
             <p className="text-[12px] text-text-dim">{t('Jami')}: {data.jami}</p>
             {!guruhlar.length && <p className="text-[12px] text-text-dim">{t('Bu davrda foto yo‘q')}</p>}

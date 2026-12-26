@@ -7,13 +7,9 @@ import { t } from '../../i18n/til';
 import { Money } from '../../umumiy/ui/tizim';
 import { buxOsvOl, type BuxOsvQator } from '../../api/t2-bux-hisob';
 import { bugunToshkent } from '../aosr-sana';
-import { yigindi2 } from '../hisob-yadro/yaxlit';
+import { pulQoldigi } from './tort-raqam';
 
-/** Kassa va bank hisoblari qoldig'i; bunday hisobda provodka yo'q bo'lsa — null (0 emas). */
-export function pulQoldigi(qatorlar: readonly BuxOsvQator[]): number | null {
-  const pul = qatorlar.filter((q) => /^5[012]/.test(q.kod));
-  return pul.length ? yigindi2(pul.map((q) => q.yopilish)) : null;
-}
+export { pulQoldigi };
 
 export function PulBugunKorinishi({ pul, sabab }: { pul: number | null; sabab: string | null }) {
   return (

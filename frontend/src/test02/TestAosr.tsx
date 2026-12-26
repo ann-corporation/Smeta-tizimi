@@ -16,7 +16,7 @@ import { downloadBlob } from '../lib/construction-document-control/export/downlo
  * "Laboratoriya" varag'i: protokollar ro'yxati, forma, aktlarga bog'lash, jami.
  * Qiymat yo'q bo'lsa — bo'sh qoladi (o'ylab topilmaydi); Excel'da to'ldirish chizig'i.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive, Eye } from 'lucide-react';
 import { BepulKorish } from '../components/f2-hujjat/BepulKorish';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
@@ -60,6 +60,7 @@ import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
 import { AosrOmmaviy } from './AosrOmmaviy';
 import { UlashilganBelgi, UlashilganOptionlar, useUlashilganTanlov } from '../components/ulashilgan-tanlov';
+const UlashilganAosr = lazy(() => import('./UlashilganAosr'));
 import { AosrReestrXulosa, AosrTekshiruvPaneli, topilmaMatni } from './AosrTekshiruvPaneli';
 import { aosrReestrTekshir, aosrTekshir, faqatIshlar } from '../lib/aosr-tekshiruv';
 import { AosrTaklif } from './AosrTaklif';
@@ -132,6 +133,8 @@ export default function TestAosr() {
   const [obyektId, setObyektId] = useGlobalObyektId(); // yagona yuqori tanlov (navigatsiya oqimi)
   const ws = usePTOWorkspace();
   const ulashilgan = useUlashilganTanlov(kompaniyaId);
+  /* O'z obyekti YO'Q (ro'yxat o'qildi va bo'sh) — texnik nazorat va h.k.: ulashilgan obyektlar ko'rinishi. */
+  const [ozYoq, setOzYoq] = useState<number | null>(null);
   const [aktlar, setAktlar] = useState<AosrV2[]>([]);
   const [coverageXom, setCoverage] = useState<AosrCoverage[]>([]);
   const [protokollar, setProtokollar] = useState<LabProtokol[]>([]);
@@ -186,6 +189,7 @@ export default function TestAosr() {
     sbT2ObyektlarOlKomp(kompaniyaId).then((r) => {
       const q = r.ok ? r.qatorlar ?? [] : [];
       setObyektlar(q);
+      setOzYoq(r.ok && !q.length ? kompaniyaId : null);
       setObyektId((eski) => (eski && q.some((o) => o.id === eski) ? eski : urlObyekt && q.some((o) => o.id === urlObyekt) ? urlObyekt : q[0]?.id ?? null));
     });
     sbKontragentlarOl(kompaniyaId).then((r) => { setLablar((r.qatorlar ?? []).filter((k) => k.mavqe === 'laboratoriya')); setBoshqaKontragent((r.qatorlar ?? []).filter((k) => k.mavqe !== 'laboratoriya' && !!k.inn?.trim())); });
@@ -782,6 +786,10 @@ export default function TestAosr() {
   const tanlovDaraxti = useMemo(() => daraxtQur(tanlovObyektlari, iyerarxiya), [tanlovObyektlari, iyerarxiya]);
   const pul2 = (v: number) => v.toLocaleString('ru-RU', { minimumFractionDigits: 2 });
   const foiz = (u: number | null) => (u == null ? '—' : `${Math.round(u * 100)}%`);
+
+  if (kompaniyaId && ozYoq === kompaniyaId && ulashilgan.royxat.length) {
+    return <>{ulashilgan.koprik}<Suspense fallback={<div className="skel h-48 rounded-xl" />}><UlashilganAosr kompaniyaId={kompaniyaId} obyektlar={ulashilgan.royxat} /></Suspense></>;
+  }
 
   return (
     <Sahifa
