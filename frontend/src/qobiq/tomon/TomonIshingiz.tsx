@@ -1,6 +1,6 @@
 /** «Asboblar» tepasi: tomon turi bo'yicha tez havolalar; kompaniya turi belgilanmagan bo'lsa bir bosishli tanlov (bir marta). */
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { faoliyatOl, faoliyatSaqla } from '../../api/t2-katalog';
 import { kompaniyaProfilOl } from '../../api/kompaniya-profil-yuklovchi';
@@ -18,11 +18,16 @@ const mavqeOl = (kid: number): Promise<string | null> => kompaniyaProfilOl(kid)
   .then((p) => mavqeYonalishi(typeof p?.mavqe === 'string' ? p.mavqe : null), () => null);
 /* Oxirgi javob (xotirada): qayta ochilganda ro'yxat darhol to'g'ri tartibda chiziladi. */
 const KESH = new Map<number, TuriHolati>();
+const mavqeKaliti = (kid: number) => `qurai-mavqe:${kid}`;
+const mavqeEsla = (kid: number, m: string | null) => { try { if (m) localStorage.setItem(mavqeKaliti(kid), m); else localStorage.removeItem(mavqeKaliti(kid)); } catch { /* ixtiyoriy */ } };
+const eslanganMavqe = (kid: number) => { try { return localStorage.getItem(mavqeKaliti(kid)); } catch { return null; } };
 /** Javob shundan kech kelsa shu ochilishda tartib o'zgartirilmaydi (kartalar qo'l ostidan siljimasin). */
 export const TOMON_KUTISH_MS = 2500;
 
 /** Kompaniya turi (mavjud faoliyat o'qishi). `soraladi` — tur yo'q va shu foydalanuvchi saqlay oladi. Server javob bermasa jim: tartib o'zgarmaydi. */
 export function useTomonTuri() {
+  /* Asbob sahifasi ochilishiga so'rov qo'shilmaydi: u yerda oxirgi ma'lum Mavqe ishlatiladi, profil Bosh/Asboblarda yangilanadi. */
+  const mavqeKerak = !useLocation().pathname.startsWith('/q/a/');
   const k = useKompaniya();
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const saqlayOladi = !!k.joriy?.is_director || !!k.superadmin;
@@ -47,13 +52,14 @@ export function useTomonTuri() {
       if (!faol || (kech && !boshida)) return;
       if (yangi) setH(yangi); else setTugadi(kid);
     };
-    void Promise.all([faoliyatOl(kid).catch(() => null), mavqeOl(kid)]).then(([r, m]) => {
+    const mavqe = mavqeKerak ? mavqeOl(kid).then((m) => { mavqeEsla(kid, m); return m; }) : Promise.resolve(eslanganMavqe(kid));
+    void Promise.all([faoliyatOl(kid).catch(() => null), mavqe]).then(([r, m]) => {
       const faoliyat = r?.ok && Array.isArray(r.natija?.faoliyat) ? r.natija.faoliyat.map((x) => x.yonalish) : null;
       /* Mavqe birinchi: kompaniya o'zi tanlagan tomon faoliyat ro'yxatidan ustun. */
       yakun(faoliyat || m ? { kid, yonalishlar: [...(m ? [m] : []), ...(faoliyat ?? [])], tashkilot: !!r && r.ok && r.natija.turi !== 'shaxsiy' } : null);
     });
     return () => { faol = false; clearTimeout(taymer); };
-  }, [kid]);
+  }, [kid, mavqeKerak]);
 
   /* Kutish muddati o'tgan bo'lsa kechikkan javob (keshga tushgani ham) shu ochilishda qo'llanmaydi: kartalar siljimasin. */
   const mos = h && h.kid === kid ? h : (kid != null && tugadi !== kid ? KESH.get(kid) ?? null : null);

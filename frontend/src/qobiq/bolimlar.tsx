@@ -296,12 +296,14 @@ export function AsbobYoli() {
     const q = new URLSearchParams(joy.search); q.set('obyekt', String(id));
     navigate(`${joy.pathname}?${q.toString()}`, { replace: true });
   };
-  /* Tanlagichda ulashilgan obyektlar ham bor: ular o'z sahifasida (kabinet ko'rinishi) ochiladi — PTO sahifasi begona obyektni o'qimaydi. */
-  const ulashilganlar = useKorinadiganObyektlar(bogliq || holatM ? kid : null).obyektlar.filter((o) => o.manba === 'ulashilgan');
+  /* Ulashilganlar tanlagichga birinchi tegilganda (yoki o'z obyekti yo'qda) o'qiladi: sahifa ochilishi qo'shimcha so'rovsiz. Tanlagichda ulashilgan obyektlar ham bor: ular o'z sahifasida (kabinet ko'rinishi) ochiladi — PTO sahifasi begona obyektni o'qimaydi. */
+  const [tanlagichTegildi, setTanlagichTegildi] = useState(false);
+  const ulashilganKerak = (!!bogliq || !!holatM) && (tanlagichTegildi || (!ozYuklanmoqda && obyektlar.length === 0));
+  const ulashilganlar = useKorinadiganObyektlar(ulashilganKerak ? kid : null).obyektlar.filter((o) => o.manba === 'ulashilgan');
   const korinadi = [...obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom)), ...ulashilganlar.map((o) => ({ id: o.id, nom: `${o.nom} (${t('ulashilgan')})` }))];
   const eslatma = subObyektsiz && sahifa && SUB_ESLATMA_SAHIFALARI.has(sahifa.kalit) ? <SubEslatma sahifa={sahifa.kalit} /> : null;
   const tanlagich = !eslatma && (bogliq || holatM) ? (
-    <div className="ml-auto min-w-0">
+    <div className="ml-auto min-w-0" onPointerDownCapture={() => setTanlagichTegildi(true)} onFocusCapture={() => setTanlagichTegildi(true)}>
       <IyerarxiyaTanlagich testid="asbob-obyekt" yorliq={t('Obyekt')} bosMatn={t('— obyektni tanlang —')} obyektlar={korinadi} kompaniyaId={kid} qiymat={tanlangan} eslab={false}
         onTanla={(id) => { if (id == null) return; if (ulashilganlar.some((o) => o.id === id)) navigate(`/q/bosh?o=${id}`); else tanla(id); }} className="min-h-[44px] w-[min(46vw,320px)] py-1 text-[13px]" />
     </div>
