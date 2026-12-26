@@ -11,7 +11,7 @@ import { TARIF, avansQismi, qarz, qarzQismi } from '../../lib/raqam-manba';
 import { qarzTarkibi } from '../../lib/raqam-manba/qarz-tarkibi';
 import { pulQoldigi } from '../../lib/raqam-manba/PulBugun';
 import { takrorJuftlar } from '../../lib/buxgalteriya/tekshiruv';
-import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
+import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, soliqQarzi, yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
 import { yigindi2Qatiy } from '../../lib/hisob-yadro/yaxlit';
 import type { RahbarPanel } from '../../api/t2-rahbar-panel';
 import type { TopilmaKirish } from '../../lib/buxgalteriya/topilma';
@@ -127,10 +127,11 @@ export function TortRaqam({ d }: { d: BuxManba }) {
   const takror = d.jurnal ? takrorJuftlar(d.jurnal.qatorlar).filter(([a]) => /^5[012]/.test(a.dt) || /^5[012]/.test(a.kt)).length : 0;
   const yet = d.kontragent === undefined ? undefined : d.kontragent ? yetkazuvchiQarzi(d.kontragent.qatorlar) : null;
   const ish = d.osv === undefined ? undefined : osv ? ishHaqiQarzi(osv) : null;
-  const qarzim = yet === undefined || ish === undefined ? undefined : menQarzman(yet?.jami ?? null, ish);
+  const soliq = d.osv === undefined ? undefined : soliqQarzi(osv ?? []);
+  const qarzim = yet === undefined || ish === undefined ? undefined : menQarzman(yet?.jami ?? null, ish, soliq?.jami ?? null);
   const oy = d.pnl === undefined ? undefined : oyFoydasi(d.pnl);
   const xulosa = pulXulosasi(pul ?? null, qarzim ?? null);
-  const yetishmaydi = [yet !== undefined && yet?.jami == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish !== undefined && ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null].filter(Boolean) as string[];
+  const yetishmaydi = [yet !== undefined && yet?.jami == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish !== undefined && ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null, soliq !== undefined && soliq.jami == null ? t('soliqlar (64xx, 65xx da yozuv yo‘q)') : null].filter(Boolean) as string[];
   const pnl = d.pnl && 'pnl' in d.pnl ? d.pnl.pnl : null;
   const eng = Math.max(pul ?? 0, m?.qiymat ?? 0, qarzim ?? 0, 1);
   const ustun = (nom: string, v: number | null | undefined, rang: string) => (
@@ -154,8 +155,8 @@ export function TortRaqam({ d }: { d: BuxManba }) {
         <Raqam id="qarzim" nom={t('Men qarzman')} qiymat={qarzim}
           sabab={qarzim === undefined || !yetishmaydi.length ? null : t('Kirmagan: {m}', { m: yetishmaydi.join(', ') })}
           yol={`${BUX}hisobkitob`}
-          tarif={t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710), buxgalteriya yozuvlaridan. Soliqlar kirmaydi. To‘lov muddati hujjatlarda saqlanmaydi.')}
-          qatorlar={[...(ish == null ? [] : [{ nom: t('Ish haqi (6710)'), summa: ish, yol: `${BUX}ishhaqi` }]), ...(yet?.royxat ?? []).slice(0, 20).map((r) => ({ nom: r.nom || t('Kontragent ko‘rsatilmagan'), summa: r.summa, yol: `${BUX}hisobkitob` }))]} />
+          tarif={t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710) + soliq va ajratmalar (64xx, 65xx), buxgalteriya yozuvlaridan.')}
+          qatorlar={[...(ish == null ? [] : [{ nom: t('Ish haqi (6710)'), summa: ish, yol: `${BUX}ishhaqi` }]), ...(soliq && soliq.royxat.length ? soliq.royxat.map((r) => ({ nom: `${r.kod} · ${r.nom}`, summa: r.summa as number | null, yol: `${BUX}kartochka&hisob=${r.kod}` })) : [{ nom: t('Soliqlar'), summa: soliq?.jami ?? null, yol: `${BUX}osv` }]), ...(yet?.royxat ?? []).slice(0, 20).map((r) => ({ nom: r.nom || t('Kontragent ko‘rsatilmagan'), summa: r.summa, yol: `${BUX}hisobkitob` }))]} />
         <Raqam id="natija" nom={t('Shu oy natijasi (foyda / zarar)')} qiymat={oy === undefined ? undefined : oy.qiymat}
           sabab={oy && oy.qiymat == null ? (oy.hisoblanmoqda ? t('Hisoblanmoqda — birozdan keyin yangilang.') : t('Shu oyda daromad yoki xarajat provodkasi yo‘q.')) : null}
           yol={`${BUX}kompaniyafoyda`}
