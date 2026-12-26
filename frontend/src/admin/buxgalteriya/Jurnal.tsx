@@ -43,7 +43,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
     const id = p.id;
     const nom = [ddmmyyyy(p.sana), `Dt ${p.dt} Kt ${p.kt}`, pulSon(p.summa), p.hujjat ?? p.izoh].filter(Boolean).join(' · ');
     if (!(await tasdiqSora({ sarlavha: t('Storno: {hujjat}', { hujjat: nom }), matn: t('Teskari yozuv (storno) yoziladi. Davom etasizmi?'), tasdiqMatni: t('Storno qilish'), bekorMatni: t('Yopish'), xavfli: true }))) return;
-    const r = await buxStorno({ kompaniyaId: kid, provodkaId: id, izoh: null, operationId: yangiOperationId() });
+    const r = await buxStorno({ kompaniyaId: kid, provodkaId: id, izoh: [p.hujjat, p.izoh].filter(Boolean).join(' · ') || null, operationId: yangiOperationId() });
     if (!r.ok) { setXato(buxXato(r)); return; }
     toast(t('Storno yozildi'), 'ok'); void yukla(); onOzgardi();
   };

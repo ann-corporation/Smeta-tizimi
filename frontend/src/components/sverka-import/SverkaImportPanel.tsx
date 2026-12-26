@@ -245,7 +245,7 @@ export function SverkaImportPanel({ companyId }: { companyId: number }) {
                     </tbody>
                   </table>
                 </div>
-                <p style={{ fontSize: 12, color: 'var(--text-mute)', margin: 0 }}>{t('«+» — buyurtmachi qarzi, «−» — yopilmagan avans (bizning qarz). Jami netto shartnomalar kesimini yashirmaydi.')}</p>
+                <p style={{ fontSize: 12, color: 'var(--text-mute)', margin: 0 }}>{t('«+» — F3 − to‘lov bo‘yicha to‘lanmagan, «−» — avans. Bu sverka qoldig‘i; buyurtmachi qarzi (qabul qilingan F2 − to‘lov) Rahbar panelida. Jami netto shartnomalar kesimini yashirmaydi.')}</p>
               </div>
 
               {reja.yoqolgan.length > 0 && (

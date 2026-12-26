@@ -31,6 +31,11 @@ export const AMALLAR: AmalRoyxat = {
   haydovchi_qosh: { rpc: 't2_yb_p2_haydovchi_qosh_v1', tur: 'yozish', kalit: ['login', 'tashuvchi_id'] },
   tayinla: { rpc: 't2_yb_p2_tayinla_v1', tur: 'yozish', kalit: ['bron_id', 'haydovchi_id', 'mashina_id', 'tashuvchi_id'] },
   park: { rpc: 't2_yb_p2_park_ol_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
+  // Tashuvchining o'z reysi (20270228110000): login-siz haydovchi, keyin akkauntga bog'lash, o'z qoralama yukiga mashina/haydovchi/mijoz.
+  haydovchi_karta: { rpc: 't2_yb_haydovchi_karta_qosh_v1', tur: 'yozish', kalit: ['ism', 'telefon', 'tashuvchi_id'] },
+  haydovchi_bogla: { rpc: 't2_yb_haydovchi_bogla_v1', tur: 'yozish', kalit: ['haydovchi_karta_id', 'login', 'tashuvchi_id'] },
+  oz_reys: { rpc: 't2_yb_oz_reys_saqla_v1', tur: 'yozish', kalit: ['yuk_id', 'mashina_id', 'haydovchi_karta_id', 'mijoz_ism', 'mijoz_telefon', 'tashuvchi_id'] },
+  oz_park: { rpc: 't2_yb_oz_park_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
   iz_arxivla: { rpc: 't2_yb_p2_iz_ol_v1', tur: 'iz', kalit: ['bron_id'] },
   buyurtma_yuklar: { rpc: 't2_yb_p2_buyurtma_yuklar_v1', tur: 'ega_ids', kalit: [] },
   ega_kuzat: { rpc: 't2_yb_p2_ega_kuzat_v1', tur: 'ega_kuzat', kalit: ['yuk_id'] },

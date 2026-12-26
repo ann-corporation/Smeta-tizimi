@@ -55,7 +55,7 @@ const kun = (v: string | null | undefined): string | null => {
 /* ───── Eslatma (remark / predpisaniya) -> Kamchilik ───── */
 export function eslatmaDan(e: Eslatma, obyektId: number | null): Kamchilik {
   const manba: KamchilikManba = e.manba === 'lab_avto' ? 'lab' : e.turi === 'predpisaniya' ? 'predpisaniya' : 'remark';
-  const holat: KamchilikHolat = e.holat === 'bajarildi' ? 'tekshiruvda' : e.holat === 'yopildi' ? 'yopilgan' : e.holat === 'ochiq' ? 'ochiq' : 'rad';
+  const holat: KamchilikHolat = e.holat === 'bajarildi' ? 'tekshiruvda' : e.holat === 'yopildi' ? 'yopilgan' : e.holat === 'ochiq' || e.holat === 'qoralama' ? 'ochiq' : 'rad';
   const qatorMatn = [e.qator_kod, e.qator_nom].filter((x) => x && String(x).trim()).join(' ') || null;
   return {
     kalit: `murojaat:${e.id}`, manba, obyektId: e.obyekt_id ?? obyektId, joy: e.joy ?? null, qatorId: e.qator_id ?? null, qatorMatn,

@@ -225,10 +225,12 @@ export function IshVaraq({ kompaniyaId, obyektId, rows, states, holatniYangila }
     for (const ish of faqat) { qosh(ish); for (const m of moslikTuz.get(ish)?.materiallar ?? []) if (m.id != null) qosh(m.id); }
     return faqat.size ? moslikHisobla(moslikTuz, h, { faqat }) : [];
   }, [paket, faktlar, moslikTuz, moslikMatIsh]);
+  const [oxirgiSaqlash, setOxirgiSaqlash] = useState<{ vaqt: string; soni: number } | null>(null);
   const { band, saqla, saqlaKlav } = useFaktSaqlash({
+    ozTasdigi: true, // tasdiq bitta: Saqlash tugmasi yonidagi «Saqlandi» matni
     obyektId, sana, kiritmalar, paket, faktlar, smetalar, ozgarishSoni, holatniYangila, tozala, qoralamaYozDarhol, qoralamaTozala,
     fokusgaOt: (id) => fokusgaOt(id), qatorOl: (id) => qatorMap.get(id), izoh: `Ish varag‘i: ${paket.qatorlar.length} qator`,
-    onSaqlandi: (ids) => { setSaqlangan(ids); setTimeout(() => setSaqlangan(new Set()), 2500); },
+    onSaqlandi: (ids) => { const h = new Date(); setOxirgiSaqlash({ vaqt: `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`, soni: ids.size }); setSaqlangan(ids); setTimeout(() => setSaqlangan(new Set()), 2500); },
   });
   useSaqlanmaganHimoya('ish-varaq', ozgarishSoni);
   useSahifaTarkHimoyasi(ozgarishSoni);
@@ -457,7 +459,8 @@ export function IshVaraq({ kompaniyaId, obyektId, rows, states, holatniYangila }
         <span className="inline-flex items-start gap-1 text-text-dim" data-testid="jami-fakt-farq"><span className="pt-0.5 text-[11px] font-semibold">Δ</span><SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={faktFarq.ustamasiz} katKesim={faktFarq.kesim} /></span>
       </span>}
       <div className="ml-auto flex items-center gap-2">
-        {ozgarishSoni > 0 && <span className="text-[12.5px] font-semibold text-text" data-testid="ish-varaq-saqlanmagan">{t('{n} ta o‘zgarish saqlanmagan', { n: String(ozgarishSoni) })}</span>}
+        {oxirgiSaqlash && ozgarishSoni === 0 && <span role="status" className="text-[12.5px] font-semibold text-text" data-testid="ish-varaq-saqlandi">{t('Saqlandi {v}, qatorlar: {n}.', { v: oxirgiSaqlash.vaqt, n: oxirgiSaqlash.soni })}</span>}
+        {ozgarishSoni > 0 &&<span className="text-[12.5px] font-semibold text-text" data-testid="ish-varaq-saqlanmagan">{t('{n} ta o‘zgarish saqlanmagan', { n: String(ozgarishSoni) })}</span>}
         {paket.xatolar.size > 0 && <span className="fz-chip fz-chip--warn">{t('{n} tasida xato — tuzating', { n: String(paket.xatolar.size) })}</span>}
         {ozgarishSoni > 0 && <button type="button" onClick={() => ommaviy({})} className="fz-btn fz-btn--ghost"><RotateCcw size={13} aria-hidden="true" /> {t('Bekor qilish')} <kbd className="fz-kbd">{'Esc'}</kbd></button>}
         <button type="button" onClick={() => void saqla()} disabled={!paket.ok || band} className="fz-btn fz-btn--primary"><Save size={14} aria-hidden="true" /> {band ? t('Saqlanmoqda…') : t('Saqlash')} <kbd className="fz-kbd">{'Ctrl+S'}</kbd></button>

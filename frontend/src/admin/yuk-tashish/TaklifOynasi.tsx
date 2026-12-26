@@ -9,14 +9,15 @@ import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { t } from '../../i18n/til';
 import { taxminiyDaqiqa } from '../../lib/yuk-tashish/yuk-topish';
 import { vaqtMatni } from './vaqt-matni';
-import { masofaMatni, yolMasofaMatni } from '../../lib/logistika/masofa';
+import { yolMasofaMatni } from '../../lib/logistika/masofa';
 import { NarxKatta, TaymerHalqa, YolChizigi } from '../../umumiy/ui/Yuza';
 import TileMap from '../../components/yuk/TileMap';
+import { YuklashYoli } from './YuklashYoli';
 
 export type TaklifYuk = { nom: string; a_nom: string | null; b_nom: string | null; masofa_km: number | null; joydan_km: number | null; tonna: number | null; hajm_m3: number | null; narx_taklif_qqs_siz: number | null; /** Yuklash nuqtasi (bo'lsa xaritada ko'rsatiladi). */ a_lat?: number | null; a_lng?: number | null };
 
-export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, belgi, kmTaxminiy, onQabul, onOtkaz, onTugadi }: {
-  y: TaklifYuk; sarlavha: string; izoh?: string; soniya: number; jami: number; band: boolean;
+export function TaklifOynasi({ y, mendan, sarlavha, izoh, soniya, jami, band, narxKerak = false, ega, belgi, kmTaxminiy, onQabul, onOtkaz, onTugadi }: {
+  y: TaklifYuk; /** Haydovchi turgan joy (berilmasa — ruxsat berilgan qurilmadan). */ mendan?: { lat: number; lng: number } | null; sarlavha: string; izoh?: string; soniya: number; jami: number; band: boolean;
   /** Narx kelishiladi: haydovchi o'z narxini yozadi (taymer yozish paytida to'xtaydi). */ narxKerak?: boolean; ega?: React.ReactNode; /** Tizim narxiga nisbatan belgi. */ belgi?: React.ReactNode; /** Yo'l masofasi taxmin (server belgisi). */ kmTaxminiy?: boolean;
   onQabul: (narx: number | null) => void; onOtkaz: () => void; /** Vaqt tugadi. */ onTugadi: () => void;
 }) {
@@ -31,7 +32,7 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
   useEffect(() => { if (toxtagan) return; const i = setInterval(() => setQoldi((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(i); }, [toxtagan]);
   useEffect(() => { if (qoldi <= 0) tugadi.current(); }, [qoldi]);
   useEffect(() => { oyna.current?.focus(); try { navigator.vibrate?.([200, 100, 200]); } catch { /* tebranish yo'q */ } }, []);
-  const kelish = vaqtMatni(taxminiyDaqiqa(y.joydan_km, true)), yol = vaqtMatni(taxminiyDaqiqa(y.masofa_km));
+  const yol = vaqtMatni(taxminiyDaqiqa(y.masofa_km));
   const n = Number(narx) > 0 ? Number(narx) : null;
   /* Qobiq ildiziga chiqariladi: sahifa ichida qolsa pastki tab-panel asosiy tugmani yopib qo'yadi. */
   return createPortal(
@@ -45,7 +46,7 @@ export function TaklifOynasi({ y, sarlavha, izoh, soniya, jami, band, narxKerak 
             <p className="m-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta qiymat={y.narx_taklif_qqs_siz} izoh={narxKerak ? ` · ${t('kelishiladi')}` : ''} /> : <span className="dz-katta block">{t('Narxni siz aytasiz')}</span>}</p>{belgi}</div>
           <TaymerHalqa qoldi={qoldi} jami={jami} yorliq={t('{n} s', { n: qoldi })} />
         </div>
-        <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={masofaMatni(y.joydan_km, 'chiziq') && <>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq')}{kelish ? ` (${kelish})` : ''}</>} bIzoh={yolMasofaMatni(y.masofa_km, kmTaxminiy) && <>{t('Yo‘l')}: {yolMasofaMatni(y.masofa_km, kmTaxminiy)}{yol ? ` (${yol})` : ''}</>} />
+        <YolChizigi katta a={y.a_nom} b={y.b_nom} aIzoh={(y.joydan_km != null || y.a_lat != null) && <YuklashYoli ochilganda mendan={mendan} a_lat={y.a_lat} a_lng={y.a_lng} chiziqKm={y.joydan_km} />} bIzoh={yolMasofaMatni(y.masofa_km, kmTaxminiy) && <>{t('Yo‘l')}: {yolMasofaMatni(y.masofa_km, kmTaxminiy)}{yol ? ` (${yol})` : ''}</>} />
         <p className="dz-matn font-medium">{y.nom}{y.tonna != null ? ` · ${String(y.tonna).replace('.', ',')} ${t('t')}` : ''}{y.hajm_m3 != null ? ` · ${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : ''}</p>
         {ega}
         {izoh && <p className="dz-izoh">{izoh}</p>}

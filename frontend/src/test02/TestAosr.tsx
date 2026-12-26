@@ -58,6 +58,8 @@ import { aosrTartibMeta, aosrTartibla, keyingiIshNomi, komissiyaImzochilardan, q
 import { labYetishmaydi, LAB_TALAB_NOM, aktSifatMuammolari, aktDublikatlari, AKT_SIFAT_NOM } from '../lib/ijro-qoida';
 import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
+import { AosrOmmaviy } from './AosrOmmaviy';
+import { UlashilganBelgi, UlashilganOptionlar, useUlashilganTanlov } from '../components/ulashilgan-tanlov';
 import { AosrReestrXulosa, AosrTekshiruvPaneli, topilmaMatni } from './AosrTekshiruvPaneli';
 import { aosrReestrTekshir, aosrTekshir, faqatIshlar } from '../lib/aosr-tekshiruv';
 import { AosrTaklif } from './AosrTaklif';
@@ -123,10 +125,13 @@ export default function TestAosr() {
   /* Obyekt: ?obyekt= (qadam chizig'i/boshqa sahifalardan) — birinchi obyektga o'zi tushmaydi (audit 47). */
   const [qidiruv, setQidiruv] = useSearchParams();
   const urlObyekt = Number(qidiruv.get('obyekt')) || null;
+  /* «Oyni topshirish → Tuzatish» shu oyga olib keladi. */
+  const oyUrl = /^\d{4}-\d{2}$/.test(qidiruv.get('oy') ?? '') ? qidiruv.get('oy')! : null;
   const [varaq, setVaraq] = useState<'akt' | 'lab'>('akt');
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useGlobalObyektId(); // yagona yuqori tanlov (navigatsiya oqimi)
   const ws = usePTOWorkspace();
+  const ulashilgan = useUlashilganTanlov(kompaniyaId);
   const [aktlar, setAktlar] = useState<AosrV2[]>([]);
   const [coverageXom, setCoverage] = useState<AosrCoverage[]>([]);
   const [protokollar, setProtokollar] = useState<LabProtokol[]>([]);
@@ -230,6 +235,7 @@ export default function TestAosr() {
   const tartibMeta = useMemo(() => new Map(aktlar.map((a) => [a.id, aosrTartibMeta(a, bog.get(a.id) ?? [], rz)] as const)), [aktlar, bog, rz]);
   const labYoq = useMemo(() => new Map(aktlar.map((a) => [a.id, labYetishmaydi(a, protokollar.filter((p) => p.aosr_ids?.includes(a.id)).map((p) => p.sinov_turi))] as const)), [aktlar, protokollar]);
   const tartiblangan = useMemo(() => aosrTartibla(aktlar.filter((a) => bekorKorsat || a.holat !== 'bekor'), tartibMeta), [aktlar, tartibMeta, bekorKorsat]);
+  const korinadiganAktlar = oyUrl ? tartiblangan.filter((a) => String(a.sana ?? '').startsWith(oyUrl)) : tartiblangan;
   const raqamHolati = useMemo(() => raqamTekshiruv(faolAktlar, aktlar.filter((a) => a.holat === 'bekor')), [aktlar]); // eslint-disable-line react-hooks/exhaustive-deps
   const sifat = useMemo(() => new Map(aktlar.map((a) => [a.id, aktSifatMuammolari(a)] as const)), [aktlar]);
   const dublikat = useMemo(() => new Set(aktDublikatlari(aktlar)), [aktlar]);
@@ -784,9 +790,12 @@ export default function TestAosr() {
       amallar={ws.isProvider ? undefined : <label className="inline-flex items-center gap-1.5 text-[12px] text-text-dim">{t('Obyekt')}
         <select aria-label={t('Obyekt')} className="h-8 max-w-xs px-2 text-[13px]" value={obyektId ?? ''} onChange={(e) => { const id = Number(e.target.value); setObyektId(id); setQidiruv((p) => { const x = new URLSearchParams(p); x.set('obyekt', String(id)); return x; }, { replace: true }); }}>
           <ObyektOptionlari obyektlar={obyektlar} kompaniyaId={kompaniyaId} />
+          <UlashilganOptionlar royxat={ulashilgan.royxat} />
         </select></label>}
     >
       <div className="flex flex-col gap-3">
+        {ulashilgan.koprik}
+        <UlashilganBelgi royxat={ulashilgan.royxat} obyektId={obyektId} />
         {bepulNusxa && <BepulKorish bytes={bepulNusxa.bytes} sarlavha={bepulNusxa.sarlavha} onClose={() => setBepulNusxa(null)} />}
         {!obyektId ? (
           <div className="fz-card" data-testid="aosr-obyekt-tanla">
@@ -831,6 +840,9 @@ export default function TestAosr() {
         {aktTayyor && varaq === 'akt' && <button type="button" onClick={() => void yangiAkt(belgilangan.size > 0)} className="fz-btn fz-btn--sm fz-btn--primary ml-auto" data-testid="aosr-yangi-yuqori"><Plus /> {t('Yangi akt')}</button>}
         </div> : null}
 
+        {varaq === 'akt' && ishTayyor && aktTayyor && kompaniyaId && obyektId && guruhlar.length > 0 && (
+          <AosrOmmaviy key={obyektId} kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} coverage={coverage} meta={qatorMeta} aktlar={aktlar} onTayyor={yukla} />
+        )}
         {varaq === 'akt' && ishTayyor && aktTayyor && kompaniyaId && obyektId && ishCoverage.some((x) => x.yashirin) && (
           <AosrYetishmaydi kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} aktlar={aktlar} onTayyor={yukla} />
         )}
@@ -935,7 +947,7 @@ export default function TestAosr() {
                       <span className="text-[12px]">{[...(barqaror.current?.yet ?? [])].map((k, i) => <span key={k}>{i > 0 ? ' · ' : ''}<span className={yetKalit.has(k) ? '' : 'line-through opacity-60'}>{yetNomi(k)}</span></span>)}</span>
                     </div>
                   ) : null}
-                  {yetKalit.size === 0 && aktToldi && !forma.id && <div className="fz-note fz-note--info" role="status" data-testid="aosr-toldirildi"><span>{t('Avtomatik to‘ldirildi')}</span></div>}
+                  {yetKalit.size === 0 && !barqaror.current?.yet.size && aktToldi && !forma.id && <div className="fz-note fz-note--info" role="status" data-testid="aosr-toldirildi"><span>{t('Avtomatik to‘ldirildi')}</span></div>}
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                     <div><span className={lbl}>{t('Turi')}</span><select className={inp} value={forma.tur ?? 'aosr'} onChange={f('tur')}>{Object.entries(TUR_NOMI).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></div>
                     <div><span className={lbl}>{t('Raqam')}</span><input className={inp} value={forma.raqam ?? ''} onChange={f('raqam')} /></div>
@@ -1041,7 +1053,13 @@ export default function TestAosr() {
                     </span></div>
                   )}
                   <AosrReestrXulosa k={tekshiruv.korsatkich} />
-                  {tartiblangan.map((a) => (
+                  {oyUrl && (
+                    <div className="fz-note fz-note--info m-3 flex flex-wrap items-center gap-2" data-testid="aosr-oy-filtr">
+                      <span>{t('Faqat {oy} oyi aktlari: {n} ta', { oy: oyUrl, n: korinadiganAktlar.length })}</span>
+                      <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQidiruv((p) => { const x = new URLSearchParams(p); x.delete('oy'); return x; }, { replace: true })}>{t('Hamma oylar')}</button>
+                    </div>
+                  )}
+                  {korinadiganAktlar.map((a) => (
                     <div key={a.id} id={`aosr-akt-${a.id}`} tabIndex={-1} data-yangi={saqlandi?.id === a.id || undefined} className={`cursor-pointer px-4 py-2.5 hover:bg-surface-2 ${a.holat === 'bekor' ? 'opacity-60' : ''} ${saqlandi?.id === a.id ? 'bg-surface-2 ring-2 ring-accent/60' : ''}`} onClick={() => setForma({ ...a, komissiya: Array.isArray(a.komissiya) ? a.komissiya : [], holat: a.holat === 'bekor' ? 'yangi' : a.holat })}>
                       <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
                         <div className="min-w-0">

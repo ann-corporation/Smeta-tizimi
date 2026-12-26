@@ -12,8 +12,24 @@ import { aktSverkaHujjat } from '../../lib/buxgalteriya/eksport';
 import { yigindi2 } from '../../lib/hisob-yadro';
 import { HujjatHavola } from './HujjatHavola';
 import { AktSverkaOzDaftar } from './YangiOqishlar';
+import { SverkaPaket } from './SverkaPaket';
+import { yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
 import { Izoh, Son, SonBosh, XatoQator } from './umumiy';
 import { DT_IZOH, KT_IZOH, ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
+
+type HisobNom = { kod: string; nom_uz: string | null; nom_ru: string | null };
+const hisobNomi = (h: HisobNom, ru: boolean) => (ru ? h.nom_ru : h.nom_uz) ?? '';
+/** Qoldiqlarni hisob raqami bo'yicha yig'adi. */
+function hisobBoyicha(q: ReadonlyArray<HisobNom & { yopilish: number }>) {
+  return [...new Set(q.map((r) => r.kod))].sort().map((kod) => {
+    const x = q.filter((r) => r.kod === kod);
+    return { kod, nom_uz: x[0].nom_uz, nom_ru: x[0].nom_ru, summa: yigindi2(x.map((r) => r.yopilish)) };
+  });
+}
+/** Summa qaysi hisobda turgani (4010, 4310, 6010, 6310 …) nomi bilan. */
+function HisobBelgi({ q, ru }: { q: ReadonlyArray<HisobNom>; ru: boolean }) {
+  return <>{q.map((r) => <span key={r.kod} className="block text-[10.5px] text-text-mute">{r.kod} · {hisobNomi(r, ru)}</span>)}</>;
+}
 
 /** «Kontragent bilan hisob-kitob»: kim bizga qarz, biz kimga qarz — hujjatlargacha (akt-sverka uslubi). */
 export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; versiya: number }) {
@@ -35,12 +51,19 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
 
   const guruhlar = useMemo(() => kontragentGuruhla(d?.qatorlar ?? [], qidir), [d, qidir]);
   const jami = useMemo(() => ({
-    debitor: yigindi2(guruhlar.map((g) => g.debitor)), kreditor: yigindi2(guruhlar.map((g) => g.kreditor)),
+    /* «4010 debitor» — faqat 4010. Boshqa debet qoldiqlar (4310 berilgan avans va h.k.) o'z hisobi nomi bilan alohida. */
+    debitor: yigindi2(guruhlar.flatMap((g) => g.qatorlar).map((q) => (q.kod === '4010' && q.yopilish > 0 ? q.yopilish : null))),
+    boshqaDebet: hisobBoyicha(guruhlar.flatMap((g) => g.qatorlar).filter((q) => q.kod !== '4010' && q.yopilish > 0)),
+    kreditor: yigindi2(guruhlar.map((g) => g.kreditor)),
+    /* Rahbar ekranidagi «Men qarzman» bilan bitta tanlovchi: faqat 6010. */
+    yetkazuvchi: yetkazuvchiQarzi(guruhlar.flatMap((g) => g.qatorlar)).jami,
   }), [guruhlar]);
 
   const hujjatlarOch = async (g: KontragentGuruh) => {
     if (g.kontragent_id == null) return;
-    if (sverka?.g.kalit === g.kalit) { setSverka(null); return; }
+    if (sverka?.g.kalit === g.kalit && ochiq === g.kalit) { setSverka(null); return; }
+    /* Hujjatlar ochilgan qator ichida chiziladi: yig'iq qatorda tugma «ishlamay» qolmasin. */
+    setOchiq(g.kalit);
     const r = await buxKontragentOl(kid, { dan: davr.dan, gacha: davr.gacha, kontragent_id: g.kontragent_id });
     if (r.ok) setSverka({ g, d: r.natija }); else toast(r.error, 'danger');
   };
@@ -64,8 +87,10 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
         <span className="text-[11.5px] text-text-mute">{t('Saldo = Debet − Kredit. Plyus — ular bizga qarz (debitor); minus — biz qarzmiz (kreditor). Summalar QQS bilan.')}</span>
       </div>
       <div className="fz-panel grid grid-cols-2 gap-2 text-[12.5px]" aria-label={t('Jami')}>
-        <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Bizga qarz (debitor)')}<Izoh matn={t('Xaridor va buyurtmachilarning bizdan qarzi (4010 hisob saldosi, Debet tomonda).')} /></span><Son v={jami.debitor} qalin /></div>
-        <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Biz qarzmiz (kreditor)')}<Izoh matn={t('Yetkazuvchi va pudratchilar oldidagi qarzimiz (6010 hisob saldosi, Kredit tomonda).')} /></span><Son v={jami.kreditor} qalin /></div>
+        <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Daftar bo‘yicha debitor (4010)')}<Izoh matn={t('4010 hisob saldosi (Debet). Daftarga o‘tkazilgan hujjatlar bo‘yicha; buyurtmachi qarzi (qabul qilingan F2 − to‘lov) Rahbar panelida.')} /></span><Son v={jami.debitor} qalin />
+          {jami.boshqaDebet.map((h) => <span key={h.kod} className="block text-[11px] text-text-mute" data-testid={`debet-${h.kod}`}>{h.kod} · {hisobNomi(h, ru)}: <Son v={h.summa} /></span>)}</div>
+        <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Yetkazuvchi va pudratchilarga qarzimiz')}<Izoh matn={t('Yetkazuvchi va pudratchilar oldidagi qarzimiz (6010 hisob saldosi, Kredit tomonda).')} /></span><Son v={jami.yetkazuvchi} qalin />
+          {jami.yetkazuvchi !== jami.kreditor && <span className="block text-[11px] text-text-mute">{t('Hamma kredit qoldiqlar (avans, soliq bilan)')}: <Son v={jami.kreditor} /></span>}</div>
       </div>
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[820px] text-[12.5px]" aria-label={t('Kontragent bilan hisob-kitob')}>
@@ -76,7 +101,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
             </tr>
           </thead>
           <tbody>
-            {!yuk && guruhlar.length === 0 && <tr><td colSpan={6} className="px-2 py-6 text-center text-text-mute">{d ? t('Hisob-kitob yo‘q. Avval «Hujjatlardan yangilash» ni bosing.') : t('Yuklanmoqda…')}</td></tr>}
+            {!yuk && guruhlar.length === 0 && <tr><td colSpan={6} className="px-2 py-6 text-center text-text-mute">{d ? <>{t('{dan} — {gacha} davrida kontragent yozuvi yo‘q. Davrni kengaytiring yoki «Hujjatlardan yangilash» ni bosing.', { dan: ddmmyyyy(davr.dan), gacha: ddmmyyyy(davr.gacha) })}</> : t('Yuklanmoqda…')}</td></tr>}
             {guruhlar.map((g) => {
               const och = ochiq === g.kalit;
               return (
@@ -85,8 +110,8 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
                     <td className="px-1"><button type="button" aria-label={och ? t('Yig‘ish') : t('Ochish')} aria-expanded={och} className="text-text-mute">{och ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button></td>
                     <td className={`${td} font-medium`}>{g.kontragent_id == null ? t('Kontragent ko‘rsatilmagan') : g.nom}</td>
                     <td className={td}>{g.inn ?? '—'}</td>
-                    <td className={`${td} text-right`}><SonBosh v={g.debitor} /></td>
-                    <td className={`${td} text-right`}><SonBosh v={g.kreditor} /></td>
+                    <td className={`${td} text-right`}><SonBosh v={g.debitor} /><HisobBelgi q={g.qatorlar.filter((r) => r.yopilish > 0)} ru={ru} /></td>
+                    <td className={`${td} text-right`}><SonBosh v={g.kreditor} /><HisobBelgi q={g.qatorlar.filter((r) => r.yopilish < 0)} ru={ru} /></td>
                     <td className={`${td} text-right`}>
                       {g.kontragent_id != null && <button type="button" className="fz-btn" onClick={(e) => { e.stopPropagation(); void hujjatlarOch(g); }}><FileText size={13} /> {t('Hujjatlar')}</button>}
                     </td>
@@ -107,7 +132,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
                           </tr>
                         ))}</tbody>
                       </table>
-                      {sverka?.g.kalit === g.kalit && <Hujjatlar g={g} x={sverka.d} onEksport={() => void eksport(g, sverka.d)} />}
+                      {sverka?.g.kalit === g.kalit && <Hujjatlar kid={kid} davr={davr} g={g} x={sverka.d} onEksport={() => void eksport(g, sverka.d)} />}
                     </td></tr>
                   )}
                 </Fragment>
@@ -121,15 +146,20 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
   );
 }
 
-function Hujjatlar({ g, x, onEksport }: { g: KontragentGuruh; x: BuxKontragent; onEksport: () => void }) {
+function Hujjatlar({ kid, davr, g, x, onEksport }: { kid: number; davr: Davr; g: KontragentGuruh; x: BuxKontragent; onEksport: () => void }) {
+  const [paket, setPaket] = useState(false);
   const ochilish = yigindi2(g.qatorlar.map((q) => q.ochilish));
   const s = sverkaQatorlari(ochilish, x.hujjatlar ?? []);
   return (
     <div className="mt-3 rounded-md border border-border/60 p-2">
       <div className="mb-2 flex items-center justify-between">
         <b className="text-[12.5px]">{t('Hujjatlar (akt-sverka)')}</b>
-        <button type="button" className="fz-btn" onClick={onEksport}><Download size={13} /> {t('Akt-sverka (Excel)')}</button>
+        <span className="flex flex-wrap gap-2">
+          <button type="button" className="fz-btn" aria-expanded={paket} onClick={() => setPaket((v) => !v)}><FileText size={13} /> {t('Akt-sverka paketi')}</button>
+          <button type="button" className="fz-btn" onClick={onEksport}><Download size={13} /> {t('Akt-sverka (Excel)')}</button>
+        </span>
       </div>
+      {paket && <SverkaPaket kid={kid} davr={davr} kompaniya={x.kompaniya?.nom ?? null} kontragent={{ nom: g.nom, inn: g.inn }} ochilish={ochilish} qatorlar={s.qatorlar} dt={s.dt} kt={s.kt} yopilish={s.yopilish} onYuklash={onEksport} onYop={() => setPaket(false)} />}
       <table className="w-full text-[12px]" aria-label={t('Akt-sverka qatorlari')}>
         <thead><tr className="text-left text-[10.5px] uppercase text-text-mute">
           <th className={th}>{t('Sana')}</th><th className={th}>{t('Hujjat')}</th><th className={th}>{t('Shartnoma')}</th><th className={th}>{t('Hisob')}</th>

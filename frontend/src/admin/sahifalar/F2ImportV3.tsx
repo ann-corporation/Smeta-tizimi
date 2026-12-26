@@ -1,4 +1,5 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { UlashilganOptionlar, useUlashilganTanlov } from '../../components/ulashilgan-tanlov';
 import { yaxlit2 } from '../../lib/hisob-yadro';
 import { fayldanKalitBog } from '../../lib/f2-kalit-bogla';
 import { avvalgiF2Ol, f2RaqamNormal, qoralamaAktmi, type AvvalgiF2 } from '../../lib/f2-moslash-v3/takror';
@@ -156,6 +157,7 @@ const serverRejali = (c: unknown): RejaliBuyruq[] => {
 function Sessiya({ companyId }: { companyId: number }) {
   const workspace = usePTOWorkspace();
   const [objects, setObjects] = useState<T2Obyekt[]>([]);
+  const ulashilgan = useUlashilganTanlov(companyId);
   const [objectId, setObjectId] = useState('');
   const [aktlar, setAktlar] = useState<F2Akt[]>([]);
   const [aktIdx, setAktIdx] = useState(0);
@@ -1605,7 +1607,9 @@ function Sessiya({ companyId }: { companyId: number }) {
           <select aria-label="Obyekt" value={objectId} onChange={(e) => { oxirgiKalit.current = ''; tozala(); setObjectId(e.target.value); workspace.setObjectId(e.target.value ? Number(e.target.value) : null); }}
             className="input mt-1.5 block h-9 w-full px-2 text-[13px]">
             <option value="">Tanlang</option><ObyektOptionlari obyektlar={objects} />
+            <UlashilganOptionlar royxat={ulashilgan.royxat} tanlanmas />
           </select>
+          {ulashilgan.koprik}
         </label>
         {maqsadAkt && <div role="status" className="rounded-lg border border-accent/40 bg-accent/5 p-2 text-[12px] text-text">
           <b>{t('Mavjud F2 qoralamani fayldan yangilash')}: № {maqsadAkt.raqam || '—'} · {maqsadAkt.oy} (akt #{maqsadAkt.id})</b>

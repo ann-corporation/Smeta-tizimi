@@ -11,6 +11,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import { t } from '../../i18n/til';
+import { TilTugmalari } from '../TilTugmalari';
 import { QOBIQ_REESTR, type SozlamaQatlamKod } from '../reestr';
 import { bolimKorinadi } from './ruxsat';
 import { guruhla, sozlamaIkon } from './guruhlar';
@@ -79,6 +80,7 @@ export default function SozlamaQatlam({ qatlam }: { qatlam: SozlamaQatlamKod }) 
       <nav aria-label={t(q.nom)} data-testid="sozlama-royxat" className={`sz-list ${faol ? 'sz-m-off' : ''}`}>
         <div className="sz-lhead"><h1>{t(q.nom)}</h1>{kichik && <p>{kichik}</p>}</div>
         <div className="sz-rows">
+          {qatlam === 'men' && <div className="px-3 pb-2 md:hidden"><TilTugmalari id="men-til" /></div>}
           {guruhlar.map((g) => (
             <div key={g.nom} role="group" aria-label={t(g.nom)}>
               <h2 className="sz-grp">{t(g.nom)}</h2>

@@ -97,13 +97,22 @@ export const omborYoz = (k: number, s: number, y: YozInput) =>
   chaqir<{ ok: true; takror?: boolean; harakat_id: number; qoldiq_keyin?: number }>({ amal: 'yoz', ...asos(k, s), ...y });
 export const omborTuzat = (k: number, s: number, p: { harakat_id: number; yangi: Record<string, unknown> | null; sabab: string; operation_id: string }) =>
   chaqir<{ ok: true; takror?: boolean; teskari_id: number; yangi_id?: number }>({ amal: 'tuzat', ...asos(k, s), ...p });
+/** Kirim storno qilingach zayavka holatini qaytarish (server yozuvdan tekshiradi; har kirim uchun bir marta). */
+export const omborZayavkaQaytar = (k: number, s: number, harakatId: number, zayavkaId: number) =>
+  chaqir<{ ok: true; status: string; takror?: boolean }>({ amal: 'zayavka_qaytar', ...asos(k, s), harakat_id: harakatId, zayavka_id: zayavkaId });
+/** Sanoq hujjati / perasxod sababi: serverda saqlanadi (qoldiqqa ta'sir qilmaydi). Server yangilanmagan bo'lsa — `MIGRATSIYA_YOQ`. */
+export type OmborQaydTur = 'sanoq' | 'perasxod';
+export const omborQaydOxirgi = (k: number, s: number, tur: OmborQaydTur, obyektId: number | null = null) =>
+  chaqir<{ ok: true; qayd: { id: number; sana: string; malumot: Record<string, unknown> } | null }>({ amal: 'qayd_oxirgi', ...asos(k, s), tur, obyekt_id: obyektId });
+export const omborQaydYoz = (k: number, s: number, p: { tur: OmborQaydTur; obyekt_id?: number | null; sana: string; malumot: Record<string, unknown>; operation_id: string }) =>
+  chaqir<{ ok: true; id: number; takror?: boolean }>({ amal: 'qayd_yoz', ...asos(k, s), ...p });
 export const omborAlias = (k: number, s: number, kanonik: string, variantlar: string[], operationId: string) =>
   chaqir<{ ok: true; variantlar: number }>({ amal: 'alias', ...asos(k, s), kanonik, variantlar, operation_id: operationId });
-export const omborTahlilMatn = (k: number, s: number, matn: string, tanlov?: OmborTanlov, narxRejim?: 'bilan' | 'siz') =>
-  chaqir<OmborBuyruqNatija>({ amal: 'tahlil', ...asos(k, s), matn, ...(tanlov ? { tanlov } : {}), ...(narxRejim ? { narx_rejim: narxRejim } : {}), ...(tilOl() === 'ru' ? { javob_til: 'ru' } : {}) });
-export function omborTahlilOvoz(k: number, s: number, audio: Blob, til = 'auto') {
+export const omborTahlilMatn = (k: number, s: number, matn: string, tanlov?: OmborTanlov, narxRejim?: 'bilan' | 'siz', sukutAmal?: 'prixod' | 'chiqim') =>
+  chaqir<OmborBuyruqNatija>({ amal: 'tahlil', ...asos(k, s), matn, ...(tanlov ? { tanlov } : {}), ...(narxRejim ? { narx_rejim: narxRejim } : {}), ...(sukutAmal ? { sukut_amal: sukutAmal } : {}), ...(tilOl() === 'ru' ? { javob_til: 'ru' } : {}) });
+export function omborTahlilOvoz(k: number, s: number, audio: Blob, til = 'auto', sukutAmal?: 'prixod' | 'chiqim') {
   const f = new FormData();
-  f.set('amal', 'tahlil'); f.set('kompaniya_id', String(k)); f.set('sklad_id', String(s)); f.set('til', til); if (tilOl() === 'ru') f.set('javob_til', 'ru'); f.set('audio', audio, 'ombor-audio');
+  f.set('amal', 'tahlil'); f.set('kompaniya_id', String(k)); f.set('sklad_id', String(s)); f.set('til', til); if (tilOl() === 'ru') f.set('javob_til', 'ru'); f.set('audio', audio, 'ombor-audio'); if (sukutAmal) f.set('sukut_amal', sukutAmal);
   return chaqir<OmborBuyruqNatija>(f, 90_000);
 }
 export const omborTasdiq = (k: number, s: number, token: string) =>

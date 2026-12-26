@@ -6,10 +6,19 @@ import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { sbSkladKirimRoyxat, sbSkladKirimStorno, type KirimFiltr, type KirimRoyxat } from '../../api/t2-sklad-kirim';
 import { yangiOperationId } from '../../api/supabase';
 import { stornoMumkin } from '../../lib/ombor-prixod/yozish';
+import { kompaniyaAzolariOl } from '../../api/t2-men';
 import { OmborKirimSifatBolim } from './OmborKirimSifatBolim';
 import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 
 const SAHIFA = 50;
+/** Manba odam tilida: hujjatdan - fayl/varaq/qator; qo'lda - kim va qachon (bo'sh «Fayl #— · —» chiqmaydi). */
+export function manbaMatni(q: { manba_fayl_id: number | null; manba_varaq: string | null; manba_qator: number | null; yaratildi: string; actor_id?: number | null }, ismlar: ReadonlyMap<number, string>): string {
+  if (q.manba_fayl_id != null) return t('Fayl #{fayl} · {varaq} · {qator}-qator', { fayl: String(q.manba_fayl_id), varaq: q.manba_varaq ?? '—', qator: String(q.manba_qator ?? '—') });
+  const d = new Date(q.yaratildi);
+  const qachon = Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const bosh = q.manba_varaq ? t('Excel: {varaq} · {qator}-qator', { varaq: q.manba_varaq, qator: String(q.manba_qator ?? '—') }) : t('Qo‘lda kiritilgan');
+  return [bosh, q.actor_id != null ? ismlar.get(q.actor_id) : null, qachon].filter(Boolean).join(' · ');
+}
 /** Storno RPC faqat hujjat (c11) kirimini qabul qiladi; manba kelmasa (eski server) ro'yxatda faqat shu tur bor. */
 const stornoTuri = (q: { manba?: string | null }) => q.manba == null || q.manba === 'c11_warehouse_receipt_v1';
 const n = (v: number | null | undefined) => (v == null ? '—' : raqamFormatla(Number(v), { maximumFractionDigits: 6 }));
@@ -52,6 +61,16 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
     if (r.ok) { setStorno(null); void yukla(); }
     else setStorno((s) => s && { ...s, band: false, xato: t(STORNO_XATO[r.code ?? ''] ?? (r.error || 'Storno bajarilmadi.')) });
   };
+
+  /* Qo'lda yozilgan qator bo'lsa - yozgan xodim ismi (o'qilmasa jim: matn ismsiz qoladi). */
+  const [ismlar, setIsmlar] = useState<ReadonlyMap<number, string>>(new Map());
+  const qoldaBor = !!data?.qatorlar.some((q) => q.manba_fayl_id == null && q.actor_id != null);
+  useEffect(() => {
+    if (!qoldaBor) return;
+    let tirik = true;
+    void kompaniyaAzolariOl(kompaniyaId).then((a) => { if (tirik) setIsmlar(new Map(a.map((x) => [x.foydalanuvchi_id, x.ism || x.login]))); }).catch(() => undefined);
+    return () => { tirik = false; };
+  }, [qoldaBor, kompaniyaId]);
 
   const jami = data?.jami ?? 0;
   const { bog, menyu } = useKontekstMenyu();
@@ -105,7 +124,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
               <td className="fz-c-num font-semibold tabular-nums">{n(q.obyomi)}</td>
               <td className="col-span-2 break-words text-text-dim md:col-span-1">{q.postavshik || t('Ko‘rsatilmagan')}</td>
               <td className="text-[12px] text-text-dim">{q.manba_turi || q.turi || '—'}</td>
-              <td className="text-[11px] text-text-mute">{t('Fayl #{fayl} · {varaq} · {qator}-qator', { fayl: String(q.manba_fayl_id ?? '—'), varaq: q.manba_varaq ?? '—', qator: String(q.manba_qator ?? '—') })}{q.manba_fayl_id != null && <> <KorishTugma url={'/api/hujjat-ol?id=' + q.manba_fayl_id} kalit={`doc:${q.manba_fayl_id}`} className="fz-btn fz-btn--sm" matnli /></>}</td>
+              <td className="text-[11px] text-text-mute">{manbaMatni(q, ismlar)}{q.manba_fayl_id != null && <> <KorishTugma url={'/api/hujjat-ol?id=' + q.manba_fayl_id} kalit={`doc:${q.manba_fayl_id}`} className="fz-btn fz-btn--sm" matnli /></>}</td>
               <td className="col-span-2 md:col-span-1">
                 {yozishMumkin && stornoTuri(q) && stornoMumkin(q) && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
                   onClick={() => stornoOch(q)}>

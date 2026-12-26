@@ -20,7 +20,7 @@ export function HrBoshlash({ d, tanla }: { d: HrXodimlarJavob; tanla: (q: Boshla
   return (
     <section className="rounded-md border border-border bg-surface p-4" aria-label={t('Boshlash')} data-testid="hr-boshlash">
       <h2 className="mb-1 text-[16px] font-semibold text-text">{t('Boshlash: 3 qadam')}</h2>
-      <p className="mb-3 text-[13px] text-text-mute">{t('Kadrlar bo‘limi hali bo‘sh. Quyidagi qadamlarni ketma-ket bajaring.')}</p>
+      <p className="mb-3 text-[13px] text-text-mute">{h.xodim ? t('Xodimlar kiritilgan. Qolgan qadamlarni bajaring.') : t('Kadrlar bo‘limi hali bo‘sh. Quyidagi qadamlarni ketma-ket bajaring.')}</p>
       <div className="grid gap-3 md:grid-cols-3">
         {qadamlar.map((q) => (
           <div key={q.kod} className="flex flex-col gap-2 rounded-md border border-border p-3">

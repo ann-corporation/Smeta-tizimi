@@ -88,7 +88,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_qaror: almashtirdi_id, yozdi_actor_id; t2_qator_bajarilmadi: actor_id, bekor_actor_id; t2_qator_joy_bog: kim; t2_qator_muhr: actor_id; t2_qidiruv_log: actor_id; t2_qulf_siyosat: yangilagan_id',
     't2_r2_yetim: ochirgan; t2_resurs_command_reestr: actor_id; t2_resurs_kategoriya: actor_id; t2_royxat_manba: foydalanuvchi_id; t2_royxat_rozilik: foydalanuvchi_id; t2_shartnoma: imzoladi_actor',
     't2_shartnoma_hujjat: kim_actor_id; t2_shartnoma_karta: actor_id, sana_tasdiqlagan_actor_id; t2_shartnoma_narx_shart: actor_id; t2_shartnoma_oylik_paket: kim_actor_id; t2_shartnoma_qator_qamrov: actor_id',
-    't2_sheets_writeback_log: actor_id; t2_sklad_harakat: c11_actor_id; t2_sklad_kirish_nazorat: tekshirdi_actor_id, yopdi_actor_id; t2_sklad_kochirish: bekor_qildi, yozdi; t2_sklad_mjsh: tayinladi',
+    't2_sheets_writeback_log: actor_id; t2_ombor_qayd: actor_id; t2_sklad_harakat: c11_actor_id; t2_sklad_kirish_nazorat: tekshirdi_actor_id, yopdi_actor_id; t2_sklad_kochirish: bekor_qildi, yozdi; t2_sklad_mjsh: tayinladi',
     't2_sklad_mjsh_akt: qabul_qildi, yaratdi; t2_sklad_mjsh_kirim: kim; t2_smeta_ierarxiya_zaxira: actor_id; t2_smeta_import_sessiya: actor_id; t2_smeta_ozgarish: actor_id, tasdiq_actor_id; t2_smeta_paket: actor_id',
     't2_smeta_paket_import_sessiya: actor_id; t2_smeta_revision: actor_id; t2_smeta_studio_qoralama: yangiladi_actor, yaratdi_actor; t2_smeta_versiya: actor_id, bekor_actor_id',
     't2_smeta_versiya_moslik: qaror_actor_id, tasdiq_actor_id; t2_solishtiruv_istisno: tushuntirgan_id; t2_sorov_hujjat: yangiladi_actor_id; t2_sotuv_audit: actor_id; t2_sotuv_bron: actor_id',
@@ -122,6 +122,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
 export const ODAM_EMAS: Record<string, string> = {
   't2_tr_reys.haydovchi_id': 't2_tr_haydovchi.id',
   't2_tr_mashina.haydovchi_id': 't2_tr_haydovchi.id',
+  't2_yb_yuk.oz_haydovchi_id': 't2_yb_haydovchi.id',
   't2_tr_hujjat.egasi_id': 'mashina yoki t2_tr_haydovchi id si (egasi_turi)',
   't2_hr_oylik.kun_ishlagan': 'kunlar soni',
   't2_friksiya.odam': 'odamlar soni',

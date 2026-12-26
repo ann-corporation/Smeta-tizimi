@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { BossDashboard } from '../../api/t2-boss';
 import { t } from '../../i18n/til';
+import { avansQismi, qarzQismi } from '../../lib/raqam-manba';
 import { amount, objectUrl, type BossExecutive, type ExecutiveObject, type PortfolioTotals } from '../boss-decision/model';
 import { compactMoney } from '../boss-decision/decision-v2';
 import { HOLAT_NOMI, HOLAT_RANG, obyektHolati, shkala, signallarDaraja, squarify, type ObyektHolat, type SignalDaraja } from '../../lib/rahbar-panel/grafik';
@@ -199,11 +200,13 @@ export function SignalTasma({ signal }: { signal: BossDashboard['signal'] }) {
 
 /* ---------- 5. Qayd etilgan moliya — kirim va chiqim bitta shkalada ---------- */
 
-export function MoliyaUstunlari({ moliya }: { moliya: BossDashboard['moliya'] }) {
+/** `qarz` — buyurtmachi qarzi (lib/raqam-manba, ishorali; manfiy — avans): rahbar paneli kartasi bilan bir xil son. */
+export function MoliyaUstunlari({ moliya, qarz }: { moliya: BossDashboard['moliya']; qarz: number | null }) {
+  const avansmi = qarz != null && qarz < 0;
   const qatorlar = [
     { nom: t('Qayd etilgan to‘lovlar'), qiymat: moliya.ulangan ? amount(moliya.jami_tolangan) : null, rang: 'var(--ok)' },
     { nom: t('Qayd etilgan xarajatlar'), qiymat: moliya.ulangan ? amount(moliya.jami_xarajat) : null, rang: 'var(--danger)' },
-    { nom: t('Hisob bo‘yicha debitorlik'), qiymat: moliya.ulangan ? amount(moliya.jami_debitor) : null, rang: 'var(--warn)' },
+    { nom: avansmi ? t('Buyurtmachidan yopilmagan avans (QQS bilan)') : t('Buyurtmachi qarzi (QQS bilan)'), qiymat: avansmi ? avansQismi(qarz) : qarzQismi(qarz), rang: 'var(--warn)' },
   ];
   const sh = shkala(qatorlar.map((q) => q.qiymat));
   return <div className="flex flex-col gap-2.5">

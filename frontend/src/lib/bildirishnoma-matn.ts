@@ -21,6 +21,7 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'chizma.qaror': 'Chizma revizyasi bo‘yicha qaror keldi',
   'tomon.taqdim': 'Sizga yangi taqdim keldi',
   'tomon.qaror': 'Taqdim bo‘yicha qaror keldi',
+  'tomon.murojaat_qoralama': 'Predpisaniya qoralamasi tasdiqingizni kutmoqda',
   'nazorat.texnik_qaror': 'Texnik nazorat qarori chiqdi — navbat sizda',
   'nazorat.vakolat': 'Sizga texnik nazorat vakolati berildi',
   'akt.tasdiqlandi': 'F-2 tasdiqlandi',

@@ -192,7 +192,7 @@ export function ShartnomaLiniya() {
           <button type="button" aria-label="Yopish" onClick={() => setShakl(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm"><X size={16} /></button>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
-          {s.id != null && svod?.get(s.id) && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><ShartnomaZanjir sv={svod.get(s.id)!} /></div>}
+          {s.id != null && svod?.get(s.id) && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><ShartnomaZanjir sv={svod.get(s.id)!} kompaniyaId={kid} /></div>}
           {s.id != null && <ShartnomaKarta kompaniyaId={kid} shartnoma={{ id: s.id, raqam: s.raqam, nom: s.nom || null, turi: s.turi || null, asosiy: s.asosiy, tomonlar: s.tomonlar, obyektlar: s.obyektlar }} obyektNomlari={obNom}
             svod={moliyaOqish ? svod?.get(s.id) ?? null : null} moliya={moliyaOqish} onOzgartir={kartaOzgartir} />}
           {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
@@ -319,7 +319,7 @@ export function ShartnomaLiniya() {
       {!kid && <section className="fz-card p-4 text-text-dim">{tr('Avval kompaniyani tanlang.')}</section>}
       {xato && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle size={16} />{xato}</section>}
       {!liniya && yuklanmoqda && <div className="skel min-h-[280px] rounded-xl" />}
-      {liniya && svodlar && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><IkkiTomon svodlar={svodlar} /></div>}
+      {liniya && svodlar && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><IkkiTomon svodlar={svodlar} kompaniyaId={kid} /></div>}
       {liniya && (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
           <div className="min-h-0 space-y-3 overflow-auto">

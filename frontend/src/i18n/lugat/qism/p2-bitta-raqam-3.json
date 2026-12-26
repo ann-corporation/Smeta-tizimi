@@ -1,0 +1,9 @@
+{
+  "qabul belgilanmagan": { "ru": "приёмка не отмечена", "en": "acceptance not marked" },
+  "F-3 imzolangan deb belgilash": { "ru": "Отметить Ф-3 как подписанную", "en": "Mark F-3 as signed" },
+  "Hech bir aktda qabul belgisi yo‘q (platformada qabul yoki imzolangan F-3), shuning uchun: tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Birinchi belgidan keyin faqat qabul qilingan F-2 sanaladi. F-3 F-2 ga bog‘langan bo‘lishi kerak.": { "ru": "Ни в одном акте нет отметки приёмки (приёмка на платформе или подписанная Ф-3), поэтому: утверждённые Ф-2 (с НДС) − все оплаты (включая аванс). После первой отметки считаются только принятые Ф-2. Ф-3 должна быть привязана к Ф-2.", "en": "No act carries an acceptance mark (platform acceptance or a signed F-3), so: approved F-2 (with VAT) − all payments (including advance). From the first mark only accepted F-2 is counted. The F-3 must be linked to the F-2." },
+  "Buyurtmachidan avans / ortiqcha to‘lov (QQS bilan)": { "ru": "Аванс / переплата от заказчика (с НДС)", "en": "Advance / overpayment from the customer (with VAT)" },
+  "Avans / ortiqcha to‘lov": { "ru": "Аванс / переплата", "en": "Advance / overpayment" },
+  "avans / ortiqcha to‘lov": { "ru": "аванс / переплата", "en": "advance / overpayment" },
+  "Qarz (tasdiqlangan F2 − to‘lov; manfiy — avans)": { "ru": "Долг (утверждённые Ф2 − оплата; минус — аванс)", "en": "Debt (approved F2 − payment; negative — advance)" }
+}

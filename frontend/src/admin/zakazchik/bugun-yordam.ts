@@ -1,6 +1,6 @@
 /**
  * Buyurtmachi «Bugun» portfeli uchun toza yordamchilar (DOM yo'q). Pul qoidasi: null = noma'lum (0 emas); jamlar faqat
- * ma'lum qiymatlardan, nechta noma'lum qolgani alohida aytiladi. Qarz serverda hisoblanadi (F3 - to'langan) — bu yerda qayta hisoblanmaydi.
+ * ma'lum qiymatlardan, nechta noma'lum qolgani alohida aytiladi. Qarz serverda hisoblanadi (qabul qilingan F2 − to'langan) — bu yerda qayta hisoblanmaydi.
  */
 import { ayirma2, yaxlit2 } from '../../lib/hisob-yadro';
 import { t } from '../../i18n/til';
@@ -8,12 +8,12 @@ import { pulMatni } from '../../lib/format-yagona';
 import type { Bugun, BugunKutayotgan, BugunObyekt, TolovOgohlantirish, TolovYigmaOgoh } from '../../api/t2-tomon';
 
 /**
- * «Shundan avans (hali yopilmagan)» = to'langan − pudratchi tasdiqlagan F2 (ikkalasi QQS bilan). FAQAT KO'RSATISH, saqlanmaydi.
+ * «Shundan avans (hali yopilmagan)» = to'langan − qabul qilingan F2 (eski serverda — pudratchi tasdiqlagan F2; ikkalasi QQS bilan). FAQAT KO'RSATISH, saqlanmaydi.
  * null: noma'lum, musbat emas yoki shartnoma bir nechta obyektga umumiy (to'lovlar obyektga ajratilmaydi — ayirma yolg'on bo'lardi).
  */
 export function yopilmaganAvans(o: BugunObyekt, barchasi: readonly BugunObyekt[]): number | null {
   if (o.shartnoma_id != null && barchasi.some((x) => x !== o && x.shartnoma_id === o.shartnoma_id)) return null;
-  const farq = ayirma2(o.tolangan?.summa, o.f2?.qqs_bilan);
+  const farq = ayirma2(o.tolangan?.summa, o.f2?.qabul_qqs !== undefined ? o.f2.qabul_qqs : o.f2?.qqs_bilan);
   return farq != null && farq > 0 ? farq : null;
 }
 
@@ -51,10 +51,20 @@ export const PORTFEL_USTUNLAR: readonly PortfelUstun[] = [
 ];
 /** Ekrandagi asosiy ustunlar (ustamali/ustamasiz kichik qator bo'lib katak ostida chiqadi). */
 export const EKRAN_USTUNLAR: readonly PortfelUstun[] = ['shartnoma', 'smeta_qqs', 'fakt_qqs', 'f2_qqs', 'f3', 'tolangan', 'qarz'];
-/** Butun portfel jami: har ustun alohida (ustunlar turli ruxsatda bo'lishi mumkin). */
+/** Shartnoma bo'yicha yig'iladigan ustunlar: bir shartnomaning bir nechta obyektida BIR XIL son turadi. */
+export const SHARTNOMA_USTUNLARI: readonly PortfelUstun[] = ['f3', 'tolangan', 'qarz'];
+export const umumiyShartnoma = (o: BugunObyekt, barchasi: readonly BugunObyekt[]): boolean =>
+  o.shartnoma_id != null && barchasi.some((x) => x !== o && x.shartnoma_id === o.shartnoma_id);
+
+/** Butun portfel jami: har ustun alohida (ustunlar turli ruxsatda bo'lishi mumkin). Shartnoma darajasidagi bir xil son BIR marta qo'shiladi. */
 export function portfelJami(obyektlar: readonly BugunObyekt[]): Record<PortfelUstun, NullJami> {
   const r = {} as Record<PortfelUstun, NullJami>;
-  for (const u of PORTFEL_USTUNLAR) r[u] = nullJami(obyektlar.map((o) => ustunQiymati(o, u)));
+  // Shartnoma bo'yicha yig'iladigan ustun: shu shartnomada AYNI SHU son allaqachon qo'shilgan bo'lsa qayta qo'shilmaydi.
+  const takror = (o: BugunObyekt, i: number, u: PortfelUstun): boolean => {
+    const q = ustunQiymati(o, u);
+    return q != null && o.shartnoma_id != null && obyektlar.findIndex((x) => x.shartnoma_id === o.shartnoma_id && ustunQiymati(x, u) === q) !== i;
+  };
+  for (const u of PORTFEL_USTUNLAR) r[u] = nullJami(obyektlar.filter((o, i) => !(SHARTNOMA_USTUNLARI.includes(u) && takror(o, i, u))).map((o) => ustunQiymati(o, u)));
   return r;
 }
 

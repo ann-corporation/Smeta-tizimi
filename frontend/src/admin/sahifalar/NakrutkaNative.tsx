@@ -383,7 +383,7 @@ function Sessiya({ companyId }: { companyId: number }) {
   const [qamrov, setQamrov] = useState<ShartnomaQamrovQatori[]>([]);
   const [qamrovBusy, setQamrovBusy] = useState(false);
   const [qamrovXato, setQamrovXato] = useState('');
-  const [objectId, setObjectId] = useState('');
+  const [objectId, setObjectId] = useState(() => { const id = Number(new URLSearchParams(window.location.search).get('obyekt')); return Number.isSafeInteger(id) && id > 0 ? String(id) : ''; });
 
   useEffect(() => {
     let active = true;
@@ -410,7 +410,6 @@ function Sessiya({ companyId }: { companyId: number }) {
   };
 
   useEffect(() => {
-    setObjectId('');
     void qamrovYukla();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contractId]);
@@ -428,7 +427,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       <section className="fz-card fz-card__body flex flex-wrap items-end gap-4">
         <label className="flex min-w-[260px] flex-col gap-1.5 text-[12px] font-medium text-text-dim">{t('Hisob qo‘llanadigan shartnoma')}
           <select aria-label="Shartnoma" className="h-9 px-2 text-[13px] font-normal"
-            value={contractId ?? ''} onChange={e => setContractId(e.target.value ? Number(e.target.value) : null)}>
+            value={contractId ?? ''} onChange={e => { setContractId(e.target.value ? Number(e.target.value) : null); setObjectId(''); }}>
             <option value="">{t('Kompaniya standarti')}</option>
             {contracts.map(s => <option key={s.id} value={s.id}>{s.raqam}{s.nom ? ` — ${s.nom}` : ''}</option>)}
           </select>

@@ -73,7 +73,7 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
   const yigindi = useMemo(() => holatYigindisi(obyektHujjatlari), [obyektHujjatlari]);
 
   if (!kompaniyaId) return <KompaniyaKerak nima="Buyurtmachi kabineti" />;
-  const foiz = obyekt ? bajarilishFoizi(obyekt.f2?.jami, obyekt.shartnoma?.summa_bez_nds) : null;
+  const foiz = obyekt ? bajarilishFoizi(obyekt.f2?.ustama_jami?.ustamali, obyekt.shartnoma?.summa_bez_nds) : null;
   const aktMaks = Math.max(0, ...(obyekt?.f2?.royxat ?? []).map((a) => Number(a.jami) || 0));
   const qabul = yigindi.qabul; const kutayotgan = (yigindi.yuborilgan?.soni ?? 0) + (yigindi.ko_rilmoqda?.soni ?? 0);
 
@@ -93,13 +93,13 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
                 <span className="fz-kpi__value"><TomonSummaJuft u={obyekt.f2.ustama_jami} /></span><span className="fz-kpi__sub">{obyekt.f2.soni} {t('ta akt')} · {t('pudratchi tasdiqlagan, sizning qabulingiz emas')}</span></div>
             ) : (
               <Kartochka nom="Sertifikatlangan F2 jami" qiymat={obyekt.f2 ? pul(obyekt.f2.jami) : t('ochilmagan')} izoh={obyekt.f2 ? `${obyekt.f2.soni} ${t('ta akt')} · ${t('pudratchi tasdiqlagan')}${obyekt.f2.jami != null ? ` · ${t('ustamasiz, QQSsiz')}` : ''}` : undefined} />)}
-            <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? undefined : 'F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)'} />
+            <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? undefined : 'F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)'} />
             <Kartochka nom="Qaror kutayotgan hujjat" qiymat={String(kutayotgan)} izoh={qabul ? `${t('Qabul qilingan')}: ${qabul.soni}` : undefined} rang={kutayotgan ? 'var(--warn)' : undefined} />
           </section>
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
           {foiz != null && (
             <section className="fz-panel" aria-label={t('Bajarilish')}>
-              <div className="fz-panel__h"><span>{t('Bajarilish: F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)')}</span><span>{foiz > 100 ? t('shartnomadan oshgan') : t('qolgan: {f}%', { f: foizMatni(100 - foiz) })}</span></div>
+              <div className="fz-panel__h"><span>{t('Bajarilish: F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)')}</span><span>{foiz > 100 ? t('shartnomadan oshgan') : t('qolgan: {f}%', { f: foizMatni(100 - foiz) })}</span></div>
               <div role="progressbar" aria-valuenow={Math.min(foiz, 100)} aria-valuemin={0} aria-valuemax={100} className={`fz-meter fz-meter--lg ${foiz > 100 ? 'fz-meter--over' : ''}`}>
                 <span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${Math.min(foiz, 100)}%` }} /></span>
               </div>

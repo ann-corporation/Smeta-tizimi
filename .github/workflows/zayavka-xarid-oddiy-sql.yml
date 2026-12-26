@@ -8,6 +8,10 @@ on:
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/*t2_ombor_manba_bir_xil_v1*'
       - 'supabase/tests/ombor-manba-bir-xil-pglite.mjs'
+      - 'supabase/migrations/*t2_yuk_oz_reys*'
+      - 'supabase/tests/yuk-oz-reys-pglite.mjs'
+      - 'supabase/migrations/*t2_ombor_qayd*'
+      - 'supabase/tests/ombor-qayd-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -31,3 +35,7 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/zayavka-xarid-oddiy-pglite.mjs
       - name: Markaziy ombor manbalari (tezkor kirim = ro'yxat = qoldiq = berish)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-manba-bir-xil-pglite.mjs
+      - name: Yuk - tashuvchining o'z reysi
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yuk-oz-reys-pglite.mjs
+      - name: Ombor qaydlari (sanoq, perasxod sababi)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-qayd-pglite.mjs

@@ -4,7 +4,7 @@ import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload } from 'lucide-react';
+import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload, PackageCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 import { F2HujjatKorinish } from '../../components/f2-hujjat/F2HujjatKorinish';
@@ -51,6 +51,7 @@ import { RaqamAktQatori } from '../nazorat/RaqamNazorat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { t, tilLocale } from '../../i18n/til';
 import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
+import { OyniTopshirish } from './OyniTopshirish';
 import { f2ImportAktlari, f2ImportQilinganmi } from '../../lib/f2-manba';
 import { f2BekorMumkin } from '../../lib/f2-bekor';
 import { F2BekorOyna, type F2BekorOynaAkt } from './F2BekorOyna';
@@ -136,6 +137,9 @@ export function F2TarixNative() {
   /** Yuklashdan oldingi narx tasdig'i: server aytgan aniq token (null — aniqlanmadi). */
   const [narxTasdiq, setNarxTasdiq] = useState<{ akt: T2AktReestr; token: number | null } | null>(null);
   const [bepulNusxa, setBepulNusxa] = useState<{ varaqlar: KorinishVaraq[]; sarlavha: string } | null>(null);
+  /** Bepul ko'rish holati: xabar null - tayyorlanmoqda; matn - ochilmadi (qayta urinish bilan). */
+  const [korish, setKorish] = useState<{ aktId: number; xabar: string | null; tayyorlanmoqda?: boolean } | null>(null);
+  const korishNav = useRef<AbortController | null>(null);
 
   const [selectedAktId, setSelectedAktId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -151,6 +155,8 @@ export function F2TarixNative() {
   const [pereraschetOyna, setPereraschetOyna] = useState<F2StornoAkt | null>(null);
   /** F2 podvalini asl fayldan tiklash (backfill) oynasi. */
   const [podvalOyna, setPodvalOyna] = useState(false);
+  /** «Oyni topshirish» paneli (tayyorlash sahifasidan ?topshirish=1 bilan ochiq keladi). */
+  const [topshirish, setTopshirish] = useState(() => params.get('topshirish') === '1');
   const qc = useIxtiyoriyQueryClient();
 
   const obyektId = Number(params.get('obyekt'));
@@ -379,14 +385,19 @@ export function F2TarixNative() {
   /** Ekranda ko'rish BEPUL (egasi 2026-12-25): token yechilmaydi, fayl berilmaydi — faqat ko'rinish nusxasi. */
   async function ekrandaKor(akt: T2AktReestr) {
     const kompaniyaId = workspace.companyId ?? joriy?.id;
-    if (!kompaniyaId || chiqarilmoqda) return;
-    setChiqarilmoqda(true);
-    try {
-      const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
-      if (!r.ok) { toast(r.xabar, 'danger', undefined, 9000); return; }
-      setBepulNusxa({ varaqlar: r.varaqlar, sarlavha: `Ф-2 № ${akt.raqam || '—'} · ${(akt.oy || '').slice(0, 7)}` });
-    } finally { setChiqarilmoqda(false); }
+    if (!kompaniyaId || korishNav.current) return;
+    const nav = new AbortController();
+    korishNav.current = nav;
+    setKorish({ aktId: akt.id, xabar: null });
+    const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, signal: nav.signal, onTayyorlanmoqda: () => { if (!nav.signal.aborted) setKorish({ aktId: akt.id, xabar: null, tayyorlanmoqda: true }); } });
+    if (nav.signal.aborted) return; // boshqa akt tanlandi yoki sahifadan chiqildi
+    korishNav.current = null;
+    if (!r.ok) { setKorish({ aktId: akt.id, xabar: r.xabar }); return; }
+    setKorish(null);
+    setBepulNusxa({ varaqlar: r.varaqlar, sarlavha: `Ф-2 № ${akt.raqam || '—'} · ${(akt.oy || '').slice(0, 7)}` });
   }
+  /* Boshqa akt/obyekt tanlansa yoki sahifa yopilsa - kutilayotgan ko'rinish so'rovi uziladi. */
+  useEffect(() => () => { korishNav.current?.abort(); korishNav.current = null; setKorish(null); }, [selectedAkt?.id, obyektId]);
   async function hujjatChiqar(akt: T2AktReestr) {
     const kompaniyaId = workspace.companyId ?? joriy?.id;
     if (!kompaniyaId || chiqarilmoqda) return;
@@ -563,7 +574,12 @@ export function F2TarixNative() {
                     {!f2YozishYopiq && selectedAkt.holat === 'qoralama' && tugmaMatni(selectedAkt) && <button type="button" title={avtoNarxsiz > 0 ? t('{n} ta qator narxsiz (avtomatik) — avval narx kiriting yoki «narxsiz» deb belgilang', { n: avtoNarxsiz }) : tugmaRuxsat(selectedAkt) ? (rejim === 'korporativ' ? t('Har bosqichni boshqa xodim bajaradi (tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi)') : '') : t('F2 tasdiqlash ruxsati berilmagan')} onClick={() => void tasdiqlash(selectedAkt)} disabled={savingId != null || !tugmaRuxsat(selectedAkt) || avtoNarxsiz > 0 || tasdiqBlok.length > 0} className="fz-btn fz-btn--primary"><CheckCircle2 />{savingId === selectedAkt.id ? '…' : t(tugmaMatni(selectedAkt) ?? '')}</button>}
                     {tahrirHavolalari(selectedAkt)}
                     {selectedLines.length > 0 && <>
-                      <button type="button" data-testid="f2-ekranda-korish" onClick={() => void ekrandaKor(selectedAkt)} disabled={chiqarilmoqda} className="fz-btn"><Eye />{t('Koʻrish')}</button>
+                      <button type="button" data-testid="f2-ekranda-korish" onClick={() => void ekrandaKor(selectedAkt)} disabled={korish?.aktId === selectedAkt.id && korish.xabar == null} className="fz-btn"><Eye />{korish?.aktId === selectedAkt.id && korish.xabar == null ? t('Ko‘rinish tayyorlanmoqda…') : t('Koʻrish')}</button>
+                      {korish?.aktId === selectedAkt.id && korish.tayyorlanmoqda && <span role="status" data-testid="f2-korish-tayyorlanmoqda" className="fz-note fz-note--info w-full">{t('Hujjat birinchi marta tayyorlanmoqda — o‘zi ochiladi, bosish shart emas.')}</span>}
+{korish?.aktId === selectedAkt.id && korish.xabar != null && <span role="alert" data-testid="f2-korish-xato" className="fz-note fz-note--danger w-full flex-wrap items-center gap-2">
+                        <span className="min-w-0 flex-1">{korish.xabar} {t('«Qayta urinish»ni bosing. Takrorlansa, birozdan so‘ng urinib ko‘ring yoki «Murojaat» orqali xabar bering.')}</span>
+                        <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ekrandaKor(selectedAkt)}>{t('Qayta urinish')}</button>
+                      </span>}
                       <button type="button" onClick={() => void narxBilanChiqar(selectedAkt)} disabled={chiqarilmoqda} className="fz-btn"><Download />{t('Ф-2 Excel')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
                       {narxTasdiq?.akt.id === selectedAkt.id && <span className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/60 px-2 py-1 text-[12px] text-text" role="group" aria-label={t('Ф-2 narxi')} data-testid="f2-narx-tasdiq">
                         {narxTasdiq.token != null ? t('Bu Ф-2: {n} token yechiladi; qayta yuklash bepul.', { n: narxTasdiq.token }) : t('Narxni oldindan aniqlab boʻlmadi; token hujjat hajmiga qarab yechiladi.')}
@@ -575,12 +591,17 @@ export function F2TarixNative() {
                     </>}
                     {selectedAkt.holat === 'tasdiqlangan' && selectedAkt.oy && <Link to={`/admin/nakopitelniy?obyekt=${obyektId}&davr=${encodeURIComponent(selectedAkt.oy)}&f3=1`} title={t('Fayl yuklamaydi: Nakopitelniy sahifasida shu davr uchun Forma 3 ochiladi')} className="fz-btn"><FileText />{t('Forma 3 ga o‘tish')}</Link>}
                     {!f2YozishYopiq && selectedAkt.lifecycle_status === 'approved' && importAkt?.id === selectedAkt.id && importAkt.import === false && <ZakazchigaYuborish kompaniyaId={workspace.companyId ?? joriy?.id} aktId={selectedAkt.id} />}
+                    {!f2YozishYopiq && selectedAkt.oy && <button type="button" data-testid="oyni-topshirish-tugma" className="fz-btn" aria-pressed={topshirish} onClick={() => setTopshirish((v) => !v)}><PackageCheck />{t('Oyni topshirish')}</button>}
                     {mayPrepare && stornoQilinadiAkt(selectedAkt) && <button type="button" data-testid="pereraschet-tugma" className="fz-btn fz-btn--primary" title={t('Eski F2 minus (tepada) + yangi hajmlar faktdan (pastda) — bitta hujjat; fakt o‘zgarmaydi')} onClick={() => setPereraschetOyna({ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, hujjat_jami: selectedAkt.hujjat_jami })} disabled={savingId != null}><Calculator />{t('Pereraschet')}</button>}
                     {mayPrepare && stornoQilinadiAkt(selectedAkt) && <button type="button" className="fz-btn" title={t('Shu F2 qatorlaridan minus (storno) qoralama yaratadi; asl F2 o‘zgarmaydi')} onClick={() => setStornoOyna({ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, hujjat_jami: selectedAkt.hujjat_jami })} disabled={savingId != null}><RotateCcw />{t('Storno (minus) F2 yaratish')}</button>}
                     {bekorMumkin(selectedAkt) && <button type="button" className="fz-btn fz-btn--danger" onClick={() => setBekorOyna([bekorAkt(selectedAkt)])} disabled={savingId != null}><Ban />{t('Bekor qilish')}</button>}
                     {selectedAkt.holat === 'qoralama' && !f2YozishYopiq && <ArxivTugma tur="akt" id={selectedAkt.id} nom={`F2 № ${selectedAkt.raqam ?? selectedAkt.id}`} kichik={false} onDone={() => { aktTanla(null); void yuklash(); }} />}
                   </>}
                   ostida={<>
+                    {topshirish && !f2YozishYopiq && selectedAkt.oy && (workspace.companyId ?? joriy?.id) != null && <OyniTopshirish key={selectedAkt.id} kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom}
+                      akt={{ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, tasdiqlangan: selectedAkt.lifecycle_status === 'approved' }}
+                      shaxsiy={rejim === 'shaxsiy'}
+                      yuborishMumkin={selectedAkt.lifecycle_status === 'approved' && importAkt?.id === selectedAkt.id && importAkt.import === false} />}
                     {(workspace.companyId ?? joriy?.id) != null && <F2Hujjatlar kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom} akt={selectedAkt} />}
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}
                     {avtoNarxsiz > 0 && <p className="fz-note fz-note--danger" data-testid="avto-narxsiz-ogoh"><ShieldAlert />{t('{n} ta qator narxsiz (avtomatik qoralama) — bunday F2 tasdiqlanmaydi. «Tizimda tahrirlash» orqali narx kiriting yoki qatorni ongli «narxsiz» deb belgilang.', { n: avtoNarxsiz })}{' '}<Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}`}>{t('Narx kiritish / narxsiz belgilash')}</Link></p>}

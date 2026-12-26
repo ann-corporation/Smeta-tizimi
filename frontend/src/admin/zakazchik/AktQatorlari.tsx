@@ -45,7 +45,7 @@ export default function AktQatorlari({ kompaniyaId, taqdimId }: { kompaniyaId: n
                   <td className="fz-c-num">{pul(x.hajm)}</td>
                   {aktId != null && <td>{x.akt_qator_id != null && <QatorIzohTugma soni={izoh.ochiqSoni(x.akt_qator_id)} jami={(izoh.qator.get(x.akt_qator_id) ?? []).length} ochiq={ochiq === x.akt_qator_id} onClick={() => setOchiq(ochiq === x.akt_qator_id ? null : x.akt_qator_id!)} />}</td>}</tr>
                 {aktId != null && x.akt_qator_id != null && ochiq === x.akt_qator_id && (
-                  <tr><td colSpan={6} className="p-0"><QatorIzohMuloqot kompaniyaId={kompaniyaId} aloqaId={q.aloqa_id} aktQatorId={x.akt_qator_id} izohlar={izoh.qator.get(x.akt_qator_id) ?? []} ichkiMumkin={false} yangila={() => void izoh.yukla()} /></td></tr>)}
+                  <tr><td colSpan={6} className="p-0"><QatorIzohMuloqot sabablar kompaniyaId={kompaniyaId} aloqaId={q.aloqa_id} aktQatorId={x.akt_qator_id} izohlar={izoh.qator.get(x.akt_qator_id) ?? []} ichkiMumkin={false} yangila={() => void izoh.yukla()} /></td></tr>)}
               </Fragment>))}</tbody>
           </table>
         </div>

@@ -4,7 +4,7 @@
  * mavjud token_holat_v1 — yangi daftar yo'q), «+» tugmasi va profil.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePushYangila } from '../push/usePush';
 import { Building2, Coins, Globe, Plus, Search } from 'lucide-react';
@@ -27,11 +27,16 @@ import { noaniqSarala } from './noaniqQidiruv';
 import { asbobKatalogi } from './asbobKatalog';
 import { useTezYaratish } from './tezYaratish';
 import { IshJoyiAmallari } from '../umumiy/kontekst/IshJoyiAmallari';
-import { TilTanlagich } from '../i18n/TilTanlagich';
+import { TILLAR, tilOl } from '../i18n/til';
+import { TilTugmalari } from './TilTugmalari';
+import { YORDAM_HODISA } from '../lib/hotkeys/useHotkeys';
+import { tilAlmashtir, tilSoroviMi } from './tilTanlov';
 import { KamchilikTugma } from '../umumiy/ui/AiHelper';
 import { useNavKontekst } from './useNavKontekst';
 import { qidiruvdaBor } from '../i18n/lotin-kirill';
-import { QOBIQ_REESTR, asboblarPanjarasi, type QoshishKorinadi } from './reestr';
+import { QOBIQ_REESTR, asboblarPanjarasi, qobiqYoliga, type QoshishKorinadi } from './reestr';
+import { useKorinadiganObyektlar } from './korinadiganObyektlar';
+import { useYozuvQidiruv } from '../umumiy/ui/yozuvQidiruv';
 import { qatlamKorinadi } from './sozlama/ruxsat';
 import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 
@@ -189,6 +194,7 @@ export function ProfilTugma() {
   const k = useKompaniya();
   const navigate = useNavigate();
   const [ochiq, setOchiq] = useState(false);
+  const [tilOchiq, setTilOchiq] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ochiq) return;
@@ -202,8 +208,8 @@ export function ProfilTugma() {
   const el = (yol: string, nom: string, id: string, kod: string) => {
     const Ikon = bolimIkoni(kod);
     return (
-      <li role="none"><button type="button" role="menuitem" data-testid={id} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
-        onClick={() => { setOchiq(false); navigate(yol); }}><Ikon size={16} aria-hidden="true" className="text-text-dim" />{nom}</button></li>
+      <li role="none"><Link to={yol} role="menuitem" data-testid={id} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
+        onClick={() => setOchiq(false)}><Ikon size={16} aria-hidden="true" className="text-text-dim" />{nom}</Link></li>
     );
   };
   return (
@@ -215,9 +221,21 @@ export function ProfilTugma() {
       </button>
       {ochiq && (
         <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-[var(--shadow-pop)]">
+          <li role="none" className="border-b border-border">
+            <button type="button" role="menuitem" data-testid="profil-til" aria-expanded={tilOchiq} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
+              onClick={() => setTilOchiq((o) => !o)}><span>{t('Til')}: <b>{TILLAR.find((x) => x.kod === tilOl())?.nom}</b></span><span aria-hidden="true">{tilOchiq ? '▾' : '▸'}</span></button>
+            {tilOchiq && <div className="max-w-[260px] px-3 pb-2"><TilTugmalari id="menyu-til" /></div>}
+          </li>
           {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — eski sozlama sahifalari shu yerga xaritalangan. */}
           {QOBIQ_REESTR.sozlama.qatlamlar.filter((q) => q.platforma.includes('veb') && qatlamKorinadi(q, QOBIQ_REESTR.sozlama.bolimlar, sozlamaK)).map((q) => el(q.yol, t(q.nom), 'profil-' + q.kod, q.kod))}
-          <li role="none" className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2"><TilTanlagich /><KamchilikTugma /></li>
+          <li role="none" className="border-t border-border">
+            {([['korinish', 'Mavzu', '/q/men/korinish'], ['bildirish', 'Bildirishnomalar', '/q/men/bildirish'], ['seans', 'Seanslar va qurilmalar', '/q/men/seans']] as const).map(([kod, nom, yol]) => (
+              <Link key={kod} to={yol} role="menuitem" data-testid={`profil-tez-${kod}`} onClick={() => setOchiq(false)} className="block px-3 py-2 text-[14px] hover:bg-surface-3">{t(nom)}</Link>
+            ))}
+            <button type="button" role="menuitem" data-testid="profil-yorliqlar" className="hidden w-full px-3 py-2 text-left text-[14px] hover:bg-surface-3 md:block"
+              onClick={() => { setOchiq(false); window.dispatchEvent(new CustomEvent(YORDAM_HODISA)); }}>{t('Klaviatura yorliqlari')} (?)</button>
+          </li>
+          <li role="none" className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2"><KamchilikTugma /></li>
           <li role="none">
             <button type="button" role="menuitem" className="w-full px-3 py-2.5 text-left text-[14px] text-danger hover:bg-surface-2"
               onClick={() => { void tizimdanChiq(); }}>{t('Tizimdan chiqish')}</button>
@@ -236,6 +254,9 @@ const QidiruvKontekst = createContext<QidiruvQiymat>({ q: '', setQ: () => undefi
 export const useQobiqQidiruv = () => useContext(QidiruvKontekst);
 export function QidiruvProvider({ children }: { children: ReactNode }) {
   const [q, setQ] = useState('');
+  /* Boshqa sahifaga o'tilganda matn qolmaydi: aks holda u ro'yxatni yashirib, «topilmadi» ko'rsatib turadi. */
+  const { pathname } = useLocation();
+  useEffect(() => { setQ(''); }, [pathname]);
   const v = useMemo(() => ({ q, setQ }), [q]);
   return <QidiruvKontekst.Provider value={v}>{children}</QidiruvKontekst.Provider>;
 }
@@ -280,8 +301,12 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
   const [fokus, setFokus] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
-  const { obyektlar } = useT2ObyektlarRoyxati(kid);
+  /* O'zimniki va menga ulashilganlar; ulashilganlar faqat qidiruv boshlanganda o'qiladi. */
+  const korinadigan = useKorinadiganObyektlar(fokus && q.trim() ? kid : null);
+  const { obyektlar: ozlar } = useT2ObyektlarRoyxati(kid);
+  const obyektlar = korinadigan.obyektlar.length ? korinadigan.obyektlar : ozlar;
   const natija = useMemo(() => qidiruvNatijasi(q, obyektlar, nk), [q, obyektlar, nk]);
+  const yozuv = useYozuvQidiruv(q, kid, fokus, ['shartnoma', 'akt', 'rfq', 'chizma']);
   useEffect(() => {
     if (!fokus) return;
     const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setFokus(false); };
@@ -294,10 +319,11 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, []);
-  const git = (yol: string) => { setFokus(false); navigate(yol); };
+  const git = (yol: string) => { setFokus(false); setQ(''); navigate(yol); };
   const palitra = () => { setFokus(false); window.dispatchEvent(new CustomEvent('palitra:och', { detail: { q } })); };
-  const birinchi = natija.obyektlar[0] ? `/q/bosh?o=${natija.obyektlar[0].id}` : natija.asboblar[0]?.qobiqYol ?? natija.sahifalar[0]?.qobiqYol ?? null;
-  const topilmadi = !birinchi;
+  const birinchi = natija.obyektlar[0] ? `/q/bosh?o=${natija.obyektlar[0].id}` : natija.asboblar[0]?.qobiqYol ?? natija.sahifalar[0]?.qobiqYol ?? (yozuv.natija[0] ? qobiqYoliga(yozuv.natija[0].yol) : null);
+  const tilSorovi = tilSoroviMi(q);
+  const topilmadi = !tilSorovi && !birinchi && !yozuv.yuklanmoqda && !korinadigan.yuklanmoqda;
   const qatorStil = 'block w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3';
   const sarlavha = 'px-3 pt-2 text-[12px] font-semibold uppercase tracking-wide text-text-dim';
   return (
@@ -307,7 +333,7 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
         <input ref={maydon} data-testid="qobiq-qidiruv" type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFokus(true)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setFokus(false);
-            else if (e.key === 'Enter' && q.trim()) { e.preventDefault(); if (birinchi) git(birinchi); else palitra(); }
+            else if (e.key === 'Enter' && q.trim()) { e.preventDefault(); if (tilSorovi) return; if (birinchi) git(birinchi); else palitra(); }
           }}
           aria-label={t('Obyekt, suhbat, asbob')} placeholder={t('Obyekt, suhbat, asbob')}
           className="w-full min-w-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-dim" />
@@ -316,12 +342,16 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
         <div data-testid="qobiq-qidiruv-natija" className="absolute left-0 right-0 z-30 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface pb-1 shadow-[var(--shadow-pop)]">
           {natija.taxminiy && <p role="status" data-testid="qidiruv-taxminiy" className="px-3 pt-2 text-[13px] text-text-dim">{t('Aniq topilmadi. Balki shuni qidirgandirsiz:')}</p>}
           {topilmadi && <p role="status" data-testid="qidiruv-topilmadi" className="px-3 py-2.5 text-[14px] text-text-dim">{t('«{q}» topilmadi. Yozilishini tekshiring, nomning bir qismini yozing yoki pastdagi kengroq qidiruvni oching.', { q: q.trim() })}</p>}
+          {tilSorovi && <><p className={sarlavha}>{t('Til')}</p><div className="px-3 py-2"><TilTugmalari id="qidiruv-til" /></div></>}
           {natija.obyektlar.length > 0 && <p className={sarlavha}>{t('Obyektlar')}</p>}
           {natija.obyektlar.map((o) => <button key={o.id} type="button" data-testid={`qidiruv-obyekt-${o.id}`} className={qatorStil} onClick={() => git(`/q/bosh?o=${o.id}`)}>🏗 {o.nom}</button>)}
           {natija.asboblar.length > 0 && <p className={sarlavha}>{t('Asboblar')}</p>}
           {natija.asboblar.map((a) => <button key={a.kalit} type="button" data-testid={`qidiruv-asbob-${a.kalit}`} className={qatorStil} onClick={() => git(a.qobiqYol)}>▦ {a.nom}</button>)}
           {natija.sahifalar.length > 0 && <p className={sarlavha}>{t('Sahifalar')}</p>}
           {natija.sahifalar.map((x) => <button key={x.kalit} type="button" data-testid={`qidiruv-sahifa-${x.kalit}`} className={qatorStil} onClick={() => git(x.qobiqYol)}>▤ {x.nom} <span className="text-text-dim">· {t(x.joyNomi)}</span></button>)}
+          {yozuv.natija.length > 0 && <p className={sarlavha}>{t('Aktlar, so‘rovlar, chizmalar')}</p>}
+          {yozuv.natija.map((y) => <button key={y.kalit} type="button" data-testid={`qidiruv-yozuv-${y.kalit}`} className={qatorStil} onClick={() => git(qobiqYoliga(y.yol))}>{y.nom} <span className="text-text-dim">· {y.izoh}</span></button>)}
+          {yozuv.yuklanmoqda && <p role="status" data-testid="qidiruv-qidirilmoqda" className="px-3 py-2 text-[13px] text-text-dim">{t('Qidirilmoqda…')}</p>}
           <button type="button" data-testid="qidiruv-hammasi" className={`${qatorStil} border-t border-border text-text-dim`}
             onClick={palitra}>{t('Odam, hujjat, sozlama va sahifalardan izlash')}</button>
         </div>

@@ -24,7 +24,7 @@ import ChizmaReestri from '../../admin/loyihachi/ChizmaReestri';
 const obyekt = {
   aloqa_id: 3, qarshi_kompaniya_id: 9, qarshi_nom: 'Qurilish A', qarshi_rol: 'pudratchi', obyekt_id: 100, obyekt_nom: 'Maktab',
   shartnoma: { raqam: '1', nom: null, summa_bez_nds: 8600, jami_nds_bilan: 9632 },
-  f2: { soni: 2, jami: 347.27, oxirgi_oy: '2026-11-01', royxat: [{ akt_id: 11, raqam: '1', oy: '2026-10-01', jami: 100 }, { akt_id: 12, raqam: '2', oy: '2026-11-01', jami: 247.27 }] },
+  f2: { soni: 2, jami: 347.27, oxirgi_oy: '2026-11-01', royxat: [{ akt_id: 11, raqam: '1', oy: '2026-10-01', jami: 100 }, { akt_id: 12, raqam: '2', oy: '2026-11-01', jami: 247.27 }], ustama_jami: { ustamali: 418.66, katsiz: 0, narxsiz_qator: 0, podval: {} } },
   kutayotgan_taqdim: 0,
 };
 const taqdim = { id: 7, aloqa_id: 3, resurs: 'f2', nom: 'Ф-2 № 1', oy: '2026-10-01', summa: 100, holat: 'qabul', kelgan: true, qarshi_nom: 'Qurilish A', obyekt_nom: 'Maktab', obyekt_id: 100, manba_jadval: 't2_akt', manba_id: 11, taqdim_vaqti: '2026-11-01T00:00:00Z', qaror_vaqti: null, qaror_izoh: null, oldingi_taqdim_id: null };
@@ -69,7 +69,9 @@ describe('asboblar: o‘z obyekti yo‘q buyurtmachi/nazorat', () => {
     await screen.findByTestId('asbob-obyektsiz');
     expect(screen.getByTestId('asbob-disk')).toBeTruthy();
     fireEvent.click(screen.getByTestId('asbob-boshqalar'));
-    for (const k of ['svod', 'pul', 'smeta-fakt', 'rahbar', 'aosr']) expect(screen.queryByTestId(`asbob-${k}`)).toBeNull();
+    for (const k of ['svod', 'pul', 'smeta-fakt', 'rahbar']) expect(screen.queryByTestId(`asbob-${k}`)).toBeNull();
+    /* Texnik nazoratga AOSR qaytarilgan (egasi ruxsati); buyurtmachida yo'q. */
+    expect(screen.queryAllByTestId('asbob-aosr').length > 0).toBe(y === 'texnadzor');
   });
   it('o‘z obyekti bor buyurtmachida asboblar qoladi', async () => {
     ST.ozObyektlar = [{ id: 1, nom: 'O‘zimniki' }];
@@ -111,8 +113,8 @@ describe('foiz, avans, qabul holati', () => {
     qur(<Routes><Route path="/x/:aloqaId/:obyektId" element={<ObyektPortali qobiq />} /></Routes>, '/x/3/100');
     expect((await screen.findByTestId('qabul-12')).textContent).toBe('Sizga yuborilmagan — siz qabul qilmagansiz');
     expect(screen.getByTestId('qabul-11').textContent).toBe('Siz qabul qilgansiz');
-    expect(screen.getByText('4 %')).toBeTruthy();
-    expect(screen.getByText('F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)')).toBeTruthy();
+    expect(screen.getByText('4,9 %')).toBeTruthy();
+    expect(screen.getByText('F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)')).toBeTruthy();
   });
 });
 
@@ -124,12 +126,12 @@ describe('texnik nazorat: turi belgilanmagan ish joyi', () => {
     expect(roldanProfil([r(null)])).toEqual([]);
     expect(roldanProfil([])).toEqual([]);
   });
-  it('asboblarda maydon, AOSR, foto taklif qilinmaydi', async () => {
+  it('asboblarda maydon, AOSR, foto taklif qilinadi (ulashilgan obyektda ishlaydi)', async () => {
     ST.yonalish = null; ST.menRol = 'texnadzor';
     qur(<AsboblarBolim />);
     await screen.findByTestId('asbob-obyektsiz');
     expect(screen.getByTestId('asbob-disk')).toBeTruthy();
-    for (const k of ['maydon', 'aosr', 'foto']) expect(screen.queryByTestId(`asbob-${k}`)).toBeNull();
+    for (const k of ['maydon', 'aosr', 'foto']) expect(screen.queryAllByTestId(`asbob-${k}`).length).toBeGreaterThan(0);
   });
   it('muddat -5: odam tilidagi xato, so‘rov ketmaydi; yozilgan matn qayta ochilganda turadi', async () => {
     const forma = () => qur(<TekshiruvForma />, '/admin/nazorat/tekshiruv?aloqa=3&obyekt=100');

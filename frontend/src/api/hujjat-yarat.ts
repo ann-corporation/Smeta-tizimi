@@ -19,6 +19,7 @@ export type HujjatRoyxatQator = {
 };
 
 const YAKUN = 120_000; // og'ir F-2 (minglab qator) uchun
+const KORINISH_CHEGARA = 60_000; // ekranda ko'rish: undan uzoq kutilmaydi, xato va «Qayta urinish» chiqadi
 
 function faylNomi(h: string | null, zaxira: string): string {
   const m = /filename\*=UTF-8''([^;]+)/i.exec(h ?? '');
@@ -72,21 +73,42 @@ export async function hujjatNarxOl(p: { kompaniyaId: number; obyektId: number; t
 
 export type HujjatEkran = { ok: true; varaqlar: KorinishVaraq[] } | { ok: false; xabar: string };
 
-/** Qulflangan hujjatni EKRANDA bepul ko'rish (egasi 2026-12-25): o'sha `korinish` amali — token yechilmaydi, Diskka yozilmaydi,
- * fayl baytlari berilmaydi (faqat ko'rinish modeli); ruxsat yuklab olish yo'li bilan bir xil. */
-export async function hujjatKorinishOl(p: { kompaniyaId: number; obyektId: number; tur: HujjatTur; parametrlar?: Record<string, number | string> }): Promise<HujjatEkran> {
-  try {
-    const r = await vaqtliOqish('/api/hujjat-yarat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amal: 'korinish', tur: p.tur, kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ...(p.parametrlar ?? {}) }),
-    }, YAKUN);
-    const j = await r.json().catch(() => null) as { ok?: boolean; varaqlar?: KorinishVaraq[]; xato?: string } | null;
-    if (r.status === 401) return { ok: false, xabar: 'Sessiya tugadi — qayta kiring.' };
-    if (!r.ok || !j?.ok || !j.varaqlar) return { ok: false, xabar: j?.xato || `Hujjat ko‘rinishi ochilmadi (HTTP ${r.status})` };
-    return { ok: true, varaqlar: j.varaqlar };
-  } catch (e) { return { ok: false, xabar: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
-}
+/** Og'ir F-2 ning birinchi ko'rinishi bitta so'rovga sig'masligi mumkin (503): o'zi qayta uriniladi, keyin kesh'dan keladi. */
+export const KORINISH_KUTISH_MS: readonly number[] = [2000, 4000, 8000, 15_000];
+const QAYTA_HOLAT = new Set([502, 503, 504]);
+const HALI_TAYYOR_EMAS = 'Hujjat hali tayyorlanmoqda — birozdan so‘ng «Ko‘rish»ni yana bosing.';
 
+const kut = (ms: number, signal?: AbortSignal) => new Promise<void>((tamom) => {
+  const id = setTimeout(tamom, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(id); tamom(); }, { once: true });
+});
+
+/** Qulflangan hujjatni EKRANDA bepul ko'rish (egasi 2026-12-25): o'sha `korinish` amali — token yechilmaydi, Diskka yozilmaydi,
+ * fayl baytlari berilmaydi (faqat ko'rinish modeli); ruxsat yuklab olish yo'li bilan bir xil.
+ * 502/503/504 va uzilgan aloqa - «tayyorlanmoqda»: `onTayyorlanmoqda` chaqiriladi va kutib qayta so'raladi. */
+export async function hujjatKorinishOl(p: { kompaniyaId: number; obyektId: number; tur: HujjatTur; parametrlar?: Record<string, number | string>; signal?: AbortSignal; onTayyorlanmoqda?: () => void; kutishlar?: readonly number[] }): Promise<HujjatEkran> {
+  const kutishlar = p.kutishlar ?? KORINISH_KUTISH_MS;
+  for (let urinish = 0; ; urinish++) {
+    let retryAfter = 0;
+    try {
+      const r = await vaqtliOqish('/api/hujjat-yarat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, ...(p.signal ? { signal: p.signal } : {}),
+        body: JSON.stringify({ amal: 'korinish', tur: p.tur, kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ...(p.parametrlar ?? {}) }),
+      }, KORINISH_CHEGARA);
+      const j = await r.json().catch(() => null) as { ok?: boolean; varaqlar?: KorinishVaraq[]; xato?: string } | null;
+      if (r.status === 401) return { ok: false, xabar: 'Sessiya tugadi — qayta kiring.' };
+      if (r.ok && j?.ok && Array.isArray(j.varaqlar)) return { ok: true, varaqlar: j.varaqlar };
+      if (!QAYTA_HOLAT.has(r.status)) return { ok: false, xabar: j?.xato || `Hujjat ko‘rinishi ochilmadi (HTTP ${r.status})` };
+      retryAfter = Math.min(Number(r.headers?.get('Retry-After')) || 0, 20) * 1000;
+    } catch (e) {
+      if (p.signal?.aborted) return { ok: false, xabar: e instanceof Error ? e.message : 'Tarmoq xatosi' };
+    }
+    if (urinish >= kutishlar.length) return { ok: false, xabar: HALI_TAYYOR_EMAS };
+    p.onTayyorlanmoqda?.();
+    await kut(Math.max(kutishlar[urinish], kutishlar[urinish] ? retryAfter : 0), p.signal);
+    if (p.signal?.aborted) return { ok: false, xabar: 'Bekor qilindi' };
+  }
+}
 /** Serverdan: shu obyekt uchun qaysi hujjatlar yaratilishi mumkin (mobil ilova ham shu ro'yxatdan foydalanadi). */
 export async function hujjatRoyxatOl(kompaniyaId: number, obyektId: number): Promise<{ ok: true; hujjatlar: HujjatRoyxatQator[] } | { ok: false; xabar: string }> {
   try {

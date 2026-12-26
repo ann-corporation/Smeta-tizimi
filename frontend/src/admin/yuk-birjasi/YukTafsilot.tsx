@@ -13,6 +13,8 @@ import { tavsiyadanFarqFoiz } from '../../lib/yuk-birjasi/narx';
 import { FmtN } from '../../lib/format';
 import { Bosh, kasrXona, sanaKun, sanaVaqt, TOLOV_SHAKLI_NOM, TolovBelgi, YukHolatBelgi, YukPul, YUK_TURI_NOM } from './yuk-ui';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
+import { masofaManbasi } from '../../lib/transport/yol-masofa';
+import { yolQaytaHisobla } from './yol-qayta';
 
 type Amal = 'qarshi' | 'bekor' | 'nizo' | 'baho';
 const AMAL_NOM: Readonly<Record<Amal, string>> = { qarshi: 'Qarshi narx taklif qilish', bekor: 'Yukni bekor qilish', nizo: 'Nizo ochish', baho: 'Tashuvchini baholash' };
@@ -55,6 +57,19 @@ export function YukTafsilot({ kompaniyaId, yukId, orqaga }: { kompaniyaId: numbe
   const baholangan = td.baho.some((b) => b.kimdan_turi === 'ega');
   const mumkin = egaAmallari(yuk.holat, baholangan);
   const faol = td.takliflar.filter((x) => x.holat === 'faol' && x.kimdan === 'tashuvchi');
+  const manba = masofaManbasi(yuk);
+  const nuqtaBor = yuk.a_lat != null && yuk.a_lng != null && yuk.b_lat != null && yuk.b_lng != null;
+  const qaytaHisobla = async () => {
+    setBand(true);
+    const r = await yolQaytaHisobla(kompaniyaId, yuk);
+    setBand(false);
+    toast(r.ok ? t('Masofa yo‘l bo‘yicha qayta hisoblandi: {n} km', { n: String(r.km).replace('.', ',') }) : t(r.xato), r.ok ? 'ok' : 'danger');
+    if (r.ok) await yukla();
+  };
+  const elonQil = () => {
+    if (manba === 'taxminiy') { toast(t('Masofa taxminiy (yo‘l emas): qayta hisoblang'), 'warn'); return; }
+    void yoz('elon', { id: yuk.id, versiya: yuk.versiya }, 'Yuk e’lon qilindi. Tashuvchilar takliflari shu yerda chiqadi.');
+  };
 
   const tasdiqlash = async () => {
     if (!taklif && amal === 'qarshi') return;
@@ -83,7 +98,7 @@ export function YukTafsilot({ kompaniyaId, yukId, orqaga }: { kompaniyaId: numbe
         <span className="fz-chip">{t(TOLOV_SHAKLI_NOM[yuk.tolov_shakli])}</span>
         <span className="flex-1" />
         {yuk.holat === 'qoralama' && mumkin.includes('tahrir') && <button type="button" className="fz-btn" disabled={band} onClick={() => setTahrir(true)}><Pencil /> {t('Tahrirlash')}</button>}
-        {mumkin.includes('elon') && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void yoz('elon', { id: yuk.id, versiya: yuk.versiya }, 'Yuk e’lon qilindi. Tashuvchilar takliflari shu yerda chiqadi.')}><Send /> {t('E’lon qilish')}</button>}
+        {mumkin.includes('elon') && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={elonQil}><Send /> {t('E’lon qilish')}</button>}
         {mumkin.includes('tasdiq') &&<button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void yoz('tasdiq', { yuk_id: yuk.id }, 'Yetkazish tasdiqlandi. Yuk yopildi.')}><Check /> {t('Yetkazildi — tasdiqlayman')}</button>}
         {mumkin.includes('baho') && <button type="button" className="fz-btn" onClick={() => setAmal('baho')}>{t(AMAL_NOM.baho)}</button>}
         {mumkin.includes('nizo') && <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setAmal('nizo')}>{t(AMAL_NOM.nizo)}</button>}
@@ -91,7 +106,13 @@ export function YukTafsilot({ kompaniyaId, yukId, orqaga }: { kompaniyaId: numbe
       </div>
 
       <div className="fz-card"><div className="grid gap-2 p-3 text-[12.5px] sm:grid-cols-3">
-        <div><div className="text-text-mute">{t('Marshrut')}</div>{yuk.a_nom ?? '—'} → {yuk.b_nom ?? '—'}{yuk.masofa_km != null && <> · <FmtN val={yuk.masofa_km} kasr={kasrXona(yuk.masofa_km)} />{' km'}</>}</div>
+        <div><div className="text-text-mute">{t('Marshrut')}</div>{yuk.a_nom ?? '—'} → {yuk.b_nom ?? '—'}{yuk.masofa_km != null && <> · <FmtN val={yuk.masofa_km} kasr={kasrXona(yuk.masofa_km)} />{' km'}</>}
+          {manba === 'qolda' && <div className="text-text-mute">{t('Masofa qo‘lda kiritilgan')}</div>}
+          {manba === 'taxminiy' && <div className="mt-1 flex flex-col items-start gap-1" data-testid="masofa-taxminiy">
+            <span className="fz-chip text-warn">{t('Masofa taxminiy (yo‘l emas)')}</span>
+            {yuk.holat === 'qoralama' && nuqtaBor ? <button type="button" className="fz-btn" disabled={band} onClick={() => void qaytaHisobla()}>{t('Yo‘l bo‘yicha qayta hisoblash')}</button>
+              : <span className="text-text-mute">{yuk.holat === 'qoralama' ? t('Yo‘l uchun «Tahrirlash» da joylarni xaritada belgilang.') : t('E’lon qilingan yukning masofasi o‘zgarmaydi: kerak bo‘lsa bekor qilib, qayta joylang.')}</span>}
+          </div>}</div>
         <div><div className="text-text-mute">{t('Yuk')}</div>{t(YUK_TURI_NOM[yuk.yuk_turi])} · {yuk.tonna != null ? <><FmtN val={yuk.tonna} kasr={kasrXona(yuk.tonna)} /> t</> : '—'}</div>
         <div><div className="text-text-mute">{t('Sana')}</div>{sanaKun(yuk.sana_dan)}{yuk.sana_gacha ? ` – ${sanaKun(yuk.sana_gacha)}` : ''}</div>
         <div><div className="text-text-mute">{t('Qat’iy narx')}</div><YukPul qqsSiz={yuk.narx_taklif_qqs_siz} foiz={yuk.qqs_foiz} /></div>

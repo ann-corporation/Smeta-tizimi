@@ -1,0 +1,234 @@
+{
+ "Rasmiy shaklni ko‘rish": {
+  "ru": "Посмотреть официальную форму",
+  "en": "View official form"
+ },
+ "Yuborishdan oldin tekshiring: {n} ta predpisaniya": {
+  "ru": "Проверьте перед отправкой: предписаний {n}",
+  "en": "Check before sending: {n} prescriptions"
+ },
+ "muddat: {n} kun": {
+  "ru": "срок: {n} дн.",
+  "en": "deadline: {n} days"
+ },
+ "foto: {n}": {
+  "ru": "фото: {n}",
+  "en": "photos: {n}"
+ },
+ "Oyni topshirish": {
+  "ru": "Сдача месяца",
+  "en": "Month handover"
+ },
+ "Tayyor: {a} / {j}": {
+  "ru": "Готово: {a} / {j}",
+  "en": "Ready: {a} / {j}"
+ },
+ "Ilova qilinadigan hujjatlar: {n} ta": {
+  "ru": "Прилагаемые документы: {n}",
+  "en": "Attached documents: {n}"
+ },
+ "Hujjat topilmadi": {
+  "ru": "Документы не найдены",
+  "en": "No documents found"
+ },
+ "To‘plamni ekranda ko‘rish": {
+  "ru": "Посмотреть комплект на экране",
+  "en": "Preview pack on screen"
+ },
+ "F-3 (ma’lumotnoma)": {
+  "ru": "Ф-3 (справка)",
+  "en": "F-3 (certificate)"
+ },
+ "Bu aktni bu yerdan yuborib bo‘lmaydi.": {
+  "ru": "Этот акт нельзя отправить отсюда.",
+  "en": "This act cannot be sent from here."
+ },
+ "Yuborish F-2 tasdiqlangach ochiladi.": {
+  "ru": "Отправка откроется после утверждения Ф-2.",
+  "en": "Sending opens once F-2 is approved."
+ },
+ "F-2 tasdiqlangan": {
+  "ru": "Ф-2 утверждена",
+  "en": "F-2 approved"
+ },
+ "F-2 hali tasdiqlanmagan": {
+  "ru": "Ф-2 ещё не утверждена",
+  "en": "F-2 not approved yet"
+ },
+ "Hamma qatorda fakt bor": {
+  "ru": "Во всех строках есть факт",
+  "en": "Every row has fact"
+ },
+ "Faktsiz qatorlar": {
+  "ru": "Строки без факта",
+  "en": "Rows without fact"
+ },
+ "Hajm faktdan oshmagan": {
+  "ru": "Объём не превышает факт",
+  "en": "Volume within fact"
+ },
+ "F-2 hajmi faktdan katta": {
+  "ru": "Объём Ф-2 больше факта",
+  "en": "F-2 volume exceeds fact"
+ },
+ "Yashirin ishlarda AOSR bor": {
+  "ru": "На скрытые работы есть АОСР",
+  "en": "Hidden works have AOSR"
+ },
+ "AOSR yetishmaydi yoki imzolanmagan": {
+  "ru": "АОСР отсутствует или не подписан",
+  "en": "AOSR missing or unsigned"
+ },
+ "Laboratoriya natijalari joyida": {
+  "ru": "Результаты лаборатории в порядке",
+  "en": "Lab results in order"
+ },
+ "Laboratoriya natijasi mos emas yoki kutilmoqda": {
+  "ru": "Результат лаборатории не соответствует или ожидается",
+  "en": "Lab result failed or pending"
+ },
+ "Kirim materiallarida pasport bor": {
+  "ru": "У поступивших материалов есть паспорта",
+  "en": "Incoming materials have passports"
+ },
+ "Pasporti yo‘q kirim materiallari": {
+  "ru": "Поступившие материалы без паспорта",
+  "en": "Incoming materials without passport"
+ },
+ "E’tirozli qatorlar ({n}):": {
+  "ru": "Строки с замечаниями ({n}):",
+  "en": "Disputed rows ({n}):"
+ },
+ "Qatorlar bo‘yicha ko‘rik": {
+  "ru": "Построчная проверка",
+  "en": "Row-by-row review"
+ },
+ "E’tirozsiz: {n}": {
+  "ru": "Без замечаний: {n}",
+  "en": "Undisputed: {n}"
+ },
+ "E’tirozli: {n}": {
+  "ru": "С замечаниями: {n}",
+  "en": "Disputed: {n}"
+ },
+ "Barcha qatorlar": {
+  "ru": "Все строки",
+  "en": "All rows"
+ },
+ "Faqat e’tirozlilar": {
+  "ru": "Только с замечаниями",
+  "en": "Disputed only"
+ },
+ "Qaror izohini tayyorlash": {
+  "ru": "Подготовить комментарий к решению",
+  "en": "Prepare decision comment"
+ },
+ "E’tiroz qator izohi bo‘lib pudratchiga boradi. Qabul yoki tuzatish butun akt bo‘yicha beriladi.": {
+  "ru": "Замечание уходит подрядчику комментарием к строке. Приёмка или возврат — по всему акту.",
+  "en": "A remark goes to the contractor as a row comment. Acceptance or return applies to the whole act."
+ },
+ "E’tiroz sababi": {
+  "ru": "Причина замечания",
+  "en": "Remark reason"
+ },
+ "Sifat": {
+  "ru": "Качество",
+  "en": "Quality"
+ },
+ "Menga ulashilgan (faqat ko‘rish)": {
+  "ru": "Открытые мне (только просмотр)",
+  "en": "Shared with me (view only)"
+ },
+ "Bu obyekt sizga ulashilgan — faqat ko‘rish. Yozish uchun obyekt egasi ruxsati kerak.": {
+  "ru": "Объект открыт вам только для просмотра. Для записи нужно разрешение владельца.",
+  "en": "This object is shared with you for viewing only. Writing needs the owner’s permission."
+ },
+ "ish sanasi": {
+  "ru": "дата работ",
+  "en": "work date"
+ },
+ "keyingi ish": {
+  "ru": "следующая работа",
+  "en": "next work"
+ },
+ "loyiha tashkiloti": {
+  "ru": "проектная организация",
+  "en": "design organisation"
+ },
+ "material pasporti": {
+  "ru": "паспорт материала",
+  "en": "material passport"
+ },
+ "imzochi: {n}": {
+  "ru": "подписант: {n}",
+  "en": "signatory: {n}"
+ },
+ "Kirim nazorati o‘qilmadi — material pasportlari qo‘shilmadi.": {
+  "ru": "Входной контроль не прочитан — паспорта материалов не добавлены.",
+  "en": "Incoming control not read — material passports not added."
+ },
+ "Takliflar tayyorlanmadi — qayta urinib ko‘ring.": {
+  "ru": "Предложения не подготовлены — повторите попытку.",
+  "en": "Proposals were not prepared — try again."
+ },
+ "✓ {n} ta AOSR qoralamasi tayyor — tekshirib, o‘zingiz tasdiqlang": {
+  "ru": "✓ Готово черновиков АОСР: {n} — проверьте и утвердите сами",
+  "en": "✓ {n} AOSR drafts ready — check and approve them yourself"
+ },
+ "Ommaviy AOSR qoralamalari": {
+  "ru": "Пакет черновиков АОСР",
+  "en": "Bulk AOSR drafts"
+ },
+ "Faktdan AOSR qoralamalari: {n} ta ish": {
+  "ru": "Черновики АОСР из факта: работ {n}",
+  "en": "AOSR drafts from fact: {n} works"
+ },
+ "Ish, hajm, material pasporti va imzochilar ma’lumotdan to‘ladi. Noma’lum maydon bo‘sh qoladi.": {
+  "ru": "Работа, объём, паспорта материалов и подписанты заполняются из данных. Неизвестное поле остаётся пустым.",
+  "en": "Work, volume, material passports and signatories are filled from data. Unknown fields stay empty."
+ },
+ "Barchasini taklif qilish": {
+  "ru": "Предложить все",
+  "en": "Propose all"
+ },
+ "Fakt oyi": {
+  "ru": "Месяц факта",
+  "en": "Fact month"
+ },
+ "Tanlandi: {a} / {j}": {
+  "ru": "Выбрано: {a} / {j}",
+  "en": "Selected: {a} / {j}"
+ },
+ "Tanlanganlarni yaratish ({n})": {
+  "ru": "Создать выбранные ({n})",
+  "en": "Create selected ({n})"
+ },
+ "sana noma’lum": {
+  "ru": "дата неизвестна",
+  "en": "date unknown"
+ },
+ "material: {n}, pasportli: {p}": {
+  "ru": "материалов: {n}, с паспортом: {p}",
+  "en": "materials: {n}, with passport: {p}"
+ },
+ "Oldingi ish: {x}": {
+  "ru": "Предыдущая работа: {x}",
+  "en": "Previous work: {x}"
+ },
+ "Keyingi ish: {x}": {
+  "ru": "Следующая работа: {x}",
+  "en": "Next work: {x}"
+ },
+ "Imzochilar: {x}": {
+  "ru": "Подписанты: {x}",
+  "en": "Signatories: {x}"
+ },
+ "Bu oyda qoralama kerak bo‘lgan ish yo‘q.": {
+  "ru": "В этом месяце нет работ, требующих черновика.",
+  "en": "No works need a draft this month."
+ },
+ "Muddati o‘tgan predpisaniyalar": {
+  "ru": "Просроченные предписания",
+  "en": "Overdue prescriptions"
+ }
+}

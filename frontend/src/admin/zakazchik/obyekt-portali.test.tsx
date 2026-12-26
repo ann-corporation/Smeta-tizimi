@@ -13,7 +13,7 @@ import { bajarilishFoizi, holatYigindisi } from './obyekt-portali-yordam';
 const obyekt = (o: Record<string, unknown> = {}) => ({
   aloqa_id: 1, qarshi_kompaniya_id: 9, qarshi_nom: 'Sinov Qurilish', qarshi_rol: 'pudratchi', obyekt_id: 3, obyekt_nom: 'Sinov obyekt',
   shartnoma: { raqam: '12', nom: null, summa_bez_nds: 10000, jami_nds_bilan: 11200 },
-  f2: { soni: 2, jami: 2500, oxirgi_oy: '2026-09-01', royxat: [{ akt_id: 11, raqam: '1', oy: '2026-08-01', jami: 1000 }, { akt_id: 12, raqam: '2', oy: '2026-09-01', jami: 1500 }] },
+  f2: { soni: 2, jami: 2500, oxirgi_oy: '2026-09-01', royxat: [{ akt_id: 11, raqam: '1', oy: '2026-08-01', jami: 1000 }, { akt_id: 12, raqam: '2', oy: '2026-09-01', jami: 1500 }], ustama_jami: { ustamali: 3100, katsiz: 0, narxsiz_qator: 0, podval: {} } },
   kutayotgan_taqdim: 1, ...o,
 });
 const taqdim = (o: Record<string, unknown> = {}) => ({
@@ -47,9 +47,10 @@ describe('Obyekt portali', () => {
     m.taqdimlarOl.mockResolvedValue({ ok: true, natija: [taqdim(), taqdim({ id: 8, nom: 'Ф-2 № 99', obyekt_nom: 'Boshqa' })] });
     korsat();
     await screen.findByText('Ф-2 № 2');
-    expect(screen.getByText('25 %')).toBeTruthy();
+    expect(screen.getByText('31 %')).toBeTruthy();
+    expect(screen.getByText('F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)')).toBeTruthy();
     expect(screen.queryByText('Ф-2 № 99')).toBeNull();
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('25');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('31');
     expect(screen.getAllByText('Sinov obyekt').length).toBeGreaterThan(0);
   });
 

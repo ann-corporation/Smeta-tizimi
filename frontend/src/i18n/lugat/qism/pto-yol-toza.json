@@ -1,0 +1,8 @@
+{
+  "Ombor nomi yozilgan qatorlar omborga kelgan (obyekti ko‘rsatilmagan) — ularni ham shu yerda tekshirish mumkin.": { "ru": "Строки с названием склада — поступления на склад (объект не указан); их тоже можно проверить здесь.", "en": "Rows with a warehouse name arrived at the warehouse (no site specified) — you can inspect them here too." },
+  "Bu yerda faqat fakti bor ishlar sanaladi; chala qoralama АОСР hisobga olinmaydi.": { "ru": "Здесь считаются только работы с фактом; незаполненные черновики АОСР не учитываются.", "en": "Only works with recorded progress are counted here; unfinished AOSR drafts are not included." },
+  "Ko‘rinish tayyorlanmoqda…": { "ru": "Готовится предпросмотр…", "en": "Preparing the preview…" },
+  "«Qayta urinish»ni bosing. Takrorlansa, birozdan so‘ng urinib ko‘ring yoki «Murojaat» orqali xabar bering.": { "ru": "Нажмите «Повторить». Если повторится, попробуйте позже или сообщите через «Обращения».", "en": "Press “Try again”. If it happens again, try later or report it through “Requests”." },
+  "Excel: {varaq} · {qator}-qator": { "ru": "Excel: {varaq} · строка {qator}", "en": "Excel: {varaq} · row {qator}" },
+  "Qo‘lda kiritilgan": { "ru": "Введено вручную", "en": "Entered manually" }
+}

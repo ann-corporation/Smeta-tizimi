@@ -10,6 +10,8 @@ import { ImzoXulosaQatori } from '../../components/imzo/ImzoNazorati';
 import { NarxXavfiPlitka } from './NarxXavfiPlitka';
 import { RahbarKartalari } from '../../components/vizual/RahbarKartalari';
 import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
+import { qarz, raqamliPanel } from '../../lib/raqam-manba';
+import { RahbarBugun } from '../../components/rahbar-panel/RahbarBugun';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, FileDown, RefreshCw } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -43,6 +45,7 @@ import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import type { TafsilQism } from '../../lib/summa-tafsilot';
 import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 
 type Dashboard = NonNullable<ReturnType<typeof useBossDashboard>['data']>;
 
@@ -72,14 +75,19 @@ export default function BossDashboard() {
         </button>
       </>}>
       <div className="os-workbench mx-auto flex w-full max-w-[1680px] flex-col gap-5 text-text">
+        <ImzoXulosaQatori key={'i' + joriy.id} kompaniyaId={joriy.id} rol={joriy.rol ?? ''} />
+        <RahbarBugun key={'bugun' + joriy.id} kid={joriy.id} />
+        {/* Og'ir portfel so'rovining holati 4 raqamdan PASTDA: birinchi ekran uni kutmaydi. */}
         {q.isLoading && <Skelet qatorlar={6} />}
         {q.isError && <div role="alert" className="fz-note fz-note--danger">
           <AlertTriangle aria-hidden="true" />
           <span>{t('Rahbar paneli yuklanmadi. Qayta urinib ko‘ring.')}</span>
           <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={yangila}>{t('Qayta urinish')}</button>
         </div>}
-        <ImzoXulosaQatori key={'i' + joriy.id} kompaniyaId={joriy.id} rol={joriy.rol ?? ''} />
-        {/* Uch asosiy savol rasm bilan (docs/VIZUAL.md); raqamlar Moliya ko'rinishlaridagi bilan bitta hisobdan. */}
+        {/* Qolgan hamma tahlil bitta yig'ma bo'limda: birinchi ekran — 4 raqam, qaror va topilmalar. */}
+        <details className="fz-card" data-testid="batafsil-tahlil">
+        <summary className="fz-card__head cursor-pointer font-semibold">{t('Batafsil tahlil: boshqaruv markazi, obyektlar, hisobotlar')}</summary>
+        <div className="fz-card__body flex flex-col gap-5">
         <RahbarKartalari kid={joriy.id} kartalar={['qotgan', 'zarar', 'kechikish']} yol={(x) => `/admin/moliya?tab=${x}`} />
         <Markaz key={'m' + joriy.id} kompaniyaId={joriy.id} nom={joriy.nom} rp={rp} davr={davr} setDavr={setDavr} davrQ={davrQ} />
         {/* Eski «Direktor pulti» dan ko'chirilgan noyob bloklar (egasi 2026-12-14: ikki sahifa BITTA Rahbar paneli): real foyda, narx xavfi (keshdan), oltita plitka. */}
@@ -87,6 +95,8 @@ export default function BossDashboard() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><NarxXavfiPlitka kompaniyaId={joriy.id} /></div>
         <PultBlok key={'p' + joriy.id} kompaniyaId={joriy.id} />
         {data && !q.isError && <Portfolio key={joriy.id} data={data} rp={rp} />}
+        </div>
+        </details>
       </div>
     </Sahifa>
   );
@@ -186,7 +196,7 @@ function Signallar({ data, objects }: { data: Dashboard; objects: ExecutiveObjec
 }
 
 /** 3b) Qayd etilgan moliya — buxgalteriya yozuvlari (foyda yoki bank qoldig'i emas). */
-function Moliya({ data, e }: { data: Dashboard; e: BossExecutive | null }) {
+function Moliya({ data, e, panel }: { data: Dashboard; e: BossExecutive | null; panel: RahbarHolati['data'] }) {
   return (
     <section className="fz-card">
       <div className="fz-card__head"><div>
@@ -194,7 +204,8 @@ function Moliya({ data, e }: { data: Dashboard; e: BossExecutive | null }) {
         <p className="fz-card__sub">{t('Buxgalteriya yozuvlari. Bu loyiha foydasi yoki bank qoldig‘i emas.')}</p>
       </div></div>
       <div className="fz-card__body flex flex-col gap-3">
-        <MoliyaUstunlari moliya={data.moliya} />
+        <MoliyaUstunlari moliya={data.moliya} qarz={panel?.kartalar?.debitor ? qarz(panel).qiymat : null} />
+        {panel?.kartalar?.debitor && qarz(panel).asos === 'belgisiz' && <QabulBelgisiz />}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya">{t('To‘lov va xarajatlarni ochish')}</Link>
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=qotgan">{t('Pul qayerda qotgan')}</Link>
@@ -291,14 +302,14 @@ function Markaz({ kompaniyaId, nom, rp, davr, setDavr, davrQ }: {
   const eksport = async () => {
     if (!rp.data) return;
     const qamrov = nom ?? String(kompaniyaId);
-    const { bytes, faylNomi } = await rahbarXlsx(rp.data, { qamrovNomi: qamrov });
+    const { bytes, faylNomi } = await rahbarXlsx(raqamliPanel(rp.data), { qamrovNomi: qamrov });
     const r = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'RAHBAR_PANEL', disk: diskJoy({ tur: 'rahbar_panel', kompaniyaId, qism: qamrov, qismNom: qamrov, faylNomi }), sabab: `Панель руководителя · ${qamrov}` },
       () => downloadBlob(bytes, faylNomi));
     if (!r.ok) toast(t(r.xabar), 'danger'); else if (r.xabar) toast(t(r.xabar), 'ok');
   };
   const ph: PanelHolat = { panel: rp.data, yuklanmoqda: rp.isPending && rp.fetchStatus !== 'idle' };
   // Markaz bo'limlari faqat to'liq javob bilan (eski/qisman javob — faqat avvalgi bo'limlar).
-  const markaz = rp.data && rp.data.kartalar?.tolandi && Array.isArray(rp.data.pul_oqimi?.oylar) && Array.isArray(rp.data.diqqat) ? rp.data : null;
+  const markaz = rp.data && rp.data.kartalar?.tolandi && Array.isArray(rp.data.pul_oqimi?.oylar) && Array.isArray(rp.data.diqqat) ? raqamliPanel(rp.data) : null;
   const obyektNomi = (id: number | null) => rp.data?.obyektlar.find((o) => o.obyekt_id === id)?.nom ?? (id != null ? `#${id}` : t('Kompaniya'));
   /* AI sahifa konteksti: davr filtri, matritsada ochilgan obyekt; «debitor qarzi bor» belgisi (karta allaqachon ko'rsatgan qiymat). */
   const debitor = markaz?.kartalar?.debitor?.qiymat;
@@ -360,7 +371,7 @@ function Portfolio({ data, rp }: { data: Dashboard; rp: RahbarHolati }) {
       {e && <SmetaF2Ustunlari e={e} />}
       <div className="flex min-w-0 flex-col gap-4">
         {e && <F2Oqimi totals={e.totals} />}
-        <Moliya data={data} e={e} />
+        <Moliya data={data} e={e} panel={rp.data} />
       </div>
     </div>
     <Signallar data={data} objects={e?.objects ?? []} />

@@ -9,7 +9,6 @@ import { useMen, useKompaniyaRoyxatlar } from '../../api/t2-men';
 import { useSessiya } from '../../api/hooks';
 import { ishJoylarim, takliflar } from '../../api/t2-ish-joyi';
 import { tokenHolatOl } from '../../api/t2-token';
-import { TilTanlagich } from '../../i18n/TilTanlagich';
 import { MavzuTanlagich } from '../../umumiy/ui/Mavzu';
 import { t } from '../../i18n/til';
 import { PERMISSION_LABELS } from '../../lib/company-authorization/permission-labels';
@@ -105,9 +104,6 @@ export function ProfilBolimi() {
       )}
       <Karta sarlavha="Men kimman" tavsif="Faoliyatingizni belgilang — tizim sizga mos ishlarni oldinga chiqaradi. Yo‘nalish ruxsat bermaydi, faqat qidiruvda topilishingizga yordam beradi.">
         <MenKimmanForma />
-      </Karta>
-      <Karta sarlavha="Til" tavsif="Interfeys tili brauzerda saqlanadi; profildagi til saqlanganda u ham almashadi.">
-        <TilTanlagich />
       </Karta>
     </div>
   );

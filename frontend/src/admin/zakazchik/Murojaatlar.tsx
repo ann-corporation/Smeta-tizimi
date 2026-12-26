@@ -29,10 +29,11 @@ import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { QatorTanlagich, type TanlanganQator } from '../loyihachi/QatorTanlagich';
 import { eslatmaYoz } from '../../api/t2-nazorat';
 import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
+import { PredpisaniyaBlank } from '../nazorat/PredpisaniyaBlank';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
-const HOLAT_NOMI: Record<string, string> = { ochiq: 'Ochiq', bajarildi: 'Bajarildi — tekshiruv kutilmoqda', yopildi: 'Yopildi', bekor: 'Bekor qilingan' };
+const HOLAT_NOMI: Record<string, string> = { qoralama: 'Qoralama — tasdiq kutilmoqda', ochiq: 'Ochiq', bajarildi: 'Bajarildi — tekshiruv kutilmoqda', yopildi: 'Yopildi', bekor: 'Bekor qilingan' };
 const MUR_HODISA: Record<string, string> = { murojaat: 'Murojaat yozildi', murojaat_javob: 'Bajarildi (javob)', murojaat_dalil: 'Dalil biriktirildi', murojaat_yopildi: 'Yopildi', murojaat_qayta: 'Qayta ochildi', murojaat_bekor: 'Bekor qilindi' };
 const turNomi = (k: string, turlar: readonly MurojaatTuri[]) => { const x = turlar.find((q) => q.kalit === k); return !x ? k : (tilOl() === 'ru' && x.nom_ru) ? x.nom_ru : x.nom; };
 
@@ -146,7 +147,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     if (idlar == null) { setBand(false); return; }
     const r = await murojaatJavob(kompaniyaId, m.id, matn, idlar); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); yangila(); void ol();
+    toast(t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); murojaatOzgardi(); yangila(); void ol();
   };
   const dalilQosh = async () => {
     setBand(true); const idlar = await yukla();
@@ -154,13 +155,13 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     for (const x of idlar) { const r = await murojaatHujjat(kompaniyaId, m.id, x); if (!r.ok) { toast(r.error, 'danger'); break; } }
     setBand(false); setFayllar([]); void ol();
   };
-  const qaror = async (q: 'yopish' | 'qayta_ochish') => {
+  const qaror = async (q: 'tasdiqlash' | 'yopish' | 'qayta_ochish') => {
     if (q === 'qayta_ochish' && matn.trim().length < 3) { toast(t('Qayta ochish sababini yozing'), 'danger'); return; }
     setBand(true); const r = await murojaatQarori(kompaniyaId, m.id, q, matn); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    setMatn(''); yangila(); void ol();
+    setMatn(''); murojaatOzgardi(); yangila(); void ol();
   };
-  const bekor = async () => { setBand(true); const r = await murojaatBekor(kompaniyaId, m.id, matn); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { yangila(); void ol(); } };
+  const bekor = async () => { setBand(true); const r = await murojaatBekor(kompaniyaId, m.id, matn); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { murojaatOzgardi(); yangila(); void ol(); } };
 
   return (
     <div className="space-y-3">
@@ -169,6 +170,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
         <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(HOLAT_NOMI[m.holat] ?? m.holat)}{m.raund > 1 ? ` · ${t('raund')} ${m.raund}` : ''}</span></div>
       <div className="text-xs text-text-dim">{m.beruvchi_nom} → {m.ijrochi_nom}{m.obyekt_nom ? ` · ${m.obyekt_nom}` : ''}{m.joy ? ` · ${m.joy}` : ''}{m.muddat ? ` · ${t('muddat')}: ${m.muddat}` : ''} · {t(MUHIMLIK_NOMI[m.muhimlik])}</div>
       {m.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1.5 text-sm">{m.matn}</p>}
+      {m.turi === 'predpisaniya' && <PredpisaniyaBlank malumot={{ raqam: String(m.id), sana: m.yaratildi ?? null, obyekt: m.obyekt_nom ?? null, joy: m.joy ?? null, beruvchi: m.beruvchi_nom ?? null, ijrochi: m.ijrochi_nom ?? null, mazmun: [m.sarlavha, m.matn].filter(Boolean).join('. '), muddat: m.muddat ?? null, qoralama: m.holat === 'qoralama' }} />}
       {m.javob_matn && <p className="whitespace-pre-wrap rounded border border-ok/40 bg-ok/5 px-2 py-1.5 text-sm"><b>{t('Javob')}:</b> {m.javob_matn}</p>}
       {m.yopish_izoh && <p className="text-xs text-text-dim">{t('Yopish izohi')}: {m.yopish_izoh}</p>}
 
@@ -184,6 +186,16 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
         <ul className="mt-1 max-h-44 space-y-0.5 overflow-auto">{d.hodisalar.map((h) => (
           <li key={h.id} className={`text-xs ${h.meni ? 'text-text' : 'text-text-dim'}`}><span className="tabular-nums">{sana(h.vaqt)}</span> · {h.kompaniya_nom ?? '—'} · <b>{t(MUR_HODISA[h.tur] ?? HODISA_NOMI[h.tur] ?? h.tur)}</b>{h.matn ? ` — ${h.matn}` : ''}</li>))}</ul>
       </div>
+
+      {m.holat === 'qoralama' && m.men_beruvchiman && (
+        <div className="space-y-2 rounded border border-warn/40 p-2">
+          <p className="text-xs text-warn">{t('Laboratoriya natijasidan tuzilgan qoralama: tasdiqlamaguningizcha pudratchiga yuborilmaydi.')}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaror('tasdiqlash')}>{t('Tasdiqlab yuborish')}</button>
+            <button type="button" className={tugma} disabled={band} onClick={() => void bekor()}>{t('Bekor qilish')}</button>
+          </div>
+        </div>
+      )}
 
       {(m.holat === 'ochiq' || m.holat === 'bajarildi') && (
         <div className="space-y-2 rounded border border-border p-2">

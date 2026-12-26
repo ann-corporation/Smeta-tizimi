@@ -22,26 +22,37 @@ const CHIZMA = { sahifa: 'chizmalar', nom: 'Chizmalar' };
 
 export const TOMON_PROFILLARI_KORINISH: readonly TomonProfili[] = [
   { kod: 'buyurtmachi', nom: 'Buyurtmachi', yonalish: 'buyurtmachi', yonalishlar: ['buyurtmachi', 'investor'],
-    asboblar: ['disk', 'aylanish', 'foto', 'paket', 'smeta-fakt', 'nakop', 'svod', 'pul', 'rahbar', 'sverka', 'kontragent', 'ai-f2'],
+    asboblar: ['zakazchik', 'qabul', 'chizma', 'murojaat', 'disk', 'aylanish', 'foto', 'kontragent', 'svod', 'pul'],
     havolalar: [{ sahifa: 'zakazchik', nom: 'Buyurtmachi kabineti' }, HUJJAT, CHIZMA, REMARK],
     tez: [{ sahifa: 'taqdimlar', nom: 'Aktlar' }, { sahifa: 'zakazchik', nom: 'To‘lovlar' }, CHIZMA] },
   { kod: 'texnadzor', nom: 'Texnik nazorat', yonalish: 'texnadzor', yonalishlar: ['texnadzor', 'mualliflik_nazorati', 'inspeksiya'],
-    asboblar: ['aosr', 'maydon', 'foto', 'disk', 'aylanish', 'paket', 'nakop', 'smeta-fakt', 'ai-aosr'],
+    asboblar: ['aosr', 'maydon', 'nazorat', 'qabul', 'murojaat', 'foto', 'disk', 'aylanish', 'chizma', 'smeta-fakt'],
     havolalar: [{ sahifa: 'taqdimlar', nom: 'Imzo va qabul navbati' }, { sahifa: 'murojaatlar', nom: 'Predpisaniyalar' }, { sahifa: 'nazorat', nom: 'Tekshiruvlar' }, CHIZMA],
     tez: [{ sahifa: 'nazorat', nom: 'Tekshiruvlar' }, { sahifa: 'murojaatlar', nom: 'Predpisaniyalar' }, { sahifa: 'taqdimlar', nom: 'Imzo va qabul navbati' }] },
   { kod: 'loyihachi', nom: 'Loyihachi', yonalish: 'loyihachi', yonalishlar: ['loyihachi', 'ekspertiza'],
-    asboblar: ['disk', 'aylanish', 'foto', 'aosr', 'maydon', 'versiya', 'smeta-fakt', 'kontragent'], havolalar: [CHIZMA, HUJJAT, REMARK] },
+    asboblar: ['loyihachi', 'chizma', 'qabul', 'murojaat', 'disk', 'aylanish', 'versiya', 'foto', 'aosr', 'kontragent'], havolalar: [CHIZMA, HUJJAT, REMARK] },
   { kod: 'laboratoriya', nom: 'Laboratoriya', yonalish: 'laboratoriya', yonalishlar: ['laboratoriya'],
-    asboblar: ['aosr', 'foto', 'disk', 'aylanish', 'kontragent'], havolalar: [{ sahifa: 'laboratoriya', nom: 'Sinov so‘rovlari' }, HUJJAT] },
+    asboblar: ['laboratoriya', 'qabul', 'murojaat', 'aosr', 'foto', 'disk', 'aylanish', 'kontragent'], havolalar: [{ sahifa: 'laboratoriya', nom: 'Sinov so‘rovlari' }, HUJJAT] },
   { kod: 'yetkazuvchi', nom: 'Yetkazib beruvchi', yonalish: 'yetkazuvchi', yonalishlar: ['yetkazuvchi'],
-    asboblar: ['taminot', 'ombor', 'transport', 'sverka', 'pul', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
+    asboblar: ['yetkazuvchi', 'taminot', 'ombor', 'transport', 'qabul', 'sverka', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
   { kod: 'subpudratchi', nom: 'Subpudratchi', yonalish: 'subpudratchi', yonalishlar: ['subpudratchi', 'brigada'],
-    asboblar: ['taklif-ishlar', 'fakt', 'foto', 'naryad', 'maydon', 'f2', 'nakop', 'aosr', 'tabel', 'xodim', 'disk', 'aylanish', 'sub-ajratish', 'subchilar'], havolalar: [HUJJAT, REMARK] },
+    asboblar: ['subpudrat', 'fakt', 'foto', 'f2', 'naryad', 'maydon', 'aosr', 'qabul', 'murojaat', 'disk'], havolalar: [HUJJAT, REMARK] },
   { kod: 'logistika', nom: 'Logistika', yonalish: 'tashuvchi', yonalishlar: ['tashuvchi', 'haydovchi', 'texnika_ijarachi'],
-    asboblar: ['transport', 'ombor', 'sverka', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
+    asboblar: ['transport', 'ombor', 'qabul', 'sverka', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
   { kod: 'bosh-pudratchi', nom: 'Bosh pudratchi', yonalish: 'bosh_pudratchi', yonalishlar: ['bosh_pudratchi'],
-    asboblar: ['smeta-studiya', 'smeta-fakt', 'fakt', 'f2', 'aosr', 'maydon', 'pul', 'svod', 'ombor', 'taminot', 'rahbar', 'disk', 'sub-ajratish', 'subchilar', 'taklif-ishlar'], havolalar: [HUJJAT] },
+    asboblar: ['smeta-studiya', 'smeta-fakt', 'fakt', 'f2', 'aosr', 'maydon', 'pul', 'svod', 'ombor', 'taminot', 'rahbar', 'disk', 'sub-ajratish', 'subchilar', 'subpudrat'], havolalar: [HUJJAT] },
 ];
+
+/** O'z obyekti yo'q subpudratchi: obyektsiz ishlaydigan asboblar birinchi (profil ro'yxati o'rniga; qolganlari «Boshqa asboblar»da). */
+export const SUB_OBYEKTSIZ_ASBOBLARI: readonly string[] = ['subpudrat', 'qabul', 'murojaat', 'tabel', 'xodim', 'ishhaqi', 'disk', 'aylanish', 'foto', 'kontragent'];
+
+/** Kompaniya «Mavqe»si tomon yo'nalishiga. «Pudratchi» va bo'sh mavqe — yo'nalish bermaydi (tartib faoliyatdan). */
+export const mavqeYonalishi = (mavqe: string | null | undefined): string | null => {
+  const m = mavqe?.trim().toLowerCase();
+  if (!m) return null;
+  if (m === 'zakazchik' || m === 'buyurtmachi') return 'buyurtmachi';
+  return ['loyihachi', 'laboratoriya', 'texnadzor', 'yetkazuvchi', 'subpudratchi'].includes(m) ? m : null;
+};
 
 /** Kompaniya yo'nalishlariga mos profillar (bir nechta bo'lsa — birlashma, birinchi tur ustun). */
 export function profillar(yonalishlar: readonly string[]): TomonProfili[] {
@@ -66,9 +77,14 @@ const NAZORAT_TOMON: ReadonlySet<string> = new Set(['buyurtmachi', 'texnadzor'])
 /** Ish joyi FAQAT buyurtmachi / texnik nazorat tomoni (pudratchi va boshqa turi yo'q). */
 export const faqatBuyurtmachiYokiNazorat = (ps: readonly TomonProfili[]): boolean => ps.length > 0 && ps.every((p) => NAZORAT_TOMON.has(p.kod));
 
+/** Texnik nazorat ulashilgan obyektda ishlaydi: AOSR, Qurilish maydoni va Foto-dalil o'z obyekti bo'lmasa ham qoladi. */
+const NAZORATDA_QOLADI: ReadonlySet<string> = new Set(['aosr', 'maydon', 'foto']);
+export const ozObyektsizYashirin = (kod: string, ps: readonly TomonProfili[] = []): boolean =>
+  OZ_OBYEKT_ASBOBLARI.has(kod) && !(NAZORATDA_QOLADI.has(kod) && ps.some((p) => p.kod === 'texnadzor'));
+
 /** O'z obyekti yo'q buyurtmachi/nazorat ish joyi: obyektga bog'liq asboblar umuman taklif qilinmaydi (ruxsat o'zgarmaydi). */
-export function ozObyektsizKatalog(katalog: readonly KorinadiGuruh[]): KorinadiGuruh[] {
-  return katalog.map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => !OZ_OBYEKT_ASBOBLARI.has(a.kod)) })).filter((g) => g.asboblar.length > 0);
+export function ozObyektsizKatalog(katalog: readonly KorinadiGuruh[], ps: readonly TomonProfili[] = []): KorinadiGuruh[] {
+  return katalog.map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => !ozObyektsizYashirin(a.kod, ps)) })).filter((g) => g.asboblar.length > 0);
 }
 
 /** Katalogni qayta tartiblaydi: «sizning» guruhi + qolganlari. Kartalar soni o'zgarmaydi. */

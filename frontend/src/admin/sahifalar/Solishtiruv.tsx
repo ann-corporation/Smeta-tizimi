@@ -14,6 +14,8 @@ import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { solishtiruvOl, solishtiruvTushuntir, solishtiruvYangila, type SolishtiruvIstisno, type SolishtiruvJavob } from '../../api/t2-solishtiruv';
 import { tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
+import { solishtiruvMatni, tuzatishYoli } from '../../lib/buxgalteriya/tuzatish-yoli';
+import { TopilmaBolimi } from '../../components/rahbar-panel/RahbarBugun';
 
 const JIDDIYLIK: { kalit: SolishtiruvIstisno['jiddiylik']; nom: string }[] = [
   { kalit: 'high', nom: 'Jiddiy farqlar' }, { kalit: 'medium', nom: 'O‘rtacha farqlar' }, { kalit: 'low', nom: 'Tekshiring (ogohlantirish)' },
@@ -28,7 +30,8 @@ const DALIL_NOMI: Record<string, string> = {
 };
 
 function DalilQatori({ k, v, obyektId }: { k: string; v: unknown; obyektId: number | null }) {
-  if (v == null || typeof v === 'object') return null;
+  /* 	ur va izoh — ichki kod va dasturchi izohi: tavsif odam tilida aytadi. */
+  if (v == null || typeof v === 'object' || k === 'tur' || k === 'izoh') return null;
   const nom = t(DALIL_NOMI[k] ?? k);
   if (typeof v === 'number' && PUL_USTAMASIZ.has(k)) return <div className="text-[12px]"><span className="text-text-mute">{nom}: </span><SummaJuft obyektId={obyektId} ustamasiz={v} rejim="ustamali" kichik /></div>;
   if (typeof v === 'number' && PUL_QQS.has(k)) return <div className="text-[12px]"><span className="text-text-mute">{nom}: </span><FmtN val={v} /></div>;
@@ -73,6 +76,8 @@ export default function Solishtiruv() {
     <Sahifa sarlavha="Solishtiruv" tavsif="Modullar orasidagi farqlar bir joyda: nima, qayerda va qayerdan tuzatish. Farq yashirilmaydi — qonuniy bo‘lsa sabab bilan tushuntiriladi."
       onYangila={() => void yangila()} yangilanmoqda={yuk}>
       <div className="p-4 flex flex-col gap-4 overflow-auto">
+        <TopilmaBolimi key={kompaniyaId} kid={kompaniyaId} />
+        <h2 className="fz-card__title">{t('Modullar orasidagi farqlar')}</h2>
         {xato && <div className="text-[13px] text-danger" role="alert">{xato}</div>}
         {d && (
           <div className="text-[13px]" data-testid="solishtiruv-hisob">
@@ -86,10 +91,10 @@ export default function Solishtiruv() {
             <div className="flex flex-col gap-2">
               {g.qatorlar.map((x) => (
                 <article key={x.id} className="border border-border rounded-md p-3 flex flex-col gap-1" data-testid="solishtiruv-istisno">
-                  <div className="text-[13px] font-medium">{x.nom}{x.obyekt_nom ? ` — ${x.obyekt_nom}` : ''}</div>
-                  <div className="text-[12px] text-text-mute">{x.tavsif}</div>
+                  <div className="text-[13px] font-medium">{solishtiruvMatni(x).nom}{x.obyekt_nom ? ` — ${x.obyekt_nom}` : ''}</div>
+                  <div className="text-[12px] text-text-mute">{solishtiruvMatni(x).tavsif}</div>
                   {Object.entries(x.dalil ?? {}).map(([k, v]) => <DalilQatori key={k} k={k} v={v} obyektId={x.obyekt_id} />)}
-                  <div className="text-[12px]">{t('Tavsiya')}: {x.tavsiya} <Link className="underline" to={x.havola}>{t('Tuzatish joyiga o‘tish')}</Link></div>
+                  <div className="text-[12px]">{t('Tavsiya')}: {solishtiruvMatni(x).tavsiya} <Link className="underline" to={tuzatishYoli(x)}>{t('Tuzatish joyiga o‘tish')}</Link></div>
                   {x.holat === 'tushuntirildi' ? (
                     <div className="text-[12px]">
                       <b>{t('Tushuntirilgan')}:</b> {x.sabab}{x.ozgargan ? ` — ${t('dalil o‘zgargan, qayta ko‘rib chiqing')}` : ''}{' '}
