@@ -24,3 +24,14 @@ export function xaridorQarzlari(qatorlar: readonly TolovHolatiQator[]): XaridorQ
     return { ...asos, qabul: yigindi2Qatiy(rs.map((r) => r.qabul_qqs_bilan)), tolangan: jami((r) => r.tolangan_qqs_bilan), qarz, sabab: qarz == null ? 'Qarz asosi yozilmagan' : null };
   });
 }
+
+/** Buyurtmada faqat kompaniya id bor: nomi so'rov va to'lov o'qishlaridan olinadi. */
+export function xaridorNomlari(
+  sorovlar: ReadonlyArray<{ egasi_kompaniya_id: number; egasi_nom: string | null }>,
+  tolovlar: ReadonlyArray<{ xaridor_kompaniya_id: number; xaridor_nom: string | null }>,
+): Map<number, string> {
+  const m = new Map<number, string>();
+  for (const q of sorovlar) if (q.egasi_nom) m.set(q.egasi_kompaniya_id, q.egasi_nom);
+  for (const x of tolovlar) if (x.xaridor_nom) m.set(x.xaridor_kompaniya_id, x.xaridor_nom);
+  return m;
+}

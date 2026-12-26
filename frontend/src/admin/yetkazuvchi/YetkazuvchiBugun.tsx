@@ -12,7 +12,7 @@ import { tenderRoyxatOl, type TenderRoyxatQator } from '../../api/t2-tender';
 import { buyurtmaTolovHolatiOl, buyurtmalarOl, type BuyurtmaRoyxatQator, type TolovHolatiQator } from '../../api/t2-buyurtma';
 import { sorovHisobi } from '../../lib/yetkazuvchi/bugun';
 import type { BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
-import { xaridorQarzlari, type XaridorQarzi } from '../../lib/yetkazuvchi/qarz';
+import { xaridorNomlari, xaridorQarzlari, type XaridorQarzi } from '../../lib/yetkazuvchi/qarz';
 import { BuyurtmaKabinet } from '../../components/buyurtma/BuyurtmaKabinet';
 import { DataTable, DateText, Money, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 import { Bosh, sanaVaqt, turNomi } from '../tender/tender-ui';
@@ -60,11 +60,7 @@ export default function YetkazuvchiBugun() {
   const s = useMemo(() => sorovHisobi(sorov ?? []), [sorov]);
   const takliflar = useMemo(() => [...s.kutilmoqda, ...s.yutdim, ...s.yutqazdim], [s]);
   const tarixIdlar = useMemo(() => takliflar.map((x) => x.id).sort((a, b) => b - a), [takliflar]);
-  /* Buyurtmada faqat kompaniya id bor — nomini so'rov va to'lov o'qishlaridan olamiz. */
-  const nomlar = useMemo(() => new Map<number, string>([
-    ...(sorov ?? []).flatMap((q) => (q.egasi_nom ? [[q.egasi_kompaniya_id, q.egasi_nom] as [number, string]] : [])),
-    ...(tolov && 'qatorlar' in tolov ? tolov.qatorlar.flatMap((x) => (x.xaridor_nom ? [[x.xaridor_kompaniya_id, x.xaridor_nom] as [number, string]] : [])) : []),
-  ]), [sorov, tolov]);
+  const nomlar = useMemo(() => xaridorNomlari(sorov ?? [], tolov && 'qatorlar' in tolov ? tolov.qatorlar : []), [sorov, tolov]);
   const soni = (k: keyof typeof HOLATLAR) => (buyurtma ? buyurtma.filter((b) => HOLATLAR[k].includes(b.holat)).length : null);
   const qarzlar = useMemo(() => (tolov && 'qatorlar' in tolov ? xaridorQarzlari(tolov.qatorlar) : null), [tolov]);
 
