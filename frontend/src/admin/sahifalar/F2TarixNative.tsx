@@ -355,8 +355,6 @@ export function F2TarixNative() {
         ? (rejim === 'shaxsiy' ? t('F2 yakunlandi (shaxsiy); LRV va Nakopitelniy yangilanadi.') : t('F2 tasdiqlandi; LRV va Nakopitelniy yangilanadi.'))
         : t('F2 holati saqlandi.'), 'ok');
       setActionReason('');
-      /* Yuborilgan/qulflangan F-2 ko'rinishi fonda BIR MARTA quriladi - keyin «Ko'rish» keshdan ochiladi. */
-      if (statuses.some((x) => x === 'submitted' || x === 'approved')) void Promise.resolve().then(() => hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } })).catch(() => undefined);
     } catch {
       toast('F2 tasdiqlash javobi olinmadi. Shu hujjatni qayta yubormang; avval yangilang.', 'danger', undefined, 9000);
     } finally {
