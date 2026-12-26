@@ -179,6 +179,10 @@
   "ru": "М-29 (расход материалов)",
   "en": "M-29 (material usage)"
  },
+ "Menga taklif qilingan ishlar": {
+  "ru": "Работы, предложенные мне",
+  "en": "Works offered to me"
+ },
  "Mening imzom": {
   "ru": "Моя подпись",
   "en": "My signature"
@@ -330,10 +334,6 @@
  "Subpudrat boshqaruvi": {
   "ru": "Управление субподрядом",
   "en": "Subcontract management"
- },
- "Subpudratchi: bugun": {
-  "ru": "Субподрядчик: сегодня",
-  "en": "Subcontractor: today"
  },
  "Suhbatlar": {
   "ru": "Чаты",

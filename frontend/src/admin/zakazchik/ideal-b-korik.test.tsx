@@ -51,6 +51,8 @@ describe('buyurtmachi qator ko‘rigi', () => {
   it('e’tirozda tanlangan sabab matnga yoziladi', async () => {
     render(<MemoryRouter><Tafsilot kompaniyaId={5} id={7} yangila={() => {}} /></MemoryRouter>);
     await screen.findByText('Ish 1');
+    /* Qator izohlari alohida yuklanadi: 2-qator tugmasi «Izoh: 1» bo'lgach, «Izoh» nomli tugma bitta qoladi. */
+    await screen.findByRole('button', { name: 'Izoh: 1' });
     fireEvent.click(screen.getByRole('button', { name: 'Izoh' }));
     fireEvent.change(screen.getByPlaceholderText('Shu qator bo‘yicha izoh yozing'), { target: { value: 'kam bajarilgan' } });
     const yubor = screen.getByRole('button', { name: 'Yuborish' }) as HTMLButtonElement;
