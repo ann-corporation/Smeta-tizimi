@@ -8,7 +8,7 @@ import { Eye, Plus, UserPlus } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { toast } from '../../umumiy/ui/Toast';
-import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { HrKorish } from './HrKorish';
 import { sbOqi, yangiOperationId } from '../../api/supabase';
 import { brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, KOD_MATNI } from '../../api/t2-maydon';
 import { naryadOl, naryadYarat, naryadlarOl } from '../../api/t2-naryad';
@@ -322,7 +322,7 @@ function Taqsimot({ kid, n, b, obyektNom }: { kid: number; n: Naryad; b: MBrigad
           <button type="button" className="fz-btn min-h-11 self-start" disabled={!usul || v[usul].some((x) => x == null)} onClick={() => void korTaqsim()}><Eye size={14} /> {t('Taqsimot varag‘i')}</button>
         </div>
       )}
-      {bytes && <BepulKorish bytes={bytes.b} sarlavha={bytes.nom} onClose={() => setBytes(null)} />}
+      {bytes && <HrKorish bytes={bytes.b} sarlavha={bytes.nom} onClose={() => setBytes(null)} />}
     </article>
   );
 }

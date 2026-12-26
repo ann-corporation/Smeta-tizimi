@@ -7,7 +7,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { hrKalendarSaqla, type HrOy, type HrXodim, type HrXodimlarJavob } from '../../api/t2-hr';
 import { davomatOl, funksiyaYoqmi, KOD_MATNI } from '../../api/t2-maydon';
 import { imzoProfilOl } from '../../api/hujjat-imzo-manba';
-import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { HrKorish } from './HrKorish';
 import { TABEL_BELGILAR, TABEL_NOMI } from '../../lib/hr/hisob';
 import { davomatdanTabel, yetishmayotganBayramlar } from '../../lib/hr/zanjir';
 import type { MDavomat } from '../../lib/quruvchi/maydon';
@@ -116,7 +116,7 @@ export function TabelKorishTugma({ kid, oy, d, o }: { kid: number; oy: string; d
   return (
     <>
       <button type="button" className="fz-btn min-h-11" disabled={band} onClick={() => void korish()}><Eye size={14} /> {t('Tabelni ko‘rish (T-13)')}</button>
-      {bytes && <BepulKorish bytes={bytes} sarlavha={`${t('Tabel')} · ${oy}`} onClose={() => setBytes(null)} />}
+      {bytes && <HrKorish bytes={bytes} sarlavha={`${t('Tabel')} · ${oy}`} onClose={() => setBytes(null)} />}
     </>
   );
 }

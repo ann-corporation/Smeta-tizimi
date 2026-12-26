@@ -17,7 +17,7 @@ import { yozNatija, type Qayta } from './umumiy';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { Eye } from 'lucide-react';
 import { HrVaraqa } from './HrVaraqa';
-import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { HrKorish } from './HrKorish';
 import { oyUlushlari } from '../../lib/hr/zanjir';
 
 const SABAB_NOMI: Record<string, string> = { nuqson: 'Nuqsonli ish', kechikish: 'Kechikish', xavfsizlik: 'Xavfsizlik buzilishi', ragbat: 'Rag‘batlantirish', boshqa: 'Boshqa' };
@@ -159,7 +159,7 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: 
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band} onClick={() => void amal('tasdiqla')}><Check size={14} /> {t('Tasdiqlash')}</button></Yozadi>
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band || tasdiqlanganSoni === 0} onClick={() => void amal('qaytar')}><RotateCcw size={14} /> {t('Qaytarish')}</button></Yozadi>
         <button type="button" className="fz-btn" disabled={kpi.qatorlar.length === 0} onClick={() => void vedomostKorish()}><Eye size={14} /> {t('Vedomostni ko‘rish')}</button>
-        {vedomost && <BepulKorish bytes={vedomost} sarlavha={`${t('Hisoblash vedomosti')} · ${oy}`} onClose={() => setVedomost(null)} />}
+        {vedomost && <HrKorish bytes={vedomost} sarlavha={`${t('Hisoblash vedomosti')} · ${oy}`} onClose={() => setVedomost(null)} />}
         <button type="button" className="fz-btn" disabled={band || kpi.qatorlar.length === 0} onClick={() => void eksport()}><Download size={14} /> {t('Excel vedomost')}</button>
         <span className="text-[12px] text-text-mute">{t('Tasdiqlash faqat to‘liq (noma’lum qismsiz) hisob uchun. Buxgalteriya provodkasi keyingi bosqichda ulanadi.')}</span>
         <span className="basis-full text-[12px] text-text-mute" data-testid="naryad-qoida">{t('Donabay (naryad) puli naryad orqali alohida to‘langan: u ish haqiga qayta qo‘shilmaydi, naryad kunlari tabel bo‘yicha ikkinchi marta to‘lanmaydi.')}</span>

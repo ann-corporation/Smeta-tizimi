@@ -64,6 +64,8 @@
   "Oylik jadval": { "ru": "Таблица за месяц", "en": "Month grid" },
   "Vedomostni ko‘rish": { "ru": "Посмотреть ведомость", "en": "View payroll sheet" },
   "Hisoblash vedomosti": { "ru": "Расчётная ведомость", "en": "Accrual sheet" },
-  "Taklif: NDFL 12%, INPS 0.1%": { "ru": "Предложение: НДФЛ 12%, ИНПС 0,1%", "en": "Suggestion: PIT 12%, INPS 0.1%" },
-  "Manba: dastur sinov namunalaridagi qiymatlar, qonun tekshirilmagan. Buxgalter tasdiqlagach «Saqlash» ni bosing.": { "ru": "Источник: значения из тестовых примеров программы, по закону не проверены. Нажмите «Сохранить» после подтверждения бухгалтера.", "en": "Source: values from the program's test samples, not checked against law. Press Save after your accountant confirms." }
+  "Stavkalarni buxgalteringiz kiritadi": { "ru": "Ставки вносит ваш бухгалтер", "en": "Your accountant enters the rates" },
+  "Butun varaq": { "ru": "Весь лист", "en": "Whole page" },
+  "Yaqinlashtirish": { "ru": "Увеличить", "en": "Zoom in" },
+  "Uzoqlashtirish": { "ru": "Уменьшить", "en": "Zoom out" }
 }

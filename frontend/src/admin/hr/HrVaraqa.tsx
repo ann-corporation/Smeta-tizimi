@@ -7,7 +7,7 @@ import { Eye, Send } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { toast } from '../../umumiy/ui/Toast';
-import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { HrKorish } from './HrKorish';
 import { topshiriqBer, topshiriqXato } from '../../api/t2-topshiriq';
 import { belgiQatori } from '../../lib/brend-belgi';
 import { jamiDaromad, naryadUlushi, tolovVariantlari, type VaraqaQator } from '../../lib/hr/zanjir';
@@ -73,7 +73,7 @@ export function HrVaraqa({ kid, kompaniyaNom, oy, q, ulush, tasdiqlangan, xodimU
         )}
         {xodimUserId === null && <span className="self-center text-[12px] text-text-mute">{t('Xodim hisobga ulanmagan: yuborish uchun xodim kartasida hisobini tanlang.')}</span>}
       </div>
-      {bytes && <BepulKorish bytes={bytes} sarlavha={`${t('Hisob varaqasi')} · ${q.ism} · ${oy}`} onClose={() => setBytes(null)} />}
+      {bytes && <HrKorish bytes={bytes} sarlavha={`${t('Hisob varaqasi')} · ${q.ism} · ${oy}`} onClose={() => setBytes(null)} />}
     </div>
   );
 }
