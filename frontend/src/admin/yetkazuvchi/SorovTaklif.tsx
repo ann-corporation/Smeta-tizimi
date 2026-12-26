@@ -11,6 +11,7 @@ import { SavdoHujjati } from '../../components/buyurtma/Jonatma';
 import { DateText, ErrorState, LoadingState, Quantity } from '../../umumiy/ui/tizim';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { tenderXato } from '../tender/tender-ui';
 
 const son = (v: string): number | null => {
@@ -99,14 +100,14 @@ export function SorovTaklif({ kompaniyaId, kompaniyaNom, egasiNom, rfqId, tarixI
               {q.spets && <p className="m-0 text-text-mute break-words">{q.spets}</p>}
               {manba[q.id] && narx[q.id] === String(manba[q.id].narx) && <p className="m-0 text-[11.5px] text-ok" data-testid={`narx-manba-${q.id}`}>{t('O‘zingizning oxirgi narxingiz')}: «{manba[q.id].tender}», <DateText value={manba[q.id].yaratildi} /></p>}
             </div>
-            <label className="flex flex-col gap-1">{t('Narx (QQS siz)')}<input inputMode="decimal" aria-label={`${t('Narx (QQS siz)')}: ${q.nom}`} value={narx[q.id] ?? ''} onChange={(e) => setNarx((x) => ({ ...x, [q.id]: e.target.value }))} /></label>
+            <label className="flex flex-col gap-1">{t('Narx (QQS siz)')}<MoneyInput aria-label={`${t('Narx (QQS siz)')}: ${q.nom}`} value={narx[q.id] ?? ''} onValueChange={(v) => setNarx((x) => ({ ...x, [q.id]: v }))} /></label>
             <label className="flex flex-col gap-1">{t('Yetkazish, kun')}<input inputMode="numeric" aria-label={`${t('Yetkazish, kun')}: ${q.nom}`} value={kun[q.id] ?? ''} onChange={(e) => setKun((x) => ({ ...x, [q.id]: e.target.value }))} /></label>
           </li>
         ))}
       </ul>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="flex flex-col gap-1">{t('Taklif amal qiladi (sana)')}<input type="date" min={kunQosh(bugunToshkent(), 1)} value={amal} onChange={(e) => setAmal(e.target.value)} /></label>
-        <label className="flex flex-col gap-1">{t('Yetkazib berish narxi')}<input inputMode="decimal" value={yetkazish} onChange={(e) => setYetkazish(e.target.value)} /></label>
+        <label className="flex flex-col gap-1">{t('Yetkazib berish narxi')}<MoneyInput value={yetkazish} onValueChange={setYetkazish} /></label>
         <label className="flex flex-col gap-1">{t('QQS, %')}<input inputMode="decimal" value={qqs} onChange={(e) => setQqs(e.target.value)} /></label>
         <label className="flex flex-col gap-1">{t('To‘lov sharti')}<input value={tolov} maxLength={500} onChange={(e) => setTolov(e.target.value)} /></label>
       </div>
