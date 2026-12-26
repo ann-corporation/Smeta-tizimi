@@ -1,4 +1,4 @@
-﻿import { bugunToshkent } from '../lib/aosr-sana';
+import { bugunToshkent } from '../lib/aosr-sana';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sorovHavolasi } from '../lib/bozor/havola';
@@ -386,7 +386,7 @@ export default function TestZayavka() {
                               className="fz-btn fz-btn--sm" title={t('Ochiq tender: takliflar muhrlangan keladi')}>{t('Tenderga chiqarish')}</Link>
                           )}
                           {holatBoshqaradi && QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => (
-                            <button key={q.ga} type="button" onClick={() => void tasdiqSora({ sarlavha: t(q.nom), matn: holatSavoli(z.id, t(q.nom)), xavfli: q.ga === 'cancelled' }).then((ha) => { if (ha) void holatOzgartir(z.id, q.ga); })} className={`fz-btn fz-btn--sm ${q.cls}`} title={t(q.title)}>{t(q.nom)}</button>
+                            <button key={q.ga} type="button" onClick={() => void tasdiqSora({ sarlavha: t(q.nom), matn: holatSavoli(z.id, t(q.nom)), xavfli: q.ga === 'cancelled', ...(q.ga === 'cancelled' ? { tasdiqMatni: 'Ha, zayavkani bekor qilish', bekorMatni: 'Yo‘q, qoldirilsin' } : {}) }).then((ha) => { if (ha) void holatOzgartir(z.id, q.ga); })} className={`fz-btn fz-btn--sm ${q.cls}`} title={t(q.title)}>{t(q.nom)}</button>
                           ))}
                         </span>
                       )}
