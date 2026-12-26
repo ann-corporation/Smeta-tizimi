@@ -24,6 +24,7 @@ import { navbatOmbori, navbatniYubor, type NavbatYozuv } from '../../lib/usta/na
 import { fotoSiq } from '../../lib/usta/foto-siq';
 import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
+import { YagonaQoldiqBolimi } from '../../components/ombor/YagonaQoldiq';
 import { markaziyQoldiqOl } from '../../lib/maydon-bugun/markaziy-qoldiq';
 import { matKalit, type M29Kirish } from '../../lib/m29';
 import { bugunIshlari, materialEhtiyoji, songa, ulushHajm, type BugunIsh, type MaterialEhtiyoj } from '../../lib/maydon-bugun/model';
@@ -326,6 +327,7 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
         </ul>
         {!!ehtiyoj?.normasiz && <p className="mt-1 text-[12px] text-text-mute">{t('{n} ta resursda norma yo‘q — hisobga kirmadi.', { n: ehtiyoj.normasiz })}</p>}
       </section>
+      <YagonaQoldiqBolimi kompaniyaId={kompaniyaId} obyektlar={[{ id: obyektId, nom: obyektNom }]} obyektId={obyektId} />
       <section className="rounded-md border border-border p-3" aria-label={t('Kunlik hisobot va jurnal')}>
         <h3 className="mb-2 text-[16px] font-semibold">{t('Kunlik hisobot va jurnal')}</h3>
         <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('Ob-havo')}>
