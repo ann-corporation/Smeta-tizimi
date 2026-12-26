@@ -36,11 +36,11 @@ export const TOMON_PROFILLARI_KORINISH: readonly TomonProfili[] = [
   { kod: 'yetkazuvchi', nom: 'Yetkazib beruvchi', yonalish: 'yetkazuvchi', yonalishlar: ['yetkazuvchi'],
     asboblar: ['taminot', 'ombor', 'transport', 'sverka', 'pul', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
   { kod: 'subpudratchi', nom: 'Subpudratchi', yonalish: 'subpudratchi', yonalishlar: ['subpudratchi', 'brigada'],
-    asboblar: ['fakt', 'foto', 'naryad', 'maydon', 'f2', 'nakop', 'aosr', 'tabel', 'xodim', 'disk', 'aylanish'], havolalar: [HUJJAT, REMARK] },
+    asboblar: ['taklif-ishlar', 'fakt', 'foto', 'naryad', 'maydon', 'f2', 'nakop', 'aosr', 'tabel', 'xodim', 'disk', 'aylanish', 'sub-ajratish', 'subchilar'], havolalar: [HUJJAT, REMARK] },
   { kod: 'logistika', nom: 'Logistika', yonalish: 'tashuvchi', yonalishlar: ['tashuvchi', 'haydovchi', 'texnika_ijarachi'],
     asboblar: ['transport', 'ombor', 'sverka', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
   { kod: 'bosh-pudratchi', nom: 'Bosh pudratchi', yonalish: 'bosh_pudratchi', yonalishlar: ['bosh_pudratchi'],
-    asboblar: ['smeta-studiya', 'smeta-fakt', 'fakt', 'f2', 'aosr', 'maydon', 'pul', 'svod', 'ombor', 'taminot', 'rahbar', 'disk'], havolalar: [HUJJAT] },
+    asboblar: ['smeta-studiya', 'smeta-fakt', 'fakt', 'f2', 'aosr', 'maydon', 'pul', 'svod', 'ombor', 'taminot', 'rahbar', 'disk', 'sub-ajratish', 'subchilar', 'taklif-ishlar'], havolalar: [HUJJAT] },
 ];
 
 /** Kompaniya yo'nalishlariga mos profillar (bir nechta bo'lsa — birlashma, birinchi tur ustun). */
@@ -59,7 +59,7 @@ export function tezAmallar(ps: readonly TomonProfili[]): readonly { sahifa: stri
 /** Faqat faol kompaniyaning O'Z obyektlarini o'qiydigan asboblar: o'z obyekti yo'q ish joyida bo'sh yoki buzuq ochiladi
  *  (ulashilgan obyekt kabinet, qabul navbati va obyekt sahifasi orqali ko'riladi). */
 export const OZ_OBYEKT_ASBOBLARI: ReadonlySet<string> = new Set([
-  'smeta-fakt', 'zamena', 'versiya', 'fakt', 'maydon', 'darvoza', 'foto', 'f2', 'aosr', 'nakop', 'paket', 'naryad', 'rahbar', 'pul', 'svod', 'sverka', 'qarzdor', 'f3', 'm29', 'ai-f2', 'ai-aosr', 'ai-kunlik',
+  'sub-ajratish', 'smeta-fakt', 'zamena', 'versiya', 'fakt', 'maydon', 'darvoza', 'foto', 'f2', 'aosr', 'nakop', 'paket', 'naryad', 'rahbar', 'pul', 'svod', 'sverka', 'qarzdor', 'f3', 'm29', 'ai-f2', 'ai-aosr', 'ai-kunlik',
 ]);
 const NAZORAT_TOMON: ReadonlySet<string> = new Set(['buyurtmachi', 'texnadzor']);
 

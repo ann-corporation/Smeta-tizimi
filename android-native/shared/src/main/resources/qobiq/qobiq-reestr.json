@@ -97,6 +97,7 @@
     ]
   },
   "asbobNomlari": {
+    "subpudratchi": "Menga taklif qilingan ishlar",
     "f2-tayyorlash": "F-2",
     "holat": "Smeta va fakt",
     "narxlar": "Narx",
@@ -128,6 +129,9 @@
       {"kod":"zamena","guruh":"smeta","nom":"Zamena va qo'shimcha ish","tavsif":"Material almashtirish va qo'shimcha ishlar","ikon":"Replace","sahifalar":["loyiha-smeta","holat"]},
       {"kod":"versiya","guruh":"smeta","nom":"Smeta versiyalari","tavsif":"Versiyalarni solishtirish va qaytarish","ikon":"History","sahifalar":["holat"],"sorov":"panel=versiya"},
       {"kod":"kalk","guruh":"smeta","nom":"Kalkulyatsiya (KP, GTD)","tavsif":"Tijorat taklifi va bojxona kalkulyatsiyasi","ikon":"Calculator","sahifalar":[],"keyin":true},
+      {"kod":"sub-ajratish","guruh":"ijro","nom":"Ishlarni ajratish","tavsif":"Smeta ishlarini subpudratchiga ajratib, narx bilan taklif yuborish","ikon":"Network","sahifalar":["subpudrat"],"sorov":"bolim=ajratish"},
+      {"kod":"subchilar","guruh":"ijro","nom":"Subpudratchilar","tavsif":"Takliflar, shartnomalar va aktlar holati","ikon":"Users","sahifalar":["subpudrat"]},
+      {"kod":"taklif-ishlar","guruh":"ijro","nom":"Menga taklif qilingan ishlar","tavsif":"Boshqa pudratchi sizga taklif qilgan subpudrat ishlari","ikon":"ClipboardList","sahifalar":["subpudratchi"]},
       {"kod":"fakt","guruh":"ijro","nom":"Fakt kiritish","tavsif":"Bajarilgan ish hajmini kiritish","ikon":"HardHat","sahifalar":["fakt"]},
       {"kod":"maydon","guruh":"ijro","nom":"Qurilish maydoni","tavsif":"Bugun, brigada, texnika, kirish nazorati, ijro va remarklar","ikon":"CalendarCheck","sahifalar":["maydon"],"kalitlar":["jurnal","ish jurnali","журнал","journal"],"kalitYol":"/q/a/maydon?tab=jurnal"},
       {"kod":"darvoza","guruh":"ijro","nom":"Darvoza","tavsif":"Kim kirdi, nima chiqdi, tunda kim aylandi.","ikon":"ShieldCheck","sahifalar":["darvoza"]},
@@ -175,7 +179,7 @@
       { "kod": "taqdimlar", "nom": "Taqdim etilgan hujjatlar", "sahifa": "taqdimlar" },
       { "kod": "murojaatlar", "nom": "Murojaatlar", "sahifa": "murojaatlar" },
       { "kod": "subpudrat", "nom": "Subpudrat boshqaruvi", "sahifa": "subpudrat" },
-      { "kod": "subpudratchi", "nom": "Subpudratchi: bugun", "sahifa": "subpudratchi" },
+      { "kod": "subpudratchi", "nom": "Menga taklif qilingan ishlar", "sahifa": "subpudratchi" },
       { "kod": "yetkazuvchi", "nom": "Yetkazuvchi: bugun", "sahifa": "yetkazuvchi" },
       { "kod": "tender", "nom": "Tender / xarid", "sahifa": "tender" },
       { "kod": "tender-ochiq", "nom": "Ochiq tender", "sahifa": "tender-ochiq" },

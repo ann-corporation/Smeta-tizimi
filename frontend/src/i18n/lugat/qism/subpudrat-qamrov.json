@@ -778,5 +778,17 @@
   "Smeta ustamasi yuklanmagan: marja faqat to‘g‘ri xarajat bo‘yicha ko‘rsatildi.": {
     "ru": "Начисления сметы не загружены: маржа показана только по прямым затратам.",
     "en": "Estimate overheads are not loaded: margin is shown on direct cost only."
+  },
+  "Smeta ishlarini subpudratchiga ajratib, narx bilan taklif yuborish": {
+    "ru": "Выделить работы из сметы субподрядчику и отправить предложение с ценой",
+    "en": "Split estimate works for a subcontractor and send a priced offer"
+  },
+  "Takliflar, shartnomalar va aktlar holati": {
+    "ru": "Состояние предложений, договоров и актов",
+    "en": "Status of offers, contracts and acts"
+  },
+  "Boshqa pudratchi sizga taklif qilgan subpudrat ishlari": {
+    "ru": "Субподрядные работы, предложенные вам другим подрядчиком",
+    "en": "Subcontract works another contractor offered you"
   }
 }

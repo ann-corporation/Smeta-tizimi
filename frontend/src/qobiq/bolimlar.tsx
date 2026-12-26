@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Bot, BriefcaseBusiness, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bot, BriefcaseBusiness, ClipboardList, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
@@ -130,6 +130,10 @@ export function BoshBolim() {
   const kut = useKutilmoqda(kid);
   /* Subpudratchi ish joyi: Bosh'da avval «Mening ishlarim»; sahifa ko'rinmaydigan rolda hech narsa o'zgarmaydi. */
   const sub = kid != null && !ozYuklanmoqda && subpudratchiIshJoyi(tomonTur.profil, ulashilgan.aloqalar, obyektlar.length) && !!sahifaKalitKorinadi('subpudratchi', nk);
+  /* Pudratchi bitta tur, rol obyektga qarab: «Menga taklif qilingan ishlar» har qanday pudratchi kompaniyada (turi belgilanmagani ham). */
+  const amalProfil = tomonTur.profil.length || ozYuklanmoqda || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
+  const pudratchi = amalProfil.length === 0 || amalProfil.some((p) => p.kod === 'bosh-pudratchi' || p.kod === 'subpudratchi');
+  const taklifIshlar = kid != null && tomonTur.tayyor && !ozYuklanmoqda && pudratchi ? sahifaKalitKorinadi('subpudratchi', nk) : null;
   const oqilmaganSoni = usePushOqilmagan();
   const [pinlar, setPinlar] = useState<string[]>(() => pinOl(uid, kid));
   const [oxirgi, setOxirgi] = useState<Oxirgi[]>(() => oxirgiOl(uid, kid));
@@ -161,6 +165,7 @@ export function BoshBolim() {
     <div data-testid="bosh-tepa" className="px-2 pt-1">
       {rolIshi.length > 0 && <div className="md:hidden" data-testid="bosh-rol-ishi">{rolIshi.map((s) => <QatorTugma key={s.kalit} id={`bosh-rol-${s.kalit}`} belgi={BriefcaseBusiness} nom={t(s.nom)} onClick={() => navigate(s.qobiqYol)} />)}</div>}
       {sub && <QatorTugma id="bosh-mening-ishlarim" belgi={HardHat} nom={t('Mening ishlarim')} faol={oynaTuri === 'm'} onClick={() => navigate('/q/bosh?ishlarim=1')} />}
+      {taklifIshlar && <QatorTugma id="bosh-taklif-ishlar" belgi={ClipboardList} nom={t('Menga taklif qilingan ishlar')} onClick={() => navigate(taklifIshlar.qobiqYol)} />}
       {kid != null && bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin) !== 'tugmalar' && <QatorTugma id="bosh-mening-ishim" belgi={HardHat} nom={t('Mening ishim')} onClick={() => navigate(MENING_ISHIM_YOL)} />}
       <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
       <QatorTugma id="bosh-ai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
