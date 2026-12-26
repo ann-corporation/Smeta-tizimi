@@ -149,7 +149,7 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
           {shartnomaRoyxat.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
         </select>
       </div>
-      {belgisiz && <QabulBelgisiz />}
+      {belgisiz && <QabulBelgisiz obyektId={obyektId} />}
       <div className="mt-2 grid gap-2 lg:grid-cols-3">
         <Jadval sarlavha={t('1. Buyurtmachi → GC')} qatorlar={buyurtmachi} yagona={!!panel} tasdiqlangan={belgisiz || (!!panel && qarz(panel).asos === 'tasdiqlangan')} />
         <Jadval sarlavha={t('2. GC → sub')} qatorlar={sub} />

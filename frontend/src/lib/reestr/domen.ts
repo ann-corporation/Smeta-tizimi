@@ -359,6 +359,8 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_nashr_manba_holat_v1',
   // v2: xuddi shu sabab (xeshdan oldin 2 xonaga keltirish) - egasi tasdig'i 23.12.2026
   '_t2_nashr_manba_holat_v2',
+  // Buyurtmachi «Bugun» qarzi: yadro (_t2_summa_paket_v1) natijalarini qo'shib to'lovni ayiradi, 2 xonaga keltiradi - egasi tasdig'i 26.12.2026 (PR #1300).
+  '_t2_tomon_qabul_mijoz_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */

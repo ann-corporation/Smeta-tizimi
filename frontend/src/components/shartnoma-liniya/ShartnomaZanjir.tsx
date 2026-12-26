@@ -43,6 +43,8 @@ export function ShartnomaZanjir({ sv, kompaniyaId }: { sv: ShartnomaSvodi; kompa
   const yagona = panel && sv.shartnoma.id != null ? shartnomaQarzi(panel, sv.shartnoma.id) : null;
   const belgisiz = !!panel && sv.shartnoma.id != null && shartnomaBelgisiz(panel, sv.shartnoma.id);
   const qabulAsosida = !!panel && !belgisiz && qarz(panel).asos !== 'tasdiqlangan';
+  const obyektlari = panel?.shartnomalar.find((x) => x.id === sv.shartnoma.id)?.obyektlar;
+  const bittaObyekt = obyektlari?.length === 1 ? obyektlari[0] : null;
   const kam = useReducedMotion();
   const f2Rejim = useF2Rejim();
   const c = hisobChizigi(sv);
@@ -75,7 +77,7 @@ export function ShartnomaZanjir({ sv, kompaniyaId }: { sv: ShartnomaSvodi; kompa
           </Fragment>
         ))}
       </ol>
-      {belgisiz && <QabulBelgisiz />}
+      {belgisiz && <QabulBelgisiz obyektId={bittaObyekt} />}
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-text-dim">
           <span>{t('Shartnoma bo‘yicha hisob (F3) holati')}</span>

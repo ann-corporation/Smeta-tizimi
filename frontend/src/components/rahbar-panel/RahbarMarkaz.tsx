@@ -255,7 +255,7 @@ function ObyektQarzIzoh({ p, id }: { p: RahbarPanel; id: number }) {
   const kut = obyektKutilmoqda(p, id), shartnoma = shartnomaDarajasidagiTolov(p, id);
   return (
     <>
-      {obyektBelgisiz(p, id) && <QabulBelgisiz />}
+      {obyektBelgisiz(p, id) && <QabulBelgisiz obyektId={id} />}
       {kut != null && kut > 0 && <span className="block text-[11px] text-warn" data-testid="obyekt-qabul-kutilmoqda">{t('qabul kutilmoqda')}: <FmtN val={kut} /></span>}
       {shartnoma != null && <span className="block text-[11px] text-text-mute" data-testid="obyekt-shartnoma-tolov">{t('shartnoma bo‘yicha to‘lov')}: <FmtN val={shartnoma} /></span>}
     </>

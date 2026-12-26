@@ -9,6 +9,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePulQotgan } from '../../api/t2-pul-va-zarar';
 import { qarz, shartnomaQarzi } from '../../lib/raqam-manba';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import type { RahbarPanel } from '../../api/t2-rahbar-panel';
 import type { QotganXom } from '../../lib/pul-va-zarar/turlar';
 import { useOyKerak } from '../../api/t2-nazorat-2';
@@ -84,5 +85,8 @@ export default function OyKerak() {
   const panel = useRaqamPanel(kid);
   const n = useMemo(() => (o.data && u && !qotgan.isPending && panel.holat !== 'yuklanmoqda' ? oyHisobla(o.data, u, yagonaQotgan(qotgan.data ?? null, panel.p), qisqaSom) : null), [o.data, u, qotgan.isPending, qotgan.data, panel.holat, panel.p]);
   if (!n || !u || !o.data) return <KorinishHolati kompaniyaYoq={kid == null} yuklanmoqda={g.isPending || o.isPending || qotgan.isPending} xato={g.error ?? o.error} qayta={() => { if (g.error) void g.refetch(); else void o.refetch(); }} />;
-  return <OyTanasi n={n} u={u} material={o.data.material} bugun={bugun} />;
+  return <>
+    {panel.p && qarz(panel.p).asos === 'belgisiz' && <QabulBelgisiz />}
+    <OyTanasi n={n} u={u} material={o.data.material} bugun={bugun} />
+  </>;
 }

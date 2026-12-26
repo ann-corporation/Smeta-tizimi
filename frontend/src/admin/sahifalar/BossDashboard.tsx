@@ -45,6 +45,7 @@ import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import type { TafsilQism } from '../../lib/summa-tafsilot';
 import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 
 type Dashboard = NonNullable<ReturnType<typeof useBossDashboard>['data']>;
 
@@ -198,6 +199,7 @@ function Moliya({ data, e, panel }: { data: Dashboard; e: BossExecutive | null; 
       </div></div>
       <div className="fz-card__body flex flex-col gap-3">
         <MoliyaUstunlari moliya={data.moliya} qarz={panel?.kartalar?.debitor ? qarz(panel).qiymat : null} />
+        {panel?.kartalar?.debitor && qarz(panel).asos === 'belgisiz' && <QabulBelgisiz />}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya">{t('To‘lov va xarajatlarni ochish')}</Link>
           <Link className="fz-btn fz-btn--sm" to="/admin/moliya?tab=qotgan">{t('Pul qayerda qotgan')}</Link>

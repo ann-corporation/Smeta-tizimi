@@ -24,7 +24,7 @@ import ChizmaReestri from '../../admin/loyihachi/ChizmaReestri';
 const obyekt = {
   aloqa_id: 3, qarshi_kompaniya_id: 9, qarshi_nom: 'Qurilish A', qarshi_rol: 'pudratchi', obyekt_id: 100, obyekt_nom: 'Maktab',
   shartnoma: { raqam: '1', nom: null, summa_bez_nds: 8600, jami_nds_bilan: 9632 },
-  f2: { soni: 2, jami: 347.27, oxirgi_oy: '2026-11-01', royxat: [{ akt_id: 11, raqam: '1', oy: '2026-10-01', jami: 100 }, { akt_id: 12, raqam: '2', oy: '2026-11-01', jami: 247.27 }] },
+  f2: { soni: 2, jami: 347.27, oxirgi_oy: '2026-11-01', royxat: [{ akt_id: 11, raqam: '1', oy: '2026-10-01', jami: 100 }, { akt_id: 12, raqam: '2', oy: '2026-11-01', jami: 247.27 }], ustama_jami: { ustamali: 418.66, katsiz: 0, narxsiz_qator: 0, podval: {} } },
   kutayotgan_taqdim: 0,
 };
 const taqdim = { id: 7, aloqa_id: 3, resurs: 'f2', nom: 'Ф-2 № 1', oy: '2026-10-01', summa: 100, holat: 'qabul', kelgan: true, qarshi_nom: 'Qurilish A', obyekt_nom: 'Maktab', obyekt_id: 100, manba_jadval: 't2_akt', manba_id: 11, taqdim_vaqti: '2026-11-01T00:00:00Z', qaror_vaqti: null, qaror_izoh: null, oldingi_taqdim_id: null };
@@ -111,8 +111,8 @@ describe('foiz, avans, qabul holati', () => {
     qur(<Routes><Route path="/x/:aloqaId/:obyektId" element={<ObyektPortali qobiq />} /></Routes>, '/x/3/100');
     expect((await screen.findByTestId('qabul-12')).textContent).toBe('Sizga yuborilmagan — siz qabul qilmagansiz');
     expect(screen.getByTestId('qabul-11').textContent).toBe('Siz qabul qilgansiz');
-    expect(screen.getByText('4 %')).toBeTruthy();
-    expect(screen.getByText('F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)')).toBeTruthy();
+    expect(screen.getByText('4,9 %')).toBeTruthy();
+    expect(screen.getByText('F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)')).toBeTruthy();
   });
 });
 
