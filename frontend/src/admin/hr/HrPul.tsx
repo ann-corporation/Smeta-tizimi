@@ -15,6 +15,10 @@ import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { yozNatija, type Qayta } from './umumiy';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { Eye } from 'lucide-react';
+import { HrVaraqa } from './HrVaraqa';
+import { HrKorish } from './HrKorish';
+import { oyUlushlari } from '../../lib/hr/zanjir';
 
 const SABAB_NOMI: Record<string, string> = { nuqson: 'Nuqsonli ish', kechikish: 'Kechikish', xavfsizlik: 'Xavfsizlik buzilishi', ragbat: 'Rag‘batlantirish', boshqa: 'Boshqa' };
 const HOLAT_NOMI: Record<string, string> = { qoralama: 'Tasdiq kutmoqda', tasdiqlangan: 'Tasdiqlangan', rad: 'Rad etilgan', bekor: 'Bekor' };
@@ -115,7 +119,13 @@ function Ogoh({ q }: { q: HrKpiQator }) {
   return <div className="flex flex-wrap gap-1">{q.ogohlantirish.map((k) => <span key={k} className="fz-chip" style={{ color: 'var(--warn)' }}>{t(OGOH_MATN[k] ?? k)}</span>)}</div>;
 }
 
-export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta }: { kid: number; oy: string; kompaniyaNom: string; kpi: HrKpi; qayta: Qayta }) {
+export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: { kid: number; oy: string; kompaniyaNom: string; kpi: HrKpi; qayta: Qayta; xodimlar?: ReadonlyArray<{ kadr_id: number; foydalanuvchi_id: number | null }> }) {
+  const ulushlar = useMemo(() => oyUlushlari(kid, oy), [kid, oy]);
+  const [vedomost, setVedomost] = useState<Uint8Array | null>(null);
+  const vedomostKorish = async () => {
+    const { hisoblashVedomosti } = await import('../../lib/hr/zanjir-hujjat');
+    setVedomost(hisoblashVedomosti(kompaniyaNom || null, oy, kpi.qatorlar, ulushlar));
+  };
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [band, setBand] = useState(false);
   const jami = useMemo(() => kpiJamlari(kpi.qatorlar), [kpi.qatorlar]);
@@ -148,6 +158,8 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta }: { kid: number; 
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void amal('hisobla')}><RefreshCw size={14} /> {t('Hisoblash (qoralama)')}</button></Yozadi>
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band} onClick={() => void amal('tasdiqla')}><Check size={14} /> {t('Tasdiqlash')}</button></Yozadi>
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn" disabled={band || tasdiqlanganSoni === 0} onClick={() => void amal('qaytar')}><RotateCcw size={14} /> {t('Qaytarish')}</button></Yozadi>
+        <button type="button" className="fz-btn" disabled={kpi.qatorlar.length === 0} onClick={() => void vedomostKorish()}><Eye size={14} /> {t('Vedomostni ko‘rish')}</button>
+        {vedomost && <HrKorish bytes={vedomost} sarlavha={`${t('Hisoblash vedomosti')} · ${oy}`} onClose={() => setVedomost(null)} />}
         <button type="button" className="fz-btn" disabled={band || kpi.qatorlar.length === 0} onClick={() => void eksport()}><Download size={14} /> {t('Excel vedomost')}</button>
         <span className="text-[12px] text-text-mute">{t('Tasdiqlash faqat to‘liq (noma’lum qismsiz) hisob uchun. Buxgalteriya provodkasi keyingi bosqichda ulanadi.')}</span>
         <span className="basis-full text-[12px] text-text-mute" data-testid="naryad-qoida">{t('Donabay (naryad) puli naryad orqali alohida to‘langan: u ish haqiga qayta qo‘shilmaydi, naryad kunlari tabel bo‘yicha ikkinchi marta to‘lanmaydi.')}</span>
@@ -176,6 +188,7 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta }: { kid: number; 
                   </tr>
                   {och && (
                     <tr><td /><td colSpan={13}>
+                      <div className="sticky left-2 w-[min(640px,calc(100vw-4.5rem))] whitespace-normal py-1"><HrVaraqa kid={kid} kompaniyaNom={kompaniyaNom || null} oy={oy} q={q} ulush={ulushlar.get(q.kadr_id) ?? null} tasdiqlangan={kpi.saqlangan?.some((s) => s.holat === 'tasdiqlangan') ?? false} xodimUserId={xodimlar.find((x) => x.kadr_id === q.kadr_id)?.foydalanuvchi_id ?? null} /></div>
                       <div className="py-1 text-[12px] text-text-mute">
                         {q.sxema ? t('Sxema: {nom}, F2 bonus {foiz}% ({baza})', { nom: q.sxema, foiz: q.f2_foiz ?? '—', baza: q.f2_baza === 'ustamali' ? t('ustamali') : t('ustamasiz') }) : t('KPI sxemasi biriktirilmagan.')}
                         {' · '}{t('Tabel: keldi {k}, kelmadi {n}, otpusk {o}, kasal {b}, otgul {d}', { k: q.kun_ishlagan ?? '—', n: q.kun_kelmadi ?? '—', o: q.kun_otpusk ?? '—', b: q.kun_kasal ?? '—', d: q.kun_otgul ?? '—' })}
