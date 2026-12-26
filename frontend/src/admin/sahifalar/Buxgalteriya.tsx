@@ -30,11 +30,12 @@ import { Kassa } from '../buxgalteriya/Kassa';
 import { IshHaqi } from '../buxgalteriya/IshHaqi';
 import { TekshiruvOldi } from '../buxgalteriya/TekshiruvOldi';
 import { BankOgoh } from '../buxgalteriya/BankMosligi';
+import { OyYopish } from '../buxgalteriya/OyYopish';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'tekshiruv' | 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport';
+type Tab = 'tekshiruv' | 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport' | 'oyyopish';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
@@ -58,10 +59,11 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['obyektfoyda', () => t('Obyekt foydasi'), () => t('Obyekt foyda/zarari daftardan: daromad, xarajat elementlari, MAT ikki manbadan (A va B) — foyda A va foyda B yonma-yon.')],
   ['eksport', () => t('Eksport'), () => t('Bank to‘lov topshiriqlari, 1C va QQS reestrlari uchun fayllar: davr, ko‘rik, sverka (выгрузка).')],
   ['saldo', () => t('Boshlang‘ich qoldiq'), () => t('1C dan o‘tish: ОСВ eksportini yuklash, ko‘rik, bitta partiya bilan yozish (начальные остатки).')],
+  ['oyyopish', () => t('Oyni yopish'), () => t('Oy yopish ustasi: nima yetishmaydi, tizim nima qila oladi, tayyor hisobotlar.')],
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
 /** Har kungi ish (egasi 2026-12-13: «sodda va aniq»): qolgan bo'limlar «Yana» ichida, kerak bo'lganda ochiladi. */
-const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv', 'tekshiruv']);
+const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv', 'tekshiruv', 'oyyopish']);
 
 /** Bo'lim, davr va hisob filtri manzil satrida turadi: «Orqaga» aynan o'sha ko'rinishga qaytaradi. */
 type ManzilProps = { sp: URLSearchParams; yozManzil: (o: Record<string, string>, almashtir: boolean) => void };
@@ -154,6 +156,7 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
     { id: 'bux_kompaniyafoyda', nom: t('Kompaniya foydasini ochish'), kalitlar: ['kompaniya foydasi', 'kompaniya foyda zarar', 'foyda zarar kompaniya', 'прибыль компании', 'company profit'], run: () => setTab('kompaniyafoyda') },
     { id: 'bux_obyektfoyda', nom: t('Obyekt foydasini ochish'), kalitlar: ['obyekt foydasi', 'obyekt foyda zarar', 'foyda zarar obyekt', 'прибыль объекта', 'object profit'], run: () => setTab('obyektfoyda') },
     { id: 'bux_tannarx', nom: t('Tannarx qadamini ochish'), kalitlar: ['tannarx', 'себестоимость', 'cost of sales'], run: () => setTab('tannarx') },
+    { id: 'bux_oyyopish', nom: t('Oy yopish ustasini ochish'), kalitlar: ['oyni yopish', 'oy yopish', 'закрытие месяца', 'month close'], run: () => setTab('oyyopish') },
     { id: 'bux_davr', nom: t('Davrni yopish bo‘limini ochish'), kalitlar: ['davrni yopish', 'закрытие периода', 'close period'], run: () => setTab('davr') },
   ] : []);
 
@@ -248,6 +251,7 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
               </button>
             </div>
             <div role="tabpanel">
+              {tab === 'oyyopish' && <OyYopish kid={kid} davrlar={holat.davrlar} versiya={versiya} yozadi={yozadi} tayyor={tayyor} band={band} onYozish={() => void yangila()} />}
               {tab === 'hisobkitob' && <HisobKitob kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'bank' && <Bank kid={kid} davr={davr} versiya={versiya} onOzgardi={ozgardi} />}
               {(tab === 'osv' || tab === 'hisobot' || tab === 'bank') && <BankOgoh kid={kid} davr={davr} versiya={versiya} />}

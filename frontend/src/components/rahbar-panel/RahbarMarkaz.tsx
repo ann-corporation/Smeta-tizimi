@@ -147,7 +147,8 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
         </>}>
         {dq.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <span data-ai-korsatkich="qarz" data-ai-nom="Buyurtmachi qarzi"><QarzSon v={dq.qiymat} bosh /></span>}
       </Karta>
-      <Karta nom={t('Kreditor')} savol={t('Men kimga qarzman?')} holat={kartaHolati('kreditor', p)}>
+      <Karta nom={t('Kreditor')} savol={t('Men kimga qarzman?')} holat={kartaHolati('kreditor', p)}
+        ost={k.kreditor.qiymat == null ? t('Buxgalteriya bo‘yicha son — sahifa tepasidagi «Men qarzman».') : undefined}>
         {k.kreditor.qiymat == null ? <Kiritilmagan manbalar={k.kreditor.manbalar_yoq} /> : <b className="text-[15px]">{pul(k.kreditor.qiymat)}</b>}
       </Karta>
       <Karta nom={t('Rentabellik')} savol={t('Pul ishlayapmanmi?')} holat={kartaHolati('rentabellik', p)}
