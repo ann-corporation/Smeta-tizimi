@@ -17,7 +17,7 @@ import { LabProtokolYuklash } from './LabProtokolYuklash';
 const FILTRLAR: Array<[LabStolFiltr, string]> = [['hammasi', 'Hammasi'], ['kutayotgan', 'Qaror kutayotgan'], ['tuzatish', 'Tuzatish kerak'], ['nomos', 'Mos emas / noma‘lum'], ['kutilmoqda', 'So‘rov (natija kutilmoqda)']];
 export const NATIJA_BELGI: Record<string, string> = { mos: 'Mos', mos_emas: 'Mos emas', nomalum: 'Noma‘lum', kutilmoqda: 'Kutilmoqda' };
 
-export function LabStol({ kompaniyaId, yangilash }: { kompaniyaId: number; yangilash: number }) {
+export function LabStol({ kompaniyaId, labNom, yangilash }: { kompaniyaId: number; labNom?: string | null; yangilash: number }) {
   const [filtr, setFiltr] = useState<LabStolFiltr>('hammasi');
   const [d, setD] = useState<LabStolT | null>(null);
   const [xato, setXato] = useState('');
@@ -51,7 +51,7 @@ export function LabStol({ kompaniyaId, yangilash }: { kompaniyaId: number; yangi
                   {x.taqdim_holat && <HolatBelgi holat={x.taqdim_holat} turi="taqdim" />}</span></button></li>))}</ul>)}
         </Bolim>
         <Bolim sarlavha={yangi ? 'Yangi protokol' : 'Taqdim'}>
-          {yangi ? <LabProtokolYuklash kompaniyaId={kompaniyaId} aslSorov={yangi === 'yangi' ? null : yangi} onTayyor={() => { setYangi(null); setTick((x) => x + 1); }} onYopish={() => setYangi(null)} />
+          {yangi ? <LabProtokolYuklash kompaniyaId={kompaniyaId} labNom={labNom} aslSorov={yangi === 'yangi' ? null : yangi} onTayyor={(n) => { setYangi(null); setTanlangan(n?.taqdim_id ?? null); setTick((x) => x + 1); }} onYopish={() => setYangi(null)} />
             : tanlangan == null || !tanla ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan protokolni tanlang')}</p> : (
               <div className="space-y-3">
                 {tanla.natija !== 'kutilmoqda' && <ProtokolKartaYukla kompaniyaId={kompaniyaId} id={tanla.id} namuna={tanla.namuna} yangilash={tick} />}
