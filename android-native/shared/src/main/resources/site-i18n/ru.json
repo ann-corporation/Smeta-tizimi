@@ -4168,6 +4168,7 @@
 "E’tiroz":"Возражение",
 "E’tiroz qator izohi bo‘lib pudratchiga boradi. Qabul yoki tuzatish butun akt bo‘yicha beriladi.":"Замечание уходит подрядчику комментарием к строке. Приёмка или возврат — по всему акту.",
 "E’tiroz sababi":"Причина замечания",
+"E’tiroz sababini tanlang":"Выберите тип замечания",
 "E’tirozli qatorlar ({n}):":"Строки с замечаниями ({n}):",
 "E’tirozli: {n}":"С замечаниями: {n}",
 "E’tirozsiz: {n}":"Без замечаний: {n}",
