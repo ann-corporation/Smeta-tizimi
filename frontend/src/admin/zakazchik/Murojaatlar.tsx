@@ -147,7 +147,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     if (idlar == null) { setBand(false); return; }
     const r = await murojaatJavob(kompaniyaId, m.id, matn, idlar); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); yangila(); void ol();
+    toast(t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); murojaatOzgardi(); yangila(); void ol();
   };
   const dalilQosh = async () => {
     setBand(true); const idlar = await yukla();
@@ -159,9 +159,9 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     if (q === 'qayta_ochish' && matn.trim().length < 3) { toast(t('Qayta ochish sababini yozing'), 'danger'); return; }
     setBand(true); const r = await murojaatQarori(kompaniyaId, m.id, q, matn); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    setMatn(''); yangila(); void ol();
+    setMatn(''); murojaatOzgardi(); yangila(); void ol();
   };
-  const bekor = async () => { setBand(true); const r = await murojaatBekor(kompaniyaId, m.id, matn); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { yangila(); void ol(); } };
+  const bekor = async () => { setBand(true); const r = await murojaatBekor(kompaniyaId, m.id, matn); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { murojaatOzgardi(); yangila(); void ol(); } };
 
   return (
     <div className="space-y-3">

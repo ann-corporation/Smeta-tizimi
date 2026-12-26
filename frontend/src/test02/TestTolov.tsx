@@ -65,8 +65,10 @@ export default function TestTolov() {
   /* ?tolov=ID — jurnaldagi hujjat havolasi: aynan shu to'lov ko'rsatiladi. */
   const [sorov, setSorov] = useSearchParams();
   const tanlangan = Number(sorov.get('tolov')) || null;
-  const hammasiniKor = () => setSorov((p) => { p.delete('tolov'); return p; }, { replace: true });
-  const mos = (m?.tolovlar ?? []).filter((x) => (tanlangan != null ? x.id === tanlangan : !q || `${x.izoh ?? ''} ${raqam.get(x.shartnoma_id) ?? ''} ${kun(x.sana)}`.toLowerCase().includes(q)));
+  /* ?shartnoma=ID — «Tizim topdi»dan: aynan shu shartnoma ochiq va uning to'lovlari. */
+  const shTanlangan = Number(sorov.get('shartnoma')) || null;
+  const hammasiniKor = () => setSorov((p) => { p.delete('tolov'); p.delete('shartnoma'); return p; }, { replace: true });
+  const mos = (m?.tolovlar ?? []).filter((x) => (tanlangan != null ? x.id === tanlangan : shTanlangan != null && x.shartnoma_id !== shTanlangan ? false : !q || `${x.izoh ?? ''} ${raqam.get(x.shartnoma_id) ?? ''} ${kun(x.sana)}`.toLowerCase().includes(q)));
   const korinadi = hammasi ? mos : mos.slice(0, ENG_KOP);
 
   const bekor = async (x: Tolov) => {
@@ -78,7 +80,7 @@ export default function TestTolov() {
 
   const shartnomaQatori = (s: ShartnomaPuli) => (
     <li key={s.id}>
-      <Ochilma testId={`tolov-shartnoma-${s.id}`} bosh={<span className="flex flex-col gap-1.5">
+      <Ochilma testId={`tolov-shartnoma-${s.id}`} ochiq={s.id === shTanlangan} bosh={<span className="flex flex-col gap-1.5">
         <span className="min-w-0 break-words text-[14px] font-medium">№ {s.raqam}{s.nom ? ` · ${s.nom}` : ''}{s.taraf && <span className="block text-[12px] font-normal text-text-mute">{s.taraf}</span>}</span>
         <JuftUstun m={{ tur: 'juft', asosNomi: t('Shartnoma'), haqiqiyNomi: t('To‘langan'), asos: s.dogSumma, haqiqiy: s.tolangan, birlik: null }} matn={(v) => (v == null ? t('noma’lum') : qisqa(v))} yomon={false} sh={sh} />
       </span>}>
@@ -116,6 +118,8 @@ export default function TestTolov() {
         </section>}
 
         {tanlangan != null && m?.tolovlar && <div className="fz-note fz-note--info flex-wrap" data-testid="tolov-tanlangan"><span>{mos.length ? t('Jurnaldan ochilgan to‘lov ko‘rsatilmoqda.') : t('Bu to‘lov topilmadi (bekor qilingan yoki boshqa kompaniyaniki).')}</span><button type="button" className="fz-btn" onClick={hammasiniKor}>{t('Hamma to‘lovlar')}</button></div>}
+
+        {shTanlangan != null && tanlangan == null && m && <div className="fz-note fz-note--info flex-wrap" data-testid="tolov-shartnoma-tanlangan"><span>{t('Shartnoma № {n} bo‘yicha to‘lovlar ko‘rsatilmoqda.', { n: raqam.get(shTanlangan) ?? shTanlangan })}</span><button type="button" className="fz-btn" onClick={hammasiniKor}>{t('Hamma to‘lovlar')}</button></div>}
 
         {m?.tolovlar && m.tolovlar.length > 0 && <section aria-label={t('Yozilgan to‘lovlar')} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

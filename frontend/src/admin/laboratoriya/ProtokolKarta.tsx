@@ -12,7 +12,8 @@ import { QuraiBelgisi } from '../../components/brend/QuraiBelgisi';
 import { natijaMaslahati } from '../../lib/laboratoriya/sinov-maslahat';
 import { t } from '../../i18n/til';
 import { RoyxatSkeleti, XatoQayta } from './holat';
-import { sanaKun, yoshKun } from './protokol-tekshiruv';
+import { KUB_MAYDON, sanaKun, yoshKun } from './protokol-tekshiruv';
+import { PaketOynasi, paketTafsilotdan } from './LabPaket';
 
 const NATIJA: Record<string, string> = { mos: 'Mos', mos_emas: 'Mos emas', nomalum: 'Noma‘lum', kutilmoqda: 'Kutilmoqda' };
 
@@ -30,7 +31,7 @@ function Varaq({ d, namuna }: { d: SorovTafsilot; namuna?: string | null }) {
     [t('Namuna (belgisi)'), namuna ?? null],
     [t('Sinov turi'), s.sinov_nom],
     [t('Norma'), s.standart],
-    ...s.maydonlar.filter((f) => !['yosh_kun', 'quyma_sana'].includes(f.kalit)).map((f): [string, string | null] => [f.nom, matn(m[f.kalit]) == null ? null : `${matn(m[f.kalit])}${f.birlik ? ` ${f.birlik}` : ''}`]),
+    ...s.maydonlar.filter((f) => !['yosh_kun', 'quyma_sana'].includes(f.kalit) && (!KUB_MAYDON.test(f.kalit) || m[f.kalit] != null)).map((f): [string, string | null] => [f.nom, matn(m[f.kalit]) == null ? null : `${matn(m[f.kalit])}${f.birlik ? ` ${f.birlik}` : ''}`]),
     ...(s.maydonlar.some((f) => f.kalit === 'quyma_sana') ? [[t('Quyma sanasi'), m.quyma_sana ? sanaKun(String(m.quyma_sana)) : null] as [string, string | null]] : []),
     [t('Sinov (protokol) sanasi'), s.protokol_sana ? sanaKun(s.protokol_sana) : null],
     ...(s.maydonlar.some((f) => f.kalit === 'yosh_kun') ? [[t('Yosh'), yosh ?? (hisob == null ? null : String(hisob))] as [string, string | null]] : []),
@@ -79,12 +80,15 @@ function Chop({ d, namuna, yopish }: { d: SorovTafsilot; namuna?: string | null;
 
 export function ProtokolKarta({ d, namuna }: { d: SorovTafsilot; namuna?: string | null }) {
   const [chop, setChop] = useState(false);
+  const [paket, setPaket] = useState(false);
   return (
     <section className="space-y-2 rounded border border-border p-3" data-testid="protokol-karta">
       <Varaq d={d} namuna={namuna} />
       {d.hujjatlar.length > 0 && <ul>{d.hujjatlar.map((h) => (
         <li key={h.document_id} className="text-xs"><KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(h.document_id)} nom={h.fayl} kalit={`doc:${h.document_id}`}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</KorishHavola></li>))}</ul>}
       <button type="button" className="fz-btn fz-btn--sm" onClick={() => setChop(true)}><Printer size={13} aria-hidden="true" /> {t('Chop ko‘rinishi')}</button>
+      {d.sorov.natija !== 'kutilmoqda' && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => setPaket(true)}>{t('Paket')}</button>}
+      {paket && <PaketOynasi p={paketTafsilotdan(d, namuna)} yopish={() => setPaket(false)} />}
       {chop && <Chop d={d} namuna={namuna} yopish={() => setChop(false)} />}
     </section>
   );

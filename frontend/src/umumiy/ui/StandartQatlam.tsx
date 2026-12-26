@@ -11,7 +11,7 @@ import { useLocation } from 'react-router-dom';
 import { Bot, Copy, ExternalLink, Flag, Keyboard, Search, WifiOff } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { YORDAM_HODISA } from '../../lib/hotkeys/useHotkeys';
-import { Menyu, nusxala, type Band, type MenyuJoy } from './KontekstMenyu';
+import { klaviaturaJoyi, kursorsiz, Menyu, nusxala, type Band, type MenyuJoy } from './KontekstMenyu';
 import { menyuQoshimchaOrnat, type MenyuQoshimcha } from './menyu-qoshimcha';
 import { sahifaBandlari } from './avto-bandlar';
 
@@ -72,7 +72,7 @@ export function StandartQatlam() {
       if (e.target !== document.body && e.target !== document.documentElement) return;
       if (window.getSelection()?.toString().trim()) return;
       e.preventDefault();
-      setJoy({ x: e.clientX, y: e.clientY });
+      setJoy(kursorsiz(e) ? klaviaturaJoyi(document.activeElement) : { x: e.clientX, y: e.clientY });
     };
     const yondi = () => setOnlayn(true);
     const uzildi = () => setOnlayn(false);

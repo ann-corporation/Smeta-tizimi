@@ -39,6 +39,10 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
   /* Storno qilingan yozuvlar: ularga qaratilgan storno qatori shu ro'yxatda bor. */
   const stornolangan = new Set((d?.qatorlar ?? []).map((x) => x.storno_id).filter((x) => x != null));
 
+  const notogri = (x: BuxJurnal['qatorlar'][number]) => !(x.summa > 0) || !x.dt || !x.kt || x.dt === x.kt;
+  const [faqatNotogri, setFaqatNotogri] = useState(false);
+  const notogriSoni = (d?.qatorlar ?? []).filter((x) => x.tur !== 'storno' && notogri(x)).length;
+
   const storno = async (p: BuxJurnal['qatorlar'][number]) => {
     const id = p.id;
     const nom = [ddmmyyyy(p.sana), `Dt ${p.dt} Kt ${p.kt}`, pulSon(p.summa), p.hujjat ?? p.izoh].filter(Boolean).join(' · ');
@@ -63,6 +67,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
         <span className="text-[11.5px] text-text-mute">{t('Provodka o‘zgartirilmaydi: xato bo‘lsa «Storno» (teskari yozuv) qiling.')}</span>
       </div>
       {forma && <QoldaForma kid={kid} kompaniyaNomi={kompaniyaNomi} davr={davr} hisoblar={hisoblar} onYop={() => setForma(false)} onTayyor={() => { setForma(false); void yukla(); onOzgardi(); }} />}
+      {notogriSoni > 0 && <div className="fz-note fz-note--danger flex-wrap" data-testid="notogri-ogoh"><span>{t('{n} ta noto‘g‘ri yozuv belgilangan (summa 0 yoki manfiy, yoki debet va kredit bir xil).', { n: notogriSoni })}</span><button type="button" className="fz-btn" onClick={() => setFaqatNotogri((v) => !v)}>{faqatNotogri ? t('Hamma yozuvlar') : t('Faqat shularni ko‘rsatish')}</button></div>}
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[960px] text-[12.5px]" aria-label={t('Provodkalar jurnali')}>
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute">
@@ -72,7 +77,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
           <tbody>
             {d && d.qatorlar.length === 0 && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{t('Provodka yo‘q.')}</td></tr>}
             {!d && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{t('Yuklanmoqda…')}</td></tr>}
-            {(d?.qatorlar ?? []).map((p) => (
+            {(d?.qatorlar ?? []).filter((p) => !faqatNotogri || (p.tur !== 'storno' && notogri(p))).map((p) => (
               <tr key={p.id} {...bog(() => {
                 const yol = hujjatManzil(p)?.yol;
                 const hujjat = p.hujjat ?? p.izoh;
@@ -82,7 +87,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
                   ...(p.kontragent ? [nusxaBandi(t('Nomni nusxalash'), p.kontragent)] : []),
                   ...(yozadi && p.tur === 'qolda' && !stornolangan.has(p.id) ? [{ nom: t('Storno'), belgi: <Undo2 size={16} />, xavfli: true, bos: () => void storno(p) }] : []),
                 ];
-              }, { nom: `${p.dt} / ${p.kt}` })} aria-current={p.id === belgilangan ? 'true' : undefined} className={`border-t border-border/50 ${p.id === belgilangan ? 'bg-accent/10' : ''} ${stornolangan.has(p.id) ? 'text-text-mute line-through' : ''}`}>
+              }, { nom: `${p.dt} / ${p.kt}` })} aria-current={p.id === belgilangan ? 'true' : undefined} className={`border-t border-border/50 ${p.id === belgilangan ? 'bg-accent/10' : p.tur !== 'storno' && notogri(p) ? 'bg-danger/10' : ''} ${stornolangan.has(p.id) ? 'text-text-mute line-through' : ''}`}>
                 <td className={td}>{ddmmyyyy(p.sana)}</td><td className={td}>{p.dt}</td><td className={td}>{p.kt}</td>
                 <td className={`${td} text-right`}><Son v={p.summa} /></td>
                 <td className={td}>{p.kontragent ?? '—'}</td>

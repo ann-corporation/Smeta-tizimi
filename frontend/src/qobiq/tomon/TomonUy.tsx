@@ -9,7 +9,7 @@ export function TomonUy({ profil, nk, ozBor, id }: { profil: readonly TomonProfi
   if (profil.length === 0 || profil[0].kod === 'bosh-pudratchi') return null;
   const ps = ozBor ? profil : profil.map((p) => (p.kod === 'subpudratchi' ? { ...p, asboblar: SUB_OBYEKTSIZ_ASBOBLARI } : p));
   const toliq = asbobKatalogi(nk);
-  const g = ishingizBirinchi(!ozBor && faqatBuyurtmachiYokiNazorat(ps) ? ozObyektsizKatalog(toliq) : toliq, ps)[0];
+  const g = ishingizBirinchi(!ozBor && faqatBuyurtmachiYokiNazorat(ps) ? ozObyektsizKatalog(toliq, ps) : toliq, ps)[0];
   if (g?.kod !== 'sizning') return null;
   return (
     <section data-testid={id}>

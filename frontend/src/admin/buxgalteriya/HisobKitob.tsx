@@ -13,6 +13,7 @@ import { yigindi2 } from '../../lib/hisob-yadro';
 import { HujjatHavola } from './HujjatHavola';
 import { AktSverkaOzDaftar } from './YangiOqishlar';
 import { SverkaPaket } from './SverkaPaket';
+import { TolovMuddatlari } from './TolovMuddatlari';
 import { yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
 import { Izoh, Son, SonBosh, XatoQator } from './umumiy';
 import { DT_IZOH, KT_IZOH, ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
@@ -92,6 +93,7 @@ export function HisobKitob({ kid, davr, versiya }: { kid: number; davr: Davr; ve
         <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Yetkazuvchi va pudratchilarga qarzimiz')}<Izoh matn={t('Yetkazuvchi va pudratchilar oldidagi qarzimiz (6010 hisob saldosi, Kredit tomonda).')} /></span><Son v={jami.yetkazuvchi} qalin />
           {jami.yetkazuvchi !== jami.kreditor && <span className="block text-[11px] text-text-mute">{t('Hamma kredit qoldiqlar (avans, soliq bilan)')}: <Son v={jami.kreditor} /></span>}</div>
       </div>
+      <TolovMuddatlari kid={kid} versiya={versiya} />
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[820px] text-[12.5px]" aria-label={t('Kontragent bilan hisob-kitob')}>
           <thead className="sticky top-0 z-10 bg-surface">

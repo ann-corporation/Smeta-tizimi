@@ -122,7 +122,8 @@ export default function QurilishMaydoni() {
             {tab === 'bugun' && <div className="flex flex-col gap-3">{tanlangan?.faqatOqish
               ? <p className="m-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>
               : <><ProrabBugun kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} /><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></>}<BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
-            {tab === 'brigada' && <div className="flex flex-col gap-3"><BrigadaYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /><BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /></div>}
+            {tanlangan?.faqatOqish && tab !== 'bugun' && <p className="mb-2 mt-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>}
+            {tab === 'brigada' && <div className="flex flex-col gap-3">{!tanlangan?.faqatOqish && <BrigadaYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} />}<BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /></div>}
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}

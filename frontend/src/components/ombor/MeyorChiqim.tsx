@@ -1,13 +1,15 @@
 /**
  * MeyorChiqim — bajarilgan faktga smeta normasi bo'yicha material vs skladdan berilgani; perasxod ajratiladi, izoh maydoni va tushuntirish xati.
- * Izoh shu telefonda saqlanadi (server maydoni yo'q). Rasmiy M-29 (tasdiqlangan F-2 asosida) — /admin/m29.
+ * Sabablar telefonda qoralama, «Sabablarni saqlash» — serverda (obyekt bo'yicha). Rasmiy M-29 (tasdiqlangan F-2 asosida) — /admin/m29.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t, raqamFormatla } from '../../i18n/til';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
 import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
-import { sbOqi } from '../../api/supabase';
+import { sbOqi, yangiOperationId } from '../../api/supabase';
+import { omborQaydOxirgi, omborQaydYoz } from '../../api/t2-ombor';
+import { omborXatoMatni } from './ombor-xato';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { meyorChiqim, type IshQoldiq, type MeyorQator } from '../../lib/maydon-bugun/model';
 import { tushuntirishVaragi } from '../../lib/maydon-bugun/hujjatlar';
@@ -22,7 +24,9 @@ async function faktliIshlar(obyektId: number): Promise<IshQoldiq[]> {
   return r.qatorlar.map((x) => ({ ...x, qator_id: Number(x.qator_id), fakt_hajm: x.fakt_hajm == null ? null : Number(x.fakt_hajm) }));
 }
 
-export function MeyorChiqim({ kompaniyaId }: { kompaniyaId: number }) {
+export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skladId: number }) {
+  const [holat, setHolat] = useState<{ tur: 'ok' | 'xato'; matn: string } | null>(null);
+  const [band, setBand] = useState(false);
   const [obyektId, setObyektId] = useState<number | null>(null);
   const tanla = useCallback((id: number) => setObyektId(id), []);
   const ob = useObyektTanlov(kompaniyaId, obyektId, tanla);
@@ -34,8 +38,12 @@ export function MeyorChiqim({ kompaniyaId }: { kompaniyaId: number }) {
   const [korish, setKorish] = useState<Uint8Array | null>(null);
 
   useEffect(() => {
-    let faol = true; setQatorlar(null); setXato(null);
+    let faol = true; setQatorlar(null); setXato(null); setHolat(null);
     if (obyektId == null) return;
+    void Promise.resolve().then(() => omborQaydOxirgi(kompaniyaId, skladId, 'perasxod', obyektId)).then((r) => {
+      const s = r?.ok ? r.qayd?.malumot?.izoh : null;
+      if (faol && s && typeof s === 'object') setIzoh((x) => ({ ...(s as Record<string, string>), ...x }));
+    }, () => undefined);
     try { setIzoh(JSON.parse(localStorage.getItem(kalit) ?? '{}') as Record<string, string>); } catch { setIzoh({}); }
     Promise.all([m29KirishOl(obyektId, { yengil: true }), faktliIshlar(obyektId)]).then(([r, ishlar]) => {
       if (!faol) return;
@@ -43,8 +51,18 @@ export function MeyorChiqim({ kompaniyaId }: { kompaniyaId: number }) {
       setQatorlar(meyorChiqim({ smeta: r.kirish.smeta, sklad: r.kirish.sklad, ishlar, davr: bugunToshkent().slice(0, 7) }));
     }, (e: unknown) => { if (faol) setXato(e instanceof Error ? e.message : t('Ma’lumot o‘qilmadi')); });
     return () => { faol = false; };
-  }, [obyektId, kalit]);
+  }, [obyektId, kalit, kompaniyaId, skladId]);
 
+  const saqla = async () => {
+    setBand(true); setHolat(null);
+    try {
+      const r = await omborQaydYoz(kompaniyaId, skladId, { tur: 'perasxod', obyekt_id: obyektId, sana: bugunToshkent(), operation_id: yangiOperationId(),
+        malumot: { izoh, qatorlar: ortiqcha.map((q) => ({ nom: q.nom, birlik: q.birlik, norma: q.norma, chiqim: q.chiqim, farq: q.farq, izoh: izoh[q.kalit] ?? '' })) } });
+      if (r.ok && Number(r.id) > 0) { setHolat({ tur: 'ok', matn: t('Sabablar serverda saqlandi.') }); return; }
+      const kod = r.ok ? undefined : r.code;
+      setHolat({ tur: 'xato', matn: kod === 'MIGRATSIYA_YOQ' ? t('Server hali yangilanmagan — sabablar faqat shu telefonda saqlanmoqda.') : omborXatoMatni(kod) });
+    } finally { setBand(false); }
+  };
   const yoz = (k: string, v: string) => setIzoh((x) => { const y = { ...x, [k]: v }; try { localStorage.setItem(kalit, JSON.stringify(y)); } catch { /* xotirada */ } return y; });
   const ortiqcha = useMemo(() => (qatorlar ?? []).filter((q) => q.ortiqcha), [qatorlar]);
 
@@ -68,7 +86,9 @@ export function MeyorChiqim({ kompaniyaId }: { kompaniyaId: number }) {
           </li>
         ))}
       </ul>
-      {ortiqcha.length > 0 && <button type="button" className="fz-btn fz-btn--primary min-h-[48px] justify-center" onClick={() => setKorish(tushuntirishVaragi({ obyekt: ob.nom ?? '', sana: bugunToshkent(), qatorlar: ortiqcha.map((q) => ({ ...q, izoh: izoh[q.kalit] ?? '' })) }))}>{t('Tushuntirish xatini ko‘rish')}</button>}
+      {holat && <p role={holat.tur === 'ok' ? 'status' : 'alert'} className={`m-0 text-[13px] ${holat.tur === 'ok' ? 'text-ok' : 'text-danger'}`}>{holat.matn}</p>}
+      {ortiqcha.length > 0 && <button type="button" className="fz-btn fz-btn--primary min-h-[48px] justify-center" disabled={band || !ortiqcha.some((q) => (izoh[q.kalit] ?? '').trim())} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Sabablarni saqlash')}</button>}
+      {ortiqcha.length > 0 && <button type="button" className="fz-btn min-h-[48px] justify-center" onClick={() => setKorish(tushuntirishVaragi({ obyekt: ob.nom ?? '', sana: bugunToshkent(), qatorlar: ortiqcha.map((q) => ({ ...q, izoh: izoh[q.kalit] ?? '' })) }))}>{t('Tushuntirish xatini ko‘rish')}</button>}
       {korish && <BepulKorish bytes={korish} sarlavha={t('Perasxod tushuntirishi')} onClose={() => setKorish(null)} />}
     </section>
   );

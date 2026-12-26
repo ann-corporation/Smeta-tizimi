@@ -1,0 +1,426 @@
+{
+  "Sinov navbati": {
+    "ru": "Очередь испытаний",
+    "en": "Test queue"
+  },
+  "Namuna navbati va talab jadvali server yangilangandan keyin ishlaydi. Protokol yozish «Laboratoriya stoli» bo‘limida hozir ham ishlaydi.": {
+    "ru": "Очередь образцов и таблица требований заработают после обновления сервера. Протоколы уже сейчас можно оформлять в разделе «Стол лаборатории».",
+    "en": "The sample queue and requirement table work after the server is updated. Protocols can already be written under “Laboratory desk”."
+  },
+  "Konstruksiya nomini yozing": {
+    "ru": "Укажите название конструкции",
+    "en": "Enter the structure name"
+  },
+  "Namuna yozildi — sinov kuni navbatda ko‘rinadi": {
+    "ru": "Образец записан — в день испытания появится в очереди",
+    "en": "Sample saved — it will appear in the queue on the test day"
+  },
+  "Talab jadvali saqlandi": {
+    "ru": "Таблица требований сохранена",
+    "en": "Requirement table saved"
+  },
+  "Klass": {
+    "ru": "Класс",
+    "en": "Class"
+  },
+  "Sinov yoshi": {
+    "ru": "Возраст испытания",
+    "en": "Test age"
+  },
+  "Sinov kuni": {
+    "ru": "День испытания",
+    "en": "Test day"
+  },
+  "Obyekt tanlanmagan": {
+    "ru": "Объект не выбран",
+    "en": "No site selected"
+  },
+  "Protokol yozish": {
+    "ru": "Оформить протокол",
+    "en": "Write protocol"
+  },
+  "Bugun sinov kuni kelganlar": {
+    "ru": "Сегодня пора испытывать",
+    "en": "Due for testing today"
+  },
+  "Namunani bekor qilish": {
+    "ru": "Отменить образец",
+    "en": "Cancel sample"
+  },
+  "Navbat bo‘sh. Beton quyilganda namunani pastda yozing — 7 va 28 kunlik sinov kuni o‘zi chiqadi.": {
+    "ru": "Очередь пуста. Запишите образец ниже при бетонировании — дни испытаний на 7 и 28 суток появятся сами.",
+    "en": "The queue is empty. Record a sample below when concrete is poured — the 7 and 28 day test dates appear by themselves."
+  },
+  "Quyilgan namuna": {
+    "ru": "Отобранный образец",
+    "en": "Cast sample"
+  },
+  "masalan: Fm-1 fundament, B25": {
+    "ru": "например: фундамент Фм-1, B25",
+    "en": "e.g. foundation Fm-1, B25"
+  },
+  "Quyish sanasi": {
+    "ru": "Дата бетонирования",
+    "en": "Pour date"
+  },
+  "Kub soni": {
+    "ru": "Число кубов",
+    "en": "Number of cubes"
+  },
+  "Namunani yozish": {
+    "ru": "Записать образец",
+    "en": "Save sample"
+  },
+  "Talab jadvali (klass → MPa)": {
+    "ru": "Таблица требований (класс → МПа)",
+    "en": "Requirement table (class → MPa)"
+  },
+  "ta klass": {
+    "ru": "классов",
+    "en": "classes"
+  },
+  "Tizimda tasdiqlangan normativ jadval yo‘q. Talab qiymatlarini o‘z standartingizdan bir marta kiriting — keyin protokolda o‘zi qo‘yiladi.": {
+    "ru": "В системе нет утверждённой нормативной таблицы. Один раз введите требования из своего стандарта — дальше они подставляются в протокол сами.",
+    "en": "The system has no approved normative table. Enter the requirements from your own standard once — they are then filled into protocols."
+  },
+  "Standart va tahriri": {
+    "ru": "Стандарт и редакция",
+    "en": "Standard and edition"
+  },
+  "Jadvalni saqlash": {
+    "ru": "Сохранить таблицу",
+    "en": "Save table"
+  },
+  "manba: kompaniya talab jadvali": {
+    "ru": "источник: таблица требований компании",
+    "en": "source: company requirement table"
+  },
+  "Talab jadvalida bu klass yo‘q — talabni qo‘lda yozing yoki «Namunalar» bo‘limida jadvalni to‘ldiring.": {
+    "ru": "Этого класса нет в таблице требований — введите требование вручную или заполните таблицу в разделе «Очередь испытаний».",
+    "en": "This class is not in the requirement table — type the requirement or fill the table under “Test queue”."
+  },
+  "Talab jadvali server yangilanmaguncha ishlamaydi — talabni qo‘lda yozing.": {
+    "ru": "Таблица требований не работает до обновления сервера — введите требование вручную.",
+    "en": "The requirement table does not work until the server is updated — type the requirement."
+  },
+  "Kublar": {
+    "ru": "Кубы",
+    "en": "Cubes"
+  },
+  "eng kichik": {
+    "ru": "минимум",
+    "en": "lowest"
+  },
+  "variatsiya koeffitsiyenti": {
+    "ru": "коэффициент вариации",
+    "en": "coefficient of variation"
+  },
+  "Hisob bo‘yicha": {
+    "ru": "По расчёту",
+    "en": "By calculation"
+  },
+  "Qoida: o‘rtacha natija talabdan ({n} MPa) kam bo‘lmasligi kerak. Eng kichik qiymat va variatsiya ma’lumot uchun.": {
+    "ru": "Правило: средний результат не ниже требования ({n} МПа). Минимум и вариация — для сведения.",
+    "en": "Rule: the mean result must not be below the requirement ({n} MPa). Lowest value and variation are for information."
+  },
+  "«Mos» tanlab yuborib bo‘lmaydi: raqamlar talabni qanoatlantirmaydi.": {
+    "ru": "Отправить как «Соответствует» нельзя: цифры не удовлетворяют требованию.",
+    "en": "Cannot be sent as “Pass”: the numbers do not meet the requirement."
+  },
+  "Raqamlar talabga javob beradi — «Mos emas» sababini xulosada yozing.": {
+    "ru": "Цифры удовлетворяют требованию — укажите в заключении причину «Не соответствует».",
+    "en": "The numbers meet the requirement — explain the “Fail” in the conclusion."
+  },
+  "QORALAMA (yuborilmagan)": {
+    "ru": "ЧЕРНОВИК (не отправлен)",
+    "en": "DRAFT (not sent)"
+  },
+  "Beton markasi / sinfi": {
+    "ru": "Марка / класс бетона",
+    "en": "Concrete grade / class"
+  },
+  "Kub": {
+    "ru": "Куб",
+    "en": "Cube"
+  },
+  "Eng kichik": {
+    "ru": "Минимум",
+    "en": "Lowest"
+  },
+  "Variatsiya koeffitsiyenti": {
+    "ru": "Коэффициент вариации",
+    "en": "Coefficient of variation"
+  },
+  "Loyiha talabi": {
+    "ru": "Требование проекта",
+    "en": "Design requirement"
+  },
+  "Sinov jurnali qatori": {
+    "ru": "Строка журнала испытаний",
+    "en": "Test journal line"
+  },
+  "talab": {
+    "ru": "требование",
+    "en": "required"
+  },
+  "Xabarnoma": {
+    "ru": "Уведомление",
+    "en": "Notification"
+  },
+  "Yuborilgach protokol pudratchiga platforma ichida taqdim qilinadi. «Mos emas» yoki «noma‘lum» bo‘lsa predpisaniya ochiladi.": {
+    "ru": "После отправки протокол передаётся подрядчику внутри платформы. При «не соответствует» или «неизвестно» открывается предписание.",
+    "en": "Once sent, the protocol is submitted to the contractor inside the platform. A “fail” or “unknown” result opens a remediation order."
+  },
+  "Pudratchi «{nom}» ga protokol platforma ichida yetkazilgan.": {
+    "ru": "Протокол передан подрядчику «{nom}» внутри платформы.",
+    "en": "The protocol was delivered to contractor “{nom}” inside the platform."
+  },
+  "Predpisaniya ochilgan — qayta sinov talab qilinadi.": {
+    "ru": "Открыто предписание — требуется повторное испытание.",
+    "en": "A remediation order is open — a retest is required."
+  },
+  "Texnik nazorat natijani faqat pudratchi unga laboratoriya natijasi ruxsatini bergan bo‘lsa ko‘radi. Tizimdan tashqariga hech narsa yuborilmaydi.": {
+    "ru": "Технадзор видит результат, только если подрядчик дал ему доступ к лабораторным результатам. За пределы системы ничего не отправляется.",
+    "en": "The technical supervisor sees the result only if the contractor granted access to lab results. Nothing is sent outside the system."
+  },
+  "Paket": {
+    "ru": "Пакет",
+    "en": "Package"
+  },
+  "Qabul qilingan buyurtma": {
+    "ru": "Принятых заказов",
+    "en": "Accepted orders"
+  },
+  "Qabul (QQS bilan)": {
+    "ru": "Принято (с НДС)",
+    "en": "Accepted (with VAT)"
+  },
+  "Menga kelgan so‘rovlar": {
+    "ru": "Запросы мне",
+    "en": "Requests to me"
+  },
+  "Hozircha yangi so‘rov yo‘q. Ochiq so‘rovlar paydo bo‘lsa shu yerda ko‘rinadi.": {
+    "ru": "Новых запросов пока нет. Открытые запросы появятся здесь.",
+    "en": "No new requests yet. Open requests will appear here."
+  },
+  "Hali taklif bermagansiz.": {
+    "ru": "Вы ещё не подавали предложений.",
+    "en": "You have not sent any offers yet."
+  },
+  "Mening qarzdorligim": {
+    "ru": "Долги передо мной",
+    "en": "What buyers owe me"
+  },
+  "Qarzdorlik o‘qilmadi": {
+    "ru": "Задолженность не прочитана",
+    "en": "Could not read the debt"
+  },
+  "Qabul qilingan buyurtma hali yo‘q — qarz xaridor qabul qilgach paydo bo‘ladi.": {
+    "ru": "Принятых заказов пока нет — долг появится после приёмки покупателем.",
+    "en": "No accepted orders yet — debt appears after the buyer accepts."
+  },
+  "So‘rovdan qarzgacha: taklif bering, buyurtmani bajaring, jo‘nating va pulingizni kuzating.": {
+    "ru": "От запроса до долга: дайте предложение, выполните заказ, отгрузите и следите за деньгами.",
+    "en": "From request to payment: quote, fulfil the order, ship and track your money."
+  },
+  "Narxlarni musbat son bilan yozing": {
+    "ru": "Введите цены положительными числами",
+    "en": "Enter prices as positive numbers"
+  },
+  "Amal qilish sanasi ertadan boshlab bo‘lsin": {
+    "ru": "Срок действия — начиная с завтра",
+    "en": "The validity date must be tomorrow or later"
+  },
+  "qayerga": {
+    "ru": "куда",
+    "en": "where"
+  },
+  "qachon": {
+    "ru": "когда",
+    "en": "when"
+  },
+  "O‘zingizning oxirgi narxingiz": {
+    "ru": "Ваша последняя цена",
+    "en": "Your last price"
+  },
+  "Yetkazish, kun": {
+    "ru": "Доставка, дней",
+    "en": "Delivery, days"
+  },
+  "Taklif amal qiladi (sana)": {
+    "ru": "Предложение действует до",
+    "en": "Offer valid until"
+  },
+  "Yetkazib berish narxi": {
+    "ru": "Стоимость доставки",
+    "en": "Delivery price"
+  },
+  "Tijorat taklifi ko‘rinishi": {
+    "ru": "Просмотр коммерческого предложения",
+    "en": "Preview commercial offer"
+  },
+  "Taklif berishga ruxsatingiz yo‘q": {
+    "ru": "У вас нет права подавать предложения",
+    "en": "You are not allowed to send offers"
+  },
+  "Yuk xati raqamini yozing": {
+    "ru": "Введите номер накладной",
+    "en": "Enter the waybill number"
+  },
+  "Jo‘natilgan miqdorni yozing": {
+    "ru": "Укажите отгруженное количество",
+    "en": "Enter the shipped quantity"
+  },
+  "Yuk xati №": {
+    "ru": "Накладная №",
+    "en": "Waybill no."
+  },
+  "Jo‘natilgan sana": {
+    "ru": "Дата отгрузки",
+    "en": "Shipping date"
+  },
+  "Jo‘natilgan miqdor": {
+    "ru": "Отгруженное количество",
+    "en": "Shipped quantity"
+  },
+  "Buyurtma to‘liq «topshirildi» bo‘ladi; qisman jo‘natish alohida hisoblanmaydi. Farqni xaridor qabulda yozadi.": {
+    "ru": "Заказ целиком станет «передан»; частичная отгрузка отдельно не учитывается. Расхождение покупатель запишет при приёмке.",
+    "en": "The whole order becomes “handed over”; partial shipments are not tracked separately. The buyer records differences on acceptance."
+  },
+  "Jo‘natildi deb belgilash": {
+    "ru": "Отметить отгрузку",
+    "en": "Mark as shipped"
+  },
+  "Fayl yuklab olish bu hujjat uchun hali yo‘q — ekranda ko‘rish bepul.": {
+    "ru": "Скачивание файла для этого документа пока недоступно — просмотр на экране бесплатный.",
+    "en": "File download is not available for this document yet — viewing on screen is free."
+  },
+  "Tovar jami (QQS siz)": {
+    "ru": "Итого товар (без НДС)",
+    "en": "Goods total (excl. VAT)"
+  },
+  "Tovar jami (QQS bilan)": {
+    "ru": "Итого товар (с НДС)",
+    "en": "Goods total (incl. VAT)"
+  },
+  "Yetkazib berish (alohida)": {
+    "ru": "Доставка (отдельно)",
+    "en": "Delivery (separate)"
+  },
+  "Yetkazuvchi (F.I.Sh., imzo)": {
+    "ru": "Поставщик (Ф.И.О., подпись)",
+    "en": "Supplier (name, signature)"
+  },
+  "Xaridor (F.I.Sh., imzo)": {
+    "ru": "Покупатель (Ф.И.О., подпись)",
+    "en": "Buyer (name, signature)"
+  },
+  "Yuk xati bilan jo‘natdim": {
+    "ru": "Отгрузил по накладной",
+    "en": "Shipped with waybill"
+  },
+  "Yuk xati": {
+    "ru": "Накладная",
+    "en": "Waybill"
+  },
+  "shikastlangan": {
+    "ru": "повреждено",
+    "en": "damaged"
+  },
+  "kam keldi": {
+    "ru": "недопоставка",
+    "en": "short delivery"
+  },
+  "Yetkazish manzili": {
+    "ru": "Адрес доставки",
+    "en": "Delivery address"
+  },
+  "Kelgusi 7 kunda": {
+    "ru": "В ближайшие 7 дней",
+    "en": "In the next 7 days"
+  },
+  "konstruksiya nomi": {
+    "ru": "название конструкции",
+    "en": "structure name"
+  },
+  "so‘rov matni": {
+    "ru": "текст запроса",
+    "en": "request text"
+  },
+  "ish joyi": {
+    "ru": "место работ",
+    "en": "work location"
+  },
+  "АОСР ish nomi": {
+    "ru": "наименование работ в АОСР",
+    "en": "AOSR work name"
+  },
+  "namuna belgisi": {
+    "ru": "маркировка образца",
+    "en": "sample label"
+  },
+  "Jo‘natdim": {
+    "ru": "Отгружено",
+    "en": "Shipped"
+  },
+  "Yutdim": {
+    "ru": "Выиграно",
+    "en": "Won"
+  },
+  "Yutqazdim": {
+    "ru": "Проиграно",
+    "en": "Lost"
+  },
+  "Qarz bor": {
+    "ru": "Есть долг",
+    "en": "Outstanding"
+  },
+  "Xaridor to‘lov holatini sizga ochmagan": {
+    "ru": "Покупатель не открыл вам состояние оплаты",
+    "en": "The buyer has not shared the payment status with you"
+  },
+  "Buyurtma shartnomaga bog‘lanmagan — xaridor qabulni yakunlamagan": {
+    "ru": "Заказ не привязан к договору — покупатель не завершил приёмку",
+    "en": "The order is not linked to a contract — the buyer has not completed acceptance"
+  },
+  "Qarz asosi yozilmagan": {
+    "ru": "Основание долга не записано",
+    "en": "No debt basis recorded"
+  },
+  "MPa": {
+    "ru": "МПа",
+    "en": "MPa"
+  },
+  "Talab jadvalini bir marta kiriting": {
+    "ru": "Заполните таблицу требований один раз",
+    "en": "Fill in the requirement table once"
+  },
+  "Jadval protokoldagi «Loyiha talabi»ni o‘zi qo‘yadi va natija «Mos» yoki «Mos emas» ekanini hisoblaydi. Laboratoriya yoki PTO muhandisi bir marta to‘ldiradi.": {
+    "ru": "Таблица сама подставляет «Требование проекта» в протокол и считает, соответствует результат или нет. Заполняет один раз инженер лаборатории или ПТО.",
+    "en": "The table fills the design requirement in the protocol and decides whether the result passes. A lab or PTO engineer fills it in once."
+  },
+  "Jadvalni ochish": {
+    "ru": "Открыть таблицу",
+    "en": "Open the table"
+  },
+  "«Sinov navbati» bo‘limida. U protokoldagi loyiha talabini o‘zi qo‘yadi.": {
+    "ru": "в разделе «Очередь испытаний». Она сама подставляет требование проекта в протокол.",
+    "en": "in the test queue section. It fills the design requirement in the protocol."
+  },
+  "talabdan past": {
+    "ru": "ниже требования",
+    "en": "below the requirement"
+  },
+  "Protokol fayli yaratilmadi — faylni (PDF / skan) biriktiring": {
+    "ru": "Файл протокола не создан — прикрепите файл (PDF / скан)",
+    "en": "The protocol file was not generated — attach a file (PDF / scan)"
+  },
+  "protokol tizimdagi ma’lumotdan yaratilgan": {
+    "ru": "протокол создан из данных системы",
+    "en": "protocol generated from system data"
+  },
+  "Kub natijalari kiritilgan bo‘lsa fayl ixtiyoriy: protokol shu ma’lumotdan PDF qilib yaratiladi.": {
+    "ru": "Если результаты кубов внесены, файл необязателен: протокол будет создан в PDF из этих данных.",
+    "en": "With cube results entered the file is optional: the protocol is generated as a PDF from this data."
+  }
+}

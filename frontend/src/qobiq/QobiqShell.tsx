@@ -129,7 +129,7 @@ function QobiqIchki() {
       <SanalYonaltirgich>{aiPanel}</SanalYonaltirgich>
       <YordamchiSahifaYozuvchi bandlar={yordamchiBandlar} />
       <CommandPalette bandlar={qidiruvBandlari} permissions={nk.permissions} sozlamalar={sozlamalar} odamlar marshrut={(yol) => (yol.startsWith('/admin/') ? '/q/a/' + yol.slice('/admin/'.length) : yol)} />
-      <header className="relative z-10 flex h-14 flex-shrink-0 items-center gap-2 border-b border-border bg-surface px-3 md:gap-3 md:px-4" data-testid="qobiq-ustbar">
+      <header className="relative z-[39] flex h-14 flex-shrink-0 items-center gap-2 border-b border-border bg-surface px-3 md:gap-3 md:px-4" data-testid="qobiq-ustbar">
         <span aria-hidden="true" className="hidden h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold tracking-tight text-on-accent md:inline-flex">Q</span>
         <span className="hidden flex-none md:contents"><OrqaOldinga /></span>
         <IshJoyiTanlagich />

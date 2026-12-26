@@ -303,6 +303,7 @@ export const onRequestPost: PagesFunction<{
         bux_tolov_v1: 'kompaniya_actor',
         /* 6010 to'lov muddatlari (20270301180000): o'qish; accounting.read RPC ichida. */
         bux_tolov_muddat_v1: 'kompaniya_actor',
+        bux_topilma_yopish_ol_v1: 'kompaniya_actor',
   bux_kartochka_v1: 'kompaniya_actor',
   bux_pul_korinish_v1: 'kompaniya_actor',
   bux_hisobot_v1: 'kompaniya_actor',

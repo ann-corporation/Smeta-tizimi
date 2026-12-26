@@ -51,6 +51,7 @@ export const RAD: Record<string, string[]> = {
 
 export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
   muallif: [
+    't2_lab_namuna: yaratdi_actor_id; t2_lab_sozlama: yangilagan_actor_id',
     't2_addrepl_command: actor_id; t2_agent_approval: decided_by; t2_agent_bilim: tasdiqladi; t2_agent_buyruq: tasdiqladi; t2_agent_byudjet: actor_id; t2_agent_command_log: actor_id; t2_agent_fikr: actor_id',
     't2_agent_harakat: actor_id; t2_agent_jurnal: actor_id; t2_agent_kompaniya_sozlama: actor_id, ochirgan_actor_id; t2_agent_kuzatuv_url: tasdiqladi; t2_agent_manba: tasdiqladi; t2_agent_model_katalog: tasdiqladi',
     't2_agent_model_tanlov: actor_id; t2_agent_qoida: tasdiqladi; t2_agent_run: actor_id; t2_agent_sarf: actor_id; t2_agent_taklif: qaror_actor, yaratdi_actor; t2_agent_tool_call: actor_id; t2_agent_ustama: actor_id',
@@ -88,11 +89,11 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_qaror: almashtirdi_id, yozdi_actor_id; t2_qator_bajarilmadi: actor_id, bekor_actor_id; t2_qator_joy_bog: kim; t2_qator_muhr: actor_id; t2_qidiruv_log: actor_id; t2_qulf_siyosat: yangilagan_id',
     't2_r2_yetim: ochirgan; t2_resurs_command_reestr: actor_id; t2_resurs_kategoriya: actor_id; t2_royxat_manba: foydalanuvchi_id; t2_royxat_rozilik: foydalanuvchi_id; t2_shartnoma: imzoladi_actor',
     't2_shartnoma_hujjat: kim_actor_id; t2_shartnoma_karta: actor_id, sana_tasdiqlagan_actor_id; t2_shartnoma_narx_shart: actor_id; t2_shartnoma_oylik_paket: kim_actor_id; t2_shartnoma_qator_qamrov: actor_id',
-    't2_sheets_writeback_log: actor_id; t2_sklad_harakat: c11_actor_id; t2_sklad_kirish_nazorat: tekshirdi_actor_id, yopdi_actor_id; t2_sklad_kochirish: bekor_qildi, yozdi; t2_sklad_mjsh: tayinladi',
+    't2_sheets_writeback_log: actor_id; t2_ombor_qayd: actor_id; t2_sklad_harakat: c11_actor_id; t2_sklad_kirish_nazorat: tekshirdi_actor_id, yopdi_actor_id; t2_sklad_kochirish: bekor_qildi, yozdi; t2_sklad_mjsh: tayinladi',
     't2_sklad_mjsh_akt: qabul_qildi, yaratdi; t2_sklad_mjsh_kirim: kim; t2_smeta_ierarxiya_zaxira: actor_id; t2_smeta_import_sessiya: actor_id; t2_smeta_ozgarish: actor_id, tasdiq_actor_id; t2_smeta_paket: actor_id',
     't2_smeta_paket_import_sessiya: actor_id; t2_smeta_revision: actor_id; t2_smeta_studio_qoralama: yangiladi_actor, yaratdi_actor; t2_smeta_versiya: actor_id, bekor_actor_id',
     't2_smeta_versiya_moslik: qaror_actor_id, tasdiq_actor_id; t2_solishtiruv_istisno: tushuntirgan_id; t2_sorov_hujjat: yangiladi_actor_id; t2_sotuv_audit: actor_id; t2_sotuv_bron: actor_id',
-    't2_sotuv_narx_tarix: actor_id; t2_sotuv_tolov: actor_id; t2_sub_akt: kim_actor; t2_sub_kun_qaror: actor_id; t2_sub_topshiriq: kim_actor; t2_suhbat_bog: boglagan_id; t2_suhbat_havola: yaratuvchi_id',
+    't2_sotuv_narx_tarix: actor_id; t2_sotuv_tolov: actor_id; t2_sub_akt: kim_actor; t2_sub_kun_qaror: actor_id; t2_sub_qamrov: kim_actor; t2_sub_qamrov_versiya: kim_actor; t2_sub_topshiriq: kim_actor; t2_suhbat_bog: boglagan_id; t2_suhbat_havola: yaratuvchi_id',
     't2_svod_yaxlit: actor_id, ochirdi_actor_id; t2_tajriba_sozlama: yangilagan_id; t2_tekshiruv: yaratdi_actor_id; t2_telefon_gateway_log: foydalanuvchi_id; t2_telegram_hodisa: foydalanuvchi_id',
     't2_tender_baho: actor_id; t2_tender_jurnal: actor_id; t2_tender_savol: javob_actor_id, savol_actor_id; t2_texnika_ijara: kim_actor; t2_texnika_ijara_akt: kim_actor, qaror_actor, yuborgan_actor',
     't2_texnika_ijara_kun: imzolagan_actor, yozgan_actor; t2_tizim_xaritasi_ruxsat: berilgan_by; t2_token_harakat: foydalanuvchi_id; t2_token_kvitansiya: foydalanuvchi_id; t2_token_narx_tolovchi: tasdiqladi_actor_id',
@@ -103,6 +104,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_tr_reys: actor_id; t2_username_tarix: foydalanuvchi_id; t2_usta_fakt_qoralama: qaror_actor_id, yozgan_actor_id; t2_xat: actor_id, olindi_actor_id; t2_xizmat_taklif: javob_actor_id; t2_yb_baho: bekor_kim',
     't2_yb_dalil: yaratuvchi_id; t2_yb_haydovchi_hujjat: yangiladi_actor_id; t2_yb_hodisa: actor_id; t2_yb_manzil: yangilagan_id; t2_yb_nizo: moderator_id, ochgan_id; t2_yb_operation: actor_id',
     't2_yb_reys_hujjat: yangiladi_actor_id; t2_yb_tarif: yaratuvchi_id; t2_yb_yuk: yaratuvchi_id; t2_zayavka_xarid: keldi_kim, oldi, tolagan',
+    't2_bux_tolov_muddat: aktor_id; t2_bux_topilma_yopish: yopdi_id, qaytardi_id',
   ],
   texnik: [
     't2_agent_foydalanuvchi_model: actor_id; t2_agent_shaxsiy_sozlama: actor_id; t2_agent_uslub: actor_id; t2_akkaunt_qurilma_izi: foydalanuvchi_id; t2_akkaunt_telefon_izi: foydalanuvchi_id',

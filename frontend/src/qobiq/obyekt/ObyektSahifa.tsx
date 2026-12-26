@@ -16,7 +16,7 @@ import { ROL_NOMI, TUR_NOMI, QADAM_NOMI, asbobHavolalari, type BitimQator, type 
 import { kartaHavolasi } from '../../lib/kutilmoqda/kutilmoqda';
 import { useKutilmoqda } from '../useKutilmoqda';
 import { useAylanma } from '../useAylanma';
-import { qobiqYoliga } from '../reestr';
+import { qobiqYoliga, sahifaKalitKorinadi } from '../reestr';
 import type { BoshObyekt } from '../bosh';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { useSarlavha } from './hooks';
@@ -176,6 +176,12 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
         {sar.isError && <p role="alert" className="text-[13px] text-warn" data-testid="sarlavha-xato">{sar.error instanceof Error ? sar.error.message : t('Obyekt ma’lumotini o‘qib bo‘lmadi')} <button type="button" className="underline" onClick={() => { void sar.refetch(); }}>{t('Qayta urinish')}</button></p>}
         {pasport && <Pasportsatri p={pasport} />}
         {bitimlar.length > 0 && <Zanjir bitimlar={bitimlar} och={zanjirdanOch} />}
+        {pasport?.egasimi && sahifaKalitKorinadi('subpudrat', nk) && (
+          <div className="flex flex-wrap gap-2" data-testid="obyekt-subpudrat">
+            <Link to={`/q/a/subpudrat?bolim=ajratish&obyekt=${obyekt.id}`} data-testid="obyekt-ajratish" className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-[13px] font-medium hover:bg-surface-2">{t('Ishlarni ajratish')}</Link>
+            <Link to="/q/a/subpudrat" data-testid="obyekt-subchilar" className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-[13px] font-medium hover:bg-surface-2">{t('Subpudratchilar')}</Link>
+          </div>
+        )}
         <Navbat kid={kid} oid={obyekt.id} />
       </header>
       {tablar.length > 0 && (

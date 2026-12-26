@@ -401,7 +401,7 @@ function AdminShellInner() {
       <KursYurish />
       <main className="os-workspace relative z-10 flex-1 overflow-hidden flex flex-col">
         {/* YAGONA kompaniya konteksti — barcha /admin/* sahifalari shuni ishlatadi */}
-        <div className="os-context-bar flex-shrink-0 flex flex-wrap items-center gap-2 z-20">
+        <div className="os-context-bar relative flex-shrink-0 flex flex-wrap items-center gap-2 z-30">
           <button type="button" className="os-mobile-only os-menu-button inline-flex items-center justify-center rounded-md" aria-label={mobilMenyuOchiq ? 'Navigatsiyani yopish' : 'Navigatsiyani ochish'} aria-expanded={mobilMenyuOchiq} onClick={() => setMobilMenyuOchiq((open) => !open)}>
             {mobilMenyuOchiq ? <X size={17} /> : <Menu size={17} />}
           </button>
@@ -443,7 +443,7 @@ function AdminShellInner() {
          * `buyurtmachi`/`pudratchi`/`kuzatuvchi` HAQIQATAN yozish huquqiga
          * ega emas — `boss` esa TO'LIQ yozish huquqiga ega. */}
         {!k.globalRejim && k.joriy && (k.joriy.permissions?!k.joriy.permissions.some(p=>/\.write$|f2\.(import|prepare|approve|cancel|correct)$/.test(p)):YOZA_OLMAYDIGAN_ROLLAR.has(effektivRol)) && (
-          <div className="flex-shrink-0 z-20 bg-warn/15 border-b border-warn/30 px-6 py-2 flex items-center gap-2 text-sm text-text backdrop-blur-sm">
+          <div className="flex-shrink-0 bg-warn/15 border-b border-warn/30 px-6 py-2 flex items-center gap-2 text-sm text-text backdrop-blur-sm">
             <AlertTriangle size={16} className="text-warn flex-shrink-0" />
             <span className="flex-1">
               <strong>«{k.joriy.nom}»</strong> kompaniyasida sizga hozir faqat ko‘rish huquqlari berilgan.

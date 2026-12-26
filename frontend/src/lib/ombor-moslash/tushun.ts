@@ -165,8 +165,13 @@ export function xomOqi(matn: string, hozir: Date = new Date()): Qisman {
       q.kontragent = bosh(dm[1] + dm[2]); w = w.slice(0, dm.index) + ' ' + w.slice(dm.index + dm[0].length); q.taxmin ??= 'prixod';
     }
   }
+  /* «SINOVCHI-R2-PTO ga berildi», «Alisher ga»: nom (raqam/chiziqcha bilan ham) va alohida yozilgan «ga». */
+  if (!q.kontragent && !kirimFelBor) {
+    const am = /(?<![\p{L}\d-])(\p{Lu}[\p{L}\d'’-]+)\s+(?:ga|га)(?![\p{L}\d])/u.exec(w);
+    if (am) { q.kontragent = bosh(am[1]); w = w.slice(0, am.index) + ' ' + w.slice(am.index + am[0].length); q.taxmin ??= 'chiqim'; }
+  }
   if (!q.kontragent) {
-    const rm = /(?<![\p{L}\d])(?:prorab(?:ga)?|прораб(?:у)?|brigada(?:ga)?|бригад\p{L}*|bригадир\p{L}*|usta(?:ga)?|мастер\p{L}*|для|kimga)\s+(\p{Lu}[\p{L}\d'’-]*)/u.exec(w)
+    const rm =/(?<![\p{L}\d])(?:prorab(?:ga)?|прораб(?:у)?|brigada(?:ga)?|бригад\p{L}*|bригадир\p{L}*|usta(?:ga)?|мастер\p{L}*|для|kimga)\s+(\p{Lu}[\p{L}\d'’-]*)/u.exec(w)
       ?? (kirimFelBor ? null : /(?<![\p{L}\d])(\p{Lu}[\p{L}'’-]{2,}?)(?:ga|ka|qa)(?![\p{L}\d])/u.exec(w));
     if (rm) { q.kontragent = bosh(rm[1].replace(/(?:ga|ka|qa)$/i, '').replace(/(?<=[а-я]{4})[уюУЮ]$/, '')); w = w.slice(0, rm.index) + ' ' + w.slice(rm.index + rm[0].length); q.taxmin ??= 'chiqim'; }
   }

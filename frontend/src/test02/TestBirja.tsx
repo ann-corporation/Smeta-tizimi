@@ -7,6 +7,7 @@ import { useKompaniya } from './KompaniyaTanlov';
 import { t } from '../i18n/til';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { BirjaTaqqoslash } from './BirjaTaqqoslash';
+import { kompaniyaNomi, useFaolAloqalar } from '../components/buyurtma/aloqalar';
 import { BuyurtmaKabinet } from '../components/buyurtma/BuyurtmaKabinet';
 import { musbatSon, yozuvXatosi } from '../admin/yetkazuvchi/yozuv-xato';
 import { sbBirjaSorovOl, sbBirjaTakliflarOl, sbBirjaRfqYarat, sbBirjaTaklifBer, type BirjaRfq, type BirjaTaklif } from '../api/t2-birja';
@@ -21,6 +22,7 @@ const BIRLIKLAR = ['tonna', 'm2', 'm3', 'kg', 'dona', 'litr'];
 
 export default function TestBirja() {
   const { joriy } = useKompaniya();
+  const aloqalar = useFaolAloqalar(joriy?.id);
   const [activeTab, setActiveTab] = useState<Tab>('rfq');
   const [rfqList, setRfqList] = useState<BirjaRfq[]>([]);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
@@ -210,7 +212,7 @@ export default function TestBirja() {
                     <div key={tk.id} className="rounded-md border p-3" style={{ borderColor: idx === 0 ? 'color-mix(in srgb, var(--ok) 50%, transparent)' : 'var(--border)', background: 'var(--surface-2)' }}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="font-semibold text-text">{t('Kompaniya #{id}', { id: tk.kompaniya_id })}</span>
+                          <span className="font-semibold text-text">{kompaniyaNomi(aloqalar, tk.kompaniya_id).startsWith('#') ? t('Kompaniya #{id}', { id: tk.kompaniya_id }) : kompaniyaNomi(aloqalar, tk.kompaniya_id)}</span>
                           {idx === 0 && <span className="fz-stamp fz-stamp--ok ml-2">{t('Eng arzon')}</span>}
                           <span className="block text-[12px] text-text-dim">{tk.izoh || t('Izohsiz')}</span>
                           <span className="block text-[11px] text-text-mute">{new Date(tk.yaratilgan_vaqt).toLocaleString('ru-RU')}</span>

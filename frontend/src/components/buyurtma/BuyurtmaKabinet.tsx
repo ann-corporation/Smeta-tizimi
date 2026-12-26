@@ -5,9 +5,12 @@ import { transportSorovYoli } from '../../lib/yetkazuvchi/transport-sorov';
 import { toast } from '../../umumiy/ui/Toast';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
-import { IJROCHI_QADAM } from '../../lib/yetkazuvchi/buyurtma-holat';
+import { IJROCHI_QADAM, BUYURTMA_HOLAT_NOMI, type BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
+import { ayirma2 } from '../../lib/hisob-yadro';
+import { bugunToshkent } from '../../lib/aosr-sana';
+import { JonatmaForma, SavdoHujjati } from './Jonatma';
 import {
-  buyurtmaOlishYoz, buyurtmaOtish, buyurtmaTafsilotOl, buyurtmaTolovHolatiOl, buyurtmaXatosi, buyurtmalarOl, type BuyurtmaQator, type BuyurtmaRoyxatQator, type TolovHolatiQator,
+  buyurtmaOlishYoz, buyurtmaOtish, buyurtmaTafsilotOl, buyurtmaTolovHolatiOl, buyurtmaXatosi, buyurtmalarOl, type BuyurtmaRoyxatQator, type BuyurtmaTafsilot, type TolovHolatiQator,
 } from '../../api/t2-buyurtma';
 import { BuyurtmaChip } from './BuyurtmaChip';
 import { kompaniyaNomi, useFaolAloqalar } from './aloqalar';
@@ -19,7 +22,7 @@ const TOLOV_NOMI = { tolangan: 'To‘langan', qisman: 'Qisman to‘langan', tola
  * Qabul qilish > Bajarishni boshlash > Tayyor > Topshirdim. «Tayyor» dan oldin baza olib ketish joyini talab qiladi:
  * ombor/manzil so'raladi (faqat kerak bo'lganda). Yakuniy qabulni xaridor beradi (yetkazuvchi shu yerda kutadi).
  */
-export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
+export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }: { kompaniyaId: number; kompaniyaNom?: string; nomlar?: ReadonlyMap<number, string>; holatlar?: readonly BuyurtmaHolat[] }) {
   const navigate = useNavigate();
   const aloqalar = useFaolAloqalar(kompaniyaId);
   const [qatorlar, setQatorlar] = useState<BuyurtmaRoyxatQator[] | null>(null);
@@ -29,13 +32,16 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
   const [olishId, setOlishId] = useState<number | null>(null);
   const [manzil, setManzil] = useState('');
   const [ochiq, setOchiq] = useState<number | null>(null);
-  const [tarkib, setTarkib] = useState<BuyurtmaQator[] | null>(null);
+  const [tarkib, setTarkib] = useState<BuyurtmaTafsilot | null>(null);
+  const [jonatma, setJonatma] = useState<BuyurtmaTafsilot | null>(null);
+  const [hujjat, setHujjat] = useState<{ tur: 'hisob' | 'yukxati'; b: BuyurtmaRoyxatQator; d: BuyurtmaTafsilot } | null>(null);
 
   useEffect(() => {
     let bekor = false;
     void buyurtmalarOl({ kompaniyaId, yonalish: 'menga', limit: 100 }).then((r) => {
       if (bekor) return;
-      if (r.ok) { setQatorlar(r.qatorlar); setXato(null); } else { setXato(r.error); setQatorlar((q) => q ?? []); }
+      if (r.ok && Array.isArray(r.qatorlar)) { setQatorlar(r.qatorlar); setXato(null); }
+      else { setXato(r.ok ? t('Server noto‘g‘ri javob qaytardi') : r.error); setQatorlar((q) => q ?? []); }
     });
     return () => { bekor = true; };
   }, [kompaniyaId, kalit]);
@@ -44,7 +50,7 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
   const [tolov, setTolov] = useState<Record<number, TolovHolatiQator>>({});
   useEffect(() => {
     let bekor = false;
-    void buyurtmaTolovHolatiOl(kompaniyaId).then((r) => { if (!bekor && r.ok) setTolov(Object.fromEntries(r.qatorlar.map((x) => [x.buyurtma_id, x]))); });
+    void buyurtmaTolovHolatiOl(kompaniyaId).then((r) => { if (!bekor && r.ok && Array.isArray(r.qatorlar)) setTolov(Object.fromEntries(r.qatorlar.map((x) => [x.buyurtma_id, x]))); });
     return () => { bekor = true; };
   }, [kompaniyaId, kalit]);
 
@@ -52,7 +58,25 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
     if (ochiq === b.id) { setOchiq(null); return; }
     setOchiq(b.id); setTarkib(null);
     const r = await buyurtmaTafsilotOl(kompaniyaId, b.id);
-    if (r.ok) setTarkib(r.qatorlar); else { toast(t(r.error), 'danger'); setOchiq(null); }
+    if (r.ok && Array.isArray(r.qatorlar)) setTarkib(r); else { toast(t(r.ok ? 'Server noto‘g‘ri javob qaytardi' : r.error), 'danger'); setOchiq(null); }
+  };
+
+  /** Jo'natish va hujjat oynalari uchun tafsilot. */
+  const tafsilotBilan = async (b: BuyurtmaRoyxatQator, keyin: (d: BuyurtmaTafsilot) => void) => {
+    setBandId(b.id);
+    try {
+      const r = await buyurtmaTafsilotOl(kompaniyaId, b.id);
+      if (!r.ok || !Array.isArray(r.qatorlar) || !r.buyurtma) { toast(t(r.ok ? 'Server noto‘g‘ri javob qaytardi' : r.error), 'danger'); return; }
+      keyin(r);
+    } finally { setBandId(null); }
+  };
+  const jonat = async (b: BuyurtmaRoyxatQator, izoh: string) => {
+    setBandId(b.id);
+    try {
+      const r = await buyurtmaOtish(kompaniyaId, { buyurtmaId: b.id, kutilganVersiya: b.versiya, holat: 'topshirildi', izoh });
+      if (!r.ok) { toast(t(buyurtmaXatosi(r)), 'danger'); if (r.code === 'VERSIYA_ESKI') qaytaYukla(); return; }
+      toast(t('Saqlandi'), 'ok'); setJonatma(null); qaytaYukla();
+    } finally { setBandId(null); }
   };
 
   const qadam = async (b: BuyurtmaRoyxatQator, ga: BuyurtmaRoyxatQator['holat']) => {
@@ -97,15 +121,21 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
     } finally { setBandId(null); }
   };
 
+  const korinadigan = qatorlar && holatlar ? qatorlar.filter((b) => holatlar.includes(b.holat)) : qatorlar;
+  const xaridorNomi = (b: BuyurtmaRoyxatQator) => {
+    const n = kompaniyaNomi(aloqalar, b.xaridor_kompaniya_id);
+    return n.startsWith('#') ? nomlar?.get(b.xaridor_kompaniya_id) ?? tolov[b.id]?.xaridor_nom ?? n : n;
+  };
+
   return (
     <section className="fz-panel" aria-label={t('Menga kelgan buyurtmalar')}>
-      <div className="fz-panel__h"><span className="inline-flex items-center gap-2"><Truck size={14} />{t('Menga kelgan buyurtmalar')}</span><span>{qatorlar?.length ?? ''}</span></div>
+      <div className="fz-panel__h"><span className="inline-flex items-center gap-2"><Truck size={14} />{t('Menga kelgan buyurtmalar')}</span><span>{korinadigan?.length ?? ''}</span></div>
       {xato && <p className="fz-note" role="alert">{xato}</p>}
-      {qatorlar === null ? <div className="skel h-12 rounded" /> : qatorlar.length === 0 ? (
+      {korinadigan === null ? <div className="skel h-12 rounded" /> : korinadigan.length === 0 ? (
         <p className="text-[12.5px] text-text-mute">{t('Hozircha sizga buyurtma kelmagan.')}</p>
       ) : (
         <ul className="divide-y divide-border">
-          {qatorlar.map((b) => {
+          {korinadigan.map((b) => {
             const q = IJROCHI_QADAM[b.holat];
             const band = bandId === b.id;
             return (
@@ -113,7 +143,7 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="min-w-0">
                     <span className="fz-c-shifr">{'#' + b.id}</span>{' '}
-                    <span className="font-medium">{kompaniyaNomi(aloqalar, b.xaridor_kompaniya_id)}</span>{' '}
+                    <span className="font-medium">{xaridorNomi(b)}</span>{' '}
                     <span className="text-[12px] text-text-mute">{t('Qatorlar: {n}', { n: b.qator_soni })}</span>{' '}
                     {b.summa_nds_siz != null && <span className="fz-chip"><FmtN val={b.summa_nds_siz} /> {t('so‘m, QQS siz')}</span>}
                   </span>
@@ -121,6 +151,9 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
                     <BuyurtmaChip holat={b.holat} />
                     {tolov[b.id] && <span className="fz-chip" title={t('To‘lov holati xaridor ochgan ma’lumot bo‘yicha')}>{tolov[b.id].ruxsat ? (tolov[b.id].tolov_holati ? t(TOLOV_NOMI[tolov[b.id].tolov_holati as keyof typeof TOLOV_NOMI]) : t('To‘lov: ma’lumot yo‘q')) : t('To‘lov: xaridor ko‘rsatmagan')}</span>}
                     <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => void tarkibniKoz(b)}>{ochiq === b.id ? t('Yashirish') : t('Tarkibi')}</button>
+                    {b.holat === 'tayyor' && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, setJonatma)}>{t('Yuk xati bilan jo‘natdim')}</button>}
+                    {!['yuborildi', 'rad', 'bekor'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'hisob', b, d }))}>{t('Hisob')}</button>}
+                    {['tayyor', 'topshirildi', 'qisman', 'qabul_qilindi_yakuniy', 'nizo'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'yukxati', b, d }))}>{t('Yuk xati')}</button>}
                     {(b.holat === 'bajarilmoqda' || b.holat === 'tayyor') && (
                       <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void transportSora(b)}>{t('Transport so‘rash')}</button>
                     )}
@@ -130,6 +163,12 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
                     </>) : b.holat === 'topshirildi' ? <span className="text-[12px] text-text-mute">{t('Xaridor qabul qilishini kutmoqda')}</span> : null}
                   </span>
                 </div>
+                <p className="m-0 mt-1 text-[11.5px] text-text-mute" data-testid={`holat-qatori-${b.id}`}>
+                  {(['yuborildi', 'qabul_qilindi', 'bajarilmoqda', 'tayyor', 'topshirildi', 'qabul_qilindi_yakuniy'] as const).map((h, i) => (
+                    <span key={h} className={h === b.holat ? 'font-semibold text-text' : ''}>{i ? ' → ' : ''}{t(BUYURTMA_HOLAT_NOMI[h])}</span>))}
+                  {['rad', 'bekor', 'qisman', 'nizo'].includes(b.holat) && <span className="font-semibold text-warn"> · {t(BUYURTMA_HOLAT_NOMI[b.holat])}</span>}
+                </p>
+                {jonatma?.buyurtma.id === b.id && <JonatmaForma tafsilot={jonatma} band={band} yubor={(izoh) => void jonat(b, izoh)} yop={() => setJonatma(null)} />}
                 {olishId === b.id && (
                   <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md border border-border p-2">
                     <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[12px]">
@@ -142,14 +181,21 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
                 {ochiq === b.id && (
                   <div className="mt-2 text-[12.5px]">
                     {tarkib === null ? <div className="skel h-8 rounded" /> : (
+                      <>
+                      {tarkib.buyurtma?.izoh && <p className="m-0 whitespace-pre-wrap text-text-mute">{tarkib.buyurtma.izoh}</p>}
                       <ul className="divide-y divide-border">
-                        {tarkib.map((x) => (
-                          <li key={x.id} className="flex justify-between gap-3 py-1">
-                            <span>{x.nom}</span>
-                            <span className="tabular-nums"><FmtN val={x.miqdor} /> {x.birlik}</span>
-                          </li>
-                        ))}
+                        {tarkib.qatorlar.map((x) => {
+                          const farq = x.qabul_miqdor == null ? null : ayirma2(x.qabul_miqdor, x.miqdor);
+                          return (
+                            <li key={x.id} className="flex flex-wrap justify-between gap-3 py-1">
+                              <span>{x.nom}</span>
+                              <span className="tabular-nums"><FmtN val={x.miqdor} /> {x.birlik}
+                                {x.qabul_miqdor != null && <span className={farq || (x.qabul_holat && x.qabul_holat !== 'butun') ? 'text-warn' : 'text-ok'} data-testid={`qabul-${x.id}`}> · {t('qabul qilindi')}: <FmtN val={x.qabul_miqdor} />{farq ? <> ({t('farq')}: <FmtN val={farq} />)</> : null}{x.qabul_holat === 'shikast' ? ` · ${t('shikastlangan')}` : x.qabul_holat === 'kam' ? ` · ${t('kam keldi')}` : ''}</span>}
+                              </span>
+                            </li>);
+                        })}
                       </ul>
+                      </>
                     )}
                   </div>
                 )}
@@ -158,6 +204,9 @@ export function BuyurtmaKabinet({ kompaniyaId }: { kompaniyaId: number }) {
           })}
         </ul>
       )}
+      {hujjat && <SavdoHujjati sarlavha={hujjat.tur === 'hisob' ? t('Hisob') : t('Yuk xati')} raqam={String(hujjat.b.id)} sana={bugunToshkent()} beruvchi={kompaniyaNom ?? '—'} oluvchi={xaridorNomi(hujjat.b)}
+        qatorlar={hujjat.d.qatorlar.map((q) => ({ nom: q.nom, birlik: q.birlik, miqdor: q.miqdor, narx: q.narx }))} qqsFoiz={hujjat.d.buyurtma.qqs_foiz} yetkazishNarx={hujjat.d.buyurtma.yetkazish_narx}
+        shartlar={[[t('Yetkazish manzili'), typeof hujjat.d.buyurtma.shart?.manzil === 'string' ? hujjat.d.buyurtma.shart.manzil : null], [t('Izoh'), hujjat.d.buyurtma.izoh]]} yop={() => setHujjat(null)} />}
     </section>
   );
 }

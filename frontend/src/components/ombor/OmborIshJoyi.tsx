@@ -10,6 +10,7 @@ import {
 import { OpsOyna } from '../kompaniya-ops/OpsUi';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { OmborKiritish } from './OmborKiritish';
+import { YagonaQoldiqBolimi } from './YagonaQoldiq';
 import { OmborAmallar } from './OmborAmallar';
 import { OmborHisobotPaneli } from './OmborHisobot';
 import { OmborLugat } from './OmborLugat';
@@ -40,7 +41,7 @@ export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, ki
     {tab === 'bugun' && <OmborHisobotPaneli kompaniyaId={kompaniyaId} skladId={skladId} yangilash={yangilash} kompakt />}
     {tab === 'hisobot' && <OmborHisobotPaneli kompaniyaId={kompaniyaId} skladId={skladId} yangilash={yangilash} yozishMumkin={yozishMumkin} />}
     {tab === 'lugat' && <OmborLugat kompaniyaId={kompaniyaId} skladId={skladId} yozishMumkin={yozishMumkin} />}
-    {tab === 'qoldiq' && <QoldiqJadval kompaniyaId={kompaniyaId} skladId={skladId} yozishMumkin={yozishMumkin} yangilash={yangilash} onO_zgardi={yan} />}
+    {tab === 'qoldiq' && <><YagonaQoldiqBolimi kompaniyaId={kompaniyaId} /><QoldiqJadval kompaniyaId={kompaniyaId} skladId={skladId} yozishMumkin={yozishMumkin} yangilash={yangilash} onO_zgardi={yan} /></>}
   </section>;
 }
 

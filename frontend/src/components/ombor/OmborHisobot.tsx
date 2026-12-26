@@ -87,7 +87,7 @@ export function OmborHisobotPaneli({ kompaniyaId, skladId, yangilash, kompakt = 
       <thead><tr className="text-left text-text-mute"><th className="p-2">{t('Sana')}</th><th className="p-2">{t('Amal')}</th><th className="p-2">{t('Material')}</th><th className="p-2 text-right">{t('Miqdor')}</th>
         <th className="p-2">{t('Kim / kimdan')}</th>{!kompakt && <th className="p-2 text-right">{t('Summa (QQS siz)')}</th>}{!kompakt && <th className="p-2 text-right">{t('QQS bilan')}</th>}</tr></thead>
       <tbody>{(data?.qatorlar ?? []).map((h) => <tr key={h.id} className="border-t border-border">
-        <td className="whitespace-nowrap p-2">{h.sana}</td><td className="p-2">{h.operatsiya === 'prixod' ? t('Kirim') : t('Chiqim')}</td><td className="p-2">{h.nomi}</td>
+        <td className="whitespace-nowrap p-2">{h.sana}</td><td className="p-2">{h.operatsiya === 'prixod' ? t('Kirim') : h.obyekt_id != null ? t('Obyektga berildi') : t('Chiqim')}</td><td className="p-2">{h.nomi}</td>
         <td className="whitespace-nowrap p-2 text-right">{n(h.obyomi)} {h.birligi}</td><td className="p-2">{h.kontragent}{h.obyekt ? ` · ${h.obyekt}` : ''}</td>
         {!kompakt && <td className="whitespace-nowrap p-2 text-right">{h.summa != null ? pul(h.summa) : h.operatsiya === 'prixod' ? (narxQoy?.id === h.id
           ? <span className="inline-flex gap-1"><MoneyInput aria-label={t('Narx (ixtiyoriy)')} inputMode="decimal" value={narxQoy.v} onValueChange={(v) => setNarxQoy({ id: h.id, v })} className="h-[40px] w-28 rounded-md border border-[var(--border-strong)] bg-bg px-2" />

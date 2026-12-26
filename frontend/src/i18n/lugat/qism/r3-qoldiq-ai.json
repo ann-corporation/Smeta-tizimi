@@ -1,0 +1,78 @@
+{
+  "Bu obyekt sizga ulashilgan. Foto lentasi hozircha faqat obyekt egasiga ochiq; sizga yuborilgan aktga biriktirilgan fotolar hujjat ko‘rigida ko‘rinadi.": {
+    "ru": "Этот объект открыт вам другой стороной. Фотолента пока доступна только владельцу объекта; фото, приложенные к отправленному вам акту, видны при просмотре документа.",
+    "en": "This object is shared with you. The photo feed is so far open only to the object owner; photos attached to an act sent to you are visible in the document review."
+  },
+  "Kelgan hujjatlar": {
+    "ru": "Входящие документы",
+    "en": "Incoming documents"
+  },
+  "Obyektga berildi": {
+    "ru": "Передано на объект",
+    "en": "Issued to object"
+  },
+  "Ishga sarflandi": {
+    "ru": "Израсходовано на работы",
+    "en": "Used in work"
+  },
+  "Markaziy ombordan keldi": {
+    "ru": "Поступило с центрального склада",
+    "en": "Received from central warehouse"
+  },
+  "Obyektga keldi": {
+    "ru": "Поступило на объект",
+    "en": "Received on object"
+  },
+  "Omborga keldi": {
+    "ru": "Поступило на склад",
+    "en": "Received in warehouse"
+  },
+  "Faqat markaziy ombor": {
+    "ru": "Только центральный склад",
+    "en": "Central warehouse only"
+  },
+  "Har joy alohida hisoblanadi, qo‘shilmaydi. Ombordan «Chiqim» bilan berilgan mol izda «Obyektga berildi» deb turadi, lekin obyekt qoldig‘iga hali avtomatik qo‘shilmaydi.": {
+    "ru": "Каждое место считается отдельно и не суммируется. Выданное со склада через «Расход» показано в истории как «Передано на объект», но пока не добавляется в остаток объекта автоматически.",
+    "en": "Each location is counted separately, not summed. Goods issued with «Chiqim» appear in the trail as «Issued to object», but are not yet added to the object stock automatically."
+  },
+  "Markaziy ombor qoldig‘i o‘qilmadi yoki sizga ko‘rinmaydi.": {
+    "ru": "Остаток центрального склада не прочитан или вам недоступен.",
+    "en": "Central warehouse stock could not be read or is not visible to you."
+  },
+  "Obyekt qoldig‘i o‘qilmadi.": {
+    "ru": "Остаток объекта не прочитан.",
+    "en": "Object stock could not be read."
+  },
+  "Markaziy omborda material ko‘p: ro‘yxat to‘liq emas, qidirish uchun «Qoldiq» jadvalidan foydalaning.": {
+    "ru": "На центральном складе много материалов: список неполный, для поиска используйте таблицу «Остаток».",
+    "en": "The central warehouse has many materials: the list is incomplete, use the stock table to search."
+  },
+  "Harakat izi o‘qilmadi.": {
+    "ru": "История движения не прочитана.",
+    "en": "Movement trail could not be read."
+  },
+  "Harakat yo‘q.": {
+    "ru": "Движений нет.",
+    "en": "No movements."
+  },
+  "Qoldiq: ombor va obyekt, harakat izi": {
+    "ru": "Остаток: склад и объект, история движения",
+    "en": "Stock: warehouse and object, movement trail"
+  },
+  "Aktni obyekt egasi tuzadi va tahrirlaydi. Siz sizga yuborilgan aktni ko‘rasiz va huquqingiz doirasida qaror berasiz.": {
+    "ru": "Акт составляет и редактирует владелец объекта. Вы видите отправленный вам акт и принимаете решение в пределах своих прав.",
+    "en": "The object owner creates and edits the act. You see the act sent to you and decide within your rights."
+  },
+  "Barcha kelgan aktlar": {
+    "ru": "Все полученные акты",
+    "en": "All received acts"
+  },
+  "Sizga ulashilgan obyektlar bo‘yicha yuborilgan aktlar: ko‘rish, qaror va imzo.": {
+    "ru": "Акты по открытым вам объектам: просмотр, решение и подпись.",
+    "en": "Acts sent for objects shared with you: review, decision and signature."
+  },
+  "Qaror kutayotgan va tuzatishdagi aktlar": {
+    "ru": "Акты, ожидающие решения, и на исправлении",
+    "en": "Acts awaiting decision or in revision"
+  }
+}

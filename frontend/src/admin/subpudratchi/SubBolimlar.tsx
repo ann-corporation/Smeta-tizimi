@@ -1,27 +1,38 @@
 /**
  * Mavjud ikki sahifaga (Subpudratchi: bugun / Subpudrat boshqaruvi) bo'lim almashtirgich: `?bolim=`. Yangi sahifa reestrga qo'shilmaydi -
- * kunlik fakt va texnika ijarasi shu ikki sahifaning bo'limlari (dublikat sahifa yo'q).
+ * ajratish, kelishuv, kunlik fakt va texnika ijarasi shu ikki sahifaning bo'limlari (dublikat sahifa yo'q).
  */
 import { lazy } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import SubpudratchiBugun from './SubpudratchiBugun';
 import SubpudratBoshqaruv from './SubpudratBoshqaruv';
+import { BpBosh, SpBosh } from '../subpudrat/yol';
 
 const SubKunKiritish = lazy(() => import('./SubKunKiritish'));
 const SubKunQabul = lazy(() => import('./SubKunQabul'));
 const TexnikaIjara = lazy(() => import('../texnika/TexnikaIjara'));
+const Ajratish = lazy(() => import('../subpudrat/Ajratish'));
+const Kelishuv = lazy(() => import('../subpudrat/Kelishuv'));
 
-/** Subpudratchi tomoni: ?bolim=kun - kunlik hajm kiritish (telefon). */
+/** Subpudratchi tomoni: sukut — menga taklif qilingan ishlar (bo'lmasa bugungi ko'rinish); ?bolim=kelishuv | bugun | kun. */
 export function SubpudratchiYol() {
   const [q] = useSearchParams();
-  return q.get('bolim') === 'kun' ? <SubKunKiritish /> : <SubpudratchiBugun />;
+  const b = q.get('bolim');
+  if (b === 'kun') return <SubKunKiritish />;
+  if (b === 'kelishuv') return <Kelishuv />;
+  if (b === 'bugun') return <SubpudratchiBugun />;
+  return <SpBosh eski={<SubpudratchiBugun />} />;
 }
 
-/** Bosh pudratchi tomoni: ?bolim=kun-qabul (PTO qarori + oylik xulosa) | ?bolim=texnika (texnika ijarasi). */
+/** Bosh pudratchi tomoni: sukut — doska; ?bolim=ajratish | kelishuv | qator | kun-qabul | texnika. */
 export function SubpudratYol() {
   const [q] = useSearchParams();
   const b = q.get('bolim');
   if (b === 'kun-qabul') return <SubKunQabul />;
   if (b === 'texnika') return <TexnikaIjara />;
-  return <SubpudratBoshqaruv />;
+  if (b === 'ajratish') return <Ajratish />;
+  if (b === 'kelishuv') return <Kelishuv />;
+  /* Mindmap/xarita havolalari (?obyekt=&aloqa=) avvalgi qator bo'yicha topshirishga tushadi. */
+  if (b === 'qator' || q.get('aloqa')) return <SubpudratBoshqaruv />;
+  return <BpBosh eski={<SubpudratBoshqaruv />} />;
 }

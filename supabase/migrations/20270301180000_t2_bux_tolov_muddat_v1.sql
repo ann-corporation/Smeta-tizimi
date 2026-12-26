@@ -66,15 +66,16 @@ begin
   ), h as (
     select q.*, sum(q.summa) over (partition by q.k order by q.sana, q.birinchi) as yigma from q where q.summa > 0
   ), o as (
-    select h.manba_tur, h.manba_id, h.sana, greatest(0, least(h.summa, h.yigma - coalesce(t.tolangan, 0))) as ochiq, m.muddat
+    select h.manba_tur, h.manba_id, h.sana, h.birinchi, k.nom as kontragent, greatest(0, least(h.summa, h.yigma - coalesce(t.tolangan, 0))) as ochiq, m.muddat
     from h left join t on t.k = h.k
+    left join public.t2_kontragent k on k.id = h.k and k.kompaniya_id = p_kompaniya_id
     left join public.t2_bux_tolov_muddat m on m.kompaniya_id = p_kompaniya_id and m.manba_tur = h.manba_tur and m.manba_id = h.manba_id
   )
   select jsonb_build_object('ok', true, 'sana', v_sana,
     'muddatli_soni', count(*) filter (where ochiq > 0 and muddat is not null),
     'muddatsiz_soni', count(*) filter (where ochiq > 0 and muddat is null),
     'hafta_summa', sum(ochiq) filter (where ochiq > 0 and muddat <= v_sana + 7),
-    'royxat', coalesce(jsonb_agg(jsonb_build_object('manba_tur', manba_tur, 'manba_id', manba_id, 'sana', sana, 'muddat', muddat, 'summa', ochiq) order by muddat, sana) filter (where ochiq > 0 and muddat <= v_sana + 7), '[]'::jsonb))
+    'royxat', coalesce(jsonb_agg(jsonb_build_object('provodka_id', birinchi, 'manba_tur', manba_tur, 'manba_id', manba_id, 'kontragent', kontragent, 'sana', sana, 'muddat', muddat, 'summa', ochiq, 'hafta', coalesce(muddat <= v_sana + 7, false)) order by muddat nulls last, sana) filter (where ochiq > 0), '[]'::jsonb))
   into v_res from o;
   return v_res;
 end $$;
@@ -102,8 +103,8 @@ create or replace function public.t2_bux_topilma_yopish_ol_v1(p_actor_id bigint,
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public._t2_bux_ruxsat(p_kompaniya_id, p_actor_id, 'accounting.read');
-  return jsonb_build_object('ok', true, 'qatorlar', (select coalesce(jsonb_agg(jsonb_build_object('kalit', kalit, 'imzo', imzo, 'sabab', sabab, 'yopdi_id', yopdi_id, 'vaqt', yopildi) order by yopildi), '[]'::jsonb)
-    from public.t2_bux_topilma_yopish where kompaniya_id = p_kompaniya_id and qaytarildi is null));
+  return jsonb_build_object('ok', true, 'qatorlar', (select coalesce(jsonb_agg(jsonb_build_object('kalit', y.kalit, 'imzo', y.imzo, 'sabab', y.sabab, 'kim', coalesce(nullif(u.ism, ''), u.login), 'vaqt', y.yopildi) order by y.yopildi), '[]'::jsonb)
+    from public.t2_bux_topilma_yopish y left join public.t2_foydalanuvchi u on u.id = y.yopdi_id where y.kompaniya_id = p_kompaniya_id and y.qaytarildi is null));
 end $$;
 
 revoke all on function public.t2_bux_tolov_muddat_yoz_v1(bigint, bigint, bigint, date, uuid) from public, anon, authenticated;

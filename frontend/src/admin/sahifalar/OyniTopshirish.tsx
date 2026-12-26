@@ -2,7 +2,7 @@
  * OyniTopshirish - oylik topshirish to'plami bitta oynada: F-2 -> to'siqlar -> F-3 -> ijro hujjatlari -> ekranda ko'rish -> yuborish.
  * Mavjud o'qishlar va mavjud yuborish oqimi (ZakazchigaYuborish). Yangi hisob va yozuv yo'q.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Eye, HelpCircle } from 'lucide-react';
 import { aosrQamrovOl } from '../../api/t2-nazorat';
@@ -31,17 +31,22 @@ type Props = {
   akt: { id: number; raqam: string | null; oy: string; tasdiqlangan: boolean };
   /** Buyurtmachiga yuborish mumkin (tasdiqlangan va import manbali emas). */
   yuborishMumkin: boolean;
+  /** Shaxsiy rejim: «tasdiqlangan» emas, «yakunlangan». */
+  shaxsiy?: boolean;
 };
 
-export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborishMumkin }: Props) {
+export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborishMumkin, shaxsiy }: Props) {
   const [manba, setManba] = useState<TopshirishManba | null>(null);
   const [korish, setKorish] = useState<KorinishVaraq[] | null>(null);
   const [band, setBand] = useState(false);
   const [urinish, setUrinish] = useState(0);
   const oy = akt.oy.slice(0, 7);
+  const [oqilmadi, setOqilmadi] = useState(false);
+  const avtoUrindi = useRef(false);
 
   useEffect(() => {
     let faol = true;
+    let qayta: ReturnType<typeof setTimeout> | undefined;
     setManba(null);
     void Promise.all([
       aosrQamrovOl(kompaniyaId, { aktId: akt.id }).catch(() => null),
@@ -52,6 +57,10 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
       ijroRoyxatOl(kompaniyaId, obyektId).catch(() => null),
     ]).then(([q, a, s, p, n, i]) => {
       if (!faol) return;
+      /* Birinchi yuklashda (sovuq server) o'qish yiqilsa - bir marta o'zi qayta o'qiydi. */
+      const yiqildi = [q, a, s, p, n, i].some((x) => !x?.ok);
+      if (yiqildi && !avtoUrindi.current) { avtoUrindi.current = true; qayta = setTimeout(() => setUrinish((x) => x + 1), 1500); }
+      setOqilmadi(yiqildi);
       setManba({
         tasdiqlangan: akt.tasdiqlangan, oy,
         qamrov: q?.ok && Array.isArray(q.natija?.qatorlar) && q.natija.xulosa ? q.natija : null,
@@ -62,7 +71,7 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
         ijro: i?.ok ? i.data : null,
       });
     });
-    return () => { faol = false; };
+    return () => { faol = false; clearTimeout(qayta); };
   }, [kompaniyaId, obyektId, akt.id, akt.tasdiqlangan, oy, urinish]);
 
   const tek = useMemo(() => (manba ? tekshiruvlar(manba) : []), [manba]);
@@ -73,7 +82,8 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
   const toplam = useCallback(async () => {
     setBand(true);
     try {
-      const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
+      let aytildi = false;
+      const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, onTayyorlanmoqda: () => { if (!aytildi) { aytildi = true; toast(t('Hujjat birinchi marta tayyorlanmoqda — o‘zi ochiladi, bosish shart emas.'), 'ok'); } } });
       if (!r.ok) toast(r.xabar, 'danger', undefined, 9000);
       setKorish([...(r.ok ? r.varaqlar : []), reestrVaraq(hujjatlar, { obyekt: obyektNom, oy, raqam: akt.raqam })]);
     } catch { toast(t('Hujjatni ko‘rsatib bo‘lmadi.'), 'danger'); } finally { setBand(false); }
@@ -92,15 +102,17 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
         {tek.map((x) => <span key={x.kod} className="flex-1 border-r border-surface" style={{ background: x.holat === 'ok' ? 'var(--ok)' : x.holat === 'kamchilik' ? 'var(--warn)' : 'transparent' }} />)}
       </div>
 
+      {oqilmadi && <p role="status" className="mt-2 text-[12px] text-warn">{t('Ayrim ma’lumot serverdan o‘qilmadi — shu bandlar tekshirilmadi. «Qayta tekshirish»ni bosing.')}</p>}
+
       <ul className="mt-2 grid gap-1 md:grid-cols-2">
         {tek.map((x) => (
           <li key={x.kod} className="rounded-lg border border-border px-2.5 py-1.5 text-[13px]" data-testid={`tekshiruv-${x.kod}`} data-holat={x.holat}>
             <div className="flex items-center gap-2">
               {x.holat === 'ok' ? <CheckCircle2 size={15} className="shrink-0 text-ok" /> : x.holat === 'kamchilik' ? <AlertTriangle size={15} className="shrink-0 text-warn" /> : <HelpCircle size={15} className="shrink-0 text-text-mute" />}
-              <span className="min-w-0 flex-1">{t(x.holat === 'ok' ? NOMI[x.kod].ok : NOMI[x.kod].yoq)}
+              <span className="min-w-0 flex-1">{t(shaxsiy && x.kod === 'tasdiq' && x.holat === 'ok' ? 'F-2 yakunlangan (pudratchi tomonidan, buyurtmachi tasdig‘i emas)' : x.holat === 'ok' ? NOMI[x.kod].ok : NOMI[x.kod].yoq)}
                 {x.holat === 'kamchilik' && x.kod !== 'tasdiq' && <b> — {x.soni}</b>}
                 {x.holat === 'nomalum' && <span className="text-text-mute"> — {t('tekshirib bo‘lmadi')}</span>}</span>
-              {x.holat === 'kamchilik' && NOMI[x.kod].yol && <Link className="text-[12px] text-accent underline" to={`${NOMI[x.kod].yol}?obyekt=${obyektId}`}>{t('Tuzatish')}</Link>}
+              {x.holat === 'kamchilik' && NOMI[x.kod].yol && <Link className="text-[12px] text-accent underline" to={`${NOMI[x.kod].yol}?obyekt=${obyektId}${NOMI[x.kod].yol === '/admin/aosr' ? `&oy=${oy}` : ''}`}>{t('Tuzatish')}</Link>}
             </div>
             {x.namuna.length > 0 && <div className="truncate pl-6 text-[11.5px] text-text-mute">{x.namuna.join(' · ')}</div>}
           </li>

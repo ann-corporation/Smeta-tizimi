@@ -16,7 +16,7 @@ import { downloadBlob } from '../lib/construction-document-control/export/downlo
  * "Laboratoriya" varag'i: protokollar ro'yxati, forma, aktlarga bog'lash, jami.
  * Qiymat yo'q bo'lsa — bo'sh qoladi (o'ylab topilmaydi); Excel'da to'ldirish chizig'i.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive, Eye } from 'lucide-react';
 import { BepulKorish } from '../components/f2-hujjat/BepulKorish';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
@@ -60,6 +60,7 @@ import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
 import { AosrOmmaviy } from './AosrOmmaviy';
 import { UlashilganBelgi, UlashilganOptionlar, useUlashilganTanlov } from '../components/ulashilgan-tanlov';
+const UlashilganAosr = lazy(() => import('./UlashilganAosr'));
 import { AosrReestrXulosa, AosrTekshiruvPaneli, topilmaMatni } from './AosrTekshiruvPaneli';
 import { aosrReestrTekshir, aosrTekshir, faqatIshlar } from '../lib/aosr-tekshiruv';
 import { AosrTaklif } from './AosrTaklif';
@@ -125,11 +126,15 @@ export default function TestAosr() {
   /* Obyekt: ?obyekt= (qadam chizig'i/boshqa sahifalardan) — birinchi obyektga o'zi tushmaydi (audit 47). */
   const [qidiruv, setQidiruv] = useSearchParams();
   const urlObyekt = Number(qidiruv.get('obyekt')) || null;
+  /* «Oyni topshirish → Tuzatish» shu oyga olib keladi. */
+  const oyUrl = /^\d{4}-\d{2}$/.test(qidiruv.get('oy') ?? '') ? qidiruv.get('oy')! : null;
   const [varaq, setVaraq] = useState<'akt' | 'lab'>('akt');
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useGlobalObyektId(); // yagona yuqori tanlov (navigatsiya oqimi)
   const ws = usePTOWorkspace();
   const ulashilgan = useUlashilganTanlov(kompaniyaId);
+  /* O'z obyekti YO'Q (ro'yxat o'qildi va bo'sh) — texnik nazorat va h.k.: ulashilgan obyektlar ko'rinishi. */
+  const [ozYoq, setOzYoq] = useState<number | null>(null);
   const [aktlar, setAktlar] = useState<AosrV2[]>([]);
   const [coverageXom, setCoverage] = useState<AosrCoverage[]>([]);
   const [protokollar, setProtokollar] = useState<LabProtokol[]>([]);
@@ -184,6 +189,7 @@ export default function TestAosr() {
     sbT2ObyektlarOlKomp(kompaniyaId).then((r) => {
       const q = r.ok ? r.qatorlar ?? [] : [];
       setObyektlar(q);
+      setOzYoq(r.ok && !q.length ? kompaniyaId : null);
       setObyektId((eski) => (eski && q.some((o) => o.id === eski) ? eski : urlObyekt && q.some((o) => o.id === urlObyekt) ? urlObyekt : q[0]?.id ?? null));
     });
     sbKontragentlarOl(kompaniyaId).then((r) => { setLablar((r.qatorlar ?? []).filter((k) => k.mavqe === 'laboratoriya')); setBoshqaKontragent((r.qatorlar ?? []).filter((k) => k.mavqe !== 'laboratoriya' && !!k.inn?.trim())); });
@@ -233,6 +239,7 @@ export default function TestAosr() {
   const tartibMeta = useMemo(() => new Map(aktlar.map((a) => [a.id, aosrTartibMeta(a, bog.get(a.id) ?? [], rz)] as const)), [aktlar, bog, rz]);
   const labYoq = useMemo(() => new Map(aktlar.map((a) => [a.id, labYetishmaydi(a, protokollar.filter((p) => p.aosr_ids?.includes(a.id)).map((p) => p.sinov_turi))] as const)), [aktlar, protokollar]);
   const tartiblangan = useMemo(() => aosrTartibla(aktlar.filter((a) => bekorKorsat || a.holat !== 'bekor'), tartibMeta), [aktlar, tartibMeta, bekorKorsat]);
+  const korinadiganAktlar = oyUrl ? tartiblangan.filter((a) => String(a.sana ?? '').startsWith(oyUrl)) : tartiblangan;
   const raqamHolati = useMemo(() => raqamTekshiruv(faolAktlar, aktlar.filter((a) => a.holat === 'bekor')), [aktlar]); // eslint-disable-line react-hooks/exhaustive-deps
   const sifat = useMemo(() => new Map(aktlar.map((a) => [a.id, aktSifatMuammolari(a)] as const)), [aktlar]);
   const dublikat = useMemo(() => new Set(aktDublikatlari(aktlar)), [aktlar]);
@@ -780,6 +787,10 @@ export default function TestAosr() {
   const pul2 = (v: number) => v.toLocaleString('ru-RU', { minimumFractionDigits: 2 });
   const foiz = (u: number | null) => (u == null ? '—' : `${Math.round(u * 100)}%`);
 
+  if (kompaniyaId && ozYoq === kompaniyaId && ulashilgan.royxat.length) {
+    return <>{ulashilgan.koprik}<Suspense fallback={<div className="skel h-48 rounded-xl" />}><UlashilganAosr kompaniyaId={kompaniyaId} obyektlar={ulashilgan.royxat} /></Suspense></>;
+  }
+
   return (
     <Sahifa
       sarlavha="Yashirin ishlar akti (АОСР)"
@@ -1050,7 +1061,13 @@ export default function TestAosr() {
                     </span></div>
                   )}
                   <AosrReestrXulosa k={tekshiruv.korsatkich} />
-                  {tartiblangan.map((a) => (
+                  {oyUrl && (
+                    <div className="fz-note fz-note--info m-3 flex flex-wrap items-center gap-2" data-testid="aosr-oy-filtr">
+                      <span>{t('Faqat {oy} oyi aktlari: {n} ta', { oy: oyUrl, n: korinadiganAktlar.length })}</span>
+                      <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQidiruv((p) => { const x = new URLSearchParams(p); x.delete('oy'); return x; }, { replace: true })}>{t('Hamma oylar')}</button>
+                    </div>
+                  )}
+                  {korinadiganAktlar.map((a) => (
                     <div key={a.id} id={`aosr-akt-${a.id}`} tabIndex={-1} data-yangi={saqlandi?.id === a.id || undefined} className={`cursor-pointer px-4 py-2.5 hover:bg-surface-2 ${a.holat === 'bekor' ? 'opacity-60' : ''} ${saqlandi?.id === a.id ? 'bg-surface-2 ring-2 ring-accent/60' : ''}`} onClick={() => setForma({ ...a, komissiya: Array.isArray(a.komissiya) ? a.komissiya : [], holat: a.holat === 'bekor' ? 'yangi' : a.holat })}>
                       <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
                         <div className="min-w-0">

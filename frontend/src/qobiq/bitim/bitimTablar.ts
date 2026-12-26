@@ -30,7 +30,7 @@ export const BITIM_TABLAR: readonly BitimTab[] = [
   { kod: 'taqdimlar', nom: 'Taqdim etilgan hujjatlar', sahifa: 'taqdimlar', tavsif: 'Tomon taqdim etgan hujjatlar', turlar: ['pudrat', 'subpudrat'], rollar: NAZORAT_ROL },
   { kod: 'murojaatlar', nom: 'Murojaatlar', sahifa: 'murojaatlar', tavsif: 'Remark va so‘rovlar', turlar: ['pudrat', 'subpudrat', 'yetkazib_berish', 'laboratoriya', 'uk_topshirish'], rollar: HAMMA_ROL },
   { kod: 'subpudrat', nom: 'Subpudrat boshqaruvi', sahifa: 'subpudrat', tavsif: 'Subpudratchi aktlari va topshiriqlari', turlar: ['subpudrat'], rollar: ['buyurtmachi'] },
-  { kod: 'subpudratchi', nom: 'Subpudratchi: bugun', sahifa: 'subpudratchi', tavsif: 'Subpudratchi ish stoli', turlar: ['subpudrat'], rollar: ['ijrochi'] },
+  { kod: 'subpudratchi', nom: 'Menga taklif qilingan ishlar', sahifa: 'subpudratchi', tavsif: 'Subpudratchi ish stoli', turlar: ['subpudrat'], rollar: ['ijrochi'] },
   { kod: 'yetkazuvchi', nom: 'Yetkazuvchi: bugun', sahifa: 'yetkazuvchi', tavsif: 'Kelgan so‘rovlar, takliflar, buyurtmalar', turlar: ['yetkazib_berish'], rollar: ['ijrochi'] },
   { kod: 'tender', nom: 'Tender / xarid', sahifa: 'tender', tavsif: 'Ichki tender va xarid', turlar: ['yetkazib_berish'], rollar: ['buyurtmachi'] },
   { kod: 'tender-ochiq', nom: 'Ochiq tender', sahifa: 'tender-ochiq', tavsif: 'Lot, taqqos, bayonnoma', turlar: ['yetkazib_berish'], rollar: ['buyurtmachi'] },

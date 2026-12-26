@@ -6,7 +6,7 @@ import type { SinovMaydon } from '../../api/t2-lab-sorov';
 import { t } from '../../i18n/til';
 import { inp } from '../zakazchik/tomon-yordam';
 import { MaydonXato } from './holat';
-import { KUB_KALIT, ortacha, yoshKun } from './protokol-tekshiruv';
+import { KUB_KALIT, KUB_MAYDON, ortacha, yoshKun } from './protokol-tekshiruv';
 
 export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKublar, sana, yoshQolda, setYoshQolda, xato }: {
   maydonlar: readonly SinovMaydon[]; qiymat: Record<string, string>; setQiymat: (k: string, v: string) => void;
@@ -16,7 +16,7 @@ export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKubl
   const hisob = yoshKun(qiymat.quyma_sana, sana);
   return (
     <div className="grid gap-2 md:grid-cols-2">
-      {maydonlar.map((m) => {
+      {maydonlar.filter((m) => !KUB_MAYDON.test(m.kalit)).map((m) => {
         const nom = `${m.nom}${m.birlik ? ` (${m.birlik})` : ''}${m.majburiy ? ' *' : ''}`;
         if (m.kalit === KUB_KALIT) {
           const o = ortacha(kublar);
@@ -41,10 +41,11 @@ export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKubl
         }
         return (
           <label key={m.kalit} className="min-w-0 text-xs text-text-dim">{nom}
-            <input type={m.tur === 'sana' ? 'date' : 'text'} inputMode={m.tur === 'son' ? 'decimal' : undefined} className={`${inp} mt-1 block w-full`} aria-invalid={!!xato[m.kalit]}
+            <input list={m.kalit === 'standart_tahrir' ? 'lab-standart-royxat' : undefined} type={m.tur === 'sana' ? 'date' : 'text'} inputMode={m.tur === 'son' ? 'decimal' : undefined} className={`${inp} mt-1 block w-full`} aria-invalid={!!xato[m.kalit]}
               value={qiymat[m.kalit] ?? ''} onChange={(e) => setQiymat(m.kalit, e.target.value)} />
             <MaydonXato kalit={m.kalit} matn={xato[m.kalit]} /></label>);
       })}
+      <datalist id="lab-standart-royxat"><option value="ГОСТ 10180" /><option value="ГОСТ 18105" /><option value="ГОСТ 22690" /></datalist>
     </div>
   );
 }

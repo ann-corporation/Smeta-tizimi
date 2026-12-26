@@ -5,6 +5,8 @@ import { kasbQuvur, type JarvisEnv } from '../_shared/jarvis/chat';
 import { jarvisKichikGap, jarvisRahmatJavobi, jarvisSalomJavobi } from '../../src/lib/jarvis/intent';
 import { jarvisHelp } from '../../src/lib/jarvis/answers';
 import { smetaMcpClient } from '../_shared/jarvis/mcp-client';
+import { tezSavolServer } from '../_shared/tez-savol-server';
+import { tezSavolTani } from '../../src/lib/raqam-manba/tez-savol-yadro';
 
 type Env = JarvisEnv & { SESSIYA_KALIT: string };
 const headers = { 'Cache-Control': 'no-store' };
@@ -40,6 +42,16 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!company) return xato('Tizim_02 tepasidan kompaniyani tanlang', 422);
   if (!sess.kompaniyalar.some((a) => a.kompaniya_id === company)) return xato('Bu kompaniyaga ruxsat yo‘q', 403);
   if (!ctx.env.SUPABASE_URL || !ctx.env.SUPABASE_KEY) return xato('Supabase AI konteksti sozlanmagan', 503);
+
+  /* Oddiy sonli savol: LLMsiz va tokensiz, token tekshiruvidan (kasbQuvur) OLDIN — veb chat bilan bir xil yadro. */
+  const tez = tezSavolTani(savol);
+  if (tez) {
+    const r = await tezSavolServer(ctx, tez, {
+      kompaniyaId: company, ruxsatlar: sess.permissionsByCompany?.[company] ?? [], superadmin: sess.rol === 'superadmin',
+    });
+    const yol = r.sahifalar[0]?.yol;
+    return javob({ javob: r.matn, model: 'tez-savol', ...(yol ? { dalil: { yol } } : {}) });
+  }
 
   try {
     const result = await kasbQuvur({ ...ctx.env, jarvisMcp: smetaMcpClient(ctx.env.SMETA_MCP, ctx.request, company, undefined, { sessiya: ctx.env.SESSIYA_KALIT, jarvis: ctx.env.JARVIS_MCP_KALIT }) }, actor, company, {

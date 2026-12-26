@@ -963,7 +963,8 @@ export function F2TayyorlashNative() {
     const sarlavha = `Ф-2 № ${raqam || '—'} · ${object.nom} · ${oy.slice(0, 7)}`;
     if (aktKorish) {
       if (!akt || !joriy?.id) return;
-      const r = await hujjatKorinishOl({ kompaniyaId: joriy.id, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
+      let aytildi = false;
+      const r = await hujjatKorinishOl({ kompaniyaId: joriy.id, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, onTayyorlanmoqda: () => { if (!aytildi) { aytildi = true; toast(t('Hujjat birinchi marta tayyorlanmoqda — o‘zi ochiladi, bosish shart emas.'), 'ok'); } } });
       if (!r.ok) { toast(r.xabar, 'danger', undefined, 9000); return; }
       setBepulNusxa({ varaqlar: r.varaqlar, sarlavha });
       return;

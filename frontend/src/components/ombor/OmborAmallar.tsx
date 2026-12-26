@@ -29,9 +29,9 @@ export function OmborAmallar({ kompaniyaId, skladId, skladNomi, yozishMumkin, on
           </button>
         ))}
       </div>
-      {amal === 'qabul' && <QabulQilish kompaniyaId={kompaniyaId} onYozildi={onOzgardi} />}
+      {amal === 'qabul' && <QabulQilish kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} onYozildi={onOzgardi} />}
       {amal === 'sanoq' && <OmborSanoq kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} />}
-      {amal === 'meyor' && <MeyorChiqim kompaniyaId={kompaniyaId} />}
+      {amal === 'meyor' && <MeyorChiqim kompaniyaId={kompaniyaId} skladId={skladId} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { sahifaAlmashdiBildir } from './api/tarmoq-qatlam';
 import { titleForPath } from './lib/pageTitle';
 import { SahifaYuklanmoqda } from './umumiy/ui/SahifaYuklanmoqda';
+import { XatoChegarasi } from './umumiy/ui/XatoChegarasi';
 import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
 import { TasdiqContainer } from './umumiy/ui/Tasdiq';
 import { ToastContainer } from './umumiy/ui/Toast';
@@ -221,9 +222,9 @@ export default function App() {
 
         {/* Admin shell and routes */}
         <Route path="/admin" element={
-          <Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">{t('Yuklanmoqda…')}</div>}>
+          <XatoChegarasi nom="admin"><Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">{t('Yuklanmoqda…')}</div>}>
             <AdminShell />
-          </Suspense>
+          </Suspense></XatoChegarasi>
         }>
           {/* ⚡ 2026-08-27 (Claude, foydalanuvchi ko'rsatmasi bilan):
               TIZIM ALMASHUVI — Tizim_02 endi ASOSIY sahna. Avval bu yerda
@@ -458,9 +459,9 @@ export default function App() {
 
         {/* Qobiq (yangi ko'rinish, sinov): bo'limlar qobiq/qobiq-reestr.json da; /q/a/* — mavjud /admin sahifasi o'ng oynada. */}
         <Route path="/q" element={
-          <Suspense fallback={<SahifaYuklanmoqda />}>
+          <XatoChegarasi nom="qobiq"><Suspense fallback={<SahifaYuklanmoqda />}>
             <QobiqShell />
-          </Suspense>
+          </Suspense></XatoChegarasi>
         }>
           <Route index element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqUy /></Suspense>} />
           <Route path="bosh" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBosh /></Suspense>} />

@@ -22,10 +22,10 @@ const yorliq = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-
  * Shartnoma oldindan tanlanadi (qatordan ochilsa). Summa — QQS bilan (bankdan o'tgan haqiqiy pul), ustama qo'llanmaydi;
  * bo'sh summa saqlanmaydi (NULL ≠ 0). Takror bosish ikkinchi to'lov yaratmaydi (operation_id bir oyna uchun bitta).
  */
-export function TolovForma({ kompaniyaId, shartnomalar, shartnomaId = null, yop, onSaved }: {
-  kompaniyaId: number; shartnomalar: readonly TolovShartnoma[]; shartnomaId?: number | null; yop: () => void; onSaved?: () => void;
+export function TolovForma({ kompaniyaId, shartnomalar, shartnomaId = null, yop, onSaved, boshlangich }: {
+  kompaniyaId: number; shartnomalar: readonly TolovShartnoma[]; shartnomaId?: number | null; yop: () => void; onSaved?: () => void; boshlangich?: Partial<TolovShakl>;
 }) {
-  const [shakl, setShakl] = useState<TolovShakl>(() => bosTolovShakl(shartnomaId ?? (shartnomalar.length === 1 ? shartnomalar[0].id : null)));
+  const [shakl, setShakl] = useState<TolovShakl>(() => ({ ...bosTolovShakl(shartnomaId ?? (shartnomalar.length === 1 ? shartnomalar[0].id : null)), ...boshlangich }));
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [urinildi, setUrinildi] = useState(false);
   const [dublikat, setDublikat] = useState<DublikatTolov[]>([]);

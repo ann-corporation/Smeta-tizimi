@@ -138,7 +138,7 @@ export function F2TarixNative() {
   const [narxTasdiq, setNarxTasdiq] = useState<{ akt: T2AktReestr; token: number | null } | null>(null);
   const [bepulNusxa, setBepulNusxa] = useState<{ varaqlar: KorinishVaraq[]; sarlavha: string } | null>(null);
   /** Bepul ko'rish holati: xabar null - tayyorlanmoqda; matn - ochilmadi (qayta urinish bilan). */
-  const [korish, setKorish] = useState<{ aktId: number; xabar: string | null } | null>(null);
+  const [korish, setKorish] = useState<{ aktId: number; xabar: string | null; tayyorlanmoqda?: boolean } | null>(null);
   const korishNav = useRef<AbortController | null>(null);
 
   const [selectedAktId, setSelectedAktId] = useState<number | null>(null);
@@ -389,7 +389,7 @@ export function F2TarixNative() {
     const nav = new AbortController();
     korishNav.current = nav;
     setKorish({ aktId: akt.id, xabar: null });
-    const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, signal: nav.signal });
+    const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, signal: nav.signal, onTayyorlanmoqda: () => { if (!nav.signal.aborted) setKorish({ aktId: akt.id, xabar: null, tayyorlanmoqda: true }); } });
     if (nav.signal.aborted) return; // boshqa akt tanlandi yoki sahifadan chiqildi
     korishNav.current = null;
     if (!r.ok) { setKorish({ aktId: akt.id, xabar: r.xabar }); return; }
@@ -575,7 +575,8 @@ export function F2TarixNative() {
                     {tahrirHavolalari(selectedAkt)}
                     {selectedLines.length > 0 && <>
                       <button type="button" data-testid="f2-ekranda-korish" onClick={() => void ekrandaKor(selectedAkt)} disabled={korish?.aktId === selectedAkt.id && korish.xabar == null} className="fz-btn"><Eye />{korish?.aktId === selectedAkt.id && korish.xabar == null ? t('Ko‘rinish tayyorlanmoqda…') : t('Koʻrish')}</button>
-                      {korish?.aktId === selectedAkt.id && korish.xabar != null && <span role="alert" data-testid="f2-korish-xato" className="fz-note fz-note--danger w-full flex-wrap items-center gap-2">
+                      {korish?.aktId === selectedAkt.id && korish.tayyorlanmoqda && <span role="status" data-testid="f2-korish-tayyorlanmoqda" className="fz-note fz-note--info w-full">{t('Hujjat birinchi marta tayyorlanmoqda — o‘zi ochiladi, bosish shart emas.')}</span>}
+{korish?.aktId === selectedAkt.id && korish.xabar != null && <span role="alert" data-testid="f2-korish-xato" className="fz-note fz-note--danger w-full flex-wrap items-center gap-2">
                         <span className="min-w-0 flex-1">{korish.xabar} {t('«Qayta urinish»ni bosing. Takrorlansa, birozdan so‘ng urinib ko‘ring yoki «Murojaat» orqali xabar bering.')}</span>
                         <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ekrandaKor(selectedAkt)}>{t('Qayta urinish')}</button>
                       </span>}
@@ -599,6 +600,7 @@ export function F2TarixNative() {
                   ostida={<>
                     {topshirish && !f2YozishYopiq && selectedAkt.oy && (workspace.companyId ?? joriy?.id) != null && <OyniTopshirish key={selectedAkt.id} kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom}
                       akt={{ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, tasdiqlangan: selectedAkt.lifecycle_status === 'approved' }}
+                      shaxsiy={rejim === 'shaxsiy'}
                       yuborishMumkin={selectedAkt.lifecycle_status === 'approved' && importAkt?.id === selectedAkt.id && importAkt.import === false} />}
                     {(workspace.companyId ?? joriy?.id) != null && <F2Hujjatlar kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom} akt={selectedAkt} />}
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}
