@@ -1,0 +1,164 @@
+/**
+ * Bosh pudratchi: «Subpudratchilar» doskasi. Yuqorida — meni kutayotgan narsalar; pastda har obyekt: kimda qaysi ish,
+ * bajarilgan ulush (chiziq), qabul qilingan aktlar, marja. Server hali yo'q bo'lsa (FUNKSIYA_YOQ) chaqiruvchi eski sahifani ko'rsatadi.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { toast } from '../../umumiy/ui/Toast';
+import { DataTable, EmptyState, ErrorState, LoadingState, Money, PageHeader, Quantity, StatusBadge, type Column } from '../../umumiy/ui/tizim';
+import { subAktQarori, subAktTafsilotOl, subAktlarOl, subBoshqaruvOl, type SubAktQisqa, type SubAktTafsilot, type SubTopshiriq } from '../../api/t2-sub';
+import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
+import { t } from '../../i18n/til';
+import { hisobOl, type Qamrov } from './api';
+import { holatMatni, usulNomi, xatoMatni } from './matn';
+import { Chiziq } from './qismlar';
+
+export type DoskaQatori = {
+  q: Qamrov; ishlar: number | null; bajarildi: number | null; qabulAktlar: number; qabulSumma: number | null; marja: number | null;
+};
+
+/** Bajarilgan ulush: qabul qilingan hajm × kelishilgan narx / kelishilgan summa (hajm birliklari har xil bo'lgani uchun pul bo'yicha). */
+export function bajarilganUlush(top: ReadonlyArray<Pick<SubTopshiriq, 'hajm' | 'qabul_hajm' | 'narx'>>): number | null {
+  const jami = yigindi2Qatiy(top.map((x) => qatorSumma(x.hajm, x.narx)));
+  const qabul = yigindi2Qatiy(top.map((x) => qatorSumma(x.qabul_hajm, x.narx)));
+  return jami && qabul != null ? qabul / jami : null;
+}
+
+export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yangila: () => void }) {
+  const { joriy } = useKompaniya();
+  const kid = joriy?.id ?? null;
+  const otish = useNavigate();
+  const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null);
+  const [qatorlar, setQatorlar] = useState<DoskaQatori[] | null>(null);
+  const [xato, setXato] = useState<string | null>(null);
+  const [kalit, setKalit] = useState(0);
+  const [ochiqAkt, setOchiqAkt] = useState<{ a: SubAktQisqa; t: SubAktTafsilot | null } | null>(null);
+  const [izoh, setIzoh] = useState('');
+  const [band, setBand] = useState(false);
+
+  const yukla = useCallback(async () => {
+    if (kid == null) return;
+    setXato(null);
+    const faol = qamrovlar.filter((q) => q.tomon === 'bp' && q.holat !== 'bekor' && q.holat !== 'rad');
+    const obyektlar = [...new Set(faol.map((q) => q.obyekt_id).filter((x): x is number => x != null))];
+    const [ak, tops, hisoblar] = await Promise.all([
+      subAktlarOl(kid, 'kelgan'),
+      Promise.all(obyektlar.map(async (o) => [o, await subBoshqaruvOl(kid, o)] as const)),
+      Promise.all(faol.map(async (q) => [q.id, await hisobOl(kid, q.id)] as const)),
+    ]);
+    if (!ak.ok) { setXato(t(ak.error)); return; }
+    setAktlar(ak.natija.aktlar);
+    const top = new Map(tops.map(([o, r]) => [o, r.ok ? r.natija.topshiriqlar : null]));
+    const his = new Map(hisoblar.map(([id, r]) => [id, r.ok ? r.natija : null]));
+    setQatorlar(faol.map((q) => {
+      const ozim = q.obyekt_id == null ? null : top.get(q.obyekt_id)?.filter((x) => x.aloqa_id === q.aloqa_id) ?? null;
+      const h = his.get(q.id);
+      const qabul = ak.natija.aktlar.filter((a) => a.aloqa_id === q.aloqa_id && a.obyekt_id === q.obyekt_id && a.holat === 'qabul');
+      return {
+        q, ishlar: h ? h.qatorlar.length : ozim?.length ?? null,
+        bajarildi: q.holat === 'imzolangan' && ozim ? bajarilganUlush(ozim) : null,
+        qabulAktlar: qabul.length, qabulSumma: yigindi2Qatiy(qabul.map((a) => a.jami_qqs_siz)),
+        marja: h ? yigindi2Qatiy(h.razdellar.map((r) => r.marja)) : null,
+      };
+    }));
+  }, [kid, qamrovlar]);
+  useEffect(() => { void yukla(); }, [yukla, kalit]);
+
+  const och = (q: Qamrov) => otish(`/admin/subpudrat?bolim=kelishuv&id=${q.id}`);
+  const javobKutayotgan = qamrovlar.filter((q) => q.tomon === 'bp' && (q.holat === 'qarshi' || q.holat === 'qoralama'));
+  const kelganAktlar = (aktlar ?? []).filter((a) => a.holat === 'yuborilgan');
+
+  async function aktOch(a: SubAktQisqa) {
+    if (kid == null) return;
+    if (ochiqAkt?.a.id === a.id) { setOchiqAkt(null); return; }
+    setOchiqAkt({ a, t: null }); setIzoh('');
+    const r = await subAktTafsilotOl(kid, a.id);
+    if (r.ok) setOchiqAkt({ a, t: r.natija }); else { setOchiqAkt(null); toast(t(r.error), 'danger'); }
+  }
+  async function qaror(a: SubAktQisqa, qr: 'qabul' | 'tuzatish') {
+    if (kid == null || a.taqdim_id == null || band) return;
+    if (qr === 'tuzatish' && izoh.trim().length < 3) { toast(t('Qaytarish uchun sababni yozing.'), 'warn'); return; }
+    setBand(true);
+    const r = await subAktQarori(kid, a.taqdim_id, qr, qr === 'qabul' ? undefined : izoh.trim());
+    setBand(false);
+    if (!r.ok) { toast(r.code ? xatoMatni({ code: r.code, error: r.error }) : t(r.error), 'danger'); return; }
+    toast(qr === 'qabul' ? t('Qabul qilindi: hajm faktga bir marta yozildi.') : t('Subpudratchiga qaytarildi.'), 'ok');
+    setOchiqAkt(null); setKalit((k) => k + 1); yangila();
+  }
+
+  const ustunlar: Column<DoskaQatori>[] = [
+    { key: 'sp', header: t('Kimda'), primary: true, value: (r) => r.q.sp_nom },
+    { key: 'holat', header: t('Holat'), type: 'status', render: (r) => { const h = holatMatni(r.q.holat); return <StatusBadge tone={h.tus}>{h.matn}</StatusBadge>; } },
+    { key: 'ish', header: t('Ishlar'), render: (r) => <span><Quantity value={r.ishlar} /> · {usulNomi(r.q.usul)}</span> },
+    { key: 'baj', header: t('Bajarildi'), width: 150, render: (r) => (r.bajarildi == null ? '—' : (
+      <span className="flex flex-col gap-1"><Chiziq ikkinchi ulush={r.bajarildi} matn={t('Bajarildi: {n}%', { n: Math.round(r.bajarildi * 100) })} /><span className="text-[11.5px] text-text-mute">{Math.round(r.bajarildi * 100)}%</span></span>
+    )) },
+    { key: 'akt', header: t('Qabul qilingan aktlar'), render: (r) => { if (!r.qabulAktlar) return '—'; return <span><Quantity value={r.qabulAktlar} /> · <Money value={r.qabulSumma} /></span>; } },
+    { key: 'marja', header: t('Marja (ustamasiz)'), headerTitle: t('Smeta to‘g‘ri xarajati − subpudrat narxi. Ustamali marja kelishuv ichida.'), type: 'money', value: (r) => r.marja },
+  ];
+  const obyektlar = [...new Map((qatorlar ?? []).map((r) => [r.q.obyekt_id, r.q.obyekt_nom])).entries()];
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-4">
+      <PageHeader title={t('Subpudratchilar')} context={t('Kimda qaysi ish, qancha bajarildi va sizni nima kutyapti.')}
+        primary={<button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button>}
+        secondary={[
+          { nom: t('Qator bo‘yicha topshirish'), bos: () => otish('/admin/subpudrat?bolim=qator') },
+          { nom: t('Subpudratchi kunlik yozuvlari'), bos: () => otish('/admin/subpudrat?bolim=kun-qabul') },
+          { nom: t('Texnika ijarasi'), bos: () => otish('/admin/subpudrat?bolim=texnika') },
+          { nom: t('Menga taklif qilingan ishlar'), bos: () => otish('/admin/subpudratchi') },
+          { nom: t('Yangilash'), bos: () => { yangila(); setKalit((k) => k + 1); } },
+        ]} />
+
+      {xato && <ErrorState reason={xato} onRetry={() => setKalit((k) => k + 1)} />}
+
+      {(javobKutayotgan.length > 0 || kelganAktlar.length > 0) && (
+        <section className="fz-panel flex flex-col gap-2" aria-label={t('Sizni kutyapti')}>
+          <h3 className="m-0 text-[14px] font-semibold">{t('Sizni kutyapti')}</h3>
+          {javobKutayotgan.map((q) => (
+            <div key={q.id} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+              <span>{q.sp_nom} · {q.obyekt_nom} — {q.holat === 'qoralama' ? t('yuborilmagan qoralama') : t('qarshi taklif keldi')}</span>
+              <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => och(q)}>{t('Ochish')}</button>
+            </div>
+          ))}
+          {kelganAktlar.map((a) => (
+            <div key={a.id} className="flex flex-col gap-2 text-[13px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>{t('Akt: {sp} · {ob} · {oy}', { sp: a.sub_nom, ob: a.obyekt_nom, oy: a.oy.slice(0, 7) })} · <Money value={a.jami_qqs_siz} /></span>
+                <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" aria-expanded={ochiqAkt?.a.id === a.id} onClick={() => void aktOch(a)}>{t('Ko‘rib chiqish')}</button>
+              </div>
+              {ochiqAkt?.a.id === a.id && (!ochiqAkt.t ? <LoadingState variant="table" rows={2} columns={3} /> : (
+                <div className="flex flex-col gap-2 rounded bg-[var(--surface-2)] p-2">
+                  <ul className="m-0 list-none p-0 text-[12.5px]">
+                    {ochiqAkt.t.qatorlar.map((x) => <li key={x.topshiriq_id} className="flex flex-wrap justify-between gap-2 py-1"><span>{x.nom}</span><span><Quantity value={x.hajm} /> {x.birlik} × <Money value={x.narx} /></span></li>)}
+                  </ul>
+                  <input className="px-2 py-1" maxLength={2000} placeholder={t('Qaytarish sababi (tuzatish uchun)')} aria-label={t('Qaytarish sababi (tuzatish uchun)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void qaror(a, 'tuzatish')}>{t('Tuzatishga qaytarish')}</button>
+                    <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band} onClick={() => void qaror(a, 'qabul')}>{t('Qabul qilish')}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {!qatorlar ? (xato ? null : <LoadingState variant="table" rows={4} />) : qatorlar.length === 0 ? (
+        <EmptyState title={t('Hali ish ajratilmagan')} hint={t('Smetadan razdel yoki ishni tanlang va subpudratchiga taklif yuboring.')}
+          action={<button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button>} />
+      ) : obyektlar.map(([oid, nom]) => (
+        <section key={oid ?? 0} className="flex flex-col gap-2">
+          <h3 className="m-0 text-[14px] font-semibold">{nom}</h3>
+          <DataTable label={nom ?? t('Obyekt')} columns={ustunlar} rows={qatorlar.filter((r) => r.q.obyekt_id === oid)} rowKey={(r) => r.q.id} maxHeight="none" onRowClick={(r) => och(r.q)}
+            rowMenu={(r) => [
+              { nom: t('Kelishuvni ochish'), bos: () => och(r.q) },
+              { nom: t('Shartnoma va ilova'), bos: () => otish(`/admin/subpudrat?bolim=kelishuv&id=${r.q.id}&korinish=shartnoma`) },
+              { nom: t('Shu obyektdan yana ish ajratish'), bos: () => otish(`/admin/subpudrat?bolim=ajratish&obyekt=${r.q.obyekt_id}`) },
+            ]} />
+        </section>
+      ))}
+    </div>
+  );
+}

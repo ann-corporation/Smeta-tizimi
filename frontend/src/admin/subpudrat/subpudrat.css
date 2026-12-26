@@ -1,0 +1,11 @@
+.sp-chiziq { display: block; position: relative; height: 8px; min-width: 72px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.sp-chiziq__t { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.sp-chiziq__t--ok { background: var(--ok, #2da44e); }
+.sp-pastki { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); background: var(--surface); box-shadow: 0 -4px 16px rgb(0 0 0 / 12%); }
+.sp-usul { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.sp-usul > section { border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.sp-usul > section[data-tanlangan='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.sp-suhbat { display: flex; flex-direction: column; gap: 12px; }
+.sp-xabar { max-width: min(720px, 100%); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: var(--surface); }
+.sp-xabar--men { align-self: flex-end; background: var(--surface-2); }
+.sp-ozgardi { border-left: 3px solid var(--accent); padding-left: 8px; }

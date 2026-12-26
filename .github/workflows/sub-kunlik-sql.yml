@@ -9,6 +9,9 @@ on:
       - 'supabase/tests/sub-kunlik-pglite.mjs'
       - 'supabase/migrations/*t2_sub_kun_texnika_ijara*'
       - 'supabase/tests/sub-kun-texnika-pglite.mjs'
+      - 'supabase/migrations/*t2_sub_qamrov*'
+      - 'supabase/migrations/*t2_tomon_maxfiylik*'
+      - 'supabase/tests/sub-qamrov-pglite.mjs'
       - 'supabase/tests/lib/migratsiya-yuklash.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -32,3 +35,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/sub-kunlik-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kunlik-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kun-texnika-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-pglite.mjs
