@@ -16,6 +16,7 @@ import { kasbSavolOqim, niyatLlmOl, suhbatRoyxatOl, suhbatServerdanOl, suhbatSer
 import { appendJarvisMessages, jarvisConversationPage, mutateJarvisConversation, syncJarvisConversation, type ConversationPageCursor } from '../../api/jarvis-suhbat-sync';
 import { jarvisOutboxAcknowledge, jarvisOutboxRead, jarvisOutboxRemove, jarvisOutboxStore, type JarvisQueuedWrite } from '../../lib/jarvis/conversation-outbox';
 import { jarvisKichikGap } from '../../lib/jarvis/intent';
+import { tezSavolJavob, tezSavolTani } from '../../lib/raqam-manba/tez-savol';
 import { katalogKonteksti, narxSavolimi, vaqtBilan, type KatalogKontekst } from '../../lib/jarvis/katalog-kontekst';
 import { t } from '../../i18n/til';
 import { niyatAniqla, type Niyat } from '../../lib/yordamchi/niyat';
@@ -715,6 +716,18 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
 
     /* YAGONA YORDAMCHI (Jarvis) qatlami: navigatsiya, o'qish, yozuv taklifi — bepul va bir zumda; hal qilmasa mavjud oqim davom etadi. */
     const ya = yaRef.current;
+    /* Oddiy sonli savol («kassada qancha pul?»): LLMsiz va tokensiz, ekranlar manbasidan — token tekshiruvidan OLDIN. */
+    const tez = !davom && !opt?.korsatkich && kompaniyaId != null && ya?.kim ? tezSavolTani(s) : null;
+    if (tez && ya?.kim && kompaniyaId != null) {
+      davomRef.current = null;
+      setXabarlar((p) => [...p, { id, rol: 'user', matn: s }, { id: id + 'a', rol: 'ai', jarvis: true, matn: '', jonli: true, qadamlar: [] }]);
+      setBand(true); busy.current = true;
+      const r = await tezSavolJavob(tez, { kompaniyaId, ruxsatlar: ya.kim.ruxsatlar, superadmin: ya.kim.platformSuperadmin, obyektSoni: ya.obyektlar.length || null });
+      if (gen.current !== boshlangich) return;
+      busy.current = false; setBand(false);
+      xabarYangila(id + 'a', (x) => ({ ...x, jonli: false, matn: r.matn, sahifalar: r.sahifalar.length ? r.sahifalar : undefined }));
+      return;
+    }
     const f2Write = jarvisF2WriteIntent(s) || (Boolean(ya?.kim?.ruxsatlar?.includes('warehouse.write')) && warehouseWriteIntent(s));
     if (f2Write) davomRef.current = null;
     if (ya && ya.sahifalar.length && !jarvisKichikGap(s) && !f2Write && !opt?.korsatkich) {

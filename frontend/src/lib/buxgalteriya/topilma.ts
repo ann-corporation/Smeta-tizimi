@@ -6,6 +6,7 @@ import { t } from '../../i18n/til';
 import { yigindi2, yigindi2Qatiy } from '../hisob-yadro/yaxlit';
 import { bankMosligi, takrorJuftlar } from './tekshiruv';
 import { davrHisobla, type DavrTekshirXom } from '../bux-kuchli/davr-tekshir';
+import { solishtiruvMatni, tuzatishYoli } from './tuzatish-yoli';
 import type { BuxHolat, BuxJurnal, BuxKontragent, BuxOsv, BuxTolovRoyxat } from '../../api/t2-bux-hisob';
 import type { Fakturalanmagan } from '../../api/t2-bux-yangi';
 import type { RahbarDiqqat } from '../../api/t2-rahbar-panel';
@@ -69,7 +70,7 @@ export function topilmalarTuz(k: TopilmaKirish): { topilmalar: Topilma[]; tekshi
     const farq = typeof s.dalil?.farq === 'number' ? (s.dalil.farq as number) : null;
     qosh({
       id: `sol:${s.id}`, istisnoId: s.id, daraja: s.jiddiylik === 'high' ? 'jiddiy' : s.jiddiylik === 'medium' ? 'orta' : 'kichik',
-      nima: s.obyekt_nom ? `${s.nom} — ${s.obyekt_nom}` : s.nom, qancha: farq, soni: null, nega: s.tavsif, yol: s.havola, amal: t('Tuzatish joyi'),
+      nima: s.obyekt_nom ? `${solishtiruvMatni(s).nom} — ${s.obyekt_nom}` : solishtiruvMatni(s).nom, qancha: farq, soni: null, nega: solishtiruvMatni(s).tavsif, yol: tuzatishYoli(s), amal: t('Tuzatish joyi'),
     });
   }
 
@@ -150,15 +151,15 @@ export function topilmalarTuz(k: TopilmaKirish): { topilmalar: Topilma[]; tekshi
   }
 
   const diqqatNom: Record<string, [string, string, string, string]> = {
-    smetadan_oshgan: [t('Smetadan ortiq hajm'), t('Buyurtmachi ortig‘ini to‘lamaydi: qo‘shimcha kelishuv kerak.'), '/admin/solishtiruv', 'f2_hajm_smetadan_oshgan'],
+    smetadan_oshgan: [t('Smetadan ortiq hajm'), t('Buyurtmachi ortig‘ini to‘lamaydi: qo‘shimcha kelishuv kerak.'), '/admin/holat', 'f2_hajm_smetadan_oshgan'],
     sklad_manfiy: [t('Omborda manfiy qoldiq: kirimdan ko‘p chiqim'), t('Material hisobi buzilgan: kirim yozilmagan yoki ortiqcha berilgan.'), '/admin/logistika', ''],
-    f2_faktdan_oshgan: [t('F-2 haqiqiy bajarilgandan ko‘p'), t('Tekshiruvda ortiqcha yozilgan ish deb topilishi mumkin.'), '/admin/solishtiruv', 'f2_fakt_dan_ortiq'],
+    f2_faktdan_oshgan: [t('F-2 haqiqiy bajarilgandan ko‘p'), t('Tekshiruvda ortiqcha yozilgan ish deb topilishi mumkin.'), '/admin/fakt', 'f2_fakt_dan_ortiq'],
   };
   for (const d of k.diqqat ?? []) {
     const n = diqqatNom[d.kod];
     if (!n || (n[3] && solBor(n[3]))) continue;
     qosh({ id: `diqqat:${d.kod}:${d.obyekt_id ?? ''}`, daraja: 'orta', nima: d.nom ? `${n[0]} — ${d.nom}` : n[0], soni: d.soni, qancha: d.summa_tasir, nega: n[1],
-      yol: d.obyekt_id ? `${n[2]}?obyekt=${d.obyekt_id}` : n[2], amal: t('Ochish') });
+      yol: !d.obyekt_id ? n[2] : n[2] === '/admin/holat' ? `/admin/holat/${d.obyekt_id}` : `${n[2]}?obyekt=${d.obyekt_id}`, amal: t('Ochish') });
   }
 
   x.sort((a, b) => TARTIB[a.daraja] - TARTIB[b.daraja]);

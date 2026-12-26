@@ -7,8 +7,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import { Money } from '../../umumiy/ui/tizim';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
-import { TARIF, avansQismi, qarz, qarzQismi, shartnomaQarzi } from '../../lib/raqam-manba';
+import { TARIF, avansQismi, qarz, qarzQismi } from '../../lib/raqam-manba';
+import { qarzTarkibi } from '../../lib/raqam-manba/qarz-tarkibi';
 import { pulQoldigi } from '../../lib/raqam-manba/PulBugun';
+import { takrorJuftlar } from '../../lib/buxgalteriya/tekshiruv';
 import { ishHaqiQarzi, menQarzman, oxirgiOylar, pulTrendi, pulXulosasi, yetkazuvchiQarzi } from '../../lib/raqam-manba/tort-raqam';
 import { yigindi2Qatiy } from '../../lib/hisob-yadro/yaxlit';
 import type { RahbarPanel } from '../../api/t2-rahbar-panel';
@@ -32,11 +34,13 @@ function Chiziq({ q, nom }: { q: Array<number | null> | null; nom: string }) {
   );
 }
 
-function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, izoh }: {
+function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, izoh, jami }: {
   id: string; nom: string; qiymat: number | null | undefined; sabab: string | null;
   /** Faqat sarlavhadagi qiymatning o'z tarixi beriladi; boshqa ko'rsatkichni «trend» qilib chizish taqiq. */
   trend?: Array<number | null> | null; trendNom?: string;
   tarif: string; qatorlar: Qator[]; yol: string; izoh?: ReactNode;
+  /** Qatorlar yig'indisi (ishorali) — berilsa ro'yxat ostida ko'rsatiladi. */
+  jami?: number | null;
 }) {
   const [ochiq, setOchiq] = useState(false);
   const { bog, menyu } = useKontekstMenyu();
@@ -64,6 +68,7 @@ function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, 
               <li key={`${q.nom}|${q.yol}`}><Link className="flex justify-between gap-2 py-1 hover:underline" to={q.yol}><span className="min-w-0 break-words">{q.nom}</span><span className="shrink-0 tabular-nums"><Money value={q.summa} /></span></Link></li>
             ))}
           </ul>
+          {jami != null && <p className="m-0 flex justify-between gap-2 border-t border-border py-1 font-semibold" data-testid={`jami-${id}`}><span>{jami < 0 ? t('Jami: yopilmagan avans') : t('Jami')}</span><span className="tabular-nums"><Money value={jami} /></span></p>}
           <Link className="text-accent underline" to={yol}>{t('Hujjatlarga o‘tish →')}</Link>
         </div>
       )}
@@ -74,15 +79,13 @@ function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, 
 
 function menga(p: RahbarPanel | null | undefined) {
   if (p === undefined) return undefined;
-  if (!p) return { qiymat: null, sabab: t('Rahbar paneli manbasini o‘qib bo‘lmadi.'), avans: null as number | null, asos: null, qatorlar: [] as Qator[] };
+  if (!p) return { qiymat: null, sabab: t('Rahbar paneli manbasini o‘qib bo‘lmadi.'), avans: null as number | null, asos: null, jami: null as number | null, qatorlar: [] as Qator[] };
   const q = qarz(p);
   return {
     qiymat: qarzQismi(q.qiymat), asos: q.asos, avans: q.qiymat != null && q.qiymat < 0 ? avansQismi(q.qiymat) : null,
     sabab: q.qiymat == null ? t('F-2 yoki to‘lov summasi noma’lum.') : null,
-    qatorlar: (p.shartnomalar ?? []).flatMap((s) => {
-      const v = shartnomaQarzi(p, s.id);
-      return v != null && v > 0 ? [{ nom: s.raqam ? `№ ${s.raqam}${s.nom ? ` · ${s.nom}` : ''}` : s.nom ?? `#${s.id}`, summa: v, yol: '/admin/shartnoma-liniya' }] : [];
-    }),
+    jami: q.qiymat,
+    qatorlar: qarzTarkibi(p).map((r): Qator => ({ nom: r.nom, summa: r.summa, yol: '/admin/shartnoma-liniya' })),
   };
 }
 
@@ -120,6 +123,8 @@ export function TortRaqam({ d }: { d: BuxManba }) {
   const osv = d.osv?.qatorlar;
   const pul = d.osv === undefined ? undefined : osv ? pulQoldigi(osv) : null;
   const m = menga(d.panel);
+  /* Faqat pul hisoblariga tegishli takrorlar: kassa kartasining o'zida ogohlantiriladi. */
+  const takror = d.jurnal ? takrorJuftlar(d.jurnal.qatorlar).filter(([a]) => /^5[012]/.test(a.dt) || /^5[012]/.test(a.kt)).length : 0;
   const yet = d.kontragent === undefined ? undefined : d.kontragent ? yetkazuvchiQarzi(d.kontragent.qatorlar) : null;
   const ish = d.osv === undefined ? undefined : osv ? ishHaqiQarzi(osv) : null;
   const qarzim = yet === undefined || ish === undefined ? undefined : menQarzman(yet?.jami ?? null, ish);
@@ -140,10 +145,11 @@ export function TortRaqam({ d }: { d: BuxManba }) {
         <Raqam id="pul" nom={t('Bugun kassa va bankda')} qiymat={pul}
           sabab={pul == null ? (osv ? t('Kassa va bank bo‘yicha provodka kiritilmagan.') : t('Buxgalteriyani o‘qib bo‘lmadi yoki ruxsat yo‘q.')) : null}
           trend={pulTrendi(pul ?? null, d.jurnalTrend ?? null, oylar)} trendNom={t('oy oxiridagi qoldiq, 6 oy')} yol={`${BUX}kassa`}
+          izoh={takror > 0 ? <Link className="text-[11.5px] text-warn underline" to={`${BUX}tekshiruv`} data-testid="pul-takror">{t('Diqqat: takrorga o‘xshash {n} juft yozuv bor — qoldiq ortiqcha bo‘lishi mumkin.', { n: takror })}</Link> : null}
           tarif={t('Buxgalteriya kassa va bank hisoblari (50xx, 51xx, 52xx) bugungi qoldig‘i.')}
           qatorlar={(osv ?? []).filter((q) => /^5[012]/.test(q.kod)).map((q) => ({ nom: `${q.kod} · ${q.nom_uz ?? ''}`, summa: q.yopilish, yol: `${BUX}kartochka&hisob=${q.kod}` }))} />
         <Raqam id="menga" nom={t('Buyurtmachi menga qarz (QQS bilan)')} qiymat={m === undefined ? undefined : m.qiymat} sabab={m?.sabab ?? null}
-          yol="/admin/qarzdorlik" tarif={m?.asos ? TARIF.qarz(m.asos) : t('Rahbar paneli manbasi o‘qilmadi.')} qatorlar={m?.qatorlar ?? []}
+          yol="/admin/qarzdorlik" tarif={m?.asos ? TARIF.qarz(m.asos) : t('Rahbar paneli manbasi o‘qilmadi.')} qatorlar={m?.qatorlar ?? []} jami={m?.jami}
           izoh={m?.avans ? <p className="m-0 text-[11.5px] text-text-dim">{t('Yopilmagan avans')}: <Money value={m.avans} /></p> : m?.asos === 'belgisiz' ? <p className="m-0 text-[11.5px] text-warn">{t('Qabul belgilanmagan')}</p> : null} />
         <Raqam id="qarzim" nom={t('Men qarzman')} qiymat={qarzim}
           sabab={qarzim === undefined || !yetishmaydi.length ? null : t('Kirmagan: {m}', { m: yetishmaydi.join(', ') })}

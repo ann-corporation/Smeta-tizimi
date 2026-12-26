@@ -8,13 +8,13 @@ export type BandKorinish = { kod: string; holat: BandHolat; soni: number | null;
 export type DavrNatija = { bosh: string; qoldi: BandKorinish[]; nomalum: BandKorinish[]; malumot: BandKorinish[]; toza: BandKorinish[] };
 
 const BUX = '/admin/buxgalteriya?tab=';
-const OMBOR = '/admin/logistika', MOLIYA = '/admin/moliya', F2 = '/admin/f2', M29 = '/admin/m29';
+const OMBOR = '/admin/logistika', MOLIYA = '/admin/moliya', F2 = '/admin/f2-tarix', M29 = '/admin/m29';
 /** malumot — hal qilinmasa ham yopsa bo'ladi: qoidasi egasi qarorini kutadi yoki keyingi oyda ham bajarsa bo'ladi. */
 const BAND: Record<string, { nom: () => string; amal: () => string; yol: string | null; malumot?: boolean }> = {
   PROVODKASIZ: { nom: () => t('Hujjati bor, provodkasi yo‘q yoki eskirgan'), amal: () => t('Yuqoridagi «Hujjatlardan yangilash» tugmasini bosing'), yol: null },
   PROVODKASIZ_OLDINGI: { nom: () => t('Oldingi oylarda provodkasi yozilmagan hujjat'), amal: () => t('Yuqoridagi «Hujjatlardan yangilash» tugmasini bosing'), yol: null },
   F2_TASDIQSIZ: { nom: () => t('Tasdiqlanmagan F-2'), amal: () => t('F-2 ni tasdiqlang yoki bekor qiling'), yol: F2 },
-  F2_F3SIZ: { nom: () => t('F-2 tasdiqlangan, F-3 yozilmagan'), amal: () => t('F-3 yozing, aks holda daromad bu oyga tushmaydi'), yol: `${MOLIYA}?tab=qotgan` },
+  F2_F3SIZ: { nom: () => t('F-2 tasdiqlangan, F-3 yozilmagan'), amal: () => t('F-3 yozing, aks holda daromad bu oyga tushmaydi'), yol: '/admin/nakopitelniy' },
   F3_SUMMASIZ: { nom: () => t('Sotuv summasi yo‘q F-3'), amal: () => t('F-3 sotuv summasini kiriting'), yol: `${MOLIYA}?tab=qotgan` },
   F3_ESF_YOQ: { nom: () => t('Buyurtmachiga ESF yuborilmagan F-3'), amal: () => t('Elektron faktura yuboring'), yol: `${MOLIYA}?tab=qotgan` },
   KIRIM_NARXSIZ: { nom: () => t('Narxi kiritilmagan kirim'), amal: () => t('Haqiqiy narxni kiriting'), yol: '/admin/taminot-nazorat' },

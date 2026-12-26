@@ -49,7 +49,16 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
     setXato(null); setPulXato(null); setMavjud([]); setBand(true);
     let r;
     try {
-      r = await yozTasdiqBilan((tasdiq) => buxKassaYoz({ kompaniyaId: kid, tur, sana, summa: sonOl(summa) ?? 0, qarshi, asos: asos || null, operationId: op.current, tasdiq }), (o) => setMavjud(mavjudYozuvlar(o)));
+      /* Takror ogohlantirishida ichki «#3» emas, ro'yxatdagi order raqami (ПКО № 1/2026). */
+      const nomla = <R extends object>(j: R): R => {
+        const h = (j as { hujjatlar?: unknown }).hujjatlar;
+        if (!Array.isArray(h)) return j;
+        return { ...j, hujjatlar: (h as Array<{ manba_tur?: string; manba_id?: number; hujjat?: string | null }>).map((x) => {
+          const o = x.manba_tur === 'kassa' && !x.hujjat ? d?.orderlar.find((y) => y.id === x.manba_id) : undefined;
+          return o ? { ...x, hujjat: `${o.tur === 'kirim' ? 'ПКО' : 'РКО'} № ${o.raqam}/${o.yil}` } : x;
+        }) };
+      };
+      r = await yozTasdiqBilan((tasdiq) => buxKassaYoz({ kompaniyaId: kid, tur, sana, summa: sonOl(summa) ?? 0, qarshi, asos: asos || null, operationId: op.current, tasdiq }).then(nomla), (o) => setMavjud(mavjudYozuvlar(o)));
     } catch (e) { setXato(e instanceof Error && e.message ? e.message : t('Saqlanmadi: aloqa xatosi.')); return; } finally { setBand(false); }
     if (!r) return;
     if (!r.ok) {

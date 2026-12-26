@@ -104,6 +104,23 @@ export function naryadTakliflari(qatorlar: readonly SmetaQator[], fakt: Readonly
   return out.sort((a, b) => (b.mehnat ?? -1) - (a.mehnat ?? -1));
 }
 
+/** Taklif hajmini kamaytirish: mehnat va chel-soat shu hajmdan qayta olinadi (formula yuqoridagi bilan bir xil). */
+export function taklifHajmi(x: NaryadTaklif, hajm: number, rejim: TaklifRejim): NaryadTaklif {
+  if (!(hajm > 0) || hajm >= x.hajm) return x;
+  const s = qatorSurati(x.q, hajm);
+  return {
+    ...x, hajm, faktBoshida: rejim === 'qolgan' || x.faktBoshida == null ? x.faktBoshida : r6(x.faktBoshida + x.hajm - hajm),
+    normaSoat: s.norma_chel_soat, mehnat: x.mehnatBirlik == null ? null : yaxlit2(x.mehnatBirlik * hajm),
+  };
+}
+
+/** Brigada davrda taxminan necha chel-soat ishlaydi: kishi × (yakshanbasiz kunlar) × 8. */
+export function brigadaSigimi(kishi: number, dan: string, gacha: string): number {
+  let kun = 0;
+  for (let s = Date.parse(`${dan}T00:00:00Z`), i = 0; s <= Date.parse(`${gacha}T00:00:00Z`) && i < 400; s += 86_400_000, i++) if (new Date(s).getUTCDay() !== 0) kun++;
+  return kishi * kun * 8;
+}
+
 /* ───────── Brigada ichida taqsimlash ───────── */
 export type TaqsimUsul = 'teng' | 'soat' | 'ktu';
 export const TAQSIM_NOMI: Record<TaqsimUsul, string> = { teng: 'Teng', soat: 'Ishlagan soat bo‘yicha', ktu: 'Koeffitsient (KTU) bo‘yicha' };
