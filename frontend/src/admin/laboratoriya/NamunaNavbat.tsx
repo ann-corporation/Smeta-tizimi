@@ -128,11 +128,11 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
       </section>
 
       {!Object.keys(d.sozlama.klass_talab).length && (
-        <div className="fz-note fz-note--warn space-y-1" role="status" data-testid="talab-birinchi">
+        <div className="fz-note fz-note--warn" role="status" data-testid="talab-birinchi"><div className="space-y-1">
           <p className="m-0 font-semibold">{t('Talab jadvalini bir marta kiriting')}</p>
           <p className="m-0 text-[12px]">{t('Jadval protokoldagi «Loyiha talabi»ni o‘zi qo‘yadi va natija «Mos» yoki «Mos emas» ekanini hisoblaydi. Laboratoriya yoki PTO muhandisi bir marta to‘ldiradi.')}</p>
           <button type="button" className={tugma} onClick={() => setOchiqJadval(true)}>{t('Jadvalni ochish')}</button>
-        </div>
+        </div></div>
       )}
       <details className="tz-forma fz-card p-3" data-testid="talab-jadvali" open={ochiqJadval} onToggle={(e) => setOchiqJadval(e.currentTarget.open)}>
         <summary className="cursor-pointer text-sm font-semibold">{t('Talab jadvali (klass → MPa)')} — {Object.keys(d.sozlama.klass_talab).length ? `${Object.keys(d.sozlama.klass_talab).length} ${t('ta klass')}` : t('bo‘sh')}</summary>
