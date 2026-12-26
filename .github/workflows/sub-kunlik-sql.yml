@@ -37,3 +37,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kunlik-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kun-texnika-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-yama-pglite.mjs
