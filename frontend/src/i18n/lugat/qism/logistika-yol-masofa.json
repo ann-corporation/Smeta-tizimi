@@ -1,0 +1,16 @@
+{
+  "Yo‘l masofasi hisoblanmadi — qayta urinish": { "ru": "Расстояние по дороге не посчитано — повторите", "en": "Road distance was not calculated — try again" },
+  "Masofani qo‘lda kiritish, km": { "ru": "Ввести расстояние вручную, км", "en": "Enter the distance manually, km" },
+  "Yo‘l to‘g‘ri chiziqdan qisqa bo‘lolmaydi.": { "ru": "Дорога не может быть короче прямой линии.", "en": "A road cannot be shorter than the straight line." },
+  "Masofa qo‘lda kiritilgan": { "ru": "Расстояние введено вручную", "en": "Distance entered manually" },
+  "masofa qo‘lda kiritilgan": { "ru": "расстояние введено вручную", "en": "distance entered manually" },
+  "Masofa taxminiy (yo‘l emas): qayta hisoblang": { "ru": "Расстояние приблизительное (не по дороге): пересчитайте", "en": "The distance is an estimate (not by road): recalculate it" },
+  "Masofa taxminiy (yo‘l emas)": { "ru": "Расстояние приблизительное (не по дороге)", "en": "Estimated distance (not by road)" },
+  "Yoki masofani qo‘lda yozing.": { "ru": "Или впишите расстояние вручную.", "en": "Or type the distance yourself." },
+  "Yo‘l bo‘yicha qayta hisoblash": { "ru": "Пересчитать по дороге", "en": "Recalculate by road" },
+  "Yo‘l uchun «Tahrirlash» da joylarni xaritada belgilang.": { "ru": "Для маршрута отметьте точки на карте в «Редактировать».", "en": "To get a route, mark the places on the map in “Edit”." },
+  "E’lon qilingan yukning masofasi o‘zgarmaydi: kerak bo‘lsa bekor qilib, qayta joylang.": { "ru": "Расстояние опубликованного груза не меняется: при необходимости отмените и разместите заново.", "en": "A published load keeps its distance: cancel and post it again if needed." },
+  "Masofa yo‘l bo‘yicha qayta hisoblandi: {n} km": { "ru": "Расстояние пересчитано по дороге: {n} км", "en": "Distance recalculated by road: {n} km" },
+  "yo‘l bo‘yicha": { "ru": "по дороге", "en": "by road" },
+  "Yo‘lni hisoblash": { "ru": "Рассчитать дорогу", "en": "Calculate the road" }
+}

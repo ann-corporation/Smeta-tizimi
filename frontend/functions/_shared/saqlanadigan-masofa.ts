@@ -19,6 +19,18 @@ export function saqlanadiganManba(o: { saqlanadigan?: string; baza?: string; val
   return tur === 'valhalla' && v && !googleMi(v) ? { tur: 'valhalla', url: v } : yoq;
 }
 
+/**
+ * Ikkinchi provayder — faqat OCHIQ sozlangan bo'lsa (asosiy javob bermaganda bir marta): asosiy OSRM → VALHALLA_URL; asosiy Valhalla → ROUTING_URL.
+ * «yoq» (tashqi so'rov yo'q) holatida va Google manzili uchun zaxira ham yo'q.
+ */
+export function zaxiraManba(o: { saqlanadigan?: string; baza?: string; valhalla?: string }): SaqlanadiganManba | null {
+  const asosiy = saqlanadiganManba(o);
+  if (asosiy.tur === 'yoq') return null;
+  if (asosiy.tur === 'osrm') { const v = o.valhalla?.trim().replace(/\/+$/, '') ?? ''; return v && !googleMi(v) ? { tur: 'valhalla', url: v } : null; }
+  const b = o.baza?.trim() ?? '';
+  return b && b.toLowerCase() !== 'yoq' && !googleMi(b) ? { tur: 'osrm', url: b } : null;
+}
+
 /** O'z Valhalla serveri, yuk mashinasi profili. Javob chegarada tekshiriladi: 0 yoki yo'q masofa — null. */
 export async function valhallaYol(baza: string, pts: Nuqta[], fetchFn: typeof fetch, signal?: AbortSignal): Promise<MarshrutNatija | null> {
   const r = await fetchFn(`${baza}/route`, {

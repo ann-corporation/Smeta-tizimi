@@ -25,7 +25,8 @@ import { TaklifOynasi } from './TaklifOynasi';
 import { Reyting } from './BahoSorovi';
 import { NarxBelgisi, useNarxBelgi } from './TizimNarxi';
 import { vaqtMatni } from './vaqt-matni';
-import { masofaMatni, yolMasofaMatni } from '../../lib/logistika/masofa';
+import { YuklashYoli } from './YuklashYoli';
+import { yolMasofaMatni } from '../../lib/logistika/masofa';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
 const RADIUSLAR = [150, 500, 1500] as const;
@@ -127,7 +128,7 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
   const xarita = <TileMap markaz={qamrov.markaz} zoom={Math.min(qamrov.zoom, 11)} belgilar={belgilar} sigdir={11} jonli={`${lat},${lng},${radius}`} yorliq={t('Yaqin yuklar xaritasi')} balandlik={300} onBelgi={(id) => document.getElementById('yuk-karta-' + id.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />;
   const tarkib = (
     <section className="flex flex-col gap-4" aria-label={t('Yuk topish')}>
-      {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
+      {yangiYuk && <TaklifOynasi key={yangiYuk.id} y={yangiYuk} mendan={joy?.p} sarlavha={t('Yangi yuk!')} izoh={t('Vaqt tugasa, yuk ro‘yxatda qoladi.')} soniya={YANGI_SONIYA} jami={YANGI_SONIYA} band={band != null} narxKerak={yangiYuk.narx_rejim !== 'qat_iy'}
         kmTaxminiy={belgi.get(yangiYuk.id)?.taxminiy} belgi={<NarxBelgisi b={belgi.get(yangiYuk.id)} narx={yangiYuk.narx_taklif_qqs_siz} />} ega={egalar !== 'yoq' && egalar.get(yangiYuk.id) ? <EgaQatori e={egalar.get(yangiYuk.id) as YukEgasi} /> : undefined} onQabul={(n) => void ol(yangiYuk, n)} onOtkaz={olmadi} onTugadi={olmadi} />}
       <QidiruvJoyi joy={joy} onJoy={joyTanla} />
       {joy && (
@@ -149,14 +150,14 @@ export function YukTopish({ mashinalar, takliflar, oxirgiJoy, onOlindi, onTaklif
             const qatiy = y.narx_rejim === 'qat_iy', d1 = kun(y.sana_dan), d2 = kun(y.sana_gacha);
             const kunlar = d1 ? (d2 && d2 !== d1 ? `${d1} – ${d2}` : d1) : null;
             const toliq = [y.nom, y.tonna != null ? `${String(y.tonna).replace('.', ',')} ${t('t')}` : null, y.hajm_m3 != null ? `${String(y.hajm_m3).replace('.', ',')} ${t('m³')}` : null].filter(Boolean).join(' · ');
-            const vaqt = vaqtMatni(taxminiyDaqiqa(y.masofa_km)), kelish = vaqtMatni(taxminiyDaqiqa(y.joydan_km, true));
+            const vaqt = vaqtMatni(taxminiyDaqiqa(y.masofa_km));
             return (
               <article key={y.id} id={'yuk-karta-' + y.id} className="dz-karta flex flex-col gap-4" aria-label={`${y.a_nom ?? '—'} → ${y.b_nom ?? '—'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <p className="m-0 min-w-0">{y.narx_taklif_qqs_siz != null ? <NarxKatta kichik qiymat={y.narx_taklif_qqs_siz} izoh={qatiy ? '' : ` · ${t('kelishiladi')}`} /> : <span className="dz-sarlavha">{qatiy ? t('Yuk egasi narx yozmagan.') : t('Narxni siz aytasiz')}</span>}<NarxBelgisi b={belgi.get(y.id)} narx={y.narx_taklif_qqs_siz} /></p>
                   <MoslikBelgi m={y.moslik} />
                 </div>
-                <YolChizigi a={y.a_nom} b={y.b_nom} aIzoh={<>{t('Yuklash joyigacha')}: {masofaMatni(y.joydan_km, 'chiziq') ?? '—'}{kelish ? ` (${kelish})` : ''}</>} bIzoh={yolMasofaMatni(y.masofa_km, belgi.get(y.id)?.taxminiy) && <>{t('Yo‘l')}: {yolMasofaMatni(y.masofa_km, belgi.get(y.id)?.taxminiy)}{vaqt ? ` (${vaqt})` : ''}</>} />
+                <YolChizigi a={y.a_nom} b={y.b_nom} aIzoh={<YuklashYoli mendan={joy?.p} a_lat={y.a_lat} a_lng={y.a_lng} chiziqKm={y.joydan_km} />} bIzoh={yolMasofaMatni(y.masofa_km, belgi.get(y.id)?.taxminiy) && <>{t('Yo‘l')}: {yolMasofaMatni(y.masofa_km, belgi.get(y.id)?.taxminiy)}{vaqt ? ` (${vaqt})` : ''}</>} />
                 <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-5 text-text-dim [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:text-text-mute">
                   <span className="inline-flex items-center gap-1.5"><Package aria-hidden="true" />{toliq}</span>
                   {kunlar && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" />{kunlar}</span>}

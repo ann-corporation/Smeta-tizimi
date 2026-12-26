@@ -1,8 +1,10 @@
 /**
  * Geo provayder interfeysi (Logistika P1): manzil qidirish va marshrut — BITTA joyda, almashtiriladigan. Xarita rasmi (plitka) — lib/logistika/xarita.ts.
- * Sukut: Nominatim (pullik kalit YO'Q) + mavjud `/api/yuk-marshrut` (OSRM) masofasi.
+ * Sukut: Nominatim (pullik kalit YO'Q) + mavjud `/api/yuk-marshrut` yo'l masofasi (lib/transport/yol-masofa: kesh, to'g'ri chiziqqa o'tmaydi).
  * Shartlar va almashtirish yo'li: docs/LOGISTIKA.md. Nominatim: 1 so'rov/soniya, avto-to'ldirish YO'Q (faqat tugma/Enter).
  */
+import { yolMasofaOl } from '../transport/yol-masofa';
+
 export type Nuqta = { lat: number; lng: number };
 export type ManzilNatija = Nuqta & { nom: string };
 export type MarshrutNatija = { km: number; daqiqa: number; manba: 'yol' | 'taxminiy'; /** Haqiqiy yo'l chizig'i; yo'q bo'lsa chizma uzuq to'g'ri chiziq. */ iz?: Array<[number, number]> };
@@ -10,7 +12,7 @@ export type MarshrutNatija = { km: number; daqiqa: number; manba: 'yol' | 'taxmi
 export interface GeoProvayder {
   readonly id: string;
   qidir(matn: string, signal?: AbortSignal): Promise<ManzilNatija[]>;
-  marshrut(a: Nuqta, b: Nuqta): Promise<MarshrutNatija | null>;
+  marshrut(a: Nuqta, b: Nuqta, /** Oraliq bekatlar. */ orqali?: Nuqta[]): Promise<MarshrutNatija | null>;
 }
 
 /** Oʻzbekiston chegarasi (taxminiy ramka) — qidiruv va xaritaga boshlang'ich ko'rinish. */
@@ -30,13 +32,7 @@ const OSM: GeoProvayder = {
       return Number.isFinite(lat) && Number.isFinite(lng) ? [{ lat, lng, nom: String(x.display_name ?? '').split(',').slice(0, 3).join(',').trim() }] : [];
     });
   },
-  async marshrut(a, b) {
-    try {
-      const r = await fetch('/api/yuk-marshrut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, b }) });
-      const j = await r.json() as { ok?: boolean; km?: number; daqiqa?: number; manba?: 'yol' | 'taxminiy'; iz?: Array<[number, number]> };
-      return j.ok && typeof j.km === 'number' ? { km: j.km, daqiqa: j.daqiqa ?? 0, manba: j.manba ?? 'taxminiy', ...(j.manba === 'yol' && Array.isArray(j.iz) && j.iz.length >= 2 ? { iz: j.iz } : {}) } : null;
-    } catch { return null; }
-  },
+  marshrut: (a, b, orqali) => yolMasofaOl(a, b, orqali),
 };
 
 /** Provayderni almashtirish nuqtasi (bitta konstanta). */
