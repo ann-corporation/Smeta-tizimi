@@ -1,0 +1,91 @@
+{
+  "Taqdim etilgan hujjatlar": { "ru": "Поданные документы", "en": "Submitted documents" },
+  "Laboratoriya kabineti": {
+    "ru": "Кабинет лаборатории",
+    "en": "Laboratory workspace"
+  },
+  "Sinov so'rovlari va protokollar": {
+    "ru": "Заявки на испытания и протоколы",
+    "en": "Test requests and protocols"
+  },
+  "Tekshiruvlar va nazorat jurnali": {
+    "ru": "Проверки и журнал надзора",
+    "en": "Inspections and supervision log"
+  },
+  "Chizmalar bo'yicha bugungi ishlar": {
+    "ru": "Задачи по чертежам на сегодня",
+    "en": "Today's drawing tasks"
+  },
+  "Sizga yuborilgan aktlar va hujjatlar": {
+    "ru": "Отправленные вам акты и документы",
+    "en": "Acts and documents sent to you"
+  },
+  "Remark, savol va predpisaniyalar": {
+    "ru": "Замечания, вопросы и предписания",
+    "en": "Remarks, questions and instructions"
+  },
+  "Sizga ochilgan obyektlar va to'lovlar": {
+    "ru": "Открытые вам объекты и платежи",
+    "en": "Objects shared with you and payments"
+  },
+  "Kelgan so'rovlar va buyurtmalar": {
+    "ru": "Входящие запросы и заказы",
+    "en": "Incoming requests and orders"
+  },
+  "Bosh pudratchi bergan ish va aktlar": {
+    "ru": "Работы и акты от генподрядчика",
+    "en": "Work and acts from the general contractor"
+  },
+  "Aktlar, so‘rovlar, chizmalar": {
+    "ru": "Акты, запросы, чертежи",
+    "en": "Acts, requests, drawings"
+  },
+  "ulashilgan": {
+    "ru": "доступ открыт",
+    "en": "shared"
+  },
+  "Bu mavqe serverda hali yoqilmagan. Boshqa mavqeni tanlang yoki keyinroq urinib ko‘ring.": {
+    "ru": "Этот статус ещё не включён на сервере. Выберите другой или попробуйте позже.",
+    "en": "This company position is not enabled on the server yet. Choose another or try later."
+  },
+  "Bosh pudratchi bergan ishni bajaradi va o‘z aktini yuboradi.": {
+    "ru": "Выполняет работы генподрядчика и отправляет свой акт.",
+    "en": "Does the work given by the general contractor and sends its own act."
+  },
+  "Ishlarni tekshiradi, predpisaniya yozadi va hujjatlarni imzolaydi.": {
+    "ru": "Проверяет работы, выдаёт предписания и подписывает документы.",
+    "en": "Inspects work, issues instructions and signs documents."
+  },
+  "Sinov so‘rovlarini qabul qiladi va protokol beradi.": {
+    "ru": "Принимает заявки на испытания и выдаёт протоколы.",
+    "en": "Accepts test requests and issues protocols."
+  },
+  "So‘rovlarga narx beradi va buyurtmalarni yetkazadi.": {
+    "ru": "Даёт цены на запросы и поставляет заказы.",
+    "en": "Quotes requests and delivers orders."
+  },
+  "Til profilga saqlanmadi": {
+    "ru": "Язык не сохранён в профиле",
+    "en": "Language was not saved to the profile"
+  },
+  "Qayerdaman": {
+    "ru": "Где я",
+    "en": "Where am I"
+  },
+  "Sevimlilar": {
+    "ru": "Избранное",
+    "en": "Favourites"
+  },
+  "Sevimlilarga qo‘shish": {
+    "ru": "Добавить в избранное",
+    "en": "Add to favourites"
+  },
+  "Sevimlilardan olib tashlash": {
+    "ru": "Убрать из избранного",
+    "en": "Remove from favourites"
+  },
+  "Klaviatura yorliqlari": {
+    "ru": "Горячие клавиши",
+    "en": "Keyboard shortcuts"
+  }
+}

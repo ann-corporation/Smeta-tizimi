@@ -1,24 +1,33 @@
 /** «Asboblar» tepasi: tomon turi bo'yicha tez havolalar; kompaniya turi belgilanmagan bo'lsa bir bosishli tanlov (bir marta). */
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { faoliyatOl, faoliyatSaqla } from '../../api/t2-katalog';
+import { kompaniyaProfilOl } from '../../api/kompaniya-profil-yuklovchi';
 import { t } from '../../i18n/til';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { sahifaKalitKorinadi } from '../reestr';
-import { profillar, TOMON_PROFILLARI_KORINISH, type TomonProfili } from './asbobProfil';
+import { mavqeYonalishi, profillar, TOMON_PROFILLARI_KORINISH, type TomonProfili } from './asbobProfil';
 
 const keyinKaliti = (kid: number) => `fz-tomon-turi-keyin:${kid}`;
 const keyinOl = (kid: number) => { try { return localStorage.getItem(keyinKaliti(kid)) === '1'; } catch { return false; } };
 
 type TuriHolati = { kid: number; yonalishlar: string[]; tashkilot: boolean };
+/** Kompaniya «Mavqe»si (profil). O'qib bo'lmasa (ruxsat yo'q, server xatosi) — null: faoliyat bo'yicha ishlayveradi. */
+const mavqeOl = (kid: number): Promise<string | null> => kompaniyaProfilOl(kid)
+  .then((p) => mavqeYonalishi(typeof p?.mavqe === 'string' ? p.mavqe : null), () => null);
 /* Oxirgi javob (xotirada): qayta ochilganda ro'yxat darhol to'g'ri tartibda chiziladi. */
 const KESH = new Map<number, TuriHolati>();
+const mavqeKaliti = (kid: number) => `qurai-mavqe:${kid}`;
+const mavqeEsla = (kid: number, m: string | null) => { try { if (m) localStorage.setItem(mavqeKaliti(kid), m); else localStorage.removeItem(mavqeKaliti(kid)); } catch { /* ixtiyoriy */ } };
+const eslanganMavqe = (kid: number) => { try { return localStorage.getItem(mavqeKaliti(kid)); } catch { return null; } };
 /** Javob shundan kech kelsa shu ochilishda tartib o'zgartirilmaydi (kartalar qo'l ostidan siljimasin). */
 export const TOMON_KUTISH_MS = 2500;
 
 /** Kompaniya turi (mavjud faoliyat o'qishi). `soraladi` — tur yo'q va shu foydalanuvchi saqlay oladi. Server javob bermasa jim: tartib o'zgarmaydi. */
 export function useTomonTuri() {
+  /* Asbob sahifasi ochilishiga so'rov qo'shilmaydi: u yerda oxirgi ma'lum Mavqe ishlatiladi, profil Bosh/Asboblarda yangilanadi. */
+  const mavqeKerak = !useLocation().pathname.startsWith('/q/a/');
   const k = useKompaniya();
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const saqlayOladi = !!k.joriy?.is_director || !!k.superadmin;
@@ -43,9 +52,14 @@ export function useTomonTuri() {
       if (!faol || (kech && !boshida)) return;
       if (yangi) setH(yangi); else setTugadi(kid);
     };
-    void faoliyatOl(kid).then((r) => yakun(r.ok && Array.isArray(r.natija?.faoliyat) ? { kid, yonalishlar: r.natija.faoliyat.map((x) => x.yonalish), tashkilot: r.natija.turi !== 'shaxsiy' } : null), () => yakun(null));
+    const mavqe = mavqeKerak ? mavqeOl(kid).then((m) => { mavqeEsla(kid, m); return m; }) : Promise.resolve(eslanganMavqe(kid));
+    void Promise.all([faoliyatOl(kid).catch(() => null), mavqe]).then(([r, m]) => {
+      const faoliyat = r?.ok && Array.isArray(r.natija?.faoliyat) ? r.natija.faoliyat.map((x) => x.yonalish) : null;
+      /* Mavqe birinchi: kompaniya o'zi tanlagan tomon faoliyat ro'yxatidan ustun. */
+      yakun(faoliyat || m ? { kid, yonalishlar: [...(m ? [m] : []), ...(faoliyat ?? [])], tashkilot: !!r && r.ok && r.natija.turi !== 'shaxsiy' } : null);
+    });
     return () => { faol = false; clearTimeout(taymer); };
-  }, [kid]);
+  }, [kid, mavqeKerak]);
 
   /* Kutish muddati o'tgan bo'lsa kechikkan javob (keshga tushgani ham) shu ochilishda qo'llanmaydi: kartalar siljimasin. */
   const mos = h && h.kid === kid ? h : (kid != null && tugadi !== kid ? KESH.get(kid) ?? null : null);
@@ -62,8 +76,8 @@ export function useTomonTuri() {
   return { tayyor, kutilmoqda: kid != null && mos == null && javobKid !== kid, profil: profillar(mos?.yonalishlar ?? []), soraladi: !!mos && mos.tashkilot && mos.yonalishlar.length === 0 && saqlayOladi && !keyin, tanla, keyinroq, band, xato };
 }
 
-export function TomonIshingiz({ tur, nk }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst }) {
-  const havolalar = [...new Map(tur.profil.flatMap((p) => p.havolalar).map((h) => [h.sahifa, h])).values()]
+export function TomonIshingiz({ tur, nk, yashir }: { tur: ReturnType<typeof useTomonTuri>; nk: NavKontekst; /** Pastda kartasi turgan sahifalar: chip takrorlanmaydi. */ yashir?: readonly string[] }) {
+  const havolalar = [...new Map(tur.profil.flatMap((p) => p.havolalar).filter((h) => !yashir?.includes(h.sahifa)).map((h) => [h.sahifa, h])).values()]
     .flatMap((h) => { const s = sahifaKalitKorinadi(h.sahifa, nk); return s ? [{ ...h, yol: s.qobiqYol }] : []; });
   const chip = 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-[14px] font-medium hover:bg-surface-3 disabled:opacity-50';
   if (tur.soraladi) {

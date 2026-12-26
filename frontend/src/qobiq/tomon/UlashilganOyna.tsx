@@ -56,6 +56,8 @@ function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: num
 function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
   const nazorat = nazoratRolimi(o.menRol);
   const sub = o.menRol?.trim().toLowerCase() === 'subpudratchi';
+  /* Faqat shu obyekt: `?obyekt=`/`?obyekt_id=` ni PTO ish maydoni o'z obyekti deb oladi va begonasini manzildan o'chiradi. */
+  const shu = `?taqdim_obyekt=${o.obyektId}&obyekt_nom=${encodeURIComponent(o.nom)}`;
   return (
     <div data-testid="tomon-korinishi">
       <div className="mx-auto flex max-w-[960px] flex-col gap-3 px-4 pt-3">
@@ -71,7 +73,7 @@ function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
         )}
         {o.aloqaId != null && (
           <div className="flex flex-wrap gap-2" data-testid="tomon-amallar">
-            <Link to="/q/a/taqdimlar" className={sub ? ikkinchi : asosiy}>{t(nazorat ? 'Imzo va qabul navbati' : 'Qaroringizni kutayotgan hujjatlar')}{o.kutayotgan ? ` · ${o.kutayotgan}` : ''}</Link>
+            <Link to={`/q/a/taqdimlar${shu}`} data-testid="tomon-qabul" className={sub ? ikkinchi : asosiy}>{t(nazorat ? 'Imzo va qabul navbati' : 'Qaroringizni kutayotgan hujjatlar')}{o.kutayotgan ? ` · ${o.kutayotgan}` : ''}</Link>
             <Link to={nazorat ? '/q/a/murojaatlar?yangi=predpisaniya' : '/q/a/murojaatlar'} className={ikkinchi}>{t(nazorat ? 'Predpisaniya yozish' : 'Remark va savollar')}</Link>
             {nazorat && <Link to="/q/a/nazorat" className={ikkinchi}>{t('Tekshiruvlar')}</Link>}
           </div>

@@ -1,31 +1,33 @@
 /** Profil formasi: ism, telefon, til, avatar rangi (login/email — faqat o‘qiladi). Dirty-holat, inline tekshiruv, serverdan kelgan kod xabari. */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Languages, Save } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
-import { t, tilOl, tilQoy } from '../../i18n/til';
+import { t, TILLAR, tilQoy, useTil, type Til } from '../../i18n/til';
+import { profilTili, profilXatoSababi } from '../../qobiq/tilTanlov';
 import {
-  AVATAR_RANGLAR, PROFIL_KALIT, ismTekshir, profilYangila, telefonTekshir, xatoMatn, type Profil, type ProfilJavobi, type ProfilTil, type ProfilYangilash,
+  AVATAR_RANGLAR, PROFIL_KALIT, ismTekshir, profilYangila, telefonTekshir, xatoMatn, type Profil, type ProfilJavobi, type ProfilYangilash,
 } from '../../api/profil';
 import { Avatar } from './AkkauntTugmasi';
 import { initsiallar } from './akkaunt-lib';
 import { INPUT_SINF, INPUT_STIL, Karta, Maydon, Nota, Qator } from './AkkauntUi';
 
-const TILLAR: ReadonlyArray<{ kod: ProfilTil; nom: string }> = [
-  { kod: 'uz', nom: 'Oʻzbekcha' },
-  { kod: 'ru', nom: 'Русский' },
-  { kod: 'en', nom: 'English' },
-];
+/* Til almashganda forma qayta chiziladi: saqlash xatosi yo'qolmasin. */
+let qolganXato: string | null = null;
 
 export function ProfilForma({ profil }: { profil: Profil }) {
   const qc = useQueryClient();
   const [ism, setIsm] = useState(profil.ism ?? '');
   const [telefon, setTelefon] = useState(profil.telefon ?? '');
-  const [til, setTil] = useState<ProfilTil | ''>(profil.til ?? '');
+  const { til: joriyTil } = useTil();
+  /* Tanlanmaguncha joriy interfeys tili ko'rinadi (hech qachon «—» emas). */
+  const [tanlov, setTil] = useState<Til | null>(null);
+  const til = tanlov ?? joriyTil;
   const [rang, setRang] = useState<string>(profil.avatar_rang ?? '');
   const [tegildi, setTegildi] = useState<{ ism: boolean; telefon: boolean }>({ ism: false, telefon: false });
   const [band, setBand] = useState(false);
-  const [serverXato, setServerXato] = useState<string | null>(null);
+  const [serverXato, setServerXato] = useState<string | null>(qolganXato);
+  useEffect(() => { qolganXato = null; }, []);
   const [serverKod, setServerKod] = useState<string | null>(null);
 
   const ismKod = ismTekshir(ism);
@@ -36,9 +38,9 @@ export function ProfilForma({ profil }: { profil: Profil }) {
   const farq: ProfilYangilash = {};
   if (ism.trim() !== (profil.ism ?? '')) farq.ism = ism.trim();
   if (telefon.trim() !== (profil.telefon ?? '')) farq.telefon = telefon.trim();
-  if (til && til !== profil.til) farq.til = til;
+  if (tanlov && profilTili(tanlov) !== profil.til) farq.til = profilTili(tanlov);
   if (rang && rang !== (profil.avatar_rang ?? '')) farq.avatar_rang = rang;
-  const ozgargan = Object.keys(farq).length > 0;
+  const ozgargan = Object.keys(farq).length > 0 || (tanlov != null && tanlov !== joriyTil);
   const yaroqli = !(farq.ism !== undefined && ismKod) && !(farq.telefon !== undefined && telKod);
 
   const bosh = initsiallar(ism.trim() || profil.ism, profil.login, profil.email);
@@ -47,19 +49,28 @@ export function ProfilForma({ profil }: { profil: Profil }) {
     e.preventDefault();
     setTegildi({ ism: true, telefon: true });
     if (!ozgargan || !yaroqli || band) return;
-    setBand(true); setServerXato(null); setServerKod(null);
+    setServerXato(null); setServerKod(null);
+    /* Faqat brauzer tili farq qilsa (masalan kirill): serverga yozadigan narsa yo'q. */
+    if (Object.keys(farq).length === 0) { if (tanlov) tilQoy(tanlov); return; }
+    setBand(true);
     const r = await profilYangila(farq);
     setBand(false);
-    if (!r.ok) { setServerKod(r.code); setServerXato(xatoMatn(r.code)); return; }
+    if (!r.ok) {
+      const sabab = profilXatoSababi(r);
+      setServerKod(r.code); setServerXato(sabab);
+      /* Faqat til o'zgargan bo'lsa brauzerda baribir qo'llanadi; sabab ko'rinib turadi. */
+      if (tanlov && Object.keys(farq).every((x) => x === 'til')) { qolganXato = sabab; tilQoy(tanlov); }
+      return;
+    }
     const yangi: Profil = { ...profil, ...(r.profil ?? {}), ...farq } as Profil;
     qc.setQueryData<ProfilJavobi>(PROFIL_KALIT, (eski) => (eski ? { ...eski, profil: yangi } : eski));
     void qc.invalidateQueries({ queryKey: PROFIL_KALIT });
     toast(t('Profil saqlandi'), 'ok');
-    if (farq.til && !(farq.til === 'uz' && tilOl().startsWith('uz')) && farq.til !== tilOl()) tilQoy(farq.til);
+    if (tanlov && tanlov !== joriyTil) tilQoy(tanlov);
   };
 
   const bekor = () => {
-    setIsm(profil.ism ?? ''); setTelefon(profil.telefon ?? ''); setTil(profil.til ?? ''); setRang(profil.avatar_rang ?? '');
+    setIsm(profil.ism ?? ''); setTelefon(profil.telefon ?? ''); setTil(null); setRang(profil.avatar_rang ?? '');
     setTegildi({ ism: false, telefon: false }); setServerXato(null); setServerKod(null);
   };
 
@@ -88,8 +99,7 @@ export function ProfilForma({ profil }: { profil: Profil }) {
             {(p) => (
               <div className="relative">
                 <Languages size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text-mute pointer-events-none" />
-                <select {...p} value={til} onChange={(e) => setTil(e.target.value as ProfilTil | '')} className={`${INPUT_SINF} pl-8`} style={INPUT_STIL}>
-                  {!profil.til && <option value="" disabled>—</option>}
+                <select {...p} value={til} onChange={(e) => setTil(e.target.value as Til)} className={`${INPUT_SINF} pl-8`} style={INPUT_STIL}>
                   {TILLAR.map((x) => <option key={x.kod} value={x.kod}>{x.nom}</option>)}
                 </select>
               </div>

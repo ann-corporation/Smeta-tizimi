@@ -5,12 +5,14 @@ import { Search, Building, CornerDownLeft, Zap, FileSignature, FileText, User, S
 import { suhbatApi } from '../../suhbat/api';
 import { qidiruvMosmi } from '../../lib/reestr/qidiruv';
 import { useOdamQidiruv } from './useOdamQidiruv';
+import { useYozuvQidiruv } from './yozuvQidiruv';
 import { useKompaniya } from '../kontekst/KompaniyaKontekst';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { sbT2ShartnomalarOl } from '../../api/t2-shartnoma';
 import { hujjatRoyxatOl } from '../../api/t2-hujjat-canonical';
 import { obyektNomlariOl } from '../../api/t2-document-control';
-import { t } from '../../i18n/til';
+import { t, TILLAR, type Til } from '../../i18n/til';
+import { tilAlmashtir, tilSoroviMi } from '../../qobiq/tilTanlov';
 import { AMAL_MAP } from '../../lib/reestr/amal';
 import { IJROCHILAR } from '../../lib/reestr/amal-ijro';
 import { amalIshga } from '../../lib/reestr/amal-mavzu';
@@ -19,7 +21,7 @@ import { sahifaVaAmalQidir, yozuvQidir, type QidiruvNatija } from '../../lib/ree
 /** Sidebar bilan BIR manba: AdminShell rol/ruxsat/modul filtridan o'tgan bandlarni beradi (qattiq havola yo'q). */
 export type PaletteBand = { yol: string; nom: string; guruh: string };
 
-type Natija = QidiruvNatija;
+type Natija = QidiruvNatija & { til?: Til };
 
 const OBYEKT_CHEGARA = 8;
 
@@ -89,6 +91,7 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
 
   useEffect(() => { setFaol(0); setOdamXato(false); }, [query]);
   const odam = useOdamQidiruv(query, isOpen && odamlar);
+  const yozuv = useYozuvQidiruv(query, kompaniyaId, isOpen, ['akt', 'rfq', 'chizma'], OBYEKT_CHEGARA);
   const faolRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { faolRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [faol, isOpen]);
 
@@ -105,6 +108,7 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
     .map((x) => ({ kalit: `shartnoma-${x.id}`, yol: '/admin/shartnoma-liniya', nom: `№ ${x.raqam}${x.nom ? ' — ' + x.nom : ''}`, izoh: t('Shartnoma'), tur: 'shartnoma' as const }));
   const hujjatNatija: Natija[] = yozuvQidir(hujjatlar.data || [], query, (x) => x.filename || '', OBYEKT_CHEGARA)
     .map((x) => ({ kalit: `hujjat-${x.id}`, yol: '/admin/documents', nom: x.filename, izoh: t('Hujjat'), tur: 'hujjat' as const }));
+  const yozuvNatija: Natija[] = yozuv.natija.map((y) => ({ kalit: y.kalit, yol: y.yol, nom: y.nom, izoh: y.izoh, tur: 'hujjat' as const }));
   const sozlamaNatija: Natija[] = query.trim()
     ? (sozlamalar ?? []).filter((s) => qidiruvMosmi(`${s.nom} ${s.izoh}`, query)).slice(0, OBYEKT_CHEGARA)
       .map((s) => ({ kalit: `sozlama-${s.kalit}`, yol: s.yol, nom: s.nom, izoh: s.izoh, tur: 'sozlama' as const }))
@@ -114,11 +118,14 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
   /* Guruhlar tartibi = klaviatura tartibi (bitta tekis ro'yxat; har guruhning boshlanish indeksi shundan hisoblanadi). */
   const guruhlar: Array<[string, Natija[]]> = [
     [t('Amallar'), amalNatija], [t('Sahifalar'), sahifalar], [t('Sozlamalar'), sozlamaNatija], [t('Obyektlar'), obyektNatija],
-    [t('Odamlar'), odamNatija], [t('Shartnomalar'), shartnomaNatija], [t('Hujjatlar'), hujjatNatija],
+    [t('Odamlar'), odamNatija], [t('Shartnomalar'), shartnomaNatija], [t('Aktlar, so‘rovlar, chizmalar'), yozuvNatija], [t('Hujjatlar'), hujjatNatija],
   ];
+  /* «til / язык / language» — tilni shu yerning o'zidan almashtirish. */
+  if (tilSoroviMi(query)) guruhlar.unshift([t('Til'), TILLAR.map((x) => ({ kalit: `til-${x.kod}`, yol: '', nom: x.nom, izoh: t('Interfeys tili'), tur: 'sozlama' as const, til: x.kod }))]);
   const natijalar = guruhlar.flatMap(([, r]) => r);
 
   const handleSelect = (route: string, n?: Natija) => {
+    if (n?.til) { tilAlmashtir(n.til); setIsOpen(false); setQuery(''); return; }
     if (n?.tur === 'odam' && n.odam != null) {
       /* Mavjud suhbat oqimi: DM ochiladi (server maxfiylik qoidasini o'zi tekshiradi), keyin suhbat shu ochiq holda. */
       void suhbatApi.dm(n.odam).then((r) => { if (r.ok) { navigate(`/q/suhbat?s=${encodeURIComponent(r.info.id)}`); setIsOpen(false); setQuery(''); } else setOdamXato(true); });
@@ -190,7 +197,8 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
               </div>
             );
           })}
-          {natijalar.length === 0 && !odam.yuklanmoqda && !odam.xato && !odamXato && (
+          {yozuv.yuklanmoqda && <div role="status" className="px-3 py-1.5 text-[12px] text-text-dim" data-testid="palitra-qidirilmoqda">{t('Qidirilmoqda…')}</div>}
+          {natijalar.length === 0 && !yozuv.yuklanmoqda && !odam.yuklanmoqda && !odam.xato && !odamXato && (
             <div className="px-4 py-8 text-center text-text-dim">{t('Hech narsa topilmadi')}</div>
           )}
         </div>

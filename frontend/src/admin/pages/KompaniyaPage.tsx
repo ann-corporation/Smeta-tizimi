@@ -63,8 +63,8 @@ import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
 import { profilYetishmaydi } from '../../lib/kompaniya-profil-toliq';
 
 const AZO_ROLLAR = ['boss', 'admin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'] as const;
-const MAVQE_VARIANTLAR = ['zakazchik', 'pudratchi', 'loyihachi'] as const;
-const MAVQE_NOMI: Record<string, string> = { zakazchik: 'Buyurtmachi (zakazchik)', pudratchi: 'Pudratchi', loyihachi: 'Loyihachi' };
+const MAVQE_VARIANTLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'loyihachi', 'texnadzor', 'laboratoriya', 'yetkazuvchi'] as const;
+const MAVQE_NOMI: Record<string, string> = { zakazchik: 'Buyurtmachi (zakazchik)', pudratchi: 'Pudratchi', subpudratchi: 'Subpudratchi', loyihachi: 'Loyihachi', texnadzor: 'Texnik nazorat', laboratoriya: 'Laboratoriya', yetkazuvchi: 'Yetkazib beruvchi' };
 const rolNomi = (r: string) => t(ROLE_LABELS[r] || r);
 const Yuklanmoqda = () => <div className="flex items-center gap-2 p-4 text-[13px] text-text-dim"><Loader2 className="animate-spin" size={14} /> {t('yuklanmoqda…')}</div>;
 const Xato = ({ matn }: { matn: string }) => <p role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true" />{matn}</p>;
@@ -80,7 +80,7 @@ function xatoMatn(code?: string): string {
     case 'INN_BAND': return t('Bu STIR bilan kompaniya tizimda tasdiqlangan. Uning egasidan taklif so‘rang.');
     case 'STIR_TASDIQ_KERAK': return t('Bu amal faqat STIR i tasdiqlangan kompaniyalar uchun. Profilda STIR ni kiriting — administrator tekshiradi.');
     case 'INN_INVALID': return t('STIR 9 ta raqamdan iborat bo‘lishi kerak.');
-    case 'MAVQE_INVALID': return t('Mavqe noto‘g‘ri.');
+    case 'MAVQE_INVALID': return t('Bu mavqe serverda hali yoqilmagan. Boshqa mavqeni tanlang yoki keyinroq urinib ko‘ring.');
     case 'COMPANY_NAME_REQUIRED': return t('Kompaniya nomini kiriting.');
     case 'AUTH_REQUIRED': return t('Sessiya muddati tugagan. Chiqib, qaytadan kiring.');
     case 'AUTHORIZATION_DENIED': return t('Bu amal uchun ruxsatingiz yo‘q.');

@@ -111,7 +111,7 @@
     "smeta-studio": "Smeta studiyasi"
   },
   "asbobKatalog": {
-    "izoh": "Variant A «Asboblar» (08 §1.7): 6 guruh, 36 asbob. `sahifalar` — sahifa kalitlari (birinchi KO'RINADIGANI ochiladi, ruxsat menyu filtri bilan); bo'sh + `keyin` — sahifasi yo'q, bosilmaydi. `rang` — dizayn token nomi (accent|ok|warn|danger|dim); `ikon` — lucide nomi.",
+    "izoh": "Variant A «Asboblar» (08 §1.7): 6 guruh, 50 asbob. `sahifalar` — sahifa kalitlari (birinchi KO'RINADIGANI ochiladi, ruxsat menyu filtri bilan); bo'sh + `keyin` — sahifasi yo'q, bosilmaydi. `rang` — dizayn token nomi (accent|ok|warn|danger|dim); `ikon` — lucide nomi.",
     "guruhlar": [
       {"kod":"smeta","nom":"Smeta va narx","ikon":"Calculator","rang":"accent"},
       {"kod":"ijro","nom":"Ijro va hujjat","ikon":"FileText","rang":"ok"},
@@ -140,6 +140,15 @@
       {"kod":"naryad","guruh":"ijro","nom":"Naryad","tavsif":"Brigada topshirig'i","ikon":"ClipboardList","sahifalar":["naryad","narx-tekshiruv"]},
       {"kod":"sxema","guruh":"ijro","nom":"Ijro sxemalari","tavsif":"Razbivka va ijro sxemalari","ikon":"Network","sahifalar":[],"keyin":true},
       {"kod":"disk","guruh":"ijro","nom":"Disk","tavsif":"Fayl, papka, chizma va hujjat nazorati","ikon":"Archive","sahifalar":["documents","hujjat-nazorat","chizmalar"]},
+      {"kod":"laboratoriya","guruh":"ijro","nom":"Laboratoriya kabineti","tavsif":"Sinov so'rovlari va protokollar","ikon":"ListChecks","sahifalar":["laboratoriya"]},
+      {"kod":"nazorat","guruh":"ijro","nom":"Texnik nazorat","tavsif":"Tekshiruvlar va nazorat jurnali","ikon":"ShieldCheck","sahifalar":["nazorat"]},
+      {"kod":"loyihachi","guruh":"ijro","nom":"Loyihachi kabineti","tavsif":"Chizmalar bo'yicha bugungi ishlar","ikon":"Sunrise","sahifalar":["loyihachi"]},
+      {"kod":"chizma","guruh":"ijro","nom":"Chizmalar","tavsif":"Chizmalar va revizyalar","ikon":"BookOpen","sahifalar":["chizmalar"]},
+      {"kod":"qabul","guruh":"ijro","nom":"Taqdim etilgan hujjatlar","tavsif":"Sizga yuborilgan aktlar va hujjatlar","ikon":"FileCheck","sahifalar":["taqdimlar"]},
+      {"kod":"murojaat","guruh":"ijro","nom":"Remark va murojaatlar","tavsif":"Remark, savol va predpisaniyalar","ikon":"CircleAlert","sahifalar":["murojaatlar"]},
+      {"kod":"zakazchik","guruh":"moliya","nom":"Buyurtmachi kabineti","tavsif":"Sizga ochilgan obyektlar va to'lovlar","ikon":"Landmark","sahifalar":["zakazchik"]},
+      {"kod":"yetkazuvchi","guruh":"ombor","nom":"Yetkazuvchi kabineti","tavsif":"Kelgan so'rovlar va buyurtmalar","ikon":"ShoppingCart","sahifalar":["yetkazuvchi"]},
+      {"kod":"subpudrat","guruh":"ijro","nom":"Subpudrat ishim","tavsif":"Bosh pudratchi bergan ish va aktlar","ikon":"HardHat","sahifalar":["subpudratchi"]},
       {"kod":"rahbar","guruh":"moliya","nom":"Rahbar paneli","tavsif":"Obyektlar bo'yicha pul va bajarilish","ikon":"Gauge","sahifalar":["dashboard","grafik"]},
       {"kod":"pul","guruh":"moliya","nom":"Pul va to'lov","tavsif":"To'lov, xarajat va hisoblar","ikon":"Wallet","sahifalar":["moliya"]},
       {"kod":"svod","guruh":"moliya","nom":"Shartnoma svodi","tavsif":"Shartnoma, bajarilgan va qoldiq summalar","ikon":"FileSignature","sahifalar":["shartnoma-liniya"]},
