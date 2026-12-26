@@ -65,7 +65,7 @@ export default function LabKabinet() {
           <button type="button" role="tab" aria-selected={rejim === 'stol'} className={`fz-btn fz-btn--sm ${rejim === 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('stol'); setTanlangan(null); setQayta(null); }}>{t('Laboratoriya stoli')}</button>
           <button type="button" role="tab" aria-selected={rejim === 'namuna'} className={`fz-btn fz-btn--sm ${rejim === 'namuna' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }}>{t('Sinov navbati')}</button>
         </div>
-        {rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} yangilash={yangilash} /> : (<>
+        {rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} labNom={joriy?.nom} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} labNom={joriy?.nom} yangilash={yangilash} /> : (<>
         {sanoqXato && <XatoQayta matn={sanoqXato} qayta={() => { setSanoqXato(''); tayyor(); }} />}
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('Bugun')}>
           <button type="button" onClick={() => { setRejim('kelgan'); setTanlangan(null); setQayta(null); }} className={`fz-card p-4 text-left ${rejim === 'kelgan' ? 'ring-2 ring-accent' : ''}`}>

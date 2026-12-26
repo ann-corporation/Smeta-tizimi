@@ -59,3 +59,14 @@ export function sinovNavbati<T extends NavbatNamuna>(namunalar: readonly T[], bu
   }
   return out.sort((a, b) => a.sana.localeCompare(b.sana));
 }
+
+/** Eng kichik kub talabdan past (ogohlantirish rangi uchun; xulosa qoidasini o'zgartirmaydi). */
+export function engKichikPast(min: number, talab: string | undefined): boolean {
+  const n = Number(String(talab ?? '').replace(',', '.'));
+  return n > 0 && min < n;
+}
+
+/** Tizim protokolni o'zi yarata oladi: kub natijasi bor va xulosa hisoblangan. Aks holda laboratoriya fayli kerak. */
+export function tizimProtokoliMumkin(kublar: readonly string[], natija: string): boolean {
+  return (natija === 'mos' || natija === 'mos_emas') && kubStat(kublar) != null;
+}

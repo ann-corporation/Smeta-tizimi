@@ -51,6 +51,7 @@ export const RAD: Record<string, string[]> = {
 
 export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
   muallif: [
+    't2_lab_namuna: yaratdi_actor_id; t2_lab_sozlama: yangilagan_actor_id',
     't2_addrepl_command: actor_id; t2_agent_approval: decided_by; t2_agent_bilim: tasdiqladi; t2_agent_buyruq: tasdiqladi; t2_agent_byudjet: actor_id; t2_agent_command_log: actor_id; t2_agent_fikr: actor_id',
     't2_agent_harakat: actor_id; t2_agent_jurnal: actor_id; t2_agent_kompaniya_sozlama: actor_id, ochirgan_actor_id; t2_agent_kuzatuv_url: tasdiqladi; t2_agent_manba: tasdiqladi; t2_agent_model_katalog: tasdiqladi',
     't2_agent_model_tanlov: actor_id; t2_agent_qoida: tasdiqladi; t2_agent_run: actor_id; t2_agent_sarf: actor_id; t2_agent_taklif: qaror_actor, yaratdi_actor; t2_agent_tool_call: actor_id; t2_agent_ustama: actor_id',

@@ -11,6 +11,7 @@ import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
 import { hujjatYukla, hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { natijaYubor, sorovTafsilotOl, type SorovTafsilot } from '../../api/t2-lab-sorov';
+import { protokolFayli, TIZIM_FAYL_BOSHI } from '../../lib/laboratoriya/protokol-fayl';
 import { maydonYuki, natijaMaslahati } from '../../lib/laboratoriya/sinov-maslahat';
 import { t } from '../../i18n/til';
 import { inp, tugmaAsosiy } from '../zakazchik/tomon-yordam';
@@ -20,6 +21,7 @@ import { HukmBlok, TalabYordam } from './TalabYordam';
 import { PaketOynasi, type PaketMalumot } from './LabPaket';
 import { ProtokolKarta } from './ProtokolKarta';
 import { MaydonXato, RoyxatSkeleti, XatoQayta } from './holat';
+import { tizimProtokoliMumkin } from '../../lib/laboratoriya/kub-statistika';
 import { KUB_KALIT, protokolTekshir, samaraliQiymat, serverXatosi, sonOqi, yoshKun } from './protokol-tekshiruv';
 
 const QARZ_MATNI: Record<string, string> = {
@@ -82,7 +84,12 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   const forma: Record<string, string> = {};
   if (!natijaJ) forma.natija = t('Natijani tanlang: mos yoki mos emas');
   if (!raqam.trim()) forma.raqam = t('Protokol raqamini kiriting');
-  if (!fayllar.length && !s.fayl_document_id) forma.fayl = t('Protokol faylini (PDF / skan) biriktiring');
+  /* Kub natijasi bor bo'lsa fayl ixtiyoriy: fayl yo'q yoki oldingisini tizim yaratgan — protokol hozirgi ma'lumotdan yaratiladi. */
+  const eskiTizim = d.hujjatlar.some((h) => h.document_id === s.fayl_document_id && !!h.fayl?.startsWith(TIZIM_FAYL_BOSHI));
+  const tizimYaratadi = !fayllar.length && (!s.fayl_document_id || eskiTizim) && tizimProtokoliMumkin(kublar, natijaJ);
+  if (!fayllar.length && !s.fayl_document_id && !tizimYaratadi) forma.fayl = t('Protokol faylini (PDF / skan) biriktiring');
+  const malumot = (qoralama: boolean): PaketMalumot => ({ qoralama, raqam, sana, sinov: s.sinov_nom, obyekt: s.obyekt_nom, pudratchi: s.beruvchi_nom, laboratoriya: s.lab_nom,
+    konstruksiya: [s.konstruksiya, s.joy].filter(Boolean).join(' · ') || null, aosr: s.aosr_raqam, maydon: samarali, kublar: kublar.filter((x) => x.trim()), standart: qiymat.standart_tahrir || s.standart, natija: natijaJ, xulosa });
   if ((natijaJ === 'mos_emas' || natijaJ === 'nomalum') && xulosa.trim().length < 3) forma.xulosa = t('«Mos emas» yoki «noma‘lum» uchun xulosa yozing');
   const summaSon = sonOqi(summa);
   const summaXato = !summa.trim() ? '' : summaSon == null ? t('Son kerak') : summaSon < 0 || summaSon > 1e12 ? t('Summa manfiy yoki juda katta bo‘lmasligi kerak') : '';
@@ -99,10 +106,12 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
     if (!natijaJ) return;
     setBand(true);
     const idlar: number[] = [];
-    if (fayllar.length) {
+    const yuklanadigan = tizimYaratadi ? [await protokolFayli(malumot(false))] : fayllar;
+    if (yuklanadigan.length) {
       const lr = await sbLoyihaUmumiy(kompaniyaId);
       if (!lr.ok || !lr.id) { setBand(false); toast(lr.error || t('Fayl uchun loyiha topilmadi'), 'danger'); return; }
-      for (const file of fayllar) {
+      for (const file of yuklanadigan) {
+        if (!file) { setBand(false); toast(t('Protokol fayli yaratilmadi — faylni (PDF / skan) biriktiring'), 'danger'); return; }
         const u = await hujjatYukla({ file, kompaniyaId, loyihaId: lr.id, documentType: 'lab_protokol' });
         if (!u.ok) { setBand(false); toast(u.xato || t('Fayl yuklanmadi'), 'danger'); return; }
         idlar.push(u.data.document_id);
@@ -164,7 +173,8 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
             <label className="text-xs text-text-dim">{t('Hisob-faktura sanasi')}<input type="date" className={`${inp} mt-1 block w-full`} value={invSana} onChange={(e) => setInvSana(e.target.value)} /></label>
           </div>
           <div className="space-y-1">
-            <div className="text-xs font-semibold">{t('Protokol fayli (PDF / skan)')}{s.fayl_document_id ? '' : ' *'}</div>
+            <div className="text-xs font-semibold">{t('Protokol fayli (PDF / skan)')}</div>
+            <p className="m-0 text-[11px] text-text-dim">{t('Kub natijalari kiritilgan bo‘lsa fayl ixtiyoriy: protokol shu ma’lumotdan PDF qilib yaratiladi.')}</p>
             <ul>{d.hujjatlar.map((h) => (
               <li key={h.document_id} className="text-xs"><KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(h.document_id)} nom={h.fayl} kalit={`doc:${h.document_id}`}><Paperclip size={11} className="mr-1 inline" />{h.fayl ?? `#${h.document_id}`}</KorishHavola></li>))}</ul>
             <input type="file" multiple accept=".pdf,image/*" className="block text-xs" aria-label={t('Protokol fayli')} onChange={(e) => { setRad(null); setFayllar(Array.from(e.target.files ?? [])); }} /><DiskdanTanlashTugma kopmi accept=".pdf,image/*" onFayllar={(f) => setFayllar(f)} />
@@ -173,8 +183,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
           {rad && <p role="alert" className="text-sm font-semibold text-danger" data-testid="server-rad">{rad.matn}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{band ? t('Yuborilmoqda…') : s.natija === 'kutilmoqda' ? t('Protokolni yuborish') : t('Protokolni yangilash')}</button>
-            <button type="button" className="fz-btn" onClick={() => setKorish({ qoralama: true, raqam, sana, sinov: s.sinov_nom, obyekt: s.obyekt_nom, pudratchi: s.beruvchi_nom, laboratoriya: s.lab_nom,
-              konstruksiya: [s.konstruksiya, s.joy].filter(Boolean).join(' · ') || null, aosr: s.aosr_raqam, maydon: samarali, kublar: kublar.filter((x) => x.trim()), standart: qiymat.standart_tahrir || s.standart, natija: natijaJ, xulosa })}>{t('Oldindan ko‘rish')}</button>
+            <button type="button" className="fz-btn" onClick={() => setKorish(malumot(true))}>{t('Oldindan ko‘rish')}</button>
           </div>
           {korish && <PaketOynasi p={korish} yopish={() => setKorish(null)} />}
         </>

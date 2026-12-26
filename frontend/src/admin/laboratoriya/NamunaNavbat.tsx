@@ -17,7 +17,7 @@ import { RoyxatSkeleti, XatoQayta } from './holat';
 const HOLAT = { kechikkan: ['late', 'Muddati o‘tgan'], bugun: ['progress', 'Bugun'], kelgusi: ['draft', 'Kelgusi 7 kunda'] } as const;
 type Band = NavbatBandi<LabNamuna>;
 
-export function NamunaNavbat({ kompaniyaId }: { kompaniyaId: number }) {
+export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; labNom?: string | null }) {
   const [d, setD] = useState<LabIsh | null>(null);
   const [xato, setXato] = useState<{ matn: string; yoq: boolean } | null>(null);
   const [obyektlar, setObyektlar] = useState<LabObyekt[]>([]);
@@ -25,6 +25,7 @@ export function NamunaNavbat({ kompaniyaId }: { kompaniyaId: number }) {
   const [yozuv, setYozuv] = useState({ obyekt: '', obyektNom: '', konstruksiya: '', klass: '', sana: bugunToshkent(), soni: '3' });
   const [jadval, setJadval] = useState<Record<string, string>>({});
   const [standart, setStandart] = useState('');
+  const [ochiqJadval, setOchiqJadval] = useState(false);
   const [band, setBand] = useState(false);
 
   const yukla = useCallback(async () => {
@@ -93,7 +94,7 @@ export function NamunaNavbat({ kompaniyaId }: { kompaniyaId: number }) {
       {tanlov ? (
         <section className="tz-forma fz-card space-y-2 p-3">
           <b className="text-sm">{tanlov.namuna.konstruksiya} · {tanlov.kun} {t('kun')}</b>
-          <LabProtokolYuklash kompaniyaId={kompaniyaId} oldindan={oldindan(tanlov)} onYopish={() => setTanlov(null)}
+          <LabProtokolYuklash kompaniyaId={kompaniyaId} labNom={labNom} oldindan={oldindan(tanlov)} onYopish={() => setTanlov(null)}
             onTayyor={(n) => {
               const b = tanlov; setTanlov(null);
               if (!n) { void yukla(); return; }
@@ -126,7 +127,14 @@ export function NamunaNavbat({ kompaniyaId }: { kompaniyaId: number }) {
         <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qosh()}>{t('Namunani yozish')}</button>
       </section>
 
-      <details className="tz-forma fz-card p-3" data-testid="talab-jadvali">
+      {!Object.keys(d.sozlama.klass_talab).length && (
+        <div className="fz-note fz-note--warn space-y-1" role="status" data-testid="talab-birinchi">
+          <p className="m-0 font-semibold">{t('Talab jadvalini bir marta kiriting')}</p>
+          <p className="m-0 text-[12px]">{t('Jadval protokoldagi «Loyiha talabi»ni o‘zi qo‘yadi va natija «Mos» yoki «Mos emas» ekanini hisoblaydi. Laboratoriya yoki PTO muhandisi bir marta to‘ldiradi.')}</p>
+          <button type="button" className={tugma} onClick={() => setOchiqJadval(true)}>{t('Jadvalni ochish')}</button>
+        </div>
+      )}
+      <details className="tz-forma fz-card p-3" data-testid="talab-jadvali" open={ochiqJadval} onToggle={(e) => setOchiqJadval(e.currentTarget.open)}>
         <summary className="cursor-pointer text-sm font-semibold">{t('Talab jadvali (klass → MPa)')} — {Object.keys(d.sozlama.klass_talab).length ? `${Object.keys(d.sozlama.klass_talab).length} ${t('ta klass')}` : t('bo‘sh')}</summary>
         <p className="text-[12px] text-text-dim">{t('Tizimda tasdiqlangan normativ jadval yo‘q. Talab qiymatlarini o‘z standartingizdan bir marta kiriting — keyin protokolda o‘zi qo‘yiladi.')}</p>
         <label className="text-xs text-text-dim">{t('Standart va tahriri')}

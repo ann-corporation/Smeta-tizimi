@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { Printer, X } from 'lucide-react';
 import type { BuyurtmaTafsilot } from '../../api/t2-buyurtma';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
@@ -48,7 +48,7 @@ export function JonatmaForma({ tafsilot, band, yubor, yop }: {
 
 export type HujjatQatori = { nom: string; birlik: string; miqdor: number; narx: number | null };
 
-/** Ekrandagi hujjat: tijorat taklifi, hisob yoki yuk xati. Ko'rish bepul; fayl yuklab olish bu oynada yo'q. */
+/** Ekrandagi hujjat: tijorat taklifi, hisob yoki yuk xati. Ko'rish va brauzer orqali chop etish bepul. */
 export function SavdoHujjati({ sarlavha, raqam, sana, beruvchi, oluvchi, qatorlar, qqsFoiz, yetkazishNarx, valyuta = 'UZS', shartlar, yop }: {
   sarlavha: string; raqam: string; sana: string; beruvchi: string; oluvchi: string; qatorlar: HujjatQatori[]; qqsFoiz: number | null; yetkazishNarx: number | null;
   valyuta?: string; shartlar: Array<[string, string | null | undefined]>; yop: () => void;
@@ -59,12 +59,12 @@ export function SavdoHujjati({ sarlavha, raqam, sana, beruvchi, oluvchi, qatorla
   return createPortal(
     <div className="savdo-hujjat" role="dialog" aria-modal="true" aria-label={sarlavha} data-testid="savdo-hujjat">
       <style>{`.savdo-hujjat{position:fixed;inset:0;z-index:1000;background:#fff;color:#000;overflow:auto;padding:16px;--text:#000;--text-dim:#444;--border:#bbb}
-        .savdo-hujjat table{width:100%;border-collapse:collapse;font-size:13px}.savdo-hujjat th,.savdo-hujjat td{border:1px solid #bbb;padding:4px 6px;text-align:left}.savdo-hujjat .son{text-align:right}`}</style>
+        .savdo-hujjat table{width:100%;border-collapse:collapse;font-size:13px}.savdo-hujjat th,.savdo-hujjat td{border:1px solid #bbb;padding:4px 6px;text-align:left}.savdo-hujjat .son{text-align:right}
+        @media print{body *{visibility:hidden}.savdo-hujjat,.savdo-hujjat *{visibility:visible}.savdo-hujjat{position:absolute;inset:auto;left:0;top:0;width:100%;overflow:visible;padding:0}.savdo-hujjat .savdo-amal{display:none!important}@page{size:A4 portrait;margin:14mm}}`}</style>
       <div className="mx-auto max-w-[720px] space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="savdo-amal flex flex-wrap items-center gap-2">
           <button type="button" className="fz-btn" onClick={yop}><X size={14} aria-hidden="true" /> {t('Yopish')}</button>
-          <button type="button" className="fz-btn" disabled>{t('Yuklab olish')}</button>
-          <span className="text-[12px] text-text-dim">{t('Fayl yuklab olish bu hujjat uchun hali yo‘q — ekranda ko‘rish bepul.')}</span>
+          <button type="button" className="fz-btn fz-btn--primary" onClick={() => window.print()}><Printer size={14} aria-hidden="true" /> {t('Chop etish')}</button>
         </div>
         <h2 className="m-0 text-[17px] font-semibold">{sarlavha} № {raqam}</h2>
         <p className="m-0 text-[13px]">{t('Sana')}: {sanaKo(sana)}<br />{t('Yetkazuvchi')}: <b>{beruvchi}</b><br />{t('Xaridor')}: <b>{oluvchi}</b></p>

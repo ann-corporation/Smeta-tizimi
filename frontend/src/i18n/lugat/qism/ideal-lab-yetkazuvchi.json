@@ -390,5 +390,37 @@
   "MPa": {
     "ru": "МПа",
     "en": "MPa"
+  },
+  "Talab jadvalini bir marta kiriting": {
+    "ru": "Заполните таблицу требований один раз",
+    "en": "Fill in the requirement table once"
+  },
+  "Jadval protokoldagi «Loyiha talabi»ni o‘zi qo‘yadi va natija «Mos» yoki «Mos emas» ekanini hisoblaydi. Laboratoriya yoki PTO muhandisi bir marta to‘ldiradi.": {
+    "ru": "Таблица сама подставляет «Требование проекта» в протокол и считает, соответствует результат или нет. Заполняет один раз инженер лаборатории или ПТО.",
+    "en": "The table fills the design requirement in the protocol and decides whether the result passes. A lab or PTO engineer fills it in once."
+  },
+  "Jadvalni ochish": {
+    "ru": "Открыть таблицу",
+    "en": "Open the table"
+  },
+  "«Sinov navbati» bo‘limida. U protokoldagi loyiha talabini o‘zi qo‘yadi.": {
+    "ru": "в разделе «Очередь испытаний». Она сама подставляет требование проекта в протокол.",
+    "en": "in the test queue section. It fills the design requirement in the protocol."
+  },
+  "talabdan past": {
+    "ru": "ниже требования",
+    "en": "below the requirement"
+  },
+  "Protokol fayli yaratilmadi — faylni (PDF / skan) biriktiring": {
+    "ru": "Файл протокола не создан — прикрепите файл (PDF / скан)",
+    "en": "The protocol file was not generated — attach a file (PDF / scan)"
+  },
+  "protokol tizimdagi ma’lumotdan yaratilgan": {
+    "ru": "протокол создан из данных системы",
+    "en": "protocol generated from system data"
+  },
+  "Kub natijalari kiritilgan bo‘lsa fayl ixtiyoriy: protokol shu ma’lumotdan PDF qilib yaratiladi.": {
+    "ru": "Если результаты кубов внесены, файл необязателен: протокол будет создан в PDF из этих данных.",
+    "en": "With cube results entered the file is optional: the protocol is generated as a PDF from this data."
   }
 }
