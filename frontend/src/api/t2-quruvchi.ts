@@ -7,6 +7,7 @@
 import { sbOqi } from './supabase';
 import { omborHisobot, omborKontekst } from './t2-ombor';
 import { faktOl, odamOl, ishJurnaliManbalari } from './t2-ish-jurnali';
+import { obyektKirimlariOl } from './t2-obyekt-kirim';
 import { naryadlarOl, naryadOl } from './t2-naryad';
 import { grafikOl } from './t2-grafik-avto';
 import { sbZayavkalarOl, type ProcurementRequest } from './t2-zayavka';
@@ -37,25 +38,29 @@ const son = (x: unknown): number | null => (x == null || x === '' ? null : Numbe
 const matn = (x: unknown): string | null => (typeof x === 'string' && x.trim() ? x.trim() : null);
 async function ushla<T>(f: () => Promise<Manba<T>>, sabab: string): Promise<Manba<T>> { try { return await f(); } catch { return yoq(sabab); } }
 
-/* ───── 1. Kirish nazorati: ombor kirimlari (id, izoh bilan; narx o'qilmaydi) ───── */
+/* ───── 1. Kirish nazorati: obyektga kelgan material (id, izoh bilan; narx o'qilmaydi) ───── */
+/** `ombor` to'ldirilgan qator - markaziy omborga kelgan (obyekti ko'rsatilmagan) kirim; bo'sh - obyektga kelgan. */
 export async function kirimlarOl(p: { kompaniyaId: number; obyektId: number; obyektNom: string; dan: string; gacha: string }): Promise<Manba<KirimYozuv>> {
-  return ushla(async () => {
+  try {
     const k = await omborKontekst();
     if (!k || !('omborlar' in k) || !massiv(k.omborlar)) return yoq('Ombor ro‘yxati o‘qilmadi');
     const out: KirimYozuv[] = [];
+    const qosh = (q: { id: number; sana: string; nomi: string; birligi: string | null; obyomi: unknown; izoh: string | null }, yetkazuvchi: unknown, ombor: string | null) => {
+      const hajm = son(q.obyomi); const sana = kun10(q.sana);
+      if (hajm == null || !sana || !matn(q.nomi)) return;
+      out.push({ id: Number(q.id), sana, nomi: matn(q.nomi)!, birlik: matn(q.birligi), hajm, yetkazuvchi: matn(yetkazuvchi), izoh: matn(q.izoh), ombor });
+    };
     for (const o of k.omborlar.filter((x) => x && x.kompaniya_id === p.kompaniyaId)) {
-      const h = await omborHisobot(p.kompaniyaId, o.id, { davr: 'ixtiyoriy', dan: p.dan, gacha: p.gacha, operatsiya: 'prixod', obyekt: p.obyektNom }, 500, 0);
+      const h = await omborHisobot(p.kompaniyaId, o.id, { davr: 'ixtiyoriy', dan: p.dan, gacha: p.gacha, operatsiya: 'prixod' }, 500, 0);
       if (!h || !('qatorlar' in h) || !massiv(h.qatorlar)) return yoq('Ombor kirimi o‘qilmadi');
       if (typeof h.jami_qator === 'number' && h.jami_qator > h.qatorlar.length) return yoq('Ombor kirimi bir sahifaga sig‘madi — davrni qisqartiring');
-      for (const q of h.qatorlar) {
-        if (!q || (q.obyekt_id !== p.obyektId && !(q.obyekt_id == null && q.obyekt === p.obyektNom))) continue;
-        const hajm = son(q.obyomi); const sana = kun10(q.sana);
-        if (hajm == null || !sana || !matn(q.nomi)) continue;
-        out.push({ id: Number(q.id), sana, nomi: matn(q.nomi)!, birlik: matn(q.birligi), hajm, yetkazuvchi: matn(q.kontragent), izoh: matn(q.izoh), ombor: matn(o.nomi) });
-      }
+      for (const q of h.qatorlar) if (q && q.obyekt_id == null) qosh(q, q.kontragent, matn(o.nomi));
     }
+    const kelgan = await obyektKirimlariOl(p.obyektId, p.dan, p.gacha);
+    if (!kelgan) return yoq('Obyekt kirimi o‘qilmadi');
+    for (const q of kelgan) qosh(q, q.postavshik, null);
     return { ok: true, qatorlar: out };
-  }, 'Ombor o‘qilmadi');
+  } catch { return yoq('Ombor o‘qilmadi'); }
 }
 
 /* ───── 2. Brigada kunlik hisoboti: fakt + tabel + naryad (tafsiloti bilan) ───── */

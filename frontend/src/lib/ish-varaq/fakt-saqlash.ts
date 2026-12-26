@@ -64,8 +64,10 @@ export function useFaktSaqlash(o: {
     if (!paket.ok || band) return false;
     // Manba tanlanmagan: server baribir rad etadi — talab darhol aytiladi va tanlov fokusga olinadi.
     if (joriyHolat(obyektId).holat === 'kerak') {
-      toast(chalaTanlov(obyektId)?.manba === 'kelishilgan' ? t('Saqlanmadi: «Kim bilan kelishilgan» maydonini to‘ldiring.') : t('Saqlanmadi: avval fakt manbasini tanlang.'), 'warn');
-      const el = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-manba-saqlash] [data-manba-kerak]') ??document.querySelector<HTMLElement>('[data-testid=fakt-manba-tanlov] [role=radio]');
+      const yonida = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-manba-saqlash] [data-manba-kerak]');
+      // Bitta xabar: tugma yonidagi tanlov o'z matnini ko'rsatib turibdi - toast faqat u yo'q joyda.
+      if (!yonida) toast(chalaTanlov(obyektId)?.manba === 'kelishilgan' ? t('Saqlanmadi: «Kim bilan kelishilgan» maydonini to‘ldiring.') : t('Saqlanmadi: avval fakt manbasini tanlang.'), 'warn');
+      const el = yonida ?? (typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-testid=fakt-manba-tanlov] [role=radio]'));
       maydongaOt(el);
       return false;
     }

@@ -19,6 +19,7 @@ export type HujjatRoyxatQator = {
 };
 
 const YAKUN = 120_000; // og'ir F-2 (minglab qator) uchun
+const KORINISH_CHEGARA = 60_000; // ekranda ko'rish: undan uzoq kutilmaydi, xato va «Qayta urinish» chiqadi
 
 function faylNomi(h: string | null, zaxira: string): string {
   const m = /filename\*=UTF-8''([^;]+)/i.exec(h ?? '');
@@ -74,12 +75,12 @@ export type HujjatEkran = { ok: true; varaqlar: KorinishVaraq[] } | { ok: false;
 
 /** Qulflangan hujjatni EKRANDA bepul ko'rish (egasi 2026-12-25): o'sha `korinish` amali — token yechilmaydi, Diskka yozilmaydi,
  * fayl baytlari berilmaydi (faqat ko'rinish modeli); ruxsat yuklab olish yo'li bilan bir xil. */
-export async function hujjatKorinishOl(p: { kompaniyaId: number; obyektId: number; tur: HujjatTur; parametrlar?: Record<string, number | string> }): Promise<HujjatEkran> {
+export async function hujjatKorinishOl(p: { kompaniyaId: number; obyektId: number; tur: HujjatTur; parametrlar?: Record<string, number | string>; signal?: AbortSignal }): Promise<HujjatEkran> {
   try {
     const r = await vaqtliOqish('/api/hujjat-yarat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, ...(p.signal ? { signal: p.signal } : {}),
       body: JSON.stringify({ amal: 'korinish', tur: p.tur, kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ...(p.parametrlar ?? {}) }),
-    }, YAKUN);
+    }, KORINISH_CHEGARA);
     const j = await r.json().catch(() => null) as { ok?: boolean; varaqlar?: KorinishVaraq[]; xato?: string } | null;
     if (r.status === 401) return { ok: false, xabar: 'Sessiya tugadi — qayta kiring.' };
     if (!r.ok || !j?.ok || !j.varaqlar) return { ok: false, xabar: j?.xato || `Hujjat ko‘rinishi ochilmadi (HTTP ${r.status})` };

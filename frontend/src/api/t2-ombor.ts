@@ -99,11 +99,11 @@ export const omborTuzat = (k: number, s: number, p: { harakat_id: number; yangi:
   chaqir<{ ok: true; takror?: boolean; teskari_id: number; yangi_id?: number }>({ amal: 'tuzat', ...asos(k, s), ...p });
 export const omborAlias = (k: number, s: number, kanonik: string, variantlar: string[], operationId: string) =>
   chaqir<{ ok: true; variantlar: number }>({ amal: 'alias', ...asos(k, s), kanonik, variantlar, operation_id: operationId });
-export const omborTahlilMatn = (k: number, s: number, matn: string, tanlov?: OmborTanlov, narxRejim?: 'bilan' | 'siz') =>
-  chaqir<OmborBuyruqNatija>({ amal: 'tahlil', ...asos(k, s), matn, ...(tanlov ? { tanlov } : {}), ...(narxRejim ? { narx_rejim: narxRejim } : {}), ...(tilOl() === 'ru' ? { javob_til: 'ru' } : {}) });
-export function omborTahlilOvoz(k: number, s: number, audio: Blob, til = 'auto') {
+export const omborTahlilMatn = (k: number, s: number, matn: string, tanlov?: OmborTanlov, narxRejim?: 'bilan' | 'siz', sukutAmal?: 'prixod' | 'chiqim') =>
+  chaqir<OmborBuyruqNatija>({ amal: 'tahlil', ...asos(k, s), matn, ...(tanlov ? { tanlov } : {}), ...(narxRejim ? { narx_rejim: narxRejim } : {}), ...(sukutAmal ? { sukut_amal: sukutAmal } : {}), ...(tilOl() === 'ru' ? { javob_til: 'ru' } : {}) });
+export function omborTahlilOvoz(k: number, s: number, audio: Blob, til = 'auto', sukutAmal?: 'prixod' | 'chiqim') {
   const f = new FormData();
-  f.set('amal', 'tahlil'); f.set('kompaniya_id', String(k)); f.set('sklad_id', String(s)); f.set('til', til); if (tilOl() === 'ru') f.set('javob_til', 'ru'); f.set('audio', audio, 'ombor-audio');
+  f.set('amal', 'tahlil'); f.set('kompaniya_id', String(k)); f.set('sklad_id', String(s)); f.set('til', til); if (tilOl() === 'ru') f.set('javob_til', 'ru'); f.set('audio', audio, 'ombor-audio'); if (sukutAmal) f.set('sukut_amal', sukutAmal);
   return chaqir<OmborBuyruqNatija>(f, 90_000);
 }
 export const omborTasdiq = (k: number, s: number, token: string) =>

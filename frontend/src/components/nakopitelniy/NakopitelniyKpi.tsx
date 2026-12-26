@@ -5,15 +5,16 @@ import { FmtN } from '../../lib/format';
 import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
 import type { NakopitelniyDavr, NakopitelniyJami, NakopitelniyQator } from '../../api/t2-nakopitelniy';
-import { katKesimJamiBilan, type KatKesim } from '../../lib/ustamali-summa';
-import { foizOl, nakBarglar, nakFaktJami, nakFaktSumma, smetaTaqsimot } from '../../lib/nakopitelniy-korinish';
+import { katKesimJamiBilan, qiymatUchligi, type KatKesim } from '../../lib/ustamali-summa';
+import { foizOl, nakFaktJami, nakFaktSumma, smetaTaqsimot } from '../../lib/nakopitelniy-korinish';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { SmetaJamiJuft } from '../../umumiy/ui/SmetaJamiJuft';
 import { summaPaket } from '../../lib/summa-paket';
 import { smetaJuftlik, smetaNisbat } from '../../lib/smeta-jami';
 import { summaTuriMatni } from '../../umumiy/ui/qiymatYorliq';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
-import { ayirma2, yigindi2 } from '../../lib/hisob-yadro';
+import { ayirma2 } from '../../lib/hisob-yadro';
+import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
 
 /**
  * Nakopitelniy KPI chizig'i (egasi 2026-10-25: «reestrga qarab vaziyat tushunarli bo'lsin»): har jami — QQS bilan (asosiy, egasi
@@ -40,11 +41,12 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
    * Fakt summasi — sahifadagi YAGONA jami (`nakFaktJami`, jadval pastki qatori va grafik bilan bir xil): barglar F2 narxida.
    * Ro'yxat qirqilgan bo'lsa — server jamisi (qayta narxlanmagan), «≈» bilan.
    */
+  /* Egasi qarori: ekrandagi ayirma ekrandagi yaxlitlangan sonlardan (Fakt − F2) hisoblanadi; saqlangan pul o'zgarmaydi. */
   const ef = useMemo(() => {
     const f = nakFaktJami(qatorlar, jami.fakt_summa, truncated);
-    if (truncated) return { fakt: f.summa, taxminiy: true, mumkin: jami.f2_mumkin_summa };
-    return { fakt: f.summa, taxminiy: false, mumkin: yigindi2(nakBarglar(qatorlar).map((q) => { const x = nakFaktSumma(q); return x == null ? null : ayirma2(x, q.jami_summa ?? 0); })) };
-  }, [qatorlar, truncated, jami]);  /** Ustama hisobi kategoriya kesimini talab qiladi; ro'yxat qirqilgan bo'lsa kesim to'liq emas — «ustamali noma'lum» (o'ylab topilmaydi). */
+    return { fakt: f.summa, taxminiy: truncated, mumkin: ayirma2(f.summa, jami.jami_tasdiqlangan_summa) ?? 0 };
+  }, [qatorlar, truncated, jami]);
+  /** Ustama hisobi kategoriya kesimini talab qiladi; ro'yxat qirqilgan bo'lsa kesim to'liq emas — «ustamali noma'lum» (o'ylab topilmaydi). */
   const kesim = useMemo(() => {
     if (truncated) return null;
     const barglar = qatorlar.filter((q) => !BARG_EMAS.has(q.tur));
@@ -62,9 +64,6 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
       fakt: yigFakt(faktQ, ef.fakt),
       f2: yig((q) => q.jami_summa, jami.jami_tasdiqlangan_summa, false, true),
       joriy: yig((q) => q.joriy_summa, jami.joriy_tasdiqlangan_summa, false, true),
-      // Fakt − tasdiqlangan F2 (qator bo'yicha ayirma) — F2 aynan bo'lgani uchun masshtablanmaydi.
-      // Fakt noma'lum — ayirma ham noma'lum (NULL ≠ 0); tasdiqlangan F2 yo'q — 0 (aynan). Yadro `ayirma2`.
-      mumkin: yigFakt((q) => { const f = faktQ(q); return f == null ? null : ayirma2(f, q.jami_summa ?? 0); }, ef.mumkin),
     };
   }, [qatorlar, truncated, jami, korinishKesimi, obyektKesim, ef]);
 
@@ -82,13 +81,17 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
   const faktFoiz = foizOl(ef.fakt, jami.smeta_summa);
   const f2Foiz = foizOl(jami.jami_tasdiqlangan_summa, jami.smeta_summa);
   const qoralama = !!davr && !davr.certified;
-  const faktQoldi = Math.max(0, ef.fakt - jami.jami_tasdiqlangan_summa);
+  const faktQoldi = Math.max(0, ef.mumkin);
   // Qoldiq = smeta − F2 AYNAN (fakt ≥ F2 qoidasi yo'q). Yadro `ayirma2`.
   const qolgan = ayirma2(jami.smeta_summa, jami.jami_tasdiqlangan_summa) ?? 0;
   // Smeta к оплате aniqlanmagan: sabab bo'lsa «не определена» + sabab, aks holda hali hisoblanmoqda.
   const koplateYoq = smetaNakrutkaSabab
     ? <span style={{ color: 'var(--warn)' }} data-testid="smeta-koplate-nomalum">{t('к оплате: не определена')} — {smetaNakrutkaSabab}</span>
     : <span className="text-text-mute">{t('Hisoblanmoqda…')}</span>;
+  // «Faktdan F2ga mumkin» = Fakt kartasi − F2 kartasi (uchala qator ham aynan ko'rsatilgan sonlardan).
+  const qF = qiymatUchligi(kesim?.fakt ? ust.hisobla(kesim.fakt) : null, ef.fakt);
+  const qF2 = qiymatUchligi(kesim?.f2 ? ust.hisobla(kesim.f2) : null, jami.jami_tasdiqlangan_summa);
+  const qMumkin = { ...qF, qqsBilan: ayirma2(qF.qqsBilan, qF2.qqsBilan), ustamali: ayirma2(qF.ustamali, qF2.ustamali), ustamasiz: ef.mumkin, taxminiy: qF.taxminiy || qF2.taxminiy, sabab: qF.sabab ?? qF2.sabab };
   const sw = (bg: string): CSSProperties => ({ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: bg, flexShrink: 0 });
   const bolak = (w: number): CSSProperties => ({ width: `${Math.max(0, Math.min(100, w))}%` });
 
@@ -126,7 +129,7 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
           </div>
           <div className="fz-kpi">
             <span className="fz-kpi__label"><i style={{ background: ef.mumkin < 0 ? 'var(--warn)' : 'var(--ok)' }} />{ef.mumkin < 0 ? t('F2 faktdan oshgan (minus)') : t('Faktdan F2ga mumkin')}</span>
-            <span style={{ color: ef.mumkin < 0 ? 'var(--warn)' : undefined }}><SummaJuft obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={ef.mumkin} katKesim={kesim?.mumkin} /></span>
+            <span style={{ color: ef.mumkin < 0 ? 'var(--warn)' : undefined }}><QiymatUchlik q={qMumkin} yuklanmoqda={!!kesim && ust.holat === 'yuklanmoqda'} /></span>
             <span className="fz-kpi__sub">{ef.mumkin < 0 ? f2Yorliq('faktdanKatta', f2Rejim) : f2Yorliq('faktMinus', f2Rejim)}</span>
           </div>
         </div>
