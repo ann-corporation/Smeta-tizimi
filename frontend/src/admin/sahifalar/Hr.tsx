@@ -17,16 +17,17 @@ import { HrIshHaqi, HrPanel, HrTuzatmalar } from '../hr/HrPul';
 import { HrMen } from '../hr/HrMen';
 import { HrMehnat, mehnatBolimOqi } from '../hr/HrMehnat';
 import { HrBoshlash, type BoshlashQadam } from '../hr/HrBoshlash';
+import { HrBrigada } from '../hr/HrBrigada';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 
-type Tab = 'men' | 'xodimlar' | 'tabel' | 'kalendar' | 'tuzatma' | 'panel' | 'oylik' | 'sozlama' | 'mehnat';
+type Tab = 'men' | 'xodimlar' | 'brigada' | 'tabel' | 'kalendar' | 'tuzatma' | 'panel' | 'oylik' | 'sozlama' | 'mehnat';
 const TABLAR: Array<[Tab, string]> = [
-  ['xodimlar', 'Xodimlar'], ['tabel', 'Tabel'], ['kalendar', 'Kalendar va tatil'], ['tuzatma', 'Jarima va bonus'],
+  ['xodimlar', 'Xodimlar'], ['brigada', 'Brigada va naryad'], ['tabel', 'Tabel'], ['kalendar', 'Kalendar va tatil'], ['tuzatma', 'Jarima va bonus'],
   ['panel', 'KPI paneli'], ['oylik', 'Ish haqi'], ['mehnat', 'Mehnat muhofazasi'], ['sozlama', 'Sozlamalar'],
 ];
-const OY_KERAK: ReadonlySet<Tab> = new Set(['tabel', 'kalendar', 'tuzatma', 'panel', 'oylik']);
+const OY_KERAK: ReadonlySet<Tab> = new Set(['brigada', 'tabel', 'kalendar', 'tuzatma', 'panel', 'oylik']);
 const KPI_KERAK: ReadonlySet<Tab> = new Set(['panel', 'oylik']);
 /** Ish haqi hisobi — buxgalteriya ishi (payroll.read). Kadrlar bo'limida bu tablar rad javobi bilan ochilmaydi. */
 export const ishHaqiKorinadi = (permissions: readonly string[] | null | undefined): boolean => !permissions || permissions.includes('payroll.read');
@@ -50,10 +51,10 @@ export default function Hr() {
   const tab: Tab = faqatMen ? (tanlangan === 'mehnat' ? 'mehnat' : 'men') : (tanlangan && (maoshKorinadi || !KPI_KERAK.has(tanlangan)) ? tanlangan : 'xodimlar');
   const setTab = (x: Tab) => { setTanlangan(x); if (qs.get('tab')) { const n = new URLSearchParams(qs); n.delete('tab'); setQs(n, { replace: true }); } };
   const qoida = useHrYukla<HrQoida>(kid != null && !faqatMen && (tab === 'xodimlar' || tab === 'sozlama') ? () => hrQoidaOl(kid) : null, [kid, tab, faqatMen]);
-  const oyD = useHrYukla<HrOy>(kid != null && !faqatMen && OY_KERAK.has(tab) && !KPI_KERAK.has(tab) ? () => hrOyOl(kid, oy) : null, [kid, oy, tab, faqatMen]);
+  const oyD = useHrYukla<HrOy>(kid != null && !faqatMen && OY_KERAK.has(tab) && !KPI_KERAK.has(tab) && tab !== 'brigada' ? () => hrOyOl(kid, oy) : null, [kid, oy, tab, faqatMen]);
   const kpi = useHrYukla<HrKpi>(kid != null && !faqatMen && KPI_KERAK.has(tab) ? () => hrKpiOl(kid, oy) : null, [kid, oy, tab, faqatMen]);
   const qaytaHammasi = async () => { await Promise.all([xod.qayta(), oyD.qayta(), kpi.qayta()]); };
-  const xato = faqatMen || tab === 'men' || tab === 'mehnat' ? null : tab === 'xodimlar' || tab === 'sozlama' ? xod.xato : (KPI_KERAK.has(tab) ? kpi.xato : oyD.xato) ?? xod.xato;
+  const xato = faqatMen || tab === 'men' || tab === 'mehnat' ? null : tab === 'xodimlar' || tab === 'brigada' || tab === 'sozlama' ? xod.xato : (KPI_KERAK.has(tab) ? kpi.xato : oyD.xato) ?? xod.xato;
   const kompaniyaNom = useMemo(() => joriy?.nom ?? '', [joriy]);
   const boshlash = (q: BoshlashQadam) => {
     if (q === 'xodim') { setYangiXodim((n) => n + 1); setTab('xodimlar'); } else setTab(q === 'sozlama' ? 'sozlama' : 'tabel');
@@ -83,11 +84,12 @@ export default function Hr() {
         {kid != null && xod.data && (tab === 'xodimlar' || tab === 'sozlama') && (!!superadmin || !joriy?.permissions || joriy.permissions.includes('hr.write')) && <HrBoshlash d={xod.data} tanla={boshlash} />}
         {kid != null && xod.data && tab === 'xodimlar' && <HrXodimlar key={`x${yangiXodim}`} kid={kid} d={xod.data} qayta={async () => { await Promise.all([xod.qayta(), qoida.qayta()]); }} azolar={qoida.data?.azolar ?? null} boshidaYangi={yangiXodim > 0} />}
         {kid != null && xod.data && tab === 'sozlama' && <HrSozlamaTab key={`${xod.data.sozlama?.versiya ?? 0}-${qoida.data?.kpi_pulga_tasir ? 1 : 0}`} kid={kid} d={xod.data} qayta={xod.qayta} qoida={qoida.data} qoidaQayta={qoida.qayta} />}
+        {kid != null && xod.data && tab === 'brigada' && <HrBrigada key={oy} kid={kid} oy={oy} d={xod.data} />}
         {kid != null && xod.data && oyD.data && tab === 'tabel' && <HrTabel key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
         {kid != null && xod.data && oyD.data && tab === 'kalendar' && <HrKalendar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
         {kid != null && xod.data && oyD.data && tab === 'tuzatma' && <HrTuzatmalar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} tasdiqlaydi={!!superadmin || !joriy?.permissions || joriy.permissions.includes('payroll.write')} />}
         {kid != null && kpi.data && tab === 'panel' && <HrPanel kpi={kpi.data} />}
-        {kid != null && kpi.data && tab === 'oylik' && <HrIshHaqi kid={kid} oy={oy} kompaniyaNom={kompaniyaNom} kpi={kpi.data} qayta={qaytaHammasi} />}
+        {kid != null && kpi.data && tab === 'oylik' && <HrIshHaqi kid={kid} oy={oy} kompaniyaNom={kompaniyaNom} kpi={kpi.data} qayta={qaytaHammasi} xodimlar={xod.data?.xodimlar} />}
         {(xod.yuk || oyD.yuk || kpi.yuk) && <div className="text-[12px] text-text-mute" aria-live="polite">{t('Yuklanmoqda…')}</div>}
       </div>
     </Sahifa>

@@ -212,6 +212,12 @@ export function HrSozlamaTab({ kid, d, qayta, qoida = null, qoidaQayta }: { kid:
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Ish kuni, soat')}<input className="input h-8 w-24 px-2 text-[13px]" inputMode="decimal" value={soat} onChange={(e) => setSoat(e.target.value)} /></label>
           {yozadi ? <button type="button" className="fz-btn fz-btn--primary" onClick={() => void stavkaSaqla()}>{t('Saqlash')}</button> : <FaqatKorish />}
         </div>
+        {yozadi && (z?.ndfl_foiz == null || z?.inps_foiz == null) && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-text-mute" data-testid="stavka-taklif">
+            <button type="button" className="fz-btn" onClick={() => { setNdfl('12'); setInps('0.1'); }}>{t('Taklif: NDFL 12%, INPS 0.1%')}</button>
+            <span>{t('Manba: dastur sinov namunalaridagi qiymatlar, qonun tekshirilmagan. Buxgalter tasdiqlagach «Saqlash» ni bosing.')}</span>
+          </div>
+        )}
       </section>
 
       <section className="rounded-md border border-border bg-surface p-3">

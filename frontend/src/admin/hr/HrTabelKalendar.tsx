@@ -9,6 +9,7 @@ import { yozNatija, type Qayta } from './umumiy';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { FaqatKorish, Yozadi } from '../../umumiy/ui/FaqatKorish';
 import { TabelHujjatTugma } from './HrHujjatPanel';
+import { BayramEslatma, DavomatdanTugma, KunlikTabel, TabelKorishTugma } from './HrTabelQulay';
 
 const HAFTA = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const BELGI_RANG: Record<TabelBelgi, { rang: string; fon: string }> = {
@@ -23,6 +24,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
   const [tahrir, setTahrir] = useState<Record<number, Record<string, string>>>({});
   const [holatlar, setHolatlar] = useState<Record<number, 'qoralama' | 'tasdiqlangan'>>({});
   const yozadi = useRuxsat('hr.tabel.write');
+  const [korinish, setKorinish] = useState<'kun' | 'oy'>(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? 'kun' : 'oy'));
   const saqlangan = (id: number) => o.tabel.find((x) => x.kadr_id === id);
   const kunlari = (id: number) => tahrir[id] ?? saqlangan(id)?.kunlar ?? {};
   const grafikOf = (id: number): 5 | 6 => xodimlar.find((x) => x.kadr_id === id)?.grafik ?? 5;
@@ -36,6 +38,11 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
     if (i + 1 >= TABEL_BELGILAR.length) delete yangi[String(kun)]; else yangi[String(kun)] = TABEL_BELGILAR[i + 1];
     setTahrir((p) => ({ ...p, [id]: yangi }));
   };
+  const qoy = (id: number, kun: number, belgi: string | null) => setTahrir((p) => {
+    const yangi = { ...(p[id] ?? saqlangan(id)?.kunlar ?? {}) };
+    if (belgi) yangi[String(kun)] = belgi; else delete yangi[String(kun)];
+    return { ...p, [id]: yangi };
+  });
   const hammasiK = (id: number) => setTahrir((p) => ({ ...p, [id]: { ...kunlari(id), ...ishKunlariK(o.kunlar, grafikOf(id)) } }));
   const tatildan = () => setTahrir((p) => {
     const n = { ...p };
@@ -61,17 +68,24 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
 
   return (
     <div className="flex flex-col gap-3">
+      <BayramEslatma kid={kid} oy={oy} o={o} qayta={qayta} />
+      <div className="flex gap-1" role="group" aria-label={t('Ko‘rinish')}>
+        {(['kun', 'oy'] as const).map((k) => <button key={k} type="button" aria-pressed={korinish === k} className={`fz-chip min-h-9 ${korinish === k ? 'fz-chip--accent' : ''}`} onClick={() => setKorinish(k)}>{k === 'kun' ? t('Kunlik') : t('Oylik jadval')}</button>)}
+      </div>
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-mute">
         {TABEL_BELGILAR.map((b) => <span key={b} className="fz-chip" style={{ color: BELGI_RANG[b].rang }}>{b} — {t(TABEL_NOMI[b])}</span>)}
         <span>{t('Katakni bosing: bo‘sh → K → N → O → B → D → bo‘sh')}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {!yozadi && <FaqatKorish />}
+        {yozadi && <DavomatdanTugma kid={kid} oy={oy} d={d} mavjud={kunlari} onTaklif={(x) => setTahrir((p) => ({ ...p, ...Object.fromEntries(Object.entries(x).filter(([id]) => !saqlangan(Number(id))?.yopiq)) }))} />}
         {yozadi && <button type="button" className="fz-btn" onClick={tatildan}><Wand2 size={14} /> {t('Tasdiqlangan tatildan to‘ldirish')}</button>}
         {yozadi && <button type="button" className="fz-btn" onClick={() => void saqla(true)}><Check size={14} /> {t('Tabelni tasdiqlash')}</button>}
+        <TabelKorishTugma kid={kid} oy={oy} d={d} o={o} />
         <TabelHujjatTugma kid={kid} oy={oy} d={d} o={o} />
         <span className="text-[12px] text-text-mute">{t('Norma: 5 kunlik {a} kun / {b} soat; 6 kunlik {c} kun', { a: o.norma['5'].kun, b: o.norma['5'].soat, c: o.norma['6'].kun })}</span>
       </div>
+      {korinish === 'kun' ? <KunlikTabel oy={oy} o={o} xodimlar={xodimlar} kunlari={kunlari} qoy={qoy} yopiqmi={(id) => !!saqlangan(id)?.yopiq} yozadi={yozadi} /> : (
       <div className="fz-table-wrap max-h-[64vh]">
         <table className="fz-table whitespace-nowrap">
           <thead><tr>
@@ -107,6 +121,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
           </tbody>
         </table>
       </div>
+      )}
       <SaqlashPaneli kalit="hr-tabel" soni={ozgargan} saqla={() => saqla(false)} bekor={() => { setTahrir({}); setHolatlar({}); }} />
     </div>
   );
@@ -144,6 +159,7 @@ export function HrKalendar({ kid, oy, d, o, qayta }: { kid: number; oy: string; 
 
   return (
     <div className="flex flex-col gap-4">
+      <BayramEslatma kid={kid} oy={oy} o={o} qayta={qayta} />
       <section className="rounded-md border border-border bg-surface p-3">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h3 className="text-[14px] font-semibold text-text">{t('Ish kalendari')}</h3>

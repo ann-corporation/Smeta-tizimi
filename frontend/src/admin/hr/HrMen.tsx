@@ -5,6 +5,8 @@ import { hrMenOl, type HrMen as HrMenJavob } from '../../api/t2-hr';
 import { BAZA_TURI_NOMI, ROL_NOMI } from '../../lib/hr/qarorlar';
 import { OGOH_MATN, oyKaliti } from '../../lib/hr/hisob';
 import { HrKpiBlok } from './HrKpiBlok';
+import { HrVaraqa } from './HrVaraqa';
+import { oyUlushlari } from '../../lib/hr/zanjir';
 import { XatoQutisi, useHrYukla } from './umumiy';
 
 /**
@@ -12,7 +14,11 @@ import { XatoQutisi, useHrYukla } from './umumiy';
  * xodimlar ro'yxatiga ulanmagan foydalanuvchiga oddiy xabar. Boshqa odamning ma'lumoti, F2 summalari bu ekranga kelmaydi.
  */
 export function HrMen({ kid }: { kid: number }) {
-  const [oy, setOy] = useState(() => oyKaliti(new Date()));
+  /* Yuborilgan varaqa havolasi: ?oy=YYYY-MM. */
+  const [oy, setOy] = useState(() => {
+    const x = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('oy');
+    return x && /^\d{4}-\d{2}$/.test(x) ? x : oyKaliti(new Date());
+  });
   const m = useHrYukla<HrMenJavob>(() => hrMenOl(kid, oy), [kid, oy]);
   const d = m.data;
   const oylar = useMemo(() => (d?.oylar?.length ? d.oylar : [oy]), [d, oy]);
@@ -45,6 +51,8 @@ export function HrMen({ kid }: { kid: number }) {
                 <Karta nom={t('Jami daromad')} val={q.jami_daromad ?? null} izoh={t('Ish haqi + donabay')} />
                 <Karta nom={t('Ish turi')} matn={`${t(ROL_NOMI[q.rol] ?? q.rol)} · ${t(BAZA_TURI_NOMI[q.baza_turi] ?? q.baza_turi)}`} />
               </div>
+
+              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={oyUlushlari(kid, oy).get(q.kadr_id) ?? null} tasdiqlangan={d.holat === 'tasdiqlangan'} />
 
               <section className="rounded-md border border-border bg-surface p-3">
                 <h3 className="mb-2 text-[14px] font-semibold text-text">{t('Hisob-kitob')}</h3>
