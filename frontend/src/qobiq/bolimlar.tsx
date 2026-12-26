@@ -8,6 +8,8 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { ArrowLeft, BarChart3, Bot, BriefcaseBusiness, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
+import { useKorinadiganObyektlar } from './korinadiganObyektlar';
+import { SevimliTugma, YolBoshi, YolIzi } from './YolIzi';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
 import { bugunEkrani, rolTugmalari } from '../lib/reestr/tomonProfil';
 import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
@@ -17,6 +19,7 @@ export { AsboblarBolim } from './AsboblarBolim';
 import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { roldanProfil, useUlashilgan } from './tomon/ulashilgan';
 import { useTomonTuri } from './tomon/TomonIshingiz';
+import { TomonUy } from './tomon/TomonUy';
 import { tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
 import { useNavKontekst } from './useNavKontekst';
@@ -80,14 +83,16 @@ function Orqaga({ nom }: { nom: string }) {
   );
 }
 
-const QatorTugma = ({ id, belgi: Belgi, nom, son, onClick, faol }: { id: string; belgi: LucideIcon; nom: string; son?: number; onClick: () => void; faol?: boolean }) => (
-  <button type="button" data-testid={id} onClick={onClick}
-    className={`flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium hover:bg-surface-3 ${faol ? 'bg-accent-soft' : ''}`}>
+/* Manzili bor band — haqiqiy havola (o'rta tugma / Ctrl+bosish yangi tabda ochadi). */
+const QatorTugma = ({ id, belgi: Belgi, nom, son, onClick, yol, faol }: { id: string; belgi: LucideIcon; nom: string; son?: number; onClick?: () => void; yol?: string; faol?: boolean }) => {
+  const sinf = `flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium hover:bg-surface-3 ${faol ? 'bg-accent-soft' : ''}`;
+  const ichi = <>
     <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent-text" aria-hidden="true"><Belgi size={20} strokeWidth={1.8} /></span>
     <span className="flex-1 truncate">{nom}</span>
     {son != null && son > 0 && <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-accent px-[7px] text-[12px] font-bold text-on-accent" data-testid={`${id}-son`}>{son}</span>}
-  </button>
-);
+  </>;
+  return yol ? <Link to={yol} data-testid={id} className={sinf}>{ichi}</Link> : <button type="button" data-testid={id} onClick={onClick} className={sinf}>{ichi}</button>;
+};
 
 function BoshEkran() {
   const navigate = useNavigate();
@@ -159,20 +164,23 @@ export function BoshBolim() {
     : rolTugmalari(nk.rol).flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; }).slice(0, 2);
   const tepa = (
     <div data-testid="bosh-tepa" className="px-2 pt-1">
-      {rolIshi.length > 0 && <div className="md:hidden" data-testid="bosh-rol-ishi">{rolIshi.map((s) => <QatorTugma key={s.kalit} id={`bosh-rol-${s.kalit}`} belgi={BriefcaseBusiness} nom={t(s.nom)} onClick={() => navigate(s.qobiqYol)} />)}</div>}
-      {sub && <QatorTugma id="bosh-mening-ishlarim" belgi={HardHat} nom={t('Mening ishlarim')} faol={oynaTuri === 'm'} onClick={() => navigate('/q/bosh?ishlarim=1')} />}
-      {kid != null && bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin) !== 'tugmalar' && <QatorTugma id="bosh-mening-ishim" belgi={HardHat} nom={t('Mening ishim')} onClick={() => navigate(MENING_ISHIM_YOL)} />}
-      <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
+      {rolIshi.length > 0 && <div className="md:hidden" data-testid="bosh-rol-ishi">{rolIshi.map((s) => <QatorTugma key={s.kalit} id={`bosh-rol-${s.kalit}`} belgi={BriefcaseBusiness} nom={t(s.nom)} yol={s.qobiqYol} />)}</div>}
+      {sub && <QatorTugma id="bosh-mening-ishlarim" belgi={HardHat} nom={t('Mening ishlarim')} faol={oynaTuri === 'm'} yol="/q/bosh?ishlarim=1" />}
+      {kid != null && bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin) !== 'tugmalar' && <QatorTugma id="bosh-mening-ishim" belgi={HardHat} nom={t('Mening ishim')} yol={MENING_ISHIM_YOL} />}
+      <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} yol="/q/bosh?k=1" />
       <QatorTugma id="bosh-ai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
-      <QatorTugma id="bosh-logistika" belgi={Truck} nom={t('Logistika')} onClick={() => navigate('/q/logistika')} />
-      <QatorTugma id="bosh-tarmoq" belgi={Handshake} nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />
-      {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi={BarChart3} nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
+      <QatorTugma id="bosh-logistika" belgi={Truck} nom={t('Logistika')} yol="/q/logistika" />
+      <QatorTugma id="bosh-tarmoq" belgi={Handshake} nom={t('Tarmoq va hamkorlar')} yol="/q/tarmoq" />
+      {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi={BarChart3} nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} yol="/q/bosh?bar=1" />}
     </div>
   );
   /* Pudratchi bo'lmagan tomonga «Fakt / F-2 / Yangi obyekt» o'rniga o'z tez amallari (sahifa ko'rinmasa chiqmaydi). */
   const tezTomon = sub ? SUB_AMALLAR.map((a) => ({ kalit: a.kalit, nom: t(a.nom), qobiqYol: a.yol })) : tomonTez?.flatMap((x) => { const s = sahifaKalitKorinadi(x.sahifa, nk); return s ? [{ kalit: s.kalit, nom: t(x.nom), qobiqYol: s.qobiqYol }] : []; });
   const qosh = <>{qoshishBandlari(nk).filter((x) => !tezTomon || x.kod !== 'obyekt').map((x) => <Link key={x.kod} to={x.qobiqYol} data-testid={`tez-${x.kod}`} className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t(x.nom)}</Link>)}</>;
 
+  /* Tomon turi (belgilanmagan va o'z obyekti yo'q bo'lsa — ulashilgan rol): o'z asboblari Bosh'da birinchi. */
+  const uyProfil = kid == null || ozYuklanmoqda ? [] : tomonTur.profil.length || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
+  const uyBor = uyProfil.length > 0 && uyProfil[0].kod !== 'bosh-pudratchi';
   let oyna: ReactNode;
   if (faolObyekt) oyna = <ObyektOyna obyekt={faolObyekt} tab={params.get('tab')} nk={nk} />;
   else if (oynaTuri === 'u') oyna = <Suspense fallback={<SahifaYuklanmoqda />}><UlashilganOyna obyektId={oId as number} u={ulashilgan} ozYuklanmoqda={ozYuklanmoqda} orqaga={<Orqaga nom={t('Obyekt')} />} /></Suspense>;
@@ -191,12 +199,12 @@ export function BoshBolim() {
       <div className="min-h-0 flex-1"><PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} /></div>
     </div>
   );
-  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={(ulashilgan.yuklanmoqda || ozYuklanmoqda) && boshObyektlar.length === 0 ? '—': boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} birinchi={sub ? <MeningIshlarim kid={kid as number} /> : undefined} />;
+  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={(ulashilgan.yuklanmoqda || ozYuklanmoqda) && boshObyektlar.length === 0 ? '—': boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} birinchi={sub || uyBor ? <div className="flex flex-col gap-4">{sub && <MeningIshlarim kid={kid as number} />}{uyBor && <TomonUy id="uy" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} />}</div> : undefined} />;
 
   /* Ulashilgan obyekt bor (yoki hali yuklanmoqda) — «hali obyekt yo'q» ekrani ko'rsatilmaydi. */
   const ulashilganBor = ulashilgan.yuklanmoqda || !!ulashilgan.royxat.length;
   /* Ulashilgan obyektlar aylanadigan ro'yxat ICHIDA: qotgan tepada tursa past oynada o'z obyektlariga joy qolmaydi. */
-  const royxatBoshi = <div className="px-2"><UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} /></div>;
+  const royxatBoshi = <div className="px-2"><UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} />{uyBor && <div className="py-2 md:hidden"><TomonUy id="uy-tel" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} /></div>}</div>;
   const bosh: SuhbatBoshProps = {
     qidiruv: q, obyektlar: boshObyektlar, pinlar,
     onPin: (kalit) => setPinlar(pinAlmashtir(uid, kid, kalit)),
@@ -288,17 +296,24 @@ export function AsbobYoli() {
     const q = new URLSearchParams(joy.search); q.set('obyekt', String(id));
     navigate(`${joy.pathname}?${q.toString()}`, { replace: true });
   };
-  const korinadi = obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom));
+  /* Ulashilganlar tanlagichga birinchi tegilganda (yoki o'z obyekti yo'qda) o'qiladi: sahifa ochilishi qo'shimcha so'rovsiz. Tanlagichda ulashilgan obyektlar ham bor: ular o'z sahifasida (kabinet ko'rinishi) ochiladi — PTO sahifasi begona obyektni o'qimaydi. */
+  const [tanlagichTegildi, setTanlagichTegildi] = useState(false);
+  const ulashilganKerak = (!!bogliq || !!holatM) && (tanlagichTegildi || (!ozYuklanmoqda && obyektlar.length === 0));
+  const ulashilganlar = useKorinadiganObyektlar(ulashilganKerak ? kid : null).obyektlar.filter((o) => o.manba === 'ulashilgan');
+  const korinadi = [...obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom)), ...ulashilganlar.map((o) => ({ id: o.id, nom: `${o.nom} (${t('ulashilgan')})` }))];
   const eslatma = subObyektsiz && sahifa && SUB_ESLATMA_SAHIFALARI.has(sahifa.kalit) ? <SubEslatma sahifa={sahifa.kalit} /> : null;
   const tanlagich = !eslatma && (bogliq || holatM) ? (
-    <div className="ml-auto min-w-0">
+    <div className="ml-auto min-w-0" onPointerDownCapture={() => setTanlagichTegildi(true)} onFocusCapture={() => setTanlagichTegildi(true)}>
       <IyerarxiyaTanlagich testid="asbob-obyekt" yorliq={t('Obyekt')} bosMatn={t('— obyektni tanlang —')} obyektlar={korinadi} kompaniyaId={kid} qiymat={tanlangan} eslab={false}
-        onTanla={(id) => { if (id != null) tanla(id); }} className="min-h-[44px] w-[min(46vw,320px)] py-1 text-[13px]" />
+        onTanla={(id) => { if (id == null) return; if (ulashilganlar.some((o) => o.id === id)) navigate(`/q/bosh?o=${id}`); else tanla(id); }} className="min-h-[44px] w-[min(46vw,320px)] py-1 text-[13px]" />
     </div>
   ) : null;
   /* Eski nomli yo'l (`/q/a/shartnomalar` kabi) — asl sahifaga. */
   const taxallus = taxallusYoli(splat, joy.search);
   if (taxallus) return <Navigate to={{ pathname: `/q/a/${taxallus.rest}`, search: taxallus.search, hash: joy.hash }} replace />;
+  const nomi = sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined;
+  const sevimliSahifa = sahifa && nomi ? { kalit: sahifa.kalit, nom: nomi, yol: joy.pathname } : null;
+  const izi = <YolIzi uid={uid} kid={kid} sahifa={sevimliSahifa} obyekt={bogliq || holatM ? korinadi.find((o) => o.id === tanlangan)?.nom : undefined} />;
   /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
   if (nativ) {
     return (
@@ -307,7 +322,7 @@ export function AsbobYoli() {
         <div className="min-h-0 flex-1">
           <SubObyektsizKontekst.Provider value={!!eslatma}>
             <Suspense fallback={<SahifaYuklanmoqda />}>
-              <NativOyna sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} />
+              <NativOyna sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} oldin={<YolBoshi />} keyin={sevimliSahifa && <SevimliTugma uid={uid} kid={kid} sahifa={sevimliSahifa} />} />
             </Suspense>
           </SubObyektsizKontekst.Provider>
         </div>
@@ -318,7 +333,7 @@ export function AsbobYoli() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-2 py-2">
         <button type="button" aria-label={t('Orqaga')} onClick={() => navigate('/q/asboblar')} className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2"><ArrowLeft size={18} aria-hidden="true" /></button>
-        <span className="text-[15px] font-medium">{t('Asboblar')}</span>
+        {izi}
         {tanlagich}
       </div>
       {eslatma}

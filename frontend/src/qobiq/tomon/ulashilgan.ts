@@ -14,20 +14,21 @@ export type UlashilganObyekt = {
 
 const ROL: Record<string, string> = {
   zakazchik: 'Buyurtmachi', buyurtmachi: 'Buyurtmachi', investor: 'Investor', texnadzor: 'Texnik nazorat', inspeksiya: 'Inspeksiya', nazoratchi: 'Nazoratchi',
-  loyihachi: 'Loyihachi', laboratoriya: 'Laboratoriya', taminotchi: 'Yetkazib beruvchi', pudratchi: 'Pudratchi', subpudratchi: 'Subpudratchi', ijrochi: 'Ijrochi', vakil: 'Vakil', bank: 'Bank',
+  loyihachi: 'Loyihachi', laboratoriya: 'Laboratoriya', taminotchi: 'Yetkazib beruvchi', pudratchi: 'Pudratchi', bosh_pudratchi: 'Bosh pudratchi', subpudratchi: 'Subpudratchi', brigada: 'Brigada', yetkazuvchi: 'Yetkazib beruvchi', tashuvchi: 'Tashuvchi', mualliflik_nazorati: 'Mualliflik nazorati', ijrochi: 'Ijrochi', vakil: 'Vakil', bank: 'Bank',
 };
 /** Rol kaliti -> ko'rinadigan nom (t() ga kalit); noma'lum erkin matn o'zicha qoladi. */
 export const rolNomi = (r: string): string => ROL[r.trim().toLowerCase()] ?? r;
-export const egaYorligi = (r: string | null): string => (!r ? 'Obyekt egasi' : r.trim().toLowerCase() === 'pudratchi' ? 'Bosh pudratchi' : rolNomi(r));
+export const egaYorligi = (r: string | null): string => (!r ? 'Obyekt egasi' : ['pudratchi', 'bosh_pudratchi'].includes(r.trim().toLowerCase()) ? 'Bosh pudratchi' : rolNomi(r));
 export const buyurtmachiRolimi = (r: string | null): boolean => !!r && ['zakazchik', 'buyurtmachi', 'investor'].includes(r.trim().toLowerCase());
 export const nazoratRolimi = (r: string | null): boolean => !!r && ['texnadzor', 'inspeksiya', 'nazoratchi'].includes(r.trim().toLowerCase());
 
 /**
  * Kompaniya turi belgilanmagan, o'z obyekti yo'q ish joyi: turi ulashilgan obyektlardagi rolidan olinadi (faqat ko'rinish, saqlanmaydi).
- * Rollarning HAMMASI buyurtmachi / texnik nazorat bo'lsagina; aks holda bo'sh (odatdagi tartib).
+ * Rollarning HAMMASI ikkinchi tomon (buyurtmachi, nazorat, laboratoriya, loyihachi, yetkazuvchi) bo'lsagina; aks holda bo'sh (odatdagi tartib).
  */
 export function roldanProfil(royxat: readonly UlashilganObyekt[]): TomonProfili[] {
-  const kodlar = royxat.map((x) => (nazoratRolimi(x.menRol) ? 'texnadzor' : buyurtmachiRolimi(x.menRol) ? 'buyurtmachi' : null));
+  const boshqa = (r: string | null) => { const m = r?.trim().toLowerCase(); return m === 'laboratoriya' || m === 'loyihachi' ? m : m === 'taminotchi' ? 'yetkazuvchi' : null; };
+  const kodlar = royxat.map((x) => (nazoratRolimi(x.menRol) ? 'texnadzor' : buyurtmachiRolimi(x.menRol) ? 'buyurtmachi' : boshqa(x.menRol)));
   return kodlar.length === 0 || kodlar.includes(null) ? [] : profillar(kodlar as string[]);
 }
 

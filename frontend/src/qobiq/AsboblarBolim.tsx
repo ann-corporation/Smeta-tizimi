@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAylanma } from './useAylanma';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, Search, Star } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
 import { toast } from '../umumiy/ui/Toast';
@@ -9,7 +9,8 @@ import { havolaBandlari, useKontekstMenyu } from '../umumiy/ui/KontekstMenyu';
 import { useNavKontekst } from './useNavKontekst';
 import { oxirgiOl, oxirgiYoz } from './reestr';
 import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
-import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog } from './tomon/asbobProfil';
+import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog, SUB_OBYEKTSIZ_ASBOBLARI } from './tomon/asbobProfil';
+import { useSevimlilar } from './sevimli';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { useModullar } from '../api/t2-modul';
 import { sahifaKalitKorinadi } from './reestr';
@@ -36,6 +37,7 @@ export function AsboblarBolim() {
   const [q, setQ] = useState('');
   const guruhRef = useAylanma<HTMLDivElement>(guruh);
   const tomon = useTomonTuri();
+  const sevimli = useSevimlilar(uid, kid);
   const [boshqaOchiq, setBoshqaOchiq] = useState(() => KORINISH.get(korinishKaliti)?.boshqaOchiq ?? false);
   useEffect(() => { KORINISH.set(korinishKaliti, { guruh, boshqaOchiq }); }, [korinishKaliti, guruh, boshqaOchiq]);
   /* Buyurtmachi/nazorat ish joyida o'z obyekti bo'lmasa, o'z obyektini o'qiydigan asboblar taklif qilinmaydi (ro'yxat kelguncha ham). */
@@ -51,7 +53,7 @@ export function AsboblarBolim() {
   const hozirSub = kid != null && !ozKutilmoqda && subpudratchiIshJoyi(tomon.profil, ulashilgan.aloqalar, ozObyektlar.length);
   const hozirSubObyektsiz = hozirSub && ozObyektlar.length === 0;
   const asosProfil = tomon.profil.length || ozObyektlar.length ? tomon.profil : hozirSub ? profillar(['subpudratchi']) : roldanProfil(ulashilgan.royxat);
-  const hozirgiProfil = hozirSubObyektsiz ? asosProfil.map((p) => (p.kod === 'subpudratchi' ? { ...p, asboblar: ['tabel', 'xodim', 'ishhaqi', 'disk', 'aylanish', 'foto', 'kontragent', ...p.asboblar] } : p)) : asosProfil;
+  const hozirgiProfil = hozirSubObyektsiz ? asosProfil.map((p) => (p.kod === 'subpudratchi' ? { ...p, asboblar: SUB_OBYEKTSIZ_ASBOBLARI } : p)) : asosProfil;
   const malum = !ozKutilmoqda && !ulashilgan.yuklanmoqda && !modullarYuk;
   if (malum) { chizildi.current = korinishKaliti; oxirgiHolat.current = { profil: hozirgiProfil, sub: hozirSub, subObyektsiz: hozirSubObyektsiz }; }
   const { profil, sub, subObyektsiz } = malum ? { profil: hozirgiProfil, sub: hozirSub, subObyektsiz: hozirSubObyektsiz } : oxirgiHolat.current;
@@ -103,7 +105,7 @@ export function AsboblarBolim() {
             </div>
           </section>
         )}
-        <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} />
+        <TomonIshingiz tur={{ ...tomon, profil }} nk={nk} yashir={katalog[0]?.kod === 'sizning' ? katalog[0].asboblar.flatMap((a) => (a.sahifa ? [a.sahifa.kalit] : [])) : undefined} />
         {obyektsiz && <p className="mb-4 text-[13px] text-text-dim" data-testid="asbob-obyektsiz">{t('O‘z obyektingiz yo‘q: obyekt bilan ishlaydigan asboblar ko‘rsatilmaydi. Sizga ochilgan obyektlar, aktlar va to‘lovlar — kabinet va qabul navbatida.')}</p>}
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (
@@ -111,6 +113,14 @@ export function AsboblarBolim() {
             <button type="button" role="tab" aria-selected={guruh === 'hammasi'} data-testid="asbob-guruh-hammasi" className={chip(guruh === 'hammasi')} onClick={() => setGuruh('hammasi')}>{t('Hammasi')}</button>
             {katalog.map((g) => <button key={g.kod} type="button" role="tab" aria-selected={guruh === g.kod} data-testid={`asbob-guruh-${g.kod}`} className={chip(guruh === g.kod)} onClick={() => setGuruh(g.kod)}>{t(g.nom)}</button>)}
           </div>
+        )}
+        {katalog.length > 0 && guruh === 'hammasi' && !q && sevimli.royxat.length > 0 && (
+          <section className="mb-4" data-testid="asboblar-sevimli">
+            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim">{t('Sevimlilar')}</h2>
+            <div className="flex flex-wrap gap-2">
+              {sevimli.royxat.map((x) => <Link key={x.kalit} to={x.yol} data-testid={`sevimli-${x.kalit}`} className="rounded-full border border-border bg-surface px-3.5 py-2 text-[14px] font-medium hover:bg-surface-3">★ {t(x.nom)}</Link>)}
+            </div>
+          </section>
         )}
         {/* Joy doim band: «Oxirgi ishlatilganlar» kech paydo bo'lib kartalarni surib yubormasin (noto'g'ri asbob bosilardi). */}
         {katalog.length > 0 && guruh === 'hammasi' && !q && (
@@ -146,7 +156,7 @@ export function AsboblarBolim() {
                   );
                   const sinf = 'flex min-h-[68px] items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left';
                   return a.sahifa
-                    ? <Link key={a.kod} to={asbobKalitYoli(a, q, t) ?? a.sahifa.qobiqYol} {...bog(() => [{ nom: t('Ochish'), belgi: <ArrowRight size={16} aria-hidden="true" />, bos: () => navigate(a.sahifa!.qobiqYol) }, ...havolaBandlari(a.sahifa!.qobiqYol)], { nom: t(a.nom) })} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
+                    ? <Link key={a.kod} to={asbobKalitYoli(a, q, t) ?? a.sahifa.qobiqYol} {...bog(() => [{ nom: t('Ochish'), belgi: <ArrowRight size={16} aria-hidden="true" />, bos: () => navigate(a.sahifa!.qobiqYol) }, { nom: sevimli.royxat.some((x) => x.kalit === a.sahifa!.kalit) ? t('Sevimlilardan olib tashlash') : t('Sevimlilarga qo‘shish'), belgi: <Star size={16} aria-hidden="true" />, bos: () => sevimli.almashtir({ kalit: a.sahifa!.kalit, nom: a.sahifa!.nom, yol: a.sahifa!.qobiqYol }) }, ...havolaBandlari(a.sahifa!.qobiqYol)], { nom: t(a.nom) })} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
                         onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: a.sorov ? a.kod : s.kalit, nom: a.sorov ? a.nom : s.nom, yol: s.qobiqYol }); }}>{ichki}{asbobKalitYoli(a, q, t)?.endsWith('tab=jurnal') && <span className="ml-auto shrink-0 text-[12px] font-semibold text-accent" data-testid="asbob-ichki-sahifa">→ {t('Ish jurnallari')}</span>}</Link>
                     : <button type="button" key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} cursor-not-allowed border-dashed opacity-60`}
                         onClick={() => toast(t('«{nom}» hali tayyor emas.', { nom: t(a.nom) }), 'warn')}>{ichki}</button>;

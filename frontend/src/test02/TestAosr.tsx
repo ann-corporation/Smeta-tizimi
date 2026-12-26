@@ -58,6 +58,8 @@ import { aosrTartibMeta, aosrTartibla, keyingiIshNomi, komissiyaImzochilardan, q
 import { labYetishmaydi, LAB_TALAB_NOM, aktSifatMuammolari, aktDublikatlari, AKT_SIFAT_NOM } from '../lib/ijro-qoida';
 import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
+import { AosrOmmaviy } from './AosrOmmaviy';
+import { UlashilganBelgi, UlashilganOptionlar, useUlashilganTanlov } from '../components/ulashilgan-tanlov';
 import { AosrReestrXulosa, AosrTekshiruvPaneli, topilmaMatni } from './AosrTekshiruvPaneli';
 import { aosrReestrTekshir, aosrTekshir, faqatIshlar } from '../lib/aosr-tekshiruv';
 import { AosrTaklif } from './AosrTaklif';
@@ -127,6 +129,7 @@ export default function TestAosr() {
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useGlobalObyektId(); // yagona yuqori tanlov (navigatsiya oqimi)
   const ws = usePTOWorkspace();
+  const ulashilgan = useUlashilganTanlov(kompaniyaId);
   const [aktlar, setAktlar] = useState<AosrV2[]>([]);
   const [coverageXom, setCoverage] = useState<AosrCoverage[]>([]);
   const [protokollar, setProtokollar] = useState<LabProtokol[]>([]);
@@ -784,9 +787,12 @@ export default function TestAosr() {
       amallar={ws.isProvider ? undefined : <label className="inline-flex items-center gap-1.5 text-[12px] text-text-dim">{t('Obyekt')}
         <select aria-label={t('Obyekt')} className="h-8 max-w-xs px-2 text-[13px]" value={obyektId ?? ''} onChange={(e) => { const id = Number(e.target.value); setObyektId(id); setQidiruv((p) => { const x = new URLSearchParams(p); x.set('obyekt', String(id)); return x; }, { replace: true }); }}>
           <ObyektOptionlari obyektlar={obyektlar} kompaniyaId={kompaniyaId} />
+          <UlashilganOptionlar royxat={ulashilgan.royxat} />
         </select></label>}
     >
       <div className="flex flex-col gap-3">
+        {ulashilgan.koprik}
+        <UlashilganBelgi royxat={ulashilgan.royxat} obyektId={obyektId} />
         {bepulNusxa && <BepulKorish bytes={bepulNusxa.bytes} sarlavha={bepulNusxa.sarlavha} onClose={() => setBepulNusxa(null)} />}
         {!obyektId ? (
           <div className="fz-card" data-testid="aosr-obyekt-tanla">
@@ -831,6 +837,9 @@ export default function TestAosr() {
         {aktTayyor && varaq === 'akt' && <button type="button" onClick={() => void yangiAkt(belgilangan.size > 0)} className="fz-btn fz-btn--sm fz-btn--primary ml-auto" data-testid="aosr-yangi-yuqori"><Plus /> {t('Yangi akt')}</button>}
         </div> : null}
 
+        {varaq === 'akt' && ishTayyor && aktTayyor && kompaniyaId && obyektId && guruhlar.length > 0 && (
+          <AosrOmmaviy key={obyektId} kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} coverage={coverage} meta={qatorMeta} aktlar={aktlar} onTayyor={yukla} />
+        )}
         {varaq === 'akt' && ishTayyor && aktTayyor && kompaniyaId && obyektId && ishCoverage.some((x) => x.yashirin) && (
           <AosrYetishmaydi kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} aktlar={aktlar} onTayyor={yukla} />
         )}

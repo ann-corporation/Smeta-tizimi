@@ -11,7 +11,7 @@ import { NarxXavfiPlitka } from './NarxXavfiPlitka';
 import { RahbarKartalari } from '../../components/vizual/RahbarKartalari';
 import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 import { qarz, raqamliPanel } from '../../lib/raqam-manba';
-import { PulBugun } from '../../lib/raqam-manba/PulBugun';
+import { RahbarBugun } from '../../components/rahbar-panel/RahbarBugun';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, FileDown, RefreshCw } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -75,15 +75,19 @@ export default function BossDashboard() {
         </button>
       </>}>
       <div className="os-workbench mx-auto flex w-full max-w-[1680px] flex-col gap-5 text-text">
+        <ImzoXulosaQatori key={'i' + joriy.id} kompaniyaId={joriy.id} rol={joriy.rol ?? ''} />
+        <RahbarBugun key={'bugun' + joriy.id} kid={joriy.id} />
+        {/* Og'ir portfel so'rovining holati 4 raqamdan PASTDA: birinchi ekran uni kutmaydi. */}
         {q.isLoading && <Skelet qatorlar={6} />}
         {q.isError && <div role="alert" className="fz-note fz-note--danger">
           <AlertTriangle aria-hidden="true" />
           <span>{t('Rahbar paneli yuklanmadi. Qayta urinib ko‘ring.')}</span>
           <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={yangila}>{t('Qayta urinish')}</button>
         </div>}
-        <ImzoXulosaQatori key={'i' + joriy.id} kompaniyaId={joriy.id} rol={joriy.rol ?? ''} />
-        {/* Uch asosiy savol rasm bilan (docs/VIZUAL.md); raqamlar Moliya ko'rinishlaridagi bilan bitta hisobdan. */}
-        <PulBugun key={'pul' + joriy.id} kid={joriy.id} />
+        {/* Qolgan hamma tahlil bitta yig'ma bo'limda: birinchi ekran — 4 raqam, qaror va topilmalar. */}
+        <details className="fz-card" data-testid="batafsil-tahlil">
+        <summary className="fz-card__head cursor-pointer font-semibold">{t('Batafsil tahlil: boshqaruv markazi, obyektlar, hisobotlar')}</summary>
+        <div className="fz-card__body flex flex-col gap-5">
         <RahbarKartalari kid={joriy.id} kartalar={['qotgan', 'zarar', 'kechikish']} yol={(x) => `/admin/moliya?tab=${x}`} />
         <Markaz key={'m' + joriy.id} kompaniyaId={joriy.id} nom={joriy.nom} rp={rp} davr={davr} setDavr={setDavr} davrQ={davrQ} />
         {/* Eski «Direktor pulti» dan ko'chirilgan noyob bloklar (egasi 2026-12-14: ikki sahifa BITTA Rahbar paneli): real foyda, narx xavfi (keshdan), oltita plitka. */}
@@ -91,6 +95,8 @@ export default function BossDashboard() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><NarxXavfiPlitka kompaniyaId={joriy.id} /></div>
         <PultBlok key={'p' + joriy.id} kompaniyaId={joriy.id} />
         {data && !q.isError && <Portfolio key={joriy.id} data={data} rp={rp} />}
+        </div>
+        </details>
       </div>
     </Sahifa>
   );

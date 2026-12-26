@@ -12,6 +12,7 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { aloqalarOl, zakazchikObyektlarOl } from '../../api/t2-tomon';
 import { davlatAloqami, pulsizObyektlar, type PulsizObyekt } from '../../lib/nazorat/davlat-nazorat';
 import { DavlatObyektPasport } from './DavlatObyektPasport';
+import { KechikkanPredpisaniyalar } from './KechikkanPredpisaniyalar';
 import { nazoratUyOl, type NazoratUy as UyMalumot } from '../../api/t2-nazorat';
 import { labNatijalarOl, type LabNatija } from '../../api/t2-lab-sorov';
 import { nazoratTayinlarOl, type NazoratTayinlar } from '../../api/t2-tomon';
@@ -91,6 +92,8 @@ export default function NazoratUy() {
             {j.pred_kechikkan > 0 && `${t('Muddati o‘tgan predpisaniya')}: ${j.pred_kechikkan}.`}
           </p>
         )}
+
+        <KechikkanPredpisaniyalar key={urinish} kompaniyaId={kompaniyaId} />
 
         {tayin && tayin.olgan.length > 0 && (
           <Bolim sarlavha="Men kimning nomidan nazorat qilaman">

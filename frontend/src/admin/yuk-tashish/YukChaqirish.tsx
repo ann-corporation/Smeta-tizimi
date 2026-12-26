@@ -7,7 +7,8 @@
  * (manzil xotirasi). Buyurtma/so'rovdan ochilsa serverdagi nuqtalar (buyurtma > obyekt; A — yetkazuvchi) bo'sh nuqtani to'ldiradi, manbasi yoziladi
  * (t2_yb_p3_manzil_ol_v1; server funksiyasi yo'q bo'lsa — jim). Hajm (m³) ixtiyoriy: tonna yoki hajm kerak. Narx hisobi o'zgarmagan.
  * Joy: nomli joylar (JoyTanlash: obyekt, ombor, yetkazuvchi, hozir turgan joy, xarita) — koordinata so'ralmaydi va ko'rsatilmaydi. Bir nechta tushirish joyi: BekatTartib;
- * bekatlar yuk qoralama paytida, e'londan oldin yoziladi; masofa bu holda taxminiy (to'g'ri chiziqdan). Oxirgi bekat — yukning B nuqtasi.
+ * bekatlar yuk qoralama paytida, e'londan oldin yoziladi; masofa — barcha bekatlardan o'tgan yo'l. Oxirgi bekat — yukning B nuqtasi.
+ * Masofa FAQAT yo'l bo'yicha: xizmat javob bermasa narx va e'lon to'xtaydi; odam masofani o'zi yozsa «qo'lda kiritilgan» manbasi bilan saqlanadi.
  * Kuzatuv: YukKuzatuv (holat chizig'i + oxirgi ma'lum joy, eskirgan joy ko'rsatilmaydi; ETA faqat yangi joydan).
  */
 import { bugunToshkent } from '../../lib/aosr-sana';
@@ -31,7 +32,9 @@ import YolPaneli from '../../components/logistika/YolPaneli';
 import { masofaMatni } from '../../lib/logistika/masofa';
 import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type Nuqta } from '../../lib/yuk-tashish/geo';
 import { lgBekatlar, lgBekatSaqla, lgKerakSaqla, lgXato } from '../../api/t2-logistika';
-import { qulayTartib, yolTaxmini } from '../../lib/logistika/tartib';
+import { qulayTartib } from '../../lib/logistika/tartib';
+import { chiziqMasofaKm } from '../../lib/yuk-tashish/geo';
+import { vaqtMatni } from './vaqt-matni';
 import type { TanlanganJoy } from '../../lib/logistika/joylar';
 import { JoyTanlash } from '../../components/logistika/JoyTanlash';
 import { BekatTartib } from '../../components/logistika/BekatTartib';
@@ -101,7 +104,10 @@ export default function YukChaqirish() {
   const [sanaDan, setSanaDan] = useState(bugunISO());
   const [rejim, setRejim] = useState<'qat_iy' | 'taklif'>(SUKUT_NARX_REJIMI);
   const [qatiy, setQatiy] = useState('');
-  const [masofa, setMasofa] = useState<{ km: number; daqiqa: number; manba: string; iz?: Array<[number, number]> } | null>(null);
+  /** Yo'l so'rovi javobi (kalit — qaysi nuqtalar uchun); natija null — xizmat javob bermadi. */
+  const [yol, setYol] = useState<{ kalit: string; natija: { km: number; daqiqa: number; iz?: Array<[number, number]> } | null } | null>(null);
+  const [qolKm, setQolKm] = useState('');
+  const [kutish, setKutish] = useState('');
   const [param, setParam] = useState<NarxParametr>(SUKUT_PARAMETR);
   const [xom, setXom] = useState<Record<string, unknown> | null>(null);
   const [band, setBand] = useState(false);
@@ -140,15 +146,29 @@ export default function YukChaqirish() {
     });
     return () => { tirik = false; };
   }, [kompaniyaId, havola]);
-  /* Har qanday o'zgarish tasdiq oynasini yopadi: tasdiqlangan narx doim ko'rinib turgan narx. */
-  useEffect(() => { setTasdiq(false); }, [nom, tonna, hajm, yukTuri, sinf, a.p, b.p, qosh, sanaDan, vaqt, rejim]);
+  /* Barcha nuqta belgilanganda yo'l so'raladi; nuqta o'zgarsa eski masofa (va qo'lda yozilgani) darhol bekor. */
+  const tushirish = [b.p, ...qosh.map((q) => q.p)];
+  const nuqtaKalit = a.p && tushirish.every(Boolean) ? JSON.stringify([a.p, ...tushirish]) : '';
+  useEffect(() => { setQolKm(''); }, [nuqtaKalit]);
   useEffect(() => {
-    if (!a.p || !b.p) { setMasofa(null); return; }
-    if (qosh.length) { setMasofa(yolTaxmini(a.p, [{ p: b.p }, ...qosh])); return; }
+    if (!nuqtaKalit) return;
     let tirik = true;
-    void GEO_PROVAYDER.marshrut(a.p, b.p).then((r) => { if (tirik) setMasofa(r); });
+    const [bosh, ...qolgan] = JSON.parse(nuqtaKalit) as Nuqta[];
+    const oxir = qolgan[qolgan.length - 1], orqali = qolgan.slice(0, -1);
+    setYol(null);
+    void (orqali.length ? GEO_PROVAYDER.marshrut(bosh, oxir, orqali) : GEO_PROVAYDER.marshrut(bosh, oxir))
+      .then((r) => { if (tirik) setYol({ kalit: nuqtaKalit, natija: r?.manba === 'yol' ? r : null }); });
     return () => { tirik = false; };
-  }, [a.p, b.p, qosh, yolUrinish]);
+  }, [nuqtaKalit, yolUrinish]);
+  const yolJoriy = nuqtaKalit && yol?.kalit === nuqtaKalit ? yol : null;
+  const yolXato = !!yolJoriy && !yolJoriy.natija;
+  const qolSon = sonOl(qolKm);
+  /* Yo'l to'g'ri chiziqdan qisqa bo'lolmaydi (server ham shuni rad etadi) — chiziq faqat shu tekshiruv uchun. */
+  const qolQisqa = qolSon != null && !!a.p && !!b.p && qolSon < chiziqMasofaKm(a.p, b.p) * 0.95 - 0.1;
+  const masofa = useMemo(() => (yolJoriy?.natija ? { ...yolJoriy.natija, manba: 'yol' as const }
+    : yolXato && qolSon != null && !qolQisqa ? { km: qolSon, daqiqa: null, manba: 'qolda' as const, iz: undefined } : null), [yolJoriy, yolXato, qolSon, qolQisqa]);
+  /* Har qanday o'zgarish tasdiq oynasini yopadi: tasdiqlangan narx doim ko'rinib turgan narx. */
+  useEffect(() => { setTasdiq(false); }, [nom, tonna, hajm, yukTuri, sinf, a.p, b.p, qosh, sanaDan, vaqt, rejim, qolKm]);
 
   const baho = useMemo(() => tavsiyaNarx({ masofaKm: masofa?.km ?? null, tonna: Number(tonna.replace(',', '.')) || null, yukTuri, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), parametr: param }), [masofa, tonna, yukTuri, sanaDan, param]);
   const p2p = useMemo(() => narxP2Parametr(xom), [xom]);
@@ -159,17 +179,16 @@ export default function YukChaqirish() {
   const taxmin = tn.faol ? tn.natija?.narx ?? null : baho.qqsSiz ?? p2.qqsSiz;
   const yakuniy = tanlangan.qqsSiz;
   const tonnaSon = Number(tonna.replace(',', '.')) || null;
-  const sabablar = narxSabablari({ km: masofa?.km ?? null, kmTaxminiy: masofa?.manba === 'taxminiy', tonna: tonnaSon, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), sinfNom: MASHINA_SINF.find((x) => x.kod === sinf)?.nom ?? null });
-  /* Masofa matni hamma joyda bir xil: taxminiy = to‘g‘ri chiziq × 1,3. */
-  const sababMatn = sabablar.map((s) => t(s.kalit === '{n} km (to‘g‘ri chiziq bo‘yicha)' ? '{n} km (taxminiy: to‘g‘ri chiziq × 1,3)' : s.kalit, s.n != null ? { n: s.n } : undefined)).join(' · ');
+  const sabablar = narxSabablari({ km: masofa?.km ?? null, tonna: tonnaSon, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), sinfNom: MASHINA_SINF.find((x) => x.kod === sinf)?.nom ?? null });
+  const sababMatn = [...sabablar.map((s) => t(s.kalit, s.n != null ? { n: s.n } : undefined)), ...(masofa?.manba === 'qolda' ? [t('masofa qo‘lda kiritilgan')] : [])].join(' · ');
   const hajmSon = sonOl(hajm);
   const miqdorBor = (tonnaSon ?? 0) > 0 || hajmSon != null;
-  const tayyor = !!nom.trim() && !!a.p && !!b.p && miqdorBor && (rejim === 'taklif' || (yakuniy != null && yakuniy > 0));
+  const tayyor = !!nom.trim() && !!a.p && !!b.p && !!masofa && miqdorBor && (rejim === 'taklif' || (yakuniy != null && yakuniy > 0));
 
   const belgilar: XaritaBelgi[] = [...(a.p ? [{ id: 'a', lat: a.p.lat, lng: a.p.lng, yorliq: 'A', rang: 'a' as const }] : []), ...(b.p ? [{ id: 'b', lat: b.p.lat, lng: b.p.lng, yorliq: 'B', rang: 'b' as const }] : []),
     ...qosh.flatMap((q, i) => (q.p ? [{ id: 'q' + i, lat: q.p.lat, lng: q.p.lng, yorliq: `${i + 2}. ${q.nom}`, rang: 'b' as const }] : []))];
-  /* Ko'p bekatda saqlanadigan masofa taxminiy — uning chizig'i yo'q; to'g'ri chiziq uzuq chiziladi. */
-  const yolIz = jonliIz ?? (qosh.length ? undefined : masofa?.iz);
+  /* Yo'l chizig'i yo'q bo'lsa nuqtalar uzuq chiziq bilan bog'lanadi va «Taxminiy yo'nalish» deb yoziladi. */
+  const yolIz = jonliIz ?? masofa?.iz;
   const nuqtalar = [a.p, b.p, ...qosh.map((q) => q.p)].filter((p): p is Nuqta => !!p);
   const togriIz = nuqtalar.length >= 2 ? nuqtalar.map((p): [number, number] => [p.lat, p.lng]) : undefined;
   /* Xaritada bosish: yozilgan nom saqlanadi; nom yo'q bo'lsa — tushunarli matn (koordinata emas). */
@@ -191,10 +210,17 @@ export default function YukChaqirish() {
   /** 1-bosish: tekshiradi va tasdiq oynasini ochadi (narx + sabab). E'lon faqat «Tasdiqlash» bilan. */
   const chaqir = () => {
     if (!nom.trim() || !a.p || !b.p || !miqdorBor) { toast(t('Yuk nomi, tonna va ikkala manzilni kiriting.'), 'warn'); return; }
+    if (!masofa) { if (!yolXato) setKutish(nuqtaKalit); toast(t(yolXato ? 'Yo‘l masofasi hisoblanmadi — qayta urinish' : 'Yo‘l hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && yakuniy == null && tn.faol && !tn.natija) { toast(t('Narx hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && !(yakuniy && yakuniy > 0)) { toast(t('Narxni kiriting (QQS siz).'), 'warn'); return; }
     setTasdiq(true);
   };
+  /* Yo'l hisoblanayotganda bosilgan «Mashina chaqirish» yo'qolmaydi: javob kelgach tasdiq oynasi ochiladi. */
+  useEffect(() => {
+    if (!kutish || (kutish === nuqtaKalit && !yolJoriy)) return;
+    setKutish('');
+    if (kutish === nuqtaKalit) chaqir();
+  });
 
   const elonQil = async () => {
     if (!tayyor || !a.p || !b.p) return;
@@ -203,7 +229,7 @@ export default function YukChaqirish() {
     setBand(true);
     const data = {
       nom: nom.trim(), yuk_turi: yukTuri, a_nom: a.nom || null, a_lat: a.p.lat, a_lng: a.p.lng, b_nom: oxir.nom || null, b_lat: oxir.p.lat, b_lng: oxir.p.lng,
-      ...(a.obyekt_id ? { a_obyekt_id: a.obyekt_id } : {}), ...(oxir.obyekt_id ? { b_obyekt_id: oxir.obyekt_id } : {}), masofa_km: masofa?.km ?? null,
+      ...(a.obyekt_id ? { a_obyekt_id: a.obyekt_id } : {}), ...(oxir.obyekt_id ? { b_obyekt_id: oxir.obyekt_id } : {}), masofa_km: masofa?.km ?? null, ...(masofa ? { narx_hisob: { masofa_km: masofa.km, manba: masofa.manba } } : {}),
       tonna: tonnaSon, hajm_m3: hajmSon, sana_dan: sanaDan || null, sana_gacha: sanaDan || null, tolov_shakli: 'otkazma', escrow: false,
       narx_taklif_qqs_siz: rejim === 'qat_iy' ? yakuniy : null, narx_tavsiya_qqs_siz: taxmin, qqs_foiz: param.qqsFoiz,
     };
@@ -280,14 +306,24 @@ export default function YukChaqirish() {
           {qoshOyna && <Suspense fallback={null}><JoyOyna kompaniyaId={kompaniyaId} sarlavha={t('Yana tushirish joyi')} onYop={() => setQoshOyna(false)}
             onTanla={(j) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); setQosh((x) => [...x, { nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }]); setQoshOyna(false); }} /></Suspense>}
           {a.p && bekatlar.every((x) => x.p) && <YolPaneli nuqtalar={[a.p, ...bekatlar.map((x) => x.p as Nuqta)]} onIz={(i, m) => { setJonliIz(i); setMuqobil(m); }} />}
-          {masofa?.manba === 'taxminiy' && !qosh.length && <p className="dz-izoh !text-warn" role="status">{t('Yo‘l xizmati javob bermadi. Masofa taxminiy.')} <button type="button" className="dz-havola" onClick={() => setYolUrinish((x) => x + 1)}>{t('Qayta urinish')}</button></p>}
+          {nuqtaKalit && !yolJoriy && <p className="dz-izoh" role="status">{t('Yo‘l hisoblanmoqda…')}</p>}
+          {yolJoriy?.natija && <p className="dz-matn m-0 font-semibold" data-testid="yol-masofa">{t('Yo‘l bo‘yicha')}: {masofaMatni(yolJoriy.natija.km, 'yol')}{vaqtMatni(yolJoriy.natija.daqiqa) ? ` · ${vaqtMatni(yolJoriy.natija.daqiqa)}` : ''}</p>}
+          {yolXato && (
+            <div className="dz-karta grid gap-2" data-testid="yol-xato">
+              <p className="dz-izoh !text-warn m-0" role="alert">{t('Yo‘l masofasi hisoblanmadi — qayta urinish')}</p>
+              <button type="button" className="dz-btn dz-btn--yumshoq" onClick={() => setYolUrinish((x) => x + 1)}>{t('Qayta urinish')}</button>
+              <label className="dz-yorliq"><span>{t('Masofani qo‘lda kiritish, km')}</span><input className={maydon} inputMode="decimal" value={qolKm} onChange={(e) => setQolKm(e.target.value)} /></label>
+              {qolQisqa && <p className="dz-izoh !text-warn m-0" role="alert">{t('Yo‘l to‘g‘ri chiziqdan qisqa bo‘lolmaydi.')}</p>}
+              {masofa?.manba === 'qolda' && <p className="dz-belgi dz-belgi--warn m-0 justify-self-start">{t('Masofa qo‘lda kiritilgan')}</p>}
+            </div>
+          )}
           {obyektNuqtaYoq && b.p && (
             <label className="flex min-h-[44px] items-center gap-3 text-[14px] leading-5 [&_input]:h-5 [&_input]:w-5">
               <input type="checkbox" checked={obyektgaSaqla} onChange={(e) => setObyektgaSaqla(e.target.checked)} />
               {t('B nuqtani obyekt manzili sifatida saqlash (keyingi safar o‘zi to‘ladi)')}
             </label>
           )}
-          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'taxminiy' ? ' (' + t('taxminiy: to‘g‘ri chiziq × 1,3') + ')' : ''}` : ''}</span>
+          <span className="dz-izoh">{t('Xaritada bosib {n} nuqtani belgilang.', { n: qaysi === 'a' ? 'A' : 'B' })}{masofa && masofaMatni(masofa.km, 'yol') ? ` · ${t('Narx hisobidagi masofa')}: ${masofaMatni(masofa.km, 'yol')}${masofa.manba === 'qolda' ? ' (' + t('qo‘lda kiritilgan') + ')' : ''}` : ''}</span>
         </section>
 
         <section className="dz-karta grid gap-3" aria-label={t('3. Qachon')}>
@@ -303,7 +339,7 @@ export default function YukChaqirish() {
             <span className="dz-sarlavha block">{tanlangan.manba === 'qolda' ? t('Sizning narxingiz') : tanlangan.manba === 'tizim' ? (tn.natija?.narx != null && tn.natija.taxminiy ? t('Tizim narxi, taxminiy') : t('Tizim narxi')) : tanlangan.manba === 'taxminiy' ? t('Taxminiy narx') : t('Narx')}</span>
             {(yakuniy != null || !tn.faol) && <b className="dz-narx mt-1 block" data-testid="narx">{yakuniy != null ? <><FmtN val={yakuniy} /> <span className="dz-narx__birlik">UZS · {t('QQS siz')}</span></> : '—'}</b>}
           </div>
-          {tn.faol && <TizimNarxi h={tn} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
+          {tn.faol && <TizimNarxi h={tn} kmQolda={masofa?.manba === 'qolda'} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
           {!tn.faol && sababMatn && <div className="dz-izoh">{t('Sabab')}: {sababMatn}</div>}
           {!tn.faol && yakuniy == null && <div className="dz-izoh">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
           {tanlangan.manba === 'taxminiy' && <div className="dz-izoh">{t('Bu taxminiy baho; yakuniy narxni o‘zingiz belgilaysiz.')}</div>}

@@ -20,6 +20,7 @@ import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { inp } from '../zakazchik/tomon-yordam';
 import { FotoYuklash } from './FotoYuklash';
+import { PredpisaniyaBlank } from './PredpisaniyaBlank';
 import { murojaatOzgardi } from '../zakazchik/murojaat-signal';
 import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
 
@@ -55,6 +56,8 @@ export default function TekshiruvForma() {
   const operationId = useRef(yangiOperationId());
   const [ozgargan, setOzgargan] = useState(false);
   const [tiklandi, setTiklandi] = useState(false);
+  /* Predpisaniya: qoralama -> ko'rib tasdiqlash -> yuborish. */
+  const [tasdiqBosqich, setTasdiqBosqich] = useState(false);
   const muddatXato = muddatKun !== '' && !(Number.isInteger(muddatKun) && muddatKun >= 1 && muddatKun <= 60);
 
   /* Yangi forma (id yo'q): boshqa obyekt uchun ochilgan bo'lsa eski qoralama qo'yilmaydi. */
@@ -103,7 +106,7 @@ export default function TekshiruvForma() {
   const obyekt = useMemo(() => obyektlar.find((o) => `${o.aloqa_id}:${o.obyekt_id}` === tanlov) ?? null, [obyektlar, tanlov]);
   const xulosa = useMemo(() => tekshiruvXulosa(bandlar), [bandlar]);
   const shablonNomi = tekshiruvShabloni(shablon)?.nom ?? 'Boshqa ish';
-  const ozgartir = (i: number, p: Partial<TekshiruvBand>) => { setBandlar((b) => b.map((x, k) => (k === i ? { ...x, ...p } : x))); setNatija(null); setOzgargan(true); };
+  const ozgartir = (i: number, p: Partial<TekshiruvBand>) => { setBandlar((b) => b.map((x, k) => (k === i ? { ...x, ...p } : x))); setNatija(null); setOzgargan(true); setTasdiqBosqich(false); };
 
   async function shablonTanla(k: string) {
     const s = tekshiruvShabloni(k); if (!s) return;
@@ -207,9 +210,29 @@ export default function TekshiruvForma() {
           </div>
           <p className="mt-2 text-xs text-text-dim" data-testid="tekshiruv-xulosa">{t('Mos')}: {xulosa.mos} · {t('Mos emas')}: {xulosa.mosEmas} · {t('Tekshirilmadi')}: {xulosa.yoq}</p>
           {xulosa.muammolar.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-warn">{xulosa.muammolar.map((m) => <li key={m}>{m}</li>)}</ul>}
+          {tasdiqBosqich && xulosa.mosEmas > 0 && (
+            <div className="mt-3 space-y-2 rounded-lg border border-warn/50 p-3" data-testid="pred-tasdiq">
+              <p className="text-[13px] font-semibold">{t('Yuborishdan oldin tekshiring: {n} ta predpisaniya', { n: xulosa.mosEmas })}</p>
+              <ul className="space-y-2">
+                {bandlar.filter((x) => x.natija === 'mos_emas').map((x) => {
+                  const kun = muddatKun === '' ? muddatKunTaklif(x.muhimlik ?? 'yuqori') : muddatKun;
+                  return (
+                    <li key={x.kod} className="flex flex-wrap items-center gap-2 text-[13px]">
+                      <span className="min-w-0 flex-1 basis-full sm:basis-0">{x.nom}{x.izoh ? ` — ${x.izoh}` : ''} <span className="fz-chip">{t('muddat: {n} kun', { n: kun })}</span> <span className="fz-chip">{t('foto: {n}', { n: x.document_ids?.length ?? 0 })}</span></span>
+                      <PredpisaniyaBlank malumot={{ raqam: null, sana, obyekt: obyekt?.obyekt_nom ?? null, joy: joy || null, beruvchi: joriy?.nom ?? null, ijrochi: obyekt?.qarshi_nom ?? null, mazmun: x.izoh || x.nom, punkt: x.izoh ? x.nom : null, muddat: null, muddatKun: kun, qoralama: true }} />
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="fz-btn fz-btn--primary" disabled={band || !obyekt || !xulosa.tayyor} onClick={() => void saqla(true)}>{t('Tasdiqlab yuborish')}</button>
+                <button type="button" className="fz-btn" disabled={band} onClick={() => setTasdiqBosqich(false)}>{t('Orqaga')}</button>
+              </div>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="fz-btn" disabled={band || !obyekt} onClick={() => void saqla(false)}>{t('Qoralamani saqlash')}</button>
-            <button type="button" className="fz-btn fz-btn--primary" disabled={band || !obyekt || !xulosa.tayyor} onClick={() => void saqla(true)}>{xulosa.mosEmas > 0 ? t('Yakunlash va predpisaniya berish') : t('Yakunlash')}</button>
+            {!(tasdiqBosqich && xulosa.mosEmas > 0) && <button type="button" className="fz-btn fz-btn--primary" disabled={band || !obyekt || !xulosa.tayyor} onClick={() => (xulosa.mosEmas > 0 ? setTasdiqBosqich(true) : void saqla(true))}>{xulosa.mosEmas > 0 ? t('Yakunlash va predpisaniya berish') : t('Yakunlash')}</button>}
           </div>
         </Bolim>
       </div>

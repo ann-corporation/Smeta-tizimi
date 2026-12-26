@@ -14,6 +14,7 @@ import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { solishtiruvOl, solishtiruvTushuntir, solishtiruvYangila, type SolishtiruvIstisno, type SolishtiruvJavob } from '../../api/t2-solishtiruv';
 import { tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
+import { TopilmaBolimi } from '../../components/rahbar-panel/RahbarBugun';
 
 const JIDDIYLIK: { kalit: SolishtiruvIstisno['jiddiylik']; nom: string }[] = [
   { kalit: 'high', nom: 'Jiddiy farqlar' }, { kalit: 'medium', nom: 'O‘rtacha farqlar' }, { kalit: 'low', nom: 'Tekshiring (ogohlantirish)' },
@@ -73,6 +74,8 @@ export default function Solishtiruv() {
     <Sahifa sarlavha="Solishtiruv" tavsif="Modullar orasidagi farqlar bir joyda: nima, qayerda va qayerdan tuzatish. Farq yashirilmaydi — qonuniy bo‘lsa sabab bilan tushuntiriladi."
       onYangila={() => void yangila()} yangilanmoqda={yuk}>
       <div className="p-4 flex flex-col gap-4 overflow-auto">
+        <TopilmaBolimi key={kompaniyaId} kid={kompaniyaId} />
+        <h2 className="fz-card__title">{t('Modullar orasidagi farqlar')}</h2>
         {xato && <div className="text-[13px] text-danger" role="alert">{xato}</div>}
         {d && (
           <div className="text-[13px]" data-testid="solishtiruv-hisob">
