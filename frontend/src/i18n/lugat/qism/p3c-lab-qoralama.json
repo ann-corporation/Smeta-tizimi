@@ -1,0 +1,4 @@
+{
+  "Qoralama — tasdiq kutilmoqda": { "ru": "Черновик — ожидает подтверждения", "en": "Draft — awaiting confirmation" },
+  "Laboratoriya natijasidan tuzilgan qoralama: tasdiqlamaguningizcha pudratchiga yuborilmaydi.": { "ru": "Черновик по результату лаборатории: пока вы не подтвердите, подрядчику он не отправляется.", "en": "Draft created from a lab result: it is not sent to the contractor until you confirm it." }
+}

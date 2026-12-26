@@ -32,7 +32,7 @@ import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
-const HOLAT_NOMI: Record<string, string> = { ochiq: 'Ochiq', bajarildi: 'Bajarildi — tekshiruv kutilmoqda', yopildi: 'Yopildi', bekor: 'Bekor qilingan' };
+const HOLAT_NOMI: Record<string, string> = { qoralama: 'Qoralama — tasdiq kutilmoqda', ochiq: 'Ochiq', bajarildi: 'Bajarildi — tekshiruv kutilmoqda', yopildi: 'Yopildi', bekor: 'Bekor qilingan' };
 const MUR_HODISA: Record<string, string> = { murojaat: 'Murojaat yozildi', murojaat_javob: 'Bajarildi (javob)', murojaat_dalil: 'Dalil biriktirildi', murojaat_yopildi: 'Yopildi', murojaat_qayta: 'Qayta ochildi', murojaat_bekor: 'Bekor qilindi' };
 const turNomi = (k: string, turlar: readonly MurojaatTuri[]) => { const x = turlar.find((q) => q.kalit === k); return !x ? k : (tilOl() === 'ru' && x.nom_ru) ? x.nom_ru : x.nom; };
 
@@ -154,7 +154,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     for (const x of idlar) { const r = await murojaatHujjat(kompaniyaId, m.id, x); if (!r.ok) { toast(r.error, 'danger'); break; } }
     setBand(false); setFayllar([]); void ol();
   };
-  const qaror = async (q: 'yopish' | 'qayta_ochish') => {
+  const qaror = async (q: 'tasdiqlash' | 'yopish' | 'qayta_ochish') => {
     if (q === 'qayta_ochish' && matn.trim().length < 3) { toast(t('Qayta ochish sababini yozing'), 'danger'); return; }
     setBand(true); const r = await murojaatQarori(kompaniyaId, m.id, q, matn); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
@@ -184,6 +184,16 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
         <ul className="mt-1 max-h-44 space-y-0.5 overflow-auto">{d.hodisalar.map((h) => (
           <li key={h.id} className={`text-xs ${h.meni ? 'text-text' : 'text-text-dim'}`}><span className="tabular-nums">{sana(h.vaqt)}</span> · {h.kompaniya_nom ?? '—'} · <b>{t(MUR_HODISA[h.tur] ?? HODISA_NOMI[h.tur] ?? h.tur)}</b>{h.matn ? ` — ${h.matn}` : ''}</li>))}</ul>
       </div>
+
+      {m.holat === 'qoralama' && m.men_beruvchiman && (
+        <div className="space-y-2 rounded border border-warn/40 p-2">
+          <p className="text-xs text-warn">{t('Laboratoriya natijasidan tuzilgan qoralama: tasdiqlamaguningizcha pudratchiga yuborilmaydi.')}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void qaror('tasdiqlash')}>{t('Tasdiqlab yuborish')}</button>
+            <button type="button" className={tugma} disabled={band} onClick={() => void bekor()}>{t('Bekor qilish')}</button>
+          </div>
+        </div>
+      )}
 
       {(m.holat === 'ochiq' || m.holat === 'bajarildi') && (
         <div className="space-y-2 rounded border border-border p-2">

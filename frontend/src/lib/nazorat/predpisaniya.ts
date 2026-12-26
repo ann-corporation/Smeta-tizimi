@@ -4,7 +4,7 @@
  * reestr qatorlari. Ma'lumot manbai - mavjud t2_tomon_murojaat (Murojaatlar);
  * bu yerda DB ham, pul ham yo'q. Muddat yo'q bo'lsa - "muddatsiz" (o'ylab topilmaydi).
  */
-export type PredpisaniyaHolat = 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor';
+export type PredpisaniyaHolat = 'qoralama' | 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor';
 
 export type PredpisaniyaQator = {
   id: number;
@@ -30,6 +30,7 @@ const kunBoshi = (iso: string): number | null => {
 /** Muddat holati: faqat 'ochiq' va 'bajarildi' (yopishni kutayotgan) muddat bilan o'lchanadi. */
 export function muddatHolati(q: Pick<PredpisaniyaQator, 'holat' | 'muddat'>, bugun: string): MuddatHolati {
   if (q.holat === 'yopildi' || q.holat === 'bekor') return 'yopiq';
+  if (q.holat === 'qoralama') return 'muddatsiz'; // hali yuborilmagan: muddat yurmaydi
   const m = q.muddat ? kunBoshi(q.muddat) : null;
   const b = kunBoshi(bugun);
   if (m == null || b == null) return 'muddatsiz';
@@ -56,7 +57,7 @@ export function muddatiOtganlar<T extends PredpisaniyaQator>(royxat: readonly T[
 export const REESTR_USTUNLARI = ['№ п/п', '№ предписания', 'Дата', 'Объект', 'Место', 'Содержание', 'Срок устранения', 'Статус'] as const;
 
 const RU_HOLAT: Record<PredpisaniyaHolat, string> = {
-  ochiq: 'Не устранено', bajarildi: 'Устранено, проверка', yopildi: 'Закрыто', bekor: 'Отменено',
+  qoralama: 'Черновик, не направлено', ochiq: 'Не устранено', bajarildi: 'Устранено, проверка', yopildi: 'Закрыто', bekor: 'Отменено',
 };
 
 const ddmmyyyy = (iso?: string | null): string => {

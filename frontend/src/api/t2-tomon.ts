@@ -187,7 +187,7 @@ export const taqdimniQaytar = (k: number, taqdimId: number, sabab?: string) => t
 export const izohYoz = (k: number, p: { aloqaId?: number; taqdimId?: number; matn: string }) => tomonYoz('izoh', k, { aloqa_id: p.aloqaId ?? null, taqdim_id: p.taqdimId ?? null, matn: p.matn });
 
 /* ───── Murojaat (remark / predpisaniya / sinov so'rovi …): bitta mexanizm hamma tomonlar uchun ───── */
-export type MurojaatHolat = 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor';
+export type MurojaatHolat = 'qoralama' | 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor';
 export type Muhimlik = 'past' | 'oddiy' | 'yuqori' | 'kritik';
 export type MurojaatTuri = { kalit: string; nom: string; nom_ru: string | null };
 export type MurojaatQisqa = {
@@ -214,7 +214,7 @@ export const murojaatYarat = (k: number, p: { aloqaId: number; turi: string; sar
   });
 export const murojaatJavob = (k: number, id: number, matn: string, documentIds: number[] = []) => tomonYoz<{ dalil_soni: number }>('murojaat_javob', k, { murojaat_id: id, matn, document_ids: documentIds });
 export const murojaatHujjat = (k: number, id: number, documentId: number) => tomonYoz('murojaat_hujjat', k, { murojaat_id: id, document_id: documentId });
-export const murojaatQarori = (k: number, id: number, qaror: 'yopish' | 'qayta_ochish', izoh?: string) => tomonYoz('murojaat_qaror', k, { murojaat_id: id, qaror, izoh: izoh || null });
+export const murojaatQarori = (k: number, id: number, qaror: 'tasdiqlash' | 'yopish' | 'qayta_ochish', izoh?: string) => tomonYoz('murojaat_qaror', k, { murojaat_id: id, qaror, izoh: izoh || null });
 export const murojaatBekor = (k: number, id: number, sabab?: string) => tomonYoz('murojaat_bekor', k, { murojaat_id: id, sabab: sabab || null });
 
 /* ───── Buyurtmachi «Bugun»: portfel + F3 bo'yicha to'lov xabari ───── */
