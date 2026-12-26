@@ -209,6 +209,9 @@ export type M29Narxsiz = {
 };
 export const buxM29NarxsizOl = (k: number, f: BuxFiltr = {}) => oqi<M29Narxsiz>('bux_m29_narxsiz_v1', k, f);
 export const buxTolovOl = (k: number, f: BuxFiltr) => oqi<BuxTolovRoyxat>('bux_tolov_v1', k, f);
+/** 6010 ochiq qarzlari muddati bo'yicha; `hafta_summa` — muddati 7 kun ichida (o'tganlari ham). Server funksiyasi yo'q bo'lsa ok: false. */
+export type BuxTolovMuddat = { muddatli_soni: number; muddatsiz_soni: number; hafta_summa: number | null };
+export const buxTolovMuddatOl = (k: number, gacha: string) => oqi<BuxTolovMuddat>('bux_tolov_muddat_v1', k, { gacha });
 
 type YozNatija = AktNatija & { code?: string; xabar?: string };
 export type AvtoNatija = YozNatija & {

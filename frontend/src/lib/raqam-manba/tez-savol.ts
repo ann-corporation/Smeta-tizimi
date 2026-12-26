@@ -11,7 +11,7 @@ import { rahbarPanelOl } from '../../api/t2-rahbar-panel';
 import { omborKontekst, omborQoldiq } from '../../api/t2-ombor';
 import { TARIF, avansQismi, qarz, qarzQismi } from './index';
 import { pulQoldigi } from './PulBugun';
-import { ishHaqiQarzi, menQarzman, yetkazuvchiQarzi } from './tort-raqam';
+import { ishHaqiQarzi, menQarzman, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
 
 export type TezNiyat =
   | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt' }
@@ -121,11 +121,12 @@ export async function tezSavolJavob(n: TezNiyat, k: TezKontekst): Promise<TezJav
       if (!kon.ok) return hisoblanmadi(kon.error);
       if (!Array.isArray(osv.natija?.qatorlar) || !Array.isArray(kon.natija?.qatorlar)) return hisoblanmadi(t('Buxgalteriyani o‘qib bo‘lmadi yoki ruxsat yo‘q.'));
       const yet = yetkazuvchiQarzi(kon.natija.qatorlar).jami, ish = ishHaqiQarzi(osv.natija.qatorlar);
-      const v = menQarzman(yet, ish);
+      const soliq = soliqQarzi(osv.natija.qatorlar).jami;
+      const v = menQarzman(yet, ish, soliq);
       if (v == null) return hisoblanmadi(t('6010 va 6710 hisoblarida yozuv yo‘q.'));
-      const kirmagan = [yet == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null].filter(Boolean).join(', ');
+      const kirmagan = [yet == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null, soliq == null ? t('soliqlar (64xx, 65xx da yozuv yo‘q)') : null].filter(Boolean).join(', ');
       return javob(`${t('Men qarzman')}: ${son(v)}${kirmagan ? `\n${t('Kirmagan: {m}', { m: kirmagan })}` : ''}`,
-        t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710), buxgalteriya yozuvlaridan. Soliqlar kirmaydi. To‘lov muddati hujjatlarda saqlanmaydi.'),
+        t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710) + soliq va ajratmalar (64xx, 65xx), buxgalteriya yozuvlaridan.'),
         '/admin/buxgalteriya?tab=hisobkitob', t('Hisob-kitob'));
     }
     if (n.tur === 'obyekt') {

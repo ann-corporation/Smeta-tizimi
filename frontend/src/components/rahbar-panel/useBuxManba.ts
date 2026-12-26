@@ -3,7 +3,7 @@
  * Har manba alohida keladi: undefined — yuklanmoqda, null — o'qib bo'lmadi.
  */
 import { useEffect, useState } from 'react';
-import { buxHolatOl, buxJurnalOl, buxKompaniyaPnlOl, buxKontragentOl, buxOsvOl, buxTolovOl } from '../../api/t2-bux-hisob';
+import { buxHolatOl, buxJurnalOl, buxKompaniyaPnlOl, buxKontragentOl, buxOsvOl, buxTolovMuddatOl, buxTolovOl, type BuxTolovMuddat } from '../../api/t2-bux-hisob';
 import { buxFakturalanmaganOl } from '../../api/t2-bux-yangi';
 import { davrTekshirOl } from '../../api/t2-bux-kuchli';
 import { rahbarPanelOl } from '../../api/t2-rahbar-panel';
@@ -17,6 +17,8 @@ import type { BuxJurnal } from '../../api/t2-bux-hisob';
 
 export type BuxManba = Omit<TopilmaKirish, 'diqqat'> & {
   panel?: RahbarPanel | null;
+  /** 6010 to'lov muddatlari. */
+  tolovMuddat?: BuxTolovMuddat | null;
   /** Oxirgi 6 oy jurnali (trendlar). */
   jurnalTrend?: BuxJurnal | null;
   /** Shu oy foyda/zarari. */
@@ -47,6 +49,7 @@ export function useBuxManba(kid: number, qism: { raqam?: boolean; topilma?: bool
     ol('kontragent', () => natija(buxKontragentOl(kid, { dan: oyBoshi, gacha: bugun }), (x) => Array.isArray(x.qatorlar)));
     ol('panel', async () => { const r = await rahbarPanelOl({ kompaniyaId: kid }); return r.ok && r.natija.kartalar?.debitor ? r.natija : null; });
     if (raqam) {
+      ol('tolovMuddat', () => natija(buxTolovMuddatOl(kid, bugun), (x) => typeof x.muddatli_soni === 'number' && (x.hafta_summa === null || typeof x.hafta_summa === 'number')));
       ol('jurnalTrend', () => natija(buxJurnalOl(kid, { dan: `${oxirgiOylar(bugun, 6)[0]}-01`, gacha: bugun, limit: 1000 }), (x) => Array.isArray(x.qatorlar)));
       ol('pnl', () => natija(buxKompaniyaPnlOl(kid, { dan: oyBoshi, gacha: bugun }), (x) => !!x));
     }

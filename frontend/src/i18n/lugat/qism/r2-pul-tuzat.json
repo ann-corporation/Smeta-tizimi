@@ -63,5 +63,11 @@
   "Ombor kirim-chiqim yozuvlaridagi nomlar bo‘yicha qidirildi.": { "ru": "Искали по названиям в приходах и расходах склада.", "en": "Searched by names in warehouse receipts and issues." },
   "Faqat birinchi 10 ombor ko‘rildi.": { "ru": "Просмотрены только первые 10 складов.", "en": "Only the first 10 warehouses were checked." },
   "Har omborda: kirim − chiqim (bekor qilingan yozuvlarsiz).": { "ru": "По каждому складу: приход − расход (без отменённых).", "en": "Per warehouse: receipts − issues (cancelled excluded)." },
-  "Bu savollar bepul, tokensiz javob beriladi:": { "ru": "На эти вопросы ответ бесплатный, без токенов:", "en": "These questions are answered free, without tokens:" }
+  "soliqlar (64xx, 65xx da yozuv yo‘q)": { "ru": "налоги (нет записей на 64xx, 65xx)", "en": "taxes (no entries on 64xx, 65xx)" },
+  "Soliqlar": { "ru": "Налоги", "en": "Taxes" },
+  "Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710) + soliq va ajratmalar (64xx, 65xx), buxgalteriya yozuvlaridan.": { "ru": "Поставщики и подрядчики (6010, по контрагентам) + сотрудники (6710) + налоги и отчисления (64xx, 65xx), по бухгалтерским записям.", "en": "Suppliers and subcontractors (6010, by counterparty) + employees (6710) + taxes and contributions (64xx, 65xx), from the accounting entries." },
+  "7 kunda to‘lash kerak (yetkazuvchilar)": { "ru": "К оплате в течение 7 дней (поставщики)", "en": "Due within 7 days (suppliers)" },
+  "ochiq qarzlarga to‘lov muddati kiritilmagan": { "ru": "для открытых долгов срок оплаты не указан", "en": "no due date is set on the open debts" },
+  "to‘lov muddatlari manbasi hali yoqilmagan": { "ru": "источник сроков оплаты ещё не включён", "en": "the due-date source is not enabled yet" },
+  "Bu savollar bepul, tokensiz javob beriladi:":{ "ru": "На эти вопросы ответ бесплатный, без токенов:", "en": "These questions are answered free, without tokens:" }
 }
