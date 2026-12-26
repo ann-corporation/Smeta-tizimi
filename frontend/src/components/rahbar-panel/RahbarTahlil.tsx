@@ -12,7 +12,7 @@ import { resursJadvali, subpudratchilar, type Davr, type ResursKalit } from '../
 import { DiqqatRoyxati, PulOqimi, RahbarKartalar, TasdiqNavbati } from './RahbarMarkaz';
 
 const KESIM_NOM: Record<ResursKalit, () => string> = {
-  chel: () => 'ЧЕЛ', mash: () => 'МАШ', mat: () => 'МАТ', ob: () => 'ОБ',
+  chel: () => t('Ishchi kuchi'), mash: () => t('Mashina va mexanizmlar'), mat: () => t('Materiallar'), ob: () => t('Uskunalar'),
   subpudrat: () => t('Subpudrat / maxsus ishlar'), svod: () => t('Svod («письмо»), ustamasiz'),
   ustamasiz: () => t('Boshqa ustamasiz (bojxona va h.k.)'), nomalum: () => t('Kategoriyasi noma’lum'),
 };

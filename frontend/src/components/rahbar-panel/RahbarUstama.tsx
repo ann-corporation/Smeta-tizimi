@@ -108,7 +108,7 @@ function katQismlari(r: Pick<T2Obyekt, 'jami' | 'chel' | 'mash' | 'mat' | 'ob'>[
     { kalit: 'mat', nom: t('Materiallar'), qiymat: mat, rang: 'var(--kat-mat)' },
     { kalit: 'ob', nom: t('Uskunalar'), qiymat: ob, rang: 'var(--kat-ob)' },
   ];
-  if (boshqa > 0) qismlar.push({ kalit: 'boshqa', nom: t('Boshqa material (БЕЗ СКЛАД, КАБ, М/К)'), qiymat: boshqa, rang: 'var(--text-mute)' });
+  if (boshqa > 0) qismlar.push({ kalit: 'boshqa', nom: t('Boshqa material (kabel, metall konstruksiya, omborsiz)'), qiymat: boshqa, rang: 'var(--text-mute)' });
   return { qismlar: qismlar.filter((q) => q.qiymat > 0), jami };
 }
 
