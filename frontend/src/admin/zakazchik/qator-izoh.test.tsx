@@ -69,9 +69,13 @@ describe('Inbox: qator izohi', () => {
     render(<MemoryRouter initialEntries={['/t?id=7']}><Routes><Route path="/t" element={<TaqdimlarInbox />} /></Routes></MemoryRouter>);
     fireEvent.click(await screen.findByText('Izoh', { selector: 'button' }));
     fireEvent.change(await screen.findByPlaceholderText('Shu qator bo‘yicha izoh yozing'), { target: { value: 'Narx yuqori' } });
+    // Sabab turi majburiy: tanlanmaguncha yuborilmaydi.
+    fireEvent.click(screen.getByText('Yuborish'));
+    expect(m.qatorIzohYoz).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Boshqa' }));
     fireEvent.click(screen.getByText('Yuborish'));
     await waitFor(() => expect(m.qatorIzohYoz).toHaveBeenCalledTimes(1));
-    expect(m.qatorIzohYoz.mock.calls[0][1]).toMatchObject({ aloqaId: 1, aktQatorId: 101, matn: 'Narx yuqori' });
+    expect(m.qatorIzohYoz.mock.calls[0][1]).toMatchObject({ aloqaId: 1, aktQatorId: 101, matn: '[Boshqa] Narx yuqori' });
     expect(m.qatorIzohlariOl).toHaveBeenCalledWith(5, 11, 1);
   });
 });

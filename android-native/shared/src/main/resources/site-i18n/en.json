@@ -4183,6 +4183,7 @@
 "E’tiroz":"Objection",
 "E’tiroz qator izohi bo‘lib pudratchiga boradi. Qabul yoki tuzatish butun akt bo‘yicha beriladi.":"A remark goes to the contractor as a row comment. Acceptance or return applies to the whole act.",
 "E’tiroz sababi":"Remark reason",
+"E’tiroz sababini tanlang":"Choose the remark reason",
 "E’tirozli qatorlar ({n}):":"Disputed rows ({n}):",
 "E’tirozli: {n}":"Disputed: {n}",
 "E’tirozsiz: {n}":"Undisputed: {n}",
