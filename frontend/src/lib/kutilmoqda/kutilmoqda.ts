@@ -26,7 +26,7 @@ export type Karta = {
 };
 
 /** Manba jadval -> mavjud oqim (karta tugmalari shu yerga olib boradi). */
-export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { navbat?: Navbat | null }): string {
+export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { navbat?: Navbat | null; obyekt_id?: number | null }): string {
   const id = Number.isSafeInteger(k.manba_id) && k.manba_id > 0 ? k.manba_id : null;
   switch (k.manba_jadval) {
     case 't2_tomon_taqdim': return id ? `/admin/taqdimlar?${k.navbat?.amal === 'tuzat' ? 'yonalish=yuborilgan&' : ''}id=${id}` : '/admin/taqdimlar';
@@ -39,6 +39,8 @@ export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { na
     case 't2_naryad': return id ? `/admin/naryad?id=${id}` : '/admin/naryad';
     case 't2_erp_taminot': case 't2_zayavka_xarid': return '/admin/xarid';
     case 't2_topshiriq': return '/admin/topshiriqlar';
+    /* Tasdiq kutayotgan F-2 (manba_id = akt). */
+    case 't2_akt': return `/admin/f2-tarix?obyekt=${k.obyekt_id ?? ''}`;
     case 't2_izoh': return '/admin/taqdimlar';
     default: return '/admin/bugun';
   }

@@ -46,10 +46,11 @@ function KutayotganQator({ x }: { x: TaqdimQisqa }) {
 
 /** Obyekt bajarilishi: sertifikatlangan F2 / shartnoma (QQSsiz) — chiziq; ma'lum bo'lmasa «—» (0 emas). */
 function Bajarilish({ o }: { o: ZakazchikObyekt }) {
-  const foiz = bajarilishFoizi(o.f2?.jami, o.shartnoma?.summa_bez_nds);
-  if (foiz == null) return <span className="text-text-mute">—</span>;
+  // Ro'yxat paketida ustamali jami bo'lmasa — «—» (ustamasizdan foiz hisoblanmaydi); foiz obyekt sahifasida.
+  const foiz = bajarilishFoizi(o.f2?.ustama_jami?.ustamali, o.shartnoma?.summa_bez_nds);
+  if (foiz == null) return <span className="text-text-mute" title={t('F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)')}>—</span>;
   return (
-    <span className={`fz-meter ${foiz > 100 ? 'fz-meter--over' : ''}`} title={t('F2 (ustamasiz, QQSsiz) / shartnoma (QQSsiz)')}>
+    <span className={`fz-meter ${foiz > 100 ? 'fz-meter--over' : ''}`} title={t('F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)')}>
       <span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${Math.min(foiz, 100)}%` }} /></span>
       <span className="fz-meter__f">{foizMatni(foiz)}%</span>
     </span>

@@ -1,6 +1,6 @@
 import type { TaqdimQisqa } from '../../api/t2-tomon';
 
-/** Bajarilish foizi: faqat ikkala qiymat ma'lum va shartnoma > 0 bo'lsa; aks holda null (0 emas). */
+/** Bajarilish foizi = tasdiqlangan F-2 (ustamali, QQSsiz) / shartnoma (QQSsiz). Faqat ikkala qiymat ma'lum va shartnoma > 0 bo'lsa; aks holda null (0 emas). */
 export function bajarilishFoizi(f2Jami: number | null | undefined, shartnomaBezNds: number | null | undefined): number | null {
   if (f2Jami == null || shartnomaBezNds == null || !Number.isFinite(f2Jami) || !Number.isFinite(shartnomaBezNds) || shartnomaBezNds <= 0) return null;
   return Math.round((f2Jami / shartnomaBezNds) * 1000) / 10;

@@ -13,7 +13,7 @@ export function QarzSon({ v, kasr, bosh }: { v: number | null | undefined; kasr?
   if (k.tur === 'qarz') return son;
   return (
     <span className="inline-flex flex-wrap items-baseline gap-1" data-testid="qarz-avans">
-      <span className="fz-chip fz-chip--ok">{t('Avans')}</span>{son}
+      <span className="fz-chip fz-chip--ok">{t('Avans / ortiqcha to‘lov')}</span>{son}
     </span>
   );
 }

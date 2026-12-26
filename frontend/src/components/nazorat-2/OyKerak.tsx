@@ -7,6 +7,11 @@ import { hajmMatni } from '../../lib/format-yagona';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePulQotgan } from '../../api/t2-pul-va-zarar';
+import { qarz, shartnomaQarzi } from '../../lib/raqam-manba';
+import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
+import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
+import type { RahbarPanel } from '../../api/t2-rahbar-panel';
+import type { QotganXom } from '../../lib/pul-va-zarar/turlar';
 import { useOyKerak } from '../../api/t2-nazorat-2';
 import { oyHisobla, oyOxiri, type OyNatija, type OyUlush } from '../../lib/nazorat-2/oy';
 import type { OyMaterial } from '../../lib/nazorat-2/turlar';
@@ -60,11 +65,28 @@ export function OyTanasi({ n, u, material, bugun }: { n: OyNatija; u: OyUlush; m
   );
 }
 
+/** «Buyurtmachi qarzi» qatori Rahbar paneli bilan bitta manbadan; QQS foizi shartnoma qatoridan. Panel o'qilmasa — F-3 bo'yicha qator. */
+function yagonaQotgan(q: QotganXom | null, p: RahbarPanel | null): QotganXom | null {
+  if (!q || !p) return q;
+  if (qarz(p).qiymat == null) return null;
+  const shartnomalar = p.shartnomalar.flatMap((s) => {
+    const summa = shartnomaQarzi(p, s.id);
+    if (summa == null || summa <= 0) return [];
+    const eski = q.tolanmagan.shartnomalar.find((x) => x.shartnoma_id === s.id);
+    return [{ ...(eski ?? { shartnoma_id: s.id, raqam: null, kontragent: null, dan: null }), nds_foiz: eski?.nds_foiz ?? null, qarz_qqs_bilan: summa }];
+  });
+  return { ...q, tolanmagan: { ...q.tolanmagan, shartnomalar } };
+}
+
 export default function OyKerak() {
   const kid = useKompaniya().joriy?.id ?? null; const bugun = bugunToshkent();
   const { g, u, o } = useOyKerak(kid, bugun); const qotgan = usePulQotgan(kid);
   // Qarz o'qilmasa hisob to'xtamaydi: «noma'lum» deb ko'rsatiladi. O'qilayotganda esa kutiladi (xulosa keyin o'zgarib ketmasin).
-  const n = useMemo(() => (o.data && u && !qotgan.isPending ? oyHisobla(o.data, u, qotgan.data ?? null, qisqaSom) : null), [o.data, u, qotgan.isPending, qotgan.data]);
+  const panel = useRaqamPanel(kid);
+  const n = useMemo(() => (o.data && u && !qotgan.isPending && panel.holat !== 'yuklanmoqda' ? oyHisobla(o.data, u, yagonaQotgan(qotgan.data ?? null, panel.p), qisqaSom) : null), [o.data, u, qotgan.isPending, qotgan.data, panel.holat, panel.p]);
   if (!n || !u || !o.data) return <KorinishHolati kompaniyaYoq={kid == null} yuklanmoqda={g.isPending || o.isPending || qotgan.isPending} xato={g.error ?? o.error} qayta={() => { if (g.error) void g.refetch(); else void o.refetch(); }} />;
-  return <OyTanasi n={n} u={u} material={o.data.material} bugun={bugun} />;
+  return <>
+    {panel.p && qarz(panel.p).asos === 'belgisiz' && <QabulBelgisiz />}
+    <OyTanasi n={n} u={u} material={o.data.material} bugun={bugun} />
+  </>;
 }

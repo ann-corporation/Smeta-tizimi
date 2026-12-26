@@ -58,7 +58,7 @@ export function Osv({ kid, davr, versiya, onHisob }: { kid: number; davr: Davr; 
         return <TekshirHolat holat={x.holat} sabab={x.sabab} nom={x.holat === 'mos' ? t('Jami Debet = jami Kredit: hisob muvozanatda.') : x.holat === 'farq' ? t('Muvozanat buzilgan: Debet va Kredit farqi bor.') : undefined} />;
       })()}
       {(d?.qatorlar ?? []).filter((r) => r.kod === '4010' && r.yopilish < 0).map((r) => (
-        <p key="avans" className="text-[12.5px]" data-testid="osv-avans">{t('4010 kredit qoldig‘i — buyurtmachidan olingan avans')}: <Son v={saldoTomoni(r.yopilish).kt} qalin />. {t('Bu avans boshqa ekranlardagi «olinmagan pul»dan ayirilmagan; qarzdan faqat F-3 chiqarilgach daftarda yopiladi.')}</p>
+        <p key="avans" className="text-[12.5px]" data-testid="osv-avans">{t('4010 kredit qoldig‘i — buyurtmachidan olingan avans')}: <Son v={saldoTomoni(r.yopilish).kt} qalin />. {t('Bu avans boshqa ekranlardagi «olinmagan pul»dan ayirilmagan; qarzdan faqat F-3 chiqarilgach daftarda yopiladi.')} {t('Buyurtmachi qarzi (qabul qilingan F2 − to‘lov) — Rahbar panelida.')}</p>
       ))}
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[900px] text-[12.5px]" aria-label={t('Oborot-saldo vedomost')}>
