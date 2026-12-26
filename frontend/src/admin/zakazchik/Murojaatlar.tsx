@@ -29,6 +29,7 @@ import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { QatorTanlagich, type TanlanganQator } from '../loyihachi/QatorTanlagich';
 import { eslatmaYoz } from '../../api/t2-nazorat';
 import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
+import { PredpisaniyaBlank } from '../nazorat/PredpisaniyaBlank';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
@@ -169,6 +170,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
         <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{t(HOLAT_NOMI[m.holat] ?? m.holat)}{m.raund > 1 ? ` · ${t('raund')} ${m.raund}` : ''}</span></div>
       <div className="text-xs text-text-dim">{m.beruvchi_nom} → {m.ijrochi_nom}{m.obyekt_nom ? ` · ${m.obyekt_nom}` : ''}{m.joy ? ` · ${m.joy}` : ''}{m.muddat ? ` · ${t('muddat')}: ${m.muddat}` : ''} · {t(MUHIMLIK_NOMI[m.muhimlik])}</div>
       {m.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1.5 text-sm">{m.matn}</p>}
+      {m.turi === 'predpisaniya' && <PredpisaniyaBlank malumot={{ raqam: String(m.id), sana: m.yaratildi ?? null, obyekt: m.obyekt_nom ?? null, joy: m.joy ?? null, beruvchi: m.beruvchi_nom ?? null, ijrochi: m.ijrochi_nom ?? null, mazmun: [m.sarlavha, m.matn].filter(Boolean).join('. '), muddat: m.muddat ?? null, qoralama: m.holat === 'qoralama' }} />}
       {m.javob_matn && <p className="whitespace-pre-wrap rounded border border-ok/40 bg-ok/5 px-2 py-1.5 text-sm"><b>{t('Javob')}:</b> {m.javob_matn}</p>}
       {m.yopish_izoh && <p className="text-xs text-text-dim">{t('Yopish izohi')}: {m.yopish_izoh}</p>}
 

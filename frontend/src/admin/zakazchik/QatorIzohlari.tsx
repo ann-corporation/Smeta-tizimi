@@ -17,21 +17,25 @@ export function QatorIzohTugma({ soni, jami, ochiq, onClick }: { soni: number; j
   );
 }
 
-export function QatorIzohMuloqot({ kompaniyaId, aloqaId, aktQatorId, izohlar, ichkiMumkin, yangila }: {
+export function QatorIzohMuloqot({ kompaniyaId, aloqaId, aktQatorId, izohlar, ichkiMumkin, yangila, sabablar }: {
   kompaniyaId: number; aloqaId: number; aktQatorId: number; izohlar: QatorIzoh[]; ichkiMumkin: boolean; yangila: () => void;
+  /** Buyurtmachi e'tirozi: yangi izohda sabab (hajm / sifat) tanlansa matn boshiga yoziladi (ixtiyoriy). */
+  sabablar?: boolean;
 }) {
   const [matn, setMatn] = useState('');
   const [ota, setOta] = useState<number | null>(null);
   const [ichki, setIchki] = useState(false);
   const [band, setBand] = useState(false);
+  const [sabab, setSabab] = useState<'Hajm' | 'Sifat' | null>(null);
+  const sababKerak = !!sabablar && !ota && !ichki;
 
   const yubor = async () => {
     if (!matn.trim()) return;
     setBand(true);
-    const r = await qatorIzohYoz(kompaniyaId, { aloqaId: ichki ? null : aloqaId, aktQatorId, matn, otaIzohId: ota });
+    const r = await qatorIzohYoz(kompaniyaId, { aloqaId: ichki ? null : aloqaId, aktQatorId, matn: sababKerak && sabab ? `[${t(sabab)}] ${matn.trim()}` : matn, otaIzohId: ota });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    setMatn(''); setOta(null); yangila();
+    setMatn(''); setOta(null); setSabab(null); yangila();
   };
   const hal = async (i: QatorIzoh) => {
     setBand(true); const r = await qatorIzohHal(kompaniyaId, i.id, i.versiya, i.holat === 'faol'); setBand(false);
@@ -56,6 +60,9 @@ export function QatorIzohMuloqot({ kompaniyaId, aloqaId, aktQatorId, izohlar, ic
           </div>
         </li>))}
       </ul>
+      {sababKerak && <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-dim" role="group" aria-label={t('E’tiroz sababi')}>{t('E’tiroz sababi')}
+        {(['Hajm', 'Sifat'] as const).map((s) => <button key={s} type="button" aria-pressed={sabab === s} onClick={() => setSabab(sabab === s ? null : s)} className={`fz-btn fz-btn--sm ${sabab === s ? 'fz-btn--primary' : ''}`}>{t(s)}</button>)}
+      </div>}
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-[220px] flex-1 text-[11px] text-text-dim">{ota ? t('Javob') : t('Yangi izoh')}
           <textarea className={`${inp} mt-1 block h-14 w-full text-xs`} value={matn} maxLength={4000} onChange={(e) => setMatn(e.target.value)} placeholder={t('Shu qator bo‘yicha izoh yozing')} /></label>
