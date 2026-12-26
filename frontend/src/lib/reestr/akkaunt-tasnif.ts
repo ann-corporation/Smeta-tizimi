@@ -122,6 +122,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
 export const ODAM_EMAS: Record<string, string> = {
   't2_tr_reys.haydovchi_id': 't2_tr_haydovchi.id',
   't2_tr_mashina.haydovchi_id': 't2_tr_haydovchi.id',
+  't2_yb_yuk.oz_haydovchi_id': 't2_yb_haydovchi.id',
   't2_tr_hujjat.egasi_id': 'mashina yoki t2_tr_haydovchi id si (egasi_turi)',
   't2_hr_oylik.kun_ishlagan': 'kunlar soni',
   't2_friksiya.odam': 'odamlar soni',

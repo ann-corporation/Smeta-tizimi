@@ -56,6 +56,9 @@ await db.exec(`insert into t2_kompaniya values (1,'Pudratchi'),(2,'Texnadzor'),(
   insert into t2_document_registry values (500,1,'stored','protokol.pdf','application/pdf',10),(501,2,'stored','begona.pdf','application/pdf',10),(502,1,'stored','dalil.jpg','image/jpeg',10);
   insert into t2_tomon_aloqa values (1,1,2,'faol','pudratchi','texnadzor');
   insert into t2_fakt_grant values (2,1);`);
+const ob = await m('20261108000000_t2_ekotizim_f1_yadro_v1.sql');
+await db.exec(kesim(ob, 'create table if not exists public.t2_outbox (', 'create index if not exists t2_outbox_yaratildi_idx'));
+await db.exec(fn(ob, 't2_outbox_yoz'));
 await db.exec(await m('20270212004995_t2_nazorat_eslatma_v1.sql'));
 await db.exec(fn(await m('20270203000800_t2_aosr_boglanish_v1.sql'), 't2_aosr_remarklar_v1'));
 await db.exec(fn(await m('20270204000300_t2_lab_stol_v1.sql'), '_t2_aosr_tasdiq_qorovul'));
@@ -77,7 +80,9 @@ await db.exec(`insert into t2_aosr(id,kompaniya_id) values (7,1);
   update t2_lab_protokol set natija='mos_emas' where id=2`);
 const d = await one('select * from t2_tomon_murojaat where lab_protokol_id = 2');
 assert.equal(d.holat, 'qoralama'); assert.match(d.matn, /P-2 \(05\.03\.2027\).*B25.*Plita.*18 MPa/);
-assert.equal(Number((await one('select count(*) c from t2_tomon_hodisa')).c), eskiHodisa); ok('qoralama yaratildi, hodisa/bildirishnoma yo‘q');
+assert.equal(Number((await one('select count(*) c from t2_tomon_hodisa')).c), eskiHodisa); ok('qoralama yaratildi, hodisa yo‘q');
+assert.deepEqual(await q('select kompaniya_id::int k, mavzu, qabul_kompaniya_idlar::int[] q, foydalanuvchi_idlar::int[] f, actor_id from t2_outbox where entity_id = $1', [d.id]),
+  [{ k: 2, mavzu: 'tomon.murojaat_qoralama', q: [2], f: [], actor_id: null }]); ok('xabar faqat texnadzor kompaniyasiga');
 const h = await q('select document_id::int d, kompaniya_id::int k, raund from t2_tomon_murojaat_hujjat where murojaat_id = $1', [d.id]);
 assert.deepEqual(h, [{ d: 500, k: 1, raund: 0 }]); ok('protokol fayli biriktirilgan');
 await db.exec(`update t2_lab_protokol set natija='mos_emas' where id=2`);

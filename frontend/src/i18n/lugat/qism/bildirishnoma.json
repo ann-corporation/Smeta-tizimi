@@ -33,5 +33,6 @@
   "Guvohnoma yoki tibbiy ko‘rik muddati tugadi": { "ru": "Срок удостоверения или медосмотра истёк", "en": "A certificate or medical check has expired" },
   "Darvozadan xavf haqida xabar keldi": { "ru": "С проходной сообщили об опасности", "en": "The gate reported a hazard" },
   "Darvozada propuski yo‘q material to‘xtatildi": { "ru": "На проходной остановлен материал без пропуска", "en": "Material without a pass was stopped at the gate" },
-  "Kutilgan yuk darvozaga keldi": { "ru": "Ожидаемый груз прибыл на проходную", "en": "The expected delivery has arrived at the gate" }
+  "Kutilgan yuk darvozaga keldi": { "ru": "Ожидаемый груз прибыл на проходную", "en": "The expected delivery has arrived at the gate" },
+  "Predpisaniya qoralamasi tasdiqingizni kutmoqda": { "ru": "Черновик предписания ждёт вашего подтверждения", "en": "A draft prescription is waiting for your confirmation" }
 }

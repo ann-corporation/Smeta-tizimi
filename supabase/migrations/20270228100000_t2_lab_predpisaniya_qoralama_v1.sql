@@ -1,6 +1,6 @@
 -- LAB «MOS EMAS» -> PREDPISANIYA QORALAMASI (egasi qarori): natija mos emas bo'lsa texnadzor nomidan predpisaniya endi YUBORILMAYDI.
 -- U 'qoralama' holatida yaratiladi: faqat texnadzor ko'radi, protokol ma'lumoti va (reestrda saqlangan bo'lsa) fayli biriktiriladi,
--- hodisa/bildirishnoma yo'q. Texnadzor t2_tomon_murojaat_qaror_v1(..., 'tasdiqlash') qilsa 'ochiq' bo'ladi va yuboriladi; rad etsa 'bekor'.
+-- hodisa yo'q, pudratchiga xabar bormaydi; texnadzorning o'ziga ilova ichida «tasdiq kutmoqda» xabari keladi. Texnadzor t2_tomon_murojaat_qaror_v1(..., 'tasdiqlash') qilsa 'ochiq' bo'ladi va yuboriladi; rad etsa 'bekor'.
 -- AOSR tasdig'i qoralama turganda ham bloklanadi (oldingi himoya saqlanadi). Mavjud yuborilgan predpisaniyalar O'ZGARMAYDI.
 -- Qaytarish: .rollback.sql (qoralamalar 'bekor' bo'ladi).
 
@@ -67,6 +67,13 @@ begin
   if v_id is null then return null; end if;
   -- QORALAMA: hodisa (demak bildirishnoma) YO'Q - texnadzor tasdiqlamaguncha uning nomidan hech narsa yuborilmaydi.
   perform public._t2_tomon_lab_fayl_biriktir_v1(v_id, p.id, v_actor);
+  -- Ilova ichidagi xabar FAQAT texnadzor kompaniyasiga (mavjud outbox, 'tomon.murojaat%' ruxsat qoidasi). Xato protokol saqlanishini buzmaydi.
+  begin
+    perform public.t2_outbox_yoz(v_tex, 'tomon.murojaat_qoralama', 't2_tomon_murojaat', v_id, jsonb_build_object('murojaat_id', v_id), null,
+      md5('lab_qoralama:' || p.id)::uuid, null, null, array[v_tex], '{}'::bigint[]);
+  exception when others then
+    raise warning 'T2_OUTBOX: lab qoralama % xabari yozilmadi: %', v_id, sqlerrm;
+  end;
   return v_id;
 end $$;
 
