@@ -23,9 +23,17 @@ export function ishHaqiQarzi(qatorlar: readonly BuxOsvQator[]): number | null {
   return r ? (r.yopilish < 0 ? -r.yopilish : 0) : null;
 }
 
-/** «Men qarzman» sarlavhasi: ikkalasi ham noma'lum bo'lsa null; bittasi ma'lum bo'lsa — ma'lum qismi (qaysi biri yo'qligi ekranda aytiladi). */
-export function menQarzman(yetkazuvchi: number | null, ishHaqi: number | null): number | null {
-  return yetkazuvchi == null && ishHaqi == null ? null : yigindi2([yetkazuvchi, ishHaqi]);
+/** Soliq va ajratmalar qarzi: 64xx/65xx hisoblarining Kt qoldig'i, hisob bo'yicha alohida. Hech birida yozuv yo'q — null. */
+export function soliqQarzi(qatorlar: readonly BuxOsvQator[]): { jami: number | null; royxat: Array<{ kod: string; nom: string; summa: number }> } {
+  const q = qatorlar.filter((x) => /^6[45]/.test(x.kod));
+  if (!q.length) return { jami: null, royxat: [] };
+  const royxat = q.filter((x) => x.yopilish < 0).map((x) => ({ kod: x.kod, nom: x.nom_uz ?? '', summa: -x.yopilish }));
+  return { jami: yigindi2(royxat.map((x) => x.summa)), royxat };
+}
+
+/** «Men qarzman» sarlavhasi: hammasi noma'lum bo'lsa null; aks holda ma'lum qismi (qaysi biri yo'qligi ekranda aytiladi). */
+export function menQarzman(yetkazuvchi: number | null, ishHaqi: number | null, soliq: number | null = null): number | null {
+  return yetkazuvchi == null && ishHaqi == null && soliq == null ? null : yigindi2([yetkazuvchi, ishHaqi, soliq]);
 }
 
 /** Oxirgi `n` oy kaliti (YYYY-MM), eskidan yangiga; oxirgisi — bugungi oy. */

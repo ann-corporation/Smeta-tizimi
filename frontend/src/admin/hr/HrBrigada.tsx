@@ -8,6 +8,7 @@ import { Eye, Plus, UserPlus } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { toast } from '../../umumiy/ui/Toast';
+import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { HrKorish } from './HrKorish';
 import { sbOqi, yangiOperationId } from '../../api/supabase';
 import { brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, KOD_MATNI } from '../../api/t2-maydon';
@@ -16,7 +17,7 @@ import { kartalarOl, qatorlarOl, type IshKarta } from '../../api/t2-ish-kartasi'
 import type { HrXodimlarJavob } from '../../api/t2-hr';
 import { naryadJami, ustaNarxTaklif, HOLAT_NOMI, type Naryad } from '../../lib/naryad';
 import {
-  davrSoati, naryadOyi, naryadTakliflari, naryaddagiHajm, taqsimVariantlari, taqsimotYoz, taqsimotlarOl, TAQSIM_NOMI,
+  brigadaSigimi, davrSoati, naryadOyi, naryadTakliflari, naryaddagiHajm, taklifHajmi, taqsimVariantlari, taqsimotYoz, taqsimotlarOl, TAQSIM_NOMI,
   type NaryadTaklif, type TaklifRejim, type TaqsimUsul,
 } from '../../lib/hr/zanjir';
 import type { MBrigada, MDavomat, MKadr } from '../../lib/quruvchi/maydon';
@@ -27,6 +28,9 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 const maydonXato = (r: { code: string; xato?: string }) => t(KOD_MATNI[r.code] ?? r.xato ?? r.code);
 const kirit = 'input h-11 px-2 text-[13px]';
 const USULLAR: TaqsimUsul[] = ['teng', 'soat', 'ktu'];
+/** Hozir a'zo: chiqarilganda `gacha` shu kun yoki kecha bo'ladi (server o'qishida shu kun ham qaytadi). */
+const faolmi = (a: { gacha: string | null }, bugun: string) => !a.gacha || a.gacha > bugun;
+const kecha = (sana: string) => new Date(Date.parse(`${sana}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodimlarJavob }) {
   const yozadi = useRuxsat('hr.tabel.write');
@@ -55,7 +59,7 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
   useEffect(() => { void yukla(); void naryadYukla(); }, [yukla, naryadYukla]);
 
   const b = brigadalar?.find((x) => x.id === tanlanganId) ?? brigadalar?.[0] ?? null;
-  const faolAzolar = b ? b.azolar.filter((a) => !a.gacha || a.gacha >= bugunToshkent()) : [];
+  const faolAzolar = b ? b.azolar.filter((a) => faolmi(a, bugunToshkent())) : [];
 
   const brigadaQosh = async () => {
     setBand(true);
@@ -66,11 +70,39 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
   };
   const azo = async (kadrId: number, amal: 'qosh' | 'chiqar') => {
     if (!b) return;
+    const bugun = bugunToshkent();
+    const a = b.azolar.find((x) => x.kadr_id === kadrId);
+    let sana = bugun;
+    if (amal === 'chiqar') {
+      if (!a) return;
+      const tasdiq = await tasdiqSora({
+        sarlavha: t('Brigadadan chiqarish'), matn: t('{ism} «{nom}» brigadasidan chiqarilsinmi? Tabel va naryad tarixi saqlanadi.', { ism: a.ism, nom: b.nom }),
+        tasdiqMatni: t('Chiqarish'), bekorMatni: t('Bekor qilish'), xavfli: true,
+      });
+      if (!tasdiq) return;
+      /* Server «shu sanagacha a'zo» deb yozadi: oldin qo'shilgan bo'lsa oxirgi kun — kecha. */
+      if (a.dan < bugun) sana = kecha(bugun);
+    }
     setBand(true);
-    const r = await brigadaAzo({ kompaniyaId: kid, brigadaId: b.id, kadrId, amal, sana: bugunToshkent() });
+    const r = await brigadaAzo({ kompaniyaId: kid, brigadaId: b.id, kadrId, amal, sana });
     setBand(false);
     if (!r.ok) { toast(maydonXato(r), 'danger'); return; }
+    if (amal === 'chiqar') toast(t('{ism} brigadadan chiqarildi', { ism: a!.ism }), 'ok');
+    else if (a && !faolmi(a, bugun)) toast(t('{ism} bugun chiqarilgan: shu brigadaga ertadan qayta qo‘shish mumkin.', { ism: a.ism }), 'warn');
     await yukla();
+  };
+  const yopish = async () => {
+    if (!b) return;
+    const tasdiq = await tasdiqSora({
+      sarlavha: t('Brigadani yopish'), matn: t('«{nom}» brigadasi ro‘yxatdan olinsinmi? A’zoliklar yopiladi, naryad va tabel tarixi saqlanadi.', { nom: b.nom }),
+      tasdiqMatni: t('Yopish'), bekorMatni: t('Bekor qilish'), xavfli: true,
+    });
+    if (!tasdiq) return;
+    setBand(true);
+    const r = await brigadaSaqla({ kompaniyaId: kid, brigadaId: b.id, kutilganVersiya: b.versiya, nom: b.nom, brigadirKadrId: b.brigadir_kadr_id, holat: 'yopilgan' });
+    setBand(false);
+    if (!r.ok) { toast(maydonXato(r), 'danger'); return; }
+    toast(t('Brigada yopildi'), 'ok'); setTanlanganId(null); await yukla();
   };
 
   const brigadaNaryadlari = useMemo(() => (b ? (naryadlar ?? []).filter((n) => n.brigada === b.nom) : []), [naryadlar, b]);
@@ -83,7 +115,7 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
           <button key={x.id} type="button" aria-pressed={b?.id === x.id} onClick={() => setTanlanganId(x.id)}
             className={`min-h-14 rounded-md border px-3 py-1 text-left ${b?.id === x.id ? 'border-accent bg-surface' : 'border-border'}`}>
             <div className="text-[13px] font-semibold text-text">{x.nom}</div>
-            <div className="text-[11.5px] text-text-mute">{x.brigadir ?? t('brigadirsiz')} · {t('{n} kishi', { n: x.azolar.length })}</div>
+            <div className="text-[11.5px] text-text-mute">{x.brigadir ?? t('brigadirsiz')} · {t('{n} kishi', { n: x.azolar.filter((a) => faolmi(a, bugunToshkent())).length })}</div>
           </button>
         ))}
         {brigadalar == null && <span className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</span>}
@@ -101,7 +133,10 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
       {b && (
         <>
           <section className="rounded-md border border-border bg-surface p-3">
-            <h3 className="mb-2 text-[14px] font-semibold text-text">{t('Tarkib')} · {b.nom}</h3>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="m-0 text-[14px] font-semibold text-text">{t('Tarkib')} · {b.nom}</h3>
+              {yozadi && <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void yopish()}>{t('Brigadani yopish')}</button>}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               {faolAzolar.map((a) => (
                 <span key={a.azo_id} className="fz-chip flex items-center gap-1">{a.ism}
@@ -155,7 +190,7 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
   const taklifQil = async () => {
     const oid = Number(obyektId);
     if (!oid || !naryadlar) return;
-    setBand(true); setXato(''); setTakliflar(null); setTanlov({}); operatsiya.current = null;
+    setBand(true); setXato(''); setTakliflar(null); setTanlov({}); setHajmlar({}); operatsiya.current = null;
     try {
       const [ishlar, holat, k] = await Promise.all([
         sbOqi<{ id: number; kod: string | null; nom: string | null; tartib: number | null }>({ jadval: 't2_qator', filtr: `obyekt_id=eq.${oid}&tur=eq.bl`, ustunlar: 'id,kod,nom,tartib', tartib: 'id.asc', limit: 5000 }),
@@ -181,7 +216,12 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
     } finally { setBand(false); }
   };
 
-  const tanlangan = (takliflar ?? []).filter((x) => tanlov[x.q.id]);
+  const [hajmlar, setHajmlar] = useState<Record<number, string>>({});
+  const hajmli = (x: NaryadTaklif) => taklifHajmi(x, Number((hajmlar[x.q.id] ?? '').replace(',', '.')), rejim);
+  const tanlangan = (takliflar ?? []).filter((x) => tanlov[x.q.id]).map(hajmli);
+  const chelSoat = tanlangan.reduce((s, x) => s + (x.normaSoat ?? 0), 0);
+  const kishi = Math.max(1, b.azolar.filter((a) => faolmi(a, bugun)).length);
+  const sigim = dan && gacha ? brigadaSigimi(kishi, dan, gacha) : 0;
   const narxi = (x: NaryadTaklif): number | null => (narx === 'smeta' ? x.mehnatBirlik : narx === 'karta' ? ustaNarxTaklif(x.q.id, kartalar) : null);
   const yarat = async () => {
     if (!tanlangan.length) return;
@@ -219,15 +259,30 @@ function YangiNaryad({ kid, oy, d, b, naryadlar, naryadXato, onYaratildi }: {
           {kesildi && <p className="m-0 text-[12px] text-text-mute">{t('Ishlar ko‘p: birinchi 200 tasi ko‘rildi. Nom bilan qidiring.')}</p>}
           {takliflar.length === 0 && <p className="m-0 text-[13px] text-text-dim">{t('Mehnat resursli mos ish topilmadi.')}</p>}
           <div className="max-h-[46vh] overflow-auto">
-            {takliflar.map((x) => (
-              <label key={x.q.id} className="flex min-h-12 items-start gap-2 border-t border-border py-1 text-[13px]">
-                <input type="checkbox" className="mt-1 h-5 w-5" checked={!!tanlov[x.q.id]} onChange={(e) => { operatsiya.current = null; setTanlov((s) => ({ ...s, [x.q.id]: e.target.checked })); }} />
-                <span className="min-w-0 flex-1"><span className="block text-text">{x.q.nom}</span>
-                  <span className="text-[11.5px] text-text-mute">{x.q.kod} · {x.hajm} {x.q.birlik} · {t('chel-soat')}: {x.normaSoat ?? '—'}</span></span>
-                <span className="whitespace-nowrap font-semibold tabular-nums"><FmtN val={x.mehnat} /></span>
-              </label>
-            ))}
+            {takliflar.map((asl) => {
+              const x = hajmli(asl);
+              return (
+                <div key={x.q.id} className="border-t border-border py-1 text-[13px]">
+                  <label className="flex min-h-12 items-start gap-2">
+                    <input type="checkbox" className="mt-1 h-5 w-5" checked={!!tanlov[x.q.id]} onChange={(e) => { operatsiya.current = null; setTanlov((s) => ({ ...s, [x.q.id]: e.target.checked })); }} />
+                    <span className="min-w-0 flex-1"><span className="block text-text">{x.q.nom}</span>
+                      <span className="text-[11.5px] text-text-mute">{x.q.kod} · {x.hajm} {x.q.birlik} · {t('chel-soat')}: {x.normaSoat ?? '—'}</span></span>
+                    <span className="whitespace-nowrap font-semibold tabular-nums"><FmtN val={x.mehnat} /></span>
+                  </label>
+                  {!!tanlov[x.q.id] && (
+                    <label className="ml-7 flex flex-wrap items-center gap-2 text-[11.5px] text-text-mute">{t('Naryad hajmi ({b}), ko‘pi bilan {n}', { b: x.q.birlik ?? '', n: asl.hajm })}
+                      <input className="input h-9 w-28 px-2 text-[13px]" inputMode="decimal" value={hajmlar[x.q.id] ?? String(asl.hajm)} onChange={(e) => { operatsiya.current = null; setHajmlar((s) => ({ ...s, [x.q.id]: e.target.value })); }} />
+                    </label>
+                  )}
+                </div>
+              );
+            })}
           </div>
+          {sigim > 0 && chelSoat > sigim && (
+            <p className="fz-note fz-note--warn m-0 text-[12px]" role="status" data-testid="naryad-sigim">
+              {t('Tanlangan ish {h} chel-soat. {k} kishi bu davrda taxminan {s} chel-soat ishlaydi (8 soatlik kun, yakshanbasiz): hajmni kamaytiring yoki muddatni uzaytiring.', { h: Math.round(chelSoat), k: kishi, s: sigim })}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {(Object.keys(NARX_NOMI) as Narx[]).map((k) => <button key={k} type="button" aria-pressed={narx === k} className={`fz-chip min-h-11 ${narx === k ? 'fz-chip--accent' : ''}`} onClick={() => { operatsiya.current = null; setNarx(k); }}>{t(NARX_NOMI[k])}</button>)}
           </div>
