@@ -256,6 +256,7 @@ export const moliyaYoz = tool({
     sverka_tur: z.enum(['ds', 'f3_sotuv']).optional(),
     yozuv_id: z.number().int().positive().optional(),
     malumot: z.record(z.string(), z.any()).optional(),
+    takror_tasdiq: z.boolean().optional().describe('tolov_yoz: shunday to\'lov borligini ko\'rib, ikkinchisini ongli yozish'),
     operation_id: opS,
     dry_run: dryRunT,
   },
@@ -273,6 +274,18 @@ export const moliyaYoz = tool({
         if (!a.shartnoma_id || a.summa == null || a.summa === 0) throw new Error('tolov_yoz: `shartnoma_id` va `summa≠0` majburiy.');
         const sh = (await m.query<{ id: number }>('select id from public.t2_shartnoma where id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
         if (!sh) throw new Error(`Shartnoma #${a.shartnoma_id} topilmadi.`);
+        /* Qo'lda kiritishdagi bilan bitta dublikat tekshiruvi; ayni operation_id qayta yuborilsa — dublikat emas. */
+        if (!a.takror_tasdiq) {
+          const bor = (await m.query<{ id: number }>('select id from public.t2_tolov where operation_id = $1 and kompaniya_id = $2', [op, a.kompaniya_id])).rows[0];
+          if (!bor) {
+            const d = (await m.query<{ n: { dublikatlar?: unknown } | null }>(
+              'select public.t2_tolov_dublikat_tekshir_v1(p_actor_id => $1, p_kompaniya_id => $2, p_shartnoma_id => $3, p_summa => $4, p_sana => $5, p_tur => $6) as n',
+              [aktor, a.kompaniya_id, a.shartnoma_id, a.summa, a.sana ?? null, a.tolov_tur ?? 'tolov'])).rows[0]?.n;
+            if (Array.isArray(d?.dublikatlar) && d.dublikatlar.length) {
+              throw new Error(`DUBLIKAT_OGOH: shu shartnomada shunday to'lov bor (${JSON.stringify(d.dublikatlar).slice(0, 400)}). Ikkinchisi kerak bo'lsa takror_tasdiq:true bilan yuboring.`);
+            }
+          }
+        }
         const res = await rpcOk(m, 't2_tolov_yoz', {
           p_shartnoma_id: a.shartnoma_id,
           p_summa: a.summa,

@@ -1,0 +1,306 @@
+{
+  "Server javobini o‘qib bo‘lmadi.": {
+    "ru": "Не удалось прочитать ответ сервера.",
+    "en": "Could not read the server response."
+  },
+  "Zayavkalar ro‘yxati to‘liq o‘qilmadi.": {
+    "ru": "Список заявок прочитан не полностью.",
+    "en": "The request list was not read completely."
+  },
+  "Yetkazilmagan material so‘rovlari: {n} ta, muddati o‘tgani: {m} ta.": {
+    "ru": "Непоставленные заявки на материалы: {n}, просроченные: {m}.",
+    "en": "Undelivered material requests: {n}, overdue: {m}."
+  },
+  "Muddati yozilmagani: {n} ta.": {
+    "ru": "Без срока: {n}.",
+    "en": "Without a date: {n}."
+  },
+  "Yuborilgan va hali to‘liq yetkazilmagan zayavkalar; muddat — kerakli sana.": {
+    "ru": "Отправленные и ещё не полностью поставленные заявки; срок — требуемая дата.",
+    "en": "Submitted requests not yet fully delivered; due date is the required date."
+  },
+  "Ombor kirim yozuvlaridagi eng so‘nggi narxli qator, QQS siz.": {
+    "ru": "Последняя строка прихода с ценой на складе, без НДС.",
+    "en": "The latest priced receipt line in the warehouse, excl. VAT."
+  },
+  "«{m}» kirimi bor, lekin narxi yozilmagan.": {
+    "ru": "Приход «{m}» есть, но цена не указана.",
+    "en": "There are receipts of “{m}”, but no price is recorded."
+  },
+  "«{m}» bo‘yicha narxli kirim topilmadi.": {
+    "ru": "Прихода «{m}» с ценой не найдено.",
+    "en": "No priced receipt of “{m}” was found."
+  },
+  "Bugun omborga kirim: {n} ta yozuv": {
+    "ru": "Приход на склад сегодня: записей {n}",
+    "en": "Received at the warehouse today: {n} entries"
+  },
+  "Bugun omborga hali kirim yozilmagan.": {
+    "ru": "Сегодня приход на склад ещё не записан.",
+    "en": "No warehouse receipt has been recorded today yet."
+  },
+  "Ombor kirim yozuvlari, bugungi sana.": {
+    "ru": "Записи прихода склада за сегодня.",
+    "en": "Warehouse receipt entries dated today."
+  },
+  "Yetkazuvchi va pudratchilarga (6010) ochiq qarz hujjatlari va ularning to‘lov muddati.": {
+    "ru": "Открытые документы долга поставщикам и подрядчикам (6010) и сроки их оплаты.",
+    "en": "Open debt documents to suppliers and contractors (6010) and their payment dates."
+  },
+  "Muddati kiritilmagan hujjat: {n} ta.": {
+    "ru": "Документов без срока оплаты: {n}.",
+    "en": "Documents without a payment date: {n}."
+  },
+  "7 kun ichida (o‘tib ketgani bilan) to‘lash kerak: {s}, {n} ta hujjat.": {
+    "ru": "К оплате за 7 дней (включая просроченное): {s}, документов: {n}.",
+    "en": "Due within 7 days (including overdue): {s}, documents: {n}."
+  },
+  "7 kun ichida to‘lanadigan muddatli hujjat yo‘q.": {
+    "ru": "Нет документов со сроком оплаты в ближайшие 7 дней.",
+    "en": "No documents fall due within 7 days."
+  },
+  "Shu oyning F-2 aktlari: tasdiqlangani {a} ta, tasdiqlanmagani {b} ta.": {
+    "ru": "Акты Ф-2 этого месяца: утверждено {a}, не утверждено {b}.",
+    "en": "F-2 acts this month: approved {a}, not approved {b}."
+  },
+  "Shu oyda F-2 akti hali yo‘q.": {
+    "ru": "В этом месяце актов Ф-2 ещё нет.",
+    "en": "There are no F-2 acts this month yet."
+  },
+  "F-2 reestri, joriy oy; bekor qilinganlar hisobga kirmaydi.": {
+    "ru": "Реестр Ф-2, текущий месяц; отменённые не учитываются.",
+    "en": "F-2 register, current month; cancelled acts are not counted."
+  },
+  "Narxi yo‘q resurslar: {n} ta, {m} ta obyektda.": {
+    "ru": "Ресурсы без цены: {n}, объектов: {m}.",
+    "en": "Unpriced resources: {n}, in {m} objects."
+  },
+  "Smetalarda narxsiz resurs yo‘q.": {
+    "ru": "В сметах нет ресурсов без цены.",
+    "en": "There are no unpriced resources in the estimates."
+  },
+  "Har obyektning faol smetasidagi narxi yozilmagan resurslar.": {
+    "ru": "Ресурсы без цены в действующей смете каждого объекта.",
+    "en": "Resources without a price in each object’s active estimate."
+  },
+  "Kadrlar bo‘limidagi tabel, bugungi kun.": {
+    "ru": "Табель кадрового раздела за сегодня.",
+    "en": "HR timesheet for today."
+  },
+  "Kadrlar bo‘limida xodim kartasi yo‘q.": {
+    "ru": "В кадровом разделе нет карточек сотрудников.",
+    "en": "There are no employee cards in HR."
+  },
+  "Bugun kelgan: {a}, kelmagan yoki ta’tilda: {b}, tabelda belgilanmagan: {c} (jami {n} xodim).": {
+    "ru": "Сегодня на работе: {a}, отсутствуют или в отпуске: {b}, не отмечены в табеле: {c} (всего сотрудников {n}).",
+    "en": "Present today: {a}, absent or on leave: {b}, not marked in the timesheet: {c} ({n} employees)."
+  },
+  "Pul: {a} · menga qarz: {b} · men qarzman: {c} · shu oy F-2: {d}.": {
+    "ru": "Деньги: {a} · должны мне: {b} · должен я: {c} · Ф-2 за месяц: {d}.",
+    "en": "Cash: {a} · owed to me: {b} · I owe: {c} · F-2 this month: {d}."
+  },
+  "Kassa va bank, buyurtmachi qarzi, o‘z qarzim va joriy oyning tasdiqlangan F-2 (QQS bilan).": {
+    "ru": "Касса и банк, долг заказчика, мой долг и утверждённые Ф-2 текущего месяца (с НДС).",
+    "en": "Cash and bank, customer debt, own debt and approved F-2 of this month (incl. VAT)."
+  },
+  "Hajm smetadan oshgan": {
+    "ru": "Объём сверх сметы",
+    "en": "Quantity exceeds the estimate"
+  },
+  "F-3 chiqarilmagan": {
+    "ru": "Ф-3 не оформлена",
+    "en": "F-3 not issued"
+  },
+  "Shartnoma limiti": {
+    "ru": "Лимит договора",
+    "en": "Contract limit"
+  },
+  "To‘lov kechikkan": {
+    "ru": "Платёж просрочен",
+    "en": "Payment overdue"
+  },
+  "Omborda manfiy qoldiq": {
+    "ru": "Отрицательный остаток на складе",
+    "en": "Negative warehouse balance"
+  },
+  "Rahbar panelidagi «Diqqat» ro‘yxati.": {
+    "ru": "Список «Внимание» на панели руководителя.",
+    "en": "The attention list of the manager dashboard."
+  },
+  "Rahbar panelida hozir diqqat talab qiladigan signal yo‘q.": {
+    "ru": "На панели руководителя сейчас нет сигналов, требующих внимания.",
+    "en": "The manager dashboard has no signals needing attention now."
+  },
+  "Birinchi xavf": {
+    "ru": "Главный риск",
+    "en": "Top risk"
+  },
+  "yana {n} ta signal": {
+    "ru": "ещё сигналов: {n}",
+    "en": "{n} more signals"
+  },
+  "Tasdiqingizni kutayotgan hujjat: {n} ta, to‘lov xabari: {m} ta.": {
+    "ru": "Ждут вашего решения: документов {n}, уведомлений об оплате {m}.",
+    "en": "Awaiting your approval: {n} documents, {m} payment notices."
+  },
+  "Sizga yuborilgan va hali qaror berilmagan hujjat va to‘lov xabarlari.": {
+    "ru": "Отправленные вам документы и уведомления об оплате без решения.",
+    "en": "Documents and payment notices sent to you that have no decision yet."
+  },
+  "Ba’zi obyektlarda ma’lumot yo‘q — ular yig‘indiga kirmagan.": {
+    "ru": "По части объектов данных нет — они не вошли в сумму.",
+    "en": "Some objects have no data and are not included in the total."
+  },
+  "Qabul qilingan (F-3): {a}, to‘langan: {b}.": {
+    "ru": "Принято (Ф-3): {a}, оплачено: {b}.",
+    "en": "Accepted (F-3): {a}, paid: {b}."
+  },
+  "Buyurtmachi kabinetidagi F-3 va to‘lovlar (QQS bilan).": {
+    "ru": "Ф-3 и оплаты из кабинета заказчика (с НДС).",
+    "en": "F-3 and payments from the customer cabinet (incl. VAT)."
+  },
+  "Ochiq predpisaniya: {a} ta, muddati o‘tgani: {b} ta, qayta tekshiruv kutayotgani: {c} ta.": {
+    "ru": "Открытых предписаний: {a}, просроченных: {b}, ждут повторной проверки: {c}.",
+    "en": "Open prescriptions: {a}, overdue: {b}, awaiting re-inspection: {c}."
+  },
+  "Kompaniyangiz bergan predpisaniyalar.": {
+    "ru": "Предписания, выданные вашей компанией.",
+    "en": "Prescriptions issued by your company."
+  },
+  "Javobsiz savol (RFI): {a} ta, muddati o‘tgani: {b} ta; tasdiq kutayotgan reviziya: {c} ta.": {
+    "ru": "Вопросов без ответа (RFI): {a}, просроченных: {b}; ревизий на согласовании: {c}.",
+    "en": "Unanswered RFIs: {a}, overdue: {b}; revisions awaiting approval: {c}."
+  },
+  "Loyihachi ish joyidagi ochiq savollar va yuborilgan chizmalar.": {
+    "ru": "Открытые вопросы и отправленные чертежи на рабочем месте проектировщика.",
+    "en": "Open questions and submitted drawings in the designer workspace."
+  },
+  "Sinov: kechikkani {a} ta, bugungisi {b} ta, 7 kun ichida {c} ta.": {
+    "ru": "Испытания: просрочено {a}, сегодня {b}, в течение 7 дней {c}.",
+    "en": "Tests: overdue {a}, today {b}, within 7 days {c}."
+  },
+  "Namunalar jurnalidagi 7 va 28 kunlik muddatlar.": {
+    "ru": "Сроки 7 и 28 суток по журналу образцов.",
+    "en": "7 and 28 day dates from the sample log."
+  },
+  "Faqat oxirgi 100 ta buyurtma ko‘rildi.": {
+    "ru": "Просмотрены только последние 100 заказов.",
+    "en": "Only the last 100 orders were checked."
+  },
+  "Jo‘natilishi kerak bo‘lgan buyurtma: {a} ta, javobingizni kutayotgani: {b} ta.": {
+    "ru": "Заказов к отгрузке: {a}, ждут вашего ответа: {b}.",
+    "en": "Orders to ship: {a}, awaiting your reply: {b}."
+  },
+  "Sizga kelgan buyurtmalar ro‘yxati.": {
+    "ru": "Список поступивших вам заказов.",
+    "en": "The list of orders sent to you."
+  },
+  "To‘liq to‘lanmagan buyurtma: {n} ta, shartnomalar bo‘yicha qarz (QQS bilan): {s}.": {
+    "ru": "Не полностью оплаченных заказов: {n}, долг по договорам (с НДС): {s}.",
+    "en": "Orders not fully paid: {n}, contract debt (incl. VAT): {s}."
+  },
+  "Ma’lum to‘lanmagan buyurtma yo‘q.": {
+    "ru": "Известных неоплаченных заказов нет.",
+    "en": "There are no known unpaid orders."
+  },
+  "To‘lov holati noma’lum: {n} ta.": {
+    "ru": "Статус оплаты неизвестен: {n}.",
+    "en": "Payment status unknown: {n}."
+  },
+  "Qabul qilingan buyurtmalarning to‘lov holati (xaridor ruxsat bergan qismi).": {
+    "ru": "Статус оплаты принятых заказов (в части, открытой покупателем).",
+    "en": "Payment status of accepted orders (the part the buyer shares)."
+  },
+  "Javobingizni kutayotgan subpudrat taklifi: {n} ta.": {
+    "ru": "Предложений субподряда ждут вашего ответа: {n}.",
+    "en": "Subcontract offers awaiting your reply: {n}."
+  },
+  "Javobingizni kutayotgan subpudrat taklifi yo‘q.": {
+    "ru": "Нет предложений субподряда, ждущих вашего ответа.",
+    "en": "No subcontract offers are awaiting your reply."
+  },
+  "Sizga yuborilgan va hali javob berilmagan ish takliflari.": {
+    "ru": "Отправленные вам предложения работ без ответа.",
+    "en": "Work offers sent to you that have no reply yet."
+  },
+  "Qabul qilingan ishlar (QQS bilan) minus to‘langan, shartnoma bo‘yicha.": {
+    "ru": "Принятые работы (с НДС) минус оплаченное, по договору.",
+    "en": "Accepted work (incl. VAT) minus paid, per contract."
+  },
+  "Hisoblab bo‘lmagan akt: {n} ta.": {
+    "ru": "Актов, по которым расчёт невозможен: {n}.",
+    "en": "Acts that could not be calculated: {n}."
+  },
+  "Qarz summasi noma’lum.": {
+    "ru": "Сумма долга неизвестна.",
+    "en": "The debt amount is unknown."
+  },
+  "Subpudrat akti hali yo‘q.": {
+    "ru": "Актов субподряда ещё нет.",
+    "en": "There are no subcontract acts yet."
+  },
+  "Subpudrat bo‘yicha sizga qarz (QQS bilan): {s}.": {
+    "ru": "Долг вам по субподряду (с НДС): {s}.",
+    "en": "Owed to you for subcontract work (incl. VAT): {s}."
+  },
+  "Faol reyslaringiz: {n} ta.": {
+    "ru": "Ваших активных рейсов: {n}.",
+    "en": "Your active trips: {n}."
+  },
+  "Faol reysingiz yo‘q.": {
+    "ru": "Активных рейсов нет.",
+    "en": "You have no active trips."
+  },
+  "Sizga (va siz dispetcher bo‘lgan firmalarga) biriktirilgan, hali yetkazilmagan reyslar.": {
+    "ru": "Назначенные вам (и фирмам, где вы диспетчер) рейсы, ещё не доставленные.",
+    "en": "Trips assigned to you (and to firms you dispatch for) that are not delivered yet."
+  },
+  "Bu savolga hali javob bera olmayman: obyektlar sizga boshqa kompaniyadan ulashilgan, bu hisob ularni qamramaydi.": {
+    "ru": "Пока не могу ответить на этот вопрос: объекты открыты вам другой компанией, этот расчёт их не охватывает.",
+    "en": "I cannot answer this yet: the objects are shared with you by another company and this calculation does not cover them."
+  },
+  "Sizga ulashilgan shartnoma topilmadi — bu savolga hali javob bera olmayman.": {
+    "ru": "Открытых вам договоров не найдено — пока не могу ответить на этот вопрос.",
+    "en": "No shared contract was found — I cannot answer this yet."
+  },
+  "Sizga ulashilgan shartnomalar: {n} ta — {r}.": {
+    "ru": "Открытых вам договоров: {n} — {r}.",
+    "en": "Contracts shared with you: {n} — {r}."
+  },
+  "Boshqa kompaniya sizga ochgan obyektlarning faol shartnomalari. O‘z shartnomalaringiz «Shartnomalar» sahifasida.": {
+    "ru": "Действующие договоры объектов, открытых вам другой компанией. Ваши договоры — на странице «Договоры».",
+    "en": "Active contracts of objects another company shared with you. Your own contracts are on the Contracts page."
+  },
+  "Sizga ulashilgan shartnomalar ({r}) bo‘yicha pudratchiga qarz (F-3 minus to‘lov, QQS bilan): {s}.": {
+    "ru": "Долг подрядчику по открытым вам договорам ({r}), Ф-3 минус оплата, с НДС: {s}.",
+    "en": "Owed to the contractor on contracts shared with you ({r}), F-3 minus payments, incl. VAT: {s}."
+  },
+  "Sizga ulashilgan shartnomalar ({r}) bo‘yicha to‘lov F-3 dan ortiq (avans): {s}.": {
+    "ru": "По открытым вам договорам ({r}) оплата превышает Ф-3 (аванс): {s}.",
+    "en": "On contracts shared with you ({r}) payments exceed F-3 (advance): {s}."
+  },
+  "Qarz hali hisoblanmagan (F-3 yo‘q yoki ko‘rishga ruxsat yo‘q). Shartnoma {r} bo‘yicha to‘langan: {b}.": {
+    "ru": "Долг ещё не рассчитан (нет Ф-3 или нет доступа). Оплачено по договору {r}: {b}.",
+    "en": "The debt is not calculated yet (no F-3 or no access). Paid on contract {r}: {b}."
+  },
+  "Sizga ulashilgan obyektlarni o‘qib bo‘lmadi — bu savolga hali javob bera olmayman.": {
+    "ru": "Не удалось прочитать открытые вам объекты — пока не могу ответить на этот вопрос.",
+    "en": "Shared objects could not be read — I cannot answer this yet."
+  },
+  "sizga ulashilgan": {
+    "ru": "открыт вам",
+    "en": "shared with you"
+  },
+  "o‘zingizniki: {a}, sizga ulashilgan: {b}": {
+    "ru": "свои: {a}, открытые вам: {b}",
+    "en": "own: {a}, shared with you: {b}"
+  },
+  "Sizga ulashilgan obyektlarni o‘qib bo‘lmadi — ular sanalmagan.": {
+    "ru": "Открытые вам объекты прочитать не удалось — они не учтены.",
+    "en": "Shared objects could not be read and are not counted."
+  },
+  "Joriy kompaniyada sizga ko‘rinadigan obyektlar: o‘zingizniki va ulashilganlari.": {
+    "ru": "Объекты, видимые вам в текущей компании: свои и открытые вам.",
+    "en": "Objects visible to you in this company: your own and shared ones."
+  }
+}

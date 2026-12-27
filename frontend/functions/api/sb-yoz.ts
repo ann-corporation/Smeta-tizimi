@@ -27,6 +27,7 @@ import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { kassaStornoJavobi, tolovTakrorJavobi } from '../_shared/pul-darvoza';
 import { bazaBiznesKodi, xavfsizUpstream, xavfsizXato } from '../_shared/xato';
 import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompanies } from '../_shared/role-authority';
@@ -2399,6 +2400,11 @@ export const onRequestPost: PagesFunction<{
         p_manba: 'frontend',
         p_kim: sess.email || '',
       };
+      /* Dublikat tasdig'i hamma yo'lda (akt-sverka, AI, API) — qo'lda kiritishdagi bilan bitta tekshiruv. */
+      if (so.takror_tasdiq !== true) {
+        const takror = await tolovTakrorJavobi(ctx.env, yuk);
+        if (takror) return Response.json(takror);
+      }
 
     /* ══════════ TO'LOV TAHRIRLASH ══════════ */
     } else if (amal === 'tolov_tahrir') {
@@ -3727,8 +3733,12 @@ export const onRequestPost: PagesFunction<{
       if (so.kutilgan_versiya == null) {
         return Response.json({ ok: false, error: 'kutilgan_versiya majburiy' });
       }
-      const MAVQE_RUXSAT3 = ['zakazchik', 'pudratchi', 'loyihachi'];
-      const mavqe3 = so.mavqe && MAVQE_RUXSAT3.includes(String(so.mavqe)) ? String(so.mavqe) : null;
+      /* Server ro'yxati (20270227120000_t2_qurilish_tomonlari) bilan AYNAN bir xil; noma'lum qiymat jimgina tashlanmaydi. */
+      const MAVQE_RUXSAT3 = ['zakazchik', 'pudratchi', 'loyihachi', 'subpudratchi', 'yetkazuvchi', 'laboratoriya', 'texnadzor'];
+      if (so.mavqe && !MAVQE_RUXSAT3.includes(String(so.mavqe))) {
+        return Response.json({ ok: false, code: 'MAVQE_NOTOGRI', error: 'Mavqe qiymati noto‘g‘ri: ' + String(so.mavqe).slice(0, 40) }, { status: 400 });
+      }
+      const mavqe3 = so.mavqe ? String(so.mavqe) : null;
       yuk = {
         p_id: id, p_kutilgan_versiya: Number(so.kutilgan_versiya),
         p_toliq_nom: so.toliq_nom != null ? String(so.toliq_nom).slice(0, 300) : null,
@@ -4396,6 +4406,11 @@ export const onRequestPost: PagesFunction<{
       : amal === 'loyiha_qatnashchi_ochir'
         ? 't2_loyiha_qatnashchi_ochir_v2'
         : AMALLAR[amal].rpc;
+    /* Kassa kirimini storno qilish kassani manfiyga tushirmaydi (kassa orderlari qoidasi). */
+    if (amal === 'bux_kassa_bekor_v1' || amal === 'bux_storno_v1') {
+      const rad = await kassaStornoJavobi(ctx.env, amal, yuk as Record<string, unknown>);
+      if (rad) return Response.json(rad);
+    }
     // The default endpoint remains the allow-list expression: rpc/' + AMALLAR[amal].rpc.
     let r = await fetch(
       supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + (rpcOverride ? rpcOverride.rpc : rpc),

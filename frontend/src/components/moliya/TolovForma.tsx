@@ -45,13 +45,15 @@ export function TolovForma({ kompaniyaId, shartnomalar, shartnomaId = null, yop,
     try {
       /* Saqlashdan OLDIN: shu shartnomada shunday to'lov bo'lsa tasdiq so'raladi. Tekshiruv javob bermasa to'lov avvalgidek saqlanadi. */
       const d = await tolovDublikatTekshir({ kompaniyaId, shartnomaId: yuk.shartnomaId, summa: yuk.summa, sana: yuk.sana, tur: yuk.tur });
+      let takrorTasdiq = false;
       if (d.ok && d.dublikatlar.length > 0) {
         setDublikat(d.dublikatlar);
         const b = d.dublikatlar[0];
         const hujjat = [b.sana ? b.sana.split('-').reverse().join('.') : '—', b.summa == null ? '—' : b.summa.toLocaleString('ru-RU', { maximumFractionDigits: 2 }), b.hujjat_raqam, dublikatSababMatni(b.sabab, t)].filter(Boolean).join(' · ');
         if (!(await tasdiqSora({ sarlavha: t('Bunday yozuv allaqachon bor'), matn: t('Shu shartnomada shunday to‘lov bor: {hujjat}. Ikkinchisi kerak bo‘lsagina saqlang.', { hujjat }), tasdiqMatni: t('Baribir saqlash'), xavfli: true }))) return;
+        takrorTasdiq = true;
       }
-      const r = await sbT2TolovYoz({ ...yuk, operationId: operatsiya.current });
+      const r = await sbT2TolovYoz({ ...yuk, operationId: operatsiya.current, ...(takrorTasdiq ? { takrorTasdiq } : {}) });
       if (!r.ok) { const sabab = r.error || r.sabab || t('To‘lov saqlanmadi'); setXabar(sabab); toast(sabab, 'danger'); return; }
       toast(r.takror ? t('Bu to‘lov allaqachon saqlangan.') : t('To‘lov saqlandi.'), 'ok');
       onSaved?.();

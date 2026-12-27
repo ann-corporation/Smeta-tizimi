@@ -1,3 +1,4 @@
+import NavbatRoyxati from './umumiy/ui/NavbatRoyxati';
 import { lazy, Suspense } from 'react';
 import { t } from './i18n/til';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -508,6 +509,7 @@ export default function App() {
         <Route path="*" element={<Suspense fallback={<SahifaYuklanmoqda />}><OchiqTopilmadi /></Suspense>} />
       </Routes>
       <ToastContainer />
+      <NavbatRoyxati />
       <TasdiqContainer />
       <StandartQatlam />
     </BrowserRouter>

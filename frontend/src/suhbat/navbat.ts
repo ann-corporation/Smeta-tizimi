@@ -9,6 +9,7 @@ import { t } from '../i18n/til';
 import { toast } from '../umumiy/ui/Toast';
 import { faylYubor, suhbatApi } from './api';
 import type { Harakat, Kutilayotgan, SuhbatHolat, Xabar } from './holat';
+import { kechikish, urinishTugadi } from '../lib/qayta-urinish';
 import { eskizYasa, hajmMatn, navbatOl, navbatYoz, xabarQisqa, xatoMatn } from './yordamchi';
 
 export const QAYTA_MS = 15_000;
@@ -51,6 +52,12 @@ export function useNavbat(h: SuhbatHolat, dispatch: (a: Harakat) => void, wsOchi
         dispatch({ t: 'kutilgan_xato', klient_id: k.klient_id, xato: r.code });
         return;
       }
+      /* Oflayn — urinish emas. Har yuborish sanaladi: chegaradan oshsa sababi bilan to'xtaydi (faqat tugma qayta yuboradi). */
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const hozir = Date.now();
+      if (k.urinish && urinishTugadi(k.urinish, k.birinchi ?? hozir, hozir)) { dispatch({ t: 'kutilgan_xato', klient_id: k.klient_id, xato: 'URINISH_TUGADI' }); return; }
+      const urinish = (k.urinish ?? 0) + 1;
+      dispatch({ t: 'kutilgan_urinish', klient_id: k.klient_id, urinish, birinchi: k.birinchi ?? hozir, keyingi: hozir + kechikish(urinish) });
       if (!k.karta && pushMarkaz.yubor({ t: 'yubor', suhbat: k.suhbat, klient_id: k.klient_id, matn: k.matn, javob_seq: k.javob_seq })) return;
       const r = k.karta ? await suhbatApi.kartaYubor(k.suhbat, k.klient_id, k.karta, k.matn || null, k.javob_seq) : await suhbatApi.yubor(k.suhbat, k.klient_id, k.matn, k.javob_seq);
       if (r.ok && r.xabar) keldi(r.xabar);
@@ -59,7 +66,8 @@ export function useNavbat(h: SuhbatHolat, dispatch: (a: Harakat) => void, wsOchi
   }, [dispatch, keldi, olibTashla]);
   /** Fayllar tanlangan tartibida, birin-ketin ketadi; matn kutib turmaydi. */
   const boshla = useCallback((k: Kutilayotgan) => { if (k.fayl) zanjir.current = zanjir.current.then(() => jonat(k)); else void jonat(k); }, [jonat]);
-  const hammasi = useCallback(() => { for (const k of hRef.current.kutilayotgan) if (!k.xato && !k.fayl) void jonat(k); }, [jonat]);
+  /** Taymer kechikishga rioya qiladi; aloqa tiklanganda (WS/online) darhol yuboriladi. */
+  const hammasi = useCallback((darhol: boolean) => { for (const k of hRef.current.kutilayotgan) if (!k.xato && !k.fayl && (darhol || !k.keyingi || k.keyingi <= Date.now())) void jonat(k); }, [jonat]);
 
   // Saqlangan navbat (oldingi varaqdan) — bir marta o'qiladi, keyin har o'zgarishda yoziladi
   const oqildi = useRef<number | null>(null);
@@ -70,20 +78,21 @@ export function useNavbat(h: SuhbatHolat, dispatch: (a: Harakat) => void, wsOchi
     for (const k of navbatOl(h.men)) { dispatch({ t: 'kutilmoqda', k }); if (!k.xato) void jonat(k); }
   }, [h.men, h.kutilayotgan, dispatch, jonat]);
 
-  useEffect(() => { if (wsOchiq) hammasi(); }, [wsOchiq, hammasi]);
+  useEffect(() => { if (wsOchiq) hammasi(true); }, [wsOchiq, hammasi]);
   const kutmoqda = h.kutilayotgan.some(k => !k.xato && !k.fayl);
   useEffect(() => {
     if (!kutmoqda) return;
-    const i = setInterval(hammasi, QAYTA_MS);
-    window.addEventListener('online', hammasi);
-    return () => { clearInterval(i); window.removeEventListener('online', hammasi); };
+    const i = setInterval(() => hammasi(false), QAYTA_MS);
+    const onlayn = () => hammasi(true);
+    window.addEventListener('online', onlayn);
+    return () => { clearInterval(i); window.removeEventListener('online', onlayn); };
   }, [kutmoqda, hammasi]);
 
   const yubor = useCallback((k: Kutilayotgan, fayl?: File) => {
     if (fayl) fayllar.current.set(k.klient_id, { f: fayl, url: k.fayl?.rasm ? URL.createObjectURL(fayl) : null });
     dispatch({ t: 'kutilmoqda', k }); boshla(k);
   }, [dispatch, boshla]);
-  const qayta = useCallback((k: Kutilayotgan) => { dispatch({ t: 'kutilgan_qayta', klient_id: k.klient_id }); boshla({ ...k, xato: undefined }); }, [dispatch, boshla]);
+  const qayta = useCallback((k: Kutilayotgan) => { dispatch({ t: 'kutilgan_qayta', klient_id: k.klient_id }); boshla({ ...k, xato: undefined, urinish: undefined, birinchi: undefined, keyingi: undefined }); }, [dispatch, boshla]);
   const olib = useCallback((id: string) => { dispatch({ t: 'kutilgan_olib', klient_id: id }); olibTashla(id); }, [dispatch, olibTashla]);
   return { yubor, qayta, olib, foiz, rasm: id => fayllar.current.get(id)?.url ?? undefined };
 }

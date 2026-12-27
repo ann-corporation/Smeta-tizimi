@@ -1,3 +1,4 @@
+import { jarvisToxtagan, jarvisUrinishTozala } from '../../lib/jarvis/outbox-urinish';
 import { JarvisVazifa } from './ai-yordamchi/JarvisVazifa';
 import { WarehouseCard } from '../../lib/jarvis/WarehouseCard';
 import { warehouseWriteIntent } from '../../lib/jarvis/warehouse-command';
@@ -321,7 +322,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       const retry = appendRetry.current?.anchor === anchor ? appendRetry.current : null;
       const until = Math.min(xabarlar.length, anchor.count + 12);
       const delta = suhbatXabarlari(xabarlar.slice(anchor.count, until));
-      if (retry?.stale || (!retry && !delta.length)) { setSaqlashHolati('local'); return; }
+      if (retry?.stale || (!retry && !delta.length) || jarvisToxtagan(kompaniyaId, anchor.id)) { setSaqlashHolati('local'); return; }
       setSaqlashHolati('saving');
       const save = async () => {
         if (!stillCurrent() || appendPending.current === anchor || discardingPending.current) return;
@@ -373,7 +374,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     }
     const fresh = yangiServerSuhbat.current;
     if (fresh?.id === suhbatId.current && kompaniyaId != null) {
-      if (fresh.stale) { setSaqlashHolati('local'); return; }
+      if (fresh.stale || jarvisToxtagan(kompaniyaId, fresh.id)) { setSaqlashHolati('local'); return; }
       setSaqlashHolati('saving');
       const avlod = gen.current;
       const save = async () => {
@@ -669,6 +670,14 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     void serverdanDavom({ id: s.id, sarlavha: s.sarlavha, yangilandi: vaqt, xabarlar: [] });
   }, [serverRoyxat, arxiv.length, arxivKalit, !!yordamchi, outboxScope, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const pendingWrite = appendRetry.current?.operationId ?? (yangiServerSuhbat.current?.first ? yangiServerSuhbat.current.id : null);
+  /* Server rad etgan yoki urinishlari tugagan yozuv: sababi ko'rinadi, faqat shu tugma qayta yuboradi. */
+  const pendingSuhbat = appendRetry.current?.anchor.id ?? yangiServerSuhbat.current?.id ?? null;
+  const toxtaganSabab = kompaniyaId != null && pendingSuhbat && pendingWrite ? jarvisToxtagan(kompaniyaId, pendingSuhbat) : null;
+  const qaytaYuborish = () => {
+    if (kompaniyaId == null || !pendingSuhbat) return;
+    jarvisUrinishTozala(kompaniyaId, pendingSuhbat);
+    setSaqlashQadami(i => i + 1);
+  };
   const clearPendingWrite = async () => {
     if (!pendingWrite || !outboxOwner || saqlashHolati !== 'local' ||
         discardingPending.current || appendPending.current || yangiServerSuhbat.current?.sending) return;
@@ -676,6 +685,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     discardingPending.current = true;
     try {
       if (!await jarvisOutboxRemove(outboxOwner, pendingWrite) || gen.current !== avlod) return;
+      if (kompaniyaId != null && pendingSuhbat) jarvisUrinishTozala(kompaniyaId, pendingSuhbat);
       appendRetry.current = null;
       yangiServerSuhbat.current = null;
       window.dispatchEvent(new Event('ai:yangi-suhbat'));
@@ -907,9 +917,10 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
           <button type="button" onClick={() => { yuklashNomer.current++; setYuklanayotgan(null); }} className="rounded border border-border px-2 py-1">{t('Suhbat yuklashni bekor qilish')}</button>
         </div>}
         {saqlashHolati !== 'idle' && <p role="status" className="mt-1 text-xs text-text-dim">{saqlashHolati === 'saving' ? t('Suhbat serverga saqlanmoqda…') : saqlashHolati === 'saved' ? t('Suhbat serverga saqlandi') : t('Serverga saqlanmadi — bu oynani yopmang')}</p>}
+        {saqlashHolati === 'local' && toxtaganSabab && <p className="mt-1 text-xs text-danger">{t('Jarvis suhbati serverga saqlanmadi: {sabab}', { sabab: toxtaganSabab === 'TARMOQ' ? t('Urinishlar tugadi — xabar yuborilmadi.') : t('Server qabul qilmadi ({kod}).', { kod: toxtaganSabab }) })}</p>}
         {saqlashHolati === 'local' && ((yangiServerSuhbat.current?.first && !yangiServerSuhbat.current.stale) ||
           (appendRetry.current && !appendRetry.current.stale)) && <button type="button"
-          onClick={() => setSaqlashQadami(i => i + 1)} className="mt-1 rounded border border-border px-2 py-1 text-xs">
+          onClick={qaytaYuborish} className="mt-1 rounded border border-border px-2 py-1 text-xs">
           {t('Qayta urinish')}
         </button>}
         {saqlashHolati === 'local' && pendingWrite && (!discardPending ? <button type="button"
