@@ -6,6 +6,7 @@ import { jarvisKichikGap, jarvisRahmatJavobi, jarvisSalomJavobi } from '../../sr
 import { jarvisHelp } from '../../src/lib/jarvis/answers';
 import { smetaMcpClient } from '../_shared/jarvis/mcp-client';
 import { tezSavolServer } from '../_shared/tez-savol-server';
+import { hisobTili } from '../_shared/telegram-holat';
 import { tezSavolTani } from '../../src/lib/raqam-manba/tez-savol-yadro';
 
 type Env = JarvisEnv & { SESSIYA_KALIT: string };
@@ -46,8 +47,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   /* Oddiy sonli savol: LLMsiz va tokensiz, token tekshiruvidan (kasbQuvur) OLDIN — veb chat bilan bir xil yadro. */
   const tez = tezSavolTani(savol);
   if (tez) {
+    /* Javob tili: so'rovda berilgan bo'lsa o'sha, aks holda hisob profilidagi til. */
+    const til = typeof body.til === 'string' ? body.til : await hisobTili(ctx.env, actor).catch(() => null);
     const r = await tezSavolServer(ctx, tez, {
-      kompaniyaId: company, ruxsatlar: sess.permissionsByCompany?.[company] ?? [], superadmin: sess.rol === 'superadmin',
+      kompaniyaId: company, ruxsatlar: sess.permissionsByCompany?.[company] ?? [], superadmin: sess.rol === 'superadmin', til,
     });
     const yol = r.sahifalar[0]?.yol;
     return javob({ javob: r.matn, model: 'tez-savol', ...(yol ? { dalil: { yol } } : {}) });

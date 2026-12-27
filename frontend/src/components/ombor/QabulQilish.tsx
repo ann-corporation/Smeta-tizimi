@@ -43,8 +43,8 @@ async function zayavkaSur(kompaniyaId: number, z: ProcurementRequest, keldi: num
   return (await sbZayavkaHolatYoz(kompaniyaId, x, yakun, miqdor)).ok ? yakun : null;
 }
 
-export function QabulQilish({ kompaniyaId, skladId, skladNomi, onYozildi }: { kompaniyaId: number; skladId: number; skladNomi: string; onYozildi: () => void }) {
-  const [obyektId, setObyektId] = useState<number | null>(null);
+export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onYozildi }: { kompaniyaId: number; skladId: number; skladNomi: string; boshObyektId?: number; onYozildi: () => void }) {
+  const [obyektId, setObyektId] = useState<number | null>(boshObyektId ?? null);
   const tanla = useCallback((id: number) => setObyektId(id), []);
   const ob = useObyektTanlov(kompaniyaId, obyektId, tanla);
   const [zayavkalar, setZayavkalar] = useState<ProcurementRequest[]>([]);
@@ -148,7 +148,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, onYozildi }: { ko
     try {
       const r = await omborTuzat(kompaniyaId, skladId, { harakat_id: natija.harakatId, yangi: null, sabab, operation_id: storno.op });
       if (!r.ok) { setStorno({ ...storno, xato: omborXatoMatni(r.code, r.xabar) }); return; }
-      const tamom = [t('Kirim bekor qilindi (storno): qoldiq qaytdi, tarixda ikkala yozuv qoladi.')];
+      const tamom = [t('Kirim bekor qilindi (storno): qoldiq qaytdi. Ikkala yozuv «Qoldiq» → material tarixida ko‘rinadi.')];
       if (natija.nazoratId != null) {
         const y = await kirishNazoratYop({ kompaniyaId, nazoratId: natija.nazoratId, amal: 'bekor', sabab });
         tamom.push(y.ok ? t('Kirish nazorati yozuvi ham bekor qilindi.') : t('Kirish nazorati yozuvi bekor bo‘lmadi — uni «Kirish nazorati»da bekor qiling.'));

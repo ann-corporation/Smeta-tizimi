@@ -66,6 +66,11 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       const nashr = await rpc(ctx.env, 't2_nashr_hujjat_ol_v1', { p_actor_id: actorId, p_document_id: id });
       if (nashr.httpOk && nashr.body && nashr.body.ok === true) res = nashr;
     }
+    // ULASHILGAN FOTO-DALIL: obyektga amaldagi «foto» ruxsati bor kompaniya a'zosi, faqat shu foto (20270301200000).
+    if ((!res.httpOk || !res.body || res.body.ok !== true) && (!res.body || res.body.code !== 'CANONICAL_BINARY_MISSING')) {
+      const foto = await rpc(ctx.env, 't2_foto_dalil_hujjat_ol_v1', { p_actor_id: actorId, p_document_id: id });
+      if (foto.httpOk && foto.body && foto.body.ok === true) res = foto;
+    }
     if (!res.httpOk || !res.body || res.body.ok !== true) {
       const code = (res.body && res.body.code) || 'DOCUMENT_FORBIDDEN';
       const status = code === 'DOCUMENT_NOT_FOUND' ? 404 : code === 'CANONICAL_BINARY_MISSING' ? 502 : 403;

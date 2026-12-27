@@ -42,7 +42,7 @@ object QobiqSahifaNomi {
         "buxgalteriya" to "Buxgalteriya (provodka, hisob-kitob)",
         "kontragentlar" to "Kontragentlar",
         "yetkazuvchi" to "Yetkazuvchi: bugun",
-        "subpudratchi" to "Subpudratchi: bugun",
+        "subpudratchi" to "Menga taklif qilingan ishlar",
         "subpudrat" to "Subpudrat boshqaruvi",
         "documents" to "Disk",
         "hujjat-nazorat" to "Hujjat nazorati",

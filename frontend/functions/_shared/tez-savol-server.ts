@@ -7,9 +7,10 @@ import { onRequest as middleware } from '../api/_middleware';
 import { onRequestPost as sbPost } from '../api/sb';
 import { onRequestPost as keshPost } from '../api/kesh';
 import { onRequestPost as omborPost } from '../api/ombor-buyruq';
-import { hisoblanmadi, tezSavolHisobla, type TezJavob, type TezManba, type TezNiyat } from '../../src/lib/raqam-manba/tez-savol-yadro';
+import { hisoblanmadi, tezSavolHisobla, type Tarjima, type TezJavob, type TezManba, type TezNiyat } from '../../src/lib/raqam-manba/tez-savol-yadro';
 import { summaPaket } from '../../src/lib/summa-paket';
-import { t } from '../../src/i18n/til';
+import { lugatniYukla, t as ozbekcha } from '../../src/i18n/til';
+import { lugatHolat } from '../../src/i18n/lugat-holat';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = any;
@@ -35,7 +36,18 @@ async function chaqir(ctx: Ctx, api: keyof typeof HANDLER, tana: Tana): Promise<
 
 const sabab = (j: Tana | null, standart: string) => String(j?.error || j?.xabar || j?.code || standart);
 
-function manba(ctx: Ctx): TezManba {
+/** So'rovchi tilidagi tarjimon (ru/en); boshqa til yoki lug'at yuklanmasa — o'zbekcha. */
+export async function tarjimon(til: string | null | undefined): Promise<Tarjima> {
+  if (til !== 'ru' && til !== 'en') return ozbekcha;
+  try { await lugatniYukla(); } catch { return ozbekcha; }
+  const d = lugatHolat.lugat?.[til];
+  return ((m, p) => {
+    const s = d?.[m] ?? m;
+    return p ? s.replace(/\{(\w+)\}/g, (x, k: string) => (k in p ? String(p[k]) : x)) : s;
+  }) as Tarjima;
+}
+
+function manba(ctx: Ctx, t: Tarjima): TezManba {
   const bux = async (soro: string, k: number, f: Tana) => {
     const j = await chaqir(ctx, 'sb', { ...f, soro, kompaniya_id: k });
     return j?.ok === true && obyektmi(j.natija)
@@ -62,18 +74,19 @@ function manba(ctx: Ctx): TezManba {
   };
 }
 
-export type TezSoragan = { kompaniyaId: number; ruxsatlar: readonly string[]; superadmin: boolean };
+export type TezSoragan = { kompaniyaId: number; ruxsatlar: readonly string[]; superadmin: boolean; til?: string | null };
 
 export async function tezSavolServer(ctx: Ctx, n: TezNiyat, k: TezSoragan): Promise<TezJavob> {
+  const t = await tarjimon(k.til);
   try {
     let obyektSoni: number | null = null;
     if (n.tur === 'obyekt') {
       const j = await chaqir(ctx, 'sb', { jadval: 't2_obyekt_jami', filtr: `kompaniya_id=eq.${k.kompaniyaId}`, ustunlar: 'id', limit: 5000 });
-      if (j?.ok !== true || !Array.isArray(j.qatorlar)) return hisoblanmadi(sabab(j, t('Obyektlar ro‘yxati hali yuklanmagan.')));
+      if (j?.ok !== true || !Array.isArray(j.qatorlar)) return hisoblanmadi(sabab(j, t('Obyektlar ro‘yxati hali yuklanmagan.')), t);
       obyektSoni = typeof j.jamiServerda === 'number' ? j.jamiServerda : j.qatorlar.length;
     }
-    return await tezSavolHisobla(n, { ...k, obyektSoni }, manba(ctx));
+    return await tezSavolHisobla(n, { ...k, obyektSoni }, manba(ctx, t), t);
   } catch (e) {
-    return hisoblanmadi(e instanceof Error ? e.message : String(e));
+    return hisoblanmadi(e instanceof Error ? e.message : String(e), t);
   }
 }

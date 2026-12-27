@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
+import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { bugunManbaOl, brigadaManbaOl, haftalikManbaOl, ijroManbaOl, kirimlarOl, kuzatuvManbaOl } from '../../api/t2-quruvchi';
 import { texnikaMalumotOl } from '../../api/t2-texnika-hujjat';
 import { bugunTaxta, type BugunTaxta } from '../../lib/quruvchi/bugun-taxta';
@@ -184,6 +185,7 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
   const r = useYukla(() => kirimlarOl({ kompaniyaId, obyektId, obyektNom, dan, gacha }), [kompaniyaId, obyektId, obyektNom, dan, gacha], tayyor);
   const nz = useYukla(() => nazoratRoyxatOl(kompaniyaId, obyektId), [kompaniyaId, obyektId], tayyorNazorat);
   const [ochiq, setOchiq] = useState<number | null>(null);
+  const faqatOqish = useFaqatOqish();
   const nazorat = nz.data;
   const xarita = useMemo(() => (nazorat?.ok ? new Map(nazorat.data.yozuvlar.map((y) => [y.harakatId, y] as const)) : null), [nazorat]);
   const j: KirishJurnal | null = useMemo(() => (r.data && r.data.ok ? kirishJurnali(r.data.qatorlar, dan, gacha, xarita) : null), [r.data, dan, gacha, xarita]);
@@ -208,8 +210,8 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
             {q.nazorat?.izoh && <div className="text-[12px]">{t('Ko‘rik izohi')}: {q.nazorat.izoh}</div>}
             {q.nazorat?.tekshirdi && <div className="text-[12px] text-text-mute">{t('Tekshirdi')}: {q.nazorat.tekshirdi} · {q.nazorat.tekshiruvSana}{q.nazorat.labRaqam ? ` · ${t('lab. protokol')} № ${q.nazorat.labRaqam}` : q.nazorat.labNamuna ? ` · ${t('laboratoriyaga namuna olingan')}` : ''}</div>}
             {q.izoh && <div className="text-[12px]">{t('Izoh (omborda)')}: {q.izoh}</div>}
-            {yoqilgan && q.hajm > 0 && !q.nazorat && ochiq !== q.id && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary mt-1 min-h-[40px]" onClick={() => setOchiq(q.id)} data-testid="kirish-tekshir">{t('Tekshirish')}</button>}
-            {yoqilgan && q.nazorat && <NazoratYopish kompaniyaId={kompaniyaId} n={q.nazorat} yoqilgan={yoqilgan} onYopildi={yangila} />}
+            {!faqatOqish && yoqilgan && q.hajm > 0 && !q.nazorat && ochiq !== q.id && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary mt-1 min-h-[40px]" onClick={() => setOchiq(q.id)} data-testid="kirish-tekshir">{t('Tekshirish')}</button>}
+            {!faqatOqish && yoqilgan && q.nazorat && <NazoratYopish kompaniyaId={kompaniyaId} n={q.nazorat} yoqilgan={yoqilgan} onYopildi={yangila} />}
             {ochiq === q.id && <NazoratForma kompaniyaId={kompaniyaId} obyektId={obyektId} q={q} yoqilgan={yoqilgan} onSaqlandi={yangila} onYop={() => setOchiq(null)} />}
           </Karta>
         ))}</ul>
@@ -239,6 +241,7 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
   const s = useYukla(async () => { const [ijro, nazorat] = await Promise.all([ijroRoyxatOl(kompaniyaId, obyektId), nazoratRoyxatOl(kompaniyaId, obyektId)]); return { ijro, nazorat }; }, [kompaniyaId, obyektId], tayyorSifat);
   const [faqatKam, setFaqatKam] = useState(true);
   const [sxemaOchiq, setSxemaOchiq] = useState<number | null>(null);
+  const faqatOqish = useFaqatOqish();
   const xarita = useMemo(() => (r.data?.ok && s.data?.ijro.ok
     ? ijroXaritasi({ ijro: s.data.ijro.data, nazorat: s.data.nazorat.ok ? s.data.nazorat.data.yozuvlar : null, aosrBog: r.data.aosrBog }) : null), [r.data, s.data]);
   const m: IjroToliqlik | null = useMemo(() => (r.data && r.data.ok ? ijroToliqlik({ ...r.data, xarita }) : null), [r.data, xarita]);
@@ -290,7 +293,7 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
               <Chip rang={SXEMA_CHIP[q.sxema].rang}>{t(SXEMA_CHIP[q.sxema].nom)}</Chip>
               <Chip rang={SERT_CHIP[q.sertifikat].rang}>{q.sertifikat === 'nomalum' && q.materiallarYozilgan ? t('Materiallar АОСР da yozilgan; sertifikat: noma’lum') : t(SERT_CHIP[q.sertifikat].nom)}</Chip>
             </div>
-            {yoqilgan && q.sxema !== 'kerak_emas' && sxemaOchiq !== q.qatorId && (
+            {!faqatOqish && yoqilgan && q.sxema !== 'kerak_emas' && sxemaOchiq !== q.qatorId && (
               <button type="button" className="fz-btn fz-btn--sm mt-1 min-h-[40px]" onClick={() => setSxemaOchiq(q.qatorId)} data-testid="ijro-sxema-qosh">
                 {qatorAosr(q.qatorId) ? t('Ijro sxemasini АОСР ga biriktirish') : t('Ijro sxemasini qo‘shish')}
               </button>

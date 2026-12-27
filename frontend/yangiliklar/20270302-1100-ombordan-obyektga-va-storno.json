@@ -1,0 +1,11 @@
+{
+  "sana": "2027-03-02",
+  "sarlavha": "Ombordan obyektga berish, keyin ham storno qilish va «Bugun»dan qabul",
+  "bandlar": [
+    "Ombordan chiqimda obyekt tanlansa, mol bir amalda obyekt qoldig‘iga ham o‘tadi (server yangilanishidan keyin). Avvalgi yozuvlar o‘zgarmaydi.",
+    "Saqlangan kirimni keyin ham storno qilsa bo‘ladi: kirim qatoridagi tugma yoki o‘ng tugma, sabab bilan. Zayavka qabuldan oldingi holatiga qaytadi.",
+    "O‘z so‘rovingizni mol kelmagan bo‘lsa bekor qilasiz.",
+    "«Bugun» ekranida «Qabul qilish» tugmasi bor. Me’yor va chiqimda istalgan qatorga farq sababini yozsa bo‘ladi.",
+    "Ulashilgan obyektda foto va jurnallar faqat ko‘rish uchun. Bepul javoblar rus va ingliz tilida ham keladi."
+  ]
+}

@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, Eye } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { useKoruvchi } from '../../umumiy/koruvchi/useKoruvchi';
 import { toast } from '../../umumiy/ui/Toast';
@@ -58,7 +59,8 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
   const [boglash, setBoglash] = useState<string | null>(null);
   const [paketOchiq, setPaketOchiq] = useState(false);
   const joriy = useRef(0);
-  const yozaOladi = useRuxsat('document.write');
+  const faqatOqish = useFaqatOqish();
+  const yozaOladi = useRuxsat('document.write') && !faqatOqish;
   const koruvchi = useKoruvchi();
   const { bog, menyu } = useKontekstMenyu();
 

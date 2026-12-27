@@ -26,6 +26,8 @@ import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
 import { YagonaQoldiqBolimi } from '../../components/ombor/YagonaQoldiq';
 import { markaziyQoldiqOl } from '../../lib/maydon-bugun/markaziy-qoldiq';
+import { omborKontekst } from '../../api/t2-ombor';
+import { BugunQabul } from '../../components/ombor/BugunQabul';
 import { matKalit, type M29Kirish } from '../../lib/m29';
 import { bugunIshlari, materialEhtiyoji, songa, ulushHajm, type BugunIsh, type MaterialEhtiyoj } from '../../lib/maydon-bugun/model';
 import { ishJurnaliVaragi } from '../../lib/maydon-bugun/hujjatlar';
@@ -101,6 +103,10 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
   const [manba, setManba] = useState<TanlovQiymati>(oxirgiManba);
   const ombor = useRef(navbatOmbori());
   const royxat = useRef<HTMLUListElement | null>(null);
+  const [fokus, setFokus] = useState<{ id: number; maydon: 'hajm' | 'manba'; n: number } | null>(null);
+  useEffect(() => {
+    if (fokus) xatoMaydoniga(() => royxat.current, `[data-qator="${fokus.id}"] ${fokus.maydon === 'hajm' ? 'input[data-hajm]' : '[role="radio"]'}`);
+  }, [fokus]);
 
   useEffect(() => {
     let faol = true; setXato(null);
@@ -120,11 +126,11 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
     const id = q.qator_id;
     const xatoBer = (matn: string, maydon: 'hajm' | 'manba') => {
       setXabar({ tur: 'xato', matn, id });
-      xatoMaydoniga(() => royxat.current, `[data-qator="${id}"] ${maydon === 'hajm' ? 'input[data-hajm]' : '[role="radio"]'}`);
+      setFokus((f) => ({ id, maydon, n: (f?.n ?? 0) + 1 }));
     };
     const hajm = songa(kiritma[id] ?? '');
     if (hajm == null || hajm <= 0) return xatoBer(t('Bajarilgan hajmni yozing yoki foiz tugmasini bosing.'), 'hajm');
-    if (manbaKerak && (!manba.manba || manbaTekshir(manba.manba, manba.kim))) return xatoBer(t('Fakt manbasini tanlang (Saqlash tugmasi ustida).'), 'manba');
+    if (manbaKerak && (!manba.manba || manbaTekshir(manba.manba, manba.kim))) return xatoBer(t('Fakt manbasini tanlang.'), 'manba');
     setYuk(id); setXabar(null);
     const y: NavbatYozuv = {
       id: crypto.randomUUID(), tur: 'fakt', kompaniyaId, obyektId, yaratildi: Date.now(), urinish: 0,
@@ -157,6 +163,7 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
   const kiritilganSoni = m.ishlar.filter((x) => x.bugunKiritilgan != null).length;
   return (
     <div className="flex flex-col gap-4" data-testid="prorab-bugun">
+      <BugunQabul kompaniyaId={kompaniyaId} obyektId={obyektId} mumkin={ruxsat('warehouse.write') || ruxsat('document.write')} />
       <section aria-label={t('Bugungi ishlar')}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="m-0 text-[18px] font-semibold">{t('Bugungi ishlar')}</h3>
@@ -210,8 +217,8 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
                         <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_boshqa' }); const b = await fotoSiq(f); setFoto((k) => ({ ...k, [q.qator_id]: b })); } }} /></label>
                     </div>
                     {manbaKerak && <div><p className="m-0 mb-1 text-[12px] text-text-dim">{t('Fakt manbasi')}</p><ManbaTanlovi qiymat={manba} onOzgar={manbaOzgar} katta /></div>}
-                    {xabar?.tur === 'xato' && xabar.id === q.qator_id && <p role="alert" className="m-0 text-[14px] text-danger">{xabar.matn}</p>}
                     <button type="button" className={`${katta} fz-btn--primary w-full`} disabled={yuk != null} onClick={() => void saqla(q)}>{yuk === q.qator_id ? t('Saqlanmoqda…') : t('Saqlash')}</button>
+                    {xabar?.tur === 'xato' && xabar.id === q.qator_id && <p role="alert" className="m-0 text-[14px] text-danger">{xabar.matn}</p>}
                   </div>
                 )}
                 {xabar?.tur === 'ok' && xabar.id === q.qator_id && <p role="status" className="mt-2 text-[14px] text-ok">{xabar.matn}</p>}
@@ -236,6 +243,7 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
   const [matXato, setMatXato] = useState<string | null>(null);
   /* Omborchi ko'radigan AYNAN o'sha qoldiq; null - o'qilmadi yoki ombor ruxsati yo'q (0 emas). */
   const [markaziy, setMarkaziy] = useState<Map<string, number> | null>(null);
+  const [markaziyNom, setMarkaziyNom] = useState('');
   const [yuk, setYuk] = useState(false);
   const [band, setBand] = useState<string | null>(null);
   const [obHavo, setObHavo] = useState('');
@@ -249,6 +257,9 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
     try {
       const [r, z] = await Promise.all([m29KirishOl(obyektId, { yengil: true }), sbZayavkalarOl(kompaniyaId, obyektId).catch(() => null)]);
       void markaziyQoldiqOl(kompaniyaId).then(setMarkaziy);
+      void Promise.resolve().then(() => omborKontekst()).then((k) => {
+        if (k.ok) setMarkaziyNom((k.omborlar ?? []).filter((o) => o.kompaniya_id === kompaniyaId).map((o) => `«${o.nomi}»`).join(', '));
+      }).catch(() => undefined);
       setSmeta(r.kirish); if (z?.ok && Array.isArray(z.qatorlar)) setZayavkalar(z.qatorlar);
       if (r.ogoh) setMatXato(r.ogoh);
       return r.kirish;
@@ -262,10 +273,13 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
     return h;
   }, [m.bugunFakt, kiritma]);
   const ehtiyoj = useMemo(() => (smeta ? materialEhtiyoji(smeta.smeta, hajmlar, smeta.sklad) : null), [smeta, hajmlar]);
-  const ochiqZayavka = (x: MaterialEhtiyoj) => zayavkalar.find((z) => !['delivered', 'closed', 'cancelled'].includes(z.status) && matKalit(z.itemText, z.unit) === x.kalit);
+  /* Ochiq zayavkalarda hali kelmagan miqdor (null - ochiq zayavka yo'q). */
+  const zayavkadagi = (x: MaterialEhtiyoj): number | null => {
+    const q = zayavkalar.filter((z) => !['delivered', 'closed', 'cancelled'].includes(z.status) && matKalit(z.itemText, z.unit) === x.kalit);
+    return q.length ? r3(q.reduce((a, z) => a + Math.max(0, (z.requestedQty ?? 0) - (z.deliveredQty ?? 0)), 0)) : null;
+  };
 
-  const zayavka = async (x: MaterialEhtiyoj) => {
-    const miqdor = x.yetmaydi ?? x.kerak;
+  const zayavka = async (x: MaterialEhtiyoj, miqdor: number) => {
     setBand(x.kalit);
     try {
       const r = await sbZayavkaYoz(kompaniyaId, { obyektId, itemText: x.nom, requestedQty: miqdor, unit: x.birlik ?? undefined, requiredDate: bugun, note: t('Bugungi ishlar smeta normasi bo‘yicha') });
@@ -310,17 +324,18 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
         {ehtiyoj && !ehtiyoj.materiallar.length && <p className="text-[13px] text-text-mute">{hajmlar.size ? t('Bugun yozilgan hajm bo‘yicha smeta normasidan material chiqmadi.') : t('Avval bugungi hajmni yozing — kerakli material smeta normasi bo‘yicha chiqadi.')}</p>}
         <ul className="flex flex-col gap-2">
           {ehtiyoj?.materiallar.map((x) => {
-            const bor = ochiqZayavka(x);
-            const tugma = !bor && zayavkaYoza && (x.yetmaydi == null || x.yetmaydi > 0);
+            const bor = zayavkadagi(x);
+            const qolgan = r3((x.yetmaydi ?? x.kerak) - (bor ?? 0));
+            const tugma = qolgan > 0 && zayavkaYoza && (x.yetmaydi == null || x.yetmaydi > 0);
             return (
               <li key={x.kalit} className="rounded-md border border-border p-2 text-[13px]" data-testid="ehtiyoj">
                 <div className="font-medium">{x.nom}</div>
-                <div className="text-text-mute">{t('kerak')}: {n(x.kerak)} · {t('obyektda')}: {n(x.skladda)} {x.birlik ?? ''}</div>
-                <div className="text-text-mute" data-testid="ehtiyoj-markaziy">{markaziy == null ? t('Markaziy ombor qoldig‘i sizga ko‘rinmaydi.') : <>{t('markaziy omborda')}: {n(markaziy.get(x.kalit) ?? null)} {x.birlik ?? ''}</>}</div>
+                <div className="text-text-mute">{t('kerak')}: {n(x.kerak)} · {t('shu obyektda')}: {n(x.skladda)} {x.birlik ?? ''}</div>
+                <div className="text-text-mute" data-testid="ehtiyoj-markaziy">{markaziy == null ? t('Markaziy ombor qoldig‘i sizga ko‘rinmaydi.') : <>{t('markaziy ombor')} {markaziyNom}: {n(markaziy.get(x.kalit) ?? null)} {x.birlik ?? ''}</>}</div>
                 {x.yetmaydi != null && x.yetmaydi > 0 && <div className="text-danger">{t('yetmaydi')}: {n(x.yetmaydi)} {x.birlik ?? ''}</div>}
                 {x.skladda == null && <div className="text-warn">{t('Skladda bu material bo‘yicha yozuv yo‘q — qoldiq noma’lum.')}</div>}
-                {bor && <div className="text-ok">{t('Zayavka allaqachon bor')}</div>}
-                  {tugma && <button type="button" className={`${katta} mt-1 w-full`} disabled={band != null} onClick={() => void zayavka(x)}>{t('Zayavka yuborish')}: {n(x.yetmaydi ?? x.kerak)} {x.birlik ?? ''}</button>}
+                {bor != null && <div className={tugma ? 'text-warn' : 'text-ok'}>{tugma ? t('Zayavka bor, lekin faqat') : t('Zayavka allaqachon bor')}: {n(bor)} {x.birlik ?? ''}</div>}
+                {tugma && <button type="button" className={`${katta} mt-1 w-full`} disabled={band != null} onClick={() => void zayavka(x, qolgan)}>{t('Zayavka yuborish')}: {n(qolgan)} {x.birlik ?? ''}</button>}
               </li>
             );
           })}
@@ -329,7 +344,8 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
       </section>
       <YagonaQoldiqBolimi kompaniyaId={kompaniyaId} obyektlar={[{ id: obyektId, nom: obyektNom }]} obyektId={obyektId} />
       <section className="rounded-md border border-border p-3" aria-label={t('Kunlik hisobot va jurnal')}>
-        <h3 className="mb-2 text-[16px] font-semibold">{t('Kunlik hisobot va jurnal')}</h3>
+        <details>
+        <summary className="min-h-[48px] cursor-pointer py-3 text-[16px] font-semibold">{t('Kunlik hisobot va jurnal')}</summary>
         <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('Ob-havo')}>
           {OB_HAVO.map((o) => <button key={o} type="button" role="radio" aria-checked={obHavo === o} className={`${katta} ${obHavo === o ? 'fz-btn--primary' : ''}`} onClick={() => setObHavo(obHavo === o ? '' : o)}>{t(o)}</button>)}
         </div>
@@ -341,6 +357,7 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
         </div>
         {hisobot && <p role="status" className="mt-2 text-[13px]">{hisobot}</p>}
         <p className="mt-2 text-[11px] text-text-mute">{t('Hujjat tashqariga yuborilmaydi: ko‘rish bepul, yuklab olish bu yerda yo‘q (narx kaliti belgilanmagan).')}</p>
+        </details>
       </section>
       {jurnal && <BepulKorish bytes={jurnal} sarlavha={t('Umumiy ish jurnali')} onClose={() => setJurnal(null)} />}
     </>

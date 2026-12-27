@@ -8,6 +8,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { stornoMumkin } from '../../lib/ombor-prixod/yozish';
 import { kompaniyaAzolariOl } from '../../api/t2-men';
 import { OmborKirimSifatBolim } from './OmborKirimSifatBolim';
+import { KirimStornoOyna, OMBOR_KIRIM_MANBA, type StornoQator } from './KirimStorno';
 import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 
 const SAHIFA = 50;
@@ -40,6 +41,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
   const [xato, setXato] = useState<string | null>(null);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
   const [storno, setStorno] = useState<{ id: number; nomi: string; sabab: string; op: string; band: boolean; xato: string | null } | null>(null);
+  const [omborStorno, setOmborStorno] = useState<StornoQator | null>(null);
   const avlod = useRef(0);
 
   const yukla = useCallback(async () => {
@@ -117,6 +119,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
               nusxaBandi(t('Nomni nusxalash'), q.nomi),
               ...(q.postavshik ? [nusxaBandi(t('Yetkazuvchini nusxalash'), q.postavshik)] : []),
               ...(yozishMumkin && stornoTuri(q) && stornoMumkin(q) ? [{ nom: t('Storno'), belgi: <RotateCcw size={16} />, xavfli: true, bos: () => stornoOch(q) }] : []),
+              ...(yozishMumkin && !q.storno && OMBOR_KIRIM_MANBA.has(q.manba ?? '') ? [{ nom: t('Storno'), belgi: <RotateCcw size={16} />, xavfli: true, bos: () => setOmborStorno({ id: q.id, nomi: q.nomi }) }] : []),
             ], { nom: q.nomi })} className={`mb-2 grid grid-cols-2 gap-x-2 rounded-md border border-border bg-surface p-2 md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:bg-transparent md:p-0 ${q.storno ? 'opacity-60' : ''}`}>
               <td className="text-[12px] text-text-dim">{q.sana}</td>
               <td className="col-span-2 font-medium text-text md:col-span-1">{q.nomi}{q.storno && <span className="fz-stamp fz-stamp--danger ml-2">{t('storno')}</span>}</td>
@@ -129,10 +132,13 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
                 {yozishMumkin && stornoTuri(q) && stornoMumkin(q) && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
                   onClick={() => stornoOch(q)}>
                   <RotateCcw size={15} aria-hidden="true" />{t('Storno')}</button>}
-                {yozishMumkin && !q.storno && !stornoTuri(q) && <>
+                {yozishMumkin && !q.storno && OMBOR_KIRIM_MANBA.has(q.manba ?? '') && <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto"
+                  onClick={() => setOmborStorno({ id: q.id, nomi: q.nomi })}>
+                  <RotateCcw size={15} aria-hidden="true" />{t('Storno')}</button>}
+                {yozishMumkin && !q.storno && !stornoTuri(q) && !OMBOR_KIRIM_MANBA.has(q.manba ?? '') && <>
                   <button type="button" className="fz-btn min-h-[48px] w-full justify-center md:w-auto" disabled>
                     <RotateCcw size={15} aria-hidden="true" />{t('Storno')}</button>
-                  <p className="m-0 mt-1 text-[11px] text-text-mute">{t('Bu kirim «Omborchi» bo‘limida tuzatiladi: storno faqat hujjat kirimlari uchun.')}</p>
+                  <p className="m-0 mt-1 text-[11px] text-text-mute">{t('Bu turdagi kirimni bu yerdan bekor qilib bo‘lmaydi.')}</p>
                 </>}
               </td>
             </tr>)}
@@ -151,6 +157,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
     {data && <OmborKirimSifatBolim kompaniyaId={kompaniyaId} data={data} filtrBor={Object.keys(filtr).length > 0} offset={offset} />}
     {yuklanmoqda && data && <p className="m-0 flex items-center gap-2 text-[12px] text-text-mute"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" />{t('Yangilanmoqda…')}</p>}
 
+    {omborStorno && <KirimStornoOyna kompaniyaId={kompaniyaId} skladId={skladId} qator={omborStorno} onYop={() => setOmborStorno(null)} onTayyor={() => void yukla()} />}
     <OpsOyna ochiq={storno != null} onYop={() => setStorno(null)} band={storno?.band} sarlavha={t('Kirimni storno qilish')}
       amallar={<>
         <button type="button" className="fz-btn min-h-[48px] px-4" onClick={() => setStorno(null)}>{t('Bekor qilish')}</button>

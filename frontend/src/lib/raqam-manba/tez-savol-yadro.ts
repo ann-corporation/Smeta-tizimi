@@ -5,7 +5,7 @@
  * Qat'iy moslik: savolda tanilmagan so'z (obyekt nomi, boshqa oy, shartnoma …) qolsa — tanilmaydi, chunki kompaniya jamisi
  * toraytirilgan savolga javob emas. Son o'ylab topilmaydi: manba o'qilmasa «hozir hisoblab bo'lmadi» va sababi.
  */
-import { t } from '../../i18n/til';
+import { t as ekranT } from '../../i18n/til';
 import { hajmMatni, pulMatni } from '../format-yagona';
 import { bugunToshkent } from '../aosr-sana';
 import type { buxKontragentOl, buxOsvOl } from '../../api/t2-bux-hisob';
@@ -16,6 +16,9 @@ import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } fr
 export type TezNiyat =
   | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt' }
   | { tur: 'ombor'; material: string };
+
+/** Tarjimon: brauzerda joriy til, serverda so'rovchining tili (global holat o'zgartirilmaydi). */
+export type Tarjima = typeof ekranT;
 
 export type TezJavob = { matn: string; sahifalar: Array<{ yol: string; nom: string }> };
 
@@ -72,7 +75,7 @@ export function tezSavolTani(savol: string): TezNiyat | null {
 }
 
 /** Bepul so'raladigan savollar — token tugaganda va yordamda ko'rsatiladi. */
-export const BEPUL_SAVOLLAR = () => [
+export const BEPUL_SAVOLLAR = (t: Tarjima = ekranT) => [
   t('Kassa va bankda qancha pul bor?'), t('Buyurtmachi qarzi qancha?'), t('Men qancha qarzman?'),
   t('Bu oy F-2 qancha?'), t('Omborda sement qancha?'), t('Nechta obyekt bor?'),
 ];
@@ -80,8 +83,8 @@ export const BEPUL_SAVOLLAR = () => [
 export type TezKontekst = { kompaniyaId: number; ruxsatlar: readonly string[]; superadmin?: boolean; obyektSoni: number | null };
 
 const son = (v: number) => `**${pulMatni(v)}**`;
-export const hisoblanmadi = (sabab: string): TezJavob => ({ matn: t('Hozir hisoblab bo‘lmadi: {s}', { s: sabab }), sahifalar: [] });
-const javob = (matn: string, qanday: string, yol: string, nom: string): TezJavob => ({
+export const hisoblanmadi = (sabab: string, t: Tarjima = ekranT): TezJavob => ({ matn: t('Hozir hisoblab bo‘lmadi: {s}', { s: sabab }), sahifalar: [] });
+const javobQur = (t: Tarjima, matn: string, qanday: string, yol: string, nom: string): TezJavob => ({
   matn: `${matn}\n\n${t('Qanday hisoblangan')}: ${qanday}\n\n${t('Bepul — token sarflanmadi.')}`, sahifalar: [{ yol, nom }],
 });
 
@@ -96,7 +99,9 @@ export type TezManba = {
     Promise<{ ok: true; jami: number; qatorlar: Array<{ nomi: string; birligi: string; qoldiq: number }> } | TezOmborXato>;
 };
 
-export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezManba): Promise<TezJavob> {
+export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezManba, t: Tarjima = ekranT): Promise<TezJavob> {
+  const javob = (matn: string, qanday: string, yol: string, nom: string) => javobQur(t, matn, qanday, yol, nom);
+  const bilmadi = (sabab: string) => hisoblanmadi(sabab, t);
   const { buxOsvOl, buxKontragentOl, rahbarPanelOl, omborKontekst, omborQoldiq } = manba;
   const kid = k.kompaniyaId;
   const mumkin = (...r: string[]) => k.superadmin || !k.ruxsatlar.length || r.some((x) => k.ruxsatlar.includes(x));
@@ -106,56 +111,56 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
     if (n.tur === 'pul') {
       if (!mumkin('financial.read', 'accounting.read')) return yoq;
       const r = await buxOsvOl(kid, { dan: '2000-01-01', gacha: bugun });
-      if (!r.ok) return hisoblanmadi(r.error);
+      if (!r.ok) return bilmadi(r.error);
       const v = Array.isArray(r.natija?.qatorlar) ? pulQoldigi(r.natija.qatorlar) : null;
-      if (v == null) return hisoblanmadi(t('Kassa va bank bo‘yicha provodka kiritilmagan.'));
+      if (v == null) return bilmadi(t('Kassa va bank bo‘yicha provodka kiritilmagan.'));
       return javob(`${t('Bugun kassa va bankda')}: ${son(v)}`, t('Buxgalteriya kassa va bank hisoblari (50xx, 51xx, 52xx) bugungi qoldig‘i.'), '/admin/buxgalteriya?tab=kassa', t('Kassa'));
     }
     if (n.tur === 'menga' || n.tur === 'f2oy') {
       if (!mumkin('financial.read')) return yoq;
       const r = await rahbarPanelOl(n.tur === 'menga' ? { kompaniyaId: kid } : { kompaniyaId: kid, davrDan: oyBoshi, davrGacha: bugun });
-      if (!r.ok) return hisoblanmadi(r.error);
+      if (!r.ok) return bilmadi(r.error);
       if (n.tur === 'f2oy') {
         const p = r.natija.kartalar?.bajarildi?.davr;
-        if (!p || p.qqs_bilan == null) return hisoblanmadi(t('Shu oyning F-2 summasi noma’lum.'));
+        if (!p || p.qqs_bilan == null) return bilmadi(t('Shu oyning F-2 summasi noma’lum.'));
         return javob(`${t('Bu oy tasdiqlangan F-2 (QQS bilan)')}: ${son(p.qqs_bilan)}`, t('Shu oyning 1-sanasidan bugungacha tasdiqlangan F-2 aktlari, QQS bilan.'), '/admin/f2-reestr', t('F-2 reestri'));
       }
-      if (!r.natija.kartalar?.debitor) return hisoblanmadi(t('Rahbar paneli manbasini o‘qib bo‘lmadi.'));
+      if (!r.natija.kartalar?.debitor) return bilmadi(t('Rahbar paneli manbasini o‘qib bo‘lmadi.'));
       const q = qarz(r.natija);
       const v = qarzQismi(q.qiymat);
-      if (v == null) return hisoblanmadi(t('F-2 yoki to‘lov summasi noma’lum.'));
+      if (v == null) return bilmadi(t('F-2 yoki to‘lov summasi noma’lum.'));
       const av = q.qiymat != null && q.qiymat < 0 ? avansQismi(q.qiymat) : null;
-      return javob(`${t('Buyurtmachi menga qarz (QQS bilan)')}: ${son(v)}${av ? `\n${t('Yopilmagan avans')}: ${son(av)}` : ''}`, TARIF.qarz(q.asos), '/admin/qarzdorlik', t('Qarzdorlik'));
+      return javob(`${t('Buyurtmachi menga qarz (QQS bilan)')}: ${son(v)}${av ? `\n${t('Yopilmagan avans')}: ${son(av)}` : ''}`, TARIF.qarz(q.asos, t), '/admin/qarzdorlik', t('Qarzdorlik'));
     }
     if (n.tur === 'qarzim') {
       if (!mumkin('financial.read', 'accounting.read')) return yoq;
       const [osv, kon] = await Promise.all([buxOsvOl(kid, { dan: '2000-01-01', gacha: bugun }), buxKontragentOl(kid, { dan: oyBoshi, gacha: bugun })]);
-      if (!osv.ok) return hisoblanmadi(osv.error);
-      if (!kon.ok) return hisoblanmadi(kon.error);
-      if (!Array.isArray(osv.natija?.qatorlar) || !Array.isArray(kon.natija?.qatorlar)) return hisoblanmadi(t('Buxgalteriyani o‘qib bo‘lmadi yoki ruxsat yo‘q.'));
+      if (!osv.ok) return bilmadi(osv.error);
+      if (!kon.ok) return bilmadi(kon.error);
+      if (!Array.isArray(osv.natija?.qatorlar) || !Array.isArray(kon.natija?.qatorlar)) return bilmadi(t('Buxgalteriyani o‘qib bo‘lmadi yoki ruxsat yo‘q.'));
       const yet = yetkazuvchiQarzi(kon.natija.qatorlar).jami, ish = ishHaqiQarzi(osv.natija.qatorlar);
       const soliq = soliqQarzi(osv.natija.qatorlar).jami;
       const v = menQarzman(yet, ish, soliq);
-      if (v == null) return hisoblanmadi(t('6010 va 6710 hisoblarida yozuv yo‘q.'));
+      if (v == null) return bilmadi(t('6010 va 6710 hisoblarida yozuv yo‘q.'));
       const kirmagan = [yet == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null, soliq == null ? t('soliqlar (64xx, 65xx da yozuv yo‘q)') : null].filter(Boolean).join(', ');
       return javob(`${t('Men qarzman')}: ${son(v)}${kirmagan ? `\n${t('Kirmagan: {m}', { m: kirmagan })}` : ''}`,
         t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710) + soliq va ajratmalar (64xx, 65xx), buxgalteriya yozuvlaridan.'),
         '/admin/buxgalteriya?tab=hisobkitob', t('Hisob-kitob'));
     }
     if (n.tur === 'obyekt') {
-      if (k.obyektSoni == null) return hisoblanmadi(t('Obyektlar ro‘yxati hali yuklanmagan.'));
+      if (k.obyektSoni == null) return bilmadi(t('Obyektlar ro‘yxati hali yuklanmagan.'));
       return javob(`${t('Obyektlar soni')}: **${k.obyektSoni}**`, t('Joriy kompaniyada sizga ko‘rinadigan obyektlar.'), '/admin/obyektlar', t('Obyektlar'));
     }
     if (!mumkin('warehouse.read', 'warehouse.write')) return yoq;
     const kon = await omborKontekst();
-    if (!kon.ok) return hisoblanmadi(kon.xabar ?? kon.code ?? t('Omborni o‘qib bo‘lmadi.'));
+    if (!kon.ok) return bilmadi(kon.xabar ?? kon.code ?? t('Omborni o‘qib bo‘lmadi.'));
     const omborlar = (Array.isArray(kon.omborlar) ? kon.omborlar : []).filter((o) => o.kompaniya_id === kid);
-    if (!omborlar.length) return hisoblanmadi(t('Bu kompaniyada sizga ochiq ombor yo‘q.'));
+    if (!omborlar.length) return bilmadi(t('Bu kompaniyada sizga ochiq ombor yo‘q.'));
     const qatorlar: string[] = [];
     for (const o of omborlar.slice(0, 10)) {
       const r = await omborQoldiq(kid, o.id, { qidir: n.material }, 5, 0);
-      if (!r.ok) return hisoblanmadi(r.xabar ?? r.code ?? t('Omborni o‘qib bo‘lmadi.'));
-      if (!Array.isArray(r.qatorlar)) return hisoblanmadi(t('Omborni o‘qib bo‘lmadi.'));
+      if (!r.ok) return bilmadi(r.xabar ?? r.code ?? t('Omborni o‘qib bo‘lmadi.'));
+      if (!Array.isArray(r.qatorlar)) return bilmadi(t('Omborni o‘qib bo‘lmadi.'));
       for (const q of r.qatorlar) qatorlar.push(`- ${o.nomi} · ${q.nomi}: **${hajmMatni(q.qoldiq)}** ${q.birligi}`);
       if (r.jami > r.qatorlar.length) qatorlar.push(`- ${o.nomi}: ${t('yana {n} ta mos material bor — omborda ko‘ring', { n: r.jami - r.qatorlar.length })}`);
     }
@@ -163,6 +168,6 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
     const kop = omborlar.length > 10 ? `\n${t('Faqat birinchi 10 ombor ko‘rildi.')}` : '';
     return javob(`${qatorlar.join('\n')}${kop}`, t('Har omborda: kirim − chiqim (bekor qilingan yozuvlarsiz).'), '/admin/logistika', t('Ombor'));
   } catch (e) {
-    return hisoblanmadi(e instanceof Error ? e.message : String(e));
+    return bilmadi(e instanceof Error ? e.message : String(e));
   }
 }
