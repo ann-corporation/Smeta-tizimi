@@ -61,7 +61,8 @@ function YetishmaydiQator({ y }: { y: Yetishmaydi }) {
   );
 }
 
-export function HujjatKorinish({ model }: { model: HujjatModel }) {
+/** `chop` — chop etiladigan rasmiy hujjat (rus tilida); ekranda sarlavha foydalanuvchi tilida. */
+export function HujjatKorinish({ model, chop = false }: { model: HujjatModel; chop?: boolean }) {
   return (
     <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-surface p-3 text-[13px]" lang="ru">
       <div className="text-center font-bold">{model.sarlavha}</div>
@@ -82,7 +83,7 @@ export function HujjatKorinish({ model }: { model: HujjatModel }) {
       <div className="mt-2 flex flex-wrap gap-4 text-[12px]">{model.imzolar.map((r) => <span key={r}>{r}: ____________</span>)}</div>
       {model.diqqat.length > 0 && (
         <div className="mt-2 text-[12px] text-warn" data-testid="hujjat-diqqat">
-          <b>{DIQQAT_SARLAVHA}</b>
+          <b>{chop ? DIQQAT_SARLAVHA : t('E’tibor talab qiladigan bandlar')}</b>
           <ul className="m-0 list-disc pl-4">{model.diqqat.map((d) => <li key={d.nom}>{t(d.nom)}{d.sabab ? ` — ${d.sabab}` : ''}</li>)}</ul>
         </div>
       )}
@@ -113,7 +114,7 @@ function ChopOynasi({ modellar, yopish }: { modellar: HujjatModel[]; yopish: () 
           <button type="button" className="fz-btn fz-btn--primary" onClick={() => window.print()}><Printer size={14} aria-hidden="true" /> {t('Chop etish')}</button>
           <button type="button" className="fz-btn" onClick={yopish}><X size={14} aria-hidden="true" /> {t('Yopish')}</button>
         </div>
-        {modellar.map((x) => <div key={x.kalit} className="yuk-bet"><HujjatKorinish model={x} /></div>)}
+        {modellar.map((x) => <div key={x.kalit} className="yuk-bet"><HujjatKorinish model={x} chop /></div>)}
       </div>
     </div>, document.body);
 }
