@@ -9,7 +9,7 @@ import { Money } from '../../umumiy/ui/tizim';
 import { yangiOperationId } from '../../api/supabase';
 import { buxTolovMuddatOl, buxTolovMuddatYoz, type BuxTolovMuddat, type BuxTolovQarz } from '../../api/t2-bux-hisob';
 import { MANBA_NOM } from '../../lib/buxgalteriya/hisob';
-import { bugun, ddmmyyyy, kirit, td, th } from './yordamchi';
+import { bugun, ddmmyyyy, kirit } from './yordamchi';
 
 const urldanYetti = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('muddat') === '7';
 
@@ -54,21 +54,21 @@ export function TolovMuddatlari({ kid, versiya }: { kid: number; versiya: number
           <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" checked={faqat7} onChange={(e) => setFaqat7(e.target.checked)} />{t('Faqat 7 kun ichida (muddati o‘tganlar bilan)')}</label>
           {korinadi.length === 0 ? <p className="text-[12px] text-text-mute">{faqat7 ? t('7 kun ichida to‘lanadigan hujjat yo‘q.') : t('Ochiq qarz yo‘q.')}</p> : (
             <div className="max-h-[50vh] overflow-auto">
-              <table className="w-full min-w-[620px] text-[12.5px]" aria-label={t('Yetkazuvchilarga qarz: to‘lov muddatlari')}>
-                <thead><tr><th className={th}>{t('Kontragent')}</th><th className={th}>{t('Hujjat')}</th><th className={`${th} text-right`}>{t('Qoldiq')}</th><th className={th}>{t('To‘lov muddati')}</th><th className={th} /></tr></thead>
-                <tbody>{korinadi.map((q) => {
+              <ul className="m-0 list-none divide-y divide-border p-0 text-[12.5px]" aria-label={t('Yetkazuvchilarga qarz: to‘lov muddatlari')}>
+                {korinadi.map((q) => {
                   const joriy = qoralama[q.provodka_id] ?? q.muddat ?? '';
                   return (
-                    <tr key={q.provodka_id} className="border-t border-border" data-testid="muddat-qator">
-                      <td className={td}>{q.kontragent ?? t('Kontragent ko‘rsatilmagan')}</td>
-                      <td className={td}>{ddmmyyyy(q.sana)} · {MANBA_NOM[q.manba_tur] ? t(MANBA_NOM[q.manba_tur]) : t('Boshqa hujjat')}</td>
-                      <td className={`${td} text-right`}><Money value={q.summa} /></td>
-                      <td className={td}><input type="date" className={`${kirit} w-40`} aria-label={t('To‘lov muddati')} value={joriy} onChange={(e) => { const v = e.target.value; setQoralama((x) => ({ ...x, [q.provodka_id]: v })); }} /></td>
-                      <td className={td}>{joriy !== (q.muddat ?? '') && <button type="button" className="fz-btn fz-btn--sm" disabled={band === q.provodka_id} onClick={() => void saqla(q, joriy)}>{t('Saqlash')}</button>}</td>
-                    </tr>
+                    <li key={q.provodka_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="muddat-qator">
+                      <span className="min-w-0 flex-1 basis-[220px] break-words"><b className="block font-medium">{q.kontragent ?? t('Kontragent ko‘rsatilmagan')}</b>
+                        <span className="text-text-mute">{ddmmyyyy(q.sana)} · {MANBA_NOM[q.manba_tur] ? t(MANBA_NOM[q.manba_tur]) : t('Boshqa hujjat')}</span></span>
+                      <span className="tabular-nums"><Money value={q.summa} /></span>
+                      <label className="flex items-center gap-2"><span className="text-[11px] text-text-mute">{t('To‘lov muddati')}</span>
+                        <input type="date" className={`${kirit} w-40`} aria-label={t('To‘lov muddati')} value={joriy} onChange={(e) => { const v = e.target.value; setQoralama((x) => ({ ...x, [q.provodka_id]: v })); }} /></label>
+                      {joriy !== (q.muddat ?? '') && <button type="button" className="fz-btn fz-btn--sm" disabled={band === q.provodka_id} onClick={() => void saqla(q, joriy)}>{t('Saqlash')}</button>}
+                    </li>
                   );
-                })}</tbody>
-              </table>
+                })}
+              </ul>
             </div>
           )}
         </div>
