@@ -15,6 +15,8 @@ import { useSaqlanmagan } from '../../umumiy/ui/useSaqlanmagan';
 import { yangiOperationId } from '../../api/supabase';
 import { zakazchikObyektlarOl, type Muhimlik, type ZakazchikObyekt } from '../../api/t2-tomon';
 import { tekshiruvTafsilotOl, tekshiruvYoz, type BandNatija, type TekshiruvBand } from '../../api/t2-nazorat';
+import { TekshiruvTaklif } from './TekshiruvTaklif';
+import { OvozMatn } from '../../umumiy/ui/OvozHajm';
 import { TEKSHIRUV_SHABLONLAR, bandlarniBoshlash, muddatKunTaklif, tekshiruvShabloni, tekshiruvXulosa } from '../../lib/nazorat/tekshiruv';
 import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
@@ -59,6 +61,17 @@ export default function TekshiruvForma() {
   /* Predpisaniya: qoralama -> ko'rib tasdiqlash -> yuborish. */
   const [tasdiqBosqich, setTasdiqBosqich] = useState(false);
   const muddatXato = muddatKun !== '' && !(Number.isInteger(muddatKun) && muddatKun >= 1 && muddatKun <= 60);
+
+  /* Obyekt o'zi tanlanadi: bitta bo'lsa o'sha, aks holda oxirgi tekshirilgani. */
+  useEffect(() => {
+    if (!kompaniyaId || tanlov || qs.get('id') || qs.get('qayta') || !obyektlar.length) return;
+    let oxirgi: string | null = null;
+    try { oxirgi = localStorage.getItem(`fz-tekshiruv-obyekt:${kompaniyaId}`); } catch { /* ixtiyoriy */ }
+    const kalitlar = obyektlar.map((o) => `${o.aloqa_id}:${o.obyekt_id}`);
+    if (kalitlar.length === 1) setTanlov(kalitlar[0]);
+    else if (oxirgi && kalitlar.includes(oxirgi)) setTanlov(oxirgi);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kompaniyaId, obyektlar]);
 
   /* Yangi forma (id yo'q): boshqa obyekt uchun ochilgan bo'lsa eski qoralama qo'yilmaydi. */
   useEffect(() => {
@@ -120,12 +133,14 @@ export default function TekshiruvForma() {
 
   async function saqla(yakunla: boolean) {
     if (!kompaniyaId || !obyekt) { toast(t('Avval obyektni tanlang'), 'danger'); return; }
+    if (sana > bugun()) { toast(t('Tekshiruv sanasi kelajakda bo‘lishi mumkin emas'), 'danger'); return; }
     if (muddatXato) { toast(t('Bartaraf etish muddati 1 dan 60 kungacha butun son bo‘lishi kerak'), 'danger'); return; }
     setBand(true);
     const r = await tekshiruvYoz(kompaniyaId, { id, aloqaId: obyekt.aloqa_id, obyektId: obyekt.obyekt_id, sana, ishTuri: shablonNomi, joy, bandlar, izoh, yakunla, muddatKun: muddatKun === '' ? null : muddatKun, operationId: operationId.current });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
     setId(r.natija.id);
+    try { localStorage.setItem(`fz-tekshiruv-obyekt:${kompaniyaId}`, tanlov); } catch { /* ixtiyoriy */ }
     qoralamaOchir(kompaniyaId); setOzgargan(false); setTiklandi(false);
     if (yakunla && r.natija.holat === 'yakunlandi') {
       setNatija({ natija: r.natija.natija ?? 'mos', predpisaniyalar: r.natija.predpisaniyalar?.length ?? 0, birinchiId: r.natija.predpisaniyalar?.[0] ?? null, yaratilmadi: r.natija.predpisaniya_yaratilmadi === true });
@@ -175,6 +190,18 @@ export default function TekshiruvForma() {
           </div>
         </Bolim>
 
+        <TekshiruvTaklif kompaniyaId={kompaniyaId} obyekt={obyekt} obyektlar={obyektlar} sana={sana} ishTuri={shablonNomi} joy={joy} yangi={id == null}
+          qaytaId={Number(qs.get('qayta')) || null}
+          onJoy={(j) => { setJoy(j); setOzgargan(true); }}
+          onIsh={(nom, kalit) => {
+            if (kalit && kalit !== shablon && !bandlar.some((x) => x.natija !== 'yoq')) void shablonTanla(kalit);
+            if (!izoh.trim()) { setIzoh(nom); setOzgargan(true); }
+          }}
+          onQayta={(q) => {
+            setTanlov(q.tanlov); if (q.joy) setJoy(q.joy); setOzgargan(true);
+            setBandlar((b) => (b.some((x) => x.kod === 'qayta') ? b : [{ kod: 'qayta', nom: q.nom, natija: 'yoq', izoh: '', muhimlik: 'yuqori', document_ids: [] }, ...b]));
+          }} />
+
         <Bolim sarlavha="Tekshiruv ro‘yxati">
           <ul className="space-y-3">
             {bandlar.map((x, i) => (
@@ -187,6 +214,7 @@ export default function TekshiruvForma() {
                 {x.natija === 'mos_emas' && (
                   <div className="mt-3 space-y-2">
                     <textarea className={`${inp} block w-full`} rows={2} placeholder={t('Nima noto‘g‘ri? (masalan: himoya qatlami 15 mm, kerak 25 mm)')} value={x.izoh ?? ''} onChange={(e) => ozgartir(i, { izoh: e.target.value })} />
+                    <OvozMatn yorliq={t('Sababni gapirib yozish')} onMatn={(m) => ozgartir(i, { izoh: x.izoh ? `${x.izoh} ${m}` : m })} />
                     <FotoYuklash kompaniyaId={kompaniyaId} idlar={x.document_ids ?? []} onOzgardi={(ids) => ozgartir(i, { document_ids: ids })} />
                     <label className="block text-xs text-text-dim">{t('Muhimlik')}
                       <select className={`${inp} ml-2`} value={x.muhimlik ?? 'yuqori'} onChange={(e) => { ozgartir(i, { muhimlik: e.target.value as Muhimlik }); }}>
@@ -208,6 +236,7 @@ export default function TekshiruvForma() {
               <input type="number" min={1} max={60} className={`${inp} mt-1 block w-full`} placeholder={String(muddatKunTaklif('yuqori'))} value={muddatKun} aria-invalid={muddatXato} onChange={(e) => { setMuddatKun(e.target.value === '' ? '' : Number(e.target.value)); setOzgargan(true); }} />
               {muddatXato && <span role="alert" className="block text-danger">{t('Bartaraf etish muddati 1 dan 60 kungacha butun son bo‘lishi kerak')}</span>}</label>
           </div>
+          <div className="mt-2"><OvozMatn yorliq={t('Izohni gapirib yozish')} onMatn={(m) => { setIzoh((x) => (x ? `${x} ${m}` : m)); setOzgargan(true); }} /></div>
           <p className="mt-2 text-xs text-text-dim" data-testid="tekshiruv-xulosa">{t('Mos')}: {xulosa.mos} · {t('Mos emas')}: {xulosa.mosEmas} · {t('Tekshirilmadi')}: {xulosa.yoq}</p>
           {xulosa.muammolar.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-warn">{xulosa.muammolar.map((m) => <li key={m}>{m}</li>)}</ul>}
           {tasdiqBosqich && xulosa.mosEmas > 0 && (

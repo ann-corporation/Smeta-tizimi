@@ -14,6 +14,8 @@ import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { LabProtokolYuklash, type ProtokolOldindan } from './LabProtokolYuklash';
 import { RoyxatSkeleti, XatoQayta } from './holat';
 import { NamunaJurnal } from './NamunaJurnal';
+import { BetonFaktKarta } from './BetonFaktKarta';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { ORALIQ_YOSHLAR } from '../../lib/laboratoriya/yosh-talab';
 
 const HOLAT = { kechikkan: ['late', 'Muddati o‘tgan'], bugun: ['progress', 'Bugun'], kelgusi: ['draft', 'Kelgusi 7 kunda'] } as const;
@@ -54,9 +56,13 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
   const qosh = async () => {
     const o = obyektlar.find((x) => `${x.aloqa_id}:${x.obyekt_id}` === yozuv.obyekt);
     if (!yozuv.konstruksiya.trim()) { toast(t('Konstruksiya nomini yozing'), 'danger'); return; }
+    const soni = Number(yozuv.soni);
+    if (!Number.isInteger(soni) || soni < 1 || soni > 100) { toast(t('Kub soni 1 dan 100 gacha butun son bo‘lishi kerak'), 'danger'); return; }
+    const takror = d.namunalar.some((x) => x.quyish_sana.slice(0, 10) === yozuv.sana && x.konstruksiya.trim().toLowerCase() === yozuv.konstruksiya.trim().toLowerCase() && (o ? x.obyekt_id === o.obyekt_id : true));
+    if (takror && !(await tasdiqSora({ matn: 'Shu sana va konstruksiya bo‘yicha namuna allaqachon yozilgan. Yana yozilsinmi?' }))) return;
     setBand(true);
     const r = await namunaYoz(kompaniyaId, { aloqaId: o?.aloqa_id, obyektId: o?.obyekt_id, obyektNom: o?.obyekt_nom ?? yozuv.obyektNom, konstruksiya: yozuv.konstruksiya,
-      klass: yozuv.klass || topilgan?.klass, quyishSana: yozuv.sana, kubSoni: Number(yozuv.soni) || 3 });
+      klass: yozuv.klass || topilgan?.klass, quyishSana: yozuv.sana, kubSoni: soni });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
     toast(t('Namuna yozildi — sinov kuni navbatda ko‘rinadi'), 'ok');
@@ -109,6 +115,8 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
         </section>
       ) : (
         <section className="space-y-2">
+          <BetonFaktKarta kompaniyaId={kompaniyaId} belgi={d.namunalar.length} onYozildi={() => void yukla()}
+            onOzgartir={(f, klass) => { setYozuv((x) => ({ ...x, obyekt: `${f.aloqa_id}:${f.obyekt_id}`, obyektNom: f.obyekt_nom ?? '', konstruksiya: f.ish_nomi, klass, sana: f.sana })); document.querySelector('[data-testid="namuna-forma"]')?.scrollIntoView?.({ block: 'start' }); }} />
           <h3 className="m-0 text-sm font-semibold">{t('Bugun sinov kuni kelganlar')} ({navbat.filter((x) => x.holat !== 'kelgusi').length})</h3>
           <DataTable<Band> label={t('Sinov navbati')} columns={ustunlar} rows={navbat} rowKey={(b) => `${b.namuna.id}-${b.kun}`}
             rowMenu={(b) => [{ nom: t('Namunani bekor qilish'), xavfli: true, bos: () => void bekor(b.namuna.id) }]}
@@ -118,7 +126,7 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
 
       {!tanlov && <NamunaJurnal namunalar={d.namunalar} bugun={bugunToshkent()} onProtokol={(b) => { setTanlov({ namuna: b.namuna, kun: b.kun, sana: b.sana, holat: b.holat === 'bajarildi' ? 'bugun' : b.holat }); window.scrollTo?.(0, 0); }} />}
 
-      <section className="tz-forma fz-card space-y-2 p-3">
+      <section className="tz-forma fz-card space-y-2 p-3" data-testid="namuna-forma">
         <h3 className="m-0 text-sm font-semibold">{t('Quyilgan namuna')}</h3>
         <div className="grid gap-2 md:grid-cols-2">
           <label className="text-xs text-text-dim">{t('Obyekt')}

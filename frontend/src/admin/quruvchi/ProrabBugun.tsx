@@ -36,6 +36,9 @@ import { ManbaTanlovi, type TanlovQiymati } from '../sahifalar/fakt-manba/ManbaT
 import { TANLANADIGAN_MANBA, manbaTekshir } from '../../lib/fakt-manba/mantiq';
 import { r3 } from '../../lib/quruvchi/umumiy';
 import { xatoMaydoniga } from '../../lib/xato-fokus';
+import { OvozHajm } from '../../umumiy/ui/OvozHajm';
+import { birlikIzohi } from '../../lib/usta/birlik';
+import { KeyingiQadam } from './KeyingiQadam';
 import { EmptyState, ErrorState, LoadingState } from '../../umumiy/ui/tizim';
 
 const n = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? '—' : raqamFormatla(x, { maximumFractionDigits: 3 }));
@@ -173,6 +176,11 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
         {m.ogoh.map((o) => <p key={o} className="mb-1 text-[12px] text-warn">{o}</p>)}
         {m.ishlar.length > 8 && <input className={`${inp} mb-3`} value={qidir} onChange={(e) => setQidir(e.target.value)} placeholder={t('Ish qidirish')} aria-label={t('Ish qidirish')} />}
         {!m.ishlar.length && <EmptyState compact title={t('Qoldig‘i bor ish yo‘q.')} />}
+        <OvozHajm className="mb-3" ishlar={m.ishlar.map((x) => ({ id: x.qator_id, nom: x.nom, birlik: x.birlik }))} onQollash={(i, h) => {
+          const q = m.ishlar.find((x) => x.qator_id === i.id);
+          if (!q) return;
+          setKiritma((k) => ({ ...k, [i.id]: String(h) })); setOchiq(i.id); setXabar(null); setQidir(q.nom);
+        }} />
         <ul ref={royxat} className="grid gap-3 lg:grid-cols-2">
           {korinadigan.map((q) => {
             const s = yozildi[q.qator_id];
@@ -216,6 +224,8 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
                       <label className={`${katta} ml-auto cursor-pointer`}><Camera size={18} aria-hidden="true" />{foto[q.qator_id] ? t('Foto tayyor') : t('Foto')}
                         <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_boshqa' }); const b = await fotoSiq(f); setFoto((k) => ({ ...k, [q.qator_id]: b })); } }} /></label>
                     </div>
+                    {birlikIzohi(q.birlik, songa(kiritma[q.qator_id] ?? '')) && <p className="m-0 text-[13px] text-text-dim">{birlikIzohi(q.birlik, songa(kiritma[q.qator_id] ?? ''))}</p>}
+                    {qoldiq != null && (songa(kiritma[q.qator_id] ?? '') ?? 0) > qoldiq + 1e-9 && <p role="alert" className="m-0 rounded-md bg-warn-soft p-2 text-[13px]" data-testid="prorab-oshdi">{t('Diqqat: smeta qoldig‘i {q} {b}, siz ko‘proq yozyapsiz. Saqlashdan oldin tekshiring.', { q: n(qoldiq), b: q.birlik ?? '' })}</p>}
                     {manbaKerak && <div><p className="m-0 mb-1 text-[12px] text-text-dim">{t('Fakt manbasi')}</p><ManbaTanlovi qiymat={manba} onOzgar={manbaOzgar} katta /></div>}
                     <button type="button" className={`${katta} fz-btn--primary w-full`} disabled={yuk != null} onClick={() => void saqla(q)}>{yuk === q.qator_id ? t('Saqlanmoqda…') : t('Saqlash')}</button>
                     {xabar?.tur === 'xato' && xabar.id === q.qator_id && <p role="alert" className="m-0 text-[14px] text-danger">{xabar.matn}</p>}
@@ -230,6 +240,7 @@ export function ProrabBugun({ kompaniyaId, obyektId, obyektNom, bugun }: { kompa
         {xabar?.tur === 'ok' && !korinadigan.some((q) => q.qator_id === xabar.id) && <p role="status" className="mt-2 text-[14px] text-ok">{xabar.matn}</p>}
         <p className="mt-2 text-[12px] text-text-dim">{t('Odamlar')}: {m.odam == null ? '—' : m.odam} · {t('Texnika')}: {m.texnika.length ? m.texnika.join(', ') : '—'}</p>
       </section>
+      <KeyingiQadam kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} fakt={m.bugunFakt} />
       <MaterialVaHisobot kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} m={m} kiritma={kiritma} zayavkaYoza={ruxsat('document.write') || ruxsat('supply.write') || faktYoza} />
     </div>
   );
@@ -273,23 +284,38 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
     return h;
   }, [m.bugunFakt, kiritma]);
   const ehtiyoj = useMemo(() => (smeta ? materialEhtiyoji(smeta.smeta, hajmlar, smeta.sklad) : null), [smeta, hajmlar]);
+  const faktBor = m.bugunFakt.length > 0;
+  const ozOchildi = useRef<number | null>(null);
+  useEffect(() => {
+    if (!faktBor || ozOchildi.current === obyektId) return;
+    ozOchildi.current = obyektId; void materialOl();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [faktBor, obyektId]);
   /* Ochiq zayavkalarda hali kelmagan miqdor (null - ochiq zayavka yo'q). */
   const zayavkadagi = (x: MaterialEhtiyoj): number | null => {
     const q = zayavkalar.filter((z) => !['delivered', 'closed', 'cancelled'].includes(z.status) && matKalit(z.itemText, z.unit) === x.kalit);
     return q.length ? r3(q.reduce((a, z) => a + Math.max(0, (z.requestedQty ?? 0) - (z.deliveredQty ?? 0)), 0)) : null;
   };
 
-  const zayavka = async (x: MaterialEhtiyoj, miqdor: number) => {
+  /** Zayavkasi yetmaydigan materiallar — bitta bosishda hammasi. */
+  const taklif = (ehtiyoj?.materiallar ?? []).flatMap((x) => {
+    const miqdor = r3((x.yetmaydi ?? 0) - (zayavkadagi(x) ?? 0));
+    return x.yetmaydi != null && x.yetmaydi > 0 && miqdor > 0 ? [{ x, miqdor }] : [];
+  });
+  const hammasigaZayavka = async () => { for (const q of taklif) if (!(await zayavka(q.x, q.miqdor))) break; };
+
+  const zayavka = async (x: MaterialEhtiyoj, miqdor: number): Promise<boolean> => {
     setBand(x.kalit);
     try {
       const r = await sbZayavkaYoz(kompaniyaId, { obyektId, itemText: x.nom, requestedQty: miqdor, unit: x.birlik ?? undefined, requiredDate: bugun, note: t('Bugungi ishlar smeta normasi bo‘yicha') });
-      if (!r.ok) { toast(t('Zayavka yozilmadi.'), 'danger'); return; }
+      if (!r.ok) { toast(t('Zayavka yozilmadi.'), 'danger'); return false; }
       const z = await sbZayavkalarOl(kompaniyaId, obyektId);
       const q = z.ok && Array.isArray(z.qatorlar) ? z.qatorlar : [];
       const yangi = q.find((y) => y.id === r.id);
       const yuborildi = yangi ? (await sbZayavkaHolatYoz(kompaniyaId, yangi, 'submitted')).ok : false;
       setZayavkalar(yangi ? q.map((y) => (y.id === yangi.id && yuborildi ? { ...y, status: 'submitted' as const } : y)) : q);
       toast(yuborildi ? t('Zayavka yuborildi.') : t('Zayavka qoralama bo‘lib saqlandi — Ta’minotda yuboring.'), 'ok');
+      return true;
     } finally { setBand(null); }
   };
 
@@ -322,6 +348,11 @@ function MaterialVaHisobot({ kompaniyaId, obyektId, obyektNom, bugun, m, kiritma
         {!smeta && <button type="button" className={`${katta} w-full`} disabled={yuk} onClick={() => void materialOl()}>{yuk ? t('Yuklanmoqda…') : t('Sklad bilan solishtirish')}</button>}
         {matXato && <p className="text-[12px] text-warn">{matXato}</p>}
         {ehtiyoj && !ehtiyoj.materiallar.length && <p className="text-[13px] text-text-mute">{hajmlar.size ? t('Bugun yozilgan hajm bo‘yicha smeta normasidan material chiqmadi.') : t('Avval bugungi hajmni yozing — kerakli material smeta normasi bo‘yicha chiqadi.')}</p>}
+        {zayavkaYoza && taklif.length > 1 && (
+          <button type="button" className={`${katta} fz-btn--primary mb-2 w-full`} disabled={band != null} data-testid="zayavka-hammasi" onClick={() => void hammasigaZayavka()}>
+            {t('Yetmaydigan {n} ta materialga zayavka yuborish', { n: taklif.length })}
+          </button>
+        )}
         <ul className="flex flex-col gap-2">
           {ehtiyoj?.materiallar.map((x) => {
             const bor = zayavkadagi(x);
