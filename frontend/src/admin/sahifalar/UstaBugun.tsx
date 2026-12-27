@@ -18,6 +18,7 @@ import { UstaNaryad } from './UstaNaryad';
 import { UstaMeniki } from './UstaMeniki';
 import type { MeningYozuvim } from '../../lib/usta/meniki';
 import { UstaHajmMaydon } from './UstaHajmMaydon';
+import { OvozHajm } from '../../umumiy/ui/OvozHajm';
 import { faktTogriYoz, navbatYozuviniYubor, sbUstaQoralamalarOl } from '../../api/t2-usta';
 import { hrOyOl, hrTabelSaqla, hrXodimlarOl, hrXato, type HrOy, type HrXodim } from '../../api/t2-hr';
 import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
@@ -270,6 +271,8 @@ export default function UstaBugun() {
         {kutilmoqda != null && kutilmoqda > 0 && <p data-testid="usta-kutilmoqda" className="m-0 rounded-[var(--radius-md)] bg-surface-2 p-3 text-[14px] text-text-dim">{t('Prorab tasdiqlashini kutayotgan yozuvlar: {n} ta', { n: kutilmoqda })}</p>}
         {!faktYoza && onlayn && kid != null && obyektId != null && menId != null && <UstaMeniki kompaniyaId={kid} actorId={menId} obyektId={obyektId} belgi={navbatSoni} onQayta={qaytaKirit} />}
         <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Ishni qidiring…')} aria-label={t('Ishni qidiring')} className="input h-12 w-full px-3 text-[16px]" />
+        <OvozHajm ishlar={mosIshlar.map((x) => ({ id: x.qator_id, nom: x.nom, birlik: x.birlik }))}
+          onQollash={(i, h) => { const q = ishlar.find((x) => x.qator_id === i.id); if (q) { setTanlangan(q); setHajm(h); setEkran('kirit'); } }} />
         {kid != null && naryadSatr.length > 0 && <UstaNaryad kid={kid} satrlar={naryadSatr} onlayn={onlayn} onBajardim={bajardim} />}
         <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-text-mute">{naryadSatr.length > 0 ? t('Boshqa ishlar (naryadsiz)') : t('Bugungi ishlar')}</p>
         {yuk && ishlar.length === 0 && <div className="skel h-20 rounded-[var(--radius-md)]" />}
@@ -299,6 +302,7 @@ export default function UstaBugun() {
           {ekran === 'kirit' && <div className="mt-1 text-[14px] text-text-dim">{t('Qoldi')}: {hajmMatni(tanlangan.qoldiq_hajm, tanlangan.birlik)}</div>}
           {birlikIzohi(tanlangan.birlik, hajm) && <div data-testid="usta-birlik-izoh" className="mt-2 rounded-[var(--radius-sm)] bg-warn-soft p-2 text-[14px] text-text">{birlikIzohi(tanlangan.birlik, hajm)}</div>}
         </div>
+        {ekran === 'kirit' && <OvozHajm ishlar={[{ id: tanlangan.qator_id, nom: tanlangan.nom, birlik: tanlangan.birlik }]} onQollash={(_, h) => setHajm(h)} />}
         <div className="flex items-center gap-3">
           <button type="button" aria-label={t('Kamaytirish')} onClick={() => setHajm((h) => Math.max(ekran === 'zayavka' ? 0 : -1e9, Number((h - QADAM).toFixed(3))))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface active:scale-95"><Minus size={36} /></button>
           <UstaHajmMaydon hajm={hajm} onHajm={setHajm} manfiyMumkin={ekran === 'kirit'} />
