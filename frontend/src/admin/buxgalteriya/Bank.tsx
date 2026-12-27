@@ -4,7 +4,8 @@ import { CheckCircle2, FileUp } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
-import { buxBankImport, buxTolovOl, buxXato, type BuxTolovRoyxat } from '../../api/t2-bux-hisob';
+import { buxBankImport, buxTolovOl, buxXato, type BuxDavr, type BuxTolovRoyxat } from '../../api/t2-bux-hisob';
+import { bankQatorOgoh, type BankOgoh } from '../../lib/buxgalteriya/pul-tekshir';
 import { bankMosla, bankParse, bankYuk, csvGrid, type BankParse } from '../../lib/buxgalteriya/bank';
 import { readWorkbookGrids, type Grid } from '../../lib/qarzdorlik/parse';
 import { yigindi2 } from '../../lib/hisob-yadro';
@@ -22,8 +23,12 @@ const SABAB: Record<string, () => string> = {
   bir_nechta: () => t('bir nechta shartnoma — tanlang'), topilmadi: () => t('topilmadi — tanlang'),
 };
 
+const OGOH: Record<BankOgoh, () => string> = {
+  davr_yopiq: () => t('Yopilgan oy'), stir_mos_emas: () => t('STIR shartnomadagidan boshqa'), takror_mumkin: () => t('Shu to‘lov reestrda bor (takror?)'),
+};
+
 /** «Bank va kassa»: to'lovlar ro'yxati + bank ko'chirmasini (CSV/Excel) yuklash, kontragent va shartnomaga moslash. */
-export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Davr; versiya: number; onOzgardi: () => void }) {
+export function Bank({ kid, davr, versiya, onOzgardi, davrlar }: { kid: number; davr: Davr; versiya: number; onOzgardi: () => void; davrlar?: readonly BuxDavr[] }) {
   const [d, setD] = useState<BuxTolovRoyxat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [yuk, setYuk] = useState(false);
@@ -122,6 +127,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
                           <option value="">{SABAB[m.shartnoma_id == null ? m.sabab : 'topilmadi']()}</option>
                           {shartnomalar.map((s) => <option key={s.id} value={s.id}>{s.raqam}{s.kontragent ? ` · ${s.kontragent}` : ''}</option>)}
                         </select>
+                        {bankQatorOgoh(q, shartnomalar.find((s) => s.id === tanlov[j]) ?? null, d?.tolovlar ?? [], davrlar).map((o) => <span key={o} className="block text-[11.5px] text-warn" data-testid={`ogoh-${o}`}>{OGOH[o]()}</span>)}
                       </td>
                     </tr>
                   );
