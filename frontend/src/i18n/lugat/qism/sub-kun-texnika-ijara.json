@@ -15,9 +15,9 @@
     "ru": "Отправить акт",
     "en": "Send the act"
   },
-  "Aktni yuborish — «Subpudratchi: bugun»": {
-    "ru": "Отправка акта — «Субподрядчик: сегодня»",
-    "en": "Send the act — “Subcontractor: today”"
+  "Aktni yuborish — «Menga taklif qilingan ishlar»": {
+    "ru": "Отправка акта — «Предложенные мне работы»",
+    "en": "Send the act — “Work offered to me”"
   },
   "Bu oyda sub-akt yo‘q.": {
     "ru": "В этом месяце субактов нет.",

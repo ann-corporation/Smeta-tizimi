@@ -144,12 +144,12 @@ export default function SubpudratchiBugun() {
   useEffect(() => {
     if (tayyor && (bolim === 'akt' || bolim === 'tolov')) document.getElementById(bolim)?.scrollIntoView?.();
   }, [tayyor, bolim]);
-  if (!joriy) return <KompaniyaKerak nima="Subpudratchi: bugun" />;
+  if (!joriy) return <KompaniyaKerak nima="Menga taklif qilingan ishlar" />;
   const aktBoshqaOy = (a: SubAktQisqa) => { setTanlov(`${a.aloqa_id}:${a.obyekt_id}`); setOy(a.oy.slice(0, 7)); document.getElementById('akt')?.scrollIntoView({ behavior: 'smooth' }); };
 
   return (
     <Sahifa
-      sarlavha="Subpudratchi: bugun"
+      sarlavha="Menga taklif qilingan ishlar"
       tavsif="Sizga topshirilgan ishlar, bajargan hajmingiz, aktingiz va to‘lov — bitta joyda."
       amallar={<button type="button" className="fz-btn fz-btn--ghost" onClick={() => setKalit((k) => k + 1)} disabled={yuk}><RefreshCw className={yuk ? 'animate-spin' : ''} /> {t('Yangilash')}</button>}
     >

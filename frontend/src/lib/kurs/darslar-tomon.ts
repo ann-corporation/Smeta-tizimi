@@ -175,7 +175,7 @@ export const DARSLAR_TOMON: readonly Dars[] = [
     nega: 'Aktni qaysi ish bo‘yicha tuzishni ko‘rsatadi.',
     sozlar: ['subpudratchi', 'topshirilgan', 'shartnomalarim'],
     qadamlar: [
-      q('subpudratchi', '«Subpudratchi: bugun» sahifasini oching.', 'menyu:subpudratchi'),
+      q('subpudratchi', '«Menga taklif qilingan ishlar» sahifasini oching.', 'menyu:subpudratchi'),
       q('subpudratchi', '«Shartnomalarim» da faol aloqalarni ko‘ring.'),
       q('subpudratchi', '«Menga topshirilgan ishlar» ro‘yxatini oching.'),
     ],
