@@ -30,7 +30,7 @@ const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 1
 /** Ombor ish joyidagi tanlangan ombor: server qidiruvi/sahifalash, o'tgan sana, filtrlar, Excel, material kartasi (tarix, tuzatish, storno). */
 export type YagonaSklad = { id: number; nom: string; yozishMumkin: boolean; yangilash: number; onOzgardi: () => void;
   /** Excel: faylni ish joyi yuklab beradi (token serverda yechiladi). */
-  excel(filtr: Record<string, string>, sana?: string): Promise<void> };
+  excel(filtr: Record<string, string>, sana?: string): unknown };
 
 function IzRoyxati({ iz, xato }: { iz: Iz[] | null; xato: boolean }) {
   if (xato) return <span role="alert" className="text-danger">{t('Harakat izi o‘qilmadi.')}</span>;
