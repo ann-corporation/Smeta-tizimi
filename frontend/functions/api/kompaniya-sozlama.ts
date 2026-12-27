@@ -5,6 +5,7 @@
  * POST { kompaniya_id, kalit, qiymat, operation_id }
  *      kalit: 'hujjat.imzo_tomonlari' | 'hujjat.dizayn' (qiymat — obyekt yoki null = o'chirish)
  *           | 'f2.tasdiq_rejimi' (qiymat — 'shaxsiy' | 'korporativ')
+ *           | 'taminot.narx_chegara' (qiymat — { narx_foiz?, miqdor_foiz? } yoki null; migratsiya 20270302160000)
  *
  * Actor FAQAT sessiyadan. Ruxsat bazada: o'qish — company.read, yozish — company.profile.update
  * (t2_effective_authorization_v1 — kompaniya profili bilan bir xil yagona haqiqat). Migratsiya: 20261111400000.
@@ -16,7 +17,7 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string };
 type Rpc = { ok?: boolean; code?: string; [k: string]: unknown };
 
-export const KALITLAR = ['hujjat.imzo_tomonlari', 'hujjat.dizayn', 'f2.tasdiq_rejimi'] as const;
+export const KALITLAR = ['hujjat.imzo_tomonlari', 'hujjat.dizayn', 'f2.tasdiq_rejimi', 'taminot.narx_chegara'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { 'Cache-Control': 'no-store' } });
 

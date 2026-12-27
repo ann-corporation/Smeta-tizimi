@@ -9,6 +9,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { katalogNarxlari, narxKuzatuvlari, nazoratIzi, nazoratKirimlari, natijaOl as ol, obyektPaketlari, omborHuquqi } from '../../api/t2-taminot-nazorat';
 import { useTaminotXulosasi, xulosaXatosi } from '../../api/t2-taminot-xulosa';
+import { ChegaraSozlama } from '../../components/ombor/ChegaraSozlama';
 import { ArzonYopilgan } from '../../components/taminot-nazorat/ArzonYopilgan';
 import { MaterialKarta } from '../../components/taminot-nazorat/MaterialKarta';
 import { NarxHarakatiKorinish } from '../../components/taminot-nazorat/NarxHarakatiKorinish';
@@ -74,6 +75,7 @@ function Ichki({ kid }: { kid: number }) {
   return <Sahifa sarlavha="Ta’minot nazorati" tavsif="Material narxi qanday o‘zgargan, kim qimmat sotgan va qancha ortiqcha to‘langan. Narxlar QQS siz." onYangila={yangila} yangilanmoqda={xulosa.isFetching || iz.isFetching || kirim.isFetching || kuz.isFetching}>
     <div className="flex max-w-[1100px] flex-col gap-4 pt-2">
       {!!xulosa.error && <p role="alert" className="m-0 text-[14px] text-danger">{t(xulosaXatosi(xulosa.error))}</p>}
+      <ChegaraSozlama kompaniyaId={kid} />
       {!n && !xulosa.error && <Skelet qatorlar={5} />}
       {(!!n || !!xulosa.error) && <>
         {n && <Qamrov n={n} onNarx={bolim === 'narxsiz' ? undefined : () => tanla('narxsiz')} />}

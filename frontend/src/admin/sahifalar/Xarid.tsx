@@ -1,7 +1,9 @@
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, PackageCheck, Plus, RefreshCw, ShoppingCart, Wallet, X } from 'lucide-react';
-import { t } from '../../i18n/til';
+import { t, raqamFormatla } from '../../i18n/til';
+import { useChegara } from '../../components/ombor/OmborOgohlar';
+import { narxSakrashi } from '../../lib/ombor-prixod/tekshiruv';
 import { toast } from '../../umumiy/ui/Toast';
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -286,7 +288,7 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
   const tayyor = m != null && m > 0 && m <= z.qolgan && kimdan.trim() !== '' && (narx.trim() === '' || (nx != null && nx >= 0))
     && (qqs.trim() === '' || (q != null && q >= 0 && q <= 100)) && (!birlikKerak || birligi.trim() !== '');
   const summa = m != null && nx != null ? m * nx : null;
-  // Taklif: omborning kirim tarixidan (OmborKiritish bilan BIR XIL manba). Faqat ko'rsatiladi; «Qo'llash» bosilgandagina maydonlarga tushadi.
+  // Taklif: omborning kirim tarixidan (OmborKiritish bilan BIR XIL manba). Bo'sh maydonlar o'zi to'ladi, manbasi ko'rsatiladi; «O'zgartirish» — qo'lda.
   const [taklif, setTaklif] = useState<XaridTaklif | null>(null);
   useEffect(() => {
     if (!ochiq) return;
@@ -294,12 +296,15 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
     void xaridTaklifOl(kompaniyaId, z.obyekt_id ?? null, z.nomi, z.birligi ?? '').then((r) => { if (faol) setTaklif(r); }).catch(() => undefined);
     return () => { faol = false; };
   }, [ochiq, kompaniyaId, z.obyekt_id, z.nomi, z.birligi]);
-  const taklifQolla = () => {
+  const kimdanRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
     if (!taklif) return;
-    if (taklif.kimdan && kimdan.trim() === '') setKimdan(taklif.kimdan);
+    if (taklif.kimdan) setKimdan((v) => v || taklif.kimdan!);
     // QQS foizi to'ldirilmaydi: yetkazuvchi QQS hisoblagan-hisoblamagani xaridda aniq bilinadi (ombor formasi ham QQS holatini taxmin qilmaydi).
-    if (taklif.narxSiz != null && narx.trim() === '') setNarx(String(taklif.narxSiz));
-  };
+    if (taklif.narxSiz != null) setNarx((v) => v || String(taklif.narxSiz));
+  }, [taklif]);
+  const chegara = useChegara(kompaniyaId, ochiq && nx != null);
+  const sakrash = nx != null ? narxSakrashi(nx, taklif?.narxSiz ?? null, chegara.narxFoiz) : null;
   const yubor = async () => {
     if (!tayyor || m == null) return;
     const ok = await bajar(() => xaridOldim({ kompaniyaId, zayavkaId: z.id, miqdor: m, narx: nx, qqsFoiz: q, yetkazuvchi: kimdan.trim(), birligi: birlikKerak ? birligi.trim() : null }), 'Sotib olindi deb yozildi.');
@@ -329,13 +334,14 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
           </div>
           {taklif && (taklif.kimdan || taklif.narxQatori) && (
             <div className="rounded-md border border-border p-2 text-[12px] text-text-dim" data-testid="xarid-taklif">
-              <div>{t('Ombor kirimi tarixidan taklif')}:</div>
+              <div>{t('Ombor kirimi tarixidan to‘ldirildi')}:</div>
               {taklif.kimdan && <div>{t('Yetkazuvchi')}: <b>{taklif.kimdan}</b>{taklif.kimdanSana ? ` · ${taklif.kimdanSana}` : ''}</div>}
               {taklif.narxQatori && <div>{taklif.narxQatori}</div>}
-              <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm mt-1" onClick={taklifQolla}>{t('Qo‘llash')}</button>
+              <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm mt-1" onClick={() => { setKimdan(''); setNarx(''); kimdanRef.current?.focus(); }}>{t('O‘zgartirish')}</button>
             </div>
           )}
-          <input className="fz-input w-full" value={kimdan} onChange={(e) => setKimdan(e.target.value)} aria-label={t('Kimdan olindi')} placeholder={t('Kimdan olindi (do‘kon yoki firma)')} />
+          <input ref={kimdanRef} className="fz-input w-full" value={kimdan} onChange={(e) => setKimdan(e.target.value)} aria-label={t('Kimdan olindi')} placeholder={t('Kimdan olindi (do‘kon yoki firma)')} />
+          {sakrash != null && <div className="fz-note fz-note--warn" role="alert" data-testid="xarid-narx-ogoh">{t('Narx oxirgi kirimdan {f}% qimmat.', { f: raqamFormatla(sakrash, { maximumFractionDigits: 1 }) })}</div>}
           {summa != null && <div className="text-text-dim">{t('Jami: {s} so‘m (QQS siz)', { s: pul(summa) })}</div>}
           {m != null && m > z.qolgan && <div className="text-[12px] text-danger">{t('So‘ralganidan ko‘p sotib olib bo‘lmaydi.')}</div>}
           <div className="flex justify-end gap-2">

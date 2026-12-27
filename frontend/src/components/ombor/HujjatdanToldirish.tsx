@@ -14,6 +14,7 @@ import {
   type Moslik, type SmetaMaterial, type Tanlov,
 } from '../../lib/hujjat-oqish/moslash';
 import { kirimYuklari, sanaIso } from '../../lib/hujjat-oqish/yozish';
+import { summadanNarx } from '../../lib/taminot-nazorat/narx-kiritish';
 import { birlikLugat, lugatMosla, oyrenishYozuvi, type LugatSinonim, type Nomzod } from '../../lib/ombor-moslash/lugat';
 import type { OqilganHujjat, OqilganQator } from '../../lib/hujjat-oqish/turlar';
 import { oxirgiObyektOl } from '../../lib/xarid-avto';
@@ -34,9 +35,12 @@ type Bosqich = 'bosh' | 'narx' | 'oqilmoqda' | 'korik' | 'yozilmoqda';
 type QatorHolatMa = { moslik: Moslik; tanlov: Tanlov | null; birlikRozi: boolean; otkaz: boolean; miqdor: string; birlik: string; ochiq: boolean };
 
 export type XaridTanlov = { miqdor: number; birligi: string | null; nomi: string; hujjat: string };
+/** «Qabul» kartasiga qoralama: hujjatdagi bitta qator (odam tekshirib o'zi saqlaydi). narxSiz — faqat hujjatda QQS siz summa bo'lsa. */
+export type QabulQoralama = { nomi: string; birligi: string | null; miqdor: number | null; narxSiz: number | null; raqam: string | null; yetkazuvchi: string | null; qatorSoni: number };
 type Props = {
   kompaniyaId: number;
-  rejim: 'kirim' | 'xarid';
+  rejim: 'kirim' | 'xarid' | 'qabul';
+  onQoralama?: (q: QabulQoralama) => void;
   /** kirim: omborning o'zi. xarid: ombor ma'lum bo'lsa (alias eslab qolish uchun), bo'lmasa null. */
   skladId: number | null;
   /** xarid: «Keldi» kartasidagi material (qator shunga solishtiriladi). */
@@ -54,7 +58,7 @@ function moslikSatri(tanlov: Tanlov | null, sinonimdan: boolean) {
 }
 const farqSatri = (f: Farq) => `${t(FARQ_MATNI[f.tur])}: ${t('kutilgan')} ${pul(f.kutilgan)}, ${t('hujjatda')} ${pul(f.hujjatda)} (${f.farq > 0 ? '+' : ''}${pul(f.farq)})`;
 
-export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozildi, onXaridTanlandi, servis = HAQIQIY_SERVIS }: Props) {
+export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozildi, onXaridTanlandi, onQoralama, servis = HAQIQIY_SERVIS }: Props) {
   const [bosqich, setBosqich] = useState<Bosqich>('bosh');
   const [fayl, setFayl] = useState<File | null>(null);
   const [holat, setHolat] = useState<TokenHolat | null>(null);
@@ -275,6 +279,15 @@ export function HujjatdanToldirish({ kompaniyaId, rejim, skladId, xarid, onYozil
                   if (oy && skladId != null) void servis.oyren(kompaniyaId, skladId, { tur: 'material', ibora: oy.ibora, kanonik: oy.kanonik, ...(oy.birlik ? { birlik: oy.birlik } : {}) }).catch(() => undefined);
                   onXaridTanlandi?.({ miqdor: q.miqdori!, birligi: q.birligi, nomi: q0.nomi, hujjat: [hujjat.raqam ? '№' + hujjat.raqam : '', hujjat.sana ?? ''].filter(Boolean).join(' ') }); tozala(); setOchiq(false); }}>{t('Shu qator keldi')}: {n(q.miqdori)} {q.birligi ?? ''}</button>
             </div>}
+
+            {rejim === 'qabul' && <button type="button" className="fz-btn mt-2 min-h-[48px] w-full justify-center" data-testid="hujjat-qabulga"
+              onClick={() => {
+                const narxSiz = q0.jamiNdsSiz != null && q0.miqdori != null ? summadanNarx(q0.jamiNdsSiz, q0.miqdori) : null;
+                const tn = s.tanlov && !s.tanlov.yangi ? s.tanlov : null;
+                onQoralama?.({ nomi: tn?.nomi ?? q0.nomi, birligi: tn && !birlikFarqi(q, tn) ? tn.birligi ?? q0.birligi : q0.birligi, miqdor: q.miqdori, narxSiz,
+                  raqam: hujjat.raqam, yetkazuvchi: yetkazuvchi.trim() || null, qatorSoni: hujjat.qatorlar.length });
+                tozala(); setOchiq(false);
+              }}>{t('Qabul kartasiga')}: {n(q.miqdori)} {q.birligi ?? ''}</button>}
 
             {rejim === 'kirim' && <label className="mt-2 flex min-h-[40px] items-center gap-2 text-[12px] text-text-dim"><input type="checkbox" checked={s.otkaz} onChange={(e) => yangila(i, { otkaz: e.target.checked })} />{t('Bu qatorni yozmaslik')}</label>}
           </li>;

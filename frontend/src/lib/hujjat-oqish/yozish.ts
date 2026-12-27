@@ -54,6 +54,7 @@ export async function kirimYuklari(p: { kompaniyaId: number; skladId: number; hu
       ...(narxOk ? { narx: String(q.narxi), nds_holati: ndsSiz ? ('nds_siz' as const) : ('nomalum' as const) } : {}),
       sana, kontragent: p.hujjat.yetkazuvchi?.trim() || undefined,
       izoh: `Hujjat${p.hujjat.raqam ? ' №' + p.hujjat.raqam : ''}${p.hujjat.sana ? ' ' + p.hujjat.sana : ''}`.slice(0, 200),
+      ...(p.hujjat.raqam?.trim() ? { sf: p.hujjat.raqam.trim() } : {}),
       obyekt_id: p.obyektId,
       operation_id: await mazmundanId(p.kompaniyaId, p.skladId, belgi, i, tanlov.nomi, birligi, miqdor),
     });
