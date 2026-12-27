@@ -12,6 +12,7 @@ import { loyihachiBugunOl, type BugunSanoq } from '../../api/t2-loyihachi';
 import { bugunTomoni, bugunTugmalari } from '../../lib/loyihachi/chizma-yadro';
 import { t } from '../../i18n/til';
 import { RoyxatSkeleti, XatoQayta } from '../laboratoriya/holat';
+import { JavobsizSavollar } from './ChizmaDavom';
 
 export default function LoyihachiBugun() {
   const { joriy } = useKompaniya();
@@ -41,6 +42,10 @@ export default function LoyihachiBugun() {
             <p className="mt-1 text-sm text-text-dim">{t(x.izoh)}</p>
           </Link>))}
       </div>
+      <section className="fz-card mt-3 space-y-2 p-4">
+        <h2 className="text-base font-semibold">{t('Javobsiz savollar')}</h2>
+        <JavobsizSavollar kompaniyaId={kompaniyaId} />
+      </section>
     </Sahifa>
   );
 }

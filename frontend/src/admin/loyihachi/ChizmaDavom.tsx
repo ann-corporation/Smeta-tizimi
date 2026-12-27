@@ -23,10 +23,13 @@ export function JavobsizSavollar({ kompaniyaId }: { kompaniyaId: number }) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let bekor = false;
-    void javobsizSavollarOl(kompaniyaId, bugunToshkent()).then((r) => {
-      if (bekor) return;
-      if (r.ok) { setRoyxat(r.natija); setXato(''); } else setXato(r.error);
-    });
+    void (async () => {
+      try {
+        const r = await javobsizSavollarOl(kompaniyaId, bugunToshkent());
+        if (bekor) return;
+        if (r.ok) { setRoyxat(r.natija); setXato(''); } else setXato(r.error);
+      } catch (e) { if (!bekor) setXato(e instanceof Error ? e.message : String(e)); }
+    })();
     return () => { bekor = true; };
   }, [kompaniyaId, tick]);
   if (xato) return <XatoQayta matn={xato} qayta={() => { setXato(''); setRoyxat(null); setTick((x) => x + 1); }} />;
@@ -37,13 +40,17 @@ export function JavobsizSavollar({ kompaniyaId }: { kompaniyaId: number }) {
     { nom: t('Menga kelgan — javob berishim kerak'), qatorlar: royxat.filter((s) => s.menga) },
     { nom: t('Men yozgan — javob kutilyapti'), qatorlar: royxat.filter((s) => !s.menga) },
   ].filter((g) => g.qatorlar.length > 0);
+  const kechikkan = royxat.filter((s) => s.kechikdi);
+  const eng = [...kechikkan].sort((a, b) => String(a.muddat).localeCompare(String(b.muddat)))[0];
   return (
-    <div className="space-y-2 text-xs" data-testid="javobsiz-savollar">{guruhlar.map((g) => (
+    <div className="space-y-2 text-xs" data-testid="javobsiz-savollar">
+      {eng && <p role="status" className="font-semibold text-warn">{t('{n} ta savol muddati o‘tgan. Eng eskisi: «{nom}» ({muddat}).', { n: kechikkan.length, nom: eng.sarlavha, muddat: sana(eng.muddat) })}</p>}
+      {guruhlar.map((g) => (
       <div key={g.nom} className="space-y-1">
         <div className="font-semibold">{g.nom} ({g.qatorlar.length})</div>
         <ul className="space-y-1">{g.qatorlar.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1">
-            <Link className="text-accent underline" to="/admin/murojaatlar?turi=savol">{s.sarlavha}</Link>
+            <Link className="text-accent underline" to={`/admin/murojaatlar?turi=savol&yonalish=${s.menga ? 'menga' : 'mendan'}&id=${s.id}`}>{s.sarlavha}</Link>
             {s.obyekt_nom && <span className="text-text-dim">{s.obyekt_nom}</span>}
             {s.qarshi_nom && <span className="text-text-dim">{s.menga ? t('Kimdan') : t('Kimga')}: {s.qarshi_nom}</span>}
             {s.muddat ? <span className={s.kechikdi ? 'fz-stamp fz-stamp--warn' : 'text-text-dim'}>{t('Muddat')}: {sana(s.muddat)}{s.kechikdi ? ` — ${t('kechikkan')}` : ''}</span> : <span className="text-text-dim">{t('Muddatsiz')}</span>}
