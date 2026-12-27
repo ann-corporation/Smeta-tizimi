@@ -58,7 +58,7 @@ export default function Shartnoma({ qamrov, versiya, bpNom, spNom, kid, qkSoni =
     { key: 'bolim', header: t('Razdel'), truncate: 200, value: (q) => q.bolim },
     { key: 'nom', header: t('Ish'), primary: true, truncate: 340, value: (q) => q.nom },
     { key: 'birlik', header: t('Birlik'), value: (q) => q.birlik },
-    { key: 'hajm', header: t('Hajm'), type: 'number', value: (q) => q.hajm },
+    { key: 'hajm', header: t('Hajm'), type: 'number', value: (q) => q.hajm, render: (q) => (q.hajm == null ? '—' : q.hajm.toLocaleString('ru-RU', { maximumFractionDigits: 10 })) },
     { key: 'narx', header: t('Birlik narx'), type: 'money', value: (q) => q.ish_narx },
     { key: 'summa', header: t('Summa (ustamasiz, QQS siz)'), type: 'money', value: (q) => q.summa },
   ];

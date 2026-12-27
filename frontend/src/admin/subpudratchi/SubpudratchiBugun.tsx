@@ -8,6 +8,7 @@
 import { bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import SpHisoblar from '../subpudrat/SpHisoblar';
 import { ClipboardList, FileCheck2, HardHat, RefreshCw, Wallet, Handshake } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -248,6 +249,7 @@ export default function SubpudratchiBugun() {
 
         <section id="tolov" className="fz-panel" aria-label={t('To‘lov holati')}>
           <div className="fz-panel__h"><span>{t('To‘lov holati')}</span></div>
+          {kid != null && <SpHisoblar kid={kid} />}
           {tolov !== null && tolov.length === 0 && <p className="text-[13px] text-text-mute">{t('Qabul qilingan akt yo‘q.')}</p>}
           <ul className="divide-y divide-border text-[13px]">
             {(tolov ?? []).map((q) => {

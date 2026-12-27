@@ -49,6 +49,17 @@ export default function Kelishuv() {
   const op = useRef<{ iz: string; id: string } | null>(null);
   const opId = (iz: string) => { if (op.current?.iz !== iz) op.current = { iz, id: yangiOperationId() }; return op.current.id; };
 
+  /* Fakt kelishilgan hajmdan oshganda: qo'shimcha kelishuv shu hajm bilan to'ldirilgan holda ochiladi. */
+  const qkNom = qs.get('qk_nom');
+  const qkHajm = Number(qs.get('qk_hajm'));
+  useEffect(() => {
+    if (!qkNom || !(qkHajm > 0) || !data || !hk || 'xato' in hk) return;
+    const v = data.versiyalar.find((x) => x.raqam === data.qamrov.versiya);
+    const x = v?.qatorlar.find((y) => y.nom === qkNom);
+    setQkTayyor(x && x.hajm != null ? [{ qator_id: x.qator_id, nom: x.nom, kelishilgan: x.hajm, smeta: qkHajm }] : undefined);
+    setQkOchiq(true);
+  }, [qkNom, qkHajm, data, hk]);
+
   const yukla = useCallback(async () => {
     if (kid == null || id == null) return;
     setXato(null);
@@ -197,7 +208,7 @@ export default function Kelishuv() {
 
       {kutayotganQk && kid != null && <QkKutayotgan kid={kid} qamrovId={q.id} joriy={joriyV} taklif={kutayotganQk} usul={q.usul} qqs={q.qqs_foiz} tomon={tomon} yangila={() => void yukla()} />}
       {q.holat === 'imzolangan' && !kutayotganQk && kid != null && hisobKitob && (qkOchiq
-        ? <QkTuzish key={joriyV.raqam} kid={kid} qamrovId={q.id} joriy={joriyV} usul={q.usul} tomon={tomon} obyektId={q.obyekt_id} boshlangich={qkTayyor} yopish={() => setQkOchiq(false)} yangila={() => void yukla()} />
+        ? <QkTuzish key={joriyV.raqam} kid={kid} qamrovId={q.id} joriy={joriyV} usul={q.usul} tomon={tomon} obyektId={q.obyekt_id} boshlangich={qkTayyor} boshIzoh={qkNom ? t('Fakt kelishilgan hajmdan oshgani sababli.') : undefined} yopish={() => setQkOchiq(false)} yangila={() => void yukla()} />
         : (
           <div className="flex flex-wrap items-center gap-2">
             {tomon === 'bp' && q.obyekt_id != null && <SmetaFarqi obyektId={q.obyekt_id} versiya={joriyV} tayyorla={(f) => { setQkTayyor(f); setQkOchiq(true); }} />}

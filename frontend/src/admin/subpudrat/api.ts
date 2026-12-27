@@ -33,7 +33,8 @@ const shaklXato: Rad = { ok: false, code: 'SHAKL', error: '', qatorlar: [] };
 
 async function sorov(url: string, init?: RequestInit): Promise<Xom> {
   try {
-    const r = await fetch(url, { credentials: 'same-origin', ...init });
+    /* Cheksiz skelet bo'lmasin: javob kelmasa xato holati va «Qayta urinish». Yozuvlar operation_id bilan idempotent. */
+    const r = await fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(init ? 60_000 : 30_000), ...init });
     const d: unknown = await r.json();
     return obj(d) ? d : { ok: false, code: 'SHAKL' };
   } catch (e) { return { ok: false, code: 'TARMOQ', error: e instanceof Error ? e.message : String(e) }; }

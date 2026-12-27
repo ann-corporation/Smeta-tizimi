@@ -290,5 +290,33 @@
   "Bu taklif bekor qilinadi va nusxasi tahrirga ochiladi. Davom etamizmi?": {
     "ru": "Это предложение будет отменено, а его копия откроется для редактирования. Продолжить?",
     "en": "This offer will be cancelled and a copy opened for editing. Continue?"
+  },
+  "«{nom}»: kelishilgan hajmdan ortiq saqlanmaydi. Qo‘shimcha kelishuv so‘raysizmi?": {
+    "ru": "«{nom}»: сверх согласованного объёма не сохраняется. Запросить дополнительное соглашение?",
+    "en": "“{nom}”: cannot save above the agreed volume. Request an additional agreement?"
+  },
+  "Saqlanmadi: kelishilgan hajmdan oshib ketdi.": {
+    "ru": "Не сохранено: превышен согласованный объём.",
+    "en": "Not saved: the agreed volume is exceeded."
+  },
+  "Fakt kelishilgan hajmdan oshgani sababli.": {
+    "ru": "Факт превысил согласованный объём.",
+    "en": "Actual work exceeded the agreed volume."
+  },
+  "Javobingiz kutilmoqda": {
+    "ru": "Ожидается ваш ответ",
+    "en": "Your reply is awaited"
+  },
+  "To‘lov muddati: {sana}": {
+    "ru": "Срок оплаты: {sana}",
+    "en": "Payment due: {sana}"
+  },
+  "To‘lov muddati belgilanmagan": {
+    "ru": "Срок оплаты не указан",
+    "en": "Payment date not set"
+  },
+  "Hisob-kitobni o‘qib bo‘lmadi.": {
+    "ru": "Не удалось прочитать расчёты.",
+    "en": "Could not load the settlement."
   }
 }

@@ -9,6 +9,28 @@ alter table public.t2_sub_qamrov add column if not exists bp_xarajat numeric;
 comment on column public.t2_sub_qamrov.bp_xarajat is 'Bosh pudratchining shu subpudrat bo''yicha o''z xarajat bahosi (qo''lda, QQS siz). NULL = kiritilmagan. Subpudratchiga berilmaydi.';
 
 -- Qabul/yuborilgan hajmdan past tushmaslik va aktli qatorda narx himoyasi. NULL = mumkin, aks holda {code, qator_id}.
+-- Ko'zgu obyekt: ajratilgan hajm shartnoma hajmi — jami fakt undan oshmaydi (kamaytiruvchi tuzatish doim o'tadi).
+create or replace function public._t2_sub_oyna_fakt_chegara_v1()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_limit numeric; v_jami numeric;
+begin
+  if coalesce(new.hajm, 0) <= 0 then return null; end if;
+  if not exists (select 1 from public.t2_sub_topshiriq t where t.oyna_qator_id = new.qator_id) then return null; end if;
+  if not exists (select 1 from public.t2_akt a where a.id = new.akt_id and a.tur = 'fakt') then return null; end if;
+  select q.hajm into v_limit from public.t2_qator q where q.id = new.qator_id for update;
+  if v_limit is null then return null; end if;
+  select coalesce(sum(aq.hajm), 0) into v_jami from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id
+   where aq.qator_id = new.qator_id and a.tur = 'fakt' and a.holat is distinct from 'bekor';
+  if v_jami > v_limit + 0.000001 then
+    raise exception 'SUB_OYNA_OSHDI: kelishilgan hajmdan ortiq fakt yozilmaydi (qo''shimcha kelishuv kerak)' using errcode = 'P0001';
+  end if;
+  return null;
+end $$;
+revoke all on function public._t2_sub_oyna_fakt_chegara_v1() from public, anon, authenticated;
+drop trigger if exists t2_sub_oyna_fakt_chegara_trg on public.t2_akt_qator;
+create constraint trigger t2_sub_oyna_fakt_chegara_trg after insert or update of hajm on public.t2_akt_qator
+  deferrable initially deferred for each row execute function public._t2_sub_oyna_fakt_chegara_v1();
+
 create or replace function public._t2_sub_qk_tekshir_v1(p_qamrov_id bigint, p_yangi jsonb)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare t record; e jsonb; v_hajm numeric; v_bola integer;

@@ -269,6 +269,17 @@ assert.equal(rk.sp.nom, '«Sinov Sub» MCHJ'); assert.equal(rk.sp.inn, '00000000
 assert.equal((await call('t2_sub_qamrov_rekvizit_v1', 91, 9, s.id)).code, 'TOPILMADI');
 ok('rekvizit faqat ishtirokchilarga; noma\'lum = null');
 
+const oq = (await db.query('select t.oyna_qator_id id, q.hajm, q.obyekt_id from t2_sub_topshiriq t join t2_qator q on q.id = t.oyna_qator_id where t.holat = \'faol\' order by 1 limit 1')).rows[0];
+const fakt = async (hajm) => {
+  const a = (await db.query("insert into t2_akt(obyekt_id, tur, holat) values ($1, 'fakt', 'tasdiqlangan') returning id", [oq.obyekt_id])).rows[0].id;
+  await db.query('insert into t2_akt_qator(akt_id, qator_id, hajm) values ($1, $2, $3)', [a, oq.id, hajm]);
+};
+const jami = Number((await db.query("select coalesce(sum(aq.hajm), 0) s from t2_akt_qator aq join t2_akt a on a.id = aq.akt_id and a.tur = 'fakt' where aq.qator_id = $1", [oq.id])).rows[0].s);
+await fakt(Number(oq.hajm) - jami);
+await assert.rejects(fakt(0.5), /SUB_OYNA_OSHDI/);
+await fakt(-0.5);
+ok('ko\'zgu obyektda ajratilgan hajmdan ortiq fakt rad etiladi, kamaytirish o\'tadi');
+
 await assert.rejects(db.exec(yon('rollback')), /SUB_QK_ROLLBACK_NONEMPTY/);
 await db.exec('rollback');
 ok('yozuv bor bo\'lsa rollback rad etiladi');

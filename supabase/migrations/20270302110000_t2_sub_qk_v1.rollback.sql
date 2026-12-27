@@ -8,6 +8,8 @@ do $g$ begin
     raise exception 'SUB_QK_ROLLBACK_NONEMPTY';
   end if;
 end $g$;
+drop trigger if exists t2_sub_oyna_fakt_chegara_trg on public.t2_akt_qator;
+drop function if exists public._t2_sub_oyna_fakt_chegara_v1();
 drop function if exists public.t2_sub_qamrov_shartnoma_v1(bigint, bigint, bigint, bigint);
 drop function if exists public.t2_sub_qamrov_xarajat_v1(bigint, bigint, bigint, numeric);
 drop function if exists public.t2_sub_qamrov_muddat_v1(bigint, bigint, bigint, date);

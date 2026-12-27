@@ -13,6 +13,8 @@ import type { Kiritma } from '../fakt-jurnal';
 import { qiymatBirlikOgohi } from '../fakt-birlik-ogoh';
 import { chunkXatosimi, yangiVersiyaChiqdimi, yangiVersiyaniTekshir, yangiVersiyaQoralamaMatni } from '../../_shared/versiya';
 import { faktPaketniYoz } from './faktni-saqla';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { oynaChegarasi } from '../../admin/subpudrat/oynaChegara';
 import { maydongaOt } from './maydonga-ot';
 import { chalaTanlov, joriyHolat } from '../fakt-manba/joriy';
 import type { FaktPaketi } from './paket';
@@ -44,6 +46,7 @@ export function useFaktSaqlash(o: {
 }) {
   const { obyektId, sana, kiritmalar, paket, faktlar, smetalar, qatorOl, ozgarishSoni, holatniYangila, tozala, onSaqlandi, qoralamaYozDarhol, qoralamaTozala, izoh, fokusgaOt } = o;
   const [band, setBand] = useState(false);
+  const kompaniyaId = useKompaniya()?.joriy?.id ?? null;
   /** `imzo` — shu operation_id bilan BIRINCHI yuborilgan paket (bir xil id + boshqa paket = server «takror» deb jim qaytarishi mumkin). */
   const op = useRef<{ id: string; imzo: string | null }>({ id: yangiOperationId(), imzo: null });
   const ishda = useRef<SaqlashNatija | null>(null);
@@ -71,6 +74,14 @@ export function useFaktSaqlash(o: {
       maydongaOt(el);
       return false;
     }
+    // Subpudrat ko'zgu obyekti: kelishilgan hajmdan ortiq saqlanmaydi.
+    const oshganlar = paket.qatorlar.flatMap((x) => {
+      const q = qatorOl(x.qator_id);
+      if (!q || q.smeta == null || !(x.hajm > 0)) return [];
+      const jami = Number((q.fakt + x.hajm).toFixed(6));
+      return jami > q.smeta ? [{ nom: q.nom, jami }] : [];
+    });
+    if (oshganlar.length && await oynaChegarasi(kompaniyaId, obyektId, oshganlar)) { qoralamaYozDarhol(); return false; }
     // Birlik xatosi gumoni («100М3» ga 300): faqat ogohlantirish — foydalanuvchi baribir saqlashi mumkin.
     const ogohSoni = paket.qatorlar.filter((x) => { const q = qatorOl(x.qator_id); const k = kiritmalar[x.qator_id]; return !!q && !!k && qiymatBirlikOgohi(k.qiymat, k.rejim, q.smeta, q.fakt, q.birlik) != null; }).length;
     if (ogohSoni > 0 && !await tasdiqSora({ matn: t('{n} qatorda fakt smetadan ancha oshgan — baribir saqlansinmi?', { n: ogohSoni }), xavfli: true })) return false;

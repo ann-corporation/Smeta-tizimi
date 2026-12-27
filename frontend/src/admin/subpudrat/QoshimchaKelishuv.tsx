@@ -83,10 +83,11 @@ export function QkKutayotgan({ kid, qamrovId, joriy, taklif, usul, qqs, tomon, y
 type Satr = { qator_id: number; nom: string | null; birlik: string | null; hajm: string; narx: string; asl: { hajm: number | null; narx: number | null } | null; olindi: boolean };
 
 /** Taklif tuzish: joriy ro'yxat oldindan to'ldirilgan, faqat o'zgartirishni yozadi. Yangi ishni faqat bosh pudratchi qo'shadi. */
-export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlangich, yopish, yangila }: {
+export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlangich, boshIzoh, yopish, yangila }: {
   kid: number; qamrovId: number; joriy: Versiya; usul: Usul; tomon: Tomon; obyektId: number | null; yopish: () => void; yangila: () => void;
   /** Tizim tayyorlab bergan farq (smeta o'zgargani): hajm yangilanadi yoki qator olinadi. */
   boshlangich?: SmetaFarq[];
+  boshIzoh?: string;
 }) {
   const [satrlar, setSatrlar] = useState<Satr[]>(() => joriy.qatorlar.map((q) => {
     const f = boshlangich?.find((x) => x.qator_id === q.qator_id);
@@ -98,7 +99,7 @@ export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlang
   }));
   const [k, setK] = useState(joriy.param.k == null ? '' : String(joriy.param.k));
   const [foizlar, setFoizlar] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(joriy.param.foizlar ?? {}).map(([a, b]) => [a, String(b)])));
-  const [izoh, setIzoh] = useState(boshlangich?.length ? t('Smeta hajmi o‘zgargani sababli.') : '');
+  const [izoh, setIzoh] = useState(boshIzoh ?? (boshlangich?.length ? t('Smeta hajmi o‘zgargani sababli.') : ''));
   const [band, setBand] = useState(false);
   const [d, setD] = useState<Daraxt | null>(null);
   const op = useRef<{ iz: string; id: string } | null>(null);

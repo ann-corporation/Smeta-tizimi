@@ -22,7 +22,8 @@ export function SubpudratchiYol() {
   useSahifaNomi('Menga taklif qilingan ishlar');
   if (b === 'kun') return <SubKunKiritish />;
   if (b === 'kelishuv') return <Kelishuv />;
-  if (b === 'bugun') return <SubpudratchiBugun />;
+  /* «To'lov holati» va «aktim» havolalari shu sahifaning bo'limlari — takliflar ro'yxatiga tushmasin. */
+  if (b === 'bugun' || b === 'tolov' || b === 'akt') return <SubpudratchiBugun />;
   return <SpBosh eski={<SubpudratchiBugun />} />;
 }
 
