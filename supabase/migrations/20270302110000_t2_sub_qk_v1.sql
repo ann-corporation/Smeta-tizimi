@@ -17,7 +17,7 @@ begin
   if coalesce(new.hajm, 0) <= 0 then return null; end if;
   if not exists (select 1 from public.t2_sub_topshiriq t where t.oyna_qator_id = new.qator_id) then return null; end if;
   if not exists (select 1 from public.t2_akt a where a.id = new.akt_id and a.tur = 'fakt') then return null; end if;
-  select q.hajm into v_limit from public.t2_qator q where q.id = new.qator_id for update;
+  select q.hajm into v_limit from public.t2_qator q where q.id = new.qator_id and q.versiya_holat = 'faol' for update;
   if v_limit is null then return null; end if;
   select coalesce(sum(aq.hajm), 0) into v_jami from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id
    where aq.qator_id = new.qator_id and a.tur = 'fakt' and a.holat is distinct from 'bekor';
