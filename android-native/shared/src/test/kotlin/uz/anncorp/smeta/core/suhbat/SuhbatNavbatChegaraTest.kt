@@ -25,7 +25,7 @@ class SuhbatNavbatChegaraTest {
     @Test fun chegaradan_keyin_toxtaydi_va_faqat_tugma_bilan_ketadi() = runTest {
         var soni = 0
         var vaqt = 100L
-        val n = SuhbatNavbat({ SuhbatXabarKlient { soni++; SuhbatNatija.Tarmoq } }, { BoshMedia }, papka.root, cipher, { "d1" }) { vaqt }
+        val n = SuhbatNavbat({ SuhbatXabarKlient({ soni++; SuhbatNatija.Tarmoq }) }, { BoshMedia }, papka.root, cipher, { "d1" }) { vaqt }
         val id = n.qosh("dm-1-2", "salom", null)
         vaqt += RetryLimits.MAX_AGE_MS
         repeat(RetryLimits.MIN_AGED_ATTEMPTS + 5) { n.hammasiniYubor() }

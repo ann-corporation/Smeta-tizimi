@@ -5,9 +5,8 @@
  */
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
-import { omborEksport, omborKontekst, omborQoldiq, omborQoldiqSana, omborRoyxat, omborTarix, type OmborFiltr, type OmborGuruh, type OmborQoldiq } from '../../api/t2-ombor';
+import { omborKontekst, omborQoldiq, omborQoldiqSana, omborRoyxat, omborTarix, type OmborFiltr, type OmborGuruh, type OmborQoldiq } from '../../api/t2-ombor';
 import { toast } from '../../umumiy/ui/Toast';
-import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { omborXatoMatni } from './ombor-xato';
 import { MaterialKartasi } from './MaterialKartasi';
@@ -29,7 +28,9 @@ const SAHIFA = 50;
 const bugun = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
 
 /** Ombor ish joyidagi tanlangan ombor: server qidiruvi/sahifalash, o'tgan sana, filtrlar, Excel, material kartasi (tarix, tuzatish, storno). */
-export type YagonaSklad = { id: number; nom: string; yozishMumkin: boolean; yangilash: number; onOzgardi: () => void };
+export type YagonaSklad = { id: number; nom: string; yozishMumkin: boolean; yangilash: number; onOzgardi: () => void;
+  /** Excel: faylni ish joyi yuklab beradi (token serverda yechiladi). */
+  excel: (filtr: Record<string, string>, sana?: string) => Promise<void> };
 
 function IzRoyxati({ iz, xato }: { iz: Iz[] | null; xato: boolean }) {
   if (xato) return <span role="alert" className="text-danger">{t('Harakat izi o‘qilmadi.')}</span>;
@@ -65,11 +66,8 @@ export function YagonaQoldiq({ kompaniyaId, obyektlar, obyektId: boshObyekt, skl
   useEffect(() => { const id = setTimeout(() => void sahifaYukla(), qidir ? 250 : 0); return () => clearTimeout(id); }, [sahifaYukla, yangilash, qidir]);
   useEffect(() => { setOffset(0); }, [qidir, tur, musbat, sana, kompaniyaId, skladId]);
   const eksport = async () => {
-    if (skladId == null) return;
-    setEks(true); const r = await omborEksport(kompaniyaId, skladId, { qidir: qidir.trim() || undefined, tur: tur || undefined, musbat } as Record<string, string>, 'qoldiq', otgan ? sana : undefined); setEks(false);
-    if (!r.ok) { toast(omborXatoMatni(r.code, r.xabar), 'danger'); return; }
-    // Yagona yuklab berish yo'li: tizim imzosi + manba QR (token serverda yechilgan).
-    downloadBlob(new Uint8Array(await r.blob.arrayBuffer()), r.faylNomi);
+    if (!sklad) return;
+    setEks(true); await sklad.excel({ qidir: qidir.trim() || undefined, tur: tur || undefined, musbat } as Record<string, string>, otgan ? sana : undefined); setEks(false);
   };
   /* Ro'yxat har renderda yangi massiv bo'lishi mumkin — faqat mazmuni o'zgarganda qayta o'qiladi. */
   const nomKaliti = obyektlar.map((o) => `${o.id}:${o.nom}`).join('|');

@@ -10,7 +10,8 @@ vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
 import { YagonaQoldiq } from './YagonaQoldiq';
 
 const G = { kalit: 'k', nomi: 'Sement', birligi: 't', tur: null, kirim: 20, chiqim: 8, qoldiq: 12, variantlar_soni: 3, harakatlar: 3, oxirgi_sana: '2026-11-01' };
-const chiz = () => render(<YagonaQoldiq kompaniyaId={3} obyektlar={[{ id: 5, nom: 'Sinov obyekt' }]} sklad={{ id: 9, nom: 'Bosh ombor', yozishMumkin: true, yangilash: 0, onOzgardi: vi.fn() }} />);
+const excel = vi.fn(async () => {});
+const chiz = () => render(<YagonaQoldiq kompaniyaId={3} obyektlar={[{ id: 5, nom: 'Sinov obyekt' }]} sklad={{ id: 9, nom: 'Bosh ombor', yozishMumkin: true, yangilash: 0, onOzgardi: vi.fn(), excel }} />);
 const tayyorla = () => {
   api.omborKontekst.mockResolvedValue({ ok: true, omborlar: [{ id: 9, nom: 'Bosh ombor', kompaniya_id: 3 }] });
   api.omborQoldiq.mockResolvedValue({ ok: true, jami: 120, limit: 50, offset: 0, turlar: ['Bog‘lovchi'], qatorlar: [G] });
@@ -30,7 +31,7 @@ describe('ombor yagona qoldiq', () => {
     expect(api.omborQoldiq.mock.calls.every((c) => c[1] === 9)).toBe(true);
   });
   it('server qidiruvi, «faqat ostatkasi bor» va Excel filtri', async () => {
-    tayyorla(); api.omborEksport.mockResolvedValue({ ok: false, code: 'X' }); chiz();
+    tayyorla(); chiz();
     await screen.findByText('Sement');
     expect(api.omborQoldiq.mock.calls[0][2]).toMatchObject({ musbat: '1' });
     fireEvent.change(screen.getByLabelText('Material qidirish'), { target: { value: 'cem' } });
@@ -38,7 +39,7 @@ describe('ombor yagona qoldiq', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     await waitFor(() => expect(api.omborQoldiq.mock.calls.at(-1)![2]).toMatchObject({ musbat: '0' }));
     fireEvent.click(screen.getByRole('button', { name: 'Excel' }));
-    await waitFor(() => expect(api.omborEksport).toHaveBeenCalledWith(3, 9, expect.objectContaining({ qidir: 'cem', musbat: '0' }), 'qoldiq', undefined));
+    await waitFor(() => expect(excel).toHaveBeenCalledWith(expect.objectContaining({ qidir: 'cem', musbat: '0' }), undefined));
   });
   it('karta: chiqim qaysi obyektga berilgani ko‘rinadi', async () => {
     tayyorla();
