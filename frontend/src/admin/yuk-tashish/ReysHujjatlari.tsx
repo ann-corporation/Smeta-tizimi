@@ -5,6 +5,11 @@
  * Imzo — mavjud tasdiqlar (qabul, qadamlar, yakuniy tasdiq, bitim kartasi); yangi e-imzo yo'q. Yuklab olish — tokensiz o'chiq (sababi yozilgan).
  */
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { Printer, X } from 'lucide-react';
+import { QuraiBelgisi } from '../../components/brend/QuraiBelgisi';
+import { ytReysQaydOl } from '../../api/t2-yuk-park';
+import type { ReysQayd } from '../../lib/yuk-tashish/park';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { t } from '../../i18n/til';
@@ -15,7 +20,7 @@ import {
 } from '../../lib/yuk-tashish/bitim-hujjat';
 import ReysYakun from './ReysYakun';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
-import { HUJJAT_NOMI, TOKEN_YOQ_SABAB, YUK_TOKEN_KODI, hujjatModel, narxBloki, sverkaModel, type HujjatModel } from '../../lib/yuk-tashish/hujjat-eksport';
+import { DIQQAT_SARLAVHA, HUJJAT_NOMI, TOKEN_YOQ_SABAB,YUK_TOKEN_KODI, hujjatModel, narxBloki, sverkaModel, type HujjatModel } from '../../lib/yuk-tashish/hujjat-eksport';
 import { serverYoq, yhBitimBogla, yhOl, yhSaqla, yhSverka, yhXato, type HujjatSaqla } from '../../api/t2-yuk-hujjat';
 
 export const SXEMA_NOM: Record<Sxema, string> = {
@@ -75,8 +80,42 @@ export function HujjatKorinish({ model }: { model: HujjatModel }) {
       )}
       {model.bandlar.map((b, i) => <p key={i} className="mt-1">{b}</p>)}
       <div className="mt-2 flex flex-wrap gap-4 text-[12px]">{model.imzolar.map((r) => <span key={r}>{r}: ____________</span>)}</div>
+      {model.diqqat.length > 0 && (
+        <div className="mt-2 text-[12px] text-warn" data-testid="hujjat-diqqat">
+          <b>{DIQQAT_SARLAVHA}</b>
+          <ul className="m-0 list-disc pl-4">{model.diqqat.map((d) => <li key={d.nom}>{t(d.nom)}{d.sabab ? ` — ${d.sabab}` : ''}</li>)}</ul>
+        </div>
+      )}
+      <QuraiBelgisi manba="hujjat" />
     </div>
   );
+}
+
+/** Reys qaydidagi haqiqiy ortilgan miqdor TTN va aktga qo‘shiladi (yo‘q bo‘lsa qator qo‘shilmaydi). */
+export function qaydQosh(model: HujjatModel, qayd: ReysQayd | null): HujjatModel {
+  if (!qayd || (model.kalit !== 'yuk_ttn' && model.kalit !== 'yuk_akt')) return model;
+  const son = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+  const ortildi = [qayd.yuklanganT != null ? `${son(qayd.yuklanganT)} т` : null, qayd.yuklanganM3 != null ? `${son(qayd.yuklanganM3)} м³` : null].filter(Boolean).join(', ');
+  return ortildi ? { ...model, titul: [...model.titul, ['Фактически погружено:', ortildi]] } : model;
+}
+
+/** Chop ko‘rinishi: brauzerdan «PDF sifatida saqlash». Ekranda bepul, QURAI belgisi bilan. */
+function ChopOynasi({ modellar, yopish }: { modellar: HujjatModel[]; yopish: () => void }) {
+  return createPortal(
+    <div className="yuk-chop" role="dialog" aria-modal="true" aria-label={modellar.length === 1 ? modellar[0].sarlavha : t('Hujjatlar to‘plami')} data-testid="yuk-chop">
+      <style>{`.yuk-chop{position:fixed;inset:0;z-index:1000;background:#fff;color:#000;overflow:auto;padding:16px;--text:#000;--text-dim:#444;--text-mute:#555;--border:#999;--surface:#fff;--warn:#8a5a00}
+        .yuk-chop .yuk-varaq{max-width:760px;margin:0 auto}
+        .yuk-chop .yuk-bet *{color:#000!important;background-color:transparent!important;border-color:#999!important}
+        .yuk-chop .yuk-bet+.yuk-bet{break-before:page;margin-top:16px}
+        @media print{body *{visibility:hidden}.yuk-chop,.yuk-chop *{visibility:visible}.yuk-chop{position:absolute;inset:auto;left:0;top:0;width:100%;overflow:visible;padding:0}.yuk-chop .yuk-amal{display:none!important}@page{size:A4 portrait;margin:12mm}}`}</style>
+      <div className="yuk-varaq">
+        <div className="yuk-amal flex flex-wrap gap-2">
+          <button type="button" className="fz-btn fz-btn--primary" onClick={() => window.print()}><Printer size={14} aria-hidden="true" /> {t('Chop etish')}</button>
+          <button type="button" className="fz-btn" onClick={yopish}><X size={14} aria-hidden="true" /> {t('Yopish')}</button>
+        </div>
+        {modellar.map((x) => <div key={x.kalit} className="yuk-bet"><HujjatKorinish model={x} /></div>)}
+      </div>
+    </div>, document.body);
 }
 
 function ImzoSatr({ z, men }: { z: ZanjirQator; men: Taraf[] }) {
@@ -95,8 +134,9 @@ function ImzoSatr({ z, men }: { z: ZanjirQator; men: Taraf[] }) {
   );
 }
 
-export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMalumot; onSaqla: (d: HujjatSaqla) => void; onBitim: () => void; band: boolean }) {
+export function ReysHujjatEkran({ m, onSaqla, onBitim, band, qayd = null }: { m: ReysHujjatMalumot; onSaqla: (d: HujjatSaqla) => void; onBitim: () => void; band: boolean; qayd?: ReysQayd | null }) {
   const [ochiq, setOchiq] = useState<string | null>(null);
+  const [chop, setChop] = useState<HujjatModel[] | null>(null);
   const zanjir = useMemo(() => hujjatZanjiri(m), [m]);
   const keyingi = keyingiImzo(zanjir);
   const men = menTaraflarim(m);
@@ -120,6 +160,7 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMa
   return (
     <div className="space-y-4">
       {menyu}
+      {chop && <ChopOynasi modellar={chop} yopish={() => setChop(null)} />}
       <section className="rounded-xl border border-border p-3">
         <div className="text-[13px] text-text-mute">{t('Reys')} ЮТ-{m.bron.id} · {sanaRu(m.bron.yaratildi) ?? '—'}</div>
         <h2 className="text-[18px] font-bold">{m.yuk.nom}</h2>
@@ -163,9 +204,11 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMa
 
       <section aria-labelledby="zanjir-sarlavha">
         <h3 id="zanjir-sarlavha" className="mb-2 font-semibold">{t('Hujjatlar zanjiri')}</h3>
+        {/* To‘plam: tizim ma’lumotidan tayyor barcha hujjatlar birdan chop etiladi — qayta kiritilmaydi. */}
+        <button type="button" className={`${TUGMA} mb-2 border border-accent`} onClick={() => setChop(zanjir.flatMap((z) => (z.kalit !== 'yuk_sverka' && z.kerak ? [qaydQosh(hujjatModel(z.kalit, m), qayd)] : [])))}>{t('Hujjatlar to‘plami')}</button>
         <ol className="space-y-2">
           {zanjir.map((z) => {
-            const model = z.kalit !== 'yuk_sverka' && z.kerak ? hujjatModel(z.kalit, m) : null;
+            const model = z.kalit !== 'yuk_sverka' && z.kerak ? qaydQosh(hujjatModel(z.kalit, m), qayd) : null;
             return (
               <li key={z.kalit} {...bog(() => [
                 ...(model ? [{ nom: ochiq === z.kalit ? t('Yopish') : t('Ko‘rish'), bos: () => setOchiq(ochiq === z.kalit ? null : z.kalit) }] : []),
@@ -186,6 +229,7 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band }: { m: ReysHujjatMa
                     <button type="button" className={`${TUGMA} border border-border`} aria-expanded={ochiq === z.kalit} onClick={() => setOchiq(ochiq === z.kalit ? null : z.kalit)}>
                       {ochiq === z.kalit ? t('Yopish') : t('Ko‘rish')}
                     </button>
+                    <button type="button" className={`${TUGMA} border border-border`} onClick={() => setChop([model])}>{t('Chop etish')}</button>
                     <button type="button" className={`${TUGMA} border border-border`} disabled={YUK_TOKEN_KODI[z.kalit] == null} title={t(TOKEN_YOQ_SABAB)}>{t('Yuklab olish (.xlsx)')}</button>
                   </div>
                 )}
@@ -272,6 +316,8 @@ export default function ReysHujjatlari() {
   const [m, setM] = useState<ReysHujjatMalumot | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
+  const [qayd, setQayd] = useState<ReysQayd | null>(null);
+  useEffect(() => { if (!Number.isInteger(bronId) || bronId <= 0) return; let tirik = true; void ytReysQaydOl(bronId).then((r) => { if (tirik && r.ok) setQayd(r.natija); }); return () => { tirik = false; }; }, [bronId]);
   const yukla = useCallback(async () => {
     if (!Number.isInteger(bronId) || bronId <= 0) { setXato('Reys tanlanmagan'); return; }
     const r = await yhOl(bronId);
@@ -284,7 +330,7 @@ export default function ReysHujjatlari() {
     <Sahifa sarlavha={t('Reys hujjatlari')} tavsif={t('Bitim, imzolar va barcha yo‘ldosh hujjatlar — bitta reys, bitta ekran')}>
       {xato && <p className="mb-3 rounded-lg bg-warn/10 p-2 text-[14px]" role="alert">{t(yhXato(xato))}</p>}
       {m && <div className="mb-3"><ReysYakun bronId={m.bron.id} /></div>}
-      {m && <ReysHujjatEkran m={m} onSaqla={saqla} onBitim={bitim} band={band} />}
+      {m && <ReysHujjatEkran m={m} onSaqla={saqla} onBitim={bitim} band={band} qayd={qayd} />}
     </Sahifa>
   );
 }
