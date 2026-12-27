@@ -43,7 +43,7 @@ export async function gas<T>(fn: string, ...args: unknown[]): Promise<T> {
         j?.message ||
         (typeof raw === 'string' && raw.trim() ? raw.trim().slice(0, 300) : '') ||
         `Server xatosi: ${r.status}`;
-      throw new Error(msg);
+      throw Object.assign(new Error(msg), { status: r.status });
     }
 
     if (!j) {
@@ -63,7 +63,7 @@ export async function gas<T>(fn: string, ...args: unknown[]): Promise<T> {
         (boshi ? boshi.slice(0, 220) : `bo'sh javob (status ${r.status})`)
       );
     }
-    if (!j.ok) throw new Error(j.error || 'GAS xato');
+    if (!j.ok) throw Object.assign(new Error(j.error || 'GAS xato'), { status: 200 });
     
     if (degradatsiyaDarajasi > 0) {
       toast('Aloqa tiklandi. Tizim to\'liq ishlamoqda.', 'ok');

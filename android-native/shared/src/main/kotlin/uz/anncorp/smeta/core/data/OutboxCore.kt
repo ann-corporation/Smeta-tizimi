@@ -52,6 +52,23 @@ fun rejectionInfo(r: ApiResult): String? {
 
 enum class DrainResult { IDLE, RETRY_LATER, NEEDS_LOGIN }
 
+/**
+ * Bounds for transient retries. Server answers (408/429/5xx) are capped by attempts; being offline is capped only by age, so a week in the
+ * field never loses the entry. A parked entry is FAILED with its reason and the user's manual retry still works.
+ */
+object RetryLimits {
+    const val MAX_ATTEMPTS = 50
+    const val MAX_AGE_MS = 7L * 24 * 3600 * 1000
+    const val MIN_AGED_ATTEMPTS = 10
+    fun exhausted(networkError: Boolean, attempts: Int, ageMs: Long): Boolean = (ageMs >= MAX_AGE_MS && attempts >= MIN_AGED_ATTEMPTS) || (!networkError && attempts >= MAX_ATTEMPTS)
+
+    /** Exponential backoff with jitter in [half, full]; [random] is 0..1. */
+    fun backoffMs(failures: Int, baseMs: Long, random: Double, capMs: Long = 15 * 60_000): Long {
+        val d = minOf(capMs, baseMs shl (failures - 1).coerceIn(0, 20))
+        return d / 2 + (d / 2 * random).toLong()
+    }
+}
+
 /** The queued write. [id] IS the server operation_id, so queueing the same id twice is a no-op and a replay is harmless. */
 @Serializable
 data class OutboxRow(
@@ -103,8 +120,13 @@ class OutboxEngine(
                 SendVerdict.UNAUTHORIZED -> { store.pauseAllPending(); return DrainResult.NEEDS_LOGIN }
                 SendVerdict.REJECTED -> store.upsert(cur.copy(state = OutboxState.FAILED, attempts = e.attempts + 1, lastError = rejectionReason(r), info = rejectionInfo(r)))
                 SendVerdict.RETRY -> {
-                    store.upsert(cur.copy(attempts = e.attempts + 1, lastError = if (r.networkError) "network" else "HTTP ${r.status}"))
-                    return DrainResult.RETRY_LATER
+                    val why = if (r.networkError) "network" else "HTTP ${r.status}"
+                    if (RetryLimits.exhausted(r.networkError, e.attempts + 1, now() - e.createdAt)) {
+                        store.upsert(cur.copy(state = OutboxState.FAILED, attempts = e.attempts + 1, lastError = "rad etildi: $why, ${e.attempts + 1}"))
+                    } else {
+                        store.upsert(cur.copy(attempts = e.attempts + 1, lastError = why))
+                        return DrainResult.RETRY_LATER
+                    }
                 }
             }
         }

@@ -94,12 +94,14 @@ class OfflineWriteQueue(
     /** Ask the background loop to try now (new entry, user pressed send, connection evidently back). */
     fun kick() { kicks.trySend(Unit) }
 
-    /** Background replay loop: a pass at start, after each [kick], and every [retryMs] while the network keeps failing. */
+    /** Background replay loop: a pass at start, after each [kick], and with exponential backoff (from [retryMs]) while sends keep failing. */
     fun start(scope: CoroutineScope) = scope.launch {
         refresh()
+        var failures = 0
         while (isActive) {
             val res = try { drainNow() } catch (e: CancellationException) { throw e } catch (_: Exception) { DrainResult.RETRY_LATER }
-            if (res == DrainResult.RETRY_LATER) withTimeoutOrNull(retryMs) { kicks.receive() } else kicks.receive()
+            if (res == DrainResult.RETRY_LATER) withTimeoutOrNull(RetryLimits.backoffMs(++failures, retryMs, Math.random())) { kicks.receive() }
+            else { failures = 0; kicks.receive() }
         }
     }
 }

@@ -3,6 +3,8 @@
  * serverga yuboriladi. Har yozuv O'Z operation_id'siga ega — qayta yuborish xavfsiz (server idempotent: takror = bitta natija).
  * Pul ma'lumoti saqlanmaydi (faqat hajm, material nomi, izoh, foto). Xotira zaxirasi: IndexedDB yo'q bo'lsa (private rejim) RAM.
  */
+import { urinishTugadi } from '../qayta-urinish';
+
 export type NavbatTur = 'fakt' | 'zayavka' | 'naryad' | 'darvoza';
 export type NavbatYozuv = {
   /** operation_id (UUID) — yozuv kaliti va server idempotentlik kaliti. */
@@ -17,6 +19,8 @@ export type NavbatYozuv = {
   fotoHujjatId?: number | null;
   yaratildi: number;
   urinish: number;
+  /** Birinchi vaqtinchalik xato vaqti — umumiy muddat chegarasi shundan (oflayn yotgan vaqt hisobga kirmaydi). */
+  birinchiXato?: number;
   /** Server qat'iy rad etdi (qayta urinish foydasiz) — foydalanuvchiga ko'rsatiladi. */
   xato?: string | null;
 };
@@ -103,7 +107,10 @@ export function navbatniYubor(ombor: NavbatOmbor, yubor: (y: NavbatYozuv) => Pro
       const r = await yubor(y).catch((e): YuborNatija => ({ ok: false, qayta: true, xato: e instanceof Error ? e.message : String(e) }));
       if (r.ok) { await ombor.ochir(y.id); h.yuborildi++; continue; }
       if (!r.qayta) { await ombor.yangila({ ...y, xato: r.xato, urinish: y.urinish + 1 }); h.rad++; continue; }
-      await ombor.yangila({ ...y, urinish: y.urinish + 1 });
+      /* Chegara: cheksiz qayta urinilmaydi - yozuv sababi bilan rad ro'yxatiga o'tadi (qo'lda qayta yuboriladi). */
+      const birinchiXato = y.birinchiXato ?? Date.now();
+      if (urinishTugadi(y.urinish + 1, birinchiXato)) { await ombor.yangila({ ...y, xato: r.xato, urinish: y.urinish + 1, birinchiXato }); h.rad++; continue; }
+      await ombor.yangila({ ...y, urinish: y.urinish + 1, birinchiXato });
       break;
     }
     h.qoldi = (await ombor.hammasi()).filter((y) => !y.xato).length;

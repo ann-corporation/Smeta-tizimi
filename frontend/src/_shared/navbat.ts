@@ -1,5 +1,7 @@
 import { get, update } from 'idb-keyval';
 import { gas } from '../api/client';
+import { kechikish, qaytaUrinsaBoladi, urinishTugadi } from '../lib/qayta-urinish';
+import { toast } from '../umumiy/ui/Toast';
 
 // Navbatdagi buyruq tuzilishi
 export interface NavbatBuyrugi {
@@ -7,7 +9,10 @@ export interface NavbatBuyrugi {
   fn: string;
   args: any[];
   vaqt: number;
-  holat: 'kutmoqda' | 'xato';
+  /** `rad` — qayta urinilmaydi (biznes xatosi yoki chegara tugadi). */
+  holat: 'kutmoqda' | 'xato' | 'rad';
+  urinish?: number;
+  yaratildi?: number;
   xatoXabar?: string;
   orqaga?: any; // Undo uchun
 }
@@ -55,8 +60,9 @@ export async function navbatniBajarish(): Promise<void> {
 
     for (let i = 0; i < navbat.length; i++) {
       const b = navbat[i];
-      if (b.holat === 'xato' && Date.now() - b.vaqt < 60000) {
-        // Agar xato bo'lgan bo'lsa, 1 minutgacha qayta urinmaymiz
+      if (b.holat === 'rad') continue;
+      if (b.holat === 'xato' && Date.now() - b.vaqt < kechikish(b.urinish ?? 1)) {
+        // Eksponensial kutish tugamaguncha qayta urinmaymiz
         continue; 
       }
 
@@ -65,10 +71,17 @@ export async function navbatniBajarish(): Promise<void> {
         toRemove.add(b.id);
         ozgardi = true;
       } catch (err: any) {
-        b.holat = 'xato';
+        b.urinish = (b.urinish ?? 0) + 1;
+        b.yaratildi ??= Date.now(); // birinchi xato vaqti
         b.xatoXabar = err.message;
         b.vaqt = Date.now(); // oxirgi urinish vaqti
         ozgardi = true;
+        if (!qaytaUrinsaBoladi(err.status) || urinishTugadi(b.urinish!, b.yaratildi!)) {
+          b.holat = 'rad';
+          toast(err.message, 'danger');
+          continue; // yakuniy rad navbatni to'sib qo'ymaydi
+        }
+        b.holat = 'xato';
         break; // Tarmoq xatosi bo'lishi mumkin, qolganlarini to'xtatamiz
       }
     }
@@ -78,7 +91,7 @@ export async function navbatniBajarish(): Promise<void> {
         let arr = (val as NavbatBuyrugi[]) || [];
         return arr.filter(b => !toRemove.has(b.id)).map(b => {
            const mem = navbat.find(m => m.id === b.id);
-           return mem ? { ...b, holat: mem.holat, xatoXabar: mem.xatoXabar, vaqt: mem.vaqt } : b;
+           return mem ? { ...b, holat: mem.holat, xatoXabar: mem.xatoXabar, vaqt: mem.vaqt, urinish: mem.urinish, yaratildi: mem.yaratildi } : b;
         });
       });
     }

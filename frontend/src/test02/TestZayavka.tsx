@@ -244,6 +244,8 @@ export default function TestZayavka() {
       await yukla();
     } catch (err: any) {
       toast(err.message, 'danger');
+      /* Rad (masalan versiya ziddiyati): qayta urinilmaydi, yozuv yangidan o'qiladi. */
+      await yukla();
     } finally {
       setAmalId(null);
     }
