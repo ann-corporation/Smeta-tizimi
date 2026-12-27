@@ -17,10 +17,7 @@ import { Mashinalarim } from './HaydovchiRoyxat';
 
 export const parkXabari = (c: string) => t(PARK_XATO[c] ?? YT_XATO[c] ?? 'Xatolik yuz berdi. Qayta urining.');
 
-type Kutish = Promise<void>;
-type Javob = Promise<boolean>;
-type Amal = { (): PromiseLike<{ ok: boolean; code?: string }> };
-export type Transport = { oz: OzPark | null; qayd: ParkQayd | null; ozXato: string | null; qaydXato: string | null; yukla: () => Kutish };
+export type Transport = { oz: OzPark | null; qayd: ParkQayd | null; ozXato: string | null; qaydXato: string | null; yukla: () => Promise<void> };
 /** Park ma'lumoti bir joyda o'qiladi: dispetcher tezkor tayinlashi ham shundan foydalanadi. `faol` — faqat firma profili. */
 export function useTransport(faol: boolean): Transport {
   const [oz, setOz] = useState<OzPark | null>(null);
@@ -61,7 +58,7 @@ export function MeningTransportim({ tr, reyslar }: { tr: Transport; reyslar: Men
   useEffect(() => { void profilOl(); }, [profilOl]);
   const yangila = useCallback(async () => { await Promise.all([yukla(), profilOl()]); }, [yukla, profilOl]);
   /** Bitta yozuv: xato toast bilan, muvaffaqiyatda qayta o'qiladi (taxmin qilinmaydi). */
-  const yoz = async (f: Amal, ok: string) => {
+  const yoz = async (f: () => PromiseLike<{ ok: boolean; code?: string }>, ok: string) => {
     setBand(true); const r = await f(); setBand(false);
     if (!r.ok) { toast(parkXabari(r.code ?? ''), 'danger'); return false; }
     toast(t(ok), 'ok'); await yukla(); return true;
@@ -172,10 +169,9 @@ export function MeningTransportim({ tr, reyslar }: { tr: Transport; reyslar: Men
   );
 }
 
-type Yoz = (f: Amal, ok: string) => Javob;
 
 function Haydovchi({ h, q, holat, mashinalar, mashinaRaqami, qaydBor, band, bugun, yoz }: {
-  h: OzHaydovchi; q: HaydovchiQayd | null; holat: KunHolati; mashinalar: OzPark['mashinalar']; mashinaRaqami: string | null; qaydBor: boolean; band: boolean; bugun: string; yoz: Yoz;
+  h: OzHaydovchi; q: HaydovchiQayd | null; holat: KunHolati; mashinalar: OzPark['mashinalar']; mashinaRaqami: string | null; qaydBor: boolean; band: boolean; bugun: string; yoz: (f: () => PromiseLike<{ ok: boolean; code?: string }>, ok: string) => Promise<boolean>;
 }) {
   const [raqam, setRaqam] = useState('');
   const [login, setLogin] = useState('');
@@ -217,7 +213,7 @@ function Haydovchi({ h, q, holat, mashinalar, mashinaRaqami, qaydBor, band, bugu
   );
 }
 
-function YangiHaydovchi({ band, yoz }: { band: boolean; yoz: Yoz }) {
+function YangiHaydovchi({ band, yoz }: { band: boolean; yoz: (f: () => PromiseLike<{ ok: boolean; code?: string }>, ok: string) => Promise<boolean> }) {
   const [ism, setIsm] = useState('');
   const [telefon, setTelefon] = useState('');
   const tel = telefonE164(telefon);

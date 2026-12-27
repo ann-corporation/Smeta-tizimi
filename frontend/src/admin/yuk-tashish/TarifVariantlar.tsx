@@ -54,9 +54,8 @@ export default function TarifVariantlar({ kompaniyaId, km, tonna, daqiqa }: { ko
   );
 }
 
-type Qayta = { (): PromiseLike<unknown> };
 
-function TarifKiritish({ kompaniyaId, onSaqlandi }: { kompaniyaId: number; onSaqlandi: Qayta }) {
+function TarifKiritish({ kompaniyaId, onSaqlandi }: { kompaniyaId: number; onSaqlandi: () => PromiseLike<unknown> }) {
   const [nom, setNom] = useState(''), [tkm, setTkm] = useState(''), [reys, setReys] = useState(''), [soat, setSoat] = useState('');
   const [band, setBand] = useState(false), [xato, setXato] = useState(false);
   const stavkaBor = son(tkm) != null || son(reys) != null || son(soat) != null;
