@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera } from 'lucide-react';
 import { t, raqamFormatla } from '../../i18n/til';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
+import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { yangiOperationId } from '../../api/supabase';
 import { omborTuzat, omborYoz, omborZayavkaQaytar } from '../../api/t2-ombor';
 import { sbZayavkaHolatYoz, sbZayavkalarOl, type ProcurementRequest, type ProcurementStatus } from '../../api/t2-zayavka';
@@ -272,7 +273,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
       <div className="grid grid-cols-2 gap-2">
         <label className="text-[12px] text-text-dim">{t('Nakladnoy raqami')}<input className={inp} value={nakladnoy} onChange={(e) => setNakladnoy(e.target.value)} /></label>
         <label className="text-[12px] text-text-dim">{t('Kimdan')}<input className={inp} value={yetkazuvchi} readOnly={qulf} onChange={(e) => setYetkazuvchi(e.target.value)} /></label>
-        <label className="text-[12px] text-text-dim">{t('Narxi (QQS siz, 1 birlik)')}<input className={inp} inputMode="decimal" value={narx} readOnly={qulf} onChange={(e) => setNarx(e.target.value)} placeholder={t('ixtiyoriy')} /></label>
+        <label className="text-[12px] text-text-dim">{t('Narxi (QQS siz, 1 birlik)')}<MoneyInput className={inp} inputMode="decimal" value={narx} readOnly={qulf} onValueChange={setNarx} placeholder={t('ixtiyoriy')} /></label>
         <label className="text-[12px] text-text-dim" data-maydon="yaroqsiz">{t('Yaroqsiz miqdor')}<input className={inp} aria-invalid={x('yaroqsiz')} inputMode="decimal" value={yaroqsiz} onChange={(e) => setYaroqsiz(e.target.value)} /></label>
         <label className={`${katta} col-span-2 cursor-pointer`}><Camera size={18} aria-hidden="true" />{foto ? t('Foto tayyor') : t('Nakladnoy fotosi')}
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void skaner(f); }} /></label>
