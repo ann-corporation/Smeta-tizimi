@@ -673,7 +673,7 @@
           {
             "yol": "/admin/subpudratchi",
             "ilova": "hujjat",
-            "nom": "Subpudratchi: bugun",
+            "nom": "Menga taklif qilingan ishlar",
             "ruxsat": [
               "control.company.read",
               "f2.prepare",
