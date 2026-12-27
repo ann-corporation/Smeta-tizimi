@@ -30,6 +30,7 @@ import { QatorTanlagich, type TanlanganQator } from '../loyihachi/QatorTanlagich
 import { eslatmaYoz } from '../../api/t2-nazorat';
 import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 import { PredpisaniyaBlank } from '../nazorat/PredpisaniyaBlank';
+import { JavobMatni, VaraqTanlagich } from '../loyihachi/VaraqHavolasi';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
@@ -120,6 +121,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
   const [d, setD] = useState<MurojaatTafsilot | null>(null);
   const [matn, setMatn] = useState('');
   const [fayllar, setFayllar] = useState<File[]>([]);
+  const [varaq, setVaraq] = useState('');
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState('');
   const soralgan = useRef(id);
@@ -130,7 +132,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     if (soralgan.current !== id) return; // boshqa yozuv tanlangan: eski javob tashlanadi
     if (r.ok) { setD(r.natija); onOchildi(r.natija.murojaat); } else setXato(r.error);
   }, [kompaniyaId, id, onOchildi]);
-  useEffect(() => { setD(null); setMatn(''); setFayllar([]); void ol(); }, [ol]);
+  useEffect(() => { setD(null); setMatn(''); setFayllar([]); setVaraq(''); void ol(); }, [ol]);
   if (xato) return <YuklashXatosi xato={xato} qayta={() => void ol()} />;
   if (!d) return <p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>;
   const m = d.murojaat;
@@ -145,7 +147,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
     setBand(true);
     const idlar = await yukla();
     if (idlar == null) { setBand(false); return; }
-    const r = await murojaatJavob(kompaniyaId, m.id, matn, idlar); setBand(false);
+    const r = await murojaatJavob(kompaniyaId, m.id, varaq + matn, idlar); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
     toast(t('Bajarildi deb belgilandi'), 'ok'); setMatn(''); setFayllar([]); murojaatOzgardi(); yangila(); void ol();
   };
@@ -171,7 +173,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
       <div className="text-xs text-text-dim">{m.beruvchi_nom} → {m.ijrochi_nom}{m.obyekt_nom ? ` · ${m.obyekt_nom}` : ''}{m.joy ? ` · ${m.joy}` : ''}{m.muddat ? ` · ${t('muddat')}: ${m.muddat}` : ''} · {t(MUHIMLIK_NOMI[m.muhimlik])}</div>
       {m.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1.5 text-sm">{m.matn}</p>}
       {m.turi === 'predpisaniya' && <PredpisaniyaBlank malumot={{ raqam: String(m.id), sana: m.yaratildi ?? null, obyekt: m.obyekt_nom ?? null, joy: m.joy ?? null, beruvchi: m.beruvchi_nom ?? null, ijrochi: m.ijrochi_nom ?? null, mazmun: [m.sarlavha, m.matn].filter(Boolean).join('. '), muddat: m.muddat ?? null, qoralama: m.holat === 'qoralama' }} />}
-      {m.javob_matn && <p className="whitespace-pre-wrap rounded border border-ok/40 bg-ok/5 px-2 py-1.5 text-sm"><b>{t('Javob')}:</b> {m.javob_matn}</p>}
+      {m.javob_matn && <p className="whitespace-pre-wrap rounded border border-ok/40 bg-ok/5 px-2 py-1.5 text-sm"><b>{t('Javob')}:</b> <JavobMatni matn={m.javob_matn} /></p>}
       {m.yopish_izoh && <p className="text-xs text-text-dim">{t('Yopish izohi')}: {m.yopish_izoh}</p>}
 
       <div>
@@ -199,6 +201,7 @@ function Tafsilot({ kompaniyaId, id, turlar, yangila, onOchildi }: { kompaniyaId
 
       {(m.holat === 'ochiq' || m.holat === 'bajarildi') && (
         <div className="space-y-2 rounded border border-border p-2">
+          {m.menga && m.holat === 'ochiq' && m.turi === 'savol' && <VaraqTanlagich kompaniyaId={kompaniyaId} obyektNom={m.obyekt_nom} savol={m.sarlavha} qiymat={varaq} onTanla={setVaraq} />}
           <textarea className={`${inp} block h-16 w-full`} value={matn} onChange={(e) => setMatn(e.target.value)}
             placeholder={m.menga && m.holat === 'ochiq' ? t('Nima qilindi? (majburiy)') : t('Izoh / sabab')} />
           {m.menga && m.holat === 'ochiq' && m.turi === 'predpisaniya' && <p className="text-[11px] text-warn">{t('Predpisaniyani bajarganingizni foto bilan tasdiqlang (majburiy).')}</p>}

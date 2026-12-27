@@ -13,6 +13,7 @@ import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import YolPaneli from '../../components/logistika/YolPaneli';
 import { useGoogleXarita } from '../../lib/xarita/google';
 import ReysYakun from './ReysYakun';
+import ReysQaydBlok from './ReysQaydBlok';
 import { HolatQatori } from './HolatQatori';
 import { BahoSorovi, Reyting, useBaho } from './BahoSorovi';
 import { Avatar } from '../../umumiy/ui/Yuza';
@@ -106,14 +107,16 @@ export default function YukKuzatuv({ kompaniyaId, yukId, a = null, b = null }: {
   useEffect(() => { setVaqtlar(null); if (bronId == null) return; let tirik = true; void ytYakun(bronId).then((r) => { if (tirik && r.ok) setVaqtlar(r.natija.vaqtlar); }); return () => { tirik = false; }; }, [bronId, qadam]);
   /* «Qabul qilindi» vaqti — yuk kartasidagi e'lon vaqti (bir marta o'qiladi). O'qilmasa vaqt yozilmaydi. */
   const [elon, setElon] = useState<string | null>(null);
+  const [sana, setSana] = useState<{ dan: string | null; gacha: string | null }>({ dan: null, gacha: null });
   const bor = d != null;
-  useEffect(() => { setElon(null); if (!bor) return; let tirik = true; void ybYuk(kompaniyaId, yukId).then((r) => { if (tirik && r.ok) setElon(r.natija.yuk.elon_vaqt ?? null); }); return () => { tirik = false; }; }, [kompaniyaId, yukId, bor]);
+  useEffect(() => { setElon(null); setSana({ dan: null, gacha: null }); if (!bor) return; let tirik = true; void ybYuk(kompaniyaId, yukId).then((r) => { if (tirik && r.ok) { setElon(r.natija.yuk.elon_vaqt ?? null); setSana({ dan: r.natija.yuk.sana_dan ?? null, gacha: r.natija.yuk.sana_gacha ?? null }); } }); return () => { tirik = false; }; }, [kompaniyaId, yukId, bor]);
   const baho = useBaho(qadam === 'yetkazdi');
   if (xato && !d) return <p role="alert" className="text-[13px] text-text-mute">{t('Buyurtma ma‘lumoti hozir mavjud emas.')} {YT_XATO[xato] ? t(YT_XATO[xato]) : ''}</p>;
   if (!d) return <p className="dz-izoh">{t('Yuklanmoqda...')}</p>;
   return (
     <div className="grid gap-3">
       {!['bekor', 'muddat_tugadi', 'qoralama'].includes(d.yuk_holat) && <HolatQatori yukHolat={d.yuk_holat} qadam={d.bron?.qadam ?? null} vaqtlar={{ qabul: null, keldi: null, yuklandi: null, yetkazildi: null, ...vaqtlar, elon }} />}
+      {d.bron && <ReysQaydBlok bronId={d.bron.id} qadam={d.bron.qadam} sanaDan={sana.dan} sanaGacha={sana.gacha} />}
       {d.bron && <BahoSorovi holat={baho.holat} yangila={baho.yangila} bronId={d.bron.id} />}
       <YukKuzatuvKarta d={d} yukId={yukId} a={a} b={b} />
       {d.bron && <ReysYakun bronId={d.bron.id} yangilash={d.bron.qadam + d.bron.holat} />}

@@ -23,6 +23,9 @@ import {
 import type { NavbatTaklif } from '../../lib/yuk-tashish/navbat';
 import { yangiOperationId } from '../../api/supabase';
 import { ImzoTaxtasi, type ImzoRef } from './ImzoTaxtasi';
+import { KechikishQatori, ReysQaydQatori } from './ReysQaydBlok';
+import { PARK_XATO, ytReysQayd, ytReysQaydOl } from '../../api/t2-yuk-park';
+import { ogirlikXatosi, type ReysQayd } from '../../lib/yuk-tashish/park';
 import { HaydovchiRoyxat, Mashinalarim } from './HaydovchiRoyxat';
 import { YukTopish } from './YukTopish';
 import { Takliflarim, useTakliflarim } from './Takliflarim';
@@ -255,7 +258,26 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   useEffect(() => { void bekatOl(); }, [bekatOl]);
   /* Yuk egasi — kelishilgach ochiladi (reys hujjatlari bilan bir manba). O'qilmasa qator ko'rsatilmaydi, reys to'xtamaydi. */
   const [ega, setEga] = useState<{ nom: string | null; telefon: string | null } | null>(null);
-  useEffect(() => { let tirik = true; void yhOl(bron.id).then((r) => { if (tirik && r.ok && r.natija.buyurtmachi) setEga({ nom: r.natija.buyurtmachi.nom ?? null, telefon: r.natija.buyurtmachi.telefon ?? null }); }); return () => { tirik = false; }; }, [bron.id]);
+  const [sana, setSana] = useState<{ dan: string | null; gacha: string | null }>({ dan: null, gacha: null });
+  const [sigim, setSigim] = useState<number | null>(null);
+  useEffect(() => { let tirik = true; void yhOl(bron.id).then((r) => {
+    if (!tirik || !r.ok) return;
+    setSigim(r.natija.mashina?.yuk_t ?? null);
+    setSana({ dan: r.natija.yuk.sana_dan ?? null, gacha: r.natija.yuk.sana_gacha ?? null });
+    if (r.natija.buyurtmachi) setEga({ nom: r.natija.buyurtmachi.nom ?? null, telefon: r.natija.buyurtmachi.telefon ?? null });
+  }); return () => { tirik = false; }; }, [bron.id]);
+  /* Reys qaydi (ortilgan og'irlik, tushirishga kelish). Server yo'q yoki javob chala — null: maydonlar va qo'shimcha qadam ko'rsatilmaydi. */
+  const [qayd, setQayd] = useState<ReysQayd | null>(null);
+  const [kg, setKg] = useState(''), [m3, setM3] = useState(''), [kod, setKod] = useState('');
+  const [tasdiqSigim, setTasdiqSigim] = useState(false);
+  const qaydOl = useCallback(async () => { const r = await ytReysQaydOl(bron.id); if (r.ok) setQayd(r.natija); }, [bron.id]);
+  useEffect(() => { void qaydOl(); }, [qaydOl]);
+  const miqdor = (s: string) => { const n = Number(s.replace(',', '.')); return s.trim() !== '' && Number.isFinite(n) && n > 0 ? n : undefined; };
+  const keldiTushirishga = async () => {
+    setBand(true); const r = await ytReysQayd(bron.id, { tushirishga_keldi: true }); setBand(false);
+    if (!r.ok) { toast(t(PARK_XATO[r.code] ?? YT_XATO[r.code] ?? 'Xatolik yuz berdi. Qayta urining.'), 'danger'); return; }
+    await qaydOl();
+  };
   const [vaqtlar, setVaqtlar] = useState<HolatVaqtlar | null>(null);
   useEffect(() => { let tirik = true; void ytYakun(bron.id).then((r) => { if (tirik && r.ok) setVaqtlar(r.natija.vaqtlar); }); return () => { tirik = false; }; }, [bron.id, qadam]);
   const manzil = keyingiManzil({ ...bron, qadam }, bekatlar);
@@ -285,15 +307,21 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   const bajar = async () => {
     if (!keyingi) return;
     setBand(true);
-    let ekstra: { qabul_nom?: string; imzo_r2_kalit?: string } = {};
+    let ekstra: { qabul_nom?: string; kod?: string; imzo_r2_kalit?: string } = {};
     if (keyingi === 'yetkazdi') {
-      ekstra = { qabul_nom: qabulNom.trim() };
+      ekstra = { qabul_nom: qabulNom.trim(), ...(kod.length === 4 ? { kod } : {}) };
       const blob = await imzo.current?.blob();
       if (blob) { const y = await ytFaylYukla(blob); if (y.ok) ekstra.imzo_r2_kalit = y.r2_kalit; }
     }
     const r = await ytQadam(bron.id, keyingi, ekstra);
     setBand(false);
     if (!r.ok) { toast(xabar(r.code), 'danger'); if (r.code === 'QADAM_TARTIB') void onYangila(); return; }
+    /* Og'irlik ixtiyoriy: yozilmasa qadam baribir o'tgan, lekin aytiladi. */
+    if (keyingi === 'yuklandi' && qayd && (miqdor(kg) != null || miqdor(m3) != null)) {
+      void ytReysQayd(bron.id, { ...(miqdor(kg) != null ? { yuklangan_t: miqdor(kg) } : {}), ...(miqdor(m3) != null ? { yuklangan_m3: miqdor(m3) } : {}) }).then((w) => {
+        if (w.ok) void qaydOl(); else toast(t('Og‘irlik yozilmadi. Keyinroq urining.'), 'warn');
+      });
+    }
     /* Joylashuv dalili: faqat ruxsat berilgan bo'lsa va tugma bosilgan paytda. Yozilmasa — qadam baribir o'tgan. */
     if (keyingi === 'keldi' || keyingi === 'yuklandi' || keyingi === 'yetkazdi') void joyOl().then(async (j) => {
       if (!j) return; const d = await lgQadamJoy(bron.id, keyingi, j);
@@ -304,7 +332,13 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
   const bekor = async () => { setBand(true); const r = await ytBekor(bron.id, bekorSabab); setBand(false); if (!r.ok) toast(xabar(r.code), 'danger'); else void onYangila(); };
 
   /* Tugma nega bosilmayotgani — bir qatorda, tugma ostida. */
-  const yetmaydi = keyingi !== 'yetkazdi' ? null : !foto.yetkazish && !qabulNom.trim() ? t('Foto va qabul qiluvchi ismi kerak') : !foto.yetkazish ? t('Yetkazish fotosi kerak') : !qabulNom.trim() ? t('Qabul qiluvchi ismini yozing') : null;
+  /* Yuk egasining 4 xonali kodi bilan foto va ism shart emas (server qoidasi). */
+  const yetmaydi = keyingi !== 'yetkazdi' || kod.length === 4 ? null : !foto.yetkazish && !qabulNom.trim() ? t('Foto va qabul qiluvchi ismi kerak') : !foto.yetkazish ? t('Yetkazish fotosi kerak') : !qabulNom.trim() ? t('Qabul qiluvchi ismini yozing') : null;
+  /* Tushirish joyiga kelish: bir nuqtali reysda alohida qadam (bekatli reysda bekat o'zi aytadi). */
+  /* Og‘irlik xatosi saqlashdan oldin to‘xtatiladi: kg yozilgan bo‘lsa — rad; sig‘imdan katta bo‘lsa — haydovchi tarozini tasdiqlaydi. */
+  const ogirlik = keyingi === 'yuklandi' && qayd ? ogirlikXatosi(miqdor(kg), sigim) : null;
+  const ogirlikToxtatadi = ogirlik === 'birlik' || (ogirlik === 'sigim' && !tasdiqSigim);
+  const tushirishKutilmoqda = keyingi === 'yetkazdi' && !!qayd && !qayd.tushirishgaKeldi && bekatlar.length === 0;
 
   const { bog, menyu } = useKontekstMenyu();
   const reysBandlari = (): Band[] => [
@@ -317,6 +351,8 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
       <div className="flex flex-col gap-1"><p className="dz-izoh">{t('Joriy reys')}: {bron.yuk}</p>
         <h2 className="dz-katta" data-testid="keyingi-manzil">{qadam === 'yetkazdi' ? t('Reys tugadi') : <>{qadam === 'bron' ? t('Yuklashga') : qadam === 'keldi' || qadam === 'yuklandi' ? t('Yuklash') : t('Tushirishga')}: {manzil.nom ?? t('joy noma’lum')}</>}</h2></div>
       <HolatQatori qadam={qadam} vaqtlar={vaqtlar} />
+      <KechikishQatori qadam={qadam} sanaDan={sana.dan} sanaGacha={sana.gacha} />
+      <ReysQaydQatori qayd={qayd} />
       {qadam !== 'yetkazdi' && qadam !== 'keldi' && <NavigatorTugma katta nuqtalar={[manzil.p, ...(manzil.p ? manzil.yoldagilar : [])]} nom={manzil.nom} />}
       <div {...bog(reysBandlari, { nom: bron.yuk })} className="dz-karta flex flex-col gap-4">
         <div className="flex items-start justify-between gap-4"><div className="min-w-0 flex-1"><YolChizigi a={bron.a_nom} b={bron.b_nom} /></div><p className="m-0 shrink-0 text-right"><NarxKatta kichik qiymat={bron.narx_qqs_siz} /></p></div>
@@ -334,15 +370,26 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
             onTartib={(q) => void tartibla(q.map((z) => Number(z.id)))} /></details>
       )}
       {(keyingi === 'yuklandi' || keyingi === 'yolda') && !foto.yuklash && <FotoTugma yorliq={t('Yuklash fotosi')} band={band} onFayl={(f) => void fotoYukla('yuklash', f)} />}
-      {keyingi === 'yetkazdi' && !joriyBekat && (
+      {keyingi === 'yuklandi' && qayd && (
+        <div className="grid grid-cols-2 gap-2">
+          <input className="dz-maydon" inputMode="decimal" aria-label={t('Ortilgan og‘irlik, t')} placeholder={t('Ortilgan og‘irlik, t')} value={kg} onChange={(e) => setKg(e.target.value)} />
+          <input className="dz-maydon" inputMode="decimal" aria-label={t('Hajm, m³')} placeholder={t('Hajm, m³')} value={m3} onChange={(e) => setM3(e.target.value)} />
+        </div>
+      )}
+      {ogirlik === 'birlik' && <p className="dz-izoh m-0 !text-danger" role="alert">{t('Og‘irlik tonnada yoziladi (masalan 12,5) — kilogramm yozilganga o‘xshaydi.')}</p>}
+      {ogirlik === 'sigim' && <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-danger"><input type="checkbox" className="h-5 w-5" checked={tasdiqSigim} onChange={(e) => setTasdiqSigim(e.target.checked)} />{t('Mashina sig‘imidan ortiq ({n} t). Tarozi ko‘rsatkichi to‘g‘ri.', { n: sigim ?? '—' })}</label>}
+      {keyingi === 'yetkazdi' && !joriyBekat && !tushirishKutilmoqda && (
         <div className="dz-karta flex flex-col gap-4">
           {!foto.yetkazish && <FotoTugma yorliq={t('Yetkazish fotosi')} band={band} onFayl={(f) => void fotoYukla('yetkazish', f)} />}
           <input className="dz-maydon" aria-label={t('Qabul qiluvchi ism-familiyasi')} placeholder={t('Qabul qiluvchi ism-familiyasi')} value={qabulNom} onChange={(e) => setQabulNom(e.target.value)} />
           <ImzoTaxtasi ref={imzo} yorliq={t('Qabul qiluvchi imzosi')} />
+          <label className="dz-yorliq"><span>{t('Qabul kodi (yuk egasi aytadi)')}</span><input className="dz-maydon" inputMode="numeric" maxLength={4} value={kod} onChange={(e) => setKod(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
         </div>
       )}
-      {keyingi && !joriyBekat && <div className="dz-pastki"><button type="button" aria-describedby={yetmaydi ? 'reys-yetmaydi' : undefined} disabled={band || yetmaydi != null} onClick={() => void bajar()} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t(QADAM_TUGMA[keyingi])}</button>{yetmaydi && <p id="reys-yetmaydi" className="dz-pastki__izoh">{yetmaydi}</p>}</div>}
+      {tushirishKutilmoqda && !joriyBekat && <div className="dz-pastki"><button type="button" disabled={band} onClick={() => void keldiTushirishga()} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t('Tushirishga keldim')}</button></div>}
+      {keyingi && !joriyBekat && !tushirishKutilmoqda && <div className="dz-pastki"><button type="button" aria-describedby={yetmaydi ? 'reys-yetmaydi' : undefined} disabled={band || yetmaydi != null || ogirlikToxtatadi} onClick={() => void bajar()} className={`${KATTA} dz-btn--katta dz-btn--asosiy`}>{t(QADAM_TUGMA[keyingi])}</button>{yetmaydi && <p id="reys-yetmaydi" className="dz-pastki__izoh">{yetmaydi}</p>}</div>}
       {qadam === 'yetkazdi' && <p className="dz-karta dz-matn !text-ok">{t('Yetkazildi. Yuk egasi tasdiqlagach reys yopiladi.')} {t('Pulni yuk egasidan olasiz: QURAI to‘lovni ushlamaydi.')}</p>}
+      {qadam === 'yetkazdi' && <a className={`${KATTA} dz-btn--katta`} href={`/admin/yuk-reys?bron=${bron.id}`}>{t('Hujjatlar tayyor: TTN va akt')}</a>}
       {(qadam === 'bron' || qadam === 'keldi') && (
         <div className="flex flex-col gap-2"><div className="flex gap-2">
           <select className="dz-maydon flex-1" aria-label={t('Bekor qilish sababi')} value={bekorSabab} onChange={(e) => setBekorSabab(e.target.value)}>
