@@ -11,6 +11,7 @@ import { FotoDalil } from '../../components/foto-dalil/FotoDalil';
 import { bajardimMumkin, boshqaQolgan, type NaryadSatr } from '../../lib/usta/naryad-ish';
 import { t } from '../../i18n/til';
 import { UstaHajmMaydon } from './UstaHajmMaydon';
+import { OvozHajm } from '../../umumiy/ui/OvozHajm';
 
 const son = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : Number(v.toFixed(3)).toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
 const pul = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : `${Math.round(v).toLocaleString('ru-RU')} ${t('so‘m')}`);
@@ -96,11 +97,13 @@ export function UstaNaryad({ kid, satrlar, onlayn, onBajardim }: {
           <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--radius-lg)] bg-surface p-4">
             <div className="mb-2 text-[17px] font-semibold text-text">{tanlangan.nom}</div>
             <div className="mb-3 text-[14px] text-text-dim">{t('Qancha bajardingiz?')} ({tanlangan.birlik})</div>
+            <OvozHajm className="mb-3" ishlar={[{ id: tanlangan.naryadQatorId, nom: tanlangan.nom, birlik: tanlangan.birlik }]} onQollash={(_, h) => setHajm(h)} />
             <div className="flex items-center gap-3">
               <button type="button" aria-label={t('Kamaytirish')} onClick={() => setHajm((h) => Math.max(0, Number((h - 1).toFixed(3))))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface active:scale-95"><Minus size={36} /></button>
               <UstaHajmMaydon hajm={hajm} onHajm={setHajm} />
               <button type="button" aria-label={t('Ko‘paytirish')} onClick={() => setHajm((h) => Number((h + 1).toFixed(3)))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-accent/15 active:scale-95"><Plus size={36} /></button>
             </div>
+            {tanlangan.qolgan > 0 && hajm > tanlangan.qolgan + 1e-9 && <p role="alert" className="m-0 mt-2 rounded-[var(--radius-sm)] bg-warn-soft p-2 text-[14px] text-text">{t('Diqqat: naryadda qolgani {q} {b}, siz ko‘proq yozyapsiz.', { q: son(tanlangan.qolgan), b: tanlangan.birlik })}</p>}
             <textarea value={izoh} onChange={(e) => setIzoh(e.target.value)} rows={2} placeholder={t('Izoh (ixtiyoriy)')} aria-label={t('Izoh')} className="input mt-3 w-full p-3 text-[16px]" />
             {ovozBor() && <button type="button" onClick={ovoz} aria-pressed={yozmoqda} className="mt-2 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface text-[16px] font-semibold text-text"><Mic size={22} />{yozmoqda ? t('Eshityapman…') : t('Gapirib yozish')}</button>}
             <div className="mt-3">
