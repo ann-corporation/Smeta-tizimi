@@ -25,11 +25,10 @@ export function useLabSozlama(kompaniyaId: number) {
   return { sozlama, holat };
 }
 
-export function TalabYordam({ kompaniyaId, faol, maydonlar, qiymat, setQiymat, manbalar }: {
-  kompaniyaId: number; faol: boolean; maydonlar: readonly SinovMaydon[]; qiymat: Record<string, string>;
+export function TalabYordam({ sozlama, holat, faol, maydonlar, qiymat, setQiymat, manbalar }: {
+  sozlama: LabSozlama | null; holat: 'yuklanmoqda' | 'bor' | 'yoq' | 'xato'; faol: boolean; maydonlar: readonly SinovMaydon[]; qiymat: Record<string, string>;
   setQiymat: (k: string, v: string) => void; manbalar: ReadonlyArray<readonly [string, string | null | undefined]>;
 }) {
-  const { sozlama, holat } = useLabSozlama(kompaniyaId);
   const bor = (k: string) => maydonlar.some((m) => m.kalit === k);
   const top = klassTop(manbalar);
   const talab = talabQiymati(sozlama?.klass_talab, qiymat.marka_sinf || top?.klass);

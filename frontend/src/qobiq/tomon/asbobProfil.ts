@@ -32,7 +32,7 @@ export const TOMON_PROFILLARI_KORINISH: readonly TomonProfili[] = [
   { kod: 'loyihachi', nom: 'Loyihachi', yonalish: 'loyihachi', yonalishlar: ['loyihachi', 'ekspertiza'],
     asboblar: ['loyihachi', 'chizma', 'qabul', 'murojaat', 'disk', 'aylanish', 'versiya', 'foto', 'aosr', 'kontragent'], havolalar: [CHIZMA, HUJJAT, REMARK] },
   { kod: 'laboratoriya', nom: 'Laboratoriya', yonalish: 'laboratoriya', yonalishlar: ['laboratoriya'],
-    asboblar: ['laboratoriya', 'qabul', 'murojaat', 'aosr', 'foto', 'disk', 'aylanish', 'kontragent'], havolalar: [{ sahifa: 'laboratoriya', nom: 'Sinov so‘rovlari' }, HUJJAT] },
+    asboblar: ['laboratoriya', 'murojaat', 'aosr', 'foto', 'disk', 'aylanish', 'kontragent'], havolalar: [{ sahifa: 'laboratoriya', nom: 'Sinov so‘rovlari' }] },
   { kod: 'yetkazuvchi', nom: 'Yetkazib beruvchi', yonalish: 'yetkazuvchi', yonalishlar: ['yetkazuvchi'],
     asboblar: ['yetkazuvchi', 'taminot', 'ombor', 'transport', 'qabul', 'sverka', 'kontragent', 'aylanish', 'disk'], havolalar: [HUJJAT] },
   { kod: 'subpudratchi', nom: 'Subpudratchi', yonalish: 'subpudratchi', yonalishlar: ['subpudratchi', 'brigada'],

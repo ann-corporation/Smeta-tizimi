@@ -23,7 +23,7 @@ export function protokolSatrlari(p: PaketMalumot): string[] {
     `АОСР: ${p.aosr ? `№ ${p.aosr}` : '—'}`,
     `${t('Buyurtma bergan (pudratchi)')}: ${b(p.pudratchi)}`,
     `${t('Laboratoriya')}: ${b(p.laboratoriya)}`,
-    `${t('Sinov turi')}: ${b(p.sinov)}`,
+    `${t('Sinov turi')}: ${t(b(p.sinov))}`,
     `${t('Beton markasi / sinfi')}: ${b(p.maydon.marka_sinf)}`,
     `${t('Quyma sanasi')}: ${b(p.maydon.quyma_sana)}`,
     `${t('Sinov (protokol) sanasi')}: ${b(p.sana)}`,

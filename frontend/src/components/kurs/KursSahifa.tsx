@@ -45,7 +45,7 @@ function DarsKarta({ d, bajarilgan, foyd, ochiq, ochish }: { d: Dars; bajarilgan
 
 /** «Kurs» bo‘limi: mening yo‘lim, progress, keyingi dars, jami daqiqa. Yo‘l rol va ruxsatdan hisoblanadi. */
 export default function KursSahifa() {
-  const { kontekst, foyd } = useKursKontekst();
+  const { kontekst, foyd } = useKursKontekst(true);
   const bajarilgan = useProgress(foyd);
   const [qs, setQs] = useSearchParams();
   const [ochiq, setOchiq] = useState<string | null>(null);

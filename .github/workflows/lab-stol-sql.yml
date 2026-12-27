@@ -10,6 +10,8 @@ on:
       - 'supabase/tests/qiymat-tekshiruvi-pglite.mjs'
       - 'supabase/migrations/*t2_lab_namuna*'
       - 'supabase/tests/lab-namuna-pglite.mjs'
+      - 'supabase/migrations/*t2_lab_oraliq*'
+      - 'supabase/tests/lab-oraliq-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -33,3 +35,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-stol-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/qiymat-tekshiruvi-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-namuna-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/lab-db/node_modules/@electric-sql/pglite" node supabase/tests/lab-oraliq-pglite.mjs

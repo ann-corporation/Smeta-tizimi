@@ -169,6 +169,21 @@ export const DARSLAR_TOMON: readonly Dars[] = [
     xatolar: ['Narxga NDS qo‘shib yozish — tizim NDS ni alohida hisoblaydi.'],
   },
   {
+    id: 'laboratoriya-ish', guruh: 'tomon', tomonlar: ['laboratoriya'], rollar: ['*'], talab: [], daqiqa: 4, oldin: [],
+    nom: 'Laboratoriya: namunadan protokolgacha',
+    maqsad: 'Namunani yozing, sinov kunini kuzating va protokol yuboring.',
+    nega: 'Sinov kuni o‘tib ketmaydi, protokol pudratchiga platforma ichida yetadi.',
+    sozlar: ['laboratoriya', 'namuna', 'kub', 'protokol'],
+    qadamlar: [
+      q('laboratoriya', '«Laboratoriya» sahifasini ochib, «Sinov navbati» bo‘limiga o‘ting.'),
+      q('laboratoriya', '«Talab jadvali»da klass talablarini kiriting; 7 kunlik talab bo‘lsa uni alohida yozing.', 'testid:talab-jadvali'),
+      q('laboratoriya', 'Quyilgan namunani yozing: konstruksiya, klass, quyish sanasi.'),
+      q('laboratoriya', '«Namunalar jurnali»da bu hafta sinaladiganlarini ko‘ring va «Protokol yozish»ni bosing.', 'testid:namuna-jurnal'),
+      q('laboratoriya', 'Kub natijalarini kiriting, «Oldindan ko‘rish» bilan tekshirib yuboring.'),
+    ],
+    xatolar: ['Shu yosh uchun talab kiritilmagan bo‘lsa natija «oraliq» bo‘ladi: xulosa va predpisaniya chiqmaydi.'],
+  },
+  {
     id: 'subpudratchi-bugun', guruh: 'subpudratchi', tomonlar: ['subpudratchi'], rollar: ['pto', 'prorab', 'boss', 'admin'], talab: ['f2.prepare', 'fakt.write'], daqiqa: 4, oldin: ['birinchi-kun'],
     nom: 'Subpudratchi: menga topshirilgan ishlar',
     maqsad: 'Bosh pudratchi bergan ishlar va shartnomalarni ko‘ring.',

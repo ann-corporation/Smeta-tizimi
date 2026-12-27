@@ -7,6 +7,7 @@ import { yangiOperationId } from './supabase';
 export type LabSozlama = { klass_talab: Record<string, number | string>; standart: string | null; versiya: number };
 export type LabNamuna = {
   id: number; aloqa_id: number | null; obyekt_id: number | null; obyekt_nom: string | null; konstruksiya: string; klass: string | null; quyish_sana: string; kub_soni: number; izoh: string | null;
+  oraliq?: Record<string, { kublar?: Array<string | null>; sana?: string }>;
   sinov7_id: number | null; sinov7_natija: string | null; sinov28_id: number | null; sinov28_natija: string | null;
 };
 export type LabIsh = { sozlama: LabSozlama; namunalar: LabNamuna[] };
@@ -46,6 +47,12 @@ export async function namunaYoz(k: number, p: NamunaKiritma): Promise<NamunaJavo
     aloqa_id: p.aloqaId ?? null, obyekt_id: p.obyektId ?? null, obyekt_nom: p.obyektNom || null, konstruksiya: p.konstruksiya, klass: p.klass || null,
     quyish_sana: p.quyishSana, kub_soni: p.kubSoni, izoh: p.izoh || null, operation_id: yangiOperationId(),
   });
+  return d.ok === true && typeof d.id === 'number' ? { ok: true, natija: { id: d.id } } : xato(d, NOTOGRI);
+}
+
+/** Talab kiritilmagan yoshdagi natija namunaga yoziladi: protokol, xulosa va predpisaniya yo'q. */
+export async function oraliqYoz(k: number, namunaId: number, kun: number, kublar: readonly string[], sana: string): Promise<NamunaJavob<{ id: number }>> {
+  const d = await yoz('namuna_yoz', k, { oraliq_namuna_id: namunaId, oraliq_kun: kun, kublar, sana, operation_id: yangiOperationId() });
   return d.ok === true && typeof d.id === 'number' ? { ok: true, natija: { id: d.id } } : xato(d, NOTOGRI);
 }
 

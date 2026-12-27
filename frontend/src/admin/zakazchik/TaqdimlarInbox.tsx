@@ -10,6 +10,7 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { KorishTugma } from '../../umumiy/koruvchi/useKoruvchi';
 import { izohYoz, taqdimTafsilotOl, taqdimlarOl, taqdimniQaytar, taqdimQarori, taqdimYubor, type TaqdimQisqa, type TaqdimTafsilot } from '../../api/t2-tomon';
@@ -72,7 +73,9 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
     if (!r.ok) { toast(r.error, 'danger'); return; }
     toast(t('Qaror saqlandi'), 'ok'); setIzoh(''); yangila(); void ol();
   };
-  const qaytar = async () => { setBand(true); const r = await taqdimniQaytar(kompaniyaId, q.id, izoh); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { yangila(); void ol(); } };
+  const qaytar = async () => {
+    if (q.resurs === 'lab_protokol' && !(await tasdiqSora({ matn: t('Protokol qaytarib olinsinmi? U ochgan predpisaniya ham yopiladi.'), tasdiqMatni: t('Qaytarib olish'), xavfli: true }))) return;
+    setBand(true); const r = await taqdimniQaytar(kompaniyaId, q.id, izoh); setBand(false); if (!r.ok) toast(r.error, 'danger'); else { yangila(); void ol(); } };
   const qaytaYubor = async () => {
     setBand(true); const r = await taqdimYubor(kompaniyaId, q.aloqa_id, q.resurs, q.manba_id as number, izoh); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }

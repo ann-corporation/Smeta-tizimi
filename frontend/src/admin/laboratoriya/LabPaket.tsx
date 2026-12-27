@@ -13,14 +13,16 @@ import { sanaKun, yoshKun } from './protokol-tekshiruv';
 export type PaketMalumot = {
   qoralama: boolean; raqam: string; sana: string; sinov: string; obyekt: string | null; pudratchi: string | null; laboratoriya: string | null; konstruksiya: string | null; aosr: string | null;
   maydon: Record<string, string | number>; kublar: Array<string | number>; standart: string | null; natija: string; xulosa: string | null; predpisaniya?: number | null;
+  /** Shu yosh uchun talab kiritilmagan: xulosa yo'q. */
+  oraliq?: boolean;
 };
 
 export function paketTafsilotdan(d: SorovTafsilot, namuna?: string | null): PaketMalumot {
   const s = d.sorov; const m = s.natija_maydon ?? {};
   return {
     qoralama: false, raqam: s.protokol_raqam ?? '', sana: s.protokol_sana ?? '', sinov: s.sinov_nom, obyekt: s.obyekt_nom, pudratchi: s.beruvchi_nom, laboratoriya: s.lab_nom,
-    konstruksiya: [s.konstruksiya ?? namuna, s.joy].filter(Boolean).join(' · ') || null, aosr: s.aosr_raqam, maydon: m,
-    kublar: [m.kub1_mpa, m.kub2_mpa, m.kub3_mpa].filter((x) => x != null && x !== ''), standart: String(m.standart_tahrir ?? s.standart ?? '') || null,
+    konstruksiya: [s.konstruksiya ?? s.namuna ?? namuna, s.joy].filter(Boolean).join(' · ') || null, aosr: s.aosr_raqam, maydon: m,
+    kublar: [m.kub1_mpa, m.kub2_mpa, m.kub3_mpa].filter((x) => x != null && x !== ''), standart: String(m.standart_tahrir ?? '') || null,
     natija: s.natija, xulosa: s.xulosa, predpisaniya: s.predpisaniya_id,
   };
 }
@@ -39,14 +41,14 @@ export function PaketHujjati({ p }: { p: PaketMalumot }) {
   const quyma = p.maydon.quyma_sana ? String(p.maydon.quyma_sana) : '';
   const yosh = p.maydon.yosh_kun ?? yoshKun(quyma, p.sana);
   const orta = p.maydon.olchangan_mpa ?? stat?.ortacha;
-  const natija = p.natija ? t(NATIJA[p.natija] ?? p.natija) : '—';
+  const natija = p.oraliq ? t('Oraliq natija — talab kiritilmagan') : p.natija ? t(NATIJA[p.natija] ?? p.natija) : '—';
   return (
     <div className="space-y-5">
       <section className="space-y-2" data-testid="paket-protokol">
         <h3 className="m-0 text-[15px] font-semibold">{t('Sinov protokoli')} № {b(p.raqam)}{p.qoralama ? ` — ${t('QORALAMA (yuborilmagan)')}` : ''}</h3>
         <Jadval qatorlar={[
           [t('Obyekt'), b(p.obyekt)], [t('Konstruksiya / qism'), b(p.konstruksiya)], ['АОСР', p.aosr ? `№ ${p.aosr}` : '—'], [t('Buyurtma bergan (pudratchi)'), b(p.pudratchi)],
-          [t('Laboratoriya'), b(p.laboratoriya)], [t('Sinov turi'), p.sinov], [t('Beton markasi / sinfi'), b(p.maydon.marka_sinf)], [t('Quyma sanasi'), quyma ? sanaKun(quyma) : '—'],
+          [t('Laboratoriya'), b(p.laboratoriya)], [t('Sinov turi'), t(p.sinov)], [t('Beton markasi / sinfi'), b(p.maydon.marka_sinf)], [t('Quyma sanasi'), quyma ? sanaKun(quyma) : '—'],
           [t('Sinov (protokol) sanasi'), p.sana ? sanaKun(p.sana) : '—'], [t('Yosh'), yosh == null || yosh === '' ? '—' : `${yosh} ${t('kun')}`], [t('Norma'), b(p.standart)],
         ]} />
         {p.kublar.length > 0 && (
@@ -56,7 +58,7 @@ export function PaketHujjati({ p }: { p: PaketMalumot }) {
           </table>)}
         <Jadval qatorlar={[
           [t('O‘rtacha'), orta == null ? '—' : `${orta} MPa`], [t('Eng kichik'), stat ? `${stat.min} MPa` : '—'], [t('Variatsiya koeffitsiyenti'), stat?.variatsiya == null ? '—' : `${stat.variatsiya}%`],
-          [t('Loyiha talabi'), p.maydon.talab_mpa ? `${p.maydon.talab_mpa} MPa` : '—'], [t('Natija'), natija], [t('Xulosa'), b(p.xulosa)],
+          [Number(yosh) > 0 && Number(yosh) < 28 ? t('{n} kunlik talab (MPa)', { n: Number(yosh) }) : t('Loyiha talabi'), p.maydon.talab_mpa ? `${p.maydon.talab_mpa} MPa` : '—'], [t('Natija'), natija], [t('Xulosa'), b(p.xulosa)],
         ]} />
         <div className="grid grid-cols-2 gap-6 pt-6 text-[12px]">
           <div className="border-t border-black pt-1">{t('Laboratoriya mas’uli (F.I.Sh., imzo)')}</div>
@@ -80,9 +82,9 @@ export function PaketHujjati({ p }: { p: PaketMalumot }) {
   );
 }
 
-export function PaketOynasi({ p, yopish }: { p: PaketMalumot; yopish: () => void }) {
+export function PaketOynasi({ p, yopish, testid = 'lab-paket' }: { p: PaketMalumot; yopish: () => void; testid?: string }) {
   return createPortal(
-    <div className="lab-chop" role="dialog" aria-modal="true" aria-label={p.qoralama ? t('Oldindan ko‘rish') : t('Hujjatlar paketi')} data-testid="lab-paket">
+    <div className="lab-chop" role="dialog" aria-modal="true" aria-label={p.qoralama ? t('Oldindan ko‘rish') : t('Hujjatlar paketi')} data-testid={testid}>
       <style>{`
         .lab-chop{position:fixed;inset:0;z-index:1000;background:#fff;color:#000;overflow:auto;padding:16px;--text:#000;--text-dim:#444;--border:#bbb}
         .lab-chop .lab-varaq{max-width:720px;margin:0 auto;color:#000}

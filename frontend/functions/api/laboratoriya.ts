@@ -115,12 +115,18 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
     case 'sozlama_saqla': {
       const j = so.klass_talab;
       if (!j || typeof j !== 'object' || Array.isArray(j)) return 'klass_talab: obyekt kerak';
-      if (Object.keys(j as Yuk).length > 40) return 'klass_talab: ko‘pi bilan 40 ta';
+      if (Object.keys(j as Yuk).length > 90) return 'klass_talab: ko‘pi bilan 90 ta';
       const v = Number(so.versiya ?? 0);
       if (!Number.isInteger(v) || v < 0) return 'versiya noto‘g‘ri';
       return { p_kompaniya_id, p_klass_talab: j, p_standart: matn(so.standart, 200), p_kutilgan_versiya: v };
     }
     case 'namuna_yoz': {
+      if (so.oraliq_namuna_id != null) {
+        const kun = Number(so.oraliq_kun);
+        const kublar = Array.isArray(so.kublar) ? so.kublar.slice(0, 3).map((x) => matn(x, 20)) : [];
+        if (!sonmi(so.oraliq_namuna_id) || !Number.isInteger(kun) || kun < 1 || kun > 27 || !kublar.some(Boolean) || !SANA.test(String(so.sana ?? ''))) return 'oraliq natija: namuna, kun (1–27), kub va sana kerak';
+        return { p_kompaniya_id, p_operation_id: opId(so.operation_id), p_malumot: { oraliq_namuna_id: Number(so.oraliq_namuna_id), oraliq_kun: kun, oraliq: { kublar, sana: String(so.sana) } } };
+      }
       if (!matn(so.konstruksiya, 300)) return 'konstruksiya kerak';
       if (!SANA.test(String(so.quyish_sana ?? ''))) return 'quyish_sana YYYY-MM-DD bo‘lishi kerak';
       const soni = Number(so.kub_soni ?? 3);
