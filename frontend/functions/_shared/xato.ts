@@ -30,7 +30,7 @@ const XABAR: Record<string, string> = {
   BAZA_BOGLIQ: 'Bog‘langan yozuv (obyekt, shartnoma yoki kompaniya) topilmadi.',
   BAZA_QIYMAT: 'Kiritilgan son yoki sana noto‘g‘ri. Maydonlarni tekshiring.',
   BAZA_QOIDA: 'Kiritilgan ma’lumot tizim qoidasiga mos kelmadi. Maydonlarni tekshiring.',
-  BAZA_SOZLAMA: 'Serverda bu amal uchun kerakli funksiya yoki ustun topilmadi yoki ikki nusxada. Administratorga xabar bering.',
+  BAZA_SOZLAMA: 'Bu oynani hozir ochib bo‘lmadi — tizimda nosozlik. Birozdan so‘ng qayta urinib ko‘ring; takrorlansa administratorga BAZA_SOZLAMA kodini ayting.',
 };
 
 /** Baza (SQLSTATE) va PostgREST (PGRST…) kodlaridan sababli xavfsiz kod. Xom matn brauzerga chiqmaydi. */

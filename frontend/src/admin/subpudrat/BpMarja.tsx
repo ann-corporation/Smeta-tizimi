@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { Money, ErrorState } from '../../umumiy/ui/tizim';
-import { sbT2DaraxtOl } from '../../api/supabase';
 import { t } from '../../i18n/til';
-import { daraxtQur, DARAXT_USTUNLAR, type Daraxt, type Qd } from './daraxt';
+import { daraxtQur, type Daraxt } from './daraxt';
+import { ajratishDaraxtiOl } from './daraxtOl';
 import { bpTomoni, jamla, kesimi, marjaHisobi, spUstamali, versiyaDirekt, versiyaKesimi } from './hisob';
 import type { Usul, Versiya } from './api';
 import { Chiziq, Pul } from './qismlar';
@@ -15,9 +15,9 @@ export default function BpMarja({ kid, obyektId, versiya, usul, qqs }: { kid: nu
   const stavka = useUstamaliSumma(obyektId, { kompaniyaId: kid });
   useEffect(() => {
     let bekor = false;
-    void sbT2DaraxtOl(obyektId, DARAXT_USTUNLAR).then((r) => {
+    void ajratishDaraxtiOl(obyektId).then((r) => {
       if (bekor) return;
-      if (r.ok) setD(daraxtQur((r.qatorlar ?? []) as unknown as Qd[])); else setXato(r.error ?? t('Smeta yuklanmadi'));
+      if (r.ok) setD(daraxtQur(r.qatorlar)); else setXato(r.error);
     });
     return () => { bekor = true; };
   }, [obyektId]);

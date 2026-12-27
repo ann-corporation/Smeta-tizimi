@@ -3,6 +3,8 @@
  * mavjud keshli `t2_kesh_financials_v1` + `PortfelSummaJuft` (ustamali katta, ustamasiz kichik, NDS siz — AGENTS §2b).
  * Og'ir sahifalar (smeta daraxti, F-2 reestri, AOSR, Nakopitelniy, Disk, fakt kiritish) — MAVJUD sahifa, tugma bilan, o'ng oynada.
  */
+import { f2LifecycleLabels } from '../../lib/f2-lifecycle-workflow';
+import type { PtoLifecycleStatus } from '../../api/t2-akt-lifecycle';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -114,7 +116,7 @@ export function SmetaFaktTab({ kid, oid, loyihaId, nk, ogirOch }: { kid: number;
       {x.f2.length > 0 && (
         <section className="mb-4" data-testid="f2-royxat">
           <h3 className={h3}>{t('F-2 aktlar')}</h3>
-          <ul className="flex flex-col gap-1">{x.f2.slice(0, 5).map((a) => <li key={a.aktId} className="text-[14px]">№{a.raqam ?? '—'} · {a.oy ?? '—'} · <span className="text-text-dim">{a.holat}</span></li>)}</ul>
+          <ul className="flex flex-col gap-1">{x.f2.slice(0, 5).map((a) => <li key={a.aktId} className="text-[14px]">№{a.raqam ?? '—'} · {a.oy ?? '—'} · <span className="text-text-dim">{t(f2LifecycleLabels[a.holat as PtoLifecycleStatus] ?? a.holat ?? '—')}</span></li>)}</ul>
         </section>
       )}
       {smetaYol && <button type="button" data-testid="smeta-jadval" className={asosiyTugma} onClick={() => ogirOch(smetaYol, t('Smeta va fakt'))}>{t('Smeta jadvalini ochish')}</button>}
