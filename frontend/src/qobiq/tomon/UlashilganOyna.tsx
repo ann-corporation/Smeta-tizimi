@@ -11,6 +11,8 @@ import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import ObyektPortali from '../../admin/zakazchik/ObyektPortali';
 import { pul } from '../../admin/zakazchik/tomon-yordam';
 import { yopilmaganAvans } from '../../admin/zakazchik/bugun-yordam';
+import { PulHolatiKatak, SmetaShartnoma } from '../../admin/zakazchik/PulHolati';
+import { SverkaTugma } from '../../admin/zakazchik/AktSverka';
 import { SanalYonaltirgich } from '../nativ/SanalYonaltirgich';
 import { boshqaIshJoyi, buyurtmachiRolimi, egaYorligi, nazoratRolimi, rolNomi, type UlashilganObyekt, type Ulashilgan } from './ulashilgan';
 
@@ -22,13 +24,14 @@ const ikkinchi = `${tugma} border border-border bg-surface hover:bg-surface-3`;
 function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: number; obyektId: number }) {
   const [o, setO] = useState<BugunObyekt | null>(null);
   const [avans, setAvans] = useState<number | null>(null);
+  const [barchasi, setBarchasi] = useState<BugunObyekt[]>([]);
   useEffect(() => {
     let faol = true;
     setO(null); setAvans(null);
     void bugunOl(kid).then((r) => {
       if (!faol || !r.ok) return;
       const x = r.natija.obyektlar.find((y) => y.aloqa_id === aloqaId && y.obyekt_id === obyektId) ?? null;
-      setO(x); setAvans(x ? yopilmaganAvans(x, r.natija.obyektlar) : null);
+      setO(x); setBarchasi(r.natija.obyektlar); setAvans(x ? yopilmaganAvans(x, r.natija.obyektlar) : null);
     });
     return () => { faol = false; };
   }, [kid, aloqaId, obyektId]);
@@ -42,8 +45,10 @@ function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: num
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="buyurtmachi-puli">
       {katak('Pudratchiga to‘landi (QQS bilan)', o.tolangan?.summa, 'puli-tolandi')}
-      {katak('To‘lashim kerak (QQS bilan)', o.qarz, 'puli-kerak')}
-      {avans != null && (
+      <PulHolatiKatak o={o} testId="puli-kerak" />
+      <div className="sm:col-span-2"><SmetaShartnoma o={o} barchasi={barchasi} yol="/q/a/murojaatlar" /></div>
+      {(o.f3 != null || o.tolangan != null) && <div className="sm:col-span-2"><SverkaTugma kid={kid} o={o} /></div>}
+      {avans != null && !(o.qarz != null && o.qarz < 0) && (
         <p className="text-[13px] sm:col-span-2" data-testid="puli-avans">
           {t('shundan avans (hali yopilmagan)')}: <b>{pul(avans)}</b>
           <span className="block text-text-dim">{t('Hisoblangan: to‘langan − pudratchi tasdiqlagan F2 (QQS bilan). Alohida saqlanmaydi.')}</span>

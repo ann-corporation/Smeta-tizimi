@@ -16,7 +16,7 @@ const NOM_RU: Record<PortfelUstun, string> = {
   smeta_qqs: 'Смета (с НДС)', smeta_ustamali: 'Смета с накрутками (без НДС)', smeta_ustamasiz: 'Смета, прямые (без НДС)',
   fakt_qqs: 'Факт по отчёту подрядчика (с НДС)', fakt_ustamali: 'Факт с накрутками (без НДС)', fakt_ustamasiz: 'Факт, прямые (без НДС)',
   f2_qqs: 'Ф-2 утверждено (с НДС)', f2_ustamali: 'Ф-2 с накрутками (без НДС)', f2_ustamasiz: 'Ф-2, прямые (без НДС)',
-  f3: 'Ф-3 выставлено (с НДС)', tolangan: 'Оплачено (с НДС)', qarz: 'Задолженность (с НДС)',
+  f3: 'Ф-3 выставлено (с НДС)', tolangan: 'Оплачено (с НДС)', qarz: 'Задолженность (с НДС; минус — аванс)',
 };
 export async function zakazchikOylikHisobot(obyektlar: readonly BugunObyekt[], meta: ZakazchikHisobotMeta): Promise<{ bytes: Uint8Array; faylNomi: string; yacheykalar: number }> {
   const { RasmiyVaraq, rasmiyKitob, sumFormula } = await import('./hujjat-yozuvchi');
