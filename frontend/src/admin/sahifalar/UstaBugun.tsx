@@ -252,6 +252,7 @@ export default function UstaBugun() {
         <button type="button" onClick={() => void sinxron()} disabled={!onlayn} className="fz-btn fz-btn--sm">{t('Hozir yuborish')}</button></div>}
       {rad.length > 0 && <div role="alert" className="rounded-[var(--radius-md)] border border-border bg-danger-soft p-3 text-[14px] text-text">
         {rad.map((y) => <div key={y.id} className="flex items-center justify-between gap-2"><span>{y.xato}</span>
+          <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ombor.current!.yangila({ ...y, xato: null, urinish: 0, birinchiXato: undefined }).then(sinxron)}>{t('Qayta yuborish')}</button>
           <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ombor.current!.ochir(y.id).then(yangilaNavbat)}>{t('Olib tashlash')}</button></div>)}</div>}
 
       {ekran === 'bosh' && <section className="flex flex-col gap-3" aria-label={t('Mening obyektlarim')}>

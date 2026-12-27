@@ -4468,7 +4468,7 @@ export const onRequestPost: PagesFunction<{
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';
       try { code = JSON.parse(matn).code || ''; } catch { /* Faqat xavfsiz xabar qaytadi. */ }
-      return Response.json({ ok: false, error: code === '40001'
+      return Response.json({ ok: false, error: code === '40001' || code === 'PT409'
         ? 'Ma’lumot yangilangan. Yangi versiyani yuklab oling.'
         : code === '42501' ? 'Bu amal uchun ruxsat yo‘q.'
         : 'Qator yaratilmadi. Bog‘lanish, tartib va kiritilgan ma’lumotlarni tekshiring.' }, { status: code === '42501' ? 403 : 409 });

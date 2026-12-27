@@ -87,6 +87,8 @@ function xavfsizKod(raw: unknown, status: number): string {
   }
 
   if (candidate === '42501' || status === 403) return 'FORBIDDEN';
+  /* PT409 — bazaning versiya ziddiyati (20270301230000): 40001 emas, PostgREST qayta bajarmaydi. */
+  if (candidate === 'PT409') return 'CONFLICT';
   if (status === 401) return 'AUTH_REQUIRED';
   const baza = bazaKodiXavfsiz(candidate);
   if (baza) return baza;
