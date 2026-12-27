@@ -326,5 +326,6 @@
   "Smetada narxi yo‘q ish bor — birlik narxni qo‘lda kiriting.": {
     "ru": "Есть работа без цены в смете — введите цену за единицу вручную.",
     "en": "A work item has no estimate price — enter the unit price manually."
-  }
+  },
+  "Subpudratchiga smeta narxi va foiz ko‘rinmaydi: tayyor birlik narxlar yuboriladi.": { "ru": "Субподрядчик не видит сметную цену и процент: отправляются готовые цены за единицу.", "en": "The subcontractor sees neither the estimate price nor the percentage: ready unit prices are sent." }
 }

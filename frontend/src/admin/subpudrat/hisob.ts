@@ -97,7 +97,7 @@ export function kelishuvMarjasi(d: Daraxt, v: Versiya, usul: Usul, qqs: number, 
  */
 export function foizdanBirlikNarx(d: Daraxt, q: Qd, hajm: number, param: Param, ustamaHisobla: (k: Kesim) => UstamaNatija): number | null {
   const bp = bpTomoni(d, { q, hajm, narx: null });
-  if (bp.direkt == null) return null;
+  if (bp.summa == null) return null;
   const u = ustamaHisobla(kesimi([bp]));
   return u.ustamali == null || !(hajm > 0) ? null : yaxlit2N(u.ustamali / hajm);
 }

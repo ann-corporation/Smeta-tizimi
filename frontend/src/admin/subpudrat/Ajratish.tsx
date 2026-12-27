@@ -16,11 +16,11 @@ import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
 import { subBoshqaruvOl } from '../../api/t2-sub';
 import { t } from '../../i18n/til';
 import { qidiruvdaBor } from '../../i18n/lotin-kirill';
-import { qamrovOl, qamrovSaqla, qamrovYubor, qamrovlarOl, yangiOperationId, type KirQator, type Rad, type RadQator, type Usul } from './api';
+import { qamrovOl, qamrovSaqla, qamrovYubor, qamrovlarOl, yangiOperationId, type KirQator, type Param, type Rad, type RadQator, type Usul } from './api';
 import { ajratiladimi, bandHajm, bandUlush, daraxtQur, hajmXatosi, ishlar as ishlarOl, qolganHajm, razdelUlushi, tanlovHajmi, type Band, type Daraxt, type Qd, type Tanlov } from './daraxt';
 import { ajratishDaraxtiOl } from './daraxtOl';
 import { tanlovSaqla } from './tanlovSaqla';
-import type { TanlanganIsh } from './hisob';
+import { foizdanBirlikNarx, spUstamali, type TanlanganIsh } from './hisob';
 import { sababMatni, xatoMatni } from './matn';
 import { Chiziq } from './qismlar';
 import { BOSH_USUL, narxOl, paramOl, UsulTaqqos, type UsulHolati } from './UsulTaqqos';
@@ -334,6 +334,7 @@ export default function Ajratish() {
         <section className="flex flex-col gap-2" aria-label={t('Narx')}>
           <h3 className="m-0 text-[14px] font-semibold">{t('Qanday narxda? — {n} ta ish uchun uch variant', { n: tanlanganlar.length })}</h3>
           <UsulTaqqos d={d} ishlar={tanlanganlar} holat={usulHolati} setHolat={setUsulHolati} usul={usul} setUsul={setUsul} qqs={qqsTogri ? qqsSon : 0} bpHisobla={stavka.hisobla} />
+          {usul === 'foiz' && <p className="m-0 text-[12px] text-text-mute">{t('Subpudratchiga smeta narxi va foiz ko‘rinmaydi: tayyor birlik narxlar yuboriladi.')}</p>}
         </section>
         <section className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('QQS, % (shartnoma bo‘yicha; QQS to‘lamaydigan — 0)')}
