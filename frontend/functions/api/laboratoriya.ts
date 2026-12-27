@@ -25,6 +25,8 @@ const OQISH: Record<string, string> = {
   aosr_lab: 't2_aosr_lab_v1',
   /* Talab jadvali va namuna seriyalari (20270301100000). */
   ish: 't2_lab_ish_v1',
+  /* Namunasi yozilmagan beton faktlari (20270302130000): hajmsiz, pulsiz. */
+  beton_fakt: 't2_lab_beton_fakt_v1',
 };
 const YOZISH: Record<string, string> = {
   sorov_yarat: 't2_lab_sorov_yarat_v1',
@@ -153,6 +155,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
   switch (bolim) {
     case 'turlar': return { p_kompaniya_id };
     case 'ish': return { p_kompaniya_id };
+    case 'beton_fakt': return { p_kompaniya_id };
     case 'royxat': {
       const y = q.get('yonalish'), h = q.get('holat');
       return { p_kompaniya_id, p_yonalish: y === 'kelgan' ? 'kelgan' : 'yuborilgan', p_holat: h && /^[a-z_]{3,20}$/.test(h) ? h : null, p_obyekt_id: ixtSon(q.get('obyekt_id')),

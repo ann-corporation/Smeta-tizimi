@@ -67,6 +67,11 @@ export default function TekshiruvJurnal() {
 
   if (!kompaniyaId) return <KompaniyaKerak nima="Tekshiruvlar jurnali" />;
   const yakun = royxat.filter((x) => x.holat === 'yakunlandi');
+  const otganOy = () => {
+    const [y, m] = bugungiOyToshkent().split('-').map(Number);
+    const oxiri = new Date(Date.UTC(y, m - 1, 0));
+    setDan(iso(new Date(Date.UTC(oxiri.getUTCFullYear(), oxiri.getUTCMonth(), 1)))); setGacha(iso(oxiri));
+  };
   async function yukla() {
     const { bytes, faylNomi } = kunlikJurnalXlsx(royxat, { davr: `${kun(dan)} - ${kun(gacha)}`, inspektorNomi: joriy?.nom });
     const r = await hujjatTokenBilan({ kompaniyaId: kompaniyaId!, bytes, hujjat: 'ZHURNAL_PROVEROK', disk: diskJoy({ tur: 'tekshiruv_jurnal', kompaniyaId: kompaniyaId!, oy: kun(gacha), qism: kun(dan), qismNom: ` - `, faylNomi }), sabab: `Журнал проверок · ${kun(dan)} - ${kun(gacha)}` }, () => downloadBlob(bytes, faylNomi));
@@ -80,7 +85,10 @@ export default function TekshiruvJurnal() {
             <label className="text-xs text-text-dim">{t('Dan')}<input type="date" className={`${inp} mt-1 block`} value={dan} onChange={(e) => setDan(e.target.value)} /></label>
             <label className="text-xs text-text-dim">{t('Gacha')}<input type="date" className={`${inp} mt-1 block`} value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
             <button type="button" className="fz-btn fz-btn--sm" onClick={() => { setDan(bugunToshkent()); setGacha(bugunToshkent()); }}>{t('Bugun')}</button>
+            <button type="button" className="fz-btn fz-btn--sm" onClick={() => { setDan(oyBoshi()); setGacha(bugunToshkent()); }}>{t('Shu oy')}</button>
+            <button type="button" className="fz-btn fz-btn--sm" onClick={otganOy}>{t('O‘tgan oy')}</button>
           </div>
+          {yuklandi && !xato && yakun.length > 0 && <p className="mb-0 mt-3 text-[13px]" data-testid="davr-xulosa">{t('Davr hisoboti: tekshiruv {a}, kamchilik bilan {b}, predpisaniya {c}.', { a: yakun.length, b: yakun.filter((x) => x.natija === 'mos_emas').length, c: yakun.reduce((s, x) => s + (x.predpisaniya_soni || 0), 0) })}</p>}
         </Bolim>
         <Bolim sarlavha="Tekshiruvlar" amal={<Link className="fz-btn fz-btn--sm" to="/admin/nazorat/tekshiruv">{t('Yangi tekshiruv')}</Link>}>
           {xato && <YuklashXatosi xato={xato} qayta={() => void ol()} />}
