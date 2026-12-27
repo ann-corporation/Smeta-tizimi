@@ -15,7 +15,7 @@ import type { NavKontekst } from '../lib/nav/navFiltr';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { turiPrefiksi } from '../umumiy/kontekst/IshJoyiAmallari';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
-import { tokenHolatOl } from '../api/t2-token';
+import { tokenHolatSorovi } from '../lib/token/holat-sorov';
 import { balansTingla } from '../lib/token/balans-signal';
 import { initsiallar } from '../components/akkaunt/akkaunt-lib';
 import { t } from '../i18n/til';
@@ -45,6 +45,7 @@ const BALANS_STALE_MS = 60_000;
 /* Oxirgi ma'lum qiymat: sahifa yuklanayotganda yoki so'rov xato bo'lganda balans «—» ga qaytmaydi (egasi 08.12). */
 const OXIRGI_BALANS = new Map<number, number | null>();
 function useBalans(kompaniyaId: number | null) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ['qobiq-balans', kompaniyaId],
     enabled: kompaniyaId != null,
@@ -54,9 +55,9 @@ function useBalans(kompaniyaId: number | null) {
     initialDataUpdatedAt: 0,
     placeholderData: (eski) => eski,
     queryFn: async () => {
-      const r = await tokenHolatOl(kompaniyaId as number);
-      if (!r.ok) throw new Error('balans');
-      const v = balansSoni(r.natija.balans);
+      /* Narx yorlig'i bilan bitta kesh (lib/token/holat-sorov): staleTime 0 — balans doim yangi o'qiladi, uchayotgan so'rovga qo'shiladi. */
+      const h = await qc.fetchQuery({ ...tokenHolatSorovi(kompaniyaId as number), staleTime: 0, retry: false });
+      const v = balansSoni(h.balans);
       OXIRGI_BALANS.set(kompaniyaId as number, v);
       return v;
     },

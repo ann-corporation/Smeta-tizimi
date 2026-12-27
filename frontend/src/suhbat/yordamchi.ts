@@ -11,6 +11,7 @@ export const XATO: Record<string, string> = {
   KOMPANIYA_YOPIQ: 'Bu kompaniya guruhi sizga yopiq.',
   MATN_UZUN: 'Xabar juda uzun (4096 belgigacha).',
   TARMOQ: 'Aloqa yo‘q. Xabar navbatda qoladi.',
+  URINISH_TUGADI: 'Urinishlar tugadi — xabar yuborilmadi.',
   MUDDAT_OTDI: 'Xabarni 48 soat ichida o‘zgartirish mumkin.',
   XABAR_OCHIRILGAN: 'Bu xabar o‘chirilgan.',
   HUJJAT_YOPIQ: 'Bu hujjatni ko‘rish huquqingiz yo‘q.',
