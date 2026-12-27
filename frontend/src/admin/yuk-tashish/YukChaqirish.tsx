@@ -50,6 +50,7 @@ import { RasmTanlov } from './RasmTanlov';
 import YukKuzatuv from './YukKuzatuv';
 import { BahoSorovi, useBaho } from './BahoSorovi';
 import { TizimNarxi, turdanSinf, useTizimNarxi } from './TizimNarxi';
+import TarifVariantlar from './TarifVariantlar';
 import { narxYoz } from '../../api/t2-yuk-narx';
 
 const JoyOyna = lazy(() => import('../../components/logistika/JoyOyna'));
@@ -339,7 +340,8 @@ export default function YukChaqirish() {
             <span className="dz-sarlavha block">{tanlangan.manba === 'qolda' ? t('Sizning narxingiz') : tanlangan.manba === 'tizim' ? (tn.natija?.narx != null && tn.natija.taxminiy ? t('Tizim narxi, taxminiy') : t('Tizim narxi')) : tanlangan.manba === 'taxminiy' ? t('Taxminiy narx') : t('Narx')}</span>
             {(yakuniy != null || !tn.faol) && <b className="dz-narx mt-1 block" data-testid="narx">{yakuniy != null ? <><FmtN val={yakuniy} /> <span className="dz-narx__birlik">UZS · {t('QQS siz')}</span></> : '—'}</b>}
           </div>
-          {tn.faol && <TizimNarxi h={tn} kmQolda={masofa?.manba === 'qolda'} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
+          {kompaniyaId > 0 && masofa && <TarifVariantlar kompaniyaId={kompaniyaId} km={masofa.km} tonna={sonOl(tonna) ?? null} daqiqa={masofa.daqiqa ?? null} />}
+          {tn.faol && <TizimNarxi h={tn}kmQolda={masofa?.manba === 'qolda'} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
           {!tn.faol && sababMatn && <div className="dz-izoh">{t('Sabab')}: {sababMatn}</div>}
           {!tn.faol && yakuniy == null && <div className="dz-izoh">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
           {tanlangan.manba === 'taxminiy' && <div className="dz-izoh">{t('Bu taxminiy baho; yakuniy narxni o‘zingiz belgilaysiz.')}</div>}

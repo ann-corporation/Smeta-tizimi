@@ -24,6 +24,7 @@
   "Joy 10 daqiqadan eskirsa yangi taklif kelmaydi. Yangilash uchun o‘chirib qayta yoqing.": { "ru": "Если позиция старше 10 минут, новые предложения не придут. Чтобы обновить, выключите и включите снова.", "en": "No new offers once the position is older than 10 minutes. Switch it off and on again to refresh." },
   "Yangi buyurtma": { "ru": "Новый заказ", "en": "New order" },
   "Sizdan {n} km": { "ru": "{n} км от вас", "en": "{n} km from you" },
+  "masofa hisoblanmadi": { "ru": "расстояние не рассчитано", "en": "distance not calculated" },
   "Yo‘l {n} km": { "ru": "Путь {n} км", "en": "Route {n} km" },
   "Narx ko‘rsatilmagan": { "ru": "Цена не указана", "en": "Price not stated" },
   "O‘tkazib yuborish": { "ru": "Пропустить", "en": "Skip" },

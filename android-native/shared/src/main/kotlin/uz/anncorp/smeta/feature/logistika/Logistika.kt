@@ -180,15 +180,18 @@ fun keyingiManzil(qadam: String, aNom: String?, a: Nuqta?, bNom: String?, b: Nuq
 data class Taklif(
     val yukId: Long, val nom: String, val aNom: String?, val bNom: String?, val joydanKm: Double?, val masofaKm: Double?,
     val tonna: Double?, val hajm: Double?, val sana: String?, val narx: Double?, val soniyaQoldi: Int,
+    /** Road length to the loading point; null = not calculated. The straight-line joydanKm is never shown. */
+    val yolKm: Double? = null,
 )
 
-fun takliflarBody(): JsonObject = buildJsonObject { put("amal", "menga_taklif") }
+fun takliflarBody(): JsonObject = buildJsonObject { put("amal", "menga_taklif"); put("yol_masofa", true) }
 
 fun parseTakliflar(body: JsonElement?): List<Taklif>? = natija(body)?.get("takliflar").arr()?.mapNotNull { e ->
     val o = e.obj() ?: return@mapNotNull null
     Taklif(
         o["yuk_id"].num()?.toLong() ?: return@mapNotNull null, o["nom"].str().orEmpty(), o["a_nom"].str(), o["b_nom"].str(), o["joydan_km"].num(), o["masofa_km"].num(),
         o["tonna"].num(), o["hajm_m3"].num(), o["sana_dan"].str(), o["narx_taklif_qqs_siz"].num(), o["soniya_qoldi"].num()?.toInt() ?: 0,
+        o["yol_km"].num(),
     )
 }
 
@@ -209,11 +212,12 @@ fun navbatJavobBody(yukId: Long, qabul: Boolean): JsonObject = buildJsonObject {
 data class YaqinYuk(
     val id: Long, val nom: String, val aNom: String?, val bNom: String?, val joydanKm: Double?, val masofaKm: Double?,
     val tonna: Double?, val hajm: Double?, val sana: String?, val narx: Double?, val qatiy: Boolean,
+    val yolKm: Double? = null,
 )
 
 /** Sent only from a press (after consent): the position of that press. */
 fun yaqinBody(joy: Nuqta?): JsonObject = buildJsonObject {
-    put("amal", "yaqin"); put("data", buildJsonObject { if (joy != null) { put("lat", joy.lat); put("lng", joy.lng) } })
+    put("amal", "yaqin"); put("yol_masofa", true); put("data",buildJsonObject { if (joy != null) { put("lat", joy.lat); put("lng", joy.lng) } })
 }
 
 fun parseYaqin(body: JsonElement?): List<YaqinYuk>? = natija(body)?.takeIf { it.bool("ok") != false }?.get("yuklar").arr()?.mapNotNull { e ->
@@ -221,6 +225,7 @@ fun parseYaqin(body: JsonElement?): List<YaqinYuk>? = natija(body)?.takeIf { it.
     YaqinYuk(
         o["id"].num()?.toLong() ?: return@mapNotNull null, o["nom"].str().orEmpty(), o["a_nom"].str(), o["b_nom"].str(), o["joydan_km"].num(), o["masofa_km"].num(),
         o["tonna"].num(), o["hajm_m3"].num(), o["sana_dan"].str(), o["narx_taklif_qqs_siz"].num(), o["narx_rejim"].str() == "qat_iy",
+        o["yol_km"].num(),
     )
 }
 

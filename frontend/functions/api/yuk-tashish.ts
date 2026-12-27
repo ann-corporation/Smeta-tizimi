@@ -8,8 +8,10 @@ import { tekshir } from '../_shared/auth';
 import { r2Yoz } from '../_shared/r2-saqlash';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { quraRpc, xatoHolati } from '../_shared/yuk-tashish';
+import { marshrutHisobla } from '../_shared/yuk-marshrut';
 
-type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string; R2_CANONICAL?: R2Bucket };
+type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string; R2_CANONICAL?: R2Bucket; ROUTING_URL?: string; MARSHRUT_SAQLANADIGAN?: string; VALHALLA_URL?: string };
+const YOL_QATOR = 10;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: NO_STORE });
 
@@ -21,6 +23,29 @@ async function rpcChaqir(env: Env, nom: string, body: unknown): Promise<Record<s
     const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + nom, { method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return r.ok ? await r.json() as Record<string, unknown> : null;
   } catch { return null; }
+}
+
+/**
+ * Android kartasi uchun (yol_masofa: true): har yukka haydovchidan yuklash joyigacha YO‘L uzunligi `yol_km`.
+ * Yo‘l yoki nuqta yo‘q bo‘lsa null — mijoz «masofa hisoblanmadi» deydi, to‘g‘ri chiziq ko‘rsatilmaydi.
+ */
+async function yolQosh(env: Env, actorId: number, amal: unknown, dat: Record<string, unknown>, j: Record<string, unknown>): Promise<void> {
+  const qatorlar = (amal === 'yaqin' ? j.yuklar : j.takliflar) as unknown;
+  if (!Array.isArray(qatorlar) || !qatorlar.length) return;
+  let lat = dat.lat, lng = dat.lng;
+  if (typeof lat !== 'number' || typeof lng !== 'number') {
+    const q = quraRpc('profil', actorId, {});
+    const p = q.ok ? await rpcChaqir(env, q.rpc, q.body) : null;
+    const t = p?.tashuvchi as { joy_lat?: unknown; joy_lng?: unknown } | null | undefined;
+    lat = t?.joy_lat; lng = t?.joy_lng;
+  }
+  await Promise.all(qatorlar.slice(0, YOL_QATOR).map(async (x: Record<string, unknown>) => {
+    if (!x || typeof x !== 'object') return;
+    x.yol_km = null;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || typeof x.a_lat !== 'number' || typeof x.a_lng !== 'number') return;
+    const r = await marshrutHisobla({ lat, lng }, { lat: x.a_lat, lng: x.a_lng }, { baza: env.ROUTING_URL, saqlanadigan: env.MARSHRUT_SAQLANADIGAN, valhalla: env.VALHALLA_URL, faqatYol: true });
+    if (r.ok) x.yol_km = r.natija.km;
+  }));
 }
 
 /** Yetkazilgach iz R2 ga (gzip JSON) ko'chiriladi, Postgresda faqat masofa/davomiylik qoladi. Xato bo'lsa jim: keyingi iz_arxivla amali qayta uradi. */
@@ -68,6 +93,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       const bid = Number(dat.bron_id);
       if (Number.isSafeInteger(bid) && bid > 0) ctx.waitUntil(izniArxivla(ctx.env, actorId, bid));
     }
+    if (so.yol_masofa === true && (so.amal === 'menga_taklif' || so.amal === 'yaqin')) await yolQosh(ctx.env, actorId, so.amal, dat, j);
     return json({ ok: true, natija: j });
   } catch { return json({ ok: false, code: 'SERVER_XATO' }, 500); }
 };
