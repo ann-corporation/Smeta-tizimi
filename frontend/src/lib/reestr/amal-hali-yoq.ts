@@ -144,6 +144,8 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   bux_os_saqla_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_amort_yurgiz_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_qayta_otkazish_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifada tugma yo'q)",
+  bux_tolov_muddat_yoz_v1: "To'lov muddati sanasi (qarz hujjati qatorida, sahifa orqali); AI amali keyingi qadamda",
+  bux_topilma_yopish_v1: "«Tizim topdi» bandini sabab bilan yopish yoki qaytarish (sahifa orqali); AI amali emas",
   aosr_bog_hajm_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   aosr_asos_qoralama_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   aosr_bog_ommaviy_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
