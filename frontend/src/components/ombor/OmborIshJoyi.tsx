@@ -16,6 +16,7 @@ import { OmborHisobotPaneli } from './OmborHisobot';
 import { OmborLugat } from './OmborLugat';
 import { omborXatoMatni } from './ombor-xato';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
+import { KirimStornoOyna, type StornoQator } from './KirimStorno';
 
 /**
  * Omborchi ish joyi — SODDA: bitta kiritish qatori (matn/ovoz) + takliflar + Kirim/Chiqim tugmalari, bugungi ro'yxat, «Hisobot» va «Qoldiq».
@@ -38,10 +39,10 @@ export function OmborIshJoyi({ kompaniyaId, skladId, skladNomi, yozishMumkin, ki
         className={`-mb-px min-h-[44px] flex-1 border-b-2 px-3 text-[14px] font-medium sm:flex-none sm:px-4 ${tab === k ? 'border-accent text-text' : 'border-transparent text-text-mute'}`}>
         {k === 'bugun' ? t('Bugun') : k === 'hisobot' ? t('Hisobot') : k === 'qoldiq' ? t('Qoldiq') : t('Ombor lugati')}</button>)}
     </div>
-    {tab === 'bugun' && <OmborHisobotPaneli kompaniyaId={kompaniyaId} skladId={skladId} yangilash={yangilash} kompakt />}
-    {tab === 'hisobot' && <OmborHisobotPaneli kompaniyaId={kompaniyaId} skladId={skladId} yangilash={yangilash} yozishMumkin={yozishMumkin} />}
+    {tab === 'bugun' && <OmborHisobotPaneli kompaniyaId={kompaniyaId} skladId={skladId} yangilash={yangilash} yozishMumkin={yozishMumkin} onO_zgardi={yan} kompakt />}
+    {tab === 'hisobot' && <OmborHisobotPaneli kompaniyaId={kompaniyaId} skladId={skladId} yangilash={yangilash} yozishMumkin={yozishMumkin} onO_zgardi={yan} />}
     {tab === 'lugat' && <OmborLugat kompaniyaId={kompaniyaId} skladId={skladId} yozishMumkin={yozishMumkin} />}
-    {tab === 'qoldiq' && <><YagonaQoldiqBolimi kompaniyaId={kompaniyaId} /><QoldiqJadval kompaniyaId={kompaniyaId} skladId={skladId} yozishMumkin={yozishMumkin} yangilash={yangilash} onO_zgardi={yan} /></>}
+    {tab === 'qoldiq' && <><YagonaQoldiqBolimi kompaniyaId={kompaniyaId} boshOchiq /><details className="rounded-md border border-border p-2"><summary className="min-h-[40px] cursor-pointer py-2 text-[13px] font-medium">{t('Batafsil: kirim-chiqim tarixi, tuzatish, Excel')}</summary><div className="mt-2"><QoldiqJadval kompaniyaId={kompaniyaId} skladId={skladId} yozishMumkin={yozishMumkin} yangilash={yangilash} onO_zgardi={yan} /></div></details></>}
   </section>;
 }
 
@@ -110,10 +111,13 @@ function Sahifalash({ jami, offset, sahifa, yuk, onO_zgar }: { jami: number; off
 }
 
 /* ───────────── material kartasi: tarix + tuzatish ───────────── */
-const TUZATILADI = new Set(['ombor_prixod_v1', 'ombor_chiqim_v1', 'ombor_prixod_sinxron_v1', 'c11_warehouse_receipt_v1']);
+const TUZATILADI = new Set(['ombor_prixod_v1', 'ombor_chiqim_v1', 'ombor_prixod_sinxron_v1', 'c11_warehouse_receipt_v1', 'c11_warehouse_berdim_v1']);
 function MaterialKartasi({ kompaniyaId, skladId, guruh, yozishMumkin, onYop, onO_zgardi }: { kompaniyaId: number; skladId: number; guruh: OmborGuruh; yozishMumkin: boolean; onYop: () => void; onO_zgardi: () => void }) {
   const [tarix, setTarix] = useState<OmborTarix | null>(null); const [xato, setXato] = useState<string | null>(null);
   const [tuzat, setTuzat] = useState<{ h: OmborHarakat; miqdor: string; sabab: string; op: string; band: boolean } | null>(null);
+  const [storno, setStorno] = useState<StornoQator | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
+  const stornoMumkinmi = (h: OmborHarakat) => yozishMumkin && !h.teskari && h.operatsiya === 'prixod' && TUZATILADI.has(h.manba);
   const yukla = useCallback(async () => {
     const r = await omborTarix(kompaniyaId, skladId, guruh.kalit, guruh.birligi, 100);
     if (r.ok) setTarix(r); else setXato(omborXatoMatni(r.code));
@@ -130,13 +134,16 @@ function MaterialKartasi({ kompaniyaId, skladId, guruh, yozishMumkin, onYop, onO
   return <OpsOyna ochiq sarlavha={guruh.nomi} onYop={onYop} kenglik={720}>
     <p className="m-0 text-[13px] text-text-dim">{t('Ostatka')}: <b>{n(guruh.qoldiq)} {guruh.birligi}</b> · {t('Kirim')} {n(guruh.kirim)} · {t('Chiqim')} {n(guruh.chiqim)}{guruh.variantlar_soni > 1 && <> · {guruh.variantlar_soni} {t('xil yozilish bitta materialga jamlangan')}</>}</p>
     {xato && <p role="alert" className="m-0 mt-2 text-[13px] text-danger">{xato}</p>}
-    <ul className="m-0 mt-3 list-none p-0">{(tarix?.qatorlar ?? []).map((h) => <li key={h.id} className={`border-t border-border py-2 text-[13px] ${h.teskari ? 'opacity-50 line-through' : ''}`}>
-      <div className="flex items-start justify-between gap-3"><span><b>{h.sana}</b> · {h.operatsiya === 'prixod' ? '+' : '−'}{n(h.obyomi)} {h.birligi}<br /><span className="text-text-dim">{h.nomi}{h.postavshik ? ` · ${h.postavshik}` : ''}{h.qabul_qiluvchi ? ` → ${h.qabul_qiluvchi}` : ''}</span></span>
+    <ul className="m-0 mt-3 list-none p-0">{(tarix?.qatorlar ?? []).map((h) => <li key={h.id} {...(stornoMumkinmi(h) ? bog(() => [{ nom: t('Storno'), xavfli: true, bos: () => setStorno({ id: h.id, nomi: h.nomi, izoh: h.izoh }) }, nusxaBandi(t('Nomni nusxalash'), h.nomi)], { nom: h.nomi }) : {})} className={`border-t border-border py-2 text-[13px] ${h.teskari ? 'opacity-50 line-through' : ''}`}>
+      <div className="flex items-start justify-between gap-3"><span><b>{h.sana}</b> · {h.manba === 'ombor_tuzat_storno_v1' || h.manba === 'c11_warehouse_storno_v1' ? <span className="fz-stamp fz-stamp--danger mr-1">{t('Storno (bekor)')}</span> : null}{h.operatsiya === 'prixod' ? '+' : '−'}{n(h.obyomi)} {h.birligi}<br /><span className="text-text-dim">{h.nomi}{h.postavshik ? ` · ${h.postavshik}` : ''}{h.qabul_qiluvchi ? ` → ${h.qabul_qiluvchi}` : ''}</span></span>
+        {stornoMumkinmi(h) && <button type="button" className="fz-btn min-h-[40px] text-danger" onClick={() => setStorno({ id: h.id, nomi: h.nomi, izoh: h.izoh })}>{t('Storno')}</button>}
         {yozishMumkin && !h.teskari && TUZATILADI.has(h.manba) && <button type="button" className="fz-btn min-h-[40px]" onClick={() => setTuzat({ h, miqdor: String(h.obyomi), sabab: '', op: yangiOperationId(), band: false })}>{t('Tuzatish')}</button>}</div>
       {tuzat?.h.id === h.id && <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <input aria-label={t('Yangi miqdor')} inputMode="decimal" value={tuzat.miqdor} onChange={(e) => setTuzat({ ...tuzat, miqdor: e.target.value })} className={inp} />
         <input aria-label={t('Sabab')} placeholder={t('Sabab (majburiy)')} value={tuzat.sabab} onChange={(e) => setTuzat({ ...tuzat, sabab: e.target.value })} className={inp} />
         <div className="flex gap-2"><button type="button" className="fz-btn fz-btn--primary min-h-[48px] flex-1 justify-center" disabled={tuzat.band} onClick={() => void yubor(false)}>{t('Saqlash')}</button>
           <button type="button" className="fz-btn min-h-[48px] flex-1 justify-center" disabled={tuzat.band} onClick={() => void yubor(true)}>{t('Bekor qilish')}</button></div></div>}</li>)}</ul>
+    {menyu}
+    {storno && <KirimStornoOyna kompaniyaId={kompaniyaId} skladId={skladId} qator={storno} onYop={() => setStorno(null)} onTayyor={() => { void yukla(); onO_zgardi(); }} />}
   </OpsOyna>;
 }

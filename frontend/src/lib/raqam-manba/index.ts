@@ -173,11 +173,11 @@ export function raqamliPanel(p: RahbarPanel): RahbarPanel {
 
 /** «Qanday hisoblangan» matnlari. */
 export const TARIF = {
-  qarz: (asos: QarzAsosi) => (asos === 'belgisiz'
-    ? t('Hech bir aktda qabul belgisi yo‘q (platformada qabul yoki imzolangan F-3), shuning uchun: tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Birinchi belgidan keyin faqat qabul qilingan F-2 sanaladi. F-3 F-2 ga bog‘langan bo‘lishi kerak.')
+  qarz: (asos: QarzAsosi, tr: typeof t = t) => (asos === 'belgisiz'
+    ? tr('Hech bir aktda qabul belgisi yo‘q (platformada qabul yoki imzolangan F-3), shuning uchun: tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Birinchi belgidan keyin faqat qabul qilingan F-2 sanaladi. F-3 F-2 ga bog‘langan bo‘lishi kerak.')
     : asos === 'qabul'
-    ? t('Qabul qilingan F-2 (platformada qabul yoki imzolangan F-3), QQS bilan − hamma to‘lovlar (avans ham). Qabul kutayotgan F-2 alohida qator, qarzga kirmaydi.')
-    : t('Tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Buyurtmachi qabuli hali alohida hisoblanmaydi, shuning uchun yuborilmagan aktlar ham kirgan.')),
+    ? tr('Qabul qilingan F-2 (platformada qabul yoki imzolangan F-3), QQS bilan − hamma to‘lovlar (avans ham). Qabul kutayotgan F-2 alohida qator, qarzga kirmaydi.')
+    : tr('Tasdiqlangan F-2 (QQS bilan) − hamma to‘lovlar (avans ham). Buyurtmachi qabuli hali alohida hisoblanmaydi, shuning uchun yuborilmagan aktlar ham kirgan.')),
   avans: () => t('To‘lovlarning F-2 summasidan oshgan, hali ish bilan yopilmagan qismi.'),
   daromad: () => t('Davrdagi tasdiqlangan F-2, ustamali, QQS siz. Buxgalteriya Forma 2 faqat provodkalardan hisoblanadi, shuning uchun farq qilishi mumkin.'),
   foiz: () => t('Tasdiqlangan F-2 (ustamali, QQS siz) / shartnoma summasi (QQS siz).'),

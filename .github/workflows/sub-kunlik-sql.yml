@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/*t2_subpudratchi*'
       - 'supabase/migrations/*t2_foto_dalil*'
       - 'supabase/tests/sub-kunlik-pglite.mjs'
+      - 'supabase/tests/foto-dalil-ulash-pglite.mjs'
       - 'supabase/migrations/*t2_sub_kun_texnika_ijara*'
       - 'supabase/tests/sub-kun-texnika-pglite.mjs'
       - 'supabase/migrations/*t2_sub_qamrov*'
@@ -36,3 +37,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kunlik-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kun-texnika-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/foto-dalil-ulash-pglite.mjs

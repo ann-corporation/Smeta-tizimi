@@ -11,4 +11,10 @@ select 'service_role: yozish/chiqim/tuzat bor, ichki yordamchi yo''q', count(*) 
 union all
 select 'chiqim obyektli holatda ko''chirishga yo''naltiradi', coalesce(bool_and(position('t2_ombor_obyektga_yoz_v1' in pg_get_functiondef(oid)) > 0), false) from f where proname = 't2_ombor_chiqim_v1'
 union all
-select 'tuzat juft teskarini chaqiradi', coalesce(bool_and(position('_t2_ombor_obyektga_tuzat_v1' in pg_get_functiondef(oid)) > 0), false) from f where proname = 't2_ombor_tuzat_v1';
+select 'tuzat juft teskarini chaqiradi', coalesce(bool_and(position('_t2_ombor_obyektga_tuzat_v1' in pg_get_functiondef(oid)) > 0), false) from f where proname = 't2_ombor_tuzat_v1'
+union all
+select 'zayavka oldingi holati ustuni bor', count(*) = 1 from information_schema.columns where table_schema = 'public' and table_name = 't2_sklad_harakat' and column_name = 'zayavka_oldingi_holat'
+union all
+select 'belgi trigger yoqilgan', count(*) = 1 from pg_trigger where tgname = 't2_sklad_zayavka_holat_belgi' and not tgisinternal and tgenabled <> 'D'
+union all
+select 'zayavka qaytarish oldingi holatni o''qiydi', count(*) = 1 and coalesce(bool_and(position('zayavka_oldingi_holat' in pg_get_functiondef(p.oid)) > 0 and not has_function_privilege('authenticated', p.oid, 'execute')), false) from pg_proc p where p.proname = 't2_ombor_zayavka_qaytar_v1' and p.pronamespace = 'public'::regnamespace;

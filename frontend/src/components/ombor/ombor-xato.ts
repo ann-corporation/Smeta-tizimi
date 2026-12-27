@@ -7,5 +7,7 @@ const KOD: Record<string, string> = {
   NETWORK: 'Aloqa yo‘q. Qayta urinib ko‘ring.', ALREADY_REVERSED: 'Bu yozuv allaqachon tuzatilgan.', MOVEMENT_NOT_CORRECTABLE: 'Bu yozuvni tuzatib bo‘lmaydi.',
   TOKEN_YETMAYDI: 'Tokenlar yetarli emas.', BYUDJET_TUGADI: 'AI oylik limiti tugadi.', VOICE_NOT_CONFIGURED: 'Ovozni matnga o‘tkazish yoqilmagan.',
   DATE_INVALID: 'Sana noto‘g‘ri.',
+  OBYEKT_QOLDIQ_YETMAYDI: 'Obyektda bu materialning qoldig‘i yetmaydi — tuzatilmadi (bir qismi ishga sarflangan bo‘lishi mumkin).',
+  JUFT_TOPILMADI: 'Obyektga kirim yozuvi topilmadi — tuzatilmadi. Administratorga ayting.',
 };
 export const omborXatoMatni = (code?: string, xabar?: string) => t(KOD[code ?? ''] ?? xabar ?? 'Bajarilmadi. Birozdan keyin urinib ko‘ring.');

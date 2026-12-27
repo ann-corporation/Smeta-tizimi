@@ -21,6 +21,8 @@ import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
 } from '../../api/t2-xarid';
+import { sbZayavkaHolatYoz, sbZayavkalarOl } from '../../api/t2-zayavka';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
@@ -124,7 +126,7 @@ export default function Xarid() {
           )}
           {n.meniki.length > 0 && (
             <Bolim nom={t('Mening so‘rovlarim')} soni={n.jami.meniki}>
-              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} />} />
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} xaridBor={[...n.kelishi, ...n.tolash].some((x) => x.zayavka_id === z.id)} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {!n.imkon.sorov && !n.imkon.tasdiq && !n.imkon.xarid && !n.imkon.qabul && !n.imkon.tolov && (
@@ -437,16 +439,32 @@ function TolashKarta({ x, kompaniyaId, band, bajar }: { x: XaridQator; kompaniya
   </>);
 }
 
-function MenikiKarta({ z, kompaniyaId }: { z: MenikiQator; kompaniyaId: number }) {
+/* O'z so'rovini bekor qilish: mol kelmagan va xarid yozilmagan bo'lsa. Holat mashinasi va ruxsat serverda tekshiriladi. */
+const BEKOR_HOLATLAR: ReadonlySet<string> = new Set(['draft', 'submitted', 'approved', 'procurement', 'ordered']);
+
+async function zayavkaBekor(kompaniyaId: number, z: MenikiQator): Promise<YozNatija> {
+  const r = await sbZayavkalarOl(kompaniyaId, z.obyekt_id ?? undefined);
+  const s = r.qatorlar?.find((q) => q.id === z.id);
+  if (!s) return { ok: false, xato: 'So‘rov topilmadi — sahifani yangilang.' };
+  const y = await sbZayavkaHolatYoz(kompaniyaId, s, 'cancelled');
+  return y.ok ? { ok: true, takror: false, javob: {} } : { ok: false, xato: 'So‘rovni bekor qilib bo‘lmadi (ruxsat yo‘q yoki holat o‘zgargan).' };
+}
+
+function MenikiKarta({ z, kompaniyaId, xaridBor, band, bajar }: { z: MenikiQator; kompaniyaId: number; xaridBor: boolean; band: boolean; bajar: Bajar }) {
+  const bekorMumkin = BEKOR_HOLATLAR.has(z.holat) && !(z.yetkazildi != null && z.yetkazildi > 0) && !xaridBor;
+  const bekor = async () => {
+    if (await tasdiqSora({ matn: t('«{nom}» so‘rovi bekor qilinsinmi?', { nom: z.nomi }) })) await bajar(() => zayavkaBekor(kompaniyaId, z), 'So‘rov bekor qilindi.');
+  };
   const holat = HOLAT_MATN[z.holat] ?? z.holat;
   const yetdi = z.yetkazildi != null && z.yetkazildi > 0 && z.holat !== 'delivered' ? ' · ' + t('keldi: {n}', { n: fmt(z.yetkazildi) }) : '';
   const { bog, menyu } = useKontekstMenyu();
   return (<>
     {menyu}
-    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi)], { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
+    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi), ...(bekorMumkin && !band ? [{ nom: t('So‘rovni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => void bekor() }] : [])], { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
       <Qator z={z} tepa={yetdi} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
+      {bekorMumkin && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('So‘rovni bekor qilish')}><X /></button>}
     </div>
   </>);
 }

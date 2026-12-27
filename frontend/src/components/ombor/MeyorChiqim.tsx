@@ -36,6 +36,7 @@ export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skl
   const kalit = `qurai:perasxod:${kompaniyaId}:${obyektId}`;
   const [izoh, setIzoh] = useState<Record<string, string>>({});
   const [korish, setKorish] = useState<Uint8Array | null>(null);
+  const [ochilgan, setOchilgan] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let faol = true; setQatorlar(null); setXato(null); setHolat(null);
@@ -57,7 +58,7 @@ export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skl
     setBand(true); setHolat(null);
     try {
       const r = await omborQaydYoz(kompaniyaId, skladId, { tur: 'perasxod', obyekt_id: obyektId, sana: bugunToshkent(), operation_id: yangiOperationId(),
-        malumot: { izoh, qatorlar: ortiqcha.map((q) => ({ nom: q.nom, birlik: q.birlik, norma: q.norma, chiqim: q.chiqim, farq: q.farq, izoh: izoh[q.kalit] ?? '' })) } });
+        malumot: { izoh, qatorlar: izohli.map((q) => ({ nom: q.nom, birlik: q.birlik, norma: q.norma, chiqim: q.chiqim, farq: q.farq, izoh: izoh[q.kalit] ?? '' })) } });
       if (r.ok && Number(r.id) > 0) { setHolat({ tur: 'ok', matn: t('Sabablar serverda saqlandi.') }); return; }
       const kod = r.ok ? undefined : r.code;
       setHolat({ tur: 'xato', matn: kod === 'MIGRATSIYA_YOQ' ? t('Server hali yangilanmagan — sabablar faqat shu telefonda saqlanmoqda.') : omborXatoMatni(kod) });
@@ -65,6 +66,8 @@ export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skl
   };
   const yoz = (k: string, v: string) => setIzoh((x) => { const y = { ...x, [k]: v }; try { localStorage.setItem(kalit, JSON.stringify(y)); } catch { /* xotirada */ } return y; });
   const ortiqcha = useMemo(() => (qatorlar ?? []).filter((q) => q.ortiqcha), [qatorlar]);
+  /* Saqlanadigan va xatga kiradigan qatorlar: perasxodlar + sabab yozilgan boshqa qatorlar. */
+  const izohli = useMemo(() => (qatorlar ?? []).filter((q) => q.ortiqcha || (izoh[q.kalit] ?? '').trim()), [qatorlar, izoh]);
 
   return (
     <section className="flex flex-col gap-2 rounded-md border border-border p-3" aria-label={t('Me’yor va chiqim')}>
@@ -80,15 +83,17 @@ export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skl
           <li key={q.kalit} className={`rounded-md border p-2 text-[13px] ${q.ortiqcha ? 'border-danger' : 'border-border'}`} data-testid="meyor-qator">
             <div className="font-medium">{q.nom}</div>
             <div className="text-text-mute">{t('norma')}: {n(q.norma)} · {t('berilgan')}: {n(q.chiqim)} {q.birlik ?? ''}</div>
-            {q.ortiqcha && <><div className="text-danger">{t('ortiqcha')}: +{n(q.farq)} {q.birlik ?? ''}</div>
-              <input className="mt-1 h-12 w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[16px]" value={izoh[q.kalit] ?? ''} aria-label={t('{nom}: perasxod sababi', { nom: q.nom })} placeholder={t('Sababi (masalan: chiqindi, qayta ishlash)')} onChange={(e) => yoz(q.kalit, e.target.value)} /></>}
+            {q.ortiqcha && <div className="text-danger">{t('ortiqcha')}: +{n(q.farq)} {q.birlik ?? ''}</div>}
+            {q.ortiqcha || ochilgan.has(q.kalit) || izoh[q.kalit]
+              ? <input className="mt-1 h-12 w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[16px]" value={izoh[q.kalit] ?? ''} aria-label={t('{nom}: perasxod sababi', { nom: q.nom })} placeholder={t('Sababi (masalan: chiqindi, qayta ishlash)')} onChange={(e) => yoz(q.kalit, e.target.value)} />
+              : <button type="button" className="fz-btn mt-1 min-h-[44px]" onClick={() => setOchilgan((x) => new Set(x).add(q.kalit))}>{t('Farq sababini yozish')}</button>}
             {q.chiqim == null && <div className="text-warn">{t('Skladdan chiqim yozilmagan — noma’lum.')}</div>}
           </li>
         ))}
       </ul>
       {holat && <p role={holat.tur === 'ok' ? 'status' : 'alert'} className={`m-0 text-[13px] ${holat.tur === 'ok' ? 'text-ok' : 'text-danger'}`}>{holat.matn}</p>}
-      {ortiqcha.length > 0 && <button type="button" className="fz-btn fz-btn--primary min-h-[48px] justify-center" disabled={band || !ortiqcha.some((q) => (izoh[q.kalit] ?? '').trim())} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Sabablarni saqlash')}</button>}
-      {ortiqcha.length > 0 && <button type="button" className="fz-btn min-h-[48px] justify-center" onClick={() => setKorish(tushuntirishVaragi({ obyekt: ob.nom ?? '', sana: bugunToshkent(), qatorlar: ortiqcha.map((q) => ({ ...q, izoh: izoh[q.kalit] ?? '' })) }))}>{t('Tushuntirish xatini ko‘rish')}</button>}
+      {izohli.length > 0 && <button type="button" className="fz-btn fz-btn--primary min-h-[48px] justify-center" disabled={band || !izohli.some((q) => (izoh[q.kalit] ?? '').trim())} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Sabablarni saqlash')}</button>}
+      {izohli.length > 0 && <button type="button" className="fz-btn min-h-[48px] justify-center" onClick={() => setKorish(tushuntirishVaragi({ obyekt: ob.nom ?? '', sana: bugunToshkent(), qatorlar: izohli.map((q) => ({ ...q, izoh: izoh[q.kalit] ?? '' })) }))}>{t('Tushuntirish xatini ko‘rish')}</button>}
       {korish && <BepulKorish bytes={korish} sarlavha={t('Perasxod tushuntirishi')} onClose={() => setKorish(null)} />}
     </section>
   );

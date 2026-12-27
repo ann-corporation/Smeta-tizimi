@@ -22,7 +22,9 @@ await db.exec(`
   CREATE TABLE public.t2_document_registry (id bigint PRIMARY KEY, kompaniya_id bigint NOT NULL, provider text, status text, canonical_storage_status text,
     r2_bucket text, r2_key text, sha256 text, sha256_verified boolean, hash_source text);
   CREATE TABLE public.t2_kontragent (id bigint PRIMARY KEY, kompaniya_id bigint NOT NULL, nom text NOT NULL);
-  CREATE TABLE public.t2_erp_taminot (id bigint PRIMARY KEY, kompaniya_id bigint NOT NULL);
+  CREATE TABLE public.t2_erp_taminot (id bigint PRIMARY KEY, kompaniya_id bigint NOT NULL, obyekt_id bigint, status text, requested_qty numeric, delivered_qty numeric NOT NULL DEFAULT 0, version int NOT NULL DEFAULT 1);
+  CREATE TABLE public.t2_procurement_request_operation (kompaniya_id bigint, operation_id uuid, request_id bigint, action text, result_version int);
+  CREATE TABLE public.t2_sklad_kirish_nazorat (id bigserial PRIMARY KEY, kompaniya_id bigint, sklad_harakat_id bigint, holat text NOT NULL DEFAULT 'faol', yopish_sabab text, yopdi_actor_id bigint, yopildi timestamptz);
   CREATE TABLE public.t2_obyekt (id bigint PRIMARY KEY, kompaniya_id bigint NOT NULL, nom text);
   CREATE TABLE public.t2_material_alias (id bigserial PRIMARY KEY, kompaniya_id bigint, alias_nom text NOT NULL, kanonik_nom_key text NOT NULL, holat text NOT NULL DEFAULT 'faol');
   CREATE UNIQUE INDEX t2_material_alias_uniq ON public.t2_material_alias (COALESCE(kompaniya_id, 0), upper(btrim(alias_nom))) WHERE holat = 'faol';
@@ -70,9 +72,9 @@ const oldin = await rows();
 assert.equal(await obyektQ('Sement'), 0, 'eski xulq: obyektga tushmagan');
 
 await db.exec(await sql('20270301190000_t2_ombor_obyektga_v1.sql'));
-assert.deepEqual(await rows(), oldin, 'eski satrlar qayta yozilmaydi');
+assert.deepEqual((await rows()).map(({ zayavka_oldingi_holat, ...r }) => r), oldin, 'eski satrlar qayta yozilmaydi');
 const acc = await q(await sql('20270301190000_t2_ombor_obyektga_v1.acceptance.sql'));
-assert.equal(acc.length, 5); assert.ok(acc.every((r) => r.ok === true), JSON.stringify(acc));
+assert.equal(acc.length, 8); assert.ok(acc.every((r) => r.ok === true), JSON.stringify(acc));
 assert.equal((await chiqim('Sement', 2, 100, eskiOp)).takror, true, 'eski operation_id qayta yuborilsa ko\'chirish yaratilmaydi');
 assert.equal(await obyektQ('Sement'), 0);
 
@@ -115,6 +117,37 @@ assert.equal((await chiqim('Sement', 1, 200, uid(), 2, 2, 10)).code, 'QOLDIQ_YET
 const r2 = await chiqim('Sement', 1, 100);
 assert.equal((await tuzat(r2.harakat_id, {}, uid(), 2, 2, 10)).code, 'MOVEMENT_NOT_FOUND');
 assert.equal(await obyektQ('Sement'), 1);
+
+// ── kirim stornosi: zayavka aniq oldingi holatiga qaytadi, nazorat yozuvi ham bekor ──
+const qaytar = (h, z = null, a = 1, k = 1, s = 9) => jq(`SELECT public.t2_ombor_zayavka_qaytar_v1($1,$2,$3,$4,$5) r`, [a, k, s, h, z]);
+const zayavka = async (id) => (await q(`SELECT status, delivered_qty::float d FROM public.t2_erp_taminot WHERE id=$1`, [id]))[0];
+const qabul = async (zid, m, holat = 'delivered', nomi = 'Gips') => {
+  const r = await jq(`SELECT public.t2_ombor_prixod_v1(1,1,9,$1,'dona',$2,'2026-11-03','P',NULL,$3,NULL,$4::uuid) r`, [nomi, m, 'Накладная № 7; заявка №' + zid, uid()]);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  await q(`UPDATE public.t2_erp_taminot SET status=$2, delivered_qty = delivered_qty + $3 WHERE id=$1`, [zid, holat, m]);
+  return Number(r.harakat_id);
+};
+await db.exec(`INSERT INTO public.t2_erp_taminot (id, kompaniya_id, obyekt_id, status, requested_qty) VALUES (20,1,100,'approved',5), (21,1,100,'procurement',10), (22,2,200,'approved',5)`);
+const h20 = await qabul(20, 5);
+assert.equal((await q(`SELECT zayavka_oldingi_holat z FROM public.t2_sklad_harakat WHERE id=$1`, [h20]))[0].z, 'approved');
+assert.equal((await qaytar(h20)).code, 'KIRIM_BEKOR_EMAS');
+await db.exec(`INSERT INTO public.t2_sklad_kirish_nazorat (kompaniya_id, sklad_harakat_id) VALUES (1, ${h20})`);
+assert.equal((await tuzat(h20, {})).ok, true);
+assert.equal((await qaytar(h20, null, 2, 2, 10)).code, 'KIRIM_TOPILMADI');
+const q20 = await qaytar(h20);   // qatordan storno: zayavka raqami yozuv izohidan
+assert.deepEqual([q20.ok, q20.status, q20.nazorat_bekor], [true, 'approved', true], JSON.stringify(q20));
+assert.deepEqual(await zayavka(20), { status: 'approved', d: 0 });
+assert.equal((await qaytar(h20, 20)).takror, true);
+assert.equal((await q(`SELECT holat FROM public.t2_sklad_kirish_nazorat WHERE sklad_harakat_id=$1`, [h20]))[0].holat, 'bekor');
+// ikki qisman qabul: birinchisi qolsa 'qisman', ikkalasi bekor bo'lsa 'procurement'
+const h21a = await qabul(21, 4, 'partially_delivered');
+const h21b = await qabul(21, 6);
+await tuzat(h21b, {}); assert.equal((await qaytar(h21b, 21)).status, 'partially_delivered');
+await tuzat(h21a, {}); assert.equal((await qaytar(h21a, 21)).status, 'procurement');
+// boshqa kompaniya zayavkasi belgilangan bo'lsa - holati o'qilmaydi va o'zgarmaydi
+const h22 = await qabul(22, 1, 'approved', 'Ohak');
+assert.equal((await q(`SELECT zayavka_oldingi_holat z FROM public.t2_sklad_harakat WHERE id=$1`, [h22]))[0].z, null);
+await tuzat(h22, {}); assert.equal((await qaytar(h22)).code, 'ZAYAVKA_TOPILMADI');
 
 // rollback: eski xulq; qayta qo'llash
 await db.exec(await sql('20270301190000_t2_ombor_obyektga_v1.rollback.sql'));
