@@ -112,19 +112,41 @@ object ZakazchikHisobot {
         val ustunlar = PortfelUstun.entries
         fun col(u: PortfelUstun) = SUMMA_BOSHI + u.ordinal
         val amallar = mutableListOf<JsonObject>()
+        // Saytdagi kabi: manfiy qarz — avans. Bo'lsa qarz 0 dan past tushmaydi va oxiriga «Аванс» ustuni qo'shiladi.
+        val avansBor = obyektlar.any { (portfelQiymat(it, PortfelUstun.QARZ) ?: 0.0) < 0.0 }
+        val avansCol = SUMMA_BOSHI + ustunlar.size
         obyektlar.forEachIndexed { i, o ->
-            val qiymatlar: List<JsonElement> = ustunlar.map { u ->
+            val f3Col = "{c${col(PortfelUstun.F3)}}{r}"
+            val tolCol = "{c${col(PortfelUstun.TOLANGAN)}}{r}"
+            val formulaBor = o.f3 != null && o.tolanganBor
+            val qiymatlar: MutableList<JsonElement> = ustunlar.map { u ->
                 val v = portfelQiymat(o, u)
                 // Qarz = F3 − to'langan: ikkalasi ma'lum bo'lganda formula (keshlangan natija — serverning qarzi).
-                if (u == PortfelUstun.QARZ && v != null && o.f3 != null && o.tolanganBor) formula("{c${col(PortfelUstun.F3)}}{r}-{c${col(PortfelUstun.TOLANGAN)}}{r}", v) else q(v)
+                when {
+                    u != PortfelUstun.QARZ || v == null -> q(v)
+                    !avansBor -> if (formulaBor) formula("$f3Col-$tolCol", v) else q(v)
+                    else -> if (formulaBor) formula("MAX(0,$f3Col-$tolCol)", maxOf(0.0, v)) else q(maxOf(0.0, v))
+                }
+            }.toMutableList()
+            if (avansBor) {
+                val v = portfelQiymat(o, PortfelUstun.QARZ)
+                qiymatlar.add(
+                    if (v == null) q(null as Double?)
+                    else if (formulaBor) formula("MAX(0,$tolCol-$f3Col)", maxOf(0.0, -v))
+                    else q(maxOf(0.0, -v)),
+                )
             }
             amallar.add(HujjatTavsif.qator("oddiy", listOf(q(i + 1), q(o.qarshiNom), q(o.obyektNom)) + qiymatlar +
                 listOf(q(o.xabarKutilmoqda?.takeIf { it > 0 }), q(o.kutayotgan), q(o.ochiqMurojaat)), jamiga = true))
         }
         if (obyektlar.isNotEmpty()) {
-            val jk: List<JsonElement> = ustunlar.map { u ->
-                val j = nullJami(obyektlar.map { portfelQiymat(it, u) })
+            val jk: MutableList<JsonElement> = ustunlar.map { u ->
+                val j = nullJami(obyektlar.map { o -> portfelQiymat(o, u)?.let { if (avansBor && u == PortfelUstun.QARZ) maxOf(0.0, it) else it } })
                 if (j.summa != null) HujjatTavsif.jamiSum(col(u), yaxlit2Sayt(j.summa)) else q(null)
+            }.toMutableList()
+            if (avansBor) {
+                val j = nullJami(obyektlar.map { o -> portfelQiymat(o, PortfelUstun.QARZ)?.let { maxOf(0.0, -it) } })
+                jk.add(if (j.summa != null) HujjatTavsif.jamiSum(avansCol, yaxlit2Sayt(j.summa)) else q(null))
             }
             amallar.add(HujjatTavsif.qator("jami", listOf(q(""), q("ИТОГО"), q("")) + jk + listOf(q(null), q(null), q(null))))
         }
@@ -133,6 +155,7 @@ object ZakazchikHisobot {
             titul = listOf("Заказчик" to kompaniya, "Дата отчёта" to sana),
             ustunlar = listOf(HujjatTavsif.ustun("№", 5.0, "tartib"), HujjatTavsif.ustun("Подрядчик", 26.0, "matn"), HujjatTavsif.ustun("Объект", 30.0, "matn")) +
                 ustunlar.map { HujjatTavsif.ustun(it.nomRu, 18.0, "pul") } +
+                (if (avansBor) listOf(HujjatTavsif.ustun("Аванс (с НДС)", 18.0, "pul")) else emptyList()) +
                 listOf(
                     HujjatTavsif.ustun("Уведомления об оплате — не подтверждены (в долг не входят)", 18.0, "pul"),
                     HujjatTavsif.ustun("Ожидает решения, док.", 12.0, "tartib"), HujjatTavsif.ustun("Открытые замечания", 12.0, "tartib"),

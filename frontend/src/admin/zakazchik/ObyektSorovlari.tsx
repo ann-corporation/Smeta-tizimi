@@ -34,9 +34,11 @@ export default function ObyektSorovlari({ kompaniyaId, aloqaId, obyektId, obyekt
   useEffect(() => { void yukla(); }, [yukla]);
 
   const ochiqSoni = royxat.filter((x) => x.holat === 'ochiq' || x.holat === 'bajarildi').length;
+  // Sababsiz so'rov yuborilmaydi (Murojaatlar shakli bilan bir qoida): nima yetmayotgani yuborishdan oldin aytiladi.
+  const yetmaydi = [sarlavha.trim().length < 3 ? t('Sarlavha') : '', matn.trim().length < 3 ? t('Tavsif (sabab)') : ''].filter(Boolean);
 
   const yubor = async () => {
-    if (sarlavha.trim().length < 3) { toast(t('Sarlavha kamida 3 belgi bo‘lsin'), 'danger'); return; }
+    if (yetmaydi.length) return;
     setBand(true);
     const r = await murojaatYarat(kompaniyaId, { aloqaId, turi, sarlavha, matn, obyektId });
     setBand(false);
@@ -56,8 +58,9 @@ export default function ObyektSorovlari({ kompaniyaId, aloqaId, obyektId, obyekt
           </div>
           <input className={`${inp} w-full`} value={sarlavha} maxLength={200} onChange={(e) => setSarlavha(e.target.value)} placeholder={t('Qisqa sarlavha')} aria-label={t('Qisqa sarlavha')} />
           <textarea className={`${inp} h-20 w-full`} value={matn} maxLength={4000} onChange={(e) => setMatn(e.target.value)} placeholder={t('Tafsilot: nimani o‘zgartirish yoki qaysi hujjat kerak')} aria-label={t('Tafsilot')} />
-          <div className="flex gap-2"><button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{t('Yuborish')}</button>
+          <div className="flex gap-2"><button type="button" className={tugmaAsosiy} disabled={band || yetmaydi.length > 0} onClick={() => void yubor()}>{t('Yuborish')}</button>
             <button type="button" className={tugma} onClick={() => setOchiq(false)}>{t('Bekor qilish')}</button></div>
+          {yetmaydi.length > 0 && <p className="text-xs text-text-dim" data-testid="sorov-yetmaydi">{t('Yuborish uchun to‘ldiring')}: {yetmaydi.join(', ')}</p>}
         </div>)}
       {!xato && royxat.length > 0 && <p className="mb-2 text-[12px] text-text-dim" data-testid="ochiq-murojaat-soni">{t('Ochiq murojaat')}: {ochiqSoni}</p>}
       {xato ? <YuklashXatosi xato={xato} qayta={() => void yukla()} /> : royxat.length === 0 ? <p className="text-sm text-text-dim">{t('Bu obyekt bo‘yicha so‘rov yoki murojaat yo‘q')}</p> : (

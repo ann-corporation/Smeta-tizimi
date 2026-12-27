@@ -5,6 +5,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { strFromU8, unzipSync } from 'fflate';
+import { zakazchikOylikHisobot } from '../../lib/zakazchik-hisobot';
 
 import { PulHolatiKatak, SmetaShartnoma } from './PulHolati';
 import { qarzAvansJami, pulHolati, smetaFarqi } from './pul-holati';
@@ -46,6 +48,18 @@ describe('ishorali pul modeli', () => {
     expect(smetaFarqi(obyekt({ smeta: null }), [obyekt({ smeta: null })])).toBeNull();
     render(<MemoryRouter><SmetaShartnoma o={obyekt()} barchasi={[obyekt()]} /></MemoryRouter>);
     expect(screen.getByRole('link', { name: 'Pudratchidan so‘rash' }).getAttribute('href')).toContain('/admin/murojaatlar?yangi=savol&aloqa=1&obyekt=3');
+  });
+});
+
+describe('oylik Excel', () => {
+  it('avans manfiy qarz bo‘lib chiqmaydi: qarz 0, alohida «Аванс» ustuni', async () => {
+    const o = obyekt({ smeta: null, f2: null, f3: { soni: 0, summa: 0, oxirgi_sana: null } });
+    const { bytes } = await zakazchikOylikHisobot([o], { kompaniya: 'Zamin', sana: '2026-12-28' });
+    const z = unzipSync(bytes);
+    const xml = strFromU8(z['xl/worksheets/sheet1.xml']);
+    expect(strFromU8(z['xl/sharedStrings.xml'] ?? z['xl/worksheets/sheet1.xml'])).toContain('Аванс (с НДС)');
+    expect(xml).toMatch(/<f>MAX\(0,[A-Z]+\d+-[A-Z]+\d+\)<\/f><v>1590000000<\/v>/);
+    expect(xml).not.toContain('<v>-1590000000</v>');
   });
 });
 
