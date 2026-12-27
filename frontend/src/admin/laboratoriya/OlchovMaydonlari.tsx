@@ -8,16 +8,18 @@ import { inp } from '../zakazchik/tomon-yordam';
 import { MaydonXato } from './holat';
 import { KUB_KALIT, KUB_MAYDON, ortacha, yoshKun } from './protokol-tekshiruv';
 
-export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKublar, sana, yoshQolda, setYoshQolda, xato }: {
+export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKublar, sana, yoshQolda, setYoshQolda, xato, yoshli }: {
   maydonlar: readonly SinovMaydon[]; qiymat: Record<string, string>; setQiymat: (k: string, v: string) => void;
   kublar: string[]; setKublar: (v: string[]) => void; sana: string; yoshQolda: boolean; setYoshQolda: (v: boolean) => void;
   xato: Record<string, string>;
+  /** Erta yoshdagi sinov: talab faqat shu yosh uchun kiritilgan qiymatdan (qo'lda yozilmaydi). */
+  yoshli?: { erta: boolean; yosh: number | null; mpa: string };
 }) {
   const hisob = yoshKun(qiymat.quyma_sana, sana);
   return (
     <div className="grid gap-2 md:grid-cols-2">
       {maydonlar.filter((m) => !KUB_MAYDON.test(m.kalit)).map((m) => {
-        const nom = `${m.nom}${m.birlik ? ` (${m.birlik})` : ''}${m.majburiy ? ' *' : ''}`;
+        const nom = `${t(m.nom)}${m.birlik ? ` (${m.birlik})` : ''}${m.majburiy ? ' *' : ''}`;
         if (m.kalit === KUB_KALIT) {
           const o = ortacha(kublar);
           return (
@@ -30,6 +32,11 @@ export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKubl
               <MaydonXato kalit={m.kalit} matn={xato[m.kalit]} />
             </fieldset>);
         }
+        if (m.kalit === 'talab_mpa' && yoshli?.erta) {
+          return (
+            <div key={m.kalit} className="text-xs text-text-dim" data-testid="yosh-talab">{t('{n} kunlik talab (MPa)', { n: yoshli.yosh ?? 0 })}
+              <p className="mt-1 text-[13px] text-text"><b className="tabular-nums">{yoshli.mpa || t('kiritilmagan')}</b></p></div>);
+        }
         if (m.kalit === 'yosh_kun' && hisob != null && !yoshQolda) {
           return (
             <div key={m.kalit} className="text-xs text-text-dim">{nom}
@@ -41,11 +48,10 @@ export function OlchovMaydonlari({ maydonlar, qiymat, setQiymat, kublar, setKubl
         }
         return (
           <label key={m.kalit} className="min-w-0 text-xs text-text-dim">{nom}
-            <input list={m.kalit === 'standart_tahrir' ? 'lab-standart-royxat' : undefined} type={m.tur === 'sana' ? 'date' : 'text'} inputMode={m.tur === 'son' ? 'decimal' : undefined} className={`${inp} mt-1 block w-full`} aria-invalid={!!xato[m.kalit]}
+            <input type={m.tur === 'sana' ? 'date' : 'text'} inputMode={m.tur === 'son' ? 'decimal' : undefined} className={`${inp} mt-1 block w-full`} aria-invalid={!!xato[m.kalit]}
               value={qiymat[m.kalit] ?? ''} onChange={(e) => setQiymat(m.kalit, e.target.value)} />
             <MaydonXato kalit={m.kalit} matn={xato[m.kalit]} /></label>);
       })}
-      <datalist id="lab-standart-royxat"><option value="ГОСТ 10180" /><option value="ГОСТ 18105" /><option value="ГОСТ 22690" /></datalist>
     </div>
   );
 }

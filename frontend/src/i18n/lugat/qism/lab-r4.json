@@ -1,0 +1,142 @@
+{
+  "Oraliq natija — talab kiritilmagan": {
+    "ru": "Промежуточный результат — требование не введено",
+    "en": "Interim result — no requirement entered"
+  },
+  "{n} kunlik sinov uchun talab jadvalda yo‘q: xulosa chiqarilmaydi va predpisaniya ochilmaydi. Talabni «Sinov navbati» → «Talab jadvali»da kiriting.": {
+    "ru": "Для испытания в возрасте {n} сут. требования в таблице нет: заключение не выносится и предписание не открывается. Введите требование в «Очередь испытаний» → «Таблица требований».",
+    "en": "There is no requirement for the {n}-day test in the table: no verdict and no prescription. Enter it under «Test queue» → «Requirement table»."
+  },
+  "Oraliq natijani jurnalga yozish": {
+    "ru": "Записать промежуточный результат в журнал",
+    "en": "Save interim result to the journal"
+  },
+  "Oraliq natija jurnalga yozildi — xulosa va predpisaniya yo‘q": {
+    "ru": "Промежуточный результат записан в журнал — без заключения и предписания",
+    "en": "Interim result saved to the journal — no verdict, no prescription"
+  },
+  "Oraliq natijani jurnalga yozish server yangilangandan keyin ishlaydi.": {
+    "ru": "Запись промежуточного результата заработает после обновления сервера.",
+    "en": "Saving interim results will work after the server is updated."
+  },
+  "Kub natijasini kiriting": {
+    "ru": "Введите результат кубика",
+    "en": "Enter a cube result"
+  },
+  "Yoshli (3/7/14 kunlik) talab server yangilangandan keyin saqlanadi.": {
+    "ru": "Требование по возрасту (3/7/14 сут.) сохранится после обновления сервера.",
+    "en": "Age-specific (3/7/14-day) requirements will save after the server is updated."
+  },
+  "Oraliq sinov talabi (ixtiyoriy)": {
+    "ru": "Требование для промежуточных испытаний (необязательно)",
+    "en": "Interim test requirement (optional)"
+  },
+  "Yuqoridagi qiymatlar 28 kunlik (loyiha) talabi. 3, 7 yoki 14 kunlik natija faqat shu yoshga yozilgan talab bo‘lsa baholanadi; bo‘sh bo‘lsa natija «oraliq» bo‘lib qoladi.": {
+    "ru": "Значения выше — требование на 28 суток (проектное). Результат на 3, 7 или 14 сутки оценивается только если требование введено именно для этого возраста; иначе он остаётся «промежуточным».",
+    "en": "The values above are the 28-day (design) requirement. A 3, 7 or 14-day result is judged only when a requirement is entered for that age; otherwise it stays «interim»."
+  },
+  "kunlik talab": {
+    "ru": "сут. — требование",
+    "en": "-day requirement"
+  },
+  "{n} kunlik talab (MPa)": {
+    "ru": "Требование на {n} сут. (МПа)",
+    "en": "{n}-day requirement (MPa)"
+  },
+  "oraliq": {
+    "ru": "промежуточный",
+    "en": "interim"
+  },
+  "Namunalar jurnali": {
+    "ru": "Журнал образцов",
+    "en": "Sample journal"
+  },
+  "Bu hafta sinaladi": {
+    "ru": "Испытания на этой неделе",
+    "en": "Testing this week"
+  },
+  "Jurnalda bunday namuna yo‘q": {
+    "ru": "Таких образцов в журнале нет",
+    "en": "No such samples in the journal"
+  },
+  "Sinov eslatmasi: bugun {a} ta, muddati o‘tgan {b} ta.": {
+    "ru": "Напоминание об испытаниях: сегодня {a}, просрочено {b}.",
+    "en": "Test reminder: {a} today, {b} overdue."
+  },
+  "Jurnalni ochish": {
+    "ru": "Открыть журнал",
+    "en": "Open the journal"
+  },
+  "Protokol qaytarib olinsinmi? U ochgan predpisaniya ham yopiladi.": {
+    "ru": "Отозвать протокол? Открытое по нему предписание тоже будет закрыто.",
+    "en": "Withdraw the protocol? The prescription it opened will be closed too."
+  },
+  "Laboratoriya: namunadan protokolgacha": {
+    "ru": "Лаборатория: от образца до протокола",
+    "en": "Laboratory: from sample to protocol"
+  },
+  "Namunani yozing, sinov kunini kuzating va protokol yuboring.": {
+    "ru": "Запишите образец, следите за днём испытания и отправьте протокол.",
+    "en": "Record a sample, watch the test day and send the protocol."
+  },
+  "Sinov kuni o‘tib ketmaydi, protokol pudratchiga platforma ichida yetadi.": {
+    "ru": "День испытания не пропускается, протокол доходит до подрядчика внутри платформы.",
+    "en": "No test day is missed, and the protocol reaches the contractor inside the platform."
+  },
+  "«Laboratoriya» sahifasini ochib, «Sinov navbati» bo‘limiga o‘ting.": {
+    "ru": "Откройте страницу «Лаборатория», раздел «Очередь испытаний».",
+    "en": "Open the «Laboratory» page, «Test queue» section."
+  },
+  "«Talab jadvali»da klass talablarini kiriting; 7 kunlik talab bo‘lsa uni alohida yozing.": {
+    "ru": "В «Таблице требований» введите требования по классам; требование на 7 суток записывается отдельно.",
+    "en": "Enter class requirements in the «Requirement table»; enter a 7-day requirement separately."
+  },
+  "Quyilgan namunani yozing: konstruksiya, klass, quyish sanasi.": {
+    "ru": "Запишите образец: конструкция, класс, дата бетонирования.",
+    "en": "Record the sample: structure, class, casting date."
+  },
+  "«Namunalar jurnali»da bu hafta sinaladiganlarini ko‘ring va «Protokol yozish»ni bosing.": {
+    "ru": "В «Журнале образцов» посмотрите испытания недели и нажмите «Составить протокол».",
+    "en": "In the «Sample journal» check this week and press «Write protocol»."
+  },
+  "Kub natijalarini kiriting, «Oldindan ko‘rish» bilan tekshirib yuboring.": {
+    "ru": "Введите результаты кубиков, проверьте через «Предпросмотр» и отправьте.",
+    "en": "Enter cube results, check with «Preview» and send."
+  },
+  "Shu yosh uchun talab kiritilmagan bo‘lsa natija «oraliq» bo‘ladi: xulosa va predpisaniya chiqmaydi.": {
+    "ru": "Если требование для этого возраста не введено, результат «промежуточный»: без заключения и предписания.",
+    "en": "Without a requirement for that age the result is «interim»: no verdict, no prescription."
+  },
+  "Beton mustahkamligi (kub namuna)": {
+    "ru": "Прочность бетона (кубиковый образец)",
+    "en": "Concrete strength (cube sample)"
+  },
+  "dona": {
+    "ru": "шт.",
+    "en": "pcs"
+  },
+  "O‘lchangan mustahkamlik": {
+    "ru": "Измеренная прочность",
+    "en": "Measured strength"
+  },
+  "Asbob va kalibrovka": {
+    "ru": "Прибор и поверка",
+    "en": "Instrument and calibration"
+  },
+  "1-kub natijasi": {
+    "ru": "Результат кубика 1",
+    "en": "Cube 1 result"
+  },
+  "2-kub natijasi": {
+    "ru": "Результат кубика 2",
+    "en": "Cube 2 result"
+  },
+  "3-kub natijasi": {
+    "ru": "Результат кубика 3",
+    "en": "Cube 3 result"
+  },
+  "Standart tahriri": {
+    "ru": "Редакция стандарта",
+    "en": "Standard edition"
+  }
+}

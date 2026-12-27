@@ -7,14 +7,18 @@ import { useModulTanlov, korildiOl, korildiYoz } from '../../api/modullarim';
 import { qobiqOynaMi } from '../../qobiq/reestr';
 import { t } from '../../i18n/til';
 import { ModullarimTanlagich } from './ModullarimTanlagich';
+import { useFaqatLab } from '../../qobiq/tomon/useFaqatLab';
 
 export function ModullarimBirinchi({ kompaniyaId, onOchiqOzgar }: { kompaniyaId: number; onOchiqOzgar?: (ochiq: boolean) => void }) {
   const q = useModulTanlov(kompaniyaId);
   const [yopiq, setYopiq] = useState(false);
+  /* Laboratoriyaga smeta modullari taklif qilinmaydi. */
   useEffect(() => { setYopiq(false); }, [kompaniyaId]);
   /* Aniq yozuvga havola bilan kirilganda (?id=, ?xat=…) yoki /q ichidagi oynada (yon menyu yo'q) ishni to'smaydi. */
   const chuqurHavola = typeof window !== 'undefined' && /[?&](id|zanjir|xat|topshiriq|taqdim)=/.test(window.location.search);
-  const ochiq = !yopiq && !chuqurHavola && !qobiqOynaMi() && !!q.data && q.data.tanlangan.length === 0 && q.data.versiya === 0 && !korildiOl(kompaniyaId);
+  const mumkin = !yopiq && !chuqurHavola && !qobiqOynaMi() && !!q.data && q.data.tanlangan.length === 0 && q.data.versiya === 0 && !korildiOl(kompaniyaId);
+  const lab = useFaqatLab(mumkin ? kompaniyaId : null);
+  const ochiq = mumkin && lab !== true;
   useEffect(() => {
     if (!ochiq) return;
     const tugma = (e: KeyboardEvent) => { if (e.key === 'Escape') { korildiYoz(kompaniyaId); setYopiq(true); } };

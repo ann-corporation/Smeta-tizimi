@@ -7,7 +7,9 @@
  * «Namuna obyekt yaratish» - bir bosishda smeta + fakt + F-2 qoralama (token yechilmaydi; server: t2_namuna_obyekt_yarat_v1).
  */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useFaqatLab } from '../../qobiq/tomon/useFaqatLab';
+import { NamunaEslatma } from '../../admin/laboratoriya/NamunaEslatma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Route, X } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -42,7 +44,19 @@ export const FAOLLIK_QADAMLAR: readonly Qadam[] = [
 /** Cheklist ko'rinishi kerakmi: hamma ASOSIY qadam tayyor bo'lsa - yo'q (telefon bonus, kutilmaydi). */
 export const faollikKorinsinmi = (h: FaollikHolat | undefined): h is FaollikHolat => !!h && !h.tayyor;
 
+/** Laboratoriyaga smeta/F-2 cheklisti berilmaydi — o'rniga sinov eslatmasi (bugungi va o'tib ketgan sinovlar). */
 export function BirinchiQadamlar({ className = '' }: { className?: string } = {}) {
+  const k = useKompaniya();
+  const navigate = useNavigate();
+  const labKid = k.globalRejim ? null : (k.joriy?.id ?? null);
+  const lab = useFaqatLab(labKid);
+  if (lab && labKid != null) {
+    return <div className={className}><NamunaEslatma kompaniyaId={labKid} onOchish={() => { try { sessionStorage.setItem('qurai-lab-rejim', 'namuna'); } catch { /* ixtiyoriy */ } navigate('/admin/laboratoriya'); }} /></div>;
+  }
+  return <Cheklist className={className} />;
+}
+
+function Cheklist({ className }: { className: string }) {
   const k = useKompaniya();
   const kid = !k.globalRejim && k.joriy?.is_director ? k.joriy.id : null;
   const holat = useFaollikHolat(kid);

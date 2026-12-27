@@ -7,6 +7,7 @@ import { darsOl } from '../../lib/kurs/darslar';
 import { bajarilganlar, darsBajarildi, joriyOl, joriyniOchir, joriyniSaqla, kuzat } from '../../lib/kurs/progress';
 import { yurishYangila, type YurishAmal, type YurishHolat } from '../../lib/kurs/yurish';
 import type { KursKontekst } from '../../lib/kurs/yol';
+import { useFaqatLab } from '../../qobiq/tomon/useFaqatLab';
 
 let holat: YurishHolat = null;
 let foydId: string | null = null;
@@ -49,14 +50,16 @@ export function useProgress(foyd: string | null): ReadonlySet<string> {
 }
 
 /** Joriy foydalanuvchi + kompaniya konteksti (AdminShell dagi navK bilan bir xil manba). */
-export function useKursKontekst(): { kontekst: KursKontekst; foyd: string | null } {
+/** `aniqla` — kompaniya turi so‘ralsin (faqat kurs sahifasida; boshqa joyda ortiqcha so‘rov yo‘q). */
+export function useKursKontekst(aniqla = false): { kontekst: KursKontekst; foyd: string | null } {
   const k = useKompaniya();
   const sess = useSessiya();
   const rol = k.superadmin ? 'superadmin' : (k.joriy?.rol ?? '');
   const foyd = foydalanuvchiKaliti(sess.data?.email);
   const perms = k.joriy?.permissions;
   const superadmin = !!k.superadmin;
-  return useMemo(() => ({ kontekst: { rol, superadmin, permissions: perms }, foyd }), [rol, superadmin, perms, foyd]);
+  const tomon = useFaqatLab(k.globalRejim ? null : (k.joriy?.id ?? null), aniqla) ? 'laboratoriya' : null;
+  return useMemo(() => ({ kontekst: { rol, superadmin, permissions: perms, tomon }, foyd }), [rol, superadmin, perms, foyd, tomon]);
 }
 
 export const faolYurishFoyd = (): string | null => foydId;

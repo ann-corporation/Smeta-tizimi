@@ -19,7 +19,7 @@ export type SorovQisqa = {
 export type SorovTafsilot = {
   sorov: {
     id: number; sinov_turi: string; sinov_nom: string; standart: string | null; maydonlar: SinovMaydon[]; holat: SorovHolat; natija: SorovNatija; matn: string | null; joy: string | null;
-    muddat: string | null; konstruksiya: string | null; namuna_soni: number | null; majburiy: boolean; asl_sorov_id: number | null; obyekt_nom: string | null;
+    muddat: string | null; konstruksiya: string | null; namuna?: string | null; namuna_soni: number | null; majburiy: boolean; asl_sorov_id: number | null; obyekt_nom: string | null;
     aosr_id: number | null; aosr_raqam: string | null; qator_id: number | null; protokol_raqam: string | null; protokol_sana: string | null;
     natija_maydon: Record<string, string | number>; xulosa: string | null; summa: number | null; invoys_raqam: string | null; invoys_sana: string | null;
     fayl_document_id: number | null; predpisaniya_id: number | null; qarz_yozildi: boolean; versiya: number; men_laboratoriyaman: boolean; beruvchi_nom: string | null; lab_nom: string | null;

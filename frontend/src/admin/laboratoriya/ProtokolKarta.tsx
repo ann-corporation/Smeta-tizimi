@@ -3,12 +3,10 @@
  * chop ko‘rinishi (brauzer «PDF sifatida saqlash») QURAI belgisi bilan. Faqat serverda bor ma’lumot — yo‘q bo‘lsa «—».
  */
 import { useCallback, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Paperclip, Printer, X } from 'lucide-react';
+import { Paperclip, Printer } from 'lucide-react';
 import { sorovTafsilotOl, type SorovTafsilot } from '../../api/t2-lab-sorov';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
-import { QuraiBelgisi } from '../../components/brend/QuraiBelgisi';
 import { natijaMaslahati } from '../../lib/laboratoriya/sinov-maslahat';
 import { t } from '../../i18n/til';
 import { RoyxatSkeleti, XatoQayta } from './holat';
@@ -26,12 +24,12 @@ function Varaq({ d, namuna }: { d: SorovTafsilot; namuna?: string | null }) {
   const zid = s.natija === 'mos' && natijaMaslahati(s.sinov_turi, m)?.natija === 'mos_emas';
   const qatorlar: Array<[string, string | null]> = [
     [t('Obyekt'), s.obyekt_nom],
-    [t('Konstruksiya / qism'), [s.konstruksiya, s.joy].filter(Boolean).join(' · ') || null],
+    [t('Konstruksiya / qism'), [s.konstruksiya ?? s.namuna ?? namuna, s.joy].filter(Boolean).join(' · ') || null],
     ['АОСР', s.aosr_raqam ? `№ ${s.aosr_raqam}` : null],
-    [t('Namuna (belgisi)'), namuna ?? null],
+    [t('Namuna (belgisi)'), s.namuna ?? namuna ?? null],
     [t('Sinov turi'), s.sinov_nom],
-    [t('Norma'), s.standart],
-    ...s.maydonlar.filter((f) => !['yosh_kun', 'quyma_sana'].includes(f.kalit) && (!KUB_MAYDON.test(f.kalit) || m[f.kalit] != null)).map((f): [string, string | null] => [f.nom, matn(m[f.kalit]) == null ? null : `${matn(m[f.kalit])}${f.birlik ? ` ${f.birlik}` : ''}`]),
+    [t('Norma'), matn(m.standart_tahrir)],
+    ...s.maydonlar.filter((f) => !['yosh_kun', 'quyma_sana'].includes(f.kalit) && (!KUB_MAYDON.test(f.kalit) || m[f.kalit] != null)).map((f): [string, string | null] => [t(f.nom), matn(m[f.kalit]) == null ? null : `${matn(m[f.kalit])}${f.birlik ? ` ${f.birlik}` : ''}`]),
     ...(s.maydonlar.some((f) => f.kalit === 'quyma_sana') ? [[t('Quyma sanasi'), m.quyma_sana ? sanaKun(String(m.quyma_sana)) : null] as [string, string | null]] : []),
     [t('Sinov (protokol) sanasi'), s.protokol_sana ? sanaKun(s.protokol_sana) : null],
     ...(s.maydonlar.some((f) => f.kalit === 'yosh_kun') ? [[t('Yosh'), yosh ?? (hisob == null ? null : String(hisob))] as [string, string | null]] : []),
@@ -54,30 +52,7 @@ function Varaq({ d, namuna }: { d: SorovTafsilot; namuna?: string | null }) {
   );
 }
 
-function Chop({ d, namuna, yopish }: { d: SorovTafsilot; namuna?: string | null; yopish: () => void }) {
-  return createPortal(
-    <div className="lab-chop" role="dialog" aria-modal="true" aria-label={t('Chop ko‘rinishi')} data-testid="lab-chop">
-      <style>{`
-        .lab-chop{position:fixed;inset:0;z-index:1000;background:#fff;color:#000;overflow:auto;padding:16px;--text:#000;--text-dim:#444;--border:#bbb}
-        .lab-chop .lab-varaq{max-width:720px;margin:0 auto;color:#000}
-        .lab-chop dt{color:#444}
-        @media print{body *{visibility:hidden}.lab-chop,.lab-chop *{visibility:visible}.lab-chop{position:absolute;inset:auto;left:0;top:0;width:100%;overflow:visible;padding:0}.lab-chop .lab-amal{display:none!important}@page{size:A4 portrait;margin:14mm}}
-      `}</style>
-      <div className="lab-varaq space-y-4">
-        <div className="lab-amal flex flex-wrap gap-2">
-          <button type="button" className="fz-btn fz-btn--primary" onClick={() => window.print()}><Printer size={14} aria-hidden="true" /> {t('Chop etish')}</button>
-          <button type="button" className="fz-btn" onClick={yopish}><X size={14} aria-hidden="true" /> {t('Yopish')}</button>
-        </div>
-        <Varaq d={d} namuna={namuna} />
-        <div className="grid grid-cols-2 gap-6 pt-8 text-[12px]">
-          <div className="border-t border-black pt-1">{t('Laboratoriya mas’uli (F.I.Sh., imzo)')}</div>
-          <div className="border-t border-black pt-1">{t('Qabul qildi (F.I.Sh., imzo)')}</div>
-        </div>
-        <QuraiBelgisi manba="hujjat" />
-      </div>
-    </div>, document.body);
-}
-
+/** Chop ko‘rinishi = yuborishdan oldin ko‘rilgan hujjatning o‘zi (kublar, o‘rtacha, talab, xulosa). */
 export function ProtokolKarta({ d, namuna }: { d: SorovTafsilot; namuna?: string | null }) {
   const [chop, setChop] = useState(false);
   const [paket, setPaket] = useState(false);
@@ -89,7 +64,7 @@ export function ProtokolKarta({ d, namuna }: { d: SorovTafsilot; namuna?: string
       <button type="button" className="fz-btn fz-btn--sm" onClick={() => setChop(true)}><Printer size={13} aria-hidden="true" /> {t('Chop ko‘rinishi')}</button>
       {d.sorov.natija !== 'kutilmoqda' && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => setPaket(true)}>{t('Paket')}</button>}
       {paket && <PaketOynasi p={paketTafsilotdan(d, namuna)} yopish={() => setPaket(false)} />}
-      {chop && <Chop d={d} namuna={namuna} yopish={() => setChop(false)} />}
+      {chop && <PaketOynasi p={paketTafsilotdan(d, namuna)} testid="lab-chop" yopish={() => setChop(false)} />}
     </section>
   );
 }

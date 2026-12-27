@@ -13,6 +13,8 @@ import { t } from '../../i18n/til';
 import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { LabProtokolYuklash, type ProtokolOldindan } from './LabProtokolYuklash';
 import { RoyxatSkeleti, XatoQayta } from './holat';
+import { NamunaJurnal } from './NamunaJurnal';
+import { ORALIQ_YOSHLAR } from '../../lib/laboratoriya/yosh-talab';
 
 const HOLAT = { kechikkan: ['late', 'Muddati o‘tgan'], bugun: ['progress', 'Bugun'], kelgusi: ['draft', 'Kelgusi 7 kunda'] } as const;
 type Band = NavbatBandi<LabNamuna>;
@@ -27,6 +29,7 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
   const [standart, setStandart] = useState('');
   const [ochiqJadval, setOchiqJadval] = useState(false);
   const [band, setBand] = useState(false);
+  const [saqlanmoqda, setSaqlanmoqda] = useState(false);
 
   const yukla = useCallback(async () => {
     const r = await labIshOl(kompaniyaId);
@@ -68,12 +71,15 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
       if (!Number.isFinite(n) || n <= 0 || n >= 200) { toast(`${k}: ${t('Son kerak')}`, 'danger'); return; }
       klassTalab[k] = n;
     }
+    setSaqlanmoqda(true);
     const r = await labSozlamaSaqla(kompaniyaId, { klassTalab, standart, versiya: d.sozlama.versiya });
-    if (!r.ok) { toast(r.error, 'danger'); return; }
+    setSaqlanmoqda(false);
+    if (!r.ok) { toast(r.code === 'FORMAT' && Object.keys(klassTalab).some((k) => k.includes('@')) ? t('Yoshli (3/7/14 kunlik) talab server yangilangandan keyin saqlanadi.') : r.error, 'danger'); return; }
     toast(t('Talab jadvali saqlandi'), 'ok'); void yukla();
   };
 
   const oldindan = (b: Band): ProtokolOldindan => ({
+    kubSoni: b.namuna.kub_soni,
     aloqaId: b.namuna.aloqa_id, obyektId: b.namuna.obyekt_id, namuna: b.namuna.konstruksiya, quymaSana: b.namuna.quyish_sana.slice(0, 10), klass: b.namuna.klass, namunaId: b.namuna.id, kun: b.kun,
   });
   const ustunlar: Column<Band>[] = [
@@ -110,6 +116,8 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
         </section>
       )}
 
+      {!tanlov && <NamunaJurnal namunalar={d.namunalar} bugun={bugunToshkent()} onProtokol={(b) => { setTanlov({ namuna: b.namuna, kun: b.kun, sana: b.sana, holat: b.holat === 'bajarildi' ? 'bugun' : b.holat }); window.scrollTo?.(0, 0); }} />}
+
       <section className="tz-forma fz-card space-y-2 p-3">
         <h3 className="m-0 text-sm font-semibold">{t('Quyilgan namuna')}</h3>
         <div className="grid gap-2 md:grid-cols-2">
@@ -135,14 +143,21 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
         </div></div>
       )}
       <details className="tz-forma fz-card p-3" data-testid="talab-jadvali" open={ochiqJadval} onToggle={(e) => setOchiqJadval(e.currentTarget.open)}>
-        <summary className="cursor-pointer text-sm font-semibold">{t('Talab jadvali (klass → MPa)')} — {Object.keys(d.sozlama.klass_talab).length ? `${Object.keys(d.sozlama.klass_talab).length} ${t('ta klass')}` : t('bo‘sh')}</summary>
+        <summary className="cursor-pointer text-sm font-semibold">{t('Talab jadvali (klass → MPa)')} — {Object.keys(d.sozlama.klass_talab).length ? `${new Set(Object.keys(d.sozlama.klass_talab).map((k) => k.split('@')[0])).size} ${t('ta klass')}` : t('bo‘sh')}</summary>
         <p className="text-[12px] text-text-dim">{t('Tizimda tasdiqlangan normativ jadval yo‘q. Talab qiymatlarini o‘z standartingizdan bir marta kiriting — keyin protokolda o‘zi qo‘yiladi.')}</p>
         <label className="text-xs text-text-dim">{t('Standart va tahriri')}
-          <input className={`${inp} mt-1 block w-full`} list="lab-standartlar" value={standart} maxLength={200} onChange={(e) => setStandart(e.target.value)} />
-          <datalist id="lab-standartlar"><option value="ГОСТ 10180" /><option value="ГОСТ 18105" /><option value="ГОСТ 22690" /></datalist></label>
+          <input className={`${inp} mt-1 block w-full`} value={standart} maxLength={200} onChange={(e) => setStandart(e.target.value)} /></label>
         <div className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-5">{KLASSLAR.map((k) => (
           <label key={k} className="text-xs text-text-dim">{k}<input inputMode="decimal" aria-label={`${t('Talab')} ${k}`} className={`${inp} mt-1 block w-full min-w-0`} value={jadval[k] ?? ''} onChange={(e) => setJadval((x) => ({ ...x, [k]: e.target.value }))} /></label>))}</div>
-        <button type="button" className={`${tugma} mt-2`} onClick={() => void saqla()}>{t('Jadvalni saqlash')}</button>
+        <p className="m-0 mt-3 text-xs font-semibold">{t('Oraliq sinov talabi (ixtiyoriy)')}</p>
+        <p className="m-0 text-[12px] text-text-dim">{t('Yuqoridagi qiymatlar 28 kunlik (loyiha) talabi. 3, 7 yoki 14 kunlik natija faqat shu yoshga yozilgan talab bo‘lsa baholanadi; bo‘sh bo‘lsa natija «oraliq» bo‘lib qoladi.')}</p>
+        {ORALIQ_YOSHLAR.map((yosh) => (
+          <details key={yosh} className="mt-1" data-testid={`oraliq-${yosh}`}>
+            <summary className="cursor-pointer text-[13px]">{yosh} {t('kunlik talab')}</summary>
+            <div className="mt-1 grid grid-cols-3 gap-2 md:grid-cols-5">{KLASSLAR.map((k) => (
+              <label key={k} className="text-xs text-text-dim">{k}<input inputMode="decimal" aria-label={`${t('Talab')} ${k} ${yosh} ${t('kun')}`} className={`${inp} mt-1 block w-full min-w-0`} value={jadval[`${k}@${yosh}`] ?? ''} onChange={(e) => setJadval((x) => ({ ...x, [`${k}@${yosh}`]: e.target.value }))} /></label>))}</div>
+          </details>))}
+        <button type="button" className={`${tugma} mt-2`} disabled={saqlanmoqda} onClick={() => void saqla()}>{saqlanmoqda ? t('Saqlanmoqda…') : t('Jadvalni saqlash')}</button>
       </details>
     </div>
   );

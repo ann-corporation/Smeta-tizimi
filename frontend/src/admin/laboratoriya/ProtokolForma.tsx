@@ -17,7 +17,8 @@ import { t } from '../../i18n/til';
 import { inp, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { OlchovMaydonlari } from './OlchovMaydonlari';
-import { HukmBlok, TalabYordam } from './TalabYordam';
+import { HukmBlok, TalabYordam, useLabSozlama } from './TalabYordam';
+import { yoshTalab } from '../../lib/laboratoriya/yosh-talab';
 import { PaketOynasi, type PaketMalumot } from './LabPaket';
 import { ProtokolKarta } from './ProtokolKarta';
 import { MaydonXato, RoyxatSkeleti, XatoQayta } from './holat';
@@ -51,6 +52,8 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   const [yuklashXato, setYuklashXato] = useState('');
   const [korish, setKorish] = useState<PaketMalumot | null>(null);
 
+  const { sozlama, holat: sozlamaHolat } = useLabSozlama(kompaniyaId);
+
   const ol = useCallback(async () => {
     const r = await sorovTafsilotOl(kompaniyaId, id);
     if (!r.ok) { setYuklashXato(r.error); return; }
@@ -71,7 +74,11 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   }, [kompaniyaId, id]);
   useEffect(() => { setD(null); setYuklashXato(''); void ol(); }, [ol]);
 
-  const samarali = useMemo(() => (d ? samaraliQiymat(d.sorov.maydonlar, qiymat, kublar, sana, yoshQolda) : {}), [d, qiymat, kublar, sana, yoshQolda]);
+  const xom = useMemo<Record<string, string>>(() => (d ? samaraliQiymat(d.sorov.maydonlar, qiymat, kublar, sana, yoshQolda) : {}), [d, qiymat, kublar, sana, yoshQolda]);
+  const yt = d && d.sorov.natija === 'kutilmoqda' && d.sorov.maydonlar.some((m) => m.kalit === 'talab_mpa') ? yoshTalab(xom, xom.yosh_kun, sozlama?.klass_talab) : { erta: false, yosh: null, mpa: '' };
+  const oraliqmi = yt.erta && !yt.mpa;
+  const amal = yt.erta ? { ...qiymat, talab_mpa: yt.mpa } : qiymat;
+  const samarali = useMemo<Record<string, string>>(() => (yt.erta ? { ...xom, talab_mpa: yt.mpa } : xom), [xom, yt.erta, yt.mpa]);
   const maslahat = useMemo(() => (d ? natijaMaslahati(d.sorov.sinov_turi, samarali) : null), [d, samarali]);
   if (yuklashXato) return <XatoQayta matn={yuklashXato} qayta={() => { setYuklashXato(''); void ol(); }} />;
   if (!d) return <RoyxatSkeleti qatorlar={3} />;
@@ -79,8 +86,8 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   const yopiq = s.holat !== 'ochiq' && s.holat !== 'bajarildi';
 
   // Tanlanmagan bo‘lsa natija raqamlardan chiqadi; laboratoriya o‘zgartira oladi (zid «Mos» baribir yuborilmaydi).
-  const natijaJ = natija || maslahat?.natija || '';
-  const xatolar = protokolTekshir({ sinovTuri: s.sinov_turi, maydonlar: s.maydonlar, qiymat, kublar, natija: natijaJ, sana, bugun: bugunToshkent() });
+  const natijaJ = oraliqmi ? '' : natija || maslahat?.natija || '';
+  const xatolar = protokolTekshir({ sinovTuri: s.sinov_turi, maydonlar: s.maydonlar, qiymat: amal, kublar, natija: natijaJ, sana, bugun: bugunToshkent() });
   const forma: Record<string, string> = {};
   if (!natijaJ) forma.natija = t('Natijani tanlang: mos yoki mos emas');
   if (!raqam.trim()) forma.raqam = t('Protokol raqamini kiriting');
@@ -89,7 +96,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   const tizimYaratadi = !fayllar.length && (!s.fayl_document_id || eskiTizim) && tizimProtokoliMumkin(kublar, natijaJ);
   if (!fayllar.length && !s.fayl_document_id && !tizimYaratadi) forma.fayl = t('Protokol faylini (PDF / skan) biriktiring');
   const malumot = (qoralama: boolean): PaketMalumot => ({ qoralama, raqam, sana, sinov: s.sinov_nom, obyekt: s.obyekt_nom, pudratchi: s.beruvchi_nom, laboratoriya: s.lab_nom,
-    konstruksiya: [s.konstruksiya, s.joy].filter(Boolean).join(' · ') || null, aosr: s.aosr_raqam, maydon: samarali, kublar: kublar.filter((x) => x.trim()), standart: qiymat.standart_tahrir || s.standart, natija: natijaJ, xulosa });
+    konstruksiya: [s.konstruksiya ?? s.namuna, s.joy].filter(Boolean).join(' · ') || null, aosr: s.aosr_raqam, maydon: samarali, kublar: kublar.filter((x) => x.trim()), standart: qiymat.standart_tahrir || null, natija: natijaJ, xulosa, oraliq: oraliqmi });
   if ((natijaJ === 'mos_emas' || natijaJ === 'nomalum') && xulosa.trim().length < 3) forma.xulosa = t('«Mos emas» yoki «noma‘lum» uchun xulosa yozing');
   const summaSon = sonOqi(summa);
   const summaXato = !summa.trim() ? '' : summaSon == null ? t('Son kerak') : summaSon < 0 || summaSon > 1e12 ? t('Summa manfiy yoki juda katta bo‘lmasligi kerak') : '';
@@ -132,7 +139,6 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
       <div className="space-y-0.5">
         <div className="text-sm font-semibold">{s.sinov_nom}{s.konstruksiya ? ` — ${s.konstruksiya}` : ''}</div>
         <div className="text-xs text-text-dim">{s.beruvchi_nom} · {s.obyekt_nom ?? '—'}{s.aosr_raqam ? ` · АОСР № ${s.aosr_raqam}` : ''}{s.joy ? ` · ${s.joy}` : ''}{s.namuna_soni ? ` · ${t('namuna')}: ${s.namuna_soni}` : ''}{s.muddat ? ` · ${t('muddat')}: ${s.muddat}` : ''}</div>
-        {s.standart && <div className="text-[11px] text-text-dim">{t('Norma')}: {s.standart}</div>}
         {s.matn && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1 text-xs">{s.matn}</p>}
       </div>
       {!s.men_laboratoriyaman && (
@@ -148,11 +154,15 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
       {s.men_laboratoriyaman && !yopiq && (
         <>
           <OlchovMaydonlari maydonlar={s.maydonlar} qiymat={qiymat} setQiymat={(k, v) => { setRad(null); setQiymat((x) => ({ ...x, [k]: v })); }}
-            kublar={kublar} setKublar={(v) => { setRad(null); setKublar(v); }} sana={sana} yoshQolda={yoshQolda} setYoshQolda={setYoshQolda} xato={korinadi} />
-          <TalabYordam key={s.id} kompaniyaId={kompaniyaId} faol={s.natija === 'kutilmoqda'} maydonlar={s.maydonlar} qiymat={qiymat} setQiymat={(k, v) => setQiymat((x) => ({ ...x, [k]: v }))}
+            kublar={kublar} setKublar={(v) => { setRad(null); setKublar(v); }} sana={sana} yoshQolda={yoshQolda} setYoshQolda={setYoshQolda} xato={korinadi} yoshli={yt} />
+          <TalabYordam key={s.id} sozlama={sozlama} holat={sozlamaHolat} faol={s.natija === 'kutilmoqda'} maydonlar={yt.erta ? s.maydonlar.filter((m) => m.kalit !== 'talab_mpa') : s.maydonlar} qiymat={qiymat} setQiymat={(k, v) => setQiymat((x) => ({ ...x, [k]: v }))}
             manbalar={[['konstruksiya nomi', s.konstruksiya], ['so‘rov matni', s.matn], ['ish joyi', s.joy]]} />
-          <HukmBlok kublar={kublar} talab={qiymat.talab_mpa} maslahat={maslahat} natija={natijaJ} standart={qiymat.standart_tahrir || s.standart} />
-          <div className="space-y-1">
+          <HukmBlok kublar={kublar} talab={amal.talab_mpa} maslahat={maslahat} natija={natijaJ} standart={qiymat.standart_tahrir || null} />
+          {oraliqmi && <div className="fz-note fz-note--warn" role="status" data-testid="oraliq-natija"><div className="space-y-1">
+          <p className="m-0 font-semibold">{t('Oraliq natija — talab kiritilmagan')}</p>
+          <p className="m-0 text-[12px]">{t('{n} kunlik sinov uchun talab jadvalda yo‘q: xulosa chiqarilmaydi va predpisaniya ochilmaydi. Talabni «Sinov navbati» → «Talab jadvali»da kiriting.', { n: yt.yosh ?? 0 })}</p>
+        </div></div>}
+          {!oraliqmi && <div className="space-y-1">
             <div className="text-xs font-semibold">{t('Natija')} *</div>
             <div className="flex flex-wrap items-center gap-3">
               {(['mos', 'mos_emas', 'nomalum'] as const).map((n) => (
@@ -162,7 +172,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
                   {t('Maslahat')}: {maslahat.natija === 'mos' ? t('mos') : t('mos emas')} ({maslahat.sabab})</button>)}
             </div>
             <MaydonXato kalit="natija" matn={korinadi.natija} />
-          </div>
+          </div>}
           <div className="grid gap-2 md:grid-cols-3">
             <label className="text-xs text-text-dim">{t('Protokol №')} *<input className={`${inp} mt-1 block w-full`} value={raqam} onChange={(e) => { setRad(null); setRaqam(e.target.value); }} /><MaydonXato kalit="raqam" matn={korinadi.raqam} /></label>
             <label className="text-xs text-text-dim">{t('Protokol sanasi')}<input type="date" max={bugunToshkent()} className={`${inp} mt-1 block w-full`} value={sana} onChange={(e) => { setRad(null); setSana(e.target.value); }} /><MaydonXato kalit="protokol_sana" matn={korinadi.protokol_sana} /></label>
@@ -182,7 +192,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
           </div>
           {rad && <p role="alert" className="text-sm font-semibold text-danger" data-testid="server-rad">{rad.matn}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{band ? t('Yuborilmoqda…') : s.natija === 'kutilmoqda' ? t('Protokolni yuborish') : t('Protokolni yangilash')}</button>
+            {!oraliqmi && <button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{band ? t('Yuborilmoqda…') : s.natija === 'kutilmoqda' ? t('Protokolni yuborish') : t('Protokolni yangilash')}</button>}
             <button type="button" className="fz-btn" onClick={() => setKorish(malumot(true))}>{t('Oldindan ko‘rish')}</button>
           </div>
           {korish && <PaketOynasi p={korish} yopish={() => setKorish(null)} />}
