@@ -26,6 +26,9 @@ export type HujjatModel = {
   bandlar: string[]; imzolar: ImzoRol[]; nomlar: ImzoNomlar; diqqat: Array<{ nom: string; sabab: string }>; faylNomi: string; varaq: string;
 };
 
+/** Rasmiy hujjat ichidagi sarlavha (rus tili — hujjat tili). */
+export const DIQQAT_SARLAVHA = 'ПОЗИЦИИ, ТРЕБУЮЩИЕ ВНИМАНИЯ';
+
 export const HUJJAT_NOMI: Readonly<Record<YukHujjatKalit, { uz: string; ru: string }>> = {
   yuk_zayavka: { uz: 'Tashish zayavkasi', ru: 'Заявка на перевозку груза' },
   yuk_shartnoma: { uz: 'Tashish shartnomasi', ru: 'Договор перевозки груза' },

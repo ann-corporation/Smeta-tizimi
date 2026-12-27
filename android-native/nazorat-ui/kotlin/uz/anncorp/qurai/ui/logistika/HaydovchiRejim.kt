@@ -94,7 +94,7 @@ fun YaqinKarta(x: YaqinYuk, lang: Lang, band: Boolean, onQabul: (Double?) -> Uni
         Text(listOfNotNull(x.nom, x.tonna?.let { tonnaMatni(it) + " " + t("t", lang) } ?: x.hajm?.let { tonnaMatni(it) + " m³" }).joinToString(" · "), style = Q.type.bodyMedium, color = c.text, maxLines = 2)
         Text(
             listOfNotNull(
-                x.joydanKm?.let { t("Sizdan {n} km", lang).replace("{n}", tonnaMatni(kotlin.math.round(it * 10) / 10)) },
+                x.yolKm?.let { t("Sizdan {n} km", lang).replace("{n}", tonnaMatni(kotlin.math.round(it * 10) / 10)) } ?: t("masofa hisoblanmadi", lang),
                 x.masofaKm?.let { t("Yo‘l {n} km", lang).replace("{n}", kotlin.math.round(it).toLong().toString()) },
                 x.sana?.take(10),
             ).joinToString(" · "), style = Q.type.bodySmall, color = c.textDim,

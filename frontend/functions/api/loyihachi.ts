@@ -19,6 +19,8 @@ export const OQISH: Record<string, string> = {
   bugun: 't2_loyihachi_bugun_v1',
   olchov: 't2_chizma_olchov_ol_v1',
   buyurtmachi: 't2_chizma_buyurtmachi_v1',
+  bolimlar: 't2_chizma_bolimlar_v1',
+  tasir_karta: 't2_chizma_tasir_karta_v1',
 };
 export const YOZISH: Record<string, string> = {
   toplam_saqla: 't2_chizma_toplam_saqla_v1',
@@ -31,6 +33,7 @@ export const YOZISH: Record<string, string> = {
   boglash: 't2_chizma_boglash_v1',
   taklif_pto: 't2_chizma_taklif_pto_v1',
   olchov_saqla: 't2_chizma_olchov_saqla_v1',
+  bolim_belgila: 't2_chizma_bolim_belgila_v1',
 };
 
 /** `chiqar` buyurtmachi tanlangan holda: revizya avval faqat buyurtmachiga boradi (ishga ruxsat), keyin pudratchiga. */
@@ -85,6 +88,12 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (!sonmi(so.buyurtmachi_aloqa_id)) return 'buyurtmachi_aloqa_id noto‘g‘ri';
       return { ...yuk, p_buyurtmachi_aloqa_id: Number(so.buyurtmachi_aloqa_id) };
     }
+    case 'bolim_belgila': {
+      if (!sonmi(so.revizya_id) || !Array.isArray(so.bolimlar)) return 'revizya_id va bolimlar kerak';
+      const b = (so.bolimlar as unknown[]).map((x) => matn(x, 300)).filter((x): x is string => x != null);
+      if (b.length > 30) return 'bolimlar: ko‘pi bilan 30 ta';
+      return { p_kompaniya_id, p_revizya_id: Number(so.revizya_id), p_bolimlar: b };
+    }
     case 'bekor':
       if (!sonmi(so.revizya_id)) return 'revizya_id kerak';
       return { p_kompaniya_id, p_revizya_id: Number(so.revizya_id), p_sabab: matn(so.sabab, 1000) };
@@ -123,6 +132,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'royxat': case 'taasir': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')) };
     case 'olchov': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     case 'buyurtmachi': return sonmi(q.get('toplam_id')) ? { p_kompaniya_id, p_toplam_id: Number(q.get('toplam_id')) } : 'toplam_id kerak';
+    case 'bolimlar': case 'tasir_karta':
     case 'takliflar': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     default: return 'Bo‘lim ochiq emas';
   }
