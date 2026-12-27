@@ -17,6 +17,7 @@ import { qobiqYoliga, sahifaKalitKorinadi, type Oxirgi } from './reestr';
 import { rangUslubi, type AsbobRang } from './asbobKatalog';
 import { rolTugmalari } from '../lib/reestr/tomonProfil';
 import { RahbarKartalari, type KartaId } from '../components/vizual/RahbarKartalari';
+import { KeyingiQadamQatori } from '../admin/components/KeyingiQadamQatori';
 
 /** Rahbarning uch savoli birinchi ekranda: pulim qayerda, kim kechiktiryapti, qaysi obyekt zararda. */
 const RAHBAR_ROLLARI = new Set(['boss', 'rahbar', 'director']);
@@ -135,6 +136,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
     <div className="h-full overflow-y-auto" data-testid="bugun-oyna">
       <div className="mx-auto max-w-[760px] p-4 md:p-6">
         <h2 className="mb-4 text-[24px] font-bold leading-tight">{t('Bugun')}</h2>
+        <KeyingiQadamQatori yol={qobiqYoliga} className="mb-4" />
         {birinchi && <div className="mb-6">{birinchi}</div>}
         <section className="mb-6" data-testid="bugun-holat">
           <h3 className={h2}>{t('Holat')}</h3>

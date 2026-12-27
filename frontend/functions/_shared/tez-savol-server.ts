@@ -7,6 +7,12 @@ import { onRequest as middleware } from '../api/_middleware';
 import { onRequestPost as sbPost } from '../api/sb';
 import { onRequestPost as keshPost } from '../api/kesh';
 import { onRequestPost as omborPost } from '../api/ombor-buyruq';
+import { onRequestPost as sbYozPost } from '../api/sb-yoz';
+import { onRequestPost as yukPost } from '../api/yuk-tashish';
+import { onRequestGet as tomonGet } from '../api/tomon';
+import { onRequestGet as loyihachiGet } from '../api/loyihachi';
+import { onRequestGet as labGet } from '../api/laboratoriya';
+import type { Sorov } from '../../src/lib/raqam-manba/tez-rol';
 import { hisoblanmadi, tezSavolHisobla, type Tarjima, type TezJavob, type TezManba, type TezNiyat } from '../../src/lib/raqam-manba/tez-savol-yadro';
 import { summaPaket } from '../../src/lib/summa-paket';
 import { lugatniYukla, t as ozbekcha } from '../../src/i18n/til';
@@ -15,15 +21,16 @@ import { lugatHolat } from '../../src/i18n/lugat-holat';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = any;
 type Tana = Record<string, unknown>;
-const HANDLER = { sb: sbPost, kesh: keshPost, 'ombor-buyruq': omborPost } as const;
+const HANDLER = { sb: sbPost, kesh: keshPost, 'ombor-buyruq': omborPost, 'sb-yoz': sbYozPost, 'yuk-tashish': yukPost, tomon: tomonGet, loyihachi: loyihachiGet, laboratoriya: labGet } as const;
 const obyektmi = (x: unknown): x is Tana => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** Ichki o'qish: so'rovchining sarlavhalari (cookie) bilan, middleware → shlyuz. Javob JSON bo'lmasa — null. */
-async function chaqir(ctx: Ctx, api: keyof typeof HANDLER, tana: Tana): Promise<Tana | null> {
+async function chaqir(ctx: Ctx, api: keyof typeof HANDLER, tana: Tana, query?: Record<string, string>): Promise<Tana | null> {
   const headers = new Headers(ctx.request.headers);
   headers.delete('Content-Length');
   headers.set('Content-Type', 'application/json');
-  const request = new Request(new URL('/api/' + api, ctx.request.url), { method: 'POST', headers, body: JSON.stringify(tana) });
+  const url = new URL('/api/' + api + (query ? `?${new URLSearchParams(query)}` : ''), ctx.request.url);
+  const request = new Request(url, query ? { method: 'GET', headers } : { method: 'POST', headers, body: JSON.stringify(tana) });
   const ic: Ctx = {
     request, env: ctx.env, data: {}, params: {}, functionPath: '/api/' + api,
     waitUntil: () => undefined, passThroughOnException: () => undefined,
@@ -75,6 +82,7 @@ function manba(ctx: Ctx, t: Tarjima): TezManba {
       const nomlar = (j.qatorlar as Tana[]).map((o) => String(o.nom ?? ''));
       return { ok: true, jami: typeof j.jamiServerda === 'number' ? j.jamiServerda : nomlar.length, nomlar };
     },
+    oqi: (s: Sorov) => ('query' in s ? chaqir(ctx, s.api, {}, s.query) : chaqir(ctx, s.api, s.tana)),
     omborKontekst: () => ombor({ amal: 'kontekst' }),
     omborQoldiq: (k, s, filtr, limit, offset) => ombor({ amal: 'qoldiq', kompaniya_id: k, sklad_id: s, filtr, limit, offset }),
   };
