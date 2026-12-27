@@ -44,11 +44,16 @@ select pg_temp.sub_qaytar('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,
   array['sum(round(l.hajm * l.narx * (1 + t.qqs_foiz / 100), 2)), ''QQS bilan''', 'coalesce(a.summa_qqs_bilan, sum(round(l.hajm * l.narx * (1 + t.qqs_foiz / 100), 2))), ''QQS bilan''']]);
 
 select pg_temp.sub_qaytar('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)', array[
-  array[$a$v_prev jsonb; v_rol text;$a$, $b$v_prev jsonb; v_ctx text; v_rol text;$b$],
-  array[$a$if v_rol not in ('admin','superadmin','boss','director','pto') then$a$,
-        $b$get diagnostics v_ctx = pg_context;
-  if v_rol not in ('admin','superadmin','boss','director','pto')
-     and not (v_rol = 'rahbar' and coalesce((regexp_match(v_ctx, '\nPL/pgSQL function (?:public\.)?([A-Za-z0-9_]+)\('))[1], '') = '_t2_sub_oyna_yarat_v1') then$b$]]);
+  array[$a$v_prev jsonb; v_rol text;$a$, $b$v_prev jsonb; v_ctx text; v_sub boolean; v_rol text;$b$],
+  array[$a$v_rol := public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);$a$,
+        $b$v_rol := public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  get diagnostics v_ctx = pg_context;
+  v_sub := v_rol = 'rahbar' and coalesce((regexp_match(v_ctx, '\nPL/pgSQL function (?:public\.)?([A-Za-z0-9_]+)\('))[1], '') = '_t2_sub_oyna_yarat_v1';$b$],
+  array[$a$if v_rol not in ('admin','superadmin','boss','director','pto')$a$,
+        $b$if v_sub is not true and v_rol not in ('admin','superadmin','boss','director','pto')$b$]]);
+select pg_temp.sub_qaytar('public.t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)', array[
+  array[$a$perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.write');$a$,
+        $b$if v_sub is not true then perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.write'); end if;$b$]]);
 do $seed$ begin
   if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_sub_qamrov_versiya'; end if;
 end $seed$;
