@@ -14,6 +14,7 @@ import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKorinadiganObyektlar } from '../../qobiq/korinadiganObyektlar';
 import { rolNomi } from '../../qobiq/tomon/ulashilgan';
+import { FaqatOqishKontekst } from '../../umumiy/kontekst/FaqatOqish';
 import { ProrabBugun } from './ProrabBugun';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { t } from '../../i18n/til';
@@ -118,6 +119,7 @@ export default function QurilishMaydoni() {
         {obyektlar != null && obyektlar.length === 0 && <div className="text-[13px] text-text-mute">{t('Obyekt topilmadi.')} <Link className="underline" to="/admin/obyektlar">{t('Obyektlar')}</Link></div>}
         {(obyektId == null || obyektNom == null) && (obyektlar?.length ?? 0) > 0 && <div className="text-[13px] text-text-mute">{t('Obyektni tanlang')}</div>}
         {obyektId != null && obyektNom != null && (
+          <FaqatOqishKontekst.Provider value={!!tanlangan?.faqatOqish}>
           <div role="tabpanel" aria-label={t(MAYDON_TABLAR.find((m) => m.kod === tab)!.nom)}>
             {tab === 'bugun' && <div className="flex flex-col gap-3">{tanlangan?.faqatOqish
               ? <p className="m-0 text-[13px] text-text-dim" role="status">{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</p>
@@ -133,6 +135,7 @@ export default function QurilishMaydoni() {
             {tab === 'eslatma' && <EslatmaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} />}
             {tab === 'hafta' && <HaftaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={hafta.dan} gacha={hafta.gacha} bugun={bugun} />}
           </div>
+          </FaqatOqishKontekst.Provider>
         )}
       </div>
     </Sahifa>

@@ -9,6 +9,7 @@ import { t } from '../../../i18n/til';
 import { toast } from '../../../umumiy/ui/Toast';
 import { useKontekstMenyu } from '../../../umumiy/ui/KontekstMenyu';
 import { useRuxsat } from '../../../umumiy/kontekst/useRuxsat';
+import { useFaqatOqish } from '../../../umumiy/kontekst/FaqatOqish';
 import { KorishTugma } from '../../../umumiy/koruvchi/useKoruvchi';
 import { hujjatYuklabOlishUrl } from '../../../api/t2-hujjat-canonical';
 import { jurnalKodMatni, yozuvBekor, yozuvSaqla, type JurnalQator } from '../../../api/t2-jurnallar';
@@ -43,7 +44,8 @@ export function MaxsusJurnal({ tur, kompaniyaId, obyektId, kun, bugun, yozuvlar,
   const [bekor, setBekor] = useState<{ id: number; sabab: string } | null>(null);
   const [band, setBand] = useState(false);
   const { bog, menyu } = useKontekstMenyu();
-  const yozadi = useRuxsat('fakt.write'); // faqat ko'rish roli: yozish boshqaruvlari yashirin (yakuniy to'siq serverda)
+  const faqatOqish = useFaqatOqish();
+  const yozadi = useRuxsat('fakt.write') && !faqatOqish; // faqat ko'rish roli: yozish boshqaruvlari yashirin (yakuniy to'siq serverda)
   const yopiq = serverXato != null;
 
   const yangi = () => setShakl({ sana: kun > bugun ? bugun : kun, qiymat: {}, boglam: {} });

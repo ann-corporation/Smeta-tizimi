@@ -33,7 +33,7 @@ export function FotoLenta() {
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
   const { obyektlar } = useT2ObyektlarRoyxati(joriy?.id ?? null);
   const ulashilgan = useUlashilganTanlov(joriy?.id ?? null);
-  /* Egasi ulashgan obyekt: foto shlyuzi faqat o'z obyektini o'qiydi/yozadi — so'rov yuborilmaydi, sababi aytiladi. */
+  /* Egasi ulashgan obyekt: faqat o'qiladi (yuklash/o'chirish/hisobot yo'q). Ruxsat yo'q yoki server yangilanmagan bo'lsa - sababi aytiladi. */
   const begona = ulashilgan.royxat.some((o) => o.id === obyektId);
   const { rows } = useT2Daraxt(valid && !begona ? obyektId : null);
   const [rejim, setRejim] = useState<'sana' | 'razdel'>('sana');
@@ -41,6 +41,7 @@ export function FotoLenta() {
   const [data, setData] = useState<FotoRoyxat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [eksport, setEksport] = useState(false);
+  const [yopiq, setYopiq] = useState(false);
   const [versiya, setVersiya] = useState(0);
   const oraliq = useMemo(() => (oy ? oyOraligi(oy) : null), [oy]);
   const obyektNomi = obyektlar.find((o) => o.id === obyektId)?.nom ?? `#${obyektId}`;
@@ -49,10 +50,10 @@ export function FotoLenta() {
   const nomzodlar: FotoNomzod[] = useMemo(() => (rows ?? []).filter((r) => r.tur === 'rz' && r.ota_id == null).slice(0, 40).map((r) => ({ tur: 'qator', id: r.id, nom: `${r.kod ?? ''} ${r.nom ?? ''}`.trim() })), [rows]);
 
   const yukla = useCallback(async () => {
-    setXato(null);
-    if (!valid || begona || !joriy?.id) { setData(null); return; }
+    setXato(null); setYopiq(false); setData(null);
+    if (!valid || !joriy?.id) return;
     try { setData(await fotoRoyxatOl(joriy.id, obyektId, { razdelId, dan: oraliq?.[0] ?? null, gacha: oraliq?.[1] ?? null, limit: 200 })); }
-    catch (e) { setXato((e as Error).message); }
+    catch (e) { if (begona && /OBYEKT_BEGONA/.test((e as Error).message)) setYopiq(true); else setXato((e as Error).message); }
   }, [valid, begona, joriy?.id, obyektId, razdelId, oraliq]);
   useEffect(() => { void yukla(); }, [yukla, versiya]);
 
@@ -116,7 +117,8 @@ export function FotoLenta() {
           </div>
         </section>
         {ulashilgan.koprik}
-        {begona && <section className="fz-note fz-note--info flex-wrap gap-2" data-testid="foto-ulashilgan"><span>{t('Bu obyekt sizga ulashilgan. Foto lentasi hozircha faqat obyekt egasiga ochiq; sizga yuborilgan aktga biriktirilgan fotolar hujjat ko‘rigida ko‘rinadi.')}</span> <Link className="underline" to="/admin/taqdimlar">{t('Kelgan hujjatlar')}</Link></section>}
+        {begona && data && <section className="fz-note fz-note--info" data-testid="foto-faqat-korish"><span>{t('Bu obyekt sizga ulashilgan — faqat ko‘rish.')}</span></section>}
+        {yopiq && <section className="fz-note fz-note--info flex-wrap gap-2" data-testid="foto-ulashilgan"><span>{t('Bu obyekt sizga ulashilgan, lekin foto lentasini ko‘rish ruxsati berilmagan (yoki server hali yangilanmagan). Sizga yuborilgan aktga biriktirilgan fotolar hujjat ko‘rigida ko‘rinadi.')}</span> <Link className="underline" to="/admin/taqdimlar">{t('Kelgan hujjatlar')}</Link></section>}
         {!valid && <section className="fz-note fz-note--info"><span>{t('Avval obyektni tanlang.')}</span></section>}
         {xato && (
           <section role="alert" className="fz-note fz-note--danger shrink-0 flex-wrap items-center gap-2 text-[13px]">
@@ -129,7 +131,7 @@ export function FotoLenta() {
             <FotoDalil kompaniyaId={joriy.id} obyektId={obyektId} nomzodlar={nomzodlar} onChange={() => setVersiya((v) => v + 1)} ixcham />
           </section>
         )}
-        {valid && !begona && data && (
+        {valid && data && (
           <section aria-label={t('Foto lentasi')} className="flex flex-col gap-3">
             <p className="text-[12px] text-text-dim">{t('Jami')}: {data.jami}</p>
             {!guruhlar.length && <p className="text-[12px] text-text-dim">{t('Bu davrda foto yo‘q')}</p>}

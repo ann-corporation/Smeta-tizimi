@@ -130,7 +130,7 @@ export function YagonaQoldiq({ kompaniyaId, obyektlar, obyektId: boshObyekt }: {
           <input className={inp} value={qidir} onChange={(e) => setQidir(e.target.value)} />
         </label>
       </div>
-      <p className="m-0 text-[12px] text-text-dim">{t('Har joy alohida hisoblanadi, qo‘shilmaydi. Ombordan «Chiqim» bilan berilgan mol izda «Obyektga berildi» deb turadi, lekin obyekt qoldig‘iga hali avtomatik qo‘shilmaydi.')}</p>
+      <p className="m-0 text-[12px] text-text-dim">{t('Har joy alohida hisoblanadi, qo‘shilmaydi. Ombordan «Obyektga berish» bilan berilgan mol obyekt qoldig‘iga ham qo‘shiladi; avval yozilgan oddiy chiqimlar o‘zgartirilmagan.')}</p>
       {!joriy && <div className="skel h-24 rounded-xl" aria-label={t('Yuklanmoqda…')} />}
       {joriy?.markazXato && <p role="status" className="m-0 text-[13px] text-warn">{t('Markaziy ombor qoldig‘i o‘qilmadi yoki sizga ko‘rinmaydi.')}</p>}
       {joriy?.obyektXato && <p role="alert" className="m-0 text-[13px] text-danger">{t('Obyekt qoldig‘i o‘qilmadi.')}</p>}
@@ -166,11 +166,11 @@ function ObyektlarBilan({ kompaniyaId }: { kompaniyaId: number }) {
   return <YagonaQoldiq kompaniyaId={kompaniyaId} obyektlar={obyektlar} />;
 }
 
-/** Yopiq turadigan bo'lim: ochilguncha hech narsa o'qilmaydi. */
-export function YagonaQoldiqBolimi({ kompaniyaId, obyektlar, obyektId }: { kompaniyaId: number; obyektlar?: readonly { id: number; nom: string }[]; obyektId?: number | null }) {
-  const [ochildi, setOchildi] = useState(false);
+/** Bo'lim yopiq turganda hech narsa o'qilmaydi; `boshOchiq` — ombor «Qoldiq» tabining asosiy ko'rinishi. */
+export function YagonaQoldiqBolimi({ kompaniyaId, obyektlar, obyektId, boshOchiq = false }: { kompaniyaId: number; obyektlar?: readonly { id: number; nom: string }[]; obyektId?: number | null; boshOchiq?: boolean }) {
+  const [ochildi, setOchildi] = useState(boshOchiq);
   return (
-    <details className="rounded-md border border-border p-2" onToggle={(e) => setOchildi((e.target as HTMLDetailsElement).open)}>
+    <details open={ochildi} className="rounded-md border border-border p-2" onToggle={(e) => setOchildi((e.target as HTMLDetailsElement).open)}>
       <summary className="min-h-[40px] cursor-pointer py-2 text-[14px] font-medium">{t('Qoldiq: ombor va obyekt, harakat izi')}</summary>
       {ochildi && (obyektlar
         ? <YagonaQoldiq kompaniyaId={kompaniyaId} obyektlar={obyektlar} obyektId={obyektId} />
