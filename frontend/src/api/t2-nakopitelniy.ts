@@ -10,6 +10,7 @@
  * engine never modeled Fakt at all.
  */
 
+import { takrorTasdiqBilan } from './tolov-takror';
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, type AktNatija } from './supabase';
 import type { SvodShartnoma, TolovTur } from '../lib/nakopitelniy-svod';
@@ -256,7 +257,7 @@ export function sverkaYozuvYoz(p: {
 }
 
 export function tolovYoz(p: { kompaniyaId: number; shartnomaId: number; summa: number; tur: TolovTur; sana: string; izoh?: string | null; operationId: string }) {
-  return yozAmali({ amal: 'tolov_yoz', kompaniya_id: p.kompaniyaId, shartnoma_id: p.shartnomaId, summa: p.summa, tur: p.tur, sana: p.sana, izoh: p.izoh ?? null, operation_id: p.operationId });
+  return takrorTasdiqBilan((tasdiq) => yozAmali({ amal: 'tolov_yoz', kompaniya_id: p.kompaniyaId, shartnoma_id: p.shartnomaId, summa: p.summa, tur: p.tur, sana: p.sana, izoh: p.izoh ?? null, operation_id: p.operationId, ...(tasdiq ? { takror_tasdiq: true } : {}) }));
 }
 
 export function sverkaXato(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {

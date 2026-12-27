@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import uz.anncorp.smeta.core.data.ApiResult
+import uz.anncorp.smeta.core.data.RetryLimits
 import uz.anncorp.smeta.core.data.SecretCipher
 import java.io.File
 import java.nio.file.Files
@@ -21,12 +22,17 @@ data class SkanNavbatYozuv(
     val id: String, val egasi: String, val kompaniyaId: Long, val sarlavha: String, val payload: String, val yaratildi: Long,
     /** null = waiting (sends by itself). Set = the server refused: only the user may retry or delete it. */
     val rad: String? = null,
+    /** Failed automatic-retry attempts, for the shared [RetryLimits] cap. */
+    val urinish: Int = 0,
 )
 
 /** Retry by itself: no network, server trouble, rate limit, expired sign-in. Everything else needs the user. */
 fun skanKutadimi(r: ApiResult): Boolean = r.status == 0 || r.status == 401 || r.status == 408 || r.status == 429 || r.status >= 500
 
-class SkanNavbat(private val papka: File, private val cipher: SecretCipher, private val egasi: () -> String?) {
+/** Parked after the shared retry cap: only the user may send it again or delete it. */
+const val URINISH_TUGADI = "URINISH_TUGADI"
+
+class SkanNavbat(private val papka: File, private val cipher: SecretCipher, private val soat: () -> Long = System::currentTimeMillis, private val egasi: () -> String?) {
     private val json = Json { ignoreUnknownKeys = true }
     private val qulf = Mutex()
 
@@ -82,7 +88,12 @@ class SkanNavbat(private val papka: File, private val cipher: SecretCipher, priv
         var y = royxat().firstOrNull { it.id == id } ?: return@withLock null
         val r = yuborish(y.payload) { p -> y = y.copy(payload = p); saqla(y) }
         if (r.ok) ochir(id)
-        else saqla(y.copy(rad = if (skanKutadimi(r)) null else (r.code ?: "HTTP ${r.status}")))
+        else {
+            // A manual retry of a parked job starts a fresh count.
+            val n = (if (y.rad == URINISH_TUGADI) 0 else y.urinish) + 1
+            val tugadi = skanKutadimi(r) && r.status != 401 && RetryLimits.exhausted(r.status == 0, n, soat() - y.yaratildi)
+            saqla(y.copy(urinish = n, rad = if (tugadi) URINISH_TUGADI else if (skanKutadimi(r)) null else (r.code ?: "HTTP ${r.status}")))
+        }
         r
     }
 

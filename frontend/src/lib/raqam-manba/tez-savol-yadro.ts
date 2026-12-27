@@ -12,10 +12,13 @@ import type { buxKontragentOl, buxOsvOl } from '../../api/t2-bux-hisob';
 import type { rahbarPanelOl } from '../../api/t2-rahbar-panel';
 import { TARIF, avansQismi, qarz, qarzQismi } from './index';
 import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
+import { ROL_TURLAR, faqatUlashilgan, javobBeraOlmayman, rolHisobla, rolTani, ulashilganObyektlar, type Oqi, type RolNiyat } from './tez-rol';
 
 export type TezNiyat =
   | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt'; royxat?: true }
-  | { tur: 'ombor'; material: string };
+  | { tur: 'ombor'; material: string }
+  | RolNiyat;
+const rolmi = (n: TezNiyat): n is RolNiyat => (ROL_TURLAR as readonly string[]).includes(n.tur);
 
 /** Tarjimon: brauzerda joriy til, serverda so'rovchining tili (global holat o'zgartirilmaydi). */
 export type Tarjima = typeof ekranT;
@@ -46,7 +49,12 @@ const OBYEKT = /^(obyekt|obekt|объект|обьект|обект|object|site|
 const ROYXAT = /^(royxat|рўйхат|руйхат|список|перечень|list|qaysi|қайси|кайси|which|какие|korsat|kursat|кўрсат|курсат|покажи|show|перечисли|sanab)/;
 const OY = /(^| )(bu oy\w*|shu oy\w*|joriy oy\w*|бу ой\S*|this month|в этом месяце|за этот месяц|этот месяц|этого месяца|текущ\S* месяц\S*)( |$)/u;
 
+/** Avval rol savollari (tez-rol.ts, qat'iyroq lug'at), so'ng umumiy sonli savollar. */
 export function tezSavolTani(savol: string): TezNiyat | null {
+  return rolTani(savol) ?? asosiyTani(savol);
+}
+
+function asosiyTani(savol: string): TezNiyat | null {
   if (savol.length > 90) return null;
   const asl = sozlar(savol);
   const s = sozlar(tekis(savol));
@@ -96,6 +104,8 @@ type TezOmborXato = { ok: false; code?: string; xabar?: string };
 export type TezManba = {
   buxOsvOl: typeof buxOsvOl; buxKontragentOl: typeof buxKontragentOl; rahbarPanelOl: typeof rahbarPanelOl;
   /* Ombor mijozi turi bu yerga import qilinmaydi: u brauzer fetch'ini tortadi (functions type-gate). */
+  /* Rol savollari (tez-rol.ts) uchun umumiy shlyuz o'qishi. */
+  oqi: Oqi;
   omborKontekst: () => Promise<{ ok: true; omborlar: Array<{ id: number; kompaniya_id: number; nomi: string }> } | TezOmborXato>;
   omborQoldiq: (kompaniyaId: number, skladId: number, filtr: { qidir?: string }, limit: number, offset: number) =>
     Promise<{ ok: true; jami: number; qatorlar: Array<{ nomi: string; birligi: string; qoldiq: number }> } | TezOmborXato>;
@@ -112,6 +122,16 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
   const yoq: TezJavob = { matn: t('Bu ma’lumotni ko‘rishga ruxsatingiz yo‘q.'), sahifalar: [] };
   try {
     const bugun = bugunToshkent(), oyBoshi = `${bugun.slice(0, 7)}-01`;
+    /* Buyurtmachi/nazorat kabi tomon: o'z obyekti yo'q — o'z ma'lumotidan chiqqan 0 yolg'on bo'ladi. */
+    if ((n.tur === 'menga' || n.tur === 'f2oy' || n.tur === 'qarzim') && await faqatUlashilgan(manba, kid)) {
+      if (n.tur !== 'qarzim') return bilmadi(javobBeraOlmayman(t));
+      const r = await rolHisobla({ tur: 'pudratchiQarz' }, { kompaniyaId: kid, bugun }, manba, t);
+      return 'sabab' in r ? bilmadi(r.sabab) : javob(r.gap, r.qanday, r.yol, r.yolNom);
+    }
+    if (rolmi(n)) {
+      const r = await rolHisobla(n, { kompaniyaId: kid, bugun }, manba, t);
+      return 'sabab' in r ? bilmadi(r.sabab) : javob(r.gap, r.qanday, r.yol, r.yolNom);
+    }
     if (n.tur === 'pul') {
       if (!mumkin('financial.read', 'accounting.read')) return yoq;
       const r = await buxOsvOl(kid, { dan: '2000-01-01', gacha: bugun });
@@ -158,8 +178,16 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
         if (!r.ok) return bilmadi(r.error);
         soni = r.jami; nomlar = r.nomlar;
       }
-      const qator = n.royxat && nomlar.length ? `\n${nomlar.slice(0, 20).map((x) => `- ${x}`).join('\n')}${soni > 20 ? `\n${t('Yana {n} ta', { n: soni - 20 })}` : ''}` : '';
-      return javob(`${t('Obyektlar soni')}: **${soni}**${qator}`, t('Joriy kompaniyada sizga ko‘rinadigan obyektlar.'), '/admin/obyektlar', t('Obyektlar'));
+      /* Ekranlar kabi: o'z obyektlari + sizga ulashilganlari (tomon grant). */
+      const u = await ulashilganObyektlar(manba.oqi, kid);
+      if (u == null && soni === 0) return bilmadi(t('Sizga ulashilgan obyektlarni o‘qib bo‘lmadi — bu savolga hali javob bera olmayman.'));
+      const ulash = u?.size ?? 0;
+      const jami = soni + ulash;
+      const hammasi = [...nomlar, ...[...(u?.values() ?? [])].map((x) => `${x} (${t('sizga ulashilgan')})`)];
+      const qator = n.royxat && hammasi.length ? `\n${hammasi.slice(0, 20).map((x) => `- ${x}`).join('\n')}${jami > 20 ? `\n${t('Yana {n} ta', { n: jami - 20 })}` : ''}` : '';
+      const izoh = ulash ? ` (${t('o‘zingizniki: {a}, sizga ulashilgan: {b}', { a: soni, b: ulash })})`
+        : u == null ? `\n${t('Sizga ulashilgan obyektlarni o‘qib bo‘lmadi — ular sanalmagan.')}` : '';
+      return javob(`${t('Obyektlar soni')}: **${jami}**${izoh}${qator}`, t('Joriy kompaniyada sizga ko‘rinadigan obyektlar: o‘zingizniki va ulashilganlari.'), '/admin/obyektlar', t('Obyektlar'));
     }
     if (!mumkin('warehouse.read', 'warehouse.write')) return yoq;
     const kon = await omborKontekst();

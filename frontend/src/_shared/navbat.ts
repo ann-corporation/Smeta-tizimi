@@ -2,6 +2,7 @@ import { get, update } from 'idb-keyval';
 import { gas } from '../api/client';
 import { kechikish, qaytaUrinsaBoladi, urinishTugadi } from '../lib/qayta-urinish';
 import { toast } from '../umumiy/ui/Toast';
+import { tizimImzoJoriyFoydalanuvchi } from '../lib/hujjat-yozuvchi/tizim-imzo-foydalanuvchi';
 
 // Navbatdagi buyruq tuzilishi
 export interface NavbatBuyrugi {
@@ -15,7 +16,13 @@ export interface NavbatBuyrugi {
   yaratildi?: number;
   xatoXabar?: string;
   orqaga?: any; // Undo uchun
+  /** Yozgan foydalanuvchi (email): ro'yxatni faqat o'zi ko'radi. Eski yozuvlarda yo'q — shu qurilmada ko'rinadi. */
+  muallif?: string | null;
 }
+
+/** Navbat o'zgarganda (ro'yxat oynasi yangilanadi). */
+export const NAVBAT_HODISA = 'smeta-navbat';
+const xabarBer = () => window.dispatchEvent(new Event(NAVBAT_HODISA));
 
 const NAVBAT_KEY = 'smeta_offline_navbat';
 
@@ -26,7 +33,8 @@ export async function navbatgaQoshish(fn: string, args: any[], uid: string, orqa
     args,
     vaqt: Date.now(),
     holat: 'kutmoqda',
-    orqaga
+    orqaga,
+    muallif: tizimImzoJoriyFoydalanuvchi()
   };
 
   await update(NAVBAT_KEY, (val) => {
@@ -34,6 +42,7 @@ export async function navbatgaQoshish(fn: string, args: any[], uid: string, orqa
     arr.push(buyruq);
     return arr;
   });
+  xabarBer();
 
   // Darhol navbatni sinab ko'ramiz (agar internet bo'lsa)
   setTimeout(() => navbatniBajarish(), 100);
@@ -94,10 +103,29 @@ export async function navbatniBajarish(): Promise<void> {
            return mem ? { ...b, holat: mem.holat, xatoXabar: mem.xatoXabar, vaqt: mem.vaqt, urinish: mem.urinish, yaratildi: mem.yaratildi } : b;
         });
       });
+      xabarBer();
     }
   } finally {
     isProcessing = false;
   }
+}
+
+/** Muallifning yuborilmagan yozuvlari. */
+export async function navbatniKorish(): Promise<NavbatBuyrugi[]> {
+  const men = tizimImzoJoriyFoydalanuvchi();
+  return (await navbatniOlish()).filter(b => !b.muallif || b.muallif === men);
+}
+
+/** Qo'lda qayta yuborish: hisob noldan boshlanadi. */
+export async function navbatniQaytaYuborish(id: string): Promise<void> {
+  await update(NAVBAT_KEY, (val) => ((val as NavbatBuyrugi[]) || []).map(b => (b.id === id ? { ...b, holat: 'kutmoqda' as const, urinish: undefined, yaratildi: undefined, xatoXabar: undefined } : b)));
+  xabarBer();
+  await navbatniBajarish();
+}
+
+export async function navbatdanOchirish(id: string): Promise<void> {
+  await update(NAVBAT_KEY, (val) => ((val as NavbatBuyrugi[]) || []).filter(b => b.id !== id));
+  xabarBer();
 }
 
 // Tarmoq tiklanganda navbatni ishga tushirish

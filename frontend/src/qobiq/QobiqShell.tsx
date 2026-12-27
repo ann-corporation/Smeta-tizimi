@@ -4,7 +4,7 @@
  * Eski sahifalar o'ng oynada (AsbobOyna) ochiladi — qayta yozilmagan. Bo'limlar `qobiq-reestr.json` dan.
  */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { OrqaOldinga } from '../umumiy/ui/OrqaOldinga';
 import { useSessiya } from '../api/hooks';
 import { KompaniyaProvider, useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
@@ -71,7 +71,6 @@ function QobiqIchki() {
   const sess = useSessiya();
   const k = useKompaniya();
   const joy = useLocation();
-  const navigate = useNavigate();
   const nk = useNavKontekst();
   const sozlamaK = useSozlamaKontekst();
   const aiPanel = useAiYuklagich();
@@ -171,10 +170,10 @@ function QobiqIchki() {
         {tabbar.map((b) => {
           const Ikon = bolimIkoni(b.kod);
           return (
-            <button key={b.kod} type="button" onClick={() => navigate(b.yol)} data-testid={`tab-${b.kod}`} aria-current={faol === b.kod ? 'page' : undefined}
+            <Link key={b.kod} to={b.yol} data-testid={`tab-${b.kod}`} aria-current={faol === b.kod ? 'page' : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] ${faol === b.kod ? 'font-semibold text-accent-text' : 'text-text-dim'}`}>
               <span className="relative" aria-hidden="true"><Ikon size={22} strokeWidth={1.8} />{b.kod === 'bosh' && oqilmagan && <span data-testid="tab-bosh-son" className="absolute -right-3 -top-1.5 box-content min-w-[18px] rounded-full border-2 border-surface bg-accent px-[5px] text-center text-[11px] font-bold leading-[18px] text-on-accent">{oqilmagan}</span>}</span>{t(b.nom)}
-            </button>
+            </Link>
           );
         })}
       </nav>

@@ -74,7 +74,7 @@ export function Kassa({ kid, davr, versiya, hisoblar, yozadi, onOzgardi }: { kid
     const nom = o ? `${o.tur === 'kirim' ? 'ПКО' : 'РКО'} № ${o.raqam}/${o.yil} · ${ddmmyyyy(o.sana)} · ${pulSon(o.summa)}` : `#${id}`;
     if (!(await tasdiqSora({ sarlavha: t('Storno: {hujjat}', { hujjat: nom }), matn: t('Order bekor qilinadi: teskari yozuv (storno) yaratiladi. Davom etasizmi?'), tasdiqMatni: t('Storno qilish'), bekorMatni: t('Yopish'), xavfli: true }))) return;
     const r = await buxKassaBekor(kid, id, yangiOperationId());
-    if (!r.ok) { setXato(buxXato(r)); return; }
+    if (!r.ok) { setXato(kassaYetmaydiMatni(r) ?? buxXato(r)); return; }
     toast(t('Order bekor qilindi (storno)'), 'ok'); void yukla(); onOzgardi();
   };
   const chop = async (o: KassaKitob['orderlar'][number]) => {

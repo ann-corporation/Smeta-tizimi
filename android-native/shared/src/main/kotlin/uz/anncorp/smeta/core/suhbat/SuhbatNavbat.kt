@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import uz.anncorp.smeta.core.data.RetryLimits
 import uz.anncorp.smeta.core.data.SecretCipher
 import java.io.File
 import java.security.MessageDigest
@@ -27,6 +28,8 @@ data class NavbatXabar(
     /** null — navbatda / yuborilmoqda; `TARMOQ`, server kodi yoki [SuhbatNavbat.FAYL_YOQOLDI]. */
     val xato: String? = null,
     val faylNom: String? = null, val faylMime: String? = null,
+    /** Muvaffaqiyatsiz (tarmoq) urinishlar soni — umumiy [RetryLimits] chegarasi uchun. */
+    val urinish: Int = 0,
 )
 
 @Serializable
@@ -109,6 +112,16 @@ class SuhbatNavbat(
 
     private fun belgila(klientId: String, xato: String?) = ozgartir { h -> h.copy(navbat = h.navbat.map { if (it.klientId == klientId) it.copy(xato = xato) else it }) }
 
+    /** Tarmoq xatosi sanaladi; umumiy chegaradan o'tgan yozuv to'xtaydi va faqat tugma bilan qayta yuboriladi. */
+    private fun tarmoqXatosi(klientId: String) = ozgartir { h ->
+        h.copy(navbat = h.navbat.map {
+            if (it.klientId != klientId) it else {
+                val n = it.urinish + 1
+                it.copy(urinish = n, xato = if (RetryLimits.exhausted(true, n, soat() - it.vaqt)) URINISH_TUGADI else TARMOQ)
+            }
+        })
+    }
+
     /** Bitta yozuvni yuboradi. true — server qabul qildi. */
     suspend fun yubor(klientId: String): Boolean {
         yukla()
@@ -117,11 +130,12 @@ class SuhbatNavbat(
         try {
             val f = if (k.faylNom != null) fayllar[klientId] else null
             if (k.faylNom != null && f == null) { belgila(klientId, FAYL_YOQOLDI); return false }
+            if (k.xato == URINISH_TUGADI) ozgartir { h -> h.copy(navbat = h.navbat.map { if (it.klientId == klientId) it.copy(urinish = 0, vaqt = soat()) else it }) }
             belgila(klientId, null)
             val r = if (f != null) media().yukla(k.suhbat, k.klientId, f, k.matn, k.javobSeq) else klient().yubor(k.suhbat, k.klientId, k.matn, k.javobSeq)
             return when (r) {
                 is SuhbatNatija.Tayyor -> { _yuborildi.tryEmit(r.qiymat); olibTashla(klientId); true }
-                SuhbatNatija.Tarmoq -> { belgila(klientId, TARMOQ); false }
+                SuhbatNatija.Tarmoq -> { tarmoqXatosi(klientId); false }
                 SuhbatNatija.Yopiq -> { belgila(klientId, "YOPIQ"); false }
                 is SuhbatNatija.Xato -> { belgila(klientId, r.kod); false }
             }
@@ -142,11 +156,13 @@ class SuhbatNavbat(
 
     companion object {
         const val TARMOQ = "TARMOQ"
+        const val URINISH_TUGADI = "URINISH_TUGADI"
         const val FAYL_YOQOLDI = "FAYL_YOQOLDI"
 
         /** Server kodi -> odam tili (i18n kaliti). */
         fun xatoMatni(kod: String?): String? = when (kod) {
             null, TARMOQ -> null
+            URINISH_TUGADI -> "Urinishlar tugadi — xabar yuborilmadi."
             FAYL_YOQOLDI -> "Fayl saqlanmagan — qaytadan tanlang."
             "FILE_TOO_LARGE" -> "Fayl juda katta (25 MB gacha)."
             "KVOTA_TUGADI" -> "Disk hajmi tugagan."

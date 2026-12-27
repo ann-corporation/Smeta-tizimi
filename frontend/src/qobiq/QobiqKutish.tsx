@@ -1,4 +1,5 @@
 /** Qobiq ramkasi (sessiya hali noma'lum) va «server sekin» tasmasi: ekran hech qachon bo'sh turmaydi. */
+import { useMavzu } from '../umumiy/ui/Mavzu';
 import { useEffect, useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
@@ -23,8 +24,10 @@ export function SekinTasma() {
 
 /** Keshsiz birinchi ochilish: qobiqning shakli darhol, ma'lumot joylari skelet. */
 export function QobiqSkelet() {
+  /* Mavzu birinchi chizishdan: atributsiz Variant A tokenlari yorug' bo'ladi (qorong'i ilovada oq miltillash). */
+  const mavzu = useMavzu().amaldagi === 'ganch' ? 'ganch' : 'tun';
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-bg text-text" data-testid="qobiq-skelet" data-variant="a" data-qobiq="">
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg text-text" data-testid="qobiq-skelet" data-variant="a" data-mavzu={mavzu} data-qobiq="">
       <header className="flex h-14 flex-shrink-0 items-center gap-3 border-b border-border bg-surface px-3 md:px-4">
         <span aria-hidden="true" className="hidden h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-on-accent md:inline-flex">Q</span>
         <div className="skel h-8 w-40" /><span className="flex-1" /><div className="skel h-8 w-8" /><div className="skel h-8 w-8" />

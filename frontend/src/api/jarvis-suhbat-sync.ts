@@ -1,5 +1,6 @@
 import type { ServerSuhbat } from './t2-agent-ish';
 import { validJarvisTurns, type JarvisTurn } from '../lib/jarvis/conversation-contract';
+import { jarvisUrinishTozala, jarvisUrinishXato } from '../lib/jarvis/outbox-urinish';
 
 type Message = JarvisTurn;
 type ActiveSnapshot =
@@ -98,11 +99,13 @@ export async function mutateJarvisConversation(
       }),
     });
     if (response.status === 409 || response.status === 404) return { status: 'stale' };
-    if (!response.ok) return { status: 'failed' };
+    const yoz = mutation.harakat === 'create' || mutation.harakat === 'append';
+    if (!response.ok) { if (yoz) jarvisUrinishXato(company, id, response.status); return { status: 'failed' }; }
     const data = record(await response.json());
-    if (data?.ok !== true || data.id !== id) return { status: 'failed' };
+    if (data?.ok !== true || data.id !== id) { if (yoz) jarvisUrinishXato(company, id, 502); return { status: 'failed' }; }
+    if (yoz) jarvisUrinishTozala(company, id);
     if (mutation.harakat === 'delete') return { status: data.holat === 'missing' ? 'deleted' : 'failed' };
     return typeof data.etag === 'string' && etagPattern.test(data.etag)
       ? { status: 'saved', etag: data.etag } : { status: 'failed' };
-  } catch { return { status: 'failed' }; }
+  } catch { if (mutation.harakat === 'create' || mutation.harakat === 'append') jarvisUrinishXato(company, id, 0); return { status: 'failed' }; }
 }

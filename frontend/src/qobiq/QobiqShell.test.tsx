@@ -40,7 +40,7 @@ describe('Qobiq qobig‘i', () => {
     qur();
     const rels = [...screen.getByTestId('qobiq-rels').querySelectorAll('a')].map((a) => a.getAttribute('data-testid'));
     expect(rels).toEqual(['rels-bosh', 'rels-suhbat', 'rels-asboblar', 'rels-logistika', 'rels-ai', 'rels-kompaniya', 'rels-men']);
-    expect([...screen.getByTestId('qobiq-tablar').querySelectorAll('button')].map((b) => b.getAttribute('data-testid'))).toEqual(['tab-bosh', 'tab-suhbat', 'tab-asboblar', 'tab-ai', 'tab-men']);
+    expect([...screen.getByTestId('qobiq-tablar').querySelectorAll('a')].map((b) => b.getAttribute('data-testid'))).toEqual(['tab-bosh', 'tab-suhbat', 'tab-asboblar', 'tab-ai', 'tab-men']);
     expect(screen.queryByTestId('rels-tarmoq')).toBeNull();
     expect(screen.queryByTestId('rels-pult')).toBeNull();
     expect(screen.getByText('ASBOBLAR')).toBeTruthy();
@@ -62,7 +62,7 @@ describe('Qobiq qobig‘i', () => {
     expect(container.querySelectorAll('[data-variant]')).toHaveLength(1); // boshqa joyga tarqalmagan
     expect(document.documentElement.hasAttribute('data-variant')).toBe(false); // /admin ildizi tegilmagan
     for (const a of screen.getByTestId('qobiq-rels').querySelectorAll('a')) expect(a.querySelector('svg.lucide')).toBeTruthy();
-    for (const bt of screen.getByTestId('qobiq-tablar').querySelectorAll('button')) expect(bt.querySelector('svg.lucide')).toBeTruthy();
+    for (const bt of screen.getByTestId('qobiq-tablar').querySelectorAll('a')) expect(bt.querySelector('svg.lucide')).toBeTruthy();
   });
 
   it('yuqori panel: ish joyi (SINOV yashirin), qidiruv, ikki hisob, «+», profil', async () => {

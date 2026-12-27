@@ -16,6 +16,7 @@ import { onRequest as middleware } from '../api/_middleware';
 import { onRequestGet as kutilmoqdaGet } from '../api/kutilmoqda';
 import { onRequestPost as darvozaPost } from '../api/darvoza';
 import { onRequestPost as yukPost } from '../api/yuk-tashish';
+import { marshrutHisobla } from './yuk-marshrut';
 import { type Karta, kartaHavolasi } from '../../src/lib/kutilmoqda/kutilmoqda';
 import { muddatKorinishi } from '../../src/lib/bildirishnoma-matn';
 
@@ -185,7 +186,7 @@ export async function ishimJavobi(env: Env, uid: number, til: TgTil): Promise<Bo
 }
 
 /* ───────── haydovchi: takliflar va reyslar ───────── */
-type Taklif = { nom?: string; a_nom?: string | null; b_nom?: string | null; tonna?: number | null; joydan_km?: number | null; soniya_qoldi?: number; narx_taklif_qqs_siz?: number | null };
+type Taklif = { nom?: string; a_nom?: string | null; b_nom?: string | null; tonna?: number | null; a_lat?: number | null; a_lng?: number | null; soniya_qoldi?: number; narx_taklif_qqs_siz?: number | null };
 type Bron = { id?: number; holat?: string; qadam?: string; yuk?: string; a_nom?: string | null; b_nom?: string | null };
 const QADAM: Record<string, string> = { bron: 'band qilindi', keldi: 'yuklash joyiga keldi', yuklandi: 'yuklandi', yolda: 'yo‘lda', yetkazdi: 'yetkazildi' };
 
@@ -194,9 +195,18 @@ async function yukOl<T>(env: Env, uid: number, amal: 'profil' | 'reys' | 'menga_
   return r.status === 200 && r.body?.ok && r.body.natija && r.body.natija.ok !== false ? r.body.natija : null;
 }
 
+/** Haydovchi joyidan yuklash nuqtasigacha YO‘L uzunligi — veb bilan bir manba. Yo‘l olinmasa null: to‘g‘ri chiziq ko‘rsatilmaydi. */
+async function yolKm(env: Env, joy: { joy_lat?: number | null; joy_lng?: number | null } | null | undefined, x: Taklif): Promise<number | null> {
+  if (typeof joy?.joy_lat !== 'number' || typeof joy.joy_lng !== 'number' || typeof x.a_lat !== 'number' || typeof x.a_lng !== 'number') return null;
+  const r = await marshrutHisobla({ lat: joy.joy_lat, lng: joy.joy_lng }, { lat: x.a_lat, lng: x.a_lng }, {
+    baza: env.ROUTING_URL as string | undefined, saqlanadigan: env.MARSHRUT_SAQLANADIGAN as string | undefined, valhalla: env.VALHALLA_URL as string | undefined, faqatYol: true,
+  });
+  return r.ok ? r.natija.km : null;
+}
+
 export async function reyslarJavobi(env: Env, uid: number, til: TgTil): Promise<BotJavob> {
   const tugma = { inline_keyboard: [ekran(env, til, '/admin/haydovchi', 'Haydovchi ekranini ochish'), [{ text: tgT('Yangilash', til), callback_data: 'g:rs' }, ...orqa(til)]] };
-  const p = await yukOl<{ tashuvchi?: unknown }>(env, uid, 'profil');
+  const p = await yukOl<{ tashuvchi?: { joy_lat?: number | null; joy_lng?: number | null } | null }>(env, uid, 'profil');
   if (!p || p.tashuvchi === undefined) return { matn: tgT('Ma’lumotni o‘qib bo‘lmadi. Birozdan keyin urinib ko‘ring.', til), markup: tugma };
   if (p.tashuvchi === null) return { matn: tgT('Haydovchi profilingiz hali yo‘q. Yuk olish uchun avval ekranda mashinangizni yozing.', til), markup: tugma };
   const [t, r] = await Promise.all([yukOl<{ takliflar?: Taklif[] }>(env, uid, 'menga_taklif'), yukOl<{ bronlar?: Bron[] }>(env, uid, 'reys')]);
@@ -205,11 +215,13 @@ export async function reyslarJavobi(env: Env, uid: number, til: TgTil): Promise<
   if (!t || !Array.isArray(t.takliflar)) matn.push(tgT('Yangi takliflarni o‘qib bo‘lmadi.', til));
   else if (t.takliflar.length) {
     matn.push(tgT('Sizga yangi yuk taklifi:', til));
-    for (const x of t.takliflar.slice(0, 3)) {
+    const uch = t.takliflar.slice(0, 3);
+    const kmlar = await Promise.all(uch.map((x) => yolKm(env, p.tashuvchi, x)));
+    for (const [i, x] of uch.entries()) {
       const narx = typeof x.narx_taklif_qqs_siz === 'number' && Number.isFinite(x.narx_taklif_qqs_siz)
         ? tgT('{n} so‘m (QQS siz)', til, { n: x.narx_taklif_qqs_siz.toLocaleString('ru-RU') }) : tgT('narx kelishiladi', til);
       matn.push(`• ${bosh(x.nom, 50)} · ${yolNomi(x)}`);
-      matn.push('  ' + [x.tonna != null ? `${x.tonna} t` : null, x.joydan_km != null ? tgT('sizdan {km} km', til, { km: x.joydan_km }) : null, narx,
+      matn.push('  ' + [x.tonna != null ? `${x.tonna} t` : null, kmlar[i] != null ? tgT('sizdan {km} km', til, { km: kmlar[i]! }) : tgT('masofa hisoblanmadi', til), narx,
         x.soniya_qoldi != null ? tgT('javobga {m} daqiqa', til, { m: Math.ceil(x.soniya_qoldi / 60) }) : null].filter(Boolean).join(' · '));
     }
     matn.push(tgT('Qabul qilish — haydovchi ekranida.', til));

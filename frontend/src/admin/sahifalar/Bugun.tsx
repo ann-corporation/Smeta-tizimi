@@ -19,6 +19,7 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { MenKimmanIxcham } from '../components/MenKimmanIxcham';
 import { TelefonBonusKarta } from '../../components/telefon/TelefonBonusKarta';
 import { BirinchiQadamlar } from '../../components/modullarim/BirinchiQadamlar';
+import { KeyingiQadamQatori } from '../components/KeyingiQadamQatori';
 
 /* Usta/brigadir: telefon ekrani (bitta «Bugun»: /admin/bugun) — alohida yo'l emas, shu qobiq ichida. */
 const UstaBugun = lazy(() => import('./UstaBugun'));
@@ -75,6 +76,7 @@ function BugunTugmalar() {
       <TelefonBonusKarta />
       <MenKimmanIxcham />
       <BirinchiQadamlar className="mt-4" />
+      <KeyingiQadamQatori className="mt-4" />
       {ish ? <IshStoli d={ish} onKabinet={setKabinet} /> : (
       <>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list" aria-label={t('Asosiy ishlar')}>

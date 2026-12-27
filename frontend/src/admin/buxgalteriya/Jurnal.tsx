@@ -4,7 +4,7 @@ import { Plus, Undo2 } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
-import { pulSon } from '../../lib/buxgalteriya/pul';
+import { kassaYetmaydiMatni, pulSon } from '../../lib/buxgalteriya/pul';
 import { yangiOperationId } from '../../api/supabase';
 import { buxJurnalOl, buxStorno, buxXato, type BuxHisob, type BuxJurnal } from '../../api/t2-bux-hisob';
 import { MANBA_NOM } from '../../lib/buxgalteriya/hisob';
@@ -48,7 +48,7 @@ export function Jurnal({ kid, kompaniyaNomi = null, davr, versiya, hisoblar, his
     const nom = [ddmmyyyy(p.sana), `Dt ${p.dt} Kt ${p.kt}`, pulSon(p.summa), p.hujjat ?? p.izoh].filter(Boolean).join(' · ');
     if (!(await tasdiqSora({ sarlavha: t('Storno: {hujjat}', { hujjat: nom }), matn: t('Teskari yozuv (storno) yoziladi. Davom etasizmi?'), tasdiqMatni: t('Storno qilish'), bekorMatni: t('Yopish'), xavfli: true }))) return;
     const r = await buxStorno({ kompaniyaId: kid, provodkaId: id, izoh: [p.hujjat, p.izoh].filter(Boolean).join(' · ') || null, operationId: yangiOperationId() });
-    if (!r.ok) { setXato(buxXato(r)); return; }
+    if (!r.ok) { setXato(kassaYetmaydiMatni(r) ?? buxXato(r)); return; }
     toast(t('Storno yozildi'), 'ok'); void yukla(); onOzgardi();
   };
 

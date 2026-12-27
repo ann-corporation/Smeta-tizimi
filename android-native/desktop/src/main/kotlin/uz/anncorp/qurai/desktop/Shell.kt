@@ -198,9 +198,14 @@ fun MainScreen(
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
     // Queued file sends go by themselves once a minute (and right at start).
     LaunchedEffect(sv) {
+        var ketma = 0
         while (true) {
-            if (!sv.demo) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { sv.skanNavbat.hammasi(sv::skanYubor) } }
-            kotlinx.coroutines.delay(60_000)
+            val qoldi = !sv.demo && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { sv.skanNavbat.hammasi(sv::skanYubor); sv.skanNavbat.royxat().any { it.rad == null } }.getOrDefault(true)
+            }
+            // Waiting jobs that did not go through: exponential backoff with jitter instead of every minute.
+            ketma = if (qoldi) ketma + 1 else 0
+            kotlinx.coroutines.delay(if (ketma == 0) 60_000L else uz.anncorp.smeta.core.data.RetryLimits.backoffMs(ketma, 60_000, kotlin.random.Random.nextDouble()))
         }
     }
     val navbatRows by sv.offline.rows.collectAsState()

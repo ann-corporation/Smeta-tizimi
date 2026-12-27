@@ -10,6 +10,7 @@
  * накрутка-tuzatish qo'shimcha ish talab qiladi; noto'g'ri taxminiy
  * tuzatishdan ko'ra halol-sodda baza yaxshi (VIEW ta'rifida ham yozilgan).
  */
+import { takrorTasdiqBilan } from './tolov-takror';
 import { sbOqi } from './supabase';
 
 /* ── To'lov ───────────────────────────────────────────────────────── */
@@ -111,13 +112,14 @@ async function yoz(yuk: Record<string, unknown>): Promise<BuxNatija> {
 /** To'lov yozadi. `operationId` (UUID) MAJBURIY — idempotentlik uchun. */
 export function sbT2TolovYoz(p: {
   shartnomaId: number; summa: number; tur?: 'avans' | 'tolov' | 'qaytarim';
-  sana?: string; obyektId?: number; izoh?: string; operationId: string;
+  sana?: string; obyektId?: number; izoh?: string; operationId: string; takrorTasdiq?: boolean;
 }): Promise<BuxNatija> {
-  return yoz({
+  return takrorTasdiqBilan((tasdiq) => yoz({
     amal: 'tolov_yoz', shartnoma_id: p.shartnomaId, summa: p.summa,
     tur: p.tur, sana: p.sana, obyekt_id: p.obyektId, izoh: p.izoh,
     operation_id: p.operationId,
-  });
+    ...(p.takrorTasdiq || tasdiq ? { takror_tasdiq: true } : {}),
+  }));
 }
 
 export function sbT2TolovTahrir(p: {
