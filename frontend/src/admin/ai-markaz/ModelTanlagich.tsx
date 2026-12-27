@@ -6,7 +6,7 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { toast } from '../../umumiy/ui/Toast';
 
 const DARAJA: Record<string, [string, string]> = {
-  juda_mos: ['Juda mos', 'bg-ok/20 text-ok'], mos: ['Mos', 'bg-ok/15 text-ok'], chegarada: ['Chegarada', 'bg-warn/20 text-warn'], kuchsiz: ['Kuchsiz', 'bg-danger/20 text-danger'],
+  juda_mos: ['Juda mos', 'bg-ok/20 text-ok'], mos: ['Mos keladi', 'bg-ok/15 text-ok'], chegarada: ['Chegarada', 'bg-warn/20 text-warn'], kuchsiz: ['Kuchsiz', 'bg-danger/20 text-danger'],
 };
 const QIDIRUV_NAMUNA = 'Model nomini qidiring (masalan: gemini, llama, qwen)…';
 

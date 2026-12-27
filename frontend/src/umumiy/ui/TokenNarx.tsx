@@ -9,7 +9,8 @@
  */
 import { useContext } from 'react';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
-import { narxHisob, tokenHolatOl, type TokenAmal, type TokenHolat } from '../../api/t2-token';
+import { narxHisob, type TokenAmal, type TokenHolat } from '../../api/t2-token';
+import { tokenHolatSorovi } from '../../lib/token/holat-sorov';
 import { t } from '../../i18n/til';
 
 /** Sof funksiya (testlanadi): narx jadvalidan matn; null = noma'lum. */
@@ -32,9 +33,8 @@ export function tokenNarxEtiketi(x: { token: number; aniq: boolean } | null): st
 
 export function useTokenNarx(kompaniyaId: number | null | undefined, amal: TokenAmal, birlikSoni?: number | null) {
   const q = useQuery({
-    queryKey: ['akkaunt-token', kompaniyaId ?? null],
-    queryFn: async () => { const r = await tokenHolatOl(kompaniyaId as number); if (!r.ok) throw new Error(r.error); return r.natija; },
-    enabled: kompaniyaId != null, staleTime: 60_000, retry: false,
+    ...tokenHolatSorovi(kompaniyaId ?? 0),
+    enabled: kompaniyaId != null, staleTime: 60_000, retry: false, retryOnMount: false,
   });
   return tokenNarxMatn(q.data, amal, birlikSoni);
 }
