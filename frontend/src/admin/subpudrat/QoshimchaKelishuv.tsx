@@ -137,7 +137,7 @@ export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlang
     if (!qatorlar.length) { toast(t('Kamida bitta ish qolishi kerak.'), 'warn'); return; }
     let param: Param | undefined;
     if (usul === 'koef' && son(k) !== joriy.param.k) {
-      if (!(0 < son(k) && son(k) <= 10)) { toast(t('Koeffitsient 0 dan katta, 10 gacha bo‘lsin.'), 'warn'); return; }
+      if (!(son(k) > 0 && son(k) <= 10)) { toast(t('Koeffitsient 0 dan katta, 10 gacha bo‘lsin.'), 'warn'); return; }
       param = { k: son(k) };
     }
     if (usul === 'foiz') param = { foizlar: Object.fromEntries(Object.entries(foizlar).filter(([, v]) => v.trim() !== '').map(([a, v]) => [a, son(v)])) };

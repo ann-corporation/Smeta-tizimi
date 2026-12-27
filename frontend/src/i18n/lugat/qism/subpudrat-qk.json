@@ -270,5 +270,25 @@
   "Qo‘shimcha kelishuv loyihasini tayyorlash": {
     "ru": "Подготовить проект дополнительного соглашения",
     "en": "Prepare the additional agreement draft"
+  },
+  "Qoralama saqlash": {
+    "ru": "Сохранить черновик",
+    "en": "Save draft"
+  },
+  "Smeta puli ustama bilan − subpudrat narxi (QQS siz).": {
+    "ru": "Сумма по смете с накрутками − цена субподряда (без НДС).",
+    "en": "Estimate amount with overheads − subcontract price (excl. VAT)."
+  },
+  "Nusxasidan yangi taklif": {
+    "ru": "Новое предложение из копии",
+    "en": "New offer from a copy"
+  },
+  "Qaytarib olib tahrirlash": {
+    "ru": "Отозвать и изменить",
+    "en": "Withdraw and edit"
+  },
+  "Bu taklif bekor qilinadi va nusxasi tahrirga ochiladi. Davom etamizmi?": {
+    "ru": "Это предложение будет отменено, а его копия откроется для редактирования. Продолжить?",
+    "en": "This offer will be cancelled and a copy opened for editing. Continue?"
   }
 }

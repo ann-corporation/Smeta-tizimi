@@ -3,7 +3,7 @@
  * rad. Yonida shartnoma + ilova + kalendar reja. Ikkala tomon uchun bitta sahifa; marja bloki faqat bosh pudratchida.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
@@ -30,6 +30,7 @@ export default function Kelishuv() {
   const { joriy } = useKompaniya();
   const kid = joriy?.id ?? null;
   const [qs, setQs] = useSearchParams();
+  const otish = useNavigate();
   const id = Number(qs.get('id')) || null;
   const korinish = qs.get('korinish') === 'shartnoma' ? 'shartnoma' : 'suhbat';
   const [data, setData] = useState<Tafsilot | null>(null);
@@ -134,6 +135,17 @@ export default function Kelishuv() {
     toast(t('Bekor qilindi'), 'ok'); void yukla();
   }
 
+  /* Server yuborilgan taklifni qoralamaga qaytarmaydi: shu yozuv bekor qilinib, nusxasi tahrirga ochiladi. */
+  const nusxaYol = `/admin/subpudrat?bolim=ajratish&obyekt=${q.obyekt_id}&nusxa=${q.id}`;
+  async function qaytarTahrirla() {
+    if (kid == null || band) return;
+    setBand(true);
+    const r = await qamrovBekor(kid, q.id);
+    setBand(false);
+    if (!r.ok) { toast(xatoMatni(r), 'danger'); return; }
+    otish(nusxaYol);
+  }
+
   const korinishga = (v: 'suhbat' | 'shartnoma') => setQs((p) => { p.set('korinish', v); return p; }, { replace: true });
   const kutayotganQk = q.holat === 'imzolangan' ? data.versiyalar.find((v) => v.raqam > q.versiya && v.holat === 'yuborilgan') ?? null : null;
   const hisobKitob = hk && !('xato' in hk) ? hk : null;
@@ -158,7 +170,10 @@ export default function Kelishuv() {
       <PageHeader title={`${q.obyekt_nom ?? t('Obyekt')} · ${tomon === 'bp' ? spNom : bpNom}`}
         context={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge tone={h.tus}>{h.matn}</StatusBadge><span>{usulNomi(q.usul)} · {t('{n} ta ish', { n: joriyV.qatorlar.length })}</span></span>}
         onBack={orqaga}
-        secondary={tomon === 'bp' && (q.holat === 'taklif' || q.holat === 'qarshi') ? [{ nom: t('Taklifni bekor qilish'), xavfli: true, tasdiq: t('Taklif bekor qilinsinmi?'), bos: () => void bekor() }] : []} />
+        secondary={tomon === 'bp' && (q.holat === 'taklif' || q.holat === 'qarshi') ? [
+          { nom: t('Qaytarib olib tahrirlash'), tasdiq: t('Bu taklif bekor qilinadi va nusxasi tahrirga ochiladi. Davom etamizmi?'), bos: () => void qaytarTahrirla() },
+          { nom: t('Taklifni bekor qilish'), xavfli: true, tasdiq: t('Taklif bekor qilinsinmi?'), bos: () => void bekor() },
+        ] : tomon === 'bp' && (q.holat === 'bekor' || q.holat === 'rad') ? [{ nom: t('Nusxasidan yangi taklif'), bos: () => otish(nusxaYol) }] : []} />
 
       <div className="flex gap-2" role="tablist">
         <button type="button" role="tab" aria-selected={korinish === 'suhbat'} className={`fz-btn fz-btn--sm ${korinish === 'suhbat' ? 'fz-btn--primary' : ''}`} onClick={() => korinishga('suhbat')}>{t('Kelishuv')}</button>

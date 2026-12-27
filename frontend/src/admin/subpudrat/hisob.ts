@@ -7,7 +7,7 @@ import { ayirma2, kesimYigish, kopN, qatorSumma, yaxlit2N, yigindi2Qatiy, type K
 import { ustamaliHisobla, type UstamaNatija } from '../../lib/ustamali-summa';
 import { NAKRUTKA_KOEF_KODLAR, type NakrutkaKoeffitsientlar } from '../../api/t2-nakrutka';
 import { avlodlar, barglar, razdelNomi, type Daraxt, type Qd } from './daraxt';
-import type { Param, Qator, Usul } from './api';
+import type { Param, Qator, Usul, Versiya } from './api';
 
 export type TanlanganIsh = { q: Qd; hajm: number; narx: number | null };
 export type Barg = { kat: string | null; trUsul: string | null; summa: number | null };
@@ -73,4 +73,20 @@ export function razdellarga<T extends { bolim: string | null }>(a: T[]): Array<{
   const m = new Map<string | null, T[]>();
   for (const x of a) { const g = m.get(x.bolim); if (g) g.push(x); else m.set(x.bolim, [x]); }
   return [...m].map(([bolim, qismlar]) => ({ bolim, qismlar }));
+}
+
+/**
+ * «Sizga qoladi (marja)» — bosh pudratchining YAGONA ta'rifi (ustamali, QQS siz): smeta puli ustama bilan − subpudrat narxi.
+ * Kelishuv oynasi ham, doska ham shuni chaqiradi. Smeta o'zgarib qator topilmasa — null.
+ */
+export function kelishuvMarjasi(d: Daraxt, v: Versiya, usul: Usul, qqs: number, ustamaHisobla: (k: Kesim) => UstamaNatija | null): Marja | null {
+  const ishlar = v.qatorlar.flatMap((q) => {
+    const s = d.id.get(q.qator_id);
+    return s && q.hajm != null && (s.hajm ?? 0) > 0 ? [{ q: s, hajm: q.hajm, narx: null }] : [];
+  });
+  if (ishlar.length !== v.qatorlar.length) return null;
+  const bp = ishlar.map((i) => bpTomoni(d, i));
+  const u = spUstamali(versiyaKesimi(v.qatorlar), usul, v.param, qqs);
+  const direkt = versiyaDirekt(v.qatorlar);
+  return marjaHisobi(jamla(bp, ustamaHisobla(kesimi(bp))), { direkt, ustamali: direkt == null ? null : u.ustamali, qqsBilan: null });
 }

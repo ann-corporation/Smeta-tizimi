@@ -2,8 +2,8 @@
  * Bosh pudratchi: «Subpudratchilar» doskasi. Yuqorida — meni kutayotgan narsalar; pastda har obyekt: kimda qaysi ish,
  * bajarilgan ulush (chiziq), qabul qilingan aktlar, marja. Server hali yo'q bo'lsa (FUNKSIYA_YOQ) chaqiruvchi eski sahifani ko'rsatadi.
  */
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { toast } from '../../umumiy/ui/Toast';
 import { DataTable, EmptyState, ErrorState, LoadingState, Money, PageHeader, Quantity, StatusBadge, type Column } from '../../umumiy/ui/tizim';
@@ -14,11 +14,13 @@ import { t } from '../../i18n/til';
 import { hisobKitobOl, hisobOl, qamrovOl, type Qamrov } from './api';
 import { jarayonHisobi, jarayonlarJami, versiyaQqsBilan, type Jarayon } from './jarayonHisob';
 import JarayonChizigi from './JarayonChizigi';
+import { DoskaMarjasi } from './MarjaQiymati';
+import { ajratishDaraxtiOl } from './daraxtOl';
 import { holatMatni, usulNomi, xatoMatni } from './matn';
 import { Chiziq } from './qismlar';
 
 export type DoskaQatori = {
-  q: Qamrov; ishlar: number | null; bajarildi: number | null; qabulAktlar: number; qabulSumma: number | null; marja: number | null;
+  q: Qamrov; ishlar: number | null; bajarildi: number | null; qabulAktlar: number; qabulSumma: number | null;
 };
 
 /** Bajarilgan ulush: qabul qilingan hajm × kelishilgan narx / kelishilgan summa (hajm birliklari har xil bo'lgani uchun pul bo'yicha). */
@@ -85,7 +87,6 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
         q, ishlar: h ? h.qatorlar.length : ozim?.length ?? null,
         bajarildi: q.holat === 'imzolangan' && ozim ? bajarilganUlush(ozim) : null,
         qabulAktlar: qabul.length, qabulSumma: yigindi2Qatiy(qabul.map((a) => a.jami_qqs_siz)),
-        marja: h ? yigindi2Qatiy(h.razdellar.map((r) => r.marja)) : null,
       };
     }));
   }, [kid, qamrovlar]);
@@ -125,6 +126,18 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
     setOchiqAkt(null); setKalit((k) => k + 1); yangila();
   }
 
+  /* Smeta daraxti obyekt bo'yicha bir marta o'qiladi (bir obyektda bir necha kelishuv bo'lishi mumkin). */
+  const daraxtOl = useMemo(() => {
+    const kesh = new Map<number, ReturnType<typeof ajratishDaraxtiOl>>();
+    return (obyektId: number) => {
+      let x = kesh.get(obyektId);
+      if (!x) { x = ajratishDaraxtiOl(obyektId); kesh.set(obyektId, x); }
+      return x;
+    };
+  }, [kid, kalit]);
+
+  const bekorlar = qamrovlar.filter((q) => q.tomon === 'bp' && (q.holat === 'bekor' || q.holat === 'rad'));
+
   const ustunlar: Column<DoskaQatori>[] = [
     { key: 'sp', header: t('Kimda'), primary: true, value: (r) => r.q.sp_nom },
     { key: 'holat', header: t('Holat'), type: 'status', render: (r) => { const h = holatMatni(r.q.holat); return <StatusBadge tone={h.tus}>{h.matn}</StatusBadge>; } },
@@ -133,7 +146,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
       <span className="flex flex-col gap-1"><Chiziq ikkinchi ulush={r.bajarildi} matn={t('Bajarildi: {n}%', { n: Math.round(r.bajarildi * 100) })} /><span className="text-[11.5px] text-text-mute">{Math.round(r.bajarildi * 100)}%</span></span>
     )) },
     { key: 'akt', header: t('Qabul qilingan aktlar'), render: (r) => { if (!r.qabulAktlar) return '—'; return <span><Quantity value={r.qabulAktlar} /> · <Money value={r.qabulSumma} /></span>; } },
-    { key: 'marja', header: t('Marja (ustamasiz)'), headerTitle: t('Smeta to‘g‘ri xarajati − subpudrat narxi. Ustamali marja kelishuv ichida.'), type: 'money', value: (r) => r.marja },
+    { key: 'marja', header: t('Sizga qoladi (marja)'), headerTitle: t('Smeta puli ustama bilan − subpudrat narxi (QQS siz).'), render: (r) => (kid == null ? null : <DoskaMarjasi kid={kid} q={r.q} daraxtOl={daraxtOl} />) },
   ];
   const eskiUstunlar: Column<EskiTopshiriq>[] = [
     { key: 'sp', header: t('Kimda'), primary: true, value: (r) => r.sub_nom },
@@ -225,7 +238,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
               <div key={r.q.id} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                 <span className="flex flex-wrap items-center gap-2">{r.q.obyekt_nom}<StatusBadge tone={h.tus}>{h.matn}</StatusBadge></span>
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-text-mute">{t('Marja (ustamasiz)')}: <Money value={r.marja} /></span>
+                  {kid != null && <DoskaMarjasi kid={kid} q={r.q} daraxtOl={daraxtOl} />}
                   <button type="button" className="fz-btn fz-btn--sm" onClick={() => och(r.q)}>{t('Ochish')}</button>
                 </span>
               </div>
@@ -243,6 +256,21 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
             ]} />
         </section>
       ))}
+
+      {bekorlar.length > 0 && (
+        <details className="fz-panel" data-testid="bekor-qilinganlar">
+          <summary className="cursor-pointer text-[14px] font-semibold">{t('Bekor qilingan')} ({bekorlar.length})</summary>
+          {bekorlar.map((q) => { const h = holatMatni(q.holat); return (
+            <div key={q.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+              <span className="flex flex-wrap items-center gap-2">{q.sp_nom} · {q.obyekt_nom}<StatusBadge tone={h.tus}>{h.matn}</StatusBadge></span>
+              <span className="flex flex-wrap gap-2">
+                <Link className="fz-btn fz-btn--sm" to={`/admin/subpudrat?bolim=kelishuv&id=${q.id}`}>{t('Ochish')}</Link>
+                <Link className="fz-btn fz-btn--sm" to={`/admin/subpudrat?bolim=ajratish&obyekt=${q.obyekt_id}&nusxa=${q.id}`}>{t('Nusxasidan yangi taklif')}</Link>
+              </span>
+            </div>
+          ); })}
+        </details>
+      )}
 
       {eski === null && <p className="fz-note m-0" role="alert">{t('Qator bo‘yicha berilgan ishlarni o‘qib bo‘lmadi.')}</p>}
       {!!eski?.length && (

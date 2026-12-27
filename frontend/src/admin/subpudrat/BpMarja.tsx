@@ -7,9 +7,10 @@ import { ayirma2 } from '../../lib/hisob-yadro';
 import { t } from '../../i18n/til';
 import { daraxtQur, type Daraxt } from './daraxt';
 import { ajratishDaraxtiOl } from './daraxtOl';
-import { bpTomoni, jamla, kesimi, marjaHisobi, spUstamali, versiyaDirekt, versiyaKesimi, type Marja } from './hisob';
+import { kelishuvMarjasi, type Marja } from './hisob';
 import type { Usul, Versiya } from './api';
 import { Chiziq, Pul } from './qismlar';
+import { MarjaKorsat } from './MarjaQiymati';
 
 export default function BpMarja({ kid, obyektId, versiya, usul, qqs, yangi, xarajat, xarajatSaqla }: {
   kid: number; obyektId: number; versiya: Versiya; usul: Usul; qqs: number;
@@ -34,17 +35,7 @@ export default function BpMarja({ kid, obyektId, versiya, usul, qqs, yangi, xara
 
   if (xato) return <ErrorState reason={xato} />;
   if (!d) return null;
-  const hisob = (v: Versiya): Marja | null => {
-    const ishlar = v.qatorlar.flatMap((q) => {
-      const s = d.id.get(q.qator_id);
-      return s && q.hajm != null && (s.hajm ?? 0) > 0 ? [{ q: s, hajm: q.hajm, narx: null }] : [];
-    });
-    if (ishlar.length !== v.qatorlar.length) return null;
-    const bp = ishlar.map((i) => bpTomoni(d, i));
-    const u = spUstamali(versiyaKesimi(v.qatorlar), usul, v.param, qqs);
-    const direkt = versiyaDirekt(v.qatorlar);
-    return marjaHisobi(jamla(bp, stavka.hisobla(kesimi(bp))), { direkt, ustamali: direkt == null ? null : u.ustamali, qqsBilan: null });
-  };
+  const hisob = (v: Versiya): Marja | null => kelishuvMarjasi(d, v, usul, qqs, stavka.hisobla);
   const m = hisob(versiya);
   if (!m) return <p className="fz-note m-0">{t('Smeta versiyasi o‘zgargan — marja hisoblanmadi.')}</p>;
   const qoladi = m.marja ?? m.marjaDirekt;
@@ -56,10 +47,7 @@ export default function BpMarja({ kid, obyektId, versiya, usul, qqs, yangi, xara
       <div className="flex flex-wrap items-end gap-6">
         <div><div className="text-[12px] text-text-mute">{t('Smeta bo‘yicha (sizda)')}</div><Pul j={m.bp} /></div>
         <div><div className="text-[12px] text-text-mute">{t('Subpudratchiga')}</div><Pul j={m.sp} /></div>
-        <div><div className="text-[12px] text-text-mute">{t('Sizga qoladi (marja)')}</div>
-          <Money value={qoladi} className="text-[20px] font-semibold" />{m.foiz != null && <span className="ml-1 text-[12px] text-text-mute">{m.foiz.toFixed(1)}%</span>}
-          {m.marja == null && m.marjaDirekt != null && <div className="text-[11px] text-text-mute">{t('ustamasiz')}</div>}
-        </div>
+        <MarjaKorsat m={m} katta />
         {m2 && (
           <div data-testid="marja-keyin"><div className="text-[12px] text-text-mute">{t('Qo‘shimcha kelishuvdan keyin marja')}</div>
             <Money value={m2.marja ?? m2.marjaDirekt} className="text-[20px] font-semibold" /> <Money value={ayirma2(m2.marja ?? m2.marjaDirekt, qoladi)} signed className="text-[12px] text-text-mute" />
