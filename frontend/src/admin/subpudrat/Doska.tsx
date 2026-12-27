@@ -162,7 +162,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
         </section>
       )}
 
-      {!qatorlar ? (xato ? null : <LoadingState variant="table" rows={4} />) : qatorlar.length === 0 ? (eski === undefined ? <LoadingState variant="table" rows={4} /> : eski?.length ? null : (
+      {!qatorlar ? (xato ? null : <LoadingState variant="table" rows={4} />) : qatorlar.length === 0 ? (eski && eski.length > 0 ? null : eski === undefined ? <LoadingState variant="table" rows={4} /> : (
         <EmptyState title={t('Hali ish ajratilmagan')} hint={t('Smetadan razdel yoki ishni tanlang va subpudratchiga taklif yuboring.')}
           action={<button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button>} />
       )) : obyektlar.map(([oid, nom]) => (
