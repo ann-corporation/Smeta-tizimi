@@ -1,4 +1,4 @@
-/** Muddati o'tgan predpisaniyalar ro'yxati (eng ko'p kechikkani birinchi) - nazorat uyida. */
+/** Qayta tekshiruv kutayotgan va muddati o'tgan predpisaniyalar - nazorat uyida; «Qayta tekshiruv» tekshiruvni oldindan to'ldirib ochadi. */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { murojaatlarOl, type MurojaatQisqa } from '../../api/t2-tomon';
@@ -13,6 +13,7 @@ const KORINADI = 10;
 export function KechikkanPredpisaniyalar({ kompaniyaId }: { kompaniyaId: number }) {
   const [royxat, setRoyxat] = useState<MurojaatQisqa[] | null>(null);
   const [xato, setXato] = useState('');
+  const [qayta, setQayta] = useState<MurojaatQisqa[]>([]);
   const [urinish, setUrinish] = useState(0);
   useEffect(() => {
     let bekor = false;
@@ -22,16 +23,31 @@ export function KechikkanPredpisaniyalar({ kompaniyaId }: { kompaniyaId: number 
       if (!r.ok) { setXato(r.error); return; }
       if (!Array.isArray(r.natija)) { setXato(t('Server javobi noto‘g‘ri')); return; }
       const bugun = bugunToshkent();
+      setQayta(r.natija.filter((x) => x.turi === 'predpisaniya' && x.holat === 'bajarildi').sort((a, b) => a.id - b.id));
       setRoyxat(r.natija.filter((x) => x.turi === 'predpisaniya' && x.kechikkan).sort((a, b) => kechikkanKun(b, bugun) - kechikkanKun(a, bugun) || a.id - b.id));
     });
     return () => { bekor = true; };
   }, [kompaniyaId, urinish]);
 
   if (xato) return <YuklashXatosi xato={xato} qayta={() => setUrinish((n) => n + 1)} />;
-  if (!royxat?.length) return null;
+  if (!royxat?.length && !qayta.length) return null;
   const bugun = bugunToshkent();
   return (
-    <Bolim sarlavha="Muddati o‘tgan predpisaniyalar">
+    <>
+    {qayta.length > 0 && (
+      <Bolim sarlavha="Qayta tekshiruv kutmoqda">
+        <ul className="divide-y divide-border" data-testid="qayta-tekshiruv">
+          {qayta.slice(0, KORINADI).map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
+              <Link to={`/admin/murojaatlar?yonalish=mendan&id=${x.id}`} className="min-w-0 flex-1 basis-full break-words font-semibold hover:text-accent sm:basis-0">{x.sarlavha}</Link>
+              <span className="text-text-dim">{x.obyekt_nom ?? '—'} · {x.qarshi_nom}</span>
+              <Link className="fz-btn fz-btn--sm fz-btn--primary ml-auto" to={`/admin/nazorat/tekshiruv?qayta=${x.id}`}>{t('Qayta tekshiruv')}</Link>
+            </li>
+          ))}
+        </ul>
+      </Bolim>
+    )}
+    {!!royxat?.length && <Bolim sarlavha="Muddati o‘tgan predpisaniyalar">
       <ul className="divide-y divide-border" data-testid="kechikkan-pred">
         {royxat.slice(0, KORINADI).map((x) => (
           <li key={x.id}>
@@ -44,6 +60,7 @@ export function KechikkanPredpisaniyalar({ kompaniyaId }: { kompaniyaId: number 
         ))}
       </ul>
       {royxat.length > KORINADI && <Link className="text-[12px] text-accent underline" to="/admin/murojaatlar?yonalish=mendan&turi=predpisaniya">{t('Yana {n} ta', { n: royxat.length - KORINADI })}</Link>}
-    </Bolim>
+    </Bolim>}
+    </>
   );
 }

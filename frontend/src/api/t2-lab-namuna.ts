@@ -32,6 +32,13 @@ export async function labIshOl(kompaniyaId: number): Promise<NamunaJavob<LabIsh>
   return { ok: true, natija: { sozlama: s, namunalar: d.namunalar as LabNamuna[] } };
 }
 
+export type BetonFakt = { aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; sana: string; ish_nomi: string };
+/** Namunasi yozilmagan beton faktlari. Funksiya hali yo'q bo'lsa code = FUNKSIYA_YOQ (karta ko'rinmaydi). */
+export async function labBetonFaktOl(kompaniyaId: number): Promise<NamunaJavob<BetonFakt[]>> {
+  const d = await chaqir(`/api/laboratoriya?bolim=beton_fakt&kompaniya_id=${kompaniyaId}`, { credentials: 'same-origin' });
+  return d.ok === true && Array.isArray(d.natija) ? { ok: true, natija: d.natija as BetonFakt[] } : xato(d, NOTOGRI);
+}
+
 async function yoz(amal: string, kompaniyaId: number, yuk: Record<string, unknown>): Promise<Xom> {
   return chaqir('/api/laboratoriya', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, kompaniya_id: kompaniyaId, ...yuk }) });
 }
