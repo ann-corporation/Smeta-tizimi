@@ -6,7 +6,8 @@
 import { jami, kopN } from '../../lib/hisob-yadro';
 
 export type Qd = { id: number; ota_id: number | null; tur: string | null; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; narx: number | null; summa: number | null; norma: number | null; kat: string | null; transport_usul: string | null; tartib: number | null };
-export const DARAXT_USTUNLAR = 'id,ota_id,tur,kod,nom,birlik,hajm,narx,summa,norma,kat,transport_usul,tartib';
+/** `t2_daraxt` VIEW ustunlari (transport_usul unda yo'q — u `t2_qator`dan alohida qo'shiladi, daraxtOl.ts). Ro'yxat ustunlar.test.ts da SQL bilan solishtiriladi. */
+export const DARAXT_USTUNLAR = 'id,ota_id,tur,kod,nom,birlik,hajm,narx,summa,norma,kat,tartib';
 export const ISH_TURLARI = new Set(['bl', 'mat', 'ob']);
 
 export type Daraxt = { qatorlar: Qd[]; id: Map<number, Qd>; bolalar: Map<number | null, Qd[]> };

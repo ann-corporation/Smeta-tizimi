@@ -32,8 +32,8 @@ function Pasportsatri({ p }: { p: Pasport }) {
   const qismlar = [p.tur, p.hudud, p.manzil, p.boshqaruvchi ? t('Boshqaruvchi: {nom}', { nom: p.boshqaruvchi }) : null].filter((x): x is string => !!x);
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-text-dim" data-testid="obyekt-pasport">
-      {p.holat && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-text" data-testid="pasport-holat">{p.holat}</span>}
-      {p.bosqich && <span data-testid="pasport-bosqich">{p.bosqich}</span>}
+      {p.holat && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-text" data-testid="pasport-holat">{t(p.holat)}</span>}
+      {p.bosqich && <span data-testid="pasport-bosqich">{t(p.bosqich)}</span>}
       {qismlar.map((x) => <span key={x}>{x}</span>)}
       {!p.egasimi && <span className="text-warn" data-testid="pasport-tomon">{t('Siz bu obyektda bitim tomonisiz')}</span>}
     </div>

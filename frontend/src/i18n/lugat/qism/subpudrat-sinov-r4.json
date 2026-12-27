@@ -1,0 +1,34 @@
+{
+  "Qator bo‘yicha berilgan ishlarni o‘qib bo‘lmadi.": {
+    "ru": "Не удалось прочитать работы, переданные построчно.",
+    "en": "Could not read the work assigned line by line."
+  },
+  "Qator bo‘yicha berilgan ishlar": {
+    "ru": "Работы, переданные построчно",
+    "en": "Work assigned line by line"
+  },
+  "Taklif va kelishuvsiz, bevosita topshirilgan. Bu yerda faqat ko‘riladi.": {
+    "ru": "Переданы напрямую, без предложения и соглашения. Здесь только просмотр.",
+    "en": "Assigned directly, without an offer or agreement. View only here."
+  },
+  "Bu tez usul: ish rozilik so‘ralmasdan darhol topshiriladi.": {
+    "ru": "Быстрый способ: работа передаётся сразу, без запроса согласия.",
+    "en": "Quick way: the work is assigned at once, without asking for consent."
+  },
+  "Narx variantlari va taklif bilan berish — «Ishlarni ajratish»": {
+    "ru": "Передать с вариантами цены и предложением — «Распределить работы»",
+    "en": "Assign with price options and an offer — «Split the work»"
+  },
+  "Bu oynani hozir ochib bo‘lmadi — tizimda nosozlik. Birozdan so‘ng qayta urinib ko‘ring; takrorlansa administratorga BAZA_SOZLAMA kodini ayting.": {
+    "ru": "Сейчас не удалось открыть это окно — сбой в системе. Повторите чуть позже; если повторится, сообщите администратору код BAZA_SOZLAMA.",
+    "en": "This screen could not be opened — a system fault. Try again shortly; if it repeats, give the administrator the code BAZA_SOZLAMA."
+  },
+  "faol": {
+    "ru": "активный",
+    "en": "active"
+  },
+  "qurilish": {
+    "ru": "строительство",
+    "en": "construction"
+  }
+}

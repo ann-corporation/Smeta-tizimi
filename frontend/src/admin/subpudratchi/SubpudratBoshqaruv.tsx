@@ -19,6 +19,9 @@ import { sbT2ShartnomalarOl, type Shartnoma } from '../../api/t2-shartnoma';
 import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
 import { subAktQarori, subAktTafsilotOl, subAktlarOl, subBoshqaruvOl, subTopshir, subTopshiriqBekor, type SubAktQisqa, type SubAktTafsilot, type SubTopshiriq } from '../../api/t2-sub';
 import { katKesimYigish, type KatKesim } from '../../lib/ustamali-summa';
+import { tanlovSaqla } from '../subpudrat/tanlovSaqla';
+import { smetaNarxiBilan } from '../subpudrat/smetaNarxi';
+import type { Qd } from '../subpudrat/daraxt';
 import { gcQolgan, ikkiMartaXavfi, marjaJami, marjaQatori } from '../../lib/subpudratchi/hisob';
 import { t } from '../../i18n/til';
 import { AktHolatBelgi, hajmKorsat, oyKorsat, pulKorsat } from './sub-ui';
@@ -80,7 +83,7 @@ export default function SubpudratBoshqaruv() {
     if (oid == null) { setDaraxt(null); return; }
     let bekor = false;
     setDaraxt(null); setBolimId(null); setTanlangan(new Set());
-    void sbT2DaraxtOl(oid, 'id,ota_id,tur,kod,nom,birlik,hajm,kat,tartib,daraja').then((r) => { if (!bekor) setDaraxt(r.ok ? (r.qatorlar as DaraxtQator[]) : []); });
+    void sbT2DaraxtOl(oid, 'id,ota_id,tur,kod,nom,birlik,hajm,narx,summa,kat,tartib,daraja').then((r) => { if (!bekor) setDaraxt(r.ok ? (r.qatorlar as DaraxtQator[]) : []); });
     return () => { bekor = true; };
   }, [oid]);
 
@@ -99,7 +102,9 @@ export default function SubpudratBoshqaruv() {
   }, [daraxt, bolimId]);
   const bandQatorlar = useMemo(() => new Set((topshiriqlar ?? []).map((x) => x.qator_id)), [topshiriqlar]);
 
-  const marjalar = useMemo(() => (topshiriqlar ?? []).map((x) => marjaQatori(x)), [topshiriqlar]);
+  /* Ish (bl) qatorining o'z narxi yo'q — birlik smeta narxi resurslari yig'indisidan olinadi. */
+  const toliq = useMemo(() => smetaNarxiBilan(topshiriqlar ?? [], (daraxt ?? []) as unknown as Qd[]), [topshiriqlar, daraxt]);
+  const marjalar = useMemo(() => toliq.map((x) => marjaQatori(x)), [toliq]);
   const jami = useMemo(() => marjaJami(marjalar), [marjalar]);
   const smetaKesim: KatKesim = useMemo(() => katKesimYigish(marjalar.map((m, i) => ({ m, kat: (topshiriqlar ?? [])[i]?.kat ?? null })), (x) => x.kat, (x) => x.m.smetaSumma), [marjalar, topshiriqlar]);
 
@@ -152,6 +157,7 @@ export default function SubpudratBoshqaruv() {
     >
       <div className="flex flex-col gap-4 overflow-auto">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
+        <p className="fz-note">{t('Bu tez usul: ish rozilik so‘ralmasdan darhol topshiriladi.')} <Link to={oid != null ? `/admin/subpudrat?bolim=ajratish&obyekt=${oid}` : '/admin/subpudrat?bolim=ajratish'}>{t('Narx variantlari va taklif bilan berish — «Ishlarni ajratish»')}</Link></p>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/subpudrat?bolim=kun-qabul" className="fz-btn">{t('Subpudratchi kunlik yozuvlari')}</Link>
           <Link to="/admin/subpudrat?bolim=texnika" className="fz-btn">{t('Texnika ijarasi')}</Link>
@@ -172,7 +178,7 @@ export default function SubpudratBoshqaruv() {
 
         <section className="fz-panel flex flex-wrap items-end gap-2" aria-label={t('Obyekt')}>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Obyekt')}
-            <select className="px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => setObyektId(Number(e.target.value))}>
+            <select ref={tanlovSaqla(oid)} className="px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => setObyektId(Number(e.target.value))}>
               <ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Subpudratchi')}
             <select className="px-2 py-1 text-[13px]" value={aloqa?.id ?? ''} onChange={(e) => setAloqaId(Number(e.target.value))} disabled={!subAloqalar.length}>
@@ -225,7 +231,7 @@ export default function SubpudratBoshqaruv() {
           <div className="fz-panel__h"><span>{t('Topshirilgan ishlar va marja')}</span><span>{(topshiriqlar ?? []).length}</span></div>
           {topshiriqlar !== null && topshiriqlar.length === 0 && <p className="text-[13px] text-text-mute">{t('Bu obyektda hali ish topshirilmagan.')}</p>}
           <ul className="divide-y divide-border text-[13px]">
-            {(topshiriqlar ?? []).map((x, i) => {
+            {toliq.map((x, i) => {
               const m = marjalar[i];
               return (
                 <li key={x.id} className="flex flex-col gap-1 py-2">

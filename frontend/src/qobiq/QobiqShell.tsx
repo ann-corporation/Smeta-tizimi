@@ -156,7 +156,7 @@ function QobiqIchki() {
               <NavLink key={b.kod} to={b.yol} title={t(b.nom)} aria-label={t(b.nom)} data-testid={`rels-${b.kod}`}
                 className={() => `relative flex min-h-14 w-16 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] transition-colors ${faol === b.kod ? 'bg-accent-soft font-semibold text-accent-text' : 'text-text-dim hover:bg-surface-3 hover:text-text'}`}>
                 <span aria-hidden="true" className="relative"><Ikon size={22} strokeWidth={1.8} />{b.kod === 'bosh' && oqilmagan && <span data-testid="rels-bosh-son" className="absolute -right-3 -top-1.5 box-content min-w-[18px] rounded-full border-2 border-surface bg-accent px-[5px] text-center text-[11px] font-bold leading-[18px] text-on-accent">{oqilmagan}</span>}</span>
-                <span className="leading-none">{t(b.nom)}</span>
+                <span className="max-w-full truncate px-0.5 text-[11px] leading-none">{t(b.nom)}</span>
               </NavLink>
             );
           })}

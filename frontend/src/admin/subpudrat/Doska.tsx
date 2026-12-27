@@ -8,6 +8,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { toast } from '../../umumiy/ui/Toast';
 import { DataTable, EmptyState, ErrorState, LoadingState, Money, PageHeader, Quantity, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 import { subAktQarori, subAktTafsilotOl, subAktlarOl, subBoshqaruvOl, type SubAktQisqa, type SubAktTafsilot, type SubTopshiriq } from '../../api/t2-sub';
+import { eskiTopshiriqlarOl, type EskiTopshiriq } from './eskiTopshiriqlar';
 import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
 import { t } from '../../i18n/til';
 import { hisobOl, type Qamrov } from './api';
@@ -32,6 +33,7 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
   const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null);
   const [qatorlar, setQatorlar] = useState<DoskaQatori[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
+  const [eski, setEski] = useState<EskiTopshiriq[] | null | undefined>(undefined);
   const [kalit, setKalit] = useState(0);
   const [ochiqAkt, setOchiqAkt] = useState<{ a: SubAktQisqa; t: SubAktTafsilot | null } | null>(null);
   const [izoh, setIzoh] = useState('');
@@ -64,6 +66,13 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
     }));
   }, [kid, qamrovlar]);
   useEffect(() => { void yukla(); }, [yukla, kalit]);
+  useEffect(() => {
+    if (kid == null) return;
+    let bekor = false;
+    setEski(undefined);
+    void eskiTopshiriqlarOl(kid, qamrovlar).then((x) => { if (!bekor) setEski(x); }, () => { if (!bekor) setEski(null); });
+    return () => { bekor = true; };
+  }, [kid, qamrovlar, kalit]);
 
   const och = (q: Qamrov) => otish(`/admin/subpudrat?bolim=kelishuv&id=${q.id}`);
   const javobKutayotgan = qamrovlar.filter((q) => q.tomon === 'bp' && (q.holat === 'qarshi' || q.holat === 'qoralama'));
@@ -96,6 +105,14 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
     )) },
     { key: 'akt', header: t('Qabul qilingan aktlar'), render: (r) => { if (!r.qabulAktlar) return '—'; return <span><Quantity value={r.qabulAktlar} /> · <Money value={r.qabulSumma} /></span>; } },
     { key: 'marja', header: t('Marja (ustamasiz)'), headerTitle: t('Smeta to‘g‘ri xarajati − subpudrat narxi. Ustamali marja kelishuv ichida.'), type: 'money', value: (r) => r.marja },
+  ];
+  const eskiUstunlar: Column<EskiTopshiriq>[] = [
+    { key: 'sp', header: t('Kimda'), primary: true, value: (r) => r.sub_nom },
+    { key: 'ob', header: t('Obyekt'), value: (r) => r.obyekt_nom },
+    { key: 'ish', header: t('Ish'), value: (r) => r.nom },
+    { key: 'hajm', header: t('Hajm'), type: 'number', render: (r) => <span><Quantity value={r.hajm} /> {r.birlik}</span> },
+    { key: 'narx', header: t('Kelishilgan narx'), type: 'money', value: (r) => r.narx },
+    { key: 'qabul', header: t('Qabul qilingan hajm'), type: 'number', render: (r) => <Quantity value={r.qabul_hajm} /> },
   ];
   const obyektlar = [...new Map((qatorlar ?? []).map((r) => [r.q.obyekt_id, r.q.obyekt_nom])).entries()];
 
@@ -145,10 +162,10 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
         </section>
       )}
 
-      {!qatorlar ? (xato ? null : <LoadingState variant="table" rows={4} />) : qatorlar.length === 0 ? (
+      {!qatorlar ? (xato ? null : <LoadingState variant="table" rows={4} />) : qatorlar.length === 0 ? (eski && eski.length > 0 ? null : eski === undefined ? <LoadingState variant="table" rows={4} /> : (
         <EmptyState title={t('Hali ish ajratilmagan')} hint={t('Smetadan razdel yoki ishni tanlang va subpudratchiga taklif yuboring.')}
           action={<button type="button" className="fz-btn fz-btn--primary" onClick={() => otish('/admin/subpudrat?bolim=ajratish')}>{t('Ishlarni ajratish')}</button>} />
-      ) : obyektlar.map(([oid, nom]) => (
+      )) : obyektlar.map(([oid, nom]) => (
         <section key={oid ?? 0} className="flex flex-col gap-2">
           <h3 className="m-0 text-[14px] font-semibold">{nom}</h3>
           <DataTable label={nom ?? t('Obyekt')} columns={ustunlar} rows={qatorlar.filter((r) => r.q.obyekt_id === oid)} rowKey={(r) => r.q.id} maxHeight="none" onRowClick={(r) => och(r.q)}
@@ -159,6 +176,16 @@ export default function Doska({ qamrovlar, yangila }: { qamrovlar: Qamrov[]; yan
             ]} />
         </section>
       ))}
+
+      {eski === null && <p className="fz-note m-0" role="alert">{t('Qator bo‘yicha berilgan ishlarni o‘qib bo‘lmadi.')}</p>}
+      {!!eski?.length && (
+        <section className="flex flex-col gap-2" data-testid="eski-topshiriqlar">
+          <h3 className="m-0 text-[14px] font-semibold">{t('Qator bo‘yicha berilgan ishlar')}</h3>
+          <p className="m-0 text-[12.5px] text-text-mute">{t('Taklif va kelishuvsiz, bevosita topshirilgan. Bu yerda faqat ko‘riladi.')}</p>
+          <DataTable label={t('Qator bo‘yicha berilgan ishlar')} columns={eskiUstunlar} rows={eski} rowKey={(r) => r.id} maxHeight="none"
+            onRowClick={(r) => otish(`/admin/subpudrat?bolim=qator&obyekt=${r.obyekt_id}&aloqa=${r.aloqa_id}`)} />
+        </section>
+      )}
     </div>
   );
 }

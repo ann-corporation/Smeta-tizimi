@@ -12,13 +12,14 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { DataTable, EmptyState, ErrorState, LoadingState, PageHeader, Quantity, type Column } from '../../umumiy/ui/tizim';
 import { toast } from '../../umumiy/ui/Toast';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
-import { sbT2DaraxtOl } from '../../api/supabase';
 import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
 import { subBoshqaruvOl } from '../../api/t2-sub';
 import { t } from '../../i18n/til';
 import { qidiruvdaBor } from '../../i18n/lotin-kirill';
 import { qamrovOl, qamrovSaqla, qamrovYubor, qamrovlarOl, yangiOperationId, type KirQator, type Rad, type RadQator, type Usul } from './api';
-import { ajratiladimi, bandHajm, bandUlush, daraxtQur, DARAXT_USTUNLAR, hajmXatosi, ishlar as ishlarOl, qolganHajm, razdelUlushi, tanlovHajmi, type Band, type Daraxt, type Qd, type Tanlov } from './daraxt';
+import { ajratiladimi, bandHajm, bandUlush, daraxtQur, hajmXatosi, ishlar as ishlarOl, qolganHajm, razdelUlushi, tanlovHajmi, type Band, type Daraxt, type Qd, type Tanlov } from './daraxt';
+import { ajratishDaraxtiOl } from './daraxtOl';
+import { tanlovSaqla } from './tanlovSaqla';
 import type { TanlanganIsh } from './hisob';
 import { sababMatni, xatoMatni } from './matn';
 import { Chiziq } from './qismlar';
@@ -61,8 +62,8 @@ export default function Ajratish() {
   const yukla = useCallback(async () => {
     if (kid == null || oid == null) return;
     setD(null); setXato(null);
-    const [daraxt, top, al, qm] = await Promise.all([sbT2DaraxtOl(oid, DARAXT_USTUNLAR), subBoshqaruvOl(kid, oid), aloqalarOl(kid), qamrovlarOl(kid)]);
-    if (!daraxt.ok) { setXato(daraxt.error ?? t('Smeta yuklanmadi')); return; }
+    const [daraxt, top, al, qm] = await Promise.all([ajratishDaraxtiOl(oid), subBoshqaruvOl(kid, oid), aloqalarOl(kid), qamrovlarOl(kid)]);
+    if (!daraxt.ok) { setXato(daraxt.error); return; }
     if (!top.ok) { setXato(t(top.error)); return; }
     if (!al.ok) { setXato(t(al.error)); return; }
     if (!qm.ok) { setXato(xatoMatni(qm)); return; }
@@ -76,7 +77,7 @@ export default function Ajratish() {
     }
     setBand(bandHajm(band1));
     setAloqalar(al.natija.filter((a) => a.qarshi_rol.toLowerCase() === 'subpudratchi' && a.holat === 'faol'));
-    setD(daraxtQur((daraxt.qatorlar ?? []) as unknown as Qd[]));
+    setD(daraxtQur(daraxt.qatorlar));
   }, [kid, oid, tahrirId]);
   useEffect(() => { void yukla(); }, [yukla, kalit]);
   useEffect(() => { setTanlov(new Map()); setOchiq(null); setRadlar([]); setBosqich('tanlash'); tahrirYuklandi.current = false; }, [oid]);
@@ -302,7 +303,7 @@ export default function Ajratish() {
       {sarlavha}
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-[13px]">{t('Obyekt')}
-          <select className="max-w-[60vw] px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => { qoralamaRef.current = null; setQs({ bolim: 'ajratish', obyekt: e.target.value }); }}>
+          <select ref={tanlovSaqla(oid)} className="max-w-[60vw] px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => { qoralamaRef.current = null; setQs({ bolim: 'ajratish', obyekt: e.target.value }); }}>
             <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </label>
