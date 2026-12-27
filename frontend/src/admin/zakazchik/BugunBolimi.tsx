@@ -16,6 +16,7 @@ import { TolovXabariYozish } from './TolovXabarlari';
 import { EKRAN_USTUNLAR, TAQDIM_RESURS_NOMI, etiborBelgisi, kutishJami, portfelJami, pudratchiBoyicha, umumiyShartnoma, ustunQiymati, yopilmaganAvans, SHARTNOMA_USTUNLARI, type PortfelUstun } from './bugun-yordam';
 import { pul, tugma } from './tomon-yordam';
 import { YuklashXatosi } from './YuklashXatosi';
+import BuyurtmachiUchSon, { ObyektYoli } from './BuyurtmachiUchSon';
 import { ayirma2 } from '../../lib/hisob-yadro';
 import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 
@@ -68,6 +69,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
   if (!d || !kutish || !jami) return <div className="skel h-24 rounded-xl" role="status" aria-label={t('Yuklanmoqda…')} data-testid="bugun-yuklanmoqda" />;
   return (
     <div className="space-y-4" data-testid="bugun-bolimi">
+      <BuyurtmachiUchSon kompaniyaId={kompaniyaId} d={d} />
       <section aria-label={t('Bugun')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Katta nom="Hujjatlar: qabul / qaytarish" son={kutish.hujjat} izoh="Forma-2, Forma-3, АОСР — sizning qaroringiz kutilmoqda" yol="/admin/taqdimlar" />
         <Katta nom="Murojaatlar" son={kutish.murojaatJavob + kutish.murojaatTekshiruv} izoh="Javob berish yoki bajarilganini tekshirish" yol="/admin/murojaatlar" />
@@ -133,7 +135,8 @@ function Qator({ o, ustunlar, avans, umumiy, onTolov }: { o: BugunObyekt; ustunl
   return (
     <tr>
       <td className="font-medium"><Link to={`/admin/zakazchik/obyekt/${o.aloqa_id}/${o.obyekt_id}`} className="text-accent underline">{o.obyekt_nom}</Link>
-        {o.shartnoma_raqam && <span className="block text-[10px] text-text-mute">№ {o.shartnoma_raqam}</span>}</td>
+        {o.shartnoma_raqam && <span className="block text-[10px] text-text-mute">№ {o.shartnoma_raqam}</span>}
+        <ObyektYoli o={o} umumiy={umumiy} /></td>
       {ustunlar.map((u) => <td key={u} className={`fz-c-num ${u === 'qarz' && o.qarz != null && o.qarz > 0 ? 'text-danger font-semibold' : ''}`}><Hujayra o={o} u={u} />
         {umumiy && SHARTNOMA_USTUNLARI.includes(u) && <span className="block text-[10px] text-text-mute">{t('shartnoma bo‘yicha')}</span>}
         {u === 'tolangan' && avans != null && <span className="block text-[10px] text-warn" data-testid="avans">{t('shundan avans (hali yopilmagan)')}: {pul(avans)} <span className="text-text-mute">({t('hisoblangan')})</span></span>}</td>)}

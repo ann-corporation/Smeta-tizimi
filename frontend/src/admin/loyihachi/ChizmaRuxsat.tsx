@@ -3,6 +3,10 @@
  * belgi (pudratchi) va taqdim kartasi (Tomonlar hujjatlari: buyurtmachi ikki tugma bilan hal qiladi). Ruxsat serverda.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { chizmalarOl } from '../../api/t2-loyihachi';
+import { amalToplam } from '../../lib/loyihachi/chizma-ruxsat';
+import { almashtirganRevizya } from '../../lib/loyihachi/chizma-davom';
 import { Check, Download } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { chizmaBuyurtmachilariOl, revizyaBekor, revizyaChiqar, revizyaChiqarBuyurtmachiga, revizyaChiqarTogridan, type Buyurtmachi, type IshgaRuxsat, type RevizyaKorinishi, type ToplamKorinishi, type BajarFn } from '../../api/t2-loyihachi';
@@ -108,6 +112,7 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
                 {buyurtmachilar.map((x) => <option key={x.aloqa_id} value={x.aloqa_id}>{x.nom}</option>)}</select>
             : <p className="text-text-dim">{t('Buyurtmachi')}: <b>{buyurtmachilar[0]?.nom}</b></p>)}
           {orqali && <ZanjirRasm holat={{ qadam: 0, tur: 'kutilmoqda' }} />}
+          {!yoniq && <p role="status" className="text-warn">{t('Diqqat: chizma buyurtmachi tasdig‘isiz pudratchiga boradi (kim yuborgani yoziladi).')}</p>}
         </div>)}
       <div className="font-semibold">{orqali ? t('Ruxsatdan keyin kimga yetkaziladi') : t('Kimga chiqariladi')}</div>
       <div className="flex flex-wrap gap-3">{nomzodlar.map((a) => (
@@ -129,6 +134,29 @@ type Nusxa = {
   ruxsat_kerak?: unknown; ishga_ruxsat?: IshgaRuxsat | null;
 };
 
+/** Shu fayl keyingi revizya bilan almashtirilganmi (amaldagi raqam). Reyestr o'qilmasa — belgi yo'q (taxmin qilinmaydi). */
+function useAlmashtirgan(docId: number | null): number | null {
+  const kompaniyaId = useKompaniya().joriy?.id ?? null;
+  const [rev, setRev] = useState<number | null>(null);
+  useEffect(() => {
+    let bekor = false;
+    setRev(null);
+    if (kompaniyaId == null || docId == null) return;
+    void (async () => {
+      try {
+        const x = await chizmalarOl(kompaniyaId, null);
+        if (bekor || !x.ok) return;
+        for (const toplam of x.natija.toplamlar) {
+          const r = toplam.revizyalar.find((q) => q.document_id === docId);
+          if (r) { setRev(almashtirganRevizya(amalToplam(toplam)).get(r.id) ?? null); return; }
+        }
+      } catch { /* belgi shunchaki chiqmaydi */ }
+    })();
+    return () => { bekor = true; };
+  }, [kompaniyaId, docId]);
+  return rev;
+}
+
 /** «Tomonlar hujjatlari» dagi chizma taqdimi: fayl ichida ochiladi; ruxsat so'ralgan bo'lsa — ikki katta tugma. */
 export function ChizmaTaqdimKorinish({ snapshot, holat, qarorMumkin, band, izoh, setIzoh, onQaror }: {
   snapshot: Record<string, unknown>; holat: string; qarorMumkin: boolean; band: boolean; izoh: string; setIzoh: (v: string) => void;
@@ -140,15 +168,18 @@ export function ChizmaTaqdimKorinish({ snapshot, holat, qarorMumkin, band, izoh,
   const kerak = s.ruxsat_kerak === true;
   const ruxsat = s.ishga_ruxsat ?? null;
   const url = docId != null ? hujjatYuklabOlishUrl(docId) : null;
+  const amaldagi = useAlmashtirgan(docId);
+  const eskirgan = amaldagi != null ? t('ESKIRGAN — amaldagisi rev. {rev}', { rev: amaldagi }) : null;
   return (
     <section className="space-y-2 rounded-lg border border-border p-3 text-sm" data-testid="chizma-taqdim">
       <div className="font-semibold">{[s.marka, s.varaq].filter(Boolean).join('-')} · rev. {String(s.revizya ?? '')}</div>
       {kerak && <ZanjirRasm holat={{ qadam: holat === 'qabul' ? 2 : 0, tur: holat === 'tuzatish' || holat === 'rad' ? 'qaytarildi' : holat === 'qaytarilgan' ? 'almashtirildi' : holat === 'qabul' ? 'yetdi' : 'kutilmoqda' }} />}
+      {eskirgan && <p role="status" className="rounded border border-danger bg-danger/10 px-2 py-1 font-semibold text-danger">{eskirgan}</p>}
       {ruxsat && <p className="font-semibold text-ok">✓ {ruxsatMatni(ruxsat)}</p>}
       {typeof s.ozgarish_izohi === 'string' && s.ozgarish_izohi && <p className="whitespace-pre-wrap"><b>{t('Nima o‘zgardi')}:</b> {s.ozgarish_izohi}</p>}
       {typeof s.taasir_izoh === 'string' && s.taasir_izoh && <p className="whitespace-pre-wrap"><b>{t('Smetaga ta’siri')}:</b> {s.taasir_izoh}</p>}
       {url && <div className="flex flex-wrap items-center gap-2">
-        <KorishTugma url={url} nom={fayl} kalit={`doc:${docId}`} belgi={ruxsat ? ruxsatMatni(ruxsat) : null} className="fz-btn fz-btn--primary" matnli />
+        <KorishTugma url={url} nom={fayl} kalit={`doc:${docId}`} belgi={eskirgan ?? (ruxsat ? ruxsatMatni(ruxsat) : null)} className="fz-btn fz-btn--primary" matnli />
         <a className="fz-btn" href={url} download={fayl || undefined}><Download size={14} /> {ichidaOchiladimi(fayl) ? t('Yuklab olish') : fayl || t('Yuklab olish')}</a>
       </div>}
       {kerak && qarorMumkin && (

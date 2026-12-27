@@ -124,3 +124,17 @@ export const chizmaBoglash = (k: number, p: { toplamId: number; revizya: number;
   loyihaYoz('boglash', k, { toplam_id: p.toplamId, revizya: p.revizya, obyekt_id: p.obyektId, qator_id: p.qatorId ?? null, aosr_id: p.aosrId ?? null, harakat: p.harakat });
 export const taklifQarori = (k: number, p: { taklifId: number; qaror: 'ozgarishga' | 'rad'; obyektId?: number | null; qatorId?: number | null; izoh?: string }) =>
   loyihaYoz<{ ozgarish_id?: number }>('taklif_pto', k, { taklif_id: p.taklifId, qaror: p.qaror, obyekt_id: p.obyektId ?? null, qator_id: p.qatorId ?? null, izoh: p.izoh || null, operation_id: yangiOperationId() });
+
+/* ───── Revizya ta'siri (20270302120000; eski serverda FUNKSIYA_YOQ) ───── */
+export type TasirQator = { qator_id: number; kod: string | null; nom: string | null; birlik: string | null; ishlatilgan: number; obyekt_id: number; kompaniya_nom: string | null; bolim: string | null; fakt_hajm: number | null };
+export type TasirAosr = { aosr_id: number; raqam: string | null; ish_nomi: string | null; ishlatilgan: number; obyekt_id: number; kompaniya_nom: string | null };
+export type TasirKarta = { revizya: number; egasi: boolean; bolimlar: string[]; qatorlar: TasirQator[]; aosr: TasirAosr[] };
+export type BolimTanlovi = { yopiq: boolean; tanlangan: string[]; bolimlar: string[] };
+async function massivliUch<T extends Record<string, unknown>>(p: Promise<LoyihaJavob<T>>, maydonlar: Array<keyof T & string>): Promise<LoyihaJavob<T>> {
+  let r = await p;
+  for (const m of maydonlar) r = await massivli(Promise.resolve(r), m);
+  return r;
+}
+export const tasirKartaOl = (k: number, revizyaId: number) => massivliUch(loyihaOqi<TasirKarta>('tasir_karta', k, { revizya_id: revizyaId }), ['bolimlar', 'qatorlar', 'aosr']);
+export const bolimlarOl = (k: number, revizyaId: number) => massivliUch(loyihaOqi<BolimTanlovi>('bolimlar', k, { revizya_id: revizyaId }), ['bolimlar', 'tanlangan']);
+export const bolimBelgila = (k: number, revizyaId: number, bolimlar: string[]) => loyihaYoz('bolim_belgila', k, { revizya_id: revizyaId, bolimlar });
