@@ -90,3 +90,14 @@ export function kelishuvMarjasi(d: Daraxt, v: Versiya, usul: Usul, qqs: number, 
   const direkt = versiyaDirekt(v.qatorlar);
   return marjaHisobi(jamla(bp, ustamaHisobla(kesimi(bp))), { direkt, ustamali: direkt == null ? null : u.ustamali, qqsBilan: null });
 }
+
+/**
+ * Foiz usuli subpudratchiga smeta narxi va foizni ko'rsatmasligi uchun tayyor birlik narxga aylantiriladi (QQS siz, 2 xona).
+ * Narx chiqmasa (smetada narx yo'q) — null: taklif yuborilmaydi.
+ */
+export function foizdanBirlikNarx(d: Daraxt, q: Qd, hajm: number, param: Param, ustamaHisobla: (k: Kesim) => UstamaNatija): number | null {
+  const bp = bpTomoni(d, { q, hajm, narx: null });
+  if (bp.direkt == null) return null;
+  const u = ustamaHisobla(kesimi([bp]));
+  return u.ustamali == null || !(hajm > 0) ? null : yaxlit2N(u.ustamali / hajm);
+}

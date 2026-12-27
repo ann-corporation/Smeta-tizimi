@@ -208,7 +208,7 @@ export default function Kelishuv() {
 
       {kutayotganQk && kid != null && <QkKutayotgan kid={kid} qamrovId={q.id} joriy={joriyV} taklif={kutayotganQk} usul={q.usul} qqs={q.qqs_foiz} tomon={tomon} yangila={() => void yukla()} />}
       {q.holat === 'imzolangan' && !kutayotganQk && kid != null && hisobKitob && (qkOchiq
-        ? <QkTuzish key={joriyV.raqam} kid={kid} qamrovId={q.id} joriy={joriyV} usul={q.usul} tomon={tomon} obyektId={q.obyekt_id} boshlangich={qkTayyor} boshIzoh={qkNom ? t('Fakt kelishilgan hajmdan oshgani sababli.') : undefined} yopish={() => setQkOchiq(false)} yangila={() => void yukla()} />
+        ? <QkTuzish key={joriyV.raqam} kid={kid} qamrovId={q.id} joriy={joriyV} usul={q.usul} tomon={tomon} hajmGina={q.hajm_gina} obyektId={q.obyekt_id} boshlangich={qkTayyor} boshIzoh={qkNom ? t('Fakt kelishilgan hajmdan oshgani sababli.') : undefined} yopish={() => setQkOchiq(false)} yangila={() => void yukla()} />
         : (
           <div className="flex flex-wrap items-center gap-2">
             {tomon === 'bp' && q.obyekt_id != null && <SmetaFarqi obyektId={q.obyekt_id} versiya={joriyV} tayyorla={(f) => { setQkTayyor(f); setQkOchiq(true); }} />}
@@ -247,12 +247,14 @@ export default function Kelishuv() {
           <span className="text-[13px] text-text-dim">{t('Sizning navbatingiz.')}</span>
           <span className="flex flex-wrap gap-2">
             <button type="button" className="fz-btn fz-btn--ghost" onClick={() => panelOch('rad')}>{t('Rad etaman')}</button>
-            <button type="button" className="fz-btn" onClick={() => panelOch('qarshi')}>{t('Qarshi taklif')}</button>
+            {!q.eski_server && <button type="button" className="fz-btn" onClick={() => panelOch('qarshi')}>{t('Qarshi taklif')}</button>}
             <button type="button" className="fz-btn fz-btn--primary" onClick={() => panelOch('qabul')}>{t('Qabul qilaman')}</button>
           </span>
         </div>
       )}
       {!navbat && (q.holat === 'taklif' || q.holat === 'qarshi') && <p className="fz-note m-0">{t('Qarshi tomonning javobi kutilmoqda.')}</p>}
+
+      {navbat && q.eski_server && <p className="fz-note m-0">{t('Narxlarda qarshi taklif berish server yangilangach ochiladi.')}</p>}
 
       {navbat && panel && (
         <section className="fz-panel flex flex-col gap-2" aria-label={t('Javob')}>

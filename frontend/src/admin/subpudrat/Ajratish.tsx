@@ -240,7 +240,12 @@ export default function Ajratish() {
 
   async function yubor(faqatSaqla = false) {
     if (!tayyor || kid == null || oid == null || !tanlanganAloqa || !param || bandTugma) return;
-    const qatorlar: KirQator[] = tanlanganlar.map((i) => ({ qator_id: i.q.id, hajm: i.hajm, ...(usul === 'birlik' ? { narx: narxOl(usulHolati, i.q.id) as number } : {}) }));
+    /* Foiz usuli SP ga smeta narxini ochardi: tayyor birlik narxlar yuboriladi. */
+    const tayyorNarx = usul === 'foiz' ? tanlanganlar.map((i) => foizdanBirlikNarx(d as Daraxt, i.q, i.hajm, param, (k) => spUstamali(k, 'foiz', param, 0))) : null;
+    if (tayyorNarx?.some((x) => x == null)) { toast(t('Smetada narxi yo‘q ish bor — birlik narxni qo‘lda kiriting.'), 'warn'); return; }
+    const yuborUsul: Usul = tayyorNarx ? 'birlik' : usul;
+    const yuborParam: Param = tayyorNarx ? {} : param;
+    const qatorlar: KirQator[] = tanlanganlar.map((i, n) => ({ qator_id: i.q.id, hajm: i.hajm, ...(tayyorNarx ? { narx: tayyorNarx[n] as number } : usul === 'birlik' ? { narx: narxOl(usulHolati, i.q.id) as number } : {}) }));
     const shartnoma = Number(shartnomaId) || null;
     const iz = JSON.stringify([tanlanganAloqa.id, usul, param, qatorlar, qqsSon, izoh, shartnoma]);
     if (opRef.current?.iz !== iz) opRef.current = { iz, saqla: yangiOperationId(), yubor: yangiOperationId() };
@@ -250,7 +255,7 @@ export default function Ajratish() {
       setBandTugma(false); toast(xatoMatni(r), 'danger');
       if (r.qatorlar.length) { setRadlar(r.qatorlar); setBosqich('tanlash'); setOchiq(new Set((d as Daraxt).qatorlar.filter((q) => q.tur === 'rz').map((q) => q.id))); }
     };
-    const s = await qamrovSaqla(kid, { aloqaId: tanlanganAloqa.id, obyektId: oid, usul, param, qatorlar, qqsFoiz: qqsSon, qamrovId: qoralamaRef.current, shartnomaId: shartnoma, izoh: izoh.trim() || undefined, operationId: op.saqla });
+    const s = await qamrovSaqla(kid, { aloqaId: tanlanganAloqa.id, obyektId: oid, usul: yuborUsul, param: yuborParam, qatorlar, qqsFoiz: qqsSon, qamrovId: qoralamaRef.current, shartnomaId: shartnoma, izoh: izoh.trim() || undefined, operationId: op.saqla });
     if (!s.ok) { rad(s); return; }
     qoralamaRef.current = s.natija.id;
     if (faqatSaqla) { setBandTugma(false); toast(t('Qoralama saqlandi.'), 'ok'); setQs({ bolim: 'kelishuv', id: String(s.natija.id) }); return; }

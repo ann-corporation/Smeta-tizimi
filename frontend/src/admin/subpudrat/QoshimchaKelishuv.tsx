@@ -83,8 +83,10 @@ export function QkKutayotgan({ kid, qamrovId, joriy, taklif, usul, qqs, tomon, y
 type Satr = { qator_id: number; nom: string | null; birlik: string | null; hajm: string; narx: string; asl: { hajm: number | null; narx: number | null } | null; olindi: boolean };
 
 /** Taklif tuzish: joriy ro'yxat oldindan to'ldirilgan, faqat o'zgartirishni yozadi. Yangi ishni faqat bosh pudratchi qo'shadi. */
-export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlangich, boshIzoh, yopish, yangila }: {
-  kid: number; qamrovId: number; joriy: Versiya; usul: Usul; tomon: Tomon; obyektId: number | null; yopish: () => void; yangila: () => void;
+export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, hajmGina, obyektId, boshlangich, boshIzoh, yopish, yangila }: {
+  kid: number; qamrovId: number; joriy: Versiya; usul: Usul; tomon: Tomon; obyektId: number | null;
+  /** Subpudratchi: koeffitsientli kelishuvda narxni bosh pudratchi taklif qiladi — bu yerda faqat hajm, narx ko'rsatiladi. */
+  hajmGina?: boolean; yopish: () => void; yangila: () => void;
   /** Tizim tayyorlab bergan farq (smeta o'zgargani): hajm yangilanadi yoki qator olinadi. */
   boshlangich?: SmetaFarq[];
   boshIzoh?: string;
@@ -132,8 +134,8 @@ export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlang
       const hajm = s.hajm.trim() === '' ? null : son(s.hajm);
       const narx = s.narx.trim() === '' ? null : son(s.narx);
       if ((hajm != null && !(hajm > 0)) || (s.asl == null && hajm == null)) { toast(t('Hajm 0 dan katta bo‘lsin.'), 'warn'); return; }
-      if (usul === 'birlik' && ((narx != null && !(narx >= 0)) || (s.asl == null && narx == null))) { toast(t('Har bir ish qatoriga narx kiriting.'), 'warn'); return; }
-      qatorlar.push({ qator_id: s.qator_id, ...(hajm != null && hajm !== s.asl?.hajm ? { hajm } : {}), ...(usul === 'birlik' && narx != null && narx !== s.asl?.narx ? { narx } : {}) });
+      if (usul === 'birlik' && !hajmGina && ((narx != null && !(narx >= 0)) || (s.asl == null && narx == null))) { toast(t('Har bir ish qatoriga narx kiriting.'), 'warn'); return; }
+      qatorlar.push({ qator_id: s.qator_id, ...(hajm != null && hajm !== s.asl?.hajm ? { hajm } : {}), ...(usul === 'birlik' && !hajmGina && narx != null && narx !== s.asl?.narx ? { narx } : {}) });
     }
     if (!qatorlar.length) { toast(t('Kamida bitta ish qolishi kerak.'), 'warn'); return; }
     let param: Param | undefined;
@@ -169,7 +171,8 @@ export function QkTuzish({ kid, qamrovId, joriy, usul, tomon, obyektId, boshlang
           <li key={s.qator_id} className="flex flex-wrap items-center justify-between gap-2">
             <span className={`min-w-0 flex-1 basis-[200px] ${s.olindi ? 'line-through text-text-mute' : ''}`}>{s.nom}</span>
             <label className="flex items-center gap-1">{t('Hajm')}<input className="w-[100px] px-2 py-1 text-right" inputMode="decimal" disabled={s.olindi} aria-label={t('Hajm: {nom}', { nom: s.nom ?? '' })} value={s.hajm} onChange={(e) => yoz(s.qator_id, { hajm: e.target.value })} />{s.birlik}</label>
-            {usul === 'birlik' && <MoneyInput className="w-[130px] px-2 py-1 text-right" disabled={s.olindi} aria-label={t('Narx: {nom}', { nom: s.nom ?? '' })} value={s.narx} onValueChange={(v) => yoz(s.qator_id, { narx: v })} />}
+            {hajmGina && <span className="tabular-nums text-text-dim">{t('narx')}: {korsat(s.asl?.narx ?? null)}</span>}
+            {usul === 'birlik' && !hajmGina && <MoneyInput className="w-[130px] px-2 py-1 text-right" disabled={s.olindi} aria-label={t('Narx: {nom}', { nom: s.nom ?? '' })} value={s.narx} onValueChange={(v) => yoz(s.qator_id, { narx: v })} />}
             <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => (s.asl ? yoz(s.qator_id, { olindi: !s.olindi }) : setSatrlar((x) => x.filter((y) => y.qator_id !== s.qator_id)))}>{s.olindi ? t('Qaytarish') : t('Olib tashlash')}</button>
             {hajmOrtiq(s) && <span className="w-full text-[12px] text-danger" role="alert">{t('Smeta hajmidan ko‘p.')}</span>}
             {qimmat(s) != null && <span className="w-full text-[12px] text-warn">{t('Narx smetadagidan qimmat (smetada {n}).', { n: korsat(qimmat(s)) })}</span>}

@@ -15,7 +15,7 @@ export type Bola = { qator_id: number | null; tur: string | null; kod: string | 
 export type Qator = { qator_id: number; hajm: number | null; bolim: string | null; tur: string | null; kod: string | null; nom: string | null; birlik: string | null; kat: string | null; transport_usul: string | null; narx: number | null; birlik_narx: number | null; ish_narx: number | null; summa: number | null; bolalar: Bola[] };
 export type Qamrov = { id: number; tomon: Tomon; bp_nom: string | null; sp_nom: string | null; aloqa_id: number; obyekt_id: number | null; obyekt_nom: string | null; oyna_obyekt_id: number | null; usul: Usul; qqs_foiz: number; holat: Holat; versiya: number; mening_navbatim: boolean; yangilandi: string | null };
 export type Versiya = { raqam: number; kim_tomon: Tomon; holat: string; param: Param; qatorlar: Qator[]; izoh: string | null; vaqt: string | null };
-export type Tafsilot = { qamrov: Pick<Qamrov, 'id' | 'tomon' | 'usul' | 'qqs_foiz' | 'holat' | 'versiya' | 'obyekt_id' | 'obyekt_nom' | 'oyna_obyekt_id'>; versiyalar: Versiya[] };
+export type Tafsilot = { qamrov: Pick<Qamrov, 'id' | 'tomon' | 'usul' | 'qqs_foiz' | 'holat' | 'versiya' | 'obyekt_id' | 'obyekt_nom' | 'oyna_obyekt_id'> & { hajm_gina?: boolean; eski_server?: boolean }; versiyalar: Versiya[] };
 export type HisobQator = { qator_id: number; bolim: string | null; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; bp_summa: number | null; sp_summa: number | null; marja: number | null };
 export type Hisob = { qatorlar: HisobQator[]; razdellar: Array<{ bolim: string | null; bp_summa: number | null; sp_summa: number | null; marja: number | null }> };
 export type KirQator = { qator_id: number; hajm?: number; narx?: number };
@@ -75,19 +75,25 @@ function paramTozala(p: unknown): Param {
   return out;
 }
 
-export const qamrovlarOl = (kid: number) => oqi<Qamrov[]>('sub_qamrovlar', kid, {}, (d) => (Array.isArray(d.qamrovlar) ? (d.qamrovlar as Qamrov[]) : null));
+export const qamrovlarOl = (kid: number) => oqi<Qamrov[]>('sub_qamrovlar', kid, {}, (d) => (Array.isArray(d.qamrovlar) ? (d.qamrovlar as Qamrov[]).map((x) => (x.tomon === 'sp' && x.usul === 'koef' ? { ...x, usul: 'birlik' as Usul } : x)) : null));
 
 export const qamrovOl = (kid: number, id: number) => oqi<Tafsilot>('sub_qamrov', kid, { qamrov_id: id }, (d) => {
   if (!obj(d.qamrov) || !Array.isArray(d.versiyalar)) return null;
+  const sp = d.qamrov.tomon !== 'bp';
+  /* SP koeffitsientni ko'rmaydi: server yangilanmagan bo'lsa ham shu yerda olib tashlanadi (narxlar tayyor birlik narx sifatida). */
+  const eskiServer = sp && d.qamrov.usul === 'koef';
+  const hajmGina = sp && (eskiServer || d.qamrov.hajm_gina === true);
+  const tozaParam = (p: unknown): Param => { const x = paramTozala(p); if (sp) delete x.k; return x; };
+  const tozaQator = (x: Xom): Qator => { const r = qatorTozala(x); return hajmGina && r.birlik_narx == null ? { ...r, birlik_narx: r.ish_narx } : r; };
   const versiyalar = (d.versiyalar as Xom[]).map((v) => (obj(v) && Array.isArray(v.qatorlar) ? {
-    raqam: Number(v.raqam), kim_tomon: (v.kim_tomon === 'sp' ? 'sp' : 'bp') as Tomon, holat: String(v.holat ?? ''), param: paramTozala(v.param),
-    qatorlar: (v.qatorlar as Xom[]).filter(obj).map(qatorTozala), izoh: matn(v.izoh), vaqt: matn(v.vaqt),
+    raqam: Number(v.raqam), kim_tomon: (v.kim_tomon === 'sp' ? 'sp' : 'bp') as Tomon, holat: String(v.holat ?? ''), param: tozaParam(v.param),
+    qatorlar: (v.qatorlar as Xom[]).filter(obj).map(tozaQator), izoh: matn(v.izoh), vaqt: matn(v.vaqt),
   } : null));
   if (versiyalar.some((v) => v == null)) return null;
   const q = d.qamrov;
   return {
     qamrov: {
-      id: Number(q.id), tomon: q.tomon === 'bp' ? 'bp' : 'sp', usul: q.usul as Usul, qqs_foiz: Number(q.qqs_foiz), holat: q.holat as Holat,
+      id: Number(q.id), tomon: q.tomon === 'bp' ? 'bp' : 'sp', usul: (eskiServer ? 'birlik' : q.usul) as Usul, hajm_gina: hajmGina, eski_server: eskiServer, qqs_foiz: Number(q.qqs_foiz), holat: q.holat as Holat,
       versiya: Number(q.versiya), obyekt_id: son(q.obyekt_id), obyekt_nom: matn(q.obyekt_nom), oyna_obyekt_id: son(q.oyna_obyekt_id),
     },
     versiyalar: versiyalar as Versiya[],

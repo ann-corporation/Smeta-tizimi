@@ -143,6 +143,8 @@ await db.exec(`
   alter table t2_kompaniya add column toliq_nom text, add column manzil text, add column rahbar text, add column bank text, add column hisob_raqam text, add column mfo text;
   create table public.t2_bux_tolov_muddat(kompaniya_id bigint not null, manba_tur text not null, manba_id bigint not null, muddat date not null, aktor_id bigint, yangilandi timestamptz not null default now(), primary key (kompaniya_id, manba_tur, manba_id));
 `);
+await jadval('t2_obyekt_imzochi');
+for (const x of iboralar('20261111500000_t2_obyekt_imzochi_v1.sql')) if (/^create unique index[^;]*t2_obyekt_imzochi_/i.test(x)) await db.exec(x);
 await db.exec(oqi('20270301110000_t2_sub_qamrov_v1.sql'));
 const QK = '20270302110000_t2_sub_qk_v1';
 const yon = (tur) => readFileSync(new URL(`../migrations/${QK}.${tur}.sql`, import.meta.url), 'utf8');
@@ -156,11 +158,12 @@ const acc = await q(yon('acceptance'));
 assert.equal(acc.length, 5);
 for (const x of acc) assert.equal(x.ok, true, x.nom);
 const keyin = await tarif();
-for (const x of oldin) assert.equal(keyin.find((y) => y.imzo === x.imzo)?.xesh, x.xesh, x.imzo);
-ok('migratsiya: takror, rollback, acceptance (5 qator); mavjud funksiyalar o\'zgarmagan');
+const ozgargan = oldin.filter((x) => keyin.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '').replace(/^public\./, '')).sort();
+assert.deepEqual(ozgargan, ['t2_sub_qamrov_javob_v1', 't2_sub_qamrov_royxat_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_qamrov_yubor_v1']);
+ok('migratsiya: takror, rollback, acceptance (5 qator); faqat maxfiylik yamog\'i tekkan 4 funksiya o\'zgargan');
 
 // ───── Imzolangan qamrov ─────
-const saqla = (usul, param, qatorlar) => call('t2_sub_qamrov_saqla_v1', 11, 1, 2, 101, usul, J(param), J(qatorlar), 12, null, null, null, null, randomUUID());
+const saqla = (usul, param, qatorlar, aloqa = 2) => call('t2_sub_qamrov_saqla_v1', 11, 1, aloqa, 101, usul, J(param), J(qatorlar), 12, null, null, null, null, randomUUID());
 const javob = (actor, komp, id, versiya, j) => call('t2_sub_qamrov_javob_v1', actor, komp, id, versiya, j, null, null, null, randomUUID());
 const s = await saqla('birlik', {}, [{ qator_id: 2, hajm: 60, narx: 100 }, { qator_id: 5, hajm: 10, narx: 800 }]);
 assert.equal(s.ok, true, J(s));
@@ -280,6 +283,41 @@ await assert.rejects(fakt(0.5), /SUB_OYNA_OSHDI/);
 await fakt(-0.5);
 ok('ko\'zgu obyektda ajratilgan hajmdan ortiq fakt rad etiladi, kamaytirish o\'tadi');
 
+// ───── Maxfiylik: subpudratchi javobida koeffitsient ham, smeta narxi ham yo'q; qarshi taklif narxlarda ─────
+const kf = await saqla('koef', { k: 0.83 }, [{ qator_id: 2, hajm: 20 }], 3);
+assert.equal(kf.ok, true, J(kf));
+await call('t2_sub_qamrov_yubor_v1', 11, 1, kf.id, randomUUID());
+const taf = (a, k) => call('t2_sub_qamrov_tafsilot_v1', a, k, kf.id);
+const sir = async () => {
+  const t = await taf(61, 6);
+  const matn = J([t, (await call('t2_sub_qamrov_royxat_v1', 31, 3)).qamrovlar.filter((x) => Number(x.id) === Number(kf.id)), await call('t2_sub_qamrov_hisob_kitob_v1', 61, 6, kf.id), await call('t2_sub_qamrov_rekvizit_v1', 61, 6, kf.id)]);
+  // 0.83 koeffitsient; 11.11 / 33.33 — smetadagi xom resurs narxlari.
+  for (const x of [/koef/i, /"k":/, /0\.83/, /11\.11[^0-9]/, /33\.33[^0-9]/]) assert.doesNotMatch(matn, x);
+  return t;
+};
+let t0 = await sir();
+assert.equal(t0.qamrov.usul, 'birlik'); assert.equal(t0.qamrov.hajm_gina, true); assert.equal(t0.qamrov.sozlama, null);
+assert.equal((await taf(11, 1)).versiyalar[0].param.k, 0.83);
+const qarshi = (p, narxlar) => call('t2_sub_qamrov_javob_v1', 61, 6, kf.id, 1, 'qarshi', p == null ? null : J(p), narxlar == null ? null : J(narxlar), null, randomUUID());
+assert.equal((await qarshi({ k: 0.9 }, null)).code, 'PARAM_NOTOGRI');
+assert.equal((await qarshi(null, [])).code, 'OZGARISH_YOQ');
+const tayyor = Number(t0.versiyalar.at(-1).qatorlar[0].ish_narx);
+const qn = await qarshi(null, [{ qator_id: 2, narx: tayyor + 5 }]);
+assert.equal(qn.ok, true, J(qn));
+await sir();
+assert.equal((await taf(11, 1)).qamrov.usul, 'birlik');
+assert.equal(Number((await taf(11, 1)).versiyalar.at(-1).qatorlar[0].ish_narx), tayyor + 5);
+assert.equal((await javob(11, 1, kf.id, 2, 'rad')).ok, true);
+ok('maxfiylik: SP javobida koeffitsient va smeta narxi yo\'q; qarshi taklif narxlarda');
+const fz = await saqla('foiz', { foizlar: { 'ПРОЧИЕ_ПОДРЯДЧИК': 5 } }, [{ qator_id: 2, hajm: 1 }], 3);
+assert.equal(fz.ok, true, J(fz));
+assert.equal((await call('t2_sub_qamrov_yubor_v1', 11, 1, fz.id, randomUUID())).code, 'FOIZ_SMETA_NARXI');
+ok('foiz usulidagi taklif yuborilmaydi (tayyor birlik narxlarda yuboriladi)');
+
+// ───── Ko'zgu obyektda hujjat tomonlari ─────
+assert.deepEqual(await q(`select rol, tashkilot from t2_obyekt_imzochi where obyekt_id = $1 order by rol`, [oyna]),
+  [{ rol: 'pudratchi', tashkilot: 'Sinov Sub' }, { rol: 'zakazchik', tashkilot: 'Sinov Qurilish' }]);
+ok('imzolanganda ko\'zgu obyektga buyurtmachi/pudratchi yozildi');
 await assert.rejects(db.exec(yon('rollback')), /SUB_QK_ROLLBACK_NONEMPTY/);
 await db.exec('rollback');
 ok('yozuv bor bo\'lsa rollback rad etiladi');

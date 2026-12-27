@@ -103,6 +103,11 @@ begin
   v_x := public._t2_sub_param_xato(m.usul, v_param);
   if v_x is not null then return jsonb_build_object('ok', false, 'code', 'PARAM_NOTOGRI', 'error', v_x); end if;
   v_yax := (m.sozlama->>'birlik_yaxlit')::boolean;
+  if not v_bp and (p_param is not null or (m.usul = 'koef' and exists (select 1 from jsonb_array_elements(p_qatorlar) k
+       join jsonb_array_elements(v.qatorlar) e on e->>'qator_id' = k->>'qator_id'
+      where nullif(k->>'narx', '') is not null and (k->>'narx')::numeric is distinct from (e->>'ish_narx')::numeric))) then
+    return jsonb_build_object('ok', false, 'code', 'PARAM_NOTOGRI', 'error', 'Bu kelishuvda narx o''zgarishini bosh pudratchi taklif qiladi');
+  end if;
   if not v_bp and exists (select 1 from jsonb_array_elements(p_qatorlar) k
        where not exists (select 1 from jsonb_array_elements(v.qatorlar) e where e->>'qator_id' = k->>'qator_id')) then
     return jsonb_build_object('ok', false, 'code', 'QK_SP_QOSHOLMAYDI', 'error', 'Yangi ish qo''shishni bosh pudratchi taklif qiladi');
@@ -451,4 +456,56 @@ grant execute on function public.t2_sub_qamrov_qk_yubor_v1(bigint, bigint, bigin
   public.t2_sub_qamrov_rekvizit_v1(bigint, bigint, bigint), public.t2_sub_qamrov_muddat_v1(bigint, bigint, bigint, date),
   public.t2_sub_qamrov_xarajat_v1(bigint, bigint, bigint, numeric), public.t2_sub_qamrov_shartnoma_v1(bigint, bigint, bigint, bigint)
   to service_role;
+-- Subpudratchi koeffitsient va smeta narxini olmaydi (egasi 28.12): o'qish javobidan olib tashlanadi, qarshi taklif tayyor narxlarda.
+do $y$
+declare r record; d text;
+begin
+  for r in select * from (values
+    ('public.t2_sub_qamrov_tafsilot_v1(bigint,bigint,bigint)', $a$'param', x.param, 'qatorlar', x.qatorlar,$a$, $a$'param', case when v_bp then x.param else x.param - 'k' end, 'qatorlar', x.qatorlar,$a$),
+    ('public.t2_sub_qamrov_tafsilot_v1(bigint,bigint,bigint)', $a$'usul', m.usul, 'sozlama', m.sozlama,$a$, $a$'usul', case when v_bp or m.usul <> 'koef' then m.usul else 'birlik' end, 'sozlama', case when v_bp then m.sozlama end, 'hajm_gina', (not v_bp and m.usul = 'koef'),$a$),
+    ('public.t2_sub_qamrov_royxat_v1(bigint,bigint)', $a$'usul', m.usul, 'qqs_foiz', m.qqs_foiz,$a$, $a$'usul', case when m.kompaniya_id = p_kompaniya_id or m.usul <> 'koef' then m.usul else 'birlik' end, 'qqs_foiz', m.qqs_foiz,$a$),
+    ('public.t2_sub_qamrov_javob_v1(bigint,bigint,bigint,integer,text,jsonb,jsonb,text,uuid)', $a$if p_narxlar is not null and (m.usul <> 'birlik' or jsonb_typeof(p_narxlar) <> 'array') then$a$, $a$if not v_bp and p_param is not null then return jsonb_build_object('ok', false, 'code', 'PARAM_NOTOGRI', 'error', 'Qarshi taklif narxlarda beriladi'); end if;
+  if not v_bp and m.usul = 'koef' then
+    /* SP koeffitsientni ko'rmaydi: qarshi taklif tayyor narxlarda. Kelishuv shu yerdan birlik narx usuliga o'tadi. */
+    if jsonb_typeof(p_narxlar) is distinct from 'array' or not exists (select 1 from jsonb_array_elements(v.qatorlar) e
+          join jsonb_array_elements(p_narxlar) n on n->>'qator_id' = e->>'qator_id' where (n->>'narx')::numeric is distinct from (e->>'ish_narx')::numeric) then
+      return jsonb_build_object('ok', false, 'code', 'OZGARISH_YOQ', 'error', 'Qarshi taklifda o''zgarish yo''q - qabul qiling yoki narxni o''zgartiring');
+    end if;
+    m.usul := 'birlik'; v.param := '{}'::jsonb;
+    select jsonb_agg(e || jsonb_build_object('birlik_narx', e->'ish_narx')) into v.qatorlar from jsonb_array_elements(v.qatorlar) e;
+  end if;
+  if p_narxlar is not null and (m.usul <> 'birlik' or jsonb_typeof(p_narxlar) <> 'array') then$a$),
+    ('public.t2_sub_qamrov_javob_v1(bigint,bigint,bigint,integer,text,jsonb,jsonb,text,uuid)', $a$set versiya = m.versiya + 1, holat = v_holat,$a$, $a$set versiya = m.versiya + 1, usul = m.usul, holat = v_holat,$a$),
+    ('public.t2_sub_qamrov_yubor_v1(bigint,bigint,bigint,uuid)', $a$'error', 'Faqat qoralama yuboriladi'); end if;$a$, $a$'error', 'Faqat qoralama yuboriladi'); end if;
+  if m.usul = 'foiz' then return jsonb_build_object('ok', false, 'code', 'FOIZ_SMETA_NARXI', 'error', 'Foiz usuli subpudratchiga smeta narxini ochadi - tayyor birlik narxlarda yuboring'); end if;$a$)
+  ) as y(fn, eski, yangi) loop
+    d := replace(pg_get_functiondef(r.fn::regprocedure), chr(13), '');
+    if strpos(d, r.yangi) > 0 then continue; end if;
+    if strpos(d, r.eski) = 0 then raise exception 'SUB_SIR_LANGAR: %', r.fn; end if;
+    execute replace(d, r.eski, r.yangi);
+  end loop;
+end $y$;
+
+-- Imzolangan kelishuv ko'zgu obyektida hujjat tomonlari (imzochilar reestri domeni). Qo'lda kiritilgan yozuvga tegilmaydi.
+create or replace function public._t2_obyekt_imzochi_oyna_yoz_v1(p_obyekt_id bigint, p_gc bigint, p_sp bigint)
+returns void language sql security definer set search_path = public, pg_temp as $$
+  insert into public.t2_obyekt_imzochi (daraja, obyekt_id, rol, tomon_kompaniya_id, kiritgan_kompaniya_id, manba, tashkilot, fio)
+  select 'obyekt', p_obyekt_id, x.rol, case when x.kid = p_sp then p_sp end, p_sp, case when x.kid = p_sp then 'ozi' else 'kiritilgan' end,
+         left(coalesce(nullif(btrim(k.toliq_nom), ''), k.nom), 200), left(nullif(btrim(k.rahbar), ''), 200)
+    from (values ('zakazchik', p_gc), ('pudratchi', p_sp)) x(rol, kid) join public.t2_kompaniya k on k.id = x.kid
+  on conflict (obyekt_id, rol) where daraja = 'obyekt' do nothing;
+$$;
+create or replace function public._t2_sub_oyna_tomon_v1()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public._t2_obyekt_imzochi_oyna_yoz_v1(new.oyna_obyekt_id, new.kompaniya_id, new.sub_kompaniya_id);
+  return null;
+end $$;
+revoke all on function public._t2_obyekt_imzochi_oyna_yoz_v1(bigint, bigint, bigint), public._t2_sub_oyna_tomon_v1() from public, anon, authenticated, service_role;
+drop trigger if exists t2_sub_oyna_tomon_trg on public.t2_sub_qamrov;
+create trigger t2_sub_oyna_tomon_trg after update of holat on public.t2_sub_qamrov
+  for each row when (new.holat = 'imzolangan' and new.oyna_obyekt_id is not null) execute function public._t2_sub_oyna_tomon_v1();
+select public._t2_obyekt_imzochi_oyna_yoz_v1(x.oyna_obyekt_id, x.kompaniya_id, x.sub_kompaniya_id)
+  from public.t2_sub_qamrov x where x.holat = 'imzolangan' and x.oyna_obyekt_id is not null;
+
 commit;

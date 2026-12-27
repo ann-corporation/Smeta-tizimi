@@ -318,5 +318,13 @@
   "Hisob-kitobni o‘qib bo‘lmadi.": {
     "ru": "Не удалось прочитать расчёты.",
     "en": "Could not load the settlement."
+  },
+  "Narxlarda qarshi taklif berish server yangilangach ochiladi.": {
+    "ru": "Встречное предложение в ценах станет доступно после обновления сервера.",
+    "en": "Counter-offers in prices open after the server update."
+  },
+  "Smetada narxi yo‘q ish bor — birlik narxni qo‘lda kiriting.": {
+    "ru": "Есть работа без цены в смете — введите цену за единицу вручную.",
+    "en": "A work item has no estimate price — enter the unit price manually."
   }
 }
