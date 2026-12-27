@@ -9,3 +9,21 @@
 .sp-xabar { max-width: min(720px, 100%); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: var(--surface); }
 .sp-xabar--men { align-self: flex-end; background: var(--surface-2); }
 .sp-ozgardi { border-left: 3px solid var(--accent); padding-left: 8px; }
+.sp-jarayon { display: block; position: relative; height: 18px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.sp-jarayon > span { position: absolute; left: 0; }
+.sp-jarayon > .sp-jarayon__y { top: 0; bottom: 0; }
+.sp-jarayon > .sp-jarayon__q { top: 3px; bottom: 3px; }
+.sp-jarayon > .sp-jarayon__t { top: 6px; bottom: 6px; }
+.sp-jarayon__y { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.sp-jarayon__q { background: var(--accent); }
+.sp-jarayon__t { background: var(--ok, #2da44e); }
+.sp-kalit { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 3px; border: 1px solid var(--border); }
+.sp-nomalum { color: var(--danger, #d1242f); border-bottom: 1px dashed currentColor; }
+.sp-imzo { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.sp-imzo__chiziq { display: block; margin-top: 32px; border-bottom: 1px solid currentColor; }
+@media print {
+  body:has(.sp-chop) * { visibility: hidden; overflow: visible !important; max-height: none !important; }
+  body:has(.sp-chop) .sp-chop, body:has(.sp-chop) .sp-chop * { visibility: visible; color: #000 !important; }
+  body:has(.sp-chop) .sp-chop { position: absolute; left: 0; top: 0; width: 100%; background: #fff; }
+  body:has(.sp-chop) .sp-chop-emas { display: none !important; }
+}

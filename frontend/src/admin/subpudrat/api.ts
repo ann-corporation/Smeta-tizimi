@@ -4,6 +4,7 @@
  * SP ko'rinishi uchun qatorlar faqat ruxsat etilgan maydonlardan qayta yig'iladi (`qatorTozala`).
  */
 import { yangiOperationId } from '../../api/supabase';
+import { kopN, qqsOshir2, yigindi2Qatiy } from '../../lib/hisob-yadro';
 
 export type Usul = 'koef' | 'birlik' | 'foiz';
 export type Holat = 'qoralama' | 'taklif' | 'qarshi' | 'imzolangan' | 'rad' | 'bekor';
@@ -95,9 +96,9 @@ export const qamrovOl = (kid: number, id: number) => oqi<Tafsilot>('sub_qamrov',
 export const hisobOl = (kid: number, id: number) => oqi<Hisob>('sub_qamrov_hisob', kid, { qamrov_id: id }, (d) =>
   (Array.isArray(d.qatorlar) && Array.isArray(d.razdellar) ? { qatorlar: d.qatorlar as HisobQator[], razdellar: d.razdellar as Hisob['razdellar'] } : null));
 
-export const qamrovSaqla = (kid: number, p: { aloqaId: number; obyektId: number; usul: Usul; param: Param; qatorlar: KirQator[]; qqsFoiz: number; qamrovId?: number | null; izoh?: string; operationId: string }) =>
+export const qamrovSaqla = (kid: number, p: { aloqaId: number; obyektId: number; usul: Usul; param: Param; qatorlar: KirQator[]; qqsFoiz: number; qamrovId?: number | null; shartnomaId?: number | null; izoh?: string; operationId: string }) =>
   yoz<{ id: number; versiya: number }>('sub_qamrov_saqla', kid, {
-    aloqa_id: p.aloqaId, obyekt_id: p.obyektId, usul: p.usul, param: p.param, qatorlar: p.qatorlar, qqs_foiz: p.qqsFoiz, qamrov_id: p.qamrovId ?? null, izoh: p.izoh ?? null, operation_id: p.operationId,
+    aloqa_id: p.aloqaId, obyekt_id: p.obyektId, usul: p.usul, param: p.param, qatorlar: p.qatorlar, qqs_foiz: p.qqsFoiz, qamrov_id: p.qamrovId ?? null, izoh: p.izoh ?? null, shartnoma_id: p.shartnomaId ?? null, operation_id: p.operationId,
   }, (d) => (son(d.id) != null ? { id: Number(d.id), versiya: Number(d.versiya ?? 1) } : null));
 
 export const qamrovYubor = (kid: number, id: number, operationId: string = yangiOperationId()) =>
@@ -113,5 +114,56 @@ export const qamrovJavob = (kid: number, p: { id: number; versiya: number; javob
 export const f2Yubor = (kid: number, qamrovId: number, f2AktId: number, operationId: string, izoh?: string) =>
   yoz<{ sub_akt_id: number; holat: string }>('sub_f2_yubor', kid, { qamrov_id: qamrovId, f2_akt_id: f2AktId, izoh: izoh || null, operation_id: operationId },
     (d) => (son(d.sub_akt_id) != null ? { sub_akt_id: Number(d.sub_akt_id), holat: String(d.holat ?? '') } : null));
+
+// ───── 20270302110000: qo'shimcha kelishuv, hisob-kitob, rekvizit ─────
+export type HkAkt = { id: number; oy: string | null; raqam: string | null; holat: string; taqdim_id: number | null; jami_qqs_siz: number | null; jami_qqs_bilan: number | null; qaror_izoh: string | null; muddat: string | null };
+export type HisobKitob = { tomon: Tomon; aktlar: HkAkt[]; tolangan: number | null; tolov_sabab: string | null; qk: { raqam: number; kim_tomon: Tomon } | null; bp_xarajat: number | null };
+export type Rekvizit = { nom: string | null; inn: string | null; manzil: string | null; rahbar: string | null; telefon: string | null; bank: string | null; hisob_raqam: string | null; mfo: string | null };
+export type Rekvizitlar = { bp: Rekvizit; sp: Rekvizit; shartnoma: { id: number; raqam: string | null; sana: string | null } | null };
+
+/** Akt jami: serverda saqlangan (F-2 podvali) bo'lsa o'sha, aks holda qatorlardan hisob-yadroda (qator bo'yicha QQS, qarz yozuvi bilan bir xil). */
+function aktJami(a: Xom): Pick<HkAkt, 'jami_qqs_siz' | 'jami_qqs_bilan'> {
+  if (a.jami_qqs_bilan != null || !Array.isArray(a.qatorlar)) return { jami_qqs_siz: son(a.jami_qqs_siz), jami_qqs_bilan: son(a.jami_qqs_bilan) };
+  const q = (a.qatorlar as Xom[]).filter(obj).map((x) => ({ summa: son(x.narx) == null || son(x.hajm) == null ? null : kopN(Number(x.hajm), Number(x.narx), 10), qqs: son(x.qqs) }));
+  return {
+    jami_qqs_siz: son(a.jami_qqs_siz) ?? yigindi2Qatiy(q.map((x) => x.summa)),
+    jami_qqs_bilan: yigindi2Qatiy(q.map((x) => (x.summa == null || x.qqs == null ? null : qqsOshir2(x.summa, x.qqs)))),
+  };
+}
+const tomonQiymat = (x: unknown): Tomon => (x === 'bp' ? 'bp' : 'sp');
+export const hisobKitobOl = (kid: number, id: number) => oqi<HisobKitob>('sub_qamrov_jarayon', kid, { qamrov_id: id }, (d) => {
+  if (!Array.isArray(d.aktlar) || (d.tomon !== 'bp' && d.tomon !== 'sp')) return null;
+  const tomon = tomonQiymat(d.tomon);
+  return {
+    tomon,
+    aktlar: (d.aktlar as Xom[]).filter(obj).map((a) => ({
+      id: Number(a.id), oy: matn(a.oy), raqam: matn(a.raqam), holat: String(a.holat ?? ''), taqdim_id: son(a.taqdim_id),
+      ...aktJami(a), qaror_izoh: matn(a.qaror_izoh), muddat: matn(a.muddat),
+    })),
+    tolangan: son(d.tolangan), tolov_sabab: matn(d.tolov_sabab),
+    qk: obj(d.qk) ? { raqam: Number(d.qk.raqam), kim_tomon: tomonQiymat(d.qk.kim_tomon) } : null,
+    // Subpudratchi ko'rinishida bosh pudratchining xarajati javobda bo'lsa ham ekranga o'tmaydi.
+    bp_xarajat: tomon === 'bp' ? son(d.bp_xarajat) : null,
+  };
+});
+
+function rekvizitTozala(x: Xom): Rekvizit {
+  return { nom: matn(x.nom), inn: matn(x.inn), manzil: matn(x.manzil), rahbar: matn(x.rahbar), telefon: matn(x.telefon), bank: matn(x.bank), hisob_raqam: matn(x.hisob_raqam), mfo: matn(x.mfo) };
+}
+export const rekvizitOl = (kid: number, id: number) => oqi<Rekvizitlar>('sub_qamrov_rekvizit', kid, { qamrov_id: id }, (d) => (obj(d.bp) && obj(d.sp) ? {
+  bp: rekvizitTozala(d.bp), sp: rekvizitTozala(d.sp),
+  shartnoma: obj(d.shartnoma) && son(d.shartnoma.id) != null ? { id: Number(d.shartnoma.id), raqam: matn(d.shartnoma.raqam), sana: matn(d.shartnoma.sana) } : null,
+} : null));
+
+const idJavob = (d: Xom) => (son(d.id) != null ? { id: Number(d.id) } : null);
+export const qkYubor = (kid: number, p: { id: number; versiya: number; qatorlar: KirQator[]; param?: Param; izoh?: string; operationId: string }) =>
+  yoz<{ id: number; raqam: number }>('sub_qamrov_qk_yubor', kid, { qamrov_id: p.id, versiya: p.versiya, qatorlar: p.qatorlar, param: p.param ?? null, izoh: p.izoh || null, operation_id: p.operationId },
+    (d) => (son(d.id) != null && son(d.raqam) != null ? { id: Number(d.id), raqam: Number(d.raqam) } : null));
+export const qkJavob = (kid: number, p: { id: number; raqam: number; javob: 'qabul' | 'rad' | 'bekor'; izoh?: string }) =>
+  yoz<{ id: number; holat: string }>('sub_qamrov_qk_javob', kid, { qamrov_id: p.id, raqam: p.raqam, javob: p.javob, izoh: p.izoh || null },
+    (d) => (son(d.id) != null && typeof d.holat === 'string' ? { id: Number(d.id), holat: d.holat } : null));
+export const muddatSaqla = (kid: number, subAktId: number, muddat: string | null) => yoz<{ id: number }>('sub_qamrov_muddat', kid, { sub_akt_id: subAktId, muddat }, idJavob);
+export const xarajatSaqla = (kid: number, qamrovId: number, summa: number | null) => yoz<{ id: number }>('sub_qamrov_xarajat', kid, { qamrov_id: qamrovId, summa }, idJavob);
+export const shartnomaBogla = (kid: number, qamrovId: number, shartnomaId: number) => yoz<{ id: number }>('sub_qamrov_shartnoma', kid, { qamrov_id: qamrovId, shartnoma_id: shartnomaId }, idJavob);
 
 export { yangiOperationId };

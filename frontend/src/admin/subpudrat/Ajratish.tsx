@@ -24,6 +24,8 @@ import type { TanlanganIsh } from './hisob';
 import { sababMatni, xatoMatni } from './matn';
 import { Chiziq } from './qismlar';
 import { BOSH_USUL, narxOl, paramOl, UsulTaqqos, type UsulHolati } from './UsulTaqqos';
+import { subShartnomalar, type ShartnomaTanlov } from './shartnomaTanlov';
+import { oldingiKelishuv, type Oldingi } from './tavsiya';
 
 type Satr = { q: Qd; tur: 'razdel' | 'ish'; daraja: number };
 
@@ -58,6 +60,32 @@ export default function Ajratish() {
   const qoralamaRef = useRef<number | null>(null);
 
   const stavka = useUstamaliSumma(oid, { kompaniyaId: kid });
+
+  /* Subpudrat shartnomasi (ixtiyoriy): bittagina bo'lsa o'zi tanlanadi — to'lovlar shu shartnoma bo'yicha sanaladi. */
+  const [shartnomalar, setShartnomalar] = useState<ShartnomaTanlov[]>([]);
+  const [shartnomaId, setShartnomaId] = useState('');
+  useEffect(() => {
+    if (kid == null) return;
+    let bekor = false;
+    void subShartnomalar(kid).then((x) => { if (!bekor) { setShartnomalar(x); setShartnomaId(x.length === 1 ? String(x[0].id) : ''); } });
+    return () => { bekor = true; };
+  }, [kid]);
+
+  /* Shu kompaniya bilan oxirgi kelishuv: usul, qiymatlar, QQS oldindan to'ldiriladi; odatda unga beriladigan ishlar taklif qilinadi. */
+  const [oldingi, setOldingi] = useState<Oldingi | null>(null);
+  useEffect(() => {
+    setOldingi(null);
+    if (kid == null || aloqaId == null || tahrirId != null) return;
+    let bekor = false;
+    void oldingiKelishuv(kid, aloqaId).then((x) => {
+      if (bekor || !x) return;
+      setOldingi(x);
+      setUsul(x.usul); setQqs(String(x.qqs));
+      setUsulHolati((h) => (h.k || Object.keys(h.narxlar).length ? h : { ...h, k: x.param.k == null ? h.k : String(x.param.k),
+        foizlar: x.param.foizlar ? Object.fromEntries(Object.entries(x.param.foizlar).map(([k, v]) => [k, String(v)])) : h.foizlar }));
+    });
+    return () => { bekor = true; };
+  }, [kid, aloqaId, tahrirId]);
 
   const yukla = useCallback(async () => {
     if (kid == null || oid == null) return;
@@ -209,7 +237,8 @@ export default function Ajratish() {
   async function yubor() {
     if (!tayyor || kid == null || oid == null || !tanlanganAloqa || !param || bandTugma) return;
     const qatorlar: KirQator[] = tanlanganlar.map((i) => ({ qator_id: i.q.id, hajm: i.hajm, ...(usul === 'birlik' ? { narx: narxOl(usulHolati, i.q.id) as number } : {}) }));
-    const iz = JSON.stringify([tanlanganAloqa.id, usul, param, qatorlar, qqsSon, izoh]);
+    const shartnoma = Number(shartnomaId) || null;
+    const iz = JSON.stringify([tanlanganAloqa.id, usul, param, qatorlar, qqsSon, izoh, shartnoma]);
     if (opRef.current?.iz !== iz) opRef.current = { iz, saqla: yangiOperationId(), yubor: yangiOperationId() };
     const op = opRef.current;
     setBandTugma(true); setRadlar([]);
@@ -217,7 +246,7 @@ export default function Ajratish() {
       setBandTugma(false); toast(xatoMatni(r), 'danger');
       if (r.qatorlar.length) { setRadlar(r.qatorlar); setBosqich('tanlash'); setOchiq(new Set((d as Daraxt).qatorlar.filter((q) => q.tur === 'rz').map((q) => q.id))); }
     };
-    const s = await qamrovSaqla(kid, { aloqaId: tanlanganAloqa.id, obyektId: oid, usul, param, qatorlar, qqsFoiz: qqsSon, qamrovId: qoralamaRef.current, izoh: izoh.trim() || undefined, operationId: op.saqla });
+    const s = await qamrovSaqla(kid, { aloqaId: tanlanganAloqa.id, obyektId: oid, usul, param, qatorlar, qqsFoiz: qqsSon, qamrovId: qoralamaRef.current, shartnomaId: shartnoma, izoh: izoh.trim() || undefined, operationId: op.saqla });
     if (!s.ok) { rad(s); return; }
     qoralamaRef.current = s.natija.id;
     const y = await qamrovYubor(kid, s.natija.id, op.yubor);
@@ -225,8 +254,11 @@ export default function Ajratish() {
     setBandTugma(false); setYuborildi(s.natija.id); qoralamaRef.current = null;
   }
 
+  /* Ilova qobig'i (/q/...) o'z «orqaga» tugmasini chizadi: birinchi bosqichda ikkinchisi qo'shilmaydi. */
+  const qobiqda = window.location.pathname.startsWith('/q/');
   const sarlavha = <PageHeader title={t('Ishlarni ajratish')} context={t('Smetadan ishlarni tanlang, keyin kimga va qaysi narxda berishni belgilang.')}
-    onBack={() => (bosqich === 'berish' ? setBosqich('tanlash') : setQs({}))} />;
+    onBack={bosqich === 'berish' ? () => setBosqich('tanlash') : qobiqda ? undefined : () => setQs({})}
+    primary={<button type="button" className="fz-btn" onClick={() => setQs({})}>{t('Subpudratchilar')}</button>} />;
 
   if (yuborildi != null) {
     return (
@@ -280,6 +312,15 @@ export default function Ajratish() {
             </>
           )}
         </section>
+        {oldingi && (() => {
+          const odatda = barchaIshlar.filter((q) => q.kod != null && oldingi.kodlar.has(q.kod) && !tanlov.has(q.id) && qolganHajm(q, band) > 0);
+          return (
+            <p className="fz-note m-0 flex flex-wrap items-center gap-2" data-testid="oldingi-shartlar">
+              <span>{t('Narx usuli va QQS shu kompaniya bilan oxirgi kelishuvdan olindi ({ob}).', { ob: oldingi.obyektNom ?? '—' })}</span>
+              {odatda.length > 0 && <button type="button" className="fz-btn fz-btn--sm" onClick={() => tanla(odatda, true)}>{t('Unga odatda beriladigan yana {n} ta ishni qo‘shish', { n: odatda.length })}</button>}
+            </p>
+          );
+        })()}
         <section className="flex flex-col gap-2" aria-label={t('Narx')}>
           <h3 className="m-0 text-[14px] font-semibold">{t('Qanday narxda? — {n} ta ish uchun uch variant', { n: tanlanganlar.length })}</h3>
           <UsulTaqqos d={d} ishlar={tanlanganlar} holat={usulHolati} setHolat={setUsulHolati} usul={usul} setUsul={setUsul} qqs={qqsTogri ? qqsSon : 0} bpHisobla={stavka.hisobla} />
@@ -287,6 +328,13 @@ export default function Ajratish() {
         <section className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('QQS, % (shartnoma bo‘yicha; QQS to‘lamaydigan — 0)')}
             <input className="w-[90px] px-2 py-1 text-right text-[13px]" inputMode="decimal" value={qqs} onChange={(e) => setQqs(e.target.value)} /></label>
+          {shartnomalar.length > 0 && (
+            <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Subpudrat shartnomasi (ixtiyoriy)')}
+              <select className="max-w-[60vw] px-2 py-1 text-[13px]" value={shartnomaId} onChange={(e) => setShartnomaId(e.target.value)}>
+                <option value="">{t('Keyin bog‘layman')}</option>
+                {shartnomalar.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
+              </select></label>
+          )}
           <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[12px] text-text-mute">{t('Izoh (ixtiyoriy)')}
             <input className="px-2 py-1 text-[13px]" maxLength={1000} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>
         </section>

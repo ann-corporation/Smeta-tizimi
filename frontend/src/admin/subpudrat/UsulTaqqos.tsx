@@ -144,6 +144,15 @@ export function UsulTaqqos({ d, ishlar, holat, setHolat, usul, setUsul, qqs, bpH
           : tanlangan.tayyor && tanlangan.marja.marjaDirekt != null
             ? t('Smeta ustamasi yuklanmagan: marja faqat to‘g‘ri xarajat bo‘yicha ko‘rsatildi.')
             : t('Usul qiymatini kiriting — natija shu yerda chiqadi.')}
+        {(() => {
+          /* Variantlar taqqosi bir jumlada: tayyor variantlardan eng ko'p qoladiganini aytadi. */
+          const tayyorlar = natijalar.filter((n) => n.tayyor && n.marja.marja != null);
+          const eng = tayyorlar.reduce<Natija | null>((a, n) => (a == null || (n.marja.marja as number) > (a.marja.marja as number) ? n : a), null);
+          if (!eng || tayyorlar.length < 2 || !tanlangan.tayyor || tanlangan.marja.marja == null) return null;
+          const farq = ayirma2(eng.marja.marja, tanlangan.marja.marja);
+          return <span className="block">{farq != null && farq > 0 ? t('«{usul}» variantida sizda {f} so‘m ko‘proq qoladi.', { usul: usulNomi(eng.usul), f: farq.toLocaleString('ru-RU') }) : t('Kiritilgan variantlar ichida shu eng foydalisi.')}</span>;
+        })()}
+        {tanlangan.tayyor && (tanlangan.marja.marja ?? tanlangan.marja.marjaDirekt ?? 0) < 0 && <span className="block text-danger" role="alert">{t('Diqqat: subpudratchiga smetadagidan qimmat beryapsiz.')}</span>}
       </p>
       <p className="m-0 text-[11.5px] text-text-mute">{t('Bu saqlashdan oldingi hisob. Aniq raqamni server taklif yuborilganda tekshiradi.')}</p>
 
@@ -167,10 +176,17 @@ function NarxJadvali({ d, ishlar, holat, setHolat }: { d: Daraxt; ishlar: Tanlan
     { key: 'birlik', header: t('Birlik'), value: (i) => i.q.birlik },
     { key: 'smeta', header: t('Smeta birlik puli'), headerTitle: t('To‘g‘ri xarajat, ustamasiz, QQS siz'), type: 'money', value: smetaNarxi },
     {
-      key: 'narx', header: t('Sizning narxingiz'), render: (i) => (
-        <MoneyInput className="w-[140px] px-2 py-1 text-right text-[13px]" aria-label={t('Narx: {nom}', { nom: i.q.nom ?? '' })}
-          value={holat.narxlar[i.q.id] ?? ''} onValueChange={(v) => setHolat({ ...holat, narxlar: { ...holat.narxlar, [i.q.id]: v } })} />
-      ),
+      key: 'narx', header: t('Sizning narxingiz'), render: (i) => {
+        const smeta = smetaNarxi(i);
+        const narx = narxOl(holat, i.q.id);
+        return (
+          <span className="flex flex-col items-start gap-1">
+            <MoneyInput className="w-[140px] px-2 py-1 text-right text-[13px]" aria-label={t('Narx: {nom}', { nom: i.q.nom ?? '' })}
+              value={holat.narxlar[i.q.id] ?? ''} onValueChange={(v) => setHolat({ ...holat, narxlar: { ...holat.narxlar, [i.q.id]: v } })} />
+            {smeta != null && narx != null && narx > smeta && <span className="text-[12px] text-warn">{t('smetadan qimmat')}</span>}
+          </span>
+        );
+      },
     },
   ];
   return (

@@ -1,0 +1,274 @@
+{
+  "Narx usuli va QQS shu kompaniya bilan oxirgi kelishuvdan olindi ({ob}).": {
+    "ru": "Способ расчёта цены и НДС взяты из последнего соглашения с этой компанией ({ob}).",
+    "en": "Pricing method and VAT were taken from the last agreement with this company ({ob})."
+  },
+  "Unga odatda beriladigan yana {n} ta ishni qo‘shish": {
+    "ru": "Добавить ещё {n} работ, которые ему обычно передаются",
+    "en": "Add {n} more works usually given to them"
+  },
+  "Subpudrat shartnomasi (ixtiyoriy)": {
+    "ru": "Договор субподряда (необязательно)",
+    "en": "Subcontract agreement (optional)"
+  },
+  "Keyin bog‘layman": {
+    "ru": "Привяжу позже",
+    "en": "I will link it later"
+  },
+  "Qo‘shimcha kelishuvdan keyin marja": {
+    "ru": "Маржа после дополнительного соглашения",
+    "en": "Margin after the additional agreement"
+  },
+  "O‘z xarajatingiz (bahongiz, QQS siz)": {
+    "ru": "Ваши расходы (ваша оценка, без НДС)",
+    "en": "Your own expenses (your estimate, excl. VAT)"
+  },
+  "Xarajatdan keyin qoladi:": {
+    "ru": "Остаётся после расходов:",
+    "en": "Left after expenses:"
+  },
+  "Xato deb belgilangan qator bor — tuzatishga qaytaring yoki belgini oling.": {
+    "ru": "Есть строки с отметкой об ошибке — верните на исправление или снимите отметку.",
+    "en": "Some rows are marked as wrong — return for correction or clear the mark."
+  },
+  "qo‘shimcha kelishuv taklifi keldi": {
+    "ru": "пришло предложение дополнительного соглашения",
+    "en": "an additional agreement proposal arrived"
+  },
+  "Xato qator: {nom}": {
+    "ru": "Ошибочная строка: {nom}",
+    "en": "Wrong row: {nom}"
+  },
+  "Bu qatorda nima noto‘g‘ri?": {
+    "ru": "Что не так в этой строке?",
+    "en": "What is wrong in this row?"
+  },
+  "Sabab: {nom}": {
+    "ru": "Причина: {nom}",
+    "en": "Reason: {nom}"
+  },
+  "Qabul qilindi — kelishuv imzolandi, shartnoma va ilova tayyor.": {
+    "ru": "Принято — соглашение подписано, договор и приложение готовы.",
+    "en": "Accepted — the agreement is signed, contract and appendix are ready."
+  },
+  "Qo‘shimcha kelishuv — qabul qilingan": {
+    "ru": "Дополнительное соглашение — принято",
+    "en": "Additional agreement — accepted"
+  },
+  "Qo‘shimcha kelishuv — rad etilgan": {
+    "ru": "Дополнительное соглашение — отклонено",
+    "en": "Additional agreement — declined"
+  },
+  "Qo‘shimcha kelishuv — qaytarib olingan": {
+    "ru": "Дополнительное соглашение — отозвано",
+    "en": "Additional agreement — withdrawn"
+  },
+  "Qo‘shimcha kelishuv — javob kutilmoqda": {
+    "ru": "Дополнительное соглашение — ожидается ответ",
+    "en": "Additional agreement — awaiting reply"
+  },
+  "Qo‘shimcha kelishuv taklif qilish": {
+    "ru": "Предложить дополнительное соглашение",
+    "en": "Propose an additional agreement"
+  },
+  "Hisob-kitob va qo‘shimcha kelishuv:": {
+    "ru": "Расчёты и дополнительное соглашение:",
+    "en": "Settlements and additional agreement:"
+  },
+  "Imzo, sana, M.O‘.": {
+    "ru": "Подпись, дата, М.П.",
+    "en": "Signature, date, stamp"
+  },
+  "Kuchdagi qo‘shimcha kelishuvlar: {n}. Ilovada oxirgi kelishilgan ro‘yxat.": {
+    "ru": "Действующих дополнительных соглашений: {n}. В приложении — последний согласованный перечень.",
+    "en": "Additional agreements in force: {n}. The appendix shows the latest agreed list."
+  },
+  "Tomonlar rekvizitlari va imzolar": {
+    "ru": "Реквизиты и подписи сторон",
+    "en": "Party details and signatures"
+  },
+  "2-ilova. Qo‘shimcha kelishuvlar": {
+    "ru": "Приложение 2. Дополнительные соглашения",
+    "en": "Appendix 2. Additional agreements"
+  },
+  "{n}-qo‘shimcha kelishuv": {
+    "ru": "Дополнительное соглашение № {n}",
+    "en": "Additional agreement {n}"
+  },
+  "Hisob-kitob ma’lumotnomasi (QQS bilan)": {
+    "ru": "Справка о расчётах (с НДС)",
+    "en": "Settlement statement (incl. VAT)"
+  },
+  "Akt {oy}": {
+    "ru": "Акт {oy}",
+    "en": "Act {oy}"
+  },
+  "Hujjatlar to‘plamini chop etish": {
+    "ru": "Распечатать комплект документов",
+    "en": "Print the document pack"
+  },
+  "«{usul}» variantida sizda {f} so‘m ko‘proq qoladi.": {
+    "ru": "В варианте «{usul}» у вас остаётся на {f} сум больше.",
+    "en": "With the “{usul}” variant you keep {f} UZS more."
+  },
+  "Kiritilgan variantlar ichida shu eng foydalisi.": {
+    "ru": "Это самый выгодный из заполненных вариантов.",
+    "en": "This is the most profitable of the filled variants."
+  },
+  "Diqqat: subpudratchiga smetadagidan qimmat beryapsiz.": {
+    "ru": "Внимание: вы отдаёте субподрядчику дороже сметы.",
+    "en": "Warning: you are paying the subcontractor more than the estimate."
+  },
+  "Subpudrat shartnomasi": {
+    "ru": "Договор субподряда",
+    "en": "Subcontract agreement"
+  },
+  "Hali akt yuborilmagan.": {
+    "ru": "Акты ещё не отправлялись.",
+    "en": "No acts sent yet."
+  },
+  "Oldingidek qo‘yish: {d}": {
+    "ru": "Поставить как раньше: {d}",
+    "en": "Set as before: {d}"
+  },
+  "Bosh pudratchi to‘lov holatini ko‘rishga ruxsat bermagan.": {
+    "ru": "Генподрядчик не разрешил видеть состояние оплаты.",
+    "en": "The general contractor has not allowed viewing payment status."
+  },
+  "To‘lovlarni sanash uchun subpudrat shartnomasini bog‘lang.": {
+    "ru": "Чтобы учитывать оплаты, привяжите договор субподряда.",
+    "en": "Link the subcontract agreement to count payments."
+  },
+  "Bosh pudratchi subpudrat shartnomasini hali bog‘lamagan.": {
+    "ru": "Генподрядчик ещё не привязал договор субподряда.",
+    "en": "The general contractor has not linked the subcontract agreement yet."
+  },
+  "Shartnoma bir nechta ishga tegishli — bu ish bo‘yicha to‘lovni ajratib bo‘lmaydi.": {
+    "ru": "Договор относится к нескольким работам — выделить оплату по этой работе нельзя.",
+    "en": "The agreement covers several works — payment for this one cannot be separated."
+  },
+  "Ajratildi {a}, bajarib yubordi {y}, qabul qildingiz {q}.": {
+    "ru": "Выделено {a}, выполнил и отправил {y}, вы приняли {q}.",
+    "en": "Allocated {a}, done and sent {y}, you accepted {q}."
+  },
+  "Sizga ajratildi {a}, bajarib yubordingiz {y}, qabul qilindi {q}.": {
+    "ru": "Вам выделено {a}, вы выполнили и отправили {y}, принято {q}.",
+    "en": "Allocated to you {a}, done and sent {y}, accepted {q}."
+  },
+  "To‘lov noma’lum.": {
+    "ru": "Оплата неизвестна.",
+    "en": "Payment unknown."
+  },
+  "To‘landi {t}, avans {d}.": {
+    "ru": "Оплачено {t}, аванс {d}.",
+    "en": "Paid {t}, advance {d}."
+  },
+  "To‘landi {t}, qarzingiz {d}.": {
+    "ru": "Оплачено {t}, ваш долг {d}.",
+    "en": "Paid {t}, you owe {d}."
+  },
+  "To‘landi {t}, sizga qarz {d}.": {
+    "ru": "Оплачено {t}, вам должны {d}.",
+    "en": "Paid {t}, you are owed {d}."
+  },
+  "ajratilgan": {
+    "ru": "выделено",
+    "en": "allocated"
+  },
+  "bajarib yuborilgan": {
+    "ru": "выполнено и отправлено",
+    "en": "done and sent"
+  },
+  "summalar QQS bilan": {
+    "ru": "суммы с НДС",
+    "en": "amounts incl. VAT"
+  },
+  "Qo‘shimcha kelishuv kuchga kirdi.": {
+    "ru": "Дополнительное соглашение вступило в силу.",
+    "en": "The additional agreement is in force."
+  },
+  "Qo‘shimcha kelishuv: qarshi tomon javobi kutilmoqda": {
+    "ru": "Дополнительное соглашение: ожидается ответ другой стороны",
+    "en": "Additional agreement: waiting for the other party"
+  },
+  "Qo‘shimcha kelishuv taklifi keldi": {
+    "ru": "Пришло предложение дополнительного соглашения",
+    "en": "An additional agreement proposal arrived"
+  },
+  "Hozir (QQS bilan)": {
+    "ru": "Сейчас (с НДС)",
+    "en": "Now (incl. VAT)"
+  },
+  "Keyin (QQS bilan)": {
+    "ru": "Станет (с НДС)",
+    "en": "After (incl. VAT)"
+  },
+  "Subpudratchiga to‘lovingiz farqi": {
+    "ru": "Изменение вашей оплаты субподрядчику",
+    "en": "Change in what you pay the subcontractor"
+  },
+  "Sizga to‘lanadigan summa farqi": {
+    "ru": "Изменение суммы к оплате вам",
+    "en": "Change in the amount due to you"
+  },
+  "Foizlar o‘zgargan: {a}": {
+    "ru": "Изменены проценты: {a}",
+    "en": "Percentages changed: {a}"
+  },
+  "Smeta hajmi o‘zgargani sababli.": {
+    "ru": "В связи с изменением объёма в смете.",
+    "en": "Because the estimate volume changed."
+  },
+  "Smeta hajmidan ko‘p qator bor — hajmni tuzating.": {
+    "ru": "Есть строки с объёмом больше сметы — исправьте объём.",
+    "en": "Some rows exceed the estimate volume — fix the volume."
+  },
+  "Kamida bitta ish qolishi kerak.": {
+    "ru": "Должна остаться хотя бы одна работа.",
+    "en": "At least one work must remain."
+  },
+  "Qo‘shimcha kelishuv taklifi yuborildi.": {
+    "ru": "Предложение дополнительного соглашения отправлено.",
+    "en": "Additional agreement proposal sent."
+  },
+  "Qo‘shimcha kelishuv taklifi": {
+    "ru": "Предложение дополнительного соглашения",
+    "en": "Additional agreement proposal"
+  },
+  "Qo‘shimcha kelishuv: nimani o‘zgartiramiz?": {
+    "ru": "Дополнительное соглашение: что меняем?",
+    "en": "Additional agreement: what do we change?"
+  },
+  "Smeta hajmidan ko‘p.": {
+    "ru": "Больше объёма по смете.",
+    "en": "Above the estimate volume."
+  },
+  "Narx smetadagidan qimmat (smetada {n}).": {
+    "ru": "Цена выше сметной (в смете {n}).",
+    "en": "Price is above the estimate (estimate {n})."
+  },
+  "Smetadan ish qo‘shish": {
+    "ru": "Добавить работу из сметы",
+    "en": "Add work from the estimate"
+  },
+  "+ Smetadan ish qo‘shish": {
+    "ru": "+ Добавить работу из сметы",
+    "en": "+ Add work from the estimate"
+  },
+  "Nima uchun o‘zgaryapti? (ixtiyoriy)": {
+    "ru": "Почему меняется? (необязательно)",
+    "en": "Why is it changing? (optional)"
+  },
+  "Taklifni yuborish": {
+    "ru": "Отправить предложение",
+    "en": "Send proposal"
+  },
+  "Smeta o‘zgargan: {n} ta ishda kelishilgan hajm smetadagidan ko‘p yoki ish smetadan chiqqan.": {
+    "ru": "Смета изменилась: в {n} работах согласованный объём больше сметного или работа исключена из сметы.",
+    "en": "The estimate changed: in {n} works the agreed volume exceeds the estimate or the work was removed."
+  },
+  "Qo‘shimcha kelishuv loyihasini tayyorlash": {
+    "ru": "Подготовить проект дополнительного соглашения",
+    "en": "Prepare the additional agreement draft"
+  }
+}

@@ -25,6 +25,7 @@ import type { Qd } from '../subpudrat/daraxt';
 import { gcQolgan, ikkiMartaXavfi, marjaJami, marjaQatori } from '../../lib/subpudratchi/hisob';
 import { t } from '../../i18n/til';
 import { AktHolatBelgi, hajmKorsat, oyKorsat, pulKorsat } from './sub-ui';
+import { useSahifaNomi } from './sahifaNomi';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 type DaraxtQator = { id: number; ota_id: number | null; tur: string | null; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; kat: string | null; tartib: number | null; daraja: number | null };
@@ -146,6 +147,7 @@ export default function SubpudratBoshqaruv() {
     setOchiq(null); setTafsilot(null); setKalit((k) => k + 1);
   }
 
+  useSahifaNomi('Subpudrat boshqaruvi');
   if (!joriy) return <KompaniyaKerak nima="Subpudrat boshqaruvi" />;
   const kutilmoqda = (aktlar ?? []).filter((a) => a.holat === 'yuborilgan');
 
@@ -164,6 +166,17 @@ export default function SubpudratBoshqaruv() {
         </div>
         <p className="fz-note">{t('Bir ish — bitta fakt: subpudratchi hajmni kiritgan bo‘lsa, siz uni qayta kiritmaysiz — aktni qabul qilsangiz u faktga bir marta tushadi.')}</p>
 
+        {/* Avval «qaysi obyekt, kimga» — chap yuqorida; sanoq kartalari shu tanlovga tegishli. */}
+        <section className="flex flex-wrap items-end gap-2" aria-label={t('Obyekt')}>
+          <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Obyekt')}
+            <select ref={tanlovSaqla(oid)} className="max-w-[80vw] px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => setObyektId(Number(e.target.value))}>
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
+          <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Subpudratchi')}
+            <select className="px-2 py-1 text-[13px]" value={aloqa?.id ?? ''} onChange={(e) => setAloqaId(Number(e.target.value))} disabled={!subAloqalar.length}>
+              {subAloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom}</option>)}</select></label>
+          {aloqalar && !subAloqalar.length && <span className="text-[12.5px] text-text-mute">{t('Avval subpudratchini «Aloqalar»da taklif qiling (uning roli: subpudratchi).')}</span>}
+        </section>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <section className="fz-panel flex flex-col gap-1"><div className="flex items-center gap-2 text-[13px] text-text-mute"><Handshake size={16} />{t('Subpudratchilar')}</div>
             <div className="text-[30px] font-semibold tabular-nums leading-none">{aloqalar ? subAloqalar.length : '—'}</div>
@@ -175,16 +188,6 @@ export default function SubpudratBoshqaruv() {
             <div className={`text-[30px] font-semibold tabular-nums leading-none ${kutilmoqda.length ? 'text-warn' : ''}`}>{aktlar ? kutilmoqda.length : '—'}</div>
             <a href="#aktlar" className="fz-btn fz-btn--primary mt-auto w-full text-center">{t('Aktlarni ko‘rish')}</a></section>
         </div>
-
-        <section className="fz-panel flex flex-wrap items-end gap-2" aria-label={t('Obyekt')}>
-          <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Obyekt')}
-            <select ref={tanlovSaqla(oid)} className="px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => setObyektId(Number(e.target.value))}>
-              <ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
-          <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Subpudratchi')}
-            <select className="px-2 py-1 text-[13px]" value={aloqa?.id ?? ''} onChange={(e) => setAloqaId(Number(e.target.value))} disabled={!subAloqalar.length}>
-              {subAloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom}</option>)}</select></label>
-          {aloqalar && !subAloqalar.length && <span className="text-[12.5px] text-text-mute">{t('Avval subpudratchini «Aloqalar»da taklif qiling (uning roli: subpudratchi).')}</span>}
-        </section>
 
         <section id="topshirish" className="fz-panel" aria-label={t('Ish topshirish')}>
           <div className="fz-panel__h"><span>{t('Ishni subpudratchiga topshirish')}</span></div>
