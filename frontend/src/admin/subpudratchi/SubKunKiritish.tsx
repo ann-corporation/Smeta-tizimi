@@ -1,7 +1,7 @@
 /**
  * Subpudratchi: kunlik bajarilgan hajm (telefon uchun sodda ekran). Bitta katta karta = bitta topshirilgan ish;
  * hajm + sana -> «Yuborish». Bosh pudratchi PTO'si har bir yozuvni qabul/rad qiladi; qabul qilinganlar aktga tushadi
- * (akt va fakt mavjud oqim: «Subpudratchi: bugun»). Pul hisoblanmaydi.
+ * (akt va fakt mavjud oqim: «Menga taklif qilingan ishlar»). Pul hisoblanmaydi.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -132,7 +132,7 @@ export default function SubKunKiritish() {
                 </button>
               </div>
             ))}
-            <Link to="/admin/subpudratchi" className="text-[13px] underline">{t('Aktni yuborish — «Subpudratchi: bugun»')}</Link>
+            <Link to="/admin/subpudratchi" className="text-[13px] underline">{t('Aktni yuborish — «Menga taklif qilingan ishlar»')}</Link>
           </section>
         )}
       </div>
