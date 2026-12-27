@@ -195,7 +195,7 @@ export function tabelYoz(t: TabelKirish): HujjatNatija {
   const [yil, oy] = t.oy.split('-').map(Number);
   const kunSoni = t.kunlar.length || new Date(yil, oy, 0).getDate();
   const ustunlar = [ustun('№', 4, 'tartib'), ustun('Ф.И.О.', 26), ustun('Должность', 18),
-    ...Array.from({ length: kunSoni }, (_, i) => ({ sarlavha: String(i + 1), kenglik: 3.6, tur: 'birlik' as const })),
+    ...Array.from({ length: kunSoni }, (_, i) => ({ sarlavha: String(i + 1), kenglik: 4.4, tur: 'birlik' as const })),
     ...BELGI.map((b) => ({ sarlavha: b, kenglik: 4.5, tur: 'tartib' as const }))];
   const yet = tabelYetishmaydi(t);
   const tasdiq = !yet.some((y) => y.kalit === 'holat') && t.tabel.length > 0;

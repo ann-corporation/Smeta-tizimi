@@ -186,6 +186,8 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_bux_saldo_import_v1', 't2_bux_saldo_bekor_v1', 't2_bux_tannarx_v1', 't2_bux_hisobot_saqla_v1',
                       't2_bux_bank_yuklash_v1', 't2_bux_bank_qabul_v1', 't2_bux_kassa_yoz_v1', 't2_bux_kassa_bekor_v1', 't2_bux_taqsim_saqla_v1', 't2_bux_os_saqla_v1', 't2_bux_amort_yurgiz_v1',
                       't2_bux_qayta_otkazish_v1',
+                      /* Egasi ruxsati bilan (20270301180000): to'lov muddati va «Tizim topdi» yopishlari (financial.write; RPC ichida accounting.write; idempotent operation_id). */
+                      't2_bux_tolov_muddat_yoz_v1', 't2_bux_topilma_yopish_v1',
                       /* 2026-12-04 (egasi tasdig'i, PR #862): ish haqi hujjati — yozish va bekor qilish.
                          Ruxsat RPC ichida: accounting.write + payroll.write → faqat bugalter va direktor (boss/admin/superadmin); pto RAD.
                          SECURITY DEFINER, search_path qat'iy, t2_audit_yoz; idempotent operation_id. */

@@ -5,7 +5,7 @@
 import { t } from '../../i18n/til';
 import type { SolishtiruvIstisno } from '../../api/t2-solishtiruv';
 
-type Kirish = Pick<SolishtiruvIstisno, 'qoida' | 'havola' | 'obyekt_id'> & { dalil?: Record<string, unknown> | null };
+type Kirish = Pick<SolishtiruvIstisno, 'qoida' | 'havola' | 'obyekt_id'> & { dalil?: Record<string, unknown> | null; shartnoma_id?: number | null };
 
 const obyektli = (yol: string, id: number | null) => (id ? `${yol}?obyekt=${id}` : yol);
 const BUX = '/admin/buxgalteriya?tab=';
@@ -35,7 +35,7 @@ export function tuzatishYoli(s: Kirish): string {
     case 'forma3_f2_yigindi': return obyektli('/admin/nakopitelniy', s.obyekt_id);
     case 'f2_hajm_smetadan_oshgan': return s.obyekt_id ? `/admin/holat/${s.obyekt_id}` : '/admin/holat';
     case 'f2_fakt_dan_ortiq': return obyektli('/admin/fakt', s.obyekt_id);
-    case 'tolov_forma3': return '/admin/moliya?tab=tolov';
+    case 'tolov_forma3': return s.shartnoma_id ? `/admin/moliya?tab=tolov&shartnoma=${s.shartnoma_id}` : '/admin/moliya?tab=tolov';
     case 'xarajat_taqsimlanmagan': return '/admin/moliya?tab=foyda';
     case 'smeta_podval_yoq': return obyektli('/admin/nakrutka', s.obyekt_id);
     case 'buxgalteriya_manba': {

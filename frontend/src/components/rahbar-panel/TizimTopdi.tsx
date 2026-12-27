@@ -1,19 +1,21 @@
 /** «Tizim topdi» ro'yxati: nima, qancha, nega, bir bosishda tuzatish joyi; sababi bilan yopish; o'ng tugma menyusi. */
 import { useMemo, useState } from 'react';
+import { useYopilganlar } from './useYopilganlar';
+import { ddmmyyyy } from '../../admin/buxgalteriya/yordamchi';
 import { Link, useNavigate } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import { Money, StatusBadge } from '../../umumiy/ui/tizim';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { toast } from '../../umumiy/ui/Toast';
 import { solishtiruvTushuntir } from '../../api/t2-solishtiruv';
-import { topilmalarTuz, yopilganlarOl, yopilganlarYoz, yopilganmi, type Daraja, type Topilma, type TopilmaKirish, type Yopilgan } from '../../lib/buxgalteriya/topilma';
+import { topilmalarTuz, yopilganmi, type Daraja, type Topilma, type TopilmaKirish } from '../../lib/buxgalteriya/topilma';
 
 const TUS: Record<Daraja, { tone: 'late' | 'progress' | 'draft'; nom: () => string }> = {
   jiddiy: { tone: 'late', nom: () => t('Jiddiy') }, orta: { tone: 'progress', nom: () => t('O‘rtacha') }, kichik: { tone: 'draft', nom: () => t('Mayda') },
 };
 
 export function TizimTopdi({ kid, kirish, yuklanmoqda, onYangila, eng = 8 }: { kid: number; kirish: TopilmaKirish; yuklanmoqda: boolean; onYangila?: () => void; eng?: number }) {
-  const [yopilgan, setYopilgan] = useState<Yopilgan>(() => yopilganlarOl(kid));
+  const { yopilgan, serverda, yopSaqla, qaytar } = useYopilganlar(kid);
   const [yopilayotgan, setYopilayotgan] = useState<string | null>(null);
   const [sabab, setSabab] = useState('');
   const [hammasi, setHammasi] = useState(false);
@@ -25,7 +27,6 @@ export function TizimTopdi({ kid, kirish, yuklanmoqda, onYangila, eng = 8 }: { k
   const { bog, menyu } = useKontekstMenyu();
   const otish = useNavigate();
 
-  const yozib = (y: Yopilgan) => { setYopilgan(y); yopilganlarYoz(kid, y); };
   const yop = async (x: Topilma) => {
     const matn = sabab.trim();
     if (matn.length < 3) { toast(t('Sababni yozing (kamida 3 belgi)'), 'danger'); return; }
@@ -34,8 +35,7 @@ export function TizimTopdi({ kid, kirish, yuklanmoqda, onYangila, eng = 8 }: { k
       if (r.ok === false) { toast(r.error || t('Saqlab bo‘lmadi'), 'danger'); return; }
       onYangila?.();
     }
-    yozib({ ...yopilgan, [x.id]: { sabab: matn, imzo: x.imzo, vaqt: new Date().toISOString() } });
-    setYopilayotgan(null); setSabab('');
+    if (await yopSaqla(x, matn)) { setYopilayotgan(null); setSabab(''); }
   };
 
   return (
@@ -70,7 +70,7 @@ export function TizimTopdi({ kid, kirish, yuklanmoqda, onYangila, eng = 8 }: { k
                 <form className="flex basis-full flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void yop(x); }}>
                   <input className="input h-8 min-w-0 flex-1 px-2" autoFocus value={sabab} onChange={(e) => setSabab(e.target.value)} aria-label={t('Sabab')} placeholder={t('Sabab (avans, qisman to‘lov, hali kiritilmagan…)')} />
                   <button type="submit" className="fz-btn fz-btn--sm">{t('Saqlash')}</button>
-                  <span className="text-[11px] text-text-mute">{x.istisnoId != null ? t('Sabab serverda saqlanadi, hamma ko‘radi.') : t('Faqat shu brauzerda saqlanadi; holat o‘zgarsa topilma qaytadi.')}</span>
+                  <span className="text-[11px] text-text-mute">{serverda || x.istisnoId != null ? t('Sabab serverda saqlanadi, hamma ko‘radi.') : t('Faqat shu brauzerda saqlanadi; holat o‘zgarsa topilma qaytadi.')}</span>
                 </form>
               )}
             </li>
@@ -82,8 +82,9 @@ export function TizimTopdi({ kid, kirish, yuklanmoqda, onYangila, eng = 8 }: { k
         {yopiq.length > 0 && (
           <details data-testid="yopilganlar"><summary className="cursor-pointer text-text-mute">{t('Sababi bilan yopilgan: {n} ta', { n: yopiq.length })}</summary>
             <ul className="m-0 list-none p-0">{yopiq.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center gap-2 py-0.5"><span className="min-w-0 flex-1">{x.nima} — {yopilgan[x.id].sabab}</span>
-                <button type="button" className="text-accent underline" onClick={() => { const y = { ...yopilgan }; delete y[x.id]; yozib(y); }}>{t('Qaytarish')}</button></li>
+              <li key={x.id} className="flex flex-wrap items-center gap-2 py-0.5"><span className="min-w-0 flex-1">{x.nima} — {yopilgan[x.id].sabab}
+                <span className="text-text-mute" data-testid="yopgan"> · {yopilgan[x.id].kim ?? t('shu brauzerda')} · {ddmmyyyy(yopilgan[x.id].vaqt)}</span></span>
+                <button type="button" className="text-accent underline" onClick={() => void qaytar(x.id)}>{t('Qaytarish')}</button></li>
             ))}</ul>
           </details>
         )}

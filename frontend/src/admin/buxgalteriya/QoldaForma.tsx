@@ -4,7 +4,7 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
-import { buxQolda, buxTolovOl, buxXato, type BuxHisob, type BuxShartnoma } from '../../api/t2-bux-hisob';
+import { buxQolda, buxTolovMuddatYoz, buxTolovOl, buxXato,type BuxHisob, type BuxShartnoma } from '../../api/t2-bux-hisob';
 import { shartnomaLiniyaOl, type Liniya } from '../../api/t2-shartnoma-liniya';
 import { shartnomaKontragenti } from '../../lib/buxgalteriya/kontragent';
 import { sbKontragentlarOl } from '../../api/t2-kontragent';
@@ -26,6 +26,7 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
   const [summa, setSumma] = useState('');
   const [izoh, setIzoh] = useState('');
   const [raqam, setRaqam] = useState('');
+  const [muddat, setMuddat] = useState('');
   const [qqs, setQqs] = useState('');
   const [kontragent, setKontragent] = useState<number | null>(null);
   const [shartnoma, setShartnoma] = useState<number | null>(null);
@@ -94,6 +95,11 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
       if (kassa) setPulXato(kassa); else if (r.code === 'DALIL_KERAK') setDalil(true); else setXato(buxXato(r));
       return;
     }
+    const yangiId = (r as { id?: number }).id;
+    if (kt === '6010' && muddat && yangiId != null) {
+      const m = await buxTolovMuddatYoz({ kompaniyaId: kid, provodkaId: yangiId, muddat, operationId: yangiOperationId() }).catch(() => null);
+      if (!m?.ok) toast(t('Provodka yozildi, lekin to‘lov muddati saqlanmadi. Uni «Kontragent bilan hisob-kitob» da kiriting.'), 'danger');
+    }
     toast(r.yopiq_davr_ogohlantirish ? t('Yozildi. Diqqat: bu oy yopilgan.') : t('Provodka yozildi'), r.yopiq_davr_ogohlantirish ? 'danger' : 'ok');
     onTayyor();
   };
@@ -125,6 +131,7 @@ export function QoldaForma({ kid, kompaniyaNomi = null, davr, hisoblar, onYop, o
         {bogSel(t('Obyekt'), obyekt, obyektlar, (id) => { setObyekt(id); yangiOp(); })}
         <div><span className={yorliq}>{t('Hujjat raqami')}</span><input aria-label={t('Hujjat raqami')} className={kirit} value={raqam} maxLength={60} onChange={(e) => { setRaqam(e.target.value); yangiOp(); }} /></div>
         <div><span className={yorliq}>{t('QQS summasi')}</span><MoneyInput aria-label={t('QQS summasi')} inputMode="decimal" className={`${kirit} tabular-nums`} value={qqs} onValueChange={(v) => { setQqs(v); yangiOp(); }} /></div>
+        {kt === '6010' && <div><span className={yorliq}>{t('To‘lov muddati (ixtiyoriy)')}</span><input type="date" aria-label={t('To‘lov muddati (ixtiyoriy)')} className={kirit} value={muddat} onChange={(e) => setMuddat(e.target.value)} /></div>}
         <div className="col-span-2 sm:col-span-3"><span className={yorliq}>{t('Izoh')}</span><input aria-label={t('Izoh')} className={kirit} value={izoh} onChange={(e) => { setIzoh(e.target.value); yangiOp(); }} maxLength={300} /></div>
       </div>
       <p className="text-[11.5px] text-text-mute">{t('Hujjat raqami va QQS hozircha faqat izohga yoziladi: QQS reyestriga tushmaydi. QQS ni 4410 hisobga alohida provodka bilan yozing.')}</p>

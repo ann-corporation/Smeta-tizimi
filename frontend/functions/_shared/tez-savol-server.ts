@@ -69,6 +69,12 @@ function manba(ctx: Ctx, t: Tarjima): TezManba {
       const baj = obyektmi(k.bajarildi) ? k.bajarildi : {};
       return { ok: true, natija: { ...n, kartalar: { ...k, bajarildi: { ...baj, davr: summaPaket(baj.davr) } }, shartnomalar: Array.isArray(n.shartnomalar) ? n.shartnomalar : [] } as never };
     },
+    obyektlar: async (k) => {
+      const j = await chaqir(ctx, 'sb', { jadval: 't2_obyekt_jami', filtr: `kompaniya_id=eq.${k}`, ustunlar: 'id,nom', limit: 5000 });
+      if (j?.ok !== true || !Array.isArray(j.qatorlar)) return { ok: false, error: sabab(j, t('Obyektlar ro‘yxatini o‘qib bo‘lmadi.')) };
+      const nomlar = (j.qatorlar as Tana[]).map((o) => String(o.nom ?? ''));
+      return { ok: true, jami: typeof j.jamiServerda === 'number' ? j.jamiServerda : nomlar.length, nomlar };
+    },
     omborKontekst: () => ombor({ amal: 'kontekst' }),
     omborQoldiq: (k, s, filtr, limit, offset) => ombor({ amal: 'qoldiq', kompaniya_id: k, sklad_id: s, filtr, limit, offset }),
   };
@@ -79,13 +85,7 @@ export type TezSoragan = { kompaniyaId: number; ruxsatlar: readonly string[]; su
 export async function tezSavolServer(ctx: Ctx, n: TezNiyat, k: TezSoragan): Promise<TezJavob> {
   const t = await tarjimon(k.til);
   try {
-    let obyektSoni: number | null = null;
-    if (n.tur === 'obyekt') {
-      const j = await chaqir(ctx, 'sb', { jadval: 't2_obyekt_jami', filtr: `kompaniya_id=eq.${k.kompaniyaId}`, ustunlar: 'id', limit: 5000 });
-      if (j?.ok !== true || !Array.isArray(j.qatorlar)) return hisoblanmadi(sabab(j, t('Obyektlar ro‘yxati hali yuklanmagan.')), t);
-      obyektSoni = typeof j.jamiServerda === 'number' ? j.jamiServerda : j.qatorlar.length;
-    }
-    return await tezSavolHisobla(n, { ...k, obyektSoni }, manba(ctx, t), t);
+    return await tezSavolHisobla(n, { ...k, obyektSoni: null }, manba(ctx, t), t);
   } catch (e) {
     return hisoblanmadi(e instanceof Error ? e.message : String(e), t);
   }

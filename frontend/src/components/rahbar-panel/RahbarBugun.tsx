@@ -129,6 +129,8 @@ export function TortRaqam({ d }: { d: BuxManba }) {
   const ish = d.osv === undefined ? undefined : osv ? ishHaqiQarzi(osv) : null;
   const soliq = d.osv === undefined ? undefined : soliqQarzi(osv ?? []);
   const qarzim = yet === undefined || ish === undefined ? undefined : menQarzman(yet?.jami ?? null, ish, soliq?.jami ?? null);
+  const muddat = d.tolovMuddat;
+  const hafta = muddat && muddat.muddatli_soni > 0 ? muddat.hafta_summa ?? 0 : null;
   const oy = d.pnl === undefined ? undefined : oyFoydasi(d.pnl);
   const xulosa = pulXulosasi(pul ?? null, qarzim ?? null);
   const yetishmaydi = [yet !== undefined && yet?.jami == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish !== undefined && ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null, soliq !== undefined && soliq.jami == null ? t('soliqlar (64xx, 65xx da yozuv yo‘q)') : null].filter(Boolean) as string[];
@@ -155,6 +157,12 @@ export function TortRaqam({ d }: { d: BuxManba }) {
         <Raqam id="qarzim" nom={t('Men qarzman')} qiymat={qarzim}
           sabab={qarzim === undefined || !yetishmaydi.length ? null : t('Kirmagan: {m}', { m: yetishmaydi.join(', ') })}
           yol={`${BUX}hisobkitob`}
+          izoh={muddat === undefined ? null : (
+            <p className="m-0 text-[11.5px] text-text-dim" data-testid="hafta-tolov">
+              <Link className="underline decoration-dotted underline-offset-2" to={`${BUX}hisobkitob&muddat=7`}>{t('7 kunda to‘lash kerak (yetkazuvchilar)')}</Link>: <Money value={hafta} />
+              {hafta != null ? null : <> · {muddat ? t('ochiq qarzlarga to‘lov muddati kiritilmagan') : t('to‘lov muddatlari manbasi hali yoqilmagan')}</>}
+            </p>
+          )}
           tarif={t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710) + soliq va ajratmalar (64xx, 65xx), buxgalteriya yozuvlaridan.')}
           qatorlar={[...(ish == null ? [] : [{ nom: t('Ish haqi (6710)'), summa: ish, yol: `${BUX}ishhaqi` }]), ...(soliq && soliq.royxat.length ? soliq.royxat.map((r) => ({ nom: `${r.kod} · ${r.nom}`, summa: r.summa as number | null, yol: `${BUX}kartochka&hisob=${r.kod}` })) : [{ nom: t('Soliqlar'), summa: soliq?.jami ?? null, yol: `${BUX}osv` }]), ...(yet?.royxat ?? []).slice(0, 20).map((r) => ({ nom: r.nom || t('Kontragent ko‘rsatilmagan'), summa: r.summa, yol: `${BUX}hisobkitob` }))]} />
         <Raqam id="natija" nom={t('Shu oy natijasi (foyda / zarar)')} qiymat={oy === undefined ? undefined : oy.qiymat}

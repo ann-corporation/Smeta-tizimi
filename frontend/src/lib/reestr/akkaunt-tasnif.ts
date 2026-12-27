@@ -104,6 +104,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_tr_reys: actor_id; t2_username_tarix: foydalanuvchi_id; t2_usta_fakt_qoralama: qaror_actor_id, yozgan_actor_id; t2_xat: actor_id, olindi_actor_id; t2_xizmat_taklif: javob_actor_id; t2_yb_baho: bekor_kim',
     't2_yb_dalil: yaratuvchi_id; t2_yb_haydovchi_hujjat: yangiladi_actor_id; t2_yb_hodisa: actor_id; t2_yb_manzil: yangilagan_id; t2_yb_nizo: moderator_id, ochgan_id; t2_yb_operation: actor_id',
     't2_yb_reys_hujjat: yangiladi_actor_id; t2_yb_tarif: yaratuvchi_id; t2_yb_yuk: yaratuvchi_id; t2_zayavka_xarid: keldi_kim, oldi, tolagan',
+    't2_bux_tolov_muddat: aktor_id; t2_bux_topilma_yopish: yopdi_id, qaytardi_id',
   ],
   texnik: [
     't2_agent_foydalanuvchi_model: actor_id; t2_agent_shaxsiy_sozlama: actor_id; t2_agent_uslub: actor_id; t2_akkaunt_qurilma_izi: foydalanuvchi_id; t2_akkaunt_telefon_izi: foydalanuvchi_id',

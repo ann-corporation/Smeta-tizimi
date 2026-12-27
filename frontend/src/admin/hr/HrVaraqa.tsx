@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { Eye, Send } from 'lucide-react';
-import { t } from '../../i18n/til';
+import { t, tilLocale } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { toast } from '../../umumiy/ui/Toast';
 import { HrKorish } from './HrKorish';
@@ -31,7 +31,7 @@ export function HrVaraqa({ kid, kompaniyaNom, oy, q, ulush, tasdiqlangan, xodimU
 
   const korish = async () => {
     const { hisobVaraqaHujjat } = await import('../../lib/hr/zanjir-hujjat');
-    setBytes(hisobVaraqaHujjat({ kompaniya: kompaniyaNom, oy, tasdiqlangan, q, ulush }));
+    setBytes(hisobVaraqaHujjat({ kompaniya: kompaniyaNom, oy, tasdiqlangan, q, ulush, til: tilLocale().startsWith('ru') ? 'ru' : 'uz' }));
   };
   const yubor = async () => {
     if (!xodimUserId) return;

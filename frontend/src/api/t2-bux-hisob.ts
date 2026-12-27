@@ -209,6 +209,12 @@ export type M29Narxsiz = {
 };
 export const buxM29NarxsizOl = (k: number, f: BuxFiltr = {}) => oqi<M29Narxsiz>('bux_m29_narxsiz_v1', k, f);
 export const buxTolovOl = (k: number, f: BuxFiltr) => oqi<BuxTolovRoyxat>('bux_tolov_v1', k, f);
+/** 6010 ochiq qarzlari muddati bo'yicha; `hafta_summa` — muddati 7 kun ichida (o'tganlari ham). Server funksiyasi yo'q bo'lsa ok: false. */
+export type BuxTolovQarz = { provodka_id: number; manba_tur: string; kontragent: string | null; sana: string; muddat: string | null; summa: number; hafta: boolean };
+export type BuxTolovMuddat = { muddatli_soni: number; muddatsiz_soni: number; hafta_summa: number | null; royxat?: BuxTolovQarz[] };
+export const buxTolovMuddatOl = (k: number, gacha: string) => oqi<BuxTolovMuddat>('bux_tolov_muddat_v1', k, { gacha });
+export type BuxTopilmaYopiq = { kalit: string; imzo: string; sabab: string; kim: string | null; vaqt: string };
+export const buxTopilmaYopiqOl = (k: number) => oqi<{ qatorlar: BuxTopilmaYopiq[] }>('bux_topilma_yopish_ol_v1', k, {});
 
 type YozNatija = AktNatija & { code?: string; xabar?: string };
 export type AvtoNatija = YozNatija & {
@@ -228,6 +234,11 @@ export const buxAvto = (kompaniyaId: number, dry: boolean, operationId: string):
 export const buxQolda = (p: { kompaniyaId: number; sana: string; dtKod: string; ktKod: string; summa: number; kontragentId?: number | null; shartnomaId?: number | null; obyektId?: number | null; izoh?: string | null; operationId: string; tasdiq?: boolean }): Promise<YozNatija & { id?: number; yopiq_davr_ogohlantirish?: boolean }> =>
   yozAmali({ amal: 'bux_qolda_v1', kompaniya_id: p.kompaniyaId, sana: p.sana, dt_kod: p.dtKod, kt_kod: p.ktKod, summa: p.summa, kontragent_id: p.kontragentId ?? null,
     shartnoma_id: p.shartnomaId ?? null, obyekt_id: p.obyektId ?? null, izoh: p.izoh ?? null, operation_id: p.operationId, ...(p.tasdiq ? { tasdiq: true } : {}) });
+export const buxTolovMuddatYoz = (p: { kompaniyaId: number; provodkaId: number; muddat: string | null; operationId: string }): Promise<YozNatija> =>
+  yozAmali({ amal: 'bux_tolov_muddat_yoz_v1', kompaniya_id: p.kompaniyaId, provodka_id: p.provodkaId, muddat: p.muddat, operation_id: p.operationId });
+/** sabab: null — qaytarish. */
+export const buxTopilmaYopish = (p: { kompaniyaId: number; kalit: string; imzo: string; sabab: string | null; operationId: string }): Promise<YozNatija> =>
+  yozAmali({ amal: 'bux_topilma_yopish_v1', kompaniya_id: p.kompaniyaId, kalit: p.kalit, imzo: p.imzo, sabab: p.sabab, operation_id: p.operationId });
 export const buxStorno = (p: { kompaniyaId: number; provodkaId: number; izoh?: string | null; operationId: string }): Promise<YozNatija> =>
   yozAmali({ amal: 'bux_storno_v1', kompaniya_id: p.kompaniyaId, provodka_id: p.provodkaId, izoh: p.izoh ?? null, operation_id: p.operationId });
 export const buxDavr = (p: { kompaniyaId: number; oy: string; amal: 'yop' | 'och'; tasdiq: boolean; izoh?: string | null; operationId: string }): Promise<YozNatija & { ogohlantirishlar?: Array<{ kod: string; xabar: string }> }> =>

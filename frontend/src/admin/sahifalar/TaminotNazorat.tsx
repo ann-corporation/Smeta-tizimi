@@ -42,7 +42,7 @@ export default function TaminotNazorat() {
 function Ichki({ kid }: { kid: number }) {
   const qc = useQueryClient();
   const { obyektlar } = useT2ObyektlarRoyxati(kid);
-  const [bolim, setBolim] = useState<Bolim>('material'); const [davr, setDavr] = useState<Davr>('12'); const [obyekt, setObyekt] = useState<number | null>(null);
+  const [bolim, setBolim] = useState<Bolim>(() => { const x = new URLSearchParams(window.location.search).get('bolim'); return BOLIM.find(([k]) => k === x)?.[0] ?? 'material'; }); const [davr, setDavr] = useState<Davr>('12'); const [obyekt, setObyekt] = useState<number | null>(null);
   const [tanlangan, setTanlangan] = useState<string | null>(null);
 
   // Xulosa serverda hisoblanadi va keshlanadi; xom kirimlar faqat narx kiritish va «Narx harakati» bo'limlarida o'qiladi.

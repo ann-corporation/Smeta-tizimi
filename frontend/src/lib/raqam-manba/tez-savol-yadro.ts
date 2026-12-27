@@ -14,7 +14,7 @@ import { TARIF, avansQismi, qarz, qarzQismi } from './index';
 import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
 
 export type TezNiyat =
-  | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt' }
+  | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt'; royxat?: true }
   | { tur: 'ombor'; material: string };
 
 /** Tarjimon: brauzerda joriy til, serverda so'rovchining tili (global holat o'zgartirilmaydi). */
@@ -26,8 +26,8 @@ export type TezJavob = { matn: string; sahifalar: Array<{ yol: string; nom: stri
 const tekis = (s: string) => s.toLowerCase().replace(/[‘’ʻʼ`´']/g, '').replace(/(^|\s)[fф][\s-]?2(?![0-9])/g, '$1f2');
 const sozlar = (s: string) => s.split(/[^\p{L}\p{N}‘’ʻʼ`'-]+/u).filter(Boolean);
 
-const TOLDIRUVCHI = /^(va|ва|bilan|bor|ekan|hozir|hozirda|bugun|bugungi|jami|umumiy|bizning|biz|bizda|bizdan|mening|men|menda|kompaniya|kompaniyada|kompaniyaning|ayt|ayting|aytib|korsat|korsating|ber|bering|qilib|iltimos|so?m|sum|summa|summasi|edi|esa|endi|qani|ҳозир|бор|жами|бизнинг|менинг|the|do|does|we|i|have|is|are|there|our|my|now|today|total|in|at|of|on|show|tell|me|please|сейчас|у|нас|меня|в|на|всего|сегодня|наш|наша|наши|мой|моя|покажи|скажи|какой|какая|какие|есть|и|пожалуйста|а)$/;
-const QANCHA = /^(qancha|qanaqa|qanday|necha|nechta|сколько|how|much|many|what|қанча|нечта|канча|qoldi|qoldiq|qoldigi|остаток|остатки|остатке|balance|soni|количество|count|қолдиқ)/;
+const TOLDIRUVCHI = /^(va|ва|bilan|bor|ekan|hozir|hozirda|bugun|bugungi|jami|umumiy|bizning|biz|bizda|bizdan|mening|men|menda|kompaniya|kompaniyada|kompaniyaning|ayt|ayting|aytib|korsat|korsating|ber|bering|qilib|iltimos|so?m|sum|summa|summasi|edi|esa|endi|qani|ҳозир|бор|жами|бизнинг|менинг|the|do|does|we|i|have|is|are|there|our|my|now|today|total|in|at|of|on|show|tell|me|please|сейчас|у|нас|меня|в|на|всего|сегодня|наш|наша|наши|мой|моя|покажи|скажи|какой|какая|какие|есть|и|пожалуйста|а|bormi|борми|hamma|barcha|ҳамма|барча|умумий|ozi|ўзи|hozircha|все|всех|мои|мой|all|менда|бизда|менга|менинг|курсат|кўрсат)$/;
+const QANCHA = /^(qancha|qanaqa|qanday|necha|nechta|сколько|how|much|many|what|қанча|нечта|канча|qoldi|qoldiq|qoldigi|остаток|остатки|остатке|balance|soni|sanogi|количество|count|қолдиқ|сони|miqdor)/;
 /** Yozuv buyrug'i — savol emas. */
 const BUYRUQ = /(^| )(yoz|yozib|kirit|kiriting|qosh|qoshing|tola|tolang|toladim|chiqar|chiqim|kirim|ochir|оплати|запиши|добавь|внеси|удали|pay|add|record|delete)( |$)/;
 
@@ -41,7 +41,9 @@ const BIZMI = /^(мы|я|we|i|biz|men)$/;
 const F2 = /^f2/;
 const AKT = /^(f2|akt|акт|bajar|выполн|done|forma|форм)/;
 const OMBOR = /^(ombor|sklad|склад|warehouse|stock|омбор)/;
-const OBYEKT = /^(obyekt|объект|object|site|объектов|обьект)/;
+const OBYEKT = /^(obyekt|obekt|объект|обьект|обект|object|site|stroyk|стройк)/;
+/* Ro'yxat so'rovi: «qaysi obyektlarim bor», «obyektlar ro'yxati», «список объектов». */
+const ROYXAT = /^(royxat|рўйхат|руйхат|список|перечень|list|qaysi|қайси|кайси|which|какие|korsat|kursat|кўрсат|курсат|покажи|show|перечисли|sanab)/;
 const OY = /(^| )(bu oy\w*|shu oy\w*|joriy oy\w*|бу ой\S*|this month|в этом месяце|за этот месяц|этот месяц|этого месяца|текущ\S* месяц\S*)( |$)/u;
 
 export function tezSavolTani(savol: string): TezNiyat | null {
@@ -52,7 +54,7 @@ export function tezSavolTani(savol: string): TezNiyat | null {
   const bor = (re: RegExp) => s.some((w) => re.test(w));
   const faqat = (x: string[], ...re: RegExp[]) => x.every((w) => TOLDIRUVCHI.test(w) || QANCHA.test(w) || re.some((r) => r.test(w)));
   const soraydi = bor(QANCHA) || /\?\s*$/.test(savol);
-  if (!soraydi) return null;
+  if (!soraydi && !(bor(OBYEKT) && bor(ROYXAT))) return null;
 
   /* Aniq ombor raqami yoki «markaziy ombor» — bu yerda emas (material deb o'qilmasin), mavjud oqimga. */
   if (bor(OMBOR) && bor(QANCHA) && !/[#№]\s*\d|markazi|марказий|центральн|central/i.test(savol)) {
@@ -62,7 +64,7 @@ export function tezSavolTani(savol: string): TezNiyat | null {
     const material = qolgan.map((w) => (w.length > 5 ? w.replace(/(dan|ning)$/i, '') : w)).map((w) => (/^[а-яё]{5,}$/i.test(w) ? w.replace(/[аяыиу]$/i, '') : w)).join(' ');
     return { tur: 'ombor', material };
   }
-  if (bor(OBYEKT) && faqat(s, OBYEKT)) return { tur: 'obyekt' };
+  if (bor(OBYEKT) && faqat(s, OBYEKT, ROYXAT)) return bor(ROYXAT) && !bor(QANCHA) ? { tur: 'obyekt', royxat: true } : { tur: 'obyekt' };
   if (bor(F2) && OY.test(s.join(' '))) {
     const qoldiq = sozlar(s.join(' ').replace(OY, ' '));
     return faqat(qoldiq, AKT) ? { tur: 'f2oy' } : null;
@@ -97,6 +99,8 @@ export type TezManba = {
   omborKontekst: () => Promise<{ ok: true; omborlar: Array<{ id: number; kompaniya_id: number; nomi: string }> } | TezOmborXato>;
   omborQoldiq: (kompaniyaId: number, skladId: number, filtr: { qidir?: string }, limit: number, offset: number) =>
     Promise<{ ok: true; jami: number; qatorlar: Array<{ nomi: string; birligi: string; qoldiq: number }> } | TezOmborXato>;
+  /* Kompaniya obyektlari (ekran ro'yxati manbasi): chat hali yuklamagan bo'lsa ham soni va nomlari shu yerdan. */
+  obyektlar: (kompaniyaId: number) => Promise<{ ok: true; jami: number; nomlar: string[] } | { ok: false; error: string }>;
 };
 
 export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezManba, t: Tarjima = ekranT): Promise<TezJavob> {
@@ -148,8 +152,14 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
         '/admin/buxgalteriya?tab=hisobkitob', t('Hisob-kitob'));
     }
     if (n.tur === 'obyekt') {
-      if (k.obyektSoni == null) return bilmadi(t('Obyektlar ro‘yxati hali yuklanmagan.'));
-      return javob(`${t('Obyektlar soni')}: **${k.obyektSoni}**`, t('Joriy kompaniyada sizga ko‘rinadigan obyektlar.'), '/admin/obyektlar', t('Obyektlar'));
+      let soni = k.obyektSoni, nomlar: string[] = [];
+      if (soni == null || n.royxat) {
+        const r = await manba.obyektlar(kid);
+        if (!r.ok) return bilmadi(r.error);
+        soni = r.jami; nomlar = r.nomlar;
+      }
+      const qator = n.royxat && nomlar.length ? `\n${nomlar.slice(0, 20).map((x) => `- ${x}`).join('\n')}${soni > 20 ? `\n${t('Yana {n} ta', { n: soni - 20 })}` : ''}` : '';
+      return javob(`${t('Obyektlar soni')}: **${soni}**${qator}`, t('Joriy kompaniyada sizga ko‘rinadigan obyektlar.'), '/admin/obyektlar', t('Obyektlar'));
     }
     if (!mumkin('warehouse.read', 'warehouse.write')) return yoq;
     const kon = await omborKontekst();

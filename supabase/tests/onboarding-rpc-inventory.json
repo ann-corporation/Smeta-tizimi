@@ -2540,6 +2540,51 @@
   "pglite": "SINALDI_OK"
  },
  {
+  "rpc": "t2_bux_tolov_muddat_yoz_v1",
+  "imzo": "t2_bux_tolov_muddat_yoz_v1(bigint,bigint,bigint,date,uuid)",
+  "command": "bux_tolov_muddat_yoz_v1",
+  "natija_kalitlari": [
+   "bux_tolov_muddat",
+   "bux_tolov_muddat_yoz_v1",
+   "buxgalteriya",
+   "code",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/QoldaForma.tsx",
+   "frontend/src/admin/buxgalteriya/TolovMuddatlari.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_topilma_yopish_v1",
+  "imzo": "t2_bux_topilma_yopish_v1(bigint,bigint,text,text,text,uuid)",
+  "command": "bux_topilma_yopish_v1",
+  "natija_kalitlari": [
+   "bux_topilma_yopish_v1",
+   "code",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/components/rahbar-panel/useYopilganlar.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
   "rpc": "t2_bux_kassa_bekor_v1",
   "imzo": "t2_bux_kassa_bekor_v1(bigint,bigint,bigint,uuid)",
   "command": "bux_kassa_bekor_v1",
