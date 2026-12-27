@@ -236,7 +236,11 @@ fun SuhbatOynaEkran(
     // Ochilganda navbatdagilar ketadi; tarmoq xatosi qolsa har 15 soniyada (faqat navbat bo'sh bo'lmasa) yana.
     LaunchedEffect(chatId, onlayn, qayta) {
         navbat.hammasiniYubor()
-        while (navbat.kutilayotgan(chatId).any { it.xato == null || it.xato == SuhbatNavbat.TARMOQ }) { delay(15_000); navbat.hammasiniYubor() }
+        var ketma = 0
+        while (navbat.kutilayotgan(chatId).any { it.xato == null || it.xato == SuhbatNavbat.TARMOQ }) {
+            delay(uz.anncorp.smeta.core.data.RetryLimits.backoffMs(++ketma, 15_000, kotlin.random.Random.nextDouble()))
+            navbat.hammasiniYubor()
+        }
     }
     LaunchedEffect(chatId, push) {
         push?.collect { e ->

@@ -225,7 +225,7 @@ export function YagonaQoldiq({ kompaniyaId, obyektlar, obyektId: boshObyekt, skl
         <span>{offset + 1}-{Math.min(offset + SAHIFA, jami)} / {jami}</span>
         <span className="flex gap-2"><button type="button" className="fz-btn min-h-[44px]" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - SAHIFA))}>{t('Oldingi')}</button>
           <button type="button" className="fz-btn min-h-[44px]" disabled={offset + SAHIFA >= jami} onClick={() => setOffset(offset + SAHIFA)}>{t('Keyingi')}</button></span></div>}
-      {sklad && menyu}
+      {menyu}
       {sklad && karta && <MaterialKartasi kompaniyaId={kompaniyaId} skladId={sklad.id} guruh={karta} yozishMumkin={sklad.yozishMumkin} obyektNomi={obyektNomi} onYop={() => setKarta(null)} onO_zgardi={() => { sklad.onOzgardi(); void sahifaYukla(); }} />}
     </div>
   );

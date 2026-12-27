@@ -12,6 +12,8 @@ export type Profil = { id: number; ism: string; username?: string | null; avatar
 export type Kutilayotgan = {
   klient_id: string; suhbat: string; matn: string; javob_seq: number | null; vaqt: number; xato?: string;
   fayl?: { nom: string; bayt: number; rasm: boolean }; karta?: KartaHavola;
+  /** Avtomatik yuborish hisobi (varaq qayta ochilsa ham saqlanadi): urinishlar, birinchisining vaqti, keyingisi qachondan keyin. */
+  urinish?: number; birinchi?: number; keyingi?: number;
 };
 
 export type SuhbatHolat = {
@@ -45,6 +47,7 @@ export type Harakat =
   | { t: 'kutilmoqda'; k: Kutilayotgan }
   | { t: 'kutilgan_xato'; klient_id: string; xato: string }
   | { t: 'kutilgan_qayta'; klient_id: string }
+  | { t: 'kutilgan_urinish'; klient_id: string; urinish: number; birinchi: number; keyingi: number }
   | { t: 'server'; f: WsServer };
 
 const tartibla = (r: RoyxatElement[]) => [...r].sort((a, b) => b.oxirgi_vaqt - a.oxirgi_vaqt || a.suhbat.localeCompare(b.suhbat));
@@ -94,7 +97,9 @@ export function reducer(h: SuhbatHolat, a: Harakat): SuhbatHolat {
     case 'kutilgan_xato':
       return { ...h, kutilayotgan: h.kutilayotgan.map(k => (k.klient_id === a.klient_id ? { ...k, xato: a.xato } : k)) };
     case 'kutilgan_qayta':
-      return { ...h, kutilayotgan: h.kutilayotgan.map(k => (k.klient_id === a.klient_id ? { ...k, xato: undefined } : k)) };
+      return { ...h, kutilayotgan: h.kutilayotgan.map(k => (k.klient_id === a.klient_id ? { ...k, xato: undefined, urinish: undefined, birinchi: undefined, keyingi: undefined } : k)) };
+    case 'kutilgan_urinish':
+      return { ...h, kutilayotgan: h.kutilayotgan.map(k => (k.klient_id === a.klient_id ? { ...k, urinish: a.urinish, birinchi: a.birinchi, keyingi: a.keyingi } : k)) };
     case 'server': {
       const f = a.f;
       if (f.t === 'salom') return { ...h, men: f.u };

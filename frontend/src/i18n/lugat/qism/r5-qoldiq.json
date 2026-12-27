@@ -1,4 +1,5 @@
 {
+  "Fakt hajmlari": { "ru": "Объёмы факта", "en": "Actual quantities" },
   "Mos keladi": { "ru": "Подходит", "en": "Good fit" },
   "Namuna yoki protokol raqami": { "ru": "Номер образца или протокола", "en": "Sample or protocol number" },
   "Kutilayotgan va rad etilgan": { "ru": "Ожидающие и отклонённые", "en": "Waiting and rejected" },
@@ -10,6 +11,5 @@
   "Urinishlar tugadi — xabar yuborilmadi.": { "ru": "Попытки исчерпаны — сообщение не отправлено.", "en": "No attempts left — the message was not sent." },
   "Server qabul qilmadi ({kod}).": { "ru": "Сервер не принял ({kod}).", "en": "The server did not accept it ({kod})." },
   "Jarvis suhbati serverga saqlanmadi: {sabab}": { "ru": "Беседа Jarvis не сохранена на сервере: {sabab}", "en": "The Jarvis conversation was not saved on the server: {sabab}" },
-  "Mavqe qiymati noto‘g‘ri": { "ru": "Неверное значение роли компании", "en": "Invalid company role value" },
   "Shu shartnomada shunday to‘lov bor: {hujjat}. Ikkinchisi kerak bo‘lsagina saqlang.": { "ru": "По этому договору такой платёж уже есть: {hujjat}. Сохраняйте, только если нужен второй.", "en": "This contract already has such a payment: {hujjat}. Save only if a second one is needed." }
 }
