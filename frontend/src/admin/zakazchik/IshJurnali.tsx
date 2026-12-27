@@ -16,6 +16,7 @@ import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
+import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { jurnalYigish, kunBoshmi, BOLIM_NOMI, davrYaroqlimi, type JurnalModeli, type ManbaToplam } from '../../lib/ish-jurnali/yigish';
 import { PROSTOY_SABAB_NOMI, type ProstoySabab } from '../../lib/quruvchi/maydon';
 import { bushQoshimcha, type KunQoshimcha } from '../../lib/ish-jurnali/qoshimcha';
@@ -66,7 +67,8 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId:
   const [obyektId, setObyektId] = useState<number | null>(obyekt ?? null);
   const [globalId] = useGlobalObyektId();
   const bugun = bugunToshkent();
-  const yozadi = useRuxsat('fakt.write');
+  const faqatOqish = useFaqatOqish();
+  const yozadi = useRuxsat('fakt.write') && !faqatOqish;
   const [dan, setDan] = useState(`${bugun.slice(0, 7)}-01`);
   const [gacha, setGacha] = useState(bugun);
   const [kun, setKun] = useState(bugun);
@@ -271,7 +273,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom, obyekt }: { kompaniyaId:
             <ul className="space-y-1 text-xs" aria-label={t('Mas’ul shaxslar')}>
               {masullar.map((x) => <li key={x.rol} data-testid={`masul-${x.rol}`}><b>{t(x.nom)}:</b> {x.qiymat || <span className="text-text-dim">{t('kiritilmagan')}</span>}{x.man && <span className="text-text-dim"> · {t(x.man)}</span>}</li>)}
             </ul>
-            <HujjatTomonlariPanel qiymat={nomlar} onChange={saqlaNomlar} tafsilot={tafsilot} />
+            <fieldset disabled={faqatOqish} className="m-0 min-w-0 border-0 p-0"><HujjatTomonlariPanel qiymat={nomlar} onChange={saqlaNomlar} tafsilot={tafsilot} /></fieldset>
             {tab === 'umumiy' && model && <p className="text-xs text-text-dim" data-testid="jurnal-jami">{t('Jami')}: {model.jami.length ? model.jami.map((j) => `${j.hajm} ${j.birlik}`.trim()).join(' · ') : '—'} · {t('kun')}: {model.kunlar.length}</p>}
             {tab === 'umumiy' && model && model.yoq.length > 0 && <p className="text-xs text-text-dim">{t('Ma’lumot yo‘q bo‘limlar')}: {model.yoq.map((y) => t(BOLIM_NOMI[y.bolim])).join(', ')}</p>}
             {tab === 'umumiy' && <HujjatTugmalari kalit="ish_jurnali" yasa={umumiyYasa} kompaniyaId={kompaniyaId} obyektId={obyektId} disabled={!model || yuklanmoqda} sabab={`Общий журнал работ · ${obyektNom ?? ''} · ${dan} - ${gacha}`} />}

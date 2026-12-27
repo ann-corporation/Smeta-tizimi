@@ -5,6 +5,8 @@ import { toast } from '../../umumiy/ui/Toast';
 import { omborEksport, omborHisobot, omborNarxQoy, type DavrBelgisi, type OmborHisobot, type OmborHisobotFiltr } from '../../api/t2-ombor';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { omborXatoMatni } from './ombor-xato';
+import { KirimStornoOyna, type StornoQator } from './KirimStorno';
+import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 
 /**
@@ -19,7 +21,9 @@ const DAVRLAR: { k: DavrBelgisi; nom: string }[] = [
 ];
 const SAHIFA = 50;
 
-export function OmborHisobotPaneli({ kompaniyaId, skladId, yangilash, kompakt = false, yozishMumkin = false }: { kompaniyaId: number; skladId: number; yangilash: number; kompakt?: boolean; yozishMumkin?: boolean }) {
+export function OmborHisobotPaneli({ kompaniyaId, skladId, yangilash, kompakt = false, yozishMumkin = false, onO_zgardi }: { kompaniyaId: number; skladId: number; yangilash: number; kompakt?: boolean; yozishMumkin?: boolean; onO_zgardi?: () => void }) {
+  const [storno, setStorno] = useState<StornoQator | null>(null);
+  const { bog, menyu } = useKontekstMenyu();
   const [narxQoy, setNarxQoy] = useState<{ id: number; v: string } | null>(null);
   const [davr, setDavr] = useState<DavrBelgisi>(kompakt ? 'bugun' : 'oy'); const [dan, setDan] = useState(''); const [gacha, setGacha] = useState('');
   const [op, setOp] = useState<'' | 'prixod' | 'rasxod'>(''); const [qidir, setQidir] = useState(''); const [yetkazuvchi, setYetkazuvchi] = useState(''); const [qabul, setQabul] = useState(''); const [obyekt, setObyekt] = useState('');
@@ -73,6 +77,8 @@ export function OmborHisobotPaneli({ kompaniyaId, skladId, yangilash, kompakt = 
           <input aria-label={t('Kimga (prorab / brigada)')} placeholder={t('Kimga (prorab / brigada)')} value={qabul} onChange={(e) => setQabul(e.target.value)} className={inp} />
           <input aria-label={t('Obyekt')} placeholder={t('Obyekt')} value={obyekt} onChange={(e) => setObyekt(e.target.value)} className={inp} /></div></details>
     </>}
+    {menyu}
+    {storno && <KirimStornoOyna kompaniyaId={kompaniyaId} skladId={skladId} qator={storno} onYop={() => setStorno(null)} onTayyor={() => { void yukla(); onO_zgardi?.(); }} />}
     {xato && <p role="alert" className="m-0 text-[13px] text-danger">{xato}</p>}
     {j && <div className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 text-[13px] sm:grid-cols-2" aria-label={t('Jami')}>
       <div><p className="m-0 font-semibold">{t('Kirim')}: {j.kirim_soni}</p>
@@ -86,8 +92,9 @@ export function OmborHisobotPaneli({ kompaniyaId, skladId, yangilash, kompakt = 
     <div className="overflow-x-auto"><table className="w-full min-w-[640px] border-collapse text-[13px]">
       <thead><tr className="text-left text-text-mute"><th className="p-2">{t('Sana')}</th><th className="p-2">{t('Amal')}</th><th className="p-2">{t('Material')}</th><th className="p-2 text-right">{t('Miqdor')}</th>
         <th className="p-2">{t('Kim / kimdan')}</th>{!kompakt && <th className="p-2 text-right">{t('Summa (QQS siz)')}</th>}{!kompakt && <th className="p-2 text-right">{t('QQS bilan')}</th>}</tr></thead>
-      <tbody>{(data?.qatorlar ?? []).map((h) => <tr key={h.id} className="border-t border-border">
-        <td className="whitespace-nowrap p-2">{h.sana}</td><td className="p-2">{h.operatsiya === 'prixod' ? t('Kirim') : h.obyekt_id != null ? t('Obyektga berildi') : t('Chiqim')}</td><td className="p-2">{h.nomi}</td>
+      <tbody>{(data?.qatorlar ?? []).map((h) => <tr key={h.id} {...(yozishMumkin && h.operatsiya === 'prixod' ? bog(() => [{ nom: t('Storno'), xavfli: true, bos: () => setStorno({ id: h.id, nomi: h.nomi, izoh: h.izoh }) }, nusxaBandi(t('Nomni nusxalash'), h.nomi)], { nom: h.nomi }) : {})} className="border-t border-border">
+        <td className="whitespace-nowrap p-2">{h.sana}</td><td className="p-2">{h.operatsiya === 'prixod' ? t('Kirim') : h.obyekt_id != null ? t('Obyektga berildi') : t('Chiqim')}
+          {yozishMumkin && h.operatsiya === 'prixod' && <button type="button" className="fz-btn ml-2 min-h-[36px] text-danger" onClick={() => setStorno({ id: h.id, nomi: h.nomi, izoh: h.izoh })}>{t('Storno')}</button>}</td><td className="p-2">{h.nomi}</td>
         <td className="whitespace-nowrap p-2 text-right">{n(h.obyomi)} {h.birligi}</td><td className="p-2">{h.kontragent}{h.obyekt ? ` · ${h.obyekt}` : ''}</td>
         {!kompakt && <td className="whitespace-nowrap p-2 text-right">{h.summa != null ? pul(h.summa) : h.operatsiya === 'prixod' ? (narxQoy?.id === h.id
           ? <span className="inline-flex gap-1"><MoneyInput aria-label={t('Narx (ixtiyoriy)')} inputMode="decimal" value={narxQoy.v} onValueChange={(v) => setNarxQoy({ id: h.id, v })} className="h-[40px] w-28 rounded-md border border-[var(--border-strong)] bg-bg px-2" />

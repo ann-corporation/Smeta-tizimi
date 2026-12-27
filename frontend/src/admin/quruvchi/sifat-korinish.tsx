@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
+import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import {
@@ -485,11 +486,13 @@ export function GeodezKarta({ g, ish = null, obyektNom, kompaniyaId, yoqilgan, o
 }
 function BekorTugma({ kompaniyaId, tur, id, yoqilgan, onBekor }: { kompaniyaId: number; tur: 'sxema' | 'geodez'; id: number; yoqilgan: boolean; onBekor: () => void }) {
   const [ochiq, setOchiq] = useState(false); const [sabab, setSabab] = useState(''); const [band, setBand] = useState(false);
+  const faqatOqish = useFaqatOqish();
   const yubor = async () => {
     setBand(true);
     try { const r = await ijroBekor({ kompaniyaId, tur, yozuvId: id, sabab: sabab.trim() }); if (!r.ok) { toast(t(r.xato), 'danger'); return; } toast(t('Bekor qilindi.'), 'ok'); onBekor(); }
     finally { setBand(false); }
   };
+  if (faqatOqish) return null;
   return <>
     <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" disabled={!yoqilgan} onClick={() => setOchiq((x) => !x)}>{t('Bekor qilish')}</button>
     {ochiq && <span className="flex w-full gap-1"><input className={`${inp} mt-0 flex-1`} aria-label={t('Bekor qilish sababi')} placeholder={t('Bekor qilish sababi')} value={sabab} onChange={(e) => setSabab(e.target.value)} />
@@ -515,6 +518,7 @@ const NAVBAT_TUR: Record<NavbatQator['tur'], { nom: string; geodez: GeodezTur | 
 export function GeodezistKorinish({ kompaniyaId, obyektId, obyektNom, bugun, tayyor }: { kompaniyaId: number; obyektId: number; obyektNom: string; bugun: string; tayyor?: GeodezistManba }) {
   const [data, setData] = useState<GeodezistManba | null>(tayyor ?? null);
   const [n, setN] = useState(0);
+  const faqatOqish = useFaqatOqish();
   const [ochiq, setOchiq] = useState<{ kalit: string; tur: 'geodez' | 'sxema'; geodez: GeodezTur; aosrId: number | null; qatorId: number | null; nom: string | null } | null>(null);
   useEffect(() => {
     if (tayyor) return; let b = false; setData(null);
@@ -542,7 +546,7 @@ export function GeodezistKorinish({ kompaniyaId, obyektId, obyektNom, bugun, tay
         {navbat && navbat.length === 0 && <div className="text-[13px] text-text-mute">{t('Hozircha razbivka yoki s‘yomka kutayotgan ish yo‘q')}</div>}
         {navbat && navbat.length > 0 && <ul className="flex flex-col gap-1">{navbat.slice(0, 50).map((q) => (
           <li key={q.kalit} className="rounded border border-border px-2 py-1.5 text-[13px]" data-testid="navbat-qator">
-            <button type="button" className="flex w-full min-h-[44px] flex-col items-start text-left" aria-expanded={ochiq?.kalit === q.kalit}
+            <button type="button" className="flex w-full min-h-[44px] flex-col items-start text-left" aria-expanded={ochiq?.kalit === q.kalit} disabled={faqatOqish}
               onClick={() => setOchiq(ochiq?.kalit === q.kalit ? null : { kalit: q.kalit, tur: NAVBAT_TUR[q.tur].geodez ? 'geodez' : 'sxema', geodez: NAVBAT_TUR[q.tur].geodez ?? 'syomka', aosrId: q.aosrId, qatorId: q.qatorId, nom: q.nom })}>
               <span className="flex flex-wrap items-center gap-1"><SChip rang={q.kechikish ? 'danger' : 'warn'}>{t(NAVBAT_TUR[q.tur].nom)}</SChip><span className="font-medium">{q.kod ? `${q.kod} · ` : ''}{q.nom}</span></span>
               <span className="text-[12px] text-text-mute">{t(q.sabab)}{q.muddat ? ` · ${q.muddat}` : ''}</span>
@@ -554,11 +558,11 @@ export function GeodezistKorinish({ kompaniyaId, obyektId, obyektNom, bugun, tay
         ))}</ul>}
         <div className="mt-2 text-[11px] text-text-mute">{t('Manba')}: {t('Kalendar reja (7 kun ichida boshlanadigan ishlar), imzolanmagan АОСР, fakt hajmi bor yashirin ishlar')}</div>
       </section>
-      <section className="rounded-md border border-border p-3" aria-label={t('Yangi geodezik akt')}>
+      {!faqatOqish && <section className="rounded-md border border-border p-3" aria-label={t('Yangi geodezik akt')}>
         <h3 className="mb-2 text-[14px] font-semibold">{t('Yangi geodezik akt')}</h3>
         <div className="flex flex-wrap gap-1">{(['razbivka', 'reper', 'syomka'] as const).map((k) => <button key={k} type="button" className="fz-btn min-h-[44px]" onClick={() => yangiAkt(k)}>{t(GEODEZ_TUR_NOMI[k])}</button>)}</div>
         {ochiq?.kalit === 'yangi' && <GeodezForma kompaniyaId={kompaniyaId} obyektId={obyektId} tur={ochiq.geodez} aosrId={null} qatorId={null} ishNom={null} mavjud={ijro.geodez} yoqilgan={yoqilgan} onSaqlandi={yangila} onYop={() => setOchiq(null)} />}
-      </section>
+      </section>}
       {data.sifat.ok && (
         <section className="rounded-md border border-border p-3" aria-label={t('Obyekt geodezik hujjatlari')}>
           <h3 className="mb-2 text-[14px] font-semibold">{t('Obyekt geodezik hujjatlari')} <span className="text-[12px] font-normal text-text-mute">({ijro.geodez.length + ijro.sxemalar.length})</span></h3>
