@@ -95,7 +95,27 @@ private fun KirimForma(c: Ctx, w: Warehouse, onSaved: () -> Unit) {
     val birlikNarx = if (narx.isBlank()) "" else if (jamiRejim) birlikNarxi(narx, miqdor) else narx
     val xato = checkKirim(nomi, birlik, miqdor, narx) != null || (narx.isNotBlank() && birlikNarx == null)
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    fun saqla() {
+        val f = KirimHujjatForma(nomi, birlik, miqdor, birlikNarx.orEmpty(), qqs, sana, yetkazuvchi, raqam, hujjatSana)
+        val id = op.value?.takeIf { it.first == f }?.second ?: UUID.randomUUID().toString()
+        op.value = f to id
+        busy = true; natija = null
+        scope.launch {
+            val r = c.repo.omborCall(kirimHujjatBody(c.place.companyId, w.id, f, id))
+            val code = omborCode(r)
+            Log.i("ombor kirim status=${r.status} ok=${code == null}")
+            natija = when {
+                r.networkError -> false to Tx.offlineWrite
+                r.status == 403 -> false to Tx.forbidden
+                code != null -> false to (ziddiyatMatni(r) ?: "${T("Saqlanmadi")}: $code")
+                r.body.toString().contains("\"narx_saqlanmadi\":true") -> true to T("Saqlandi, lekin narx saqlanmadi")
+                else -> true to "${T("Saqlandi")}: ${f.nomi} ${f.miqdor} ${f.birligi}"
+            }
+            if (code == null) { op.value = null; nomi = ""; miqdor = ""; narx = ""; onSaved() }
+            busy = false
+        }
+    }
+    Column(Modifier.fillMaxWidth().ctrlS(!busy && !xato) { saqla() }.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QInput(nomi, { nomi = it }, label = T("Material"), singleLine = true, modifier = Modifier.width(320.dp))
             QInput(birlik, { birlik = it }, label = T("Birlik"), singleLine = true, modifier = Modifier.width(90.dp))
@@ -113,26 +133,7 @@ private fun KirimForma(c: Ctx, w: Warehouse, onSaved: () -> Unit) {
             QInput(yetkazuvchi, { yetkazuvchi = it }, label = T("Yetkazib beruvchi"), singleLine = true, modifier = Modifier.width(240.dp))
             QInput(raqam, { raqam = it }, label = T("Hujjat raqami"), singleLine = true, modifier = Modifier.width(140.dp))
             QDateField(hujjatSana.ifBlank { null }, { hujjatSana = it }, label = T("Hujjat sanasi"), modifier = Modifier.width(150.dp))
-            QPrimaryButton(enabled = !busy && !xato, onClick = {
-                val f = KirimHujjatForma(nomi, birlik, miqdor, birlikNarx.orEmpty(), qqs, sana, yetkazuvchi, raqam, hujjatSana)
-                val id = op.value?.takeIf { it.first == f }?.second ?: UUID.randomUUID().toString()
-                op.value = f to id
-                busy = true; natija = null
-                scope.launch {
-                    val r = c.repo.omborCall(kirimHujjatBody(c.place.companyId, w.id, f, id))
-                    val code = omborCode(r)
-                    Log.i("ombor kirim status=${r.status} ok=${code == null}")
-                    natija = when {
-                        r.networkError -> false to Tx.offlineWrite
-                        r.status == 403 -> false to Tx.forbidden
-                        code != null -> false to "${T("Saqlanmadi")}: $code"
-                        r.body.toString().contains("\"narx_saqlanmadi\":true") -> true to T("Saqlandi, lekin narx saqlanmadi")
-                        else -> true to "${T("Saqlandi")}: ${f.nomi} ${f.miqdor} ${f.birligi}"
-                    }
-                    if (code == null) { op.value = null; nomi = ""; miqdor = ""; narx = ""; onSaved() }
-                    busy = false
-                }
-            }) { Text(T("Saqlash")) }
+            QPrimaryButton(enabled = !busy && !xato, onClick = { saqla() }) { Text(T("Saqlash")) }
         }
         natija?.let { (ok, m) -> QNote(m, tone = if (ok) QTone.Ok else QTone.Danger) }
     }

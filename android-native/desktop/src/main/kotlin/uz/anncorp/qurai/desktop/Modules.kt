@@ -38,6 +38,7 @@ import uz.anncorp.smeta.feature.disk.detailText
 import uz.anncorp.smeta.feature.disk.label as diskLabel
 import androidx.compose.runtime.collectAsState
 import uz.anncorp.qurai.ui.theme.Q
+import uz.anncorp.qurai.ui.menyu.QBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -130,7 +131,7 @@ fun SmetaScreen(c: Ctx) = NeedObject(c) { o ->
         val p = pk.valueOrNull() ?: return@Page
         PackStrip("Smeta (server)", mny.valueOrNull()?.get(o.id)?.smeta)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            QInput(q, { q = it }, label = "Kod yoki nom bo'yicha qidirish", singleLine = true, modifier = Modifier.width(380.dp))
+            QInput(q, { q = it }, label = "Kod yoki nom bo'yicha qidirish", singleLine = true, modifier = Modifier.width(380.dp).escTozala(q) { q = "" })
             QSecondaryButton(onClick = { expanded = p.nodes.filter { it.hasChildren }.map { it.id }.toSet() }) { Text("Hammasini yoyish") }
             QSecondaryButton(onClick = { expanded = emptySet() }) { Text("Yig'ish") }
             QHint("${p.nodes.size} ta tugun, ${p.blCount} ta ish")
@@ -156,6 +157,10 @@ fun SmetaScreen(c: Ctx) = NeedObject(c) { o ->
                 QCol(T("F-2 ustamasiz"), 120.dp, true) { x -> if (x.isBl) money(sums[x.id]?.f2?.ustamasiz ?: x.f2Summa) else "" },
             ), modifier = Modifier.fillMaxSize(), key = { it.id },
             onClick = { x -> sel = x.id; if (x.hasChildren) expanded = if (x.id in expanded) expanded - x.id else expanded + x.id },
+            qoshimcha = { r ->
+                listOfNotNull(r.singleOrNull()?.let { x -> QBand(st("Qator tafsiloti")) { sel = x.id } }) +
+                    QBand(st("Hammasini yoyish")) { expanded = p.nodes.filter { it.hasChildren }.map { it.id }.toSet() } + QBand(st("Yig‘ish")) { expanded = emptySet() }
+            },
         )
         }
         if (Q.layout.wide) SmetaRowDetail(selNode, Modifier.width(340.dp).fillMaxHeight()) { sel = null }
@@ -231,6 +236,7 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
                     QCol("Minus", 80.dp, true, { it.negativeRows }) { it.negativeRows?.toString() ?: T_DASH },
                     QCol("Farq", 60.dp) { if (it.hasDiff) "ha" else "" },
                 ), key = { it.id }, onClick = { pick = it }, selected = { it.id == pick?.id },
+                qoshimcha = { r -> r.singleOrNull()?.let { x -> listOf(QBand(st("F-2 tayyorlash")) { pick = x; editing = x }) }.orEmpty() },
             )
         }
         val a = pick
@@ -246,7 +252,7 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
             QHint("Yuklab olinganda tokenlar yechilishi mumkin; qayta yuklash bepul.")
             genMsg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             LazyColumn(Modifier.height(150.dp)) {
-                items(f2docs, key = { it.key }) { g -> GenRow(g, busy == g.key) { fmt -> scope.launch { busy = g.key; genMsg = generate(c, o, g, fmt); busy = null } } }
+                items(f2docs, key = { it.key }) { g -> GenRow(g, busy == g.key, { fmt -> scope.launch { busy = g.key; genMsg = generate(c, o, g, fmt, chop = true); busy = null } }) { fmt -> scope.launch { busy = g.key; genMsg = generate(c, o, g, fmt); busy = null } } }
             }
         }
     }
@@ -279,19 +285,26 @@ private fun ActRows(c: Ctx, o: Obj, a: F2Act) {
 }
 
 /** Builds and opens the file; a refusal (tokens, permission, offline, data) comes back as the text to show, never only a log line. */
-private suspend fun generate(c: Ctx, o: Obj, g: GenItem, fmt: String): String? {
+private suspend fun generate(c: Ctx, o: Obj, g: GenItem, fmt: String, chop: Boolean = false): String? {
     val res = DocGenRepository(c.sv.api).generate(c.place.companyId, o.id, g, fmt)
-    if (res is GenResult.Ready) saveAndOpen(res.name, res.bytes) else Log.i("generate ${res::class.simpleName}")
+    if (res is GenResult.Ready) { if (chop) saveAndPrint(res.name, res.bytes) else saveAndOpen(res.name, res.bytes) } else Log.i("generate ${res::class.simpleName}")
     return genOutcomeText(res)
 }
 
 @Composable
-private fun GenRow(g: GenItem, busy: Boolean, onGen: (String) -> Unit) {
+private fun GenRow(g: GenItem, busy: Boolean, onPrint: (String) -> Unit, onGen: (String) -> Unit) {
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    uz.anncorp.qurai.ui.menyu.QMenyuli({
+        g.formats.map { f -> QBand(uz.anncorp.smeta.core.data.genButtonLabel(g, f), yoqilgan = !busy) { onGen(f) } } +
+            g.formats.map { f -> QBand(st("Chop etish") + ": " + f.uppercase(), yoqilgan = !busy) { onPrint(f) } } +
+            QBand(st("Nusxalash")) { nusxa(g.title) }
+    }) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(g.title, Modifier.weight(1f), maxLines = 2)
         Text(g.state, Modifier.width(110.dp), style = MaterialTheme.typography.labelMedium)
         Text(money(g.amount), Modifier.width(150.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         g.formats.forEach { f -> QSecondaryButton(onClick = { onGen(f) }, enabled = !busy) { Text(uz.anncorp.smeta.core.data.genButtonLabel(g, f)) } }
+    }
     }
     HorizontalDivider(thickness = 0.5.dp)
 }
@@ -320,11 +333,11 @@ fun NakopScreen(c: Ctx) = NeedObject(c) { o ->
         if (own.isEmpty()) QHint("Bu obyekt uchun nakopitelniy / slichitelniy hozircha yo'q (tasdiqlangan F-2 kerak)")
         LazyColumn(Modifier.weight(1f)) {
             items(own, key = { it.key }) { g ->
-                GenRow(g, busy == g.key) { fmt ->
+                fun yasa(fmt: String, chop: Boolean) {
                     scope.launch {
                         busy = g.key; msg = null
                         when (val res = DocGenRepository(c.sv.api).generate(c.place.companyId, o.id, g, fmt)) {
-                            is GenResult.Ready -> saveAndOpen(res.name, res.bytes)
+                            is GenResult.Ready -> if (chop) saveAndPrint(res.name, res.bytes) else saveAndOpen(res.name, res.bytes)
                             GenResult.NoTokens -> msg = "Token yetarli emas"
                             GenResult.Offline -> msg = Tx.offlineWrite
                             GenResult.Forbidden -> msg = Tx.forbidden
@@ -334,6 +347,7 @@ fun NakopScreen(c: Ctx) = NeedObject(c) { o ->
                         busy = null
                     }
                 }
+                GenRow(g, busy == g.key, { yasa(it, true) }) { yasa(it, false) }
             }
         }
     }
@@ -350,7 +364,7 @@ fun NarxScreen(c: Ctx) {
         if (narx == null) { QLoading(); return@Page }
         narx.Banner()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            QInput(q, { q = it }, label = "Resurs qidirish", singleLine = true, modifier = Modifier.width(360.dp))
+            QInput(q, { q = it }, label = "Resurs qidirish", singleLine = true, modifier = Modifier.width(360.dp).escTozala(q) { q = "" })
             QSecondaryButton(onClick = { onlyRisk = !onlyRisk }) { Text(if (onlyRisk) "Hammasi" else "Faqat xavfli farq") }
         }
         val rows = narx.valueOrNull().orEmpty().filter { (q.isBlank() || it.nom.contains(q, true)) && (!onlyRisk || it.xavf) }
@@ -408,9 +422,15 @@ fun MoneyScreen(c: Ctx) {
                     QCol("Fakt %", 80.dp, true, { m[it.id]?.factPct }) { formatPercent(m[it.id]?.factPct) },
                     QCol("F-2 %", 80.dp, true, { m[it.id]?.f2Pct }) { formatPercent(m[it.id]?.f2Pct) },
                 ), modifier = Modifier.weight(1f), key = { it.id },
+                qoshimcha = { r -> r.singleOrNull()?.let { x -> obyektBandlari(c, x.id) }.orEmpty() },
             )
         }
     }
+}
+
+/** Right click on an object row: the object's own screens of this app, with that object already chosen. */
+internal fun obyektBandlari(c: Ctx, id: Long): List<QBand> = listOf(Mod.Smeta to "Smeta", Mod.F2 to "F-2 aktlar", Mod.Fakt to "Fakt", Mod.Docs to "Hujjatlar").map { (m, nom) ->
+    QBand(st(nom)) { c.setScope(c.scope.copy(obyektId = id)); ModNav.go?.invoke(m.id) }
 }
 
 // ============================ Disk ============================
@@ -665,19 +685,21 @@ private fun ProfilPanel(c: Ctx) {
         if (prof == null) { QLoading(); return@Page }
         prof.Banner()
         val p = prof.valueOrNull()
-        QPanel {
+        val mumkin = (name != null || phone != null) && !c.me.offline
+        fun saqla() {
+            scope.launch {
+                val r = c.sv.api.bff("/api/profil", "POST", profileUpdateBody(name?.takeIf { it.isNotBlank() }, phone?.takeIf { it.isNotBlank() }, null))
+                msg = if (r.ok) "Saqlandi" else if (r.networkError) Tx.offlineWrite else ziddiyatMatni(r) ?: "Xato: ${r.code ?: r.status}"
+            }
+        }
+        Column(Modifier.ctrlS(mumkin) { saqla() }) { QPanel {
             Text("Profil", fontWeight = FontWeight.SemiBold)
             Text("Email / login: ${p?.email ?: c.me.email}")
             Text("Rol: ${c.me.role}   |   Kompaniya: ${c.place.nom} (${c.place.rol})")
             QInput(name ?: p?.ism.orEmpty(), { name = it }, label = "Ism", singleLine = true, modifier = Modifier.width(360.dp))
             QInput(phone ?: p?.telefon.orEmpty(), { phone = it }, label = "Telefon", singleLine = true, modifier = Modifier.width(360.dp))
-            QPrimaryButton(onClick = {
-                scope.launch {
-                    val r = c.sv.api.bff("/api/profil", "POST", profileUpdateBody(name?.takeIf { it.isNotBlank() }, phone?.takeIf { it.isNotBlank() }, null))
-                    msg = if (r.ok) "Saqlandi" else if (r.networkError) Tx.offlineWrite else "Xato: ${r.code ?: r.status}"
-                }
-            }, enabled = (name != null || phone != null) && !c.me.offline) { Text("Saqlash") }
+            QPrimaryButton(onClick = { saqla() }, enabled = mumkin) { Text("Saqlash") }
             msg?.let { Text(it) }
-        }
+        } }
     }
 }

@@ -100,7 +100,10 @@ object VebSessiya {
 }
 
 /** The page's only way to hand a file to the app (blob / `<a download>`): base64 in, Documents\QURAI out, opened with the Windows program. */
-class VebKoprik(private val ozSahifa: () -> Boolean, private val xabar: (String) -> Unit, private val sessiya: (String) -> Unit = {}) {
+class VebKoprik(private val ozSahifa: () -> Boolean, private val xabar: (String) -> Unit, private val sessiya: (String) -> Unit = {}, private val chopSorov: () -> Unit = {}) {
+    /** `window.print()` of our own page ([VebMantiq.CHOP_JS]). */
+    fun chop() { if (ozSahifa()) chopSorov() }
+
     fun fail() { if (ozSahifa()) xabar(st("Faylni yuklab bo‘lmadi")) }
 
     /** The page's own API answered 401 ([VebMantiq.SESSIYA_JS]); the shell decides ([VebMantiq.qaytaKirish]) whether to sign in again. */
@@ -113,6 +116,12 @@ class VebKoprik(private val ozSahifa: () -> Boolean, private val xabar: (String)
         val nom = QobiqVeb.faylNomi(name, mime.orEmpty())
         Thread { runCatching { saveAndOpen(nom, bytes) }.onSuccess { xabar(st("Saqlandi") + ": " + it.absolutePath) }.onFailure { xabar(st("Faylni yuklab bo‘lmadi")) } }.start()
     }
+}
+
+/** Prints the page of [e] (TTN, month pack, AOSR, F-2 as the site shows them) through the Windows print dialog. FX thread only. */
+private fun sahifaniChopEt(e: WebEngine, xabar: (String) -> Unit) {
+    val ish = javafx.print.PrinterJob.createPrinterJob() ?: run { xabar(st("Printer topilmadi")); return }
+    if (ish.showPrintDialog(null)) { e.print(ish); ish.endJob() }
 }
 
 private sealed interface Holat {
@@ -168,6 +177,7 @@ fun IchkiVeb(sv: Services, biletYol: String, nom: String) {
             QButton("", { Platform.runLater { runCatching { engine[0]?.history?.go(-1) } } }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft, enabled = holat is Holat.Tayyor)
             QButton("", { if (holat is Holat.Tayyor) Platform.runLater { engine[0]?.reload() } else urinish++ }, kind = QButtonKind.Ghost, icon = QIcons.RefreshCw)
             Text(xabar ?: "", Modifier.weight(1f), style = aMatn(QobiqMavzu.F12), color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            QButton(st("Chop etish"), { Platform.runLater { engine[0]?.let { e -> sahifaniChopEt(e) { m -> javax.swing.SwingUtilities.invokeLater { xabar = m } } } } }, kind = QButtonKind.Ghost, enabled = holat is Holat.Tayyor)
             QButton(st(QobiqVeb.TASHQI_TUGMA), { scope.launch { openWebSigned(sv, biletYol, QobiqVeb.saytYol(biletYol), tashqi = true) } }, kind = QButtonKind.Ghost)
         }
         if (holat is Holat.Tayyor && yuklanish > 0.01 && yuklanish < 0.99) LinearProgressIndicator(progress = { yuklanish.toFloat() }, modifier = Modifier.fillMaxWidth().height(2.dp))
@@ -219,6 +229,7 @@ private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYukl
                 val koprik = VebKoprik(
                     { VebMantiq.nav(e.location) == QobiqVeb.Amal.QOL && e.location?.startsWith("http") == true }, { m -> ui { onXabar(m) } },
                     sessiya = { u -> val joy = e.location; ui { onSessiya(joy, u) } },
+                    chopSorov = { Platform.runLater { sahifaniChopEt(e) { m -> ui { onXabar(m) } } } },
                 )
                 // The site uses alert()/confirm() (e.g. delete confirmations): without handlers WebView silently answers «cancel».
                 e.onAlert = javafx.event.EventHandler { ev -> if (VebMantiq.nav(e.location) == QobiqVeb.Amal.QOL) Alert(Alert.AlertType.INFORMATION, ev.data, ButtonType.OK).apply { headerText = null; title = "QURAI" }.showAndWait() }
@@ -258,6 +269,7 @@ private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYukl
                                 e.executeScript(VebMantiq.HOOK_JS)
                                 e.executeScript(VebMantiq.SESSIYA_JS)
                                 e.executeScript(VebMantiq.MENYU_JS)
+                                e.executeScript(VebMantiq.CHOP_JS)
                             }.onFailure { Log.i("web bridge ${it::class.simpleName}") }
                         }
                         // A failed main page (no network, DNS) is the offline message, not a blank pane.

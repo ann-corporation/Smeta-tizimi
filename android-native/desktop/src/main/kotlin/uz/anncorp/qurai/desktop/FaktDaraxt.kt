@@ -218,7 +218,7 @@ private fun DaraxtDrawer(c: Ctx, obyektId: Long, n: DaraxtNode, yol: List<String
         }
     }
 
-    Column(Modifier.width(430.dp).fillMaxHeight().background(Q.colors.surface, Q.shape.medium).border(1.dp, Q.colors.border, Q.shape.medium)) {
+    Column(Modifier.ctrlS(tab == "fakt" && daraxtFaktKiritiladi(n.tur) && !saqlanmoqda && qiymat.isNotBlank()) { saqla() }.width(430.dp).fillMaxHeight().background(Q.colors.surface, Q.shape.medium).border(1.dp, Q.colors.border, Q.shape.medium)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (yol.size > 1) Text(yol.dropLast(1).joinToString(" › "), style = Q.type.labelSmall, color = Q.colors.textMute, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -142,7 +142,7 @@ fun FaktXotiradanScreen(c: Ctx, obyektId: Long, d: JurnalMalumot, onChanged: () 
         }
     }
 
-    Column(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+    Column(Modifier.fillMaxSize().ctrlS(savat.isNotEmpty() && !saqlanmoqda) { saqla() }.onPreviewKeyEvent { e ->
         if (e.type == KeyEventType.KeyDown && e.isCtrlPressed && e.key == Key.Enter) { moslash(); true } else false
     }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         msg?.let { QNote(it.first, tone = it.second) }
