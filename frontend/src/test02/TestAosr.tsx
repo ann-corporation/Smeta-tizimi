@@ -59,6 +59,8 @@ import { labYetishmaydi, LAB_TALAB_NOM, aktSifatMuammolari, aktDublikatlari, AKT
 import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
 import { AosrOmmaviy } from './AosrOmmaviy';
+import { dalilManbaOl, dalilniBiriktir } from '../lib/hujjat-paket/aosr-dalil';
+import { saqlashOgohlari, ogohMatni, qatorSmetaHajmlariOl } from '../lib/hujjat-paket/aosr-ogoh';
 import { UlashilganBelgi, UlashilganOptionlar, useUlashilganTanlov } from '../components/ulashilgan-tanlov';
 const UlashilganAosr = lazy(() => import('./UlashilganAosr'));
 import { AosrReestrXulosa, AosrTekshiruvPaneli, topilmaMatni } from './AosrTekshiruvPaneli';
@@ -128,6 +130,9 @@ export default function TestAosr() {
   const urlObyekt = Number(qidiruv.get('obyekt')) || null;
   /* «Oyni topshirish → Tuzatish» shu oyga olib keladi. */
   const oyUrl = /^\d{4}-\d{2}$/.test(qidiruv.get('oy') ?? '') ? qidiruv.get('oy')! : null;
+  const urlQator = Number(qidiruv.get('qator')) || null;
+  /** «?akt=» - aynan shu akt ochiladi (bir marta). */
+  const urlAkt = useRef(Number(qidiruv.get('akt')) || null);
   const [varaq, setVaraq] = useState<'akt' | 'lab'>('akt');
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [obyektId, setObyektId] = useGlobalObyektId(); // yagona yuqori tanlov (navigatsiya oqimi)
@@ -257,7 +262,9 @@ export default function TestAosr() {
 
   /* YANGI akt saqlangach ro'yxatdan o'qilgan nusxasi o'zi ochiladi (bir marta; boshqa forma ochiq bo'lsa tegilmaydi). */
   useEffect(() => {
-    if (yuklanmoqda || ochiladi.current == null) return;
+    if (yuklanmoqda) return;
+    if (urlAkt.current != null && aktlar.some((x) => x.id === urlAkt.current)) { ochiladi.current = urlAkt.current; urlAkt.current = null; }
+    if (ochiladi.current == null) return;
     const a = aktlar.find((x) => x.id === ochiladi.current);
     if (!a) return;
     ochiladi.current = null;
@@ -390,6 +397,14 @@ export default function TestAosr() {
     if (!String(forma.ish_nomi ?? '').trim()) { toast(t('Ish nomini kiriting'), 'warn'); return; }
     const sanaXato = aosrSanaXatosi({ sana: forma.sana, boshlanish_sana: forma.boshlanish_sana, tugash_sana: forma.tugash_sana });
     if (sanaXato) { toast(t(AOSR_SANA_XATO_MATNI[sanaXato]), 'warn'); return; }
+    /* Saqlashdan oldingi tekshiruvlar: to'smaydi, so'raydi. */
+    const bogIdlar = forma.id ? bog.get(forma.id) ?? [] : Array.from(belgilangan);
+    const smeta = await qatorSmetaHajmlariOl(bogIdlar);
+    const ogoh = saqlashOgohlari({
+      forma, aktlar, ortiqcha: coverage.filter((c) => bogIdlar.includes(c.qator_id)).map((c) => ({ nom: c.nom, fakt: c.fakt_hajm, smeta: smeta.get(c.qator_id) ?? null })),
+    });
+    /* Qoralamada imzochi bo'sh bo'lishi odatiy - u forma ostida ko'rinib turadi, oynani faqat xatolar ochadi. */
+    if (ogoh.some((o) => o.kod !== 'imzochi_yoq') && !(await tasdiqSora({ sarlavha: t('Saqlashdan oldin tekshiring'), matn: ogoh.map(ogohMatni).join(' · '), tasdiqMatni: t('Baribir saqlash') }))) return;
     setSaqlanmoqda(true); setSaqlashXato(null); setSaqlandi(null);
     const { id, versiya, ...malumot } = forma;
     // «Tasdiqlangan» — qarshi tomon qarori natijasi: muallif yubormaydi (server ham rad etadi).
@@ -404,6 +419,7 @@ export default function TestAosr() {
     if (!id && r.id && belgilangan.size) {
       const b = await sbAosrBogSaqla([r.id], Array.from(belgilangan));
       if (b && !b.ok) toast(t('Akt saqlandi, lekin ishlar bog‘lanmadi: {x}', { x: b.error || t('Xato') }), 'warn');
+      else await dalilniBiriktir(kompaniyaId, r.id, Array.from(belgilangan), await dalilManbaOl(kompaniyaId, obyektId));
     }
     setSaqlanmoqda(false);
     toast(t('✓ Akt saqlandi'), 'ok');
@@ -849,7 +865,7 @@ export default function TestAosr() {
         </div> : null}
 
         {varaq === 'akt' && ishTayyor && aktTayyor && kompaniyaId && obyektId && guruhlar.length > 0 && (
-          <AosrOmmaviy key={obyektId} kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} coverage={coverage} meta={qatorMeta} aktlar={aktlar} onTayyor={yukla} />
+          <AosrOmmaviy key={obyektId} boshOy={oyUrl} boshQator={urlQator} avto={qidiruv.get('taklif') === '1'} kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} coverage={coverage} meta={qatorMeta} aktlar={aktlar} onTayyor={yukla} />
         )}
         {varaq === 'akt' && ishTayyor && aktTayyor && kompaniyaId && obyektId && ishCoverage.some((x) => x.yashirin) && (
           <AosrYetishmaydi kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} aktlar={aktlar} onTayyor={yukla} />
@@ -1049,6 +1065,7 @@ export default function TestAosr() {
                         <span className="text-[10.5px] text-text-mute">{t('«Tasdiqlangan» — buyurtmachi / texnadzor qarori: ro‘yxatdan «Zakazchikka yuborish»')}</span></div>}
                     <button type="button" onClick={() => void saqla()} disabled={saqlanmoqda} className="fz-btn fz-btn--primary"><Save /> {saqlanmoqda ? t('Saqlanmoqda…') : t('Saqlash')}</button>
                   </div>
+                  {saqlashOgohlari({ forma, aktlar, ortiqcha: [] }).map((o) => <p key={o.kod} className="text-[12px] text-warn" data-testid={`aosr-ogoh-${o.kod}`}>{ogohMatni(o)}</p>)}
                   {saqlashXato && <p className="fz-note fz-note--warn" role="alert" data-testid="aosr-saqlash-xato"><AlertTriangle /><span>{t('Saqlanmadi: {x}', { x: saqlashXato })}</span></p>}
                 </div>
               ) : (
