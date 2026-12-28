@@ -418,6 +418,10 @@ export const onRequestPost: PagesFunction<{
         sotuv_mijozlar_v1: 'kompaniya_actor',
         sotuv_panel_v1: 'kompaniya_actor',
         /* TENDER (2026-11-03, 20261122000200): ro'yxat, tafsilot (muhr qoidasi RPC da), yetkazuvchilar, tahlil. `stable`; a'zolik + procurement.read/supply.* RPC ichida. */
+        /* Yetkazuvchi ish joyi (20270302230000): prays-list, xaridor rekviziti, qabul qilingan buyurtmalar. `stable`, faqat o'qish. */
+        yet_prays_v1: 'kompaniya_actor',
+        yet_rekvizit_v1: 'kompaniya_actor',
+        yet_qarz_v1: 'kompaniya_actor',
         tender_royxat_v1: 'kompaniya_actor',
         tender_tafsilot_v2: 'kompaniya_actor',
         tender_yetkazuvchilar_v1: 'kompaniya_actor',
@@ -541,6 +545,11 @@ export const onRequestPost: PagesFunction<{
           if (tur !== 'f2' && tur !== 'fakt') return Response.json({ ok: false, error: 'tur f2 yoki fakt bo\'lishi kerak' });
           q.set('p_tur', tur);
         }
+      }
+      if (so.soro === 'yet_rekvizit_v1') {
+        const bid = Number((so as { buyurtma_id?: unknown }).buyurtma_id);
+        if (!Number.isSafeInteger(bid) || bid <= 0) return Response.json({ ok: false, error: 'buyurtma_id noto\'g\'ri' });
+        q.set('p_buyurtma_id', String(bid));
       }
       if (so.soro === 'token_kvitansiya_royxat_v1') {
         const { limit, oldin } = so as { limit?: unknown; oldin?: unknown };

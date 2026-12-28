@@ -8,7 +8,8 @@ import { t } from '../../i18n/til';
 import { IJROCHI_QADAM, BUYURTMA_HOLAT_NOMI, type BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
 import { ayirma2 } from '../../lib/hisob-yadro';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { JonatmaForma, SavdoHujjati } from './Jonatma';
+import { JonatmaForma } from './Jonatma';
+import { RasmiyHujjat } from './RasmiyHujjat';
 import {
   buyurtmaOlishYoz, buyurtmaOtish, buyurtmaTafsilotOl, buyurtmaTolovHolatiOl, buyurtmaXatosi, buyurtmalarOl, type BuyurtmaRoyxatQator, type BuyurtmaTafsilot, type TolovHolatiQator,
 } from '../../api/t2-buyurtma';
@@ -152,7 +153,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
                     {tolov[b.id] && <span className="fz-chip" title={t('To‘lov holati xaridor ochgan ma’lumot bo‘yicha')}>{tolov[b.id].ruxsat ? (tolov[b.id].tolov_holati ? t(TOLOV_NOMI[tolov[b.id].tolov_holati as keyof typeof TOLOV_NOMI]) : t('To‘lov: ma’lumot yo‘q')) : t('To‘lov: xaridor ko‘rsatmagan')}</span>}
                     <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => void tarkibniKoz(b)}>{ochiq === b.id ? t('Yashirish') : t('Tarkibi')}</button>
                     {b.holat === 'tayyor' && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, setJonatma)}>{t('Yuk xati bilan jo‘natdim')}</button>}
-                    {!['yuborildi', 'rad', 'bekor'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'hisob', b, d }))}>{t('Hisob')}</button>}
+                    {!['yuborildi', 'rad', 'bekor'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'hisob', b, d }))}>{t('To‘lov hisobi')}</button>}
                     {['tayyor', 'topshirildi', 'qisman', 'qabul_qilindi_yakuniy', 'nizo'].includes(b.holat) && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void tafsilotBilan(b, (d) => setHujjat({ tur: 'yukxati', b, d }))}>{t('Yuk xati')}</button>}
                     {(b.holat === 'bajarilmoqda' || b.holat === 'tayyor') && (
                       <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void transportSora(b)}>{t('Transport so‘rash')}</button>
@@ -204,9 +205,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
           })}
         </ul>
       )}
-      {hujjat && <SavdoHujjati sarlavha={hujjat.tur === 'hisob' ? t('Hisob') : t('Yuk xati')} raqam={String(hujjat.b.id)} sana={bugunToshkent()} beruvchi={kompaniyaNom ?? '—'} oluvchi={xaridorNomi(hujjat.b)}
-        qatorlar={hujjat.d.qatorlar.map((q) => ({ nom: q.nom, birlik: q.birlik, miqdor: q.miqdor, narx: q.narx }))} qqsFoiz={hujjat.d.buyurtma.qqs_foiz} yetkazishNarx={hujjat.d.buyurtma.yetkazish_narx}
-        shartlar={[[t('Yetkazish manzili'), typeof hujjat.d.buyurtma.shart?.manzil === 'string' ? hujjat.d.buyurtma.shart.manzil : null], [t('Izoh'), hujjat.d.buyurtma.izoh]]} yop={() => setHujjat(null)} />}
+      {hujjat && <RasmiyHujjat tur={hujjat.tur} kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom ?? ''} xaridorNom={xaridorNomi(hujjat.b)} tafsilot={hujjat.d} sana={bugunToshkent()} yop={() => setHujjat(null)} />}
     </section>
   );
 }

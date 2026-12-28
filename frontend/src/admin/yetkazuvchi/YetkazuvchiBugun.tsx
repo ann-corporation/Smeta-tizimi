@@ -3,7 +3,7 @@
  * Yangi modul yo'q: mavjud tender, buyurtma va to'lov holati o'qishlari ulanadi. Narx takliflari faqat o'z tarixidan to'ldiriladi.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RefreshCw, Truck } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -17,8 +17,11 @@ import { BuyurtmaKabinet } from '../../components/buyurtma/BuyurtmaKabinet';
 import { DataTable, DateText, Money, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 import { Bosh, sanaVaqt, turNomi } from '../tender/tender-ui';
 import { SorovTaklif } from './SorovTaklif';
+import { PraysList } from './PraysList';
+import { QabulQarzlari } from './QabulQarzlari';
 
-type Qadam = 'sorov' | 'taklif' | 'buyurtma' | 'jonatdim' | 'qabul' | 'qarz';
+type Qadam = 'sorov' | 'taklif' | 'buyurtma' | 'jonatdim' | 'qabul' | 'qarz' | 'prays';
+const QADAMLAR: readonly Qadam[] = ['sorov', 'taklif', 'buyurtma', 'jonatdim', 'qabul', 'qarz', 'prays'];
 const HOLATLAR: Record<'buyurtma' | 'jonatdim' | 'qabul', readonly BuyurtmaHolat[]> = {
   buyurtma: ['yuborildi', 'qabul_qilindi', 'bajarilmoqda', 'tayyor'],
   jonatdim: ['topshirildi'],
@@ -33,7 +36,8 @@ export default function YetkazuvchiBugun() {
   const [xato, setXato] = useState<string | null>(null);
   const [yuk, setYuk] = useState(false);
   const [kalit, setKalit] = useState(0);
-  const [qadam, setQadam] = useState<Qadam>('sorov');
+  const [params] = useSearchParams();
+  const [qadam, setQadam] = useState<Qadam>(() => QADAMLAR.find((x) => x === params.get('qadam')) ?? 'sorov');
   const [ochiq, setOchiq] = useState<number | null>(null);
 
   const yukla = useCallback(async () => {
@@ -68,7 +72,7 @@ export default function YetkazuvchiBugun() {
 
   const qadamlar: Array<[Qadam, string, number | null]> = [
     ['sorov', 'So‘rovlar', sorov ? s.yangi.length : null], ['taklif', 'Takliflarim', sorov ? takliflar.length : null], ['buyurtma', 'Buyurtma', soni('buyurtma')],
-    ['jonatdim', 'Jo‘natdim', soni('jonatdim')], ['qabul', 'Qabul', soni('qabul')], ['qarz', 'Qarz', qarzlar ? qarzlar.length : null],
+    ['jonatdim', 'Jo‘natdim', soni('jonatdim')], ['qabul', 'Qabul qilingan', soni('qabul')], ['qarz', 'Qarz', qarzlar ? qarzlar.length : null], ['prays', 'Prays-list', null],
   ];
   const qarzIzohi = (q: XaridorQarzi) => {
     if (q.sabab) return <span className="text-[12px] text-text-mute">{t(q.sabab)}</span>;
@@ -105,11 +109,11 @@ export default function YetkazuvchiBugun() {
     >
       <div className="tz-royxat flex flex-col gap-3 overflow-auto">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
-        <div className="grid grid-cols-3 gap-2 lg:grid-cols-6" role="tablist" aria-label={t('Ish zanjiri')}>
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-7" role="tablist" aria-label={t('Ish zanjiri')}>
           {qadamlar.map(([k, nom, n]) => (
             <button key={k} type="button" role="tab" aria-selected={qadam === k} onClick={() => setQadam(k)} className={`fz-card min-w-0 p-3 text-left ${qadam === k ? 'ring-2 ring-accent' : ''}`}>
               <div className="truncate text-[12px] text-text-mute">{t(nom)}</div>
-              <div className="text-2xl font-semibold tabular-nums">{n ?? '—'}</div>
+              <div className="text-2xl font-semibold tabular-nums">{n ?? (k === 'prays' ? '' : '—')}</div>
             </button>
           ))}
         </div>
@@ -141,11 +145,14 @@ export default function YetkazuvchiBugun() {
 
         {(qadam === 'buyurtma' || qadam === 'jonatdim' || qadam === 'qabul') && <BuyurtmaKabinet key={`${kalit}-${qadam}`} kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} nomlar={nomlar} holatlar={HOLATLAR[qadam]} />}
 
+        {qadam === 'prays' && <PraysList kompaniyaId={joriy.id} />}
+
         {qadam === 'qarz' && (
           <section aria-label={t('Mening qarzdorligim')} className="space-y-2">
+            <QabulQarzlari kompaniyaId={joriy.id} />
             {tolov && 'sabab' in tolov ? <p className="fz-note" role="alert">{t('Qarzdorlik o‘qilmadi')}: {t(tolov.sabab)}</p> : (
               <DataTable<XaridorQarzi> label={t('Mening qarzdorligim')} columns={qarzUstun} rows={qarzlar ?? []} rowKey={(q) => q.xaridorId} loading={!tolov}
-                empty={{ title: t('Qabul qilingan buyurtma hali yo‘q — qarz xaridor qabul qilgach paydo bo‘ladi.') }} />)}
+                empty={{ title: t('To‘lov holati yo‘q: xaridor hali ochmagan yoki buyurtma shartnomaga bog‘lanmagan.') }} />)}
           </section>
         )}
       </div>

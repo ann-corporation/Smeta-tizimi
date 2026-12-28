@@ -18,6 +18,8 @@ on:
       - 'supabase/tests/ombor-obyektga-pglite.mjs'
       - 'supabase/migrations/*t2_ai_oqish*'
       - 'supabase/tests/ai-oqish-pglite.mjs'
+      - 'supabase/migrations/*t2_yet_ish_joyi*'
+      - 'supabase/tests/yet-ish-joyi-pglite.mjs'
       - 'supabase/migrations/*t2_taminot_chegara*'
       - 'supabase/migrations/*t2_kompaniya_sozlama*'
       - 'supabase/tests/taminot-chegara-pglite.mjs'
@@ -56,3 +58,5 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ai-oqish-pglite.mjs
       - name: Ta'minot chegaralari (kompaniya sozlamasi kaliti)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/taminot-chegara-pglite.mjs
+      - name: Yetkazuvchi ish joyi (prays-list, rekvizit, qabul qarzi)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yet-ish-joyi-pglite.mjs

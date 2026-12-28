@@ -296,6 +296,8 @@ const AMALLAR = {
   buyurtma_royxat_v1: { rpc: 't2_buyurtmalar_v1' },
   buyurtma_tafsilot_v1: { rpc: 't2_buyurtma_tafsilot_v1' },
   buyurtma_tolov_holati_v1: { rpc: 't2_yet_tolov_holati_v1' },
+  /* Yetkazuvchi ish joyi (20270302230000_t2_yet_ish_joyi_v1). */
+  buyurtma_prays_saqla_v1: { rpc: 't2_yet_prays_saqla_v1' },
   /* TENDER protsessi (2026-11-03, 20261122000200_t2_tender_protsess_v1): qoralama → tasdiq → e'lon → ochish → baholash → g'olib. Argumentlar `_shared/tender-yuk.ts` da. */
   tender_saqla_v1: { rpc: 't2_tender_saqla_v1' },
   tender_otish_v1: { rpc: 't2_tender_otish_v1' },
