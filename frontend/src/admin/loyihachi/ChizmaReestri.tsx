@@ -27,6 +27,7 @@ import { CHIZMA_MARKALARI } from '../../lib/loyihachi/chizma-revizya';
 import { KORINISH_NOMI, TAKLIF_TURI_NOMI, TAQDIM_NOMI, joriyRevizyasi, revizyaHolatlari, type ChizmaBosqich } from '../../lib/loyihachi/chizma-yadro';
 import { t } from '../../i18n/til';
 import { QatorTanlagich, type TanlanganQator } from './QatorTanlagich';
+import { KopFaylYuklash } from './KopFaylYuklash';
 import { MaydonXato, RoyxatSkeleti, XatoQayta } from '../laboratoriya/holat';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { Bolim } from '../zakazchik/tomon-ui';
@@ -109,6 +110,7 @@ function YangiVaraq({ kompaniyaId, aloqalar, borlar, onTayyor }: { kompaniyaId: 
       <label className="text-xs text-text-dim">{t('Varaq raqami')}<input className={`${inp} mt-1 block w-full`} value={varaq} onChange={(e) => setVaraq(e.target.value)} placeholder="12" /></label>
       <label className="text-xs text-text-dim md:col-span-2">{t('Nomi')}<input className={`${inp} mt-1 block w-full`} value={nom} onChange={(e) => setNom(e.target.value)} /></label>
       <div className="flex items-end"><button type="button" className={tugmaAsosiy} disabled={band || aloqaId === '' || obyektId === '' || !marka.trim() || !varaq.trim()} onClick={() => void saqla()}>{t('Varaq ochish')}</button></div>
+      <KopFaylYuklash key={kompaniyaId} kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} bosqich={bosqich} borlar={borlar} onTayyor={onTayyor} />
       {bor && <p role="status" className="text-xs text-warn md:col-span-4">{t('Bu varaq allaqachon bor ({varaq}). Yangi varaq ochmang — uni ochib, yangi revizya qo‘shing.', { varaq: `${bor.marka}-${bor.varaq}` })}</p>}
     </div>
   );
