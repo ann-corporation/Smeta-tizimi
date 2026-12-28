@@ -24,15 +24,26 @@ enum class SendVerdict { SUCCESS, UNAUTHORIZED, REJECTED, RETRY }
 fun judge(r: ApiResult): SendVerdict = when {
     r.networkError -> SendVerdict.RETRY
     r.unauthorized -> SendVerdict.UNAUTHORIZED
+    // A version conflict is final whatever status carries it: resending the same version can never succeed (#1324).
+    isVersionConflict(r) -> SendVerdict.REJECTED
     r.status == 408 || r.status == 429 || r.status >= 500 -> SendVerdict.RETRY
     r.status in 400..499 -> SendVerdict.REJECTED
     r.ok -> if (parseFaktResult(r.body)?.ok == false) SendVerdict.REJECTED else SendVerdict.SUCCESS
     else -> SendVerdict.RETRY
 }
 
+/** Raw database codes of a stale version (40001 / PT409) or the server's 409 for them (unctions/_shared/xato.ts: CONFLICT). */
+private val VERSION_CONFLICT_CODES = setOf("PT409", "40001", "CONFLICT")
+
+const val VERSION_CONFLICT_TEXT = "Ma'lumot boshqa joyda o'zgargan. Yangilab, qayta yuboring."
+
+fun isVersionConflict(r: ApiResult): Boolean = r.code in VERSION_CONFLICT_CODES
+
 fun rejectionReason(r: ApiResult): String {
     val fr = parseFaktResult(r.body)
-    return fr?.error?.takeIf { it.isNotBlank() } ?: r.code ?: "HTTP ${r.status}"
+    fr?.error?.takeIf { it.isNotBlank() && it !in VERSION_CONFLICT_CODES }?.let { return it }
+    if (isVersionConflict(r) || (r.status == 409 && r.code == null)) return VERSION_CONFLICT_TEXT
+    return r.code ?: "HTTP ${r.status}"
 }
 
 /**

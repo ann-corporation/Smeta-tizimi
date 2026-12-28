@@ -183,6 +183,7 @@ fun HomeScreen(
     val ctx = LocalContext.current
     val til = ctx.til
     val korinish = rememberQobiqKorinish()
+    val tor5 = if (state.session?.rol == "superadmin") null else uz.anncorp.smeta.core.qobiq.rolUyi(state.selected?.rol)
     val holat = QobiqHolat(tab, bitimOpen, obunaOpen, kutOpen)
     fun qoy(h: QobiqHolat) { tab = h.tab; bitimOpen = h.bitim; obunaOpen = h.obuna; kutOpen = h.kut }
 
@@ -308,6 +309,18 @@ fun HomeScreen(
                         })
                     }
                 }
+                // Field roles (usta, qorovul, ishchi): only their own few actions.
+                tor5 != null -> RolUyiSahifa(tor5) { t ->
+                    when (t) {
+                        uz.anncorp.smeta.core.qobiq.RolTugma.FAKT -> onPickFakt()
+                        uz.anncorp.smeta.core.qobiq.RolTugma.FOTO -> onPickPhoto()
+                        uz.anncorp.smeta.core.qobiq.RolTugma.M29 -> onM29()
+                        uz.anncorp.smeta.core.qobiq.RolTugma.DARVOZA -> och(QobiqNav.hal("/admin/darvoza", korinish.korinadi))
+                        uz.anncorp.smeta.core.qobiq.RolTugma.BUGUN -> qoy(qobiqBolimga(TAB_BUGUN))
+                        uz.anncorp.smeta.core.qobiq.RolTugma.SUHBAT -> qoy(qobiqBolimga(TAB_SUHBAT))
+                        uz.anncorp.smeta.core.qobiq.RolTugma.BILDIRISHNOMA -> onNotifications()
+                    }
+                }
                 else -> QobiqBoshTab(
                     cid = state.selected?.companyId, onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
                 )
@@ -317,19 +330,20 @@ fun HomeScreen(
             val klaviatura = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val nishonlar = mapOf("bosh" to push.oqilmagan)
             val tanla: (String) -> Unit = { id -> och(QobiqNishon.Bolim(id)) }
+            fun faqatOzi(l: List<QRailItem>) = if (tor5 == null) l else l.filter { it.id in uz.anncorp.smeta.core.qobiq.ROL_UYI_BOLIMLAR }
             // Skaner belgisi, kamera emas: kamera belgisi «foto qo'shish» deb o'qilib, odam hujjat skaneriga tushib qolardi.
             val skaner = uz.anncorp.qurai.ui.nav.QMarkaz(uz.anncorp.qurai.ui.icons.QIcons.ScanLine, androidx.compose.ui.res.stringResource(uz.anncorp.smeta.R.string.skan_tugma)) { onRoute("skaner") }
             if (Q.layout.wide) {
                 // Keng ekran (planshet): chap rels — reestrning hamma bo'limi (Kompaniya bilan), sayt va Windows'dagidek.
-                val rels = remember(state.selected, til) { qobiqRail(state.selected, til) }
-                val past = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
+                val rels = remember(state.selected, til) { faqatOzi(qobiqRail(state.selected, til)) }
+                val past = remember(state.selected, til) { faqatOzi(qobiqRail(state.selected, til, tabbar = true)) }
                 QQobiqShell(rels, selected = qobiqFaolBolim(holat), onSelect = tanla, bottomItems = past, modifier = Modifier.navigationBarsPadding(), showBar = !klaviatura, badges = nishonlar) { content() }
                 // Planshetda pastki tabbar yo'q: skaner tugmasi pastki o'rtada turadi.
                 if (!klaviatura) androidx.compose.material3.FloatingActionButton(onClick = skaner.onClick, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().padding(12.dp), shape = androidx.compose.foundation.shape.CircleShape) {
                     androidx.compose.material3.Icon(skaner.belgi, skaner.nom)
                 }
             } else {
-                val tablar = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
+                val tablar = remember(state.selected, til) { faqatOzi(qobiqRail(state.selected, til, tabbar = true)) }
                 QQobiqTelefon(tablar, tanlangan = qobiqFaolBolim(holat), onTanla = tanla, modifier = Modifier.navigationBarsPadding(), nishonlar = nishonlar, tabbar = !klaviatura, markaz = skaner) { content() }
             }
         }
