@@ -14,6 +14,8 @@ on:
       - 'supabase/migrations/*t2_tomon_maxfiylik*'
       - 'supabase/tests/sub-qamrov-pglite.mjs'
       - 'supabase/tests/sub-qamrov-yama-pglite.mjs'
+      - 'supabase/migrations/*t2_sub_qk*'
+      - 'supabase/tests/sub-qk-pglite.mjs'
       - 'supabase/migrations/*t2_obyekt_yarat_ruxsat*'
       - 'supabase/tests/obyekt-yarat-ruxsat-pglite.mjs'
       - 'supabase/tests/lib/migratsiya-yuklash.mjs'
@@ -42,4 +44,5 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/foto-dalil-ulash-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qamrov-yama-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-qk-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-yarat-ruxsat-pglite.mjs

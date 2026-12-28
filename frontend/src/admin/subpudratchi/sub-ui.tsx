@@ -7,7 +7,8 @@ import { SUB_AKT_HOLAT_NOMI } from '../../lib/subpudratchi/hisob';
 
 /** Pul ko'rsatish: noma'lum = «—» (0 emas). Hisob lib/hisob-yadro da. */
 export const pulKorsat = (v: number | null | undefined): string => (v == null ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
-export const hajmKorsat = (v: number | null | undefined): string => (v == null ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
+/* Hajm 6 xonagacha: «0,2505 100 м2» kabi qiymat yaxlitlanib ko'rinsa, narx x hajm summaga teng chiqmaydi. */
+export const hajmKorsat = (v: number | null | undefined): string => (v == null ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: 6 }));
 export const oyKorsat = (v: string | null | undefined): string => (v ? v.slice(0, 7) : '—');
 
 const RANG: Record<SubAktHolat, string> = { qoralama: 'fz-stamp--draft', yuborilgan: 'fz-stamp--warn', qabul: 'fz-stamp--ok', tuzatish: 'fz-stamp--warn', bekor: 'fz-stamp--draft' };

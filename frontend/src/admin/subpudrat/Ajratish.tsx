@@ -16,14 +16,16 @@ import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
 import { subBoshqaruvOl } from '../../api/t2-sub';
 import { t } from '../../i18n/til';
 import { qidiruvdaBor } from '../../i18n/lotin-kirill';
-import { qamrovOl, qamrovSaqla, qamrovYubor, qamrovlarOl, yangiOperationId, type KirQator, type Rad, type RadQator, type Usul } from './api';
+import { qamrovOl, qamrovSaqla, qamrovYubor, qamrovlarOl, yangiOperationId, type KirQator, type Param, type Rad, type RadQator, type Usul } from './api';
 import { ajratiladimi, bandHajm, bandUlush, daraxtQur, hajmXatosi, ishlar as ishlarOl, qolganHajm, razdelUlushi, tanlovHajmi, type Band, type Daraxt, type Qd, type Tanlov } from './daraxt';
 import { ajratishDaraxtiOl } from './daraxtOl';
 import { tanlovSaqla } from './tanlovSaqla';
-import type { TanlanganIsh } from './hisob';
+import { foizdanBirlikNarx, spUstamali, type TanlanganIsh } from './hisob';
 import { sababMatni, xatoMatni } from './matn';
 import { Chiziq } from './qismlar';
 import { BOSH_USUL, narxOl, paramOl, UsulTaqqos, type UsulHolati } from './UsulTaqqos';
+import { subShartnomalar, type ShartnomaTanlov } from './shartnomaTanlov';
+import { oldingiKelishuv, type Oldingi } from './tavsiya';
 
 type Satr = { q: Qd; tur: 'razdel' | 'ish'; daraja: number };
 
@@ -32,6 +34,8 @@ export default function Ajratish() {
   const kid = joriy?.id ?? null;
   const [qs, setQs] = useSearchParams();
   const tahrirId = Number(qs.get('qamrov')) || null;
+  /* «Nusxasidan yangi taklif»: eski taklifning tanlov va narxlari to'ldiriladi, yozuv esa yangi ochiladi. */
+  const asosId = tahrirId ?? (Number(qs.get('nusxa')) || null);
   const { obyektlar, yuklanmoqda: obYuk, xato: obXato } = useT2ObyektlarRoyxati(kid);
   const oid = Number(qs.get('obyekt')) || obyektlar[0]?.id || null;
 
@@ -59,6 +63,32 @@ export default function Ajratish() {
 
   const stavka = useUstamaliSumma(oid, { kompaniyaId: kid });
 
+  /* Subpudrat shartnomasi (ixtiyoriy): bittagina bo'lsa o'zi tanlanadi — to'lovlar shu shartnoma bo'yicha sanaladi. */
+  const [shartnomalar, setShartnomalar] = useState<ShartnomaTanlov[]>([]);
+  const [shartnomaId, setShartnomaId] = useState('');
+  useEffect(() => {
+    if (kid == null) return;
+    let bekor = false;
+    void subShartnomalar(kid).then((x) => { if (!bekor) { setShartnomalar(x); setShartnomaId(x.length === 1 ? String(x[0].id) : ''); } });
+    return () => { bekor = true; };
+  }, [kid]);
+
+  /* Shu kompaniya bilan oxirgi kelishuv: usul, qiymatlar, QQS oldindan to'ldiriladi; odatda unga beriladigan ishlar taklif qilinadi. */
+  const [oldingi, setOldingi] = useState<Oldingi | null>(null);
+  useEffect(() => {
+    setOldingi(null);
+    if (kid == null || aloqaId == null || asosId != null) return;
+    let bekor = false;
+    void oldingiKelishuv(kid, aloqaId).then((x) => {
+      if (bekor || !x) return;
+      setOldingi(x);
+      setUsul(x.usul); setQqs(String(x.qqs));
+      setUsulHolati((h) => (h.k || Object.keys(h.narxlar).length ? h : { ...h, k: x.param.k == null ? h.k : String(x.param.k),
+        foizlar: x.param.foizlar ? Object.fromEntries(Object.entries(x.param.foizlar).map(([k, v]) => [k, String(v)])) : h.foizlar }));
+    });
+    return () => { bekor = true; };
+  }, [kid, aloqaId, asosId]);
+
   const yukla = useCallback(async () => {
     if (kid == null || oid == null) return;
     setD(null); setXato(null);
@@ -76,20 +106,22 @@ export default function Ajratish() {
       band1.push(...(v?.qatorlar ?? []));
     }
     setBand(bandHajm(band1));
+    const asos = qm.natija.find((q) => q.id === asosId);
+    if (asos) setAloqaId(asos.aloqa_id);
     setAloqalar(al.natija.filter((a) => a.qarshi_rol.toLowerCase() === 'subpudratchi' && a.holat === 'faol'));
     setD(daraxtQur(daraxt.qatorlar));
-  }, [kid, oid, tahrirId]);
+  }, [kid, oid, tahrirId, asosId]);
   useEffect(() => { void yukla(); }, [yukla, kalit]);
   useEffect(() => { setTanlov(new Map()); setOchiq(null); setRadlar([]); setBosqich('tanlash'); tahrirYuklandi.current = false; }, [oid]);
 
   /* Qoralamani tahrirlash: oldingi tanlov va qiymatlar bir marta qayta to'ldiriladi. */
   useEffect(() => {
-    if (kid == null || tahrirId == null || !d || tahrirYuklandi.current) return;
+    if (kid == null || asosId == null || !d || tahrirYuklandi.current) return;
     tahrirYuklandi.current = true;
-    void qamrovOl(kid, tahrirId).then((r) => {
+    void qamrovOl(kid, asosId).then((r) => {
       if (!r.ok) { toast(xatoMatni(r), 'danger'); return; }
       const v = r.natija.versiyalar.find((x) => x.raqam === r.natija.qamrov.versiya);
-      if (!v || r.natija.qamrov.holat !== 'qoralama') return;
+      if (!v || (tahrirId != null && r.natija.qamrov.holat !== 'qoralama')) return;
       qoralamaRef.current = tahrirId;
       setTanlov(new Map(v.qatorlar.map((q) => [q.qator_id, q.hajm == null ? '' : String(q.hajm)])));
       setUsul(r.natija.qamrov.usul);
@@ -100,7 +132,7 @@ export default function Ajratish() {
         narxlar: Object.fromEntries(v.qatorlar.flatMap((q) => (q.birlik_narx == null ? [] : [[q.qator_id, String(q.birlik_narx)]]))),
       });
     });
-  }, [kid, tahrirId, d]);
+  }, [kid, asosId, tahrirId, d]);
 
   const barchaIshlar = useMemo(() => (d ? d.qatorlar.filter((q) => ajratiladimi(d, q)) : []), [d]);
   const ochiqTo = useMemo(() => {
@@ -206,10 +238,16 @@ export default function Ajratish() {
   const tayyor = !!tanlanganAloqa && !!param && narxToliq && qqsTogri && tanlanganlar.length > 0 && !xatoliQatorlar.length;
   const yetishmaydi = !tanlanganAloqa ? t('Kimga berishni tanlang.') : !param || !narxToliq ? t('Narx usuli qiymatini to‘ldiring.') : !qqsTogri ? t('QQS foizini kiriting.') : null;
 
-  async function yubor() {
+  async function yubor(faqatSaqla = false) {
     if (!tayyor || kid == null || oid == null || !tanlanganAloqa || !param || bandTugma) return;
-    const qatorlar: KirQator[] = tanlanganlar.map((i) => ({ qator_id: i.q.id, hajm: i.hajm, ...(usul === 'birlik' ? { narx: narxOl(usulHolati, i.q.id) as number } : {}) }));
-    const iz = JSON.stringify([tanlanganAloqa.id, usul, param, qatorlar, qqsSon, izoh]);
+    /* Foiz usuli SP ga smeta narxini ochardi: tayyor birlik narxlar yuboriladi. */
+    const tayyorNarx = usul === 'foiz' ? tanlanganlar.map((i) => foizdanBirlikNarx(d as Daraxt, i.q, i.hajm, param, (k) => spUstamali(k, 'foiz', param, 0))) : null;
+    if (tayyorNarx?.some((x) => x == null)) { toast(t('Smetada narxi yo‘q ish bor — birlik narxni qo‘lda kiriting.'), 'warn'); return; }
+    const yuborUsul: Usul = tayyorNarx ? 'birlik' : usul;
+    const yuborParam: Param = tayyorNarx ? {} : param;
+    const qatorlar: KirQator[] = tanlanganlar.map((i, n) => ({ qator_id: i.q.id, hajm: i.hajm, ...(tayyorNarx ? { narx: tayyorNarx[n] as number } : usul === 'birlik' ? { narx: narxOl(usulHolati, i.q.id) as number } : {}) }));
+    const shartnoma = Number(shartnomaId) || null;
+    const iz = JSON.stringify([tanlanganAloqa.id, usul, param, qatorlar, qqsSon, izoh, shartnoma]);
     if (opRef.current?.iz !== iz) opRef.current = { iz, saqla: yangiOperationId(), yubor: yangiOperationId() };
     const op = opRef.current;
     setBandTugma(true); setRadlar([]);
@@ -217,16 +255,20 @@ export default function Ajratish() {
       setBandTugma(false); toast(xatoMatni(r), 'danger');
       if (r.qatorlar.length) { setRadlar(r.qatorlar); setBosqich('tanlash'); setOchiq(new Set((d as Daraxt).qatorlar.filter((q) => q.tur === 'rz').map((q) => q.id))); }
     };
-    const s = await qamrovSaqla(kid, { aloqaId: tanlanganAloqa.id, obyektId: oid, usul, param, qatorlar, qqsFoiz: qqsSon, qamrovId: qoralamaRef.current, izoh: izoh.trim() || undefined, operationId: op.saqla });
+    const s = await qamrovSaqla(kid, { aloqaId: tanlanganAloqa.id, obyektId: oid, usul: yuborUsul, param: yuborParam, qatorlar, qqsFoiz: qqsSon, qamrovId: qoralamaRef.current, shartnomaId: shartnoma, izoh: izoh.trim() || undefined, operationId: op.saqla });
     if (!s.ok) { rad(s); return; }
     qoralamaRef.current = s.natija.id;
+    if (faqatSaqla) { setBandTugma(false); toast(t('Qoralama saqlandi.'), 'ok'); setQs({ bolim: 'kelishuv', id: String(s.natija.id) }); return; }
     const y = await qamrovYubor(kid, s.natija.id, op.yubor);
     if (!y.ok) { rad(y); toast(t('Qoralama saqlandi — uni «Subpudratchilar» sahifasidan yuborasiz.'), 'warn'); return; }
     setBandTugma(false); setYuborildi(s.natija.id); qoralamaRef.current = null;
   }
 
+  /* Ilova qobig'i (/q/...) o'z «orqaga» tugmasini chizadi: birinchi bosqichda ikkinchisi qo'shilmaydi. */
+  const qobiqda = window.location.pathname.startsWith('/q/');
   const sarlavha = <PageHeader title={t('Ishlarni ajratish')} context={t('Smetadan ishlarni tanlang, keyin kimga va qaysi narxda berishni belgilang.')}
-    onBack={() => (bosqich === 'berish' ? setBosqich('tanlash') : setQs({}))} />;
+    onBack={bosqich === 'berish' ? () => setBosqich('tanlash') : qobiqda ? undefined : () => setQs({})}
+    primary={<button type="button" className="fz-btn" onClick={() => setQs({})}>{t('Subpudratchilar')}</button>} />;
 
   if (yuborildi != null) {
     return (
@@ -280,19 +322,39 @@ export default function Ajratish() {
             </>
           )}
         </section>
+        {oldingi && (() => {
+          const odatda = barchaIshlar.filter((q) => q.kod != null && oldingi.kodlar.has(q.kod) && !tanlov.has(q.id) && qolganHajm(q, band) > 0);
+          return (
+            <p className="fz-note m-0 flex flex-wrap items-center gap-2" data-testid="oldingi-shartlar">
+              <span>{t('Narx usuli va QQS shu kompaniya bilan oxirgi kelishuvdan olindi ({ob}).', { ob: oldingi.obyektNom ?? '—' })}</span>
+              {odatda.length > 0 && <button type="button" className="fz-btn fz-btn--sm" onClick={() => tanla(odatda, true)}>{t('Unga odatda beriladigan yana {n} ta ishni qo‘shish', { n: odatda.length })}</button>}
+            </p>
+          );
+        })()}
         <section className="flex flex-col gap-2" aria-label={t('Narx')}>
           <h3 className="m-0 text-[14px] font-semibold">{t('Qanday narxda? — {n} ta ish uchun uch variant', { n: tanlanganlar.length })}</h3>
           <UsulTaqqos d={d} ishlar={tanlanganlar} holat={usulHolati} setHolat={setUsulHolati} usul={usul} setUsul={setUsul} qqs={qqsTogri ? qqsSon : 0} bpHisobla={stavka.hisobla} />
+          {usul === 'foiz' && <p className="m-0 text-[12px] text-text-mute">{t('Subpudratchiga smeta narxi va foiz ko‘rinmaydi: tayyor birlik narxlar yuboriladi.')}</p>}
         </section>
         <section className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('QQS, % (shartnoma bo‘yicha; QQS to‘lamaydigan — 0)')}
             <input className="w-[90px] px-2 py-1 text-right text-[13px]" inputMode="decimal" value={qqs} onChange={(e) => setQqs(e.target.value)} /></label>
+          {shartnomalar.length > 0 && (
+            <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Subpudrat shartnomasi (ixtiyoriy)')}
+              <select className="max-w-[60vw] px-2 py-1 text-[13px]" value={shartnomaId} onChange={(e) => setShartnomaId(e.target.value)}>
+                <option value="">{t('Keyin bog‘layman')}</option>
+                {shartnomalar.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
+              </select></label>
+          )}
           <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[12px] text-text-mute">{t('Izoh (ixtiyoriy)')}
             <input className="px-2 py-1 text-[13px]" maxLength={1000} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>
         </section>
         <div className="sp-pastki">
           <span className="text-[13px] text-text-dim">{yetishmaydi ?? t('{kim} ga {n} ta ish taklif qilinadi.', { kim: tanlanganAloqa?.qarshi_nom ?? '', n: tanlanganlar.length })}</span>
-          <button type="button" className="fz-btn fz-btn--primary" disabled={!tayyor || bandTugma} onClick={() => void yubor()}>{bandTugma ? t('Yuborilmoqda…') : t('Taklif yuborish')}</button>
+          <span className="flex flex-wrap gap-2">
+            <button type="button" className="fz-btn" disabled={!tayyor || bandTugma} onClick={() => void yubor(true)}>{t('Qoralama saqlash')}</button>
+            <button type="button" className="fz-btn fz-btn--primary" disabled={!tayyor || bandTugma} onClick={() => void yubor()}>{bandTugma ? t('Yuborilmoqda…') : t('Taklif yuborish')}</button>
+          </span>
         </div>
       </>
     );
