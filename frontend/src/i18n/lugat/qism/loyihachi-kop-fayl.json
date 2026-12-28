@@ -1,0 +1,15 @@
+{
+  "Bu varaqda revizya bor — «Nima o‘zgardi?» ni yozing": { "ru": "На листе уже есть ревизия — напишите «Что изменилось?»", "en": "This sheet already has a revision — write what changed" },
+  "Revizya yozilmoqda…": { "ru": "Записывается ревизия…", "en": "Writing the revision…" },
+  "{n} ta revizya qoralamasi tayyor — tekshirib chiqaring": { "ru": "Готово черновиков ревизий: {n} — проверьте и выпустите", "en": "{n} revision drafts ready — review and issue them" },
+  "Varaq ochilmoqda…": { "ru": "Открывается лист…", "en": "Creating the sheet…" },
+  "mavjud varaqqa yangi revizya": { "ru": "новая ревизия существующего листа", "en": "new revision of an existing sheet" },
+  "Bu fayl allaqachon yuklangan: {varaq}, rev. {rev}": { "ru": "Этот файл уже загружен: {varaq}, рев. {rev}", "en": "This file is already uploaded: {varaq}, rev. {rev}" },
+  "Bu varaq tanlovda ikki marta": { "ru": "Этот лист выбран дважды", "en": "This sheet appears twice in the selection" },
+  "Yuqorida pudratchi va obyektni tanlang": { "ru": "Выберите выше подрядчика и объект", "en": "Choose the contractor and object above" },
+  "Shu nomdagi fayl bor: {varaq}, rev. {rev} — eski faylni qayta yuklamayotganingizni tekshiring": { "ru": "Файл с таким именем уже есть: {varaq}, рев. {rev} — проверьте, не загружаете ли старый файл", "en": "A file with this name exists: {varaq}, rev. {rev} — check you are not re-uploading an old file" },
+  "Bir nechta chizma fayli (nomidan o‘zi to‘ladi)": { "ru": "Несколько файлов чертежей (заполняется из имени)", "en": "Several drawing files (filled from the file name)" },
+  "Hammasiga qoralama yaratish": { "ru": "Создать черновики для всех", "en": "Create drafts for all" },
+  "Aynan shu fayl tanlovda ikki marta": { "ru": "Этот же файл выбран дважды", "en": "The same file is selected twice" },
+  "Fayl saqlanmoqda…": { "ru": "Файл сохраняется…", "en": "Saving the file…" }
+}
