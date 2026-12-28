@@ -1,0 +1,70 @@
+{
+    "Qabul qilingan, to‘plamga kirdi":  {
+                                            "ru":  "Принят, включён в комплект",
+                                            "en":  "Accepted, included in the pack"
+                                        },
+    "Qaroringizni kutmoqda":  {
+                                  "ru":  "Ждёт вашего решения",
+                                  "en":  "Waiting for your decision"
+                              },
+    "To‘plam tayyor":  {
+                           "ru":  "Комплект готов",
+                           "en":  "Pack is ready"
+                       },
+    "Buyurtmachi e’tirozlari":  {
+                                    "ru":  "Замечания заказчика",
+                                    "en":  "Customer remarks"
+                                },
+    "Buyurtmachi e’tirozlari o‘qilmadi.":  {
+                                               "ru":  "Замечания заказчика не прочитаны.",
+                                               "en":  "Customer remarks could not be read."
+                                           },
+    "Akt qatori":  {
+                       "ru":  "Строка акта",
+                       "en":  "Act line"
+                   },
+    "«Tuzatildi» deb javob berish":  {
+                                         "ru":  "Ответить «Исправлено»",
+                                         "en":  "Reply “Fixed”"
+                                     },
+    "Javob yuborildi":  {
+                            "ru":  "Ответ отправлен",
+                            "en":  "Reply sent"
+                        },
+    "Bu akt buyurtmachiga yuborilmagan — javob yozib bo‘lmaydi.":  {
+                                                                       "ru":  "Акт не отправлен заказчику — ответить нельзя.",
+                                                                       "en":  "This act has not been sent to the customer, so you cannot reply."
+                                                                   },
+    "Dalil to‘liq biriktirilmadi: {x}":  {
+                                             "ru":  "Доказательства приложены не полностью: {x}",
+                                             "en":  "Evidence was not fully attached: {x}"
+                                         },
+    "Dalillar o‘zi biriktirildi: foto {f}, laboratoriya bayonnomasi {l}":  {
+                                                                               "ru":  "Доказательства приложены автоматически: фото {f}, протоколы лаборатории {l}",
+                                                                               "en":  "Evidence attached automatically: photos {f}, lab reports {l}"
+                                                                           },
+    "Saqlashdan oldin tekshiring":  {
+                                        "ru":  "Проверьте перед сохранением",
+                                        "en":  "Check before saving"
+                                    },
+    "Ish akt sanasidan keyin tugagan: {x}":  {
+                                                 "ru":  "Работа окончена позже даты акта: {x}",
+                                                 "en":  "Work ended after the act date: {x}"
+                                             },
+    "Imzochi to‘ldirilmagan: {x}":  {
+                                        "ru":  "Не заполнены подписанты: {x}",
+                                        "en":  "Signatories missing: {x}"
+                                    },
+    "Bu raqamli akt allaqachon bor: № {x}":  {
+                                                 "ru":  "Акт с таким номером уже есть: № {x}",
+                                                 "en":  "An act with this number already exists: No. {x}"
+                                             },
+    "Hajm smetadan ortiq: {x}":  {
+                                     "ru":  "Объём больше сметного: {x}",
+                                     "en":  "Volume exceeds the estimate: {x}"
+                                 },
+    "Oxirgidek: {h} ({s})":  {
+                                 "ru":  "Как в прошлый раз: {h} ({s})",
+                                 "en":  "Same as last time: {h} ({s})"
+                             }
+}
