@@ -126,9 +126,9 @@ export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions,
     return init;
   });
 
-  if (!config) return <div className="fz-note fz-note--danger">{t('Sozlama topilmadi:')} {entityType}</div>;
-
   const [xatolar, setXatolar] = useState<Record<string, string>>({});
+
+  if (!config) return <div className="fz-note fz-note--danger">{t('Sozlama topilmadi:')} {entityType}</div>;
 
   const handleChange = (key: string, val: any) => {
     setData(prev => ({ ...prev, [key]: val }));
