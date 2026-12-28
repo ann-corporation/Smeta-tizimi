@@ -63,3 +63,21 @@
 2. 2 va 3-postlar va guruh xabaridan oldin saytda tekshirish.
 3. Yuqoridagi migratsiyalar qachon qo'llanishini aytish (yoki `docs/KANALLAR_HOLATI.md` ga yozish).
 4. Windows fayli kod imzosisiz: guruhda savol bo'lsa nima deyishni hal qilish.
+
+## 2026-12-28
+
+- **Oxirgi ko'rilgan commit:** `c7be046` (#1333), origin/main.
+- **Yozilgan fayllar:** `qoralama-2026-12-28.md`, `hafta-2026-12-28.md`, `JURNAL.md`.
+
+**Kechiktirilgan mavzular:**
+
+- #1302, #1307, #1319, #1321, #1323, #1324, #1325, #1328, #1331: server qismi PR matni bo'yicha qo'llanmagan.
+- #1308: ochiq xarita xizmati shartiga zid, o'z serveri kerak (PR matni).
+
+**Egasidan kutilayotgan:**
+
+1. 1–3-postlardan oldin saytda tekshirish (yangi ko'rinish, «Bugun», «Mening transportim»).
+2. Yordamchining bepul javoblarini e'lon qilish yoki qilmaslik.
+3. Qo'llanmagan migratsiyalar qachon qo'llanishi.
+4. Xarita (yo'l masofasi) xizmati masalasini hal qilish.
+5. Yangiliklar lentasida kelajak sanalar hali turibdi (2027-03-02 gacha).
