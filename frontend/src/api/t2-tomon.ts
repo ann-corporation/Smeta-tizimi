@@ -109,6 +109,8 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
   aosr_remarklar: _kalit('remarklar'),
   nazorat_aosr_stol: _kalit('qatorlar'), // jami SQL da har doim bor, lekin davlat pasporti faqat qatorlar o'qiydi (NazoratAosrStoli jami ni o'zi tekshiradi)
   eslatmalar: _kalit('eslatmalar'),
+  hajm: (n) => _kalit('qatorlar')(n) && ['ruxsat', 'xulosa'].every((k) => _obj((n as Record<string, unknown>)[k])),
+  sverka: (n) => _obj(n) && ['pudratchi', 'buyurtmachi'].every((k) => _obj(n[k])) && ['aktlar', 'tolovlar', 'forma3'].every((k) => n[k] === null || _arr(n[k])),
   f2_eslatma_bayroq: _kalit('eslatmalar'),
   imzochilar: _kalit('imzochilar'),
   sub_ishlarim: _kalit('ishlar'),
@@ -244,6 +246,21 @@ export type TolovXabari = {
   kelgan: boolean; qaror_izoh: string | null; qaror_vaqti: string | null; yaratildi: string;
 };
 export const bugunOl = (k: number) => tomonOqi<Bugun>('bugun', k);
+
+/** Buyurtmachi qator hajmlari (20270302150000). Ruxsat berilmagan ustun null. Narx/summa yo'q. */
+export type HajmQator = { qator_id: number; tartib: number | null; kod: string | null; nom: string | null; birlik: string | null; bolim: string | null;
+  smeta_hajm: number | null; oldingi_hajm: number | null; joriy_hajm: number | null; fakt_hajm: number | null;
+  aosr: number[]; murojaat: Array<{ id: number; turi: string; meniki: boolean }> };
+export type HajmJavob = { ruxsat: { smeta: boolean; f2: boolean; fakt: boolean }; xulosa: { jami: number; boshlangan: number | null; tugagan: number | null };
+  joriy_akt: { akt_id: number; raqam: string | null; oy: string | null } | null; akt_soni: number; qatorlar: HajmQator[]; offset: number; limit: number };
+export const hajmOl = (k: number, aloqaId: number, obyektId: number, offset = 0) => tomonOqi<HajmJavob>('hajm', k, { aloqa_id: aloqaId, obyekt_id: obyektId, offset });
+export type SverkaJavob = {
+  aktlar: Array<{ akt_id: number; raqam: string | null; oy: string | null; obyekt_nom: string; qqs_bilan: number | null; taqdim_holat: string | null }> | null;
+  tolovlar: Array<{ sana: string | null; summa: number | null; tur: string | null; raqam: string | null }> | null;
+  forma3: Array<{ sana: string | null; summa: number | null }> | null;
+  obyekt_soni: number; shartnoma: { raqam: string | null; sana: string | null } | null;
+  pudratchi: { nom: string | null; inn: string | null }; buyurtmachi: { nom: string | null; inn: string | null } };
+export const sverkaOl = (k: number, aloqaId: number, obyektId: number) => tomonOqi<SverkaJavob>('sverka', k, { aloqa_id: aloqaId, obyekt_id: obyektId });
 /** To'lov chegarasi (20270212010400): rad etmaydi, faqat ogohlantiradi. Kalit yo'q = jim; solishtirib_bolmadi = jami NULL (0 emas). */
 export type TolovOgohlantirish = {
   oshiq?: { asos: string; jami_qqs_bilan: number; oldingi_tolangan: number; yangi: number; qoldiq_oldin: number; ortiqcha: number; xabar: string };

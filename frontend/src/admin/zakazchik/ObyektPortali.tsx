@@ -14,6 +14,8 @@ import { taqdimlarOl, zakazchikObyektlarOl, type TaqdimQisqa, type ZakazchikObye
 import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi, PodvalJadvali, TomonSummaJuft } from './tomon-ui';
 import ObyektSorovlari from './ObyektSorovlari';
+import QatorHajmlari from './QatorHajmlari';
+import MijozXulosa from './MijozXulosa';
 import F2Bayroqlar from './F2Bayroqlar';
 import QabulTayyorlik from './QabulTayyorlik';
 import { aktQabuli, bajarilishFoizi, foizMatni, holatYigindisi } from './obyekt-portali-yordam';
@@ -75,6 +77,9 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
   if (!kompaniyaId) return <KompaniyaKerak nima="Buyurtmachi kabineti" />;
   const foiz = obyekt ? bajarilishFoizi(obyekt.f2?.ustama_jami?.ustamali, obyekt.shartnoma?.summa_bez_nds) : null;
   const aktMaks = Math.max(0, ...(obyekt?.f2?.royxat ?? []).map((a) => Number(a.jami) || 0));
+  // «—» o'rniga sababi; ishlar bo'yicha bajarilish — «Ishlar: hajm va bajarilish» jadvalida.
+  const foizSababi = !obyekt || foiz != null ? undefined : !obyekt.f2 ? 'F2 sizga ochilmagan' : !obyekt.shartnoma ? 'Shartnoma summasi sizga ochilmagan'
+    : obyekt.f2.soni === 0 ? 'Hali akt yo‘q — ishlar bo‘yicha bajarilish quyida' : 'Hisoblash uchun summa yetishmaydi';
   const qabul = yigindi.qabul; const kutayotgan = (yigindi.yuborilgan?.soni ?? 0) + (yigindi.ko_rilmoqda?.soni ?? 0);
 
   return (
@@ -93,9 +98,11 @@ export default function ObyektPortali({ qobiq = false }: { qobiq?: boolean }) {
                 <span className="fz-kpi__value"><TomonSummaJuft u={obyekt.f2.ustama_jami} /></span><span className="fz-kpi__sub">{obyekt.f2.soni} {t('ta akt')} · {t('pudratchi tasdiqlagan, sizning qabulingiz emas')}</span></div>
             ) : (
               <Kartochka nom="Sertifikatlangan F2 jami" qiymat={obyekt.f2 ? pul(obyekt.f2.jami) : t('ochilmagan')} izoh={obyekt.f2 ? `${obyekt.f2.soni} ${t('ta akt')} · ${t('pudratchi tasdiqlagan')}${obyekt.f2.jami != null ? ` · ${t('ustamasiz, QQSsiz')}` : ''}` : undefined} />)}
-            <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? undefined : 'F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)'} />
+            <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foizMatni(foiz)} %`} izoh={foiz == null ? foizSababi : 'F2 (ustamali, QQSsiz) / shartnoma (QQSsiz)'} />
             <Kartochka nom="Qaror kutayotgan hujjat" qiymat={String(kutayotgan)} izoh={qabul ? `${t('Qabul qilingan')}: ${qabul.soni}` : undefined} rang={kutayotgan ? 'var(--warn)' : undefined} />
           </section>
+          {!qobiq && <MijozXulosa kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />}
+          <QatorHajmlari kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} />
           <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
           {foiz != null && (
             <section className="fz-panel" aria-label={t('Bajarilish')}>

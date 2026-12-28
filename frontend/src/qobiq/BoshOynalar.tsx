@@ -154,8 +154,9 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
         )}
         <section className="mb-6" data-testid="bugun-kutilmoqda">
           <h3 className={h2}>{t('Sizdan kutilmoqda')}{kut.data ? ` · ${kut.data.jami}` : ''}</h3>
-          {kut.isPending && kid != null && <div className="h-16 animate-pulse rounded-xl bg-surface-2" />}
-          {kut.data && kartalar.length === 0 && <BoshHolat ikon={CheckCircle2} sarlavha={t('Hammasi tayyor')} matn={t('Hozircha sizdan hech narsa kutilmayapti')} testid="bugun-kutilmoqda-bosh" />}
+          {/* Son faqat joriy ish joyiniki; bot barcha ish joylarini qo'shib sanaydi — farq shundan ekanini aytamiz. */}
+          {kid != null && (k.kompaniyalar?.length ?? 0) > 1 && <p className="mb-2 text-[13px] text-text-dim" data-testid="kutilmoqda-ish-joyi">{t('Faqat shu ish joyi: {kompaniya}. Telegram bot barcha ish joylaringizni qo‘shib sanaydi.', { kompaniya: k.joriy?.nom ?? '' })}</p>}
+          {kut.data && kartalar.length === 0 &&<BoshHolat ikon={CheckCircle2} sarlavha={t('Hammasi tayyor')} matn={t('Hozircha sizdan hech narsa kutilmayapti')} testid="bugun-kutilmoqda-bosh" />}
           <ul className="flex flex-col gap-2">{kartalar.map((c) => <KutilmoqdaKarta key={`${c.manba_jadval}:${c.manba_id}`} c={c} onOchish={() => navigate(ochishYoli(c))} />)}</ul>
         </section>
         <section className="mb-6" data-testid="bugun-oxirgi">
