@@ -184,7 +184,7 @@ internal fun rememberQobiqKorinish(hub: HubViewModel = hiltViewModel()): QobiqKo
 @Composable
 fun QobiqUstBar(
     selected: Workplace?, workplaces: List<Workplace>, onPicker: () -> Unit, onSearch: () -> Unit, onBalans: () -> Unit, vm: QobiqUstViewModel = hiltViewModel(),
-    onObuna: () -> Unit = {}, onPlus: () -> Unit = {}, onBell: () -> Unit = {},
+    onObuna: () -> Unit = {}, onPlus: () -> Unit = {}, onBell: () -> Unit = {}, qidiruv: Boolean = true,
 ) {
     val ctx = LocalContext.current
     val men by vm.men.collectAsStateWithLifecycle()
@@ -204,8 +204,8 @@ fun QobiqUstBar(
                 Text(selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (workplaces.size > 1) androidx.compose.material3.Icon(QIcons.ChevronDown, stringResource(R.string.workplace_switch), tint = Q.colors.textDim)
             }
-            QIconButton(QIcons.Search, stringResource(R.string.qu_pal_title), onSearch, tint = Q.colors.text)
-            QIconButton(QIcons.Plus, stringResource(R.string.qn_qoshish), onPlus, tint = Q.colors.text)
+            if (qidiruv) QIconButton(QIcons.Search, stringResource(R.string.qu_pal_title), onSearch, tint = Q.colors.text)
+            if (qidiruv) QIconButton(QIcons.Plus, stringResource(R.string.qn_qoshish), onPlus, tint = Q.colors.text)
             QIconButton(QIcons.Bell, SiteI18n.t("Bildirishnomalar", ctx.til), onBell, tint = Q.colors.text)
         }
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
