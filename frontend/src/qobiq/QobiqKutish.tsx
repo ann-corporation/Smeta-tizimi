@@ -34,7 +34,10 @@ export function SkeletNazorati() {
     let soniya = 0;
     const iv = window.setInterval(() => {
       const el = document.querySelector(`[data-qobiq] ${SKELET}`);
-      soniya = el && !el.closest('[hidden], .hidden') ? soniya + 1 : 0;
+      /* Sahifaning o'zi kutishni ko'rsatayotgan yoki qayta urinishni taklif qilayotgan bo'lsa ikkinchi tugma chiqarilmaydi. */
+      const ozida = !!document.querySelector('[data-qobiq] main [data-testid="yuklanish-holati"]')
+        || [...document.querySelectorAll('[data-qobiq] main button')].some((b) => b.textContent?.trim() === t('Qayta urinish'));
+      soniya = el && !ozida && !el.closest('[hidden], .hidden') ? soniya + 1 : 0;
       setUzoq(soniya >= SKELET_CHEGARA_S);
     }, 1000);
     return () => window.clearInterval(iv);

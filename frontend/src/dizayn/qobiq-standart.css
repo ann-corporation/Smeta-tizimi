@@ -23,8 +23,7 @@
 
 /* ---- Mustaqil skroll: yon panel, oyna va ichki ustun oxiriga yetganda asosiy sahifani sudramaydi ---- */
 [data-qobiq] :is(aside, nav, [role="dialog"], [data-testid="bitim-royxat"]),
-[data-qobiq] :is(aside, [role="dialog"]) :is(.overflow-auto, .overflow-y-auto),
-[data-qobiq] main :is(.overflow-y-auto, .overflow-auto):not(.fz-table-wrap) { overscroll-behavior-y: contain; }
+[data-qobiq] :is(aside, [role="dialog"]) :is(.overflow-auto, .overflow-y-auto) { overscroll-behavior-y: contain; }
 
 /* ---- Forma: saqlash paneli doim ko'rinadi ---- */
 /* overflow: hidden kartada sticky ishlamaydi; clip xuddi shunday kesadi, lekin skroll konteyneri yaratmaydi. */
