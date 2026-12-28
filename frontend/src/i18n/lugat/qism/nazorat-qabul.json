@@ -27,6 +27,5 @@
   "Aniqlangan kamchilik": { "ru": "Выявленное нарушение", "en": "Defect found" },
   "Muddat belgilanmagan": { "ru": "Срок не указан", "en": "No deadline set" },
   "Predpisaniyani yuborish": { "ru": "Отправить предписание", "en": "Send prescription" },
-  "{n} ta band tekshirilmadi. Rostdan yakunlaysizmi?": { "ru": "Не проверено пунктов: {n}. Завершить всё равно?", "en": "{n} items were not checked. Finish anyway?" },
-  "Muddati o‘tgan kamchiliklar": { "ru": "Просроченные замечания", "en": "Overdue remarks" }
+  "{n} ta band tekshirilmadi. Rostdan yakunlaysizmi?": { "ru": "Не проверено пунктов: {n}. Завершить всё равно?", "en": "{n} items were not checked. Finish anyway?" }
 }

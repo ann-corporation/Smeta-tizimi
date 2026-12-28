@@ -133,7 +133,7 @@ export default function TekshiruvForma() {
 
   /* Belgilanmagan bandlar bilan yakunlash — ochiq tasdiq bilan. */
   async function yakunlashBos() {
-    if (xulosa.yoq > 0 && !(await tasdiqSora({ matn: t('{n} ta band tekshirilmadi. Rostdan yakunlaysizmi?', { n: xulosa.yoq }) }))) return;
+    if (xulosa.mosEmas === 0 && xulosa.yoq > 0 && !(await tasdiqSora({ matn: t('{n} ta band tekshirilmadi. Rostdan yakunlaysizmi?', { n: xulosa.yoq }) }))) return;
     if (xulosa.mosEmas > 0) setTasdiqBosqich(true); else void saqla(true);
   }
   async function saqla(yakunla: boolean) {
@@ -247,6 +247,7 @@ export default function TekshiruvForma() {
           {tasdiqBosqich && xulosa.mosEmas > 0 && (
             <div className="mt-3 space-y-2 rounded-lg border border-warn/50 p-3" data-testid="pred-tasdiq">
               <p className="text-[13px] font-semibold">{t('Yuborishdan oldin tekshiring: {n} ta predpisaniya', { n: xulosa.mosEmas })}</p>
+              {xulosa.yoq > 0 && <p className="fz-note fz-note--warn" data-testid="tekshirilmagan-ogoh">{t('{n} ta band tekshirilmadi. Rostdan yakunlaysizmi?', { n: xulosa.yoq })}</p>}
               <ul className="space-y-2">
                 {bandlar.filter((x) => x.natija === 'mos_emas').map((x) => {
                   const kun = muddatKun === '' ? muddatKunTaklif(x.muhimlik ?? 'yuqori') : muddatKun;
