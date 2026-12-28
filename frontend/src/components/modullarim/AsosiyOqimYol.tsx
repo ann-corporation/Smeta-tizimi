@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, X } from 'lucide-react';
 import { useModulTanlov } from '../../api/modullarim';
+import { usePartiya } from '../../qobiq/tomon/tomonPartiya';
 import { ASOSIY_QADAMLAR, asosiyOqimMi, joriyQadam } from '../../lib/modullarim/asosiy-oqim';
 import { t } from '../../i18n/til';
 
@@ -21,7 +22,10 @@ export function AsosiyOqimYol({ kompaniyaId }: { kompaniyaId: number }) {
   const joy = useLocation();
   const [yopiq, setYopiq] = useState(() => yopiqOl(kompaniyaId));
   useEffect(() => { setYopiq(yopiqOl(kompaniyaId)); }, [kompaniyaId]);
-  if (yopiq || !asosiyOqimMi(q.data?.tanlangan)) return null;
+  const korinadi = !yopiq && asosiyOqimMi(q.data?.tanlangan);
+  /* Smeta → F-2 yo'li faqat pudratchiga: loyihachi, buyurtmachi va boshqa tomonlarga chizilmaydi. */
+  const partiya = usePartiya(kompaniyaId, korinadi);
+  if (!korinadi || partiya) return null;
   const joriy = joriyQadam(joy.pathname);
 
   function yop() {

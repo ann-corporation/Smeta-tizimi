@@ -12,7 +12,7 @@ import { t } from '../i18n/til';
 import { kartaXulosasi } from '../lib/kutilmoqda/navbat';
 import { kartaHavolasi, turSanoq, type Karta, type KartaTuri } from '../lib/kutilmoqda/kutilmoqda';
 import { useNavKontekst } from './useNavKontekst';
-import { useKutilmoqda } from './useKutilmoqda';
+import { useBoshKutilmoqda } from './useBoshKutilmoqda';
 import { qobiqYoliga, sahifaKalitKorinadi, type Oxirgi } from './reestr';
 import { rangUslubi, type AsbobRang } from './asbobKatalog';
 import { rolTugmalari } from '../lib/reestr/tomonProfil';
@@ -88,7 +88,7 @@ export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
   const k = useKompaniya();
   const navigate = useNavigate();
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
-  const kut = useKutilmoqda(kid);
+  const kut = useBoshKutilmoqda(kid);
   const [tur, setTur] = useState<KartaTuri | ''>('');
   const turRef = useAylanma<HTMLDivElement>(tur);
   const hammasi = useMemo(() => kut.data?.qatorlar ?? [], [kut.data]);
@@ -125,7 +125,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
   const k = useKompaniya();
   const nk = useNavKontekst();
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
-  const kut = useKutilmoqda(kid);
+  const kut = useBoshKutilmoqda(kid);
   const kartalar = (kut.data?.qatorlar ?? []).slice(0, 4);
   const kechikkan = (kut.data?.qatorlar ?? []).filter((c) => c.kechikkan).length;
   /* Har rolning o'z tugmalari (tomonProfil): buxgalterga «Moliya», kadrga «Kadrlar» — hammaga bir xil «Fakt» emas. */

@@ -8,6 +8,7 @@
  * Pul hisoblanmaydi.
  */
 import { joriyRevizyasi } from './chizma-yadro';
+import { javobsizmi, rfiKechikdi } from './rfi';
 
 type Rev = { id: number; revizya: number; holat: string; ozgarish_izohi?: string | null; taasir_izoh?: string | null; ruxsat_vaqti?: string | null };
 type Top = { id: number; marka: string; varaq: string; bosqich: string; egasi_nom?: string | null; revizyalar: readonly Rev[] };
@@ -86,8 +87,8 @@ export function royxatniTekshir<T>(v: unknown, nom: string): T[] {
 export function javobsizSavollar<T extends SavolLike>(royxat: unknown, bugun: string): Array<T & { kechikdi: boolean }> {
   const arr = royxatniTekshir<T>(royxat, 'savollar');
   return arr
-    .filter((s) => s && s.turi === 'savol' && s.holat === 'ochiq')
-    .map((s) => ({ ...s, kechikdi: s.kechikkan === true || (!!s.muddat && s.muddat < bugun) }))
+    .filter((s) => s && javobsizmi(s))
+    .map((s) => ({ ...s, kechikdi: rfiKechikdi(s, bugun) }))
     .sort((a, b) => (a.muddat ?? '9999-99-99').localeCompare(b.muddat ?? '9999-99-99') || a.id - b.id);
 }
 
