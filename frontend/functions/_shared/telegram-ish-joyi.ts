@@ -46,16 +46,20 @@ export async function azoliklarOl(env: Env, uid: number): Promise<Azo[] | null> 
 /* ───────── «Sizdan kutilmoqda» ───────── */
 const TUR: Record<Karta['tur'], string> = { imzo: 'Imzo', tasdiq: 'Tasdiq', javob: 'Javob', yuklash: 'Topshiriq' };
 export type KutilganKarta = Karta & { kompaniya: string };
-export type KutilganNatija = { kartalar: KutilganKarta[]; jami: number; kechikkan: number; xato: number; oqildi: number; yana: number };
+export type KutilganNatija = { kartalar: KutilganKarta[]; jami: number; kechikkan: number; xato: number; oqildi: number; yana: number;
+  /** Ish joylari kesimi: veb joriy kompaniyani sanaydi, bot — hammasini; shu qatorlar farqni ko‘rsatadi. */
+  kompaniyalar: { nom: string; soni: number }[] };
 
 export async function kutilganlarOl(env: Env, uid: number, azoliklar: Azo[], max = KUTILMOQDA_MAX): Promise<KutilganNatija> {
-  const n: KutilganNatija = { kartalar: [], jami: 0, kechikkan: 0, xato: 0, oqildi: 0, yana: Math.max(0, azoliklar.length - max) };
+  const n: KutilganNatija = { kartalar: [], jami: 0, kechikkan: 0, xato: 0, oqildi: 0, yana: Math.max(0, azoliklar.length - max), kompaniyalar: [] };
   for (const a of azoliklar.slice(0, max)) {
     const r = await botChaqiruv<{ ok?: boolean; qatorlar?: Karta[]; jami?: number }>(env, uid,
       { api: 'kutilmoqda', method: 'GET', query: { kompaniya_id: a.id, limit: 50 } }, middleware, kutilmoqdaGet);
     if (r.status !== 200 || !r.body?.ok || !Array.isArray(r.body.qatorlar)) { n.xato += 1; continue; }
     n.oqildi += 1;
-    n.jami += Number.isFinite(r.body.jami) ? r.body.jami as number : r.body.qatorlar.length;
+    const soni = Number.isFinite(r.body.jami) ? r.body.jami as number : r.body.qatorlar.length;
+    n.jami += soni;
+    n.kompaniyalar.push({ nom: a.nom, soni });
     n.kechikkan += r.body.qatorlar.filter((k) => k.kechikkan).length;
     n.kartalar.push(...r.body.qatorlar.map((k) => ({ ...k, kompaniya: a.nom })));
   }
@@ -78,7 +82,8 @@ export async function kutilmoqdaJavobi(env: Env, uid: number, til: TgTil, sahifa
   }
   const jamiSahifa = Math.ceil(n.kartalar.length / SAHIFA);
   const s = Math.min(Math.max(0, Math.trunc(sahifa) || 0), jamiSahifa - 1);
-  const matn = [tgT('Sizdan kutilmoqda: {n} ta (muddati o‘tgan: {k})', til, { n: n.jami, k: n.kechikkan })];
+  const matn = [tgT('Sizdan kutilmoqda: {n} ta (muddati o‘tgan: {k})', til, { n: n.jami, k: n.kechikkan }),
+    ...(kk.length > 1 ? n.kompaniyalar.map((x) => `• ${x.nom}: ${x.soni}`) : [])];
   const tugmalar: Record<string, unknown>[][] = [];
   n.kartalar.slice(s * SAHIFA, (s + 1) * SAHIFA).forEach((k, i) => {
     const raqam = s * SAHIFA + i + 1;

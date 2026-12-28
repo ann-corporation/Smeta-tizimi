@@ -303,6 +303,10 @@ export const onRequestPost: PagesFunction<{
         bux_tolov_v1: 'kompaniya_actor',
         /* 6010 to'lov muddatlari (20270301180000): o'qish; accounting.read RPC ichida. */
         bux_tolov_muddat_v1: 'kompaniya_actor',
+        /* Bepul AI savollari (20270302190000): kompaniya ruxsati va obyekt doirasi RPC ichida. */
+        prorab_bugun_v1: 'kompaniya_actor',
+        aosr_yetishmaydi_v1: 'kompaniya_actor',
+        bux_yozilmagan_v1: 'kompaniya_actor',
         bux_topilma_yopish_ol_v1: 'kompaniya_actor',
   bux_kartochka_v1: 'kompaniya_actor',
   bux_pul_korinish_v1: 'kompaniya_actor',
@@ -1088,6 +1092,9 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
+        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1'].includes(String(so.soro))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu hisob bazada hali yoqilmagan (server yangilanmagan).' });
+        }
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });

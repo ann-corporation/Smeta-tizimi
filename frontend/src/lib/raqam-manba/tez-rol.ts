@@ -9,6 +9,7 @@ import { yigindi2 } from '../hisob-yadro/yaxlit';
 import { sinovNavbati } from '../laboratoriya/sinov-navbat';
 import { diqqatYoli } from '../rahbar-panel/markaz';
 import { tolovHolati } from '../subpudratchi/hisob';
+import { muddatSignali, parkQaydTekshir } from '../yuk-tashish/park';
 import { qarz, qarzQismi } from './index';
 import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
 import type { Tarjima, TezManba } from './tez-savol-yadro';
@@ -16,7 +17,11 @@ import type { Tarjima, TezManba } from './tez-savol-yadro';
 export const ROL_TURLAR = ['zayavka', 'narx', 'kirimBugun', 'muddat', 'f2akt', 'narxsiz', 'davomat', 'tort', 'xavf',
   'tasdiq', 'qabulTolov', 'predpisaniya', 'rfi', 'namuna', 'jonatish', 'yetTolov', 'subTaklif', 'subQarz', 'reys', 'shartnoma', 'pudratchiQarz'] as const;
 export type RolTur = typeof ROL_TURLAR[number];
-export type RolNiyat = { tur: RolTur; material?: string };
+/** 20270302190000 va logistika qaydi (20270302100000) o'qishlari. Funksiya serverda bo'lmasa javob «hali javob bera olmayman», son emas. */
+export const QOSHIMCHA_TURLAR = ['prorabBugun', 'aosrYoq', 'buxYozilmagan', 'yukBosh', 'hujjatMuddat', 'reysBugun'] as const;
+export type QoshimchaTur = typeof QOSHIMCHA_TURLAR[number];
+export type NiyatTur = RolTur | QoshimchaTur;
+export type RolNiyat = { tur: NiyatTur; material?: string };
 
 /** Bitta o'qish so'rovi: qaysi shlyuz va nima. GET shlyuzlarida `query`, qolganlarida `tana`. */
 export type Sorov =
@@ -34,7 +39,7 @@ const w = (re: string) => new RegExp(`^(?:${re})$`, 'u');
 const YORDAMCHI = w('va|ва|bilan|bor|bormi|борми|yoq|йўқ|emas|hozir|hozirda|ҳозир|bugun|bugungi|бугун|jami|umumiy|жами|biz|bizda|bizga|bizning|бизда|бизга|бизнинг|men|menda|menga|mening|менга|менда|менинг|kompaniyada|kompaniya|qancha|қанча|necha|nechta|нечта|soni|сони|qaysi|қайси|nima|нима|kim|ким|qanday|қандай|qanaqa|korsat|korsating|kursat|кўрсат|ayt|ayting|ber|bering|iltimos|royxat|royxati|рўйхат|ta|та|bu|shu|бу|шу|the|a|an|is|are|do|does|we|i|have|has|there|our|my|me|us|to|of|in|on|for|by|with|today|now|how|many|much|what|which|who|show|list|tell|please|any|all|and|this|am|boyicha|бўйича|сколько|какие|какой|какая|кто|что|у|нас|меня|мне|нам|мы|я|в|на|по|за|с|и|а|не|ли|есть|сегодня|сейчас|всего|покажи|список|перечисли|пожалуйста|наши|наш|мои|мой|все');
 
 /** Har niyat: `shart` guruhlarining HAR biriga kamida bitta so'z mos kelishi kerak; `lugat` — qo'shimcha ruxsat etilgan so'zlar. */
-type Andoza = { tur: RolTur; shart: RegExp[]; lugat?: RegExp };
+type Andoza = { tur: NiyatTur; shart: RegExp[]; lugat?: RegExp };
 
 const ZAYAVKA = w('zayavka\\p{L}*|заяв\\p{L}*|sorov|sorovlar\\p{L}*|сўров\\p{L}*|requests?|talabnoma\\p{L}*');
 const MATERIAL = w('material\\p{L}*|материал\\p{L}*|materials');
@@ -57,6 +62,12 @@ const SUB = w('subpudrat\\p{L}*|субпудрат\\p{L}*|субподряд\\p{
 
 const PUDRATCHI = w('pudratchi\\p{L}*|пудратчи\\p{L}*|подрядчик\\p{L}*|contractors?');
 const QARZ_SOZ = w('qarz\\p{L}*|қарз\\p{L}*|долг\\p{L}*|должн\\p{L}*|должен|owe|owed|debt');
+
+const AOSR = w('aosr\\p{L}*|аоср\\p{L}*');
+const YOQLIK = w('yoq|йўқ|yetishm\\p{L}*|yetmay\\p{L}*|етишм\\p{L}*|yozilmagan|qilinmagan|kiritilmagan|kirit\\p{L}*|киритилмаган|without|no|not|missing|без|нет|не|хватает|внесен\\p{L}*|внесён\\p{L}*|введен\\p{L}*|entered');
+const OBYEKTDA = w('obyekt\\p{L}*|объект\\p{L}*|объектах|объектам|object\\p{L}*|site\\p{L}*|qaysilar\\p{L}*|qayerda|где|where|каких|which|hali|ещё|еще|yet');
+const MASHINA = w('mashina\\p{L}*|машин\\p{L}*|vehicles?|trucks?|haydovchi\\p{L}*|водител\\p{L}*|drivers?|ҳайдовчи\\p{L}*');
+const REYS = w('reys\\p{L}*|рейс\\p{L}*|trips?');
 
 const ANDOZALAR: Andoza[] = [
   { tur: 'shartnoma', shart: [w('shartnoma\\p{L}*|шартнома\\p{L}*|договор\\p{L}*|contracts?')], lugat: w('raqam\\p{L}*|номер\\p{L}*|number|faol|активн\\p{L}*|active|qanaqa') },
@@ -82,7 +93,15 @@ const ANDOZALAR: Andoza[] = [
   { tur: 'subTaklif', shart: [TAKLIF, KUTYAPTI], lugat: w(`subpudrat\\p{L}*|субпудрат\\p{L}*|субподряд\\p{L}*|subcontract\\p{L}*|javob\\p{L}*|жавоб\\p{L}*|ответ\\p{L}*`) },
   { tur: 'subTaklif', shart: [TAKLIF, SUB], lugat: w('yangi|новые|new|kelgan') },
   { tur: 'subQarz', shart: [SUB, w('qarz\\p{L}*|қарз\\p{L}*|долг\\p{L}*|должн\\p{L}*|owed|owe|debt')] },
-  { tur: 'reys', shart: [w('reys\\p{L}*|рейс\\p{L}*|trips?')], lugat: w('faol|активн\\p{L}*|active|yolda|йўлда|пути') },
+  { tur: 'reys', shart: [REYS], lugat: w('faol|активн\\p{L}*|active|yolda|йўлда|пути') },
+  { tur: 'prorabBugun', shart: [w('fakt\\p{L}*|факт\\p{L}*|facts?'), YOQLIK], lugat: w(`${OBYEKTDA.source.slice(4, -2)}|reja\\p{L}*|режа\\p{L}*|план\\p{L}*|plan\\p{L}*`) },
+  { tur: 'prorabBugun', shart: [w('reja\\p{L}*|режа\\p{L}*|план\\p{L}*|plan|planned'), w('bugun|bugungi|бугун|сегодня|сегодняшний|today|todays')], lugat: w(`fakt\\p{L}*|факт\\p{L}*|fact\\p{L}*|naryad\\p{L}*|наряд\\p{L}*|bajar\\p{L}*`) },
+  { tur: 'aosrYoq', shart: [AOSR, YOQLIK], lugat: w(`${OBYEKTDA.source.slice(4, -2)}|${OY.source.slice(4, -2)}|yashirin|скрыт\\p{L}*|hidden|акт\\p{L}*|akt\\p{L}*`) },
+  { tur: 'buxYozilmagan', shart: [w('otkazilmagan\\p{L}*|ўтказилмаган|непроведен\\p{L}*|непроведён\\p{L}*|unposted')], lugat: w('hujjat\\p{L}*|документ\\p{L}*|documents?|provodka\\p{L}*|проводк\\p{L}*|buxgalteriya\\p{L}*|бухгалтери\\p{L}*|accounting') },
+  { tur: 'buxYozilmagan', shart: [w('provodka\\p{L}*|проводк\\p{L}*'), YOQLIK], lugat: w('hujjat\\p{L}*|документ\\p{L}*') },
+  { tur: 'yukBosh', shart: [w('bosh|бўш|свободн\\p{L}*|free|idle'), MASHINA] },
+  { tur: 'hujjatMuddat', shart: [w('muddat\\p{L}*|муддат\\p{L}*|tugayotgan|tugayapti|tugamoqda|tugagan|tugaydigan|истек\\p{L}*|истёк\\p{L}*|истека\\p{L}*|срок\\p{L}*|expir\\p{L}*'), w('sugurta\\p{L}*|texkoruv\\p{L}*|ruxsatnoma\\p{L}*|guvohnoma\\p{L}*|страхов\\p{L}*|техосмотр\\p{L}*|права|прав|insurance|licen\\p{L}*|hujjat\\p{L}*|документ\\p{L}*|documents?')], lugat: w(`${MASHINA.source.slice(4, -2)}|otgan|ўтган|yaqin\\p{L}*|действия|у|каких|qaysilar`) },
+  { tur: 'reysBugun', shart: [REYS, w('yetkazildi|yetkazilgan|yakunlandi|yakunlangan|tugadi|етказилди|доставлен\\p{L}*|завершен\\p{L}*|delivered|completed|finished')] },
 ];
 
 const SAVOL_SOZ = w('qancha|қанча|necha|nechta|нечта|qaysi|қайси|kim|ким|nima|нима|bormi|борми|korsat|korsating|kursat|кўрсат|royxat|royxati|сколько|какие|какой|какая|кто|что|покажи|список|how|what|which|who|show|list');
@@ -138,6 +157,7 @@ export type RolNatija = {
 /** Shlyuz javobini tekshirib ochadi: ok emas yoki shakl buzuq — son chiqmaydi. */
 async function och(oqi: Oqi, t: Tarjima, s: Sorov): Promise<Qator> {
   const j = await oqi(s);
+  if (j?.code === 'FUNKSIYA_YOQ' || j?.code === 'SERVER_YANGILANMAGAN') throw new Bilmadi(t('Bu savolga hali javob bera olmayman: server hali yangilanmagan.'));
   const xato = (x: Qator | null) => new Bilmadi(String(x?.error || x?.xabar || x?.code || t('Server javobini o‘qib bo‘lmadi.')));
   if (!j || j.ok !== true) throw xato(j);
   const n = obyektmi(j.natija) ? j.natija : j;
@@ -160,6 +180,7 @@ function butun(n: Qator, kalit: string, t: Tarjima): number {
   if (v == null) throw new Bilmadi(t('Server javobini o‘qib bo‘lmadi.'));
   return v;
 }
+const massivMatn = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : '');
 const pul = (v: number) => `**${pulMatni(v)}**`;
 const d = (v: number | string) => `**${v}**`;
 
@@ -186,7 +207,36 @@ export async function faqatUlashilgan(manba: TezManba, kompaniyaId: number): Pro
 }
 export const javobBeraOlmayman = (t: Tarjima) => t('Bu savolga hali javob bera olmayman: obyektlar sizga boshqa kompaniyadan ulashilgan, bu hisob ularni qamramaydi.');
 /** Faqat kompaniyaning O'Z obyektlaridan hisoblanadigan niyatlar. */
-const OZ_OBYEKTLI: ReadonlySet<RolTur> = new Set(['narxsiz', 'f2akt', 'xavf', 'tort']);
+const OZ_OBYEKTLI: ReadonlySet<NiyatTur> = new Set(['narxsiz', 'f2akt', 'xavf', 'tort']);
+
+/**
+ * ARALASH kompaniya (o'z obyekti HAM, ulashilgani HAM bor): o'z hisobiga ulashilgan qism qo'shib aytiladi — faqat grant ruxsat
+ * bergan ma'lumotdan (buyurtmachi kabineti o'qishlari). Ulashilgani yo'q bo'lsa bo'sh qator.
+ */
+export async function aralashIzoh(tur: NiyatTur | 'f2oy' | 'qarzim', k: RolKontekst, manba: TezManba, t: Tarjima): Promise<string> {
+  const faqatOz = tur === 'narxsiz', f2 = tur === 'f2akt' || tur === 'f2oy', qarzli = tur === 'qarzim' || tur === 'tort';
+  if (!faqatOz && !f2 && !qarzli && tur !== 'xavf') return '';
+  const u = await ulashilganObyektlar(manba.oqi, k.kompaniyaId);
+  if (!u?.size) return '';
+  const kirmagan = t('Sizga ulashilgan {n} ta obyekt yuqoridagi hisobga kirmagan.', { n: u.size });
+  if (faqatOz) return `\n${kirmagan}`;
+  try {
+    const x: Kirish = { n: { tur: 'pudratchiQarz' }, k, oqi: manba.oqi, manba, t };
+    if (qarzli) return `\n${kirmagan} ${(await H.pudratchiQarz(x)).gap}`;
+    const j = await och(manba.oqi, t, { api: 'tomon', query: { bolim: 'bugun', kompaniya_id: String(k.kompaniyaId) } });
+    const kut = obyekt(j, 'kutayotgan', t), taqdim = obyekt(kut, 'taqdim', t);
+    if (f2) {
+      /* F-2 ruxsati bo'lmagan obyektda f2 = null — u sanalmaydi (0 emas). */
+      const sonlar = massiv(j, 'obyektlar', t).map((o) => (obyektmi(o.f2) ? son(o.f2.soni) : null)).filter((v): v is number => v != null);
+      const tasdiqlangan = sonlar.length ? d(sonlar.reduce((a, b) => a + b, 0)) : t('noma’lum');
+      return `\n${kirmagan} ${t('Ular bo‘yicha tasdiqlangan F-2 (barcha oylar): {a}, tasdiqingizni kutayotgani: {b}.', { a: tasdiqlangan, b: d(son(taqdim.f2) ?? 0) })}`;
+    }
+    const hujjat = Object.values(taqdim).reduce<number>((s, v) => s + (son(v) ?? 0), 0);
+    return `\n${kirmagan} ${t('Ular bo‘yicha tasdiqingizni kutayotgan hujjat: {n} ta, to‘lov xabari: {m} ta.', { n: d(hujjat), m: d(butun(kut, 'tolov_xabar_kutilmoqda', t)) })}`;
+  } catch {
+    return `\n${kirmagan}`;
+  }
+}
 
 /** Ulashilgan obyektlar qatorlari: bitta shartnoma bir marta. */
 async function ulashilganShartnomalar({ k, oqi, t }: Kirish) {
@@ -217,13 +267,18 @@ async function buxOqish({ k, manba, t }: Kirish) {
   return { osv: osv.natija.qatorlar, kon: kon.natija.qatorlar };
 }
 
-const H: Record<RolTur, Hisoblagich> = {
+const H: Record<NiyatTur, Hisoblagich> = {
   shartnoma: async (x) => {
-    const { t } = x;
-    const q = await ulashilganShartnomalar(x);
+    const { t, k, oqi } = x;
+    /* Aralash kompaniya: o'z faol shartnomalari ham aytiladi. */
+    const oz = await och(oqi, t, { api: 'sb', tana: { jadval: 't2_shartnoma', filtr: `kompaniya_id=eq.${k.kompaniyaId}&holat=eq.faol`, ustunlar: 'id,raqam', limit: 1000 } })
+      .then((j) => massiv(j, 'qatorlar', t), () => null);
+    const ozGap = oz?.length ? t('O‘z faol shartnomalaringiz: {n} ta.', { n: d(oz.length) }) : '';
+    const q = await ulashilganShartnomalar(x).catch((e: unknown) => { if (ozGap) return []; throw e; });
+    if (!q.length) return { gap: ozGap, qanday: t('Kompaniyangizning faol shartnomalari.'), kerak: false, yol: '/admin/shartnoma-liniya', yolNom: t('Shartnomalar') };
     const raqam = q.map((o) => `${o.shartnoma_raqam ?? '—'} (${String(o.obyekt_nom ?? '')})`).slice(0, 5).join(', ');
     return {
-      gap: t('Sizga ulashilgan shartnomalar: {n} ta — {r}.', { n: d(q.length), r: raqam }),
+      gap: t('Sizga ulashilgan shartnomalar: {n} ta — {r}.', { n: d(q.length), r: raqam }) + (ozGap ? ` ${ozGap}` : ''),
       qanday: t('Boshqa kompaniya sizga ochgan obyektlarning faol shartnomalari. O‘z shartnomalaringiz «Shartnomalar» sahifasida.'), kerak: false, yol: '/admin/zakazchik', yolNom: t('Buyurtmachi kabineti'),
     };
   },
@@ -502,13 +557,78 @@ const H: Record<RolTur, Hisoblagich> = {
       qanday: t('Sizga (va siz dispetcher bo‘lgan firmalarga) biriktirilgan, hali yetkazilmagan reyslar.'), kerak: faol > 0, yol: '/admin/yuk-reys', yolNom: t('Reyslar'),
     };
   },
+  prorabBugun: async ({ k, oqi, t }) => {
+    const n = await och(oqi, t, { api: 'sb', tana: { soro: 'prorab_bugun_v1', kompaniya_id: k.kompaniyaId } });
+    const reja = butun(n, 'rejali_ish', t), kiritildi = butun(n, 'kiritilgan_ish', t), yoq = butun(n, 'kiritmagan_obyekt', t);
+    const nomlar = massiv(n, 'kiritmaganlar', t).slice(0, 3).map((o) => String(o.obyekt_nom ?? '')).join(', ');
+    const gap = reja
+      ? t('Bugun naryad bo‘yicha rejalangan ish: {r} ta, fakt kiritilgan ish: {k} ta; rejasi bor, lekin fakt kiritilmagan obyekt: {m} ta.', { r: d(reja), k: d(kiritildi), m: d(yoq) }) + (nomlar ? ` (${nomlar})` : '')
+      : t('Bugunga naryad bo‘yicha reja yozilmagan; fakt kiritilgan ish: {k} ta.', { k: d(kiritildi) });
+    return { gap, qanday: t('Bugungi kunni qamragan naryadlar va bugungi sanadagi fakt yozuvlari.'), kerak: yoq > 0, yol: '/admin/naryad', yolNom: t('Naryad') };
+  },
+  aosrYoq: async ({ k, oqi, t }) => {
+    const n = await och(oqi, t, { api: 'sb', tana: { soro: 'aosr_yetishmaydi_v1', kompaniya_id: k.kompaniyaId } });
+    const jami = butun(n, 'jami', t), ob = butun(n, 'obyekt_soni', t);
+    const nomlar = massiv(n, 'obyektlar', t).slice(0, 3).map((o) => `${String(o.obyekt_nom ?? '')} — ${son(o.soni) ?? '—'}`).join('; ');
+    return {
+      gap: jami ? t('Shu oy fakti yozilgan, АОСР bog‘lanmagan yashirin ish: {n} ta, {m} ta obyektda ({r}).', { n: d(jami), m: d(ob), r: nomlar }) : t('Shu oy fakti yozilgan yashirin ishlar orasida АОСР bog‘lanmagani topilmadi.'),
+      qanday: t('Joriy oyning fakt yozuvlari va АОСР bog‘lanishi; yashirin ish nomiga qarab aniqlanadi.'), kerak: jami > 0, yol: '/admin/aosr', yolNom: t('АОСР'),
+    };
+  },
+  buxYozilmagan: async ({ k, oqi, t }) => {
+    const n = await och(oqi, t, { api: 'sb', tana: { soro: 'bux_yozilmagan_v1', kompaniya_id: k.kompaniyaId } });
+    const yol = '/admin/buxgalteriya', yolNom = t('Buxgalteriya');
+    const qanday = t('Tayyor F-3, to‘lov va qarz hujjatlaridan jurnalda provodkasi yo‘qlari.');
+    if (n.boshlangan === false) return { gap: t('Buxgalteriya hali boshlanmagan — o‘tkazilmagan hujjatlar sanalmaydi.'), qanday, kerak: false, yol, yolNom };
+    const jami = butun(n, 'jami', t);
+    return {
+      gap: jami
+        ? t('Provodkasi yozilmagan hujjat: {n} ta (F-3: {a}, to‘lov: {b}, qarz hujjati: {c}).', { n: d(jami), a: butun(n, 'forma3', t), b: butun(n, 'tolov', t), c: butun(n, 'qarz', t) }) + (n.toliq === false ? ` ${t('Har tur bo‘yicha 1000 tagacha sanaldi.')}` : '')
+        : t('Provodkasi yozilmagan hujjat yo‘q.'),
+      qanday, kerak: jami > 0, yol, yolNom,
+    };
+  },
+  yukBosh: async ({ oqi, t }) => {
+    const n = await och(oqi, t, { api: 'yuk-tashish', tana: { amal: 'bosh' } });
+    const m = butun(n, 'bosh_mashina', t), mj = butun(n, 'jami_mashina', t), h = butun(n, 'bosh_haydovchi', t), hj = butun(n, 'jami_haydovchi', t);
+    const raqam = massivMatn(n.raqamlar);
+    return {
+      gap: t('Hozir bo‘sh mashina: {a} ta (jami {b}), bo‘sh haydovchi: {c} ta (jami {e}).', { a: d(m), b: mj, c: d(h), e: hj }) + (raqam ? ` ${raqam}.` : ''),
+      qanday: t('Faol mashina va haydovchilardan yopilmagan reysga biriktirilmaganlari; dam olayotgan haydovchi sanalmaydi.'), kerak: false, yol: '/admin/yuk-dispetcher', yolNom: t('Dispetcher'),
+    };
+  },
+  hujjatMuddat: async ({ k, oqi, t }) => {
+    const n = await och(oqi, t, { api: 'yuk-tashish', tana: { amal: 'park_qayd' } });
+    let q: ReturnType<typeof parkQaydTekshir>;
+    try { q = parkQaydTekshir(n); } catch { throw new Bilmadi(t('Server javobini o‘qib bo‘lmadi.')); }
+    const signallar = [...q.hujjatlar.map((x) => x.muddat), ...q.haydovchilar.map((x) => x.guvohnomaMuddat)].map((m) => muddatSignali(m, k.bugun)).filter((s) => s != null);
+    const otgan = signallar.filter((s) => s === 'otgan').length, yaqin = signallar.filter((s) => s === 'yaqin').length;
+    return {
+      gap: signallar.length
+        ? t('Muddati o‘tgan hujjat: {a} ta, 30 kun ichida tugaydigani: {b} ta.', { a: d(otgan), b: d(yaqin) })
+        : t('Mashina va haydovchi hujjatlarining muddati kiritilmagan.'),
+      qanday: t('Mashina sug‘urtasi, texko‘rik, ruxsatnoma va haydovchilik guvohnomasining kiritilgan muddatlari.'), kerak: otgan + yaqin > 0, yol: '/admin/yuk-dispetcher', yolNom: t('Dispetcher'),
+    };
+  },
+  reysBugun: async ({ k, oqi, t }) => {
+    const n = await och(oqi, t, { api: 'yuk-tashish', tana: { amal: 'reys' } });
+    const q = massiv(n, 'bronlar', t);
+    /* Toshkent kuni (UTC+5): server vaqti timestamptz. */
+    const kun = (v: unknown) => { const ms = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(ms) ? new Date(ms + 5 * 3_600_000).toISOString().slice(0, 10) : null; };
+    const bugun = q.filter((b) => kun(b.yetkazildi_vaqt) === k.bugun).length, faol = q.filter((b) => !b.yetkazildi_vaqt).length;
+    return {
+      gap: t('Bugun yetkazilgan reys: {a} ta, hali yetkazilmagani: {b} ta.', { a: d(bugun), b: d(faol) }) + (q.length >= 50 ? ` ${t('Faqat oxirgi 50 reys ko‘rildi.')}` : ''),
+      qanday: t('Sizga (va siz dispetcher bo‘lgan firmalarga) biriktirilgan reyslar.'), kerak: false, yol: '/admin/yuk-reys', yolNom: t('Reyslar'),
+    };
+  },
 };
 
 /** Niyatni hisoblaydi; o'qib bo'lmasa sababi bilan `{ sabab }` — son o'ylab topilmaydi. */
 export async function rolHisobla(n: RolNiyat, k: RolKontekst, manba: TezManba, t: Tarjima): Promise<RolNatija | { sabab: string }> {
   try {
     if (OZ_OBYEKTLI.has(n.tur) && await faqatUlashilgan(manba, k.kompaniyaId)) return { sabab: javobBeraOlmayman(t) };
-    return await H[n.tur]({ n, k, oqi: manba.oqi, manba, t });
+    const r = await H[n.tur]({ n, k, oqi: manba.oqi, manba, t });
+    return OZ_OBYEKTLI.has(n.tur) ? { ...r, gap: r.gap + await aralashIzoh(n.tur, k, manba, t) } : r;
   } catch (e) {
     return { sabab: e instanceof Error ? e.message : String(e) };
   }
@@ -516,11 +636,12 @@ export async function rolHisobla(n: RolNiyat, k: RolKontekst, manba: TezManba, t
 
 /* ───────────── Keyingi qadam ───────────── */
 /** Har rol uchun tartibli nomzodlar: birinchi harakat talab qiladigani ko'rsatiladi. */
-export const ROL_QADAMI: Readonly<Record<string, readonly RolTur[]>> = {
+export const ROL_QADAMI: Readonly<Record<string, readonly NiyatTur[]>> = {
   superadmin: ['xavf', 'muddat'], admin: ['xavf', 'muddat'], boss: ['xavf', 'muddat'], rahbar: ['xavf'],
-  bugalter: ['muddat'], pto: ['f2akt', 'narxsiz'], prorab: ['zayavka'], taminotchi: ['zayavka', 'jonatish'], omborchi: ['zayavka'],
+  bugalter: ['muddat', 'buxYozilmagan'], pto: ['f2akt', 'narxsiz', 'aosrYoq'], prorab: ['prorabBugun', 'zayavka'], taminotchi: ['zayavka', 'jonatish'], omborchi: ['zayavka'],
   kadr: ['davomat'], buyurtmachi: ['tasdiq'], inspektor: ['predpisaniya'], sifat: ['predpisaniya'], loyihachi: ['rfi'],
-  laborant: ['namuna'], pudratchi: ['subTaklif'], dispetcher: ['reys'],
+  laborant: ['namuna'], pudratchi: ['subTaklif'], dispetcher: ['reys', 'hujjatMuddat'],
+  usta: ['prorabBugun'], brigadir: ['prorabBugun'], haydovchi: ['reys'],
 };
 
 /** Deterministik «keyingi qadam»: birinchi harakat talab qiladigan niyat. O'qilmasa yoki ish bo'lmasa — null (hech narsa chizilmaydi). */
