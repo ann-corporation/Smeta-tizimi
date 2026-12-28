@@ -14,6 +14,7 @@ import type { DvYozuv, Ichkarida, Kutilgan, YangiYozuv } from '../../lib/darvoza
 import { t } from '../../i18n/til';
 import { Blok, FotoTugma, IchkaridaRasmi, Katta, Lenta } from './qismlar';
 import { useDarvoza, type Foto, type Yozish } from './useDarvoza';
+import { raqamEslabQol, tezRaqamlar } from './raqamlar';
 
 type Oyna = { t: 'mashina' | 'mehmon' | 'material' | 'sanoq' | 'aylanma' | 'hodisa' } | { t: 'kutilgan'; k: Kutilgan } | { t: 'chiqish'; kalit: string } | { t: 'chiqdi'; i: Ichkarida } | { t: 'tuzat'; y: DvYozuv };
 const kalit = (x: { manbaTur: string; manbaId: number }) => `${x.manbaTur}:${x.manbaId}`;
@@ -115,7 +116,7 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
   const [soni, setSoni] = useState(h.sanoq.soni ?? h.sanoq.tabel ?? 0);
   const [foto, setFoto] = useState<Foto | null>(null);
   const [band, setBand] = useState(false);
-  const saqla = async (y: YangiYozuv) => { if (band) return; setBand(true); await yoz(y, foto); };
+  const saqla = async (y: YangiYozuv) => { if (band) return; setBand(true); if (y.tur === 'mashina_kirdi' && y.raqam) raqamEslabQol(kid, y.raqam); await yoz(y, foto); };
   const kutilgan = (tur: 'mashina' | 'mehmon') => h.kutilayotgan.filter((x) => x.tur === tur);
   const kutilganlar = (tur: 'mashina' | 'mehmon') => (kutilgan(tur).length === 0 ? null : <div className="flex flex-col gap-2">
     <p className="m-0 text-[14px] text-text-dim">{t('Kutilganlardan bo‘lsa — bosing:')}</p>
@@ -126,7 +127,10 @@ function Shakl({ kid, oyna, h, yop, boshqa, yoz }: { kid: number; oyna: Oyna; h:
   switch (oyna.t) {
     case 'mashina': {
       sarlavha = 'Mashina keldi';
-      ich = <>{kutilganlar('mashina')}<Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={t('masalan: 85 A 000 AA')} />
+      const tez = tezRaqamlar(kid, h.yozuvlar);
+      ich = <>{kutilganlar('mashina')}{tez.length > 0 && <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Tez-tez kiradigan mashinalar')}>
+        {tez.map((r) => <button key={r} type="button" aria-pressed={raqam === r} className={`min-h-[48px] rounded-[var(--radius-md)] border px-2 text-[16px] font-semibold text-text ${raqam === r ? 'border-accent bg-accent/15' : 'border-border'}`} onClick={() => setRaqam(r)}>{r}</button>)}
+      </div>}<Maydon nom={t('Mashina raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={t('masalan: 85 A 000 AA')} />
         <FotoTugma kompaniyaId={kid} foto={foto} onFoto={setFoto} />
         {!raqam.trim() && !foto && <p className="m-0 text-[13px] text-text-dim">{t('Raqamni yozing yoki rasmga oling: bittasi yetadi.')}</p>}
         <Katta asosiy disabled={band || (!raqam.trim() && !foto)} onClick={() => void saqla({ tur: 'mashina_kirdi', ...(raqam.trim() ? { raqam: raqam.trim() } : {}) })}>{t('Kirdi')}</Katta></>;
