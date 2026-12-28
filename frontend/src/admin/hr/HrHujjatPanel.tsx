@@ -5,7 +5,8 @@
  * Maosh raqami faqat HR da maosh ko'rish ruxsati bo'lganda (maosh_yopiq emas) hujjatga kiradi; PII — pii_yopiq emas bo'lganda.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Download, FileText } from 'lucide-react';
+import { Download, Eye, FileText } from 'lucide-react';
+import { HrKorish } from './HrKorish';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
@@ -85,6 +86,17 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
     } catch { toast(t('Excel fayli tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); } finally { setBand(false); }
   };
   const tokenYopiq = HR_HUJJAT_TOKEN[tur] == null;
+  /* Bepul ko'rinish (namuna). To'plamda: umumiy maydonlar (rahbar, lavozim, sanalar) bir marta kiritiladi, har hujjatning o'z yozuvi ustun. */
+  const [korinish, setKorinish] = useState<{ tur: BuyruqTuri; bytes: Uint8Array } | null>(null);
+  const korish = async (k: BuyruqTuri) => {
+    try {
+      const { hujjatYoz } = await import('../../lib/hr/hujjat/yoz');
+      const umumiy: KadrQolda = { ...ozgar };
+      if (k !== tur) { delete umumiy.raqam; delete umumiy.asos; }
+      const x = k === tur ? kirish : kirishYasa({ xodim, kompaniya: profil, kunSoat: d.sozlama?.kun_soat ?? null, bugun, qolda: { ...umumiy, ...qoldaOl(ombor(), kid, xodim.kadr_id, k) }, ruxsat: { maosh: !d.maosh_yopiq, pii: !d.pii_yopiq } });
+      setKorinish({ tur: k, bytes: hujjatYoz(k, x).bytes });
+    } catch { toast(t('Hujjatni ko‘rsatib bo‘lmadi.'), 'danger'); }
+  };
 
   return (
     <section className="mt-3 rounded-md border border-border bg-surface p-3" aria-label={t('Kadr hujjatlari')} data-testid="hr-hujjat-panel">
@@ -127,9 +139,15 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
               <span className="text-text-mute">{t('Hujjat baribir chiqadi: bo‘sh joylar chiziq bilan qoladi.')}</span></div>
           )}
           <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="fz-btn min-h-11" onClick={() => void korish(tur)}><Eye size={14} /> {t('Bepul ko‘rish (namuna)')}</button>
             <button type="button" className="fz-btn fz-btn--primary" disabled={band || tokenYopiq} onClick={() => void yuklash()}><Download size={14} /> {t('Excel hujjatni yuklash')}</button>
             {tokenYopiq && <span className="text-[12px] text-text-mute">{t('Bu hujjat uchun token kaliti hali tasdiqlanmagan — yuklab olish vaqtincha yopiq.')}</span>}
           </div>
+          <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-mute" data-testid="ishga-olish">
+            <span>{t('Ishga olish to‘plami')}:</span>
+            {(['qabul_buyruq', 'mehnat_shartnoma', 'shaxsiy_karta'] as const).map((k) => <button key={k} type="button" className="fz-btn fz-btn--sm" onClick={() => void korish(k)}>{t(HR_HUJJAT_NOMI[k])}</button>)}
+          </div>
+          {korinish && <HrKorish bytes={korinish.bytes} sarlavha={`${t(HR_HUJJAT_NOMI[korinish.tur])} · ${t('namuna')}`} onClose={() => setKorinish(null)} />}
         </div>
       )}
     </section>

@@ -128,7 +128,20 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: 
   };
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [band, setBand] = useState(false);
-  const jami = useMemo(() => kpiJamlari(kpi.qatorlar), [kpi.qatorlar]);
+  /* To'lov ro'yxati — faqat ko'rinish (qoralama): provodka ham, to'lov ham yozilmaydi; tasdiqlash buxgalteriyadagi «Ish haqi»da. */
+  const [royxat, setRoyxat] = useState<Uint8Array | null>(null);
+  const tolovRoyxati = async () => {
+    setBand(true);
+    try {
+      const [{ buxIshHaqiHolatOl }, { tolovRoyxatiHujjat, tolovRoyxatiTarkibi }] = await Promise.all([import('../../api/t2-bux-ish-haqi'), import('../../lib/buxgalteriya/oy-paketi')]);
+      const r = await buxIshHaqiHolatOl(kid, `${oy.slice(0, 7)}-01`);
+      if (!r.ok || !Array.isArray(r.natija.xodimlar)) { toast(t('To‘lov ro‘yxatini tuzib bo‘lmadi (buxgalteriya ruxsati kerak bo‘lishi mumkin).'), 'danger'); return; }
+      const x = tolovRoyxatiTarkibi(r.natija.xodimlar);
+      if (!x.tolanadi.length) { toast(t('To‘lanadigan tasdiqlangan oylik yo‘q. Avval hisoblang va tasdiqlang.'), 'warn'); return; }
+      setRoyxat(tolovRoyxatiHujjat({ kompaniya: kompaniyaNom || null, oy, xodimlar: r.natija.xodimlar }));
+    } catch { toast(t('Hujjatni ko‘rsatib bo‘lmadi.'), 'danger'); } finally { setBand(false); }
+  };
+  const jami =useMemo(() => kpiJamlari(kpi.qatorlar), [kpi.qatorlar]);
   const holat = (id: number) => kpi.saqlangan.find((x) => x.kadr_id === id);
   const tasdiqlanganSoni = kpi.saqlangan.filter((x) => x.holat === 'tasdiqlangan').length;
 
@@ -161,6 +174,9 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: 
         <button type="button" className="fz-btn" disabled={kpi.qatorlar.length === 0} onClick={() => void vedomostKorish()}><Eye size={14} /> {t('Vedomostni ko‘rish')}</button>
         {vedomost && <HrKorish bytes={vedomost} sarlavha={`${t('Hisoblash vedomosti')} · ${oy}`} onClose={() => setVedomost(null)} />}
         <button type="button" className="fz-btn" disabled={band || kpi.qatorlar.length === 0} onClick={() => void eksport()}><Download size={14} /> {t('Excel vedomost')}</button>
+        <button type="button" className="fz-btn" disabled={band || tasdiqlanganSoni === 0} onClick={() => void tolovRoyxati()}>{t('To‘lov ro‘yxati (namuna)')}</button>
+        {royxat && <HrKorish bytes={royxat} sarlavha={`${t('To‘lov ro‘yxati')} · ${oy}`} onClose={() => setRoyxat(null)} />}
+        {tasdiqlanganSoni > 0 && <a className="fz-btn fz-btn--ghost no-underline" href="/admin/buxgalteriya?tab=ishhaqi">{t('To‘lovga o‘tkazish (buxgalteriya)')}</a>}
         <span className="text-[12px] text-text-mute">{t('Tasdiqlash faqat to‘liq (noma’lum qismsiz) hisob uchun. Buxgalteriya provodkasi keyingi bosqichda ulanadi.')}</span>
         <span className="basis-full text-[12px] text-text-mute" data-testid="naryad-qoida">{t('Donabay (naryad) puli naryad orqali alohida to‘langan: u ish haqiga qayta qo‘shilmaydi, naryad kunlari tabel bo‘yicha ikkinchi marta to‘lanmaydi.')}</span>
       </div>

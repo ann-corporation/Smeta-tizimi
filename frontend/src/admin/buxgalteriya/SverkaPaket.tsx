@@ -82,7 +82,7 @@ export function SverkaPaket({ kid, davr, kompaniya, kontragent, ochilish, qatorl
         <tr className="border-t border-border"><td className={td} colSpan={4}>{t('Davr boshiga saldo')}</td><td className={`${td} son text-right`}><Money value={ochilish} /></td></tr>
         {qatorlar.map((h, i) => {
           const yol = hujjatYol(h.manba_tur, h.manba_id)?.yol ?? null;
-          const nom = `${h.hujjat ?? h.izoh ?? (h.manba_id != null ? `№ ${h.manba_id}` : '—')} · ${MANBA_NOM[h.manba_tur] ? t(MANBA_NOM[h.manba_tur]) : h.manba_tur}`;
+          const nom = `${h.hujjat ?? h.izoh ?? (h.manba_id != null ? `№ ${h.manba_id}` : '—')} · ${MANBA_NOM[h.manba_tur] ? t(MANBA_NOM[h.manba_tur]) : h.manba_tur}${h.shartnoma_raqam ? ` · ${t('shartnoma')} № ${h.shartnoma_raqam}` : ''}`;
           return (
             <tr key={i} className="border-t border-border" {...(chop ? {} : bog(() => [...(yol ? havolaBandlari(yol) : []), nusxaBandi(t('Qatorni nusxalash'), `${sanaMatn(h.sana)}\t${nom}\t${h.dt}\t${h.kt}`)], { nom }))}>
               <td className={td}>{sanaMatn(h.sana)}</td><td className={td}>{nom}</td><td className={`${td} son text-right`}><Money value={h.dt} /></td><td className={`${td} son text-right`}><Money value={h.kt} /></td><td className={`${td} son text-right`}><Money value={h.saldo} /></td>

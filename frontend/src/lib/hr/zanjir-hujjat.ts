@@ -18,11 +18,13 @@ const VARAQA = {
     nom: 'Расчётный листок', sarlavha: 'РАСЧЁТНЫЙ ЛИСТОК', dastlabki: ' (ПРЕДВАРИТЕЛЬНЫЙ)', korxona: 'Организация:', xodim: 'Работник:', lavozim: 'Должность:', davr: 'Период:', kun: 'Отработано дней:',
     korsatkich: 'Показатель', summa: 'Сумма, сум', kunlik: 'Повременная оплата (дневная ставка × дни)', donabay: 'Повременная оплата (не применяется)', oklad: 'Оклад по табелю',
     kpi: 'Премия по KPI', bonus: 'Премия', jarima: 'Штраф (удержание из начислений)', hisoblangan: 'Начислено по табелю', ndfl: 'НДФЛ', inps: 'ИНПС', sof: 'К выдаче по табелю', naryad: 'Сдельная оплата по наряду', jami: 'Всего доход (до удержаний)',
+    buxgalter: 'Бухгалтер: ____________________ (подпись)', oldim: 'Расчётный листок получил: ____________________ (подпись, дата)',
   },
   uz: {
     nom: 'Hisob varaqasi', sarlavha: 'HISOB VARAQASI', dastlabki: ' (DASTLABKI)', korxona: 'Tashkilot:', xodim: 'Xodim:', lavozim: 'Lavozimi:', davr: 'Davr:', kun: 'Ishlangan kunlar:',
     korsatkich: 'Ko‘rsatkich', summa: 'Summa, so‘m', kunlik: 'Vaqtbay haq (kunlik stavka × kun)', donabay: 'Vaqtbay haq (qo‘llanmaydi)', oklad: 'Tabel bo‘yicha oklad',
     kpi: 'KPI mukofoti', bonus: 'Mukofot', jarima: 'Jarima (hisoblangandan ushlanadi)', hisoblangan: 'Tabel bo‘yicha hisoblangan', ndfl: 'JSHDS', inps: 'INPS', sof: 'Tabel bo‘yicha qo‘lga', naryad: 'Naryad bo‘yicha ishbay haq', jami: 'Jami daromad (ushlanmalargacha)',
+    buxgalter: 'Buxgalter: ____________________ (imzo)', oldim: 'Hisob varaqasini oldim: ____________________ (imzo, sana)',
   },
 } as const;
 
@@ -43,6 +45,9 @@ export function hisobVaraqaHujjat({ kompaniya, oy, tasdiqlangan, q, ulush, til =
     [m.naryad, naryadUlushi(q, ulush)], [m.jami, jamiDaromad(q, ulush)],
   ];
   qatorlar.forEach(([nom, s], i) => v.qator(i === 4 || i === 7 || i === 9 ? 'jami' : 'oddiy', [i + 1, nom, s]));
+  v.bosh();
+  v.blok([{ c1: 0, c2: 2, matn: m.buxgalter, tur: 'imzo' }], 24);
+  v.blok([{ c1: 0, c2: 2, matn: m.oldim, tur: 'imzo' }], 24);
   return kitob(v);
 }
 

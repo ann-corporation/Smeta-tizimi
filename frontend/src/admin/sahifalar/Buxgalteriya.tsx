@@ -253,13 +253,13 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
             <div role="tabpanel">
               {tab === 'oyyopish' && <OyYopish kid={kid} davrlar={holat.davrlar} versiya={versiya} yozadi={yozadi} tayyor={tayyor} band={band} onYozish={() => void yangila()} />}
               {tab === 'hisobkitob' && <HisobKitob kid={kid} davr={davr} versiya={versiya} />}
-              {tab === 'bank' && <Bank kid={kid} davr={davr} versiya={versiya} onOzgardi={ozgardi} />}
+              {tab === 'bank' && <Bank kid={kid} davr={davr} versiya={versiya} onOzgardi={ozgardi} davrlar={holat.davrlar} />}
               {(tab === 'osv' || tab === 'hisobot' || tab === 'bank') && <BankOgoh kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'osv' && <Osv kid={kid} davr={davr} versiya={versiya} onHisob={(k) => otish('kartochka', k)} />}
               {tab === 'kartochka' && <Kartochka kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} />}
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
-              {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
+              {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} davrlar={holat.davrlar} />}
               {tab === 'sverka' && <><Link className="fz-btn fz-btn--ghost mb-2" to="/admin/solishtiruv">{t('Modullar orasidagi farqlar (Solishtiruv)')}</Link><SverkaTomon kid={kid} davr={davr} versiya={versiya} /></>}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} onTekshiruv={() => setTab('tekshiruv')} />}
               {tab === 'tekshiruv' && <TekshiruvOldi kid={kid} davr={davr} versiya={versiya} onOch={(m) => otish(m.tab, m.hisob ?? undefined)} />}

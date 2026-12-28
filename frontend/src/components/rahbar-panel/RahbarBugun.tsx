@@ -47,7 +47,12 @@ function Raqam({ id, nom, qiymat, sabab, trend, trendNom, tarif, qatorlar, yol, 
   const otish = useNavigate();
   const yuklanmoqda = qiymat === undefined;
   return (
-    <div className="fz-card flex min-w-0 flex-col gap-1 p-4" data-testid={`raqam-${id}`}
+    <div className="fz-card flex min-w-0 cursor-pointer flex-col gap-1 p-4" data-testid={`raqam-${id}`}
+      onClick={(e) => {
+        /* Kartaning o'zi bosilsa — hujjatlariga. Ichidagi havola/tugma va menyu (portal) o'z ishini qiladi; matn belgilanayotgan bo'lsa o'tilmaydi. */
+        const el = e.target as Element;
+        if (e.currentTarget.contains(el) && !el.closest('a,button,[role="menu"]') && !window.getSelection()?.toString()) void otish(yol);
+      }}
       {...bog(() => [
         { nom: t('Hujjatlarini ochish'), bos: () => void otish(yol) },
         { nom: t('Qanday hisoblangan'), bos: () => setOchiq(true) },
@@ -110,6 +115,18 @@ function Qarorlar({ p }: { p: RahbarPanel | null | undefined }) {
                     <span><b>{g.q.length}</b> · {g.nom}</span>
                     <span className="flex items-center gap-3"><span className="tabular-nums">{summa == null ? '' : <Money value={summa} />}</span><span className="fz-btn fz-btn--sm">{t('Ochish')}</span></span>
                   </Link>
+                  {g.kalit === 'f2' && (
+                    <ul className="m-0 list-none p-0 pb-1">
+                      {g.q.slice(0, 5).map((r) => (
+                        <li key={r.id}>
+                          <Link data-testid={`qaror-hujjat-${r.id}`} to={`${g.yol}?obyekt=${r.obyekt_id}&akt=${r.id}`} className="flex min-h-[40px] items-center justify-between gap-2 py-1 pl-7 pr-4 text-[12px] hover:bg-surface-2">
+                            <span className="min-w-0 break-words">{r.nom}</span><span className="shrink-0 tabular-nums"><Money value={r.summa} /></span>
+                          </Link>
+                        </li>
+                      ))}
+                      {g.q.length > 5 && <li className="pl-7 text-[11.5px] text-text-mute">{t('yana {n} ta', { n: g.q.length - 5 })}</li>}
+                    </ul>
+                  )}
                 </li>
               );
             })}
