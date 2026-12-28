@@ -5,6 +5,8 @@
  */
 import type { KatalogKontekst } from '../lib/jarvis/katalog-kontekst';
 import type { StudioKontekst } from '../lib/jarvis/studio-kontekst';
+import { partiyaOl } from '../qobiq/tomon/tomonPartiya';
+import { partiyaKasbi } from '../lib/loyihachi/partiya-kasbi';
 export type JarvisHafta = { ok: boolean; yaratildi?: boolean; taklif_id?: string; sabab?: string; code?: string };
 export type AgentJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string; jarvis_hafta?: JarvisHafta };
 type Xom = { ok?: boolean; natija?: unknown; error?: string; code?: string } & Record<string, unknown>;
@@ -125,7 +127,12 @@ export const kompaniyaSozlamaSaqla = (k: number, p: { aiYoqilgan: boolean; token
 export const ustamaBelgila = (kompaniyaId: number | null, foiz: number | null) => agentYoz('ustama_belgila', kompaniyaId, { foiz });
 export type KasbIshchi = { rol: string; profil: string; nom: string; vazifa: string; kategoriyalar: string[]; namuna_savollar: string[]; taqiq_izoh: string | null; boshqalar: Array<{ rol: string; nom: string; vazifa: string }> };
 export type KasbJavobi = { javob: string; kasb: { nom: string; rol: string; profil: string }; toifalar?: string[]; rad?: boolean; model?: string; ms?: number };
-export const kasbOl = (k: number) => agentOqi<KasbIshchi>('kasb', k);
+export const kasbOl = async (k: number) => {
+  const r = await agentOqi<KasbIshchi>('kasb', k);
+  if (!r.ok || r.natija?.profil !== 'direktor') return r;
+  const partiya = await partiyaOl(k).catch(() => null);
+  return partiya ? { ...r, natija: { ...r.natija, ...partiyaKasbi(partiya) } } : r;
+};
 export const kasbSavol = (k: number, savol: string, sahifa?: string, obyektId?: number | null) => agentYoz<KasbJavobi>('kasb_savol', k, { savol, sahifa, obyekt_id: obyektId ?? undefined });
 /** USD maydonlari — faqat superadminga (server kompaniyaga olib tashlaydi). */
 export type ModelMoslik = MijozNarx & {

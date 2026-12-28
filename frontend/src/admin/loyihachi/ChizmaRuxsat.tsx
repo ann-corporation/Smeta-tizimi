@@ -62,7 +62,9 @@ export function ZanjirIzoh({ z }: { z: NonNullable<RevizyaKorinishi['zanjir']> }
   );
 }
 
-type BmHolat = { tur: 'yuklanmoqda' } | { tur: 'yoq' } | { tur: 'xato'; matn: string } | { tur: 'bor'; royxat: Buyurtmachi[] };
+const TOMON_ROLI: Record<string, string> = { buyurtmachi: 'Buyurtmachi', bosh_pudratchi: 'Bosh pudratchi', pudratchi: 'Pudratchi', subpudratchi: 'Subpudratchi', loyihachi: 'Loyihachi', texnadzor: 'Texnik nazorat', yetkazuvchi: 'Yetkazib beruvchi', laboratoriya: 'Laboratoriya', investor: 'Investor' };
+
+type BmHolat = { tur: 'yuklanmoqda' } | { tur: 'yoq'; boglanmagan?: boolean } | { tur: 'xato'; matn: string } | { tur: 'bor'; royxat: Buyurtmachi[] };
 
 /** Loyihachi: qoralama revizyani chiqarish. Buyurtmachi bo'lmasa (yoki server hali bilmasa) — avvalgi ko'rinish. */
 export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMatn, band, bajar }: {
@@ -71,6 +73,7 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
 }) {
   const [bm, setBm] = useState<BmHolat>({ tur: 'yuklanmoqda' });
   const [yoniq, setYoniq] = useState(false);
+  const [tasdiqsiz, setTasdiqsiz] = useState(false);
   const [buyurtmachi, setBuyurtmachi] = useState<number | null>(null);
   const [tanlangan, setTanlangan] = useState<number[]>([toplam.aloqa_id]);
   // Obyekt ishtirokchilari (server); eski serverda yo‘q — null: ro‘yxat avvalgidek.
@@ -83,7 +86,7 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
     if (!x.ok) { setBm(x.code === 'FUNKSIYA_YOQ' ? { tur: 'yoq' } : { tur: 'xato', matn: x.error }); return; }
     setIshtirokchi(x.natija.ishtirokchilar?.map(Number) ?? null);
     const royxat = x.natija.buyurtmachilar;
-    if (!royxat.length) { setBm({ tur: 'yoq' }); return; }
+    if (!royxat.length) { setBm({ tur: 'yoq', boglanmagan: true }); return; }
     const s = buyurtmachiSukut(royxat);
     setYoniq(s.yoniq); setBuyurtmachi(s.aloqaId); setBm({ tur: 'bor', royxat });
   }, [kompaniyaId, toplam.id]);
@@ -93,7 +96,10 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
   const buyurtmachilar = bm.tur === 'bor' ? bm.royxat : [];
   const qabulQiluvchilar = yetkaziladiganlar(tanlangan, buyurtmachilar, orqali);
   const nomzodlar = orqali ? faol.filter((a) => !buyurtmachilar.some((x) => x.aloqa_id === a.id)) : faol;
-  const tayyor = bm.tur === 'yoq' || bm.tur === 'bor';
+  // Buyurtmachi bog'lanmagan: bitta bosishda pudratchiga ketmaydi — loyihachi ongli tasdiqlaydi.
+  const boglanmagan = bm.tur === 'yoq' && bm.boglanmagan === true;
+  const tayyor = (bm.tur === 'yoq' && (!boglanmagan || tasdiqsiz)) || bm.tur === 'bor';
+  const qabulNomlari = faol.filter((a) => qabulQiluvchilar.includes(a.id)).map((a) => a.qarshi_nom).join(', ');
   // Buyurtmachi bor va tugma o'chiq - ongli «to'g'ridan»: bayroqsiz chaqiruvni server o'zi buyurtmachiga buradi.
   const chiqar = () => bajar(
     orqali ? () => revizyaChiqarBuyurtmachiga(kompaniyaId, r.id, buyurtmachi!, qabulQiluvchilar, matn)
@@ -103,6 +109,12 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
   return (
     <div className="space-y-2 rounded border border-dashed border-border p-2">
       {bm.tur === 'xato' && <p role="alert" className="text-danger">{t('Buyurtmachi ro‘yxati olinmadi')}: {bm.matn} <button type="button" className="underline" onClick={() => void ol()}>{t('Qayta urinish')}</button></p>}
+      {boglanmagan && (
+        <div role="alert" className="space-y-1 rounded border border-warn px-2 py-1 text-warn">
+          <p className="font-semibold">{t('Bu obyektga buyurtmachi bog‘lanmagan — chizma tasdiqsiz to‘g‘ridan pudratchiga boradi.')}</p>
+          <a className="underline" href="/admin/aloqalar">{t('Buyurtmachini bog‘lash')}</a>
+          <label className="flex cursor-pointer items-center gap-2 py-1 text-text"><input type="checkbox" className="h-4 w-4" checked={tasdiqsiz} onChange={(e) => setTasdiqsiz(e.target.checked)} />{t('Buyurtmachi tasdig‘isiz chiqarishga roziman')}</label>
+        </div>)}
       {bm.tur === 'bor' && (
         <div className="space-y-1">
           <label className="inline-flex cursor-pointer items-center gap-2 py-1 font-semibold">
@@ -117,7 +129,8 @@ export function ChiqarishPaneli({ kompaniyaId, toplam, r, aloqalar, matn, setMat
       <div className="font-semibold">{orqali ? t('Ruxsatdan keyin kimga yetkaziladi') : t('Kimga chiqariladi')}</div>
       <div className="flex flex-wrap gap-3">{nomzodlar.map((a) => (
         <label key={a.id} className="inline-flex items-center gap-1"><input type="checkbox" checked={tanlangan.includes(a.id)}
-          onChange={(e) => setTanlangan((s) => e.target.checked ? [...new Set([...s, a.id])] : s.filter((x) => x !== a.id))} />{a.qarshi_nom} ({a.qarshi_rol})</label>))}</div>
+          onChange={(e) => setTanlangan((s) => e.target.checked ? [...new Set([...s, a.id])] : s.filter((x) => x !== a.id))} />{a.qarshi_nom} ({t(TOMON_ROLI[a.qarshi_rol] ?? a.qarshi_rol)})</label>))}</div>
+      {qabulNomlari && <p data-testid="chiqarish-xulosa">{orqali ? t('rev. {n}: avval buyurtmachi tasdiqlaydi, keyin boradi: {kim}', { n: r.revizya, kim: qabulNomlari }) : t('rev. {n} darhol boradi: {kim}', { n: r.revizya, kim: qabulNomlari })}</p>}
       <textarea className={`${inp} block h-12 w-full`} value={matn} onChange={(e) => setMatn(e.target.value)} placeholder={t('Yuboruvchi izohi (ixtiyoriy)')} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={tugmaAsosiy} disabled={band || !tayyor || r.document_id == null || qabulQiluvchilar.length === 0}

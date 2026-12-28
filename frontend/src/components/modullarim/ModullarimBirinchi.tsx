@@ -8,6 +8,7 @@ import { qobiqOynaMi } from '../../qobiq/reestr';
 import { t } from '../../i18n/til';
 import { ModullarimTanlagich } from './ModullarimTanlagich';
 import { useFaqatLab } from '../../qobiq/tomon/useFaqatLab';
+import { usePartiya } from '../../qobiq/tomon/tomonPartiya';
 
 export function ModullarimBirinchi({ kompaniyaId, onOchiqOzgar }: { kompaniyaId: number; onOchiqOzgar?: (ochiq: boolean) => void }) {
   const q = useModulTanlov(kompaniyaId);
@@ -18,7 +19,8 @@ export function ModullarimBirinchi({ kompaniyaId, onOchiqOzgar }: { kompaniyaId:
   const chuqurHavola = typeof window !== 'undefined' && /[?&](id|zanjir|xat|topshiriq|taqdim)=/.test(window.location.search);
   const mumkin = !yopiq && !chuqurHavola && !qobiqOynaMi() && !!q.data && q.data.tanlangan.length === 0 && q.data.versiya === 0 && !korildiOl(kompaniyaId);
   const lab = useFaqatLab(mumkin ? kompaniyaId : null);
-  const ochiq = mumkin && lab !== true;
+  const partiya = usePartiya(kompaniyaId, mumkin);
+  const ochiq = mumkin && lab !== true && !partiya;
   useEffect(() => {
     if (!ochiq) return;
     const tugma = (e: KeyboardEvent) => { if (e.key === 'Escape') { korildiYoz(kompaniyaId); setYopiq(true); } };
