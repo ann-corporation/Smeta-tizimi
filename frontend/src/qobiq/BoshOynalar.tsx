@@ -52,6 +52,20 @@ function HolatKarta({ id, ikon: Ikon, rang, qiymat, nom, izoh, onClick }: { id: 
     : <div data-testid={id} className={sinf}>{ichki}</div>;
 }
 
+/** Raqam o'rniga bitta rasm va bitta jumla: kutilayotgan ishlarning qanchasi kechikkan (mavjud ro'yxatdan). */
+function KechikishUlushi({ jami, kechikkan }: { jami: number; kechikkan: number }) {
+  return (
+    <div className="mt-2 flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5" data-testid="holat-ulush">
+      <span aria-hidden="true" className="h-2 w-24 flex-none overflow-hidden rounded-full" style={{ background: 'var(--ok)' }}>
+        <span className="block h-full" style={{ width: `${Math.min(100, (kechikkan / jami) * 100)}%`, background: 'var(--warn)' }} />
+      </span>
+      <p className="min-w-0 text-[13px]">{kechikkan > 0
+        ? t('{jami} ta ishdan {soni} tasining muddati oʻtgan — avval shularni oching.', { jami, soni: kechikkan })
+        : t('Sizni {jami} ta ish kutyapti, muddati oʻtgani yoʻq.', { jami })}</p>
+    </div>
+  );
+}
+
 const TUR_IKON: Record<KartaTuri, LucideIcon> = { imzo: PenLine, tasdiq: CheckCircle2, javob: MessageSquare, yuklash: Upload };
 const TUR_NOMI: Record<KartaTuri, string> = { imzo: 'Imzo', tasdiq: 'Tasdiq', javob: 'Javob', yuklash: 'Yuklash' };
 
@@ -145,6 +159,7 @@ export function BugunOyna({ oxirgi, qosh, obyektSoni, oqilmagan, onKutilmoqda, t
             <HolatKarta id="holat-kutilmoqda" ikon={Clock} rang={kechikkan > 0 ? 'warn' : 'ok'} qiymat={kut.data ? kut.data.jami : '—'} nom={t('Sizdan kutilmoqda')} izoh={kechikkan > 0 ? t('Kechikkan') + ': ' + kechikkan : undefined} onClick={onKutilmoqda} />
             <HolatKarta id="holat-oqilmagan" ikon={MessageSquare} rang={oqilmagan > 0 ? 'accent' : 'dim'} qiymat={oqilmagan} nom={t('O‘qilmagan suhbatlar')} />
           </div>
+          {!!kut.data?.qatorlar?.length && <KechikishUlushi jami={kut.data.qatorlar.length} kechikkan={kechikkan} />}
         </section>
         {kid != null && !nk.superadmin && RAHBAR_ROLLARI.has(nk.rol) && nk.permissions?.includes('financial.read') && (
           <section className="mb-6" data-testid="bugun-rahbar">
