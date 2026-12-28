@@ -2,10 +2,11 @@
  * AosrOmmaviy - oy faktidagi barcha AOSR siz yashirin ishlarga qoralama taklifi: ko'rib chiqish ro'yxati -> tanlanganlarni yaratish.
  * Holat doim «qoralama»; yozish mavjud yo'l bilan (sbAosrYozV2 + sbAosrBogSaqla). Bo'sh maydon bo'sh qoladi va belgilanadi.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FilePlus2, Wand2 } from 'lucide-react';
 import { sbAosrBogSaqla, sbFaktSanalarOl, type AosrCoverage } from '../api/t2-aosr';
 import { sbAosrYozV2, type AosrV2 } from '../api/t2-ijro';
+import { dalilManbaOl, dalilniBiriktir } from '../lib/hujjat-paket/aosr-dalil';
 import { obyektImzochilarOl, type ObyektImzochi } from '../api/obyekt-imzochi';
 import { nazoratRoyxatOl } from '../api/t2-sifat';
 import { yangiOperationId } from '../api/supabase';
@@ -19,6 +20,8 @@ type Props = {
   kompaniyaId: number; obyektId: number;
   guruhlar: YetishmaydiGuruh[]; coverage: AosrCoverage[]; meta: QatorMeta[]; aktlar: AosrV2[];
   onTayyor: () => void;
+  /** «Oyni topshirish»dan: shu oy, shu qator; `avto` - taklif o'zi ochiladi. */
+  boshOy?: string | null; boshQator?: number | null; avto?: boolean;
 };
 
 const MAYDON: Record<string, string> = {
@@ -32,7 +35,7 @@ export const kamchilikNomlari = (y: readonly string[]): string[] => {
 
 const raqamMax = (aktlar: readonly AosrV2[]) => Math.max(0, ...aktlar.map((a) => Number(String(a.raqam ?? '').replace(/\D+/g, ''))).filter((n) => Number.isFinite(n)));
 
-export function AosrOmmaviy({ kompaniyaId, obyektId, guruhlar, coverage, meta, aktlar, onTayyor }: Props) {
+export function AosrOmmaviy({ kompaniyaId, obyektId, guruhlar, coverage, meta, aktlar, onTayyor, boshOy, boshQator, avto }: Props) {
   const [takliflar, setTakliflar] = useState<OmmaviyTaklif[] | null>(null);
   const [oy, setOy] = useState('');
   const [olinmadi, setOlinmadi] = useState<Set<number>>(new Set());
@@ -62,18 +65,28 @@ export function AosrOmmaviy({ kompaniyaId, obyektId, guruhlar, coverage, meta, a
       const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
       const h = ommaviyTakliflar({ guruhlar, coverage, meta, fakt, imzochilar: new Map(imzo), nazorat: nazorat.ok ? nazorat.data.yozuvlar : [], sukut });
       setTakliflar(h);
-      setOy([...new Set(h.flatMap((x) => x.oylar))].sort().reverse()[0] ?? '');
-      setOlinmadi(new Set());
+      const oyRoyxat = [...new Set(h.flatMap((x) => x.oylar))].sort().reverse();
+      setOy(boshOy && oyRoyxat.includes(boshOy) ? boshOy : oyRoyxat[0] ?? '');
+      /* Aniq qatordan kelingan bo'lsa - faqat o'sha belgilanadi. */
+      setOlinmadi(boshQator && h.some((x) => x.qatorId === boshQator) ? new Set(h.filter((x) => x.qatorId !== boshQator).map((x) => x.qatorId)) : new Set());
     } catch {
       toast(t('Takliflar tayyorlanmadi — qayta urinib ko‘ring.'), 'danger');
     } finally { setBand(false); }
   };
 
+  const avtoBajarildi = useRef(false);
+  useEffect(() => {
+    if (!avto || avtoBajarildi.current || !jami) return;
+    avtoBajarildi.current = true;
+    void taklifQil();
+  }, [avto, jami]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const yarat = async () => {
     if (band || !tanlangan.length) return;
     setBand(true);
-    let raqam = raqamMax(aktlar); let tayyor = 0; let xato = '';
+    let raqam = raqamMax(aktlar); let tayyor = 0; let xato = ''; let foto = 0; let lab = 0;
     try {
+      const manba = await dalilManbaOl(kompaniyaId, obyektId);
       for (const x of tanlangan) {
         const r = await sbAosrYozV2({ kompaniyaId, obyektId, malumot: { ...x.malumot, raqam: String(raqam + 1) }, operationId: yangiOperationId() });
         if (!r.ok || !r.id) { xato = r.error || t('Xato'); break; }
@@ -81,10 +94,14 @@ export function AosrOmmaviy({ kompaniyaId, obyektId, guruhlar, coverage, meta, a
         const bog = await sbAosrBogSaqla([r.id], x.bogIds);
         if (!bog.ok) { xato = bog.error || t('Xato'); break; }
         tayyor += 1;
+        const d = await dalilniBiriktir(kompaniyaId, r.id, x.bogIds, manba);
+        foto += d.foto; lab += d.lab;
+        if (d.xato) toast(t('Dalil to‘liq biriktirilmadi: {x}', { x: d.xato }), 'warn');
       }
     } finally {
       setBand(false);
       if (tayyor) toast(t('✓ {n} ta AOSR qoralamasi tayyor — tekshirib, o‘zingiz tasdiqlang', { n: tayyor }), 'ok');
+      if (foto || lab) toast(t('Dalillar o‘zi biriktirildi: foto {f}, laboratoriya bayonnomasi {l}', { f: foto, l: lab }), 'ok');
       if (xato) toast(t('Qoralama tayyorlanmadi: {x}', { x: xato }), 'danger');
       setTakliflar(null);
       onTayyor();

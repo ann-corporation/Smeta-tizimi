@@ -9,10 +9,12 @@ import { aosrQamrovOl } from '../../api/t2-nazorat';
 import { sbAosrV2Ol, sbLabProtokollarOl } from '../../api/t2-ijro';
 import { aosrSinovHolatiOl } from '../../api/t2-lab-sorov';
 import { ijroRoyxatOl, nazoratRoyxatOl } from '../../api/t2-sifat';
+import { subAktlarOl } from '../../api/t2-sub';
+import { BuyurtmachiEtirozlari } from './BuyurtmachiEtirozlari';
 import { hujjatKorinishOl } from '../../api/hujjat-yarat';
 import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
 import type { KorinishVaraq } from '../../lib/hujjat-yozuvchi/korinish';
-import { ilovaHujjatlar, reestrVaraq, tayyorlik, tekshiruvlar, type TekshiruvKodi, type TopshirishManba } from '../../lib/oy-topshirish';
+import { ilovaHujjatlar, kamchilikQatorlari, reestrVaraq, shuOySubAktlar, soprovodVaraq, tayyorlik, tekshiruvlar, type TekshiruvKodi, type TopshirishManba } from '../../lib/oy-topshirish';
 import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
@@ -55,7 +57,8 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
       sbLabProtokollarOl(kompaniyaId, obyektId).catch(() => null),
       nazoratRoyxatOl(kompaniyaId, obyektId).catch(() => null),
       ijroRoyxatOl(kompaniyaId, obyektId).catch(() => null),
-    ]).then(([q, a, s, p, n, i]) => {
+      subAktlarOl(kompaniyaId, 'kelgan').catch(() => null),
+    ]).then(([q, a, s, p, n, i, sb]) => {
       if (!faol) return;
       /* Birinchi yuklashda (sovuq server) o'qish yiqilsa - bir marta o'zi qayta o'qiydi. */
       const yiqildi = [q, a, s, p, n, i].some((x) => !x?.ok);
@@ -69,6 +72,8 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
         protokollar: p?.ok && Array.isArray(p.qatorlar) ? p.qatorlar : null,
         nazorat: n?.ok ? n.data : null,
         ijro: i?.ok ? i.data : null,
+        subAktlar: sb?.ok && Array.isArray(sb.natija?.aktlar) ? sb.natija.aktlar : null,
+        obyektId,
       });
     });
     return () => { faol = false; clearTimeout(qayta); };
@@ -77,17 +82,31 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
   const tek = useMemo(() => (manba ? tekshiruvlar(manba) : []), [manba]);
   const hujjatlar = useMemo(() => (manba ? ilovaHujjatlar(manba) : []), [manba]);
   const tay = tayyorlik(tek);
+  const yollar = useMemo(() => (manba ? kamchilikQatorlari(manba, obyektId) : {}), [manba, obyektId]);
+  const sublar = useMemo(() => (manba ? shuOySubAktlar(manba.subAktlar, obyektId, manba.oy) : []), [manba, obyektId]);
   const kamchiliklar = tek.filter((x) => x.holat !== 'ok' && x.kod !== 'tasdiq').map((x) => (x.holat === 'nomalum' ? `${NOMI[x.kod].yoq}: ${t('tekshirib bo‘lmadi')}` : NOMI[x.kod].yoq));
+
+  /* To'plam to'liq bo'lsa hujjat o'zi tayyorlanadi - «ko'rish» kutmasdan ochiladi. */
+  const [tayyorF2, setTayyorF2] = useState<KorinishVaraq[] | null>(null);
+  const toliq = tay.jami > 0 && tay.bajarildi === tay.jami;
+  useEffect(() => {
+    setTayyorF2(null);
+    if (!toliq) return;
+    let faol = true;
+    void hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } }).then((r) => { if (faol && r?.ok) setTayyorF2(r.varaqlar); }).catch(() => undefined);
+    return () => { faol = false; };
+  }, [toliq, kompaniyaId, obyektId, akt.id]);
 
   const toplam = useCallback(async () => {
     setBand(true);
     try {
       let aytildi = false;
-      const r = await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, onTayyorlanmoqda: () => { if (!aytildi) { aytildi = true; toast(t('Hujjat birinchi marta tayyorlanmoqda — o‘zi ochiladi, bosish shart emas.'), 'ok'); } } });
+      const r = tayyorF2 ? { ok: true as const, varaqlar: tayyorF2 } : await hujjatKorinishOl({ kompaniyaId, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id }, onTayyorlanmoqda: () => { if (!aytildi) { aytildi = true; toast(t('Hujjat birinchi marta tayyorlanmoqda — o‘zi ochiladi, bosish shart emas.'), 'ok'); } } });
       if (!r.ok) toast(r.xabar, 'danger', undefined, 9000);
-      setKorish([...(r.ok ? r.varaqlar : []), reestrVaraq(hujjatlar, { obyekt: obyektNom, oy, raqam: akt.raqam })]);
+      const bosh = { obyekt: obyektNom, oy, raqam: akt.raqam };
+      setKorish([soprovodVaraq(hujjatlar, bosh), ...(r.ok ? r.varaqlar : []), reestrVaraq(hujjatlar, bosh)]);
     } catch { toast(t('Hujjatni ko‘rsatib bo‘lmadi.'), 'danger'); } finally { setBand(false); }
-  }, [kompaniyaId, obyektId, akt.id, akt.raqam, hujjatlar, obyektNom, oy]);
+  }, [kompaniyaId, obyektId, akt.id, akt.raqam, hujjatlar, obyektNom, oy, tayyorF2]);
 
   if (!manba) return <div className="skel h-32 rounded-xl" aria-label={t('Yuklanmoqda…')} />;
   return (
@@ -114,10 +133,29 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
                 {x.holat === 'nomalum' && <span className="text-text-mute"> — {t('tekshirib bo‘lmadi')}</span>}</span>
               {x.holat === 'kamchilik' && NOMI[x.kod].yol && <Link className="text-[12px] text-accent underline" to={`${NOMI[x.kod].yol}?obyekt=${obyektId}${NOMI[x.kod].yol === '/admin/aosr' ? `&oy=${oy}` : ''}`}>{t('Tuzatish')}</Link>}
             </div>
-            {x.namuna.length > 0 && <div className="truncate pl-6 text-[11.5px] text-text-mute">{x.namuna.join(' · ')}</div>}
+            {x.holat === 'kamchilik' && (yollar[x.kod]?.length ?? 0) > 0 && (
+              <ul className="max-h-32 overflow-auto pl-6 text-[11.5px]" data-testid={`qatorlar-${x.kod}`}>
+                {yollar[x.kod]!.map((q, i) => <li key={i} className="truncate"><Link className="text-accent underline" to={q.yol} title={q.nom}>{q.nom}</Link></li>)}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
+
+      <BuyurtmachiEtirozlari kompaniyaId={kompaniyaId} obyektId={obyektId} oy={oy} aktId={akt.id} qatorlar={manba.qamrov?.qatorlar ?? []} />
+
+      {sublar.length > 0 && (
+        <section className="mt-2 rounded-lg border border-border px-2.5 py-1.5 text-[13px]" data-testid="sub-aktlar" aria-label={t('Subpudratchi aktlari')}>
+          <h4 className="font-medium">{t('Subpudratchi aktlari')}</h4>
+          <ul>{sublar.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 break-words">{a.sub_nom} {a.raqam ? `№ ${a.raqam}` : ''}</span>
+              {a.holat === 'qabul' ? <span className="fz-chip fz-chip--ok">{t('Qabul qilingan, to‘plamga kirdi')}</span>
+                : <><span className="fz-chip fz-chip--warn">{a.holat === 'tuzatish' ? t('Tuzatishga qaytarilgan') : t('Qaroringizni kutmoqda')}</span><Link className="text-accent underline" to={`/admin/subpudrat?obyekt=${obyektId}`}>{t('Ochish')}</Link></>}
+            </li>
+          ))}</ul>
+        </section>
+      )}
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[13px] font-medium">{t('Ilova qilinadigan hujjatlar: {n} ta', { n: hujjatlar.length })}</summary>
@@ -129,6 +167,7 @@ export function OyniTopshirish({ kompaniyaId, obyektId, obyektNom, akt, yuborish
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="fz-btn" disabled={band} onClick={() => void toplam()}><Eye aria-hidden="true" />{t('To‘plamni ekranda ko‘rish')}</button>
+        {tayyorF2 && <span className="fz-chip fz-chip--ok" data-testid="toplam-tayyor">{t('To‘plam tayyor')}</span>}
         {akt.tasdiqlangan && <Link className="fz-btn" to={`/admin/nakopitelniy?obyekt=${obyektId}&davr=${encodeURIComponent(akt.oy)}&f3=1`}>{t('F-3 (ma’lumotnoma)')}</Link>}
         {yuborishMumkin
           ? <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={akt.id} kamchiliklar={kamchiliklar} />

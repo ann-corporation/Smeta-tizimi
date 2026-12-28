@@ -121,11 +121,17 @@ const azoToldimi = (k: AosrKomissiyaYozuv) => !!(bosh(k.fio) || bosh(k.tashkilot
  * Komissiya: imzochilar reestri (razdel → obyekt → loyiha) birinchi; reestrda yo'q ROL uchun oxirgi aktdagi shu rol (zaxira).
  * Reestr umuman bo'sh bo'lsa — oxirgi akt komissiyasi o'zgarishsiz; u ham yo'q bo'lsa — bo'sh rollar.
  */
+/** Oldingi aktdan sukut: loyihachi/texnadzor o'rniga pudratchi odamining ismi tushgan bo'lsa olinmaydi (bo'sh qoladi, so'raladi). */
+function sukutRolMos(oxirgi: readonly AosrKomissiyaYozuv[], reestr: readonly AosrKomissiyaYozuv[] = []): AosrKomissiyaYozuv[] {
+  const pudratchi = new Set([...oxirgi, ...reestr].filter((k) => k.rol === 'smo' || k.rol === 'subpudratchi' || k.rol === 'bosh_pudratchi').map((k) => bosh(k.fio).toLowerCase()).filter(Boolean));
+  return oxirgi.map((k) => ((k.rol === 'loyihachi' || k.rol === 'texnadzor') && pudratchi.has(bosh(k.fio).toLowerCase()) ? { rol: k.rol } : { ...k }));
+}
+
 export function komissiyaToldir(imzochilar: readonly ObyektImzochi[] | null | undefined, sukut?: QoralamaOpsiya['sukut']): { komissiya: AosrKomissiyaYozuv[]; blank: 'subpudratchili' | 'subpudratchisiz' } {
   const imzo = imzochilar?.some((x) => x.effektiv) ? komissiyaImzochilardan(imzochilar) : null;
   const blank = imzo?.blank ?? sukut?.blank ?? 'subpudratchisiz';
-  if (!imzo) return { blank, komissiya: sukut?.komissiya?.length ? sukut.komissiya.map((k) => ({ ...k })) : aosrKomissiyaTartibi(blank, []).map((k) => ({ rol: String(k.rol) })) };
-  const oxirgi = sukut?.komissiya ?? [];
+  if (!imzo) return { blank, komissiya: sukut?.komissiya?.length ? sukutRolMos(sukut.komissiya) : aosrKomissiyaTartibi(blank, []).map((k) => ({ rol: String(k.rol) })) };
+  const oxirgi = sukutRolMos(sukut?.komissiya ?? [], imzo.komissiya);
   const komissiya = aosrKomissiyaTartibi(blank, []).map((k) => {
     const rol = String(k.rol);
     return imzo.komissiya.find((x) => x.rol === rol && azoToldimi(x)) ?? (oxirgi.find((x) => x.rol === rol && azoToldimi(x)) ? { ...oxirgi.find((x) => x.rol === rol && azoToldimi(x))! } : { rol });

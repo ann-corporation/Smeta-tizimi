@@ -5,6 +5,7 @@
 import type { AosrQamrov } from '../api/t2-nazorat';
 import type { AosrV2, LabProtokol } from '../api/t2-ijro';
 import type { AosrSinovHolati } from '../api/t2-lab-sorov';
+import type { SubAktQisqa } from '../api/t2-sub';
 import type { IjroRoyxat, NazoratRoyxat } from './quruvchi/sifat';
 import { BOSH_CHIZIQ, blankVaraq, sanaRu, type BlankQator } from './ekran-blank';
 import type { KorinishVaraq } from './hujjat-yozuvchi/korinish';
@@ -20,6 +21,9 @@ export type TopshirishManba = {
   protokollar: readonly LabProtokol[] | null;
   nazorat: NazoratRoyxat | null;
   ijro: IjroRoyxat | null;
+  /** Subpudratchidan kelgan aktlar (shu kompaniya - bosh pudratchi); o'qilmagan - null. */
+  subAktlar?: readonly SubAktQisqa[] | null;
+  obyektId?: number;
   /** Akt oyi YYYY-MM. */
   oy: string;
 };
@@ -53,7 +57,7 @@ export function tayyorlik(t: readonly Tekshiruv[]): { bajarildi: number; jami: n
   return { bajarildi, jami: t.length, foiz: t.length ? Math.round((bajarildi / t.length) * 100) : 0 };
 }
 
-export type IlovaHujjat = { tur: 'АОСР' | 'Исполнительная схема' | 'Геодезический акт' | 'Протокол лаборатории' | 'Входной контроль'; raqam: string | null; sana: string | null; nom: string; holat: string };
+export type IlovaHujjat = { tur: 'АОСР' | 'Исполнительная схема' | 'Геодезический акт' | 'Протокол лаборатории' | 'Входной контроль' | 'Акт субподрядчика'; raqam: string | null; sana: string | null; nom: string; holat: string };
 
 const NATIJA_RU: Record<string, string> = { mos: 'соответствует', mos_emas: 'не соответствует', kutilmoqda: 'ожидается', qabul: 'принято', izohli: 'принято с замечаниями', rad: 'отклонено' };
 
@@ -66,6 +70,7 @@ export function ilovaHujjatlar(m: TopshirishManba): IlovaHujjat[] {
     ...(m.ijro?.geodez ?? []).filter((g) => (g.aosrId != null && ids.has(g.aosrId)) || shuOy(g.sana)).map((g): IlovaHujjat => ({ tur: 'Геодезический акт', raqam: g.raqam, sana: g.sana, nom: g.joy ?? '', holat: '' })),
     ...(m.protokollar ?? []).filter((p) => shuOy(p.sana)).map((p): IlovaHujjat => ({ tur: 'Протокол лаборатории', raqam: p.raqam, sana: p.sana, nom: [p.konstruksiya, p.marka].filter(Boolean).join(', '), holat: NATIJA_RU[p.natija] ?? '' })),
     ...(m.nazorat?.yozuvlar ?? []).filter((y) => y.holat === 'faol' && shuOy(y.tekshiruvSana)).map((y): IlovaHujjat => ({ tur: 'Входной контроль', raqam: y.sertifikatRaqam, sana: y.tekshiruvSana, nom: y.nomi, holat: NATIJA_RU[y.natija] ?? '' })),
+    ...shuOySubAktlar(m.subAktlar, m.obyektId, m.oy).filter((a) => a.holat === 'qabul').map((a): IlovaHujjat => ({ tur: 'Акт субподрядчика', raqam: a.raqam, sana: a.qaror_vaqti?.slice(0, 10) ?? null, nom: a.sub_nom, holat: 'принято' })),
   ];
 }
 
@@ -80,4 +85,52 @@ export function reestrVaraq(h: readonly IlovaHujjat[], bosh: { obyekt: string; o
     { kataklar: [{ matn: `Передал: ${BOSH_CHIZIQ}`, span: 3 }, { matn: `Принял: ${BOSH_CHIZIQ}`, span: 3 }] },
   ];
   return blankVaraq('Реестр', [5, 22, 12, 12, 40, 14], q);
+}
+
+/** Shu obyekt va oyning subpudrat aktlari (qoralama va bekor hisobga olinmaydi). */
+export function shuOySubAktlar(a: readonly SubAktQisqa[] | null | undefined, obyektId: number | undefined, oy: string): SubAktQisqa[] {
+  return (a ?? []).filter((x) => x.obyekt_id === obyektId && x.oy.startsWith(oy) && x.holat !== 'qoralama' && x.holat !== 'bekor');
+}
+
+export type KamchilikQatori = { nom: string; yol: string };
+
+/** Har kamchilik qatori AYNAN tuzatiladigan joyga olib boradi: obyekt + oy + qator (yoki akt). */
+export function kamchilikQatorlari(m: TopshirishManba, obyektId: number): Partial<Record<TekshiruvKodi, KamchilikQatori[]>> {
+  const q = m.qamrov && Array.isArray(m.qamrov.qatorlar) ? m.qamrov.qatorlar.filter((x) => x.holat !== 'resurs_qatori') : [];
+  const fakt = q.length && m.qamrov!.xulosa.fakt_korinadi ? q : [];
+  const ob = `obyekt=${obyektId}`;
+  const faktYol = (nom: string | null) => `/admin/fakt?${ob}&q=${encodeURIComponent(nom ?? '')}`;
+  const ids = aktAosrIdlari(m.qamrov);
+  return {
+    fakt: fakt.filter((x) => Number(x.f2_hajm) > 0 && !(Number(x.fakt_hajm) > 0)).map((x) => ({ nom: x.nom || '—', yol: faktYol(x.nom) })),
+    ortiqcha: fakt.filter((x) => x.f2_hajm != null && Number(x.fakt_hajm) > 0 && Number(x.f2_hajm) > Number(x.fakt_hajm) + 1e-9).map((x) => ({ nom: x.nom || '—', yol: faktYol(x.nom) })),
+    aosr: q.filter((x) => x.holat === 'yoq' || x.holat === 'kutmoqda' || x.holat === 'qisman').map((x) => ({
+      nom: x.nom || '—',
+      yol: x.holat === 'kutmoqda' && x.aosrlar?.[0] ? `/admin/aosr?${ob}&oy=${m.oy}&akt=${x.aosrlar[0].aosr_id}` : `/admin/aosr?${ob}&oy=${m.oy}&qator=${x.qator_id}&taklif=1`,
+    })),
+    lab: (m.sinov ?? []).filter((s) => ids.has(s.aosr_id)).flatMap((s) => [...(s.holat?.nomos ?? []), ...(s.holat?.kutilmoqda ?? [])]
+      .map((x) => ({ nom: x.nom || '—', yol: `/admin/aosr?${ob}&oy=${m.oy}&akt=${s.aosr_id}` }))),
+    pasport: (m.nazorat?.yozuvlar ?? []).filter((y) => y.holat === 'faol' && y.tekshiruvSana.startsWith(m.oy) && y.natija !== 'rad' && !y.sertifikatRaqam)
+      .map((y) => ({ nom: y.nomi, yol: `/admin/maydon?tab=kirish&${ob}` })),
+  };
+}
+
+/** Soprovod xat (shablon). Imzo, raqam va sana o'ylab topilmaydi; yurist tasdiqlaguncha «НАМУНА» belgisi turadi. */
+export function soprovodVaraq(h: readonly IlovaHujjat[], bosh: { obyekt: string; oy: string; raqam: string | null }): KorinishVaraq {
+  const oy = `${bosh.oy.slice(5, 7)}.${bosh.oy.slice(0, 4)}`;
+  const son = new Map<string, number>();
+  for (const x of h) son.set(x.tur, (son.get(x.tur) ?? 0) + 1);
+  const qator = (matn: string, tekis?: 'center' | 'right', qalin?: boolean): BlankQator => ({ kataklar: [{ matn, span: 3, tekis, qalin }] });
+  const q: BlankQator[] = [
+    qator('НАМУНА (образец письма; текст не согласован юристом)', 'right', true),
+    qator(`Исх. № ${BOSH_CHIZIQ} от ${BOSH_CHIZIQ}`),
+    qator(`Заказчику: ${BOSH_CHIZIQ}`, 'right'),
+    qator('СОПРОВОДИТЕЛЬНОЕ ПИСЬМО', 'center', true),
+    qator(`Направляем на рассмотрение акт выполненных работ Ф-2 № ${bosh.raqam || BOSH_CHIZIQ} за ${oy} по объекту: ${bosh.obyekt || BOSH_CHIZIQ}.`),
+    qator('Приложения:'),
+    { turi: 'sarlavha', kataklar: ['№', 'Документ', 'Кол-во'].map((matn) => ({ matn, qalin: true, tekis: 'center' as const })) },
+    ...[['Акт Ф-2', 1] as const, ...son].map(([tur, n], i): BlankQator => ({ kataklar: [{ matn: String(i + 1), tekis: 'center' }, { matn: tur }, { matn: String(n), tekis: 'center' }] })),
+    qator(`Подрядчик: ${BOSH_CHIZIQ}`),
+  ];
+  return blankVaraq('Письмо', [8, 70, 16], q);
 }
