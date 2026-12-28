@@ -65,7 +65,7 @@ export function KopFaylYuklash({ kompaniyaId, aloqaId, obyektId, bosqich, borlar
     const yozilgan = new Set<number>();
     for (const q of nishon) {
       ozgartir(q.kalit, { holat: 'fayl', xabar: undefined });
-      const asl = await aslFaylSaqla(q.file, { kompaniyaId, loyihaId: loyiha.id, turi: 'asl_boshqa' });
+      const asl = await aslFaylSaqla(q.file, { kompaniyaId, loyihaId: loyiha.id, turi: 'chizma' });
       if (!asl.ok || !son(asl.documentId)) { xato(q, (!asl.ok && asl.xato) || t('Fayl yuklanmadi')); continue; }
       const eski = shuObyekt(royxat.natija.toplamlar).flatMap((v) => (v.revizyalar ?? []).map((r) => ({ v, r })))
         .find(({ r }) => r.holat !== 'bekor' && r.document_id === asl.documentId);

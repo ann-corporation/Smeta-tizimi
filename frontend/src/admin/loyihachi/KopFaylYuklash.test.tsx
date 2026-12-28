@@ -10,6 +10,7 @@ import type { ToplamKorinishi } from '../../api/t2-loyihachi';
 import { KopFaylYuklash } from './KopFaylYuklash';
 import { faylNomidan, reyestrNomi } from './fayl-nomidan';
 import { CHIZMA_MARKALARI } from '../../lib/loyihachi/chizma-revizya';
+import { hujjatKodi } from '../../lib/hujjat-katalog/turlar';
 
 const m = vi.hoisted(() => ({ toast: vi.fn(), hujjatYukla: vi.fn() }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
@@ -84,7 +85,7 @@ describe('ko‘p faylli yuklash', () => {
     yubor();
     await waitFor(() => expect(onTayyor).toHaveBeenCalled());
     expect(m.hujjatYukla).toHaveBeenCalledTimes(2);
-    expect(m.hujjatYukla.mock.calls[0][0]).toMatchObject({ kompaniyaId: 3, loyihaId: 55, obyektId: null, documentType: 'asl_boshqa' });
+    expect(m.hujjatYukla.mock.calls[0][0]).toMatchObject({ kompaniyaId: 3, loyihaId: 55, obyektId: null, documentType: hujjatKodi('chizma') });
     expect((m.hujjatYukla.mock.calls[0][0] as { file: File }).file.name).toBe('КЖ-1 План.pdf');
     expect(yozuvlar.map((y) => y.amal)).toEqual(['toplam_saqla', 'revizya_yarat', 'toplam_saqla', 'revizya_yarat']);
     expect(yozuvlar[0]).toMatchObject({ aloqa_id: 2, obyekt_id: 100, bosqich: 'RD', marka: 'КЖ', varaq: '1', nom: 'План' });
@@ -110,6 +111,18 @@ describe('ko‘p faylli yuklash', () => {
     const r = oxirgiTana('t2_chizma_royxat_v1');
     expect(r).toContain("'document_id', r.document_id");
     expect(r).toContain("'fayl', (select dd.original_filename");
+  });
+
+  it('server chizma turini qabul qiladi (cheklov yo‘q) va mazmun bo‘yicha shu turdagi eski hujjatni qaytaradi', () => {
+    const r = oxirgiTana('t2_document_canonical_reserve_v1');
+    expect(r).toContain('btrim(p_document_type)');
+    /* Bitta faylli yo'l ham shu kalitda yozadi (umumiy loyiha, obyektsiz, 'chizma', revision null) -> o'sha document_id. */
+    expect(r).toContain('loyiha_id is not distinct from p_loyiha_id and obyekt_id is not distinct from p_obyekt_id');
+    expect(r).toContain('document_type=btrim(p_document_type) and revision is not distinct from p_revision');
+    expect(r).toContain('sha256=btrim(p_client_sha256)');
+    const hammasi = readdirSync(migratsiyalar).filter((x) => x.endsWith('.sql')).map((f) => readFileSync(join(migratsiyalar, f), 'utf8')).join('\n');
+    expect(hammasi).not.toMatch(/check\s*\([^)]*\bdocument_type\b/i);
+    expect(readFileSync(join(process.cwd(), 'src', 'admin', 'loyihachi', 'ChizmaReestri.tsx'), 'utf8')).toContain("documentType: hujjatKodi(hujjatTuri) ?? 'chizma'");
   });
 
   it('mavjud varaq: yangi revizya, izoh majburiy; nomdosh fayl saqlashdan oldin ogohlantiriladi', async () => {
