@@ -36,6 +36,8 @@ export const AMALLAR: AmalRoyxat = {
   haydovchi_bogla: { rpc: 't2_yb_haydovchi_bogla_v1', tur: 'yozish', kalit: ['haydovchi_karta_id', 'login', 'tashuvchi_id'] },
   oz_reys: { rpc: 't2_yb_oz_reys_saqla_v1', tur: 'yozish', kalit: ['yuk_id', 'mashina_id', 'haydovchi_karta_id', 'mijoz_ism', 'mijoz_telefon', 'tashuvchi_id'] },
   oz_park: { rpc: 't2_yb_oz_park_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
+  // Hozir bo'sh mashina va haydovchilar (20270302190000).
+  bosh: { rpc: 't2_yb_bosh_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
   // Park qaydi (haydovchi guvohnomasi, biriktirilgan mashina, hujjat muddati) va reys qaydi (ortilgan og'irlik, tushirishga kelish) — 20270302100000.
   park_qayd: { rpc: 't2_yb_park_qayd_ol_v1', tur: 'joy', kalit: ['tashuvchi_id'] },
   park_haydovchi: { rpc: 't2_yb_park_haydovchi_v1', tur: 'yozish', kalit: ['haydovchi_karta_id', 'mashina_id', 'dam', 'guvohnoma_raqam', 'guvohnoma_muddat', 'tashuvchi_id'] },

@@ -181,6 +181,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_f2_reestr_jami: { domen: 'moliya', izoh: 'F2 reestr summasi jadvali (solishtirish signali, manba EMAS)' },
   t2_hr_oylik_buxgalteriya_v1: { domen: 'kadr', izoh: 'HR oylikni buxgalteriyaga uzatadi (kadr egasi, moliyaga yozish allow-list da)' },
   t2_naryad_narx_smeta: { domen: 'kadr', izoh: 'naryad narxi smetadan O\'QIydi' },
+  t2_prorab_bugun_v1: { domen: 'ijro', izoh: "bugungi naryad rejasi va fakt (o'qish)" },
   t2_usta_fakt_qaror_v1: { domen: 'ijro', izoh: 'usta fakt qarori' },
   t2_usta_fakt_qoralama: { domen: 'ijro', izoh: 'usta fakt qoralamasi' },
   t2_usta_fakt_qoralama_v1: { domen: 'ijro', izoh: 'usta fakt qoralamasi' },

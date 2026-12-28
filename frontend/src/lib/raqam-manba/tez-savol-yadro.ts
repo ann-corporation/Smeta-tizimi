@@ -12,13 +12,13 @@ import type { buxKontragentOl, buxOsvOl } from '../../api/t2-bux-hisob';
 import type { rahbarPanelOl } from '../../api/t2-rahbar-panel';
 import { TARIF, avansQismi, qarz, qarzQismi } from './index';
 import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
-import { ROL_TURLAR, faqatUlashilgan, javobBeraOlmayman, rolHisobla, rolTani, ulashilganObyektlar, type Oqi, type RolNiyat } from './tez-rol';
+import { QOSHIMCHA_TURLAR, ROL_TURLAR, aralashIzoh, faqatUlashilgan, javobBeraOlmayman, rolHisobla, rolTani, ulashilganObyektlar, type Oqi, type RolNiyat } from './tez-rol';
 
 export type TezNiyat =
   | { tur: 'pul' } | { tur: 'menga' } | { tur: 'qarzim' } | { tur: 'f2oy' } | { tur: 'obyekt'; royxat?: true }
   | { tur: 'ombor'; material: string }
   | RolNiyat;
-const rolmi = (n: TezNiyat): n is RolNiyat => (ROL_TURLAR as readonly string[]).includes(n.tur);
+const rolmi = (n: TezNiyat): n is RolNiyat => ([...ROL_TURLAR, ...QOSHIMCHA_TURLAR] as readonly string[]).includes(n.tur);
 
 /** Tarjimon: brauzerda joriy til, serverda so'rovchining tili (global holat o'zgartirilmaydi). */
 export type Tarjima = typeof ekranT;
@@ -147,7 +147,7 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
       if (n.tur === 'f2oy') {
         const p = r.natija.kartalar?.bajarildi?.davr;
         if (!p || p.qqs_bilan == null) return bilmadi(t('Shu oyning F-2 summasi noma’lum.'));
-        return javob(`${t('Bu oy tasdiqlangan F-2 (QQS bilan)')}: ${son(p.qqs_bilan)}`, t('Shu oyning 1-sanasidan bugungacha tasdiqlangan F-2 aktlari, QQS bilan.'), '/admin/f2-reestr', t('F-2 reestri'));
+        return javob(`${t('Bu oy tasdiqlangan F-2 (QQS bilan)')}: ${son(p.qqs_bilan)}${await aralashIzoh('f2oy', { kompaniyaId: kid, bugun }, manba, t)}`, t('Shu oyning 1-sanasidan bugungacha tasdiqlangan F-2 aktlari, QQS bilan.'), '/admin/f2-reestr', t('F-2 reestri'));
       }
       if (!r.natija.kartalar?.debitor) return bilmadi(t('Rahbar paneli manbasini o‘qib bo‘lmadi.'));
       const q = qarz(r.natija);
@@ -167,7 +167,8 @@ export async function tezSavolHisobla(n: TezNiyat, k: TezKontekst, manba: TezMan
       const v = menQarzman(yet, ish, soliq);
       if (v == null) return bilmadi(t('6010 va 6710 hisoblarida yozuv yo‘q.'));
       const kirmagan = [yet == null ? t('yetkazuvchi qarzi (6010 da yozuv yo‘q)') : null, ish == null ? t('ish haqi (6710 da yozuv yo‘q)') : null, soliq == null ? t('soliqlar (64xx, 65xx da yozuv yo‘q)') : null].filter(Boolean).join(', ');
-      return javob(`${t('Men qarzman')}: ${son(v)}${kirmagan ? `\n${t('Kirmagan: {m}', { m: kirmagan })}` : ''}`,
+      const ulashilgan = await aralashIzoh('qarzim', { kompaniyaId: kid, bugun }, manba, t);
+      return javob(`${t('Men qarzman')}: ${son(v)}${kirmagan ? `\n${t('Kirmagan: {m}', { m: kirmagan })}` : ''}${ulashilgan}`,
         t('Yetkazib beruvchi va pudratchilar (6010, kontragent bo‘yicha) + xodimlar (6710) + soliq va ajratmalar (64xx, 65xx), buxgalteriya yozuvlaridan.'),
         '/admin/buxgalteriya?tab=hisobkitob', t('Hisob-kitob'));
     }

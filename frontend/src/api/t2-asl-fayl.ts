@@ -1,4 +1,4 @@
-﻿/**
+/**
  * t2-asl-fayl.ts - YAGONA mijoz yo'li: foydalanuvchi yuklagan ASL fayl R2 ga (kanonik: /api/hujjat-yukla -> R2_CANONICAL + t2_document_registry).
  * Har yangi yuklash funksiyasi (fayl tanlash/drop) asl baytlarni DB qatorlariga tahlil qilishdan OLDIN yoki bilan birga shu orqali saqlaydi;
  * CI guard (src/lib/saqlash/yuklash-qoriqchi.test.ts) type="file" kiritishi bor, lekin bu modul/hujjatYukla ni ishlatmaydigan yangi fayllarni rad etadi.
@@ -9,7 +9,9 @@ import { hujjatYukla } from './t2-hujjat-canonical';
 import { arxivOperationId } from './t2-hujjat-arxiv';
 import { faylSha256 } from './t2-hujjat-canonical';
 
-export type AslFaylTuri = 'asl_smeta' | 'asl_f2' | 'asl_kp' | 'asl_narx' | 'asl_oferta' | 'asl_qarzdorlik' | 'asl_bank' | 'asl_boshqa';
+export type AslFaylTuri = 'asl_smeta' | 'asl_f2' | 'asl_kp' | 'asl_narx' | 'asl_oferta' | 'asl_qarzdorlik' | 'asl_bank' | 'asl_boshqa'
+  /** Katalog turi (lib/hujjat-katalog): chizma ro'yxat/filtrlarda bitta faylli yo'l bilan bir xil turda tursin. */
+  | 'chizma';
 
 export async function aslFaylSaqla(file: File, p: { kompaniyaId: number | null | undefined; obyektId?: number | null; loyihaId?: number | null; turi: AslFaylTuri }):
   Promise<{ ok: true; documentId: number; takror: boolean } | { ok: false; xato: string }> {
