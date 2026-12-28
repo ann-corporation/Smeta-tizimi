@@ -128,8 +128,11 @@ export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions,
 
   if (!config) return <div className="fz-note fz-note--danger">{t('Sozlama topilmadi:')} {entityType}</div>;
 
+  const [xatolar, setXatolar] = useState<Record<string, string>>({});
+
   const handleChange = (key: string, val: any) => {
     setData(prev => ({ ...prev, [key]: val }));
+    setXatolar(prev => (prev[key] ? { ...prev, [key]: '' } : prev));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -138,13 +141,17 @@ export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions,
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" onInvalidCapture={e => {
+      const el = e.target as HTMLInputElement;
+      const key = el.closest('[data-maydon]')?.getAttribute('data-maydon');
+      if (key) setXatolar(prev => ({ ...prev, [key]: el.value ? el.validationMessage : t('Bu maydonni toʻldiring') }));
+    }}>
       {config.fields.map(field => {
         const value = data[field.key] ?? '';
         const options = dynamicOptions?.[field.key] || field.options;
 
         return (
-          <div key={field.key}>
+          <div key={field.key} data-maydon={field.key}>
             <label className="mb-1 block text-[12px] font-medium text-text-dim">
               {t(field.label)} {field.required && <span className="text-danger">*</span>}
             </label>
@@ -179,12 +186,13 @@ export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions,
                 className="input w-full px-3 py-2 text-[13px]"
               />
             )}
+            {xatolar[field.key] && <p role="alert" className="mt-1 text-[12px] text-danger">{xatolar[field.key]}</p>}
             {hints?.[field.key] && <p className="mt-1 text-[11px] text-text-dim" data-testid={`manba-${field.key}`}>{hints[field.key]}</p>}
           </div>
         );
       })}
       
-      <div className="pt-4 flex justify-end gap-3 mt-4">
+      <div className="fz-amal-paneli sticky bottom-0 flex justify-end gap-3 bg-surface py-3">
         {onCancel && (
           <button type="button" onClick={onCancel} className="fz-btn fz-btn--ghost">
             {t('Bekor qilish')}
@@ -214,12 +222,12 @@ export function EntityFormModal({ entityType, title, color: _color, onClose, ...
   const sarlavha = title ? t(title) : `${t('Yangi')} ${t(config?.title ?? 'yozuv')}`;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'color-mix(in srgb, var(--bg) 72%, transparent)' }} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title ? t(title) : t(config?.title ?? 'Yangi yozuv')} className="fz-card w-full max-w-md" style={{ boxShadow: 'var(--shadow-pop)' }} onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title ? t(title) : t(config?.title ?? 'Yangi yozuv')} className="fz-card flex max-h-[90dvh] w-full max-w-md flex-col" style={{ boxShadow: 'var(--shadow-pop)' }} onClick={e => e.stopPropagation()}>
         <div className="fz-card__head">
           <h3 className="fz-card__title">{sarlavha}</h3>
           <button type="button" onClick={onClose} aria-label={t('Yopish')} title={t('Yopish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm"><X size={18} /></button>
         </div>
-        <div className="fz-card__body"><SharedEntityForm entityType={entityType} onCancel={onClose} {...props} /></div>
+        <div className="fz-card__body min-h-0 overflow-y-auto overscroll-contain !pb-0"><SharedEntityForm entityType={entityType} onCancel={onClose} {...props} /></div>
       </div>
     </div>
   );

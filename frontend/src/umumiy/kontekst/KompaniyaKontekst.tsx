@@ -23,12 +23,13 @@
  * ISHLAYVERADI — KompaniyaTanlov endi shu fayldan re-export qiladi.
  */
 import { paketXotiraTozala } from '../../lib/obyekt-paket-xotira';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMen, type Men } from '../../api/t2-men';
 import { shaxsiyTaminla } from '../../api/t2-shaxsiy';
 import { boshlangichJoy, shaxsiyBirinchi, shaxsiyYoq } from './shaxsiyTartib';
 import { nashrKontekstOrnat } from '../../lib/imzo/nashr-kontekst';
+import { shaxsiyKeshOl, shaxsiyKeshQoy } from './ishJoyiKeshi';
 import { sozlamaFoydalanuvchi, sozlamaSinxron } from '../../lib/sozlama/foydalanuvchi-sozlama';
 import { appEmbedKompaniya } from '../../lib/app-embed';
 
@@ -211,10 +212,16 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
    * (yangi joy yo'q) — avval tanlov jim tashlanardi va foydalanuvchi shaxsiy ish joyida qolib, obyektni noto'g'ri joyga ochardi.
    * Endi ro'yxatda yo'q id kutiladi va `men` yangilangach qo'llanadi (ref barqaror: eski closure ham shu yerga yozadi). */
   const kutilayotganTanlov = useRef<number | null>(null);
+  /* qc.clear() kuzatuvchilarga xabar bermaydi: ish joyi almashganda daraxt qayta o'rnatiladi, aks holda sahifa eski
+   * (o'chirilgan) so'rovni kutib skeletda qoladi. */
+  const [avlod, setAvlod] = useState(0);
   const qolla = useCallback((id: number) => {
     setJoriyId(id); setGlobalRejim(false);
     yoz(id, false);
+    const shaxsiy = shaxsiyKeshOl(qc);
     qc.clear();                                           // eski kompaniya keshini o'chirish
+    shaxsiyKeshQoy(qc, shaxsiy);                          // sessiya/a'zolik qoladi: qobiq skeletga qaytmaydi
+    setAvlod((a) => a + 1);
     paketXotiraTozala();                                  // F2: obyekt paketi ETag xotirasi ham (304 eski kompaniyani qaytarmasin)
   }, [qc, yoz]);
 
@@ -234,7 +241,9 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   const globalGa = useCallback(() => {
     if (!superadmin) return;
     setGlobalRejim(true); setJoriyId(null); yoz(null, true);
+    const shaxsiy = shaxsiyKeshOl(qc);
     qc.clear(); paketXotiraTozala();
+    shaxsiyKeshQoy(qc, shaxsiy); setAvlod((a) => a + 1);
   }, [superadmin, qc, yoz]);
 
   const qiymat: Holat = {
@@ -246,5 +255,5 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
     foydalanuvchi: men?.foydalanuvchi ?? null,
   };
 
-  return <Kontekst.Provider value={qiymat}>{children}</Kontekst.Provider>;
+  return <Kontekst.Provider value={qiymat}><Fragment key={avlod}>{children}</Fragment></Kontekst.Provider>;
 }

@@ -10,7 +10,10 @@ import { useSessiya } from '../api/hooks';
 import { KompaniyaProvider, useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { CommandPalette } from '../umumiy/ui/CommandPalette';
 import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
-import { QobiqSkelet, SekinTasma } from './QobiqKutish';
+import { QobiqSkelet, SekinTasma, SkeletNazorati } from './QobiqKutish';
+import { ustunEniUla } from '../umumiy/ui/tizim/ustun-eni';
+import { zichlikOqi, zichlikQollash } from '../components/akkaunt/korinish-sozlama';
+import { UstTil } from './UstTil';
 import { AlertTriangle } from 'lucide-react';
 import { menyuQur } from '../lib/nav/navFiltr';
 import { BolimTablariKontekst } from '../admin/bolimTablariKontekst';
@@ -36,6 +39,7 @@ import { AvtoMenyu } from '../umumiy/ui/AvtoMenyu';
 import { SanalYonaltirgich } from './nativ/SanalYonaltirgich';
 import { TasmaVaOynalar, UstPanelImkoniyatlari } from './EskiImkoniyatlar';
 import './qobiq-a.css';
+import '../dizayn/qobiq-standart.css';
 
 /* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» yoki «kamchilik:ochish»
    so'rovigacha yuklanmaydi; yuklangach so'rov AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */
@@ -77,6 +81,7 @@ function QobiqIchki() {
   const [modulOynasi, setModulOynasi] = useState(false);
   /* Oyna (iframe) ichidagi sahifa konteksti -> Qobiq yordamchisi (o'z origin, o'z oynasi, tekshirilgan shakl). */
   useQobiqKontekstQabul(k.joriyId ?? null);
+  useEffect(() => { zichlikQollash(zichlikOqi()); return ustunEniUla(); }, []);
   const oqilmagan = nishonMatni(usePushQobiq());
   const faol = bolimYoldan(joy.pathname);
   /* Bo'limlar reestrdan (v3): Kompaniya - ruxsatlilarga, Pult - faqat superadminga; telefon tabbari - tabbar:false dan tashqari. */
@@ -135,11 +140,13 @@ function QobiqIchki() {
         <div className="hidden min-w-0 flex-1 sm:flex"><QobiqQidiruv nk={nk} /></div>
         <span className="flex-1 sm:hidden" />
         <Balanslar />
+        <UstTil />
         <QoshTugma bandlar={qoshish} />
         <UstPanelImkoniyatlari foydalanuvchi={sess.data?.email} bloklangan={modulOynasi} />
         <ProfilTugma />
       </header>
       <SekinTasma />
+      <SkeletNazorati key={joy.pathname} />
       <TasmaVaOynalar onModulOynasi={setModulOynasi} />
       {sess.isError && !sess.isFetching && (
         <div role="alert" data-testid="qobiq-aloqa-yoq" className="flex flex-shrink-0 items-center justify-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-[13px]">
