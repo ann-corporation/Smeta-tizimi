@@ -158,8 +158,8 @@ fun SmetaScreen(c: Ctx) = NeedObject(c) { o ->
             ), modifier = Modifier.fillMaxSize(), key = { it.id },
             onClick = { x -> sel = x.id; if (x.hasChildren) expanded = if (x.id in expanded) expanded - x.id else expanded + x.id },
             qoshimcha = { r ->
-                listOfNotNull(r.singleOrNull()?.let { x -> QBand(st("Qator tafsiloti")) { sel = x.id } }) +
-                    QBand(st("Hammasini yoyish")) { expanded = p.nodes.filter { it.hasChildren }.map { it.id }.toSet() } + QBand(st("Yig‘ish")) { expanded = emptySet() }
+                listOfNotNull(r.singleOrNull()?.let { x -> QBand(wt("Qator tafsiloti")) { sel = x.id } }) +
+                    QBand(wt("Hammasini yoyish")) { expanded = p.nodes.filter { it.hasChildren }.map { it.id }.toSet() } + QBand(wt("Yig‘ish")) { expanded = emptySet() }
             },
         )
         }
@@ -236,7 +236,7 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
                     QCol("Minus", 80.dp, true, { it.negativeRows }) { it.negativeRows?.toString() ?: T_DASH },
                     QCol("Farq", 60.dp) { if (it.hasDiff) "ha" else "" },
                 ), key = { it.id }, onClick = { pick = it }, selected = { it.id == pick?.id },
-                qoshimcha = { r -> r.singleOrNull()?.let { x -> listOf(QBand(st("F-2 tayyorlash")) { pick = x; editing = x }) }.orEmpty() },
+                qoshimcha = { r -> r.singleOrNull()?.let { x -> listOf(QBand(wt("F-2 tayyorlash")) { pick = x; editing = x }) }.orEmpty() },
             )
         }
         val a = pick
@@ -296,8 +296,8 @@ private fun GenRow(g: GenItem, busy: Boolean, onPrint: (String) -> Unit, onGen: 
     val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
     uz.anncorp.qurai.ui.menyu.QMenyuli({
         g.formats.map { f -> QBand(uz.anncorp.smeta.core.data.genButtonLabel(g, f), yoqilgan = !busy) { onGen(f) } } +
-            g.formats.map { f -> QBand(st("Chop etish") + ": " + f.uppercase(), yoqilgan = !busy) { onPrint(f) } } +
-            QBand(st("Nusxalash")) { nusxa(g.title) }
+            g.formats.map { f -> QBand(wt("Chop etish") + ": " + f.uppercase(), yoqilgan = !busy) { onPrint(f) } } +
+            QBand(wt("Nusxalash")) { nusxa(g.title) }
     }) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(g.title, Modifier.weight(1f), maxLines = 2)
@@ -430,7 +430,7 @@ fun MoneyScreen(c: Ctx) {
 
 /** Right click on an object row: the object's own screens of this app, with that object already chosen. */
 internal fun obyektBandlari(c: Ctx, id: Long): List<QBand> = listOf(Mod.Smeta to "Smeta", Mod.F2 to "F-2 aktlar", Mod.Fakt to "Fakt", Mod.Docs to "Hujjatlar").map { (m, nom) ->
-    QBand(st(nom)) { c.setScope(c.scope.copy(obyektId = id)); ModNav.go?.invoke(m.id) }
+    QBand(wt(nom)) { c.setScope(c.scope.copy(obyektId = id)); ModNav.go?.invoke(m.id) }
 }
 
 // ============================ Disk ============================

@@ -213,6 +213,8 @@ fun FaktEgizakDialog(
             LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(rejalar, key = { it.obyektId }) { r ->
                     val n = natijalar[r.obyektId]
+                    val belgi = !band && r.obyektId !in yozilgan
+                    BelgiQator(r.obyektId in tanlangan, belgi, r.nom, { tanlangan = if (r.obyektId in tanlangan) tanlangan - r.obyektId else tanlangan + r.obyektId }) {
                     Column(Modifier.fillMaxWidth().border(BorderStroke(1.dp, Q.colors.border), Q.shape.medium).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -246,6 +248,7 @@ fun FaktEgizakDialog(
                             Text(t("Yozilmaydigan qatorlar ({n}):", mapOf("n" to r.radlar.size)), style = Q.type.labelSmall, color = Q.colors.warn, fontWeight = FontWeight.SemiBold)
                             r.radlar.take(KORSAT).forEach { x -> Text("• ${x.nom} — " + t(RAD_SABAB_MATN.getValue(x.sabab)), style = Q.type.labelSmall, color = Q.colors.warn) }
                         }
+                    }
                     }
                 }
             }

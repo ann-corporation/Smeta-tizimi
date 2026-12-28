@@ -94,7 +94,9 @@ fun HujjatYasashScreen(c: Ctx) {
 }
 
 @Composable
-private fun DocRow(g: GenItem, busy: Boolean, onPreview: () -> Unit, onGen: (String) -> Unit) {
+internal fun DocRow(g: GenItem, busy: Boolean, onPreview: () -> Unit, onGen: (String) -> Unit) {
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    QatorMenyu({ hujjatBandlari(g, busy, onPreview, onGen) { nusxa(g.title) } }, onEnter = { if (g.previewable && !busy) onPreview() }) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(g.title, Modifier.weight(1f), maxLines = 2)
         Text(g.state, Modifier.width(110.dp), style = MaterialTheme.typography.labelMedium)
@@ -103,5 +105,10 @@ private fun DocRow(g: GenItem, busy: Boolean, onPreview: () -> Unit, onGen: (Str
         if (g.previewable) QSecondaryButton(onClick = onPreview, enabled = !busy) { Text("Ko'rish (bepul)") }
         g.formats.forEach { f -> QSecondaryButton(onClick = { onGen(f) }, enabled = !busy) { Text(genButtonLabel(g, f)) } }
     }
+    }
     HorizontalDivider(thickness = 0.5.dp)
 }
+
+internal fun hujjatBandlari(g: GenItem, busy: Boolean, onPreview: () -> Unit, onGen: (String) -> Unit, nusxa: () -> Unit): List<uz.anncorp.qurai.ui.menyu.QBand> = listOfNotNull(
+    if (g.previewable) uz.anncorp.qurai.ui.menyu.QBand(wt("Ko‘rish (bepul)"), yoqilgan = !busy, ishlat = onPreview) else null,
+) + g.formats.map { f -> uz.anncorp.qurai.ui.menyu.QBand(genButtonLabel(g, f), yoqilgan = !busy) { onGen(f) } } + uz.anncorp.qurai.ui.menyu.QBand(wt("Nusxalash"), ishlat = nusxa)

@@ -109,13 +109,13 @@ fun DocsGridPanel(c: Ctx, docs: List<DocRow>, modifier: Modifier = Modifier) {
                 Command("Ochish", "Enter", null, enabled = !busy && picked().size == 1, primary = true, loading = busy) { picked().firstOrNull()?.let(::open) },
                 Command("Excelda ochish", null, enabled = !busy && picked().size == 1 && isSpreadsheet(picked().first().name)) { picked().firstOrNull()?.let(::open) },
             ),
-            listOf(Command("Chop etish", "Ctrl+P", null, enabled = !busy && picked().size == 1) { picked().firstOrNull()?.let(::print) }, Command("Papkaga yuklab olish", null, QIcons.Download, enabled = !busy && picked().isNotEmpty()) { toFolder() }),
+            listOf(Command(wt("Chop etish"), "Ctrl+P", null, enabled = !busy && picked().size == 1) { picked().firstOrNull()?.let(::print) }, Command("Papkaga yuklab olish", null, QIcons.Download, enabled = !busy && picked().isNotEmpty()) { toFolder() }),
         )
         msg?.let { QNote(it.first, tone = it.second) }
         DataGrid(
             shown, cols, key = keyOf, state = grid, onState = { grid = it }, modifier = Modifier.fillMaxWidth().weight(1f), focus = gridFocus,
             rowTone = { if (!it.ready) QTone.Warn else null }, onOpen = ::open, onFind = { runCatching { find.requestFocus() } }, onExport = csv,
-            actions = listOf(GridAction("Chop etish (Ctrl+P)", { it.size == 1 }) { print(it.first()) }, GridAction("Papkaga yuklab olish") { toFolder() }), empty = if (filter.active) "Filtrga mos hujjat yo'q" else "Hujjat yo'q",
+            actions = listOf(GridAction(wt("Chop etish") + " (Ctrl+P)", { it.size == 1 }) { print(it.first()) }, GridAction("Papkaga yuklab olish") { toFolder() }), empty = if (filter.active) "Filtrga mos hujjat yo'q" else "Hujjat yo'q",
         )
     }
 }
