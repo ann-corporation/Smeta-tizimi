@@ -9,6 +9,7 @@
  */
 import { type TgEnv, type TgTil, tgApi, tgRpc, tgT } from './telegram';
 import { IJRO_ROLLARI, type BotJavob } from './telegram-bot';
+import { asosiyQatorlar } from './telegram-asosiy';
 
 export type BotEnv = TgEnv & Record<string, unknown>;
 export type CbNatija = { toast: string; xabar?: BotJavob; tugmalarniOlibTashla?: boolean; amal: string };
@@ -73,6 +74,7 @@ export function doimiyMenyu(til: TgTil, ijro: boolean) {
 
 /** Inline asosiy menyu (g:m). */
 export function asosiyMenyuJavobi(til: TgTil, ijro: boolean, rollar: readonly string[] = []): BotJavob {
+  const savollar = asosiyQatorlar(til, rollar);
   const b = (kalit: string, data: string) => ({ text: tgT(kalit, til), callback_data: data });
   const bor = (...r: string[]) => rollar.some((x) => r.includes(x));
   // Yangi tomonlar: tugma faqat shu ishi bor odamga (kompaniyasiz odam — odatda haydovchi).
@@ -85,6 +87,7 @@ export function asosiyMenyuJavobi(til: TgTil, ijro: boolean, rollar: readonly st
     matn: [yol(til), tgT('Nimani bajaramiz? Obyektni tanlasangiz, keyingi amallar shu obyektda bajariladi.', til)].join('\n'),
     markup: { inline_keyboard: [
       [b('Sizdan kutilmoqda', 'g:w')],
+      ...savollar,
       ...(tomonlar.length ? [tomonlar] : []),
       [b('Obyektlar', 'g:o:0'), b('Obyekt qidirish', 'g:s')],
       ...(ijro ? [[b('Fakt kiritish', 'g:y'), b('F-2', 'g:f')]] : []),
@@ -138,8 +141,8 @@ export function xatoMatni(til: TgTil, status: number): string {
 }
 
 /* ───────── force_reply belgilari: [gs:kid] [gq:oid] [gh:oid:qid] [ge:oid:akt:qid] ───────── */
-export const BELGI = /\[(gs|gq|gh|ge|gz|gv|gy):(\d{1,15})(?::(\d{1,15}))?(?::(\d{1,15}))?\]/;
-export type GKontekst = { tur: 'gs' | 'gq' | 'gh' | 'ge' | 'gz' | 'gv' | 'gy'; a: number; b: number | null; c: number | null };
+export const BELGI = /\[(gs|gq|gh|ge|gz|gv|gy|gu):(\d{1,15})(?::(\d{1,15}))?(?::(\d{1,15}))?\]/;
+export type GKontekst = { tur: 'gs' | 'gq' | 'gh' | 'ge' | 'gz' | 'gv' | 'gy' | 'gu'; a: number; b: number | null; c: number | null };
 export function gKonteksti(reply: { from?: { is_bot?: boolean }; text?: string } | undefined): GKontekst | null {
   if (!reply?.from?.is_bot || typeof reply.text !== 'string') return null;
   const m = BELGI.exec(reply.text);

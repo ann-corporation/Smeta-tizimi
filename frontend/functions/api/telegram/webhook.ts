@@ -27,6 +27,7 @@ import { asosiyMenyuJavobi, doimiyMenyu, menyuAmali, rolOl } from '../../_shared
 import { type RelizEnv, relizElon, relizTop, relizYubor, relizlarniOl } from '../../_shared/telegram-reliz';
 import { superadminUid } from '../../_shared/telegram-kanal';
 import { type GuruhXabar, postAiBuyruq, postBuyruq, sozlanganGuruhmi, spamTozala, yangiAzoSalom } from '../../_shared/telegram-guruh-kanal';
+import { asosiyCallback } from '../../_shared/telegram-asosiy';
 import { TT, topshiriqCallback, topshiriqPreview, topshiriqlarim } from '../../_shared/telegram-topshiriq';
 import { topshiriqNiyatimi } from '../../_shared/telegram-topshiriq-parser';
 import { telegramJarvisMenu, telegramJarvisReply, telegramJarvisSelect, type JarvisBotReply, type JarvisReplyTo } from '../../_shared/telegram-jarvis';
@@ -106,7 +107,7 @@ type Men = { ok?: boolean; foydalanuvchi?: { ism?: string | null; login?: string
   azoliklar?: { nom?: string; rol?: string }[] };
 
 const yubor = async (env: TgEnv, chatId: number, j: BotJavob) => {
-  const ok = await xabarYubor(env, chatId, j.matn, { ...(j.markup ? { reply_markup: j.markup } : {}), ...(j.entities ? { entities: j.entities } : {}) });
+  const ok = await xabarYubor(env, chatId, j.matn, { ...(j.markup ? { reply_markup: j.markup } : {}), ...(j.entities ? { entities: j.entities } : {}) }, j.belgisiz);
   if (j.kutish) await holatYoz(chatId, 'kutish', j.kutish);   // bot savol berdi — keyingi oddiy xabar shuni yakunlaydi
   return ok;
 };
@@ -216,6 +217,14 @@ async function callbackAjrat(env: TgEnv, cb: Callback, tgId: number | undefined)
     if (g?.xabar) await yubor(env, chat.id as number, g.xabar);
     if (g?.tugmalarniOlibTashla && Number.isSafeInteger(cb.message?.message_id)) await tgApi(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message?.message_id, reply_markup: { inline_keyboard: [] } });
     return 'cb:' + (g?.amal ?? 'g_nomalum');
+  }
+  if (typeof cb.data === 'string' && cb.data.startsWith('u:')) {
+    /* Asosiy savollar (obyekt holati, qoldiq, to'lov, reys): faqat o'qish, telegram-asosiy.ts. */
+    const s = await asosiyCallback(env, a.foydalanuvchi_id, til, cb.data);
+    await javobBer(s.toast || undefined);
+    if (s.xabar) await yubor(env, chat.id as number, s.xabar);
+    if (s.tugmalarniOlibTashla && Number.isSafeInteger(cb.message?.message_id)) await tgApi(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message?.message_id, reply_markup: { inline_keyboard: [] } });
+    return 'cb:' + s.amal;
   }
   const r = typeof cb.data === 'string' && cb.data.startsWith('os:')
     ? await omborSavolCallback(env, a.foydalanuvchi_id, til, cb)   // OMBOR: aniqlovchi savol / QQS tugmalari (imzolangan token xabar matnida)
