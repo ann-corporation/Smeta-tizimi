@@ -282,7 +282,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
         AsbobKatalog.guruhlab(k.asboblar).map { (g, list) ->
             QAsbobGuruhi(
                 AsbobKatalog.guruhNomi(g, til),
-                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = k.korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin, a.ikon) },
+                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = k.korinadi) == AsbobKatalog.Yol.NATIV || a.ai || a.id == "sverka", ctx.asbobTavsifi(a), a.keyin, a.ikon) },
                 g.ikon, g.rang,
             )
         } + bitimGuruhi(til) +
@@ -294,7 +294,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
                 when {
                     q.kalit.startsWith(MODUL_PREFIKS) -> boshqa.firstOrNull { it.code == q.kalit.removePrefix(MODUL_PREFIKS) }?.let(onModul)
                     q.kalit.startsWith(QobiqBitim.PREFIKS) -> QobiqBitim.kirish(q.kalit)?.let { onOch(QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod)) }
-                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> QobiqNav.asbobNishoni(a, k.korinadi).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
+                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> (if (a.id == "sverka") QobiqNishon.Veb("dala/sverka", a.nom) else QobiqNav.asbobNishoni(a, k.korinadi)).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
                 }
             },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
