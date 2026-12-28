@@ -19,6 +19,8 @@ import uz.anncorp.smeta.core.data.BffApi
 import uz.anncorp.smeta.core.data.EvidenceUploader
 import uz.anncorp.smeta.core.data.UPLOAD_MAX_BYTES
 import uz.anncorp.smeta.core.data.UploadResult
+import uz.anncorp.smeta.core.media.PhotoProcessor
+import uz.anncorp.smeta.core.media.yuklanadiganFayl
 import java.io.File
 
 /**
@@ -59,13 +61,18 @@ fun rememberKbFayl(companyId: Long?, api: BffApi): KbFayl? {
                     tanlash.launch("*/*")
                 }
                 val uri = d.await() ?: return null
-                val oqildi = withContext(Dispatchers.IO) {
+                val (nomi, mime) = withContext(Dispatchers.IO) {
                     runCatching {
-                        val nomi = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "fayl"
-                        val baytlar = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        if (baytlar == null || baytlar.size > UPLOAD_MAX_BYTES) null else nomi to baytlar
-                    }.getOrNull()
-                } ?: return KOut.Fail(KFail.OTHER, null, "Faylni o'qib bo'lmadi yoki 12 MB dan katta.")
+                        val n = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                        (n ?: "fayl") to ctx.contentResolver.getType(uri)
+                    }.getOrDefault("fayl" to null)
+                }
+                // Camera photos are far bigger than the upload limit: images go re-encoded (downscaled, no EXIF), documents as they are.
+                val oqildi = yuklanadiganFayl(
+                    nomi, mime, UPLOAD_MAX_BYTES,
+                    kichraytir = { runCatching { PhotoProcessor(ctx).process(uri)?.jpeg }.getOrNull() },
+                    xom = { withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() } },
+                ) ?: return KOut.Fail(KFail.OTHER, null, "Faylni o'qib bo'lmadi yoki 12 MB dan katta.")
                 return when (val r = up.uploadTyped(companyId, obyektId, turi, oqildi.first, oqildi.second)) {
                     is UploadResult.Done -> KOut.Ok(r.documentId)
                     is UploadResult.Error -> KOut.Fail(KFail.OTHER, null, r.message)
