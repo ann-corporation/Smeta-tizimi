@@ -14,7 +14,7 @@ const son = (s: string): number | null | undefined => {
 
 export function ChegaraSozlama({ kompaniyaId }: { kompaniyaId: number }) {
   const [holat, setHolat] = useState<ChegaraHolat | null>(null);
-  const [narx, setNarx] = useState(''); const [miqdor, setMiqdor] = useState('');
+  const [narxFoiz, setNarxFoiz] = useState(''); const [miqdorFoiz, setMiqdorFoiz] = useState('');
   const [band, setBand] = useState(false);
   const [xabar, setXabar] = useState<{ tur: 'ok' | 'xato'; matn: string } | null>(null);
   useEffect(() => {
@@ -23,14 +23,14 @@ export function ChegaraSozlama({ kompaniyaId }: { kompaniyaId: number }) {
       try {
         const r = await chegaraOl(kompaniyaId);
         if (!faol) return;
-        setHolat(r); setNarx(r.narxFoiz == null ? '' : String(r.narxFoiz)); setMiqdor(r.miqdorFoiz == null ? '' : String(r.miqdorFoiz));
+        setHolat(r); setNarxFoiz(r.narxFoiz == null ? '' : String(r.narxFoiz)); setMiqdorFoiz(r.miqdorFoiz == null ? '' : String(r.miqdorFoiz));
       } catch { /* sozlama o'qilmadi — karta ko'rsatilmaydi, ogohlantirishlar ham o'chiq */ }
     })();
     return () => { faol = false; };
   }, [kompaniyaId]);
   if (!holat) return null;
   const saqla = async () => {
-    const a = son(narx); const b = son(miqdor);
+    const a = son(narxFoiz); const b = son(miqdorFoiz);
     if (a === undefined || b === undefined) { setXabar({ tur: 'xato', matn: t('Foiz 0 dan katta son bo‘lsin (1000 gacha).') }); return; }
     setBand(true); setXabar(null);
     try {
@@ -48,8 +48,8 @@ export function ChegaraSozlama({ kompaniyaId }: { kompaniyaId: number }) {
       {t('Ogohlantirish chegaralari')}: {holat.narxFoiz == null && holat.miqdorFoiz == null ? t('kiritilmagan') : [holat.narxFoiz != null && t('qimmat: +{f}%', { f: holat.narxFoiz }), holat.miqdorFoiz != null && t('ortiqcha: +{f}%', { f: holat.miqdorFoiz })].filter(Boolean).join(' · ')}
     </summary>
     <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-      <label className="text-[12px] text-text-dim">{t('«Qimmat»: oxirgi narxdan necha % yuqori')}<input className={inp} inputMode="decimal" value={narx} disabled={!holat.yozishMumkin} onChange={(e) => setNarx(e.target.value)} placeholder={t('bo‘sh — o‘chiq')} /></label>
-      <label className="text-[12px] text-text-dim">{t('«Ortiqcha»: kutilgandan necha % ko‘p')}<input className={inp} inputMode="decimal" value={miqdor} disabled={!holat.yozishMumkin} onChange={(e) => setMiqdor(e.target.value)} placeholder={t('bo‘sh — o‘chiq')} /></label>
+      <label className="text-[12px] text-text-dim">{t('«Qimmat»: oxirgi narxdan necha % yuqori')}<input className={inp} inputMode="decimal" value={narxFoiz} disabled={!holat.yozishMumkin} onChange={(e) => setNarxFoiz(e.target.value)} placeholder={t('bo‘sh — o‘chiq')} /></label>
+      <label className="text-[12px] text-text-dim">{t('«Ortiqcha»: kutilgandan necha % ko‘p')}<input className={inp} inputMode="decimal" value={miqdorFoiz} disabled={!holat.yozishMumkin} onChange={(e) => setMiqdorFoiz(e.target.value)} placeholder={t('bo‘sh — o‘chiq')} /></label>
       <button type="button" className="fz-btn fz-btn--primary min-h-[44px] self-end justify-center" disabled={band || !holat.yozishMumkin} onClick={() => void saqla()}>{t('Saqlash')}</button>
     </div>
     {!holat.yozishMumkin && <p className="m-0 mt-1 text-[12px] text-text-mute">{t('Chegarani kompaniya rahbari o‘zgartiradi.')}</p>}
