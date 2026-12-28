@@ -15,6 +15,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { bugun } from '../../lib/texnika-ijara/yorliq';
 import { t } from '../../i18n/til';
 import { hajmKorsat } from './sub-ui';
+import { FotoYuklash } from '../nazorat/FotoYuklash';
 
 const QAROR_YORLIQ: Record<SubKunQaror, string> = { kutilmoqda: 'Kutilmoqda', qabul: 'Qabul qilindi', rad: 'Rad etildi', dalil: 'Dalil' };
 const QAROR_RANG: Record<SubKunQaror, string> = { kutilmoqda: 'fz-stamp--warn', qabul: 'fz-stamp--ok', rad: 'fz-stamp--draft', dalil: 'fz-stamp--draft' };
@@ -32,6 +33,7 @@ export default function SubKunKiritish() {
   const [sana, setSana] = useState(bugun());
   const [hajm, setHajm] = useState('');
   const [izoh, setIzoh] = useState('');
+  const [foto, setFoto] = useState<number[]>([]);
   const [band, setBand] = useState(false);
   const [opId, setOpId] = useState(() => yangiOperationId());
 
@@ -61,11 +63,11 @@ export default function SubKunKiritish() {
     const h = Number(hajm.replace(',', '.'));
     if (!(h > 0) || !Number.isFinite(h)) { toast(t('Hajm musbat son bo‘lishi kerak'), 'warn'); return; }
     setBand(true);
-    const r = await subKunHisobot(joriy.id, { topshiriqId: ish.id, sana, hajm: h, izoh, operationId: opId });
+    const r = await subKunHisobot(joriy.id, { topshiriqId: ish.id, sana, hajm: h, izoh, fotoIdlar: foto, operationId: opId });
     setBand(false);
     if (!r.ok) { toast(t(r.error), 'danger'); return; }
     toast(t('Yozuv yuborildi — bosh pudratchi PTO qarorini kuting'), 'ok');
-    setHajm(''); setIzoh(''); setTanlangan(null); setOpId(yangiOperationId()); setKalit((k) => k + 1);
+    setHajm(''); setIzoh(''); setFoto([]); setTanlangan(null); setOpId(yangiOperationId()); setKalit((k) => k + 1);
   };
 
   const aktgaYig = async (aktId: number) => {
@@ -89,9 +91,11 @@ export default function SubKunKiritish() {
         {(ishlar ?? []).map((ish) => {
           const ochiq = tanlangan === ish.id;
           const yoz = yozuvlar(ish.id);
+          /* Oxirgi kiritilgan hajm - taklif; yuborishni odam bosadi. */
+          const oxirgi = [...yoz].sort((a, b) => a.sana.localeCompare(b.sana)).reverse().find((y) => y.hajm != null && y.qaror !== 'rad');
           return (
             <section key={ish.id} className="fz-panel flex flex-col gap-2" aria-label={ish.nom ?? ''}>
-              <button type="button" className="text-left" onClick={() => setTanlangan(ochiq ? null : ish.id)} aria-expanded={ochiq}>
+              <button type="button" className="text-left" onClick={() => { setTanlangan(ochiq ? null : ish.id); setFoto([]); }} aria-expanded={ochiq}>
                 <div className="text-[12px] text-text-mute">{ish.gc_nom} · {ish.obyekt_nom}</div>
                 <div className="text-[15px] font-medium">{ish.kod} {ish.nom}</div>
                 <div className="text-[12.5px] text-text-mute">{t('Topshirilgan')}: {hajmKorsat(ish.hajm)} {ish.birlik} · {t('Qabul qilingan')}: {hajmKorsat(ish.qabul_hajm)}</div>
@@ -104,6 +108,10 @@ export default function SubKunKiritish() {
                   <label className="flex flex-col gap-1 text-[13px]">{t('Bajarilgan hajm')} ({ish.birlik})
                     <input inputMode="decimal" className="px-3 py-3 text-[20px]" value={hajm} onChange={(e) => setHajm(e.target.value)} placeholder="0" />
                   </label>
+                  {oxirgi && (
+                    <button type="button" className="fz-btn self-start" onClick={() => setHajm(String(oxirgi.hajm))}>{t('Oxirgidek: {h} ({s})', { h: hajmKorsat(oxirgi.hajm), s: oxirgi.sana })}</button>
+                  )}
+                  <FotoYuklash kompaniyaId={joriy.id} idlar={foto} onOzgardi={setFoto} hujjatTuri="foto_dalil" max={6} />
                   <input className="px-3 py-2 text-[15px]" maxLength={500} placeholder={t('Izoh (ixtiyoriy)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />
                   <button type="button" className="fz-btn fz-btn--primary w-full py-3 text-[16px]" disabled={band} onClick={() => void yubor(ish)}>{t('Yuborish')}</button>
                 </div>

@@ -93,12 +93,14 @@ export type { SaqlashFn, SaqlashNatija } from '../../lib/ish-varaq/fakt-saqlash'
 // UI-only: null is autoselection; this sentinel never goes to the server.
 const BOLIMSIZ = -1;
 
-export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holatniYangila, tuzilmaniYangila, saqlashRef, f2Otish, boshBolimId = null, boshFaktsizF2 = false }: {
+export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holatniYangila, tuzilmaniYangila, saqlashRef, f2Otish, boshBolimId = null, boshFaktsizF2 = false, boshQidiruv = '' }: {
   kompaniyaId: number; obyektId: number;
   /** Kompaniya obyektlari (egizaklarni aniqlash uchun; yo'q bo'lsa «Egizaklarga ham yozish» ko'rinmaydi). */
   objects?: readonly T2Obyekt[];
   /** Boshlang'ich bo'lim (masalan pereraschet ekranidan havola: `?bolim=`). */
   boshBolimId?: number | null;
+  /** «Oyni topshirish»dan kelgan qator nomi. */
+  boshQidiruv?: string;
   /** Boshlang'ich filtr «fakti yo'q, lekin F2 olingan» (pereraschet ekranidan havola: `?filtr=faktsiz_f2`). */
   boshFaktsizF2?: boolean;
   /** Yig'indi paneli «F2 tayyorlash» tugmasi: sahifa avval saqlaydi, so'ng F2 tayyorlashga o'tadi. */
@@ -123,7 +125,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   // Kiritma holati, tarix (Ctrl+Z), draft himoyasi, virtualizatsiya, yagona saqlash — lib/ish-varaq (Ish varag'i bilan umumiy).
   const { kiritmalar, setKiritmalar, tarix, setTarix, ommaviy, orqaga, tozala, kirit, ozgarishSoni } = useKiritmaHolat();
   const [bolimId, setBolimId] = useState<number | null>(boshBolimId);
-  const [qidiruv, setQidiruv] = useState('');
+  const [qidiruv, setQidiruv] = useState(boshQidiruv);
   const { bog, menyu } = useKontekstMenyu();
   const [faqatQoldiq, setFaqatQoldiq] = useState(false);
   const [faktsizF2, setFaktsizF2] = useState(boshFaktsizF2);
