@@ -26,7 +26,7 @@ import { PredpisaniyaBlank } from './PredpisaniyaBlank';
 import { murojaatOzgardi } from '../zakazchik/murojaat-signal';
 import { YuklashXatosi } from '../zakazchik/YuklashXatosi';
 
-const NATIJA_TUGMA: Array<[BandNatija, string, string]> = [['mos', 'Mos', 'fz-btn--primary'], ['mos_emas', 'Mos emas', 'fz-btn--danger'], ['yoq', 'O‘tkazish', '']];
+const NATIJA_TUGMA: Array<[BandNatija, string, string]> = [['mos', 'Mos', 'fz-btn--primary'], ['mos_emas', 'Mos emas', 'fz-btn--danger'], ['yoq', 'O‘tkazish', 'ring-2 ring-border']];
 const MUHIMLIK: Array<[Muhimlik, string]> = [['past', 'Past'], ['oddiy', 'Oddiy'], ['yuqori', 'Yuqori'], ['kritik', 'Kritik']];
 const bugun = () => bugunToshkent();
 /* Saqlanmagan yangi tekshiruv: brauzer «orqaga» bossa ham yozilgan matn yo'qolmasin (faqat shu brauzerda, kompaniya bo'yicha). */
@@ -131,6 +131,11 @@ export default function TekshiruvForma() {
     setBandlar((b) => [...b, { kod: `x${b.length + 1}`, nom, natija: 'yoq', izoh: '', muhimlik: 'yuqori', document_ids: [] }]); setQoshimcha(''); setOzgargan(true);
   }
 
+  /* Belgilanmagan bandlar bilan yakunlash — ochiq tasdiq bilan. */
+  async function yakunlashBos() {
+    if (xulosa.yoq > 0 && !(await tasdiqSora({ matn: t('{n} ta band tekshirilmadi. Rostdan yakunlaysizmi?', { n: xulosa.yoq }) }))) return;
+    if (xulosa.mosEmas > 0) setTasdiqBosqich(true); else void saqla(true);
+  }
   async function saqla(yakunla: boolean) {
     if (!kompaniyaId || !obyekt) { toast(t('Avval obyektni tanlang'), 'danger'); return; }
     if (sana > bugun()) { toast(t('Tekshiruv sanasi kelajakda bo‘lishi mumkin emas'), 'danger'); return; }
@@ -209,7 +214,7 @@ export default function TekshiruvForma() {
                 <div className="text-sm font-medium">{x.nom}</div>
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={x.nom}>
                   {NATIJA_TUGMA.map(([k, nom, sinf]) => (
-                    <button key={k} type="button" aria-pressed={x.natija === k} className={`fz-btn min-h-[44px] flex-1 ${x.natija === k ? sinf || 'fz-btn--primary' : ''}`} onClick={() => ozgartir(i, { natija: k })}>{t(nom)}</button>))}
+                    <button key={k} type="button" aria-pressed={x.natija === k} className={`fz-btn min-h-[44px] flex-1 ${x.natija === k ? sinf : ''}`} onClick={() => ozgartir(i, { natija: k })}>{t(nom)}</button>))}
                 </div>
                 {x.natija === 'mos_emas' && (
                   <div className="mt-3 space-y-2">
@@ -261,7 +266,7 @@ export default function TekshiruvForma() {
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="fz-btn" disabled={band || !obyekt} onClick={() => void saqla(false)}>{t('Qoralamani saqlash')}</button>
-            {!(tasdiqBosqich && xulosa.mosEmas > 0) && <button type="button" className="fz-btn fz-btn--primary" disabled={band || !obyekt || !xulosa.tayyor} onClick={() => (xulosa.mosEmas > 0 ? setTasdiqBosqich(true) : void saqla(true))}>{xulosa.mosEmas > 0 ? t('Yakunlash va predpisaniya berish') : t('Yakunlash')}</button>}
+            {!(tasdiqBosqich && xulosa.mosEmas > 0) && <button type="button" className="fz-btn fz-btn--primary" disabled={band || !obyekt || !xulosa.tayyor} onClick={() => void yakunlashBos()}>{xulosa.mosEmas > 0 ? t('Yakunlash va predpisaniya berish') : t('Yakunlash')}</button>}
           </div>
         </Bolim>
       </div>

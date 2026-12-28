@@ -18,13 +18,15 @@ export function KechikkanPredpisaniyalar({ kompaniyaId }: { kompaniyaId: number 
   useEffect(() => {
     let bekor = false;
     setXato('');
-    void murojaatlarOl(kompaniyaId, { yonalish: 'mendan' }).then((r) => {
+    void murojaatlarOl(kompaniyaId, {}).then((r) => {
       if (bekor) return;
       if (!r.ok) { setXato(r.error); return; }
       if (!Array.isArray(r.natija)) { setXato(t('Server javobi noto‘g‘ri')); return; }
       const bugun = bugunToshkent();
-      setQayta(r.natija.filter((x) => x.turi === 'predpisaniya' && x.holat === 'bajarildi').sort((a, b) => a.id - b.id));
-      setRoyxat(r.natija.filter((x) => x.turi === 'predpisaniya' && x.kechikkan).sort((a, b) => kechikkanKun(b, bugun) - kechikkanKun(a, bugun) || a.id - b.id));
+      setQayta(r.natija.filter((x) => x.turi === 'predpisaniya' && x.holat === 'bajarildi' && !x.menga).sort((a, b) => a.id - b.id));
+      /* Muddati o'tgan predpisaniya va remarklar; KRITIK birinchi, keyin eng ko'p kechikkani. */
+      setRoyxat(r.natija.filter((x) => (x.turi === 'predpisaniya' || x.turi === 'remark') && x.kechikkan)
+        .sort((a, b) => Number(b.muhimlik === 'kritik') - Number(a.muhimlik === 'kritik') || kechikkanKun(b, bugun) - kechikkanKun(a, bugun) || a.id - b.id));
     });
     return () => { bekor = true; };
   }, [kompaniyaId, urinish]);
@@ -47,19 +49,20 @@ export function KechikkanPredpisaniyalar({ kompaniyaId }: { kompaniyaId: number 
         </ul>
       </Bolim>
     )}
-    {!!royxat?.length && <Bolim sarlavha="Muddati o‘tgan predpisaniyalar">
+    {!!royxat?.length && <Bolim sarlavha="Muddati o‘tgan kamchiliklar">
       <ul className="divide-y divide-border" data-testid="kechikkan-pred">
         {royxat.slice(0, KORINADI).map((x) => (
           <li key={x.id}>
-            <Link to={`/admin/murojaatlar?yonalish=mendan&id=${x.id}`} className="flex flex-wrap items-center gap-2 py-2 text-[13px] hover:text-accent">
+            <Link to={`/admin/murojaatlar?id=${x.id}`} className="flex flex-wrap items-center gap-2 py-2 text-[13px] hover:text-accent">
               <span className="fz-chip fz-chip--warn">{kechikkanKun(x, bugun)} {t('kun')}</span>
+              {x.muhimlik === 'kritik' && <span className="fz-chip fz-chip--warn">{t('Kritik')}</span>}
               <span className="min-w-0 flex-1 break-words font-semibold">{x.sarlavha}</span>
               <span className="text-text-dim">{x.obyekt_nom ?? '—'} · {x.qarshi_nom}</span>
             </Link>
           </li>
         ))}
       </ul>
-      {royxat.length > KORINADI && <Link className="text-[12px] text-accent underline" to="/admin/murojaatlar?yonalish=mendan&turi=predpisaniya">{t('Yana {n} ta', { n: royxat.length - KORINADI })}</Link>}
+      {royxat.length > KORINADI && <Link className="text-[12px] text-accent underline" to="/admin/murojaatlar?turi=predpisaniya">{t('Yana {n} ta', { n: royxat.length - KORINADI })}</Link>}
     </Bolim>}
     </>
   );

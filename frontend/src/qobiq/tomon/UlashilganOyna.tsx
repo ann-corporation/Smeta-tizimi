@@ -9,6 +9,7 @@ import { bugunOl, type BugunObyekt } from '../../api/t2-tomon';
 import { t } from '../../i18n/til';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import ObyektPortali from '../../admin/zakazchik/ObyektPortali';
+import { NazoratQabul } from '../../admin/nazorat/NazoratQabul';
 import { pul } from '../../admin/zakazchik/tomon-yordam';
 import { yopilmaganAvans } from '../../admin/zakazchik/bugun-yordam';
 import { PulHolatiKatak, SmetaShartnoma } from '../../admin/zakazchik/PulHolati';
@@ -60,6 +61,7 @@ function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: num
 
 function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
   const nazorat = nazoratRolimi(o.menRol);
+  const beruvchiNom = useKompaniya().joriy?.nom ?? null;
   const sub = o.menRol?.trim().toLowerCase() === 'subpudratchi';
   /* Faqat shu obyekt: `?obyekt=`/`?obyekt_id=` ni PTO ish maydoni o'z obyekti deb oladi va begonasini manzildan o'chiradi. */
   const shu = `?taqdim_obyekt=${o.obyektId}&obyekt_nom=${encodeURIComponent(o.nom)}`;
@@ -85,6 +87,7 @@ function TomonKorinishi({ o, kid }: { o: UlashilganObyekt; kid: number }) {
         )}
         {o.aloqaId != null && buyurtmachiRolimi(o.menRol) && <BuyurtmachiPuli kid={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} />}
       </div>
+      {o.aloqaId != null && nazorat && <NazoratQabul kompaniyaId={kid} aloqaId={o.aloqaId} obyektId={o.obyektId} obyektNom={o.nom} beruvchiNom={beruvchiNom} ijrochiNom={o.egaNom} />}
       {o.aloqaId != null ? (
         <SanalYonaltirgich manzil={`/admin/zakazchik/obyekt/${o.aloqaId}/${o.obyektId}`}>
           <Routes><Route path="/admin/zakazchik/obyekt/:aloqaId/:obyektId" element={<ObyektPortali qobiq />} /></Routes>

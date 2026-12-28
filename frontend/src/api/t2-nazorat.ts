@@ -109,3 +109,18 @@ export const eslatmaYoz = (k: number, p: { aloqaId: number; turi: 'remark' | 'pr
   tomonYoz<{ id: number; holat: string; qator_id: number | null; foto_soni: number }>('murojaat_yarat', k, {
     aloqa_id: p.aloqaId, turi: p.turi, sarlavha: p.sarlavha, matn: p.matn || null, muhimlik: p.muhimlik ?? 'oddiy', muddat: p.muddat || null, obyekt_id: p.obyektId ?? null,
     qator_id: p.qatorId ?? null, joy: p.joy || null, document_ids: p.documentIds ?? [], operation_id: p.operationId ?? yangiOperationId() });
+/** Texnik nazorat: qator bo'yicha qabul (20270302210000). Narx yo'q. */
+export type QabulQator = import('./t2-tomon').HajmQator & {
+  qoldiq_hajm: number | null;
+  aosr_hujjat: Array<{ taqdim_id: number; nom: string; holat: string }>;
+  lab: Array<{ protokol_id: number; raqam: string; sana: string | null; natija: string; document_id: number | null }>;
+  foto: number[];
+  chizma: Array<{ taqdim_id: number; marka: string; varaq: string; revizya: number }>;
+};
+export type QabulMurojaat = { id: number; turi: string; sarlavha: string; muhimlik: Muhimlik; muddat: string | null; holat: string; joy: string | null; qator_id: number | null; meniki: boolean; raqam: string | null };
+export type QabulJavob = { ruxsat: { smeta: boolean; f2: boolean; fakt: boolean; lab: boolean }; akt_soni: number; xulosa: { jami: number }; qatorlar: QabulQator[]; murojaatlar: QabulMurojaat[] };
+export async function nazoratQabulOl(k: number, aloqaId: number, obyektId: number, offset = 0) {
+  const r = await tomonOqi<QabulJavob>('nazorat_qabul', k, { aloqa_id: aloqaId, obyekt_id: obyektId, offset });
+  if (r.ok && !(Array.isArray(r.natija?.qatorlar) && Array.isArray(r.natija.murojaatlar) && r.natija.ruxsat && r.natija.xulosa)) return { ok: false as const, error: 'Server javobi noto‘g‘ri', code: undefined };
+  return r;
+}
