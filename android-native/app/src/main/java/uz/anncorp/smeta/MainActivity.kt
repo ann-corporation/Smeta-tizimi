@@ -315,6 +315,9 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable("kabinet/{id}", listOf(navArgument("id") { type = NavType.StringType })) { e ->
             uz.anncorp.smeta.feature.kabinet.KabinetScreen(e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onQabulOch = { nav.navigate(NAZORAT) })
         }
+        composable("bitim-kabinet/{kod}", listOf(navArgument("kod") { type = NavType.StringType })) { e ->
+            uz.anncorp.smeta.feature.bitim.BitimKabinetSahifa(e.arguments?.getString("kod").orEmpty(), onOrqaga = { nav.popBackStack() })
+        }
         val idArg = listOf(navArgument("id") { type = NavType.LongType })
         composable(OBJECT, idArg) { CardRoute(nav) }
         composable(FAKT, idArg) {

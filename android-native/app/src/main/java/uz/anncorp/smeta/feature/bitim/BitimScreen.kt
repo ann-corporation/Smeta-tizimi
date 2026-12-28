@@ -177,15 +177,7 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
 
     val nk = nativKod
     if (nk != null && kompaniyaId != null) {
-        BackHandler { nativKod = null }
-        if (nk in BITIM_KABINET_NATIV) {
-            val kbFayl = uz.anncorp.smeta.core.ui.rememberKbFayl(kompaniyaId, vm.bff)
-            val bctx = remember(kompaniyaId, til, kbFayl) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vebOch(n.biletYol, SiteI18n.t(k.nom, til)) } } }) }
-            Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-                QButton(matn.orqaga, { nativKod = null }, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
-                BitimKabinetEkran(nk, bctx)
-            }
-        } else KabinetHost(nk, kompaniyaId, vm, til) { nativKod = null }
+        BitimNativKabinet(nk, kompaniyaId, vm, til, matn.orqaga) { nativKod = null }
         return
     }
     QBitimOyna(
@@ -240,4 +232,30 @@ private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til:
         Text(SiteI18n.t(nom, til), style = Q.type.titleLarge, color = Q.colors.text)
         KabinetEkrani(kod, kabCtx)
     }
+}
+
+/** One native cabinet screen (inside the deal screen or opened straight from a tool). */
+@Composable
+private fun BitimNativKabinet(nk: String, kompaniyaId: Long, vm: BitimViewModel, til: String, orqaga: String, onOrqaga: () -> Unit) {
+    val kabinetlar = remember { QobiqBitim.kabinetlar() }
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
+    BackHandler { onOrqaga() }
+    if (nk in BITIM_KABINET_NATIV) {
+        val kbFayl = uz.anncorp.smeta.core.ui.rememberKbFayl(kompaniyaId, vm.bff)
+        val bctx = remember(kompaniyaId, til, kbFayl) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vebOch(n.biletYol, SiteI18n.t(k.nom, til)) } } }) }
+        Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+            QButton(orqaga, onOrqaga, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
+            BitimKabinetEkran(nk, bctx)
+        }
+    } else KabinetHost(nk, kompaniyaId, vm, til) { onOrqaga() }
+}
+
+@Composable
+fun BitimKabinetSahifa(kod: String, onOrqaga: () -> Unit, vm: BitimViewModel = hiltViewModel(), joy: uz.anncorp.smeta.feature.kabinet.KabinetViewModel = hiltViewModel()) {
+    val ctx = LocalContext.current
+    val til = ctx.til
+    val w by joy.place.collectAsStateWithLifecycle()
+    val id = w?.companyId
+    if (id == null) uz.anncorp.qurai.ui.components.QLoading()
+    else BitimNativKabinet(kod, id, vm, til, SiteI18n.t("Orqaga", til), onOrqaga)
 }
