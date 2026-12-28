@@ -103,19 +103,21 @@ export function KunlikTabel({ oy, o, xodimlar, kunlari, qoy, yopiqmi, yozadi }: 
 export function TabelKorishTugma({ kid, oy, d, o }: { kid: number; oy: string; d: HrXodimlarJavob; o: HrOy }) {
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [band, setBand] = useState(false);
-  const korish = async () => {
+  const korish = async (yarim = false) => {
     setBand(true);
     try {
-      const [{ tabelYoz }, profil] = await Promise.all([import('../../lib/hr/hujjat/yoz'), imzoProfilOl(kid).catch(() => null)]);
-      setBytes(tabelYoz({
+      const [{ tabelYoz }, { t13Yoz }, profil] = await Promise.all([import('../../lib/hr/hujjat/yoz'), import('../../lib/hr/hujjat/t13'), imzoProfilOl(kid).catch(() => null)]);
+      const kirish = {
         kompaniyaNom: profil?.toliq_nom?.trim() || profil?.nom?.trim() || null, rahbar: profil?.rahbar?.trim() || null, rahbarLavozim: profil?.rahbar_lavozimi?.trim() || null,
         oy, kunlar: o.kunlar, xodimlar: d.xodimlar.filter((e) => e.hr_bor).map((e) => ({ kadr_id: e.kadr_id, ism: e.ism, lavozim: e.lavozim })), tabel: o.tabel,
-      }).bytes);
+      };
+      setBytes(yarim ? t13Yoz(kirish) : tabelYoz(kirish).bytes);
     } catch { toast(t('Hujjatni ko‘rsatib bo‘lmadi.'), 'danger'); } finally { setBand(false); }
   };
   return (
     <>
       <button type="button" className="fz-btn min-h-11" disabled={band} onClick={() => void korish()}><Eye size={14} /> {t('Tabelni ko‘rish (T-13)')}</button>
+      <button type="button" className="fz-btn min-h-11" disabled={band} onClick={() => void korish(true)}>{t('Yarim oylik ko‘rinish (namuna)')}</button>
       {bytes && <HrKorish bytes={bytes} sarlavha={`${t('Tabel')} · ${oy}`} onClose={() => setBytes(null)} />}
     </>
   );

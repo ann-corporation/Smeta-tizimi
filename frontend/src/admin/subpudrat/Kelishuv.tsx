@@ -3,14 +3,19 @@
  * rad. Yonida shartnoma + ilova + kalendar reja. Ikkala tomon uchun bitta sahifa; marja bloki faqat bosh pudratchida.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { toast } from '../../umumiy/ui/Toast';
 import { ErrorState, LoadingState, PageHeader, Quantity, StatusBadge, sanaMatn } from '../../umumiy/ui/tizim';
 import { t } from '../../i18n/til';
-import { qamrovBekor, qamrovJavob, qamrovOl, qamrovYubor, qamrovlarOl, yangiOperationId, type Qamrov, type Tafsilot, type Usul, type Versiya } from './api';
+import { hisobKitobOl, qamrovBekor, qamrovJavob, qamrovOl, qamrovYubor, qamrovlarOl, xarajatSaqla, yangiOperationId, type HisobKitob as Hk, type Qamrov, type Tafsilot, type Usul, type Versiya } from './api';
+import HisobKitob from './HisobKitob';
+import { jarayonHisobi, versiyaQqsBilan } from './jarayonHisob';
+import { QkKutayotgan, QkTuzish } from './QoshimchaKelishuv';
+import SmetaFarqi from './SmetaFarqi';
+import type { SmetaFarq } from './tavsiya';
 import { versiyaFarqi } from './farq';
 import { spUstamali, versiyaDirekt, versiyaKesimi } from './hisob';
 import { holatMatni, sababMatni, usulNomi, xatoMatni } from './matn';
@@ -25,10 +30,15 @@ export default function Kelishuv() {
   const { joriy } = useKompaniya();
   const kid = joriy?.id ?? null;
   const [qs, setQs] = useSearchParams();
+  const otish = useNavigate();
   const id = Number(qs.get('id')) || null;
   const korinish = qs.get('korinish') === 'shartnoma' ? 'shartnoma' : 'suhbat';
   const [data, setData] = useState<Tafsilot | null>(null);
   const [satr, setSatr] = useState<Qamrov | null>(null);
+  /* Hisob-kitob va qo'shimcha kelishuv (yangi server funksiyalari): yo'q bo'lsa sababi ko'rsatiladi, qolgani ishlayveradi. */
+  const [hk, setHk] = useState<Hk | { xato: string } | null>(null);
+  const [qkOchiq, setQkOchiq] = useState(false);
+  const [qkTayyor, setQkTayyor] = useState<SmetaFarq[] | undefined>(undefined);
   const [xato, setXato] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [izoh, setIzoh] = useState('');
@@ -39,6 +49,17 @@ export default function Kelishuv() {
   const op = useRef<{ iz: string; id: string } | null>(null);
   const opId = (iz: string) => { if (op.current?.iz !== iz) op.current = { iz, id: yangiOperationId() }; return op.current.id; };
 
+  /* Fakt kelishilgan hajmdan oshganda: qo'shimcha kelishuv shu hajm bilan to'ldirilgan holda ochiladi. */
+  const qkNom = qs.get('qk_nom');
+  const qkHajm = Number(qs.get('qk_hajm'));
+  useEffect(() => {
+    if (!qkNom || !(qkHajm > 0) || !data || !hk || 'xato' in hk) return;
+    const v = data.versiyalar.find((x) => x.raqam === data.qamrov.versiya);
+    const x = v?.qatorlar.find((y) => y.nom === qkNom);
+    setQkTayyor(x && x.hajm != null ? [{ qator_id: x.qator_id, nom: x.nom, kelishilgan: x.hajm, smeta: qkHajm }] : undefined);
+    setQkOchiq(true);
+  }, [qkNom, qkHajm, data, hk]);
+
   const yukla = useCallback(async () => {
     if (kid == null || id == null) return;
     setXato(null);
@@ -46,8 +67,11 @@ export default function Kelishuv() {
     if (!a.ok) { setXato(xatoMatni(a)); return; }
     setData(a.natija);
     if (b.ok) setSatr(b.natija.find((x) => x.id === id) ?? null);
+    if (a.natija.qamrov.holat !== 'imzolangan') { setHk(null); return; }
+    const c = await hisobKitobOl(kid, id);
+    setHk(c.ok ? c.natija : { xato: xatoMatni(c) });
   }, [kid, id]);
-  useEffect(() => { setData(null); setPanel(null); void yukla(); }, [yukla]);
+  useEffect(() => { setData(null); setPanel(null); setHk(null); setQkOchiq(false); void yukla(); }, [yukla]);
 
   if (!joriy) return <KompaniyaKerak nima="Subpudrat kelishuvi" />;
   const orqaga = () => setQs({});
@@ -102,7 +126,7 @@ export default function Kelishuv() {
       if (r.code === 'ESKIRGAN' || r.code === 'HOLAT') { setPanel(null); void yukla(); }
       return;
     }
-    toast(tur === 'qabul' ? t('Qabul qilindi — kelishuv imzolandi.') : tur === 'rad' ? t('Rad etildi.') : t('Qarshi taklif yuborildi.'), 'ok');
+    toast(tur === 'qabul' ? t('Qabul qilindi — kelishuv imzolandi, shartnoma va ilova tayyor.') : tur === 'rad' ? t('Rad etildi.') : t('Qarshi taklif yuborildi.'), 'ok');
     setPanel(null); void yukla();
   }
   async function qoralamaYubor() {
@@ -122,14 +146,45 @@ export default function Kelishuv() {
     toast(t('Bekor qilindi'), 'ok'); void yukla();
   }
 
+  /* Server yuborilgan taklifni qoralamaga qaytarmaydi: shu yozuv bekor qilinib, nusxasi tahrirga ochiladi. */
+  const nusxaYol = `/admin/subpudrat?bolim=ajratish&obyekt=${q.obyekt_id}&nusxa=${q.id}`;
+  async function qaytarTahrirla() {
+    if (kid == null || band) return;
+    setBand(true);
+    const r = await qamrovBekor(kid, q.id);
+    setBand(false);
+    if (!r.ok) { toast(xatoMatni(r), 'danger'); return; }
+    otish(nusxaYol);
+  }
+
   const korinishga = (v: 'suhbat' | 'shartnoma') => setQs((p) => { p.set('korinish', v); return p; }, { replace: true });
+  const kutayotganQk = q.holat === 'imzolangan' ? data.versiyalar.find((v) => v.raqam > q.versiya && v.holat === 'yuborilgan') ?? null : null;
+  const hisobKitob = hk && !('xato' in hk) ? hk : null;
+  /* Imzolangan variant = birinchi «qabul»; undan keyingilari — qo'shimcha kelishuvlar. */
+  const imzoRaqam = q.holat === 'imzolangan' ? data.versiyalar.find((v) => v.holat === 'qabul')?.raqam ?? q.versiya : null;
+  const qkSoni = imzoRaqam == null ? 0 : data.versiyalar.filter((v) => v.raqam > imzoRaqam && v.holat === 'qabul').length;
+  async function xarajatYoz(summa: number | null) {
+    if (kid == null) return;
+    const r = await xarajatSaqla(kid, q.id, summa);
+    if (!r.ok) { toast(xatoMatni(r), 'danger'); return; }
+    toast(t('Saqlandi'), 'ok'); void yukla();
+  }
+  const qkYorliq = (v: Versiya): string | null => (imzoRaqam == null || v.raqam <= imzoRaqam ? null
+    : v.holat === 'qabul' ? t('Qo‘shimcha kelishuv — qabul qilingan') : v.holat === 'rad' ? t('Qo‘shimcha kelishuv — rad etilgan')
+      : v.holat === 'eskirdi' ? t('Qo‘shimcha kelishuv — qaytarib olingan') : t('Qo‘shimcha kelishuv — javob kutilmoqda'));
+  /* Imzogacha farq oldingi variantga, imzodan keyin — oldingi kuchdagi (qabul qilingan) variantga nisbatan. */
+  const oldingi = (v: Versiya, i: number): Versiya | null => (imzoRaqam != null && v.raqam > imzoRaqam
+    ? data.versiyalar.slice(0, i).reverse().find((x) => x.holat === 'qabul') ?? null : i ? data.versiyalar[i - 1] : null);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-4">
       <PageHeader title={`${q.obyekt_nom ?? t('Obyekt')} · ${tomon === 'bp' ? spNom : bpNom}`}
         context={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge tone={h.tus}>{h.matn}</StatusBadge><span>{usulNomi(q.usul)} · {t('{n} ta ish', { n: joriyV.qatorlar.length })}</span></span>}
         onBack={orqaga}
-        secondary={tomon === 'bp' && (q.holat === 'taklif' || q.holat === 'qarshi') ? [{ nom: t('Taklifni bekor qilish'), xavfli: true, tasdiq: t('Taklif bekor qilinsinmi?'), bos: () => void bekor() }] : []} />
+        secondary={tomon === 'bp' && (q.holat === 'taklif' || q.holat === 'qarshi') ? [
+          { nom: t('Qaytarib olib tahrirlash'), tasdiq: t('Bu taklif bekor qilinadi va nusxasi tahrirga ochiladi. Davom etamizmi?'), bos: () => void qaytarTahrirla() },
+          { nom: t('Taklifni bekor qilish'), xavfli: true, tasdiq: t('Taklif bekor qilinsinmi?'), bos: () => void bekor() },
+        ] : tomon === 'bp' && (q.holat === 'bekor' || q.holat === 'rad') ? [{ nom: t('Nusxasidan yangi taklif'), bos: () => otish(nusxaYol) }] : []} />
 
       <div className="flex gap-2" role="tablist">
         <button type="button" role="tab" aria-selected={korinish === 'suhbat'} className={`fz-btn fz-btn--sm ${korinish === 'suhbat' ? 'fz-btn--primary' : ''}`} onClick={() => korinishga('suhbat')}>{t('Kelishuv')}</button>
@@ -151,12 +206,27 @@ export default function Kelishuv() {
         </>
       ) : <p className="fz-note m-0">{t('Kelishildi. Subpudratchi aktlari kelganda ularni «Subpudratchilar» sahifasida qabul qilasiz.')}</p>)}
 
-      {tomon === 'bp' && q.obyekt_id != null && kid != null && <BpMarja kid={kid} obyektId={q.obyekt_id} versiya={joriyV} usul={q.usul} qqs={q.qqs_foiz} />}
+      {kutayotganQk && kid != null && <QkKutayotgan kid={kid} qamrovId={q.id} joriy={joriyV} taklif={kutayotganQk} usul={q.usul} qqs={q.qqs_foiz} tomon={tomon} yangila={() => void yukla()} />}
+      {q.holat === 'imzolangan' && !kutayotganQk && kid != null && hisobKitob && (qkOchiq
+        ? <QkTuzish key={joriyV.raqam} kid={kid} qamrovId={q.id} joriy={joriyV} usul={q.usul} tomon={tomon} hajmGina={q.hajm_gina} obyektId={q.obyekt_id} boshlangich={qkTayyor} boshIzoh={qkNom ? t('Fakt kelishilgan hajmdan oshgani sababli.') : undefined} yopish={() => setQkOchiq(false)} yangila={() => void yukla()} />
+        : (
+          <div className="flex flex-wrap items-center gap-2">
+            {tomon === 'bp' && q.obyekt_id != null && <SmetaFarqi obyektId={q.obyekt_id} versiya={joriyV} tayyorla={(f) => { setQkTayyor(f); setQkOchiq(true); }} />}
+            <button type="button" className="fz-btn" onClick={() => { setQkTayyor(undefined); setQkOchiq(true); }}>{t('Qo‘shimcha kelishuv taklif qilish')}</button>
+            <span className="text-[12px] text-text-mute">{t('Imzodan keyin narx va hajm faqat qo‘shimcha kelishuv bilan o‘zgaradi.')}</span>
+          </div>
+        ))}
+      {kid != null && hisobKitob && <HisobKitob kid={kid} qamrovId={q.id} hk={hisobKitob} jarayon={jarayonHisobi(versiyaQqsBilan(joriyV, q.usul, q.qqs_foiz), hisobKitob.aktlar, hisobKitob.tolangan)} yangila={() => void yukla()} />}
+      {hk && 'xato' in hk && <p className="fz-note m-0">{t('Hisob-kitob va qo‘shimcha kelishuv:')} {hk.xato}</p>}
 
-      {korinish === 'shartnoma' ? <Shartnoma qamrov={{ id: q.id, usul: q.usul, qqs_foiz: q.qqs_foiz, holat: q.holat, obyekt_nom: q.obyekt_nom }} versiya={joriyV} bpNom={bpNom} spNom={spNom} /> : (
+      {tomon === 'bp' && q.obyekt_id != null && kid != null && <BpMarja kid={kid} obyektId={q.obyekt_id} versiya={joriyV} usul={q.usul} qqs={q.qqs_foiz}
+        yangi={kutayotganQk} xarajat={hisobKitob?.bp_xarajat ?? null} xarajatSaqla={hisobKitob ? (s) => void xarajatYoz(s) : undefined} />}
+
+      {korinish === 'shartnoma' ? <Shartnoma kid={kid} qkSoni={qkSoni} hk={hisobKitob}
+        kelishuvlar={data.versiyalar.filter((v) => imzoRaqam != null && v.raqam > imzoRaqam && v.holat === 'qabul')} qamrov={{ id: q.id, usul: q.usul, qqs_foiz: q.qqs_foiz, holat: q.holat, obyekt_nom: q.obyekt_nom }} versiya={joriyV} bpNom={bpNom} spNom={spNom} /> : (
         <div className="sp-suhbat">
           {data.versiyalar.map((v, i) => (
-            <Xabar key={v.raqam} v={v} eski={i ? data.versiyalar[i - 1] : null} usul={q.usul} qqs={q.qqs_foiz} menmi={v.kim_tomon === tomon} kim={v.kim_tomon === tomon ? t('Siz') : v.kim_tomon === 'bp' ? bpNom : spNom} />
+            <Xabar key={v.raqam} v={v} eski={oldingi(v, i)} yorliq={qkYorliq(v)} usul={q.usul} qqs={q.qqs_foiz} menmi={v.kim_tomon === tomon} kim={v.kim_tomon === tomon ? t('Siz') : v.kim_tomon === 'bp' ? bpNom : spNom} />
           ))}
         </div>
       )}
@@ -177,12 +247,14 @@ export default function Kelishuv() {
           <span className="text-[13px] text-text-dim">{t('Sizning navbatingiz.')}</span>
           <span className="flex flex-wrap gap-2">
             <button type="button" className="fz-btn fz-btn--ghost" onClick={() => panelOch('rad')}>{t('Rad etaman')}</button>
-            <button type="button" className="fz-btn" onClick={() => panelOch('qarshi')}>{t('Qarshi taklif')}</button>
+            {!q.eski_server && <button type="button" className="fz-btn" onClick={() => panelOch('qarshi')}>{t('Qarshi taklif')}</button>}
             <button type="button" className="fz-btn fz-btn--primary" onClick={() => panelOch('qabul')}>{t('Qabul qilaman')}</button>
           </span>
         </div>
       )}
       {!navbat && (q.holat === 'taklif' || q.holat === 'qarshi') && <p className="fz-note m-0">{t('Qarshi tomonning javobi kutilmoqda.')}</p>}
+
+      {navbat && q.eski_server && <p className="fz-note m-0">{t('Narxlarda qarshi taklif berish server yangilangach ochiladi.')}</p>}
 
       {navbat && panel && (
         <section className="fz-panel flex flex-col gap-2" aria-label={t('Javob')}>
@@ -231,7 +303,7 @@ function foizNomi(kod: string): string {
   }
 }
 
-function Xabar({ v, eski, usul, qqs, menmi, kim }: { v: Versiya; eski: Versiya | null; usul: Usul; qqs: number; menmi: boolean; kim: string }) {
+function Xabar({ v, eski, usul, qqs, menmi, kim, yorliq }: { v: Versiya; eski: Versiya | null; usul: Usul; qqs: number; menmi: boolean; kim: string; yorliq: string | null }) {
   const f = versiyaFarqi(eski, v);
   const direkt = versiyaDirekt(v.qatorlar);
   const u = spUstamali(versiyaKesimi(v.qatorlar), usul, v.param, qqs);
@@ -241,6 +313,7 @@ function Xabar({ v, eski, usul, qqs, menmi, kim }: { v: Versiya; eski: Versiya |
       <header className="flex flex-wrap items-baseline justify-between gap-3 text-[12px] text-text-mute">
         <b className="text-[13px] text-text">{kim}</b><span>{t('{n}-variant', { n: v.raqam })}{v.vaqt ? ` · ${sanaMatn(v.vaqt, true)}` : ''}</span>
       </header>
+      {yorliq && <p className="m-0 text-[12.5px] font-semibold">{yorliq}</p>}
       <div className="my-1 flex flex-wrap items-end gap-4">
         <Pul j={{ direkt, ustamali: direkt == null ? null : u.ustamali, qqsBilan: null }} katta />
         <span className="text-[12px] text-text-mute">{usulNomi(usul)}{usul === 'koef' && v.param.k != null ? ` ${String(v.param.k).replace('.', ',')}` : ''} · {t('{n} ta ish', { n: v.qatorlar.length })}</span>

@@ -4,7 +4,7 @@
  * Manba: t2_zakazchik_bugun_v1 (server grant bo'yicha qirqadi). Pul: ma'lum bo'lmagan = «—» (0 emas); QQS bilan avval.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { bugunOl, type Bugun, type BugunObyekt } from '../../api/t2-tomon';
@@ -19,6 +19,9 @@ import { YuklashXatosi } from './YuklashXatosi';
 import BuyurtmachiUchSon, { ObyektYoli } from './BuyurtmachiUchSon';
 import { ayirma2 } from '../../lib/hisob-yadro';
 import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
+import { SmetaShartnoma } from './PulHolati';
+import { SverkaOyna, SverkaTugma } from './AktSverka';
+import { pulHolati, qarzAvansJami, smetaFarqi } from './pul-holati';
 
 const USTUN_NOMI: Partial<Record<PortfelUstun, string>> = {
   shartnoma: 'Shartnoma (QQS bilan)', smeta_qqs: 'Smeta (QQS bilan)', fakt_qqs: 'Fakt — pudratchi hisoboti (QQS bilan)', f2_qqs: 'F2 — pudratchi tasdiqlagan (QQS bilan, ustama bilan)',
@@ -51,6 +54,14 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
   const kutish = useMemo(() => (d ? kutishJami(d.kutayotgan) : null), [d]);
   const jami = useMemo(() => (d ? portfelJami(d.obyektlar) : null), [d]);
   const guruhlar = useMemo(() => (d ? pudratchiBoyicha(d) : []), [d]);
+  const qa = useMemo(() => (d ? qarzAvansJami(d.obyektlar) : null), [d]);
+  // Shartnoma bo'yicha bittadan (pul shartnoma darajasida): akt-sverka va smeta/shartnoma farqi.
+  const shartnomalar = useMemo(() => (d ? d.obyektlar.filter((o, i) => d.obyektlar.findIndex((x) => x.aloqa_id === o.aloqa_id && (o.shartnoma_id == null ? x.obyekt_id === o.obyekt_id : x.shartnoma_id === o.shartnoma_id)) === i) : []), [d]);
+  const sverkalik = shartnomalar.filter((o) => o.f3 != null || o.tolangan != null);
+  // ?sverka=1 — «Akt-sverka» havolasidan kelganda: bitta shartnoma bo'lsa darrov ochiladi, bir nechta bo'lsa ro'yxatdan tanlanadi.
+  const [qidiruv, setQidiruv] = useSearchParams();
+  const sverkaSoralgan = qidiruv.get('sverka') === '1';
+  const sverkaYop = () => { const q = new URLSearchParams(qidiruv); q.delete('sverka'); setQidiruv(q, { replace: true }); };
   // Ustun faqat bitta obyektda ham qiymat bo'lsa chiziladi (hech kimga ochilmagan ko'rsatkich ustuni ko'rinmaydi).
   const korinadigan = useMemo(() => EKRAN_USTUNLAR.filter((u) => d && d.obyektlar.some((o) => ustunQiymati(o, u) != null || (u === 'qarz' && o.f3 != null))), [d]);
   async function hisobotYukla() {
@@ -70,6 +81,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
   return (
     <div className="space-y-4" data-testid="bugun-bolimi">
       <BuyurtmachiUchSon kompaniyaId={kompaniyaId} d={d} />
+      {sverkaSoralgan && sverkalik.length === 1 && <SverkaOyna kid={kompaniyaId} o={sverkalik[0]} yop={sverkaYop} />}
       <section aria-label={t('Bugun')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Katta nom="Hujjatlar: qabul / qaytarish" son={kutish.hujjat} izoh="Forma-2, Forma-3, АОСР — sizning qaroringiz kutilmoqda" yol="/admin/taqdimlar" />
         <Katta nom="Murojaatlar" son={kutish.murojaatJavob + kutish.murojaatTekshiruv} izoh="Javob berish yoki bajarilganini tekshirish" yol="/admin/murojaatlar" />
@@ -78,6 +90,13 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
         <Katta nom="Oylik hisobot (Excel)" izoh={band ? 'Yig‘ilmoqda…' : 'Butun portfel bo‘yicha, bitta fayl'} onClick={() => void hisobotYukla()} />
         <Katta nom="Pudratchilar va ruxsatlar" izoh="Kim bilan ulangansiz, nimani ko‘rasiz" yol="/admin/aloqalar" />
       </section>
+
+      {sverkalik.length > 0 && (
+        <Bolim sarlavha="Akt-sverka">
+          <div className="flex flex-wrap items-center gap-2" data-testid="sverka-royxat">{sverkalik.map((o) => <SverkaTugma key={`${o.aloqa_id}-${o.obyekt_id}`} kid={kompaniyaId} o={o} matn={`${o.qarshi_nom} · ${o.shartnoma_raqam ? '№ ' + o.shartnoma_raqam : o.obyekt_nom}`} />)}</div>
+        </Bolim>
+      )}
+      {shartnomalar.filter((o) => smetaFarqi(o, d.obyektlar)).map((o) => <SmetaShartnoma key={o.obyekt_id} o={o} barchasi={d.obyektlar} />)}
 
       {d.obyektlar.length === 0 && <p className="text-sm text-text-dim">{t('Portfel bo‘sh: pudratchi sizga obyektni ochgach shu yerda ko‘rinadi.')}</p>}
       {d.obyektlar.length > 0 && (
@@ -92,7 +111,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
                 ...g.obyektlar.map((o) => <Qator key={o.obyekt_id} o={o} ustunlar={korinadigan} avans={yopilmaganAvans(o, d.obyektlar)} umumiy={umumiyShartnoma(o, d.obyektlar)} onTolov={() => setTolovObyekt(o.obyekt_id)} />),
               ])}
               <tr className="fz-row-total"><td>{t('Jami')}</td>{korinadigan.map((u) => (
-                <td key={u} className="fz-c-num">{jami[u].summa == null ? '—' : pul(jami[u].summa)}{jami[u].nomalum > 0 && <span className="block text-[10px] text-warn">{t('{n} ta obyektda noma’lum', { n: jami[u].nomalum })}</span>}</td>))}<td /><td /></tr>
+                <td key={u} className="fz-c-num">{u === 'qarz' && qa ? (<>{qa.qarz == null ? '—' : pul(qa.qarz)}{(qa.avans ?? 0) > 0 && <span className="block text-[11px] text-warn" data-testid="jami-avans">{t('avans / ortiqcha to‘lov')}: {pul(qa.avans)}</span>}</>) : jami[u].summa == null ? '—' : pul(jami[u].summa)}{jami[u].nomalum > 0 && <span className="block text-[10px] text-warn">{t('{n} ta obyektda noma’lum', { n: jami[u].nomalum })}</span>}</td>))}<td /><td /></tr>
             </tbody>
           </table></div>
           <p className="mt-2 text-[11px] text-text-mute">{t('«—» = noma’lum yoki pudratchi bu ko‘rsatkichni sizga ochmagan (nol emas). Fakt — pudratchi o‘zi kiritgan hisobot; sertifikatlangan emas. Tasdiqlanmagan to‘lov xabari qarzdan ayirilmaydi.')}</p>
@@ -120,6 +139,8 @@ function Hujayra({ o, u }: { o: BugunObyekt; u: PortfelUstun }) {
     <>
       {q == null ? '—' : u === 'qarz' && q < 0 ? <span className="text-warn">{t('avans / ortiqcha to‘lov')}: {pul(-q)}</span> : pul(q)}
       {u === 'qarz' && o.f2?.qabul_belgisiz && <QabulBelgisiz amal={false} />}
+      {u === 'qarz' && q != null && o.tolangan?.summa != null && (
+        <span className="block text-[10px] text-text-mute" data-testid="qarz-hisob">{t('hisob asosi')} {pul(pulHolati(o).asos)} · {t('to‘lov')} {pul(o.tolangan.summa)}</span>)}
       {kichik && q != null && (
         <span className="block text-[10px] text-text-mute">
           {t('QQSsiz')} — {t('ustamali')}: {pul(ustunQiymati(o, kichik[0]))}

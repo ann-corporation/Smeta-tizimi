@@ -14,6 +14,8 @@ import { oyQadamlari, oyOraligi, type Qadam } from '../../lib/buxgalteriya/oy-yo
 import { oldingiOy } from '../../lib/buxgalteriya/topilma';
 import type { DavrTekshirXom } from '../../lib/bux-kuchli/davr-tekshir';
 import { bugun, kirit } from './yordamchi';
+import { imzoProfilOl } from '../../api/hujjat-imzo-manba';
+import { HrKorish } from '../hr/HrKorish';
 
 const IKON = { toza: CheckCircle2, qoldi: AlertTriangle, nomalum: HelpCircle };
 const RANG = { toza: 'text-ok', qoldi: 'text-warn', nomalum: 'text-text-mute' };
@@ -62,6 +64,11 @@ export function OyYopish({ kid, davrlar, versiya, yozadi, tayyor, band, onYozish
     [t('Journal-order'), null],
     [t('Soliq deklaratsiyalari'), null],
   ];
+  const [reestr, setReestr] = useState<Uint8Array | null>(null);
+  const reestrKorish = async () => {
+    const [{ oyPaketiHujjat }, profil] = await Promise.all([import('../../lib/buxgalteriya/oy-paketi'), imzoProfilOl(kid).catch(() => null)]);
+    setReestr(oyPaketiHujjat({ kompaniya: profil?.toliq_nom?.trim() || profil?.nom?.trim() || null, oy, qadamlar, hujjatlar: paket.map(([nom, yol]) => ({ nom, ekranda: !!yol })) }));
+  };
   return (
     <div className="space-y-3" data-testid="oy-yopish">
       <div className="flex flex-wrap items-center gap-2">
@@ -110,6 +117,8 @@ export function OyYopish({ kid, davrlar, versiya, yozadi, tayyor, band, onYozish
                   {yol ? <Link className="fz-btn fz-btn--sm" to={yol}>{t('Ochish')}</Link> : <span className="fz-chip">{t('hali yo‘q')}</span>}</li>
               ))}
             </ul>
+            <button type="button" className="fz-btn" onClick={() => void reestrKorish()}>{t('Oy paketi reestri (namuna)')}</button>
+            {reestr && <HrKorish bytes={reestr} sarlavha={`${t('Oy paketi reestri')} · ${oy}`} onClose={() => setReestr(null)} />}
           </section>
         </>
       )}

@@ -11,6 +11,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { kartaOqildi, kutilmoqdaOl, type KutilmoqdaJavob } from '../../api/t2-kutilmoqda';
 import { asosiyAmal, kartaHavolasi, turSanoq, type Karta, type KartaAmali, type KartaTuri } from '../../lib/kutilmoqda/kutilmoqda';
+import { TaklifKutayapti, useKutayotganTakliflar } from '../subpudrat/SpHisoblar';
 import { joyidaOchiladi, kartaXulosasi } from '../../lib/kutilmoqda/navbat';
 import { pulMatni } from '../../lib/format-yagona';
 import { t } from '../../i18n/til';
@@ -76,6 +77,8 @@ export default function Kutilmoqda() {
   const [filtr, setFiltr] = useState<KartaTuri | ''>('');
   const [limit, setLimit] = useState(SAHIFA);
 
+  const takliflar = useKutayotganTakliflar(kompaniyaId);
+
   const yukla = useCallback(async () => {
     if (!kompaniyaId) return;
     setYuklanmoqda(true);
@@ -127,7 +130,8 @@ export default function Kutilmoqda() {
             ))}
           </div>
         )}
-        {d && d.jami === 0 && !xato && <div data-testid="kutilmoqda-bosh"><strong>{t('Hammasi tayyor')}</strong> — {t('Hozircha sizdan hech narsa kutilmayapti')}</div>}
+        <TaklifKutayapti takliflar={takliflar} />
+        {d && d.jami === 0 && !takliflar.length && !xato && <div data-testid="kutilmoqda-bosh"><strong>{t('Hammasi tayyor')}</strong> — {t('Hozircha sizdan hech narsa kutilmayapti')}</div>}
         {!d && !xato && <div>{t('Yuklanmoqda…')}</div>}
         {kartalar.map((k) => <KutilmoqdaKarta key={`${k.manba_jadval}:${k.manba_id}:${k.tur}`} karta={k} onAmal={ochish} kompaniyaId={kompaniyaId} yangila={yangila} />)}
         {d && d.jami > d.qatorlar.length && limit < 100 && (

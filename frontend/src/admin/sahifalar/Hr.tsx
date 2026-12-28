@@ -18,6 +18,7 @@ import { HrMen } from '../hr/HrMen';
 import { HrMehnat, mehnatBolimOqi } from '../hr/HrMehnat';
 import { HrBoshlash, type BoshlashQadam } from '../hr/HrBoshlash';
 import { HrBrigada } from '../hr/HrBrigada';
+import { HrTekshirBlok } from '../hr/HrTekshirBlok';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
@@ -85,6 +86,7 @@ export default function Hr() {
         {kid != null && xod.data && tab === 'xodimlar' && <HrXodimlar key={`x${yangiXodim}`} kid={kid} d={xod.data} qayta={async () => { await Promise.all([xod.qayta(), qoida.qayta()]); }} azolar={qoida.data?.azolar ?? null} boshidaYangi={yangiXodim > 0} />}
         {kid != null && xod.data && tab === 'sozlama' && <HrSozlamaTab key={`${xod.data.sozlama?.versiya ?? 0}-${qoida.data?.kpi_pulga_tasir ? 1 : 0}`} kid={kid} d={xod.data} qayta={xod.qayta} qoida={qoida.data} qoidaQayta={qoida.qayta} />}
         {kid != null && xod.data && tab === 'brigada' && <HrBrigada key={oy} kid={kid} oy={oy} d={xod.data} />}
+        {kid != null && xod.data && tab === 'tabel' && <HrTekshirBlok key={`t${oy}`} kid={kid} oy={oy} xodimlar={xod.data.xodimlar} />}
         {kid != null && xod.data && oyD.data && tab === 'tabel' && <HrTabel key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
         {kid != null && xod.data && oyD.data && tab === 'kalendar' && <HrKalendar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} />}
         {kid != null && xod.data && oyD.data && tab === 'tuzatma' && <HrTuzatmalar key={oy} kid={kid} oy={oy} d={xod.data} o={oyD.data} qayta={qaytaHammasi} tasdiqlaydi={!!superadmin || !joriy?.permissions || joriy.permissions.includes('payroll.write')} />}

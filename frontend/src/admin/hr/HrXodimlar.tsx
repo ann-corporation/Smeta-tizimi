@@ -13,6 +13,7 @@ import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { HrHujjatPanel } from './HrHujjatPanel';
+import { pinflTekshir } from '../../lib/hr/tekshir';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
@@ -66,6 +67,9 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
     if (yozNatija(r, 'Xodim saqlandi')) { setForma(null); setAslForma(null); await qayta(); return true; }
     return false;
   };
+  /* PINFL: 14 raqam va takrorsiz. Faqat yangi yoki o'zgartirilgan qiymat saqlashni to'xtatadi (eski yozuv tahriri qulflanmaydi). */
+  const pinfl = forma && !d.pii_yopiq ? pinflTekshir(forma.pinfl, forma.kadrId, d.xodimlar) : null;
+  const pinflTosiq = !!pinfl && forma?.pinfl !== aslForma?.pinfl;
   const formaOzgarishSoni = (() => {
     if (!forma || !aslForma) return 0;
     const { obyektlar: fo, ...f1 } = forma; const { obyektlar: ao, ...a1 } = aslForma;
@@ -162,7 +166,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
 
           {d.pii_yopiq ? <p className="mt-3 text-[12px] text-text-mute">{t('Shaxsiy ma’lumotlar (PINFL, pasport, telefon) sizga yopiq.')}</p> : (
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('PINFL')}<input className="input h-8 px-2 text-[13px]" inputMode="numeric" maxLength={14} value={forma.pinfl} onChange={(e) => set('pinfl', e.target.value)} /></label>
+              <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('PINFL')}<input className="input h-8 px-2 text-[13px]" inputMode="numeric" maxLength={14} value={forma.pinfl} onChange={(e) => set('pinfl', e.target.value)} />{pinfl && <span role="alert" className="text-[11px] text-danger">{pinfl.xato === 'uzunlik' ? t('PINFL 14 ta raqam bo‘lishi kerak') : t('Bu PINFL boshqa xodimda bor: {ism}', { ism: pinfl.kim ?? '' })}</span>}</label>
               <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Pasport')}<input className="input h-8 px-2 text-[13px]" value={forma.pasport} onChange={(e) => set('pasport', e.target.value)} /></label>
               <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Telefon (+998…)')}<input className="input h-8 px-2 text-[13px]" value={forma.telefon} onChange={(e) => set('telefon', e.target.value)} /></label>
               <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Manzil')}<input className="input h-8 px-2 text-[13px]" value={forma.manzil} onChange={(e) => set('manzil', e.target.value)} /></label>
@@ -171,7 +175,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
 
           </div>
           {formaOzgarishSoni === 0 && <div className="mt-3 flex gap-2"><button type="button" className="fz-btn" onClick={() => setForma(null)}>{t('Bekor qilish')}</button></div>}
-          <SaqlashPaneli kalit="hr-xodim-forma" className="mt-3" soni={formaOzgarishSoni} band={saqlanmoqda} taqiq={!forma.ism.trim()} saqla={saqla} bekor={() => setForma(null)} />
+          <SaqlashPaneli kalit="hr-xodim-forma" className="mt-3" soni={formaOzgarishSoni} band={saqlanmoqda} taqiq={!forma.ism.trim() || pinflTosiq} saqla={saqla} bekor={() => setForma(null)} />
           {forma.kadrId != null && (() => { const x = d.xodimlar.find((e) => e.kadr_id === forma.kadrId); return x ? <HrHujjatPanel key={x.kadr_id} kid={kid} xodim={x} d={d} /> : null; })()}
         </div>
       )}

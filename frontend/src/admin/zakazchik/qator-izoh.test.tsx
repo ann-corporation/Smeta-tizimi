@@ -46,6 +46,7 @@ describe('Obyekt portali: ustamali + ustamasiz + podval + so‘rov', () => {
     render(<MemoryRouter initialEntries={['/o/1/3']}><Routes><Route path="/o/:aloqaId/:obyektId" element={<ObyektPortali />} /></Routes></MemoryRouter>);
     fireEvent.click(await screen.findByText('Yangi so‘rov'));
     fireEvent.change(screen.getByLabelText('Qisqa sarlavha'), { target: { value: 'Qo‘shimcha ish: parapet' } });
+    fireEvent.change(screen.getByLabelText('Tafsilot'), { target: { value: 'Loyihada parapet yo‘q' } });
     fireEvent.click(screen.getByText('Yuborish'));
     await waitFor(() => expect(m.murojaatYarat).toHaveBeenCalledTimes(1));
     expect(m.murojaatYarat.mock.calls[0][1]).toMatchObject({ aloqaId: 1, turi: 'ozgartirish_sorovi', sarlavha: 'Qo‘shimcha ish: parapet', obyektId: 3 });
