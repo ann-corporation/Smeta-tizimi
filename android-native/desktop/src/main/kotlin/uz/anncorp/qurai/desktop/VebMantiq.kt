@@ -122,6 +122,9 @@ object VebMantiq {
         })()
     """.trimIndent()
 
+    /** The site's own «print» buttons call `window.print()`, which the WebView ignores: they print through the app instead. */
+    val CHOP_JS: String = "window.print = function(){ QuraiBridge.chop(); };"
+
     /** JS string literal for [s] (for `window.__qGrab("<blob url>")`). */
     fun jsMatn(s: String): String = buildString {
         append('"')

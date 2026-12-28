@@ -34,8 +34,9 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(45, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build()
 
     private val realApi = ApiClient(base, tokens, events, json, BuildInfo.VERSION, http)
+    private val jonli = ZiddiyatApi(realApi)
     /** The API in use: the real one, or [DesktopDemoApi] while the demo is on (the saved real session is never touched by the demo). */
-    var api: uz.anncorp.smeta.core.data.BffApi = realApi; private set
+    var api: uz.anncorp.smeta.core.data.BffApi = jonli; private set
     var demo = false; private set
     /** Demo-only switchable "network" (null outside the demo). */
     var demoNet: DemoNet? = null; private set
@@ -91,7 +92,7 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
         cache.scope(-1L); Log.i("demo on")
     }
     private fun leaveDemo() {
-        demo = false; demoNet = null; api = realApi; session = SessionRepository(realApi, json); jarvis = JarvisRepository(realApi); Log.i("demo off")
+        demo = false; demoNet = null; api = jonli; session = SessionRepository(realApi, json); jarvis = JarvisRepository(realApi); Log.i("demo off")
     }
 
     /** Server read with an encrypted offline copy: fresh answer is stored, a network failure falls back to the stored copy (72 h). */

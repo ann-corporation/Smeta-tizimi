@@ -138,7 +138,7 @@ private fun OmborCommands(c: Ctx, w: Warehouse) {
                 code == "QOLDIQ_YETMAYDI" -> "Qoldiq yetmaydi"
                 isTokenRejected(code) -> "Buyruq muddati o'tgan yoki yaroqsiz. Qaytadan yuboring."
                 r.status == 403 -> Tx.forbidden
-                else -> "Saqlanmadi: ${code ?: "HTTP ${r.status}"}"
+                else -> ziddiyatMatni(r) ?: "Saqlanmadi: ${code ?: "HTTP ${r.status}"}"
             }, ok))
             Log.i("ombor tasdiq status=${r.status} ok=$ok")
             busy = false

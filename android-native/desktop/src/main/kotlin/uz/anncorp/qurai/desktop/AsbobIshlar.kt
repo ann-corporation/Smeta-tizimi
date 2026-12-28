@@ -182,7 +182,7 @@ private fun ZayavkaCreate(c: Ctx, onClose: () -> Unit, onDone: () -> Unit) {
                 r.ok -> onDone()
                 r.networkError -> err = Tx.offlineWrite
                 r.status == 403 -> err = Tx.forbidden
-                else -> err = "Xato: ${r.code ?: r.status}"
+                else -> err = ziddiyatMatni(r) ?: "Xato: ${r.code ?: r.status}"
             }
         }
     }
@@ -415,7 +415,7 @@ private fun NaryadReport(c: Ctx, d: NaryadDetail, line: NaryadLine, onClose: () 
                 r.networkError -> err = Tx.offlineWrite
                 r.status == 409 -> err = T("Naryad boshqa joyda o'zgargan: yangilab qayta urinib ko'ring")
                 r.status == 403 -> err = Tx.forbidden
-                else -> err = "Xato: ${r.code ?: r.status}"
+                else -> err = ziddiyatMatni(r) ?: "Xato: ${r.code ?: r.status}"
             }
         }
     }
