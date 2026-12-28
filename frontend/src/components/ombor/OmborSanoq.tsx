@@ -1,6 +1,7 @@
 /**
  * OmborSanoq — telefonda sanoq: hisobdagi qoldiq ro'yxati, yoniga sanalgan miqdor; farq darhol; inventarizatsiya varag'i. Kiritilayotgan sonlar shu
- * telefonda qoralama; «Sanoqni saqlash» — serverda inventarizatsiya hujjati (boshqa qurilmada ham ochiladi). Ombor qoldig'i o'zgarmaydi.
+ * telefonda qoralama; «Sanoqni saqlash» — serverda inventarizatsiya hujjati (boshqa qurilmada ham ochiladi). Sanoqning o'zi qoldiqni o'zgartirmaydi:
+ * farqlar uchun alohida dalolatnoma va odam tasdiqlaydigan tuzatish (SanoqFarq).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, raqamFormatla } from '../../i18n/til';
@@ -11,6 +12,7 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { sanoqQatorlari } from '../../lib/maydon-bugun/model';
 import { sanoqVaragi } from '../../lib/maydon-bugun/hujjatlar';
 import { omborXatoMatni } from './ombor-xato';
+import { SanoqFarq } from './SanoqFarq';
 
 const SAHIFA = 200;
 const n = (x: number) => raqamFormatla(x, { maximumFractionDigits: 3 });
@@ -26,6 +28,7 @@ export function OmborSanoq({ kompaniyaId, skladId, skladNomi }: { kompaniyaId: n
   const [holat, setHolat] = useState<{ tur: 'ok' | 'xato'; matn: string } | null>(null);
   const [saqlangan, setSaqlangan] = useState<string | null>(null);
   const [band, setBand] = useState(false);
+  const [yangilash, setYangilash] = useState(0);
   const op = useRef<string | null>(null);
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export function OmborSanoq({ kompaniyaId, skladId, skladNomi }: { kompaniyaId: n
       if (r.ok && Array.isArray(r.qatorlar)) { setGuruh(r.qatorlar); setJami(Number(r.jami) || r.qatorlar.length); } else setXato(omborXatoMatni(r.ok ? undefined : r.code));
     });
     return () => { faol = false; };
-  }, [kompaniyaId, skladId]);
+  }, [kompaniyaId, skladId, yangilash]);
   useEffect(() => { try { localStorage.setItem(kalit, JSON.stringify(son)); } catch { /* xotirada qoladi */ } }, [kalit, son]);
 
   const qatorlar = useMemo(() => sanoqQatorlari(guruh ?? [], son), [guruh, son]);
@@ -92,6 +95,7 @@ export function OmborSanoq({ kompaniyaId, skladId, skladNomi }: { kompaniyaId: n
       {holat && <p role={holat.tur === 'ok' ? 'status' : 'alert'} className={`m-0 text-[13px] ${holat.tur === 'ok' ? 'text-ok' : 'text-danger'}`}>{holat.matn}</p>}
       <button type="button" className="fz-btn fz-btn--primary min-h-[48px] justify-center" disabled={!sanaldi.length || band} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Sanoqni saqlash')}</button>
       <button type="button" className="fz-btn min-h-[48px] justify-center" disabled={!sanaldi.length} onClick={() => setKorish(sanoqVaragi({ sklad: skladNomi, sana: bugunToshkent(), qatorlar }))}>{t('Inventarizatsiya varag‘ini ko‘rish')}</button>
+      <SanoqFarq kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} qatorlar={qatorlar} onYozildi={() => setYangilash((x) => x + 1)} />
       {sanaldi.length > 0 && <button type="button" className="fz-btn min-h-[44px] justify-center" onClick={() => setSon({})}>{t('Sanoqni tozalash')}</button>}
       <p className="m-0 text-[11px] text-text-mute">{saqlangan && `${t('Oxirgi saqlangan sanoq: {s}', { s: saqlangan })}. `}{t('Sanoq ombor qoldig‘ini o‘zgartirmaydi.')}</p>
       {korish && <BepulKorish bytes={korish} sarlavha={t('Inventarizatsiya varag‘i')} onClose={() => setKorish(null)} />}

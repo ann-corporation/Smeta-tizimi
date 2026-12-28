@@ -10,13 +10,14 @@ type Titul = Array<[string, string]>;
 type Ustun = { sarlavha: string; kenglik: number; tur: 'tartib' | 'kod' | 'matn' | 'birlik' | 'hajm' };
 const T = (sarlavha: string, kenglik: number, tur: Ustun['tur']): Ustun => ({ sarlavha, kenglik, tur });
 
-function varaq(nom: string, sarlavha: string, ostSarlavha: string, titul: Titul, ustunlar: Ustun[], qatorlar: Array<Array<string | number | null>>, izohlar: string[], imzolar: ImzoRol[]): Uint8Array {
+function varaqQur(nom: string, sarlavha: string, ostSarlavha: string, titul: Titul, ustunlar: Ustun[], qatorlar: Array<Array<string | number | null>>, izohlar: string[], imzolar: ImzoRol[]): RasmiyVaraq {
   const v = new RasmiyVaraq({ nom, kattaHarf: false, sarlavha, ostSarlavha: [ostSarlavha], titul, ustunlar });
   for (const q of qatorlar) v.qator('oddiy', q);
   for (const i of izohlar) if (i.trim()) v.izoh(i);
   v.imzo(imzoTomonlari(imzolar));
-  return rasmiyKitob([v]).bytes;
+  return v;
 }
+const varaq = (...a: Parameters<typeof varaqQur>): Uint8Array => rasmiyKitob([varaqQur(...a)]).bytes;
 
 export type JurnalKirish = {
   obyekt: string; sana: string; obHavo: string; muammo: string; odamlar: number | null; texnika: string[];
@@ -38,13 +39,18 @@ export type QabulKirish = {
 };
 const titulQabul = (p: QabulKirish): Titul => [['Объект', p.obyekt], ['Поставщик', p.yetkazuvchi || '—'], ['Накладная №', p.nakladnoy || '—'], ['Основание', p.zayavka ?? '—'], ['Дата приёмки', p.sana]];
 
-export const m4Varagi = (p: QabulKirish): Uint8Array => varaq('М-4', 'ПРИХОДНЫЙ ОРДЕР (форма М-4)', `от ${p.sana}`, titulQabul(p), [
+const m4Ichi = (p: QabulKirish): Parameters<typeof varaqQur> => ['М-4', 'ПРИХОДНЫЙ ОРДЕР (форма М-4)', `от ${p.sana}`, titulQabul(p), [
   T('№', 5, 'tartib'), T('Материал', 50, 'matn'), T('Ед. изм.', 10, 'birlik'), T('По документу', 14, 'hajm'), T('Принято', 14, 'hajm'),
-], [[1, p.nom, p.birlik, p.kutilgan, p.keldi]], [p.izoh], ['СОСТАВИЛ', 'ПРОВЕРИЛ']);
+], [[1, p.nom, p.birlik, p.kutilgan, p.keldi]], [p.izoh], ['СОСТАВИЛ', 'ПРОВЕРИЛ']];
+export const m4Varagi = (p: QabulKirish): Uint8Array => varaq(...m4Ichi(p));
 
-export const m7Varagi = (p: QabulKirish & { farq: number | null }): Uint8Array => varaq('М-7', 'АКТ О РАСХОЖДЕНИИ ПРИ ПРИЁМКЕ (форма М-7)', `от ${p.sana}`, titulQabul(p), [
+const m7Ichi = (p: QabulKirish & { farq: number | null }): Parameters<typeof varaqQur> => ['М-7', 'АКТ О РАСХОЖДЕНИИ ПРИ ПРИЁМКЕ (форма М-7)', `от ${p.sana}`, titulQabul(p), [
   T('№', 5, 'tartib'), T('Материал', 40, 'matn'), T('Ед. изм.', 9, 'birlik'), T('По документу', 13, 'hajm'), T('Фактически', 13, 'hajm'), T('Расхождение', 13, 'hajm'), T('Брак', 10, 'hajm'),
-], [[1, p.nom, p.birlik, p.kutilgan, p.keldi, p.farq, p.yaroqsiz]], [p.izoh ? `Замечания: ${p.izoh}` : ''], ['СОСТАВИЛ', 'ПРОВЕРИЛ']);
+], [[1, p.nom, p.birlik, p.kutilgan, p.keldi, p.farq, p.yaroqsiz]], [p.izoh ? `Замечания: ${p.izoh}` : ''], ['СОСТАВИЛ', 'ПРОВЕРИЛ']];
+export const m7Varagi = (p: QabulKirish & { farq: number | null }): Uint8Array => varaq(...m7Ichi(p));
+
+/** Bitta qabulning hujjatlar to'plami bitta kitobda: М-4 va (farq/brak bo'lsa) М-7. */
+export const qabulToplami = (p: QabulKirish & { farq: number | null }): Uint8Array => rasmiyKitob([varaqQur(...m4Ichi(p)), varaqQur(...m7Ichi(p))]).bytes;
 
 export const sanoqVaragi = (p: { sklad: string; sana: string; qatorlar: SanoqQator[] }): Uint8Array => varaq('Опись', 'ИНВЕНТАРИЗАЦИОННАЯ ОПИСЬ', `на ${p.sana}`, [['Склад', p.sklad]], [
   T('№', 5, 'tartib'), T('Материал', 48, 'matn'), T('Ед. изм.', 10, 'birlik'), T('По учёту', 13, 'hajm'), T('Фактически', 13, 'hajm'), T('Расхождение', 13, 'hajm'),

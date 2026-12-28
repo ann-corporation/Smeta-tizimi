@@ -6,7 +6,7 @@
  */
 
 export type F2TasdiqRejimi = 'shaxsiy' | 'korporativ';
-export type SozlamaKalit = 'hujjat.imzo_tomonlari' | 'hujjat.dizayn' | 'f2.tasdiq_rejimi';
+export type SozlamaKalit = 'hujjat.imzo_tomonlari' | 'hujjat.dizayn' | 'f2.tasdiq_rejimi' | 'taminot.narx_chegara';
 export type SozlamaYozuv = { qiymat: Record<string, unknown> | null; yangilangan_at?: string };
 export type KompaniyaSozlama = {
   kompaniya_id: number;
