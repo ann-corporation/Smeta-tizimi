@@ -149,10 +149,10 @@ private fun OmborCommands(c: Ctx, w: Warehouse) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = ls, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(log.size) { i ->
                 when (val e = log[i]) {
-                    is Entry.User -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    is Entry.User -> MatnQator(e.text) { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         Text(e.text, color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium).padding(10.dp))
-                    }
-                    is Entry.Done -> Text(e.text, color = if (e.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                    } }
+                    is Entry.Done -> MatnQator(e.text) { Text(e.text, color = if (e.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
                     is Entry.Reply -> ReplyView(e.reply, i == log.lastIndex && !busy, onVariant = { v -> run(omborText(cid, w.id, lastText, v.tanlov), v.label) }, onConfirm = ::confirm,
                         onEdited = { p, nm, q, u, party, note -> run(omborEdited(cid, w.id, p.tur, nm, u, q, party, note, p.obyekt), "Tuzatildi: $nm $q $u") })
                 }
@@ -236,8 +236,10 @@ private fun OmborStock(c: Ctx, w: Warehouse) {
         st.Banner()
         val rows = st.valueOrNull().orEmpty().filter { q.isBlank() || uz.anncorp.smeta.feature.ombor.matchesQuery(it.nomi, q) }
         QHint("${w.nomi}: ${applied ?: "bugungi"} qoldiq, ${rows.size} ta material")
+        val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
         GridTable(
-            rows, listOf(
+            qoshimcha = { r -> r.singleOrNull()?.let { x -> listOf(uz.anncorp.qurai.ui.menyu.QBand(wt("Material nomini nusxalash")) { nusxa(x.nomi) }) }.orEmpty() },
+            rows = rows, cols = listOf(
                 QCol("Material", 420.dp, sort = { it.nomi.lowercase() }) { it.nomi },
                 QCol("Birlik", 80.dp, sort = { it.birligi }) { uz.anncorp.smeta.core.data.displayUnit(it.birligi) },
                 QCol("Qoldiq", 130.dp, true, { it.qoldiq }) { omborFmt(it.qoldiq) },
@@ -300,8 +302,10 @@ private fun OmborReport(c: Ctx, w: Warehouse) {
                 QSecondaryButton(onClick = { go((offset - 500).coerceAtLeast(0)) }, enabled = offset > 0 && !busy) { Text("Oldingi 500") }
                 QSecondaryButton(onClick = { go(offset + 500) }, enabled = s.first.size >= 500 && !busy) { Text("Keyingi 500") }
             }
+            val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
             GridTable(
-                s.first, listOf(
+                qoshimcha = { r -> r.singleOrNull()?.let { x -> listOf(uz.anncorp.qurai.ui.menyu.QBand(wt("Material nomini nusxalash")) { nusxa(x.nomi) }) }.orEmpty() },
+                rows = s.first, cols = listOf(
                     QCol("Sana", 100.dp, sort = { it.sana }) { formatDate(it.sana) },
                     QCol("Amal", 70.dp, sort = { it.op }) { it.op },
                     QCol("Material", 340.dp, sort = { it.nomi.lowercase() }) { it.nomi },
@@ -333,7 +337,8 @@ private fun OmborObjects(c: Ctx) {
         val rows: List<StockRow> = filterStock(st.valueOrNull().orEmpty(), OmborScope.AllObjects, q)
         QHint("${rows.size} ta qator")
         GridTable(
-            rows, listOf(
+            qoshimcha = { r -> r.singleOrNull()?.obyektId?.let { obyektBandlari(c, it) }.orEmpty() },
+            rows = rows, cols = listOf(
                 QCol("Obyekt", 300.dp, sort = { (it.obyektId?.let { id -> names[id] } ?: "").lowercase() }) { it.obyektId?.let { id -> names[id] } ?: "#${it.obyektId}" },
                 QCol("Material", 420.dp, sort = { it.nomi.lowercase() }) { it.nomi },
                 QCol("Qoldiq", 130.dp, true, { it.qoldiq }) { "${formatQty(it.qoldiq)} ${uz.anncorp.smeta.core.data.displayUnit(it.birligi)}" },
@@ -341,4 +346,11 @@ private fun OmborObjects(c: Ctx) {
             ),
         )
     }
+}
+
+/** A line of the command log: it can be focused, walked with the arrows and copied. */
+@Composable
+private fun MatnQator(matn: String, content: @Composable () -> Unit) {
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    QatorMenyu({ listOf(uz.anncorp.qurai.ui.menyu.QBand(wt("Nusxalash")) { nusxa(matn) }) }, content = content)
 }

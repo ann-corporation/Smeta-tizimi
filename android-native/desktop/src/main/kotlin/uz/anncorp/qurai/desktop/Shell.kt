@@ -292,7 +292,7 @@ fun MainScreen(
             is QobiqNishon.Sozlama -> { bolimga(n.qatlam); if (n.qatlam == "men") menBolim = n.kod }
             QobiqNishon.Ai -> bolimga("ai")
             // The site's `/q/a/<page>` lives under Asboblar: the rail shows where the page belongs.
-            is QobiqNishon.Veb -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Veb(n, nom) }
+            is QobiqNishon.Veb -> vebNativ(n.biletYol)?.let { openMod(it, nom) } ?: run { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Veb(n, nom) }
             QobiqNishon.Yoq -> Unit
         }
     }

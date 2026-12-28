@@ -256,6 +256,7 @@ fun FaktQamrovDialog(
                     items(istisnoli.take(KORSAT_CHEGARA), key = { it.id }) { q ->
                         val ota = q.otaIshId != null && q.otaIshId in chiqarilgan
                         val chiq = q.id in chiqarilgan || ota
+                        BelgiQator(!chiq, !ota && urinish == null, q.nom, { chiqarilgan = if (q.id in chiqarilgan) chiqarilgan - q.id else chiqarilgan + q.id }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(!chiq, { chiqarilgan = if (q.id in chiqarilgan) chiqarilgan - q.id else chiqarilgan + q.id }, enabled = !ota && urinish == null)
                             Text(turNomi(q.tur) + " " + (q.kod?.let { "$it " } ?: "") + q.nom, Modifier.weight(1f), style = Q.type.bodySmall, color = if (chiq) Q.colors.textMute else Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -263,6 +264,7 @@ fun FaktQamrovDialog(
                             Text(qty(q.fakt), Modifier.width(80.dp), style = Q.type.bodySmall, color = Q.colors.textDim); Text(qty(q.ochiq), Modifier.width(90.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
                             Text((if (q.hajm > 0) "+" else "") + qty(q.hajm) + " " + (q.birlik ?: ""), Modifier.width(110.dp), style = Q.type.bodySmall, color = Q.colors.text, fontWeight = FontWeight.SemiBold)
                             Text(money(q.summa), Modifier.width(130.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
+                        }
                         }
                     }
                     if (istisnoli.size > KORSAT_CHEGARA) item { Text(t("yana {n} ta istisno — yuqoridagi tur tugmalari bilan boshqaring", mapOf("n" to (istisnoli.size - KORSAT_CHEGARA))), style = Q.type.labelSmall, color = Q.colors.textMute) }
@@ -277,11 +279,14 @@ fun FaktQamrovDialog(
                                 Text(t("Hozirgi fakt"), Modifier.width(100.dp), style = Q.type.labelSmall, color = Q.colors.textMute); Text(t("Yangi fakt"), Modifier.width(100.dp), style = Q.type.labelSmall, color = Q.colors.textMute); Text(t("Farq"), Modifier.width(110.dp), style = Q.type.labelSmall, color = Q.colors.textMute)
                             }
                             reja.oshganlar.take(KORSAT_CHEGARA).forEach { q ->
+                                BelgiQator(q.id in tuzTanlangan, true, q.nom, { tuzTanlangan = if (q.id in tuzTanlangan) tuzTanlangan - q.id else tuzTanlangan + q.id },
+                                    { tuzTanlangan = reja.oshganlar.map { it.id }.toSet() }, { tuzTanlangan = emptySet() }) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(q.id in tuzTanlangan, { tuzTanlangan = if (q.id in tuzTanlangan) tuzTanlangan - q.id else tuzTanlangan + q.id })
                                     Text(turNomi(q.tur) + " " + (q.kod?.let { "$it " } ?: "") + q.nom, Modifier.weight(1f), style = Q.type.bodySmall, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(qty(q.smeta), Modifier.width(90.dp), style = Q.type.bodySmall, color = Q.colors.textDim); Text(qty(q.fakt), Modifier.width(100.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
                                     Text(qty(q.fakt + q.hajm), Modifier.width(100.dp), style = Q.type.bodySmall, color = Q.colors.textDim); Text(qty(q.hajm) + " " + (q.birlik ?: ""), Modifier.width(110.dp), style = Q.type.bodySmall, color = Q.colors.danger, fontWeight = FontWeight.SemiBold)
+                                }
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

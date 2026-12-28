@@ -120,7 +120,7 @@ class VebKoprik(private val ozSahifa: () -> Boolean, private val xabar: (String)
 
 /** Prints the page of [e] (TTN, month pack, AOSR, F-2 as the site shows them) through the Windows print dialog. FX thread only. */
 private fun sahifaniChopEt(e: WebEngine, xabar: (String) -> Unit) {
-    val ish = javafx.print.PrinterJob.createPrinterJob() ?: run { xabar(st("Printer topilmadi")); return }
+    val ish = javafx.print.PrinterJob.createPrinterJob() ?: run { xabar(wt("Printer topilmadi")); return }
     if (ish.showPrintDialog(null)) { e.print(ish); ish.endJob() }
 }
 
@@ -177,7 +177,7 @@ fun IchkiVeb(sv: Services, biletYol: String, nom: String) {
             QButton("", { Platform.runLater { runCatching { engine[0]?.history?.go(-1) } } }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft, enabled = holat is Holat.Tayyor)
             QButton("", { if (holat is Holat.Tayyor) Platform.runLater { engine[0]?.reload() } else urinish++ }, kind = QButtonKind.Ghost, icon = QIcons.RefreshCw)
             Text(xabar ?: "", Modifier.weight(1f), style = aMatn(QobiqMavzu.F12), color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            QButton(st("Chop etish"), { Platform.runLater { engine[0]?.let { e -> sahifaniChopEt(e) { m -> javax.swing.SwingUtilities.invokeLater { xabar = m } } } } }, kind = QButtonKind.Ghost, enabled = holat is Holat.Tayyor)
+            QButton(wt("Chop etish"), { Platform.runLater { engine[0]?.let { e -> sahifaniChopEt(e) { m -> javax.swing.SwingUtilities.invokeLater { xabar = m } } } } }, kind = QButtonKind.Ghost, enabled = holat is Holat.Tayyor)
             QButton(st(QobiqVeb.TASHQI_TUGMA), { scope.launch { openWebSigned(sv, biletYol, QobiqVeb.saytYol(biletYol), tashqi = true) } }, kind = QButtonKind.Ghost)
         }
         if (holat is Holat.Tayyor && yuklanish > 0.01 && yuklanish < 0.99) LinearProgressIndicator(progress = { yuklanish.toFloat() }, modifier = Modifier.fillMaxWidth().height(2.dp))

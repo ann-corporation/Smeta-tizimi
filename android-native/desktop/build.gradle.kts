@@ -63,7 +63,12 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Headless Compose UI tests: menus are opened and shortcuts fired on the real composables, without a window.
+    testImplementation(compose.desktop.uiTestJUnit4)
 }
+
+// Tests render real screens on demo data: keep them away from the developer's own app data.
+tasks.withType<Test>().configureEach { environment("APPDATA", layout.buildDirectory.dir("test-appdata").get().asFile.absolutePath) }
 
 compose.desktop {
     application {
