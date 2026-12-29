@@ -81,3 +81,20 @@
 3. Qo'llanmagan migratsiyalar qachon qo'llanishi.
 4. Xarita (yo'l masofasi) xizmati masalasini hal qilish.
 5. Yangiliklar lentasida kelajak sanalar hali turibdi (2027-03-02 gacha).
+
+## 2026-12-29
+
+- **Oxirgi ko'rilgan commit:** `f4f368b` (#1345), origin/main.
+- **Yozilgan fayllar:** `qoralama-2026-12-29.md`, `JURNAL.md`.
+- **Haftalik fayl:** yozilmadi (seshanba). Keyingisi 04.01.
+
+**Kechiktirilgan mavzular:**
+
+- #1330, #1334 (server qismi), #1338, #1345, #1335 (chegaralar): migratsiya PR matni bo'yicha qo'llanmagan.
+- #1340, #1341, #1343, #1346, #1348: ilovalarning yangi versiyasi yuklab olishga chiqmagan.
+
+**Egasidan kutilayotgan:**
+
+1. 1–3-postlardan oldin saytda tekshirish (Oyni topshirish, ombor qabuli, kassa orderi).
+2. Qo'llanmagan migratsiyalar qachon qo'llanishi.
+3. Oldingi savollar hali ochiq: bepul javoblarni e'lon qilish, xarita xizmati (#1308), lentadagi kelajak sanalar.
