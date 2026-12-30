@@ -338,6 +338,11 @@ export const onRequestPost: PagesFunction<{
            (20270303163000). Yozmaydi; a'zolik + financial.read RPC ichida; shartnoma_id MAJBURIY (butun kompaniya bo'yicha og'ir so'ralmaydi). */
         tolov_zanjir_v1: 'kompaniya_actor',
         shartnoma_tolov_qabul_holat_v1: 'kompaniya_actor',
+        /* Pretenziyalar (20270303164200): ro'yxat (shartnoma yoki kompaniya bo'yicha ochiqlar), bitta qayd, shakl manbalari. stable; a'zolik + document.read,
+           pul kalitlari financial.read bo'lmasa qaytmaydi - hammasi RPC ichida. */
+        shartnoma_pretenziya_royxat_v1: 'kompaniya_actor',
+        shartnoma_pretenziya_ol_v1: 'kompaniya_actor',
+        shartnoma_pretenziya_manba_v1: 'kompaniya_actor',
         shartnoma_oylik_paket_tekshir_v1: 'obyekt_actor',
         /* Egasi 2026-10-23: shartnoma svodi (nakopitelniy F2 nazorati) va akt-sverka — DS, F2 reestri, sotuv, to'lov. `stable`, a'zolik + f2.read ichida. */
         shartnoma_svod_v1: 'kompaniya_actor',
@@ -624,6 +629,15 @@ export const onRequestPost: PagesFunction<{
         const sid = Number(so.shartnoma_id);
         if (!Number.isSafeInteger(sid) || sid <= 0) return Response.json({ ok: false, error: "shartnoma_id majburiy" });
         q.set('p_shartnoma_id', String(sid));
+      }
+      if (so.soro === 'shartnoma_pretenziya_royxat_v1' || so.soro === 'shartnoma_pretenziya_ol_v1' || so.soro === 'shartnoma_pretenziya_manba_v1') {
+        const b = so as unknown as Record<string, unknown>; const kerak = so.soro === 'shartnoma_pretenziya_ol_v1' ? ['id'] : so.soro === 'shartnoma_pretenziya_manba_v1' ? ['shartnoma_id', 'obyekt_id'] : ['shartnoma_id'];
+        for (const k of kerak) {
+          if (b[k] == null || b[k] === '') { if (k === 'id') return Response.json({ ok: false, error: 'id majburiy' }); continue; }
+          const n = Number(b[k]);
+          if (!Number.isSafeInteger(n) || n <= 0) return Response.json({ ok: false, error: `${k} noto'g'ri` });
+          q.set('p_' + k, String(n));
+        }
       }
       if (so.soro === 'hr_oy_v1' || so.soro === 'hr_kpi_v1' || so.soro === 'hr_oylik_buxgalteriya_v1') {
         const oy = (so as { oy?: unknown }).oy;
@@ -1111,6 +1125,9 @@ export const onRequestPost: PagesFunction<{
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && String(so.soro).startsWith('shartnoma_pretenziya_')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Pretenziyalar reestri bu bazada hali yoqilmagan.' });
         }
         if (rr.status === 404 && (so.soro === 'tolov_zanjir_v1' || so.soro === 'shartnoma_tolov_qabul_holat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ushlanma va yakuniy qabul hisobi bu bazada hali yoqilmagan.' });

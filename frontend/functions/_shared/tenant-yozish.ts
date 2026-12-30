@@ -65,6 +65,8 @@ export const P_ID_JADVAL: Readonly<Record<string, string>> = {
   ish_turi_yoz: 't2_ish_turi', ish_turi_saqla_v1: 't2_ish_turi',
   shartnoma_saqla_v2: 't2_shartnoma',
   shartnoma_hujjat_ajrat_v1: 't2_shartnoma_hujjat',
+  shartnoma_pretenziya_saqla_v1: 't2_shartnoma_pretenziya', shartnoma_pretenziya_holat_v1: 't2_shartnoma_pretenziya',
+  shartnoma_pretenziya_dalil_v1: 't2_shartnoma_pretenziya', shartnoma_pretenziya_summa_v1: 't2_shartnoma_pretenziya',
   grafik_yangilash: 't2_grafik_qator', grafik_sozlama_saqla: 't2_grafik_qator',
   kompaniya_yangila: 't2_kompaniya',
   narx_protokol_tasdiqla: 't2_price_basis', narx_protokol_bekor: 't2_price_basis',
