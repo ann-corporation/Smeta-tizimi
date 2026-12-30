@@ -244,9 +244,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjat, bekor — RPC ham document.write ni tekshiradi. */
   sklad_kirish_nazorat_yoz_v1: 'document.write',
   sklad_kirish_nazorat_yop_v1: 'document.write',
-  aosr_ijro_sxema_yoz_v1: 'document.write',
-  aosr_ijro_geodez_yoz_v1: 'document.write',
-  aosr_ijro_bekor_v1: 'document.write',
+  /* Geodezist (20270303202000): survey.write - faqat biriktirilgan obyektda, faqat o'z yozuvini bekor qiladi (RPC tekshiradi). */
+  aosr_ijro_sxema_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_geodez_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_bekor_v1: 'document.write|survey.write',
   kompaniya_logo_saqla: 'company.profile.update',
   nakrutka_podval_saqla: 'narx.write',
   nakrutka_podval_ochir: 'narx.write',

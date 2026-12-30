@@ -53,10 +53,10 @@ describe('sifat-yuk', () => {
     expect(typeof sifatYuk('sklad_kirish_nazorat_yop_v1', { kompaniya_id: 5, nazorat_id: 1, yop_amal: 'ochir', sabab: 'Uzoq sabab', operation_id: OP }, 42)).toBe('string');
   });
 
-  it('ruxsat: gateway va buyruq reyestri bir xil (document.write), o‘qish document.read', () => {
+  it('ruxsat: gateway va buyruq reyestri bir xil (document.write; ijro sxemasi va akt - geodezist survey.write ham), o‘qish document.read', () => {
     for (const a of ['sklad_kirish_nazorat_yoz_v1', 'sklad_kirish_nazorat_yop_v1', 'aosr_ijro_sxema_yoz_v1', 'aosr_ijro_geodez_yoz_v1', 'aosr_ijro_bekor_v1']) {
       expect(dataPermission(a, true)).toBe('document.write');
-      expect(writeCommandPermission(a)).toBe('document.write');
+      expect(writeCommandPermission(a)).toBe(a.startsWith('aosr_ijro_') ? 'document.write|survey.write' : 'document.write');
     }
     expect(dataPermission('sklad_kirish_nazorat_royxat_v1', false)).toBe('document.read');
     expect(dataPermission('aosr_ijro_royxat_v1', false)).toBe('document.read');

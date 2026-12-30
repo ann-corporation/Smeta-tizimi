@@ -47,6 +47,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
      middleware va sb-yoz ijaradorlik tekshiruvi shuni ishlatadi. RPC ham shuni tekshiradi. */
   /* Ish jurnallari (20270222180000): fakt yozuvi bilan bir xil ruxsat (RPC ham shuni tekshiradi). */
   if (/^aosr_jurnal_/.test(n)) return write ? 'fakt.write' : 'fakt.read';
+  /* Geodezist ekrani (20270303202000): pulsiz, faqat biriktirilgan obyekt (RPC tekshiradi). document.read ATAYLAB emas - u shartnoma summalarini ham ochadi. */
+  if (/^aosr_ijro_geodezist_/.test(n)) return write ? 'command.unregistered' : 'survey.write|document.write';
   if (/^maydon_/.test(n)) return write ? writeCommandPermission(n, body).split('|')[0] : 'fakt.read';
   if (n === 'naryad_yoz_v1') return write && body.naryad_amal === 'bajarildi' ? 'self.work.write|smeta.write' : 'smeta.write';
   if (write) {
@@ -190,7 +192,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'gas') return 'control.global.read'; // T1 emergency adapter is not a tenant permission bypass.
   /* Kompaniya hujjati - document.write. self.work.write (usta, brigadir) faqat O'Z ISHI SURATI uchun: cheklovni handler formadagi kompaniya bo'yicha tekshiradi (_shared/oz-ish-surati.ts). */
   /* Ombor (warehouse.write/receive) va ta'minot (procurement.write) - faqat kirim hujjatining asl fayli (nakladnoy, ESF, prixod); chegara o'sha handlerda. */
-  if (api === 'hujjat-yukla') return 'document.write|self.work.write|warehouse.write|warehouse.receive|procurement.write';
+  /* Geodezist (survey.write) - faqat o'z obyektining sxema/geodezik akt fayli; chegara o'sha handlerda. */
+  if (api === 'hujjat-yukla') return 'document.write|self.work.write|warehouse.write|warehouse.receive|procurement.write|survey.write';
   /* Yagona hujjat yasash (royxat + yarat): sayt F-2/F-3 Excel ini yuklab olish bilan bir xil darajada — document.read; obyekt egaligi obyekt_id bo'yicha. */
   if (api === 'hujjat-yarat') return 'document.read';
   /* Laboratoriya: so'rov yuborish — pudratchi (document.write); protokol natijasi laboratoriya a'zosi (inspektor) tomonidan — rol va aloqa bazada tekshiriladi. */
