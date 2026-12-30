@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 import type { NormWork } from '../catalog-extraction/norm-catalog';
 import { dalilOl, dalilSolishtir, markasiz, parametrlar } from './norm-dalil';
 import { NormMoslash, normMatni } from './norm-moslash';
-import { normIborasi, ozbekchami } from './norm-ozbekcha';
+import { nomalumFel, normIborasi, ozbekchami } from './norm-ozbekcha';
 
 const p = (s: string, tur: string) => parametrlar(s).filter(x => x.tur === tur).map(x => [x.quyi, x.yuqori]);
 describe('norm-dalil — parametr va material belgisi', () => {
   it('beton klassi, markasi va GOST parametr emas; o‘lcham saqlanadi', () => {
     expect(markasiz('Устройство перемычек В15 /М-200')).toBe('Устройство перемычек');
     expect(markasiz('БЕТОН КЛ. В7,5 толщиной 100 мм')).toContain('толщиной 100 мм');
+    for (const x of ['балки длиной 6 м 100 шт', 'толщиной в 10-15 мм', 'в 10 слоев', 'ТОЛЩИНОЙ В 15 ММ']) expect(markasiz(x)).toBe(x);
     expect(markasiz('Прокладка труб 25 мм на 15 м')).toBe('Прокладка труб 25 мм на 15 м');
   });
   it('oraliq, sm va diametr bir xil birlikka keladi', () => {
     expect(p('толщиной до 10 мм', 'qalinlik')).toEqual([[0, 10]]);
+    expect(p('толщиной не менее 50 мм', 'qalinlik')).toEqual([[50, Infinity]]);
     expect(p('толщиной 15 см', 'qalinlik')).toEqual([[150, 150]]);
     expect(p('Стяжка 5 см', 'qalinlik')).toEqual([[50, 50]]);
     expect(p('труба ПЭ 110', 'diametr')).toEqual([[110, 110]]);
@@ -31,6 +33,9 @@ describe('norm-dalil — parametr va material belgisi', () => {
     const r = dalilSolishtir(dalilOl('Демонтаж плитки со стен'), dalilOl('ОБЛИЦОВКА ПОТОЛКОВ'));
     expect([r.amalZid, r.zid]).toEqual([true, ['joy']]);
     expect(dalilOl('Монтаж без демонтажа').amal).toBe('ISH');
+    for (const x of ['Съём дверных блоков', 'Снять вентиляторы', 'Сбивка штукатурки', 'Вскрытие покрытий', 'Удалить покрытие']) expect(dalilOl(x).amal, x).toBe('BUZISH');
+    for (const x of ['Монтаж и демонтаж инвентарных лесов', 'Установка лесов с последующей разборкой']) expect(dalilOl(x).amal, x).toBeNull();
+    expect(dalilOl('Вентилятор дымоудаления крышный').amal).toBe('ISH');
   });
 });
 
@@ -41,6 +46,9 @@ describe('norm-ozbekcha — kundalik yozuv -> normativ ibora', () => {
   ])('%s', (uz, ru) => expect(normIborasi(uz)).toMatch(ru));
   it('ruscha normativ matnga tegilmaydi, lotin tovar belgisi uni o‘zbekcha qilmaydi', () => {
     for (const s of ['УСТРОЙСТВО СТЯЖЕК ЦЕМЕНТНЫХ ТОЛЩИНОЙ 20 ММ', 'РАЗРАБОТКА ГРУНТА ЭКСКАВАТОРАМИ KOMATSU']) { expect(ozbekchami(s)).toBe(false); expect(normMatni(s)).toBe(s); }
+    for (const s of ['Водоотлив из котлованов', 'Батарея аккумуляторная', 'Заделка раковин в бетоне', 'Заделка штроб', 'Заливка стыков']) expect(normMatni(s)).toBe(s);
+    expect(nomalumFel('Devorni qirtishlash')).not.toBeNull();
+    expect(nomalumFel('Devorni suvash')).toBeNull();
     expect(normMatni('Железная дверь')).toBe('металлических дверь');
   });
 });

@@ -7,7 +7,7 @@ import { t } from '../../i18n/til';
 import type { NormWork } from '../catalog-extraction/norm-catalog';
 import type { EstimateDoc } from '../smeta-studio/model';
 import { ifodaHisobla } from '../smeta-ai/ifoda';
-import { BUZISH, dalilOl, parametrlar } from '../smeta-ai/norm-dalil';
+import { BUZISH, dalilOl } from '../smeta-ai/norm-dalil';
 import { normMatni } from '../smeta-ai/norm-moslash';
 import { ildizlar } from '../smeta-ai/matn-qidiruv';
 import { kodKalit } from '../smeta-ai/resurs-kalit';
@@ -54,10 +54,25 @@ function ustqoymaTop(k: AiKatalog, asosiy: { kod: string; nom: string }): NormWo
   const bir = l.filter(w => bosh(w.name ?? '') === bosh(asosiy.nom));
   return bir.length === 1 ? bir[0] : null;
 }
-/** Matndagi yagona aniq qalinlik, mm; bir nechta yoki oraliq bo'lsa null. */
-function qalinlik(matn: string): number | null {
-  const l = [...new Set(parametrlar(matn).filter(p => p.tur === 'qalinlik').map(p => (p.quyi === 0 || p.quyi === p.yuqori ? p.yuqori : NaN)))];
-  return l.length === 1 && Number.isFinite(l[0]) && l[0] > 0 ? l[0] : null;
+type Qalinlik = { tur: 'YOQ' | 'NOANIQ' } | { tur: 'ANIQ'; mm: number; /** «толщиной до N» */ gacha: boolean };
+/** Qalinlik emas: diametr, fraksiya, katak, kenglik/balandlik; va ostidagi boshqa qatlam («по плитам толщиной 220 мм»). */
+const BOSHQA_OLCHAM = /(?:диаметр\p{L}*|фракци\p{L}*|ячейк\p{L}*|шаг\p{L}*|ширин\p{L}*|высот\p{L}*|длин\p{L}*|глубин\p{L}*|сечени\p{L}*|размер\p{L}*|труб\p{L}*|(?<!\p{L})[dд]\s*=|ø)[^,;()]{0,24}$/iu;
+const OSTKI_QATLAM = /(?<!\p{L})(?:по|под|на|поверх)\s+(?:\p{L}+\s+){0,2}?(?:плит|утеплит|теплоизол|основани|перекрыт|бетон|стяжк|стен|подготов|щебн|песк)\p{L}*[^,;()]{0,24}$/iu;
+/** Ishning o'z qalinligi. Bir nechta qiymat yoki oraliq bo'lsa taxmin qilinmaydi — NOANIQ. */
+export function qalinlikOl(matn: string): Qalinlik {
+  const t = matn.replace(/ё/gi, 'е').replace(/\s+/g, ' ');
+  const oz = new Map<number, boolean>();
+  let ostki = 0, oraliq = false;
+  for (const m of t.matchAll(/(?<![\d.,xх×*\/])(\d+(?:[.,]\d+)?)\s*(?:[-–]\s*(\d+(?:[.,]\d+)?)\s*)?(мм|см)(?![\p{L}\d²³])(?!\s*[xх×*])/giu)) {
+    const oldi = t.slice(0, m.index);
+    if (BOSHQA_OLCHAM.test(oldi)) continue;
+    if (OSTKI_QATLAM.test(oldi)) { ostki++; continue; }
+    if (m[2]) { oraliq = true; continue; }
+    oz.set(Number(m[1].replace(',', '.')) * (m[3].toLowerCase() === 'см' ? 10 : 1), /(?<!не\s)(?:до|менее)\s*:?\s*$|не более\s*$/iu.test(oldi));
+  }
+  if (oraliq || oz.size > 1) return { tur: 'NOANIQ' };
+  if (oz.size === 1) { const [[mm, gacha]] = oz; return mm > 0 ? { tur: 'ANIQ', mm, gacha } : { tur: 'NOANIQ' }; }
+  return { tur: ostki ? 'NOANIQ' : 'YOQ' };
 }
 
 const taxminQosh = (eski: string | null | undefined, yangi: string) => (eski ? `${eski}; ${yangi}` : yangi);
@@ -67,7 +82,7 @@ function bogla(q: RoyxatQatori, k: AiKatalog): RoyxatQatori {
   const { birlikOtkazish: _b, taxmin: _t, ...qolgan } = q.niyat;
   const niyat: AiIsh = { ...qolgan, taxmin: null };
   const tanlangan = niyat.tanlangan;
-  let taxmin: string | null = q.ish.ogoh.some(o => o === 'BIRLIK_YOQ' || o === 'BIRLIK_NOMALUM') ? t('Birlik hujjatda aniq emas, {b} deb olindi', { b: niyat.birlik }) : null;
+  let taxmin: string | null = null;
   if (q.ish.ogoh.includes('HAJM_NOANIQ')) taxmin = taxminQosh(taxmin, t('Hajm hujjatda noaniq yozilgan'));
   const qoshimchalar: AiIsh[] = [];
   if (tanlangan) {
@@ -78,20 +93,27 @@ function bogla(q: RoyxatQatori, k: AiKatalog): RoyxatQatori {
       if (koef) niyat.birlikOtkazish = { norma: asos, koef };
       else if (SANOQ[niyat.birlik] === asos) { niyat.birlikOtkazish = { norma: asos, koef: '1' }; taxmin = taxminQosh(taxmin, t('Norma birligi «{n}»: 1 {b} = 1 {n} deb olindi', { n: asos.toLowerCase(), b: niyat.birlik })); }
     }
-    const matn = normMatni(q.ish.nom);
-    const berilgan = qalinlik(matn), normada = qalinlik(tanlangan.nom);
+    const normada = qalinlikOl(tanlangan.nom), u = dalilOl(tanlangan.nom).ustqoyma ? null : ustqoymaTop(k, tanlangan);
     if (dalilOl(tanlangan.nom).ustqoyma) taxmin = taxminQosh(taxmin, t('Bu qo‘shimcha norma: necha marta qo‘llanishini tekshiring'));
-    else if (berilgan != null && normada != null && Math.abs(berilgan - normada) > 1e-6 && !q.qoshimchaHujjatda) {
-      const u = ustqoymaTop(k, tanlangan), m = u && QATLAM_USTQOYMA.exec(u.name ?? '');
-      if (u && m) {
-        const qadam = Number((m[1] ?? '1').replace(',', '.')) * (m[2].toUpperCase() === 'СМ' ? 10 : 1), farq = Math.abs(berilgan - normada);
-        const qiymat = ifodaHisobla(`${farq}/${qadam}`).qiymat, mm = vergul(String(Math.round(farq * 1000) / 1000));
-        const sabab = t('hujjatda {a} mm, normada {n} mm: farq {f} mm, har {q} mm uchun, {m} marta', { a: vergul(String(berilgan)), n: vergul(String(normada)), f: mm, q: vergul(String(qadam)), m: vergul(qiymat) });
-        qoshimchalar.push({ ...qolgan, id: `${niyat.id}:qalinlik`, taxmin: null, tavsif: `${niyat.tavsif} (${t('qalinlik farqi')})`, nomzodlar: [], hajmIzoh: sabab, material: null, minus: berilgan < normada,
-          ...(niyat.birlikOtkazish && ishAsosBirligi(k, u.unitCode) === niyat.birlikOtkazish.norma ? { birlikOtkazish: niyat.birlikOtkazish } : {}),
-          tanlangan: { workId: u.id, kod: u.code, nom: u.name ?? '', birlik: u.unitCode, sabab, ...(tanlangan.qolda ? { qolda: true } : {}) },
-          koeffitsientlar: [{ nom: `Изменение толщины на ${mm} мм`, qiymat, qollanish: 'ALL', asos: `норма на каждые ${vergul(String(qadam))} мм; в документе ${vergul(String(berilgan))} мм, в норме ${vergul(String(normada))} мм` }] });
-      } else if (!/ТОЛЩИН\S*\s+(?:СЛОЯ\s+)?ДО/i.test(tanlangan.nom)) taxmin = taxminQosh(taxmin, t('Qalinlik hujjatda {a} mm, normada {n} mm; qo‘shimcha norma topilmadi', { a: vergul(String(berilgan)), n: vergul(String(normada)) }));
+    else if (normada.tur === 'ANIQ') {
+      const berilgan = qalinlikOl(normMatni(q.ish.nom)), N = vergul(String(normada.mm));
+      // «до 10 мм» normaga 8 mm kiradi, lekin jadvalda «на каждый мм изменения» bo'lsa ayirish-ayirmaslik smetachining qarori.
+      const farq = berilgan.tur === 'ANIQ' ? berilgan.mm - normada.mm : 0, ichida = normada.gacha && farq <= 0;
+      if (berilgan.tur === 'NOANIQ' || (berilgan.tur === 'YOQ' && u)) taxmin = taxminQosh(taxmin, t('Ishning qalinligi hujjatdan aniq o‘qilmadi, normada {n} mm: tekshiring', { n: N }));
+      else if (berilgan.tur === 'ANIQ' && Math.abs(farq) > 1e-6 && !(ichida && !u)) {
+        const m = u && QATLAM_USTQOYMA.exec(u.name ?? ''), B = vergul(String(berilgan.mm));
+        if (q.ish.qoshimchaHujjatda) taxmin = taxminQosh(taxmin, t('Qalinlik hujjatda {a} mm, normada {n} mm. Qo‘shimchasi hujjatda alohida qator, shuning uchun avtomatik qo‘shilmadi', { a: B, n: N }));
+        else if (ichida) taxmin = taxminQosh(taxmin, t('Norma {n} mm gacha, hujjatda {a} mm: farqni ayirish kerakmi, o‘zingiz hal qiling', { a: B, n: N }));
+        else if (u && m) {
+          const qadam = Number((m[1] ?? '1').replace(',', '.')) * (m[2].toUpperCase() === 'СМ' ? 10 : 1), mutlaq = Math.round(Math.abs(farq) * 1000) / 1000;
+          const qiymat = ifodaHisobla(`${mutlaq}/${qadam}`).qiymat, mm = vergul(String(mutlaq)), Q = vergul(String(qadam));
+          const sabab = t('hujjatda {a} mm, normada {n} mm: farq {f} mm, har {q} mm uchun, {m} marta', { a: B, n: N, f: mm, q: Q, m: vergul(qiymat) });
+          qoshimchalar.push({ ...qolgan, id: `${niyat.id}:qalinlik`, taxmin: null, tavsif: `${niyat.tavsif} (${t('qalinlik farqi')})`, nomzodlar: [], hajmIzoh: sabab, material: null, minus: farq < 0,
+            ...(niyat.birlikOtkazish && ishAsosBirligi(k, u.unitCode) === niyat.birlikOtkazish.norma ? { birlikOtkazish: niyat.birlikOtkazish } : {}),
+            tanlangan: { workId: u.id, kod: u.code, nom: u.name ?? '', birlik: u.unitCode, sabab, ...(tanlangan.qolda ? { qolda: true } : {}) },
+            koeffitsientlar: [{ nom: `Изменение толщины на ${mm} мм`, qiymat, qollanish: 'ALL', asos: `норма на каждые ${Q} мм; в документе ${B} мм, в норме ${N} мм` }] });
+        } else taxmin = taxminQosh(taxmin, t('Qalinlik hujjatda {a} mm, normada {n} mm; qo‘shimcha norma topilmadi', { a: B, n: N }));
+      }
     }
   }
   niyat.taxmin = taxmin;
@@ -119,36 +141,57 @@ function nomShifrgaMos(nom: string, norma: string): boolean {
   return BUZISH.test(normMatni(nom)) === BUZISH.test(norma) && bir / Math.min(a.size, b.size || 1) >= 0.3;
 }
 
-function qatorQur(ish: RoyxatIshi, r: AvtoNatija | null, s: IshMoslashSorovi, birlik: Birlik, qoshimchaHujjatda: boolean, k: AiKatalog): RoyxatQatori {
+/** Hujjatdagi miqdor va masshtabi formula ko'rinishida («1.44*100»); foydalanuvchi birlikni almashtirsa ham masshtab yo'qolmaydi. */
+const hujjatHajmi = (ish: RoyxatIshi): string | null => { const koef = birlikOl(ish.birlik)?.koef ?? '1'; return ish.hajm == null ? null : koef === '1' ? ish.hajm : `${ish.hajm}*${koef}`; };
+
+const UMUMIY_SOZ = new Set(ildizlar('на каждый каждые каждая последующий последующие изменение изменения толщина толщины добавлять исключать добавляется исключается слой слоя устройство норма норме мм см раз раза прибавлять при'));
+const mavzu = (nom: string) => ildizlar(normMatni(nom)).filter(x => !UMUMIY_SOZ.has(x) && !/\d/.test(x));
+/** «На каждые 5 мм изменения толщины…» qatori hujjatda qaysi ishga tegishli: shu bo'limda undan oldingi, mavzusi eng yaqin ish. */
+export function qoshimchalarniBogla(ishlar: readonly RoyxatIshi[]): RoyxatIshi[] {
+  const egasi = new Set<string>();
+  ishlar.forEach((x, i) => {
+    const n = normMatni(x.nom);
+    if (!dalilOl(n).ustqoyma || !/толщин/i.test(n)) return;
+    const s = new Set(mavzu(x.nom));
+    let eng: { id: string; ball: number } | null = null;
+    for (let j = i - 1; j >= 0 && ishlar[j].bolim === x.bolim; j--) {
+      if (dalilOl(normMatni(ishlar[j].nom)).ustqoyma) continue;
+      const ball = mavzu(ishlar[j].nom).filter(y => s.has(y)).length;
+      if (s.size ? ball > (eng?.ball ?? 0) : !eng && qalinlikOl(normMatni(ishlar[j].nom)).tur !== 'YOQ') eng = { id: ishlar[j].id, ball };
+    }
+    if (eng) egasi.add(eng.id);
+  });
+  return egasi.size ? ishlar.map(x => (egasi.has(x.id) ? { ...x, qoshimchaHujjatda: true } : x)) : [...ishlar];
+}
+
+function qatorQur(ish: RoyxatIshi, r: AvtoNatija | null, s: IshMoslashSorovi, birlik: Birlik | null, k: AiKatalog): RoyxatQatori {
   const nomzodlar = r && r.holat !== 'TOPILMADI' ? r.nomzodlar.slice(0, 5) : [];
   let tanlangan: TanlanganIsh | null = r?.avto ?? null;
   if (tanlangan && r?.holat === 'KOD' && !nomShifrgaMos(ish.nom, tanlangan.nom)) tanlangan = { ...tanlangan, taxmin: true, sabab: t('Hujjatdagi shifr topildi, lekin norma nomi ish nomiga o‘xshamaydi') };
   const birinchi = nomzodlar[0];
   if (!tanlangan && birinchi) tanlangan = { workId: birinchi.id, kod: birinchi.kod, nom: birinchi.nom, birlik: birinchi.birlik, taxmin: true,
     sabab: r?.kodTekshirish ? t('Hujjatdagi shifr katalogda aniq topilmadi, nom bo‘yicha eng yaqin norma') : birinchi.ishonch != null ? t('Eng yaqin variant (ishonch {f}%)', { f: Math.round(birinchi.ishonch * 100) }) : t('Eng yaqin variant') };
-  const b = birlikOl(ish.birlik), ifoda = ish.hajm == null ? null : b && b.koef !== '1' ? `${ish.hajm}*${b.koef}` : ish.hajm;
-  const niyat: AiIsh = { id: ish.id, bolim: ish.bolim, tavsif: ish.nom, qidiruv: s.qidiruv, birlik, hajmIzoh: null, material: null, holat: 'TAYYOR', toplam: [], ...hajmHisobla(ifoda), nomzodlar, tanlangan };
-  return bogla({ ish, niyat, qoshimchalar: [], chiqarilgan: false, ...(qoshimchaHujjatda ? { qoshimchaHujjatda: true } : {}) }, k);
+  const ifoda = hujjatHajmi(ish);
+  const niyat: AiIsh = { id: ish.id, bolim: ish.bolim, tavsif: ish.nom, qidiruv: s.qidiruv, birlik: birlik ?? 'шт', hajmIzoh: null, material: null, holat: 'TAYYOR', toplam: [], ...hajmHisobla(ifoda), ...(birlik ? {} : { hajm: null }), nomzodlar, tanlangan };
+  return bogla({ ish, niyat, qoshimchalar: [], chiqarilgan: false, ...(birlik ? {} : { birlikNomalum: true }) }, k);
 }
 
 const PARTIYA = 25;
-export async function royxatMosla(ishlar: readonly RoyxatIshi[], katalog: AiKatalog, m: Moslovchi, xotira: Xotira | null, progress?: (tayyor: number, jami: number) => void): Promise<RoyxatQatori[]> {
-  const out: RoyxatQatori[] = [];
+export async function royxatMosla(xomIshlar: readonly RoyxatIshi[], katalog: AiKatalog, m: Moslovchi, xotira: Xotira | null, progress?: (tayyor: number, jami: number) => void): Promise<RoyxatQatori[]> {
+  const out: RoyxatQatori[] = [], ishlar = qoshimchalarniBogla(xomIshlar);
   for (let i = 0; i < ishlar.length; i += PARTIYA) {
     const guruh = ishlar.slice(i, i + PARTIYA);
-    const sorov = guruh.map((ish): { s: IshMoslashSorovi; birlik: Birlik } => {
+    const sorov = guruh.map((ish): { s: IshMoslashSorovi; birlik: Birlik | null } => {
       const b = birlikOl(ish.birlik), kod = ish.kod?.trim().replace(/\s+/g, '').replace(/^(?=\d)/, 'Е') ?? '';
-      const birlik = b?.birlik ?? 'шт', hajm = b && ish.hajm != null ? hajmHisobla(`${ish.hajm}*${b.koef}`).hajm?.qiymat ?? null : null;
-      return { birlik, s: { id: ish.id, bolim: ish.bolim, qidiruv: [...(KOD.test(kod) ? [kod] : []), ish.nom], birlik, toplam: [], hajmIfoda: hajm,
-        ...(ish.izoh ? { tavsif: `${ish.nom} ${ish.izoh}` } : {}), birlikMatn: b ? birlikFiltri(b.birlik) : '' } };
+      const birlik = ish.birlikTanlangan ?? b?.birlik ?? null, hajm = birlik ? hajmHisobla(hujjatHajmi(ish)).hajm?.qiymat ?? null : null;
+      return { birlik, s: { id: ish.id, bolim: ish.bolim, qidiruv: [...(KOD.test(kod) ? [kod] : []), ish.nom], birlik: birlik ?? 'шт', toplam: [], hajmIfoda: hajm,
+        ...(ish.izoh ? { tavsif: `${ish.nom} ${ish.izoh}` } : {}), birlikMatn: birlik ? birlikFiltri(birlik) : '' } };
     });
     // Shu bo'limda allaqachon ishonchli tanlangan normalar keyingi qatorlarga yo'l ko'rsatadi (bir smetada bo'lim — bir to'plam).
     const qoshni: QoshniIsh[] = out.filter(q => q.niyat.tanlangan && !q.niyat.tanlangan.taxmin).map(q => ({ id: q.ish.id, bolim: q.ish.bolim, tanlangan: { kod: q.niyat.tanlangan!.kod } }));
     const natija = await m.mosla(sorov.map(x => x.s), qoshni, xotira);
     guruh.forEach((ish, j) => {
-      // Hujjatning o'zida qalinlik qo'shimchasi alohida qator bo'lib tursa, ikkinchi marta qo'shilmaydi.
-      const keyin = ishlar.slice(i + j + 1, i + j + 3).some(x => x.bolim === ish.bolim && dalilOl(normMatni(x.nom)).ustqoyma && /толщин|qalin/i.test(normMatni(x.nom)));
-      const q = qatorQur(ish, natija[j] ?? null, sorov[j].s, sorov[j].birlik, keyin, katalog);
+      const q = qatorQur(ish, natija[j] ?? null, sorov[j].s, sorov[j].birlik, katalog);
       out.push(q);
     });
     progress?.(out.length, ishlar.length);
@@ -171,7 +214,7 @@ export function normaTanla(q: RoyxatQatori, workId: string | null, katalog: AiKa
 }
 
 export function hajmQoy(q: RoyxatQatori, ifoda: string, katalog: AiKatalog): RoyxatQatori {
-  return bogla({ ...q, niyat: { ...q.niyat, ...hajmHisobla(ifoda) } }, katalog);
+  return bogla({ ...q, niyat: { ...q.niyat, ...hajmHisobla(ifoda), ...(q.birlikNomalum ? { hajm: null } : {}) } }, katalog);
 }
 
 /** Tayyor qatorlar (asosiy norma + qo'shimchasi) bitta BATCH uchun buyruqlarga aylanadi; asosiysi o'tmasa, qo'shimchasi ham o'tmaydi. */

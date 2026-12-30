@@ -24,6 +24,8 @@ const WORKS = [
   N('Е15-93-1-1', 'ШТУКАТУРКА ПОВЕРХНОСТЕЙ СТЕН ЦЕМЕНТНО-ИЗВЕСТКОВЫМ РАСТВОРОМ УЛУЧШЕННАЯ', '100 м2'),
   N('Е46-94-1-1', 'РАЗБОРКА ОБЛИЦОВКИ СТЕН ИЗ КЕРАМИЧЕСКИХ ГЛАЗУРОВАННЫХ ПЛИТОК', '100 м2'),
   N('Е15-93-2-1', 'ОБЛИЦОВКА СТЕН ИЗ КЕРАМИЧЕСКИХ ГЛАЗУРОВАННЫХ ПЛИТОК', '100 м2'),
+  N('Е15-96-1-1', 'ВЫРАВНИВАНИЕ ПОТОЛКОВ ГИПСОВЫМИ СМЕСЯМИ ТОЛЩИНОЙ ДО 10 ММ', '100 м2'),
+  N('Е15-96-1-2', 'НА КАЖДЫЙ ММ ИЗМЕНЕНИЯ ТОЛЩИНЫ ДОБАВЛЯЕТСЯ ИЛИ ИСКЛЮЧАЕТСЯ К НОРМЕ 15-96-001-01', '100 м2'),
   N('Е17-95-1-1', 'УСТАНОВКА УНИТАЗОВ С БАЧКОМ', '10 компл'),
 ];
 const katalog = { manifest: { revision: REV }, allWorks: () => WORKS, search: () => ({ rows: [], total: 0 }), unit: () => null, load: async () => {}, tableLabel: () => null, sourceBasis: (c: string | null) => sourceMeasureBasis(c, REV),
@@ -78,7 +80,39 @@ describe('royxatMosla — hujjat qatori -> norma', () => {
     expect(qatorHolati(a)).toBe('TASDIQ');
     expect(a.niyat.taxmin).toContain('компл');
     expect(qatorHolati(tasdiqla(a))).toBe('TAYYOR');
-    expect(qatorHolati(b)).toBe('TASDIQ');
+    // Birligi noma'lum qatorda hajm hisoblanmaydi: tasdiq bosish bilan ham o'tib ketmaydi.
+    expect([qatorHolati(b), qatorHolati(tasdiqla(b)), b.birlikNomalum]).toEqual(['HAJM_YOQ', 'HAJM_YOQ', true]);
+    expect(qatorHolati(hajmQoy(b, '55', katalog))).toBe('HAJM_YOQ');
+  });
+  it('tanilmagan birlik «шт» ga aylanmaydi, «тыс.» va «ming» ko‘paytuvchisi yo‘qolmaydi', async () => {
+    for (const x of ['пара', 'га', 'рулон', 'т·км', 'чел.-ч']) expect((await mosla(ish('Установка унитазов с бачком', '10', x)))[0].niyat.hajm, x).toBeNull();
+    for (const [x, h] of [['тыс. м2', '2500'], ['ming m2', '2500'], ['1 тыс. м²', '2500'], ['м ²', '2.5']]) expect((await mosla(ish('Штукатурка стен улучшенная', '2.5', x)))[0].niyat.hajm?.qiymat, x).toBe(h);
+  });
+  it('birlik almashtirilsa hujjat masshtabi saqlanadi', async () => {
+    const a = ish('Штукатурка стен улучшенная', '1.44', '100 м2');
+    const [m1, m2] = await mosla({ ...a, birlikTanlangan: 'м' }, { ...a, birlikTanlangan: 'м2' });
+    expect([m1.niyat.birlik, m1.niyat.hajm?.qiymat, m2.niyat.hajm?.qiymat, m2.ish.birlik]).toEqual(['м', '144', '144', '100 м2']);
+  });
+  it('boshqa qatlam qalinligi, oraliq va bir nechta qiymat jim olinmaydi', async () => {
+    const r = await mosla(ish('Устройство стяжек цементных 50 мм по плитам толщиной 220 мм', '100', 'м2'), ish('Устройство стяжек цементных по плитам толщиной 220 мм', '100', 'м2'),
+      ish('Устройство стяжек цементных толщиной 40-60 мм', '100', 'м2'), ish('Устройство стяжек цементных', '100', 'м2'));
+    expect(r[0].qoshimchalar[0].koeffitsientlar?.[0].qiymat).toBe('6');
+    expect(r.slice(1).map(q => [q.qoshimchalar.length, qatorHolati(q)])).toEqual([[0, 'TASDIQ'], [0, 'TASDIQ'], [0, 'TASDIQ']]);
+  });
+  it('«до 10 мм» norma: kam qalinlik avtomatik ayirilmaydi, ko‘pi qo‘shiladi', async () => {
+    const [a, b] = await mosla(ish('Выравнивание потолков гипсовыми смесями толщиной 8 мм', '10', 'м2'), ish('Выравнивание потолков гипсовыми смесями толщиной 13 мм', '10', 'м2'));
+    expect([a.qoshimchalar.length, qatorHolati(a)]).toEqual([0, 'TASDIQ']);
+    expect(b.qoshimchalar[0]).toMatchObject({ minus: false, koeffitsientlar: [{ qiymat: '3' }] });
+  });
+  it('boshqa ishning qo‘shimchasi bu ishnikini to‘xtatmaydi, uzoqdagisi ham taniladi', async () => {
+    const r = await mosla(ish('Устройство стяжек цементных толщиной 50 мм', '100', 'м2'), ish('Устройство оснований из щебня толщиной 20 см', '500', 'м2'), ish('Установка унитазов с бачком', '1', 'компл'),
+      ish('На каждый 1 см изменения толщины слоя щебня добавлять', '500', 'м2'));
+    expect(r[0].qoshimchalar).toHaveLength(1);
+    expect([r[1].qoshimchalar.length, r[1].ish.qoshimchaHujjatda, qatorHolati(r[1])]).toEqual([0, true, 'TASDIQ']);
+    expect((await mosla(r[1].ish))[0].qoshimchalar).toEqual([]);
+  });
+  it('buzishning boshqa so‘zlari ham qurish normasini tanlamaydi', async () => {
+    for (const x of ['Снять облицовку стен из плиток', 'Сбивка плиток со стен', 'Kafelni ko‘chirish devordan']) expect(kod((await mosla(ish(x, '10', 'м2')))[0]), x).toBe('Е46-94-1-1');
   });
   it('hujjatdagi shifr olinadi, lekin nomi boshqa ish bo‘lsa tasdiq kutadi', async () => {
     const [a, b] = await mosla(ish('Устройство стяжек цементных толщиной 20 мм', '1', 'м2', { kod: 'Е11-90-001-01' }), ish('Разборка облицовки стен из плиток', '1', 'м2', { kod: '15-93-001-01' }));

@@ -32,8 +32,9 @@ const vergul = (s: string) => s.replace('.', ',');
 const taxminMatni = (i: AiIsh) => [i.taxmin, i.tanlangan?.taxmin && !i.tanlangan.qolda ? i.tanlangan.sabab : null].filter(Boolean).join(' · ');
 const alohidaIsh = (i: AiIsh) => /(?:armatur|арматур|qolip|opalub|опалуб)/i.test(`${i.tavsif} ${i.tanlangan?.nom ?? ''}`);
 
-export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, takror, sabab, katalog, amallar }: {
+export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, takror, sabab, katalog, amallar, qulf }: {
   q: RoyxatQatori; holat: KorinishHolati; takror?: IncludedWorkReview; sabab?: string; katalog: AiKatalog; amallar: QatorAmallari;
+  /** Qo‘shilayotgan yoki qayta moslanayotgan qator o‘zgartirilmaydi: tuzatish jim yo‘qolmasin. */ qulf?: boolean;
 }) {
   const { ish, niyat } = q, id = ish.id, tanlangan = niyat.tanlangan;
   const [matn, setMatn] = useState(niyat.hajmIfoda ?? '');
@@ -44,7 +45,7 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
   const nomzodlar = tanlangan && !uchta.some(n => n.id === tanlangan.workId)
     ? [...uchta, niyat.nomzodlar.find(n => n.id === tanlangan.workId) ?? { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom, birlik: tanlangan.birlik }] : uchta;
   const taxmin = taxminMatni(niyat) || q.qoshimchalar.map(taxminMatni).filter(Boolean).join(' · ');
-  return <li className="studio-royxat__qator" data-holat={holat}>
+  return <li className="studio-royxat__qator" data-holat={holat}><fieldset className="studio-royxat__qulf" disabled={qulf}>
     <input type="checkbox" className="studio-royxat__belgi" checked={!q.chiqarilgan} aria-label={t('Smetaga olinadi: {i}', { i: ish.nom })} onChange={e => amallar.chiqar(id, !e.target.checked)}/>
     <div className="studio-royxat__hujjat">
       <strong>{ish.raqam ? `${ish.raqam}. ` : ''}{ish.nom}</strong>
@@ -73,10 +74,11 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
         <input ref={kirish} inputMode="text" aria-label={t('Hajm: {i}', { i: ish.nom })} aria-invalid={!!niyat.hajmXato} value={matn} placeholder="12*0,6*0,1"
           onChange={e => { setMatn(e.target.value); amallar.hajm(id, e.target.value); }}/></label>
       <label>{t('Birlik')}
-        <select aria-label={t('Birlik: {i}', { i: ish.nom })} value={niyat.birlik} onChange={e => amallar.birlik(id, e.target.value as Birlik)}>
+        <select aria-label={t('Birlik: {i}', { i: ish.nom })} value={q.birlikNomalum ? '' : niyat.birlik} aria-invalid={!!q.birlikNomalum} onChange={e => { if (e.target.value) amallar.birlik(id, e.target.value as Birlik); }}>
+          {q.birlikNomalum && <option value="">{t('— birlikni tanlang —')}</option>}
           {BIRLIKLAR.map(b => <option key={b} value={b}>{b}</option>)}
         </select></label>
-      <span className="studio-royxat__natija">{niyat.hajm ? `= ${vergul(niyat.hajm.qiymat)} ${niyat.birlik}` : niyat.hajmXato ? t('formula noto‘g‘ri') : t('hajm kerak')}</span>
+      <span className="studio-royxat__natija">{q.birlikNomalum ? t('avval birlikni tanlang') : niyat.hajm ? `= ${vergul(niyat.hajm.qiymat)} ${niyat.birlik}` : niyat.hajmXato ? t('formula noto‘g‘ri') : t('hajm kerak')}</span>
     </div>
     <div className="studio-royxat__holat">
       <span className={`fz-stamp ${HOLAT_RANGI[holat]}`}>{HOLAT_NOMI[holat]()}</span>
@@ -91,5 +93,5 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
       <p><b>{t('Tizim taxmini — to‘g‘rimi?')}</b> {taxmin || t('Norma va hajmni hujjat bilan solishtiring.')}</p>
       <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Ha, to‘g‘ri: {i}', { i: ish.nom })} onClick={() => amallar.tasdiqla(id)}>{t('Ha, to‘g‘ri')}</button>
     </div>}
-  </li>;
+  </fieldset></li>;
 });

@@ -48,7 +48,10 @@ export function holatYoz(kalit: string): void {
   try {
     const h = XOTIRA.get(kalit);
     if (h) sessionStorage.setItem(PREFIKS + kalit, JSON.stringify(h)); else sessionStorage.removeItem(PREFIKS + kalit);
-  } catch { /* storage off / quota */ }
+  } catch {
+    // Joy yetmadi: eski nusxa qolsa, sahifa yangilanganda qo‘shilgan qatorlar yana «qo‘shilmagan» bo‘lib chiqardi.
+    try { sessionStorage.removeItem(PREFIKS + kalit); } catch { /* storage off */ }
+  }
 }
 
 export const yangiHolat = (fayl: string, n: RoyxatNatija): RoyxatHolati => ({ v: 1, fayl, kutmoqda: n.ishlar, qatorlar: [], otkazilgan: n.otkazilgan,

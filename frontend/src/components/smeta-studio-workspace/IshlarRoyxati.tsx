@@ -136,7 +136,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       birlik: (id, birlik) => setHolat(h => {
         const q = h?.qatorlar.find(x => x.ish.id === id);
         if (!h || !q) return h;
-        const ish = { ...q.ish, birlik, ogoh: q.ish.ogoh.filter(o => o !== 'BIRLIK_YOQ' && o !== 'BIRLIK_NOMALUM') };
+        const ish = { ...q.ish, birlikTanlangan: birlik, ogoh: q.ish.ogoh.filter(o => o !== 'BIRLIK_YOQ' && o !== 'BIRLIK_NOMALUM') };
         return { ...h, kutmoqda: [...h.kutmoqda.filter(x => x.id !== id), ish] };
       }),
       tasdiqla: id => yangila(id, tasdiqlangan),
@@ -149,11 +149,13 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
   const takrorlar = useMemo(() => includedWorkReviews((qatorlar ?? []).filter(q => !q.chiqarilgan).map(q => q.niyat), doc), [qatorlar, doc]);
   const holatlar = useMemo(() => new Map((qatorlar ?? []).map(q => [q.ish.id, korinishHolati(q, takrorlar.get(q.niyat.id))])), [qatorlar, takrorlar]);
   const soni = (h: KorinishHolati) => [...holatlar.values()].filter(x => x === h).length;
-  const tayyor = (qatorlar ?? []).filter(q => holatlar.get(q.ish.id) === 'TAYYOR');
+  // Qayta moslanayotgan qator (birligi almashgan) eski norma bilan qo‘shilmaydi.
+  const kutilmoqda = new Set((kutmoqda ?? []).map(x => x.id));
+  const tayyor = (qatorlar ?? []).filter(q => holatlar.get(q.ish.id) === 'TAYYOR' && !kutilmoqda.has(q.ish.id));
   // Filtr tanlangan paytdagi qatorlar turadi: tuzatilgan qator yozish o‘rtasida ko‘zdan yo‘qolmaydi.
   const saralangan = (qatorlar ?? []).filter(q => !filtr || filtr.idlar.has(q.ish.id));
   const korinadigan = saralangan.slice(0, chegara);
-  const tasdiqlanadigan = korinadigan.filter(q => holatlar.get(q.ish.id) === 'TASDIQ' && !takrorlar.has(q.niyat.id));
+  const tasdiqlanadigan = korinadigan.filter(q => !kutilmoqda.has(q.ish.id) && holatlar.get(q.ish.id) === 'TASDIQ' && !takrorlar.has(q.niyat.id));
   const bekor = holat ? bekorQilingan(holat, doc) : [];
 
   function filtrla(tur: KorinishHolati | null) {
@@ -188,7 +190,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       }
       const ketdi = new Set(qoshilgan.map(q => q.ish.id));
       const idlar = r.commands.flatMap(c => (c.type === 'ADD_OCCURRENCE' ? [c.occurrenceId] : []));
-      setHolat(h => h && { ...h, sabablar, qatorlar: h.qatorlar.filter(q => !ketdi.has(q.ish.id)), qoshilgan: [...h.qoshilgan, { idlar, qatorlar: qoshilgan }] });
+      setHolat(h => h && { ...h, sabablar, kutmoqda: h.kutmoqda.some(x => ketdi.has(x.id)) ? h.kutmoqda.filter(x => !ketdi.has(x.id)) : h.kutmoqda, qatorlar: h.qatorlar.filter(q => !ketdi.has(q.ish.id)), qoshilgan: [...h.qoshilgan, { idlar, qatorlar: qoshilgan }] });
       setHisobot({ qoshildi: qoshilgan.length, qolmadi: tayyor.length - qoshilgan.length });
       orgat(kompaniyaId, qoshilgan);
     } catch { if (tirik.current) setHisobot({ qoshildi: 0, qolmadi: tayyor.length, xato: t('Normalar tarkibi yuklanmadi. Internetni tekshirib, qayta bosing: hech narsa qo‘shilmadi.') }); }
@@ -231,7 +233,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       {korinadigan.length > 0 && <ul className="studio-royxat__jadval" aria-label={t('Ko‘rib chiqiladigan ishlar')}>
         {korinadigan.map((q, i) => [
           q.ish.bolim && q.ish.bolim !== korinadigan[i - 1]?.ish.bolim && <li key={`b:${q.ish.id}`} className="studio-royxat__bolim">{q.ish.bolim}</li>,
-          <IshlarRoyxatiQator key={q.ish.id} q={q} holat={holatlar.get(q.ish.id)!} takror={takrorlar.get(q.niyat.id)} sabab={holat.sabablar[q.ish.id]} katalog={katalog} amallar={amallar}/>,
+          <IshlarRoyxatiQator key={q.ish.id} q={q} holat={holatlar.get(q.ish.id)!} takror={takrorlar.get(q.niyat.id)} sabab={holat.sabablar[q.ish.id]} katalog={katalog} amallar={amallar} qulf={band || kutilmoqda.has(q.ish.id)}/>,
         ])}
       </ul>}
       {!korinadigan.length && !holat.kutmoqda.length && <p className="studio-empty">{holat.qoshilgan.length && !bekor.length ? t('Ro‘yxatdagi hamma ish smetaga o‘tdi.') : t('Bu holatda ish yo‘q.')}</p>}

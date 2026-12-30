@@ -2,6 +2,7 @@
  * Ishlar ro'yxati -> smeta qoralamasi (AI API'siz). Umumiy turlar: o'qish (oqish*.ts), normalash (moslash.ts) va ekran shu kontraktga tayanadi.
  * Modul hech qayerda pullik modelga murojaat qilmaydi: bir xil fayl doim bir xil natija beradi.
  */
+import type { Birlik } from '../smeta-ai/protokol';
 import type { AiIsh } from '../smeta-ai/worker';
 
 export type RoyxatTuri = 'excel' | 'word' | 'pdf' | 'matn';
@@ -27,6 +28,10 @@ export type RoyxatIshi = {
   izoh: string | null;
   manba: RoyxatManba;
   ogoh: RoyxatOgohi[];
+  /** Foydalanuvchi tanlagan birlik; hujjatdagi `birlik` va masshtabi o'zgarmaydi. */
+  birlikTanlangan?: Birlik;
+  /** Shu ishning qalinlik qo'shimchasi hujjatda alohida qator: avtomatik qo'shilmaydi (qayta moslashda ham). */
+  qoshimchaHujjatda?: true;
 };
 
 /** O'qilgan, lekin ish deb olinmagan satr: yashirilmaydi, sababi bilan sanaladi. */
@@ -44,6 +49,6 @@ export type RoyxatQatori = {
   qoshimchalar: AiIsh[];
   /** Foydalanuvchi smetaga qo'shishdan chiqarib qo'ygan. */
   chiqarilgan: boolean;
-  /** Hujjatning o'zida shu ishning qalinlik qo'shimchasi alohida qator bo'lib turibdi: avtomatik qo'shimcha qilinmaydi. */
-  qoshimchaHujjatda?: true;
+  /** Birlik hujjatda yo'q yoki tanilmadi: foydalanuvchi tanlamaguncha hajm hisoblanmaydi. */
+  birlikNomalum?: true;
 };

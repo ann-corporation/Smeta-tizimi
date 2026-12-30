@@ -106,7 +106,7 @@ function yozuvOl(row: readonly Xom[], u: Ustunlar, asos: Pick<Yozuv, 'manba' | '
   if (!toza(y.hajm) && u.norma >= 0 && ishKodimi(y.kod) && hajmOqi(row[u.norma]).hajm != null) y.hajm = row[u.norma];
   if (!toza(y.birlik) && toza(y.hajm) && u.sarlavhaBirligi && !hajmOqi(y.hajm).birlik && !nomdanBirlik(y.nom)) y.birlik = u.sarlavhaBirligi;
   const h = hajmOqi(y.hajm);
-  y.hajmFarqli = !u.hajmAniq && u.hajmBoshqa.some(i => { const b = hajmOqi(row[i]); return b.hajm != null && b.hajm !== h.hajm; });
+  y.hajmFarqli = !u.hajmAniq && u.hajmBoshqa.some(i => { const b = hajmOqi(row[i]); return b.hajm != null && h.hajm != null; });
   // Tanlangan ustun bo'sh, boshqa miqdor ustunida son bor: qaysi biri kerakligi noma'lum.
   if (!toza(y.hajm) && toza(y.birlik) && u.hajmBoshqa.some(i => hajmOqi(row[i]).hajm != null)) y.hajmFarqli = true;
   return y;

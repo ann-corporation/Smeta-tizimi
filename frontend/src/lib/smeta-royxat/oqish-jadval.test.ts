@@ -34,7 +34,7 @@ describe('sarlavha', () => {
   it('qavatlar: jami bor — jami; yo‘q — birinchi + HAJM_NOANIQ', () => {
     expect(oqi([['№', 'Ishlar nomi', 'Birlik', '1-qavat', '2-qavat', 'Jami'], [1, 'Devor suvash', 'm2', 10, 20, 30]]).ishlar[0]).toMatchObject({ hajm: '30', ogoh: [] });
     const n = oqi([['№', 'Ishlar nomi', 'Birlik', 'Hajmi', null], [null, null, null, '1-qavat', '2-qavat'], [1, 'Devor suvash', 'm2', 10, 20], [2, 'Pol quyish', 'm2', 5, 5], [3, 'Shift bo‘yash', 'm2', null, 8]]);
-    expect(n.ishlar.map(i => [i.hajm, i.ogoh])).toEqual([['10', ['HAJM_NOANIQ']], ['5', []], [null, ['HAJM_NOANIQ']]]);
+    expect(n.ishlar.map(i => [i.hajm, i.ogoh])).toEqual([['10', ['HAJM_NOANIQ']], ['5', ['HAJM_NOANIQ']], [null, ['HAJM_NOANIQ']]]);
   });
   it('narx ustunlari miqdor deb olinmaydi', () => {
     expect(ish(oqi([['№', 'Наименование', 'Ед.изм.', 'Кол-во', 'Цена', 'Всего'], [1, 'Стяжка пола', 'м2', 5, 100, 500]]))).toEqual([['1', 'Стяжка пола', 'м2', '5']]);

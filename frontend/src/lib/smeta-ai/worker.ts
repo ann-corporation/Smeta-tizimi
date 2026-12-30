@@ -14,6 +14,7 @@ import { includedWorkReviews } from './included-work';
 import type { Birlik, IshNiyati, TanlovNomzodi, TanlovSorovi } from './protokol';
 import { MatnIndeks } from './matn-qidiruv';
 import { NormMoslash, birlikAsoslari, birlikMosmi, normMatni, type MoslashNomzod } from './norm-moslash';
+import { nomalumFel } from './norm-ozbekcha';
 import type { Xotira } from './norm-xotira';
 import type { TajribaIndeks } from './tajriba-qidir';
 import { kodKalit } from './resurs-kalit';
@@ -313,7 +314,7 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
     jadval: k.tableLabel(h.d.w.id), toplam: k.collectionTitle?.(h.d.w.collection) ?? h.d.w.collection ?? null }; });
   const ms = Math.round((performance.now() - t0) * 100) / 100;
   if (codeQueries.size) return { nomzodlar: shortlist, avto: null, holat: shortlist.length ? 'TEKSHIRISH' : 'TOPILMADI', kodTekshirish: true, ms };
-  const top = r.tanlangan;
+  const top = r.tanlangan, fel = top ? nomalumFel(nom) : null;
   if (!top) {
     // Owner 2026-12-03: «o'zi aniq bir ishni belgilamasdan faqat variant beradi». When every real alternative is a row of the SAME
     // normative table, the work itself is settled. The ROW is the system's own decision only when the user's numbers settle it
@@ -350,8 +351,8 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
           : { taxmin: true, sabab: `TAXMIN: ish turi aniq (${jadvalNom} jadvali), lekin qator (parametr) aytilmagan — eng yaqin variant olindi: ${jadval.nom.slice(0, 120)}. Tasdiqlang yoki ro‘yxatdan almashtiring` }) } };
     }
   }
-  return { nomzodlar: shortlist, holat: r.holat, ms,
-    avto: top ? { workId: top.id, kod: top.kod, nom: top.nom, birlik: top.birlik, sabab: `tizim tanlovi (ishonch ${Math.round(top.ishonch * 100)}%; ${top.sabab.join(', ') || 'nom bo‘yicha eng yaqin'}) — tekshiring` } : null };
+  return { nomzodlar: shortlist, holat: fel ? 'TEKSHIRISH' : r.holat, ms,
+    avto: top ? { workId: top.id, kod: top.kod, nom: top.nom, birlik: top.birlik, ...(fel ? { taxmin: true } : {}), sabab: fel ? `TAXMIN: «${fel}» so‘zi lug‘atda yo‘q, ish yo‘nalishi (qurish yoki buzish) aniq emas — tekshiring` : `tizim tanlovi (ishonch ${Math.round(top.ishonch * 100)}%; ${top.sabab.join(', ') || 'nom bo‘yicha eng yaqin'}) — tekshiring` } : null };
 }
 
 /** "15-01-090-3" → "15-01-090": the normative table (the kind of work); the last part is the variant row. */

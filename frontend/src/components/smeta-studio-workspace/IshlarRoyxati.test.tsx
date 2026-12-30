@@ -126,9 +126,26 @@ it('birlik almashganda faqat shu qator qayta moslanadi va yozilgan formula saqla
   m.mosla.mockImplementation(async (ishlar: RoyxatIshi[]) => ishlar.map(i => qator(i, { birlik: 'м2' })));
   fireEvent.change(screen.getByRole('combobox', { name: 'Birlik: Bir' }), { target: { value: 'м2' } });
   await waitFor(() => expect((screen.getByRole('combobox', { name: 'Birlik: Bir' }) as HTMLSelectElement).value).toBe('м2'));
-  expect(m.mosla.mock.lastCall![0].map((i: RoyxatIshi) => [i.id, i.birlik])).toEqual([['r1', 'м2']]);
+  expect(m.mosla.mock.lastCall![0].map((i: RoyxatIshi) => [i.id, i.birlik, i.birlikTanlangan])).toEqual([['r1', 'м3', 'м2']]);
   expect(screen.getByText('= 9 м2')).toBeTruthy();
   expect(screen.getAllByRole('checkbox').map(x => x.getAttribute('aria-label'))).toEqual(['Smetaga olinadi: Bir', 'Smetaga olinadi: Ikki']);
+});
+
+it('qo‘shilayotganda qator qulflanadi, qayta moslanayotgan qator eski norma bilan qo‘shilmaydi', async () => {
+  await och([qator(ish('r1', 'Bir')), qator(ish('r2', 'Ikki'))]);
+  m.mosla.mockImplementation(async () => { throw new Error('uzildi'); });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Birlik: Bir' }), { target: { value: 'м2' } });
+  expect(await screen.findByRole('button', { name: 'Smetaga qo‘shish (1)' })).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  const maydon = (nom: string) => screen.getByRole('textbox', { name: `Hajm: ${nom}` }).closest('fieldset')!.disabled;
+  expect([maydon('Bir'), maydon('Ikki')]).toEqual([true, false]);
+  let boshat = () => {};
+  m.qosh.mockImplementation((_d: EstimateDoc, qs: RoyxatQatori[]) => new Promise(r => { boshat = () => r({ qoshildi: qs.map(q => q.niyat.id), otkazildi: [], commands: qs.map(q => ({ type: 'ADD_OCCURRENCE', occurrenceId: `occ-${q.ish.id}`, sectionId: 's' })) }); }));
+  fireEvent.click(screen.getByRole('button', { name: 'Smetaga qo‘shish (1)' }));
+  await waitFor(() => expect(maydon('Ikki')).toBe(true));
+  expect(m.qosh.mock.lastCall![1].map((q: RoyxatQatori) => q.ish.id)).toEqual(['r2']);
+  boshat();
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Hajm: Ikki' })).toBeNull());
 });
 
 it('olinmagan satrlar sababi bilan ko‘rinadi va bittasi hujjatdagi o‘rniga ish bo‘lib qaytadi', async () => {

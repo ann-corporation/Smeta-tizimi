@@ -26,7 +26,7 @@ const IBORA: Array<[RegExp, string]> = [
   [/\b(?:ichki )suv (?:quvur|truba)\w*/g, ' внутренних трубопроводов водоснабжения '], [/\bsuv (?:quvur|truba)\w*/g, ' трубопроводов водоснабжения '],
   [/\bsuv taminot\w*/g, ' водоснабжение '], [/\bhavo (?:quvur|yol)\w*/g, ' воздуховод '], [/\bhavo chiqar\w*/g, ' воздухоспускник '],
   [/\bqayta kom\w*/g, ' ~zasyp '], [/\borqaga kom\w*/g, ' ~zasyp '], [/\bkomib tashla\w*/g, ' ~zasyp '],
-  [/\bolib tashla\w*/g, ' ~buz '], [/\b(?:sokib|suqib|kochirib) (?:ol|tashla)\w*/g, ' ~buz '], [/\bkochirib ol\w*/g, ' ~buz '], [/\bbuzib tashla\w*/g, ' ~buz '], [/\bchiqarib tashla\w*/g, ' ~tash '], [/\bolib chiq\w*/g, ' ~tash '], [/\bolib ket\w*/g, ' ~tash '],
+  [/\bolib tashla\w*/g, ' ~buz '], [/\b(?:sokib|suqib|kochirib|yechib|echib|sindirib|ajratib) (?:ol|tashla|qoy)\w*/g, ' ~buz '], [/\bolib (?:qoy|kuy|tashla)\w*/g, ' ~buz '], [/\bkochirib ol\w*/g, ' ~buz '], [/\bbuzib tashla\w*/g, ' ~buz '], [/\bchiqarib tashla\w*/g, ' ~tash '], [/\bolib chiq\w*/g, ' ~tash '], [/\bolib ket\w*/g, ' ~tash '],
   [/\b(?:qurilish )?(?:musor|chiqindi|axlat)\w*/g, ' строительного мусора '], [/\bqum[- ]shagal\w*/g, ' песчано-гравийной смеси '], [/\bsement[- ]qum\w*/g, ' цементно-песчаный '], [/\bqum[- ]sement\w*/g, ' цементно-песчаный '],
   [/\btemir[- ]?beton\w*/g, ' железобетонный '], [/\bj\/?b\b/g, ' железобетонный '], [/\bqol bilan\b/g, ' вручную '], [/\bqolda\b/g, ' вручную '], [/\bkulda\b/g, ' вручную '],
   [/\byogoch taxta\w*/g, ' дощатый '], [/\bpol osti\w*/g, ' под полы '], [/\bdevor qogoz\w*/g, ' обои '], [/\bgul qogoz\w*/g, ' обои '], [/\bsuv emulsiya\w*/g, ' водоэмульсионный '], [/\bvodoemuls\w*/g, ' водоэмульсионный '],
@@ -45,7 +45,7 @@ const SOZ: Array<[string, string]> = [
   ['kley', 'на клее'], ['yelim', 'на клее'], ['elim', 'на клее'], ['qorishma', 'растворе'], ['korishma', 'растворе'], ['rulon', 'рулонными материалами'], ['naqshsiz', 'без рисунка'], ['naqsh', 'с рисунком'], ['rangsiz', 'неокрашенной'], ['rang', 'цветной'], ['terrats', 'терраццо мозаичных'], ['mozaik', 'мозаичных'], ['bituminol', 'битуминоль мастике'], ['akril', 'акриловыми'], ['yopqich', 'крышек'], ['lyuk', 'люков'], ['qopqoq', 'крышек'], ['toʻr', 'сетки'], ['tur', 'сеток'], ['tor', 'сеток'], ['ora', ''], ['orasiga', 'между'],
   ['rubilnik', 'рубильник'], ['avtomatika', 'автоматики'], ['faza', 'фазный'], ['kanaliz', 'канализации'], ['gaz', 'газоснабжения'], ['schetchik', 'счетчиков'], ['texnika', 'механизированным способом'], ['mexanizm', 'механизированным способом'], ['pog\'on', '1 м'], ['qozi', 'лежни'], ['ustqurma', 'надстройки'], ['parapet', 'парапетов'], ['cho\'ktir', 'осадка'], ['shag', 'шаг'], ['minora', 'мачты'], ['ustunch', 'столбов'], ['devorcha', 'перегородок'], ['toqich', 'ниш'], ['peremichk', 'перемычек'], ['podokonnik', 'подоконников'], ['svay', 'свай'], ['qoziq', 'свай'],
   ['asbest', 'асбестоцементных'], ['bitumli', 'битумной'], ['praymer', 'праймером огрунтовка'], ['zanglamas', 'нержавеющей'], ['zang', 'ржавчины очистка'], ['yuvinish', 'умывальников'], ['hojatxona', 'туалетных'], ['oshxona', 'моек кухонных'], ['moyka', 'моек'], ['ventilyator', 'вентиляторов'], ['difuzor', 'диффузоров'], ['diffuzor', 'диффузоров'], ['gidrant', 'гидрантов'], ['yongʻin', 'пожарных'], ['hovli', 'дворовых'], ['bolalar', 'детских площадок'], ['maydon', 'площадок'], ['skameyka', 'скамеек'], ['urna', 'урн'], ['toʻsin', 'балок'],
-  ['ornat', '~ornat'], ['oʻrnat', '~ornat'], ['qoyish', '~ornat'], ['qoyib', '~ornat'], ['qoyil', '~ornat'], ['montaj', '~montaj'], ['osish', '~ornat'], ['osib', '~ornat'], ['demontaj', '~buz'], ['razbork', '~buz'], ['buzish', '~buz'], ['buzib', '~buz'], ['buzil', '~buz'], ['sokish', '~buz'], ['sokib', '~buz'], ['sokil', '~buz'],
+  ['ornat', '~ornat'], ['oʻrnat', '~ornat'], ['qoyish', '~ornat'], ['qoyib', '~ornat'], ['qoyil', '~ornat'], ['montaj', '~montaj'], ['osish', '~ornat'], ['osib', '~ornat'], ['demontaj', '~buz'], ['razbork', '~buz'], ['buzish', '~buz'], ['buzib', '~buz'], ['buzil', '~buz'], ['sokish', '~buz'], ['kochir', '~buz'], ['kuchir', '~buz'], ['yechish', '~buz'], ['yechib', '~buz'], ['echish', '~buz'], ['sindir', '~buz'], ['olish', '~buz'], ['ajratib ol', '~buz'], ['sokib', '~buz'], ['sokil', '~buz'],
   ['yotqiz', '~yotqiz'], ['yotkiz', '~yotqiz'], ['tosha', '~qopla'], ['qoplash', '~qopla'], ['qoplam', 'покрытие'], ['qoplan', '~qopla'], ['koplash', '~qopla'], ['yopishtir', '~yotqiz оклеечный'],
   ['quyish', '~quy'], ['quyma', 'литой монолитный'], ['quyil', '~quy'], ['quyib', '~quy'], ['betonlash', '~quy бетонный'], ['terish', '~ter'], ['terib', '~ter'], ['teril', '~ter'],
   ['qazish', '~qaz'], ['qazib', '~qaz'], ['qazil', '~qaz'], ['kovla', '~qaz'], ['komish', '~zasyp'], ['toldir', '~zasyp'], ['zichla', '~zich'], ['shibba', '~zich'], ['trambov', '~zich'],
@@ -112,6 +112,16 @@ export function ozbekchami(matn: string): boolean {
   // Lotin harfli matn: bir-ikki tovar belgisi (KOMATSU) ruscha qatorni o'zbekcha qilmaydi.
   if (lotin > kir * 1.5 && lotin >= 4) return true;
   return UZ_BELGI.test(qidiruvKaliti(matn));
+}
+
+/** O'zbekcha qatordagi lug'atda yo'q ish fe'li («…lash», «…tirish»): ish yo'nalishi noma'lum, norma avtomatik tanlanmaydi. */
+export function nomalumFel(matn: string): string | null {
+  if (!ozbekchami(matn)) return null;
+  let k = ` ${qidiruvKaliti(matn).replace(/[`´‘’ʻʼ']/g, '')} `;
+  for (const [re] of IBORA) k = k.replace(re, ' ');
+  const sozlar = k.split(/[^a-z]+/).filter(Boolean), top = (w: string) => SOZ_UZUN.find(([o]) => w.startsWith(o) && (o.length > 4 || QOSHIMCHA.test(w.slice(o.length))));
+  if (normIborasi(matn) && sozlar.some(w => top(w)?.[1].includes('~'))) return null;
+  return sozlar.find(w => w.length > 4 && /(?:ish|ash)(?:i|ni|ga)?$/.test(w) && !top(w)) ?? null;
 }
 
 /** Ruscha normativ ibora; o'zbekcha bo'lmagan matn uchun null. */

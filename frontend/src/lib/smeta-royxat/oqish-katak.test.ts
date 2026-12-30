@@ -58,3 +58,12 @@ describe('satrOqi', () => {
   });
   it('jadval katagida aniq ajratgich kerak', () => { expect(s('Стяжка 95 м2', false)).toBeNull(); expect(s('Стяжка - 95 м2', false)).toEqual(['Стяжка', '95', 'м2']); expect(s('Труба, 6 м', false)).toBeNull(); });
 });
+
+describe('jim xato bo‘lmasin (mustaqil tekshiruvdan)', () => {
+  it('beton markasi miqdor emas, «60х60» tasdiq so‘raydi, «2 ming m3» miqdor', () => {
+    expect(satrOqi('Устройство стяжек цементных, М-200', true)).toBeNull();
+    expect(hajmOqi('60х60')).toMatchObject({ noaniq: true });
+    expect(hajmOqi('12*4')).toMatchObject({ hajm: '48', noaniq: false });
+    expect(satrOqi('Yer qazish 2 ming m3', true)).toMatchObject({ hajm: '2', birlik: 'ming m3' });
+  });
+});

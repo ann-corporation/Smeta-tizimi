@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/smeta-royxat-ai-siz",
   "base_sha": "f4f368b1",
-  "status": "in_progress",
+  "status": "ready_for_review",
   "owns": [
     "android-native/shared/src/main/resources/site-i18n/en.json",
     "android-native/shared/src/main/resources/site-i18n/ru.json",

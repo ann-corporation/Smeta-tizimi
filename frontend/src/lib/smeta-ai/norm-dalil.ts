@@ -13,10 +13,13 @@ export type Dalil = { amal: 'BUZISH' | 'ISH' | null; /** «на каждые п�
 
 const BETON = '(?:50|75|100|150|200|250|300|350|400|450|500)';
 /** Material klassi, markasi va GOST: ish parametri emas, normani tanlashda ishtirok etmaydi. */
+const SINF = String.raw`(?:3[.,]5|7[.,]5|10|12[.,]5|15|20|22[.,]5|25|27[.,]5|30|35|40)`;
+/** Raqamdan keyin birlik, oraliq yoki sanoq kelsa — bu marka emas («в 10-15 мм», «6 м 100 шт», «в 10 слоев»). */
+const EMAS = String.raw`(?![\p{L}\d.,]*\d)(?!\s*[-–xх×]\s*\d)(?!\s*(?:мм|см|м|м2|м3|км|кг|т|шт|штук|сло\p{L}*|ряд\p{L}*|раз\p{L}*|нит\p{L}*|этаж\p{L}*|мест\p{L}*|проц\p{L}*|%)(?!\p{L}))`;
 const MARKA: RegExp[] = [
-  /\(?\s*(?:из\s+)?бетон\p{L}*\s+тяжел\p{L}*,?\s*(?=класс|кл\b|[вb]\s?-?\d)/giu,
-  /(?<![\p{L}\d])(?:кл(?:асс\p{L}*)?\.?\s*(?:бетона\s*)?)?[вb]\s?-?\s?(?:3[.,]5|7[.,]5|10|12[.,]5|15|20|22[.,]5|25|27[.,]5|30|35|40)(?![\p{L}\d.,]*\d)(?!\s*(?:мм|см|м|кг|т)(?!\p{L}))/giu,
-  new RegExp(`(?<![\\p{L}\\d])(?:марк\\p{L}*\\s*)?[мm]\\s?-?\\s?${BETON}(?![\\d.,]*\\d)(?!\\s*(?:мм|см|м|кг|т)(?!\\p{L}))`, 'giu'),
+  /\(?\s*(?:из\s+)?бетон\p{L}*\s+тяжел\p{L}*,?\s*(?=класс|кл(?!\p{L})|[вb]\s?-?\d)/giu,
+  new RegExp(`(?<![\\p{L}\\d])(?:кл(?:асс\\p{L}*)?\\.?\\s*(?:бетона\\s*)?[вb]\\s?-?\\s?|[вb]-?)${SINF}${EMAS}`, 'giu'),
+  new RegExp(`(?<![\\p{L}\\d])(?<!\\d\\s)(?:марк\\p{L}*\\s*[мm]?\\s?-?\\s?|[мm]-?|(?<=(?:бетон|раствор)\\p{L}*\\s)[мm]\\s)${BETON}${EMAS}`, 'giu'),
   /(?<![\p{L}\d])[wf]\s?-?\d{1,3}(?!\d)/giu,
   /(?<!\p{L})(?:гост|шнқ|шнк|снип|ту)(?:у|а)?\s*р?\s*\d[\d.\-–]*/giu,
   /(?<!\p{L})а-?(?:i{1,3}|iv|[123]|240|400|500)с?(?![\p{L}\d])/giu,
@@ -27,9 +30,10 @@ export function markasiz(matn: string): string {
   return t.replace(/\(\s*(?:из бетона)?\s*\)|\/\s*\/|(?<=\s)\/(?=\s|$)/giu, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
-export const BUZISH = /разборк|разобр|демонтаж|снятие|отбивк|отбить|удалени|(?:^|\s)слом|срезк|снос(?!\p{L})/iu;
-/** Buzish so'zi bor, lekin ish buzish emas: «без демонтажа», «разборка и сборка». */
+export const BUZISH = /(?<!\p{L})(?:разборк|разобр|демонтаж|демонтир|снят|съем|сьем|отбивк|отбить|сбивк|сбить|вскрыти|вскрыть|удалени|удалить|слом(?!\p{L}*\s*бетон)|срезк|срубк|снос(?!\p{L})|снести)/iu;
+/** Buzish so'zi bor, lekin ish faqat buzish emas: «без демонтажа», «монтаж и демонтаж лесов», «разборка и сборка» — yo'nalish aytilmagan deb olinadi. */
 const BUZISH_EMAS = /без\s+(?:демонтаж|разборк|снят)|(?:сборк\p{L}*\s+и\s+разборк|разборк\p{L}*\s+и\s+сборк|установк\p{L}*\s+и\s+разборк|устройств\p{L}*\s+и\s+разборк)/iu;
+const QURISH = /(?<!\p{L})(?:монтаж|установк|устройств|сборк|навеск|укладк|прокладк)/iu;
 export const TAMIR_SOZ = /ремонт|восстанов|реконструкц|(?:^|\s)смен[аыу](?!\p{L})|замен[аыу](?!\p{L})|перетирк|заделк|ta['’‘ʻ]?mir|almashtir|таъмир|алмаштир/iu;
 const USTQOYMA = /на\s+кажд\p{L}*|добавля|изменени\p{L}*\s+толщин|исключа|последующ/iu;
 
@@ -67,13 +71,13 @@ export function parametrlar(matn: string): Param[] {
   const t = matn.replace(/ё/gi, 'е').replace(/\s+/g, ' ');
   const out: Param[] = [];
   for (const T of TURLAR) {
-    const re = new RegExp(`(?:${T.soz.source})[^\\d;.()]{0,28}?[:\\s]*(от|св\\.?|свыше|более|менее|до|не более)?[:\\s]*(${NUM})\\s*(?:(?:-|–|до)\\s*(${NUM}))?\\s*(мм|см|дм|км|м3|м|кг|т|л)?(?![\\p{L}])`, 'giu');
+    const re = new RegExp(`(?:${T.soz.source})[^\\d;.()]{0,28}?[:\\s]*(не менее|не более|от|св\\.?|свыше|более|менее|до)?[:\\s]*(${NUM})\\s*(?:(?:-|–|до)\\s*(${NUM}))?\\s*(мм|см|дм|км|м3|м|кг|т|л)?(?![\\p{L}])`, 'giu');
     for (const m of t.matchAll(re)) {
       const birlik = (m[4] ?? '').toLowerCase();
       if (birlik === 'м3' && T.birlik !== 'hajm') continue;
       const k = T.birlik === 'uzunlik' ? (birlik === 'км' ? 1e6 : BIRLIK_MM[birlik] ?? T.sukut) : T.birlik === 'massa' ? (birlik === 'кг' ? 1 : 1000) : 1;
       const a = son(m[2]) * k, b = m[3] ? son(m[3]) * k : null, op = (m[1] ?? '').toLowerCase();
-      const [quyi, yuqori] = b != null ? [Math.min(a, b), Math.max(a, b)] : /^(?:до|менее|не более)/.test(op) ? [0, a] : /^(?:св|бол|от)/.test(op) ? [a * 1.0001, Infinity] : [a, a];
+      const [quyi, yuqori] = b != null ? [Math.min(a, b), Math.max(a, b)] : /^(?:до|менее|не более)/.test(op) ? [0, a] : /^не менее/.test(op) ? [a, Infinity] : /^(?:св|бол|от)/.test(op) ? [a * 1.0001, Infinity] : [a, a];
       out.push({ tur: T.tur, quyi, yuqori, son: [kalit(m[2]), ...(m[3] ? [kalit(m[3])] : [])] });
     }
   }
@@ -115,7 +119,8 @@ export function dalilOl(matn: string): Dalil {
     for (const [v, re] of l) if (re.test(matn)) s.add(v);
     if (s.size) guruh.set(g, s);
   }
-  return { amal: !matn.trim() ? null : BUZISH.test(matn) && !BUZISH_EMAS.test(matn) ? 'BUZISH' : 'ISH', ustqoyma: USTQOYMA.test(matn), guruh, param: parametrlar(matn) };
+  const toza = matn.replace(/ё/gi, 'е'), buz = BUZISH.test(toza);
+  return { amal: !matn.trim() || (buz && !/(?<!\p{L})без\s/iu.test(toza) && (QURISH.test(toza) || BUZISH_EMAS.test(toza))) ? null : buz && !BUZISH_EMAS.test(toza) ? 'BUZISH' : 'ISH', ustqoyma: USTQOYMA.test(matn), guruh, param: parametrlar(matn) };
 }
 
 /** Ikki dalilni solishtirish. `param` -1..1, `zid` — zid guruhlar, `qoplangan` — norma oralig'iga tushgan raqamlar. */

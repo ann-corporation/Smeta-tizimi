@@ -19,10 +19,6 @@
     "ru": "Одному шифру соответствуют две работы — выберите вручную",
     "en": "Two works match one code — choose by hand"
   },
-  "Birlik hujjatda aniq emas, {b} deb olindi": {
-    "ru": "Единица в документе не ясна, принято: {b}",
-    "en": "The unit is unclear in the document, taken as {b}"
-  },
   "Birlik tanilmadi, o‘zingiz tanlang": {
     "ru": "Единица не распознана, выберите сами",
     "en": "Unit not recognised, choose it yourself"
@@ -183,6 +179,10 @@
     "ru": "Загрузить список работ",
     "en": "Upload a list of works"
   },
+  "Ishning qalinligi hujjatdan aniq o‘qilmadi, normada {n} mm: tekshiring": {
+    "ru": "Толщина в документе прочитана неоднозначно, в норме {n} мм: проверьте",
+    "en": "The thickness was not read clearly from the document, the norm has {n} mm: please check"
+  },
   "Katalog ishi yuklanmadi": {
     "ru": "Работа каталога не загрузилась",
     "en": "The catalogue work did not load"
@@ -231,6 +231,10 @@
     "ru": "Сверьте норму и объём с документом.",
     "en": "Check the norm and quantity against the document."
   },
+  "Norma {n} mm gacha, hujjatda {a} mm: farqni ayirish kerakmi, o‘zingiz hal qiling": {
+    "ru": "Норма до {n} мм, в документе {a} мм: решите, нужно ли вычитать разницу",
+    "en": "The norm covers up to {n} mm, the document says {a} mm: decide whether to subtract the difference"
+  },
   "Normalar moslanmoqda: {a} / {b}": {
     "ru": "Подбор норм: {a} / {b}",
     "en": "Matching norms: {a} / {b}"
@@ -250,6 +254,10 @@
   "Normativ ish: {i}": {
     "ru": "Нормативная работа: {i}",
     "en": "Norm: {i}"
+  },
+  "Qalinlik hujjatda {a} mm, normada {n} mm. Qo‘shimchasi hujjatda alohida qator, shuning uchun avtomatik qo‘shilmadi": {
+    "ru": "Толщина в документе {a} мм, в норме {n} мм. Добавка есть в документе отдельной строкой, поэтому автоматически не добавлена",
+    "en": "Thickness is {a} mm in the document, {n} mm in the norm. The add-on is a separate row in the document, so it was not added automatically"
   },
   "Qalinlik hujjatda {a} mm, normada {n} mm; qo‘shimcha norma topilmadi": {
     "ru": "Толщина в документе {a} мм, в норме {n} мм; добавочная норма не найдена",
@@ -323,6 +331,10 @@
     "ru": "Или скопируйте из таблицы и вставьте сюда",
     "en": "Or copy from a table and paste it here"
   },
+  "avval birlikni tanlang": {
+    "ru": "сначала выберите единицу",
+    "en": "choose the unit first"
+  },
   "foydalanuvchi tanladi": {
     "ru": "выбрал пользователь",
     "en": "chosen by the user"
@@ -378,5 +390,9 @@
   "«{f}» o‘qilmoqda…": {
     "ru": "Читается «{f}»…",
     "en": "Reading “{f}”…"
+  },
+  "— birlikni tanlang —": {
+    "ru": "— выберите единицу —",
+    "en": "— choose the unit —"
   }
 }

@@ -95,6 +95,8 @@ export function hajmOqi(v: Xom): Hajm {
       // Yozilgan natija hisobga (o'z aniqligida) to'g'ri kelmasa — qaysi biri to'g'riligi noma'lum.
       if (natija == null || Math.abs(Number(natija) - Number(qiymat)) > 0.5000001 * 10 ** -xona) return noaniq;
     }
+    // «60х60» — plitka o'lchami ham bo'lishi mumkin: qiymat ko'rsatiladi, lekin tasdiq so'raladi.
+    if (qism.length === 1 && /^\d{2,}\s*[xхXХ×]\s*\d{2,}$/.test(qism[0])) return { hajm: qiymat, birlik, noaniq: true };
     return musbat(qiymat, birlik);
   } catch { return noaniq; }
 }
@@ -135,7 +137,7 @@ const DUM = String.raw`\.?\s*\)?(?:\s*\(([^()]*)\))?\s*[.;,]?$`;
 const CHEK = String.raw`(?![\p{L}\p{N}/])`;
 const S_AJR = new RegExp(`^(.*?\\p{L}.*?)${AJR}(${IFODA}(?:\\s?=\\s?${SON})?|${SON})\\s*(${KOP}${B_HAJM})${CHEK}${DUM}`, 'iu');
 const S_BIRLIK_OLDIN = new RegExp(`^(.*?\\p{L}.*?)(${AJR}|\\s+)(${KOP}${B_HAJM})${CHEK}\\.?\\s*(\\)?\\s*[-–—:;=,|]\\s*|\\s+)(${IFODA}|${SON})\\s*[.;]?$`, 'iu');
-const S_BOSHLIQ = new RegExp(`^(.*?\\p{L}\\S*)\\s+((?:.*?\\s)??)(${IFODA}|${SON})\\s*(${B_HAJM})${CHEK}${DUM}`, 'iu');
+const S_BOSHLIQ = new RegExp(`^(.*?\\p{L}\\S*)\\s+((?:.*?\\s)??)(${IFODA}|${SON})\\s*(${KOP}${B_HAJM})${CHEK}${DUM}`, 'iu');
 const S_HAJM_OLDIN = new RegExp(`^(${IFODA}|${SON})\\s*(${KOP}${B_HAJM})${CHEK}\\.?\\s*[-–—:,]?\\s*(\\p{L}.+)$`, 'iu');
 const S_BIRLIKSIZ = new RegExp(`^(.*?\\p{L}.*?)(?:\\s*[:;=|]\\s*|\\s+[-–—]+\\s*)(${IFODA}|${SON})\\s*$`, 'iu');
 /** Sondan oldin turganda son o'lcham bo'ladigan so'zlar («толщиной 50», «на 10», «до 4»). */
@@ -157,6 +159,8 @@ export function satrOqi(matn: string, erkin: boolean): Satr | null {
     if (m) return { nom: nomTozala(m[3]), hajm: m[1], birlik: m[2].trim(), izoh: null };
   }
   m = S_BIRLIK_OLDIN.exec(t);
+  // «…, М-200», «… М200»: beton/qorishma markasi, miqdor emas.
+  if (m && /^[мm]$/iu.test(m[3].trim()) && !/^\s*[:;=,|–—]|\s-\s/.test(m[4]) && /^\d{2,3}$/.test(m[5].trim())) m = null;
   if (m) {
     const aniq = m[2].trim() !== '' || /[-–—:;=,|)]/.test(m[4]);
     if (aniq || (erkin && !YOLGIZ_HARF.test(m[3]))) return { nom: nomTozala(m[1]), hajm: m[5], birlik: m[3].trim(), izoh: null };
