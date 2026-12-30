@@ -425,7 +425,7 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
       const r = await rolOl(env, uid);
       const ijro = r?.ijro ?? false;
       await xabarYubor(env, chatId, tgT('Menyu pastda.', til), { reply_markup: doimiyMenyu(til, ijro) });
-      await yubor(env, chatId, asosiyMenyuJavobi(til, ijro, r?.kompaniyalar.map((k) => k.rol)));
+      await yubor(env, chatId, asosiyMenyuJavobi(til, ijro, r?.kompaniyalar));
       return 'menyu';
     }
     case 'tasdiqlar': { const g = await toliqCallback(env, uid, til, { data: 'g:t:0' }, chatId); if (g?.xabar) await yubor(env, chatId, g.xabar); return 'tasdiqlar'; }

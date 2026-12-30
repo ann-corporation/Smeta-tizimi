@@ -2,8 +2,8 @@
   "sana": "2026-12-28",
   "sarlavha": "Telegram bot: obyekt holati, ombor qoldig‘i, to‘lov va reys",
   "bandlar": [
-    "Botning asosiy menyusida yangi tugmalar: obyektim holati (foizda), material qoldig‘i (nomini yozasiz), to‘lov va qarz holati, haydovchiga faol reys va keyingi qadam. Token sarflanmaydi.",
+    "Botning asosiy menyusida yangi tugmalar: obyektim holati (foizda), material qoldig‘i (nomini yozasiz), to‘lov va qarz holati (faqat moliya ruxsati borlarga), haydovchiga faol reys va keyingi qadam. Token sarflanmaydi.",
     "Har kim faqat o‘z kompaniyasining ma’lumotini ko‘radi; guruhga shaxsiy ma’lumot yuborilmaydi. Javob hisobingiz tilida keladi.",
-    "F-2 tasdiqlandi, rad etildi yoki bekor qilindi degan xabarlar Telegramga ham keladi (bazaga yangilanish qo‘llangandan keyin)."
+    "F-2 tasdiqlangani haqidagi xabar Telegramga ham keladi (bazaga yangilanish qo‘llangandan keyin)."
   ]
 }

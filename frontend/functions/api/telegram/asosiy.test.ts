@@ -13,7 +13,7 @@ import { botBelgisi } from '../../_shared/telegram';
 import { asosiyQatorlar } from '../../_shared/telegram-asosiy';
 import { updateIshla } from './webhook';
 import { tgIchkiYol } from '../../../src/lib/tg-yol';
-import { PERMISSIONS } from '../../../src/lib/company-authorization/effective-authorization';
+import { ROLE_PERMISSIONS } from '../../../src/lib/company-authorization/effective-authorization';
 
 /* Tugun summasi (daraxt hisobi) o'z testlarida; foiz testida uchliklar beriladi, qolgan hollarda haqiqiy handler ishlaydi. */
 const tugun = vi.hoisted(() => ({ javob: null as unknown }));
@@ -37,14 +37,20 @@ let til = 'uz';
 let ulangan = true;
 let nosoz = new Set<string>();
 let qoldiqSon: number | null = 12.5;
+let qoldiqJami = 1;
+let reysSoni = 1;
+let ruxsatsiz = false;
+let debitor: Record<string, unknown>[] | null = null;
 let tg: { metod: string; matn: string; yuk: Record<string, any> }[] = [];
 let chaqirilgan: { nom: string; arg: Record<string, unknown> }[] = [];
 let begona: string[] = [];
 
+/** Haqiqiy rol ruxsatlari (t2_role_permissions_v2 ko'zgusi) — «hamma rolga hamma ruxsat» emas. */
+const ruxsatlari = (r: string): string[] => ((ROLE_PERMISSIONS as Record<string, string[]>)[r] ?? []).filter((p) => !p.startsWith('control.global'));
 const men = () => ({
   ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol', ism: 'Sinov' },
   azoliklar: [{ kompaniya_id: A.k, nom: 'Alfa qurilish', rol, faol: true }],
-  context_kompaniyalar: [{ kompaniya_id: A.k, nom: 'Alfa qurilish', effective_role: rol, permissions: PERMISSIONS.filter((p) => !p.startsWith('control.global')), explicit_denials: [], modullar_off: [] }],
+  context_kompaniyalar: [{ kompaniya_id: A.k, nom: 'Alfa qurilish', effective_role: rol, ...(ruxsatsiz ? {} : { permissions: ruxsatlari(rol) }), explicit_denials: [], modullar_off: [] }],
 });
 
 function rpc(nom: string, b: Record<string, unknown>): Response {
@@ -55,16 +61,16 @@ function rpc(nom: string, b: Record<string, unknown>): Response {
   if (nom === 't2_men_v1') return Response.json(men());
   if (nom === 't2_profil_ol_v1') return Response.json({ ok: true, profil: { til } });
   if (Number(b.p_kompaniya_id) === B.k || Number(b.p_obyekt_id) === B.o) { begona.push(nom); return Response.json({ code: '42501' }, { status: 403 }); }
-  if (nom === 't2_ombor_qoldiq_v2') return Response.json({ ok: true, jami: 1, qatorlar: [{ nomi: 'Sement M400', birligi: 't', qoldiq: qoldiqSon, narx: 999111 }] });
+  if (nom === 't2_ombor_qoldiq_v2') return Response.json({ ok: true, jami: qoldiqJami, qatorlar: [{ nomi: 'Sement M400', birligi: 't', qoldiq: qoldiqSon, narx: 999111 }] });
   if (nom === 't2_tomon_tolov_royxat_v1') return Response.json([{ summa: 5000000, sana: '2026-12-01', holat: 'xabar', kelgan: false, qarshi_nom: 'Delta' }]);
-  if (nom === 't2_qarz_svod_v1') return Response.json({ ok: true, qatorlar: [{ raqam: '7', yonalish: 'debitor', kontragent: 'Gamma', qarz: 120000 }, { raqam: '8', yonalish: 'kreditor', kontragent: 'Ikki marta', qarz: null }] });
+  if (nom === 't2_qarz_svod_v1') return Response.json({ ok: true, qatorlar: debitor ?? [{ raqam: '7', yonalish: 'debitor', kontragent: 'Gamma', qarz: 120000, f3_sotuv: 500000 }, { raqam: '8', yonalish: 'kreditor', kontragent: 'Ikki marta', qarz: null }] });
   if (nom === 't2_qarzdorlik_royxat_v1') return Response.json({ ok: true, shartnomalar: [{ raqam: '9', kontragent: 'Sigma', qarz: null }] });
-  if (nom === 't2_yb_p2_reys_v1' || nom === 't2_yb_p1_reys_v1') return Response.json({ ok: true, bronlar: [{ id: 33, holat: 'faol', qadam: 'keldi', yuk: 'G‘isht', a_nom: 'Zavod', b_nom: 'Bino' }] });
+  if (nom === 't2_yb_p2_reys_v1' || nom === 't2_yb_p1_reys_v1') return Response.json({ ok: true, bronlar: Array.from({ length: reysSoni }, (_, i) => ({ id: 33 + i, holat: 'faol', qadam: 'keldi', yuk: 'G‘isht', a_nom: 'Zavod', b_nom: 'Bino' })) });
   return Response.json({ ok: true });
 }
 
 beforeEach(() => {
-  rol = 'boss'; til = 'uz'; ulangan = true; nosoz = new Set(); qoldiqSon = 12.5; tugun.javob = null; tg = []; chaqirilgan = []; begona = [];
+  rol = 'boss'; til = 'uz'; ulangan = true; nosoz = new Set(); qoldiqSon = 12.5; qoldiqJami = 1; reysSoni = 1; ruxsatsiz = false; debitor = null; tugun.javob = null; tg = []; chaqirilgan = []; begona = [];
   vakolatKeshTozala(); kontekstKeshTozala(); limitTozala(); holatTozalaTest();
   vi.stubGlobal('fetch', vi.fn(async (raw: string | URL | Request, init?: RequestInit) => {
     const u = new URL(raw instanceof Request ? raw.url : raw);
@@ -145,11 +151,29 @@ describe('javoblar', () => {
     const m = yuborilgan();
     expect(m).toContain('Delta'); expect(m).toContain('Gamma'); expect(m).toMatch(/Sigma.*noma’lum/);
   });
-  it.each(['buyurtmachi', 'pudratchi', 'prorab'])('to‘lov: %s qarz svodini ko‘rmaydi (RPC chaqirilmaydi)', async (r) => {
-    rol = r; await bos('u:t');
+  it('to‘lov: buyurtmachi to‘lov xabarini ko‘radi, qarz svodini yo‘q (RPC chaqirilmaydi)', async () => {
+    rol = 'buyurtmachi'; await bos('u:t');
     expect(chaqirilgan.map((x) => x.nom)).not.toContain('t2_qarz_svod_v1');
     expect(chaqirilgan.map((x) => x.nom)).not.toContain('t2_qarzdorlik_royxat_v1');
-    expect(yuborilgan()).not.toContain('Gamma'); expect(yuborilgan()).toContain('Qarz qoldig‘iga hali javob bera olmayman.');
+    expect(yuborilgan()).toContain('Delta'); expect(yuborilgan()).not.toContain('Gamma'); expect(yuborilgan()).toContain('Qarz qoldig‘iga hali javob bera olmayman.');
+  });
+  it.each(Object.keys(ROLE_PERMISSIONS).filter((r) => !ruxsatlari(r).includes('financial.read')))('to‘lov: %s — eski xabardagi tugmani bossa ham summa so‘ralmaydi va ko‘rinmaydi', async (r) => {
+    rol = r; await bos('u:t');
+    expect(chaqirilgan.map((x) => x.nom).filter((n) => /tolov|qarz/.test(n))).toEqual([]);
+    expect(yuborilgan()).toContain('Bu amal uchun ruxsatingiz yo‘q.'); expect(yuborilgan()).not.toMatch(/Delta|Gamma|Sigma|5\s?000\s?000/);
+  });
+  it('to‘lov: ruxsatlar surati kelmasa — yopiq', async () => {
+    ruxsatsiz = true; await bos('u:t');
+    expect(chaqirilgan.map((x) => x.nom).filter((n) => /tolov|qarz/.test(n))).toEqual([]); expect(yuborilgan()).not.toContain('Delta');
+  });
+  it('to‘lov: summa «QQS bilan» yorlig‘i bilan; F-3 sotuvi yo‘q debitor qarzi 0 emas, noma’lum', async () => {
+    debitor = [{ raqam: '7', yonalish: 'debitor', kontragent: 'Gamma', qarz: -900000, f3_sotuv: 0 }];
+    await bos('u:t');
+    expect(yuborilgan()).toContain('(QQS bilan)'); expect(yuborilgan()).toMatch(/Gamma.*noma’lum/); expect(yuborilgan()).not.toMatch(/900/);
+  });
+  it('ro‘yxat qisqartirilsa — nechta qolgani aytiladi (reys, material)', async () => {
+    reysSoni = 5; await bos('u:r'); expect(yuborilgan()).toContain('Yana 2 ta faol reys');
+    tg = []; qoldiqJami = 12; await javobQil('sement'); expect(yuborilgan()).toContain('Yana 11 ta mos material');
   });
   it('reys: keyingi qadam', async () => {
     await bos('u:r');
@@ -171,12 +195,15 @@ describe('javoblar', () => {
     for (let i = 0; i < 16; i++) await bos('u:s');
     expect(tg.at(-1)!.matn).toContain('Juda ko‘p so‘rov');
   });
-  it('menyu rolga qarab', () => {
-    const d = (r: string[]) => asosiyQatorlar('uz', r).flat().map((x) => x.callback_data);
-    expect(d(['boss'])).toEqual(['u:o', 'u:s', 'u:t']);
-    expect(d(['buyurtmachi'])).toEqual(['u:o', 'u:t']);
-    expect(d(['haydovchi'])).toEqual(['u:o', 'u:r']);
-    expect(d([])).toEqual(['u:r']);
+  it('menyu haqiqiy ruxsatga qarab', () => {
+    const d = (...r: string[]) => asosiyQatorlar('uz', r.map((x, i) => ({ id: i + 1, nom: 'K', rol: x, ruxsatlar: ruxsatlari(x) }))).flat().map((x) => x.callback_data);
+    expect(d('boss')).toEqual(['u:o', 'u:s', 'u:t']);
+    expect(d('bugalter')).toEqual(['u:s', 'u:t']);
+    expect(d('buyurtmachi')).toEqual(['u:o', 'u:t']);
+    for (const r of ['pto', 'prorab', 'omborchi', 'taminotchi', 'usta', 'laborant', 'kuzatuvchi']) expect(d(r), r).not.toContain('u:t');
+    expect(d('usta')).toEqual(['u:o']); expect(d('ishchi')).toEqual([]); expect(d('qorovul')).toEqual([]);
+    expect(d('haydovchi')).toEqual(['u:r']); expect(d()).toEqual(['u:r']);
+    expect(d('omborchi', 'boss')).toEqual(['u:o', 'u:s', 'u:t']);
   });
 });
 

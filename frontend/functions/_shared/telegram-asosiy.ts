@@ -5,7 +5,8 @@
  * QOIDALAR:
  *  • FAQAT O'QISH; hamma narsa mavjud shlyuzlar orqali (`botChaqiruv`: middleware → shlyuz), `uid` faqat Telegram bog'lanishidan.
  *    Ruxsat va kompaniya doirasi serverda qayta tekshiriladi — tugmadagi id ga ishonilmaydi.
- *  • Tannarx, ustama, USD yo'q. Obyekt holati — faqat FOIZ. Qarz summasi — shartnoma puli (QQS bilan), faqat moliya rollariga.
+ *  • Tannarx, ustama, USD yo'q. Obyekt holati — faqat FOIZ. To'lov va qarz summasi (QQS bilan) — faqat `financial.read` ruxsati bor
+ *    kompaniyada; qarz svodi bundan tashqari faqat moliya rollariga.
  *  • O'qib bo'lmagan narsa 0 emas va xato dampi emas: «hali javob bera olmayman».
  */
 import { type TgEnv, type TgTil, belgiliXabar, miniAppYoliTugma, tgT } from './telegram';
@@ -14,7 +15,8 @@ import { botChaqiruv } from './telegram-amal';
 import { obyektOl, pulMatni, sbOqi } from './telegram-bot-oqim';
 import { kompaniyaNomlari, obNomi, yanaQatori } from './telegram-kompaniya';
 import { sinovniSuz } from './telegram-holat';
-import { type BotEnv, type CbNatija, bosh, musbat, rolOl, soraydi, sonlar } from './telegram-toliq-yadro';
+import { type Azolik, type BotEnv, type CbNatija, bosh, musbat, rolOl, soraydi, sonlar } from './telegram-toliq-yadro';
+import { type DebitorQator, debitorQarzNormal } from '../../src/lib/qarzdorlik/debitor';
 import { bajarilishFoizi } from '../../src/lib/hisob-yadro/pul-bilan-yopiladi';
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestGet as tugunGet } from '../api/obyekt-tugun-summa';
@@ -24,6 +26,8 @@ import { onRequestPost as omborPost } from '../api/ombor-buyruq';
 import { onRequestPost as yukPost } from '../api/yuk-tashish';
 
 export const R = 'u:';
+const PUL = 'financial.read';
+const bor = (k: Azolik, r: string) => k.ruxsatlar.includes(r);
 /** Qarz svodini botda ko'radigan rollar (bazadagi qarzdorlik ro'yxati bilan bir xil; buyurtmachi/pudratchi/prorab KIRMAYDI). */
 export const MOLIYA_ROLLARI: ReadonlySet<string> = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director', 'pto', 'bugalter']);
 const KOMPANIYA_MAX = 3;
@@ -88,7 +92,7 @@ export async function omborQoldigi(env: BotEnv, uid: number, til: TgTil, nom: st
   const kn = await kompaniyaNomlari(env, uid);
   const matn = [tgT('Qoldiq: «{nom}»', til, { nom: qidir })];
   for (const o of tanlangan) {
-    const r = await chaqir<{ ok?: boolean; qatorlar?: { nomi?: string; birligi?: string; qoldiq?: number | string | null }[] }>(
+    const r = await chaqir<{ ok?: boolean; jami?: number; qatorlar?: { nomi?: string; birligi?: string; qoldiq?: number | string | null }[] }>(
       { amal: 'qoldiq', kompaniya_id: o.kompaniya_id, sklad_id: o.id, filtr: { qidir, musbat: '0' }, limit: 5 });
     matn.push('', [kn.get(o.kompaniya_id), bosh(o.nomi, 40)].filter(Boolean).join(' · '));
     if (r.status !== 200 || !r.body?.ok || !Array.isArray(r.body.qatorlar)) { matn.push(rad(til, r.status)); continue; }
@@ -97,6 +101,8 @@ export async function omborQoldigi(env: BotEnv, uid: number, til: TgTil, nom: st
       const q = x.qoldiq === null || x.qoldiq === undefined || x.qoldiq === '' ? NaN : Number(x.qoldiq);
       matn.push(`• ${bosh(x.nomi, 70)} — ${Number.isFinite(q) ? q.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) : tgT('noma’lum', til)} ${bosh(x.birligi, 12)}`);
     }
+    const yana = Number(r.body.jami ?? 0) - Math.min(5, r.body.qatorlar.length);
+    if (yana > 0) matn.push(tgT('Yana {n} ta mos material — omborda.', til, { n: yana }));
   }
   if (k.body.omborlar.length > tanlangan.length) matn.push('', tgT('Yana {n} ombor bu yerga kirmadi.', til, { n: k.body.omborlar.length - tanlangan.length }));
   return {
@@ -129,28 +135,31 @@ export async function tolovHolati(env: BotEnv, uid: number, til: TgTil): Promise
   const r = await rolOl(env, uid);
   if (!r) return oddiy(til, bilmayman(til));
   if (!r.kompaniyalar.length) return oddiy(til, tgT('Siz hali hech qaysi kompaniyaga a’zo emassiz.', til));
+  /* Pul faqat financial.read bor kompaniyadan so'raladi: tugma eskirgan xabarda qolgan bo'lsa ham omborchi/usta summani ko'rmaydi. */
+  const pulli = r.kompaniyalar.filter((k) => bor(k, PUL));
+  if (!pulli.length) return oddiy(til, rad(til, 403));
   const matn: string[] = [];
-  for (const k of r.kompaniyalar.slice(0, KOMPANIYA_MAX)) {
+  for (const k of pulli.slice(0, KOMPANIYA_MAX)) {
     matn.push(...(matn.length ? [''] : []), k.nom);
     const t = await botChaqiruv<{ ok?: boolean; natija?: Tolov[] }>(env, uid, { api: 'tomon', method: 'GET', query: { bolim: 'tolovlar', kompaniya_id: k.id, limit: 5 } }, middleware, tomonGet);
     if (t.status !== 200 || !t.body?.ok || !Array.isArray(t.body.natija)) matn.push(tgT('To‘lov xabarlari: {s}', til, { s: rad(til, t.status) }));
     else if (!t.body.natija.length) matn.push(tgT('To‘lov xabarlari yo‘q.', til));
     else {
-      matn.push(tgT('Oxirgi to‘lov xabarlari:', til), ...t.body.natija.slice(0, 5).map((x) => '• ' + [sanaKorinishi(x.sana), x.kelgan ? tgT('kirim', til) : tgT('chiqim', til),
+      matn.push(tgT('Oxirgi to‘lov xabarlari (QQS bilan):', til), ...t.body.natija.slice(0, 5).map((x) => '• ' + [sanaKorinishi(x.sana), x.kelgan ? tgT('kirim', til) : tgT('chiqim', til),
         bosh(x.qarshi_nom, 30) || null, pul(til, x.summa), tgT(TOLOV_HOLAT[x.holat ?? ''] ?? 'noma’lum', til)].filter(Boolean).join(' · ')));
     }
     if (!MOLIYA_ROLLARI.has(k.rol)) { matn.push(tgT('Qarz qoldig‘iga hali javob bera olmayman.', til)); continue; }
     const [d, c] = await Promise.all([
-      sbSoro<{ qatorlar?: QarzQator[] }>(env, uid, 'qarz_svod_v1', k.id), sbSoro<{ shartnomalar?: QarzQator[] }>(env, uid, 'qarzdorlik_royxat_v1', k.id)]);
-    const debitor = Array.isArray(d?.qatorlar) ? qarzQatorlari(til, tgT('Bizga qarz (QQS bilan; minus — avans):', til), d.qatorlar.filter((x) => x.yonalish === 'debitor')) : [tgT('Buyurtmachi qarziga hali javob bera olmayman.', til)];
+      sbSoro<{ qatorlar?: DebitorQator[] }>(env, uid, 'qarz_svod_v1', k.id), sbSoro<{ shartnomalar?: QarzQator[] }>(env, uid, 'qarzdorlik_royxat_v1', k.id)]);
+    const debitor = Array.isArray(d?.qatorlar) ? qarzQatorlari(til, tgT('Bizga qarz (QQS bilan; minus — avans):', til), debitorQarzNormal(d.qatorlar).filter((x) => x.yonalish === 'debitor')) : [tgT('Buyurtmachi qarziga hali javob bera olmayman.', til)];
     const kreditor = Array.isArray(c?.shartnomalar) ? qarzQatorlari(til, tgT('Biz qarzmiz (QQS bilan; minus — avans):', til), c.shartnomalar) : [tgT('Pudratchilarga qarzimizga hali javob bera olmayman.', til)];
     matn.push(...debitor, ...kreditor);
     if (!debitor.length && !kreditor.length) matn.push(tgT('Ochiq qarz yozuvi yo‘q.', til));
   }
-  matn.push(...yanaQatori(til, r.jami - Math.min(KOMPANIYA_MAX, r.kompaniyalar.length)));
+  matn.push(...yanaQatori(til, pulli.length - KOMPANIYA_MAX));
   return {
     matn: belgiliXabar(matn.join('\n')),
-    markup: { inline_keyboard: [[miniAppYoliTugma(env, til, r.kompaniyalar.some((k) => MOLIYA_ROLLARI.has(k.rol)) ? '/q/a/qarzdorlik' : '/q/a/taqdimlar', 'To‘lovlarni ochish')], orqa(til)] },
+    markup: { inline_keyboard: [[miniAppYoliTugma(env, til, pulli.some((k) => MOLIYA_ROLLARI.has(k.rol)) ? '/q/a/qarzdorlik' : '/q/a/taqdimlar', 'To‘lovlarni ochish')], orqa(til)] },
   };
 }
 
@@ -169,23 +178,24 @@ export async function faolReys(env: BotEnv, uid: number, til: TgTil): Promise<Bo
   const faol = bronlar.filter((b) => b.holat !== 'bekor' && b.qadam !== 'yetkazdi');
   if (!faol.length) return { matn: belgiliXabar(tgT('Faol reys yo‘q.', til)), markup: tugma };
   return {
-    matn: belgiliXabar(faol.slice(0, 3).map((b) => [
+    matn: belgiliXabar([...faol.slice(0, 3).map((b) => [
       `#${b.id} ${bosh(b.yuk, 50)}`, `${bosh(b.a_nom, 30) || '—'} → ${bosh(b.b_nom, 30) || '—'}`,
       tgT('Keyingi qadam: {q}', til, { q: KEYINGI_QADAM[b.qadam ?? ''] ? tgT(KEYINGI_QADAM[b.qadam ?? ''], til) : tgT('noma’lum', til) }),
-    ].join('\n')).join('\n\n')),
+    ].join('\n')), ...(faol.length > 3 ? [tgT('Yana {n} ta faol reys — haydovchi ekranida.', til, { n: faol.length - 3 })] : [])].join('\n\n')),
     markup: tugma,
   };
 }
 
 /* ───────── menyu qatorlari va callback ───────── */
-/** Rolga qarab asosiy menyuga qo'shiladigan qatorlar (ruxsatni baribir server hal qiladi). */
-export function asosiyQatorlar(til: TgTil, rollar: readonly string[]): { text: string; callback_data: string }[][] {
+/** Asosiy menyuga qo'shiladigan qatorlar: tugma faqat shu o'qishga ruxsati bor odamga (ruxsatni server baribir qayta tekshiradi). */
+export function asosiyQatorlar(til: TgTil, kompaniyalar: readonly Azolik[]): { text: string; callback_data: string }[][] {
   const b = (kalit: string, data: string) => ({ text: tgT(kalit, til), callback_data: data });
-  const ichki = rollar.some((x) => !['buyurtmachi', 'kuzatuvchi', 'haydovchi', 'qorovul', 'ishchi'].includes(x));
+  const biror = (r: string) => kompaniyalar.some((k) => bor(k, r));
+  const birinchi = [...(biror('object.read') ? [b('Obyektim holati', 'u:o')] : []), ...(biror('warehouse.read') ? [b('Ombor qoldig‘i', 'u:s')] : [])];
   return [
-    ...(rollar.length ? [[b('Obyektim holati', 'u:o'), ...(ichki ? [b('Ombor qoldig‘i', 'u:s')] : [])]] : []),
-    ...(rollar.some((x) => x !== 'haydovchi' && x !== 'qorovul' && x !== 'ishchi') ? [[b('To‘lov va qarz', 'u:t')]] : []),
-    ...(!rollar.length || rollar.includes('haydovchi') ? [[b('Faol reys', 'u:r')]] : []),
+    ...(birinchi.length ? [birinchi] : []),
+    ...(biror(PUL) ? [[b('To‘lov va qarz', 'u:t')]] : []),
+    ...(!kompaniyalar.length || kompaniyalar.some((k) => k.rol === 'haydovchi') ? [[b('Faol reys', 'u:r')]] : []),
   ];
 }
 
