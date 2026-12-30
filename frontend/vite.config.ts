@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'node:path'
 import { yangiliklarniYig } from './scripts/yangiliklar-yigish.mjs'
+import { lugatTilPlagini } from './scripts/lugat-til.mjs'
+import { chunkGuruhi, ilovaPreload } from './scripts/chunk-guruh.mjs'
 
 const YANGILIKLAR_DIR = resolve(__dirname, 'yangiliklar')
 
@@ -17,6 +19,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       react(),
+      lugatTilPlagini(resolve(__dirname, 'src/i18n/lugat')),
+      ilovaPreload(),
       {
         /* «Nima yangi»: frontend/yangiliklar/*.json (har yangilik alohida fayl — PR to'qnashuvi yo'q) →
          * build paytida /yangiliklar.json ga yig'iladi; dev'da shu yo'l o'sha zahoti yig'ib beriladi. */
@@ -89,7 +93,10 @@ export default defineConfig(({ mode }) => {
         /* INTRO-TEZLIK-20261203: lucide ikonlari har biri alohida ~0.3 KB chunkka bo'linardi (ommaviy bosh sahifada ~35 ta so'rov).
          * Kamida 2 ta chunkda ishlatiladigan ikonlar bitta «ikonlar» chunkiga yig'iladi (qolganlari o'z sahifasi bilan qoladi). */
         codeSplitting: {
-          groups: [{ name: 'ikonlar', test: /node_modules[\\/]lucide-react/, minShareCount: 2 }],
+          groups: [
+            { name: 'ikonlar', test: /node_modules[\\/]lucide-react/, minShareCount: 2, priority: 2 },
+            { name: chunkGuruhi(__dirname), priority: 1 }, // doim birga keladigan modullar (scripts/chunk-guruh.mjs)
+          ],
         },
       },
     },

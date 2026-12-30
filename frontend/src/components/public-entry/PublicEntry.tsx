@@ -41,7 +41,7 @@ const copy = {
     capabilities: 'Imkoniyatlar', workflow: 'Qanday ishlaydi', contact: 'Aloqa', login: 'Tizimga kirish', signup: "Ro'yxatdan o'tish",
     start: 'Hisob ochish', tour: 'Imkoniyatlarni ko‘rish', openApp: 'Boshqaruv paneliga o‘tish',
     faq: 'Boshlashdan oldin',
-    q1: 'Mavjud Excel smetam bilan ishlay olamanmi?', a1: 'Smeta importi mavjud. Fayl tuzilishi tahlil qilinadi; noaniq varaq yoki bog‘lanish operator tomonidan tekshirilishi kerak.',
+    q1: 'Mavjud Excel smetam bilan ishlay olamanmi?', a1: 'Smeta importi mavjud. Fayl tuzilishi tahlil qilinadi; noaniq varaq bo‘lsa, tizim sizdan qaysi varaq ekanini so‘raydi.',
     q2: 'Login va ro‘yxatdan o‘tish qayerda?', a2: 'Shu sahifadagi kirish blokidan foydalaning. Yangi hisob uchun ro‘yxatdan o‘tishni tanlang va email tasdiqlash bosqichini bajaring.',
     q3: 'Savolim bo‘lsa, kimga murojaat qilaman?', a3: 'Admin bilan telefon orqali bog‘laning. Qaysi sahifada va qaysi amalni bajarayotganda muammo yuz berganini ayting.',
     contactTitle: 'Ishni boshlashda yordam kerakmi?', contactText: 'Tizimdan foydalanish bo‘yicha savol va muammolar yuzasidan admin bilan bog‘laning.', call: 'Qo‘ng‘iroq qilish',
@@ -63,7 +63,7 @@ const copy = {
     capabilities: 'Features', workflow: 'How it works', contact: 'Contact', login: 'Sign in', signup: 'Sign up',
     start: 'Create an account', tour: 'Explore features', openApp: 'Open the dashboard',
     faq: 'Before you begin',
-    q1: 'Can I use my existing Excel estimate?', a1: 'Estimate import is available. The file structure is analysed; ambiguous sheets and links require operator review.',
+    q1: 'Can I use my existing Excel estimate?', a1: 'Estimate import is available. The file structure is analysed; if a sheet is ambiguous, the system asks you which one it is.',
     q2: 'Where do I sign in or sign up?', a2: 'Use the form on this page. Select registration for a new account and complete email verification.',
     q3: 'Who can help with a question?', a3: 'Call the admin. Include the page name and what you did before the error to help identify the problem.',
     contactTitle: 'Need help getting started?', contactText: 'Contact the admin with questions and issues about the system.', call: 'Call the admin',
@@ -147,7 +147,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
     <main>
       <Hero local={local}>
         <p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{local(scopeCopy.eyebrow)}</p>
-        <h1>{local(sotuvCopy.headline)}<br /><span>{local(ic.accent)}</span></h1>
+        <h1>{local(sotuvCopy.headline)}<br /><span>{local(sotuvCopy.headlineIzoh)}</span></h1>
         <p className="entry-description">{local(ic.lead)}</p>
         <ul className="entry-benefits" data-testid="entry-benefits">{sotuvCopy.benefits.map(b => <li key={b.title[0]}><b>{local(b.title)}</b><span>{local(b.detail)}</span></li>)}</ul>
         <div className="entry-actions">
@@ -163,6 +163,11 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         </div>
       </Hero>
 
+      <section id="entry-audience" className="entry-section entry-audience" aria-labelledby="entry-audience-title" data-testid="entry-audience">
+        <h2 id="entry-audience-title">{local(sotuvCopy.audienceTitle)}</h2>
+        <ul>{sotuvCopy.audience.map(a => <li key={a.title[0]}><b>{local(a.title)}</b><span>{local(a.detail)}</span></li>)}</ul>
+      </section>
+
       {/* Smetadan boshqa ikki auditoriya: haydovchi (/yuk) va material sotuvchi (/bozor). Ikkalasi ham tizimda bor yo'l. */}
       <section id="entry-boshqa" className="entry-section entry-boshqa" aria-label={local(['Haydovchi va sotuvchilar uchun', 'Водителям и продавцам', 'For drivers and sellers'])}>
         <article data-testid="entry-haydovchi">
@@ -176,12 +181,6 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
           <div className="entry-boshqa-amal"><a className="entry-primary" href="/bozor">{local(['Bozorni ochish', 'Открыть рынок', 'Open the marketplace'])}<ArrowRight size={18} aria-hidden="true" /></a></div>
         </article>
       </section>
-
-      <section id="entry-audience" className="entry-section entry-audience" aria-labelledby="entry-audience-title" data-testid="entry-audience">
-        <h2 id="entry-audience-title">{local(sotuvCopy.audienceTitle)}</h2>
-        <ul>{sotuvCopy.audience.map(a => <li key={a.title[0]}><b>{local(a.title)}</b><span>{local(a.detail)}</span></li>)}</ul>
-      </section>
-
       <section className="entry-section entry-join"><div><p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{BRAND}</p><h2>{local(scopeCopy.account)}</h2><p className="entry-section-description">{local(scopeCopy.accountNote)}</p><p className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</p><a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={16} aria-hidden="true" />{PHONE_LABEL}</a></div><section id="entry-account" tabIndex={-1} aria-label={text(c.login)} className="entry-account">{children}</section></section>
 
       <AppDownloads />

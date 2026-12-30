@@ -3,7 +3,7 @@
  * Chap ingichka reja (4 bo'lim; telefonda pastki 4 tugma), yuqorida ish joyi + qidiruv + ikki hisob + «+» + profil.
  * Eski sahifalar o'ng oynada (AsbobOyna) ochiladi — qayta yozilmagan. Bo'limlar `qobiq-reestr.json` dan.
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { OrqaOldinga } from '../umumiy/ui/OrqaOldinga';
 import { useSessiya } from '../api/hooks';
@@ -36,32 +36,11 @@ import { sozlamaBandlari } from './sozlama/qidiruv';
 import { useMavzu } from '../umumiy/ui/Mavzu';
 import { useQobiqKontekstQabul } from '../lib/jarvis/useSahifaKontekst';
 import { AvtoMenyu } from '../umumiy/ui/AvtoMenyu';
+import { useAiYuklagich } from '../umumiy/ui/AiYuklagich';
 import { SanalYonaltirgich } from './nativ/SanalYonaltirgich';
 import { TasmaVaOynalar, UstPanelImkoniyatlari } from './EskiImkoniyatlar';
 import './qobiq-a.css';
 import '../dizayn/qobiq-standart.css';
-
-/* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» yoki «kamchilik:ochish»
-   so'rovigacha yuklanmaydi; yuklangach so'rov AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */
-const AI_HODISALAR = ['ai:ochish', 'kamchilik:ochish'] as const;
-function useAiYuklagich() {
-  const [kerak, setKerak] = useState(false);
-  const saqla = useRef<CustomEvent | null>(null);
-  useEffect(() => {
-    if (kerak) return;
-    const f = (e: Event) => { saqla.current = new CustomEvent(e.type, { detail: (e as CustomEvent).detail ?? {} }); setKerak(true); };
-    for (const h of AI_HODISALAR) window.addEventListener(h, f, { once: true });
-    return () => { for (const h of AI_HODISALAR) window.removeEventListener(h, f); };
-  }, [kerak]);
-  const Panel = useMemo(() => lazy(async () => {
-    const m = await import('../umumiy/ui/AiHelper');
-    return { default: function QobiqAi() {
-      useEffect(() => { const e = saqla.current; saqla.current = null; if (e) window.dispatchEvent(e); }, []);
-      return <m.AiHelper />;
-    } };
-  }), []);
-  return kerak ? <Suspense fallback={null}><Panel /></Suspense> : null;
-}
 
 export default function QobiqShell() {
   return (

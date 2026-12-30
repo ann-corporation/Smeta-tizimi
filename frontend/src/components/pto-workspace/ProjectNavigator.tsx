@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, FolderKanban, FileSignature, ChevronRight, Search, Settings, Upload, Edit3, Archive, Share2 } from 'lucide-react';
 import type { T2Obyekt } from '../../api/supabase';
@@ -19,11 +19,14 @@ import { QiymatUchlik, SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { useRahbarPanel } from '../../api/t2-rahbar-panel';
 import { paketUchligi, type SummaPaket } from '../../lib/summa-paket';
 import { paketlarJami } from '../../lib/summa-tafsilot';
-import { KatTaqsimot, LoyihaStack, ProgressQadam, type StackQator } from './ObyektGrafik';
+import { KatTaqsimot, ProgressQadam } from './ObyektProgress';
+import type { StackQator } from './ObyektGrafik';
 import { LoyihasizObyektlar } from './LoyihasizObyektlar';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { havolaBandlari, nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 
+/* Grafik (recharts, ~100 KB gzip) faqat chiziladigan ma'lumot bo'lganda yuklanadi — obyekti yo'q yangi odamga umuman kelmaydi. */
+const LoyihaStack = lazy(() => import('./ObyektGrafik').then((m) => ({ default: m.LoyihaStack })));
 const financialLabels: Record<FinancialMetric, string> = { smeta: 'Smeta', fakt: 'Fakt', f2: 'Tasdiqlangan F2', ostatka: 'Ostatka' };
 const technicalMetrics = ['razdel', 'ish', 'resurs', 'narxsiz', 'qator_soni'] as const;
 const contractBasis = 'Shartnoma summalari — bog‘langan obyektlarning to‘liq ko‘rsatkichlari; aktlar shartnomalar bo‘yicha taqsimlanmagan. Umumiy obyekt har shartnoma qatorida ko‘rinadi, loyiha va kompaniya jamida bir marta hisoblanadi.';
@@ -214,7 +217,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <span className="inline-flex items-center gap-1.5"><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--info)' }} />{t('fakt (F2 siz)')}</span>
       </div>
     </div>}
-    {!financials.loading && !financials.failed && financials.state(ids) === 'ready' && stackQatorlar.length > 0 && <LoyihaStack qatorlar={stackQatorlar} />}
+    {!financials.loading && !financials.failed && financials.state(ids) === 'ready' && stackQatorlar.length > 0 && <Suspense fallback={<div className="fz-panel" aria-busy="true" style={{ minHeight: Math.max(120, Math.min(12, stackQatorlar.length) * 34 + 36) + 70 }} />}><LoyihaStack qatorlar={stackQatorlar} /></Suspense>}
     <p className="text-[11px] text-text-dim">{t('Smeta, Fakt va F2: katta raqam — QQS bilan; ostida ustamali (QQS siz) va to‘g‘ri xarajat (▸ kesim va hisob — tarkibi). Ostatka ham shu uch darajada (smeta narxidagi musbat qolgan hajm, bir xil nakrutka/QQS yadrosi). Fakt/F2/Ostatka server paketi o‘qilmasa — ustamasiz yorlig‘i bilan ko‘rsatiladi.')}</p>
     {technicalDetails(ids, projectId === undefined ? t('Barcha loyihalar') : contract?.nom ?? projectName)}
     {financials.failed && <p role="status" className="fz-note fz-note--warn">{t('Moliyaviy ko‘rsatkichlar o‘qilmadi.')}<button type="button" className="fz-btn fz-btn--sm ml-2" onClick={financials.retry}>{t('Qayta urinish')}</button></p>}

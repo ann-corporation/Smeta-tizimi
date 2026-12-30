@@ -21,6 +21,7 @@ import { klaviaturaKorinishiniUla } from './lib/mobil/klaviatura-korinish';
 
 import { tarmoqQatlamniUla } from './api/tarmoq-qatlam';
 import { sahifaniOldindanYukla } from './lib/oldindan-yuklash';
+import { kirishniYukla } from './kirish/kirish-yuklagich';
 import { kamchilikKuzatuvniUla } from './lib/kamchilik/kuzatuv';
 tarmoqQatlamniUla();
 kamchilikKuzatuvniUla(); // «Kamchilik ayting»: passiv iz (tarmoq qatlamidan KEYIN — uni o'raydi)
@@ -69,7 +70,10 @@ class ErrorBoundary extends Component<{children: ReactNode}, {error: Error | nul
 
 /* Tez yuklash (2026-10-30): avval tanlangan til lug'ati (ru/en bo'lsa), keyin App moduli — modul darajasidagi
  * `t()` chaqiruvlari ham to'g'ri tilda hisoblanadi; o'zbek tilida lug'at umuman yuklanmaydi. */
-void tilTayyorla().then(() => { sahifaniOldindanYukla(window.location); return import('./App.tsx'); }).then(({ default: App }) => {
+void tilTayyorla().then(() => {
+  sahifaniOldindanYukla(window.location);
+  return Promise.all([import('./App.tsx'), window.location.pathname === '/' ? kirishniYukla() : null]);
+}).then(([{ default: App }]) => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary>

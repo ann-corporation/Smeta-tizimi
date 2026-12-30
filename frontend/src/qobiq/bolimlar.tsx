@@ -22,6 +22,8 @@ import { useTomonTuri } from './tomon/TomonIshingiz';
 import { TomonUy } from './tomon/TomonUy';
 import { tezAmallar } from './tomon/asbobProfil';
 import { UlashilganRoyxat } from './tomon/UlashilganRoyxat';
+import { YangiMijozJoyi, useYangiMijozKerak } from './YangiMijozJoyi';
+import { useMobilEkran } from '../lib/mobil/useMobilEkran';
 import { useNavKontekst } from './useNavKontekst';
 import { nativKalit } from './nativ/nativReestr';
 import { taxallusYoli } from './yangiYol';
@@ -140,6 +142,7 @@ export function BoshBolim() {
   const pudratchi = amalProfil.length === 0 || amalProfil.some((p) => p.kod === 'bosh-pudratchi' || p.kod === 'subpudratchi');
   const taklifIshlar = kid != null && tomonTur.tayyor && !ozYuklanmoqda && pudratchi ? sahifaKalitKorinadi('subpudratchi', nk) : null;
   const oqilmaganSoni = usePushOqilmagan();
+  const mobil = useMobilEkran();
   const [pinlar, setPinlar] = useState<string[]>(() => pinOl(uid, kid));
   const [oxirgi, setOxirgi] = useState<Oxirgi[]>(() => oxirgiOl(uid, kid));
   useEffect(() => { setPinlar(pinOl(uid, kid)); setOxirgi(oxirgiOl(uid, kid)); }, [uid, kid]);
@@ -186,6 +189,10 @@ export function BoshBolim() {
   /* Tomon turi (belgilanmagan va o'z obyekti yo'q bo'lsa — ulashilgan rol): o'z asboblari Bosh'da birinchi. */
   const uyProfil = kid == null || ozYuklanmoqda ? [] : tomonTur.profil.length || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
   const uyBor = uyProfil.length > 0 && uyProfil[0].kod !== 'bosh-pudratchi';
+  const pudratchiJoyi = !sub && !uyBor;
+  const yangiKerak = useYangiMijozKerak(pudratchiJoyi);
+  /* Birinchi qadamlar va bonus: telefonda ro'yxat tepasida (o'ng oyna ko'rinmaydi), kengda «Bugun» da — bir vaqtda bitta joyda. */
+  const yangiMijoz = kid != null && !ozYuklanmoqda ? <YangiMijozJoyi qadamlar={pudratchiJoyi} className={mobil ? 'py-2' : ''} /> : null;
   let oyna: ReactNode;
   if (faolObyekt) oyna = <ObyektOyna obyekt={faolObyekt} tab={params.get('tab')} nk={nk} />;
   else if (oynaTuri === 'u') oyna = <Suspense fallback={<SahifaYuklanmoqda />}><UlashilganOyna obyektId={oId as number} u={ulashilgan} ozYuklanmoqda={ozYuklanmoqda} orqaga={<Orqaga nom={t('Obyekt')} />} /></Suspense>;
@@ -204,16 +211,19 @@ export function BoshBolim() {
       <div className="min-h-0 flex-1"><PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} /></div>
     </div>
   );
-  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={(ulashilgan.yuklanmoqda || ozYuklanmoqda) && boshObyektlar.length === 0 ? '—': boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} birinchi={sub || uyBor ? <div className="flex flex-col gap-4">{sub && <MeningIshlarim kid={kid as number} />}{uyBor && <TomonUy id="uy" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} />}</div> : undefined} />;
+  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={(ulashilgan.yuklanmoqda || ozYuklanmoqda) && boshObyektlar.length === 0 ? '—': boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} birinchi={sub || uyBor || (yangiMijoz && !mobil) ? <div className="flex flex-col gap-4">{!mobil && yangiMijoz}{sub && <MeningIshlarim kid={kid as number} />}{uyBor && <TomonUy id="uy" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} />}</div> : undefined} />;
 
   /* Ulashilgan obyekt bor (yoki hali yuklanmoqda) — «hali obyekt yo'q» ekrani ko'rsatilmaydi. */
   const ulashilganBor = ulashilgan.yuklanmoqda || !!ulashilgan.royxat.length;
+  /* Telefonda qotgan menyu qatorlari ekranni to'ldirib, birinchi qadamlarga joy qoldirmasdi: yangi odamda ular ro'yxat ichida, qadamlardan keyin. */
+  const tepaIchida = mobil && kid != null && yangiKerak;
+  const tepaQotgan = tepaIchida ? <></> : tepa;
   /* Ulashilgan obyektlar aylanadigan ro'yxat ICHIDA: qotgan tepada tursa past oynada o'z obyektlariga joy qolmaydi. */
-  const royxatBoshi = <div className="px-2"><UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} />{uyBor && <div className="py-2 md:hidden"><TomonUy id="uy-tel" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} /></div>}</div>;
+  const royxatBoshi = <div className="px-2">{mobil && yangiMijoz}{tepaIchida && tepa}<UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} />{uyBor && <div className="py-2 md:hidden"><TomonUy id="uy-tel" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} /></div>}</div>;
   const bosh: SuhbatBoshProps = {
     qidiruv: q, obyektlar: boshObyektlar, pinlar,
     onPin: (kalit) => setPinlar(pinAlmashtir(uid, kid, kalit)),
-    chiplar: QOBIQ_REESTR.boshChiplari, tepa, royxatBoshi, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: ulashilganBor || sub ? null : <BoshEkran />,
+    chiplar: QOBIQ_REESTR.boshChiplari, tepa: tepaQotgan, royxatBoshi, oyna, oynaOchiq: oynaTuri != null, faolObyekt: oId, bosEkran: ulashilganBor || sub ? null : <BoshEkran />,
     onObyekt: (id) => navigate(`/q/bosh?o=${id}`), obyektYuklanmoqda: ozYuklanmoqda,
     iyerarxiya, joy: `bosh:${kid ?? '-'}`,
     /* Razdel — o'sha bo'limning fakt sahifasi (?bolim=); sahifa ko'rinmaydigan rolda razdel qavati ochilmaydi. */

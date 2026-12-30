@@ -6,9 +6,8 @@ import { BONUS_TOKEN, sonFormat } from '../narxlar';
  * Every figure on the intro is an explicitly labelled SAMPLE ("namuna"), never customer data.
  */
 export const introCopy = {
-  accent: ['Smetadan to‘lovgacha — bitta tirik zanjir.', 'От сметы до оплаты — одна живая цепочка.', 'From estimate to payment — one living chain.'],
-  lead: ['Excel’dagi smetangizni yuklang yoki ishni so‘z bilan yozing. QURAI uni tuzilgan, tekshiriladigan hujjatga aylantiradi: fakt, F2, nakopitelniy, F3 va to‘lov bir-biriga bog‘lanadi — har raqamning manbasi ko‘rinib turadi.', 'Загрузите смету из Excel или опишите работу словами. QURAI превратит её в структурированный проверяемый документ: факт, Ф2, накопительная, Ф3 и оплата связаны между собой — у каждого числа виден источник.', 'Upload your Excel estimate or describe the work in words. QURAI turns it into a structured, verifiable document: progress, F2, cumulative, F3 and payment stay linked — every number shows its source.'],
-  free: [`Bepul: ${sonFormat(BONUS_TOKEN)} token`, `Бесплатно: ${sonFormat(BONUS_TOKEN)} токенов`, `Free: ${sonFormat(BONUS_TOKEN)} tokens`],
+  lead: ['QURAI smetangizdagi bo‘lim, ish va resurslarni o‘zi taniydi. Siz bajarilgan hajmni yozasiz, akt qoralamasi hisoblab beriladi va har raqamning manbasi ko‘rinadi. Yuklash va qoralama bepul.', 'QURAI сам распознаёт в смете разделы, работы и ресурсы. Вы вводите выполненный объём, система рассчитывает черновик акта, и у каждого числа виден источник. Загрузка и черновик бесплатны.', 'QURAI recognises the sections, works and resources in your estimate. You enter the completed quantities, the draft act is calculated, and every number shows its source. Upload and drafts are free.'],
+  free: [`Bepul: ${sonFormat(BONUS_TOKEN)} token, telefon tasdiqlangach`, `Бесплатно: ${sonFormat(BONUS_TOKEN)} токенов после подтверждения телефона`, `Free: ${sonFormat(BONUS_TOKEN)} tokens once your phone is confirmed`],
   scrollHint: ['Pastga aylantiring — Excel jonlanadi', 'Прокрутите — Excel оживёт', 'Scroll — watch the Excel come alive'],
   sample: ['namuna', 'пример', 'sample'],
   viewExcel: ['Excel fayl', 'Файл Excel', 'Excel file'],

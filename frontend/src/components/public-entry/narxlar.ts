@@ -19,8 +19,8 @@ export type HujjatNarx = { nom: EntryCopy; som: number; izoh: EntryCopy; dan?: t
 
 /** Hujjat narxi namunalari, so'm, QQS siz (jonli formula: (asos + qism x stavka) x 1.30). Egasi tasdiqlagan (2026-12-14). */
 export const HUJJAT_NARXLARI: readonly HujjatNarx[] = [
-  { nom: ['F-2 akti', 'Акт Ф-2', 'F-2 act'], som: 29_900, izoh: ['o‘rtacha akt (≈200 hisoblangan katak)', 'средний акт (≈200 расчётных ячеек)', 'typical act (≈200 calculated cells)'] },
-  { nom: ['F-3 va boshqa hujjatlar', 'Ф-3 и другие документы', 'F-3 and other documents'], som: 14_950, izoh: ['o‘rtacha hujjat (≈200 hisoblangan katak)', 'средний документ (≈200 расчётных ячеек)', 'typical document (≈200 calculated cells)'] },
+  { nom: ['F-2 akti', 'Акт Ф-2', 'F-2 act'], som: 29_900, izoh: ['43 qatorli akt (≈200 hisoblangan katak)', 'акт на 43 строки (≈200 расчётных ячеек)', 'a 43-line act (≈200 calculated cells)'] },
+  { nom: ['F-3 va boshqa hujjatlar', 'Ф-3 и другие документы', 'F-3 and other documents'], som: 14_950, izoh: ['≈200 hisoblangan katakli hujjat', 'документ на ≈200 расчётных ячеек', 'a document with ≈200 calculated cells'] },
 ];
 
 /** Bepul amallar (jonli: ko'rish, kiritish, F-2 qoralama 0 token; bir xil hujjatni qayta yuklash bepul; xato bo'lsa token qaytadi).
@@ -55,16 +55,16 @@ export const narxCopy = {
     'If you like, take a monthly or yearly plan, personal or for a company. A plan has a 5-hour and a weekly usage limit. When the limit runs out, tokens are taken from your balance if you allow it; extra tokens are bought separately. A plan does not renew by itself: it ends on its end date. Plan prices, including VAT, are shown in the app under “Subscription”. In trial mode a plan is given on request: it starts once an administrator confirms; there is no online payment yet.',
   ] as EntryCopy,
   note: [
-    `Ro‘yxatdan o‘tganingizda ${b} token (≈ ${bs} so‘m) sovg‘a — taxminan ${bonusF2Soni()} ta F-2 uchun yetadi. Karta kerak emas.`,
-    `При регистрации — ${b} токенов в подарок (≈ ${bs} сум), примерно на ${bonusF2Soni()} акта Ф-2. Карта не нужна.`,
-    `Sign up and get ${b} free tokens (≈ ${bs} UZS), enough for about ${bonusF2Soni()} F-2 acts. No card needed.`,
+    `Ro‘yxatdan o‘tib, telefoningizni tasdiqlasangiz ${b} token (≈ ${bs} so‘m) sovg‘a: 43 qatorli F-2 dan ${bonusF2Soni()} tasini Excelda olishga yetadi. Karta kerak emas.`,
+    `Зарегистрируйтесь и подтвердите телефон: ${b} токенов в подарок (≈ ${bs} сум), хватит на ${bonusF2Soni()} акта Ф-2 по 43 строки в Excel. Карта не нужна.`,
+    `Sign up and confirm your phone to get ${b} free tokens (≈ ${bs} UZS), enough to download ${bonusF2Soni()} F-2 acts of 43 lines each in Excel. No card needed.`,
   ] as EntryCopy,
   bepulSarlavha: ['Bepul', 'Бесплатно', 'Free'] as EntryCopy,
   hujjatSarlavha: ['Hujjat narxi (taxminan)', 'Цена документа (примерно)', 'Document price (approx.)'] as EntryCopy,
   som: ['so‘m', 'сум', 'UZS'] as EntryCopy,
   dan: ['dan', 'от', 'from'] as EntryCopy,
   token: ['token', 'токенов', 'tokens'] as EntryCopy,
-  qqs: ['Narxlar QQS siz. Aniq narx hujjat hajmiga qarab, yaratishdan oldin ko‘rsatiladi.', 'Цены без НДС. Точная цена зависит от объёма документа и показывается до создания.', 'Prices exclude VAT. The exact price depends on document size and is shown before you create it.'] as EntryCopy,
+  qqs: ['Narxlar QQS siz. Narx hujjat hajmiga qarab oshadi: eng kam narx tugma yonida, aniq sarf hujjat olingach ko‘rinadi.', 'Цены без НДС. Цена растёт с объёмом документа: минимальная указана у кнопки, точный расход виден после получения документа.', 'Prices exclude VAT. The price grows with document size: the minimum is shown next to the button, the exact charge after you get the document.'] as EntryCopy,
   paketSarlavha: ['Token paketlari', 'Пакеты токенов', 'Token packs'] as EntryCopy,
   paketIzoh: [`1 token = ${sonFormat(TOKEN_SOM)} so‘m.`, `1 токен = ${sonFormat(TOKEN_SOM)} сум.`, `1 token = ${sonFormat(TOKEN_SOM)} UZS.`] as EntryCopy,
 };

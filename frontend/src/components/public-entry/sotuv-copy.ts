@@ -6,12 +6,14 @@
 export type SotuvMatn = readonly [string, string, string];
 
 export const sotuvCopy = {
-  headline: ['Smetani daqiqalarda ishga tushiring.', 'Запустите смету за минуты.', 'Get your estimate running in minutes.'] as SotuvMatn,
+  /** Bosh va'da BITTA (2026-12-31): yangi odam birinchi ekranda nima olishini biladi — Excel smetadan F-2. */
+  headline: ['Excel smetangizdan F-2 tayyorlang.', 'Готовьте Ф-2 из своей сметы в Excel.', 'Turn your Excel estimate into an F-2 act.'] as SotuvMatn,
+  headlineIzoh: ['Smetani yuklang, hajmlarni kiriting, aktni oling.', 'Загрузите смету, введите объёмы, получите акт.', 'Upload the estimate, enter quantities, get the act.'] as SotuvMatn,
   benefits: [
     { title: ['Smeta importi — daqiqalarda', 'Импорт сметы — за минуты', 'Estimate import in minutes'] as SotuvMatn,
       detail: ['Excel smetangizni yuklang — tizim bo‘lim, ish va resurslarni o‘zi taniydi.', 'Загрузите смету из Excel — система сама распознает разделы, работы и ресурсы.', 'Upload your Excel estimate — the system recognises sections, works and resources itself.'] as SotuvMatn },
-    { title: ['F-2 — bir bosishda', 'Ф-2 — в один клик', 'F-2 in one click'] as SotuvMatn,
-      detail: ['Bajarilgan ishlar aktini fakt asosida tayyorlang; har raqamning manbasi ko‘rinadi.', 'Готовьте акт выполненных работ по факту; у каждого числа виден источник.', 'Prepare the completion act from progress data; every number shows its source.'] as SotuvMatn },
+    { title: ['Hajmni yozing, F-2 hisoblanadi', 'Введите объём — Ф-2 посчитается', 'Enter quantities, the F-2 is calculated'] as SotuvMatn,
+      detail: ['Resurslar, ustama va QQS smetangizdan olinadi; har raqamning manbasi ko‘rinadi.', 'Ресурсы, начисления и НДС берутся из вашей сметы; у каждого числа виден источник.', 'Resources, markups and VAT come from your estimate; every number shows its source.'] as SotuvMatn },
     { title: ['Hammasi — bitta suhbatda', 'Всё — в одном чате', 'Everything in one chat'] as SotuvMatn,
       detail: ['Smeta, fakt, ombor va hujjatlar bitta suhbat oynasida: yozing — tizim bajaradi.', 'Смета, факт, склад и документы в одном окне чата: напишите — система выполнит.', 'Estimate, progress, warehouse and documents in one chat: write it — the system does it.'] as SotuvMatn },
   ],

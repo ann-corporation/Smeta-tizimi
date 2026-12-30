@@ -1,5 +1,6 @@
 ﻿// FAOLLASHTIRISH-20261215 - 20270212004960_t2_faollashtirish_v1 pglite qabul testi (prodga TEGMAYDI).
 // HAQIQIY migratsiya matni yuklanadi (+ haqiqiy t2_obyekt_yarat_v1); faqat tashqi chegara stub: smeta import, fakt, akt yaratish/bekor, audit, a'zolik tekshiruvi.
+// Ustidan 20270303110000_t2_namuna_resurslar_v1 (namuna ishlari resurslari bilan, F-2 t2_akt_yarat_v2 orqali).
 // Ishga tushirish: PGLITE_DIR=<...>/node_modules/@electric-sql/pglite node supabase/tests/faollashtirish-pglite.mjs
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -38,8 +39,10 @@ await db.exec(`
     operation_id uuid, holat text not null default 'faol', izoh text, versiya int not null default 1);
   create unique index t2_obyekt_komp_nom_uniq on public.t2_obyekt (kompaniya_id, nom) where holat <> 'bekor';
   create table public.t2_qator(id bigint generated always as identity primary key, obyekt_id bigint, kompaniya_id bigint, ota_id bigint, tartib int, tur text, kod text, nom text,
-    birlik text, hajm numeric, narx numeric, summa numeric, versiya_holat text not null default 'faol');
+    birlik text, norma numeric, hajm numeric, narx numeric, summa numeric, versiya_holat text not null default 'faol');
   create table public.t2_akt(id bigint generated always as identity primary key, obyekt_id bigint, kompaniya_id bigint, tur text, raqam text, oy date, holat text, operation_id uuid, hujjat_jami numeric);
+  create table public.t2_akt_qator(id bigint generated always as identity primary key, akt_id bigint, qator_id bigint, certified_quantity numeric, certified_unit_price numeric, certified_amount numeric,
+    price_intentionally_absent boolean, raw_snapshot jsonb);
   create table public.t2_token_harakat(id bigint generated always as identity primary key, kompaniya_id bigint, miqdor numeric);
   create table public.t2_onboarding_command_log(operation_id uuid primary key, actor_id bigint not null, command text not null, natija jsonb not null, created_at timestamptz not null default now());
   create table audit(amal text, obyekt_id bigint);
@@ -50,9 +53,14 @@ await db.exec(`
   -- tashqi chegara stublari (haqiqiy import/fakt/akt zanjiri - prod acceptance da)
   create function public.t2_smeta_import_bulk_v1(k bigint, a bigint, o bigint, op uuid, sd bigint, q jsonb) returns jsonb language plpgsql as $$
     begin
-      insert into public.t2_qator(obyekt_id, kompaniya_id, tartib, tur, kod, nom, birlik, hajm, narx, summa)
-        select o, k, ord, x->>'tur', x->>'kod', x->>'nom', x->>'birlik', (x->>'hajm')::numeric, (x->>'narx')::numeric, (x->>'summa')::numeric
+      insert into public.t2_qator(obyekt_id, kompaniya_id, tartib, tur, kod, nom, birlik, norma, hajm, narx, summa)
+        select o, k, ord, x->>'tur', x->>'kod', x->>'nom', x->>'birlik', (x->>'norma')::numeric, (x->>'hajm')::numeric, (x->>'narx')::numeric, (x->>'summa')::numeric
           from jsonb_array_elements(q) with ordinality t(x, ord);
+      update public.t2_qator c set ota_id = p.id
+        from jsonb_array_elements(q) with ordinality t(x, ord)
+        join (select y->>'local_id' lid, n from jsonb_array_elements(q) with ordinality z(y, n)) ot on ot.lid = t.x->>'parent_local_id'
+        join public.t2_qator p on p.obyekt_id = o and p.tartib = ot.n
+       where c.obyekt_id = o and c.tartib = t.ord;
       return jsonb_build_object('ok', true, 'qator_soni', jsonb_array_length(q));
     end $$;
   create function public.t2_fakt_yoz_v2(o bigint, d date, q jsonb, a bigint, op uuid, iz text, rq text, lb text) returns jsonb language plpgsql as $$
@@ -67,10 +75,21 @@ await db.exec(`
       insert into public.t2_akt(obyekt_id, kompaniya_id, tur, raqam, oy, holat, operation_id) select o, kompaniya_id, p_tur, rq, p_oy, 'qoralama', op from public.t2_obyekt where id = o returning id into v;
       return jsonb_build_object('ok', true, 'akt_id', v);
     end $$;
+  create function public.t2_akt_yarat_v2(o bigint, p_oy date, q jsonb, a bigint, rq text, op uuid, manba text) returns jsonb language plpgsql as $$
+    declare v bigint; begin
+      if current_setting('t.fail_f2', true) = '1' then return jsonb_build_object('ok', false, 'code', 'F2_LINES_REQUIRED'); end if;
+      insert into public.t2_akt(obyekt_id, kompaniya_id, tur, raqam, oy, holat, operation_id) select o, kompaniya_id, 'f2', rq, p_oy, 'qoralama', op from public.t2_obyekt where id = o returning id into v;
+      insert into public.t2_akt_qator(akt_id, qator_id, certified_quantity, certified_unit_price, certified_amount, price_intentionally_absent, raw_snapshot)
+        select v, (x->>'qator_id')::bigint, (x->>'certified_quantity')::numeric, (x->>'certified_unit_price')::numeric, (x->>'certified_amount')::numeric, (x->>'price_intentionally_absent')::boolean, x->'raw_snapshot'
+          from jsonb_array_elements(q) with ordinality t(x, ord) order by ord;
+      update public.t2_akt set hujjat_jami = (select sum(certified_amount) from public.t2_akt_qator where akt_id = v) where id = v;
+      return jsonb_build_object('ok', true, 'akt_id', v);
+    end $$;
   create function public.t2_akt_bekor(i bigint, s text, v int, kim text) returns jsonb language sql as $$ update public.t2_akt set holat = 'bekor' where id = i returning jsonb_build_object('ok', true) $$;
 `);
 await db.exec(objFn);
 await db.exec(await sql('20270212004960_t2_faollashtirish_v1.sql'));
+await db.exec(await sql('20270303110000_t2_namuna_resurslar_v1.sql'));
 
 const user = async (login, o = {}) => (await one(`insert into public.t2_foydalanuvchi(login, email, email_tasdiqlandi_at, til, yaratildi, faollik_eslatma, telefon_tasdiqlangan)
   values ($1, $2, $3, $4, now() - ($5 || ' hours')::interval, $6, $7) returning id`, [login, o.email ?? null, o.emailTasdiq ? new Date().toISOString() : null, o.til ?? null, String(o.soat ?? 0), o.eslatma ?? true, o.tel ?? false])).id;
@@ -102,15 +121,27 @@ const op1 = op();
 r = await call('t2_namuna_obyekt_yarat_v1', K1, uA, op1);
 assert.equal(r.ok, true); assert.equal(r.takror, false); assert.equal(r.token, 0);
 const OB = r.obyekt_id;
-assert.equal(await cnt(`select 1 from public.t2_qator where obyekt_id = ${OB}`), 20);
+assert.equal(await cnt(`select 1 from public.t2_qator where obyekt_id = ${OB}`), 72);
+assert.equal(r.qator_soni, 72);
 assert.equal(await cnt(`select 1 from public.t2_qator where obyekt_id = ${OB} and tur = 'rz'`), 2);
+assert.equal(await cnt(`select 1 from public.t2_qator where obyekt_id = ${OB} and tur = 'bl' and narx is null`), 18);
 assert.equal(String((await one(`select sum(summa) s from public.t2_qator where obyekt_id = ${OB} and tur = 'bl'`)).s), '491629000');
-assert.equal(await cnt(`select 1 from public.t2_qator where obyekt_id = ${OB} and tur = 'bl' and summa <> hajm * narx`), 0);
+assert.equal(String((await one(`select sum(summa) s from public.t2_qator where obyekt_id = ${OB} and tur = 'rs'`)).s), '491629000');
+assert.equal(await cnt(`select 1 from public.t2_qator r join public.t2_qator b on b.id = r.ota_id and b.tur = 'bl' where r.obyekt_id = ${OB} and r.tur = 'rs' and r.hajm = r.norma * b.hajm and r.summa = r.hajm * r.narx`), 52);
+assert.equal(await cnt(`select 1 from public.t2_qator b where b.obyekt_id = ${OB} and b.tur = 'bl' and b.summa is distinct from (select sum(r.summa) from public.t2_qator r where r.ota_id = b.id)`), 0);
 assert.equal(await cnt(`select 1 from public.t2_akt where obyekt_id = ${OB} and tur = 'f2' and holat = 'qoralama'`), 1);
 assert.equal(await cnt(`select 1 from public.t2_akt where obyekt_id = ${OB} and tur = 'fakt'`), 1);
+// F-2 qoralama: 8 ish (faqat hajm, narxsiz) + 20 resurs (narx, summa); jami = bajarilgan 8 ish summasi; sahifa o'zi yozgandek belgilangan.
+const f2q = `select k.*, q.tur, q.narx smeta_narx, b.hajm ish_hajm, b.summa ish_summa from public.t2_akt_qator k join public.t2_qator q on q.id = k.qator_id left join public.t2_qator b on b.id = q.id and q.tur = 'bl' where k.akt_id = ${r.akt_id}`;
+assert.equal(await cnt(`${f2q} and q.tur = 'bl' and k.price_intentionally_absent and k.certified_unit_price is null and k.certified_amount is null`), 8);
+assert.equal(await cnt(`${f2q} and q.tur = 'rs' and not k.price_intentionally_absent and k.certified_unit_price = q.narx and k.certified_amount = k.certified_quantity * q.narx`), 20);
+assert.equal(await cnt(f2q), 28);
+assert.equal(await cnt(`${f2q} and k.raw_snapshot->>'source' = 'native_f2_preparation'`), 28);
+assert.equal(String((await one(`select hujjat_jami s from public.t2_akt where id = ${r.akt_id}`)).s), '113787000');
+assert.equal(Number((await one(`select round(sum(z.certified_quantity * z.ish_summa / z.ish_hajm), 2) s from (${f2q}) z where z.tur = 'bl'`)).s), 113787000);
 assert.equal((await one(`select namuna from public.t2_obyekt where id = ${OB}`)).namuna, true);
 assert.equal(await cnt('select 1 from public.t2_token_harakat'), tok0);
-ok('namuna: 2 bo\'lim + 18 ish (jami aniq), fakt, 1 F-2 qoralama, namuna belgisi, 0 token');
+ok('namuna: 2 bo\'lim + 18 ish + 52 resurs (jami aniq), fakt, 1 F-2 qoralama (resurslarda narx, jami 113 787 000), namuna belgisi, 0 token');
 
 // 4. Idempotent
 const r2 = await call('t2_namuna_obyekt_yarat_v1', K1, uA, op1);
@@ -118,7 +149,7 @@ assert.equal(r2.takror, true); assert.equal(r2.obyekt_id, OB);
 const r3 = await call('t2_namuna_obyekt_yarat_v1', K1, uA, op());
 assert.equal(r3.takror, true); assert.equal(r3.obyekt_id, OB);
 assert.equal(await cnt('select 1 from public.t2_obyekt where kompaniya_id = 1'), 1);
-assert.equal(await cnt(`select 1 from public.t2_qator where kompaniya_id = 1`), 20);
+assert.equal(await cnt(`select 1 from public.t2_qator where kompaniya_id = 1`), 72);
 ok('idempotent: bir xil va boshqa operation_id - bitta namuna, qatorlar ikkilanmaydi');
 
 // 5. Ruxsat va boshqa kompaniya izolyatsiyasi

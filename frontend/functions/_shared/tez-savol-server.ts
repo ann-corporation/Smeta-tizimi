@@ -46,7 +46,7 @@ const sabab = (j: Tana | null, standart: string) => String(j?.error || j?.xabar 
 /** So'rovchi tilidagi tarjimon (ru/en); boshqa til yoki lug'at yuklanmasa — o'zbekcha. */
 export async function tarjimon(til: string | null | undefined): Promise<Tarjima> {
   if (til !== 'ru' && til !== 'en') return ozbekcha;
-  try { await lugatniYukla(); } catch { return ozbekcha; }
+  try { await lugatniYukla(til); } catch { return ozbekcha; }
   const d = lugatHolat.lugat?.[til];
   return ((m, p) => {
     const s = d?.[m] ?? m;
