@@ -81,7 +81,7 @@ export type KafolatTuri = 'avans' | 'bajarish' | 'kafolat_muddati' | 'cmr' | 'qu
 export type KafolatSinf = 'kafolat' | 'sugurta';
 export type KafolatHolat = 'amal' | 'yaqin' | 'tugagan' | 'yopilgan' | 'bekor';
 export type Kafolat = {
-  id: number; turi: KafolatTuri; sinf: KafolatSinf; emitent_nom: string; raqam: string; summa: string | number | null;
+  id: number; turi: KafolatTuri; sinf: KafolatSinf; emitent_nom: string; raqam: string; summa: string | number | null; summa_yashirin?: boolean;
   shartnoma_id: number | null; shartnoma_raqam: string | null; obyekt_id: number | null; obyekt_nom: string | null; predmet: string | null;
   muddat_boshi: string | null; muddat_tugash: string; holat: 'faol' | 'yopilgan' | 'bekor'; izoh: string | null; versiya: number; holat_hosila: KafolatHolat; qolgan_kun: number;
 };
