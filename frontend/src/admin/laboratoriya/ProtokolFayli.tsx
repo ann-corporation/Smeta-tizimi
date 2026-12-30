@@ -1,6 +1,8 @@
-/** Protokol fayli (ikki forma uchun bitta): telefon kamerasi yoki tayyor fayl. Surat o'qiladigan o'lchamga siqiladi, tanlangani ko'rinib turadi. */
+/** Protokol fayli (ikki forma uchun bitta): tanlash va asl faylni R2 ga saqlash. Telefon kamerasi yoki tayyor fayl; surat o'qiladigan o'lchamga siqiladi, tanlangani ko'rinib turadi. */
 import { useState, type ReactNode } from 'react';
 import { Camera, FileText, X } from 'lucide-react';
+import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
+import { hujjatYukla } from '../../api/t2-hujjat-canonical';
 import { fotoSiq } from '../../lib/usta/foto-siq';
 import { t } from '../../i18n/til';
 import { MaydonXato } from './holat';
@@ -43,4 +45,24 @@ export function QoralamaBelgisi({ tashla }: { tashla: () => void }) {
       <button type="button" className="fz-btn min-h-[44px]" onClick={tashla}>{t('Boshidan boshlash')}</button>
     </div>
   );
+}
+
+/** Yuborishda chaqiriladi. Yuborish qayta bosilsa yuklanib bo'lgan fayl ikkinchi marta yuklanmaydi. */
+const yuklangan = new WeakMap<File, Map<number, number>>();
+
+export async function protokolFayllariniYukla(kompaniyaId: number, fayllar: ReadonlyArray<File | null>): Promise<{ ok: true; idlar: number[] } | { ok: false; xato: string; tarmoq: boolean }> {
+  if (!fayllar.length) return { ok: true, idlar: [] };
+  const lr = await sbLoyihaUmumiy(kompaniyaId);
+  if (!lr.ok || !lr.id) return { ok: false, xato: lr.error || t('Fayl uchun loyiha topilmadi'), tarmoq: !navigator.onLine || /fetch|network|tarmoq/i.test(lr.error ?? '') };
+  const idlar: number[] = [];
+  for (const file of fayllar) {
+    if (!file) return { ok: false, xato: t('Protokol fayli yaratilmadi — faylni (PDF / skan) biriktiring'), tarmoq: false };
+    const bor = yuklangan.get(file)?.get(kompaniyaId);
+    if (bor != null) { idlar.push(bor); continue; }
+    const u = await hujjatYukla({ file, kompaniyaId, loyihaId: lr.id, documentType: 'lab_protokol' });
+    if (!u.ok) return { ok: false, xato: u.xato || t('Fayl yuklanmadi'), tarmoq: u.code === 'NETWORK' };
+    yuklangan.set(file, new Map([[kompaniyaId, u.data.document_id]]));
+    idlar.push(u.data.document_id);
+  }
+  return { ok: true, idlar };
 }

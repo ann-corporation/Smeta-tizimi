@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
 import { ozProtokolYoz, protokolYukla, sinovTurlariOl, type LabObyekt, type SinovTuri } from '../../api/t2-lab-sorov';
 import { protokolFayli } from '../../lib/laboratoriya/protokol-fayl';
-import { protokolFayllariniYukla } from '../../lib/laboratoriya/fayl-yukla';
 import { barchaObyektlarOl, obyektKaliti, obyektNomi } from '../../lib/laboratoriya/lab-obyekt';
 import { keshli, useQoralama } from '../../lib/laboratoriya/qoralama';
 import { tarmoqXatosi } from '../../lib/laboratoriya/navbat';
@@ -20,7 +19,7 @@ import { yoshTalab } from '../../lib/laboratoriya/yosh-talab';
 import { oraliqYoz } from '../../api/t2-lab-namuna';
 import { PaketOynasi, type PaketMalumot } from './LabPaket';
 import { MaydonXato, RoyxatSkeleti, XatoQayta } from './holat';
-import { ProtokolFayli, QoralamaBelgisi } from './ProtokolFayli';
+import { ProtokolFayli, protokolFayllariniYukla, QoralamaBelgisi } from './ProtokolFayli';
 import { tizimProtokoliMumkin } from '../../lib/laboratoriya/kub-statistika';
 import { protokolTekshir, samaraliQiymat, serverXatosi, sonXatosi } from './protokol-tekshiruv';
 
