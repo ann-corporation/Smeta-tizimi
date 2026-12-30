@@ -5,6 +5,7 @@
 import { darvozaYoz, fotoYukla } from '../../api/t2-darvoza';
 import { yangiOperationId } from '../../api/supabase';
 import { navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv, type SyncHisobot, type YuborNatija } from '../usta/navbat';
+import { raqamTozala, xavfliTur } from './mantiq';
 import type { YangiYozuv } from './tur';
 
 export const DARVOZA_DB = 'qurai-darvoza-navbat';
@@ -18,7 +19,7 @@ export const ozimniki = (y: NavbatYozuv, aktorId: number): boolean => y.payload.
 
 export function yangiNavbatYozuvi(k: { kompaniyaId: number; obyektId: number; aktorId: number; yozuv: YangiYozuv; foto?: Blob | null; hozir?: number }): NavbatYozuv {
   const hozir = k.hozir ?? Date.now();
-  return { id: yangiOperationId(), tur: 'darvoza', kompaniyaId: k.kompaniyaId, obyektId: k.obyektId, payload: { ...k.yozuv, vaqt: new Date(hozir).toISOString(), aktorId: k.aktorId },
+  return { id: yangiOperationId(), tur: 'darvoza', kompaniyaId: k.kompaniyaId, obyektId: k.obyektId, payload: { ...k.yozuv, ...(k.yozuv.raqam ? { raqam: raqamTozala(k.yozuv.raqam) } : {}), vaqt: new Date(hozir).toISOString(), aktorId: k.aktorId },
     foto: k.foto ?? null, fotoOperationId: k.foto ? yangiOperationId() : undefined, yaratildi: hozir, urinish: 0, xato: null };
 }
 
@@ -36,8 +37,18 @@ export async function bittasiniYubor(y: NavbatYozuv): Promise<YuborNatija> {
   return r.ok ? { ok: true } : rad(r.code);
 }
 
-/** Faqat shu odamning yozuvlarini yuboradi. */
+/**
+ * Faqat shu odamning yozuvlarini yuboradi. Xavf va to'xtatilgan material navbatda birinchi ketadi (boshqa yozuvga bog'liq emas).
+ * So'rov serverga umuman yetmagan bo'lsa (NETWORK) urinish sanalmaydi: internet kun bo'yi uzilib tursa ham yozuv «qabul qilinmadi» bo'lib
+ * qolmasin — urinishlar chegarasi (lib/qayta-urinish) faqat server javob bergan xatolar uchun.
+ */
 export function darvozaYubor(o: NavbatOmbor, aktorId: number): Promise<SyncHisobot> {
-  const faqat: NavbatOmbor = { ...o, hammasi: async () => (await o.hammasi()).filter((y) => ozimniki(y, aktorId)) };
-  return navbatniYubor(faqat, bittasiniYubor, undefined, `darvoza:${aktorId}`);
+  let yetmadi = false;
+  const xavf = (y: NavbatYozuv) => Number(xavfliTur((y.payload as { tur: YangiYozuv['tur'] }).tur));
+  const faqat: NavbatOmbor = {
+    ...o,
+    hammasi: async () => (await o.hammasi()).filter((y) => ozimniki(y, aktorId)).sort((a, b) => xavf(b) - xavf(a) || a.yaratildi - b.yaratildi),
+    yangila: (y) => { const urinish = y.urinish - 1; return o.yangila(yetmadi ? { ...y, xato: null, urinish, ...(urinish <= 0 ? { birinchiXato: undefined } : {}) } : y); },
+  };
+  return navbatniYubor(faqat, async (y) => { const r = await bittasiniYubor(y); yetmadi = !r.ok && r.xato === 'NETWORK'; return r; }, undefined, `darvoza:${aktorId}`);
 }

@@ -50,6 +50,33 @@ describe('Qorovul ish joyi', () => {
     javob = () => ({ b: { ok: true, natija: { ok: true, huquq: {}, obyektlar: [] } } });
     och(); expect(await screen.findByText(/hali obyekt biriktirilmagan/)).toBeTruthy();
   });
+  it('raqam kirillda terilsa ham kutilgan yukka ulanadi va lotinda ketadi', async () => {
+    och(); fireEvent.click(await screen.findByRole('button', { name: 'Mashina keldi' }));
+    const d = await screen.findByRole('dialog'); fireEvent.change(within(d).getByLabelText('Mashina raqami'), { target: { value: '85 000 ааа' } });
+    expect(within(d).getByText('Bu kutilgan yuk: Sement M400')).toBeTruthy(); fireEvent.click(within(d).getByRole('button', { name: 'Kirdi' }));
+    await waitFor(() => expect(soro.find((s) => s.amal === 'yoz')).toMatchObject({ data: { tur: 'mashina_kirdi', raqam: '85000AAA', manba_tur: 'yuk', manba_id: 5 } }));
+  });
+  it('ichkaridagi mashina qayta «keldi» qilinsa: avval chiqqanini yozish taklif qilinadi', async () => {
+    const ich = { operation_id: '3f0c3d5e-1f5a-4a53-9b0b-0b7b6f0f0a01', tur: 'mashina_kirdi', raqam: '85B222BB', ism: null, matn: null, vaqt: '2026-12-23T05:00:00Z' };
+    javob = (x) => ({ b: { ok: true, natija: x.amal === 'holat' ? { ...holat, ichkarida: [ich] } : { ok: true, id: 1 } } });
+    och(); fireEvent.click(await screen.findByRole('button', { name: 'Mashina keldi' }));
+    fireEvent.change(await screen.findByLabelText('Mashina raqami'), { target: { value: '85 В 222 ВВ' } });
+    expect((await screen.findByRole('alert')).textContent).toContain('10:00 dan beri ichkarida'); expect(screen.getByRole('button', { name: 'Baribir kirdi' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Avval chiqqanini yozish' })); fireEvent.click(await screen.findByRole('button', { name: 'Chiqdi' }));
+    await waitFor(() => expect(soro.find((s) => s.amal === 'yoz')).toMatchObject({ data: { tur: 'mashina_chiqdi', bog_operation_id: ich.operation_id } }));
+  });
+  it('odam soni noma‘lum bo‘lsa 0 yozib qo‘yilmaydi: bo‘sh turadi, saqlash yopiq', async () => {
+    javob = (x) => ({ b: { ok: true, natija: x.amal === 'holat' ? { ...holat, sanoq: { tabel: null, soni: null, vaqt: null } } : { ok: true, id: 1 } } });
+    och(); fireEvent.click(await screen.findByRole('button', { name: 'Odam sanog‘i' }));
+    expect((await screen.findByLabelText('Odam soni') as HTMLInputElement).value).toBe(''); const b = screen.getByRole('button', { name: 'Saqlash' }) as HTMLButtonElement; expect(b.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Odam soni'), { target: { value: '7' } }); expect(b.disabled).toBe(false);
+  });
+  it('kechagi yozuv ham ko‘riladi va tuzatiladi (tungi navbat)', async () => {
+    javob = (x) => ({ b: { ok: true, natija: x.amal === 'holat' ? { ...holat, ...((x as { data?: { kun?: string } }).data?.kun ? { yozuvlar: [{ id: 4, operation_id: 'kecha-1', tur: 'mashina_kirdi', vaqt: '2026-12-22T18:50:00Z', raqam: '85K', meniki: true, foto: false }] } : {}) } : { ok: true, id: 1 } } });
+    och(); fireEvent.click(await screen.findByRole('button', { name: 'Kechagi yozuvlar' })); fireEvent.click(await screen.findByRole('button', { name: 'Xato yozilgan: tuzatish' }));
+    fireEvent.change(await screen.findByLabelText('Sababi'), { target: { value: 'raqam adashgan' } }); fireEvent.click(screen.getByRole('button', { name: 'Tuzatish' }));
+    await waitFor(() => expect(soro.find((s) => s.amal === 'yoz')).toMatchObject({ data: { tur: 'tuzatish', bog_operation_id: 'kecha-1' } }));
+  });
 });
 
 describe('Ishchi ish joyi', () => {

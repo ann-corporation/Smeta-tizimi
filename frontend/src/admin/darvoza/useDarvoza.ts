@@ -3,15 +3,17 @@
  * Doimiy so'rov (polling) yo'q: ochilganda, ekranga qaytganda, aloqa tiklanganda va yozuvdan keyin yangilanadi; taymer faqat yuborilmagan yozuv bo'lsa.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { darvozaOl } from '../../api/t2-darvoza';
+import { darvozaOl, serverSoatFarqi } from '../../api/t2-darvoza';
+import { kechikish } from '../../lib/qayta-urinish';
 import { keshOqi, keshYoz, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
-import { birlashtir } from '../../lib/darvoza/mantiq';
+import { birlashtir, kunniYangila, toshkentKuni } from '../../lib/darvoza/mantiq';
 import { darvozaYubor, ombor as omborOch, ozimniki, yangiNavbatYozuvi } from '../../lib/darvoza/navbat';
 import type { DarvozaHolat, DarvozaObyekt, YangiYozuv } from '../../lib/darvoza/tur';
 
 type Kesh = { vaqt: number; holat: DarvozaHolat | null; royxat: DarvozaObyekt[] | null };
 export type Foto = { blob: Blob; operationId: string; kalit: { r2Kalit: string; sha256: string } | null };
-const QAYTA_MS = 30_000;
+/** Zaif internetda shuncha kutilgach saqlangan ko'rinish ochiladi (javob kelsa — yangisi bilan almashadi). */
+const KUTISH_MS = 3_000;
 export type Amal = () => Promise<void>;
 export type Yozish = (y: YangiYozuv, foto?: Foto | null) => Promise<void>;
 export type XavfYozish = (obyektId: number, matn: string, foto: Foto | null) => Promise<void>;
@@ -44,7 +46,14 @@ export function useDarvozaNavbat(kid: number | null, uid: number | null, ketdi?:
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, [yubor]);
   const kutmoqda = navbat.filter((y) => !y.xato).length;
-  useEffect(() => { if (!kutmoqda) return; const id = setInterval(() => void yubor(), QAYTA_MS); return () => clearInterval(id); }, [kutmoqda, yubor]);
+  /* Har muvaffaqiyatsiz urinishdan keyin uzoqroq kutiladi (15 soniyadan 15 daqiqagacha); internet qaytsa, ekran ochilsa yoki yangi yozuv qo'shilsa — darhol. */
+  useEffect(() => {
+    if (!kutmoqda) return;
+    let id: ReturnType<typeof setTimeout>; let n = 1; let faol = true;
+    const keyingi = () => { id = setTimeout(() => void yubor().finally(() => { n++; if (faol) keyingi(); }), kechikish(n)); };
+    keyingi();
+    return () => { faol = false; clearTimeout(id); };
+  }, [kutmoqda, yubor]);
 
   const yoz = useCallback(async (oid: number, yozuv: YangiYozuv, foto?: Foto | null) => {
     if (kid == null || uid == null) return;
@@ -67,13 +76,22 @@ export function useDarvoza(kid: number | null, uid: number | null, obyektId: num
   const [xato, setXato] = useState<string | null>(null);
   const [eski, setEski] = useState<number | null>(null);
   const [yuklanmoqda, setYuklanmoqda] = useState(true);
-  const soni = useRef(0);
+  const [hozir, setHozir] = useState(() => Date.now() + serverSoatFarqi());
+  const soni = useRef(0); const tugadi = useRef(0);
+  useEffect(() => { const id = setInterval(() => setHozir(Date.now() + serverSoatFarqi()), 60_000); return () => clearInterval(id); }, []);
 
   const ol = useCallback(async () => {
     if (kid == null || uid == null) return;
     const men = ++soni.current; const kalit = `darvoza:${kid}:${uid}:${obyektId ?? 'uy'}`;
+    /* Internet bor-u, sekin: qorovul bo'sh ekranga qarab turmasin. */
+    const sekin = kun == null ? setTimeout(() => void keshOqi<Kesh>(kalit).then((k) => {
+      if (!k || men !== soni.current || tugadi.current === men) return;
+      setHolat((h) => (h && (obyektId == null || h.obyekt.id === obyektId) ? h : k.holat)); setRoyxat((x) => x ?? k.royxat); setEski((e) => e ?? k.vaqt); setYuklanmoqda(false);
+    }), KUTISH_MS) : undefined;
     const r = await darvozaOl(kid, obyektId, kun);
+    clearTimeout(sekin); tugadi.current = Math.max(tugadi.current, men);
     if (men !== soni.current) return;
+    setHozir(Date.now() + serverSoatFarqi());
     if (r.ok) {
       const h = r.natija.t === 'obyekt' ? r.natija.holat : null; const ro = r.natija.t === 'royxat' ? r.natija.obyektlar : null;
       setHolat(h); setRoyxat(ro); setXato(null); setEski(null);
@@ -95,6 +113,10 @@ export function useDarvoza(kid: number | null, uid: number | null, obyektId: num
     return () => { window.removeEventListener('online', qaytdi); document.removeEventListener('visibilitychange', qaytdi); };
   }, [ol]);
   const { navbat } = n;
-  const birga = useMemo(() => (holat ? birlashtir(holat, navbat) : null), [holat, navbat]);
-  return { ...n, holat: birga, royxat, xato, eski, yuklanmoqda, yangila: ol };
+  const bugun = toshkentKuni(hozir);
+  const birga = useMemo(() => (holat ? birlashtir(kun == null ? kunniYangila(holat, hozir) : holat, navbat) : null), [holat, navbat, kun, hozir]);
+  /* Ekran ochiq turganda kun almashsa — yangi kun serverdan olinadi. */
+  const kunRef = useRef(bugun);
+  useEffect(() => { if (kunRef.current !== bugun) { kunRef.current = bugun; void ol(); } }, [bugun, ol]);
+  return { ...n, holat: birga, royxat, xato, eski, yuklanmoqda, hozir, yangila: ol };
 }

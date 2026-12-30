@@ -65,7 +65,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_bz_audit: actor_id; t2_bz_shikoyat: shikoyatchi_id; t2_bz_sorov: actor_id; t2_capability_override: actor_id; t2_catalog_ingest_command: actor_id; t2_catalog_match_candidate: reviewed_by',
     't2_chizma_boglanish: actor_id; t2_chizma_olchov: yangiladi_actor_id; t2_chizma_revizya: chiqardi_actor_id, yaratdi_actor_id; t2_chizma_taklif: pto_actor_id, yozdi_actor_id; t2_chizma_toplam: yaratdi_actor_id',
     't2_company_storage_workspace: actor_id; t2_contract_scope_event: actor_id; t2_control_command_log: actor_id; t2_deploy_state: updated_by; t2_desktop_audit: actor_id, nishon_foydalanuvchi_id',
-    't2_desktop_qurilma: bekor_qildi; t2_desktop_siyosat: yangiladi; t2_document_registry: actor_id; t2_dv_ruxsat: bekor_kim, yaratgan; t2_dv_yozuv: yaratgan; t2_esf_kod: yozgan_id',
+    't2_desktop_qurilma: bekor_qildi; t2_desktop_siyosat: yangiladi; t2_document_registry: actor_id; t2_dv_ruxsat: bekor_kim, yaratgan; t2_dv_sozlama: yaratgan; t2_dv_yozuv: yaratgan; t2_esf_kod: yozgan_id',
     't2_f2_import_draft_qator: actor_id; t2_f2_import_job: actor_id; t2_f2_import_job_cancel_event: actor_id; t2_f2_import_job_recovery: actor_id; t2_f2_tekshiruv: tekshiruvchi_id; t2_f2_tekshiruv_bog: yaratgan_id',
     't2_f2_tekshiruv_ruxsat: yaratgan_id; t2_f2_tekshiruv_taklif: qaror_id; t2_fakt_manba: actor_id, tasdiq_actor_id; t2_fayl_joy: yangiladi; t2_fayl_papka: yaratdi; t2_forma3: actor_id; t2_foto_dalil: actor_id',
     't2_grafik_kalendar: kim; t2_grafik_sozlama: kim; t2_hisob_navbat: actor_id; t2_hm_faoliyat: actor_id, egasi_foydalanuvchi_id; t2_hm_fayl: qulf_kim, yaratdi_id; t2_hm_izoh: eslatilgan',

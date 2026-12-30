@@ -1,4 +1,4 @@
-/** Darvoza jurnali turlari (server: 20270220100000_t2_darvoza_v1). null — noma'lum, 0 emas. */
+/** Darvoza jurnali turlari (server: 20270220100000_t2_darvoza_v1, 20270303201000_t2_darvoza_sozlama_qabul_v1). null — noma'lum, 0 emas. */
 export const YOZUV_TURLARI = ['mashina_kirdi', 'mashina_chiqdi', 'mehmon_kirdi', 'mehmon_chiqdi', 'ishchi_sanoq', 'material_chiqdi', 'material_toxtatildi', 'aylanma', 'hodisa', 'tuzatish'] as const;
 export type YozuvTuri = (typeof YOZUV_TURLARI)[number];
 
@@ -13,10 +13,25 @@ export type DvYozuv = {
   /** Faqat telefonda turibdi (hali yuborilmagan). */
   telefonda?: boolean;
 };
+/** Hududni aylanib chiqish tartibi: daqiqa (Toshkent kuni boshidan). `oxiri` < `boshi` — yarim tundan o'tadi; teng — sutka bo'yi. */
+export type AylanmaSozlama = { faol: boolean; boshi: number; oxiri: number; oraliq: number };
 export type DarvozaHolat = {
+  /** null — server hali sozlamani bilmaydi (eski baza yoki eski saqlangan ko'rinish): avvalgi qoida amal qiladi. */
+  aylanma?: (AylanmaSozlama & { kim: string | null }) | null;
   huquq: Huquq; kun: string; bugun: string; obyekt: { id: number; nom: string; loyiha: string | null; shartnoma: string | null };
   kutilayotgan: Kutilgan[]; chiqish: ChiqishHujjat[]; ichkarida: Ichkarida[]; sanoq: { tabel: number | null; soni: number | null; vaqt: string | null };
   aylanmalar: string[]; yozuvlar: DvYozuv[]; qorovullar: Array<{ id: number; ism: string | null; bor: boolean }> | null;
+};
+/** Darvozadan kirgan, ombor qabulini kutayotgan mashina (t2_dv_qabul_v1). Miqdori noma'lum bo'lsa null. Narx yo'q. */
+export type DarvozaKirgan = {
+  id: number; operationId: string; obyektId: number; obyekt: string; vaqt: string; raqam: string | null; matn: string | null; foto: boolean; kim: string | null; manbaTur: string | null;
+  /** kochirish — hujjat zaxiraga allaqachon yozgan, qayta kirim qilinmaydi; chiqib_ketdi — qabul qilinmasdan ketgan. */
+  holat: 'kutmoqda' | 'qabul_qilindi' | 'chiqib_ketdi' | 'kochirish'; chiqdi: string | null; qabulSoni: number;
+  /** Shu mashinaning navbatdagi kirimi uchun operation_id: ikki odam yoki qayta bosish ikkinchi kirim yozmaydi. */
+  keyingiOp: string | null;
+  yetkazuvchi: string | null; buyurtma: { id: number; holat: string } | null;
+  xarid: { id: number; zayavkaId: number; nomi: string; birligi: string; miqdor: number; yetkazuvchi: string } | null;
+  qatorlar: Array<{ nom: string; birlik: string | null; miqdor: number | null }>;
 };
 export type IshchiMen = {
   bugun: string; ism: string; lavozim: string | null; obyektlar: Array<{ id: number; nom: string }>;

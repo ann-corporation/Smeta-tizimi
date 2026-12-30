@@ -1,18 +1,26 @@
 /**
  * Darvoza (qorovul jurnali) va oddiy ishchi ekrani — gateway mijozi: `/api/darvoza`, `/api/darvoza-foto`.
- * Actor sessiyadan. Server: 20270220100000_t2_darvoza_v1. Har javob shu yerda tekshiriladi: kutilgan ro'yxat o'rnida boshqa narsa kelsa — oddiy xato.
+ * Actor sessiyadan. Server: 20270220100000_t2_darvoza_v1, 20270303201000_t2_darvoza_sozlama_qabul_v1. Har javob shu yerda tekshiriladi: kutilgan ro'yxat o'rnida boshqa narsa kelsa — oddiy xato.
  */
 import { yangiOperationId } from './supabase';
-import type { ChiqishHujjat, DarvozaHolat, DarvozaObyekt, DvYozuv, Ichkarida, IshchiMen, Kutilgan, YozuvTuri } from '../lib/darvoza/tur';
+import { vaqtliOqish } from './vaqtli-fetch';
+import type { AylanmaSozlama, ChiqishHujjat, DarvozaHolat, DarvozaKirgan, DarvozaObyekt, DvYozuv, Ichkarida, IshchiMen, Kutilgan, YozuvTuri } from '../lib/darvoza/tur';
 import { YOZUV_TURLARI } from '../lib/darvoza/tur';
 
 export type DvNatija<T> = { ok: true; natija: T } | { ok: false; code: string };
 type So = Record<string, unknown>;
 
+/* Zaif internetda so'rov osilib qolsa navbat ham, ekran ham turib qolardi. Uzish xavfsiz: har yozuv operation_id bilan (takror = bitta natija). */
+const SORO_MS = 30_000; const FOTO_MS = 90_000;
+/** Server soati minus telefon soati (ms); hali o'lchanmagan bo'lsa 0. Yozuv vaqtini shlyuz o'zi tuzatadi, bu faqat ekran uchun. */
+let soatFarqi = 0;
+export const serverSoatFarqi = (): number => soatFarqi;
+
 async function chaqir(amal: string, kompaniyaId: number, qolgan: So = {}): Promise<DvNatija<So>> {
   try {
-    const r = await fetch('/api/darvoza', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ amal, kompaniya_id: kompaniyaId, ...qolgan }) });
-    const j = await r.json().catch(() => null) as { ok?: boolean; natija?: unknown; code?: string } | null;
+    const r = await vaqtliOqish('/api/darvoza', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ amal, kompaniya_id: kompaniyaId, telefon_vaqt: new Date().toISOString(), ...qolgan }) }, SORO_MS);
+    const j = await r.json().catch(() => null) as { ok?: boolean; natija?: unknown; code?: string; server_vaqt?: unknown } | null;
+    if (typeof j?.server_vaqt === 'number') { const f = j.server_vaqt - Date.now(); soatFarqi = Math.abs(f) > 2 * 60_000 ? f : 0; }
     if (!j || j.ok !== true) return { ok: false, code: typeof j?.code === 'string' ? j.code : `HTTP_${r.status}` };
     const n = j.natija;
     if (!n || typeof n !== 'object' || Array.isArray(n)) return { ok: false, code: 'JAVOB_NOTOGRI' };
@@ -24,6 +32,13 @@ async function chaqir(amal: string, kompaniyaId: number, qolgan: So = {}): Promi
 const matn = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
 const son = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 class Notogri extends Error {}
+const daqiqa = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1440 ? v : null);
+/** Tushunarsiz sozlama butun ekranni yopib qo'ymasin: avvalgi qoida ishlaydi (null). */
+const aylanmaOl = (v: unknown): DarvozaHolat['aylanma'] => {
+  if (!v || typeof v !== 'object') return null;
+  const x = v as So; const boshi = daqiqa(x.boshi); const oxiri = daqiqa(x.oxiri); const oraliq = daqiqa(x.oraliq);
+  return typeof x.faol === 'boolean' && boshi != null && oxiri != null && oraliq ? { faol: x.faol, boshi, oxiri, oraliq, kim: matn(x.kim) } : null;
+};
 const royxat = <T,>(v: unknown, f: (x: So) => T): T[] => {
   if (!Array.isArray(v)) throw new Notogri();
   return v.map((x) => { if (!x || typeof x !== 'object') throw new Notogri(); return f(x as So); });
@@ -43,7 +58,7 @@ export function darvozaTekshir(x: So): { t: 'royxat'; obyektlar: DarvozaObyekt[]
     const o = x.obyekt as So | undefined; const sq = (x.sanoq ?? {}) as So;
     if (!o || typeof o !== 'object') return null;
     return { t: 'obyekt', holat: {
-      huquq, kun: shart(matn(x.kun)), bugun: shart(matn(x.bugun)),
+      huquq, aylanma: aylanmaOl(x.aylanma), kun: shart(matn(x.kun)), bugun: shart(matn(x.bugun)),
       obyekt: { id: shart(son(o.id)), nom: shart(matn(o.nom)), loyiha: matn(o.loyiha), shartnoma: matn(o.shartnoma) },
       kutilayotgan: royxat(x.kutilayotgan, (k): Kutilgan => ({ manbaTur: shart(matn(k.manba_tur)) as Kutilgan['manbaTur'], manbaId: shart(son(k.manba_id)), tur: k.tur === 'mehmon' ? 'mehmon' : 'mashina', nom: matn(k.nom), qayerdan: matn(k.qayerdan), raqam: matn(k.raqam), yolda: k.yolda === true, sana: matn(k.sana), keldiSoni: son(k.keldi_soni) ?? 0 })),
       chiqish: royxat(x.chiqish, (c): ChiqishHujjat => ({ manbaTur: shart(matn(c.manba_tur)) as ChiqishHujjat['manbaTur'], manbaId: shart(son(c.manba_id)), nom: matn(c.nom), kim: matn(c.kim), raqam: matn(c.raqam), amalGacha: matn(c.amal_gacha), bergan: matn(c.bergan) })),
@@ -71,13 +86,39 @@ export const propuskBekor = (kompaniyaId: number, obyektId: number, id: number, 
 export const qorovulBiriktir = (kompaniyaId: number, obyektId: number, foydalanuvchiId: number, bor: boolean, operationId = yangiOperationId()) =>
   chaqir('biriktir', kompaniyaId, { obyekt_id: obyektId, operation_id: operationId, data: { foydalanuvchi_id: foydalanuvchiId, bor } });
 
+export const aylanmaSozla = (kompaniyaId: number, obyektId: number, d: AylanmaSozlama, operationId = yangiOperationId()) =>
+  chaqir('sozlama', kompaniyaId, { obyekt_id: obyektId, operation_id: operationId, data: { ...d } });
+
+const HOLATLAR = new Set<string>(['kutmoqda', 'qabul_qilindi', 'chiqib_ketdi', 'kochirish']);
+/** Darvozadan kirgan, qabul kutayotgan mashinalar (sof tekshiruvchi; noto'g'ri shaklda — null). */
+export function kirganlarTekshir(x: So): DarvozaKirgan[] | null {
+  try {
+    return royxat(x.kirganlar, (k): DarvozaKirgan => {
+      const holat = shart(matn(k.holat)); if (!HOLATLAR.has(holat)) throw new Notogri();
+      const b = k.buyurtma as So | null | undefined; const xr = k.xarid as So | null | undefined;
+      return { id: shart(son(k.id)), operationId: shart(matn(k.operation_id)), obyektId: shart(son(k.obyekt_id)), obyekt: shart(matn(k.obyekt)), vaqt: shart(matn(k.vaqt)), raqam: matn(k.raqam), matn: matn(k.matn),
+        foto: k.foto === true, kim: matn(k.kim), manbaTur: matn(k.manba_tur), holat: holat as DarvozaKirgan['holat'], chiqdi: matn(k.chiqdi), qabulSoni: son(k.qabul_soni) ?? 0, keyingiOp: matn(k.keyingi_op), yetkazuvchi: matn(k.yetkazuvchi),
+        buyurtma: b ? { id: shart(son(b.id)), holat: shart(matn(b.holat)) } : null,
+        xarid: xr ? { id: shart(son(xr.id)), zayavkaId: shart(son(xr.zayavka_id)), nomi: shart(matn(xr.nomi)), birligi: matn(xr.birligi) ?? '', miqdor: shart(son(xr.miqdor)), yetkazuvchi: matn(xr.yetkazuvchi) ?? '' } : null,
+        qatorlar: royxat(k.qatorlar, (q) => ({ nom: shart(matn(q.nom)), birlik: matn(q.birlik), miqdor: son(q.miqdor) })) };
+    });
+  } catch { return null; }
+}
+/** Faqat o'qiydi. Obyekt berilmasa — odam ko'ra oladigan hamma obyektning mashinalari. */
+export async function darvozaKirganlarOl(kompaniyaId: number, obyektId: number | null): Promise<DvNatija<DarvozaKirgan[]>> {
+  const r = await chaqir('qabul', kompaniyaId, { ...(obyektId != null ? { obyekt_id: obyektId } : {}), data: {} });
+  if (!r.ok) return r;
+  const n = kirganlarTekshir(r.natija);
+  return n ? { ok: true, natija: n } : { ok: false, code: 'JAVOB_NOTOGRI' };
+}
+
 /** Rasm -> yopiq ombor. operationId bir xil bo'lsa qayta yuborish xavfsiz (o'sha kalit ustiga yoziladi). */
 export async function fotoYukla(kompaniyaId: number, blob: Blob, operationId: string): Promise<{ ok: true; r2Kalit: string; sha256: string } | { ok: false; code: string }> {
   try {
     const f = new FormData();
     f.append('fayl', new File([blob], 'foto', { type: blob.type || 'image/jpeg' }));
     f.append('operation_id', operationId);
-    const r = await fetch(`/api/darvoza-foto?kompaniya_id=${kompaniyaId}`, { method: 'POST', body: f, credentials: 'same-origin' });
+    const r = await vaqtliOqish(`/api/darvoza-foto?kompaniya_id=${kompaniyaId}`, { method: 'POST', body: f, credentials: 'same-origin' }, FOTO_MS);
     const j = await r.json().catch(() => null) as { ok?: boolean; r2_kalit?: unknown; sha256?: unknown; code?: string } | null;
     if (!j?.ok || typeof j.r2_kalit !== 'string' || typeof j.sha256 !== 'string') return { ok: false, code: j?.code ?? `HTTP_${r.status}` };
     return { ok: true, r2Kalit: j.r2_kalit, sha256: j.sha256 };
@@ -122,6 +163,7 @@ const XATO: Readonly<Record<string, string>> = {
   VAQT_ESKI: 'Yozuv juda eski (7 kundan oldin).', VAQT_KELAJAK: 'Telefon soati noto‘g‘ri: soatni tekshiring.',
   KADR_BOGLANMAGAN: 'Siz hali xodimlar ro‘yxatiga ulanmagansiz. Prorab yoki kadrlar bo‘limiga ayting.',
   QOROVUL_EMAS: 'Faqat qorovul rolidagi odamni biriktirish mumkin.', KUN_INVALID: 'Propusk muddatini tekshiring.',
+  SOZLAMA_VAQT: 'Aylanish vaqtini tekshiring.', SOZLAMA_ORALIQ: 'Oraliq 15 daqiqadan kam va aylanish vaqtidan uzun bo‘lmasin.', SOZLAMA_INVALID: 'Aylanish sozlamasini tekshiring.',
   FOTO_INVALID: 'Rasm qabul qilinmadi. Qayta oling.', TUR_NOTOGRI: 'Rasm turi mos emas.', HAJM_NOTOGRI: 'Rasm juda katta.',
 };
 export const darvozaXato = (code: string): string => XATO[code] ?? 'Saqlab bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.';
