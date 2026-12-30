@@ -1,0 +1,29 @@
+name: Kassir kassa SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kassir-kassa-sql.yml'
+      - 'supabase/tests/kassir-kassa-pglite.mjs'
+      - 'supabase/tests/lib/**'
+      - 'supabase/migrations/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  kassir-kassa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) role contract (cashier: cash in, cash out and cash book work, everything else is refused, accountant unchanged, rollback exact)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/kassir-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/kassir-db/node_modules/@electric-sql/pglite" node supabase/tests/kassir-kassa-pglite.mjs

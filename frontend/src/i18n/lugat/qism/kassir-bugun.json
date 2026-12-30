@@ -1,0 +1,118 @@
+{
+  "Shu sana va summada kassada boshqa yozuv bor. Avval buxgalterdan aniqlang; bu boshqa to‘lov bo‘lsagina yozing.": {
+    "ru": "За эту дату на эту сумму по кассе уже есть другая запись. Сначала уточните у бухгалтера; записывайте, только если это другой платёж.",
+    "en": "The cash desk already has another entry for this date and amount. Check with the accountant first; save only if this is a different payment."
+  },
+  "Bugungi kassa": {
+    "ru": "Касса за сегодня",
+    "en": "Cash desk today"
+  },
+  "Kassada hozir": {
+    "ru": "Сейчас в кассе",
+    "en": "In the cash desk now"
+  },
+  "Kun boshida": {
+    "ru": "На начало дня",
+    "en": "At the start of the day"
+  },
+  "Bugun kirim": {
+    "ru": "Приход за сегодня",
+    "en": "Cash in today"
+  },
+  "Bugun chiqim": {
+    "ru": "Расход за сегодня",
+    "en": "Cash out today"
+  },
+  "Sizda kassani ko‘rish ruxsati bor, order yozish ruxsati yo‘q.": {
+    "ru": "Вам разрешён просмотр кассы, но не запись ордеров.",
+    "en": "You can view the cash desk but cannot write orders."
+  },
+  "Topshiriqlaringizni yuklab bo‘lmadi": {
+    "ru": "Не удалось загрузить ваши задачи",
+    "en": "Could not load your tasks"
+  },
+  "Bugungi orderlar": {
+    "ru": "Ордера за сегодня",
+    "en": "Today's orders"
+  },
+  "Bugun hali order yozilmagan.": {
+    "ru": "Сегодня ордеров ещё нет.",
+    "en": "No orders yet today."
+  },
+  "Kassa daftari": {
+    "ru": "Кассовая книга",
+    "en": "Cash book"
+  },
+  "Bu kunda kassa orderi yo‘q: harakatni buxgalter boshqa hujjat bilan yozgan.": {
+    "ru": "За этот день кассовых ордеров нет: движение записано бухгалтером другим документом.",
+    "en": "No cash orders on this day: the accountant recorded the movement with another document."
+  },
+  "Buxgalter hali hisoblar rejasini yaratmagan. Unga ayting: reja yaratilgach order yozish mumkin.": {
+    "ru": "Бухгалтер ещё не создал план счетов. Сообщите ему: после создания плана можно записывать ордера.",
+    "en": "The accountant has not created the chart of accounts yet. Let them know: orders can be written once it exists."
+  },
+  "Ro‘yxatdan kontragentni tanlang: aks holda bu to‘lov uning qarzidan ayirilmaydi.": {
+    "ru": "Выберите контрагента из списка: иначе этот платёж не зачтётся в его расчётах.",
+    "en": "Pick the counterparty from the list: otherwise this payment will not count towards their balance."
+  },
+  "Ro‘yxat to‘liq emas. Topilmasa, nomini to‘liq yozing.": {
+    "ru": "Список неполный. Если не нашли, напишите название полностью.",
+    "en": "The list is incomplete. If you cannot find the name, type it in full."
+  },
+  "Kirimni yozish": {
+    "ru": "Записать приход",
+    "en": "Save cash in"
+  },
+  "Chiqimni yozish": {
+    "ru": "Записать расход",
+    "en": "Save cash out"
+  },
+  "Kassaga kirim": {
+    "ru": "Приход в кассу",
+    "en": "Cash in"
+  },
+  "Kassadan chiqim": {
+    "ru": "Расход из кассы",
+    "en": "Cash out"
+  },
+  "Mijozdan tushum": {
+    "ru": "Оплата от заказчика",
+    "en": "Payment from a customer"
+  },
+  "Mijozdan avans": {
+    "ru": "Аванс от заказчика",
+    "en": "Advance from a customer"
+  },
+  "Bankdan olingan naqd pul": {
+    "ru": "Наличные, полученные в банке",
+    "en": "Cash withdrawn from the bank"
+  },
+  "Hisobdor shaxs qaytardi": {
+    "ru": "Возврат от подотчётного лица",
+    "en": "Returned by an accountable person"
+  },
+  "Hisobdor shaxsga": {
+    "ru": "Подотчётному лицу",
+    "en": "To an accountable person"
+  },
+  "Xizmat safariga": {
+    "ru": "На командировку",
+    "en": "For a business trip"
+  },
+  "Yetkazib beruvchiga": {
+    "ru": "Поставщику",
+    "en": "To a supplier"
+  },
+  "Yetkazib beruvchiga avans": {
+    "ru": "Аванс поставщику",
+    "en": "Advance to a supplier"
+  },
+  "Bankka topshirish": {
+    "ru": "Сдача в банк",
+    "en": "Deposit to the bank"
+  },
+  "Bu so‘rov boshqa yozuvga tegishli. Oynani yopib, orderni qayta kiriting.": {
+    "ru": "Этот запрос относится к другой записи. Закройте окно и введите ордер заново.",
+    "en": "This request belongs to another entry. Close the window and enter the order again."
+  }
+}
