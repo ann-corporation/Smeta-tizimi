@@ -19,16 +19,34 @@
     "p_manba": "sinov"
   },
   "v": {
-    "ok": false,
-    "code": "F2_OY_HUJJAT_BOR",
-    "xabar": "Bu obyektda 2026-11 oy uchun F-2 allaqachon bor (akt #3). Obyekt x oy = bitta F-2: mavjud hujjatni oching va o'sha yerda tahrirlang (storno yoki tuzatish hujjati bundan mustasno).",
-    "mavjud": {
-      "oy": "2026-11",
-      "holat": "qoralama",
-      "raqam": "F2-11",
-      "akt_id": 3,
-      "lifecycle_status": "draft"
+    "ok": true,
+    "oy": "2026-11",
+    "tur": "f2",
+    "izoh": "1 qatorda Ф2 FAKTdan oshadi — tekshiring",
+    "jami": 100000,
+    "holat": "qoralama",
+    "toliq": true,
+    "akt_id": 6,
+    "podval": {
+      "bor": false,
+      "xabar": "Obyektning smeta podvali topilmadi: nakrutka foizlari shartnoma/kompaniya/standart bo'yicha hisoblanadi.",
+      "ogohlantirish": "SMETA_PODVALI_YOQ"
     },
-    "mavjud_akt_id": 3
+    "takror": false,
+    "narxsiz": 0,
+    "contract": "CERTIFIED_F2_V2",
+    "qator_soni": 1,
+    "revision_id": 1,
+    "ogohlantirish": [
+      {
+        "bor": 0,
+        "nom": "Qo'shimcha ish C",
+        "chegara": 0,
+        "qator_id": 22,
+        "qoshilmoqda": 1
+      }
+    ],
+    "ogohlantirish_soni": 1,
+    "arithmetic_mismatch_soni": 0
   }
 }

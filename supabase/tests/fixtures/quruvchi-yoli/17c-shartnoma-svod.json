@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-30T22:07:49.918+00:00",
+    "generated_at": "2026-12-22T17:29:32.061+00:00",
     "shartnomalar": [
       {
         "ds": [],
@@ -14,7 +14,7 @@
           {
             "oy": "2026-11-01",
             "raqam": "F2-11",
-            "akt_id": 3,
+            "akt_id": 5,
             "obyekt_id": 2,
             "hujjat_jami": 22560000
           }
@@ -42,7 +42,7 @@
         "asosiy": true,
         "tolovlar": [
           {
-            "id": 1,
+            "id": 2,
             "tur": "tolov",
             "izoh": "sinov",
             "sana": "2026-12-01",

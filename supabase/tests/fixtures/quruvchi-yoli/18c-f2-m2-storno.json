@@ -16,10 +16,10 @@
           "certified_quantity": -2,
           "certified_unit_price": 1000000,
           "certified_amount": -2000000,
-          "manba_akt_qator_id": 4,
+          "manba_akt_qator_id": 7,
           "raw_snapshot": {
             "source": "storno",
-            "stornoOf": 3
+            "stornoOf": 5
           },
           "izoh": "storno: 2 m2 ortiqcha yozilgan"
         }
@@ -27,7 +27,7 @@
     },
     "p_actor_id": 4,
     "p_raqam": "F2-12",
-    "p_operation_id": "00000000-0000-4000-8000-480800000070",
+    "p_operation_id": "00000000-0000-4000-8000-480800000071",
     "p_manba": "sinov"
   },
   "v": {
@@ -38,7 +38,7 @@
     "jami": 3280000,
     "holat": "qoralama",
     "toliq": true,
-    "akt_id": 6,
+    "akt_id": 9,
     "podval": {
       "bor": false,
       "xabar": "Obyektning smeta podvali topilmadi: nakrutka foizlari shartnoma/kompaniya/standart bo'yicha hisoblanadi.",

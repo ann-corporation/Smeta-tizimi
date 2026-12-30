@@ -52,7 +52,7 @@
             "oy": "2026-11-01",
             "sana": null,
             "raqam": "F2-11",
-            "akt_id": 3,
+            "akt_id": 5,
             "f3_qqs": null,
             "forma3": [
               {
@@ -121,7 +121,7 @@
         "aktga_bogsiz_tolov_qqs_bilan": 10000000
       }
     ],
-    "generated_at": "2026-12-30T22:07:49.858+00:00",
+    "generated_at": "2026-12-22T17:29:31.978+00:00",
     "sub_akt_chegara": 200,
     "platforma_kutilmoqda": [
       {

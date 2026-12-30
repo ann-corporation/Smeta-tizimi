@@ -12,7 +12,7 @@
       ]
     },
     "p_actor_id": 5,
-    "p_operation_id": "00000000-0000-4000-8000-963100000069",
+    "p_operation_id": "00000000-0000-4000-8000-963100000070",
     "p_izoh": null,
     "p_raqam": null,
     "p_actor_label": null
@@ -27,7 +27,7 @@
     "holat": "qoralama",
     "raqam": "F20261205-01",
     "toliq": false,
-    "akt_id": 5,
+    "akt_id": 8,
     "takror": false,
     "narxsiz": 1,
     "actor_id": 5,

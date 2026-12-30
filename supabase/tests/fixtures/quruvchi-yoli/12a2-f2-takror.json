@@ -25,10 +25,17 @@
     "p_manba": "sinov"
   },
   "v": {
-    "ok": true,
-    "izoh": "Bu operatsiya allaqachon bajarilgan — yangi hujjat yaratilmadi.",
-    "akt_id": 3,
-    "takror": true,
-    "contract": "CERTIFIED_F2_V2"
+    "ok": false,
+    "code": "F2_OY_QATOR_TAKROR",
+    "xabar": "Bu obyektda shu oy uchun boshqa F-2 qoralamada bir xil qatorlar bor. Obyekt x oy = bitta F-2: mavjud qoralamani yangilang.",
+    "kesish": {
+      "akt_ids": [
+        5
+      ],
+      "qator_ids": [
+        15,
+        20
+      ]
+    }
   }
 }

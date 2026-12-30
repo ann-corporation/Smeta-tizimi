@@ -50,7 +50,8 @@ export function QoralamaBelgisi({ tashla }: { tashla: () => void }) {
 /** Yuborishda chaqiriladi. Yuborish qayta bosilsa yuklanib bo'lgan fayl ikkinchi marta yuklanmaydi. */
 const yuklangan = new WeakMap<File, Map<number, number>>();
 
-export async function protokolFayllariniYukla(kompaniyaId: number, fayllar: ReadonlyArray<File | null>): Promise<{ ok: true; idlar: number[] } | { ok: false; xato: string; tarmoq: boolean }> {
+type YuklashNatijasi = { ok: true; idlar: number[] } | { ok: false; xato: string; tarmoq: boolean };
+export async function protokolFayllariniYukla(kompaniyaId: number, fayllar: readonly (File | null)[]): Promise<YuklashNatijasi> {
   if (!fayllar.length) return { ok: true, idlar: [] };
   const lr = await sbLoyihaUmumiy(kompaniyaId);
   if (!lr.ok || !lr.id) return { ok: false, xato: lr.error || t('Fayl uchun loyiha topilmadi'), tarmoq: !navigator.onLine || /fetch|network|tarmoq/i.test(lr.error ?? '') };

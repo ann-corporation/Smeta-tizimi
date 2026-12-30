@@ -25,12 +25,12 @@
         "nomi": "Beton M300",
         "kalit": "beton m 300",
         "kirim": 10.2,
-        "chiqim": 0,
-        "qoldiq": 10.2,
+        "chiqim": 6,
+        "qoldiq": 4.2,
         "birligi": "m3",
-        "harakatlar": 1,
-        "oxirgi_sana": "2026-11-05",
-        "variantlar_soni": 1
+        "harakatlar": 2,
+        "oxirgi_sana": "2026-11-10",
+        "variantlar_soni": 2
       }
     ]
   }

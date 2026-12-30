@@ -44,7 +44,7 @@
         "holat": "tasdiqlangan",
         "joriy": true,
         "raqam": "F2-11",
-        "akt_id": 3,
+        "akt_id": 5,
         "oldingi": false,
         "certified": true,
         "davr_muhr": false,
@@ -385,7 +385,7 @@
       }
     ],
     "truncated": false,
-    "generated_at": "2026-12-30T22:07:49.688+00:00",
+    "generated_at": "2026-12-22T17:29:31.766+00:00",
     "qatorlar_jami": 10,
     "keyingi_offset": null,
     "joriy_revision_id": 1,

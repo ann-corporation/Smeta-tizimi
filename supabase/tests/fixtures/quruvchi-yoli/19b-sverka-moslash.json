@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-30T22:07:50.389+00:00",
+    "generated_at": "2026-12-22T17:29:32.625+00:00",
     "shartnomalar": [
       {
         "f2": [
@@ -14,7 +14,7 @@
             "oy": "2026-11-01",
             "holat": "tasdiqlangan",
             "raqam": "F2-11",
-            "akt_id": 3,
+            "akt_id": 5,
             "ustama": {
               "paket": {
                 "qqs": 0,
@@ -94,7 +94,7 @@
         "raqam": "SH-1",
         "tolovlar": [
           {
-            "id": 1,
+            "id": 2,
             "tur": "tolov",
             "izoh": "sinov",
             "sana": "2026-12-01",
@@ -104,7 +104,7 @@
             "taqsimot": [],
             "obyekt_id": 2,
             "hujjat_raqam": null,
-            "operation_id": "00000000-0000-4000-8000-563500000065"
+            "operation_id": "00000000-0000-4000-8000-563500000066"
           }
         ],
         "f2_reestr": [
@@ -115,7 +115,7 @@
             "qqs": 0,
             "davr": "Ноябрь 2026",
             "raqam": "1",
-            "akt_id": 3,
+            "akt_id": 5,
             "qqssiz": 0,
             "versiya": 1,
             "forma3_id": null,
