@@ -31,6 +31,9 @@ try {
   await db.exec(await sql('../migrations/20270121000100_t2_jarvis_haftalik_taklif_v1.sql'));
   await db.exec(await sql(migration + '.sql'));
   await db.exec(await body(migration + '.acceptance.sql'));
+  // Lug'at keyingi migratsiyada kengaygan (20270219170100: narx_tannarx). Reestr JORIY vositalarni sanaydi, shuning uchun u ham qo'llanadi -
+  // aks holda bu test har yangi o'qish vositasida yiqiladi (audit 2026-12-30: 35 !== 36).
+  await db.exec(await sql('../migrations/20270219170100_t2_jarvis_haftalik_tannarx_v1.sql'));
   await db.query(`insert into public.t2_friksiya select date_trunc('week',current_date)::date-7,i,'jarvis',a,'xato','NO_ANSWER',2
     from unnest($1::text[]) a cross join generate_series(1,5) i`, [names.map(n => 'read.' + n)]);
   const run = (await db.query('select public.t2_jarvis_haftalik_taklif_v1(7,$1) as r', [randomUUID()])).rows[0].r;
