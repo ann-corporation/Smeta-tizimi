@@ -12,8 +12,9 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { telefonE164, telefonNiqob } from '../../lib/telefon-niqob';
 import { YT_XATO, ytProfil, type MashinaQator, type MenikiBron, type TashuvchiProfil } from '../../api/t2-yuk-tashish';
 import { PARK_XATO, ytHaydovchiBogla, ytHaydovchiKarta, ytOzPark, ytOzReys, ytParkHaydovchi, ytParkHujjat, ytParkQayd } from '../../api/t2-yuk-park';
-import { haydovchiHolati, HUJJAT_TURLARI, muddatSignali, takrorReys, tayinlashTosiqi, type HaydovchiQayd, type KunHolati, type MuddatSignal, type OzHaydovchi, type OzPark, type OzYuk, type ParkQayd } from '../../lib/yuk-tashish/park';
+import { haydovchiHolati, HUJJAT_TURLARI, muddatSignali, takrorReys, tayinlashTosiqi, type HaydovchiQayd, type KunHolati, type MuddatSignal, type OzHaydovchi, type OzPark, type OzYuk, type ParkQayd, type QaytaOqish } from '../../lib/yuk-tashish/park';
 import { Mashinalarim } from './HaydovchiRoyxat';
+import { SanaKiritish } from './SanaKiritish';
 
 export const parkXabari = (c: string) => t(PARK_XATO[c] ?? YT_XATO[c] ?? 'Xatolik yuz berdi. Qayta urining.');
 
@@ -36,9 +37,10 @@ export function useTransport(faol: boolean): Transport {
 /** Bugungi holat bo'yicha haydovchilar. */
 export function kunHolatlari(oz: OzPark, qayd: ParkQayd | null, reyslar: readonly MenikiBron[], bugun: string): { h: OzHaydovchi; q: HaydovchiQayd | null; holat: KunHolati }[] {
   const bandIds = new Set(reyslar.filter((b) => (b.holat === 'bron' || b.holat === 'yolda') && b.haydovchi_id != null).map((b) => b.haydovchi_id as number));
+  const bandKartalar = new Set(reyslar.filter((b) => (b.holat === 'bron' || b.holat === 'yolda') && b.haydovchi_karta_id != null).map((b) => b.haydovchi_karta_id as number));
   return oz.haydovchilar.filter((h) => h.faol).map((h) => {
     const q = qayd?.haydovchilar.find((x) => x.karta === h.karta) ?? null;
-    return { h, q, holat: haydovchiHolati(h, { bandIds, yuklar: oz.yuklar, dam: !!q?.dam, bugun }) };
+    return { h, q, holat: haydovchiHolati(h, { bandIds, bandKartalar, yuklar: oz.yuklar, dam: !!q?.dam, bugun }) };
   });
 }
 
@@ -49,27 +51,30 @@ function MuddatBelgi({ muddat, bugun }: { muddat: string | null; bugun: string }
   return s && s !== 'ok' ? <span className={`dz-belgi ${s === 'otgan' ? '!text-danger' : 'dz-belgi--warn'}`}>{t(SIGNAL[s])}: {sanaMatn(muddat)}</span> : null;
 }
 
-export function MeningTransportim({ tr, reyslar }: { tr: Transport; reyslar: MenikiBron[] }) {
+/** `onOzgardi` — park o‘zgardi: tepadagi sonlar va tayinlash ro‘yxati ham qayta o‘qiladi (ikki joyda ikki xil son bo‘lmasin). */
+export function MeningTransportim({ tr, reyslar, onOzgardi }: { tr: Transport; reyslar: MenikiBron[]; onOzgardi?: QaytaOqish }) {
   const { oz, qayd, ozXato, qaydXato, yukla } = tr;
   const bugun = bugunToshkent();
   const [band, setBand] = useState(false);
   const [profil, setProfil] = useState<{ p: TashuvchiProfil; m: MashinaQator[] } | null>(null);
   const profilOl = useCallback(async () => { const r = await ytProfil(); if (r.ok && r.natija.tashuvchi) setProfil({ p: r.natija.tashuvchi, m: r.natija.mashinalar ?? [] }); }, []);
   useEffect(() => { void profilOl(); }, [profilOl]);
-  const yangila = useCallback(async () => { await Promise.all([yukla(), profilOl()]); }, [yukla, profilOl]);
+  const yangila = useCallback(async () => { await Promise.all([yukla(), profilOl(), onOzgardi?.()]); }, [yukla, profilOl, onOzgardi]);
   /** Bitta yozuv: xato toast bilan, muvaffaqiyatda qayta o'qiladi (taxmin qilinmaydi). */
   const yoz = async (f: () => PromiseLike<{ ok: boolean; code?: string }>, ok: string) => {
     setBand(true); const r = await f(); setBand(false);
     if (!r.ok) { toast(parkXabari(r.code ?? ''), 'danger'); return false; }
-    toast(t(ok), 'ok'); await yukla(); return true;
+    toast(t(ok), 'ok'); await Promise.all([yukla(), onOzgardi?.()]); return true;
   };
 
   if (!oz) {
     return (
-      <section className="dz-karta mt-4" aria-label={t('Mening transportim')}>
+      <section id="park-s" className="dz-karta mt-4 flex flex-col gap-3" aria-label={t('Mening transportim')}>
         <h2 className="dz-sarlavha">{t('Mening transportim')}</h2>
         <p className="dz-izoh mt-1" role={ozXato ? 'alert' : 'status'}>{ozXato === 'SERVER_YANGILANMAGAN' ? t('Haydovchi kartochkalari server yangilangach ochiladi.') : ozXato ? parkXabari(ozXato) : t('Yuklanmoqda…')}</p>
         {ozXato && ozXato !== 'SERVER_YANGILANMAGAN' && <button type="button" className="dz-btn dz-btn--kichik mt-3" onClick={() => void yukla()}>{t('Qayta urinish')}</button>}
+        {/* Mashina qo‘shish haydovchi kartochkalari serveriga bog‘liq emas. */}
+        {profil && <div id="mashinalar-s"><Mashinalarim profil={profil.p} mashinalar={profil.m} onYangila={yangila} /></div>}
       </section>
     );
   }
@@ -85,7 +90,7 @@ export function MeningTransportim({ tr, reyslar }: { tr: Transport; reyslar: Men
   const qaydYoq = qaydXato === 'SERVER_YANGILANMAGAN';
 
   return (
-    <section className="mt-4 flex flex-col gap-4" aria-label={t('Mening transportim')} data-testid="mening-transportim">
+    <section id="park-s" className="mt-4 flex flex-col gap-4" aria-label={t('Mening transportim')} data-testid="mening-transportim">
       <h2 className="dz-katta">{t('Mening transportim')}</h2>
       {qaydXato && <p className="dz-izoh m-0" role="status">{qaydYoq ? t('Guvohnoma, hujjat muddati va dam belgisi server yangilangach ochiladi.') : parkXabari(qaydXato)}</p>}
       {signallar > 0 && <p className="dz-karta dz-matn m-0 !text-warn" role="status">{t('{n} ta hujjat muddati o‘tgan yoki 30 kun ichida tugaydi.', { n: signallar })}</p>}
@@ -102,14 +107,14 @@ export function MeningTransportim({ tr, reyslar }: { tr: Transport; reyslar: Men
         })}
       </div>
 
-      <section className="dz-karta flex flex-col gap-2" aria-label={t('Haydovchilar')}>
+      <section id="haydovchilar-s" className="dz-karta flex flex-col gap-2" aria-label={t('Haydovchilar')}>
         <h3 className="dz-sarlavha">{t('Haydovchilar')} ({holatlar.length})</h3>
         {holatlar.length === 0 && <p className="dz-izoh m-0">{t('Hali haydovchi yo‘q: ism va telefonini yozib qo‘shing.')}</p>}
         {holatlar.map(({ h, q, holat }) => <Haydovchi key={h.karta} h={h} q={q} holat={holat} mashinalar={mashinalar} mashinaRaqami={raqam(q?.mashinaId)} qaydBor={!!qayd} band={band} bugun={bugun} yoz={yoz} />)}
         <YangiHaydovchi band={band} yoz={yoz} />
       </section>
 
-      {profil && <Mashinalarim profil={profil.p} mashinalar={profil.m} onYangila={yangila} />}
+      {profil && <div id="mashinalar-s"><Mashinalarim profil={profil.p} mashinalar={profil.m} onYangila={yangila} /></div>}
       {qayd && mashinalar.length > 0 && (
         <section className="dz-karta flex flex-col gap-3" aria-label={t('Mashina hujjatlari')}>
           <h3 className="dz-sarlavha">{t('Mashina hujjatlari')}</h3>
@@ -120,10 +125,8 @@ export function MeningTransportim({ tr, reyslar }: { tr: Transport; reyslar: Men
                 {HUJJAT_TURLARI.map((h) => {
                   const muddat = qayd.hujjatlar.find((d) => d.mashinaId === m.id && d.turi === h.kod)?.muddat ?? null;
                   return (
-                    <label key={h.kod} className="dz-yorliq"><span>{t(h.nom)}</span>
-                      <input type="date" className="dz-maydon" disabled={band} aria-label={`${m.raqam}: ${t(h.nom)}`} value={muddat ?? ''} onChange={(e) => void yoz(() => ytParkHujjat(m.id, h.kod, e.target.value || null), 'Saqlandi.')} />
-                      {muddat ? <MuddatBelgi muddat={muddat} bugun={bugun} /> : <span className="dz-izoh">{t('muddat kiritilmagan')}</span>}
-                    </label>
+                    <SanaKiritish key={h.kod} nom={t(h.nom)} yorliq={`${m.raqam}: ${t(h.nom)}`} qiymat={muddat} onSaqla={(v) => yoz(() => ytParkHujjat(m.id, h.kod, v), 'Saqlandi.')}
+                      izoh={muddat ? <MuddatBelgi muddat={muddat} bugun={bugun} /> : <span className="dz-izoh">{t('muddat kiritilmagan')}</span>} />
                   );
                 })}
               </div>
@@ -196,13 +199,12 @@ function Haydovchi({ h, q, holat, mashinalar, mashinaRaqami, qaydBor, band, bugu
               <input className="dz-maydon flex-1" aria-label={t('Guvohnoma raqami')} placeholder={q.guvohnomaRaqam ?? t('Guvohnoma raqami')} value={raqam} onChange={(e) => setRaqam(e.target.value)} />
               <button type="submit" className="dz-btn shrink-0 !px-4" disabled={band || raqam.trim().length < 4}>{t('Saqlash')}</button>
             </form>
-            <label className="dz-yorliq"><span>{t('Guvohnoma muddati')}</span>
-              <input type="date" className="dz-maydon" disabled={band} value={q.guvohnomaMuddat ?? ''} onChange={(e) => void yoz(() => ytParkHaydovchi({ haydovchi_karta_id: h.karta, guvohnoma_muddat: e.target.value || null }), 'Saqlandi.')} /></label>
+            <SanaKiritish nom={t('Guvohnoma muddati')} yorliq={`${h.ism}: ${t('Guvohnoma muddati')}`} qiymat={q.guvohnomaMuddat} onSaqla={(v) => yoz(() => ytParkHaydovchi({ haydovchi_karta_id: h.karta, guvohnoma_muddat: v }), 'Saqlandi.')} />
             <label className="flex min-h-[44px] items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5" checked={q.dam} disabled={band} onChange={(e) => void yoz(() => ytParkHaydovchi({ haydovchi_karta_id: h.karta, dam: e.target.checked }), 'Saqlandi.')} />{t('Dam olmoqda')}</label>
           </>}
           {h.foydalanuvchiId == null
             ? <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void yoz(() => ytHaydovchiBogla(h.karta, login.trim()), 'Akkauntga bog‘landi.'); }}>
-              <p className="dz-izoh m-0">{t('Birja reysini tayinlash uchun haydovchining tizimdagi loginini bog‘lang (u firmaga a’zo bo‘lishi kerak).')}</p>
+              <p className="dz-izoh m-0">{t('Akkaunt shart emas: reysni o‘zingiz uning nomidan yuritasiz. Telefonidan o‘zi yuritsin desangiz, loginini bog‘lang (u firmaga a’zo bo‘lishi kerak).')}</p>
               <div className="flex gap-2"><input className="dz-maydon flex-1" autoCapitalize="none" autoComplete="off" aria-label={`${h.ism}: ${t('Login')}`} placeholder={t('Login')} value={login} onChange={(e) => setLogin(e.target.value)} />
                 <button type="submit" className="dz-btn shrink-0 !px-4" disabled={band || !login.trim()}>{t('Bog‘lash')}</button></div>
             </form>
@@ -217,12 +219,15 @@ function YangiHaydovchi({ band, yoz }: { band: boolean; yoz: (f: () => PromiseLi
   const [ism, setIsm] = useState('');
   const [telefon, setTelefon] = useState('');
   const tel = telefonE164(telefon);
+  /* Xato harf-harf emas: raqam to‘liq yozilgach aytiladi. */
+  const telXato = !tel && telefon.replace(/\D/g, '').length >= 12;
   return (
     <form className="flex flex-col gap-2 border-t border-border pt-3" aria-label={t('Haydovchi qo‘shish')} onSubmit={(e) => { e.preventDefault(); if (!tel) return; void yoz(() => ytHaydovchiKarta(ism.trim(), tel), 'Haydovchi qo‘shildi.').then((ok) => { if (ok) { setIsm(''); setTelefon(''); } }); }}>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="dz-yorliq"><span>{t('Haydovchi ismi')}</span><input className="dz-maydon" maxLength={80} value={ism} onChange={(e) => setIsm(e.target.value)} /></label>
-        <label className="dz-yorliq"><span>{t('Telefon')}</span><input className="dz-maydon" inputMode="tel" placeholder="+998 90 123 45 67" value={telefon} onChange={(e) => setTelefon(telefonNiqob(e.target.value))} /></label>
+        <label className="dz-yorliq"><span>{t('Telefon')}</span><input className="dz-maydon" inputMode="tel" placeholder="+998 90 123 45 67" value={telefon} onChange={(e) => setTelefon(telefonNiqob(e.target.value))} aria-invalid={telXato} aria-describedby={telXato ? 'haydovchi-tel-xato' : undefined} /></label>
       </div>
+      {telXato && <p id="haydovchi-tel-xato" role="alert" className="m-0 text-[13px] text-danger">{t('Bunday raqam yo‘q. +998 dan keyin 9 ta raqam yozing (masalan 90 123 45 67).')}</p>}
       <button type="submit" className="dz-btn dz-btn--keng dz-btn--asosiy" disabled={band || ism.trim().length < 2 || !tel}>{t('Haydovchi qo‘shish')}</button>
     </form>
   );

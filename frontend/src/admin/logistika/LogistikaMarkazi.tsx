@@ -1,7 +1,8 @@
 /**
  * LOGISTIKA — alohida bo'lim (docs/LOGISTIKA.md): har rol o'z muhitiga kiradi. Doska (logist) · Yuk buyurtma (prorab, ta'minotchi) · Haydovchi · Tashuvchi · Joylar.
  * Mavjud oqim va sahifalar shu yerga yig'ilgan, parallel oqim yo'q. Eski havolalar ishlaydi: ?id= (yuk), ?chaqirish=1 (buyurtma), ?yangi=1 (e'lon), ?royxat=1 (jadval).
- * Birinchi muhit: ta'minot huquqi bor — Doska, yo'q — Haydovchi; oxirgi tanlov eslab qolinadi.
+ * Birinchi muhit: rol bo'yicha (useLogistikaRoli) — yetkazuvchi: jo'natmalari, tashuvchi firma: o'z ish joyi, boshqasi: ta'minot huquqi bor — Doska, yo'q — Haydovchi.
+ * Oxirgi tanlov har rol uchun ALOHIDA eslanadi: buyurtmachi paytida qolgan tanlov tashuvchini «Yuk buyurtma»ga qamab qo'ymaydi.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { kompaniyaProfilOl } from '../../api/kompaniya-profil-yuklovchi';
@@ -27,29 +28,37 @@ const YukBirjasiSahifa = lazy(() => import('../yuk-birjasi/YukBirjasiSahifa'));
 export const MUHITLAR = ['doska', 'buyurtma', 'haydovchi', 'tashuvchi', 'joylar', 'tarif', 'jonatma'] as const;
 export type Muhit = (typeof MUHITLAR)[number];
 const KALIT = 'logistika:muhit';
-const eslangan = (): Muhit | null => { try { const v = localStorage.getItem(KALIT) as Muhit | null; return v && MUHITLAR.includes(v) ? v : null; } catch { return null; } };
+export type LogistikaRol = 'yetkazuvchi' | 'tashuvchi';
+const kalit = (rol: LogistikaRol | null) => (rol === 'tashuvchi' ? `${KALIT}:tashuvchi` : KALIT);
+const eslangan = (rol: LogistikaRol | null = null): Muhit | null => { try { const v = localStorage.getItem(kalit(rol)) as Muhit | null; return v && MUHITLAR.includes(v) ? v : null; } catch { return null; } };
 
 /** Qaysi muhit: havola > oxirgi tanlov > rol. Ta'minot huquqi yo'q odamga doska, buyurtma va joylar ochilmaydi. */
-export function muhitTanla(p: URLSearchParams, taminot: boolean, oxirgi: Muhit | null, yetkazuvchi = false): Muhit {
+export function muhitTanla(p: URLSearchParams, taminot: boolean, oxirgi: Muhit | null, yetkazuvchi = false, tashuvchi = false): Muhit {
   const ochiq = (m: Muhit | null): m is Muhit => m != null && MUHITLAR.includes(m) && (m === 'jonatma' ? yetkazuvchi : taminot || m === 'haydovchi' || m === 'tashuvchi');
   if (p.get('chaqirish') === '1' && taminot) return 'buyurtma';
   const m = p.get('m') as Muhit | null;
   if (ochiq(m)) return m;
   /* Material yetkazuvchi haydovchi emas: unga o'z jo'natmalari ochiladi. */
   if (yetkazuvchi) return ochiq(oxirgi) && oxirgi !== 'haydovchi' ? oxirgi : 'jonatma';
-  return ochiq(oxirgi) ? oxirgi : taminot ? 'doska' : 'haydovchi';
+  return ochiq(oxirgi) ? oxirgi : tashuvchi ? 'tashuvchi' : taminot ? 'doska' : 'haydovchi';
 }
 
-/** Kompaniya o'zini profilida «Yetkazib beruvchi» deb belgilaganmi. */
-function useYetkazuvchimi(kid: number | undefined): boolean {
-  const [holat, setHolat] = useState<{ kid: number; ha: boolean } | null>(null);
+/**
+ * Kompaniyaning logistikadagi roli — bitta joyda. Yetkazuvchi: kompaniya profilidagi mavqe. Tashuvchi: profilda bunday mavqe YO'Q (server ro'yxatida ham),
+ * shuning uchun dalil — tashuvchi firma profili va parkida mashina, yoki faqat dispetcherlik huquqi (ta'minotsiz). `null` — aniqlanmadi, taxmin qilinmaydi.
+ */
+export function useLogistikaRoli(kid: number | undefined, dispetcher: boolean): { rol: LogistikaRol | null; aniq: boolean } {
+  const [holat, setHolat] = useState<{ kid: number; rol: LogistikaRol | null } | null>(null);
   useEffect(() => {
     if (!kid) return;
     let bekor = false;
-    void kompaniyaProfilOl(kid).then((p) => p?.mavqe === 'yetkazuvchi' || p?.mavqe === 'taminotchi').catch(() => false).then((ha) => { if (!bekor) setHolat({ kid, ha }); });
+    const mavqe = kompaniyaProfilOl(kid).then((p) => p?.mavqe === 'yetkazuvchi' || p?.mavqe === 'taminotchi').catch(() => false);
+    const park = Promise.resolve(ytPark()).then((r) => !!r?.ok && r.natija.tur === 'firma' && !!r.natija.mashinalar?.length).catch(() => false);
+    void Promise.all([mavqe, park]).then(([yet, tash]) => { if (!bekor) setHolat({ kid, rol: yet ? 'yetkazuvchi' : tash || dispetcher ? 'tashuvchi' : null }); });
     return () => { bekor = true; };
-  }, [kid]);
-  return !!kid && holat?.kid === kid && holat.ha;
+  }, [kid, dispetcher]);
+  const joriy = !!kid && holat?.kid === kid;
+  return { rol: joriy ? holat.rol : null, aniq: joriy };
 }
 
 export default function LogistikaMarkazi() {
@@ -57,19 +66,17 @@ export default function LogistikaMarkazi() {
   const nk = useNavKontekst();
   const [params, setParams] = useSearchParams();
   const taminot = !!joriy && sahifaKalitKorinadi('yuk-birjasi', nk) != null;
-  const yetkazuvchi = useYetkazuvchimi(joriy?.id);
-  const muhit = muhitTanla(params, taminot, eslangan(), yetkazuvchi);
+  const { rol, aniq } = useLogistikaRoli(joriy?.id, !taminot && !!joriy?.permissions?.includes('logistics.dispatch'));
+  const yetkazuvchi = rol === 'yetkazuvchi';
+  const muhit = muhitTanla(params, taminot, eslangan(rol), yetkazuvchi, rol === 'tashuvchi');
   const bolim = params.get('m');
-  useEffect(() => { if (bolim && MUHITLAR.includes(bolim as Muhit)) { try { localStorage.setItem(KALIT, bolim); } catch { /* xotira yopiq — rol bo'yicha ochiladi */ } } }, [bolim]);
+  useEffect(() => { if (bolim && MUHITLAR.includes(bolim as Muhit)) { try { localStorage.setItem(kalit(rol), bolim); } catch { /* xotira yopiq — rol bo'yicha ochiladi */ } } }, [bolim, rol]);
   const tanla = (m: Muhit) => setParams({ m });
-  /* Tashuvchi firma (parkida mashinasi bor) birinchi kirishda mijoz shakliga emas, o‘z uyiga tushadi. Havola yoki oxirgi tanlov bo‘lsa — tegilmaydi. */
-  const birinchi = taminot && !yetkazuvchi &&!['m', 'id', 'yangi', 'royxat', 'chaqirish'].some((k) => params.has(k)) && eslangan() == null;
-  useEffect(() => {
-    if (!birinchi) return;
-    let tirik = true;
-    void ytPark().then((r) => { if (tirik && r.ok && r.natija.tur === 'firma' && r.natija.mashinalar?.length) setParams({ m: 'tashuvchi' }, { replace: true }); });
-    return () => { tirik = false; };
-  }, [birinchi]); // eslint-disable-line react-hooks/exhaustive-deps -- faqat birinchi ochilishda
+  /* Rol aniqlanmadi va odam hali hech narsa tanlamagan: tashuvchi o'z ish joyini bir bosishda topadi (kompaniya profilida tashuvchi mavqesi yo'q). */
+  const soralsin = aniq && rol == null && taminot && eslangan() == null && !['m', 'id', 'yangi', 'royxat', 'chaqirish'].some((k) => params.has(k));
+  /* Rol aniqlanguncha begona muhit chaqnab, keyin almashib qolmasin. Oldin tanlangan yoki havoladagi muhit kutmaydi. */
+  const rolKutiladi = !!joriy && !aniq && (eslangan() == null || eslangan('tashuvchi') != null) && !['m', 'id', 'yangi', 'royxat', 'chaqirish'].some((k) => params.has(k));
+  const ochiqMuhit = rolKutiladi ? null : muhit;
   /* Mavjud yuk sahifasi (tafsilot, takliflar, e'lon formasi, jadval) — o'z holicha, Doska muhiti ichida. */
   const yukSahifasi = taminot && (!!params.get('id') || params.get('yangi') === '1' || params.get('royxat') === '1');
   const tablar = [
@@ -81,17 +88,19 @@ export default function LogistikaMarkazi() {
   return (
     /* O‘z aylantirish qutisi: yangi qobiqda main overflow-hidden, shuning uchun sahifa g‘ildirak bilan aylanmas, maydonga yozganda esa tablar ekrandan chiqib qaytmas edi. */
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-testid="logistika-markazi">
-      <div className="shrink-0 px-3 pt-2 sm:px-6"><OpsTablar<Muhit> yorliq={t('Logistika muhitlari')} joriy={yukSahifasi ? 'doska' : muhit} onTanla={tanla} tablar={tablar} /></div>
+      <div className="shrink-0 px-3 pt-2 sm:px-6"><OpsTablar<Muhit> yorliq={t('Logistika muhitlari')} joriy={yukSahifasi ? 'doska' : muhit} onTanla={tanla} tablar={tablar} />
+        {soralsin && <p className="dz-izoh m-0 pt-2" data-testid="tashuvchi-taklif">{t('Yuk tashiysizmi, mashinalaringiz bormi?')} <button type="button" className="dz-havola" onClick={() => tanla('tashuvchi')}>{t('Tashuvchi ish joyini ochish')}</button></p>}</div>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="logistika-ichi">
         <Suspense fallback={<p className="p-4 text-[14px] text-text-mute">{t('Yuklanmoqda…')}</p>}>
           {yukSahifasi ? <YukBirjasiSahifa /> : <>
-          {muhit === 'jonatma' && joriy && <div className="p-3 sm:px-6"><BuyurtmaKabinet kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} holatlar={['bajarilmoqda', 'tayyor', 'topshirildi']} /></div>}
-          {muhit === 'doska' && joriy && <LogistDoska kompaniyaId={joriy.id} onYuk={(id) => setParams({ id: String(id) })} onBuyurtma={() => tanla('buyurtma')} onRoyxat={() => setParams({ royxat: '1' })} />}
-          {muhit === 'buyurtma' && <YukChaqirish />}
-          {muhit === 'haydovchi' && <HaydovchiSahifa />}
-          {muhit === 'tashuvchi' && <Dispetcher />}
-          {muhit === 'joylar' && joriy && <JoylarDaftari kompaniyaId={joriy.id} />}
-          {muhit === 'tarif' && joriy && <YukTariflari key={joriy.id} kompaniyaId={joriy.id} />}</>}
+          {rolKutiladi && <p className="p-4 text-[14px] text-text-mute" role="status">{t('Yuklanmoqda…')}</p>}
+          {ochiqMuhit === 'jonatma' && joriy && <div className="p-3 sm:px-6"><BuyurtmaKabinet kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} holatlar={['bajarilmoqda', 'tayyor', 'topshirildi']} /></div>}
+          {ochiqMuhit === 'doska' && joriy && <LogistDoska kompaniyaId={joriy.id} onYuk={(id) => setParams({ id: String(id) })} onBuyurtma={() => tanla('buyurtma')} onRoyxat={() => setParams({ royxat: '1' })} />}
+          {ochiqMuhit === 'buyurtma' && <YukChaqirish />}
+          {ochiqMuhit === 'haydovchi' && <HaydovchiSahifa />}
+          {ochiqMuhit === 'tashuvchi' && <Dispetcher />}
+          {ochiqMuhit === 'joylar' && joriy && <JoylarDaftari kompaniyaId={joriy.id} />}
+          {ochiqMuhit === 'tarif' && joriy && <YukTariflari key={joriy.id} kompaniyaId={joriy.id} />}</>}
         </Suspense>
         {!joriy && muhit !== 'haydovchi' && muhit !== 'tashuvchi' && <Sahifa sarlavha="Logistika"><p className="p-4">{t('Kompaniya tanlang.')}</p></Sahifa>}
       </div>

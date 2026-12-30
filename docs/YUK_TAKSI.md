@@ -27,13 +27,13 @@ Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg
 |---|---|---|---|---|
 | 1 | Buyurtma: nima, qayerdan, qayerga, og'irlik/hajm, mashina turi | Bor: «Yuk chaqirish», zayavka/buyurtmadan to'ladi, obyekt nuqtasi bir marta saqlanadi | 2 (buyurtmachi) | Ombor chiqim/ko'chirishdan ochish yo'q |
 | 2 | Narx va takliflar | Bor: qat'iy narx yoki taklif so'rash | 1 | Narxni server qulflamaydi (egasi qarori) |
-| 3 | Haydovchi tanlash / biriktirish | Bor: yaqin yuklar lentasi, navbat bilan taklif, firma tayinlashi | 1 (haydovchi), 2 (dispetcher) | Navbat sukutda o'chiq (egasi qarori) |
+| 3 | Haydovchi tanlash / biriktirish | Bor: yaqin yuklar lentasi, navbat bilan taklif, firma tayinlashi | 1 (haydovchi), 2 (dispetcher) | Navbat sukutda o'chiq (egasi qarori). Akkauntsiz haydovchi — `20270302240000` (qo'llanmagan) |
 | 4 | Yuklash | Bor: «Keldim», «Yuklandi», foto | 2-3 (haydovchi) | Tarozi cheki alohida dalil emas |
 | 5 | Yo'lda | Qisman: oxirgi joy (sahifa ochiq paytda), marshrut bo'yicha ETA | 0 | Jonli GPS va fon joylashuvi yo'q (pastda) |
 | 6 | Tushirish | Bor: foto, qabul qiluvchi, imzo/kod, yakuniy tasdiq | 3 (haydovchi), 1 (buyurtmachi) | — |
 | 7 | Hujjatlar: TTN, yo'l varag'i, akt | Bor (ekranda), buyurtma ma'lumotidan; raqam `ЮТ-<reys>`. **Yangi:** fotolar va qadam vaqtlari kuzatuv va reys sahifasida | 1 | Yuklab olish: token kaliti va huquqiy tasdiq |
 | 8 | Obyekt omboriga kirim | **Yangi:** reys kartasidan shu buyurtmaning qabul oynasi (`?qabul=`), mavjud `t2_buyurtma_qabul_v1` | 2 (ombor) | Buyurtmasiz (faqat zayavka yoki qo'lda) reys kirimga bog'lanmaydi |
-| 9 | Xarajat va to'lov | **Yangi:** reys narxi obyekt xarajatiga (mavjud `t2_xarajat_kirit_v1`, МАШ, QQS siz, bir reys — bitta yozuv) | 1 (moliya) | Tashuvchiga to'lov va qarzdorlik yuritilmaydi |
+| 9 | Xarajat va to'lov | **Yangi:** reys narxi obyekt xarajatiga (mavjud `t2_xarajat_kirit_v1`, МАШ, QQS siz, bir reys — bitta yozuv) | 1 (moliya) | Tashuvchi o'zi uchun mijozlar bo'yicha kelishilgan summani ko'radi (`t2_yb_haqim_v1`, qo'llanmagan); to'lov tushgani yuritilmaydi |
 
 Reys yakuni migratsiyasi: `20270218110000_t2_yuk_reys_yakun_v1` (yozilgan, **qo'llanmagan**; qo'llanguncha yangi blok ko'rinmaydi). Taxmin: xarajat moddasi o'z parki reysidagidek МАШ, QQS siz — egasi boshqasini aytsa o'zgaradi.
 
@@ -68,7 +68,7 @@ Reys yakuni migratsiyasi: `20270218110000_t2_yuk_reys_yakun_v1` (yozilgan, **qo'
 
 | Bor | Yo'q |
 |---|---|
-| Firma profili; haydovchini login bo'yicha qo'shish (firma a'zosi); qabul qilingan reysni o'z haydovchisi va mashinasiga tayinlash; firma hamma reysni ko'radi (`logistics.dispatch`). | Hamma mashinalar bir xaritada yo'q. O'z parki (`t2_tr_mashina`) birja mashinasi bilan bog'lanmagan. Dispetcher ekrani (`/admin/yuk-dispetcher`): kelgan buyurtma → o'z mashinasi (sig'im tekshiruvi) → qabul → haydovchi tayinlash → reys hujjatlari. |
+| Firma profilini ochish (`/admin/yuk-birjasi?m=tashuvchi`); haydovchini ism va telefon bilan yoki login bo'yicha (firma a'zosi) qo'shish; qabul qilingan reysni o'z haydovchisi va mashinasiga tayinlash; firma hamma reysni ko'radi (`logistics.dispatch`). | Hamma mashinalar bir xaritada yo'q. O'z parki (`t2_tr_mashina`) birja mashinasi bilan bog'lanmagan. Dispetcher ekrani (`/admin/yuk-dispetcher`): kelgan buyurtma → o'z mashinasi (sig'im tekshiruvi) → qabul → haydovchi tayinlash → reys hujjatlari. |
 
 ## Hujjatlar va avtomatik bog'lanishlar
 

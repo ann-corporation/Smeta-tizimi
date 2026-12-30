@@ -25,6 +25,7 @@ export type MenikiBron = {
   id: number; yuk_id: number; holat: string; qadam: YtQadam; narx_qqs_siz: number; yuk: string; a_nom: string | null; b_nom: string | null;
   a_lat: number | null; a_lng: number | null; b_lat: number | null; b_lng: number | null; yetkazildi_vaqt: string | null; baholangan: boolean;
   haydovchi_id: number | null; haydovchi: string | null; mening: boolean; buyurtma_id: number | null;
+  /** Akkauntsiz haydovchi (kartochka, 20270302240000): qadamlarni dispetcher uning nomidan belgilaydi. */ haydovchi_karta_id?: number | null;
 };
 export type EgaKuzat = {
   yuk_holat: string; buyurtma_id: number | null; qabul_so_rov: boolean;
@@ -144,5 +145,5 @@ export const YT_XATO: Readonly<Record<string, string>> = {
   BALL_NOTOGRI: 'Yulduzni tanlang.', SABAB_KERAK: 'Sababini tanlang.', SABAB_NOTOGRI: 'Sababini ro‘yxatdan tanlang.', BAHO_BERILGAN: 'Bu reysni baholab bo‘lgansiz.', BAHO_QOTGAN: 'Bahoni endi o‘zgartirib bo‘lmaydi.',
   BAHO_MUDDATI: 'Baholash muddati (14 kun) tugagan.', BAHO_AYBDOR: 'Reysni bekor qilgan tomon baho bermaydi.', OZ_BAHO: 'O‘z kompaniyangiz reysini baholab bo‘lmaydi.', BAHO_TOPILMADI: 'Baho topilmadi yoki allaqachon bekor qilingan.',
   FAQAT_FIRMA: 'Haydovchi qo‘shish faqat firma profili uchun.', FIRMA_AZOSI_EMAS: 'Bu foydalanuvchi firma a‘zosi emas. Avval uni kompaniyaga a‘zo qiling.', FOYDALANUVCHI_TOPILMADI: 'Bunday loginli foydalanuvchi topilmadi. Login to‘g‘ri yozilganini tekshiring.', HAYDOVCHI_FIRMANIKI_EMAS: 'Bu haydovchi firmangizda emas.',
-  LOGIN_KERAK: 'Haydovchi loginini yozing.', MASHINA_FIRMANIKI_EMAS: 'Bu mashina firmangizda emas.',
+  LOGIN_KERAK: 'Haydovchi loginini yozing.', HAYDOVCHI_AKKAUNTLI: 'Bu haydovchining akkaunti bor: reysni telefonidan o‘zi yuritadi.', KARTA_BIRIKTIRILMAGAN: 'Avval reysga haydovchi biriktiring.', SANA_NOTOGRI: 'Sana noto‘g‘ri. Yilni to‘liq yozing.', MASHINA_FIRMANIKI_EMAS: 'Bu mashina firmangizda emas.',
 };
