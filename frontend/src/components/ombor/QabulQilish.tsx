@@ -18,14 +18,14 @@ import { hujjatYukla } from '../../api/t2-hujjat-canonical';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { qabulFarqi, songa } from '../../lib/maydon-bugun/model';
 import { m4Varagi, m7Varagi, qabulToplami, type QabulKirish } from '../../lib/maydon-bugun/hujjatlar';
-import { soat } from '../../lib/darvoza/mantiq';
-import type { DvYozuv } from '../../lib/darvoza/tur';
+import type { DarvozaKirgan } from '../../lib/darvoza/tur';
 import { xatoMaydoniga } from '../../lib/xato-fokus';
 import { ObyektTanlov, useObyektTanlov } from './ObyektTanlov';
 import { omborXatoMatni } from './ombor-xato';
 import { HujjatdanToldirish, type QabulQoralama } from './HujjatdanToldirish';
 import { OmborOgohlar, useOmborOgohlar } from './OmborOgohlar';
-import { DarvozaKartalari, XaridKartalari, useDarvozaMashinalari, useKelayotganXaridlar, useOxirgiNarx } from './QabulManbalar';
+import { XaridKartalari, useKelayotganXaridlar, useOxirgiNarx } from './QabulManbalar';
+import { KirganKartalari, darvozaVaqti, useDarvozaKirganlar } from './DarvozaKutmoqda';
 
 const inp = 'mt-1 block h-12 w-full rounded-md border border-[var(--border-strong)] bg-bg px-3 text-[16px] text-text';
 const katta = 'fz-btn min-h-[48px] justify-center';
@@ -50,15 +50,15 @@ async function zayavkaSur(kompaniyaId: number, z: ProcurementRequest, keldi: num
   return (await sbZayavkaHolatYoz(kompaniyaId, x, yakun, miqdor)).ok ? yakun : null;
 }
 
-export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onYozildi }: { kompaniyaId: number; skladId: number; skladNomi: string; boshObyektId?: number; onYozildi: () => void }) {
-  const [obyektId, setObyektId] = useState<number | null>(boshObyektId ?? null);
+export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, boshMashina, onYozildi }: { kompaniyaId: number; skladId: number; skladNomi: string; boshObyektId?: number; boshMashina?: DarvozaKirgan | null; onYozildi: () => void }) {
+  const [obyektId, setObyektId] = useState<number | null>(boshMashina?.obyektId ?? boshObyektId ?? null);
   const tanla = useCallback((id: number) => setObyektId(id), []);
   const ob = useObyektTanlov(kompaniyaId, obyektId, tanla);
   const [zayavkalar, setZayavkalar] = useState<ProcurementRequest[]>([]);
   const [tasdiqsiz, setTasdiqsiz] = useState(0);
   const [z, setZ] = useState<ProcurementRequest | null>(null);
   const [xarid, setXarid] = useState<XaridQator | null>(null);
-  const [mashina, setMashina] = useState<DvYozuv | null>(null);
+  const [mashina, setMashina] = useState<DarvozaKirgan | null>(null);
   const [nom, setNom] = useState(''); const [birlik, setBirlik] = useState(''); const [kutilgan, setKutilgan] = useState('');
   const [keldi, setKeldi] = useState(''); const [yaroqsiz, setYaroqsiz] = useState(''); const [nakladnoy, setNakladnoy] = useState('');
   const [yetkazuvchi, setYetkazuvchi] = useState(''); const [izoh, setIzoh] = useState(''); const [foto, setFoto] = useState<File | null>(null);
@@ -70,7 +70,10 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
   const [storno, setStorno] = useState<{ sabab: string; xato: string | null; tamom: string[] | null; op: string } | null>(null);
   const op = useRef(yangiOperationId());
   const shakl = useRef<HTMLElement | null>(null);
-  const mashinalar = useDarvozaMashinalari(kompaniyaId, obyektId);
+  /* Kirimning operation_id si darvoza yozuvidan (keyingiOp): ikki odam yoki qayta bosish ikkinchi kirim yozmaydi. Ishlatilgani boshqa kirimga berilmaydi. */
+  const darvozadan = useDarvozaKirganlar(kompaniyaId, boshObyektId ?? null, obyektId);
+  const ishlatilgan = useRef(new Set<string>());
+  const keyin = useRef<DarvozaKirgan | null>(boshMashina ?? null);
   const { xaridlar, yangila: xaridYangila } = useKelayotganXaridlar(kompaniyaId, obyektId);
 
   const oqishRaqam = useRef(0);
@@ -100,9 +103,19 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
     const q = x.remainingQty ?? x.requestedQty;
     setKutilgan(q != null ? String(q) : ''); setKeldi(q != null ? String(q) : ''); setManba(t('Zayavkadan'));
   };
-  const mashinaTanla = (y: DvYozuv) => {
+  const mashinaTanla = (y: DarvozaKirgan, royxatsiz = false) => {
+    const boshqasi = mashina != null && mashina.operationId !== y.operationId;
+    if (boshqasi) { setXarid(null); setZ(null); setNom(''); setBirlik(''); setKutilgan(''); setKeldi(''); setYetkazuvchi(''); setNarx(''); setManba(null); }
     setMashina(y);
-    if (!y.matn || nom.trim()) return;
+    if (y.xarid) return xaridTanla({ id: y.xarid.id, zayavka_id: y.xarid.zayavkaId, obyekt_id: y.obyektId, obyekt: y.obyekt, nomi: y.xarid.nomi, birligi: y.xarid.birligi, miqdor: y.xarid.miqdor, yetkazuvchi: y.xarid.yetkazuvchi,
+      narx: null, qqs_foiz: null, holat: 'olindi', keldi_miqdor: null, olindi: '', keldi_vaqt: null, summa: null });
+    const q = y.qatorlar[0];
+    if (q) {
+      setXarid(null); setNom(q.nom); setBirlik(q.birlik ?? ''); setManba(t('Darvoza yozuvidan')); if (y.yetkazuvchi) setYetkazuvchi(y.yetkazuvchi);
+      setKutilgan(q.miqdor != null ? String(q.miqdor) : ''); setKeldi(q.miqdor != null ? String(q.miqdor) : ''); return;
+    }
+    if (!y.matn || (nom.trim() && !boshqasi)) return;
+    if (royxatsiz) { setNom(y.matn); setManba(t('Darvoza yozuvidan')); return; }
     const s = y.matn.toLowerCase();
     const x = xaridlar.find((q) => s.includes(q.nomi.toLowerCase()));
     if (x) return xaridTanla(x);
@@ -110,6 +123,11 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
     if (k) return zayavkaTanla(k);
     setNom(y.matn); setManba(t('Darvoza yozuvidan'));
   };
+  /* Boshqa obyektdagi mashina: avval obyekt almashadi (maydonlar tozalanadi), keyin shu mashina to'ldiriladi. */
+  const kirganTanla = (y: DarvozaKirgan) => { if (y.obyektId === obyektId) return mashinaTanla(y); keyin.current = y; setObyektId(y.obyektId); };
+  const toldir = useRef(mashinaTanla);
+  useEffect(() => { toldir.current = mashinaTanla; });
+  useEffect(() => { const y = keyin.current; if (y && y.obyektId === obyektId) { keyin.current = null; toldir.current(y, true); } }, [obyektId]);
   const qoralama = (q: QabulQoralama) => {
     if (xarid) setXarid(null);
     setNom(q.nomi); setBirlik(q.birligi ?? '');
@@ -150,13 +168,22 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
     setBand(true); setXato(null);
     const sana = bugunToshkent();
     const bandlar: string[] = [];
-    const darvoza = mashina ? `Машина ${mashina.raqam ?? 'без номера'}, въезд ${soat(mashina.vaqt)}` : '';
+    const darvoza = mashina ? `Машина ${mashina.raqam ?? 'без номера'}, въезд ${darvozaVaqti(mashina.vaqt)}` : '';
     const belgi = [nakladnoy.trim() && `Накладная № ${nakladnoy.trim()}`, z && `заявка №${z.id}`, darvoza].filter(Boolean).join('; ');
+    const amalId = mashina?.keyingiOp && !ishlatilgan.current.has(mashina.keyingiOp) ? mashina.keyingiOp : op.current;
+    const qabulQilingan = () => { setMashina(null); void darvozadan.yangila(); rad(t('Bu mashina yuki allaqachon qabul qilingan. Yana material bo‘lsa — mashinani ro‘yxatdan qaytadan tanlang.')); };
     try {
+      if (mashina && amalId === mashina.keyingiOp) {
+        /* Boshqa odam qabul qilgan yoki qorovul tuzatgan bo'lishi mumkin. O'qib bo'lmasa — buyruqning o'zi takrorni to'xtatadi. */
+        const hozirgi = await darvozadan.yangila(); const e = hozirgi?.find((x) => x.operationId === mashina.operationId);
+        if (e && e.keyingiOp !== mashina.keyingiOp) return qabulQilingan();
+        if (hozirgi && !e) { setMashina(null); return rad(t('Qorovul bu yozuvni tuzatgan. Mashinani ro‘yxatdan qaytadan tanlang yoki mashinasiz qabul qiling.')); }
+      }
       let harakatId: number | null = null;
       let zayavkaId: number | null = null;
       if (xarid) {
-        const r = await xaridKeldi({ kompaniyaId, xaridId: xarid.id, miqdor: kel, izoh: belgi || null, operationId: op.current });
+        const r = await xaridKeldi({ kompaniyaId, xaridId: xarid.id, miqdor: kel, izoh: belgi || null, operationId: amalId });
+        if (amalId === mashina?.keyingiOp && (r.ok ? r.takror && r.javob.xarid_id != null && Number(r.javob.xarid_id) !== xarid.id : r.code === 'OPERATION_ID_CONFLICT')) return qabulQilingan();
         if (!r.ok) return rad(t(r.xato));
         harakatId = Number(r.javob.harakat_id) > 0 ? Number(r.javob.harakat_id) : null;
         bandlar.push(t('Kirim «{obyekt}» obyekt omboriga yozildi va xarid bilan bog‘landi.', { obyekt: ob.nom }));
@@ -164,7 +191,8 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
       } else {
         const r = await omborYoz(kompaniyaId, skladId, { operatsiya: 'prixod', nomi: nom.trim(), birligi: birlik.trim(), miqdor: String(kel), sana,
           ...(narxSon != null ? { narx: String(narxSon), nds_holati: 'nds_siz' as const } : {}),
-          kontragent: yetkazuvchi.trim() || undefined, sf: nakladnoy.trim() || undefined, izoh: belgi || undefined, operation_id: op.current });
+          kontragent: yetkazuvchi.trim() || undefined, sf: nakladnoy.trim() || undefined, izoh: belgi || undefined, operation_id: amalId });
+        if (!r.ok && r.code === 'OPERATION_ID_CONFLICT' && amalId === mashina?.keyingiOp) return qabulQilingan();
         if (!r.ok) return rad(omborXatoMatni(r.code, r.xabar));
         harakatId = Number(r.harakat_id) > 0 ? Number(r.harakat_id) : null;
         bandlar.push(t('Kirim «{ombor}» omboriga yozildi: qoldiq, harakatlar tarixi va sanoqda ko‘rinadi.', { ombor: skladNomi }));
@@ -174,6 +202,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
           bandlar.push(h === 'delivered' ? t('Zayavka «yetkazildi» bo‘ldi.') : h ? t('Zayavka «qisman yetkazildi» bo‘ldi.') : t('Zayavka holati o‘zgarmadi.'));
         }
       }
+      ishlatilgan.current.add(amalId); void darvozadan.yangila();
       let documentId: number | undefined;
       if (foto) {
         const h = await hujjatYukla({ file: foto, kompaniyaId, obyektId, documentType: 'nakladnoy' }).catch(() => null);
@@ -221,6 +250,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
   const yangi = () => { op.current = yangiOperationId(); setNatija(null); setStorno(null); setZ(null); setXarid(null); setMashina(null); setNom(''); setBirlik(''); setKutilgan(''); setKeldi(''); setYaroqsiz(''); setNakladnoy(''); setIzoh(''); setFoto(null); setNarx(''); setManba(null); };
 
   if (natija) {
+    const yanaShu = mashina && darvozadan.kirganlar.find((x) => x.operationId === mashina.operationId && x.keyingiOp != null && !ishlatilgan.current.has(x.keyingiOp));
     const farqBor = (natija.farq != null && natija.farq !== 0) || !!natija.q.yaroqsiz;
     return (
       <section ref={shakl} className="flex flex-col gap-2 rounded-md border border-border p-3" aria-label={t('Qabul natijasi')} data-testid="qabul-natija">
@@ -239,6 +269,7 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
             </div>
           </div>}
         </>}
+        {yanaShu && <button type="button" className={katta} onClick={() => { yangi(); setMashina(yanaShu); }}>{t('Shu mashinadan yana material')}</button>}
         <button type="button" className={katta} onClick={yangi}>{t('Yana qabul qilish')}</button>
         {korish && <BepulKorish bytes={korish.bytes} sarlavha={korish.nom} onClose={() => setKorish(null)} />}
       </section>
@@ -248,9 +279,9 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
   const qulf = !!xarid;
   return (
     <section ref={shakl} className="flex flex-col gap-2 rounded-md border border-border p-3" aria-label={t('Qabul qilish')}>
+      <KirganKartalari kompaniyaId={kompaniyaId} kirganlar={darvozadan.kirganlar} tanlangan={mashina?.operationId ?? null} obyektBilan={boshObyektId == null} onTanla={kirganTanla} onQabul={() => { void darvozadan.yangila(); onYozildi(); }} />
       <p className="m-0 text-[14px]">{t('Qaysi omborga')}: <b data-testid="qabul-ombor">{xarid ? ob.nom : skladNomi}</b></p>
       <div data-maydon="obyekt"><ObyektTanlov obyektlar={ob.obyektlar} yuklanmoqda={ob.yuklanmoqda} qiymat={obyektId} tanla={tanla} /></div>
-      <DarvozaKartalari mashinalar={mashinalar} tanlangan={mashina?.operationId ?? null} onTanla={mashinaTanla} />
       <XaridKartalari xaridlar={xaridlar} tanlangan={xarid?.id ?? null} onTanla={xaridTanla} />
       {zayavkalar.length > 0 && (
         <div className="flex flex-col gap-1" role="radiogroup" aria-label={t('Kutilayotgan zayavkalar')}>
