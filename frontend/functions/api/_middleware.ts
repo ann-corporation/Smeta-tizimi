@@ -7,6 +7,7 @@ import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
 import { azolikDarvoza } from '../_shared/azolik-doira';
+import { ozSuratmi } from '../_shared/oz-ish-surati';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -97,7 +98,11 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   // |b (masalan naryad «bajarildi»: self.work.write YOKI smeta.write): bitta ruxsat tanlanadi — hamma nishon kompaniyada bor bo'lgani, aks holda birinchisi (rad).
   if (permission.includes('|')) { const alt=permission.split('|'); const talab=permission; const yopiq=candidates.some(id=>muqobilRadmi(talab,authority.explicitDenialsByCompany?.[id])); permission=(yopiq?undefined:alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p))))??alt[0]; }
   // Missing scope may never pick a more privileged company. All possible targets must permit it.
-  if (!candidates.length || !candidates.every(id=>authority.permissionsByCompany![id]?.includes('company.read')&&authority.permissionsByCompany![id]?.includes(permission))) return fail('PERMISSION_DENIED');
+  if (!candidates.length || !candidates.every(id=>authority.permissionsByCompany![id]?.includes('company.read')&&authority.permissionsByCompany![id]?.includes(permission))) {
+    /* Yagona istisno: haydovchi (document.read yo'q) O'ZI yuklagan ish suratini qayta ochadi — faqat shu hujjat, rol granti emas (_shared/oz-ish-surati.ts). */
+    const oz = api==='hujjat-ol' && ctx.request.method==='GET' ? await ozSuratmi(ctx.env,authority,Number(url.searchParams.get('id'))) : false;
+    return oz ? ctx.next() : oz===null ? fail('SCOPE_UNAVAILABLE',503) : fail('PERMISSION_DENIED');
+  }
   // T4: modul holati keshlangan vakolat ichida (qo'shimcha so'rov yo'q). Faqat yozish; o'qish va PTO yadrosi ochiq.
   const modul=yopiqModul(permission,candidates,authority.modullarOffByCompany);
   if (modul) return Response.json({ok:false,code:'MODULE_DISABLED',modul,error:'Bu modul ish joyingizda o‘chirilgan. Uni Kompaniya → Modullar bo‘limida yoqish mumkin.'},{status:403});
