@@ -58,6 +58,20 @@ export const BELGI_NOM: Record<Belgi, { uz: string; ru: string }> = {
   ariza: { uz: 'ariza bosqichida', ru: 'на стадии заявления' },
 };
 
+/** Aktga nima yetishmaydi (lib/ijro-toplam/akt-kamchilik). `soni` — nechta material/ish; `matn` — sinov turlari (ruscha). */
+export type AktYetishmas = { kod: 'imzo' | 'sxema' | 'sertifikat' | 'protokol' | 'hajm_ortiq' | 'hajm_kam' | 'hajm_nomalum'; soni?: number; matn?: string };
+export const AKT_YETISHMAS_NOM: Record<AktYetishmas['kod'], { uz: string; ru: string }> = {
+  imzo: { uz: 'imzo yo‘q', ru: 'нет подписи' },
+  sxema: { uz: 'ijro sxemasi yo‘q', ru: 'нет исполнительной схемы' },
+  sertifikat: { uz: 'material sifat hujjati yo‘q', ru: 'нет документа о качестве материала' },
+  protokol: { uz: 'laboratoriya protokoli yo‘q', ru: 'нет протокола испытаний' },
+  hajm_ortiq: { uz: 'fakt akt hajmidan kam', ru: 'объём по акту больше фактического' },
+  hajm_kam: { uz: 'fakt akt hajmidan ko‘p', ru: 'объём по акту меньше фактического' },
+  hajm_nomalum: { uz: 'akt hajmi noma’lum', ru: 'объём в акте не указан' },
+};
+export const yetishmasMatni = (y: AktYetishmas, til: 'uz' | 'ru', tr: (s: string) => string = (s) => s): string =>
+  `${tr(AKT_YETISHMAS_NOM[y.kod][til])}${y.matn ? ` (${y.matn})` : y.soni != null && y.soni > 1 ? ` (${y.soni})` : ''}`;
+
 export type YozuvFayl = { documentId: number; nom: string };
 export type Yozuv = {
   kalit: string; bolim: BolimKod; nom: string; raqam: string | null; sana: string | null; holat: Holat; belgilar: Belgi[];
@@ -68,6 +82,8 @@ export type Yozuv = {
   /** Manbada razdel to'g'ridan yozilgan bo'lsa (fotodalil). */
   razdelId?: number | null;
   fayllar: YozuvFayl[];
+  /** Faqat aktlarda: nima yetishmaydi. */
+  yetishmaydi?: AktYetishmas[];
   /** Hujjat yasaladigan/yuritiladigan ekran. */
   havola: string;
 };
@@ -109,7 +125,7 @@ const olish = <T,>(x: Olingan<T[]>): T[] => (x.ok ? x.q : []);
 const kun = (v: string | null | undefined): string | null => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 const bitta = (id: number | null | undefined, nom: string | null | undefined, zaxira: string): YozuvFayl[] => (id ? [{ documentId: Number(id), nom: nom || zaxira }] : []);
 
-export function reestrYig(m: Manbalar): Yozuv[] {
+export function reestrYig(m: Manbalar, aktYetishmas?: ReadonlyMap<number, AktYetishmas[]>): Yozuv[] {
   const bog = m.aosrBog;
   const aosrFayl = new Map<number, AosrFayl[]>();
   for (const f of olish(m.aosrFayl)) { const l = aosrFayl.get(f.aosr_id) ?? []; l.push(f); aosrFayl.set(f.aosr_id, l); }
@@ -129,7 +145,7 @@ export function reestrYig(m: Manbalar): Yozuv[] {
     out.push({
       kalit: `aosr:${a.id}`, bolim: a.tur === 'oraliq_qabul' ? 'oraliq' : a.tur === 'sinov' || a.tur === 'ustanovka' ? 'sinov' : 'aosr',
       nom: a.ish_nomi?.trim() || 'Наименование работ не указано', raqam: a.raqam, sana: kun(a.sana), holat: imzolangan ? 'bor' : 'imzolanmagan', belgilar,
-      qatorIds: qatorlar(a.id), fayllar, havola: `/admin/aosr?obyekt=${a.obyekt_id}`,
+      qatorIds: qatorlar(a.id), fayllar, havola: `/admin/aosr?obyekt=${a.obyekt_id}&akt=${a.id}`, ...(aktYetishmas?.has(a.id) ? { yetishmaydi: aktYetishmas.get(a.id) } : {}),
     });
   }
   for (const l of olish(m.lab)) {
@@ -235,6 +251,12 @@ export function reestrYig(m: Manbalar): Yozuv[] {
       belgilar: j.tasdiqsiz ? ['qoralama'] : [], qatorIds: j.qatorIds, fayllar: [], havola: '/admin/maydon?tab=jurnal',
     });
   }
+  /* Kirish nazorati jurnali: ombor kirimidagi yozuvlardan (alohida kiritilmaydi). */
+  const kirish = olish(m.nazorat);
+  if (kirish.length) out.push({
+    kalit: 'jurnal:kirish', bolim: 'jurnal', nom: `Журнал входного контроля материалов (записей: ${kirish.length})`, raqam: null, sana: kun(kirish.map((n) => n.kirimSana).sort()[kirish.length - 1]),
+    holat: 'bor', belgilar: [], qatorIds: [...new Set(kirish.map((n) => n.qatorId).filter((x): x is number => x != null))], fayllar: [], havola: '/admin/maydon?tab=kirish',
+  });
   return out.sort((a, b) => (TARTIB.get(a.bolim)! - TARTIB.get(b.bolim)!) || (a.sana ?? '9999').localeCompare(b.sana ?? '9999')
     || (a.raqam ?? '').localeCompare(b.raqam ?? '', 'ru', { numeric: true }) || a.kalit.localeCompare(b.kalit));
 }

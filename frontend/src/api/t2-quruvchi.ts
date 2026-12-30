@@ -14,7 +14,8 @@ import { sbZayavkalarOl, type ProcurementRequest } from './t2-zayavka';
 import { hrOyOl, hrXodimlarOl } from './t2-hr';
 import { sbAosrV2Ol, sbLabProtokollarOl } from './t2-ijro';
 import { haqiqiyAkt } from '../lib/aosr-hayot';
-import { sbAosrCoverageOl, sbQatorMetaOl } from './t2-aosr';
+import { sbAosrCoverageOl, sbQatorMetaOl, type QatorMetaYozuv } from './t2-aosr';
+import { aosrBogHajmQatiy } from './t2-aosr-hajm';
 import { ishQamrovi } from '../lib/aosr-resurs';
 import { kamchiliklarKeshdan } from './t2-nuqson-royxat';
 import { hseRoyxatOl } from './t2-hse';
@@ -154,7 +155,9 @@ async function aosrBog(kompaniyaId: number, ids: readonly number[]): Promise<{ o
   return { ok: true, xarita };
 }
 export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }): Promise<
-  { ok: true; qamrov: QamrovKirish[]; aosrlar: AosrKirish[]; aosrBog: Map<number, number[]>; lab: LabKirish[]; labYoq: string | null } | { ok: false; sabab: string }
+  { ok: true; qamrov: QamrovKirish[]; aosrlar: AosrKirish[]; aosrBog: Map<number, number[]>; lab: LabKirish[]; labYoq: string | null;
+    /** akt → qator → hajm; null — o'qilmadi (hajm holati ko'rsatilmaydi). */ aosrHajm?: Map<number, Map<number, number | null>> | null;
+    meta?: QatorMetaYozuv[]; faolIshlar?: Map<number, { nom: string | null }> } | { ok: false; sabab: string }
 > {
   try {
     const [cov, a, l] = await Promise.all([sbAosrCoverageOl(p.obyektId), aosrlar(p.kompaniyaId, p.obyektId), labProtokollar(p.kompaniyaId, p.obyektId).catch(() => yoq('Laboratoriya o‘qilmadi'))]);
@@ -162,16 +165,17 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
     if (!a.ok) return a;
     const meta = await sbQatorMetaOl(p.obyektId).catch(() => []);
     const ids = a.qatorlar.filter((x) => x && x.holat !== 'bekor').map((x) => x.id);
-    const bog = ids.length ? await aosrBog(p.kompaniyaId, ids) : { ok: true as const, xarita: new Map<number, number[]>() };
+    const [bog, aosrHajm] = ids.length ? await Promise.all([aosrBog(p.kompaniyaId, ids), aosrBogHajmQatiy(p.kompaniyaId, ids)]) : [{ ok: true as const, xarita: new Map<number, number[]>() }, new Map<number, Map<number, number | null>>()];
     if (!bog.ok) return bog;
     return {
       ok: true,
       // AOSR sahifasi bilan bir xil qoida (ishQamrovi): material/uskuna qatorlari yashirin ISH sanalmaydi.
       qamrov: ishQamrovi(cov.qatorlar.filter(Boolean), meta).map((c) => ({ qator_id: c.qator_id, kod: c.kod, nom: c.nom, birlik: c.birlik, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor, akt_holat: c.akt_holat ?? null })),
-      aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, qoralama: x.holat !== 'bekor' && !haqiqiyAkt(x), materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
+      aosrlar: a.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, holat: x.holat, tur: x.tur ?? null, qoralama: x.holat !== 'bekor' && !haqiqiyAkt(x), materiallar_soni: massiv(x.materiallar_json) ? x.materiallar_json.length : matn(x.materiallar) ? 1 : 0 })),
       aosrBog: bog.xarita,
       lab: l.ok ? l.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, natija: x.natija, holat: x.holat, aosr_ids: massiv(x.aosr_ids) ? x.aosr_ids : [], qator_ids: massiv(x.qator_ids) ? x.qator_ids : [] })) : [],
       labYoq: l.ok ? null : l.sabab,
+      aosrHajm, meta, faolIshlar: new Map(meta.filter((q) => q.tur === 'bl').map((q) => [q.id, { nom: q.nom }] as const)),
     };
   } catch { return yoq('Ijro hujjatlari o‘qilmadi'); }
 }

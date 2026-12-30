@@ -5,8 +5,8 @@
 import type { AosrCoverage } from '../api/t2-aosr';
 import type { AosrMalumot } from '../api/t2-ijro';
 import type { ObyektImzochi } from '../api/obyekt-imzochi';
-import { SERTIFIKAT_RU, type NazoratYozuv } from './quruvchi/sifat';
-import { qoralamaTanlangandan } from './aosr-qoralama';
+import type { NazoratYozuv } from './quruvchi/sifat';
+import { materiallarMatni } from './aosr-sertifikat';
 import {
   keyingiIshNomi, qoralamaGuruhdan, qoralamaYetishmaydi, sanaOraligi,
   type FaktAktQatorLink, type FaktAktSana, type QatorMeta, type QoralamaOpsiya, type YetishmaydiGuruh,
@@ -24,15 +24,7 @@ export type OmmaviyTaklif = {
   yetishmaydi: string[];
 };
 
-const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('ru-RU');
-const kunRu = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
-
-/** Kirim nazoratidagi hujjatli (pasport/sertifikat) yozuvlardan materialga ilova matni. Rad va qaytarilganlar olinmaydi. */
-export function pasportMatni(c: Pick<AosrCoverage, 'qator_id' | 'nom'>, yozuvlar: readonly NazoratYozuv[]): string {
-  const mos = yozuvlar.filter((y) => y.holat === 'faol' && y.natija !== 'rad' && y.sertifikatRaqam
-    && (y.qatorId != null ? y.qatorId === c.qator_id : norm(y.nomi) === norm(c.nom)));
-  return [...new Set(mos.map((y) => `${SERTIFIKAT_RU[y.sertifikatTuri ?? 'sertifikat']} № ${y.sertifikatRaqam}${y.sertifikatSana ? ` от ${kunRu(y.sertifikatSana)}` : ''}`))].join(', ');
-}
+export { pasportMatni } from './aosr-sertifikat';
 
 export function ommaviyTakliflar(p: {
   guruhlar: readonly YetishmaydiGuruh[];
@@ -57,15 +49,8 @@ export function ommaviyTakliflar(p: {
         raqam: '', sanalar, imzochilar: p.imzochilar.get(g.razdelId) ?? null, sukut: p.sukut,
         keyingiIshlar: keyingiIshNomi([c], p.coverage, p.meta),
       });
-      let pasportli = 0;
-      if (resurslar.length) {
-        malumot.materiallar = resurslar.map((r) => {
-          const matn = qoralamaTanlangandan([r]).materiallar ?? '';
-          const hujjat = pasportMatni(r, p.nazorat);
-          if (hujjat) pasportli += 1;
-          return hujjat ? `${matn} (${hujjat})` : matn;
-        }).filter(Boolean).join('; ');
-      }
+      const { matn, pasportli } = materiallarMatni(resurslar, p.nazorat, () => c.qator_id);
+      if (resurslar.length) malumot.materiallar = matn;
       const ota = metaMap.get(c.qator_id)?.ota_id ?? null;
       const oldingi = p.coverage
         .filter((x) => x.yashirin && x.qator_id !== c.qator_id && (metaMap.get(x.qator_id)?.ota_id ?? null) === ota && tr(x.qator_id) < tr(c.qator_id) && x.nom)

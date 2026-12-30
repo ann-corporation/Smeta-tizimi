@@ -7,6 +7,7 @@ import { ResursChiqarishModal, type ChiqarishQator } from './ResursChiqarishModa
 import { sbT2ZamenaAlmashtirishBelgila } from '../../api/t2-additional-replacement';
 import { bajarilmadiBekor, bajarilmadiRoyxatOl, bajarilmadiXato, type BajarilmadiQator } from '../../api/t2-bajarilmadi';
 import { bajarilmadiHajmlar, faktYigindiHisobla, narxlashMumkin } from '../../lib/fakt-studio';
+import { AktKeyingiQadam } from '../quruvchi/AktKeyingiQadam';
 import { FaktNarxlash, type NarxlashQator } from './FaktNarxlash';
 import { FaktBajarilmadiTez, type BajarilmadiQatorInfo } from './FaktBajarilmadiTez';
 import { FaktF2Izoh, FaktStudioBar } from './FaktStudioBar';
@@ -477,12 +478,12 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   /** Shu saqlash bilan ketadigan ixtiyoriy izoh va oxirgi muvaffaqiyatli saqlash (ko'rinib turadigan tasdiq). */
   const [saqlashIzoh, setSaqlashIzoh] = useState('');
   const [filtrOchiq, setFiltrOchiq] = useState(false);
-  const [oxirgiSaqlash, setOxirgiSaqlash] = useState<{ vaqt: string; soni: number } | null>(null);
+  const [oxirgiSaqlash, setOxirgiSaqlash] = useState<{ vaqt: string; soni: number; ids: number[] } | null>(null);
   const { band, saqla, saqlaKlav, ishda: ishdaRef } = useFaktSaqlash({
     ozTasdigi: true, // tasdiq bitta: Saqlash tugmasi joyidagi «Saqlandi» qatori
     obyektId, sana, kiritmalar, paket, faktlar, smetalar, ozgarishSoni, holatniYangila, tozala, qoralamaYozDarhol, qoralamaTozala, fokusgaOt: (id) => fokusgaOt(id),
     qatorOl: (id) => barchaById.get(id), izoh: `Fakt jurnali: ${paket.qatorlar.length} qator${saqlashIzoh.trim() ? `; ${saqlashIzoh.trim()}` : ''}`,
-    onSaqlandi: (ids) => { setSaqlashIzoh(''); const h = new Date(); setOxirgiSaqlash({ vaqt: `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`, soni: ids.size }); setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
+    onSaqlandi: (ids) => { setSaqlashIzoh(''); const h = new Date(); setOxirgiSaqlash({ vaqt: `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`, soni: ids.size, ids: [...ids] }); setSaqlangan(ids); if (saqlanganTaymer.current) clearTimeout(saqlanganTaymer.current); saqlanganTaymer.current = setTimeout(() => setSaqlangan(new Set()), 2500); },
   });
   // Saqlanmagan kiritma bor — yangi versiya chiqsa sahifa avtomatik yangilanmaydi (banner qoralama saqlanganini aytadi).
   useSaqlanmaganHimoya('fakt-jurnal', ozgarishSoni);
@@ -1307,6 +1308,7 @@ const USTUN = 'grid grid-cols-[minmax(170px,1fr)_88px_120px_136px_72px_72px_104p
       <FaktStudioBar yigindi={yigindi} obyektId={obyektId} kompaniyaId={kompaniyaId} onF2={f2Otish} band={band} jami={summalar.get(0)} />
 
       {menyu}
+      {oxirgiSaqlash && <AktKeyingiQadam kompaniyaId={kompaniyaId} obyektId={obyektId} oy={sana.slice(0, 7)} qatorIds={oxirgiSaqlash.ids} />}
       {/* Tasdiq bitta va Saqlash tugmasi turgan joyda: panelning o'zida. */}
       <SaqlashPaneli kalit="fakt-jurnal" className="md:pr-44" saqlandi={oxirgiSaqlash && <><span data-testid="oxirgi-saqlash">{t('Saqlandi {v}, qatorlar: {n}.', { v: oxirgiSaqlash.vaqt, n: oxirgiSaqlash.soni })}</span><button type="button" onClick={() => setOxirgiSaqlash(null)} className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={t('Xabarni yopish')}><X size={14} /></button></>} soni={ozgarishSoni} saqla={() => saqla()} band={band} taqiq={!paket.ok} klaviatura={false} bekor={() => ommaviy({})}
         qoshimcha={<>
