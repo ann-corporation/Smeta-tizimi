@@ -95,9 +95,9 @@ export default function IshchiBugun() {
 
 const KUN_NOMI: Readonly<Record<KunHolati, string>> = { keldi: 'ishladim', kelmadi: 'kelmadim', uzrli: 'uzrli', nomalum: 'belgilanmagan', kelajak: 'belgilanmagan' };
 /** «Bu kun noto'g'ri»: ishchi tabelni o'zi o'zgartirmaydi, faqat aytadi. */
-function KunOynasi({ kun, holat, yop, yoz }: { kun: number; holat: { holat: KunHolati; soat: number | null }; yop: () => void; yoz: (matn: string) => Promise<void> }) {
+function KunOynasi({ kun, holat, yop, yoz }: { kun: number; holat: { holat: KunHolati; soat: number | null }; yop: () => void; yoz: (matn: string) => void }) {
   const [matn, setMatn] = useState(''); const [band, setBand] = useState(false);
-  const yubor = (x: string) => { setBand(true); void yoz(x); };
+  const yubor = (x: string) => { setBand(true); yoz(x); };
   return <ModalOyna sarlavha="Bu kun noto‘g‘ri yozilganmi?" yop={yop} kenglik={460}><div className="flex flex-col gap-3" data-testid="ishchi-kun">
     <p className="m-0 text-[16px] text-text">{t('{kun}-kun: {holat}', { kun, holat: t(KUN_NOMI[holat.holat]) })}{holat.soat != null && ` · ${t('{n} soat', { n: holat.soat })}`}</p>
     {holat.holat !== 'keldi' && <Katta asosiy disabled={band} onClick={() => yubor(t('Men bu kuni ishlaganman'))}>{t('Men bu kuni ishlaganman')}</Katta>}

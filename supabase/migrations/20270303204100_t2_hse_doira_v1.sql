@@ -1,4 +1,4 @@
--- 20270303204100 — MEHNAT MUHOFAZASI: OBYEKT DOIRASI. Mavjud 10 funksiyaga faqat doira tekshiruvi qo'shiladi (matn yamog'i, HSD belgilar orasida).
+-- 20270303204100 — MEHNAT MUHOFAZASI: OBYEKT DOIRASI. Mavjud 11 funksiyaga faqat doira tekshiruvi qo'shiladi (matn yamog'i, HSD belgilar orasida).
 --
 -- NEGA: bitta obyektga biriktirilgan odam (muhandis, prorab, usta, kuzatuvchi) mehnat muhofazasi bo'limida kompaniyaning HAMMA obyektini ko'rar va yozar edi:
 --   funksiyalar faqat a'zolik va capability ni so'rardi. Tibbiy ko'rik muddati, tashxis va jabrlanuvchi ismi ham shu ro'yxatda, shuning uchun boshqa obyekt odamlari yopiladi.
