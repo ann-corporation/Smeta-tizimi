@@ -48,8 +48,8 @@ await rolSinovi('kuzatuvchi', async ({ S, kim, mumkin, taqiq, teng, rost, one, s
     ['foto biriktirish', '/api/foto-dalil', { amal: 'bogla', obyekt_id: o, document_id: 1 }], ['darvoza yozuvi', '/api/darvoza', { amal: 'yoz', obyekt_id: o, data: { tur: 'hodisa', matn: 'x' } }], ['propusk', '/api/darvoza', { amal: 'propusk', obyekt_id: o, data: { tur: 'material', matn: 'x' } }], ['qorovul biriktirish', '/api/darvoza', { amal: 'biriktir', obyekt_id: o, data: { foydalanuvchi_id: men.id, bor: true } }],
     ['chizma varagi', '/api/loyihachi', { amal: 'toplam_saqla', aloqa_id: S.aloqa.L, obyekt_id: o, bosqich: 'RD', marka: 'KJ', varaq: '1', nom: 'x' }], ["laboratoriya so'rovi", '/api/laboratoriya', { amal: 'sorov_yarat', obyekt_id: o, tur: 'beton', nom: 'x' }], ['ish kalendari', '/api/grafik', { amal: 'kalendar', obyekt_id: o }]]) taqiq(nom + ' — rad', ich(await men.yubor(y, b)));
   taqiq("kompaniya obunasini o'zi almashtirolmaydi (so'rov)", ich(await men.yoz('obuna_sorov_v1', { reja_kod: 'start', davr: 'oylik', orinlar: 5 }))); taqiq("ortiqcha sarfni kompaniya balansidan ochmaydi", ich(await men.yoz('obuna_ortiqcha_v1', { ruxsat: true })));
-  mumkin('shaxsiy taklif kodini oladi (company.read)', await men.yoz('token_referal_kod_ol_v1'), { nuqson: "R-SHLYUZ-1 sb-yoz ikkinchi darvozasi write-command-policy o'rniga nom bo'yicha eski ruxsatni so'raydi" });
   const keyin = await rasm(); const farq = jadvallar.filter((n) => matn(oldin[n]) !== matn(keyin[n])); teng('shuncha urinishdan keyin bazada hech bir jadval o\'zgarmadi', farq, []);
+  mumkin('shaxsiy taklif kodini oladi (company.read)', await men.yoz('token_referal_kod_ol_v1'));
 
   // ── ikki kompaniya bir-birini ko'rmaydi
   taqiq("begona kuzatuvchi K obyektlarini ko'rmaydi", await begona.jadval('t2_obyekt', kf, { kompaniya_id: K })); const bo = await begona.jadval('t2_qator_holat', of); rost("begona kuzatuvchi obyekt id si bilan ham ishlarni ololmaydi", !bo.j?.qatorlar?.length, bo.j);

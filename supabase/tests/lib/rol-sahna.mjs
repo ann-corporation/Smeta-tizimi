@@ -15,6 +15,8 @@ const { pg_trgm } = await PG('dist/contrib/pg_trgm.js', '@electric-sql/pglite/co
 /** Bosh pudratchi (K) dagi hamma kompaniya rollari: har biri alohida odam. */
 export const ROLLAR = ['boss', 'admin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi', 'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir',
   'haydovchi', 'inspektor', 'loyihachi', 'sotuvchi', 'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert', 'qorovul', 'ishchi'];
+/** Yangi idora rollari: faqat baza ularni tanisa (20270303210000) sahnaga qo'shiladi, S.idora = true. ROLLAR 28 ta bo'lib qoladi. */
+export const IDORA_ROLLAR = ['bosh_muhandis', 'smetachi', 'kassir', 'geodezist'];
 
 const uuid = () => crypto.randomUUID();
 const op = uuid;
@@ -53,7 +55,8 @@ async function sahnaQur(db) {
     }
     return S[kalit];
   };
-  await kompaniya('K', 'Sinov Qurilish MChJ', '300000001', ROLLAR);
+  S.idora = (await one(`select cardinality(public.t2_role_permissions_v2('kassir')) > 0 v`)).v === true;
+  await kompaniya('K', 'Sinov Qurilish MChJ', '300000001', S.idora ? [...ROLLAR, ...IDORA_ROLLAR] : ROLLAR);
   await kompaniya('B', 'Sinov Buyurtmachi DUK', '300000002', ['boss', 'buyurtmachi', 'bugalter', 'kuzatuvchi']);
   await kompaniya('T', 'Sinov Texnik nazorat MChJ', '300000003', ['boss', 'inspektor', 'kuzatuvchi']);
   await kompaniya('P', 'Sinov Subpudrat MChJ', '300000004', ['boss', 'pto', 'prorab', 'usta', 'bugalter', 'kuzatuvchi']);

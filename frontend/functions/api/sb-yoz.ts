@@ -4397,8 +4397,11 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Middleware bilan BITTA manba (write-command-policy): nom bo'yicha taxmin qilinsa, middleware o'tkazgan amal shu yerda boshqa ruxsat so'rab rad etilardi. */
-      if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Middleware bilan BITTA manba (write-command-policy): nom bo'yicha taxmin qilinsa, middleware o'tkazgan amal shu yerda boshqa ruxsat so'rab rad etilardi.
+         Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin (middleware bilan bir xil). */
+      const kerak = writeCommandPermission(amal, so); const platforma = kerak.startsWith('control.global'); const superadmin = sess.rol === 'superadmin';
+      const mumkin = platforma || (superadmin && !targets.size) ? superadmin : mayWriteCompanies(sess, [...targets], kerak);
+      if (!mumkin) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
     }
 
     /* Keep the public action names stable for old clients/tests, while

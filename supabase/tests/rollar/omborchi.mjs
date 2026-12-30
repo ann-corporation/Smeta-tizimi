@@ -1,13 +1,8 @@
 // OMBORCHI: kirim -> chiqim -> sanoq -> tuzatish -> obyekt qoldig'i -> M-29. Asosiy yo'l /api/ombor-buyruq (ekran shuni chaqiradi), ikkinchisi sb-yoz.
 // Boshlanish (sahna): 10.2 m3 beton kirim, 6 m3 obyektga, omborda 4.2 m3. Kutilgan sonlar qo'lda hisoblangan.
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
-
-const SHLYUZ = { nuqson: "R-SHLYUZ-1 sb-yoz ikkinchi darvozasi write-command-policy o'rniga nom bo'yicha eski ruxsatni so'raydi" };
-const NARX = { nuqson: "R-OMBORCHI-1 kirim miqdorini tuzatsa narxi yo'qoladi" };
 const ZAYAVKA = { nuqson: "R-OMBORCHI-2 qabul ekrani zayavkani omborchi nomidan suradi, server boss ruxsatini so'raydi" };
 const SHARTNOMA = { nuqson: 'R-OMBORCHI-3 shartnoma summasi document.read bilan ochiq' };
-const OPID = { nuqson: "R-OMBORCHI-4 tuzatishda operation_id boshqa yozuv bilan kelsa ziddiyat aytilmaydi" };
-const BEKOR_NARX = { nuqson: "R-OMBORCHI-5 bekor qilingan kirim narxi oxirgi narx bo'lib ko'rinaveradi" };
 
 await rolSinovi('omborchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, qadam, one, sql, uuid }) => {
   const men = kim('K', 'omborchi'); const boss = kim('K', 'boss'); const prorab = kim('K', 'prorab');
@@ -71,17 +66,17 @@ await rolSinovi('omborchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, 
   teng('ombor 3.5', await qoldiq('Beton M300'), 3.5);
   const opT = uuid(); const t1 = mumkin('armatura 2 t emas, 1.5 t edi', await T(a.harakat_id, { miqdor: '1.5' }, { operation_id: opT }));
   teng('armatura qoldig\'i 1.5', await qoldiq('Armatura A500'), 1.5);
-  teng('tuzatilgan kirim narxi saqlandi', await harakat(t1.yangi_id), { hajm: 1.5, narx: 12000000 }, NARX);
-  teng('hisobot: 1.5 x 12 000 000', (await hisobot('Armatura')).kirim_summa, 18000000, NARX);
+  teng('tuzatilgan kirim narxi saqlandi', await harakat(t1.yangi_id), { hajm: 1.5, narx: 12000000 });
+  teng('hisobot: 1.5 x 12 000 000', (await hisobot('Armatura')).kirim_summa, 18000000);
   teng('takror tuzatish yangi yozuv yaratmaydi', [(await T(a.harakat_id, { miqdor: '1.5' }, { operation_id: opT })).j.takror, await qoldiq('Armatura A500')], [true, 1.5]);
-  radKod('shu operation_id boshqa yozuvga', await T(s1.harakat_id, null, { operation_id: opT }), 'OPERATION_ID_CONFLICT', OPID);
+  radKod('shu operation_id boshqa yozuvga', await T(s1.harakat_id, null, { operation_id: opT }), 'OPERATION_ID_CONFLICT');
   mumkin('sement: 6 t dan 4 t berildi', await chiqim({ nomi: 'Sement', birligi: 't', miqdor: '4', kontragent: 'Brigada 1' }));
   radKod("ishlatilgan kirimni bekor qilib bo'lmaydi", await T(s1.harakat_id, null), 'QOLDIQ_YETMAYDI');
   teng('sement qoldig\'i 2 (rad iz qoldirmadi)', await qoldiq('Sement'), 2);
   radKod('sababsiz tuzatish', await T(s2.harakat_id, null, { sabab: ' ' }), 'REQUIRED_FIELD');
 
   const xk = await kirim({ nomi: 'Shifer', birligi: 'dona', miqdor: '10', narx: '99000', nds_holati: 'nds_siz' }); await T(xk.j.harakat_id, null);
-  teng("bekor qilingan kirim narxi «oxirgi narx»da qolmaydi", (await O(men, 'joriy_narx', { nomi: 'Shifer', birligi: 'dona' })).j.narx, null, BEKOR_NARX);
+  teng("bekor qilingan kirim narxi «oxirgi narx»da qolmaydi", (await O(men, 'joriy_narx', { nomi: 'Shifer', birligi: 'dona' })).j.narx, null);
 
   // ── 5. Sanoq: hujjat, qoldiqqa tegmaydi
   oldin = await soni();
@@ -123,10 +118,10 @@ await rolSinovi('omborchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, 
     const nv = mumkin("yo'ldagi xarid omborchi navbatida", await men.soro('zayavka_navbatim_v1')).natija;
     teng("ekran 'Keldi' tugmasini beradi", [nv?.imkon?.qabul, nv?.jami?.kelishi], [true, 1]);
     const r = await men.yoz('zayavka_xarid_keldi_v1', { xarid_id: x, miqdor: 1000 });
-    mumkin("«Keldi» ni bosadi", r, SHLYUZ);
-    teng("g'isht obyekt omboriga tushdi", await obyektda('Gisht'), 1000, SHLYUZ);
+    mumkin("«Keldi» ni bosadi", r);
+    teng("g'isht obyekt omboriga tushdi", await obyektda('Gisht'), 1000);
     const akt = (await boss.yoz('sklad_mjsh_tayinla_v1', { obyekt_id: S.o, foydalanuvchi_id: men.id })).j.akt_id;
-    mumkin('topshirish aktini qabul qiladi', await men.yoz('sklad_mjsh_qabul_v1', { akt_id: akt, farqlar: [] }), SHLYUZ);
+    mumkin('topshirish aktini qabul qiladi', await men.yoz('sklad_mjsh_qabul_v1', { akt_id: akt, farqlar: [] }));
   });
   await qadam('qabul ekrani: xaridsiz zayavka', async () => {
     const z = (await prorab.yoz('zayavka_sorov_v1', { obyekt_id: S.o, nomi: 'Mix', miqdor: 10, birligi: 'kg' })).j.id;

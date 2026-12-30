@@ -2,8 +2,6 @@
 // K prorabi yuk e'lon qiladi -> X (tashuvchi firma) taklif beradi -> qarshi narx -> kelishuv -> X haydovchisi: keldi, yuklandi, yo'lda, yetkazdi -> K tasdiqlaydi -> yopildi.
 // X ning haydovchisi — X/pto (sahnada X da haydovchi yo'q; firma a'zosi bo'lsa yetarli). Rasm fayli: faqat R2 kaliti yoziladi (fayl yuklash alohida yo'l).
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
-
-const SHLYUZ = { nuqson: "R-SHLYUZ-1 sb-yoz ikkinchi darvozasi write-command-policy o'rniga nom bo'yicha eski ruxsatni so'raydi" };
 const NARX = { nuqson: "R-HAYDOVCHI-2 firmaning tayinlangan haydovchisiga reys narxi ko'rinadi" };
 const RAD500 = { nuqson: "R-HAYDOVCHI-3 qat'iy narxli yukni olishdagi rad (sig'im, mashina) sabab o'rniga 500 SERVER_XATO bo'lib keladi" };
 
@@ -13,7 +11,7 @@ await rolSinovi('haydovchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost,
   const ich = (r) => ({ status: r.status, j: r.j.natija ?? r.j });
   /** /api/yuk-tashish; ega amallarida kompaniya_id o'zi ketadi. */
   const Y = async (k, amal, data = {}, b = {}) => ich(await k.yubor('/api/yuk-tashish', { amal, data, ...b }));
-  const qadamQil = async (nom, k, amal, data) => { const r = await k.yoz(amal, { data }); mumkin(nom, r, SHLYUZ); return r.status === 403 ? (await boss.yoz(amal, { data })).j : r.j; };
+  const qadamQil = async (nom, k, amal, data) => mumkin(nom, await k.yoz(amal, { data }));
   const yukHolat = async (id) => (await one('select holat from t2_yb_yuk where id = $1', [id])).holat;
 
   // ── 1. Yuk egasi: zayavkadan yuk, qoralama -> e'lon
@@ -26,7 +24,7 @@ await rolSinovi('haydovchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost,
   const versiya = (await one('select versiya from t2_yb_yuk where id = $1', [id])).versiya;
   taqiq('kuzatuvchi e\'lon qilmaydi', await kim('K', 'kuzatuvchi').yoz('yb_yuk_elon_v1', { data: { id, versiya } }));
   mumkin("e'lon", await prorab.yoz('yb_yuk_elon_v1', { data: { id, versiya } }));
-  mumkin("ta'minotchi ham yuk ocha oladi", await tam.yoz('yb_yuk_saqla_v1', { data: { ...yuk, nom: "Ta'minotchi yuki" } }), SHLYUZ);
+  mumkin("ta'minotchi ham yuk ocha oladi", await tam.yoz('yb_yuk_saqla_v1', { data: { ...yuk, nom: "Ta'minotchi yuki" } }));
 
   // ── 2. Tashuvchi: ro'yxatdan o'tish, topish, taklif
   const opT = uuid(); const tb = { ism: 'Sinov Begona Trans', telefon: '+998900000000', davlat_raqami: '80X777XX', turi: 'yuk', yuk_t: 20, kompaniya_id: S.X.id };
@@ -42,8 +40,7 @@ await rolSinovi('haydovchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost,
   mumkin('X taklifi: 1 200 000', await Y(firma, 'qabul', { yuk_id: id, harakat: 'taklif', narx_qqs_siz: 1200000, mashina_id: t.mashina_id }));
   teng("yukda 1 ta faol taklif", (await prorab.soro('yb_ol_v1', { bolim: 'yuklarim' })).j.natija?.yuklar?.find((x) => x.id === id)?.faol_takliflar, 1);
   const kor = ich(await prorab.soro('yb_ol_v1', { bolim: 'yuk', filtr: { id } }));
-  if (kor.j.code === 'NOT_FOUND') otkazildi("prorab taklif kartasini ochadi", "sinov asbobi: lib/jonli/postgrest.mjs GET dagi jsonb argumentni (p_filtr) ikki marta o'raydi, filtr yetib bormaydi");
-  else teng('taklif kartasi: narx va mashina', kor.j.takliflar?.map((x) => [x.narx_qqs_siz, x.mashina?.yuk_t]), [[1200000, 20]]);
+  teng('taklif kartasi: narx va mashina', kor.j.takliflar?.map((x) => [x.narx_qqs_siz, x.mashina?.yuk_t]), [[1200000, 20]]);
   const tk = (await one(`select id::int from t2_yb_taklif where yuk_id = $1 and holat = 'faol'`, [id])).id;
 
   // ── 3. Kelishuv: qabul faqat procurement.approve; qarshi narx 1 100 000

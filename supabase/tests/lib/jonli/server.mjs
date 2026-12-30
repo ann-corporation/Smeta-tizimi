@@ -28,8 +28,6 @@ export async function jonliServer({ port = 0, ...sahna } = {}) {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('frontend/dist yo\'q: avval `cd frontend && npx vite build`');
   const c = await sahnaOch(sahna); const { S, G } = c; const xatolar = [];
   G.env.BOT_HIMOYA_OFF = '1'; // PGlite bitta oqimda ishlaydi: parallel so'rovlar navbatda turadi, yuklama chegarasi bu yerda sinalmaydi
-  // Sahna aloqasi «buyurtmachi» deb yozilgan; sayt taklif oynasi «zakazchik» yozadi (admin/components/taklif-rollari.ts) va «Kimga» ro'yxati faqat shuni taniydi.
-  await c.sql(`update t2_tomon_aloqa set qabul_rol = 'zakazchik' where id = $1 and qabul_rol = 'buyurtmachi'`, [S.aloqa.B]);
   const kompaniyalar = Object.fromEntries(Object.entries(S).filter(([, v]) => v?.u && v.id));
 
   async function kirish(u, res) {

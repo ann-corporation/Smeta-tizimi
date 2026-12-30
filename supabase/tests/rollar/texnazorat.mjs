@@ -3,13 +3,12 @@
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
 
 const T = '/api/tomon';
-const ESHIK = { nuqson: 'R-TEXNAZORAT-1 shlyuz obyekt_id egasi (pudratchi) kompaniyasida ham azolik talab qiladi — nazoratchi obyekt boyicha hech narsa ocholmaydi (R-BUYURTMACHI-1 bilan bir ildiz)' };
 const PUL = /"(narx|summa|ustamali|ustamasiz|qqs_bilan|shartnoma_summa|summa_bez_nds|jami_nds_bilan|qarz|jami)":\s*\d/;
 
 await rolSinovi('texnazorat', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, one, sql, rpc, qadam, otkazildi }) => {
   const men = kim('T', 'inspektor'), tBoss = kim('T', 'boss'), tKuz = kim('T', 'kuzatuvchi'), pto = kim('K', 'pto'), boss = kim('K', 'boss'), ichki = kim('K', 'inspektor'), begona = kim('X', 'pto');
   const ol = (k, bolim, q = {}) => k.ol(T, { bolim, ...q }); const al = S.aloqa.T, doira = { aloqa_id: al, obyekt_id: S.o };
-  const yokiBaza = async (r, nom, args) => (r.j?.ok ? r.j : rpc(nom, args));
+  const yokiBaza = async (r, nom, args) => { rost(nom + ' shlyuz orqali', r.j?.ok === true, r); return r.j; };
   /** Fayl reestri yozuvi (R2 ga yuklash sinovda yo'q; uydirma nom va xesh). */
   const fayl = async (k, nom) => Number((await one(`insert into t2_document_registry(id, kompaniya_id, document_type, status, original_filename, mime_type, size_bytes, sha256, sha256_verified, canonical_storage_status, finalized_at)
     select coalesce(max(id), 0) + 1, $1, 'boshqa', 'active', $2, 'image/jpeg', 100, md5($2) || md5($2), true, 'stored', now() from t2_document_registry returning id`, [S[k].id, nom])).id);
@@ -33,7 +32,7 @@ await rolSinovi('texnazorat', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   // ── 2. nazoratchi ko'rigi
   const uy = mumkin('nazoratchi bosh sahifasi', await ol(men, 'nazorat_uy')); teng('kutayotgan АОСР 1 ta, F-2 0 ta', [uy.jami?.aosr_kutayotgan, uy.jami?.f2_kutayotgan], [1, 0]);
   teng('stolda 1 ta АОСР', mumkin('stol', await ol(men, 'nazorat_aosr_stol')).qatorlar?.map((x) => [x.taqdim_id, x.holat, x.ochiq_remark]), [[t1, 'yuborilgan', 0]]);
-  mumkin("stolni obyekt bo'yicha filtrlaydi", await ol(men, 'nazorat_aosr_stol', { obyekt_id: S.o }), ESHIK);
+  mumkin("stolni obyekt bo'yicha filtrlaydi", await ol(men, 'nazorat_aosr_stol', { obyekt_id: S.o }));
   const kr = mumkin("ko'rik oynasi", await ol(men, 'aosr_korik', { taqdim_id: t1 })); teng("ko'rikda ish (3 m3) va foto bor", [kr.ishlar?.map((x) => [x.qator_id, x.hajm]), kr.fotolar?.map((x) => x.document_id)], [[[S.ishA.id, 3]], [kFoto]]);
   const tf = mumkin('АОСР tafsiloti', await ol(men, 'taqdim', { taqdim_id: t1 })); teng('akt mazmuni va butunlik', [tf.taqdim?.snapshot?.raqam, tf.taqdim?.snapshot?.ish_nomi, tf.butunlik_ok], ['A-1', 'Armatura karkasi', true]);
   const ob = mumkin("nazoratchi obyektlari", await ol(men, 'obyektlar')).natija; teng('bitta obyekt, shartnoma va F-2 siz', ob?.map((x) => [x.obyekt_id, x.shartnoma, x.f2]), [[S.o, null, null]]);
@@ -59,21 +58,20 @@ await rolSinovi('texnazorat', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   radKod('qabul qilingan akt qayta hal qilinmaydi', await qaror(men, t2, { qaror: 'rad', izoh: 'fikr o‘zgardi' }), 'HOLAT');
   // qabul qilingan akt muzlagan: tahrir yo'li to'sadi, asosiy forma (aosr_yoz_v2) ham to'sishi shart
   radKod("tasdiqlangan akt tahrirlanmaydi (aosr_tahrir)", await pto.yoz('aosr_tahrir_v1', { aosr_id: A, maydon: { materiallar: 'A240' }, dry_run: false }), 'TASDIQLANGAN'); radKod("bog'langan hajm ham o'zgarmaydi", await pto.yoz('aosr_bog_hajm_v1', { aosr_id: A, bog: [{ qator_id: S.ishA.id, hajm: 10 }] }), 'TASDIQLANGAN');
-  const MUZ = { nuqson: "R-TEXNAZORAT-2 nazoratchi qabul qilgan АОСР ni pudratchi aosr_yoz_v2 / aosr_yoz bilan ozgartira oladi, holat «tasdiqlangan» qoladi" };
   await pto.yoz('aosr_yoz_v2', { id: A, obyekt_id: S.o, malumot: { materiallar: 'A240' }, kutilgan_versiya: (await akt(A)).versiya }); await pto.yoz('aosr_yoz', { id: A, obyekt_id: S.o, ish_nomi: 'Boshqa ish', kutilgan_versiya: (await akt(A)).versiya });
-  const am = await one('select ish_nomi, materiallar, holat from t2_aosr where id = $1', [A]); teng("qabul qilingan akt matni saqlandi: material (aosr_yoz_v2)", am.materiallar, 'A500', MUZ); teng('qabul qilingan akt matni saqlandi: ish nomi (aosr_yoz)', am.ish_nomi, 'Armatura karkasi', MUZ);
-  teng("nazoratchi tomonda butunlik belgisi", (await ol(men, 'taqdim', { taqdim_id: t2 })).j.butunlik_ok, true, MUZ);
+  const am = await one('select ish_nomi, materiallar, holat from t2_aosr where id = $1', [A]); teng("qabul qilingan akt matni saqlandi: material (aosr_yoz_v2)", am.materiallar, 'A500'); teng('qabul qilingan akt matni saqlandi: ish nomi (aosr_yoz)', am.ish_nomi, 'Armatura karkasi');
+  teng("nazoratchi tomonda butunlik belgisi", (await ol(men, 'taqdim', { taqdim_id: t2 })).j.butunlik_ok, true);
 
   // ── 5. tekshiruv (sayt tashrifi) -> predpisaniya
   const foto = await fayl('T', 'defekt.jpg'); const bandlar = [{ kod: 'qolip', nom: 'Qolip holati', natija: 'mos' }, { kod: 'himoya', nom: 'Himoya qatlami', natija: 'mos_emas', izoh: '15 mm, kerak 25 mm', muhimlik: 'yuqori', document_ids: [foto] }];
   const op3 = crypto.randomUUID(), tek = { amal: 'tekshiruv_yoz', ...doira, ish_turi: 'beton', joy: 'O‘q 1-3', bandlar, yakunla: true, muddat_kun: 5, operation_id: op3 };
   const tb = { p_actor_id: men.id, p_kompaniya_id: men.kid, p_operation_id: op3, p_id: null, p_aloqa_id: al, p_obyekt_id: S.o, p_sana: null, p_ish_turi: 'beton', p_joy: 'O‘q 1-3', p_bandlar: bandlar, p_izoh: null, p_yakunla: true, p_muddat_kun: 5 };
-  const tr = await men.yubor(T, tek); mumkin('nazoratchi tekshiruvni yozadi va yakunlaydi', tr, ESHIK);
+  const tr = await men.yubor(T, tek); mumkin('nazoratchi tekshiruvni yozadi va yakunlaydi', tr);
   const tj = await yokiBaza(tr, 't2_nazorat_tekshiruv_yoz_v1', tb); teng('nomuvofiq band -> 1 ta predpisaniya (baza)', [tj.natija, tj.predpisaniyalar?.length], ['mos_emas', 1]);
   await rpc('t2_nazorat_tekshiruv_yoz_v1', tb); teng('takror tekshiruv yozilmaydi (baza)', [(await one('select count(*)::int n from t2_tekshiruv')).n, (await one(`select count(*)::int n from t2_tomon_murojaat where turi = 'predpisaniya'`)).n], [1, 1]);
   const begonaTek = await rpc('t2_nazorat_tekshiruv_yoz_v1', { ...tb, p_operation_id: crypto.randomUUID(), p_bandlar: [{ ...bandlar[1], document_ids: [kFoto] }] }).catch((e) => ({ ok: false, code: e.message })); rost('begona kompaniya fotosi dalil bo\'lmaydi (baza)', begonaTek.ok === false && /FOTO|BEGONA/.test(begonaTek.code), begonaTek);
   const js = mumkin('tekshiruvlar jurnali', await ol(men, 'tekshiruvlar')).natija; teng('jurnalda 1 ta', js?.map((x) => [x.id, x.natija, x.predpisaniya_soni]), [[tj.id, 'mos_emas', 1]]);
-  mumkin("obyekt bo'yicha tekshiruvlar", await ol(men, 'tekshiruvlar', { obyekt_id: S.o }), ESHIK);
+  mumkin("obyekt bo'yicha tekshiruvlar", await ol(men, 'tekshiruvlar', { obyekt_id: S.o }));
   taqiq('tekshiruv tafsiloti begonaga yopiq', await ol(begona, 'tekshiruv', { tekshiruv_id: tj.id })); taqiq('kuzatuvchi tekshiruv yozolmaydi', await tKuz.yubor(T, { ...tek, operation_id: crypto.randomUUID() }));
   const pid = tj.predpisaniyalar[0]; rost("pudratchi predpisaniyani ko'radi", mumkin("pudratchi: kelgan ko'rsatmalar", await ol(pto, 'murojaatlar', { yonalish: 'menga' })).natija?.some((x) => x.id === pid && x.holat === 'ochiq' && x.turi === 'predpisaniya'));
   radKod('predpisaniyaga fotosiz javob o\'tmaydi', await pto.yubor(T, { amal: 'murojaat_javob', murojaat_id: pid, matn: 'Tuzatildi' }), /DALIL|FOTO/);
@@ -84,7 +82,7 @@ await rolSinovi('texnazorat', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   // ── 6. ishni qabul qilish oynasi (20270302210000)
   if (!(await one(`select to_regproc('public.t2_nazorat_qabul_v1') is not null b`)).b) otkazildi('ish qabuli oynasi', 'migratsiya 20270302210000 bu bazada hali qo\'llanmagan (prod rejimi)');
   else {
-    const nq = await ol(men, 'nazorat_qabul', doira); mumkin('ish qabuli oynasi ochiladi', nq, ESHIK);
+    const nq = await ol(men, 'nazorat_qabul', doira); mumkin('ish qabuli oynasi ochiladi', nq);
     const h = await yokiBaza(nq, 't2_nazorat_qabul_v1', { p_actor_id: men.id, p_kompaniya_id: men.kid, p_aloqa_id: al, p_obyekt_id: S.o, p_limit: 200, p_offset: 0 });
     teng('oyna (baza): 3 ish; A da qabul qilingan АОСР va foto; hajmlar ochilmagan -> NULL', [h.qatorlar?.length, h.qatorlar?.[0].aosr_hujjat.map((x) => x.holat).sort(), h.qatorlar?.[0].foto.includes(kFoto), h.qatorlar?.[0].joriy_hajm, h.ruxsat?.f2], [3, ['qabul', 'tuzatish'], true, null, false]);
     rost("qabul oynasida pul yo'q", !/narx|summa/i.test(JSON.stringify(h.qatorlar)), h.qatorlar);
@@ -98,11 +96,11 @@ await rolSinovi('texnazorat', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   await qadam('buyurtmachi vakili', async () => {
     const bb = kim('B', 'boss'), bm = kim('B', 'buyurtmachi'); const a2 = mumkin('buyurtmachi nazorat tashkilotini taklif qiladi', await bb.yubor(T, { amal: 'taklif', qabul_kompaniya_id: S.T.id, qabul_inn: S.T.inn, taklif_rol: 'zakazchik', qabul_rol: 'texnadzor' })).id;
     mumkin('nazorat tashkiloti qabul qiladi', await tBoss.yubor(T, { amal: 'javob', aloqa_id: a2, qaror: 'qabul' })); const op4 = crypto.randomUUID();
-    const vb = await bb.yubor(T, { amal: 'vakolat_ber', aloqa_id: a2, obyekt_id: S.o, resurslar: ['f2'], amallar: ['korish', 'texnik_qaror'], operation_id: op4 }); mumkin('buyurtmachi F-2 bo\'yicha texnik vakolat beradi', vb, ESHIK);
+    const vb = await bb.yubor(T, { amal: 'vakolat_ber', aloqa_id: a2, obyekt_id: S.o, resurslar: ['f2'], amallar: ['korish', 'texnik_qaror'], operation_id: op4 }); mumkin('buyurtmachi F-2 bo\'yicha texnik vakolat beradi', vb);
     const vk = await yokiBaza(vb, 't2_tomon_vakolat_ber_v1', { p_actor_id: bb.id, p_kompaniya_id: bb.kid, p_aloqa_id: a2, p_obyekt_id: S.o, p_resurslar: ['f2'], p_amallar: ['korish', 'texnik_qaror'], p_operation_id: op4 }); rost('vakolat yozildi', vk.ok, vk);
     radKod('texnik qarorsiz buyurtmachi F-2 ni qabul qila olmaydi', await qaror(bm, f2, { qaror: 'qabul' }), 'TEXNIK_QAROR_KERAK');
     radKod('vakil yakuniy qaror chiqara olmaydi', await qaror(men, f2, { qaror: 'qabul' }), 'FAQAT_TEXNIK'); taqiq('nazorat kuzatuvchisi texnik qaror chiqara olmaydi', await tKuz.yubor(T, { amal: 'nazorat_qaror', taqdim_id: f2, qaror: 'qabul' }));
-    const ko = mumkin("vakil F-2 hajmlarini ko'radi", await ol(men, 'taqdim', { taqdim_id: f2 })); teng('hajm 6 va 12', ko.qatorlar?.map((x) => x.joriy_hajm ?? x.hajm), [6, 12]); rost("vakilga F-2 summasi ko'rinmaydi", !PUL.test(JSON.stringify(ko)) && ko.mijoz_jami == null, ko);
+    const ko = mumkin("vakil F-2 hajmlarini ko'radi", await ol(men, 'taqdim', { taqdim_id: f2 })); teng('ish hajmlari 6 va 12, resurslari bilan 7 qator', [ko.qatorlar?.length, [6, 12].every((h) => ko.qatorlar?.some((x) => Number(x.joriy_hajm ?? x.hajm) === h))], [7, true]); rost("vakilga F-2 summasi ko'rinmaydi", !PUL.test(JSON.stringify(ko)) && ko.mijoz_jami == null, ko);
     mumkin('vakil texnik qaror: qabul', await men.yubor(T, { amal: 'nazorat_qaror', taqdim_id: f2, qaror: 'qabul' })); mumkin('endi buyurtmachi yakuniy qabul qiladi', await qaror(bm, f2, { qaror: 'qabul' }));
   });
 

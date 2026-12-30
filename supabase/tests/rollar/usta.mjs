@@ -18,10 +18,8 @@ const PUL = { nuqson: 'R-RUXSAT-2 pul ruxsati yoq rolga pul keladi: oqish faqat 
 const DOIRA = { nuqson: 'R-DOIRA-1 biriktirilmagan obyekt: usta yozuvi va obyektlar royxati doirani tekshirmaydi (E2_TENANCY_RUXSAT 3.4, 6-band)' };
 const QOLDIQ_XOM = /qoldiq_hajm: num\(x\.qoldiq_hajm\)/.test(readFileSync(new URL('../../../frontend/src/lib/usta/bugungi-ishlar.ts', import.meta.url), 'utf8')); // ekran «Qoldi» ni qaysi ustundan oladi
 const QOLDI = { nuqson: 'R-USTA-1 «Bugun» ekrani «Qoldi» ga smeta - F-2 ni beradi (bugungi-ishlar.ts:31), smeta - fakt emas: ish bajarilsa ham kamaymaydi' };
-const OYLIK = { nuqson: 'R-ISHCHI-1 «Mening oyligim» yopiq: requestPermission company.read, sb.ts ichki tekshiruvi esa document.read talab qiladi' };
 
 await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one }) => {
-  const asl = db.query.bind(db); db.query = (s, p, ...r) => asl(s, p?.map((v) => (typeof v === 'string' && /^"[{[]/.test(v) ? JSON.parse(v) : v)), ...r); // GET jsonb matni (lib taqlidi ikki marta o'raydi)
   const men = kim('K', ROL), boss = kim('K', 'boss'), pto = kim('K', 'pto'), prorab = kim('K', 'prorab'), K = men.kid, o = S.o;
   const kunQosh = (n) => new Date(Date.now() + 5 * 3600e3 + n * 864e5).toISOString().slice(0, 10); const bugun = kunQosh(0), oy = bugun.slice(0, 7), kun = String(Number(bugun.slice(8)));
   const soni = async (j, sh = 'true') => (await one(`select count(*)::int n from ${j} where ${sh}`)).n;
@@ -73,7 +71,7 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
     // ── davomat/tabel: brigadirga ruxsat berilgan (hr.tabel.write), ustaga yo'q
     const dav = await men.yoz('maydon_davomat_yoz_v1', { obyekt_id: o, sana: bugun, qatorlar: [{ kadr_id: k1, soat: 8 }] }); const tab = (k) => k.yoz('hr_tabel_saqla_v1', { oy, qatorlar: [{ kadr_id: k1, kunlar: { [kun]: 'K' }, holat: 'qoralama' }] });
     if (ROL === 'brigadir') { mumkin('brigadir davomat yozadi', dav); const br = mumkin('brigada tuzadi', await men.yoz('maydon_brigada_saqla_v1', { nom: 'Birinchi brigada', brigadir_kadr_id: k1 })); mumkin("brigadaga a'zo qo'shadi", await men.yoz('maydon_brigada_azo_v1', { brigada_id: br.id, kadr_id: k1, amal_turi: 'qosh', sana: bugun }));
-      mumkin('brigadir tabel yozadi', await tab(men), { nuqson: "R-SHLYUZ-1 sb-yoz ikkinchi darvozasi write-command-policy o'rniga nom bo'yicha eski ruxsatni so'raydi" });
+      mumkin('brigadir tabel yozadi', await tab(men));
       const xs = mumkin("brigadir xodimlar ro'yxatini ko'radi", ich(await men.soro('hr_xodimlar_v1'))); rost("lekin birovning maoshi (7 777 777) yo'q", !/7777777|6000000/.test(matn(xs)), xs);
     } else { taqiq('usta davomat yozolmaydi', dav); taqiq('usta tabel yozolmaydi', await tab(men)); taqiq("usta xodimlar ro'yxatini (hr) ko'rmaydi", ich(await men.soro('hr_xodimlar_v1'))); }
     // ── o'z oyligi: 6 000 000 / 27 ish kuni x 1 kun = 222 222,22 (dekabr 2026, 6 kunlik)
@@ -98,7 +96,7 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
     rost('prorab darvoza jurnalida xavfni ko\'radi', matn(mumkin('prorab darvoza ekrani', await darvoza(prorab, 'holat', null))).includes("Panjara yo'q"));
     taqiq("ishchi mashina kirimini yozolmaydi", await darvoza(men, 'yoz', { tur: 'mashina_kirdi', raqam: '01A111BB' })); taqiq('begona obyektga hodisa yozolmaydi', await darvoza(men, 'yoz', hb, o2)); taqiq('propusk berolmaydi', await darvoza(men, 'propusk', { tur: 'material', matn: 'x' }));
     mumkin('prorab tabel: ishchi keldi', await prorab.yoz('hr_tabel_saqla_v1', { oy, qatorlar: [{ kadr_id: k1, kunlar: { [kun]: 'K' }, holat: 'qoralama' }] }));
-    const r = ich(await men.soro('hr_men_v1', { oy })); mumkin("«Mening oyligim» ochiladi", r, OYLIK); rost("birovning maoshi ko'rinmaydi", !/7777777/.test(matn(r.j)));
+    const r = ich(await men.soro('hr_men_v1', { oy })); mumkin("«Mening oyligim» ochiladi", r); rost("birovning maoshi ko'rinmaydi", !/7777777/.test(matn(r.j)));
     const bz = await one('select t2_hr_men_v1($1, $2, $3) j', [K, men.id, oy]).catch((e) => ({ xato: e.message })); rost("bazada RPC ishchiga o'z kunini beradi: 1 kun x 200 000", /200000/.test(matn(bz.j)), bz);
     taqiq("obyekt ishlari ro'yxati yopiq", await men.jadval('t2_qator_holat', `obyekt_id=eq.${o}&tur=eq.bl`)); taqiq('qoralama yozolmaydi', await men.yoz('usta_fakt_qoralama_v1', { obyekt_id: o, sana: bugun, qatorlar: [{ qator_id: S.ishC.id, hajm: 1 }] })); taqiq("shartnomalar yopiq", await men.jadval('t2_shartnoma', `kompaniya_id=eq.${K}`)); taqiq("kadrlar ro'yxati yopiq", await men.jadval('t2_kadr_royxat', `kompaniya_id=eq.${K}`));
     await yopiq(); return;
@@ -112,6 +110,6 @@ await rolSinovi(ROL, async ({ S, db, kim, mumkin, taqiq, radKod, teng, rost, one
   radKod('propusksiz material chiqmaydi', await y({ tur: 'material_chiqdi', matn: 'Taxta' }), 'PROPUSK_KERAK'); taqiq("propuskni o'zi bera olmaydi", await darvoza(men, 'propusk', { tur: 'material', matn: 'Taxta' }));
   const p = mumkin('prorab propusk beradi', await darvoza(prorab, 'propusk', { tur: 'material', matn: 'Taxta 10 dona' })); const pid = (p.natija ?? p).id; mumkin('propusk bilan chiqdi', await y({ tur: 'material_chiqdi', manba_tur: 'ruxsat', manba_id: pid })); rost('bitta propusk bilan ikkinchi marta chiqmaydi', (await y({ tur: 'material_chiqdi', manba_tur: 'ruxsat', manba_id: pid })).j?.ok === false);
   rost("prorab jurnalda ko'radi: mashina va 12 ishchi", /01A111BB/.test(matn(mumkin('prorab darvoza ekrani', await darvoza(prorab, 'holat', null))))); taqiq('begona obyekt darvozasiga yozolmaydi', await darvoza(men, 'yoz', { tur: 'aylanma' }, o2)); taqiq('begona kompaniya qorovuli yozolmaydi', await darvoza(kim('B', 'boss'), 'yoz', { tur: 'aylanma' }, o, { kompaniya_id: K }));
-  const kq = await kadr('Qorovul Men', men, { rol: 'boshqa', lavozim: 'qorovul', baza_turi: 'oylik', baza_summa: 3000000 }); rost('kadr kartasi bor', kq > 0); mumkin("«Mening oyligim» ochiladi", ich(await men.soro('hr_men_v1', { oy })), OYLIK);
+  const kq = await kadr('Qorovul Men', men, { rol: 'boshqa', lavozim: 'qorovul', baza_turi: 'oylik', baza_summa: 3000000 }); rost('kadr kartasi bor', kq > 0); mumkin("«Mening oyligim» ochiladi", ich(await men.soro('hr_men_v1', { oy })));
   taqiq("shartnomalar yopiq", await men.jadval('t2_shartnoma', `kompaniya_id=eq.${K}`)); taqiq("obyekt ishlari yopiq", await men.jadval('t2_qator_holat', `obyekt_id=eq.${o}&tur=eq.bl`)); await yopiq();
 });

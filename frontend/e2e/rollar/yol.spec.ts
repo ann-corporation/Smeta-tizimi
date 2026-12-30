@@ -77,7 +77,6 @@ test('PTO F-2 ni buyurtmachiga yuboradi, buyurtmachi ochib qabul qiladi', async 
 });
 
 test('buyurtmachi F-2 qatoridagi izohlarni o‘qiy oladi', async ({ page, k, S }) => {
-  test.fail(true, 'R-EKRAN-1 shlyuz akt_id egasi (pudratchi) kompaniyasida a‘zolik so‘raydi: qator izohlari 403');
   await kir(k, 'B', 'buyurtmachi', '/admin/taqdimlar');
   const r = await page.request.get(`/api/tomon?bolim=izohlar&kompaniya_id=${S.B.id}&akt_id=${S.f2}&aloqa_id=${S.aloqa.B}`);
   expect(r.status(), await r.text()).toBe(200);

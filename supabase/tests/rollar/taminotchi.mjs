@@ -1,19 +1,12 @@
 // TA'MINOTCHI: prorab zayavkasi -> tasdiq -> «Sotib oldim» -> omborda «Keldi» (qisman) -> qoldiq -> «To'landi». Kim nimani qila olmasligi ham.
-// R-SHLYUZ-1 tufayli ta'minotchi, omborchi va buxgalterning o'z bosishi hozir rad etiladi; zanjir tekshirilsin uchun o'sha qadamni direktor
-// (o'sha shlyuz, o'sha buyruq) davom ettiradi. Nuqson tuzalgach `qadamQil` direktorga umuman bormaydi va belgilar olib tashlanadi.
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
-
-const SHLYUZ = { nuqson: "R-SHLYUZ-1 sb-yoz ikkinchi darvozasi write-command-policy o'rniga nom bo'yicha eski ruxsatni so'raydi" };
-const QOLDIQ = { nuqson: "R-TAMINOT-1 kam kelgan xarid zayavkani abadiy ochiq qoldiradi: yetishmagan miqdorni qayta sotib olib bo'lmaydi" };
 const SHARTNOMA = { nuqson: 'R-OMBORCHI-3 shartnoma summasi document.read bilan ochiq' };
 
 await rolSinovi('taminotchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, otkazildi, one, uuid }) => {
   const men = kim('K', 'taminotchi'); const boss = kim('K', 'boss'); const prorab = kim('K', 'prorab'); const ombor = kim('K', 'omborchi'); const bux = kim('K', 'bugalter');
   const begona = kim('X', 'boss'); const kuz = kim('K', 'kuzatuvchi');
-  /** Rolning o'z bosishi; hozirgi nuqson 403 bersa — direktor davom ettiradi (operation_id bir xil emas: aktor boshqa). */
-  const qadamQil = async (nom, k, amal, b, o = SHLYUZ) => { const r = await k.yoz(amal, b); mumkin(nom, r, o); return r.status === 403 ? (await boss.yoz(amal, b)).j : r.j; };
-  /** Biznes rad: rolning o'zi hali 403 olsa — direktorda tekshiriladi. */
-  const rad = async (nom, k, amal, b, kod) => { const r = await k.yoz(amal, b); return radKod(nom, r.status === 403 ? await boss.yoz(amal, b) : r, kod); };
+  const qadamQil = async (nom, k, amal, b) => mumkin(nom, await k.yoz(amal, b));
+  const rad = async (nom, k, amal, b, kod) => { const r = await k.yoz(amal, b); return radKod(nom, r, kod); };
   const navbat = async (k) => (await k.soro('zayavka_navbatim_v1')).j.natija;
   const holat = async (id) => { const z = await one('select status, delivered_qty::float q from t2_erp_taminot where id = $1', [id]); return [z.status, z.q]; };
   const obyektda = async (nomi) => Number((await one('select qoldiq from t2_sklad_qoldiq where obyekt_id = $1 and nomi = $2', [S.o, nomi]))?.qoldiq ?? 0);
@@ -62,9 +55,9 @@ await rolSinovi('taminotchi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost
   const h = await one('select narx::float, postavshik, c11_taminot_id::int z, manba from t2_sklad_harakat where id = $1', [k1.harakat_id]);
   teng("kirim zayavka va narx bilan bog'landi", h, { narx: 11500000, postavshik: 'Sinov Yetkazuvchi', z, manba: 'zayavka_xarid' });
   await rad("ikki marta kelmaydi", ombor, 'zayavka_xarid_keldi_v1', { xarid_id: x.xarid_id, miqdor: 0.2 }, 'HOLAT_NOTOGRI');
-  teng("yetishmagan 0.2 t yana «sotib olish»da", (await navbat(men)).sotib_olish.find((q) => q.id === z)?.qolgan, 0.2, QOLDIQ);
+  teng("yetishmagan 0.2 t yana «sotib olish»da", (await navbat(men)).sotib_olish.find((q) => q.id === z)?.qolgan, 0.2);
   const q2 = await boss.yoz('zayavka_xarid_oldim_v1', { zayavka_id: z, miqdor: 0.2, narx: 11600000, yetkazuvchi: 'Sinov Yetkazuvchi' });
-  mumkin('qolgan 0.2 t sotib olinadi', q2, QOLDIQ);
+  mumkin('qolgan 0.2 t sotib olinadi', q2);
   if (q2.j.ok) { const r = await boss.yoz('zayavka_xarid_keldi_v1', { xarid_id: q2.j.xarid_id, miqdor: 0.2 }); teng('yopildi', [r.j.zayavka_holat, await obyektda('Armatura A500')], ['delivered', 1]); }
 
   // ── 6. Qismlab olib, to'liq kelsa yopiladi; ortiq kelgani omborda haqiqiy, zayavkada so'ralgancha

@@ -1,16 +1,13 @@
 // DISPETCHER + HAYDOVCHI, o'z parki: mashina -> reys tayinlash -> yo'lda -> bekatlar -> yetkazildi -> yopish (tannarx, obyektlarga taqsim).
-// Buyruqlar sb-yoz `transport_*`, o'qish sb `transport_ol_v1`. R-SHLYUZ-1 sababli ikki rolning o'z bosishi hozir rad etiladi:
-// har qadam avval ROLNING o'zidan so'raladi, 403 bo'lsa direktor (o'sha shlyuz) davom ettiradi — zanjir va sonlar baribir tekshiriladi.
+// Buyruqlar sb-yoz `transport_*`, o'qish sb `transport_ol_v1`.
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
-
-const SHLYUZ = { nuqson: "R-SHLYUZ-1 sb-yoz ikkinchi darvozasi write-command-policy o'rniga nom bo'yicha eski ruxsatni so'raydi" };
 const OQISH = { nuqson: "R-HAYDOVCHI-1 haydovchi o'z reyslarini o'qiy olmaydi: shlyuz document.read so'raydi" };
 const SHARTNOMA = { nuqson: 'R-OMBORCHI-3 shartnoma summasi document.read bilan ochiq' };
 
 await rolSinovi('dispetcher', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, one, sql, uuid }) => {
   const men = kim('K', 'dispetcher'); const hayd = kim('K', 'haydovchi'); const boss = kim('K', 'boss'); const bux = kim('K', 'bugalter'); const kuz = kim('K', 'kuzatuvchi'); const begona = kim('X', 'boss');
-  const qadamQil = async (nom, k, amal, data, op = uuid()) => { const r = await k.yoz(amal, { data, operation_id: op }); mumkin(nom, r, SHLYUZ); return r.status === 403 ? (await boss.yoz(amal, { data, operation_id: op })).j : r.j; };
-  const rad = async (nom, k, amal, data, kod) => { const r = await k.yoz(amal, { data }); return radKod(nom, r.status === 403 ? await boss.yoz(amal, { data }) : r, kod); };
+  const qadamQil = async (nom, k, amal, data, op = uuid()) => mumkin(nom, await k.yoz(amal, { data, operation_id: op }));
+  const rad = async (nom, k, amal, data, kod) => { const r = await k.yoz(amal, { data }); return radKod(nom, r, kod); };
   const bugun = async (k) => { const r = await k.soro('transport_ol_v1', { bolim: 'bugun' }); return { status: r.status, j: r.j.natija ?? r.j }; };
   const reys = (id) => one('select holat, versiya, km_oxiri::float km from t2_tr_reys where id = $1', [id]);
 

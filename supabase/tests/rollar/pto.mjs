@@ -46,7 +46,7 @@ await rolSinovi('pto', async (c) => {
     const storno = (ulush) => manba.map((m) => { const h = -Number(m.hajm) * ulush; return { qator_id: m.qator_id, certified_quantity: h, ...(m.narx == null ? { price_intentionally_absent: true } : { certified_unit_price: Number(m.narx), certified_amount: h * Number(m.narx) }),
       izoh: 'Сторно (eski F2)', raw_snapshot: { source: 'storno', stornoOf: D.f2n, manba_akt_qator_id: m.id } }; });
     const l = [...toliq, ...storno(2 / 12)]; const pv2 = (await men.yubor('/api/f2-qoralama-preview', { obyekt_id: O, akt_id: f2, qatorlar: l })).j;
-    teng("storno + yangi hajm bor qoralamaning server jami ko'rinadi", uch(pv2.natija?.paket) ?? pv2.natija?.code, DEK, { nuqson: "R-PTO-1 ko'rik storno va yangi hajmni bir ishda ko'rsa QATOR_TAKROR deydi, saqlash esa qabul qiladi" });
+    teng("storno + yangi hajm bor qoralamaning server jami ko'rinadi", uch(pv2.natija?.paket) ?? pv2.natija?.code, DEK);
     const v = await D.versiya(f2);
     radKod('manbadan ortiq storno rad (15 > 12)', await men.yoz('f2_qoralama_yangila_v1', { akt_id: f2, kutilgan_versiya: v, qatorlar: [...toliq, ...storno(15 / 12)] }), 'STORNO_LINE_INVALID');
     mumkin('qoralamaga B va stornoni qo\'shadi', await men.yoz('f2_qoralama_yangila_v1', { akt_id: f2, kutilgan_versiya: v, qatorlar: l }));
@@ -70,7 +70,7 @@ await rolSinovi('pto', async (c) => {
     teng('ostatka 7 920 000 ustamasiz, ustamali oracle ga teng', uch((await men.ol('/api/object-ostatka', { obyektlar: O })).j.objects?.[0]?.paket), ustama(50000, 7870000));
     const f3 = (akt, oy, oxiri, raqam) => men.yubor('/api/hujjat-nazorat', { amal: 'forma3-yarat', obyekt_id: O, shartnoma_id: sh, loyiha_id: S.loyiha, davr_boshi: oy, davr_oxiri: oxiri, akt_ids: [akt], raqam });
     const n3 = mumkin('noyabr Forma-3', await f3(D.f2n, OYLAR.noy, '2026-11-30', 'F3-2/11')), d3 = mumkin('dekabr Forma-3', await f3(f2, OYLAR.dek, '2026-12-31', 'F3-2/12'));
-    radKod('bitta F-2 ikkinchi Forma-3 ga kirmaydi', await f3(f2, OYLAR.dek, '2026-12-31', 'F3-2/12b'), 'FORMA3_AKT_BAND', { nuqson: "R-PTO-4 Forma-3 biznes radi 502 va «Ma'lumotni yuklab bo'lmadi» bo'lib chiqadi, sababi yo'qoladi" });
+    radKod('bitta F-2 ikkinchi Forma-3 ga kirmaydi', await f3(f2, OYLAR.dek, '2026-12-31', 'F3-2/12b'), 'FORMA3_AKT_BAND');
     teng('takror Forma-3 yozilmadi', (await one(`select count(*)::int n from t2_forma3 where obyekt_id = $1`, [O])).n, 2);
     const sv = (await men.soro('shartnoma_svod_v1')).j.natija.shartnomalar.find((x) => x.id === sh);
     teng('shartnoma svodida F-2 va Forma-3 summalari bir xil', [sv.f2.map((x) => son(x.hujjat_jami)), sv.f3.map((x) => son(x.bajarilgan_f2_summa)), [n3, d3].map((x) => son(x.bajarilgan_f2_summa))], [[22560000, 7760000], [22560000, 7760000], [22560000, 7760000]]);
@@ -81,7 +81,7 @@ await rolSinovi('pto', async (c) => {
     mumkin('buyurtmachiga F-2 ni topshiradi', await men.yubor('/api/tomon', { amal: 'taqdim_yarat', aloqa_id: S.aloqa.B, resurs: 'f2', manba_id: D.f2n }));
     teng("buyurtmachi topshirilgan F-2 ni ko'radi (1 ta)", (await by.ol('/api/tomon', { bolim: 'obyektlar' })).j.natija?.find((x) => x.obyekt_id === O)?.f2?.soni, 1);
     const bk = (await by.ol('/api/tomon', { bolim: 'obyektlar', ustama: 1, obyekt_id: O })).j;
-    teng("buyurtmachi ko'radigan ustamali = PTO dagi", son(bk.natija?.[0]?.f2?.ustama_jami?.ustamali) ?? bk.code, NOY[1], { nuqson: "R-PTO-2 darvoza tomon so'rovidagi obyekt_id ni egasi kompaniyasi bilan tekshiradi: hamkor doim 403 oladi" });
+    teng("buyurtmachi ko'radigan ustamali = PTO dagi", son(bk.natija?.[0]?.f2?.ustama_jami?.ustamali) ?? bk.code, NOY[1]);
   });
 
   await qadam('hujjatlar', async () => {

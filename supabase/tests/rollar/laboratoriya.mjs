@@ -3,13 +3,12 @@
 import { rolSinovi } from '../lib/rol-sinovi.mjs';
 
 const L = '/api/laboratoriya', T = '/api/tomon';
-const ESHIK = { nuqson: 'R-LABORATORIYA-1 shlyuz obyekt_id egasi (pudratchi) kompaniyasida ham azolik talab qiladi (R-BUYURTMACHI-1 bilan bir ildiz)' };
 const LABORANT = { nuqson: "R-LABORATORIYA-2 «laborant» roli natija/namuna yoza olmaydi (_t2_lab_rol_ok da yoq), ekranda tugma bor" };
 
 await rolSinovi('laboratoriya', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, one, sql, rpc, qadam }) => {
   const men = kim('L', 'laborant'), lBoss = kim('L', 'boss'), pto = kim('K', 'pto'), boss = kim('K', 'boss'), ins = kim('T', 'inspektor'), begona = kim('X', 'pto'); const al = S.aloqa.L;
   const ol = (k, bolim, q = {}) => k.ol(L, { bolim, ...q }); const okmi = (r) => r.status === 200 && r.j?.ok !== false;
-  const yokiBaza = async (r, nom, args) => (okmi(r) ? r.j : rpc(nom, args));
+  const yokiBaza = async (r, nom, args) => { rost(nom + ' shlyuz orqali', okmi(r), r); return r.j; };
   const fayl = async (k, nom) => Number((await one(`insert into t2_document_registry(id, kompaniya_id, document_type, status, original_filename, mime_type, size_bytes, sha256, sha256_verified, canonical_storage_status, finalized_at)
     select coalesce(max(id), 0) + 1, $1, 'lab_protokol', 'active', $2, 'application/pdf', 100, md5($2) || md5($2), true, 'stored', now() from t2_document_registry returning id`, [S[k].id, nom])).id);
   const sorovH = (id) => one('select natija, versiya, aosr_id::int a from t2_lab_sinov_sorov where murojaat_id = $1', [id]);
@@ -27,7 +26,7 @@ await rolSinovi('laboratoriya', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
   // ── 2. laborant nimani ko'radi
   const rx = mumkin("laborant kelgan so'rovlarni ko'radi", await ol(men, 'royxat', { yonalish: 'kelgan' })).natija; teng("so'rov: turi, joy, muddat, natija kutilmoqda", rx?.map((x) => [x.id, x.sinov_turi, x.konstruksiya, x.muddat, x.natija]), [[s1, 'beton_kub', 'Poydevor P-1', '2027-01-05', 'kutilmoqda']]);
   const tf = mumkin("so'rov tafsiloti", await ol(men, 'tafsilot', { murojaat_id: s1 })); teng('namuna 3 ta, men laboratoriyaman', [tf.sorov?.namuna_soni, tf.sorov?.men_laboratoriyaman, tf.sorov?.beruvchi_nom], [3, true, S.K.nom]);
-  teng('laboratoriya stoli: 1 ta kutilmoqda', mumkin('stol', await ol(men, 'stol', { filtr: 'hammasi' })).jami?.kutilmoqda, 1); mumkin("stolni obyekt bo'yicha filtrlash", await ol(men, 'stol', { filtr: 'hammasi', obyekt_id: S.o }), ESHIK);
+  teng('laboratoriya stoli: 1 ta kutilmoqda', mumkin('stol', await ol(men, 'stol', { filtr: 'hammasi' })).jami?.kutilmoqda, 1); mumkin("stolni obyekt bo'yicha filtrlash", await ol(men, 'stol', { filtr: 'hammasi', obyekt_id: S.o }));
   for (const [n, k] of [['begona pudratchi', begona], ['begona texnazorat', ins], ['buyurtmachi', kim('B', 'boss')]]) { taqiq(`${n} so'rov tafsilotini ocholmaydi`, await ol(k, 'tafsilot', { murojaat_id: s1 })); }
   teng("begonaning ro'yxatlari bo'sh", [(await ol(begona, 'royxat', { yonalish: 'kelgan' })).j.natija, (await ol(begona, 'natija_royxat')).j.natija], [[], []]);
   const uz = (id, k = pto) => k.yubor(T, { amal: 'taqdim_yarat', aloqa_id: S.aloqa.T, resurs: 'aosr', manba_id: id });
@@ -49,7 +48,7 @@ await rolSinovi('laboratoriya', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
   teng("akt bo'yicha sinov holati: bloklangan", mumkin('АОСР sinov natijalari', await ol(pto, 'aosr_lab', { aosr_id: A })).bloklangan, true); radKod('«mos emas» turganda АОСР yuborilmaydi', await uz(A), 'LAB_MOS_EMAS');
   const tn = mumkin("texnazorat natijani o'qiydi (lab_natija ruxsati)", await ol(ins, 'natija_royxat')).natija; teng('texnazoratda P-1 mos emas', tn?.map((x) => [x.protokol_raqam, x.natija]), [['P-1', 'mos_emas']]);
   const td = mumkin('texnazorat: natija tafsiloti', await ol(ins, 'natija_tafsilot', { murojaat_id: s1 })); rost("sinov narxi (500 000) texnazorat va buyurtmachiga ko'rinmaydi", !/500000|"summa"|invoys/.test(JSON.stringify([tn, td, (await ol(kim('B', 'buyurtmachi'), 'natija_royxat')).j])), td);
-  mumkin("texnazorat natijalarni obyekt bo'yicha filtrlaydi", await ol(ins, 'natija_royxat', { obyekt_id: S.o }), ESHIK); taqiq('laboratoriya АОСР kartasini ocholmaydi (unga berilmagan)', await ol(lBoss, 'aosr_lab', { aosr_id: A }));
+  mumkin("texnazorat natijalarni obyekt bo'yicha filtrlaydi", await ol(ins, 'natija_royxat', { obyekt_id: S.o })); taqiq('laboratoriya АОСР kartasini ocholmaydi (unga berilmagan)', await ol(lBoss, 'aosr_lab', { aosr_id: A }));
 
   // ── 5. qayta sinov: avval noma'lum (o'tmaydi), keyin mos
   radKod("«mos» so'rovdan qayta sinov ochilmaydi / begona asl", await begona.yubor(L, { amal: 'sorov_yarat', aloqa_id: al, asl_sorov_id: s1 }), /TOPILMADI|ASL_YOQ/);
@@ -76,7 +75,7 @@ await rolSinovi('laboratoriya', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
     const ob = mumkin("laborant obyektni ko'radi", await ol(men, 'obyektlar')).obyektlar; teng('bitta obyekt, akt nomi bilan, pulsiz', [ob?.map((x) => x.obyekt_id), ob?.[0].aosrlar.map((x) => x.raqam)], [[S.o], ['A-1']]);
     const bf = mumkin('namunasi olinmagan beton kunlari', await ol(men, 'beton_fakt')).natija; rost("ro'yxatda hajm va pul yo'q", Array.isArray(bf) && bf.every((x) => !('hajm' in x) && !('summa' in x)), bf);
     const d = await fayl('L', 'protokol-9.pdf'), op2 = crypto.randomUUID(); const py = { amal: 'protokol_yukla', aloqa_id: al, obyekt_id: S.o, sinov_turi: 'boshqa', namuna: 'Kub 1', natija: 'mos', protokol_raqam: 'P-9', protokol_sana: '2026-12-21', maydon: { tavsif: 'Zichlik' }, document_ids: [d], operation_id: op2 };
-    const pr = await lBoss.yubor(L, py); mumkin("laboratoriya protokolni o'zi yuklaydi", pr, ESHIK);
+    const pr = await lBoss.yubor(L, py); mumkin("laboratoriya protokolni o'zi yuklaydi", pr);
     const args = { p_actor_id: lBoss.id, p_kompaniya_id: lBoss.kid, p_aloqa_id: al, p_obyekt_id: S.o, p_sinov_turi: 'boshqa', p_aosr_id: null, p_qator_id: null, p_namuna: 'Kub 1', p_natija: 'mos', p_malumot: { protokol_raqam: 'P-9', protokol_sana: '2026-12-21', maydon: { tavsif: 'Zichlik' } }, p_document_ids: [d], p_asl_sorov_id: null, p_izoh: null, p_operation_id: op2 };
     const p9 = await yokiBaza(pr, 't2_lab_protokol_yukla_v1', args); rost('protokol pudratchiga topshirildi (baza)', p9.ok && p9.taqdim_id > 0, p9); teng('takror yuklash ikkinchi protokol qilmaydi (baza)', (await rpc('t2_lab_protokol_yukla_v1', args)).id, p9.id);
     teng("pudratchi kelgan protokolni ko'radi", mumkin('pudratchi kelgan hujjatlari', await boss.ol(T, { bolim: 'taqdimlar', yonalish: 'kelgan' })).natija?.map((x) => [x.id, x.resurs, x.summa]), [[p9.taqdim_id, 'lab_protokol', null]]);

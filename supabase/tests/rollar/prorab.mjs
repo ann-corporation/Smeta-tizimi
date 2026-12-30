@@ -7,8 +7,6 @@ const DOIRA = { nuqson: 'R-DOIRA-1 biriktirilmagan obyektga yozadi: buyruqda oby
 const TASHQI = { nuqson: 'R-PRORAB-1 smetadan tashqari ish oynasi prorabga ochiq, lekin t2_addrepl_execute_v1 rol royxatida prorab yoq' };
 
 await rolSinovi('prorab', async ({ S, G, db, kim, mumkin, taqiq, radKod, teng, rost, one }) => {
-  // GET dagi jsonb matni ochiladi (haqiqiy PostgREST shunday; lib taqlidi ikki marta o'raydi)
-  const asl = db.query.bind(db); db.query = (s, p, ...r) => asl(s, p?.map((v) => (typeof v === 'string' && /^"[{[]/.test(v) ? JSON.parse(v) : v)), ...r);
   const men = kim('K', 'prorab'), usta = kim('K', 'usta'), boss = kim('K', 'boss'), pto = kim('K', 'pto'), kuz = kim('K', 'kuzatuvchi'), omb = kim('K', 'omborchi'), begona = kim('B', 'boss');
   const bugun = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), oy = bugun.slice(0, 7), kun = String(Number(bugun.slice(8)));
   const o = S.o, op = () => crypto.randomUUID(); const A = S.ishA.id, B = S.ishB.id, C = S.ishC.id;

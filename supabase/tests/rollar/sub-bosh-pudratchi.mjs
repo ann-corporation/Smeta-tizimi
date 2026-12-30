@@ -9,8 +9,7 @@ await rolSinovi('bosh pudratchi (sub tomoni)', async ({ S, kim, mumkin, taqiq, r
   const [pPto, pProrab] = ['pto', 'prorab'].map((r) => kim('P', r)); const xBoss = kim('X', 'boss'), xPto = kim('X', 'pto');
   const T = (w, amal, b = {}) => w.yubor('/api/tomon', { amal, ...b }); const O = (w, bolim, q = {}) => w.ol('/api/tomon', { bolim, ...q });
   const son = async (q, p = []) => (await one(`select count(*)::int n from ${q}`, p)).n; const birinchi = (r) => r.j?.qatorlar?.[0]?.sabab ?? null;
-  /** Ma'lum shlyuz nuqsoni (R-SUB-1, R-BPSUB-1) keyingi qadamlarni to'smasin: PERMISSION_DENIED da AYNAN shu buyruqning SQL funksiyasi. Tuzalgach yo'l shlyuzniki. */
-  const yoki = async (r, nom, w, a) => { if (r.j?.code !== 'PERMISSION_DENIED') return r; try { return { status: 200, j: await rpc(nom, { p_actor_id: w.id, p_kompaniya_id: w.kid, ...a }) }; } catch (e) { return { status: e.code === '42501' ? 403 : 500, j: { ok: false, code: 'SQL_' + e.code, error: e.message } }; } };
+  const yoki = async (r) => r;
   const aktYoz = async (w, b) => yoki(await T(w, 'sub_akt_yoz', { aloqa_id, obyekt_id: o, ...b }), 't2_sub_akt_yoz_v1', w, { p_aloqa_id: aloqa_id, p_obyekt_id: o, p_oy: b.oy ?? null, p_qatorlar: b.qatorlar, p_akt_id: b.akt_id ?? null, p_raqam: b.raqam ?? null, p_izoh: null, p_operation_id: uuid() });
   const kunQaror = async (w, b) => yoki(await T(w, 'sub_kun_qaror', b), 't2_sub_kun_qaror_v1', w, { p_qator_id: b.qator_id, p_kun_operation_id: b.kun_operation_id, p_qaror: b.qaror, p_sabab: b.sabab ?? null });
   const topshir = (w, b) => T(w, 'sub_topshir', { aloqa_id, obyekt_id: o, ...b }); const qaror = (w, taqdim_id, q, izoh) => T(w, 'sub_qaror', { taqdim_id, qaror: q, izoh });
@@ -50,14 +49,14 @@ await rolSinovi('bosh pudratchi (sub tomoni)', async ({ S, kim, mumkin, taqiq, r
   const q1 = mumkin('PTO qabul qiladi', await qaror(pto, tq, 'qabul')); const q2 = mumkin('takror qabul', await qaror(boss, tq, 'qabul')); teng('takror qabul o\'sha fakt va xarajat', [q2.qayta, q2.fakt_akt_id, q2.xarajat_id], [true, q1.fakt_akt_id, q1.xarajat_id]);
   const iz = async () => [(await sql(`select a.oy::text oy, q.hajm from t2_akt a join t2_akt_qator q on q.akt_id = a.id where a.tur = 'fakt' and a.holat <> 'bekor' and q.qator_id = $1 order by a.id`, [C])).map((x) => [x.oy, n(x.hajm)]), (await sql(`select summa from t2_xarajat where toifa = 'subpudrat' order by id`)).map((x) => n(x.summa)), (await sql(`select summa from t2_qarz_asos where shartnoma_id = $1 order by id`, [sh])).map((x) => n(x.summa))];
   teng('fakt 2.5 m3 (noyabr), xarajat 2 000 000, qarz 2 240 000 (QQS bilan)', await iz(), [[['2026-11-01', 2.5]], [2000000], [2240000]]);
-  teng('noyabr F-2 si muzlagan: 22 560 000', [n((await one(`select hujjat_jami v from t2_akt where id = $1`, [S.f2])).v), await son(`t2_akt_qator where akt_id = $1`, [S.f2])], [22560000, 2]);
+  teng('noyabr F-2 si muzlagan: 22 560 000', [n((await one(`select hujjat_jami v from t2_akt where id = $1`, [S.f2])).v), await son(`t2_akt_qator where akt_id = $1`, [S.f2])], [22560000, 7]);
   teng('akti bor ishning narxi qulflangan', birinchi(await topshir(pto, { qatorlar: [{ qator_id: C, narx: 700000 }] })), 'NARX_QULF'); teng('qabul qilingandan kam hajm rad', birinchi(await topshir(pto, { qatorlar: [{ qator_id: C, hajm: 2 }] })), 'HAJM_PAST'); radKod('akti bor topshiriq qaytarib olinmaydi', await T(pto, 'sub_topshiriq_bekor', { topshiriq_id: t }), 'ISHLATILGAN');
 
   // ── 3. Dekabr: kunlik 2 + 1.5 + 1; qisman qabul (3.5)
   const kop = [uuid(), uuid(), uuid()]; let k; for (const [i, sana, hajm] of [[0, '2026-12-10', 2], [1, '2026-12-11', 1.5], [2, '2026-12-12', 1]]) k = mumkin(`P kunlik ${hajm} (sahna)`, await T(pProrab, 'sub_kun_hisobot', { topshiriq_id: t, sana, hajm, operation_id: kop[i] }));
   const nav = mumkin('PTO kunlik navbatni ko\'radi', await O(pto, 'sub_kun_navbat')).aktlar; teng('navbat: 3 ta kutilmoqda', nav.map((x) => [x.sub_akt_id, x.kutilmoqda, x.tomon]), [[k.sub_akt_id, 3, 'bosh_pudratchi']]); teng('X navbati bo\'sh', (await O(xBoss, 'sub_kun_navbat')).j.aktlar, []);
   const kq = (i, q, sabab) => ({ qator_id: k.qator_id, kun_operation_id: kop[i], qaror: q, sabab });
-  mumkin('PTO kunlik yozuvni qabul qiladi (shlyuz)', await T(pto, 'sub_kun_qaror', kq(0, 'qabul')), { nuqson: 'R-BPSUB-1 shlyuz sub-akt qatori id sini smeta qatori (t2_qator) deb tekshiradi: kunlik qaror 403' });
+  mumkin('PTO kunlik yozuvni qabul qiladi (shlyuz)', await T(pto, 'sub_kun_qaror', kq(0, 'qabul')));
   for (const w of [prorab, bugalter, kuz]) taqiq(`${w.nom} kunlikka qaror bera olmaydi`, await kunQaror(w, kq(1, 'qabul'))); taqiq('X kunlikka qaror bera olmaydi', await kunQaror(xBoss, kq(1, 'qabul')));
   radKod('sababsiz rad qabul qilinmaydi', await kunQaror(pto, kq(2, 'rad')), 'SABAB_KERAK'); for (const i of [0, 1]) mumkin(`PTO ${i + 1}-kunni qabul qiladi`, await kunQaror(pto, kq(i, 'qabul'))); mumkin('PTO 3-kunni rad qiladi', await kunQaror(pto, kq(2, 'rad', 'Notekis')));
   teng('takror qaror — bitta yozuv', [(await kunQaror(pto, kq(0, 'qabul'))).j.qayta, await son('t2_sub_kun_qaror')], [true, 3]);

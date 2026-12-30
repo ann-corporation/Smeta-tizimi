@@ -9,12 +9,11 @@ const son = (x) => (x == null ? null : Number(x)); const SOTUV = 31976611.88, QA
 await rolSinovi('bugalter', async (c) => {
   const { S, kim, mumkin, taqiq, radKod, teng, rost, otkazildi, qadam, one, sql } = c; const K = S.K.id;
   const men = kim('K', 'bugalter'), boss = kim('K', 'boss'), begona = kim('X', 'bugalter'); const D = await f2Obyekt(c); const { O, A, sh } = D; const op = () => crypto.randomUUID();
-  const ICHKI = "R-BUGALTER-1 sb-yoz ichki tekshiruvi buyruq siyosati o'rniga nom bo'yicha document.write talab qiladi";
   const tolov = (b, k = men) => k.yoz('tolov_yoz', { shartnoma_id: sh, obyekt_id: O, tur: 'tolov', sana: '2026-12-01', ...b });
   const tolovlar = async () => (await sql(`select tur, summa, holat from t2_tolov where shartnoma_id = $1 order by id`, [sh])).map((x) => [x.tur, son(x.summa), x.holat]);
   const qarz = async () => { const x = (await men.soro('qarz_svod_v1')).j.natija.qatorlar.find((q) => q.shartnoma_id === sh); return { qarz: son(x.qarz), sotuv: son(x.f3_sotuv), tolangan: son(x.tolangan), f2: son(x.f2_nakrutkasiz), shartnoma: son(x.shartnoma_summa), sabab: x.qarz_sabab ?? null }; };
   /** Bugalter qila olmasa (ma'lum nuqson) — zanjir davomi uchun direktor bajaradi. */
-  const sverka = async (nom, b) => { const r = await men.yoz('sverka_yozuv_v1', { shartnoma_id: sh, ...b }); mumkin(nom, r, { nuqson: ICHKI }); if (r.j?.ok !== true) await D.ok(nom, await boss.yoz('sverka_yozuv_v1', { shartnoma_id: sh, ...b })); };
+  const sverka = async (nom, b) => { mumkin(nom, await men.yoz('sverka_yozuv_v1', { shartnoma_id: sh, ...b })); };
 
   await qadam('Forma-3', async () => {
     const b = { amal: 'forma3-yarat', obyekt_id: O, shartnoma_id: sh, loyiha_id: S.loyiha, davr_boshi: OYLAR.noy, davr_oxiri: '2026-11-30', akt_ids: [D.f2n], raqam: 'F3-2/11', operation_id: op() };
@@ -34,7 +33,7 @@ await rolSinovi('bugalter', async (c) => {
     const v = async () => (await one(`select versiya v from t2_tolov where id = $1`, [t.tolov_id])).v; const eski = await v();
     mumkin("to'lov izohini tuzatadi", await men.yoz('tolov_tahrir', { tolov_id: t.tolov_id, izoh: "to'lov topshiriqnomasi 15", kutilgan_versiya: eski }));
     rost('eskirgan versiya bilan tuzatish rad', (await men.yoz('tolov_tahrir', { tolov_id: t.tolov_id, summa: 1, kutilgan_versiya: eski })).j.sabab === 'versiya');
-    const m = (await men.yoz('tolov_tahrir', { tolov_id: t.tolov_id, summa: -7, kutilgan_versiya: await v() })).j; rost("tahrirlashda ham manfiy to'lov rad", m.ok === false, { javob: m, baza: await tolovlar() }, { nuqson: "R-BUGALTER-2 tolov_tahrir manfiy summani qabul qiladi (tolov_yoz dagi himoya tahrirda yo'q)" });
+    const m = (await men.yoz('tolov_tahrir', { tolov_id: t.tolov_id, summa: -7, kutilgan_versiya: await v() })).j; rost("tahrirlashda ham manfiy to'lov rad", m.ok === false, { javob: m, baza: await tolovlar() });
     if (m.ok) await D.ok('summani joyiga qaytarish', await men.yoz('tolov_tahrir', { tolov_id: t.tolov_id, summa: 10000000, kutilgan_versiya: await v() }));
   });
 
@@ -44,11 +43,11 @@ await rolSinovi('bugalter', async (c) => {
     teng('qarz 31 976 611.88 - 14 000 000 = 17 976 611.88, shartnoma summasi DS dan', await qarz(), { qarz: QARZ, sotuv: SOTUV, tolangan: 14000000, f2: 22560000, shartnoma: 120000000, sabab: null });
     const z = (await c.rpc('t2_tolov_zanjir_v1', { p_kompaniya_id: K, p_actor_id: men.id, p_obyekt_id: null, p_shartnoma_id: sh })).yuqori[0];
     teng("to'lov zanjiri ham shu raqamlar", [z.f2_ustamasiz, z.ustama.ustamali, z.f3_sotuv_qqs_bilan, z.tolangan_qqs_bilan, z.qarz_qqs_bilan].map(son), [22560000, 28550546.32, SOTUV, 14000000, QARZ]);
-    const p = (await boss.soro('rahbar_panel_v1', {})).j.natija.kartalar; teng('direktor panelida ham qarz shu', [son(p.debitor.qiymat), son(p.debitor.tolangan)], [QARZ, 14000000]);
+    const p = (await boss.soro('rahbar_panel_v1', {})).j.natija.kartalar; teng('direktor paneli: shu qarz + sahnadagi F-2 (31 976 611.88, to\'lanmagan)', [son(p.debitor.qiymat), son(p.debitor.tolangan)], [Math.round((QARZ + 31976611.88) * 100) / 100, 14000000]);
     const d = (await men.jadval('t2_bux_dashboard', `kompaniya_id=eq.${K}`)).j.qatorlar.find((x) => x.shartnoma_id === sh); teng("«To'lovlar» sahifasidagi to'lanmagan summa ham shu", [son(d.tolangan), son(d.debitor)], [14000000, QARZ],
       { nuqson: "R-BUGALTER-4 t2_bux_dashboard qarzni ustamasiz va QQS siz F-2 dan ayiradi: 22 560 000 - 14 000 000" });
     mumkin('sverka moslashtirishini ochadi', await men.soro('sverka_moslash_v1'));
-    mumkin("obyekt moliyasiga qo'lda raqam kiritadi", await men.yoz('moliya_qolda_yoz_v1', { obyekt_id: O, kod: 'yakunlash_talab', qiymat: 100000, sana: '2026-12-03', izoh: 'sinov' }), { nuqson: ICHKI });
+    mumkin("obyekt moliyasiga qo'lda raqam kiritadi", await men.yoz('moliya_qolda_yoz_v1', { obyekt_id: O, kod: 'yakunlash_talab', qiymat: 100000, sana: '2026-12-03', izoh: 'sinov' }));
   });
 
   await qadam('xarajat va faktura', async () => {
@@ -56,10 +55,10 @@ await rolSinovi('bugalter', async (c) => {
     teng('takror xarajat yozilmaydi', (await men.yoz('xarajat_kirit_v1', { ...b, operation_id: o })).j.xarajat_id, x.xarajat_id); radKod('nol xarajat rad', await men.yoz('xarajat_kirit_v1', { ...b, summa: 0 }), /summa/);
     taqiq('begona obyektga xarajat yozmaydi', await begona.yoz('xarajat_kirit_v1', b)); taqiq('begona bugalter xarajatni bekor qilmaydi', await begona.yoz('xarajat_bekor_v1', { id: x.xarajat_id }));
     const y = mumkin("umumiy xarajat yozadi (obyektsiz)", await men.yoz('xarajat_yoz', { toifa: 'ofis', sana: '2026-12-03', summa: 900 }));
-    teng("umumiy xarajat o'z kompaniyasiga tushadi", (await one(`select kompaniya_id k from t2_xarajat where id = $1`, [y.xarajat_id])).k, K, { nuqson: "R-BUGALTER-3 xarajat_yoz kompaniyani uzatmaydi, SQL birinchi (begona) kompaniyaga yozadi" });
+    teng("umumiy xarajat o'z kompaniyasiga tushadi", (await one(`select kompaniya_id k from t2_xarajat where id = $1`, [y.xarajat_id])).k, K);
     mumkin('xarajatni bekor qiladi', await men.yoz('xarajat_bekor_v1', { id: x.xarajat_id, versiya: 1 })); teng("xarajat o'chmaydi, bekor bo'ladi", (await one(`select holat, summa::float s from t2_xarajat where id = $1`, [x.xarajat_id])), { holat: 'bekor', s: 700000 });
     const fo = op(); const fk = { raqam: 'EF-1', inn: S.B.inn, kontragent: S.B.nom, sana: '2026-12-04', summa: 1120000, items: [], operation_id: fo }; const f = mumkin('faktura yozadi', await men.yoz('faktura_yoz', fk));
-    teng('takror faktura yozilmaydi', (await men.yoz('faktura_yoz', fk)).j.id, f.id); const bf = (await begona.yoz('faktura_yoz', fk)).j; rost('begona bugalter shu operation_id bilan K ning fakturasini ololmaydi', bf.ok === false && bf.id == null, bf, { nuqson: "R-BUGALTER-5 faktura_yoz takrorni kompaniyasiz qidiradi: begonaga ok:true va K ning id si qaytadi" });
+    teng('takror faktura yozilmaydi', (await men.yoz('faktura_yoz', fk)).j.id, f.id); const bf = (await begona.yoz('faktura_yoz', fk)).j; rost('begona bugalter shu operation_id bilan K ning fakturasini ololmaydi', bf.ok === false && bf.id == null, bf);
     teng('faktura bitta', (await one(`select count(*)::int n from t2_faktura`)).n, 1);
   });
 
@@ -71,7 +70,7 @@ await rolSinovi('bugalter', async (c) => {
     radKod("kassada yo'q pulni chiqarmaydi", await men.yoz('bux_kassa_yoz_v1', { tur: 'chiqim', sana: '2026-12-13', summa: 3000000, qarshi: '6710', asos: 'sinov' }), 'KASSA_MANFIY');
     teng('kassa kitobi yopilishi 2 000 000', son((await men.soro('bux_kassa_kitob_v1', { dan: '2026-12-01', gacha: '2026-12-31' })).j.natija.yopilish), 2000000);
     radKod("dalilsiz qo'lda provodka rad", await men.yoz('bux_qolda_v1', { sana: '2026-12-15', dt_kod: '9420', kt_kod: '5110', summa: 100000 }), 'DALIL_KERAK'); mumkin('noyabr davrini yopadi', await men.yoz('bux_davr_v1', { oy: '2026-11', davr_amal: 'yop' }));
-    otkazildi('ish haqi hujjati va oylik', "xodim va tabel kadr rolida yaratiladi; hr_* amallari kadr va bugalterda R-BUGALTER-1 sababli yopiq (hr_oylik_v1 ham)"); otkazildi('Didox ESF yuborish', "tashqi xizmat, sinovda tarmoq yopiq");
+    otkazildi('ish haqi hujjati va oylik', "xodim va tabel kadr rolida yaratiladi"); otkazildi('Didox ESF yuborish', "tashqi xizmat, sinovda tarmoq yopiq");
   });
 
   await qadam('F-2, fakt, smeta yopiq', async () => {

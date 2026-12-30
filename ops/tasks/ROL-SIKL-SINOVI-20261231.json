@@ -1,0 +1,30 @@
+{
+  "id": "ROL-SIKL-SINOVI-20261231",
+  "title": "Har rol, butun qurilish sikli: shlyuz + SQL + brauzer sinovi va topilgan xatolar",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/rol-sikl-sinovi",
+  "base_sha": "f4f368b12",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/ROL_SIKL_SINOVI.md"],
+  "owns": [
+    "docs/ROL_SIKL_SINOVI.md",
+    "docs/QURUVCHI_YOLI_SINOV.md",
+    ".github/workflows/rol-sikl.yml",
+    "supabase/tests/lib/quruvchi-bootstrap.mjs",
+    "supabase/tests/lib/rol-sahna.mjs",
+    "supabase/tests/lib/rol-sinovi.mjs",
+    "supabase/tests/lib/jonli/*",
+    "supabase/tests/rollar/**",
+    "supabase/tests/rol-sikl-pglite.mjs",
+    "supabase/tests/rol-sikl-tuzatish-pglite.mjs",
+    "supabase/tests/quruvchi-yoli-pglite.mjs",
+    "supabase/baseline/inventory/prod_tuzilma_2026-12-30.json",
+    "supabase/migrations/20270303150000_t2_rol_sikl_tuzatish_v1*.sql",
+    "frontend/e2e/rollar/*",
+    "frontend/functions/_shared/tomon-nishon.ts"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya prodga qo'llanmagan. Boshqa ishlar egaligidagi topilmalar tuzatilmagan, ular docs/ROL_SIKL_SINOVI.md da."
+}

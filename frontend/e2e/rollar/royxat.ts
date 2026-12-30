@@ -25,7 +25,7 @@ export const ROLLAR: RolSahifalari[] = [
     { nom: 'smeta va fakt', yol: '/admin/holat/{o}', asosiy: '/api/obyekt-paket', kor: ['Smeta va bajarilish', PUL.smeta] },
     { nom: 'qarzdorlik', yol: '/admin/qarzdorlik', asosiy: 'qarz_svod_v1', kor: [PUL.f2, PUL.shartnoma] },
     RAD('platforma boshqaruvi', '/admin/boshqaruv'),
-    { nom: 'smeta va fakt: F-2 summasi nol emas', yol: '/admin/holat/{o}', kor: ['F2 bilan topshirilgan'], yoq: [/(?<!\d)0% smeta \+ o‘zgarishlardan/], nuqson: 'R-EKRAN-2 ish darajasida narxlangan F-2 pul paketidan tushib qoladi: 22 560 000 o‘rniga 0' },
+    { nom: 'smeta va fakt: F-2 summasi nol emas', yol: '/admin/holat/{o}', kor: ['F2 bilan topshirilgan'], yoq: [/(?<!\d)0% smeta \+ o‘zgarishlardan/] },
   ] },
   { komp: 'K', rol: 'rahbar', bosh: ['Rahbar paneli', 'Moliya', 'F2 reestri', 'Disk'], sahifalar: [
     { nom: 'rahbar paneli', yol: '/admin/dashboard', asosiy: 't2_kesh_rahbar_panel_v1', och: /Batafsil tahlil/, kor: ['Bugun qaror kerak', 'Portfel', PUL.shartnoma] },
@@ -52,7 +52,7 @@ export const ROLLAR: RolSahifalari[] = [
     { nom: 'shartnomalar', yol: '/admin/shartnoma-liniya', asosiy: 'shartnoma_svod_v1', kor: [PUL.shartnoma, PUL.f2] },
     { nom: 'nakopitelniy va F-3', yol: '/admin/nakopitelniy' + O, asosiy: 'amal=nakopitelniy', kor: ['Nakopitelniy vedomost', PUL.f2] },
     RAD('F-2 tayyorlash', '/admin/f2-tayyorlash' + O),
-    { nom: 'obyektlar: summalar', yol: '/admin/obyektlar', asosiy: '/api/object-financials', kor: ['Sinov loyiha'], nuqson: 'R-EKRAN-3 object-financials/object-ostatka faqat object.read ni taniydi: buxgalterda hamma summa «—»' },
+    { nom: 'obyektlar: summalar', yol: '/admin/obyektlar', asosiy: '/api/object-financials', kor: ['Sinov loyiha'] },
   ] },
   { komp: 'K', rol: 'omborchi', bosh: ['Ombor', 'M-29', 'Logistika'], pulsiz: true, sahifalar: [
     { nom: 'ombor', yol: '/admin/logistika', asosiy: 't2_sklad_qoldiq', kor: ['Sinov ombor', /BERDIM/, /KELDI/] },
@@ -91,14 +91,14 @@ export const ROLLAR: RolSahifalari[] = [
   { komp: 'B', rol: 'buyurtmachi', bosh: ['Aktlar', 'To‘lovlar'], sahifalar: [
     { nom: 'buyurtmachi kabineti', yol: '/admin/zakazchik', asosiy: 'bolim=obyektlar', kor: ['Sinov obyekt', PUL.shartnoma] },
     { nom: 'murojaatlar', yol: '/admin/murojaatlar', asosiy: 'bolim=aloqalar', kor: ['Yangi murojaat'] },
-    { nom: 'obyekt portali', yol: '/admin/zakazchik/obyekt/{aB}/{o}', asosiy: 'bolim=obyektlar', kor: ['Yuborilgan hujjatlar'], nuqson: 'R-EKRAN-1 (= R-BUYURTMACHI-1) shlyuz obyekt_id egasi (pudratchi) kompaniyasida a‘zolik so‘raydi: tomon obyektini ocholmaydi' },
+    { nom: 'obyekt portali', yol: '/admin/zakazchik/obyekt/{aB}/{o}', asosiy: 'bolim=obyektlar', kor: ['Yuborilgan hujjatlar'] },
   ] },
   { komp: 'T', rol: 'inspektor', bosh: ['Tekshiruvlar', 'Predpisaniyalar', 'Imzo va qabul navbati'], pulsiz: true, sahifalar: [
     { nom: 'texnik nazorat', yol: '/admin/nazorat', asosiy: 'bolim=obyektlar', kor: ['Sinov obyekt', 'Tekshirish'] },
     { nom: 'tekshiruvlar jurnali', yol: '/admin/nazorat/jurnal', asosiy: 'bolim=tekshiruvlar', kor: ['Bu davrda tekshiruv yo‘q'] },
     { nom: 'AOSR stoli', yol: '/admin/nazorat/aosr', asosiy: 'bolim=nazorat_aosr_stol', kor: ['Qaror kutayotgan'] },
     { ...MOLIYA_YOPIQ },
-    { nom: 'obyekt portali', yol: '/admin/zakazchik/obyekt/{aT}/{o}', asosiy: 'bolim=obyektlar', kor: ['Yuborilgan hujjatlar'], nuqson: 'R-EKRAN-1 shlyuz obyekt_id egasi kompaniyasida a‘zolik so‘raydi' },
+    { nom: 'obyekt portali', yol: '/admin/zakazchik/obyekt/{aT}/{o}', asosiy: 'bolim=obyektlar', kor: ['Yuborilgan hujjatlar'] },
   ] },
   { komp: 'P', rol: 'pto', bosh: ['Ishimni yozish', 'Aktim', 'To‘lov holati'], sahifalar: [
     { nom: 'menga taklif qilingan ishlar', yol: '/admin/subpudratchi', asosiy: 'bolim=sub_ishlarim', kor: ['Menga topshirilgan ishlar', 'Shartnomalarim'], yoq: [PUL.f2, PUL.shartnoma, PUL.smeta] },

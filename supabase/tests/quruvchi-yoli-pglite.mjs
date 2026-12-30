@@ -4,7 +4,8 @@
 // Harness: supabase/tests/lib/quruvchi-bootstrap.mjs — baseline/inventory asos jadvallari + HAMMA migratsiya iborama-ibora
 // (yiqilganlari jurnalga). Mavjud neighbour pglite testlari STUB ishlatadi; bu yerda haqiqiy funksiyalar zanjiri ishlaydi.
 // Natija: docs/QURUVCHI_YOLI_SINOV.md ga qo'lda o'tkaziladigan hisobot (stdout) + fixtures/quruvchi-yoli/*.json.
-// Qadam holatlari: PASS | FAIL (haqiqiy nuqson yoki kutilmagan) | CANNOT (ishga tushirib bo'lmadi — sabab yoziladi).
+// Qadam holatlari: PASS | FAIL (haqiqiy nuqson yoki kutilmagan) | CANNOT (ishga tushirib bo'lmadi — sabab yoziladi) |
+// KUTADI (faqat SINOV_REJIM=prod: tuzatish repoda bor, prodga hali qo'llanmagan). FAIL yoki CANNOT bo'lsa chiqish kodi 1.
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -82,13 +83,14 @@ async function qadam(id, nom, fn) {
     if (e instanceof Cannot) { q.holat = 'CANNOT'; q.izoh.push(e.message); }
     else { q.holat = 'FAIL'; q.izoh.push('KUTILMAGAN: ' + (e.stack ?? e.message).split('\n').slice(0, 2).join(' / ')); nuqsonlar.push({ qadam: id, ... { kutilgan: 'qadam xatosiz', haqiqiy: String(e.message).slice(0, 300), daraja: 'tekshirilmagan' } }); }
   }
-  if (q.holat === 'PASS' && q.fails) q.holat = 'FAIL';
+  if (q.holat === 'PASS' && q.fails) q.holat = 'FAIL'; else if (q.holat === 'PASS' && q.kutadi) q.holat = 'KUTADI';
 }
 /** tekshiruv: shart bajarilmasa — nuqson yoziladi (qadam FAIL), lekin qadam davom etadi */
-function tek(shart, nom, { kutilgan, haqiqiy, fayl, daraja = 'o\'rta', harness = false } = {}) {
+function tek(shart, nom, { kutilgan, haqiqiy, fayl, daraja = 'o\'rta', harness = false, kutadi } = {}) {
   curStep.tekshiruv++;
   if (shart) return true;
-  curStep.fails = (curStep.fails ?? 0) + 1;
+  if (kutadi && process.env.SINOV_REJIM === 'prod') nom += ` [bugungi prod: ${kutadi} hali qo'llanmagan]`; else { curStep.fails = (curStep.fails ?? 0) + 1; }
+  if (kutadi && process.env.SINOV_REJIM === 'prod') curStep.kutadi = true;
   curStep.izoh.push(`✗ ${nom}: kutilgan=${JSON.stringify(kutilgan)} haqiqiy=${JSON.stringify(haqiqiy)}`);
   nuqsonlar.push({ qadam: curStep.id, nom, kutilgan, haqiqiy, fayl, daraja, harness });
   return false;
@@ -262,7 +264,14 @@ await qadam('07', 'ta\'minot: zayavka -> tasdiq -> xarid -> keldi (t2_zayavka_*)
   tek(k.v?.ok === true, 'xarid keldi', { kutilgan: 'ok', haqiqiy: k.v ?? k.msg });
 });
 
-await qadam('08', 'ombor: prixod + sarf berish (t2_ombor_prixod_v3, t2_ombor_chiqim_v1, t2_ombor_qoldiq_v2)', async () => {
+/** Obyekt qoldig'i (M-29 shu yerdan yechadi). */
+const obyektQoldiq = async (nomi) => num((await one(`select qoldiq from t2_sklad_qoldiq where obyekt_id = $1 and nomi = $2`, [S.o, nomi]))?.qoldiq);
+
+await qadam('08', 'ombor: prixod + obyektga berish (t2_ombor_prixod_v3, t2_ombor_chiqim_v1, t2_ombor_qoldiq_v2)', async () => {
+  // 07 dagi «keldi» molni to'g'ridan obyektga yozgan: 1 harakat, obyektda 10.2 m3. Markaziy ombor hali bo'sh.
+  const harakat = () => sql(`select operatsiya, obyekt_id, c11_sklad_id, obyomi::float8 h, manba, id, c11_juft_id from t2_sklad_harakat where kompaniya_id = $1 order by id`, [S.k]);
+  eq((await harakat()).map((h) => [h.operatsiya, h.obyekt_id, h.h, h.manba]), [['prixod', S.o, 10.2, 'zayavka_xarid']], '07 dan: «keldi» obyektga bitta kirim yozgan');
+  eq(await obyektQoldiq('Beton M300'), 10.2, '07 dan: obyekt qoldig\'i 10.2 m3');
   const sk = await one(`insert into t2_sklad_mustaqil(kompaniya_id, nomi, holat) values ($1, 'Sinov ombor', 'faol') returning id`, [S.k]);
   S.sklad = sk.id;
   const x = await rpc('t2_ombor_prixod_v3', { p_actor_id: S.u.kuzatuvchi, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 10.2, p_sana: '2026-11-05', p_postavshik: 'Sinov Yetkazuvchi', p_tur: 'mat', p_izoh: null, p_sf: 'SF-1', p_narx: 500000, p_nds_holati: 'nds_siz', p_narx_xom: null, p_operation_id: opOf('pr-x') });
@@ -271,15 +280,21 @@ await qadam('08', 'ombor: prixod + sarf berish (t2_ombor_prixod_v3, t2_ombor_chi
   tek(p.v?.ok === true, 'prixod yozildi', { kutilgan: 'ok', haqiqiy: p.v ?? p.msg });
   const rep = await rpc('t2_ombor_prixod_v3', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 10.2, p_sana: '2026-11-05', p_postavshik: 'Sinov Yetkazuvchi', p_tur: 'mat', p_izoh: null, p_sf: 'SF-1', p_narx: 500000, p_nds_holati: 'nds_siz', p_narx_xom: null, p_operation_id: opOf('pr1') });
   tek(rep.v?.ok === true, 'takror prixod ok qaytaradi', { kutilgan: 'ok', haqiqiy: rep.v ?? rep.msg });
-  const n = await one(`select count(*)::int n from t2_sklad_harakat where kompaniya_id = $1`, [S.k]); eq(n.n, 1, 'idempotentlik: bitta harakat');
+  eq((await harakat()).slice(1).map((h) => [h.operatsiya, h.obyekt_id, h.c11_sklad_id, h.h, h.manba]), [['prixod', null, S.sklad, 10.2, 'ombor_prixod_v1']], 'idempotentlik: markaziy omborga bitta kirim');
   const c = await rpc('t2_ombor_chiqim_v1', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 6, p_sana: '2026-11-10', p_qabul_qiluvchi: 'Sinov Prorab', p_qabul_turi: 'brigada', p_obyekt_id: S.o, p_izoh: null, p_operation_id: opOf('ch1'), p_manfiy_ruxsat: false }, '08b-chiqim');
-  tek(c.v?.ok === true, 'ishga sarf berildi (6 m3)', { kutilgan: 'ok', haqiqiy: c.v ?? c.msg });
+  tek(c.v?.ok === true, 'obyektga berildi (6 m3)', { kutilgan: 'ok', haqiqiy: c.v ?? c.msg });
+  const c2 = await rpc('t2_ombor_chiqim_v1', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 6, p_sana: '2026-11-10', p_qabul_qiluvchi: 'Sinov Prorab', p_qabul_turi: 'brigada', p_obyekt_id: S.o, p_izoh: null, p_operation_id: opOf('ch1'), p_manfiy_ruxsat: false });
+  eq([c2.v?.ok, c2.v?.takror], [true, true], 'takror berish ikkinchi ko\'chirish qilmaydi');
+  // Berish ikki tomonlama: markazdan rasxod 6 <-> obyektga prixod 6 (bir-biriga bog'langan juft).
+  const juft = (await harakat()).slice(2); const ob = juft.find((h) => h.obyekt_id === S.o), mz = juft.find((h) => h.c11_sklad_id === S.sklad);
+  eq([juft.length, ob?.operatsiya, ob?.h, mz?.operatsiya, mz?.h, mz?.c11_juft_id === ob?.id], [2, 'prixod', 6, 'rasxod', 6, true], 'berish jufti: markazdan rasxod 6, obyektga prixod 6');
+  eq(await obyektQoldiq('Beton M300'), 16.2, 'obyekt qoldig\'i 10.2 + 6 = 16.2 m3');
   const ortiq = await rpc('t2_ombor_chiqim_v1', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 100, p_sana: '2026-11-10', p_qabul_qiluvchi: 'Sinov Prorab', p_qabul_turi: 'brigada', p_obyekt_id: S.o, p_izoh: null, p_operation_id: opOf('ch2'), p_manfiy_ruxsat: false });
   tek(rad(ortiq), 'qoldiqdan ortiq chiqim rad etiladi (manfiy qoldiq yo\'q)', { kutilgan: 'rad', haqiqiy: ortiq.v ?? ortiq.msg, daraja: 'yuqori' });
   const q = await rpc('t2_ombor_qoldiq_v2', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_filtr: { __j: {} }, p_limit: 50, p_offset: 0 }, '08c-qoldiq');
   // 10.2 - 6 = 4.2 m3
-  const qs = JSON.stringify(q.v ?? q.msg);
-  tek(/4\.2\b/.test(qs), 'qoldiq 4.2 m3 (10.2 - 6)', { kutilgan: 4.2, haqiqiy: qs.slice(0, 300) });
+  eq((q.v?.qatorlar ?? []).filter((x) => x.nomi === 'Beton M300').map((x) => num(x.qoldiq)), [4.2], 'markaziy ombor qoldig\'i 4.2 m3 (10.2 - 6)');
+  eq(await obyektQoldiq('Beton M300'), 16.2, 'rad etilgan ortiqcha chiqim obyekt qoldig\'ini o\'zgartirmaydi');
   const q2 = await rpc('t2_ombor_qoldiq_v2', { p_actor_id: S.boss2, p_kompaniya_id: S.k, p_sklad_id: S.sklad, p_filtr: { __j: {} }, p_limit: 50, p_offset: 0 });
   tek(rad(q2), 'boshqa kompaniya qoldiqni ko\'rmaydi', { kutilgan: 'rad', haqiqiy: q2.v ?? q2.msg });
 });
@@ -315,7 +330,7 @@ await qadam('10', 'ish jurnali (mijoz agregati: t2_akt/t2_akt_qator fakt qatorla
   const r = await sql(`select a.id, a.oy, a.sana, aq.qator_id, aq.hajm, aq.summa from t2_akt a join t2_akt_qator aq on aq.akt_id = a.id where a.obyekt_id = $1 and a.tur = 'fakt' and a.holat <> 'bekor' order by a.id`, [S.o]);
   eq(r.length, 2, '2 ta jurnal yozuvi');
   eq(r.map((x) => num(x.hajm)), [6, 12], 'jurnal hajmlari');
-  writeFileSync(FIX + '10-ish-jurnali-qatorlar.json', JSON.stringify({ rpc: 'TABLE t2_akt+t2_akt_qator (mijoz o\'qiydi)', rows: r }, null, 2)); fixList.push('10-ish-jurnali-qatorlar.json');
+  if (FIX_YOZ) writeFileSync(FIX + '10-ish-jurnali-qatorlar.json', JSON.stringify({ rpc: 'TABLE t2_akt+t2_akt_qator (mijoz o\'qiydi)', rows: r }, null, 2)); fixList.push('10-ish-jurnali-qatorlar.json');
   // Fakt qatorida narx saqlanmaydi (narx F-2 da qayd etiladi): summa = null (noma'lum), 0 EMAS.
   eq(r.map((x) => x.summa), [null, null], 'fakt qator summasi noma\'lum = null (0 emas)');
 });
@@ -339,9 +354,23 @@ await qadam('11', 'AOSR (t2_aosr_yoz_v2)', async () => {
   tek(/aosr_yoz_v2:\s*'document\.write'/.test(pol), 'AOSR yozish ruxsati gateway siyosatida (document.write) belgilangan', { kutilgan: 'document.write', haqiqiy: 'yo\'q' });
 });
 
+/** F-2 qatorlari haqiqiy shaklda: ish narxsiz (ongli), narx uning resurslarida (hajm = norma x ish hajmi). Shunda hujjat jami = yadro jami. */
+async function f2Ish(ishId, hajm, stornoAkt = null) {
+  const res = await sql(`select id, coalesce(norma, hajm / (select w.hajm from t2_qator w where w.id = $1))::float8 norma, narx::float8 narx from t2_qator q where ota_id = $1 and versiya_holat = 'faol'
+     and not exists (select 1 from t2_qator z where z.replaces_line_id = q.id) order by id`, [ishId]);
+  const m2 = (x) => Math.round(x * 1e6) / 1e6;
+  const l = [{ qator_id: ishId, certified_quantity: hajm, price_intentionally_absent: true },
+    ...res.map((r) => { const h = m2(hajm * r.norma); return { qator_id: r.id, certified_quantity: h, ...(r.narx == null ? { price_intentionally_absent: true } : { certified_unit_price: r.narx, certified_amount: m2(h * r.narx) }) }; })];
+  if (!stornoAkt) return l;
+  for (const x of l) { const mq = (await one(`select id from t2_akt_qator where akt_id = $1 and qator_id = $2`, [stornoAkt, x.qator_id])).id; Object.assign(x, { manba_akt_qator_id: mq, raw_snapshot: { source: 'storno', stornoOf: stornoAkt }, izoh: 'storno: ortiqcha yozilgan' }); }
+  return l;
+}
+
 await qadam('12', 'F-2 qoralama (1-oy) + bir obyekt/bir oy qoidasi (t2_akt_yarat_v2)', async () => {
-  // 1-oy F-2: A 6 x 1 760 000.00 = 10 560 000.00; B 12 x 1 000 000.00 = 12 000 000.00; jami 22 560 000.00 (ustamasiz, QQS siz).
-  const lines = [{ qator_id: S.ishA, certified_quantity: 6, certified_unit_price: 1760000, certified_amount: 10560000 }, { qator_id: S.ishB, certified_quantity: 12, certified_unit_price: 1000000, certified_amount: 12000000 }];
+  // 1-oy F-2, A 6 m3: beton 6.12 x 500 000 = 3 060 000; armatura 0.6 x 12 000 000 = 7 200 000; ishchi 30 x 10 000 = 300 000; qoplama 12 m2 NARXSIZ -> 10 560 000.00.
+  // B 12 m2: qolip taxtasi 6 x 2 000 000 = 12 000 000.00. Jami 22 560 000.00 (ustamasiz, QQS siz).
+  const lines = [...await f2Ish(S.ishA, 6), ...await f2Ish(S.ishB, 12)];
+  eq(lines.map((x) => x.certified_amount ?? null), [null, 3060000, 7200000, 300000, null, null, 12000000], 'F-2 qatorlari: pul faqat resurslarda');
   const x = await sinay(() => rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-11-01', p_qatorlar: { __j: lines }, p_actor_id: S.u.kuzatuvchi, p_raqam: 'F2-11', p_operation_id: opOf('f2x'), p_manba: 'sinov' }));
   tek(rad(x), 'kuzatuvchi F-2 tuza olmaydi (SQL darajasida)', { kutilgan: 'rad', haqiqiy: x.v ?? x.msg, fayl: 'migrations: t2_akt_yarat_v2 faqat t2_actor_kompaniya_azo_tekshir; f2.prepare faqat gateway siyosatida (write-command-policy.ts:138)', daraja: 'o\'rta' });
   const polF = readFileSync(new URL('../../frontend/functions/_shared/write-command-policy.ts', import.meta.url), 'utf8');
@@ -360,8 +389,8 @@ await qadam('12', 'F-2 qoralama (1-oy) + bir obyekt/bir oy qoidasi (t2_akt_yarat
   // Boshqa qator bilan 2-hujjat: qoida "obyekt x oy = bitta F-2" bo'lsa bu ham rad etilishi kerak.
   const ek = await rpc('t2_ish_abc_saqla_v1', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_obyekt_id: S.o, p_command: 'additional', p_ota_qator_id: S.bolim, p_almashtirilayotgan_qator_id: null, p_ish: { __j: { nom: 'Qo\'shimcha ish C', birlik: 'sht', hajm: 1 } }, p_resurslar: { __j: [{ nom: 'Detal', birlik: 'sht', hajm: 1, kat: 'МАТ', narx: 100000 }] }, p_fakt_hajm: null, p_sana: null, p_sabab: 'sinov C', p_operation_id: opOf('ishC'), p_kutilgan_versiya: (await one(`select versiya from t2_qator where id = $1`, [S.bolim])).versiya });
   S.ishC = ek.v?.qator_id;
-  const ikkinchi = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-11-01', p_qatorlar: { __j: [{ qator_id: S.ishC, certified_quantity: 1, certified_unit_price: 100000, certified_amount: 100000 }] }, p_actor_id: S.u.pto, p_raqam: 'F2-11c', p_operation_id: opOf('f2m1-c'), p_manba: 'sinov' }, '12c-f2-ikkinchi-hujjat');
-  tek(rad(ikkinchi), 'bir obyekt/bir oy: BOSHQA qator bilan ikkinchi F-2 qoralama ham rad etilishi kerak (qoida: obyekt x oy = bitta F-2)', { kutilgan: 'rad', haqiqiy: ikkinchi.v ?? ikkinchi.msg, fayl: 'migrations: t2_akt_yarat_v2 -> _t2_f2_qator_kesish_v1 faqat bir xil QATOR kesishishini tekshiradi, hujjat sonini emas', daraja: 'o\'rta' });
+  const ikkinchi = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-11-01', p_qatorlar: { __j: await f2Ish(S.ishC, 1) }, p_actor_id: S.u.pto, p_raqam: 'F2-11c', p_operation_id: opOf('f2m1-c'), p_manba: 'sinov' }, '12c-f2-ikkinchi-hujjat');
+  tek(ikkinchi.v?.code === 'F2_OY_HUJJAT_BOR', 'bir obyekt/bir oy: BOSHQA qator bilan ikkinchi F-2 qoralama ham rad etilishi kerak (qoida: obyekt x oy = bitta F-2)', { kutadi: '20270212014400', kutilgan: 'rad', haqiqiy: ikkinchi.v ?? ikkinchi.msg, fayl: 'migrations: t2_akt_yarat_v2 -> _t2_f2_qator_kesish_v1 faqat bir xil QATOR kesishishini tekshiradi, hujjat sonini emas', daraja: 'o\'rta' });
   if (ikkinchi.v?.ok === true) S.f2m1b = ikkinchi.v.akt_id;
   const t = await rpc('t2_f2_oy_takror_v1', { p_kompaniya_id: S.k, p_actor_id: S.u.pto, p_obyekt_ids: [S.o], p_oy: '2026-11-01' }, '12d-f2-oy-takror-hisobot');
   tek(!t.threw, 't2_f2_oy_takror_v1 o\'qiladi', { kutilgan: 'jsonb', haqiqiy: t.msg ?? 'ok' });
@@ -406,7 +435,7 @@ await qadam('13', 'F-2 tasdiqlash zanjiri (1-oy): draft -> submitted -> checked 
   // SoD: korporativ rejimda bir kishi yuborib-tekshira olmaydi (boshqa oy, rollback)
   const sod = await sinay(async () => {
     await db.query(`update t2_kompaniya set f2_tasdiq_rejimi = 'korporativ' where id = $1`, [S.k]);
-    const n = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-10-01', p_qatorlar: { __j: [{ qator_id: S.ishA, certified_quantity: 1, certified_unit_price: 1760000, certified_amount: 1760000 }] }, p_actor_id: S.u.pto, p_raqam: 'F2-10', p_operation_id: opOf('sod-n'), p_manba: 'sinov' });
+    const n = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-10-01', p_qatorlar: { __j: await f2Ish(S.ishA, 1) }, p_actor_id: S.u.pto, p_raqam: 'F2-10', p_operation_id: opOf('sod-n'), p_manba: 'sinov' });
     const hh = await holatOl(n.v?.akt_id);
     await trans(n.v.akt_id, 'submitted', S.u.pto, hh.versiya, 'sod-1');
     const h2 = await holatOl(n.v.akt_id);
@@ -417,12 +446,8 @@ await qadam('13', 'F-2 tasdiqlash zanjiri (1-oy): draft -> submitted -> checked 
 
 await qadam('14', 'M-29 (material sarfi): t2_m29_bajar_v2', async () => {
   const bet = await one(`select id from t2_qator where ota_id = $1 and nom = 'Beton M300'`, [S.ishA]);
-  // Obyekt ombori (t2_sklad_qoldiq) prodda t2_skladga_yozish / trg_t2_akt_qator_sklad bilan to'ladi — ikkalasi ham repoda YO'Q (07-qadam).
-  // Standalone ombordan «obyektga chiqim» (08) obyekt qoldig'ini oshirmaydi. Haqiqiy M-29 funksiyasini sinash uchun qoldiq QO'LDA seed qilinadi.
-  const bosh = await rpc('t2_m29_bajar_v2', { p_actor_id: S.u.prorab, p_kompaniya_id: S.k, p_obyekt_id: S.o, p_davr: '2026-11', p_qatorlar: { __j: [{ nomi: 'Beton M300', birligi: 'm3', miqdor: 6, qatorlar: [{ qator_id: bet.id, miqdor: 6 }] }] }, p_operation_id: opOf('m29-0') }, '14z-m29-qoldiqsiz');
-  eq(bosh.v?.code, 'QOLDIQ_YETMAYDI', 'obyekt qoldig\'i bo\'lmasa M-29 QOLDIQ_YETMAYDI (standalone ombor chiqimi obyekt qoldig\'ini oshirmaydi)');
-  nuqsonlar.push({ qadam: '14', nom: 'ombor chiqimi (08) M-29 obyekt qoldig\'iga tushmaydi', kutilgan: 'standalone ombordan obyektga chiqim -> obyekt qoldig\'i (M-29 manbai)', haqiqiy: 'QOLDIQ_YETMAYDI bor=0; obyekt qoldig\'i faqat t2_skladga_yozish/trg_t2_akt_qator_sklad (repoda yo\'q) orqali', fayl: 'migrations: t2_m29_bajar_v1 (t2_sklad_qoldiq) / t2_ombor_chiqim_v1', daraja: 'o\'rta', harness: false });
-  await sql(`insert into t2_sklad_qoldiq(kompaniya_id, obyekt_id, turi, nomi, birligi, qoldiq, versiya, oxirgi_harakat) values ($1, $2, 'mat', 'Beton M300', 'm3', 6, 1, now())`, [S.k, S.o]);
+  // Manba — obyekt qoldig'i: 07 «keldi» (10.2) + 08 ombordan berilgan (6) = 16.2 m3. Qo'lda hech narsa kiritilmaydi.
+  eq(await obyektQoldiq('Beton M300'), 16.2, 'M-29 dan oldin obyekt qoldig\'i 16.2 m3');
   const q = [{ nomi: 'Beton M300', birligi: 'm3', miqdor: 6, qatorlar: [{ qator_id: bet.id, miqdor: 6 }] }];
   const x = await sinay(() => rpc('t2_m29_bajar_v2', { p_actor_id: S.u.kuzatuvchi, p_kompaniya_id: S.k, p_obyekt_id: S.o, p_davr: '2026-11', p_qatorlar: { __j: q }, p_operation_id: opOf('m29-x') }));
   tek(rad(x), 'kuzatuvchi M-29 bajara olmaydi', { kutilgan: 'rad', haqiqiy: x.v ?? x.msg });
@@ -432,8 +457,10 @@ await qadam('14', 'M-29 (material sarfi): t2_m29_bajar_v2', async () => {
   tek(rep.v?.ok === true, 'idempotentlik: takror M-29 ok (ikkilanmaydi)', { kutilgan: 'ok', haqiqiy: rep.v ?? rep.msg });
   const n = await one(`select count(*)::int n, coalesce(sum(miqdor),0) s from t2_m29_chiqim_qator where obyekt_id = $1`, [S.o]);
   eq([n.n, num(n.s)], [1, 6], 'M-29 taqsimoti: 1 yozuv, 6 m3 (takrordan ikkilanmagan)');
-  const og = await rpc('t2_m29_bajar_v2', { p_actor_id: S.u.prorab, p_kompaniya_id: S.k, p_obyekt_id: S.o, p_davr: '2026-11', p_qatorlar: { __j: [{ nomi: 'Beton M300', birligi: 'm3', miqdor: 50, qatorlar: [{ qator_id: bet.id, miqdor: 50 }] }] }, p_operation_id: opOf('m29-og') });
-  tek(rad(og), 'berilganidan ortiq sarf (50 > 6) rad etiladi', { kutilgan: 'rad', haqiqiy: og.v ?? og.msg, daraja: 'yuqori' });
+  eq(await obyektQoldiq('Beton M300'), 10.2, 'sarf obyekt qoldig\'idan yechildi: 16.2 - 6 = 10.2 (bir marta)');
+  const og = await rpc('t2_m29_bajar_v2', { p_actor_id: S.u.prorab, p_kompaniya_id: S.k, p_obyekt_id: S.o, p_davr: '2026-12', p_qatorlar: { __j: [{ nomi: 'Beton M300', birligi: 'm3', miqdor: 50, qatorlar: [{ qator_id: bet.id, miqdor: 50 }] }] }, p_operation_id: opOf('m29-og') }, '14z-m29-qoldiqsiz');
+  eq(og.v?.code, 'QOLDIQ_YETMAYDI', 'obyektda boridan ortiq sarf (50 > 10.2) rad etiladi', { daraja: 'yuqori' });
+  eq(await obyektQoldiq('Beton M300'), 10.2, 'rad etilgan sarf qoldiqqa tegmaydi');
   const lst = await rpc('t2_m29_chiqim_izi_v1', { p_actor_id: S.u.pto, p_kompaniya_id: S.k, p_obyekt_id: S.o, p_davr: '2026-11' }, '14b-m29-izi');
   tek(!lst.threw && lst.v?.ok !== false, 'M-29 izi o\'qiladi', { kutilgan: 'ok', haqiqiy: lst.v ?? lst.msg });
 });
@@ -444,10 +471,10 @@ await qadam('15', 'nakopitelniy (t2_nakopitelniy_v2) — 1-oy', async () => {
   S.nak1 = r.v;
   const bg = await rpc('t2_nakopitelniy_v2', { p_obyekt_id: S.o, p_actor_id: S.boss2, p_davr: '2026-11-30', p_limit: 10, p_faqat_faol: false, p_offset: 0 });
   tek(rad(bg), 'boshqa kompaniya nakopitelniyni ko\'rmaydi', { kutilgan: 'rad', haqiqiy: bg.v ? JSON.stringify(bg.v).slice(0, 120) : bg.msg });
-  tek(r.v?.jami?.baseline_summa === null, 'baza (baseline) yo\'q obyektda baseline_summa null bo\'lishi kerak, 0 emas (aks holda narx_variance_summa = butun jami)', { kutilgan: null, haqiqiy: { baseline_summa: r.v?.jami?.baseline_summa, narx_variance_summa: r.v?.jami?.narx_variance_summa }, fayl: 'migrations: t2_nakopitelniy_v2 jami.baseline_summa (repo\'dagi tarjima; prod yamoqli versiya farq qilishi mumkin)', daraja: 'o\'rta' });
-  tek(typeof r.v?.davrlar?.[0]?.davr_muhr !== 'boolean', 'davrlar[].davr_muhr: mijoz turi string|null (t2-nakopitelniy.ts:56); server boolean qaytaradi', { kutilgan: 'string|null', haqiqiy: typeof r.v?.davrlar?.[0]?.davr_muhr, fayl: 'frontend/src/api/t2-nakopitelniy.ts:56 vs migrations t2_nakopitelniy_v2 davrlar', daraja: 'past' });
-  const s = JSON.stringify(r.v ?? {});
-  tek(/22560000/.test(s), 'nakopitelniy 1-oy jami 22 560 000 ni o\'z ichiga oladi', { kutilgan: 22560000, haqiqiy: s.slice(0, 400) });
+  eq([tiyin(r.v?.jami?.baseline_summa), num(r.v?.jami?.narx_variance_summa)], [2256000000, 0], 'smeta narxida yozilgan F-2: baza summasi 22 560 000.00, narx farqi 0');
+  const mt = readFileSync(new URL('../../frontend/src/api/t2-nakopitelniy.ts', import.meta.url), 'utf8');
+  eq([r.v?.davrlar?.[0]?.davr_muhr, /davr_muhr: boolean \| null/.test(mt)], [false, true], 'davrlar[].davr_muhr: server boolean, mijoz turi ham boolean | null');
+  eq([tiyin(r.v?.jami?.jami_tasdiqlangan_summa), tiyin(r.v?.jami?.joriy_tasdiqlangan_summa)], [2256000000, 2256000000], 'nakopitelniy 1-oy: jami va joriy tasdiqlangan 22 560 000.00');
 });
 
 await qadam('16', 'Forma-3 (t2_forma3_yarat_v1 / dastlabki / royxat) — 1-oy', async () => {
@@ -459,7 +486,7 @@ await qadam('16', 'Forma-3 (t2_forma3_yarat_v1 / dastlabki / royxat) — 1-oy', 
   const rep = await rpc('t2_forma3_yarat_v1', { p_actor_id: S.u.bugalter, p_loyiha_id: S.loyiha, p_obyekt_id: S.o, p_shartnoma_id: S.sh, p_davr_boshi: '2026-11-01', p_davr_oxiri: '2026-11-30', p_akt_ids: [S.f2m1], p_raqam: 'F3-11', p_operation_id: opOf('f3-1') });
   eq([rep.v?.ok, rep.v?.takror, rep.v?.forma3_id], [true, true, S.f3], 'idempotentlik: takror operation_id bir xil Forma-3');
   eq(tiyin(r.v?.bajarilgan_f2_summa), 2256000000, 'Forma-3 bajarilgan F-2 summasi 22 560 000.00');
-  eq(r.v?.f2_summa_nomalum, 0, 'noma\'lum F-2 summa soni 0');
+  eq(r.v?.f2_summa_nomalum, 1, 'narxi noma\'lum 1 ta material (Qoplama) ochiq aytiladi, 0 deb yutilmaydi');
   const dup = await rpc('t2_forma3_yarat_v1', { p_actor_id: S.u.bugalter, p_loyiha_id: S.loyiha, p_obyekt_id: S.o, p_shartnoma_id: S.sh, p_davr_boshi: '2026-11-01', p_davr_oxiri: '2026-11-30', p_akt_ids: [S.f2m1], p_raqam: 'F3-11b', p_operation_id: opOf('f3-dup') });
   tek(rad(dup), 'bir F-2 ikkinchi Forma-3 ga kirmaydi', { kutilgan: 'rad', haqiqiy: dup.v ?? dup.msg });
   const d = await rpc('t2_forma3_dastlabki_v1', { p_forma3_id: S.f3, p_actor_id: S.u.bugalter }, '16b-forma3-dastlabki');
@@ -504,36 +531,34 @@ await qadam('18', '2-oy: fakt + F-2 storno + zamena + totallar qaytishi', async 
   const wa = await one(`select summa from t2_qator where id = $1`, [S.ishA]);
   eq(tiyin(wa.summa), 1920000000, 'zamenadan keyin A ish jami 19 200 000.00 (17 600 000 + 1 600 000)');
   const eski = await one(`select nom, summa, hajm, change_type, zamena from t2_qator where id = $1`, [q.id]);
-  tek(eski.summa === null || num(eski.summa) === 0 || true, 'eski qator saqlanadi (izoh uchun)', { kutilgan: 'saqlanadi', haqiqiy: eski });
+  eq([eski?.nom, num(eski?.hajm), eski?.summa], ['Qoplama', 20, null], 'asl smeta qatori o\'zgarmaydi (hajm 20, narxi noma\'lum)');
   // 2-oy fakt: A 3 m3 (5-dekabr)
   const f = await rpc('t2_fakt_yoz_v2', { p_obyekt_id: S.o, p_sana: '2026-12-05', p_qatorlar: { __j: [{ qator_id: S.ishA, hajm: 3 }] }, p_actor_id: S.u.prorab, p_operation_id: opOf('f-a2'), p_izoh: null, p_raqam: null, p_actor_label: null }, '18b-fakt-m2');
   tek(f.v?.ok === true, '2-oy fakt yozildi', { kutilgan: 'ok', haqiqiy: f.v ?? f.msg });
-  // 2-oy F-2: A +3 x 1 760 000 = 5 280 000.00; B storno -2 x 1 000 000 = -2 000 000.00 (manba: 1-oy F-2); jami 3 280 000.00
-  const bM1 = await one(`select id from t2_akt_qator where akt_id = $1 and qator_id = $2`, [S.f2m1, S.ishB]);
-  const lines2 = [{ qator_id: S.ishA, certified_quantity: 3, certified_unit_price: 1760000, certified_amount: 5280000 },
-    { qator_id: S.ishB, certified_quantity: -2, certified_unit_price: 1000000, certified_amount: -2000000, manba_akt_qator_id: bM1.id, raw_snapshot: { source: 'storno', stornoOf: S.f2m1 }, izoh: 'storno: 2 m2 ortiqcha yozilgan' }];
+  // 2-oy F-2, A +3 m3 (zamenadan keyin): beton 3.06 x 500 000 = 1 530 000; armatura 0.3 x 12 000 000 = 3 600 000; ishchi 15 x 10 000 = 150 000;
+  // qoplama keramik 6 x 80 000 = 480 000 -> 5 760 000.00. B storno -2 m2: taxta -1 x 2 000 000 = -2 000 000.00 (manba: 1-oy F-2). Jami 3 760 000.00
+  const lines2 = [...await f2Ish(S.ishA, 3), ...await f2Ish(S.ishB, -2, S.f2m1)]; const bM1 = { id: lines2.at(-1).manba_akt_qator_id }, bRes = lines2.at(-1).qator_id;
   const r = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-12-01', p_qatorlar: { __j: lines2 }, p_actor_id: S.u.pto, p_raqam: 'F2-12', p_operation_id: opOf('f2m2'), p_manba: 'sinov' }, '18c-f2-m2-storno');
   tek(r.v?.ok === true, '2-oy F-2 (storno bilan) yaratildi', { kutilgan: 'ok', haqiqiy: r.v ?? r.msg });
   S.f2m2 = r.v?.akt_id;
-  eq(tiyin((await one(`select hujjat_jami from t2_akt where id = $1`, [S.f2m2]))?.hujjat_jami), 328000000, '2-oy F-2 jami 3 280 000.00 (5 280 000 - 2 000 000)');
-  // Storno noto'g'ri: manba hajmidan ortiq (-15 > 12) rad
-  const ortiq = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-10-01', p_qatorlar: { __j: [{ qator_id: S.ishB, certified_quantity: -15, certified_unit_price: 1000000, certified_amount: -15000000, manba_akt_qator_id: bM1.id, raw_snapshot: { source: 'storno', stornoOf: S.f2m1 } }] }, p_actor_id: S.u.pto, p_raqam: 'F2-s', p_operation_id: opOf('f2-so'), p_manba: 'sinov' }, '18d-storno-ortiq');
-  const markersiz = await sinay(() => rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-10-01', p_qatorlar: { __j: [{ qator_id: S.ishB, certified_quantity: -15, certified_unit_price: 1000000, certified_amount: -15000000 }] }, p_actor_id: S.u.pto, p_raqam: 'F2-s2', p_operation_id: opOf('f2-so2'), p_manba: 'sinov' }));
-  tek(rad(markersiz), 'storno belgisiz (raw_snapshot.source/manba_akt_qator_id yo\'q) manfiy qator manba hajmidan ortiq bo\'lsa ham rad etilishi kerak', { kutilgan: 'rad', haqiqiy: markersiz.v?.ok === true ? 'ok:true (qabul qilindi, faqat ogohlantirish)' : (markersiz.v ?? markersiz.msg), fayl: 'migrations: _t2_f2_storno_qatormi — storno tekshiruvi faqat belgilangan qatorlarga; belgisiz manfiy qator chetlab o\'tadi', daraja: 'o\'rta' });
+  eq(tiyin((await one(`select hujjat_jami from t2_akt where id = $1`, [S.f2m2]))?.hujjat_jami), 376000000, '2-oy F-2 jami 3 760 000.00 (5 760 000 - 2 000 000)');
+  // Storno noto'g'ri: manba hajmidan ortiq (-15 > 6) rad
+  const ortiq = await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-10-01', p_qatorlar: { __j: [{ qator_id: bRes, certified_quantity: -15, certified_unit_price: 2000000, certified_amount: -30000000, manba_akt_qator_id: bM1.id, raw_snapshot: { source: 'storno', stornoOf: S.f2m1 } }] }, p_actor_id: S.u.pto, p_raqam: 'F2-s', p_operation_id: opOf('f2-so'), p_manba: 'sinov' }, '18d-storno-ortiq');
+  const markersiz = await sinay(() => rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-10-01', p_qatorlar: { __j: [{ qator_id: bRes, certified_quantity: -15, certified_unit_price: 2000000, certified_amount: -30000000 }] }, p_actor_id: S.u.pto, p_raqam: 'F2-s2', p_operation_id: opOf('f2-so2'), p_manba: 'sinov' }));
+  tek(rad(markersiz), 'storno belgisiz (raw_snapshot.source/manba_akt_qator_id yo\'q) manfiy qator manba hajmidan ortiq bo\'lsa ham rad etilishi kerak', { kutadi: '20270212014400', kutilgan: 'rad', haqiqiy: markersiz.v?.ok === true ? 'ok:true (qabul qilindi, faqat ogohlantirish)' : (markersiz.v ?? markersiz.msg), fayl: 'migrations: _t2_f2_storno_qatormi — storno tekshiruvi faqat belgilangan qatorlarga; belgisiz manfiy qator chetlab o\'tadi', daraja: 'o\'rta' });
   eq(ortiq.v?.code, 'STORNO_LINE_INVALID', 'manbadan ortiq storno rad etiladi');
   // Tasdiqlash 2-oy
   let h = await holatOl(S.f2m2);
   for (const [to, actor, n] of [['submitted', S.u.pto, 'm2-s'], ['checked', S.direktor, 'm2-c'], ['approved', S.direktor, 'm2-a']]) { h = await holatOl(S.f2m2); const t = await trans(S.f2m2, to, actor, h.versiya, n); tek(t.v?.ok === true, `2-oy F-2 ${to}`, { kutilgan: 'ok', haqiqiy: t.v ?? t.msg }); }
   const n2 = await rpc('t2_nakopitelniy_v2', { p_obyekt_id: S.o, p_actor_id: S.u.pto, p_davr: '2026-12-31', p_limit: 200, p_faqat_faol: false, p_offset: 0 }, '18e-nakopitelniy-m2');
-  // Jami 22 560 000 + 3 280 000 = 25 840 000.00
-  tek(/25840000/.test(JSON.stringify(n2.v ?? {})), 'nakopitelniy 2-oy: 25 840 000 (22 560 000 + 3 280 000)', { kutilgan: 25840000, haqiqiy: JSON.stringify(n2.v ?? n2.msg).slice(0, 300) });
+  // Jami 22 560 000 + 3 760 000 = 26 320 000.00
+  eq(tiyin(n2.v?.jami?.jami_tasdiqlangan_summa), 2632000000, 'nakopitelniy 2-oy: 26 320 000.00 (22 560 000 + 3 760 000)');
   // 2-oy F-2 bekor qilinadi (approved -> cancelled) — jami 22 560 000 ga QAYTISHI kerak
   h = await holatOl(S.f2m2);
   const c = await trans(S.f2m2, 'cancelled', S.direktor, h.versiya, 'm2-cancel', 'sinov: storno bekor');
   tek(c.v?.ok === true, 'tasdiqlangan 2-oy F-2 bekor qilindi', { kutilgan: 'ok', haqiqiy: c.v ?? c.msg });
   const n3 = await rpc('t2_nakopitelniy_v2', { p_obyekt_id: S.o, p_actor_id: S.u.pto, p_davr: '2026-12-31', p_limit: 200, p_faqat_faol: false, p_offset: 0 }, '18f-nakopitelniy-bekordan-keyin');
-  const s3 = JSON.stringify(n3.v ?? {});
-  tek(/22560000/.test(s3) && !/25840000/.test(s3), 'bekordan keyin jami aynan 22 560 000 ga qaytdi', { kutilgan: 22560000, haqiqiy: s3.slice(0, 300) });
+  eq(tiyin(n3.v?.jami?.jami_tasdiqlangan_summa), 2256000000, 'bekordan keyin jami aynan 22 560 000.00 ga qaytdi');
 });
 
 await qadam('19', 'solishtirma (sverka): qo\'shimcha kelishuv (DS) yozuvi + moslashtirish', async () => {
@@ -578,7 +603,7 @@ await qadam('20', 'subpudrat: aloqa -> topshiriq -> sub akt -> qabul (alohida ak
   tek(rad(bg), 'boshqa kompaniya direktori GC sub aktini ko\'rmaydi', { kutilgan: 'rad', haqiqiy: bg.v ?? bg.msg });
 });
 
-await qadam('21', 'yuk buyurtmasi: saqlash -> e\'lon (yuk egasi tomoni); tashuvchi taklifi/reys/yetkazish', async () => {
+await qadam('21', 'yuk buyurtmasi: saqlash -> e\'lon (yuk egasi tomoni); davomi rollar/yuk-birja.mjs', async () => {
   const d = { nom: 'Beton tashish', yuk_turi: 'sochma', a_nom: 'Zavod', b_nom: 'Obyekt', masofa_km: 20, tonna: 10, sana_dan: '2026-12-03', sana_gacha: '2026-12-04', tolov_shakli: 'otkazma', narx_taklif_qqs_siz: 1000000 };
   const kz = await sinay(() => rpc('t2_yb_yuk_saqla_v1', { p_kompaniya_id: S.k, p_actor_id: S.u.kuzatuvchi, p_operation_id: opOf('yuk-kz'), p_data: { __j: d } }));
   tek(rad(kz), 'kuzatuvchi yuk e\'lon qoralamasini saqlay olmaydi', { kutilgan: 'rad', haqiqiy: kz.v ?? kz.msg, fayl: 'migrations: t2_yb_yuk_saqla_v1', daraja: 'o\'rta' });
@@ -591,12 +616,12 @@ await qadam('21', 'yuk buyurtmasi: saqlash -> e\'lon (yuk egasi tomoni); tashuvc
   tek(rep.v?.ok === true, 'idempotentlik: takror e\'lon ok', { kutilgan: 'ok', haqiqiy: rep.v ?? rep.msg });
   const bg = await rpc('t2_yb_yuk_elon_v1', { p_kompaniya_id: S.k, p_actor_id: S.boss2, p_operation_id: opOf('yuk-bg'), p_data: { __j: { id: yid, versiya: 1 } } });
   tek(rad(bg), 'boshqa kompaniya e\'lon qila olmaydi', { kutilgan: 'rad', haqiqiy: bg.v ?? bg.msg });
-  cannot('tashuvchi tomoni (taklif -> javob -> reys -> yurish -> yetkazildi -> tasdiq) bajarilmadi: tashuvchi taklifi RPC si (t2_yb_p* guruhi), mashina/haydovchi (t2_tr_mashina) va tashuvchi kompaniya sozlamalari talab qilinadi; ularning yaratish yo\'li bu sinovda xaritalanmagan. Faqat yuk egasi tomoni (saqlash/e\'lon, ruxsat, idempotentlik) sinaldi.');
+  curStep.izoh.push('Tashuvchi tomoni (taklif, qarshi narx, bron, haydovchi, yetkazish, tasdiq, baho) alohida to\'liq sinovda: supabase/tests/rollar/yuk-birja.mjs; o\'z parki reysi: rollar/yuk-reys.mjs.');
 });
 // ---------- hisobot ----------
 const jamla = () => {
-  const c = { PASS: 0, FAIL: 0, CANNOT: 0 }; for (const q of qadamlar) c[q.holat]++; return c;
+  const c = { PASS: 0, FAIL: 0, CANNOT: 0, KUTADI: 0 }; for (const q of qadamlar) c[q.holat]++; return c;
 };
 if (process.env.SINOV_BOOT_JSON && boot.st) writeFileSync(process.env.SINOV_BOOT_JSON, JSON.stringify({ tartib: boot.st.tartib, xatolar: boot.st.xatolar.map(({ toliq, ...x }) => x), jurnal: boot.jurnal }, null, 1));
 console.log(JSON.stringify({ qadamlar, nuqsonlar, boot: { snap: boot.snap, yiqildi: boot.st?.yiqildi, ibora: boot.st?.ibora, fayl: boot.st?.fayl, ms: bootMs }, jami: jamla(), ms: Date.now() - T0 }, null, 1));
-
+process.exitCode = jamla().FAIL + jamla().CANNOT ? 1 : 0;

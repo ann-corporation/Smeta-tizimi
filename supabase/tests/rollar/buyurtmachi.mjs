@@ -8,15 +8,13 @@ const T = '/api/tomon';
 //   transport 5% = 256 500; sklad 2% = 102 600; ИТОГО-1 5 639 100; прочие 10% (shartnoma foizi) = 563 910 -> 6 203 010;
 //   страхование 0,32% = 19 849,63 -> ustamali (ИТОГО-4) 6 222 859,63; QQS 12% = 746 743,16 -> 6 969 602,79.
 const USTAMALI = 6222859.63, QQS_BILAN = 6969602.79;
-const ESHIK = { nuqson: 'R-BUYURTMACHI-1 shlyuz obyekt_id/akt_id egasi (pudratchi) kompaniyasida ham azolik talab qiladi — tomon oynasi yopiq' };
 
 await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, rost, one, sql, rpc, qadam }) => {
   const men = kim('B', 'buyurtmachi'), bBoss = kim('B', 'boss'), bBug = kim('B', 'bugalter'), bKuz = kim('B', 'kuzatuvchi');
   const pto = kim('K', 'pto'), boss = kim('K', 'boss'), kBug = kim('K', 'bugalter'), begona = kim('X', 'boss'); const al = S.aloqa.B;
   const soni = async (j, sh = 'true') => (await one(`select count(*)::int n from ${j} where ${sh}`)).n;
   const ol = (kimsa, bolim, q = {}) => kimsa.ol(T, { bolim, ...q });
-  /** Shlyuz yopiq bo'lsa (ESHIK nuqsoni) keyingi qadamlar uchun shu amalni bazada qiladi; tuzalsa shlyuz javobi ishlatiladi. */
-  const yokiBaza = async (r, nom, args) => (r.j?.ok ? r.j : rpc(nom, args));
+  const yokiBaza = async (r, nom, args) => { rost(nom + ' shlyuz orqali', r.j?.ok === true, r); return r.j; };
   const T0 = { p_actor_id: men.id, p_kompaniya_id: men.kid };
 
   // ── tayyorgarlik (pudratchi, shlyuz orqali): shartnoma ustamasi 10%, dekabr F-2 si
@@ -67,12 +65,12 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
 
   // ── hajm va sverka: ekran aloqa_id + obyekt_id yuboradi
   const doira = { aloqa_id: al, obyekt_id: S.o }, dArgs = { ...T0, p_aloqa_id: al, p_obyekt_id: S.o };
-  const h = await yokiBaza(await ol(men, 'hajm', doira).then((x) => (mumkin('hajm ekrani ochiladi', x, ESHIK), x)), 't2_zakazchik_hajm_v1', { ...dArgs, p_limit: 200, p_offset: 0 });
+  const h = await yokiBaza(await ol(men, 'hajm', doira).then((x) => (mumkin('hajm ekrani ochiladi', x), x)), 't2_zakazchik_hajm_v1', { ...dArgs, p_limit: 200, p_offset: 0 });
   teng('hajm (baza): A 10/3, B 20/0, C 8/0; fakt ochilmagan -> NULL', h.qatorlar?.map((x) => [x.smeta_hajm, x.joriy_hajm, x.fakt_hajm]), [[10, 3, null], [20, 0, null], [8, 0, null]]);
   rost("hajm ko'rinishida narx/summa yo'q", !/narx|summa/i.test(JSON.stringify(h)), h);
-  const sv = async (nom) => { const x = await ol(men, 'sverka', doira); if (nom) mumkin(nom, x, ESHIK); return yokiBaza(x, 't2_zakazchik_sverka_v1', dArgs); };
+  const sv = async (nom) => { const x = await ol(men, 'sverka', doira); if (nom) mumkin(nom, x); return yokiBaza(x, 't2_zakazchik_sverka_v1', dArgs); };
   teng('sverka (baza): bitta akt 6 969 602,79, to\'lov yo\'q', await sv('sverka ekrani ochiladi').then((x) => [x.aktlar?.map((y) => y.qqs_bilan), x.tolovlar]), [[QQS_BILAN], []]);
-  mumkin('obyekt sahifasi: F-2 podvali (ustama=1)', await ol(men, 'obyektlar', { obyekt_id: S.o, ustama: 1 }), ESHIK);
+  mumkin('obyekt sahifasi: F-2 podvali (ustama=1)', await ol(men, 'obyektlar', { obyekt_id: S.o, ustama: 1 }));
   const px = await rpc('t2_zakazchik_obyektlar_v2', { ...T0, p_obyekt_id: S.o, p_ustama: true }); const po = px[0].f2.ustama_jami.podval;
   teng('podval (baza): transport, sklad, ИТОГО-1, прочие, страхование, НДС qo\'lda hisobga teng', [po.tr_mat, po.skl_mat, po.itogo1, po.prochie, po.strax, po.nds, po.vsego], [256500, 102600, 5639100, 563910, 19849.63, 746743.16, QQS_BILAN]);
   const qk = await sv(); const kuzSv = await rpc('t2_zakazchik_sverka_v1', { ...dArgs, p_actor_id: bKuz.id }); rost('sverka ham kuzatuvchiga summasiz', qk.ok && !JSON.stringify(kuzSv.aktlar).includes(String(QQS_BILAN)), kuzSv.aktlar, { nuqson: 'R-BUYURTMACHI-2 sverka summasi pul ruxsati yoq kuzatuvchiga ham boradi' });
@@ -82,7 +80,7 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
   const f3 = await one(`select id, bajarilgan_f2_summa::float8 s from t2_forma3 where raqam = 'F3-12'`); teng("F-3 F-2 asosiga bog'landi (ustamasiz 5 280 000)", f3?.s, 5280000);
   const op2 = crypto.randomUUID(), tol = { amal: 'tolov_xabar', obyekt_id: S.o, forma3_id: f3?.id, summa: 2000000, sana: '2026-12-20', hujjat_raqam: 'PP-1' };
   const tArgs = { ...T0, p_obyekt_id: S.o, p_forma3_id: f3?.id ?? null, p_summa: 2000000, p_sana: '2026-12-20', p_hujjat_raqam: 'PP-1', p_izoh: null, p_operation_id: op2 };
-  const tx = await men.yubor(T, { ...tol, operation_id: op2 }); mumkin("to'lov xabarini yuboradi", tx, ESHIK);
+  const tx = await men.yubor(T, { ...tol, operation_id: op2 }); mumkin("to'lov xabarini yuboradi", tx);
   const p1 = (await yokiBaza(tx, 't2_zakazchik_tolov_yoz_v1', tArgs)).id; teng("to'lov xabari takrori ikkinchi yozuv qilmaydi (baza)", [(await rpc('t2_zakazchik_tolov_yoz_v1', tArgs)).id, await soni('t2_tomon_tolov')], [p1, 1]);
   taqiq("kuzatuvchi to'lov xabari yubora olmaydi", await bKuz.yubor(T, tol));
   teng("pudratchi bugalteri xabarni ko'radi", mumkin('pudratchi: kelgan to\'lov xabarlari', await ol(kBug, 'tolovlar', { yonalish: 'menga' })).natija?.map((x) => [x.id, x.summa, x.holat]), [[p1, 2000000, 'xabar']]);
@@ -97,13 +95,13 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
 
   // ── savol (RFI) va qator izohi
   const savol = { amal: 'murojaat_yarat', aloqa_id: al, turi: 'savol', sarlavha: 'Beton markasi qaysi?', matn: 'M300 mi?' };
-  mumkin('obyekt bo\'yicha savol beradi', await men.yubor(T, { ...savol, obyekt_id: S.o }), ESHIK);
+  mumkin('obyekt bo\'yicha savol beradi', await men.yubor(T, { ...savol, obyekt_id: S.o }));
   const m1 = mumkin('umumiy savol beradi (obyektsiz)', await men.yubor(T, savol)).id; taqiq('kuzatuvchi savol yubora olmaydi', await bKuz.yubor(T, savol)); taqiq('begona shu aloqada yoza olmaydi', await begona.yubor(T, savol));
   mumkin('pudratchi PTO javob beradi', await pto.yubor(T, { amal: 'murojaat_javob', murojaat_id: m1, matn: 'Ha, M300' })); taqiq("ijrochi savolni o'zi yopa olmaydi", await pto.yubor(T, { amal: 'murojaat_qaror', murojaat_id: m1, qaror: 'yopish' }));
   mumkin('buyurtmachi savolni yopadi', await men.yubor(T, { amal: 'murojaat_qaror', murojaat_id: m1, qaror: 'yopish' }));
   const aq = (await one('select id from t2_akt_qator where akt_id = $1 and qator_id = $2', [f2, S.ishA.id])).id;
   mumkin('F-2 qatoriga izoh yozadi', await men.yubor(T, { amal: 'qator_izoh', manba_jadval: 't2_akt_qator', manba_id: aq, aloqa_id: al, matn: 'Hajm dalili?' }));
-  mumkin("qator izohlarini o'qiydi", await ol(men, 'izohlar', { akt_id: f2, aloqa_id: al }), ESHIK); rost("pudratchi izohni ko'radi", JSON.stringify(mumkin("pudratchi izohlarni o'qiydi", await ol(pto, 'izohlar', { akt_id: f2, aloqa_id: al }))).includes('Hajm dalili?'));
+  mumkin("qator izohlarini o'qiydi", await ol(men, 'izohlar', { akt_id: f2, aloqa_id: al })); rost("pudratchi izohni ko'radi", JSON.stringify(mumkin("pudratchi izohlarni o'qiydi", await ol(pto, 'izohlar', { akt_id: f2, aloqa_id: al }))).includes('Hajm dalili?'));
 
   // ── begona ma'lumot: smeta narxi, ombor, fakt, moliya, boshqa aloqa, K nomidan yozish
   taqiq('pudratchi smetasi (narx) yopiq', await men.jadval('t2_qator', `obyekt_id=eq.${S.o}`)); taqiq('pudratchi F-2 qatorlari jadvaldan yopiq', await men.jadval('t2_akt_qator', `akt_id=eq.${f2}`));
@@ -126,5 +124,5 @@ await rolSinovi('buyurtmachi', async ({ S, kim, mumkin, taqiq, radKod, teng, ros
   // ── qabul qilingan F-2 muzlaganmi: pudratchi keyin ustama foizini o'zgartiradi
   mumkin('pudratchi yangi ustama koeffitsienti qo\'shadi (риск 5%)', await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 5 }));
   const d2 = (await ol(men, 'taqdim', { taqdim_id: t2 })).j; teng('qabul qilingan F-2 summasi o\'zgarmaydi (6 969 602,79)', d2.mijoz_jami?.qqs_bilan, QQS_BILAN, { nuqson: 'R-BUYURTMACHI-3 smeta podvali yoq obyektda tasdiqlangan F-2 foizlari muzlamaydi: jami keyin ozgaradi, butunlik_ok=true' });
-  mumkin("shartnoma koeffitsientini ikkinchi marta o'zgartirish", await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 0 }), { nuqson: 'R-BUYURTMACHI-4 shartnoma darajasidagi mavjud koeffitsient ozgarmaydi: 409 (23505)' });
+  mumkin("shartnoma koeffitsientini ikkinchi marta o'zgartirish", await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 0 }));
 });

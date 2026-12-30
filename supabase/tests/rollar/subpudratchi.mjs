@@ -9,8 +9,7 @@ await rolSinovi('subpudratchi', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
   const [kPto, kBoss, kBux] = ['pto', 'boss', 'bugalter'].map((r) => kim('K', r)); const X = kim('X', 'boss');
   const T = (w, amal, b = {}) => w.yubor('/api/tomon', { amal, ...b }); const O = (w, bolim, q = {}) => w.ol('/api/tomon', { bolim, ...q });
   const pul = async (id) => n((await one(`select sum(hajm * narx) v from t2_sub_akt_qator where sub_akt_id = $1`, [id])).v);
-  /** Ma'lum shlyuz nuqsoni (R-SUB-1, R-BPSUB-1) keyingi qadamlarni to'smasin: shlyuz ruxsatdan 403 bersa, AYNAN shu buyruqning SQL funksiyasi chaqiriladi. Nuqson tuzalgach yo'l shlyuzniki. */
-  const yoki = async (r, nom, w, a) => { if (r.j?.code !== 'PERMISSION_DENIED') return r; try { return { status: 200, j: await rpc(nom, { p_actor_id: w.id, p_kompaniya_id: w.kid, ...a }) }; } catch (e) { return { status: e.code === '42501' ? 403 : 500, j: { ok: false, code: 'SQL_' + e.code, error: e.message } }; } };
+  const yoki = async (r) => r;
   const aktYoz = async (w, b) => yoki(await T(w, 'sub_akt_yoz', { aloqa_id, obyekt_id: o, ...b }), 't2_sub_akt_yoz_v1', w, { p_aloqa_id: aloqa_id, p_obyekt_id: o, p_oy: b.oy ?? null, p_qatorlar: b.qatorlar, p_akt_id: b.akt_id ?? null, p_raqam: b.raqam ?? null, p_izoh: null, p_operation_id: b.operation_id ?? uuid() });
   const kunQaror = async (w, b) => yoki(await T(w, 'sub_kun_qaror', b), 't2_sub_kun_qaror_v1', w, { p_qator_id: b.qator_id, p_kun_operation_id: b.kun_operation_id, p_qaror: b.qaror, p_sabab: b.sabab ?? null });
 
@@ -30,8 +29,8 @@ await rolSinovi('subpudratchi', async ({ S, kim, mumkin, taqiq, radKod, teng, ro
   rost('ustaga kelishilgan narx berilmaydi (narx.read yo\'q)', uIsh.length === 1 && uIsh[0].narx == null, uIsh, { nuqson: 'R-SUB-3 sub_* o\'qishlari narx.read ni tekshirmaydi: usta kelishilgan narxni ko\'radi' });
 
   // ── 2. 1-oy (2026-11) oylik akt: 3 m3 -> K tuzatishga qaytaradi -> 2.5 m3 -> qabul
-  mumkin('PTO oylik akt yozadi (shlyuz)', await T(pto, 'sub_akt_yoz', { aloqa_id, obyekt_id: o, oy: '2026-11-01', raqam: 'SHLYUZ', qatorlar: [{ topshiriq_id: t, hajm: 0.5 }] }), { nuqson: 'R-SUB-1 shlyuz obyekt_id egasini (K) talab qiladi: subpudratchi aktni umuman yoza olmaydi' });
-  mumkin('prorab obyekt bo\'yicha savol yozadi (shlyuz)', await T(prorab, 'murojaat_yarat', { aloqa_id, turi: 'savol', sarlavha: 'Gisht markasi qaysi?', obyekt_id: o }), { nuqson: 'R-SUB-1 shlyuz obyekt_id egasini (K) talab qiladi: obyektga bog\'langan murojaat ham rad' });
+  mumkin('PTO oylik akt yozadi (shlyuz)', await T(pto, 'sub_akt_yoz', { aloqa_id, obyekt_id: o, oy: '2026-11-01', raqam: 'SHLYUZ', qatorlar: [{ topshiriq_id: t, hajm: 0.5 }] }));
+  mumkin('prorab obyekt bo\'yicha savol yozadi (shlyuz)', await T(prorab, 'murojaat_yarat', { aloqa_id, turi: 'savol', sarlavha: 'Gisht markasi qaysi?', obyekt_id: o }));
   await sql(`delete from t2_sub_akt where raqam = 'SHLYUZ'`); // nuqson tuzalgach yuqoridagi sinov akti hisobga aralashmasin
   const op1 = uuid(); const yuk1 = { oy: '2026-11-01', raqam: 'P-11', qatorlar: [{ topshiriq_id: t, hajm: 3 }], operation_id: op1 };
   taqiq('kuzatuvchi akt yoza olmaydi', await aktYoz(kuz, { ...yuk1, operation_id: uuid() })); taqiq('bugalter akt yoza olmaydi', await aktYoz(bugalter, { ...yuk1, operation_id: uuid() }));
