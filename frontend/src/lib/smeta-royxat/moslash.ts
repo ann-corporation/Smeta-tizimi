@@ -15,6 +15,7 @@ import type { Birlik } from '../smeta-ai/protokol';
 import type { Xotira } from '../smeta-ai/norm-xotira';
 import { ishAsosBirligi, jadvalKalit, smetagaQoshish, tasdiqKerak, type AiIsh, type AiKatalog, type AvtoNatija, type IshMoslashSorovi, type QoshishNatija, type QoshniIsh, type TanlanganIsh } from '../smeta-ai/worker';
 import { birlikFiltri, birlikOl } from './birlik';
+import { normaShubhasi } from './shubha';
 import type { QatorHolati, RoyxatIshi, RoyxatQatori } from './turlar';
 
 export type Moslovchi = { mosla(ishlar: IshMoslashSorovi[], qoshni: QoshniIsh[], xotira: Xotira | null): Promise<Array<AvtoNatija | null>> };
@@ -168,6 +169,9 @@ function qatorQur(ish: RoyxatIshi, r: AvtoNatija | null, s: IshMoslashSorovi, bi
   const nomzodlar = r && r.holat !== 'TOPILMADI' ? r.nomzodlar.slice(0, 5) : [];
   let tanlangan: TanlanganIsh | null = r?.avto ?? null;
   if (tanlangan && r?.holat === 'KOD' && !nomShifrgaMos(ish.nom, tanlangan.nom)) tanlangan = { ...tanlangan, taxmin: true, sabab: t('Hujjatdagi shifr topildi, lekin norma nomi ish nomiga o‘xshamaydi') };
+  // Ball yuqori bo'lsa ham raqami, amali yoki belgisi boshqa norma o'zi «Tayyor» bo'lmaydi. Hujjatdagi shifr bilan topilgani bundan mustasno.
+  const shubha = tanlangan && !tanlangan.taxmin && r?.holat !== 'KOD' ? normaShubhasi(ish.nom, { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom }, r!.nomzodlar) : null;
+  if (tanlangan && shubha) tanlangan = { ...tanlangan, taxmin: true, sabab: shubha };
   const birinchi = nomzodlar[0];
   if (!tanlangan && birinchi) tanlangan = { workId: birinchi.id, kod: birinchi.kod, nom: birinchi.nom, birlik: birinchi.birlik, taxmin: true,
     sabab: r?.kodTekshirish ? t('Hujjatdagi shifr katalogda aniq topilmadi, nom bo‘yicha eng yaqin norma') : birinchi.ishonch != null ? t('Eng yaqin variant (ishonch {f}%)', { f: Math.round(birinchi.ishonch * 100) }) : t('Eng yaqin variant') };

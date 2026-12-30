@@ -151,6 +151,10 @@
     "ru": "Строки, не принятые как работы ({n})",
     "en": "Rows not taken as works ({n})"
   },
+  "Ish joyi yoki materiali normada boshqa yozilgan": {
+    "ru": "В норме указаны другое место работы или другой материал",
+    "en": "The norm states a different place of work or material"
+  },
   "Ish nomi juda qisqa": {
     "ru": "Название работы слишком короткое",
     "en": "The work name is too short"
@@ -235,6 +239,10 @@
     "ru": "Норма до {n} мм, в документе {a} мм: решите, нужно ли вычитать разницу",
     "en": "The norm covers up to {n} mm, the document says {a} mm: decide whether to subtract the difference"
   },
+  "Normada {n} yozilgan, ro‘yxatda aytilmagan: jadvaldan to‘g‘ri qatorni tanlang": {
+    "ru": "В норме указано {n}, в списке этого нет: выберите нужную строку таблицы",
+    "en": "The norm states {n}, the list does not: pick the right row of the table"
+  },
   "Normalar moslanmoqda: {a} / {b}": {
     "ru": "Подбор норм: {a} / {b}",
     "en": "Matching norms: {a} / {b}"
@@ -279,9 +287,21 @@
     "ru": "Вставленный текст",
     "en": "Pasted text"
   },
+  "Raqam mos emas: ro‘yxatda {a}, normada {b}": {
+    "ru": "Числа не совпадают: в списке {a}, в норме {b}",
+    "en": "The numbers do not match: {a} in the list, {b} in the norm"
+  },
   "Ro‘yxatda qoldi": {
     "ru": "В списке осталось",
     "en": "Left in the list"
+  },
+  "Ro‘yxatda «{a}», normada «{b}»": {
+    "ru": "В списке «{a}», в норме «{b}»",
+    "en": "The list says “{a}”, the norm says “{b}”"
+  },
+  "Ro‘yxatdagi amal bilan normadagi amal boshqa ko‘rinadi": {
+    "ru": "Действие в списке и в норме, похоже, разное",
+    "en": "The action in the list and in the norm look different"
   },
   "Ro‘yxatdagi hamma ish smetaga o‘tdi.": {
     "ru": "Все работы из списка перенесены в смету.",
@@ -318,6 +338,10 @@
   "Token sarflanmaydi: fayl shu brauzerda o‘qiladi va ishlar normaga moslanadi": {
     "ru": "Токены не расходуются: файл читается в этом браузере, работы сопоставляются с нормами",
     "en": "No tokens are spent: the file is read in this browser and the works are matched to norms"
+  },
+  "Xuddi shu nomli boshqa norma ham bor: {k}": {
+    "ru": "Есть другая норма с таким же названием: {k}",
+    "en": "There is another norm with the same name: {k}"
   },
   "Yana ko‘rsatish ({n} ta qoldi)": {
     "ru": "Показать ещё (осталось {n})",
