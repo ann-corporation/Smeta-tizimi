@@ -1,0 +1,133 @@
+-- 20270303160000 — M-29: og'ish sababi, obyektlararo ko'chirish, tasdiqlangan nomlar va spisaniya holati (bitta o'qish).
+-- QO'LLANMAGAN: egasi tasdig'i kerak.
+-- NEGA: M-29 jadvali va rasmiy shaklda (1) PTO majburiy yozgan sabab (t2_m29_tasdiq.pto_sabablar) va omborchi sababi
+--   (t2_ombor_qayd tur='perasxod') chiqmasdi; (2) obyektlararo ko'chirish (t2_sklad_kochirish_harakat) t2_sklad_harakat da yo'q -
+--   qoldiq noto'g'ri edi; (3) tasdiqlangan sinonimlar (t2_material_alias, t2_ombor_lugat) hisobga olinmasdi.
+--   t2_sklad_mjsh_holat_v1 faqat oxirgi 24 spisaniyani beradi va qabul qilinganining qatorlarini null qaytarardi (akt bo'sh chiqardi).
+-- NIMA: 1) t2_m29_manba_v1 - yangi, FAQAT O'QISH (stable). Hisob yo'q: yozuvlar qanday bo'lsa shunday, taxminiy moslash yo'q.
+--       2) t2_sklad_mjsh_holat_v1 - 20270212009200 dagi ta'rif, bitta farq: 'qabul_qilindi' spisaniya qatorlari ham qaytadi
+--          (rad etilganlari avvalgidek null).
+-- Ruxsat: a'zolik + fakt.read yoki warehouse.read; faqat service_role (/api/sb). Jadval, trigger, yozish YO'Q.
+-- Orqaga: .rollback.sql (eski ta'rif qaytadi). Tekshiruv: .acceptance.sql, supabase/tests/m29-manba-pglite.mjs.
+begin;
+set local lock_timeout = '3s';
+
+do $$
+begin
+  if to_regclass('public.t2_m29_tasdiq') is null or to_regclass('public.t2_m29_hujjat') is null or to_regclass('public.t2_ombor_qayd') is null
+     or to_regclass('public.t2_ombor_lugat') is null or to_regclass('public.t2_material_alias') is null
+     or to_regclass('public.t2_sklad_kochirish_harakat') is null
+     or to_regprocedure('public.t2_sklad_mjsh_holat_v1(bigint,bigint,bigint)') is null then
+    raise exception '20270303160000: avval 20270117000004, 20270212009200, 20270218140000, 20270301170000 qo''llanishi kerak';
+  end if;
+end $$;
+
+create or replace function public.t2_m29_manba_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v jsonb;
+begin
+  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.read')
+          or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read')) then
+    raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
+  if not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) then
+    return jsonb_build_object('ok', false, 'code', 'OBYEKT_BEGONA'); end if;
+
+  with sabab as (
+    -- PTO: faqat kuchda bo'lgan spisaniya (rad etilganining sababi hisobotga chiqmaydi). davr - spisaniya oyi.
+    select 'pto' as manba, t.davr, (coalesce(t.pto_vaqt, t.tuzildi) at time zone 'Asia/Tashkent')::date as sana, t.id, s->>'nomi' as nomi, s->>'birligi' as birligi, btrim(s->>'sabab') as sabab
+      from public.t2_m29_tasdiq t
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(t.pto_sabablar) = 'array' then t.pto_sabablar else '[]'::jsonb end) s
+     where t.kompaniya_id = p_kompaniya_id and t.obyekt_id = p_obyekt_id and t.holat in ('mjsh_kutmoqda', 'bugalter_kutmoqda', 'qabul_qilindi')
+    union all
+    -- Omborchi: har saqlash to'liq nusxa, shuning uchun har oyning OXIRGI yozuvi olinadi. davr - yozuv sanasi oyi.
+    select 'omborchi', to_char(q.sana, 'YYYY-MM'), q.sana, q.id, s->>'nom', s->>'birlik', btrim(s->>'izoh')
+      from (select distinct on (date_trunc('month', x.sana)) x.id, x.sana, x.malumot
+              from public.t2_ombor_qayd x
+             where x.kompaniya_id = p_kompaniya_id and x.obyekt_id = p_obyekt_id and x.tur = 'perasxod'
+             order by date_trunc('month', x.sana), x.id desc) q
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(q.malumot->'qatorlar') = 'array' then q.malumot->'qatorlar' else '[]'::jsonb end) s
+  ), nom as (
+    select 1 as tartib, a.id, a.alias_nom as alias, a.kanonik_nom_key as kanonik, a.kanonik_birlik_key as birlik, a.kompaniya_id is null as umumiy
+      from public.t2_material_alias a where a.holat = 'faol' and (a.kompaniya_id is null or a.kompaniya_id = p_kompaniya_id)
+    union all
+    select 2, l.id, l.ibora, l.kanonik, l.birlik, false
+      from public.t2_ombor_lugat l where l.kompaniya_id = p_kompaniya_id and l.tur = 'material' and l.holat = 'faol'
+  ), nom_k as (select n.* from nom n order by n.umumiy, n.tartib, n.id desc limit 10001)
+  select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id,
+    'sabablar', coalesce((select jsonb_agg(jsonb_build_object('manba', s.manba, 'davr', s.davr, 'sana', s.sana,
+        'nomi', s.nomi, 'birligi', s.birligi, 'sabab', s.sabab) order by s.davr, s.manba, s.id) from sabab s where s.sabab <> '' and coalesce(s.nomi, '') <> ''), '[]'::jsonb),
+    'kochirish', coalesce((select jsonb_agg(jsonb_build_object('sana', k.sana, 'tomon', h.tomon, 'nomi', h.nomi, 'birligi', h.birligi, 'miqdor', h.miqdor,
+        'raqam', k.raqam) order by k.sana, k.id, h.qator_no)
+      from public.t2_sklad_kochirish_harakat h join public.t2_sklad_kochirish k on k.id = h.kochirish_id
+     where h.obyekt_id = p_obyekt_id and k.kompaniya_id = p_kompaniya_id and k.holat = 'yozildi'), '[]'::jsonb),
+    'nomlar', coalesce((select jsonb_agg(jsonb_build_object('alias', n.alias, 'kanonik', n.kanonik, 'birlik', n.birlik) order by n.umumiy, n.tartib, n.id desc) from nom_k n), '[]'::jsonb),
+    'nomlar_kesildi', (select count(*) > 10000 from nom_k),
+    -- Har davr uchun: bajarilgan M-29 (ombor chiqimi) va oxirgi spisaniya holati.
+    'davrlar', coalesce((select jsonb_agg(jsonb_build_object('davr', d.davr, 'spisaniya', d.spisaniya, 'bajarildi', d.bajarildi) order by d.davr) from (
+        select coalesce(t.davr, h.davr) as davr, t.holat as spisaniya, h.davr is not null as bajarildi
+          from (select distinct on (x.davr) x.davr, x.holat from public.t2_m29_tasdiq x
+                 where x.kompaniya_id = p_kompaniya_id and x.obyekt_id = p_obyekt_id order by x.davr, x.id desc) t
+          full join (select y.davr from public.t2_m29_hujjat y
+                      where y.kompaniya_id = p_kompaniya_id and y.obyekt_id = p_obyekt_id and y.holat = 'bajarildi') h on h.davr = t.davr) d), '[]'::jsonb))
+    into v;
+  return v;
+end $$;
+comment on function public.t2_m29_manba_v1(bigint, bigint, bigint) is
+  'M-29 uchun qo''shimcha manbalar (faqat o''qish): og''ish sabablari (PTO, omborchi), obyektlararo ko''chirish, tasdiqlangan nomlar, davrlar holati. Hisob yo''q.';
+revoke all on function public.t2_m29_manba_v1(bigint, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.t2_m29_manba_v1(bigint, bigint, bigint) to service_role;
+
+-- 20270212009200 dagi ta'rif; yagona farq - 'qabul_qilindi' ham qatorlari bilan.
+create or replace function public.t2_sklad_mjsh_holat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
+returns jsonb language plpgsql stable security definer set search_path to 'public', 'pg_temp'
+as $function$
+declare v jsonb;
+begin
+  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read')
+          or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.read')) then
+    raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
+  if not exists (select 1 from public.t2_obyekt where id = p_obyekt_id and kompaniya_id = p_kompaniya_id) then
+    return jsonb_build_object('ok', false, 'code', 'OBYEKT_BEGONA'); end if;
+  select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id,
+    'mjsh', (select jsonb_build_object('id', m.id, 'foydalanuvchi_id', m.foydalanuvchi_id, 'ism', u.ism, 'boshlandi', m.boshlandi,
+               'men', m.foydalanuvchi_id = p_actor_id)
+               from public.t2_sklad_mjsh m left join public.t2_foydalanuvchi u on u.id = m.foydalanuvchi_id
+              where m.obyekt_id = p_obyekt_id and m.holat = 'faol'),
+    'kutilmoqda', (select jsonb_build_object('id', m.id, 'foydalanuvchi_id', m.foydalanuvchi_id, 'ism', u.ism, 'tayinlandi', m.tayinlandi,
+               'men', m.foydalanuvchi_id = p_actor_id,
+               'akt_id', (select a.id from public.t2_sklad_mjsh_akt a where a.qabul_mjsh_id = m.id and a.holat = 'kutilmoqda'))
+               from public.t2_sklad_mjsh m left join public.t2_foydalanuvchi u on u.id = m.foydalanuvchi_id
+              where m.obyekt_id = p_obyekt_id and m.holat = 'kutilmoqda'),
+    'aktlar', coalesce((select jsonb_agg(x order by (x->>'id')::bigint desc) from (
+               select jsonb_build_object('id', a.id, 'holat', a.holat, 'yaratildi', a.yaratildi, 'qabul_vaqt', a.qabul_vaqt,
+                 'qabul_ism', u.ism, 'material_soni', jsonb_array_length(a.qoldiq), 'farq_soni', a.farq_soni, 'farqlar', a.farqlar,
+                 'qoldiq', case when a.holat = 'kutilmoqda' then a.qoldiq end) x
+                 from public.t2_sklad_mjsh_akt a join public.t2_sklad_mjsh m on m.id = a.qabul_mjsh_id
+                 left join public.t2_foydalanuvchi u on u.id = m.foydalanuvchi_id
+                where a.obyekt_id = p_obyekt_id order by a.id desc limit 20) z), '[]'::jsonb),
+    'spisaniyalar', coalesce((select jsonb_agg(x order by (x->>'id')::bigint desc) from (
+               select jsonb_build_object('id', t.id, 'davr', t.davr, 'holat', t.holat, 'tuzildi', t.tuzildi,
+                 'material_soni', jsonb_array_length(t.qatorlar), 'norma_ortiq', t.norma_ortiq, 'pto_sabablar', t.pto_sabablar,
+                 'm29_hujjat_id', t.m29_hujjat_id, 'rad_bosqich', t.rad_bosqich, 'rad_sabab', t.rad_sabab,
+                 'tuzdi', t.tuzdi, 'men_tuzdim', t.tuzdi = p_actor_id,
+                 'qatorlar', case when t.holat in ('pto_kutmoqda', 'mjsh_kutmoqda', 'bugalter_kutmoqda', 'qabul_qilindi') then t.qatorlar end) x
+                 from public.t2_m29_tasdiq t where t.obyekt_id = p_obyekt_id order by t.id desc limit 24) z), '[]'::jsonb),
+    'tasdiqlanmagan_kirim', (select count(*) from public.t2_sklad_harakat h
+               where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'
+                 and not exists (select 1 from public.t2_sklad_mjsh_kirim k where k.sklad_harakat_id = h.id)),
+    'kirimlar', coalesce((select jsonb_agg(jsonb_build_object('sklad_harakat_id', z.id, 'sana', z.sana, 'nomi', z.nomi, 'birligi', z.birligi,
+               'miqdor', z.obyomi, 'manba', z.manba) order by z.sana desc, z.id desc) from (
+               select h.id, h.sana, h.nomi, h.birligi, h.obyomi, h.manba from public.t2_sklad_harakat h
+                where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'
+                  and not exists (select 1 from public.t2_sklad_mjsh_kirim k where k.sklad_harakat_id = h.id)
+                order by h.sana desc, h.id desc limit 100) z), '[]'::jsonb),
+    'qoldiq', coalesce((select jsonb_agg(jsonb_build_object('nomi', q.nomi, 'birligi', q.birligi, 'qoldiq', q.qoldiq) order by q.nomi)
+               from public.t2_sklad_qoldiq q where q.obyekt_id = p_obyekt_id and q.qoldiq <> 0), '[]'::jsonb))
+    into v;
+  return v;
+end $function$;
+revoke all on function public.t2_sklad_mjsh_holat_v1(bigint, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.t2_sklad_mjsh_holat_v1(bigint, bigint, bigint) to service_role;
+commit;

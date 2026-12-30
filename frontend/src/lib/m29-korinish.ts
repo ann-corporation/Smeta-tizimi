@@ -89,7 +89,7 @@ export function m29DiqqatXaritasi(n: M29Natija): Map<string, M29Diqqat[]> {
   for (const m of mats) nomBoyicha.set(diqqatNomi(m), m.kalit);
   for (const d of n.diqqat) {
     if (d.tur === 'SMETADA_YOQ') continue;
-    let kalit = nomBoyicha.get(d.nom);
+    let kalit = d.kalit ?? nomBoyicha.get(d.nom);
     if (!kalit && d.tur === 'NORMA_YOQ') kalit = mats.find((m) => d.nom.startsWith(`${m.nom} — `))?.kalit;
     if (!kalit) continue;
     const r = out.get(kalit) ?? [];
@@ -103,12 +103,13 @@ export type M29PulTur = 'tejash' | 'ortiqcha' | 'sof';
 /**
  * Pul farqining kategoriya kesimi (ustamali summa uchun). Yig'indisi `natija.jami` dagi bilan bir xil:
  * tejash — manfiy farqlar moduli, ortiqcha — musbat farqlar, sof — imzoli yig'indi (modul: belgi so'z bilan beriladi).
+ * `davr` 'oy' — shu oyning farqlari (`natija.jami.tejashOy / ortiqchaOy`), sukut — boshidan beri.
  */
-export function m29PulKesim(n: M29Natija, tur: M29PulTur): KatKesim {
+export function m29PulKesim(n: M29Natija, tur: M29PulTur, davr: 'jami' | 'oy' = 'jami'): KatKesim {
   const k = bosKatKesim();
   const sofManfiy = (n.jami.farqSummaJami ?? 0) < 0;
   for (const g of n.guruhlar) for (const m of g.materiallar) {
-    const s = m.farqSummaJami;
+    const s = davr === 'oy' ? m.farqSummaOy : m.farqSummaJami;
     if (s == null) continue;
     if (tur === 'tejash' && s < 0) katKesimgaQosh(k, m.kat, -s);
     else if (tur === 'ortiqcha' && s > 0) katKesimgaQosh(k, m.kat, s);

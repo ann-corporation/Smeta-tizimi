@@ -359,6 +359,8 @@ export const onRequestPost: PagesFunction<{
         rahbar_pult_pnl_v1: 'obyekt_kompaniya_actor',
         /* Material izi 1-bosqich (20270212009100): obyekt chiqimlari -> smeta qatori/ishi. stable; a'zolik + fakt.read RPC ichida, actor sessiyadan. */
         m29_chiqim_izi_v1: 'obyekt_kompaniya_actor',
+        /* M-29 qo'shimcha manbalari (20270303160000): og'ish sabablari, obyektlararo ko'chirish, tasdiqlangan nomlar, davrlar holati. STABLE; hisob yo'q. */
+        m29_manba_v1: 'obyekt_kompaniya_actor',
         /* Material izi 2-bosqich (20270212009200): obyekt MJSh holati, partiya izi (ixtiyoriy nomi), shaxsiy navbat. STABLE. */
         sklad_mjsh_holat_v1: 'obyekt_kompaniya_actor',
         sklad_partiya_izi_v1: 'obyekt_kompaniya_actor',
@@ -1098,6 +1100,9 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'm29_manba_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'M-29 qo‘shimcha manbalari serverda hali yoqilmagan.' });
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });

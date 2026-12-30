@@ -21,10 +21,12 @@ import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
 import { M29Solishtiruv } from '../../components/m29/M29Solishtiruv';
+import { M29Kompaniya } from '../../components/m29/M29Kompaniya';
 import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /**
  * М-29 — материалы: расход по норме ↔ фактически (egasi 2026-09-28; Firuza ko'rinishi 2026-10-25).
@@ -40,6 +42,8 @@ function Sessiya({ companyId }: { companyId: number }) {
   const [tomonlar, setTomonlar, imzoTafsilot] = useHujjatTomonlari(companyId, Number(objectId) || null);
   const [kirish, setKirish] = useState<M29Kirish | null>(null);
   const [davr, setDavr] = useState('');
+  const [korinishTuri, setKorinishTuri] = useState<'obyekt' | 'kompaniya'>('obyekt');
+  const [kompaniyaOchildi, setKompaniyaOchildi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [xato, setXato] = useState('');
   const [ogoh, setOgoh] = useState('');
@@ -64,7 +68,7 @@ function Sessiya({ companyId }: { companyId: number }) {
   async function yukla(oid: number) {
     setBusy(true); setXato(''); setOgoh(''); setKirish(null);
     try {
-      const y = await m29KirishOl(oid);
+      const y = await m29KirishOl(oid, { kompaniyaId: companyId });
       if (y.ogoh) setOgoh(y.ogoh);
       setKirish(y.kirish);
       setDavr((old) => (old && y.oylar.includes(old) ? old : y.oylar[y.oylar.length - 1] ?? ''));
@@ -102,12 +106,24 @@ function Sessiya({ companyId }: { companyId: number }) {
     <>{korinish.oyna}<Sahifa
       sarlavha="М-29 · Materiallar: norma ↔ fakt"
       tavsif="Norma — tasdiqlangan F2 bo‘yicha (ish hajmi × norma) · haqiqiy — obyekt skladidan chiqim"
-      amallar={<>
+      amallar={korinishTuri === 'obyekt' && <>
         <button type="button" className="fz-btn" disabled={!natija || busy} onClick={() => eksport(true)} title={t('Hujjatni saytda ko‘rish')}><Eye /> {t('Ko‘rish')}</button>
         <button type="button" className="fz-btn fz-btn--primary" disabled={!natija || busy} onClick={() => eksport(false)}><Download /> {t('Excel М-29')}<TokenNarx kompaniyaId={companyId} amal="hujjat" /></button>
       </>}
     >
       <div className="flex flex-col gap-3">
+        <div role="tablist" aria-label={t('M-29 ko‘rinishi')} className="flex flex-wrap gap-2">
+          {([['obyekt', t('Obyekt bo‘yicha')], ['kompaniya', t('Kompaniya bo‘yicha (oy)')]] as const).map(([k, nom]) => (
+            <button key={k} type="button" role="tab" aria-selected={korinishTuri === k} onClick={() => { setKorinishTuri(k); if (k === 'kompaniya') setKompaniyaOchildi(true); }} className={`fz-btn min-h-[44px] sm:min-h-0 ${korinishTuri === k ? 'fz-btn--primary' : ''}`}>{nom}</button>
+          ))}
+        </div>
+        {/* Yashiriladi, olib tashlanmaydi: obyektga kirib qaytganda hisoblangan qatorlar yo'qolmaydi. */}
+        {kompaniyaOchildi && <div hidden={korinishTuri !== 'kompaniya'}>
+          <M29Kompaniya kompaniyaId={companyId} kompaniyaNomi={pudratchi} obyektlar={objects} boshOy={davr || bugunToshkent().slice(0, 7)} onOch={(o, d) => {
+            setObjectId(String(o)); workspace.setObjectId(o); setDavr(d); setKorinishTuri('obyekt');
+          }} />
+        </div>}
+        <div className={korinishTuri === 'obyekt' ? 'flex flex-col gap-3' : 'hidden'}>
         <section className="fz-card grid gap-3 p-3 sm:grid-cols-[minmax(220px,2fr)_minmax(160px,1fr)_auto]">
           <label className="text-[12px] font-medium text-text-dim">{t('Obyekt')}
             <select aria-label={t('Obyekt')} value={objectId} onChange={(e) => { setObjectId(e.target.value); workspace.setObjectId(e.target.value ? Number(e.target.value) : null); }}
@@ -154,7 +170,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             onYangilandi={() => { setZKalit((k) => k + 1); void yukla(oid); }} />
         )}
 
-        {natija && <M29Korinish natija={natija} obyektId={oid} />}
+        {natija && <M29Korinish natija={natija} obyektId={oid} kompaniyaId={companyId} sinonimlar={kirish?.sinonimlar} yangilash={zKalit} />}
 
         {objectId && (
           <section className="fz-panel" aria-label={t('Hujjat imzolari')}>
@@ -162,6 +178,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             <HujjatTomonlariPanel qiymat={tomonlar} onChange={setTomonlar} tafsilot={imzoTafsilot} />
           </section>
         )}
+        </div>
       </div>
     </Sahifa></>
   );

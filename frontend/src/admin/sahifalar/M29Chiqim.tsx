@@ -6,7 +6,7 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
 import { spisaniyaTaklifi, spisaniyaYarat } from '../../api/t2-sklad-mjsh';
-import { m29Bajar, m29Bekor, m29ChiqimTaklifi, m29HujjatOl, m29IziOl, type M29ChiqimQator, type M29Hujjat, type M29IziChiqim } from '../../api/t2-m29';
+import { m29Bajar, m29Bekor, m29ChiqimTaklifi, m29ChiqimToza, m29HujjatOl, m29IziOl, type M29ChiqimTaklif, type M29Hujjat, type M29IziChiqim } from '../../api/t2-m29';
 import type { M29Material } from '../../lib/m29';
 import { M29KarantinOgoh } from '../quruvchi/sifat-korinish';
 import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
@@ -32,7 +32,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
   const [izi, setIzi] = useState<M29IziChiqim[] | null | undefined>(undefined);
   const [iziOchiq, setIziOchiq] = useState(false);
   const taklif = useMemo(() => m29ChiqimTaklifi(materiallar), [materiallar]);
-  const [qatorlar, setQatorlar] = useState<M29ChiqimQator[]>(taklif);
+  const [qatorlar, setQatorlar] = useState<M29ChiqimTaklif[]>(taklif);
   useEffect(() => { setQatorlar(taklif); setOchiq(false); }, [taklif]);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
   };
 
   const bajar = async () => {
-    const yuboriladi = qatorlar.filter((q) => q.miqdor > 0);
+    const yuboriladi = qatorlar.filter((q) => q.miqdor > 0).map(m29ChiqimToza);
     if (!yuboriladi.length) { toast(t('Chiqim qilinadigan material yo‘q (miqdor 0 dan katta bo‘lsin).'), 'warn'); return; }
     setBand(true);
     const operationId = yangiOperationId();
@@ -91,7 +91,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
 
   /** Spisaniyani tasdiqqa yuborish: miqdor — foydalanuvchi kiritgani, norma — davr norma sarfi (PTO oshganini ko'radi). */
   const yubor = async () => {
-    const yuboriladi = qatorlar.filter((q) => q.miqdor > 0);
+    const yuboriladi = qatorlar.filter((q) => q.miqdor > 0).map(m29ChiqimToza);
     if (!yuboriladi.length) { toast(t('Chiqim qilinadigan material yo‘q (miqdor 0 dan katta bo‘lsin).'), 'warn'); return; }
     const normalar = new Map(taklif.map((q) => [q.nomi + '|' + (q.birligi ?? ''), q.miqdor]));
     setBand(true);
@@ -155,8 +155,11 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
               </thead>
               <tbody>
                 {qatorlar.map((q, i) => (
-                  <tr key={q.nomi + '|' + q.birligi} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), q.nomi)], { nom: q.nomi })}>
-                    <td>{q.nomi}</td>
+                  <tr key={q.nomi + '|' + q.birligi + '|' + i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), q.nomi)], { nom: q.nomi })}>
+                    <td>{q.nomi}
+                      {q.smetaNomi && <span className="block text-[11px] text-text-mute">{t('smetada: {nom}', { nom: `${q.smetaNomi} (${q.smetaBirligi ?? '—'})` })}</span>}
+                      {q.oyChiqimi != null && <span className="block text-[11px] text-warn">{t('shu oyda allaqachon {n} {b} chiqim yozilgan — ikki marta yozilmasin', { n: fmt(q.oyChiqimi), b: q.smetaBirligi ?? '' })}</span>}
+                    </td>
                     <td className="fz-c-unit">{q.birligi ?? '—'}</td>
                     <td className="fz-c-num" title={(q.qatorlar?.length ?? 0) > 1 ? t('Bir nechta smeta qatori — taqsim noma’lum qoladi, uydirilmaydi.') : undefined}>
                       {q.qatorlar?.length ? t('{n} ta', { n: q.qatorlar.length }) : <span className="text-text-mute">{t('bog‘lanmaydi')}</span>}

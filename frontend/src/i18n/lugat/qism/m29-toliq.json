@@ -1,0 +1,254 @@
+{
+ "M-29 ko‘rinishi": {
+  "ru": "Вид М-29",
+  "en": "M-29 view"
+ },
+ "Kompaniya bo‘yicha (oy)": {
+  "ru": "По компании (месяц)",
+  "en": "By company (month)"
+ },
+ "smetada: {nom}": {
+  "ru": "в смете: {nom}",
+  "en": "in the estimate: {nom}"
+ },
+ "shu oyda allaqachon {n} {b} chiqim yozilgan — ikki marta yozilmasin": {
+  "ru": "в этом месяце уже списано {n} {b} — не спишите дважды",
+  "en": "{n} {b} already issued this month — do not write it off twice"
+ },
+ "omborchi": {
+  "ru": "кладовщик",
+  "en": "storekeeper"
+ },
+ "Ishlar bo‘yicha": {
+  "ru": "По работам",
+  "en": "By work"
+ },
+ "Ombor balansi": {
+  "ru": "Баланс склада",
+  "en": "Warehouse balance"
+ },
+ "{n} ta materialda oy chiqimi yo‘q — yakuniy emas": {
+  "ru": "по {n} материалам нет списания за месяц — итог не окончательный",
+  "en": "{n} materials have no issue for a month — not final"
+ },
+ "Og‘ish sababi": {
+  "ru": "Причина отклонения",
+  "en": "Reason for variance"
+ },
+ "Ortiqcha sarf bor, sababi yozilmagan": {
+  "ru": "Есть перерасход, причина не указана",
+  "en": "Overspend with no reason given"
+ },
+ "sabab yozilmagan": {
+  "ru": "причина не указана",
+  "en": "no reason given"
+ },
+ "F-2 qatorlari smetada topilmadi (almashtirilgan versiya) — norma to‘liq emas": {
+  "ru": "Строки Ф-2 не найдены в смете (заменённая версия) — норма неполная",
+  "en": "F-2 rows not found in the estimate (replaced version) — norm is incomplete"
+ },
+ "F-2 qatori topilmadi": {
+  "ru": "строка Ф-2 не найдена",
+  "en": "F-2 row not found"
+ },
+ "Oy chiqimi kiritilmagan — boshidan beri natija yakuniy emas": {
+  "ru": "Списание за месяц не внесено — итог с начала строительства не окончательный",
+  "en": "No issue entered for a month — the cumulative result is not final"
+ },
+ "oy chiqimi yo‘q — yakuniy emas": {
+  "ru": "нет списания за месяц — не окончательно",
+  "en": "no issue for a month — not final"
+ },
+ "bu oyda ma’lumot yo‘q": {
+  "ru": "нет данных за этот месяц",
+  "en": "no data for this month"
+ },
+ "Ortiqcha sarf": {
+  "ru": "Перерасход",
+  "en": "Overspend"
+ },
+ "Tejash": {
+  "ru": "Экономия",
+  "en": "Savings"
+ },
+ "Fakti noma’lum": {
+  "ru": "Факт неизвестен",
+  "en": "Actual unknown"
+ },
+ "Sabab yozilmagan": {
+  "ru": "Без причины",
+  "en": "No reason"
+ },
+ "Smetada yo‘q": {
+  "ru": "Нет в смете",
+  "en": "Not in estimate"
+ },
+ "Akt va spisaniya": {
+  "ru": "Акт и списание",
+  "en": "Act and write-off"
+ },
+ "F-2 tasdiqlangan: {n}": {
+  "ru": "Ф-2 утверждено: {n}",
+  "en": "F-2 approved: {n}"
+ },
+ "spisaniya holati noma’lum": {
+  "ru": "статус списания неизвестен",
+  "en": "write-off status unknown"
+ },
+ "M-29 bajarilgan": {
+  "ru": "М-29 проведён",
+  "en": "M-29 executed"
+ },
+ "M-29 bajarilmagan": {
+  "ru": "М-29 не проведён",
+  "en": "M-29 not executed"
+ },
+ "M-29 kompaniya bo‘yicha": {
+  "ru": "М-29 по компании",
+  "en": "M-29 by company"
+ },
+ "Hamma obyektni hisoblash": {
+  "ru": "Рассчитать все объекты",
+  "en": "Calculate all sites"
+ },
+ "Excel svod": {
+  "ru": "Excel свод",
+  "en": "Excel summary"
+ },
+ "{a} / {b} obyekt hisoblandi": {
+  "ru": "рассчитано объектов: {a} из {b}",
+  "en": "{a} of {b} sites calculated"
+ },
+ "{oy}: shu oyning o‘zi — norma tasdiqlangan F-2 dan, haqiqiy sarf obyekt skladi chiqimidan. Har obyekt to‘liq smetasi bilan o‘qiladi, shuning uchun hisob tugma bilan boshlanadi.": {
+  "ru": "{oy}: только за этот месяц — норма по утверждённым Ф-2, факт по списанию со склада объекта. Каждый объект читается с полной сметой, поэтому расчёт запускается кнопкой.",
+  "en": "{oy}: this month only — norm from approved F-2, actual from site warehouse issues. Each site is read with its full estimate, so the calculation starts with a button."
+ },
+ "{n} ta obyektda ortiqcha sarf": {
+  "ru": "перерасход на {n} объектах",
+  "en": "overspend on {n} sites"
+ },
+ "{n} ta material fakti noma’lum": {
+  "ru": "по {n} материалам факт неизвестен",
+  "en": "actual unknown for {n} materials"
+ },
+ "{n} ta ortiqcha sarfda sabab yozilmagan": {
+  "ru": "перерасходов без причины: {n}",
+  "en": "{n} overspends without a reason"
+ },
+ "{n} ta materialning narxi yo‘q — summaga kirmagan": {
+  "ru": "материалов без цены: {n} — в сумму не вошли",
+  "en": "{n} materials without a price — not in the sum"
+ },
+ "Spisaniya: PTO tekshiruvida": {
+  "ru": "Списание: на проверке ПТО",
+  "en": "Write-off: under PTO review"
+ },
+ "Spisaniya: MJSh imzosi kutilmoqda": {
+  "ru": "Списание: ожидает подписи МОЛ",
+  "en": "Write-off: awaiting custodian signature"
+ },
+ "Spisaniya: bugalterda": {
+  "ru": "Списание: у бухгалтера",
+  "en": "Write-off: with the accountant"
+ },
+ "Spisaniya qabul qilingan": {
+  "ru": "Списание принято",
+  "en": "Write-off accepted"
+ },
+ "Spisaniya qaytarilgan": {
+  "ru": "Списание возвращено",
+  "en": "Write-off returned"
+ },
+ "Bugalter qaytargan": {
+  "ru": "Возвращено бухгалтером",
+  "en": "Returned by the accountant"
+ },
+ "kamida {n} {b}": {
+  "ru": "не менее {n} {b}",
+  "en": "at least {n} {b}"
+ },
+ "Fakt — faqat ishga bog‘langan M-29 chiqimlaridan. Taqsimlanmagan chiqim ishlarga bo‘lib yuborilmaydi — «noma’lum» deb ko‘rsatiladi.": {
+  "ru": "Факт — только по списаниям М-29, привязанным к работе. Нераспределённое списание между работами не делится — показывается «неизвестно».",
+  "en": "Actual comes only from M-29 issues linked to a work. An undistributed issue is not split between works — it shows as “unknown”."
+ },
+ "Ish yoki material qidirish": {
+  "ru": "Поиск работы или материала",
+  "en": "Search work or material"
+ },
+ "Tasdiqlangan F-2 bo‘yicha ish topilmadi.": {
+  "ru": "По утверждённым Ф-2 работ не найдено.",
+  "en": "No works found in approved F-2."
+ },
+ "Ish / material": {
+  "ru": "Работа / материал",
+  "en": "Work / material"
+ },
+ "hajm {n} {b}": {
+  "ru": "объём {n} {b}",
+  "en": "volume {n} {b}"
+ },
+ "Bitta chiqim bir nechta ishga yozilgan, taqsimi kiritilmagan": {
+  "ru": "Одно списание на несколько работ, распределение не указано",
+  "en": "One issue covers several works, the split is not entered"
+ },
+ "Bu materialda ishga bog‘lanmagan chiqim bor": {
+  "ru": "По этому материалу есть списание без привязки к работе",
+  "en": "This material has an issue not linked to a work"
+ },
+ "Bu ishga chiqim yozilmagan": {
+  "ru": "На эту работу списания нет",
+  "en": "No issue recorded for this work"
+ },
+ "Oy boshida": {
+  "ru": "На начало месяца",
+  "en": "Start of month"
+ },
+ "Boshqa obyektdan keldi": {
+  "ru": "Получено с другого объекта",
+  "en": "Received from another site"
+ },
+ "Boshqa obyektga berildi": {
+  "ru": "Передано на другой объект",
+  "en": "Sent to another site"
+ },
+ "Oy oxirida": {
+  "ru": "На конец месяца",
+  "en": "End of month"
+ },
+ "Oy boshida + kirim + boshqa obyektdan − chiqim − boshqa obyektga = oy oxirida.": {
+  "ru": "На начало + поступило + с других объектов − списано − на другие объекты = на конец месяца.",
+  "en": "Start + received + from other sites − issued − to other sites = end of month."
+ },
+ "Obyektlararo ko‘chirish o‘qilmadi — qoldiqqa kirmagan.": {
+  "ru": "Перемещения между объектами не прочитаны — в остаток не вошли.",
+  "en": "Site-to-site transfers could not be read — not in the balance."
+ },
+ "Ombor yozuvi yo‘q": {
+  "ru": "Нет записей склада",
+  "en": "No warehouse records"
+ },
+ "Obyekt skladiga kirim yoki chiqim kiritilsa balans shu yerda ko‘rinadi.": {
+  "ru": "Баланс появится здесь после ввода прихода или расхода по складу объекта.",
+  "en": "The balance appears here once a receipt or issue is entered for the site warehouse."
+ },
+ "Sklad harakatlari to‘liq o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.": {
+  "ru": "Движения склада прочитаны не полностью — графа «Фактически» остаётся пустой (неизвестно).",
+  "en": "Warehouse movements were not read in full — the “Фактически” column stays empty (unknown)."
+ },
+ "Og‘ish sabablari, obyektlararo ko‘chirish va tasdiqlangan nomlar serverda hali yoqilmagan — hisobotga kirmadi.": {
+  "ru": "Причины отклонений, перемещения между объектами и подтверждённые названия на сервере ещё не включены — в отчёт не вошли.",
+  "en": "Variance reasons, site-to-site transfers and confirmed names are not enabled on the server yet — not in the report."
+ },
+ "Og‘ish sabablari, obyektlararo ko‘chirish va tasdiqlangan nomlar o‘qilmadi — hisobotga kirmadi.": {
+  "ru": "Причины отклонений, перемещения между объектами и подтверждённые названия не прочитаны — в отчёт не вошли.",
+  "en": "Variance reasons, site-to-site transfers and confirmed names could not be read — not in the report."
+ },
+ "Tasdiqlangan nomlar juda ko‘p — hammasi hisobga olinmadi.": {
+  "ru": "Подтверждённых названий слишком много — учтены не все.",
+  "en": "Too many confirmed names — not all were applied."
+ },
+ "F-2 ning almashtirilgan smeta versiyasidagi qatorlari o‘qilmadi — ular bo‘yicha norma sarfi hisobga kirmadi (diqqat ro‘yxatida).": {
+  "ru": "Строки Ф-2 из заменённой версии сметы не прочитаны — расход по норме по ним не учтён (см. список внимания).",
+  "en": "F-2 rows from the replaced estimate version could not be read — their norm consumption is not included (see the attention list)."
+ }
+}

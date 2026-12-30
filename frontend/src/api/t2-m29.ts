@@ -10,6 +10,7 @@
  */
 import { sbOqi, yozAmali, yangiOperationId, type AktNatija } from './supabase';
 import { vaqtliOqish } from './vaqtli-fetch';
+import type { M29Kochirish, M29SababYozuvi, M29Sinonim } from '../lib/m29';
 
 export type M29Hujjat = { id: number; obyekt_id: number; davr: string; holat: 'bajarildi' | 'bekor'; qator_soni: number; trigger_bekor_soni: number; manfiy_qoldiq: boolean; bajarildi: string };
 /** Smeta resurs qatori (t2_qator.id) — chiqim shu qatorga bog'lanadi. miqdor — faqat foydalanuvchi qo'lda taqsimlasa (yig'indi = chiqim). */
@@ -62,13 +63,34 @@ export async function m29Bekor(p: { kompaniyaId: number; hujjatId: number; sabab
   return r.ok ? { ok: true } : { ok: false, xato: r.code === 'SABAB_KERAK' ? 'Bekor qilish sababini yozing.' : (r.error || 'Bekor qilinmadi.') };
 }
 
-/** M-29 natijasidan chiqim qatorlari: davrning norma sarfi (foydalanuvchi o'zgartirishi mumkin).
- *  qatorlar — shu davrda materialga norma bergan smeta resurs qatorlari (miqdorsiz: taqsimni server qoidasi hal qiladi). */
-export function m29ChiqimTaklifi(materiallar: ReadonlyArray<{ nom: string; birlik: string | null; normaOy: number;
-  ishlar?: ReadonlyArray<{ qatorId?: number | null; normaOy: number }> }>): M29ChiqimQator[] {
-  return materiallar.filter((m) => m.normaOy > 1e-9).map((m) => {
+/** Chiqim taklifi qatori. smetaNomi — ombordagi nom smetadagidan boshqacha bo'lsa (faqat ekranda). oyChiqimi — shu oyda allaqachon yozilgan
+ *  chiqim (smeta birligida): ustiga yana yozilsa ikki marta yechiladi, foydalanuvchi ko'rib hal qiladi. */
+export type M29ChiqimTaklif = M29ChiqimQator & { smetaNomi?: string; oyChiqimi?: number; smetaBirligi?: string | null };
+/** Serverga ketadigan qator: ekran uchun qo'shimcha maydonlarsiz. */
+export const m29ChiqimToza = (q: M29ChiqimTaklif): M29ChiqimQator => ({ nomi: q.nomi, birligi: q.birligi, miqdor: q.miqdor, ...(q.qatorlar ? { qatorlar: q.qatorlar } : {}) });
+
+const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
+/**
+ * M-29 natijasidan chiqim qatorlari: davrning norma sarfi (foydalanuvchi o'zgartirishi mumkin).
+ * qatorlar — shu davrda materialga norma bergan smeta resurs qatorlari (miqdorsiz: taqsimni server qoidasi hal qiladi).
+ * Nom va birlik — OMBORNIKI: server qoldiqni nomning aynan tengligi bilan topadi (t2_m29_bajar_v1: s.nomi = q.nomi), smetadagi yozilish
+ * yuborilsa «qoldiq yetmaydi» chiqar yoki ikkinchi (minus) qoldiq ochilardi. Ombor bitta materialni bir necha yozilishda tutsa —
+ * qoldig'i borlaridan ketma-ket olinadi; yetmagani eng katta qoldiqli nomda qoladi (server ogohlantiradi).
+ */
+export function m29ChiqimTaklifi(materiallar: ReadonlyArray<{ nom: string; birlik: string | null; normaOy: number; faktOy?: number | null;
+  ishlar?: ReadonlyArray<{ qatorId?: number | null; normaOy: number }>;
+  omborNomlari?: ReadonlyArray<{ nomi: string; birligi: string | null; koef: number; qoldiq: number }> }>): M29ChiqimTaklif[] {
+  return materiallar.filter((m) => m.normaOy > 1e-9).flatMap((m) => {
     const idlar = [...new Set((m.ishlar ?? []).filter((i) => i.normaOy > 1e-9 && Number.isSafeInteger(i.qatorId) && (i.qatorId as number) > 0).map((i) => i.qatorId as number))];
-    return { nomi: m.nom, birligi: m.birlik, miqdor: Math.round(m.normaOy * 1e6) / 1e6, ...(idlar.length ? { qatorlar: idlar.map((qator_id) => ({ qator_id })) } : {}) };
+    const qator = (nomi: string, birligi: string | null, miqdor: number): M29ChiqimTaklif => ({ nomi, birligi, miqdor: r6(miqdor),
+      ...(idlar.length ? { qatorlar: idlar.map((qator_id) => ({ qator_id })) } : {}),
+      ...(nomi !== m.nom || (birligi ?? '') !== (m.birlik ?? '') ? { smetaNomi: m.nom, smetaBirligi: m.birlik } : {}), ...((m.faktOy ?? 0) > 1e-9 ? { oyChiqimi: m.faktOy as number, smetaBirligi: m.birlik } : {}) });
+    const ombor = m.omborNomlari ?? [];
+    if (!ombor.length) return [qator(m.nom, m.birlik, m.normaOy)];
+    let kerak = m.normaOy;
+    const olindi = ombor.map((o) => { const x = Math.max(0, Math.min(r6(o.qoldiq * o.koef), kerak)); kerak = r6(kerak - x); return x; });
+    olindi[0] = r6(olindi[0] + kerak);
+    return ombor.map((o, i) => qator(o.nomi, o.birligi, olindi[i] / o.koef)).filter((q) => q.miqdor > 0);
   });
 }
 
@@ -97,4 +119,29 @@ export async function m29IziOl(p: { kompaniyaId: number; obyektId: number }): Pr
       })) : [],
     } };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+
+/** M-29 qo'shimcha manbalari (20270303160000): og'ish sabablari, obyektlararo ko'chirish, tasdiqlangan nomlar, davrlar holati. Hisob yo'q. */
+export type M29DavrHolati = { davr: string; /** Oxirgi spisaniya holati; null — tuzilmagan. */ spisaniya: string | null; /** Shu davr M-29 si bajarilgan (ombordan chiqim yozilgan). */ bajarildi: boolean };
+export type M29Manba = { sabablar: M29SababYozuvi[]; kochirish: M29Kochirish[]; sinonimlar: M29Sinonim[]; sinonimKesildi: boolean; davrlar: M29DavrHolati[] };
+export type M29ManbaNatija = { ok: true; natija: M29Manba } | { ok: false; yoqilmagan: boolean };
+
+const matn = (v: unknown): string | null => (v == null ? null : String(v));
+export async function m29ManbaOl(p: { kompaniyaId: number; obyektId: number }): Promise<M29ManbaNatija> {
+  try {
+    const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ soro: 'm29_manba_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId }) });
+    const j = await r.json() as { ok?: boolean; code?: string; natija?: Record<string, unknown> };
+    const n = j?.natija;
+    // Kutilgan ro'yxat bo'lmasa — «o'qilmadi» (bo'sh ro'yxat emas).
+    if (!j?.ok || !n || n.ok !== true || ![n.sabablar, n.kochirish, n.nomlar, n.davrlar].every(Array.isArray)) return { ok: false, yoqilmagan: j?.code === 'FUNKSIYA_YOQ' };
+    const q = (x: unknown) => x as Array<Record<string, unknown>>;
+    return { ok: true, natija: {
+      sabablar: q(n.sabablar).map((s) => ({ manba: s.manba === 'pto' ? 'pto' as const : 'omborchi' as const, davr: String(s.davr ?? ''), sana: String(s.sana ?? ''), nomi: matn(s.nomi), birligi: matn(s.birligi), sabab: String(s.sabab ?? '') })),
+      kochirish: q(n.kochirish).map((s) => ({ sana: String(s.sana ?? ''), tomon: s.tomon === 'kirim' ? 'kirim' as const : 'chiqim' as const, nomi: matn(s.nomi), birligi: matn(s.birligi), miqdor: sonYoki(s.miqdor) })),
+      sinonimlar: q(n.nomlar).map((s) => ({ alias: String(s.alias ?? ''), kanonik: String(s.kanonik ?? ''), birlik: matn(s.birlik) })),
+      sinonimKesildi: n.nomlar_kesildi === true,
+      davrlar: q(n.davrlar).map((s) => ({ davr: String(s.davr ?? ''), spisaniya: matn(s.spisaniya), bajarildi: s.bajarildi === true })),
+    } };
+  } catch { return { ok: false, yoqilmagan: false }; }
 }
