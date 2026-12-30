@@ -16,6 +16,8 @@ class AsbobQamrovTest {
     private val vebda = setOf("smeta-studiya", "darvoza", "yuk-dispetcher")
     private fun tirik() = AsbobKatalog.asboblar.filter { !it.keyin && !it.ai }
 
+    private fun ochiladi(a: AsbobTavsif, modul: Set<String>) = AsbobKatalog.androidNishoni(a, QobiqNav.asbobNishoni(a, modul))
+
     @Test fun android_faqat_uch_asbobni_saytda_ochadi() {
         assertEquals(vebda, tirik().filter { !AsbobKatalog.androidNativmi(it, androidModullar) }.map { it.id }.toSet())
     }
@@ -32,10 +34,10 @@ class AsbobQamrovTest {
             assertNull("$kod: ikki yo'l", AsbobKatalog.NATIV[kod]?.androidModul)
         }
         val sverka = AsbobKatalog.asboblar.first { it.id == "sverka" }
-        assertEquals(QobiqNishon.Veb("dala/sverka", sverka.nom), AsbobKatalog.androidNishoni(sverka, emptySet()))
-        assertEquals(QobiqNishon.Bitim(null), AsbobKatalog.androidNishoni(AsbobKatalog.asboblar.first { it.id == "bitimlar" }, emptySet()))
+        assertEquals(QobiqNishon.Veb("dala/sverka", sverka.nom), ochiladi(sverka, emptySet()))
+        assertEquals(QobiqNishon.Bitim(null), ochiladi(AsbobKatalog.asboblar.first { it.id == "bitimlar" }, emptySet()))
         val f2 = AsbobKatalog.asboblar.first { it.id == "f2" }
-        assertEquals(QobiqNishon.Modul("f2"), AsbobKatalog.androidNishoni(f2, setOf("f2")))
+        assertEquals(QobiqNishon.Modul("f2"), ochiladi(f2, setOf("f2")))
         // A module closed for the role: the site page, not a native tile.
         assertFalse(AsbobKatalog.androidNativmi(f2, emptySet()))
     }

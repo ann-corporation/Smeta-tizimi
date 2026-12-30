@@ -87,13 +87,12 @@ object AsbobKatalog {
         "taminot-nazorat" to "asbob/taminot-nazorat",
     )
 
-    /** Android plitkasi bosilganda: modul ekrani, umumiy ekran marshruti, bitimlar ro'yxati yoki sayt sahifasi. Plitka, qidiruv va «Oxirgi» bitta shu qoidada. */
-    fun androidNishoni(a: AsbobTavsif, korinadiganModul: Set<String>): QobiqNishon =
-        ANDROID_YOL[a.id]?.let { QobiqNishon.Veb(it, a.nom) }
-            ?: if (a.id == "bitimlar") QobiqNishon.Bitim(null) else QobiqNav.asbobNishoni(a, korinadiganModul)
+    /** Umumiy qoidaning ([QobiqNav.asbobNishoni], [asosiy]) Android'dagi oxirgi qadami: modul ekrani, umumiy ekran marshruti, bitimlar ro'yxati yoki sayt sahifasi. Plitka, qidiruv va «Oxirgi» bitta shu qoidada. */
+    fun androidNishoni(a: AsbobTavsif, asosiy: QobiqNishon): QobiqNishon =
+        ANDROID_YOL[a.id]?.let { QobiqNishon.Veb(it, a.nom) } ?: if (a.id == "bitimlar") QobiqNishon.Bitim(null) else asosiy
 
     /** Android'da asbob o'z ekranida ochiladimi («Veb» belgisi shunga qarab qo'yiladi). */
-    fun androidNativmi(a: AsbobTavsif, korinadiganModul: Set<String>): Boolean = when (val n = androidNishoni(a, korinadiganModul)) {
+    fun androidNativmi(a: AsbobTavsif, korinadiganModul: Set<String>): Boolean = when (val n = androidNishoni(a, QobiqNav.asbobNishoni(a, korinadiganModul))) {
         is QobiqNishon.Modul, is QobiqNishon.Bitim -> true
         is QobiqNishon.Veb -> !n.biletYol.startsWith("/") || nativMarshrut(n.biletYol) != null
         else -> a.ai

@@ -229,7 +229,7 @@ internal fun QobiqBugunSahifa(
         onKutYangila = ust::yangila,
         onOxirgi = { x ->
             if (x.obyekt) x.kalit.toLongOrNull()?.let { onOch(QobiqNishon.Obyekt(it)) }
-            else k.asboblar.firstOrNull { it.id == x.kalit }?.let { onOch(AsbobKatalog.androidNishoni(it, k.korinadi)) }
+            else k.asboblar.firstOrNull { it.id == x.kalit }?.let { onOch(AsbobKatalog.androidNishoni(it, QobiqNav.asbobNishoni(it, k.korinadi))) }
         },
         onTezAmal = { a ->
             tez.firstOrNull { "t:" + it.kalit == a.kalit }?.let { onOch(it.nishon) }
