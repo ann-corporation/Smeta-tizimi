@@ -34,6 +34,7 @@ import { OyYopish } from '../buxgalteriya/OyYopish';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import MijozSverkaHavolasi from '../zakazchik/MijozSverkaHavolasi';
+import YetkazuvchiSverkaHavolasi from '../yetkazuvchi/YetkazuvchiSverkaHavolasi';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
 type Tab = 'tekshiruv' | 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport' | 'oyyopish';
@@ -220,6 +221,7 @@ function Sahifasi({ sp, yozManzil }: ManzilProps) {
               ? <button type="button" className="fz-btn" disabled={band} onClick={() => void boshlash()}>{t('Boshlash')}</button>
               : <p className="text-[12px] text-text-mute">{t('Boshlash uchun buxgalteriyani yozish ruxsati kerak.')}</p>}
             <MijozSverkaHavolasi kompaniyaId={kid} />
+            <YetkazuvchiSverkaHavolasi kompaniyaId={kid} />
           </div>
         )}
         {kid && holat?.boshlangan && (

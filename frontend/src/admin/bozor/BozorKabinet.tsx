@@ -18,16 +18,12 @@ import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { BIRLIK_MANBA } from '../../lib/tanlov/manba';
 import { ELON_TURLARI, HUDUDLAR, KATEGORIYALAR, type ElonTur } from '../../lib/bozor/katalog';
 import { yetkazishHavolasi } from '../../lib/bozor/havola';
+import { bozorXatosi } from '../../lib/bozor/xato';
 
 type AmalNatija = Promise<{ ok: boolean; code?: string }>;
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
 const tugma = 'flex min-h-[48px] items-center justify-center rounded-xl px-4 text-[16px] font-semibold';
-const XATO: Record<string, string> = {
-  NARX_KERAK: 'Narx kiriting (QQS siz).', NARX_NOTOGRI: 'Narx noto‘g‘ri.', TAQIQLANGAN_SOZ: 'Matnda taqiqlangan so‘z bor.', SARLAVHA_KERAK: 'Nom kamida 3 belgi bo‘lsin.',
-  BIRLIK_KERAK: 'Birlikni tanlang.', PROFIL_KERAK: 'Avval profilingizni saqlang.', YASHIRIN: 'Bu e‘lon moderator tomonidan yashirilgan.', OZ_SOROVINGIZ: 'O‘z kompaniyangiz so‘roviga taklif berib bo‘lmaydi.',
-  SOROV_YOPIQ: 'So‘rov yopilgan.', RASM_NOTOGRI: 'Rasm noto‘g‘ri.', BLOKLANGAN: 'Profil bloklangan.', HAJM_NOTOGRI: 'Rasm 2 MB dan kichik bo‘lsin.', TUR_NOTOGRI: 'Rasm JPG, PNG yoki WEBP bo‘lsin.',
-};
-const xabar = (c: string) => t(XATO[c] ?? 'Bajarib bo‘lmadi. Qayta urinib ko‘ring.');
+const xabar = (c: string) => t(bozorXatosi(c));
 
 function ProfilForma({ boshlangich, onSaqla }: { boshlangich: Profil | null; onSaqla: () => void }) {
   const [nom, setNom] = useState(boshlangich?.nom ?? '');

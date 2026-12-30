@@ -1,21 +1,29 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const yoz = vi.hoisted(() => vi.fn());
+const bz = vi.hoisted(() => ({ bzKabinet: vi.fn(), bzElonSaqla: vi.fn(), bzElonHolat: vi.fn() }));
+const profil = vi.hoisted(() => vi.fn());
+vi.mock('../../api/t2-bozor', async (a) => ({ ...(await a<typeof import('../../api/t2-bozor')>()), ...bz }));
+vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
 vi.mock('../../api/supabase', async (a) => ({ ...(await a<typeof import('../../api/supabase')>()), yozAmali: yoz }));
-vi.mock('../../api/kompaniya-profil-yuklovchi', () => ({ kompaniyaProfilOl: async () => ({ nom: 'Beton', toliq_nom: '«Beton» MChJ', inn: '300000001', bank: 'Sinov bank', hisob_raqam: '20208000000000000001', mfo: '00000', manzil: 'Navoiy', telefon: null }) }));
+vi.mock('../../api/kompaniya-profil-yuklovchi', () => ({ kompaniyaProfilOl: profil }));
+const PROFIL = { nom: 'Beton', toliq_nom: '«Beton» MChJ', inn: '300000001', bank: 'Sinov bank', hisob_raqam: '20208000000000000001', mfo: '00000', manzil: 'Navoiy', telefon: null };
 
 import { praysOl, praysSaqla, rekvizitOl, qabulQarziOl, YET_TAYYOR_EMAS } from '../../api/t2-yetkazuvchi';
 import { praysAjrat } from '../../lib/yetkazuvchi/prays';
+import { PraysList } from './PraysList';
 import { buyurtmaYuk } from '../../../functions/_shared/buyurtma-yuk';
 import { muhitTanla } from '../logistika/LogistikaMarkazi';
 import { RasmiyHujjat } from '../../components/buyurtma/RasmiyHujjat';
 import type { BuyurtmaTafsilot } from '../../api/t2-buyurtma';
 
-afterEach(() => { cleanup(); yoz.mockReset(); });
+beforeEach(() => { profil.mockReset().mockResolvedValue(PROFIL); Object.values(bz).forEach((f) => f.mockReset()); });
+afterEach(() => { cleanup(); yoz.mockReset(); vi.unstubAllGlobals(); });
 
 describe('prays-list: Excel’dan qo‘yish', () => {
   it('Tab ustunlari, sarlavha tashlanadi, bo‘sh — null, manfiy — qator xatosi', () => {
@@ -44,6 +52,15 @@ describe('server chaqiruvlari migratsiya imzosiga mos', () => {
     const r = buyurtmaYuk(amal, { kompaniya_id: 7, ...tana }, 71);
     expect(r.ok && Object.keys(r.yuk).sort()).toEqual(argumentlar(fn));
   });
+  it('ekran o‘qiydigan har maydon migratsiya javobida bor', () => {
+    const tana = (fn: string) => sql.slice(sql.indexOf(`function public.${fn}(`)).split('$fn$;')[0];
+    const MAYDON: Array<[string, string[]]> = [
+      ['t2_yet_prays_v1', ['qatorlar', 'id', 'nom', 'birlik', 'narx', 'qqs_foiz', 'zaxira', 'yetkazish']], ['t2_yet_prays_saqla_v1', ['soni', 'ozgardi']],
+      ['t2_yet_rekvizit_v1', ['xaridor', 'toliq_nom', 'inn', 'manzil', 'tolov_sharti', 'valyuta']],
+      ['t2_yet_qarz_v1', ['toliq', 'buyurtma_id', 'xaridor_kompaniya_id', 'xaridor_nom', 'holat', 'yaratildi', 'qqs_foiz', 'yetkazish_narx', 'valyuta', 'tolov_sharti', 'qabul_yozilgan', 'qabul', 'miqdor']],
+    ];
+    for (const [fn, xs] of MAYDON) for (const x of xs) expect(tana(fn), `${fn}.${x}`).toContain(`'${x}'`);
+  });
   it('manfiy narx shlyuzdan o‘tmaydi', () => {
     expect(buyurtmaYuk('buyurtma_prays_saqla_v1', { kompaniya_id: 7, operation_id: op, qatorlar: [{ nom: 'Qum', birlik: 'м3', narx: -1 }] }, 71).ok).toBe(false);
   });
@@ -58,24 +75,111 @@ describe('server chaqiruvlari migratsiya imzosiga mos', () => {
 });
 
 describe('hujjatlar: ikki alohida shakl', () => {
-  const tafsilot = { tomon: 'ijrochi', buyurtma: { id: 49, qqs_foiz: 12, yetkazish_narx: null, shart: {} }, qatorlar: [{ id: 1, nom: 'Beton M300', birlik: 'м3', miqdor: 180, narx: 985000, qabul_miqdor: 172, qabul_holat: 'kam' }] } as unknown as BuyurtmaTafsilot;
-  const chiz = (tur: 'hisob' | 'yukxati') => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, natija: { ok: true, xaridor: { nom: 'Quruvchi', toliq_nom: null, inn: '300000002', manzil: null }, tolov_sharti: '50% oldindan' } }))));
-    render(<RasmiyHujjat tur={tur} kompaniyaId={7} kompaniyaNom="Beton" xaridorNom="Quruvchi" tafsilot={tafsilot} sana="2026-12-28" yop={() => {}} />);
+  const IZOH = 'Orqa darvozadan\nYuk xati № 15 · 28.12.2026 · 1) Beton M300: 175 м3 · Transport: 01 A 123 BC · Haydovchi: Sinov Haydovchi';
+  const tafsilot = (izoh: string | null = null) => ({ tomon: 'ijrochi', buyurtma: { id: 49, izoh, qqs_foiz: 12, yetkazish_narx: null, shart: { manzil: 'Obyekt 1' } }, qatorlar: [{ id: 1, nom: 'Beton M300', birlik: 'м3', miqdor: 180, narx: 985000, qabul_miqdor: 172, qabul_holat: 'kam' }] }) as unknown as BuyurtmaTafsilot;
+  const chiz = (tur: 'hisob' | 'yukxati', izoh: string | null = null, valyuta = 'UZS') => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, natija: { ok: true, xaridor: { nom: 'Quruvchi', toliq_nom: null, inn: '300000002', manzil: null }, tolov_sharti: '50% oldindan', valyuta } }))));
+    render(<RasmiyHujjat tur={tur} kompaniyaId={7} kompaniyaNom="Beton" xaridorNom="Quruvchi" tafsilot={tafsilot(izoh)} sana="2026-12-30" yop={() => {}} />);
   };
-  it('Счёт: bank rekviziti, STIR, QQS, namuna belgisi; qabul farqi ogohlantiriladi', async () => {
-    chiz('hisob');
-    await waitFor(() => expect(screen.getByTestId('rasmiy-hujjat').textContent).toContain('300000002'));
-    const m = screen.getByTestId('rasmiy-hujjat').textContent!;
-    for (const x of ['Счёт на оплату № 49', 'ОБРАЗЕЦ (намуна)', '300000001', '20208000000000000001', 'МФО', 'НДС 12%', '50% oldindan']) expect(m).toContain(x);
+  const matn = () => screen.getByTestId('rasmiy-hujjat').textContent!;
+  const zich = () => matn().replace(/[\s\u00a0\u202f]/g, '');
+  it('Счёт: bank rekviziti, STIR, QQS, namuna belgisi; qabul farqi ogohlantiriladi; hisob buyurtma miqdorida', async () => {
+    chiz('hisob', IZOH);
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    for (const x of ['Счёт на оплату № 49', 'ОБРАЗЕЦ (намуна)', '300000001', '20208000000000000001', 'МФО', 'НДС 12%', '50% oldindan', 'сум']) expect(matn()).toContain(x);
     expect(screen.getByRole('alert')).toBeTruthy();
+    /* Pul qoidasi o'zgarmadi: 180 × 985 000. */
+    expect(zich()).toContain('177300000');
+    expect(matn()).not.toContain('Yuk xati №');
   });
-  it('Товарная накладная: bank yo‘q, transport va topshirdi/oldi satrlari', async () => {
-    chiz('yukxati');
-    await waitFor(() => expect(screen.getByTestId('rasmiy-hujjat').textContent).toContain('300000002'));
-    const m = screen.getByTestId('rasmiy-hujjat').textContent!;
-    for (const x of ['Товарная накладная № 49', 'Транспорт', 'Отпустил', 'Получил']) expect(m).toContain(x);
+  it('Товарная накладная: jo‘natishda yozilgan raqam, sana, miqdor, transport, haydovchi va xaridor izohi', async () => {
+    chiz('yukxati', IZOH);
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    for (const x of ['Товарная накладная № 15 от 28.12.2026', '01 A 123 BC', 'Sinov Haydovchi', 'Orqa darvozadan', 'Obyekt 1', 'Отпустил', 'Получил']) expect(matn()).toContain(x);
+    expect(zich()).toMatch(/м3175(,00)?985000/);
     expect(screen.queryByTestId('bank-rekvizit')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('jo‘natilgan miqdor');
+  });
+  it('jo‘natma yozilmagan: transport chizig‘i bo‘sh, miqdor buyurtmaniki va ekranda aytiladi', async () => {
+    chiz('yukxati');
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    expect(matn()).toContain('Транспорт (гос. номер): ________________');
+    expect(matn()).toContain('Jo‘natilgan miqdor yozilmagan');
+  });
+  it('valyuta buyurtmaniki («сум» deb taxmin qilinmaydi)', async () => {
+    chiz('hisob', null, 'USD');
+    await waitFor(() => expect(screen.getByTestId('hujjat-jami').textContent).toContain('USD'));
+    expect(screen.getByTestId('hujjat-jami').textContent).not.toContain('сум');
+  });
+  it('rekvizit o‘qilguncha «to‘liq emas» deyilmaydi va chop etilmaydi; o‘qilmasa sababi', async () => {
+    let xato: (e: Error) => void = () => {};
+    profil.mockImplementation(() => new Promise((_, rad) => { xato = rad; }));
+    chiz('hisob');
+    const chop = screen.getByRole('button', { name: 'Chop etish' }) as HTMLButtonElement;
+    expect(chop.disabled).toBe(true);
+    expect(matn()).not.toContain('Rekvizit to‘liq emas');
+    xato(new Error('HTTP 500'));
+    await waitFor(() => expect(chop.disabled).toBe(false));
+    expect(matn()).toContain('Kompaniya profili o‘qilmadi: HTTP 500');
+    expect(matn()).not.toContain('Rekvizit to‘liq emas');
+  });
+});
+
+describe('prays-list: Bozorga chiqarish', () => {
+  const Q = { id: 1, nom: 'Beton M300', birlik: 'м3', narx: 1000, qqs_foiz: 12, zaxira: null, yetkazish: null };
+  const ELON = { id: 77, tur: 'tovar', holat: 'faol', sarlavha: 'beton m300', birlik: 'м3', narx_qqs_siz: 900 };
+  const chiz = async (qatorlar: unknown[], kabinet: unknown) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, natija: { ok: true, qatorlar } }))));
+    bz.bzKabinet.mockResolvedValue(kabinet);
+    bz.bzElonSaqla.mockResolvedValue({ ok: true, natija: { id: 77, holat: 'faol' } });
+    bz.bzElonHolat.mockResolvedValue({ ok: true, natija: { id: 77, holat: 'toxtatilgan' } });
+    render(<MemoryRouter><PraysList kompaniyaId={7} /></MemoryRouter>);
+    await screen.findByText('Beton M300');
+  };
+  const kab = (elonlar: unknown[]) => ({ ok: true, natija: { elonlar, takliflar: [], buyurtmalar: [] } });
+  it('bor e’lon yangilanadi (id bilan) — takror e’lon chiqmaydi; farq ko‘rsatiladi', async () => {
+    await chiz([Q], kab([ELON]));
+    fireEvent.click(await screen.findByRole('button', { name: 'E’lonni yangilash…' }));
+    expect(screen.getByTestId('elon-tasdiq-1').textContent).toContain('Bozordagi hozirgi narx');
+    fireEvent.click(screen.getByRole('button', { name: 'E’lonni yangilash' }));
+    await waitFor(() => expect(bz.bzElonSaqla).toHaveBeenCalledTimes(1));
+    expect(bz.bzElonSaqla.mock.calls[0][0]).toMatchObject({ id: 77, narx_qqs_siz: 1000, qqs_bor: true });
+  });
+  it('to‘xtatish mumkin', async () => {
+    await chiz([Q], kab([ELON]));
+    fireEvent.click(await screen.findByRole('button', { name: 'E’lonni to‘xtatish' }));
+    await waitFor(() => expect(bz.bzElonHolat).toHaveBeenCalledWith(77, 'toxtatilgan'));
+  });
+  it('e’lonlar o‘qilmasa yoki narx noma’lum bo‘lsa chiqarilmaydi, sababi yoziladi', async () => {
+    await chiz([Q], { ok: false, code: 'NETWORK' });
+    expect(await screen.findByText('Bozordagi e’lonlaringiz o‘qilmadi')).toBeTruthy();
+    cleanup();
+    await chiz([{ ...Q, narx: null }], kab([]));
+    expect(await screen.findByText('Bozorga chiqarish uchun narx kerak')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /e’lon/i })).toBeNull();
+  });
+  it('sotuvchi profili yo‘q — kabinetga havola', async () => {
+    await chiz([Q], kab([]));
+    bz.bzElonSaqla.mockResolvedValue({ ok: false, code: 'PROFIL_KERAK' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Bozorga e’lon berish' }));
+    fireEvent.click(within(screen.getByTestId('elon-tasdiq-1')).getByRole('button', { name: 'Tasdiqlash va chiqarish' }));
+    expect((await screen.findByRole('link', { name: 'Bozor kabinetini ochish' })).getAttribute('href')).toBe('/admin/bozor-kabinet');
+  });
+  it('501 qator: tugma nega o‘chiqligi aytiladi; tarmoq uzilganda qayta bosish — o‘sha operatsiya', async () => {
+    await chiz([Q], kab([]));
+    const maydon = screen.getByLabelText('Excel’dan qo‘yish', { selector: 'textarea' });
+    fireEvent.change(maydon, { target: { value: Array.from({ length: 501 }, (_, i) => `M ${i}\tшт\t1`).join('\n') } });
+    expect(screen.getByRole('alert').textContent).toContain('501');
+    fireEvent.change(maydon, { target: { value: 'Qum\tм3\t1' } });
+    yoz.mockRejectedValueOnce(new Error('uzildi')).mockResolvedValue({ ok: true, soni: 1 });
+    const saqla = () => screen.getByRole('button', { name: 'Saqlash (1 ta)' }) as HTMLButtonElement;
+    fireEvent.click(saqla());
+    await waitFor(() => expect(yoz).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saqla().disabled).toBe(false));
+    fireEvent.click(saqla());
+    await waitFor(() => expect(yoz).toHaveBeenCalledTimes(2));
+    const [a, b] = yoz.mock.calls.map((c) => (c[0] as { operation_id: string }).operation_id);
+    expect(a).toBe(b);
   });
 });
 

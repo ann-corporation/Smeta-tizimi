@@ -5,7 +5,7 @@ import { transportSorovYoli } from '../../lib/yetkazuvchi/transport-sorov';
 import { toast } from '../../umumiy/ui/Toast';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
-import { IJROCHI_QADAM, BUYURTMA_HOLAT_NOMI, type BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
+import { IJROCHI_IZOHI, IJROCHI_QADAM, BUYURTMA_HOLAT_NOMI, type BuyurtmaHolat } from '../../lib/yetkazuvchi/buyurtma-holat';
 import { ayirma2 } from '../../lib/hisob-yadro';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { JonatmaForma } from './Jonatma';
@@ -23,7 +23,10 @@ const TOLOV_NOMI = { tolangan: 'To‘langan', qisman: 'Qisman to‘langan', tola
  * Qabul qilish > Bajarishni boshlash > Tayyor > Topshirdim. «Tayyor» dan oldin baza olib ketish joyini talab qiladi:
  * ombor/manzil so'raladi (faqat kerak bo'lganda). Yakuniy qabulni xaridor beradi (yetkazuvchi shu yerda kutadi).
  */
-export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }: { kompaniyaId: number; kompaniyaNom?: string; nomlar?: ReadonlyMap<number, string>; holatlar?: readonly BuyurtmaHolat[] }) {
+export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar, bosh, ozgardi }: {
+  kompaniyaId: number; kompaniyaNom?: string; nomlar?: ReadonlyMap<number, string>; holatlar?: readonly BuyurtmaHolat[];
+  /** Shu bosqichda buyurtma bo'lmasa nima qilish kerakligi (tarjima qilinadi). */ bosh?: string; /** holat saqlangach: qadam sonlari yangilanadi */ ozgardi?: () => void;
+}) {
   const navigate = useNavigate();
   const aloqalar = useFaolAloqalar(kompaniyaId);
   const [qatorlar, setQatorlar] = useState<BuyurtmaRoyxatQator[] | null>(null);
@@ -46,7 +49,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
     });
     return () => { bekor = true; };
   }, [kompaniyaId, kalit]);
-  const qaytaYukla = () => setKalit((k) => k + 1);
+  const qaytaYukla = () => { setKalit((k) => k + 1); ozgardi?.(); };
   /* To'lov holati (xaridor 	olov_holati grant bergan bo'lsa). Alohida so'rov: yiqilsa ro'yxat ishlayveradi. */
   const [tolov, setTolov] = useState<Record<number, TolovHolatiQator>>({});
   useEffect(() => {
@@ -133,7 +136,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
       <div className="fz-panel__h"><span className="inline-flex items-center gap-2"><Truck size={14} />{t('Menga kelgan buyurtmalar')}</span><span>{korinadigan?.length ?? ''}</span></div>
       {xato && <p className="fz-note" role="alert">{xato}</p>}
       {korinadigan === null ? <div className="skel h-12 rounded" /> : korinadigan.length === 0 ? (
-        <p className="text-[12.5px] text-text-mute">{t('Hozircha sizga buyurtma kelmagan.')}</p>
+        <p className="text-[12.5px] text-text-mute">{t(bosh ?? 'Hozircha sizga buyurtma kelmagan.')}</p>
       ) : (
         <ul className="divide-y divide-border">
           {korinadigan.map((b) => {
@@ -169,6 +172,7 @@ export function BuyurtmaKabinet({ kompaniyaId, kompaniyaNom, holatlar, nomlar }:
                     <span key={h} className={h === b.holat ? 'font-semibold text-text' : ''}>{i ? ' → ' : ''}{t(BUYURTMA_HOLAT_NOMI[h])}</span>))}
                   {['rad', 'bekor', 'qisman', 'nizo'].includes(b.holat) && <span className="font-semibold text-warn"> · {t(BUYURTMA_HOLAT_NOMI[b.holat])}</span>}
                 </p>
+                {IJROCHI_IZOHI[b.holat] && <p className="m-0 mt-1 text-[12px]" data-testid={`keyingi-${b.id}`}>{t('Keyingi qadam')}: {t(IJROCHI_IZOHI[b.holat]!)}</p>}
                 {jonatma?.buyurtma.id === b.id && <JonatmaForma tafsilot={jonatma} band={band} yubor={(izoh) => void jonat(b, izoh)} yop={() => setJonatma(null)} />}
                 {olishId === b.id && (
                   <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md border border-border p-2">

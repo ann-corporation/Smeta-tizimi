@@ -7,10 +7,15 @@ import { yozAmali, yangiOperationId } from './supabase';
 export type PraysQator = { id: number; nom: string; birlik: string; narx: number | null; qqs_foiz: number | null; zaxira: number | null; yetkazish: string | null };
 export type PraysKirim = Omit<PraysQator, 'id'> & { ochir?: boolean };
 export type Rekvizit = { nom: string; toliq_nom: string | null; inn: string | null; manzil: string | null };
-export type QabulQarzi = { buyurtma_id: number; xaridor_nom: string; yaratildi: string; qqs_foiz: number | null; qabul: Array<{ miqdor: number | null; narx: number | null }>; tolov_sharti: string | null };
+/** Xaridor qabul qilgan buyurtma. `qabul_yozilgan=false` — qabul miqdori umuman yozilmagan: summa noma'lum (0 emas). */
+export type QabulQarzi = {
+  buyurtma_id: number; xaridor_kompaniya_id: number; xaridor_nom: string; holat: 'qabul_qilindi_yakuniy' | 'qisman'; yaratildi: string; qqs_foiz: number | null;
+  yetkazish_narx: number | null; valyuta: string; tolov_sharti: string | null; qabul_yozilgan: boolean; qabul: Array<{ miqdor: number | null; narx: number | null }>;
+};
 type Javob<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export const YET_TAYYOR_EMAS = 'Bu bo‘lim serverda hali yoqilmagan.';
+const KOD_XABARI: Readonly<Record<string, string>> = { TOPILMADI: 'Buyurtma topilmadi.', PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q.', QATOR_SONI: 'Bir safarda 500 qatorgacha saqlanadi.' };
 
 /** O'qish — POST /api/sb (javob `natija` ichida), yozish — /api/sb-yoz. */
 async function oqiSorov(soro: string, kompaniyaId: number, yuk: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -24,7 +29,7 @@ async function chaqir<T>(yubor: () => Promise<unknown>, tekshir: (j: Record<stri
     const j = await yubor() as Record<string, unknown>;
     if (j.ok !== true) {
       const x = `${String(j.code ?? '')} ${String(j.error ?? '')}`;
-      return { ok: false, error: /FUNKSIYA_YOQ|PGRST202|Could not find the function/i.test(x) ? YET_TAYYOR_EMAS : String(j.error || j.code || 'Xato yuz berdi') };
+      return { ok: false, error: /FUNKSIYA_YOQ|PGRST202|Could not find the function/i.test(x) ? YET_TAYYOR_EMAS : KOD_XABARI[String(j.code ?? '')] ?? String(j.error || j.code || 'Xato yuz berdi') };
     }
     return tekshir(j) ? j as unknown as { ok: true } & T : { ok: false, error: 'Server noto‘g‘ri javob qaytardi' };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
@@ -32,7 +37,7 @@ async function chaqir<T>(yubor: () => Promise<unknown>, tekshir: (j: Record<stri
 
 export const praysOl = (k: number) => chaqir<{ qatorlar: PraysQator[] }>(() => oqiSorov('yet_prays_v1', k, {}), (j) => Array.isArray(j.qatorlar));
 export const praysSaqla = (k: number, qatorlar: PraysKirim[], operationId = yangiOperationId()) =>
-  chaqir<{ soni: number }>(() => yozAmali({ amal: 'buyurtma_prays_saqla_v1', kompaniya_id: k, qatorlar, operation_id: operationId }), (j) => typeof j.soni === 'number');
+  chaqir<{ soni: number; ozgardi?: number }>(() => yozAmali({ amal: 'buyurtma_prays_saqla_v1', kompaniya_id: k, qatorlar, operation_id: operationId }), (j) => typeof j.soni === 'number');
 export const rekvizitOl = (k: number, buyurtmaId: number) =>
-  chaqir<{ xaridor: Rekvizit; tolov_sharti: string | null }>(() => oqiSorov('yet_rekvizit_v1', k, { buyurtma_id: buyurtmaId }), (j) => !!j.xaridor && typeof j.xaridor === 'object');
-export const qabulQarziOl = (k: number) => chaqir<{ qatorlar: QabulQarzi[] }>(() => oqiSorov('yet_qarz_v1', k, {}), (j) => Array.isArray(j.qatorlar));
+  chaqir<{ xaridor: Rekvizit; tolov_sharti: string | null; valyuta: string }>(() => oqiSorov('yet_rekvizit_v1', k, { buyurtma_id: buyurtmaId }), (j) => !!j.xaridor && typeof j.xaridor === 'object');
+export const qabulQarziOl = (k: number) => chaqir<{ qatorlar: QabulQarzi[]; toliq: boolean }>(() => oqiSorov('yet_qarz_v1', k, {}), (j) => Array.isArray(j.qatorlar));

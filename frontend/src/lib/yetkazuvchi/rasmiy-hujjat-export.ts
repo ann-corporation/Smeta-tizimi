@@ -28,7 +28,20 @@ export const RH = {
   vsegoS: 'Всего с НДС:',
   dostavka: 'Доставка (отдельно):',
   sum: 'сум',
+  primechanie: 'Примечание:',
   uslovia: 'Условия оплаты:',
   imzoHisob: ['Руководитель (подпись)', 'Главный бухгалтер (подпись)'],
   imzoYuk: ['Отпустил (Ф.И.О., подпись)', 'Получил (Ф.И.О., подпись)'],
+  sverka: 'Акт сверки взаимных расчётов',
+  sverkaUstun: ['№', 'Дата', 'Документ', 'Принято с НДС', 'Доставка (отдельно)'],
+  sverkaMejdu: 'Между:',
+  sverkaI: 'и',
+  sverkaNa: 'по состоянию на',
+  itogoPrinyato: 'Итого принято с НДС:',
+  oplacheno: 'Оплачено (по данным покупателя):',
+  saldo: 'Задолженность покупателя:',
+  imzoSverka: ['От поставщика (Ф.И.О., подпись)', 'От покупателя (Ф.И.О., подпись)'],
 } as const;
+
+/** Valyuta yozuvi: so'm — «сум», boshqasi — kodi; o'qilmagan bo'lsa bo'sh (taxmin qilinmaydi). */
+export const rhValyuta = (v: string | null | undefined) => (!v ? '' : v === 'UZS' ? RH.sum : v);
