@@ -5,6 +5,8 @@
 import { useEffect, useState } from 'react';
 import { yuborganlarimOl, type MeningYozuvim } from '../../lib/usta/meniki';
 import { hajmMatni } from '../../lib/usta/birlik';
+import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
+import { KorishHavola } from '../../umumiy/koruvchi/useKoruvchi';
 import { t } from '../../i18n/til';
 
 const HOLAT: Record<MeningYozuvim['holat'], { nom: string; sinf: string }> = {
@@ -47,6 +49,8 @@ export function UstaMeniki({ kompaniyaId, actorId, obyektId, belgi, onQayta }: {
               <span className={`shrink-0 text-[14px] font-semibold ${h.sinf}`}>{t(h.nom)}</span>
             </div>
             <span className="text-[13px] text-text-dim">{hajmMatni(y.hajm, y.birlik)} · {String(y.sana).slice(0, 10).split('-').reverse().join('.')}</span>
+            {y.foto_hujjat_id != null && <KorishHavola url={hujjatYuklabOlishUrl(y.foto_hujjat_id) + '&korish=1'} kalit={`doc:${y.foto_hujjat_id}`} target="_blank" rel="noreferrer" className="mt-1 block w-fit">
+              <img src={hujjatYuklabOlishUrl(y.foto_hujjat_id) + '&korish=1'} alt={t('Ish surati')} loading="lazy" className="h-20 w-28 rounded-[var(--radius-sm)] border border-border object-cover" /></KorishHavola>}
             {y.holat === 'rad' && <>
               {y.qaror_izoh && <span className="text-[14px] text-text">{t('Sababi')}: {y.qaror_izoh}</span>}
               {tuzatishKerak(y) && <button type="button" onClick={() => onQayta(y)} className="mt-1 min-h-[48px] rounded-[var(--radius-md)] border border-border bg-surface-2 px-4 text-[15px] font-semibold text-text">{t('Tuzatib qayta yuborish')}</button>}

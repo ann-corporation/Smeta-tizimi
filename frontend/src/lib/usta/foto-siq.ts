@@ -8,3 +8,6 @@ export async function fotoSiq(f: File): Promise<Blob> {
     return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('siqilmadi'))), 'image/jpeg', 0.7));
   } catch { return f; }
 }
+
+/** Server faqat JPEG, PNG va WebP ish suratini oladi (_shared/oz-ish-surati.ts); siqib bo'lmagan boshqa tur (masalan HEIC) oldindan aytiladi. */
+export const suratYaroqli = (b: Blob): boolean => /^image\/(jpeg|png|webp)$/.test(b.type);
