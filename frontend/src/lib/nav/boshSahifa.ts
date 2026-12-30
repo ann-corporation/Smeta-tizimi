@@ -47,6 +47,11 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   laborant: '/admin/laboratoriya',
   sifat: '/admin/nazorat',
   dispetcher: '/admin/logistika',
+  /* Idora rollari (20270303210000). */
+  bosh_muhandis: '/admin/bugun',
+  smetachi: '/admin/smeta-studio',
+  kassir: '/admin/bugun',
+  geodezist: '/admin/bugun',
 };
 
 /** Joriy kompaniya konteksti bo'yicha bosh sahifa (RolBoshSahifa ishlatadi). Kompaniya tanlanmagan (global rejim,

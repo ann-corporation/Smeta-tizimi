@@ -4,6 +4,8 @@
     "accounting.approve",
     "accounting.read",
     "accounting.write",
+    "cash.read",
+    "cash.write",
     "company.member.manage",
     "company.profile.update",
     "company.read",
@@ -69,6 +71,8 @@
       "accounting.approve",
       "accounting.read",
       "accounting.write",
+      "cash.read",
+      "cash.write",
       "company.member.manage",
       "company.profile.update",
       "company.read",
@@ -133,6 +137,8 @@
       "accounting.approve",
       "accounting.read",
       "accounting.write",
+      "cash.read",
+      "cash.write",
       "company.member.manage",
       "company.profile.update",
       "company.read",
@@ -197,6 +203,8 @@
       "accounting.approve",
       "accounting.read",
       "accounting.write",
+      "cash.read",
+      "cash.write",
       "company.member.manage",
       "company.profile.update",
       "company.read",
@@ -549,6 +557,52 @@
     "ishchi": [
       "company.read",
       "self.work.read"
+    ],
+    "bosh_muhandis": [
+      "company.read",
+      "design.read",
+      "document.read",
+      "document.write",
+      "f2.approve",
+      "f2.read",
+      "fakt.read",
+      "machinery.read",
+      "narx.read",
+      "object.read",
+      "project.read",
+      "quality.decide",
+      "quality.inspect",
+      "quality.read",
+      "smeta.read",
+      "warehouse.read"
+    ],
+    "smetachi": [
+      "company.read",
+      "design.read",
+      "document.read",
+      "document.write",
+      "f2.read",
+      "fakt.read",
+      "narx.read",
+      "narx.write",
+      "object.read",
+      "project.read",
+      "smeta.read",
+      "smeta.write"
+    ],
+    "kassir": [
+      "cash.read",
+      "cash.write",
+      "company.read"
+    ],
+    "geodezist": [
+      "company.read",
+      "design.read",
+      "document.read",
+      "document.write",
+      "fakt.read",
+      "object.read",
+      "quality.read"
     ]
   }
 }

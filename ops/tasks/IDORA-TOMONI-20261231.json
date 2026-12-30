@@ -1,0 +1,22 @@
+{
+  "id": "IDORA-TOMONI-20261231",
+  "title": "Idora tomoni: bosh muhandis, smetachi, kassir, geodezist rollari va har rolning bosh ekrani",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r9-idora-tomoni",
+  "base_sha": "f4f368b1",
+  "status": "active",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/HAR_TOMON.md", "docs/IDORA_TOMONI_YOLI.md"],
+  "owns": [
+    "frontend/src/lib/company-authorization/effective-authorization.ts",
+    "frontend/src/lib/company-authorization/permission-labels.ts",
+    "frontend/src/lib/nav/boshSahifa.ts",
+    "frontend/src/lib/reestr/tomonProfil.ts",
+    "frontend/src/admin/sahifalar/Bugun.tsx",
+    "frontend/functions/_shared/ish-stoli.ts",
+    "supabase/migrations/20270303210000_t2_idora_rollar_v1.sql"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya oralig'i 20270303210000-215959. Birlashtirish, deploy va prod migratsiya egasining roziligi bilan."
+}

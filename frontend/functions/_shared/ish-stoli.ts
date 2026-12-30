@@ -64,6 +64,7 @@ const KATALOG: readonly AmalTarif[] = [
   { id: 'f2_tayyorlash', nom: 'F-2 tayyorlash', ikonka: 'f2', ruxsat: 'f2.prepare', maqsad: W('f2', '/admin/f2-tayyorlash') },
   { id: 'f2_reestr', nom: 'F-2 reestri', ikonka: 'f2reestr', ruxsat: 'f2.read', maqsad: W('f2reestr', '/admin/f2-reestr') },
   { id: 'moliya', nom: 'Moliya', ikonka: 'moliya', ruxsat: 'financial.read|financial.write', modul: 'module.moliya', maqsad: W('moliya', '/admin/moliya') },
+  { id: 'kassa', nom: 'Kassa', ikonka: 'moliya', ruxsat: 'cash.write', maqsad: W('bugun', '/admin/bugun') },
   { id: 'hisobot', nom: 'Rahbar paneli', ikonka: 'hisobot', ruxsat: 'control.company.read|financial.write', maqsad: N('rahbar') },
   { id: 'xarid', nom: 'Tender va xarid', ikonka: 'tender', ruxsat: 'procurement.read|supply.offer', modul: 'module.xarid', maqsad: W('tender', '/admin/tender') },
   { id: 'logistika', nom: 'Logistika', ikonka: 'logistika', ruxsat: 'logistics.read|warehouse.read|procurement.read', modul: 'module.logistika', maqsad: W('logistika', '/admin/logistika') },
@@ -118,7 +119,7 @@ const MATRITSA: Readonly<Record<Tomon, TomonTarif>> = {
   ] },
   buxgalter: { rejim: 'standart', birlamchi: 'moliya', bolimlar: [
     { id: 'kpi', tur: 'kpi', nom: 'Moliya xulosasi', manba: 'moliya.xulosa', amal: 'moliya' },
-    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['moliya', 'xarid_navbat', 'hujjat_yarat', 'f2_reestr', 'jarvis'] },
+    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['moliya', 'kassa', 'xarid_navbat', 'hujjat_yarat', 'f2_reestr', 'jarvis'] },
     { id: 'tasdiq', tur: 'royxat', nom: 'Tasdiqlash navbati', manba: 'tasdiq.navbat', amal: 'tasdiqlash' },
   ] },
   ishchi: { rejim: 'standart', birlamchi: 'taklif_qoshil', bolimlar: [
@@ -131,14 +132,16 @@ const MATRITSA: Readonly<Record<Tomon, TomonTarif>> = {
 export function tomonAniqla(rol: string | null | undefined, ruxsatlar?: readonly string[] | null): Tomon {
   switch (rol) {
     case 'boss': case 'admin': case 'rahbar': case 'superadmin': return 'rahbar';
-    case 'pto': case 'loyihachi': return 'pto';
+    case 'pto': case 'loyihachi': case 'smetachi': return 'pto';
     case 'prorab': case 'usta': case 'brigadir': case 'mexanik': case 'haydovchi': return 'prorab';
     case 'omborchi': return 'omborchi';
     case 'taminotchi': case 'dispetcher': return 'taminotchi';
     /* Laborant, sifat va mehnat muhofazasi ham nazorat qiladi: avval ular «taklif kodi bilan qo'shiling» ekraniga tushardi. */
-    case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': case 'laborant': case 'sifat': case 'mehnat_muhofaza': return 'texnadzor';
+    case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': case 'laborant': case 'sifat': case 'mehnat_muhofaza':
+    /* Bosh muhandis ham qaror chiqaradi (tasdiqlash navbati); geodezist ijro sxemasini topshiradi. */
+    case 'bosh_muhandis': case 'geodezist': return 'texnadzor';
     case 'pudratchi': return 'subpudratchi';
-    case 'bugalter': return 'buxgalter';
+    case 'bugalter': case 'kassir': return 'buxgalter';
     default: {
       const p = ruxsatlar ?? [];
       if (p.includes('f2.prepare') || p.includes('smeta.write')) return 'pto';
