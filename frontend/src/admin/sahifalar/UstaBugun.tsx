@@ -263,6 +263,11 @@ export default function UstaBugun() {
   const belgisiz = xod.filter((x) => !belgilar[x.kadr_id]);
 
   /* ───────── Ko'rinish ───────── */
+  /** Yagona kamera tugmasi (fakt va internetsiz naryad). Asl nusxa faqat hujjat yozish huquqi borda; ustaning siqilgan surati ish bilan birga ketadi. */
+  const kamera = (yozuv: string, tanlandi: (b: Blob) => void) => <label className="flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface text-[16px] font-semibold text-text">
+    <Camera size={22} />{yozuv}
+    <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId: kid, turi: 'asl_boshqa' }); const b = await fotoSiq(f); if (!suratYaroqli(b)) { toast(t('Bu surat turi ochilmadi. Boshqa surat oling.'), 'warn'); return; } tanlandi(b); }} />
+  </label>;
   const orqaga = () => { if (ekran === 'zayavka' && tanlangan) { setTanlangan(null); setHajm(0); } else if (ekran === 'zayavka') { tozala(); setRejim('ish'); setEkran('ishlar'); if (obyektId != null) void qatorlarniOl(obyektId, 'bl'); } else if (ekran === 'kirit') { tozala(); setEkran('ishlar'); } else if (ekran === 'tabel') setEkran('ishlar'); else { setEkran('bosh'); setObyektId(null); } };
   const sarlavha = ekran === 'bosh' ? t('Bugun') : ekran === 'tabel' ? t('Bugungi davomat') : obyekt?.nom ?? t('Obyekt');
 
@@ -300,7 +305,7 @@ export default function UstaBugun() {
         <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Ishni qidiring…')} aria-label={t('Ishni qidiring')} className="input h-12 w-full px-3 text-[16px]" />
         <OvozHajm ishlar={mosIshlar.map((x) => ({ id: x.qator_id, nom: x.nom, birlik: x.birlik }))}
           onQollash={(i, h) => { const q = ishlar.find((x) => x.qator_id === i.id); if (q) { setTanlangan(q); setHajm(h); setEkran('kirit'); } }} />
-        {kid != null && naryadSatr.length > 0 && <UstaNaryad kid={kid} satrlar={naryadSatr} onlayn={onlayn} onBajardim={bajardim} />}
+        {kid != null && naryadSatr.length > 0 && <UstaNaryad kid={kid} satrlar={naryadSatr} onlayn={onlayn} onBajardim={bajardim} kamera={kamera} />}
         <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-text-mute">{naryadSatr.length > 0 ? t('Boshqa ishlar (naryadsiz)') : t('Bugungi ishlar')}</p>
         {yuk && ishlar.length === 0 && <div className="skel h-20 rounded-[var(--radius-md)]" />}
         {ishXato && <p role="alert" className="m-0 text-[14px] text-danger">{ishXato}</p>}
@@ -342,10 +347,7 @@ export default function UstaBugun() {
         {ekran === 'kirit' && manbaKerak && <ManbaTanlovi qiymat={manbaT} onOzgar={setManbaT} katta />}
         {ekran === 'kirit' && faktYoza && manbaHolati.t === 'yoq' && <p data-testid="usta-manba-yoq" className="m-0 text-center text-[12px] text-text-mute">{t('Fakt manbasi yashirin')}: {t(manbaHolati.sabab)}</p>}
         {ekran === 'kirit' && <div className="grid grid-cols-2 gap-2">
-          <label className="flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface text-[16px] font-semibold text-text">
-            <Camera size={22} />{foto ? t('Foto bor') : t('Foto')}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; /* Asl nusxa faqat hujjat yozish huquqi borda; ustaning siqilgan surati ish bilan birga ketadi. */ if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId: kid, turi: 'asl_boshqa' }); const b = await fotoSiq(f); if (!suratYaroqli(b)) { toast(t('Bu surat turi ochilmadi. Boshqa surat oling.'), 'warn'); return; } setFoto(b); setFotoUrl(URL.createObjectURL(b)); }} />
-          </label>
+          {kamera(foto ? t('Foto bor') : t('Foto'), (b) => { setFoto(b); setFotoUrl(URL.createObjectURL(b)); })}
           {ovozBor() ? <Katta onClick={ovozBoshla} className={yozmoqda ? 'bg-danger-soft' : ''} aria-pressed={yozmoqda}><Mic size={22} />{yozmoqda ? t('Eshityapman…') : t('Gapirib yozish')}</Katta> : <div />}
         </div>}
         {fotoUrl && <img src={fotoUrl} alt={t('Foto')} className="max-h-40 w-full rounded-[var(--radius-md)] object-cover" />}
