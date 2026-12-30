@@ -505,6 +505,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_hse_bekor_v1"
     },
     {
+      "amal": "hse_xabar_yoz_v1",
+      "rpc": "t2_hse_xabar_yoz_v1"
+    },
+    {
+      "amal": "hse_hodisa_foto_v1",
+      "rpc": "t2_hse_hodisa_foto_v1"
+    },
+    {
       "amal": "bux_boshlash_v1",
       "rpc": "t2_bux_boshlash_v1"
     },
