@@ -20,7 +20,7 @@ import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { subAktHujjat } from '../../lib/subpudratchi/eksport';
 import { subAktQaytar, subAktTafsilotOl, subAktYoz, subAktYubor, subAktlarOl, subIshlarimOl, subTolovOl, type SubAktQisqa, type SubIsh, type SubTolovQator } from '../../api/t2-sub';
-import { aktJami, ishQoldigi, subBugunHisobi, tolovHolati, subQatorSumma, type TolovHolat } from '../../lib/subpudratchi/hisob';
+import { aktJami, ishQoldigi, oynaIshimi, subBugunHisobi, tolovHolati, subQatorSumma, type TolovHolat } from '../../lib/subpudratchi/hisob';
 import { t } from '../../i18n/til';
 import { AktHolatBelgi, Katak, hajmKorsat, oyKorsat, pulKorsat } from './sub-ui';
 
@@ -71,7 +71,7 @@ export default function SubpudratchiBugun() {
   const bolim = urlP.get('bolim');
   const tanlangan = juftlar.find((j) => j.k === tanlov) ?? juftlar.find((j) => j.obyektId === urlObyekt) ?? juftlar[0] ?? null;
   const qatorlar = useMemo(() => (ishlar ?? []).filter((i) => tanlangan && i.aloqa_id === tanlangan.aloqaId && i.obyekt_id === tanlangan.obyektId), [ishlar, tanlangan]);
-  const joriyAkt = useMemo(() => (aktlar ?? []).find((a) => tanlangan && a.aloqa_id === tanlangan.aloqaId && a.obyekt_id === tanlangan.obyektId && a.oy.slice(0, 7) === oy && a.holat !== 'bekor') ?? null, [aktlar, tanlangan, oy]);
+  const joriyAkt = useMemo(() => (aktlar ?? []).find((a) => tanlangan && a.aloqa_id === tanlangan.aloqaId && a.obyekt_id === tanlangan.obyektId && a.oy.slice(0, 7) === oy && a.holat !== 'bekor' && !a.f2_dan) ?? null, [aktlar, tanlangan, oy]);
   const tahrirlanadi = !joriyAkt || joriyAkt.holat === 'qoralama' || joriyAkt.holat === 'tuzatish';
 
   /* Mavjud qoralama/tuzatish aktni tahrirga yuklash */
@@ -90,7 +90,9 @@ export default function SubpudratchiBugun() {
     return () => { bekor = true; };
   }, [kid, joriyAktId, joriyAktHolat, kalit]);
 
-  const satrlar = qatorlar.map((q) => {
+  /* Kelishuvdan ochilgan ishlar qo'lda aktga kirmaydi: akti F-2 dan yuboriladi (server ham rad etadi). */
+  const oynaIshlar = qatorlar.filter(oynaIshimi);
+  const satrlar = qatorlar.filter((q) => !oynaIshimi(q)).map((q) => {
     const matn = (kiritma[q.id] ?? '').replace(',', '.').trim();
     const son = matn === '' ? null : Number(matn);
     const qoldiq = ishQoldigi(q);
@@ -178,7 +180,7 @@ export default function SubpudratchiBugun() {
               <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0"><span className="fz-c-shifr">{q.kod ?? '—'}</span> <span className="font-medium">{q.nom}</span></span>
                 <span className="text-text-mute tabular-nums">
-                  {t('Topshirilgan')}: {hajmKorsat(q.hajm)} {q.birlik} · {t('qolgan')}: {hajmKorsat(ishQoldigi(q))} · {t('narx (QQS siz)')}: {q.narx == null ? t('kelishilmagan') : pulKorsat(q.narx)}
+                  {t('Topshirilgan')}: {hajmKorsat(q.hajm)} {q.birlik} {oynaIshimi(q) && <> · {t('Bajarilgan')}: {hajmKorsat(q.fakt_hajm)}</>} · {t('qolgan')}: {hajmKorsat(ishQoldigi(q))} · {t('narx (QQS siz)')}: {q.narx_yopiq ? t('sizga ochilmagan') : q.narx == null ? t('kelishilmagan') : pulKorsat(q.narx)}
                 </span>
               </li>
             ))}
@@ -200,12 +202,20 @@ export default function SubpudratchiBugun() {
                 {joriyAkt && <span className="self-end"><AktHolatBelgi holat={joriyAkt.holat} /></span>}
               </div>
               {joriyAkt?.holat === 'tuzatish' && joriyAkt.qaror_izoh && <p className="fz-note" role="status">{t('Bosh pudratchi izohi')}: {joriyAkt.qaror_izoh}</p>}
+              {oynaIshlar.length > 0 && (
+                <div className="fz-note flex flex-wrap items-center gap-2" data-testid="oyna-akt-izoh">
+                  <span className="min-w-0 flex-1">{t('Kelishuvdagi {n} ta ishning akti qo‘lda yozilmaydi: faktni obyektda kiritasiz, akt F-2 dan yuboriladi.', { n: oynaIshlar.length })}</span>
+                  <Link className="fz-btn fz-btn--sm" to={`/admin/maydon?tab=bugun&obyekt=${oynaIshlar[0].oyna_obyekt_id}`}>{t('Bugungi ishni yozish')}</Link>
+                  {oynaIshlar[0].qamrov_id != null && <Link className="fz-btn fz-btn--sm fz-btn--primary" to={`/admin/subpudrat?bolim=kelishuv&id=${oynaIshlar[0].qamrov_id}`}>{t('F-2 yuborish')}</Link>}
+                </div>
+              )}
+              {satrlar.length > 0 && <>
               {!tahrirlanadi && <p className="fz-note">{t('Bu oy akti yuborilgan - o‘zgartirib bo‘lmaydi. Javobni kuting.')}</p>}
               <ul className="divide-y divide-border text-[13px]">
                 {satrlar.map((s) => (
                   <li key={s.q.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span className="min-w-0"><span className="fz-c-shifr">{s.q.kod ?? '—'}</span> {s.q.nom}
-                      <span className="block text-[12px] text-text-mute">{t('Qolgan')}: {hajmKorsat(s.qoldiq)} {s.q.birlik}{s.q.narx == null ? ` · ${t('narx kelishilmagan')}` : ''}</span></span>
+                      <span className="block text-[12px] text-text-mute">{t('Qolgan')}: {hajmKorsat(s.qoldiq)} {s.q.birlik}{s.q.narx == null && !s.q.narx_yopiq ? ` · ${t('narx kelishilmagan')}` : ''}</span></span>
                     <label className="flex items-center gap-1">
                       <input inputMode="decimal" className={`w-[110px] px-2 py-1 text-right text-[13px] ${s.xatoli ? 'border-danger' : ''}`} disabled={!tahrirlanadi || s.qoldiq <= 0}
                         aria-label={t('Bajarilgan hajm')} placeholder="0" value={kiritma[s.q.id] ?? ''} onChange={(e) => setKiritma((m) => ({ ...m, [s.q.id]: e.target.value }))} />
@@ -216,7 +226,7 @@ export default function SubpudratchiBugun() {
               </ul>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                 <span className="tabular-nums">{t('Jami (QQS siz)')}: <b>{pulKorsat(jami.qqsSiz)}</b> · {t('QQS bilan')}: <b>{pulKorsat(jami.qqsBilan)}</b>
-                  {kiritilgan.some((s) => subQatorSumma(s.son, s.q.narx) == null) && <span className="text-warn"> · {t('narxi kelishilmagan qator bor')}</span>}</span>
+                  {kiritilgan.some((s) => !s.q.narx_yopiq && subQatorSumma(s.son, s.q.narx) == null) && <span className="text-warn"> · {t('narxi kelishilmagan qator bor')}</span>}</span>
                 {tahrirlanadi && (
                   <span className="flex gap-2">
                     <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void saqla(false)}>{t('Qoralamani saqlash')}</button>
@@ -226,6 +236,7 @@ export default function SubpudratchiBugun() {
               </div>
               {tahrirlanadi && <input className="px-2 py-1 text-[13px]" maxLength={1000} placeholder={t('Izoh (ixtiyoriy)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />}
               <p className="text-[12px] text-text-mute">{t('Foto, АОСР va laboratoriya natijasi kerak bo‘lsa — hujjatlar bo‘limidan qo‘shing.')} <Link className="underline" to="/admin/aosr">{t('АОСР va laboratoriya')}</Link></p>
+              </>}
             </div>
           )}
         </section>
@@ -266,7 +277,7 @@ export default function SubpudratchiBugun() {
             })}
           </ul>
           <p className="mt-2 text-[12px] text-text-mute">{t('To‘lov ma‘lumotini bosh pudratchi ochsa ko‘rinadi.')}</p>
-          <p className="mt-1 text-[12px] text-text-mute">{t('To‘lov so‘rash va avans hisobi hozircha yo‘q.')} <Link className="underline" to="/admin/murojaatlar">{t('Bosh pudratchiga yozish')}</Link></p>
+          <p className="mt-1 text-[12px] text-text-mute"><Link className="underline" to="/admin/murojaatlar">{t('Bosh pudratchiga yozish')}</Link></p>
         </section>
       </div>
     </Sahifa>

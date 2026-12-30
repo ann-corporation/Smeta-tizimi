@@ -46,6 +46,16 @@ export function ZanjirTugunKorinish({ n }: { n: ZanjirTugun }) {
       {h.berilgan != null && (
         <div data-testid="zanjir-ozimda">{t('Sizga berilgan {a} = pastga {b} + o‘zingizda {c}', { a: hajmMatn(h.berilgan), b: hajmMatn(h.pastga), c: hajmMatn(h.ozimda) })}</div>
       )}
+      {h.oz_fakt != null && (
+        <div data-testid="zanjir-tayyor" style={{ color: Number(h.yuborishga_tayyor) < 0 ? 'var(--warn)' : undefined }}>
+          {t('O‘z faktingiz: {h}', { h: hajmMatn(h.oz_fakt) })}
+          {h.yuqoriga_kutilmoqda != null && <>{' · '}{t('Yuqorida ko‘rib chiqilmoqda: {h}', { h: hajmMatn(h.yuqoriga_kutilmoqda) })}</>}
+          {' · '}<strong>{h.yuqoriga_manba === 'f2'
+            ? t('F-2 ga hali kirmagan: {h}', { h: h.yuborishga_tayyor == null ? t('noma‘lum') : hajmMatn(h.yuborishga_tayyor) })
+            : t('Yuqoriga yuborishga tayyor: {h}', { h: h.yuborishga_tayyor == null ? t('noma‘lum') : hajmMatn(h.yuborishga_tayyor) })}</strong>
+          {Number(h.yuborishga_tayyor) < 0 && <div style={{ fontSize: 12 }}>{t('Yuqoriga bajarilganidan ko‘p hajm o‘tgan: faktni tekshiring.')}</div>}
+        </div>
+      )}
       <div data-testid="zanjir-farq" data-holat={fh} style={{ color: fh === 'teng' ? 'var(--text-mute)' : 'var(--warn)' }}>
         {h.yuqoriga_manba === 'f2'
           ? t('Tasdiqlangan F-2 da: {a}', { a: hajmMatn(h.yuqoriga_qabul) })

@@ -56,15 +56,16 @@ export function MeningIshlarim({ kid }: { kid: number }) {
             const h = ishHolati(i, tolandi.has(juftKaliti(i.aloqa_id, i.obyekt_id)));
             return (
               <li key={i.id}>
-                <Link to={`/q/a/subpudratchi?obyekt=${i.obyekt_id}`} data-testid={`mening-ish-${i.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2.5 hover:bg-surface-3">
+                <Link to={i.oyna_obyekt_id != null && i.qamrov_id != null ? `/q/a/subpudratchi?bolim=kelishuv&id=${i.qamrov_id}` : `/q/a/subpudratchi?obyekt=${i.obyekt_id}`} data-testid={`mening-ish-${i.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2.5 hover:bg-surface-3">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-[13px] text-text-dim">{i.obyekt_nom} · {i.gc_nom}</span>
                     <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-semibold ${RANG[h]}`} data-testid="mening-holat">{t(ISH_HOLATI_NOMI[h])}</span>
                   </span>
                   <span className="mt-0.5 block break-words text-[15px] font-semibold">{i.nom ?? i.kod ?? '—'}</span>
                   <span className="mt-0.5 block text-[13px] tabular-nums">
-                    {hajmKorsat(i.hajm)} {i.birlik} × {i.narx == null ? t('narx kelishilmagan') : pulKorsat(i.narx)} = <b>{pulKorsat(subQatorSumma(i.hajm, i.narx))}</b> <span className="text-text-dim">{t('(QQS siz)')}</span>
+                    {i.narx_yopiq ? <>{hajmKorsat(i.hajm)} {i.birlik} · {t('narx sizga ochilmagan')}</> : <>{hajmKorsat(i.hajm)} {i.birlik} × {i.narx == null ? t('narx kelishilmagan') : pulKorsat(i.narx)} = <b>{pulKorsat(subQatorSumma(i.hajm, i.narx))}</b> <span className="text-text-dim">{t('(QQS siz)')}</span></>}
                   </span>
+                  {i.fakt_hajm != null && <span className="block text-[12px] text-text-dim" data-testid="mening-fakt">{t('Bajarilgan')}: {hajmKorsat(i.fakt_hajm)} {i.birlik}{Number(i.bugun_hajm) > 0 && <> · {t('Bugun')}: {hajmKorsat(i.bugun_hajm)}</>}</span>}
                   {i.qabul_hajm > 0 && h === 'bajarilmoqda' && <span className="block text-[12px] text-text-dim">{t('Qabul qilingan hajm')}: {hajmKorsat(i.qabul_hajm)} {i.birlik}</span>}
                 </Link>
               </li>

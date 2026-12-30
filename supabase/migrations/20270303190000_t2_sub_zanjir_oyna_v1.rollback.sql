@@ -1,0 +1,201 @@
+-- Rollback: 20270303190000_t2_sub_zanjir_oyna_v1. Funksiyalar avvalgi ta'rifiga qaytadi. Qator bir nechta subpudratchiga bo'lingan bo'lsa RAD (eski indeks tiklanmaydi).
+begin;
+set local lock_timeout = '5s';
+do $g$ begin
+  if exists (select 1 from public.t2_sub_topshiriq where holat = 'faol' and ota_topshiriq_id is null group by qator_id having count(*) > 1) then
+    raise exception 'SUB_ZANJIR_OYNA_ROLLBACK_NONEMPTY: bitta qator bir nechta subpudratchiga berilgan';
+  end if;
+end $g$;
+create or replace function pg_temp.sub_yama(p_fn regprocedure, p_juft text[]) returns void language plpgsql as $y$
+declare d text := replace(pg_get_functiondef(p_fn), chr(13), ''); i integer;
+begin
+  for i in 1 .. array_length(p_juft, 1) loop
+    if position(p_juft[i][2] in d) > 0 and position(p_juft[i][1] in p_juft[i][2]) > 0 then continue; end if;
+    if (length(d) - length(replace(d, p_juft[i][1], ''))) <> length(p_juft[i][1]) then
+      if position(p_juft[i][2] in d) > 0 then continue; end if;
+      raise exception 'SUB_YAMA_DRIFT: % - langar topilmadi: %', p_fn, p_juft[i][1];
+    end if;
+    d := replace(d, p_juft[i][1], p_juft[i][2]);
+  end loop;
+  execute d;
+end $y$;
+
+select pg_temp.sub_yama('public._t2_sub_qamrov_qur_v1(bigint,bigint,bigint,text,jsonb,jsonb,jsonb,bigint,boolean)', array[
+  array[$a$  -- Zanjir: ish o'zini bergan kompaniyaga (yoki undan yuqoriga) qaytarilmaydi, chuqurlik chegarali. Imzolangan kelishuvga tegilmaydi.
+  if not exists (select 1 from public.t2_sub_qamrov m0 where m0.id = p_qamrov_id and m0.holat = 'imzolangan') then
+    declare v_zx jsonb := public._t2_sub_oyna_zanjir_xato_v1(p_gc, p_sub, p_obyekt_id);
+    begin if v_zx is not null then return v_zx; end if; end;
+  end if;
+  drop table if exists _t2_sub_qur;$a$, $b$  drop table if exists _t2_sub_qur;$b$]]);
+select pg_temp.sub_yama('public._t2_sub_qamrov_qur_v1(bigint,bigint,bigint,text,jsonb,jsonb,jsonb,bigint,boolean)', array[
+  array[$a$join public.t2_qator x on x.id = d.id and x.versiya_holat = 'faol'
+       -- Yuqori kelishuvning «kelishilgan narx» satri pastga ko'chmaydi: har bo'g'inda o'ziniki qo'shiladi.
+       where not (p_usul = 'birlik' and x.kod is null and x.nom = 'Согласованная цена работ') order by x.tartib, x.id$a$, $b$join public.t2_qator x on x.id = d.id and x.versiya_holat = 'faol' order by x.tartib, x.id$b$]]);
+select pg_temp.sub_yama('public.t2_sub_qamrov_qk_yubor_v1(bigint,bigint,bigint,integer,jsonb,jsonb,text,uuid)', array[
+  array[$a$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;
+  if not v_bp then v_bad := public._t2_sub_qk_pastga_v1(m.id, v_yangi, false); if v_bad is not null then return v_bad; end if; end if;$a$, $b$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;$b$]]);
+select pg_temp.sub_yama('public.t2_sub_qamrov_qk_javob_v1(bigint,bigint,bigint,integer,text,text)', array[
+  array[$a$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;
+  v_bad := public._t2_sub_qk_pastga_v1(m.id, j.qatorlar, v_bp); if v_bad is not null then return v_bad; end if;$a$, $b$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;$b$]]);
+select pg_temp.sub_yama('public._t2_sub_oyna_yarat_v1(bigint,bigint)', array[
+  array[$a$regexp_replace(v_nom, '( \(subpudrat [0-9]+\))+$', '') || ' (subpudrat '$a$, $b$v_nom || ' (subpudrat '$b$]]);
+select pg_temp.sub_yama('public.t2_sub_qamrov_tafsilot_v1(bigint,bigint,bigint)', array[
+  array[$a$perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
+  if not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then
+    return jsonb_build_object('ok', false, 'code', 'PUL_YOPIQ', 'error', 'Narxlarni ko''rishga ruxsatingiz yo''q');
+  end if;$a$, $b$perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');$b$]]);
+select pg_temp.sub_yama('public.t2_sub_akt_royxat_v1(bigint,bigint,text)', array[
+  array[$a$'f2_dan', s.f2_akt_id is not null, 'jami_qqs_siz', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then coalesce(s.summa_qqs_siz, case when j.narxsiz = 0 then j.jami end) end$a$, $b$'jami_qqs_siz', coalesce(s.summa_qqs_siz, case when j.narxsiz = 0 then j.jami end)$b$]]);
+select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', array[
+  array[$a$'narx', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then coalesce(l.narx, t.narx) end, 'topshirilgan_hajm'$a$, $b$'narx', coalesce(l.narx, t.narx), 'topshirilgan_hajm'$b$]]);
+select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', array[
+  array[$a$'jami_qqs_siz', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then coalesce(a.summa_qqs_siz, case when v_narxsiz = 0 then v_jami end) end$a$, $b$'jami_qqs_siz', coalesce(a.summa_qqs_siz, case when v_narxsiz = 0 then v_jami end)$b$]]);
+
+drop trigger if exists t2_sub_oyna_zanjir_qorovul on public.t2_sub_topshiriq;
+create or replace function public._t2_sub_zanjir_daraja(p_topshiriq_id bigint) returns integer
+language sql stable security definer set search_path = public, pg_temp as $$
+  with recursive up(id, ota, n) as (
+    select t.id, t.ota_topshiriq_id, 1 from public.t2_sub_topshiriq t where t.id = p_topshiriq_id
+    union all
+    select t.id, t.ota_topshiriq_id, up.n + 1 from public.t2_sub_topshiriq t join up on t.id = up.ota where up.n < 50)
+  select max(n) from up
+$$;
+
+create or replace function public.t2_sub_zanjir_v1(p_actor_id bigint, p_kompaniya_id bigint, p_aloqa_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  a public.t2_tomon_aloqa; n record; u public.t2_sub_topshiriq; c public.t2_sub_topshiriq; v_u jsonb; v_ochiq boolean; v_past jsonb; v_b jsonb;
+  v_pastga numeric; v_pq numeric; v_pk numeric; v_yq numeric; v_ber numeric; v_out jsonb := '[]'::jsonb; v_soni integer := 0;
+  v_kod text; v_nom text; v_birlik text;
+begin
+  perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
+  select * into a from public.t2_tomon_aloqa where id = p_aloqa_id;
+  if not found or (a.taklif_kompaniya_id is distinct from p_kompaniya_id and a.qabul_kompaniya_id is distinct from p_kompaniya_id) then
+    return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Aloqa topilmadi');
+  end if;
+  for n in
+    select distinct case when t.sub_kompaniya_id = p_kompaniya_id then t.id else t.ota_topshiriq_id end as yuqori_id, t.qator_id, t.obyekt_id
+      from public.t2_sub_topshiriq t
+     where t.aloqa_id = p_aloqa_id and t.holat = 'faol' and (t.kompaniya_id = p_kompaniya_id or t.sub_kompaniya_id = p_kompaniya_id)
+     order by 2, 1 limit 300
+  loop
+    v_u := null; v_ochiq := false; v_ber := null; v_yq := null;
+    if n.yuqori_id is not null then
+      select * into u from public.t2_sub_topshiriq where id = n.yuqori_id;
+      v_ochiq := found and u.sub_kompaniya_id = p_kompaniya_id and public._t2_sub_zanjir_yuqori_ochiq(p_kompaniya_id, u.id);
+      if v_ochiq then
+        v_u := public._t2_sub_zanjir_bogin(u, p_kompaniya_id);
+        v_ber := u.hajm; v_yq := (v_u->>'qabul_hajm')::numeric;
+      end if;
+    elsif exists (select 1 from public.t2_obyekt o where o.id = n.obyekt_id and o.kompaniya_id = p_kompaniya_id) then
+      v_ochiq := true;
+      select coalesce(sum(aq.hajm), 0) into v_yq from public.t2_akt_qator aq join public.t2_akt k on k.id = aq.akt_id
+       where aq.qator_id = n.qator_id and k.kompaniya_id = p_kompaniya_id and k.tur = 'f2' and k.holat = 'tasdiqlangan';
+    else
+      continue;  -- ildiz, lekin obyekt aktorniki emas: ko'rsatilmaydi
+    end if;
+    v_past := '[]'::jsonb; v_pastga := 0; v_pq := 0; v_pk := 0;
+    for c in
+      select * from public.t2_sub_topshiriq x
+       where x.holat = 'faol' and x.kompaniya_id = p_kompaniya_id
+         and ((n.yuqori_id is not null and x.ota_topshiriq_id = n.yuqori_id)
+           or (n.yuqori_id is null and x.ota_topshiriq_id is null and x.qator_id = n.qator_id))
+       order by x.id
+    loop
+      v_b := public._t2_sub_zanjir_bogin(c, p_kompaniya_id);
+      v_past := v_past || jsonb_build_array(v_b);
+      v_pastga := v_pastga + c.hajm; v_pq := v_pq + (v_b->>'qabul_hajm')::numeric; v_pk := v_pk + (v_b->>'kutilayotgan_hajm')::numeric;
+    end loop;
+    if v_u is null and jsonb_array_length(v_past) = 0 then continue; end if;
+    v_soni := v_soni + 1;
+    select q.kod, q.nom, q.birlik into v_kod, v_nom, v_birlik from public.t2_qator q where q.id = n.qator_id;
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'qator_id', n.qator_id, 'obyekt_id', n.obyekt_id,
+      'obyekt_nom', (select nom from public.t2_obyekt where id = n.obyekt_id),
+      'kod', v_kod, 'nom', v_nom, 'birlik', v_birlik,
+      'men_daraja', case when n.yuqori_id is null then 0 else public._t2_sub_zanjir_daraja(n.yuqori_id) end,
+      'ildiz', n.yuqori_id is null, 'yuqori_yopiq', n.yuqori_id is not null and not v_ochiq,
+      'yuqori', v_u, 'pastki', v_past,
+      'hisob', jsonb_build_object(
+        'berilgan', v_ber, 'pastga', v_pastga, 'ozimda', v_ber - v_pastga,
+        'yuqoriga_qabul', v_yq, 'yuqoriga_manba', case when n.yuqori_id is null then 'f2' else 'sub_akt' end,
+        'pastdan_qabul', v_pq, 'pastda_kutilmoqda', v_pk, 'farq', v_yq - v_pq)));
+  end loop;
+  return jsonb_build_object('ok', true, 'aloqa_id', p_aloqa_id, 'max_daraja', public._t2_sub_zanjir_max_daraja(), 'tugunlar', v_out);
+end $$;
+
+create or replace function public.t2_sub_ishlarim_v1(p_actor_id bigint, p_kompaniya_id bigint)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v jsonb;
+begin
+  perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
+  select coalesce(jsonb_agg(r order by (r->>'obyekt_id')::bigint, (r->>'tartib')::integer, (r->>'id')::bigint), '[]'::jsonb) into v from (
+    select jsonb_build_object(
+      'id', t.id, 'aloqa_id', t.aloqa_id, 'gc_kompaniya_id', t.kompaniya_id, 'gc_nom', k.nom, 'obyekt_id', t.obyekt_id, 'obyekt_nom', o.nom,
+      'tartib', q.tartib, 'kod', q.kod, 'nom', q.nom, 'birlik', q.birlik,
+      'hajm', t.hajm, 'narx', t.narx, 'qqs_foiz', t.qqs_foiz,
+      'qabul_hajm', (select coalesce(sum(l.hajm), 0) from public.t2_sub_akt_qator l join public.t2_sub_akt s on s.id = l.sub_akt_id where l.topshiriq_id = t.id and s.holat = 'qabul'),
+      'kutilayotgan_hajm', (select coalesce(sum(l.hajm), 0) from public.t2_sub_akt_qator l join public.t2_sub_akt s on s.id = l.sub_akt_id where l.topshiriq_id = t.id and s.holat = 'yuborilgan'),
+      'qoralama_hajm', (select coalesce(sum(l.hajm), 0) from public.t2_sub_akt_qator l join public.t2_sub_akt s on s.id = l.sub_akt_id where l.topshiriq_id = t.id and s.holat in ('qoralama', 'tuzatish'))) as r
+      from public.t2_sub_topshiriq t
+      join public.t2_qator q on q.id = t.qator_id
+      join public.t2_kompaniya k on k.id = t.kompaniya_id
+      join public.t2_obyekt o on o.id = t.obyekt_id
+     where t.sub_kompaniya_id = p_kompaniya_id and t.holat = 'faol'
+       and public.t2_tomon_ruxsat_bor(p_kompaniya_id, t.kompaniya_id, 'sub_ish', 'korish', t.obyekt_id)
+     limit 500) z;
+  return jsonb_build_object('ok', true, 'ishlar', v);
+end $$;
+
+create or replace function public.t2_sub_qamrov_hisob_kitob_v1(p_actor_id bigint, p_kompaniya_id bigint, p_qamrov_id bigint)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare m public.t2_sub_qamrov; v_bp boolean; v_aktlar jsonb; v_tolangan numeric; v_sabab text;
+begin
+  perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
+  select * into m from public.t2_sub_qamrov where id = p_qamrov_id and p_kompaniya_id in (kompaniya_id, sub_kompaniya_id);
+  v_bp := found and m.kompaniya_id = p_kompaniya_id;
+  if not found or (not v_bp and not exists (select 1 from public.t2_sub_qamrov_versiya x where x.qamrov_id = m.id and x.holat <> 'qoralama')) then
+    return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Qamrov topilmadi');
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'oy', s.oy, 'raqam', s.raqam, 'holat', s.holat, 'taqdim_id', s.taqdim_id,
+           -- Jami faqat saqlangan qiymat; saqlanmagan aktda qatorlar beriladi, jamlash mijoz hisob-yadrosida (SQL da yangi QQS formulasi yo'q).
+           'jami_qqs_siz', s.summa_qqs_siz, 'jami_qqs_bilan', s.summa_qqs_bilan,
+           'qatorlar', case when s.summa_qqs_bilan is null then (select jsonb_agg(jsonb_build_object('hajm', l.hajm, 'narx', l.narx, 'qqs', t.qqs_foiz) order by l.id)
+                         from public.t2_sub_akt_qator l join public.t2_sub_topshiriq t on t.id = l.topshiriq_id where l.sub_akt_id = s.id) end,
+           'qaror_izoh', (select t.qaror_izoh from public.t2_tomon_taqdim t where t.id = s.taqdim_id),
+           'muddat', (select min(d.muddat) from public.t2_bux_tolov_muddat d where d.kompaniya_id = s.kompaniya_id and (
+                        (d.manba_tur = 'xarajat' and d.manba_id = s.xarajat_id)
+                        or (d.manba_tur = 'qarz_ish' and d.manba_id in (select z.id from public.t2_qarz_asos z
+                              where z.kompaniya_id = s.kompaniya_id and z.operation_id = md5('sub_akt_qarz:' || s.id::text)::uuid))))
+         ) order by s.id), '[]'::jsonb) into v_aktlar
+    from public.t2_sub_akt s
+   where s.kompaniya_id = m.kompaniya_id and s.sub_kompaniya_id = m.sub_kompaniya_id and s.holat <> 'bekor'
+     and (v_bp or s.holat <> 'qoralama')
+     and exists (select 1 from public.t2_sub_akt_qator l join public.t2_sub_topshiriq t on t.id = l.topshiriq_id where l.sub_akt_id = s.id and t.qamrov_id = m.id);
+
+  if not v_bp and not public.t2_tomon_ruxsat_bor(m.sub_kompaniya_id, m.kompaniya_id, 'tolov_holati', 'korish', m.obyekt_id) then
+    v_sabab := 'RUXSAT_YOQ';
+  elsif m.shartnoma_id is null then
+    v_sabab := 'SHARTNOMA_YOQ';
+  elsif not public._t2_sub_shartnoma_ozimniki(m.shartnoma_id, m.sub_kompaniya_id, m.kompaniya_id)
+        or exists (select 1 from public.t2_sub_qamrov o where o.shartnoma_id = m.shartnoma_id and o.id <> m.id and o.holat = 'imzolangan') then
+    v_sabab := 'SHARTNOMA_UMUMIY';
+  else
+    select coalesce(sum(case when tl.tur = 'qaytarim' then -tl.summa else tl.summa end), 0) into v_tolangan
+      from public.t2_tolov tl where tl.kompaniya_id = m.kompaniya_id and tl.holat <> 'bekor' and tl.shartnoma_id = m.shartnoma_id;
+  end if;
+
+  return jsonb_build_object('ok', true, 'tomon', case when v_bp then 'bp' else 'sp' end, 'aktlar', v_aktlar,
+    'tolangan', v_tolangan, 'tolov_sabab', v_sabab,
+    'qk', (select jsonb_build_object('raqam', x.raqam, 'kim_tomon', x.kim_tomon) from public.t2_sub_qamrov_versiya x
+            where x.qamrov_id = m.id and x.raqam > m.versiya and x.holat = 'yuborilgan' and m.holat = 'imzolangan' order by x.raqam desc limit 1),
+    'bp_xarajat', case when v_bp then m.bp_xarajat end);
+end $$;
+
+drop function if exists public._t2_sub_oyna_zanjir_qorovul();
+drop function if exists public._t2_sub_oyna_zanjir_xato_v1(bigint, bigint, bigint);
+drop function if exists public._t2_sub_qk_pastga_v1(bigint, jsonb, boolean);
+drop index if exists public.t2_sub_topshiriq_oyna_idx;
+create unique index if not exists t2_sub_topshiriq_qator_ildiz_faol_uq on public.t2_sub_topshiriq (qator_id) where holat = 'faol' and ota_topshiriq_id is null;
+commit;

@@ -27,7 +27,7 @@ Dalil manbasi (faqat repo, `origin/main` @ 67df6baed): `frontend/src/lib/reestr/
 | | Naryad brigadaga | qisman | `/admin/naryad`, `t2_naryad_*` (3); brigada = matn (xarita S6) | 3 → 2 (taxmin) |
 | | Foto-dalil | bor | `/admin/foto`, `functions/api/foto-dalil.ts` | 2 → 2 (taxmin) |
 | | Usta → ta'minotga zayavka | bor | `t2_usta_zayavka_v1`, `/admin/zayavka` | 2 → 2 (taxmin) |
-| | Sub/brigada kunlik fakt → sub-akt → to'lov holati | qisman | `t2_sub_akt_*`, `t2_sub_tolov_holati_v1`, `/admin/subpudrat`; `t2_sub_kunlik` yo'q (xarita S6) | 4 → 3 (taxmin) |
+| | Sub/brigada kunlik fakt → sub-akt → to'lov holati | bor (ushlanma/avans: 20270303190000 qo'llangach) | `t2_sub_qamrov_*`, `t2_sub_akt_*`, `t2_sub_kun_*`, `/admin/subpudrat`; zanjir: `docs/SUBPUDRAT_ZANJIR.md` | 4 → 3 (taxmin) |
 | **4. Ta'minot** | Zayavka → tender / RFQ | bor | `/admin/zayavka`, `/admin/tender`, `t2_tender_*` (22) | 3 → 3 (taxmin) |
 | | Bozordan narx so'rash | bor | `/admin/bozor-sorov`, `t2_bz_sorov_*` | 2 → 2 (taxmin) |
 | | Buyurtma yaratish va qabul | bor | `t2_buyurtma_yarat_v1`, `t2_buyurtma_qabul_v1` | 3 → 3 (taxmin) |

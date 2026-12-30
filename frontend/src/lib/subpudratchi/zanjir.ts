@@ -8,15 +8,20 @@ export type ZanjirBogin = {
   beruvchi_nom: string | null; oluvchi_nom: string | null;
   hajm: number; narx: number | null; qqs_foiz: number;
   qabul_hajm: number; kutilayotgan_hajm: number; qabul_akt_soni: number; qabul_summa_qqs_siz: number | null;
+  narx_yopiq?: boolean;
 };
 export type ZanjirHisob = {
   berilgan: number | null; pastga: number; ozimda: number | null;
   yuqoriga_qabul: number | null; yuqoriga_manba: 'f2' | 'sub_akt';
   pastdan_qabul: number; pastda_kutilmoqda: number; farq: number | null;
+  /** Ko'zgu obyektli bo'g'in: o'z faktim, yuqorida javob kutayotgan hajm, hali yuborilmagan bajarilgan hajm. NULL = noma'lum; eski server bermaydi. */
+  oz_fakt?: number | null; yuqoriga_kutilmoqda?: number | null; yuborishga_tayyor?: number | null;
 };
 export type ZanjirTugun = {
   qator_id: number; obyekt_id: number; obyekt_nom: string | null; kod: string | null; nom: string | null; birlik: string | null;
   men_daraja: number; ildiz: boolean; yuqori_yopiq: boolean; yuqori: ZanjirBogin | null; pastki: ZanjirBogin[]; hisob: ZanjirHisob;
+  /** Kelishuv (ko'zgu obyekt) orqali bog'langan bo'g'in. */
+  oyna?: boolean;
 };
 export type Zanjir = { aloqa_id: number; max_daraja: number; tugunlar: ZanjirTugun[] };
 

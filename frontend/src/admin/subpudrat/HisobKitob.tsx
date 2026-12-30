@@ -9,6 +9,7 @@ import JarayonChizigi, { tolovSababMatni } from './JarayonChizigi';
 import { xatoMatni } from './matn';
 import { subShartnomalar, type ShartnomaTanlov } from './shartnomaTanlov';
 import { muddatTaklifi } from './tavsiya';
+import { AktUshlanma, ShartlarXulosa } from './UshlanmaAvans';
 
 const holat = (h: string): { matn: string; tus: HolatTusi } => (h === 'qabul' ? { matn: t('Qabul qilingan'), tus: 'done' }
   : h === 'tuzatish' ? { matn: t('Tuzatishga qaytarilgan'), tus: 'late' } : h === 'yuborilgan' ? { matn: t('Ko‘rib chiqilmoqda'), tus: 'progress' } : { matn: t('Qoralama'), tus: 'draft' });
@@ -42,6 +43,7 @@ export default function HisobKitob({ kid, qamrovId, hk, jarayon, yangila }: { ki
       <h3 className="m-0 text-[14px] font-semibold">{t('Hisob-kitob')}</h3>
       <JarayonChizigi j={jarayon} tomon={hk.tomon} />
       {sabab && <p className="m-0 text-[12.5px] text-text-mute">{sabab}</p>}
+      <ShartlarXulosa s={hk.shartlar} />
       {bogKerak && shartnomalar.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <select className="px-2 py-1" aria-label={t('Subpudrat shartnomasi')} value={tanlangan} onChange={(e) => setTanlangan(e.target.value)}>
@@ -63,6 +65,7 @@ export default function HisobKitob({ kid, qamrovId, hk, jarayon, yangila }: { ki
                   ? <label className="flex items-center gap-2">{t('To‘lov muddati')}<input type="date" key={a.muddat ?? ''} className="px-2 py-1" defaultValue={a.muddat ?? ''} onBlur={(e) => { if (e.target.value !== (a.muddat ?? '')) void muddat(a.id, e.target.value); }} /></label>
                   : <span>{t('To‘lov muddati')}: <DateText value={a.muddat} /></span>)}
                 {taklif && <button type="button" className="fz-btn fz-btn--sm" onClick={() => void muddat(a.id, taklif)}>{t('Oldingidek qo‘yish: {d}', { d: sanaMatn(taklif) })}</button>}
+                <AktUshlanma a={a} />
                 {a.holat === 'tuzatish' && a.qaror_izoh && <span className="w-full whitespace-pre-line text-danger">{a.qaror_izoh}</span>}
               </li>
             );

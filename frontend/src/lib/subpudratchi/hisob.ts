@@ -20,6 +20,21 @@ export function ishQoldigi(i: Pick<SubIsh, 'hajm' | 'qabul_hajm' | 'kutilayotgan
   return Math.max(0, hajmAyir(hajmAyir(i.hajm, i.qabul_hajm), i.kutilayotgan_hajm));
 }
 
+/** Kelishuvdan ochilgan ko'zgu obyekt qatori: hajm o'sha obyekt faktida, akt esa uning F-2 sidan yuboriladi (qo'lda yozilmaydi). */
+export const oynaIshimi = (i: Pick<SubIsh, 'oyna_obyekt_id'>): boolean => i.oyna_obyekt_id != null;
+
+export type OynaGuruh = { oynaId: number; qamrovId: number | null; gcNom: string; obyektNom: string; ishlar: SubIsh[] };
+/** Ko'zgu obyekt bo'yicha guruhlar (kelgan tartibda). */
+export function oynaGuruhlari(ishlar: readonly SubIsh[]): OynaGuruh[] {
+  const m = new Map<number, OynaGuruh>();
+  for (const i of ishlar) {
+    if (i.oyna_obyekt_id == null) continue;
+    const g = m.get(i.oyna_obyekt_id) ?? { oynaId: i.oyna_obyekt_id, qamrovId: i.qamrov_id ?? null, gcNom: i.gc_nom, obyektNom: i.obyekt_nom, ishlar: [] };
+    g.ishlar.push(i); m.set(i.oyna_obyekt_id, g);
+  }
+  return [...m.values()];
+}
+
 /** Qator summasi (kelishilgan narx x hajm), QQS siz; narx yo'q - null. */
 export const subQatorSumma = (hajm: number | null | undefined, narx: number | null | undefined): number | null => qatorSumma(hajm, narx);
 
@@ -46,7 +61,7 @@ export function subBugunHisobi(ishlar: readonly SubIsh[], aktlar: readonly SubAk
   return {
     ishlar: ishlar.length,
     qolganIshlar: ishlar.filter((i) => ishQoldigi(i) > 0).length,
-    narxsiz: ishlar.filter((i) => i.narx == null).length,
+    narxsiz: ishlar.filter((i) => i.narx == null && !i.narx_yopiq).length,
     qoralama: aktlar.filter((a) => a.holat === 'qoralama'),
     tuzatish: aktlar.filter((a) => a.holat === 'tuzatish'),
     kutilmoqda: aktlar.filter((a) => a.holat === 'yuborilgan'),
