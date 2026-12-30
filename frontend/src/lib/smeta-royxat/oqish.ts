@@ -1,0 +1,98 @@
+/**
+ * Ishlar ro'yxatini (defekt akt, ishlar hajmi vedomosti) fayldan yoki matndan o'qish — AI'siz, deterministik.
+ * Fayl formati shu yerda ajratiladi; ma'no (ustun, bo'lim, jami, resurs) — oqish-jadval.ts yadrosida.
+ */
+import type { MatnBo } from '../loyiha-smeta/jadval';
+import { royxatMatndan, varaqlardan, type IchkiVaraq } from './oqish-jadval';
+import { toza, type Xom } from './oqish-katak';
+import { pdfVaraqlari, skanlar } from './oqish-pdf';
+import type { OtkazilganSatr, RoyxatNatija, RoyxatXatosi } from './turlar';
+
+export { royxatMatndan, royxatQatorlardan } from './oqish-jadval';
+
+export const MAX_FAYL = 20 * 1024 * 1024;
+const xato = (x: RoyxatXatosi, skanSahifalar: number[] = []): RoyxatNatija => ({ ishlar: [], otkazilgan: [], skanSahifalar, xato: x });
+
+/** PDF matn elementlari (pdfdanMatn chiqishi). `sahifalar` berilsa matnsiz sahifalar skan deb ko'rsatiladi. */
+export function royxatPdfItemlardan(items: MatnBo[], fayl: string, sahifalar = items.reduce((a, i) => Math.max(a, i.sahifa), 0)): RoyxatNatija {
+  const skan = skanlar(items, sahifalar);
+  if (skan.length >= sahifalar) return xato('MATN_QATLAMI_YOQ', skan);
+  return { ...varaqlardan(pdfVaraqlari(items), { fayl, tur: 'pdf' }), skanSahifalar: skan };
+}
+
+type Tur = 'excel' | 'word' | 'pdf' | 'matn';
+const KENGAYTMA: Record<string, Tur> = { xlsx: 'excel', xlsm: 'excel', xls: 'excel', docx: 'word', pdf: 'pdf', txt: 'matn', csv: 'matn', tsv: 'matn' };
+const boshi = (b: Uint8Array, ...s: number[]): boolean => s.every((x, i) => b[i] === x);
+
+/** Kengaytma va imzo birga: tanilgan kengaytma lekin mos kelmagan mazmun — FAYL_BUZUQ. */
+function turAniqla(nom: string, b: Uint8Array): Tur | RoyxatXatosi {
+  const kt = /\.([a-z0-9]+)$/i.exec(nom.trim())?.[1].toLowerCase() ?? '';
+  const t = KENGAYTMA[kt];
+  const zip = boshi(b, 0x50, 0x4b, 0x03, 0x04); const ole = boshi(b, 0xd0, 0xcf, 0x11, 0xe0);
+  const pdf = new TextDecoder('latin1').decode(b.subarray(0, 1024)).includes('%PDF-');
+  if (kt && !t) return 'FAYL_TURI';
+  if (t === 'matn') return zip || ole || pdf ? 'FAYL_BUZUQ' : 'matn';
+  if (pdf) return !t || t === 'pdf' ? 'pdf' : 'FAYL_BUZUQ';
+  if (zip) {
+    if (t === 'pdf') return 'FAYL_BUZUQ';
+    // Zip ichidagi yo'l nomlari siqilmagan: Word va Excel shu bilan ajraladi (kengaytma yo'q yoki adashgan bo'lsa ham).
+    const matn = new TextDecoder('latin1').decode(b);
+    if (matn.includes('word/document.xml')) return 'word';
+    if (matn.includes('xl/workbook.')) return 'excel';
+    return t ? 'FAYL_BUZUQ' : 'FAYL_TURI';
+  }
+  if (ole && kt === 'xls') return 'excel';
+  return t ? 'FAYL_BUZUQ' : 'FAYL_TURI';
+}
+
+const SOF_IFODA = /^[\d\s.,()+*/-]+$/;
+
+async function excelOqi(bytes: ArrayBuffer, fayl: string): Promise<RoyxatNatija> {
+  const { readXlsxFonda } = await import('../f2-import-parse/xlsxFonda');
+  const wb = await readXlsxFonda(bytes);
+  const korinadigan = wb.sheets.some(s => !s.hidden) ? wb.sheets.filter(s => !s.hidden) : wb.sheets;
+  const varaqlar: IchkiVaraq[] = korinadigan.map(s => ({
+    nom: s.name,
+    rows: s.rows.map((r, i) => {
+      const f = s.formulalar?.[i];
+      if (!f) return r as Xom[];
+      // Keshlangan qiymati yo'q formula: sof arifmetika hisoblanadi, qolgani «=…» ko'rinishida — miqdor noaniq bo'ladi.
+      return Array.from({ length: Math.max(r.length, f.length) }, (_, c): Xom => (toza(r[c]) || !f[c] ? r[c] ?? null : SOF_IFODA.test(f[c]!) ? f[c]! : `=${f[c]}`));
+    }),
+  }));
+  // Yashirin varaq (odatda eski qoralama) o'qilmaydi, lekin borligi ko'rsatiladi.
+  const yashirin: OtkazilganSatr[] = wb.sheets.filter(s => !korinadigan.includes(s) && s.rows.some(r => r.some(v => toza(v))))
+    .map(s => ({ matn: s.name, sabab: 'TANILMADI', manba: { fayl, tur: 'excel', varaq: s.name, qator: 1 } }));
+  return varaqlardan(varaqlar, { fayl, tur: 'excel' }, yashirin);
+}
+
+function matnDekod(b: Uint8Array): string {
+  if (boshi(b, 0xff, 0xfe)) return new TextDecoder('utf-16le').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1251').decode(b); }
+}
+
+export async function royxatFayldan(fayl: File | { name: string; bytes: ArrayBuffer }): Promise<RoyxatNatija> {
+  // `File` ning o'zida ham `bytes()` metodi bor (yangi brauzerlar) — tur bo'yicha emas, qiymat bo'yicha ajratiladi.
+  const tayyor = 'bytes' in fayl && typeof fayl.bytes !== 'function' ? fayl.bytes as unknown as ArrayBuffer : null;
+  const hajmi = tayyor ? tayyor.byteLength : (fayl as unknown as File).size;
+  if (hajmi > MAX_FAYL) return xato('FAYL_KATTA');
+  try {
+    const bytes = tayyor ?? await (fayl as unknown as File).arrayBuffer();
+    const b = new Uint8Array(bytes);
+    const tur = turAniqla(fayl.name, b);
+    switch (tur) {
+      case 'excel': return await excelOqi(bytes, fayl.name);
+      case 'word': {
+        const { docxVaraqlari } = await import('./oqish-docx');
+        return varaqlardan(docxVaraqlari(b), { fayl: fayl.name, tur: 'word' });
+      }
+      case 'pdf': {
+        const { pdfdanMatn } = await import('../loyiha-smeta/pdf-oqish');
+        const p = await pdfdanMatn(bytes);
+        return royxatPdfItemlardan(p.items, fayl.name, p.sahifalar);
+      }
+      case 'matn': return royxatMatndan(matnDekod(b), fayl.name);
+      default: return xato(tur);
+    }
+  } catch { return xato('FAYL_BUZUQ'); }
+}

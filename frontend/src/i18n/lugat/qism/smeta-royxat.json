@@ -1,0 +1,382 @@
+{
+  "AI taxmini tasdiqlanmagan — «Ha, to‘g‘ri» ni bosing yoki to‘g‘risini yozing": {
+    "ru": "Предположение не подтверждено — нажмите «Да, верно» или укажите правильное",
+    "en": "The assumption is not confirmed — press “Yes, correct” or enter the right value"
+  },
+  "AI’siz ro‘yxat qilib o‘qish": {
+    "ru": "Прочитать как список без AI",
+    "en": "Read as a list without AI"
+  },
+  "AI’siz: token sarflanmaydi. Tizim normani taklif qiladi, qarorni siz tasdiqlaysiz.": {
+    "ru": "Без AI: токены не расходуются. Система предлагает норму, решение подтверждаете вы.",
+    "en": "No AI: no tokens are spent. The system suggests the norm, you confirm the decision."
+  },
+  "Alohida ish, qo‘shilsin": {
+    "ru": "Отдельная работа, добавить",
+    "en": "Separate work, add it"
+  },
+  "Bir shifrga ikki ish mos — qo‘lda tanlang": {
+    "ru": "Одному шифру соответствуют две работы — выберите вручную",
+    "en": "Two works match one code — choose by hand"
+  },
+  "Birlik hujjatda aniq emas, {b} deb olindi": {
+    "ru": "Единица в документе не ясна, принято: {b}",
+    "en": "The unit is unclear in the document, taken as {b}"
+  },
+  "Birlik tanilmadi, o‘zingiz tanlang": {
+    "ru": "Единица не распознана, выберите сами",
+    "en": "Unit not recognised, choose it yourself"
+  },
+  "Birlik: {i}": {
+    "ru": "Единица: {i}",
+    "en": "Unit: {i}"
+  },
+  "Boshqa ro‘yxat": {
+    "ru": "Другой список",
+    "en": "Another list"
+  },
+  "Bu fayl rasm (skaner qilingan): ichidagi yozuvni AI’siz o‘qib bo‘lmaydi. Ro‘yxatning Excel yoki Word faylini so‘rab oling.": {
+    "ru": "Этот файл — картинка (скан): текст в нём нельзя прочитать без AI. Попросите список в Excel или Word.",
+    "en": "This file is a picture (a scan): its text cannot be read without AI. Ask for the list in Excel or Word."
+  },
+  "Bu holatda ish yo‘q.": {
+    "ru": "Работ с таким статусом нет.",
+    "en": "There are no works with this status."
+  },
+  "Bu ish": {
+    "ru": "Это работа",
+    "en": "This is a work"
+  },
+  "Bu ish «{k}» normasining tarkibida ham bor: ikki marta hisoblanmasin. Ortiqcha qatorni belgidan chiqaring yoki alohida ish ekanini tasdiqlang.": {
+    "ru": "Эта работа уже входит в состав нормы «{k}»: не посчитайте её дважды. Снимите отметку с лишней строки или подтвердите, что это отдельная работа.",
+    "en": "This work is already part of norm “{k}”: do not count it twice. Untick the extra row or confirm that it is a separate work."
+  },
+  "Bu ish: {i}": {
+    "ru": "Это работа: {i}",
+    "en": "This is a work: {i}"
+  },
+  "Bu qo‘shimcha norma: necha marta qo‘llanishini tekshiring": {
+    "ru": "Это добавочная норма: проверьте, сколько раз она применяется",
+    "en": "This is an add-on norm: check how many times it applies"
+  },
+  "Bu sahifalar rasm, ulardagi yozuv o‘qilmadi: {s}. Shu sahifalardagi ishlarni qo‘lda qo‘shing yoki Excel / Word faylini so‘rang.": {
+    "ru": "Эти страницы — картинки, текст на них не прочитан: {s}. Добавьте работы с этих страниц вручную или попросите файл Excel / Word.",
+    "en": "These pages are pictures and their text was not read: {s}. Add the works from these pages by hand or ask for an Excel / Word file."
+  },
+  "Bu turdagi fayl o‘qilmaydi. Excel (.xlsx, .xls), Word (.docx) yoki PDF tanlang; eski .doc faylni Word’da .docx qilib saqlang.": {
+    "ru": "Файл такого типа не читается. Выберите Excel (.xlsx, .xls), Word (.docx) или PDF; старый .doc сохраните в Word как .docx.",
+    "en": "This file type cannot be read. Choose Excel (.xlsx, .xls), Word (.docx) or PDF; save an old .doc as .docx in Word."
+  },
+  "Chiqarib qo‘yilgan": {
+    "ru": "Исключено",
+    "en": "Left out"
+  },
+  "Eng yaqin variant": {
+    "ru": "Ближайший вариант",
+    "en": "Closest option"
+  },
+  "Eng yaqin variant (ishonch {f}%)": {
+    "ru": "Ближайший вариант (уверенность {f}%)",
+    "en": "Closest option (confidence {f}%)"
+  },
+  "Excel, Word yoki matnli PDF. Bitta satrda ish nomi, birligi va miqdori bo‘lsa yetarli.": {
+    "ru": "Excel, Word или текстовый PDF. Достаточно, чтобы в строке были название работы, единица и количество.",
+    "en": "Excel, Word or a text PDF. A row with the work name, unit and quantity is enough."
+  },
+  "Fayl juda katta. Ishlar ro‘yxati turgan varaqni alohida faylga saqlab yuklang yoki jadvalni nusxalab pastdagi maydonga qo‘ying.": {
+    "ru": "Файл слишком большой. Сохраните лист со списком работ отдельным файлом или скопируйте таблицу в поле ниже.",
+    "en": "The file is too large. Save the sheet with the list of works as a separate file or copy the table into the field below."
+  },
+  "Fayl ochilmadi: u buzilgan yoki parol bilan yopilgan. Uni o‘z dasturida ochib, qayta saqlang va yana yuklang.": {
+    "ru": "Файл не открылся: он повреждён или защищён паролем. Откройте его в своей программе, сохраните заново и загрузите ещё раз.",
+    "en": "The file did not open: it is damaged or password-protected. Open it in its own program, save it again and upload it once more."
+  },
+  "Faylda ishlar ro‘yxati topilmadi. Ish nomi, birligi va miqdori ustunlari bor jadvalni yuklang yoki uni nusxalab pastdagi maydonga qo‘ying.": {
+    "ru": "Список работ в файле не найден. Загрузите таблицу со столбцами «работа, единица, количество» или скопируйте её в поле ниже.",
+    "en": "No list of works was found in the file. Upload a table with work name, unit and quantity columns or copy it into the field below."
+  },
+  "G‘isht devor terish   m3   12,5": {
+    "ru": "Кладка кирпичных стен   м3   12,5",
+    "en": "Brick wall masonry   m3   12.5"
+  },
+  "Ha, to‘g‘ri: {i}": {
+    "ru": "Да, верно: {i}",
+    "en": "Yes, correct: {i}"
+  },
+  "Hajm aniqlanmagan": {
+    "ru": "Объём не определён",
+    "en": "Quantity not determined"
+  },
+  "Hajm formulasi noto‘g‘ri": {
+    "ru": "Неверная формула объёма",
+    "en": "The quantity formula is wrong"
+  },
+  "Hajm hujjatda noaniq yozilgan": {
+    "ru": "Объём в документе записан неоднозначно",
+    "en": "The quantity is written ambiguously in the document"
+  },
+  "Hajm yo‘q": {
+    "ru": "Нет объёма",
+    "en": "No quantity"
+  },
+  "Hajm: {i}": {
+    "ru": "Объём: {i}",
+    "en": "Quantity: {i}"
+  },
+  "Hech bir ish qo‘shilmadi.": {
+    "ru": "Ни одна работа не добавлена.",
+    "en": "No work was added."
+  },
+  "Holat bo‘yicha saralash": {
+    "ru": "Отбор по статусу",
+    "en": "Filter by status"
+  },
+  "Hozirgi ro‘yxatga qaytish": {
+    "ru": "Вернуться к текущему списку",
+    "en": "Back to the current list"
+  },
+  "Hujjatda birlik yozilmagan": {
+    "ru": "В документе не указана единица",
+    "en": "The document gives no unit"
+  },
+  "Hujjatda miqdor yozilmagan": {
+    "ru": "В документе не указано количество",
+    "en": "The document gives no quantity"
+  },
+  "Hujjatdagi shifr katalogda aniq topilmadi, nom bo‘yicha eng yaqin norma": {
+    "ru": "Шифр из документа в каталоге точно не найден, ближайшая норма по названию",
+    "en": "The document’s code was not found exactly in the catalogue; closest norm by name"
+  },
+  "Hujjatdagi shifr topildi, lekin norma nomi ish nomiga o‘xshamaydi": {
+    "ru": "Шифр из документа найден, но название нормы не похоже на название работы",
+    "en": "The document’s code was found, but the norm name does not resemble the work name"
+  },
+  "Ish deb olinmagan satrlar ({n})": {
+    "ru": "Строки, не принятые как работы ({n})",
+    "en": "Rows not taken as works ({n})"
+  },
+  "Ish nomi juda qisqa": {
+    "ru": "Название работы слишком короткое",
+    "en": "The work name is too short"
+  },
+  "Ish topilmadi. Har satrda ish nomi, birligi va miqdori bo‘lsin.": {
+    "ru": "Работы не найдены. В каждой строке должны быть название работы, единица и количество.",
+    "en": "No works found. Each row needs a work name, unit and quantity."
+  },
+  "Ishlar ro‘yxati fayli": {
+    "ru": "Файл со списком работ",
+    "en": "List of works file"
+  },
+  "Ishlar ro‘yxati faylini shu yerga tashlang": {
+    "ru": "Перетащите сюда файл со списком работ",
+    "en": "Drop the file with the list of works here"
+  },
+  "Ishlar ro‘yxatidan qo‘shish": {
+    "ru": "Добавление из списка работ",
+    "en": "Add from the list of works"
+  },
+  "Ishlar ro‘yxatini smetaga aylantirish": {
+    "ru": "Смета из списка работ",
+    "en": "Turn a list of works into an estimate"
+  },
+  "Ishlar ro‘yxatini yuklash": {
+    "ru": "Загрузить список работ",
+    "en": "Upload a list of works"
+  },
+  "Katalog ishi yuklanmadi": {
+    "ru": "Работа каталога не загрузилась",
+    "en": "The catalogue work did not load"
+  },
+  "Ko‘rib chiqiladigan ishlar": {
+    "ru": "Работы на проверке",
+    "en": "Works to review"
+  },
+  "Ko‘rinib turgan taxminlarni tasdiqlash ({n})": {
+    "ru": "Подтвердить видимые предположения ({n})",
+    "en": "Confirm the assumptions shown ({n})"
+  },
+  "Manbada resurs tarkibi yo‘q — bu norma hisobga qo‘shilmadi": {
+    "ru": "В источнике нет состава ресурсов — норма не добавлена",
+    "en": "The source has no resource list — this norm was not added"
+  },
+  "Matnni o‘qish": {
+    "ru": "Прочитать текст",
+    "en": "Read the text"
+  },
+  "Miqdor noaniq yozilgan, hujjat bilan solishtiring": {
+    "ru": "Количество записано неоднозначно, сверьте с документом",
+    "en": "The quantity is unclear, check it against the document"
+  },
+  "Nom bir necha satrdan yig‘ilgan": {
+    "ru": "Название собрано из нескольких строк",
+    "en": "The name was joined from several lines"
+  },
+  "Norma birligi yoki masshtabi isbotlanmagan": {
+    "ru": "Единица или масштаб нормы не подтверждены",
+    "en": "The norm’s unit or scale is not proven"
+  },
+  "Norma birligi «{n}»: 1 {b} = 1 {n} deb olindi": {
+    "ru": "Единица нормы «{n}»: принято 1 {b} = 1 {n}",
+    "en": "The norm is measured in “{n}”: taken as 1 {b} = 1 {n}"
+  },
+  "Norma konstruksiya yoki shu bo‘limdagi ishlarga zid — normaning qo‘llanishini tekshiring": {
+    "ru": "Норма противоречит конструкции или работам этого раздела — проверьте её применимость",
+    "en": "The norm conflicts with the structure or the works of this section — check that it applies"
+  },
+  "Norma topilmadi": {
+    "ru": "Норма не найдена",
+    "en": "No norm found"
+  },
+  "Norma va hajmni hujjat bilan solishtiring.": {
+    "ru": "Сверьте норму и объём с документом.",
+    "en": "Check the norm and quantity against the document."
+  },
+  "Normalar moslanmoqda: {a} / {b}": {
+    "ru": "Подбор норм: {a} / {b}",
+    "en": "Matching norms: {a} / {b}"
+  },
+  "Normalar tarkibi yuklanmadi. Internetni tekshirib, qayta bosing: hech narsa qo‘shilmadi.": {
+    "ru": "Состав норм не загрузился. Проверьте интернет и нажмите ещё раз: ничего не добавлено.",
+    "en": "The norm contents did not load. Check the internet and press again: nothing was added."
+  },
+  "Normalarni moslash to‘xtab qoldi. O‘qilgan ishlar saqlanib turibdi.": {
+    "ru": "Подбор норм остановился. Прочитанные работы сохранены.",
+    "en": "Matching stopped. The works already read are kept."
+  },
+  "Normativ ish tanlanmagan": {
+    "ru": "Нормативная работа не выбрана",
+    "en": "No norm chosen"
+  },
+  "Normativ ish: {i}": {
+    "ru": "Нормативная работа: {i}",
+    "en": "Norm: {i}"
+  },
+  "Qalinlik hujjatda {a} mm, normada {n} mm; qo‘shimcha norma topilmadi": {
+    "ru": "Толщина в документе {a} мм, в норме {n} мм; добавочная норма не найдена",
+    "en": "Thickness is {a} mm in the document and {n} mm in the norm; no add-on norm found"
+  },
+  "Qalinlik qo‘shimchalari": {
+    "ru": "Надбавки за толщину",
+    "en": "Thickness add-ons"
+  },
+  "Qalinlik qo‘shimchasi qo‘shilmadi": {
+    "ru": "Добавка на толщину не добавлена",
+    "en": "The thickness add-on was not added"
+  },
+  "Qo‘shilgan {n} ta ish smetada yo‘q (bekor qilingan).": {
+    "ru": "Добавленных работ ({n}) нет в смете (отменены).",
+    "en": "The {n} added works are no longer in the estimate (undone)."
+  },
+  "Qo‘yilgan matn": {
+    "ru": "Вставленный текст",
+    "en": "Pasted text"
+  },
+  "Ro‘yxatda qoldi": {
+    "ru": "В списке осталось",
+    "en": "Left in the list"
+  },
+  "Ro‘yxatdagi hamma ish smetaga o‘tdi.": {
+    "ru": "Все работы из списка перенесены в смету.",
+    "en": "All works from the list are in the estimate."
+  },
+  "Ro‘yxatga qaytarish": {
+    "ru": "Вернуть в список",
+    "en": "Return to the list"
+  },
+  "Smetaga olinadi: {i}": {
+    "ru": "Берётся в смету: {i}",
+    "en": "Include in the estimate: {i}"
+  },
+  "Smetaga qo‘shish ({n})": {
+    "ru": "Добавить в смету ({n})",
+    "en": "Add to the estimate ({n})"
+  },
+  "Studio qo‘shishni qabul qilmadi. Oynani yopib, yuqoridagi xabarni ko‘ring.": {
+    "ru": "Studio не приняла добавление. Закройте окно и посмотрите сообщение вверху.",
+    "en": "Studio did not accept the addition. Close this window and read the message at the top."
+  },
+  "Tasdiq kerak": {
+    "ru": "Нужно подтверждение",
+    "en": "Needs confirmation"
+  },
+  "Tayyor ishlar ro‘yxatingiz (Excel, Word, PDF) bo‘lsa, uni AI’siz bir yo‘la smetaga aylantiring.": {
+    "ru": "Если есть готовый список работ (Excel, Word, PDF), превратите его в смету сразу, без AI.",
+    "en": "If you already have a list of works (Excel, Word, PDF), turn it into an estimate in one go, without AI."
+  },
+  "Tizim taxmini — to‘g‘rimi?": {
+    "ru": "Предположение системы — верно?",
+    "en": "The system’s assumption — is it right?"
+  },
+  "Token sarflanmaydi: fayl shu brauzerda o‘qiladi va ishlar normaga moslanadi": {
+    "ru": "Токены не расходуются: файл читается в этом браузере, работы сопоставляются с нормами",
+    "en": "No tokens are spent: the file is read in this browser and the works are matched to norms"
+  },
+  "Yana ko‘rsatish ({n} ta qoldi)": {
+    "ru": "Показать ещё (осталось {n})",
+    "en": "Show more ({n} left)"
+  },
+  "Yangi ro‘yxat ochilsa, hozirgisi ({n} ta ish, tuzatishlari bilan) almashadi.": {
+    "ru": "Новый список заменит текущий (работ: {n}, вместе с правками).",
+    "en": "A new list will replace the current one ({n} works, with your corrections)."
+  },
+  "Yoki jadvaldan nusxa olib, shu yerga qo‘ying": {
+    "ru": "Или скопируйте из таблицы и вставьте сюда",
+    "en": "Or copy from a table and paste it here"
+  },
+  "foydalanuvchi tanladi": {
+    "ru": "выбрал пользователь",
+    "en": "chosen by the user"
+  },
+  "hujjatda {a} mm, normada {n} mm: farq {f} mm, har {q} mm uchun, {m} marta": {
+    "ru": "в документе {a} мм, в норме {n} мм: разница {f} мм, на каждые {q} мм, раз: {m}",
+    "en": "document {a} mm, norm {n} mm: difference {f} mm, per every {q} mm, times: {m}"
+  },
+  "izoh": {
+    "ru": "примечание",
+    "en": "note"
+  },
+  "jami qatori": {
+    "ru": "строка итога",
+    "en": "total row"
+  },
+  "qalinlik farqi": {
+    "ru": "разница толщины",
+    "en": "thickness difference"
+  },
+  "resurs, ish emas": {
+    "ru": "ресурс, не работа",
+    "en": "a resource, not a work"
+  },
+  "sarlavha": {
+    "ru": "заголовок",
+    "en": "heading"
+  },
+  "tanilmadi": {
+    "ru": "не распознано",
+    "en": "not recognised"
+  },
+  "{n} ta ish o‘tmadi, sababi qatorida yozilgan.": {
+    "ru": "Не прошло работ: {n}, причина указана в строке.",
+    "en": "{n} works did not go through; the reason is in the row."
+  },
+  "{n} ta ish smetaga qo‘shildi. Studio’dagi bitta «Bekor qilish» hammasini qaytaradi.": {
+    "ru": "Добавлено работ в смету: {n}. Одно «Отменить» в Studio вернёт всё назад.",
+    "en": "{n} works were added to the estimate. One “Undo” in Studio reverses them all."
+  },
+  "{n}-qator": {
+    "ru": "строка {n}",
+    "en": "row {n}"
+  },
+  "{n}-sahifa": {
+    "ru": "страница {n}",
+    "en": "page {n}"
+  },
+  "«{f}» faylini o‘qish": {
+    "ru": "Прочитать файл «{f}»",
+    "en": "Read the file “{f}”"
+  },
+  "«{f}» o‘qilmoqda…": {
+    "ru": "Читается «{f}»…",
+    "en": "Reading “{f}”…"
+  }
+}

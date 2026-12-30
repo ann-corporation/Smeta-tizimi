@@ -3,9 +3,9 @@ import type { EstimateDoc } from '../../lib/smeta-studio/model';
 import { indexEstimate } from '../smeta-studio-pro/hierarchy';
 import { t } from '../../i18n/til';
 
-export type DeskAction='catalog'|'coefficients'|'resources'|'ai'|'calculator'|'review'|'save';
+export type DeskAction='catalog'|'royxat'|'coefficients'|'resources'|'ai'|'calculator'|'review'|'save';
 /** Studio tez amallari — Ctrl+K endi yagona yordamchi (Jarvis): shu ro'yxat u yerga reestr orqali beriladi (lib/yordamchi/sahifa-amal-store). */
-export const studioAmallar=():{id:DeskAction;label:string}[]=>[{id:'catalog',label:t('Katalogdan ish qo‘shish')},{id:'coefficients',label:t('Tanlangan ish koeffitsientlari')},{id:'resources',label:t('Tanlangan ish resurslari')},{id:'ai',label:t('Smetachi AI bilan ishlash')},{id:'calculator',label:t('Hajm kalkulyatori')},{id:'review',label:t('Smetani tekshirish')},{id:'save',label:t('Serverga saqlash')}];
+export const studioAmallar=():{id:DeskAction;label:string}[]=>[{id:'catalog',label:t('Katalogdan ish qo‘shish')},{id:'royxat',label:t('Ishlar ro‘yxatini yuklash')},{id:'coefficients',label:t('Tanlangan ish koeffitsientlari')},{id:'resources',label:t('Tanlangan ish resurslari')},{id:'ai',label:t('Smetachi AI bilan ishlash')},{id:'calculator',label:t('Hajm kalkulyatori')},{id:'review',label:t('Smetani tekshirish')},{id:'save',label:t('Serverga saqlash')}];
 export function StudioCommandMenu({doc,onWork,onAction,onClose}:{doc:EstimateDoc;onWork:(id:string)=>void;onAction:(action:DeskAction)=>void;onClose:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null);
   const [query,setQuery]=useState(''),[index,setIndex]=useState(0);

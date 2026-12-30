@@ -1,0 +1,49 @@
+/**
+ * Ishlar ro'yxati -> smeta qoralamasi (AI API'siz). Umumiy turlar: o'qish (oqish*.ts), normalash (moslash.ts) va ekran shu kontraktga tayanadi.
+ * Modul hech qayerda pullik modelga murojaat qilmaydi: bir xil fayl doim bir xil natija beradi.
+ */
+import type { AiIsh } from '../smeta-ai/worker';
+
+export type RoyxatTuri = 'excel' | 'word' | 'pdf' | 'matn';
+/** Qator faylning qayerida turibdi (ekranda ko'rsatiladi, foydalanuvchi asl hujjat bilan solishtiradi). */
+export type RoyxatManba = { fayl: string; tur: RoyxatTuri; varaq?: string; sahifa?: number; /** 1 dan boshlanadi: Excel qatori / jadval qatori / matn satri */ qator: number };
+
+/** Qatorni o'qishda ko'rilgan shubha. NULL qiymat jimgina to'ldirilmaydi — shubha bilan foydalanuvchiga ko'rsatiladi. */
+export type RoyxatOgohi = 'HAJM_YOQ' | 'HAJM_NOANIQ' | 'BIRLIK_YOQ' | 'BIRLIK_NOMALUM' | 'NOM_QISQA' | 'KOP_QATORLI';
+
+export type RoyxatIshi = {
+  id: string;
+  /** Hujjatdagi tartib raqami («3», «2.1»), bo'lsa. */
+  raqam: string | null;
+  /** Eng yaqin bo'lim sarlavhasi; hujjatda yo'q bo'lsa ''. */
+  bolim: string;
+  nom: string;
+  /** Birlik hujjatda yozilganidek («100 м2», «м³», «dona»). */
+  birlik: string | null;
+  /** Shu birlikdagi miqdor, kanonik o'nlik matn («14.4»); aniqlanmasa null (0 emas). */
+  hajm: string | null;
+  /** Hujjatda yozilgan norma shifri, bo'lsa. */
+  kod: string | null;
+  izoh: string | null;
+  manba: RoyxatManba;
+  ogoh: RoyxatOgohi[];
+};
+
+/** O'qilgan, lekin ish deb olinmagan satr: yashirilmaydi, sababi bilan sanaladi. */
+export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI'; manba: RoyxatManba };
+export type RoyxatXatosi = 'FAYL_TURI' | 'FAYL_KATTA' | 'FAYL_BUZUQ' | 'MATN_QATLAMI_YOQ' | 'JADVAL_TOPILMADI';
+export type RoyxatNatija = { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; /** Matn qatlami yo'q (skanerlangan) PDF sahifalari */ skanSahifalar: number[]; xato: RoyxatXatosi | null };
+
+export type QatorHolati = 'TAYYOR' | 'TASDIQ' | 'NORMA_YOQ' | 'HAJM_YOQ';
+/** Ko'rib chiqish jadvalining bitta qatori: hujjatdagi ish, unga tanlangan norma va (kerak bo'lsa) qalinlik qo'shimchasi. */
+export type RoyxatQatori = {
+  ish: RoyxatIshi;
+  /** Asosiy norma: nomzodlar, tanlangan, hajm — Studio'dagi mavjud `AiIsh` shakli. */
+  niyat: AiIsh;
+  /** Normaning o'z qo'shimchalari («на каждые 5 мм изменения толщины»): alohida pozitsiya, koeffitsienti hisoblangan. */
+  qoshimchalar: AiIsh[];
+  /** Foydalanuvchi smetaga qo'shishdan chiqarib qo'ygan. */
+  chiqarilgan: boolean;
+  /** Hujjatning o'zida shu ishning qalinlik qo'shimchasi alohida qator bo'lib turibdi: avtomatik qo'shimcha qilinmaydi. */
+  qoshimchaHujjatda?: true;
+};
