@@ -12,6 +12,7 @@ import { holatTozalaTest } from '../../_shared/telegram-holat';
 import { botBelgisi } from '../../_shared/telegram';
 import { asosiyQatorlar } from '../../_shared/telegram-asosiy';
 import { updateIshla } from './webhook';
+import { tgIchkiYol } from '../../../src/lib/tg-yol';
 import { PERMISSIONS } from '../../../src/lib/company-authorization/effective-authorization';
 
 /* Tugun summasi (daraxt hisobi) o'z testlarida; foiz testida uchliklar beriladi, qolgan hollarda haqiqiy handler ishlaydi. */
@@ -156,6 +157,15 @@ describe('javoblar', () => {
   });
   it.each([['ru', 'Следующий шаг'], ['en', 'Next step']])('til hisobdan: %s', async (t, matn) => {
     til = t; await bos('u:r'); expect(yuborilgan()).toContain(matn);
+  });
+  it('ekran tugmalari yangi qobiqqa (/q/a/...) ochiladi va har yo‘l nativ reestrda bor', async () => {
+    tugunQil(1000);
+    for (const d of [`u:o:${A.o}`, 'u:t', 'u:r']) await bos(d);
+    await javobQil('sement'); rol = 'buyurtmachi'; vakolatKeshTozala(); await bos('u:t');
+    const yollar = tg.flatMap((x) => (x.yuk.reply_markup?.inline_keyboard ?? []).flat()).flatMap((b: { web_app?: { url: string } }) => (b.web_app ? [new URL(b.web_app.url).searchParams.get('to')] : []));
+    expect(new Set(yollar)).toEqual(new Set([`/q/a/holat/${A.o}`, '/q/a/qarzdorlik', '/q/a/taqdimlar', '/q/a/haydovchi', '/q/a/logistika']));
+    const nativ = readFileSync(fileURLToPath(new URL('../../../src/qobiq/nativ/nativReestr.ts', import.meta.url).href), 'utf8');   // brauzer moduli — import emas, matn
+    for (const y of yollar) { expect(tgIchkiYol(y)).toBe(y); expect(nativ, y!).toContain(`'${y!.split('/')[3]}'`); }
   });
   it('tez-tez bosish cheklanadi', async () => {
     for (let i = 0; i < 16; i++) await bos('u:s');

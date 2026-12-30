@@ -26,7 +26,7 @@ import { onRequestPost as fotoDalilPost } from '../api/foto-dalil';
 export type BotJavob = { matn: string; markup?: Record<string, unknown>; /** Xabar bilan bog'liq obyekt (menyu tugmasini shunga o'rnatish uchun). */ obyektId?: number;
   /** Matnda ko'rinmaydigan belgilar (tasdiq tokeni): text_link entity — xom `#OB:…` matnda chiqmaydi. */ entities?: Record<string, unknown>[];
   /** Yuborilgach chat holatiga yoziladi: keyingi oddiy xabar shu amalni yakunlaydi (telegram-holat.ts). */ kutish?: Kutilgan;
-  /** AI javobi matni aynan uzatiladi (bot-v2 testi shuni qotirgan) — QURAI belgisi qo'shilmaydi. */ belgisiz?: boolean };
+  /** Buyruqsiz yozilgan savolga AI javobi QURAI belgisisiz ketadi (sifat.test.ts matnni aynan qotirgan; o'zgartirish — egasi ruxsati bilan). */ belgisiz?: boolean };
 type BotEnv = TgEnv & Record<string, unknown>;
 
 /* ───────── yengil limit (bitta isolate ichida; asosiy limit — bazada t2_telegram_update_qabul_v1, 20/daq) ───────── */
@@ -148,7 +148,7 @@ export async function jarvisJavobi(env: BotEnv, uid: number, til: TgTil, savol: 
     { api: 'ai-savol', json: { savol: s } }, middleware, aiSavolPost);
   if (r.status === 200 && r.body?.ok && typeof r.body.javob === 'string' && r.body.javob.trim()) {
     const yol = r.body.dalil?.yol;
-    if (!yol) return { matn: r.body.javob.trim().slice(0, 3800), belgisiz: true };
+    if (!yol) return { matn: r.body.javob.trim().slice(0, 3800) };
     if (yol.startsWith('/api/normativ-qidir?')) {
       const absolute = saytUrl(env) + yol;
       const suffix = '\n\n[Normativ manbasini ochish](' + yol + ')';

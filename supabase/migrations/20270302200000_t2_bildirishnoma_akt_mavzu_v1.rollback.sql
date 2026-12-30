@@ -1,4 +1,4 @@
--- ROLLBACK: 20270203000500 dagi mavzu ro'yxatiga qaytish.
+-- ROLLBACK: 20270203000500 dagi mavzu ro'yxatiga qaytish. «ESKI_YUBORILMAYDI» belgilari qoladi: bu mavzular ro'yxatdan chiqqach ular hech narsaga ta'sir qilmaydi.
 begin;
 
 create or replace function public.t2_bildirishnoma_yetkaz_mavzu_v1(p_mavzu text) returns boolean

@@ -67,7 +67,7 @@ export async function obyektHolati(env: BotEnv, uid: number, til: TgTil, oid: nu
       tgT('Bajarilgan fakt: {f}', til, { f: foiz(fakt) }),
       tgT('F-2 bilan yopilgan: {f}', til, { f: foiz(f2) }),
       tgT('Foiz smeta summasiga nisbatan.', til)].join('\n')),
-    markup: { inline_keyboard: [[miniAppYoliTugma(env, til, `/admin/holat/${oid}`, 'Batafsil ochish')], orqa(til)] },
+    markup: { inline_keyboard: [[miniAppYoliTugma(env, til, `/q/a/holat/${oid}`, 'Batafsil ochish')], orqa(til)] },
   };
 }
 
@@ -101,7 +101,7 @@ export async function omborQoldigi(env: BotEnv, uid: number, til: TgTil, nom: st
   if (k.body.omborlar.length > tanlangan.length) matn.push('', tgT('Yana {n} ombor bu yerga kirmadi.', til, { n: k.body.omborlar.length - tanlangan.length }));
   return {
     matn: belgiliXabar(matn.join('\n')),
-    markup: { inline_keyboard: [[{ text: tgT('Boshqa material', til), callback_data: 'u:s' }], [miniAppYoliTugma(env, til, '/admin/logistika', 'Omborni ochish')], orqa(til)] },
+    markup: { inline_keyboard: [[{ text: tgT('Boshqa material', til), callback_data: 'u:s' }], [miniAppYoliTugma(env, til, '/q/a/logistika', 'Omborni ochish')], orqa(til)] },
   };
 }
 
@@ -150,7 +150,7 @@ export async function tolovHolati(env: BotEnv, uid: number, til: TgTil): Promise
   matn.push(...yanaQatori(til, r.jami - Math.min(KOMPANIYA_MAX, r.kompaniyalar.length)));
   return {
     matn: belgiliXabar(matn.join('\n')),
-    markup: { inline_keyboard: [[miniAppYoliTugma(env, til, r.kompaniyalar.some((k) => MOLIYA_ROLLARI.has(k.rol)) ? '/admin/qarzdorlik' : '/admin/taqdimlar', 'To‘lovlarni ochish')], orqa(til)] },
+    markup: { inline_keyboard: [[miniAppYoliTugma(env, til, r.kompaniyalar.some((k) => MOLIYA_ROLLARI.has(k.rol)) ? '/q/a/qarzdorlik' : '/q/a/taqdimlar', 'To‘lovlarni ochish')], orqa(til)] },
   };
 }
 
@@ -162,7 +162,7 @@ export const KEYINGI_QADAM: Record<string, string> = {
 };
 type Bron = { id?: number; holat?: string; qadam?: string; yuk?: string; a_nom?: string | null; b_nom?: string | null };
 export async function faolReys(env: BotEnv, uid: number, til: TgTil): Promise<BotJavob> {
-  const tugma = { inline_keyboard: [[miniAppYoliTugma(env, til, '/admin/haydovchi', 'Haydovchi ekranini ochish')], [{ text: tgT('Yangilash', til), callback_data: 'u:r' }, ...orqa(til)]] };
+  const tugma = { inline_keyboard: [[miniAppYoliTugma(env, til, '/q/a/haydovchi', 'Haydovchi ekranini ochish')], [{ text: tgT('Yangilash', til), callback_data: 'u:r' }, ...orqa(til)]] };
   const r = await botChaqiruv<{ ok?: boolean; natija?: { ok?: boolean; bronlar?: Bron[] } }>(env, uid, { api: 'yuk-tashish', json: { amal: 'reys' } }, middleware, yukPost);
   const bronlar = r.status === 200 && r.body?.ok && r.body.natija?.ok !== false ? r.body.natija?.bronlar : undefined;
   if (!Array.isArray(bronlar)) return { matn: belgiliXabar(bilmayman(til)), markup: tugma };

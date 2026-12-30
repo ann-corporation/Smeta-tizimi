@@ -193,7 +193,7 @@ export function miniAppTugma(env: TgEnv, til: TgTil | null) {
   return { inline_keyboard: [[{ text: tgT('Tizimni ochish', til), web_app: { url: miniAppUrl(env) } }]] };
 }
 
-/** Mini App ni aniq ichki sahifada ochuvchi tugma (`/tg?to=/admin/...`); yo'l yaroqsiz bo'lsa — oddiy kirish. */
+/** Mini App ni aniq ichki sahifada ochuvchi tugma (`/tg?to=/admin/...` yoki yangi qobiq `/q/...`); yo'l yaroqsiz bo'lsa — oddiy kirish. */
 export function miniAppYoliTugma(env: TgEnv, til: TgTil | null, yol: string | null | undefined, kalit = 'Tizimni ochish') {
   return { text: tgT(kalit, til), web_app: { url: tgChuqurHavola(miniAppUrl(env), yol) } };
 }
@@ -249,8 +249,7 @@ export async function telegramYubor(env: TgEnv, foydalanuvchiId: number, kalit: 
   if (!tokenBormi(env) || !Number.isSafeInteger(foydalanuvchiId) || foydalanuvchiId <= 0) return false;
   const m = await tgRpc<{ ok?: boolean; yuborish?: boolean; chat_id?: number; til?: TgTil | null }>(env, 't2_telegram_manzil_v1', { p_foydalanuvchi_id: foydalanuvchiId, p_tur: tur });
   if (!m?.ok || !m.yuborish || !Number.isSafeInteger(m.chat_id)) return false;
-  return xabarYubor(env, m.chat_id as number, tgT(kalit, m.til ?? 'uz', p), { reply_markup: belgiliTugmalar(miniAppTugma(env, m.til ?? 'uz')) },
-    true); // belgisiz: telegram.test.ts matnni aynan qotirgan (PR tavsifida yozilgan)
+  return xabarYubor(env, m.chat_id as number, tgT(kalit, m.til ?? 'uz', p), { reply_markup: miniAppTugma(env, m.til ?? 'uz') });
 }
 
 /** Pages `ctx.waitUntil` bo'lmasa (test) — promise jim kutiladi; xato hech qachon asosiy javobni buzmaydi. */
