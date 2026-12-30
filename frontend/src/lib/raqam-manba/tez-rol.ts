@@ -10,6 +10,7 @@ import { yigindi2 } from '../hisob-yadro/yaxlit';
 import { sinovNavbati } from '../laboratoriya/sinov-navbat';
 import { diqqatYoli } from '../rahbar-panel/markaz';
 import { tolovHolati } from '../subpudratchi/hisob';
+import { sorovHisobi, type SorovQatori } from '../yetkazuvchi/sorov-hisobi';
 import { muddatSignali, parkQaydTekshir } from '../yuk-tashish/park';
 import { qarz, qarzQismi } from './index';
 import { ishHaqiQarzi, menQarzman, pulQoldigi, soliqQarzi, yetkazuvchiQarzi } from './tort-raqam';
@@ -21,7 +22,10 @@ export type RolTur = typeof ROL_TURLAR[number];
 /** 20270302190000 va logistika qaydi (20270302100000) o'qishlari. Funksiya serverda bo'lmasa javob «hali javob bera olmayman», son emas. */
 export const QOSHIMCHA_TURLAR = ['prorabBugun', 'aosrYoq', 'buxYozilmagan', 'yukBosh', 'hujjatMuddat', 'reysBugun'] as const;
 export type QoshimchaTur = typeof QOSHIMCHA_TURLAR[number];
-export type NiyatTur = RolTur | QoshimchaTur;
+/** Yetkazuvchi ish joyidagi savollar. Qamrov jadvali: functions/api/ai-savol.yetkazuvchi.test.ts. */
+export const YETKAZUVCHI_TURLAR = ['kelganSorov'] as const;
+export type YetkazuvchiTur = typeof YETKAZUVCHI_TURLAR[number];
+export type NiyatTur = RolTur | QoshimchaTur | YetkazuvchiTur;
 export type RolNiyat = { tur: NiyatTur; material?: string };
 
 /** Bitta o'qish so'rovi: qaysi shlyuz va nima. GET shlyuzlarida `query`, qolganlarida `tana`. */
@@ -90,7 +94,13 @@ const ANDOZALAR: Andoza[] = [
   { tur: 'rfi', shart: [w('reviziya\\p{L}*|revizya\\p{L}*|ревизи\\p{L}*|revisions?'), w(`${TASDIQ.source.slice(4, -2)}|${KUTYAPTI.source.slice(4, -2)}`)] },
   { tur: 'namuna', shart: [w('namuna\\p{L}*|намуна\\p{L}*|образц\\p{L}*|образец|samples?|cubes?|kub\\p{L}*|кубик\\p{L}*'), DAVR], lugat: w('sina\\p{L}*|sinov\\p{L}*|синов\\p{L}*|испытани\\p{L}*|испытать|test\\p{L}*') },
   { tur: 'jonatish', shart: [BUYURTMA, w('jonatish|jonatiladigan|yuborish|yuboriladigan|жўнатиш|отгрузить|отгрузк\\p{L}*|отправить|ship|shipping')], lugat: w('kerak|керак|нужно|надо|need') },
+  /* «Bugun nima jo'natishim kerak?» — yetkazuvchi o'zi haqida so'raydi (birinchi shaxs yoki «нужно / must»). */
+  { tur: 'jonatish', shart: [w('jonatishim|jonatishimiz|жўнатишим|жўнатишимиз|отгрузить|отгружать|ship')], lugat: w('kerak|керак|нужно|надо|должны|need|must|should') },
   { tur: 'yetTolov', shart: [BUYURTMA, TOLANMAGAN] },
+  /* «Kim menga to'lamagan?» — inkor fe'lning o'zida yoki «не / not» bilan; «kim to'ladi?» bunga kirmaydi. */
+  { tur: 'yetTolov', shart: [w('tolamagan|tolamadi|tolamayapti|тўламаган|тўламади|тўламаяпти')], lugat: w('kimlar|кимлар|xaridor\\p{L}*|харидор\\p{L}*|pul|пул|hali') },
+  { tur: 'yetTolov', shart: [w('заплатил\\p{L}*|оплатил\\p{L}*|paid'), w('не|not|hasnt|havent')], lugat: w('покупател\\p{L}*|buyers?|customers?|ещё|еще|yet') },
+  { tur: 'kelganSorov', shart: [w('sorov|sorovlar\\p{L}*|сўров\\p{L}*|запрос\\p{L}*|requests?|tender\\p{L}*|тендер\\p{L}*'), w('keldi|kelgan|kelyapti|келди|келган|пришли|пришел|пришёл|поступил\\p{L}*|came|come|received|got')], lugat: w('yangi|янги|нов\\p{L}*|new|narx|нарх|цен\\p{L}*|price|quote') },
   { tur: 'subTaklif', shart: [TAKLIF, KUTYAPTI], lugat: w(`subpudrat\\p{L}*|субпудрат\\p{L}*|субподряд\\p{L}*|subcontract\\p{L}*|javob\\p{L}*|жавоб\\p{L}*|ответ\\p{L}*`) },
   { tur: 'subTaklif', shart: [TAKLIF, SUB], lugat: w('yangi|новые|new|kelgan') },
   { tur: 'subQarz', shart: [SUB, w('qarz\\p{L}*|қарз\\p{L}*|долг\\p{L}*|должн\\p{L}*|owed|owe|debt')] },
@@ -143,6 +153,8 @@ type Qator = Record<string, unknown>;
 const obyektmi = (x: unknown): x is Qator => !!x && typeof x === 'object' && !Array.isArray(x);
 const son = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 class Bilmadi extends Error {}
+/** Server vaqti (UTC) → Toshkent kuni; o'qilmasa null. */
+const toshkentKuni = (v: unknown): string | null => { const ms = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(ms) ? new Date(ms + 5 * 3_600_000).toISOString().slice(0, 10) : null; };
 
 export type RolKontekst = { kompaniyaId: number; bugun: string };
 export type RolNatija = {
@@ -510,8 +522,9 @@ const H: Record<NiyatTur, Hisoblagich> = {
     const q = massiv(n, 'qatorlar', t);
     const yubor = q.filter((b) => JONATILADI.has(String(b.holat))).length, javob = q.filter((b) => b.holat === 'yuborildi').length;
     const toliq = n.keyingi_id == null ? '' : ` ${t('Faqat oxirgi 100 ta buyurtma ko‘rildi.')}`;
+    const raqamlar = q.filter((b) => JONATILADI.has(String(b.holat)) && son(b.id) != null).slice(0, 5).map((b) => `#${b.id}`).join(', ');
     return {
-      gap: t('Jo‘natilishi kerak bo‘lgan buyurtma: {a} ta, javobingizni kutayotgani: {b} ta.', { a: d(yubor), b: d(javob) }) + toliq,
+      gap: t('Jo‘natilishi kerak bo‘lgan buyurtma: {a} ta, javobingizni kutayotgani: {b} ta.', { a: d(yubor), b: d(javob) }) + (raqamlar ? ` ${t('Jo‘natiladigan')}: ${raqamlar}${yubor > 5 ? '…' : ''}.` : '') + toliq,
       qanday: t('Sizga kelgan buyurtmalar ro‘yxati.'), kerak: yubor + javob > 0, yol: '/admin/yetkazuvchi', yolNom: t('Yetkazuvchi'),
     };
   },
@@ -523,10 +536,26 @@ const H: Record<NiyatTur, Hisoblagich> = {
     const qarzlar = new Map(ochiq.map((b) => [`${b.xaridor_kompaniya_id}:${b.shartnoma_id}`, son(b.qarz_qqs_bilan)]));
     const jami = yigindi2(qarzlar.values());
     const nomalum = q.filter((b) => b.tolov_holati == null).length;
+    const nomlar = [...new Set(ochiq.map((b) => b.xaridor_nom).filter((x): x is string => typeof x === 'string' && !!x))].slice(0, 3).join(', ');
+    /* Yetkazib bergan buyurtmasi yo'q kompaniya (masalan pudratchi) «kim to'lamagan» desa — «hammasi to'langan» deb tushunmasin. */
+    if (!q.length) return {
+      gap: t('Siz yetkazib bergan, xaridor qabul qilgan buyurtma yo‘q. Buyurtmachi qarzini bilish uchun «Buyurtmachi qarzi qancha?» deb so‘rang.'),
+      qanday: t('Qabul qilingan buyurtmalarning to‘lov holati (xaridor ruxsat bergan qismi).'), kerak: false, yol: '/admin/yetkazuvchi', yolNom: t('Yetkazuvchi'),
+    };
     return {
       gap: (ochiq.length ? t('To‘liq to‘lanmagan buyurtma: {n} ta, shartnomalar bo‘yicha qarz (QQS bilan): {s}.', { n: d(ochiq.length), s: pul(jami) }) : t('Ma’lum to‘lanmagan buyurtma yo‘q.'))
-        + (nomalum ? ` ${t('To‘lov holati noma’lum: {n} ta.', { n: nomalum })}` : ''),
+        + (nomlar ? ` ${t('To‘lamagan')}: ${nomlar}.` : '') + (nomalum ? ` ${t('To‘lov holati noma’lum: {n} ta.', { n: nomalum })}` : ''),
       qanday: t('Qabul qilingan buyurtmalarning to‘lov holati (xaridor ruxsat bergan qismi).'), kerak: ochiq.length > 0, yol: '/admin/yetkazuvchi', yolNom: t('Yetkazuvchi'),
+    };
+  },
+  /* «So'rovlar» qadami bilan bir xil ikki o'qish va bir xil sanoq (sorovHisobi). */
+  kelganSorov: async ({ k, oqi, t }) => {
+    const [menga, ochiq] = await Promise.all((['menga', 'ochiq'] as const).map((yonalish) => och(oqi, t, { api: 'sb', tana: { soro: 'tender_royxat_v1', kompaniya_id: k.kompaniyaId, yonalish, limit: 100 } })));
+    const yangi = sorovHisobi([...massiv(menga, 'qatorlar', t), ...massiv(ochiq, 'qatorlar', t)] as unknown as Array<SorovQatori & { nom?: string }>).yangi;
+    const nomlar = yangi.slice(0, 3).map((q) => `«${String(q.nom ?? '')}»${toshkentKuni(q.muddat) ? ` (${toshkentKuni(q.muddat)})` : ''}`).join(', ');
+    return {
+      gap: yangi.length ? t('Narx kutayotgan so‘rov: {n} ta — {r}.', { n: d(yangi.length), r: nomlar + (yangi.length > 3 ? '…' : '') }) : t('Narx kutayotgan yangi so‘rov yo‘q.'),
+      qanday: t('Sizga yuborilgan va ochiq so‘rovlar; siz hali narx bermaganlari.'), kerak: yangi.length > 0, yol: '/admin/yetkazuvchi', yolNom: t('Yetkazuvchi'),
     };
   },
   subTaklif: async ({ k, oqi, t }) => {
@@ -619,8 +648,7 @@ const H: Record<NiyatTur, Hisoblagich> = {
     const n = await och(oqi, t, { api: 'yuk-tashish', tana: { amal: 'reys' } });
     const q = massiv(n, 'bronlar', t);
     /* Toshkent kuni (UTC+5): server vaqti timestamptz. */
-    const kun = (v: unknown) => { const ms = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(ms) ? new Date(ms + 5 * 3_600_000).toISOString().slice(0, 10) : null; };
-    const bugun = q.filter((b) => kun(b.yetkazildi_vaqt) === k.bugun).length, faol = q.filter((b) => !b.yetkazildi_vaqt).length;
+    const bugun = q.filter((b) => toshkentKuni(b.yetkazildi_vaqt) === k.bugun).length, faol = q.filter((b) => !b.yetkazildi_vaqt).length;
     return {
       gap: t('Bugun yetkazilgan reys: {a} ta, hali yetkazilmagani: {b} ta.', { a: d(bugun), b: d(faol) }) + (q.length >= 50 ? ` ${t('Faqat oxirgi 50 reys ko‘rildi.')}` : ''),
       qanday: t('Sizga (va siz dispetcher bo‘lgan firmalarga) biriktirilgan reyslar.'), kerak: false, yol: '/admin/yuk-reys', yolNom: t('Reyslar'),

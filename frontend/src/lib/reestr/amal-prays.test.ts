@@ -1,0 +1,36 @@
+/** «prays.narx» amali: nomzod, oldindan ko'rish (eski → yangi), tasdiqsiz yozilmaydi, qolgan maydonlar o'zgarmaydi. Sintetik ma'lumot. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const m = vi.hoisted(() => ({ ol: vi.fn(), saqla: vi.fn() }));
+vi.mock('../../api/t2-yetkazuvchi', () => ({ praysOl: m.ol, praysSaqla: m.saqla }));
+import { AMAL_MAP } from './amal';
+import { IJROCHILAR_TOMONLAR } from './amal-ijro-tomonlar';
+import { amalKeshTozala, amalTopish, bajar, holatAsync, korinish, sessiyaBosh, type AmalKontekst } from './amal-motor';
+
+const ctx: AmalKontekst = { kompaniyaId: 7, obyektId: null, obyektlar: [], shartnomalar: [], permissions: ['supply.offer'], superadmin: false, bugun: new Date(2026, 11, 28) };
+const amal = AMAL_MAP.get('prays.narx')!;
+const ij = IJROCHILAR_TOMONLAR['prays.narx'];
+const Q = (id: number, nom: string, narx: number | null) => ({ id, nom, birlik: 'т', narx, qqs_foiz: 12, zaxira: 40, yetkazish: 'franko' });
+beforeEach(() => { amalKeshTozala(); m.ol.mockReset().mockResolvedValue({ ok: true, qatorlar: [Q(1, 'Цемент М400', 900), Q(2, 'Qum', 100), Q(3, 'Armatura d12', null), Q(4, 'Shag‘al', 50)] }); m.saqla.mockReset().mockResolvedValue({ ok: true, soni: 1 }); });
+
+describe('prays.narx', () => {
+  it.each(['Sement M400 prays narxini 1200 ga o‘zgartir', 'изменить цену в прайсе на цемент М400 1200', 'update price list item sement m400 1200'])('buyruq taniladi: %s', (s) => {
+    const x = amalTopish(s);
+    expect(x?.tur === 'aniq' && x.amal.kalit).toBe('prays.narx');
+  });
+  it('oldindan ko‘rish eski va yangi narxni aytadi; tasdiqsiz yozilmaydi; faqat narx o‘zgaradi', async () => {
+    const s = sessiyaBosh(amal, 'Sement M400 prays narxini 1200 ga o‘zgartir', ctx, '11111111-1111-4111-8111-111111111111');
+    expect((await holatAsync(amal, s, ctx, ij)).tur).toBe('tayyor');
+    const k = korinish(amal, s, ctx, ij).matn.replace(/[\s\u00a0\u202f]/g, '');
+    expect(k).toContain('hozir900so‘m'); expect(k).toContain('Yanginarx:1200so‘m');
+    await expect(bajar(amal, s, { karta: false, ikkinchi: false }, ctx, ij)).rejects.toThrow();
+    expect(m.saqla).not.toHaveBeenCalled();
+    expect((await bajar(amal, s, { karta: true, ikkinchi: false }, ctx, ij)).ok).toBe(true);
+    expect(m.saqla).toHaveBeenCalledWith(7, [{ nom: 'Цемент М400', birlik: 'т', narx: 1200, qqs_foiz: 12, zaxira: 40, yetkazish: 'franko' }], s.id);
+  });
+  it('nom aytilmagan — tasodifiy mahsulot taklif qilinmaydi; narx aytilmagan — so‘raladi; ruxsatsiz — yo‘q', async () => {
+    expect((await holatAsync(amal, sessiyaBosh(amal, 'prays narxini o‘zgartir', ctx), ctx, ij)).tur).toBe('topilmadi');
+    expect(await holatAsync(amal, sessiyaBosh(amal, 'qum prays narxini o‘zgartir', ctx), ctx, ij)).toMatchObject({ tur: 'savol', param: 'narx' });
+    const yoq = { ...ctx, permissions: ['fakt.read'] };
+    expect((await holatAsync(amal, sessiyaBosh(amal, 'qum prays narxini 5 qil', yoq), yoq, ij)).tur).toBe('ruxsatYoq');
+  });
+});

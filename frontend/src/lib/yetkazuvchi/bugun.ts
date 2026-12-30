@@ -2,35 +2,10 @@
  * Yetkazuvchi «Bugun» hisobi (sof funksiyalar): kelgan so'rovlar, takliflar natijasi, buyurtmalar navbati.
  * Raqamlar serverdan kelgan qatorlardan sanaladi; pul bu yerda hisoblanmaydi (yagona hisob yadrosi qoidasi).
  */
-import type { TenderRoyxatQator } from '../../api/t2-tender';
 import type { BuyurtmaRoyxatQator } from '../../api/t2-buyurtma';
 import { IJROCHI_QADAM, buyurtmaYakunlandi } from './buyurtma-holat';
 
-export type SorovHisobi = {
-  /** Taklif berish kerak: e'lon qilingan, muddati o'tmagan, hali taklifim yo'q (eng yaqin muddat birinchi). */
-  yangi: TenderRoyxatQator[];
-  /** Taklif yuborilgan, xaridor qarori kutilmoqda. */
-  kutilmoqda: TenderRoyxatQator[];
-  yutdim: TenderRoyxatQator[];
-  yutqazdim: TenderRoyxatQator[];
-};
-
-export function sorovHisobi(qatorlar: readonly TenderRoyxatQator[]): SorovHisobi {
-  const yangi: TenderRoyxatQator[] = [], kutilmoqda: TenderRoyxatQator[] = [], yutdim: TenderRoyxatQator[] = [], yutqazdim: TenderRoyxatQator[] = [];
-  const korildi = new Set<number>();
-  for (const q of qatorlar) {
-    if (korildi.has(q.id)) continue;       // «menga» va «ochiq» ro'yxatlari kesishsa ikki marta sanalmasin
-    korildi.add(q.id);
-    const m = q.mening_taklifim;
-    if (!m) { if (q.effektiv_holat === 'elon') yangi.push(q); continue; }
-    if (m.holat === 'golib') yutdim.push(q);
-    else if (m.holat === 'yutqazdi') yutqazdim.push(q);
-    else if (m.holat === 'berildi' || m.holat === 'faol') kutilmoqda.push(q);
-  }
-  const muddat = (x: TenderRoyxatQator) => (x.muddat ? Date.parse(x.muddat) : Number.POSITIVE_INFINITY);
-  yangi.sort((a, b) => muddat(a) - muddat(b));
-  return { yangi, kutilmoqda, yutdim, yutqazdim };
-}
+export { sorovHisobi, type SorovHisobi } from './sorov-hisobi';
 
 export type BuyurtmaHisobi = {
   /** Mening qadamim kerak: yuborildi (qabul), qabul qilindi (boshlash), bajarilmoqda (tayyor), tayyor (topshirish). */

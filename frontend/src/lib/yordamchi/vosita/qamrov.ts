@@ -31,7 +31,7 @@ export const QAMROV: Readonly<Record<string, Qamrov>> = {
   moliya: q(['xarajat_yoz', 'tolov_yoz', 'niyat:qarz'], ['xarajat/to‘lovni tahrirlash va bekor qilish']),
   'shartnoma-liniya': q(['tolov_yoz', 'niyat:qurilishOqish'], ['shartnoma yaratish/tahrirlash']),
   qarzdorlik: q(['niyat:qarz', 'niyat:qurilishOqish']), buxgalteriya: q(['xarajat_yoz', 'tolov_yoz', 'niyat:qurilishOqish'], ['provodka tahriri']),
-  kontragentlar: q([], ['kontragent yaratish', 'ishtirokchi qo‘shish/olib tashlash (ishtirokchi tabi)']), yetkazuvchi: q(['bugun'], ['yetkazuvchi amallari (narx taklifi, yetkazish)']),
+  kontragentlar: q([], ['kontragent yaratish', 'ishtirokchi qo‘shish/olib tashlash (ishtirokchi tabi)']), yetkazuvchi: q(['bugun'], ['yetkazuvchi amallari (narx taklifi, yetkazish)', 'prays-listni Excel’dan qo‘yish va Bozorga chiqarish (bitta mahsulot narxi — «prays.narx» amali orqali, tasdiq kartasi bilan)']),
   subpudratchi: q(['bugun'], ['subpudrat akt topshirish']), subpudrat: q([], ['subpudrat akt tasdiqlash']),
   maydon: q([]),
   darvoza: q([], ['darvoza jurnaliga yozish (qorovul)', 'propusk berish/bekor qilish', 'qorovulni obyektga biriktirish']),
