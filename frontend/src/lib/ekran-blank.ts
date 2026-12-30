@@ -26,7 +26,7 @@ export function blankVaraq(nom: string, kengliklar: readonly number[], qatorlar:
 
 export type PredpisaniyaMalumot = {
   raqam: string | null; sana: string | null; obyekt: string | null; joy: string | null; beruvchi: string | null; ijrochi: string | null;
-  mazmun: string; punkt?: string | null; muddat: string | null; muddatKun?: number | null; qoralama: boolean;
+  mazmun: string; punkt?: string | null; muddat: string | null; muddatKun?: number | null; qoralama: boolean; namuna?: boolean;
 };
 
 export function predpisaniyaVaraq(p: PredpisaniyaMalumot): KorinishVaraq {

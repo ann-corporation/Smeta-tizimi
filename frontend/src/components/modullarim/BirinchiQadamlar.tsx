@@ -10,6 +10,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useFaqatLab } from '../../qobiq/tomon/useFaqatLab';
 import { NamunaEslatma } from '../../admin/laboratoriya/NamunaEslatma';
+import { usePartiya } from '../../qobiq/tomon/tomonPartiya';
+import { PartiyaQadamlar } from './PartiyaQadamlar';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Route, X } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -50,6 +52,8 @@ export function BirinchiQadamlar({ className = '' }: { className?: string } = {}
   const navigate = useNavigate();
   const labKid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const lab = useFaqatLab(labKid);
+  const partiya = usePartiya(labKid);
+  if (!lab && partiya && partiya !== 'laboratoriya') return <PartiyaQadamlar partiya={partiya} className={className} />;
   if (lab && labKid != null) {
     return <div className={className}><NamunaEslatma kompaniyaId={labKid} onOchish={() => { try { sessionStorage.setItem('qurai-lab-rejim', 'namuna'); } catch { /* ixtiyoriy */ } navigate('/admin/laboratoriya'); }} /></div>;
   }

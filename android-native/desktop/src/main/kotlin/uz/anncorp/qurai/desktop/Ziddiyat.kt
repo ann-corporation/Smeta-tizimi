@@ -20,7 +20,7 @@ fun versiyaZiddiyati(r: ApiResult): Boolean = r.status == 409 &&
     (r.code ?: ((r.body as? JsonObject)?.get("code") as? JsonPrimitive)?.takeIf { it.isString }?.content) in ZIDDIYAT_KODLARI
 
 /** The message of a finished conflict, for screens that print a code; null for any other answer. */
-fun ziddiyatMatni(r: ApiResult): String? = if (versiyaZiddiyati(r)) st(ZIDDIYAT_MATNI) else null
+fun ziddiyatMatni(r: ApiResult): String? = if (versiyaZiddiyati(r)) wt(ZIDDIYAT_MATNI) else null
 
 class ZiddiyatApi(private val ichki: BffApi) : BffApi by ichki {
     override suspend fun bff(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
@@ -28,7 +28,7 @@ class ZiddiyatApi(private val ichki: BffApi) : BffApi by ichki {
         if (method == "GET" || !versiyaZiddiyati(birinchi)) return birinchi
         val ikkinchi = ichki.bff(path, method, body, etag)
         if (!versiyaZiddiyati(ikkinchi)) return ikkinchi
-        val matn = JsonPrimitive(st(ZIDDIYAT_MATNI))
+        val matn = JsonPrimitive(wt(ZIDDIYAT_MATNI))
         val tana = (ikkinchi.body as? JsonObject).orEmpty() + mapOf("ok" to JsonPrimitive(false), "error" to matn, "xato" to matn, "code" to JsonPrimitive("CONFLICT"))
         return ApiResult(409, JsonObject(tana), "CONFLICT", ikkinchi.etag)
     }

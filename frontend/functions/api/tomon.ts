@@ -77,6 +77,7 @@ const OQISH: Record<string, string> = {
   yol: 't2_tomon_yol_v1',                          // 20270219130000: hujjat yo'li (kimda turibdi) yoki men yuborgan ochiq hujjatlar
   ichki_navbat: 't2_nazorat_ichki_navbat_v1',
   hajm: 't2_zakazchik_hajm_v1',                   // 20270302150000: buyurtmachi qator hajmlari (narxsiz)
+  nazorat_qabul: 't2_nazorat_qabul_v1',        // 20270302210000: texnik nazorat qator bo'yicha qabul
   sverka: 't2_zakazchik_sverka_v1',               // 20270302150000: akt-sverka tafsiloti
 };
 /** Yozish amallari: amal → RPC. */
@@ -684,7 +685,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     }
     case 'izohlar': return sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_akt_id: Number(q.get('akt_id')), p_aloqa_id: ixtSon(q.get('aloqa_id')), p_limit: ixtSon(q.get('limit')) ?? 500, p_keyin_id: ixtSon(q.get('keyin_id')) ?? 0 } : 'akt_id kerak';
     case 'imzochilar': return sonmi(q.get('obyekt_id')) ? { p_kompaniya_id, p_obyekt_id: Number(q.get('obyekt_id')), p_razdel_id: ixtSon(q.get('razdel_id')) } : 'obyekt_id kerak';
-    case 'hajm': case 'sverka': {
+    case 'hajm': case 'nazorat_qabul': case 'sverka': {
       if (!sonmi(q.get('aloqa_id')) || !sonmi(q.get('obyekt_id'))) return 'aloqa_id va obyekt_id kerak';
       const asos = { p_kompaniya_id, p_aloqa_id: Number(q.get('aloqa_id')), p_obyekt_id: Number(q.get('obyekt_id')) };
       return bolim === 'sverka' ? asos : { ...asos, p_limit: Math.min(ixtSon(q.get('limit')) ?? 200, 500), p_offset: ixtSon(q.get('offset')) ?? 0 };
@@ -771,7 +772,7 @@ async function rpc(env: Env, nom: string, yuk: Yuk): Promise<Response> {
   });
   const text = await r.text();
   if (!r.ok && /^t2_sub_(qamrov_|f2_yubor)/.test(nom) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB);
-  if (!r.ok && (nom === OQISH.hajm || nom === OQISH.sverka) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB);
+  if (!r.ok && (nom === OQISH.hajm || nom === OQISH.sverka || nom === OQISH.nazorat_qabul) && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB);
   if (!r.ok && nom === OQISH.yol && funksiyaYoq(text)) return Response.json({ ok: false, code: 'FUNKSIYA_YOQ' }, JAVOB); // main bazadan oldin chiqadi: ekran eski ko'rinishda qoladi
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   let d: unknown = null;

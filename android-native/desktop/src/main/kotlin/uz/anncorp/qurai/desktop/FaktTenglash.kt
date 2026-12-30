@@ -148,11 +148,14 @@ fun FaktTenglashDialog(
                     Row(Modifier.padding(vertical = 2.dp)) { Text(t("Bo‘lim"), Modifier.weight(1f), style = Q.type.labelSmall, color = Q.colors.textMute); Text(t("Qator"), Modifier.width(120.dp), style = Q.type.labelSmall, color = Q.colors.textMute); Text(t("Summa"), Modifier.width(160.dp), style = Q.type.labelSmall, color = Q.colors.textMute) }
                     LazyColumn { items(jami.bolimlar, key = { it.nom }) { b ->
                         val chiq = b.nom in chiqBolim
+                        BelgiQator(!chiq, tahrir, b.nom, { chiqBolim = if (chiq) chiqBolim - b.nom else chiqBolim + b.nom },
+                            { chiqBolim = emptySet() }, { chiqBolim = jami.bolimlar.map { it.nom }.toSet() }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(!chiq, { if (tahrir) chiqBolim = if (chiq) chiqBolim - b.nom else chiqBolim + b.nom }, enabled = tahrir)
                             Text(b.nom.ifEmpty { t("Bo‘limsiz") }, Modifier.weight(1f), style = Q.type.bodySmall, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("${b.soni}" + if (b.narxsiz > 0) " · " + t("narxsiz") + " ${b.narxsiz}" else "", Modifier.width(120.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
                             Text(money(b.ustamasiz), Modifier.width(160.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
+                        }
                         }
                     } }
                 }
@@ -163,6 +166,8 @@ fun FaktTenglashDialog(
                     }
                     LazyColumn { items(korinadi.take(KORSAT_CHEGARA), key = { it.id }) { q ->
                         val chiq = q.id in chiqQator
+                        BelgiQator(!chiq, tahrir, q.nom, { chiqQator = if (chiq) chiqQator - q.id else chiqQator + q.id },
+                            { chiqQator = emptySet() }, { chiqQator = korinadi.map { it.id }.toSet() }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(!chiq, { if (tahrir) chiqQator = if (chiq) chiqQator - q.id else chiqQator + q.id }, enabled = tahrir)
                             Text(q.nom + (if (q.tur == "ob") " · " + t("uskuna") else if (q.tur == "mat") " · " + t("material") else "") +
@@ -171,6 +176,7 @@ fun FaktTenglashDialog(
                             Text(qty(q.fakt), Modifier.width(90.dp), style = Q.type.bodySmall, color = Q.colors.textDim); Text(qty(q.f2), Modifier.width(90.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
                             Text("+" + qty(q.delta) + " " + (q.birlik ?: ""), Modifier.width(120.dp), style = Q.type.bodySmall, color = Q.colors.text, fontWeight = FontWeight.SemiBold)
                             Text(money(q.summa) + if (q.narxManba == "f2") "  F2" else "", Modifier.width(140.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
+                        }
                         }
                     } }
                     if (korinadi.size > KORSAT_CHEGARA) Text(t("yana {n} ta qator — bo‘lim jadvali bilan boshqaring", mapOf("n" to (korinadi.size - KORSAT_CHEGARA))), style = Q.type.labelSmall, color = Q.colors.textMute)

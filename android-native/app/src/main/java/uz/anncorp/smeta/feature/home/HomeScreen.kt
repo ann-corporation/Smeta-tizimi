@@ -231,7 +231,7 @@ fun HomeScreen(
                 }
             }
             QobiqNishon.Ai -> onJarvis()
-            is QobiqNishon.Veb -> uz.anncorp.smeta.core.qobiq.nativMarshrut(n.biletYol)?.let(onRoute) ?: vebOch(n.biletYol, SiteI18n.t(n.nom, til))
+            is QobiqNishon.Veb -> if (n.biletYol.startsWith("dala/")) onRoute(n.biletYol) else uz.anncorp.smeta.core.qobiq.nativMarshrut(n.biletYol)?.let(onRoute) ?: vebOch(n.biletYol, SiteI18n.t(n.nom, til))
             QobiqNishon.Yoq -> Unit
         }
     }
@@ -317,7 +317,7 @@ fun HomeScreen(
                     }
                 }
                 // Field roles (usta, qorovul, ishchi): only their own few actions.
-                tor5 != null -> RolUyiSahifa(tor5) { t ->
+                tor5 != null -> RolUyiSahifa(tor5, ust = { state.selected?.let { uz.anncorp.smeta.feature.dala.DalaBosh(it.companyId, it.rol, onRoute) } }) { t ->
                     when (t) {
                         uz.anncorp.smeta.core.qobiq.RolTugma.FAKT -> onPickFakt()
                         uz.anncorp.smeta.core.qobiq.RolTugma.FOTO -> onPickPhoto()
@@ -328,9 +328,14 @@ fun HomeScreen(
                         uz.anncorp.smeta.core.qobiq.RolTugma.BILDIRISHNOMA -> onNotifications()
                     }
                 }
-                else -> QobiqBoshTab(
-                    cid = state.selected?.companyId, onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
-                )
+                else -> Column(Modifier.fillMaxSize()) {
+                    state.selected?.let { uz.anncorp.smeta.feature.dala.DalaBosh(it.companyId, it.rol, onRoute) }
+                    Box(Modifier.weight(1f)) {
+                        QobiqBoshTab(
+                            cid = state.selected?.companyId, onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
+                        )
+                    }
+                }
             }
         }
         Box(Modifier.padding(padding).imePadding().fillMaxSize()) {
