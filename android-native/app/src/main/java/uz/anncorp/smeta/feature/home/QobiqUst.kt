@@ -243,7 +243,7 @@ internal fun QobiqQidiruvSheet(joy: Workplace?, k: QobiqKorinish, onOch: (QobiqN
             val n: QobiqNishon? = when {
                 r.kalit.startsWith("b:") -> QobiqNishon.Bolim(r.kalit.removePrefix("b:"))
                 r.kalit.startsWith("o:") -> r.kalit.removePrefix("o:").toLongOrNull()?.let { QobiqNishon.Obyekt(it) }
-                r.kalit.startsWith("a:") -> k.asboblar.firstOrNull { it.id == r.kalit.removePrefix("a:") }?.let { QobiqNav.asbobNishoni(it, k.korinadi) }
+                r.kalit.startsWith("a:") -> k.asboblar.firstOrNull { it.id == r.kalit.removePrefix("a:") }?.let { AsbobKatalog.androidNishoni(it, k.korinadi) }
                 r.kalit.startsWith("s:") -> r.kalit.removePrefix("s:").split(':').takeIf { it.size == 2 }?.let { QobiqNishon.Sozlama(it[0], it[1]) }
                 r.kalit.startsWith(QobiqBitim.PALITRA_PREFIKS) -> QobiqBitim.kirish(r.kalit)?.let { QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod) }
                 else -> null
@@ -282,7 +282,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
         AsbobKatalog.guruhlab(k.asboblar).map { (g, list) ->
             QAsbobGuruhi(
                 AsbobKatalog.guruhNomi(g, til),
-                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = k.korinadi) == AsbobKatalog.Yol.NATIV || a.ai || a.id == "sverka", ctx.asbobTavsifi(a), a.keyin, a.ikon) },
+                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.androidNativmi(a, k.korinadi), ctx.asbobTavsifi(a), a.keyin, a.ikon) },
                 g.ikon, g.rang,
             )
         } + bitimGuruhi(til) +
@@ -294,7 +294,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
                 when {
                     q.kalit.startsWith(MODUL_PREFIKS) -> boshqa.firstOrNull { it.code == q.kalit.removePrefix(MODUL_PREFIKS) }?.let(onModul)
                     q.kalit.startsWith(QobiqBitim.PREFIKS) -> QobiqBitim.kirish(q.kalit)?.let { onOch(QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod)) }
-                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> (if (a.id == "sverka") QobiqNishon.Veb("dala/sverka", a.nom) else QobiqNav.asbobNishoni(a, k.korinadi)).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
+                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> AsbobKatalog.androidNishoni(a, k.korinadi).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
                 }
             },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
