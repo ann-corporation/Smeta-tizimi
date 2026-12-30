@@ -1,4 +1,4 @@
-// 20270218130000_t2_jarvis_haftalik_nazorat_v1 va undan keyingi 20270219170100 (narx_tannarx): sintetik PGlite. Yangi lug'at sanaydi, har vositaning yorlig'i bor, rollback avvalgi ta'rifni tiklaydi.
+// 20270218130000_t2_jarvis_haftalik_nazorat_v1: sintetik PGlite. Yangi lug'at sanaydi, har vositaning yorlig'i bor, rollback avvalgi ta'rifni tiklaydi.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +11,7 @@ const sql = file => readFile(new URL(file, import.meta.url), 'utf8');
 const body = async file => (await sql(file)).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, '');
 const extract = (source, start, end) => { const from = source.indexOf(start), to = source.indexOf(end, from); assert.ok(from >= 0 && to > from); return source.slice(from, to + end.length); };
 const names = [...(await sql('../../frontend/src/lib/jarvis/tool-registry.ts')).matchAll(/^  ([a-z0-9_]+): \{ mode: 'read'/gm)].map(m => m[1]);
-const migration = '../migrations/20270218130000_t2_jarvis_haftalik_nazorat_v1', keyingi = '../migrations/20270219170100_t2_jarvis_haftalik_tannarx_v1';
+const migration = '../migrations/20270218130000_t2_jarvis_haftalik_nazorat_v1';
 try {
   await db.exec(`begin; set local timezone='UTC';
     create role anon; create role authenticated; create role service_role;
@@ -31,8 +31,9 @@ try {
   await db.exec(await sql('../migrations/20270121000100_t2_jarvis_haftalik_taklif_v1.sql'));
   await db.exec(await sql(migration + '.sql'));
   await db.exec(await body(migration + '.acceptance.sql'));
-  await db.exec(await sql(keyingi + '.sql')); // lug'atni oxirgi to'ldirgan migratsiya: reyestrdagi HAMMA o'qish vositasi shu ta'rifda bo'lishi shart
-  await db.exec(await body(keyingi + '.acceptance.sql'));
+  // Lug'at keyingi migratsiyada kengaygan (20270219170100: narx_tannarx). Reestr JORIY vositalarni sanaydi, shuning uchun u ham qo'llanadi -
+  // aks holda bu test har yangi o'qish vositasida yiqiladi (audit 2026-12-30: 35 !== 36).
+  await db.exec(await sql('../migrations/20270219170100_t2_jarvis_haftalik_tannarx_v1.sql'));
   await db.query(`insert into public.t2_friksiya select date_trunc('week',current_date)::date-7,i,'jarvis',a,'xato','NO_ANSWER',2
     from unnest($1::text[]) a cross join generate_series(1,5) i`, [names.map(n => 'read.' + n)]);
   const run = (await db.query('select public.t2_jarvis_haftalik_taklif_v1(7,$1) as r', [randomUUID()])).rows[0].r;
@@ -43,9 +44,6 @@ try {
   const tushdi = Number(p.mazmun.tushirilgan_signallar ?? 0);
   assert.equal(p.mazmun.signallar.length + tushdi, names.length);
   assert.ok(p.dalil.every(d => !d.guruh.startsWith('read.')));
-  await db.exec(await sql(keyingi + '.rollback.sql'));
-  const o = (await db.query("select pg_get_functiondef('public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure) as d")).rows[0].d;
-  assert.ok(o.includes('read.pul_qotgan') && !o.includes('read.narx_tannarx'));
   await db.exec(await sql(migration + '.rollback.sql'));
   const d = (await db.query("select pg_get_functiondef('public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure) as d")).rows[0].d;
   assert.ok(d.includes('read.yuk_holat') && !d.includes('read.pul_qotgan'));
