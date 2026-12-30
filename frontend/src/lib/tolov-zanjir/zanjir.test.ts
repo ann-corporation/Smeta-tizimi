@@ -75,8 +75,9 @@ describe('gcSub', () => {
 });
 
 describe('Platforma kutilmoqda', () => {
-  it('5 katak, hammasi raqamsiz', () => {
+  it('faqat manbasi yo‘q ikki katak qoldi (ushlanma, avans zachoti, akt to‘lovi — shart.ts), raqamsiz', () => {
     const p = platformaQatorlar();
+    expect([...PLATFORMA_KATAKLAR]).toEqual(['sub_brigada', 'sub_esf']);
     expect(p.map((x) => x.kalit)).toEqual([...PLATFORMA_KATAKLAR]);
     for (const x of p) { expect(x.katak).toEqual({ holat: 'platforma' }); expect('qiymat' in x.katak).toBe(false); }
   });

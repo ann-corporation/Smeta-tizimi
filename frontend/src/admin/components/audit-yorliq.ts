@@ -67,6 +67,8 @@ export const AMAL_YORLIQ: Record<string, string> = {
   loyiha_yarat: 'Loyiha yaratildi',
   loyiha_tahrir: 'Loyiha tahrirlandi',
   shartnoma_karta_saqla: 'Shartnoma saqlandi',
+  shartnoma_tolov_param: 'To‘lov shartlari saqlandi',
+  shartnoma_yakuniy_qabul: 'Yakuniy qabul sanasi o‘zgartirildi',
   shartnoma_bekor: 'Shartnoma bekor qilindi',
   tolov_sorov: 'To‘lov so‘raldi',
   tolov_bekor_rad: 'To‘lov rad etildi',

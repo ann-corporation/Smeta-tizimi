@@ -24,6 +24,7 @@ import { IkkiTomon, SmetaOshdi } from '../../components/shartnoma-liniya/IkkiTom
 import { ShartnomaHujjatlar } from '../../components/shartnoma-liniya/ShartnomaHujjatlar';
 import { ShartnomaKarta, type KartaMaydonKod } from '../../components/shartnoma-liniya/ShartnomaKarta';
 import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
+import { ShartnomaTolovShart } from '../../components/shartnoma-liniya/ShartnomaTolovShart';
 import { ShartnomaTuzish } from '../../components/shartnoma-liniya/ShartnomaTuzish';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
@@ -198,6 +199,8 @@ export function ShartnomaLiniya() {
           {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
           {s.id != null && <ShartnomaHujjatlar key={`huj-${s.id}-${hujjatKalit}`} kompaniyaId={kid} shartnomaId={s.id} />}
           {s.id != null && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
+          {s.id != null && moliyaOqish && <ShartnomaTolovShart key={`tsh-${s.id}`} kompaniyaId={kid} shartnomaId={s.id}
+            onVersiya={(eski, yangi) => setShakl((x) => (x && x.id === s.id && x.versiya === eski ? { ...x, versiya: yangi } : x))} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label><span className={yorliq}>{tr('Loyiha')} *</span>
               <select aria-label="Loyiha" className={kirit} value={s.loyiha_id ?? ''} onChange={(e) => ozgar({ loyiha_id: e.target.value ? Number(e.target.value) : null })}>
