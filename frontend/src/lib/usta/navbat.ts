@@ -5,7 +5,7 @@
  */
 import { urinishTugadi } from '../qayta-urinish';
 
-export type NavbatTur = 'fakt' | 'zayavka' | 'naryad' | 'tabel' | 'darvoza' | 'geodez';
+export type NavbatTur = 'fakt' | 'zayavka' | 'naryad' | 'tabel' | 'darvoza' | 'geodez' | 'lab';
 export type NavbatYozuv = {
   /** operation_id (UUID) — yozuv kaliti va server idempotentlik kaliti. */
   id: string;

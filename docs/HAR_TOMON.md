@@ -40,7 +40,7 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | Kassir | yo'q (lavozim bor) | Buxgalter ekrani | Kassa tabida yozish | Butun buxgalteriya: **keragidan ko'p** | Kassa orderi | Faqat kassani ko'radigan rol yo'q | YO'Q |
 | HR | `kadr` | ERP | Xodim, tabel | Tabel, hujjat muddati | Buyruq, tabel | Birinchi ekran HR emas, ERP | CHALA |
 | Mehnat muhofazasi | `mehnat_muhofaza` | «Bugun N kishini ishga qo'ymang» | Instruktaj, naryad, hodisa | Kimga nima yetishmaydi, darvoza xabarlari | Instruktaj jurnali, naryad-ruxsat | Darvoza xabari hodisa jurnaliga o'zi o'tmaydi (egasi qarori) | CHALA → **YANGI** |
-| Laborant | `laborant` | Laboratoriya | Protokol to'ldirish | Kelgan so'rovlar | Sinov protokoli | «Taklif kodi» ekrani chiqardi, tuzatildi. Protokol АОСР ga qo'lda bog'lanadi | CHALA |
+| Laborant | `laborant` | Laboratoriya: «Bugun» (sinov kuni kelganlar, javobsiz so'rovlar) | Namuna olish, protokol (o'z obyekti yoki so'rov bo'yicha), fayl | Kelgan so'rovlar, namunalar; summasiz | Sinov protokoli | «Mos» protokol ish qatori bo'yicha АОСР ga o'zi ilova bo'ladi, akt egasi uzadi. Roldagi `document.write` aktni «qog'ozda imzolangan» qilishga ham yetadi (egasi qarori kerak) | BOR (migratsiya 20270303203000 dan keyin) |
 | Geodezist | yo'q (lavozim bor) | Yo'q; `/admin/maydon` ichida bitta tab | Ijro sxemasi | Sxema navbati | Ijro sxemasi, geodezik akt | Rol yo'q, ishini prorab yoki PTO kiritadi | YO'Q |
 | **Qorovul** | `qorovul` | «Sizdan kutilmoqda»: yuk, propusk, aylanish | Kirdi, chiqdi, to'xtatdim, xavf | Kim ichkarida, kunning yozuvlari | Darvoza jurnali | Aylanish vaqti obyekt bo'yicha sozlanadi (20270303201000, qo'llanmagan); ilovada eslatma (push) yo'q | YO'Q → **YANGI** |
 
@@ -58,7 +58,7 @@ Tashqi tomon faqat o'ziga ochilgan narsani ko'radi: server aloqa (`t2_tomon_aloq
 | Subpudratchi prorabi | O'z kompaniyasida `prorab` | Obyektlar | Kunlik kiritish subpudratchi sahifasida | O'z ishi | Birinchi ekrani «bugun» emas | CHALA |
 | Yetkazib beruvchi | Taklif yoki ochiq tender | Yetkazuvchi: bugun, 4 tugma | Narx berish, tayyor, topshirdim | So'rov, buyurtma. **Yangi:** yuki qorovul ro'yxatida chiqadi | O'z qarzini ko'rmaydi; tender g'olibi shartnoma ochmaydi | CHALA |
 | Tashuvchi | Yuk birjasi | Yuk birjasi, haydovchi rejimi | Yuk olish, qadamlar, imzo | O'z reyslari | To'lov tomoni yo'q | CHALA |
-| Laboratoriya | Kompaniya taklifi | Laboratoriya: kelgan so'rovlar | Protokol | Faqat o'ziga yuborilgan so'rov | Doira shabloni yo'q | CHALA |
+| Laboratoriya | Kompaniya taklifi | Laboratoriya: «Bugun» | Namuna, protokol | Faqat o'ziga yuborilgan so'rov (obyekt va ish nomi, sinov, namuna) | Yangi taklif shabloni `lab_sorov`. Avval ulanganlarda «obyekt holati» ruxsati turibdi (egasi qarori kerak) | BOR (migratsiyadan keyin) |
 | Bank, investor | Aloqa turi bor (`bank`, `investor`) | O'z ekrani yo'q | Hech narsa | Hech narsa | Rahbar ochgan ko'rsatkichni ko'radigan bitta sahifa | YO'Q: faqat nomi bor |
 
 Davlat nazorati uchun `inspeksiya` aloqasi, muddatli va fotoli predpisaniye hamda quruvchi tomonida «Davlat nazorati» kartasi bor. Inspektorning o'zi texnadzor ekranidan foydalanadi. Shu sabab u texnadzor qatorida sanaldi.

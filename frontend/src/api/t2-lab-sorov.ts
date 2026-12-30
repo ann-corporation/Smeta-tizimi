@@ -15,6 +15,8 @@ export type SorovQisqa = {
   id: number; sinov_turi: string; sinov_nom: string; sarlavha: string; holat: SorovHolat; natija: SorovNatija; muhimlik: string; muddat: string | null; kechikkan: boolean;
   majburiy: boolean; qayta_sinov: boolean; obyekt_id: number; obyekt_nom: string | null; aosr_id: number | null; aosr_raqam: string | null; qator_id: number | null;
   joy: string | null; konstruksiya: string | null; qarshi_nom: string | null; protokol_raqam: string | null; summa: number | null; versiya: number; yaratildi: string;
+  /** 20270303203000: ish nomi va shu so'rov bo'yicha olingan namuna (eski serverda yo'q). */
+  ish_nomi?: string | null; namuna_soni?: number | null; namuna_id?: number | null;
 };
 export type SorovTafsilot = {
   sorov: {
@@ -23,6 +25,9 @@ export type SorovTafsilot = {
     aosr_id: number | null; aosr_raqam: string | null; qator_id: number | null; protokol_raqam: string | null; protokol_sana: string | null;
     natija_maydon: Record<string, string | number>; xulosa: string | null; summa: number | null; invoys_raqam: string | null; invoys_sana: string | null;
     fayl_document_id: number | null; predpisaniya_id: number | null; qarz_yozildi: boolean; versiya: number; men_laboratoriyaman: boolean; beruvchi_nom: string | null; lab_nom: string | null;
+    ish_nomi?: string | null;
+    /** false — bu odamga hisob summasi ko'rsatilmaydi (maydonlar chizilmaydi). */
+    pul_korinadi?: boolean;
   };
   hujjatlar: Array<{ document_id: number; fayl: string | null; mime: string | null; olcham: number | null }>;
 };
@@ -59,7 +64,7 @@ export function massivTekshir<T>(r: LabJavob<T[]>, nom: string): LabJavob<T[]> {
 }
 export const sinovTurlariOl = async (k: number) => massivTekshir(await oqi<SinovTuri[]>('turlar', k), 'sinov turlari');
 export const sorovlarOl = async (k: number, p: { yonalish: 'kelgan' | 'yuborilgan'; holat?: string; obyektId?: number | null; aosrId?: number | null }) =>
-  massivTekshir(await oqi<SorovQisqa[]>('royxat', k, { yonalish: p.yonalish, holat: p.holat, obyekt_id: p.obyektId, aosr_id: p.aosrId }), 'sinov so‘rovlari');
+  massivTekshir(await oqi<SorovQisqa[]>('royxat', k, { yonalish: p.yonalish, holat: p.holat, [p.yonalish === 'kelgan' ? 'hamkor_obyekt_id' : 'obyekt_id']: p.obyektId, aosr_id: p.aosrId }), 'sinov so‘rovlari');
 export const sorovTafsilotOl = async (k: number, id: number): Promise<LabJavob<SorovTafsilot>> => {
   const r = await oqi<SorovTafsilot & { ok?: boolean }>('tafsilot', k, { murojaat_id: id });
   return r;
@@ -105,14 +110,15 @@ export type LabStol = {
     obyekt_id: number; obyekt_nom: string | null; aosr_id: number | null; aosr_raqam: string | null; holat: SorovHolat; qayta_sinov: boolean; taqdim_id: number | null; taqdim_holat: string | null;
     qaror_izoh: string | null; pudratchi_nom: string | null; versiya: number }>;
 };
-export type LabObyekt = { aloqa_id: number; obyekt_id: number; obyekt_nom: string; pudratchi_id: number; pudratchi_nom: string; aosrlar: Array<{ id: number; raqam: string | null; ish_nomi: string | null }> };
+/** `oz` — o'z kompaniyamizning obyekti (o'z laboratoriyasi): aloqa yo'q, aloqa_id = 0. */
+export type LabObyekt = { oz?: boolean; aloqa_id: number; obyekt_id: number; obyekt_nom: string; pudratchi_id: number; pudratchi_nom: string; aosrlar: Array<{ id: number; raqam: string | null; ish_nomi: string | null }> };
 export type AosrLab = {
   aosr_id: number; bloklangan: boolean;
   protokollar: Array<{ id: number; sinov_nom: string; natija: SorovNatija; protokol_raqam: string | null; protokol_sana: string | null; namuna: string | null; majburiy: boolean; qayta_sinov: boolean;
     tashabbus: boolean; xulosa: string | null; lab_nom: string | null; taqdim_id: number | null; taqdim_holat: string | null; bloklaydi: boolean }>;
 };
 export const labStolOl = async (k: number, p: { filtr?: LabStolFiltr; obyektId?: number | null } = {}): Promise<LabJavob<LabStol>> => {
-  const r = await oqi<LabStol>('stol', k, { filtr: p.filtr, obyekt_id: p.obyektId });
+  const r = await oqi<LabStol>('stol', k, { filtr: p.filtr, hamkor_obyekt_id: p.obyektId });
   if (r.ok && (!r.natija || !Array.isArray(r.natija.qatorlar) || typeof r.natija.jami !== 'object' || r.natija.jami == null)) return { ok: false, error: 'laboratoriya stoli: server noto‘g‘ri javob qaytardi' };
   return r;
 };
@@ -120,16 +126,41 @@ export const labObyektlarOl = async (k: number): Promise<LabJavob<LabObyekt[]>> 
   const r = await oqi<{ obyektlar?: LabObyekt[] }>('obyektlar', k);
   return r.ok ? { ok: true, natija: r.natija.obyektlar ?? [] } : r;
 };
+/** O'z laboratoriyasi: kompaniyaning o'z obyektlari va ochiq aktlari. Server yangilanmagan bo'lsa code = FUNKSIYA_YOQ. */
+export const ozObyektlarOl = async (k: number): Promise<LabJavob<LabObyekt[]>> => {
+  const r = massivTekshir(await oqi<Array<{ obyekt_id: number; obyekt_nom: string; aosrlar: LabObyekt['aosrlar'] }>>('oz_obyektlar', k), 'obyektlar');
+  return r.ok ? { ok: true, natija: r.natija.map((o) => ({ oz: true, aloqa_id: 0, obyekt_id: o.obyekt_id, obyekt_nom: o.obyekt_nom, pudratchi_id: k, pudratchi_nom: '', aosrlar: o.aosrlar ?? [] })) } : r;
+};
 export const aosrLabOl = (k: number, aosrId: number) => oqi<AosrLab>('aosr_lab', k, { aosr_id: aosrId });
 export type ProtokolYuklash = {
   aloqaId: number; obyektId: number; sinovTuri?: string; aosrId?: number | null; qatorId?: number | null; namuna?: string; natija: 'mos' | 'mos_emas' | 'nomalum'; protokolRaqam: string;
-  protokolSana?: string; xulosa?: string; maydon?: Record<string, string | number>; namunaSoni?: number | null; bartarafMuddati?: string; documentIds: number[]; aslSorovId?: number | null; izoh?: string;
+  protokolSana?: string; xulosa?: string; maydon?: Record<string, string | number>; namunaSoni?: number | null; bartarafMuddati?: string; documentIds: number[]; aslSorovId?: number | null; izoh?: string; operationId?: string;
 };
 export const protokolYukla = (k: number, p: ProtokolYuklash) =>
   yoz<{ id: number; taqdim_id: number; natija: SorovNatija; predpisaniya_id: number | null; qayta?: boolean }>('protokol_yukla', k, {
-    aloqa_id: p.aloqaId, obyekt_id: p.obyektId, sinov_turi: p.sinovTuri || null, aosr_id: p.aosrId ?? null, qator_id: p.qatorId ?? null, namuna: p.namuna || null, natija: p.natija,
+    aloqa_id: p.aloqaId, hamkor_obyekt_id: p.obyektId, sinov_turi: p.sinovTuri || null, aosr_id: p.aosrId ?? null, hamkor_qator_id: p.qatorId ?? null, namuna: p.namuna || null, natija: p.natija,
     protokol_raqam: p.protokolRaqam, protokol_sana: p.protokolSana || null, xulosa: p.xulosa || null, maydon: p.maydon ?? {}, namuna_soni: p.namunaSoni ?? null,
-    bartaraf_muddati: p.bartarafMuddati || null, document_ids: p.documentIds, asl_sorov_id: p.aslSorovId ?? null, izoh: p.izoh || null, operation_id: yangiOperationId(),
+    bartaraf_muddati: p.bartarafMuddati || null, document_ids: p.documentIds, asl_sorov_id: p.aslSorovId ?? null, izoh: p.izoh || null, operation_id: p.operationId ?? yangiOperationId(),
   });
+/** O'z laboratoriyasi protokoli (taqdim va pul yo'q): reestrga yoziladi, «mos» bo'lsa ish qatori bo'yicha aktga o'zi ilova bo'ladi. */
+export const ozProtokolYoz = (k: number, p: { obyektId: number; sinovTuri: string; namunaId?: number | null; kun?: 7 | 28 | null; aosrId?: number | null; natija: 'mos' | 'mos_emas'; protokolRaqam: string; protokolSana: string;
+  xulosa?: string; konstruksiya?: string; maydon: Record<string, string | number>; documentIds: number[]; operationId: string }) =>
+  yoz<{ id: number; aosr_id: number | null; aosr_raqam?: string | null; qayta?: boolean }>('oz_protokol', k, {
+    obyekt_id: p.obyektId, sinov_turi: p.sinovTuri, namuna_id: p.namunaId ?? null, kun: p.kun ?? null, aosr_id: p.aosrId ?? null, natija: p.natija, protokol_raqam: p.protokolRaqam, protokol_sana: p.protokolSana,
+    xulosa: p.xulosa || null, konstruksiya: p.konstruksiya || null, maydon: p.maydon, document_ids: p.documentIds, operation_id: p.operationId,
+  });
+
+/* ───── Protokol → АОСР ilovasi (20270303203000): akt egasi ko'radi, uzadi, bir nechta akt mos kelsa bittasini tanlaydi ───── */
+type IlovaAsos = { protokol_id: number; raqam: string | null; sana: string | null; konstruksiya: string | null };
+export type AosrIlova = {
+  yoza_oladi: boolean; ilovalar: Array<IlovaAsos & { aosr_id: number; aosr_raqam: string | null; ish_nomi: string | null }>;
+  takliflar: Array<IlovaAsos & { aktlar: Array<{ id: number; raqam: string | null; sana: string | null; ish_nomi: string | null }> }>;
+};
+export const aosrIlovaOl = async (k: number, obyektId: number): Promise<LabJavob<AosrIlova>> => {
+  const r = await oqi<AosrIlova>('aosr_ilova', k, { obyekt_id: obyektId });
+  return r.ok && !(Array.isArray(r.natija?.ilovalar) && Array.isArray(r.natija?.takliflar)) ? { ok: false, error: 'protokol ilovalari: server noto‘g‘ri javob qaytardi' } : r;
+};
+export const aosrIlovaYoz = (k: number, p: { protokolId: number; aosrId: number; amal: 'ula' | 'uz' }) =>
+  yoz('aosr_ilova_yoz', k, { protokol_id: p.protokolId, aosr_id: p.aosrId, ilova_amal: p.amal, operation_id: yangiOperationId() });
 export const protokolQaytaYubor = (k: number, murojaatId: number, izoh?: string) =>
   yoz<{ taqdim_id: number; oldingi_taqdim_id: number }>('protokol_qayta_yubor', k, { murojaat_id: murojaatId, izoh: izoh || null, operation_id: yangiOperationId() });

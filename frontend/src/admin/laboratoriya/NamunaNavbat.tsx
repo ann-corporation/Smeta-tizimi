@@ -3,15 +3,18 @@
  * Shu yerda quyilgan namuna seriyasi va kompaniya talab jadvali (BO'SH boshlanadi) yuritiladi.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { labIshOl, labSozlamaSaqla, namunaAmal, namunaYoz, type LabIsh, type LabNamuna } from '../../api/t2-lab-namuna';
-import { labObyektlarOl, type LabObyekt } from '../../api/t2-lab-sorov';
-import { KLASSLAR, klassTop, sinovNavbati, type NavbatBandi } from '../../lib/laboratoriya/kub-statistika';
+import { labIshOl, labSozlamaSaqla, namunaAmal, type LabIsh } from '../../api/t2-lab-namuna';
+import type { LabObyekt } from '../../api/t2-lab-sorov';
+import { barchaObyektlarOl, obyektKaliti, obyektNomi } from '../../lib/laboratoriya/lab-obyekt';
+import { KLASSLAR, klassTop, sinovNavbati } from '../../lib/laboratoriya/kub-statistika';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { DataTable, DateText, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
-import { LabProtokolYuklash, type ProtokolOldindan } from './LabProtokolYuklash';
+import { BandProtokoli, type Band } from './BandProtokoli';
+import { namunaXabari } from './namuna-xabar';
+import type { NamunaSaqla } from './useLabNavbat';
 import { RoyxatSkeleti, XatoQayta } from './holat';
 import { NamunaJurnal } from './NamunaJurnal';
 import { BetonFaktKarta } from './BetonFaktKarta';
@@ -19,9 +22,8 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { ORALIQ_YOSHLAR } from '../../lib/laboratoriya/yosh-talab';
 
 const HOLAT = { kechikkan: ['late', 'Muddati o‘tgan'], bugun: ['progress', 'Bugun'], kelgusi: ['draft', 'Kelgusi 7 kunda'] } as const;
-type Band = NavbatBandi<LabNamuna>;
 
-export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; labNom?: string | null }) {
+export function NamunaNavbat({ kompaniyaId, labNom, uid, saqla: namunaSaqla }: { kompaniyaId: number; labNom?: string | null; uid?: number | null; saqla: NamunaSaqla }) {
   const [d, setD] = useState<LabIsh | null>(null);
   const [xato, setXato] = useState<{ matn: string; yoq: boolean } | null>(null);
   const [obyektlar, setObyektlar] = useState<LabObyekt[]>([]);
@@ -43,7 +45,7 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
   useEffect(() => { setD(null); setTanlov(null); void yukla(); }, [yukla]);
   useEffect(() => {
     let tirik = true;
-    void labObyektlarOl(kompaniyaId).then((r) => { if (tirik && r.ok && Array.isArray(r.natija)) setObyektlar(r.natija); });
+    void barchaObyektlarOl(kompaniyaId).then((r) => { if (tirik && r.ok && Array.isArray(r.natija)) setObyektlar(r.natija); });
     return () => { tirik = false; };
   }, [kompaniyaId]);
 
@@ -54,18 +56,17 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
   const navbat = sinovNavbati(d.namunalar, bugunToshkent());
   const topilgan = klassTop([['', yozuv.konstruksiya]]);
   const qosh = async () => {
-    const o = obyektlar.find((x) => `${x.aloqa_id}:${x.obyekt_id}` === yozuv.obyekt);
+    const o = obyektlar.find((x) => obyektKaliti(x) === yozuv.obyekt);
     if (!yozuv.konstruksiya.trim()) { toast(t('Konstruksiya nomini yozing'), 'danger'); return; }
     const soni = Number(yozuv.soni);
     if (!Number.isInteger(soni) || soni < 1 || soni > 100) { toast(t('Kub soni 1 dan 100 gacha butun son bo‘lishi kerak'), 'danger'); return; }
     const takror = d.namunalar.some((x) => x.quyish_sana.slice(0, 10) === yozuv.sana && x.konstruksiya.trim().toLowerCase() === yozuv.konstruksiya.trim().toLowerCase() && (o ? x.obyekt_id === o.obyekt_id : true));
     if (takror && !(await tasdiqSora({ matn: 'Shu sana va konstruksiya bo‘yicha namuna allaqachon yozilgan. Yana yozilsinmi?' }))) return;
     setBand(true);
-    const r = await namunaYoz(kompaniyaId, { aloqaId: o?.aloqa_id, obyektId: o?.obyekt_id, obyektNom: o?.obyekt_nom ?? yozuv.obyektNom, konstruksiya: yozuv.konstruksiya,
+    const ok = await namunaXabari(namunaSaqla, { aloqaId: o?.aloqa_id || null, obyektId: o?.obyekt_id, obyektNom: o?.obyekt_nom ?? yozuv.obyektNom, konstruksiya: yozuv.konstruksiya,
       klass: yozuv.klass || topilgan?.klass, quyishSana: yozuv.sana, kubSoni: soni });
     setBand(false);
-    if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('Namuna yozildi — sinov kuni navbatda ko‘rinadi'), 'ok');
+    if (!ok) return;
     setYozuv((x) => ({ ...x, konstruksiya: '', klass: '' })); void yukla();
   };
   const bekor = async (id: number) => { const r = await namunaAmal(kompaniyaId, id, 'bekor'); if (!r.ok) toast(r.error, 'danger'); else void yukla(); };
@@ -84,10 +85,6 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
     toast(t('Talab jadvali saqlandi'), 'ok'); void yukla();
   };
 
-  const oldindan = (b: Band): ProtokolOldindan => ({
-    kubSoni: b.namuna.kub_soni,
-    aloqaId: b.namuna.aloqa_id, obyektId: b.namuna.obyekt_id, namuna: b.namuna.konstruksiya, quymaSana: b.namuna.quyish_sana.slice(0, 10), klass: b.namuna.klass, namunaId: b.namuna.id, kun: b.kun,
-  });
   const ustunlar: Column<Band>[] = [
     { key: 'kons', header: t('Konstruksiya / qism'), primary: true, value: (b) => b.namuna.konstruksiya, truncate: true },
     { key: 'obyekt', header: t('Obyekt'), value: (b) => b.namuna.obyekt_nom, truncate: true },
@@ -104,19 +101,11 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
   return (
     <div className="space-y-4" data-testid="namuna-navbat">
       {tanlov ? (
-        <section className="tz-forma fz-card space-y-2 p-3">
-          <b className="text-sm">{tanlov.namuna.konstruksiya} · {tanlov.kun} {t('kun')}</b>
-          <LabProtokolYuklash kompaniyaId={kompaniyaId} labNom={labNom} oldindan={oldindan(tanlov)} onYopish={() => setTanlov(null)}
-            onTayyor={(n) => {
-              const b = tanlov; setTanlov(null);
-              if (!n) { void yukla(); return; }
-              void namunaAmal(kompaniyaId, b.namuna.id, 'bog', { kun: b.kun, murojaatId: n.id }).then((r) => { if (!r.ok) toast(r.error, 'danger'); void yukla(); });
-            }} />
-        </section>
+        <BandProtokoli kompaniyaId={kompaniyaId} uid={uid} labNom={labNom} band={tanlov} onYopish={() => setTanlov(null)} onTayyor={() => { setTanlov(null); void yukla(); }} />
       ) : (
         <section className="space-y-2">
-          <BetonFaktKarta kompaniyaId={kompaniyaId} belgi={d.namunalar.length} onYozildi={() => void yukla()}
-            onOzgartir={(f, klass) => { setYozuv((x) => ({ ...x, obyekt: `${f.aloqa_id}:${f.obyekt_id}`, obyektNom: f.obyekt_nom ?? '', konstruksiya: f.ish_nomi, klass, sana: f.sana })); document.querySelector('[data-testid="namuna-forma"]')?.scrollIntoView?.({ block: 'start' }); }} />
+          <BetonFaktKarta kompaniyaId={kompaniyaId} saqla={namunaSaqla} belgi={d.namunalar.length} onYozildi={() => void yukla()}
+            onOzgartir={(f, klass) => { setYozuv((x) => ({ ...x, obyekt: obyektKaliti({ aloqa_id: f.aloqa_id ?? 0, obyekt_id: f.obyekt_id }), obyektNom: f.obyekt_nom ?? '', konstruksiya: f.ish_nomi, klass, sana: f.sana })); document.querySelector('[data-testid="namuna-forma"]')?.scrollIntoView?.({ block: 'start' }); }} />
           <h3 className="m-0 text-sm font-semibold">{t('Bugun sinov kuni kelganlar')} ({navbat.filter((x) => x.holat !== 'kelgusi').length})</h3>
           <DataTable<Band> label={t('Sinov navbati')} columns={ustunlar} rows={navbat} rowKey={(b) => `${b.namuna.id}-${b.kun}`}
             rowMenu={(b) => [{ nom: t('Namunani bekor qilish'), xavfli: true, bos: () => void bekor(b.namuna.id) }]}
@@ -131,7 +120,7 @@ export function NamunaNavbat({ kompaniyaId, labNom }: { kompaniyaId: number; lab
         <div className="grid gap-2 md:grid-cols-2">
           <label className="text-xs text-text-dim">{t('Obyekt')}
             <select className={`${inp} mt-1 block w-full`} value={yozuv.obyekt} onChange={(e) => set('obyekt', e.target.value)}>
-              <option value="">—</option>{obyektlar.map((o) => <option key={`${o.aloqa_id}:${o.obyekt_id}`} value={`${o.aloqa_id}:${o.obyekt_id}`}>{o.obyekt_nom} · {o.pudratchi_nom}</option>)}
+              <option value="">—</option>{obyektlar.map((o) => <option key={obyektKaliti(o)} value={obyektKaliti(o)}>{obyektNomi(o)}</option>)}
             </select></label>
           <label className="text-xs text-text-dim">{t('Konstruksiya')}<input className={`${inp} mt-1 block w-full`} value={yozuv.konstruksiya} maxLength={300} placeholder={t('masalan: Fm-1 fundament, B25')} onChange={(e) => set('konstruksiya', e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('Klass')}

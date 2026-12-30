@@ -190,6 +190,8 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'tomon:tekshiruv_yoz': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:aosr_foto': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'laboratoriya:protokol_yukla': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'laboratoriya:oz_protokol': "Fayl (surat/PDF) biriktirish shart - hozir sahifa orqali",
+  'laboratoriya:aosr_ilova_yoz': "Akt egasi ro'yxatdan bir bosishda tanlaydi - hozir sahifa orqali",
   'kompaniya-taklif:yarat': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
   'kompaniya-taklif:bekor': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
   'kompaniya-taklif:korish': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",

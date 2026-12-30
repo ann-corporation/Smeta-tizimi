@@ -1,0 +1,138 @@
+{
+  "28 kunlik sinov": {
+    "ru": "Испытание на 28 сутки",
+    "en": "28-day test"
+  },
+  "Boshidan boshlash": {
+    "ru": "Начать заново",
+    "en": "Start over"
+  },
+  "Boshqa namuna yozish": {
+    "ru": "Записать другой образец",
+    "en": "Record another sample"
+  },
+  "Bu protokol avval yuborilgan edi": {
+    "ru": "Этот протокол уже был отправлен",
+    "en": "This report had already been sent"
+  },
+  "Bugun sinaladi": {
+    "ru": "Испытать сегодня",
+    "en": "To test today"
+  },
+  "Bugun sinov va javobsiz so‘rov yo‘q": {
+    "ru": "Сегодня нет испытаний и запросов без ответа",
+    "en": "No tests due and no unanswered requests today"
+  },
+  "Faylni olib tashlash": {
+    "ru": "Убрать файл",
+    "en": "Remove file"
+  },
+  "Internet yo‘q. Namuna telefonda saqlandi, aloqa kelganda o‘zi ketadi.": {
+    "ru": "Нет интернета. Образец сохранён в телефоне и отправится сам, когда появится связь.",
+    "en": "No internet. The sample is saved on the phone and will be sent when the connection returns."
+  },
+  "Internet yo‘q. Yozganingiz telefonda saqlandi, aloqa kelganda yana yuboring.": {
+    "ru": "Нет интернета. Записанное сохранено в телефоне, отправьте ещё раз, когда появится связь.",
+    "en": "No internet. Your entries are saved on the phone; send again when the connection returns."
+  },
+  "Internet yo‘q: oxirgi saqlangan ro‘yxat.": {
+    "ru": "Нет интернета: показан последний сохранённый список.",
+    "en": "No internet: showing the last saved list."
+  },
+  "Javob kutayotgan so‘rovlar": {
+    "ru": "Запросы, ожидающие ответа",
+    "en": "Requests awaiting a reply"
+  },
+  "Keyingi 7 kunda: {n} ta sinov, eng yaqini": {
+    "ru": "В ближайшие 7 дней испытаний: {n}, ближайшее",
+    "en": "Tests in the next 7 days: {n}, nearest"
+  },
+  "Namuna oldim": {
+    "ru": "Образец отобран",
+    "en": "Sample taken"
+  },
+  "Namuna qabul qilinmadi": {
+    "ru": "Образец не принят",
+    "en": "Sample not accepted"
+  },
+  "Namuna telefonda, hali yuborilmagan": {
+    "ru": "Образец в телефоне, ещё не отправлен",
+    "en": "Sample is on the phone, not sent yet"
+  },
+  "Namunalar navbati server yangilangandan keyin ko‘rinadi.": {
+    "ru": "Очередь образцов появится после обновления сервера.",
+    "en": "The sample queue will appear after the server update."
+  },
+  "Namunalar o‘qilmadi": {
+    "ru": "Образцы не прочитаны",
+    "en": "Samples could not be read"
+  },
+  "Oraliq natija: xulosa 28 kunlik protokolda chiqadi": {
+    "ru": "Промежуточный результат: заключение будет в протоколе на 28 сутки",
+    "en": "Interim result: the conclusion comes with the 28-day report"
+  },
+  "O‘zi ilova bo‘lgan protokollar": {
+    "ru": "Протоколы, приложенные автоматически",
+    "en": "Reports attached automatically"
+  },
+  "Protokol aktdan uzildi": {
+    "ru": "Протокол отсоединён от акта",
+    "en": "Report detached from the act"
+  },
+  "Protokol aktga ilova qilindi": {
+    "ru": "Протокол приложен к акту",
+    "en": "Report attached to the act"
+  },
+  "Protokol surati": {
+    "ru": "Снимок протокола",
+    "en": "Report photo"
+  },
+  "Protokol tayyor: qaysi aktga?": {
+    "ru": "Протокол готов: к какому акту?",
+    "en": "Report ready: which act?"
+  },
+  "Protokol yozildi va АОСР № {n} ga ilova qilindi": {
+    "ru": "Протокол записан и приложен к АОСР № {n}",
+    "en": "Report saved and attached to AOSR No. {n}"
+  },
+  "Protokol yozildi. Akt tuzilganda yoki tanlanganda ilova bo‘ladi": {
+    "ru": "Протокол записан. Он приложится, когда акт будет составлен или выбран",
+    "en": "Report saved. It will be attached when the act is created or chosen"
+  },
+  "Protokol yozildi: natija «mos emas», aktga ilova qilinmadi": {
+    "ru": "Протокол записан: результат «не соответствует», к акту не приложен",
+    "en": "Report saved: result \"does not comply\", not attached to an act"
+  },
+  "Protokol yuborildi": {
+    "ru": "Протокол отправлен",
+    "en": "Report sent"
+  },
+  "Protokolni saqlash": {
+    "ru": "Сохранить протокол",
+    "en": "Save report"
+  },
+  "Quyish sanasini kiriting": {
+    "ru": "Укажите дату бетонирования",
+    "en": "Enter the pour date"
+  },
+  "Telefonda saqlangan qoralama tiklandi. Hali yuborilmagan.": {
+    "ru": "Восстановлен черновик из телефона. Ещё не отправлен.",
+    "en": "Draft restored from the phone. Not sent yet."
+  },
+  "o‘z obyektimiz": {
+    "ru": "наш объект",
+    "en": "our own site"
+  },
+  "{n} kub": {
+    "ru": "{n} куб.",
+    "en": "{n} cubes"
+  },
+  "{n} ta namuna telefonda saqlandi, aloqa kelganda o‘zi ketadi.": {
+    "ru": "Образцов сохранено в телефоне: {n}, отправятся сами при появлении связи.",
+    "en": "Samples saved on the phone: {n}; they will be sent when the connection returns."
+  },
+  "АОСР № {n} ga": {
+    "ru": "К АОСР № {n}",
+    "en": "To AOSR No. {n}"
+  }
+}
