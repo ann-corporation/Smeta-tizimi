@@ -22,7 +22,8 @@
  */
 import { tokenJavobTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
-import { writeCommandPermission } from '../_shared/write-command-policy';
+import { buyruqSohasi, sohaYetadimi, writeCommandPermission } from '../_shared/write-command-policy';
+import { TAKLIF_ROLLARI } from '../_shared/ish-joyi-yuk';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
@@ -312,7 +313,7 @@ const AMALLAR = {
   tender_taklif_fayl_bogla_v1: { rpc: 't2_tender_taklif_fayl_bogla_v1' },
   viborka_smetadan_toldir: { rpc: 't2_viborka_smetadan_toldir' },
   viborka_qabul_yoz: { rpc: 't2_viborka_qabul_yoz' },
-  shartnoma_saqla: { rpc: 't2_shartnoma_saqla' },
+  shartnoma_saqla: { rpc: 't2_shartnoma_saqla_v3' },
   shartnoma_ochir: { rpc: 't2_shartnoma_ochir' },
   shartnoma_bog_saqla: { rpc: 't2_shartnoma_bog_saqla' },
   nakrutka_saqla: { rpc: 't2_nakrutka_saqla' },
@@ -2302,6 +2303,7 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
       }
       yuk = {
+        p_actor_id: sess.foydalanuvchi_id,
         p_kompaniya_id: shKomp,
         p_raqam: String(so.raqam).slice(0, 100),
         p_nom: so.nom ? String(so.nom).slice(0, 500) : null,
@@ -2325,6 +2327,7 @@ export const onRequestPost: PagesFunction<{
         p_zakazchik_oked: so.zakazchik_oked ? String(so.zakazchik_oked).slice(0, 30) : null,
         /* Kanonik bog'lanish — t2_kompaniya registriga (egasi 2026-09-28: rekvizit bir marta kiritiladi, ko'p joyda ishlatiladi). */
         p_zakazchik_kompaniya_id: so.zakazchik_kompaniya_id == null ? null : Number(so.zakazchik_kompaniya_id),
+        p_operation_id: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(so.operation_id ?? '')) ? String(so.operation_id) : null,
       };
 
     /* ══════════ ШАРТНОМА BEKOR QILISH ══════════ */
@@ -4104,9 +4107,8 @@ export const onRequestPost: PagesFunction<{
       if (!String(so.login || '').trim()) {
         return Response.json({ ok: false, error: 'login bo\'sh bo\'lishi mumkin emas' });
       }
-      const ROL_RUXSAT = ['boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'];
-      if (!ROL_RUXSAT.includes(String(so.rol))) {
-        return Response.json({ ok: false, error: 'rol noto\'g\'ri: ' + ROL_RUXSAT.join('|') });
+      if (!AZO_ROLLARI.includes(String(so.rol))) {
+        return Response.json({ ok: false, error: 'rol noto\'g\'ri: ' + AZO_ROLLARI.join('|') });
       }
       yuk = {
         p_actor_id: sess.foydalanuvchi_id,
@@ -4123,9 +4125,8 @@ export const onRequestPost: PagesFunction<{
       if (!Number.isFinite(azolikId) || azolikId <= 0) {
         return Response.json({ ok: false, error: 'azolik_id noto\'g\'ri' });
       }
-      const ROL_RUXSAT = ['boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'];
-      if (!ROL_RUXSAT.includes(String(so.yangi_rol))) {
-        return Response.json({ ok: false, error: 'yangi_rol noto\'g\'ri: ' + ROL_RUXSAT.join('|') });
+      if (!AZO_ROLLARI.includes(String(so.yangi_rol))) {
+        return Response.json({ ok: false, error: 'yangi_rol noto\'g\'ri: ' + AZO_ROLLARI.join('|') });
       }
       yuk = {
         p_actor_id: sess.foydalanuvchi_id, p_azolik_id: azolikId,
@@ -4397,9 +4398,18 @@ export const onRequestPost: PagesFunction<{
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
       /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi. */
-      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish') {
+      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || amal === 'shartnoma_saqla_v2') {
         if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Shartnoma, AOSR, ombor ...: document.write ning o'zi yetmaydi (write-command-policy.ts, YOZUV SOHASI). Har nishon kompaniyada. */
+      const soha = buyruqSohasi(amal, yuk);
+      if (soha && sess.permissionsByCompany) {
+        const nishonlar = targets.size ? [...targets] : sess.kompaniyalar.map((a) => a.kompaniya_id);
+        const ruxsatlar = sess.permissionsByCompany, azo = sess.kompaniyalar;
+        if (!nishonlar.every((id) => sohaYetadimi(soha, ruxsatlar[id], azo.find((a) => a.kompaniya_id === id)?.rol))) {
+          return Response.json({ ok: false, code: 'PERMISSION_DENIED', soha, error: 'Bu yozuv sizning lavozimingizga berilmagan. Kerak bo‘lsa kompaniya rahbaridan so‘rang.' }, { status: 403 });
+        }
+      }
     }
 
     /* Keep the public action names stable for old clients/tests, while
@@ -4440,10 +4450,11 @@ export const onRequestPost: PagesFunction<{
         try { matn = JSON.stringify({ ...JSON.parse(matn), izi_yoqilmagan: true }); } catch { /* quyida xavfsiz xato */ }
       }
     }
-    /* To'lov va AOSR: actor argumentli RPC (20270212014500) hali bazada yo'q — avvalgi RPC, avvalgi yuk (o'sha operation_id). */
+    /* To'lov, AOSR va shartnoma: actor argumentli RPC (20270212014500, 20270303210800) hali bazada yo'q — avvalgi RPC, avvalgi yuk (o'sha operation_id). */
     const eskiRpc = ESKI_RPC[amal];
     if (!r.ok && eskiRpc && r.status === 404 && /PGRST202/.test(matn)) {
       const { p_actor_id: _actor, ...eskiYuk } = yuk;
+      if (amal === 'shartnoma_saqla') delete eskiYuk.p_operation_id; // t2_shartnoma_saqla da bunday argument yo'q
       r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + eskiRpc, {
         method: 'POST',
         headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -4551,10 +4562,13 @@ export const onRequestPost: PagesFunction<{
   }
 };
 
+/** A'zoga beriladigan lavozimlar: taklif qilinadigan hammasi + boss/admin (t2_membership_command_v3 bilan bir xil; daraja qoidasi bazada). */
+const AZO_ROLLARI: readonly string[] = ['boss', 'admin', ...TAKLIF_ROLLARI];
+
 /** A duplicate act number is a business conflict, not a stale-version instruction. */
 /** Actor argumentli RPC hali qo'llanmagan bazada (PGRST202) chaqiriladigan avvalgi RPC: yuk aynan o'sha, faqat p_actor_id siz.
     A'zolik va ruxsatni bu yo'lda shlyuzning o'zi tekshiradi (mayWriteCompanies, avvalgidek). */
-const ESKI_RPC: Partial<Record<Amal, string>> = { tolov_yoz: 't2_tolov_yoz', aosr_yoz_v2: 't2_aosr_yoz_v2' };
+const ESKI_RPC: Partial<Record<Amal, string>> = { tolov_yoz: 't2_tolov_yoz', aosr_yoz_v2: 't2_aosr_yoz_v2', shartnoma_saqla: 't2_shartnoma_saqla' };
 
 export function f2AktRaqamZiddiyati(amal: string, matn: string): boolean {
   if (amal !== 'akt_yarat_v2') return false;

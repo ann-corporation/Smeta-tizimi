@@ -1,0 +1,10 @@
+{
+  "O‘z lavozimingizga teng yoki undan yuqori lavozimni bera olmaysiz.": {
+    "ru": "Нельзя назначить должность, равную вашей или выше.",
+    "en": "You can't assign a position equal to or above your own."
+  },
+  "Siz F-2 ni faqat ko‘rasiz: taklif yozish tekshiruvchida, qaror PTO da.": {
+    "ru": "Вы только просматриваете Ф-2: предложения пишет проверяющий, решение принимает ПТО.",
+    "en": "You can only view this F-2: the reviewer writes suggestions and the PTO decides."
+  }
+}
