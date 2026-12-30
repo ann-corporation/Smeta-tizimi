@@ -12,6 +12,10 @@ on:
       - 'supabase/tests/yuk-oz-reys-pglite.mjs'
       - 'supabase/migrations/*t2_yuk_park_qayd*'
       - 'supabase/tests/yuk-park-qayd-pglite.mjs'
+      - 'supabase/migrations/*t2_yuk_kartali_haydovchi*'
+      - 'supabase/migrations/*t2_yuk_birjasi*'
+      - 'supabase/migrations/*t2_logistika_yuk_p*'
+      - 'supabase/tests/yuk-tashuvchi-toliq-pglite.mjs'
       - 'supabase/migrations/*t2_ombor_qayd*'
       - 'supabase/tests/ombor-qayd-pglite.mjs'
       - 'supabase/migrations/*t2_ombor_obyektga*'
@@ -50,6 +54,8 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yuk-oz-reys-pglite.mjs
       - name: Yuk - park va reys qaydi
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yuk-park-qayd-pglite.mjs
+      - name: Yuk - tashuvchining to'liq yo'li (kartali haydovchi, qadamlar, hujjat, baho, menga qarz)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yuk-tashuvchi-toliq-pglite.mjs
       - name: Ombor qaydlari (sanoq, perasxod sababi)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-qayd-pglite.mjs
       - name: Ombordan obyektga kochirish (juft yozuv, tuzatish)
