@@ -21,6 +21,7 @@ create unique index if not exists t2_yet_prays_nom_uq on public.t2_yet_prays (ko
 create table if not exists public.t2_yet_prays_amal (
   operation_id uuid primary key,
   kompaniya_id bigint not null references public.t2_kompaniya(id) on delete cascade,
+  yuk_hash     text not null,                                                 -- shu raqam bilan boshqa ma'lumot kelsa eski natija qaytmaydi
   natija       jsonb not null,
   yaratildi    timestamptz not null default now()
 );
@@ -39,17 +40,18 @@ begin
 end $$;
 
 -- Ko'p qatorli saqlash (Excel'dan qo'yish). Nom+birlik bo'yicha yangilanadi; "ochir": true — ro'yxatdan olinadi. Hammasi yoki hech biri.
+-- Yuborilmagan maydon (kalit yo'q) bor yozuvda O'ZGARMAYDI: faqat nom, birlik va narx qo'yilsa zaxira, QQS va yetkazish sharti o'chmaydi. Yuborilgan bo'sh — noma'lum (null).
 -- O'zgarmagan qatorga yozilmaydi (og'irlik qoidasi 7.2): "soni" — yuborilgan qatorlar, "ozgardi" — haqiqatan yozilganlari.
 create or replace function public.t2_yet_prays_saqla_v1(p_actor_id bigint, p_kompaniya_id bigint, p_operation_id uuid, p_qatorlar jsonb)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_old public.t2_yet_prays_amal; v_q jsonb; v_n integer := 0; v_ozgardi integer := 0; v_bu integer; v_natija jsonb;
+declare v_old public.t2_yet_prays_amal; v_hash text := md5(coalesce(p_qatorlar::text, '')); v_q jsonb; v_n integer := 0; v_ozgardi integer := 0; v_bu integer; v_natija jsonb;
 begin
   perform public._t2_yet_azo(p_actor_id, p_kompaniya_id, 'taklif');
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID'); end if;
   perform pg_advisory_xact_lock(hashtext('t2_yet_prays'), p_kompaniya_id::int);
   select * into v_old from public.t2_yet_prays_amal where operation_id = p_operation_id;
   if found then
-    if v_old.kompaniya_id <> p_kompaniya_id then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID'); end if;
+    if v_old.kompaniya_id <> p_kompaniya_id or v_old.yuk_hash <> v_hash then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID'); end if;
     return v_old.natija;
   end if;
   if p_qatorlar is null or jsonb_typeof(p_qatorlar) <> 'array' or jsonb_array_length(p_qatorlar) not between 1 and 500 then
@@ -60,25 +62,28 @@ begin
     values (p_kompaniya_id, btrim(v_q->>'nom'), btrim(v_q->>'birlik'), nullif(v_q->>'narx', '')::numeric, nullif(v_q->>'qqs_foiz', '')::numeric,
             nullif(v_q->>'zaxira', '')::numeric, nullif(btrim(coalesce(v_q->>'yetkazish', '')), ''), not coalesce((v_q->>'ochir')::boolean, false))
     on conflict (kompaniya_id, lower(btrim(nom)), lower(btrim(birlik))) do update
-      set narx = excluded.narx, qqs_foiz = excluded.qqs_foiz, zaxira = excluded.zaxira, yetkazish = excluded.yetkazish,
+      set narx = case when v_q ? 'narx' then excluded.narx else p.narx end, qqs_foiz = case when v_q ? 'qqs_foiz' then excluded.qqs_foiz else p.qqs_foiz end,
+          zaxira = case when v_q ? 'zaxira' then excluded.zaxira else p.zaxira end, yetkazish = case when v_q ? 'yetkazish' then excluded.yetkazish else p.yetkazish end,
           faol = excluded.faol, yangilandi = now()
-      where (p.narx, p.qqs_foiz, p.zaxira, p.yetkazish, p.faol) is distinct from (excluded.narx, excluded.qqs_foiz, excluded.zaxira, excluded.yetkazish, excluded.faol);
+      where (v_q ? 'narx' and p.narx is distinct from excluded.narx) or (v_q ? 'qqs_foiz' and p.qqs_foiz is distinct from excluded.qqs_foiz)
+         or (v_q ? 'zaxira' and p.zaxira is distinct from excluded.zaxira) or (v_q ? 'yetkazish' and p.yetkazish is distinct from excluded.yetkazish) or p.faol is distinct from excluded.faol;
     get diagnostics v_bu = row_count;
     v_n := v_n + 1; v_ozgardi := v_ozgardi + v_bu;
   end loop;
   v_natija := jsonb_build_object('ok', true, 'soni', v_n, 'ozgardi', v_ozgardi);
-  insert into public.t2_yet_prays_amal (operation_id, kompaniya_id, natija) values (p_operation_id, p_kompaniya_id, v_natija);
+  insert into public.t2_yet_prays_amal (operation_id, kompaniya_id, yuk_hash, natija) values (p_operation_id, p_kompaniya_id, v_hash, v_natija);
+  if v_ozgardi > 0 then perform public.t2_audit_yoz(p_kompaniya_id, 'yet_prays_saqla', 'yet_prays', null, v_natija::text, 'actor:' || p_actor_id::text, null); end if;
   return v_natija;
 end $$;
 
 -- Hisob / yuk xati uchun: xaridorning ochiq rekvizitlari, kelishilgan to'lov sharti va valyuta. Faqat shu buyurtmaning YETKAZUVCHISI,
--- buyurtma tafsiloti (t2_buyurtma_tafsilot_v1) bilan bir xil qoida: aloqa yopilgan bo'lsa — TOPILMADI.
+-- buyurtma tafsiloti (t2_buyurtma_tafsilot_v1) bilan bir xil qoida: aloqa yopilgan bo'lsa — TOPILMADI. Rad etilgan yoki bekor buyurtmaga hujjat yozilmaydi — rekvizit ham yo'q.
 create or replace function public.t2_yet_rekvizit_v1(p_actor_id bigint, p_kompaniya_id bigint, p_buyurtma_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_b public.t2_buyurtma; v_natija jsonb;
 begin
   perform public._t2_yet_azo(p_actor_id, p_kompaniya_id, 'korish');
-  select * into v_b from public.t2_buyurtma where id = p_buyurtma_id and ijrochi_kompaniya_id = p_kompaniya_id;
+  select * into v_b from public.t2_buyurtma where id = p_buyurtma_id and ijrochi_kompaniya_id = p_kompaniya_id and holat not in ('rad', 'bekor');
   if not found or public._t2_yet_aloqa_faol(v_b.kompaniya_id, v_b.ijrochi_kompaniya_id) is null then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
   select jsonb_build_object('ok', true,
       'xaridor', jsonb_build_object('nom', k.nom, 'toliq_nom', k.toliq_nom, 'inn', k.inn, 'manzil', k.manzil),
@@ -90,6 +95,8 @@ end $$;
 
 -- "Kim qancha to'lashi kerak": xaridor qabul qilgan oxirgi 100 buyurtma (yetkazuvchining o'z ma'lumoti, buxgalteriya moduli shart emas).
 -- Qabul miqdori yozilmagan qator qabul qilinmagan (t2_buyurtma_qabul_v1 / t2_buyurtma_qabul_yakunla_v1 bilan bir xil) — ro'yxatga kirmaydi.
+-- Aloqa yopilsa ham qarz yo'qolmaydi: bu yetkazuvchining o'z savdosi (faqat xaridor nomi, sana va o'z narxi; STIR va manzil berilmaydi).
+-- 0 qabul qilingan qator ham kirmaydi: narxi noma'lum bo'lsa ham butun buyurtma summasini noma'lum qilmaydi (daftar bilan bir xil).
 -- Hech bir qatorda miqdor yozilmagan bo'lsa ("qabul_yozilgan": false) summa NOMA'LUM (0 emas). Shikastlangan qator qarzga kirmaydi.
 create or replace function public.t2_yet_qarz_v1(p_actor_id bigint, p_kompaniya_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -102,7 +109,7 @@ begin
              'qabul_yozilgan', exists (select 1 from public.t2_buyurtma_qator q where q.buyurtma_id = b.id and q.qabul_miqdor is not null),
              'qabul', coalesce((select jsonb_agg(jsonb_build_object('miqdor', q.qabul_miqdor, 'narx', q.narx) order by q.qator_no)
                                   from public.t2_buyurtma_qator q
-                                 where q.buyurtma_id = b.id and q.qabul_miqdor is not null and coalesce(q.qabul_holat, 'butun') <> 'shikast'), '[]'::jsonb)) order by b.id desc), '[]'::jsonb)
+                                 where q.buyurtma_id = b.id and q.qabul_miqdor > 0 and coalesce(q.qabul_holat, 'butun') <> 'shikast'), '[]'::jsonb)) order by b.id desc), '[]'::jsonb)
     into v_q
     from (select * from public.t2_buyurtma where ijrochi_kompaniya_id = p_kompaniya_id and holat in ('qabul_qilindi_yakuniy', 'qisman') order by id desc limit 100) b
     join public.t2_kompaniya k on k.id = b.kompaniya_id

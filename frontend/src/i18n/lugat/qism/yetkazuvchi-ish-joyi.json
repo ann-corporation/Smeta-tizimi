@@ -125,5 +125,10 @@
   "Narx kutayotgan yangi so‘rov yo‘q.": { "ru": "Новых запросов, ожидающих цены, нет.", "en": "There are no new requests waiting for a price." },
   "Siz yetkazib bergan, xaridor qabul qilgan buyurtma yo‘q. Buyurtmachi qarzini bilish uchun «Buyurtmachi qarzi qancha?» deb so‘rang.": { "ru": "У вас нет поставок, принятых покупателем. Чтобы узнать долг заказчика, спросите «Сколько долг заказчика?»", "en": "You have no deliveries accepted by a buyer. To see the customer’s debt, ask “How much does the customer owe?”" },
   "Sizga yuborilgan va ochiq so‘rovlar; siz hali narx bermaganlari.": { "ru": "Отправленные вам и открытые запросы, на которые вы ещё не дали цену.", "en": "Requests sent to you and open ones you have not priced yet." },
-  "To‘lamagan": { "ru": "Не оплатили", "en": "Not paid" }
+  "To‘lamagan": { "ru": "Не оплатили", "en": "Not paid" },
+  "Qo‘yilmagan ustun bor mahsulotda o‘zgarmaydi.": { "ru": "Столбцы, которых нет во вставке, у существующих товаров не меняются.", "en": "Columns missing from the paste stay unchanged on existing products." },
+  "QQSsiz, QQS stavkasi noma’lum": { "ru": "без НДС, ставка НДС неизвестна", "en": "excl. VAT, VAT rate unknown" },
+  "QQSsiz jami": { "ru": "Итого без НДС", "en": "Total excl. VAT" },
+  "Ba’zi buyurtmalarda QQS stavkasi yozilmagan — QQS bilan qoldiq hisoblanmaydi": { "ru": "В некоторых заказах не указана ставка НДС — остаток с НДС не рассчитывается", "en": "Some orders have no VAT rate — the balance incl. VAT is not calculated" },
+  "Ro‘yxat shu orada o‘zgardi. Qayta saqlang.": { "ru": "Список за это время изменился. Сохраните ещё раз.", "en": "The list changed in the meantime. Save again." }
 }

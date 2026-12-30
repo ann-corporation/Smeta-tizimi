@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +31,21 @@ describe('prays-list: Excel’dan qo‘yish', () => {
     expect(s[0].qator).toEqual({ nom: 'Sement M400', birlik: 'т', narx: 1150000.5, qqs_foiz: 12, zaxira: 40, yetkazish: 'franko-obyekt' });
     expect(s[1].qator?.narx).toBeNull();
     expect(s[2]).toMatchObject({ qator: null, xato: 'Manfiy son bo‘lmaydi' });
+  });
+});
+
+describe('prays-list: qisman ustunlar', () => {
+  it('faqat nom, birlik va narx qo‘yilsa boshqa ustunlar yuborilmaydi (bazada o‘chmaydi)', () => {
+    const [s] = praysAjrat('Sement M400\tт\t1150000');
+    expect(Object.keys(s.qator!).sort()).toEqual(['birlik', 'narx', 'nom']);
+    const r = buyurtmaYuk('buyurtma_prays_saqla_v1', { kompaniya_id: 7, operation_id: '11111111-1111-4111-8111-111111111111', qatorlar: [s.qator] }, 71);
+    expect(r.ok && Object.keys((r.yuk.p_qatorlar as Array<Record<string, unknown>>)[0]).sort()).toEqual(['birlik', 'narx', 'nom', 'ochir']);
+  });
+  it('bo‘sh katak yuboriladi: noma’lum (null)', () => {
+    expect(praysAjrat('Qum\tм3\t\t\t')[0].qator).toEqual({ nom: 'Qum', birlik: 'м3', narx: null, qqs_foiz: null, zaxira: null });
+  });
+  it('«985,000» va «1.150» jim 985 yoki 1,15 bo‘lib saqlanmaydi', () => {
+    for (const x of ['985,000', '1.150']) expect(praysAjrat(`Qum\tм3\t${x}`)[0]).toMatchObject({ qator: null, xato: expect.stringContaining('noaniq') });
   });
 });
 
@@ -70,6 +85,12 @@ describe('server chaqiruvlari migratsiya imzosiga mos', () => {
     for (const r of [await praysOl(7), await praysSaqla(7, []), await rekvizitOl(7, 4), await qabulQarziOl(7)]) expect(r.ok).toBe(false);
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, code: 'PGRST202' }))));
     expect(await praysOl(7)).toEqual({ ok: false, error: YET_TAYYOR_EMAS });
+    /* Shlyuzning haqiqiy javobi (functions/api/sb.ts): kodsiz, holat raqami matnda. */
+    expect(readFileSync(resolve(__dirname, '../../../functions/api/sb.ts'), 'utf8')).toContain("'So\\'rov bajarilmadi (' + rr.status + ')'");
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: "So'rov bajarilmadi (404)" }))));
+    for (const r of [await praysOl(7), await rekvizitOl(7, 4), await qabulQarziOl(7)]) expect(r).toEqual({ ok: false, error: YET_TAYYOR_EMAS });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: "So'rov bajarilmadi (500)" }))));
+    expect(await praysOl(7)).toEqual({ ok: false, error: "So'rov bajarilmadi (500)" });
     vi.unstubAllGlobals();
   });
 });
@@ -157,6 +178,14 @@ describe('prays-list: Bozorga chiqarish', () => {
     await chiz([{ ...Q, narx: null }], kab([]));
     expect(await screen.findByText('Bozorga chiqarish uchun narx kerak')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /e’lon/i })).toBeNull();
+  });
+  it('tez ikki marta bosish — bitta e’lon', async () => {
+    await chiz([Q], kab([]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bozorga e’lon berish' }));
+    const tugma = within(screen.getByTestId('elon-tasdiq-1')).getByRole('button', { name: 'Tasdiqlash va chiqarish' });
+    act(() => { tugma.click(); tugma.click(); });
+    await waitFor(() => expect(screen.queryByTestId('elon-tasdiq-1')).toBeNull());
+    expect(bz.bzElonSaqla).toHaveBeenCalledTimes(1);
   });
   it('sotuvchi profili yo‘q — kabinetga havola', async () => {
     await chiz([Q], kab([]));

@@ -93,6 +93,9 @@ describe('solishtirma', () => {
     const g = solishtirmalar([x({}), x({ buyurtma_id: 2, valyuta: 'USD' })], true, [tl()]);
     expect(g.map((s) => [s.valyuta, s.qoldiq])).toEqual([['UZS', null], ['USD', null]]);
   });
+  it('QQS stavkasi yozilmagan buyurtma: QQSsiz summa ko‘rinadi, 12% taxmin qilinmaydi', () => {
+    expect(solishtirmalar([x({ qqs_foiz: null })], true, [tl()])[0]).toMatchObject({ jami: null, jamiQqssiz: 1000, qoldiq: null, sabab: expect.stringContaining('QQS stavkasi') });
+  });
   it('xaridor qarzi boshqacha bo‘lsa alohida ko‘rsatiladi', () => expect(solishtirmalar([x({})], true, [tl({ qarz: 500 })])[0]).toMatchObject({ qoldiq: 120, xaridorQarzi: 500 }));
 });
 

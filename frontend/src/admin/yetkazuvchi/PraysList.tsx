@@ -1,5 +1,5 @@
 /** Yetkazuvchining prays-listi: ro'yxat, Excel'dan qo'yish (saqlashdan oldin tekshiruv), Bozorga e'lon (tasdiq bilan; bor e'lon yangilanadi, takrorlanmaydi). */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { praysOl, praysSaqla, type PraysQator } from '../../api/t2-yetkazuvchi';
 import { bzElonHolat, bzElonSaqla, bzKabinet, type MeningElon } from '../../api/t2-bozor';
@@ -39,12 +39,18 @@ export function PraysList({ kompaniyaId, ozgardi }: { kompaniyaId: number; /** s
   const [profilKerak, setProfilKerak] = useState(false);
   const [matn, setMatn] = useState('');
   const [op, setOp] = useState(yangiOperationId);
-  const [band, setBand] = useState(false);
+  const [band, setBandHolat] = useState(false);
+  /* Darhol qulf: tez ikki marta bosilganda ikkinchi so'rov (Bozorda ikkinchi e'lon) ketmaydi — holat qayta chizilguncha kutilmaydi. */
+  const qulf = useRef(false);
+  const setBand = (x: boolean) => { qulf.current = x; setBandHolat(x); };
+  const tirik = useRef(true);
+  useEffect(() => { tirik.current = true; return () => { tirik.current = false; }; }, []);
   const [tasdiq, setTasdiq] = useState<number | null>(null);
 
-  const elonYukla = useCallback(async () => { const r = await bzKabinet(); setElonlar(r.ok && Array.isArray(r.natija.elonlar) ? r.natija.elonlar : null); }, []);
+  const elonYukla = useCallback(async () => { const r = await bzKabinet(); if (tirik.current) setElonlar(r.ok && Array.isArray(r.natija.elonlar) ? r.natija.elonlar : null); }, []);
   const yukla = useCallback(async () => {
     const r = await praysOl(kompaniyaId);
+    if (!tirik.current) return;
     if (r.ok) { setQatorlar(r.qatorlar); setSabab(null); } else { setQatorlar([]); setSabab(r.error); }
   }, [kompaniyaId]);
   useEffect(() => { void yukla(); void elonYukla(); }, [yukla, elonYukla]);
@@ -54,6 +60,7 @@ export function PraysList({ kompaniyaId, ozgardi }: { kompaniyaId: number; /** s
   const kop = satrlar.length > PRAYS_MAX;
 
   const saqla = async () => {
+    if (qulf.current) return;
     setBand(true);
     /* Operatsiya raqami matn o'zgarguncha bir xil: tarmoq uzilsa qayta bosish ikkinchi yozuv bo'lmaydi. */
     const r = await praysSaqla(kompaniyaId, satrlar.map((s) => s.qator!), op);
@@ -62,6 +69,7 @@ export function PraysList({ kompaniyaId, ozgardi }: { kompaniyaId: number; /** s
     toast(t('Saqlandi: {n} ta mahsulot', { n: r.soni }), 'ok'); setMatn(''); setOp(yangiOperationId()); void yukla(); ozgardi?.();
   };
   const ochir = async (q: PraysQator) => {
+    if (qulf.current) return;
     setBand(true);
     const r = await praysSaqla(kompaniyaId, [{ nom: q.nom, birlik: q.birlik, narx: q.narx, qqs_foiz: q.qqs_foiz, zaxira: q.zaxira, yetkazish: q.yetkazish, ochir: true }]);
     setBand(false);
@@ -71,7 +79,7 @@ export function PraysList({ kompaniyaId, ozgardi }: { kompaniyaId: number; /** s
   const bozorXato = (kod: string) => { setProfilKerak(kod === 'PROFIL_KERAK'); toast(t(bozorXatosi(kod)), 'danger'); };
   /* Pudratchilar ko'radigan yagona mavjud yo'l — Bozor e'loni. O'z e'loni bo'lsa o'shaning o'zi yangilanadi. */
   const chiqar = async (q: PraysQator, qqsBor: boolean) => {
-    if (!elonlar) return;
+    if (!elonlar || qulf.current) return;
     const bor = elonTop(elonlar, q.nom, q.birlik);
     setBand(true);
     const r = await bzElonSaqla({ ...(bor ? { id: bor.id } : {}), tur: 'tovar', holat: 'faol', sarlavha: q.nom, birlik: q.birlik, narx_qqs_siz: q.narx, qqs_bor: qqsBor, ...(q.yetkazish ? { tavsif: q.yetkazish } : {}) });
@@ -82,6 +90,7 @@ export function PraysList({ kompaniyaId, ozgardi }: { kompaniyaId: number; /** s
     toast(t(bor ? 'Bozordagi e’lon yangilandi.' : 'Bozorga e’lon berildi: xaridorlar ko‘radi.'), 'ok');
   };
   const toxtat = async (e: MeningElon) => {
+    if (qulf.current) return;
     setBand(true);
     const r = await bzElonHolat(e.id, 'toxtatilgan');
     if (r.ok) await elonYukla();
@@ -121,7 +130,7 @@ export function PraysList({ kompaniyaId, ozgardi }: { kompaniyaId: number; /** s
       {profilKerak && <p className="fz-note" role="alert">{t('Bozorda sotish uchun avval sotuvchi profilini saqlang.')} <Link to="/admin/bozor-kabinet" className="text-accent underline">{t('Bozor kabinetini ochish')}</Link></p>}
       <div className="fz-panel">
         <div className="fz-panel__h"><span>{t('Excel’dan qo‘yish')}</span></div>
-        <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Ustunlar tartibi: nomi, birlik, narx (QQS siz), QQS %, zaxira, yetkazish sharti. Bo‘sh katak noma’lum deb saqlanadi.')}</p>
+        <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Ustunlar tartibi: nomi, birlik, narx (QQS siz), QQS %, zaxira, yetkazish sharti. Bo‘sh katak noma’lum deb saqlanadi.')} {t('Qo‘yilmagan ustun bor mahsulotda o‘zgarmaydi.')}</p>
         <textarea className="h-24 w-full" aria-label={t('Excel’dan qo‘yish')} value={matn} onChange={(e) => { setMatn(e.target.value); setOp(yangiOperationId()); }} />
         {kop && <p className="m-0 text-[12px] text-danger" role="alert">{t('Bir safarda {max} qatorgacha saqlanadi, siz {n} qator qo‘ydingiz — bo‘lib-bo‘lib qo‘ying.', { max: PRAYS_MAX, n: satrlar.length })}</p>}
         {xatolar.length > 0 && <ul className="m-0 text-[12px] text-danger" role="alert">

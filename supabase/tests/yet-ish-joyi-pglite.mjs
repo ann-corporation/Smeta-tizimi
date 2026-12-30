@@ -16,6 +16,8 @@ const fayl = (tur) => readFileSync(new URL(`../migrations/${NOM}${tur ? '.' + tu
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok ' + m); };
 
 await db.exec(`
+  create table audit_log(kompaniya_id bigint, amal text, t text, kim text);
+  create function public.t2_audit_yoz(k bigint, amal text, modul text, o bigint, t text, kim text, ip text) returns void language sql as $$insert into audit_log values (k, amal, t, kim)$$;
   create role anon; create role authenticated; create role service_role;
   create table public.t2_kompaniya(id bigint primary key, nom text, toliq_nom text, inn text, manzil text);
   create table public.t2_birja_rfq(id bigint primary key, tolov_sharti text, valyuta text not null default 'UZS');
@@ -48,11 +50,19 @@ await db.exec(`
   insert into t2_buyurtma_qator(id,buyurtma_id,miqdor,narx,qabul_miqdor,qabul_holat) values (1,49,180,985000,172,'kam'),(2,49,10,1000,10,'shikast'),(3,50,1,1,null,null),(4,51,2,null,2,'butun'),
     (5,52,5,100,5,'butun'),(6,52,3,200,null,null),(7,53,4,100,null,null);
   insert into aloqa values (2,7,true);
+  insert into t2_buyurtma(id,kompaniya_id,ijrochi_kompaniya_id,holat,qqs_foiz) values (54,2,7,'rad',12);
+  insert into t2_buyurtma_qator(id,buyurtma_id,miqdor,narx,qabul_miqdor,qabul_holat) values (8,49,3,null,0,'kam');
 `);
 const saqla = (op, qatorlar, actor = 71, k = 7) => V('select public.t2_yet_prays_saqla_v1($1,$2,$3,$4::jsonb)', [actor, k, op, JSON.stringify(qatorlar)]);
 const OP = '11111111-1111-4111-8111-111111111111';
 eq(await saqla(OP, [{ nom: 'Sement M400', birlik: 'т', narx: 1000000, qqs_foiz: 12, zaxira: 40 }, { nom: 'Qum', birlik: 'м3', narx: '' }]), { ok: true, soni: 2, ozgardi: 2 }, 'ikki qator saqlandi');
-eq(await saqla(OP, [{ nom: 'Boshqa', birlik: 'т' }]), { ok: true, soni: 2, ozgardi: 2 }, 'takror operation_id — birinchi natija, yangi yozuv yo\'q');
+eq(await saqla(OP, [{ nom: 'Sement M400', birlik: 'т', narx: 1000000, qqs_foiz: 12, zaxira: 40 }, { nom: 'Qum', birlik: 'м3', narx: '' }]), { ok: true, soni: 2, ozgardi: 2 }, 'takror operation_id — birinchi natija, yangi yozuv yo\'q');
+eq((await saqla(OP, [{ nom: 'Boshqa', birlik: 'т' }])).code, 'OPERATION_ID', 'shu raqam bilan boshqa ma\'lumot — eski «saqlandi» qaytmaydi');
+eq(await V('select count(*)::int from audit_log'), 1, 'audit: bitta saqlash — bitta yozuv, takror yozilmaydi');
+eq((await V('select kim from audit_log limit 1')), 'actor:71', 'audit: kim saqlagani');
+eq((await saqla('55555555-5555-4555-8555-555555555555', [{ nom: 'Sement M400', birlik: 'т', narx: 1050000 }])).ozgardi, 1, 'faqat narx yuborildi');
+eq((await q("select narx::float8, qqs_foiz::float8, zaxira::float8 from t2_yet_prays where nom = 'Sement M400'"))[0], { narx: 1050000, qqs_foiz: 12, zaxira: 40 }, 'yuborilmagan QQS va zaxira o\'chmaydi');
+eq((await saqla('66666666-6666-4666-8666-666666666666', [{ nom: 'Sement M400', birlik: 'т', zaxira: null }])).ozgardi, 1, 'bo\'sh yuborilgan zaxira — noma\'lum');
 eq((await saqla('22222222-2222-4222-8222-222222222222', [{ nom: ' sement m400 ', birlik: 'Т', narx: 1100000 }])).soni, 1, 'nom+birlik bo\'yicha yangilanadi');
 eq(await saqla('44444444-4444-4444-8444-444444444444', [{ nom: 'Sement M400', birlik: 'т', narx: 1100000 }, { nom: 'Qum', birlik: 'м3' }]), { ok: true, soni: 2, ozgardi: 0 }, 'o\'zgarmagan qatorga yozilmaydi');
 const prays = (await V('select public.t2_yet_prays_v1(71,7)')).qatorlar;
@@ -65,6 +75,7 @@ n++; console.log('  ok begona o\'qiy olmaydi');
 const r = await V('select public.t2_yet_rekvizit_v1(71,7,49)');
 eq([r.xaridor.inn, r.tolov_sharti], ['222222222', '50% oldindan'], 'xaridor STIR va to\'lov sharti');
 eq([r.valyuta, (await V('select public.t2_yet_rekvizit_v1(71,7,51)')).valyuta], ['UZS', 'USD'], 'valyuta so\'rovdan; so\'rovsiz — UZS');
+eq((await V('select public.t2_yet_rekvizit_v1(71,7,54)')).code, 'TOPILMADI', 'rad etilgan buyurtmada xaridor rekviziti berilmaydi');
 await db.exec('update aloqa set faol = false');
 eq((await V('select public.t2_yet_rekvizit_v1(71,7,49)')).code, 'TOPILMADI', 'aloqa yopilgach rekvizit berilmaydi (tafsilot bilan bir xil)');
 eq((await V('select public.t2_yet_rekvizit_v1(91,9,49)')).code, 'TOPILMADI', 'begona buyurtma rekvizitini ololmaydi');
@@ -74,7 +85,7 @@ eq(qarz.map((x) => [x.buyurtma_id, x.qabul_yozilgan, x.qabul]), [
   [52, true, [{ miqdor: 5, narx: 100 }]],
   [51, true, [{ miqdor: 2, narx: null }]],
   [49, true, [{ miqdor: 172, narx: 985000 }]],
-], 'shikast va qabul yozilmagan qator kirmaydi; narxsiz — null; miqdor umuman yozilmagan — noma\'lum belgisi; qabulsiz buyurtma yo\'q');
+], 'aloqa yopilgach ham qarz ko\'rinadi; 0 qabul qilingan narxsiz qator buyurtma summasini yo\'qotmaydi; shikast va qabul yozilmagan qator kirmaydi; narxsiz — null; miqdor umuman yozilmagan — noma\'lum belgisi; qabulsiz buyurtma yo\'q');
 eq([qarzJ.toliq, qarz[2].valyuta, qarz[2].yetkazish_narx, qarz[3].valyuta, qarz[3].xaridor_kompaniya_id], [true, 'USD', 5, 'UZS', 2], 'valyuta, yetkazish narxi alohida, xaridor');
 await db.exec(`insert into t2_buyurtma(id,kompaniya_id,ijrochi_kompaniya_id,holat) select g,2,7,'qisman' from generate_series(100,199) g`);
 const kop = await V('select public.t2_yet_qarz_v1(71,7)');

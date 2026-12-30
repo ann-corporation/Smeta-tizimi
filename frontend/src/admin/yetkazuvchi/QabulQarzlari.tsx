@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { qabulQarziOl, type QabulQarzi } from '../../api/t2-yetkazuvchi';
 import type { XaridorQarzi } from '../../lib/yetkazuvchi/qarz';
-import { qabulSummasi, solishtirmalar, type Solishtirma } from '../../lib/yetkazuvchi/solishtirma';
+import { qabulJuft, solishtirmalar, type Solishtirma } from '../../lib/yetkazuvchi/solishtirma';
 import { DataTable, DateText, Money, type Column } from '../../umumiy/ui/tizim';
 import { t } from '../../i18n/til';
 import { SolishtirmaAkti } from './SolishtirmaAkti';
@@ -28,7 +28,10 @@ export function QabulQarzlari({ kompaniyaId, kompaniyaNom, tolovlar }: { kompani
     { key: 'xaridor', header: t('Xaridor'), primary: true, value: (x) => x.xaridor_nom, truncate: true },
     { key: 'buyurtma', header: t('Buyurtma'), value: (x) => `#${x.buyurtma_id}` },
     { key: 'sana', header: t('Buyurtma sanasi'), render: (x) => <DateText value={x.yaratildi} /> },
-    { key: 'summa', header: t('To‘lashi kerak (QQS bilan)'), type: 'money', render: (x) => pul(qabulSummasi(x), x.valyuta) },
+    { key: 'summa', header: t('To‘lashi kerak (QQS bilan)'), type: 'money', render: (x) => {
+      const s = qabulJuft(x);
+      return s.qqsBilan == null && s.qqsSiz != null ? <>{pul(s.qqsSiz, x.valyuta)} <span className="text-text-mute">({t('QQSsiz, QQS stavkasi noma’lum')})</span></> : pul(s.qqsBilan, x.valyuta);
+    } },
     { key: 'shart', header: t('Qachon (to‘lov sharti)'), value: (x) => x.tolov_sharti ?? t('to‘lov sharti yozilmagan') },
   ];
   return (
@@ -51,6 +54,7 @@ export function QabulQarzlari({ kompaniyaId, kompaniyaNom, tolovlar }: { kompani
                   </span>
                 </div>
                 <p className="m-0">{t('Qabul (QQS bilan)')}: {pul(g.jami, g.valyuta)} · {t('To‘langan')}: {pul(g.tolangan, g.valyuta)} · <b>{t('Qoldiq')}: {pul(g.qoldiq, g.valyuta)}</b></p>
+                {g.jami == null && g.jamiQqssiz != null && <p className="m-0">{t('QQSsiz jami')}: {pul(g.jamiQqssiz, g.valyuta)} ({t('QQSsiz, QQS stavkasi noma’lum')})</p>}
                 {g.sabab && <p className="m-0 text-text-mute">{t(g.sabab)}</p>}
                 {g.xaridorQarzi != null && <p className="m-0 text-warn">{t('Xaridor hisobida qarz boshqacha')}: {pul(g.xaridorQarzi, g.valyuta)}. {t('Boshlang‘ich qoldiq yoki shartnomadagi boshqa yetkazish bo‘lishi mumkin — xaridor bilan aniqlang.')}</p>}
                 {ochiq === g.kalit && (

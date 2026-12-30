@@ -77,7 +77,8 @@ export function praysAjrat(matn: string): PraysSatr[] {
               : qqs != null && qqs > 100 ? 'QQS foizi 100 dan katta'
                 : oldingi != null ? 'Takror: shu mahsulot {n}-qatorda bor' : null;
     if (oldingi == null) korildi.set(saqlashKaliti(nom, birlik), satr);
-    natija.push({ satr, xato, ...(oldingi != null ? { n: oldingi } : {}), qator: xato ? null : { nom, birlik, narx, qqs_foiz: qqs, zaxira, yetkazish: k[5] || null } });
+    natija.push({ satr, xato, ...(oldingi != null ? { n: oldingi } : {}), /* Qo'yilmagan ustun yuborilmaydi: narxni yangilash zaxira, QQS va shartni o'chirmaydi. */
+      qator: xato ? null : { nom, birlik, ...(k.length > 2 ? { narx } : {}), ...(k.length > 3 ? { qqs_foiz: qqs } : {}), ...(k.length > 4 ? { zaxira } : {}), ...(k.length > 5 ? { yetkazish: k[5] || null } : {}) } });
   });
   return natija;
 }

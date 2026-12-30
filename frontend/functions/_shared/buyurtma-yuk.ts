@@ -78,7 +78,9 @@ export function buyurtmaYuk(amal: string, so: Record<string, unknown>, actorId: 
         if (!o || !nom || nom.length < 2 || !birlik) return bad('Har qatorda nom va birlik majburiy');
         const narx = son(o.narx); const qqs = son(o.qqs_foiz); const zaxira = son(o.zaxira);
         if (narx === 'XATO' || zaxira === 'XATO' || qqs === 'XATO' || (qqs != null && qqs > 100)) return bad('Narx, QQS va zaxira manfiy bo‘lmagan son bo‘lishi kerak');
-        qatorlar.push({ nom, birlik, narx, qqs_foiz: qqs, zaxira, yetkazish: matn(o.yetkazish, 300), ochir: o.ochir === true });
+        /* Yuborilmagan maydon uzatilmaydi: bazada bor qiymat o'zgarmaydi (bo'sh yuborilgani — noma'lum). */
+        const bor = (k: string, v: unknown) => (o[k] === undefined ? {} : { [k]: v });
+        qatorlar.push({ nom, birlik, ...bor('narx', narx), ...bor('qqs_foiz', qqs), ...bor('zaxira', zaxira), ...bor('yetkazish', matn(o.yetkazish, 300)), ochir: o.ochir === true });
       }
       return { ok: true, yuk: { ...asosYoz, p_qatorlar: qatorlar } };
     }

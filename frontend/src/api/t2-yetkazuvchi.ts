@@ -5,7 +5,8 @@
 import { yozAmali, yangiOperationId } from './supabase';
 
 export type PraysQator = { id: number; nom: string; birlik: string; narx: number | null; qqs_foiz: number | null; zaxira: number | null; yetkazish: string | null };
-export type PraysKirim = Omit<PraysQator, 'id'> & { ochir?: boolean };
+/** Berilmagan maydon bazada o'zgarmaydi; null — «noma'lum» deb yoziladi. */
+export type PraysKirim = Pick<PraysQator, 'nom' | 'birlik'> & Partial<Omit<PraysQator, 'id' | 'nom' | 'birlik'>> & { ochir?: boolean };
 export type Rekvizit = { nom: string; toliq_nom: string | null; inn: string | null; manzil: string | null };
 /** Xaridor qabul qilgan buyurtma. `qabul_yozilgan=false` — qabul miqdori umuman yozilmagan: summa noma'lum (0 emas). */
 export type QabulQarzi = {
@@ -15,7 +16,7 @@ export type QabulQarzi = {
 type Javob<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export const YET_TAYYOR_EMAS = 'Bu bo‘lim serverda hali yoqilmagan.';
-const KOD_XABARI: Readonly<Record<string, string>> = { TOPILMADI: 'Buyurtma topilmadi.', PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q.', QATOR_SONI: 'Bir safarda 500 qatorgacha saqlanadi.' };
+const KOD_XABARI: Readonly<Record<string, string>> = { TOPILMADI: 'Buyurtma topilmadi.', PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q.', QATOR_SONI: 'Bir safarda 500 qatorgacha saqlanadi.', OPERATION_ID: 'Ro‘yxat shu orada o‘zgardi. Qayta saqlang.' };
 
 /** O'qish — POST /api/sb (javob `natija` ichida), yozish — /api/sb-yoz. */
 async function oqiSorov(soro: string, kompaniyaId: number, yuk: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -29,7 +30,7 @@ async function chaqir<T>(yubor: () => Promise<unknown>, tekshir: (j: Record<stri
     const j = await yubor() as Record<string, unknown>;
     if (j.ok !== true) {
       const x = `${String(j.code ?? '')} ${String(j.error ?? '')}`;
-      return { ok: false, error: /FUNKSIYA_YOQ|PGRST202|Could not find the function/i.test(x) ? YET_TAYYOR_EMAS : KOD_XABARI[String(j.code ?? '')] ?? String(j.error || j.code || 'Xato yuz berdi') };
+      return { ok: false, error: /* /api/sb funksiya yo'qligini «So'rov bajarilmadi (404)» deb qaytaradi (sb.ts), kodsiz. */ /FUNKSIYA_YOQ|PGRST202|Could not find the function|bajarilmadi \(404\)/i.test(x) ? YET_TAYYOR_EMAS : KOD_XABARI[String(j.code ?? '')] ?? String(j.error || j.code || 'Xato yuz berdi') };
     }
     return tekshir(j) ? j as unknown as { ok: true } & T : { ok: false, error: 'Server noto‘g‘ri javob qaytardi' };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }

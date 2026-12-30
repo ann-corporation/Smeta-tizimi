@@ -193,7 +193,7 @@ export default function YetkazuvchiBugun() {
             {yopiq && <BuyurtmaKabinet key={`${kalit}-yopiq`} kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} nomlar={nomlar} holatlar={YOPIQ} />}
           </div>)}
 
-        {qadam === 'prays' && <PraysList kompaniyaId={joriy.id} ozgardi={() => setKalit((k) => k + 1)} />}
+        {qadam === 'prays' && <PraysList key={joriy.id} kompaniyaId={joriy.id} ozgardi={() => setKalit((k) => k + 1)} />}
 
         {qadam === 'qarz' && (
           <section aria-label={t('Mening qarzdorligim')} className="space-y-2">
