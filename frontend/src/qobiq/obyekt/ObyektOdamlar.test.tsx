@@ -30,6 +30,13 @@ describe('Obyektga odam biriktirish', () => {
     fireEvent.click(within(royxat).getByRole('button', { name: /Aliyev Sardor/ }));
     await waitFor(() => expect(API.masul).toEqual([[1, { obyektId: 5, foydalanuvchiId: 11, ruxsat: 'write' }]]));
   });
+  it('qorovul, ishchi va geodezist ham darhol ro‘yxatda (dala rollari)', async () => {
+    API.graf = { ...GRAF, tugunlar: [...GRAF.tugunlar, odam(21, 'Qorovul Bek', 'qorovul'), odam(22, 'Ishchi Tolib', 'ishchi'), odam(23, 'Geo Murod', 'geodezist')] };
+    och();
+    const matn = (await screen.findByTestId('odam-nomzodlar')).textContent!;
+    for (const x of ['Qorovul Bek', 'Ishchi Tolib', 'Geo Murod']) expect(matn).toContain(x);
+    expect(matn).not.toContain('Ofisdagi');
+  });
   it('ism bo‘yicha qidiruv ofis xodimini ham topadi va ogohlantiradi', async () => {
     och();
     await screen.findByTestId('odam-nomzodlar');
