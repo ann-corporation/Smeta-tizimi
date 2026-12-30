@@ -10,6 +10,7 @@ on:
       - 'supabase/**'
       - 'tools/ci/sql-hammasi.mjs'
       - 'frontend/src/lib/jarvis/tool-registry.ts'
+      - 'frontend/package-lock.json'
       - '.github/workflows/sql-hammasi.yml'
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - 'supabase/**'
       - 'tools/ci/sql-hammasi.mjs'
       - 'frontend/src/lib/jarvis/tool-registry.ts'
+      - 'frontend/package-lock.json'
       - '.github/workflows/sql-hammasi.yml'
   workflow_dispatch:
 
@@ -38,6 +40,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Ba'zi testlar «brauzer = server» isboti uchun frontend/src modullarini import qiladi (masalan taminot-nazorat -> fflate):
+      # frontend bog'liqliklari o'rnatilmasa ular ERR_MODULE_NOT_FOUND bilan yiqiladi.
+      - name: Frontend bog'liqliklari
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: PGlite (mavzu workflow'lari bilan bir xil versiya)
         run: npm install --prefix "$RUNNER_TEMP/sql-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
       - name: Barcha supabase/tests/*-pglite.mjs
