@@ -21,13 +21,18 @@ do $$ begin
 end $$;
 
 -- Kim sifatida ishlayapti: 'hujjat' (document.write - avvalgi egalar) yoki 'geodezist' (survey.write). Ikkalasi ham yo'q - PERMISSION_DENIED (avvalgidek).
+-- Roli 'geodezist' bo'lgan a'zo HAR DOIM geodezist: rolga (yoki shaxsan) document.write ham berilgan bo'lsa, obyekt doirasi va «faqat o'ziniki» qoidasi qoladi.
 create or replace function public._t2_aosr_ijro_huquq_v1(p_kompaniya_id bigint, p_actor_id bigint) returns text
 language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_hujjat boolean := coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'), false);
 begin
-  if coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'), false) then return 'hujjat'; end if;
-  if coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'survey.write'), false) then return 'geodezist'; end if;
-  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
-  return null;
+  if not v_hujjat and not coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'survey.write'), false) then
+    perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
+    return null;
+  end if;
+  if v_hujjat and (public.t2_platforma_superadmin(p_actor_id) or not exists (select 1 from public.t2_azolik a
+       where a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = p_actor_id and a.holat = 'faol' and a.rol = 'geodezist')) then return 'hujjat'; end if;
+  return 'geodezist';
 end $$;
 
 -- Geodezist obyekti: shu kompaniyaniki, unga aniq biriktirilgan (faol) va umumiy doira qoidasi ham ruxsat bergan.
@@ -194,7 +199,7 @@ begin
     execute format('grant execute on function public.%s to service_role', f);
   end loop;
 end $g$;
-comment on function public.t2_aosr_ijro_geodezist_v1(bigint, bigint, bigint) is 'versiya: tarix — fakt hajmi bor ishlar (t2_aosr_coverage), t2_qator dan faqat tur. Geodezist ekrani, o''qish, pul yo''q; /api/sb orqali GET.';
+comment on function public.t2_aosr_ijro_geodezist_v1(bigint, bigint, bigint) is 'versiya: tarix — fakt hajmi bor ishlar (t2_aosr_coverage), smeta qatoridan faqat turi. Geodezist ekrani, o''qish, pul yo''q; /api/sb orqali GET.';
 comment on function public.t2_aosr_ijro_geodezist_reja_v1(bigint, bigint, bigint) is 'Geodezist: kalendar reja sanalari, summalarsiz. stable; /api/sb orqali GET.';
 
 commit;

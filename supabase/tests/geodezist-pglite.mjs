@@ -152,6 +152,14 @@ for (const [nom, p] of [['t2_sklad_kirish_nazorat_yoz_v1', { p_harakat_id: 1, p_
 assert.equal((await one('select holat from t2_aosr where id = $1', [A1])).holat, 'yangi');
 ok('yashirin ish aktini tasdiqlash, kirish nazorati, boshqa hamma capability - rad');
 
+// ── ROLga document.write ham berilgan bo'lsa (idora migratsiyasining dastlabki ro'yxati yoki shaxsiy qo'shimcha): doira va «faqat o'ziniki» qoladi.
+await db.exec(`create table if not exists sinov_eski_tana(d text); insert into sinov_eski_tana select pg_get_functiondef('public.t2_role_permissions_v2(text)'::regprocedure)`);
+await db.exec(`do $$ begin execute replace(pg_get_functiondef('public.t2_role_permissions_v2(text)'::regprocedure), $s$'self.work.read','survey.write']$s$, $s$'self.work.read','survey.write','document.read','document.write']$s$); end $$`);
+assert.equal((await one('select public.t2_permission_allowed_v2($1, $2, $3) r', [K, U.geodezist, 'document.write'])).r, true);
+assert.equal((await sxema(U.geodezist)).ok, true); assert.deepEqual(await kod(sxema(U.geodezist, { o: O2, q: Q2 })), [false, 'OBYEKT_DOIRA']); assert.equal((await bekor(U.geodezist, 'sxema', sP.id)).code, 'BEGONA_YOZUV');
+await db.exec(`do $$ begin execute (select d from sinov_eski_tana); end $$`);
+ok('document.write berilgan geodezist ham o\'z doirasida');
+
 // ── PUL: javoblarda narx/summa yo'q, reja faqat sanalar ──
 const reja = await rpc('t2_aosr_ijro_geodezist_reja_v1', { p_actor_id: U.geodezist, p_kompaniya_id: K, p_obyekt_id: O1 });
 assert.deepEqual(Object.keys(reja).sort(), ['bugun', 'obyekt', 'ok', 'razdellar', 'shartnoma_sana', 'sozlama']);
