@@ -6,6 +6,7 @@
  */
 import { qidiruvTayyorla } from '../qidiruv-normalizatsiya';
 import { sonTahlil } from '../fakt-jurnal';
+import { yaxlit2 } from '../hisob-yadro';
 import { sozlar, sozMosligi } from '../yordamchi/matn';
 import { PERMISSION_LABELS } from '../company-authorization/permission-labels';
 import { AMALLAR, type Amal, type AmalParam } from './amal';
@@ -121,7 +122,7 @@ function narxSon(yozuv: string, kopaytma: string | undefined): number | null {
   const y = yozuv.trim();
   if (/\s/.test(y) && !/^\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?$/.test(y)) return null;
   const n = sonTahlil(y).son;
-  return n != null && Number.isFinite(n) && n > 0 ? Math.round(n * (KO_PAYTMA[(kopaytma ?? '').toLowerCase()] ?? 1) * 100) / 100 : null;
+  return n != null && Number.isFinite(n) && n > 0 ? yaxlit2(n * (KO_PAYTMA[(kopaytma ?? '').toLowerCase()] ?? 1)) : null;
 }
 /** Buyruq ichidan narx: faqat ANIQ belgili bitta son — «1200 ga», «1200 so‘m», «1200 qil», «до 1200». Aks holda null (so'raladi): nomdagi «12 mm», «М400» narx emas. */
 export function narxAjrat(matn: string): number | null {
