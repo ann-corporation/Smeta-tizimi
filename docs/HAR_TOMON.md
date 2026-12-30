@@ -31,7 +31,7 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | PTO | `pto` | Obyektlar | F-2, АОСР, nakopitelniy | Hajm, hujjat holati | F-2, АОСР, М-29 | Birinchi ekran ro'yxat, vazifa emas | BOR |
 | Smetachi | `smetachi` | Narxsiz qatorlar, asossiz qo'shimcha ishlar, tugallanmagan smetalar | Yuklash, narxlash, zamena, qo'shimcha ish | Smeta, narx, F-2 (o'qish) | Smeta, asos | Obyekt ochish va hudud narxini tanlash huquqi yo'q (egasi qarori) | CHALA → **YANGI** |
 | Prorab | `prorab` | Obyektlar; `/admin/maydon` «Bugun» | «Sizni kutmoqda»: usta hajmi, mashina, remark, ishchi xabari; fakt, tabel | Brigada, texnika, darvoza | Ish jurnali, fakt | Birinchi ekran `maydon` emas, obyektlar ro'yxati; kunlik hisobot aloqasiz saqlanmaydi | BOR |
-| Usta, brigadir | `usta`, `brigadir` | «Bugun» telefon ekrani, oflayn navbat | Hajm yozish, tabel (brigadir) | O'z naryadi | Fakt qoralamasi | Rasm `hujjat-yukla` orqali ketadi, u `document.write` so'raydi, rolda esa yo'q: **rasm rad etiladi** [kod; jonli sinalmadi]. Obyektga biriktirish faqat xarita (mindmap) ichida | CHALA |
+| Usta, brigadir | `usta`, `brigadir` | «Bugun» telefon ekrani, oflayn navbat | Hajm + surat, naryad «Bajardim», material so'rash; brigadir tabeli 3 bosishda, oflayn ham | O'z obyekti, o'z naryadi va so'rovining javobi; summasiz | Fakt qoralamasi | Obyektga kompaniya a'zolari sahifasi va obyekt sahifasida biriktiriladi; biriktirilmagan usta ro'yxatni bo'sh ko'radi va kimga aytishi yoziladi. Prorab o'zi biriktira olmaydi (egasi qarori) | CHALA → **BOR** (migratsiyadan keyin) |
 | Oddiy ishchi | `ishchi` | Eslatmalar va oy kalendari | «Xavf ko'rdim» + rasm (javobi ko'rinadi), «bu kun noto'g'ri», oyligi | O'z kunlari, instruktaj, himoya vositasi | Xavf xabari | Android ilovasi hali eski ekranni ochadi | YO'Q → **YANGI** |
 | Omborchi | `omborchi` | Logistika | Kirim, chiqim, propusk | Qoldiq, kelayotgan yuk | Kirim, М-29 | Darvozadan kirgan mashina qabul ekranining tepasida to'ldirilgan holda turadi (20270303201000, qo'llanmagan) | BOR |
 | Ta'minotchi | `taminotchi` | Logistika | Zayavka, tender | Narx, yetkazish | Zayavka, buyurtma | Tender g'olibi shartnoma ochmaydi [hujjat: EKOTIZIM] | BOR |
@@ -43,7 +43,7 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | HR | `kadr` | Kadrlar: «Bugun sizdan kutilmoqda» (tabel, tibbiy ko'rik, buyruqsiz xodim) | Xodim, tabel, buyruq | Tabel, hujjat muddati | Ishga olish, bo'shatish, ta'til buyrug'i, shartnoma, T-13 | 5 hujjatni yuklab olish token narxini kutadi; shartnoma tugash sanasi va pasport muddati maydoni yo'q | CHALA → **BOR** |
 | Mehnat muhofazasi | `mehnat_muhofaza` | «Bugun N kishini ishga qo'ymang» | Instruktaj, naryad, hodisa | Kimga nima yetishmaydi, darvoza xabarlari | Instruktaj jurnali, naryad-ruxsat | Darvoza xabari ekran tepasida, hodisa shaklini muhandis bir bosishda ochadi; jurnalga o'zi o'tmaydi (egasi qarori) | CHALA → **YANGI** |
 | Laborant | `laborant` | Laboratoriya: «Bugun» (sinov kuni kelganlar, javobsiz so'rovlar) | Namuna olish, protokol (o'z obyekti yoki so'rov bo'yicha), fayl | Kelgan so'rovlar, namunalar; summasiz | Sinov protokoli | «Mos» protokol ish qatori bo'yicha АОСР ga o'zi ilova bo'ladi, akt egasi uzadi. Roldagi `document.write` aktni «qog'ozda imzolangan» qilishga ham yetadi (egasi qarori kerak) | BOR (migratsiya 20270303203000 dan keyin) |
-| Geodezist | `geodezist` | «Bugun» tugmalari | Ijro sxemasi | Chizma, fakt, sifat; narx va pul yopiq | Ijro sxemasi, geodezik akt | O'z ekrani maydon ishlarida quriladi | YO'Q → CHALA |
+| Geodezist | `geodezist` | O'z ekrani tayyor (`GeodezistUyi`): sxemasi yo'q ishlar, asbob qiyoslash muddati, yangi sxema | Sxema yoki geodezik akt, chetlanish, fayl; oflayn qoralama | Faqat biriktirilgan obyekt; narx va pul yopiq | Ijro sxemasi, geodezik akt | Rolning ruxsati `survey.write` ga toraytirilib, «Bugun» shu ekranga ulanishi kerak (idora ishi). Chizmalarni ko'rmaydi (egasi qarori) | YO'Q → CHALA |
 | **Qorovul** | `qorovul` | «Sizdan kutilmoqda»: yuk, propusk, aylanish | Kirdi, chiqdi, to'xtatdim, xavf | Kim ichkarida, kunning yozuvlari | Darvoza jurnali | Aylanish vaqti obyekt bo'yicha sozlanadi (20270303201000, qo'llanmagan); ilovada eslatma (push) yo'q | YO'Q → **YANGI** |
 
 ## 3. Tashqi tomonlar
@@ -87,10 +87,10 @@ Reys / buyurtma / propusk  ->  qorovul ekranida tayyor turadi  ->  «Kirdi»
 
 ## 6. Keyingi navbat (muhimligi bo'yicha)
 
-1. Usta va brigadir rasmi: `hujjat-yukla` ruxsati yoki darvozadagidek alohida rasm yo'li.
-2. Usta, brigadir, haydovchini obyektga biriktirish oynasi (hozir faqat qorovulniki bor).
+1. ~~Usta va brigadir rasmi~~ — tayyor: server xatosida ham yo'qolmaydi, prorab qabul ekranida ko'radi.
+2. ~~Usta, brigadir, haydovchini obyektga biriktirish oynasi~~ — tayyor (a'zolar va obyekt sahifalari). Prorab biriktirsinmi: egasi qarori.
 3. Birinchi ekranlar: prorab `maydon` ga, buxgalter `buxgalteriya` ga, HR `hr` ga, mexanik «to'xtab turgan texnika» ga tushsin.
-4. Kassir va geodezist uchun tor rollar.
+4. ~~Kassir~~ va geodezist uchun tor rol: geodezist ekrani tayyor, ruxsat toraytirilishi qoldi.
 5. Bank va investor uchun bitta o'qish sahifasi.
 6. ~~Darvozadan kirgan yukdan ombor kirimi qoralamasi~~ — tayyor (20270303201000, qo'llanmagan). Qoldi: «Sotib oldim» xaridi qorovul ro'yxatida kutilgan yuk bo'lib chiqmaydi.
 
