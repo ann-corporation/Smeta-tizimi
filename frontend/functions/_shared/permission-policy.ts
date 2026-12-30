@@ -41,6 +41,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   /* O'rganish halqasi (20261217400000): o'z tajribasi/ishqalanish - company.read; sozlama - control.company.write; takliflar navbati - faqat platforma egasi. RPC ham tekshiradi. */
   if (n === 'osuvchi_yoz_v1') { const oa = String(body.osuvchi_amal || ''); return oa === 'taklif_yigish' || oa === 'taklif_qaror' ? 'control.global.write' : oa === 'sozlama_saqla' ? 'control.company.write' : 'company.read'; }
   if (n === 'osuvchi_ol_v1') return 'company.read';
+  /* Mexanik «Bugun» (20270303210400): park holati va muddatlar, pulsiz (RPC ham shuni tekshiradi). */
+  if (n === 'transport_mexanik_v1') return 'machinery.read';
   if (n === 'osuvchi_platforma_ol_v1') return 'control.global.read';
   /* Qurilish maydoni (20270212014100): o'qish fakt.read (usta, brigadir, prorab, PTO); yozish — write-command-policy.ts dagi aniq
      capability (reyestrda yo'q maydon_* amali fail-closed). Bu yerda faqat ASOSIY capability (tasniflash); «a|b» talabi (ikkalasidan biri) writeCommandPermission da —

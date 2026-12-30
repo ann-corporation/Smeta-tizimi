@@ -396,6 +396,8 @@ export const onRequestPost: PagesFunction<{
         sklad_markaziy_qoldiq_v1: 'kompaniya_actor',
         /* TRANSPORT v1 (20261123000000): park, reyslar, tannarx, KPI. `stable`; a'zolik + logistics.read/machinery.read RPC ichida. */
         transport_ol_v1: 'kompaniya_actor',
+        /* MEXANIK «Bugun» (20270303210400): to'xtagan mashinalar, sababi, muddatlar - pulsiz. `stable`; a'zolik + machinery.read RPC ichida. */
+        transport_mexanik_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
