@@ -16,6 +16,7 @@ import { DataTable, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 
 type Holat = { tur: 'kutmoqda' | 'yuklanmoqda' } | { tur: 'xato'; xato: string } | { tur: 'tayyor'; oylar: Record<string, M29OyXulosa>; ogoh: string };
 type Qator = { id: number; nom: string; holat: Holat; x: M29OyXulosa | null };
+type Ustun = Column<Qator>;
 
 const SPISANIYA: Record<string, string> = {
   pto_kutmoqda: 'Spisaniya: PTO tekshiruvida', mjsh_kutmoqda: 'Spisaniya: MJSh imzosi kutilmoqda', bugalter_kutmoqda: 'Spisaniya: bugalterda',
@@ -64,11 +65,11 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
     } catch (e) { toast(e instanceof Error ? e.message : t('M-29 tuzilmadi.'), 'danger'); }
   };
 
-  const son = (key: string, header: string, f: (x: M29OyXulosa) => number | null, yomon = false): Column<Qator> => ({ key, header, type: 'number', value: (q) => (q.x ? f(q.x) : null),
+  const son = (key: string, header: string, f: (x: M29OyXulosa) => number | null, yomon = false): Ustun => ({ key, header, type: 'number', value: (q) => (q.x ? f(q.x) : null),
     ...(yomon ? { render: (q: Qator) => { const v = q.x ? f(q.x) : null; return v == null ? <span className="text-text-mute">—</span> : <span className={v > 0 ? 'font-semibold text-danger' : ''}>{v}</span>; } } : {}) });
-  const pul = (key: string, header: string, f: (x: M29OyXulosa) => number, kesim: (x: M29OyXulosa) => M29OyXulosa['ortiqchaKesim']): Column<Qator> => ({ key, header, type: 'money', minWidth: 130, value: (q) => (q.x ? f(q.x) : null),
+  const pul = (key: string, header: string, f: (x: M29OyXulosa) => number, kesim: (x: M29OyXulosa) => M29OyXulosa['ortiqchaKesim']): Ustun => ({ key, header, type: 'money', minWidth: 130, value: (q) => (q.x ? f(q.x) : null),
     render: (q) => (q.x ? <SummaJuft rejim="ustamali" kichik obyektId={q.id} ustamasiz={f(q.x)} katKesim={kesim(q.x)} className="items-end text-right" /> : <span className="text-text-mute">—</span>) });
-  const ustunlar: Column<Qator>[] = [
+  const ustunlar: Ustun[] = [
     { key: 'obyekt', header: t('Obyekt'), primary: true, minWidth: 220, value: (q) => q.nom,
       render: (q) => <span>{q.nom}
         {q.holat.tur === 'tayyor' && !q.x && <small className="block text-text-mute">{t('bu oyda ma’lumot yo‘q')}</small>}

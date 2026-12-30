@@ -4,6 +4,7 @@ import type { M29Balans, M29Natija } from '../../lib/m29';
 import { DataTable, Quantity, type Column } from '../../umumiy/ui/tizim';
 
 type Qator = { kalit: string; nom: string; birlik: string | null; b: M29Balans; smetada: boolean };
+type Ustun = Column<Qator>;
 
 /** Hisobot oyi bo'yicha ombor balansi: boshi + kirim ± ko'chirish − chiqim = oxiri. Ko'chirish o'qilmagan bo'lsa — noma'lum («—»). */
 export function M29OmborBalansi({ natija }: { natija: M29Natija }) {
@@ -12,8 +13,8 @@ export function M29OmborBalansi({ natija }: { natija: M29Natija }) {
     ...natija.smetadaYoq.filter((s) => s.balans).map((s, i) => ({ kalit: `yoq:${i}`, nom: s.nomi, birlik: s.birligi, b: s.balans!, smetada: false })),
   ], [natija]);
   const kochNomalum = qatorlar.some((q) => q.b.kochKirim == null);
-  const son = (key: string, header: string, f: (b: M29Balans) => number | null): Column<Qator> => ({ key, header, type: 'number', value: (q) => f(q.b) });
-  const ustunlar: Column<Qator>[] = [
+  const son = (key: string, header: string, f: (b: M29Balans) => number | null): Ustun => ({ key, header, type: 'number', value: (q) => f(q.b) });
+  const ustunlar: Ustun[] = [
     { key: 'nom', header: t('Material'), primary: true, minWidth: 220, value: (q) => q.nom, render: (q) => <>{q.nom}{!q.smetada && <span className="fz-chip fz-chip--warn ml-1">{t('smetada yo‘q')}</span>}</> },
     { key: 'birlik', header: t('Birlik'), value: (q) => q.birlik },
     son('boshi', t('Oy boshida'), (b) => b.boshi),
