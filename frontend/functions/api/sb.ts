@@ -365,6 +365,9 @@ export const onRequestPost: PagesFunction<{
         sklad_navbatim_v1: 'kompaniya_actor',
         /* Xarid oddiy yo'li (20270212009300): rolga qarab navbat (tasdiqlash, sotib olish, kelishi, to'lash, mening so'rovlarim). STABLE; a'zolik + capability RPC ichida. */
         zayavka_navbatim_v1: 'kompaniya_actor',
+        /* 20270303131000: smeta qatori -> xarid -> kirim -> M-29 zanjiri; oxirgi kelgan xaridlar. STABLE; a'zolik, capability va narx ochiqligi RPC ichida. */
+        zayavka_zanjir_v1: 'kompaniya_actor',
+        zayavka_kirimlar_v1: 'kompaniya_actor',
         /* Moslash qutisi (2026-11-14): kunlik avtomat tekshiruvlar bitta ro'yxatda. FAQAT O'QISH; `stable`; a'zolik + financial.read ichida. */
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
@@ -1036,6 +1039,18 @@ export const onRequestPost: PagesFunction<{
         const ids = Array.isArray(s.qator_ids) ? s.qator_ids.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 500) : [];
         q.set('p_filtr', JSON.stringify({ obyekt_id: oid, dan: s.dan, gacha: s.gacha, qator_ids: ids }));
       }
+      if (so.soro === 'zayavka_zanjir_v1' || so.soro === 'zayavka_kirimlar_v1') {
+        const xs = so as Record<string, unknown>;
+        const zanjir = so.soro === 'zayavka_zanjir_v1';
+        let soni = 0;
+        for (const [kalit, param] of zanjir ? [['zayavka_id', 'p_zayavka_id'], ['smeta_qator_id', 'p_qator_id']] as const : [['obyekt_id', 'p_obyekt_id']] as const) {
+          if (xs[kalit] == null || xs[kalit] === '') continue;
+          const n = Number(xs[kalit]);
+          if (!Number.isSafeInteger(n) || n <= 0) return Response.json({ ok: false, error: `${kalit} noto'g'ri` });
+          q.set(param, String(n)); soni++;
+        }
+        if (zanjir && soni !== 1) return Response.json({ ok: false, error: 'zayavka_id yoki smeta_qator_id kerak (bittasi)' });
+      }
       if (so.soro === 'maydon_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
         if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
@@ -1098,6 +1113,10 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        /* Xarid zanjiri (20270303131000): migratsiya hali qo'llanmagan — sahifa ishlaydi, sababini aytadi. */
+        if ((so.soro === 'zayavka_zanjir_v1' || so.soro === 'zayavka_kirimlar_v1') && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu ma\'lumot serverda hali yoqilmagan (server yangilanmagan).' });
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });

@@ -336,6 +336,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   zayavka_xarid_keldi_v1: 'warehouse.receive',
   zayavka_xarid_tolandi_v1: 'accounting.write',
   zayavka_xarid_bekor_v1: 'procurement.write',
+  zayavka_xarid_storno_v1: 'warehouse.receive',
+  zayavka_qator_bogla_v1: 'procurement.write',
   usta_fakt_qaror_v1: 'fakt.write',
   fakt_belgila_v2: 'fakt.write',
   fakt_belgila: 'fakt.write',

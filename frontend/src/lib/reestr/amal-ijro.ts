@@ -26,6 +26,7 @@ import { qidiruvTayyorla } from '../qidiruv-normalizatsiya';
 import { yaxlit2 } from '../hisob-yadro';
 import type { AmalKontekst, Ijrochi, Nomzod } from './amal-motor';
 import { aloqaNomzod, IJROCHILAR_TOMONLAR } from './amal-ijro-tomonlar';
+import { IJROCHILAR_XARID } from './amal-ijro-xarid';
 
 const som = (n: number): string => `${yaxlit2(n).toLocaleString('ru-RU')} so‘m`;
 const obyektNomi = (ctx: AmalKontekst, id: unknown): string => ctx.obyektlar.find((o) => o.id === Number(id))?.nom ?? `#${String(id)}`;
@@ -308,4 +309,5 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
   },
   /* 19+) 2-to'plam: hujjat aylanishi, subpudrat, texnadzor, laboratoriya, solishtiruv, yuk birjasi (amal-ijro-tomonlar.ts) */
   ...IJROCHILAR_TOMONLAR,
+  ...IJROCHILAR_XARID,
 };
