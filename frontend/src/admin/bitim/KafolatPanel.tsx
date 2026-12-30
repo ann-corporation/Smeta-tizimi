@@ -65,6 +65,7 @@ export function KafolatPanel({ kompaniyaId, obyektId = null, shartnomaId = null 
         <div key={k.id} data-testid="kafolat-qator" style={{ borderTop: '1px solid var(--border, #ddd)', paddingTop: 'var(--space-2)' }}>
           <strong>{t(KAFOLAT_TUR_NOMI[k.turi])}</strong> · {k.emitent_nom}{k.raqam ? ` · №${k.raqam}` : ''}
           {k.summa != null && k.summa !== '' && <> · {t(SUMMA_YORLIQ[k.sinf])}: {String(k.summa)}</>}
+          {k.summa_yashirin && <span data-testid="kafolat-summa-yopiq"> · {t('Summa sizga yopiq')}</span>}
           <div>
             {t('Muddat: {sana}', { sana: k.muddat_tugash.slice(0, 10) })} · <span role="status">{t(KAFOLAT_HOLAT_NOMI[k.holat_hosila])}</span>
             {k.holat_hosila === 'yaqin' && <> ({t('{n} kun qoldi', { n: String(k.qolgan_kun) })})</>}

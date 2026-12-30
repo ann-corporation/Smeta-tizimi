@@ -2,6 +2,7 @@ import { logistikaRuxsat } from './logistika';
 import { writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
+import { NAZORAT_OQISH, OQISH_ANIQ } from './oqish-darajasi';
 
 /** Kassir (20270303210100): faqat shu nomlar cash.* bilan ham o'tadi. Birinchisi — buxgalterniki (avvalgidek), RPC ham tekshiradi; storno va qolgan bux_* — faqat financial.*. */
 const KASSA_OQISH: Readonly<Record<string, string>> = { bux_kassa_kitob_v1: 'financial.read|cash.read', bux_kassa_royxat_v1: 'financial.write|cash.write' };
@@ -10,6 +11,8 @@ const KASSA_YOZISH: Readonly<Record<string, string>> = { bux_kassa_yoz_v1: 'fina
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
   const n = name.replace(/^t2_/, '');
+  /* Aniq huquqli o'qishlar (pul, kadr): regex va `document.read` sukutidan oldin. Sukutda qolganlar - HUJJAT_OQISHI (oqish-darajasi.ts). */
+  if (!write && Object.hasOwn(OQISH_ANIQ, n)) return OQISH_ANIQ[n];
   /* TENDER (2026-11-03): mavjud xarid capability lari. Yetkazuvchi tomoni — supply.offer, tasdiq/g'olib/raund — procurement.approve,
      qolgani — procurement.write; o'qish — procurement.read (RPC ichida supply.offer/fulfil ham qabul qilinadi). write-command-policy.ts bilan bir xil. */
   if (/^tender_/.test(n)) {
@@ -231,6 +234,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   /* Fakt manbasi/prorab tasdig'i (WP-15): o'qish fakt.read, yozish fakt.write; kompaniya a'zoligi va huquq bazada ham tekshiriladi. */
   if (api === 'fakt-manba') return method === 'GET' ? 'fakt.read' : 'fakt.write';
   if (api === 'hujjat-nazorat' && method === 'POST' && MOLIYA_HUJJAT_AMALI.has(String(b.amal))) return 'document.write|financial.write';
+  /* Smeta, F-2 va Forma 3 summalari: amal bo'yicha aniq huquq (bazadagi ba'zi funksiyalar faqat a'zolikni tekshiradi). Qolgan amallar o'z huquqini RPC da so'raydi. */
+  if (api === 'hujjat-nazorat' && method === 'GET') return NAZORAT_OQISH[q.get('amal') || 'workbench'] ?? 'document.read';
   if (api.startsWith('hujjat')) return method === 'GET' || b.amal === 'royxat' ? 'document.read' : 'document.write';
   return 'document.read';
 }

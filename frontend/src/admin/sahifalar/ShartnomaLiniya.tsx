@@ -11,7 +11,7 @@ import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { sbT2ObyektlarOlKomp, yangiOperationId } from '../../api/supabase';
 import { QQS_STAVKA, farq, smetaAloqa, yaxlit2, type ObyektSmeta } from '../../lib/shartnoma-smeta';
-import { liniyaXato, shartnomaLiniyaOl, shartnomaSaqlaV2, type Liniya, type LiniyaShartnoma } from '../../api/t2-shartnoma-liniya';
+import { SUMMA_YOPIQ_XATO, liniyaXato, shartnomaLiniyaOl, shartnomaSaqlaV2, type Liniya, type LiniyaShartnoma } from '../../api/t2-shartnoma-liniya';
 import {
   ROL_TAKLIF, TUR_TAKLIF, liniyaDaraxt, shaklQur, shaklTekshir, shaklYuk, shartnomasizObyektlar, takliflar, tanlashMumkin, type Shakl,
 } from '../../lib/shartnoma-liniya';
@@ -115,6 +115,8 @@ export function ShartnomaLiniya() {
 
   async function saqla(s: Shakl, xabar = 'Shartnoma saqlandi') {
     if (!kid || saqlanmoqda) return false;
+    // Summasi yopiq shartnoma saqlansa bo'sh summa yozilib qolardi.
+    if (s.id != null && liniya?.shartnomalar.find((x) => x.id === s.id)?.summa_yashirin) { toast(tr(SUMMA_YOPIQ_XATO), 'danger'); return false; }
     if (shaklTekshir(s).length) { toast('Shaklda xato bor', 'danger'); return false; }
     setSaqlanmoqda(true);
     const y = shaklYuk(s);
@@ -164,7 +166,7 @@ export function ShartnomaLiniya() {
             <span className="truncate text-[13px] font-semibold text-text">№ {raqamTozala(s.raqam)}</span>
             <span className={`fz-chip ${s.asosiy ? 'fz-chip--accent' : ''}`}>{s.asosiy ? tr('asosiy') : (s.turi || tr('qo‘shimcha'))}</span>
             {s.asosiy && s.turi && <span className="shrink-0 truncate text-[11px] text-text-mute">{s.turi}</span>}
-            <span className="ml-auto shrink-0 text-right text-sm tabular-nums text-text-dim">{s.jami_nds_bilan != null ? <FmtN val={s.jami_nds_bilan} /> : <span className="text-text-mute">{tr('summa kiritilmagan')}</span>}
+            <span className="ml-auto shrink-0 text-right text-sm tabular-nums text-text-dim">{s.jami_nds_bilan != null ? <FmtN val={s.jami_nds_bilan} /> : <span className="text-text-mute">{s.summa_yashirin ? tr('Summa sizga yopiq') : tr('summa kiritilmagan')}</span>}
               {(() => { const a = smetaAloqa(s.obyektlar, smetalar); return a.smeta != null ? <span className="mt-0.5 flex items-start justify-end gap-1.5 text-xs text-text-mute">{s.asosiy ? tr('smeta:') : tr('obyekt smetasi (butun, subpudrat ulushi emas):')} <PortfelSummaJuft kichik obyektlar={s.obyektlar.map((obyektId) => ({ obyektId, shartnomaId: s.id ?? null }))} ustamasiz={a.smeta} kompaniyaId={kid} /></span> : null; })()}</span>
           </div>
           {s.nom && <div className="mt-0.5 truncate text-[12px] text-text-dim">{s.nom}</div>}

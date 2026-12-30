@@ -21,7 +21,9 @@ export type BitimTafsilot = Omit<BitimQator, 'qarshi_tomon'> & {
   egasimi: boolean; manba_jadval: string; manba_id: number; tomonlar: BitimTomon[];
   bosqichlar: Record<QadamKalit, string>; asboblar: string[];
   /** Shartnoma summasi (QQS siz): server faqat egasi yoki ruxsat berilgan tomonga yuboradi; bu yerda hisoblanmaydi. */
-  summa_qqs_siz?: number;
+  summa_qqs_siz?: number | null;
+  /** Summa bor, lekin shu xodimning huquqida emas (20270303210700): null + belgi, 0 emas. */
+  summa_yashirin?: boolean;
 };
 
 /* ───── F7: bitim suhbati kartalari + ikkinchi tomon eshigi (E10_BITIM_ESHIK.md). Matn-only: summa yo'q. ───── */

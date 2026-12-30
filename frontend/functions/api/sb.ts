@@ -31,6 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { pulYashirish, soroPulTozala } from '../_shared/pul-yashirish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -1124,6 +1125,8 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
+      /* Aktorni bilmaydigan RPC (xarita, hodisa lentasi): summa huquqsiz odamga ketmaydi. */
+      natija = soroPulTozala(so.soro, natija, Number(q.get('p_kompaniya_id')), sess);
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 
@@ -1149,6 +1152,10 @@ export const onRequestPost: PagesFunction<{
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
     }
+    /* Qator ochiq, summa yopiq bo'lgan jadvallar (obyekt jami, shartnoma, kirim narxi, maosh): _shared/oqish-darajasi.ts PUL_USTUNLARI. */
+    const pul = pulYashirish(jadval, so, sess);
+    if (!pul.ok) return Response.json({ ok: false, code: pul.code, error: pul.error }, { status: pul.status });
+    if (pul.ustunlar) so.ustunlar = pul.ustunlar;
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
@@ -1382,9 +1389,11 @@ export const onRequestPost: PagesFunction<{
       }));
     }
 
+    const korinish = pul.qolla(qatorlar);
     return Response.json({
       ok: true,
-      qatorlar,
+      qatorlar: korinish.qatorlar,
+      ...(korinish.yashirin.length ? { yashirin: korinish.yashirin } : {}),
       soni: qatorlar.length,
       jamiServerda,
       toliq,
