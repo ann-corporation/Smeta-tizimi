@@ -31,6 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz, smetaJamiYopiq } from '../_shared/dala-doira';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -182,6 +183,12 @@ export const onRequestPost: PagesFunction<{
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
       const permission=so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
+    }
+
+    /* Dala odami (usta, brigadir): pul mazmunli yoki aktorsiz o'qish RPC lari yopiq (_shared/dala-doira.ts). */
+    if (so.soro && dalaYopiqSoro(String(so.soro))) {
+      const k = Number(so.kompaniya_id) || (so.obyekt_id ? await otaKompaniyasi(ctx.env, 't2_obyekt', Number(so.obyekt_id)).catch(() => null) : null);
+      if (k ? dalachimi(sess, k) : azoKompaniyalar(sess).some((x) => dalachimi(sess, x))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
     }
 
     /* ══════════ O'QISH-RPC (AI konteksti) ══════════════════════════════
@@ -1132,6 +1139,7 @@ export const onRequestPost: PagesFunction<{
     if (!qaror.ok) {
       return Response.json({ ok: false, code: qaror.code, error: qaror.error }, { status: qaror.status });
     }
+    let dalaKompaniyalar: number[] = [], pulYopiq: number[] = [];
     if (qaror.ota) {
       let okid: number | null;
       try { okid = await otaKompaniyasi(ctx.env, qaror.ota.jadval, qaror.ota.id); }
@@ -1141,6 +1149,29 @@ export const onRequestPost: PagesFunction<{
       }
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
+      if (dalachimi(sess, okid)) {
+        dalaKompaniyalar = pulYopiq = [okid];
+        /* Dala odami: obyekt unga biriktirilgan bo'lishi shart (bazadagi _t2_obyekt_doira_ok bilan bir xil). */
+        if (qaror.ota.jadval === 't2_obyekt') {
+          const ob = await biriktirilganObyektlar(ctx.env, Number(sess.foydalanuvchi_id));
+          if (!ob) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', error: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+          if (!ob.includes(qaror.ota.id)) return Response.json({ ok: false, code: 'OBYEKT_BIRIKTIRILMAGAN', error: 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.' }, { status: 403 });
+        }
+      }
+    } else {
+      const soralgan = Number((so.filtr || '').match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/)?.[1] ?? 0);
+      const nishon = soralgan ? [soralgan] : azoKompaniyalar(sess);
+      dalaKompaniyalar = nishon.filter((k) => dalachimi(sess, k));
+      pulYopiq = jadval === 't2_obyekt_jami' ? nishon.filter((k) => dalachimi(sess, k) || smetaJamiYopiq(sess, k)) : dalaKompaniyalar;
+      const ustun = DALA_DOIRA_USTUNI[jadval];
+      if (dalaKompaniyalar.length && ustun) {
+        const ob = await biriktirilganObyektlar(ctx.env, Number(sess.foydalanuvchi_id));
+        if (!ob) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', error: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+        qaror.qoshimchaFiltr.push(doiraFiltri(ustun, ob, nishon.filter((k) => !dalachimi(sess, k))));
+      }
+    }
+    if ((dalaKompaniyalar.length && dalaYopiqJadval(jadval)) || (pulYopiq.length && pulBoyichaSoro(so))) {
+      return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
     }
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
@@ -1377,7 +1408,7 @@ export const onRequestPost: PagesFunction<{
 
     return Response.json({
       ok: true,
-      qatorlar,
+      qatorlar: pulYopiq.length ? pulsiz(qatorlar, pulYopiq) : qatorlar,
       soni: qatorlar.length,
       jamiServerda,
       toliq,
