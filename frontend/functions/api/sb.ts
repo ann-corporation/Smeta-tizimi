@@ -256,6 +256,9 @@ export const onRequestPost: PagesFunction<{
         /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati jurnali va ijro sxemalari / geodezik hujjatlar (obyekt bo'yicha). stable; a'zolik + document.read RPC ichida. */
         sklad_kirish_nazorat_royxat_v1: 'obyekt_kompaniya_actor',
         aosr_ijro_royxat_v1: 'obyekt_kompaniya_actor',
+        /* Geodezist ekrani (20270303202000): obyektlari + navbat manbalari (obyekt_id ixtiyoriy) va reja sanalari. stable; a'zolik, survey.write va biriktirish RPC ichida; pul yo'q. */
+        aosr_ijro_geodezist_v1: 'kompaniya_actor',
+        aosr_ijro_geodezist_reja_v1: 'obyekt_kompaniya_actor',
         /* Ijro reestri: aktlarga biriktirilgan fayllar (20270221153000) - stable; a'zolik + document.read bazada. */
         aosr_fayl_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
@@ -765,6 +768,11 @@ export const onRequestPost: PagesFunction<{
           q.set(param, String(n));
         }
       }
+      if (so.soro === 'aosr_ijro_geodezist_v1' && so.obyekt_id != null) {
+        const id = Number(so.obyekt_id);
+        if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
+        q.set('p_obyekt_id', String(id));
+      }
       if (so.soro === 'rahbar_panel_v1') {
         if (so.obyekt_id != null && String(so.obyekt_id) !== '') {
           const id = Number(so.obyekt_id);
@@ -1103,7 +1111,7 @@ export const onRequestPost: PagesFunction<{
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
-        if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
+        if (rr.status === 404 && (so.soro.startsWith('aosr_ijro_geodezist_') || so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' });
         }
         return Response.json(
