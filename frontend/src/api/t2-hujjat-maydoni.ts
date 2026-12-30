@@ -16,8 +16,10 @@ export type Kvota = { ishlatilgan: number; limit: number; chegara: number; ortiq
 export type HmPapka = { id: number; nom: string; tizim?: boolean };
 export type HmFayl = { id: number; nom: string; mime: string; bayt: number | null; versiya: number | null; yangilandi: string; savatda: string | null; qulf_kim: number | null; qulf_ism: string | null; izohlar: number;
   /** Tizim hujjati (F-2, F-3, nakopitelniy ...): manba - qayerdan yasalgani (Tizimda ochish). */
+  /** Shu fayldagi daraja: rol papkani tahrirlay olmasa ham o'zi qo'shgan faylida 3. Eski server javobida yo'q. */ daraja?: number;
   tizim_hujjat?: boolean; manba_turi?: string | null; manba_id?: number | null; hujjat_kalit?: string | null; obyekt_id?: number | null; shartnoma_id?: number | null };
-export type HmRoyxat = { ok: true; daraja: number; kompaniya_id: number | null; shaxsiy: boolean; yol: HmPapka[]; papkalar: HmPapka[]; fayllar: HmFayl[]; kvota: Kvota };
+/** yuklay_oladi - shu papkaga yangi fayl qo'sha oladi (papkani tahrirlamasdan ham); cheklangan - ayrim turdagi hujjatlar (ish haqi, kadr, buxgalteriya) ro'yxatga qo'shilmagan. */
+export type HmRoyxat = { ok: true; daraja: number; yuklay_oladi?: boolean; cheklangan?: boolean; kompaniya_id: number | null; shaxsiy: boolean; yol: HmPapka[]; papkalar: HmPapka[]; fayllar: HmFayl[]; kvota: Kvota };
 export type HmVersiya = { raqam: number; bayt: number; mime: string; yaratildi: string; kim: string | null; joriy: boolean };
 export type HmIzoh = { id: number; muallif_id: number; ism: string | null; matn: string; eslatilgan: number[]; yaratildi: string };
 export type HmOdam = { id: number; ism: string; rol: string | null };
@@ -34,6 +36,8 @@ export type HmYuklaFn = (f: File) => Promise<HmNatija<{ ok: true }>>;
 export type HmXato = { ok: false; code: string; xato?: string; tarif_yol?: string; ishlatilgan?: number; limit?: number };
 export type HmNatija<T> = T | HmXato;
 
+/** Kompaniya diski yopiq bo'lsa aytiladigan matn (bo'sh disk yoki vaqtinchalik xato deb ko'rsatilmaydi). */
+export const HM_KOMPANIYA_YOPIQ = 'Kompaniya diski sizning rolingizga ochilmagan: buning uchun hujjatlarni ko‘rish ruxsati kerak. Uni kompaniya rahbari beradi. «Mening diskim» va sizga ulashilgan fayllar ochiq.';
 const URL_ = '/api/hujjat-maydoni';
 const qs = (o: Record<string, string | number | boolean | null | undefined>) => Object.entries(o).filter(([, v]) => v != null && v !== false).map(([k, v]) => `${k}=${encodeURIComponent(String(v === true ? 1 : v))}`).join('&');
 

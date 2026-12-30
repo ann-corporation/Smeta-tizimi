@@ -1,0 +1,346 @@
+-- 20270303210600 — DISK VA TOPSHIRIQ DARVOZASI v1: kompaniya diski va topshiriqlar rolga emas, ruxsatga (capability) qarab ochiladi.
+-- Asos: 20270303210000_t2_idora_rollar_v1 (rollar va ruxsatlar), tekshiruv topilmalari 1 va 2.
+--
+-- NEGA (pglite da takrorlandi):
+--   1) _t2_hm_daraja_v1 kuzatuvchi/buyurtmachi/pudratchi dan boshqa HAR rolga 3 (tahrir) berardi: kassir F-2 ni savatga olar, qorovul ish haqi vedomosti nomini ko'rardi.
+--      Ish haqi, kadr va buxgalteriya hujjatlarida hech qanday to'siq yo'q edi; ularning QR nusxasi («nashr») ham umumiy papkaga tushardi.
+--   2) topshiriq ro'yxatlari faqat usta/brigadir/haydovchini cheklardi, «mendan» esa hech kimni; istalgan a'zo boshqaning topshirig'ini qabul qila olardi.
+--
+-- ENDI, DISK:
+--   document.read yo'q -> 0 (kompaniya diski yopiq; shaxsiy disk va nomma-nom ulashilgan fayl avvalgidek);
+--   document.read bor, document.write yo'q -> 1 (ko'rish). ICHKI xodim (birorta yozish ruxsati bor: bugalter, omborchi, usta, kadr ...) qo'shimcha ravishda YANGI fayl qo'sha oladi va
+--     FAQAT O'ZI qo'shgan faylni boshqaradi (nom, versiya, savat). Papka, boshqaning fayli, tizim hujjati - yo'q;
+--   document.write -> 3; rahbariyat (boss, admin, superadmin, rahbar) -> 4 (avvalgidek).
+--   Savat: 3 dan past odam faqat o'z faylini ko'radi.
+--   Maxfiy turlar (_t2_hm_maxfiy_turlar_v1 - yagona ro'yxat): ish haqi - payroll.read; mehnat shartnomasi - payroll.read yoki hr.write; kadr hujjati - hr.read; kassa orderi, balans, OSV,
+--     bank, akt-sverka - accounting/financial(cash).read; rahbar paneli va boshqaruv hisoboti - financial.read. Ruxsati yo'q odamga nomi ham, mazmuni ham, qidiruv parchasi ham chiqmaydi:
+--     Disk, hujjat markazi (registry), kanonik yuklab olish va eski fayl menejerida BIR XIL. Shaxsiy ruxsat (t2_azolik_ruxsat_qoshimcha) ikkala tomonga ishlaydi.
+-- ENDI, TOPSHIRIQ:
+--   hammasini ko'radi: fakt.write (topshiriq beradigan), f2.approve (texnik qaror) yoki control.company.read (rahbariyat) egasi;
+--   qolganlar: o'ziga berilgan, o'zi bergan, javobini kutayotgan yoki bo'limiga manzillangan topshiriq. Ijrochisi ham, bo'limi ham yo'q topshiriq - faqat rahbarlikka;
+--   ijrochi harakati (qabul, rad, boshlash, bajarildi) - ijrochi, bo'lim a'zosi yoki rahbarlik; tasdiq/qaytarish/bekor - avvalgidek fakt.write.
+--   «Sizdan kutilmoqda» dagi topshiriq kartalari ham shu qoida bilan (_t2_kutilmoqda_asos: faqat ikki topshiriq sharti yamaladi).
+-- QAYTA YOZILGAN: _t2_hm_daraja_v1 (to'liq); jonli ta'rifdan yamalgan (langar aynan 1 marta bo'lishi shart): t2_hm_royxat_v1, t2_hm_qidir_v1, t2_hm_faoliyat_v1, t2_hm_tizim_hujjat_v1,
+--   t2_disk_yetim_royxat_v1, t2_hm_yuklash_reserve_v1, t2_hm_taqdim_yarat_v1, t2_disk_tizim_yoz_v1, t2_document_canonical_get_v1, t2_document_registry_v1, t2_boss_documents_v1,
+--   t2_fayl_explorer_v1, t2_fayl_amal_v1, t2_topshiriqlar_v1, t2_topshiriqlar_bolim_v1, t2_ochiq_savollar_v1, t2_topshiriq_otish_v1, _t2_kutilmoqda_asos.
+-- Ma'lumot o'zgarmaydi; bitta kichik qisman indeks. Prodga QO'LLANMAGAN (egasi tasdiqlaydi). t2_qator o'quvchisi yo'q (versiya: texnik).
+begin;
+set local lock_timeout = '3s';
+
+-- ───────────── 1. Maxfiy hujjat turlari: yagona ro'yxat ─────────────
+create or replace function public._t2_hm_tur_asos_v1(p_tur text) returns text
+language sql immutable set search_path = public, pg_temp as $$
+  select regexp_replace(lower(btrim(coalesce(p_tur, ''))), '^kompaniya_', '') $$;
+
+-- Tizim bergan fayl nomidan tur: QR nusxa («nashr») turi 'hujjat' bo'lib saqlanadi, asl turini faqat nomi aytadi (lib/hr/eksport, lib/buxgalteriya/eksport, lib/rahbar-panel/eksport).
+create or replace function public._t2_hm_nom_tur_v1(p_nom text) returns text
+language sql immutable set search_path = public, pg_temp as $$
+  select case
+    when p_nom ~ '(^|_)ВЕДОМОСТЬ_ЗП_' then 'ish_haqi'
+    when p_nom ~ '(^|_)ТРУДОВОЙ_ДОГОВОР(_|\.|$)' then 'kadr_mehnat'
+    when p_nom ~ '(^|_)(ПРИКАЗ_О_ПРИЁМЕ|ПРИКАЗ_ОБ_УВОЛЬНЕНИИ|ПРИКАЗ_ОБ_ОТПУСКЕ|ЛИЧНАЯ_КАРТОЧКА)(_|\.|$)' then 'kadr'
+    when p_nom ~ '_(ПКО|РКО)_\d{4}_' then 'kassa_order'
+    when p_nom ~ '(^|_)(ФОРМА_1_БАЛАНС|ФОРМА_2_ФИН_РЕЗУЛЬТАТЫ|НДС_РЕЕСТРЫ)_' or p_nom ~ '^QURAI_1C_' then 'bux_hisobot'
+    when p_nom ~ '(^|_)ОСВ_\d{4}-' then 'oborot_saldo'
+    when p_nom ~ '(^|_)ПЛАТЁЖНЫЕ_ПОРУЧЕНИЯ_' or p_nom ~ '^QURAI_bank_' then 'asl_bank'
+    when p_nom ~ '(^|_)АКТ_СВЕРКИ(_|\.|$)' then 'akt_sverki'
+    when p_nom ~ '^Panel_rukovoditelya_' then 'rahbar_panel'
+    when p_nom ~ '^Management-\d+-' then 'boshqaruv_hisobot'
+    else '' end $$;
+
+-- Berilgan ruxsatlar bilan KO'RIB BO'LMAYDIGAN turlar (keraklilardan bittasi yetadi).
+create or replace function public._t2_hm_maxfiy_turlar_v1(p_ruxsat text[]) returns text[]
+language sql immutable set search_path = public, pg_temp as $$
+  select coalesce(array_agg(x.tur order by x.tur), '{}'::text[]) from (values
+    ('ish_haqi', array['payroll.read']),
+    ('kadr_mehnat', array['payroll.read', 'hr.write']),
+    ('kadr', array['hr.read']),
+    ('kassa_order', array['cash.read', 'accounting.read', 'financial.read']),
+    ('bux_hisobot', array['accounting.read', 'financial.read']),
+    ('oborot_saldo', array['accounting.read', 'financial.read']),
+    ('asl_bank', array['accounting.read', 'financial.read']),
+    ('akt_sverki', array['accounting.read', 'financial.read']),
+    ('sverka_tomon', array['accounting.read', 'financial.read']),
+    ('rahbar_panel', array['financial.read']),
+    ('boshqaruv_hisobot', array['financial.read'])) x(tur, kerak)
+   where not (x.kerak && coalesce(p_ruxsat, '{}'::text[])) $$;
+
+create or replace function public._t2_hm_azo_ruxsat_v1(p_actor bigint, p_kompaniya bigint) returns text[]
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when public.t2_platforma_superadmin(p_actor) then public.t2_permission_catalog_v2()
+    else coalesce((select public.t2_azolik_permissions_v2(a.id) from public.t2_azolik a
+                    where a.kompaniya_id = p_kompaniya and a.foydalanuvchi_id = p_actor and a.holat = 'faol' order by a.id limit 1), '{}'::text[]) end $$;
+
+-- Tizim papkasi kaliti (loyiha:1/obyekt:2/tur:X/oy:Y; ichki oy papkasida ham tur bor).
+create or replace function public._t2_hm_kalit_yopiq_v1(p_kalit text, p_yopiq text[]) returns boolean
+language sql immutable set search_path = public, pg_temp as $$
+  select coalesce(cardinality(p_yopiq), 0) > 0 and exists (
+    select 1 from regexp_matches(coalesce(p_kalit, ''), '(?:^|/)tur:([a-z0-9_]+)', 'g') m where public._t2_hm_tur_asos_v1(m[1]) = any (p_yopiq)) $$;
+
+create or replace function public._t2_hm_papka_yopiq_v1(p_papka bigint, p_yopiq text[]) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  with recursive z(id, ota_id, kalit) as (
+    select p.id, p.ota_id, p.tizim_kalit from public.t2_fayl_papka p where p.id = p_papka and coalesce(cardinality(p_yopiq), 0) > 0
+    union all
+    select p.id, p.ota_id, p.tizim_kalit from public.t2_fayl_papka p join z on p.id = z.ota_id)
+  select exists (select 1 from z where public._t2_hm_kalit_yopiq_v1(z.kalit, p_yopiq)) $$;
+
+-- Registry hujjati (turi, tizim bergan nomi yoki QR nusxaning manbasi bo'yicha).
+create or replace function public._t2_hujjat_yopiq_v1(p_id bigint, p_tur text, p_nom text, p_yopiq text[]) returns boolean
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_t text := public._t2_hm_tur_asos_v1(p_tur);
+begin
+  if coalesce(cardinality(p_yopiq), 0) = 0 then return false; end if;
+  if v_t = any (p_yopiq) or public._t2_hm_nom_tur_v1(p_nom) = any (p_yopiq) then return true; end if;
+  if v_t <> 'nashr' then return false; end if;
+  return exists (select 1 from public.t2_nashr n where n.hujjat_id = p_id and (
+    public._t2_hm_tur_asos_v1(n.turi) = any (p_yopiq)
+    or ('kadr' = any (p_yopiq) and n.turi in ('kadr_hujjati', 'tabel'))
+    or ('kadr_mehnat' = any (p_yopiq) and exists (select 1 from public.t2_nashr_manba m where m.nashr_id = n.id and m.manba_jadval = 'hr_shartnoma'))));
+end $$;
+create index if not exists t2_nashr_hujjat_ix on public.t2_nashr (hujjat_id) where hujjat_id is not null;
+
+-- Disk fayli. Topilmagan (butunlay o'chirilgan) fayl - yopiq: jurnalda nomi qolgan bo'lishi mumkin.
+create or replace function public._t2_hm_fayl_yopiq_v1(p_fayl bigint, p_yopiq text[], p_papka_ham boolean) returns boolean
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare f record;
+begin
+  if coalesce(cardinality(p_yopiq), 0) = 0 then return false; end if;
+  select x.kompaniya_id, x.papka_id, x.nom, x.manba_turi, x.hujjat_kalit into f from public.t2_hm_fayl x where x.id = p_fayl;
+  if not found then return true; end if;
+  if f.kompaniya_id is null then return false; end if;
+  if public._t2_hm_tur_asos_v1(f.manba_turi) = any (p_yopiq) or public._t2_hm_tur_asos_v1(split_part(f.hujjat_kalit, ':', 1)) = any (p_yopiq)
+     or public._t2_hm_nom_tur_v1(f.nom) = any (p_yopiq) then return true; end if;
+  if exists (select 1 from public.t2_hm_versiya v join public.t2_document_registry d on d.id = v.registry_id
+              where v.fayl_id = p_fayl and v.registry_id is not null and public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, p_yopiq)) then return true; end if;
+  return coalesce(p_papka_ham, false) and f.papka_id is not null and public._t2_hm_papka_yopiq_v1(f.papka_id, p_yopiq);
+end $$;
+
+-- Ro'yxatlar uchun: shu odamdan yashiriladigan turlar. Papkaning o'zi yopiq turda bo'lsa (nomma-nom ulashilgan, chaqiruvchi darajani tekshirgan) - ichi suzilmaydi.
+create or replace function public._t2_hm_yopiq_v1(p_actor bigint, p_kompaniya bigint, p_papka bigint) returns text[]
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v text[];
+begin
+  if p_kompaniya is null then return '{}'::text[]; end if;
+  v := public._t2_hm_maxfiy_turlar_v1(public._t2_hm_azo_ruxsat_v1(p_actor, p_kompaniya));
+  if cardinality(v) > 0 and p_papka is not null and public._t2_hm_papka_yopiq_v1(p_papka, v) then return '{}'::text[]; end if;
+  return v;
+end $$;
+
+-- ───────────── 2. Daraja: 0 yo'q, 1 ko'rish, 2 izoh, 3 tahrir, 4 boshqaruv ─────────────
+-- Ichki xodim: hujjat o'qiydi va o'z ishida birorta yozish ruxsati bor. Tashqi kuzatuvchi, buyurtmachi, pudratchi - faqat .read, shuning uchun fayl qo'shmaydi (avvalgidek).
+create or replace function public._t2_hm_qosha_oladi_v1(p_actor bigint, p_kompaniya bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select p_kompaniya is not null and 'document.read' = any (r.x) and exists (select 1 from unnest(r.x) c where c not like '%.read')
+    and exists (select 1 from public.t2_azolik a where a.kompaniya_id = p_kompaniya and a.foydalanuvchi_id = p_actor and a.holat = 'faol'
+                  and not exists (select 1 from public.t2_azolik_ruxsat_qoshimcha q where q.azolik_id = a.id and q.ruxsat = 'document.write' and not q.berilgan))
+    from (select public._t2_hm_azo_ruxsat_v1(p_actor, p_kompaniya) as x) r $$;
+
+create or replace function public._t2_hm_daraja_v1(p_actor bigint, p_kompaniya bigint, p_egasi bigint, p_papka bigint, p_fayl bigint)
+returns integer language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v integer := 0; v_rol text; v_g integer; v_az bigint; v_r text[] := '{}'::text[]; v_yopiq text[]; v_maxfiy boolean := false;
+begin
+  if p_actor is null or p_actor <= 0 then return 0; end if;
+  if not exists (select 1 from public.t2_foydalanuvchi where id = p_actor and holat = 'faol') then return 0; end if;
+  if p_egasi is not null and p_egasi = p_actor then return 4; end if;
+  if p_kompaniya is not null then
+    select a.id, a.rol into v_az, v_rol from public.t2_azolik a
+     where a.kompaniya_id = p_kompaniya and a.foydalanuvchi_id = p_actor and a.holat = 'faol';
+    if found then
+      v_r := public.t2_azolik_permissions_v2(v_az);
+      v := case
+        when not ('document.read' = any (v_r)) then 0
+        -- rahbariyat (20270111000100 dagi ro'yxat); rahbarda document.write yo'q, lekin disk boshqaruvi ataylab berilgan - shaxsan yopilsa ko'rishga tushadi
+        when v_rol in ('boss', 'admin', 'rahbar', 'director', 'superadmin')
+             and not exists (select 1 from public.t2_azolik_ruxsat_qoshimcha q where q.azolik_id = v_az and q.ruxsat = 'document.write' and not q.berilgan and v_rol = 'rahbar') then 4
+        when 'document.write' = any (v_r) then 3
+        else 1 end;
+      -- ichki xodim: o'zi qo'shgan (tizim yasagan emas) fayl
+      if v = 1 and p_fayl is not null and public._t2_hm_qosha_oladi_v1(p_actor, p_kompaniya)
+         and exists (select 1 from public.t2_hm_fayl x where x.id = p_fayl and x.yaratdi_id = p_actor and x.hujjat_kalit is null) then v := 3; end if;
+    end if;
+    -- maxfiy tur: ruxsati yo'q odamda a'zolik darajasi hisobga olinmaydi, faqat shu fayl yoki shu papkaning o'zi ulashilgan bo'lsa
+    if p_papka is not null or p_fayl is not null then
+      v_yopiq := public._t2_hm_maxfiy_turlar_v1(v_r);
+      if cardinality(v_yopiq) > 0 then
+        v_maxfiy := (p_fayl is not null and public._t2_hm_fayl_yopiq_v1(p_fayl, v_yopiq, false)) or public._t2_hm_papka_yopiq_v1(p_papka, v_yopiq);
+        if v_maxfiy then v := 0; end if;
+      end if;
+    end if;
+  end if;
+  if v >= 4 then return v; end if;
+  with recursive z(id, ota_id, d, y) as (
+    select p.id, p.ota_id, 0, v_maxfiy and public._t2_hm_kalit_yopiq_v1(p.tizim_kalit, v_yopiq) from public.t2_fayl_papka p where p.id = p_papka
+    union all
+    select p.id, p.ota_id, z.d + 1, v_maxfiy and public._t2_hm_kalit_yopiq_v1(p.tizim_kalit, v_yopiq) from public.t2_fayl_papka p join z on p.id = z.ota_id
+  )
+  select coalesce(max(case u.daraja when 'korish' then 1 when 'izoh' then 2 when 'tahrir' then 3 end), 0) into v_g
+    from public.t2_hm_ulashish u
+   where u.bekor is null and (u.tugaydi is null or u.tugaydi > now()) and u.subyekt_turi <> 'havola'
+     and ((u.nishon_turi = 'papka' and u.nishon_id in (select z.id from z where not v_maxfiy or z.d <= (select max(y.d) from z y where y.y)))
+          or (u.nishon_turi = 'fayl' and p_fayl is not null and u.nishon_id = p_fayl))
+     and ((u.subyekt_turi = 'foydalanuvchi' and u.subyekt_id = p_actor)
+          or (u.subyekt_turi = 'kompaniya' and exists (select 1 from public.t2_azolik a
+                where a.kompaniya_id = u.subyekt_id and a.foydalanuvchi_id = p_actor and a.holat = 'faol'))
+          or (u.subyekt_turi = 'rol' and exists (select 1 from public.t2_azolik a
+                where a.kompaniya_id = u.subyekt_id and a.foydalanuvchi_id = p_actor and a.holat = 'faol' and a.rol = u.rol)));
+  return greatest(v, v_g);
+end $$;
+
+-- ───────────── 3. Topshiriq: kim ko'radi, kim bajaradi ─────────────
+create or replace function public._t2_topshiriq_hammasi_v1(p_actor_id bigint, p_kompaniya_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.write')
+    or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.approve')
+    or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'control.company.read'), false) $$;
+
+-- Ijrochi: nomma-nom biriktirilgan odam; ijrochisiz topshiriqda - manzil bo'limining a'zosi. Hech kimga manzillanmagan topshiriq - hech kimniki (rahbarlik hal qiladi).
+create or replace function public._t2_topshiriq_ijrochi_v1(p_actor_id bigint, p_kompaniya_id bigint, p_ijrochi_id bigint, p_bolim_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(p_ijrochi_id = p_actor_id, false) or (p_ijrochi_id is null and p_bolim_id is not null and exists (
+    select 1 from public.t2_kompaniya_bolim_azo z join public.t2_azolik a on a.id = z.azolik_id
+     where z.bolim_id = p_bolim_id and a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = p_actor_id and a.holat = 'faol')) $$;
+
+create or replace function public._t2_topshiriq_meniki_v1(p_actor_id bigint, p_kompaniya_id bigint, p_ijrochi_id bigint, p_yaratdi_id bigint, p_kutayotgan_id bigint, p_bolim_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(p_yaratdi_id = p_actor_id, false) or coalesce(p_kutayotgan_id = p_actor_id, false)
+    or public._t2_topshiriq_ijrochi_v1(p_actor_id, p_kompaniya_id, p_ijrochi_id, p_bolim_id) $$;
+
+-- ───────────── 4. Mavjud eshiklar: jonli ta'rifdan yamash (langar 1 marta bo'lmasa to'xtaydi; qayta qo'llash - o'zgarishsiz) ─────────────
+do $do$
+declare r record; v_oid oid; d text; a text; b text; v_n integer;
+begin
+  for r in select * from (values
+    ('t2_hm_royxat_v1', 4, $y$v_yol jsonb; v_pap jsonb; v_fay jsonb;$y$,
+      $y$v_yol jsonb; v_pap jsonb; v_fay jsonb; v_yopiq text[]; v_qosh boolean;$y$),
+    ('t2_hm_royxat_v1', 4, $y$  if p_papka is not null then
+    with recursive z(id, ota_id, nom, d) as ($y$,
+      $y$  v_yopiq := public._t2_hm_yopiq_v1(p_actor, v_k, p_papka); v_qosh := v_d < 3 and public._t2_hm_qosha_oladi_v1(p_actor, v_k);
+  if p_papka is not null then
+    with recursive z(id, ota_id, nom, d) as ($y$),
+    ('t2_hm_royxat_v1', 4, $y$p.ota_id is not distinct from p_papka;$y$,
+      $y$p.ota_id is not distinct from p_papka
+       and not public._t2_hm_kalit_yopiq_v1(p.tizim_kalit, v_yopiq);$y$),
+    ('t2_hm_royxat_v1', 4, $y$'izohlar', (select count(*) from public.t2_hm_izoh z where z.fayl_id = f.id))$y$,
+      $y$'daraja', case when v_qosh and f.yaratdi_id = p_actor and f.hujjat_kalit is null then 3 else v_d end,
+      'izohlar', (select count(*) from public.t2_hm_izoh z where z.fayl_id = f.id))$y$),
+    ('t2_hm_royxat_v1', 4, $y$and (p_savat or f.papka_id is not distinct from p_papka);$y$,
+      $y$and (p_savat or f.papka_id is not distinct from p_papka)
+     and (not p_savat or v_d >= 3 or f.yaratdi_id = p_actor)
+     and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yopiq_v1(f.id, v_yopiq, p_savat));$y$),
+    ('t2_hm_royxat_v1', 4, $y$'daraja', v_d, 'kompaniya_id', v_k,$y$,
+      $y$'daraja', v_d, 'yuklay_oladi', v_d >= 3 or v_qosh, 'cheklangan', cardinality(v_yopiq) > 0, 'kompaniya_id', v_k,$y$),
+    ('t2_hm_qidir_v1', 4, $y$v_w text[]; v_tsq tsquery;$y$,
+      $y$v_w text[]; v_tsq tsquery; v_yopiq text[] := public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null);$y$),
+    ('t2_hm_qidir_v1', 4, $y$or m.fayl_id is not null)$y$,
+      $y$or m.fayl_id is not null)
+               and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yopiq_v1(f.id, v_yopiq, true))$y$),
+    ('t2_hm_faoliyat_v1', 4, $y$declare f public.t2_hm_fayl%rowtype;$y$,
+      $y$declare f public.t2_hm_fayl%rowtype; v_yopiq text[] := public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null);$y$),
+    ('t2_hm_faoliyat_v1', 4, $y$and p_kompaniya is not null and h.kompaniya_id = p_kompaniya)$y$,
+      $y$and p_kompaniya is not null and h.kompaniya_id = p_kompaniya
+                    and (cardinality(v_yopiq) = 0 or h.fayl_id is null or not public._t2_hm_fayl_yopiq_v1(h.fayl_id, v_yopiq, true)))$y$),
+    ('t2_hm_tizim_hujjat_v1', 3, $y$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'$y$,
+      $y$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'
+               and not public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null)))$y$),
+    ('t2_disk_yetim_royxat_v1', 3, $y$where f.kompaniya_id = p_kompaniya and f.papka_id = v_p and f.savatda is null$y$,
+      $y$where f.kompaniya_id = p_kompaniya and f.papka_id = v_p and f.savatda is null
+       and not public._t2_hm_fayl_yopiq_v1(f.id, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, v_p)), false)$y$),
+    ('t2_hm_yuklash_reserve_v1', 9, $y$v_kv jsonb; v_raqam integer;$y$,
+      $y$v_d integer; v_kv jsonb; v_raqam integer;$y$),
+    ('t2_hm_yuklash_reserve_v1', 9, $y$    if public._t2_hm_daraja_v1(p_actor, v_k, v_e, p_papka, null) < 3 then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;$y$,
+      $y$    v_d := public._t2_hm_daraja_v1(p_actor, v_k, v_e, p_papka, null);
+    if v_d < 1 or (v_d < 3 and not public._t2_hm_qosha_oladi_v1(p_actor, v_k)) then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;$y$),
+    ('t2_hm_yuklash_reserve_v1', 9, $y$and lower(nom) = lower(v_nom) and savatda is null for update;$y$,
+      $y$and lower(nom) = lower(v_nom) and savatda is null for update;
+    -- shu nomli fayl boshqaniki (yoki yopiq turdagi hujjat): uning ustiga versiya yozilmaydi
+    if f.id is not null and v_k is not null and public._t2_hm_fayl_daraja_v1(p_actor, f.id) < 3 then return jsonb_build_object('ok', false, 'code', 'NOM_BAND'); end if;$y$),
+    ('t2_hm_taqdim_yarat_v1', 6, $y$  if v_soni > 200 then return jsonb_build_object('ok', false, 'code', 'TAQDIM_KO_P'); end if;$y$,
+      $y$  if v_soni > 200 then return jsonb_build_object('ok', false, 'code', 'TAQDIM_KO_P'); end if;
+  if exists (select 1 from public._t2_hm_taqdim_yig_v1(p_nishon_turi, p_nishon_id) y where public._t2_hm_fayl_daraja_v1(p_actor, y.fayl_id) < 1) then
+    return jsonb_build_object('ok', false, 'code', 'TAQDIM_MAXFIY'); end if;$y$),
+    ('t2_disk_tizim_yoz_v1', 8, $y$  return public._t2_disk_tizim_yoz_ich_v1($y$,
+      $y$  -- ish haqi / kadr / buxgalteriya hujjati faylining ustiga uni ko'ra olmaydigan odam versiya yozmaydi
+  if array[public._t2_hm_tur_asos_v1(p_manba_turi), public._t2_hm_tur_asos_v1(split_part(p_hujjat_kalit, ':', 1))] && public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null) then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  return public._t2_disk_tizim_yoz_ich_v1($y$),
+    ('t2_document_canonical_get_v1', 2, $y$  perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);$y$,
+      $y$  perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);
+  if public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null)) then
+    return jsonb_build_object('ok',false,'code','DOCUMENT_FORBIDDEN','message','Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.'); end if;$y$),
+    ('t2_document_registry_v1', 5, $y$      and d.status <> 'superseded'$y$,
+      $y$      and d.status <> 'superseded'
+      and not public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, (select public._t2_hm_yopiq_v1(p_actor_id, p_kompaniya_id, null)))$y$),
+    ('t2_boss_documents_v1', 7, $y$   and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)$y$,
+      $y$   and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)
+   and not public._t2_hujjat_yopiq_v1(d.id,d.document_type,d.original_filename,(select public._t2_hm_yopiq_v1(p_actor_id,p_kompaniya_id,null)))$y$),
+    ('t2_fayl_explorer_v1', 2, $y$        and d.canonical_storage_status = 'stored'$y$,
+      $y$        and d.canonical_storage_status = 'stored'
+        and not public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, (select public._t2_hm_yopiq_v1(p_actor_id, p_kompaniya_id, null)))$y$),
+    ('t2_fayl_amal_v1', 7, $y$  if p_document_id is not null and not exists (select 1 from public.t2_document_registry where id = p_document_id and kompaniya_id = p_kompaniya_id) then$y$,
+      $y$  if p_document_id is not null and exists (select 1 from public.t2_document_registry d where d.id = p_document_id and d.kompaniya_id = p_kompaniya_id
+      and public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, public._t2_hm_yopiq_v1(p_actor_id, p_kompaniya_id, null))) then
+    return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if p_document_id is not null and not exists (select 1 from public.t2_document_registry where id = p_document_id and kompaniya_id = p_kompaniya_id) then$y$),
+    ('t2_topshiriqlar_v1', 7, $y$else t.kompaniya_id = p_kompaniya_id end)$y$,
+      $y$else t.kompaniya_id = p_kompaniya_id end)
+       and ((select public._t2_topshiriq_hammasi_v1(p_actor_id, p_kompaniya_id))
+            or public._t2_topshiriq_meniki_v1(p_actor_id, p_kompaniya_id, t.ijrochi_foydalanuvchi_id, t.yaratdi_actor_id, t.kutayotgan_foydalanuvchi_id, t.bolim_id))$y$),
+    ('t2_topshiriqlar_bolim_v1', 9, $y$else t.kompaniya_id = p_kompaniya_id end)$y$,
+      $y$else t.kompaniya_id = p_kompaniya_id end)
+       and ((select public._t2_topshiriq_hammasi_v1(p_actor_id, p_kompaniya_id))
+            or public._t2_topshiriq_meniki_v1(p_actor_id, p_kompaniya_id, t.ijrochi_foydalanuvchi_id, t.yaratdi_actor_id, t.kutayotgan_foydalanuvchi_id, t.bolim_id))$y$),
+    ('t2_ochiq_savollar_v1', 4, $y$or t.ijrochi_foydalanuvchi_id = p_actor_id or t.kutayotgan_foydalanuvchi_id = p_actor_id)$y$,
+      $y$or t.ijrochi_foydalanuvchi_id = p_actor_id or t.kutayotgan_foydalanuvchi_id = p_actor_id)
+       and ((select public._t2_topshiriq_hammasi_v1(p_actor_id, p_kompaniya_id))
+            or public._t2_topshiriq_meniki_v1(p_actor_id, p_kompaniya_id, t.ijrochi_foydalanuvchi_id, t.yaratdi_actor_id, t.kutayotgan_foydalanuvchi_id, t.bolim_id))$y$),
+    ('t2_topshiriq_otish_v1', 8, $y$    if t.ijrochi_foydalanuvchi_id is not null and t.ijrochi_foydalanuvchi_id <> p_actor_id$y$,
+      $y$    -- ijrochi harakati: faqat ijrochining o'zi, topshiriq berilgan bo'lim a'zosi yoki rahbarlik
+    if not public._t2_topshiriq_ijrochi_v1(p_actor_id, p_kompaniya_id, t.ijrochi_foydalanuvchi_id, t.bolim_id) and not public._t2_topshiriq_hammasi_v1(p_actor_id, p_kompaniya_id) then
+      return jsonb_build_object('ok', false, 'code', 'IJROCHI_EMAS');
+    end if;
+    if t.ijrochi_foydalanuvchi_id is not null and t.ijrochi_foydalanuvchi_id <> p_actor_id$y$),
+    ('_t2_kutilmoqda_asos', 5, $y$        and t.holat in ('berildi','qabul_qilindi','bajarilmoqda','qaytarildi')$y$,
+      $y$        and t.holat in ('berildi','qabul_qilindi','bajarilmoqda','qaytarildi')
+        and ((select public._t2_topshiriq_hammasi_v1(p_actor_id, p_kompaniya_id)) or public._t2_topshiriq_ijrochi_v1(p_actor_id, p_kompaniya_id, t.ijrochi_foydalanuvchi_id, t.bolim_id))$y$),
+    ('_t2_kutilmoqda_asos', 5, $y$where t.kompaniya_id = p_kompaniya_id and t.holat = 'bajarildi' and not v_dala$y$,
+      $y$where t.kompaniya_id = p_kompaniya_id and t.holat = 'bajarildi' and not v_dala
+        and ((select public._t2_topshiriq_hammasi_v1(p_actor_id, p_kompaniya_id)) or p_actor_id in (t.yaratdi_actor_id, t.kutayotgan_foydalanuvchi_id))$y$)
+  ) z(nom, arg, eski, yangi) loop
+    select count(*), max(p.oid) into v_n, v_oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.nom and p.pronargs = r.arg;
+    if v_n <> 1 then raise exception 'KUTILMAGAN_TANA: %/% topilmadi (%)', r.nom, r.arg, v_n; end if;
+    a := r.eski; b := r.yangi;
+    d := pg_get_functiondef(v_oid);
+    if position(b in d) > 0 then continue; end if; -- allaqachon yamalgan
+    if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'KUTILMAGAN_TANA: %/% - langar 1 marta emas', r.nom, r.arg; end if;
+    execute replace(d, a, b);
+  end loop;
+end $do$;
+
+-- ───────────── 5. Huquqlar ─────────────
+revoke all on function public._t2_hm_tur_asos_v1(text) from public, anon, authenticated;
+revoke all on function public._t2_hm_nom_tur_v1(text) from public, anon, authenticated;
+revoke all on function public._t2_hm_maxfiy_turlar_v1(text[]) from public, anon, authenticated;
+revoke all on function public._t2_hm_azo_ruxsat_v1(bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_hm_kalit_yopiq_v1(text,text[]) from public, anon, authenticated;
+revoke all on function public._t2_hm_papka_yopiq_v1(bigint,text[]) from public, anon, authenticated;
+revoke all on function public._t2_hujjat_yopiq_v1(bigint,text,text,text[]) from public, anon, authenticated;
+revoke all on function public._t2_hm_fayl_yopiq_v1(bigint,text[],boolean) from public, anon, authenticated;
+revoke all on function public._t2_hm_yopiq_v1(bigint,bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_hm_qosha_oladi_v1(bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_topshiriq_hammasi_v1(bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_topshiriq_ijrochi_v1(bigint,bigint,bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_topshiriq_meniki_v1(bigint,bigint,bigint,bigint,bigint,bigint) from public, anon, authenticated;
+grant execute on function public._t2_hm_tur_asos_v1(text) to service_role;
+grant execute on function public._t2_hm_nom_tur_v1(text) to service_role;
+grant execute on function public._t2_hm_maxfiy_turlar_v1(text[]) to service_role;
+grant execute on function public._t2_hm_azo_ruxsat_v1(bigint,bigint) to service_role;
+grant execute on function public._t2_hm_kalit_yopiq_v1(text,text[]) to service_role;
+grant execute on function public._t2_hm_papka_yopiq_v1(bigint,text[]) to service_role;
+grant execute on function public._t2_hujjat_yopiq_v1(bigint,text,text,text[]) to service_role;
+grant execute on function public._t2_hm_fayl_yopiq_v1(bigint,text[],boolean) to service_role;
+grant execute on function public._t2_hm_yopiq_v1(bigint,bigint,bigint) to service_role;
+grant execute on function public._t2_hm_qosha_oladi_v1(bigint,bigint) to service_role;
+grant execute on function public._t2_topshiriq_hammasi_v1(bigint,bigint) to service_role;
+grant execute on function public._t2_topshiriq_ijrochi_v1(bigint,bigint,bigint,bigint) to service_role;
+grant execute on function public._t2_topshiriq_meniki_v1(bigint,bigint,bigint,bigint,bigint,bigint) to service_role;
+commit;
