@@ -1,0 +1,474 @@
+{
+ "Qabul-topshirish akti (namuna)": {
+  "ru": "Акт приёма-передачи (образец)",
+  "en": "Handover act (sample)"
+ },
+ "Bu yozuv bekor qilingan, akt yo‘q.": {
+  "ru": "Запись отменена, акта нет.",
+  "en": "This record was cancelled, there is no act."
+ },
+ "Asbob hisobi kartochkasi (namuna)": {
+  "ru": "Карточка учёта инструмента (образец)",
+  "en": "Tool record card (sample)"
+ },
+ "Asbob berish": {
+  "ru": "Выдать инструмент",
+  "en": "Issue a tool"
+ },
+ "Yangi asbob": {
+  "ru": "Новый инструмент",
+  "en": "New tool"
+ },
+ "Yozildi: akt № {n}": {
+  "ru": "Записано: акт № {n}",
+  "en": "Saved: act No. {n}"
+ },
+ "Aktni ko‘rish": {
+  "ru": "Посмотреть акт",
+  "en": "View act"
+ },
+ "Asboblar bo‘limi": {
+  "ru": "Раздел инструмента",
+  "en": "Tools section"
+ },
+ "Hozir hech kimda asbob yo‘q.": {
+  "ru": "Сейчас инструмент ни за кем не числится.",
+  "en": "Nobody holds any tools right now."
+ },
+ "Odam, asbob yoki obyekt…": {
+  "ru": "Человек, инструмент или объект…",
+  "en": "Person, tool or site…"
+ },
+ "Odam bo‘yicha": {
+  "ru": "По людям",
+  "en": "By person"
+ },
+ "Muddati o‘tgan: {n}": {
+  "ru": "Просрочено: {n}",
+  "en": "Overdue: {n}"
+ },
+ "Mos yozuv topilmadi.": {
+  "ru": "Подходящих записей нет.",
+  "en": "No matching records."
+ },
+ "ishdan bo‘shagan": {
+  "ru": "уволен(а)",
+  "en": "has left"
+ },
+ "{s} da qaytishi kerak edi": {
+  "ru": "нужно было вернуть {s}",
+  "en": "was due back {s}"
+ },
+ "{s} gacha": {
+  "ru": "до {s}",
+  "en": "until {s}"
+ },
+ "Boshqaga topshirish": {
+  "ru": "Передать другому",
+  "en": "Hand over to someone else"
+ },
+ "Kartochka": {
+  "ru": "Карточка",
+  "en": "Record card"
+ },
+ "Hisobda: {a} nom, {m} ta; odamlarda: {q} ta; shikastlangan yoki ta’mirda: {y} ta": {
+  "ru": "На учёте: {a} наименований, {m} шт; у людей: {q} шт; повреждено или в ремонте: {y} шт",
+  "en": "On record: {a} items, {m} pcs; with people: {q} pcs; damaged or in repair: {y} pcs"
+ },
+ "Qiyoslash muddati o‘tgan asboblar: {n}. Ular berilmaydi.": {
+  "ru": "Инструменты с истёкшей поверкой: {n}. Их нельзя выдать.",
+  "en": "Tools with expired calibration: {n}. They cannot be issued."
+ },
+ "Asbob nomi yoki raqami…": {
+  "ru": "Название или номер инструмента…",
+  "en": "Tool name or number…"
+ },
+ "Omborda": {
+  "ru": "На складе",
+  "en": "In the warehouse"
+ },
+ "Odamlarda": {
+  "ru": "У людей",
+  "en": "With people"
+ },
+ "Qaytarish muddati o‘tgan": {
+  "ru": "Срок возврата прошёл",
+  "en": "Return overdue"
+ },
+ "Qiyoslash muddati bo‘yicha": {
+  "ru": "По сроку поверки",
+  "en": "By calibration date"
+ },
+ "Ta’mirda": {
+  "ru": "В ремонте",
+  "en": "In repair"
+ },
+ "Hisobdan chiqarilgan": {
+  "ru": "Списано",
+  "en": "Written off"
+ },
+ "Mos asbob topilmadi.": {
+  "ru": "Подходящего инструмента нет.",
+  "en": "No matching tools."
+ },
+ "Hali asbob kiritilmagan. «Yangi asbob» tugmasi bilan boshlang.": {
+  "ru": "Инструмент ещё не внесён. Начните с кнопки «Новый инструмент».",
+  "en": "No tools yet. Start with the “New tool” button."
+ },
+ "Yana ko‘rsatish ({s} / {j})": {
+  "ru": "Показать ещё ({s} / {j})",
+  "en": "Show more ({s} / {j})"
+ },
+ "{j} tadan {s} tasi ko‘rsatildi. Qolganini nomi yoki raqami bilan qidiring.": {
+  "ru": "Показано {s} из {j}. Остальные ищите по названию или номеру.",
+  "en": "Showing {s} of {j}. Search by name or number for the rest."
+ },
+ "odamlarda": {
+  "ru": "у людей",
+  "en": "with people"
+ },
+ "yo‘qolgan": {
+  "ru": "утеряно",
+  "en": "lost"
+ },
+ "qiyoslash o‘tgan": {
+  "ru": "поверка истекла",
+  "en": "calibration expired"
+ },
+ "hisobda yo‘q (kirimi bekor qilingan)": {
+  "ru": "не на учёте (приход отменён)",
+  "en": "not on record (receipt cancelled)"
+ },
+ "Qiyoslash: {s} gacha": {
+  "ru": "Поверка: до {s}",
+  "en": "Calibration: valid until {s}"
+ },
+ "Qiyoslash muddati kiritilmagan": {
+  "ru": "Срок поверки не указан",
+  "en": "Calibration date not entered"
+ },
+ "{nom}: tahrirlash": {
+  "ru": "{nom}: изменить",
+  "en": "{nom}: edit"
+ },
+ "Tarixi": {
+  "ru": "История",
+  "en": "History"
+ },
+ "«{nom}» yozuvi bekor qilinadi, asbob oldingi joyiga qaytadi. Nega?": {
+  "ru": "Запись «{nom}» будет отменена, инструмент вернётся на прежнее место. Почему?",
+  "en": "The record for “{nom}” will be cancelled and the tool goes back to where it was. Why?"
+ },
+ "Hamma asboblar tarixi": {
+  "ru": "История всего инструмента",
+  "en": "History of all tools"
+ },
+ "Hali harakat yo‘q.": {
+  "ru": "Движений пока нет.",
+  "en": "No movements yet."
+ },
+ "Asboblar hisobi serverda hali yoqilmagan.": {
+  "ru": "Учёт инструмента на сервере ещё не включён.",
+  "en": "Tool tracking is not enabled on the server yet."
+ },
+ "Server javobi tushunarsiz. Sahifani yangilang.": {
+  "ru": "Ответ сервера непонятен. Обновите страницу.",
+  "en": "The server response is unclear. Refresh the page."
+ },
+ "omborda {n} ta bor, shuncha berib bo‘lmaydi.": {
+  "ru": "на складе {n} шт, столько выдать нельзя.",
+  "en": "the warehouse has {n}, so this many cannot be issued."
+ },
+ "bu odamda {n} ta bor. Ro‘yxatni yangilang.": {
+  "ru": "за этим человеком числится {n} шт. Обновите список.",
+  "en": "this person holds {n}. Refresh the list."
+ },
+ "bu holatda {n} ta bor. Ro‘yxatni yangilang.": {
+  "ru": "в этом состоянии {n} шт. Обновите список.",
+  "en": "there are {n} in this state. Refresh the list."
+ },
+ "hozir odamda. Avval qaytarib oling yoki topshirishni yozing.": {
+  "ru": "сейчас выдан. Сначала примите возврат или запишите передачу.",
+  "en": "is with someone now. Take it back first or record a handover."
+ },
+ "shikastlangan, berib bo‘lmaydi.": {
+  "ru": "повреждён, выдать нельзя.",
+  "en": "is damaged and cannot be issued."
+ },
+ "ta’mirda, berib bo‘lmaydi.": {
+  "ru": "в ремонте, выдать нельзя.",
+  "en": "is in repair and cannot be issued."
+ },
+ "yo‘qolgan deb yozilgan, berib bo‘lmaydi.": {
+  "ru": "записан как утерянный, выдать нельзя.",
+  "en": "is recorded as lost and cannot be issued."
+ },
+ "hisobdan chiqarilgan.": {
+  "ru": "списан.",
+  "en": "is written off."
+ },
+ "allaqachon hisobda, ikkinchi kirim yozilmaydi.": {
+  "ru": "уже на учёте, второй приход не записывается.",
+  "en": "is already on record, a second receipt is not saved."
+ },
+ "qiyoslash muddati {s} da tugagan. Avval qiyoslashdan o‘tkazing va yangi muddatni yozing.": {
+  "ru": "поверка истекла {s}. Сначала пройдите поверку и запишите новый срок.",
+  "en": "calibration expired on {s}. Calibrate it first and enter the new date."
+ },
+ "Bu xodim ishdan bo‘shagan, unga asbob berilmaydi.": {
+  "ru": "Этот работник уволен, инструмент ему не выдаётся.",
+  "en": "This worker has left, so tools cannot be issued to them."
+ },
+ "Xodimni ro‘yxatdan tanlang.": {
+  "ru": "Выберите работника из списка.",
+  "en": "Choose a worker from the list."
+ },
+ "Kimga topshirilishini tanlang: o‘sha odam va o‘sha obyekt bo‘lmaydi.": {
+  "ru": "Выберите, кому передать: тот же человек и тот же объект не подходят.",
+  "en": "Choose who receives it: the same person at the same site does not work."
+ },
+ "Qaytarish kuni berilgan kundan oldin bo‘lishi mumkin emas.": {
+  "ru": "Срок возврата не может быть раньше даты выдачи.",
+  "en": "The return date cannot be before the issue date."
+ },
+ "bu sanadan keyin boshqa harakat yozilgan. Sanani tekshiring.": {
+  "ru": "после этой даты уже есть другое движение. Проверьте дату.",
+  "en": "another movement is recorded after this date. Check the date."
+ },
+ "bu yozuvdan keyingi harakatlar unga tayangan. Avval keyingilarini bekor qiling.": {
+  "ru": "следующие движения зависят от этой записи. Сначала отмените их.",
+  "en": "later movements depend on this record. Cancel those first."
+ },
+ "Bu inventar raqami boshqa asbobda bor.": {
+  "ru": "Этот инвентарный номер уже есть у другого инструмента.",
+  "en": "Another tool already has this inventory number."
+ },
+ "Buxgalteriyada bunday inventar raqamli asosiy vosita yo‘q.": {
+  "ru": "В бухгалтерии нет основного средства с таким инвентарным номером.",
+  "en": "Accounting has no fixed asset with this inventory number."
+ },
+ "Kartani boshqa odam o‘zgartirgan. Oynani yopib, qaytadan oching.": {
+  "ru": "Карточку изменил другой человек. Закройте окно и откройте снова.",
+  "en": "Someone else changed this card. Close the window and open it again."
+ },
+ "Asbob bu omborda topilmadi. Ro‘yxatni yangilang.": {
+  "ru": "Инструмент на этом складе не найден. Обновите список.",
+  "en": "The tool was not found in this warehouse. Refresh the list."
+ },
+ "Ma’lumot noto‘g‘ri: nom, son yoki sanani tekshiring.": {
+  "ru": "Данные неверны: проверьте название, количество или дату.",
+  "en": "The data is wrong: check the name, quantity or date."
+ },
+ "Obyekt ko‘rsatilmasin": {
+  "ru": "Без объекта",
+  "en": "No site"
+ },
+ "Ombordagi asboblar": {
+  "ru": "Инструмент на складе",
+  "en": "Tools in the warehouse"
+ },
+ "Qiyoslash muddati o‘tgan: {s}": {
+  "ru": "Поверка истекла: {s}",
+  "en": "Calibration expired: {s}"
+ },
+ "{nom}: nechta": {
+  "ru": "{nom}: сколько",
+  "en": "{nom}: how many"
+ },
+ "Omborda beriladigan asbob topilmadi.": {
+  "ru": "На складе нет инструмента для выдачи.",
+  "en": "No tools available to issue."
+ },
+ "Berilgan kun": {
+  "ru": "Дата выдачи",
+  "en": "Issue date"
+ },
+ "Qaytarish kuni (ixtiyoriy)": {
+  "ru": "Срок возврата (необязательно)",
+  "en": "Return date (optional)"
+ },
+ "Ishlayotgan xodim yo‘q. Xodimni avval «Kadrlar» bo‘limida qo‘shing.": {
+  "ru": "Нет работающих сотрудников. Сначала добавьте их в разделе «Кадры».",
+  "en": "There are no active workers. Add them in the HR section first."
+ },
+ "Yaroqli": {
+  "ru": "Исправен",
+  "en": "Working"
+ },
+ "{ism}: boshqaga topshirish": {
+  "ru": "{ism}: передать другому",
+  "en": "{ism}: hand over"
+ },
+ "{ism}: asbob qaytarish": {
+  "ru": "{ism}: возврат инструмента",
+  "en": "{ism}: return tools"
+ },
+ "Topshirish": {
+  "ru": "Передать",
+  "en": "Hand over"
+ },
+ "obyektsiz": {
+  "ru": "без объекта",
+  "en": "no site"
+ },
+ "{nom}: holati": {
+  "ru": "{nom}: состояние",
+  "en": "{nom}: condition"
+ },
+ "{nom}: nima bo‘ldi": {
+  "ru": "{nom}: что случилось",
+  "en": "{nom}: what happened"
+ },
+ "Nima bo‘ldi? (majburiy)": {
+  "ru": "Что случилось? (обязательно)",
+  "en": "What happened? (required)"
+ },
+ "Asbob kartasi": {
+  "ru": "Карточка инструмента",
+  "en": "Tool card"
+ },
+ "Asbob nomi": {
+  "ru": "Название инструмента",
+  "en": "Tool name"
+ },
+ "Bittalab (har biri alohida)": {
+  "ru": "Поштучно (каждый отдельно)",
+  "en": "Individually (each one separate)"
+ },
+ "Soni bilan (masalan 200 ta xomut)": {
+  "ru": "Количеством (например, 200 хомутов)",
+  "en": "By quantity (for example, 200 couplers)"
+ },
+ "Nechta": {
+  "ru": "Сколько",
+  "en": "How many"
+ },
+ "Qiyoslash (poverka) shu kungacha": {
+  "ru": "Поверка действует до",
+  "en": "Calibration valid until"
+ },
+ "Qiyoslash hujjati raqami": {
+  "ru": "Номер документа о поверке",
+  "en": "Calibration document number"
+ },
+ "Buxgalteriyadagi inventar raqami (bo‘lsa)": {
+  "ru": "Инвентарный номер в бухгалтерии (если есть)",
+  "en": "Accounting inventory number (if any)"
+ },
+ "Omborga kelgan kun": {
+  "ru": "Дата поступления на склад",
+  "en": "Date received at the warehouse"
+ },
+ "Qaysi omborda turadi": {
+  "ru": "На каком складе хранится",
+  "en": "Which warehouse it belongs to"
+ },
+ "Muddat yozilmasa, tizim o‘tgan-o‘tmaganini bila olmaydi.": {
+  "ru": "Без срока система не узнает, истекла ли поверка.",
+  "en": "Without a date the system cannot tell whether calibration has expired."
+ },
+ "Shikastlangan holda qaytdi": {
+  "ru": "Возвращён повреждённым",
+  "en": "Returned damaged"
+ },
+ "Ta’mirga yuborildi": {
+  "ru": "Отправлен в ремонт",
+  "en": "Sent for repair"
+ },
+ "Ta’mirdan qaytdi": {
+  "ru": "Вернулся из ремонта",
+  "en": "Back from repair"
+ },
+ "Hisobdan chiqarildi": {
+  "ru": "Списан",
+  "en": "Written off"
+ },
+ "Bekor qilish yozuvi": {
+  "ru": "Запись об отмене",
+  "en": "Cancellation record"
+ },
+ "Shikastlangan deb yozish": {
+  "ru": "Записать как повреждённый",
+  "en": "Mark as damaged"
+ },
+ "Shikastlanganini ta’mirga yuborish": {
+  "ru": "Отправить повреждённый в ремонт",
+  "en": "Send the damaged one for repair"
+ },
+ "Ombordan ta’mirga yuborish": {
+  "ru": "Отправить со склада в ремонт",
+  "en": "Send for repair from the warehouse"
+ },
+ "Ta’mirdan qabul qilish": {
+  "ru": "Принять из ремонта",
+  "en": "Take back from repair"
+ },
+ "Yo‘qolgan deb yozish": {
+  "ru": "Записать как утерянный",
+  "en": "Mark as lost"
+ },
+ "Topildi — omborga qaytarish": {
+  "ru": "Найден — вернуть на склад",
+  "en": "Found: return to the warehouse"
+ },
+ "Hisobdan chiqarish (shikastlangan)": {
+  "ru": "Списать (повреждённый)",
+  "en": "Write off (damaged)"
+ },
+ "Hisobdan chiqarish (yo‘qolgan)": {
+  "ru": "Списать (утерянный)",
+  "en": "Write off (lost)"
+ },
+ "Hisobdan chiqarish (ombordagi)": {
+  "ru": "Списать (со склада)",
+  "en": "Write off (from the warehouse)"
+ },
+ "Bu asbob hozir odamda yoki hisobdan chiqqan: ombordan turib harakat yo‘q.": {
+  "ru": "Инструмент сейчас выдан или списан: со склада с ним ничего сделать нельзя.",
+  "en": "This tool is with someone or written off, so there is nothing to do from the warehouse."
+ },
+ "Nima bo‘ldi": {
+  "ru": "Что произошло",
+  "en": "What happened"
+ },
+ "Nechta (ko‘pi bilan {n})": {
+  "ru": "Сколько (не больше {n})",
+  "en": "How many (at most {n})"
+ },
+ "Tuzaldi — ishlatsa bo‘ladi": {
+  "ru": "Отремонтирован — можно пользоваться",
+  "en": "Repaired: ready to use"
+ },
+ "Tuzalmadi — yaroqsiz": {
+  "ru": "Не отремонтирован — непригоден",
+  "en": "Not repaired: unusable"
+ },
+ "Bu faqat ombor hisobi: buxgalteriyaga hech narsa yozilmaydi.": {
+  "ru": "Это только складской учёт: в бухгалтерию ничего не записывается.",
+  "en": "This is warehouse tracking only: nothing is written to accounting."
+ },
+ "Qo‘lidagi asboblar": {
+  "ru": "Инструмент на руках",
+  "en": "Tools in hand"
+ },
+ "Asboblar ro‘yxatini olib bo‘lmadi. Bo‘shatishdan oldin ombordan so‘rang.": {
+  "ru": "Не удалось получить список инструмента. Перед увольнением уточните на складе.",
+  "en": "The tool list could not be loaded. Ask the warehouse before the worker leaves."
+ },
+ "Ombor hisobida bu xodimda asbob yo‘q.": {
+  "ru": "По складскому учёту за работником инструмента нет.",
+  "en": "Warehouse records show no tools with this worker."
+ },
+ "Xodim {s} da bo‘shaydi, lekin unda asbob bor: {l}. Avval omborga qaytarib oling.": {
+  "ru": "Работник увольняется {s}, но за ним числится инструмент: {l}. Сначала примите его на склад.",
+  "en": "The worker leaves on {s} but still holds tools: {l}. Take them back to the warehouse first."
+ },
+ "Boshqaga topshirildi": {
+  "ru": "Передан другому",
+  "en": "Handed over"
+ },
+ "Qaytarishni qabul qilish": {
+  "ru": "Принять возврат",
+  "en": "Take back"
+ }
+}

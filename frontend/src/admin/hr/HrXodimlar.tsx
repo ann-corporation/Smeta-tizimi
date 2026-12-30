@@ -13,6 +13,7 @@ import { FaqatKorish } from '../../umumiy/ui/FaqatKorish';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { HrHujjatPanel } from './HrHujjatPanel';
+import { HrAsboblar } from './HrAsboblar';
 import { pinflTekshir } from '../../lib/hr/tekshir';
 import { nusxaBandi, useKontekstMenyu } from '../../umumiy/ui/KontekstMenyu';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
@@ -174,6 +175,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
           )}
 
           </div>
+          {forma.kadrId != null && <HrAsboblar kid={kid} kadrId={forma.kadrId} boshSana={forma.bosh} />}
           {formaOzgarishSoni === 0 && <div className="mt-3 flex gap-2"><button type="button" className="fz-btn" onClick={() => setForma(null)}>{t('Bekor qilish')}</button></div>}
           <SaqlashPaneli kalit="hr-xodim-forma" className="mt-3" soni={formaOzgarishSoni} band={saqlanmoqda} taqiq={!forma.ism.trim() || pinflTosiq} saqla={saqla} bekor={() => setForma(null)} />
           {forma.kadrId != null && (() => { const x = d.xodimlar.find((e) => e.kadr_id === forma.kadrId); return x ? <HrHujjatPanel key={x.kadr_id} kid={kid} xodim={x} d={d} /> : null; })()}

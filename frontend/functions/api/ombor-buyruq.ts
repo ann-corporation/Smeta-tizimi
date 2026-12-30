@@ -15,6 +15,7 @@
  *   tasdiq    — token bilan tasdiqlash → RPC. Token: HMAC, 15 daqiqa, aktor/ombor bog'langan, operation_id ichida (qayta bosish takror yozmaydi).
  *   taklif    — aqlli takliflar (material, birlik, odatiy miqdor, narx, yetkazuvchi; yetkazuvchi → materiallari). Shu omborning tarixidan, LLM siz.
  *   hisobot   — kirim-chiqim jadvali istalgan davr uchun (filtrlar, QQS siz/bilan jami; storno/qaytarishlarsiz). `qoldiq` ga `sana` berilsa — shu sanadagi ostatka.
+ *   asbob_royxat | asbob_kimda | asbob_tarix | asbob_yoz — asbob va uskunalar (kimda, muddat, qiyoslash); asbob_kadr — bitta xodim qo'lidagilar (kompaniya darajasida, HR ham o'qiydi).
  *   lugat_royxat / lugat_tahrir — «Ombor lug'ati»: kompaniyaning tasdiqlangan sinonimlari (material iborasi → nom, yetkazuvchi aliasi); tahrir: qosh | nomla | birlashtir | ochir.
  *   tahlil javobiga qo'shilganlar (orqaga mos): `holat:'savol'` + `kod:'material'|'kontragent'` + `variantlar[]` (3–5 mavjud variant + «Yangi»; tugma `tanlov` ni keyingi so'rovga qo'shing:
  *   {nomi,birligi} | {nomi,yangi:true} | {kontragent} | {kontragent,kontragent_yangi:true} | {obyekt}); preview.yangi_element / yangi_kontragent / narx_taklif ({narx QQS siz, sana} yoki null).
@@ -41,6 +42,7 @@ import { narxBilanga, narxRejimTekshir, narxSizga } from '../../src/lib/ombor-mo
 import { vositaSorov } from '../_shared/ombor-vositalar';
 import { katalogNomzodlari, lugatYukla, oxirgiNarx, oyrenishSaqla, type OyrenishYozuv } from '../_shared/ombor-lugat';
 import { birlikLugat, kontragentAjrat, lugatKalit, lugatMosla, lugatSavol, nomzodYigish, oyrenishYozuvi } from '../../src/lib/ombor-moslash/lugat';
+import { ASBOB_AMALLAR, asbobFiltr, asbobYozuv, type AsbobAmal } from '../_shared/ombor-asbob';
 import { serverQaytar, serverSarfla, sarfRad } from '../_shared/hujjat-sarf';
 import { RasmiyVaraq, rasmiyKitob } from '../../src/lib/hujjat-yozuvchi/rasmiy';
 
@@ -234,6 +236,30 @@ async function kochirish(env: Env, s: Sess, aid: number, b: Record<string, unkno
   return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
 }
 
+/** Asbob va uskunalar (20270303161000): kimga berildi, kim qaytardi, hozir kimda. Shakl `_shared/ombor-asbob.ts` da, qoidalar (qoldiq, xodim, qiyoslash, storno) bazada. Pul yo'q. */
+async function asbob(env: Env, baza: Record<string, unknown>, b: Record<string, unknown>, amal: AsbobAmal, lim: number, off: number): Promise<Response> {
+  let r: { status: number; data: Record<string, unknown> | null };
+  if (amal === 'asbob_yoz') {
+    if (typeof b.operation_id !== 'string' || !UUID.test(b.operation_id)) return fail('OPERATION_ID_REQUIRED', 400);
+    const y = asbobYozuv(b.harakat, b.yuk); if (!y) return fail('INVALID_INPUT', 400);
+    r = await rpc(env, 't2_ombor_asbob_yoz_v1', { ...baza, p_amal: y.amal, p_yuk: y.yuk, p_operation_id: b.operation_id });
+  } else if (amal === 'asbob_kimda') r = await rpc(env, 't2_ombor_asbob_kimda_v1', baza);
+  else if (amal === 'asbob_tarix') {
+    const id = butun(b.asbob_id), op = butun(b.operatsiya_id); if ((b.asbob_id != null && !id) || (b.operatsiya_id != null && !op)) return fail('INVALID_INPUT', 400);
+    r = await rpc(env, 't2_ombor_asbob_tarix_v1', { ...baza, p_asbob_id: id, p_operatsiya_id: op, p_limit: lim, p_offset: off });
+  } else r = await rpc(env, 't2_ombor_asbob_royxat_v1', { ...baza, p_filtr: asbobFiltr(b.filtr), p_limit: lim, p_offset: off });
+  return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+}
+
+/** Bitta xodim qo'lidagi asboblar - kompaniya darajasida (ombor tanlanmaydi): HR kartasi va ishdan bo'shash tekshiruvi. Faqat o'qish. */
+async function asbobKadr(env: Env, s: Sess, aid: number, b: Record<string, unknown>): Promise<Response> {
+  const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
+  const rad = ruxsat(s, kid, false); if (rad) return rad;
+  const kadr = butun(b.kadr_id); if (!kadr) return fail('INVALID_INPUT', 400);
+  const r = await rpc(env, 't2_ombor_asbob_kadr_v1', { p_actor_id: aid, p_kompaniya_id: kid, p_kadr_id: kadr });
+  return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const origin = ctx.request.headers.get('Origin');
   if (ctx.request.headers.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== new URL(ctx.request.url).origin)) return fail('ORIGIN_INVALID', 403);
@@ -262,10 +288,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (amal === 'narx_paket') return narxPaket(ctx.env, s, aid, b);
   if (amal === 'narx_juft_royxat' || amal === 'narx_juft_yoz') return narxJuft(ctx.env, s, aid, b, amal === 'narx_juft_yoz');
   if (amal === 'kochirish_royxat' || amal === 'kochirish_yoz' || amal === 'kochirish_bekor') return kochirish(ctx.env, s, aid, b, amal.slice(10) as 'royxat' | 'yoz' | 'bekor');
+  if (amal === 'asbob_kadr') return asbobKadr(ctx.env, s, aid, b);
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
-  const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'qayd_yoz', 'zayavka_qaytar'].includes(amal);
-  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir', 'qayd_yoz', 'qayd_oxirgi', 'zayavka_qaytar'].includes(amal)) return fail('AMAL_NOMALUM', 400);
+  const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'qayd_yoz', 'zayavka_qaytar', 'asbob_yoz'].includes(amal);
+  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir', 'qayd_yoz', 'qayd_oxirgi', 'zayavka_qaytar', ...ASBOB_AMALLAR].includes(amal)) return fail('AMAL_NOMALUM', 400);
   const rad = ruxsat(s, kid, false) ?? (yozish && amal !== 'tahlil' ? ruxsat(s, kid, true) : null);
   if (rad) return rad;
   const baza = { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid };
@@ -326,6 +353,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         : await rpc(ctx.env, 't2_ombor_qayd_yoz_v1', { ...umumiy, p_sana: b.sana ? String(b.sana).slice(0, 10) : null, p_malumot: b.malumot && typeof b.malumot === 'object' && !Array.isArray(b.malumot) ? b.malumot : null, p_operation_id: b.operation_id });
       return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
     }
+    case 'asbob_yoz': case 'asbob_royxat': case 'asbob_kimda': case 'asbob_tarix': return asbob(ctx.env, baza, b, amal, lim, off);
     case 'royxat': return rpcNatija(await rpc(ctx.env, 't2_ombor_harakat_royxat_v1', { ...baza, p_filtr: filtr(b.filtr), p_limit: lim, p_offset: off }));
     case 'tarix': return rpcNatija(await rpc(ctx.env, 't2_ombor_tarix_v1', { ...baza, p_kalit: String(b.kalit ?? '').slice(0, 500), p_birlik: String(b.birlik ?? '').slice(0, 100), p_limit: lim, p_offset: off }));
     case 'eslatma': return eslatma(ctx, aid, kid, sid, b);
