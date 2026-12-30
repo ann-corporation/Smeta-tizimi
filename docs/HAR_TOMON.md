@@ -10,6 +10,8 @@ Baho mezoni (uchtasi ham bo'lsa «bor»):
 
 Belgilar: **BOR** ishlaydi · **CHALA** kirsa bo'ladi, lekin yuqoridagilardan biri yetishmaydi · **YO'Q** o'z roli yoki joyi yo'q · **YANGI** shu PR da qurildi (migratsiya qo'llangach ishlaydi).
 
+> 31.12.2026: idora qatorlari (direktor, bosh muhandis, smetachi, mexanik, buxgalter, kassir, HR, geodezist) `claude/r9-idora-tomoni` bo'yicha yangilandi; migratsiyalar 20270303210000 dan boshlab qo'llangach ishlaydi. Pastdagi xulosa sonlari 23.12.2026 holati.
+
 ## 1. Xulosa
 
 | | Avval | Shu PR dan keyin |
@@ -24,10 +26,10 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 
 | Kim | Rol | Birinchi ekran | 3 bosishda qiladi | Ko'radi, nazorat qiladi | Hujjati | Nima yetishmaydi | Holat |
 |---|---|---|---|---|---|---|---|
-| Direktor | `boss`, `rahbar` | Rahbar paneli; qobiqda «Sizdan kutilmoqda» | Tasdiqlash, obyektga kirish | Obyektlar, pul, qarz, endi darvoza ham | Imzo | Panel raqamga boy, bitta rasmli xulosa kam | BOR |
-| Bosh muhandis | yo'q (lavozim ro'yxatida bor) | `rahbar` yoki `pto` ekrani | Shu rolnikini | Shu rolnikini | Texnik tasdiq | O'z roli va «texnik qarorlar navbati» yo'q | YO'Q |
+| Direktor | `boss`, `rahbar` | Rahbar paneli: tepada besh qatorli xulosa (qaror, pul, oylik ish, muammoli obyekt, muddati o'tgan) | Tasdiqlash, obyektga kirish | Obyektlar, pul, qarz, darvoza | Imzo | Jadvaldan kechikish xulosada hisoblanmaydi, sahifasiga havola bor | BOR |
+| Bosh muhandis | `bosh_muhandis` | Texnik qarorlar navbati: nechta kutmoqda, nechtasining muddati o'tgan | F-2 tasdig'i, ichki nazorat, hujjat zanjiri qadami | Smeta, narx, fakt, chizma, sifat; buxgalteriya, oylik va kassa yopiq | Texnik tasdiq | Smeta o'zgarishi va subpudrat F-2 yakuniy qabuli berilmagan (egasi qarori) | YO'Q → **YANGI** |
 | PTO | `pto` | Obyektlar | F-2, АОСР, nakopitelniy | Hajm, hujjat holati | F-2, АОСР, М-29 | Birinchi ekran ro'yxat, vazifa emas | BOR |
-| Smetachi | yo'q; `pto` yoki `ekspert` bilan ishlaydi | Obyektlar | Narxlash, zamena | Smeta, narx | Smeta, asos | O'z roli yo'q; `ekspert` ning tugmalari umumiy | CHALA |
+| Smetachi | `smetachi` | Narxsiz qatorlar, asossiz qo'shimcha ishlar, tugallanmagan smetalar | Yuklash, narxlash, zamena, qo'shimcha ish | Smeta, narx, F-2 (o'qish) | Smeta, asos | Obyekt ochish va hudud narxini tanlash huquqi yo'q (egasi qarori) | CHALA → **YANGI** |
 | Prorab | `prorab` | Obyektlar; `/admin/maydon` «Bugun» | «Sizni kutmoqda»: usta hajmi, mashina, remark, ishchi xabari; fakt, tabel | Brigada, texnika, darvoza | Ish jurnali, fakt | Birinchi ekran `maydon` emas, obyektlar ro'yxati; kunlik hisobot aloqasiz saqlanmaydi | BOR |
 | Usta, brigadir | `usta`, `brigadir` | «Bugun» telefon ekrani, oflayn navbat | Hajm yozish, tabel (brigadir) | O'z naryadi | Fakt qoralamasi | Rasm `hujjat-yukla` orqali ketadi, u `document.write` so'raydi, rolda esa yo'q: **rasm rad etiladi** [kod; jonli sinalmadi]. Obyektga biriktirish faqat xarita (mindmap) ichida | CHALA |
 | Oddiy ishchi | `ishchi` | Eslatmalar va oy kalendari | «Xavf ko'rdim» + rasm (javobi ko'rinadi), «bu kun noto'g'ri», oyligi | O'z kunlari, instruktaj, himoya vositasi | Xavf xabari | Android ilovasi hali eski ekranni ochadi | YO'Q → **YANGI** |
@@ -35,13 +37,13 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | Ta'minotchi | `taminotchi` | Logistika | Zayavka, tender | Narx, yetkazish | Zayavka, buyurtma | Tender g'olibi shartnoma ochmaydi [hujjat: EKOTIZIM] | BOR |
 | Logist | `dispetcher` | Logistika | Reys ochish | Reyslar, darvoza | Yo'l varaqasi | Kabinetda «taklif kodi» ekrani chiqardi, tuzatildi. Bitta xaritali markaz alohida PR da (#1220) | CHALA |
 | Haydovchi | `haydovchi` | Haydovchi rejimi: yaqin yuk, qadamlar | Keldi, yuklandi, yetkazdi | O'z reysi, daromadi | TTN, foto isbot, imzo | Usta ekraniga tushardi va o'z sahifasiga ruxsati yo'q edi, **tuzatildi** | CHALA → **BOR** |
-| Mexanik | `mexanik` | ERP | Texnika yozuvi | Moto-soat, holat | Texnika jurnali | Birinchi ekran umumiy, «qaysi mashina to'xtab turibdi» demaydi | CHALA |
-| Buxgalter | `bugalter` | Obyektlar | Bank, to'lov, eksport | Qarz, QQS, kassa | To'lov, ЭСФ, sverka | Birinchi ekran obyektlar ro'yxati, buxgalteriya emas | BOR |
-| Kassir | yo'q (lavozim bor) | Buxgalter ekrani | Kassa tabida yozish | Butun buxgalteriya: **keragidan ko'p** | Kassa orderi | Faqat kassani ko'radigan rol yo'q | YO'Q |
-| HR | `kadr` | ERP | Xodim, tabel | Tabel, hujjat muddati | Buyruq, tabel | Birinchi ekran HR emas, ERP | CHALA |
+| Mexanik | `mexanik` | «N mashina to'xtab turibdi»: sababi va qachondan | Soat yozish, buzildi/ishga tushdi, yo'l varaqasi | O'z texnikasi, hujjat muddati; tarif va narx yopiq | Yo'l varaqasi, soat hisoboti, ЭСМ-7 | Fayl yuklab olish token narxini kutadi; reja bo'yicha TO ma'lumoti bazada yo'q | CHALA → **BOR** |
+| Buxgalter | `bugalter` | Moliya: bugun to'lanadigan, o'tkazilmagan bank qatorlari, imzosiz F-2, 60 kundan oshgan qarz | Bank, to'lov, eksport | Qarz, QQS, kassa | To'lov topshiriqnomasi, ЭСФ, sverka | To'lov topshiriqnomasini yuklab olish token narxini kutadi; bank blankasi bilan solishtirilmagan | BOR |
+| Kassir | `kassir` | Kassa: qoldiq, kirim, chiqim | Kirim va chiqim orderi | Faqat kassa daftari; qarz, bank, oylik va boshqa hujjatlar yopiq | Kassa orderi (ПКО/РКО) | Storno buxgalterda; КО-4 bosma shakli yo'q | YO'Q → **YANGI** |
+| HR | `kadr` | Kadrlar: «Bugun sizdan kutilmoqda» (tabel, tibbiy ko'rik, buyruqsiz xodim) | Xodim, tabel, buyruq | Tabel, hujjat muddati | Ishga olish, bo'shatish, ta'til buyrug'i, shartnoma, T-13 | 5 hujjatni yuklab olish token narxini kutadi; shartnoma tugash sanasi va pasport muddati maydoni yo'q | CHALA → **BOR** |
 | Mehnat muhofazasi | `mehnat_muhofaza` | «Bugun N kishini ishga qo'ymang» | Instruktaj, naryad, hodisa | Kimga nima yetishmaydi, darvoza xabarlari | Instruktaj jurnali, naryad-ruxsat | Darvoza xabari ekran tepasida, hodisa shaklini muhandis bir bosishda ochadi; jurnalga o'zi o'tmaydi (egasi qarori) | CHALA → **YANGI** |
 | Laborant | `laborant` | Laboratoriya: «Bugun» (sinov kuni kelganlar, javobsiz so'rovlar) | Namuna olish, protokol (o'z obyekti yoki so'rov bo'yicha), fayl | Kelgan so'rovlar, namunalar; summasiz | Sinov protokoli | «Mos» protokol ish qatori bo'yicha АОСР ga o'zi ilova bo'ladi, akt egasi uzadi. Roldagi `document.write` aktni «qog'ozda imzolangan» qilishga ham yetadi (egasi qarori kerak) | BOR (migratsiya 20270303203000 dan keyin) |
-| Geodezist | yo'q (lavozim bor) | Yo'q; `/admin/maydon` ichida bitta tab | Ijro sxemasi | Sxema navbati | Ijro sxemasi, geodezik akt | Rol yo'q, ishini prorab yoki PTO kiritadi | YO'Q |
+| Geodezist | `geodezist` | «Bugun» tugmalari | Ijro sxemasi | Chizma, fakt, sifat; narx va pul yopiq | Ijro sxemasi, geodezik akt | O'z ekrani maydon ishlarida quriladi | YO'Q → CHALA |
 | **Qorovul** | `qorovul` | «Sizdan kutilmoqda»: yuk, propusk, aylanish | Kirdi, chiqdi, to'xtatdim, xavf | Kim ichkarida, kunning yozuvlari | Darvoza jurnali | Aylanish vaqti obyekt bo'yicha sozlanadi (20270303201000, qo'llanmagan); ilovada eslatma (push) yo'q | YO'Q → **YANGI** |
 
 ## 3. Tashqi tomonlar

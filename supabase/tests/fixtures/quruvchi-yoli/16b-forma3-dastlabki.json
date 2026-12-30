@@ -12,7 +12,7 @@
         "oy": "2026-11-01",
         "holat": "tasdiqlangan",
         "raqam": "F2-11",
-        "akt_id": 5,
+        "akt_id": 3,
         "obyekt_id": 2
       }
     ],
@@ -64,7 +64,7 @@
         "subpudratchilar": []
       },
       "akt_ids": [
-        5
+        3
       ],
       "ustamasiz": 0
     },
@@ -116,7 +116,7 @@
         "subpudratchilar": []
       },
       "akt_ids": [
-        5
+        3
       ],
       "ustamasiz": 0,
       "qoralama_soni": 0,

@@ -25,7 +25,7 @@ export async function tolovHujjatTayyorla(kid: number, x: BuxTolov, obyektNom?: 
   const [tomon, kontekst] = await Promise.all([tomonlarYukla(kid, x.kontragent_id, x.kontragent), kontekstOl(kid, x.obyekt_id)]);
   return tolovTopshiriqHujjat({
     tolov: { id: x.id, sana: x.sana, summa: x.summa, tur: x.tur, yonalish: x.yonalish, hujjat_raqam: x.hujjat_raqam, izoh: x.izoh, shartnoma_raqam: x.shartnoma_raqam, kontragent: x.kontragent },
-    tolovchi: tomon.tolovchi, oluvchi: tomon.oluvchi, qqsTolovchi: tomon.qqsTolovchi, shartnomaSana: kontekst.shartnoma?.sana ?? null, kontekst, obyektNom: obyektNom ?? kontekst.obyektNom ?? null,
+    tolovchi: tomon.tolovchi, oluvchi: tomon.oluvchi, qqsTolovchi: tomon.qqsTolovchi, shartnomaSana: kontekst.shartnoma?.sana ?? null, obyektNom: obyektNom ?? kontekst.obyektNom ?? null,
   });
 }
 export async function dopKelishuvTayyorla(kid: number, obyektId: number, qator: QoshimchaGuruh, obyektNom?: string | null): Promise<HujjatNatija> {

@@ -28,6 +28,8 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | Qadam | Holat | Qayerda qoqiladi | Dalil |
 |---|---|---|---|
 | Kirganda o'z ishi | tuzatildi | «Obyektlar» ochilardi, endi «Moliya» (egasi tasdiqladi) | `boshSahifa.test.ts` |
+| Birinchi ekranda nima kutayotgani | tuzatildi | to'lash kerak, xarid, bank navbati, imzo sanasi yo'q F-2, F-3 siz F-2, 60 kunlik qarz; o'qilmagani nomi bilan aytiladi. Imzosiz akt soni `20270303210500` qo'llangach | `bugalter-bugun.test.ts`, `idora-xulosa-pglite.mjs` |
+| To'lov topshiriqnomasi | chala | bank nomi, maqsad kodi, rahbar va bosh hisobchi imzosi, bank belgisi qo'shildi; yo'g'i bo'sh chiziq va ro'yxatda. Narx kaliti yo'q: faqat ko'rish. Rasmiy blank bilan solishtirilmagan | `aniqlik.test.ts` |
 | Obyekt va loyiha nomini ko'rish | tuzatildi | 36 sahifaning hammasida 403 edi: pulni qayerga yozishni bilmasdi | `idora-ruxsat.test.ts` |
 | Shartnoma kiritish | tuzatildi | darvoza `document.write` so'rardi, baza esa buxgalterga ruxsat bergan | `write-command-policy.ts` |
 | To'lov kiritish va qarz | tuzatildi | o'qish xatosi «to'lov kiritilmagan» deb ko'rinardi; baza id si chiqardi; o'lik «Excel» tugmasi; bekor qilish yo'q edi | `TolovFaktura.test.tsx` |
@@ -45,8 +47,9 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | Qadam | Holat | Qayerda qoqiladi | Dalil |
 |---|---|---|---|
 | Kirganda o'z ishi | tuzatildi | texnika sahifasiga tushardi, endi «Kadrlar» ga | `BoshRol.test.tsx` |
+| Birinchi ekranda nima kutayotgani | tuzatildi | o'tgan oy tabeli, belgilanmagan kunlar, tibbiy ko'rik va guvohnoma muddati, buyruq kerak odamlar (ismni bosish hujjatni ochadi). Mehnat shartnomasi tugashi va pasport muddati uchun maydon yo'q | `KadrBugun.test.tsx` |
 | Ishga olish, xodim kartasi | ishlaydi | | `HrXodimlar` |
-| Buyruq, mehnat shartnomasi, karta | yo'q | beshala hujjatga narx kaliti berilmagan: yuklab olish yopiq (sababi yozilgan) | `lib/hr/hujjat/kirish.ts:27` |
+| Buyruq, mehnat shartnomasi, karta | chala | to'ldirish va bepul ko'rish ishlaydi; beshala hujjatga narx berilmagan, yuklab olish yopiq va ekran buni ochiq aytadi | `lib/hr/hujjat/kirish.ts:27` |
 | Tabel | ishlaydi | endi keyingi qadam ham aytiladi: ish haqini buxgalter hisoblaydi | `Hr.tsx` |
 | Ish haqi va KPI tablari | tuzatildi | ko'rinardi, bosilsa rad javobi chiqardi | `BoshRol.test.tsx` |
 | Jarima, bonus | tuzatildi | tasdiq tugmasi unga ishlamasdi; endi «Rahbar yoki buxgalter tasdiqlaydi» | `HrPul.tsx` |
@@ -60,9 +63,19 @@ Holat: **ishlaydi**, **chala** (odam qoqiladi), **yo'q** (oxirigacha borib bo'lm
 | Bitta ekran: pul qayerda, kim kechikyapti, qaysi obyekt zararda | tuzatildi | yangi Bosh sahifada pul haqida hech narsa yo'q edi | `BoshRol.test.tsx` |
 | Telefonda shu ekran | tuzatildi | o'ng oyna telefonda ko'rinmaydi; endi asosiy ikki ish ro'yxat tepasida | `BoshTelefon.test.tsx` |
 | Suhbat xizmati ishlamaganda | tuzatildi | butun Bosh sahifa yo'qolib qolardi | `BoshTelefon.test.tsx` |
+| Kompaniya bugun qanday: bitta xulosa | tuzatildi | pult tepasida besh gap: qaror, pul, shu oy ishi, orqadagi obyekt, kechikkan. Grafikdan orqada qolish bu yerda hisoblanmaydi (ochiq aytiladi) | `direktor-xulosa.test.ts` |
 | Obyektga tushish | ishlaydi | karta to'liq ko'rinishni ochadi | `RahbarKartalari.tsx` |
 | Telefondan tasdiqlash | boss: ishlaydi, rahbar: yo'q | rahbarda birorta yozish ruxsati yo'q | `effective-authorization.ts:116` |
 | Hamkorlar katalogi | tuzatildi | ro'yxatsiz javobda sahifa yiqilardi | `BoshRol.test.tsx` |
+
+## Ombor sanog'i
+
+| Qadam | Holat | Qayerda qoqiladi | Dalil |
+|---|---|---|---|
+| Sanash | tuzatildi | 200 dan ortiq material ko'rinmasdi; nol va minus qoldiq endi belgi bilan chiqadi | `OmborSanoq.saqlash.test.tsx` |
+| Eski sanoq | tuzatildi | oldingi kunning sonlari bugungi qoldiqni o'zgartirib yuborishi mumkin edi; endi qayta sanalmaguncha moslash yopiq | shu test |
+| Опись va сличительная | chala | komissiya va moddiy javobgar qatorlari bor, ismlar bo'sh; faqat ekranda ko'riladi, yuklab olish yo'q (narx kaliti yo'q) | `model.test.ts` |
+| Kim tasdiqlaydi | qaror kerak | sanagan odamning o'zi qoldiqni ham moslaydi, ikkinchi odam tasdig'i yo'q | `SanoqFarq.tsx` |
 
 ## Eng og'ir 10 to'siq
 

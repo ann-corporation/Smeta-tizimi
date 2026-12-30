@@ -35,7 +35,6 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   brigadir: '/admin/fakt',
   omborchi: '/admin/logistika',
   taminotchi: '/admin/logistika',
-  mexanik: '/admin/erp',
   kadr: '/admin/hr',
   inspektor: '/admin/nazorat',
   loyihachi: '/admin/loyihachi',
@@ -49,9 +48,10 @@ const ROL_BOSH_SAHIFA: Readonly<Record<string, string>> = {
   dispetcher: '/admin/logistika',
   /* Idora rollari (20270303210000). */
   bosh_muhandis: '/admin/bugun',
-  smetachi: '/admin/smeta-studio',
+  smetachi: '/admin/bugun',
   kassir: '/admin/bugun',
   geodezist: '/admin/bugun',
+  mexanik: '/admin/bugun',
 };
 
 /** Joriy kompaniya konteksti bo'yicha bosh sahifa (RolBoshSahifa ishlatadi). Kompaniya tanlanmagan (global rejim,

@@ -34,7 +34,7 @@ export function OmborAmallar({ kompaniyaId, skladId, skladNomi, yozishMumkin, on
         ))}
       </div>
       {amal === 'qabul' && <QabulQilish kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} boshMashina={mashina} onYozildi={onOzgardi} />}
-      {amal === 'sanoq' && <OmborSanoq kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} />}
+      {amal === 'sanoq' && <OmborSanoq kompaniyaId={kompaniyaId} skladId={skladId} skladNomi={skladNomi} yozishMumkin={yozishMumkin} />}
       {amal === 'meyor' && <MeyorChiqim kompaniyaId={kompaniyaId} skladId={skladId} />}
     </div>
   );

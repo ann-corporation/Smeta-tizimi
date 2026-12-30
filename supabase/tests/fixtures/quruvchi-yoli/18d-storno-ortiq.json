@@ -10,17 +10,17 @@
           "certified_quantity": -15,
           "certified_unit_price": 1000000,
           "certified_amount": -15000000,
-          "manba_akt_qator_id": 7,
+          "manba_akt_qator_id": 4,
           "raw_snapshot": {
             "source": "storno",
-            "stornoOf": 5
+            "stornoOf": 3
           }
         }
       ]
     },
     "p_actor_id": 4,
     "p_raqam": "F2-s",
-    "p_operation_id": "00000000-0000-4000-8000-967000000072",
+    "p_operation_id": "00000000-0000-4000-8000-967000000071",
     "p_manba": "sinov"
   },
   "v": {
@@ -31,7 +31,7 @@
       {
         "tartib": 1,
         "qator_id": 20,
-        "manba_akt_qator_id": 7
+        "manba_akt_qator_id": 4
       }
     ]
   }

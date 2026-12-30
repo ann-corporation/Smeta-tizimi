@@ -101,7 +101,7 @@ export const QOLADI: Record<'muallif' | 'texnik' | 'maxfiy', string[]> = {
     't2_tolov_dublikat_inkor: actor_id; t2_tolov_sorov: kim_hal_qildi; t2_tomon_aloqa: javob_actor_id, taklif_actor_id, yopish_actor_id; t2_tomon_grant: bekor_actor_id, berdi_actor_id; t2_tomon_hodisa: actor_id',
     't2_tomon_murojaat: beruvchi_actor_id, javob_actor_id, yopildi_actor_id; t2_tomon_murojaat_hujjat: actor_id; t2_tomon_taqdim: ichki_actor_id, qaror_actor_id, taqdim_actor_id',
     't2_tomon_tolov: actor_id, qaror_actor_id; t2_tomon_vakolat: bekor_actor_id, berdi_actor_id; t2_topilma: topdi_actor_id; t2_topilma_otish: actor_id; t2_topshiriq: yaratdi_actor_id; t2_topshiriq_otish: actor_id',
-    't2_tr_reys: actor_id; t2_username_tarix: foydalanuvchi_id; t2_usta_fakt_qoralama: qaror_actor_id, yozgan_actor_id; t2_xat: actor_id, olindi_actor_id; t2_xizmat_taklif: javob_actor_id; t2_yb_baho: bekor_kim',
+    't2_tr_mashina_holat: actor_id; t2_tr_reys: actor_id; t2_username_tarix: foydalanuvchi_id; t2_usta_fakt_qoralama: qaror_actor_id, yozgan_actor_id; t2_xat: actor_id, olindi_actor_id; t2_xizmat_taklif: javob_actor_id; t2_yb_baho: bekor_kim',
     't2_yb_dalil: yaratuvchi_id; t2_yb_haydovchi_hujjat: yangiladi_actor_id; t2_yb_hodisa: actor_id; t2_yb_manzil: yangilagan_id; t2_yb_mashina_hujjat: yangiladi_actor_id; t2_yb_nizo: moderator_id, ochgan_id; t2_yb_operation: actor_id',
     't2_yb_reys_hujjat: yangiladi_actor_id; t2_yb_reys_qayd: yangiladi_actor_id; t2_yb_tarif: yaratuvchi_id; t2_yb_yuk: yaratuvchi_id; t2_zayavka_xarid: keldi_kim, oldi, tolagan',
     't2_bux_tolov_muddat: aktor_id; t2_bux_topilma_yopish: yopdi_id, qaytardi_id',

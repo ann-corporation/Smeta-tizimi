@@ -14,6 +14,7 @@
     "frontend/src/lib/nav/boshSahifa.ts",
     "frontend/src/lib/reestr/tomonProfil.ts",
     "frontend/src/admin/sahifalar/Bugun.tsx",
+    "frontend/src/admin/idora/",
     "frontend/functions/_shared/ish-stoli.ts",
     "supabase/migrations/20270303210000_t2_idora_rollar_v1.sql"
   ],

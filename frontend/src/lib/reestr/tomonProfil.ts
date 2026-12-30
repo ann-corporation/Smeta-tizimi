@@ -62,16 +62,18 @@ export function rolTugmalari(rol: string | null | undefined): readonly string[] 
  *  - 'ishchi'  — oddiy ishchi (IshchiBugun: o'z kunlari, xavfsizligi, xavf xabari);
  *  - 'hse'     — mehnat muhofazasi muhandisi (HseBugun: bugun kimni ishga qo'yib bo'lmaydi);
  *  - 'haydovchi' — mavjud haydovchi rejimi (HaydovchiSahifa); avval u usta ekraniga tushardi (obyekti va smetasi yo'q edi);
+ *  - 'bosh_muhandis' | 'smetachi' | 'kassir' | 'mexanik' — idora ekranlari (admin/idora/*): texnik qarorlar, narxsiz qatorlar, kassa, to'xtab turgan mashinalar;
  *  - 'tugmalar' — boshqa rollar: rol profilidagi 4–6 katta tugma (boshqa tomon agentlari yaratgan bosh sahifalar — yetkazuvchi, loyihachi,
  *                 buyurtmachi, texnadzor, direktor — shu profil orqali HAVOLA qilinadi, takrorlanmaydi).
  * Yangi rolning o'z ekrani bo'lsa: shu yerga `BugunEkrani` qiymati va Bugun.tsx da xaritalash (1 qator).
  */
-export type BugunEkrani = 'usta' | 'qorovul' | 'ishchi' | 'hse' | 'haydovchi' | 'tugmalar';
+export type BugunEkrani = 'usta' | 'qorovul' | 'ishchi' | 'hse' | 'haydovchi' | 'bosh_muhandis' | 'smetachi' | 'kassir' | 'mexanik' | 'tugmalar';
 
 export function bugunEkrani(rol: string | null | undefined, permissions?: readonly string[] | null, superadmin = false): BugunEkrani {
   if (superadmin) return 'tugmalar';
   if (rol === 'usta' || rol === 'brigadir') return 'usta';
   if (rol === 'qorovul' || rol === 'ishchi' || rol === 'haydovchi') return rol;
+  if (rol === 'bosh_muhandis' || rol === 'smetachi' || rol === 'kassir' || rol === 'mexanik') return rol;
   if (rol === 'mehnat_muhofaza') return 'hse';
   if (permissions && permissions.includes('self.work.write') && !permissions.includes('fakt.write') && !permissions.includes('control.company.read')) return 'usta';
   return 'tugmalar';

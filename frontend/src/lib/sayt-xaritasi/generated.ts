@@ -1485,6 +1485,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_tr_hujjat_saqla_v1"
     },
     {
+      "amal": "transport_mashina_holat_v1",
+      "rpc": "t2_tr_mashina_holat_v1"
+    },
+    {
+      "amal": "transport_varaq_v1",
+      "rpc": "t2_tr_varaq_v1"
+    },
+    {
       "amal": "transport_yoqilgi_narx_saqla_v1",
       "rpc": "t2_tr_yoqilgi_narx_saqla_v1"
     },

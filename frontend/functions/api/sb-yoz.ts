@@ -431,6 +431,9 @@ const AMALLAR = {
   transport_mashina_saqla_v1: { rpc: 't2_tr_mashina_saqla_v1' },
   transport_haydovchi_saqla_v1: { rpc: 't2_tr_haydovchi_saqla_v1' },
   transport_hujjat_saqla_v1: { rpc: 't2_tr_hujjat_saqla_v1' },
+  /* Mexanik (20270303210400): buzildi / ishga qaytdi va yo'l varag'i, mashina soati (pulsiz). */
+  transport_mashina_holat_v1: { rpc: 't2_tr_mashina_holat_v1' },
+  transport_varaq_v1: { rpc: 't2_tr_varaq_v1' },
   transport_yoqilgi_narx_saqla_v1: { rpc: 't2_tr_yoqilgi_narx_saqla_v1' },
   transport_tarif_saqla_v1: { rpc: 't2_tr_tarif_saqla_v1' },
   transport_reys_saqla_v1: { rpc: 't2_tr_reys_saqla_v1' },

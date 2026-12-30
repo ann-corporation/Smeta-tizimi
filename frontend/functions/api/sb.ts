@@ -224,6 +224,8 @@ export const onRequestPost: PagesFunction<{
         obyekt_f2_bolim_paket_v1: 'obyekt_actor',
         /* WP-11: narx/norma anomaliyalari (faqat o'qish). stable; a'zolik + smeta.read RPC ichida, actor sessiyadan. */
         narx_anomaliya_v1: 'kompaniya_actor',
+        /* 20270303210300: smetachining kunlik navbati (pulsiz, faqat o'qish). stable; a'zolik + smeta.read RPC ichida, actor sessiyadan. */
+        smeta_navbat_v1: 'kompaniya_actor',
         f2_exact_qatorlar_v1: 'akt_actor',
         /* Egasi 2026-11-18 (Windows/Android ilova): bitta akt summa paketi (QQS bilan / ustamali / ustamasiz) — yagona yadro `_t2_summa_paket_v1`, faqat o'qish.
            `stable`; a'zolik + f2.read RPC ichida; actor sessiyadan. */
@@ -240,6 +242,8 @@ export const onRequestPost: PagesFunction<{
         /* Tezlik (20261222400000): akt reestri (obyekt / kompaniya) va qator muhri farqi - view'lar o'rniga keshli RPC (iflos bo'lsa jonli view). `stable`; a'zolik + f2.read / smeta.read RPC ichida. */
         akt_reestr_obyekt_v1: 'obyekt_actor',
         akt_reestr_kompaniya_v1: 'kompaniya_actor',
+        /* Imzo sanasi/raqami/skani kiritilmagan tasdiqlangan F-2 lar SONI (20270303210500): o'qish, summasiz; a'zolik + f2.read RPC ichida. */
+        akt_imzosiz_v1: 'kompaniya_actor',
         qator_muhr_farq_obyekt_v1: 'obyekt_actor',
         /* T2-GAS-EXIT-001 §5/§6: resumable F2 import job — resumption reads.
            Both RPCs are `stable` (read-only) and membership-checked inside
@@ -329,6 +333,7 @@ export const onRequestPost: PagesFunction<{
   bux_qayta_otkazish_korish_v1: 'kompaniya_actor',
   bux_bank_taklif_v1: 'kompaniya_actor',
   bux_kassa_kitob_v1: 'kompaniya_actor',
+  bux_kassa_royxat_v1: 'kompaniya_actor',
   bux_ish_haqi_holat_v1: 'kompaniya_actor',
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',
@@ -408,6 +413,8 @@ export const onRequestPost: PagesFunction<{
         sklad_markaziy_qoldiq_v1: 'kompaniya_actor',
         /* TRANSPORT v1 (20261123000000): park, reyslar, tannarx, KPI. `stable`; a'zolik + logistics.read/machinery.read RPC ichida. */
         transport_ol_v1: 'kompaniya_actor',
+        /* MEXANIK «Bugun» (20270303210400): to'xtagan mashinalar, sababi, muddatlar - pulsiz. `stable`; a'zolik + machinery.read RPC ichida. */
+        transport_mexanik_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
@@ -1109,7 +1116,7 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
-        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1'].includes(String(so.soro))) {
+        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1', 'smeta_navbat_v1'].includes(String(so.soro))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu hisob bazada hali yoqilmagan (server yangilanmagan).' });
         }
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */

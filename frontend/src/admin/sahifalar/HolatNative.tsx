@@ -99,7 +99,7 @@ export function HolatNative() {
   const { obyektlar, xato: obyektXato, yuklanmoqda: obyektYuklanmoqda } = useT2ObyektlarRoyxati(joriy?.id ?? null);
   /* Eksport xatosi — faqat xabar; daraxtni ham, keyingi eksportni ham bloklamaydi. Daraxt xatosi hook'dan. */
   const [eksportXato, setError] = useState('');
-  const [ochiqPanel, setOchiqPanel] = useState<string | null>(null);
+  const [ochiqPanel, setOchiqPanel] = useState<string | null>(requestedPanel === 'istisno' ? 'istisno' : null); // ?panel=istisno: bekor qilingan ish tasdig'iga to'g'ri havola
   const [eksportBolmoqda, setEksportBolmoqda] = useState(false);
   const [slichFaqatFarq, setSlichFaqatFarq] = useState(false);
   /* Egasi: hujjatni saytda aynan hujjatdagiday ko'rish — yuklab olinadigan faylning o'zidan. */

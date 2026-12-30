@@ -28,6 +28,19 @@ describe('buxgalter', () => {
   });
 });
 
+describe('birinchi ekran o‘qishlari (2026-12-31)', () => {
+  it('imzosiz aktlar soni: F-2 ni ko‘radigan rollarga; kadrlar, omborchi va kassirga yopiq', () => {
+    for (const rol of ['bugalter', 'boss', 'rahbar', 'pto'] as Rol[]) expect(otadi(rol, 'sb', 'POST', { soro: 'akt_imzosiz_v1' }), rol).toBe(true);
+    for (const rol of ['kadr', 'omborchi', 'kassir', 'mexanik'] as Rol[]) expect(otadi(rol, 'sb', 'POST', { soro: 'akt_imzosiz_v1' }), rol).toBe(false);
+  });
+  it('kadrlar xodimi buxgalteriya o‘qishlarini ko‘rmaydi, direktor va rahbar ko‘radi', () => {
+    for (const soro of ['bux_tolov_v1', 'bux_tolov_muddat_v1', 'bux_bank_taklif_v1', 'rahbar_pult_v1']) {
+      expect(otadi('kadr' as Rol, 'sb', 'POST', { soro }), soro).toBe(false);
+      for (const rol of ['boss', 'rahbar', 'bugalter'] as Rol[]) expect(otadi(rol, 'sb', 'POST', { soro }), `${rol} ${soro}`).toBe(true);
+    }
+  });
+});
+
 describe('kompaniya logosi (hujjat boshida)', () => {
   it('har a’zo ko‘radi, almashtirish profil huquqi bo‘lib qoladi', () => {
     for (const rol of ['pto', 'bugalter', 'kadr', 'rahbar'] as Rol[]) {

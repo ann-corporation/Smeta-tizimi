@@ -21,6 +21,7 @@ function asosiyMatn(r: Javob): { sarlavha: string; matn: string } | null {
   if (r.ok) return null;
   if (r.code === 'DUBLIKAT_OGOH') {
     const h = mavjudYozuvlar(r);
+    if (h.length === 0) return { sarlavha: t('Bunday yozuv allaqachon bor'), matn: t('Shu sana va summada kassada boshqa yozuv bor. Avval buxgalterdan aniqlang; bu boshqa to‘lov bo‘lsagina yozing.') };
     const royxat = h.map((x) => `${MANBA_NOM[x.manba_tur ?? ''] ? t(MANBA_NOM[x.manba_tur ?? '']) : x.manba_tur ?? ''}: ${x.hujjat ?? `#${x.manba_id ?? '—'}`}`).join('; ') || '—';
     const qolda = h.length > 0 && h.every((x) => x.manba_tur === 'qolda' || x.manba_tur === 'kassa');
     return { sarlavha: t('Bunday yozuv allaqachon bor'), matn: qolda

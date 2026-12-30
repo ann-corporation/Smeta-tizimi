@@ -27,7 +27,7 @@ import { oxirgiRaqam, qoldaOl, qoldaYoz, raqamniEslab } from '../../lib/hr/hujja
 
 type MaydonTuri = 'matn' | 'sana';
 type MaydonSoz = { k: QKalit; nom: string; tur?: MaydonTuri };
-type BuyruqTuri = Exclude<HrHujjatTuri, 'tabel'>;
+export type BuyruqTuri = Exclude<HrHujjatTuri, 'tabel'>;
 
 const BUYRUQ_UMUMIY: MaydonSoz[] = [{ k: 'raqam', nom: 'Hujjat raqami' }, { k: 'sana', nom: 'Hujjat sanasi', tur: 'sana' }];
 const IMZO: MaydonSoz[] = [{ k: 'rahbar', nom: 'Rahbar (F.I.O.)' }, { k: 'rahbarLavozim', nom: 'Rahbar lavozimi' }];
@@ -48,15 +48,16 @@ const Yetmaydi = () => <span className="ml-1 rounded bg-danger/15 px-1 text-[11p
 /** Hujjat berish: token kaliti belgilangan bo'lsa — token bilan; belgilanmagan bo'lsa — yuklab berilmaydi (yangi kalit o'ylab topilmaydi). */
 export async function hujjatBer(p: { kid: number; tur: HrHujjatTuri; bytes: Uint8Array; faylNomi: string; sabab: string; /** QR qaysi yozuvga bog'lanadi; xodim ismi nashr nomiga yozilmaydi. */ manba?: NashrManba | null }): Promise<boolean> {
   const kalit = HR_HUJJAT_TOKEN[p.tur];
-  if (!kalit) { toast(t('Bu hujjat uchun token kaliti hali tasdiqlanmagan — yuklab olish vaqtincha yopiq.'), 'warn'); return false; }
+  if (!kalit) { toast(t('Bu hujjat narxi hali belgilanmagan: yuklab olish yopiq, bepul ko‘rish ochiq.'), 'warn'); return false; }
   const r = await hujjatTokenBilan({ kompaniyaId: p.kid, bytes: p.bytes, hujjat: kalit, sabab: p.sabab }, () => downloadBlob(p.bytes, p.faylNomi, undefined, p.tur === 'tabel' ? { turi: 'tabel', manba: p.manba } : { turi: 'kadr_hujjati', atama: HR_HUJJAT_NOMI[p.tur], manba: p.manba }));
   toast(r.ok ? (r.xabar || t('Hujjat tayyor')) : r.xabar, r.ok ? 'ok' : 'danger');
   return r.ok;
 }
 
-export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; d: HrXodimlarJavob }) {
-  const [ochiq, setOchiq] = useState(false);
-  const [tur, setTur] = useState<BuyruqTuri>('qabul_buyruq');
+/** `boshTur` — birinchi ekrandagi eslatmadan kelganda panel shu hujjat bilan ochiq turadi. */
+export function HrHujjatPanel({ kid, xodim, d, boshTur }: { kid: number; xodim: HrXodim; d: HrXodimlarJavob; boshTur?: BuyruqTuri }) {
+  const [ochiq, setOchiq] = useState(!!boshTur);
+  const [tur, setTur] = useState<BuyruqTuri>(boshTur ?? 'qabul_buyruq');
   const [profil, setProfil] = useState<KompaniyaProfil | null>(null);
   const [ozgar, setOzgar] = useState<KadrQolda>({});
   const [band, setBand] = useState(false);
@@ -107,6 +108,7 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
           <label className="flex max-w-sm flex-col gap-1 text-[12px] text-text-mute">{t('Hujjat turi')}
             <select className="input h-8 px-2 text-[13px]" value={tur} onChange={(e) => setTur(e.target.value as BuyruqTuri)}>
               {HR_BUYRUQ_TURLARI.map((k) => <option key={k} value={k}>{t(HR_HUJJAT_NOMI[k])}</option>)}</select></label>
+          {tokenYopiq && <p className="fz-note fz-note--warn m-0 text-[13px]" role="status" data-testid="hr-narx-yoq">{t('Bu hujjat narxi hali belgilanmagan, shuning uchun faylini yuklab olish yopiq. To‘ldirish va «Bepul ko‘rish» hozir ham ishlaydi; narx belgilangach yuklash o‘zi ochiladi.')}</p>}
           {tur === 'tatil_buyruq' && <TatilTanlov kid={kid} kadrId={xodim.kadr_id} qollash={(x) => { setTatil(x); ozgart('tatilTuri', TATIL_NOMI[x.tur]); ozgart('tatilDan', x.dan); ozgart('tatilGacha', x.gacha); }} />}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {MAYDONLAR[tur].map((m) => {
@@ -141,7 +143,6 @@ export function HrHujjatPanel({ kid, xodim, d }: { kid: number; xodim: HrXodim; 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="fz-btn min-h-11" onClick={() => void korish(tur)}><Eye size={14} /> {t('Bepul ko‘rish (namuna)')}</button>
             <button type="button" className="fz-btn fz-btn--primary" disabled={band || tokenYopiq} onClick={() => void yuklash()}><Download size={14} /> {t('Excel hujjatni yuklash')}</button>
-            {tokenYopiq && <span className="text-[12px] text-text-mute">{t('Bu hujjat uchun token kaliti hali tasdiqlanmagan — yuklab olish vaqtincha yopiq.')}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-mute" data-testid="ishga-olish">
             <span>{t('Ishga olish to‘plami')}:</span>
