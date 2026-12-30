@@ -98,3 +98,7 @@
 1. 1–3-postlardan oldin saytda tekshirish (Oyni topshirish, ombor qabuli, kassa orderi).
 2. Qo'llanmagan migratsiyalar qachon qo'llanishi.
 3. Oldingi savollar hali ochiq: bepul javoblarni e'lon qilish, xarita xizmati (#1308), lentadagi kelajak sanalar.
+
+## 2026-12-30
+
+- Yangi o‘zgarish yo‘q: origin/main hali `f4f368b` (#1345). Yangi qoralama yozilmadi; 29.12 dagi egasidan kutilayotgan savollar ochiq.
