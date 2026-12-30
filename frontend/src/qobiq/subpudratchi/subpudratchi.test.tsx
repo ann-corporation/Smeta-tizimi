@@ -83,19 +83,21 @@ describe('ko‘zgu obyekt o‘z obyekti emas', () => {
 });
 
 describe('Mening ishlarim', () => {
-  it('kelishuv ishi: kelishuvga olib boradi, fakt ko‘rinadi; narxi yopiq xodimda «kelishilmagan» deyilmaydi', async () => {
+  it('kelishuv ishi: narxi yopiq xodimni bugungi ishga, rahbarni kelishuvga olib boradi; fakt ko‘rinadi; «kelishilmagan» deyilmaydi', async () => {
     const asos = { aloqa_id: 1, obyekt_id: 7, obyekt_nom: 'Namuna obyekt', gc_nom: 'Namuna GC', nom: 'Suvoq', birlik: 'm2', hajm: 10, qabul_hajm: 0, kutilayotgan_hajm: 0, qoralama_hajm: 0 };
     javoblar = {
-      sub_ishlarim: { ok: true, ishlar: [{ ...asos, id: 3, narx: null, narx_yopiq: true, qamrov_id: 21, oyna_obyekt_id: 40, oyna_qator_id: 400, fakt_hajm: 4, bugun_hajm: 1.5 }] },
+      sub_ishlarim: { ok: true, ishlar: [{ ...asos, id: 3, narx: null, narx_yopiq: true, qamrov_id: 21, oyna_obyekt_id: 40, oyna_qator_id: 400, fakt_hajm: 4, bugun_hajm: 1.5 },
+        { ...asos, id: 4, narx: 5, qamrov_id: 21, oyna_obyekt_id: 40, oyna_qator_id: 401 }] },
       sub_aktlar: { ok: true, aktlar: [] }, sub_tolov: { ok: true, aktlar: [] },
     };
     qur(<MeningIshlarim kid={9} />);
     const ish = await screen.findByTestId('mening-ish-3');
-    expect(ish.getAttribute('href')).toBe('/q/a/subpudratchi?bolim=kelishuv&id=21');
+    expect(ish.getAttribute('href')).toBe('/q/a/maydon?tab=bugun&obyekt=40');
+    expect(screen.getByTestId('mening-ish-4').getAttribute('href')).toBe('/q/a/subpudratchi?bolim=kelishuv&id=21');
     expect(ish.textContent).toContain('narx sizga ochilmagan');
     expect(ish.textContent).not.toContain('kelishilmagan');
-    expect(screen.getByTestId('mening-fakt').textContent).toMatch(/4.*1,5/);
-    expect(screen.getByTestId('mening-holat').textContent).toBe('Bajarilmoqda');
+    expect(screen.getAllByTestId('mening-fakt')[0].textContent).toMatch(/4.*1,5/);
+    expect(screen.getAllByTestId('mening-holat').map((x) => x.textContent)).toEqual(['Bajarilmoqda', 'Topshirilgan']);
   });
   it('obyekt, hajm, mening narxim, summa, holat va uch amal', async () => {
     javoblar = {

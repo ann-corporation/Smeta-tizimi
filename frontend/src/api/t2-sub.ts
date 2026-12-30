@@ -28,6 +28,8 @@ export type SubTopshiriq = {
   id: number; aloqa_id: number; sub_kompaniya_id: number; sub_nom: string; shartnoma_id: number | null;
   qator_id: number; tartib: number; kod: string | null; nom: string | null; birlik: string | null; tur: string; kat: string | null;
   smeta_hajm: number | null; smeta_narx: number | null;
+  /** Xodimda narx ruxsati yo'q: smeta va kelishilgan narx NULL keladi. */
+  narx_yopiq?: boolean;
   hajm: number; narx: number | null; qqs_foiz: number;
   qabul_hajm: number; kutilayotgan_hajm: number; gc_fakt_hajm: number;
 };

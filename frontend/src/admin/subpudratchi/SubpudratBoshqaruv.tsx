@@ -243,15 +243,16 @@ export default function SubpudratBoshqaruv() {
                     <span className="tabular-nums text-text-mute">{hajmKorsat(x.hajm)} {x.birlik} · {t('qabul')}: {hajmKorsat(x.qabul_hajm)} · {t('kutilmoqda')}: {hajmKorsat(x.kutilayotgan_hajm)}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                    {x.narx_yopiq ? <span className="text-text-mute">{t('narx sizga ochilmagan')}</span> : <>
                     <span>{t('Smeta narxi')}: {pulKorsat(x.smeta_narx)}</span>
                     <label className="flex items-center gap-1">{t('Kelishilgan narx (QQS siz)')}
                       <MoneyInput className="w-[120px] px-2 py-1 text-right text-[13px]" aria-label={t('Kelishilgan narx')} value={narxlar[x.id] ?? (x.narx == null ? '' : String(x.narx))}
                         onValueChange={(v) => setNarxlar((s) => ({ ...s, [x.id]: v }))} /></label>
-                    <button type="button" className="fz-btn fz-btn--sm" disabled={band || narxlar[x.id] === undefined} onClick={() => void narxSaqla(x)}>{t('Narxni saqlash')}</button>
+                    <button type="button" className="fz-btn fz-btn--sm" disabled={band || narxlar[x.id] === undefined} onClick={() => void narxSaqla(x)}>{t('Narxni saqlash')}</button></>}
                     <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" disabled={band} onClick={() => void bekorQil(x)}>{t('Qaytarib olish')}</button>
                   </div>
                   <div className="flex flex-wrap gap-3 text-[12.5px] tabular-nums text-text-mute">
-                    <span>{t('Smeta puli')}: {pulKorsat(m.smetaSumma)}</span><span>{t('Subpudrat narxi')}: {pulKorsat(m.subSumma)}</span><span>{t('Farq')}: <b>{pulKorsat(m.farq)}</b></span>
+                    {!x.narx_yopiq && <><span>{t('Smeta puli')}: {pulKorsat(m.smetaSumma)}</span><span>{t('Subpudrat narxi')}: {pulKorsat(m.subSumma)}</span><span>{t('Farq')}: <b>{pulKorsat(m.farq)}</b></span></>}
                     <span>{t('Qolgan hajm')}: {hajmKorsat(gcQolgan(x))}</span>
                     {ikkiMartaXavfi(x) && <span className="text-warn">{t('Siz bu qatorga o‘zingiz ham fakt kiritgansiz: {n}. Jami topshirilgan hajmdan oshmaydi.', { n: hajmKorsat(x.gc_fakt_hajm) })}</span>}
                   </div>
@@ -259,7 +260,7 @@ export default function SubpudratBoshqaruv() {
               );
             })}
           </ul>
-          {(topshiriqlar ?? []).length > 0 && (
+          {(topshiriqlar ?? []).length > 0 && !(topshiriqlar ?? []).some((x) => x.narx_yopiq) && (
             <div className="mt-3 flex flex-col gap-1 border-t border-border pt-2 text-[13px]">
               <div className="flex flex-wrap items-center gap-3"><span>{t('Smeta puli (topshirilgan hajm)')}:</span>
                 <SummaJuft obyektId={oid} ustamasiz={jami.smeta} katKesim={smetaKesim} kompaniyaId={kid} kichik /></div>

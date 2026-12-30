@@ -30,7 +30,11 @@ select pg_temp.sub_yama('public._t2_sub_qamrov_qur_v1(bigint,bigint,bigint,text,
 select pg_temp.sub_yama('public._t2_sub_qamrov_qur_v1(bigint,bigint,bigint,text,jsonb,jsonb,jsonb,bigint,boolean)', array[
   array[$a$join public.t2_qator x on x.id = d.id and x.versiya_holat = 'faol'
        -- Yuqori kelishuvning «kelishilgan narx» satri pastga ko'chmaydi: har bo'g'inda o'ziniki qo'shiladi.
-       where not (p_usul = 'birlik' and x.kod is null and x.nom = 'Согласованная цена работ') order by x.tartib, x.id$a$, $b$join public.t2_qator x on x.id = d.id and x.versiya_holat = 'faol' order by x.tartib, x.id$b$]]);
+       where not (p_usul = 'birlik' and x.kod is null and x.nom = 'Согласованная цена работ'
+             -- shu qoidadan oldin imzolangan kelishuvda satr bor: qo'shimcha kelishuvda tarkib o'zgarmasin
+             and not exists (select 1 from public.t2_sub_qamrov m0 join public.t2_sub_qamrov_versiya v0 on v0.qamrov_id = m0.id and v0.raqam = m0.versiya
+                              cross join lateral jsonb_array_elements(v0.qatorlar) e0 cross join lateral jsonb_array_elements(e0->'bolalar') b0
+                              where m0.id = p_qamrov_id and m0.holat = 'imzolangan' and b0->>'qator_id' = x.id::text)) order by x.tartib, x.id$a$, $b$join public.t2_qator x on x.id = d.id and x.versiya_holat = 'faol' order by x.tartib, x.id$b$]]);
 select pg_temp.sub_yama('public.t2_sub_qamrov_qk_yubor_v1(bigint,bigint,bigint,integer,jsonb,jsonb,text,uuid)', array[
   array[$a$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;
   if not v_bp then v_bad := public._t2_sub_qk_pastga_v1(m.id, v_yangi, false); if v_bad is not null then return v_bad; end if; end if;$a$, $b$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;$b$]]);
@@ -39,6 +43,27 @@ select pg_temp.sub_yama('public.t2_sub_qamrov_qk_javob_v1(bigint,bigint,bigint,i
   v_bad := public._t2_sub_qk_pastga_v1(m.id, j.qatorlar, v_bp); if v_bad is not null then return v_bad; end if;$a$, $b$if v_bad is not null then return public._t2_sub_qk_xato_v1(v_bad); end if;$b$]]);
 select pg_temp.sub_yama('public._t2_sub_oyna_yarat_v1(bigint,bigint)', array[
   array[$a$regexp_replace(v_nom, '( \(subpudrat [0-9]+\))+$', '') || ' (subpudrat '$a$, $b$v_nom || ' (subpudrat '$b$]]);
+select pg_temp.sub_yama('public.t2_sub_qamrov_javob_v1(bigint,bigint,bigint,integer,text,jsonb,jsonb,text,uuid)', array[
+  array[$a$when check_violation then
+        -- Kim bosganidan qat'i nazar betaraf matn: zanjirdagi begona tomon aytilmaydi.
+        if sqlerrm like 'ZANJIR_%' then return jsonb_build_object('ok', false, 'code', case when sqlerrm like 'ZANJIR_CHUQUR%' then 'ZANJIR_CHUQUR' else 'ZANJIR_BERILMAYDI' end, 'error', 'Bu ishni bu kompaniyaga berib bo''lmaydi'); end if;
+        return jsonb_build_object('ok', false, 'code', 'HAJM_ORTIQ',$a$, $b$when check_violation then return jsonb_build_object('ok', false, 'code', 'HAJM_ORTIQ',$b$]]);
+select pg_temp.sub_yama('public.t2_sub_boshqaruv_v1(bigint,bigint,bigint)', array[
+  array[$a$'smeta_narx', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then q.narx end, 'narx_yopiq', not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id),$a$, $b$'smeta_narx', q.narx,$b$]]);
+select pg_temp.sub_yama('public.t2_sub_boshqaruv_v1(bigint,bigint,bigint)', array[
+  array[$a$'narx', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then t.narx end, 'qqs_foiz'$a$, $b$'narx', t.narx, 'qqs_foiz'$b$]]);
+select pg_temp.sub_yama('public.t2_sub_oy_xulosa_v1(bigint,bigint,date,bigint)', array[
+  array[$a$'summa_qqs_siz', case when c.qator_soni > 0 and not c.narxsiz and public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then$a$, $b$'summa_qqs_siz', case when c.qator_soni > 0 and not c.narxsiz then$b$]]);
+select pg_temp.sub_yama('public.t2_sub_tolov_holati_v1(bigint,bigint)', array[
+  array[$a$then z.e else z.e || jsonb_build_object('tolangan', null) end
+      || case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then '{}'::jsonb else '{"ruxsat": false, "jami_qqs_siz": null, "shartnoma_id": null, "shartnoma_qabul_qqs_siz": null, "tolangan": null}'::jsonb end order by z.n)$a$, $b$then z.e else z.e || jsonb_build_object('tolangan', null) end order by z.n)$b$]]);
+select pg_temp.sub_yama('public.t2_tomon_taqdim_tafsilot_v1(bigint,bigint,bigint)', array[
+  array[$a$  if (v->>'ok') is distinct from 'true' then return v; end if;
+  -- Subpudrat akti nusxasida qator narxi va jami bor: narx ruxsati yo'q xodimga berilmaydi.
+  if v->'taqdim'->>'resurs' = 'sub_akt' and not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then
+    return jsonb_set(v, '{taqdim,snapshot}', (coalesce(v->'taqdim'->'snapshot', '{}'::jsonb) - 'jami_qqs_siz') || jsonb_build_object('qatorlar',
+      (select coalesce(jsonb_agg(z.e - 'narx' order by z.n), '[]'::jsonb) from jsonb_array_elements(coalesce(v->'taqdim'->'snapshot'->'qatorlar', '[]'::jsonb)) with ordinality z(e, n))));
+  end if;$a$, $b$  if (v->>'ok') is distinct from 'true' then return v; end if;$b$]]);
 select pg_temp.sub_yama('public.t2_sub_qamrov_tafsilot_v1(bigint,bigint,bigint)', array[
   array[$a$perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'korish');
   if not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then
@@ -52,14 +77,6 @@ select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', a
   array[$a$'jami_qqs_siz', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then coalesce(a.summa_qqs_siz, case when v_narxsiz = 0 then v_jami end) end$a$, $b$'jami_qqs_siz', coalesce(a.summa_qqs_siz, case when v_narxsiz = 0 then v_jami end)$b$]]);
 
 drop trigger if exists t2_sub_oyna_zanjir_qorovul on public.t2_sub_topshiriq;
-create or replace function public._t2_sub_zanjir_daraja(p_topshiriq_id bigint) returns integer
-language sql stable security definer set search_path = public, pg_temp as $$
-  with recursive up(id, ota, n) as (
-    select t.id, t.ota_topshiriq_id, 1 from public.t2_sub_topshiriq t where t.id = p_topshiriq_id
-    union all
-    select t.id, t.ota_topshiriq_id, up.n + 1 from public.t2_sub_topshiriq t join up on t.id = up.ota where up.n < 50)
-  select max(n) from up
-$$;
 
 create or replace function public.t2_sub_zanjir_v1(p_actor_id bigint, p_kompaniya_id bigint, p_aloqa_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$

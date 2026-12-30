@@ -5945,7 +5945,7 @@
 "Hajm o‘qilmadi — «Qabul» ichida tekshiring":"Volume could not be read — check it inside “Accept”",
 "Hajm o‘zgarishi":"Quantity change",
 "Hajm o‘zgarmaydi":"The quantity does not change",
-"Hajm o‘zingiz bajargan va pastdagi subpudratchiga bergan hajmdan kam bo‘lmaydi. Avval o‘sha kelishuvni kamaytiring.":"The volume cannot be less than what you did yourself plus what you gave to your subcontractor. Reduce that agreement first.",
+"Hajm o‘zingiz bajargan va pastga bergan hajmdan kam bo‘lmaydi. Ish pastga berilgan bo‘lsa, avval o‘sha kelishuvni kamaytiring.":"The volume cannot be less than what you did yourself plus what you gave to your subcontractor. If work was passed down, reduce that agreement first.",
 "Hajm qoldig‘i o‘qilmadi — limit oldindan ko‘rsatilmadi (server tasdiqda tekshiradi).":"The volume balance could not be read — the limit is not shown in advance (the server checks it on approval).",
 "Hajm qoldiqdan ko‘p bo‘lsa, tizim ogohlantiradi — tekshirib yuboring.":"If the volume exceeds the remainder, the system warns you — check before sending.",
 "Hajm qoldiqdan oshmasligi kerak.":"The volume must not exceed the remainder.",

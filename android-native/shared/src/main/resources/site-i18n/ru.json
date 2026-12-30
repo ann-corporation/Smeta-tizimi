@@ -5945,7 +5945,7 @@
 "Hajm o‘qilmadi — «Qabul» ichida tekshiring":"Объём не прочитан — проверьте внутри «Принять»",
 "Hajm o‘zgarishi":"Изменение объёма",
 "Hajm o‘zgarmaydi":"Объём не меняется",
-"Hajm o‘zingiz bajargan va pastdagi subpudratchiga bergan hajmdan kam bo‘lmaydi. Avval o‘sha kelishuvni kamaytiring.":"Объём не может быть меньше выполненного вами и переданного нижнему субподрядчику. Сначала уменьшите то соглашение.",
+"Hajm o‘zingiz bajargan va pastga bergan hajmdan kam bo‘lmaydi. Ish pastga berilgan bo‘lsa, avval o‘sha kelishuvni kamaytiring.":"Объём не может быть меньше выполненного вами и переданного нижнему субподрядчику. Если работа передана ниже, сначала уменьшите то соглашение.",
 "Hajm qoldig‘i o‘qilmadi — limit oldindan ko‘rsatilmadi (server tasdiqda tekshiradi).":"Остаток объёма не прочитан — лимит заранее не показан (сервер проверит при утверждении).",
 "Hajm qoldiqdan ko‘p bo‘lsa, tizim ogohlantiradi — tekshirib yuboring.":"Если объём больше остатка, система предупредит — проверьте и отправьте.",
 "Hajm qoldiqdan oshmasligi kerak.":"Объём не должен превышать остаток.",

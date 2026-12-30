@@ -56,7 +56,7 @@ export function MeningIshlarim({ kid }: { kid: number }) {
             const h = ishHolati(i, tolandi.has(juftKaliti(i.aloqa_id, i.obyekt_id)));
             return (
               <li key={i.id}>
-                <Link to={i.oyna_obyekt_id != null && i.qamrov_id != null ? `/q/a/subpudratchi?bolim=kelishuv&id=${i.qamrov_id}` : `/q/a/subpudratchi?obyekt=${i.obyekt_id}`} data-testid={`mening-ish-${i.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2.5 hover:bg-surface-3">
+                <Link to={i.oyna_obyekt_id != null && (i.narx_yopiq || i.qamrov_id == null) ? `/q/a/maydon?tab=bugun&obyekt=${i.oyna_obyekt_id}` : i.oyna_obyekt_id != null ? `/q/a/subpudratchi?bolim=kelishuv&id=${i.qamrov_id}` : `/q/a/subpudratchi?obyekt=${i.obyekt_id}`} data-testid={`mening-ish-${i.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2.5 hover:bg-surface-3">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-[13px] text-text-dim">{i.obyekt_nom} · {i.gc_nom}</span>
                     <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-semibold ${RANG[h]}`} data-testid="mening-holat">{t(ISH_HOLATI_NOMI[h])}</span>

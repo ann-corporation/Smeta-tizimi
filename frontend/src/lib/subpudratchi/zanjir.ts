@@ -4,7 +4,7 @@
  * Ko'rinish qoidasi serverda: har bog'in aktor tomon bo'lgan shartnoma (bir qadam yuqori / past), uchinchi tomon chiqmaydi.
  */
 export type ZanjirBogin = {
-  topshiriq_id: number; aloqa_id: number; daraja: number; men: 'beruvchi' | 'oluvchi';
+  topshiriq_id: number; aloqa_id: number; daraja: number | null; men: 'beruvchi' | 'oluvchi';
   beruvchi_nom: string | null; oluvchi_nom: string | null;
   hajm: number; narx: number | null; qqs_foiz: number;
   qabul_hajm: number; kutilayotgan_hajm: number; qabul_akt_soni: number; qabul_summa_qqs_siz: number | null;
@@ -19,7 +19,8 @@ export type ZanjirHisob = {
 };
 export type ZanjirTugun = {
   qator_id: number; obyekt_id: number; obyekt_nom: string | null; kod: string | null; nom: string | null; birlik: string | null;
-  men_daraja: number; ildiz: boolean; yuqori_yopiq: boolean; yuqori: ZanjirBogin | null; pastki: ZanjirBogin[]; hisob: ZanjirHisob;
+  /** Faqat bosh pudratchida 0; pastdagilarda NULL: yuqorida nechta kompaniya borligi aytilmaydi. */
+  men_daraja: number | null; ildiz: boolean; yuqori_yopiq: boolean; yuqori: ZanjirBogin | null; pastki: ZanjirBogin[]; hisob: ZanjirHisob;
   /** Kelishuv (ko'zgu obyekt) orqali bog'langan bo'g'in. */
   oyna?: boolean;
 };

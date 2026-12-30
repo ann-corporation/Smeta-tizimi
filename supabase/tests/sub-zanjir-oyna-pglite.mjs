@@ -148,6 +148,9 @@ await jadval('t2_obyekt_imzochi');
 for (const x of iboralar('20261111500000_t2_obyekt_imzochi_v1.sql')) if (/^create unique index[^;]*t2_obyekt_imzochi_/i.test(x)) await db.exec(x);
 await db.exec('set check_function_bodies = off');
 await db.exec(oqi('20270208000500_t2_tolov_zanjir_v1.sql'));
+await jadval('t2_sub_kun_qaror');
+await db.exec('alter table public.t2_sub_akt_qator add column if not exists kunlik jsonb');
+for (const [nom, k] of [['_t2_pul_yaxlit_v1', null], ['t2_sub_oy_xulosa_v1', 4]]) await f(nom, k);
 await db.exec('set check_function_bodies = on');
 await db.exec(oqi('20270212011300_t2_subpudrat_zanjir_v1.sql'));
 await db.exec(oqi('20270301110000_t2_sub_qamrov_v1.sql'));
@@ -160,6 +163,22 @@ const tarif = async () => ({
   trigger: await q(`select tgname from pg_trigger where not tgisinternal order by 1`),
   huquq: await q(`select p.oid::regprocedure::text as imzo, has_function_privilege('anon', p.oid, 'execute') as a, has_function_privilege('service_role', p.oid, 'execute') as s from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname like '%t2_sub_%' order by 1`),
 });
+const eskiBaza = await db.clone();
+const imzolaDb = async (d) => {
+  const c = async (fn, ...a) => Object.values((await d.query(`select public.${fn}(${a.map((_, i) => '$' + (i + 1)).join(',')})`, a)).rows[0])[0];
+  await d.exec('drop index if exists public.t2_sub_topshiriq_qator_ildiz_faol_uq');
+  const taklif = async (kim, aloqa, ob, qid, hajm, narx) => {
+    const s = await c('t2_sub_qamrov_saqla_v1', ...KOMP[kim], aloqa, ob, 'birlik', '{}', J([{ qator_id: qid, hajm, narx }]), 12, null, null, null, null, randomUUID()); assert.equal(s.ok, true, J(s));
+    const y = await c('t2_sub_qamrov_yubor_v1', ...KOMP[kim], s.id, randomUUID()); assert.equal(y.ok, true, J(y)); return Number(s.id);
+  };
+  const imz = async (kimga, id) => { const r = await c('t2_sub_qamrov_javob_v1', ...KOMP[kimga], id, 1, 'qabul', null, null, null, randomUUID()); assert.equal(r.holat, 'imzolangan', J(r)); return Number(r.oyna_obyekt_id); };
+  const oyna = await imz('B', await taklif('A', 2, 101, 2, 60, 900));
+  const bIsh = Number((await d.query(`select id from t2_qator where obyekt_id = $1 and nom = 'Beton ishi'`, [oyna])).rows[0].id);
+  const bc = await taklif('B', 4, oyna, bIsh, 20, 800); const co = await imz('C', bc);
+  assert.equal((await d.query(`select 1 from t2_qator where obyekt_id = $1 and nom = 'Согласованная цена работ'`, [co])).rows.length, 2, 'eski tarkib: ikki satr');
+  const halqa = await taklif('B', 8, oyna, bIsh, 5, 700);
+  return { call: c, bc, bIsh, halqa };
+};
 const oldin = await tarif();
 await db.exec(oqi(MIG + '.sql'));
 const birinchi = await tarif();
@@ -170,8 +189,8 @@ assert.deepEqual(await tarif(), oldin);
 await db.exec(oqi(MIG + '.sql'));
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 const ozg = oldin.fn.filter((x) => birinchi.fn.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '')).sort();
-assert.deepEqual(ozg, ['_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', '_t2_sub_zanjir_daraja', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_ishlarim_v1',
-  't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_zanjir_v1']);
+assert.deepEqual(ozg, ['_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
+  't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1']);
 ok('migratsiya: takror qo\'llash, rollback (funksiya, indeks, trigger, huquq aynan avvalgidek), acceptance; o\'zgargan funksiyalar ro\'yxati aniq');
 
 // ───── Yordamchilar ─────
@@ -281,14 +300,14 @@ ok('tuzatishdan keyin qayta yuborish bir marta sanaladi; kelishilgan hajmdan ort
 
 // ───── Zanjir ko'rinishi ─────
 const zb = (await zan('B', 4))[0];
-assert.equal(zb.oyna, true); assert.equal(zb.ildiz, false); assert.equal(zb.men_daraja, 1);
+assert.equal(zb.oyna, true); assert.equal(zb.ildiz, false); assert.equal(zb.men_daraja, null); assert.equal(zb.yuqori.daraja, null); assert.equal(zb.pastki[0].daraja, null);
 assert.equal(zb.yuqori.beruvchi_nom, 'Sinov Qurilish'); assert.deepEqual(zb.pastki.map((x) => x.oluvchi_nom), ['Sinov Sub Ikki']);
 assert.equal(Number(zb.hisob.berilgan), 70.333333); assert.equal(Number(zb.hisob.pastga), 33.333); assert.equal(Number(zb.hisob.ozimda), 37.000333);
 assert.equal(Number(zb.hisob.farq), 37.000333); assert.equal(Number(zb.hisob.yuborishga_tayyor), 0);
 assert.deepEqual(await zan('B', 2), [zb], 'yuqori va past aloqadan ochilganda bir xil tugun');
 const za = (await zan('A', 2))[0];
 assert.equal(za.ildiz, true); assert.equal(za.yuqori, null); assert.deepEqual(za.pastki.map((x) => x.oluvchi_nom).sort(), ['Sinov Sub', 'Sinov Sub Ikki']);
-assert.equal((await zan('D', 5))[0].men_daraja, 3);
+assert.equal(za.men_daraja, 0); assert.equal((await zan('D', 5))[0].men_daraja, null, 'yuqorida nechta kompaniya borligi aytilmaydi');
 assert.equal((await call('t2_sub_zanjir_v1', ...KOMP.D, 4)).code, 'TOPILMADI');
 ok('zanjir: bir qadam yuqori va bir qadam past, hajm tenglamasi aniq');
 
@@ -320,8 +339,13 @@ const bi = (await call('t2_sub_ishlarim_v1', 31, 3)).ishlar[0];
 assert.equal(Number(bi.narx), 1000.55); assert.equal(bi.narx_yopiq, false);
 assert.equal(Number(bi.oyna_obyekt_id), ab.oyna); assert.equal(Number(bi.fakt_hajm), 70.333333); assert.equal(Number(bi.bugun_hajm), 0); assert.equal(Number(bi.pastga_hajm), 33.333);
 for (const id of [ab.id, bc.id]) for (const fn of ['t2_sub_qamrov_tafsilot_v1', 't2_sub_qamrov_hisob_kitob_v1']) assert.equal((await call(fn, 33, 3, id)).code, 'PUL_YOPIQ');
-const brJ = J([br, await call('t2_sub_zanjir_v1', 33, 3, 4), await call('t2_sub_akt_royxat_v1', 33, 3, 'kelgan'), await call('t2_sub_akt_royxat_v1', 33, 3, 'yuborilgan'), await call('t2_sub_akt_tafsilot_v1', 33, 3, yb.sub_akt_id)]);
+const brJ = J([br, await call('t2_sub_zanjir_v1', 33, 3, 4), await call('t2_sub_akt_royxat_v1', 33, 3, 'kelgan'), await call('t2_sub_akt_royxat_v1', 33, 3, 'yuborilgan'), await call('t2_sub_akt_tafsilot_v1', 33, 3, yb.sub_akt_id),
+  await call('t2_sub_tolov_holati_v1', 33, 3), await call('t2_sub_boshqaruv_v1', 33, 3, ab.oyna), await call('t2_sub_oy_xulosa_v1', 33, 3, '2026-12-01', null),
+  await call('t2_tomon_taqdim_tafsilot_v1', 33, 3, Number(yb.taqdim_id)), await call('t2_tomon_taqdim_tafsilot_v1', 33, 3, Number(yc.taqdim_id)), await call('t2_tomon_taqdimlar_v1', 33, 3, 'yuborilgan', null, null, 50), await call('t2_tomon_taqdimlar_v1', 33, 3, 'kelgan', null, null, 50)]);
 for (const x of [NARX.ab, NARX.bc, /70372/, /26669/]) assert.doesNotMatch(brJ, x);
+assert.match(brJ, /70\.333333/);
+const bosJ = J([await call('t2_sub_tolov_holati_v1', 31, 3), await call('t2_sub_boshqaruv_v1', 31, 3, ab.oyna), await call('t2_sub_oy_xulosa_v1', 31, 3, '2026-12-01', null), await call('t2_tomon_taqdim_tafsilot_v1', 31, 3, Number(yb.taqdim_id))]);
+for (const x of [NARX.ab, NARX.bc, /70372/, /26669/]) assert.match(bosJ, x, 'narx ruxsati bor rahbar uchun hech narsa yo\'qolmaydi');
 ok('narx ruxsati yo\'q xodim hajm va faktni ko\'radi, narx va summani ko\'rmaydi');
 
 // ───── Ushlanma va avans: har shartnomaning o'z sharti ─────
@@ -369,6 +393,31 @@ assert.equal((await qkJ('A', ac2.id, p4.raqam, 'qabul')).ok, true);
 assert.equal(Number((await qat(ac2.oyna, 'Beton ishi')).hajm), 16);
 assert.ok(cd2.oyna > 0);
 ok('qo\'shimcha kelishuv: hajm pastga berilgan + o\'z faktdan kam bo\'lmaydi; bosh pudratchi pastki daraja borligini bilmaydi');
+
+// Pastga berilmagan ish: o'z fakti ham himoyalanadi.
+const p6 = await call('t2_sub_qamrov_qk_yubor_v1', ...KOMP.D, cd2.id, 1, J([{ qator_id: caId, hajm: 3 }]), null, null, randomUUID());
+assert.equal(p6.ok, true, J(p6));
+const d2Ish = await qat(cd2.oyna, 'Beton ishi'); await fakt('D', cd2.oyna, Number(d2Ish.id), 5);
+assert.equal((await qkJ('C', cd2.id, p6.raqam, 'qabul')).code, 'QK_TAKLIF_ESKIRGAN');
+assert.equal((await qkJ('D', cd2.id, p6.raqam, 'bekor')).ok, true);
+const p7 = await call('t2_sub_qamrov_qk_yubor_v1', ...KOMP.D, cd2.id, 1, J([{ qator_id: caId, hajm: 4.9 }]), null, null, randomUUID());
+assert.equal(p7.code, 'QK_PASTGA_BERILGAN'); assert.equal(Number(p7.qatorlar[0].qolgan_hajm), 5);
+ok('qo\'shimcha kelishuv: pastga berilmagan ishda ham hajm o\'z faktdan kam bo\'lmaydi');
+
+// ───── Migratsiyadan OLDIN imzolangan ikkinchi daraja: qo'shimcha kelishuv ishlayveradi ─────
+{
+  const am = await imzolaDb(eskiBaza);
+  await eskiBaza.exec(oqi(MIG + '.sql'));
+  const y = await am.call('t2_sub_qamrov_qk_yubor_v1', ...KOMP.B, am.bc, 1, J([{ qator_id: am.bIsh, hajm: 25, narx: 810 }]), null, null, randomUUID());
+  assert.equal(y.ok, true, J(y));
+  const z1 = await am.call('t2_sub_qamrov_qk_javob_v1', ...KOMP.C, am.bc, y.raqam, 'qabul', null);
+  assert.equal(z1.ok, true, J(z1));
+  // Kutayotgan eski taklif (B -> A halqasi) imzolanganda betaraf rad beriladi.
+  const hq = await am.call('t2_sub_qamrov_javob_v1', ...KOMP.A, am.halqa, 1, 'qabul', null, null, null, randomUUID());
+  assert.equal(hq.code, 'ZANJIR_BERILMAYDI', J(hq));
+  await eskiBaza.close();
+}
+ok('eski ikkinchi daraja kelishuvi migratsiyadan keyin ham o\'zgartiriladi; eski halqa taklifi betaraf rad etiladi');
 
 await assert.rejects(db.exec(yon('rollback')), /SUB_ZANJIR_OYNA_ROLLBACK_NONEMPTY/);
 await db.exec('rollback');

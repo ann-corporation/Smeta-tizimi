@@ -29,7 +29,7 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
 | `ZANJIR_BERILMAYDI` | Undan yuqoridagi kompaniyaga ham bo'lmaydi; sababi aytilmaydi (begona tomon oshkor bo'lmasin) | shu yerda |
 | `ZANJIR_CHUQUR` | Ko'pi bilan 4 daraja (`_t2_sub_zanjir_max_daraja()`) | shu yerda |
 | `SUB_OYNA_OSHDI` | Oynadagi fakt (o'ziniki + pastdan qabul) kelishilgan hajmdan oshmaydi | 20270302110000 |
-| `QK_PASTGA_BERILGAN` | Qo'shimcha kelishuv hajmni pastga berilgan + o'z faktdan kam qila olmaydi | `_t2_sub_qk_pastga_v1` |
+| `QK_PASTGA_BERILGAN` | Qo'shimcha kelishuv hajmni o'z fakt + pastga berilgandan kam qila olmaydi (pastga hech narsa berilmagan bo'lsa ham) | `_t2_sub_qk_pastga_v1` |
 | `QK_TAKLIF_ESKIRGAN` | Xuddi shu holat, lekin javob beruvchi beruvchi tomon bo'lsa: pastki daraja borligi aytilmaydi | shu yerda |
 
 ## 4. Kim nimani ko'radi
@@ -42,7 +42,8 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
 
 * Oyna nomida asosiy obyekt nomi va kelishuv raqami bor, tomonlar nomi yo'q.
 * Narx ko'rish ruxsati (`narx.read` yoki `financial.read`) yo'q xodim hajm va faktni ko'radi, narx va summani ko'rmaydi (`PUL_YOPIQ`, `narx_yopiq`).
-* `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past.
+  Kelishuv, zanjir, sub akti, uning taqdim nusxasi, oylik xulosa, to'lov holati va boshqaruv ro'yxati — hammasi `_t2_tomon_pul_korinadi` bilan.
+* `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past. Daraja raqami faqat bosh pudratchiga chiqadi.
 
 ## 5. Hajm hisobi (server, aniq numeric)
 
@@ -64,6 +65,9 @@ To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi 
 2. **Subpudratchi avansi.** Har aktdan shartnomadagi foiz bo'yicha hisobga olinadimi? Hozir faqat avans summasi ko'rinadi.
 3. **Eng ko'p daraja** 4 tami?
 4. **Bosh pudratchi pastdagi kompaniyalar nomini** (narxsiz) obyektga kirish va xavfsizlik uchun ko'radimi? Hozir ko'rmaydi.
+5. **Subpudratchi prorabi** kelishilgan narx, ushlanma va avansni ko'radimi? Hozir `prorab` rolida `narx.read` bor, shuning uchun ko'radi.
+
+Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov
 

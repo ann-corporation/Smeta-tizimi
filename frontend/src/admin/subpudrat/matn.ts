@@ -45,7 +45,7 @@ export function xatoMatni(r: Pick<Rad, 'code' | 'error'>): string {
     case 'QK_QABULDAN_KAM': return t('Hajm yuborilgan yoki qabul qilingan aktlardagi hajmdan kam bo‘lmaydi.');
     case 'QK_NARX_AKTLI': return t('Akti yuborilgan ishning narxi o‘zgarmaydi.');
     case 'QK_SP_QOSHOLMAYDI': return t('Yangi ishni kelishuvga bosh pudratchi qo‘shadi.');
-    case 'QK_PASTGA_BERILGAN': return t('Hajm o‘zingiz bajargan va pastdagi subpudratchiga bergan hajmdan kam bo‘lmaydi. Avval o‘sha kelishuvni kamaytiring.');
+    case 'QK_PASTGA_BERILGAN': return t('Hajm o‘zingiz bajargan va pastga bergan hajmdan kam bo‘lmaydi. Ish pastga berilgan bo‘lsa, avval o‘sha kelishuvni kamaytiring.');
     case 'QK_TAKLIF_ESKIRGAN': return t('Subpudratchining taklifi eskirgan — qayta yuborishini so‘rang.');
     case 'ZANJIR_HALQA': return t('Bu ishni sizga shu kompaniya bergan — uni o‘ziga qaytarib topshirib bo‘lmaydi.');
     case 'ZANJIR_BERILMAYDI': return t('Bu ishni shu kompaniyaga topshirib bo‘lmaydi. Boshqa subpudratchini tanlang.');

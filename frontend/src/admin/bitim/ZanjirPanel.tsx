@@ -40,7 +40,7 @@ export function ZanjirTugunKorinish({ n }: { n: ZanjirTugun }) {
         {n.yuqori && <BoginQator b={n.yuqori} yon="yuqori" birlik={birlik} />}
         {!n.yuqori && n.ildiz && <li data-testid="zanjir-ildiz">{t('Siz — bosh pudratchi (o‘z smetangiz)')}</li>}
         {!n.yuqori && n.yuqori_yopiq && <li data-testid="zanjir-yopiq" style={{ color: 'var(--warn)' }}>{t('Yuqori bo‘g‘in yopiq: ruxsat bekor qilingan yoki zanjir uzilgan')}</li>}
-        <li style={{ fontWeight: 700 }}>{t('Siz: {d}-daraja', { d: n.men_daraja })}</li>
+        <li style={{ fontWeight: 700 }}>{n.men_daraja == null ? t('Siz') : t('Siz: {d}-daraja', { d: n.men_daraja })}</li>
         {n.pastki.map((b) => <BoginQator key={b.topshiriq_id} b={b} yon="past" birlik={birlik} />)}
       </ol>
       {h.berilgan != null && (
