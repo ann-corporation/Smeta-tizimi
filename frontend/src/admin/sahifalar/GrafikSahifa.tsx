@@ -8,6 +8,7 @@ import { grafikOl, grafikSozlamaSaqla } from '../../api/t2-grafik-avto';
 import { cashflowHisobla, grafikHisobla, type GrafikMalumot, type GrafikQator } from '../../lib/grafik/reja';
 import { GrafikGantt } from '../../components/grafik/GrafikGantt';
 import { HOLAT_NOMI, foizMatni } from '../../lib/grafik/gantt';
+import { KechikishSabablari } from '../../components/grafik/KechikishSabablari';
 import { GrafikPulOqimi } from '../../components/grafik/GrafikPulOqimi';
 import { KalendarReja } from '../../components/kalendar-reja/KalendarReja';
 import { toast } from '../../umumiy/ui/Toast';
@@ -133,6 +134,8 @@ export default function GrafikSahifa() {
                       {tanlangan.kechikishKun > 0 && <> · <b className="text-danger">{tanlangan.kechikishKun} {t('ish kuni kechikish')}</b></>}</div>
                   </div>
                 )}
+
+                {!tomon && kompaniyaId != null && <KechikishSabablari key={obyektId} natija={g} bugun={m.bugun} kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={m.obyekt.nom} />}
 
                 {tahrirlanadigan && ozli.length > 0 && (
                   <details className="rounded-md border border-border bg-surface p-3" data-testid="grafik-override">

@@ -334,6 +334,10 @@ export const onRequestPost: PagesFunction<{
         shartnoma_narx_shart_royxat_v1: 'kompaniya_actor',
         /* WP-17: shartnoma kartasi (to'liq qiymat/limit/ekspertiza, sana manbasi). stable; a'zolik + financial.read RPC ichida. */
         shartnoma_karta_royxat_v1: 'kompaniya_actor',
+        /* To'lov zanjiri (20270208000500): bitta shartnomaning aktlari, ushlanma va avans zachoti (server hisobi); yakuniy qabul sanasi va kafolat
+           (20270303163000). Yozmaydi; a'zolik + financial.read RPC ichida; shartnoma_id MAJBURIY (butun kompaniya bo'yicha og'ir so'ralmaydi). */
+        tolov_zanjir_v1: 'kompaniya_actor',
+        shartnoma_tolov_qabul_holat_v1: 'kompaniya_actor',
         shartnoma_oylik_paket_tekshir_v1: 'obyekt_actor',
         /* Egasi 2026-10-23: shartnoma svodi (nakopitelniy F2 nazorati) va akt-sverka — DS, F2 reestri, sotuv, to'lov. `stable`, a'zolik + f2.read ichida. */
         shartnoma_svod_v1: 'kompaniya_actor',
@@ -615,7 +619,8 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if (so.soro === 'shartnoma_hujjat_royxat_v1' || so.soro === 'shartnoma_narx_shart_royxat_v1' || so.soro === 'shartnoma_karta_royxat_v1') {
+      if (so.soro === 'shartnoma_hujjat_royxat_v1' || so.soro === 'shartnoma_narx_shart_royxat_v1' || so.soro === 'shartnoma_karta_royxat_v1'
+          || so.soro === 'tolov_zanjir_v1' || so.soro === 'shartnoma_tolov_qabul_holat_v1') {
         const sid = Number(so.shartnoma_id);
         if (!Number.isSafeInteger(sid) || sid <= 0) return Response.json({ ok: false, error: "shartnoma_id majburiy" });
         q.set('p_shartnoma_id', String(sid));
@@ -1106,6 +1111,9 @@ export const onRequestPost: PagesFunction<{
         }
         if (so.soro === 'aosr_jurnal_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && (so.soro === 'tolov_zanjir_v1' || so.soro === 'shartnoma_tolov_qabul_holat_v1')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ushlanma va yakuniy qabul hisobi bu bazada hali yoqilmagan.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {

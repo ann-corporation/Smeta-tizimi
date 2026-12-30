@@ -21,6 +21,7 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { obyektBelgisiz, obyektQarzi, qarz, shartnomaBelgisiz, shartnomaQarzi } from '../../lib/raqam-manba';
 import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
+import { ShartnomaTolovShart } from '../../components/shartnoma-liniya/ShartnomaTolovShart';
 
 const yorliq = 'text-[11px] font-medium uppercase tracking-wide text-text-mute';
 /** Obyekt qarzi: panelda obyekt bo'lmasa noma'lum (null). */
@@ -41,8 +42,7 @@ const DARAJA_NOM: Record<Daraja, () => string> = {
   qqs_bilan: () => t('QQS bilan'), ustamali: () => t('ustamali (QQS siz)'), ustamasiz: () => t('ustamasiz (QQS siz)'), qqs_siz: () => t('QQS siz'), soni: () => t('soni'),
 };
 const PLATFORMA_NOM: Record<PlatformaKalit, () => string> = {
-  sub_brigada: () => t('Sub → brigada / ishchi'), avans_zachet: () => t('Avans zachoti'), retention: () => t('Retention (ushlab qolish)'),
-  akt_tolov: () => t('Aktga bog‘langan to‘lov'), sub_esf: () => t('Sub ESF'),
+  sub_brigada: () => t('Sub → brigada / ishchi'), sub_esf: () => t('Sub ESF'),
 };
 const SABAB_NOM: Record<NomalumSabab, () => string> = {
   obyekt_tanlang: () => t('obyekt tanlansa hisoblanadi'), shartnoma_kesim_yoq: () => t('shartnoma kesimida manba bermaydi'),
@@ -162,6 +162,11 @@ export function TolovZanjirPaneli({ kid, shartnomalar }: { kid: number; shartnom
               </li>))}
           </ul>
         </section>
+      </div>
+      <div className="mt-2">
+        {shartnomaId == null
+          ? <p className="m-0 rounded-md border border-border/60 p-2 text-[12px] text-text-mute" data-testid="shart-shartnoma-tanlang">{t('Ushlanma, avans zachoti va yakuniy qabul sanasi shartnoma bo‘yicha: yuqorida shartnomani tanlang.')}</p>
+          : <ShartnomaTolovShart key={shartnomaId} kompaniyaId={kid} shartnomaId={shartnomaId} ochiq />}
       </div>
     </details>
   );

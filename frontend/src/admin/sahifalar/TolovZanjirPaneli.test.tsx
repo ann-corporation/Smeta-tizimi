@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const m = vi.hoisted(() => ({ svod: vi.fn(), xabar: vi.fn(), akt: vi.fn(), bosh: vi.fn(), rahbar: vi.fn() }));
+const m = vi.hoisted(() => ({ svod: vi.fn(), xabar: vi.fn(), akt: vi.fn(), bosh: vi.fn(), rahbar: vi.fn(), param: vi.fn(), hisob: vi.fn() }));
 vi.mock('../../api/t2-qarzdorlik', async (o) => ({ ...(await o<typeof import('../../api/t2-qarzdorlik')>()), qarzSvodOl: m.svod }));
 vi.mock('../../api/t2-tomon', async (o) => ({ ...(await o<typeof import('../../api/t2-tomon')>()), tolovXabarlariOl: m.xabar }));
 vi.mock('../../api/t2-sub', async (o) => ({ ...(await o<typeof import('../../api/t2-sub')>()), subAktlarOl: m.akt, subBoshqaruvOl: m.bosh }));
 vi.mock('../../api/t2-rahbar-panel', async (o) => ({ ...(await o<typeof import('../../api/t2-rahbar-panel')>()), rahbarPanelOl: m.rahbar }));
+vi.mock('../../api/t2-tolov-shart', () => { const yoq = { ok: false, code: 'FUNKSIYA_YOQ', error: '' }; return { tolovParamOl: m.param.mockResolvedValue(yoq), shartnomaHisobiOl: m.hisob.mockResolvedValue(yoq), yakuniyQabulOl: vi.fn().mockResolvedValue(yoq), tolovParamYoz: vi.fn(), yakuniyQabulYoz: vi.fn() }; });
 
 import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 
@@ -25,7 +26,11 @@ describe('TolovZanjirPaneli', () => {
     expect(screen.getAllByText('QQS bilan').length).toBeGreaterThan(0);
     expect(screen.getByText('ustamali (QQS siz)')).toBeTruthy();
     expect(screen.getByText('ustamasiz (QQS siz)')).toBeTruthy();
-    for (const k of ['sub_brigada', 'avans_zachet', 'retention', 'akt_tolov', 'sub_esf']) {
+    for (const k of ['avans_zachet', 'retention', 'akt_tolov']) expect(screen.queryByTestId(`katak-${k}`)).toBeNull(); // endi shartnoma kesimida serverdan
+    expect(screen.getByTestId('shart-shartnoma-tanlang')).toBeTruthy(); expect(m.param).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Shartnoma kesimi'), { target: { value: '1' } });
+    await waitFor(() => expect(m.param).toHaveBeenCalledWith(1, 1)); expect(m.hisob).toHaveBeenCalledWith(1, 1);
+    for (const k of ['sub_brigada', 'sub_esf']) {
       expect(h(k).dataset.holat).toBe('platforma');
       expect(h(k).textContent).toBe('Platforma kutilmoqda');
       expect(/\d/.test(h(k).textContent ?? '')).toBe(false);
