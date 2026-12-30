@@ -8,24 +8,25 @@
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { BOSHLANG_SQL, asosJadvallar, migratsiyalarniYurgiz } from './lib/quruvchi-bootstrap.mjs';
+import { bazaQur } from './lib/quruvchi-bootstrap.mjs';
 
 const T0 = Date.now();
 const runtime = process.env.PGLITE_DIR;
 const { PGlite } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/index.js')).href : '@electric-sql/pglite');
 const FIX = fileURLToPath(new URL('./fixtures/quruvchi-yoli/', import.meta.url));
-mkdirSync(FIX, { recursive: true });
+const FIX_YOZ = process.env.SINOV_FIXTURE_YOZ === '1'; // fixture faqat ataylab yangilanadi (CI ish daraxtini iflos qilmaydi)
+if (FIX_YOZ) mkdirSync(FIX, { recursive: true });
 
 // ---------- baza ----------
-let db; const boot = { jurnal: [], st: null, snap: false };
+// Prod tuzilmasi (funksiya, trigger, view) + hali qo'llanmagan migratsiyalar. SINOV_REJIM=prod — faqat bugungi prod.
+const { pg_trgm } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/contrib/pg_trgm.js')).href : '@electric-sql/pglite/contrib/pg_trgm');
+let db; let boot = { jurnal: [], st: null, snap: false };
 const SNAP = process.env.SINOV_SNAP;
 if (SNAP && existsSync(SNAP)) {
-  db = new PGlite({ loadDataDir: new Blob([readFileSync(SNAP)]) }); boot.snap = true;
+  db = new PGlite({ loadDataDir: new Blob([readFileSync(SNAP)]), extensions: { pg_trgm } }); boot.snap = true;
 } else {
-  db = new PGlite();
-  await db.exec(BOSHLANG_SQL);
-  await asosJadvallar(db, boot.jurnal);
-  boot.st = await migratsiyalarniYurgiz(db);
+  const r = await bazaQur(PGlite, { rejim: process.env.SINOV_REJIM === 'prod' ? 'prod' : 'main', ext: { pg_trgm } });
+  db = r.db; boot = { ...r.boot, snap: false };
   if (SNAP) writeFileSync(SNAP, Buffer.from(await (await db.dumpDataDir('gzip')).arrayBuffer()));
 }
 const bootMs = Date.now() - T0;
@@ -62,7 +63,7 @@ async function rpc(nom, args, capture) {
 }
 const fixList = [];
 function saqla(fayl, nom, args, natija) {
-  const f = `${fayl}.json`; fixList.push(f);
+  const f = `${fayl}.json`; fixList.push(f); if (!FIX_YOZ) return;
   writeFileSync(FIX + f, JSON.stringify({ rpc: nom, args, ...natija }, null, 2));
 }
 const sql = async (s, p = []) => (await db.query(s, p)).rows;
@@ -97,10 +98,6 @@ const rad = (r) => r.threw || r.v?.ok === false;       // rad etildi (xato yoki 
 const kod = (r) => r.threw ? (/PERMISSION_DENIED|42501|WRITE_ROLE|faol a'zosi|SUPERADMIN|DENIED/i.test(r.msg) ? 'RUXSAT' : r.msg.slice(0, 80)) : r.v?.code;
 
 export { db, rpc, sql, one, num, tiyin, lit, op, opOf, qadam, tek, eq, cannot, rad, kod, saqla, qadamlar, nuqsonlar, boot, bootMs, T0, FIX, fixList };
-// HARNESS STUB: t2_manba_belgila(text) prodda bor, repoda YO'Q (trigger-skip belgisi). No-op — haqiqiy mantiq noma'lum.
-await db.exec(`create or replace function public.t2_manba_belgila(text) returns void language sql as $$ select $$`);
-// HARNESS: inventory/indexes.json faqat indeks NOMINI beradi (ta'rifsiz) — ON CONFLICT ishlashi uchun prod indeksi qo'lda tiklanadi (ta'rif taxmin: qisman unique).
-await db.exec(`create unique index if not exists t2_xarajat_operation_id_uniq on public.t2_xarajat (operation_id) where operation_id is not null`);
 const S = {}; // senariy holati (id lar)
 
 // =====================================================================================================================
