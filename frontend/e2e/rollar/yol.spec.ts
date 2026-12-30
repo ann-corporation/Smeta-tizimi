@@ -59,7 +59,7 @@ test('PTO F-2 ni buyurtmachiga yuboradi, buyurtmachi ochib qabul qiladi', async 
   await page.locator('main').getByRole('button', { name: /№ F2-11/ }).click();
   await expect(page.getByRole('heading', { name: /№ F2-11/ })).toBeVisible();
   await expect(matn(page, 'Beton quyish')).toBeVisible();
-  const varaq = page.locator('main'); await expect(varaq.getByRole('row', { name: /Qolip/ })).toContainText('12');
+  const varaq = page.locator('main'); await expect(varaq.getByRole('row', { name: /S-B Qolip/ })).toContainText('12');
   await expect(matn(page, /Butunlik tekshiruvi: yuborilgan hujjat o‘zgarmagan/)).toBeVisible();
   const qabul = page.getByRole('button', { name: 'Qabul qilish', exact: true });
   const qabulQilingan = page.getByRole('heading', { name: /№ F2-11.*Qabul qilingan/ });

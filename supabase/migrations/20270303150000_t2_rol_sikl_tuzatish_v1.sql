@@ -133,5 +133,15 @@ select pg_temp.rol_yama('public.t2_nazorat_tekshiruv_yoz_v1(bigint,bigint,uuid,b
     v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);
     if v_ij is distinct from ob.kompaniya_id$yangi$]]);
 
+-- Obyekt puli: moliya o'qish huquqi yetadi (darvozadagi qoida bilan bir xil, buxgalter). smeta, fakt va F-2 ruxsatlari avvalgidek so'raladi; shaxsiy taqiqni darvoza tekshiradi.
+select pg_temp.rol_yama('public.t2_object_financials_v1(bigint,bigint,bigint[])', array[
+  array[$eski$perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read');$eski$, $yangi$if not public.t2_permission_allowed_v2(p_kompaniya_id,p_actor_id,'financial.read') then perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read'); end if;$yangi$]]);
+select pg_temp.rol_yama('public.t2_object_ostatka_paket_v1(bigint,bigint,bigint[])', array[
+  array[$eski$perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read');$eski$, $yangi$if not public.t2_permission_allowed_v2(p_kompaniya_id,p_actor_id,'financial.read') then perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read'); end if;$yangi$]]);
+select pg_temp.rol_yama('public.t2_kesh_financials_v1(bigint,bigint,bigint[])', array[
+  array[$eski$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'object.read');$eski$, $yangi$if not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') then perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'object.read'); end if;$yangi$]]);
+select pg_temp.rol_yama('public.t2_kesh_ostatka_paket_v1(bigint,bigint,bigint[])', array[
+  array[$eski$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'object.read');$eski$, $yangi$if not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') then perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'object.read'); end if;$yangi$]]);
+
 notify pgrst, 'reload schema';
 commit;

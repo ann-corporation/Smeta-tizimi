@@ -22,7 +22,6 @@
  */
 import { tokenJavobTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
-import { writeCommandPermission } from '../_shared/write-command-policy';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
@@ -4397,11 +4396,11 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Middleware bilan BITTA manba (write-command-policy): nom bo'yicha taxmin qilinsa, middleware o'tkazgan amal shu yerda boshqa ruxsat so'rab rad etilardi.
-         Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin (middleware bilan bir xil). */
-      const kerak = writeCommandPermission(amal, so); const platforma = kerak.startsWith('control.global'); const superadmin = sess.rol === 'superadmin';
-      const mumkin = platforma || (superadmin && !targets.size) ? superadmin : mayWriteCompanies(sess, [...targets], kerak);
-      if (!mumkin) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
+      const platforma = sess.rol === 'superadmin' && (!targets.size || dataPermission(amal,true,so).startsWith('control.global'));
+      if (!platforma) {
+        if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      }
     }
 
     /* Keep the public action names stable for old clients/tests, while

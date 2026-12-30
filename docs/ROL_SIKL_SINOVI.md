@@ -12,7 +12,7 @@ node supabase/tests/rol-sikl-pglite.mjs omborchi     # bitta rol (rollar/ dagi f
 SINOV_REJIM=prod node supabase/tests/rol-sikl-pglite.mjs   # kutayotgan migratsiyalarsiz: bugungi prod
 cd frontend && npx vite build && npx playwright test -c e2e/rollar/playwright.config.ts   # ekranlar
 ```
-Har PR da `.github/workflows/rol-sikl.yml` ikkalasini o'zi yuradi. `SINOV_BATAFSIL=1` o'tgan tekshiruvlarni ham chiqaradi.
+Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar `e2e.yml` da. `SINOV_BATAFSIL=1` o'tgan tekshiruvlarni ham chiqaradi.
 
 ## Qanday ishlaydi
 - **Baza** (`supabase/tests/lib/quruvchi-bootstrap.mjs`): repo inventari, migratsiyalar, so'ng prod tuzilmasi (`supabase/baseline/inventory/prod_tuzilma_2026-12-30.json`, faqat tuzilma, ma'lumot yo'q). Prodga hali qo'llanmagan migratsiyalar prod tuzilmasi ustida butun fayl bo'lib qo'llanadi: bu ayni paytda ularning mashqi.
@@ -35,7 +35,7 @@ Har PR da `.github/workflows/rol-sikl.yml` ikkalasini o'zi yuradi. `SINOV_BATAFS
 | Storno va yangi hajmli F-2 ning ko'rigi chiqmasdi; Forma-3 radining sababi yo'qolardi | `api/f2-qoralama-preview.ts`, `api/hujjat-nazorat.ts` |
 | Ombor tuzatilsa narx yo'qolardi; kam kelgan mol zayavkasi qulflanib qolardi; nazoratchi qabul qilgan АОСР o'zgarardi; shartnoma koeffitsienti ikkinchi marta saqlanmasdi; to'lov tahrirda manfiy bo'lardi; faktura raqami begonaga qaytardi; laboratoriya sayt tekshiruvi yoza olardi | `20270303150000_t2_rol_sikl_tuzatish_v1` |
 
-Migratsiya mavjud funksiyalarning joriy ta'rifidagi faqat kerakli parchani almashtiradi: `t2_ombor_tuzat_v1`, `t2_zayavka_xarid_oldim_v1`, `t2_zayavka_navbatim_v1`, `t2_aosr_yoz_v2`, `t2_aosr_yoz`, `t2_nakrutka_koef_saqla_v1`, `t2_f2_qoralama_preview_v1`, `t2_tolov_tahrir`, `t2_faktura_yoz`, `t2_nazorat_tekshiruv_yoz_v1`.
+Migratsiya mavjud funksiyalarning joriy ta'rifidagi faqat kerakli parchani almashtiradi: `t2_ombor_tuzat_v1`, `t2_zayavka_xarid_oldim_v1`, `t2_zayavka_navbatim_v1`, `t2_aosr_yoz_v2`, `t2_aosr_yoz`, `t2_nakrutka_koef_saqla_v1`, `t2_f2_qoralama_preview_v1`, `t2_tolov_tahrir`, `t2_faktura_yoz`, `t2_nazorat_tekshiruv_yoz_v1`, `t2_object_financials_v1`, `t2_object_ostatka_paket_v1`, `t2_kesh_financials_v1`, `t2_kesh_ostatka_paket_v1`.
 
 ## Ochiq qolgan nuqsonlar
 Ro'yxat sinovning o'zida: `grep -rho "R-[A-Z0-9-]*-[0-9]*" supabase/tests/rollar frontend/e2e/rollar | sort | uniq -c`. Guruhlari:

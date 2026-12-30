@@ -46,6 +46,7 @@ await rolSinovi('bugalter', async (c) => {
     const p = (await boss.soro('rahbar_panel_v1', {})).j.natija.kartalar; teng('direktor paneli: shu qarz + sahnadagi F-2 (31 976 611.88, to\'lanmagan)', [son(p.debitor.qiymat), son(p.debitor.tolangan)], [Math.round((QARZ + 31976611.88) * 100) / 100, 14000000]);
     const d = (await men.jadval('t2_bux_dashboard', `kompaniya_id=eq.${K}`)).j.qatorlar.find((x) => x.shartnoma_id === sh); teng("«To'lovlar» sahifasidagi to'lanmagan summa ham shu", [son(d.tolangan), son(d.debitor)], [14000000, QARZ],
       { nuqson: "R-BUGALTER-4 t2_bux_dashboard qarzni ustamasiz va QQS siz F-2 dan ayiradi: 22 560 000 - 14 000 000" });
+    for (const y of ['object-financials', 'object-ostatka']) { const ob = mumkin(`«Obyektlar» sahifasi summalari (${y})`, await men.ol('/api/' + y, { obyektlar: O })).objects?.[0]; rost(`${y}: raqam bor`, y === 'object-financials' ? Number(ob?.f2?.known) > 0 : !!ob?.paket, ob); }
     mumkin('sverka moslashtirishini ochadi', await men.soro('sverka_moslash_v1'));
     mumkin("obyekt moliyasiga qo'lda raqam kiritadi", await men.yoz('moliya_qolda_yoz_v1', { obyekt_id: O, kod: 'yakunlash_talab', qiymat: 100000, sana: '2026-12-03', izoh: 'sinov' }));
   });

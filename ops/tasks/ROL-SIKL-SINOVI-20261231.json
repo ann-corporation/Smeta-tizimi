@@ -11,7 +11,8 @@
   "owns": [
     "docs/ROL_SIKL_SINOVI.md",
     "docs/QURUVCHI_YOLI_SINOV.md",
-    ".github/workflows/rol-sikl.yml",
+    ".github/workflows/tomon-rol-contract-sql.yml",
+    "frontend/functions/_shared/write-command-policy.ts",
     "supabase/tests/lib/quruvchi-bootstrap.mjs",
     "supabase/tests/lib/rol-sahna.mjs",
     "supabase/tests/lib/rol-sinovi.mjs",
