@@ -46,7 +46,7 @@ Qaysi odamda nima borligi umumiy amaliyotdan yozildi. Aniq kompaniyada tekshiril
 | Hujjatdan to'ldirish (AI o'qish) | Ombor «Kirim» | Bor | Faqat hujjatda miqdor × narx = summa bo'lsa QQS siz deb olinadi |
 | `t2_ombor_narx_qoy_v1` (narxni keyin qo'yish) | Ombor hisoboti, «Narx qo'yish» | Bor, bittalab | Minglab kirimga amalda imkonsiz. Kuzatuvga yozmas edi, migratsiyadan keyin yozadi (QQS holati `nomalum`) |
 | `t2_skladga_yozish` | `KirimKunlikForm` (hech qayerga ulanmagan) | Yo'q | — |
-| Zayavka → «Sotib oldim» | `/admin/xarid` | Bor | Bu yo'l prod'da ishlatilmagan |
+| Zayavka → «Sotib oldim» → «Keldi» | `/admin/xarid` | Bor | Bu yo'l prod'da ishlatilmagan. Xato kirim «Kirimni bekor qilish» bilan qaytariladi (2.1) |
 | `c11_markaziy_berdim_v1`, `t2_omborchi_berdim_v1` | Markaziy ombordan obyektga berish | Yo'q | Xarid emas, ichki ko'chirish. Hisobdan chiqariladi |
 | `t2_m29_chiqim_v1`, storno | M-29, tuzatish | Yo'q | Xarid emas |
 | Android ombor ilovasi | `/api/ombor-buyruq` orqali | Yo'q | Kotlin ekranlarida narx maydoni topilmadi |
@@ -68,6 +68,13 @@ Xulosa: narxning yo'qligi intizom muammosi emas. Kirimlarning asosiy qismi kelad
 | Narx anomaliyasi | `narx-anomaliya` (20270212012200) | Smeta ichidagi shubhali narx, boshqa savol. Aralashtirilmadi |
 | Takliflar solishtiruvi, tender | `taklif_solishtirma` | Xariddan oldingi bosqich; hozircha ulanmagan |
 | Smeta/fakt material solishtiruvi | PR 1150 | Miqdor savoli; hozircha ulanmagan |
+
+### 2.1. Xarid kirimini qaytarish va zanjir (`20270303131000`, hech qayerda qo'llanmagan)
+
+- `t2_zayavka_xarid_storno_v1` (`warehouse.receive`, sabab majburiy): «Keldi» ning teskarisi bitta tranzaksiyada. Teskari harakat, obyekt qoldig'i, kirish nazorati, so'rovning yetkazilgan miqdori va holati qaytadi; xarid yana `olindi`. Asl harakat o'chirilmaydi, qaytarilgan kirimlar `t2_zayavka_xarid.storno_tarix` da turadi. 0-bo'lim 5-qoidasiga ko'ra shu kirimning amaldagi narx kuzatuvi ham bekor bo'ladi.
+- Rad etiladi: qoldiq yetmaydi, oy yopiq, qarz yoki provodka bor, ish jurnali yoki laboratoriya protokoli bog'langan, moddiy javobgar shaxs tasdiqlagan, so'rov yopilgan. Har birida keyingi qadam `lib/xarid-storno.ts` da.
+- `t2_zayavka_zanjir_v1` (faqat o'qish): smeta qatori → xarid / buyurtma → ombor kirimi → M-29. Faqat yozilgan bog'lar; nomdan taxmin yo'q, yo'q bo'g'in `null`. M-29 smeta qatori bo'yicha ko'rinadi: qaysi kirimdan sarflangani bazada yozilmaydi.
+- `t2_zayavka_qator_bogla_v1` (`procurement.write`): so'rovni smeta qatoriga ixtiyoriy bog'lash (`t2_erp_taminot.smeta_qator_id`). Smeta o'zgarmaydi.
 
 ## 3. Narx kiritish
 

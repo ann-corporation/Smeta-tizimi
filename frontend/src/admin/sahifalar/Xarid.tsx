@@ -16,6 +16,8 @@ import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { HujjatdanToldirish } from '../../components/ombor/HujjatdanToldirish';
 import { OmborHujjatTugma } from '../../components/ombor/OmborHujjatTugma';
+import { KelganXaridlar } from '../../components/ombor/KelganXaridlar';
+import { XaridZanjir } from '../../components/ombor/XaridZanjir';
 import { buyurtmaModeli, zayavkaModeli } from '../../lib/ombor-hujjat/model';
 import { menikidanZayavka, sotibdanBuyurtma, tasdiqdanZayavka, xariddanBuyurtma } from '../../lib/ombor-hujjat/manba';
 import { xaridTaklifOl, type XaridTaklif } from '../../lib/xarid-taklif';
@@ -120,6 +122,7 @@ export default function Xarid() {
               <GuruhliBandlar kompaniyaId={kid} bandlar={n.kelishi} obyektId={(x) => x.obyekt_id} band={(x) => <KeldiKarta key={x.id} x={x} kompaniyaId={kid} bekorQila={n.imkon.xarid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
+          {n.imkon.qabul && <KelganXaridlar kompaniyaId={kid} boglash={n.imkon.xarid} yangilash={n} onOzgardi={() => void yukla()} />}
           {n.imkon.tolov && n.tolash.length > 0 && (
             <Bolim nom={t('To‘lash')} soni={n.jami.tolash}>
               <TolashJami qatorlar={n.tolash} />
@@ -128,7 +131,7 @@ export default function Xarid() {
           )}
           {n.meniki.length > 0 && (
             <Bolim nom={t('Mening so‘rovlarim')} soni={n.jami.meniki}>
-              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} xaridBor={[...n.kelishi, ...n.tolash].some((x) => x.zayavka_id === z.id)} band={band} bajar={bajar} />} />
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} boglash={n.imkon.xarid} xaridBor={[...n.kelishi, ...n.tolash].some((x) => x.zayavka_id === z.id)} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {!n.imkon.sorov && !n.imkon.tasdiq && !n.imkon.xarid && !n.imkon.qabul && !n.imkon.tolov && (
@@ -324,6 +327,7 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
         {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
+      {!ochiq && <XaridZanjir kompaniyaId={kompaniyaId} zayavkaId={z.id} boglash />}
       {ochiq && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
@@ -404,6 +408,7 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
       {hujjatBelgi && <div className="text-[12px] text-text-dim" data-testid="keldi-hujjat">{t('Hujjatdan to‘ldirildi: {h}. Tekshirib «Tasdiqlash» ni bosing.', { h: hujjatBelgi })}</div>}
       {!ochiq && <HujjatdanToldirish kompaniyaId={kompaniyaId} rejim="xarid" skladId={skladId} xarid={{ nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor, obyektId: x.obyekt_id }}
         onXaridTanlandi={(r) => { setMiqdor(String(r.miqdor)); setHujjatBelgi(r.hujjat || t('hujjat')); setOchiq(true); }} />}
+      {!ochiq && <XaridZanjir kompaniyaId={kompaniyaId} zayavkaId={x.zayavka_id} boglash={bekorQila} />}
     </div>
   </>);
 }
@@ -456,7 +461,7 @@ async function zayavkaBekor(kompaniyaId: number, z: MenikiQator): Promise<YozNat
   return y.ok ? { ok: true, takror: false, javob: {} } : { ok: false, xato: 'So‘rovni bekor qilib bo‘lmadi (ruxsat yo‘q yoki holat o‘zgargan).' };
 }
 
-function MenikiKarta({ z, kompaniyaId, xaridBor, band, bajar }: { z: MenikiQator; kompaniyaId: number; xaridBor: boolean; band: boolean; bajar: Bajar }) {
+function MenikiKarta({ z, kompaniyaId, boglash, xaridBor, band, bajar }: { z: MenikiQator; kompaniyaId: number; boglash: boolean; xaridBor: boolean; band: boolean; bajar: Bajar }) {
   const bekorMumkin = BEKOR_HOLATLAR.has(z.holat) && !(z.yetkazildi != null && z.yetkazildi > 0) && !xaridBor;
   const bekor = async () => {
     if (await tasdiqSora({ matn: t('«{nom}» so‘rovi bekor qilinsinmi?', { nom: z.nomi }) })) await bajar(() => zayavkaBekor(kompaniyaId, z), 'So‘rov bekor qilindi.');
@@ -466,11 +471,14 @@ function MenikiKarta({ z, kompaniyaId, xaridBor, band, bajar }: { z: MenikiQator
   const { bog, menyu } = useKontekstMenyu();
   return (<>
     {menyu}
-    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi), ...(bekorMumkin && !band ? [{ nom: t('So‘rovni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => void bekor() }] : [])], { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
-      <Qator z={z} tepa={yetdi} />
-      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
-      <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
-      {bekorMumkin && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('So‘rovni bekor qilish')}><X /></button>}
+    <div {...bog(() => [nusxaBandi(t('Nomni nusxalash'), z.nomi), ...(bekorMumkin && !band ? [{ nom: t('So‘rovni bekor qilish'), belgi: <X size={16} />, xavfli: true, bos: () => void bekor() }] : [])], { nom: z.nomi })} className="fz-card space-y-2 p-3" data-testid="meniki-karta">
+      <div className="flex items-center gap-2">
+        <Qator z={z} tepa={yetdi} />
+        <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
+        <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
+        {bekorMumkin && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('So‘rovni bekor qilish')}><X /></button>}
+      </div>
+      <XaridZanjir kompaniyaId={kompaniyaId} zayavkaId={z.id} boglash={boglash} />
     </div>
   </>);
 }
