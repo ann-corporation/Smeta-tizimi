@@ -49,6 +49,7 @@ export async function yakuniyQabulOl(kompaniyaId: number, shartnomaId: number): 
 }
 
 type Yozildi = AktNatija & { code?: string; versiya?: number; ogohlantirish?: string | null };
+export type ShartYozish = () => Promise<Yozildi>;
 export const tolovParamYoz = (p: { kompaniyaId: number; shartnomaId: number; versiya: number; param: Partial<Record<ParamKalit, number | string | null>>; operationId: string }): Promise<Yozildi> =>
   yozAmali({ amal: 'shartnoma_tolov_param_v1', kompaniya_id: p.kompaniyaId, shartnoma_id: p.shartnomaId, kutilgan_versiya: p.versiya, param: p.param, operation_id: p.operationId });
 /** `sana: null` — yozilgan sanani bekor qilish (sabab majburiy). */

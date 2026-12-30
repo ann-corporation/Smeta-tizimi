@@ -10,7 +10,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { pulMatni } from '../../lib/format-yagona';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { yangiOperationId } from '../../api/supabase';
-import { shartnomaHisobiOl, tolovParamOl, tolovParamYoz, yakuniyQabulOl, yakuniyQabulYoz, type ShartNatija } from '../../api/t2-tolov-shart';
+import { shartnomaHisobiOl, tolovParamOl, tolovParamYoz, yakuniyQabulOl, yakuniyQabulYoz, type ShartNatija, type ShartYozish } from '../../api/t2-tolov-shart';
 import {
   avansKatak, avansQoldiqKatak, paramFarqi, qabulXatosi, qaytarishVaqtiKatak, shaklQur, ushlanmaJamiKatak, zachetKatak,
   type AktHisob, type BazaDaraja, type HisobKatak, type HisobSabab, type ParamKalit, type ParamShakl, type QabulShakl, type QabulTarix, type ShartnomaHisob, type TolovParam, type YakuniyQabul,
@@ -130,7 +130,7 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
     return () => { navbat.current += 1; };
   }, [ochildi, yukla]);
 
-  const yubor = async (eski: number, ish: () => Promise<{ ok: boolean; code?: string; error?: string; versiya?: number }>, matn: string): Promise<boolean> => {
+  const yubor = async (eski: number, ish: ShartYozish, matn: string) => {
     setBand(true);
     const r = await ish();
     setBand(false);
@@ -192,10 +192,10 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
               </div>)}
           </section>
 
-          {!hisob ? <div className="skel h-24 rounded-md" aria-busy="true" />
-            : !hisob.ok ? <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Hisob ko‘rsatilmadi')}: {xatoMatni(hisob)}</p>
-              : hisob.data == null ? <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Bu shartnoma to‘lov zanjirida yo‘q (faol emas yoki to‘lov yo‘nalishi belgilanmagan).')}</p>
-                : <Hisob h={hisob.data} />}
+          {!hisob && <div className="skel h-24 rounded-md" aria-busy="true" />}
+          {hisob?.ok === false && <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Hisob ko‘rsatilmadi')}: {xatoMatni(hisob)}</p>}
+          {hisob?.ok && hisob.data == null && <p className="m-0 text-text-mute" data-testid="shart-hisob-yoq">{t('Bu shartnoma to‘lov zanjirida yo‘q (faol emas yoki to‘lov yo‘nalishi belgilanmagan).')}</p>}
+          {hisob?.ok && hisob.data != null && <Hisob h={hisob.data} />}
 
           <section aria-label={t('Yakuniy qabul')} data-testid="shart-qabul">
             <h5 className="m-0 mb-1 text-[12.5px] font-semibold">{t('Yakuniy qabul')}</h5>
