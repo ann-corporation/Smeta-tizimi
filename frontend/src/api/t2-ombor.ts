@@ -66,6 +66,8 @@ async function chaqir<T>(tana: Record<string, unknown> | FormData, ms = 45_000):
     return j;
   } catch { return { ok: false, code: 'NETWORK' }; } finally { clearTimeout(id); }
 }
+/** Shu shlyuzning boshqa mijozlari uchun (t2-ombor-asbob.ts) — bitta tarmoq/xato yo'li. */
+export const omborShlyuz = <T>(tana: Record<string, unknown>) => chaqir<T>(tana);
 const asos = (kompaniyaId: number, skladId: number) => ({ kompaniya_id: kompaniyaId, sklad_id: skladId });
 
 export const omborKontekst = () => chaqir<{ ok: true; omborlar: { id: number; kompaniya_id: number; nomi: string; yozish: boolean }[] }>({ amal: 'kontekst' });

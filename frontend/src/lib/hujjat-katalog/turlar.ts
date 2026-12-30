@@ -242,6 +242,8 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('spisaniya_akti', 'taminot', 'Spisaniya (hisobdan chiqarish) akti', 'Акт списания', 'Write-off act'),
   y('inventarizatsiya_royxat', 'taminot', 'Inventarizatsiya ro‘yxati', 'Инвентаризационная опись', 'Stocktaking list'),
   y('inventarizatsiya_solishtirma', 'taminot', 'Inventarizatsiya solishtirma vedomosti', 'Сличительная ведомость инвентаризации', 'Stocktaking reconciliation'),
+  y('asbob_qabul_akti', 'taminot', 'Asbob qabul-topshirish akti', 'Акт приёма-передачи инструмента', 'Tool handover act'),
+  y('asbob_kartochka', 'taminot', 'Berilgan asboblar hisobi kartochkasi', 'Карточка учёта выданного инструмента', 'Issued tools record card'),
   y('ombor_qoralama', 'taminot', 'Ombor kirim qoralamasi', 'Черновик прихода на склад', 'Warehouse receipt draft'),
   y('gtd', 'taminot', 'Yuk bojxona deklaratsiyasi (GTD)', 'Грузовая таможенная декларация (ГТД)', 'Customs declaration'),
   y('taminot_sertifikat_toplam', 'taminot', 'Partiya hujjatlari to‘plami (sertifikat + nakladnoy)', 'Комплект документов партии', 'Batch document set'),
