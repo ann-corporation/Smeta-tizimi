@@ -28,9 +28,9 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | Bosh muhandis | yo'q (lavozim ro'yxatida bor) | `rahbar` yoki `pto` ekrani | Shu rolnikini | Shu rolnikini | Texnik tasdiq | O'z roli va «texnik qarorlar navbati» yo'q | YO'Q |
 | PTO | `pto` | Obyektlar | F-2, АОСР, nakopitelniy | Hajm, hujjat holati | F-2, АОСР, М-29 | Birinchi ekran ro'yxat, vazifa emas | BOR |
 | Smetachi | yo'q; `pto` yoki `ekspert` bilan ishlaydi | Obyektlar | Narxlash, zamena | Smeta, narx | Smeta, asos | O'z roli yo'q; `ekspert` ning tugmalari umumiy | CHALA |
-| Prorab | `prorab` | Obyektlar; `/admin/maydon` «Bugun» | Fakt, kunlik hisobot, propusk | Brigada, texnika, darvoza | Ish jurnali, fakt | Birinchi ekran `maydon` emas, obyektlar ro'yxati | BOR |
+| Prorab | `prorab` | Obyektlar; `/admin/maydon` «Bugun» | «Sizni kutmoqda»: usta hajmi, mashina, remark, ishchi xabari; fakt, tabel | Brigada, texnika, darvoza | Ish jurnali, fakt | Birinchi ekran `maydon` emas, obyektlar ro'yxati; kunlik hisobot aloqasiz saqlanmaydi | BOR |
 | Usta, brigadir | `usta`, `brigadir` | «Bugun» telefon ekrani, oflayn navbat | Hajm yozish, tabel (brigadir) | O'z naryadi | Fakt qoralamasi | Rasm `hujjat-yukla` orqali ketadi, u `document.write` so'raydi, rolda esa yo'q: **rasm rad etiladi** [kod; jonli sinalmadi]. Obyektga biriktirish faqat xarita (mindmap) ichida | CHALA |
-| Oddiy ishchi | `ishchi` | Eslatmalar va oy kalendari | «Xavf ko'rdim» + rasm, oyligi | O'z kunlari, instruktaj, himoya vositasi | Xavf xabari | Android ilovasi hali eski ekranni ochadi | YO'Q → **YANGI** |
+| Oddiy ishchi | `ishchi` | Eslatmalar va oy kalendari | «Xavf ko'rdim» + rasm (javobi ko'rinadi), «bu kun noto'g'ri», oyligi | O'z kunlari, instruktaj, himoya vositasi | Xavf xabari | Android ilovasi hali eski ekranni ochadi | YO'Q → **YANGI** |
 | Omborchi | `omborchi` | Logistika | Kirim, chiqim, propusk | Qoldiq, kelayotgan yuk | Kirim, М-29 | Darvozadan kirgan mashina kirim hujjatini o'zi ochmaydi | BOR |
 | Ta'minotchi | `taminotchi` | Logistika | Zayavka, tender | Narx, yetkazish | Zayavka, buyurtma | Tender g'olibi shartnoma ochmaydi [hujjat: EKOTIZIM] | BOR |
 | Logist | `dispetcher` | Logistika | Reys ochish | Reyslar, darvoza | Yo'l varaqasi | Kabinetda «taklif kodi» ekrani chiqardi, tuzatildi. Bitta xaritali markaz alohida PR da (#1220) | CHALA |
@@ -39,7 +39,7 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | Buxgalter | `bugalter` | Obyektlar | Bank, to'lov, eksport | Qarz, QQS, kassa | To'lov, ЭСФ, sverka | Birinchi ekran obyektlar ro'yxati, buxgalteriya emas | BOR |
 | Kassir | yo'q (lavozim bor) | Buxgalter ekrani | Kassa tabida yozish | Butun buxgalteriya: **keragidan ko'p** | Kassa orderi | Faqat kassani ko'radigan rol yo'q | YO'Q |
 | HR | `kadr` | ERP | Xodim, tabel | Tabel, hujjat muddati | Buyruq, tabel | Birinchi ekran HR emas, ERP | CHALA |
-| Mehnat muhofazasi | `mehnat_muhofaza` | «Bugun N kishini ishga qo'ymang» | Instruktaj, naryad, hodisa | Kimga nima yetishmaydi, darvoza xabarlari | Instruktaj jurnali, naryad-ruxsat | Darvoza xabari hodisa jurnaliga o'zi o'tmaydi (egasi qarori) | CHALA → **YANGI** |
+| Mehnat muhofazasi | `mehnat_muhofaza` | «Bugun N kishini ishga qo'ymang» | Instruktaj, naryad, hodisa | Kimga nima yetishmaydi, darvoza xabarlari | Instruktaj jurnali, naryad-ruxsat | Darvoza xabari ekran tepasida, hodisa shaklini muhandis bir bosishda ochadi; jurnalga o'zi o'tmaydi (egasi qarori) | CHALA → **YANGI** |
 | Laborant | `laborant` | Laboratoriya | Protokol to'ldirish | Kelgan so'rovlar | Sinov protokoli | «Taklif kodi» ekrani chiqardi, tuzatildi. Protokol АОСР ga qo'lda bog'lanadi | CHALA |
 | Geodezist | yo'q (lavozim bor) | Yo'q; `/admin/maydon` ichida bitta tab | Ijro sxemasi | Sxema navbati | Ijro sxemasi, geodezik akt | Rol yo'q, ishini prorab yoki PTO kiritadi | YO'Q |
 | **Qorovul** | `qorovul` | «Sizdan kutilmoqda»: yuk, propusk, aylanish | Kirdi, chiqdi, to'xtatdim, xavf | Kim ichkarida, kunning yozuvlari | Darvoza jurnali | Kechki aylanish oralig'i qotirilgan: 20:00–06:00, har 2 soat | YO'Q → **YANGI** |

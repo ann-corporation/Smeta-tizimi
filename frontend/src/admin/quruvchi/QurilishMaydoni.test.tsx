@@ -9,7 +9,7 @@ vi.mock('../../umumiy/kontekst/PTOWorkspaceContext', () => ({ useGlobalObyektId:
 vi.mock('../../qobiq/korinadiganObyektlar', () => ({ useKorinadiganObyektlar: () => m.r }));
 vi.mock('../../umumiy/ui/Sahifa', () => ({ Sahifa: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('./ProrabBugun', () => ({ ProrabBugun: (p: { obyektId: number }) => <div data-testid="pb">{p.obyektId}</div> }));
-vi.mock('./korinishlar', () => Object.fromEntries(['BugunKorinish', 'TexnikaKorinish', 'KirishKorinish', 'IjroKorinish', 'EslatmaKorinish', 'HaftaKorinish'].map((n) => [n, () => null]).concat([['BrigadaKorinish', (p: { kun: string }) => <div data-testid="bk">{p.kun}</div>]])));
+vi.mock('./korinishlar', () => Object.fromEntries<unknown>([['BrigadaKorinish', (p: { kun: string }) => <div data-testid="bk">{p.kun}</div>], ...['BugunKorinish', 'TexnikaKorinish', 'KirishKorinish', 'IjroKorinish', 'EslatmaKorinish', 'HaftaKorinish'].map((n): [string, unknown] => [n, () => null])]));
 vi.mock('./maydon-yozuv', () => ({ BugunYozuvlar: () => null, BrigadaYozuvlar: () => null }));
 vi.mock('./sifat-korinish', () => ({ GeodezistKorinish: () => null }));
 vi.mock('./TopshirishKorinish', () => ({ TopshirishKorinish: () => null }));

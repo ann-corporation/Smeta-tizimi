@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vakolatKeshTozala(); otaKeshTozala(); vebKeshTozala(); });
 async function yubor(api: string, h: unknown, body: Record<string, unknown>) {
-  const cookie = 'sess=' + await imzola({ rol: 'korik', foydalanuvchi_id: 7 }, KEY);
+  const cookie = 'sess=' + await imzola({ rol: 'prorab', foydalanuvchi_id: 7 }, KEY);
   const request = new Request('https://site.test/api/' + api, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify(body) });
   const ctx = { request, env: { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-only', SESSIYA_KALIT: KEY, GAS_URL: 'https://synthetic.invalid', GAS_TOKEN: 's' }, data: {}, waitUntil: vi.fn() } as Record<string, unknown>;
   ctx.next = () => (h as (c: unknown) => unknown)(ctx);
