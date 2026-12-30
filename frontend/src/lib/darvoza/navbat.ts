@@ -2,7 +2,7 @@
  * Darvoza navbati: yozuv AVVAL telefonga saqlanadi, keyin yuboriladi (usta navbati bilan bir xil mexanizm, alohida ombor).
  * Umumiy telefon: har yozuvda egasi (aktorId) bor — boshqa odam kirsa uning nomidan yuborilmaydi, egasi qaytib kirguncha turadi.
  */
-import { darvozaYoz, fotoYukla } from '../../api/t2-darvoza';
+import { darvozaYoz, fotoYukla, kunXatoYoz } from '../../api/t2-darvoza';
 import { yangiOperationId } from '../../api/supabase';
 import { navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv, type SyncHisobot, type YuborNatija } from '../usta/navbat';
 import type { YangiYozuv } from './tur';
@@ -22,9 +22,14 @@ export function yangiNavbatYozuvi(k: { kompaniyaId: number; obyektId: number; ak
     foto: k.foto ?? null, fotoOperationId: k.foto ? yangiOperationId() : undefined, yaratildi: hozir, urinish: 0, xato: null };
 }
 
+/** Ishchi: «bu kun noto'g'ri yozilgan» — shu odamning navbatida, aloqa bo'lmasa keyin ketadi. */
+export const kunXatoNavbati = (k: { kompaniyaId: number; aktorId: number; sana: string; matn: string }): NavbatYozuv =>
+  ({ id: yangiOperationId(), tur: 'darvoza', kompaniyaId: k.kompaniyaId, obyektId: 0, payload: { kunXato: k.sana, matn: k.matn, aktorId: k.aktorId }, foto: null, yaratildi: Date.now(), urinish: 0, xato: null });
+
 export async function bittasiniYubor(y: NavbatYozuv): Promise<YuborNatija> {
   const rad = (code: string): YuborNatija => VAQTINCHA.test(code) || (code === 'SERVER_XATO' && y.urinish + 1 < MAX_URINISH) ? { ok: false, qayta: true, xato: code } : { ok: false, qayta: false, xato: code };
   const { aktorId: _egasi, ...data } = y.payload;
+  if (typeof data.kunXato === 'string') { const k = await kunXatoYoz(y.kompaniyaId, y.id, { sana: data.kunXato, matn: String(data.matn ?? '') }); return k.ok ? { ok: true } : rad(k.code); }
   const yuk: Record<string, unknown> = { ...data };
   if (y.foto) {
     const f = await fotoYukla(y.kompaniyaId, y.foto, y.fotoOperationId ?? y.id);

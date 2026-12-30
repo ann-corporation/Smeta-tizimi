@@ -55,6 +55,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   hse_hodisa_yoz_v1: 'document.write',
   hse_chora_yoz_v1: 'document.write',
   hse_bekor_v1: 'document.write',
+  hse_xabar_yoz_v1: 'quality.inspect|control.company.write', // xavf xabariga javob (20270303204000); hodisa ochish RPC ichida document.write ni ham talab qiladi
+  hse_hodisa_foto_v1: 'document.write',
   bux_boshlash_v1: 'financial.write',
   bux_hisob_saqla_v1: 'financial.write',
   bux_moslik_saqla_v1: 'financial.write',

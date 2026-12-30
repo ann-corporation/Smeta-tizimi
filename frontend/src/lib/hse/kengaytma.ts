@@ -182,7 +182,8 @@ export function oxirgiSiz(s: readonly HseSiz[]): HseSiz[] {
   return [...m.values()];
 }
 
-export type BugunMuammo = { kadrId: number; ism: string; sabablar: string[] };
+/** `bolim` va `obyektId` — muammo tuzatiladigan aniq shakl (instruktaj yoki guvohnoma) va obyekt. */
+export type BugunMuammo = { kadrId: number; ism: string; sabablar: string[]; bolim: 'instruktaj' | 'guvohnoma'; obyektId: number | null };
 export type BugunKorinish = {
   naryadlar: HseNaryad[]; muddatiOtganNaryad: HseNaryad[]; tabelBor: boolean; keldiSoni: number;
   muammoli: BugunMuammo[]; sizOtgan: Array<HseSiz & { ism: string }>; guvohnomaYaqin: Array<HseGuvohnoma & { ism: string }>;
@@ -214,12 +215,13 @@ export function bugunKorinish(d: HseKengaytma, obyektId: number | null, t: (k: s
       const k = asos ? oyQosh(asos, d.takroriyDavrOy) : null;
       if (k && k < b) sab.push(t('Takroriy instruktaj muddati o‘tgan ({sana})', { sana: k }));
     }
+    const instruktajSoni = sab.length;
     for (const tur of ['tibbiy', 'mm_bilim']) {
       const g = guv.find((x) => x.kadrId === o.kadrId && x.tur === tur);
       if (!g) sab.push(t('{tur} — yozuv yo‘q', { tur: t(GUVOHNOMA(tur)!.uz) }));
       else if (g.amalGacha && g.amalGacha < b) sab.push(t('{tur} — muddati o‘tgan ({sana})', { tur: t(GUVOHNOMA(tur)!.uz), sana: g.amalGacha }));
     }
-    if (sab.length) muammoli.push({ kadrId: o.kadrId, ism: o.ism, sabablar: sab });
+    if (sab.length) muammoli.push({ kadrId: o.kadrId, ism: o.ism, sabablar: sab, bolim: instruktajSoni ? 'instruktaj' : 'guvohnoma', obyektId: obj[0] ?? null });
   }
   const sizOtgan = oxirgiSiz(d.siz).filter((s) => s.keyingi != null && s.keyingi < b && ism.has(s.kadrId)).map((s) => ({ ...s, ism: ism.get(s.kadrId)! }))
     .sort((x, y) => (x.keyingi! < y.keyingi! ? -1 : 1));

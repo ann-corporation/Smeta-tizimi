@@ -25,5 +25,15 @@ export type IshchiMen = {
   siz: Array<{ kod: string | null; nom: string | null; berildi: string | null; keyingi: string | null }>;
   guvohnomalar: Array<{ tur: string; amalGacha: string | null }>;
 };
+/** Xavf xabari holati (t2_hse_xabar): yangi - hali ko'rilmagan; korildi; bartaraf - izoh bilan yopildi; hodisa - hodisa jurnaliga yozildi. */
+export const XAVF_HOLATLARI = ['yangi', 'korildi', 'bartaraf', 'hodisa'] as const;
+export type XavfHolati = (typeof XAVF_HOLATLARI)[number];
+export const KUN_XABAR_HOLATLARI = ['yangi', 'tuzatildi', 'togri'] as const;
+export type IshchiXabarlari = {
+  xavf: Array<{ operationId: string; vaqt: string; matn: string; obyekt: string | null; holat: XavfHolati; kim: string | null; izoh: string | null }>;
+  kunlar: Array<{ operationId: string; sana: string; matn: string; holat: (typeof KUN_XABAR_HOLATLARI)[number]; javob: string | null; kim: string | null }>;
+};
+/** Ishchi «bu kun noto'g'ri» degan xabar (tabel yurituvchi ko'radi). soat/belgi: hozir nima yozilgan, null - yozuv yo'q. */
+export type KunXabari = { id: number; kadrId: number; ism: string | null; sana: string; matn: string; soat: number | null; belgi: string | null };
 /** Navbatga yoziladigan darvoza yozuvi (serverga shu kalitlar bilan ketadi). */
 export type YangiYozuv = { tur: YozuvTuri; raqam?: string; ism?: string; matn?: string; soni?: number; manba_tur?: string; manba_id?: number; bog_operation_id?: string };

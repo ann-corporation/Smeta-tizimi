@@ -293,6 +293,8 @@ export const onRequestPost: PagesFunction<{
         hr_hse_royxat_v1: 'kompaniya_actor',
         /* Mehnat muhofazasi kengaytmasi (20270212014300): naryad-dopusk, СИЗ, guvohnomalar, hodisalar, choralar, bugungi tabel. `stable`; a'zolik + document.read|hr.read RPC ichida. */
         hse_kengaytma_v1: 'kompaniya_actor',
+        /* Xavf xabarlari va hodisa suratlari (20270303204000). `stable`; darvoza jurnalini ko'rish huquqi va obyekt doirasi RPC ichida. */
+        hse_xabarlar_v1: 'kompaniya_actor',
         /* Egasi 2026-11-04: buxgalteriya o'qishlari (reja, jurnal, ОСВ, kontragent hisob-kitobi, QQS reyestri, bank/kassa). `stable`; a'zolik + rol + accounting.read RPC ichida. */
         bux_holat_v1: 'kompaniya_actor',
         bux_jurnal_v1: 'kompaniya_actor',
@@ -589,7 +591,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1' || so.soro === 'hse_kengaytma_v1' || so.soro === 'narx_anomaliya_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
+      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1' || so.soro === 'hse_kengaytma_v1' || so.soro === 'hse_xabarlar_v1' || so.soro === 'narx_anomaliya_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
         const oid = Number(so.obyekt_id);
         if (!Number.isInteger(oid) || oid <= 0) return Response.json({ ok: false, error: 'obyekt_id noto\'g\'ri' });
         q.set('p_obyekt_id', String(oid));

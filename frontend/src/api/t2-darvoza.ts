@@ -3,8 +3,8 @@
  * Actor sessiyadan. Server: 20270220100000_t2_darvoza_v1. Har javob shu yerda tekshiriladi: kutilgan ro'yxat o'rnida boshqa narsa kelsa — oddiy xato.
  */
 import { yangiOperationId } from './supabase';
-import type { ChiqishHujjat, DarvozaHolat, DarvozaObyekt, DvYozuv, Ichkarida, IshchiMen, Kutilgan, YozuvTuri } from '../lib/darvoza/tur';
-import { YOZUV_TURLARI } from '../lib/darvoza/tur';
+import type { ChiqishHujjat, DarvozaHolat, DarvozaObyekt, DvYozuv, Ichkarida, IshchiMen, IshchiXabarlari, KunXabari, Kutilgan, YozuvTuri } from '../lib/darvoza/tur';
+import { KUN_XABAR_HOLATLARI, XAVF_HOLATLARI, YOZUV_TURLARI } from '../lib/darvoza/tur';
 
 export type DvNatija<T> = { ok: true; natija: T } | { ok: false; code: string };
 type So = Record<string, unknown>;
@@ -107,6 +107,35 @@ export async function ishchiMenOl(kompaniyaId: number): Promise<DvNatija<IshchiM
   return n ? { ok: true, natija: n } : { ok: false, code: 'JAVOB_NOTOGRI' };
 }
 
+/* ───── Ishchining xabarlari (20270303204000): xavf xabari ko'rildimi, «bu kun noto'g'ri» ───── */
+const birida = <T extends string>(v: unknown, r: readonly T[]): T => { const x = shart(matn(v)) as T; if (!r.includes(x)) throw new Notogri(); return x; };
+export function xabarlarimTekshir(x: So): IshchiXabarlari | null {
+  try {
+    return {
+      xavf: royxat(x.xavf, (y) => ({ operationId: shart(matn(y.operation_id)), vaqt: shart(matn(y.vaqt)), matn: matn(y.matn) ?? '', obyekt: matn(y.obyekt), holat: birida(y.holat, XAVF_HOLATLARI), kim: matn(y.kim), izoh: matn(y.izoh) })),
+      kunlar: royxat(x.kunlar, (k) => ({ operationId: shart(matn(k.operation_id)), sana: shart(matn(k.sana)), matn: matn(k.matn) ?? '', holat: birida(k.holat, KUN_XABAR_HOLATLARI), javob: matn(k.javob), kim: matn(k.kim) })),
+    };
+  } catch { return null; }
+}
+export async function xabarlarimOl(kompaniyaId: number): Promise<DvNatija<IshchiXabarlari>> {
+  const r = await chaqir('xabarlarim', kompaniyaId, { data: {} });
+  if (!r.ok) return r;
+  const n = xabarlarimTekshir(r.natija);
+  return n ? { ok: true, natija: n } : { ok: false, code: 'JAVOB_NOTOGRI' };
+}
+/** Tabelni o'zgartirmaydi: tabel yurituvchiga (prorab, brigadir, kadr) xabar. Kim haqida - server sessiyadan oladi. */
+export const kunXatoYoz = (kompaniyaId: number, operationId: string, d: { sana: string; matn: string }) => chaqir('kun_xato', kompaniyaId, { operation_id: operationId, data: d });
+
+export async function kunXabarlariOl(kompaniyaId: number, obyektId: number | null): Promise<DvNatija<KunXabari[]>> {
+  const r = await chaqir('kun_xabarlar', kompaniyaId, { ...(obyektId != null ? { obyekt_id: obyektId } : {}), data: {} });
+  if (!r.ok) return r;
+  try {
+    return { ok: true, natija: royxat(r.natija.qatorlar, (k) => ({ id: shart(son(k.id)), kadrId: shart(son(k.kadr_id)), ism: matn(k.ism), sana: shart(matn(k.sana)), matn: matn(k.matn) ?? '', soat: son(k.soat), belgi: matn(k.belgi) })) };
+  } catch { return { ok: false, code: 'JAVOB_NOTOGRI' }; }
+}
+export const kunXabarYop = (kompaniyaId: number, id: number, holat: 'tuzatildi' | 'togri', javob: string | null, operationId = yangiOperationId()) =>
+  chaqir('kun_xabar_yop', kompaniyaId, { operation_id: operationId, data: { id, holat, ...(javob ? { javob } : {}) } });
+
 /** Kod -> odam tilidagi sabab (t() kaliti). */
 const XATO: Readonly<Record<string, string>> = {
   NETWORK: 'Internet yo‘q. Aloqa tiklangach qayta urinib ko‘ring.',
@@ -122,6 +151,7 @@ const XATO: Readonly<Record<string, string>> = {
   VAQT_ESKI: 'Yozuv juda eski (7 kundan oldin).', VAQT_KELAJAK: 'Telefon soati noto‘g‘ri: soatni tekshiring.',
   KADR_BOGLANMAGAN: 'Siz hali xodimlar ro‘yxatiga ulanmagansiz. Prorab yoki kadrlar bo‘limiga ayting.',
   QOROVUL_EMAS: 'Faqat qorovul rolidagi odamni biriktirish mumkin.', KUN_INVALID: 'Propusk muddatini tekshiring.',
+  SANA_NOTOGRI: 'Bu kun juda eski yoki hali kelmagan.', XABAR_YOQ: 'Xabar topilmadi yoki boshqa obyektniki.',
   FOTO_INVALID: 'Rasm qabul qilinmadi. Qayta oling.', TUR_NOTOGRI: 'Rasm turi mos emas.', HAJM_NOTOGRI: 'Rasm juda katta.',
 };
 export const darvozaXato = (code: string): string => XATO[code] ?? 'Saqlab bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.';

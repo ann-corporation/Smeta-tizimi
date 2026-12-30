@@ -113,6 +113,9 @@ const AMALLAR = {
   hse_hodisa_yoz_v1: { rpc: 't2_hse_hodisa_yoz_v1' },
   hse_chora_yoz_v1: { rpc: 't2_hse_chora_yoz_v1' },
   hse_bekor_v1: { rpc: 't2_hse_bekor_v1' },
+  /* Xavf xabari (20270303204000): ko'rildi / bartaraf / hodisa ochildi; hodisa surati. */
+  hse_xabar_yoz_v1: { rpc: 't2_hse_xabar_yoz_v1' },
+  hse_hodisa_foto_v1: { rpc: 't2_hse_hodisa_foto_v1' },
   /* Egasi 2026-11-04: buxgalteriya (reja, o'zgarmas jurnal, avto-provodka, davr, bank importi, HR ilgagi). RPC a'zolik + accounting.* ni o'zi tekshiradi; idempotent (operation_id). */
   bux_boshlash_v1: { rpc: 't2_bux_boshlash_v1' },
   bux_hisob_saqla_v1: { rpc: 't2_bux_hisob_saqla_v1' },
@@ -1538,7 +1541,7 @@ export const onRequestPost: PagesFunction<{
         const id = Number(so.id);
         if (!Number.isSafeInteger(id) || id <= 0 || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) return yaroqsiz('Storno: yozuv va sabab (3..300 belgi) talab qilinadi.');
         yuk = { ...asos, p_id: id, p_sabab: so.sabab.trim() };
-      } else if (amal.startsWith('hse_') && !/^hse_(sozlama_yoz|naryad_yoz|naryad_amal|siz_yoz|guvohnoma_yoz|hodisa_yoz|chora_yoz|bekor)_v1$/.test(amal)) {
+      } else if (amal.startsWith('hse_') && !/^hse_(sozlama_yoz|naryad_yoz|naryad_amal|siz_yoz|guvohnoma_yoz|hodisa_yoz|chora_yoz|bekor|xabar_yoz|hodisa_foto)_v1$/.test(amal)) {
         return yaroqsiz('Mehnat muhofazasi amali noma’lum.');
       } else {
         /* Kengaytma (20270212014300): shakl tekshiriladi, mazmun (muddat, brigada, holat) RPC ichida — xato kodi bilan qaytadi. */
@@ -1592,6 +1595,15 @@ export const onRequestPost: PagesFunction<{
         } else if (amal === 'hse_chora_yoz_v1') {
           if ((so.id != null && !idOk(so.id)) || !obj(so.chora) || JSON.stringify(so.chora).length > 5000) return yaroqsiz('Chora: ma’lumot (ob’ekt) talab qilinadi.');
           yuk = { ...asos, p_id: so.id == null ? null : Number(so.id), p_chora: so.chora };
+        } else if (amal === 'hse_xabar_yoz_v1') {
+          const xa = String(so.xabar_amal);
+          if (!idOk(so.yozuv_id) || !['korildi', 'bartaraf', 'hodisa'].includes(xa) || !mtn(so.izoh, 500) || (xa === 'hodisa' && (!obj(so.hodisa) || JSON.stringify(so.hodisa).length > 60000))) {
+            return yaroqsiz('Xavf xabari: xabar, amal (korildi | bartaraf | hodisa) va uning maydonlari noto‘g‘ri.');
+          }
+          yuk = { ...asos, p_yozuv_id: Number(so.yozuv_id), p_amal: xa, p_izoh: nul(so.izoh), p_hodisa: xa === 'hodisa' ? so.hodisa : null };
+        } else if (amal === 'hse_hodisa_foto_v1') {
+          if (!idOk(so.hodisa_id) || !idOk(so.hujjat_id)) return yaroqsiz('Hodisa surati: hodisa va rasm talab qilinadi.');
+          yuk = { ...asos, p_hodisa_id: Number(so.hodisa_id), p_hujjat_id: Number(so.hujjat_id) };
         } else {
           if (!['siz', 'guvohnoma', 'hodisa'].includes(String(so.jadval)) || !idOk(so.id) || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) {
             return yaroqsiz('Storno: yozuv turi, yozuv va sabab (3..300 belgi) talab qilinadi.');
