@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { darvozaRpc, darvozaRuxsat } from './darvoza';
+import { DARVOZA_AMALLAR, darvozaRpc, darvozaRuxsat } from './darvoza';
+import { onRequestPost as darvozaPost } from '../api/darvoza';
 import { requestPermission } from './permission-policy';
 import { onRequestPost as fotoPost } from '../api/darvoza-foto';
 import * as auth from './auth';
@@ -21,6 +22,49 @@ describe('darvoza shlyuzi', () => {
     expect(requestPermission('darvoza', 'POST', { amal: 'propusk' }, q)).not.toContain('gate.write');
     expect(requestPermission('darvoza', 'POST', { amal: 'yoz' }, q)).toContain('gate.write');
   });
+});
+
+describe('telefon soati', () => {
+  const S = Date.parse('2026-12-30T10:00:00Z');
+  const vaqt = (v: string, telefon?: string) => { const r = darvozaRpc({ amal: 'yoz', kompaniya_id: 1, obyekt_id: 7, operation_id: OP, telefon_vaqt: telefon, data: { tur: 'aylanma', vaqt: v } }, 9, S); return r.ok ? (r.body.p_data as { vaqt: string }).vaqt : r.code; };
+  it('orqada va oldinda qolgan soat tuzatiladi, kechikib yuborilgan yozuv o‘z vaqtida qoladi', () => {
+    expect(vaqt('2026-12-30T05:00:00.000Z', '2026-12-30T07:00:00.000Z')).toBe('2026-12-30T08:00:00.000Z'); /* telefon 3 soat orqada: 2 soat oldingi voqea */
+    expect(vaqt('2026-12-30T11:55:00.000Z', '2026-12-30T12:00:00.000Z')).toBe('2026-12-30T09:55:00.000Z'); /* 2 soat oldinda */
+    expect(vaqt('2026-12-29T18:59:00.000Z', '2026-12-30T09:59:30.000Z')).toBe('2026-12-29T18:59:00.000Z'); /* soat to'g'ri: 23:59 dagi yozuv ertasi ketdi */
+  });
+  it('telefon vaqti yo‘q yoki buzuq (eski mijoz, ilova) — o‘zgarmaydi', () => { for (const x of [undefined, 'kecha']) expect(vaqt('2026-12-30T05:00:00.000Z', x)).toBe('2026-12-30T05:00:00.000Z'); });
+});
+
+describe('sozlama va qabul ro‘yxati', () => {
+  const QOROVUL = ['company.read', 'self.work.read', 'gate.write']; const q = new URLSearchParams();
+  const otadi = (amal: string, bor: string[]) => requestPermission('darvoza', 'POST', { amal }, q)!.split('|').some((p) => bor.includes(p));
+  it('qorovul: yozadi va ko‘radi; sozlama, propusk, biriktirish va qabul ro‘yxati shlyuzdan o‘tmaydi', () => {
+    expect(Object.keys(DARVOZA_AMALLAR).filter((a) => otadi(a, QOROVUL)).sort()).toEqual(['holat', 'men', 'yoz']);
+    for (const [api, b] of [['ombor-buyruq', { amal: 'yoz' }], ['sb-yoz', { amal: 'zayavka_xarid_keldi_v1' }], ['sb-yoz', { amal: 'buyurtma_qabul_v1' }]] as const)
+      expect((requestPermission(api, 'POST', b, q) ?? '').split('|').some((p) => QOROVUL.includes(p) && p !== 'company.read'), b.amal).toBe(false);
+  });
+  it('sozlama — biriktir huquqi bilan bir xil; omborchi va logist (faqat propusk beradi) o‘zgartira olmaydi', () => {
+    expect(darvozaRuxsat('sozlama')).toBe(darvozaRuxsat('biriktir')); expect(otadi('sozlama', ['warehouse.write', 'logistics.dispatch'])).toBe(false); expect(otadi('qabul', ['warehouse.receive'])).toBe(true); expect(otadi('qabul', ['logistics.dispatch'])).toBe(false);
+    expect(darvozaRpc({ amal: 'sozlama', kompaniya_id: 1, obyekt_id: 7, operation_id: OP, data: { faol: true, boshi: 1200, oxiri: 360, oraliq: 60, yaratgan: 5 } }, 9)).toEqual({ ok: true, rpc: 't2_dv_sozlama_yoz_v1',
+      body: { p_kompaniya_id: 1, p_actor_id: 9, p_operation_id: OP, p_data: { faol: true, boshi: 1200, oxiri: 360, oraliq: 60, obyekt_id: 7 } } });
+    expect(darvozaRpc({ amal: 'sozlama', kompaniya_id: 1, obyekt_id: 7, data: {} }, 9)).toEqual({ ok: false, code: 'OPERATION_ID_REQUIRED' });
+  });
+});
+
+describe('/api/darvoza', () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  const post = async (b: object, baza: Record<string, [number, unknown]>) => {
+    vi.spyOn(auth, 'tekshir').mockResolvedValue({ foydalanuvchi_id: 9 } as never); const chaqirildi: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => { const f = u.split('/').at(-1)!; chaqirildi.push(f); const [s, j] = baza[f] ?? [404, { code: 'PGRST202' }]; return Response.json(j, { status: s }); }));
+    const r = await darvozaPost({ request: new Request('https://x/api/darvoza', { method: 'POST', body: JSON.stringify({ kompaniya_id: 1, obyekt_id: 7, data: {}, ...b }) }), env: { SESSIYA_KALIT: 's', SUPABASE_URL: 'https://b', SUPABASE_KEY: 'k' }, data: {} } as never);
+    return { status: r.status, j: await r.json() as Record<string, unknown>, chaqirildi };
+  };
+  it('yangi migratsiya qo‘llanmagan baza: holat eski funksiyadan o‘qiladi, yangi amallar oddiy sabab qaytaradi', async () => {
+    const h = await post({ amal: 'holat' }, { t2_dv_holat_v1: [200, { ok: true }] }); expect(h.chaqirildi).toEqual(['t2_dv_holat_v2', 't2_dv_holat_v1']); expect(h.j).toMatchObject({ ok: true, natija: { ok: true } }); expect(typeof h.j.server_vaqt).toBe('number');
+    expect(await post({ amal: 'qabul' }, {})).toMatchObject({ status: 503, j: { code: 'SERVER_YANGILANMAGAN' }, chaqirildi: ['t2_dv_qabul_v1'] });
+    expect((await post({ amal: 'sozlama', operation_id: OP }, {})).j.code).toBe('SERVER_YANGILANMAGAN');
+  });
+  it('baza rad etsa — 403', async () => expect(await post({ amal: 'sozlama', operation_id: OP }, { t2_dv_sozlama_yoz_v1: [403, { code: '42501' }] })).toMatchObject({ status: 403, j: { code: 'PERMISSION_DENIED' } }));
 });
 
 describe('darvoza rasmi', () => {
