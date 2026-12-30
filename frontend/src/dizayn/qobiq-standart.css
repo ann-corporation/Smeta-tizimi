@@ -1,0 +1,48 @@
+/*
+ * /q qobig'ining yagona standarti: jadval, forma, mustaqil skroll, teginish o'lchami (egasi 28.12).
+ * Faqat joylashuv va zichlik; ranglar mavjud tokenlardan (yorug' va qorong'i bir xil ishlaydi).
+ */
+
+/* ---- Tipografiya ---- */
+[data-qobiq] main { font-variant-numeric: tabular-nums; text-rendering: optimizeLegibility; }
+[data-qobiq] main :is(h1, h2, h3) { letter-spacing: -.01em; }
+
+/* ---- Jadval: tinch qatorlar (zebrasiz), yumshoq chiziq, yopishgan sarlavha ---- */
+[data-qobiq] .fz-table td { border-bottom-color: color-mix(in srgb, var(--border) 60%, transparent); }
+[data-qobiq] .fz-table tbody tr:last-child td { border-bottom: 0; }
+[data-qobiq] .fz-table tbody tr:not(.fz-row-rz, .fz-row-total):hover td { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+/* Qator amali «⋯»: kursor ustida (yoki klaviatura fokusida) aniq ko'rinadi. */
+@media (hover: hover) and (min-width: 640px) {
+  [data-qobiq] .fz-table .tz-menyu .fz-btn { opacity: .35; }
+  [data-qobiq] .fz-table tr:is(:hover, :focus-within) .tz-menyu .fz-btn { opacity: 1; }
+}
+/* Sarlavha yopishishi uchun jadvalning o'z balandligi bo'ladi (balandligi berilgan jadvalga tegilmaydi). */
+@media (min-width: 768px) and (min-height: 500px) {
+  [data-qobiq] main .fz-table-wrap:not([style*="max-height"]):not(.studio-desk *) { max-height: 75dvh; }
+}
+
+/* ---- Mustaqil skroll: yon panel, oyna va ichki ustun oxiriga yetganda asosiy sahifani sudramaydi ---- */
+[data-qobiq] :is(aside, nav, [role="dialog"], [data-testid="bitim-royxat"]),
+[data-qobiq] :is(aside, [role="dialog"]) :is(.overflow-auto, .overflow-y-auto) { overscroll-behavior-y: contain; }
+
+/* ---- Forma: saqlash paneli doim ko'rinadi ---- */
+/* overflow: hidden kartada sticky ishlamaydi; clip xuddi shunday kesadi, lekin skroll konteyneri yaratmaydi. */
+[data-qobiq] main .fz-card:has(form) { overflow: clip; }
+[data-qobiq] .fz-amal-paneli,
+[data-qobiq] main form > div:last-child:has(> button[type="submit"]),
+[data-qobiq] main form > div:last-child:has(> button.fz-btn--primary) {
+  position: sticky; bottom: 0; z-index: 4;
+  padding-block: 8px; background: var(--surface);
+  box-shadow: 0 -1px 0 var(--border);
+}
+
+/* Maydon yonidagi xato: foydalanuvchi tegib bo'lgach (yuborishga uringach) qizil chegara. */
+[data-qobiq] :is(input, select, textarea):user-invalid { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger-soft); }
+
+/* ---- Teginish o'lchami: barmoq bilan 44px ---- */
+@media (pointer: coarse), (max-width: 639px) {
+  [data-qobiq] :is(main, [role="dialog"]) :is(.fz-btn, .tugma, .tugma-asosiy, button[type="submit"]):not(:is(table, [role="grid"]) *) { min-height: 44px; }
+  [data-qobiq] :is(main, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select):not(:is(table, [role="grid"]) *) { min-height: 44px; }
+  /* Maydon ichidagi ikonka (qidiruv) 44px balandlikda ham markazda qoladi. */
+  [data-qobiq] main svg.absolute:has(+ input) { top: 50%; translate: 0 -50%; }
+}

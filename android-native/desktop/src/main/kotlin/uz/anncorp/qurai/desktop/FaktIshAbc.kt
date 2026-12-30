@@ -255,7 +255,7 @@ fun FaktIshAbcDialog(
 
     Dialog(onDismissRequest = { if (!band) onYop() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.widthIn(max = 1180.dp).fillMaxWidth(0.92f).heightIn(max = 840.dp).background(Q.colors.surface, Q.shape.large).border(BorderStroke(1.dp, Q.colors.border), Q.shape.large).padding(16.dp),
+            Modifier.ctrlS(!band) { saqla() }.widthIn(max = 1180.dp).fillMaxWidth(0.92f).heightIn(max = 840.dp).background(Q.colors.surface, Q.shape.large).border(BorderStroke(1.dp, Q.colors.border), Q.shape.large).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.Top) {

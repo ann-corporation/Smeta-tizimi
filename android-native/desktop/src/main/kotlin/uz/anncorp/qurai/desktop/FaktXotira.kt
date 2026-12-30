@@ -137,12 +137,12 @@ fun FaktXotiradanScreen(c: Ctx, obyektId: Long, d: JurnalMalumot, onChanged: () 
                 msg = t("Fakt saqlandi: {n} qator.", mapOf("n" to paket.size)) to QTone.Ok
                 operationId = UUID.randomUUID().toString(); savat = emptyList(); natijalar = emptyList(); ui = emptyMap(); matn = ""
                 onChanged()
-            } else msg = (if (r.networkError) Tx.offlineWrite else (out?.error ?: r.code ?: t("Fakt saqlanmadi."))) to QTone.Danger
+            } else msg = (if (r.networkError) Tx.offlineWrite else (ziddiyatMatni(r) ?: out?.error ?: r.code ?: t("Fakt saqlanmadi."))) to QTone.Danger
             saqlanmoqda = false
         }
     }
 
-    Column(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+    Column(Modifier.fillMaxSize().ctrlS(savat.isNotEmpty() && !saqlanmoqda) { saqla() }.onPreviewKeyEvent { e ->
         if (e.type == KeyEventType.KeyDown && e.isCtrlPressed && e.key == Key.Enter) { moslash(); true } else false
     }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         msg?.let { QNote(it.first, tone = it.second) }
@@ -176,6 +176,8 @@ fun FaktXotiradanScreen(c: Ctx, obyektId: Long, d: JurnalMalumot, onChanged: () 
                                 QInput(u.qidiruv, { v -> yangila(x.qator.id) { it.copy(qidiruv = v, aktiv = 0) } }, Modifier.fillMaxWidth(), placeholder = t("Nom yoki kod bilan qidiring"), leading = QIcons.Search)
                             nz.forEachIndexed { ni, n ->
                                 val tanlangan = u.aktiv == ni; val h = nomzodHajmi(x.qator, n, u.miqdor)
+                                val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+                                QatorMenyu({ xotiraBandlari(t("Qo‘shish"), { qosh(qi, ni) }) { nusxa((n.kod?.let { "$it " } ?: "") + n.nom) } }, onEnter = { qosh(qi, ni) }) {
                                 Row(
                                     Modifier.fillMaxWidth().border(1.dp, if (tanlangan) Q.colors.accent else Q.colors.surface3, Q.shape.small).background(if (tanlangan) Q.colors.surface2 else Q.colors.surface, Q.shape.small)
                                         .clickable { aktivQator = qi; yangila(x.qator.id) { it.copy(aktiv = ni) } }.padding(8.dp),
@@ -198,6 +200,7 @@ fun FaktXotiradanScreen(c: Ctx, obyektId: Long, d: JurnalMalumot, onChanged: () 
                                         if (tanlangan && h != null) Text("+" + qty(h), style = Q.type.labelSmall, color = Q.colors.text, fontWeight = FontWeight.SemiBold)
                                     }
                                     QButton(t("Qo‘shish"), { qosh(qi, ni) }, kind = QButtonKind.Secondary)
+                                }
                                 }
                             }
                             if (nz.isEmpty()) Text(t("Mos qator topilmadi — yuqoridagi qidiruv maydonidan foydalaning."), style = Q.type.labelSmall, color = Q.colors.textMute)
@@ -231,9 +234,19 @@ fun FaktXotiradanScreen(c: Ctx, obyektId: Long, d: JurnalMalumot, onChanged: () 
     }
 }
 
+internal fun xotiraBandlari(qoshMatn: String, qosh: () -> Unit, nusxa: () -> Unit): List<uz.anncorp.qurai.ui.menyu.QBand> =
+    listOf(uz.anncorp.qurai.ui.menyu.QBand(qoshMatn) { qosh() }, uz.anncorp.qurai.ui.menyu.QBand(wt("Nusxalash"), ishlat = nusxa))
+
+internal fun savatBandlari(olish: (() -> Unit)?, nusxa: () -> Unit): List<uz.anncorp.qurai.ui.menyu.QBand> = listOfNotNull(
+    olish?.let { uz.anncorp.qurai.ui.menyu.QBand(wt("Olib tashlash"), ishlat = it) },
+    uz.anncorp.qurai.ui.menyu.QBand(wt("Nusxalash"), ishlat = nusxa),
+)
+
 @Composable
 private fun SavatSatr(x: SavatQator, kichik: Boolean, t: (String, Map<String, Any>) -> String, onHajm: (Double) -> Unit, onOlish: (() -> Unit)?) {
     var matn by remember(x.qatorId, x.hajm) { mutableStateOf(numStr(x.hajm)) }
+    val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+    QatorMenyu({ savatBandlari(onOlish) { nusxa((x.kod?.let { "$it " } ?: "") + x.nom) } }) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.weight(1f)) {
             Text((x.kod?.let { "$it " } ?: "") + x.nom, style = if (kichik) Q.type.labelSmall else Q.type.bodySmall, color = if (kichik) Q.colors.textDim else Q.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -245,5 +258,6 @@ private fun SavatSatr(x: SavatQator, kichik: Boolean, t: (String, Map<String, An
         }
         QInput(matn, { v -> matn = v; v.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it != x.hajm }?.let(onHajm) }, Modifier.width(110.dp))
         if (onOlish != null) QButton("✕", onOlish, kind = QButtonKind.Ghost)
+    }
     }
 }

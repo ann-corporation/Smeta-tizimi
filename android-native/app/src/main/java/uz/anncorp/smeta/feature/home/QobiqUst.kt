@@ -184,7 +184,7 @@ internal fun rememberQobiqKorinish(hub: HubViewModel = hiltViewModel()): QobiqKo
 @Composable
 fun QobiqUstBar(
     selected: Workplace?, workplaces: List<Workplace>, onPicker: () -> Unit, onSearch: () -> Unit, onBalans: () -> Unit, vm: QobiqUstViewModel = hiltViewModel(),
-    onObuna: () -> Unit = {}, onPlus: () -> Unit = {}, onBell: () -> Unit = {},
+    onObuna: () -> Unit = {}, onPlus: () -> Unit = {}, onBell: () -> Unit = {}, qidiruv: Boolean = true,
 ) {
     val ctx = LocalContext.current
     val men by vm.men.collectAsStateWithLifecycle()
@@ -204,8 +204,8 @@ fun QobiqUstBar(
                 Text(selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (workplaces.size > 1) androidx.compose.material3.Icon(QIcons.ChevronDown, stringResource(R.string.workplace_switch), tint = Q.colors.textDim)
             }
-            QIconButton(QIcons.Search, stringResource(R.string.qu_pal_title), onSearch, tint = Q.colors.text)
-            QIconButton(QIcons.Plus, stringResource(R.string.qn_qoshish), onPlus, tint = Q.colors.text)
+            if (qidiruv) QIconButton(QIcons.Search, stringResource(R.string.qu_pal_title), onSearch, tint = Q.colors.text)
+            if (qidiruv) QIconButton(QIcons.Plus, stringResource(R.string.qn_qoshish), onPlus, tint = Q.colors.text)
             QIconButton(QIcons.Bell, SiteI18n.t("Bildirishnomalar", ctx.til), onBell, tint = Q.colors.text)
         }
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -282,7 +282,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
         AsbobKatalog.guruhlab(k.asboblar).map { (g, list) ->
             QAsbobGuruhi(
                 AsbobKatalog.guruhNomi(g, til),
-                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = k.korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin, a.ikon) },
+                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = k.korinadi) == AsbobKatalog.Yol.NATIV || a.ai || a.id == "sverka", ctx.asbobTavsifi(a), a.keyin, a.ikon) },
                 g.ikon, g.rang,
             )
         } + bitimGuruhi(til) +
@@ -294,7 +294,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
                 when {
                     q.kalit.startsWith(MODUL_PREFIKS) -> boshqa.firstOrNull { it.code == q.kalit.removePrefix(MODUL_PREFIKS) }?.let(onModul)
                     q.kalit.startsWith(QobiqBitim.PREFIKS) -> QobiqBitim.kirish(q.kalit)?.let { onOch(QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod)) }
-                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> QobiqNav.asbobNishoni(a, k.korinadi).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
+                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> (if (a.id == "sverka") QobiqNishon.Veb("dala/sverka", a.nom) else QobiqNav.asbobNishoni(a, k.korinadi)).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
                 }
             },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),

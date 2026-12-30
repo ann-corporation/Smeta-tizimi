@@ -5,8 +5,8 @@ export const SIDEBAR_KALIT = 'fz-sidebar-mahkam';
 export const SIDEBAR_HODISA = 'fz-sidebar-mahkam-ozgardi';
 
 const QIYMATLAR: Record<Zichlik, Record<string, string>> = {
-  qulay: { '--control-sm': '28px', '--control-md': '32px', '--control-lg': '40px' },
-  ixcham: { '--control-sm': '24px', '--control-md': '28px', '--control-lg': '34px' },
+  qulay: { '--control-sm': '28px', '--control-md': '32px', '--control-lg': '40px', '--row-dense': '32px', '--tz-qator': '40px' },
+  ixcham: { '--control-sm': '24px', '--control-md': '28px', '--control-lg': '34px', '--row-dense': '26px', '--tz-qator': '30px' },
 };
 
 export function zichlikOqi(): Zichlik {

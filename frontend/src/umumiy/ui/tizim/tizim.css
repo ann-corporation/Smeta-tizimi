@@ -1,6 +1,6 @@
 /* Vizual tizim (kit) qatlami — faqat joylashuv; ranglar Firuza tokenlaridan. */
 .tz-wrap { min-width: 0; max-width: 100%; }
-.tz-table td { height: 40px; }
+.tz-table td { height: var(--tz-qator, 40px); }
 .tz-table td.tz-tafsilot, .tz-table tr.tz-tafsilot td { height: auto; padding: 0; background: var(--surface-2); }
 .tz-table tr.tz-tanlangan td { background: var(--accent-soft); }
 .tz-table tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

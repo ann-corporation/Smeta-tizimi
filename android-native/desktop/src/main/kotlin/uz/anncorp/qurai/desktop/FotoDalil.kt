@@ -95,10 +95,19 @@ fun FotoScreen(c: Ctx) {
                     Text("${g.sarlavha} (${g.fotolar.size})", style = Q.type.titleSmall, color = Q.colors.text, fontWeight = FontWeight.SemiBold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         g.fotolar.forEach { f ->
+                            val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+                            QatorMenyu({
+                                listOfNotNull(
+                                    uz.anncorp.qurai.ui.menyu.QBand(wt("Izohni nusxalash"), yoqilgan = fotoIzohi(f).isNotEmpty()) { nusxa(fotoIzohi(f)) },
+                                    d.razdellar.firstOrNull { it.razdelId != null && it.nom == f.razdelNom }?.let { x -> uz.anncorp.qurai.ui.menyu.QBand(wt("Shu bo‘limni ko‘rsatish")) { razdel = x } },
+                                    uz.anncorp.qurai.ui.menyu.QBand(wt("Yangilash")) { bump++ },
+                                )
+                            }, Modifier.width(156.dp)) {
                             Column(Modifier.width(156.dp)) {
                                 FotoKatak(yuklagich, f.documentId, rasmMatni, Modifier.size(156.dp), tavsif = fotoIzohi(f))
                                 Text((if (rejimSana) (f.razdelNom?.takeIf { it.isNotEmpty() } ?: "—") else f.sana) + " · " + manbaNomi(f.manbaTuri), style = Q.type.labelSmall, color = Q.colors.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 fotoIzohi(f).takeIf { it.isNotEmpty() }?.let { Text(it, style = Q.type.labelSmall, color = Q.colors.textMute, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            }
                             }
                         }
                     }

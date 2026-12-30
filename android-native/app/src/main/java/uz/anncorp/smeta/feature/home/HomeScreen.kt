@@ -58,6 +58,7 @@ import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqBalans
 import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
 import uz.anncorp.smeta.core.qobiq.QobiqMen
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.qobiq.QobiqNav
 import uz.anncorp.smeta.core.qobiq.QobiqNishon
 import uz.anncorp.smeta.core.qobiq.QobiqPlatforma
@@ -214,7 +215,11 @@ fun HomeScreen(
                 if (yol != null) onRoute(yol) else korinish.visible.firstOrNull { it.code == n.kod }?.let(::ochModul)
             }
             is QobiqNishon.Obyekt -> openObject(n.id)
-            is QobiqNishon.Bitim -> { bitimKab = n.kabinetKod; bitimOpen = true }
+            is QobiqNishon.Bitim -> {
+                val sahifa = uz.anncorp.smeta.core.qobiq.QobiqBitim.kabinetlar().firstOrNull { it.kod == n.kabinetKod }?.sahifa
+                val yol = sahifa?.let { uz.anncorp.smeta.core.qobiq.nativMarshrut(QobiqIlova.biletYol(it)) }
+                if (yol != null) onRoute(yol) else { bitimKab = n.kabinetKod; bitimOpen = true }
+            }
             is QobiqNishon.Sozlama -> when {
                 n.qatlam == "kompaniya" -> onKompaniya()
                 n.kod == null -> qoy(qobiqBolimga(TAB_MEN))
@@ -226,7 +231,7 @@ fun HomeScreen(
                 }
             }
             QobiqNishon.Ai -> onJarvis()
-            is QobiqNishon.Veb -> vebOch(n.biletYol, SiteI18n.t(n.nom, til))
+            is QobiqNishon.Veb -> if (n.biletYol.startsWith("dala/")) onRoute(n.biletYol) else uz.anncorp.smeta.core.qobiq.nativMarshrut(n.biletYol)?.let(onRoute) ?: vebOch(n.biletYol, SiteI18n.t(n.nom, til))
             QobiqNishon.Yoq -> Unit
         }
     }
@@ -244,6 +249,8 @@ fun HomeScreen(
                     QobiqUstBar(
                         state.selected, qobiqIshJoylari(state.workplaces, state.selected?.companyId), onPicker = { sheet = true }, onSearch = { searchSheet = true },
                         onBalans = { och(QobiqNishon.Sozlama("men", "token")) }, onObuna = { obunaOpen = true }, onPlus = { plusSheet = true }, onBell = onNotifications,
+                        // A field role has only its own buttons: search and «+» would open everything else.
+                        qidiruv = uz.anncorp.smeta.core.qobiq.rolUyi(state.selected?.rol) == null || state.session?.rol == "superadmin",
                     )
                 }
                 uz.anncorp.smeta.feature.company.ContextBar(); UpdateBanner()
@@ -310,7 +317,7 @@ fun HomeScreen(
                     }
                 }
                 // Field roles (usta, qorovul, ishchi): only their own few actions.
-                tor5 != null -> RolUyiSahifa(tor5) { t ->
+                tor5 != null -> RolUyiSahifa(tor5, ust = { state.selected?.let { uz.anncorp.smeta.feature.dala.DalaBosh(it.companyId, it.rol, onRoute) } }) { t ->
                     when (t) {
                         uz.anncorp.smeta.core.qobiq.RolTugma.FAKT -> onPickFakt()
                         uz.anncorp.smeta.core.qobiq.RolTugma.FOTO -> onPickPhoto()
@@ -321,9 +328,14 @@ fun HomeScreen(
                         uz.anncorp.smeta.core.qobiq.RolTugma.BILDIRISHNOMA -> onNotifications()
                     }
                 }
-                else -> QobiqBoshTab(
-                    cid = state.selected?.companyId, onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
-                )
+                else -> Column(Modifier.fillMaxSize()) {
+                    state.selected?.let { uz.anncorp.smeta.feature.dala.DalaBosh(it.companyId, it.rol, onRoute) }
+                    Box(Modifier.weight(1f)) {
+                        QobiqBoshTab(
+                            cid = state.selected?.companyId, onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
+                        )
+                    }
+                }
             }
         }
         Box(Modifier.padding(padding).imePadding().fillMaxSize()) {

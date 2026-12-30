@@ -112,6 +112,8 @@ fun FaktTiklashDialog(
             Text(t("Manba hujjat"), Modifier.width(170.dp), style = Q.type.labelSmall, color = Q.colors.textMute); Text(t("Pul ta’siri"), Modifier.width(140.dp), style = Q.type.labelSmall, color = Q.colors.textMute)
         }
         royxat.take(KORSAT_CHEGARA).forEach { s ->
+            BelgiQator(s.kalit in tanlangan, tahrir, s.nom, { tanlangan = if (s.kalit in tanlangan) tanlangan - s.kalit else tanlangan + s.kalit },
+                { tanlangan = tanlangan + royxat.map { it.kalit } }, { tanlangan = tanlangan - royxat.map { it.kalit }.toSet() }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(s.kalit in tanlangan, { if (tahrir) tanlangan = if (s.kalit in tanlangan) tanlangan - s.kalit else tanlangan + s.kalit }, enabled = tahrir)
                 Text(s.nom + (if (s.tur == "ob") " · " + t("uskuna") else if (s.tur == "mat") " · " + t("material") else if (s.tur == "rs") " · " + t("mehnat/mashina") else ""), Modifier.weight(1f), style = Q.type.bodySmall, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -119,6 +121,7 @@ fun FaktTiklashDialog(
                 Text((if (s.delta > 0) "+" else "") + qty(s.delta) + " " + (s.birlik ?: ""), Modifier.width(110.dp), style = Q.type.bodySmall, color = if (s.delta < 0) Q.colors.warn else Q.colors.text, fontWeight = FontWeight.SemiBold)
                 Text(s.hujjat, Modifier.width(170.dp), style = Q.type.bodySmall, color = Q.colors.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(money(s.summa), Modifier.width(140.dp), style = Q.type.bodySmall, color = Q.colors.textDim)
+            }
             }
         }
         if (royxat.size > KORSAT_CHEGARA) Text(t("yana {n} ta qator", mapOf("n" to (royxat.size - KORSAT_CHEGARA))), style = Q.type.labelSmall, color = Q.colors.textMute)

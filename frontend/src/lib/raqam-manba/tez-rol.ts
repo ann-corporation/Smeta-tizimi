@@ -5,6 +5,7 @@
  * Pulda qo'shish faqat hisob-yadro orqali. Platforma tannarxi/ustamasi bu yerda hech qayerdan o'qilmaydi.
  */
 import { hajmMatni, pulMatni } from '../format-yagona';
+import { javobsizmi, rfiKechikdi, type RfiLike } from '../loyihachi/rfi';
 import { yigindi2 } from '../hisob-yadro/yaxlit';
 import { sinovNavbati } from '../laboratoriya/sinov-navbat';
 import { diqqatYoli } from '../rahbar-panel/markaz';
@@ -482,9 +483,13 @@ const H: Record<NiyatTur, Hisoblagich> = {
   },
   rfi: async ({ k, oqi, t }) => {
     const n = await och(oqi, t, { api: 'loyihachi', query: { bolim: 'bugun', kompaniya_id: String(k.kompaniyaId) } });
-    const savol = butun(n, 'savol_menga', t), kech = butun(n, 'savol_kechikkan', t), qaror = butun(n, 'qaror_kutmoqda', t);
+    const menga = butun(n, 'savol_menga', t), mengaKech = butun(n, 'savol_kechikkan', t), qaror = butun(n, 'qaror_kutmoqda', t);
+    /* Ro'yxatdagi bilan bir ta'rif: men yozgan javobsiz savollar ham sanaladi. */
+    const r = await och(oqi, t, { api: 'tomon', query: { bolim: 'murojaatlar', kompaniya_id: String(k.kompaniyaId), yonalish: 'mendan', holat: 'ochiq' } });
+    const mendan = (massiv(r, 'natija', t) as unknown as RfiLike[]).filter(javobsizmi);
+    const savol = menga + mendan.length, kech = mengaKech + mendan.filter((s) => rfiKechikdi(s, k.bugun)).length;
     return {
-      gap: t('Javobsiz savol (RFI): {a} ta, muddati o‘tgani: {b} ta; tasdiq kutayotgan reviziya: {c} ta.', { a: d(savol), b: d(kech), c: d(qaror) }),
+      gap: `${t('Javobsiz savol (RFI): {a} ta, muddati o‘tgani: {b} ta; tasdiq kutayotgan reviziya: {c} ta.', { a: d(savol), b: d(kech), c: d(qaror) })} ${t('Shundan sizga kelgan: {a} ta, siz yozgan: {b} ta.', { a: d(menga), b: d(mendan.length) })}`,
       qanday: t('Loyihachi ish joyidagi ochiq savollar va yuborilgan chizmalar.'), kerak: savol > 0, yol: '/admin/loyihachi', yolNom: t('Loyihachi'),
     };
   },

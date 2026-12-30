@@ -159,7 +159,7 @@ private fun XodimKarta(x: Xodim, d: XodimJavob, sxema: String?, onEdit: () -> Un
 
 @Composable
 private fun XodimFormaPanel(f: XodimForma, d: XodimJavob, band: Boolean, onChange: (XodimForma) -> Unit, onCancel: () -> Unit, onSave: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().ctrlS(f.toldirilgan && !band, onSave).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(if (f.yangi) T("Yangi xodim") else T("Xodim kartasi"), style = Q.type.titleMedium, color = Q.colors.text, fontWeight = FontWeight.SemiBold)
         QInput(f.ism, { onChange(f.copy(ism = it)) }, label = T("F.I.O") + " *", singleLine = true)
         QInput(f.lavozim, { onChange(f.copy(lavozim = it)) }, label = T("Lavozim"), singleLine = true)

@@ -292,7 +292,7 @@ fun MainScreen(
             is QobiqNishon.Sozlama -> { bolimga(n.qatlam); if (n.qatlam == "men") menBolim = n.kod }
             QobiqNishon.Ai -> bolimga("ai")
             // The site's `/q/a/<page>` lives under Asboblar: the rail shows where the page belongs.
-            is QobiqNishon.Veb -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Veb(n, nom) }
+            is QobiqNishon.Veb -> vebNativ(n.biletYol)?.let { openMod(it, nom) } ?: run { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Veb(n, nom) }
             QobiqNishon.Yoq -> Unit
         }
     }
@@ -455,6 +455,9 @@ fun MainScreen(
             yangiObyektOchiq = false; tick++; openObyekt(id)
         }) { yangiObyektOchiq = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
+        // Right click on any place that has no menu of its own: the page-level actions.
+        val ortgaBor = oyna != null || (bolim == "suhbat" && suhbatChat != null) || boshOyna != BoshOyna.Bugun
+        uz.anncorp.qurai.ui.menyu.QMenyuli({ sahifaBandlari({ tick++ }, if (ortgaBor) ({ Shortcuts.orqaga?.invoke(); Unit }) else null, { runCatching { qidiruvFokus.requestFocus() } }, { yangiChatOchiq = true }) }) {
         Column(Modifier.fillMaxSize()) {
             YangilanishQatori(sv.demo)
             objects?.Banner()
@@ -543,6 +546,7 @@ fun MainScreen(
                     }
                 }
             }
+        }
         }
     }
 }

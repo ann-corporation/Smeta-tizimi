@@ -22,6 +22,16 @@ fun saveAndOpen(name: String, bytes: ByteArray, open: Boolean = true): File {
     return f
 }
 
+/** Sends a saved file to the program that prints its type; false when Windows has none (the file is then only opened by the caller). */
+fun printFile(f: File): Boolean = runCatching {
+    val ok = Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.PRINT)
+    if (ok) Desktop.getDesktop().print(f)
+    ok
+}.onFailure { Log.i("print failed ${it::class.simpleName}") }.getOrDefault(false)
+
+/** Saves like [saveAndOpen], then prints; if the file cannot be printed it is opened so the user can print from the program. */
+fun saveAndPrint(name: String, bytes: ByteArray): File = saveAndOpen(name, bytes, open = false).also { if (!printFile(it)) openFile(it) }
+
 fun openFile(f: File) { runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(f) }.onFailure { Log.i("open failed ${it::class.simpleName}") } }
 
 /** Native Windows "open file" dialog; null when cancelled. */

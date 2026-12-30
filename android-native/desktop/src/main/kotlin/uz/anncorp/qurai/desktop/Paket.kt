@@ -70,6 +70,14 @@ object PaketMatn {
     }
 }
 
+internal fun paketBandlari(tanlangan: Boolean, mumkin: Boolean, onAlmash: () -> Unit, faqat: () -> Unit, hammasi: () -> Unit, hech: () -> Unit, nusxa: () -> Unit): List<uz.anncorp.qurai.ui.menyu.QBand> = listOf(
+    uz.anncorp.qurai.ui.menyu.QBand(wt(if (tanlangan) "Tanlovdan olib tashlash" else "Tanlash"), yoqilgan = mumkin, ishlat = onAlmash),
+    uz.anncorp.qurai.ui.menyu.QBand(wt("Faqat shuni tanlash"), yoqilgan = mumkin, ishlat = faqat),
+    uz.anncorp.qurai.ui.menyu.QBand(wt("Hammasini tanlash"), ishlat = hammasi),
+    uz.anncorp.qurai.ui.menyu.QBand(wt("Tanlovni bekor qilish"), ishlat = hech),
+    uz.anncorp.qurai.ui.menyu.QBand(wt("Nusxalash"), ishlat = nusxa),
+)
+
 @Composable
 fun PaketEkran(c: Ctx, onOrqaga: () -> Unit) {
     val repo = remember(c.sv) { PaketRepository(c.sv.api) }
@@ -129,8 +137,13 @@ fun PaketEkran(c: Ctx, onOrqaga: () -> Unit) {
                 rows.isEmpty() -> QNote(st("Filtrga mos hujjat yo‘q."))
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(rows, key = { it.key }) { r ->
+                        val almash = { if (r.selectable) tanlangan = if (r.key in tanlangan) tanlangan - r.key else tanlangan + r.key }
+                        val nusxa = uz.anncorp.qurai.ui.menyu.qNusxalovchi()
+                        QatorMenyu({
+                            paketBandlari(r.key in tanlangan, r.selectable, almash, { tanlangan = setOf(r.key) }, { tanlangan = page?.allKeys.orEmpty().toSet() }, { tanlangan = emptySet() }) { nusxa(PaketMatn.qator(r)) }
+                        }, onEnter = almash) {
                         Row(
-                            Modifier.fillMaxWidth().clickable(enabled = r.selectable) { tanlangan = if (r.key in tanlangan) tanlangan - r.key else tanlangan + r.key }.padding(vertical = 2.dp),
+                            Modifier.fillMaxWidth().clickable(enabled = r.selectable) { almash() }.padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(r.key in tanlangan, { tanlangan = if (r.key in tanlangan) tanlangan - r.key else tanlangan + r.key }, enabled = r.selectable)
@@ -142,6 +155,7 @@ fun PaketEkran(c: Ctx, onOrqaga: () -> Unit) {
                                     style = Q.type.labelMedium, color = Q.colors.textDim,
                                 )
                             }
+                        }
                         }
                     }
                     val p = page
