@@ -20,7 +20,8 @@ export const JOYLAR = {
   yozuv: { yol: '', nom: 'Shu yozuvning o‘zida', ru: 'в самой записи' },
 } as const satisfies Record<string, Joy>;
 
-export type Yetishmaydi = { kalit: string; nom: string; joy: Joy | null };
+/** `sabab` — bo'sh emas, lekin noto'g'ri qiymat uchun (masalan, hisob raqam 20 xona emas); berilmasa «не заполнено». */
+export type Yetishmaydi = { kalit: string; nom: string; joy: Joy | null; sabab?: string };
 export type HujjatNatija = { bytes: Uint8Array; faylNomi: string; yetishmaydi: Yetishmaydi[] };
 
 export const toza = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -41,15 +42,15 @@ export function yetishmaydiYigish() {
       if (bosh) { if (!r.some((x) => x.kalit === kalit)) r.push({ kalit, nom, joy }); return null; }
       return qiymat as T;
     },
-    qosh(kalit: string, nom: string, joy: Joy | null) { if (!r.some((x) => x.kalit === kalit)) r.push({ kalit, nom, joy }); },
+    qosh(kalit: string, nom: string, joy: Joy | null, sabab?: string) { if (!r.some((x) => x.kalit === kalit)) r.push({ kalit, nom, joy, ...(sabab ? { sabab } : {}) }); },
   };
 }
 
 /** Bir tomon rekvizitlari (bank: kompaniya profilida bor; kontragent reestrida bank nomi yo'q — MFO bankni aniqlaydi). */
-export type Rekvizit = { nom: string | null; inn: string | null; bank: string | null; hisob: string | null; mfo: string | null; manzil: string | null; rahbar: string | null };
+export type Rekvizit = { nom: string | null; inn: string | null; bank: string | null; hisob: string | null; mfo: string | null; manzil: string | null; rahbar: string | null; /** Faqat o'z kompaniyamizda (profil). */ boshHisobchi?: string | null };
 
-export function profildanRekvizit(p: Pick<KompaniyaProfil, 'nom' | 'toliq_nom' | 'inn' | 'manzil' | 'rahbar' | 'bank' | 'hisob_raqam' | 'mfo'> | null | undefined): Rekvizit {
-  return { nom: toza(p?.toliq_nom) ?? toza(p?.nom), inn: toza(p?.inn), bank: toza(p?.bank), hisob: toza(p?.hisob_raqam), mfo: toza(p?.mfo), manzil: toza(p?.manzil), rahbar: toza(p?.rahbar) };
+export function profildanRekvizit(p: Pick<KompaniyaProfil, 'nom' | 'toliq_nom' | 'inn' | 'manzil' | 'rahbar' | 'bank' | 'hisob_raqam' | 'mfo' | 'bosh_hisobchi'> | null | undefined): Rekvizit {
+  return { nom: toza(p?.toliq_nom) ?? toza(p?.nom), inn: toza(p?.inn), bank: toza(p?.bank), hisob: toza(p?.hisob_raqam), mfo: toza(p?.mfo), manzil: toza(p?.manzil), rahbar: toza(p?.rahbar), boshHisobchi: toza(p?.bosh_hisobchi) };
 }
 export function kontragentdanRekvizit(k: Pick<Kontragent, 'nom' | 'inn' | 'manzil' | 'rahbar' | 'mfo' | 'hisob_raqam'> | null | undefined): Rekvizit {
   return { nom: toza(k?.nom), inn: toza(k?.inn), bank: null, hisob: toza(k?.hisob_raqam), mfo: toza(k?.mfo), manzil: toza(k?.manzil), rahbar: toza(k?.rahbar) };
@@ -76,7 +77,7 @@ export function imzoNomlari(k: Kontekst | null | undefined): ImzoNomlar {
 
 /** «ПОЗИЦИИ, ТРЕБУЮЩИЕ ВНИМАНИЯ»: to'ldirilmagan qiymatlar hujjat oxirida (qaysi joyda to'ldirilishi bilan). */
 export function yetishmaydiYoz(v: RasmiyVaraq, y: readonly Yetishmaydi[]): void {
-  v.diqqat(y.map((x) => ({ nom: x.nom, sabab: 'не заполнено', ...(x.joy && x.joy.yol ? { joy: `заполняется: ${x.joy.ru}` } : x.joy ? { joy: x.joy.ru } : {}) })), 'НЕ ЗАПОЛНЕНО В СИСТЕМЕ');
+  v.diqqat(y.map((x) => ({ nom: x.nom, sabab: x.sabab ?? 'не заполнено', ...(x.joy && x.joy.yol ? { joy: `заполняется: ${x.joy.ru}` } : x.joy ? { joy: x.joy.ru } : {}) })), 'НЕ ЗАПОЛНЕНО В СИСТЕМЕ');
 }
 
 /** 1 234 567,89 (hujjat matni uchun; unknown — null). */

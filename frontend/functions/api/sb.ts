@@ -235,6 +235,8 @@ export const onRequestPost: PagesFunction<{
         /* Tezlik (20261222400000): akt reestri (obyekt / kompaniya) va qator muhri farqi - view'lar o'rniga keshli RPC (iflos bo'lsa jonli view). `stable`; a'zolik + f2.read / smeta.read RPC ichida. */
         akt_reestr_obyekt_v1: 'obyekt_actor',
         akt_reestr_kompaniya_v1: 'kompaniya_actor',
+        /* Imzo sanasi/raqami/skani kiritilmagan tasdiqlangan F-2 lar SONI (20270303210500): o'qish, summasiz; a'zolik + f2.read RPC ichida. */
+        akt_imzosiz_v1: 'kompaniya_actor',
         qator_muhr_farq_obyekt_v1: 'obyekt_actor',
         /* T2-GAS-EXIT-001 §5/§6: resumable F2 import job — resumption reads.
            Both RPCs are `stable` (read-only) and membership-checked inside
