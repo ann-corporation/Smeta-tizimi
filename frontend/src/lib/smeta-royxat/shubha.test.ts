@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normaShubhasi } from './shubha';
+import { nomBoshqami } from './nom-zidligi';
 
 const N = (nom: string, kod = 'Е11-1-1-1', id = kod) => ({ id, kod, nom });
 const bor = (ish: string, norma: string, boshqa: ReturnType<typeof N>[] = []) => normaShubhasi(ish, N(norma), [N(norma), ...boshqa]);
@@ -33,4 +34,16 @@ describe('to‘g‘ri norma behuda so‘ralmaydi', () => {
     ['Фундаментная плита из бетона В25', 'УСТРОЙСТВО ФУНДАМЕНТНЫХ ПЛИТ ЖЕЛЕЗОБЕТОННЫХ ПЛОСКИХ'],
     ['Засыпка бульдозером 80 л.с.', 'ЗАСЫПКА БУЛЬДОЗЕРАМИ МОЩНОСТЬЮ 59 [80] КВТ [Л.С.]'],
   ])('%s = %s', (ish, norma) => { expect(bor(ish, norma)).toBeNull(); });
+});
+
+describe('nomBoshqami (birov smetasidagi shifr)', () => {
+  it('umumiy fe‘lli nom asl ishiga qarab solishtiriladi, o‘xshash nom belgilanmaydi', () => {
+    expect(nomBoshqami('Устройство обратной засыпки грунта', 'Засыпка вручную траншей, пазух котлованов и ям')).toBe(false);
+    expect(nomBoshqami('Устройство траншей', 'Разработка грунта в траншеях экскаватором')).toBe(false);
+    expect(nomBoshqami('Монтаж кабеля VVGng 3х2,5', 'Устройство кровель из металлочерепицы')).toBe(true);
+    expect(nomBoshqami('Devorlarni bo‘yash', 'Устройство кровель из металлочерепицы')).toBe(true);
+    // O'zbekcha nomda ziddiyat topilmasa «mos» deyilmaydi: solishtirilmadi.
+    expect(nomBoshqami('Qozonxona jihozlarini sozlash', 'Устройство кровель из металлочерепицы')).toBeNull();
+  });
+  it('foiz o‘lcham deb o‘qilmaydi', () => { expect(nomBoshqami('Засыпка траншей толщиной 2,5% и 50% ГПС', 'Засыпка траншей толщиной 3 см')).toBe(false); });
 });

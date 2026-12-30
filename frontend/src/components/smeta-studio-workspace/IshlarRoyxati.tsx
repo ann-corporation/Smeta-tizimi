@@ -13,6 +13,7 @@ import type { EstimateDoc } from '../../lib/smeta-studio/model';
 import { includedWorkReviews } from '../../lib/smeta-ai/included-work';
 import { xotiraOl, xotiraSaqla, xotiraYoz } from '../../lib/smeta-ai/norm-xotira';
 import { StudioMoslashFonda } from '../../lib/smeta-ai/studio-moslash-fonda';
+import { bepulNarxTaklif } from '../../lib/smeta-studio/narx-rejim';
 import { xotiraMatni, type AiKatalog } from '../../lib/smeta-ai/worker';
 import { hajmQoy, normaTanla, royxatMosla, royxatQoshish } from '../../lib/smeta-royxat/moslash';
 import { royxatFayldan, royxatMatndan } from '../../lib/smeta-royxat/oqish';
@@ -31,7 +32,7 @@ const XATO: Record<RoyxatXatosi, () => string> = {
   JADVAL_TOPILMADI: () => t('Faylda ishlar ro‘yxati topilmadi. Ish nomi, birligi va miqdori ustunlari bor jadvalni yuklang yoki uni nusxalab pastdagi maydonga qo‘ying.'),
 };
 const SATR_SABABI: Record<OtkazilganSatr['sabab'], () => string> = { SARLAVHA: () => t('sarlavha'), JAMI: () => t('jami qatori'), RESURS: () => t('resurs, ish emas'),
-  IZOH: () => t('izoh'), TANILMADI: () => t('tanilmadi') };
+  IZOH: () => t('izoh'), TANILMADI: () => t('tanilmadi'), NUSXA: () => t('chizmaning eski tahriri yoki takrori') };
 
 type Props = {
   doc: EstimateDoc; katalog: AiKatalog | null; kompaniyaId: number | null;
@@ -182,8 +183,11 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
         const q = tayyor.find(x => x.ish.id === o.id || x.niyat.id === o.id || x.qoshimchalar.some(y => y.id === o.id));
         return q ? [[q.ish.id, o.sabab]] : [];
       }));
+      // «token sarflanmaydi» va'dasi narxlash bosqichida ham amal qiladi; bosqich ochiq turgan bo'lishi mumkin, shuning uchun qatorlardan oldin.
+      const rejimBekor = bepulNarxTaklif(hozir.current.doc.draftId);
       const yozildi = r.commands.length > 0 && hozir.current.command({ type: 'BATCH', label: t('Ishlar ro‘yxatidan qo‘shish'), commands: r.commands });
       if (!yozildi) {
+        rejimBekor();
         setHolat(h => h && { ...h, sabablar });
         setHisobot({ qoshildi: 0, qolmadi: tayyor.length, ...(r.commands.length ? { xato: t('Studio qo‘shishni qabul qilmadi. Oynani yopib, yuqoridagi xabarni ko‘ring.') } : {}) });
         return;
@@ -249,8 +253,9 @@ const tasdiqlangan = (q: RoyxatQatori): RoyxatQatori => ({ ...q, niyat: { ...q.n
  * SmetaAiChat.qosh bilan bir xil o‘rganish: tanlov tajribasi (server, modelsiz va tokensiz) + kompaniya xotirasi (brauzer hisoblagichi).
  * Qalinlik qo‘shimchasi o‘rgatilmaydi: uning matni asosiy ishniki, xotira keyingi safar asosiy norma o‘rniga qo‘shimchani taklif qilib qo‘yardi.
  */
+/** Chizma elementi («Бетон кл. В20») umumiy nom: konstruksiyasiz o'rgatilsa boshqa smetalarda noto'g'ri normaga boshlaydi. */
 function orgat(kompaniyaId: number, qatorlar: readonly RoyxatQatori[]) {
-  const ishlar = qatorlar.flatMap(({ niyat: i }) => (i.tanlangan ? [{ i, n: i.tanlangan }] : []));
+  const ishlar = qatorlar.flatMap(({ ish, niyat: i }) => (i.tanlangan && !ish.ibora ? [{ i, n: i.tanlangan }] : []));
   // Server bir so‘rovda 60 tagacha tanlovni oladi.
   for (let b = 0; b < ishlar.length; b += 60)
     void smetaTajribaYoz(kompaniyaId, ishlar.slice(b, b + 60).map(({ i, n }) => ({ kod: n.kod, tavsif: i.tavsif.slice(0, 400), birlik: i.birlik, manba: n.qolda ? 'qolda' as const : 'ai' as const })));

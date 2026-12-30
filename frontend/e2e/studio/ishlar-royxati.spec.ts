@@ -83,8 +83,9 @@ test('Excel ro‘yxatidan smeta qoralamasigacha, pullik modelga murojaatsiz', as
     await expect.poll(() => ishlar(page).count()).toBe(0);
   });
 
-  // Model faqat POST /api/smeta-ai (tajriba yozishdan boshqa amal), ai-* va *-agent yo'llarida chaqiriladi.
-  const model = h.log.filter(x => x.method === 'POST' && /^\/api\/(?:smeta-ai|ai-|loyiha-ai|foto-ai|smeta-narx-agent|agent-ish)/.test(x.yol) && x.tana?.amal !== 'tajriba_yoz');
+  // /api/smeta-ai ning shu amallari faqat bazani o'qiydi yoki yozadi (functions/api/smeta-ai.ts); qolgan hammasi model chaqiradi deb hisoblanadi.
+  const MODELSIZ = new Set(['tajriba_yoz', 'xotira', 'xotira_yoz']);
+  const model = h.log.filter(x => x.method === 'POST' && /^\/api\/(?:smeta-ai|ai-|loyiha-ai|foto-ai|smeta-narx-agent|agent-ish)/.test(x.yol) && !(x.yol === '/api/smeta-ai' && MODELSIZ.has(String(x.tana?.amal))));
   expect(model).toEqual([]);
   expect(xatolar).toEqual([]);
 });

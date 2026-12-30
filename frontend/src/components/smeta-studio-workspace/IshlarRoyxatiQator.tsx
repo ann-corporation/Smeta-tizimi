@@ -27,7 +27,7 @@ const OGOH_MATNI: Record<RoyxatOgohi, () => string> = {
   NOM_QISQA: () => t('Ish nomi juda qisqa'),
   KOP_QATORLI: () => t('Nom bir necha satrdan yig‘ilgan'),
 };
-const vergul = (s: string) => s.replace('.', ',');
+const vergul = (s: string) => s.replaceAll('.', ',');
 
 const taxminMatni = (i: AiIsh) => [i.taxmin, i.tanlangan?.taxmin && !i.tanlangan.qolda ? i.tanlangan.sabab : null].filter(Boolean).join(' · ');
 const alohidaIsh = (i: AiIsh) => /(?:armatur|арматур|qolip|opalub|опалуб)/i.test(`${i.tavsif} ${i.tanlangan?.nom ?? ''}`);

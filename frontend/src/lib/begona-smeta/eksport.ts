@@ -13,6 +13,7 @@ export const TUR_RU: Record<TopilmaTuri, string> = {
 };
 export const KICHIK_RU: Record<TopilmaKichik, string> = {
   norma_kod_yoq: 'Шифр не найден в каталоге норм',
+  norma_nom: 'Наименование работы не соответствует норме этого шифра (расхождение, возможно применён аналог)',
   norma_birlik: 'Единица измерения отличается от нормы',
   norma_sarf: 'Расход ресурса отличается от нормы (расхождение, не обязательно ошибка)',
   norma_koef: 'Единый коэффициент на все ресурсы работы (принятый коэффициент, не ошибка)',
@@ -45,6 +46,9 @@ export const SABAB_RU: Record<string, string> = {
   birlik_nomalum: 'единица неизвестна',
   davr_nomalum: 'период каталога неизвестен',
   nom_yoq: 'нет наименования ресурса',
+  ish_nomi_yoq: 'нет наименования работы',
+  nom_solishtirilmadi: 'наименование не на русском языке или без слов: сравнить не удалось',
+  katalog_nom_yoq: 'нет наименования в каталоге',
   boshqa: 'сравнить не удалось',
   toxtatildi: 'проверка остановлена',
   toplam_katalogda_yoq: 'сборника шифра нет в каталоге',
@@ -54,7 +58,7 @@ export const SABAB_RU: Record<string, string> = {
   resurs_birlik_farqli: 'единица ресурса отличается от каталожной и не приводится',
 };
 const QAMROV_RU: Record<string, string> = {
-  ish: 'Работы: шифр найден в каталоге', birlik: 'Работы: единица сравнена', sarf: 'Ресурсы: расход сравнен с нормой',
+  ish: 'Работы: шифр найден в каталоге', nom: 'Работы: наименование сравнено с нормой', birlik: 'Работы: единица сравнена', sarf: 'Ресурсы: расход сравнен с нормой',
   narx: 'Ресурсы: цена сравнена с каталогом', arifmetika: 'Арифметика: проверено строк/формул',
 };
 const son = (x: number | null): number | null => (x == null || !Number.isFinite(x) ? null : x);
@@ -79,7 +83,7 @@ export function begonaVaraqlari(n: BegonaNatija, o: { davr: string; hudud: strin
   ];
   const topilmalar = tartibla(n.topilmalar, 'pul').map((t: Topilma): Array<string | number | null> => [
     TUR_RU[t.tur], KICHIK_RU[t.kichik], t.varaq, t.qator, t.kod ?? '', t.nom, t.fayl, t.solishtirilgan, son(t.koef), son(t.pul),
-    t.soni ?? 1, (t.joylar ?? []).map(([v, q]) => `:`).join('; '),
+    t.soni ?? 1, (t.joylar ?? []).map(([v, q]) => `«${v}»!${q}`).join('; '),
   ]);
   const qamrov = n.qamrovlar.flatMap((q) => qamrovQatorlari(q));
   const ustama = n.ustama.map((t): Array<string | number | null> => [t.varaq, t.qator, t.kod ?? '', t.nom, t.fayl, t.solishtirilgan]);

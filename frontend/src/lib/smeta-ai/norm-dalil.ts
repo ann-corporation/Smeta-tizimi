@@ -71,7 +71,7 @@ export function parametrlar(matn: string): Param[] {
   const t = matn.replace(/ё/gi, 'е').replace(/\s+/g, ' ');
   const out: Param[] = [];
   for (const T of TURLAR) {
-    const re = new RegExp(`(?:${T.soz.source})[^\\d;.()]{0,28}?[:\\s]*(не менее|не более|от|св\\.?|свыше|более|менее|до)?[:\\s]*(${NUM})\\s*(?:(?:-|–|до)\\s*(${NUM}))?\\s*(мм|см|дм|км|м3|м|кг|т|л)?(?![\\p{L}])`, 'giu');
+    const re = new RegExp(`(?:${T.soz.source})[^\\d;.()]{0,28}?[:\\s]*(не менее|не более|от|св\\.?|свыше|более|менее|до)?[:\\s]*(${NUM})\\s*(?:(?:-|–|до)\\s*(${NUM}))?\\s*(мм|см|дм|км|м3|м|кг|т|л)?(?![.,]?\\d)(?!\\s*%)(?!(?![xх×]\\s?\\d)\\p{L})`, 'giu'); // «159х6 мм» — diametr 159, «50% ГПС» — o'lcham emas
     for (const m of t.matchAll(re)) {
       const birlik = (m[4] ?? '').toLowerCase();
       if (birlik === 'м3' && T.birlik !== 'hajm') continue;

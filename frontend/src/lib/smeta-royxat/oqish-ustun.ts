@@ -31,7 +31,7 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   const t = soz(v);
   if (!t || t.length > 90 || !/\p{L}|№/u.test(t)) return null;
   if (/обоснов|шифр|(?:^|[\s№])(?:код|kod)(?!\p{L}{3})|(?:^|\s)(?:asos|асос)(?:i|и|lash|лаш)?(?!\p{L})|расценк|^№\s*норм|^норматив/u.test(t) && !/стоимост|цена/u.test(t)) return 'kod';
-  if (/^(?:№+|n|no|номер|т\/р|t\/r|п\/п|пп)(?:[\s.]*(?:[пpтt]\s*[/.\\]?\s*[пpрr]\.?|поз\p{L}*\.?|qator|қатор))?\.?$/u.test(t) || /^№\s*(?:п|поз|пункт|т)/u.test(t) || /^(?:tartib|тартиб)\s+(?:raqam|рақам|ракам)/u.test(t)) return 'tartib';
+  if (/^(?:№+|n|no|номер|т\/р|t\/r|п\/п|пп)(?:[\s.]*(?:[пpтt]\s*[/.\\]?\s*[пpрr]\.?|поз\p{L}*\.?|qator|қатор))?\.?$/u.test(t) || /^№\s*(?:п|поз|пункт|т)/u.test(t) || /^(?:марка,?\s*)?поз\.?$/u.test(t) || /^(?:tartib|тартиб)\s+(?:raqam|рақам|ракам)/u.test(t)) return 'tartib';
   if (/наименование\s+(?:объекта|стройки|организац|заказчик|подрядчик)/u.test(t)) return null;
   const birlik = /ед\.?\s*изм|единиц\p{L}*\s+изм|^ед\.?$|^изм\.?$|birli[kg]|бирли[кг]|o'lchov|ўлчов|улчов|^o'lch|^ўлч|^unit/u.test(t);
   if (/^наименование\s+ед/u.test(t)) return 'birlik';

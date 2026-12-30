@@ -85,6 +85,7 @@ function bogla(q: RoyxatQatori, k: AiKatalog): RoyxatQatori {
   const tanlangan = niyat.tanlangan;
   let taxmin: string | null = null;
   if (q.ish.ogoh.includes('HAJM_NOANIQ')) taxmin = taxminQosh(taxmin, t('Hajm hujjatda noaniq yozilgan'));
+  if (q.ish.ibora) taxmin = taxminQosh(taxmin, q.ish.ibora === q.ish.nom ? t('Chizma jadvalidan olindi') : t('Chizmadagi element «{i}» ishi deb qidirildi', { i: q.ish.ibora }));
   const qoshimchalar: AiIsh[] = [];
   if (tanlangan) {
     const w = k.allWorks?.().length ? ishTop(k, tanlangan.workId) : null;
@@ -170,7 +171,7 @@ function qatorQur(ish: RoyxatIshi, r: AvtoNatija | null, s: IshMoslashSorovi, bi
   let tanlangan: TanlanganIsh | null = r?.avto ?? null;
   if (tanlangan && r?.holat === 'KOD' && !nomShifrgaMos(ish.nom, tanlangan.nom)) tanlangan = { ...tanlangan, taxmin: true, sabab: t('Hujjatdagi shifr topildi, lekin norma nomi ish nomiga o‘xshamaydi') };
   // Ball yuqori bo'lsa ham raqami, amali yoki belgisi boshqa norma o'zi «Tayyor» bo'lmaydi. Hujjatdagi shifr bilan topilgani bundan mustasno.
-  const shubha = tanlangan && !tanlangan.taxmin && r?.holat !== 'KOD' ? normaShubhasi(ish.nom, { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom }, r!.nomzodlar) : null;
+  const shubha = tanlangan && !tanlangan.taxmin && r?.holat !== 'KOD' ? normaShubhasi(ish.ibora ?? ish.nom, { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom }, r!.nomzodlar) : null;
   if (tanlangan && shubha) tanlangan = { ...tanlangan, taxmin: true, sabab: shubha };
   const birinchi = nomzodlar[0];
   if (!tanlangan && birinchi) tanlangan = { workId: birinchi.id, kod: birinchi.kod, nom: birinchi.nom, birlik: birinchi.birlik, taxmin: true,
@@ -188,7 +189,7 @@ export async function royxatMosla(xomIshlar: readonly RoyxatIshi[], katalog: AiK
     const sorov = guruh.map((ish): { s: IshMoslashSorovi; birlik: Birlik | null } => {
       const b = birlikOl(ish.birlik), kod = ish.kod?.trim().replace(/\s+/g, '').replace(/^(?=\d)/, 'Е') ?? '';
       const birlik = ish.birlikTanlangan ?? b?.birlik ?? null, hajm = birlik ? hajmHisobla(hujjatHajmi(ish)).hajm?.qiymat ?? null : null;
-      return { birlik, s: { id: ish.id, bolim: ish.bolim, qidiruv: [...(KOD.test(kod) ? [kod] : []), ish.nom], birlik: birlik ?? 'шт', toplam: [], hajmIfoda: hajm,
+      return { birlik, s: { id: ish.id, bolim: ish.bolim, qidiruv: [...(KOD.test(kod) ? [kod] : []), ish.ibora ?? ish.nom], birlik: birlik ?? 'шт', toplam: [], hajmIfoda: hajm,
         ...(ish.izoh ? { tavsif: `${ish.nom} ${ish.izoh}` } : {}), birlikMatn: birlik ? birlikFiltri(birlik) : '' } };
     });
     // Shu bo'limda allaqachon ishonchli tanlangan normalar keyingi qatorlarga yo'l ko'rsatadi (bir smetada bo'lim — bir to'plam).

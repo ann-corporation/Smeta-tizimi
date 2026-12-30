@@ -32,10 +32,12 @@ export type RoyxatIshi = {
   birlikTanlangan?: Birlik;
   /** Shu ishning qalinlik qo'shimchasi hujjatda alohida qator: avtomatik qo'shilmaydi (qayta moslashda ham). */
   qoshimchaHujjatda?: true;
+  /** Chizma elementidan olingan ish: norma shu ibora bilan qidiriladi, `nom` esa chizmadagi yozuv. Qator doim tasdiq so'raydi. */
+  ibora?: string;
 };
 
 /** O'qilgan, lekin ish deb olinmagan satr: yashirilmaydi, sababi bilan sanaladi. */
-export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI'; manba: RoyxatManba };
+export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI' | /** Chizmaning eski tahriri yoki takrori */ 'NUSXA'; manba: RoyxatManba };
 export type RoyxatXatosi = 'FAYL_TURI' | 'FAYL_KATTA' | 'FAYL_BUZUQ' | 'MATN_QATLAMI_YOQ' | 'JADVAL_TOPILMADI';
 export type RoyxatNatija = { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; /** Matn qatlami yo'q (skanerlangan) PDF sahifalari */ skanSahifalar: number[]; xato: RoyxatXatosi | null };
 

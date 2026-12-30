@@ -15,6 +15,7 @@ import type { NormDetail } from '../../lib/catalog-extraction/norm-remote';
 import { emptyDoc } from '../../lib/smeta-studio/model';
 import { dispatch, historyOf, redo, undo, type History, type StudioCommand } from '../../lib/smeta-studio/commands';
 import { calcDoc } from '../../lib/smeta-studio/calc';
+import { bepulNarxNusxa } from '../../lib/smeta-studio/narx-rejim';
 import { snapshotWork, catalogueBasis } from '../../lib/smeta-studio/catalog-bridge';
 import { loadLastDraft, saveDraft } from '../../lib/smeta-studio/draft-store';
 import { WorkspaceReview } from '../../components/smeta-studio-workspace/WorkspaceReview';
@@ -320,6 +321,7 @@ export default function SmetaStudio() {
   function qoralamaNusxa() { return draftAction(async()=>{
     const snapshot={...doc,draftId:uid()};
     if (!await persistDraft(snapshot,0)) {setLocalStatus('error');return;}
+    bepulNarxNusxa(doc.draftId,snapshot.draftId);
     activeDraft(snapshot.context.companyId ?? joriyId ?? null,snapshot.draftId);
     setHist(historyOf(snapshot)); setServerVersiya(0); pendingOp.current=null; setLocalStatus('saved');
   }); }
@@ -397,6 +399,7 @@ export default function SmetaStudio() {
       if(local && JSON.stringify(local.doc)!==JSON.stringify(docFromServer)) {
         const backup={...local.doc,draftId:uid()};
         if(!await persistDraft(backup,0)) return;
+        bepulNarxNusxa(local.doc.draftId,backup.draftId);
       }
       if(currentCompany.current!==requestedCompany || !sameDraft())return;
       localVersions.current.set(`${requestedCompany}:${docFromServer.draftId}`,local?.revision ?? 0);

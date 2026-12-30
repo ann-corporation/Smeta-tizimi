@@ -15,6 +15,14 @@
     "ru": "Отдельная работа, добавить",
     "en": "Separate work, add it"
   },
+  "Aniq mos narx yo‘q: ro‘yxatdan tanlang yoki qayta hisoblang": {
+    "ru": "Точной цены нет: выберите из списка или пересчитайте",
+    "en": "No exact price: choose from the list or recalculate"
+  },
+  "Bepul manbalarda mos narx topilmadi": {
+    "ru": "В бесплатных источниках подходящей цены нет",
+    "en": "No matching price in the free sources"
+  },
   "Bir shifrga ikki ish mos — qo‘lda tanlang": {
     "ru": "Одному шифру соответствуют две работы — выберите вручную",
     "en": "Two works match one code — choose by hand"
@@ -67,6 +75,22 @@
     "ru": "Исключено",
     "en": "Left out"
   },
+  "Chizma jadvalidan olindi": {
+    "ru": "Взято из таблицы чертежа",
+    "en": "Taken from the drawing table"
+  },
+  "Chizmada {n} ta": {
+    "ru": "На чертеже {n} шт.",
+    "en": "{n} pcs on the drawing"
+  },
+  "Chizmada {n} ta, o‘lchami «{o}»: maydoni shundan hisoblandi": {
+    "ru": "На чертеже {n} шт., размер «{o}»: площадь посчитана по нему",
+    "en": "{n} pcs on the drawing, size “{o}”: the area is computed from it"
+  },
+  "Chizmadagi element «{i}» ishi deb qidirildi": {
+    "ru": "Элемент чертежа искали как работу «{i}»",
+    "en": "The drawing element was searched as the work “{i}”"
+  },
   "Eng yaqin variant": {
     "ru": "Ближайший вариант",
     "en": "Closest option"
@@ -78,6 +102,10 @@
   "Excel, Word yoki matnli PDF. Bitta satrda ish nomi, birligi va miqdori bo‘lsa yetarli.": {
     "ru": "Excel, Word или текстовый PDF. Достаточно, чтобы в строке были название работы, единица и количество.",
     "en": "Excel, Word or a text PDF. A row with the work name, unit and quantity is enough."
+  },
+  "Faqat bepul manbalar (AI’siz)": {
+    "ru": "Только бесплатные источники (без AI)",
+    "en": "Free sources only (no AI)"
   },
   "Fayl juda katta. Ishlar ro‘yxati turgan varaqni alohida faylga saqlab yuklang yoki jadvalni nusxalab pastdagi maydonga qo‘ying.": {
     "ru": "Файл слишком большой. Сохраните лист со списком работ отдельным файлом или скопируйте таблицу в поле ниже.",
@@ -203,6 +231,14 @@
     "ru": "В источнике нет состава ресурсов — норма не добавлена",
     "en": "The source has no resource list — this norm was not added"
   },
+  "Manbadagi eng yaqin nom: xarakteristikasini solishtirib qabul qiling": {
+    "ru": "Ближайшее название в источнике: сверьте характеристики и примите",
+    "en": "Closest name in the source: compare the characteristics, then accept"
+  },
+  "Manbadan taklif": {
+    "ru": "Предложение из источника",
+    "en": "Suggested from the source"
+  },
   "Matnni o‘qish": {
     "ru": "Прочитать текст",
     "en": "Read the text"
@@ -210,6 +246,14 @@
   "Miqdor noaniq yozilgan, hujjat bilan solishtiring": {
     "ru": "Количество записано неоднозначно, сверьте с документом",
     "en": "The quantity is unclear, check it against the document"
+  },
+  "Narx katalogi, birja, mashina-soat ro‘yxati, KP va kompaniya smetalari. AI va internet agenti chaqirilmaydi, token sarflanmaydi.": {
+    "ru": "Каталог цен, биржа, список машино-часов, КП и сметы компании. AI и интернет-агент не вызываются, токены не расходуются.",
+    "en": "Price catalogue, exchange, machine-hour list, quotes and company estimates. The AI and the internet agent are not called, no tokens are spent."
+  },
+  "Narxlash: stavkalar va katalog": {
+    "ru": "Расценка: ставки и каталог",
+    "en": "Pricing: rates and catalogue"
   },
   "Nom bir necha satrdan yig‘ilgan": {
     "ru": "Название собрано из нескольких строк",
@@ -359,6 +403,10 @@
     "ru": "сначала выберите единицу",
     "en": "choose the unit first"
   },
+  "chizmaning eski tahriri yoki takrori": {
+    "ru": "старая редакция или повтор чертежа",
+    "en": "old revision or duplicate of the drawing"
+  },
   "foydalanuvchi tanladi": {
     "ru": "выбрал пользователь",
     "en": "chosen by the user"
@@ -391,6 +439,10 @@
     "ru": "не распознано",
     "en": "not recognised"
   },
+  "{n} resurs uchun manba nomzodlari ro‘yxatda, tanlang (AI ishlatilmadi)": {
+    "ru": "Для {n} ресурсов варианты из источников в списке, выберите (AI не использовался)",
+    "en": "Source candidates for {n} resources are in the list, choose (AI was not used)"
+  },
   "{n} ta ish o‘tmadi, sababi qatorida yozilgan.": {
     "ru": "Не прошло работ: {n}, причина указана в строке.",
     "en": "{n} works did not go through; the reason is in the row."
@@ -406,6 +458,10 @@
   "{n}-sahifa": {
     "ru": "страница {n}",
     "en": "page {n}"
+  },
+  "{n}-sahifada o‘qiladigan jadval topilmadi": {
+    "ru": "На странице {n} таблица для чтения не найдена",
+    "en": "No readable table found on page {n}"
   },
   "«{f}» faylini o‘qish": {
     "ru": "Прочитать файл «{f}»",

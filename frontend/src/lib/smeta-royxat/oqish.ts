@@ -3,6 +3,7 @@
  * Fayl formati shu yerda ajratiladi; ma'no (ustun, bo'lim, jami, resurs) — oqish-jadval.ts yadrosida.
  */
 import type { MatnBo } from '../loyiha-smeta/jadval';
+import { chizmadan, shtampsiz } from './loyihadan';
 import { royxatMatndan, varaqlardan, type IchkiVaraq } from './oqish-jadval';
 import { toza, type Xom } from './oqish-katak';
 import { pdfVaraqlari, skanlar } from './oqish-pdf';
@@ -17,7 +18,15 @@ const xato = (x: RoyxatXatosi, skanSahifalar: number[] = []): RoyxatNatija => ({
 export function royxatPdfItemlardan(items: MatnBo[], fayl: string, sahifalar = items.reduce((a, i) => Math.max(a, i.sahifa), 0)): RoyxatNatija {
   const skan = skanlar(items, sahifalar);
   if (skan.length >= sahifalar) return xato('MATN_QATLAMI_YOQ', skan);
-  return { ...varaqlardan(pdfVaraqlari(items), { fayl, tur: 'pdf' }), skanSahifalar: skan };
+  const oqi = (bo: MatnBo[]) => varaqlardan(pdfVaraqlari(shtampsiz(bo)), { fayl, tur: 'pdf' });
+  // Chizma albomi: shtampli varaqlarning jadvallari alohida o'qiladi va elementlari ishga aylantiriladi; ishlar vedomosti shtampli bo'lsa ham shu yerda qoladi.
+  const c = chizmadan(items, fayl, oqi);
+  const oddiy = items.filter(i => !c.chizma.has(i.sahifa));
+  const bosh: RoyxatNatija = { ishlar: [], otkazilgan: [], skanSahifalar: [], xato: null };
+  const o = oddiy.length ? oqi(oddiy) : bosh, k = o.ishlar.length || c.ishlar.length ? null : chizmadan(items, fayl, oqi, true);
+  const r: RoyxatNatija = k?.ishlar.length ? { ...bosh, ishlar: k.ishlar, otkazilgan: k.otkazilgan }
+    : { ...bosh, ishlar: [...o.ishlar, ...c.ishlar], otkazilgan: [...o.otkazilgan, ...c.otkazilgan], xato: o.ishlar.length + c.ishlar.length || c.otkazilgan.some(x => x.sabab === 'RESURS') ? null : o.xato ?? 'JADVAL_TOPILMADI' };
+  return { ...r, skanSahifalar: skan };
 }
 
 type Tur = 'excel' | 'word' | 'pdf' | 'matn';
