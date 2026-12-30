@@ -106,6 +106,20 @@ describe('yozish shlyuzi', () => {
   });
 });
 
+/* «Keldi», «Sotib oldim»: middleware'dan o'tgan so'rov ijaradorlik tekshiruvida document.write talab qilinib 403 olardi (omborchi va ta'minotchida u yo'q). */
+describe('xarid yo‘li: reyestrdagi capability ikkala tekshiruvda bir xil', () => {
+  const asos = { kompaniya_id: 17, operation_id: OP };
+  const KELDI = { ...asos, amal: 'zayavka_xarid_keldi_v1', xarid_id: 9, sklad_id: 3, miqdor: 5 };
+  const OLDIM = { ...asos, amal: 'zayavka_xarid_oldim_v1', zayavka_id: 4, miqdor: 5, yetkazuvchi: 'Sinov' };
+  it.each([[KELDI, 'omborchi'], [OLDIM, 'taminotchi']] as const)('o‘z roli bajaradi (%#)', async (body, rol) => {
+    const { res, rpc } = await chaqir('yoz', body, { rol });
+    expect(res.status).toBe(200); expect(rpc.map((x) => x.fn)).toEqual(['t2_' + body.amal]);
+  });
+  it.each([[KELDI, 'taminotchi'], [KELDI, 'kuzatuvchi'], [OLDIM, 'omborchi'], [OLDIM, 'kuzatuvchi']] as const)('boshqa rol — 403, RPC yo‘q (%#)', async (body, rol) => {
+    const { res, rpc } = await chaqir('yoz', body, { rol }); expect(res.status).toBe(403); expect(rpc).toHaveLength(0);
+  });
+});
+
 describe('o‘qish shlyuzi', () => {
   it.each([
     ['zanjir: so‘rov', { soro: 'zayavka_zanjir_v1', zayavka_id: 4 }, 't2_zayavka_zanjir_v1', { p_zayavka_id: '4' }],

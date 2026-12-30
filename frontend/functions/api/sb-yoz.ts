@@ -4406,8 +4406,9 @@ export const onRequestPost: PagesFunction<{
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
       /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi.
-         Xarid stornosi va smeta bog'i ham: dataPermission ularni document.write / smeta.write deb tasniflaydi, bu ruxsat omborchi va ta'minotchida yo'q. */
-      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_qator_bogla_v1') {
+         Xarid yo'li (zayavka_*) ham: dataPermission ularni document.write / smeta.write deb tasniflaydi, bu ruxsat omborchi va ta'minotchida yo'q - «Keldi» va
+         «Sotib oldim» middleware'dan o'tib, shu yerda 403 olardi. Reyestrdagi capability RPC ichidagi bilan bir xil. */
+      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || /^zayavka_/.test(amal)) {
         if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
     }
