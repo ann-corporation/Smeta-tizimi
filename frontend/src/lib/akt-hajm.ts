@@ -50,6 +50,10 @@ export type AktHajmKirish = {
 };
 export type AktHajmXarita = { qator: Map<number, AktHajm>; akt: Map<number, Record<Exclude<AktHajmHolat, 'yetarli'>, number[]>> };
 
+/** Joriy smetadagi ish (bl) qatorlari. `sbQatorMetaOl` gateway orqali faqat faol versiyani beradi — eski qator fakti yangi qatorda bo'lishi mumkin. */
+export const faolIshQatorlari = (meta: readonly { id: number; tur: string | null; nom: string | null }[]): Map<number, { nom: string | null }> =>
+  new Map(meta.filter((m) => m.tur === 'bl').map((m) => [m.id, { nom: m.nom }] as const));
+
 /** Ish qatorlari va aktlar bo'yicha hajm holati. `aktlar` ichida qoralama belgisi bori yig'indiga kirmaydi (lekin yangi qoralamani to'xtatadi). */
 export function aktHajmlari(p: AktHajmKirish): AktHajmXarita {
   const out: AktHajmXarita = { qator: new Map(), akt: new Map() };

@@ -23,7 +23,7 @@ import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { coverageTurBilan, resursKatmi } from '../lib/aosr-resurs';
 import { aktgaBogla, bogYozuvlari } from '../api/t2-aosr-hajm';
 import { nazoratRoyxatOl } from '../api/t2-sifat';
-import { aktHajmlari, aosrQamrovi, qolganHajmBilan } from '../lib/akt-hajm';
+import { aktHajmlari, aosrQamrovi, faolIshQatorlari, qolganHajmBilan } from '../lib/akt-hajm';
 import { AktHajmBelgisi } from './AktHajmBelgisi';
 import type { NazoratYozuv } from '../lib/quruvchi/sifat';
 import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, sbFaktSanalarOl, sbObyektManzilOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
@@ -273,7 +273,7 @@ export default function TestAosr() {
   const aktHajm = useMemo(() => aktHajmlari({
     aktlar: aktlar.map((a) => ({ id: a.id, holat: a.holat, tur: a.tur, qoralama: !!qoralamaSababi(a) })), bog,
     hajm: [...bog].every(([id, q]) => !q.length || bogHajm.has(id)) ? bogHajm : null,
-    qamrov: ishCoverage, faolIshlar: new Set(qatorMeta.filter((m) => m.tur === 'bl').map((m) => m.id)),
+    qamrov: ishCoverage, faolIshlar: new Set(faolIshQatorlari(qatorMeta).keys()),
   }), [aktlar, bog, bogHajm, ishCoverage, qatorMeta]);
   const yashirinAktsiz = ishCoverage.filter((c) => c.yashirin && !c.akt_bor).length;
   /* Faqat muvaffaqiyatli o'qilgan ma'lumot sanaladi; yuklanmagan yoki o'qilmagan — noma'lum. */

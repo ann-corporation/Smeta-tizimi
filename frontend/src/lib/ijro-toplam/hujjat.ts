@@ -35,6 +35,7 @@ export const primechanie = (y: Pick<Yozuv, 'belgilar' | 'yetishmaydi'>): string 
   return [...y.belgilar.map((b) => BELGI_NOM[b].ru), ...yetish.map((x) => yetishmasMatni(x, 'ru'))].join('; ') || null;
 };
 
+export const AKTSIZ_SARLAVHA = 'СКРЫТЫЕ РАБОТЫ БЕЗ АКТА ОСВИДЕТЕЛЬСТВОВАНИЯ';
 export const REESTR_SARLAVHA = 'РЕЕСТР ИСПОЛНИТЕЛЬНОЙ ДОКУМЕНТАЦИИ';
 /** Rasmiy reestr ustunlari — Excel va ekrandagi ko'rinish uchun bitta manba. */
 export const REESTR_USTUNLARI: RasmiyUstun[] = [
@@ -94,7 +95,7 @@ export function reestrXlsx(yozuvlar: readonly Yozuv[], o: ReestrSarlavha, yol?: 
   v.bosh();
   v.izoh(`Всего документов: ${no}.`);
   if (yoq.length) v.diqqat(yoq.map((y) => ({ nom: y.nom, sabab: primechanie(y) ?? 'отсутствует' })), 'ОТСУТСТВУЮЩИЕ ДОКУМЕНТЫ');
-  v.diqqat((o.aktsizIshlar ?? []).map((i) => ({ nom: [i.kod, i.nom].filter(Boolean).join(' '), sabab: `выполнено ${hajmMatni(i.faktHajm)} ${i.birlik ?? ''}`.trim() + '; акт не составлен' })), 'СКРЫТЫЕ РАБОТЫ БЕЗ АКТА ОСВИДЕТЕЛЬСТВОВАНИЯ');
+  v.diqqat((o.aktsizIshlar ?? []).map((i) => ({ nom: [i.kod, i.nom].filter(Boolean).join(' '), sabab: `выполнено ${hajmMatni(i.faktHajm)} ${i.birlik ?? ''}`.trim() + '; акт не составлен' })), AKTSIZ_SARLAVHA);
   v.imzo(tomonlar);
   v.izoh(belgiQatori());
 

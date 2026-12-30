@@ -17,7 +17,7 @@ import { aktgaBogla, bogYozuvlari } from '../../api/t2-aosr-hajm';
 import { ishJurnaliManbalari } from '../../api/t2-ish-jurnali';
 import { jurnalYasovchilar, type JurnalYasovchi } from '../../lib/ijro-toplam/jurnal';
 import { aktKamchiliklari } from '../../lib/ijro-toplam/akt-kamchilik';
-import { aktHajmlari } from '../../lib/akt-hajm';
+import { aktHajmlari, faolIshQatorlari } from '../../lib/akt-hajm';
 import { AktHajmQator } from './AktHajmQator';
 import type { AosrCoverage } from '../../api/t2-aosr';
 import { sbLabProtokolBogSaqla } from '../../api/t2-ijro';
@@ -31,7 +31,7 @@ import { ijroXaritasi } from '../../lib/quruvchi/sifat';
 import { BELGI_NOM, BOLIMLAR, HOLAT_NOM, oqilmaganlar, reestrSuz, reestrYig, yetishmasMatni, yozuvRazdellari, type BolimKod, type Holat, type Yozuv } from '../../lib/ijro-toplam/toplam';
 import { boglanmaganlar, hajmMatni, qamrovHisobi, type Qamrov, type QamrovIsh } from '../../lib/ijro-toplam/qamrov';
 import {
-  primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, REESTR_SARLAVHA, REESTR_USTUNLARI, TOKEN_KALITI, TOKEN_YOQ_SABAB, type ReestrSarlavha,
+  primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, AKTSIZ_SARLAVHA, REESTR_SARLAVHA, REESTR_USTUNLARI, TOKEN_KALITI, TOKEN_YOQ_SABAB, type ReestrSarlavha,
 } from '../../lib/ijro-toplam/hujjat';
 import { ishQamrovi } from '../../lib/aosr-resurs';
 
@@ -82,7 +82,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
     if (!data) return null;
     const m = data.manbalar;
     const razdel = razdelXaritasi(data.meta);
-    const faolIshlar = new Map(data.meta.filter((x) => x.tur === 'bl').map((x) => [x.id, { nom: x.nom }] as const));
+    const faolIshlar = faolIshQatorlari(data.meta);
     const ishlar = data.qamrov.ok ? ishQamrovi(data.qamrov.q, data.meta).map((c) => ({ ...c, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor })) : [];
     const aktHajm = data.aosrHajm && data.qamrov.ok && m.aosr.ok ? aktHajmlari({
       aktlar: m.aosr.q.map((a) => ({ id: a.id, holat: a.holat, tur: a.tur, qoralama: !!qoralamaSababi(a) })), bog: m.aosrBog, hajm: data.aosrHajm, qamrov: ishlar, faolIshlar: new Set(faolIshlar.keys()),
@@ -384,7 +384,7 @@ function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudra
               <tr key={y.kalit}><td>{i + 1}</td><td>{y.nom}</td><td>{raqamSana(y)}</td><td /><td>{primechanie(y)}</td></tr>
             ))}</tbody>
           </table>
-          {aktsiz.length > 0 && <div className="mt-2 text-[12px]" data-testid="reestr-aktsiz"><b>СКРЫТЫЕ РАБОТЫ БЕЗ АКТА ОСВИДЕТЕЛЬСТВОВАНИЯ</b>
+          {aktsiz.length > 0 && <div className="mt-2 text-[12px]" data-testid="reestr-aktsiz"><b>{AKTSIZ_SARLAVHA}</b>
             <ul className="list-disc pl-5">{aktsiz.map((i) => <li key={i.qatorId}>{[i.kod, i.nom].filter(Boolean).join(' ')} — {hajmMatni(i.faktHajm)} {i.birlik ?? ''}</li>)}</ul></div>}
         </div>
       </details>

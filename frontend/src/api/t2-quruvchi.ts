@@ -4,6 +4,7 @@
  * yagona kamchilik ro'yxati, mehnat muhofazasi). Har javob chegarada tekshiriladi (qoida 16): kutilgan ro'yxat massiv bo'lmasa —
  * `{ ok: false, sabab }`, sahifa yiqilmaydi. Pul ustunlari so'ralmaydi / ishlatilmaydi.
  */
+import { faolIshQatorlari } from '../lib/akt-hajm';
 import { sbOqi } from './supabase';
 import { omborHisobot, omborKontekst } from './t2-ombor';
 import { faktOl, odamOl, ishJurnaliManbalari } from './t2-ish-jurnali';
@@ -175,7 +176,7 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
       aosrBog: bog.xarita,
       lab: l.ok ? l.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, natija: x.natija, holat: x.holat, aosr_ids: massiv(x.aosr_ids) ? x.aosr_ids : [], qator_ids: massiv(x.qator_ids) ? x.qator_ids : [] })) : [],
       labYoq: l.ok ? null : l.sabab,
-      aosrHajm, meta, faolIshlar: new Map(meta.filter((q) => q.tur === 'bl').map((q) => [q.id, { nom: q.nom }] as const)),
+      aosrHajm, meta, faolIshlar: faolIshQatorlari(meta),
     };
   } catch { return yoq('Ijro hujjatlari o‘qilmadi'); }
 }

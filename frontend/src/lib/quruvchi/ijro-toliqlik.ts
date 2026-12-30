@@ -32,8 +32,6 @@ export type IjroQator = {
   /** Mas'ul konstruksiyani oraliq qabul qilish aktlari (AOSR dan alohida). */
   oraliq: { soni: number; imzolangan: number };
   kamchilik: string[];
-  /** Ogohlantirish: hujjat yo'q deyilmaydi, lekin bog'lanish ko'rinmayapti. */
-  ogoh: string[];
 };
 export type IjroToliqlik = {
   qatorlar: IjroQator[];
@@ -115,8 +113,6 @@ export function ijroToliqlik(p: { qamrov: readonly QamrovKirish[]; aosrlar: read
     if (hajm?.holat === 'kam') kamchilik.push('Fakt aktdan keyin o‘sgan — qolgan hajmga akt kerak');
     if (hajm?.holat === 'ortiq') kamchilik.push('Fakt akt hajmidan kam — aktni tekshiring');
     if (hajm?.holat === 'nomalum') kamchilik.push('Akt hajmi noma’lum');
-    const ogoh: string[] = [];
-    if (sertifikat === 'bogsiz' && c.fakt_hajm !== 0) ogoh.push('Material sifat hujjati bu ishga bog‘lanmagan');
     const materiallarYozilgan = al.length ? al.some((a) => (a.materiallar_soni ?? 0) > 0) : null;
     const aosrJoyida = holat === 'tasdiqlangan' || holat === 'qogoz' || holat === 'kerak_emas';
     const sxemaJoyida = !x || sxema === 'bor' || sxema === 'kerak_emas';
@@ -125,7 +121,7 @@ export function ijroToliqlik(p: { qamrov: readonly QamrovKirish[]; aosrlar: read
       qatorId: c.qator_id, kod: c.kod, nom: c.nom ?? `#${c.qator_id}`, birlik: c.birlik, faktHajm: c.fakt_hajm, yashirin: c.yashirin,
       aosr: holat, aosrRaqamlar: [...new Set(al.map((a) => a.raqam).filter((v): v is string => !!v))],
       lab, materiallarYozilgan, sxema, sertifikat,
-      hajm, oraliq: oraliq.get(c.qator_id) ?? { soni: 0, imzolangan: 0 }, ogoh,
+      hajm, oraliq: oraliq.get(c.qator_id) ?? { soni: 0, imzolangan: 0 },
       malumQismToliq: aosrJoyida && hajm?.holat !== 'kam' && hajm?.holat !== 'ortiq' && lab.mosEmas === 0 && lab.kutilmoqda === 0 && sxemaJoyida && sertJoyida, kamchilik,
     };
   }).sort((a, b) => b.kamchilik.length - a.kamchilik.length || (a.kod ?? '').localeCompare(b.kod ?? '', 'ru') || a.qatorId - b.qatorId);
