@@ -18,6 +18,22 @@ function varaqQur(nom: string, sarlavha: string, ostSarlavha: string, titul: Tit
   return v;
 }
 const varaq = (...a: Parameters<typeof varaqQur>): Uint8Array => rasmiyKitob([varaqQur(...a)]).bytes;
+const sanaRu = (s: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('.') : s);
+const CHIZIQ = '________________________';
+/** Inventarizatsiya hujjatlari imzosi: komissiya va moddiy javobgar shaxs. Ismlar tizimda yo'q — bo'sh chiziq. */
+export function komissiyaImzosi(v: RasmiyVaraq, oxir: number): void {
+  for (const m of [`Председатель комиссии: ${CHIZIQ}   ______________ (подпись)`, `Члены комиссии: ${CHIZIQ}   ______________ (подпись)`, `${CHIZIQ}   ______________ (подпись)`,
+    `Материально ответственное лицо: все ценности, указанные в описи, проверены в моём присутствии. ${CHIZIQ}   ______________ (подпись)`]) {
+    v.bosh(); v.blok([{ c1: 0, c2: oxir, matn: m, tur: 'imzo' }], 24);
+  }
+}
+function varaqKomissiya(nom: string, sarlavha: string, ost: string, titul: Titul, ustunlar: Ustun[], qatorlar: Array<Array<string | number | null>>, izohlar: string[]): Uint8Array {
+  const v = new RasmiyVaraq({ nom, kattaHarf: false, sarlavha, ostSarlavha: [ost], titul, ustunlar });
+  for (const q of qatorlar) v.qator('oddiy', q);
+  for (const i of izohlar) if (i.trim()) v.izoh(i);
+  komissiyaImzosi(v, ustunlar.length - 1);
+  return rasmiyKitob([v]).bytes;
+}
 
 export type JurnalKirish = {
   obyekt: string; sana: string; obHavo: string; muammo: string; odamlar: number | null; texnika: string[];
@@ -52,10 +68,12 @@ export const m7Varagi = (p: QabulKirish & { farq: number | null }): Uint8Array =
 /** Bitta qabulning hujjatlar to'plami bitta kitobda: М-4 va (farq/brak bo'lsa) М-7. */
 export const qabulToplami = (p: QabulKirish & { farq: number | null }): Uint8Array => rasmiyKitob([varaqQur(...m4Ichi(p)), varaqQur(...m7Ichi(p))]).bytes;
 
-export const sanoqVaragi = (p: { sklad: string; sana: string; qatorlar: SanoqQator[] }): Uint8Array => varaq('Опись', 'ИНВЕНТАРИЗАЦИОННАЯ ОПИСЬ', `на ${p.sana}`, [['Склад', p.sklad]], [
+/** Inventarizatsiya ro'yxati (ИНВ-3 namunasi): farq ustuni solishtirma vazifasini ham bajaradi. Komissiya va moddiy javobgar — bo'sh chiziq (tizimda yo'q). */
+export const sanoqVaragi = (p: { sklad: string; sana: string; qatorlar: SanoqQator[] }): Uint8Array => varaqKomissiya('Опись', 'ИНВЕНТАРИЗАЦИОННАЯ ОПИСЬ', `на ${sanaRu(p.sana)}`, [['Склад', p.sklad]], [
   T('№', 5, 'tartib'), T('Материал', 48, 'matn'), T('Ед. изм.', 10, 'birlik'), T('По учёту', 13, 'hajm'), T('Фактически', 13, 'hajm'), T('Расхождение', 13, 'hajm'),
 ], p.qatorlar.map((q, i) => [i + 1, q.nom, q.birlik ?? '', q.hisobda, q.sanaldi, q.farq]),
-[p.qatorlar.some((q) => q.sanaldi == null) ? 'Пустая графа «Фактически» — позиция не пересчитана.' : ''], ['СОСТАВИЛ', 'ПРОВЕРИЛ']);
+[p.qatorlar.some((q) => q.sanaldi == null) ? `Пустая графа «Фактически» — позиция не пересчитана (таких: ${p.qatorlar.filter((q) => q.sanaldi == null).length}).` : '',
+  'Цена и сумма в описи не указаны: их заполняет бухгалтерия.']);
 
 export const tushuntirishVaragi = (p: { obyekt: string; sana: string; qatorlar: Array<MeyorQator & { izoh: string }> }): Uint8Array => varaq('Перерасход', 'ОБЪЯСНИТЕЛЬНАЯ ПО ПЕРЕРАСХОДУ МАТЕРИАЛОВ', `на ${p.sana}; норма — по выполненному факту`, [['Объект', p.obyekt]], [
   T('№', 5, 'tartib'), T('Материал', 34, 'matn'), T('Ед. изм.', 9, 'birlik'), T('По норме', 12, 'hajm'), T('Списано', 12, 'hajm'), T('Перерасход', 12, 'hajm'), T('Объяснение', 36, 'matn'),
