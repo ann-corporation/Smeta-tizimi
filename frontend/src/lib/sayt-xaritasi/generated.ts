@@ -665,6 +665,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_shartnoma_karta_saqla_v1"
     },
     {
+      "amal": "shartnoma_tolov_param_v1",
+      "rpc": "t2_shartnoma_tolov_param_v1"
+    },
+    {
+      "amal": "shartnoma_tolov_qabul_yoz_v1",
+      "rpc": "t2_shartnoma_tolov_qabul_yoz_v1"
+    },
+    {
       "amal": "sotuv_loyiha_saqla_v1",
       "rpc": "t2_sotuv_loyiha_saqla_v1"
     },
