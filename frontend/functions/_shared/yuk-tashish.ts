@@ -31,7 +31,7 @@ export const AMALLAR: AmalRoyxat = {
   nizo: { rpc: 't2_yb_tashuvchi_nizo_v1', tur: 'yozish', kalit: ['bron_id', 'sabab', 'tashuvchi_id'] },
   joy: { rpc: 't2_yb_p2_joy_v1', tur: 'joy', kalit: ['bron_id', 'lat', 'lng', 'aniqlik_m', 'tashuvchi_id'] },
   haydovchi_qosh: { rpc: 't2_yb_p2_haydovchi_qosh_v1', tur: 'yozish', kalit: ['login', 'tashuvchi_id'] },
-  // Akkauntsiz haydovchi (kartochka) birja reysida va tashuvchining «menga qarz» ro'yxati (20270302240000).
+  // Akkauntsiz haydovchi (kartochka) birja reysida va tashuvchining «menga qarz» ro'yxati (20270303130000).
   karta_tayinla: { rpc: 't2_yb_karta_tayinla_v1', tur: 'yozish', kalit: ['bron_id', 'haydovchi_karta_id', 'mashina_id', 'tashuvchi_id'] },
   karta_qadam: { rpc: 't2_yb_karta_qadam_v1', tur: 'yozish', kalit: ['bron_id', 'qadam', 'qabul_nom', 'kod', 'imzo_r2_kalit', 'tashuvchi_id'] },
   karta_reyslar: { rpc: 't2_yb_karta_reys_ol_v1', tur: 'joy', kalit: ['tashuvchi_id'] },

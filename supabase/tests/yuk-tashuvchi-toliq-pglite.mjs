@@ -11,7 +11,7 @@ import { faylIboralari, songiTarif } from './lib/migratsiya-yuklash.mjs';
 const runtime = process.env.PGLITE_DIR;
 const { PGlite } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/index.js')).href : '@electric-sql/pglite');
 const db = new PGlite();
-const nom = '20270302240000_t2_yuk_kartali_haydovchi_v1';
+const nom = '20270303130000_t2_yuk_kartali_haydovchi_v1';
 const rd = (s) => readFile(new URL(`../migrations/${nom}${s}.sql`, import.meta.url), 'utf8');
 let checks = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };

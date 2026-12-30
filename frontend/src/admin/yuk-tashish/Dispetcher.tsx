@@ -175,7 +175,7 @@ export default function Dispetcher() {
   /* Birinchi javob kelguncha «buyurtma yo‘q» deyilmaydi. */
   const [keldi, setKeldi] = useState(false);
   const [profilYoq, setProfilYoq] = useState(false);
-  /** Kartali reyslar serveri yo'q (20270302240000 qo'llanmagan) — akkauntsiz haydovchi reysga tayinlanmaydi, sababi yoziladi. */
+  /** Kartali reyslar serveri yo'q (20270303130000 qo'llanmagan) — akkauntsiz haydovchi reysga tayinlanmaydi, sababi yoziladi. */
   const [kartaYoq, setKartaYoq] = useState(false);
   const yukla = useCallback(async () => {
     const [p, l, r, k] = await Promise.all([ytPark(), yhLenta(), ytReys(), ytKartaReyslar()]);

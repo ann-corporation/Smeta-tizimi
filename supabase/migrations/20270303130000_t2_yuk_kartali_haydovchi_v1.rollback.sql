@@ -1,4 +1,4 @@
--- Qaytarish: 20270302240000_t2_yuk_kartali_haydovchi_v1. Reyslar, haydovchi kartochkalari va hodisa jurnali qoladi; reysdagi kartochka bog'i yo'qoladi
+-- Qaytarish: 20270303130000_t2_yuk_kartali_haydovchi_v1. Reyslar, haydovchi kartochkalari va hodisa jurnali qoladi; reysdagi kartochka bog'i yo'qoladi
 -- (reys yana «haydovchi tayinlanmagan» ko'rinadi, qadamlarni dispetcher mavjud yo'l bilan davom ettiradi).
 begin;
 drop trigger if exists t2_yb_karta_tozala on public.t2_yb_bron;

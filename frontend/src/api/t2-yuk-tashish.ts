@@ -25,7 +25,7 @@ export type MenikiBron = {
   id: number; yuk_id: number; holat: string; qadam: YtQadam; narx_qqs_siz: number; yuk: string; a_nom: string | null; b_nom: string | null;
   a_lat: number | null; a_lng: number | null; b_lat: number | null; b_lng: number | null; yetkazildi_vaqt: string | null; baholangan: boolean;
   haydovchi_id: number | null; haydovchi: string | null; mening: boolean; buyurtma_id: number | null;
-  /** Akkauntsiz haydovchi (kartochka, 20270302240000): qadamlarni dispetcher uning nomidan belgilaydi. */ haydovchi_karta_id?: number | null;
+  /** Akkauntsiz haydovchi (kartochka, 20270303130000): qadamlarni dispetcher uning nomidan belgilaydi. */ haydovchi_karta_id?: number | null;
 };
 export type EgaKuzat = {
   yuk_holat: string; buyurtma_id: number | null; qabul_so_rov: boolean;

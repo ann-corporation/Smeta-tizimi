@@ -1,5 +1,5 @@
 /**
- * «Mening transportim» va reys qaydi — `/api/yuk-tashish` shlyuzi (20270228110000, 20270302100000 va 20270302240000).
+ * «Mening transportim» va reys qaydi — `/api/yuk-tashish` shlyuzi (20270228110000, 20270302100000 va 20270303130000).
  * Server funksiyasi yo'q bo'lsa SERVER_YANGILANMAGAN: ekran o'sha bo'limni sababi bilan yashiradi.
  */
 import { yangiOperationId } from './supabase';
@@ -32,7 +32,7 @@ export const ytParkHujjat = (mashinaId: number, turi: HujjatTuri, muddat: string
 export const ytReysQaydOl = (bronId: number) => oqi('reys_qayd_ol', { bron_id: bronId }, reysQaydTekshir);
 export const ytReysQayd = (bronId: number, d: { yuklangan_t?: number; yuklangan_m3?: number; tushirishga_keldi?: boolean }) => yoz('reys_qayd', { bron_id: bronId, ...d }, 'bron_id');
 
-// Akkauntsiz haydovchi birja reysida (20270302240000): biriktirish, qadamni uning nomidan belgilash (kim belgilagani serverda yoziladi), hujjat uchun ma'lumoti.
+// Akkauntsiz haydovchi birja reysida (20270303130000): biriktirish, qadamni uning nomidan belgilash (kim belgilagani serverda yoziladi), hujjat uchun ma'lumoti.
 export const ytKartaTayinla = (bronId: number, haydovchiKartaId: number, mashinaId?: number) =>
   yoz('karta_tayinla', { bron_id: bronId, haydovchi_karta_id: haydovchiKartaId, ...(mashinaId != null ? { mashina_id: mashinaId } : {}) }, 'haydovchi_karta_id');
 export const ytKartaQadam = (bronId: number, qadam: Exclude<YtQadam, 'bron'>, ekstra: { qabul_nom?: string; kod?: string; imzo_r2_kalit?: string } = {}, op: string = yangiOperationId()) =>

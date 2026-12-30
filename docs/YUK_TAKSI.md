@@ -27,7 +27,7 @@ Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg
 |---|---|---|---|---|
 | 1 | Buyurtma: nima, qayerdan, qayerga, og'irlik/hajm, mashina turi | Bor: «Yuk chaqirish», zayavka/buyurtmadan to'ladi, obyekt nuqtasi bir marta saqlanadi | 2 (buyurtmachi) | Ombor chiqim/ko'chirishdan ochish yo'q |
 | 2 | Narx va takliflar | Bor: qat'iy narx yoki taklif so'rash | 1 | Narxni server qulflamaydi (egasi qarori) |
-| 3 | Haydovchi tanlash / biriktirish | Bor: yaqin yuklar lentasi, navbat bilan taklif, firma tayinlashi | 1 (haydovchi), 2 (dispetcher) | Navbat sukutda o'chiq (egasi qarori). Akkauntsiz haydovchi — `20270302240000` (qo'llanmagan) |
+| 3 | Haydovchi tanlash / biriktirish | Bor: yaqin yuklar lentasi, navbat bilan taklif, firma tayinlashi | 1 (haydovchi), 2 (dispetcher) | Navbat sukutda o'chiq (egasi qarori). Akkauntsiz haydovchi — `20270303130000` (qo'llanmagan) |
 | 4 | Yuklash | Bor: «Keldim», «Yuklandi», foto | 2-3 (haydovchi) | Tarozi cheki alohida dalil emas |
 | 5 | Yo'lda | Qisman: oxirgi joy (sahifa ochiq paytda), marshrut bo'yicha ETA | 0 | Jonli GPS va fon joylashuvi yo'q (pastda) |
 | 6 | Tushirish | Bor: foto, qabul qiluvchi, imzo/kod, yakuniy tasdiq | 3 (haydovchi), 1 (buyurtmachi) | — |

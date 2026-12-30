@@ -33,7 +33,7 @@ const kir = (permissions: string[] = TAMINOT) => {
 };
 
 type Sorov = { amal: string; kompaniya_id?: number; data?: Record<string, unknown>; operation_id?: string };
-/** Soxta shlyuz: holat o'zgaradi, tartib buzilsa xato qaytaradi. `yangi: false` — 20270302240000 qo'llanmagan server. */
+/** Soxta shlyuz: holat o'zgaradi, tartib buzilsa xato qaytaradi. `yangi: false` — 20270303130000 qo'llanmagan server. */
 function server({ yangi = true, firma = false }: { yangi?: boolean; firma?: boolean } = {}) {
   const h = {
     sorovlar: [] as Sorov[], pullik: [] as string[],
