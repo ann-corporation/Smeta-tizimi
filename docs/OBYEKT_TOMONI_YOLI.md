@@ -21,7 +21,7 @@ Holat: **ishlaydi** / **chala** (qisman yoki noqulay) / **yo'q** (odam ishini tu
 | Naryad: «Bajardim» | ishlaydi | ishlaydi | `UstaNaryad.tsx`; ruxsat `permission-policy.ts:49` |
 | Material so'rash | chala: ro'yxat ochilmasa ekran bo'm-bo'sh | ishlaydi: sabab va «Qayta urinish» | `UstaBugun.tsx` (zayavka ekrani) |
 | So'rovining taqdiri | chala: ko'rinadigan joy `/admin/xarid`, menyuda ustaga chiqmaydi | chala | `src/admin/sahifalar/Xarid.tsx:125` |
-| Brigadir: davomat (tabel) | **yo'q**: huquqi bor, xodimlar ro'yxati rad etilardi | ishlaydi (migratsiyadan keyin): faqat o'z obyektidagilar, maoshsiz | `20270220130000` (OBT-1); PGlite |
+| Brigadir: davomat (tabel) | **yo'q**: huquqi bor, xodimlar ro'yxati rad etilardi | ishlaydi: faqat o'z obyektidagilar, maoshsiz, internetsiz ham. Avval bazada sinalgan, lekin sayt shlyuzi (`sb-yoz`) yozishni rad etardi; `20270303200000` bilan birga tuzatildi | `20270220130000` (OBT-1), `20270303200000` (DD-4); PGlite, `dala-doira.test.ts`, `UstaBugun.dala.test.tsx` |
 | O'z ishlab topgani | ishlaydi (naryad ichida) | ishlaydi | `UstaNaryad.tsx` (`hrMenOl`) |
 
 ## 2. Prorab

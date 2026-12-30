@@ -10,6 +10,7 @@ import { Download, Plus, RefreshCw, X } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
+import { FotoDalil } from '../../components/foto-dalil/FotoDalil';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
@@ -156,7 +157,7 @@ export default function Naryad() {
           ))}
         </div>
         <div>
-          {ochiq && kid && <NaryadTafsilot n={ochiq} band={band} ustama={ustama} obyektNom={obyektNom}
+          {ochiq && kid && <NaryadTafsilot kid={kid} n={ochiq} band={band} ustama={ustama} obyektNom={obyektNom}
             onQabul={(qatorlar) => harakat(async () => {
               const h = await faktHozirOl(ochiq.obyekt_id, ochiq.qatorlar.map((q) => q.qator_id ?? 0));
               if (!h) toast(t('Hozirgi fakt o‘qilmadi — farq naryad boshidagi faktdan hisoblanadi'), 'danger');
@@ -184,8 +185,8 @@ export default function Naryad() {
   );
 }
 
-function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNarx, onBajarildi, onFakt, onHisobla, onBekor, onHujjat }: {
-  n: Naryad; band: boolean; ustama: UstamaKirish; obyektNom: string;
+function NaryadTafsilot({ kid, n, band, ustama, obyektNom: _obyektNom, onQabul, onNarx, onBajarildi, onFakt, onHisobla, onBekor, onHujjat }: {
+  kid: number; n: Naryad; band: boolean; ustama: UstamaKirish; obyektNom: string;
   onQabul: (q: Array<{ id: number; qabul_hajm: number }>) => void; onNarx: (q: Array<{ id: number; usta_narx: number }>) => void; onBajarildi: (q: Array<{ id: number; bajarilgan_hajm: number }>) => void;
   onFakt: () => void; onHisobla: () => void; onBekor: () => void; onHujjat: () => void;
 }) {
@@ -209,6 +210,7 @@ function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNar
         <button type="button" className={tugma} onClick={onHujjat}><Download size={14} />{t('Hujjat (Excel)')}</button>
       </div>
         {n.usta_izoh && <p data-testid="naryad-usta-izoh" className="mb-2 mt-0 text-[12px] text-text-dim"><b>{t('Usta izohi')}:</b> {n.usta_izoh}</p>}
+      {n.holat !== 'berildi' && n.holat !== 'bekor' && <div className="mb-2" data-testid="naryad-surat"><FotoDalil kompaniyaId={kid} obyektId={n.obyekt_id} manba={{ turi: 'naryad', id: n.id }} yozish={false} ai={false} joylashuv={false} ixcham /></div>}
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[640px] text-[12px]">
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-text-mute">
