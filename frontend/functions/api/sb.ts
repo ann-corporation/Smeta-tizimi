@@ -217,6 +217,8 @@ export const onRequestPost: PagesFunction<{
         obyekt_f2_bolim_paket_v1: 'obyekt_actor',
         /* WP-11: narx/norma anomaliyalari (faqat o'qish). stable; a'zolik + smeta.read RPC ichida, actor sessiyadan. */
         narx_anomaliya_v1: 'kompaniya_actor',
+        /* 20270303210300: smetachining kunlik navbati (pulsiz, faqat o'qish). stable; a'zolik + smeta.read RPC ichida, actor sessiyadan. */
+        smeta_navbat_v1: 'kompaniya_actor',
         f2_exact_qatorlar_v1: 'akt_actor',
         /* Egasi 2026-11-18 (Windows/Android ilova): bitta akt summa paketi (QQS bilan / ustamali / ustamasiz) — yagona yadro `_t2_summa_paket_v1`, faqat o'qish.
            `stable`; a'zolik + f2.read RPC ichida; actor sessiyadan. */
@@ -1093,7 +1095,7 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
-        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1'].includes(String(so.soro))) {
+        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1', 'smeta_navbat_v1'].includes(String(so.soro))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu hisob bazada hali yoqilmagan (server yangilanmagan).' });
         }
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
