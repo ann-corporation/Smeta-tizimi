@@ -299,6 +299,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   transport_mashina_saqla_v1: 'machinery.write',
   transport_haydovchi_saqla_v1: 'machinery.write',
   transport_hujjat_saqla_v1: 'machinery.write',
+  transport_mashina_holat_v1: 'machinery.write',
+  transport_varaq_v1: 'machinery.write',
   transport_yoqilgi_narx_saqla_v1: 'logistics.dispatch',
   transport_tarif_saqla_v1: 'logistics.dispatch',
   transport_reys_saqla_v1: 'logistics.dispatch',
