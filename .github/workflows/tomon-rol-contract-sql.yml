@@ -5,6 +5,7 @@ on:
       - '.github/workflows/tomon-rol-contract-sql.yml'
       - 'supabase/tests/tomon-rol-contract-pglite.mjs'
       - 'supabase/tests/chizma-tasir-pglite.mjs'
+      - 'supabase/tests/chizma-kutilmoqda-pglite.mjs'
       - 'supabase/tests/zakazchik-hajm-sverka-pglite.mjs'
       - 'supabase/tests/nazorat-qabul-pglite.mjs'
       - 'supabase/tests/lib/**'
@@ -31,5 +32,6 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/tomon-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/tomon-rol-contract-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/chizma-tasir-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/chizma-kutilmoqda-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/zakazchik-hajm-sverka-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-pglite.mjs
