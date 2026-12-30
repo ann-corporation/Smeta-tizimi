@@ -19,7 +19,7 @@ const OTKAZ: Record<string, string> = {
 };
 const RANG = { yetarli: 'text-text-mute', kam: 'text-warn', ortiq: 'text-danger', nomalum: 'text-text-dim' } as const;
 
-export function aktHajmMatni(h: AktHajm, birlik: string | null): string {
+function aktHajmMatni(h: AktHajm, birlik: string | null): string {
   const b = birlik ?? '';
   if (h.holat === 'yetarli') return t('Akt hajmi yetarli: {a} {b}', { a: hajmMatni(h.akt), b });
   if (h.holat === 'kam') return t('Fakt o‘sgan: {x} {b} ga akt yo‘q (akt {a}, fakt {f})', { x: hajmMatni(h.farq), b, a: hajmMatni(h.akt), f: hajmMatni(h.fakt) });

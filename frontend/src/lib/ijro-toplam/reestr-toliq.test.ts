@@ -25,6 +25,10 @@ describe('aktKamchiliklari', () => {
     expect(r.get(1)).toEqual([{ kod: 'imzo' }, { kod: 'sxema' }, { kod: 'sertifikat', soni: 1 }, { kod: 'protokol', matn: expect.any(String) }, { kod: 'hajm_kam', soni: 1 }]);
     expect([r.has(2), r.has(3), r.has(4)]).toEqual([false, false, false]);
   });
+  it('faqat ish bog‘langan akt: hujjat material qatorida bo‘lsa yo‘q deyilmaydi, hujjatsiz material sanaladi', () => {
+    const m = M({ aosr: { ok: true, q: [akt(1, { ish_nomi: 'Гидроизоляция', materiallar: 'Арматура — 1 т; Цемент — 2 т; Битум — 1 т (Паспорт № 3)' })] }, aosrBog: new Map([[1, [10]]]), sxema: { ok: false, sabab: 'x' }, nazorat: { ok: true, q: [naz(1, { qatorId: 20, nomi: 'Boshqa yozilgan nom' })] } });
+    expect(aktKamchiliklari(m, meta, null).get(1)).toEqual([{ kod: 'sertifikat', soni: 1 }]);
+  });
   it('protokol va sxema bor bo‘lsa aytilmaydi; o‘qilmagan manba haqida «yo‘q» deyilmaydi', () => {
     const a = akt(1, { ish_nomi: 'Бетонирование' });
     const lab = { ok: true, q: [{ id: 5, holat: 'faol', natija: 'mos', sinov_turi: 'beton', aosr_ids: [1] }] };

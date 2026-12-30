@@ -4,7 +4,7 @@
  */
 import { imzoHolati, qoralamaSababi } from '../aosr-hayot';
 import type { AktHajmXarita } from '../akt-hajm';
-import { materialSertifikatlari } from '../aosr-sertifikat';
+import { materialKalit, materialSertifikatlari } from '../aosr-sertifikat';
 import { labYetishmaydi, LAB_TALAB_NOM, materialTokenlar } from '../ijro-qoida';
 import type { AktYetishmas, Manbalar } from './toplam';
 
@@ -15,6 +15,8 @@ export function aktKamchiliklari(m: Pick<Manbalar, 'aosr' | 'aosrBog' | 'lab' | 
   const out = new Map<number, AktYetishmas[]>();
   if (!m.aosr.ok) return out;
   const metaX = new Map(meta.map((x) => [x.id, x] as const));
+  const bolalar = new Map<number, Meta[number][]>();
+  for (const x of meta) if (x.ota_id != null && x.tur !== 'bl' && x.tur !== 'rz') bolalar.set(x.ota_id, [...(bolalar.get(x.ota_id) ?? []), x]);
   const sxemaAkt = new Set<number>(); const sxemaIsh = new Set<number>();
   if (m.sxema.ok) for (const s of m.sxema.q) { if (s.aosrId) sxemaAkt.add(s.aosrId); if (s.qatorId) sxemaIsh.add(s.qatorId); }
   for (const a of m.aosr.q) {
@@ -30,7 +32,13 @@ export function aktKamchiliklari(m: Pick<Manbalar, 'aosr' | 'aosrBog' | 'lab' | 
         const yozuvlar = m.nazorat.q;
         /* Bog'langan material qatori bo'lsa — qator bo'yicha; bo'lmasa aktning 3-bandidagi har material matni bo'yicha. */
         const yoq = materiallar.length ? materiallar.filter((x) => !materialSertifikatlari({ qator_id: x.id, nom: x.nom }, yozuvlar, x.ota_id).length && !materialTokenlar(a.materiallar).some((s) => s.includes(String(x.nom ?? '\u0000').trim()) && HUJJATLI.test(s))).map((x) => x.nom ?? '')
-          : materialTokenlar(a.materiallar).filter((s) => !HUJJATLI.test(s)).map((s) => s.split(' — ')[0]);
+          : materialTokenlar(a.materiallar).filter((s) => {
+            if (HUJJATLI.test(s)) return false;
+            const nom = s.split(' — ')[0];
+            /* Raqam akt matnida yo'q, lekin hujjat ishda yoki uning shu nomli material qatorida bor — «yo'q» deyilmaydi. */
+            return !bog.some((ish) => [{ id: -1, nom }, ...(bolalar.get(ish) ?? []).filter((x) => materialKalit(x.nom) === materialKalit(nom))]
+              .some((x) => materialSertifikatlari({ qator_id: x.id, nom: x.nom }, yozuvlar, ish).length > 0));
+          }).map((s) => s.split(' — ')[0]);
         if (yoq.length) y.push({ kod: 'sertifikat', soni: yoq.length });
       }
       if (m.lab.ok) {

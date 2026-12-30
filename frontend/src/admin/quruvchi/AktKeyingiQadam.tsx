@@ -14,10 +14,10 @@ import { ishQamrovi } from '../../lib/aosr-resurs';
 import { hajmMatni } from '../../lib/ijro-toplam/qamrov';
 import { t } from '../../i18n/til';
 
-export type AktTaklif = { qatorId: number; nom: string; birlik: string | null; /** null — akt umuman yo'q; son — aktsiz qolgan hajm. */ qolgan: number | null };
+type AktTaklif = { qatorId: number; nom: string; birlik: string | null; /** null — akt umuman yo'q; son — aktsiz qolgan hajm. */ qolgan: number | null };
 
 /** Saqlangan qatorlar ichidan akt kerak bo'lgan yashirin ishlar (material qatori saqlansa — turgan ishi). */
-export async function aktTakliflariOl(kompaniyaId: number, obyektId: number, qatorIds: readonly number[]): Promise<AktTaklif[]> {
+async function aktTakliflariOl(kompaniyaId: number, obyektId: number, qatorIds: readonly number[]): Promise<AktTaklif[]> {
   const [c, meta] = await Promise.all([sbAosrCoverageOl(obyektId), sbQatorMetaOl(obyektId)]);
   if (!c.ok || !Array.isArray(c.qatorlar)) return [];
   const metaX = new Map(meta.map((m) => [m.id, m] as const));
