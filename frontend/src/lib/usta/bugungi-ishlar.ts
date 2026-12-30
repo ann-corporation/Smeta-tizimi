@@ -17,14 +17,14 @@ export type BugunTur = 'bl' | 'mat';
 const USTUNLAR = 'qator_id,kod,nom,birlik,smeta_hajm,fakt_hajm,qoldiq_hajm';
 const num = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
-export type BugunManba = { ok: boolean; qatorlar: BugunQator[]; naryad: NaryadSatr[] };
+export type BugunManba = { ok: boolean; /** Xato kodi: chaqiruvchi aloqa uzilishini ruxsat rad etilishidan ajratadi. */ code?: string; qatorlar: BugunQator[]; naryad: NaryadSatr[] };
 
 export async function bugungiIshlarManbasi(obyektId: number, tur: BugunTur, opts: { kompaniyaId?: number; naryad?: boolean } = {}): Promise<BugunManba> {
   const [r, nar] = await Promise.all([
     sbOqi<Record<string, unknown>>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&tur=eq.${tur}`, ustunlar: USTUNLAR, tartib: 'qator_id.asc', limit: 20000 }),
     tur === 'bl' && opts.naryad && opts.kompaniyaId != null ? ustaNaryadlarOl(opts.kompaniyaId, obyektId).catch(() => null) : Promise.resolve(null),
   ]);
-  if (!r.ok) return { ok: false, qatorlar: [], naryad: [] };
+  if (!r.ok) return { ok: false, code: r.code, qatorlar: [], naryad: [] };
   const naryad = nar ? ustaNaryadSatrlari(nar) : [];
   const yopiq = ochiqNaryadQatorlari(naryad);
   const qatorlar = (r.qatorlar ?? []).map((x) => ({ qator_id: Number(x.qator_id), kod: (x.kod as string) ?? null, nom: String(x.nom ?? ''), birlik: (x.birlik as string) ?? null,
