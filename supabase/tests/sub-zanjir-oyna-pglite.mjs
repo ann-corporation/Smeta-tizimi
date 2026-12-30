@@ -312,12 +312,14 @@ assert.equal((await call('t2_sub_zanjir_v1', ...KOMP.D, 4)).code, 'TOPILMADI');
 ok('zanjir: bir qadam yuqori va bir qadam past, hajm tenglamasi aniq');
 
 // ───── Narx siri: hech bir daraja boshqasining narxini, nomini yoki smetasini ko'rmaydi ─────
+// Vaqt belgisidagi soniya (…:11.11…) narx deb o'qilmasin.
+const vaqtsiz = (s) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)?/g, 'VAQT');
 const hammasi = async (kim) => {
   const [a, k] = KOMP[kim]; const out = [await call('t2_sub_ishlarim_v1', a, k), await call('t2_sub_qamrov_royxat_v1', a, k), await call('t2_sub_akt_royxat_v1', a, k, 'yuborilgan'), await call('t2_sub_akt_royxat_v1', a, k, 'kelgan'), await call('t2_sub_tolov_holati_v1', a, k)];
   for (let i = 2; i <= 9; i++) out.push(await call('t2_sub_zanjir_v1', a, k, i));
   for (const x of await q(`select id from t2_sub_qamrov`)) for (const fn of ['t2_sub_qamrov_tafsilot_v1', 't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_rekvizit_v1', 't2_sub_qamrov_hisob_v1']) out.push(await call(fn, a, k, x.id));
   for (const x of await q(`select id from t2_sub_akt`)) out.push(await call('t2_sub_akt_tafsilot_v1', a, k, x.id));
-  return J(out);
+  return vaqtsiz(J(out));
 };
 const NARX = { ab: /1000\.55/, bc: /800\.1[^0-9]/, cd: /700\.07/, de: /[^0-9.]600(\.0+)?[,}]/, smeta: /11\.11|33\.33[^0-9]|SH-ASOSIY|Maxfiy/ };
 const TOMON = { A: 'Sinov Qurilish', B: /Sinov Sub"/, D: 'Sinov Sub Uch', E: 'Sinov Sub Tort' };
@@ -339,9 +341,9 @@ const bi = (await call('t2_sub_ishlarim_v1', 31, 3)).ishlar[0];
 assert.equal(Number(bi.narx), 1000.55); assert.equal(bi.narx_yopiq, false);
 assert.equal(Number(bi.oyna_obyekt_id), ab.oyna); assert.equal(Number(bi.fakt_hajm), 70.333333); assert.equal(Number(bi.bugun_hajm), 0); assert.equal(Number(bi.pastga_hajm), 33.333);
 for (const id of [ab.id, bc.id]) for (const fn of ['t2_sub_qamrov_tafsilot_v1', 't2_sub_qamrov_hisob_kitob_v1']) assert.equal((await call(fn, 33, 3, id)).code, 'PUL_YOPIQ');
-const brJ = J([br, await call('t2_sub_zanjir_v1', 33, 3, 4), await call('t2_sub_akt_royxat_v1', 33, 3, 'kelgan'), await call('t2_sub_akt_royxat_v1', 33, 3, 'yuborilgan'), await call('t2_sub_akt_tafsilot_v1', 33, 3, yb.sub_akt_id),
+const brJ = vaqtsiz(J([br, await call('t2_sub_zanjir_v1', 33, 3, 4), await call('t2_sub_akt_royxat_v1', 33, 3, 'kelgan'), await call('t2_sub_akt_royxat_v1', 33, 3, 'yuborilgan'), await call('t2_sub_akt_tafsilot_v1', 33, 3, yb.sub_akt_id),
   await call('t2_sub_tolov_holati_v1', 33, 3), await call('t2_sub_boshqaruv_v1', 33, 3, ab.oyna), await call('t2_sub_oy_xulosa_v1', 33, 3, '2026-12-01', null),
-  await call('t2_tomon_taqdim_tafsilot_v1', 33, 3, Number(yb.taqdim_id)), await call('t2_tomon_taqdim_tafsilot_v1', 33, 3, Number(yc.taqdim_id)), await call('t2_tomon_taqdimlar_v1', 33, 3, 'yuborilgan', null, null, 50), await call('t2_tomon_taqdimlar_v1', 33, 3, 'kelgan', null, null, 50)]);
+  await call('t2_tomon_taqdim_tafsilot_v1', 33, 3, Number(yb.taqdim_id)), await call('t2_tomon_taqdim_tafsilot_v1', 33, 3, Number(yc.taqdim_id)), await call('t2_tomon_taqdimlar_v1', 33, 3, 'yuborilgan', null, null, 50), await call('t2_tomon_taqdimlar_v1', 33, 3, 'kelgan', null, null, 50)]));
 for (const x of [NARX.ab, NARX.bc, /70372/, /26669/]) assert.doesNotMatch(brJ, x);
 assert.match(brJ, /70\.333333/);
 const bosJ = J([await call('t2_sub_tolov_holati_v1', 31, 3), await call('t2_sub_boshqaruv_v1', 31, 3, ab.oyna), await call('t2_sub_oy_xulosa_v1', 31, 3, '2026-12-01', null), await call('t2_tomon_taqdim_tafsilot_v1', 31, 3, Number(yb.taqdim_id))]);
