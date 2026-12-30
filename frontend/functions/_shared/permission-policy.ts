@@ -53,7 +53,9 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     if (n === 'akt_tasdiqlash') return 'f2.approve';
     if (n === 'akt_lifecycle_transition_v1') {
       const target=String(body.to_status||body.holat||'');
-      return target==='cancelled'?'f2.cancel':target==='superseded'?'f2.correct':['draft','submitted'].includes(target)?'f2.prepare':'f2.approve';
+      /* Bosh muhandis (f2.approve bor, f2.prepare yo'q) shaxsiy rejimda F-2 ni o'zi yakunlaydi: oraliq «submitted» ga f2.approve ham yetadi.
+         Boshqa rol yoki korporativ rejimda RPC f2.prepare talab qilib rad etadi (20270303210200). */
+      return target==='cancelled'?'f2.cancel':target==='superseded'?'f2.correct':target==='submitted'?'f2.prepare|f2.approve':target==='draft'?'f2.prepare':'f2.approve';
     }
     if (n === 'akt_bekor') return 'f2.cancel';
     if (/correction|tuzatish/.test(n) && /f2|akt/.test(n)) return 'f2.correct';

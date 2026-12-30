@@ -188,6 +188,8 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_kontragent_tomon_bog_v1: { domen: 'tomonlar', izoh: 'kontragentni tomon aloqasiga bog\'laydi' },
   t2_loyiha_qatnashchi_canonical: { domen: 'loyiha', izoh: 'loyiha ishtirokchisi kanonik ko\'rinishi' },
   t2_hujjat_kiruvchi_v1: { domen: 'tomonlar', izoh: 'Bugun -> Kiruvchi read-model (tomon taqdimlari)' },
+  t2_texnik_qaror_navbat_v1: { domen: 'tomonlar', izoh: 'Bosh muhandis: texnik qarorlar navbati (faqat o\'qish, t2_kutilmoqda_v1 ustida)' },
+  _t2_bosh_muhandis_yakunlaydi_v1: { domen: 'ijro', izoh: 'Shaxsiy rejimda bosh muhandis F-2 ni yakunlashi (lifecycle ruxsat yordamchisi)' },
   t2_kutilmoqda_v1: { domen: 'tomonlar', izoh: 'Sizdan kutilmoqda: imzo/tasdiq/javob/yuklash inbox read-model (faqat o\'qish)' },
   t2_hujjat_eslatma_v1: { domen: 'hujjat', izoh: 'hujjat eslatmalari' },
   t2_boss_dashboard_v1: { domen: 'platforma', izoh: 'rahbar paneli (read model, hammasidan o\'qiydi)' },

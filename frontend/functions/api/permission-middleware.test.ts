@@ -77,6 +77,10 @@ describe('individual permission request gate',()=>{
   it('cancel/approve permissions are distinct even through lifecycle aliases',async()=>{
     expect((await run({denied:['f2.cancel'],body:{amal:'akt_lifecycle_transition_v1',to_status:'cancelled',kompaniya_id:17}})).response.status).toBe(403);
     expect((await run({denied:['f2.approve'],body:{amal:'akt_lifecycle_transition_v1',to_status:'submitted',kompaniya_id:17}})).response.status).toBe(200);
+    // Bosh muhandis: f2.approve bor, f2.prepare yo'q - oraliq «submitted» o'tadi (qolganini RPC tekshiradi), qoralamaga qaytarish yo'q; ikkalasi ham yo'q - rad.
+    expect((await run({denied:['f2.prepare'],body:{amal:'akt_lifecycle_transition_v1',to_status:'submitted',kompaniya_id:17}})).response.status).toBe(200);
+    expect((await run({denied:['f2.prepare'],body:{amal:'akt_lifecycle_transition_v1',to_status:'draft',kompaniya_id:17}})).response.status).toBe(403);
+    expect((await run({denied:['f2.prepare','f2.approve'],body:{amal:'akt_lifecycle_transition_v1',to_status:'submitted',kompaniya_id:17}})).response.status).toBe(403);
     expect((await run({denied:['f2.approve'],body:{amal:'akt_lifecycle_transition_v1',holat:'approved',kompaniya_id:17}})).response.status).toBe(403);
   });
   it('universal AI cannot disclose explicitly denied company domains',async()=>{
