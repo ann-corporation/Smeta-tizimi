@@ -1,0 +1,30 @@
+{
+  "id": "LOYIHACHI-QISM-2-20261230",
+  "title": "Loyihachi 2-bosqich: revizyalarni solishtirish, varaq belgisi bo'yicha ta'sir, pudratchida «tasdiq kutilmoqda»",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r8-loyihachi-qism",
+  "base_sha": "f4f368b12",
+  "status": "review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270302220000_t2_chizma_kutilmoqda_v1.sql",
+    "supabase/migrations/20270302220000_t2_chizma_kutilmoqda_v1.rollback.sql",
+    "supabase/migrations/20270302220000_t2_chizma_kutilmoqda_v1.acceptance.sql",
+    "supabase/tests/chizma-kutilmoqda-pglite.mjs",
+    "frontend/src/admin/loyihachi/RevizyaSolishtirish.tsx",
+    "frontend/src/admin/loyihachi/TasirBelgi.tsx",
+    "frontend/src/admin/loyihachi/belgi-holati.ts",
+    "frontend/src/admin/loyihachi/KutilganRevizyalar.tsx",
+    "frontend/src/admin/loyihachi/kutilgan.ts",
+    "frontend/src/lib/loyihachi/varaq-mos.ts",
+    "frontend/src/lib/loyihachi/revizya-solishtirish.ts",
+    "frontend/src/i18n/lugat/qism/loyihachi-2.json"
+  ],
+  "note": "Migratsiya faylda, qo'llanmagan. Ko'rinish qoidasi (taqdim yo'q = fayl ham yo'q) o'zgarmagan."
+}
