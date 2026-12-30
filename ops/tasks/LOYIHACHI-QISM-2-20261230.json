@@ -1,9 +1,9 @@
 {
   "id": "LOYIHACHI-QISM-2-20261230",
-  "title": "Loyihachi 2-bosqich: revizyalarni solishtirish, varaq belgisi bo'yicha ta'sir, pudratchida «tasdiq kutilmoqda»",
+  "title": "Loyihachi 2-bosqich: revizyalarni solishtirish, varaq belgisi bo'yicha ta'sir, pudratchida «tasdiq kutilmoqda»; sahifalar kutilmagan server javobida qulamaydi",
   "owner": "claude",
   "machine": "cloud",
-  "branch": "claude/r8-loyihachi-qism",
+  "branch": "claude/r8-loyihachi-holat",
   "base_sha": "f4f368b12",
   "status": "review",
   "depends_on": [],
@@ -24,7 +24,11 @@
     "frontend/src/admin/loyihachi/kutilgan.ts",
     "frontend/src/lib/loyihachi/varaq-mos.ts",
     "frontend/src/lib/loyihachi/revizya-solishtirish.ts",
-    "frontend/src/i18n/lugat/qism/loyihachi-2.json"
+    "frontend/src/i18n/lugat/qism/loyihachi-2.json",
+    "frontend/src/api/javob-shakli.ts",
+    "frontend/src/api/javob-shakli.test.tsx",
+    "frontend/src/qobiq/nativ/javob-shakli-sahifa.test.tsx",
+    "frontend/src/lib/loyihachi/partiya-kasbi.ts"
   ],
   "note": "Migratsiya faylda, qo'llanmagan. Ko'rinish qoidasi (taqdim yo'q = fayl ham yo'q) o'zgarmagan."
 }

@@ -190,13 +190,19 @@ export default function TenderOchiqBoshqaruv() {
   const kid = joriy?.id ?? 0;
   const [royxat, setRoyxat] = useState<TenderRoyxatQator[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(null);
-  const yukla = useCallback(async () => { if (!kid) return; const r = await tenderRoyxatOl({ kompaniyaId: kid, yonalish: 'meniki', limit: 50 }); if (r.ok) setRoyxat(r.natija.qatorlar); }, [kid]);
+  const [xato, setXato] = useState('');
+  const yukla = useCallback(async () => {
+    if (!kid) return;
+    const r = await tenderRoyxatOl({ kompaniyaId: kid, yonalish: 'meniki', limit: 50 });
+    if (r.ok) { setRoyxat(r.natija.qatorlar); setXato(''); } else setXato(r.error);
+  }, [kid]);
   useEffect(() => { void yukla(); }, [yukla]);
   if (!joriy) return <Sahifa sarlavha={t('Ochiq tender')}><p className="p-4 text-text-mute">{t('Kompaniya tanlang.')}</p></Sahifa>;
   return (
     <Sahifa sarlavha={t('Ochiq tender')} tavsif={t('Lotni e‘lon qiling, takliflar muhrlangan keladi, muddatdan keyin oching, taqqoslang va g‘olibni tanlang.')}>
       <div className="flex flex-col gap-3 p-2">
         <Yangi kid={kid} onYaratildi={(id) => { setTanlangan(id); void yukla(); }} />
+        {xato && <p role="alert" className="text-warn">{t(xato)}</p>}
         <ul className="flex flex-col gap-2">
           {royxat.map((x) => (
             <li key={x.id}>
