@@ -82,3 +82,8 @@ it('bitta telefonda ikki odam: birining yozuvi boshqasi nomidan ketmaydi', async
   expect(await yubor(ozNavbati(o, 9))).toMatchObject({ yuborildi: 0, qoldi: 0 }); expect(yozuvlar).toEqual([]);
   expect((await yubor(ozNavbati(o, 7))).yuborildi).toBe(1);
 });
+it('prorab shu telefonda yozgan fakt (payload.aktorId) ustaning nomidan ketmaydi', async () => {
+  const o = xotiraOmbor(); const y = fakt(); await o.qosh({ ...y, foto: null, payload: { ...y.payload, aktorId: 5 } });
+  expect(await ozNavbati(o, 7).hammasi()).toEqual([]);
+  expect(await ozNavbati(o, 5).hammasi()).toHaveLength(1);
+});

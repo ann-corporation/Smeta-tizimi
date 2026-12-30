@@ -89,7 +89,9 @@ export function navbatOmbori(dbNom: string = DB_NOM): NavbatOmbor {
 
 /** Shu odamning navbati: o'z yozuvlari (va egasi yozilmagan eskilari); boshqa odamniki telefonda uning o'zini kutadi. */
 export function ozNavbati(ombor: NavbatOmbor, foydalanuvchiId: number | null): NavbatOmbor {
-  return { ...ombor, hammasi: async () => (await ombor.hammasi()).filter((y) => y.egasi == null || y.egasi === foydalanuvchiId), qosh: (y) => ombor.qosh({ ...y, egasi: foydalanuvchiId }) };
+  /* Prorab ekrani shu omborga egasini payload.aktorId da yozadi (lib/quruvchi/maydon-navbat.ts). */
+  const egasi = (y: NavbatYozuv) => y.egasi ?? (y.payload.aktorId as number | null | undefined) ?? null;
+  return { ...ombor, hammasi: async () => (await ombor.hammasi()).filter((y) => egasi(y) == null || egasi(y) === foydalanuvchiId), qosh: (y) => ombor.qosh({ ...y, egasi: foydalanuvchiId }) };
 }
 
 export type YuborNatija =
