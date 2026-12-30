@@ -26,6 +26,8 @@ on:
       - 'supabase/migrations/*t2_nazorat_qabul*'
       - 'supabase/tests/nazorat-qabul-pglite.mjs'
       - 'supabase/tests/nazorat-qabul-sxema-pglite.mjs'
+      - 'supabase/migrations/*t2_aosr_ijro_reja*'
+      - 'supabase/tests/aosr-ijro-reja-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -58,3 +60,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-hajm-sertifikat-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/nazorat-qabul-sxema-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-ijro-reja-pglite.mjs
