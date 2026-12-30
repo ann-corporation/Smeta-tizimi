@@ -4,7 +4,7 @@
 // Ma'lum nuqson: { nuqson: 'R-xx sabab' } — hozir yiqilishi kutiladi va hisobotda alohida turadi; tuzalib qolsa sinov yiqiladi (belgi olib tashlansin).
 import { sahnaOch } from './rol-sahna.mjs';
 
-const RUXSAT_KOD = /PERMISSION|RUXSAT|ROL_YETARLI|AZO_EMAS|DENIED|FORBIDDEN|WRITE_ROLE|TARGET_SCOPE|BEGONA|TOPILMADI|NOT_FOUND|TOMON_EMAS|DOIRA|ROLE|AKTOR|ACTOR|SCOPE|SOD_/i;
+const RUXSAT_KOD = /PERMISSION|RUXSAT|ROL_YETARLI|AZO_EMAS|DENIED|FORBIDDEN|WRITE_ROLE|TARGET_SCOPE|BEGONA|TOPILMADI|NOT_FOUND|TOMON_EMAS|DOIRA|OBYEKT_YOQ|ALOQA_YOQ|ROLE|AKTOR|ACTOR|SCOPE|SOD_/i;
 const qisqa = (x) => { const s = typeof x === 'string' ? x : JSON.stringify(x); return (s ?? 'undefined').slice(0, 420); };
 
 export async function rolSinovi(rol, fn) {
@@ -13,9 +13,11 @@ export async function rolSinovi(rol, fn) {
     const holat = nuqson ? (ok ? 'TUZALGAN' : 'MALUM') : ok ? 'PASS' : 'FAIL';
     natija.push({ rol, tur, nom, holat, ...(ok && !nuqson ? {} : { tafsil: qisqa(tafsil), ...(nuqson ? { nuqson } : {}) }) }); return ok;
   };
-  const okmi = (r) => r.status >= 200 && r.status < 300 && r.j?.ok !== false;
+  /** /api/sb RPC javobini `natija` ichiga o'raydi: ichki rad ham rad. */
+  const ich = (r) => (r.j?.ok !== false && r.j?.natija && r.j.natija.ok === false ? r.j.natija : r.j);
+  const okmi = (r) => r.status >= 200 && r.status < 300 && ich(r)?.ok !== false;
   /** Rad: 401/403, yoki 200/4xx da ruxsat/egalik ma'nosidagi kod. Server yiqilishi (5xx) va shakl xatosi (400, kodsiz) rad EMAS. */
-  const radmi = (r) => r.status === 401 || r.status === 403 || (r.status < 500 && r.j?.ok === false && RUXSAT_KOD.test(String(r.j.code ?? '') + ' ' + String(r.j.kod ?? '')));
+  const radmi = (r) => r.status === 401 || r.status === 403 || (r.status < 500 && ich(r)?.ok === false && (RUXSAT_KOD.test(String(ich(r).code ?? '') + ' ' + String(ich(r).kod ?? '')) || /\(40[13]\)|ruxsat yo|huquqingiz yo/i.test(String(ich(r).error ?? ''))));
 
   /** kim('K', 'omborchi') — shu odam nomidan so'rovlar. kompaniya_id va operation_id o'zi qo'yiladi (berilsa — berilgani). */
   const kim = (komp, r) => {
@@ -33,7 +35,7 @@ export async function rolSinovi(rol, fn) {
   await fn({ ...c, kim, qadam,
     mumkin: (nom, r, o) => { yoz('mumkin', nom, okmi(r), { status: r.status, j: r.j }, o); return r.j; },
     taqiq: (nom, r, o) => { yoz('taqiq', nom, radmi(r), okmi(r) ? { XAVF: 'QABUL QILINDI', status: r.status, j: r.j } : { status: r.status, j: r.j }, o); return r.j; },
-    /** aniq biznes rad (masalan qoldiq yetmaydi): kod mos bo'lishi shart */ radKod: (nom, r, kod, o) => { const k = String(r.j?.code ?? r.j?.kod ?? r.j?.sabab ?? ''); yoz('mumkin', nom, r.status < 500 && !okmi(r) && (kod instanceof RegExp ? kod.test(k + ' ' + (r.j?.error ?? '')) : k === kod), { status: r.status, j: r.j, kutilgan: String(kod) }, o); return r.j; },
+    /** aniq biznes rad (masalan qoldiq yetmaydi): kod mos bo'lishi shart */ radKod: (nom, r, kod, o) => { const x = ich(r); const k = String(x?.code ?? x?.kod ?? x?.sabab ?? ''); yoz('mumkin', nom, r.status < 500 && !okmi(r) && (kod instanceof RegExp ? kod.test(k + ' ' + (x?.error ?? x?.xabar ?? '')) : k === kod), { status: r.status, j: r.j, kutilgan: String(kod) }, o); return r.j; },
     teng: (nom, a, b, o) => yoz('raqam', nom, JSON.stringify(a) === JSON.stringify(b), { haqiqiy: a, kutilgan: b }, o),
     rost: (nom, shart, tafsil, o) => yoz('raqam', nom, !!shart, tafsil ?? 'shart bajarilmadi', o),
     otkazildi: (nom, sabab) => natija.push({ rol, tur: 'sinalmadi', nom, holat: 'SINALMADI', tafsil: sabab }) });

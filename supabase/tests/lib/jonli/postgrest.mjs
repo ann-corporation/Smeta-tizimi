@@ -17,13 +17,13 @@ export function postgrest(db) {
       from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = $1`, [nom])).rows;
     kat.set(nom, r); return r;
   }
-  const qiymat = (v, tip) => {
+  const qiymat = (v, tip, matn = false) => {
     if (v === null || v === undefined) return null;
-    if (tip === 'json' || tip === 'jsonb') return JSON.stringify(v);
+    if (tip === 'json' || tip === 'jsonb') return matn ? v : JSON.stringify(v); // GET da parametr tayyor JSON matni
     if (tip.endsWith('[]')) return Array.isArray(v) ? '{' + v.map((x) => (x === null ? 'NULL' : '"' + String(typeof x === 'object' ? JSON.stringify(x) : x).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"')).join(',') + '}' : String(v);
     return typeof v === 'object' ? JSON.stringify(v) : String(v);
   };
-  async function rpc(nom, args) {
+  async function rpc(nom, args, matn = false) {
     const keys = Object.keys(args);
     const nomzod = (await imzolar(nom)).filter((f) => {
       const kir = f.nomlar.slice(0, f.n);
@@ -33,7 +33,7 @@ export function postgrest(db) {
     if (nomzod.length > 1) nomzod.sort((a, b) => a.n - b.n);
     if (nomzod.length > 1 && nomzod[0].n === nomzod[1].n) return J({ code: 'PGRST203', message: `Could not choose the best candidate function: ${nom}`, details: null, hint: null }, 300);
     const f = nomzod[0];
-    const p = keys.map((k) => qiymat(args[k], f.tiplar[f.nomlar.indexOf(k)]));
+    const p = keys.map((k) => qiymat(args[k], f.tiplar[f.nomlar.indexOf(k)], matn));
     const call = `public.${qid(nom)}(${keys.map((k, i) => `${qid(k)} => $${i + 1}::text::${f.tiplar[f.nomlar.indexOf(k)]}`).join(', ')})`;
     try {
       const skalyar = !f.rs && !/^record$/.test(f.ret) && !(await tarkibli(f.ret));
@@ -121,7 +121,7 @@ export function postgrest(db) {
     if (yol.startsWith('rpc/')) {
       const nom = yol.slice(4); let args = {};
       if (req.method === 'POST') { const t = await req.text(); args = t ? JSON.parse(t) : {}; } else for (const [k, v] of url.searchParams) args[k] = v;
-      return rpc(nom, args);
+      return rpc(nom, args, req.method !== 'POST');
     }
     return jadval(req, yol, url.searchParams);
   };

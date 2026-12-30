@@ -87,10 +87,14 @@ async function sahnaQur(db) {
   shart(await rpc('t2_ombor_prixod_v3', { p_actor_id: S.u.omborchi, p_kompaniya_id: K, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 10.2, p_sana: '2026-11-05', p_postavshik: 'Sinov Yetkazuvchi', p_tur: 'mat', p_izoh: null, p_sf: 'SF-1', p_narx: 500000, p_nds_holati: 'nds_siz', p_narx_xom: null, p_operation_id: op() }), 'prixod');
   shart(await rpc('t2_ombor_chiqim_v1', { p_actor_id: S.u.omborchi, p_kompaniya_id: K, p_sklad_id: S.sklad, p_nomi: 'Beton M300', p_birligi: 'm3', p_miqdor: 6, p_sana: '2026-11-10', p_qabul_qiluvchi: 'Sinov K prorab', p_qabul_turi: 'brigada', p_obyekt_id: S.o, p_izoh: null, p_operation_id: op(), p_manfiy_ruxsat: false }), 'chiqim');
 
-  // ── 1-oy: fakt A 6 m3, B 12 m2; F-2 = 6 x 1 760 000 + 12 x 1 000 000 = 22 560 000.00; tasdiqlangan
+  // ── 1-oy: fakt A 6 m3, B 12 m2; F-2 = 6 x 1 760 000 + 12 x 1 000 000 = 22 560 000.00 (ustama bilan 28 550 546.32, QQS bilan 31 976 611.88); tasdiqlangan
   for (const [id, h, d] of [[S.ishA.id, 6, '2026-11-12'], [S.ishB.id, 12, '2026-11-20']]) shart(await rpc('t2_fakt_yoz_v2', { p_obyekt_id: S.o, p_sana: d, p_qatorlar: [{ qator_id: id, hajm: h }], p_actor_id: prorab, p_operation_id: op(), p_izoh: null, p_raqam: null, p_actor_label: null }), 'fakt');
+  // Ekran yuboradigan shakl (frontend/src/lib/f2-tayyor.ts): ISH qatori narxsiz, pul RESURS qatorlarida (hajm = norma x ish hajmi). Qoplama narxsiz.
+  const nq = (id, h) => ({ qator_id: id, certified_quantity: h, price_intentionally_absent: true });
+  const pq = (id, h, n) => ({ qator_id: id, certified_quantity: h, certified_unit_price: n, certified_amount: Math.round(h * n * 100) / 100 });
+  const [rA, rB] = [S.ishA.res, S.ishB.res];
   S.f2 = shart(await rpc('t2_akt_yarat_v2', { p_obyekt_id: S.o, p_oy: '2026-11-01', p_actor_id: pto, p_raqam: 'F2-11', p_operation_id: op(), p_manba: 'sinov',
-    p_qatorlar: [{ qator_id: S.ishA.id, certified_quantity: 6, certified_unit_price: 1760000, certified_amount: 10560000 }, { qator_id: S.ishB.id, certified_quantity: 12, certified_unit_price: 1000000, certified_amount: 12000000 }] }), 'F-2').akt_id;
+    p_qatorlar: [nq(S.ishA.id, 6), pq(rA['Beton M300'], 6.12, 500000), pq(rA['Armatura A500'], 0.6, 12000000), pq(rA.Ishchi, 30, 10000), nq(rA.Qoplama, 12), nq(S.ishB.id, 12), pq(rB['Qolip taxtasi'], 6, 2000000)] }), 'F-2').akt_id;
   for (const [to, a] of [['submitted', pto], ['checked', boss], ['approved', boss]]) {
     const v = (await one(`select versiya from t2_akt where id = $1`, [S.f2])).versiya;
     shart(await rpc('t2_akt_lifecycle_transition_v1', { p_kompaniya_id: K, p_akt_id: S.f2, p_to_status: to, p_actor_id: a, p_expected_version: v, p_operation_id: op(), p_reason: null }), 'F-2 ' + to);
@@ -101,7 +105,7 @@ async function sahnaQur(db) {
 
   // ── tomonlar: buyurtmachi, texnazorat, subpudratchi, laboratoriya (aloqa + shu obyektga andaza ruxsatlari)
   S.aloqa = {};
-  for (const [kalit, qrol] of [['B', 'buyurtmachi'], ['T', 'texnadzor'], ['P', 'subpudratchi'], ['L', 'laboratoriya']]) {
+  for (const [kalit, qrol] of [['B', 'zakazchik'], ['T', 'texnadzor'], ['P', 'subpudratchi'], ['L', 'laboratoriya']]) {
     const t = shart(await rpc('t2_tomon_taklif_v1', { p_actor_id: boss, p_kompaniya_id: K, p_qabul_kompaniya_id: S[kalit].id, p_qabul_inn: S[kalit].inn, p_qabul_nom: null, p_taklif_rol: 'pudratchi', p_qabul_rol: qrol, p_turi: 'shartnoma', p_nom: 'Sinov ' + qrol, p_izoh: null, p_kod_xesh: null, p_operation_id: op() }), 'aloqa ' + qrol);
     shart(await rpc('t2_tomon_javob_v1', { p_actor_id: S[kalit].u.boss, p_kompaniya_id: S[kalit].id, p_aloqa_id: t.id, p_qaror: 'qabul', p_izoh: null }), 'aloqa javob ' + qrol);
     shart(await rpc('t2_tomon_doira_ber_v1', { p_actor_id: boss, p_kompaniya_id: K, p_aloqa_id: t.id, p_obyekt_idlar: [S.o], p_shartnoma_id: null, p_operation_id: op() }), 'doira ' + qrol);
