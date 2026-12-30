@@ -20,6 +20,9 @@ on:
       - 'supabase/tests/ai-oqish-pglite.mjs'
       - 'supabase/migrations/*t2_yet_ish_joyi*'
       - 'supabase/tests/yet-ish-joyi-pglite.mjs'
+      - 'supabase/migrations/*t2_buyurtma*'
+      - 'supabase/migrations/*t2_yet_tolov_holati*'
+      - 'supabase/tests/yetkazuvchi-toliq-pglite.mjs'
       - 'supabase/migrations/*t2_taminot_chegara*'
       - 'supabase/migrations/*t2_kompaniya_sozlama*'
       - 'supabase/tests/taminot-chegara-pglite.mjs'
@@ -60,3 +63,5 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/taminot-chegara-pglite.mjs
       - name: Yetkazuvchi ish joyi (prays-list, rekvizit, qabul qarzi)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yet-ish-joyi-pglite.mjs
+      - name: Yetkazuvchi toliq zanjiri (sorov, taklif, buyurtma, jonatish, kam qabul, rekvizit, qarz; begona - rad)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yetkazuvchi-toliq-pglite.mjs
