@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import uz.anncorp.qurai.ui.asbob.AObyekt
 import uz.anncorp.qurai.ui.asbob.ASBOB_EKRANLARI
+import uz.anncorp.qurai.ui.asbob.AUstama
+import uz.anncorp.qurai.ui.asbob.AUstamali
 import uz.anncorp.qurai.ui.asbob.AsbobCtx
 import uz.anncorp.qurai.ui.asbob.AsbobEkrani
 import uz.anncorp.qurai.ui.components.QButton
@@ -46,6 +48,8 @@ import uz.anncorp.smeta.core.data.WorkContext
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.keshliTransport
 import uz.anncorp.smeta.core.db.AppDb
+import uz.anncorp.smeta.core.fakt.kesimUchligi
+import uz.anncorp.smeta.core.fakt.ustamaOqi
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.feature.home.til
@@ -90,6 +94,7 @@ fun AsbobSahifa(kod: String, onOrqaga: () -> Unit, vm: AsbobViewModel = hiltView
                         tr = keshliTransport(context, vm.api, id) { eski = it }, kompaniyaId = id, t = t, bugun = { LocalDate.now().toString() },
                         newOp = { UUID.randomUUID().toString() }, obyektlar = os, obyektId = os.singleOrNull()?.id, keng = keng,
                         openWeb = { k -> vebOch(QobiqIlova.biletYol(k), t(nom)) },
+                        ustama = AUstama { oid -> ustamaOqi(vm.api, id, oid)?.let { m -> { k -> m.kesimUchligi(k).let { AUstamali(it.ustamali, it.taxminiy) } } } },
                     )
                 }
                 KabinetEskiQator(vm.api, eski, t)

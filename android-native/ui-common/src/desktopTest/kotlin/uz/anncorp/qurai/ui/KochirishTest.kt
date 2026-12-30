@@ -16,7 +16,7 @@ import uz.anncorp.qurai.ui.asbob.KoYozuv
 import uz.anncorp.qurai.ui.asbob.KochirishApi
 import uz.anncorp.qurai.ui.asbob.KochirishEkran
 import uz.anncorp.qurai.ui.asbob.koMiqdor
-import uz.anncorp.qurai.ui.asbob.koSon
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.asbob.koXatoMatni
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KRes
@@ -80,7 +80,7 @@ class KochirishTest {
         assertNull(q.qatorlar.first { it.nom == "Gʻisht" }.birlik)
         val h = (a.royxat() as KOut.Ok).v
         assertEquals(listOf(false, true), h.map { it.bekor }); assertNull(h[1].materiallar.single().miqdor)
-        assertEquals("—", koSon(null)); assertEquals("0", koSon(0.0)); assertEquals("1 234,567891", koSon(1234.567891))
+        assertEquals("—", kbHajm(null)); assertEquals("0", kbHajm(0.0)); assertEquals("1 234,567891", kbHajm(1234.567891))
         assertTrue(KochirishApi(transport { KRes(200, Json.parseToJsonElement("""{"ok":true}""")) }, 7).royxat() is KOut.Fail)
     }
 

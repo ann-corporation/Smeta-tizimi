@@ -50,7 +50,7 @@ data class VMoslik(
 
 /** One estimate row (`t2_qator`). */
 data class VQator(
-    val id: Long, val otaId: Long?, val tur: String?, val kod: String?, val nom: String?, val birlik: String?, val hajm: Double?, val narx: Double?, val summa: Double?, val norma: Double?,
+    val id: Long, val otaId: Long?, val tur: String?, val kod: String?, val nom: String?, val birlik: String?, val hajm: Double?, val narx: Double?, val summa: Double?, val norma: Double?, val kat: String? = null,
 )
 
 data class VDava(
@@ -65,8 +65,14 @@ data class VFarq(
     val davaHajm: Double?, val dava: Double?, val kerak: Boolean,
 )
 
+/** The same sums cut by category, as on the site (`KatKesim`): the markup is applied to these by [AsbobCtx.ustama], never here. */
+data class VKesimlar(
+    val eski: AKesim = emptyMap(), val joriy: AKesim = emptyMap(), val farq: AKesim = emptyMap(), val kesilgan: AKesim = emptyMap(), val oshgan: AKesim = emptyMap(), val dava: AKesim = emptyMap(),
+)
+
 data class VBolim(
     val nom: String, val eski: Double, val joriy: Double, val kesilgan: Double, val oshgan: Double, val dava: Double, val soni: Int, val noaniq: Int, val qarorKutilmoqda: Int, val narxsiz: Int,
+    val kesim: VKesimlar = VKesimlar(),
 )
 
 /** [bolimlar] is empty for an activated version (the site has no section table there). [farq] = new minus old. */
@@ -160,11 +166,11 @@ class VersiyaApi(private val tr: KTransport, val kompaniyaId: Long) {
     }
 
     private suspend fun qatorlar(filtr: String, tarix: Boolean): KOut<List<VQator>> =
-        when (val r = toliq("t2_qator", filtr, "id,ota_id,tur,kod,nom,birlik,hajm,narx,summa,norma", 200000, tarix)) {
+        when (val r = toliq("t2_qator", filtr, "id,ota_id,tur,kat,kod,nom,birlik,hajm,narx,summa,norma", 200000, tarix)) {
             is KOut.Fail -> r
             is KOut.Ok -> KOut.Ok(r.v.map { q ->
                 VQator(
-                    q["id"].lng() ?: 0L, q["ota_id"].lng(), q["tur"].str(), q["kod"].str(), q["nom"].str(), q["birlik"].str(), q["hajm"].dbl(), q["narx"].dbl(), q["summa"].dbl(), q["norma"].dbl(),
+                    q["id"].lng() ?: 0L, q["ota_id"].lng(), q["tur"].str(), q["kod"].str(), q["nom"].str(), q["birlik"].str(), q["hajm"].dbl(), q["narx"].dbl(), q["summa"].dbl(), q["norma"].dbl(), q["kat"].str(),
                 )
             })
         }
@@ -186,8 +192,14 @@ class VersiyaApi(private val tr: KTransport, val kompaniyaId: Long) {
 /** Port of the site's pure comparison; the tests use the site tests' own numbers. */
 object VersiyaHisob {
     /** A position's money: [summa] null = no resource has a price; [narxsiz] = resources without a price or a volume. */
-    data class Pul(val summa: Double?, val narxsiz: Int)
-    data class QatorPul(val eski: Pul?, val joriy: Pul?, val farq: Double?, val davaHajm: Double?, val dava: Double?)
+    data class Pul(val summa: Double?, val narxsiz: Int, val kesim: AKesim = emptyMap())
+    data class QatorPul(
+        val eski: Pul?, val joriy: Pul?, val farq: Double?, val davaHajm: Double?, val dava: Double?, val farqKesim: AKesim = emptyMap(), val davaKesim: AKesim = emptyMap(),
+    )
+
+    private fun MutableMap<String?, Double>.qosh(b: AKesim, f: Double = 1.0) { b.forEach { (k, v) -> this[k] = (this[k] ?: 0.0) + v * f } }
+    private fun kopaytir(k: AKesim, f: Double): AKesim = k.mapValues { it.value * f }
+    private fun ayir(a: AKesim, b: AKesim): AKesim = HashMap(a).apply { qosh(b, -1.0) }
     data class Pozitsiya(val qatorId: Long, val lsKod: String?, val lsNom: String?, val kod: String?, val nom: String, val birlik: String?, val hajm: Double?, val resurslar: List<VRes>)
 
     private val BOSHLIQ = Regex("[\\s\\u00A0\\u2000-\\u200A\\u202F\\u3000\\uFEFF]+")
@@ -251,7 +263,21 @@ object VersiyaHisob {
         return sanoq.mapValues { (_, m) -> var eng = 0.0; var soni = -1; m.forEach { (narx, s) -> if (s > soni) { eng = narx; soni = s } }; eng }
     }
 
-    fun pul(kod: String?, hajm: Double?, resurslar: List<VRes>, katalog: Map<String, Double>): Pul {
+    /** Code -> its most frequent category (site `katalogQur`); a code without one is not in it. */
+    fun katlar(rows: List<VQator>): Map<String, String> {
+        val sanoq = LinkedHashMap<String, LinkedHashMap<String, Int>>()
+        for (r in rows) {
+            val kat = r.kat?.takeIf { it.isNotEmpty() } ?: continue
+            val k = kodNorm(r.kod)
+            if (r.tur !in RES_TUR || r.narx == null || k.isEmpty()) continue
+            val m = sanoq.getOrPut(k) { LinkedHashMap() }
+            m[kat] = (m[kat] ?: 0) + 1
+        }
+        return sanoq.mapValues { (_, m) -> m.entries.fold("" to -1) { eng, (kat, s) -> if (s > eng.second) kat to s else eng }.first }
+    }
+
+    fun pul(kod: String?, hajm: Double?, resurslar: List<VRes>, katalog: Map<String, Double>, katlar: Map<String, String> = emptyMap()): Pul {
+        val kesim = HashMap<String?, Double>()
         var summa = 0.0; var narxlandi = 0; var narxsiz = 0
         for (r in resurslar.ifEmpty { listOf(VRes(kod, 1.0, hajm)) }) {
             val q = if (r.norma != null && hajm != null) r.norma * hajm else r.hajm
@@ -259,8 +285,9 @@ object VersiyaHisob {
             val n = katalog[kodNorm(r.kod)]
             if (n == null) { if (q != 0.0) narxsiz++; continue }
             summa += q * n; narxlandi++
+            kesim.qosh(mapOf(katlar[kodNorm(r.kod)] to q * n))
         }
-        return Pul(if (narxlandi > 0) summa else if (narxsiz > 0) null else 0.0, narxsiz)
+        return Pul(if (narxlandi > 0) summa else if (narxsiz > 0) null else 0.0, narxsiz, kesim)
     }
 
     /** Same rule as the database function `t2_smeta_versiya_dava_hajm`. */
@@ -285,17 +312,20 @@ object VersiyaHisob {
         val farq = if (e?.summa != null && j?.summa != null) j.summa - e.summa else null
         val dh = davaHajm(m)
         var dava: Double? = null
+        var davaKesim: AKesim = emptyMap()
         if (dh != null) {
             val joriydan = joriy?.summa != null && m.joriyHajm != null && m.joriyHajm != 0.0 && !m.birlikFarq && m.holat != "ochirilgan" && m.holat != "almashtirilgan"
-            if (joriydan) dava = (joriy?.summa ?: 0.0) * (dh / (m.joriyHajm ?: 1.0))
-            else if (eski?.summa != null && m.eskiHajm != null && m.eskiHajm != 0.0) dava = eski.summa * (dh / m.eskiHajm)
+            if (joriydan) { val f = dh / (m.joriyHajm ?: 1.0); dava = (joriy?.summa ?: 0.0) * f; davaKesim = kopaytir(joriy?.kesim.orEmpty(), f) }
+            else if (eski?.summa != null && m.eskiHajm != null && m.eskiHajm != 0.0) { val f = dh / m.eskiHajm; dava = eski.summa * f; davaKesim = kopaytir(eski.kesim, f) }
             else if (dh == 0.0) dava = 0.0
         }
-        return QatorPul(e, j, farq, dh, dava)
+        return QatorPul(e, j, farq, dh, dava, if (farq == null) emptyMap() else ayir(j?.kesim.orEmpty(), e?.kesim.orEmpty()), davaKesim)
     }
 
     private class Yigma(val nom: String) {
         var eski = 0.0; var joriy = 0.0; var kesilgan = 0.0; var oshgan = 0.0; var dava = 0.0; var soni = 0; var noaniq = 0; var kutilmoqda = 0; var narxsiz = 0
+        private val ek = HashMap<String?, Double>(); private val jk = HashMap<String?, Double>(); private val kk = HashMap<String?, Double>(); private val ok = HashMap<String?, Double>()
+        private val dk = HashMap<String?, Double>()
         fun qosh(p: QatorPul, m: VMoslik, kerak: Boolean) {
             soni++
             if (m.holat == "noaniq") noaniq++
@@ -303,16 +333,20 @@ object VersiyaHisob {
             if ((p.eski?.narxsiz ?: 0) + (p.joriy?.narxsiz ?: 0) > 0) narxsiz++
             eski += p.eski?.summa ?: 0.0; joriy += p.joriy?.summa ?: 0.0
             val f = p.farq
-            if (f != null && f < 0) kesilgan -= f else if (f != null) oshgan += f
+            if (f != null && f < 0) { kesilgan -= f; kk.qosh(p.farqKesim, -1.0) } else if (f != null) { oshgan += f; ok.qosh(p.farqKesim) }
             dava += p.dava ?: 0.0
+            if (p.eski?.summa != null) ek.qosh(p.eski.kesim)
+            if (p.joriy?.summa != null) jk.qosh(p.joriy.kesim)
+            dk.qosh(p.davaKesim)
         }
-        fun chiqar() = VBolim(nom, eski, joriy, kesilgan, oshgan, dava, soni, noaniq, kutilmoqda, narxsiz)
+        fun chiqar() = VBolim(nom, eski, joriy, kesilgan, oshgan, dava, soni, noaniq, kutilmoqda, narxsiz, VKesimlar(ek, jk, ayir(jk, ek), kk, ok, dk))
     }
 
     /** Uploaded version against the current estimate: both sides priced with the current catalogue, so the difference is volume and content only. */
     fun solishtir(poz: List<VPoz>, mos: List<VMoslik>, rows: List<VQator>): VNatija {
         val (joriy, chiqarildi) = pozitsiyalar(rows)
         val kat = katalog(rows)
+        val katlar = katlar(rows)
         val pozMap = poz.associateBy { it.id }
         val joriyMap = joriy.associateBy { it.qatorId }
         val jami = Yigma("")
@@ -320,7 +354,7 @@ object VersiyaHisob {
         val qatorlar = mos.map { m ->
             val e = m.pozitsiyaId?.let { pozMap[it] }
             val j = m.qatorId?.let { joriyMap[it] }
-            val p = qatorPul(m, e?.let { pul(it.kod, it.hajm, it.resurslar, kat) }, j?.let { pul(it.kod, it.hajm, it.resurslar, kat) })
+            val p = qatorPul(m, e?.let { pul(it.kod, it.hajm, it.resurslar, kat, katlar) }, j?.let { pul(it.kod, it.hajm, it.resurslar, kat, katlar) })
             val kerak = qarorKerak(m) || m.tasdiq == "kutilmoqda"
             val bolim = if (e != null) bolimKalit(e.lsKod, e.lsNom) else bolimKalit(j?.lsKod, j?.lsNom)
             jami.qosh(p, m, kerak); bolimlar.getOrPut(bolim) { Yigma(bolim) }.qosh(p, m, kerak)
@@ -363,9 +397,12 @@ object VersiyaHisob {
             )
         }
         fun yig(xs: List<VQator>) = yaxlit2(xs.filter { it.tur in RES_TUR }.sumOf { it.summa ?: 0.0 })
+        // Site `katKesimYigish`: a resource without a sum is not in the cut.
+        fun kesim(xs: List<VQator>): AKesim = HashMap<String?, Double>().apply { xs.forEach { x -> if (x.tur in RES_TUR && x.summa != null) qosh(mapOf(x.kat to x.summa)) } }
         val eski = yig(eskiRows); val yangi = yig(yangiRows)
+        val ek = kesim(eskiRows); val jk = kesim(yangiRows)
         val narxsiz = (eskiRows + yangiRows).count { it.tur in RES_TUR && it.narx == null }
-        val jami = VBolim("", eski, yangi, kesilgan, oshgan, 0.0, mos.size, mos.count { it.holat == "noaniq" }, qatorlar.count { it.kerak && it.moslik.qaror == "kutilmoqda" }, narxsiz)
+        val jami = VBolim("", eski, yangi, kesilgan, oshgan, 0.0, mos.size, mos.count { it.holat == "noaniq" }, qatorlar.count { it.kerak && it.moslik.qaror == "kutilmoqda" }, narxsiz, VKesimlar(ek, jk, ayir(jk, ek)))
         return VNatija(qatorlar.sortedByDescending { kotlin.math.abs(it.farq ?: 0.0) }, emptyList(), jami, yaxlit2(yangi - eski), 0)
     }
 }

@@ -40,6 +40,7 @@ import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTable
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.components.isoToDisplay
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.menyu.QBand
@@ -103,7 +104,7 @@ fun KochirishEkran(ctx: AsbobCtx) {
     }
 }
 
-private fun koMateriallar(h: KoHujjat): String = h.materiallar.joinToString(", ") { (it.nom + " " + koSon(it.miqdor) + " " + it.birlik.orEmpty()).trim() }
+private fun koMateriallar(h: KoHujjat): String = h.materiallar.joinToString(", ") { (it.nom + " " + kbHajm(it.miqdor) + " " + it.birlik.orEmpty()).trim() }
 
 private fun koUstunlar(t: (String) -> String): List<QCol<KoHujjat>> = listOf(
     QCol(t("Raqam"), 70.dp, numeric = true, sort = { it.raqam }) { it.raqam?.toString() ?: "—" },
@@ -202,7 +203,7 @@ private fun KoForma(ctx: AsbobCtx, api: KochirishApi, q: KoQoldiqlar, amal: AAma
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 fun nom(id: Long) = ctx.obyektlar.firstOrNull { it.id == id }?.nom ?: "#$id"
                 Text(nom(y.beruvchiId) + " → " + nom(y.qabulId) + " · " + isoToDisplay(y.sana), style = Q.type.bodyMedium, color = Q.colors.text)
-                y.qatorlar.take(TASDIQDA).forEach { x -> Text("• " + x.nom + ": " + koSon(x.miqdor.toDoubleOrNull()) + " " + x.birlik.orEmpty(), style = Q.type.bodySmall, color = Q.colors.text) }
+                y.qatorlar.take(TASDIQDA).forEach { x -> Text("• " + x.nom + ": " + kbHajm(x.miqdor.toDoubleOrNull()) + " " + x.birlik.orEmpty(), style = Q.type.bodySmall, color = Q.colors.text) }
                 if (y.qatorlar.size > TASDIQDA) QHint(t("Yana {n} ta material").replace("{n}", (y.qatorlar.size - TASDIQDA).toString()))
                 QHint(y.sabab.trim())
             }
@@ -217,14 +218,14 @@ private fun KoMaterialQator(x: KoQoldiq, qiymat: String, xato: String?, t: (Stri
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(x.nom, style = Q.type.bodyMedium, color = Q.colors.text)
-                QHint(t("bor") + ": " + koSon(x.qoldiq) + " " + birlik)
+                QHint(t("bor") + ": " + kbHajm(x.qoldiq) + " " + birlik)
             }
             QInput(
                 qiymat, onQiymat, Modifier.width(140.dp), isError = xato != null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 trailing = { Text(birlik, style = Q.type.bodySmall, color = Q.colors.textMute) },
             )
         }
-        if (xato != null) Text(xato + " · " + t("bor") + ": " + koSon(x.qoldiq) + " " + birlik, style = Q.type.bodySmall, color = Q.colors.danger)
+        if (xato != null) Text(xato + " · " + t("bor") + ": " + kbHajm(x.qoldiq) + " " + birlik, style = Q.type.bodySmall, color = Q.colors.danger)
     }
 }
 

@@ -44,6 +44,7 @@ import uz.anncorp.qurai.ui.components.QTable
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.components.isoToDisplay
 import uz.anncorp.qurai.ui.kompaniya.KOut
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kabinet.kbPul
 import uz.anncorp.qurai.ui.menyu.QBand
 import uz.anncorp.qurai.ui.theme.Q
@@ -202,7 +203,7 @@ private fun qatorUstunlari(boyicha: Map<Long, List<DIzoh>>, t: (String) -> Strin
     return listOf(
         QCol(t("Ish"), 360.dp, sort = { it.nom }) { it.nom },
         QCol(t("Birlik"), 80.dp, sort = { it.birlik }) { it.birlik ?: "—" },
-        QCol(t("Hajm"), 110.dp, numeric = true, sort = { it.hajm }) { kbPul(it.hajm) },
+        QCol(t("Hajm"), 110.dp, numeric = true, sort = { it.hajm }) { kbHajm(it.hajm) },
         QCol(t("Ochiq izoh / jami"), 130.dp, numeric = true, sort = { ochiq(it) }) { q -> boyicha[q.aktQatorId]?.let { "${ochiq(q)} / ${it.size}" } ?: "" },
     )
 }

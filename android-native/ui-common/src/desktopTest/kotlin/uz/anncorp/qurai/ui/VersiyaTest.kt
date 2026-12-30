@@ -3,6 +3,7 @@ package uz.anncorp.qurai.ui
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Test
+import uz.anncorp.qurai.ui.asbob.AUstamali
 import uz.anncorp.qurai.ui.asbob.VMoslik
 import uz.anncorp.qurai.ui.asbob.VPoz
 import uz.anncorp.qurai.ui.asbob.VQator
@@ -70,7 +71,7 @@ class VersiyaTest {
                 """POST /api/sb {"jadval":"t2_smeta_versiya_pozitsiya","filtr":"versiya_id=eq.9","ustunlar":"id,versiya_id,tartib,ls_kod,ls_nom,razdel,blok,raqam,kod,nom,birlik,hajm,resurslar","tartib":"id.asc","limit":50000}""",
                 """POST /api/sb {"jadval":"t2_smeta_versiya_moslik","filtr":"versiya_id=eq.9","ustunlar":"id,versiya_id,pozitsiya_id,qator_id,holat,ishonch,usul,birlik_farq,eski_hajm,joriy_hajm,joriy_kod,joriy_nom,joriy_birlik,tasdiq,qaror,qurilgan_hajm,qaror_izoh,qaror_vaqt,versiya","tartib":"id.asc","limit":60000}""",
                 // No version filter of our own: the gateway adds versiya_holat=eq.faol to every plain t2_qator read.
-                """POST /api/sb {"jadval":"t2_qator","filtr":"obyekt_id=eq.10","ustunlar":"id,ota_id,tur,kod,nom,birlik,hajm,narx,summa,norma","tartib":"id.asc","limit":200000}""",
+                """POST /api/sb {"jadval":"t2_qator","filtr":"obyekt_id=eq.10","ustunlar":"id,ota_id,tur,kat,kod,nom,birlik,hajm,narx,summa,norma","tartib":"id.asc","limit":200000}""",
             ),
             tr.calls,
         )
@@ -85,7 +86,7 @@ class VersiyaTest {
     @Test fun an_activated_version_also_reads_its_replaced_rows() = runBlocking {
         val tr = tr()
         VersiyaApi(tr, 7).farq(10, v9.copy(tur = "dastlabki"))
-        assertEquals("""POST /api/sb {"jadval":"t2_qator","filtr":"obyekt_id=eq.10&almashtirgan_versiya_id=eq.9","ustunlar":"id,ota_id,tur,kod,nom,birlik,hajm,narx,summa,norma","tartib":"id.asc","limit":200000,"versiya":"tarix"}""", tr.calls.last())
+        assertEquals("""POST /api/sb {"jadval":"t2_qator","filtr":"obyekt_id=eq.10&almashtirgan_versiya_id=eq.9","ustunlar":"id,ota_id,tur,kat,kod,nom,birlik,hajm,narx,summa,norma","tartib":"id.asc","limit":200000,"versiya":"tarix"}""", tr.calls.last())
         assertTrue(",hajm,manba\"" in tr.calls.first())
     }
 
@@ -110,10 +111,32 @@ class VersiyaTest {
         val (p, chiqarildi) = VersiyaHisob.pozitsiyalar(rows)
         assertEquals(1, chiqarildi); assertEquals(listOf(4L, 7L), p.map { it.qatorId }); assertEquals("01-01" to "СИНТЕТИКА", p[0].lsKod to p[0].lsNom); assertEquals(2, p[0].resurslar.size)
         val k = VersiyaHisob.katalog(rows)
-        assertEquals(VersiyaHisob.Pul(160.0 * 10 + 80 * 100, 0), VersiyaHisob.pul(p[0].kod, p[0].hajm, p[0].resurslar, k))
+        assertEquals(VersiyaHisob.Pul(160.0 * 10 + 80 * 100, 0), VersiyaHisob.pul(p[0].kod, p[0].hajm, p[0].resurslar, k).copy(kesim = emptyMap()))
         val eski = listOf(VRes("000001", 2.0, 200.0), VRes("NOMALUM", 1.0, 5.0), VRes("M1", 1.0, null))
-        assertEquals(VersiyaHisob.Pul(2000.0 + 100 * 100, 1), VersiyaHisob.pul("E1", 100.0, eski, k))
-        assertEquals(VersiyaHisob.Pul(null, 1), VersiyaHisob.pul("YOQ", 3.0, emptyList(), k)) // unknown, not 0
+        assertEquals(VersiyaHisob.Pul(2000.0 + 100 * 100, 1), VersiyaHisob.pul("E1", 100.0, eski, k).copy(kesim = emptyMap()))
+        assertEquals(VersiyaHisob.Pul(null, 1), VersiyaHisob.pul("YOQ", 3.0, emptyList(), k).copy(kesim = emptyMap())) // unknown, not 0
+    }
+
+    /** AGENTS 2b: every sum is also shown with the markup. The cut by category is the site's (`hisob.ts` kesim), the cascade is the platform's. */
+    @Test fun sums_are_cut_by_category_for_the_markup() {
+        val qatorlar = rows.map { if (it.id == 5L) it.copy(kat = "chel") else if (it.id == 6L) it.copy(kat = "mat") else it } // the tile (id 7) has no category
+        val k = VersiyaHisob.katalog(qatorlar); val katlar = VersiyaHisob.katlar(qatorlar)
+        assertEquals(mapOf("000001" to "chel", "M1" to "mat"), katlar)
+        fun poz(id: Long, kod: String, hajm: Double, r: List<VRes>) = VPoz(id, id, "01-01", "СИНТЕТИКА", null, null, kod, "ИШ", "М3", hajm, r)
+        val res = listOf(VRes("000001", 2.0, null), VRes("M1", 1.0, null))
+        assertEquals(mapOf<String?, Double>("chel" to 2000.0, "mat" to 10000.0), VersiyaHisob.pul("E1", 100.0, res, k, katlar).kesim)
+        val n = VersiyaHisob.solishtir(
+            listOf(poz(101, "E1", 100.0, res)),
+            listOf(m("kamaygan", "qisman", 100.0, 80.0, 95.0, id = 1, poz = 101, qator = 4), m("yangi", "kutilmoqda", null, 2.0, id = 3, qator = 7)), qatorlar,
+        )
+        val b = n.jami.kesim
+        assertEquals(mapOf<String?, Double>("chel" to 2000.0, "mat" to 10000.0), b.eski); assertEquals(mapOf<String?, Double>("chel" to 1600.0, "mat" to 8000.0, null to 100.0), b.joriy)
+        assertEquals(mapOf<String?, Double>("chel" to 400.0, "mat" to 2000.0), b.kesilgan); assertEquals(mapOf<String?, Double>(null to 100.0), b.oshgan)
+        assertEquals(mapOf<String?, Double>("chel" to 300.0, "mat" to 1500.0), b.dava)
+        // Every cut adds up to the sum shown beside it.
+        listOf(b.eski to n.jami.eski, b.joriy to n.jami.joriy, b.kesilgan to n.jami.kesilgan, b.oshgan to n.jami.oshgan, b.dava to n.jami.dava, b.farq to n.farq)
+            .forEach { (kesim, summa) -> assertEquals(summa, kesim.values.sum(), 0.001) }
+        assertEquals(b.kesilgan, n.bolimlar.first { it.kesilgan > 0 }.kesim.kesilgan)
     }
 
     @Test fun claim_volume_and_sum_repeat_the_site_example() {
@@ -167,6 +190,7 @@ class VersiyaTest {
     }
 
     @Test fun screen_is_drawn() {
-        moliyaRasm("versiya") { keng -> VersiyaEkran(moliyaCtx(tr(), keng)) }
+        moliyaRasm("versiya") { keng -> VersiyaEkran(moliyaCtx(tr(), keng) { k -> AUstamali(k.values.sum() * 1.2, taxminiy = null in k) }) }
+        moliyaRasm("versiya-ustamasiz") { keng -> VersiyaEkran(moliyaCtx(tr(), keng)) }
     }
 }

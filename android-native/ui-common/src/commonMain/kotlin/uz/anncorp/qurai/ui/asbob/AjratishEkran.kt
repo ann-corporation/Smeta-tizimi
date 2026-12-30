@@ -39,6 +39,7 @@ import uz.anncorp.qurai.ui.components.QSearchField
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kabinet.kbPul
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.menyu.QBand
@@ -106,7 +107,7 @@ private class AjForma(asos: AjAsos) {
     }
 }
 
-private fun hajmBirlik(q: AjQator): String = ajHajm(q.hajm) + (q.birlik?.let { " $it" } ?: "")
+private fun hajmBirlik(q: AjQator): String = kbHajm(q.hajm) + (q.birlik?.let { " $it" } ?: "")
 
 /** First problem of one filled row, null = fine. A blank field is allowed: whole volume / unknown price. With a lump sum the price is not sent, so it is not checked. */
 private fun qatorXatosi(q: AjQator, k: AjKirit, ulgurjiBor: Boolean, t: (String) -> String): String? {
@@ -114,7 +115,7 @@ private fun qatorXatosi(q: AjQator, k: AjKirit, ulgurjiBor: Boolean, t: (String)
     val bor = q.hajm
     return when {
         k.hajm.isNotBlank() && (hajm == null || hajm <= 0.0) -> t("hajm noto‘g‘ri")
-        hajm != null && bor != null && hajm > bor -> t("qolgan hajm: {n}").replace("{n}", ajHajm(bor))
+        hajm != null && bor != null && hajm > bor -> t("qolgan hajm: {n}").replace("{n}", kbHajm(bor))
         !ulgurjiBor && k.narx.isNotBlank() && ajRaqam(k.narx) == null -> t("narx noto‘g‘ri")
         else -> null
     }

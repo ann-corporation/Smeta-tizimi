@@ -18,7 +18,7 @@ import uz.anncorp.qurai.ui.asbob.AjYozildi
 import uz.anncorp.qurai.ui.asbob.AjratishApi
 import uz.anncorp.qurai.ui.asbob.AjratishEkran
 import uz.anncorp.qurai.ui.asbob.AsbobCtx
-import uz.anncorp.qurai.ui.asbob.ajHajm
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.asbob.ajKalit
 import uz.anncorp.qurai.ui.asbob.ajRaqam
 import uz.anncorp.qurai.ui.kompaniya.KOut
@@ -137,7 +137,7 @@ class AjratishTest {
 
     @Test fun typed_numbers_and_search() {
         assertEquals(1250.5, ajRaqam("1 250,5")); assertNull(ajRaqam("-3")); assertNull(ajRaqam("abc")); assertNull(ajRaqam(""))
-        assertEquals("—", ajHajm(null)); assertEquals("1 234,0005", ajHajm(1234.0005)); assertEquals("0", ajHajm(0.0))
+        assertEquals("—", kbHajm(null)); assertEquals("1 234,0005", kbHajm(1234.0005)); assertEquals("0", kbHajm(0.0))
         assertTrue(ajKalit("beton") in ajKalit("Бетон ётқизиш")); assertTrue(ajKalit("g'isht") in ajKalit("G‘ISHT terish"))
     }
 

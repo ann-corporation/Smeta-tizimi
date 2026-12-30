@@ -96,7 +96,13 @@ fun F3Ekran(ctx: AsbobCtx) {
 @Composable
 private fun F3Shartnoma(ctx: AsbobCtx, api: F3Api, sh: FShartnoma) {
     val t = ctx.t
-    val s = remember(sh) { F3Hisob.svod(sh) }
+    // The headline sums are the server's own; until they arrive (or if they cannot be read) the site page's sum of the same rows stands in.
+    var server by remember(ctx.kompaniyaId) { mutableStateOf<Map<Long, FQarz>>(emptyMap()) }
+    LaunchedEffect(ctx.kompaniyaId) { (api.qarzlar() as? KOut.Ok)?.let { server = it.v } }
+    val s = remember(sh, server) {
+        val asl = F3Hisob.svod(sh)
+        server[sh.id]?.let { asl.copy(f3 = F3Hisob.tiyin(it.f3), tolov = F3Hisob.tiyin(it.tolangan), qoldiq = F3Hisob.tiyin(it.qarz)) } ?: asl
+    }
     var bolim by remember { mutableStateOf(F3_BOLIM.first()) }
     // The F-2 links come from a second, heavier read: its failure must not hide the contract itself.
     var javob by remember(ctx.kompaniyaId) { mutableStateOf<KOut<List<FMoslash>>?>(null) }

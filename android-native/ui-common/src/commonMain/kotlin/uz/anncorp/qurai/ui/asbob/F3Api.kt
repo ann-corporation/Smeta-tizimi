@@ -29,17 +29,6 @@ internal fun String.moliyaQoy(vararg qiymat: Pair<String, Any?>): String = qiyma
 /** `yyyy-mm-dd…` -> `dd.mm.yyyy`; empty = «—». */
 internal fun moliyaSana(s: String?): String = if (s.isNullOrBlank()) "—" else s.take(10).split("-").reversed().joinToString(".")
 
-/** A volume: thousands with a space, up to [kasr] decimals; unknown = «—». */
-internal fun moliyaSon(v: Double?, kasr: Int = 3): String {
-    if (v == null || v.isNaN() || v.isInfinite()) return "—"
-    var birlik = 1L
-    repeat(kasr) { birlik *= 10 }
-    val c = (abs(v) * birlik).roundToLong()
-    val butun = (c / birlik).toString().reversed().chunked(3).joinToString(" ").reversed()
-    val qoldiq = (c % birlik).toString().padStart(kasr, '0').trimEnd('0')
-    return (if (v < 0 && c != 0L) "-" else "") + butun + (if (qoldiq.isEmpty()) "" else ",$qoldiq")
-}
-
 private val KIRILL_LOTIN = mapOf(
     'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'ё' to "yo", 'ж' to "j", 'з' to "z", 'и' to "i", 'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n", 'о' to "o",
     'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t", 'у' to "u", 'ф' to "f", 'х' to "x", 'ц' to "ts", 'ч' to "ch", 'ш' to "sh", 'щ' to "sh", 'ъ' to "", 'ы' to "i", 'ь' to "", 'э' to "e",
@@ -80,6 +69,9 @@ data class FSvod(
 data class FSverkaQator(val sana: String, val tur: String, val raqam: String?, val izoh: String?, val debet: Long, val kredit: Long, val qoldiq: Long, val id: Long)
 data class FSverka(val qatorlar: List<FSverkaQator>, val debet: Long, val kredit: Long, val yakuniy: Long)
 
+/** Money of one contract as the server counts it. */
+data class FQarz(val f3: Double, val tolangan: Double, val qarz: Double)
+
 /** Server's estimate of one act with overheads; [katsiz] = rows without a category (outside the overheads). */
 data class FUstama(val ustamali: Double?, val katsiz: Double?, val itogo4: Double?, val nds: Double?, val vsego: Double?)
 data class FMAkt(val aktId: Long, val obyektId: Long?, val oy: String?, val raqam: String?, val holat: String, val hujjatJami: Double?, val ustama: FUstama?)
@@ -112,6 +104,15 @@ class F3Api(private val tr: KTransport, val kompaniyaId: Long) {
                 (s.royxat("tolovlar") ?: return@out null).mapNotNull { x -> x["id"].lng()?.let { FTolov(it, x["sana"].str().orEmpty(), x["summa"].dbl(), x["tur"].str().orEmpty(), x["izoh"].str()) } },
             )
         }
+    }
+
+    /** The server's own per-contract F-3 / paid / debt (`qarz_svod_v1`, the source of the site's debtors page). A subcontract has no debt there. */
+    suspend fun qarzlar(): KOut<Map<Long, FQarz>> = tr.call("/api/sb", "POST", soroBody("qarz_svod_v1")).out { o ->
+        (o["natija"].obj()?.royxat("qatorlar") ?: return@out null).mapNotNull { x ->
+            val f3 = x["f3_sotuv"].dbl(); val tolangan = x["tolangan"].dbl(); val qarz = x["qarz"].dbl()
+            val id = x["shartnoma_id"].lng()
+            if (id == null || f3 == null || tolangan == null || qarz == null) null else id to FQarz(f3, tolangan, qarz)
+        }.toMap()
     }
 
     suspend fun moslash(): KOut<List<FMoslash>> = tr.call("/api/sb", "POST", soroBody("sverka_moslash_v1")).out { o ->

@@ -503,7 +503,7 @@ private fun F2Tekshiruv(ctx: KbContext, taqdimId: Long) {
             )
             QHint(t("Qatorlar") + ": ${c.qator} · " + t("Yashirin ish") + ": ${c.yashirin} · " + t("Akt yo‘q") + ": ${c.aktYoq} · " + t("Akt kutmoqda") + ": ${c.aktKutmoqda} · " + t("Hajm oshgan") + ": " + kbSon(c.hajmOshgan))
             c.muammolar.take(8).forEach { m ->
-                QHint("• " + (m.nom ?: m.kod ?: "—") + ": " + m.turi + (if (m.f2Hajm != null || m.faktHajm != null) " (F-2 ${kbPul(m.f2Hajm)} / " + t("fakt") + " ${kbPul(m.faktHajm)}${m.birlik?.let { " $it" } ?: ""})" else ""))
+                QHint("• " + (m.nom ?: m.kod ?: "—") + ": " + m.turi + (if (m.f2Hajm != null || m.faktHajm != null) " (F-2 ${kbHajm(m.f2Hajm)} / " + t("fakt") + " ${kbHajm(m.faktHajm)}${m.birlik?.let { " $it" } ?: ""})" else ""))
             }
         }
     }

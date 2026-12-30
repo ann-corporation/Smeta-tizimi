@@ -3,6 +3,7 @@ package uz.anncorp.qurai.ui.asbob
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kabinet.kbPul
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KTransport
@@ -160,7 +161,7 @@ internal fun tnPul(t: (String) -> String, v: Double?): String = if (v == null) t
 
 /** «23%», «0,4%»: one decimal below ten, like the site. */
 internal fun tnFoiz(t: (String) -> String, v: Double?, ishora: Boolean = false): String =
-    if (v == null) t("noma’lum") else (if (ishora && v > 0) "+" else "") + moliyaSon(v, if (abs(v) < 10) 1 else 0) + "%"
+    if (v == null) t("noma’lum") else (if (ishora && v > 0) "+" else "") + kbHajm(v, if (abs(v) < 10) 1 else 0) + "%"
 
 /** null = a code this version does not know: skipped, never guessed. */
 internal fun tnSabab(t: (String) -> String, s: TnSabab): String? {

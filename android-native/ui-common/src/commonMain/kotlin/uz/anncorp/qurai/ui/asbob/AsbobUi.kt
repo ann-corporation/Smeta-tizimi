@@ -30,6 +30,15 @@ import uz.anncorp.qurai.ui.kompaniya.KTransport
 /** An object of the current company, as the platform already lists it. */
 data class AObyekt(val id: Long, val nom: String)
 
+/** A cut of direct cost by category code (`t2_qator.kat`); null = the category is unknown. */
+typealias AKesim = Map<String?, Double>
+
+/** ИТОГО-4 without VAT; null = unknown (never 0). [taxminiy] = a part without a category was added without its markup. */
+data class AUstamali(val summa: Double?, val taxminiy: Boolean = false)
+
+/** Reads the markup of one object; null = it could not be read. The cascade is the app's single one (`shared` core/fakt), ui-common has no formula of its own. */
+fun interface AUstama { suspend fun ol(obyektId: Long): ((AKesim) -> AUstamali)? }
+
 /**
  * What a platform gives to a shared tool screen (Android `asbob/{kod}`, Windows `Mod`): the device transport, the translator (key = Uzbek text), the date and
  * the company's objects. Reads and writes use only the paths the device gateway already allows; the server decides on every permission.
@@ -49,6 +58,8 @@ class AsbobCtx(
     val keng: Boolean = false,
     /** Opens a site page inside the shell by its registry key with an optional query (`nakopitelniy?f3=shartnoma`); null = not available. */
     val openWeb: ((String) -> Unit)? = null,
+    /** Direct cost -> the sum with markup (AGENTS 2b); null = the platform has none, the sum with markup is then shown as unknown. */
+    val ustama: AUstama? = null,
 )
 
 internal fun KOut.Fail.aMatn(t: (String) -> String, yozuv: Boolean = false): String = when (kind) {

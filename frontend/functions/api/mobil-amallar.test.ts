@@ -22,12 +22,14 @@ const env = { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synt
 type Hujjat = { id: number; kompaniya_id: number; actor_id: number; document_type: string; mime_type: string };
 let kompaniyalar: { kompaniya_id: number; permissions: string[]; explicit_denials?: string[] }[] = [];
 let hujjatlar: Hujjat[] = [];
+/** Obyekt va aktlarning egasi: sukutda chaqiruvchining o'z kompaniyasi (8). */
+let egasi = 8;
 let rpclar: { nom: string; body: Record<string, unknown> }[] = [];
 let rpcJavob: (nom: string) => Response | null = () => null;
 
 beforeEach(() => {
   kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'document.read', 'document.write'] }];
-  hujjatlar = []; rpclar = []; rpcJavob = () => null;
+  hujjatlar = []; egasi = 8; rpclar = []; rpcJavob = () => null;
   vakolatKeshTozala(); otaKeshTozala(); vebKeshTozala();
   vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
     const u = new URL(String(raw)); const b = init?.body ? JSON.parse(String(init.body)) : {};
@@ -40,7 +42,7 @@ beforeEach(() => {
       const id = Number(u.searchParams.get('id')?.slice(3)); const actor = u.searchParams.get('actor_id');
       return Response.json(hujjatlar.filter((d) => d.id === id && (!actor || actor === 'eq.' + d.actor_id)));
     }
-    if (/\/rest\/v1\/t2_obyekt$/.test(u.pathname)) return Response.json([{ kompaniya_id: 8 }]);
+    if (/\/rest\/v1\/t2_(obyekt|akt|qator)$/.test(u.pathname)) return Response.json([{ kompaniya_id: egasi }]);
     if (nom) {
       rpclar.push({ nom, body: b });
       const j = rpcJavob(nom); if (j) return j;
@@ -108,6 +110,43 @@ describe('tomon: sub_topshir, qator_izoh_hal, buyurtmachi hajm va sverka', () =>
       expect(r.body).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8, p_aloqa_id: 1, p_obyekt_id: 3 });
       expect(sqlArg('20270302150000_t2_zakazchik_hajm_sverka_v1.sql', r.nom)).toEqual(expect.arrayContaining(Object.keys(r.body)));
     }
+  });
+  it('haqiqiy buyurtmachi: obyekt va akt PUDRATCHINIKI (kompaniya 9) — hajm, sverka va F-2 izohlari o‘z kompaniyasidagi ruxsat bilan RPC ga yetadi', async () => {
+    egasi = 9; kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'document.read'] }];
+    expect((await bff('/api/tomon?bolim=hajm&kompaniya_id=8&aloqa_id=1&obyekt_id=3&limit=100&offset=0')).status).toBe(200);
+    expect((await bff('/api/tomon?bolim=sverka&kompaniya_id=8&aloqa_id=1&obyekt_id=3')).status).toBe(200);
+    expect((await bff('/api/tomon?bolim=izohlar&kompaniya_id=8&aloqa_id=1&akt_id=5')).status).toBe(200);
+    const nomlar = rpclar.map((r) => r.nom).filter((n) => /zakazchik|izohlar/.test(n));
+    expect(nomlar).toEqual(['t2_zakazchik_hajm_v1', 't2_zakazchik_sverka_v1', 't2_izohlar_v1']);
+    for (const r of rpclar.filter((x) => nomlar.includes(x.nom))) expect(r.body).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8, p_aloqa_id: 1 });
+    // Aloqa yoki taqdim yo'q: qarorni baza aytadi va u ilovaga o'zgarmay yetadi.
+    rpcJavob = (nom) => nom === 't2_zakazchik_hajm_v1' ? Response.json({ ok: false, code: 'TOPILMADI' }) : null;
+    expect(await (await bff('/api/tomon?bolim=hajm&kompaniya_id=8&aloqa_id=1&obyekt_id=3')).json()).toMatchObject({ ok: false, code: 'TOPILMADI' });
+  });
+  it('qarshi tomon yozuvi faqat shu uch o‘qishda: boshqa o‘qish va yozish, begona yoki noaniq kompaniya — rad', async () => {
+    egasi = 9; kompaniyalar = [{ kompaniya_id: 8, permissions: ['company.read', 'document.read', 'document.write', 'fakt.read', 'smeta.read'] }];
+    expect((await bff('/api/tomon', 'POST', TOPSHIR)).status).toBe(403);
+    expect((await bff('/api/tomon?bolim=sub_boshqaruv&kompaniya_id=8&obyekt_id=3')).status).toBe(403);
+    expect((await bff('/api/sb', 'POST', { jadval: 't2_qator', filtr: 'obyekt_id=eq.3' })).status).toBe(403);
+    // Pudratchi kompaniyasi (9) nomidan so'rash, ikki kompaniya yoki kompaniyasiz so'rov.
+    expect((await bff('/api/tomon?bolim=hajm&kompaniya_id=9&aloqa_id=1&obyekt_id=3')).status).toBe(403);
+    expect((await bff('/api/tomon?bolim=hajm&kompaniya_id=8&kompaniya_id=9&aloqa_id=1&obyekt_id=3')).status).toBe(403);
+    expect((await bff('/api/tomon?bolim=hajm&aloqa_id=1&obyekt_id=3')).status).toBe(403);
+    // Boshqa kompaniya raqami qo'shib yuborilsa ham o'sha kompaniyada ruxsat so'raladi.
+    expect((await bff('/api/tomon?bolim=hajm&kompaniya_id=8&company_id=9&aloqa_id=1&obyekt_id=3')).status).toBe(403);
+    vakolatKeshTozala(); kompaniyalar = [{ kompaniya_id: 8, permissions: HAYDOVCHI }];
+    for (const s of ['bolim=hajm&obyekt_id=3', 'bolim=sverka&obyekt_id=3', 'bolim=izohlar&akt_id=5']) expect((await bff(`/api/tomon?${s}&kompaniya_id=8&aloqa_id=1`)).status, s).toBe(403);
+    expect(rpclar.filter((r) => /zakazchik|izohlar|sub_/.test(r.nom))).toEqual([]);
+  });
+  it('uch o‘qishning RPC lari aloqa va egalikni o‘zi tekshiradi (migratsiya manbasi)', () => {
+    const o = (f: string) => readFileSync(resolve(process.cwd(), '../supabase/migrations/' + f), 'utf8');
+    const zk = o('20270302150000_t2_zakazchik_hajm_sverka_v1.sql'); const iz = o('20261108100000_t2_izoh_v1.sql');
+    for (const fn of ['t2_zakazchik_hajm_v1', 't2_zakazchik_sverka_v1']) {
+      const t = zk.slice(zk.indexOf(`function public.${fn}`)); const oxiri = t.indexOf('end $$');
+      expect(t.slice(0, oxiri)).toMatch(/_t2_tomon_azo\(p_actor_id, p_kompaniya_id, 'korish'\);\s*v_eg := public\._t2_zakazchik_egasi_v1\(p_kompaniya_id, p_aloqa_id, p_obyekt_id\);\s*if v_eg is null then return/);
+    }
+    const t = iz.slice(iz.indexOf('function public.t2_izohlar_v1'));
+    expect(t.slice(0, t.indexOf('end $$'))).toMatch(/_t2_tomon_azo\(p_actor_id, p_kompaniya_id, 'korish'\)[\s\S]*v_egasi <> p_kompaniya_id and public\._t2_izoh_taqdim\([^)]*\) is null then\s*return/);
   });
   it('begona kompaniya va ruxsatsiz a’zo — rad, baza chaqirilmaydi; bazadagi rad 403 bo‘lib o‘tadi', async () => {
     kompaniyalar = [{ kompaniya_id: 9, permissions: ['company.read', 'document.read'] }];

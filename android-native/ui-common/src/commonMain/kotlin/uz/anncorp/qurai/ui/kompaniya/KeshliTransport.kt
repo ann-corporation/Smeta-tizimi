@@ -2,6 +2,8 @@ package uz.anncorp.qurai.ui.kompaniya
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -21,6 +23,7 @@ interface KXotira {
     /** (saved at, answer) or null. */
     suspend fun ol(kalit: String): Pair<Long, String>?
     suspend fun yoz(kalit: String, vaqt: Long, matn: String)
+    suspend fun ochir(kalit: String)
 }
 
 const val KESH_MUDDATI_MS = 72L * 3_600_000L
@@ -50,10 +53,17 @@ fun oflaynOqish(path: String, method: String, body: JsonObject?): Boolean {
     }
 }
 
+/** What one list on a screen asks for, without its filters: `GET /api/tomon taqdimlar`, `POST /api/sb t2_qator`. */
+private fun oqishTuri(path: String, method: String, body: JsonObject?): String {
+    val bolim = path.substringAfter('?', "").split('&').firstOrNull { it.startsWith("bolim=") }?.substringAfter('=')
+    return "$method ${path.substringBefore('?')} " + (bolim ?: body?.let { it["soro"].str() ?: it["jadval"].str() ?: it["amal"].str() }.orEmpty())
+}
+
 /**
  * [KTransport] decorator: a good answer of a read is stored; when the network is down ([KRes.status] == 0) the last stored one answers instead and [onEski]
- * gets its time (the oldest copy shown since the last live answer). A live answer of a read reports `onEski(null)`. A refusal (401 / 403), an error and an
- * `ok:false` answer are passed on as they are: never stored, never replaced by a copy.
+ * gets the time of the oldest copy still on the screen. A live answer clears only its OWN list ([oqishTuri]): another list that is still a copy keeps the line.
+ * A refusal (401 / 403, or a live `ok:false`) is passed on as it is and removes the stored copy: who lost the access does not see the old prices offline.
+ * A server error is passed on too, and leaves the copy.
  *
  * [kalitOldi] = user + company, so one person's or company's copy can never answer for another. [oqish] narrows what is kept (Android: the
  * platform's own cache already covers a part).
@@ -66,25 +76,33 @@ class KeshliTransport(
     private val onEski: (Long?) -> Unit,
     private val oqish: (String, String, JsonObject?) -> Boolean = ::oflaynOqish,
 ) : KTransport {
-    private var engEski: Long? = null
+    /** List -> the time of its copy on the screen. Reads run in parallel, so it changes under [qulf]. */
+    private val eskilar = HashMap<String, Long>()
+    private val qulf = Mutex()
+
+    private suspend fun belgila(tur: String, vaqt: Long?) = qulf.withLock {
+        if (vaqt == null) eskilar.remove(tur) else eskilar[tur] = minOf(eskilar[tur] ?: vaqt, vaqt)
+        onEski(eskilar.values.minOrNull())
+    }
 
     override suspend fun call(path: String, method: String, body: JsonObject?): KRes {
         val r = asl.call(path, method, body)
         if (!oqish(path, method, body)) return r
         val kalit = "$kalitOldi|$method $path ${body ?: ""}"
+        val tur = oqishTuri(path, method, body)
         if (r.status != 0) {
-            engEski = null
-            onEski(null)
-            val matn = r.body?.takeIf { r.ok && yaxshi(it) }?.toString()
-            if (matn != null && matn.length <= KESH_MAX_BELGI) xotirada { xotira.yoz(kalit, hozir(), matn) }
+            belgila(tur, null)
+            val yaxshi = r.ok && r.body?.let(::yaxshi) == true
+            if (yaxshi) {
+                val matn = r.body.toString()
+                if (matn.length <= KESH_MAX_BELGI) xotirada { xotira.yoz(kalit, hozir(), matn) }
+            } else if (r.status == 401 || r.status == 403 || (r.ok && r.body != null)) xotirada { xotira.ochir(kalit) }
             return r
         }
         val (vaqt, matn) = xotirada { xotira.ol(kalit) } ?: return r
         if (hozir() - vaqt > KESH_MUDDATI_MS) return r
         val javob = runCatching { Json.parseToJsonElement(matn) }.getOrNull() ?: return r
-        val eski = minOf(engEski ?: vaqt, vaqt)
-        engEski = eski
-        onEski(eski)
+        belgila(tur, vaqt)
         return KRes(200, javob)
     }
 

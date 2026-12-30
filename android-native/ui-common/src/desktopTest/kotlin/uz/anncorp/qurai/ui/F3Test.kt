@@ -8,16 +8,20 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.Test
+import uz.anncorp.qurai.ui.asbob.AKesim
 import uz.anncorp.qurai.ui.asbob.AObyekt
+import uz.anncorp.qurai.ui.asbob.AUstama
+import uz.anncorp.qurai.ui.asbob.AUstamali
 import uz.anncorp.qurai.ui.asbob.AsbobCtx
 import uz.anncorp.qurai.ui.asbob.F3Api
 import uz.anncorp.qurai.ui.asbob.F3Ekran
 import uz.anncorp.qurai.ui.asbob.F3Hisob
+import uz.anncorp.qurai.ui.asbob.FQarz
 import uz.anncorp.qurai.ui.asbob.FTolov
 import uz.anncorp.qurai.ui.asbob.moliyaKalit
 import uz.anncorp.qurai.ui.asbob.moliyaQoy
 import uz.anncorp.qurai.ui.asbob.moliyaSana
-import uz.anncorp.qurai.ui.asbob.moliyaSon
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KRes
@@ -41,8 +45,8 @@ internal class MoliyaTr(val javob: (String, JsonObject?) -> String) : KTransport
     }
 }
 
-internal fun moliyaCtx(tr: KTransport, keng: Boolean) =
-    AsbobCtx(tr, 7, { it }, { "2026-12-30" }, { "op-1" }, listOf(AObyekt(10, "Sinov obyekti")), 10, keng, openWeb = {})
+internal fun moliyaCtx(tr: KTransport, keng: Boolean, ustama: ((AKesim) -> AUstamali)? = null) =
+    AsbobCtx(tr, 7, { it }, { "2026-12-30" }, { "op-1" }, listOf(AObyekt(10, "Sinov obyekti")), 10, keng, openWeb = {}, ustama = ustama?.let { u -> AUstama { u } })
 
 /** Phone (390x844) and wide window (1280x800), written to `build/asbob-ekran`. */
 internal fun moliyaRasm(nom: String, ekran: @Composable (Boolean) -> Unit) {
@@ -135,6 +139,15 @@ class F3Test {
         assertEquals(listOf("1" to 2), F3Hisob.takrorlar(m))
     }
 
+    /** The debt on the contract is the server's figure (`qarz_svod_v1`); a subcontract or an unknown figure is skipped, never 0. */
+    @Test fun the_debt_comes_from_the_server() = runBlocking {
+        val tr = MoliyaTr { _, _ -> """{"ok":true,"natija":{"ok":true,"qatorlar":[{"shartnoma_id":1,"yonalish":"debitor","f3_sotuv":1420001,"tolangan":1100000.5,"qarz":320000.5},
+            {"shartnoma_id":2,"yonalish":"kreditor","f3_sotuv":null,"tolangan":10,"qarz":null}]}}""" }
+        assertEquals(mapOf(1L to FQarz(1420001.0, 1100000.5, 320000.5)), (F3Api(tr, 7).qarzlar() as KOut.Ok).v)
+        assertEquals(listOf("""POST /api/sb {"soro":"qarz_svod_v1","kompaniya_id":7}"""), tr.calls)
+        assertTrue("qarz_svod_v1: 'kompaniya_actor'" in moliyaRepo("frontend/functions/api/sb.ts"))
+    }
+
     @Test fun a_refused_or_broken_answer_is_never_an_empty_contract_list() = runBlocking {
         val rad = F3Api(KTransport { _, _, _ -> KRes(403, Json.parseToJsonElement("""{"ok":false,"code":"TENANT_FORBIDDEN","error":"Ruxsat yo‘q"}""")) }, 7).svod()
         assertEquals(KFail.FORBIDDEN, (rad as KOut.Fail).kind)
@@ -142,7 +155,7 @@ class F3Test {
     }
 
     @Test fun shared_text_helpers() {
-        assertEquals("1 234,5", moliyaSon(1234.5)); assertEquals("0,001", moliyaSon(0.001)); assertEquals("—", moliyaSon(null)); assertEquals("-2", moliyaSon(-2.0)); assertEquals("12", moliyaSon(12.4, 0))
+        assertEquals("1 234,5", kbHajm(1234.5)); assertEquals("0,001", kbHajm(0.001)); assertEquals("—", kbHajm(null)); assertEquals("-2", kbHajm(-2.0)); assertEquals("12", kbHajm(12.4, 0))
         assertEquals("28.12.2026", moliyaSana("2026-12-28T10:00:00Z")); assertEquals("—", moliyaSana(null))
         assertEquals("3 ta: —", "{n} ta: {x}".moliyaQoy("n" to 3, "x" to null))
         // Site i18n/lotin-kirill.test.ts

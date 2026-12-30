@@ -28,6 +28,7 @@ import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTable
 import uz.anncorp.qurai.ui.components.QTabs
 import uz.anncorp.qurai.ui.components.QTone
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.theme.Q
 
 private val TN_DAVR = linkedMapOf("3" to "3 oy", "6" to "6 oy", "12" to "12 oy", "hammasi" to "Hammasi")
@@ -188,7 +189,7 @@ private fun TnMaterialTafsil(ctx: AsbobCtx, x: TnToliq) {
         QListRow(
             moliyaSana(k.sana) + " · " + (k.taminotchi?.takeIf { it.isNotBlank() } ?: t("ta’minotchi yozilmagan")),
             sub = listOfNotNull(
-                obyektNomi(k.obyektId), (if (k.miqdor == null) t("noma’lum") else moliyaSon(k.miqdor, 4)) + " " + k.birligi.orEmpty(), k.hujjat, if (k.narx != null && k.taxminiy) t("taxminiy") else null,
+                obyektNomi(k.obyektId), (if (k.miqdor == null) t("noma’lum") else kbHajm(k.miqdor, 4)) + " " + k.birligi.orEmpty(), k.hujjat, if (k.narx != null && k.taxminiy) t("taxminiy") else null,
                 k.ortiqcha?.takeIf { it != 0.0 }?.let { t("ortiqcha") + " " + tnPul(t, it) },
             ).joinToString(" · "),
             meta = tnPul(t, k.narx),
@@ -261,7 +262,7 @@ private fun TnYopilganBolim(ctx: AsbobCtx, r: TnYopilganlar) {
             QCol(t("Material"), 280.dp, sort = { it.nomi }) { listOfNotNull(it.nomi, it.birligi).joinToString(", ") },
             QCol(t("Obyekt"), 200.dp) { obyektNomi(it.obyektId) },
             QCol(t("F-2 №"), 90.dp) { it.akt ?: "—" },
-            QCol(t("Hajm"), 110.dp, numeric = true) { moliyaSon(it.hajm, 4) },
+            QCol(t("Hajm"), 110.dp, numeric = true) { kbHajm(it.hajm, 4) },
             QCol(t("Aktdagi narx"), 130.dp, numeric = true) { tnPul(t, it.narx) },
             QCol(t("Haqiqiy narx"), 130.dp, numeric = true) { tnPul(t, it.realNarx) },
             QCol(t("Farq"), 90.dp, numeric = true, sort = { it.foiz }) { tnFoiz(t, it.foiz, true) },
@@ -273,7 +274,7 @@ private fun TnYopilganBolim(ctx: AsbobCtx, r: TnYopilganlar) {
     else satrlar.take(MOLIYA_CHEGARA).forEach { x ->
         QPanel {
             QListRow(listOfNotNull(x.nomi, x.birligi).joinToString(", "), sub = obyektNomi(x.obyektId) + " · " + t("F-2 №") + " " + (x.akt ?: "—"), meta = zararMatni(x))
-            TnMatn(t("Aktda {a}, haqiqiy narx {b} ({f}), hajm {h}.").moliyaQoy("a" to tnPul(t, x.narx), "b" to tnPul(t, x.realNarx), "f" to tnFoiz(t, x.foiz, true), "h" to moliyaSon(x.hajm, 4)))
+            TnMatn(t("Aktda {a}, haqiqiy narx {b} ({f}), hajm {h}.").moliyaQoy("a" to tnPul(t, x.narx), "b" to tnPul(t, x.realNarx), "f" to tnFoiz(t, x.foiz, true), "h" to kbHajm(x.hajm, 4)))
             QHint(asos(x))
         }
     }

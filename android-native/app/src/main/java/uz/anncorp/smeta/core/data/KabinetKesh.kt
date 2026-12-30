@@ -31,6 +31,7 @@ class KabinetKesh(readCacheDir: File, cipher: SecretCipher, deviceId: String) : 
     private val cache = EncryptedCache(File(readCacheDir, PAPKA), cipher).apply { scope(deviceId) }
     override suspend fun ol(kalit: String): Pair<Long, String>? = withContext(Dispatchers.IO) { cache.get(kalit) }
     override suspend fun yoz(kalit: String, vaqt: Long, matn: String) = withContext(Dispatchers.IO) { cache.put(kalit, matn, vaqt) }
+    override suspend fun ochir(kalit: String) = withContext(Dispatchers.IO) { cache.remove(kalit) }
 
     private companion object { const val PAPKA = "kabinet" }
 }

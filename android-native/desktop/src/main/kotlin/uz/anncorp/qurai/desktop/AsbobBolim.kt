@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import uz.anncorp.qurai.ui.asbob.AObyekt
+import uz.anncorp.qurai.ui.asbob.AUstama
+import uz.anncorp.qurai.ui.asbob.AUstamali
 import uz.anncorp.qurai.ui.asbob.AsbobCtx
 import uz.anncorp.qurai.ui.asbob.AsbobEkrani
 import uz.anncorp.qurai.ui.bitim.BContext
@@ -31,6 +33,8 @@ import uz.anncorp.qurai.ui.kompaniya.KEskiQator
 import uz.anncorp.qurai.ui.kompaniya.KTransport
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.data.Workplace
+import uz.anncorp.smeta.core.fakt.kesimUchligi
+import uz.anncorp.smeta.core.fakt.ustamaOqi
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
@@ -69,6 +73,7 @@ internal fun AsbobBolim(c: Ctx, kod: String) = KeshliJoy(c) { tr ->
                 tr = tr, kompaniyaId = c.place.companyId, t = { SiteI18n.t(it, lang) }, bugun = { LocalDate.now().toString() }, newOp = ::yangiOp,
                 obyektlar = c.objects.map { AObyekt(it.id, it.nom) }, obyektId = c.obj?.id, keng = keng,
                 openWeb = { k -> scope.launch { openWebSigned(c.sv, QobiqIlova.biletYol(k), QobiqIlova.vebYol(k)) } },
+                ustama = AUstama { oid -> ustamaOqi(KeshliBff(tr), c.place.companyId, oid)?.let { m -> { k -> m.kesimUchligi(k).let { AUstamali(it.ustamali, it.taxminiy) } } } },
             )
         }
         AsbobEkrani(kod, ctx)

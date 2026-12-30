@@ -39,6 +39,7 @@ import uz.anncorp.qurai.ui.components.QTable
 import uz.anncorp.qurai.ui.components.QTone
 import uz.anncorp.qurai.ui.hujjat.ddmmyyyy
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.theme.Q
 
 private val KORINISH = mapOf(
@@ -232,7 +233,7 @@ private fun RevizyaKartasi(ctx: AsbobCtx, api: ChizmaApi, v: ChVaraq, r: ChReviz
                     takliflar.forEach { k ->
                         QHint(
                             listOfNotNull(
-                                t(TAKLIF_TURI[k.tur] ?: k.tur) + ": " + k.nom, k.hajm?.let { h -> ajHajm(h) + (k.birlik?.let { " $it" } ?: "") }, k.izoh,
+                                t(TAKLIF_TURI[k.tur] ?: k.tur) + ": " + k.nom, k.hajm?.let { h -> kbHajm(h) + (k.birlik?.let { " $it" } ?: "") }, k.izoh,
                                 t(TAKLIF_HOLATI[k.holat] ?: k.holat), k.ptoIzoh,
                             ).joinToString(" · "),
                         )

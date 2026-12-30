@@ -19,6 +19,7 @@ import uz.anncorp.smeta.core.data.EncryptedCache
 class KabinetKesh(private val cache: EncryptedCache) : KXotira {
     override suspend fun ol(kalit: String): Pair<Long, String>? = withContext(Dispatchers.IO) { cache.get(kalit) }
     override suspend fun yoz(kalit: String, vaqt: Long, matn: String) = withContext(Dispatchers.IO) { cache.put(kalit, matn, vaqt) }
+    override suspend fun ochir(kalit: String) = withContext(Dispatchers.IO) { cache.remove(kalit) }
 }
 
 /** The device transport of a shared screen with offline reading. [onEski] gets the time of the copy on screen, null = live (draw it with `KEskiQator`). */

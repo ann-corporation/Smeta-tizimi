@@ -36,6 +36,7 @@ class KeshliTransportTest {
         var buzuq = false
         override suspend fun ol(kalit: String): Pair<Long, String>? { check(!buzuq); return joy[kalit] }
         override suspend fun yoz(kalit: String, vaqt: Long, matn: String) { check(!buzuq); joy[kalit] = vaqt to matn }
+        override suspend fun ochir(kalit: String) { check(!buzuq); joy.remove(kalit) }
     }
 
     private val x = Xotira()
@@ -89,17 +90,44 @@ class KeshliTransportTest {
         javob = KRes(0, null); assertEquals(0, t.call("/api/sb", "POST", oqish).status)
     }
 
-    @Test fun refusals_errors_and_huge_answers_are_neither_kept_nor_replaced() = runBlocking {
+    /** Two lists on one screen: one answers live, the other is still a copy, so the line stays; a filter change of the same list does not leave it behind. */
+    @Test fun a_live_list_does_not_clear_the_line_of_another_list() = runBlocking {
+        val t = tr()
+        val kitob = "/api/tomon?bolim=taqdimlar&kompaniya_id=7"
+        javob = KRes(200, j("""{"ok":true}""")); t.call("/api/sb", "POST", oqish); vaqt = 2_000; t.call(kitob, "GET", null)
+        javob = KRes(0, null); t.call("/api/sb", "POST", oqish); t.call(kitob, "GET", null)
+        assertEquals(1_000L, eski.last())
+        javob = KRes(200, j("""{"ok":true}""")); t.call("/api/sb", "POST", oqish)
+        assertEquals(2_000L, eski.last())
+        t.call("$kitob&holat=qabul", "GET", null)
+        assertNull(eski.last())
+    }
+
+    @Test fun a_server_error_keeps_the_copy_and_a_huge_answer_is_not_kept() = runBlocking {
         val t = tr()
         javob = KRes(200, j("""{"ok":true,"natija":[1]}""")); t.call("/api/sb", "POST", oqish)
         val saqlangan = x.joy.toMap()
-        for (rad in listOf(KRes(401, null), KRes(403, j("""{"ok":false}"""), "AUTHORIZATION_DENIED"), KRes(500, null), KRes(200, j("""{"ok":false}""")), KRes(200, j("""{"ok":true,"natija":{"ok":false}}""")), KRes(200, null))) {
-            javob = rad
-            assertTrue(t.call("/api/sb", "POST", oqish) === rad)
+        for (xato in listOf(KRes(500, null), KRes(429, j("""{"ok":false}""")), KRes(503, null, "AUTHORITY_UNAVAILABLE"))) {
+            javob = xato
+            assertTrue(t.call("/api/sb", "POST", oqish) === xato)
             assertEquals(saqlangan, x.joy.toMap())
         }
         javob = KRes(200, j("""{"ok":true,"natija":"${"a".repeat(KESH_MAX_BELGI)}"}""")); t.call("/api/sb", "POST", oqish)
         assertEquals(saqlangan, x.joy.toMap())
+    }
+
+    /** Who lost the access must not see the old prices when the network drops. */
+    @Test fun a_refusal_removes_the_copy() = runBlocking {
+        for (rad in listOf(KRes(401, null), KRes(403, j("""{"ok":false}"""), "PERMISSION_DENIED"), KRes(200, j("""{"ok":false,"code":"RUXSAT_YOQ"}""")), KRes(200, j("""{"ok":true,"natija":{"ok":false}}""")))) {
+            val t = tr()
+            javob = KRes(200, j("""{"ok":true,"natija":[1]}""")); t.call("/api/sb", "POST", oqish)
+            assertEquals(1, x.joy.size)
+            javob = rad
+            assertTrue(t.call("/api/sb", "POST", oqish) === rad)
+            assertTrue(x.joy.isEmpty())
+            javob = KRes(0, null, "NETWORK")
+            assertEquals(0, t.call("/api/sb", "POST", oqish).status)
+        }
     }
 
     @Test fun only_reads_are_kept() = runBlocking {

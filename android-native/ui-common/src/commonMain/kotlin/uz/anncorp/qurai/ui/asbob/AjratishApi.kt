@@ -16,8 +16,6 @@ import uz.anncorp.qurai.ui.kompaniya.lng
 import uz.anncorp.qurai.ui.kompaniya.obj
 import uz.anncorp.qurai.ui.kompaniya.out
 import uz.anncorp.qurai.ui.kompaniya.str
-import kotlin.math.abs
-import kotlin.math.roundToLong
 
 /*
  * «Ishlarni ajratish»: smeta works handed to a subcontractor at once (site: admin/subpudratchi/SubpudratBoshqaruv.tsx, api/t2-sub.ts `subTopshir`).
@@ -262,15 +260,6 @@ class AjratishApi(private val tr: KTransport, val kompaniyaId: Long) {
 /** Typed number: spaces and a comma are fine; anything else (minus, letters) is null and never silently corrected. */
 fun ajRaqam(s: String): Double? =
     s.filterNot { it.isWhitespace() || it == '\u00A0' }.replace(',', '.').takeIf { Regex("^[0-9]{1,15}(\\.[0-9]+)?$").matches(it) }?.toDouble()
-
-/** Volume with up to 6 decimals; null = «—», never 0. */
-fun ajHajm(v: Double?): String {
-    if (v == null || v.isNaN() || v.isInfinite()) return "—"
-    val c = (abs(v) * 1_000_000).roundToLong()
-    val butun = (c / 1_000_000).toString().reversed().chunked(3).joinToString(" ").reversed()
-    val kasr = (c % 1_000_000).toString().padStart(6, '0').trimEnd('0')
-    return (if (v < 0 && c != 0L) "-" else "") + butun + if (kasr.isEmpty()) "" else ",$kasr"
-}
 
 private const val KIRILL = "абвгдежзийклмнопрстуфхыэқҳўғ"
 private const val LOTIN = "abvgdejziyklmnoprstufxieqhog"

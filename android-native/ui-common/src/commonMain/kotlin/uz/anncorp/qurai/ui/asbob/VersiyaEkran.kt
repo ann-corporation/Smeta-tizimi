@@ -1,12 +1,14 @@
 package uz.anncorp.qurai.ui.asbob
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,8 +26,10 @@ import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTable
 import uz.anncorp.qurai.ui.components.QTabs
 import uz.anncorp.qurai.ui.components.QTone
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kabinet.kbPul
 import uz.anncorp.qurai.ui.kompaniya.KOut
+import kotlin.coroutines.cancellation.CancellationException
 
 private val VER_TUR = mapOf(
     "dastlabki" to "Dastlabki smeta", "ekspertizaga_topshirilgan" to "Ekspertizaga topshirilgan (ekspertizagacha)", "ekspertiza" to "Ekspertiza xulosasi bo‘yicha",
@@ -90,13 +94,20 @@ private fun VerRoyxat(ctx: AsbobCtx, api: VersiyaApi, obyektId: Long, versiyalar
     AYukla(ctx, "ver-farq" to v.id, {
         // The only message written by the app itself; the server's own messages stay as they are.
         api.farq(obyektId, v).let { r -> if (r is KOut.Fail && r.code == "CHALA") r.copy(message = t(r.message.orEmpty())) else r }
-    }) { n, _ -> VerFarq(ctx, v, n) }
+    }) { n, _ -> VerFarq(ctx, obyektId, v, n) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VerFarq(ctx: AsbobCtx, v: VVersiya, n: VNatija) {
+private fun VerFarq(ctx: AsbobCtx, obyektId: Long, v: VVersiya, n: VNatija) {
     val t = ctx.t
+    // null = still reading; a failed read keeps the sums with markup unknown, the direct ones stay.
+    val ustama by produceState<Result<((AKesim) -> AUstamali)?>?>(null, ctx, obyektId) {
+        value = try { Result.success(ctx.ustama?.ol(obyektId)) } catch (e: CancellationException) { throw e } catch (e: Exception) { Result.failure(e) }
+    }
+    val hisobla = ustama?.getOrNull()
+    fun ustamali(k: AKesim): AUstamali = hisobla?.invoke(k) ?: AUstamali(null)
+    fun ustamaliMatn(k: AKesim): String = if (ustama == null) "…" else ustamali(k).let { u -> u.summa?.let { (if (u.taxminiy) "≈ " else "") + kbPul(it) } ?: t("noma’lum") }
     var holat by remember(v.id) { mutableStateOf(if (v.dastlabki) HAMMASI else KERAK) }
     var bolim by remember(v.id) { mutableStateOf<String?>(null) }
     var qidiruv by remember(v.id) { mutableStateOf("") }
@@ -111,13 +122,19 @@ private fun VerFarq(ctx: AsbobCtx, v: VVersiya, n: VNatija) {
     }
     QPanel {
         QHint(t(if (v.dastlabki) "Faollashtirilgan versiya: eski → joriy (faol)" else "«Eski versiya» — siz yuklagan fayl. «Yangi versiya» — tizimdagi joriy smeta. Farq: eskisidan yangisiga nima o‘zgardi."))
-        if (v.dastlabki) MoliyaRaqamlar(
-            t("Eski smeta (almashtirilgan)") to kbPul(n.jami.eski), t("Joriy smeta (faol)") to kbPul(n.jami.joriy), t("Farq (joriy − eski)") to kbPul(n.farq),
-        ) else MoliyaRaqamlar(
-            t("Eski versiya") to kbPul(n.jami.eski), t("Yangi versiya (joriy smeta)") to kbPul(n.jami.joriy), t("Kesilgan") to kbPul(n.jami.kesilgan), t("Oshgan") to kbPul(n.jami.oshgan),
-            t("Talab (qurilgan)") to kbPul(n.jami.dava), t("Qaror kutilmoqda") to n.jami.qarorKutilmoqda.toString(),
-        )
-        QHint(t("Summalar ustamasiz, QQS siz. Ustamali ko‘rinishi — saytda."))
+        val k = n.jami.kesim
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            (if (v.dastlabki) listOf(
+                Triple("Eski smeta (almashtirilgan)", k.eski, n.jami.eski), Triple("Joriy smeta (faol)", k.joriy, n.jami.joriy), Triple("Farq (joriy − eski)", k.farq, n.farq),
+            ) else listOf(
+                Triple("Eski versiya", k.eski, n.jami.eski), Triple("Yangi versiya (joriy smeta)", k.joriy, n.jami.joriy), Triple("Kesilgan", k.kesilgan, n.jami.kesilgan),
+                Triple("Oshgan", k.oshgan, n.jami.oshgan), Triple("Talab (qurilgan)", k.dava, n.jami.dava),
+            )).forEach { (nom, kesim, ustamasiz) -> Column { QKv(t(nom), ustamaliMatn(kesim)); QHint(t("ustamasiz") + " " + kbPul(ustamasiz)) } }
+            if (!v.dastlabki) QKv(t("Qaror kutilmoqda"), n.jami.qarorKutilmoqda.toString())
+        }
+        QHint(t("Katta raqam ustamali, ostida ustamasiz. Hammasi QQS siz."))
+        if (ustama != null && hisobla == null) QNote(t("Ustama foizlari o‘qilmadi, shuning uchun ustamali summa noma’lum."), tone = QTone.Warn)
+        else if (listOf(k.eski, k.joriy, k.dava).any { ustamali(it).taxminiy }) QHint(t("≈ kategoriyasi noma’lum qism ustamasiz qo‘shilgan."))
         if (!v.dastlabki) QHint(t("Summalar QQS siz; eski va joriy pozitsiya bir xil narx katalogi (joriy smeta) bilan narxlangan — farq hajm va tarkibdan. Narxi topilmagan resurslar summaga 0 bo‘lib kirmaydi."))
         if (n.jami.narxsiz > 0) QHint(t(if (v.dastlabki) "Narxsiz qatorlar: {n}." else "Narxi to‘liq bo‘lmagan pozitsiyalar: {n}.").moliyaQoy("n" to n.jami.narxsiz))
         if (n.eskiChiqarildi > 0) QHint(t("Joriy smetadagi «(ekspertizagacha)» bo‘limlaridagi {n} ta qator solishtirishga kirmaydi (eski smeta shu daraxtga qo‘shilgan).").moliyaQoy("n" to n.eskiChiqarildi))
@@ -127,11 +144,13 @@ private fun VerFarq(ctx: AsbobCtx, v: VVersiya, n: VNatija) {
         bolimlar,
         listOf<QCol<VBolim>>(
             QCol(t("Bo‘lim (lokal smeta)"), 300.dp) { it.nom },
-            QCol(t("Eski versiya"), 150.dp, numeric = true, sort = { it.eski }) { kbPul(it.eski) },
-            QCol(t("Yangi versiya (joriy smeta)"), 170.dp, numeric = true, sort = { it.joriy }) { kbPul(it.joriy) },
-            QCol(t("Kesilgan"), 150.dp, numeric = true, sort = { it.kesilgan }) { kbPul(it.kesilgan) },
-            QCol(t("Oshgan"), 150.dp, numeric = true, sort = { it.oshgan }) { kbPul(it.oshgan) },
-            QCol(t("Talab (qurilgan)"), 150.dp, numeric = true, sort = { it.dava }) { kbPul(it.dava) },
+            QCol(t("Eski versiya") + " (" + t("ustamasiz") + ")", 190.dp, numeric = true, sort = { it.eski }) { kbPul(it.eski) },
+            QCol(t("Joriy smeta") + " (" + t("ustamasiz") + ")", 190.dp, numeric = true, sort = { it.joriy }) { kbPul(it.joriy) },
+            QCol(t("Kesilgan") + " (" + t("ustamali") + ")", 170.dp, numeric = true) { ustamaliMatn(it.kesim.kesilgan) },
+            QCol(t("Kesilgan") + " (" + t("ustamasiz") + ")", 170.dp, numeric = true, sort = { it.kesilgan }) { kbPul(it.kesilgan) },
+            QCol(t("Oshgan") + " (" + t("ustamasiz") + ")", 170.dp, numeric = true, sort = { it.oshgan }) { kbPul(it.oshgan) },
+            QCol(t("Talab") + " (" + t("ustamali") + ")", 170.dp, numeric = true) { ustamaliMatn(it.kesim.dava) },
+            QCol(t("Talab") + " (" + t("ustamasiz") + ")", 170.dp, numeric = true, sort = { it.dava }) { kbPul(it.dava) },
             QCol(t("Qaror kutilmoqda"), 140.dp, numeric = true, sort = { it.qarorKutilmoqda }) { if (it.qarorKutilmoqda == 0) "—" else it.qarorKutilmoqda.toString() },
         ),
         Modifier.height(240.dp), key = { it.nom }, onClick = { bolim = if (bolim == it.nom) null else it.nom }, selected = { it.nom == bolim },
@@ -153,19 +172,19 @@ private fun VerFarq(ctx: AsbobCtx, v: VVersiya, n: VNatija) {
             QCol(t("Shifr"), 120.dp, mono = true) { it.kod ?: "—" },
             QCol(t("Pozitsiya"), 330.dp) { it.nom },
             QCol(t("Birlik"), 80.dp) { it.birlik ?: "—" },
-            QCol(t("Eski hajm"), 110.dp, numeric = true) { moliyaSon(it.eskiHajm) },
-            QCol(t("Joriy hajm"), 110.dp, numeric = true) { moliyaSon(it.joriyHajm) },
+            QCol(t("Eski hajm"), 110.dp, numeric = true) { kbHajm(it.eskiHajm) },
+            QCol(t("Joriy hajm"), 110.dp, numeric = true) { kbHajm(it.joriyHajm) },
             QCol(t("Eski summa"), 140.dp, numeric = true, sort = { it.eskiSumma }) { kbPul(it.eskiSumma) },
             QCol(t("Joriy summa"), 140.dp, numeric = true, sort = { it.joriySumma }) { kbPul(it.joriySumma) },
             QCol(t("Farq (ustamasiz)"), 140.dp, numeric = true, sort = { it.farq }) { kbPul(it.farq) },
             QCol(t("Qaror"), 110.dp) { if (it.moslik.qaror == "kutilmoqda") "—" else t(VER_QAROR[it.moslik.qaror] ?: it.moslik.qaror) },
-            QCol(t("Talab"), 130.dp, numeric = true) { if (it.dava != null) kbPul(it.dava) else if (it.moslik.qaror == "qurilgan" || it.moslik.qaror == "qisman") t("noma’lum") else "—" },
+            QCol(t("Talab (ustamasiz)"), 150.dp, numeric = true) { if (it.dava != null) kbPul(it.dava) else if (it.moslik.qaror == "qurilgan" || it.moslik.qaror == "qisman") t("noma’lum") else "—" },
         ),
         Modifier.height(480.dp), key = { it.moslik.id }, onClick = { ochiq = it },
     )
     else korinadi.take(MOLIYA_CHEGARA).forEach { x ->
         QListRow(
-            listOfNotNull(x.kod, x.nom).joinToString(" "), sub = moliyaSon(x.eskiHajm) + " → " + moliyaSon(x.joriyHajm) + " " + x.birlik.orEmpty() + " · " + t("Farq") + " " + kbPul(x.farq),
+            listOfNotNull(x.kod, x.nom).joinToString(" "), sub = kbHajm(x.eskiHajm) + " → " + kbHajm(x.joriyHajm) + " " + x.birlik.orEmpty() + " · " + t("Farq") + " " + kbPul(x.farq),
             trailing = { QChip(t(VER_HOLAT[x.moslik.holat] ?: x.moslik.holat), tone = verTon(x.moslik.holat)) }, onClick = { ochiq = x },
         )
     }
@@ -182,14 +201,14 @@ private fun VerTafsilot(ctx: AsbobCtx, x: VFarq, onYop: () -> Unit) = MoliyaTafs
     val boshqa = listOfNotNull(m.joriyKod, m.joriyNom).joinToString(" ")
     if (m.pozitsiyaId != null && m.qatorId != null && boshqa.isNotEmpty() && (m.joriyKod != x.kod || m.joriyNom != x.nom)) QKv(t("Joriy smeta (faol)"), boshqa)
     val birlik = " " + x.birlik.orEmpty()
-    MoliyaRaqamlar(t("Eski hajm") to moliyaSon(x.eskiHajm) + birlik, t("Joriy hajm") to moliyaSon(x.joriyHajm) + " " + (if (m.birlikFarq) m.joriyBirlik else x.birlik).orEmpty())
+    MoliyaRaqamlar(t("Eski hajm") to kbHajm(x.eskiHajm) + birlik, t("Joriy hajm") to kbHajm(x.joriyHajm) + " " + (if (m.birlikFarq) m.joriyBirlik else x.birlik).orEmpty())
     if (x.eskiNarx != null || x.joriyNarx != null) MoliyaRaqamlar(t("Eski narx") to kbPul(x.eskiNarx), t("Joriy narx") to kbPul(x.joriyNarx))
     MoliyaRaqamlar(t("Eski summa") to kbPul(x.eskiSumma), t("Joriy summa") to kbPul(x.joriySumma), t("Farq (ustamasiz)") to kbPul(x.farq))
     if (x.narxToliqEmas) QNote(t("narx to‘liq emas"), tone = QTone.Warn)
     if (m.pozitsiyaId != null) {
         QKv(t("Qaror"), t(VER_QAROR[m.qaror] ?: m.qaror))
         if (m.qaror == "qurilgan" || m.qaror == "qisman") {
-            MoliyaRaqamlar(t("Qurilgan hajm") to moliyaSon(if (m.qaror == "qurilgan") m.eskiHajm else m.qurilganHajm) + birlik, t("Talab hajmi") to moliyaSon(x.davaHajm) + birlik, t("Talab") to kbPul(x.dava))
+            MoliyaRaqamlar(t("Qurilgan hajm") to kbHajm(if (m.qaror == "qurilgan") m.eskiHajm else m.qurilganHajm) + birlik, t("Talab hajmi") to kbHajm(x.davaHajm) + birlik, t("Talab") to kbPul(x.dava))
             if (x.davaHajm == null) QHint(t("Birlik farq qiladi yoki joriy hajm noma’lum — talab hajmi aniqlanmadi"))
         }
         m.izoh?.takeIf { it.isNotBlank() }?.let { QKv(t("Izoh"), it) }
@@ -211,10 +230,10 @@ private fun VerTalab(ctx: AsbobCtx, qatorlar: List<VDava>) {
             QCol(t("Shifr"), 120.dp, mono = true) { it.kod ?: "—" },
             QCol(t("Pozitsiya"), 320.dp) { it.nom },
             QCol(t("Birlik"), 80.dp) { it.birlik ?: "—" },
-            QCol(t("Eski hajm"), 110.dp, numeric = true) { moliyaSon(it.eskiHajm) },
-            QCol(t("Joriy hajm"), 110.dp, numeric = true) { moliyaSon(it.joriyHajm) },
-            QCol(t("Qurilgan hajm"), 130.dp, numeric = true) { moliyaSon(it.qurilganHajm) },
-            QCol(t("Talab hajmi"), 120.dp, numeric = true, sort = { it.davaHajm }) { it.davaHajm?.let { h -> moliyaSon(h) } ?: t("noma’lum") },
+            QCol(t("Eski hajm"), 110.dp, numeric = true) { kbHajm(it.eskiHajm) },
+            QCol(t("Joriy hajm"), 110.dp, numeric = true) { kbHajm(it.joriyHajm) },
+            QCol(t("Qurilgan hajm"), 130.dp, numeric = true) { kbHajm(it.qurilganHajm) },
+            QCol(t("Talab hajmi"), 120.dp, numeric = true, sort = { it.davaHajm }) { it.davaHajm?.let { h -> kbHajm(h) } ?: t("noma’lum") },
             QCol(t("Qaror"), 110.dp) { t(VER_QAROR[it.qaror] ?: it.qaror) },
             QCol(t("Versiya"), 200.dp) { it.versiyaNom },
             QCol(t("Izoh"), 220.dp) { it.izoh.orEmpty() },
@@ -223,8 +242,8 @@ private fun VerTalab(ctx: AsbobCtx, qatorlar: List<VDava>) {
     )
     else korinadi.take(MOLIYA_CHEGARA).forEach { x ->
         QListRow(
-            listOfNotNull(x.kod, x.nom).joinToString(" "), sub = listOfNotNull(t(VER_QAROR[x.qaror] ?: x.qaror) + " " + moliyaSon(x.qurilganHajm) + " " + x.birlik.orEmpty(), x.versiyaNom, x.izoh).joinToString(" · "),
-            meta = x.davaHajm?.let { moliyaSon(it) } ?: t("noma’lum"),
+            listOfNotNull(x.kod, x.nom).joinToString(" "), sub = listOfNotNull(t(VER_QAROR[x.qaror] ?: x.qaror) + " " + kbHajm(x.qurilganHajm) + " " + x.birlik.orEmpty(), x.versiyaNom, x.izoh).joinToString(" · "),
+            meta = x.davaHajm?.let { kbHajm(it) } ?: t("noma’lum"),
         )
     }
     MoliyaYana(ctx, korinadi.size)

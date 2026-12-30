@@ -5,6 +5,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import uz.anncorp.qurai.ui.kabinet.kbHajm
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KRes
 import uz.anncorp.qurai.ui.kompaniya.KTransport
@@ -15,8 +16,6 @@ import uz.anncorp.qurai.ui.kompaniya.lng
 import uz.anncorp.qurai.ui.kompaniya.obj
 import uz.anncorp.qurai.ui.kompaniya.out
 import uz.anncorp.qurai.ui.kompaniya.str
-import kotlin.math.abs
-import kotlin.math.roundToLong
 
 /*
  * Object-to-object material transfer (site: components/ombor/ObyektKochirish.tsx, api/t2-bux-kuchli.ts). Only calls the device BFF allows:
@@ -50,18 +49,9 @@ sealed interface KoNatija {
 /** Comma or dot, positive, at most 6 decimals; anything else is null and never silently corrected (site `berdimMiqdor`). */
 fun koMiqdor(s: String): String? = s.trim().replace(',', '.').takeIf { Regex("^[0-9]+(\\.[0-9]{1,6})?$").matches(it) && it.toDouble() > 0 }
 
-/** Quantity with up to 6 decimals; null = «—», never 0. */
-fun koSon(v: Double?): String {
-    if (v == null || v.isNaN() || v.isInfinite()) return "—"
-    val c = (abs(v) * 1_000_000).roundToLong()
-    val butun = (c / 1_000_000).toString().reversed().chunked(3).joinToString(" ").reversed()
-    val kasr = (c % 1_000_000).toString().padStart(6, '0').trimEnd('0')
-    return (if (v < 0 && c != 0L) "-" else "") + butun + (if (kasr.isEmpty()) "" else ",$kasr")
-}
-
 /** Server refusal -> the site's text (`kochirishXatoMatni` + `omborXatoMatni`). */
 fun koXatoMatni(r: KoNatija.Rad, t: (String) -> String): String {
-    val royxat = r.yetmaydi.joinToString("; ") { (nom, bor) -> nom + ": " + t("bor") + " " + koSon(bor) }
+    val royxat = r.yetmaydi.joinToString("; ") { (nom, bor) -> nom + ": " + t("bor") + " " + kbHajm(bor) }
     return when (r.kod) {
         "QOLDIQ_YETMAYDI" -> (t("Beruvchi obyektda bu miqdor yo‘q.") + " " + royxat).trim()
         "QAYTARIB_BOLMAYDI" -> (t("Qaytarib bo‘lmaydi: qabul qilgan obyekt materialni ishlatib bo‘lgan.") + " " + royxat).trim()

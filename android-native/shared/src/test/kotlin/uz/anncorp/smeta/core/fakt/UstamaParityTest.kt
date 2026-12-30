@@ -38,6 +38,15 @@ class UstamaParityTest {
         assertEquals(tayanch.ustamali!! + 500, q.ustamali!!, 0.011); assertEquals(tayanch.qqsBilan!! + 500 * 1.12, q.qqsBilan!!, 0.011)
     }
 
+    /** The shared tool screens hand over a plain map (ui-common does not know this module): the same numbers as the cut itself. */
+    @Test fun aCutGivenAsAMapGivesTheSameTriple() {
+        val m = UstamaMalumot(NK, null, null)
+        val q = m.kesimUchligi(mapOf("ЧЕЛ" to 300.0, "МАТ" to 1000.0, null to 500.0)); val asl = m.uchlik(kesim("ЧЕЛ" to 300.0, "МАТ" to 1000.0, null to 500.0), 1800.0)
+        assertEquals(asl.ustamali!!, q.ustamali!!, 0.0); assertTrue(q.taxminiy); assertEquals(1800.0, q.ustamasiz!!, 0.0)
+        val yoq: UstamaMalumot? = null
+        assertNull(yoq.kesimUchligi(mapOf("ЧЕЛ" to 300.0)).ustamali)
+    }
+
     @Test fun allUnknownCategoryMeansUnknownMarkup() {
         val q = qiymatUchligi(hisob(kesim(null to 500.0), null, NK), 500.0)
         assertEquals("KAT_NOMALUM", q.sabab); assertNull(q.ustamali); assertNull(q.qqsBilan); assertEquals(500.0, q.nomalum, 0.0)

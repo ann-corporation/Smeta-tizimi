@@ -116,6 +116,6 @@ fayl amali yo'q. Bu ekranlar qurilmada/emulyatorda KO'RILMAGAN.
 
 Marshrutlar: `AsbobKatalog.ANDROID_YOL` (`asbob/{kod}`, `dala/{kod}`, `bitim-kabinet/{kod}`). Ko'chirish: Ombor → «Boshqa obyektga ko‘chirish».
 
-Oflayn: umumiy ekranlar (`asbob`, `dala`, kabinetlar) oxirgi javobning shifrlangan nusxasini 72 soatgacha ko'rsatadi va sanasini yozadi; yozuvlar onlayn, forma saqlanib qoladi.
+Oflayn: umumiy ekranlar (`asbob`, `dala`, kabinetlar) oxirgi javobning shifrlangan nusxasini 72 soatgacha ko'rsatadi va sanasini yozadi; yozuvlar onlayn, forma saqlanib qoladi. Server ruxsatni rad etsa, o'sha nusxa o'chadi.
 Oflayn o'qilmaydi: «Sizdan kutilmoqda» va balanslar, foto lentasi rasmlari, nakopitelniy qatorlari, Disk va paket ro'yxati, logist doskasi, bitim suhbati, QR va imzo holati (oxirgi ikkitasi ataylab jonli).
 Bu ekranlar qurilmada/emulyatorda KO'RILMAGAN.
