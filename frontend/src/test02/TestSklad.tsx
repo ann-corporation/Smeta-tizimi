@@ -260,7 +260,7 @@ export default function TestSklad() {
 
         {activeTab === 'asbob' && !ruxsat.korish && <p className="m-0 text-[12px] text-warn">{t('Omborni ko‘rish uchun «Hujjatlarni ko‘rish» huquqi kerak.')}</p>}
         {activeTab === 'asbob' && ruxsat.korish && !tanlanganSklad && <p className="m-0 text-[13px] text-text-mute">{skladlarYuklandi ? t('Yuqoridan omborni tanlang.') : t('Yuklanmoqda...')}</p>}
-        {activeTab === 'asbob' && ruxsat.korish && tanlanganSklad && <OmborAsbob key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} kompaniyaNomi={joriy?.nomi} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi}
+        {activeTab === 'asbob' && ruxsat.korish && tanlanganSklad && <OmborAsbob key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} kompaniyaNomi={joriy?.nom} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi}
           skladlar={markaziySkladlar.map((s) => ({ id: s.id, nom: s.nomi }))} obyektlar={obyektlar} yozishMumkin={ruxsat.yozish} />}
 
         {activeTab === 'konsolidatsiya' && (
