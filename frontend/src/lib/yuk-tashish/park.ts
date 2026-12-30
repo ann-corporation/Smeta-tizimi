@@ -59,6 +59,38 @@ export function reysQaydTekshir(x: unknown): ReysQayd {
   return { yuklanganT: son(x.yuklangan_t), yuklanganM3: son(x.yuklangan_m3), tushirishgaKeldi: matn(x.tushirishga_keldi) };
 }
 
+/** Kartali reys: akkauntsiz haydovchi biriktirilgan birja reysi. */
+export type KartaReys = { bronId: number; karta: number; ism: string; telefon: string | null };
+export const kartaReysTekshir = (x: unknown): KartaReys[] => royxat(x, 'reyslar').flatMap((r) => {
+  const bronId = son(r.bron_id), karta = son(r.haydovchi_karta_id);
+  return bronId == null || karta == null ? [] : [{ bronId, karta, ism: matn(r.ism) ?? '—', telefon: matn(r.telefon) }];
+});
+export type KartaHaydovchi = { haydovchi: { karta: number; ism: string; guvohnomaRaqam: string | null; telefon: string | null } | null; /** Haydovchi nomidan belgilangan qadamlar: kim va qachon. */ qadamlar: { qadam: string; kim: string | null; vaqt: string | null }[] };
+export function kartaHaydovchiTekshir(x: unknown): KartaHaydovchi {
+  if (!soMi(x) || son(x.bron_id) == null) return xato();
+  const h = soMi(x.haydovchi) ? x.haydovchi : null, karta = h ? son(h.haydovchi_karta_id) : null;
+  return {
+    haydovchi: h && karta != null ? { karta, ism: matn(h.ism) ?? '—', guvohnomaRaqam: matn(h.guvohnoma_raqam), telefon: matn(h.telefon) } : null,
+    qadamlar: royxat(x, 'qadamlar').flatMap((q) => { const qadam = matn(q.qadam); return qadam ? [{ qadam, kim: matn(q.kim), vaqt: matn(q.vaqt) }] : []; }),
+  };
+}
+/** Reys ro'yxatiga kartochkali haydovchini qo'shish: server ro'yxati uni bilmaydi. Haydovchi nomidan yuritiladigan reys dispetcherning «o'z» reysi emas (joyi yuborilmasin). */
+export function kartaBilan<B extends { id: number; haydovchi_id: number | null; haydovchi: string | null; mening: boolean }>(reyslar: readonly B[], kartali: readonly KartaReys[]): (B & { haydovchi_karta_id?: number | null })[] {
+  return reyslar.map((b) => {
+    const k = b.haydovchi_id == null ? kartali.find((x) => x.bronId === b.id) : undefined;
+    return k ? { ...b, haydovchi: k.ism, haydovchi_karta_id: k.karta, mening: false } : b;
+  });
+}
+
+/** Firma haydovchilari — YAGONA ta'rif (uy kartasi, park, tayinlash): kartochkalar va login bilan qo'shilganlar birga, bir odam bir marta. */
+export type FirmaHaydovchi = { kalit: string; ism: string; foydalanuvchiId: number | null; karta: number | null };
+export function firmaHaydovchilari(loginli: readonly { foydalanuvchi_id: number; ism: string; holat: string }[], oz: OzPark | null): FirmaHaydovchi[] {
+  const kartalar = (oz?.haydovchilar ?? []).filter((h) => h.faol).map((h): FirmaHaydovchi => ({ kalit: `k${h.karta}`, ism: h.ism, foydalanuvchiId: h.foydalanuvchiId, karta: h.karta }));
+  /* O'chirilgan kartochka login ro'yxatida ham «nofaol» keladi — holati bo'yicha tushadi. */
+  const bor = new Set((oz?.haydovchilar ?? []).flatMap((h) => (h.foydalanuvchiId == null ? [] : [h.foydalanuvchiId])));
+  return [...kartalar, ...loginli.filter((h) => h.holat === 'faol' && !bor.has(h.foydalanuvchi_id)).map((h) => ({ kalit: `u${h.foydalanuvchi_id}`, ism: h.ism, foydalanuvchiId: h.foydalanuvchi_id, karta: null }))];
+}
+
 /** Hujjat muddati signali: o'tgan / 30 kun ichida / yaroqli. Sana yo'q — noma'lum (null). */
 export type MuddatSignal = 'otgan' | 'yaqin' | 'ok';
 export function muddatSignali(muddat: string | null, bugun: string): MuddatSignal | null {
@@ -95,8 +127,9 @@ export function ogirlikXatosi(t: number | null | undefined, sigimT: number | nul
 
 export type KunHolati ='bosh' | 'reysda' | 'dam';
 /** Haydovchining bugungi holati. Reysda > dam: reys ochiq bo'lsa dam belgisi uni yashirmaydi. */
-export function haydovchiHolati(h: OzHaydovchi, { bandIds, yuklar, dam, bugun }: { bandIds: ReadonlySet<number>; yuklar: readonly OzYuk[]; dam: boolean; bugun: string }): KunHolati {
+export function haydovchiHolati(h: OzHaydovchi, { bandIds, bandKartalar, yuklar, dam, bugun }: { bandIds: ReadonlySet<number>; /** Birja reysidagi kartochkalar. */ bandKartalar?: ReadonlySet<number>; yuklar: readonly OzYuk[]; dam: boolean; bugun: string }): KunHolati {
   if (h.foydalanuvchiId != null && bandIds.has(h.foydalanuvchiId)) return 'reysda';
+  if (bandKartalar?.has(h.karta)) return 'reysda';
   if (yuklar.some((y) => y.karta === h.karta && y.sanaDan != null && y.sanaDan <= bugun && bugun <= (y.sanaGacha ?? y.sanaDan))) return 'reysda';
   return dam ? 'dam' : 'bosh';
 }
@@ -110,3 +143,6 @@ export function kechikish({ qadam, sanaDan, sanaGacha, bugun }: { qadam: string;
   return dan && dan < bugun && (qadam === 'bron' || qadam === 'keldi') ? 'yuklash' : null;
 }
 export const KECHIKISH_MATN: Readonly<Record<Kechikish, string>> = { yuklash: 'Yuklash kechikmoqda', yetkazish: 'Yetkazish muddati o‘tgan' };
+/** Ekran amallari: saqlangach qayta o'qish va server yozuvi natijasi. */
+export type QaytaOqish = () => PromiseLike<void>;
+export type YozuvAmali = () => PromiseLike<{ ok: true } | { ok: false; code: string }>;

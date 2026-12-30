@@ -44,7 +44,17 @@ Belgilar: **bor** — oldin ham ishlardi; **yo'q edi** — endi qurildi; **bema'
 | Hujjatlar | TTN, akt | bor (`/admin/yuk-reys`) |
 
 ### Tashuvchi (tashqi firma)
-Kelgan buyurtmalar, o'z mashinasi va haydovchisini biriktirish, hujjatlar — **bor** edi, lekin uni topib bo'lmasdi. Endi o'z muhiti bor. Qolgan: tashuvchi mashinalarini jonli xaritada ko'rish.
+Kelgan buyurtmalar, o'z mashinasi va haydovchisini biriktirish, hujjatlar — **bor** edi, lekin uni topib bo'lmasdi. Endi o'z muhiti bor.
+
+| Qadam | Ko'radi | Holat |
+|---|---|---|
+| Firma ochish | «Tashuvchi» tabida: nom kompaniyadan, birinchi mashina | bor (oldin firma profilini ochadigan ekran yo'q edi) |
+| Haydovchi | ism va telefon; login ixtiyoriy. Son hamma joyda bitta ta'rifdan (`firmaHaydovchilari`) | bor |
+| Akkauntsiz haydovchini reysga tayinlash, qadamni uning nomidan belgilash (kim belgilagani yoziladi) | reys qatorida «Qadamni belgilash» | yozilgan, `20270303130000` **qo'llanmagan** — qo'llanguncha sababi ko'rsatiladi |
+| Menga kim qancha to'laydi | mijoz bo'yicha kelishilgan summa (QQS siz, QQS alohida) | o'sha migratsiyada. To'lov tushgani tizimda saqlanmaydi — ekran shuni ochiq aytadi |
+| Bepul savollar | faol reys, bo'sh mashina, hujjat muddati | bor (modelsiz) |
+
+Qolgan: tashuvchi mashinalarini jonli xaritada ko'rish; firmaning ikkinchi dispetcheri o'z firmasi parkini ko'rmaydi (`t2_yb_park_v1` profil egasi bo'yicha).
 
 ### Ombor / qabul
 Yetkazilgach «qabul qiling» so'rovi, qabul qilingan miqdor, TTN — **bor**. Yangi: har bekatda tushirilgan miqdor alohida yoziladi, farq ko'rinadi. Qolgan: bekat bo'yicha kirim hujjatini avtomatik yaratish.
@@ -89,7 +99,7 @@ Aniq emas: 2 000 ₽/oylik «reklamasiz» tarif yopiq tizimni qoplaydimi — sah
 ### OpenStreetMap — hozirgi nol xarajatli qatlam
 - [Plitka siyosati](https://operations.osmfoundation.org/policies/tiles/): tijorat taqiqlanmagan, lekin kafolat yo'q, istalgan payt uzilishi mumkin; mualliflik ko'rinib turishi, to'g'ri Referer shart (0-bo'lim); ommaviy yuklab olish taqiqlangan.
 - [Nominatim](https://operations.osmfoundation.org/policies/nominatim/): soniyasiga 1 so'rov, yozayotganda avtomatik taklif taqiqlangan. Bizda faqat tugma bosilganda.
-- [OSRM demo](https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy): tijorat mahsulot faqat ochiq va pullik devorsiz bo'lsa ishlata oladi. **Mavjud `/api/yuk-marshrut` sukut bo'yicha shu serverga boradi — bu shartga to'g'ri kelmaydi.** Yechim: o'z OSRM serveri (`ROUTING_URL`). Bu ishda ko'p bekatli marshrut unga so'rov yubormaydi: masofa «taxminiy» deb ko'rsatiladi.
+- [OSRM demo](https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy): tijorat mahsulot faqat ochiq va pullik devorsiz bo'lsa ishlata oladi. **Mavjud `/api/yuk-marshrut` sukut bo'yicha shu serverga boradi — bu shartga to'g'ri kelmaydi.** Yechim: o'z OSRM serveri (`ROUTING_URL`). Bu ishda ko'p bekatli marshrut unga so'rov yubormaydi: masofa «taxminiy» deb ko'rsatiladi. So'rov endi o'zini tanitadi (`User-Agent: QURAI/1.0`), 429/5xx/kutish tugaganda bir marta qayta urinadi va javobni 30 kun keshlaydi (`_shared/yuk-marshrut.ts`) — bu yukni kamaytiradi, lekin litsenziya masalasini yechmaydi.
 
 ### Xulosa
 | | Hozir, 0 so'm | Keyin, pulga |
@@ -113,7 +123,7 @@ Logistika — qobiqda o'z bo'limi (`/q/logistika`), eski menyuda o'z guruhi. Ta'
 | Tashuvchi | logistika firmasi | kelgan buyurtmalar, o'z mashinasi | qabul 2 |
 | Joylar | hammaga (yozish — ta'minot huquqi) | manzillar daftari | joy qo'shish 3 |
 
-Qaysi muhit birinchi ochilishi rolga bog'liq: ta'minot huquqi bor — Doska; yo'q — Haydovchi. Oxirgi tanlov eslab qolinadi.
+Qaysi muhit birinchi ochilishi rolga bog'liq (`useLogistikaRoli`): yetkazuvchi — Jo'natmalarim; parkida mashina bor tashuvchi firma (yoki faqat dispetcherlik huquqi) — Tashuvchi; ta'minot huquqi bor — Doska; yo'q — Haydovchi. Oxirgi tanlov har rol uchun alohida eslanadi. Kompaniya profilida «tashuvchi» mavqesi yo'q: rol noma'lum bo'lsa taxmin qilinmaydi, bir bosishlik taklif chiqadi.
 
 **Joylar qoidasi.** Joy nom bilan yashaydi. Koordinata saqlanadi, lekin ko'rsatilmaydi va hech qachon so'ralmaydi. Joy to'rt yo'l bilan beriladi: daftardan, «Hozir turgan joyim», xaritadan, nom bo'yicha qidiruv. Obyekt, ombor va yetkazuvchi daftarda o'zi paydo bo'ladi; nuqtasi bir marta belgilangach qayta so'ralmaydi.
 

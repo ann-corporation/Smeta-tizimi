@@ -76,6 +76,7 @@ export const YH_XATO: Readonly<Record<string, string>> = {
   SXEMA_FIRMA_EMAS: 'Bu sxema faqat logistika firmasi uchun',
   SXEMA_YAKKA_EMAS: 'Bu sxema faqat yakka haydovchi uchun',
   YAKKA_KOMPANIYASIZ: 'Yakka haydovchi kompaniya emas — bitimlar reestriga yozilmaydi, shartnoma qog‘ozda imzolanadi',
+  SANA_NOTOGRI: 'Sana noto‘g‘ri. Yilni to‘liq yozing.',
   DAVR_NOTOGRI: 'Davr noto‘g‘ri (ko‘pi bilan 366 kun)',
   TASHUVCHI_KERAK: 'Tashuvchini tanlang',
   QARSHI_TOMON_KERAK: 'Yuk egasini tanlang',

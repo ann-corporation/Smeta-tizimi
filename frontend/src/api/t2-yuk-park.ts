@@ -1,10 +1,11 @@
 /**
- * «Mening transportim» va reys qaydi — `/api/yuk-tashish` shlyuzi (20270228110000 va 20270302100000).
+ * «Mening transportim» va reys qaydi — `/api/yuk-tashish` shlyuzi (20270228110000, 20270302100000 va 20270303130000).
  * Server funksiyasi yo'q bo'lsa SERVER_YANGILANMAGAN: ekran o'sha bo'limni sababi bilan yashiradi.
  */
 import { yangiOperationId } from './supabase';
-import { ytChaqir, type YtNatija } from './t2-yuk-tashish';
-import { ozParkTekshir, parkQaydTekshir, reysQaydTekshir, type HujjatTuri } from '../lib/yuk-tashish/park';
+import { ytChaqir, type YtNatija, type YtQadam } from './t2-yuk-tashish';
+import { kartaHaydovchiTekshir, kartaReysTekshir, ozParkTekshir, parkQaydTekshir, reysQaydTekshir, type HujjatTuri } from '../lib/yuk-tashish/park';
+import { haqimTekshir } from '../lib/yuk-tashish/haqim';
 
 async function tekshirib<T>(r: YtNatija<unknown>, f: (x: unknown) => T): Promise<YtNatija<T>> {
   if (!r.ok) return r;
@@ -30,6 +31,16 @@ export const ytParkHujjat = (mashinaId: number, turi: HujjatTuri, muddat: string
 
 export const ytReysQaydOl = (bronId: number) => oqi('reys_qayd_ol', { bron_id: bronId }, reysQaydTekshir);
 export const ytReysQayd = (bronId: number, d: { yuklangan_t?: number; yuklangan_m3?: number; tushirishga_keldi?: boolean }) => yoz('reys_qayd', { bron_id: bronId, ...d }, 'bron_id');
+
+// Akkauntsiz haydovchi birja reysida (20270303130000): biriktirish, qadamni uning nomidan belgilash (kim belgilagani serverda yoziladi), hujjat uchun ma'lumoti.
+export const ytKartaTayinla = (bronId: number, haydovchiKartaId: number, mashinaId?: number) =>
+  yoz('karta_tayinla', { bron_id: bronId, haydovchi_karta_id: haydovchiKartaId, ...(mashinaId != null ? { mashina_id: mashinaId } : {}) }, 'haydovchi_karta_id');
+export const ytKartaQadam = (bronId: number, qadam: Exclude<YtQadam, 'bron'>, ekstra: { qabul_nom?: string; kod?: string; imzo_r2_kalit?: string } = {}, op: string = yangiOperationId()) =>
+  ytChaqir<{ qadam: YtQadam }>('karta_qadam', { data: { bron_id: bronId, qadam, ...ekstra }, operation_id: op });
+export const ytKartaReyslar = () => oqi('karta_reyslar', {}, kartaReysTekshir);
+export const ytKartaHaydovchi = (bronId: number) => oqi('karta_haydovchi', { bron_id: bronId }, kartaHaydovchiTekshir);
+/** Yetkazilgan reyslar mijoz bo'yicha (kelishilgan summa; to'lov tushgani faqat ko'zgusi bor reysda ma'lum). */
+export const ytHaqim = () => oqi('haqim', {}, haqimTekshir);
 
 export const PARK_XATO: Readonly<Record<string, string>> = {
   ISM_KERAK: 'Ismingizni yozing.', TELEFON_NOTOGRI: 'Telefon raqamini to‘liq yozing.', ALLAQACHON_BOGLANGAN: 'Bu haydovchi akkauntga allaqachon bog‘langan.',

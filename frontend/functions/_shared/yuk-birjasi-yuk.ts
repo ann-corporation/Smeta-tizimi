@@ -4,6 +4,8 @@
  * ruxsat (procurement.*) va biznes qoidalarini RPC o'zi. Tashuvchi (haydovchi) amallari BU YERDA YO'Q — ular faqat service_role (bot/PR4).
  * `p_data` oq ro'yxat bo'yicha quriladi: matn kesiladi, son/bool/null o'tadi, ichki obyekt faqat `narx_hisob`.
  */
+import { sanaYaroqli } from '../../src/lib/yuk-tashish/sana-tekshir';
+
 type Yuk = Record<string, unknown>;
 type So = Record<string, unknown>;
 
@@ -51,6 +53,7 @@ export function ybYuk(amal: string, so: So, actorId: number): Yuk | string {
   if (amal === 'yb_yuk_saqla_v1') {
     const nh = (so.data as Record<string, unknown> | undefined)?.narx_hisob;
     if (nh && typeof nh === 'object' && !Array.isArray(nh)) data.narx_hisob = oq(nh, NARX_HISOB_KALIT);
+    for (const k of ['sana_dan', 'sana_gacha']) if (data[k] != null && data[k] !== '' && !sanaYaroqli(data[k], 1950)) return "Sana noto'g'ri";
   }
   if (JSON.stringify(data).length > 20_000) return "data juda katta";
   return { p_kompaniya_id: kid, p_actor_id: actorId, p_operation_id: op, p_data: data };

@@ -8,8 +8,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from 're
 import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { QuraiBelgisi } from '../../components/brend/QuraiBelgisi';
-import { ytReysQaydOl } from '../../api/t2-yuk-park';
-import type { ReysQayd } from '../../lib/yuk-tashish/park';
+import { ytKartaHaydovchi, ytParkHaydovchi, ytReysQaydOl } from '../../api/t2-yuk-park';
+import type { KartaHaydovchi, ReysQayd } from '../../lib/yuk-tashish/park';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { t } from '../../i18n/til';
@@ -98,6 +98,18 @@ export function qaydQosh(model: HujjatModel, qayd: ReysQayd | null): HujjatModel
   const son = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
   const ortildi = [qayd.yuklanganT != null ? `${son(qayd.yuklanganT)} т` : null, qayd.yuklanganM3 != null ? `${son(qayd.yuklanganM3)} м³` : null].filter(Boolean).join(', ');
   return ortildi ? { ...model, titul: [...model.titul, ['Фактически погружено:', ortildi]] } : model;
+}
+
+/** Akkauntsiz haydovchi: server hujjat manbasi uni bilmaydi — ismi va guvohnomasi kartochkadan qo‘shiladi (tayinlangan akkauntli haydovchi ustun). */
+export function kartaQosh(m: ReysHujjatMalumot, k: KartaHaydovchi | null): ReysHujjatMalumot {
+  const h = k?.haydovchi;
+  return h && !m.haydovchi ? { ...m, haydovchi: { foydalanuvchi_id: null, karta: h.karta, ism: h.ism, guvohnoma_raqam: h.guvohnomaRaqam, guvohnoma_toifa: null, guvohnoma_sana: null } } : m;
+}
+const QADAM_NOM: Record<string, string> = { keldi: 'Yuklash joyida', yuklandi: 'Yuklandi', yolda: 'Yo‘lda', yetkazdi: 'Yetkazildi' };
+/** Kim belgilagani ochiq yoziladi: haydovchi o‘rniga dispetcher. */
+function NomidanQator({ k }: { k: KartaHaydovchi }) {
+  if (!k.qadamlar.length) return null;
+  return <p className="mb-3 rounded-lg bg-surface-2 p-2 text-[13px]" data-testid="nomidan-qadamlar">{t('Qadamlar haydovchi nomidan belgilangan')}: {k.qadamlar.map((q) => `${t(QADAM_NOM[q.qadam] ?? 'Holat noma’lum')} — ${q.kim ?? '—'}${sanaRu(q.vaqt) ? `, ${sanaRu(q.vaqt)}` : ''}`).join(' · ')}</p>;
 }
 
 /** Chop ko‘rinishi: brauzerdan «PDF sifatida saqlash». Ekranda bepul, QURAI belgisi bilan. */
@@ -268,9 +280,9 @@ export function ReysHujjatEkran({ m, onSaqla, onBitim, band, qayd = null }: { m:
               {(menTashuvchi || m.mening_rolim === 'haydovchi') && m.haydovchi && (
                 <div id="haydovchi" className="grid gap-2 sm:grid-cols-2">
                   <label className="text-[13px]">{t('Haydovchilik guvohnomasi raqami')}<input className="mt-1 w-full rounded-lg border border-border bg-surface px-2 py-2" value={guv} onChange={(e) => setGuv(e.target.value)} /></label>
-                  <label className="text-[13px]">{t('Toifa')}<input className="mt-1 w-full rounded-lg border border-border bg-surface px-2 py-2" value={toifa} onChange={(e) => setToifa(e.target.value)} /></label>
+                  {m.haydovchi.karta == null && <label className="text-[13px]">{t('Toifa')}<input className="mt-1 w-full rounded-lg border border-border bg-surface px-2 py-2" value={toifa} onChange={(e) => setToifa(e.target.value)} /></label>}
                   <button type="button" className={`${TUGMA} bg-accent text-bg`} disabled={band}
-                    onClick={() => onSaqla({ tur: 'haydovchi', foydalanuvchi_id: m.haydovchi!.foydalanuvchi_id, guvohnoma_raqam: guv.trim() || null, guvohnoma_toifa: toifa.trim() || null })}>{t('Saqlash')}</button>
+                    onClick={() => onSaqla({ tur: 'haydovchi', foydalanuvchi_id: m.haydovchi!.foydalanuvchi_id ?? undefined, guvohnoma_raqam: guv.trim() || null, guvohnoma_toifa: toifa.trim() || null })}>{t('Saqlash')}</button>
                 </div>
               )}
             </>
@@ -317,20 +329,24 @@ export default function ReysHujjatlari() {
   const [m, setM] = useState<ReysHujjatMalumot | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
+  const [karta, setKarta] = useState<KartaHaydovchi | null>(null);
   const [qayd, setQayd] = useState<ReysQayd | null>(null);
   useEffect(() => { if (!Number.isInteger(bronId) || bronId <= 0) return; let tirik = true; void ytReysQaydOl(bronId).then((r) => { if (tirik && r.ok) setQayd(r.natija); }); return () => { tirik = false; }; }, [bronId]);
   const yukla = useCallback(async () => {
     if (!Number.isInteger(bronId) || bronId <= 0) { setXato('Reys tanlanmagan'); return; }
-    const r = await yhOl(bronId);
-    if (r.ok) { setM(r.natija); setXato(null); } else setXato(serverYoq(r.code) ? 'SERVER_YANGILANMAGAN' : r.code);
+    const [r, k] = await Promise.all([yhOl(bronId), ytKartaHaydovchi(bronId)]);
+    setKarta(k.ok ? k.natija : null);
+    if (r.ok) { setM(kartaQosh(r.natija, k.ok ? k.natija : null)); setXato(null); } else setXato(serverYoq(r.code) ? 'SERVER_YANGILANMAGAN' : r.code);
   }, [bronId]);
   useEffect(() => { void yukla(); }, [yukla]);
-  const saqla = async (d: HujjatSaqla) => { setBand(true); const r = await yhSaqla(d); setBand(false); if (!r.ok) setXato(r.code); await yukla(); };
+  const saqla = async (d: HujjatSaqla) => { setBand(true); const kid = d.tur === 'haydovchi' ? m?.haydovchi?.karta : undefined;
+    const r = kid != null && d.tur === 'haydovchi' ? await ytParkHaydovchi({ haydovchi_karta_id: kid, guvohnoma_raqam: d.guvohnoma_raqam ?? null }) : await yhSaqla(d); setBand(false); if (!r.ok) setXato(r.code); await yukla(); };
   const bitim = async () => { if (!m) return; setBand(true); const r = await yhBitimBogla(m.bron.id); setBand(false); if (!r.ok) setXato(r.code); await yukla(); };
   return (
     <Sahifa sarlavha={t('Reys hujjatlari')} tavsif={t('Bitim, imzolar va barcha yo‘ldosh hujjatlar — bitta reys, bitta ekran')}>
       {xato && <p className="mb-3 rounded-lg bg-warn/10 p-2 text-[14px]" role="alert">{t(yhXato(xato))}</p>}
       {m && <div className="mb-3"><ReysYakun bronId={m.bron.id} /></div>}
+      {m && karta && <NomidanQator k={karta} />}
       {m && <ReysHujjatEkran m={m} onSaqla={saqla} onBitim={bitim} band={band} qayd={qayd} />}
     </Sahifa>
   );
