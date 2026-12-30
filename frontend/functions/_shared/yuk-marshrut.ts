@@ -26,6 +26,8 @@ const eslab = (kalit: string, t: number, v: Omit<MarshrutJavob, 'kesh'>) => { if
 export const MIJOZ_NOMI = 'QURAI/1.0';
 /** Yo'l uzunligi kundan-kunga o'zgarmaydi: doimiy keshda 30 kun. */
 export const DOIMIY_MUDDAT_S = 30 * 24 * 3600;
+/** Bitta masofa so'rovining umumiy kutish chegarasi. */
+export const JAMI_VAQT_MS = 9000;
 export type DoimiyKesh = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void> };
 const doimiyKesh = (): DoimiyKesh | null => (globalThis as unknown as { caches?: { default?: DoimiyKesh } }).caches?.default ?? null;
 /** Sun'iy manzil — tarmoqqa chiqmaydi, faqat kesh kaliti. */
@@ -43,7 +45,7 @@ async function doimiyYoz(k: DoimiyKesh | null, kalit: string, v: Omit<MarshrutJa
 
 type Olish = Omit<MarshrutJavob, 'kesh'> | null;
 /** Bitta urinish. `qayta` — vaqt tugadi, 5xx yoki 429: xizmat tirik, bir marta qayta so'rashga arziydi (boshqa xatoda emas). */
-async function birUrinish(m: { tur: string; url: string }, pts: Nuqta[], fetchFn: typeof fetch, vaqtMs: number): Promise<{ yol: Olish; qayta: boolean; kutish: number }> {
+async function birUrinish(m: { tur: string; url: string }, pts: Nuqta[], fetchFn: typeof fetch, vaqtMs: number): Promise<{ yol: Olish; qayta: boolean; tugadi: boolean; kutish: number }> {
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), vaqtMs);
   let holat = 0;
@@ -51,7 +53,7 @@ async function birUrinish(m: { tur: string; url: string }, pts: Nuqta[], fetchFn
     const r = await fetchFn(u as string, { ...i, headers: { ...(i?.headers as Record<string, string> | undefined), 'User-Agent': MIJOZ_NOMI } });
     holat = r.status; return r;
   }) as typeof fetch;
-  const natija = (yol: Olish) => ({ yol, qayta: !yol && (ctrl.signal.aborted || holat >= 500 || holat === 429), kutish: holat === 429 ? 1000 : holat >= 500 ? 250 : 0 });
+  const natija = (yol: Olish) => ({ yol, qayta: !yol && (ctrl.signal.aborted || holat >= 500 || holat === 429), tugadi: !yol && ctrl.signal.aborted, kutish: holat === 429 ? 1000 : holat >= 500 ? 250 : 0 });
   try {
     const r = m.tur === 'valhalla' ? await valhallaYol(m.url, pts, f, ctrl.signal) : await osrmAdapter(m.url || OSRM_SUKUT, f)(pts, ctrl.signal);
     return natija(r && r.km > 0 ? { km: r.km, daqiqa: r.daqiqa, manba: r.manba, ...(r.geometriya && r.geometriya.length >= 2 ? { iz: siyrakla(r.geometriya) } : {}) } : null);
@@ -67,7 +69,7 @@ export const ORALIQ_CHEGARA = 23;
 
 export async function marshrutHisobla(
   a: Partial<Nuqta> | null | undefined, b: Partial<Nuqta> | null | undefined,
-  o: { baza?: string; saqlanadigan?: string; valhalla?: string; fetchFn?: typeof fetch; hozir?: number; vaqtMs?: number; /** Sinov uchun; berilmasa Cloudflare `caches.default`. */ doimiy?: DoimiyKesh | null;
+  o: { baza?: string; saqlanadigan?: string; valhalla?: string; fetchFn?: typeof fetch; hozir?: number; /** Bitta urinish vaqti. */ vaqtMs?: number; /** Hamma urinishlarga birga. */ jamiMs?: number; /** Sinov uchun; berilmasa Cloudflare `caches.default`. */ doimiy?: DoimiyKesh | null;
     /** A va B orasidagi bekatlar, berilgan tartibda. */ orqali?: ReadonlyArray<Partial<Nuqta> | null>; /** To'g'ri chiziqdan taxmin qaytarilmaydi. */ faqatYol?: boolean } = {},
 ): Promise<{ ok: true; natija: MarshrutJavob } | { ok: false; code: MarshrutXato }> {
   const xom = [a, ...(o.orqali ?? []), b];
@@ -86,13 +88,18 @@ export async function marshrutHisobla(
     const eski = await doimiyOl(doimiy, kalit);
     if (eski) { eslab(kalit, hozir, eski); return { ok: true, natija: { ...eski, kesh: true } }; }
   }
+  /* Osilib qolgan xizmat ekranni ushlab turmasin: hamma urinishlarga birga JAMI_VAQT_MS. */
+  const boshi = Date.now(), birinchi = o.vaqtMs ?? 6000, jami = o.jamiMs ?? (o.vaqtMs != null ? Infinity : JAMI_VAQT_MS);
+  const vaqt = () => Math.min(birinchi, jami - (Date.now() - boshi));
   let yol: Olish = null;
   for (const [i, m] of provayderlar.entries()) {
     if (yol || !m) continue;
-    let u = await birUrinish(m, pts, o.fetchFn ?? fetch, o.vaqtMs ?? 6000);
-    if (i === 0 && u.qayta) {
+    if (vaqt() <= 0) break;
+    /* Zaxira bo'lsa unga ham vaqt qolsin: vaqti tugagan asosiy xizmat qayta so'ralmaydi. */
+    let u = await birUrinish(m, pts, o.fetchFn ?? fetch, vaqt());
+    if (i === 0 && u.qayta && !(u.tugadi && provayderlar.length > 1) && vaqt() > u.kutish) {
       await new Promise((r) => setTimeout(r, u.kutish));
-      u = await birUrinish(m, pts, o.fetchFn ?? fetch, o.vaqtMs ?? 6000);
+      u = await birUrinish(m, pts, o.fetchFn ?? fetch, vaqt());
     }
     yol = u.yol;
   }

@@ -238,7 +238,7 @@ export default function Dispetcher() {
       {xato && <p className="mb-3 rounded-lg bg-warn/10 p-2 text-[14px]" role="alert">{xabar(xato)}</p>}
       {!keldi && <SkeletKartalar matn={t('Yuklanmoqda…')} />}
       {firmaEmas && <p className="mb-3 text-[14px] text-text-mute">{t('Bu bo‘lim logistika firmasi uchun. Yakka haydovchi «Reyslarim» bo‘limida ishlaydi.')}</p>}
-      {firmaEmas && joriy && ochaOladi && <section className="mb-4" aria-label={t('Tashuvchi firmani ochish')} data-testid="firma-ochish"><HaydovchiRoyxat key={joriy.id} firma={{ id: joriy.id, nom: joriy.nom }} onTayyor={yukla} /></section>}
+      {firmaEmas && joriy && ochaOladi && <section className="mb-4" aria-label={t('Tashuvchi firmani ochish')} data-testid="firma-ochish"><HaydovchiRoyxat key={joriy.id} firma={{ id: joriy.id, nom: joriy.nom }} yakkaBor={park?.tur === 'yakka'} onTayyor={yukla} /></section>}
       {firmaEmas && joriy && !ochaOladi && <p className="mb-3 text-[14px]">{t('Firma profilini reyslarni taqsimlash huquqi bor xodim ochadi: direktoringizdan so‘rang.')}</p>}
       {park && park.tur === 'firma' && <TashuvchiBosh park={park} reyslar={reyslar} ochiq={lentaYoq ? null : lenta.length} oz={tr.oz} />}
       {park?.tur === 'firma' && kompaniya.joriy && <TashuvchiSavollari kompaniya={kompaniya.joriy} superadmin={kompaniya.superadmin} />}

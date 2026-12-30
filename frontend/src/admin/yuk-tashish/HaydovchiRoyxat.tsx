@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
+import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { t } from '../../i18n/til';
 import { UchQadam } from './UchQadam';
 import { MashinaRasm } from './MashinaRasm';
@@ -72,7 +73,7 @@ export function MashinaMaydonlari({ q, onQ, raqamQotgan = false }: { q: MashinaQ
 }
 
 /** `firma` — logistika firmasi profili (kompaniya bilan): nomi kompaniyadan, birinchi mashina shu yerda. Berilmasa — yakka haydovchi. */
-export function HaydovchiRoyxat({ onTayyor, firma }: { onTayyor: Yangilash; firma?: { id: number; nom: string } }) {
+export function HaydovchiRoyxat({ onTayyor, firma, yakkaBor = false }: { onTayyor: Yangilash; firma?: { id: number; nom: string }; /** Shu odamda yakka haydovchi profili bor: firma ochilsa u firmaga aylanadi — so‘ralmasdan qilinmaydi. */ yakkaBor?: boolean }) {
   const [ism, setIsm] = useState(firma?.nom ?? '');
   const [telefon, setTelefon] = useState('');
   const [kimOchiq, setKimOchiq] = useState<boolean | null>(null);
@@ -92,6 +93,7 @@ export function HaydovchiRoyxat({ onTayyor, firma }: { onTayyor: Yangilash; firm
   const yetmaydi = ism.trim().length < 2 ? t('Ismingizni yozing.') : !tel ? t('Telefon raqamingizni yozing.') : !q.turi ? t('Mashina turini tanlang.') : tonnaOl(q.yuk_t) == null ? t('Sig‘imni tanlang.') : raqamSababi(q, false) ? t(raqamSababi(q, false)!) : null;
   const yubor = async () => {
     if (yetmaydi || !q.turi || !tel) return;
+    if (firma && yakkaBor && !(await tasdiqSora({ matn: t('Sizning yakka haydovchi profilingiz «{n}» firmasining profiliga aylanadi, mashinalaringiz firmaniki bo‘ladi. Davom etamizmi?', { n: firma.nom }) }))) return;
     setBand(true);
     const r = await ytSaqla({ ism: ism.trim(), telefon: tel, davlat_raqami: raqamTozala(q.davlat_raqami), turi: q.turi, yuk_t: tonnaOl(q.yuk_t) as number, ...(firma ? { kompaniya_id: firma.id } : {}) });
     setBand(false);

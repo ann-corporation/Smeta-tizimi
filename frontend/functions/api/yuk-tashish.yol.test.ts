@@ -11,6 +11,19 @@ const chaqir = async (so: unknown, yol: Response) => {
 };
 afterEach(() => vi.unstubAllGlobals());
 
+describe('profil qo‘riqchisi xatosi', () => {
+  const saqla = async (xato: object) => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(xato, { status: 400 })));
+    const r = await onRequestPost({ request: new Request('https://x.test/api/yuk-tashish', { method: 'POST', body: JSON.stringify({ amal: 'saqla', operation_id: '123e4567-e89b-42d3-a456-426614174000', data: { ism: 'A', kompaniya_id: 5 } }) }), env: { SESSIYA_KALIT: 'k', SUPABASE_URL: 'https://s.supabase.co', SUPABASE_KEY: 'k' }, waitUntil: () => undefined } as never);
+    return [r.status, ((await r.json()) as { code: string }).code];
+  };
+  it('takror firma va reysi bor profil — aniq kod; boshqa xato matni chiqmaydi', async () => {
+    expect(await saqla({ code: 'P0001', message: 'YB_FIRMA_BOR' })).toEqual([409, 'YB_FIRMA_BOR']);
+    expect(await saqla({ code: 'P0001', message: 'YB_PROFIL_REYSLI' })).toEqual([409, 'YB_PROFIL_REYSLI']);
+    expect(await saqla({ code: 'P0001', message: 'ichki matn' })).toEqual([500, 'SERVER_XATO']);
+  });
+});
+
 describe('yuk-tashish yol_km', () => {
   const data = { lat: 40.1, lng: 65.3 };
   it('yo‘l xizmati javob bermasa yol_km null', async () => {

@@ -15,4 +15,10 @@ select '5 ta RPC bor va faqat service_role',
            and not has_function_privilege('anon', to_regprocedure('public.' || f), 'execute')) = 5
 union all
 select 'RPC lar security definer va search_path bilan', (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proconfig is not null
-       and p.proname in ('t2_yb_karta_tayinla_v1', 't2_yb_karta_qadam_v1', 't2_yb_karta_reys_ol_v1', 't2_yb_karta_haydovchi_ol_v1', 't2_yb_haqim_v1')) = 5;
+       and p.proname in ('t2_yb_karta_tayinla_v1', 't2_yb_karta_qadam_v1', 't2_yb_karta_reys_ol_v1', 't2_yb_karta_haydovchi_ol_v1', 't2_yb_haqim_v1')) = 5
+union all
+select 'bir kompaniyada bitta firma profili (qo''riqchi trigger)', (select count(*) from pg_trigger where tgrelid = 'public.t2_yb_tashuvchi'::regclass and tgname in ('t2_yb_profil_qoriq_ins', 't2_yb_profil_qoriq_upd')) = 2
+union all
+select 'kartali reysda haydovchi nusxasi bor', not exists (select 1 from public.t2_yb_bron where haydovchi_karta_id is not null and karta_ism is null)
+union all
+select 'firma profili faqat ruxsat bilan', pg_get_functiondef('public._t2_yb_tashuvchi_ruxsat(public.t2_yb_tashuvchi,bigint)'::regprocedure) like '%p_t.tur = ''yakka''%';

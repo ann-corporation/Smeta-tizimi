@@ -38,6 +38,16 @@ describe('bir marta qayta so‘rash', () => {
     expect(await marshrutHisobla(A, B, { faqatYol: true, fetchFn: osilgan, vaqtMs: 5 })).toEqual({ ok: false, code: 'YOL_TOPILMADI' });
     expect(soni(osilgan)).toBe(2);
   });
+  it('osilgan xizmat: umumiy vaqt chegarasi; zaxira bo‘lsa vaqti tugagan asosiy qayta so‘ralmaydi', async () => {
+    vi.useFakeTimers();
+    try {
+      const osilgan = vi.fn((_u: string, i?: RequestInit) => new Promise<Response>((_, rad) => i?.signal?.addEventListener('abort', () => rad(new Error('abort'))))) as unknown as typeof fetch;
+      const olch = async (o: object) => { const t0 = Date.now(); const p = marshrutHisobla(A, B, { faqatYol: true, fetchFn: osilgan, ...o }); await vi.runAllTimersAsync(); expect(await p).toEqual({ ok: false, code: 'YOL_TOPILMADI' }); return Date.now() - t0; };
+      expect(await olch({})).toBeLessThanOrEqual(9000); expect(soni(osilgan)).toBe(2);
+      expect(await olch({ baza: 'https://o.example.test', valhalla: 'https://v.example.test' })).toBeLessThanOrEqual(9000);
+      expect(vi.mocked(osilgan).mock.calls.slice(2).map(([u]) => String(u).slice(8, 9))).toEqual(['o', 'v']);
+    } finally { vi.useRealTimers(); }
+  });
   it('4xx va «yo‘l topilmadi» qayta so‘ralmaydi', async () => {
     const f = ketma(() => new Response('', { status: 400 }));
     expect(await marshrutHisobla(A, B, { faqatYol: true, fetchFn: f })).toEqual({ ok: false, code: 'YOL_TOPILMADI' }); expect(soni(f)).toBe(1);

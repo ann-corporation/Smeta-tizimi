@@ -44,6 +44,7 @@ export function Haqim({ belgi }: { /** Reyslar o'zgarsa qayta o'qiladi. */ belgi
         {x.mijozlar.length > 0 && <ul className="m-0 list-none p-0">{x.mijozlar.map((m) => <Mijoz key={m.kalit} m={m} />)}</ul>}
         {nomalum && <p className="dz-izoh m-0 !text-warn" role="note">{t('Bu — kelishilgan summa. To‘lov tushgani va to‘lash muddati tizimda saqlanmaydi: olgan pulingizni bankdan yoki kassadan solishtiring.')}</p>}
         {x.tolangan > 0 && <p className="dz-izoh m-0">{t('To‘langani ma’lum: {n} ta reys (hisobga kirmagan).', { n: x.tolangan })}</p>}
+        {x.qaytgan > 0 && <p className="dz-izoh m-0">{t('To‘lovi mijozga qaytarilgan: {n} ta reys (hisobga kirmagan).', { n: x.qaytgan })}</p>}
         {x.nizoda > 0 && <p className="dz-izoh m-0">{t('Nizoda: {n} ta reys (hisobga kirmagan).', { n: x.nizoda })}</p>}
         {d && !d.toliq && <p className="dz-izoh m-0 !text-warn">{t('Faqat oxirgi 500 reys ko‘rsatilgan.')}</p>}
       </>}

@@ -26,6 +26,8 @@ export function haqimTekshir(x: unknown): Haqim {
 
 /** Provayder pulni tashuvchiga chiqargan — to'langan. */
 const tolanganmi = (r: HaqReys) => r.tolovHolat === 'chiqarildi';
+/** Pul mijozga qaytarilgan (yoki qaytarilmoqda) — tashuvchining haqi emas. */
+const qaytganmi = (r: HaqReys) => r.tolovHolat === 'qaytarildi' || r.tolovHolat === 'qaytarish_sorovi' || r.tolovHolat === 'bekor';
 const engEski = (l: readonly HaqReys[]) => l.map((r) => r.yetkazildi).filter((v): v is string => v != null).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
 
 export type MijozHaqi = {
@@ -34,11 +36,11 @@ export type MijozHaqi = {
   shakllar: string[]; /** Eng eski yetkazilgan reys sanasi. */ engEski: string | null;
   /** Hamma reysda to'lov holati ma'lum (shunda «to'lanmagan» deyish mumkin). */ tolovMalum: boolean;
 };
-export type HaqimXulosa = { mijozlar: MijozHaqi[]; tolangan: number; nizoda: number };
+export type HaqimXulosa = { mijozlar: MijozHaqi[]; tolangan: number; nizoda: number; /** To'lovi qaytarilgan reyslar soni. */ qaytgan: number };
 
-/** Mijozlar bo'yicha: to'langani ma'lum va nizodagi reyslar yig'indiga kirmaydi, soni alohida aytiladi. Eng eski kutayotgan mijoz birinchi. */
+/** Mijozlar bo'yicha: to'langani ma'lum, puli qaytarilgan va nizodagi reyslar yig'indiga kirmaydi, soni alohida aytiladi. Eng eski kutayotgan mijoz birinchi. */
 export function haqimXulosa(h: Haqim): HaqimXulosa {
-  const kutilgan = h.reyslar.filter((r) => r.holat !== 'nizo' && !tolanganmi(r));
+  const kutilgan = h.reyslar.filter((r) => r.holat !== 'nizo' && !tolanganmi(r) && !qaytganmi(r));
   const guruh = new Map<string, HaqReys[]>();
   for (const r of kutilgan) { const k = r.kompaniyaId != null ? String(r.kompaniyaId) : `nom:${r.mijoz ?? ''}`; guruh.set(k, [...(guruh.get(k) ?? []), r]); }
   const mijozlar = [...guruh].map(([kalit, l]): MijozHaqi => ({
@@ -46,5 +48,5 @@ export function haqimXulosa(h: Haqim): HaqimXulosa {
     asos: yigindi2Qatiy(l.map((r) => r.narx)), qqs: yigindi2Qatiy(l.map((r) => qqsSumma(r.narx, r.qqsFoiz))),
     shakllar: [...new Set(l.flatMap((r) => (r.tolovShakli ? [r.tolovShakli] : [])))], engEski: engEski(l), tolovMalum: l.every((r) => r.tolovHolat != null),
   })).sort((a, b) => (a.engEski ?? '9').localeCompare(b.engEski ?? '9') || a.kalit.localeCompare(b.kalit));
-  return { mijozlar, tolangan: h.reyslar.filter((r) => r.holat !== 'nizo' && tolanganmi(r)).length, nizoda: h.reyslar.filter((r) => r.holat === 'nizo').length };
+  return { mijozlar, tolangan: h.reyslar.filter((r) => r.holat !== 'nizo' && tolanganmi(r)).length, nizoda: h.reyslar.filter((r) => r.holat === 'nizo').length, qaytgan: h.reyslar.filter((r) => r.holat !== 'nizo' && qaytganmi(r)).length };
 }

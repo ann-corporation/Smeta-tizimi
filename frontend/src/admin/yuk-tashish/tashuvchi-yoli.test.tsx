@@ -34,7 +34,7 @@ const kir = (permissions: string[] = TAMINOT) => {
 
 type Sorov = { amal: string; kompaniya_id?: number; data?: Record<string, unknown>; operation_id?: string };
 /** Soxta shlyuz: holat o'zgaradi, tartib buzilsa xato qaytaradi. `yangi: false` — 20270303130000 qo'llanmagan server. */
-function server({ yangi = true, firma = false }: { yangi?: boolean; firma?: boolean } = {}) {
+function server({ yangi = true, firma = false, boshqaOchgan = false, yakka = false }: { yangi?: boolean; firma?: boolean; /** Profilni boshqa xodim ochgan: `profil` null, park bor. */ boshqaOchgan?: boolean; yakka?: boolean } = {}) {
   const h = {
     sorovlar: [] as Sorov[], pullik: [] as string[],
     firma, mashinalar: (firma ? [{ id: 3, davlat_raqami: '01A123BC', turi: 'samosval', yuk_t: 20, yuk_m3: null, holat: 'faol' }] : []) as Record<string, unknown>[], kartalar: [] as Record<string, unknown>[], biriktirilgan: new Map<number, number>(),
@@ -49,9 +49,9 @@ function server({ yangi = true, firma = false }: { yangi?: boolean; firma?: bool
   const amal = (s: Sorov): unknown => {
     const d = s.data ?? {};
     switch (s.amal) {
-      case 'profil': return { tashuvchi: h.firma ? profil : null, mashinalar: h.mashinalar };
+      case 'profil': return { tashuvchi: h.firma && !boshqaOchgan ? profil : null, mashinalar: h.mashinalar };
       case 'saqla': h.firma = d.kompaniya_id === 5; h.mashinalar.push({ id: 3, davlat_raqami: d.davlat_raqami, turi: d.turi, yuk_t: d.yuk_t, yuk_m3: null, holat: 'faol' }); return { tashuvchi_id: 1, daraja: 1 };
-      case 'park': return h.firma ? { tashuvchi_id: 1, tur: 'firma', haydovchilar: [], mashinalar: h.mashinalar } : xato('YB_TASHUVCHI_YOQ');
+      case 'park': return h.firma ? { tashuvchi_id: 1, tur: 'firma', haydovchilar: [], mashinalar: h.mashinalar } : yakka ? { tashuvchi_id: 9, tur: 'yakka', haydovchilar: [], mashinalar: [] } : xato('YB_TASHUVCHI_YOQ');
       case 'reys': return { bronlar: reys() };
       case 'lenta': return { yuklar: h.ochiq ? [{ id: 7, nom: 'Sement', yuk_turi: 'sochma', a_nom: 'Zavod', b_nom: 'Obyekt', masofa_km: 40, tonna: 10, hajm_m3: null, sana_dan: null, sana_gacha: null, tolov_shakli: 'otkazma', narx_taklif_qqs_siz: 1_000_000, qqs_foiz: 12, holat: 'elon' }] : [] };
       case 'oz_park': return { tashuvchi_id: 1, haydovchilar: h.kartalar, mashinalar: h.mashinalar, yuklar: [] };
@@ -181,6 +181,23 @@ describe('kirish: tashuvchi o‘z ish joyida ochiladi', () => {
     kir(['company.read', 'logistics.dispatch', 'logistics.trip']); server({ firma: true }); ilova();
     expect(await screen.findByTestId('tashuvchi-bosh', undefined, { timeout: 5000 })).toBeTruthy();
   });
+  it('ikkinchi dispetcher: firma profili ochilgan — takror ochish taklif qilinmaydi, mashinani kim qo‘shishi aytiladi', async () => {
+    const s = server({ firma: true, boshqaOchgan: true }); ilova('/admin/yuk-birjasi?m=tashuvchi');
+    expect(await screen.findByTestId('tashuvchi-bosh', undefined, { timeout: 5000 })).toBeTruthy(); expect(screen.queryByTestId('firma-ochish')).toBeNull();
+    expect(await screen.findByText('Yangi mashinani firma profilini ochgan xodim qo‘shadi.')).toBeTruthy(); expect(s.sorovlar.some((x) => x.amal === 'saqla')).toBe(false);
+  });
+  it('yakka haydovchi profili so‘ralmasdan firmaga aylanmaydi', async () => {
+    const s = server({ yakka: true }); let javob = false; const so = vi.spyOn(window, 'confirm').mockImplementation(() => javob);
+    try {
+      ilova('/admin/yuk-birjasi?m=tashuvchi');
+      const ochish = await screen.findByTestId('firma-ochish', undefined, { timeout: 5000 });
+      bos(/Samosval/, ochish); bos(/^20/, ochish); fireEvent.change(within(ochish).getByLabelText('Davlat raqami'), { target: { value: '01 a 123 bc' } });
+      const tugma = () => within(ochish).getByRole('button', { name: 'Firmani ochish' }) as HTMLButtonElement;
+      await waitFor(() => expect(tugma().disabled).toBe(false)); fireEvent.click(tugma());
+      await waitFor(() => expect(so).toHaveBeenCalledTimes(1)); expect(JSON.stringify(so.mock.calls)).toContain('Sinov Trans'); expect(s.sorovlar.some((x) => x.amal === 'saqla')).toBe(false);
+      javob = true; fireEvent.click(tugma()); await waitFor(() => expect(s.sorovlar.some((x) => x.amal === 'saqla')).toBe(true));
+    } finally { so.mockRestore(); }
+  });
   it('dispetcherlik huquqi yo‘q xodim firmani ocholmaydi — kim ochishi aytiladi', async () => {
     kir(['company.read', 'logistics.trip']); server(); ilova('/admin/yuk-birjasi?m=tashuvchi');
     expect(await screen.findByText(/direktoringizdan so‘rang/, undefined, { timeout: 5000 })).toBeTruthy(); expect(screen.queryByTestId('firma-ochish')).toBeNull();
@@ -247,8 +264,8 @@ describe('bepul savollar va haq hisobi', () => {
   it('har tayyor savol modelsiz niyatga tushadi', () => expect(TASHUVCHI_SAVOLLARI.map((s) => tezSavolTani(s)?.tur)).toEqual(['reys', 'yukBosh', 'hujjatMuddat']));
   it('noma’lum narx 0 emas; nizo va to‘langani yig‘indiga kirmaydi; to‘lanmagan deyish faqat holat ma’lum bo‘lsa', () => {
     const q = (x: object) => ({ bron_id: 1, kompaniya_id: 1, mijoz: 'A', holat: 'yopildi', narx_qqs_siz: 100, qqs_foiz: 12, tolov_shakli: 'naqd', yetkazildi_vaqt: '2026-12-02T00:00:00Z', tolov_holat: null, ...x });
-    const x = haqimXulosa(haqimTekshir({ toliq: true, reyslar: [q({}), q({ bron_id: 2, narx_qqs_siz: null }), q({ bron_id: 3, kompaniya_id: 2, mijoz: 'B', tolov_holat: 'kutilmoqda', yetkazildi_vaqt: '2026-12-01T00:00:00Z' }), q({ bron_id: 4, holat: 'nizo' }), q({ bron_id: 5, tolov_holat: 'chiqarildi' })] }));
-    expect(x).toMatchObject({ tolangan: 1, nizoda: 1 });
+    const x = haqimXulosa(haqimTekshir({ toliq: true, reyslar: [q({}), q({ bron_id: 2, narx_qqs_siz: null }), q({ bron_id: 3, kompaniya_id: 2, mijoz: 'B', tolov_holat: 'kutilmoqda', yetkazildi_vaqt: '2026-12-01T00:00:00Z' }), q({ bron_id: 4, holat: 'nizo' }), q({ bron_id: 5, tolov_holat: 'chiqarildi' }), q({ bron_id: 6, tolov_holat: 'qaytarildi' }), q({ bron_id: 7, tolov_holat: 'qaytarish_sorovi' })] }));
+    expect(x).toMatchObject({ tolangan: 1, nizoda: 1, qaytgan: 2 });
     expect(x.mijozlar.map((y) => [y.mijoz, y.soni, y.asos, y.qqs, y.tolovMalum])).toEqual([['B', 1, 100, 12, true], ['A', 2, null, null, false]]);
     expect(() => haqimTekshir({ reyslar: [{ bron_id: 'x' }] })).toThrow();
   });

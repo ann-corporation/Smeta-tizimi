@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({ ol: vi.fn(), saqla: vi.fn() }));
 vi.mock('../../api/t2-yetkazuvchi', () => ({ praysOl: m.ol, praysSaqla: m.saqla }));
 import { AMAL_MAP } from './amal';
 import { IJROCHILAR_TOMONLAR } from './amal-ijro-tomonlar';
-import { amalKeshTozala, amalTopish, bajar, holatAsync, korinish, sessiyaBosh, type AmalKontekst } from './amal-motor';
+import { amalKeshTozala, amalTopish, bajar, holatAsync, javobQabul, korinish, narxAjrat, narxJavob, sessiyaBosh, type AmalKontekst } from './amal-motor';
 
 const ctx: AmalKontekst = { kompaniyaId: 7, obyektId: null, obyektlar: [], shartnomalar: [], permissions: ['supply.offer'], superadmin: false, bugun: new Date(2026, 11, 28) };
 const amal = AMAL_MAP.get('prays.narx')!;
@@ -26,6 +26,19 @@ describe('prays.narx', () => {
     expect(m.saqla).not.toHaveBeenCalled();
     expect((await bajar(amal, s, { karta: true, ikkinchi: false }, ctx, ij)).ok).toBe(true);
     expect(m.saqla).toHaveBeenCalledWith(7, [{ nom: 'Цемент М400', birlik: 'т', narx: 1200, qqs_foiz: 12, zaxira: 40, yetkazish: 'franko' }], s.id);
+  });
+  it.each([
+    ['Sement prays narxini 1200 ga o‘zgartir', 1200], ['narxini 900 dan 1200 ga', 1200], ['narxini 1 150 000 ga', 1_150_000], ['narxini 1,5 mln so‘m qil', 1_500_000], ['narxini 985 ming so‘m', 985_000],
+    ['цена на цемент 1200 сум', 1200], ['изменить цену до 1200', 1200], ['narxini 12,50 ga', 12.5],
+    ['Sement narxini 985,000 ga', null], ['Sement narxini 1.150 ga', null], ['Armatura 12 mm prays narxini o‘zgartir', null], ['изменить цену арматура 12', null],
+    ['Armatura 12 120 000 so‘m', null], ['Armatura 12 1200 ga', null], ['Sement M400 narxini o‘zgartir', null], ['narxini 5 ga yoki 7 ga', null], ['12 gacha arzon', null],
+  ])('narx taxmin qilinmaydi: %s → %s', (s, n) => { expect(narxAjrat(s)).toBe(n); });
+  it('savolga javob: butun yozuv bitta narx; «985,000» qaytariladi', async () => {
+    expect([narxJavob('1 150 000 so‘m'), narxJavob('985 ming'), narxJavob('1200'), narxJavob('985,000'), narxJavob('12 mm 1200'), narxJavob('Armatura 12')]).toEqual([1_150_000, 985_000, 1200, null, null, null]);
+    const s = sessiyaBosh(amal, 'Armatura d12 prays narxini o‘zgartir', ctx);
+    expect(await holatAsync(amal, s, ctx, ij)).toMatchObject({ tur: 'savol', param: 'narx' });
+    const j = javobQabul(amal, s, '985,000', ctx); expect(j.ok).toBe(false); expect(!j.ok && j.matn).toContain('ming yoki o‘nli');
+    expect(javobQabul(amal, s, '985000', ctx).ok).toBe(true); expect(s.params.narx).toBe(985_000);
   });
   it('nom aytilmagan — tasodifiy mahsulot taklif qilinmaydi; narx aytilmagan — so‘raladi; ruxsatsiz — yo‘q', async () => {
     expect((await holatAsync(amal, sessiyaBosh(amal, 'prays narxini o‘zgartir', ctx), ctx, ij)).tur).toBe('topilmadi');

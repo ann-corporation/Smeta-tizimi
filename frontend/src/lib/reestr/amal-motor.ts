@@ -5,6 +5,7 @@
  * sababi tushuntiriladi; pul/qaytarib bo'lmas amal bitta tasdiq bilan bajarilmaydi; qayta urinish (operation_id) ikkinchi marta yozmaydi.
  */
 import { qidiruvTayyorla } from '../qidiruv-normalizatsiya';
+import { sonTahlil } from '../fakt-jurnal';
 import { sozlar, sozMosligi } from '../yordamchi/matn';
 import { PERMISSION_LABELS } from '../company-authorization/permission-labels';
 import { AMALLAR, type Amal, type AmalParam } from './amal';
@@ -112,6 +113,32 @@ export function sonAjrat(matn: string): number | null {
   return v * ko;
 }
 
+const KO_PAYTMA: Readonly<Record<string, number>> = { mlrd: 1e9, mln: 1e6, million: 1e6, 'млн': 1e6, ming: 1e3, 'тыс': 1e3 };
+const OB = "[‘'ʻ’`]?";
+const NARX_SON = String.raw`(?<![\p{L}\d.,-])(\d[\d\s .,]*?)\s*(?:(mlrd|mln|million|ming|млн|тыс)\.?)?`;
+/** Narx yozuvi -> son. «985,000» / «1.150» (ming yoki o'nli) va boshqa noaniq yozuv — null. */
+function narxSon(yozuv: string, kopaytma: string | undefined): number | null {
+  const y = yozuv.trim();
+  if (/\s/.test(y) && !/^\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?$/.test(y)) return null;
+  const n = sonTahlil(y).son;
+  return n != null && Number.isFinite(n) && n > 0 ? Math.round(n * (KO_PAYTMA[(kopaytma ?? '').toLowerCase()] ?? 1) * 100) / 100 : null;
+}
+/** Buyruq ichidan narx: faqat ANIQ belgili bitta son — «1200 ga», «1200 so‘m», «1200 qil», «до 1200». Aks holda null (so'raladi): nomdagi «12 mm», «М400» narx emas. */
+export function narxAjrat(matn: string): number | null {
+  const l = [...matn.matchAll(new RegExp(`${NARX_SON}\\s*(?:so${OB}m\\p{L}*|сум\\p{L}*|uzs|ga(?!\\p{L})|qil(?!\\p{L}))`, 'giu')), ...matn.matchAll(new RegExp(`(?<!\\p{L})до\\s+${NARX_SON}(?=\\s*$|\\s+сум)`, 'giu'))];
+  const s = [...new Set(l.map((m) => {
+    /* «Armatura 12 120 000 so‘m»: bo‘shliqli son oldidan nom turgan bo‘lsa, birinchi guruh nomniki bo‘lishi mumkin. */
+    const oldin = matn.slice(0, m.index).trim();
+    return /\s/.test(m[1].trim()) && !m[0].startsWith('до') && oldin !== '' && !/(?:narx\p{L}*|цен\p{L}*|price|yangi|endi|=|:|-)$/iu.test(oldin) ? null : narxSon(m[1], m[2]);
+  }))];
+  return s.length === 1 ? s[0] : null;
+}
+/** Savolga javob: butun yozuv bitta narx bo'lishi kerak. */
+export function narxJavob(matn: string): number | null {
+  const m = matn.trim().match(new RegExp(`^${NARX_SON}\\s*(?:so${OB}m\\p{L}*|сум\\p{L}*|uzs|ga)?\\s*$`, 'iu'));
+  return m ? narxSon(m[1], m[2]) : null;
+}
+
 function obyektTop(matn: string, ctx: AmalKontekst): { id: number; nom: string } | null {
   const nomzod = ctx.obyektlar.filter((o) => {
     const asos = o.nom.split(/[\s(,]+/).filter((s) => s.length >= 4).slice(0, 2);
@@ -146,7 +173,7 @@ export function parametrAjrat(amal: Amal, matn: string, ctx: AmalKontekst): Reco
     if (p.nom === 'oy') { const m = matn.match(/\b(\d{4})-(\d{2})\b/); if (m) out[p.nom] = `${m[1]}-${m[2]}`; }
     else if (p.tur === 'obyekt') { const o = obyektTop(matn, ctx); if (o) out[p.nom] = o.id; }
     else if (p.tur === 'shartnoma') { const s = shartnomaTop(matn, ctx); if (s) out[p.nom] = s.id; }
-    else if (p.tur === 'son') { const n = sonAjrat(sonMatni); if (n != null && n > 0) out[p.nom] = n; }
+    else if (p.tur === 'son') { const n = p.aniqNarx ? narxAjrat(sonMatni) : sonAjrat(sonMatni); if (n != null && n > 0) out[p.nom] = n; }
     else if (p.tur === 'matn') { const t = matnAjrat(matn, ctx); if (t) out[p.nom] = t; }
     else if (p.tur === 'tanlov' && p.variantlar) { const v = variantAjrat(matn, p.variantlar); if (v) out[p.nom] = v; }
     else if (p.tur === 'sana') { if (/\bbugun\b|сегодня/iu.test(matn)) out[p.nom] = sana(ctx.bugun); }
@@ -230,7 +257,7 @@ export function javobQabul(amal: Amal, s: AmalSessiya, javob: string, ctx: AmalK
     s.params[p.nom] = tanlangan.id; s.malumot[`${p.nom}Nom`] = tanlangan.nom; s.tanlov = null; return { ok: true };
   }
   if (p.tur === 'tanlov' && p.variantlar) { const v = variantAjrat(t, p.variantlar); if (!v) return { ok: false, matn: `Variantlardan biri: ${p.variantlar.join(' / ')}. ${p.savol}` }; s.params[p.nom] = v; return { ok: true }; }
-  if (p.tur === 'son') { const n = sonAjrat(t); if (n == null || n <= 0) return { ok: false, matn: `Raqam tushunarsiz. ${p.savol}` }; s.params[p.nom] = n; return { ok: true }; }
+  if (p.tur === 'son') { const n = p.aniqNarx ? narxJavob(t) : sonAjrat(t); if (n == null || n <= 0) return { ok: false, matn: p.aniqNarx && /\d[.,]\d{3}(?!\d)/.test(t) ? `«${t}» — ming yoki o‘nli? Ajratgichsiz yozing, masalan 985000. ${p.savol}` : `Raqam tushunarsiz. ${p.savol}` }; s.params[p.nom] = n; return { ok: true }; }
   if (p.tur === 'shartnoma') {
     const sh = shartnomaTop(`shartnoma ${t}`, ctx) ?? ctx.shartnomalar.find((x) => x.nom && x.nom.toLowerCase() === t.toLowerCase());
     if (!sh) return { ok: false, matn: `«${t}» shartnomasi topilmadi. ${p.savol}` };
