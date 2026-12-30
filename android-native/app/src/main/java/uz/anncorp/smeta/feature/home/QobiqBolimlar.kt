@@ -50,6 +50,7 @@ import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.QobiqChiplar
+import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.QobiqNav
 import uz.anncorp.smeta.core.qobiq.QobiqNishon
 import uz.anncorp.smeta.core.suhbat.BoshMatn
