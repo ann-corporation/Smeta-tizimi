@@ -95,4 +95,26 @@ describe('Ishchi ish joyi', () => {
     javob = () => ({ b: { ok: true, natija: { ok: false, code: 'KADR_BOGLANMAGAN' } } });
     och(IshchiBugun); expect(await screen.findByText(/xodimlar ro‘yxatiga ulanmagansiz/)).toBeTruthy();
   });
+  const X = { ok: true, xavf: [{ operation_id: 'o1', vaqt: '2026-12-22T05:15:00Z', matn: 'ochiq shit', obyekt: 'Sinov bino', holat: 'korildi', kim: 'Sinov Muhandis', izoh: null }, { operation_id: 'o2', vaqt: '2026-12-21T05:15:00Z', matn: 'narvon', obyekt: 'Sinov bino', holat: 'yangi', kim: null, izoh: null }],
+    kunlar: [{ operation_id: 'k1', sana: '2026-12-01', matn: 'boshqa', holat: 'togri', kim: 'Sinov Prorab', javob: 'dam olish kuni' }] };
+  it('aytgan xavfi ko‘rilganini va kimligini ko‘radi, javobsizi ham aytiladi', async () => {
+    javob = (x) => ({ b: { ok: true, natija: x.amal === 'men' ? men : X } }); och(IshchiBugun);
+    const l = await screen.findByTestId('ishchi-xavflar');
+    expect(l.textContent).toMatch(/ochiq shit.*Ko‘rildi, chora ko‘rilmoqda.*Sinov Muhandis/); expect(l.textContent).toContain('hali ko‘rilmagan');
+    expect(screen.getByTestId('ishchi-kun-xabarlari').textContent).toMatch(/to‘g‘ri yozilgan.*Sinov Prorab.*dam olish kuni/);
+  });
+  it('«bu kun noto‘g‘ri»: kunni bosadi, xabar aynan o‘sha sana bilan ketadi; aloqa yo‘q bo‘lsa telefonda qoladi', async () => {
+    javob = (x) => (x.amal === 'kun_xato' ? { b: { ok: false, code: 'SERVER_XATO' }, s: 500 } : { b: { ok: true, natija: x.amal === 'men' ? men : X } }); och(IshchiBugun);
+    fireEvent.click(await screen.findByRole('button', { name: /^3-kun/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Men bu kuni ishlaganman' }));
+    await waitFor(() => expect(soro.find((s) => s.amal === 'kun_xato')).toMatchObject({ kompaniya_id: 1, data: { sana: '2026-12-03', matn: 'Men bu kuni ishlaganman' } }));
+    const id = soro.find((s) => s.amal === 'kun_xato')!.operation_id;
+    javob = (x) => ({ b: { ok: true, natija: x.amal === 'men' ? men : X } }); window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(soro.filter((s) => s.amal === 'kun_xato').map((s) => s.operation_id)).toEqual([id, id]));
+  });
+  it('baza hali yangilanmagan: kun tugmasi taklif qilinmaydi, kimga aytishi yoziladi', async () => {
+    javob = (x) => (x.amal === 'men' ? { b: { ok: true, natija: men } } : { b: { ok: false, code: 'SERVER_YANGILANMAGAN' }, s: 503 }); och(IshchiBugun);
+    await screen.findByTestId('ishchi-oy'); expect(screen.queryByRole('button', { name: /^3-kun/ })).toBeNull();
+    expect(screen.getByText(/brigadir yoki prorabga ayting/)).toBeTruthy();
+  });
 });

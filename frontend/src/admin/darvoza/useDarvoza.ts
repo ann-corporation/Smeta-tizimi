@@ -7,7 +7,7 @@ import { darvozaOl, serverSoatFarqi } from '../../api/t2-darvoza';
 import { kechikish } from '../../lib/qayta-urinish';
 import { keshOqi, keshYoz, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
 import { birlashtir, kunniYangila, toshkentKuni } from '../../lib/darvoza/mantiq';
-import { darvozaYubor, ombor as omborOch, ozimniki, yangiNavbatYozuvi } from '../../lib/darvoza/navbat';
+import { darvozaYubor, kunXatoNavbati, ombor as omborOch, ozimniki, yangiNavbatYozuvi } from '../../lib/darvoza/navbat';
 import type { DarvozaHolat, DarvozaObyekt, YangiYozuv } from '../../lib/darvoza/tur';
 
 type Kesh = { vaqt: number; holat: DarvozaHolat | null; royxat: DarvozaObyekt[] | null };
@@ -65,9 +65,16 @@ export function useDarvozaNavbat(kid: number | null, uid: number | null, ketdi?:
     await navbatOqi();
     void yubor();
   }, [kid, uid, navbatOqi, yubor]);
+  /** Ishchi: shu kun noto'g'ri yozilgan (tabel yurituvchiga xabar). */
+  const kunXato = useCallback(async (sana: string, matn: string) => {
+    if (kid == null || uid == null) return;
+    await ombor.current!.qosh(kunXatoNavbati({ kompaniyaId: kid, aktorId: uid, sana, matn }));
+    await navbatOqi();
+    void yubor();
+  }, [kid, uid, navbatOqi, yubor]);
   const ochir = useCallback(async (id: string) => { await ombor.current!.ochir(id); await navbatOqi(); }, [navbatOqi]);
   const qayta = useCallback(async (y: NavbatYozuv) => { await ombor.current!.yangila({ ...y, xato: null, urinish: 0 }); await navbatOqi(); void yubor(); }, [navbatOqi, yubor]);
-  return { onlayn, navbat, kutmoqda, rad: navbat.filter((y) => !!y.xato), yoz, ochir, qayta, yubor };
+  return { onlayn, navbat, kutmoqda, rad: navbat.filter((y) => !!y.xato), yoz, kunXato, ochir, qayta, yubor };
 }
 
 export function useDarvoza(kid: number | null, uid: number | null, obyektId: number | null, kun: string | null = null) {

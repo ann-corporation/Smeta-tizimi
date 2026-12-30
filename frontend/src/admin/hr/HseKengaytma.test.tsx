@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const m = vi.hoisted(() => ({ siz: vi.fn(), naryadAmal: vi.fn(), hodisa: vi.fn() }));
 vi.mock('../../api/t2-hse', async (orig) => ({ ...(await orig<typeof import('../../api/t2-hse')>()), hseSizYoz: m.siz, hseNaryadAmal: m.naryadAmal, hseHodisaYoz: m.hodisa }));
@@ -96,5 +96,49 @@ describe('HSE choralari umumiy kamchilik ro‘yxatida', () => {
     expect(hseBilanBirlashtir(asos, null)).toBe(asos);
     expect(hseBilanBirlashtir(asos, { royxat: [k], yetishmaydi: null }).royxat).toHaveLength(1);
     expect(hseBilanBirlashtir(asos, { royxat: [], yetishmaydi: { manba: 'hse', sabab: 'x' } }).yetishmaydi).toHaveLength(1);
+  });
+});
+
+describe('muhandis kuni: havola, xavf xabari, rasm, oynani yopish', () => {
+  const X = { yozuv_id: 41, obyekt_id: 1, obyekt: 'Sinov obyekt', vaqt: '2026-12-22T05:15:00Z', matn: 'Ochiq shit', foto: true, kim: 'Sinov Qorovul', kim_rol: 'qorovul', holat: 'yangi', hodisa_id: null, hodisa_raqam: null, izoh: null };
+  const soro: Array<Record<string, unknown>> = [];
+  const server = (xabarlar: unknown[], fotolar: unknown[] = []) => vi.stubGlobal('fetch', vi.fn(async (_u: string, o: { body: string }) => {
+    const b = JSON.parse(o.body) as Record<string, unknown>; soro.push(b);
+    return Response.json(b.soro === 'hse_xabarlar_v1' ? { ok: true, natija: { ok: true, yopa_oladi: true, ochiq_soni: 1, xabarlar, fotolar } } : { ok: true, id: 9 });
+  }));
+  const ber = (bolim: HseBolim, h: Partial<{ obyekt: number; kadr: number; yangi: boolean; xabar: number }>, d: Data = data()) => render(
+    <HseKengaytma kid={1} kompaniyaNom="Namuna" bolim={bolim} obyektId={1} obyektNomi="A" data={d} qollanmagan={false} xato={null} qayta={qayta} havola={{ obyekt: null, kadr: null, yangi: false, xabar: null, ...h }} />);
+  beforeEach(() => { soro.length = 0; });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('xavf xabaridan hodisa shakli to‘ldirilgan ochiladi; saqlansa hodisa va bog‘ BITTA buyruqda ketadi', async () => {
+    server([X]); ber('hodisa', { xabar: 41 });
+    const k = await screen.findByTestId('hodisa-xabar');
+    expect(k.textContent).toContain('Ochiq shit'); expect(k.textContent).toContain('Sinov Qorovul'); expect(k.textContent).toContain('10:15');
+    expect(screen.getByDisplayValue('Sinov obyekt')).toBeTruthy(); expect(screen.getByDisplayValue('10:15')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hodisa turi' })); fireEvent.click((await screen.findAllByRole('option'))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(soro.find((s) => s.amal === 'hse_xabar_yoz_v1')).toMatchObject({ yozuv_id: 41, xabar_amal: 'hodisa', hodisa: { tavsif: 'Ochiq shit' } }));
+    expect(m.hodisa).not.toHaveBeenCalled();
+  });
+  it('topilmagan xabar — sababi aytiladi, bo‘sh shakl ochilib qolmaydi', async () => {
+    server([]); ber('hodisa', { xabar: 41 });
+    expect((await screen.findByRole('alert')).textContent).toContain('topilmadi');
+    expect(screen.queryByTestId('hodisa-xabar')).toBeNull();
+  });
+  it('naryadni yopish: oynada «Bekor» bosilsa naryad YOPILMAYDI; tasdiqlansa yopiladi', async () => {
+    server([]); const oyna = vi.spyOn(window, 'prompt').mockReturnValue(null); m.naryadAmal.mockResolvedValue({ ok: true });
+    ber('naryad', {});
+    fireEvent.click(screen.getByRole('button', { name: 'Ish tugadi — yopish' }));
+    await waitFor(() => expect(oyna).toHaveBeenCalledTimes(1)); await Promise.resolve();
+    expect(m.naryadAmal).not.toHaveBeenCalled();
+    oyna.mockReturnValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Ish tugadi — yopish' }));
+    await waitFor(() => expect(m.naryadAmal.mock.calls[0]?.slice(2)).toEqual([5, 'yop', { izoh: null }]));
+  });
+  it('yangi naryad havoladan ochiladi, mas’ullar shu obyektdagi oxirgi naryaddan (manbasi bilan)', () => {
+    server([]); const d = data(); d.naryadlar[0] = { ...d.naryadlar[0], beruvchi: 'Beruvchi B.', rahbar: 'Rahbar R.', ishlabChiqaruvchi: 'Ijrochi I.' };
+    ber('naryad', { yangi: true }, d);
+    expect(screen.getByDisplayValue('Beruvchi B.')).toBeTruthy(); expect(screen.getByTestId('manba-masul').textContent).toContain('НД-2026-001');
   });
 });

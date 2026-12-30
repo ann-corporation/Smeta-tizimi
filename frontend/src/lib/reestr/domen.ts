@@ -202,6 +202,8 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_pul_jadd_v1: { domen: 'moliya', izoh: 'pul jadvali' },
   t2_qarz_asos: { domen: 'moliya', izoh: 'qarz asoslari' },
   t2_ishchi_men_v1: { domen: 'kadr', izoh: 'oddiy ishchining o\'z ekrani: tabeli, instruktaji, himoya vositasi (faqat o\'qish)' },
+  t2_ishchi_xabarlarim_v1: { domen: 'kadr', izoh: 'ishchining o\'z xavf xabarlari va xato kun xabarlari holati (faqat o\'qish)' },
+  t2_ishchi_kun_xato_v1: { domen: 'kadr', izoh: 'ishchi «bu kun noto\'g\'ri» deydi (t2_hr_kun_xabar); tabelni o\'zgartirmaydi' },
   t2_kadr_yarat: { domen: 'kadr', izoh: 'eski kadr yaratish' },
   t2_sub_gc_fakt: { domen: 'ijro', izoh: 'subpudrat GC fakti' },
   t2_signal_obyekt_yengil: { domen: 'platforma', izoh: 'signal (obyekt, yengil)' },

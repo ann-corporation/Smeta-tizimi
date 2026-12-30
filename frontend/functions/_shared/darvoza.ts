@@ -13,6 +13,11 @@ export const DARVOZA_AMALLAR: Readonly<Record<string, { rpc: string; zaxira?: st
   men: { rpc: 't2_ishchi_men_v1', yozish: false, ruxsat: 'self.work.read', kalit: [] },
   /* Qorovul — hammasi; ishchi (self.work.read) — faqat o'z obyekti bo'yicha «hodisa» (RPC tekshiradi). */
   yoz: { rpc: 't2_dv_yoz_v1', yozish: true, ruxsat: 'gate.write|self.work.read', kalit: ['tur', 'vaqt', 'raqam', 'ism', 'soni', 'matn', 'manba_tur', 'manba_id', 'bog_operation_id', 'foto_r2', 'foto_sha256'] },
+  /* Ishchi: o'z xavf xabarlari ko'rildimi, «bu kun noto'g'ri» va tabel yurituvchining javobi (20270303204000). Tabelni bu amallar o'zgartirmaydi. */
+  xabarlarim: { rpc: 't2_ishchi_xabarlarim_v1', yozish: false, ruxsat: 'self.work.read', kalit: [] },
+  kun_xato: { rpc: 't2_ishchi_kun_xato_v1', yozish: true, ruxsat: 'self.work.read', kalit: ['sana', 'matn'] },
+  kun_xabarlar: { rpc: 't2_hr_kun_xabarlar_v1', yozish: false, ruxsat: 'hr.tabel.write', kalit: [] },
+  kun_xabar_yop: { rpc: 't2_hr_kun_xabar_yop_v1', yozish: true, ruxsat: 'hr.tabel.write', kalit: ['id', 'holat', 'javob'] },
   propusk: { rpc: 't2_dv_ruxsat_v1', yozish: true, ruxsat: 'control.company.write|object.write|warehouse.write|logistics.dispatch', kalit: ['bekor_id', 'tur', 'matn', 'ism', 'raqam', 'kun'] },
   biriktir: { rpc: 't2_dv_biriktir_v1', yozish: true, ruxsat: 'control.company.write|object.write', kalit: ['foydalanuvchi_id', 'bor'] },
   sozlama: { rpc: 't2_dv_sozlama_yoz_v1', yozish: true, ruxsat: 'control.company.write|object.write', kalit: ['faol', 'boshi', 'oxiri', 'oraliq'] },

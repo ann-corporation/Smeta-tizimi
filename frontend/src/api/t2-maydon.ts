@@ -128,6 +128,7 @@ export const kunlikHisobotYoz = (p: { kompaniyaId: number; obyektId: number; san
 export const KOD_MATNI: Record<string, string> = {
   FUNKSIYA_YOQ: 'Server hali yangilanmagan: bu yozuv bazada yoqilmagan. Administrator migratsiyani qo‘llagach ishlaydi.',
   TARMOQ: 'Internet yo‘q — yuborilmadi. Qayta urinib ko‘ring.',
+  NETWORK: 'Internet yo‘q — yuborilmadi. Qayta urinib ko‘ring.',
   SHAKL: 'Server javobi kutilgan shaklda emas.',
   DOIRA_YOQ: 'Bu obyekt sizga biriktirilmagan.',
   OBYEKT_BEGONA: 'Obyekt bu kompaniyaga tegishli emas.',
