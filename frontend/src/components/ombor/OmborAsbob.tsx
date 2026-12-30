@@ -8,7 +8,8 @@ import { matnSora } from '../../umumiy/ui/tasdiq-yadro';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
 import { asbobAkti, asbobKartochkasi, aktgaKiradi } from '../../lib/ombor-asbob/hujjat';
 import { kimdaGuruhla, type Asbob, type AsbobHarakat, type AsbobQolda, type AsbobXodim, type AsbobXulosa, type Guruh } from '../../lib/ombor-asbob/model';
-import { ASBOB_SERVIS, AsbobBerishForm, AsbobHarakatForm, AsbobKartaForm, AsbobQaytarishForm, HARAKAT_NOMI, asbobNomi, asbobXatoMatni, kun, useYuborish, type AsbobServis, type Nomli } from './OmborAsbobFormalar';
+import { AsbobBerishForm, AsbobHarakatForm, AsbobKartaForm, AsbobQaytarishForm, type Nomli } from './OmborAsbobFormalar';
+import { ASBOB_SERVIS, HARAKAT_NOMI, asbobNomi, asbobXatoMatni, kun, useYuborish, type AsbobServis } from './ombor-asbob-umumiy';
 
 type Korinish = 'kimda' | 'royxat' | 'tarix';
 type Oyna = { tur: 'berish'; asbob: Asbob | null } | { tur: 'karta'; asbob: Asbob | null } | { tur: 'harakat'; asbob: Asbob } | { tur: 'qaytarish' | 'topshirish'; lotlar: AsbobQolda[] };

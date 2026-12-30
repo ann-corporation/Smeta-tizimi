@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { sinovUlagichOrnat } from '../../umumiy/ui/tasdiq-yadro';
 import type { Asbob, AsbobHarakat, AsbobQolda } from '../../lib/ombor-asbob/model';
-import type { AsbobServis } from './OmborAsbobFormalar';
+import type { AsbobServis } from './ombor-asbob-umumiy';
 import { OmborAsbob } from './OmborAsbob';
 import { HrAsboblar } from '../../admin/hr/HrAsboblar';
 
