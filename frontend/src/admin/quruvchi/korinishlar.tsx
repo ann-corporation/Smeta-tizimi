@@ -15,6 +15,9 @@ import { kirishJurnali, KIRISH_OGOH_NOMI, type KirishJurnal } from '../../lib/qu
 import { ijroToliqlik, type AosrHolati, type IjroQator, type IjroToliqlik } from '../../lib/quruvchi/ijro-toliqlik';
 import { ijroXaritasi, type IjroRoyxat, type NazoratRoyxat } from '../../lib/quruvchi/sifat';
 import { ijroRoyxatOl, nazoratRoyxatOl, SIFAT_YOQ_SABAB, type SifatOqish } from '../../api/t2-sifat';
+import { rejaRoyxatOl } from '../../api/t2-sifat-reja';
+import { PPR_ISH_NOMI, pprIshHolatlari, type RejaRoyxat } from '../../lib/quruvchi/sifat-reja';
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { AktHajmQator } from './AktHajmQator';
 import { ishNomlari, KirishNatijaChip, KirishNazoratXulosa, NazoratForma, NazoratYopish, SertifikatChip, SifatYoqOgoh, SxemaForma, SxemaKarta } from './sifat-korinish';
 import { kuzatuv, KUZATUV_MANBA_NOMI, type Kuzatuv } from '../../lib/quruvchi/eslatma-kuzatuv';
@@ -234,12 +237,15 @@ const SERT_CHIP: Record<IjroQator['sertifikat'], { nom: string; rang: 'ok' | 'wa
   bor: { nom: 'Material: sifat hujjati bor', rang: 'ok' }, izohli: { nom: 'Material izoh bilan qabul qilingan', rang: 'warn' }, rad: { nom: 'Material rad etilgan', rang: 'danger' },
   hujjatsiz: { nom: 'Material sifat hujjatisiz', rang: 'warn' }, bogsiz: { nom: 'Kirish nazorati bu ishga bog‘lanmagan', rang: 'warn' }, nomalum: { nom: 'Sertifikat: noma’lum', rang: 'dim' },
 };
-export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorSifat }: {
+export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorSifat, tayyorReja }: {
   kompaniyaId: number; obyektId: number; obyektNom?: string; tayyor?: Awaited<ReturnType<typeof ijroManbaOl>>;
-  tayyorSifat?: { ijro: SifatOqish<IjroRoyxat>; nazorat: SifatOqish<NazoratRoyxat> };
+  tayyorSifat?: { ijro: SifatOqish<IjroRoyxat>; nazorat: SifatOqish<NazoratRoyxat> }; tayyorReja?: SifatOqish<RejaRoyxat>;
 }) {
   const r = useYukla(() => ijroManbaOl({ kompaniyaId, obyektId }), [kompaniyaId, obyektId], tayyor);
   const s = useYukla(async () => { const [ijro, nazorat] = await Promise.all([ijroRoyxatOl(kompaniyaId, obyektId), nazoratRoyxatOl(kompaniyaId, obyektId)]); return { ijro, nazorat }; }, [kompaniyaId, obyektId], tayyorSifat);
+  /* PPR holati alohida o'qiladi: o'qilmasa yoki bazada hali yo'q bo'lsa qolgan ekran avvalgidek ishlaydi. */
+  const pr = useYukla(() => rejaRoyxatOl(kompaniyaId, obyektId), [kompaniyaId, obyektId], tayyorReja);
+  const [faqatPprsiz, setFaqatPprsiz] = useState(false);
   const [faqatKam, setFaqatKam] = useState(true);
   const [sxemaOchiq, setSxemaOchiq] = useState<number | null>(null);
   const faqatOqish = useFaqatOqish();
@@ -258,7 +264,10 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
   const aktQisqa = new Map(r.data.aosrlar.map((a) => [a.id, { raqam: a.raqam, holat: a.holat }] as const));
   const aosrRaqam = new Map(r.data.aosrlar.map((a) => [a.id, a.raqam] as const));
   const yangila = () => { setSxemaOchiq(null); s.qayta(); };
-  const royxat = faqatKam ? m.qatorlar.filter((q) => q.kamchilik.length > 0) : m.qatorlar;
+  const ppr = pr.data?.ok ? pprIshHolatlari(pr.data.data.pprlar, bugunToshkent()) : null;
+  const pprsiz = (id: number) => !!ppr && ppr.get(id) !== 'amalda';
+  const pprsizSoni = ppr ? m.qatorlar.filter((q) => q.faktHajm !== 0 && pprsiz(q.qatorId)).length : null;
+  const royxat = faqatPprsiz && ppr ? m.qatorlar.filter((q) => q.faktHajm !== 0 && pprsiz(q.qatorId)) : faqatKam ? m.qatorlar.filter((q) => q.kamchilik.length > 0) : m.qatorlar;
   return (
     <Bolim sarlavha="Ijro hujjatlari to‘liqligi (har ish bo‘yicha)" soni={m.son.jami} manba="Fakt hajmi bor ishlar, АОСР reestri va bog‘lari, laboratoriya protokollari" havola="/admin/aosr" testId="maydon-ijro">
       <div className="mb-2 grid grid-cols-2 gap-1 text-[13px] sm:grid-cols-3">
@@ -280,6 +289,12 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
       {r.data.labYoq && <div className="mb-1"><Yoq sabab={r.data.labYoq} /></div>}
       {sifatYoq && <div className="mb-2"><SifatYoqOgoh sabab={sifatYoq} /></div>}
       {sifatYoq && <div className="mb-2 text-[12px] text-text-mute">{t('Ijro sxemasi va material sertifikati holati o‘qilmadi — «noma’lum».')}</div>}
+      {pprsizSoni != null && <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px]" data-testid="ijro-pprsiz">
+        <span>{t('Tasdiqlangan PPR yoki texnologik kartasi yo‘q')}: <b className={pprsizSoni ? 'text-warn' : ''}>{pprsizSoni}</b></span>
+        {pprsizSoni > 0 && <button type="button" className="fz-btn fz-btn--sm min-h-[44px]" aria-pressed={faqatPprsiz} onClick={() => setFaqatPprsiz((x) => !x)}>{faqatPprsiz ? t('Hammasini ko‘rsatish') : t('Faqat shularni ko‘rsatish')}</button>}
+        <Link className="underline" to={`/admin/maydon?tab=reja&obyekt=${obyektId}`}>{t('Sifat rejasi')}</Link>
+      </div>}
+      {pr.data?.ok === false && !pr.data.yoq && <div className="mb-2 text-[12px] text-text-mute">{t('PPR holati o‘qilmadi — noma’lum.')}</div>}
       {xarita && xarita.aosrSxema.size > 0 && (
         <details className="mb-2 rounded border border-border px-2 py-1 text-[13px]" data-testid="aosr-sxema">
           <summary className="min-h-[36px] cursor-pointer py-1">{t('АОСР ga biriktirilgan ijro sxemalari')} ({[...xarita.aosrSxema.values()].reduce((a, l) => a + l.length, 0)})</summary>
@@ -299,6 +314,7 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
               <Chip rang={q.lab.mosEmas ? 'danger' : q.lab.kutilmoqda ? 'warn' : q.lab.soni ? 'ok' : 'dim'}>{q.lab.soni ? t('Laboratoriya: {n} ta protokol', { n: q.lab.soni }) : t('Laboratoriya protokoli bog‘lanmagan')}</Chip>
               <Chip rang={SXEMA_CHIP[q.sxema].rang}>{t(SXEMA_CHIP[q.sxema].nom)}</Chip>
               <Chip rang={SERT_CHIP[q.sertifikat].rang}>{q.sertifikat === 'nomalum' && q.materiallarYozilgan ? t('Materiallar АОСР da yozilgan; sertifikat: noma’lum') : t(SERT_CHIP[q.sertifikat].nom)}</Chip>
+              {ppr && q.faktHajm !== 0 && <Chip rang={ppr.get(q.qatorId) === 'amalda' ? 'ok' : (ppr.get(q.qatorId) ?? 'yoq') === 'yoq' ? 'dim' : 'warn'}>{t(PPR_ISH_NOMI[ppr.get(q.qatorId) ?? 'yoq'])}</Chip>}
               {q.oraliq.soni > 0 && <Chip rang={q.oraliq.imzolangan ? 'ok' : 'warn'}>{t('Oraliq qabul akti: {n} ta, imzoli {i}', { n: q.oraliq.soni, i: q.oraliq.imzolangan })}</Chip>}
             </div>
             {q.hajm && q.hajm.holat !== 'yetarli' && <AktHajmQator kompaniyaId={kompaniyaId} obyektId={obyektId} qatorId={q.qatorId} birlik={q.birlik} hajm={q.hajm} aktlar={aktQisqa} yozish={!faqatOqish} onTayyor={r.qayta} />}

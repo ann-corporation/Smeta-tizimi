@@ -26,8 +26,8 @@ Belgilar: **T** — to'liq oqim (kiritish → hujjat/natija), **Q** — qisman (
 | Ijro hujjatlari to'liqligi (har ish) | hafta | Q (yangi) | `/admin/maydon?tab=ijro` | ijro sxemasi va sertifikat saqlanmaydi |
 | Remark / predpisaniya kuzatuvi | kun | Q (yangi) | `/admin/maydon?tab=eslatma` | HSE predpisaniya turi yo'q; eslatma (push) yo'q |
 | Chizma revizyalari | hafta | T | `/admin/chizmalar` | — |
-| PPR / texnologik karta | oy | Y | — | modul yo'q |
-| Sifat rejasi (ish bo'yicha nazorat nuqtalari) | oy | Y | — | modul yo'q |
+| PPR / texnologik karta | oy | T (20270303164000 qo'llangach) | `/admin/maydon?tab=reja` | — |
+| Sifat rejasi (ish bo'yicha nazorat nuqtalari) | oy | T (20270303164000 qo'llangach) | `/admin/maydon?tab=reja` | rejaning chop shakli yo'q |
 | Kechikayotgan ishlar | kun | Q | `/admin/grafik`, `/admin/maydon?tab=bugun` | sabab yozuvi yo'q |
 
 ### 1.3 PTO muhandisi

@@ -10,10 +10,11 @@ import type { FotoElement } from '../foto-dalil';
 import type { JurnalQisqa } from '../jurnallar/reestr';
 import type { Kamchilik } from '../nuqson/royxat';
 import type { GeodezYozuv, NazoratYozuv, SxemaYozuv } from '../quruvchi/sifat';
+import { PPR_TUR_RU, type PprYozuv } from '../quruvchi/sifat-reja';
 import type { RazdelInfo } from '../razdel-xaritasi';
-import type { RuxsatQator } from '../ruxsat/ruxsat';
+import { TUR_RU, type RuxsatQator } from '../ruxsat/ruxsat';
 
-export type BolimKod = 'aosr' | 'oraliq' | 'sinov' | 'sxema' | 'geodez' | 'lab' | 'sertifikat' | 'chizma' | 'jurnal' | 'remark' | 'akt' | 'foto' | 'ruxsat';
+export type BolimKod = 'aosr' | 'oraliq' | 'sinov' | 'sxema' | 'geodez' | 'lab' | 'sertifikat' | 'chizma' | 'jurnal' | 'remark' | 'akt' | 'foto' | 'ruxsat' | 'ppr';
 /** Topshirish papkasi tartibi: ekran nomi (t() kaliti), hujjatdagi ruscha nom. Papka raqami = tartib o'rni. */
 export const BOLIMLAR: ReadonlyArray<{ kod: BolimKod; nom: string; ru: string }> = [
   { kod: 'aosr', nom: 'Yashirin ishlar dalolatnomalari (AOSR)', ru: 'Акты освидетельствования скрытых работ' },
@@ -29,6 +30,7 @@ export const BOLIMLAR: ReadonlyArray<{ kod: BolimKod; nom: string; ru: string }>
   { kod: 'akt', nom: 'Bajarilgan ish aktlari (F-2, F-3)', ru: 'Акты выполненных работ (Ф-2, Ф-3)' },
   { kod: 'foto', nom: 'Fotodalillar', ru: 'Фотофиксация работ' },
   { kod: 'ruxsat', nom: 'Ruxsatnomalar va texnik shartlar', ru: 'Разрешительные документы и технические условия' },
+  { kod: 'ppr', nom: 'PPR va texnologik kartalar', ru: 'Проекты производства работ и технологические карты' },
 ];
 const TARTIB: ReadonlyMap<BolimKod, number> = new Map(BOLIMLAR.map((b, i) => [b.kod, i]));
 export const bolimPapkasi = (kod: BolimKod): string => {
@@ -41,7 +43,7 @@ export const HOLAT_NOM: Record<Holat, string> = { bor: 'bor', imzolanmagan: 'imz
 
 export type Belgi =
   | 'skan_yoq' | 'qogozda' | 'qoralama' | 'mos_emas' | 'kutilmoqda' | 'sertifikatsiz' | 'rad' | 'ruxsatsiz' | 'ochiq' | 'tekshiruvda'
-  | 'fayl_yoq' | 'muddati_otgan' | 'ariza';
+  | 'fayl_yoq' | 'muddati_otgan' | 'ariza' | 'tayyorlanmoqda' | 'almashtirilgan';
 export const BELGI_NOM: Record<Belgi, { uz: string; ru: string }> = {
   skan_yoq: { uz: 'imzo belgisi bor, skan yo‘q', ru: 'отметка о подписи, скана нет' },
   qogozda: { uz: 'qog‘ozda imzolangan', ru: 'подписан на бумаге' },
@@ -56,6 +58,8 @@ export const BELGI_NOM: Record<Belgi, { uz: string; ru: string }> = {
   fayl_yoq: { uz: 'fayl biriktirilmagan', ru: 'файл не приложен' },
   muddati_otgan: { uz: 'muddati o‘tgan', ru: 'срок действия истек' },
   ariza: { uz: 'ariza bosqichida', ru: 'на стадии заявления' },
+  tayyorlanmoqda: { uz: 'hujjat tayyorlanmoqda', ru: 'документ готовится' },
+  almashtirilgan: { uz: 'yangi reviziya bilan almashtirilgan', ru: 'заменён новой ревизией' },
 };
 
 /** Aktga nima yetishmaydi (lib/ijro-toplam/akt-kamchilik). `soni` — nechta material/ish; `matn` — sinov turlari (ruscha). */
@@ -110,12 +114,14 @@ export type Manbalar = {
   ruxsat: Olingan<RuxsatQator[]>;
   /** Ish jurnallari (ixtiyoriy manba). */
   jurnal?: Olingan<JurnalQisqa[]>;
+  /** PPR va texnologik kartalar (ixtiyoriy manba; bazada yoqilmagan bo'lsa berilmaydi). */
+  ppr?: Olingan<PprYozuv[]>;
 };
 
 export type ManbaKod = Exclude<keyof Manbalar, 'aosrBog'>;
 export const MANBA_BOLIM: Record<ManbaKod, BolimKod[]> = {
   aosr: ['aosr', 'oraliq', 'sinov'], aosrFayl: ['aosr', 'oraliq', 'sinov'], lab: ['lab'], sxema: ['sxema'], geodez: ['geodez'], nazorat: ['sertifikat'],
-  chizma: ['chizma'], remark: ['remark'], f2: ['akt'], f3: ['akt'], foto: ['foto'], ruxsat: ['ruxsat'], jurnal: ['jurnal'],
+  chizma: ['chizma'], remark: ['remark'], f2: ['akt'], f3: ['akt'], foto: ['foto'], ruxsat: ['ruxsat'], jurnal: ['jurnal'], ppr: ['ppr'],
 };
 export function oqilmaganlar(m: Manbalar): Array<{ manba: ManbaKod; bolimlar: BolimKod[]; sabab: string }> {
   return (Object.keys(MANBA_BOLIM) as ManbaKod[]).flatMap((k) => { const x = m[k]; return !x || x.ok ? [] : [{ manba: k, bolimlar: MANBA_BOLIM[k], sabab: x.sabab }]; });
@@ -238,11 +244,21 @@ export function reestrYig(m: Manbalar, aktYetishmas?: ReadonlyMap<number, AktYet
     const belgilar: Belgi[] = [];
     if (r.holat === 'rad') belgilar.push('rad');
     if (r.holat === 'ariza') belgilar.push('ariza');
+    if (r.holat === 'tayyorlanmoqda') belgilar.push('tayyorlanmoqda');
     if (r.holat_hosila === 'muddati_otgan') belgilar.push('muddati_otgan');
     if (!fayllar.length) belgilar.push('fayl_yoq');
     out.push({
-      kalit: `ruxsat:${r.id}`, bolim: 'ruxsat', nom: r.beruvchi_nom || 'Разрешительный документ', raqam: r.raqam, sana: kun(r.sana),
+      kalit: `ruxsat:${r.id}`, bolim: 'ruxsat', nom: [TUR_RU[r.tur] ?? 'Разрешительный документ', r.beruvchi_nom].filter(Boolean).join(' — '), raqam: r.raqam, sana: kun(r.sana),
       holat: r.holat === 'amalda' ? 'bor' : r.holat === 'ariza' ? 'imzolanmagan' : 'yoq', belgilar, qatorIds: [], fayllar, havola: `/admin/obyektlar/${r.obyekt_id}`,
+    });
+  }
+  for (const p of m.ppr ? olish(m.ppr) : []) {
+    const fayllar = bitta(p.documentId, p.fayl, `${p.tur === 'ppr' ? 'ППР' : 'Техкарта'}-${p.raqam}.pdf`);
+    const imzoli = p.holat !== 'qoralama';
+    out.push({
+      kalit: `ppr:${p.id}`, bolim: 'ppr', nom: `${PPR_TUR_RU[p.tur]}: ${p.nom}`, raqam: p.reviziya ? `${p.raqam}, рев. ${p.reviziya}` : p.raqam, sana: p.tasdiqSana, holat: imzoli ? 'bor' : 'imzolanmagan',
+      belgilar: [...(imzoli ? [] : ['qoralama' as const]), ...(p.holat === 'almashtirilgan' ? ['almashtirilgan' as const] : []), ...(fayllar.length ? [] : ['fayl_yoq' as const])],
+      qatorIds: p.ishlar, fayllar, havola: '/admin/maydon?tab=reja',
     });
   }
   for (const j of m.jurnal ? olish(m.jurnal) : []) {

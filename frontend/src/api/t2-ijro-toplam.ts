@@ -7,6 +7,7 @@ import { sbT2AktReestrKompaniyaOl } from './supabase';
 import { sbAosrV2Ol, sbLabProtokollarOl } from './t2-ijro';
 import { sbAosrBogOl, sbAosrCoverageOl, sbObyektManzilOl, sbQatorMetaOl, type AosrCoverage, type QatorMetaYozuv } from './t2-aosr';
 import { ijroRoyxatOl, nazoratRoyxatOl, type SifatOqish } from './t2-sifat';
+import { rejaRoyxatOl } from './t2-sifat-reja';
 import { chizmalarOl } from './t2-loyihachi';
 import { forma3RoyxatOl } from './t2-document-control';
 import { fotoRoyxatOl } from './t2-foto-dalil';
@@ -68,7 +69,7 @@ export type ToplamManba ={ manbalar: Manbalar; qamrov: Olingan<AosrCoverage[]>; 
 export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promise<ToplamManba> {
   const aosr = await sb(sbAosrV2Ol(kompaniyaId, obyektId), 'AOSR reestri o‘qilmadi');
   const ids = aosr.ok ? aosr.q.filter((a) => a.holat !== 'bekor').map((a) => a.id) : [];
-  const [aosrFayl, aosrBog, lab, sxemaGeodez, nazorat, chizma, remark, f2, f3, foto, ruxsat, qamrov, meta, jurnal, aosrHajm] = await Promise.all([
+  const [aosrFayl, aosrBog, lab, sxemaGeodez, nazorat, chizma, remark, f2, f3, foto, ruxsat, qamrov, meta, jurnal, aosrHajm, reja] = await Promise.all([
     aosrFayllarOl(kompaniyaId, obyektId),
     ids.length ? sbAosrBogOl(kompaniyaId, ids).catch(() => new Map<number, number[]>()) : Promise.resolve(new Map<number, number[]>()),
     sb(sbLabProtokollarOl(kompaniyaId, obyektId), 'Laboratoriya protokollari o‘qilmadi'),
@@ -84,6 +85,7 @@ export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promi
     sbQatorMetaOl(obyektId).catch(() => [] as QatorMetaYozuv[]),
     tut(() => jurnallarOl(kompaniyaId, obyektId), 'Ish jurnallari o‘qilmadi'),
     aosrBogHajmQatiy(kompaniyaId, ids),
+    rejaRoyxatOl(kompaniyaId, obyektId),
   ]);
   return {
     manbalar: {
@@ -91,6 +93,8 @@ export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promi
       sxema: sxemaGeodez.ok ? { ok: true, q: sxemaGeodez.q.sxemalar } : sxemaGeodez,
       geodez: sxemaGeodez.ok ? { ok: true, q: sxemaGeodez.q.geodez } : sxemaGeodez,
       nazorat, chizma, remark, f2, f3, foto, ruxsat, jurnal: jurnal.ok ? { ok: true, q: jurnal.q.qisqa } : jurnal,
+      /* Bazada hali yoqilmagan bo'lsa bo'lim yo'q — to'plam yig'ishni to'xtatmaydi; haqiqiy o'qish xatosi esa ko'rinadi. */
+      ...(reja.ok ? { ppr: { ok: true as const, q: reja.data.pprlar } } : reja.yoq ? {} : { ppr: { ok: false as const, sabab: reja.sabab } }),
     },
     qamrov, meta, aosrHajm, jurnalToliq: jurnal.ok ? { kunlar: jurnal.q.kunlar, yozuvlar: jurnal.q.yozuvlar } : null,
   };
