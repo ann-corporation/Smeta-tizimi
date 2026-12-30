@@ -39,7 +39,8 @@ describe('sozlama va qabul ro‘yxati', () => {
   const QOROVUL = ['company.read', 'self.work.read', 'gate.write']; const q = new URLSearchParams();
   const otadi = (amal: string, bor: string[]) => requestPermission('darvoza', 'POST', { amal }, q)!.split('|').some((p) => bor.includes(p));
   it('qorovul: yozadi va ko‘radi; sozlama, propusk, biriktirish va qabul ro‘yxati shlyuzdan o‘tmaydi', () => {
-    expect(Object.keys(DARVOZA_AMALLAR).filter((a) => otadi(a, QOROVUL)).sort()).toEqual(['holat', 'men', 'yoz']);
+    /* kun_xato va xabarlarim - faqat o'zi haqida (self.work.read; RPC boshqa odamni bermaydi): qorovulning ham o'z tabeli bor. */
+    expect(Object.keys(DARVOZA_AMALLAR).filter((a) => otadi(a, QOROVUL)).sort()).toEqual(['holat', 'kun_xato', 'men', 'xabarlarim', 'yoz']);
     for (const [api, b] of [['ombor-buyruq', { amal: 'yoz' }], ['sb-yoz', { amal: 'zayavka_xarid_keldi_v1' }], ['sb-yoz', { amal: 'buyurtma_qabul_v1' }]] as const)
       expect((requestPermission(api, 'POST', b, q) ?? '').split('|').some((p) => QOROVUL.includes(p) && p !== 'company.read'), b.amal).toBe(false);
   });
