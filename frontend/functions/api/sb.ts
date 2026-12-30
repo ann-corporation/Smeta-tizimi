@@ -317,6 +317,7 @@ export const onRequestPost: PagesFunction<{
   bux_qayta_otkazish_korish_v1: 'kompaniya_actor',
   bux_bank_taklif_v1: 'kompaniya_actor',
   bux_kassa_kitob_v1: 'kompaniya_actor',
+  bux_kassa_royxat_v1: 'kompaniya_actor',
   bux_ish_haqi_holat_v1: 'kompaniya_actor',
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',

@@ -3,6 +3,10 @@ import { writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
 
+/** Kassir (20270303210100): faqat shu nomlar cash.* bilan ham o'tadi. Birinchisi — buxgalterniki (avvalgidek), RPC ham tekshiradi; storno va qolgan bux_* — faqat financial.*. */
+const KASSA_OQISH: Readonly<Record<string, string>> = { bux_kassa_kitob_v1: 'financial.read|cash.read', bux_kassa_royxat_v1: 'financial.write|cash.write' };
+const KASSA_YOZISH: Readonly<Record<string, string>> = { bux_kassa_yoz_v1: 'financial.write|cash.write' };
+
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
   const n = name.replace(/^t2_/, '');
@@ -61,6 +65,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     if (n === 'akt_yarat') return body.tur === 'fakt' ? 'fakt.write' : 'f2.prepare';
     if (/f2|(^|_)akt_/.test(n)) return 'f2.prepare';
   } else if (/f2|(^|_)akt(?:_|$)|viborka|nakop/.test(n)) return 'f2.read';
+  const kassa = (write ? KASSA_YOZISH : KASSA_OQISH)[n];
+  if (kassa) return kassa;
   if (/tolov|xarajat|faktura|bux|debitor|financial|boss|rahbar_panel|rahbar_pult|moslash_qutisi/.test(n)) return write ? 'financial.write' : 'financial.read';
   if (/fakt/.test(n)) return write ? 'fakt.write' : 'fakt.read';
   if (/narx|price|nakrutka|alias/.test(n)) return write ? 'narx.write' : 'narx.read';
@@ -228,7 +234,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
 /** T4 (egasi 2026-10-21/22): o'chirilgan modul faqat YOZISHNI to'xtatadi. O'qish va PTO yadrosi (obyekt, smeta, Fakt,
  *  F2, Nakop, M-29) hech qachon modulga bog'lanmaydi — kompaniya o'z ma'lumotini doim ko'radi. */
 export const YOZISH_MODULI: Readonly<Record<string, string>> = {
-  'narx.write': 'module.narx', 'project.write': 'module.loyiha', 'financial.write': 'module.erp',
+  'narx.write': 'module.narx', 'project.write': 'module.loyiha', 'financial.write': 'module.erp', 'cash.write': 'module.erp',
 };
 /** Nishon kompaniyalardan birida modul o'chirilgan bo'lsa — modul kodi; aks holda null. Holat noma'lum → null (fail-open). */
 export function yopiqModul(permission: string, companyIds: readonly number[], off: Record<number, string[]> | undefined): string | null {

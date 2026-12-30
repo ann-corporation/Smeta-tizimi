@@ -76,7 +76,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_bank_qabul_v1: 'financial.write',
   bux_qayta_otkazish_v1: 'accounting.approve',
   bux_tolov_dublikat_inkor_v1: 'financial.write',
-  bux_kassa_yoz_v1: 'financial.write',
+  bux_kassa_yoz_v1: 'financial.write|cash.write',
   bux_kassa_bekor_v1: 'financial.write',
   /* To'lov muddati va «Tizim topdi» yopishlari (20270301180000); accounting.write RPC ichida. */
   bux_tolov_muddat_yoz_v1: 'financial.write',
