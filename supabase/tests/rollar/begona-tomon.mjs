@@ -55,7 +55,8 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   /** Umumiy yuk yetmaydigan amallar: faqat farqi. */
   const FARQ = { holat: { harakat: 'yopish' }, grant_saqla: { grantlar: [{ resurs: 'f2', amallar: ['korish'], obyekt_id: S.o }] }, murojaat_yarat: { turi: 'remark' }, murojaat_qaror: { qaror: 'yopish' }, tolov_qaror: { qaror: 'tasdiq' },
     qator_izoh: { manba_jadval: 't2_akt_qator', manba_id: aq }, qator_izoh_hal: { hal: true }, sub_kun_hisobot: { hajm: 1 }, sub_kun_qaror: { qator_id: kq }, texnika_ijara_yarat: { tarif_birlik: 'soat', boshlanish: '2026-12-01', mashina_nom: 'Kran' }, texnika_kun_yoz: { soat: 8 }, texnika_kun_imzo: { sanalar: ['2026-12-10'] },
-    texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: [{ harakat: 'yubor', akt_id: ta }, { harakat: 'qabul', akt_id: ta }], sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: ty }, vakolat_bekor: { id: vk }, protokol_qayta_yubor: { murojaat_id: lp.id } };
+    texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: [{ harakat: 'yubor', akt_id: ta }, { harakat: 'qabul', akt_id: ta }], sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: ty }, vakolat_bekor: { id: vk }, protokol_qayta_yubor: { murojaat_id: lp.id },
+    shartnoma_muddat_yoz: { eski: null, yangi: '2027-06-01', asos: 'begona asos', operation_id: uuid() }, korik_chaqir: { aloqa_idlar: [al.T], sana: '2027-01-10', operation_id: uuid() } };
   rost('sahna: har amalning haqiqiy qatori bor', [m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp.id, lp.taqdim_id].every((v) => Number(v) > 0), { m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp });
   const NISHONSIZ = { obyekt_id: undefined, qator_id: undefined, akt_id: undefined, loyiha_id: undefined };
   // O'z ma'lumotiga yozadigan yoki ommaviy katalogdan o'qiydigan amallar: begona yozuvga tegmaydi, muvaffaqiyati xato emas.
@@ -111,7 +112,8 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
       for (const aloqa of [...ozAloqa, al.B, al.P]) for (const farqi of [FARQ[amal]].flat()) { const r = await x.yubor('/api/' + api, { ...yuk(aloqa), ...toza, ...farqi, amal }); javob.push(r.status >= 500 ? 'XATO' : r.j?.ok === true ? 'OTDI' : String(r.j?.code ?? 'SHAKL ' + r.j?.error)); }
       const keyin = await holatK();
       // PERMISSION_DENIED — darvozaning radi: ro'yxatdagi amalda u chiqsa RPC sinalmagan bo'ladi.
-      rost(`ro'yxat, yozish ${api}/${amal}: o'z aloqasi bor begonani RPC rad etadi, yozuv o'zgarmaydi`, javob.every((c) => EGALIK.has(c)) && jadvallar.every((j) => oldin[j] === keyin[j]), { javob, farq: jadvallar.filter((j) => oldin[j] !== keyin[j]) });
+      // tekshiruv_yoz: X pudratchi bo'lgan aloqada 20270303180000 egalikdan oldin tomon rolini rad etadi (oldingi TEKSHIRUV_ROL o'rniga ROL_NOTOGRI); qolgan aloqalarda egalik radi kutiladi.
+      rost(`ro'yxat, yozish ${api}/${amal}: o'z aloqasi bor begonani RPC rad etadi, yozuv o'zgarmaydi`, javob.every((c) => EGALIK.has(c) || (amal === 'tekshiruv_yoz' && c === 'ROL_NOTOGRI')) && jadvallar.every((j) => oldin[j] === keyin[j]), { javob, farq: jadvallar.filter((j) => oldin[j] !== keyin[j]) });
     }
     for (const [bolim, kalitlar] of Object.entries(TOMON_OQISH[api])) {
       const javob = []; let sizdi = '';
