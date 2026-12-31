@@ -82,6 +82,14 @@ begin
 end $$;
 revoke all on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) to service_role;
+-- Buyurtmachi vakili yo'li (20270303181000) qo'llangan bo'lsa uning sharti saqlanadi: vakil ham F-2 ning yashirin ishlar qamrovini ochadi.
+do $yama$ declare d text; eski constant text := $q$(q.taqdim_etuvchi_kompaniya_id <> p_kompaniya_id and q.qabul_qiluvchi_kompaniya_id <> p_kompaniya_id)$q$; begin
+  if to_regprocedure('public._t2_tomon_qabul_tomoni_v1(bigint,public.t2_tomon_taqdim)') is null then return; end if;
+  d := pg_get_functiondef('public.t2_f2_aosr_qamrov_v1(bigint,bigint,bigint,bigint)'::regprocedure);
+  if position('_t2_tomon_qabul_tomoni_v1' in d) > 0 then return; end if;
+  if position(eski in d) = 0 then raise exception '20270303162000: t2_f2_aosr_qamrov_v1 da vakil sharti uchun langar topilmadi'; end if;
+  execute replace(d, eski, $q$(q.taqdim_etuvchi_kompaniya_id <> p_kompaniya_id and not public._t2_tomon_qabul_tomoni_v1(p_kompaniya_id, q))$q$);
+end $yama$;
 create or replace function public._t2_aosr_natural_ishlatilgan_v1(p_qator_id bigint, p_istisno_aosr_id bigint default null)
 returns numeric language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(sum(b.hajm_natural), 0)

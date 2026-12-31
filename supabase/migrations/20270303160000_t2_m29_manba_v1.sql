@@ -160,12 +160,12 @@ begin
                  'qatorlar', case when t.holat in ('pto_kutmoqda', 'mjsh_kutmoqda', 'bugalter_kutmoqda', 'qabul_qilindi') then t.qatorlar end) x
                  from public.t2_m29_tasdiq t where t.obyekt_id = p_obyekt_id order by t.id desc limit 24) z), '[]'::jsonb),
     'tasdiqlanmagan_kirim', (select count(*) from public.t2_sklad_harakat h
-               where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'
+               where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0 /* yetkazuvchiga qaytarilgan (minus) yozuv kirim emas, 20270303132000 */
                  and not exists (select 1 from public.t2_sklad_mjsh_kirim k where k.sklad_harakat_id = h.id)),
     'kirimlar', coalesce((select jsonb_agg(jsonb_build_object('sklad_harakat_id', z.id, 'sana', z.sana, 'nomi', z.nomi, 'birligi', z.birligi,
                'miqdor', z.obyomi, 'manba', z.manba) order by z.sana desc, z.id desc) from (
                select h.id, h.sana, h.nomi, h.birligi, h.obyomi, h.manba from public.t2_sklad_harakat h
-                where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'
+                where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0 /* yetkazuvchiga qaytarilgan (minus) yozuv kirim emas, 20270303132000 */
                   and not exists (select 1 from public.t2_sklad_mjsh_kirim k where k.sklad_harakat_id = h.id)
                 order by h.sana desc, h.id desc limit 100) z), '[]'::jsonb),
     'qoldiq', coalesce((select jsonb_agg(jsonb_build_object('nomi', q.nomi, 'birligi', q.birligi, 'qoldiq', q.qoldiq) order by q.nomi)

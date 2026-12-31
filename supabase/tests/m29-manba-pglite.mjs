@@ -179,10 +179,17 @@ await db.exec(`insert into public.t2_material_alias(alias_nom, kanonik_nom_key, 
   insert into public.t2_ombor_lugat(kompaniya_id, tur, ibora, ibora_kalit, kanonik, birlik) values (1, 'material', 'semen', 'semen', 'Sement', 'т'), (1, 'kontragent', 'Akfa', 'akfa', 'Akfa MChJ', null), (2, 'material', 'q', 'q', 'w', null);`);
 assert.deepEqual((await manba(10)).nomlar, [{ alias: 'Sement', kanonik: 'ЦЕМЕНТ', birlik: null }, { alias: 'semen', kanonik: 'Sement', birlik: 'т' }, { alias: 'ПЦ400', kanonik: 'ЦЕМЕНТ', birlik: null }]);
 
+// Yetkazuvchiga qaytarilgan mol (minus kirim yozuvi, 20270303132000) moddiy javobgarga «tasdiqlanmagan kirim» bo'lib chiqmaydi.
+const kirim = async () => { const h = await holat(); return [Number(h.tasdiqlanmagan_kirim), h.kirimlar.filter((x) => Number(x.miqdor) <= 0).length]; };
+const [bor] = await kirim(); await q(`insert into public.t2_sklad_harakat(kompaniya_id, obyekt_id, operatsiya, sana, nomi, birligi, obyomi, manba) values (1, 1, 'prixod', '2026-09-02', 'Sinov sement', 'kg', 10, 'x'), (1, 1, 'prixod', '2026-09-03', 'Sinov sement', 'kg', -4, 'yetkazuvchiga_qaytarish')`);
+assert.deepEqual(await kirim(), [bor + 1, 0]);
+
 // Rollback: funksiya o'chadi, holat funksiyasi eski xulqiga qaytadi, ma'lumot qoladi.
 await db.exec(await sql(`${MIG}.rollback`));
 assert.equal(Number((await q(`select count(*) n from pg_proc where proname = 't2_m29_manba_v1'`))[0].n), 0);
 assert.equal((await holat()).spisaniyalar.find((s) => s.davr === '2026-08').qatorlar, null);
 assert.equal(Number((await q('select count(*) n from public.t2_m29_tasdiq'))[0].n), 2);
+assert.deepEqual(await kirim(), [bor + 2, 1]); // 20270303132000 yo'q: ta'rif aynan eskisi
+await db.exec('create table public.t2_yetkazuvchi_qaytarish(id bigint)'); await db.exec(await sql(MIG)); await db.exec(await sql(`${MIG}.rollback`)); assert.deepEqual(await kirim(), [bor + 1, 0]); // qo'llangan: sharti rollback da ham qoladi
 await db.close();
 console.log('m29-manba-pglite: OK');

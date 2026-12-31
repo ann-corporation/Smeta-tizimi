@@ -290,4 +290,9 @@ await bog(await akt('aosr', '48', 'qogoz'), 1209, 5); eq(await f2b(), ['qisman',
 await db.exec(await mig(YANGI, '.rollback')); eq(await tariflar(), eski);
 eq((await db.query('select count(*)::int n from t2_aosr_bog where oldingi_hajm is not null or oldingi_natural is not null')).rows[0].n > 0, true);
 await db.exec(await mig(YANGI));
+// 12) buyurtmachi vakili yo'li (20270303181000) oldin qo'llangan baza: uning sharti qayta yozishda ham, rollback da ham saqlanadi. Begonaga yopiq.
+const vakil = async (k = 125) => { const x = await rpc('t2_f2_aosr_qamrov_v1', 200, k, null, taqdimId); return x.code ?? 'ochiq'; };
+await db.exec(`create or replace function _t2_tomon_azo(a bigint, k bigint, x text) returns void language sql as 'select null'`); eq(await vakil(), 'TOPILMADI', 'vakolat yo\'q bazada begona');
+await db.exec(`create function _t2_tomon_qabul_tomoni_v1(p_kompaniya_id bigint, p_t t2_tomon_taqdim) returns boolean language sql stable as 'select p_kompaniya_id in (p_t.qabul_qiluvchi_kompaniya_id, 125)'`);
+for (const f of ['', '', '.rollback', '']) { await db.exec(await mig(YANGI, f)); eq([await vakil(), await vakil(124), await vakil(123), await vakil(126)], ['ochiq', 'ochiq', 'ochiq', 'TOPILMADI'], `vakil F-2 qamrovini ochadi (${f || 'migratsiya'})`); }
 console.log(`OK: ${checks} tekshiruv`);

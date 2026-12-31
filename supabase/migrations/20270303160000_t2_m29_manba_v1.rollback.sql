@@ -53,4 +53,12 @@ begin
 end $function$;
 revoke all on function public.t2_sklad_mjsh_holat_v1(bigint, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.t2_sklad_mjsh_holat_v1(bigint, bigint, bigint) to service_role;
+-- Yetkazuvchiga qaytarish (20270303132000) qo'llangan bo'lsa uning sharti saqlanadi: minus yozuv «tasdiqlanmagan kirim» emas.
+do $yama$ declare d text; begin
+  if to_regclass('public.t2_yetkazuvchi_qaytarish') is null then return; end if;
+  d := pg_get_functiondef('public.t2_sklad_mjsh_holat_v1(bigint,bigint,bigint)'::regprocedure);
+  if position('h.obyomi > 0' in d) = 0 then
+    execute replace(d, $q$and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'$q$, $q$and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0$q$);
+  end if;
+end $yama$;
 commit;
