@@ -1,0 +1,94 @@
+// QABUL QILINGAN F-2 SUMMASI MUZLAYDI (egasi 2026-12-31: «F-2 qabul qilingach, summasi o'zgarmasin»). Smeta podvali YO'Q obyekt: foiz shartnomadan.
+// Noyabr F-2 (sahna, standart foiz): 22 560 000 -> ustamali 28 550 546,32 -> QQS bilan 31 976 611,88. Keyin foizlar o'zgartiriladi va HAR BIR ko'rinish o'lchanadi.
+// Har "o'zgarmadi" yonida o'zgarishi SHART bo'lgan raqam ham tekshiriladi (smeta, qoralama): foiz haqiqatan o'zgargani isboti.
+import { rolSinovi } from '../lib/rol-sinovi.mjs';
+import { kaskad, nkBirlash, matn } from '../lib/pto-oracle.mjs';
+
+const T = '/api/tomon'; const son = (x) => (x == null ? null : Number(x));
+const kas = (chel, mat, nk = {}) => { const k = kaskad({ chel: BigInt(chel) * 100n, mat: BigInt(mat) * 100n }, nkBirlash(nk)); return [k.itogo4, k.qqs_bilan].map((x) => Number(matn(x))); };
+const yig = (...l) => l.reduce((a, b) => a.map((x, i) => Math.round((x + b[i]) * 100) / 100));
+const NOY = [28550546.32, 31976611.88];
+
+await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one, sql, rpc, qadam, uuid }) => {
+  const K = S.K.id, pto = kim('K', 'pto'), boss = kim('K', 'boss'), buyurtmachi = kim('B', 'buyurtmachi'), o = S.o, r = S.ishA.res;
+  const foiz = async (kod, qiymat) => mumkin(`shartnoma foizi: ${kod} ${qiymat}%`, await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: kod, qiymat }));
+  const akt = async (id) => { const p = (await pto.soro('akt_summa_paket_v1', { akt_id: id })).j; const x = p.natija?.paket ?? p.natija; return [son(x?.ustamali), son(x?.qqs_bilan)]; };
+  const pv = (id) => sql(`select blok, manba, nk, tekshiruv from t2_akt_podval where akt_id = $1 order by blok`, [id]);
+  const holatga = async (k, id, to) => k.yoz('akt_lifecycle_transition_v1', { akt_id: id, to_status: to, kutilgan_versiya: (await one('select versiya from t2_akt where id = $1', [id])).versiya });
+  const tasdiq = async (id) => { for (const [to, k] of [['submitted', pto], ['checked', boss], ['approved', boss]]) mumkin(`F-2 ${to}`, await holatga(k, id, to)); };
+  const q = (id, h, n, x = {}) => ({ qator_id: id, certified_quantity: h, ...(n == null ? { price_intentionally_absent: true } : { certified_unit_price: n, certified_amount: Math.round(h * n * 100) / 100 }), ...x });
+  /** Tasdiqlangan F-2 yig'indisi KO'RINADIGAN hamma joy: [ustamali, QQS bilan]. */
+  const joylar = async () => {
+    const m = (await rpc('t2_moliya_tahlil_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_obyekt_id: o })).korsatkichlar[1], p = await rpc('t2_pul_tahlil_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_obyekt_id: o });
+    const ids = (await sql(`select id from t2_akt where obyekt_id = $1 and tur = 'f2' and holat = 'tasdiqlangan' order by id`, [o])).map((x) => Number(x.id)); const u = []; for (const id of ids) u.push(await akt(id));
+    const paket = async (f) => { const x = (await one(`select paket p from ${f}(array[$1]::bigint[], 'f2')`, [o])).p; return [son(x.ustamali), son(x.qqs_bilan)]; };
+    const rahbar = (await rpc('t2_rahbar_pult_pnl_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_obyekt_id: o })).f2, reestr = await one(`select sum(qqssiz)::float8 a, sum(qqs_bilan)::float8 b from t2_f2_reestr_jami where shartnoma_id = $1 and holat = 'faol'`, [S.sh]);
+    return { aktlar: yig([0, 0], ...u), obyekt: await paket('_t2_summa_paket_v1'), kesh: await paket('_t2_summa_paket_kesh_v1'), rahbar: [son(rahbar.ustamali), son(rahbar.qqs_bilan)], moliya: [son(m.ustamali_qqssiz), son(m.akt_qqs_bilan)],
+      pul: [son(p.zanjir.f2_jami.itogo4), son(p.zanjir.f2_jami.vsego)], reestr: [reestr.a, reestr.b] };
+  };
+  const hammasi = (x) => ({ aktlar: x, obyekt: x, kesh: x, rahbar: x, moliya: x, pul: x, reestr: x });
+  const smeta = async () => son((await one(`select paket->>'qqs_bilan' v from _t2_summa_paket_v1(array[$1]::bigint[], 'smeta_joriy')`, [o])).v);
+  const f3 = () => one(`select bajarilgan_f2_summa::float8 s, sotuv_summa::float8 v from t2_forma3 where id = $1`, [S.f3]); const qarz = async () => { const x = (await rpc('t2_qarz_svod_v1', { p_kompaniya_id: K, p_actor_id: boss.id })).qatorlar.find((y) => y.shartnoma_id === S.sh); return [son(x.f3_sotuv), son(x.qarz)]; };
+
+  mumkin('bugalter Forma-3 sotuvini yozadi (F-2 ning QQS bilan summasi)', await kim('K', 'bugalter').yoz('sverka_yozuv_v1', { shartnoma_id: S.sh, tur: 'f3_sotuv', malumot: { raqam: 'S-1', sotuv_sana: '2026-12-02', sotuv_summa: NOY[1], nds_foiz: 12 } }));
+  await qadam('foiz o\'zgarsa tasdiqlangan F-2 qimirlamaydi', async () => {
+    const p = await pv(S.f2); teng('tasdiqda foiz yozildi: manbasi standart foiz', p.map((x) => [x.blok, x.tekshiruv.muzlatildi, x.tekshiruv.avto, x.nk['РИСК']]), [['', true, 'sukut', 0]]);
+    teng("hamma joyda bir xil: 28 550 546,32 / 31 976 611,88", await joylar(), hammasi(NOY)); const s0 = await smeta(), F0 = await f3(), Q0 = await qarz();
+    await foiz('РИСК', 5); await foiz('ПРОЧИЕ_ПОДРЯДЧИК', 10);
+    rost("foiz haqiqatan o'zgardi: smeta jami boshqa", (await smeta()) !== s0, [s0, await smeta()]);
+    teng("tasdiqlangan F-2 hamma joyda o'zgarmadi", await joylar(), hammasi(NOY)); teng("Forma-3 va qarz ham: sotuv = qarz = 31 976 611,88 = F-2", [await f3(), await qarz(), Q0], [F0, [NOY[1], NOY[1]], Q0]);
+  });
+
+  // Dekabr: A 3 m3 = beton 1 530 000 + armatura 3 600 000 + ishchi 150 000, foizlar endi риск 5%, прочие 10%.
+  const DEK = kas(150000, 5130000, { 'РИСК': 5, 'ПРОЧИЕ_ПОДРЯДЧИК': 10 }), DEK0 = kas(150000, 5130000, { 'РИСК': 0, 'ПРОЧИЕ_ПОДРЯДЧИК': 10 }); let f2;
+  await qadam('yangi F-2: qoralama joriy foizda, tasdiqda muzlaydi', async () => {
+    f2 = mumkin('dekabr F-2 qoralamasi', await pto.yoz('akt_yarat_v2', { obyekt_id: o, oy: '2026-12-01', raqam: 'F2-12', operation_id: uuid(), qatorlar: [q(S.ishA.id, 3), q(r['Beton M300'], 3.06, 500000), q(r['Armatura A500'], 0.3, 12000000), q(r.Ishchi, 15, 10000), q(r.Qoplama, 6)] })).akt_id;
+    teng('qoralama joriy foiz bilan (риск 5%, прочие 10%), qo\'lda hisobga teng', await akt(f2), DEK);
+    await foiz('РИСК', 0); teng("qoralama foiz bilan birga o'zgaradi (muzlamagan)", await akt(f2), DEK0); await foiz('РИСК', 5);
+    await tasdiq(f2); await foiz('РИСК', 0); await foiz('ПРОЧИЕ_ПОДРЯДЧИК', 18);
+    teng('tasdiqlangach muzladi', await akt(f2), DEK); teng("ikki oy, ikki xil foiz: hamma joyda noyabr + dekabr", await joylar(), hammasi(yig(NOY, DEK)));
+  });
+
+  await qadam('buyurtmachi qabul qilgan F-2', async () => {
+    const t = mumkin('F-2 buyurtmachiga yuboriladi', await pto.yubor(T, { amal: 'taqdim_yarat', aloqa_id: S.aloqa.B, resurs: 'f2', manba_id: S.f2 })).id;
+    const usul = (id, u) => pto.yubor('/api/transport', { amal: 'belgila', obyekt_id: o, qator_idlar: [id], usul: u });
+    // Qabuldan oldin (nazorat namunasi): usul o'zgarishi F-2 summasiga chindan ta'sir qiladi, qaytarilsa summa ham qaytadi.
+    mumkin("qabulgacha material transport usuli o'zgartiriladi", await usul(r['Beton M300'], 'narx_ichida')); rost("va u F-2 summasini o'zgartiradi (shuning uchun qabuldan keyin yopiq)", (await akt(S.f2))[1] < NOY[1], await akt(S.f2));
+    mumkin('usul qaytariladi', await usul(r['Beton M300'], 'foiz')); teng('summa joyiga qaytdi', await akt(S.f2), NOY);
+    mumkin('buyurtmachi qabul qiladi', await buyurtmachi.yubor(T, { amal: 'qaror', taqdim_id: t, qaror: 'qabul' }));
+    const jami = async () => { const d = (await buyurtmachi.ol(T, { bolim: 'taqdim', taqdim_id: t })).j; return [d.mijoz_jami?.ustamali, d.mijoz_jami?.qqs_bilan]; };
+    teng('buyurtmachi 31 976 611,88 ni ko\'radi', await jami(), NOY);
+    radKod("qabul qilingan F-2 materialining transport usuli o'zgarmaydi", await usul(r['Beton M300'], 'narx_ichida'), 'F2_QABUL_QILINGAN');
+    const belgi = await rpc('t2_ustamasiz_belgila_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_qator_id: S.bolim, p_turi: 'ustamasiz', p_kontragent_id: null, p_kontragent_nom: null, p_sabab: 'sinov', p_dalil: null, p_operation_id: uuid() }).catch((e) => ({ xato: e.message }));
+    rost("bo'lim ham «ustamasiz» deb belgilanmaydi", /F2_QABUL_QILINGAN/.test(belgi.xato ?? ''), belgi);
+    mumkin("F-2 ga kirmagan material (g'isht) erkin", await usul(Object.values(S.ishC.res)[0], 'narx_ichida')); mumkin("g'isht qaytariladi", await usul(Object.values(S.ishC.res)[0], 'foiz'));
+    const podval = { nk: { 'НДС': 12, 'РИСК': 50 }, qatorlar: [], tekshiruv: { toliq: true } };
+    radKod("fayldan podval tiklash qabul qilingan F-2 ga tegmaydi", await pto.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: S.f2, blok: '', manba: 'backfill', podval }), 'F2_QABUL_QILINGAN');
+    await foiz('СТРАХОВАНИЕ', 1); teng("foiz yana o'zgardi: buyurtmachi ko'radigan summa o'sha", await jami(), NOY); teng('hamma joyda ham', await joylar(), hammasi(yig(NOY, DEK))); await foiz('СТРАХОВАНИЕ', 0.32);
+  });
+
+  await qadam('tuzatish: storno asl summani aynan qaytaradi, korrektirovka yangi hujjat', async () => {
+    await foiz('РИСК', 7); const m = await sql(`select id, qator_id, coalesce(certified_quantity, hajm)::float8 h, coalesce(certified_unit_price, narx)::float8 n from t2_akt_qator where akt_id = $1 order by id`, [S.f2]);
+    const st = mumkin('noyabr F-2 ga to\'liq storno (yanvar)', await pto.yoz('akt_yarat_v2', { obyekt_id: o, oy: '2027-01-01', raqam: 'F2-01S', operation_id: uuid(), qatorlar: m.map((x) => q(x.qator_id, -x.h, x.n, { raw_snapshot: { source: 'storno', stornoOf: S.f2, manba_akt_qator_id: x.id } })) })).akt_id;
+    // Ekran stornoga manba foizini nusxalaydi; nusxalamagan (eski yoki boshqa yo'l) holatda ham tasdiq uni manbadan oladi.
+    await tasdiq(st); teng('storno foizi manba aktdan', (await pv(st)).map((x) => [x.blok, x.manba, x.tekshiruv.avto, x.nk['РИСК']]), [[String(S.f2), 'storno', 'manba_akt', 0]]);
+    teng('storno = -31 976 611,88 (joriy foiz 7% bo\'lsa ham)', await akt(st), NOY.map((x) => -x)); teng('qoldi: faqat dekabr', await joylar(), hammasi(DEK));
+    const kr = mumkin('dekabrga korrektirovka F-2', await pto.yoz('akt_correction_create_v1', { source_akt_id: f2, akt_id: f2, expected_source_version: (await one('select versiya from t2_akt where id = $1', [f2])).versiya, reason: 'foiz xato', operation_id: uuid() }));
+    teng("korrektirovka ochilgani asl F-2 ga tegmaydi", [await akt(f2), (await one('select holat from t2_akt where id = $1', [kr.replacement_akt_id])).holat], [DEK, 'qoralama']);
+    await foiz('РИСК', 0);
+  });
+
+  await qadam('shu ish chiqquncha tasdiqlangan F-2', async () => {
+    // Eski holat: foiz yozuvi yo'q, summa joriy foizdan. Prodda faqat shunday aktlar to'ldiriladi.
+    await sql(`delete from t2_akt_podval where akt_id = any($1::bigint[])`, [[S.f2, f2]]); await foiz('РИСК', 0); await foiz('ПРОЧИЕ_ПОДРЯДЧИК', 18);
+    const oldin = [await akt(S.f2), await akt(f2)], surat = async () => JSON.stringify((await one(`select _t2_nashr_manba_holat_v1('t2_akt', $1) x`, [S.f2])).x); const s0 = await surat();
+    teng('noyabr standart foizda turibdi, dekabr esa siljigan (eski kamchilik)', oldin, [NOY, kas(150000, 5130000)]);
+    const n = await one(`select _t2_f2_muzlat_toldir_v1(null) x`).then((x) => x.x);
+    teng("to'ldirish: 2 akt muzladi, summasi o'zgargan akt yo'q", [n.muzlatildi, n.farqli], [2, []]); teng("bugungi summalar tiyinigacha o'sha", [await akt(S.f2), await akt(f2)], oldin);
+    teng("tasdiqdagidan siljigan akt nomma-nom aytiladi", n.siljigan.map((x) => [x.akt_id, son(x.tasdiqda), son(x.hozir)]), [[Number(f2), DEK[1], oldin[1][1]]]);
+    teng("chop etilgan hujjat «eskirgan» bo'lib qolmadi", await surat(), s0);
+    const nom = await rpc('t2_akt_podval_nomzod_v1', { p_obyekt_id: o, p_actor_id: pto.id }); teng("fayldan tiklash oynasida nomzod bo'lib qoladi", nom.aktlar.filter((x) => [Number(S.f2), Number(f2)].includes(x.akt_id)).map((x) => x.podval_manba), [null, null]);
+    await foiz('РИСК', 9); teng("endi foiz o'zgarsa ham qimirlamaydi", [await akt(S.f2), await akt(f2)], oldin);
+    teng("ikkinchi marta to'ldirish hech narsa yozmaydi", (await one(`select _t2_f2_muzlat_toldir_v1(null) x`)).x.muzlatildi, 0);
+  });
+});

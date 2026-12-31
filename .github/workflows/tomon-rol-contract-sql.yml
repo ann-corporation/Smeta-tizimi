@@ -12,6 +12,7 @@ on:
       # Rol sikli (docs/ROL_SIKL_SINOVI.md): haqiqiy shlyuz + SQL
       - 'supabase/tests/rollar/**'
       - 'supabase/tests/rol-sikl*.mjs'
+      - 'supabase/tests/f2-muzlatish-pglite.mjs'
       - 'supabase/tests/quruvchi-yoli-pglite.mjs'
       - 'supabase/baseline/**'
       - 'frontend/functions/**'
@@ -56,5 +57,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           node supabase/tests/rol-sikl-tuzatish-pglite.mjs
+          node supabase/tests/f2-muzlatish-pglite.mjs
           node supabase/tests/f2-tuzatish-pglite.mjs
           node supabase/tests/jarvis-nazorat-lugat-pglite.mjs

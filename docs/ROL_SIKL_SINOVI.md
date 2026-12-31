@@ -21,6 +21,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - `begona-tomon.mjs`: `/api/tomon` va `/api/laboratoriya` ning HAMMA amalini aloqasi yo'q kompaniya nomidan bosadi. Obyekt egasi so'ralmaydigan amallar aniq ro'yxatda (`_shared/tomon-nishon.ts`, 10 ta yozuv). Sinov ro'yxatni shu fayldan o'qiydi va har birini o'z faol aloqasi bor begona nomidan ham, K ning haqiqiy yozuvi ustida bosadi: RPC rad etmasa yiqiladi. Yangi amal ro'yxatga yozilmaguncha umumiy qoidada (yopiq) turadi.
 - `hamkor-kalit.mjs`: hamkor yozuvlari **sukut bo'yicha yopiq**. Yagona kalit: `frontend/wrangler.toml` `[vars]` `HAMKOR_YOZISH`, faqat `"1"` ochadi (egasi ruxsati bilan). Sinov haqiqiy hamkorni bir xil so'rovlar bilan ikki holatda yurgizadi: yopiqda har yozuv 403 va baza o'zgarmaydi, o'qishlar ishlaydi; ochiqda hamma yozuv o'tadi. Qolgan rol fayllari ochiq holatda yuradi, begona tomon sinovi shu bois to'liq.
 - `hamkor-doira.mjs`: haqiqiy hamkor o'z chegarasidan chiqa olmaydi (yozuvlar kaliti ochiq). Har yozuv: ochilmagan boshqa obyekt, to'xtatilgan va yopilgan aloqa, past rol. Loyiha darajasidagi imzochi faqat egasi yoki loyihaning o'zi ochilgan hamkorga. Yagona istisno: aloqa yopilsa ham texnika egasi IMZOLANGAN kunlar aktini topshiradi. Sahna `hamkor-kalit.mjs` bilan bitta (`lib/hamkor-sahna.mjs`): ro'yxatga yangi yozuv qo'shilsa namunasiz sinov yiqiladi.
+- `f2-muzlatish.mjs`: F-2 summasi tasdiqdan keyin o'zgarmaydi (pastda «Qabul qilingan F-2 summasi»). Migratsiyaning o'zi: `f2-muzlatish-pglite.mjs`.
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi
@@ -45,7 +46,16 @@ Ro'yxat sinovning o'zida: `grep -rho "R-[A-Z0-9-]*-[0-9]*" supabase/tests/rollar
 - **Hamkor roli** (#1360): R-HAMKOR-ROL-1 (predpisaniyani laboratoriya va subpudratchi ham yozadi), R-HAMKOR-ROL-2 (to'lov xabarini subpudratchi ham yozadi). Yozuvlar kaliti yopiq, prodda bosilmaydi.
 - **Maydon:** R-DOIRA-1, R-PRORAB-1..2, R-USTA-2, R-LABORATORIYA-2. **Subpudrat:** R-BPSUB-2..5, R-SUB-2..4. **Logistika:** R-HAYDOVCHI-1..3. **Ombor:** R-OMBORCHI-2.
 - **Pul ko'rinishi:** R-BUGALTER-4, R-BOSS-1, R-BUYURTMACHI-2.
-- **Egasi qaror qiladi:** R-BUYURTMACHI-3 (smeta podvali yo'q obyektda foiz keyin o'zgarsa qabul qilingan F-2 jami ham o'zgaradi), R-PTO-3 (pul ish qatorida bo'lsa ikki xil jami), R-RAHBAR-1 (rahbar F-2 yubora oladimi), R-KUZATUVCHI-1 (kuzatuvchi narx ko'radimi).
+- **Egasi qaror qiladi:** R-PTO-3 (pul ish qatorida bo'lsa ikki xil jami), R-RAHBAR-1 (rahbar F-2 yubora oladimi), R-KUZATUVCHI-1 (kuzatuvchi narx ko'radimi).
+
+## Qabul qilingan F-2 summasi
+Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi. `20270303150100_t2_f2_muzlatish_v1`.
+- **Sababi:** F-2 o'z foizini `t2_akt_podval` da saqlaydi, lekin yozuv faqat smeta podvali bor obyektda ochilardi. Podvali yo'q obyektda tasdiqlangan F-2 har safar joriy shartnoma foizidan hisoblanardi.
+- **Endi:** foiz tasdiqlash onida shu jadvalga yoziladi. F-2, nakopitelniy, Forma-3, rahbar pulti, buyurtmachi ekrani allaqachon shu yozuvdan o'qiydi; moliya va pul tahlili ham har aktning o'z foizidan hisoblaydi. Formula o'zgarmadi.
+- **Eski F-2:** migratsiya bugun ko'rinib turgan summasini muzlatadi. Bitta aktda o'z qatori va storno aralash bo'lsa 1-2 tiyin yaxlitlash farqi chiqishi mumkin. Shunday aktlar va tasdiq onidagi reestr summasidan allaqachon siljib ketganlari migratsiya xabarida va auditda (`f2_muzlatish`) nomma-nom qoladi: qaysi summa to'g'riligini odam hal qiladi.
+- **Buyurtmachi qabul qilgan F-2:** undagi materialning transport usuli, kategoriyasi va bo'lim belgisi o'zgarmaydi, fayldan podval tiklash ham tegmaydi (`F2_QABUL_QILINGAN`).
+- **Tuzatish yo'li:** storno asl foiz bilan qaytaradi (summa aynan teskarisi). Korrektirovka F-2 yangi hujjat: joriy foizda tuziladi va qayta tasdiqlanadi, asl F-2 o'z summasida qoladi.
+- **Qoralama** avvalgidek joriy foiz bilan birga o'zgaradi.
 
 ## Sinalmaydi
 Didox va bank ulanishi, Telegram va SMS yetkazish, haqiqiy fayl ombori (R2 xotirada), AI javoblari, telefon ilovalari, yuklama ostidagi tezlik.

@@ -18,6 +18,7 @@ const XABAR: Record<string, string> = {
   UPSTREAM: 'Ma’lumotni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.',
   /* F2 yozish (audit 2026-11-06, A-8): baza CHECK/trigger xatolari umumiy «yuklab bo‘lmadi» emas, sababi bilan. */
   F2_HAJM_NOL: 'F2 qatorida hajm 0 — bunday qator yozilmaydi. Hajmi 0 qatorni olib tashlang yoki hajm kiriting.',
+  F2_QABUL_QILINGAN: 'Bu qator buyurtmachi qabul qilgan F-2 da bor, shuning uchun o‘zgarmaydi: aks holda qabul qilingan summa o‘zgarib ketadi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.',
   QATOR_ALMASHTIRILGAN: 'Qator yangi smeta versiyasi bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Sahifani yangilang.',
   /* Zayavka (t2_procurement_request_*) va umumiy baza xatolari — «yuklab bo‘lmadi» emas, sababi bilan (AUDIT 121). */
   ZAYAVKA_KIM_YOQ: 'Sessiyada foydalanuvchi nomi yo‘q — zayavka kim nomidan yozilishi noma’lum. Chiqib, qaytadan kiring.',
@@ -48,7 +49,7 @@ function bazaKodiXavfsiz(candidate: string): string | null {
  *  - 23514 + t2_akt_qator_hajm_check → F2_HAJM_NOL;
  *  - P0001 «QATOR_ALMASHTIRILGAN: …» (versiya qo‘riqchisi triggeri) → QATOR_ALMASHTIRILGAN.
  */
-export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK';
+export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'F2_QABUL_QILINGAN' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK';
 export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
   try {
     const j = JSON.parse(matn) as { code?: unknown; message?: unknown };
@@ -57,6 +58,7 @@ export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
     if (j.code === 'P0001' && /^QATOR_ALMASHTIRILGAN\b/.test(m)) return 'QATOR_ALMASHTIRILGAN';
     /* t2_procurement_request_* RAISE EXCEPTION matnlari (20260829051300) */
     if (j.code === 'P0001') {
+      if (/^F2_QABUL_QILINGAN\b/.test(m)) return 'F2_QABUL_QILINGAN';
       if (/^STIR_TASDIQ_KERAK\b/.test(m)) return 'STIR_TASDIQ_KERAK';
       if (/^requested_by is required/.test(m)) return 'ZAYAVKA_KIM_YOQ';
       if (/^kompaniya_id and obyekt_id are required/.test(m)) return 'ZAYAVKA_OBYEKT';
@@ -68,6 +70,9 @@ export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
   } catch { /* JSON emas */ }
   return null;
 }
+
+/** Biznes kodining foydalanuvchiga ko‘rsatiladigan matni (yagona manba: XABAR). */
+export const bazaBiznesXabari = (kod: BazaBiznesKodi): string => XABAR[kod] ?? XABAR.UPSTREAM;
 
 /** Upstream payloaddan foydalanuvchiga chiqishi mumkin bo‘lgan barqaror kodlar.
  * PostgREST/SQL/HTTP ichki kodlari hech qachon tashqariga ko‘chirilmaydi. */
