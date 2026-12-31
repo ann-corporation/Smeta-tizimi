@@ -4,7 +4,7 @@
   "bandlar": [
     "Smeta Studio’da «Ishlar ro‘yxatini yuklash»: Excel, Word yoki matnli PDF tanlang yoki jadvaldan nusxa qo‘ying. Tizim har ishga norma taklif qiladi, token sarflanmaydi.",
     "Siz normani, hajmni va taxminlarni tekshirasiz; tayyor ishlar bir bosishda smetaga o‘tadi va bitta «Bekor qilish» bilan qaytadi. Olinmagan satrlar sababi bilan ko‘rinib turadi.",
-    "Hajm noaniq bo‘lsa tizim so‘raydi: sarlavhadagi «100 м2», «в том числе» qatorlari, Excel’da yashirilgan satrlar va ikkinchi marta yuklangan ro‘yxat o‘zicha hisobga kirmaydi.",
+    "Hajm noaniq bo‘lsa tizim so‘raydi: sarlavhadagi «100 м2», «в том числе» qatorlari, Excel’da yashirilgan satrlar va ikkinchi marta yuklangan ro‘yxat o‘zicha hisobga kirmaydi. Hujjatdagi yozuv o‘qilgan hajm yonida ko‘rinadi, hammasini bir marta tasdiqlaysiz; tushunilmagan izohlar alohida so‘raladi.",
     "Loyihaning matnli PDF’ini ham shu yerga tashlash mumkin: eshik, oyna, beton va jihozlar jadvali ishlarga aylanadi, har qatorni siz tasdiqlaysiz.",
     "Narx bosqichida «Faqat bepul manbalar» belgisi bor: narx katalogdan davri va hududi bilan taklif qilinadi, AI ishlatilmaydi. Birov tuzgan smetani tekshirishda esa ish nomi shifriga mos kelmagan qatorlar ham ko‘rinadi."
   ]

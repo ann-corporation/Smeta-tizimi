@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AiKatalog } from '../smeta-ai/worker';
-import { royxatMosla } from './moslash';
+import { hajmSavolMatni, izohKutadi, royxatMosla } from './moslash';
 import { royxatQatorlardan } from './oqish-jadval';
-import { hajmTasdiqla, ichidaJavobi, normaTasdiqla, qarorlar, savollar, ustunJavobi } from './savollar';
+import { hajmTasdiqla, hajmYakkaTasdiq, ichidaJavobi, izohJavobi, normaTasdiqla, qarorlar, savollar, ustunJavobi } from './savollar';
 import type { Xom } from './oqish-katak';
 import type { RoyxatQatori } from './turlar';
 
@@ -70,4 +70,19 @@ it('norma qo‘shimchasining o‘z yozuvi («на каждые 5 мм… доб�
 it('«3 м2 гача», «10 метргача», «экскаватор 0,25 куб» norma o‘lchami: hajm savoli emas; «340 м2» va «20 метрча» esa so‘raladi', async () => {
   const q = await mosla([['№', 'Наименование', 'Ед.', 'Кол-во'], [1, 'Эшик ўрнатиш, проём 3 м2 гача', '100 м2', 4], [2, 'Тупроқни 10 метргача суриш', '1000 м3', 2], [3, 'Траншея кавлаш, экскаватор 0,25 куб', '1000 м3', 3], [4, 'Штукатурка 340 м2', 'м2', 12], [5, 'Суваш 20 метрча', 'м2', 5]]);
   expect(savollar(q).hajm.flatMap(g => g.qatorlar.map(x => x.ish.raqam))).toEqual(['1', '2', '3']);
+});
+
+it('tushunilmagan izoh hajm yonida bir marta so‘raladi: o‘zgartirmasa yopiladi, o‘zgartirsa faqat o‘sha qator alohida so‘raladi', async () => {
+  const q = await mosla([['№', 'Наименование', 'Ед.', 'Кол-во', 'Примечание'], [1, 'Штукатурка стен', 'м2', 30, 'устранено'], [2, 'Окраска', 'м2', 40, 'устранено'], [3, 'Обои', 'м2', 50, 'принять половину позже'], [4, 'Плинтус', 'м2', 60, 'лист 5']]);
+  const s = savollar(q);
+  expect(s.izoh.map(g => [g.izoh, g.qatorlar.map(x => x.ish.raqam)])).toEqual([['устранено', ['1', '2']]]);
+  expect([q.map(izohKutadi), hajmSavolMatni(q[2]) != null]).toEqual([[true, true, true, false], true]);
+  // Hajm tasdig'i izohni yopmaydi, izoh javobi hajmni tasdiqlamaydi.
+  expect(q.map(hajmTasdiqla).filter(izohKutadi)).toHaveLength(3);
+  const yoq = izohJavobi(q, ['устранено'], new Set());
+  expect([yoq.map(izohKutadi), yoq.some(x => x.hajmTasdiq)]).toEqual([[false, false, true, false], false]);
+  const ha = izohJavobi(q.map(hajmTasdiqla), ['устранено'], new Set(['устранено']));
+  expect(ha.map(x => [!!x.hajmTasdiq, hajmSavolMatni(x) != null])).toEqual([[false, true], [false, true], [true, false], [true, false]]);
+  expect(savollar(ha).izoh.map(g => g.izoh)).not.toContain('устранено');
+  expect(izohKutadi(hajmYakkaTasdiq(ha[0]))).toBe(false);
 });

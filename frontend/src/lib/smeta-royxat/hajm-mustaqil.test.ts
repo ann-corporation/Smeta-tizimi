@@ -14,16 +14,18 @@ import type { RoyxatIshi, RoyxatNatija } from './turlar';
 type Haqiqat = Array<[nomdan: string, hajm: number | null, birlik?: string]>;
 type Qatorlar = Xom[][] | Varaq[];
 const TOZA = { clean: true };
+/** Toza ro'yxat, lekin izohlari bor: ular hajm yonida bitta kartada so'raladi, qatorda savol yo'q. */
+const TOZA_IZOHLI = { clean: true, izoh: true };
 const H = ['№', 'Наименование работ', 'Ед. изм.', 'Кол-во'];
 const SAVOL = ['KOPAYTMA', 'ICHIDA', 'HAJM_NOANIQ', 'HAJM_YOQ', 'BIRLIK_YOQ'];
-const jim = (i: RoyxatIshi) => i.hajm != null && birlikOl(i.birlik) != null && !i.ogoh.some(o => SAVOL.includes(o));
-function tekshir(r: RoyxatNatija, haqiqat: Haqiqat, o?: { clean?: boolean }) {
+const jim = (i: RoyxatIshi) => i.hajm != null && !i.hajmIzohlari?.length && birlikOl(i.birlik) != null && !i.ogoh.some(o => SAVOL.includes(o));
+function tekshir(r: RoyxatNatija, haqiqat: Haqiqat, o?: { clean?: boolean; izoh?: boolean }) {
   const band = new Set<RoyxatIshi>(), xato: string[] = [];
   for (const [nom, hajm, birlik] of haqiqat) {
     const x = r.ishlar.find(i => !band.has(i) && soz(i.nom).includes(soz(nom)));
     if (!x) { if (!r.otkazilgan.some(q => soz(q.matn).includes(soz(nom)))) xato.push(`YO‘QOLDI ${nom}`); continue; }
     band.add(x);
-    if (!jim(x)) { if (o?.clean) xato.push(`BEHUDA SAVOL ${nom} ${x.ogoh.join()}`); continue; }
+    if (!jim(x)) { if (o?.clean && !(o.izoh && x.hajmIzohlari && !x.ogoh.length)) xato.push(`BEHUDA SAVOL ${nom} ${x.ogoh.join()} ${x.hajmIzohlari ?? ''}`); continue; }
     const b = birlikOl(x.birlik)!, v = Number(x.hajm) * Number(b.koef);
     if (hajm == null || Math.abs(v - hajm) > 1e-6 * Math.max(1, hajm) || b.birlik !== birlik) xato.push(`JIM XATO ${nom}: ${x.hajm} ${x.birlik}, aslida ${hajm} ${birlik}`);
   }
@@ -31,9 +33,9 @@ function tekshir(r: RoyxatNatija, haqiqat: Haqiqat, o?: { clean?: boolean }) {
   expect(xato).toEqual([]);
 }
 const varaqmi = (q: Qatorlar): q is Varaq[] => !Array.isArray(q[0]);
-const T = (nom: string, q: Qatorlar, h: Haqiqat, o?: { clean?: boolean }) => it(nom, () => tekshir(royxatQatorlardan(varaqmi(q) ? q : [{ nom: 'Лист1', rows: q }], { fayl: 'x', tur: 'excel' }), h, o));
-const M = (nom: string, matn: string, h: Haqiqat, o?: { clean?: boolean }) => it(nom, () => tekshir(royxatMatndan(matn), h, o));
-const E = (nom: string, yoz: (wb: Workbook) => void, h: Haqiqat, o?: { clean?: boolean }) => it(nom, async () => {
+const T = (nom: string, q: Qatorlar, h: Haqiqat, o?: { clean?: boolean; izoh?: boolean }) => it(nom, () => tekshir(royxatQatorlardan(varaqmi(q) ? q : [{ nom: 'Лист1', rows: q }], { fayl: 'x', tur: 'excel' }), h, o));
+const M = (nom: string, matn: string, h: Haqiqat, o?: { clean?: boolean; izoh?: boolean }) => it(nom, () => tekshir(royxatMatndan(matn), h, o));
+const E = (nom: string, yoz: (wb: Workbook) => void, h: Haqiqat, o?: { clean?: boolean; izoh?: boolean }) => it(nom, async () => {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook(); yoz(wb);
   tekshir(await royxatFayldan({ name: 'a.xlsx', bytes: new Uint8Array(await wb.xlsx.writeBuffer() as ArrayBuffer).slice().buffer }), h, o);
@@ -280,7 +282,7 @@ Beton 12 m3
 Gisht 8,5 m3`,[['Девор',120,'м2'],['Шифт',60,'м2'],['Пол',60,'м2'],['Кафель',24,'м2'],['Эшик',5,'шт'],['Дераза',7,'шт'],['Сим',220,'м'],['Розетка',18,'шт'],['Beton',12,'м3'],['Gisht',8.5,'м3']],TOZA);
 T('c7',[H,['','Раздел 1. Кровля','',''],[1,'Разборка кровли из шифера','м2',620],[2,'Замена обрешетки','м2',620],[3,'Устройство кровли из профлиста','м2',640],[4,'Устройство желобов','м',72],['','Раздел 2. Фасад','',''],[5,'Очистка фасада','м2',890],[6,'Окраска фасада фасадной краской за 2 раза','м2',890],[7,'Ремонт отмостки','м2',96],[8,'Установка водосточных труб','м',48],['','Итого','','']],[['Разборка',620,'м2'],['обрешетки',620,'м2'],['профлиста',640,'м2'],['желобов',72,'м'],['Очистка',890,'м2'],['Окраска',890,'м2'],['отмостки',96,'м2'],['водосточных',48,'м']],TOZA);
 T('c8',[['№','Наименование работ','Ед. изм.','1 этаж','2 этаж','Итого'],[1,'Штукатурка стен','м2',210,215,425],[2,'Стяжка полов','м2',180,180,360],[3,'Установка дверей','шт',12,14,26]],[['Штукатурка',425,'м2'],['Стяжка',360,'м2'],['дверей',26,'шт']],TOZA);
-T('c9',[['№','Наименование работ','Ед. изм.','Кол-во','Примечание'],[1,'Прокладка кабеля','м',250,'в гофре'],[2,'Монтаж светильников','шт',45,'LED 36 Вт'],[3,'Монтаж щита','шт',1,''],[4,'Заземление','компл',1,'по проекту']],[['кабеля',250,'м'],['светильников',45,'шт'],['щита',1,'шт'],['Заземление',1,'компл']],TOZA);
+T('c9',[['№','Наименование работ','Ед. изм.','Кол-во','Примечание'],[1,'Прокладка кабеля','м',250,'в гофре'],[2,'Монтаж светильников','шт',45,'LED 36 Вт'],[3,'Монтаж щита','шт',1,''],[4,'Заземление','компл',1,'по проекту']],[['кабеля',250,'м'],['светильников',45,'шт'],['щита',1,'шт'],['Заземление',1,'компл']],TOZA_IZOHLI);
 // more adversarial
 T('b1 half total labelled in vol',[H,[1,'Стяжка','м2','100 (итого по этажу)'],[2,'Окраска','м2','2 эт. х 45'],[3,'Обои','м2','45 на этаж'],[4,'Плитка','м2','3 шт х 1,2'],[5,'Двери','шт','2+3']],[['Стяжка',100,'м2'],['Окраска',null],['Обои',null],['Плитка',null],['Двери',5,'шт']]);
 T('b2 area x thickness',[['№','Наименование работ','Ед. изм.','Площадь','Толщина','Объем'],[1,'Бетон плиты','м3',200,0.2,40],[2,'Подсыпка','м3',210,0.1,21],[3,'Окраска','м2',210,'','']],[['Бетон',40,'м3'],['Подсыпка',21,'м3'],['Окраска',null]]);
@@ -399,3 +401,43 @@ M('ikki marta qo‘yilgan', 'Стяжка пола 300 м2\nОкна ПВХ 12 �
 T('ishga kirmaydi', [H, [1, 'Плитка (не входит в объём работ)', 'м2', 80], [2, 'Обои (выполняет заказчик)', 'м2', 90], [3, 'Навес (опционально)', 'м2', 48], [4, 'Стяжка', 'м2', 30]], [['Плитка', null], ['Обои', null], ['Навес', null], ['Стяжка', 30, 'м2']]);
 M('umumiy maydon', 'Общая площадь фасада 720 м2\nОкраска фасада 610 м2\nПроёмы 110 м2', [['Общая', null], ['Окраска', 610, 'м2'], ['Проёмы', null]]);
 M('toza: qurilma markalari', 'Колодец из колец КС 10.9 - 6 шт\nИзвещатель ручной ИПР-3СУ 14 шт\nКоммутатор 24 порта PoE 5 шт\nКабель UTP cat.5e 2900 м\nУкладка плит ПК 63.12 — 96 шт', [['Колодец', 6, 'шт'], ['Извещатель', 14, 'шт'], ['Коммутатор', 5, 'шт'], ['Кабель', 2900, 'м'], ['плит', 96, 'шт']], TOZA);
+
+// --- 7-22-mustaqil ro'yxatlar topgan holatlar (hammasi o'ylab topilgan yozuvlar)
+const HP = [...H, 'Примечание'];
+for (const izoh of ['устранено', 'согласовано, 30', 'нет', '50%', 'силами школы', 'в две нитки', '32та эмас'])
+  T(`tushunilmagan izoh so‘raladi: ${izoh}`, [HP, [1, 'Окраска стен', 'м2', 120, izoh], [2, 'Стяжка пола', 'м2', 40, 'лист АР-5']], [['Окраска', null], ['Стяжка', 40, 'м2']]);
+for (const [ust, qiymat] of [['Согласовано', 'да, 30'], ['Отметка об устранении', 'частично'], ['Требуется (да/нет)', 'нет'], ['% готовности', 60], ['ДС №1 (+/-)', 15], ['Бажарилди', 40]] as Array<[string, Xom]>)
+  T(`notanish ustun so‘raladi: ${ust}`, [[...H, ust], [1, 'Окраска стен', 'м2', 120, qiymat]], [['Окраска', null]]);
+T('toza: zararsiz ustunlar', [[...H, 'Лист', 'Марка', 'Дата'], [1, 'Окраска стен', 'м2', 120, 'АР-5', 'М100', '12.03.2027']], [['Окраска', 120, 'м2']], TOZA);
+for (const matn of ['Локальная ведомость на колодец ВК-1 (всего 6 таких колодцев)', 'Объёмы даны на одну секцию', 'Площадь дана с одной стороны, работы с двух сторон'])
+  T(`jadval ustidagi izoh: ${matn}`, [[matn], H, [1, 'Окраска стен', 'м2', 120]], [['Окраска', null]]);
+for (const matn of ['* — объём уточняется по накладным', 'Повторить для второй кофейни (те же объёмы)', 'Цены и объёмы предварительные'])
+  T(`jadval ostidagi izoh: ${matn}`, [H, [1, 'Окраска стен', 'м2', 120], ['', matn, '', '']], [['Окраска', null]]);
+for (const bolim of ['Промежуточные опоры №2, №3 (на одну опору)', 'Фундамент Фм-1 — 8 шт. (объёмы на один фундамент)', 'Работы, выполняемые силами заказчика:', 'II этап (не входит в объем договора)'])
+  it(`bo‘lim nomi: ${bolim}`, () => { const x = royxatQatorlardan([{ nom: 'Лист1', rows: [H, [null, bolim, null, null], [1, 'Бетон тела В25', 'м3', 2.1]] }], { fayl: 'x', tur: 'excel' }).ishlar.find(i => i.nom.includes('Бетон'))!; expect(jim(x)).toBe(false); });
+T('toza: hujjat nomi va rekvizitlar', [['Дефектный акт № 4 от 12.02.2027'], ['Объект: школа на 660 мест, г. Навои, ул. Дружбы 12'], ['Ведомость объёмов работ'], H, [1, 'Окраска стен', 'м2', 120], ['', 'Составил: инженер ПТО', '', '']], [['Окраска', 120, 'м2']], TOZA);
+T('№ ustunidagi belgi', [H, ['1', 'Стяжка пола', 'м2', 90], ['2', 'Отбойник', 'м', 64], ['2 (ред. 2)', 'Отбойник', 'м', 78], ['искл.', 'Демонтаж плитки', 'м2', 540], ['4*', 'Вывоз лома', 'т', 18]], [['Стяжка', 90, 'м2'], ['Отбойник', null], ['Отбойник', null], ['Демонтаж', null], ['Вывоз', null]]);
+T('«или» va bir xil birlik masshtabi', [H, [1, 'Покрытие из керамогранита', 'м2', 186], [2, 'или Покрытие из гранита', 'м2', 186], [3, 'Окраска стен', '100 м2', 1245], [4, 'Шпатлёвка стен', '100 м2', 12.45]], [['керамогранита', null], ['из гранита', null], ['Окраска', null], ['Шпатлёвка', 1245, 'м2']]);
+T('to‘lovga qabul qilingan hajm', [['№', 'Наименование работ', 'Ед.', 'По проекту', 'Выполнено', 'Принято к оплате'], [1, 'Опалубка', 'м2', 240, 240, 232], [2, 'Бетон колонн', 'м3', 38, 38, 38]], [['Опалубка', null], ['Бетон', 38, 'м3']]);
+T('yig‘indi tasodifi', [['Ish turi', 'Birlik', 'Jami', 'Yaroqsiz', 'Almashtiriladi'], ['Radiatorlarni almashtirish', 'dona', 86, 41, 45]], [['Radiator', null]]);
+T('element soni hajm emas', [['Наименование', 'Ед.', 'Расход на 1 колонну', 'Кол-во колонн'], ['Бетон В25', 'м3', 0.96, 42]], [['Бетон', null]]);
+T('narx × miqdor summaga teng emas', [[...H, 'Цена', 'Сумма'], [1, 'Мягкая кровля', 'м2', 56, 70000, 39200000], [2, 'Стяжка', 'м2', 10, 30000, 300000]], [['кровля', null], ['Стяжка', 10, 'м2']]);
+T('nom va birlik zid', [H, [1, 'Кладка стен из кирпича, м3', 'м2', 84], [2, 'Установка бордюра 350 м', 'м', 320], [3, 'Установка дверей – 8 шт', 'шт', 6], [4, 'Окраска стен', 'м3', 420], [5, 'Труба 6 м', 'м', 120]], [['Кладка', null], ['бордюра', null], ['дверей', null], ['Окраска', null], ['Труба', 120, 'м']]);
+T('hisob natijaga zid', [H, [1, 'Отбивка штукатурки\nОбъем=96/100', '100 м2', 9.6], [2, 'Стяжка\nОбъем=96/100', '100 м2', 0.96]], [['Отбивка', null], ['Стяжка', 96, 'м2']]);
+T('kasr ikki katakka bo‘lingan', [H, [1, 'Кладка цоколя', 'м3', 12, 5], [2, 'Отмостка', 'м2', 88]], [['Кладка', null], ['Отмостка', 88, 'м2']]);
+T('qator raqami aytilgan tuzatish', [H, [1, 'Ремонт стяжки', 'м2', 150], [2, 'Ремонт кафеля', 'м2', 38], ['', 'Исправление: п.1 считать 105 м2', '', ''], [3, 'Замена плинтуса', 'м', 96]], [['стяжки', null], ['кафеля', 38, 'м2'], ['плинтуса', 96, 'м']]);
+T('ko‘chirilgan jami ish emas', [H, ['', 'Перенесено с листа 1', 'м2', 415], [1, 'Окраска труб', 'м2', 12.8]], [['Окраска', 12.8, 'м2']]);
+it('matritsa: har ustun alohida ish bo‘ladi va bir marta so‘raladi', () => {
+  const o = (rows: Xom[][]) => royxatQatorlardan([{ nom: 'Лист1', rows }], { fayl: 'x', tur: 'excel' }).ishlar.map(i => [i.nom, i.hajm, i.birlik, jim(i), i.manba.qator]);
+  expect(o([['Конструкция', 'Бетон В25, м3', 'Арматура, т'], ['Плита', 186, 17.4], ['Колонны', 14.2, '-'], ['Итого', 200.2, 17.4]])).toEqual([['Бетон В25: Плита', '186', 'м3', false, 2], ['Арматура: Плита', '17.4', 'т', false, 2], ['Бетон В25: Колонны', '14.2', 'м3', false, 3]]);
+  expect(o([['Помещение', 'Потолок', 'Площадь, м2', 'Стены', 'Площадь, м2'], ['Холл', 'Армстронг', 48.2, 'Обои', 86.5]])).toEqual([['Потолок: Армстронг (Холл)', '48.2', 'м2', false, 2], ['Стены: Обои (Холл)', '86.5', 'м2', false, 2]]);
+});
+for (const satr of ['❌ Затирка 300 м2', 'Окна уже заменили 38 шт', 'Снос стены где-то 12 м3', 'Анкера 3.12 шт', 'Перегородки 12 м3 (под вопросом)', 'Щебень 12 м3 (29 т)', 'Стяжка 45 м2 × 25000 = 1 125 000', 'Двери ~18~ 21 шт', 'Урны штук 10', "Shpaklyovka 80 yo'q 90 m2", 'кладка сто двадцать пять квадратов', 'beton ikki yarim kub'])
+  M(`matn: ${satr}`, `Плинтус 60 м\n${satr}`, [['Плинтус', 60, 'м'], [/\p{L}{4,}/u.exec(satr)![0], null]]);
+for (const [nom, matn] of [['javob satri', '> Перекрытие 11 м3\nнет, у нас 9,5'], ['keyingi satrda tuzatish', '> Перекрытие 200 м2\nНе 200, а 230\nНаливной пол 230 м2'], ['takror', 'Перекрытие 64 м2\nБлок 2 то же самое'], ['qo‘shimcha', 'Перекрытие 85 м2\nДобавьте ещё 20 м2 к перекрытию'], ['ro‘yxat raqami hajmga yopishgan', '1.5 м3 перекрытие\n2.45 м2 стяжка']] as const)
+  it(`matn: ${nom}`, () => { const x = royxatMatndan(matn).ishlar.find(i => /перекрыт/iu.test(i.nom))!; expect(jim(x)).toBe(false); });
+it('birlikdagi «м 3» kasrning boshi emas, ikki ish bir qatorga yopishmaydi', () => {
+  expect(royxatMatndan('Прокладка труб 100 м 3,1').ishlar.map(i => [i.birlik, i.hajm])).toEqual([['100 м', '3.1']]);
+  expect(royxatMatndan("g'isht terish 2,5 kub\nyana suvoq 15 kv oshxona").ishlar.map(i => i.hajm)).toEqual(['2.5', '15']);
+});
+M('toza: takliflar va birliklar', 'Стяжка пола - 45 м2\nПлинтус напольный - 60 м\nУстановка люков - 4 шт\nЗасыпка песком - 12,5 м3', [['Стяжка', 45, 'м2'], ['Плинтус', 60, 'м'], ['люков', 4, 'шт'], ['Засыпка', 12.5, 'м3']], TOZA);

@@ -23,6 +23,10 @@
     "ru": "Отмеченные нормы верны ({n})",
     "en": "The ticked norms are correct ({n})"
   },
+  "Belgilangan {n} tasi o‘zgartiradi, qolgani yo‘q": {
+    "ru": "Отмеченные ({n}) меняют, остальные нет",
+    "en": "The {n} ticked change it, the rest do not"
+  },
   "Belgilanganlari olinsin ({a} / {b})": {
     "ru": "Взять отмеченные ({a} / {b})",
     "en": "Use the ticked rows ({a} / {b})"
@@ -38,6 +42,10 @@
   "Birga hal qilinadigan savollar": {
     "ru": "Вопросы, которые решаются сразу",
     "en": "Questions settled together"
+  },
+  "Birlik bu ishga to‘g‘ri kelmasligi mumkin": {
+    "ru": "Единица может не подходить к этой работе",
+    "en": "The unit may not fit this work"
   },
   "Birlik tanilmadi, o‘zingiz tanlang": {
     "ru": "Единица не распознана, выберите сами",
@@ -71,6 +79,10 @@
     "ru": "Это работа: {i}",
     "en": "This is a work: {i}"
   },
+  "Bu izohlar hajmni o‘zgartiradimi?": {
+    "ru": "Меняют ли эти примечания объём?",
+    "en": "Do these notes change the volume?"
+  },
   "Bu normalar yaqin, lekin har birida izoh bor. Bir ishmi?": {
     "ru": "Нормы близкие, но у каждой есть замечание. Это одна и та же работа?",
     "en": "These norms are close, but each has a remark. Is it the same work?"
@@ -95,9 +107,9 @@
     "ru": "Слева название в документе, справа норма. Снимите отметку с неподходящей: о ней спросим отдельно в таблице. В очереди ещё {n}.",
     "en": "The document’s name is on the left, the norm is on the right. Untick any that does not fit: it is asked about separately in the table. {n} more rows are waiting."
   },
-  "Chapda hujjatdagi yozuv, o‘ngda o‘qilgan hajm. Har guruhning eng kichik va eng katta hajmi ko‘rsatilgan. Tasdiqlanmagan hajm smetaga o‘tmaydi.": {
-    "ru": "Слева запись в документе, справа прочитанный объём. Для каждой группы показаны наименьший и наибольший объём. Неподтверждённый объём в смету не попадёт.",
-    "en": "The document’s text is on the left, the quantity read is on the right. Each group shows its smallest and largest quantity. An unconfirmed quantity does not go into the estimate."
+  "Chapda hujjatdagi yozuv, o‘ngda o‘qilgan hajm. Hamma qatorni ko‘zdan kechiring: dastur faqat o‘zi shubhalangan joyni so‘raydi. Tasdiqlanmagan hajm smetaga o‘tmaydi.": {
+    "ru": "Слева запись из документа, справа прочитанный объём. Просмотрите все строки: программа спрашивает только там, где сомневается сама. Неподтверждённый объём в смету не попадёт.",
+    "en": "On the left is the text from the document, on the right the volume that was read. Look through every row: the program asks only where it has doubts itself. An unconfirmed volume does not enter the estimate."
   },
   "Chiqarib qo‘yilgan": {
     "ru": "Исключено",
@@ -211,6 +223,14 @@
     "ru": "Объёмы прочитаны так. Верно?",
     "en": "The quantities were read like this. Correct?"
   },
+  "Hajmlar: {i}": {
+    "ru": "Объёмы: {i}",
+    "en": "Volumes: {i}"
+  },
+  "Hajmni o‘zgartiradigan izohni belgilang: uning qatorlarida hajm alohida so‘raladi. Yana {n} ta izoh navbatda.": {
+    "ru": "Отметьте примечание, которое меняет объём: в его строках объём будет спрошен отдельно. Ещё примечаний в очереди: {n}.",
+    "en": "Tick a note that changes the volume: the volume will be asked separately in its rows. Notes still waiting: {n}."
+  },
   "Hamma hajm to‘g‘ri o‘qilgan ({n})": {
     "ru": "Все объёмы прочитаны верно ({n})",
     "en": "All quantities were read correctly ({n})"
@@ -230,6 +250,10 @@
   "Hech bir ish qo‘shilmadi.": {
     "ru": "Ни одна работа не добавлена.",
     "en": "No work was added."
+  },
+  "Hech biri o‘zgartirmaydi ({n})": {
+    "ru": "Ни одно не меняет ({n})",
+    "en": "None of them changes it ({n})"
   },
   "Holat bo‘yicha saralash": {
     "ru": "Отбор по статусу",
@@ -311,6 +335,14 @@
     "ru": "Толщина в документе прочитана неоднозначно, в норме {n} мм: проверьте",
     "en": "The thickness was not read clearly from the document, the norm has {n} mm: please check"
   },
+  "Izoh hajmni o‘zgartiradi deb belgilandi: to‘g‘ri hajmni yozing": {
+    "ru": "Отмечено, что примечание меняет объём: впишите верный объём",
+    "en": "Marked as a note that changes the volume: enter the right volume"
+  },
+  "Jadvalda har ustun alohida ish qilib olindi": {
+    "ru": "Каждый столбец таблицы взят как отдельная работа",
+    "en": "Each table column was taken as a separate work"
+  },
   "Jami va qismi alohida yozilgan": {
     "ru": "Итог и его часть указаны отдельно",
     "en": "The total and its part are listed separately"
@@ -366,6 +398,10 @@
   "Miqdor noaniq yozilgan, hujjat bilan solishtiring": {
     "ru": "Количество записано неоднозначно, сверьте с документом",
     "en": "The quantity is unclear, check it against the document"
+  },
+  "Miqdor × narx yozilgan summaga teng emas": {
+    "ru": "Количество × цена не равно указанной сумме",
+    "en": "Quantity × price does not equal the stated sum"
   },
   "Narx katalogi, birja, mashina-soat ro‘yxati, KP va kompaniya smetalari. AI va internet agenti chaqirilmaydi, token sarflanmaydi.": {
     "ru": "Каталог цен, биржа, список машино-часов, КП и сметы компании. AI и интернет-агент не вызываются, токены не расходуются.",
@@ -443,6 +479,10 @@
     "ru": "Если строка лишняя, снимите отметку.",
     "en": "If the row is extra, untick it."
   },
+  "O‘lchamlar × soni": {
+    "ru": "Размеры × количество",
+    "en": "Dimensions × count"
+  },
   "Qalinlik hujjatda {a} mm, normada {n} mm. Qo‘shimchasi hujjatda alohida qator, shuning uchun avtomatik qo‘shilmadi": {
     "ru": "Толщина в документе {a} мм, в норме {n} мм. Добавка есть в документе отдельной строкой, поэтому автоматически не добавлена",
     "en": "Thickness is {a} mm in the document, {n} mm in the norm. The add-on is a separate row in the document, so it was not added automatically"
@@ -514,6 +554,10 @@
   "Sarlavha yoki izohda hajm masshtabi noaniq, tekshiring": {
     "ru": "Масштаб объёма в заголовке или примечании неясен, проверьте",
     "en": "The quantity scale in the heading or a note is unclear, check it"
+  },
+  "Sarlavhasiz katak: {s}": {
+    "ru": "Ячейка без заголовка: {s}",
+    "en": "Cell without a header: {s}"
   },
   "Shu norma to‘g‘ri ({n})": {
     "ru": "Норма верна ({n})",

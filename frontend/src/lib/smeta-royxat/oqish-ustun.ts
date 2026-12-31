@@ -78,7 +78,7 @@ export function ustunTuri(v: Xom): UstunTuri | null {
 }
 
 const DAVOM_SOZ = /^(?:по\s|позиц|факт|план|всего|jami|жами|итого|общ|[пp]\s*[/.]\s*[пp]|[тt]\s*\/\s*[рr]|изм|измер|работ|и\s|во$|смет|проект|\d+\s*-?\s*(?:й\s*)?(?:этаж|qavat|қават)|этаж|qavat|қават|ед|на\s*ед|\(|bo'yicha|бўйича|birligi|бирлиги|miqdori|миқдори|hajmi|ҳажми|nomi|номи|soni|сони|amalda|амалда)/u;
-const YAKKA_DAVOM = /^(?:изм|измер|[пp]\s*[/.]\s*[пp]|[тt]\s*\/\s*[рr]|работ|во$|birligi|бирлиги|miqdori|миқдори|hajmi|ҳажми|nomi|номи|soni|сони|и\s)/u;
+const YAKKA_DAVOM = /^(?:изм|измер|[пp]\s*[/.]\s*[пp]|[тt]\s*\/\s*[рr]|работ\p{L}{0,3}$|во$|birligi|бирлиги|miqdori|миқдори|hajmi|ҳажми|nomi|номи|soni|сони|и\s)/u;
 const toliq = (row: readonly Xom[]): number[] => row.flatMap((v, i) => (toza(v) ? [i] : []));
 
 /** Sarlavhaning pastki qavatimi («по смете | факт», «изм.», «п/п»). */
@@ -165,7 +165,7 @@ export type Sarlavha = { ustunlar: Ustunlar; oxir: number; /** blok ostidagi «1
 export function sarlavhaBloki(rows: readonly (readonly Xom[])[], bosh: number): Sarlavha | null {
   const r0 = rows[bosh] ?? [];
   const idx = toliq(r0);
-  if (idx.length < 2 || idx.some(i => typeof r0[i] === 'number' || (birlikKatagimi(r0[i]) && ustunTuri(r0[i]) == null)) || !idx.some(i => ustunTuri(r0[i]) != null)) return null;
+  if (idx.length < 2 || idx.some(i => typeof r0[i] === 'number' || (birlikKatagimi(r0[i]) && ustunTuri(r0[i]) == null && idx.filter(j => ustunTuri(r0[j]) != null).length < 3)) || !idx.some(i => ustunTuri(r0[i]) != null)) return null;
   let oxir = bosh;
   // Birlashtirilgan kataklar sarlavha qavatlari orasida bitta bo'sh qator qoldirishi mumkin.
   const keyingi = (i: number): number => (rows[i + 1] && !toliq(rows[i + 1]).length ? i + 2 : i + 1);
