@@ -65,10 +65,10 @@ export function M29IshKesimiKorinish({ kompaniyaId, obyektId, natija, sinonimlar
                   <tr key={m.kalit}>
                     <td style={{ paddingLeft: 28 }}>{m.nom}</td>
                     <td className="fz-c-unit">{m.birlik}</td>
-                    <td className="fz-c-num">{m.normaNomalum ? t('noma’lum') : fmt(m.normaOy)}</td>
+                    <td className="fz-c-num">{m.normaOy == null ? t('noma’lum') : fmt(m.normaOy)}</td>
                     <td className="fz-c-num"><Fakt f={m.oy} birlik={m.birlik} /></td>
                     <td className="fz-c-num"><Farq x={m.oy.farq} /></td>
-                    <td className="fz-c-num">{m.normaNomalum ? t('noma’lum') : fmt(m.normaJami)}</td>
+                    <td className="fz-c-num">{m.normaJami == null ? t('noma’lum') : fmt(m.normaJami)}</td>
                     <td className="fz-c-num"><Fakt f={m.jami} birlik={m.birlik} /></td>
                     <td className="fz-c-num"><Farq x={m.jami.farq} /></td>
                   </tr>

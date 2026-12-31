@@ -8,13 +8,14 @@
  *     ИТОГО ПО ГРУППЕ — pul farqi (N) yig'indisi
  *   ombor: oy boshidagi qoldiq + kirim ± ko'chirish − chiqim = oy oxiridagi qoldiq (formula)
  *   ВСЕГО — tejash / ortiqcha sarf pulda (foydaga ta'sir)
- * Formulalar jonli, `$` siz; bo'sh (noma'lum) qiymat nol emas.
+ * Formulalar jonli, `$` siz; bo'sh (noma'lum) qiymat nol emas: bittasi noma'lum yig'indi formulasi ham bo'sh qaytaradi (Excel qayta hisoblaganda ham).
  */
 import {
-  RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sumRefs, ustunHarfi,
+  RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sonRefs, sumRefs, toliqSumRefs, ustunHarfi,
   type ImzoNomlar, type Qiymat, type RasmiyUstun,
 } from '../hujjat-yozuvchi';
 import type { M29Natija, M29Sabab } from './index';
+import { m29PulNomalum } from '../m29-korinish';
 
 type Kalit = 'no' | 'kod' | 'nom' | 'birlik' | 'norma' | 'hajmOy' | 'normaOy' | 'faktOy' | 'farqOy' | 'hajmJami' | 'normaJami' | 'faktJami' | 'farqJami'
   | 'narx' | 'summa' | 'sabab' | 'kirimJami' | 'boshi' | 'kirimOy' | 'kochKirim' | 'chiqimOy' | 'kochChiqim' | 'oxiri';
@@ -52,7 +53,8 @@ const balansUstunlari = (koch: boolean): M29Ustun[] => [
   { kalit: 'oxiri', sarlavha: 'Остаток на конец месяца', kenglik: 13, tur: 'hajm', guruh: OMBOR },
 ];
 const SABAB_MANBA = { pto: 'ПТО', omborchi: 'кладовщик' } as const;
-export const m29SababMatni = (s: M29Sabab): string => `${s.matn} (${SABAB_MANBA[s.manba]}, ${s.sana.split('-').reverse().join('.')})`;
+export const m29SababMatni = (s: M29Sabab): string => `${s.matn} (${SABAB_MANBA[s.manba]}, ${s.sana.split('-').reverse().join('.')}${s.sanaBoyicha ? ', месяц — по дате записи' : ''})`;
+const TUZATISH = 'корректировка прошлых периодов';
 
 export interface M29ExportOpsiya {
   obyektNom: string;
@@ -131,19 +133,19 @@ export function m29Hujjat(n: M29Natija, o: M29ExportOpsiya): M29HujjatNatija {
     for (const m of g.materiallar) {
       no++;
       const bosh = v.r;
-      const oxir = bosh + m.ishlar.length; // bola qatorlari: bosh+1 … oxir
-      const bolaSum = (k: Kalit, qiymat: number): Qiymat => (m.ishlar.length ? { f: `SUM(${H(k)}${bosh + 1}:${H(k)}${oxir})`, v: qiymat } : qiymat);
-      const farq = (rr: number, fakt: Kalit, norma: Kalit, qiymat: number | null, faktQiymat: number | null): Qiymat =>
-        // Fakt ma'lum-u farq noma'lum (norma to'liq emas) — formula ham son chiqarmasin.
-        (qiymat == null && faktQiymat != null ? null : { f: `IF(${H(fakt)}${rr}="","",${H(fakt)}${rr}-${H(norma)}${rr})`, v: qiymat ?? '' });
+      const bolalar = m.ishlar.map((_, i) => bosh + 1 + i); // bola (ish) qatorlari
+      const bolaSum = (k: Kalit, qiymat: number | null): Qiymat => (m.ishlar.length ? { f: toliqSumRefs(H(k), bolalar), v: qiymat ?? '' } : qiymat);
+      const farq = (rr: number, fakt: Kalit, norma: Kalit, qiymat: number | null): Qiymat =>
+        ({ f: `IF(OR(${H(fakt)}${rr}="",${H(norma)}${rr}=""),"",${H(fakt)}${rr}-${H(norma)}${rr})`, v: qiymat ?? '' });
+      const sabab = [m.tuzatishOy != null ? TUZATISH : '', m.sabab ? m29SababMatni(m.sabab) : ''].filter(Boolean).join('; ');
       const b = m.balans;
       const r = v.qator('ish', (rr) => qatorXiy({
         no, kod: kodKor(m.kod), nom: m.nom, birlik: m.birlik,
-        normaOy: bolaSum('normaOy', m.normaOy), faktOy: n0(m.faktOy), farqOy: farq(rr, 'faktOy', 'normaOy', m.farqOy, m.faktOy),
-        normaJami: bolaSum('normaJami', m.normaJami), faktJami: n0(m.faktJami), farqJami: farq(rr, 'faktJami', 'normaJami', m.farqJami, m.faktJami),
+        normaOy: bolaSum('normaOy', m.normaOy), faktOy: n0(m.faktOy), farqOy: m.tuzatishOy != null ? null : farq(rr, 'faktOy', 'normaOy', m.farqOy),
+        normaJami: bolaSum('normaJami', m.normaJami), faktJami: n0(m.faktJami), farqJami: farq(rr, 'faktJami', 'normaJami', m.farqJami),
         narx: n0(m.narx),
         summa: { f: `IF(OR(${H('farqJami')}${rr}="",${H('narx')}${rr}=""),"",ROUND(${H('farqJami')}${rr}*${H('narx')}${rr},2))`, v: m.farqSummaJami ?? '' },
-        sabab: m.sabab ? m29SababMatni(m.sabab) : null, kirimJami: n0(m.kirimJami),
+        sabab: sabab || null, kirimJami: n0(m.kirimJami),
         ...(b ? {
           boshi: b.boshi, kirimOy: b.kirim, chiqimOy: b.chiqim, ...(koch ? { kochKirim: n0(b.kochKirim), kochChiqim: n0(b.kochChiqim) } : {}),
           oxiri: { f: `${H('boshi')}${rr}+${H('kirimOy')}${rr}${koch ? `+${H('kochKirim')}${rr}` : ''}-${H('chiqimOy')}${rr}${koch ? `-${H('kochChiqim')}${rr}` : ''}`, v: b.oxiri },
@@ -151,26 +153,28 @@ export function m29Hujjat(n: M29Natija, o: M29ExportOpsiya): M29HujjatNatija {
       }, oldingi.flatMap((_, k): Qiymat[] => { const x = matOy(k, m.kalit); return [x ? x.normaOy : null, x ? n0(x.faktOy) : null]; })), { daraja: 1 });
       matQatorlar.push(r);
       for (const ish of m.ishlar) {
-        const son = (x: number): Qiymat => (ish.normaNomalum && x === 0 ? null : x); // norma noma'lum — bo'sh
         const tayyor = ish.toGridan || ish.norma == null;
         v.qator('ish', (rr) => qatorXiy({
           kod: kodKor(ish.kod), nom: `   ${ish.nom}${ish.toGridan ? ' (расход по акту Ф-2)' : ''}`, birlik: ish.birlik,
           norma: ish.norma == null ? null : { n: ish.norma, uslub: 'norma' },
-          hajmOy: ish.hajmOy, normaOy: tayyor ? son(ish.normaOy) : { f: `ROUND(${H('norma')}${rr}*${H('hajmOy')}${rr},6)`, v: ish.normaOy },
-          hajmJami: ish.hajmJami, normaJami: tayyor ? son(ish.normaJami) : { f: `ROUND(${H('norma')}${rr}*${H('hajmJami')}${rr},6)`, v: ish.normaJami },
+          hajmOy: ish.hajmOy, normaOy: tayyor ? ish.normaOy : { f: `ROUND(${H('norma')}${rr}*${H('hajmOy')}${rr},6)`, v: ish.normaOy },
+          hajmJami: ish.hajmJami, normaJami: tayyor ? ish.normaJami : { f: `ROUND(${H('norma')}${rr}*${H('hajmJami')}${rr},6)`, v: ish.normaJami },
         }, oldingi.flatMap((_, k): Qiymat[] => { const x = matOy(k, m.kalit)?.ishlar.find((z) => z.qatorId === ish.qatorId); return [x ? x.normaOy : null, null]; })), { daraja: 2, rang: null }); // BL (ish) - qalin (egasi qoidasi)
       }
     }
     guruhJamiQatorlari.push(v.qator('jami', () => qatorXiy({
       nom: `ИТОГО ПО ГРУППЕ «${g.nom}» — сумма отклонения`,
-      summa: matQatorlar.length ? { f: sumRefs(H('summa'), matQatorlar), v: g.farqSummaJami ?? '' } : 0,
+      // Fakti bor har materialning og'ish summasi ma'lum bo'lishi shart (norma yoki narxi yo'q bittasi bo'lsa jami — bo'sh). Fakti yo'g'i jamiga kirmaydi.
+      summa: matQatorlar.length ? { f: `IF(${sonRefs(H('faktJami'), matQatorlar)}>${sonRefs(H('summa'), matQatorlar)},"",${sumRefs(H('summa'), matQatorlar)})`, v: g.farqSummaJami ?? '' } : 0,
     })));
   }
   v.qator('vsego', () => qatorXiy({
     nom: 'ВСЕГО: СУММА ОТКЛОНЕНИЯ (+ перерасход — убыток, − экономия — прибыль)',
-    summa: guruhJamiQatorlari.length ? { f: sumRefs(H('summa'), guruhJamiQatorlari), v: n.jami.farqSummaJami ?? '' } : 0,
+    summa: guruhJamiQatorlari.length ? { f: toliqSumRefs(H('summa'), guruhJamiQatorlari), v: n.jami.farqSummaJami ?? '' } : 0,
   }));
-  v.izoh(`Экономия по нормам: ${fmt2(n.jami.tejashSumma)} сум; перерасход сверх норм: ${fmt2(n.jami.ortiqchaSumma)} сум (по ценам сметы, без накладных и НДС).`);
+  if (!m29PulNomalum(n)) v.izoh(`Экономия по нормам: ${fmt2(n.jami.tejashSumma)} сум; перерасход сверх норм: ${fmt2(n.jami.ortiqchaSumma)} сум (по ценам сметы, без накладных и НДС).`);
+  const aniqmas = materiallar.filter((m) => m.faktJami != null && m.farqSummaJami == null).length;
+  if (aniqmas) v.izoh(`Общая сумма отклонения не определена: нет нормы расхода или цены в смете, материалов: ${aniqmas} (в экономию и перерасход выше не входят).`);
   const yakunsiz = n.diqqat.filter((d) => d.tur === 'OY_CHIQIMI_YOQ').length;
   if (yakunsiz) v.izoh(`По ${yakunsiz} материал(ам) списание внесено не за все месяцы — итог с начала строительства по ним не окончательный.`);
   if (materiallar.some((m) => m.sabab === undefined)) v.izoh('Причины отклонений не прочитаны — графа «Причина отклонения» не заполнена.');
@@ -190,4 +194,4 @@ export function m29Hujjat(n: M29Natija, o: M29ExportOpsiya): M29HujjatNatija {
 /** 1–2 belgili kod (masalan «С») — ma'nosiz, hujjatda ko'rsatilmaydi. */
 const kodKor = (k: string | null) => (k && k.trim().length > 2 ? k : null);
 const fmt2 = (x: number) => x.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmt3 = (x: number) => x.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+const fmt3 = (x: number | null) => (x == null ? 'неизвестно' : x.toLocaleString('ru-RU', { maximumFractionDigits: 3 }));

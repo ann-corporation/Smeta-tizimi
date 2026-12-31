@@ -93,7 +93,8 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
   const yubor = async () => {
     const yuboriladi = qatorlar.filter((q) => q.miqdor > 0).map(m29ChiqimToza);
     if (!yuboriladi.length) { toast(t('Chiqim qilinadigan material yo‘q (miqdor 0 dan katta bo‘lsin).'), 'warn'); return; }
-    const normalar = new Map(taklif.map((q) => [q.nomi + '|' + (q.birligi ?? ''), q.miqdor]));
+    // Normasi to'liq emas material: norma yuborilmaydi (server «noma'lum» deb oladi va PTO dan sabab so'raydi), qisman son norma bo'lib qolmasin.
+    const normalar = new Map(taklif.filter((q) => !q.normaChala).map((q) => [q.nomi + '|' + (q.birligi ?? ''), q.miqdor]));
     setBand(true);
     try {
       const r = await spisaniyaYarat({ kompaniyaId, obyektId, davr, qatorlar: spisaniyaTaklifi(yuboriladi, normalar) });
@@ -158,6 +159,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
                   <tr key={q.nomi + '|' + q.birligi + '|' + i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), q.nomi)], { nom: q.nomi })}>
                     <td>{q.nomi}
                       {q.smetaNomi && <span className="block text-[11px] text-text-mute">{t('smetada: {nom}', { nom: `${q.smetaNomi} (${q.smetaBirligi ?? '—'})` })}</span>}
+                      {q.normaChala && <span className="block text-[11px] text-warn">{t('ayrim ishlarning smeta normasi noma’lum — miqdor faqat ma’lum qismi, tekshirib kiriting')}</span>}
                       {q.oyChiqimi != null && <span className="block text-[11px] text-warn">{t('shu oyda allaqachon {n} {b} chiqim yozilgan — ikki marta yozilmasin', { n: fmt(q.oyChiqimi), b: q.smetaBirligi ?? '' })}</span>}
                     </td>
                     <td className="fz-c-unit">{q.birligi ?? '—'}</td>

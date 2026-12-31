@@ -85,3 +85,16 @@ export function bosRefs(harf: string, qatorlar: readonly number[]): string {
   }
   return g.length === 1 ? g[0] : `SUM(${g.join(',')})`;
 }
+
+/** To'ldirilgan (son bor) kataklar soni: COUNT — bo'sh va "" sanalmaydi. 255 argument cheklovi `sumRefs` dagidek. */
+export function sonRefs(harf: string, qatorlar: readonly number[]): string {
+  const parts = oraliqlar(harf, qatorlar);
+  if (!parts.length) return '0';
+  const g: string[] = [];
+  for (let i = 0; i < parts.length; i += MAX_ARG) g.push(`COUNT(${parts.slice(i, i + MAX_ARG).join(',')})`);
+  return g.length === 1 ? g[0] : `SUM(${g.join(',')})`;
+}
+
+/** To'liq yig'indi: birorta katak bo'sh (noma'lum) bo'lsa natija ham bo'sh — qisman yig'indi chiqmaydi (NULL ≠ 0). */
+export const toliqSumRefs = (harf: string, qatorlar: readonly number[]): string =>
+  `IF(${sonRefs(harf, qatorlar)}<${new Set(qatorlar).size},"",${sumRefs(harf, qatorlar)})`;

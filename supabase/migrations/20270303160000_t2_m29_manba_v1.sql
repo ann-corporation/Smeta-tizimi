@@ -7,7 +7,8 @@
 -- NIMA: 1) t2_m29_manba_v1 - yangi, FAQAT O'QISH (stable). Hisob yo'q: yozuvlar qanday bo'lsa shunday, taxminiy moslash yo'q.
 --       2) t2_sklad_mjsh_holat_v1 - 20270212009200 dagi ta'rif, bitta farq: 'qabul_qilindi' spisaniya qatorlari ham qaytadi
 --          (rad etilganlari avvalgidek null).
--- Ruxsat: a'zolik + fakt.read yoki warehouse.read; faqat service_role (/api/sb). Jadval, trigger, yozish YO'Q.
+--       Omborchi sababining oyi - yozuvning o'zida (malumot.davr, «YYYY-MM»); oyi yo'q eski yozuvda saqlangan sana oyi olinadi va davr_manba = 'sana' deb belgilanadi.
+-- Ruxsat: a'zolik + fakt.read yoki warehouse.read + obyekt doirasi (_t2_obyekt_doira_ok: brigadir faqat o'z obyekti); faqat service_role (/api/sb). Jadval, trigger, yozish YO'Q.
 -- Orqaga: .rollback.sql (eski ta'rif qaytadi). Tekshiruv: .acceptance.sql, supabase/tests/m29-manba-pglite.mjs.
 begin;
 set local lock_timeout = '3s';
@@ -17,8 +18,9 @@ begin
   if to_regclass('public.t2_m29_tasdiq') is null or to_regclass('public.t2_m29_hujjat') is null or to_regclass('public.t2_ombor_qayd') is null
      or to_regclass('public.t2_ombor_lugat') is null or to_regclass('public.t2_material_alias') is null
      or to_regclass('public.t2_sklad_kochirish_harakat') is null
-     or to_regprocedure('public.t2_sklad_mjsh_holat_v1(bigint,bigint,bigint)') is null then
-    raise exception '20270303160000: avval 20270117000004, 20270212009200, 20270218140000, 20270301170000 qo''llanishi kerak';
+     or to_regprocedure('public.t2_sklad_mjsh_holat_v1(bigint,bigint,bigint)') is null
+     or to_regprocedure('public._t2_obyekt_doira_ok(bigint,bigint,bigint)') is null then
+    raise exception '20270303160000: avval 20270117000004, 20270212009200, 20270218140000, 20270220100000, 20270301170000 qo''llanishi kerak';
   end if;
 end $$;
 
@@ -30,22 +32,26 @@ begin
   if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.read')
           or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read')) then
     raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
-  if not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) then
+  if not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id)
+     or not coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id), false) then
     return jsonb_build_object('ok', false, 'code', 'OBYEKT_BEGONA'); end if;
 
   with sabab as (
     -- PTO: faqat kuchda bo'lgan spisaniya (rad etilganining sababi hisobotga chiqmaydi). davr - spisaniya oyi.
-    select 'pto' as manba, t.davr, (coalesce(t.pto_vaqt, t.tuzildi) at time zone 'Asia/Tashkent')::date as sana, t.id, s->>'nomi' as nomi, s->>'birligi' as birligi, btrim(s->>'sabab') as sabab
+    select 'pto' as manba, t.davr, (coalesce(t.pto_vaqt, t.tuzildi) at time zone 'Asia/Tashkent')::date as sana, t.id, s->>'nomi' as nomi, s->>'birligi' as birligi, btrim(s->>'sabab') as sabab, 'tanlangan' as davr_manba
       from public.t2_m29_tasdiq t
       cross join lateral jsonb_array_elements(case when jsonb_typeof(t.pto_sabablar) = 'array' then t.pto_sabablar else '[]'::jsonb end) s
      where t.kompaniya_id = p_kompaniya_id and t.obyekt_id = p_obyekt_id and t.holat in ('mjsh_kutmoqda', 'bugalter_kutmoqda', 'qabul_qilindi')
     union all
-    -- Omborchi: har saqlash to'liq nusxa, shuning uchun har oyning OXIRGI yozuvi olinadi. davr - yozuv sanasi oyi.
-    select 'omborchi', to_char(q.sana, 'YYYY-MM'), q.sana, q.id, s->>'nom', s->>'birlik', btrim(s->>'izoh')
-      from (select distinct on (date_trunc('month', x.sana)) x.id, x.sana, x.malumot
-              from public.t2_ombor_qayd x
-             where x.kompaniya_id = p_kompaniya_id and x.obyekt_id = p_obyekt_id and x.tur = 'perasxod'
-             order by date_trunc('month', x.sana), x.id desc) q
+    -- Omborchi: har saqlash - o'z oyining to'liq nusxasi, shuning uchun har oyning OXIRGI yozuvi olinadi. Oyi aytilmagan eski yozuvlar alohida sanaladi
+    -- (bir oyda ikkalasi bo'lsa ikkalasi ham qaytadi, ustunlik oyi tanlanganida - lib/m29).
+    select 'omborchi', q.davr, q.sana, q.id, s->>'nom', s->>'birlik', btrim(s->>'izoh'), case when q.aniq then 'tanlangan' else 'sana' end
+      from (select distinct on (y.davr, y.aniq) y.* from (
+              select x.id, x.sana, x.malumot, coalesce(x.malumot->>'davr' ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$', false) as aniq,
+                     case when x.malumot->>'davr' ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$' then x.malumot->>'davr' else to_char(x.sana, 'YYYY-MM') end as davr
+                from public.t2_ombor_qayd x
+               where x.kompaniya_id = p_kompaniya_id and x.obyekt_id = p_obyekt_id and x.tur = 'perasxod') y
+             order by y.davr, y.aniq, y.id desc) q
       cross join lateral jsonb_array_elements(case when jsonb_typeof(q.malumot->'qatorlar') = 'array' then q.malumot->'qatorlar' else '[]'::jsonb end) s
   ), nom as (
     select 1 as tartib, a.id, a.alias_nom as alias, a.kanonik_nom_key as kanonik, a.kanonik_birlik_key as birlik, a.kompaniya_id is null as umumiy
@@ -56,7 +62,7 @@ begin
   ), nom_k as (select n.* from nom n order by n.umumiy, n.tartib, n.id desc limit 10001)
   select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id,
     'sabablar', coalesce((select jsonb_agg(jsonb_build_object('manba', s.manba, 'davr', s.davr, 'sana', s.sana,
-        'nomi', s.nomi, 'birligi', s.birligi, 'sabab', s.sabab) order by s.davr, s.manba, s.id) from sabab s where s.sabab <> '' and coalesce(s.nomi, '') <> ''), '[]'::jsonb),
+        'nomi', s.nomi, 'birligi', s.birligi, 'sabab', s.sabab, 'davr_manba', s.davr_manba) order by s.davr, s.manba, s.id) from sabab s where s.sabab <> '' and coalesce(s.nomi, '') <> ''), '[]'::jsonb),
     'kochirish', coalesce((select jsonb_agg(jsonb_build_object('sana', k.sana, 'tomon', h.tomon, 'nomi', h.nomi, 'birligi', h.birligi, 'miqdor', h.miqdor,
         'raqam', k.raqam) order by k.sana, k.id, h.qator_no)
       from public.t2_sklad_kochirish_harakat h join public.t2_sklad_kochirish k on k.id = h.kochirish_id

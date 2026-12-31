@@ -23,6 +23,8 @@ on:
       - 'supabase/migrations/*t2_taminot_chegara*'
       - 'supabase/migrations/*t2_kompaniya_sozlama*'
       - 'supabase/tests/taminot-chegara-pglite.mjs'
+      - 'supabase/migrations/*t2_m29_manba*'
+      - 'supabase/tests/m29-manba-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -60,3 +62,5 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ai-oqish-pglite.mjs
       - name: Ta'minot chegaralari (kompaniya sozlamasi kaliti)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/taminot-chegara-pglite.mjs
+      - name: M-29 manbalari (sabab oyi, kochirish, obyekt doirasi)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/m29-manba-pglite.mjs

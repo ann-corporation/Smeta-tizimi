@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hujjatTekshir } from '../hujjat-yozuvchi';
 import { m29DiqqatXaritasi, m29PulKesim } from '../m29-korinish';
-import { m29Hujjat } from './export';
+import { m29Hujjat, m29SababMatni } from './export';
 import { m29Hisobla, type M29F2Qator, type M29Kirish, type M29Natija, type M29SkladQator, type M29SmetaQator } from './index';
 
 const bl = (id: number, hajm: number, nom = `ИШ ${id}`): M29SmetaQator => ({ id, ota_id: null, tur: 'bl', kod: `Е${id}-1`, nom, birlik: 'М3', hajm, narx: null, kat: null });
@@ -38,7 +38,7 @@ describe('1. fakt faqat chiqim yozilgan bo‘lsa ma’lum', () => {
   it('norma noma’lum ish bajarilgan — chala norma ustidan «ortiqcha» chiqmaydi', () => {
     const smeta = [bl(1, 10), mat(2, 1, 'ЦЕМЕНТ'), { ...bl(3, 0), hajm: null }, mat(4, 3, 'ЦЕМЕНТ', { norma: null, hajm: null })];
     const n = m29Hisobla({ smeta, f2: [f2(1, '2026-09', 5, 7), f2(3, '2026-09', 4, 7)], sklad: [sk('rasxod', '2026-09-20', 'ЦЕМЕНТ', 14)] }, '2026-09');
-    expect(topM(n, 'ЦЕМЕНТ')).toMatchObject({ normaJami: 10, faktJami: 14, farqJami: null, farqOy: null });
+    expect(topM(n, 'ЦЕМЕНТ')).toMatchObject({ normaJami: null, normaMalumJami: 10, faktJami: 14, farqJami: null, farqOy: null });
     expect(turlar(n)).toContain('NORMA_YOQ'); expect(turlar(n)).not.toContain('PERERASXOD');
   });
 });
@@ -111,6 +111,13 @@ describe('7. og‘ish sababi', () => {
   it('shu oy normada, boshidan beri ortiqcha — oldingi oy sababi yetarli', () => {
     const n = m29Hisobla({ ...asos, sklad: [sk('rasxod', '2026-08-20', 'ЦЕМЕНТ', 13), sk('rasxod', '2026-09-20', 'ЦЕМЕНТ', 10)], sabablar: [s('pto', '2026-08', 'eski')] }, '2026-09');
     expect(topM(n, 'ЦЕМЕНТ').sabab?.matn).toBe('eski'); expect(turlar(n)).not.toContain('SABAB_YOQ');
+  });
+  it('oyi yozilmagan eski yozuv (sana bo‘yicha): oyi aniq yozuvdan keyin turadi va belgilanadi', () => {
+    const eski = { ...s('omborchi', '2026-09', 'eski yozuv', '2026-09-30'), sanaBoyicha: true };
+    const n = m29Hisobla({ ...asos, sabablar: [eski] }, '2026-09');
+    expect(topM(n, 'ЦЕМЕНТ').sabab).toEqual({ matn: 'eski yozuv', manba: 'omborchi', sana: '2026-09-30', sanaBoyicha: true });
+    expect(m29SababMatni(topM(n, 'ЦЕМЕНТ').sabab!)).toBe('eski yozuv (кладовщик, 30.09.2026, месяц — по дате записи)');
+    expect(topM(m29Hisobla({ ...asos, sabablar: [eski, s('omborchi', '2026-09', 'oyi aniq', '2026-09-02')] }, '2026-09'), 'ЦЕМЕНТ').sabab).toEqual({ matn: 'oyi aniq', manba: 'omborchi', sana: '2026-09-02' });
   });
   it('sabablar o‘qilmagan — «yozilmagan» deb da’vo qilinmaydi', () => {
     const n = m29Hisobla(asos, '2026-09');

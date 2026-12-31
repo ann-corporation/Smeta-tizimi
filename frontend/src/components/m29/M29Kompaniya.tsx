@@ -67,8 +67,8 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
 
   const son = (key: string, header: string, f: (x: M29OyXulosa) => number | null, yomon = false): Ustun => ({ key, header, type: 'number', value: (q) => (q.x ? f(q.x) : null),
     ...(yomon ? { render: (q: Qator) => { const v = q.x ? f(q.x) : null; return v == null ? <span className="text-text-mute">—</span> : <span className={v > 0 ? 'font-semibold text-danger' : ''}>{v}</span>; } } : {}) });
-  const pul = (key: string, header: string, f: (x: M29OyXulosa) => number, kesim: (x: M29OyXulosa) => M29OyXulosa['ortiqchaKesim']): Ustun => ({ key, header, type: 'money', minWidth: 130, value: (q) => (q.x ? f(q.x) : null),
-    render: (q) => (q.x ? <SummaJuft rejim="ustamali" kichik obyektId={q.id} ustamasiz={f(q.x)} katKesim={kesim(q.x)} className="items-end text-right" /> : <span className="text-text-mute">—</span>) });
+  const pul = (key: string, header: string, f: (x: M29OyXulosa) => number | null, kesim: (x: M29OyXulosa) => M29OyXulosa['ortiqchaKesim']): Ustun => ({ key, header, type: 'money', minWidth: 130, value: (q) => (q.x ? f(q.x) : null),
+    render: (q) => (q.x && f(q.x) != null ? <SummaJuft rejim="ustamali" kichik obyektId={q.id} ustamasiz={f(q.x)} katKesim={kesim(q.x)} className="items-end text-right" /> : <span className="text-text-mute">—</span>) });
   const ustunlar: Ustun[] = [
     { key: 'obyekt', header: t('Obyekt'), primary: true, minWidth: 220, value: (q) => q.nom,
       render: (q) => <span>{q.nom}
@@ -108,6 +108,8 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
         <div className="flex flex-wrap gap-1.5 text-[12px]">
           <span className="fz-chip fz-chip--danger">{t('{n} ta obyektda ortiqcha sarf', { n: bor.filter((x) => x.ortiqchaSoni > 0).length })}</span>
           <span className="fz-chip fz-chip--warn">{t('{n} ta material fakti noma’lum', { n: bor.reduce((s, x) => s + x.faktYoqSoni, 0) })}</span>
+          {bor.some((x) => x.normaYoqSoni > 0) && <span className="fz-chip fz-chip--warn">{t('{n} ta material normasi noma’lum — farqi hisoblanmaydi', { n: bor.reduce((s, x) => s + x.normaYoqSoni, 0) })}</span>}
+          {bor.some((x) => x.tuzatishSoni > 0) && <span className="fz-chip">{t('{n} ta materialda oldingi davrlar tuzatmasi — ortiqcha sarf emas', { n: bor.reduce((s, x) => s + x.tuzatishSoni, 0) })}</span>}
           {bor.every((x) => x.sababsizSoni != null) && <span className="fz-chip fz-chip--warn">{t('{n} ta ortiqcha sarfda sabab yozilmagan', { n: bor.reduce((s, x) => s + (x.sababsizSoni ?? 0), 0) })}</span>}
           {bor.some((x) => x.narxsizSoni > 0) && <span className="fz-chip">{t('{n} ta materialning narxi yo‘q — summaga kirmagan', { n: bor.reduce((s, x) => s + x.narxsizSoni, 0) })}</span>}
         </div>

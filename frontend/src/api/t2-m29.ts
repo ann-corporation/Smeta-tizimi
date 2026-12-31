@@ -65,7 +65,8 @@ export async function m29Bekor(p: { kompaniyaId: number; hujjatId: number; sabab
 
 /** Chiqim taklifi qatori. smetaNomi — ombordagi nom smetadagidan boshqacha bo'lsa (faqat ekranda). oyChiqimi — shu oyda allaqachon yozilgan
  *  chiqim (smeta birligida): ustiga yana yozilsa ikki marta yechiladi, foydalanuvchi ko'rib hal qiladi. */
-export type M29ChiqimTaklif = M29ChiqimQator & { smetaNomi?: string; oyChiqimi?: number; smetaBirligi?: string | null };
+export type M29ChiqimTaklif = M29ChiqimQator & { smetaNomi?: string; oyChiqimi?: number; smetaBirligi?: string | null;
+  /** Smeta normasi yo'q ish ham bor: miqdor — faqat ma'lum qismi. */ normaChala?: boolean };
 /** Serverga ketadigan qator: ekran uchun qo'shimcha maydonlarsiz. */
 export const m29ChiqimToza = (q: M29ChiqimTaklif): M29ChiqimQator => ({ nomi: q.nomi, birligi: q.birligi, miqdor: q.miqdor, ...(q.qatorlar ? { qatorlar: q.qatorlar } : {}) });
 
@@ -77,17 +78,19 @@ const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
  * yuborilsa «qoldiq yetmaydi» chiqar yoki ikkinchi (minus) qoldiq ochilardi. Ombor bitta materialni bir necha yozilishda tutsa —
  * qoldig'i borlaridan ketma-ket olinadi; yetmagani eng katta qoldiqli nomda qoladi (server ogohlantiradi).
  */
-export function m29ChiqimTaklifi(materiallar: ReadonlyArray<{ nom: string; birlik: string | null; normaOy: number; faktOy?: number | null;
-  ishlar?: ReadonlyArray<{ qatorId?: number | null; normaOy: number }>;
+export function m29ChiqimTaklifi(materiallar: ReadonlyArray<{ nom: string; birlik: string | null; normaOy: number | null; normaMalumOy?: number; faktOy?: number | null;
+  ishlar?: ReadonlyArray<{ qatorId?: number | null; normaOy: number | null }>;
   omborNomlari?: ReadonlyArray<{ nomi: string; birligi: string | null; koef: number; qoldiq: number }> }>): M29ChiqimTaklif[] {
-  return materiallar.filter((m) => m.normaOy > 1e-9).flatMap((m) => {
-    const idlar = [...new Set((m.ishlar ?? []).filter((i) => i.normaOy > 1e-9 && Number.isSafeInteger(i.qatorId) && (i.qatorId as number) > 0).map((i) => i.qatorId as number))];
-    const qator = (nomi: string, birligi: string | null, miqdor: number): M29ChiqimTaklif => ({ nomi, birligi, miqdor: r6(miqdor),
+  return materiallar.flatMap((m) => {
+    const norma = m.normaOy ?? m.normaMalumOy ?? 0;
+    if (norma <= 1e-9) return [];
+    const idlar = [...new Set((m.ishlar ?? []).filter((i) => (i.normaOy == null || i.normaOy > 1e-9) && Number.isSafeInteger(i.qatorId) && (i.qatorId as number) > 0).map((i) => i.qatorId as number))];
+    const qator = (nomi: string, birligi: string | null, miqdor: number): M29ChiqimTaklif => ({ nomi, birligi, miqdor: r6(miqdor), ...(m.normaOy == null ? { normaChala: true } : {}),
       ...(idlar.length ? { qatorlar: idlar.map((qator_id) => ({ qator_id })) } : {}),
       ...(nomi !== m.nom || (birligi ?? '') !== (m.birlik ?? '') ? { smetaNomi: m.nom, smetaBirligi: m.birlik } : {}), ...((m.faktOy ?? 0) > 1e-9 ? { oyChiqimi: m.faktOy as number, smetaBirligi: m.birlik } : {}) });
     const ombor = m.omborNomlari ?? [];
-    if (!ombor.length) return [qator(m.nom, m.birlik, m.normaOy)];
-    let kerak = m.normaOy;
+    if (!ombor.length) return [qator(m.nom, m.birlik, norma)];
+    let kerak = norma;
     const olindi = ombor.map((o) => { const x = Math.max(0, Math.min(r6(o.qoldiq * o.koef), kerak)); kerak = r6(kerak - x); return x; });
     olindi[0] = r6(olindi[0] + kerak);
     return ombor.map((o, i) => qator(o.nomi, o.birligi, olindi[i] / o.koef)).filter((q) => q.miqdor > 0);
@@ -137,7 +140,7 @@ export async function m29ManbaOl(p: { kompaniyaId: number; obyektId: number }): 
     if (!j?.ok || !n || n.ok !== true || ![n.sabablar, n.kochirish, n.nomlar, n.davrlar].every(Array.isArray)) return { ok: false, yoqilmagan: j?.code === 'FUNKSIYA_YOQ' };
     const q = (x: unknown) => x as Array<Record<string, unknown>>;
     return { ok: true, natija: {
-      sabablar: q(n.sabablar).map((s) => ({ manba: s.manba === 'pto' ? 'pto' as const : 'omborchi' as const, davr: String(s.davr ?? ''), sana: String(s.sana ?? ''), nomi: matn(s.nomi), birligi: matn(s.birligi), sabab: String(s.sabab ?? '') })),
+      sabablar: q(n.sabablar).map((s) => ({ manba: s.manba === 'pto' ? 'pto' as const : 'omborchi' as const, davr: String(s.davr ?? ''), sana: String(s.sana ?? ''), nomi: matn(s.nomi), birligi: matn(s.birligi), sabab: String(s.sabab ?? ''), ...(s.davr_manba === 'sana' ? { sanaBoyicha: true } : {}) })),
       kochirish: q(n.kochirish).map((s) => ({ sana: String(s.sana ?? ''), tomon: s.tomon === 'kirim' ? 'kirim' as const : 'chiqim' as const, nomi: matn(s.nomi), birligi: matn(s.birligi), miqdor: sonYoki(s.miqdor) })),
       sinonimlar: q(n.nomlar).map((s) => ({ alias: String(s.alias ?? ''), kanonik: String(s.kanonik ?? ''), birlik: matn(s.birlik) })),
       sinonimKesildi: n.nomlar_kesildi === true,

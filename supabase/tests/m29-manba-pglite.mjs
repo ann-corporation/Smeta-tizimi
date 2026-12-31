@@ -37,10 +37,14 @@ begin if not public.t2_permission_allowed_v2(k, a, p) then raise exception 'PERM
 create function public.t2_audit_yoz(k bigint, a text, b text, c bigint, d text, e text, f text) returns void language sql as $f$ select $f$;
 create function public.t2_ombor_kirish_v1(a bigint, k bigint, s bigint, yoz boolean) returns text language sql as $f$ select 'OK' $f$;
 insert into public.t2_kompaniya values (1, 'A'), (2, 'B');
+-- Doira (haqiqiy _t2_obyekt_doira_ok 20270220100000): 30 - brigadir, faqat 1-obyektga biriktirilgan.
+create table public.doira(actor bigint, obyekt bigint); insert into public.doira values (30, 1);
+create function public._t2_obyekt_doira_ok(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint) returns boolean language sql stable as
+  $$ select not exists (select 1 from public.doira d where d.actor = p_actor_id) or exists (select 1 from public.doira d where d.actor = p_actor_id and d.obyekt = p_obyekt_id) $$;
 insert into public.t2_obyekt values (1, 'O1', 1), (2, 'O2', 1), (3, 'OB', 2);
-insert into public.t2_foydalanuvchi values (10, 'Prorab'), (11, 'PTO'), (12, 'Omborchi'), (13, 'Bugalter'), (15, 'Mehmon'), (20, 'B');
+insert into public.t2_foydalanuvchi values (10, 'Prorab'), (11, 'PTO'), (12, 'Omborchi'), (13, 'Bugalter'), (15, 'Mehmon'), (20, 'B'), (30, 'Brigadir');
 insert into public.ruxsat values (1, 10, 'fakt.write'), (1, 10, 'fakt.read'), (1, 11, 'f2.approve'), (1, 11, 'fakt.read'), (1, 12, 'warehouse.receive'), (1, 12, 'warehouse.read'),
-  (1, 13, 'accounting.approve'), (1, 13, 'warehouse.read'), (1, 15, 'financial.read'), (2, 20, 'fakt.read');
+  (1, 13, 'accounting.approve'), (1, 13, 'warehouse.read'), (1, 15, 'financial.read'), (2, 20, 'fakt.read'), (1, 30, 'fakt.read');
 insert into public.t2_qator(obyekt_id, kompaniya_id, tur, kod, nom, birlik) values (1, 1, 'mat', 'C1', 'SEMENT', 'т');
 insert into public.t2_sklad_qoldiq(kompaniya_id, obyekt_id, turi, nomi, birligi, qoldiq) values (1, 1, 'mat', 'Sement', 'т', 1000);
 `);
@@ -71,6 +75,7 @@ assert.equal((await manba(12)).ok, true); // warehouse.read ham yetadi
 await assert.rejects(manba(15), /PERMISSION_DENIED/);
 await assert.rejects(manba(20), /NOT_MEMBER/);
 assert.equal((await manba(10, 3)).code, 'OBYEKT_BEGONA');
+assert.deepEqual([(await manba(30, 1)).ok, await manba(30, 2)], [true, { ok: false, code: 'OBYEKT_BEGONA' }]); // brigadir: faqat o'z obyekti
 
 // Spisaniya: PTO sababi bilan -> MJSh -> bugalter.
 const t0 = await r1(`select public.t2_sklad_mjsh_tayinla_v1(13, 1, 1, 12, 'buyruq', $1::uuid) r`, [randomUUID()]);
@@ -108,7 +113,16 @@ await qayd(1, '2026-10-05', [{ nom: 'Sement', birlik: 'т', izoh: 'eski sabab' }
 await qayd(1, '2026-10-20', [{ nom: 'Sement', birlik: 'т', izoh: ' Yomg‘irda buzildi ' }, { nom: 'Qum', birlik: 'м3', izoh: '' }]);
 await qayd(2, '2026-10-21', [{ nom: 'Sement', birlik: 'т', izoh: 'boshqa obyekt' }]);
 m = await manba(10);
-assert.deepEqual(m.sabablar.filter((s) => s.manba === 'omborchi'), [{ manba: 'omborchi', davr: '2026-10', sana: '2026-10-20', nomi: 'Sement', birligi: 'т', sabab: 'Yomg‘irda buzildi' }]);
+assert.deepEqual(m.sabablar.filter((s) => s.manba === 'omborchi'), [{ manba: 'omborchi', davr: '2026-10', sana: '2026-10-20', nomi: 'Sement', birligi: 'т', sabab: 'Yomg‘irda buzildi', davr_manba: 'sana' }]);
+// Yangi yozuv oyini o'zi aytadi (malumot.davr): oktabr sababi dekabrda saqlansa ham oktabrniki; o'sha oyning oxirgi yozuvi kuchda.
+const qayd2 = (sana, davr, qatorlar) => r1(`select public.t2_ombor_qayd_yoz_v1(12, 1, 5, 'perasxod', 1, $1::date, $2::jsonb, $3::uuid) r`, [sana, { davr, izoh: {}, qatorlar }, randomUUID()]);
+await qayd2('2026-12-02', '2026-10', [{ nom: 'Sement', birlik: 'т', izoh: 'birinchi matn' }]);
+await qayd2('2026-12-03', '2026-10', [{ nom: 'Sement', birlik: 'т', izoh: 'oktabrda qolip qiyshaygan' }]);
+await qayd2('2026-12-04', 'buzuq', [{ nom: 'Sement', birlik: 'т', izoh: 'oyi noto‘g‘ri yozilgan' }]);
+m = await manba(10);
+assert.deepEqual(m.sabablar.filter((s) => s.manba === 'omborchi').map((s) => [s.davr, s.davr_manba, s.sana, s.sabab]), [
+  ['2026-10', 'sana', '2026-10-20', 'Yomg‘irda buzildi'], ['2026-10', 'tanlangan', '2026-12-03', 'oktabrda qolip qiyshaygan'], ['2026-12', 'sana', '2026-12-04', 'oyi noto‘g‘ri yozilgan']]);
+assert.equal(m.sabablar.find((s) => s.manba === 'pto').davr_manba, 'tanlangan');
 
 // Ko'chirish: har obyekt o'z tomonini ko'radi; bekor qilingani kirmaydi.
 await db.exec(`insert into public.t2_sklad_kochirish(kompaniya_id, raqam, sana, beruvchi_obyekt_id, qabul_obyekt_id, sabab, sorov, operation_id, yozdi) values

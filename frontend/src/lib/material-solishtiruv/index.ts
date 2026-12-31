@@ -26,6 +26,8 @@ export type SolishtirQator = {
   obyektQoldiq: number | null;
   /** true — birliklarni bitta birlikka keltirib bo'lmadi, ustunlar null. */
   birlikNizo: boolean;
+  /** true — miqdori yozilmagan kirim bor: qabul noma'lum («kirim yo'q» emas). */
+  qabulNomalum?: true;
 };
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
@@ -38,29 +40,30 @@ export function materialSolishtir(k: SolishtirKirish, lugat?: BirlikLugati): Sol
   const nomlar = new Map<string, string>();
   for (const q of hammasi) if (!bosh(q.nomi)) { const kl = nomKaliti(q.nomi as string); if (!nomlar.has(kl)) nomlar.set(kl, String(q.nomi).trim()); }
 
-  const yig = (royxat: readonly MiqdorQator[], kalit: string, mb: MaterialBirlik | undefined): { qiymat: number | null; nizo: boolean } => {
-    let s: number | null = null, nizo = false;
+  const yig = (royxat: readonly MiqdorQator[], kalit: string, mb: MaterialBirlik | undefined): { qiymat: number | null; nizo: boolean; nomalum: boolean } => {
+    let s: number | null = null, nizo = false, nomalum = false;
     for (const q of royxat) {
-      if (bosh(q.nomi) || nomKaliti(q.nomi as string) !== kalit || q.miqdor == null) continue;
+      if (bosh(q.nomi) || nomKaliti(q.nomi as string) !== kalit) continue;
+      if (q.miqdor == null) { nomalum = true; continue; } // bittasi noma'lum — jami ham noma'lum (qisman son chiqmaydi)
       const m = asosiyMiqdor(q.miqdor, q.birligi, mb, lugat);
       if (m == null) { nizo = true; continue; }
       s = (s ?? 0) + m;
     }
-    return { qiymat: s == null ? null : r6(s), nizo };
+    return { qiymat: s == null || nomalum ? null : r6(s), nizo, nomalum };
   };
 
   const out: SolishtirQator[] = [];
   for (const [kalit, nomi] of nomlar) {
     const mb = birlik.get(kalit);
     const n = yig(k.norma, kalit, mb), q = yig(k.qabul, kalit, mb), c = yig(k.chiqarilgan, kalit, mb);
-    const m = k.m29 ? yig(k.m29, kalit, mb) : { qiymat: null, nizo: false };
+    const m = k.m29 ? yig(k.m29, kalit, mb) : { qiymat: null, nizo: false, nomalum: true };
     const nizo = n.nizo || q.nizo || c.nizo || m.nizo;
     // M-29 ro'yxati o'qilgan, lekin shu materialga yozuv yo'q — yozilgani 0 (ma'lum), o'qilmagan bo'lsa null.
-    const m29 = k.m29 ? (m.qiymat ?? 0) : null;
+    const m29 = m.nomalum ? null : (m.qiymat ?? 0);
     out.push({
       kalit, nomi, birligi: mb?.asosiy ?? null, norma: n.qiymat, qabul: q.qiymat, chiqarilgan: c.qiymat, m29,
       obyektQoldiq: q.qiymat != null && m29 != null && !nizo ? r6(q.qiymat - m29) : null,
-      birlikNizo: nizo || (mb?.nizo != null),
+      birlikNizo: nizo || (mb?.nizo != null), ...(q.nomalum ? { qabulNomalum: true as const } : {}),
     });
   }
   return out.sort((a, b) => a.nomi.localeCompare(b.nomi, 'ru'));
@@ -71,7 +74,7 @@ export function materialSolishtir(k: SolishtirKirish, lugat?: BirlikLugati): Sol
  * `izi` null — M-29 yozuvlari o'qilmadi (ustun noma'lum). Faqat m29_hujjat_id bor chiqimlar "M-29 bilan yozilgan" hisoblanadi.
  */
 export function solishtiruvKirishiQur(p: {
-  norma: ReadonlyArray<{ nom: string; birlik: string | null; normaJami: number }>;
+  norma: ReadonlyArray<{ nom: string; birlik: string | null; normaJami: number | null }>;
   sklad: ReadonlyArray<{ operatsiya: string; nomi: string | null; birligi: string | null; obyomi: number | null }>;
   izi: ReadonlyArray<{ nomi: string; birligi: string | null; miqdor: number; m29_hujjat_id: number | null }> | null;
 }): SolishtirKirish {
@@ -120,6 +123,7 @@ export function kamMateriallar(kerak: readonly MiqdorQator[], solishtiruv: reado
     const s = byKalit.get(kl);
     const kerakM = r6(x.miqdor);
     if (x.nizo || s?.birlikNizo) { out.push({ nomi: x.nomi, birligi: x.birligi, kerak: kerakM, bor: null, yetmaydi: null, sabab: 'BIRLIK_NIZO' }); continue; }
+    if (s?.qabulNomalum) { out.push({ nomi: x.nomi, birligi: x.birligi, kerak: kerakM, bor: null, yetmaydi: null, sabab: 'QOLDIQ_NOMA_LUM' }); continue; }
     if (!s || s.qabul == null || s.qabul <= 1e-9) { out.push({ nomi: x.nomi, birligi: x.birligi, kerak: kerakM, bor: s?.qabul == null ? null : 0, yetmaydi: kerakM, sabab: 'KIRIM_YOQ' }); continue; }
     if (s.obyektQoldiq == null) { out.push({ nomi: x.nomi, birligi: x.birligi, kerak: kerakM, bor: null, yetmaydi: null, sabab: 'QOLDIQ_NOMA_LUM' }); continue; }
     if (kerakM > s.obyektQoldiq + 1e-9) out.push({ nomi: x.nomi, birligi: x.birligi, kerak: kerakM, bor: s.obyektQoldiq, yetmaydi: r6(kerakM - s.obyektQoldiq), sabab: 'KIRIM_KAM' });

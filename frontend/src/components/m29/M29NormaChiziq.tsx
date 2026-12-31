@@ -15,6 +15,7 @@ function m29HolatMatni(n: M29Nisbat): { matn: string; rang: string } {
     case 'mos': return { matn: t('normada'), rang: 'var(--text-dim)' };
     case 'faktYoq': return { matn: t('fakt noma’lum'), rang: 'var(--warn)' };
     case 'normasiz': return { matn: t('normasiz chiqim'), rang: 'var(--danger)' };
+    case 'normaNomalum': return { matn: t('norma noma’lum'), rang: 'var(--warn)' };
     default: return { matn: '—', rang: 'var(--text-mute)' };
   }
 }

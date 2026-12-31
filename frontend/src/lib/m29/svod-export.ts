@@ -45,11 +45,17 @@ export function m29SvodHujjat(qatorlar: readonly M29SvodQator[], o: { kompaniya:
       : [i + 1, q.obyekt, null, null, null, null, null, null, null, x === null ? 'не рассчитан — в итог не входит' : 'нет данных за месяц']) as Qiymat[]));
   });
   const bor = qatorlar.map((q) => q.x).filter((x): x is M29OyXulosa => !!x);
-  const jami = (c: string, f: (x: M29OyXulosa) => number): Qiymat => ({ f: sumRefs(c, rlar), v: yigindi2(bor.map(f)) });
+  const jami = (c: string, f: (x: M29OyXulosa) => number | null): Qiymat => {
+    const l = bor.map(f).filter((q): q is number => q != null);
+    return bor.length && !l.length ? null : { f: sumRefs(c, rlar), v: yigindi2(l) };
+  };
   v.qator('vsego', () => [null, 'ВСЕГО', null, jami('D', (x) => x.ortiqchaOy), jami('E', (x) => x.tejashOy), jami('F', (x) => x.ortiqchaJami), jami('G', (x) => x.tejashJami), jami('H', (x) => x.faktYoqSoni),
     bor.some((x) => x.sababsizSoni == null) ? null : jami('I', (x) => x.sababsizSoni ?? 0), null]);
   const narxsiz = bor.reduce((s, x) => s + x.narxsizSoni, 0), yoq = qatorlar.filter((q) => q.x === null).length;
   if (narxsiz) v.izoh(`Материалов с отклонением без цены в смете: ${narxsiz} — в суммы не входят.`);
+  const yig = (f: (x: M29OyXulosa) => number) => bor.reduce((s, x) => s + f(x), 0);
+  if (yig((x) => x.normaYoqSoni)) v.izoh(`Материалов без нормы расхода: ${yig((x) => x.normaYoqSoni)} — отклонение по ним не определено и в суммы не входит.`);
+  if (yig((x) => x.tuzatishSoni)) v.izoh(`Корректировка прошлых периодов по Ф-2, материалов: ${yig((x) => x.tuzatishSoni)} — перерасходом за месяц не считается.`);
   if (yoq) v.izoh(`Не рассчитано объектов: ${yoq} — итог неполный.`);
   v.imzo(imzoTomonlari(['СОСТАВИЛ', 'ПРОВЕРИЛ']));
   const { bytes } = rasmiyKitob([v], { tur: 'm29' });

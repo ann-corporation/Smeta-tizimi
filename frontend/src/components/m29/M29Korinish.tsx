@@ -4,7 +4,7 @@ import { t, tilLocale } from '../../i18n/til';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import type { M29Diqqat, M29Material, M29Natija, M29Sabab, M29Sinonim } from '../../lib/m29';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
-import { m29DiqqatXaritasi, m29FarqHolat, m29GuruhKesim, m29EngKopChetlanish, m29MaterialNisbat, m29PulKesim, m29Xulosa } from '../../lib/m29-korinish';
+import { m29DiqqatXaritasi, m29FarqHolat, m29GuruhKesim, m29EngKopChetlanish, m29MalumQism, m29MaterialNisbat, m29PulKesim, m29PulNomalum, m29Xulosa } from '../../lib/m29-korinish';
 import { M29NormaChiziq } from './M29NormaChiziq';
 import { M29ChetlanishDiagramma } from './M29Chetlanish';
 import { M29OmborBalansi } from './M29OmborBalansi';
@@ -25,6 +25,7 @@ const DIQQAT_TURLARI = [
   { tur: 'ASOSSIZ_CHIQIM', nom: 'Tasdiqlangan F2 da ishi yo‘q, lekin skladdan chiqarilgan — qayerga ishlatildi?', qisqa: 'F2 da ishi yo‘q — qayerga ishlatildi?', muhim: true },
   { tur: 'PERERASXOD', nom: 'Normadan ortiq sarf', qisqa: 'normadan ortiq sarf', muhim: true },
   { tur: 'SABAB_YOQ', nom: 'Ortiqcha sarf bor, sababi yozilmagan', qisqa: 'sabab yozilmagan', muhim: true },
+  { tur: 'MIQDOR_YOQ', nom: 'Sklad yozuvida miqdor yo‘q — haqiqiy sarf yoki qoldiq noma’lum', qisqa: 'sklad yozuvida miqdor yo‘q', muhim: true },
   { tur: 'F2_QATOR_YOQ', nom: 'F-2 qatorlari smetada topilmadi (almashtirilgan versiya) — norma to‘liq emas', qisqa: 'F-2 qatori topilmadi', muhim: true },
   { tur: 'OY_CHIQIMI_YOQ', nom: 'Oy chiqimi kiritilmagan — boshidan beri natija yakuniy emas', qisqa: 'oy chiqimi yo‘q — yakuniy emas', muhim: false },
   { tur: 'SKLAD_KIRITILMAGAN', nom: 'Norma bo‘yicha sarflangan, sklad chiqimi kiritilmagan (haqiqiy sarf noma’lum)', qisqa: 'sklad chiqimi kiritilmagan', muhim: false },
@@ -34,7 +35,7 @@ const DIQQAT_TURLARI = [
 const DIQQAT_TUR = new Map<M29Diqqat['tur'], (typeof DIQQAT_TURLARI)[number]>(DIQQAT_TURLARI.map((d) => [d.tur, d]));
 
 function muammoli(m: M29Material): boolean {
-  return (m.faktJami == null && m.normaJami > 0) || (m.farqJami != null && m.farqJami > 1e-9);
+  return m.normaJami == null || (m.faktJami == null && (m.normaJami > 0 || m.faktMalumJami != null)) || (m.farqJami != null && m.farqJami > 1e-9);
 }
 
 /** Imzoli farq → modul + so'z («ortiqcha» / «tejaldi»), rang bilan. Belgi (+/−) ko'rsatilmaydi. */
@@ -51,10 +52,15 @@ function Farq({ x, pulda = false }: { x: number | null | undefined; pulda?: bool
   );
 }
 
+/** Noma'lum — «noma'lum», ma'lum qismi bo'lsa «10 + noma'lum» (0 yoki qisman son yakuniy bo'lib ko'rinmasin). */
+function NomalumSon({ malum }: { malum: number | null }) {
+  return <span className="text-text-mute">{malum == null ? t('noma’lum') : t('{n} + noma’lum', { n: fmt(malum) })}</span>;
+}
+
 /** Og'ish sababi: matn, kim yozgan va qachon. undefined — sabablar o'qilmagan. */
 function SababMatni({ s }: { s: M29Sabab | null | undefined }) {
   if (!s) return <span className="text-text-mute">—</span>;
-  return <span className="block max-w-[260px] whitespace-normal text-[12px]">{s.matn}<small className="block text-text-mute">{s.manba === 'pto' ? t('PTO') : t('omborchi')} · {s.sana.split('-').reverse().join('.')}</small></span>;
+  return <span className="block max-w-[260px] whitespace-normal text-[12px]">{s.matn}<small className="block text-text-mute">{s.manba === 'pto' ? t('PTO') : t('omborchi')} · {s.sana.split('-').reverse().join('.')}{s.sanaBoyicha ? <> · {t('oyi saqlangan sana bo‘yicha')}</> : null}</small></span>;
 }
 
 /** Pul farqi jami: so'z + ustamali/ustamasiz juftlik. Noma'lum — «—». */
@@ -93,6 +99,7 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
   const xulosa = useMemo(() => m29Xulosa(natija), [natija]);
   const diqqatXarita = useMemo(() => m29DiqqatXaritasi(natija), [natija]);
   const chetlanish = useMemo(() => m29EngKopChetlanish(natija), [natija]);
+  const pulNomalum = m29PulNomalum(natija);
   const kesim = useMemo(() => ({ tejash: m29PulKesim(natija, 'tejash'), ortiqcha: m29PulKesim(natija, 'ortiqcha'), sof: m29PulKesim(natija, 'sof') }), [natija]);
   const almashtir = (k: string) => setOchiq((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const hammasiniOch = (on: boolean) => {
@@ -102,7 +109,7 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
     setOchiq(s);
   };
 
-  const muhimDiqqat = natija.diqqat.filter((d) => d.tur === 'SMETADA_YOQ' || d.tur === 'ASOSSIZ_CHIQIM' || d.tur === 'PERERASXOD' || d.tur === 'F2_QATOR_YOQ').length;
+  const muhimDiqqat = natija.diqqat.filter((d) => d.tur === 'SMETADA_YOQ' || d.tur === 'ASOSSIZ_CHIQIM' || d.tur === 'PERERASXOD' || d.tur === 'F2_QATOR_YOQ' || d.tur === 'MIQDOR_YOQ').length;
   const yakunsiz = natija.diqqat.filter((d) => d.tur === 'OY_CHIQIMI_YOQ').length;
   const Son = ({ x, d = 3, cls = '' }: { x: number | null | undefined; d?: number; cls?: string }) =>
     x == null ? <span className="text-text-mute">—</span> : <span className={cls}>{fmt(x, d)}</span>;
@@ -115,9 +122,10 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
 
   const diqqatBelgilari = (m: M29Material) => {
     const list = (diqqatXarita.get(m.kalit) ?? []).filter((d: M29Diqqat) => faktBor || d.tur !== 'SKLAD_KIRITILMAGAN');
-    if (!list.length) return null;
+    if (!list.length && m.tuzatishOy == null) return null;
     return (
       <span className="mt-0.5 flex flex-wrap gap-1">
+        {m.tuzatishOy != null && <span className="fz-chip" title={t('Bu oyda chiqim yo‘q, F-2 da minus tuzatish bor: {n} {b} oldingi oylarniki — ortiqcha sarf emas.', { n: fmt(Math.abs(m.normaOy ?? 0)), b: m.birlik ?? '' })}>{t('oldingi davrlar tuzatmasi')}</span>}
         {list.map((d, i) => {
           const tur = DIQQAT_TUR.get(d.tur);
           const cls = tur?.muhim ? 'fz-chip--danger' : d.tur === 'NARX_FARQLI' ? '' : 'fz-chip--warn';
@@ -139,19 +147,20 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
               <div className="mt-1 flex flex-wrap gap-1 text-[11px] font-semibold">
                 {xulosa.ortiqchaSoni > 0 && <span className="fz-chip fz-chip--danger">{t('{n} ta normadan oshgan', { n: xulosa.ortiqchaSoni + xulosa.normasizSoni })}</span>}
                 {xulosa.tejaldiSoni > 0 && <span className="fz-chip fz-chip--accent">{t('{n} ta tejalgan', { n: xulosa.tejaldiSoni })}</span>}
+                {xulosa.normaNomalumSoni > 0 && <span className="fz-chip fz-chip--warn">{t('{n} ta normasi noma’lum', { n: xulosa.normaNomalumSoni })}</span>}
                 {xulosa.faktYoqSoni > 0 && <span className="fz-chip fz-chip--warn">{t('{n} ta fakti noma’lum', { n: xulosa.faktYoqSoni })}</span>}
               </div>
             </Korsatkich>
             <Korsatkich nom={t('Tejash (normadan kam)')} ikon={<TrendingDown size={15} />} rang="var(--ok)" ost={t('smeta narxida')}>
-              <SummaJuft obyektId={oid} ustamasiz={natija.jami.tejashSumma} katKesim={kesim.tejash} />
+              {pulNomalum ? <span className="text-text-mute" title={t('Ayrim materiallarning narxi yoki normasi noma’lum')}>—</span> : <SummaJuft obyektId={oid} ustamasiz={natija.jami.tejashSumma} katKesim={kesim.tejash} />}
               {yakunsiz > 0 && <span className="fz-chip fz-chip--warn mt-1 text-[11px]" data-testid="m29-yakunsiz">{t('{n} ta materialda oy chiqimi yo‘q — yakuniy emas', { n: yakunsiz })}</span>}
             </Korsatkich>
             <Korsatkich nom={t('Ortiqcha sarf (normadan ko‘p)')} ikon={<TrendingUp size={15} />} rang="var(--danger)" ost={t('smeta narxida')}>
-              <SummaJuft obyektId={oid} ustamasiz={natija.jami.ortiqchaSumma} katKesim={kesim.ortiqcha} />
+              {pulNomalum ? <span className="text-text-mute" title={t('Ayrim materiallarning narxi yoki normasi noma’lum')}>—</span> : <SummaJuft obyektId={oid} ustamasiz={natija.jami.ortiqchaSumma} katKesim={kesim.ortiqcha} />}
             </Korsatkich>
             <Korsatkich nom={t('Sof natija')} ikon={<Scale size={15} />} ost={t('ortiqcha sarf − tejash')}>
               {natija.jami.farqSummaJami == null
-                ? <span className="text-text-mute" title={t('Ayrim materiallar narxi noma’lum')}>—</span>
+                ? <span className="text-text-mute" title={t('Ayrim materiallarning narxi yoki normasi noma’lum')}>—</span>
                 : <span className="flex flex-col gap-0.5">
                   <span className={`text-[12px] font-semibold ${natija.jami.farqSummaJami > 0 ? 'text-danger' : 'text-ok'}`}>{natija.jami.farqSummaJami > 0 ? t('Zarar — normadan ortiq sarflangan') : t('Foyda — normadan kam sarflangan')}</span>
                   <SummaJuft obyektId={oid} ustamasiz={Math.abs(natija.jami.farqSummaJami)} katKesim={kesim.sof} />
@@ -160,12 +169,12 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
             <M29ChetlanishDiagramma royxat={chetlanish} />
             <div className="fz-panel sm:col-span-2 xl:col-span-4">
               <div className="fz-panel__h"><span>{t('Materiallar holati')}</span><span>{t('{n} ta material', { n: xulosa.materialSoni })}</span></div>
-              <div className="fz-split" role="img" aria-label={t('Normadan oshgan: {o} · normada: {m} · tejalgan: {t} · fakt noma’lum: {f}', { o: xulosa.ortiqchaSoni + xulosa.normasizSoni, m: xulosa.mosSoni, t: xulosa.tejaldiSoni, f: xulosa.faktYoqSoni })}>
-                {([['var(--danger)', xulosa.ortiqchaSoni + xulosa.normasizSoni], ['var(--text-mute)', xulosa.mosSoni], ['var(--ok)', xulosa.tejaldiSoni], ['var(--warn)', xulosa.faktYoqSoni]] as const)
+              <div className="fz-split" role="img" aria-label={t('Normadan oshgan: {o} · normada: {m} · tejalgan: {t} · fakt noma’lum: {f} · norma noma’lum: {n}', { n: xulosa.normaNomalumSoni, o: xulosa.ortiqchaSoni + xulosa.normasizSoni, m: xulosa.mosSoni, t: xulosa.tejaldiSoni, f: xulosa.faktYoqSoni })}>
+                {([['var(--danger)', xulosa.ortiqchaSoni + xulosa.normasizSoni], ['var(--text-mute)', xulosa.mosSoni], ['var(--ok)', xulosa.tejaldiSoni], ['var(--warn)', xulosa.faktYoqSoni], ['var(--warn-soft)', xulosa.normaNomalumSoni]] as const)
                   .filter(([, n]) => n > 0).map(([c, n]) => <i key={c} style={{ background: c, flexGrow: n }} />)}
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-text-dim">
-                {([['var(--danger)', t('normadan oshgan'), xulosa.ortiqchaSoni + xulosa.normasizSoni], ['var(--text-mute)', t('normada'), xulosa.mosSoni], ['var(--ok)', t('tejalgan'), xulosa.tejaldiSoni], ['var(--warn)', t('fakt noma’lum'), xulosa.faktYoqSoni]] as const).map(([c, nom, n]) => (
+                {([['var(--danger)', t('normadan oshgan'), xulosa.ortiqchaSoni + xulosa.normasizSoni], ['var(--text-mute)', t('normada'), xulosa.mosSoni], ['var(--ok)', t('tejalgan'), xulosa.tejaldiSoni], ['var(--warn)', t('fakt noma’lum'), xulosa.faktYoqSoni], ['var(--warn-soft)', t('norma noma’lum'), xulosa.normaNomalumSoni]] as const).map(([c, nom, n]) => (
                   <span key={nom} className="inline-flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{nom}<b className="tabular-nums text-text">{n}</b></span>
                 ))}
               </div>
@@ -256,7 +265,7 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
                         const mOchiq = ochiq.has('m:' + m.kalit);
                         const nis = m29MaterialNisbat(m);
                         const yomon = nis.holat === 'ortiqcha' || nis.holat === 'normasiz';
-                        const izoh = t('Norma: {n} · fakt: {f} {b}', { n: fmt(m.normaJami), f: fmt(m.faktJami), b: m.birlik ?? '' });
+                        const izoh = t('Norma: {n} · fakt: {f} {b}', { n: m.normaJami == null ? t('noma’lum') : fmt(m.normaJami), f: fmt(m.faktJami), b: m.birlik ?? '' });
                         return (
                           <Fragment key={'m' + m.kalit}>
                             <tr className={m.ishlar.length ? 'cursor-pointer' : ''} onClick={() => m.ishlar.length && almashtir('m:' + m.kalit)} data-holat={nis.holat} {...bog(() => [
@@ -273,11 +282,11 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
                                 </div>
                               </td>
                               <td className="fz-c-unit">{m.birlik}</td>
-                              <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}><Son x={m.normaOy} /></td>
-                              {faktBor && <td className="fz-c-num"><Son x={m.faktOy} /></td>}
-                              <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}><Son x={m.normaJami} /></td>
+                              <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}>{m.normaOy == null ? <NomalumSon malum={m29MalumQism(m.normaOy, m.normaMalumOy)} /> : <Son x={m.normaOy} />}</td>
+                              {faktBor && <td className="fz-c-num">{m.faktMalumOy != null ? <NomalumSon malum={m29MalumQism(m.faktOy, m.faktMalumOy)} /> : <Son x={m.faktOy} />}</td>}
+                              <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}>{m.normaJami == null ? <NomalumSon malum={m29MalumQism(m.normaJami, m.normaMalumJami)} /> : <Son x={m.normaJami} />}</td>
                               {faktBor && <>
-                                <td className="fz-c-num"><Son x={m.faktJami} cls="font-semibold" /></td>
+                                <td className="fz-c-num">{m.faktMalumJami != null ? <NomalumSon malum={m29MalumQism(m.faktJami, m.faktMalumJami)} /> : <Son x={m.faktJami} cls="font-semibold" />}</td>
                                 <td><M29NormaChiziq n={nis} izoh={izoh} /></td>
                                 <td className="fz-c-num"><Farq x={m.farqJami} /></td>
                                 <td className="fz-c-num"><Farq x={m.farqSummaJami} pulda /></td>
@@ -301,9 +310,9 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
                                   </span>
                                 </td>
                                 <td className="fz-c-unit">{ish.birlik}</td>
-                                <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}><Son x={ish.normaNomalum && !ish.normaOy ? null : ish.normaOy} /></td>
+                                <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}>{ish.normaOy == null ? <NomalumSon malum={null} /> : <Son x={ish.normaOy} />}</td>
                                 {faktBor && <td />}
-                                <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}><Son x={ish.normaNomalum && !ish.normaJami ? null : ish.normaJami} /></td>
+                                <td className="fz-c-num" style={{ borderLeft: '1px solid var(--border)' }}>{ish.normaJami == null ? <NomalumSon malum={null} /> : <Son x={ish.normaJami} />}</td>
                                 {faktBor && <td colSpan={5} />}
                                 <td style={{ borderLeft: '1px solid var(--border)' }} />
                               </tr>

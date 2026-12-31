@@ -31,6 +31,15 @@ describe('M29Korinish — sabab, balans, ishlar', () => {
     const q = within(screen.getByTestId('m29-balans')).getAllByRole('row')[1];
     expect(q.textContent?.replace(/\s/g, '')).toMatch(/Цементт400013027/); // boshi 40, kirim 0, keldi 0, chiqim 13, berildi 0, oxiri 27
   });
+  it('norma qisman noma’lum: «10 + noma’lum», ortiqcha deyilmaydi', () => {
+    const k = kirish(13, false);
+    k.smeta = [...k.smeta, { id: 3, ota_id: null, tur: 'bl', kod: 'E2', nom: 'Devor', birlik: 'м3', hajm: 10, narx: null, kat: null }, { id: 4, ota_id: 3, tur: 'mat', kod: null, nom: 'Цемент', birlik: 'т', hajm: null, narx: 100, norma: null, kat: 'МАТ' }] as never;
+    k.f2 = [...k.f2, { qator_id: 3, oy: '2026-09-01', hajm: 5, akt_holat: 'tasdiqlangan', akt_id: 7 }] as never;
+    render(<M29Korinish natija={m29Hisobla(k, '2026-09')} obyektId={7} />);
+    expect(document.body.textContent).toMatch(/10 \+ noma’lum/); expect(document.body.textContent).toMatch(/normadan oshgan0.*norma noma’lum1/);
+    expect(document.body.textContent).not.toMatch(/Ortiqcha sarf \(normadan ko‘p\)summa 0/); // yagona material noma'lum: 0 emas
+    expect(screen.queryByText('sabab yozilmagan')).toBeNull();
+  });
   it('sababsiz ortiqcha — belgisi bor', () => {
     render(<M29Korinish natija={m29Hisobla(kirish(13, false), '2026-09')} obyektId={7} />);
     expect(screen.getByText('sabab yozilmagan')).toBeTruthy();

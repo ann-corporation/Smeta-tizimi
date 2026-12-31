@@ -14,7 +14,7 @@ const EPS = 1e-9;
 /** Chiziq shkalasi: fakt normadan 2 baravardan oshsa ham norma belgisi 50% da qoladi. */
 const SHKALA_MAX = 2;
 
-export type M29Holat = 'ortiqcha' | 'tejaldi' | 'mos' | 'faktYoq' | 'normasiz' | 'bosh';
+export type M29Holat = 'ortiqcha' | 'tejaldi' | 'mos' | 'faktYoq' | 'normasiz' | 'normaNomalum' | 'bosh';
 
 export type M29Nisbat = {
   holat: M29Holat;
@@ -29,8 +29,9 @@ export type M29Nisbat = {
   kesilgan: boolean;
 };
 
-/** Boshidan beri (yoki oy) norma ↔ fakt nisbati. Fakt null — noma'lum, nol emas. */
-export function m29Nisbat(norma: number, fakt: number | null): M29Nisbat {
+/** Boshidan beri (yoki oy) norma ↔ fakt nisbati. Norma yoki fakt null — noma'lum, nol emas: foiz va «oshgan» chiqmaydi. */
+export function m29Nisbat(norma: number | null, fakt: number | null): M29Nisbat {
+  if (norma == null) return { holat: 'normaNomalum', foiz: null, farqFoiz: null, normaJoy: 0, faktUzun: 0, kesilgan: false };
   if (fakt == null) return { holat: norma > EPS ? 'faktYoq' : 'bosh', foiz: null, farqFoiz: null, normaJoy: norma > EPS ? 1 : 0, faktUzun: 0, kesilgan: false };
   if (norma <= EPS) {
     return fakt > EPS
@@ -56,24 +57,30 @@ export type M29Xulosa = {
   mosSoni: number;
   faktYoqSoni: number;
   normasizSoni: number;
+  /** Smeta normasi yo'q ish bor — oshgan-oshmagani noma'lum. */
+  normaNomalumSoni: number;
   /** Kamida bitta materialda sklad chiqimi bor (aks holda haqiqiy sarf butunlay noma'lum). */
   faktBor: boolean;
 };
 
 export function m29Xulosa(n: M29Natija): M29Xulosa {
-  const r: M29Xulosa = { materialSoni: 0, ortiqchaSoni: 0, tejaldiSoni: 0, mosSoni: 0, faktYoqSoni: 0, normasizSoni: 0, faktBor: false };
+  const r: M29Xulosa = { materialSoni: 0, ortiqchaSoni: 0, tejaldiSoni: 0, mosSoni: 0, faktYoqSoni: 0, normasizSoni: 0, normaNomalumSoni: 0, faktBor: false };
   for (const g of n.guruhlar) for (const m of g.materiallar) {
     r.materialSoni++;
-    if (m.faktJami != null) r.faktBor = true;
+    if (m.faktJami != null || m.faktMalumJami != null) r.faktBor = true;
     const h = m29MaterialNisbat(m).holat;
     if (h === 'ortiqcha') r.ortiqchaSoni++;
     else if (h === 'tejaldi') r.tejaldiSoni++;
     else if (h === 'mos') r.mosSoni++;
     else if (h === 'faktYoq') r.faktYoqSoni++;
     else if (h === 'normasiz') r.normasizSoni++;
+    else if (h === 'normaNomalum') r.normaNomalumSoni++;
   }
   return r;
 }
+
+/** «10 + noma'lum» yoki null: noma'lum qism bor, ma'lum qismi nol emas. */
+export const m29MalumQism = (jami: number | null, malum: number | undefined): number | null => (jami == null && malum != null && Math.abs(malum) > EPS ? malum : null);
 
 /** Diqqat yozuvidagi material nomi — `m29Hisobla` dagi bilan bir xil shakl. */
 const diqqatNomi = (m: Pick<M29Material, 'nom' | 'birlik'>) => `${m.nom} (${m.birlik ?? '—'})`;
@@ -118,6 +125,13 @@ export function m29PulKesim(n: M29Natija, tur: M29PulTur, davr: 'jami' | 'oy' = 
   return k;
 }
 
+/** Birorta material farqi ham hisoblanmagan, noma'lumi esa bor: tejash/ortiqcha «0» emas — noma'lum. */
+export function m29PulNomalum(n: M29Natija, davr: 'jami' | 'oy' = 'jami'): boolean {
+  const mats = n.guruhlar.flatMap((g) => g.materiallar), s = (m: (typeof mats)[number]) => (davr === 'oy' ? m.farqSummaOy : m.farqSummaJami);
+  const nomalum = (m: (typeof mats)[number]) => s(m) == null && (davr === 'oy' ? m.tuzatishOy == null && !(m.normaOy === 0 && m.faktOy == null && m.faktMalumOy == null) : true);
+  return mats.some(nomalum) && !mats.some((m) => s(m) != null);
+}
+
 /** Bitta guruhning pul farqi kesimi (modul; belgi alohida so'z bilan). */
 export function m29GuruhKesim(g: M29Natija['guruhlar'][number]): KatKesim {
   const k = bosKatKesim();
@@ -140,7 +154,7 @@ export function m29EngKopChetlanish(n: M29Natija, limit = 8): M29Chetlanish[] {
   const r: M29Chetlanish[] = [];
   for (const g of n.guruhlar) for (const m of g.materiallar) {
     const x = m29MaterialNisbat(m);
-    if (x.foiz == null || m.faktJami == null || (x.holat !== 'ortiqcha' && x.holat !== 'tejaldi')) continue;
+    if (x.foiz == null || m.faktJami == null || m.normaJami == null || (x.holat !== 'ortiqcha' && x.holat !== 'tejaldi')) continue;
     r.push({ kalit: m.kalit, nom: m.nom, birlik: m.birlik ?? null, norma: m.normaJami, fakt: m.faktJami, foiz: x.foiz, holat: x.holat });
   }
   r.sort((a, b) => Math.abs(b.foiz - 100) - Math.abs(a.foiz - 100));

@@ -111,7 +111,7 @@ describe('M-29 — oylar bo‘yicha ustunlar (egasi 2026-09-30)', () => {
     const row = v.kataklar.find((k) => k.matn === 'ПЕСОК')!.ref.replace(/^[A-Z]+/, '');
     expect(Number(v.kataklar.find((k) => k.ref === `F${row}`)?.v)).toBe(10); // avgust norma
     expect(Number(v.kataklar.find((k) => k.ref === `G${row}`)?.v)).toBe(9);  // avgust fakt
-    expect(v.kataklar.find((k) => k.ref === `K${row}`)?.f).toBe(`IF(J${row}="","",J${row}-I${row})`); // sentyabr farqi
+    expect(v.kataklar.find((k) => k.ref === `K${row}`)?.f).toBe(`IF(OR(J${row}="",I${row}=""),"",J${row}-I${row})`); // sentyabr farqi
     // R — og'ish sababi, S — jami kirim, T boshi, U kirim, V chiqim, W — oy oxiridagi qoldiq (avval «kirim − fakt» edi: oy balansi yo'q edi).
     expect(v.kataklar.find((k) => k.ref === `W${row}`)?.f).toBe(`T${row}+U${row}-V${row}`);
   });
