@@ -28,9 +28,9 @@ $eski$, $yangi$  ov as (select x.* from public._t2_f2_qoralama_qator_v1(p_qorala
 $yangi$]]);
 
 -- Egasi tasdiqlagan tiklash: hujjatning o'z podvali bor aktda foiz satrlari ham imzolangan hujjatdagidek chiqadi (jami baribir muhrdan).
-select pg_temp.svod_yama('public._t2_f2_imzo_tikla_v1(bigint[],boolean)', array[
-  array[$eski$jsonb_build_object('imzo', jsonb_build_object('ustamasiz', p.ishora * (v_o->>'ustamasiz')::numeric, 'manba', 'reestr'))
-               || case when p.manba in ('import', 'backfill') and not p.tekshiruv ? 'avto' then '{"svod_qoida": "hujjat"}'::jsonb else '{}'::jsonb end$eski$, $yangi$jsonb_build_object('imzo', jsonb_build_object('ustamasiz', p.ishora * (v_o->>'ustamasiz')::numeric, 'manba', 'reestr'))$yangi$]]);
+select pg_temp.svod_yama('public._t2_f2_muhr_yoz_v1(bigint,text,numeric,numeric,numeric,text)', array[
+  array[$eski$           || case when p_manba = 'reestr' and p.manba in ('import', 'backfill') and not p.tekshiruv ? 'avto' then '{"svod_qoida": "hujjat"}'::jsonb else '{}'::jsonb end
+           || case when p.tekshiruv ? 'imzo' or p.tekshiruv ? 'hujjat_asl'$eski$, $yangi$           || case when p.tekshiruv ? 'imzo' or p.tekshiruv ? 'hujjat_asl'$yangi$]]);
 
 drop trigger if exists t2_akt_podval_svod_qoida_trg on public.t2_akt_podval;
 drop function if exists public._t2_akt_podval_svod_qoida_trg_v1();

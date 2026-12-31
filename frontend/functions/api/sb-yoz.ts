@@ -4489,6 +4489,8 @@ export const onRequestPost: PagesFunction<{
       if (rad) return Response.json({ ok: false, code: 'KIRISH_RAD_BLOK', error: rad }, { status: 409 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
+      const biznes = bazaBiznesKodi(matn);
+      if (biznes) return xavfsizXato(biznes, 409, matn);
       let code = '';
       try { code = JSON.parse(matn).code || ''; } catch { /* Faqat xavfsiz xabar qaytadi. */ }
       return Response.json({ ok: false, error: code === '40001' || code === 'PT409'

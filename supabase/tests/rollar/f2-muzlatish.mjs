@@ -131,7 +131,7 @@ await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one
     await sql(`delete from t2_akt_podval where akt_id = any($1::bigint[])`, [[f, st]]); await foiz('РИСК', 0);
     await sql(`set session_replication_role = replica`); await sql(`insert into t2_svod_yaxlit(kompaniya_id, obyekt_id, qator_id, turi, faol, sabab) values ($1, $2, $3, 'ustamasiz', true, 'sinov')`, [K, o, r['Armatura A500']]); await sql(`set session_replication_role = origin`);
     const SIL = await akt(f); rost('endi u boshqa summa ko\'rsatadi', SIL[1] < IMZO[1], [SIL, IMZO]); teng('stornosi ham siljigan, teskari ishora bilan', await akt(st), SIL.map((x) => -x));
-    const tikla = async (idlar, yoz = false) => (await one(`select _t2_f2_imzo_tikla_v1($1::bigint[], $2) x`, [idlar, yoz])).x;
+    const tikla = async (idlar, yoz = false) => (await one(`select _t2_f2_imzo_tikla_v1($1::bigint[], $2, $3::jsonb) x`, [idlar, yoz, { kim: 'egasi', summa: Object.fromEntries((await sql(`select akt_id, qqs_bilan::float8 b from t2_f2_reestr_jami where akt_id = any($1::bigint[]) and holat = 'faol'`, [idlar])).map((x) => [x.akt_id, x.b])) }])).x;
     teng("reestrdagi yozuvni tizimning o'zi yozgan bo'lsa dalil emas: rad", (await tikla([f])).rad.map((x) => x.sabab), ['REESTRDA_QOLDA_YOZILGAN_IKKI_JAMI_YOQ']);
     await sql(`update t2_f2_reestr_jami set kim = 'actor:' || $2 where akt_id = any($1::bigint[]) and holat = 'faol'`, [[f], String(pto.id)]);
     teng('reestrda imzolangan raqam turibdi', await one(`select qqssiz::float8 a, qqs_bilan::float8 b from t2_f2_reestr_jami where akt_id = $1 and holat = 'faol'`, [f]), { a: IMZO[0], b: IMZO[1] });
@@ -151,7 +151,7 @@ await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one
     const f5 = await yangiAkt('2027-04-01', 'F2-15', 2); await tasdiq(f5); await sql(`update t2_f2_reestr_jami set kim = 'actor:1', qqssiz = $2, qqs_bilan = $3 where akt_id = $1 and holat = 'faol'`, [f5, ...IMZO]);
     teng('ikkinchi F-2 ham muhrlandi', [(await tikla([f5], true)).ok, await akt(f5)], [true, IMZO]); const belgi = { raw_snapshot: { source: 'storno', stornoOf: String(f5) } };
     const qis = await yangiAkt('2027-05-01', 'F2-15Q', -1, belgi); await tasdiq(qis); teng('qisman storno: yarmi, akt foizidan', await akt(qis), kas(50000, 1700000).map((x) => -x));
-    const tol = await yangiAkt('2027-06-01', 'F2-15T', -2, belgi); await tasdiq(tol); teng("to'liq storno: imzolangan summaning aynan teskarisi", await akt(tol), IMZO.map((x) => -x));
+    const tol = await yangiAkt('2027-06-01', 'F2-15T', -1, belgi); await tasdiq(tol); const Q1 = await akt(qis), Q2 = await akt(tol); teng("qolgan yarmi: imzolangan summaning qoldig'i, uchalasi birga aynan nol", IMZO.map((x, i) => Math.round((x + Q1[i] + Q2[i]) * 100)), [0, 0]);
     const izoh = await rpc('t2_raqam_hisob_izoh_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_akt_id: f }); rost('«raqam qayerdan» izohi imzolangan jamini aytadi', /imzolangan hujjatdan olingan/.test(JSON.stringify(izoh)), izoh?.code);
   });
 

@@ -39,6 +39,20 @@
     "frontend/src/lib/f2-hujjat.ts",
     "frontend/src/lib/f2-pereraschet.ts",
     "frontend/src/umumiy/ui/useAktPodvallar.ts",
+    "frontend/functions/_shared/xato.ts",
+    "frontend/functions/_shared/xato.test.ts",
+    "frontend/src/admin/sahifalar/F2PodvalBackfillOyna.tsx",
+    "frontend/src/admin/sahifalar/F2TayyorlashNative.tsx",
+    "frontend/src/api/t2-f2-storno.ts",
+    "frontend/src/api/t2-transport.ts",
+    "frontend/src/lib/f2-oylik-paket/portfel.ts",
+    "frontend/src/lib/f2-tayyor.ts",
+    "frontend/src/lib/nakopitelniy-akt-ustun.ts",
+    "frontend/src/lib/nakopitelniy-vedomost-export.ts",
+    "frontend/src/lib/nakopitelniy-imzolangan-jami.test.ts",
+    "frontend/src/lib/f2-storno-transport.test.ts",
+    "frontend/src/lib/f2-tayyorlash-storno-transport.test.tsx",
+    "frontend/src/lib/transport-yoy/useTransport.ts",
     "frontend/e2e/rollar/*",
     "frontend/functions/_shared/tomon-nishon.ts",
     "frontend/src/admin/sahifalar/M29Ombor.tsx",
@@ -47,5 +61,5 @@
     "frontend/src/i18n/lugat/qism/rol-sikl-ekran.json"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiyalar prodga qo'llanmagan. Boshqa ishlar egaligidagi topilmalar tuzatilmagan, ular docs/ROL_SIKL_SINOVI.md da."
+  "note": "Migratsiyalar prodga qo'llanmagan. Boshqa ishlar egaligidagi topilmalar tuzatilmagan, ular docs/ROL_SIKL_SINOVI.md da. Umumiy fayl: frontend/functions/api/sb-yoz.ts da bitta kichik hunk (qator qo'shishda baza sabab kodi)."
 }

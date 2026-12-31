@@ -63,7 +63,7 @@ await db.exec(`update t2_akt_podval set tekshiruv = '{"yoq_kodlar": []}', versiy
 ok("belgini tushirib qoldirgan yozuv qoidani o'zgartirmaydi", (await belgi(961)) === null && (await belgi(971)) === 'hujjat' && bir(await jami()) === bir(j2));
 
 const [siz, bil] = j0[970].slice(1); await db.exec(`insert into t2_f2_reestr_jami(kompaniya_id, shartnoma_id, akt_id, raqam, oy, qqssiz, qqs_bilan, holat, kim) values (904, 944, 961, '961', '2026-01-01', ${siz}, ${bil}, 'faol', 'actor:1')`);
-const tikla = async (yoz) => (await q(`select _t2_f2_imzo_tikla_v1(array[961]::bigint[], $1) x`, [yoz]))[0].x;
+const tikla = async (yoz) => (await q(`select _t2_f2_imzo_tikla_v1(array[961]::bigint[], $1, $2::jsonb) x`, [yoz, { kim: 'sinov', summa: { 961: bil } }]))[0].x;
 const k = await tikla(false); ok("tiklash ko'rigi: oldin, keyin, bazada o'zgarish yo'q", k.ok && Number(k.aktlar[0].oldin) === j0[961][2] && Number(k.aktlar[0].keyin) === bil && bir(await jami()) === bir(j2), bir(k));
 const y = await tikla(true), j3 = await jami(); ok("egasining «ha» sidan keyin F-2 va to'liq stornolari imzolangan summada, boshqasi joyida", y.ok && bir(j3[961]) === bir(j0[970]) && [962, 975].every((i) => bir(j3[i]) === bir(teskari(j0[970]))) && [963, 964, 965, 971, 972, 973, 974].every((i) => bir(j3[i]) === bir(j2[i])), bir([y, j3]));
 const pz = (await q(`select _t2_summa_paket_hisob_v1(g.agg, p.nk) x from t2_akt_podval p, _t2_summa_agg_v1(array[914]::bigint[], 'aktlar', array[961]::bigint[], null, null, 'bor', '') g where p.akt_id = 961`))[0].x;

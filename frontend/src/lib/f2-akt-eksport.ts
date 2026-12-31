@@ -70,7 +70,7 @@ function bargQoidasiBilan(b: PereraschetBlok, otalar: ReadonlySet<number>, yaxli
   if (pul.length === b.qatorlar.length && !yaxlitBor) return b;
   const kesim = bosKesim();
   let jami = 0; let nomalum = 0;
-  for (const q of pul) { kesimgaQosh(kesim, q.kat, q.summa, f2YaxlitQator(yaxlitIds, { id: q.qatorId, kat: q.kat })); if (q.summa == null) nomalum++; else jami = qoshA(jami, q.summa); }
+  for (const q of pul) { kesimgaQosh(kesim, q.kat, q.summa, f2YaxlitQator(yaxlitIds, { id: q.qatorId, kat: q.kat }), q.trUsul); if (q.summa == null) nomalum++; else jami = qoshA(jami, q.summa); }
   return { ...b, kesim, jami: yaxlit2(jami), nomalum };
 }
 
