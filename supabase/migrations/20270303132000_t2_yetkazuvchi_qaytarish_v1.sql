@@ -134,13 +134,13 @@ begin
   return v_soni;
 end $$;
 
--- Qaytarishning minus qatori qo'lda bekor qilinmaydi va o'zgartirilmaydi: aks holda qarz oshib, hisob varag'i bilan ajralib qoladi. Asl qator bekor qilinsa minuslari ham u bilan bekor bo'ladi.
+-- Qaytarishning minus qatori qo'lda bekor qilinmaydi va o'zgartirilmaydi (noma'lum summani to'ldirish mumkin): aks holda qarz oshib, hisob varag'i bilan ajralib qoladi. Asl qator bekor qilinsa minuslari ham u bilan bekor bo'ladi.
 create or replace function public._t2_qarz_asos_qaytish_trg() returns trigger
 language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
 begin
   if old.asl_asos_id is not null then
     if (new.holat <> 'faol' or new.asl_asos_id is distinct from old.asl_asos_id or new.shartnoma_id is distinct from old.shartnoma_id or new.sklad_harakat_id is distinct from old.sklad_harakat_id
-        or new.tur <> old.tur or round(new.hajm, 6) is distinct from round(old.hajm, 6) or new.summa is distinct from old.summa)
+        or new.tur <> old.tur or round(new.hajm, 6) is distinct from round(old.hajm, 6) or (old.summa is not null and new.summa is distinct from old.summa))
        and exists (select 1 from public.t2_qarz_asos a where a.id = old.asl_asos_id and a.holat = 'faol') then
       raise exception 'QAYTARISH_QATORI' using errcode = 'P0001'; end if;
   elsif new.holat <> 'faol' then

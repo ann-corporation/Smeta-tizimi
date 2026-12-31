@@ -268,7 +268,7 @@ try {
   assert.equal((await qaytar(await nazorat(hs, 0.4))).ok, true); assert.equal(num((await q1(`select sum(summa) s from public.t2_qarz_asos where nomi='Sepma'`)).s), 6624.29, 'qolgan qarz hisob bilan teng');
   // Narxi yozilmagan qarz: summa noma'lumligicha (0 emas).
   const hn = await toqri('Narxsiz', 4); await eskiSana(hn); await db.query(`insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, sana, nomi, birlik, hajm, sklad_harakat_id) values (1,1,'yetkazib_berish',$1,'Narxsiz','m3',4,$2)`, [oyOldin, hn]);
-  assert.equal((await qaytar(await nazorat(hn, 1))).ok, true); assert.equal((await q1(`select summa from public.t2_qarz_asos where nomi='Narxsiz' and hajm<0`)).summa, null);
+  assert.equal((await qaytar(await nazorat(hn, 1))).ok, true); assert.equal((await q1(`select summa from public.t2_qarz_asos where nomi='Narxsiz' and hajm<0`)).summa, null); await db.exec(`savepoint toldir; update public.t2_qarz_asos set summa=-100 where nomi='Narxsiz' and hajm<0; rollback to savepoint toldir`);
   // Asl kirim narxi keyin qo'yilsa qaytarish yozuvi ham shu narxni oladi; oldin qo'yilgan bo'lsa — darrov shu narxda yoziladi.
   const mn = async h => num((await q1(`select narx from public.t2_sklad_harakat where c11_juft_id=$1`, [h])).narx); assert.equal(await mn(hn), null); await db.query(`insert into public.t2_ombor_narx_keyin (kompaniya_id, harakat_id, narx, kim) values (1,$1,250,'actor:13')`, [hn]); assert.equal(await mn(hn), 250);
   const hk2 = await toqri('Keyin narx', 5); await eskiSana(hk2); await db.query(`insert into public.t2_ombor_narx_keyin (kompaniya_id, harakat_id, narx, kim) values (1,$1,40,'actor:13')`, [hk2]); assert.equal((await qaytar(await nazorat(hk2, 2))).ok, true); assert.equal(await mn(hk2), 40);
