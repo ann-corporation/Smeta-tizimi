@@ -7,7 +7,7 @@ import { ilovaKeshTozala } from '../_shared/ilova-darvoza';
 
 /**
  * Ombor yozuvlari: write-command-policy «warehouse.write|document.write» (ikkalasidan biri) deydi —
- * ijaradorlik tekshiruvi ham shu talabni qo'llashi kerak (omborchida faqat warehouse.write bor).
+ * ijaradorlik tekshiruvi ham shu talabni qo'llashi kerak (omborchida faqat warehouse.write bor). document.write yo'lida fakt.write ham kerak.
  */
 const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key', SESSIYA_KALIT: 'k'.repeat(32) };
 const OP = '11111111-1111-4111-8111-111111111111';
@@ -37,14 +37,15 @@ const HOLATLAR = [
 ];
 
 describe.each(HOLATLAR)('$amal ruxsati', ({ rpc: nom, body }) => {
-  it.each(['warehouse.write', 'document.write'])('faqat %s bor foydalanuvchi yoza oladi', async (ruxsat) => {
-    const { res, rpc, json } = await chaqir(body, ['company.read', ruxsat]);
+  it.each([['warehouse.write'], ['document.write', 'fakt.write']])('%s %s bor foydalanuvchi yoza oladi', async (...ruxsat) => {
+    const { res, rpc, json } = await chaqir(body, ['company.read', ...ruxsat.filter(Boolean)]);
     expect(res.status).toBe(200);
     expect(json.ok).toBe(true);
     expect(rpc).toContain(nom);
   });
-  it('ikkalasi ham yo‘q — 403, bazaga yetmaydi', async () => {
-    const { res, rpc, json } = await chaqir(body, ['company.read', 'warehouse.read']);
+  /* 20270303210800: document.write ning o'zi (geodezist, smetachi, yurist ...) omborga yozishga yetmaydi. */
+  it.each(['warehouse.read', 'document.write'])('faqat %s — 403, bazaga yetmaydi', async (ruxsat) => {
+    const { res, rpc, json } = await chaqir(body, ['company.read', ruxsat]);
     expect(res.status).toBe(403);
     expect(json.code).toBe('PERMISSION_DENIED');
     expect(rpc).not.toContain(nom);

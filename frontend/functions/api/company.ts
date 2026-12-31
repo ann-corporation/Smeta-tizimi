@@ -104,7 +104,7 @@ async function callRpc(env: Env, name: string, body: unknown) {
 function statusFor(code: string, raw: string): number {
   if (code === 'ACTOR_NOT_FOUND' || code === 'COMPANY_NOT_FOUND' || code === 'MEMBERSHIP_NOT_FOUND' || code === 'REQUEST_NOT_FOUND' || code === 'AZOLIK_TOPILMADI') return 404;
   if (code === 'AUTHORIZATION_DENIED' || code === 'SUPERADMIN_REQUIRED' || code === 'MANAGE_ROLE_REQUIRED' || /42501|direktor|a'zo|azo|membership|PERMISSION/i.test(code + raw)) return 403;
-  if (['PROTECTED_AUTHORITY','MANAGEMENT_ROLE_REQUIRED','ACCOUNT_OWNER_REQUIRED'].includes(code)) return 403;
+  if (['PROTECTED_AUTHORITY','ROLE_RANK_LIMIT','MANAGEMENT_ROLE_REQUIRED','ACCOUNT_OWNER_REQUIRED'].includes(code)) return 403;
   if (code === 'OPERATION_ID_REQUIRED' || code === 'PAROL_QISQA' || code === 'RUXSAT_NOTOGRI' || /INVALID|REQUIRED/.test(code)) return 400;
   if (code === 'OZI_OCHILGAN' || code === 'INN_BAND' || code === 'SINOV_KERAKMAS') return 409;
   if (code === 'SINOV_YOQ' || code === 'DEMO_YOQ') return 404;

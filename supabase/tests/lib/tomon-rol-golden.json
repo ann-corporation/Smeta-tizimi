@@ -62,6 +62,7 @@
     "smeta.write",
     "supply.fulfil",
     "supply.offer",
+    "survey.write",
     "warehouse.read",
     "warehouse.receive",
     "warehouse.write"
@@ -129,6 +130,7 @@
       "smeta.write",
       "supply.fulfil",
       "supply.offer",
+      "survey.write",
       "warehouse.read",
       "warehouse.receive",
       "warehouse.write"
@@ -195,6 +197,7 @@
       "smeta.write",
       "supply.fulfil",
       "supply.offer",
+      "survey.write",
       "warehouse.read",
       "warehouse.receive",
       "warehouse.write"
@@ -261,6 +264,7 @@
       "smeta.write",
       "supply.fulfil",
       "supply.offer",
+      "survey.write",
       "warehouse.read",
       "warehouse.receive",
       "warehouse.write"
@@ -597,12 +601,8 @@
     ],
     "geodezist": [
       "company.read",
-      "design.read",
-      "document.read",
-      "document.write",
-      "fakt.read",
-      "object.read",
-      "quality.read"
+      "self.work.read",
+      "survey.write"
     ]
   }
 }

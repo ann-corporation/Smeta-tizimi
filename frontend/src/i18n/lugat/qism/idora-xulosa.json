@@ -84,5 +84,7 @@
   "Muddati o‘tgan ko‘rsatma va topshiriq yo‘q.": { "ru": "Просроченных предписаний и поручений нет.", "en": "No overdue instructions or tasks." },
   "Buyurtmachi 60 kundan beri to‘lamagan (QQS bilan)": { "ru": "Заказчик не платит более 60 дней (с НДС)", "en": "Customer unpaid for over 60 days (with VAT)" },
   "to‘lov yozuvlari kiritilmagan": { "ru": "платежи не внесены", "en": "payments are not entered" },
-  "Ko‘rsatmalar": { "ru": "Предписания", "en": "Instructions" }
+  "Ko‘rsatmalar": { "ru": "Предписания", "en": "Instructions" },
+  "Ro‘yxatda dastlabki {n} tasi: aslida ko‘proq bo‘lishi mumkin.": {"ru": "В списке первые {n}: на деле может быть больше.", "en": "The list shows the first {n}: there may be more."},
+  "va yana kamida {n} ta": {"ru": "и ещё как минимум {n}", "en": "and at least {n} more"}
 }

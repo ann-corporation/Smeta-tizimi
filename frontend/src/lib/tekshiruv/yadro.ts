@@ -63,7 +63,7 @@ export type PanelTaklif = {
 };
 export type PanelTekshiruv = { id: number; tekshiruvchi_id: number; tekshiruvchi: string; holat: TekshiruvHolat; izoh: string | null; yangilandi: string; meniki: boolean };
 export type PanelJavob = {
-  ok: true; rol: 'pto' | 'tekshiruvchi'; bog: { id: number; akt_versiya: number };
+  ok: true; rol: 'pto' | 'azo' | 'tekshiruvchi'; bog: { id: number; akt_versiya: number };
   akt: { id: number; raqam: string | null; oy: string | null; holat: string; versiya: number; eskirgan: boolean };
   obyekt: { id: number; nom: string | null }; kompaniya: string | null; kompaniya_id: number;
   qatorlar: PanelQator[]; tekshiruvlar: PanelTekshiruv[]; takliflar: PanelTaklif[];

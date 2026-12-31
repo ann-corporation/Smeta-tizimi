@@ -4,7 +4,8 @@
 -- NIMA O'ZGARADI:
 --   * kassa kitobi cash.read, kassa orderi cash.write bilan (_t2_bux_ruxsat: cash.* yo'q bo'lsa avvalgidek accounting.*). Buxgalter, boss, rahbar natijasi o'sha.
 --   * order: takror so'rov ruxsatdan keyin va faqat o'zining orderi; kassirga (accounting.read yo'q) bank qoldig'i, ish haqi qarzi va boshqa hujjat nomi
---     ogohlantirishda berilmaydi (buxgalter uchun kodi auditda qoladi); boshqa kassa (50xx) hisobi kassirga yopiq.
+--     ogohlantirishda berilmaydi: unga «buxgalterda ogohlantirish bor» deyiladi va tasdiq so'raladi (kodi auditda qoladi); boshqa kassa (50xx) hisobi kassirga yopiq;
+--     kassir kelajak va 3 kundan eski sanaga yozmaydi.
 --   * YANGI t2_bux_kassa_royxat_v1: order yozishga kerak NOMLAR (hisob kodi va nomi, kontragent, xodim). Qarz, qoldiq, bank rekviziti, INN, oylik, shartnoma YO'Q.
 -- O'ZGARMAYDI: storno (t2_bux_kassa_bekor_v1) accounting.write da qoladi; boshqa t2_bux_* lar.
 -- QAYTA YOZILGAN: t2_bux_kassa_kitob_v1 (asos 20261216230000), t2_bux_kassa_yoz_v1 (asos 20270228140000).
@@ -54,7 +55,11 @@ begin
   end if;
   -- Tor ko'rinish: daftarni o'qish huquqi yo'q odam (kassir) bank, ish haqi va boshqa hujjat ma'lumotini ogohlantirish matnidan ham bilmaydi.
   v_tor := not coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'accounting.read'), false);
-  if p_tur is null or p_tur not in ('kirim', 'chiqim') or p_sana is null or p_summa is null or p_summa <= 0 then return jsonb_build_object('ok', false, 'code', 'KASSA_MAYDON'); end if;
+  if p_tur is null or p_tur not in ('kirim', 'chiqim') or p_sana is null or p_summa is null or round(p_summa, 2) <= 0 then return jsonb_build_object('ok', false, 'code', 'KASSA_MAYDON'); end if;
+  -- Kassir faqat bugungi kassani yuritadi: kelajak va 3 kundan eski sana buxgalterda.
+  if v_tor and (p_sana > (now() at time zone 'Asia/Tashkent')::date or p_sana < (now() at time zone 'Asia/Tashkent')::date - 3) then
+    return jsonb_build_object('ok', false, 'code', 'SANA_CHEGARA', 'xabar', 'Kassir bugun va oxirgi 3 kun uchun order yozadi. Boshqa sanani buxgalter yozadi.');
+  end if;
   select coalesce((select m.dt_kod from public.t2_bux_moslik m where m.kompaniya_id = p_kompaniya_id and m.kalit = 'kassa.hisob' and m.dt_kod is not null), '5010') into v_kassa;
   if p_qarshi is null or p_qarshi = v_kassa or (select count(*) from public.t2_bux_hisob h where h.kompaniya_id = p_kompaniya_id and h.faol and h.kod in (v_kassa, p_qarshi)) <> 2 then return jsonb_build_object('ok', false, 'code', 'HISOB_NOTOGRI'); end if;
   -- Boshqa kassa (50xx) hisobi: qoldig'i kassirga ko'rinmaydi, kassalararo o'tkazmani buxgalter yozadi.
@@ -85,6 +90,11 @@ begin
     if v_dub is not null or v_bor then
       v_og := jsonb_build_object('ok', false, 'code', 'DUBLIKAT_OGOH', 'tasdiq_kerak', true, 'hujjatlar', coalesce(v_dub, '[]'::jsonb), 'boshqa_yozuv', v_bor,
         'xabar', 'Shu sana va summada kassada yozuv bor. Ikkinchisi kerak bo''lsa, tasdiqlang.');
+    end if;
+    -- Buxgalterga chiqadigan ogohlantirish kassirga ham aytiladi, lekin sababi va summasisiz; so'roqsiz o'tib ketmaydi.
+    if cardinality(v_yashirin) > 0 then
+      v_og := coalesce(v_og, '{}'::jsonb) || jsonb_build_object('ok', false, 'code', coalesce(v_og ->> 'code', 'BUXGALTER_OGOH'), 'tasdiq_kerak', true, 'buxgalter_ogoh', true,
+        'xabar', coalesce((v_og ->> 'xabar') || ' ', '') || 'Bu order bo''yicha buxgalterda ogohlantirish bor. Avval buxgalterdan so''rang, u rozi bo''lsa tasdiqlang.');
     end if;
   else
     -- ikkinchi bir xil order: shu sana, tur, summa, qarshi hisob, kontragent (bekor qilinganlari hisobga olinmaydi)

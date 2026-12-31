@@ -5,6 +5,17 @@ on:
       - '.github/workflows/yangi-azo-rollar-sql.yml'
       - 'supabase/tests/yangi-azo-rollar-pglite.mjs'
       - 'supabase/tests/hse-xabar-pglite.mjs'
+      - 'supabase/tests/idora-rollar-pglite.mjs'
+      - 'supabase/tests/kassir-kassa-pglite.mjs'
+      - 'supabase/tests/texnik-qaror-navbat-pglite.mjs'
+      - 'supabase/tests/smetachi-yol-pglite.mjs'
+      - 'supabase/tests/mexanik-bugun-pglite.mjs'
+      - 'supabase/tests/idora-xulosa-pglite.mjs'
+      - 'supabase/tests/disk-topshiriq-darvoza-pglite.mjs'
+      - 'supabase/tests/summa-darvoza-pglite.mjs'
+      - 'supabase/tests/yozish-darvoza-pglite.mjs'
+      - 'supabase/tests/idora-zanjir-pglite.mjs'
+      - 'supabase/baseline/inventory/**'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
 concurrency:
@@ -16,7 +27,7 @@ permissions:
 jobs:
   yangi-azo-rollar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,3 +40,34 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/rol-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/rol-db/node_modules/@electric-sql/pglite" node supabase/tests/yangi-azo-rollar-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/rol-db/node_modules/@electric-sql/pglite" node supabase/tests/hse-xabar-pglite.mjs
+          echo "PGLITE_DIR=$RUNNER_TEMP/rol-db/node_modules/@electric-sql/pglite" >> "$GITHUB_ENV"
+      - name: "Office roles: allow and deny per role, old roles unchanged, rollback exact"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/idora-rollar-pglite.mjs
+      - name: "Cashier: cash in, out and cash book, everything else refused, accountant unchanged"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/kassir-kassa-pglite.mjs
+      - name: "Chief engineer queue: F-2 decisions inside own objects, refusals, other company"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/texnik-qaror-navbat-pglite.mjs
+      - name: "Estimator path: allowed and refused calls, other roles unchanged"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/smetachi-yol-pglite.mjs
+      - name: "Mechanic screen: idle reasons, hours, repair, waybill, no money"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/mexanik-bugun-pglite.mjs
+      - name: "Unsigned act counter: read-only, roles, other company, no money"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/idora-xulosa-pglite.mjs
+      - name: "Company Disk and task gates: allow and deny per role"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/disk-topshiriq-darvoza-pglite.mjs
+      - name: "Money gate: contract, guarantee, Forma 3 and debt sums per role"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/summa-darvoza-pglite.mjs
+      - name: "Write gate: contract, AOSR, warehouse, member ranks, F-2 review"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/yozish-darvoza-pglite.mjs
+      - name: "All office migrations forward, back and again"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/idora-zanjir-pglite.mjs

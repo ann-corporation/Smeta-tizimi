@@ -362,6 +362,52 @@ export function writeCommandPermission(amal: string, body: Record<string, unknow
   return Object.prototype.hasOwnProperty.call(WRITE_COMMAND_POLICY, amal) ? WRITE_COMMAND_POLICY[amal] : RUXSATSIZ_BUYRUQ;
 }
 
+/* ═══ YOZUV SOHASI (20270303210800): document.write keng ruxsat — uni geodezist ijro sxemasi, smetachi o'z hujjati uchun ham oladi. Shu sohalarda
+ * yuqoridagi reyestr ruxsati USTIGA quyidagilardan biri ham kerak («a|b» — bittasi yetarli). SQL egizagi: _t2_yozuv_soha_v1 (aktori bor RPC lar);
+ * aktori yo'q eski RPC larda (AOSR bog'i, kontragent, korzinka, resurs) yagona to'siq — shu jadval. Yangi shartnoma/AOSR/ombor buyrug'ini shu yerga ham qo'shing. */
+export type YozuvSoha = 'shartnoma' | 'aosr' | 'ombor' | 'kirish_nazorati' | 'savdo' | 'f2_hajm' | 'obyekt' | 'xodim' | 'texnika';
+export const YOZUV_SOHA_RUXSATI: Readonly<Record<YozuvSoha, string>> = {
+  shartnoma: 'financial.write|project.write',
+  aosr: 'fakt.write|f2.prepare|quality.decide',
+  ombor: 'warehouse.write|fakt.write',
+  kirish_nazorati: 'fakt.write|quality.inspect|quality.decide',
+  savdo: 'procurement.write|supply.offer',
+  f2_hajm: 'fakt.write|f2.prepare',
+  obyekt: 'object.write',
+  xodim: 'object.write|hr.write', // oylik maosh ham shu yozuvda
+  texnika: 'object.write|machinery.write',
+};
+/** Capability ajratmaydigan yagona hol: yurist (rolida document.write dan boshqa yozish ruxsati yo'q), shartnoma esa uning ishi. */
+const YOZUV_SOHA_ROLI: Readonly<Partial<Record<YozuvSoha, readonly string[]>>> = { shartnoma: ['yurist'] };
+export const BUYRUQ_SOHASI: Readonly<Record<string, YozuvSoha>> = {
+  shartnoma_saqla: 'shartnoma', shartnoma_saqla_v2: 'shartnoma', shartnoma_ochir: 'shartnoma', shartnoma_bog_saqla: 'shartnoma', shartnoma_qamrov_saqla: 'shartnoma',
+  shartnoma_oylik_paket_saqla_v1: 'shartnoma', shartnoma_hujjat_bogla_v1: 'shartnoma', shartnoma_hujjat_ajrat_v1: 'shartnoma',
+  kontragent_saqla: 'shartnoma', kontragent_ochir: 'shartnoma',
+  aosr_yoz: 'aosr', aosr_yoz_v2: 'aosr', aosr_bekor: 'aosr', aosr_bog_saqla: 'aosr', aosr_bog_ochir: 'aosr', aosr_bog_hajm_v1: 'aosr', aosr_bog_ommaviy_v1: 'aosr',
+  aosr_asos_qoralama_v1: 'aosr', aosr_avto_qoralama_v1: 'aosr', aosr_komissiya_toldir_v1: 'aosr', aosr_fayl_biriktir_v1: 'aosr', aosr_tasdiqla_v1: 'aosr',
+  aosr_kochir_v1: 'aosr', aosr_nusxa_v1: 'aosr', aosr_tahrir_v1: 'aosr', aosr_reestr_sinx_v1: 'aosr',
+  sklad_kirim_import_v1: 'ombor', sklad_kirim_storno_v1: 'ombor', sklad_berdim_v1: 'ombor', skladga_yozish: 'ombor', sklad_mustaqil_yarat: 'ombor',
+  sklad_kirish_nazorat_yoz_v1: 'kirish_nazorati', sklad_kirish_nazorat_yop_v1: 'kirish_nazorati',
+  birja_rfq_yarat: 'savdo', birja_taklif_ber: 'savdo', viborka_qabul_yoz: 'f2_hajm',
+  kadr_mustaqil_yarat: 'xodim', texnika_mustaqil_yarat: 'texnika',
+};
+const KORZINKA_SOHASI: Readonly<Record<string, YozuvSoha>> = { t2_obyekt: 'obyekt', t2_sklad_harakat: 'ombor' };
+const RESURS_SOHASI: Readonly<Record<string, YozuvSoha>> = { sklad: 'ombor', kadr: 'xodim', texnika: 'texnika' };
+const olish = <T>(m: Readonly<Record<string, T>>, k: string): T | null => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null);
+/** Buyruq qaysi sohaga tegadi; null — qo'shimcha talab yo'q. `yuk` — RPC ga ketadigan YAKUNIY argumentlar (so'rovdagi tur/jadval emas). */
+export function buyruqSohasi(amal: string, yuk: Record<string, unknown>): YozuvSoha | null {
+  if (amal === 'korzinkaga_tashlash' || amal === 'korzinkadan_tiklash' || amal === 'butunlay_ochirish') return olish(KORZINKA_SOHASI, String(yuk.p_jadval ?? ''));
+  if (/^resurs_(yarat_v2|yangila_v2|bekor_v2|bog_saqla|bog_ochir)$/.test(amal)) return olish(RESURS_SOHASI, String(yuk.p_tur ?? ''));
+  return olish(BUYRUQ_SOHASI, amal);
+}
+/** Soha ruxsati yetadimi (bitta kompaniyadagi JORIY ruxsatlar va lavozim bo'yicha). */
+export function sohaYetadimi(soha: YozuvSoha | null, ruxsatlar: readonly string[] | undefined, rol: string | undefined): boolean {
+  if (!soha) return true;
+  if (!ruxsatlar) return false;
+  return YOZUV_SOHA_RUXSATI[soha].split('|').some((p) => ruxsatlar.includes(p))
+    || (!!rol && !!YOZUV_SOHA_ROLI[soha]?.includes(rol) && ruxsatlar.includes('document.write'));
+}
+
 /* ═══ QULF/TASDIQ (step-up), 2026-11-15: pul/imzo/tasdiq buyruqlari yangi PIN/biometrik tasdiqni talab qiladi ═══
  * Talab faqat foydalanuvchida PIN/kalit BOR bo'lsa va kompaniya siyosati 'off' bo'lmasa kuchga kiradi (qulf-darvoza.ts).
  * Server: api/_middleware.ts -> STEP_UP_KERAK (403). Klient: src/qulf (fetch interseptor) modal ochadi va so'rovni qayta yuboradi.

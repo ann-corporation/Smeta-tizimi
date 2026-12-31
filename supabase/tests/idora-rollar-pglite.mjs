@@ -90,8 +90,8 @@ assert.deepEqual(await tana(), T1, 'ikkinchi qo\'llash hech narsani o\'zgartirma
 await db.exec(fayl('.acceptance.sql'));
 const NEW = await surat();
 for (const r of [...MAVJUD, 'nomalum']) assert.deepEqual([NEW.rp[r], NEW.y[r], NEW.d[r]], [OLD.rp[r], OLD.y[r], OLD.d[r]], 'MAVJUD rol o\'zgardi: ' + r);
-for (const r of BOSHQARUV) assert.deepEqual(NEW.rp[r].filter((x) => !x.startsWith('cash.')), OLD.rp[r], r);
-ok(`ikki marta + acceptance; ${MAVJUD.length} mavjud rol aynan o'zi, boshqaruvga faqat cash.* qo'shildi`);
+for (const r of BOSHQARUV) assert.deepEqual(NEW.rp[r].filter((x) => !x.startsWith('cash.') && x !== 'survey.write'), OLD.rp[r], r);
+ok(`ikki marta + acceptance; ${MAVJUD.length} mavjud rol aynan o'zi, boshqaruvga faqat cash.* va survey.write qo'shildi`);
 
 // ───── a'zolar ─────
 const K = { boss: 1, rahbar: 2, bugalter: 3, pto: 4, prorab: 5, kadr: 6, bosh_muhandis: 11, smetachi: 12, kassir: 13, geodezist: 14, qorovul: 15 };
@@ -107,8 +107,8 @@ const JADVAL = {
     yoq: ['fakt.write', 'f2.prepare', 'f2.approve', 'f2.import', 'financial.read', 'accounting.read', 'cash.read', 'payroll.read', 'hr.read', 'object.write', 'procurement.approve', 'company.member.manage'] },
   kassir: { ha: ['cash.read', 'cash.write', 'company.read'],
     yoq: ['financial.read', 'financial.write', 'accounting.read', 'accounting.write', 'accounting.approve', 'payroll.read', 'payroll.write', 'hr.read', 'document.read', 'object.read', 'f2.read', 'smeta.read', 'narx.read', 'company.member.manage'] },
-  geodezist: { ha: ['document.write', 'fakt.read', 'design.read', 'quality.read'],
-    yoq: ['smeta.read', 'narx.read', 'f2.read', 'fakt.write', 'financial.read', 'cash.read', 'quality.decide', 'design.write', 'hr.read'] },
+  geodezist: { ha: ['survey.write', 'self.work.read', 'company.read'],
+    yoq: ['document.read', 'document.write', 'fakt.read', 'object.read', 'quality.read', 'design.read', 'smeta.read', 'narx.read', 'f2.read', 'fakt.write', 'financial.read', 'cash.read', 'quality.decide', 'design.write', 'hr.read'] },
 };
 for (const [r, { ha, yoq }] of Object.entries(JADVAL)) {
   for (const p of ha) assert.equal(await bor(r, p), true, `${r} qila olishi kerak: ${p}`);

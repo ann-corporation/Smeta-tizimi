@@ -5,6 +5,15 @@ set local lock_timeout = '3s';
 drop function if exists public.t2_transport_mexanik_v1(bigint, bigint);
 drop function if exists public.t2_tr_varaq_v1(bigint, bigint, uuid, jsonb);
 drop function if exists public.t2_tr_mashina_holat_v1(bigint, bigint, uuid, jsonb);
+do $rb$ declare x record; d text; begin
+  for x in select * from (values ('public.t2_tr_mashina_saqla_v1(bigint,bigint,uuid,jsonb)', 'mashina'), ('public.t2_tr_haydovchi_saqla_v1(bigint,bigint,uuid,jsonb)', 'haydovchi')) v(imzo, nima) loop
+    d := pg_get_functiondef(x.imzo::regprocedure);
+    execute replace(d, format($s$
+  p_data := public._t2_tr_pul_saqla_v1(p_kompaniya_id, p_actor_id, p_data, '%s');$s$, x.nima), '');
+  end loop;
+end $rb$;
+drop function if exists public._t2_tr_pul_saqla_v1(bigint, bigint, jsonb, text);
+alter table public.t2_tr_reys drop column if exists varaq;
 drop table if exists public.t2_tr_mashina_holat;
 drop index if exists public.t2_texnika_ijara_mashina_idx;
 

@@ -1106,7 +1106,7 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "shartnoma_saqla",
-      "rpc": "t2_shartnoma_saqla"
+      "rpc": "t2_shartnoma_saqla_v3"
     },
     {
       "amal": "shartnoma_ochir",

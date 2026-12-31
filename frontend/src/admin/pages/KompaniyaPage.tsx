@@ -40,6 +40,7 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { tizimdanChiq } from '../../umumiy/kontekst/chiqish';
 import { KompaniyaLogoYuklash } from '../../umumiy/hujjat/KompaniyaLogo';
 import { PERMISSION_LABELS, ROLE_LABELS } from '../../lib/company-authorization/permission-labels';
+import { azoOzgaradimi, beriladiganRollar } from '../../lib/company-authorization/azo-rollari';
 import { MATRITSA_ROLLAR, RUXSAT_GURUH_NOMI, rolBor, rolSanoq, ruxsatMatritsa, ruxsatTuri } from '../../lib/kompaniya-korinish';
 import { BolimlarTab, AzoBolimChiplari } from '../components/BolimlarTab';
 import { useBolimlar } from '../../api/t2-bolim';
@@ -63,7 +64,8 @@ import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
 import { profilYetishmaydi } from '../../lib/kompaniya-profil-toliq';
 
-const AZO_ROLLAR = ['boss', 'admin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'] as const;
+/** Lavozim beruvchining o'z lavozimi: tanlov va tugmalar shunga qarab (server ham daraja qoidasini tekshiradi). */
+const useAktorRoli = (isDirector: boolean): string | null => { const { superadmin, joriy } = useKompaniya(); return superadmin ? 'superadmin' : joriy?.rol ?? (isDirector ? 'admin' : null); };
 const MAVQE_VARIANTLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'loyihachi', 'texnadzor', 'laboratoriya', 'yetkazuvchi'] as const;
 const MAVQE_NOMI: Record<string, string> = { zakazchik: 'Buyurtmachi (zakazchik)', pudratchi: 'Pudratchi', subpudratchi: 'Subpudratchi', loyihachi: 'Loyihachi', texnadzor: 'Texnik nazorat', laboratoriya: 'Laboratoriya', yetkazuvchi: 'Yetkazib beruvchi' };
 const rolNomi = (r: string) => t(ROLE_LABELS[r] || r);
@@ -76,6 +78,7 @@ function xatoMatn(code?: string): string {
   switch (code) {
     case 'LAST_DIRECTOR': return t('Kompaniyaning oxirgi direktorini o‘chirib/tushirib bo‘lmaydi.');
     case 'ALREADY_MEMBER': return t('Bu foydalanuvchi allaqachon a‘zo.');
+    case 'ROLE_RANK_LIMIT': return t('O‘z lavozimingizga teng yoki undan yuqori lavozimni bera olmaysiz.');
     case 'ROLE_INVALID': return t('Bu rolni bu yerdan berib bo‘lmaydi (superadmin — platforma darajasida).');
     case 'KOMPANIYA_LIMIT': return t('Siz ocha oladigan kompaniyalar soni chegarasiga yetdingiz. Ko‘proq kerak bo‘lsa administratorga yozing.');
     case 'INN_BAND': return t('Bu STIR bilan kompaniya tizimda tasdiqlangan. Uning egasidan taklif so‘rang.');
@@ -120,6 +123,8 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
   const q = useKompaniyaAzolari(kompaniyaId);
   const bolimQ = useBolimlar(kompaniyaId);
   const cmd = useOnboardingCommands();
+  const aktor = useAktorRoli(isDirector), rollar = beriladiganRollar(aktor);
+  const oziId = useMen().data?.foydalanuvchi?.id;
   const [tahrirId, setTahrirId] = useState<number | null>(null);
   const [yangiRol, setYangiRol] = useState<string>('prorab');
   const [qoshishOchiq, setQoshishOchiq] = useState(false);
@@ -160,7 +165,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
     { key: 'lavozim', header: t('Lavozim'), render: (a) => (tahrirId === a.azolik_id ? (
       <span className="flex flex-wrap items-center justify-end gap-1.5">
         <select className="input py-0.5 text-[12px]" aria-label={t('Yangi lavozim')} value={yangiRol} onChange={(e) => setYangiRol(e.target.value)}>
-          {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
+          {rollar.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
         </select>
         <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={cmd.azoRol.isPending}
           onClick={() => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: yangiRol }, { onSuccess: () => { setTahrirId(null); toast(t('Lavozim saqlandi'), 'ok'); } })}>{t('saqlash')}</button>
@@ -171,9 +176,9 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
   ];
   /* Amallar «⋯» menyusida (o'ng tugma / uzoq bosish ham); tahrir paytida menyu yo'q. */
   const amallar = (a: Azo): Band[] => (!isDirector || tahrirId === a.azolik_id ? [] : [
-    { nom: t('Lavozim'), belgi: <Settings2 size={16} />, bos: () => { setTahrirId(a.azolik_id); setYangiRol(a.rol); } },
+    ...(azoOzgaradimi(aktor, a.rol) ? [{ nom: t('Lavozim'), belgi: <Settings2 size={16} />, bos: () => { setTahrirId(a.azolik_id); setYangiRol(a.rol); } }] : []),
     ...(cmd.azoParolBelgila.isPending ? [] : [{ nom: t('Vaqtinchalik parol o‘rnatish'), belgi: <KeyRound size={16} />, bos: () => void parolBelgila(a) }]),
-    ...(cmd.azoOchir.isPending ? [] : [{ nom: t('A‘zolikni bekor qilish'), belgi: <Trash2 size={16} />, xavfli: true, bos: () => void azolikBekor(a) }]),
+    ...(cmd.azoOchir.isPending || !(azoOzgaradimi(aktor, a.rol) || a.foydalanuvchi_id === oziId) ? [] : [{ nom: t('A‘zolikni bekor qilish'), belgi: <Trash2 size={16} />, xavfli: true, bos: () => void azolikBekor(a) }]),
   ]);
   const formaOchiq = qoshishOchiq || (!!q.data && !faollar.length);
 
@@ -209,7 +214,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
           <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto]">
             <input className="input" aria-label={t('Login')} placeholder={t('login')} value={azoLogin} onChange={(e) => setAzoLogin(e.target.value)} />
             <select className="input" aria-label={t('Lavozim')} value={azoRol} onChange={(e) => setAzoRol(e.target.value)}>
-              {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
+              {rollar.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
             </select>
             <button type="button" className="fz-btn fz-btn--primary" disabled={cmd.azoQosh.isPending || !azoLogin.trim()}
               onClick={() => cmd.azoQosh.mutate({ kompaniya_id: kompaniyaId, login: azoLogin.trim(), rol: azoRol }, { onSuccess: () => { setAzoLogin(''); toast(t('A‘zo qo‘shildi'), 'ok'); } })}>
@@ -218,7 +223,6 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {cmd.azoQosh.isError && <div className="sm:col-span-3"><Xato matn={xatoMatn((cmd.azoQosh.error as any)?.code)} /></div>}
             <div className="sm:col-span-3"><OdamTaklifForma kompaniyaId={kompaniyaId} /></div>
-            <p className="text-[12px] text-text-mute sm:col-span-3">{t('Usta, brigadir, omborchi va boshqa lavozimlar pastdagi «Taklif havolalari» orqali qo‘shiladi.')}</p>
             <p className="flex items-center gap-1 text-[12px] text-text-mute sm:col-span-3"><ShieldCheck size={12} /> {t('superadmin roli bu yerdan berilmaydi — platforma darajasida.')}</p>
           </div>
         )}
@@ -802,6 +806,7 @@ export default function KompaniyaPage() {
 function RolTanlash({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirector: boolean }) {
   const q = useKompaniyaAzolari(kompaniyaId);
   const cmd = useOnboardingCommands();
+  const aktor = useAktorRoli(isDirector), rollar = beriladiganRollar(aktor);
   const faollar = (q.data ?? []).filter((a) => a.holat === 'faol');
   return (
     <section className="fz-card" aria-label={t('A‘zoga lavozim berish')} data-testid="rol-tanlash">
@@ -813,10 +818,10 @@ function RolTanlash({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirect
         {faollar.map((a) => (
           <li key={a.azolik_id} className="flex items-center gap-3 px-4 py-2.5">
             <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-text">{a.ism || a.login}</span>
-            <select className="input py-1 text-[13px]" aria-label={`${a.ism || a.login}: ${t('lavozim')}`} value={a.rol} disabled={!isDirector || cmd.azoRol.isPending}
+            <select className="input py-1 text-[13px]" aria-label={`${a.ism || a.login}: ${t('lavozim')}`} value={a.rol} disabled={!isDirector || cmd.azoRol.isPending || !azoOzgaradimi(aktor, a.rol)}
               onChange={(e) => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: e.target.value }, { onSuccess: () => toast(t('Lavozim saqlandi'), 'ok') })}>
-              {(AZO_ROLLAR as readonly string[]).includes(a.rol) ? null : <option value={a.rol}>{rolNomi(a.rol)}</option>}
-              {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
+              {rollar.includes(a.rol) ? null : <option value={a.rol}>{rolNomi(a.rol)}</option>}
+              {rollar.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
             </select>
           </li>
         ))}

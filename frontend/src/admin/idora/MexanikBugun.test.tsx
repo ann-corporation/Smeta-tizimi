@@ -89,6 +89,11 @@ describe('Mexanik «Bugun»', () => {
     fireEvent.change(screen.getByLabelText('Spidometr hozir, km (chiqishda 500)'), { target: { value: '620' } }); fireEvent.click(screen.getByRole('button', { name: 'Yopish va saqlash' }));
     await waitFor(() => expect(yozuv('transport_varaq_v1')[0]?.data).toMatchObject({ harakat: 'yop', id: 80, versiya: 2, km: 620, soat: null }));
   });
+  it('dispetcher reysi: mexanik yopmaydi ham, bekor qilmaydi ham', async () => {
+    kun = { ...KUN, mashinalar: [M({ id: 9, nomi: 'Fura 9', varaq: { id: 90, versiya: 1, raqam: 'R-2612-00090', sana: B, obyekt: 'Obyekt 1', moto_boshi: null, km_boshi: null, dispetcher: true } })], mashina_soni: 1, muddatlar: [] };
+    await och(); fireEvent.click(screen.getByRole('button', { name: 'Yo‘l varag‘i' })); fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Fura 9/ }));
+    expect((await screen.findByTestId('mexanik-dispetcher-reysi')).textContent).toContain('dispetcher yopadi'); expect(screen.queryByRole('button', { name: 'Yopish va saqlash' })).toBeNull(); expect(screen.queryByText('Varaq xato ochilgan')).toBeNull(); kun = KUN;
+  });
   it('bo‘sh park: mashina qo‘shishga chaqiradi; o‘qilmasa xato va qayta urinish; {ok:true} ro‘yxatsiz — xato', async () => {
     kun = { ...KUN, mashinalar: [], mashina_soni: 0, muddatlar: [] }; render(<MemoryRouter><MexanikBugun /></MemoryRouter>); expect(await screen.findByText(/Ro‘yxatda mashina yo‘q/)).toBeTruthy(); expect(screen.queryByTestId('mexanik-xulosa')).toBeNull(); cleanup();
     kun = { ok: true }; render(<MemoryRouter><MexanikBugun /></MemoryRouter>); expect((await screen.findByRole('alert')).textContent).toContain('Mashinalar ro‘yxati o‘qilmadi.'); kun = KUN; fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' })); await screen.findByTestId('mexanik-xulosa');

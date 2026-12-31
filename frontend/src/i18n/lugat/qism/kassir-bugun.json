@@ -114,5 +114,8 @@
   "Bu so‘rov boshqa yozuvga tegishli. Oynani yopib, orderni qayta kiriting.": {
     "ru": "Этот запрос относится к другой записи. Закройте окно и введите ордер заново.",
     "en": "This request belongs to another entry. Close the window and enter the order again."
-  }
+  },
+  "Buxgalterdan so‘rang": {"ru": "Спросите бухгалтера", "en": "Ask the accountant"},
+  "Bu order bo‘yicha buxgalterda ogohlantirish bor. Avval undan so‘rang, u rozi bo‘lsa saqlang.": {"ru": "По этому ордеру у бухгалтера есть предупреждение. Сначала спросите его и сохраняйте, если он согласен.", "en": "The accountant has a warning about this order. Ask them first and save only if they agree."},
+  "Kassir bugun va oxirgi 3 kun uchun yozadi. Boshqa sanani buxgalter yozadi.": {"ru": "Кассир пишет за сегодня и последние 3 дня. Другую дату записывает бухгалтер.", "en": "The cashier records today and the last 3 days. The accountant records other dates."}
 }

@@ -13,6 +13,8 @@ import { bugun, yorliq } from '../buxgalteriya/yordamchi';
 import { Katta } from '../darvoza/qismlar';
 import { t, tilLocale } from '../../i18n/til';
 
+/** Server ham shu chegarani qo'yadi (SANA_CHEGARA): eski sanani buxgalter yozadi. */
+const kunOldin = (n: number) => { const d = new Date(`${bugun()}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 const maydon = 'input min-h-12 w-full px-3 text-[16px]';
 
 export function KassirOrder({ kid, tur, qoldiq, royxat, royxatXato, qayta, yop, yozildi }: {
@@ -77,7 +79,7 @@ export function KassirOrder({ kid, tur, qoldiq, royxat, royxatXato, qayta, yop, 
               {royxat.kesildi && <p className="m-0 mt-1 text-[13px] text-text-dim">{t('Ro‘yxat to‘liq emas. Topilmasa, nomini to‘liq yozing.')}</p>}
             </div>
             <label className="block"><span className={yorliq}>{t('Asos')}</span><input className={maydon} aria-label={t('Asos')} maxLength={200} value={asos} onChange={(e) => { setAsos(e.target.value); ozgar(); }} /></label>
-            <label className="block"><span className={yorliq}>{t('Sana')}</span><input type="date" className={maydon} aria-label={t('Sana')} max={bugun()} value={sana} onChange={(e) => { setSana(e.target.value); ozgar(); }} /></label>
+            <label className="block"><span className={yorliq}>{t('Sana')}</span><input type="date" className={maydon} aria-label={t('Sana')} min={kunOldin(3)} max={bugun()} value={sana} onChange={(e) => { setSana(e.target.value); ozgar(); }} /></label>
             {xato && <p role="alert" className="m-0 text-[15px] text-danger">{xato}</p>}
             <Katta asosiy type="submit" disabled={band || !son || !hisob || !sana}>{band ? t('Saqlanmoqda…') : kirim ? t('Kirimni yozish') : t('Chiqimni yozish')}</Katta>
           </form>}

@@ -28,7 +28,7 @@ export const UMUMIY_PROFIL: readonly string[] = ['ish-joylarim', 'obyektlar', 'd
 export const ROL_PROFILLARI: readonly RolProfil[] = [
   { rol: 'pto', tugmalar: ['obyektlar', 'f2-tayyorlash', 'fakt', 'smeta-narxlash', 'nakopitelniy', 'holat'] },
   { rol: 'bugalter', tugmalar: ['moliya', 'buxgalteriya', 'shartnoma-liniya', 'f2-tarix', 'nakopitelniy', 'obyektlar'] },
-  { rol: 'prorab', tugmalar: ['fakt', 'obyektlar', 'm29', 'holat', 'aosr', 'logistika'] },
+  { rol: 'prorab', tugmalar: ['maydon', 'fakt', 'obyektlar', 'm29', 'holat', 'aosr', 'logistika'] },
   { rol: 'boss', tugmalar: ['dashboard', 'moliya', 'holat', 'f2-reestr', 'qarzdorlik', 'kompaniya'] },
   { rol: 'rahbar', tugmalar: ['dashboard', 'moliya', 'holat', 'f2-reestr', 'qarzdorlik', 'documents'] },
   { rol: 'admin', tugmalar: ['obyektlar', 'dashboard', 'kompaniya', 'ruxsatlar-jadvali', 'documents', 'moliya'] },
@@ -47,7 +47,7 @@ export const ROL_PROFILLARI: readonly RolProfil[] = [
   { rol: 'bosh_muhandis', tugmalar: ['f2-tarix', 'nazorat', 'aosr', 'chizmalar', 'holat', 'obyektlar'] },
   { rol: 'smetachi', tugmalar: ['smeta-studio', 'smeta-narxlash', 'obyektlar', 'narx-manbalari', 'nakrutka', 'loyiha-smeta'] },
   { rol: 'kassir', tugmalar: ['bugun', 'topshiriqlar', 'akkaunt'] },
-  { rol: 'geodezist', tugmalar: ['aosr', 'chizmalar', 'laboratoriya', 'documents'] },
+  { rol: 'geodezist', tugmalar: ['bugun', 'topshiriqlar', 'akkaunt'] },
 ];
 
 /** Rolning «Bugun» tugmalari (kalitlar); rol topilmasa umumiy profil. */
@@ -67,12 +67,12 @@ export function rolTugmalari(rol: string | null | undefined): readonly string[] 
  *                 buyurtmachi, texnadzor, direktor — shu profil orqali HAVOLA qilinadi, takrorlanmaydi).
  * Yangi rolning o'z ekrani bo'lsa: shu yerga `BugunEkrani` qiymati va Bugun.tsx da xaritalash (1 qator).
  */
-export type BugunEkrani = 'usta' | 'qorovul' | 'ishchi' | 'hse' | 'haydovchi' | 'bosh_muhandis' | 'smetachi' | 'kassir' | 'mexanik' | 'tugmalar';
+export type BugunEkrani = 'usta' | 'qorovul' | 'ishchi' | 'hse' | 'haydovchi' | 'bosh_muhandis' | 'smetachi' | 'kassir' | 'mexanik' | 'geodezist' | 'tugmalar';
 
 export function bugunEkrani(rol: string | null | undefined, permissions?: readonly string[] | null, superadmin = false): BugunEkrani {
   if (superadmin) return 'tugmalar';
   if (rol === 'usta' || rol === 'brigadir') return 'usta';
-  if (rol === 'qorovul' || rol === 'ishchi' || rol === 'haydovchi') return rol;
+  if (rol === 'qorovul' || rol === 'ishchi' || rol === 'haydovchi' || rol === 'geodezist') return rol;
   if (rol === 'bosh_muhandis' || rol === 'smetachi' || rol === 'kassir' || rol === 'mexanik') return rol;
   if (rol === 'mehnat_muhofaza') return 'hse';
   if (permissions && permissions.includes('self.work.write') && !permissions.includes('fakt.write') && !permissions.includes('control.company.read')) return 'usta';

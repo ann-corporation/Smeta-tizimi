@@ -7,6 +7,8 @@ import { ostatkaIstisnolari, type OstatkaIstisno } from '../../lib/ostatka-expor
 import { istisnolarOl } from '../../lib/oylik-hujjat/ostatka-slichitelniy';
 import { FmtN } from '../../lib/format';
 import { Info } from 'lucide-react';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { ozgarishQaytaradi, ozgarishTasdiqlaydi } from '../../lib/idora/ozgarish-qarori';
 
 /**
  * Bajarilmaydigan / bekor qilingan ishlar (egasi 2026-09-25: "smetada qilinmagan
@@ -63,6 +65,7 @@ export function OstatkaIstisnoPanel({ obyektId, qatorlar, holatlar, royxat, yang
   yangila: () => Promise<unknown>;
   onSmetaOzgardi: () => void;
 }) {
+  const { superadmin, joriy } = useKompaniya(); const rol = superadmin ? 'superadmin' : joriy?.rol;
   const [qidiruv, setQidiruv] = useState('');
   const [tanlangan, setTanlangan] = useState<T2Qator | null>(null);
   const [sabab, setSabab] = useState('');
@@ -186,8 +189,8 @@ export function OstatkaIstisnoPanel({ obyektId, qatorlar, holatlar, royxat, yang
                 <td className="whitespace-nowrap">
 <Yozadi kod="document.write">
                   {o.holat === 'qoralama' && (<>
-                    <button type="button" disabled={band} onClick={() => void qaror(o, true)} className="fz-btn fz-btn--sm mr-1">Tasdiqlash</button>
-                    <button type="button" disabled={band} onClick={() => void qaror(o, false)} className="fz-btn fz-btn--sm">Qaytarish</button>
+                    {ozgarishTasdiqlaydi(rol, o.tur) && <button type="button" disabled={band} onClick={() => void qaror(o, true)} className="fz-btn fz-btn--sm mr-1">Tasdiqlash</button>}
+                    {ozgarishQaytaradi(rol) && <button type="button" disabled={band} onClick={() => void qaror(o, false)} className="fz-btn fz-btn--sm">Qaytarish</button>}
                   </>)}
 </Yozadi>
                 </td>
