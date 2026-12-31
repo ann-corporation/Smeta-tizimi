@@ -5,7 +5,7 @@ import { requestPermission, SCOPED_APIS } from '../_shared/permission-policy';
 describe('object financial summary boundary', () => {
   it('uses a named scoped readonly permission', () => {
     expect(SCOPED_APIS.has('object-financials')).toBe(true);
-    expect(requestPermission('object-financials', 'GET', {}, new URLSearchParams())).toBe('object.read');
+    expect(requestPermission('object-financials', 'GET', {}, new URLSearchParams())).toBe('object.read|financial.read');
   });
   it('takes actor only from verified session and deduplicates objects', () => {
     expect(financialRequest(new URLSearchParams('kompaniya_id=2&obyektlar=7,8,7&actor_id=999&rpc=bad'), 5))

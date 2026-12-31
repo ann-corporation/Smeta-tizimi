@@ -55,6 +55,9 @@ PUBLIC_ORIGIN = "https://qurai.uz"
 BREND_URL = "https://qurai.uz"
 # Eski hostdan 301: Google OAuth origin va BotFather /setdomain qilingach '1' ga o'zgartiriladi.
 ESKI_HOST_YONLANTIRISH = "0"
+# Hamkor kompaniya yozuvlari (buyurtmachi, nazoratchi, subpudratchi, laboratoriya pudratchi obyektida; ro'yxat: functions/_shared/tomon-nishon.ts). "0" — yopiq, faqat o'qish.
+# "1" ga faqat egasi ruxsat berganda o'zgartiriladi.
+HAMKOR_YOZISH = "0"
 # Telegram brend kanali/guruhi (sir emas): /api/telegram/kanal faqat shu chatlar bilan ishlaydi. TG_GURUH: id (-100…) yoki @username — guruh ulanganda to'ldiriladi.
 TG_KANAL = "@qurai_uz"
 TG_GURUH = "-1004432615700"

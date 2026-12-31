@@ -1,4 +1,5 @@
 # Smoke e2e (Playwright): faqat ochiq oqimlar, login/real ma'lumot yo'q. vite preview ustida.
+# + Rollar (frontend/e2e/rollar): har rol ekrani haqiqiy shlyuz va PGlite baza ustida, uydirma ma'lumot (docs/ROL_SIKL_SINOVI.md).
 # + PTO asosiy yo'li (frontend/e2e/pto): smeta -> fakt -> F-2 -> tasdiq -> nakopitelniy -> eksport; barcha /api/* tarmoq qatlamida mock (real backend yo'q).
 name: E2E
 
@@ -6,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'frontend/**'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/lib/**'
       - '.github/workflows/e2e.yml'
 
 permissions:
@@ -18,7 +21,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -38,6 +41,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Smoke e2e
         run: npm run e2e
+      - name: Rollar ekranlari (haqiqiy shlyuz + baza)
+        if: ${{ !cancelled() }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/baza" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/baza/node_modules/@electric-sql/pglite" npx playwright test -c e2e/rollar/playwright.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

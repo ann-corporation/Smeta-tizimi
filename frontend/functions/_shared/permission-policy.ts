@@ -124,8 +124,11 @@ export const hajmUstunlari = (ustunlar?: string): string => {
 };
 /** Brigada tarkibi (ismlar, pulsiz): dala faktini o'qiydigan yoki tabel yozadigan odam. Kadrlar xodimi brigadani tuzadi, lekin fakt.read yo'q edi (20270303210990). */
 const brigadaOqishi = (b: { soro?: unknown; bolim?: unknown }): string | null => (b.soro === 'maydon_ol_v1' && b.bolim === 'brigadalar' ? 'fakt.read|hr.tabel.write' : null);
+/** Har a'zoga ochiq o'qish: javob faqat o'z qatori (hr_men_v1) yoki kompaniya modullari holati. */
+const AZO_OQISHI = new Set(['hr_men_v1', 'modul_holat_v1']);
 /** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
-export const oqishRuxsati = (b: HajmSoro & { soro?: unknown; bolim?: unknown }, nom = String(b.jadval || b.soro || '')): string => hajmOqishi(b) ?? brigadaOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
+export const oqishRuxsati = (b: HajmSoro & { soro?: unknown; bolim?: unknown }, nom = String(b.jadval || b.soro || '')): string =>
+  !b.jadval && AZO_OQISHI.has(String(b.soro ?? '')) ? 'company.read' : hajmOqishi(b) ?? brigadaOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
@@ -161,8 +164,7 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'men' || api === 'shaxsiy-ish-joyi' || api === 'foydalanuvchi-sozlama' || api === 'telefon-tasdiq') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
-  if (api === 'object-financials') return 'object.read';
-  if (api === 'object-ostatka') return 'object.read';
+  if (api === 'object-financials' || api === 'object-ostatka') return muqobilBilan('object.read'); // buxgalter obyekt ekranini pul tomondan ochadi
   if (api === 'suhbat-bog') return 'object.read';
   if (api === 'muhr-isit') return 'smeta.read'; // asl qiymatni R2 dan qaytaradi (xesh bilan tekshirilgan); biznes qiymatini o'zgartirmaydi, javobda qaytarmaydi
   if (api === 'obyekt-tugun-summa') return 'smeta.read'; // obyekt-paket bilan bir xil darvoza (handler f2.read + narx.read ni ham talab qiladi)

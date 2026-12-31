@@ -8,5 +8,11 @@
     "p_izoh": null,
     "p_operation_id": "00000000-0000-4000-8000-722300000028"
   },
-  "threw": "function public.t2_skladga_yozish(bigint, unknown, bigint, unknown, date, text, text, numeric, text, unknown, unknown, text, uuid, unknown, text) does not exist"
+  "v": {
+    "ok": true,
+    "farq": 0,
+    "xarid_id": 1,
+    "harakat_id": 1,
+    "zayavka_holat": "delivered"
+  }
 }

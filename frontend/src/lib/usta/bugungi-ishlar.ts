@@ -9,12 +9,13 @@ aryad: true) uchun avval O'Z naryad satrlari (o'z birligida); ochiq naryad bilan
  */
 import { sbOqi } from '../../api/supabase';
 import { ustaNaryadlarOl } from '../../api/t2-usta';
+import { dalaQoldigi } from './dala-qoldigi';
 import { ochiqNaryadQatorlari, ustaNaryadSatrlari, type NaryadSatr } from './naryad-ish';
 
 export type BugunQator = { qator_id: number; kod: string | null; nom: string; birlik: string | null; smeta_hajm: number | null; fakt_hajm: number | null; qoldiq_hajm: number | null };
 export type BugunTur = 'bl' | 'mat';
 
-const USTUNLAR = 'qator_id,kod,nom,birlik,smeta_hajm,fakt_hajm,qoldiq_hajm';
+const USTUNLAR = 'qator_id,kod,nom,birlik,smeta_hajm,fakt_hajm,f2_hajm,qoldiq_hajm';
 const num = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export type BugunManba = { ok: boolean; qatorlar: BugunQator[]; naryad: NaryadSatr[] };
@@ -28,9 +29,13 @@ export async function bugungiIshlarManbasi(obyektId: number, tur: BugunTur, opts
   const naryad = nar ? ustaNaryadSatrlari(nar) : [];
   const yopiq = ochiqNaryadQatorlari(naryad);
   const qatorlar = (r.qatorlar ?? []).map((x) => ({ qator_id: Number(x.qator_id), kod: (x.kod as string) ?? null, nom: String(x.nom ?? ''), birlik: (x.birlik as string) ?? null,
-    smeta_hajm: num(x.smeta_hajm), fakt_hajm: num(x.fakt_hajm), qoldiq_hajm: num(x.qoldiq_hajm) }))
-    .filter((x) => x.nom && (tur === 'mat' || x.qoldiq_hajm == null || x.qoldiq_hajm > 0) && !yopiq.has(x.qator_id));
-  /* Hamma ish o'qiladi (avval 600 tadan keyingisi qidiruvda ham topilmasdi); tartib - kod bo'yicha, shu yerda. */
-  qatorlar.sort((a, b) => (a.kod ?? '').localeCompare(b.kod ?? '', undefined, { numeric: true }) || a.qator_id - b.qator_id);
+    smeta_hajm: num(x.smeta_hajm), fakt_hajm: num(x.fakt_hajm), aktQoldiq: num(x.qoldiq_hajm),
+    qoldiq_hajm: tur === 'bl' ? dalaQoldigi({ qoldiq: num(x.qoldiq_hajm), fakt: num(x.fakt_hajm), f2: num(x.f2_hajm) }) : num(x.qoldiq_hajm) }))
+    .filter((x) => x.nom && (tur === 'mat' || x.aktQoldiq == null || x.aktQoldiq > 0) && !yopiq.has(x.qator_id))
+    .map(({ aktQoldiq: _a, ...x }): BugunQator => x);
+  /* Hamma ish o'qiladi (avval 600 tadan keyingisi qidiruvda ham topilmasdi); tartib - kod bo'yicha, shu yerda.
+   * Hajmi to'liq bajarilib, akti hali yopilmagan ish ro'yxatda qoladi (tuzatish kiritiladi), lekin oxirida. */
+  const tugagan = (x: BugunQator) => Number(x.qoldiq_hajm === 0);
+  qatorlar.sort((a, b) => tugagan(a) - tugagan(b) || (a.kod ?? '').localeCompare(b.kod ?? '', undefined, { numeric: true }) || a.qator_id - b.qator_id);
   return { ok: true, qatorlar, naryad };
 }
