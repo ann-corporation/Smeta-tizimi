@@ -3,16 +3,16 @@ import { mkdirSync } from 'node:fs';
 import { test, kir, norm } from './yordam';
 const YOL: [string, string, string[]][] = [
   ['m29', '/admin/m29?obyekt={o}', []], ['m29-komp', '/admin/m29?obyekt={o}', ['tab:Kompaniya bo‘yicha (oy)']],
-  ['ombor', '/admin/logistika?obyekt={o}', []], ['asbob', '/admin/logistika?obyekt={o}', ['tab:Asboblar']],
+  ['ombor', '/admin/logistika?obyekt={o}', ['matn:Sklad (qoldiq)']], ['asbob', '/admin/logistika?obyekt={o}', ['matn:Sklad (qoldiq)', 'tab:Asboblar']],
   ['aosr', '/admin/aosr?obyekt={o}', []], ['ijro', '/admin/maydon?tab=ijro&obyekt={o}', []], ['topshirish', '/admin/maydon?tab=topshirish&obyekt={o}', []],
   ['reja', '/admin/maydon?tab=reja&obyekt={o}', []], ['bugun', '/admin/maydon?tab=bugun&obyekt={o}', []],
 ];
 const T = 'test-results/sayr'; mkdirSync(T, { recursive: true });
 for (const [en, w, h] of [['kom', 1366, 900], ['tel', 390, 844]] as const) for (const rol of ['pto', 'omborchi', 'prorab']) for (const [nom, yol, qadam] of YOL)
-  test(`${en} ${rol} ${nom}`, async ({ page, k, S }) => {
+  test(`sayr ${en} ${rol} ${nom}`, async ({ page, k, S }) => {
     await page.setViewportSize({ width: w, height: h });
-    await kir(k, 'K', rol, yol.replace('{o}', String(S.o))); await k.tin(20_000);
-    for (const q of qadam) { await page.getByRole('tab', { name: q.slice(4) }).first().click({ timeout: 5_000 }).catch((e: Error) => console.log('QADAM YIQILDI ' + e.message.slice(0, 200))); await k.tin(10_000); }
+    await kir(k, 'K', rol, yol.replace('{o}', String(S.o))); await page.waitForFunction(() => (document.querySelector('main')?.innerText ?? '').length > 260, null, { timeout: 25_000 }).catch(() => undefined); await k.tin(15_000);
+    for (const q of qadam) { await (q.startsWith('tab:') ? page.getByRole('tab', { name: q.slice(4) }) : page.locator('main').getByText(q.slice(5), { exact: true })).first().click({ timeout: 5_000 }).catch((e: Error) => console.log('QADAM YIQILDI ' + e.message.slice(0, 200))); await k.tin(10_000); }
     const tosh = await page.evaluate(() => {
       const out: string[] = []; const W = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth > W + 1) out.push('SAHIFA ' + document.documentElement.scrollWidth + '>' + W);
@@ -26,5 +26,5 @@ for (const [en, w, h] of [['kom', 1366, 900], ['tel', 390, 844]] as const) for (
     });
     await page.screenshot({ path: `${T}/${en}-${rol}-${nom}.png`, fullPage: true }).catch(() => undefined);
     const matn = norm(await page.locator('main').innerText().catch(() => 'MAIN YOQ'));
-    console.log(`\n### ${en} ${rol} ${nom}\nTOSHMA ${JSON.stringify(tosh.out)}\n${en === 'tel' ? 'KICHIK ' + JSON.stringify(tosh.kichik) + '\n' : ''}${k.hisobot()}\n${en === 'kom' ? 'MATN ' + matn.slice(0, 2600) : 'MATN ' + matn.slice(0, 300)}`);
+    console.log(`\n### ${en} ${rol} ${nom}\nTOSHMA ${JSON.stringify(tosh.out)}\n${en === 'tel' ? 'KICHIK ' + JSON.stringify(tosh.kichik) + '\n' : ''}${k.hisobot()}\n${en === 'kom' ? 'MATN ' + matn.slice(0, 5000) : 'MATN ' + matn.slice(0, 300)}`);
   });

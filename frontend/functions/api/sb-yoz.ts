@@ -4456,8 +4456,7 @@ export const onRequestPost: PagesFunction<{
       /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
       const kerak = writeCommandPermission(amal, so);
       const platforma = sess.rol === 'superadmin' && (!targets.size || kerak.startsWith('control.global'));
-      /* Texnika (machinery.write) va pretenziya summasi (financial.write) ham aniq reyestrdan: dataPermission ularni nomi bo'yicha document.write deb tasniflardi. */
-      if ((kerak.includes('|') || amal === 'tr_tamir_yoz_v1' || amal === 'transport_mashina_saqla_v1' || pretenziyaAmalmi(amal)) && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad
+      if (kerak.includes('|') && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad
         if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       } else if (!platforma) {
         if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
