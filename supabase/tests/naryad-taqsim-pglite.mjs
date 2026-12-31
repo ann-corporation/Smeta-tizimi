@@ -20,6 +20,7 @@ const rpc = async (nom, args) => { const k = Object.keys(args); return (await on
 const kod = (p) => p.then((r) => (r.ok ? 'ok' : r.code), (e) => (/PERMISSION_DENIED|42501|AUTHORIZATION|a'zo|AZO/i.test(String(e.message) + e.code) ? 'RUXSAT' : 'XATO ' + e.message));
 let n = 0; const ok = (m) => { n++; console.log('  ok ' + m); };
 
+const men = async () => (await one(`select pg_get_functiondef('public.t2_hr_men_v1(bigint,bigint,text)'::regprocedure) d`)).d; const ESKI = await men();
 for (let i = 0; i < 2; i++) await db.exec(mig()); await db.exec(mig('.acceptance')); ok('migratsiya ikki marta + acceptance');
 
 const kom = async (k) => (await one(`insert into t2_kompaniya(nom, toliq_nom, kod, faol) values ($1, $1, $1, true) returning id`, [k])).id;
@@ -58,6 +59,7 @@ ok('yig\'indi naryad summasiga tiyinigacha teng bo\'lmasa, manfiy, takror yoki b
 // ── Kim nimani ko'radi
 for (const r of ['boss', 'bugalter', 'kadr', 'prorab']) { const x = await ol(U[r]); assert.equal(x.hammasi, true, r); assert.deepEqual([x.taqsimlar[0].jami, x.taqsimlar[0].usul, x.taqsimlar[0].qatorlar.length], [1000, 'teng', 3], r); }
 const oz = await ol(U.ishchi); assert.deepEqual(oz, { ok: true, hammasi: false, taqsimlar: [{ naryad_id: N, raqam: nar.raqam ?? oz.taqsimlar[0].raqam, oy: '2026-12', qatorlar: [{ kadr_id: X1, summa: 500 }] }] });
+{ const x = (u, oy) => rpc('t2_hr_men_v1', { p_kompaniya_id: K, p_actor_id: u, p_oy: oy }); assert.equal((await x(U.ishchi, '2026-12')).naryad_ulush, 500); assert.equal((await x(U.brigadir, '2026-12')).naryad_ulush, 0); assert.equal((await x(U.ishchi, '2026-11')).naryad_ulush, null); }
 assert.deepEqual((await ol(U.brigadir)).taqsimlar[0].qatorlar, [{ kadr_id: XB, summa: 0 }]); assert.deepEqual((await ol(U.kuzatuvchi)).taqsimlar, []); assert.deepEqual((await ol(PB)).taqsimlar, []);
 assert.deepEqual((await ol(U.boss, '2026-11')).taqsimlar, []); assert.equal((await ol(U.boss, '2026-13')).code, 'OY_NOTOGRI'); assert.equal(await kod(ol(BEGONA)), 'RUXSAT'); assert.deepEqual((await ol(BEGONA, null, K2)).taqsimlar, []);
 ok('buxgalter va rahbar hammasini, ishchi, usta va brigadir faqat o\'z ulushini ko\'radi (umumiy summa, KTU va boshqalar yo\'q); boshqa obyekt prorabi va begona kompaniya ko\'rmaydi');
@@ -72,7 +74,7 @@ await q(`update t2_naryad set holat = 'bekor' where id = $1`, [N]); assert.equal
 ok('oyligi tasdiqlangan odamning ulushi o\'zgarmaydi (uni ro\'yxatdan olib tashlash bilan ham); bekor naryad ulushi varaqaga kirmaydi');
 
 // ── Rollback ma'lumotni saqlaydi
-await db.exec(mig('.rollback')); assert.equal((await one('select count(*)::int n from t2_maydon_naryad_taqsim')).n, 1); await db.exec(mig()); await db.exec(mig('.acceptance'));
+await db.exec(mig('.rollback')); assert.equal(await men(), ESKI); assert.equal((await one('select count(*)::int n from t2_maydon_naryad_taqsim')).n, 1); await db.exec(mig()); await db.exec(mig('.acceptance'));
 await q('delete from t2_maydon_naryad_taqsim'); await db.exec(mig('.rollback')); assert.equal((await one(`select to_regclass('public.t2_maydon_naryad_taqsim') r`)).r, null); await db.exec(mig());
 ok('rollback: yozuv bo\'lsa jadval qoladi, bo\'sh bo\'lsa o\'chadi; qayta qo\'llanadi');
 await db.close();

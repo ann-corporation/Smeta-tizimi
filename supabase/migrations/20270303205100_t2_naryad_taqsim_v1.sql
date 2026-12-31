@@ -102,6 +102,17 @@ begin
   return jsonb_build_object('ok', true, 'hammasi', false, 'taqsimlar', v);
 end $$;
 
+-- «Mening oyligim»: o'z ulushi shu mavjud o'qishda keladi (hammaga ochiq yangi o'qish ochilmaydi). Taqsimot bo'lmasa null.
+do $p$
+declare d text := pg_get_functiondef('public.t2_hr_men_v1(bigint,bigint,text)'::regprocedure); l constant text := $l$'oylar', v_oylar, 'qator', v_qator$l$;
+begin
+  if position('/*TQS*/' in d) = 0 then
+    if (length(d) - length(replace(d, l, ''))) / length(l) <> 1 then raise exception 'TQS langari bitta emas'; end if;
+    execute replace(d, l, l || $l$/*TQS*/, 'naryad_ulush', (select sum((e->>'summa')::numeric) from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) e
+      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat <> 'bekor' and (e->>'kadr_id')::bigint = v_kadr)/*/TQS*/$l$);
+  end if;
+end $p$;
+
 revoke all on function public._t2_naryad_taqsim_yozadi_v1(bigint, bigint) from public, anon, authenticated;
 revoke all on function public.t2_maydon_naryad_taqsim_v1(bigint, bigint, uuid, bigint, integer, text, text, numeric, jsonb) from public, anon, authenticated;
 revoke all on function public.t2_hr_taqsim_ol_v1(bigint, bigint, text) from public, anon, authenticated;

@@ -6,7 +6,7 @@ import { BAZA_TURI_NOMI, ROL_NOMI } from '../../lib/hr/qarorlar';
 import { OGOH_MATN, oyKaliti } from '../../lib/hr/hisob';
 import { HrKpiBlok } from './HrKpiBlok';
 import { HrVaraqa } from './HrVaraqa';
-import { useNaryadUlush } from './useNaryadUlush';
+import { oyUlushlari } from '../../lib/hr/zanjir';
 import { XatoQutisi, useHrYukla } from './umumiy';
 
 /**
@@ -21,7 +21,6 @@ export function HrMen({ kid }: { kid: number }) {
   });
   const m = useHrYukla<HrMenJavob>(() => hrMenOl(kid, oy), [kid, oy]);
   const d = m.data;
-  const ulush = useNaryadUlush(kid, oy);
   const oylar = useMemo(() => (d?.oylar?.length ? d.oylar : [oy]), [d, oy]);
   const q = d?.qator ?? null;
 
@@ -53,8 +52,7 @@ export function HrMen({ kid }: { kid: number }) {
                 <Karta nom={t('Ish turi')} matn={`${t(ROL_NOMI[q.rol] ?? q.rol)} · ${t(BAZA_TURI_NOMI[q.baza_turi] ?? q.baza_turi)}`} />
               </div>
 
-              {ulush.xato && <p role="status" className="m-0 text-[12px] text-warn">{t('Brigada ulushi o‘qilmadi: varaqada naryad puli taqsimotsiz ko‘rinadi.')}</p>}
-              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={ulush.ulushlar.get(q.kadr_id) ?? null} tasdiqlangan={d.holat === 'tasdiqlangan'} />
+              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={d.naryad_ulush !== undefined ? d.naryad_ulush : oyUlushlari(kid, oy).get(q.kadr_id) ?? null} tasdiqlangan={d.holat === 'tasdiqlangan'} />
 
               <section className="rounded-md border border-border bg-surface p-3">
                 <h3 className="mb-2 text-[14px] font-semibold text-text">{t('Hisob-kitob')}</h3>

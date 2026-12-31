@@ -198,11 +198,11 @@ describe('ombor yozuvi (aktorni bilmaydigan eski RPC): obyekt doirasi shlyuzda',
 
 describe('brigada ulushi (KTU)', () => {
   const TAQSIM = (x: Record<string, unknown> = {}) => ({ amal: 'maydon_naryad_taqsim_v1', kompaniya_id: 8, naryad_id: 1, kutilgan_versiya: 0, usul: 'ktu', asos: 'narx', jami: 500, qatorlar: [{ kadr_id: 3, ktu: 1, soat: null, summa: 500 }], operation_id: OP, p_actor_id: 99, ...x });
-  it.each(['usta', 'brigadir', 'ishchi'])('%s o\'z ulushini ko\'radi (summa yashirilmaydi), actor sessiyadan', async (rol) => {
-    azolik = { 8: rol }; const r = await oqi({ soro: 'hr_taqsim_ol_v1', kompaniya_id: 8, oy: '2026-12', p_actor_id: 99 });
-    expect([r.status, r.json.natija?.taqsimlar?.[0]?.qatorlar]).toEqual([200, [{ kadr_id: 3, summa: 500 }]]);
+  it('ro\'yxat: prorab va buxgalterga ochiq (actor sessiyadan); usta, ishchi, kassir, kuzatuvchiga yopiq (o\'z ulushi «Mening oyligim»da)', async () => {
+    for (const rol of ['prorab', 'bugalter']) { azolik = { 8: rol }; biriktirilgan = []; vakolatKeshTozala(); expect([rol, (await oqi({ soro: 'hr_taqsim_ol_v1', kompaniya_id: 8, oy: '2026-12', p_actor_id: 99 })).status]).toEqual([rol, 200]); }
     const u = sorovlar.find((x) => x.pathname.endsWith('/t2_hr_taqsim_ol_v1'))!; const a = rpclar.find((x) => x.nom === 't2_hr_taqsim_ol_v1')!.args;
     expect(String(u.searchParams.get('p_actor_id') ?? a.p_actor_id)).toBe(String(MEN));
+    for (const rol of ['usta', 'ishchi', 'kassir', 'kuzatuvchi']) { azolik = { 8: rol }; vakolatKeshTozala(); expect([rol, (await oqi({ soro: 'hr_taqsim_ol_v1', kompaniya_id: 8 })).status]).toEqual([rol, 403]); }
   });
   it('yozuv: prorab o\'tadi (actor sessiyadan); usta, ishchi, kuzatuvchi rad; shakli buzuq - 400', async () => {
     azolik = { 8: 'prorab' }; expect((await yoz(TAQSIM())).status).toBe(200);

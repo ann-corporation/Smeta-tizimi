@@ -47,6 +47,7 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
   /** Serverdagi taqsimotlar. undefined - o'qilmoqda yoki o'qilmadi (saqlash yopiq), null - server hali yangilanmagan (eskicha, shu qurilmada). */
   const [taqsimlar, setTaqsimlar] = useState<HrTaqsim[] | null | undefined>(undefined);
   const [taqsimXato, setTaqsimXato] = useState(false);
+  const [pulKoradi, setPulKoradi] = useState(false);
 
   const yukla = useCallback(async () => {
     const r = await brigadalarOl(kid, { sana: bugunToshkent() });
@@ -63,7 +64,7 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
   const taqsimYukla = useCallback(async () => {
     const r = await hrTaqsimOl(kid);
     if (r.ok === false) { const yoq = (r as { code?: string }).code === 'FUNKSIYA_YOQ'; setTaqsimlar(yoq ? null : undefined); setTaqsimXato(!yoq); return; }
-    setTaqsimXato(false); setTaqsimlar(r.taqsimlar);
+    setTaqsimXato(false); setTaqsimlar(r.taqsimlar); setPulKoradi(r.hammasi);
   }, [kid]);
   useEffect(() => { void yukla(); void naryadYukla(); void taqsimYukla(); }, [yukla, naryadYukla, taqsimYukla]);
 
@@ -167,7 +168,7 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
             {naryadXato && <div className="text-[12px] text-warn">{t('Ba’zi naryadlar o‘qilmadi: ro‘yxat to‘liq emas.')}</div>}
             {naryadlar && brigadaNaryadlari.length === 0 && <div className="text-[13px] text-text-dim">{t('Bu brigadaga naryad hali yo‘q.')}</div>}
             {taqsimXato && <div className="text-[12px] text-warn">{t('Saqlangan taqsimotlar o‘qilmadi: hozir saqlab bo‘lmaydi. Sahifani yangilang.')}</div>}
-            {taqsimlar !== undefined || taqsimXato ? brigadaNaryadlari.map((n) => { const s = taqsimlar?.find((x) => x.naryad_id === n.id); return <Taqsimot key={`${n.id}:${s?.versiya ?? 0}`} kid={kid} n={n} b={b} saqlangan={s} rejim={taqsimlar === null ? 'qurilma' : taqsimXato ? 'yopiq' : yozadi ? 'server' : 'yopiq'} onSaqlandi={taqsimYukla} obyektNom={d.obyektlar.find((o) => o.id === n.obyekt_id)?.nom ?? n.obyekt_nom ?? ''} />; }) : null}
+            {taqsimlar !== undefined || taqsimXato ? brigadaNaryadlari.map((n) => { const s = taqsimlar?.find((x) => x.naryad_id === n.id); return <Taqsimot key={`${n.id}:${s?.versiya ?? 0}`} kid={kid} n={n} b={b} saqlangan={s} rejim={taqsimlar === null ? 'qurilma' : taqsimXato ? 'yopiq' : yozadi && pulKoradi ? 'server' : 'yopiq'} onSaqlandi={taqsimYukla} obyektNom={d.obyektlar.find((o) => o.id === n.obyekt_id)?.nom ?? n.obyekt_nom ?? ''} />; }) : null}
           </section>
         </>
       )}

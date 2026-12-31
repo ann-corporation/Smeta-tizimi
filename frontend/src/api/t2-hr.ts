@@ -88,6 +88,8 @@ export const hrBuxgalteriyaOl = (kid: number, oy: string) =>
 
 /** «Mening oyligim va KPI» — FAQAT o'z qatori (RPC t2_hr_men_v1: foydalanuvchi_id = sessiya). F2 aktlari/summasi berilmaydi. */
 export type HrMen = {
+  /** Shu oydagi brigada ulushi (KTU); null - taqsimot yo'q; kalit yo'q - server hali yangilanmagan. */
+  naryad_ulush?: number | null;
   ok: true; oy: string; bog_langan: boolean; hr_karta: boolean; holat?: 'tasdiqlangan' | 'taxminiy'; oylar: string[];
   qator?: Omit<HrKpiQator, 'aktlar' | 'f2_summa' | 'sxema_id' | 'f2_foiz' | 'f2_baza' | 'f2_rejim'> | null;
 };
