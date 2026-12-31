@@ -108,7 +108,12 @@ await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one
     teng("bugungi summalar tiyinigacha o'sha", [await akt(S.f2), await akt(f2)], oldin); teng("chop etilgan hujjat «eskirgan» bo'lib qolmadi", await surat(), s0);
     const nom = await rpc('t2_akt_podval_nomzod_v1', { p_obyekt_id: o, p_actor_id: pto.id }); teng("fayldan tiklash oynasida nomzod bo'lib qoladi", nom.aktlar.filter((x) => [Number(S.f2), Number(f2)].includes(x.akt_id)).map((x) => x.podval_manba), [null, null]);
     await foiz('РИСК', 9); teng("foiz o'zgarsa muzlagani qimirlamaydi, qaror kutayotgani esa hali ochiq", [(await akt(S.f2))[1], (await akt(f2))[1] !== oldin[1][1]], [NOY[1], true]);
+    // Muzlamagan F-2 buyurtmachiga ketsa ham qabul qilinmaydi: aks holda qabuldan keyin foiz bilan o'zgarardi.
+    const t2 = mumkin('muzlamagan F-2 buyurtmachiga yuboriladi', await pto.yubor(T, { amal: 'taqdim_yarat', aloqa_id: S.aloqa.B, resurs: 'f2', manba_id: f2 })).id, qaror = (q, izoh) => buyurtmachi.yubor(T, { amal: 'qaror', taqdim_id: t2, qaror: q, izoh });
+    mumkin("buyurtmachi ko'rib chiqishga oladi", await qaror('korilmoqda')); const qr = await qaror('qabul'); radKod("lekin qabul qila olmaydi: summa hali aniqlanmagan", qr, 'F2_SUMMA_ANIQLANMAGAN'); rost('sababi tushunarli aytiladi', /pudratchi to‘g‘ri summani tasdiqlasin/.test(qr.j.error ?? ''), qr.j);
+    teng("rad urinishi iz qoldirmaydi: holat o'sha, summa jim muzlamadi", [(await one(`select holat from t2_tomon_taqdim where id = $1`, [t2])).holat, (await pv(f2)).length], ['ko_rilmoqda', 0]);
     await foiz('РИСК', 0); const n2 = await toldir([f2]); teng("egasi hozirgi raqamni tasdiqladi: endi u ham muzladi, farqi yozuvda qoladi", [n2.muzlatildi, n2.reestr_farq, n2.siljigan.map(farq)], [1, [], [[Number(f2), DEK[1], oldin[1][1]]]]);
+    mumkin('raqam tasdiqlangach buyurtmachi qabul qiladi', await qaror('qabul'));
     await foiz('РИСК', 9); teng("endi foiz o'zgarsa ham ikkalasi qimirlamaydi", [await akt(S.f2), await akt(f2)], oldin);
     teng("ikkinchi marta to'ldirish hech narsa yozmaydi", (await toldir()).muzlatildi, 0);
   });

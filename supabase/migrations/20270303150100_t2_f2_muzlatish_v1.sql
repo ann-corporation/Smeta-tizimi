@@ -137,6 +137,23 @@ create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat, ota_i
 drop trigger if exists t2_svod_yaxlit_f2_qabul_trg on public.t2_svod_yaxlit;
 create trigger t2_svod_yaxlit_f2_qabul_trg before insert or update of faol, turi, qator_id on public.t2_svod_yaxlit for each row execute function public._t2_f2_qabul_himoya_v1();
 
+-- Summasi hali muzlamagan F-2 (4-banddagi 'reestr_farq' yoki 'manba_kutilmoqda') buyurtmachi tomonidan QABUL QILINMAYDI: aks holda qabuldan keyin ham shartnoma
+-- foizi bilan o'zgaraverardi. Jim muzlatilmaydi: qaysi raqam to'g'riligini avval pudratchi aytadi. Rad etish va tuzatish so'rash ochiq. Har qabul yo'li (vakil ham) shu yerdan o'tadi.
+create or replace function public._t2_f2_qabul_muzlagan_v1() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
+begin
+  if exists (select 1 from public.t2_akt a where a.id = new.manba_id and a.tur = 'f2'
+               and (not exists (select 1 from public.t2_akt_podval p where p.akt_id = a.id)
+                    or exists (select 1 from public.t2_akt_qator q where q.akt_id = a.id
+                                 and not exists (select 1 from public.t2_akt_podval p where p.akt_id = a.id and p.blok = coalesce(q.raw_snapshot->>'stornoOf', ''))))) then
+    raise exception 'F2_SUMMA_ANIQLANMAGAN: akt %', new.manba_id using errcode = 'P0001';
+  end if;
+  return new;
+end $f$;
+revoke all on function public._t2_f2_qabul_muzlagan_v1() from public, anon, authenticated;
+drop trigger if exists t2_tomon_taqdim_f2_muzlagan_trg on public.t2_tomon_taqdim;
+create trigger t2_tomon_taqdim_f2_muzlagan_trg before insert or update of holat on public.t2_tomon_taqdim for each row
+  when (new.holat = 'qabul' and new.manba_jadval = 't2_akt') execute function public._t2_f2_qabul_muzlagan_v1();
+
 -- 4) Shu ish chiqqunga qadar tasdiqlangan F-2 lar: BUGUN KO'RINIB TURGAN summasi muzlaydi.
 --    a) Har akt F-2 reestridagi faol yozuvi bilan solishtiriladi (qo'lda kiritilgani ham, avto ham). 1000 so'mdan ortiq farq qilsa akt MUZLAMAYDI va 'reestr_farq' da
 --       ikkala raqami bilan aytiladi: qaysi biri imzolanganini egasi aytadi. Uning stornosi ham birga kutadi ('manba_kutilmoqda').

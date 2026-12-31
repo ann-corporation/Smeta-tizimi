@@ -12,8 +12,8 @@ const FN = ['_t2_akt_reestr_avto_trg_v1', 't2_akt_podval_yoz_v1', 't2_akt_podval
 let xato = 0; const ok = (nom, s, izoh = '') => { if (!s) xato++; console.log(`${s ? 'PASS' : 'FAIL'} ${nom}${s ? '' : ' ' + izoh}`); };
 const { db } = await bazaQur(PGlite, { rejim: 'prod', ext: { pg_trgm } }); const q = async (s, p) => (await db.query(s, p)).rows;
 for (const f of fayllar.filter((x) => kutayotganmi(x) && x < NOM)) { await db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8')); await db.exec('reset role; set search_path = public'); }
-const rasm = async () => JSON.stringify([await q(`select oid::regprocedure::text f, pg_get_functiondef(oid) d, proacl::text a from pg_proc where pronamespace = 'public'::regnamespace and (proname = any($1) or prosrc ~ 'muzlat|qabul_himoya' or proname ~ 'muzlat|qabul_himoya|ustama_aktlar') order by 1`, [FN]),
-  await q(`select tgname, pg_get_triggerdef(oid) d from pg_trigger where not tgisinternal and tgrelid in ('t2_qator'::regclass, 't2_svod_yaxlit'::regclass) order by 1`)]);
+const rasm = async () => JSON.stringify([await q(`select oid::regprocedure::text f, pg_get_functiondef(oid) d, proacl::text a from pg_proc where pronamespace = 'public'::regnamespace and (proname = any($1) or prosrc ~ 'muzlat|qabul_himoya' or proname ~ 'muzla|qabul_himoya|ustama_aktlar|f2_himoyada|foiz_farqli') order by 1`, [FN]),
+  await q(`select tgname, pg_get_triggerdef(oid) d from pg_trigger where not tgisinternal and tgrelid in ('t2_qator'::regclass, 't2_svod_yaxlit'::regclass, 't2_tomon_taqdim'::regclass) order by 1`)]);
 const podval = () => q(`select akt_id::int a, blok b, manba m, nk->>'РИСК' r, tekshiruv t from t2_akt_podval order by 1, 2`);
 
 // Uydirma: ikki kompaniya. 1 da smeta podvali yo'q, ikkita tasdiqlangan F-2 (biri storno), bitta qoralama; 2 da qo'lda yozilgan podvalli F-2.
@@ -50,7 +50,7 @@ ok("reestrdagi raqami 1000 so'mdan ortiq farqli akt (qo'lda kiritilgani ham) muz
 ok('uning stornosi ham birga kutadi', idlar(X.manba_kutilmoqda) === '956', xabar); ok("aynan, 900 so'm farqli va yozuvsiz (bekor yozuvli ham) aktlar muzladi", uch === '951,952,955,957' && idlar(X.siljigan) === '952' && idlar(X.reestrsiz) === '931,932,955,957', `${uch} ${xabar}`);
 const p = (await podval()).filter((x) => x.a < 950); ok("faqat tasdiqlangan va yozuvsiz F-2 muzladi: 931, 932 (o'zi + storno bloki)", JSON.stringify(p.map((x) => [x.a, x.b, x.m])) === JSON.stringify([[931, '', 'smeta'], [932, '', 'smeta'], [932, '931', 'storno'], [934, '', 'import']]), JSON.stringify(p));
 ok("qo'lda/hujjatdan yozilgan podvalga tegilmadi", JSON.stringify(p.filter((x) => x.a === 934)) === pEski.replace(/^\[|\]$/g, (m) => m));
-const acc = await q(o('.acceptance')); ok(`acceptance (${acc.length} qator), egasini kutayotgani: 3`, acc.length === FN.length + 3 && acc.every((x) => x.ok) && acc.find((x) => /kutadi/.test(x.nom)).tekshirilgan === 3, JSON.stringify(acc.filter((x) => !x.ok)));
+const acc = await q(o('.acceptance')); ok(`acceptance (${acc.length} qator), egasini kutayotgani: 3`, acc.length === FN.length + 4 && acc.every((x) => x.ok) && acc.find((x) => /kutadi/.test(x.nom)).tekshirilgan === 3, JSON.stringify(acc.filter((x) => !x.ok)));
 await db.exec(`insert into t2_nakrutka_koef(kompaniya_id, koef_kod, qiymat) values (901, 'РИСК', 5)`); const j2 = JSON.parse(await jami()), j1 = jYangi;
 ok("foiz o'zgardi: tasdiqlanganlar joyida, qoralama o'zgardi", JSON.stringify([j2[0], j2[1], j2[3]]) === JSON.stringify([j1[0], j1[1], j1[3]]) && j2[2].b !== j1[2].b, JSON.stringify([j1, j2]));
 await db.exec(o('')); ok("takror qo'llash hech narsani o'zgartirmaydi", (await rasm()) === yangi && JSON.stringify((await podval()).filter((x) => x.a < 950)) === JSON.stringify(p));
