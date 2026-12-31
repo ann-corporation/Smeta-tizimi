@@ -25,6 +25,8 @@ export type Sess = {
   modullarOffByCompany?: Record<number, string[]>;
   /** Subpudratchi prorabi: narxi berilmaydigan oyna obyektlar (_shared/oyna-narx.ts; faqat toraytiradi). */
   narxYopiqObyektlar?: number[];
+  /** Shu obyektlar egasi bo'lgan (odam prorab bo'lgan) kompaniyalar. */
+  narxYopiqKompaniyalar?: number[];
   rol: Rol;
   email?: string;
   exp: number;

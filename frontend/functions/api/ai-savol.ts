@@ -56,6 +56,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     return javob({ javob: r.matn, model: 'tez-savol', ...(yol ? { dalil: { yol } } : {}) });
   }
 
+  /* Subpudratchi prorabi: erkin AI javobi butun kompaniya summalaridan yig'iladi (_shared/oyna-narx.ts); aniq savollar yuqorida, darvoza orqali javob beradi. */
+  if (sess.narxYopiqObyektlar?.length) return Response.json({ ok: false, code: 'SCOPED_AI_REQUIRED', xabar: 'Erkin savolga javobda narx chiqishi mumkin, u sizga ochiq emas. Ish hajmi, ombor yoki topshiriq haqida aniq savol bering.' }, { status: 403, headers });
   try {
     const result = await kasbQuvur({ ...ctx.env, jarvisMcp: smetaMcpClient(ctx.env.SMETA_MCP, ctx.request, company, undefined, { sessiya: ctx.env.SESSIYA_KALIT, jarvis: ctx.env.JARVIS_MCP_KALIT }) }, actor, company, {
       savol, obyekt_id: id(body.obyekt_id), tarix: body.tarix,

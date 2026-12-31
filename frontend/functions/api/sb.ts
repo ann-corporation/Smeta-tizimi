@@ -1147,7 +1147,8 @@ export const onRequestPost: PagesFunction<{
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
     /* Subpudratchi prorabi: oyna obyekt qatorlarida pul ustunlari null (_shared/oyna-narx.ts). */
-    const oyna = oynaJadval(jadval, so, sess.narxYopiqObyektlar);
+    const oyna = oynaJadval(jadval, so, sess.narxYopiqObyektlar, sess.narxYopiqKompaniyalar);
+    if (oyna.rad) return Response.json({ ok: false, code: 'USTUN_YOPIQ', error: 'Narx bo‘yicha saralash yoki filtr sizga ochiq emas' }, { status: 403 });
     const majburiyFiltr = [...qaror.qoshimchaFiltr, ...(vq.filtr ? [vq.filtr] : []), ...(oyna.filtr ? [oyna.filtr] : [])].map((f) => {
       const i = f.indexOf('=');
       return encodeURIComponent(f.slice(0, i)) + '=' + encodeURIComponent(f.slice(i + 1));

@@ -45,7 +45,7 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
   Kelishuv, zanjir, sub akti, uning taqdim nusxasi va ro'yxati, «Sizdan kutilmoqda», oylik xulosa, to'lov holati va boshqaruv ro'yxati — hammasi `_t2_sub_pul_korinadi_v1` bilan.
 * **Subpudratchi prorabi** ham xuddi shunday: hajm bor, narx yo'q. Rol ro'yxati o'zgarmagan: prorabdagi `narx.read` kompaniyaning o'z obyektida kuchda, begona obyekt va oyna obyektda esa `financial.read` kerak (rahbar uni bitta xodimga alohida ruxsat bilan ocha oladi).
   Shlyuzdagi juftligi `functions/_shared/oyna-narx.ts`: oyna obyektda jadval o'qishi pul ustunlarisiz (null + `narx_yopiq`), paket, F-2, smeta summasi va AI yo'llari rad. Hajm yozish («Bugun») ochiq. F-2 ni oyna obyektda rahbar yoki PTO tayyorlaydi.
-  Chegarasi: Diskdagi tayyor fayllar (masalan imzolangan F-2) va kompaniya bo'yicha umumiy yig'indilar bu qoida bilan alohida yopilmagan.
+   Chegarasi: Diskdagi tayyor fayllar (masalan imzolangan F-2) shu PR da yopilmagan. Tekshiruv idora tomonidagi fayl ruxsatlariga (20270303210600, 210900) obyekt bo'yicha qo'shiladi: yamoq va sinovi tayyor. Kompaniya bo'yicha umumiy yig'indilar alohida yopilmagan.
 * `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past. Daraja raqami faqat bosh pudratchiga chiqadi.
 
 ### Kim bajaradi
@@ -67,6 +67,9 @@ Qaytarilgan pul to'langandan bir marta ayiriladi (`-abs(summa)`): forma uni manf
 
 ### Avans zachoti va to'lanadigan summa
 
+* **Foizni yozish:** bosh pudratchi tomonda kelishuvning «Hisob-kitob» qismida (`FoizTahrir.tsx`, gateway amali `sub_qamrov_foiz`). Yozuvchi bitta va eski: `t2_shartnoma_tolov_param_v1`; huquq `financial.write` (buxgalter, direktor). Bo'sh = yozilmagan, 0 = shartnomada yo'q.
+* **Muhr:** foiz almashsa qabul qilingan akt eski foizda qoladi (`t2_sub_akt.muhr_ushlanma_foiz`, `muhr_avans_foiz`, trigger `t2_sub_foiz_muhr`). Foiz ilgari umuman yozilmagan bo'lsa, birinchi yozuv qabul qilingan aktlarga ham kuchga kiradi va keyin o'zgarmaydi; ekran saqlashdan oldin buni aytadi. Kafolat muddati muhrlanmaydi: u summani emas, qaytarish sanasini belgilaydi.
+* Buxgalteriya provodkasidagi avans zachoti (20270223120000) o'z qoidasida qolgan: u yerda yozilmagan foiz 100% deb olinadi. Bu PR uni o'zgartirmaydi.
 * `_t2_sub_avans_zachet_v1(kompaniya, shartnoma)`: shartnomaning hamma qabul qilingan akti (oy, id tartibida); har aktdan `min(akt QQS bilan x foiz, qolgan avans)`, tiyingacha. Obyekt filtri yoki ro'yxat chegarasi qoldiqqa ta'sir qilmaydi.
   Akt QQS bilan: saqlangan qiymat yoki qabulda yozilgan qarz asosi (yangi QQS formulasi yo'q). Hisob har safar yozuvlardan chiqadi, hech narsa yozilmaydi: takror ochish ikki marta ayirmaydi.
 * `_t2_akt_hisob_v1` kreditor shartnomada shuni ishlatadi, shuning uchun `t2_avans_zachet_v1`, `t2_tolov_zanjir_v1` (buxgalteriya) va hisob-kitob ekrani bir xil raqam beradi. Debitor (buyurtmachi) hisobi o'zgarmagan.
