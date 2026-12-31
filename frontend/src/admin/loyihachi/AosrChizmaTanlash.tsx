@@ -8,7 +8,9 @@ import { toast } from '../../umumiy/ui/Toast';
 import { chizmaBoglash, chizmaTaasiriOl, chizmalarOl, type Boglanish, type ToplamKorinishi } from '../../api/t2-loyihachi';
 import { aosrLoyihaHujjatiMatni, joriyRevizyasi } from '../../lib/loyihachi/chizma-yadro';
 import { t } from '../../i18n/til';
+import { amalToplam } from '../../lib/loyihachi/chizma-ruxsat';
 import { LoyihachiIzohiKorinishi } from './ChizmaDavom';
+import { kutilganNomi, useKutilganRevizyalar } from './kutilgan';
 
 export function AosrChizmaTanlash({ kompaniyaId, obyektId, aosrId, onToldir }: { kompaniyaId: number; obyektId: number; aosrId: number | undefined; onToldir: (matn: string) => void }) {
   const [toplamlar, setToplamlar] = useState<ToplamKorinishi[]>([]);
@@ -17,10 +19,12 @@ export function AosrChizmaTanlash({ kompaniyaId, obyektId, aosrId, onToldir }: {
   const [band, setBand] = useState(false);
   const yukla = useCallback(async () => {
     const [a, b] = await Promise.all([chizmalarOl(kompaniyaId, obyektId), chizmaTaasiriOl(kompaniyaId, obyektId)]);
-    if (a.ok) setToplamlar(a.natija.toplamlar.filter((x) => !x.egasi));
+    // Tasdiqlanmagan (ruxsat so'ralgan) revizya asos bo'lmaydi: joriy hisobida qoralama sanaladi.
+    if (a.ok) setToplamlar(a.natija.toplamlar.filter((x) => !x.egasi).map((x) => amalToplam(x)));
     if (b.ok) setBoglanishlar(b.natija.boglanishlar);
   }, [kompaniyaId, obyektId]);
   useEffect(() => { void yukla(); }, [yukla]);
+  const kutilgan = useKutilganRevizyalar(kompaniyaId, obyektId, aosrId != null).royxat;
 
   const mening = useMemo(() => boglanishlar.filter((b) => aosrId != null && b.aosr_id === aosrId), [boglanishlar, aosrId]);
   const eskirgan = mening.filter((b) => b.joriy != null && b.ishlatilgan < b.joriy);
@@ -52,13 +56,14 @@ export function AosrChizmaTanlash({ kompaniyaId, obyektId, aosrId, onToldir }: {
   };
 
   if (aosrId == null) return <p className="text-[11px] text-text-dim">{t('Chizmadan to‘ldirish uchun avval aktni saqlang')}</p>;
-  if (toplamlar.length === 0 && mening.length === 0) return null;
+  if (toplamlar.length === 0 && mening.length === 0 && kutilgan.length === 0) return null;
   return (
     <div className="mt-1 space-y-1 rounded border border-border p-2 text-[11px]">
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label={t('Chizma')} className="h-7 px-1 text-[12px]" value={tanlangan} onChange={(e) => setTanlangan(e.target.value ? Number(e.target.value) : '')}>
           <option value="">{t('— chizma tanlang —')}</option>
-          {toplamlar.filter((x) => joriyRevizyasi(x.revizyalar)).map((x) => <option key={x.id} value={x.id}>{x.marka}-{x.varaq} ({x.bosqich})</option>)}</select>
+          {toplamlar.filter((x) => joriyRevizyasi(x.revizyalar)).map((x) => <option key={x.id} value={x.id}>{x.marka}-{x.varaq} ({x.bosqich})</option>)}
+          {kutilgan.map((k) => <option key={`k${k.toplam_id}-${k.revizya}`} value={`kutilmoqda-${k.toplam_id}`} disabled>{kutilganNomi(k)} — {t('Buyurtmachi tasdig‘i kutilmoqda')}</option>)}</select>
         <button type="button" className="fz-btn fz-btn--sm" disabled={band || tanlangan === ''} onClick={() => void qosh()}>{t('Joriy revizya bilan qo‘shish')}</button>
         <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={mening.length === 0} onClick={toldir}>{t('Maydonni chizmadan to‘ldirish')}</button>
       </div>
