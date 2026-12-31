@@ -7,16 +7,16 @@
  * ATAYLAB faqat GET (STABLE) - uning kafolati va qo'riqchi testi o'zgarmaydi. Bu yerda ham yozish eshigi YO'Q: oq ro'yxat - 6 ta
  * o'qish o'rami (`_shared/kesh-rpc.ts`), hisob mantig'i asl funksiyalarda, o'ram faqat natijani versiya bo'yicha saqlaydi.
  *
- * Darvoza `sb` bilan bir xil: sessiya -> roleAuthority -> ilova darvozasi -> capability (asl nom bo'yicha dataPermission) ->
+ * Darvoza `sb` bilan bir xil: sessiya -> roleAuthority -> ilova darvozasi -> capability (asl nom bo'yicha oqishRuxsati: obyekt daraxtiga moliya o'qishi ham yetadi) ->
  * kompaniya/obyekt a'zoligi. `p_actor_id` DOIM sessiyadan (tanadagi p_actor_id e'tiborsiz). A'zolik + f2/financial ruxsati RPC
  * ichida ham birinchi qatorda tekshiriladi. Bot/DB guard: `_middleware` (bot-himoya, `kesh` DB_GUARD_YO da).
  */
-import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
+import { cachedAuthority, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizUpstream } from '../_shared/xato';
 import { azoKompaniyalar } from '../_shared/tenant-oqish';
-import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
+import { roleAuthority, ruxsatBormi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { keshArgs, keshAsl, keshFunksiyaYoqmi, keshRpcmi } from '../_shared/kesh-rpc';
@@ -57,8 +57,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     // Capability: faqat shu ruxsat bor kompaniyalar (superadmin - hammasi), `sb` bilan bir xil.
     let azo = sess.kompaniyalar;
     if (sess.permissionsByCompany && sess.rol !== 'superadmin') {
-      const permission = dataPermission(asl, false);
-      azo = azo.filter((k) => sess!.permissionsByCompany![k.kompaniya_id]?.includes(permission));
+      const permission = oqishRuxsati({ soro: asl });
+      azo = azo.filter((k) => ruxsatBormi(sess!.permissionsByCompany![k.kompaniya_id], permission) && !muqobilRadmi(permission, sess!.explicitDenialsByCompany?.[k.kompaniya_id]));
     }
     if (a.kompaniyaId != null && !azo.some((k) => k.kompaniya_id === a.kompaniyaId)) return xato(403, 'TENANT_FORBIDDEN', "Bu kompaniyaga ruxsat yo'q");
     if (a.obyektId != null) {

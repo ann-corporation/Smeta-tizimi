@@ -7,6 +7,7 @@ import { ikkiTomon, shartnomaFarqi } from '../../lib/moliya/ikki-tomon';
 import type { ShartnomaSvodi } from '../../lib/nakopitelniy-svod';
 import { usePortfelUstamali } from '../../umumiy/ui/usePortfelUstamali';
 import { avansQismi, qarz, qarzQismi } from '../../lib/raqam-manba';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
 
@@ -29,6 +30,7 @@ export function IkkiTomon({ svodlar, kompaniyaId }: { svodlar: readonly Shartnom
   const { buyurtmachi: b, sub: p } = useMemo(() => ikkiTomon(svodlar), [svodlar]);
   // Qarz va avans — Rahbar paneli bilan bitta manba; panel o'qilmasa F3 − to'lov qoldig'i o'z nomi bilan.
   const panel = useRaqamPanel(kompaniyaId).p;
+  const pulOqiydi = useRuxsat('financial.read');
   const yagona = panel ? qarz(panel).qiymat : null;
   const avans = avansQismi(yagona);
   const asos = panel ? qarz(panel).asos : null;
@@ -55,7 +57,7 @@ export function IkkiTomon({ svodlar, kompaniyaId }: { svodlar: readonly Shartnom
           <Qator nom={t('Qabul qilingan ish')} v={null} izoh={t('shartnoma bo‘yicha qabul summasi bu yerga kelmaydi')} testId="p-qabul" />
           <Qator nom={t('To‘lov')} v={p.tolov} izoh={p.tolov == null ? yopiq : undefined} testId="p-tolov" />
           <Qator nom={t('Bizning qarz')} v={null} izoh={t('qabul summasisiz hisoblanmaydi')} />
-          <p className="pt-1 text-[12px]"><Link className="underline" to="/admin/qarzdorlik">{t('Qarzdorlikni ochish')}</Link></p>
+          {pulOqiydi && <p className="pt-1 text-[12px]"><Link className="underline" to="/admin/qarzdorlik">{t('Qarzdorlikni ochish')}</Link></p>}
         </Blok>
       </div>
       <p className="text-[13px]" data-testid="shartnoma-farqi">

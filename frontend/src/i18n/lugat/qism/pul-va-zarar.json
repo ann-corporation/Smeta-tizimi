@@ -67,7 +67,7 @@
   "Eng kattasi: «{nom}», {pul}{sabab}.": { "ru": "Самый большой: «{nom}», {pul}{sabab}.", "en": "Largest: “{nom}”, {pul}{sabab}." },
   "{n} ta obyektda ma’lumot yetishmaydi: ular zararda ham, foydada ham bo‘lishi mumkin.": { "ru": "На {n} объектах не хватает данных: там может быть и убыток, и прибыль.", "en": "{n} sites lack data: they may be in loss or in profit." },
   "Bu hisob serverda hali yoqilmagan. Yoqilgach shu yerda o‘zi ko‘rinadi.": { "ru": "Этот расчёт на сервере ещё не включён. После включения он появится здесь сам.", "en": "This calculation is not enabled on the server yet. It will appear here once enabled." },
-  "Bu ma’lumot faqat rahbar, buxgalter va PTO uchun ochiq.": { "ru": "Эти данные доступны только руководителю, бухгалтеру и ПТО.", "en": "This data is open only to management, accounting and the engineering office." },
+  "Bu ma’lumot faqat rahbar, buxgalter va moliya xodimlari uchun ochiq.": { "ru": "Эти данные доступны только руководителю, бухгалтеру и финансовым сотрудникам.", "en": "This data is open only to management, accounting and finance staff." },
   "Hisobni yuklab bo‘lmadi.": { "ru": "Не удалось загрузить расчёт.", "en": "Could not load the calculation." },
   "Hamma obyekt bo‘yicha hisoblanmoqda…": { "ru": "Считаем по всем объектам…", "en": "Calculating across all sites…" },
   "bugundan": { "ru": "с сегодня", "en": "since today" },

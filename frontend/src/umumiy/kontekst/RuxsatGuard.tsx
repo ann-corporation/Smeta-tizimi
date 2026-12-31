@@ -19,6 +19,7 @@
  *    to'g'ridan-to'g'ri URL bilan ham «Ruxsat yo'q». Server ham alohida rad etadi.
  */
 import { Outlet, useLocation } from 'react-router-dom';
+import { pulSahifasiYopiq } from '../../lib/company-authorization/pul-sahifasi';
 import { routePermission } from '../../lib/company-authorization/route-permission';
 import { faqatSuperadminYolmi } from '../../lib/nav/navReestr';
 import { t } from '../../i18n/til';
@@ -36,6 +37,7 @@ const REASON_MATN: Record<string, string> = {
   TARGET_SCOPE_INVALID: 'Bu kompaniya topilmadi yoki faol emas.',
   PERMISSION_DENIED: 'Rolingiz bu sahifaga ruxsat bermaydi.',
   AUTH_REQUIRED: 'Sessiya muddati tugagan.',
+  PUL_SAHIFASI: 'Bu ma’lumot faqat rahbar, buxgalter va moliya xodimlari uchun ochiq.',
 };
 
 function RuxsatYoq({ reason }: { reason?: string }) {
@@ -68,6 +70,9 @@ export function RuxsatGuard() {
     if (!k.foydalanuvchi) return k.xato ? <KompaniyaKerak /> : <RuxsatSkelet />;
     if (!k.superadmin) return <RuxsatYoq reason="SUPERADMIN_REQUIRED" />;
   }
+
+  // Pul hisoboti sahifasi moliya ruxsatisiz: kompaniya talab qilmaydigan sahifada ham (moliya) shu yerda to'xtaydi.
+  if (!k.superadmin && k.joriyId && pulSahifasiYopiq(pathname, k.joriy?.permissions)) return <RuxsatYoq reason="PUL_SAHIFASI" />;
 
   // Company context still resolving, or route doesn't need one -> render.
   if (!kerak) return <Outlet />;
