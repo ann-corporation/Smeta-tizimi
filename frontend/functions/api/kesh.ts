@@ -11,10 +11,10 @@
  * kompaniya/obyekt a'zoligi. `p_actor_id` DOIM sessiyadan (tanadagi p_actor_id e'tiborsiz). A'zolik + f2/financial ruxsati RPC
  * ichida ham birinchi qatorda tekshiriladi. Bot/DB guard: `_middleware` (bot-himoya, `kesh` DB_GUARD_YO da).
  */
-import { narxNiqob } from '../_shared/oyna-narx';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { narxNiqob } from '../_shared/oyna-narx';
 import { xavfsizUpstream } from '../_shared/xato';
 import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
