@@ -1,0 +1,49 @@
+# Idora lavozimlari brauzer yurishi (vaqtinchalik sinov tarmog'i, main'ga kirmaydi): hamma sahifa va tugma, uydirma ma'lumot, tashqi tarmoq yopiq.
+name: Idora yurishi
+on:
+  push:
+    branches: [claude/r9-idora-brauzer]
+permissions:
+  contents: read
+concurrency:
+  group: idora-yurish
+  cancel-in-progress: true
+jobs:
+  qur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npx vite build
+        env: { NODE_OPTIONS: --max-old-space-size=8192 }
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: frontend/dist, retention-days: 1 }
+  yur:
+    needs: qur
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        rol: [pto, smetachi, bugalter, kassir, kadr, taminotchi, prorab, bosh_muhandis, boss, mexanik]
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: frontend/dist }
+      - run: npx playwright install --with-deps chromium
+      - name: Yurish
+        run: |
+          npm install --prefix "$RUNNER_TEMP/baza" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/baza/node_modules/@electric-sql/pglite" SINOV_KESH="$RUNNER_TEMP/kesh" node e2e/rollar/yurish.mjs ${{ matrix.rol }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "yurish-${{ matrix.rol }}", path: frontend/yurish, retention-days: 3 }
