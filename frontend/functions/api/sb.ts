@@ -31,6 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { jsonPulsiz, NARXLI_SOROLAR, narxsizReja, pulKorinadi } from '../_shared/narxsiz-korinish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -1117,6 +1118,10 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
+      if (NARXLI_SOROLAR.has(String(so.soro)) && !azoKompaniyalar(sess).every((k) => pulKorinadi(sess!, k))) {
+        const kid = await otaKompaniyasi(ctx.env, 't2_akt', Number((so as { akt_id?: unknown }).akt_id)).catch(() => null);
+        if (kid == null || !pulKorinadi(sess, kid)) natija = jsonPulsiz(natija);
+      }
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 
@@ -1132,6 +1137,7 @@ export const onRequestPost: PagesFunction<{
     if (!qaror.ok) {
       return Response.json({ ok: false, code: qaror.code, error: qaror.error }, { status: qaror.status });
     }
+    let otaKid: number | null = null;
     if (qaror.ota) {
       let okid: number | null;
       try { okid = await otaKompaniyasi(ctx.env, qaror.ota.jadval, qaror.ota.id); }
@@ -1141,7 +1147,13 @@ export const onRequestPost: PagesFunction<{
       }
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
+      otaKid = okid;
     }
+    /* Pul huquqi yo'q a'zo (kuzatuvchi): qatorlar hajmi bilan, narx va summa null; pul ustuni bo'yicha filtr/tartib rad. */
+    const birKompaniya = /(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/.exec(so.filtr || '');
+    const narxsiz = narxsizReja(sess, jadval, so, birKompaniya ? [Number(birKompaniya[1])] : azoKompaniyalar(sess), otaKid);
+    if (!narxsiz.ok) return Response.json({ ok: false, code: narxsiz.code, error: narxsiz.error }, { status: narxsiz.status });
+    so.ustunlar = narxsiz.ustunlar;
     /* SMETA VERSIYASI — markaziy qoida (har ekranda emas): t2_qator sukut bo'yicha faqat faol versiya. */
     const vq = versiyaFiltri(jadval, so);
     if (!vq.ok) return Response.json({ ok: false, code: 'VERSIYA_INVALID', error: vq.error }, { status: 400 });
@@ -1354,6 +1366,9 @@ export const onRequestPost: PagesFunction<{
       }
     }
 
+    const { qatorlar: korinadigan, yopildi: narxYopiq } = narxsiz.qoll(qatorlar);
+    qatorlar = korinadigan;
+
     /* HALOL BAYROQ: hammasini oldikmi? Ko'zgu to'liq bo'lmasa
        chaqiruvchi buni bilishi SHART — yarim ma'lumot ustida
        hisob-kitob qilinmasin. */
@@ -1390,6 +1405,8 @@ export const onRequestPost: PagesFunction<{
       msQolgan,
       ms,
       ...(sekin ? { sekin: true } : {}),
+      /* Ekran «0» yoki «narxsiz» o'rniga sababini ayta olsin. */
+      ...(narxYopiq ? { narx_yopiq: true } : {}),
     });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);

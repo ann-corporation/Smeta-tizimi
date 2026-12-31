@@ -4,6 +4,7 @@ declare f text; x record;
 begin
   foreach f in array array['public._t2_tomon_obyekt_boyit_v1(bigint,jsonb)',
     'public._t2_json_tanla_v1(jsonb,text[])',
+    'public._t2_pulsiz_json_v1(jsonb,text)',
     'public._t2_moliyachi_qirq_v1(bigint,bigint,jsonb)',
     'public.t2_shartnoma_muddat_ol_v1(bigint,bigint,bigint)',
     'public.t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid)',

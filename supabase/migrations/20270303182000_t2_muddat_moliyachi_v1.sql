@@ -2,6 +2,7 @@
 -- 1) t2_shartnoma.tugash_sana (nullable, backfill YO'Q): ishning tugash sanasi. Avto-grafikdan taxmin qilinmaydi - faqat odam kiritadi.
 -- 2) Buyurtmachi uyi va obyekt sahifasi javobiga 'muddat' va 'foto' kalitlari (eski kalitlar o'zgarmaydi). Har biri o'z ruxsati bilan: 'shartnoma_xulosa' / 'foto'.
 -- 3) t2_moliyachi_korinish_v1: bank, investor, sug'urta uchun faqat o'qiladigan ko'rinish. Yangi hisob YO'Q, faqat rahbar ochgan ko'rsatkichlar; ochilmagani alohida aytiladi.
+-- 4) Pul huquqi (narx.read / financial.read) yo'q a'zo buyurtmachi uyi va obyekt sahifasida ham summa olmaydi: hujjat soni, raqami va sanasi qoladi.
 -- SAQLASH BAHOSI: 1 ta nullable date ustun (~0-4 B/qator), backfill yo'q. versiya: texnik (t2_qator o'qilmaydi)
 begin;
 set local lock_timeout = '3s';
@@ -45,11 +46,22 @@ returns jsonb language sql immutable security definer set search_path = public, 
   select case when jsonb_typeof(p) = 'object' then coalesce((select jsonb_object_agg(k.key, k.value) from jsonb_each(p) k where k.key = any (p_kalitlar)), '{}'::jsonb) end
 $fn$;
 
+-- Pul huquqi yo'q a'zoga: SON faqat kaliti pul emasligi ma'lum bo'lsa o'tadi (id, soni, kun, navbat), qolgan har son NULL. Yangi pul kaliti qo'shilsa ham o'zi yopiq bo'ladi.
+create or replace function public._t2_pulsiz_json_v1(p jsonb, p_kalit text)
+returns jsonb language plpgsql immutable security definer set search_path = public, pg_temp as $fn$
+begin
+  return case jsonb_typeof(p)
+    when 'object' then coalesce((select jsonb_object_agg(k.key, public._t2_pulsiz_json_v1(k.value, k.key)) from jsonb_each(p) k), '{}'::jsonb)
+    when 'array' then coalesce((select jsonb_agg(public._t2_pulsiz_json_v1(e.v, p_kalit) order by e.n) from jsonb_array_elements(p) with ordinality e(v, n)), '[]'::jsonb)
+    when 'number' then case when p_kalit ~ '(^|_)(id|soni|kun|taqdim|murojaat|qator|hujjatlar)$' then p else 'null'::jsonb end
+    else p end;
+end $fn$;
+
 -- Bank/investor/sug'urta aloqasidagi obyekt qatorlari: ALLOW-LIST. Ustama tarkibi (podval, ustamasiz), qarz va ichki navbat berilmaydi; a'zoda pul huquqi bo'lmasa summalar ham yo'q.
--- Boshqa tomonlarning qatori o'zgarmaydi.
+-- Boshqa tomonlarning qatori o'zgarmaydi, faqat pul huquqi yo'q a'zoga (kuzatuvchi) undagi hamma summa NULL.
 create or replace function public._t2_moliyachi_qirq_v1(p_actor_id bigint, p_kompaniya_id bigint, p_qatorlar jsonb)
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $fn$
-  select coalesce(jsonb_agg(case when not public._t2_tomon_moliyachi_mi_v1(p_kompaniya_id, (z.e->>'aloqa_id')::bigint) then z.e else (
+  select coalesce(jsonb_agg(case when not public._t2_tomon_moliyachi_mi_v1(p_kompaniya_id, (z.e->>'aloqa_id')::bigint) then case when p.pul then z.e else public._t2_pulsiz_json_v1(z.e, '') end else (
       select jsonb_object_agg(k.key, case
           when k.key in ('aloqa_id', 'qarshi_kompaniya_id', 'qarshi_nom', 'qarshi_rol', 'obyekt_id', 'obyekt_nom', 'shartnoma_id', 'shartnoma_raqam', 'muddat', 'foto') then k.value
           when k.key = 'kutayotgan_taqdim' then '0'::jsonb
@@ -155,7 +167,7 @@ declare d text; x record; n integer;
 begin
   for x in select * from (values
     (1, 'public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_obyekt_boyit_v1$q$, 1, $q$  return v || jsonb_build_object('obyektlar', v_out);$q$,
-      $q$  return v || jsonb_build_object('obyektlar', public._t2_moliyachi_qirq_v1(p_actor_id, p_kompaniya_id, public._t2_tomon_obyekt_boyit_v1(p_kompaniya_id, v_out)));$q$),
+      $q$  return v || jsonb_build_object('obyektlar', public._t2_moliyachi_qirq_v1(p_actor_id, p_kompaniya_id, public._t2_tomon_obyekt_boyit_v1(p_kompaniya_id, v_out)), 'pul_korinadi', public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id));$q$),
     (2, 'public.t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', $q$_t2_tomon_obyekt_boyit_v1$q$, 1, $q$  return v_out || public._t2_vakil_obyektlar_v1(p_kompaniya_id, p_obyekt_id, v_out);$q$,
       $q$  v_out := public._t2_moliyachi_qirq_v1(p_actor_id, p_kompaniya_id, v_out) || public._t2_vakil_obyektlar_v1(p_kompaniya_id, p_obyekt_id, v_out);
   return case when p_obyekt_id is null then v_out else public._t2_tomon_obyekt_boyit_v1(p_kompaniya_id, v_out) end;  -- ro'yxatda qo'shimcha so'rovsiz$q$)
@@ -172,12 +184,14 @@ end $mig$;
 
 revoke all on function public._t2_tomon_obyekt_boyit_v1(bigint,jsonb) from public, anon, authenticated;
 revoke all on function public._t2_json_tanla_v1(jsonb,text[]) from public, anon, authenticated;
+revoke all on function public._t2_pulsiz_json_v1(jsonb,text) from public, anon, authenticated;
 revoke all on function public._t2_moliyachi_qirq_v1(bigint,bigint,jsonb) from public, anon, authenticated;
 revoke all on function public.t2_shartnoma_muddat_ol_v1(bigint,bigint,bigint) from public, anon, authenticated;
 revoke all on function public.t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid) from public, anon, authenticated;
 revoke all on function public.t2_moliyachi_korinish_v1(bigint,bigint) from public, anon, authenticated;
 grant execute on function public._t2_tomon_obyekt_boyit_v1(bigint,jsonb) to service_role;
 grant execute on function public._t2_json_tanla_v1(jsonb,text[]) to service_role;
+grant execute on function public._t2_pulsiz_json_v1(jsonb,text) to service_role;
 grant execute on function public._t2_moliyachi_qirq_v1(bigint,bigint,jsonb) to service_role;
 grant execute on function public.t2_shartnoma_muddat_ol_v1(bigint,bigint,bigint) to service_role;
 grant execute on function public.t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid) to service_role;

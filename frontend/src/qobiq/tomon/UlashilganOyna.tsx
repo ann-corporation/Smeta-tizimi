@@ -15,6 +15,8 @@ import { pul } from '../../admin/zakazchik/tomon-yordam';
 import { yopilmaganAvans } from '../../admin/zakazchik/bugun-yordam';
 import { PulHolatiKatak, SmetaShartnoma } from '../../admin/zakazchik/PulHolati';
 import { SverkaTugma } from '../../admin/zakazchik/AktSverka';
+import { pulsizJavob } from '../../admin/zakazchik/pul-yopiq';
+import { PulsizIzoh } from '../../admin/zakazchik/tomon-ui';
 import { SanalYonaltirgich } from '../nativ/SanalYonaltirgich';
 import { boshqaIshJoyi, buyurtmachiRolimi, egaYorligi, nazoratRolimi, rolNomi, type UlashilganObyekt, type Ulashilgan } from './ulashilgan';
 
@@ -27,17 +29,19 @@ function BuyurtmachiPuli({ kid, aloqaId, obyektId }: { kid: number; aloqaId: num
   const [o, setO] = useState<BugunObyekt | null>(null);
   const [avans, setAvans] = useState<number | null>(null);
   const [barchasi, setBarchasi] = useState<BugunObyekt[]>([]);
+  const [pulsiz, setPulsiz] = useState(false);
   useEffect(() => {
     let faol = true;
     setO(null); setAvans(null);
     void bugunOl(kid).then((r) => {
       if (!faol || !r.ok) return;
       const x = r.natija.obyektlar.find((y) => y.aloqa_id === aloqaId && y.obyekt_id === obyektId) ?? null;
-      setO(x); setBarchasi(r.natija.obyektlar); setAvans(x ? yopilmaganAvans(x, r.natija.obyektlar) : null);
+      setO(x); setPulsiz(pulsizJavob(r.natija)); setBarchasi(r.natija.obyektlar); setAvans(x ? yopilmaganAvans(x, r.natija.obyektlar) : null);
     });
     return () => { faol = false; };
   }, [kid, aloqaId, obyektId]);
   if (!o) return null;
+  if (pulsiz) return <div className="space-y-2" data-testid="buyurtmachi-puli"><PulsizIzoh />{(o.f3 != null || o.tolangan != null) && <SverkaTugma kid={kid} o={o} pulsiz />}</div>;
   const katak = (nom: string, v: number | null | undefined, id: string) => (
     <div className="rounded-xl border border-border bg-surface p-3" data-testid={id}>
       <div className="text-[20px] font-bold leading-none">{pul(v)}</div>

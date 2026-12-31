@@ -11,6 +11,7 @@ begin
     'public._t2_murojaat_aloqa_faol_v1(public.t2_tomon_murojaat)',
     'public._t2_murojaat_menda_v1(bigint,public.t2_tomon_murojaat,text)',
     'public._t2_tomon_hodisa_oluvchi_v1(bigint,bigint,bigint)',
+    'public._t2_aosr_remark_rejim_v1(bigint,public.t2_tomon_taqdim)',
     'public._t2_vakil_hujjat_egasi_v1(bigint,bigint)'] loop
     if to_regprocedure(f) is null then raise exception 'ACC: % yo''q', f; end if;
     if has_function_privilege('anon', f, 'execute') or has_function_privilege('authenticated', f, 'execute') then raise exception 'ACC: % anon/authenticated uchun ochiq', f; end if;
@@ -31,6 +32,7 @@ begin
     ('public.t2_nazorat_aosr_stol_v1(bigint,bigint,bigint,text,integer)', $q$t2.qabul_qiluvchi_kompaniya_id = t.qabul_qiluvchi_kompaniya_id$q$),
     ('public.t2_nazorat_aosr_stol_v1(bigint,bigint,bigint,text,integer)', $q$vakil_qarori$q$),
     ('public.t2_aosr_remark_yoz_v1(bigint,bigint,bigint,text,text,text,text,date,uuid)', $q$_t2_tomon_qabul_tomoni_v1$q$),
+    ('public.t2_aosr_remark_yoz_v1(bigint,bigint,bigint,text,text,text,text,date,uuid)', $q$FAQAT_KORISH$q$),
     ('public.t2_aosr_remark_yoz_v1(bigint,bigint,bigint,text,text,text,text,date,uuid)', $q$t2_nazorat_qaror_v1$q$),
     ('public.t2_aosr_remark_yoz_v1(bigint,bigint,bigint,text,text,text,text,date,uuid)', $q$(select t.holat from public.t2_tomon_taqdim t where t.id = q.id)$q$),
     ('public.t2_nazorat_uy_v1(bigint,bigint)', $q$x.id = any ((select public._t2_vakil_taqdimlar_v1(p_kompaniya_id, true))::bigint[])) and x.holat$q$),
@@ -46,7 +48,7 @@ begin
     ('public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$_t2_murojaat_menda_v1$q$),
     ('public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$_t2_murojaat_aloqa_faol_v1$q$),
     ('public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish)$q$),
-    ('public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$m.holat in ('ochiq', 'bajarildi') and public._t2_murojaat_menda_v1(p_kompaniya_id, m, null)$q$),
+    ('public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$else public._t2_murojaat_menda_v1(p_kompaniya_id, m, null) end$q$),
     ('public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer)', $q$_t2_murojaat_nomidan_v1$q$),
     ('public.t2_nazorat_aosr_stol_v1(bigint,bigint,bigint,text,integer)', $q$_t2_murojaat_nomidan_v1$q$),
     ('public.t2_tomon_hujjat_ol_v1(bigint,bigint)', $q$_t2_murojaat_tomoni_v1$q$),

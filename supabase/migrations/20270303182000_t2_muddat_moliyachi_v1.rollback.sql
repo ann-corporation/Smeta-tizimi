@@ -9,7 +9,7 @@ begin
     (1, 'public.t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', $q$_t2_tomon_obyekt_boyit_v1$q$, 1, $q$  v_out := public._t2_moliyachi_qirq_v1(p_actor_id, p_kompaniya_id, v_out) || public._t2_vakil_obyektlar_v1(p_kompaniya_id, p_obyekt_id, v_out);
   return case when p_obyekt_id is null then v_out else public._t2_tomon_obyekt_boyit_v1(p_kompaniya_id, v_out) end;  -- ro'yxatda qo'shimcha so'rovsiz$q$,
       $q$  return v_out || public._t2_vakil_obyektlar_v1(p_kompaniya_id, p_obyekt_id, v_out);$q$),
-    (2, 'public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_obyekt_boyit_v1$q$, 1, $q$  return v || jsonb_build_object('obyektlar', public._t2_moliyachi_qirq_v1(p_actor_id, p_kompaniya_id, public._t2_tomon_obyekt_boyit_v1(p_kompaniya_id, v_out)));$q$,
+    (2, 'public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_obyekt_boyit_v1$q$, 1, $q$  return v || jsonb_build_object('obyektlar', public._t2_moliyachi_qirq_v1(p_actor_id, p_kompaniya_id, public._t2_tomon_obyekt_boyit_v1(p_kompaniya_id, v_out)), 'pul_korinadi', public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id));$q$,
       $q$  return v || jsonb_build_object('obyektlar', v_out);$q$)
   ) as v(tartib, imzo, belgi, soni, eski, yangi) order by tartib loop
     d := pg_get_functiondef(x.imzo::regprocedure);
@@ -26,6 +26,7 @@ drop function if exists public.t2_moliyachi_korinish_v1(bigint,bigint);
 drop function if exists public.t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid);
 drop function if exists public.t2_shartnoma_muddat_ol_v1(bigint,bigint,bigint);
 drop function if exists public._t2_moliyachi_qirq_v1(bigint,bigint,jsonb);
+drop function if exists public._t2_pulsiz_json_v1(jsonb,text);
 drop function if exists public._t2_json_tanla_v1(jsonb,text[]);
 drop function if exists public._t2_tomon_obyekt_boyit_v1(bigint,jsonb);
 

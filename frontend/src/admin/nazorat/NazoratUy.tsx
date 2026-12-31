@@ -15,6 +15,7 @@ import { aloqalarOl, zakazchikObyektlarOl } from '../../api/t2-tomon';
 import { davlatAloqami, pulsizObyektlar, type PulsizObyekt } from '../../lib/nazorat/davlat-nazorat';
 import { DavlatObyektPasport } from './DavlatObyektPasport';
 import { KechikkanPredpisaniyalar } from './KechikkanPredpisaniyalar';
+import { KorikChaqiruvlar } from './KorikChaqiruvlar';
 import { NazoratQabul } from './NazoratQabul';
 import { faqatInspeksiya, inspeksiyaAloqalari, nomidanXaritasi, obyektKaliti, vakolatdaQaror } from './nazorat-rol';
 import { nazoratUyOl, type NazoratUy as UyMalumot } from '../../api/t2-nazorat';
@@ -110,6 +111,7 @@ export default function NazoratUy() {
           </p>
         )}
 
+        <KorikChaqiruvlar kompaniyaId={kompaniyaId} royxat={uy?.chaqiruvlar} yangila={() => setUrinish((n) => n + 1)} />
         <KechikkanPredpisaniyalar key={urinish} kompaniyaId={kompaniyaId} />
 
         {tayin && tayin.olgan.length > 0 && (

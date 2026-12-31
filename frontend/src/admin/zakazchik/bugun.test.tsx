@@ -53,6 +53,26 @@ describe('Buyurtmachi «Bugun»', () => {
     expect(screen.queryByRole('button', { name: 'To‘lov xabari' })).toBeNull();
   });
 
+  it('pul_korinadi=false: bitta izoh, summalar «—», 0 va hisoblangan qoldiq yo‘q; akt soni va akt-sverka qoladi', async () => {
+    const d = bugun(null) as unknown as { ok: true; natija: Record<string, unknown> & { obyektlar: Record<string, unknown>[] } };
+    const p = { qqs_bilan: null, ustamali: null, ustamasiz: null, narxsiz_soni: 0, qator_soni: null };
+    d.natija.pul_korinadi = false;
+    d.natija.obyektlar = [{ ...d.natija.obyektlar[0], shartnoma_summa: null, smeta: p, f2: { ...p, soni: 2, oxirgi_oy: '2026-10-01', qabul_qqs: null }, f3: { soni: 1, summa: null, oxirgi_sana: null }, tolangan: { soni: 1, summa: null, oxirgi_sana: null }, xabar_kutilmoqda: null }];
+    m.bugunOl.mockResolvedValue(d);
+    render(<MemoryRouter><BugunBolimi kompaniyaId={5} kompaniyaNomi="Zakazchik" /></MemoryRouter>);
+    await screen.findByText('Fast Food');
+    expect(screen.getAllByText('Summalar sizga ko‘rinmaydi: pul ko‘rish huquqini kompaniyangiz rahbari beradi.')).toHaveLength(1);
+    const matn = screen.getByTestId('bugun-bolimi').textContent!;
+    expect(matn).toContain('— / —');
+    expect(matn).toContain('2 ta akt');
+    expect(matn).not.toMatch(/ochmagan|noma’lum|To‘lashim kerak|Jami/);
+    expect(screen.queryByTestId('obyekt-yoli')).toBeNull();
+    const kataklar = [...screen.getByText('Fast Food').closest('tr')!.querySelectorAll('td.fz-c-num')].map((x) => x.textContent!);
+    expect(kataklar).toHaveLength(5);   // shartnoma, smeta, F2, Forma-3, to'langan; qoldiq ustuni yo'q
+    expect(kataklar.every((x) => x.startsWith('—'))).toBe(true);
+    expect(screen.getByTestId('sverka-tugma')).toBeTruthy();
+  });
+
   it('server xatosi tinch ko‘rsatiladi (sahifa qulamaydi)', async () => {
     m.bugunOl.mockResolvedValue({ ok: false, error: 'Server xatosi' });
     render(<MemoryRouter><BugunBolimi kompaniyaId={5} kompaniyaNomi="Zakazchik" /></MemoryRouter>);

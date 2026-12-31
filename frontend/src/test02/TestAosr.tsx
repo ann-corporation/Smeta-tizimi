@@ -70,6 +70,7 @@ import { obyektZakazchikNomi } from '../lib/pto-markazi/obyekt-zakazchik';
 import { obyektImzochiSaqla, obyektImzochilarOl, type ImzochiRol } from '../api/obyekt-imzochi';
 import { useSearchParams } from 'react-router-dom';
 import { ZakazchigaYuborish } from '../admin/zakazchik/ZakazchigaYuborish';
+import { KorikChaqiruv } from '../admin/zakazchik/KorikChaqiruv';
 import { HolatBelgi } from '../admin/zakazchik/tomon-ui';
 import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
@@ -892,6 +893,7 @@ export default function TestAosr() {
               <button type="button" onClick={() => void korish(a)} className="fz-btn fz-btn--sm" data-testid="aosr-korish-toliqlik"><Eye /> {t('Ko‘rish')}</button>
               <button type="button" onClick={() => void pdf(a)} className="fz-btn fz-btn--sm"><FileText /> {t('PDF')}</button>
               <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />
+              {a.holat === 'yangi' && <KorikChaqiruv kompaniyaId={kompaniyaId} aosrId={a.id} />}
               {a.holat === 'yangi' && <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" blok={sinovHolat.get(a.id)?.bloklangan ? aosrSinovMatni(sinovHolat.get(a.id)) : null} kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} />}
             </>} />
         )}
@@ -1115,6 +1117,7 @@ export default function TestAosr() {
                           </div>
                         </div>
                         <div className="flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto sm:max-w-[45%]">
+                          {a.holat === 'yangi' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><KorikChaqiruv kompaniyaId={kompaniyaId} aosrId={a.id} /></span>}
                           {a.holat === 'yangi' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" blok={sinovHolat.get(a.id)?.bloklangan ? aosrSinovMatni(sinovHolat.get(a.id)) : null} kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} /></span>}
                   {a.holat !== 'bekor' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><AosrFotoBiriktir kompaniyaId={kompaniyaId} aosrId={a.id} /></span>}
                           {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void korish(a); }} className="fz-btn fz-btn--ghost fz-btn--sm" title={t('Saqlangan aktni hujjat shaklida ko‘rish (bepul)')} aria-label={t('Ko‘rish')} data-testid="aosr-korish"><Eye /> <span className="text-[11px]">{t('Ko‘rish')}</span></button>}

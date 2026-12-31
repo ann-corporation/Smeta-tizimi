@@ -67,6 +67,7 @@ const OQISH: Record<string, string> = {
   aosr_qamrov: 't2_f2_aosr_qamrov_v1',
   aosr_dalil: 't2_aosr_dalil_v1',
   aosr_remarklar: 't2_aosr_remarklar_v1',
+  aosr_chaqiruvlar: 't2_tomon_korik_chaqiruvlar_v1',       // 20270303183000: aktning ko'rik chaqiruvlari (faqat akt egasi)
   nazorat_aosr_stol: 't2_nazorat_aosr_stol_v1',
   eslatmalar: 't2_tomon_eslatmalar_v1',          // 20270212004995: faqat o'z kompaniyam yozgan / menga qaratilgan eslatmalar
   f2_eslatma_bayroq: 't2_f2_eslatma_bayroq_v1',    // 20270212004995: F-2 qoralamasi uchun kritik eslatma bayrog'i (faqat o'qish)
@@ -148,6 +149,7 @@ const YOZISH: Record<string, string> = {
   ichki_sorov: 't2_nazorat_ichki_sorov_v1',
   ichki_qaror: 't2_nazorat_ichki_qaror_v1',
   shartnoma_muddat_yoz: 't2_shartnoma_muddat_yoz_v1',
+  korik_chaqir: 't2_tomon_korik_chaqir_v1',          // 20270303183000: АОСР ko'rigiga sana bilan chaqiruv
 };
 /** T5: obyektni havola bilan ulashishda ochiladigan resurslar (faqat ko'rish). */
 const ULASH_RESURSLARI = ['shartnoma_xulosa', 'f2'];
@@ -622,6 +624,14 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (typeof so.operation_id !== 'string' || !UUID.test(so.operation_id)) return 'operation_id (uuid) kerak';
       return { p_kompaniya_id, p_shartnoma_id: son(so.shartnoma_id), p_eski: so.eski, p_yangi: so.yangi, p_asos: matn(so.asos, 200), p_operation_id: so.operation_id };
     }
+    case 'korik_chaqir': {
+      if (!sonmi(so.aosr_id)) return 'aosr_id kerak';
+      const idlar = Array.isArray(so.aloqa_idlar) ? so.aloqa_idlar : [];
+      if (!idlar.length || idlar.length > 5 || !idlar.every(sonmi)) return 'aloqa_idlar: 1 dan 5 tagacha tomon tanlang';
+      if (!haqiqiySana(so.sana)) return 'sana YYYY-MM-DD bo‘lishi kerak';
+      if (typeof so.operation_id !== 'string' || !UUID.test(so.operation_id)) return 'operation_id (uuid) kerak';
+      return { p_kompaniya_id, p_aosr_id: son(so.aosr_id), p_aloqa_ids: idlar.map(Number), p_sana: so.sana, p_joy: matn(so.joy, 200), p_izoh: matn(so.izoh, 1000), p_operation_id: so.operation_id };
+    }
     case 'murojaat_bekor':
       if (!sonmi(so.murojaat_id)) return 'murojaat_id kerak';
       return { p_kompaniya_id, p_id: son(so.murojaat_id), p_sabab: matn(so.sabab, 500) };
@@ -689,7 +699,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
       return { p_kompaniya_id, p_yonalish: y === 'menga' || y === 'mendan' ? y : null, p_holat: h && /^[a-z_]{3,20}$/.test(h) ? h : null, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_qator_id: ixtSon(q.get('qator_id')), p_limit: Math.min(ixtSon(q.get('limit')) ?? 100, 200) };
     }
     case 'f2_eslatma_bayroq': return sonmi(q.get('obyekt_id')) || sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_akt_id: ixtSon(q.get('akt_id')) } : 'obyekt_id yoki akt_id kerak';
-    case 'aosr_dalil': case 'aosr_remarklar': return sonmi(q.get('aosr_id')) ? { p_kompaniya_id, p_aosr_id: Number(q.get('aosr_id')) } : 'aosr_id kerak';
+    case 'aosr_dalil': case 'aosr_remarklar': case 'aosr_chaqiruvlar': return sonmi(q.get('aosr_id')) ? { p_kompaniya_id, p_aosr_id: Number(q.get('aosr_id')) } : 'aosr_id kerak';
     case 'nazorat_aosr_stol': {
       const f = q.get('filtr') || 'kutayotgan';
       if (!['kutayotgan', 'remarkli', 'hammasi', 'lab'].includes(f)) return 'filtr: kutayotgan | remarkli | hammasi | lab';

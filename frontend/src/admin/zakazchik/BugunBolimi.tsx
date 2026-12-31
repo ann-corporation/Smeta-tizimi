@@ -11,7 +11,8 @@ import { bugunOl, type Bugun, type BugunObyekt } from '../../api/t2-tomon';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
-import { Bolim } from './tomon-ui';
+import { Bolim, PulsizIzoh } from './tomon-ui';
+import { pulsizJavob } from './pul-yopiq';
 import { TolovXabariYozish } from './TolovXabarlari';
 import { tolovXabariHuquqi } from './tolov-huquqi';
 import { MuddatSatri, ObyektKichikFoto } from './ObyektHolatRasmi';
@@ -68,7 +69,9 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
   const sverkaSoralgan = qidiruv.get('sverka') === '1';
   const sverkaYop = () => { const q = new URLSearchParams(qidiruv); q.delete('sverka'); setQidiruv(q, { replace: true }); };
   // Ustun faqat bitta obyektda ham qiymat bo'lsa chiziladi (hech kimga ochilmagan ko'rsatkich ustuni ko'rinmaydi).
-  const korinadigan = useMemo(() => EKRAN_USTUNLAR.filter((u) => d && d.obyektlar.some((o) => ustunQiymati(o, u) != null || (u === 'qarz' && o.f3 != null))), [d]);
+  // Pul huquqi yo'q a'zoga: pudratchi OCHGAN ko'rsatkichlar «—» bilan (akt soni qoladi), qoldiq (qarz) hisoblanmaydi.
+  const pulsiz = pulsizJavob(d);
+  const korinadigan = useMemo(() => EKRAN_USTUNLAR.filter((u) => d && d.obyektlar.some((o) => (pulsizJavob(d) ? ochilganUstun(o, u) : ustunQiymati(o, u) != null || (u === 'qarz' && o.f3 != null)))), [d]);
   async function hisobotYukla() {
     if (!d || band) return;
     setBand(true);
@@ -87,8 +90,9 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
     ? <TolovXabariYozish key={tolovObyekt} kompaniyaId={kompaniyaId} obyektlar={d.obyektlar} tanlangan={tolovObyekt || null} onOzgardi={() => void ol()} /> : null;
   return (
     <div className="space-y-4" data-testid="bugun-bolimi">
+      {pulsiz && <PulsizIzoh />}
       <BuyurtmachiUchSon kompaniyaId={kompaniyaId} d={d} />
-      {sverkaSoralgan && sverkalik.length === 1 && <SverkaOyna kid={kompaniyaId} o={sverkalik[0]} yop={sverkaYop} />}
+      {sverkaSoralgan && sverkalik.length === 1 && <SverkaOyna kid={kompaniyaId} o={sverkalik[0]} pulsiz={pulsiz} yop={sverkaYop} />}
       <section aria-label={t('Bugun')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Katta nom="Hujjatlar: qabul / qaytarish" son={kutish.hujjat} izoh="Forma-2, Forma-3, АОСР — sizning qaroringiz kutilmoqda" yol="/admin/taqdimlar" />
         <Katta nom="Murojaatlar" son={kutish.murojaatJavob + kutish.murojaatTekshiruv} izoh="Javob berish yoki bajarilganini tekshirish" yol="/admin/murojaatlar" />
@@ -103,7 +107,7 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
 
       {sverkalik.length > 0 && (
         <Bolim sarlavha="Akt-sverka">
-          <div className="flex flex-wrap items-center gap-2" data-testid="sverka-royxat">{sverkalik.map((o) => <SverkaTugma key={`${o.aloqa_id}-${o.obyekt_id}`} kid={kompaniyaId} o={o} matn={`${o.qarshi_nom} · ${o.shartnoma_raqam ? '№ ' + o.shartnoma_raqam : o.obyekt_nom}`} />)}</div>
+          <div className="flex flex-wrap items-center gap-2" data-testid="sverka-royxat">{sverkalik.map((o) => <SverkaTugma key={`${o.aloqa_id}-${o.obyekt_id}`} kid={kompaniyaId} o={o} pulsiz={pulsiz} matn={`${o.qarshi_nom} · ${o.shartnoma_raqam ? '№ ' + o.shartnoma_raqam : o.obyekt_nom}`} />)}</div>
         </Bolim>
       )}
       {shartnomalar.filter((o) => smetaFarqi(o, d.obyektlar)).map((o) => <SmetaShartnoma key={o.obyekt_id} o={o} barchasi={d.obyektlar} />)}
@@ -118,21 +122,25 @@ export default function BugunBolimi({ kompaniyaId, kompaniyaNomi }: { kompaniyaI
             <tbody>
               {guruhlar.map((g) => [
                 <tr key={`g${g.id}`}><td colSpan={korinadigan.length + 3} className="bg-surface-2 text-xs font-semibold">{g.nom}</td></tr>,
-                ...g.obyektlar.map((o) => <Qator key={o.obyekt_id} o={o} ustunlar={korinadigan} avans={yopilmaganAvans(o, d.obyektlar)} umumiy={umumiyShartnoma(o, d.obyektlar)} onTolov={huquq === 'yoq' ? null : () => setTolovObyekt(o.obyekt_id)} />),
+                ...g.obyektlar.map((o) => <Qator key={o.obyekt_id} o={o} pulsiz={pulsiz} ustunlar={korinadigan} avans={yopilmaganAvans(o, d.obyektlar)} umumiy={umumiyShartnoma(o, d.obyektlar)} onTolov={huquq === 'yoq' ? null : () => setTolovObyekt(o.obyekt_id)} />),
               ])}
-              <tr className="fz-row-total"><td>{t('Jami')}</td>{korinadigan.map((u) => (
-                <td key={u} className="fz-c-num">{u === 'qarz' && qa ? (<>{qa.qarz == null ? '—' : pul(qa.qarz)}{(qa.avans ?? 0) > 0 && <span className="block text-[11px] text-warn" data-testid="jami-avans">{t('avans / ortiqcha to‘lov')}: {pul(qa.avans)}</span>}</>) : jami[u].summa == null ? '—' : pul(jami[u].summa)}{jami[u].nomalum > 0 && <span className="block text-[10px] text-warn">{t('{n} ta obyektda noma’lum', { n: jami[u].nomalum })}</span>}</td>))}<td /><td /></tr>
+              {!pulsiz && <tr className="fz-row-total"><td>{t('Jami')}</td>{korinadigan.map((u) => (
+                <td key={u} className="fz-c-num">{u === 'qarz' && qa ? (<>{qa.qarz == null ? '—' : pul(qa.qarz)}{(qa.avans ?? 0) > 0 && <span className="block text-[11px] text-warn" data-testid="jami-avans">{t('avans / ortiqcha to‘lov')}: {pul(qa.avans)}</span>}</>) : jami[u].summa == null ? '—' : pul(jami[u].summa)}{jami[u].nomalum > 0 && <span className="block text-[10px] text-warn">{t('{n} ta obyektda noma’lum', { n: jami[u].nomalum })}</span>}</td>))}<td /><td /></tr>}
             </tbody>
           </table></div>
-          <p className="mt-2 text-[11px] text-text-mute">{t('«—» = noma’lum yoki pudratchi bu ko‘rsatkichni sizga ochmagan (nol emas). Fakt — pudratchi o‘zi kiritgan hisobot; sertifikatlangan emas. Tasdiqlanmagan to‘lov xabari qarzdan ayirilmaydi.')}</p>
+          {!pulsiz && <><p className="mt-2 text-[11px] text-text-mute">{t('«—» = noma’lum yoki pudratchi bu ko‘rsatkichni sizga ochmagan (nol emas). Fakt — pudratchi o‘zi kiritgan hisobot; sertifikatlangan emas. Tasdiqlanmagan to‘lov xabari qarzdan ayirilmaydi.')}</p>
           <p className="mt-1 text-[11px] text-text-mute">{t('F2 — pudratchi o‘z ichida tasdiqlagan; bu sizning qabulingiz emas. «Avans (hali yopilmagan)» — hisoblangan: to‘langan − shu F2, QQS bilan.')}</p>
-          {d.obyektlar.some((o) => o.f2?.qabul_qqs !== undefined) && <p className="mt-1 text-[11px] text-text-mute">{t('«To‘lashim kerak» = qabul qilingan (platformada qabul yoki imzolangan Forma-3) F2 − to‘lov. Qabul kutayotgan F2 alohida ko‘rsatiladi.')}</p>}
+          {d.obyektlar.some((o) => o.f2?.qabul_qqs !== undefined) && <p className="mt-1 text-[11px] text-text-mute">{t('«To‘lashim kerak» = qabul qilingan (platformada qabul yoki imzolangan Forma-3) F2 − to‘lov. Qabul kutayotgan F2 alohida ko‘rsatiladi.')}</p>}</>}
         </Bolim>
       )}
       {huquq !== 'asosiy_ish' && tolovForma}
     </div>
   );
 }
+
+/** Ko'rsatkich pudratchi tomonidan ochilganmi (qiymati kelmagan bo'lsa ham). Qoldiq bu yerga kirmaydi. */
+const ochilganUstun = (o: BugunObyekt, u: PortfelUstun): boolean =>
+  u === 'shartnoma' ? o.shartnoma_id != null : u === 'qarz' ? false : (u === 'f3' || u === 'tolangan' ? o[u] : u === 'smeta_qqs' ? o.smeta : u === 'fakt_qqs' ? o.fakt : o.f2) != null;
 
 const KICHIK: Partial<Record<PortfelUstun, [PortfelUstun, PortfelUstun]>> = {
   smeta_qqs: ['smeta_ustamali', 'smeta_ustamasiz'], fakt_qqs: ['fakt_ustamali', 'fakt_ustamasiz'], f2_qqs: ['f2_ustamali', 'f2_ustamasiz'],
@@ -161,14 +169,14 @@ function Hujayra({ o, u }: { o: BugunObyekt; u: PortfelUstun }) {
     </>
   );
 }
-function Qator({ o, ustunlar, avans, umumiy, onTolov }: { o: BugunObyekt; ustunlar: readonly PortfelUstun[]; avans: number | null; umumiy: boolean; onTolov: (() => void) | null }) {
+function Qator({ o, pulsiz, ustunlar, avans, umumiy, onTolov }: { o: BugunObyekt; pulsiz: boolean; ustunlar: readonly PortfelUstun[]; avans: number | null; umumiy: boolean; onTolov: (() => void) | null }) {
   const b = etiborBelgisi(o);
   return (
     <tr>
       <td className="font-medium"><div className="flex items-start gap-2"><ObyektKichikFoto foto={o.foto} /><div className="min-w-0"><Link to={`/admin/zakazchik/obyekt/${o.aloqa_id}/${o.obyekt_id}`} className="text-accent underline">{o.obyekt_nom}</Link>
         {o.shartnoma_raqam && <span className="block text-[10px] text-text-mute">№ {o.shartnoma_raqam}</span>}
         <MuddatSatri muddat={o.muddat} /></div></div>
-        <ObyektYoli o={o} umumiy={umumiy} /></td>
+        {!pulsiz && <ObyektYoli o={o} umumiy={umumiy} />}</td>
       {ustunlar.map((u) => <td key={u} className={`fz-c-num ${u === 'qarz' && o.qarz != null && o.qarz > 0 ? 'text-danger font-semibold' : ''}`}><Hujayra o={o} u={u} />
         {umumiy && SHARTNOMA_USTUNLARI.includes(u) && <span className="block text-[10px] text-text-mute">{t('shartnoma bo‘yicha')}</span>}
         {u === 'tolangan' && avans != null && <span className="block text-[10px] text-warn" data-testid="avans">{t('shundan avans (hali yopilmagan)')}: {pul(avans)} <span className="text-text-mute">({t('hisoblangan')})</span></span>}</td>)}

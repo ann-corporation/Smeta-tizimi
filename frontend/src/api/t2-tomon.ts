@@ -247,7 +247,8 @@ export type BugunObyekt = {
 export type BugunKutayotgan = {
   taqdim: Record<string, number>; murojaat_menga_ochiq: number; murojaat_tekshiruv: number; murojaat_kechikkan: number; tolov_xabar_kutilmoqda: number;
 };
-export type Bugun = { obyektlar: BugunObyekt[]; kutayotgan: BugunKutayotgan; sana: string };
+/** pul_korinadi: false — a'zoning O'ZIDA pul ko'rish huquqi yo'q, hamma summa null (soni va sanalar qoladi). Kalit yo'q — eski server. */
+export type Bugun = { obyektlar: BugunObyekt[]; kutayotgan: BugunKutayotgan; sana: string; pul_korinadi?: boolean };
 export type TolovXabari = {
   id: number; aloqa_id: number; obyekt_id: number; obyekt_nom: string | null; qarshi_nom: string | null; summa: number; sana: string;
   hujjat_raqam: string | null; izoh: string | null; holat: 'xabar' | 'tasdiqlangan' | 'rad' | 'bekor'; forma3_id: number | null; forma3_raqam: string | null;
@@ -263,6 +264,8 @@ export type HajmJavob = { ruxsat: { smeta: boolean; f2: boolean; fakt: boolean }
   joriy_akt: { akt_id: number; raqam: string | null; oy: string | null } | null; akt_soni: number; qatorlar: HajmQator[]; offset: number; limit: number };
 export const hajmOl = (k: number, aloqaId: number, obyektId: number, offset = 0) => tomonOqi<HajmJavob>('hajm', k, { aloqa_id: aloqaId, obyekt_id: obyektId, offset });
 export type SverkaJavob = {
+  /** false — `Bugun.pul_korinadi` bilan bir xil. */
+  pul_korinadi?: boolean;
   aktlar: Array<{ akt_id: number; raqam: string | null; oy: string | null; obyekt_nom: string; qqs_bilan: number | null; taqdim_holat: string | null }> | null;
   tolovlar: Array<{ sana: string | null; summa: number | null; tur: string | null; raqam: string | null }> | null;
   forma3: Array<{ sana: string | null; summa: number | null }> | null;

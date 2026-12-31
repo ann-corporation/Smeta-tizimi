@@ -71,3 +71,14 @@ describe('yozish: shartnoma_muddat_yoz', () => {
     expect(xatoJavobi(JSON.stringify({ code: '42501', message: 'a’zo emas' })).body.code).toBe('AZO_EMAS');
   });
 });
+
+describe('yozish: korik_chaqir', () => {
+  const OPC = '11111111-1111-4111-8111-111111111111';
+  const y = (o: Record<string, unknown> = {}) => yozishYuki('korik_chaqir', { kompaniya_id: 5, aosr_id: 7, aloqa_idlar: [1, 4], sana: '2027-05-04', joy: ' 10:00 ', operation_id: OPC, ...o });
+  it('yuk: akt, tomonlar, sana', () => {
+    expect(y()).toEqual({ p_kompaniya_id: 5, p_aosr_id: 7, p_aloqa_ids: [1, 4], p_sana: '2027-05-04', p_joy: '10:00', p_izoh: null, p_operation_id: OPC });
+  });
+  it.each([['akt yo‘q', { aosr_id: null }], ['tomon tanlanmagan', { aloqa_idlar: [] }], ['6 tomon', { aloqa_idlar: [1, 2, 3, 4, 5, 6] }], ['sana noto‘g‘ri', { sana: '2027-02-31' }], ['operation_id yo‘q', { operation_id: 'x' }]])('rad etiladi: %s', (_n, o) => {
+    expect(typeof y(o)).toBe('string');
+  });
+});
