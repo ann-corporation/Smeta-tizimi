@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { emptyDoc, type RecipeSnapshot, type UnitBasis, type WorkSource } from '../../lib/smeta-studio/model';
 import { applyCommand, type StudioCommand } from '../../lib/smeta-studio/commands';
 import { calcDoc } from '../../lib/smeta-studio/calc';
+import { bepulNarxmi, bepulNarxNusxa, bepulNarxTaklif } from '../../lib/smeta-studio/narx-rejim';
 import type { KatalogQatori } from '../../lib/narx-katalog/types';
 
 const row = (id: number, nom: string, birlik: string, narx: number): KatalogQatori => ({ id, manba_id: 5, kod: null, nom, birlik, narx, hudud: null,
@@ -60,5 +61,37 @@ describe('Narxlash bosqichi (UI)', () => {
     expect(select.textContent).toContain('Песок природный');
     expect(command).not.toHaveBeenCalled();
     expect(screen.getByText(/AI javob bermadi/)).toBeTruthy();
+  });
+
+  it('faqat bepul manbalar: model va internet agenti chaqirilmaydi, eng yaqin nomzod manbasi bilan taklif bo‘ladi, qabul qilinmaguncha narx yo‘q', async () => {
+    tanla.mockClear(); bepulNarxTaklif('d-bepul');
+    const bepulDoc = { ...doc, draftId: 'd-bepul' };
+    const command = vi.fn((_c: StudioCommand) => true);
+    render(<NarxlashBosqichi doc={bepulDoc} hisob={calcDoc(bepulDoc)} command={command} kompaniyaId={17} hudud="" setHudud={() => {}} unitText={unitText} onNext={() => {}} />);
+    const select = await screen.findByLabelText<HTMLSelectElement>('Narx nomzodi');
+    expect((screen.getByLabelText('Faqat bepul manbalar (AI’siz)') as HTMLInputElement).checked).toBe(true);
+    expect(select.selectedOptions[0].textContent).toContain('Песок природный');
+    expect(screen.getByText('Manbadan taklif')).toBeTruthy();
+    expect(screen.getAllByText(/Каталог 1 кв. 2026, 2026-1kv/).length).toBeGreaterThan(0);
+    expect(tanla).not.toHaveBeenCalled(); expect(command).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Qabul qilish' }));
+    expect(command).toHaveBeenCalledWith(expect.objectContaining({ type: 'SET_PRICE', price: expect.objectContaining({ value: '90000', justification: expect.objectContaining({ reason: 'operator tanladi' }) }) }));
+    // Foydalanuvchi o'chirsa, tanlovi saqlanadi va taklif uni qayta yoqmaydi.
+    fireEvent.click(screen.getByLabelText('Faqat bepul manbalar (AI’siz)'));
+    bepulNarxTaklif('d-bepul');
+    expect(bepulNarxmi('d-bepul')).toBe(false);
+  });
+
+  it('narxlash bosqichi oldin ochilgan bo‘lsa ham: ro‘yxat qatorlari qo‘shilganda model chaqirilmaydi; nusxada rejim saqlanadi', async () => {
+    tanla.mockClear();
+    const bosh = emptyDoc('d-ochiq'), toliq = { ...doc, draftId: 'd-ochiq' };
+    const el = (d: typeof doc) => <NarxlashBosqichi doc={d} hisob={calcDoc(d)} command={() => true} kompaniyaId={17} hudud="" setHudud={() => {}} unitText={unitText} onNext={() => {}} />;
+    const { rerender } = render(el(bosh));
+    act(() => { bepulNarxTaklif('d-ochiq'); });
+    rerender(el(toliq));
+    await screen.findByLabelText('Narx nomzodi');
+    expect((screen.getByLabelText('Faqat bepul manbalar (AI’siz)') as HTMLInputElement).checked).toBe(true);
+    expect(tanla).not.toHaveBeenCalled();
+    bepulNarxNusxa('d-ochiq', 'd-nusxa'); expect(bepulNarxmi('d-nusxa')).toBe(true);
   });
 });

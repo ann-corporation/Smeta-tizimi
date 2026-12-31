@@ -28,6 +28,7 @@ describe('ishKodKalit — norm code inside a smeta shifr cell', () => {
   it('drops annotations and expands the fused collection+section form', () => {
     expect(ishKodKalit('E16-2-12-8 ШHК.ДОП.15')).toBe('Е16-2-12-8');
     expect(ishKodKalit('Е0101-009-08 ДОП. 3')).toBe('Е1-1-9-8');
+    expect(ishKodKalit('Е101-33-1')).toBe('Е1-1-33-1');
     expect(ishKodKalit('Е01-01-009-8')).toBe('Е1-1-9-8');
     expect(ishKodKalit('E1-2-57-1 К=0,41')).toBe('Е1-2-57-1');
     expect(ishKodKalit('Е0601-041-09 ДОП. 11 ГОСАРХИТЕКТСТРОЙ РУЗ ПР. № 429')).toBe('Е6-1-41-9');

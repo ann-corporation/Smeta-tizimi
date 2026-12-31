@@ -18,11 +18,12 @@
  * qaytadi — u o'qilmaydi, lekin operatorga ko'rsatiladi.
  */
 import type { Katak } from './turlar';
+import { izohRaqamisiz } from './matn';
 
 const son = (v: Katak): number | null => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
   if (v == null) return null;
-  const t = String(v).replace(/[\s ]/g, '').replace(',', '.');
+  const t = izohRaqamisiz(String(v)).replace(/[\s ]/g, '').replace(',', '.');
   if (!/^-?\d+(?:\.\d+)?$/.test(t)) return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;

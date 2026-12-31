@@ -187,3 +187,19 @@ it('one clear work with its quantity skips the model reply and is added without 
   expect(calls.some(c => c.amal === 'suhbat')).toBe(false);
   await screen.findByText(/1 ta ish smetaga qo‘shildi/);
 });
+
+it('biriktirilgan jadvalni suhbatga yubormasdan ishlar ro‘yxati oynasiga beradi; rasmda bunday tugma yo‘q', async () => {
+  const onRoyxat = vi.fn();
+  render(<SmetaAiChat doc={emptyDoc('d')} katalog={katalog} kompaniyaId={7} command={() => true} newId={() => 'x'} onRoyxat={onRoyxat} />);
+  const kirish = screen.getByLabelText('Loyiha hujjati');
+  fireEvent.change(kirish, { target: { files: [new File(['x'], 'rasm.png')] } });
+  await screen.findByText(/rasm\.png/);
+  expect(screen.queryByRole('button', { name: 'AI’siz ro‘yxat qilib o‘qish' })).toBeNull();
+  const fayl = new File(['x'], 'ishlar.pdf');
+  fireEvent.change(kirish, { target: { files: [fayl] } });
+  await screen.findByText(/ishlar\.pdf/);
+  fireEvent.click(screen.getByRole('button', { name: 'AI’siz ro‘yxat qilib o‘qish' }));
+  expect(onRoyxat).toHaveBeenCalledWith(fayl);
+  expect(screen.queryByText(/ishlar\.pdf/)).toBeNull();
+  expect(calls.some(c => c.amal === 'suhbat')).toBe(false);
+});

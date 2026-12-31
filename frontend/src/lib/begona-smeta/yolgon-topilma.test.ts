@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { faylFaktlari } from './fayl-tahlil';
 import { birlikAjrat, normaTekshir, type NormaManba } from './norma';
-import { guruhla } from './yigish';
+import { begonaVaraqlari } from './eksport';
+import { guruhla, natijaYig } from './yigish';
 import { kitobOl, LRV_SARLAVHA } from './fixture';
 import { kodKalit } from '../smeta-ai/resurs-kalit';
 import type { Katak } from '../smeta-anatomiya/turlar';
@@ -21,6 +22,8 @@ const cat = (birlik: { scale: number | null; baza: string | null }, sarf: Array<
   sarf: async () => sarf.map(([k, n, b]) => ({ kodlar: [kodKalit(k)!], nom: null, norma: n, birlik: b ?? null })),
   toplamBor: () => toplam,
 });
+
+const Q = { jami: 0, solishtirildi: 0, sabablar: {} };
 
 describe('yolg‘on topilmalarni kamaytirish', () => {
   it('ishning barcha farqli resurslari bir xil koeffitsient bilan — bitta «norma_koef» qatori', async () => {
@@ -52,6 +55,25 @@ describe('yolg‘on topilmalarni kamaytirish', () => {
     expect(yoqTop.ish.sabablar.toplam_katalogda_yoq).toBe(1);
     const bor = await normaTekshir(fk([ish('E7-1-1', 'М3', [])]), cat({ scale: 1, baza: 'м3' }, []));
     expect(bor.topilmalar.map((t) => t.kichik)).toEqual(['norma_kod_yoq']);
+  });
+
+  it('ish nomi shifridagi norma nomiga mos kelmasa — «norma_nom» (ikkala nom bilan); mos nomda va nomsiz katalogda topilma yo‘q', async () => {
+    const nomli = (nom: string | null): NormaManba => ({ ...cat({ scale: 100, baza: 'м3' }, []), topish: () => [{ id: 'w', kod: 'E6-1-1', scale: 100, baza: 'м3', nom }] });
+    const f = (nom: string) => fk([{ ...ish('E6-1-1', '100М3', []), nom }]);
+    const boshqa = await normaTekshir(f('ОКРАСКА СТЕН ВОДОЭМУЛЬСИОННЫМИ СОСТАВАМИ'), nomli('Устройство бетонной подготовки'));
+    expect(boshqa.topilmalar).toMatchObject([{ kichik: 'norma_nom', fayl: 'ОКРАСКА СТЕН ВОДОЭМУЛЬСИОННЫМИ СОСТАВАМИ', solishtirilgan: 'Устройство бетонной подготовки', pul: null }]);
+    expect((await normaTekshir(f('Устройство подготовки из бетона толщ. 100 мм'), nomli('Устройство бетонной подготовки'))).topilmalar).toEqual([]);
+    expect((await normaTekshir(f('Beton tayyorgarlik qatlami quyish'), nomli('Устройство бетонной подготовки'))).topilmalar).toEqual([]);
+    const nomsiz = await normaTekshir(f('Окраска стен'), nomli(null));
+    expect(nomsiz.topilmalar).toEqual([]);
+    expect(nomsiz.nom).toMatchObject({ jami: 1, solishtirildi: 0, sabablar: { katalog_nom_yoq: 1 } });
+  });
+
+  it('Excel hisobotda guruhlangan topilmaning hamma joyi varaq va qatori bilan yoziladi', () => {
+    const t: Topilma = { id: 'a', tur: 'norma', kichik: 'norma_nom', varaq: 'В1', qator: 5, kod: 'E6-1-1', nom: 'Окраска', fayl: 'Окраска', solishtirilgan: 'Подготовка', koef: null, pul: null };
+    const v = begonaVaraqlari(natijaYig(fk([]), { topilmalar: [t, { ...t, id: 'b', varaq: 'В2', qator: 9 }], ish: Q, nom: Q, birlik: Q, sarf: Q, xato: null }, null), { davr: '', hudud: '', chegaraFoiz: 5, sana: '' });
+    expect(v[1].qatorlar).toHaveLength(1);
+    expect(v[1].qatorlar[0].at(-1)).toBe('«В1»!5; «В2»!9');
   });
 
   it('birlik: «м 2» (probel bilan) tanib olinadi', () => {
