@@ -38,4 +38,6 @@
     <string name="ier_d_close">Close</string>
     <string name="ier_today_title">Home</string>
     <string name="ier_today_go">Open</string>
+    <string name="ier_namuna">Sample</string>
+    <string name="ier_namuna_izoh">The sample site is not included in totals.</string>
 </resources>

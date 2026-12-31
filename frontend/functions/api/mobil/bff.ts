@@ -142,11 +142,13 @@ export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','naz
   // AOSR (native): obyekt imzochilari — o'qish. Ruxsat va a'zolik RPC ichida (t2_obyekt_imzochilar_v1).
   'imzochilar',
   // Android «Qurilish maydoni» -> «Eslatmalar»: remark / predpisaniya ro'yxati muddat bilan — o'qish (t2_tomon_eslatmalar_v1). Yopish/javob yozuvlari o'zgarmadi.
-  'eslatmalar']);
+  'eslatmalar',
+  // Buyurtmachi kabineti: qator hajmlari (narx va summasiz) va ekrandagi akt-sverka — o'qish. Tomonlik va ustun ruxsati RPC ichida (t2_zakazchik_hajm_v1 / t2_zakazchik_sverka_v1).
+  'hajm','sverka']);
 // Bitim kabinetlari: tekshiruv_yoz (sayt tekshiruvi), tolov_xabar(+bekor). Buyurtmachining `qaror` amali OCHILMAYDI (veb).
-export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh','faoliyat_saqla','tekshiruv_yoz','tolov_xabar','tolov_xabar_bekor','taqdim_qaytar','murojaat_yarat','murojaat_javob','murojaat_qaror','murojaat_bekor',
-  // Subpudrat kabinetlari: akt yozish/yuborish/qaytarish, kunlik hisobot, qarorlar. `sub_topshir` (smeta daraxtidan topshirish) qurilmaga ochilmaydi.
-  'sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli',
+export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh','qator_izoh_hal','faoliyat_saqla','tekshiruv_yoz','tolov_xabar','tolov_xabar_bekor','taqdim_qaytar','murojaat_yarat','murojaat_javob','murojaat_qaror','murojaat_bekor',
+  // Subpudrat kabinetlari: akt yozish/yuborish/qaytarish, kunlik hisobot, qarorlar. `sub_topshir` (ish ajratish) — egasi ruxsati 2026-12-28; sayt bilan bir xil RPC (t2_sub_topshir_v1).
+  'sub_topshir','sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli',
   // AOSR (native): imzochini OBYEKT darajasida saqlash (sayt bilan bir xil tomonYoz('imzochi_saqla')); ruxsat RPC ichida (t2_obyekt_imzochi_saqla_v1).
   'imzochi_saqla']);
 /** /api/laboratoriya: laboratoriya kabineti. O'qish: royxat/tafsilot/natija_royxat/turlar/stol/obyektlar; yozish: natija, protokol_yukla, protokol_qayta_yubor, sorov_yarat (yangi sinov so'rovi / qayta sinov: sayt SinovSorovYubor bilan bir xil; ruxsat laboratoriya RPC ichida). */
@@ -170,7 +172,9 @@ export const MOBIL_TELEGRAM_AMAL: ReadonlySet<string> = new Set(['sozlama']);
 /** /api/bitim: o'qish (GET) va faqat karta qo'shish / karta amali (imzola, ko'rdim). yangi, taklif, taklif_bekor, mehmon_chiqar, talab va UK yozuvlari qurilmaga ochilmaydi. */
 export const MOBIL_BITIM_YOZISH: ReadonlySet<string> = new Set(['karta','karta_amal']);
 /** /api/ombor-buyruq: omborchi buyrug'i va o'qishlar. eksport (ikkilik fayl, token yechiladi) va lias (variant birlashtirish) qurilmaga ochilmaydi. Ruxsat va yozish tokeni serverda. */
-export const MOBIL_OMBOR_AMAL: ReadonlySet<string> = new Set(['kontekst','qoldiq','royxat','tarix','eslatma','taklif','hisobot','vosita','narx_qoy','tahlil','tasdiq','yoz','tuzat','lugat_royxat','lugat_tahrir']);
+export const MOBIL_OMBOR_AMAL: ReadonlySet<string> = new Set(['kontekst','qoldiq','royxat','tarix','eslatma','taklif','hisobot','vosita','narx_qoy','tahlil','tasdiq','yoz','tuzat','lugat_royxat','lugat_tahrir',
+  // Obyektdan obyektga ko'chirish (egasi ruxsati 2026-12-28): warehouse.read / warehouse.write handlerda, qoldiq va yopiq oy bazada.
+  'kochirish_royxat','kochirish_yoz','kochirish_bekor']);
 /** /api/f2-buyruq: Jarvis F2/fakt vositalari. `vosita` (o'qish yoki preview) va `tasdiq` (token + tasdiqlayman). Ruxsat, aktor, token yechish serverda. */
 export const MOBIL_F2_AMAL: ReadonlySet<string> = new Set(['vosita', 'tasdiq']);
 /** /api/tekshiruv: the device reaches ONLY the PTO side (GET amal=akt: suggestions of an act; POST amal=qaror: accept / reject / later). Token-based texnadzor access, codes, import, links and files stay web-only. */

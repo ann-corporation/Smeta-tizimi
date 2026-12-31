@@ -100,4 +100,30 @@ describe('qator hajmlari va akt-sverka', () => {
     await screen.findByTestId('sverka-server-yoq');
     expect(screen.getByTestId('sverka-qoldiq').textContent).toContain('Avans');
   });
+
+  const sverka = (x: Record<string, unknown> = {}) => ({ ok: true, natija: { aktlar: [{ akt_id: 4, raqam: '2', oy: '2026-11-01', obyekt_nom: 'Maktab', qqs_bilan: null, taqdim_holat: 'qabul' }], tolovlar: [{ sana: '2026-10-05', summa: null, tur: 'tolov', raqam: '77' }],
+    forma3: [], obyekt_soni: 1, shartnoma: { raqam: '12', sana: null }, pudratchi: { nom: 'Pudratchi A', inn: null }, buyurtmachi: { nom: 'Zamin', inn: null }, ...x } });
+  const pulsizObyekt = () => obyekt({ shartnoma_summa: null, smeta: null, f2: { soni: 1, qabul_qqs: null }, tolangan: { soni: 1, summa: null, oxirgi_sana: null }, qarz: null });
+
+  it('pul_korinadi=false: akt raqami va sanasi bor, summa «—», jami/qoldiq hisoblanmaydi, bitta izoh', async () => {
+    javob(sverka({ pul_korinadi: false }));
+    render(<SverkaTugma kid={5} o={pulsizObyekt()} />);
+    fireEvent.click(screen.getByTestId('sverka-tugma'));
+    await screen.findByText('2026-10-05');
+    const matn = screen.getByTestId('akt-sverka').textContent!;
+    expect(screen.getAllByTestId('pul-yopiq')).toHaveLength(1);
+    expect(screen.queryByTestId('sverka-qoldiq')).toBeNull();
+    expect(matn).toContain('2026-11');
+    expect(matn).not.toMatch(/ochmagan|ochilmagan|Jami yuborilgan|shundan siz qabul qilgan/);
+    expect([...screen.getByTestId('akt-sverka').querySelectorAll('tbody tr')].map((r) => r.lastElementChild!.textContent)).toEqual(['—', '—']);
+  });
+
+  it('pul_korinadi yo‘q (eski server): avvalgidek — jami satrlari va qoldiq katagi', async () => {
+    javob(sverka({ aktlar: [{ akt_id: 4, raqam: '2', oy: '2026-11-01', obyekt_nom: 'Maktab', qqs_bilan: 500, taqdim_holat: 'qabul' }] }));
+    render(<SverkaTugma kid={5} o={obyekt()} />);
+    fireEvent.click(screen.getByTestId('sverka-tugma'));
+    await screen.findByText('Jami yuborilgan');
+    expect(screen.getByTestId('sverka-qoldiq')).toBeTruthy();
+    expect(screen.queryByTestId('pul-yopiq')).toBeNull();
+  });
 });

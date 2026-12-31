@@ -14,6 +14,8 @@ export type NazoratObyektSon = {
 };
 export type NazoratUy = {
   obyektlar: NazoratObyektSon[];
+  /** Menga kelgan ko'rik chaqiruvlari (20270303183000); eski serverda kalit yo'q. */
+  chaqiruvlar?: import('./t2-korik-chaqiruv').MengaChaqiruv[];
   jami: { aosr_kutayotgan: number; f2_kutayotgan: number; pred_ochiq: number; pred_qayta_tekshiruv: number; pred_kechikkan: number; bugungi_tekshiruv: number; qoralama_tekshiruv: number };
 };
 export type TekshiruvQisqa = {

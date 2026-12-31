@@ -3,7 +3,9 @@ import { roleAuthority, sessiyaSekinmi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob 
 import { SCOPED_APIS, muqobilRadmi, requestPermission, yopiqModul } from '../_shared/permission-policy';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { webGate } from '../_shared/mobil-bilet';
+import { ozSuratmi } from '../_shared/oz-ish-surati';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
+import { ozKompaniyaOqishi } from '../_shared/tomon-oqish';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
 import { azolikDarvoza } from '../_shared/azolik-doira';
@@ -82,6 +84,8 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   const filter=String(b.filtr||'');
   const companyFilter=filter.match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/);
   if (companyFilter) targets.add(Number(companyFilter[1]));
+  /* Foto lenta va grafikning tomon ko'rinishi: obyekt QARSHI tomonniki, grantni RPC tekshiradi (_shared/tomon-oqish.ts). */
+  const tomonOynasi=ozKompaniyaOqishi(api,ctx.request.method,url.searchParams);
   // Resolve entity ownership even if a caller also supplies an allowed company_id.
   const entities:Record<string,string>={obyekt_id:'t2_obyekt',obyekt:'t2_obyekt',loyiha_id:'t2_loyiha',qator_id:'t2_qator',akt_id:'t2_akt',job_id:'t2_f2_import_job',document_id:'t2_document_registry',azolik_id:'t2_azolik'};
   /* Ikki kompaniya orasidagi amallarning aniq ro'yxati: obyekt/akt qarshi tomonniki — aloqa va grantni RPC tekshiradi (_shared/tomon-nishon.ts). */
@@ -89,7 +93,7 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   for (const [key,table] of Object.entries(entities)) {
     if (qarshiTomon.has(key)) continue;
     const filterId=filter.match(new RegExp(`(?:^|&)${key}=eq\\.(\\d+)(?=&|$)`))?.[1];
-    const id=positive(b[key] ?? url.searchParams.get(key) ?? filterId); if (!id) continue;
+    const id=positive(b[key] ?? url.searchParams.get(key) ?? filterId); if (!id || (tomonOynasi && key==='obyekt_id')) continue;
     try {
       const r=await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL)+`/rest/v1/${table}?id=eq.${id}&select=kompaniya_id&limit=1`,{headers:{apikey:ctx.env.SUPABASE_KEY,Authorization:'Bearer '+ctx.env.SUPABASE_KEY}});
       if (!r.ok) return fail('SCOPE_UNAVAILABLE',503);
@@ -101,6 +105,12 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   // |b (masalan naryad «bajarildi»: self.work.write YOKI smeta.write): bitta ruxsat tanlanadi — hamma nishon kompaniyada bor bo'lgani, aks holda birinchisi (rad).
   if (permission.includes('|')) { const alt=permission.split('|'); const talab=permission; const yopiq=candidates.some(id=>muqobilRadmi(talab,authority.explicitDenialsByCompany?.[id])); permission=(yopiq?undefined:alt.find(p=>candidates.every(id=>authority.permissionsByCompany![id]?.includes(p))))??alt[0]; }
   // Missing scope may never pick a more privileged company. All possible targets must permit it.
+  /* Yagona istisno: haydovchi (bu ruxsati yo'q) O'ZI yuklagan ish suratini qayta ochadi — faqat shu hujjat, rol granti emas (_shared/oz-ish-surati.ts). Qolganini keyingi qator hal qiladi. */
+  if (api==='hujjat-ol' && ctx.request.method==='GET' && !(candidates.length && candidates.every(id=>authority.permissionsByCompany![id]?.includes(permission)))) {
+    const oz = await ozSuratmi(ctx.env,authority,Number(url.searchParams.get('id')));
+    if (oz===null) return fail('SCOPE_UNAVAILABLE',503);
+    if (oz) return ctx.next();
+  }
   if (!candidates.length || !candidates.every(id=>authority.permissionsByCompany![id]?.includes('company.read')&&authority.permissionsByCompany![id]?.includes(permission))) return fail('PERMISSION_DENIED');
   // T4: modul holati keshlangan vakolat ichida (qo'shimcha so'rov yo'q). Faqat yozish; o'qish va PTO yadrosi ochiq.
   const modul=yopiqModul(permission,candidates,authority.modullarOffByCompany);

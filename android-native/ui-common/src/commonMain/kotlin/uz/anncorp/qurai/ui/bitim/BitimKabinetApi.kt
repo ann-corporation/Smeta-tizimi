@@ -139,7 +139,10 @@ class BitimKabinetApi(private val tr: KTransport, private val k: Long, private v
         val src = o["natija"].obj() ?: o
         BBugun(src.entries.filter { it.key != "ok" }.mapNotNull { (key, v) -> if (v is kotlinx.serialization.json.JsonPrimitive && v !is JsonNull) BSanoq(key, v.content.toDoubleOrNull()?.toLong()) else null })
     }
-    suspend fun toplamlar(): KOut<List<BToplam>> = lget("bolim=royxat").out { o -> o.list().mapNotNull(::toplam) }
+    suspend fun toplamlar(): KOut<List<BToplam>> = lget("bolim=royxat").out { o ->
+        // t2_chizma_royxat_v1 answers `toplamlar`; the other two names are what older answers used.
+        (o["toplamlar"].arr()?.mapNotNull { it.obj() } ?: o.list()).mapNotNull(::toplam)
+    }
     suspend fun toplamSaqla(aloqaId: Long, obyektId: Long, bosqich: String, marka: String, varaq: String, nom: String?) =
         unit(lpost(BBody.toplamSaqla(k, aloqaId, obyektId, bosqich, marka, varaq, nom, newOp())))
     suspend fun revizyaYarat(toplamId: Long, ozgarish: String?, taasir: String?, documentId: Long? = null) = unit(lpost(BBody.revizyaYarat(k, toplamId, ozgarish, taasir, newOp(), documentId)))

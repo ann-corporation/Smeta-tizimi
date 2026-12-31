@@ -15,6 +15,11 @@ Ishlatilish chastotasi o'lchanmagan, rollarning kundalik ishiga qarab baholangan
 | QR natijasidagi amal | tashqi brauzer | ilova ichida (o'z ekrani bo'lsa o'sha, bo'lmasa kirilgan sahifa) |
 | Suhbatlar (`/admin/suhbatlar`): ro'yxat, suhbat oynasi, yangi suhbat | Android: veb; Windows: faqat matn | ikkalasida o'z ekrani: qadalgan, arxiv, qidiruv, qoralama, javob, rasm/fayl, hujjat kartasi, o'qilgan belgisi, yuborilmaganlar navbati. Saytda qolgani: taklif havolasi, tahrir/o'chirish, reaksiya, uzatish, xabar ichidan qidirish, hujjat biriktirish, ilova yopiqligida bildirishnoma |
 
+## 2026-12-30: qolgan asboblar o'z ekranida
+
+Katalogdagi 52 asbobdan saytda ochiladigani ikkala ilovada 3 ta: smeta studiyasi, darvoza, yuk dispetcheri (`AsbobQamrovTest` shu ro'yxatni ushlab turadi).
+Umumiy ekranlar `ui-common/ui/asbob` da: versiya, ish ajratish, chizmalar, F-3, kontragentlar, ta'minot nazorati, obyektdan obyektga ko'chirish.
+
 ## Hali veb
 
 | # | Ekran | Qayerdan ochiladi | Nega veb | O'z ekrani uchun nima kerak |
@@ -23,14 +28,15 @@ Ishlatilish chastotasi o'lchanmagan, rollarning kundalik ishiga qarab baholangan
 | 3 | Ish grafigi, remark tafsiloti, kunlik hisobot havolalari | Qurilish maydoni ichidagi tugmalar | tahrir faqat saytda | grafik uchun o'qish ekrani; remark yozuvi shlyuzda bor |
 | 4 | Yashirin ishlar: zakazchikka yuborish, chizma, sinov so'rovi | Yashirin ishlar | yuborish (`taqdim_yarat`) qurilmada ataylab yopiq | server qoidasi o'zgarmaguncha saytda qoladi |
 | 5 | Taqdimlar: yuborish va qaror | Bitim kabineti | `taqdim_yarat`, `qaror` qurilmada ataylab yopiq | o'sha |
-| 6 | Smeta studiyasi, Smeta versiyasi | Asboblar | katta jadval va import; telefonda o'qish ko'rinishi loyihalanmagan | faqat o'qish ko'rinishidan boshlash |
-| 7 | Nakopitelniy va F-3 (sayt sahifasi) | Asboblar → F-3 | F-3 yozuvi saytda; ko'rish «Moliya» va «Nakopitelniy» ekranlarida bor | yozuv yo'li uchun step-up |
-| 8 | Ta'minot nazorati | Asboblar, Nazorat | narx tarixi hisoboti faqat saytda | shlyuzda yo'l ochish va umumiy Nazorat chizuvchisi |
-| 9 | Solishtiruv, Kontragentlar | Asboblar | ro'yxat API bor, ilova ekrani yo'q | umumiy ro'yxat ekrani |
+| 6 | Smeta studiyasi; versiyani solishtirish, qaror va faollashtirish | Asboblar | katta jadval, import va muharrir. Versiyalar farqi ilovada o'qiladi | alohida loyiha |
+| 7 | F-3 yozuvi va bog'lash | F-3 ekrani ichidagi tugma | o'qish ilovada, yozuv saytda | yozuv yo'li uchun step-up |
+| 8 | Ta'minot narxini kiritish, 1C import, obyekt kesimidagi «Narx harakati» | Ta'minot nazorati ekrani ichidagi tugma | `narx_paket` va `/api/narx-dinamika` qurilmaga ochilmagan. Xulosa, material tarixi va yopilgan ishlar narxi ilovada | shlyuzda yo'l ochish (egasi qarori) |
+| 9 | Darvoza | Asboblar | `/api/darvoza` qurilmaga ochilmagan | egasi qarori, keyin ro'yxat ekrani |
 | 10 | Logistika (yuk birjasi) | Logistika bo'limi, Asboblar → Transport | haydovchi reysi (liniyaga chiqish, taklifni qabul/rad, tarix), «Yuk buyurtma» va logist doskasi ilovada; xarita, takliflarni qabul qilish va manzillar daftarini tahrirlash saytda; `/api/logistika` qurilmaga ochilmagan (egasi qarori) | shlyuzga o'qish amallari, keyin xarita |
-| 11 | Subpudrat, tender, kabinetlardagi «saytda» tugmalari | Kabinetlar | smeta daraxtidan tanlash, Excel bayonnoma | daraxt tanlagich |
+| 11 | Subpudratga rozilik so'raladigan taklif (`sub_qamrov_*`), tender tahriri | Kabinetlar | qurilmaga ochilmagan. Smeta daraxtidan tez ajratish (`sub_topshir`) ilovada | egasi qarori |
+| 11a | Yuk dispetcheri | Asboblar | sayt tomoni qayta yozilyapti | sayt tugagach umumiy ekran |
+| 11b | Haydovchining reys surati | Haydovchi reyslari | suratda hujjat raqami yo'q, `/api/yuk-dalil` GET qurilmaga ochilmagan | egasi qarori |
 | 12 | Kompaniya sozlamalarining bir qismi | Kompaniya | kam ishlatiladigan bo'limlar (`QobiqKompaniya.Yol.VEB`) | talabga qarab |
-| 13 | Maxfiylik, Token bo'limlari | Android → Men | Windows'da o'z ekrani bor, Androidda yo'q | ui-common dagi ekranni ulash |
 | 14 | Ish haqi Excel vedomosti | Xodimlar | fayl saytda yasaladi | shlyuz orqali yuklab olish |
 | 15 | Token sotib olish | Obuna oynasi | to'lov sahifasi | saytda qoladi |
 | 16 | Hisobni o'chirish | Men | tashqi sahifa | saytda qoladi |

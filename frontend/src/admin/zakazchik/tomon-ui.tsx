@@ -25,6 +25,11 @@ export function HolatBelgi({ holat, turi }: { holat: string; turi: 'aloqa' | 'ta
   return <span className={`fz-stamp ${RANG[holat] ?? ''}`}>{nom ? t(nom) : holat}</span>;
 }
 
+/** A'zoda pul ko'rish huquqi yo'q: summalar o'rnidagi yagona izoh («pudratchi ochmagan» yoki 0 emas). */
+export function PulsizIzoh() {
+  return <p className="fz-note text-[13px]" data-testid="pul-yopiq">{t('Summalar sizga ko‘rinmaydi: pul ko‘rish huquqini kompaniyangiz rahbari beradi.')}</p>;
+}
+
 export function Bolim({ sarlavha, children, amal }: { sarlavha: string; children: ReactNode; amal?: ReactNode }) {
   return (
     <section className="fz-card">

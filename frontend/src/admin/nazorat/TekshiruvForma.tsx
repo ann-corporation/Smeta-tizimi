@@ -54,6 +54,7 @@ export default function TekshiruvForma() {
   const [band, setBand] = useState(false);
   const [natija, setNatija] = useState<{ natija: 'mos' | 'mos_emas'; predpisaniyalar: number; birinchiId: number | null; yaratilmadi: boolean } | null>(null);
   const [obyektXato, setObyektXato] = useState('');
+  const [obyektYuklandi, setObyektYuklandi] = useState(false);
   const [urinish, setUrinish] = useState(0);
   const operationId = useRef(yangiOperationId());
   const [ozgargan, setOzgargan] = useState(false);
@@ -97,8 +98,8 @@ export default function TekshiruvForma() {
   useEffect(() => {
     if (!kompaniyaId) return;
     let bekor = false;
-    setObyektXato('');
-    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) setObyektlar(r.natija); else setObyektXato(r.error); });
+    setObyektXato(''); setObyektYuklandi(false);
+    void zakazchikObyektlarOl(kompaniyaId).then((r) => { if (bekor) return; if (r.ok) { setObyektlar(r.natija); setObyektYuklandi(true); } else setObyektXato(r.error); });
     return () => { bekor = true; };
   }, [kompaniyaId, urinish]);
 
@@ -184,7 +185,7 @@ export default function TekshiruvForma() {
             <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}
               <select className={`${inp} mt-1 block w-full`} value={tanlov} onChange={(e) => { setTanlov(e.target.value); setOzgargan(true); }}>
                 <option value="">{t('Tanlang…')}</option>
-                {obyektlar.map((o) => <option key={`${o.aloqa_id}:${o.obyekt_id}`} value={`${o.aloqa_id}:${o.obyekt_id}`}>{o.obyekt_nom} — {o.qarshi_nom}</option>)}
+                {obyektlar.map((o) => <option key={`${o.aloqa_id}:${o.obyekt_id}`} value={`${o.aloqa_id}:${o.obyekt_id}`}>{o.obyekt_nom} — {o.qarshi_nom}{o.vakil && o.nomidan_nom ? ` (${t('{nom} nomidan', { nom: o.nomidan_nom })})` : ''}</option>)}
               </select></label>
             <label className="text-xs text-text-dim">{t('Ish turi')}
               <select className={`${inp} mt-1 block w-full`} value={shablon} onChange={(e) => shablonTanla(e.target.value)}>
@@ -193,6 +194,8 @@ export default function TekshiruvForma() {
             <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={sana} onChange={(e) => { setSana(e.target.value); setOzgargan(true); }} /></label>
             <label className="text-xs text-text-dim md:col-span-4">{t('Joy (qavat, o‘q, uchastka)')}<input className={`${inp} mt-1 block w-full`} value={joy} onChange={(e) => { setJoy(e.target.value); setOzgargan(true); }} /></label>
           </div>
+          {obyektYuklandi && obyektlar.length === 0 && <p className="mt-2 text-sm text-text-dim" data-testid="tekshiruv-obyekt-yoq">{t('Hali sizga obyekt ochilmagan. Obyekt ikki yo‘l bilan ochiladi: pudratchi «Tomonlar aloqasi» sahifasidan ruxsat beradi yoki buyurtmachi sizni shu obyektga texnik nazoratchi qilib tayinlaydi.')}</p>}
+          {obyekt?.vakil && obyekt.nomidan_nom && <p className="mt-2 text-xs text-text-dim" data-testid="tekshiruv-nomidan">{t('{nom} nomidan tekshirasiz. Predpisaniya pudratchiga boradi: {pudratchi}.', { nom: obyekt.nomidan_nom, pudratchi: obyekt.qarshi_nom })}</p>}
         </Bolim>
 
         <TekshiruvTaklif kompaniyaId={kompaniyaId} obyekt={obyekt} obyektlar={obyektlar} sana={sana} ishTuri={shablonNomi} joy={joy} yangi={id == null}

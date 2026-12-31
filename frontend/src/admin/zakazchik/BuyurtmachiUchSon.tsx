@@ -8,6 +8,7 @@ import { t } from '../../i18n/til';
 import { qatorIzohlariOl, taqdimlarOl, type Bugun, type BugunObyekt } from '../../api/t2-tomon';
 import { kutishJami, nullJami, portfelJami, TAQDIM_RESURS_NOMI } from './bugun-yordam';
 import { bajarilishFoizi, foizMatni } from './obyekt-portali-yordam';
+import { pulsizJavob } from './pul-yopiq';
 import { pul } from './tomon-yordam';
 
 const AKT_CHEGARA = 6;
@@ -96,7 +97,7 @@ export default function BuyurtmachiUchSon({ kompaniyaId, d }: { kompaniyaId: num
         <Son nom={t('Tasdig‘ingizni kutmoqda')} qiymat={String(kutish)} izoh={kutish ? t('hujjat sizning qaroringizni kutyapti') : t('Kutayotgan hujjat yo‘q')} ochiq={ochiq === 'kutish'} onClick={() => almash('kutish')} rang={kutish ? 'text-warn' : ''} />
         <Son nom={t('Aktlarda bahsli qator')} qiymat={bahs === undefined ? '…' : bahs == null ? '—' : String(bahs.jami)} izoh={bahs === null ? t('Hisoblab bo‘lmadi') : t('ochiq izohli F-2 qatorlari')} ochiq={ochiq === 'bahs'} onClick={() => almash('bahs')} rang={bahs && bahs.jami ? 'text-danger' : ''} />
         <Son nom={t('Qabul qilingan / to‘langan')} qiymat={`${qabul.summa == null ? '—' : pul(qabul.summa)} / ${tolov.summa == null ? '—' : pul(tolov.summa)}`}
-          izoh={qabul.nomalum || tolov.nomalum ? t('QQS bilan; ayrim obyektda noma’lum') : t('QQS bilan, so‘mda')} ochiq={ochiq === 'pul'} onClick={() => almash('pul')} />
+          izoh={pulsizJavob(d) ? t('Summalar sizga ko‘rinmaydi') : qabul.nomalum || tolov.nomalum ? t('QQS bilan; ayrim obyektda noma’lum') : t('QQS bilan, so‘mda')} ochiq={ochiq === 'pul'} onClick={() => almash('pul')} />
       </div>
       {ochiq === 'kutish' && (
         <div className="fz-card p-3 text-sm">

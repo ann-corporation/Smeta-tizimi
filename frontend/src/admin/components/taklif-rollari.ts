@@ -2,6 +2,7 @@
 export const TAKLIF_ROLLARI = [
   { kalit: 'zakazchik', nom: 'Buyurtmachi' }, { kalit: 'texnadzor', nom: 'Texnik nazorat' }, { kalit: 'subpudratchi', nom: 'Subpudratchi' }, { kalit: 'loyihachi', nom: 'Loyihachi' },
   { kalit: 'pudratchi', nom: 'Pudratchi' }, { kalit: 'laboratoriya', nom: 'Laboratoriya' }, { kalit: 'inspeksiya', nom: 'Inspeksiya' }, { kalit: 'taminotchi', nom: 'Yetkazib beruvchi' }, { kalit: 'tashuvchi', nom: 'Tashuvchi' },
+  { kalit: 'bank', nom: 'Bank' }, { kalit: 'investor', nom: 'Investor' },
 ] as const;
 export type TaklifRoli = (typeof TAKLIF_ROLLARI)[number]['kalit'];
 /** Saqlangan rolning o'qiladigan nomi (t() kaliti); eski erkin matnli rol o'zicha qoladi. */

@@ -50,6 +50,7 @@ import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.QobiqChiplar
+import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.QobiqNav
 import uz.anncorp.smeta.core.qobiq.QobiqNishon
 import uz.anncorp.smeta.core.suhbat.BoshMatn
@@ -228,7 +229,7 @@ internal fun QobiqBugunSahifa(
         onKutYangila = ust::yangila,
         onOxirgi = { x ->
             if (x.obyekt) x.kalit.toLongOrNull()?.let { onOch(QobiqNishon.Obyekt(it)) }
-            else k.asboblar.firstOrNull { it.id == x.kalit }?.let { onOch(QobiqNav.asbobNishoni(it, k.korinadi)) }
+            else k.asboblar.firstOrNull { it.id == x.kalit }?.let { onOch(AsbobKatalog.androidNishoni(it, QobiqNav.asbobNishoni(it, k.korinadi))) }
         },
         onTezAmal = { a ->
             tez.firstOrNull { "t:" + it.kalit == a.kalit }?.let { onOch(it.nishon) }
