@@ -24,7 +24,7 @@ await db.exec(`
   create table public.t2_obyekt(id bigint primary key, nom text, kompaniya_id bigint, holat text default 'faol');
   create table public.t2_tomon_aloqa(id bigint primary key, taklif_kompaniya_id bigint, qabul_kompaniya_id bigint, taklif_rol text, qabul_rol text, holat text default 'faol');
   create table public.t2_tomon_taqdim(id bigint generated always as identity primary key, resurs text, manba_jadval text, manba_id bigint,
-    taqdim_etuvchi_kompaniya_id bigint, qabul_qiluvchi_kompaniya_id bigint, holat text, nom text);
+    taqdim_etuvchi_kompaniya_id bigint, qabul_qiluvchi_kompaniya_id bigint, holat text, nom text, aloqa_id bigint default 1);
   create table public.t2_qator(id bigint primary key, obyekt_id bigint, ota_id bigint, tartib int, tur text, kod text, nom text, birlik text, hajm numeric, narx numeric, versiya_holat text default 'faol');
   create table public.t2_qator_holat(id bigint, obyekt_id bigint, fakt_hajm numeric);
   create table public.t2_akt(id bigint primary key, obyekt_id bigint, kompaniya_id bigint, tur text, raqam text, oy date, holat text, lifecycle_status text);
@@ -112,4 +112,20 @@ assert.ok(!/narx|summa|5000|7000|9000/.test(JSON.stringify(h))); n++; console.lo
 eq((await qabul(21, 2, 1, 1)).qatorlar.map((r) => r.qator_id), h.qatorlar.slice(1, 2).map((r) => r.qator_id), "sahifalash o'zgarmagan");
 eq((await qabul(91, 9)).code, 'TOPILMADI', 'begonaga yopiq');
 await assert.rejects(qabul(99, 2), /AZO_EMAS/); n++; console.log("  ok a'zo bo'lmagan actor rad etiladi");
+// Havola faqat HAQIQIY t2_tomon_hujjat_ol_v1 ochadigan holatda beriladi: har holat va uzilgan aloqa bo'yicha ikkalasi bir xil javob beradi.
+await db.exec(`create table public.t2_azolik(foydalanuvchi_id bigint, kompaniya_id bigint, holat text); insert into t2_azolik values (21, 2, 'faol');
+  create table public.t2_document_registry(id bigint primary key, kompaniya_id bigint, canonical_storage_status text, r2_key text, blob_key text, mime_type text, original_filename text, size_bytes bigint, sha256 text);
+  insert into t2_document_registry(id, kompaniya_id, canonical_storage_status, r2_key) values (901, 1, 'stored', 'k');
+  alter table public.t2_tomon_murojaat add column aloqa_id bigint; alter table public.t2_tomon_murojaat_hujjat add column id bigint, add column kompaniya_id bigint;`);
+await db.exec(songiTarif('t2_tomon_hujjat_ol_v1', 2, { gacha: YANGI }).sql);
+const havola = async () => (await qabul(21, 2)).qatorlar.find((r) => r.qator_id === 2).sxema.find((s) => s.raqam === 'C-1').document_id;
+const ochiladi = async () => (await V('select public.t2_tomon_hujjat_ol_v1(21, 901)')).ok;
+const holatlar = [];
+for (const holat of ['yuborilgan', 'ko_rilmoqda', 'qabul', 'rad', 'tuzatish', 'qaytarilgan']) {
+  await db.query("update t2_tomon_taqdim set holat = $1 where manba_jadval = 't2_document_registry' and manba_id = 901", [holat]);
+  holatlar.push([holat, (await havola()) === 901, await ochiladi()]);
+}
+eq(holatlar, [['yuborilgan', true, true], ['ko_rilmoqda', true, true], ['qabul', true, true], ['rad', false, false], ['tuzatish', false, false], ['qaytarilgan', false, false]], "havola va fayl ochilishi har holatda mos (o'lik havola yo'q)");
+await db.exec("update t2_tomon_taqdim set holat = 'yuborilgan' where manba_id = 901; insert into t2_tomon_aloqa values (2,1,2,'pudratchi','buyurtmachi','uzilgan'); update t2_tomon_taqdim set aloqa_id = 2 where manba_id = 901");
+eq([await havola(), await ochiladi()], [null, false], "aloqa uzilgan: havola ham yo'q");
 console.log(`nazorat-qabul-sxema-pglite: ${n} tekshiruv OK`);

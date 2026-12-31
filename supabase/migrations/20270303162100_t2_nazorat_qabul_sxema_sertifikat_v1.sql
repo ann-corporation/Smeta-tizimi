@@ -10,10 +10,13 @@ do $$ begin
     raise exception '20270303162100: avval 20270212014200 qo''llanishi kerak'; end if;
 end $$;
 
+-- Fayl id si faqat t2_tomon_hujjat_ol_v1 (20261214100000) uni HAQIQATAN ochadigan holatda beriladi: taqdim yuborilgan / ko'rilmoqda / qabul va aloqa faol.
+-- Rad etilgan, tuzatishga qaytgan yoki aloqasi uzilgan taqdimda havola o'lik bo'lardi.
 create or replace function public._t2_nazorat_hujjat_yuborilgan_v1(p_egasi bigint, p_oluvchi bigint, p_document_id bigint)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $$
-  select p_document_id is not null and exists (select 1 from public.t2_tomon_taqdim t where t.manba_jadval = 't2_document_registry' and t.manba_id = p_document_id
-    and t.taqdim_etuvchi_kompaniya_id = p_egasi and t.qabul_qiluvchi_kompaniya_id = p_oluvchi and t.holat <> 'qaytarilgan')
+  select p_document_id is not null and exists (select 1 from public.t2_tomon_taqdim t join public.t2_tomon_aloqa a on a.id = t.aloqa_id and a.holat = 'faol'
+   where t.manba_jadval = 't2_document_registry' and t.manba_id = p_document_id
+    and t.taqdim_etuvchi_kompaniya_id = p_egasi and t.qabul_qiluvchi_kompaniya_id = p_oluvchi and t.holat in ('yuborilgan', 'ko_rilmoqda', 'qabul'))
 $$;
 revoke all on function public._t2_nazorat_hujjat_yuborilgan_v1(bigint,bigint,bigint) from public, anon, authenticated;
 grant execute on function public._t2_nazorat_hujjat_yuborilgan_v1(bigint,bigint,bigint) to service_role;
