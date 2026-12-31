@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - uses: actions/download-artifact@v4
-        with: { name: "yurish-${{ matrix.rol }}", path: yur, run-id: "52944219958", github-token: "${{ github.token }}" }
+        with: { name: "yurish-${{ matrix.rol }}", path: yur, run-id: "52965042264", github-token: "${{ github.token }}" }
       - run: |
           YUR=yur node frontend/e2e/rollar/yurish-hisobot.mjs ${{ matrix.rol }} > h.txt 2>&1 || (ls -R yur | head -20 >> h.txt)
       - run: node frontend/e2e/rollar/yurish-izoh.mjs h.txt hisobot 0
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - uses: actions/download-artifact@v4
-        with: { name: "yurish-${{ matrix.rol }}", path: yur, run-id: "52944219958", github-token: "${{ github.token }}" }
+        with: { name: "yurish-${{ matrix.rol }}", path: yur, run-id: "52965042264", github-token: "${{ github.token }}" }
       - run: YUR=yur node frontend/e2e/rollar/yurish-matn.mjs ${{ matrix.rol }} > m.txt
       - run: node frontend/e2e/rollar/yurish-izoh.mjs m.txt matn ${{ matrix.qism }}
       - run: node frontend/e2e/rollar/yurish-izoh.mjs m.txt matn $((${{ matrix.qism }} + 1))
