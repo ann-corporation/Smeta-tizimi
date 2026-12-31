@@ -141,6 +141,6 @@ export async function oddiyMatnIshla(env: BotEnv, uid: number, til: TgTil, chatI
     const r = await telegramJarvisMatn(env, uid, chatId, til, matn);
     if (r) { await a.jarvisYubor(r); return 'jarvis_matn'; }
   }
-  await a.yubor(await jarvisJavobi(env, uid, til, matn));
+  await a.yubor({ ...(await jarvisJavobi(env, uid, til, matn)), belgisiz: true });
   return 'jarvis_matn';
 }

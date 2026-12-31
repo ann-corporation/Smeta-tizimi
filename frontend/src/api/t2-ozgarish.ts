@@ -8,6 +8,7 @@ import { t2ToliqOqi } from './t2-toliq-oqish';
 import { ozgarishTuri, type OzgarishMalumot } from '../lib/lrv-ozgarish';
 import { vaqtliOqish } from './vaqtli-fetch';
 import type { SummaPaket } from '../lib/summa-paket';
+import { shaklXatosi, type Shakl } from './javob-shakli';
 
 /* ══════════════════════════════════════════════════════════════════
  * SMETA (ASL) CONST + ASOSLANGAN O'ZGARISHLAR (egasi 2026-11-06, migratsiya 20261203001300).
@@ -76,6 +77,12 @@ export function smetaOzgarishQatlamOl(obyektId: number): Promise<QatlamJavob> {
   parvozda.set(obyektId, p);
   return p;
 }
+/** Holat (Smeta kartasi) va «O'zgarishlar» paneli shartsiz ochadigan bo'laklar — biri bo'lmasa javob «o'qilmadi» (sahifa qulamaydi). */
+const QATLAM_SHAKLI: Shakl = {
+  asl: 'obyekt', joriy: 'obyekt', ozgarish: 'obyekt',
+  'ozgarish.kesim.qoshimcha': 'royxat', 'ozgarish.kesim.zamena': 'royxat', 'ozgarish.kesim.bajarilmadi': 'royxat',
+  'qoshimcha.qatorlar': 'royxat', 'zamena.qatorlar': 'royxat', 'bajarilmadi.qatorlar': 'royxat',
+};
 async function smetaOzgarishQatlamOqi(obyektId: number): Promise<QatlamJavob> {
   const r = await vaqtliOqish('/api/sb', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -84,6 +91,7 @@ async function smetaOzgarishQatlamOqi(obyektId: number): Promise<QatlamJavob> {
   const j = await r.json() as { ok: boolean; natija?: (Omit<SmetaOzgarishQatlam, 'ok'> & { ok?: boolean; code?: string }); error?: string };
   const n = j.natija;
   if (!j.ok || !n || n.ok !== true) return { ok: false, error: j.error || n?.code || 'SMETA_OZGARISH_OQILMADI' };
+  if (shaklXatosi(n, QATLAM_SHAKLI)) return { ok: false, error: 'SMETA_OZGARISH_JAVOB_SHAKLI' };
   return { ok: true, natija: { ...n, ok: true } };
 }
 

@@ -12,7 +12,7 @@ import '../components/public-entry/public-entry.css';
 import { tgIchkiYol } from '../lib/tg-yol';
 import { yuzaBelgisi } from '../lib/brend';
 
-/** Kirgandan keyingi yo'l: bot tugmasidagi `?to=/admin/...` (faqat ichki /admin yo'li, lib/tg-yol.ts), aks holda /admin. */
+/** Kirgandan keyingi yo'l: bot tugmasidagi `?to=/q/...` yoki `/admin/...` (faqat ichki yo'l, lib/tg-yol.ts), aks holda /admin. */
 const manzil = () => tgIchkiYol(new URLSearchParams(window.location.search).get('to')) ?? '/admin';
 
 type Holat = { tur: 'kutish' } | { tur: 'tashqarida' } | { tur: 'ulanmagan' } | { tur: 'xato'; matn: string };
@@ -38,7 +38,7 @@ export default function TgKirish() {
     if (!initData) { setHolat({ tur: 'tashqarida' }); return; }
     void tgMiniAppKirish(initData).then((r) => {
       if (!tirik) return;
-      /* Bot tugmasi chuqur havola beradi (`/tg?to=/admin/...`); faqat ichki /admin yo'li qabul qilinadi (lib/tg-yol.ts). */
+      /* Bot tugmasi chuqur havola beradi (`/tg?to=/q/...` yoki `/admin/...`); faqat ichki yo'l qabul qilinadi (lib/tg-yol.ts). */
       if (r.ok) { nav(manzil(), { replace: true }); return; }
       setHolat(r.code === 'ULANMAGAN' ? { tur: 'ulanmagan' } : { tur: 'xato', matn: t(tgXato(r)) });
     });

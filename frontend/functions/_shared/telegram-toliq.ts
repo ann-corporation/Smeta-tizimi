@@ -13,6 +13,7 @@ import { haqiqiyBormi } from './telegram-sifat';
 import {
   type BotEnv, type CbNatija, asosiyMenyuJavobi, gKonteksti, joriyObyektId, menyuAmali, rolOl, sonlar,
 } from './telegram-toliq-yadro';
+import { omborQoldigi } from './telegram-asosiy';
 import { bolimlarJavobi, kompaniyaTanlash, obyektKarta, obyektQidiruviSorovi, obyektlarRoyxati } from './telegram-toliq-obyekt';
 import {
   f2AktXulosasi, f2HajmSorovi, f2Royxati, f2TahrirPreview, faktHajmSorovi, faktPreview, faktQatorlari, faktQidiruviSorovi, yozuvBekori, yozuvTasdiqi,
@@ -56,7 +57,7 @@ export async function toliqCallback(env: BotEnv, uid: number, til: TgTil, cb: Ca
 
   if (d === 'g:m') {
     const r = await rolOl(env, uid);
-    return javob('g_menyu', asosiyMenyuJavobi(til, r?.ijro ?? false, r?.kompaniyalar.map((x) => x.rol)), T);
+    return javob('g_menyu', asosiyMenyuJavobi(til, r?.ijro ?? false, r?.kompaniyalar), T);
   }
   const w = d === 'g:w' ? [] : sonlar(d, 'g:w:', 1, 1);
   if (w) return javob('g_kutilmoqda', await kutilmoqdaJavobi(env, uid, til, w[0] ?? 0), T);
@@ -163,6 +164,7 @@ export async function toliqMatn(env: BotEnv, uid: number, til: TgTil, chatId: nu
   if (k && matn.trim()) {
     const t = matn.slice(0, 200);
     if (k.tur === 'gs') await yubor(await obyektlarRoyxati(env, uid, til, 0, k.a || null, t));
+    else if (k.tur === 'gu') await yubor(await omborQoldigi(env, uid, til, t));
     else if (k.tur === 'gq') await yubor(await faktQatorlari(env, uid, til, k.a, t));
     else if (k.tur === 'gh' && k.b) await yubor(await faktPreview(env, uid, til, k.a, k.b, t));
     else if (k.tur === 'ge' && k.b && k.c) await yubor(await f2TahrirPreview(env, uid, til, k.a, k.b, k.c, t));
@@ -188,6 +190,6 @@ export async function toliqMatn(env: BotEnv, uid: number, til: TgTil, chatId: nu
   else if (amal === 'fakt') { await holatYoz(chatId, 'kutish', { tur: 'fakt', oid: oid as number } satisfies Kutilgan); await yubor(faktQidiruviSorovi(til, oid as number)); }
   else if (amal === 'f2') await yubor(await f2Royxati(env, uid, til, oid as number, null));
   else if (amal === 'hujjat') await yubor(await hujjatlarRoyxati(env, uid, til, oid as number));
-  else await yubor(asosiyMenyuJavobi(til, ijro, rolim?.kompaniyalar.map((x) => x.rol)));
+  else await yubor(asosiyMenyuJavobi(til, ijro, rolim?.kompaniyalar));
   return 'g_menyu_' + amal;
 }
