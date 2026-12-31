@@ -4,11 +4,12 @@ import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload, PackageCheck } from 'lucide-react';
+import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload, PackageCheck, Link2 } from 'lucide-react';
+import { TaminotZanjirTortma } from '../../components/zanjir/TaminotZanjirTortma';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 import { F2HujjatKorinish } from '../../components/f2-hujjat/F2HujjatKorinish';
-import { davrNomi } from '../../lib/f2-hujjat-korinish';
+import { davrNomi, katGuruh } from '../../lib/f2-hujjat-korinish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { toast } from '../../umumiy/ui/Toast';
@@ -105,6 +106,9 @@ export function F2TarixNative() {
   /* Tasdiqlash rejimi (ADR-2): shaxsiy — «Yakunlash (shaxsiy)»; korporativ — har bosqich alohida, SoD bazada. */
   const [rejim, setRejim] = useState<F2TasdiqRejimi>('shaxsiy');
   const rejimKompaniya = workspace.companyId ?? joriy?.id ?? null;
+  /* Ta'minot zanjiri faqat material va jihoz qatorlarida (kirim, faktura, to'lov ular uchun); kategoriyasi noma'lum qator ham ochiladi. */
+  const [zanjirQator, setZanjirQator] = useState<number | null>(null);
+  const zanjirKerakmi = (kat: string | null | undefined) => ['mat', 'ob', 'nomalum'].includes(katGuruh(kat));
   useEffect(() => {
     let faol = true;
     if (!rejimKompaniya) return;
@@ -415,7 +419,10 @@ export function F2TarixNative() {
   }
   /** Shaxsiy: bitta bosishda yakunlash. Korporativ: faqat keyingi bosqich (SoD bazada tekshiriladi). */
   /** Yakuniy tasdiq — bitta bosishda qaytarib bo'lmaydigan qadam, shuning uchun oldin so'raladi. */
-  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
+  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora(rejim === 'shaxsiy' ? {
+    sarlavha: t('F-2 ni yakunlash (pudratchi)'), tasdiqMatni: t('Yakunlash'),
+    matn: t('F-2 № {r} yakunlansinmi? Bu pudratchining yakunlashi, buyurtmachi tasdig‘i emas. Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) }),
+  } : {
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
     matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) })
       + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : ''),
@@ -502,6 +509,8 @@ export function F2TarixNative() {
     {bekorOyna && (workspace.companyId ?? joriy?.id) && <F2BekorOyna kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktlar={bekorOyna}
       onYop={() => setBekorOyna(null)} onTugadi={(n) => void bekorTugadi(n)} />}
     {podvalOyna && (workspace.companyId ?? joriy?.id) && <F2PodvalBackfillOyna obyektId={obyektId} kompaniyaId={(workspace.companyId ?? joriy?.id) as number} onYop={() => setPodvalOyna(false)} onTugadi={() => void yuklash()} />}
+    {zanjirQator != null && rejimKompaniya != null && obyektId > 0 && (
+      <TaminotZanjirTortma key={zanjirQator} kompaniyaId={rejimKompaniya} aktQatorId={zanjirQator} obyektId={obyektId} obyektNom={obyektNom} onClose={() => setZanjirQator(null)} />)}
     {pereraschetOyna && <PereraschetOyna obyektId={obyektId} kompaniyaId={workspace.companyId ?? joriy?.id ?? null} akt={pereraschetOyna} reestr={f2Reestr} onYop={() => setPereraschetOyna(null)} />}
       {stornoOyna && <F2StornoOyna obyektId={obyektId} akt={stornoOyna} reestr={f2Reestr} onYop={() => setStornoOyna(null)} onTugadi={(id) => void stornoTugadi(id)} />}
     <Sahifa
@@ -567,6 +576,11 @@ export function F2TarixNative() {
             <section className="min-h-0 overflow-auto">
               {selectedAkt ? (
                 <F2HujjatKorinish
+                  qatorAmal={rejimKompaniya != null ? (line) => (zanjirKerakmi(line.kat) ? (
+                    <button type="button" className="fz-btn fz-btn--ghost ml-1.5 !px-1.5 !py-0.5 text-[11px]" data-testid={`zanjir-ochish-${line.akt_qator_id}`}
+                      aria-label={t('Ta’minot zanjirini ochish: {n}', { n: line.nom || t('Nomsiz qator') })} title={t('Ta’minot zanjiri: kirim, faktura, shartnoma, to‘lov')}
+                      onClick={() => setZanjirQator(line.akt_qator_id)}><Link2 className="h-3.5 w-3.5" />{t('Zanjir')}</button>
+                  ) : null) : undefined}
                   akt={selectedAkt} status={statusOf(selectedAkt)} rejim={rejim} holatYorligi={holatYorligi(selectedAkt)}
                   obyektId={obyektId} obyektNom={obyektNom}
                   lines={selectedLines} barchaQatorlar={tafsilot} aktlar={f2Reestr} ierarxiya={ierarxiya} smetaHajm={smetaHajm}
