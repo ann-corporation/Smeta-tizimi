@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Sess } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
-import { onRequestPost } from './zanjir';
+import { SCOPED_APIS, requestPermission } from '../_shared/permission-policy';
+import { onRequestPost, ZANJIR_RUXSAT } from './zanjir';
 
 // Faqat sintetik ma'lumot.
 const env = { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-service', SESSIYA_KALIT: 'k'.repeat(32) };
@@ -81,4 +82,10 @@ it('{ok:true} yolg‘iz javob o‘zgarmasdan uzatiladi (mijoz chegarada tekshira
   const r = await post({ amal: 'fakturalar' });
   expect(r.status).toBe(200);
   expect(await r.json()).toEqual({ ok: true });
+});
+
+it('umumiy darvoza ostida: middleware va handler bir xil huquq so‘raydi', () => {
+  expect(SCOPED_APIS.has('zanjir')).toBe(true);
+  for (const amal of Object.keys(ZANJIR_RUXSAT) as (keyof typeof ZANJIR_RUXSAT)[])
+    expect(requestPermission('zanjir', 'POST', { amal }, new URLSearchParams())).toBe(ZANJIR_RUXSAT[amal].join('|'));
 });
