@@ -4,15 +4,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -60,13 +61,14 @@ class AosrIshsizEkranTest {
     private fun yur() { repeat(10) { ui.mainClock.advanceTimeBy(100); Thread.sleep(10) } }
     private fun bor(matn: String) = ui.onAllNodesWithText(matn, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun kut(matn: String) { repeat(100) { if (bor(matn)) return; yur() }; throw AssertionError("ekranda yo'q: $matn") }
-    private fun bos(matn: String, oxirgi: Boolean = false) {
+    // Semantics actions, not pointer input: the form is longer than the test window, and performScrollTo never returns while the clock is stepped by hand.
+    private fun bos(matn: String) {
         kut(matn)
-        val n = ui.onAllNodesWithText(matn).let { if (oxirgi) it.onLast() else it.onFirst() }
-        runCatching { n.performScrollTo() }; yur(); n.performClick(); yur()
+        ui.onAllNodes(hasText(matn) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick); yur()
     }
-    private fun belgila() { kut("Sinov kolonna montaji"); val n = ui.onAllNodes(isToggleable()).onFirst(); n.performScrollTo(); yur(); n.performClick(); yur() }
-    private fun nomYoz() { val n = ui.onAllNodes(hasSetTextAction())[1]; n.performScrollTo(); n.performTextInput("Sinov akti"); yur() }
+    private fun belgila() { kut("Sinov kolonna montaji"); ui.onAllNodes(isToggleable()).onFirst().performSemanticsAction(SemanticsActions.OnClick); yur() }
+    /** The second text field of the form is the title. */
+    private fun nomYoz() { ui.onAllNodes(hasSetTextAction())[1].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Sinov akti")) }; yur() }
 
     @Test fun new_act_asks_for_the_work_then_links_it() {
         och(); bos("Yangi akt"); kut("Akt qaysi ishni yopishini tanlang."); nomYoz(); bos("Saqlash")
