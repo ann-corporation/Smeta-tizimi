@@ -1,7 +1,7 @@
 /**
  * «Счёт на оплату» va «Товарная накладная» — ikki alohida shakl. Rasmiy hujjat: matni RUSCHA (tarjima qilinmaydi), «ОБРАЗЕЦ (намуна)».
  * Yetkazuvchi rekviziti — kompaniya profilidan, xaridor rekviziti, to'lov sharti va valyuta — buyurtmadan. Yo'q qiymat bo'sh chiziq bo'lib qoladi.
- * Hisob: buyurtma miqdori (o'zgartirilmadi, farq ekranda ogohlantiriladi). Nakladnaya: jo'natishda yozilgan raqam, sana, miqdor, transport, haydovchi.
+ * Hisob: qabul qilingan miqdordan, qabulgacha «Предварительный счёт» buyurtma miqdorida (lib/yetkazuvchi/hisob-qatorlari). Nakladnaya: jo'natishda yozilgan raqam, sana, miqdor, transport, haydovchi.
  */
 import type { BuyurtmaTafsilot } from '../../api/t2-buyurtma';
 import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
@@ -9,11 +9,21 @@ import { pulJuft } from '../../lib/tender/pul';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { izohTozasi, jonatmaOqi, sanaKo } from '../../lib/yetkazuvchi/jonatma';
+import { hisobQatorlari, type HisobQatorlari } from '../../lib/yetkazuvchi/hisob-qatorlari';
 import { RH, rhValyuta } from '../../lib/yetkazuvchi/rasmiy-hujjat-export';
 import { HujjatOynasi } from './HujjatOynasi';
 import { beruvchiMatni, chiziq, oluvchiMatni, RekvizitEslatma, useRekvizitlar } from './rekvizitlar';
 
 export type HujjatTuri = 'hisob' | 'yukxati';
+
+/** Hisob miqdori haqida ekrandagi izoh; `ogoh` — e'tibor talab qiladi. */
+const HISOB_ESLATMA: Readonly<Record<NonNullable<HisobQatorlari['eslatma']>, { matn: string; ogoh: boolean }>> = {
+  qabul_kutilmoqda: { matn: 'Bu dastlabki hisob: buyurtma miqdori turibdi. Xaridor qabul qilgach yakuniysi qabul qilingan miqdordan chiqadi.', ogoh: false },
+  nizo: { matn: 'Xaridor bilan nizo hal bo‘lmagan: bu dastlabki hisob, unda buyurtma miqdori turibdi.', ogoh: true },
+  miqdor_yozilmagan: { matn: 'Xaridor qabul qilgan miqdorni yozmagan: bu dastlabki hisob, unda buyurtma miqdori turibdi. Miqdorni yozishini so‘rang.', ogoh: true },
+  farq: { matn: 'Hisob qabul qilingan miqdordan chiqdi, u buyurtmadagidan farq qiladi. Shikastlangan va qabul qilinmagan mol kirmaydi.', ogoh: true },
+  qabul_nol: { matn: 'Xaridor bu buyurtmadan hech narsa qabul qilmagan: hisob chiqarilmaydi.', ogoh: true },
+};
 
 export function RasmiyHujjat({ tur, kompaniyaId, kompaniyaNom, xaridorNom, tafsilot, sana, yop }: {
   tur: HujjatTuri; kompaniyaId: number; kompaniyaNom: string; xaridorNom: string; tafsilot: BuyurtmaTafsilot; sana: string; yop: () => void;
@@ -21,12 +31,14 @@ export function RasmiyHujjat({ tur, kompaniyaId, kompaniyaNom, xaridorNom, tafsi
   const b = tafsilot.buyurtma;
   const r = useRekvizitlar(kompaniyaId, b.id);
   const hisob = tur === 'hisob';
-  const nomi = hisob ? RH.hisob : RH.yukxati;
+  const h = hisob ? hisobQatorlari(b.holat, tafsilot.qatorlar) : null;
+  const nomi = !h ? RH.yukxati : h.yakuniy ? RH.hisob : RH.hisobDastlabki;
   const jonatma = hisob ? null : jonatmaOqi(b.izoh, tafsilot.qatorlar);
-  const miqdorlar = tafsilot.qatorlar.map((x, i) => jonatma?.miqdorlar[i] ?? x.miqdor);
-  const summalar = tafsilot.qatorlar.map((x, i) => qatorSumma(miqdorlar[i], x.narx));
+  const qatorlar = h?.qatorlar ?? tafsilot.qatorlar.map((x, i) => ({ ...x, hisobMiqdor: jonatma?.miqdorlar[i] ?? x.miqdor }));
+  const summalar = qatorlar.map((x) => qatorSumma(x.hisobMiqdor, x.narx));
   const jami = pulJuft(yigindi2Qatiy(summalar), b.qqs_foiz);
-  const farqBor = tafsilot.qatorlar.some((x, i) => x.qabul_miqdor != null && (x.qabul_miqdor !== miqdorlar[i] || x.qabul_holat === 'shikast'));
+  const farqBor = !hisob && qatorlar.some((x) => x.qabul_miqdor != null && (x.qabul_miqdor !== x.hisobMiqdor || x.qabul_holat === 'shikast'));
+  const eslatma = h?.eslatma ? HISOB_ESLATMA[h.eslatma] : null;
   const miqdorYozilmagan = !hisob && (!jonatma || jonatma.miqdorlar.some((x) => x == null));
   const pul = (v: number | null) => (v == null ? RH.neUkazano : <FmtN val={v} />);
   const valyuta = rhValyuta(r.xaridor?.valyuta);
@@ -35,10 +47,9 @@ export function RasmiyHujjat({ tur, kompaniyaId, kompaniyaNom, xaridorNom, tafsi
   const beruvchi = beruvchiMatni(r, kompaniyaNom), oluvchi = oluvchiMatni(r, xaridorNom);
 
   return (
-    <HujjatOynasi sarlavha={nomi} testId="rasmiy-hujjat" yop={yop} tayyor={r.tayyor} eslatma={<>
-      {farqBor && <p className="m-0 font-semibold" role="alert">{hisob
-        ? t('Diqqat: xaridor qabul qilgan miqdor buyurtmadagidan farq qiladi. Hujjatda buyurtma miqdori turibdi.')
-        : t('Diqqat: xaridor qabul qilgan miqdor bu hujjatdagidan farq qiladi. Hujjatda jo‘natilgan miqdor turibdi.')}</p>}
+    <HujjatOynasi sarlavha={nomi} testId="rasmiy-hujjat" yop={yop} tayyor={r.tayyor} chopMumkin={h?.eslatma !== 'qabul_nol'} eslatma={<>
+      {eslatma && <p className={eslatma.ogoh ? 'm-0 font-semibold' : 'm-0'} role={eslatma.ogoh ? 'alert' : undefined} data-testid="hisob-eslatma">{t(eslatma.matn)}</p>}
+      {farqBor && <p className="m-0 font-semibold" role="alert">{t('Diqqat: xaridor qabul qilgan miqdor bu hujjatdagidan farq qiladi. Hujjatda jo‘natilgan miqdor turibdi.')}</p>}
       {miqdorYozilmagan && <p className="m-0">{t('Jo‘natilgan miqdor yozilmagan — hujjatda buyurtma miqdori turibdi. «Yuk xati bilan jo‘natdim» orqali yozing yoki qo‘lda tuzating.')}</p>}
       <RekvizitEslatma r={r} />
     </>}>
@@ -59,8 +70,8 @@ export function RasmiyHujjat({ tur, kompaniyaId, kompaniyaNom, xaridorNom, tafsi
       <div className="overflow-x-auto">
         <table>
           <thead><tr>{RH.ustun.map((s, i) => <th key={s} className={i > 2 ? 'son' : undefined}>{s}</th>)}</tr></thead>
-          <tbody>{tafsilot.qatorlar.map((x, i) => (
-            <tr key={x.id}><td>{i + 1}</td><td>{x.nom}</td><td>{x.birlik}</td><td className="son"><FmtN val={miqdorlar[i]} /></td><td className="son">{pul(x.narx)}</td><td className="son">{pul(summalar[i])}</td></tr>))}</tbody>
+          <tbody>{qatorlar.map((x, i) => (
+            <tr key={x.id}><td>{i + 1}</td><td>{x.nom}</td><td>{x.birlik}</td><td className="son"><FmtN val={x.hisobMiqdor} /></td><td className="son">{pul(x.narx)}</td><td className="son">{pul(summalar[i])}</td></tr>))}</tbody>
         </table>
       </div>
       <p className="m-0 text-right" data-testid="hujjat-jami">

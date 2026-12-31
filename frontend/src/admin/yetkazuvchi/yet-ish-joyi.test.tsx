@@ -21,6 +21,10 @@ import { buyurtmaYuk } from '../../../functions/_shared/buyurtma-yuk';
 import { muhitTanla } from '../logistika/LogistikaMarkazi';
 import { RasmiyHujjat } from '../../components/buyurtma/RasmiyHujjat';
 import type { BuyurtmaTafsilot } from '../../api/t2-buyurtma';
+import { hisobQatorlari } from '../../lib/yetkazuvchi/hisob-qatorlari';
+import { qabulJuft } from '../../lib/yetkazuvchi/solishtirma';
+import { pulJuft } from '../../lib/tender/pul';
+import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
 
 beforeEach(() => { profil.mockReset().mockResolvedValue(PROFIL); Object.values(bz).forEach((f) => f.mockReset()); });
 afterEach(() => { cleanup(); yoz.mockReset(); vi.unstubAllGlobals(); });
@@ -97,21 +101,44 @@ describe('server chaqiruvlari migratsiya imzosiga mos', () => {
 
 describe('hujjatlar: ikki alohida shakl', () => {
   const IZOH = 'Orqa darvozadan\nYuk xati № 15 · 28.12.2026 · 1) Beton M300: 175 м3 · Transport: 01 A 123 BC · Haydovchi: Sinov Haydovchi';
-  const tafsilot = (izoh: string | null = null) => ({ tomon: 'ijrochi', buyurtma: { id: 49, izoh, qqs_foiz: 12, yetkazish_narx: null, shart: { manzil: 'Obyekt 1' } }, qatorlar: [{ id: 1, nom: 'Beton M300', birlik: 'м3', miqdor: 180, narx: 985000, qabul_miqdor: 172, qabul_holat: 'kam' }] }) as unknown as BuyurtmaTafsilot;
-  const chiz = (tur: 'hisob' | 'yukxati', izoh: string | null = null, valyuta = 'UZS') => {
+  const tafsilot = (izoh: string | null = null, holat = 'qisman') => ({ tomon: 'ijrochi', buyurtma: { id: 49, holat, izoh, qqs_foiz: 12, yetkazish_narx: null, shart: { manzil: 'Obyekt 1' } }, qatorlar: [{ id: 1, nom: 'Beton M300', birlik: 'м3', miqdor: 180, narx: 985000, qabul_miqdor: 172, qabul_holat: 'kam' }] }) as unknown as BuyurtmaTafsilot;
+  const chiz = (tur: 'hisob' | 'yukxati', izoh: string | null = null, valyuta = 'UZS', holat = 'qisman') => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, natija: { ok: true, xaridor: { nom: 'Quruvchi', toliq_nom: null, inn: '300000002', manzil: null }, tolov_sharti: '50% oldindan', valyuta } }))));
-    render(<RasmiyHujjat tur={tur} kompaniyaId={7} kompaniyaNom="Beton" xaridorNom="Quruvchi" tafsilot={tafsilot(izoh)} sana="2026-12-30" yop={() => {}} />);
+    render(<RasmiyHujjat tur={tur} kompaniyaId={7} kompaniyaNom="Beton" xaridorNom="Quruvchi" tafsilot={tafsilot(izoh, holat)} sana="2026-12-30" yop={() => {}} />);
   };
   const matn = () => screen.getByTestId('rasmiy-hujjat').textContent!;
   const zich = () => matn().replace(/[\s\u00a0\u202f]/g, '');
-  it('Счёт: bank rekviziti, STIR, QQS, namuna belgisi; qabul farqi ogohlantiriladi; hisob buyurtma miqdorida', async () => {
+  it('Счёт: bank rekviziti, STIR, QQS, namuna belgisi; hisob qabul qilingan miqdorda va farq aytiladi', async () => {
     chiz('hisob', IZOH);
     await waitFor(() => expect(matn()).toContain('300000002'));
     for (const x of ['Счёт на оплату № 49', 'ОБРАЗЕЦ (намуна)', '300000001', '20208000000000000001', 'МФО', 'НДС 12%', '50% oldindan', 'сум']) expect(matn()).toContain(x);
-    expect(screen.getByRole('alert')).toBeTruthy();
-    /* Pul qoidasi o'zgarmadi: 180 × 985 000. */
-    expect(zich()).toContain('177300000');
+    expect(screen.getByRole('alert').textContent).toContain('qabul qilingan miqdordan chiqdi');
+    /* Egasi qarori: 172 × 985 000 (qabul), 180 × 985 000 (buyurtma) emas. */
+    expect(zich()).toContain('169420000'); expect(zich()).not.toContain('177300000'); expect(matn()).not.toContain('Предварительный');
     expect(matn()).not.toContain('Yuk xati №');
+  });
+  it('qabulgacha dastlabki hisob buyurtma miqdorida; nizoda ham dastlabki va ogohlantiriladi', async () => {
+    chiz('hisob', null, 'UZS', 'topshirildi');
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    expect(matn()).toContain('Предварительный счёт на оплату № 49'); expect(zich()).toContain('177300000'); expect(screen.queryByRole('alert')).toBeNull();
+    cleanup(); chiz('hisob', null, 'UZS', 'nizo');
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    expect(matn()).toContain('Предварительный счёт'); expect(screen.getByRole('alert').textContent).toContain('nizo');
+  });
+  it('hisob qatorlari qarz bilan bir xil qoida: shikast va 0 kirmaydi, miqdor yozilmasa dastlabki, hech narsa olinmasa chop etilmaydi', async () => {
+    const q = (id: number, miqdor: number, narx: number | null, qabul_miqdor: number | null, qabul_holat: string | null) => ({ id, nom: `M${id}`, birlik: 'т', miqdor, narx, qabul_miqdor, qabul_holat }) as unknown as BuyurtmaTafsilot['qatorlar'][number];
+    const hammasi = [q(1, 10, 1000.55, 10, 'butun'), q(2, 5, 2000, 3, 'kam'), q(3, 4, 500, 4, 'shikast'), q(4, 7, null, 0, 'kam'), q(5, 2, 900, null, null)];
+    const h = hisobQatorlari('qabul_qilindi_yakuniy', hammasi);
+    expect([h.yakuniy, h.eslatma, h.qatorlar.map((x) => [x.id, x.hisobMiqdor])]).toEqual([true, 'farq', [[1, 10], [2, 3]]]);
+    const qarz = qabulJuft({ qabul_yozilgan: true, qqs_foiz: 12, qabul: [{ miqdor: 10, narx: 1000.55 }, { miqdor: 3, narx: 2000 }] } as unknown as Parameters<typeof qabulJuft>[0]);
+    expect(pulJuft(yigindi2Qatiy(h.qatorlar.map((x) => qatorSumma(x.hisobMiqdor, x.narx))), 12)).toEqual(qarz);
+    expect(hisobQatorlari('qabul_qilindi_yakuniy', [q(1, 10, 1, 10, 'butun')]).eslatma).toBeNull();
+    const yoq = hisobQatorlari('qabul_qilindi_yakuniy', [q(1, 10, 1, null, null)]); expect([yoq.yakuniy, yoq.eslatma, yoq.qatorlar[0].hisobMiqdor]).toEqual([false, 'miqdor_yozilmagan', 10]);
+    for (const x of ['qabul_qilindi', 'bajarilmoqda', 'tayyor', 'topshirildi'] as const) expect(hisobQatorlari(x, hammasi)).toMatchObject({ yakuniy: false, eslatma: 'qabul_kutilmoqda' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, natija: { ok: true, xaridor: { nom: 'Q', toliq_nom: null, inn: '300000002', manzil: null }, tolov_sharti: null, valyuta: 'UZS' } }))));
+    const d = tafsilot(); render(<RasmiyHujjat tur="hisob" kompaniyaId={7} kompaniyaNom="B" xaridorNom="Q" tafsilot={{ ...d, qatorlar: [q(3, 4, 500, 4, 'shikast')] }} sana="2026-12-30" yop={() => {}} />);
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    expect((screen.getByRole('button', { name: 'Chop etish' }) as HTMLButtonElement).disabled).toBe(true); expect(screen.getByRole('alert').textContent).toContain('hech narsa qabul qilmagan');
   });
   it('Товарная накладная: jo‘natishda yozilgan raqam, sana, miqdor, transport, haydovchi va xaridor izohi', async () => {
     chiz('yukxati', IZOH);
@@ -224,6 +251,5 @@ describe('logistika: material yetkazuvchi haydovchi ekraniga tushmaydi', () => {
 
 /* EGASI QARORI KERAK (PR tavsifi): pul hisobi o‘zgartirilmadi. */
 describe('pul qoidalari — egasi qarori kutilmoqda', () => {
-  it.todo('qabuldan keyin «Счёт» qabul qilingan miqdorni (shikastsiz) hisoblaydi: 172 x 985 000, 180 emas');
   it.todo('QQS bilan kiritilgan narxda jami = round(miqdor x narx_QQS_bilan, 2): 25 x 1 150 000 = 28 750 000,00, 28 749 999,88 emas');
 });

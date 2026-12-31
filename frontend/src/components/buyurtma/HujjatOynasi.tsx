@@ -5,8 +5,8 @@ import { Printer, X } from 'lucide-react';
 import { QuraiBelgisi } from '../brend/QuraiBelgisi';
 import { t } from '../../i18n/til';
 
-export function HujjatOynasi({ sarlavha, testId, yop, tayyor = true, eslatma, children }: {
-  sarlavha: string; testId: string; yop: () => void; /** false — rekvizit hali o'qilmoqda: chala hujjat chop etilmaydi */ tayyor?: boolean; eslatma?: ReactNode; children: ReactNode;
+export function HujjatOynasi({ sarlavha, testId, yop, tayyor = true, chopMumkin = true, eslatma, children }: {
+  sarlavha: string; testId: string; yop: () => void; /** false — rekvizit hali o'qilmoqda: chala hujjat chop etilmaydi */ tayyor?: boolean; /** false — hujjatga yozadigan narsa yo'q (sababi eslatmada) */ chopMumkin?: boolean; eslatma?: ReactNode; children: ReactNode;
 }) {
   const yopRef = useRef(yop);
   yopRef.current = yop;
@@ -25,7 +25,7 @@ export function HujjatOynasi({ sarlavha, testId, yop, tayyor = true, eslatma, ch
         <div className="savdo-amal space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="fz-btn" autoFocus onClick={yop}><X size={14} aria-hidden="true" /> {t('Yopish')}</button>
-            <button type="button" className="fz-btn fz-btn--primary" disabled={!tayyor} onClick={() => window.print()}><Printer size={14} aria-hidden="true" /> {t('Chop etish')}</button>
+            <button type="button" className="fz-btn fz-btn--primary" disabled={!tayyor || !chopMumkin} onClick={() => window.print()}><Printer size={14} aria-hidden="true" /> {t('Chop etish')}</button>
             {!tayyor && <span role="status">{t('Rekvizitlar o‘qilmoqda…')}</span>}
           </div>
           {eslatma}

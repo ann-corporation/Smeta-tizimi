@@ -130,7 +130,9 @@ describe('yetkazuvchi: birinchi ekrandan tayyor hujjatgacha', () => {
     const hisob = await screen.findByTestId('rasmiy-hujjat');
     await waitFor(() => expect(hisob.textContent).toContain('20208000000000000001'));
     for (const x of ['Счёт на оплату № 49', 'ОБРАЗЕЦ (намуна)', 'НДС 12%', '10 kunda']) expect(hisob.textContent).toContain(x);
-    expect(within(hisob).getByRole('alert').textContent).toContain('buyurtma miqdori turibdi');
+    expect(within(hisob).getByRole('alert').textContent).toContain('qabul qilingan miqdordan chiqdi');
+    /* Hisob summasi qarz bilan bir xil: 172 × 1000 + 12%. */
+    expect(within(hisob).getByTestId('hujjat-jami').textContent!.replace(/[\s\u00a0\u202f]/g, '')).toContain('192640');
     expect(within(hisob).queryByText(/Rekvizit to‘liq emas/)).toBeNull();
     fireEvent.click(within(hisob).getByRole('button', { name: 'Yopish' }));
 
