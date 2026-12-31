@@ -57,38 +57,13 @@ export const SIFAT_XATO: Readonly<Record<string, string>> = {
   RAQAM_BAND: 'Bu raqamli akt shu obyektda allaqachon bor.',
   OBYEKT_DOIRA: 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.',
   BEGONA_YOZUV: 'Faqat o‘zingiz yozgan hujjatni bekor qila olasiz.',
-  JOY_KERAK: 'Joy nomini yozing (masalan: kotlovan, PK 0–PK 5)',
-  SANA_NOTOGRI: 'Sana kelajakda bo‘lmasin, oldingi syomka sanasi hozirgisidan oldin bo‘lsin.',
-  FAYL_KERAK: 'Boshqa dastur natijasi uchun hisob faylini biriktiring.',
-  HISOB_OTMETKA: 'Bitta otmetkasi yozilmagan nuqta bor. Yozing yoki «tashqarida» deb belgilang.',
-  HISOB_SHAKL: 'O‘lchamlar to‘liq emas: setka qadami, kesimlar tartibi yoki maydonni tekshiring.',
-  HISOB_SON: 'Raqamlardan biri noto‘g‘ri yozilgan.',
-  HISOB_QALINLIK: 'Qatlam usti otmetkasi tagidan past chiqdi. Otmetkalarni tekshiring.',
-  OLCHOV_YOQ: 'Bu hisobda tanlangan tomon (qazish, to‘kish yoki maydon) hajmi yo‘q.',
-  QISM_KOP: 'Qism umumiy hajmdan katta bo‘lmasin.',
-  BIRLIK_MOS_EMAS: 'Ish birligi tanlangan o‘lchovga to‘g‘ri kelmaydi (hajm: m³ yoki t, maydon: m²).',
-  ZICHLIK_KERAK: 'Tonnaga o‘tkazish uchun zichlikni va uning manbasini yozing.',
-  TAKLIF_BOR: 'Bu ish bo‘yicha taklif allaqachon yuborilgan.',
-  LOYIHA_SIRTI: 'Loyiha sirtigacha hisoblangan hajm reja: faktga taklif qilinmaydi.',
-  KUTAYOTGAN_BOR: 'Shu davrda bu ish bo‘yicha tasdiq kutayotgan boshqa hajm bor. Avval prorab uni hal qilsin, keyin yuboring.',
-  FAKTGA_OTGAN: 'Hajm faktga o‘tgan. Avval prorab faktni bekor qilsin.',
-  TOPILMADI: 'Yozuv topilmadi yoki bekor qilingan.',
-  MARKA_KERAK: 'Marka nomini yozing.',
-  MARKA_BAND: 'Bu nomli marka shu obyektda bor.',
-  MARKA_BEGONA: 'Marka topilmadi. Ro‘yxatni yangilang.',
-  MARKA_YOQOLGAN: 'Yo‘qolgan markaga o‘lchov yozib bo‘lmaydi.',
-  MARKA_OLCHANGAN: 'Bu markada o‘lchov bor: o‘chirilmaydi, «yo‘qolgan» deb belgilang.',
-  CHEGARA_MANBA: 'Chegara loyihadan olinadi: qaysi varaq yoki hujjatdan ekanini yozing.',
-  REPER_KERAK: 'Qaysi reperdan o‘lchanganini yozing.',
-  OLCHOV_KERAK: 'Kamida bitta markaning otmetkasini yozing.',
-  SANA_BAND: 'Bu kunda o‘lchov sikli bor.',
   PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q (hujjat yozish huquqi kerak).',
 };
 
 export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean; /** Amalning o'z javobi (hajm hisobi, taklif). */ xom?: Record<string, unknown> } | { ok: false; yoq: boolean; code: string | null; xato: string;
   /** Tarmoq/server/sessiya sababli — keyinroq o'sha operation_id bilan qayta yuborsa bo'ladi. */ vaqtincha?: boolean };
 
-export async function sifatYoz(yuk: Record<string, unknown>): Promise<SifatYozNatija> {
+export async function sifatYoz(yuk: Record<string, unknown>, yoqSabab = SIFAT_YOQ_SABAB, xatolar: Readonly<Record<string, string>> = SIFAT_XATO): Promise<SifatYozNatija> {
   try {
     const r = await fetch('/api/sb-yoz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk) });
     const j = await r.json().catch(() => null) as Record<string, unknown> | null;
@@ -97,7 +72,7 @@ export async function sifatYoz(yuk: Record<string, unknown>): Promise<SifatYozNa
     const n = j.natija && typeof j.natija === 'object' && !Array.isArray(j.natija) ? (j.natija as Record<string, unknown>) : j;
     if (j.ok !== true || n.ok !== true) {
       const code = typeof n.code === 'string' ? n.code : typeof j.code === 'string' ? j.code : null;
-      return { ok: false, yoq: code === 'FUNKSIYA_YOQ', code, vaqtincha, xato: code === 'FUNKSIYA_YOQ' ? SIFAT_YOQ_SABAB : code && SIFAT_XATO[code] ? SIFAT_XATO[code] : typeof n.error === 'string' ? n.error : typeof j.error === 'string' ? j.error : (code ?? 'Saqlanmadi') };
+      return { ok: false, yoq: code === 'FUNKSIYA_YOQ', code, vaqtincha, xato: code === 'FUNKSIYA_YOQ' ? yoqSabab : code && xatolar[code] ? xatolar[code] : typeof n.error === 'string' ? n.error : typeof j.error === 'string' ? j.error : (code ?? 'Saqlanmadi') };
     }
     const id = typeof n.id === 'number' && Number.isSafeInteger(n.id) ? n.id : null;
     const chetda = typeof n.chetda_soni === 'number' ? n.chetda_soni : null;
