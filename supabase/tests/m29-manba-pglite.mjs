@@ -24,7 +24,7 @@ create table public.t2_erp_taminot(id bigint primary key, kompaniya_id bigint, o
 create table public.t2_procurement_request_operation(kompaniya_id bigint, operation_id uuid, request_id bigint, action text, result_version int, primary key (kompaniya_id, operation_id));
 create table public.t2_sklad_harakat(id bigint generated always as identity primary key, kompaniya_id bigint not null, obyekt_id bigint, operatsiya text not null, turi text default 'mat',
   sana date not null, nomi text not null, birligi text, obyomi numeric not null, izoh text, manba text, holat text default 'faol', kim text, postavshik text, buyurtma_id bigint, buyurtma_qator_id bigint,
-  c11_sklad_id bigint, c11_juft_id bigint, c11_kontragent_id bigint);
+  c11_sklad_id bigint, c11_juft_id bigint, c11_kontragent_id bigint, c11_storno_of_id bigint);
 create table public.t2_sklad_qoldiq(id bigint generated always as identity primary key, kompaniya_id bigint, obyekt_id bigint, turi text, nomi text, birligi text, qoldiq numeric default 0,
   versiya int default 0, oxirgi_harakat timestamptz, unique (obyekt_id, nomi));
 create table public.t2_material_alias(id bigint generated always as identity primary key, alias_nom text not null, kanonik_nom_key text not null, kanonik_birlik_key text, kompaniya_id bigint, holat text not null default 'faol');
@@ -60,6 +60,9 @@ const bk = await sql('20270218140000_t2_bux_kuchli_v1');
 const i0 = bk.indexOf('create table if not exists public.t2_sklad_kochirish ('), i1 = bk.indexOf('alter table public.t2_sklad_kochirish enable row level security');
 assert.ok(i0 > 0 && i1 > i0);
 await db.exec(bk.slice(i0, i1));
+// Markaziy ombor ustunlarisiz (20261211110000) ham qo'llanmaydi — chala javob o'rniga aniq xato.
+await assert.rejects(db.exec(await sql(MIG)), /20261211110000/); await db.exec('rollback');
+await db.exec('alter table public.t2_sklad_harakat add column c11_hedef_obyekt_id bigint');
 await db.exec(await sql(MIG));
 await db.exec(await sql(MIG)); // qayta qo'llash xavfsiz
 const q = async (s, p) => (await db.query(s, p)).rows;
@@ -70,7 +73,7 @@ const manba = (actor, obyekt = 1, kompaniya = 1) => r1('select public.t2_m29_man
 const holat = () => r1('select public.t2_sklad_mjsh_holat_v1(10, 1, 1) r');
 
 // Ruxsat va doira.
-assert.deepEqual(await manba(10), { ok: true, obyekt_id: 1, sabablar: [], kochirish: [], nomlar: [], nomlar_kesildi: false, davrlar: [] });
+assert.deepEqual(await manba(10), { ok: true, obyekt_id: 1, sabablar: [], kochirish: [], togridan: [], nomlar: [], nomlar_kesildi: false, davrlar: [] });
 assert.equal((await manba(12)).ok, true); // warehouse.read ham yetadi
 await assert.rejects(manba(15), /PERMISSION_DENIED/);
 await assert.rejects(manba(20), /NOT_MEMBER/);
@@ -132,6 +135,32 @@ await db.exec(`insert into public.t2_sklad_kochirish(kompaniya_id, raqam, sana, 
   select k.id, 1, t.tomon, case t.tomon when 'chiqim' then 1 else 2 end, 'Sement', 'т', 7.5 from public.t2_sklad_kochirish k cross join (values ('chiqim'), ('kirim')) t(tomon);`);
 assert.deepEqual((await manba(10)).kochirish, [{ sana: '2026-10-10', tomon: 'chiqim', nomi: 'Sement', birligi: 'т', miqdor: 7.5, raqam: 1 }]);
 assert.deepEqual((await manba(10, 2)).kochirish.map((k) => [k.tomon, k.miqdor]), [['kirim', 7.5]]);
+
+// Eski to'g'ridan chiqimlar: markazdan obyekt nomiga yozilgan, obyekt skladiga ham, M-29 ga ham tushmagan (obyekt_id null, hedef = obyekt).
+await db.exec(`insert into public.t2_sklad_harakat(id, kompaniya_id, obyekt_id, operatsiya, sana, nomi, birligi, obyomi, manba, holat, c11_hedef_obyekt_id, c11_storno_of_id, c11_juft_id) overriding system value values
+  (901, 1, null, 'rasxod', '2026-08-05', 'Sement', 'т', 6, 'ombor_chiqim_v1', 'faol', 1, null, null),
+  (902, 1, null, 'rasxod', '2026-08-25', 'Sement', 'т', 2.5, 'ombor_chiqim_v1', 'faol', 1, null, null),
+  (903, 1, null, 'rasxod', '2026-08-06', 'Sement', 'т', 100, 'ombor_chiqim_v1', 'faol', 1, null, null),       -- to'liq bekor (tuzatish teskarisi)
+  (904, 1, null, 'prixod', '2026-08-06', 'Sement', 'т', 100, 'ombor_tuzat_storno_v1', 'faol', null, null, 903),
+  (905, 1, null, 'rasxod', '2026-08-07', 'Sement', 'т', 200, 'ombor_chiqim_v1', 'faol', 1, null, null),       -- to'liq bekor (c11 storno)
+  (906, 1, null, 'prixod', '2026-09-01', 'Sement', 'т', 200, 'c11_warehouse_storno_v1', 'faol', null, 905, null),
+  (907, 1, null, 'prixod', '2026-09-03', 'Sement', 'т', 1.5, 'ombor_chiqim_qaytarish_v1', 'faol', null, null, 901), -- qisman qaytgan, keyingi oyda
+  (908, 1, null, 'prixod', '2026-09-03', 'Sement', 'т', 4, 'ombor_chiqim_qaytarish_v1', 'bekor', null, null, 901),   -- bekor qilingan qaytarish
+  (909, 1, null, 'rasxod', '2026-08-08', 'Sement', 'т', 300, 'ombor_chiqim_v1', 'bekor', 1, null, null),
+  (910, 1, null, 'rasxod', '2026-08-08', 'Sement', 'т', 400, 'ombor_chiqim_v1', 'faol', 2, null, null),       -- boshqa obyekt
+  (911, 1, null, 'rasxod', '2026-08-08', 'Sement', 'т', 500, 'ombor_chiqim_v1', 'faol', null, null, null),    -- obyekti ko'rsatilmagan
+  (912, 1, 1, 'prixod', '2026-11-08', 'Sement', 'т', 7, 'c11_berdim_obyekt_v1', 'faol', null, null, null),     -- yangi yo'l: ko'chirish jufti (kirim), to'g'ridan emas
+  (913, 1, null, 'rasxod', '2026-11-08', 'Sement', 'т', 7, 'c11_warehouse_berdim_v1', 'faol', 1, null, 912),
+  (914, 1, null, 'rasxod', '2026-08-09', 'Qum', 'м3', 9, 'ombor_chiqim_v1', 'faol', 1, null, null),
+  (915, 2, null, 'rasxod', '2026-08-09', 'Qum', 'м3', 999, 'ombor_chiqim_v1', 'faol', 3, null, null)`);
+assert.deepEqual((await manba(10)).togridan, [
+  { davr: '2026-08', nomi: 'Qum', birligi: 'м3', berildi: 9, qaytdi: 0, soni: 1 },
+  { davr: '2026-08', nomi: 'Sement', birligi: 'т', berildi: 8.5, qaytdi: 0, soni: 2 }, // 6 + 2,5; bekorlari yo'q
+  { davr: '2026-09', nomi: 'Sement', birligi: 'т', berildi: 0, qaytdi: 1.5, soni: 0 },
+]);
+assert.deepEqual((await manba(10, 2)).togridan.map((x) => x.berildi), [400]);
+assert.deepEqual((await manba(20, 3, 2)).togridan.map((x) => x.berildi), [999]);
+assert.equal((await manba(30, 2)).togridan, undefined); // doiradan tashqari obyekt: hech narsa qaytmaydi
 
 // Nomlar: kompaniyaniki va umumiysi; begona kompaniyaniki va o'chirilgani yo'q; kontragent lug'ati kirmaydi.
 await db.exec(`insert into public.t2_material_alias(alias_nom, kanonik_nom_key, kompaniya_id, holat) values ('ПЦ400', 'ЦЕМЕНТ', null, 'faol'), ('Sement', 'ЦЕМЕНТ', 1, 'faol'), ('X', 'Y', 2, 'faol'), ('Z', 'W', 1, 'ochirilgan');
