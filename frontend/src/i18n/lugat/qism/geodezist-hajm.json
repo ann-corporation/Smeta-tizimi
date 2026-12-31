@@ -694,5 +694,9 @@
   "faktda": {
     "ru": "в факте",
     "en": "recorded"
+  },
+  "{nom} asl holida yozuv bilan saqlanadi.": {
+    "ru": "{nom} сохранится в исходном виде вместе с записью.",
+    "en": "{nom} is saved in its original form with the record."
   }
 }

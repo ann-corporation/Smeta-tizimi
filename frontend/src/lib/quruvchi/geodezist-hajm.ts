@@ -147,7 +147,7 @@ export function hajmHisobla(k: Kiritma): HajmHisob {
 /** 0-tugun — «1-1» (qator-ustun). */
 export const tugunNomi = (i: number, ustun: number) => `${Math.floor(i / ustun) + 1}-${(i % ustun) + 1}`;
 /** 150 → «ПК 1+50». */
-export const piketMatni = (m: number) => { const y = Math.round(m * 100) / 100; const s = Math.floor(y / 100); const q = Math.round((y - s * 100) * 100) / 100; return `ПК ${s}+${String(q).padStart(2, '0').replace('.', ',')}`; };
+export const piketMatni = (m: number) => { const sm = Math.round(m * 100); const pk = Math.floor(sm / 10000); const q = sm - pk * 10000; const butun = Math.floor(q / 100), qoldiq = q % 100; return `ПК ${pk}+${String(butun).padStart(2, '0')}${qoldiq ? ',' + String(qoldiq).padStart(2, '0').replace(/0$/, '') : ''}`; };
 
 export function boshKiritma(usul: HajmUsul): Kiritma {
   if (usul === 'setka') return { usul, a: '', b: '', ustun: 3, qator: 3, tugunlar: Array.from({ length: 9 }, () => ({ z1: '', z2: '' })) };

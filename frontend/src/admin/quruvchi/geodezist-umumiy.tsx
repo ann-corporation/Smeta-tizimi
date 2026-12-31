@@ -2,6 +2,7 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import { asbobYaroqli } from '../../lib/quruvchi/sifat';
+import { hujjatYukla } from '../../api/t2-hujjat-canonical';
 import { jadvalFayli } from './geodezist-turlar';
 import type { AsbobMalumot } from './sifat-korinish';
 
@@ -37,7 +38,9 @@ export function AsbobQismi({ asbob, bajardi, sana, asboblar, onAsbob, onBajardi 
   );
 }
 
-export function JadvalOqish({ namuna, onMatn }: { namuna: string; onMatn: (matn: string) => void }) {
+/** O'qilgan jadvalning ASLI saqlanadi: odatda yozuvga biriktiriladi (navbat bilan ketadi). Yozuvga boshqa fayl biriktirilgan bo'lsa - alohida, shu yo'l bilan. */
+export const jadvalAsliniSaqla = (file: File, kompaniyaId: number, obyektId: number) => hujjatYukla({ file, kompaniyaId, obyektId, documentType: 'geodezik_akt' });
+export function JadvalOqish({ namuna, fayl, onMatn, onFayl }: { namuna: string; fayl: File | null; onMatn: (matn: string) => void; onFayl: (f: File) => void }) {
   const [matn, setMatn] = useState(''); const [xato, setXato] = useState<string | null>(null);
   return (
     <details className="rounded-[var(--radius-md)] border border-border p-3">
@@ -48,9 +51,10 @@ export function JadvalOqish({ namuna, onMatn }: { namuna: string; onMatn: (matn:
         <div className="flex flex-wrap gap-2">
           <button type="button" className="fz-btn min-h-12 flex-1" disabled={!matn.trim()} onClick={() => onMatn(matn)}>{t('O‘qish')}</button>
           <label className="fz-btn flex min-h-12 flex-1 cursor-pointer items-center justify-center focus-within:outline focus-within:outline-2 focus-within:outline-accent">{t('Fayl tanlash')}
-            <input type="file" accept=".csv,.txt,.xlsx,.xls" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setXato(null); jadvalFayli(f).then((m) => { setMatn(m); onMatn(m); }, () => setXato('Fayl o‘qilmadi. Jadvalni ko‘chirib qo‘ying.')); }} /></label>
+            <input type="file" accept=".csv,.txt,.xlsx,.xls" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setXato(null); jadvalFayli(f).then((m) => { setMatn(m); onMatn(m); onFayl(f); }, () => setXato('Fayl o‘qilmadi. Jadvalni ko‘chirib qo‘ying.')); }} /></label>
         </div>
         {xato && <p role="alert" className="m-0 text-[13px] text-danger">{t(xato)}</p>}
+        {fayl && <p className="m-0 text-[13px] text-text-dim">{t('{nom} asl holida yozuv bilan saqlanadi.', { nom: fayl.name })}</p>}
       </div>
     </details>
   );

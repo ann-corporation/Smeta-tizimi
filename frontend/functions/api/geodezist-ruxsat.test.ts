@@ -129,9 +129,9 @@ describe('geodezist: mumkin emas', () => {
 describe('geodezist: fayl', () => {
   const enc = new TextEncoder();
   const PDF = enc.encode('%PDF-1.7 sinov'), JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]), DWG = enc.encode('AC1032\0\0\0'), DXF = enc.encode('  0\r\nSECTION\r\n  2\r\nHEADER'), DXF9 = enc.encode('999\nSinov dastur\n0\nSECTION\n');
-  async function fayl(p: { turi?: string; bayt?: Uint8Array; obyekt?: number | null; kompaniya?: string; q?: Record<string, string> } = {}) {
+  async function fayl(p: { nom?: string; turi?: string; bayt?: Uint8Array; obyekt?: number | null; kompaniya?: string; q?: Record<string, string> } = {}) {
     const bayt = p.bayt ?? PDF; const f = new FormData(); const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bayt));
-    f.set('fayl', new File([bayt], 'a.bin')); f.set('kompaniya_id', p.kompaniya ?? '8'); f.set('turi', p.turi ?? 'ijro_sxema'); f.set('size', String(bayt.length));
+    f.set('fayl', new File([bayt], p.nom ?? 'a.bin')); f.set('kompaniya_id', p.kompaniya ?? '8'); f.set('turi', p.turi ?? 'ijro_sxema'); f.set('size', String(bayt.length));
     if (p.obyekt !== null) f.set('obyekt_id', String(p.obyekt ?? 21));
     f.set('operation_id', OP); f.set('sha256', [...h].map((x) => x.toString(16).padStart(2, '0')).join(''));
     for (const [k, v] of Object.entries(p.q ?? {})) f.set(k, v);
@@ -150,5 +150,9 @@ describe('geodezist: fayl', () => {
     const { status, json: j } = await fayl(p);
     expect([status, j.code]).toEqual([403, code]); expect(put).not.toHaveBeenCalled(); expect(chaqirildi('t2_document_canonical_reserve_v1')).toBeUndefined();
   });
+  const ZIP = new Uint8Array([0x50, 0x4b, 3, 4, 1]);
+  it.each([['Excel', { nom: 'syomka.xlsx', bayt: ZIP }], ['asbob matn fayli', { nom: 'M1.TXT', bayt: enc.encode('T1;0;0;100,5;101\nT2;10;0;100,4;101') }], ['CSV sarlavha bilan', { nom: 'a.csv', bayt: enc.encode('Marka,H\nM1,100.1234\n') }]] as [string, Parameters<typeof fayl>[0]][])('geodezik aktga o‘lchov jadvalining asli: %s', async (_n, p) => { expect((await fayl({ turi: 'geodezik_akt', ...p })).json.document_id).toBe(50); });
+  it.each([['sxema turiga', { turi: 'ijro_sxema', nom: 'a.xlsx', bayt: ZIP }], ['boshqa arxiv', { nom: 'a.zip', bayt: ZIP }], ['docx', { nom: 'a.docx', bayt: ZIP }], ['ichida HTML', { nom: 'a.csv', bayt: enc.encode('M1;100\n'.repeat(60) + '<script>1</script>') }], ['sonsiz matn', { nom: 'a.txt', bayt: enc.encode('salom dunyo') }], ['boshqa obyekt', { nom: 'a.xlsx', bayt: ZIP, obyekt: 22 }]] as [string, Parameters<typeof fayl>[0]][])('jadval rad: %s', async (_n, p) => {
+    expect((await fayl({ turi: 'geodezik_akt', ...p })).status).toBe(403); expect(put).not.toHaveBeenCalled(); });
   it('usta sxema yuklay olmaydi (qoidasi o‘zgarmagan)', async () => { rol = 'usta'; expect((await fayl({ bayt: JPEG })).json.code).toBe('OZ_ISH_FAQAT_SURAT'); });
 });

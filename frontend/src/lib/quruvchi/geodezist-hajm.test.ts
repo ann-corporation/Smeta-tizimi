@@ -28,7 +28,7 @@ describe('hisob: ekran = server', () => {
   });
   it('raqam va piket yozuvi', () => {
     expect([sonOqi('1,5'), sonOqi('+2.25'), sonOqi('-0,4'), sonOqi(' ')]).toEqual([1.5, 2.25, -0.4, null]); expect(sonOqi('1e3')).toBeNaN(); expect(sonOqi('1.234,5')).toBeNaN();
-    expect(['ПК 1+50', 'PK2+05,5', '150', 'пк 3'].map(piketOqi)).toEqual([150, 205.5, 150, 3]); expect(piketOqi('abc')).toBeNull(); expect(piketMatni(150)).toBe('ПК 1+50');
+    expect(['ПК 1+50', 'PK2+05,5', '150', 'пк 3'].map(piketOqi)).toEqual([150, 205.5, 150, 3]); expect(piketOqi('abc')).toBeNull(); expect([150, 3.5, 205.25, 100].map(piketMatni)).toEqual(['ПК 1+50', 'ПК 0+03,5', 'ПК 2+05,25', 'ПК 1+00']);
   });
   it('saqlangan kiritma qaytib o‘qiladi, keyingi syomkada H2 yangi H1 bo‘ladi', () => {
     const k = setka('10', '10', [[1, 2], [3, 'x']]); expect(kiritmaOqi('setka', kiritmaYuki(k))).toEqual(k);

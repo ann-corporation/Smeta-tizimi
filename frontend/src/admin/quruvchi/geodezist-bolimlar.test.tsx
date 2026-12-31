@@ -62,6 +62,11 @@ describe('telefonda: syomkadan hajm', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('Qatlam usti'), 'danger')); expect((screen.getByLabelText('Joyi') as HTMLInputElement).value).toBe('PK 0'); expect(screen.queryByTestId('geodezist-rad')).toBeNull();
     aloqa = false; fireEvent.click(screen.getByTestId('hajm-saqla')); await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('Telefonga yozildi'), 'warn'));
   });
+  it('fayldan o‘qilgan jadvalning asli yozuvga biriktiriladi', async () => {
+    await telefon('Syomkadan hajm'); fireEvent.click(await screen.findByRole('button', { name: /Kvadratlar/ })); const f = new File(['0;0;100;99\n10;0;100;99\n0;10;100;99\n10;10;100;99'], 'syomka.csv', { type: 'text/csv' });
+    fireEvent.change(screen.getByLabelText('Fayl tanlash'), { target: { files: [f] } }); await screen.findByText('syomka.csv asl holida yozuv bilan saqlanadi.'); yoz('Joyi', 'Kotlovan'); fireEvent.click(screen.getByTestId('hajm-saqla'));
+    await waitFor(() => expect(yozuvlar()[0]).toMatchObject({ document_id: 501 })); const y = sorovlar.filter((s) => s.url.endsWith('/hujjat-yukla')); expect(y).toHaveLength(1); expect(y[0].b).toMatchObject({ turi: 'geodezik_akt', obyekt_id: '7' });
+  });
   it('smeta ishiga bog‘lash: mos birliklar, tonna zichliksiz yuborilmaydi, faktda ko‘p bo‘lsa ochiq aytiladi', async () => {
     await telefon('Syomkadan hajm'); const k = await screen.findByTestId('hajm-karta'); fireEvent.click(within(k).getByRole('button', { name: 'Smeta ishiga bog‘lash' })); const b = await screen.findByTestId('ishga-boglash');
     expect(within(b).queryByText(/Asfalt/)).toBeNull(); fireEvent.click(within(b).getByRole('button', { name: /Shag‘al/ })); const taklif = () => within(screen.getByTestId('ishga-boglash')).getByRole('button', { name: 'Prorabga fakt deb taklif qilish' }) as HTMLButtonElement;
@@ -97,7 +102,7 @@ describe('telefonda: cho‘kish', () => {
 describe('«Qurilish maydoni» dagi bo‘lim', () => {
   it('to‘g‘ridan-to‘g‘ri yozadi; oxirgi hisobdagi asbob taklif qilinadi; fayl avval yuklanadi', async () => {
     ofis(); bos('Syomkadan hajm'); await screen.findByTestId('hajm-karta'); fireEvent.click(screen.getByRole('button', { name: /Boshqa dastur/ })); yoz('Joyi', 'Uchastka'); yoz('Dastur nomi', 'Boshqa dastur'); yoz('Qazish, m³', '12,5'); expect((screen.getByTestId('hajm-saqla') as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByTestId('hajm-fayl'), { target: { files: [new File(['%PDF-1.7 x'], 'hisob.pdf', { type: 'application/pdf' })] } }); fireEvent.click(screen.getByTestId('hajm-saqla'));
+    fireEvent.change(screen.getByLabelText(/Sxema fayli yoki surati/), { target: { files: [new File(['%PDF-1.7 x'], 'hisob.pdf', { type: 'application/pdf' })] } }); fireEvent.click(screen.getByTestId('hajm-saqla'));
     await waitFor(() => expect(yozuvlar()[0]).toMatchObject({ amal: 'aosr_ijro_hajm_yoz_v1', document_id: 501, malumot: { usul: 'dastur', asbob_nom: 'Taxeometr', kiritma: { dastur: 'Boshqa dastur', kesish: '12,5' } } }));
   });
   it('faqat o‘qish: yozish tugmalari yo‘q, rasmiy ko‘rinish bor', async () => {

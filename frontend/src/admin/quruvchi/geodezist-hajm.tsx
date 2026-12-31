@@ -17,10 +17,10 @@ import {
 } from '../../lib/quruvchi/geodezist-hajm';
 import { Katta } from '../darvoza/qismlar';
 import { belgiAlmash } from './geodezist-qator';
-import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son } from './geodezist-umumiy';
+import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, jadvalAsliniSaqla, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son } from './geodezist-umumiy';
 import { useGeoMalumot, useQoralama } from './useGeoMalumot';
 import { almashtir as alm, type Amal, type BolimProps } from './geodezist-turlar';
-import { RasmiyKorinish, type AsbobMalumot } from './sifat-korinish';
+import { FaylKatta, RasmiyKorinish, type AsbobMalumot } from './sifat-korinish';
 
 export type HajmShakli = { raqam: string; sana: string; oldingi: string; joy: string; reja: boolean; izoh: string; asbob: AsbobMalumot; bajardi: string; kiritma: Kiritma };
 const birlikM = (o: Olchov) => (o === 'maydon' ? 'm²' : 'm³');
@@ -43,9 +43,10 @@ export function HajmBolimi({ boshlangich, onShakl, ...p }: BolimProps & { boshla
     if (!r.ok) { toast(t(r.xato), 'danger'); return; }
     setShakl({ raqam: keyingiRaqam(yozuvlar), sana: bugunToshkent(), oldingi: y.sana, joy: y.joy, reja: false, izoh: '', kiritma: davomKiritma(r.data), bajardi: p.men ?? y.bajardi, asbob: p.asboblar[0] ?? { nom: y.asbobNom, raqam: y.asbobRaqam ?? '', tekshiruv: y.asbobTekshiruv, amal: y.asbobAmal } });
   };
-  if (shakl) return <HajmForma key={shakl.raqam + shakl.kiritma.usul} bosh={shakl} asboblar={p.asboblar} onHolat={q.yoz} onYop={() => { setShakl(null); }} onSaqla={async (f, fayl) => {
-    const r = await p.yubor({ shakl: 'hajm', forma: f }, fayl);
+  if (shakl) return <HajmForma key={shakl.raqam + shakl.kiritma.usul} bosh={shakl} asboblar={p.asboblar} onHolat={q.yoz} onYop={() => { setShakl(null); }} onSaqla={async (f, fayl, jadval) => {
+    const r = await p.yubor({ shakl: 'hajm', forma: f }, fayl ?? jadval);
     if (r.t === 'rad') { toast(t(r.xato), 'danger'); return; }
+    if (fayl && jadval) void jadvalAsliniSaqla(jadval, kid, oid);
     q.yoz(null); setShakl(null); d.yangila(); toast(r.t === 'ketdi' ? t('Hajm hisoblandi va saqlandi') : t('Telefonga yozildi, internet kelganda o‘zi ketadi'), r.t === 'ketdi' ? 'ok' : 'warn');
   }} />;
   return (
@@ -67,14 +68,14 @@ export function HajmBolimi({ boshlangich, onShakl, ...p }: BolimProps & { boshla
 }
 
 /* ───── Shakl ───── */
-function HajmForma({ bosh, asboblar, onHolat, onYop, onSaqla }: { bosh: HajmShakli; asboblar: readonly AsbobMalumot[]; onHolat: (h: HajmShakli) => void; onYop: () => void; onSaqla: Amal<[HajmYuki, File | null]> }) {
-  const [h, setH] = useState(bosh); const [fayl, setFayl] = useState<File | null>(null); const [band, setBand] = useState(false); const [ogoh, setOgoh] = useState<string[]>([]); const [importXato, setImportXato] = useState<string | null>(null);
+function HajmForma({ bosh, asboblar, onHolat, onYop, onSaqla }: { bosh: HajmShakli; asboblar: readonly AsbobMalumot[]; onHolat: (h: HajmShakli) => void; onYop: () => void; onSaqla: Amal<[HajmYuki, File | null, File | null]> }) {
+  const [h, setH] = useState(bosh); const [fayl, setFayl] = useState<File | null>(null); const [jadval, setJadval] = useState<File | null>(null); const [band, setBand] = useState(false); const [ogoh, setOgoh] = useState<string[]>([]); const [importXato, setImportXato] = useState<string | null>(null);
   const oz = (x: Partial<HajmShakli>) => { const y = { ...h, ...x }; setH(y); onHolat(y); };
   const k = h.kiritma; const hisob = useMemo(() => hajmHisobla(k), [k]); const bugun = bugunToshkent();
   const xato = !hisob.ok ? hisob.xato : h.joy.trim().length < 2 ? 'Joy nomini yozing (masalan: kotlovan, PK 0–PK 5)' : !h.raqam.trim() ? 'Hujjat raqamini yozing' : h.oldingi && h.oldingi >= h.sana ? 'Oldingi syomka sanasi hozirgisidan oldin bo‘lsin' : k.usul === 'dastur' && !fayl ? 'Boshqa dastur natijasi uchun hisob faylini biriktiring.' : asbobXatosi(h.asbob, h.bajardi, h.sana);
   const saqla = async () => {
     if (xato || band) return; setBand(true);
-    try { await onSaqla({ raqam: h.raqam.trim(), sana: h.sana, ...(h.oldingi ? { oldingi_sana: h.oldingi } : {}), joy: h.joy.trim(), sirt_1: 'haqiqiy', sirt_2: h.reja ? 'loyiha' : 'haqiqiy', ...(h.izoh.trim() ? { izoh: h.izoh.trim() } : {}), ...asbobYuki(h.asbob, h.bajardi), kiritma: k }, fayl); } finally { setBand(false); }
+    try { await onSaqla({ raqam: h.raqam.trim(), sana: h.sana, ...(h.oldingi ? { oldingi_sana: h.oldingi } : {}), joy: h.joy.trim(), sirt_1: 'haqiqiy', sirt_2: h.reja ? 'loyiha' : 'haqiqiy', ...(h.izoh.trim() ? { izoh: h.izoh.trim() } : {}), ...asbobYuki(h.asbob, h.bajardi), kiritma: k }, fayl, jadval); } finally { setBand(false); }
   };
   const oqi = (matn: string) => {
     if (k.usul === 'dastur') return; const r = kiritmaImport(k.usul, matn, k.usul === 'setka' ? k : undefined); setOgoh([]); setImportXato(null);
@@ -87,7 +88,7 @@ function HajmForma({ bosh, asboblar, onHolat, onYop, onSaqla }: { bosh: HajmShak
       <h3 className="m-0 text-[17px] font-bold text-text">{t(USUL_NOMI[k.usul])}<span className="block text-[13px] font-normal text-text-dim">{t(USUL_IZOHI[k.usul])}</span></h3>
       <Maydon nom={t('Joyi')} placeholder={t('masalan: kotlovan, PK 0–PK 5')} value={h.joy} maxLength={500} onChange={(e) => oz({ joy: e.target.value })} />
       <div role="group" aria-label={t('Nimani hisoblaysiz?')} className="grid grid-cols-2 gap-2">{([false, true] as const).map((r) => <button key={String(r)} type="button" aria-pressed={h.reja === r} onClick={() => oz({ reja: r })} className={`fz-btn min-h-12 text-[14px] ${h.reja === r ? 'fz-btn--primary' : ''}`}>{r ? t('Reja: loyiha sirtigacha') : t('Bajarilgan hajm')}</button>)}</div>
-      {k.usul !== 'dastur' && <JadvalOqish namuna={k.usul === 'setka' ? 'X; Y; H1; H2' : k.usul === 'kesim' ? 'ПК 0+20; 3,5; H1; H2' : '1; H1; H2'} onMatn={oqi} />}
+      {k.usul !== 'dastur' && <JadvalOqish namuna={k.usul === 'setka' ? 'X; Y; H1; H2' : k.usul === 'kesim' ? 'ПК 0+20; 3,5; H1; H2' : '1; H1; H2'} fayl={jadval} onMatn={oqi} onFayl={setJadval} />}
       {importXato && <p role="alert" className="m-0 text-[14px] text-danger">{/^Qator \d+$/.test(importXato) ? t('Jadvalning {n}-qatori o‘qilmadi. Tuzatib qayta qo‘ying.', { n: importXato.slice(6) }) : t(importXato)}</p>}
       {ogoh.length > 0 && <div role="status" className="rounded-[var(--radius-md)] bg-surface-2 p-3 text-[14px] text-text">{ogoh.map((o) => <div key={o}>{ogohMatni(o)}</div>)}</div>}
       <p className="m-0 text-[13px] text-text-dim">{t('H1 — oldingi otmetka, H2 — hozirgi (yoki loyiha) otmetka, metrda.')}</p>
@@ -103,7 +104,7 @@ function HajmForma({ bosh, asboblar, onHolat, onYop, onSaqla }: { bosh: HajmShak
         {!h.reja && <Maydon className="col-span-2" nom={t('Oldingi syomka sanasi')} type="date" max={h.sana} value={h.oldingi} onChange={(e) => oz({ oldingi: e.target.value })} izoh={t('Bo‘sh qolsa hajm ish boshidan beri deb olinadi. Shu davrda faktga yozilgani taklifdan ayiriladi.')} />}
       </div>
       <AsbobQismi asbob={h.asbob} bajardi={h.bajardi} sana={h.sana} asboblar={asboblar} onAsbob={(asbob) => oz({ asbob })} onBajardi={(bajardi) => oz({ bajardi })} />
-      <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface px-3 text-center text-[15px] font-semibold text-text focus-within:outline focus-within:outline-2 focus-within:outline-accent">{fayl ? fayl.name : t('Sxema fayli yoki surati (DWG, DXF, PDF, rasm)')}<input type="file" accept="image/*,application/pdf,.dwg,.dxf" className="sr-only" data-testid="hajm-fayl" onChange={(e) => { setFayl(e.target.files?.[0] ?? null); e.target.value = ''; }} /></label>
+      <FaylKatta fayl={fayl} onFayl={setFayl} />
       <Maydon nom={t('Izoh')} value={h.izoh} maxLength={1000} onChange={(e) => oz({ izoh: e.target.value })} />
       {hisob.ok && xato && <p role="status" className="m-0 text-[14px] text-text-dim">{t(xato)}</p>}
       <div className="flex gap-2"><Katta asosiy disabled={!!xato || band} onClick={() => void saqla()} data-testid="hajm-saqla">{band ? t('Saqlanmoqda…') : t('Saqlash')}</Katta><button type="button" className="fz-btn min-h-14" onClick={onYop}>{t('Yopish')}</button></div>

@@ -28,15 +28,15 @@ export function ChokishBolimi({ boshlangich, onShakl, ...p }: BolimProps & { bos
   const d = useGeoMalumot<Chokish>(kalit, () => chokishOl(kid, oid), chokishOqi, p.yangilik ?? 0); const q = useQoralama<SiklShakli>(`${kalit}:qoralama`);
   const [shakl, setShakl] = useState<SiklShakli | null>(boshlangich ?? null); const [och, setOch] = useState<'marka' | 'hujjat' | null>(null); const [tahrir, setTahrir] = useState<number | null>(null); const [band, setBand] = useState(false);
   useEffect(() => { onShakl?.(!!shakl); }, [shakl, onShakl]);
-  const yubor = async (y: GeoYuk, ok: string): HaYoq => {
-    setBand(true); const r = await p.yubor(y, null); setBand(false);
+  const yubor = async (y: GeoYuk, ok: string, fayl: File | null = null): HaYoq => {
+    setBand(true); const r = await p.yubor(y, fayl); setBand(false);
     if (r.t === 'rad') { toast(t(r.xato), 'danger'); return false; }
     d.yangila(); toast(r.t === 'telefonda' ? t('Telefonga yozildi, internet kelganda o‘zi ketadi') : r.oshgan ? t('Saqlandi. {n} ta markada cho‘kish loyihadagi chegaradan oshgan.', { n: r.oshgan }) : t(ok), r.t === 'telefonda' || r.oshgan ? 'warn' : 'ok'); return true;
   };
   const c = d.data; const x = useMemo(() => (c ? chokishXulosa(c) : null), [c]); const faol = c?.markalar.filter((m) => m.holat === 'faol') ?? []; const oxirgi = c?.sikllar.filter((s) => !s.bekor).at(-1);
   const yangiSikl = () => setShakl({ sana: bugunToshkent(), reper: oxirgi?.reper ?? '', yuklama: '', izoh: '', bajardi: p.men ?? oxirgi?.bajardi ?? '', otmetka: {},
     asbob: p.asboblar[0] ?? (oxirgi ? { nom: oxirgi.asbobNom, raqam: oxirgi.asbobRaqam ?? '', tekshiruv: oxirgi.asbobTekshiruv, amal: oxirgi.asbobAmal } : BOSH_ASBOB) });
-  if (shakl && c) return <SiklForma bosh={shakl} markalar={faol} asboblar={p.asboblar} band={band} onHolat={q.yoz} onYop={() => setShakl(null)} onSaqla={async (f) => { if (await yubor({ shakl: 'chokish', forma: { amal: 'olchov', malumot: f } }, 'O‘lchov saqlandi')) { q.yoz(null); setShakl(null); } }} />;
+  if (shakl && c) return <SiklForma bosh={shakl} markalar={faol} asboblar={p.asboblar} band={band} onHolat={q.yoz} onYop={() => setShakl(null)} onSaqla={async (f, jadval) => { if (await yubor({ shakl: 'chokish', forma: { amal: 'olchov', malumot: f } }, 'O‘lchov saqlandi', jadval)) { q.yoz(null); setShakl(null); } }} />;
   return (
     <div className="flex flex-col gap-3" data-testid="chokish-bolimi">
       <EskiOgoh xato={d.xato} eski={d.eski} onQayta={d.yangila} />
@@ -104,19 +104,19 @@ function MarkaForma({ marka, band, onSaqla, onYop, onHolat }: { marka?: Marka; b
   );
 }
 
-function SiklForma({ bosh, markalar, asboblar, band, onHolat, onYop, onSaqla }: { bosh: SiklShakli; markalar: readonly Marka[]; asboblar: readonly AsbobMalumot[]; band: boolean; onHolat: (h: SiklShakli) => void; onYop: () => void; onSaqla: Amal<[SiklYuki]> }) {
-  const [h, setH] = useState(bosh); const [xabar, setXabar] = useState<string[]>([]); const oz = (x: Partial<SiklShakli>) => { const y = { ...h, ...x }; setH(y); onHolat(y); };
+function SiklForma({ bosh, markalar, asboblar, band, onHolat, onYop, onSaqla }: { bosh: SiklShakli; markalar: readonly Marka[]; asboblar: readonly AsbobMalumot[]; band: boolean; onHolat: (h: SiklShakli) => void; onYop: () => void; onSaqla: Amal<[SiklYuki, File | null]> }) {
+  const [h, setH] = useState(bosh); const [jadval, setJadval] = useState<File | null>(null); const [xabar, setXabar] = useState<string[]>([]); const oz = (x: Partial<SiklShakli>) => { const y = { ...h, ...x }; setH(y); onHolat(y); };
   const yozilgan = markalar.filter((m) => (h.otmetka[m.id] ?? '').trim()); const buzuq = yozilgan.find((m) => Number.isNaN(sonOqi(h.otmetka[m.id]) ?? NaN));
   const xato = buzuq ? 'Raqam noto‘g‘ri' : !yozilgan.length ? 'Kamida bitta markaning otmetkasini yozing.' : !h.reper.trim() ? 'Qaysi reperdan o‘lchanganini yozing.' : asbobXatosi(h.asbob, h.bajardi, h.sana);
   const oqi = (matn: string) => { const r = otmetkaImport(matn, markalar); oz({ otmetka: { ...h.otmetka, ...Object.fromEntries([...r.olchov].map(([k, v]) => [String(k), v])) } });
     setXabar([t('{n} ta marka o‘qildi.', { n: r.olchov.size }), ...(r.topilmadi.length ? [t('Ro‘yxatda yo‘q: {r}', { r: r.topilmadi.slice(0, 10).join(', ') })] : []), ...(r.buzuq ? [t('{n} ta qator o‘qilmadi.', { n: r.buzuq })] : [])]); };
-  const saqla = () => onSaqla({ sana: h.sana, reper: h.reper.trim(), ...(h.yuklama.trim() ? { yuklama: h.yuklama.trim() } : {}), ...(h.izoh.trim() ? { izoh: h.izoh.trim() } : {}), ...asbobYuki(h.asbob, h.bajardi), olchovlar: markalar.map((m) => ({ marka_id: m.id, h: (h.otmetka[m.id] ?? '').trim() })) });
+  const saqla = () => onSaqla({ sana: h.sana, reper: h.reper.trim(), ...(h.yuklama.trim() ? { yuklama: h.yuklama.trim() } : {}), ...(h.izoh.trim() ? { izoh: h.izoh.trim() } : {}), ...asbobYuki(h.asbob, h.bajardi), olchovlar: markalar.map((m) => ({ marka_id: m.id, h: (h.otmetka[m.id] ?? '').trim() })) }, jadval);
   return (
     <section aria-label={t('Yangi o‘lchov')} className="flex flex-col gap-3" data-testid="sikl-forma">
       <h3 className="m-0 text-[17px] font-bold text-text">{t('Yangi o‘lchov')}</h3>
       <div className="grid grid-cols-2 gap-2"><Maydon nom={t('Sana')} type="date" max={bugunToshkent()} value={h.sana} onChange={(e) => e.target.value && oz({ sana: e.target.value })} /><Maydon nom={t('Qaysi reperdan')} value={h.reper} maxLength={200} onChange={(e) => oz({ reper: e.target.value })} />
         <Maydon className="col-span-2" nom={t('Shu kungacha qurilgani (yuklama)')} placeholder={t('masalan: 3-qavat plitasi quyilgan')} value={h.yuklama} maxLength={300} onChange={(e) => oz({ yuklama: e.target.value })} /></div>
-      <JadvalOqish namuna="M1; 100,1234" onMatn={oqi} />{xabar.length > 0 && <div role="status" className="rounded-[var(--radius-md)] bg-surface-2 p-3 text-[14px]">{xabar.map((x) => <div key={x}>{x}</div>)}</div>}
+      <JadvalOqish namuna="M1; 100,1234" fayl={jadval} onMatn={oqi} onFayl={setJadval} />{xabar.length > 0 && <div role="status" className="rounded-[var(--radius-md)] bg-surface-2 p-3 text-[14px]">{xabar.map((x) => <div key={x}>{x}</div>)}</div>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">{markalar.map((m) => { const f = yozishFarqi(m, h.otmetka[m.id] ?? '', h.sana); const oshdi = f && m.chegaraMm != null && f.birinchi > m.chegaraMm; return (
         <li key={m.id} className="grid grid-cols-[1fr_1.2fr] items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-3" data-testid="marka-olchov"><span className="min-w-0 text-[15px] font-semibold text-text">{m.nom}<span className="block text-[12px] font-normal text-text-dim">{m.joy}{m.oxirgiH != null && ` · ${t('oldin')} ${m.oxirgiH.toLocaleString('ru-RU', { maximumFractionDigits: 4 })}`}</span></span>
           <input className={`${inp} h-14 text-[20px] font-semibold`} inputMode="decimal" autoComplete="off" aria-label={t('{nom} otmetkasi, m', { nom: m.nom })} value={h.otmetka[m.id] ?? ''} onChange={(e) => oz({ otmetka: { ...h.otmetka, [m.id]: e.target.value } })} />
