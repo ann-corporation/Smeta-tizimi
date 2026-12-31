@@ -81,7 +81,7 @@ describe('F-2 ogohlantirishlari', () => {
   });
   it('kelishuvsiz ish: korrektirovkaga olib boradi', async () => {
     h.ogoh.mockResolvedValue({ ok: true, natija: { akt_id: 30, shu_f2_qqs_bilan: 1, tekshirilmadi: [{ kod: 'SHARTNOMA_SUMMASI', sabab: 'SHARTNOMA_SUMMA_YOQ' }], ogohlar: [{ kod: 'KELISHUVSIZ_ISH', soni: 1, yangi_soni: 1, oshgan_soni: 0, kutilmoqda_soni: 0, yangi_qqs_bilan: 5, qatorlar: [] }] } });
-    chizO(); expect(within(await screen.findByTestId('f2-ogoh-KELISHUVSIZ_ISH')).getByRole('link').getAttribute('href')).toBe('/admin/holat?obyekt=9&korrektirovka=1');
+    chizO(); expect(within(await screen.findByTestId('f2-ogoh-KELISHUVSIZ_ISH')).getByRole('link').getAttribute('href')).toBe('/admin/holat/9?korrektirovka=1');
     expect(screen.getByTestId('f2-ogoh-tekshirilmadi').textContent).toContain('summa kiritilmagan');
   });
   it('bazada yoqilmagan bo‘lsa jim, boshqa xatoda aytadi', async () => {

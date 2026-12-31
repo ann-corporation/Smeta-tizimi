@@ -51,7 +51,7 @@ for (const [yol, en, boy] of [['/admin/holat', 1280, 800], ['/q/a/holat', 390, 8
     const xato: string[] = []; page.on('pageerror', (e) => xato.push(e.message));
     await page.setViewportSize({ width: en, height: boy });
     await mockBffOrnat(page, sozlama());
-    await page.goto(`${yol}?obyekt=${OBYEKT_ID}&korrektirovka=1`); await yop(page);
+    await page.goto(`${yol}/${OBYEKT_ID}?korrektirovka=1`); await yop(page);
     const quti = page.getByTestId('korrektirovka');
     await expect(quti.getByTestId('korr-nomzodlar')).toBeVisible();
     await quti.getByLabel('Sinov: qo‘shimcha tirgak devori').check();
