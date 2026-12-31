@@ -30,7 +30,7 @@
     "p_sana": null,
     "p_sabab": "sinov smeta",
     "p_operation_id": "00000000-0000-4000-8000-650700000022",
-    "p_kutilgan_versiya": 1
+    "p_kutilgan_versiya": 3
   },
   "v": {
     "ok": true,
@@ -39,6 +39,7 @@
     "change_id": 6,
     "resurs_ids": [
       21
-    ]
+    ],
+    "qayta_ishlatildi": false
   }
 }

@@ -6,12 +6,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t, raqamFormatla } from '../../i18n/til';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
-import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
+import { m29HajmKirishOl, m29KirishOl } from '../../lib/oylik-hujjat/m29';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { sbOqi, yangiOperationId } from '../../api/supabase';
 import { omborQaydOxirgi, omborQaydYoz } from '../../api/t2-ombor';
 import { omborXatoMatni } from './ombor-xato';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { meyorChiqim, type IshQoldiq, type MeyorQator } from '../../lib/maydon-bugun/model';
+import { meyorChiqim, meyorHajmdan, type IshQoldiq, type MeyorQator } from '../../lib/maydon-bugun/model';
 import { tushuntirishVaragi } from '../../lib/maydon-bugun/hujjatlar';
 import { ObyektTanlov, useObyektTanlov } from './ObyektTanlov';
 
@@ -25,6 +26,8 @@ async function faktliIshlar(obyektId: number): Promise<IshQoldiq[]> {
 }
 
 export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skladId: number }) {
+  const smetaKor = useRuxsat('smeta.read');
+  const smetaOqiydi = useRuxsat('f2.read') && smetaKor;
   const [holat, setHolat] = useState<{ tur: 'ok' | 'xato'; matn: string } | null>(null);
   const [band, setBand] = useState(false);
   const [obyektId, setObyektId] = useState<number | null>(null);
@@ -46,13 +49,14 @@ export function MeyorChiqim({ kompaniyaId, skladId }: { kompaniyaId: number; skl
       if (faol && s && typeof s === 'object') setIzoh((x) => ({ ...(s as Record<string, string>), ...x }));
     }, () => undefined);
     try { setIzoh(JSON.parse(localStorage.getItem(kalit) ?? '{}') as Record<string, string>); } catch { setIzoh({}); }
-    Promise.all([m29KirishOl(obyektId, { yengil: true }), faktliIshlar(obyektId)]).then(([r, ishlar]) => {
-      if (!faol) return;
-      setOgoh(r.ogoh);
-      setQatorlar(meyorChiqim({ smeta: r.kirish.smeta, sklad: r.kirish.sklad, ishlar, davr: bugunToshkent().slice(0, 7) }));
-    }, (e: unknown) => { if (faol) setXato(e instanceof Error ? e.message : t('Ma’lumot o‘qilmadi')); });
+    const davr = bugunToshkent().slice(0, 7);
+    /* Omborchiga smeta va F-2 ochiq emas: me'yor hajm ko'rinishidan (pulsiz) olinadi. */
+    const oqish = smetaOqiydi
+      ? Promise.all([m29KirishOl(obyektId, { yengil: true }), faktliIshlar(obyektId)]).then(([r, ishlar]) => ({ ogoh: r.ogoh, q: meyorChiqim({ smeta: r.kirish.smeta, sklad: r.kirish.sklad, ishlar, davr }) }))
+      : m29HajmKirishOl(obyektId, davr).then((r) => ({ ogoh: r.ogoh, q: meyorHajmdan(r.kirish, davr) }));
+    oqish.then((r) => { if (faol) { setOgoh(r.ogoh); setQatorlar(r.q); } }, (e: unknown) => { if (faol) setXato(e instanceof Error ? e.message : t('Ma’lumot o‘qilmadi')); });
     return () => { faol = false; };
-  }, [obyektId, kalit, kompaniyaId, skladId]);
+  }, [obyektId, kalit, kompaniyaId, skladId, smetaOqiydi]);
 
   const saqla = async () => {
     setBand(true); setHolat(null);
