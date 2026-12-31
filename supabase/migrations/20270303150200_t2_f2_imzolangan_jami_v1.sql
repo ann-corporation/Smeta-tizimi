@@ -51,7 +51,7 @@ comment on function public._t2_f2_imzo_farq_v1(bigint, jsonb, date, date, text, 
 --      ko'rish:  select _t2_f2_imzo_tikla_v1(array[<akt id>, ...]);       yozish (egasining alohida «ha» sidan keyin):  select _t2_f2_imzo_tikla_v1(array[<akt id>, ...], true);
 create or replace function public._t2_f2_imzo_tikla_v1(p_akt_ids bigint[], p_yoz boolean default false)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $f$
-declare v_id bigint; v_a public.t2_akt%rowtype; v_j record; v_o jsonb; v_k jsonb; v_nds numeric; v_s record; v_so jsonb; v_st jsonb; v_natija jsonb := '[]'::jsonb; v_rad jsonb := '[]'::jsonb; v_sabab text; v_bir jsonb; v_ush jsonb;
+declare v_id bigint; v_a public.t2_akt%rowtype; v_j record; v_o jsonb; v_k jsonb; v_siz numeric(20,2); v_bilan numeric(20,2); v_nds numeric(20,2); v_s record; v_so jsonb; v_st jsonb; v_natija jsonb := '[]'::jsonb; v_rad jsonb := '[]'::jsonb; v_sabab text; v_bir jsonb; v_ush jsonb;
 begin
   foreach v_id in array coalesce((select array_agg(distinct x order by x) from unnest(p_akt_ids) x), '{}') loop
     v_sabab := null; v_st := '[]'::jsonb; v_o := null; v_ush := '[]'::jsonb;
@@ -64,9 +64,9 @@ begin
       if not found or v_j.qqssiz is null or v_j.qqs_bilan is null then v_sabab := 'REESTRDA_QOLDA_YOZILGAN_IKKI_JAMI_YOQ';
       else
         select x.paket into v_o from public._t2_summa_paket_v1(array[v_a.obyekt_id], 'aktlar', array[v_id]) x;
-        v_nds := round(v_j.qqs_bilan, 2) - round(v_j.qqssiz, 2);
+        v_siz := v_j.qqssiz; v_bilan := v_j.qqs_bilan; v_nds := v_bilan - v_siz; -- saqlash aniqligi hujjat_* ustunlari bilan bir xil
         if v_o is null or (v_o->>'ustamasiz') is null then v_sabab := 'HOZIRGI_SUMMA_NOMALUM';
-        elsif abs(v_nds - v_j.qqssiz * coalesce((v_o->>'qqs_foiz')::numeric, 0) / 100) > 1 then v_sabab := 'REESTR_QQS_MOS_EMAS'; end if;
+        elsif abs(v_bilan - (public._t2_summa_paket_hisob_v1(jsonb_build_object('ustamasiz', v_siz), jsonb_build_object('НДС', v_o->'qqs_foiz'))->>'qqs_bilan')::numeric) > 1 then v_sabab := 'REESTR_QQS_MOS_EMAS'; end if;
       end if;
     end if;
     if v_sabab is not null then v_rad := v_rad || jsonb_build_object('akt_id', v_id, 'sabab', v_sabab); continue; end if;
@@ -86,20 +86,20 @@ begin
         v_ush := v_ush || jsonb_build_object('id', v_s.id, 'obyekt_id', v_s.obyekt_id, 'blok', v_s.blok, 'oldin', v_so->'qqs_bilan');
       end loop;
       perform public._t2_akt_podval_muzlat_v1(v_id, true);
-      update public.t2_akt_podval p set hujjat_itogo4 = round(v_j.qqssiz, 2), hujjat_nds = v_nds, hujjat_vsego = round(v_j.qqs_bilan, 2), versiya = p.versiya + 1, yangilandi = now(),
+      update public.t2_akt_podval p set hujjat_itogo4 = v_siz, hujjat_nds = v_nds, hujjat_vsego = v_bilan, versiya = p.versiya + 1, yangilandi = now(),
              tekshiruv = (p.tekshiruv - 'toldirildi') || jsonb_build_object('imzo', jsonb_build_object('ustamasiz', p.ishora * (v_o->>'ustamasiz')::numeric, 'manba', 'reestr'))
        where p.akt_id = v_id and p.blok = '';
       for v_s in select (e->>'id')::bigint as id, (e->>'obyekt_id')::bigint as obyekt_id, e->>'blok' as blok, e->'oldin' as oldin from jsonb_array_elements(v_ush) e loop
         perform public._t2_akt_podval_muzlat_v1(v_s.id, true);
-        update public.t2_akt_podval p set hujjat_itogo4 = -round(v_j.qqssiz, 2), hujjat_nds = -v_nds, hujjat_vsego = -round(v_j.qqs_bilan, 2), versiya = p.versiya + 1, yangilandi = now(),
+        update public.t2_akt_podval p set hujjat_itogo4 = -v_siz, hujjat_nds = -v_nds, hujjat_vsego = -v_bilan, versiya = p.versiya + 1, yangilandi = now(),
                tekshiruv = (p.tekshiruv - 'toldirildi') || jsonb_build_object('imzo', jsonb_build_object('ustamasiz', -p.ishora * (v_o->>'ustamasiz')::numeric, 'manba', 'reestr'))
          where p.akt_id = v_s.id and p.blok = v_s.blok;
         select x.paket into v_so from public._t2_summa_paket_v1(array[v_s.obyekt_id], 'aktlar', array[v_s.id]) x;
         v_st := v_st || jsonb_build_object('akt_id', v_s.id, 'toliq', true, 'oldin', v_s.oldin, 'keyin', v_so->'qqs_bilan');
       end loop;
       select x.paket into v_k from public._t2_summa_paket_v1(array[v_a.obyekt_id], 'aktlar', array[v_id]) x;
-      v_bir := jsonb_build_object('akt_id', v_id, 'oldin', v_o->'qqs_bilan', 'keyin', v_k->'qqs_bilan', 'reestrda', round(v_j.qqs_bilan, 2), 'storno', v_st);
-      if (v_k->>'qqs_bilan')::numeric is distinct from round(v_j.qqs_bilan, 2) or (v_k->>'ustamali')::numeric is distinct from round(v_j.qqssiz, 2) then raise exception 'IMZO_MOS_EMAS %', v_bir; end if;
+      v_bir := jsonb_build_object('akt_id', v_id, 'oldin', v_o->'qqs_bilan', 'keyin', v_k->'qqs_bilan', 'reestrda', v_bilan, 'storno', v_st);
+      if (v_k->>'qqs_bilan')::numeric is distinct from v_bilan or (v_k->>'ustamali')::numeric is distinct from v_siz then raise exception 'IMZO_MOS_EMAS %', v_bir; end if;
       if not coalesce(p_yoz, false) then raise exception 'IMZO_KORISH'; end if;
       perform public.t2_audit_yoz(v_a.kompaniya_id, 'f2_imzo_tikla', 'f2', v_a.obyekt_id, v_bir::text, 'egasi:reestr', null);
     exception when raise_exception then
