@@ -9,7 +9,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { JAVOBGARLAR, JAVOBGAR_NOMI, type Javobgar, type MProstoy } from '../../lib/quruvchi/maydon';
 import { r3 } from '../../lib/quruvchi/umumiy';
 import { pretenziyaManbaOl, pretenziyaYarat, type PretenziyaNatija } from '../../api/t2-pretenziya';
-import { sukutJavobgar, yagonaQarshi, type ManbaShartnoma, type PretenziyaManba } from '../../lib/pretenziya/model';
+import { qarshiTomonlar, sukutJavobgar, yagonaQarshi, type ManbaShartnoma, type PretenziyaManba } from '../../lib/pretenziya/model';
 import { toxtashMatni } from '../../lib/pretenziya/xat';
 import { useAmalId } from '../shartnoma-liniya/useAmalId';
 import { Maydon, kirish, tugma, xatoMatni } from './umumiy';
@@ -64,7 +64,7 @@ export function PretenziyaQoralama({ kompaniyaId, obyektId, obyektNom, toxtash }
           <Maydon nom={t('Shartnoma')}><select className={kirish} value={shId ?? ''} onChange={(e) => tanla(m.data.shartnomalar.find((s) => s.id === Number(e.target.value)) ?? null)}>
             <option value="">{t('— tanlang —')}</option>{m.data.shartnomalar.map((s) => <option key={s.id} value={s.id}>№ {s.raqam}{s.nom ? ` · ${s.nom}` : ''}</option>)}</select></Maydon>
           <Maydon nom={t('Qarshi tomon')}><select className={kirish} value={tomon} disabled={!shartnoma} onChange={(e) => { setTomon(e.target.value); setKim(null); }}>
-            <option value="">{t('— tanlang —')}</option>{shartnoma?.tomonlar.map((x, i) => <option key={`${i}|${x.nom}`} value={x.nom}>{x.nom}{x.rol ? ` (${x.rol})` : ''}</option>)}</select></Maydon>
+            <option value="">{t('— tanlang —')}</option>{qarshiTomonlar(shartnoma).map((x, i) => <option key={`${i}|${x.nom}`} value={x.nom}>{x.nom}{x.rol ? ` (${x.rol})` : ''}</option>)}</select></Maydon>
           <fieldset className="m-0 border-0 p-0 sm:col-span-2"><legend className="text-[12px] text-text-dim">{t('Kim javobgar bo‘lgan to‘xtalishlar biriktiriladi')}</legend>
             {bor.map((j) => { const q = toxtash.filter((x) => x.javobgar === j); return (
               <label key={j} className="mr-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2"><input type="checkbox" checked={tanlangan.includes(j)} onChange={(e) => setKim(e.target.checked ? [...tanlangan, j] : tanlangan.filter((x) => x !== j))} />

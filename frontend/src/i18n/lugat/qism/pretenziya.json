@@ -295,9 +295,9 @@
   "ru": "доказательств: {n}",
   "en": "evidence: {n}"
  },
- "Shartnomada tomonlar yozilmagan: avval pastdagi «Tomonlar» ga qo‘shing.": {
-  "ru": "В договоре не указаны стороны: сначала добавьте их ниже в разделе «Стороны».",
-  "en": "The contract has no parties: add them below under Parties first."
+ "Shartnomada qarshi tomon yozilmagan: avval pastdagi «Tomonlar» ga qo‘shing.": {
+  "ru": "В договоре не указана вторая сторона: сначала добавьте её ниже в разделе «Стороны».",
+  "en": "The contract has no other party: add it below under Parties first."
  },
  "Pretenziyalar (da‘volar)": {
   "ru": "Претензии",
@@ -514,5 +514,17 @@
  "Pretenziyalarning javob muddatlarini o‘qib bo‘lmadi.": {
   "ru": "Не удалось прочитать сроки ответа по претензиям.",
   "en": "Could not read the claim answer dates."
+ },
+ "Javob kutilayotgan pretenziyalar": {
+  "ru": "Претензии, ожидающие ответа",
+  "en": "Claims awaiting an answer"
+ },
+ "Pretenziya shartnoma kartasidagi «Pretenziyalar (da‘volar)» bo‘limida yoziladi.": {
+  "ru": "Претензия записывается в карточке договора, раздел «Претензии».",
+  "en": "A claim is recorded in the contract card, under Claims."
+ },
+ "{n} tasi ko‘rsatildi, jami {jami} ta.": {
+  "ru": "Показано {n}, всего {jami}.",
+  "en": "Showing {n} of {jami}."
  }
 }

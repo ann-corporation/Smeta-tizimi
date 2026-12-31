@@ -61,6 +61,8 @@ try {
     await db.exec(songiTarif(n, a).sql);
   await db.exec(songiTarif('t2_hujjat_eslatma_v1', 1, { gacha: '20270303164200' }).sql);
   const eskiEslatma = (await q1(`select prosrc s from pg_proc where proname = 't2_hujjat_eslatma_v1'`)).s;
+  // Supabase'dagi sukut huquqlari: yangi jadvalga service_role ham ALL oladi — migratsiya o'zi olib tashlashi kerak.
+  await db.exec('alter default privileges in schema public grant all on tables to anon, authenticated, service_role');
   await db.exec(await sql(MIG + '.sql'));
   const acc = (await db.query(await sql(MIG + '.acceptance.sql'))).rows;
   assert.equal(acc.length, 5); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
@@ -97,6 +99,7 @@ try {
   assert.equal(await kod(YUR, M({ matn: ' ' })), 'MATN_KERAK');
   assert.equal(await kod(YUR, M({ matn: 'x'.repeat(4001) })), 'MATN_UZUN');
   assert.equal(await kod(YUR, M({ tomon_nom: 'Begona-Test' })), 'TOMON_NOT_FOUND');                 // boshqa shartnoma tomoni
+  assert.equal(await kod(YUR, M({ tomon_nom: 'Pudrat-Test', tomon_rol: 'Pudratchi' })), 'TOMON_OZIMIZ');  // o'zimizga pretenziya yo'q
   assert.equal(await kod(YUR, M({ obyekt_id: 102 })), 'OBYEKT_SHARTNOMADA_EMAS');                   // bog' bekor qilingan
   assert.equal(await kod(YUR, M({ obyekt_id: 200 })), 'OBYEKT_SHARTNOMADA_EMAS');                   // boshqa kompaniya
   assert.equal(await kod(YUR, M({ masul_id: 9 })), 'MASUL_AZO_EMAS');

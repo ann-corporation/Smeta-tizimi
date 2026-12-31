@@ -52,12 +52,16 @@ describe('pretenziyalar reestri', () => {
     const onOzgardi = vi.fn(); m.yarat.mockResolvedValueOnce({ ok: false, code: 'SERVER', error: 'x' }); m.royxat.mockResolvedValue(ok(R({ qatorlar: [], soni: 0 })));
     chiz({ ochiqId: null, onOzgardi }); const d = screen.getByTestId('shartnoma-pretenziya') as HTMLDetailsElement; d.open = true; fireEvent(d, new Event('toggle'));
     fireEvent.click(await screen.findByRole('button', { name: 'Pretenziya qo‘shish' })); await screen.findByTestId('pretenziya-forma');
-    expect((screen.getByLabelText('Qarshi tomon') as HTMLSelectElement).value).toBe('ООО Субподряд'); expect(screen.queryByLabelText('Topshirilgan sana')).toBeNull();
+    expect((screen.getByLabelText('Qarshi tomon') as HTMLSelectElement).value).toBe('ООО Субподряд'); expect(screen.queryByLabelText('Topshirilgan sana')).toBeNull(); expect(screen.queryByRole('option', { name: /ООО Мы/ })).toBeNull();
     bos('Qoralamani saqlash'); expect(m.yarat).not.toHaveBeenCalled(); expect(m.toast).toHaveBeenLastCalledWith('Pretenziya mavzusini tanlang.', 'danger');
     yoz('Mavzu', 'sifat'); yoz(/^Nima buzilgan/, 'Брак бетона'); bos('Qoralamani saqlash'); await waitFor(() => expect(m.toast).toHaveBeenLastCalledWith('x', 'danger')); bos('Qoralamani saqlash');
     await waitFor(() => expect(m.yarat).toHaveBeenCalledTimes(2)); const [a, b] = m.yarat.mock.calls.map((c) => c[0]); expect(a.operationId).toBe(b.operationId);
     expect(b).toMatchObject({ kompaniyaId: 1, shartnomaId: 9, malumot: { yonalish: 'bizdan', mavzu: 'sifat', tomon_nom: 'ООО Субподряд', tomon_rol: 'Subpudratchi', matn: 'Брак бетона', sana: null } });
     await waitFor(() => expect(m.ol).toHaveBeenCalledWith(1, 8)); expect(onOzgardi).toHaveBeenCalled();
+  });
+  it('shartnomada faqat o‘zimiz yozilgan: shakl ochilmaydi, sababi aytiladi', async () => {
+    const s = manbaNamuna().shartnomalar[0]; m.manba.mockResolvedValue(ok(manbaNamuna({ shartnomalar: [{ ...s, tomonlar: [s.tomonlar[0]] }] }))); chiz({ ochiqId: 99 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Pretenziya qo‘shish' })); await waitFor(() => expect(m.toast).toHaveBeenCalledWith(expect.stringContaining('qarshi tomon yozilmagan'), 'warn')); expect(screen.queryByTestId('pretenziya-forma')).toBeNull();
   });
   it('kelgan pretenziya: kelgan sana shart', async () => {
     chiz({ ochiqId: 99 }); fireEvent.click(await screen.findByRole('button', { name: 'Pretenziya qo‘shish' })); await screen.findByTestId('pretenziya-forma');
@@ -121,6 +125,10 @@ describe('kompaniya bo‘yicha javob muddatlari', () => {
   const chizM = (onOch = vi.fn()) => { render(<PretenziyaMuddat kompaniyaId={1} yangila={0} onOch={onOch} />); return onOch; };
   it('faqat o‘tgan va yaqinlari; bosilsa shartnoma va pretenziya ochiladi', async () => {
     m.royxat.mockResolvedValue(ok(R({ qatorlar: [Q(1, { kechikkan: true, javobMuddati: '2026-12-20' }), Q(2)] }))); const f = chizM(); const q = await screen.findAllByTestId('pretenziya-qator'); expect(q).toHaveLength(1); expect(m.royxat).toHaveBeenCalledWith(1, null); fireEvent.click(q[0]); expect(f).toHaveBeenCalledWith({ shartnomaId: 9, id: 1 });
+  });
+  it('Hujjat aylanishidagi ko‘rinish: javob kutilayotgan hammasi, kesilgani aytiladi', async () => {
+    m.royxat.mockResolvedValue(ok(R({ soni: 201, kesilgan: true, qatorlar: [Q(1, { kechikkan: true, javobMuddati: '2026-12-20' }), Q(2)] }))); render(<PretenziyaMuddat kompaniyaId={1} hammasi onOch={vi.fn()} />);
+    expect(await screen.findAllByTestId('pretenziya-qator')).toHaveLength(2); expect(screen.getByRole('heading').textContent).toBe('Javob kutilayotgan pretenziyalar · 201'); expect(screen.getByText('2 tasi ko‘rsatildi, jami 201 ta.')).toBeTruthy();
   });
   it('yo‘q yoki reestr yoqilmagan — chiqmaydi; o‘qib bo‘lmasa — aytiladi', async () => {
     m.royxat.mockResolvedValue({ ok: false, code: 'FUNKSIYA_YOQ', error: 'x' }); chizM(); await waitFor(() => expect(m.royxat).toHaveBeenCalled()); await Promise.resolve(); expect(screen.queryByTestId('pretenziya-muddat-xato')).toBeNull(); expect(screen.queryByTestId('pretenziya-muddat')).toBeNull(); cleanup();

@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
-import { MAVZULAR, MAVZU_NOMI, YONALISHLAR, YONALISH_NOMI, sanaliMi, shaklXatosi, type Holat, type ManbaShartnoma, type Mavzu, type PretenziyaManba, type PretenziyaShakl } from '../../lib/pretenziya/model';
+import { MAVZULAR, MAVZU_NOMI, YONALISHLAR, YONALISH_NOMI, qarshiTomonlar, sanaliMi, shaklXatosi, type Holat, type ManbaShartnoma, type Mavzu, type PretenziyaManba, type PretenziyaShakl } from '../../lib/pretenziya/model';
 import { Maydon, kirish, matnKirish, tugma, xatoMatni } from './umumiy';
 
 export function PretenziyaForma({ shartnoma, manba, bosh, joriy, bugun, band, onSaqla, onYop }: {
@@ -18,7 +18,8 @@ export function PretenziyaForma({ shartnoma, manba, bosh, joriy, bugun, band, on
   const oz = (p: Partial<PretenziyaShakl>) => setF((x) => ({ ...x, ...p }));
   const sanali = sanaliMi(f.yonalish, joriy);
   // Tahrirda qayddagi tomon shartnomadan olib tashlangan bo'lsa ham ro'yxatda qoladi (nusxasi saqlangan).
-  const tomonlar = shartnoma.tomonlar.some((x) => x.nom === f.tomonNom) || !f.tomonNom ? shartnoma.tomonlar : [...shartnoma.tomonlar, { nom: f.tomonNom, rol: null, inn: null, biz: false }];
+  const qarshi = qarshiTomonlar(shartnoma);
+  const tomonlar = qarshi.some((x) => x.nom === f.tomonNom) || !f.tomonNom ? qarshi : [...qarshi, { nom: f.tomonNom, rol: null, inn: null, biz: false }];
   const hujjatlar = manba.dalillar.hujjat ?? [];
   const saqla = () => {
     const x = shaklXatosi(f, bugun, joriy);

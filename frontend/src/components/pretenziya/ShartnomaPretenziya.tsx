@@ -9,7 +9,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { pulMatni } from '../../lib/format-yagona';
 import { sanaKorinish } from '../../lib/shartnoma-hujjat-korinish';
 import { pretenziyaManbaOl, pretenziyaYarat, pretenziyalarOl, type PretenziyaNatija } from '../../api/t2-pretenziya';
-import { BOSH_SHAKL, MAVZU_NOMI, NATIJA_NOMI, YONALISHLAR, YONALISH_NOMI, holatNomi, shaklYuk, yagonaQarshi, type PretenziyaJami, type PretenziyaManba, type PretenziyaQator, type PretenziyaRoyxat } from '../../lib/pretenziya/model';
+import { BOSH_SHAKL, MAVZU_NOMI, NATIJA_NOMI, YONALISHLAR, YONALISH_NOMI, holatNomi, qarshiTomonlar, shaklYuk, yagonaQarshi, type PretenziyaJami, type PretenziyaManba, type PretenziyaQator, type PretenziyaRoyxat } from '../../lib/pretenziya/model';
 import type { PretenziyaXat } from '../../lib/pretenziya/xat';
 import { useAmalId } from '../shartnoma-liniya/useAmalId';
 import { PretenziyaForma } from './PretenziyaForma';
@@ -77,7 +77,7 @@ export function ShartnomaPretenziya({ kompaniyaId, shartnomaId, bugun, ochiqId =
     setBand(true); const x = await pretenziyaManbaOl(kompaniyaId, { shartnomaId }); setBand(false);
     if (!x.ok) { toast(xatoMatni(x), 'danger'); return; }
     if (!x.data.shartnomalar.length) { toast(xatoMatni({ code: 'SHARTNOMA_NOT_FOUND' }), 'danger'); return; }
-    if (!x.data.shartnomalar[0].tomonlar.length) { toast(t('Shartnomada tomonlar yozilmagan: avval pastdagi «Tomonlar» ga qo‘shing.'), 'warn'); return; }
+    if (!qarshiTomonlar(x.data.shartnomalar[0]).length) { toast(t('Shartnomada qarshi tomon yozilmagan: avval pastdagi «Tomonlar» ga qo‘shing.'), 'warn'); return; }
     setTanlangan(null); setYangi(x.data);
   };
   const d = r?.ok ? r.data : null;

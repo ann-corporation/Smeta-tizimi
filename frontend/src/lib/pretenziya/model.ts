@@ -119,9 +119,11 @@ export function manbaTekshir(x: unknown): PretenziyaManba | null {
     dalillar: Object.fromEntries(DALIL_TURLARI.map((k) => [k, nomzod(d[k])])) as Record<DalilTur, Nomzod[] | null>,
   };
 }
+/** Shartnoma tomonlari o'zimizsiz (server ham o'zimizni qarshi tomon deb qabul qilmaydi). */
+export const qarshiTomonlar = (s: ManbaShartnoma | null | undefined): ManbaTomon[] => (s?.tomonlar ?? []).filter((x) => !x.biz);
 /** Qarshi tomon aniq bo'lsagina oldindan tanlanadi: o'zimizdan boshqa tomon bitta. */
 export function yagonaQarshi(s: ManbaShartnoma | null | undefined): ManbaTomon | null {
-  const q = (s?.tomonlar ?? []).filter((x) => !x.biz);
+  const q = qarshiTomonlar(s);
   return q.length === 1 ? q[0] : null;
 }
 

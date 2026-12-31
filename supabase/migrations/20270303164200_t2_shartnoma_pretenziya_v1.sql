@@ -63,8 +63,8 @@ create table if not exists public.t2_shartnoma_pretenziya (
 create index if not exists t2_shartnoma_pretenziya_sh_idx on public.t2_shartnoma_pretenziya (shartnoma_id, id desc);
 create index if not exists t2_shartnoma_pretenziya_muddat_idx on public.t2_shartnoma_pretenziya (kompaniya_id, javob_muddati) where holat = 'ochiq';
 alter table public.t2_shartnoma_pretenziya enable row level security;
-revoke all on public.t2_shartnoma_pretenziya from public, anon, authenticated;
-grant select on public.t2_shartnoma_pretenziya to service_role;
+revoke all on public.t2_shartnoma_pretenziya from public, anon, authenticated, service_role;
+grant select on public.t2_shartnoma_pretenziya to service_role;   -- yozish faqat quyidagi funksiyalar orqali (Supabase sukut huquqi ALL beradi)
 comment on table public.t2_shartnoma_pretenziya is
   'Shartnoma bo''yicha pretenziya (da''vo) qaydi. Summa qo''lda, asosi bilan; NULL = noma''lum; qarz/buxgalteriyaga o''tmaydi. Yozish: t2_shartnoma_pretenziya_*_v1.';
 
@@ -80,7 +80,7 @@ create table if not exists public.t2_shartnoma_pretenziya_dalil (
 );
 create unique index if not exists t2_shartnoma_pretenziya_dalil_uq on public.t2_shartnoma_pretenziya_dalil (pretenziya_id, tur, manba_id) where holat = 'faol';
 alter table public.t2_shartnoma_pretenziya_dalil enable row level security;
-revoke all on public.t2_shartnoma_pretenziya_dalil from public, anon, authenticated;
+revoke all on public.t2_shartnoma_pretenziya_dalil from public, anon, authenticated, service_role;
 grant select on public.t2_shartnoma_pretenziya_dalil to service_role;
 comment on table public.t2_shartnoma_pretenziya_dalil is
   'Pretenziya dalillari: mavjud yozuvga ko''rsatgich (nusxa emas): t2_maydon_prostoy, t2_akt, t2_sub_akt, t2_tomon_murojaat, t2_foto_dalil, t2_document_registry (shartnomaga bog''langan).';
@@ -97,7 +97,7 @@ create table if not exists public.t2_shartnoma_pretenziya_tarix (
 );
 create index if not exists t2_shartnoma_pretenziya_tarix_idx on public.t2_shartnoma_pretenziya_tarix (pretenziya_id, id desc);
 alter table public.t2_shartnoma_pretenziya_tarix enable row level security;
-revoke all on public.t2_shartnoma_pretenziya_tarix from public, anon, authenticated;
+revoke all on public.t2_shartnoma_pretenziya_tarix from public, anon, authenticated, service_role;
 grant select on public.t2_shartnoma_pretenziya_tarix to service_role;
 comment on table public.t2_shartnoma_pretenziya_tarix is
   'Pretenziya tarixi (faqat qo''shiladi). talab_summa / qabul_summa qatorlarining ozgarish va sabab maydoni pul: faqat financial.read bilan qaytadi.';
@@ -261,6 +261,11 @@ begin
   select * into v_t from public.t2_shartnoma_tomon t where t.shartnoma_id = v_n.shartnoma_id and t.nom = btrim(coalesce(p_malumot->>'tomon_nom', ''))
    order by (t.rol is not distinct from p_malumot->>'tomon_rol') desc, t.tartib, t.id limit 1;
   if found then
+    -- O'zimiz qarshi tomon bo'la olmaymiz (manba ro'yxatidagi «biz» bilan bir xil qoida); eski qayddagi o'zgarmagan nom tekshirilmaydi.
+    if v_t.nom is distinct from v_e.tomon_nom and (v_t.tomon_kompaniya_id is not distinct from p_kompaniya_id
+       or exists (select 1 from public.t2_kompaniya k where k.id = p_kompaniya_id and lower(btrim(k.nom)) = lower(btrim(v_t.nom)))) then
+      return jsonb_build_object('ok', false, 'code', 'TOMON_OZIMIZ');
+    end if;
     v_n.tomon_nom := v_t.nom; v_n.tomon_rol := v_t.rol; v_n.tomon_inn := v_t.inn; v_n.kontragent_id := v_t.kontragent_id;
   elsif p_id is null or btrim(coalesce(p_malumot->>'tomon_nom', '')) <> v_e.tomon_nom then
     return jsonb_build_object('ok', false, 'code', 'TOMON_NOT_FOUND');

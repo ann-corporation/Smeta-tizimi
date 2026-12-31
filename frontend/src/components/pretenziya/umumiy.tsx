@@ -20,7 +20,7 @@ const XATO: ReadonlyArray<readonly [RegExp, () => string]> = [
   [/DALIL_RUXSAT_YOQ/, () => t('Bu turdagi dalilni biriktirishga ruxsat yo‘q.')],
   [/PERMISSION_DENIED|42501|\b403\b/, () => t('Bu amal uchun ruxsat yo‘q.')],
   [/MAVZU_KERAK/, () => t('Pretenziya mavzusini tanlang.')],
-  [/TOMON_KERAK|TOMON_NOT_FOUND/, () => t('Qarshi tomonni shartnoma tomonlaridan tanlang.')],
+  [/TOMON_KERAK|TOMON_NOT_FOUND|TOMON_OZIMIZ/, () => t('Qarshi tomonni shartnoma tomonlaridan tanlang.')],
   [/MATN_KERAK/, () => t('Pretenziya matnini yozing.')],
   [/MATN_UZUN/, () => t('Matn juda uzun.')],
   [/SANA_KERAK/, () => t('Sanani kiriting.')],

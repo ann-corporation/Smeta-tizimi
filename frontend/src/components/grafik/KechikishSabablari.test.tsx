@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const m = vi.hoisted(() => ({ ol: vi.fn(), toast: vi.fn() }));
+const m = vi.hoisted(() => ({ ol: vi.fn(), toast: vi.fn(), manba: vi.fn(), yarat: vi.fn() }));
 vi.mock('../../api/t2-kechikish-sabab', () => ({ kechikishManbaOl: m.ol }));
+vi.mock('../../api/t2-pretenziya', () => ({ pretenziyaManbaOl: m.manba, pretenziyaYarat: m.yarat }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 import { KechikishSabablari } from './KechikishSabablari';
 import type { GrafikNatija, GrafikQator } from '../../lib/grafik/reja';
 import type { MProstoy } from '../../lib/quruvchi/maydon';
+import { manbaNamuna } from '../../lib/pretenziya/namuna.fixture';
 
 const Q = (id: number, p: Partial<GrafikQator> = {}): GrafikQator => ({ id, otaId: null, daraja: 0, nom: `Razdel-${id}`, kod: null, oz: null, grafiksiz: false, summaOz: null, summaJami: null, narxsiz: 0,
   bosh: '2026-12-01', tugash: '2026-12-10', rejaFoiz: 1, faktFoiz: 0.2, faktBosh: null, faktTugash: null, holat: 'kechikmoqda', kechikishKun: 5, bolalar: 0, ...p });
@@ -45,6 +47,14 @@ describe('KechikishSabablari', () => {
     const yoz = vi.fn().mockResolvedValue(undefined); vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: yoz } });
     chiz(); och(); await screen.findByTestId('toxtash-jami'); fireEvent.click(screen.getByRole('button', { name: 'Da‘vo xati uchun nusxa' }));
     await waitFor(() => expect(yoz).toHaveBeenCalled()); expect(yoz.mock.calls[0][0]).toContain('Razdel-2\t3\tне зафиксированы\t—'); vi.unstubAllGlobals();
+  });
+  it('pretenziya qoralamasi: faqat tanlangan davrdagi faol to‘xtalishlar, id bo‘yicha', async () => {
+    m.ol.mockResolvedValue({ ...MANBA, toxtash: [T(1, '2026-12-02', 3.5), T(2, '2026-12-12', 2, { holat: 'bekor' }), T(3, '2026-12-15', 4), T(4, '2026-12-20', 8, { javobgar: 'tabiat' })] });
+    m.manba.mockResolvedValue({ ok: true, data: manbaNamuna() }); m.yarat.mockResolvedValue({ ok: true, id: 21 });
+    chiz(); och(); await screen.findByTestId('toxtash-jami'); expect(m.manba).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Davr: dan'), { target: { value: '2026-12-10' } }); fireEvent.click(screen.getByRole('button', { name: 'Pretenziya qoralamasi' }));
+    fireEvent.click(await screen.findByLabelText(/^Yetkazuvchi/)); fireEvent.click(await screen.findByRole('button', { name: 'Qoralamani saqlash (1)' }));
+    await waitFor(() => expect(m.yarat).toHaveBeenCalledTimes(1)); expect(m.yarat.mock.calls[0][0]).toMatchObject({ kompaniyaId: 1, shartnomaId: 9, dalillar: [{ tur: 'prostoy', id: 3 }], malumot: { obyekt_id: 5 } });
   });
   it('bog‘lar o‘qilmasa «sabab yozilmagan» deb aytilmaydi; funksiya yo‘q — sababi bilan', async () => {
     m.ol.mockResolvedValue({ ...MANBA, bogOqilmadi: true }); chiz(); och(); await screen.findByTestId('toxtash-jami');
