@@ -566,9 +566,9 @@ await db.exec(`delete from t2_tomon_murojaat where sarlavha = 'Ko‘p remark'`);
 console.log('rol obyekt bo‘yicha');
 await db.exec(`insert into t2_kompaniya(id,nom,kod,inn) values (74,'Yetkazuvchi','YK1','740000001'),(75,'Loyihachi','LY1','750000001') on conflict do nothing; insert into t2_foydalanuvchi(id,login,ism) values (174,'yk','Y'),(175,'ly','L') on conflict do nothing;
   insert into t2_azolik(foydalanuvchi_id,kompaniya_id,rol) values (174,74,'boss'),(175,75,'boss');
-  insert into t2_akt(id,obyekt_id,kompaniya_id,tur,raqam,oy,hujjat_jami,holat,lifecycle_status,shartnoma_id) select i,101,1,'f2',i::text,'2026-11-01',777000,'tasdiqlangan','approved',501 from generate_series(401,410) i;
-  insert into t2_akt_qator(akt_id,qator_id,obyekt_id,kompaniya_id,hajm,narx,summa) select i,1,101,1,1,777000,777000 from generate_series(401,410) i;
-  insert into t2_aosr(id,kompaniya_id,obyekt_id,holat,ish_nomi,raqam) select i,1,101,'yangi','Armatura '||i,i::text from generate_series(401,410) i;`);
+  insert into t2_akt(id,obyekt_id,kompaniya_id,tur,raqam,oy,hujjat_jami,holat,lifecycle_status,shartnoma_id) select i,101,1,'f2',i::text,'2026-11-01',777000,'tasdiqlangan','approved',501 from generate_series(401,440) i;
+  insert into t2_akt_qator(akt_id,qator_id,obyekt_id,kompaniya_id,hajm,narx,summa) select i,1,101,1,1,777000,777000 from generate_series(401,440) i;
+  insert into t2_aosr(id,kompaniya_id,obyekt_id,holat,ish_nomi,raqam) select i,1,101,'yangi','Armatura '||i,i::text from generate_series(401,440) i;`);
 const HAM = ['korish', 'texnik_qaror', 'qaror']; const xabar = (ob) => call('t2_zakazchik_tolov_yoz_v1', 61, 61, ob, null, 1000, '2026-12-20', null, null, U());
 await db.exec(`update t2_tomon_aloqa set holat = 'faol' where id in (1001, 1005); update t2_tomon_grant set holat = 'bekor' where aloqa_id = 1005`); await grant(1005, 1, 11, 101, 'obyekt_holat', 'f2', 'shartnoma_xulosa', 'tolov_holati');
 await aloqa(1041, 1, 61, 'pudratchi', 'zakazchik'); await grant(1041, 1, 11, 102, 'obyekt_holat', 'f2', 'shartnoma_xulosa', 'tolov_holati'); await aloqa(1042, 61, 71, 'zakazchik', 'texnadzor');
@@ -600,6 +600,24 @@ teng((await q(`select muddat::text m from t2_tomon_murojaat where aosr_id = 406 
 const t406 = await taqdim(1047, 406, 'aosr'); await call('t2_tomon_qaror_v1', 21, 11, t406.id, 'qabul', null);
 teng([await V('select holat from t2_aosr where id = 406'), son(await V(`select count(*) from t2_tomon_murojaat where aosr_id = 406 and holat in ('ochiq','bajarildi')`))], ['tasdiqlangan', 0], 'akt qabul qilinsa ochiq chaqiruvi ham yopiladi');
 await db.exec(`update t2_tomon_aloqa set holat = 'yopilgan' where id = 1047; update t2_tomon_aloqa set holat = 'faol' where id = 1001`);
+// RUXSAT RO'YXATI: ro'yxatda yo'q har rol (mehmon, noma'lum ham) aktni qabul qilmaydi va to'lov xabarini yozmaydi; ish beruvchilar esa qila oladi.
+await grant(1043, 1, 11, 101, 'obyekt_holat', 'f2', 'aosr', 'tolov_holati'); let nav = 411; const natija = {};
+await db.exec(`insert into t2_yonalish(kalit,nom,nom_ru,guruh,qollanish,eski_taxalluslar,tartib) values ('kelajak_roli','Kelajak roli','Новая роль','boshqa','{munosabat}','{}',999)`); // keyin qo'shiladigan rol ham sukutda yopiq
+for (const rol of [...(await q(`select kalit from t2_yonalish where faol and 'munosabat' = any(qollanish) order by 1`)).map((x) => x.kalit)]) {
+  await db.query('update t2_tomon_aloqa set qabul_rol = $1 where id = 1043', [rol]);
+  const bir = async (resurs) => { const t = await taqdim(1043, nav, resurs).catch((e) => ({ code: e.message.slice(0, 13) })); if (!t.id) return 'yuborilmaydi'; const r = await call('t2_tomon_qaror_v1', 174, 74, t.id, 'qabul', null); return r.ok ? 'qabul' : r.code; };
+  const f2 = await bir('f2'), aosr = await bir('aosr'); const tx = await call('t2_zakazchik_tolov_yoz_v1', 174, 74, 101, null, 1000, '2026-12-20', null, null, U()).catch((e) => ({ code: e.message }));
+  natija[rol] = [f2, aosr, tx.ok ? 'xabar' : tx.code]; nav++; }
+const YOPIQ = ['TOMON_QAROR_EMAS', 'TOMON_QAROR_EMAS', 'ALOQA_YOQ'];
+const KUTILGAN = Object.fromEntries(Object.keys(natija).map((r) => [r, YOPIQ])); for (const r of ['buyurtmachi', 'buyurtmachi_davlat', 'direksiya']) KUTILGAN[r] = ['qabul', 'qabul', 'xabar'];
+Object.assign(KUTILGAN, { texnadzor: ['qabul', 'qabul', 'ALOQA_YOQ'], loyihachi: ['TOMON_QAROR_EMAS', 'qabul', 'ALOQA_YOQ'], mualliflik_nazorati: ['TOMON_QAROR_EMAS', 'qabul', 'ALOQA_YOQ'], subpudratchi: ['yuborilmaydi', 'TOMON_QAROR_EMAS', 'ALOQA_YOQ'] });
+assert.ok(['mehmon', 'haydovchi', 'laboratoriya', 'yetkazuvchi', 'brigada', 'tashuvchi', 'texnika_ijarachi', 'bank'].every((r) => natija[r]), 'rollar ro‘yxati to‘liq: ' + Object.keys(natija));
+teng(natija, KUTILGAN, `${Object.keys(natija).length} ta rolning har biri: akt qabuli va to‘lov xabari faqat ruxsat ro‘yxatidagilarga`);
+await db.exec(`update t2_tomon_aloqa set qabul_rol = 'taminotchi' where id = 1043`);
+// Ko'rikka chaqiruv faqat obyekt ochilgan tomonga boradi.
+await aloqa(1048, 1, 74, 'pudratchi', 'buyurtmachi');
+await rad(chaqir(12, 1, 440, [1048], ertaga), /ROL_NOTOGRI/, 'obyekt ochilmagan buyurtmachiga chaqiruv ketmaydi');
+await grant(1048, 1, 11, 101, 'obyekt_holat'); teng((await chaqir(12, 1, 440, [1048], ertaga)).ok, true, 'obyekt ochilgach chaqiruv ketadi');
 
 
 // ───── 5. Ruxsat darajasi va rollback ─────
@@ -608,6 +626,18 @@ for (const m of [M4, M3, M2, M1]) await db.exec(oqi(m + '.rollback.sql'));
 for (const f0 of NISHON) assert.equal(await V('select pg_get_functiondef($1::regprocedure)', [f0]), eskiTarif[f0], 'rollback: ' + f0);
 n++; console.log(`  ok rollback ${NISHON.length} ta funksiyani harfma-harf qaytardi`);
 teng([son(await V(`select count(*) from information_schema.columns where table_name = 't2_shartnoma' and column_name = 'tugash_sana'`)), await V(`select to_regprocedure('public.t2_moliyachi_korinish_v1(bigint,bigint)')::text`)], [1, null], 'kiritilgan muddat rollbackda saqlanadi, yangi funksiyalar o‘chadi');
+for (const m of [M4, M3, M2, M1]) await db.exec(oqi(m + '.rollback.sql'));
+for (const f0 of NISHON) assert.equal(await V('select pg_get_functiondef($1::regprocedure)', [f0]), eskiTarif[f0], 'ikkinchi rollback: ' + f0);
+n++; console.log('  ok rollback ikkinchi marta ham xatosiz va hech narsani o‘zgartirmaydi');
+// Boshqa PR (#1352, 210700) to'lov xabarlari summasini o'z matni bilan yopgan holat: oldin ham, keyin ham qo'llansa oldinga va orqaga yuradi, uning matniga tegilmaydi.
+const TR = 't2_tomon_tolov_royxat_v1(bigint,bigint,text,text,integer)'; const trAsl = await V('select pg_get_functiondef($1::regprocedure)', [TR]);
+const trBoshqa = trAsl.replace(`'summa', t.summa,`, `'summa', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then t.summa end, 'summa_yashirin', true,`); assert.notEqual(trBoshqa, trAsl);
+await db.exec(trBoshqa); const trB = await V('select pg_get_functiondef($1::regprocedure)', [TR]);
+for (const m of [M1, M2, M3, M4]) await db.exec(oqi(m + '.sql')); for (const m of [M1, M2, M3, M4]) await db.exec(oqi(m + '.acceptance.sql'));
+const oraliq = await V('select pg_get_functiondef($1::regprocedure)', [TR]); for (const m of [M4, M3, M2, M1]) await db.exec(oqi(m + '.rollback.sql'));
+teng([oraliq === trB, await V('select pg_get_functiondef($1::regprocedure)', [TR]) === trB], [true, true], 'boshqa migratsiya oldin yopgan bo‘lsa: oldinga va orqaga xatosiz, uning matni saqlanadi');
+await db.exec(trAsl); await db.exec(oqi(M1 + '.sql')); await db.exec(trBoshqa); await db.exec(oqi(M1 + '.acceptance.sql')); await db.exec(oqi(M1 + '.rollback.sql'));
+teng(await V('select pg_get_functiondef($1::regprocedure)', [TR]) === trB, true, 'boshqa migratsiya keyin yopgan bo‘lsa ham rollback to‘xtamaydi'); await db.exec(trAsl);
 for (const m of [M1, M2, M3, M4]) await db.exec(oqi(m + '.sql'));
 for (const m of [M1, M2, M3, M4]) await db.exec(oqi(m + '.acceptance.sql'));
 console.log(`tashqi-tomon: ${n} tekshiruv o‘tdi`);

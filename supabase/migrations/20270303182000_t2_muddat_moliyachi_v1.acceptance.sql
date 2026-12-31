@@ -14,10 +14,10 @@ begin
     if not (select p.prosecdef from pg_proc p where p.oid = to_regprocedure(f)) then raise exception 'ACC: % security definer emas', f; end if;
   end loop;
   for x in select * from (values
-    ('public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_obyekt_boyit_v1$q$),
-    ('public.t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', $q$_t2_tomon_obyekt_boyit_v1$q$)
-  ) as v(imzo, belgi) loop
-    if position(x.belgi in pg_get_functiondef(x.imzo::regprocedure)) = 0 then raise exception 'ACC: % yamalmagan (%)', x.imzo, x.belgi; end if;
+    ('public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_obyekt_boyit_v1$q$, null),
+    ('public.t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', $q$_t2_tomon_obyekt_boyit_v1$q$, null)
+  ) as v(imzo, belgi, orniga) loop
+    if position(x.belgi in pg_get_functiondef(x.imzo::regprocedure)) = 0 and coalesce(position(x.orniga in pg_get_functiondef(x.imzo::regprocedure)), 0) = 0 then raise exception 'ACC: % yamalmagan (%)', x.imzo, x.belgi; end if;
   end loop;
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 't2_shartnoma' and column_name = 'tugash_sana' and data_type = 'date') then
     raise exception 'ACC: t2_shartnoma.tugash_sana yo''q';

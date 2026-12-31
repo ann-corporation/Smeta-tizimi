@@ -32,11 +32,13 @@ returns boolean language sql stable security definer set search_path = public, p
        and public._t2_tomon_ruxsat_togri(v.beruvchi_kompaniya_id, p_m.beruvchi_kompaniya_id, 'aosr', 'korish', v.obyekt_id))
 $fn$;
 
--- Shu aloqadagi qarshi tomon ko'rikka chaqiriladimi (bank, subpudratchi, yetkazuvchi, laboratoriya - yo'q).
-create or replace function public._t2_chaqiruv_roli_v1(p_kompaniya_id bigint, p_aloqa_id bigint)
+-- Shu aloqadagi qarshi tomon ko'rikka chaqiriladimi: roli mos (bank, subpudratchi, yetkazuvchi, laboratoriya - yo'q) VA obyekt unga shu aloqa orqali ochilgan.
+create or replace function public._t2_chaqiruv_roli_v1(p_kompaniya_id bigint, p_aloqa_id bigint, p_obyekt_id bigint)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $fn$
   select coalesce((select public._t2_tomon_rolim_v1(case when a.taklif_kompaniya_id = p_kompaniya_id then a.qabul_kompaniya_id else a.taklif_kompaniya_id end, a.id)
     from public.t2_tomon_aloqa a where a.id = p_aloqa_id) in ('buyurtmachi', 'buyurtmachi_davlat', 'direksiya', 'texnadzor', 'inspeksiya', 'mualliflik_nazorati', 'loyihachi', 'bosh_pudratchi'), false)
+     and exists (select 1 from public.t2_tomon_aloqa a where a.id = p_aloqa_id
+       and public._t2_tomon_aloqa_obyekt_v1(a.id, case when a.taklif_kompaniya_id = p_kompaniya_id then a.qabul_kompaniya_id else a.taklif_kompaniya_id end, p_obyekt_id))
 $fn$;
 
 create or replace function public._t2_chaqiruv_vakillari_v1(p_m public.t2_tomon_murojaat)
@@ -87,8 +89,8 @@ begin
   foreach v_al in array v_alar loop
     select * into a from public.t2_tomon_aloqa where id = v_al and p_kompaniya_id in (taklif_kompaniya_id, qabul_kompaniya_id);
     if not found or a.holat <> 'faol' then raise exception 'ALOQA_YOQ: chaqiriladigan tomon bilan faol aloqa yo''q' using errcode = '22023'; end if;
-    if not public._t2_chaqiruv_roli_v1(p_kompaniya_id, a.id) then
-      raise exception 'ROL_NOTOGRI: ko''rikka buyurtmachi, nazorat, loyihachi yoki bosh pudratchi chaqiriladi' using errcode = '22023';
+    if not public._t2_chaqiruv_roli_v1(p_kompaniya_id, a.id, s.obyekt_id) then
+      raise exception 'ROL_NOTOGRI: ko''rikka obyekt ochilgan buyurtmachi, nazorat, loyihachi yoki bosh pudratchi chaqiriladi' using errcode = '22023';
     end if;
     v_i := v_i + 1; v_op := md5(p_operation_id::text || ':' || v_i)::uuid;
     r := public.t2_tomon_murojaat_yarat_v1(p_actor_id, p_kompaniya_id, v_al, 'korik_chaqiruv',
@@ -128,49 +130,51 @@ do $mig$
 declare d text; x record; n integer;
 begin
   for x in select * from (values
-    (1, 'public.t2_tomon_murojaat_yarat_v1(bigint,bigint,bigint,text,text,text,text,date,bigint,text,uuid)', $q$KORIK_SANA_KERAK$q$, 1, $q$  if v_muh not in ('past','oddiy','yuqori','kritik') then$q$,
+    (1, 'public.t2_tomon_murojaat_yarat_v1(bigint,bigint,bigint,text,text,text,text,date,bigint,text,uuid)', $q$KORIK_SANA_KERAK$q$, null, 1, $q$  if v_muh not in ('past','oddiy','yuqori','kritik') then$q$,
       $q$  if p_turi = 'korik_chaqiruv' and (p_muddat is null or p_muddat < current_date
-     or not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) or not public._t2_chaqiruv_roli_v1(p_kompaniya_id, a.id)) then
-    return jsonb_build_object('ok', false, 'code', 'KORIK_SANA_KERAK', 'error', 'Ko''rikka chaqirish uchun o''z obyektingizni, bugundan keyingi sanani va buyurtmachi yoki nazorat tomonini tanlang');
+     or not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) or not public._t2_chaqiruv_roli_v1(p_kompaniya_id, a.id, p_obyekt_id)) then
+    return jsonb_build_object('ok', false, 'code', 'KORIK_SANA_KERAK', 'error', 'Ko''rikka chaqirish uchun o''z obyektingizni, bugundan keyingi sanani va obyekt ochilgan buyurtmachi yoki nazorat tomonini tanlang');
   end if;
   if v_muh not in ('past','oddiy','yuqori','kritik') then$q$),
-    (2, 'public._t2_murojaat_tomoni_v1(bigint,public.t2_tomon_murojaat)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$    when n.id is null then p_kompaniya_id in (p_m.beruvchi_kompaniya_id, p_m.ijrochi_kompaniya_id)$q$,
+    (2, 'public._t2_murojaat_tomoni_v1(bigint,public.t2_tomon_murojaat)', $q$_t2_chaqiruv_vakilimi_v1$q$, null, 1, $q$    when n.id is null then p_kompaniya_id in (p_m.beruvchi_kompaniya_id, p_m.ijrochi_kompaniya_id)$q$,
       $q$    when n.id is null then p_kompaniya_id in (p_m.beruvchi_kompaniya_id, p_m.ijrochi_kompaniya_id) or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)$q$),
-    (3, 'public._t2_murojaat_menda_v1(bigint,public.t2_tomon_murojaat,text)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$when 'menga' then p_m.ijrochi_kompaniya_id = p_kompaniya_id
+    (3, 'public._t2_murojaat_menda_v1(bigint,public.t2_tomon_murojaat,text)', $q$_t2_chaqiruv_vakilimi_v1$q$, null, 1, $q$when 'menga' then p_m.ijrochi_kompaniya_id = p_kompaniya_id
     when 'mendan' then p_m.ijrochi_kompaniya_id <> p_kompaniya_id or$q$,
       $q$when 'menga' then p_m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)
     when 'mendan' then (p_m.ijrochi_kompaniya_id <> p_kompaniya_id and not public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)) or$q$),
-    (4, 'public._t2_tomon_hodisa_oluvchi_v1(bigint,bigint,bigint)', $q$_t2_chaqiruv_vakillari_v1$q$, 1, $q$unnest(array[m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)]) x$q$,
+    (4, 'public._t2_tomon_hodisa_oluvchi_v1(bigint,bigint,bigint)', $q$_t2_chaqiruv_vakillari_v1$q$, null, 1, $q$unnest(array[m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)]) x$q$,
       $q$unnest(array[m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)] || public._t2_chaqiruv_vakillari_v1(m)) x$q$),
-    (5, 'public._t2_murojaat_vakil_idlar_v1(bigint,text,boolean)', $q$x.turi = 'korik_chaqiruv'$q$, 1, $q$x.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)))
+    (5, 'public._t2_murojaat_vakil_idlar_v1(bigint,text,boolean)', $q$x.turi = 'korik_chaqiruv'$q$, null, 1, $q$x.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)))
   ), k as$q$,
       $q$x.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)))
         or (x.turi = 'korik_chaqiruv' and p_kompaniya_id not in (x.beruvchi_kompaniya_id, x.ijrochi_kompaniya_id)
             and x.obyekt_id in (select v.obyekt_id from public.t2_tomon_vakolat v where v.vakil_kompaniya_id = p_kompaniya_id and v.holat = 'faol'))
   ), k as$q$),
-    (6, 'public._t2_aosr_tasdiq_qorovul()', $q$m.turi <> 'korik_chaqiruv'$q$, 1, $q$where m.aosr_id = new.id and m.holat in$q$,
+    (6, 'public._t2_aosr_tasdiq_qorovul()', $q$m.turi <> 'korik_chaqiruv'$q$, null, 1, $q$where m.aosr_id = new.id and m.holat in$q$,
       $q$where m.aosr_id = new.id and m.turi <> 'korik_chaqiruv' and m.holat in$q$),
-    (7, 'public._t2_aosr_tasdiq_qorovul()', $q$Akt qabul qilindi$q$, 1, $q$    v := public._t2_lab_aosr_holat(new.id);$q$,
+    (7, 'public._t2_aosr_tasdiq_qorovul()', $q$Akt qabul qilindi$q$, null, 1, $q$    v := public._t2_lab_aosr_holat(new.id);$q$,
       $q$    update public.t2_tomon_murojaat set holat = 'yopildi', yopildi_vaqti = now(), yopish_izoh = 'Akt qabul qilindi', versiya = versiya + 1, yangilandi = now()
      where aosr_id = new.id and turi = 'korik_chaqiruv' and holat in ('ochiq', 'bajarildi');
     v := public._t2_lab_aosr_holat(new.id);$q$),
-    (8, 'public.t2_aosr_qayta_yubor_v1(bigint,bigint,bigint,text,uuid)', $q$m.turi <> 'korik_chaqiruv'$q$, 1, $q$where m.aosr_id = a.id and m.holat = 'ochiq'$q$,
+    (8, 'public.t2_aosr_qayta_yubor_v1(bigint,bigint,bigint,text,uuid)', $q$m.turi <> 'korik_chaqiruv'$q$, null, 1, $q$where m.aosr_id = a.id and m.holat = 'ochiq'$q$,
       $q$where m.aosr_id = a.id and m.turi <> 'korik_chaqiruv' and m.holat = 'ochiq'$q$),
-    (9, 'public.t2_aosr_remarklar_v1(bigint,bigint,bigint)', $q$m.turi <> 'korik_chaqiruv'$q$, 3, $q$where m.aosr_id = p_aosr_id and$q$,
+    (9, 'public.t2_aosr_remarklar_v1(bigint,bigint,bigint)', $q$m.turi <> 'korik_chaqiruv'$q$, null, 3, $q$where m.aosr_id = p_aosr_id and$q$,
       $q$where m.aosr_id = p_aosr_id and m.turi <> 'korik_chaqiruv' and$q$),
-    (10, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m)$q$, 1, $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id,$q$,
+    (10, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m)$q$, null, 1, $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id,$q$,
       $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m),$q$),
-    (11, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$case when m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m) then$q$, 1, $q$case when m.ijrochi_kompaniya_id = p_kompaniya_id then$q$,
+    (11, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$case when m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m) then$q$, null, 1, $q$case when m.ijrochi_kompaniya_id = p_kompaniya_id then$q$,
       $q$case when m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m) then$q$),
-    (12, 'public.t2_tomon_murojaat_tafsilot_v1(bigint,bigint,bigint)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id,$q$,
+    (12, 'public.t2_tomon_murojaat_tafsilot_v1(bigint,bigint,bigint)', $q$_t2_chaqiruv_vakilimi_v1$q$, null, 1, $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id,$q$,
       $q$'menga', m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m),$q$),
-    (13, 'public.t2_tomon_murojaat_javob_v1(bigint,bigint,bigint,text,bigint[])', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$m.ijrochi_kompaniya_id <> p_kompaniya_id or public._t2_tomon_murojaat_olish$q$,
+    (13, 'public.t2_tomon_murojaat_javob_v1(bigint,bigint,bigint,text,bigint[])', $q$_t2_chaqiruv_vakilimi_v1$q$, null, 1, $q$m.ijrochi_kompaniya_id <> p_kompaniya_id or public._t2_tomon_murojaat_olish$q$,
       $q$(m.ijrochi_kompaniya_id <> p_kompaniya_id and not public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, m)) or public._t2_tomon_murojaat_olish$q$),
-    (14, 'public.t2_nazorat_uy_v1(bigint,bigint)', $q$_t2_chaqiruv_menga_v1$q$, 1, $q$  return jsonb_build_object('ok', true, 'obyektlar', v_ob, 'jami', v_jami);$q$,
+    (14, 'public.t2_nazorat_uy_v1(bigint,bigint)', $q$_t2_chaqiruv_menga_v1$q$, null, 1, $q$  return jsonb_build_object('ok', true, 'obyektlar', v_ob, 'jami', v_jami);$q$,
       $q$  return jsonb_build_object('ok', true, 'obyektlar', v_ob, 'jami', v_jami, 'chaqiruvlar', public._t2_chaqiruv_menga_v1(p_kompaniya_id));$q$)
-  ) as v(tartib, imzo, belgi, soni, eski, yangi) order by tartib loop
+  ) as v(tartib, imzo, belgi, orniga, soni, eski, yangi) order by tartib loop
     d := pg_get_functiondef(x.imzo::regprocedure);
     continue when position(x.belgi in d) > 0;
+    -- orniga: shu himoyani boshqa migratsiya o'z matni bilan qo'ygan (belgimiz yo'q, shuning uchun rollback ham unga tegmaydi).
+    continue when position(x.orniga in d) > 0;
     n := (length(d) - length(replace(d, x.eski, ''))) / length(x.eski);
     if n <> x.soni then
       raise exception 'KORIK-CHAQIRUV: % drift (%) - kutilgan satr % marta, topildi %', x.imzo, x.belgi, x.soni, n;
@@ -180,13 +184,13 @@ begin
 end $mig$;
 
 revoke all on function public._t2_chaqiruv_vakilimi_v1(bigint,public.t2_tomon_murojaat) from public, anon, authenticated;
-revoke all on function public._t2_chaqiruv_roli_v1(bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_chaqiruv_roli_v1(bigint,bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_chaqiruv_vakillari_v1(public.t2_tomon_murojaat) from public, anon, authenticated;
 revoke all on function public._t2_chaqiruv_menga_v1(bigint) from public, anon, authenticated;
 revoke all on function public.t2_tomon_korik_chaqir_v1(bigint,bigint,bigint,bigint[],date,text,text,uuid) from public, anon, authenticated;
 revoke all on function public.t2_tomon_korik_chaqiruvlar_v1(bigint,bigint,bigint) from public, anon, authenticated;
 grant execute on function public._t2_chaqiruv_vakilimi_v1(bigint,public.t2_tomon_murojaat) to service_role;
-grant execute on function public._t2_chaqiruv_roli_v1(bigint,bigint) to service_role;
+grant execute on function public._t2_chaqiruv_roli_v1(bigint,bigint,bigint) to service_role;
 grant execute on function public._t2_chaqiruv_vakillari_v1(public.t2_tomon_murojaat) to service_role;
 grant execute on function public._t2_chaqiruv_menga_v1(bigint) to service_role;
 grant execute on function public.t2_tomon_korik_chaqir_v1(bigint,bigint,bigint,bigint[],date,text,text,uuid) to service_role;
