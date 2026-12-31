@@ -13,7 +13,8 @@ const SQL = readFileSync(join(process.cwd(), '../supabase/migrations/20270303132
 const imzo = (fn: string) => SQL.match(new RegExp(`create or replace function public\\.${fn}\\(([^)]*)\\)`))![1].split(',').map((a) => a.trim().split(/\s+/)[0]).sort();
 const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key', SESSIYA_KALIT: 'k'.repeat(32) };
 const OP = '22222222-2222-4222-8222-222222222222';
-const IZIN: Record<string, string[]> = { prorab: ['company.read', 'object.read', 'document.read', 'document.write'], omborchi: ['company.read', 'object.read', 'document.read', 'warehouse.receive', 'warehouse.write'], usta: ['company.read', 'self.work.write'] };
+const IZIN: Record<string, string[]> = { prorab: ['company.read', 'object.read', 'document.read', 'document.write'], omborchi: ['company.read', 'object.read', 'document.read', 'warehouse.receive', 'warehouse.write'], usta: ['company.read', 'self.work.write'],
+  sifat: ['company.read', 'object.read', 'document.read', 'quality.read', 'quality.inspect', 'quality.decide'] };
 afterEach(() => { vi.unstubAllGlobals(); otaKeshTozala(); vakolatKeshTozala(); ilovaKeshTozala(); });
 
 async function chaqir(qayer: 'yoz' | 'oqi', body: unknown, { rol = 'prorab', egasi = 17, status = 200, javob = { ok: true } as unknown } = {}) {
@@ -41,6 +42,17 @@ describe('yetkazuvchiga qaytarish shlyuzi', () => {
   });
   it('document.write yo‘q yoki yozuv begona — rad, RPC yo‘q', async () => {
     for (const s of [{ rol: 'omborchi' }, { rol: 'usta' }, { egasi: 18 }]) { const { res, rpc } = await chaqir('yoz', YOZ, s); expect(res.status).toBe(403); expect(rpc).toHaveLength(0); }
+  });
+  it('sifat qarori egasi document.write siz rad yozadi, yopadi va qaytaradi; omborchi va begona yozuv — rad', async () => {
+    const amallar = [YOZ, { amal: 'sklad_kirish_nazorat_yoz_v1', kompaniya_id: 17, obyekt_id: 5, harakat_id: 9, operation_id: OP, malumot: { natija: 'rad', izoh: 'Yoriq' } },
+      { amal: 'sklad_kirish_nazorat_yop_v1', kompaniya_id: 17, nazorat_id: 3, yop_amal: 'bekor', sabab: 'Xato yozildi', operation_id: OP }];
+    /* Ruxsat keshi odam bo'yicha: rol almashganda tozalanadi. */
+    const rolda: typeof chaqir = (q, b, o) => { otaKeshTozala(); vakolatKeshTozala(); ilovaKeshTozala(); return chaqir(q, b, o); };
+    for (const x of amallar) {
+      const a = await rolda('yoz', x, { rol: 'sifat' }); expect(a.res.status, JSON.stringify(a.json)).toBe(200); expect(a.rpc.map((r) => r.fn)).toEqual([`t2_${x.amal}`]);
+      for (const s of [{ rol: 'omborchi' }, { rol: 'sifat', egasi: 18 }]) { const b = await rolda('yoz', x, s); expect(b.res.status, x.amal + JSON.stringify(s)).toBe(403); expect(b.rpc).toHaveLength(0); }
+    }
+    const boshqa = await rolda('yoz', { amal: 'aosr_ijro_bekor_v1', kompaniya_id: 17, tur: 'sxema', id: 3, sabab: 'Xato yozildi', operation_id: OP }, { rol: 'sifat' }); expect(boshqa.rpc).toHaveLength(0);
   });
   it('o‘qish: obyekt bo‘yicha, aktor sessiyadan (document.read ni RPC ham tekshiradi)', async () => {
     const a = await chaqir('oqi', OQI, { javob: { ok: true, qaytarishlar: [] } }); expect(a.res.status).toBe(200); expect(a.rpc.map((x) => x.fn)).toEqual(['t2_yetkazuvchi_qaytarish_royxat_v1']); expect(Object.keys(a.rpc[0].args).sort()).toEqual(imzo('t2_yetkazuvchi_qaytarish_royxat_v1'));

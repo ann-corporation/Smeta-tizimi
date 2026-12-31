@@ -62,7 +62,7 @@ describe('sifat-yuk', () => {
 
   it('ruxsat: gateway va buyruq reyestri bir xil, o‘qish document.read; rad qarori va qaytarishni quality.decide ham yozadi', () => {
     for (const a of ['sklad_kirish_nazorat_yoz_v1', 'sklad_kirish_nazorat_yop_v1', 'yetkazuvchiga_qaytar_v1']) {
-      expect(dataPermission(a, true)).toBe('document.write|quality.decide');
+      expect(dataPermission(a, true)).toBe('document.write'); // tasniflash bitta ruxsat; «yoki» — reyestrda va sb-yoz da
       expect(writeCommandPermission(a)).toBe('document.write|quality.decide');
     }
     for (const a of ['aosr_ijro_sxema_yoz_v1', 'aosr_ijro_geodez_yoz_v1', 'aosr_ijro_bekor_v1']) {
