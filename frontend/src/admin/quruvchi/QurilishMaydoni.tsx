@@ -1,6 +1,6 @@
 /**
  * QurilishMaydoni.tsx — /admin/maydon: quruvchi (bosh pudratchi / subpudratchi) tomonining kundalik maydon ekrani. 8 ko'rinish, hammasi
- * MAVJUD yozuvlardan quriladi (yangi kiritish yo'q — «bir marta kiritish»): Bugun, Brigada, Texnika, Kirish nazorati, Ijro to'liqligi, Geodezist (navbat + akt),
+ * MAVJUD yozuvlardan quriladi (yangi kiritish yo'q — «bir marta kiritish»): Bugun, Brigada, Texnika, Kirish nazorati, Ijro to'liqligi, Sifat rejasi (PPR va nazorat nuqtalari), Geodezist (navbat + akt),
  * Remarklar, Hafta. Har ko'rinish o'z manbasini ko'rsatadi; o'qilmagan manba — «ma'lumot yo'q» (sabab bilan), 0 emas. Pul yo'q.
  * Telefon: 390 px — tablar gorizontal aylanadi, jadval o'rniga kartalar.
  * Kiritish (20270212014100, maydon-yozuv.tsx): Bugun — to'xtalish, master talabnomasi, buyurtmachiga kunlik hisobot; Brigada — obyekt
@@ -24,6 +24,7 @@ import { BugunYozuvlar, BrigadaYozuvlar } from './maydon-yozuv';
 import { GeodezistKorinish } from './sifat-korinish';
 import { TopshirishKorinish } from './TopshirishKorinish';
 
+const SifatRejaKorinish = lazy(() => import('./SifatRejaKorinish').then((m) => ({ default: m.SifatRejaKorinish })));
 const IshJurnali = lazy(() => import('../zakazchik/IshJurnali').then((m) => ({ default: m.IshJurnali })));
 
 export const MAYDON_TABLAR = [
@@ -32,6 +33,7 @@ export const MAYDON_TABLAR = [
   { kod: 'texnika', nom: 'Texnika jurnali' },
   { kod: 'kirish', nom: 'Kirish nazorati' },
   { kod: 'ijro', nom: 'Ijro hujjatlari' },
+  { kod: 'reja', nom: 'Sifat rejasi' },
   { kod: 'topshirish', nom: 'Ijro reestri va topshirish' },
   { kod: 'jurnal', nom: 'Ish jurnallari' },
   { kod: 'geodezist', nom: 'Geodezist' },
@@ -129,6 +131,7 @@ export default function QurilishMaydoni() {
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}
+            {tab === 'reja' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><SifatRejaKorinish key={obyektId} kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></Suspense>}
             {tab === 'topshirish' && <TopshirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} pudratchi={joriy?.nom} />}
             {tab === 'jurnal' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><IshJurnali key={obyektId} kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} obyekt={obyektId} /></Suspense>}
             {tab === 'geodezist' &&<GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}

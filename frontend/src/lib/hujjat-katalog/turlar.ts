@@ -78,6 +78,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('loyiha_bosh_reja', 'loyiha', 'Bosh reja va obodonlashtirish bo‘limi', 'Раздел ГП (генплан и благоустройство)', 'Site plan and landscaping section'),
   y('loyiha_tashkil', 'loyiha', 'Qurilishni tashkil etish loyihasi (QTL / POS)', 'Проект организации строительства (ПОС)', 'Construction organisation design'),
   y('loyiha_ish_ishlab_chiqarish', 'loyiha', 'Ishlarni bajarish loyihasi (PPR)', 'Проект производства работ (ППР)', 'Work execution design'),
+  y('texnologik_karta', 'loyiha', 'Texnologik karta', 'Технологическая карта', 'Process method card'),
   y('chizma', 'loyiha', 'Chizma (varaq)', 'Чертёж (лист)', 'Drawing sheet'),
   y('chizma_reviziya', 'loyiha', 'Chizma reviziyasi / almashtirish varag‘i', 'Ревизия чертежа / замена листа', 'Drawing revision'),
   y('loyiha_ozgartirish', 'loyiha', 'Loyiha o‘zgartirish xabarnomasi', 'Извещение об изменении проекта', 'Design change notice'),

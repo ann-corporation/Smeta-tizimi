@@ -250,6 +250,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   aosr_ijro_sxema_yoz_v1: 'document.write',
   aosr_ijro_geodez_yoz_v1: 'document.write',
   aosr_ijro_bekor_v1: 'document.write',
+  aosr_ijro_ppr_yoz_v1: 'document.write',
+  aosr_ijro_nuqta_yoz_v1: 'document.write',
   kompaniya_logo_saqla: 'company.profile.update',
   nakrutka_podval_saqla: 'narx.write',
   nakrutka_podval_ochir: 'narx.write',

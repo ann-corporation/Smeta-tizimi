@@ -65,6 +65,13 @@ describe('/api/ruxsat', () => {
     expect(String((f.mock.calls[0] as unknown as [string])[0])).toMatch(/\/rpc\/t2_obyekt_ruxsat_saqla_v1$/);
     expect(yuk(f)).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 5, p_obyekt_id: 31, p_ruxsat_id: null, p_tur: 'elektr_tsh', p_fayl_id: 501, p_masul_id: 13, p_operation_id: OP });
   });
+  it('ariza sanasi yuborilsa — kengaytirilgan RPC; yangi tur va holat qabul qilinadi, yaroqsiz sana rad', async () => {
+    const f = vi.fn(async () => rpcJ({ ok: true, id: 9 })); vi.stubGlobal('fetch', f);
+    expect((await post({ ...asos, tur: 'foydalanish_topshirish', holat: 'tayyorlanmoqda', ariza_sana: null })).status).toBe(200);
+    expect(String((f.mock.calls[0] as unknown as [string])[0])).toMatch(/\/rpc\/t2_obyekt_ruxsat_saqla_v2$/);
+    expect(yuk(f)).toMatchObject({ p_tur: 'foydalanish_topshirish', p_holat: 'tayyorlanmoqda', p_ariza_sana: null });
+    expect(ruxsatPost({ ...asos, ariza_sana: '01.03.2027' })).toMatch(/YYYY-MM-DD/);
+  });
   it('rol ruxsatsiz (direktor/PTO/admin emas) 403; topilmadi 404; boshqa kod 400', async () => {
     for (const [kod, status] of [['ROL_RUXSATSIZ', 403], ['TOPILMADI', 404], ['OBYEKT_BEGONA', 400]] as const) {
       vi.stubGlobal('fetch', vi.fn(async () => rpcJ({ ok: false, code: kod })));

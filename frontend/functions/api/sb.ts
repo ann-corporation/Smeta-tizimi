@@ -256,6 +256,8 @@ export const onRequestPost: PagesFunction<{
         /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati jurnali va ijro sxemalari / geodezik hujjatlar (obyekt bo'yicha). stable; a'zolik + document.read RPC ichida. */
         sklad_kirish_nazorat_royxat_v1: 'obyekt_kompaniya_actor',
         aosr_ijro_royxat_v1: 'obyekt_kompaniya_actor',
+        /* PPR reestri va sifat rejasi (20270303164000) - stable; a'zolik + document.read + obyekt doirasi bazada. */
+        aosr_ijro_reja_royxat_v1: 'obyekt_kompaniya_actor',
         /* Ijro reestri: aktlarga biriktirilgan fayllar (20270221153000) - stable; a'zolik + document.read bazada. */
         aosr_fayl_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
@@ -1114,6 +1116,9 @@ export const onRequestPost: PagesFunction<{
         }
         if (rr.status === 404 && (so.soro === 'tolov_zanjir_v1' || so.soro === 'shartnoma_tolov_qabul_holat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ushlanma va yakuniy qabul hisobi bu bazada hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && so.soro === 'aosr_ijro_reja_royxat_v1') {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Sifat rejasi va PPR reestri bu bazada hali yoqilmagan.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {

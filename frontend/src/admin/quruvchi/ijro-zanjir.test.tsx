@@ -48,6 +48,19 @@ describe('IjroKorinish — akt hajmi', () => {
     expect(karta('Ish 4').textContent).toContain('Akt o‘zi o‘zgartirilmaydi. Tekshiring: № 104');
     expect(within(karta('Ish 4')).queryByTestId('qolgan-hajm-akt')).toBeNull();
   });
+  it('PPR holati: har ishda belgi, soni va «faqat shular»; o‘qilmasa «yo‘q» deyilmaydi', () => {
+    const ppr = { id: 1, tur: 'ppr', nom: 'P', raqam: '1', reviziya: null, holat: 'tasdiqlangan', amalBoshi: '2026-01-01', amalTugash: null, ishlar: [1, 2] };
+    const reja = { ok: true, data: { pprlar: [ppr, { ...ppr, id: 2, holat: 'qoralama', amalBoshi: null, ishlar: [3] }], nuqtalar: [] }, tashlandi: 0 } as unknown as P['tayyorReja'];
+    ichida(<IjroKorinish kompaniyaId={1} obyektId={7} tayyor={tayyor} tayyorSifat={sifat} tayyorReja={reja} />);
+    expect(screen.getByTestId('ijro-pprsiz').textContent).toContain('Tasdiqlangan PPR yoki texnologik kartasi yo‘q: 2');
+    expect(karta('Ish 1').textContent).toContain('PPR / texkarta tasdiqlangan');
+    fireEvent.click(within(screen.getByTestId('ijro-pprsiz')).getByRole('button'));
+    expect(screen.getAllByTestId('ijro-qator').map((x) => /PPR \/ texkarta [a-z‘]+/.exec(x.textContent!)?.[0]).sort()).toEqual(['PPR / texkarta tasdiqlanmagan', 'PPR / texkarta yo‘q']);
+    cleanup();
+    ichida(<IjroKorinish kompaniyaId={1} obyektId={7} tayyor={tayyor} tayyorSifat={sifat} tayyorReja={{ ok: false, yoq: true, sabab: 'x' }} />);
+    expect(screen.queryByTestId('ijro-pprsiz')).toBeNull();
+    expect(screen.queryByText('PPR / texkarta yo‘q')).toBeNull();
+  });
   it('bir bosishda faqat shu ishga qolgan hajm qoralamasi; server rad etsa sababi odam tilida', async () => {
     m.qoralama.mockResolvedValueOnce({ ok: true, yaratildi: [{ qator_id: 1, aosr_id: 9, raqam: 'A-0009', hajm: 6 }], otkazildi: [] }).mockResolvedValueOnce({ ok: true, yaratildi: [], otkazildi: [{ qator_id: 1, sabab: 'oldingi_hajm_nomalum' }] });
     och();
