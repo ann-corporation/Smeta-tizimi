@@ -217,7 +217,8 @@ test.describe('Akt va ijro reestri', () => {
     await page.getByTestId('qolgan-hajm-akt').first().click();
     await expect(matn(page, /Qolgan hajmga qoralama bor: №/)).toBeVisible(); await expect(page.getByTestId('qolgan-hajm-akt')).toHaveCount(0);
 
-    /* Reestr va to'plam bepul (egasi 2026-12-31): fayl tushadi, token so'rovi umuman ketmaydi. */
+    await sog(k);
+    /* Reestr va to'plam bepul (egasi 2026-12-31): fayl tushadi, token so'rovi umuman ketmaydi. QR nusxasi sinalmaydi (sahnada fayl ombori yo'q). */
     await page.getByTestId('toplam-tugma').click();
     for (const [nom, tur] of [['Reestr (Excel)', /\.xlsx$/], ['Reestr (PDF)', /\.pdf$/], ['To‘plam (ZIP)', /\.zip$/]] as const) {
       const tushdi = page.waitForEvent('download', { timeout: 30_000 });
@@ -225,7 +226,6 @@ test.describe('Akt va ijro reestri', () => {
       const fayl = await tushdi; expect(fayl.suggestedFilename()).toMatch(tur); expect(statSync(await fayl.path()).size).toBeGreaterThan(2000);
     }
     expect(k.javob.filter((j) => /token_sarfla/.test(j.nom)).map((j) => j.nom)).toEqual([]);
-    await sog(k);
 
     /* Hamma bo'limni o'qiy olmaydigan rol to'plamni yig'a olmaydi. */
     await kir(k, 'K', 'omborchi', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
