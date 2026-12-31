@@ -27,6 +27,8 @@ const sbYoz = (h: MockHolat, amal: string) => h.log.filter((l) => l.yol === '/ap
 
 test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopitelniy → eksport', async ({ page }) => {
   test.setTimeout(120_000);
+  // Namuna ma'lumoti 2026-yil dekabriga yozilgan (OY): brauzer soati ham shu oyda yursin, aks holda oy almashsa «shu oyda fakt» topilmaydi.
+  await page.clock.install({ time: new Date('2026-12-15T06:00:00Z') });
   const h = await mockBffOrnat(page, ptoSozlama());
   const sahifaXatolari: string[] = [];
   page.on('pageerror', (e) => sahifaXatolari.push(e.message));
