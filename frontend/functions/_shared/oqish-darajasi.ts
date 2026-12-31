@@ -24,7 +24,7 @@ export const OQISH_ANIQ: Readonly<Record<string, string>> = {
   qarz_svod_v1: 'financial.read|accounting.read',
   /* Kadrlar: ro'yxat hr.read; maosh ustuni alohida (PUL_USTUNLARI). «Mening oyligim» - har a'zo faqat o'z qatorini oladi. */
   kadr_royxat: 'hr.read', hr_xodimlar_v1: 'hr.read|payroll.read|hr.tabel.write', hr_oy_v1: 'hr.read|hr.tabel.write', hr_kpi_v1: 'payroll.read', hr_qoida_v1: 'hr.read|payroll.read|hr.write',
-  hr_men_v1: 'company.read', modul_holat_v1: 'company.read',
+  hr_men_v1: 'company.read', hr_taqsim_ol_v1: 'payroll.read|hr.tabel.write', tomon_kunlik_hisobot_v1: 'object.read', modul_holat_v1: 'company.read',
 };
 
 /** /api/hujjat-nazorat GET amallari: bazadagi funksiyalarning bir qismi faqat a'zolikni tekshiradi. Har amal shu yerda; ro'yxatda yo'g'i yopiq (test handlerdagi amallar bilan solishtiradi). */
@@ -74,7 +74,8 @@ export const HUJJAT_OQISHI: Readonly<Record<string, HujjatOqishi>> = {
   sklad_kirim_royxat_v1: { pulsiz: 'kirim hajmi, narxsiz' }, sklad_markaziy_qoldiq_v1: { pulsiz: 'material hajmi' }, sklad_mjsh_holat_v1: { rpc: 'warehouse.read' }, sklad_partiya_izi_v1: { rpc: 'warehouse.read' },
   sklad_navbatim_v1: { pulsiz: 'o‘z navbati, hajm' }, zayavka_navbatim_v1: { rpc: 'accounting.write' }, bajarilmadi_royxat_v1: { rpc: 'fakt.read' }, prorab_bugun_v1: { rpc: 'fakt.read' },
   shartnoma_hujjat_royxat_v1: { yashiradi: 'baza' }, shartnoma_oylik_paket_tekshir_v1: { pulsiz: 'oy yopilganmi belgisi' }, fayl_explorer_v1: { pulsiz: 'fayl nomlari' },
-  hr_hse_royxat_v1: { pulsiz: 'ism, lavozim, instruktaj' }, hse_kengaytma_v1: { pulsiz: 'xavfsizlik yozuvlari' },
+  hr_hse_royxat_v1: { pulsiz: 'ism, lavozim, instruktaj' }, hse_kengaytma_v1: { pulsiz: 'xavfsizlik yozuvlari; jabrlanuvchi ma’lumotini baza o‘zi yashiradi (_t2_hse_shaxsiy_v1)' },
+  hse_xabarlar_v1: { pulsiz: 'xavf xabarlari; kim berganini baza faqat muhandis va rahbarga beradi' },
   yb_ol_v1: { rpc: 'procurement.read' }, ish_kartasi_ol_v1: { rpc: 'smeta.read' }, naryad_ol_v1: { rpc: 'self.work.write' },
   token_holat_v1: { pulsiz: 'dastur balansi (tannarx tizim-maxfiy.ts da tozalanadi)' }, token_kvitansiya_royxat_v1: { pulsiz: 'dastur xizmati kvitansiyasi' }, token_referal_holat_v1: { pulsiz: 'o‘z taklif kodi' },
   faollik_holat_v1: { pulsiz: 'birinchi qadamlar' }, obuna_holat_v1: { pulsiz: 'dastur obunasi' }, obuna_rejalar_v1: { pulsiz: 'dastur tariflari' }, obuna_yuk_hisob_v1: { rpc: '_t2_obuna_boshqaruvchi_v1' },

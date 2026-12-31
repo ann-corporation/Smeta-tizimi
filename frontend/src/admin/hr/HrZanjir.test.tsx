@@ -32,6 +32,12 @@ it('varaqa xodimga summasiz, havola bilan yuboriladi', async () => {
   expect(arg.matn).not.toMatch(/879|1000/);
 });
 
+it('naryad keyin o\'zgargan: ulush qayta hisoblanayotgani aytiladi, eski naryad summasi jamiga kirmaydi', () => {
+  const varaqa = (eskirgan: boolean) => <MemoryRouter><HrVaraqa kid={3} kompaniyaNom="K" oy="2026-12" q={{ ...q, naryad_summa: 7777 }} ulush={null} eskirgan={eskirgan} tasdiqlangan={false} xodimUserId={null} /></MemoryRouter>;
+  const { rerender } = render(varaqa(true)); expect(screen.getByTestId('varaqa-eskirgan')).toBeTruthy(); expect(document.body.textContent).not.toMatch(/7[\s\u00a0]?777|8[\s\u00a0]?777/);
+  rerender(varaqa(false)); expect(screen.queryByTestId('varaqa-eskirgan')).toBeNull(); expect(document.body.textContent).toMatch(/7[\s\u00a0]?777/);
+});
+
 it('bayram bir bosishda kalendarga yoziladi', async () => {
   const qayta = vi.fn(async () => {});
   const kun = { sana: '2026-12-08', hafta: 2, tur5: 'ish', tur6: 'ish', nom: null };

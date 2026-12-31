@@ -5,6 +5,8 @@ import { t } from '../../i18n/til';
 import { yangiOperationId } from '../../api/supabase';
 import { hrKalendarSaqla, hrTabelSaqla, type HrOy, type HrTatil, type HrXodimlarJavob } from '../../api/t2-hr';
 import { TABEL_BELGILAR, TABEL_NOMI, bayramlarYil, ishKunlariK, tabelJamlari, tatildanTaklif, type TabelBelgi } from '../../lib/hr/hisob';
+import { tahrirKunlar, tahrirQator, tahrirQoldi, tahrirYoz, type TabelTahrir } from '../../lib/hr/tabel-tahrir';
+import { toast } from '../../umumiy/ui/Toast';
 import { yozNatija, type Qayta } from './umumiy';
 import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { FaqatKorish, Yozadi } from '../../umumiy/ui/FaqatKorish';
@@ -21,12 +23,13 @@ const TATIL_NOMI: Record<HrTatil['tur'], string> = { otpusk: 'Otpusk', otgul: 'O
 
 export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: HrXodimlarJavob; o: HrOy; qayta: Qayta }) {
   const xodimlar = useMemo(() => d.xodimlar.filter((x) => x.hr_bor), [d.xodimlar]);
-  const [tahrir, setTahrir] = useState<Record<number, Record<string, string>>>({});
+  const [tahrir, setTahrir] = useState<TabelTahrir>({});
   const [holatlar, setHolatlar] = useState<Record<number, 'qoralama' | 'tasdiqlangan'>>({});
   const yozadi = useRuxsat('hr.tabel.write');
   const [korinish, setKorinish] = useState<'kun' | 'oy'>(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? 'kun' : 'oy'));
   const saqlangan = (id: number) => o.tabel.find((x) => x.kadr_id === id);
-  const kunlari = (id: number) => tahrir[id] ?? saqlangan(id)?.kunlar ?? {};
+  const serverda = (id: number) => saqlangan(id)?.kunlar ?? {};
+  const kunlari = (id: number) => tahrirKunlar(serverda(id), tahrir[id]);
   const grafikOf = (id: number): 5 | 6 => xodimlar.find((x) => x.kadr_id === id)?.grafik ?? 5;
   const turi = (sana: string, g: 5 | 6) => { const k = o.kunlar.find((x) => x.sana === sana); return k ? (g === 6 ? k.tur6 : k.tur5) : 'ish'; };
 
@@ -36,21 +39,21 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
     const i = joriy ? TABEL_BELGILAR.indexOf(joriy) : -1;
     const yangi = { ...kunlari(id) };
     if (i + 1 >= TABEL_BELGILAR.length) delete yangi[String(kun)]; else yangi[String(kun)] = TABEL_BELGILAR[i + 1];
-    setTahrir((p) => ({ ...p, [id]: yangi }));
+    setTahrir((p) => tahrirYoz(p, id, serverda(id), yangi));
   };
   const qoy = (id: number, kun: number, belgi: string | null) => setTahrir((p) => {
-    const yangi = { ...(p[id] ?? saqlangan(id)?.kunlar ?? {}) };
+    const yangi = tahrirKunlar(serverda(id), p[id]);
     if (belgi) yangi[String(kun)] = belgi; else delete yangi[String(kun)];
-    return { ...p, [id]: yangi };
+    return tahrirYoz(p, id, serverda(id), yangi);
   });
-  const hammasiK = (id: number) => setTahrir((p) => ({ ...p, [id]: { ...kunlari(id), ...ishKunlariK(o.kunlar, grafikOf(id)) } }));
+  const hammasiK = (id: number) => setTahrir((p) => tahrirYoz(p, id, serverda(id), { ...tahrirKunlar(serverda(id), p[id]), ...ishKunlariK(o.kunlar, grafikOf(id)) }));
   const tatildan = () => setTahrir((p) => {
-    const n = { ...p };
+    let n = p;
     for (const x of xodimlar) {
       if (saqlangan(x.kadr_id)?.yopiq) continue;
-      const mavjud = kunlari(x.kadr_id);
+      const mavjud = tahrirKunlar(serverda(x.kadr_id), n[x.kadr_id]);
       const taklif = tatildanTaklif(o.tatillar, x.kadr_id, o.kunlar, grafikOf(x.kadr_id), mavjud);
-      if (Object.keys(taklif).length) n[x.kadr_id] = { ...mavjud, ...taklif };
+      if (Object.keys(taklif).length) n = tahrirYoz(n, x.kadr_id, serverda(x.kadr_id), { ...mavjud, ...taklif });
     }
     return n;
   });
@@ -58,10 +61,19 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
   const saqla = async (tasdiq: boolean) => {
     const idlar = new Set([...Object.keys(tahrir).map(Number), ...Object.keys(holatlar).map(Number), ...(tasdiq ? xodimlar.map((x) => x.kadr_id) : [])]);
     const qatorlar = [...idlar].filter((id) => !saqlangan(id)?.yopiq).map((id) => ({
-      kadr_id: id, kunlar: kunlari(id), holat: tasdiq ? ('tasdiqlangan' as const) : (holatlar[id] ?? saqlangan(id)?.holat ?? ('qoralama' as const)),
+      // Faqat o'zgartirilgan kunlar (tasdiqlashda - hammasi) va ular ko'ringan qiymat: orada yozilgan davomat bosilmaydi. Holat faqat shu yerda tanlangan bo'lsa ketadi.
+      ...tahrirQator(id, serverda(id), tahrir[id], tasdiq ? o.kunlar.map((k) => Number(k.sana.slice(8))) : undefined), ...(tasdiq ? { holat: 'tasdiqlangan' as const } : holatlar[id] ? { holat: holatlar[id] } : {}),
     }));
     if (!qatorlar.length) return false;
     const r = await hrTabelSaqla({ kompaniyaId: kid, oy, qatorlar, operationId: yangiOperationId() });
+    const qoldi = r.ok ? r.otkazildi ?? [] : [];
+    if (r.ok && r.code == null && qoldi.length) {
+      const ism = (id: number) => xodimlar.find((x) => x.kadr_id === id)?.ism ?? t('{n}-raqamli xodim', { n: id });
+      const zid = qoldi.filter((x) => x.sabab === 'ozgargan').map((x) => ism(x.kadr_id)); const boshqa = qoldi.filter((x) => x.sabab !== 'ozgargan').map((x) => ism(x.kadr_id));
+      toast([t('{n} xodim saqlandi.', { n: r.saqlandi ?? qatorlar.length - qoldi.length }), zid.length ? t('Orada boshqa odam o‘zgartirgan: {kim}. Yangi belgilarni ko‘rib, qayta saqlang.', { kim: zid.join(', ') }) : '',
+        boshqa.length ? t('Saqlanmadi (boshqa obyekt yoki brigadada, tasdiqlangan yoki ro‘yxatda yo‘q): {kim}.', { kim: boshqa.join(', ') }) : ''].filter(Boolean).join(' '), 'warn', undefined, 10000);
+      setTahrir((p) => tahrirQoldi(p, qoldi)); setHolatlar({}); await qayta(); return false;
+    }
     if (yozNatija(r, tasdiq ? 'Tabel tasdiqlandi' : 'Tabel saqlandi')) { setTahrir({}); setHolatlar({}); await qayta(); return true; }
     return false;
   };
@@ -78,7 +90,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {!yozadi && <FaqatKorish />}
-        {yozadi && <DavomatdanTugma kid={kid} oy={oy} d={d} mavjud={kunlari} onTaklif={(x) => setTahrir((p) => ({ ...p, ...Object.fromEntries(Object.entries(x).filter(([id]) => !saqlangan(Number(id))?.yopiq)) }))} />}
+        {yozadi && <DavomatdanTugma kid={kid} oy={oy} d={d} mavjud={kunlari} onTaklif={(x) => setTahrir((p) => Object.entries(x).filter(([id]) => !saqlangan(Number(id))?.yopiq).reduce((n, [id, kun]) => tahrirYoz(n, Number(id), serverda(Number(id)), kun), p))} />}
         {yozadi && <button type="button" className="fz-btn" onClick={tatildan}><Wand2 size={14} /> {t('Tasdiqlangan tatildan to‘ldirish')}</button>}
         {yozadi && <button type="button" className="fz-btn" onClick={() => void saqla(true)}><Check size={14} /> {t('Tabelni tasdiqlash')}</button>}
         <TabelKorishTugma kid={kid} oy={oy} d={d} o={o} />

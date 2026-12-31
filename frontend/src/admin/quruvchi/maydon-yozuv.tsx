@@ -3,16 +3,20 @@
  *   Bugun:   to'xtalish (sabab — bir bosish, javobgar sababdan), master talabnomasi (ish -> material -> miqdor), buyurtmachiga kunlik hisobot.
  *   Brigada: obyekt tabeli brigada bo'yicha (ma'lum soat oldindan to'ladi, manbasi bilan), brigada tarkibi, naryad qabul imzosi.
  * Server yangilanmagan (FUNKSIYA_YOQ) bo'lsa — shakllar o'chiq, sababi ekranda. 390 px da bir qo'l: tugmalar ≥ 44 px, bir ustun.
- * Oflayn navbat yo'q (sahifa navbatni qo'llamaydi): tarmoq bo'lmasa xabar chiqadi, kiritilgan qiymat shaklda qoladi; operation_id qayta
- * yuborishni xavfsiz qiladi (server ikki marta yozmaydi).
+ * Tabel, to'xtalish va talabnoma aloqa bo'lmasa telefonda qoladi va keyin o'zi ketadi (lib/quruvchi/maydon-navbat.ts); operation_id qayta yuborishni
+ * xavfsiz qiladi. Imzo, brigada tarkibi va kunlik hisobot navbatga QO'YILMAYDI: ular serverdagi yangi holatga bog'liq.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import {
-  brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, davomatYoz, funksiyaYoqmi, hisobotOl, hisobotlarOl, ishResurslariOl, ishlarOl, kodMatni,
-  kunlikHisobotYoz, naryadImzola, naryadImzolariOl, prostoyBekor, prostoyOl, prostoyYoz, talabnomaYoz, talabnomalarOl,
+  brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, funksiyaYoqmi, hisobotOl, hisobotlarOl, ishResurslariOl, ishlarOl, kodMatni,
+  hisobotYubor, kunlikHisobotYoz, naryadImzola, naryadImzolariOl, type ImzoNaryad, prostoyBekor, prostoyOl, talabnomalarOl,
   type HisobotQisqa, type MaydonNatija,
 } from '../../api/t2-maydon';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { xabarVaqti } from '../darvoza/HseXabarlar';
+import { keshOqi, keshYoz } from '../../lib/usta/navbat';
+import { maydonYoz, tabelAsosi } from '../../lib/quruvchi/maydon-navbat';
 import { naryadlarOl } from '../../api/t2-naryad';
 import { faktOl } from '../../api/t2-ish-jurnali';
 import { texnikaMalumotOl } from '../../api/t2-texnika-hujjat';
@@ -58,6 +62,10 @@ const Xabar = ({ x }: { x: { tur: 'ok' | 'xato'; matn: string } | null }) => (x 
 type XabarT = { tur: 'ok' | 'xato'; matn: string } | null;
 const xatoXabar = (r: { ok: boolean; code?: string }): XabarT => ({ tur: 'xato', matn: t(kodMatni(r.code)) });
 
+const NAVBATDA: XabarT = { tur: 'ok', matn: 'Telefonda saqlandi — internet qaytganda o‘zi yuboriladi.' };
+const navbatXabari = (): XabarT => ({ ...NAVBATDA!, matn: t(NAVBATDA!.matn) });
+const useAktor = (): number | null => useKompaniya().foydalanuvchi?.id ?? null;
+
 /** operation_id mazmunga bog'langan: xuddi shu yozuv qayta yuborilsa id bir xil (dublikat bo'lmaydi), tahrirlansa — yangi. */
 function useAmalId() {
   const o = useRef<{ kalit: string; id: string } | null>(null);
@@ -102,7 +110,7 @@ export async function bugunYozuvManbaOl(kompaniyaId: number, obyektId: number, b
   return { prostoy, talab, hisobotlar, brigadalar: b.ok ? b.brigadalar : [] };
 }
 
-export function BugunYozuvlar({ kompaniyaId, obyektId, bugun, tayyor }: { kompaniyaId: number; obyektId: number; bugun: string; tayyor?: BugunYozuvManba }) {
+export function BugunYozuvlar({ kompaniyaId, obyektId, bugun, tayyor, yangilik = 0 }: { kompaniyaId: number; obyektId: number; bugun: string; tayyor?: BugunYozuvManba; yangilik?: number }) {
   const [m, setM] = useState<BugunYozuvManba | null>(tayyor ?? null);
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -110,7 +118,7 @@ export function BugunYozuvlar({ kompaniyaId, obyektId, bugun, tayyor }: { kompan
     let tirik = true;
     bugunYozuvManbaOl(kompaniyaId, obyektId, bugun).then((x) => { if (tirik) setM(x); }, () => undefined);
     return () => { tirik = false; };
-  }, [kompaniyaId, obyektId, bugun, n, tayyor]);
+  }, [kompaniyaId, obyektId, bugun, n, tayyor, yangilik]);
   const yangila = () => setN((x) => x + 1);
   if (!m) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
   if (funksiyaYoqmi(m.prostoy as { ok: boolean; code?: string })) return <ServerYangilanmagan />;
@@ -135,7 +143,7 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
   const [ishOchiq, setIshOchiq] = useState(false);
   const [yuk, setYuk] = useState(false);
   const [x, setX] = useState<XabarT>(null);
-  const op = useAmalId();
+  const op = useAmalId(); const aktor = useAktor();
   const javobgar = jav ?? (sabab ? sukutJavobgar(sabab) : null);
   const tayyor = sabab != null && raqammi(soat) && musbat(songa(soat)) && songa(soat) <= 24 && (sabab !== 'boshqa' || izoh.trim() !== '');
   const qatorlar = m.prostoy.ok ? m.prostoy.qatorlar : [];
@@ -145,10 +153,10 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
     setYuk(true); setX(null);
     const yozuv = { kompaniyaId, obyektId, sana: bugun, soat: songa(soat), sabab, javobgar: jav, qatorId: ish?.qator_id ?? null, brigadaId: brigada,
       odamSoni: odam.trim() ? Number(odam) : null, izoh: izoh.trim() || null };
-    const r = await prostoyYoz({ ...yozuv, operationId: op.ol(yozuv) });
+    const r = await maydonYoz(op.ol(yozuv), aktor, { maydon: 'prostoy', yozuv, nom: PROSTOY_SABAB_NOMI[sabab] });
     setYuk(false);
-    if (!r.ok) { setX(xatoXabar(r)); return; }
-    setX({ tur: 'ok', matn: t('To‘xtalish yozildi') });
+    if (r.t === 'rad') { setX(xatoXabar({ ok: false, code: r.code })); return; }
+    setX(r.t === 'navbatda' ? navbatXabari() : { tur: 'ok', matn: t('To‘xtalish yozildi') });
     setSabab(null); setSoat(''); setJav(null); setJavOchiq(false); setIzoh(''); setOdam(''); setIsh(null); op.tozala(); yangila();
   };
   const bekor = async (p: MProstoy) => {
@@ -239,7 +247,7 @@ function TalabShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId:
   const [kerak, setKerak] = useState('');
   const [yuk, setYuk] = useState(false);
   const [x, setX] = useState<XabarT>(null);
-  const op = useAmalId();
+  const op = useAmalId(); const aktor = useAktor();
   useEffect(() => {
     if (!ish) { setResurslar(null); return; }
     let tirik = true;
@@ -252,10 +260,10 @@ function TalabShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId:
     if (!ish || !resurs || !yaroqli) return;
     setYuk(true); setX(null);
     const yozuv = { kompaniyaId, obyektId, ishQatorId: ish.qator_id, resursQatorId: resurs.qator_id, miqdor: songa(miqdor), kerakSana: kerak || null };
-    const r = await talabnomaYoz({ ...yozuv, operationId: op.ol(yozuv) });
+    const r = await maydonYoz(op.ol(yozuv), aktor, { maydon: 'talab', yozuv, nom: resurs.nom });
     setYuk(false);
-    if (!r.ok) { setX(xatoXabar(r)); return; }
-    setX({ tur: 'ok', matn: t('Talabnoma ta’minotga yuborildi') });
+    if (r.t === 'rad') { setX(xatoXabar({ ok: false, code: r.code })); return; }
+    setX(r.t === 'navbatda' ? navbatXabari() : { tur: 'ok', matn: t('Talabnoma ta’minotga yuborildi') });
     setIsh(null); setResurs(null); setMiqdor(''); setKerak(''); op.tozala(); yangila();
   };
   const taklif = resurs ? talabTaklif(resurs) : null;
@@ -301,6 +309,18 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
   const [x, setX] = useState<XabarT>(null);
   const [h, setH] = useState<KunlikHisobot | null>(null);
   const tokenYoq = HUJJAT_TURLARI.kunlik_hisobot.tokenYoq;
+  const [yub, setYub] = useState(false);
+  const op = useAmalId();
+  const yubor = async () => {
+    if (!h || yub) return;
+    setYub(true); setX(null);
+    try {
+      const r = await hisobotYubor({ kompaniyaId, hisobotId: h.id, operationId: op.ol(`hisobot-yubor:${h.id}`) });
+      if (!r.ok) { setX(xatoXabar(r)); return; }
+      setX({ tur: 'ok', matn: t('Yuborildi: {kim}', { kim: Array.isArray(r.oluvchilar) ? r.oluvchilar.join(', ') : '' }) });
+      await och(h.id); yangila();
+    } finally { setYub(false); }
+  };
   const och = async (id: number) => { const r = await hisobotOl(kompaniyaId, id); if (r.ok) setH(r.hisobot); else setX(xatoXabar(r)); };
   const yig = async () => {
     setYuk(true); setX(null);
@@ -331,6 +351,11 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
           <div className="font-semibold">№ {h.raqam}{h.versiya > 1 ? ` (${t('tahrir')} ${h.versiya})` : ''} · {h.sana.split('-').reverse().join('.')}</div>
           <div>{t('Odamlar')}: <b>{xul.keldi}</b> ({son(xul.odamSoat)} {t('odam-soat')}){xul.kelmadi ? ` · ${t('kelmadi')} ${xul.kelmadi}` : ''}</div>
           <div>{t('Ishlar')}: <b>{xul.ishSoni}</b> · {t('Texnika')}: <b>{xul.texnikaSoni}</b> · {t('To‘xtalish')}: <b>{son(xul.prostoySoat)}</b> {t('soat')} · {t('Talabnoma')}: <b>{xul.talabSoni}</b>{h.tarkib.foto_soni != null && <> · {t('Foto')}: <b>{h.tarkib.foto_soni}</b></>}</div>
+          {h.yuborildi != null && <div className="text-ok" data-testid="hisobot-yuborilgan">{t('Buyurtmachiga yuborilgan: {v}', { v: xabarVaqti(h.yuborildi) })}</div>}
+          {h.yuborildi === null && <>
+            <button type="button" className={`${tugma} fz-btn--primary mt-2 w-full`} disabled={yub} onClick={() => void yubor()}>{yub ? t('Yuborilmoqda…') : t('Buyurtmachiga yuborish')}</button>
+            <div className="mt-1 text-[11px] text-text-mute">{t('Buyurtmachi smetadagi ishlar, hajm, odam soni, texnika turi va to‘xtalish soatini ko‘radi. Ismlar, brigada nomi, sabablar, izoh va qo‘lda yozilgan ish nomi ketmaydi.')}</div>
+          </>}
           {h.tarkib.odamlar.length === 0 && <div className="text-[12px] text-warn">{t('Obyekt tabeli bugun to‘ldirilmagan — «Brigada» bo‘limida kiriting')}</div>}
         </div>
       )}
@@ -338,7 +363,7 @@ function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
       <div id="hisobot-yuklab-sabab" className="mt-1 text-[11px] text-text-mute">{t('Yuklab olish o‘chiq: kunlik hisobot uchun token narxi kaliti hali belgilanmagan (egasi qarori kerak). Hujjat raqami va mazmuni saqlangan, shu yerda ko‘rinadi.')}</div>
       {m.hisobotlar.ok && m.hisobotlar.qatorlar.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 text-[13px]" aria-label={t('So‘nggi hisobotlar')}>{m.hisobotlar.qatorlar.slice(0, 7).map((q) => (
-          <li key={q.id}><button type="button" className="min-h-[40px] w-full rounded border border-border px-2 py-1 text-left" onClick={() => och(q.id)}>№ {q.raqam} · {q.sana.split('-').reverse().join('.')}{q.versiya > 1 ? ` · ${t('tahrir')} ${q.versiya}` : ''}</button></li>
+          <li key={q.id}><button type="button" className="min-h-[40px] w-full rounded border border-border px-2 py-1 text-left" onClick={() => och(q.id)}>№ {q.raqam} · {q.sana.split('-').reverse().join('.')}{q.versiya > 1 ? ` · ${t('tahrir')} ${q.versiya}` : ''}{q.yuborildi ? ` · ${t('yuborilgan')}` : ''}</button></li>
         ))}</ul>
       )}
     </Qism>
@@ -350,7 +375,9 @@ export type BrigadaYozuvManba = {
   brigadalar: MaydonNatija<{ sana: string | null; brigadalar: MBrigada[]; kadrlar: MKadr[] }>;
   davomat: MaydonNatija<{ qatorlar: MDavomat[] }>;
   naryadlar: NaryadQisqa[] | null;
-  imzolar: MaydonNatija<{ qatorlar: MImzo[] }>;
+  imzolar: MaydonNatija<{ qatorlar: MImzo[]; naryadlar?: ImzoNaryad[] | null }>;
+  /** Aloqa yo'q: telefonda oxirgi saqlangan ro'yxat (qachon va qaysi kun uchun o'qilgan). */
+  eski?: { vaqt: number; kun: string };
 };
 export async function brigadaYozuvManbaOl(kompaniyaId: number, obyektId: number, kun: string): Promise<BrigadaYozuvManba> {
   const [brigadalar, davomat, naryadlar, imzolar] = await Promise.all([
@@ -363,21 +390,29 @@ export async function brigadaYozuvManbaOl(kompaniyaId: number, obyektId: number,
 export function BrigadaYozuvlar({ kompaniyaId, obyektId, kun, tayyor }: { kompaniyaId: number; obyektId: number; kun: string; tayyor?: BrigadaYozuvManba }) {
   const [m, setM] = useState<BrigadaYozuvManba | null>(tayyor ?? null);
   const [n, setN] = useState(0);
+  const aktor = useAktor();
   useEffect(() => {
     if (tayyor) return;
     let tirik = true;
-    brigadaYozuvManbaOl(kompaniyaId, obyektId, kun).then((x) => { if (tirik) setM(x); }, () => undefined);
+    const kalit = `maydon-tabel:${kompaniyaId}:${aktor ?? 0}:${obyektId}`;
+    brigadaYozuvManbaOl(kompaniyaId, obyektId, kun).then(async (x) => {
+      if (x.brigadalar.ok) void keshYoz(kalit, { ...x, eski: { vaqt: Date.now(), kun } });
+      /* Podvalda, aloqasiz ham tabel yozilsin: oxirgi ro'yxat ochiladi (saqlangani navbatda turadi). */
+      const k = !x.brigadalar.ok && x.brigadalar.code === 'TARMOQ' ? await keshOqi<BrigadaYozuvManba>(kalit) : null;
+      if (tirik) setM(k ?? x);
+    }, () => undefined);
     return () => { tirik = false; };
-  }, [kompaniyaId, obyektId, kun, n, tayyor]);
+  }, [kompaniyaId, obyektId, kun, n, tayyor, aktor]);
   const yangila = () => setN((x) => x + 1);
   if (!m) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
   if (funksiyaYoqmi(m.brigadalar)) return <ServerYangilanmagan />;
   if (!m.brigadalar.ok) return <div className="text-[13px] text-text-dim">{t(kodMatni(m.brigadalar.code))}</div>;
   return (
     <div className="flex flex-col gap-3" data-testid="maydon-brigada-yozuv">
+      {m.eski && <p role="status" className="m-0 text-[13px] text-warn" data-testid="tabel-eski">{t('Aloqa yo‘q: ro‘yxat oxirgi saqlangan holatda ({v}). Yozganingiz telefonda qoladi va keyin yuboriladi.', { v: xabarVaqti(new Date(m.eski.vaqt).toISOString()) })}</p>}
       <TabelShakl kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} b={m.brigadalar} davomat={m.davomat.ok ? m.davomat.qatorlar : []} davomatXato={m.davomat.ok ? null : m.davomat.code} yangila={yangila} />
       <TarkibShakl kompaniyaId={kompaniyaId} kun={kun} b={m.brigadalar} yangila={yangila} />
-      <ImzoShakl kompaniyaId={kompaniyaId} naryadlar={m.naryadlar} imzolar={m.imzolar.ok ? m.imzolar.qatorlar : []} yangila={yangila} />
+      <ImzoShakl kompaniyaId={kompaniyaId} naryadlar={(m.imzolar.ok ? m.imzolar.naryadlar : null) ?? m.naryadlar} imzolar={m.imzolar.ok ? m.imzolar.qatorlar : []} yangila={yangila} />
     </div>
   );
 }
@@ -397,16 +432,20 @@ function TabelShakl({ kompaniyaId, obyektId, kun, b, davomat, davomatXato, yangi
   useEffect(() => setQatorlar(boshlangich), [boshlangich]);
   const [yuk, setYuk] = useState(false);
   const [x, setX] = useState<XabarT>(null);
+  const op = useAmalId(); const aktor = useAktor();
   const qoy = (kadrId: number, o: Partial<TabelQator>) => setQatorlar((l) => l.map((q) => (q.kadr_id === kadrId ? { ...q, ...o, manba: null, manbaSana: null } : q)));
   const { yuk: yukRoyxat, sababKerak } = tabelYuk(qatorlar, davomat, kun);
   const xul = tabelXulosa(davomat, b.brigadalar, kun);
   const saqla = async () => {
     if (!yukRoyxat.length || sababKerak.length) return;
     setYuk(true); setX(null);
-    const r = await davomatYoz({ kompaniyaId, obyektId, sana: kun, qatorlar: yukRoyxat });
+    const yozuv = { kompaniyaId, obyektId, sana: kun, qatorlar: yukRoyxat };
+    const r = await maydonYoz(op.ol(yozuv), aktor, { maydon: 'tabel', yozuv, asos: tabelAsosi(yukRoyxat, davomat, kun) });
     setYuk(false);
-    if (!r.ok) { setX(xatoXabar(r)); return; }
-    setX({ tur: 'ok', matn: t('Tabel saqlandi: yangi {a}, o‘zgardi {b}', { a: Number(r.yangi ?? 0), b: Number(r.ozgardi ?? 0) }) });
+    if (r.t === 'rad') { setX(xatoXabar({ ok: false, code: r.code })); return; }
+    if (r.t === 'navbatda') { setX(navbatXabari()); return; }
+    op.tozala();
+    setX({ tur: 'ok', matn: t('Tabel saqlandi: yangi {a}, o‘zgardi {b}', { a: Number(r.natija.yangi ?? 0), b: Number(r.natija.ozgardi ?? 0) }) });
     yangila();
   };
   return (
@@ -499,7 +538,7 @@ function TarkibShakl({ kompaniyaId, kun, b, yangila }: { kompaniyaId: number; ku
   );
 }
 
-function ImzoShakl({ kompaniyaId, naryadlar, imzolar, yangila }: { kompaniyaId: number; naryadlar: NaryadQisqa[] | null; imzolar: MImzo[]; yangila: () => void }) {
+function ImzoShakl({ kompaniyaId, naryadlar, imzolar, yangila }: { kompaniyaId: number; naryadlar: Pick<NaryadQisqa, 'id' | 'raqam' | 'usta_nom' | 'brigada' | 'holat'>[] | null; imzolar: MImzo[]; yangila: () => void }) {
   const [x, setX] = useState<XabarT>(null);
   const royxat = (naryadlar ?? []).filter((n) => (IMZOLANADIGAN_HOLATLAR as readonly string[]).includes(n.holat)).slice(0, 30);
   const imzola = async (naryadId: number, rol: 'master' | 'brigadir') => {
@@ -515,10 +554,11 @@ function ImzoShakl({ kompaniyaId, naryadlar, imzolar, yangila }: { kompaniyaId: 
             <li key={nr.id} className="rounded border border-border px-2 py-1.5 text-[13px]" data-testid="imzo-qator">
               <div className="font-medium">№ {nr.raqam} · {nr.usta_nom}{nr.brigada ? ` · ${nr.brigada}` : ''}</div>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {(['master', 'brigadir'] as const).map((rol) => h[rol]
+                {(['master', 'brigadir'] as const).map((rol) => h[rol] && !h[rol]!.ozgargan
                   ? <span key={rol} className="inline-flex min-h-[40px] items-center rounded border border-ok px-2 text-[12px] text-ok">✓ {t(rol === 'master' ? 'Master' : 'Brigadir')} · {h[rol]!.imzolandi.slice(0, 10)}</span>
                   : <button key={rol} type="button" className={kichik} onClick={() => imzola(nr.id, rol)}>{t(rol === 'master' ? 'Master sifatida imzolash' : 'Brigadir sifatida imzolash')}</button>)}
               </div>
+              {(h.master?.ozgargan || h.brigadir?.ozgargan) && <p className="m-0 mt-1 text-[12px] text-warn" role="status">{t('Imzodan keyin hajm yoki narx o‘zgargan: {kim} imzosi eskirgan, qayta imzolash kerak.', { kim: (['master', 'brigadir'] as const).filter((r) => h[r]?.ozgargan).map((r) => t(r === 'master' ? 'Master' : 'Brigadir')).join(', ') })}</p>}
             </li>
           );
         })}</ul>

@@ -10,6 +10,7 @@
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { dalachimi, dalaHujjatlari } from '../_shared/dala-doira';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 
@@ -40,6 +41,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       const code = (j && j.code) || 'DOCUMENT_REGISTRY_FAILED';
       const status = /42501|a'zo|azo|membership/i.test(code + text) ? 403 : 502;
       return Response.json({ ok: false, code, xato: (j && j.message) || text.slice(0, 200) }, { status });
+    }
+    // Dala odami (usta, brigadir) kompaniya hujjatlari ro'yxatini emas, faqat o'zi ocha oladiganlarini ko'radi.
+    if (dalachimi(sess, kompaniyaId)) {
+      const hujjatlar = (Array.isArray(j.documents) ? j.documents : []) as Array<{ id: string }>;
+      const ruxsat = await dalaHujjatlari(ctx.env, Number(actorId), hujjatlar.map((d) => Number(d.id)));
+      if (!ruxsat) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE' }, { status: 503 });
+      const documents = hujjatlar.filter((d) => ruxsat.has(Number(d.id)));
+      return Response.json({ ...j, documents, health: [], jami: documents.length });
     }
     return Response.json(j);
   } catch (err: any) {

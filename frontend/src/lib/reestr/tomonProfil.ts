@@ -35,7 +35,7 @@ export const ROL_PROFILLARI: readonly RolProfil[] = [
   { rol: 'buyurtmachi', tugmalar: ['zakazchik', 'taqdimlar', 'murojaatlar', 'holat', 'documents'] },
   { rol: 'usta', tugmalar: ['fakt', 'm29', 'topshiriqlar', 'ish-joylarim'] },
   { rol: 'brigadir', tugmalar: ['fakt', 'm29', 'topshiriqlar', 'ish-joylarim'] },
-  { rol: 'omborchi', tugmalar: ['logistika', 'yuk-birjasi', 'topshiriqlar'] },
+  { rol: 'omborchi', tugmalar: ['logistika', 'm29', 'yuk-birjasi', 'topshiriqlar'] },
   { rol: 'taminotchi', tugmalar: ['logistika', 'tender', 'yuk-birjasi', 'yetkazuvchi'] },
   { rol: 'mexanik', tugmalar: ['erp', 'logistika', 'topshiriqlar'] },
   { rol: 'kadr', tugmalar: ['hr', 'erp', 'topshiriqlar'] },
@@ -67,12 +67,12 @@ export function rolTugmalari(rol: string | null | undefined): readonly string[] 
  *                 buyurtmachi, texnadzor, direktor — shu profil orqali HAVOLA qilinadi, takrorlanmaydi).
  * Yangi rolning o'z ekrani bo'lsa: shu yerga `BugunEkrani` qiymati va Bugun.tsx da xaritalash (1 qator).
  */
-export type BugunEkrani = 'usta' | 'qorovul' | 'ishchi' | 'hse' | 'haydovchi' | 'bosh_muhandis' | 'smetachi' | 'kassir' | 'mexanik' | 'tugmalar';
+export type BugunEkrani = 'usta' | 'qorovul' | 'ishchi' | 'hse' | 'haydovchi' | 'bosh_muhandis' | 'smetachi' | 'kassir' | 'mexanik' | 'geodezist' | 'tugmalar';
 
 export function bugunEkrani(rol: string | null | undefined, permissions?: readonly string[] | null, superadmin = false): BugunEkrani {
   if (superadmin) return 'tugmalar';
   if (rol === 'usta' || rol === 'brigadir') return 'usta';
-  if (rol === 'qorovul' || rol === 'ishchi' || rol === 'haydovchi') return rol;
+  if (rol === 'qorovul' || rol === 'ishchi' || rol === 'haydovchi' || rol === 'geodezist') return rol;
   if (rol === 'bosh_muhandis' || rol === 'smetachi' || rol === 'kassir' || rol === 'mexanik') return rol;
   if (rol === 'mehnat_muhofaza') return 'hse';
   if (permissions && permissions.includes('self.work.write') && !permissions.includes('fakt.write') && !permissions.includes('control.company.read')) return 'usta';

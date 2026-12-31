@@ -90,6 +90,7 @@ import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI, bugunToshkent } from '../lib/aosr
 import { aosrFaylniSaqla } from '../api/t2-aosr-imzo';
 import { AosrChizmaTanlash } from '../admin/loyihachi/AosrChizmaTanlash';
 import { OpsKpi, OpsKpiQator, OpsTablar } from '../components/kompaniya-ops/OpsUi';
+import { LabIlova } from '../admin/laboratoriya/LabIlova';
 import { SinovSorovYubor, type SorovKontekst } from '../admin/laboratoriya/SinovSorovYubor';
 import { SorovlarRoyxati } from '../admin/laboratoriya/SorovlarRoyxati';
 import { aosrSinovHolatiOl, type AosrSinovHolati } from '../api/t2-lab-sorov';
@@ -857,6 +858,7 @@ export default function TestAosr() {
           <OpsKpi nom={t('Laboratoriya protokollari')} rang={!yuklandi || oqishXato.lab ? undefined : labX.mosEmas ? 'var(--danger)' : 'var(--ok)'} qiymat={yuklandi && !oqishXato.lab ? protokollar.length : '—'}
             ost={yuklandi && !oqishXato.lab ? t('mos: {m} · mos emas: {e} · kutilmoqda: {k}', { m: labX.mos, e: labX.mosEmas, k: labX.kutilmoqda }) : nomalumOst(oqishXato.lab)} />
         </OpsKpiQator> : null}
+        {obyektId && kompaniyaId && yuklandi ? <LabIlova kompaniyaId={kompaniyaId} obyektId={obyektId} yangilash={aktlar} onOzgardi={yukla} /> : null}
         {obyektId ? <div className="flex flex-wrap items-center gap-2">
         <OpsTablar<'akt' | 'lab'> yorliq={t('Ijro hujjatlari bo‘limlari')} joriy={varaq} onTanla={setVaraq} tablar={[
           { id: 'akt', nom: t('Aktlar (АОСР)'), ikon: <ClipboardList />, soni: aktTayyor ? sonlar.haqiqiy : undefined },

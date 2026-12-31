@@ -55,6 +55,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   hse_hodisa_yoz_v1: 'document.write',
   hse_chora_yoz_v1: 'document.write',
   hse_bekor_v1: 'document.write',
+  hse_xabar_yoz_v1: 'quality.inspect|control.company.write', // xavf xabariga javob (20270303204000); hodisa ochish RPC ichida document.write ni ham talab qiladi
+  hse_hodisa_foto_v1: 'document.write',
   bux_boshlash_v1: 'financial.write',
   bux_hisob_saqla_v1: 'financial.write',
   bux_moslik_saqla_v1: 'financial.write',
@@ -244,9 +246,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjat, bekor — RPC ham document.write ni tekshiradi. */
   sklad_kirish_nazorat_yoz_v1: 'document.write',
   sklad_kirish_nazorat_yop_v1: 'document.write',
-  aosr_ijro_sxema_yoz_v1: 'document.write',
-  aosr_ijro_geodez_yoz_v1: 'document.write',
-  aosr_ijro_bekor_v1: 'document.write',
+  /* Geodezist (20270303202000): survey.write - faqat biriktirilgan obyektda, faqat o'z yozuvini bekor qiladi (RPC tekshiradi). */
+  aosr_ijro_sxema_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_geodez_yoz_v1: 'document.write|survey.write',
+  aosr_ijro_bekor_v1: 'document.write|survey.write',
   kompaniya_logo_saqla: 'company.profile.update',
   nakrutka_podval_saqla: 'narx.write',
   nakrutka_podval_ochir: 'narx.write',
@@ -330,7 +333,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   maydon_prostoy_bekor_v1: 'self.work.write|fakt.write',
   maydon_material_sorov_v1: 'self.work.write|procurement.write',
   maydon_naryad_imzo_v1: 'self.work.write|smeta.write',
+  maydon_naryad_taqsim_v1: 'hr.tabel.write',
   maydon_kunlik_hisobot_v1: 'fakt.write',
+  maydon_hisobot_yubor_v1: 'fakt.write',
+  maydon_odam_biriktir_v1: 'fakt.write', // faqat prorab, o'z obyekti va dala odami: chegarani RPC tekshiradi (20270303205300)
   /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
   zayavka_sorov_v1: 'procurement.write',
   zayavka_tasdiq_v1: 'procurement.approve',

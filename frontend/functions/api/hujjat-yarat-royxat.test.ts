@@ -55,6 +55,14 @@ describe('royxat', () => {
     expect(j.turlar.map((t) => t.tur)).toEqual(HUJJAT_KALITLARI);
     expect(j.turlar.find((t) => t.tur === 'aosr')).toMatchObject({ yasash: false, korinish: false, narx_token: null });
   });
+  it('F-2 ni ko\'rishga ruxsati yo\'q odamga 403 (qayta urinish emas); manba ishlamasa - 502', async () => {
+    for (const [code, status] of [['PERMISSION_DENIED', 403], ['TENANT_FORBIDDEN', 403], ['UPSTREAM', 502], [undefined, 502]] as const) {
+      mocks.reestr.mockResolvedValue({ ok: false, code, error: 'x' });
+      for (const b of [{ amal: 'royxat' }, { amal: 'korinish', tur: 'f2', akt_id: 246 }, { amal: 'yarat', tur: 'f2', akt_id: 246, format: 'xlsx' }]) expect((await onRequestPost(so({ ...b, kompaniya_id: 17, obyekt_id: 79 }))).status, `${b.amal} ${code}`).toBe(status);
+    }
+    mocks.reestr.mockResolvedValue({ ok: true, qatorlar: [AKT] }); mocks.svod.mockResolvedValue({ ok: false, code: 'PERMISSION_DENIED', error: 'x' });
+    expect((await onRequestPost(so({ amal: 'yarat', tur: 'forma3', shartnoma_id: 1, f3_id: 2, format: 'xlsx', kompaniya_id: 17, obyekt_id: 79 }))).status).toBe(403);
+  });
   it('narx jadvali o\'qilmasa - narx_token null (0 emas)', async () => {
     mocks.jadval.mockResolvedValue(null);
     const j = await (await onRequestPost(so({ amal: 'royxat', kompaniya_id: 17, obyekt_id: 79 }))).json() as { hujjatlar: Array<{ narx_token: unknown }> };

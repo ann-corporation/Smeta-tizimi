@@ -4,10 +4,11 @@
  * Holat oddiy so'zlarda: yuborildi → prorab qabul qildi → hisoblandi. «Bu oy ishlab topganim» = HR «Mening oyligim» ning donabay qismi (o'qiladi, hisoblanmaydi).
  * Self-contained: faqat props + hrMenOl; navigatsiyaga tegmaydi.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Camera, Mic, Minus, Plus } from 'lucide-react';
 import { hrMenOl } from '../../api/t2-hr';
 import { FotoDalil } from '../../components/foto-dalil/FotoDalil';
+import { naryadUlushi } from '../../lib/hr/zanjir';
 import { bajardimMumkin, boshqaQolgan, type NaryadSatr } from '../../lib/usta/naryad-ish';
 import { t } from '../../i18n/til';
 import { UstaHajmMaydon } from './UstaHajmMaydon';
@@ -27,7 +28,7 @@ export function OyDaromadi({ kid }: { kid: number }) {
     let faol = true;
     void hrMenOl(kid).then((r) => {
       if (!faol) return;
-      if ('qator' in r && r.qator) setV({ summa: r.qator.naryad_summa ?? null, soni: r.qator.naryad_soni ?? null }); else setV('xato');
+      if ('qator' in r && r.qator) setV({ summa: naryadUlushi(r.qator, r.naryad_ulush, r.naryad_ulush_eskirgan === true), soni: r.qator.naryad_soni ?? null }); else setV('xato');
     }).catch(() => faol && setV('xato'));
     return () => { faol = false; };
   }, [kid]);
@@ -40,23 +41,27 @@ export function OyDaromadi({ kid }: { kid: number }) {
   );
 }
 
-export function UstaNaryad({ kid, satrlar, onlayn, onBajardim }: {
+export function UstaNaryad({ kid, satrlar, onlayn, onBajardim, kamera }: {
   kid: number; satrlar: readonly NaryadSatr[]; onlayn: boolean;
-  onBajardim: (s: NaryadSatr, hajmUsta: number, izoh: string | null, tugadi: boolean) => unknown;
+  onBajardim: (s: NaryadSatr, hajmUsta: number, izoh: string | null, tugadi: boolean, surat?: Blob | null) => unknown;
+  /** «Bugun» ekranining yagona kamera tugmasi (siqish, tur tekshiruvi va asl nusxa o'sha yerda). */
+  kamera: (yozuv: string, tanlandi: (b: Blob) => void) => ReactNode;
 }) {
   const [tanlangan, setTanlangan] = useState<NaryadSatr | null>(null);
   const [hajm, setHajm] = useState(0);
   const [izoh, setIzoh] = useState('');
   const [band, setBand] = useState(false);
   const [yozmoqda, setYozmoqda] = useState(false);
+  /** Internetsiz olingan surat: «Bajardim» bilan birga navbatda turadi va o'zi ketadi. */
+  const [surat, setSurat] = useState<Blob | null>(null);
   const tanish = useRef<Tanish | null>(null);
   useEffect(() => () => { try { tanish.current?.stop(); } catch { /* ignore */ } }, []);
 
-  const och = (s: NaryadSatr) => { setTanlangan(s); setHajm(s.holat === 'yuborildi' && s.bajarilgan != null ? s.bajarilgan : s.qolgan || s.hajm); setIzoh(''); };
-  const yop = () => { setTanlangan(null); setHajm(0); setIzoh(''); };
+  const och = (s: NaryadSatr) => { setTanlangan(s); setHajm(s.holat === 'yuborildi' && s.bajarilgan != null ? s.bajarilgan : s.qolgan || s.hajm); setIzoh(''); setSurat(null); };
+  const yop = () => { setTanlangan(null); setHajm(0); setIzoh(''); setSurat(null); };
   /** Shu naryadning boshqa satrlarida hali hech narsa yuborilmaganlar soni (0 — bu oxirgisi). */
   const boshqa = tanlangan ? boshqaQolgan(satrlar.filter((x) => x.naryadId === tanlangan.naryadId), tanlangan.naryadQatorId) : 0;
-  const yuborish = async (tugadi: boolean) => { if (!tanlangan || hajm <= 0 || band) return; setBand(true); try { await onBajardim(tanlangan, hajm, izoh.trim() || null, tugadi); yop(); } finally { setBand(false); } };
+  const yuborish = async (tugadi: boolean) => { if (!tanlangan || hajm <= 0 || band) return; setBand(true); try { await onBajardim(tanlangan, hajm, izoh.trim() || null, tugadi, surat); yop(); } finally { setBand(false); } };
 
   const ovoz = () => {
     const C = (Reflect.get(window, 'SpeechRecognition') ?? Reflect.get(window, 'webkitSpeechRecognition')) as (new () => Tanish) | undefined; if (!C) return;
@@ -109,7 +114,7 @@ export function UstaNaryad({ kid, satrlar, onlayn, onBajardim }: {
             <div className="mt-3">
               <div className="mb-1 flex items-center gap-2 text-[14px] text-text-dim"><Camera size={18} />{t('Foto (ixtiyoriy)')}</div>
               {onlayn ? <FotoDalil kompaniyaId={kid} obyektId={tanlangan.obyektId} manba={{ turi: 'naryad', id: tanlangan.naryadId }} ai={false} joylashuv={false} ixcham />
-                : <p className="m-0 text-[13px] text-text-mute">{t('Foto internet bo‘lganda qo‘shiladi.')}</p>}
+                : kamera(surat ? t('Foto bor: ish bilan birga ketadi') : t('Foto'), setSurat)}
             </div>
             {boshqa > 0 && <p data-testid="usta-qisman-izoh" className="mt-3 mb-0 text-[13px] text-text-dim">{t('Naryadda hali yuborilmagan {n} ta ish bor. «Saqlash» — qolganlari keyin; «Hammasi tugadi» — qolganlari 0 deb prorabga yuboriladi.', { n: boshqa })}</p>}
             <div className="mt-4 grid grid-cols-2 gap-2">

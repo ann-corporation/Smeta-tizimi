@@ -55,7 +55,7 @@ export const test = asos.extend<{ k: Kuzatuv; S: Sahna }>({
     const keyin = page.getByRole('dialog').getByRole('button', { name: 'Keyinroq', exact: true }).first();
     await page.addLocatorHandler(keyin, async () => { await keyin.click({ timeout: 3_000 }).catch(() => undefined); }, { noWaitAfter: true });
     await ber(k);
-    if (info.status !== info.expectedStatus) { const m = k.hisobot() + '\n  matn: ' + norm(await page.locator('main').innerText({ timeout: 2_000 }).catch(() => '')).slice(0, 1_200); console.log(`\n[${info.title}]\n  ${m}`); await info.attach('sahifa-xatolari', { body: m, contentType: 'text/plain' }); }
+    if (info.status !== info.expectedStatus) { const m = k.hisobot() + '\n  matn: ' + norm(await page.locator('main').innerText({ timeout: 2_000 }).catch(() => '')).slice(0, 1_200) + '\n  oyna: ' + norm((await page.locator('[role="dialog"]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 1_200); console.log(`\n[${info.title}]\n  ${m}`); await info.attach('sahifa-xatolari', { body: m, contentType: 'text/plain' }); }
   },
   S: async ({ request }, ber) => { await ber(await (await request.get('/__sinov/sahna.json')).json() as Sahna); },
 });
@@ -87,3 +87,10 @@ export async function sog(k: Kuzatuv, asosiy?: string) {
 }
 /** Pul ko'rmasligi kerak bo'lgan rol: sahnaning hech bir summasi sahifa matnida yo'q. */
 export async function pulsiz(page: Page) { const t = await butun(page); for (const [n, p] of Object.entries(PUL)) expect.soft(t.includes(p), `pul ko‘rinmasin: ${n} ${p}`).toBe(false); }
+
+/** Dala odami faqat biriktirilgan obyektni ko'radi (20270303200000): rahbar uni sahna obyektiga biriktiradi (haqiqiy amal bilan). Takror chaqirilsa ham zarari yo'q. */
+export async function biriktir(k: Kuzatuv, S: Sahna, rol: string) {
+  await kir(k, 'K', 'boss', '/admin'); const id = (S.K as { id: number; u?: Record<string, number> }).u?.[rol];
+  const r = await k.page.request.post('/api/sb-yoz', { data: { amal: 'mindmap_masul', kompaniya_id: S.K.id, operation_id: crypto.randomUUID(), obyekt_id: S.o, foydalanuvchi_id: id, ruxsat: 'write' } });
+  expect((await r.json() as { ok?: boolean }).ok, `${rol} obyektga biriktirildi`).toBe(true);
+}

@@ -1,0 +1,214 @@
+{
+  "Yangi hujjat": {
+    "ru": "Новый документ",
+    "en": "New document"
+  },
+  "Geodezik akt": {
+    "ru": "Геодезический акт",
+    "en": "Survey act"
+  },
+  "Sizga hali obyekt biriktirilmagan. Rahbarga ayting: u sizni obyektga biriktiradi.": {
+    "ru": "За вами ещё не закреплён объект. Скажите руководителю: он закрепит вас за объектом.",
+    "en": "No site is assigned to you yet. Tell your manager: they will assign you to a site."
+  },
+  "Bugun qaysi obyektda ishlaysiz?": {
+    "ru": "На каком объекте вы сегодня?",
+    "en": "Which site are you on today?"
+  },
+  "Qiyoslash (poverka) muddati {s} da tugagan: akt yozib bo‘lmaydi": {
+    "ru": "Срок поверки истёк {s}: акт записать нельзя",
+    "en": "Calibration expired on {s}: an act cannot be recorded"
+  },
+  "Qiyoslash (poverka) muddati {n} kundan keyin tugaydi: {s}": {
+    "ru": "Поверка заканчивается через {n} дн.: {s}",
+    "en": "Calibration ends in {n} days: {s}"
+  },
+  "Tugallanmagan": {
+    "ru": "Не закончено",
+    "en": "Unfinished"
+  },
+  "Sxemasi yoki geodezik akti yetishmayotgan ish yo‘q.": {
+    "ru": "Работ без исполнительной схемы или геодезического акта нет.",
+    "en": "No works are missing an as-built scheme or survey act."
+  },
+  "Razbivka akti": {
+    "ru": "Акт разбивки осей",
+    "en": "Setting-out act"
+  },
+  "Kamroq ko‘rsatish": {
+    "ru": "Показать меньше",
+    "en": "Show less"
+  },
+  "Yana {n} ta ish": {
+    "ru": "Ещё работ: {n}",
+    "en": "{n} more works"
+  },
+  "Yangi ijro sxemasi": {
+    "ru": "Новая исполнительная схема",
+    "en": "New as-built scheme"
+  },
+  "Oxirgi hujjatlarim": {
+    "ru": "Мои последние документы",
+    "en": "My latest documents"
+  },
+  "Faqat meniki": {
+    "ru": "Только мои",
+    "en": "Mine only"
+  },
+  "Obyektdagi hammasi ({n})": {
+    "ru": "Все по объекту ({n})",
+    "en": "All on this site ({n})"
+  },
+  "Boshqa obyekt": {
+    "ru": "Другой объект",
+    "en": "Another site"
+  },
+  "Qaysi ishning sxemasi?": {
+    "ru": "Схема какой работы?",
+    "en": "Which work is the scheme for?"
+  },
+  "Ish nomi, shifr yoki АОСР raqami": {
+    "ru": "Название работы, шифр или номер АОСР",
+    "en": "Work name, code or hidden-works act number"
+  },
+  "Yana {n} ta ish bor, qidiring": {
+    "ru": "Есть ещё {n} работ, воспользуйтесь поиском",
+    "en": "{n} more works, use search"
+  },
+  "Bu obyektda hali bajarilgan ish ham, АОСР ham yo‘q. Prorab faktni yozgach ishlar shu yerda chiqadi.": {
+    "ru": "На объекте пока нет ни выполненных работ, ни АОСР. Работы появятся здесь, когда прораб внесёт факт.",
+    "en": "This site has no completed works or hidden-works acts yet. Works appear here once the foreman records them."
+  },
+  "{nom}: ishorani almashtirish": {
+    "ru": "{nom}: сменить знак",
+    "en": "{nom}: change the sign"
+  },
+  "{n}-o‘lchov: nima o‘lchandi": {
+    "ru": "Замер {n}: что измерено",
+    "en": "Measurement {n}: what was measured"
+  },
+  "masalan: A-1 o‘qi, eni, otmetka": {
+    "ru": "например: ось А-1, ширина, отметка",
+    "en": "for example: axis A-1, width, level"
+  },
+  "{n}-o‘lchovni olib tashlash": {
+    "ru": "Убрать замер {n}",
+    "en": "Remove measurement {n}"
+  },
+  "Loyiha, {b}": {
+    "ru": "Проект, {b}",
+    "en": "Design, {b}"
+  },
+  "Haqiqiy, {b}": {
+    "ru": "Факт, {b}",
+    "en": "Actual, {b}"
+  },
+  "Dopusk ±, {b}": {
+    "ru": "Допуск ±, {b}",
+    "en": "Tolerance ±, {b}"
+  },
+  "Bir xil ±": {
+    "ru": "Одинаковый ±",
+    "en": "Same ±"
+  },
+  "− va + har xil": {
+    "ru": "− и + разные",
+    "en": "Different − and +"
+  },
+  "Farq: {f} {b}": {
+    "ru": "Отклонение: {f} {b}",
+    "en": "Deviation: {f} {b}"
+  },
+  "{n}-nuqta nomi": {
+    "ru": "Точка {n}: название",
+    "en": "Point {n} name"
+  },
+  "{n}-nuqtani olib tashlash": {
+    "ru": "Убрать точку {n}",
+    "en": "Remove point {n}"
+  },
+  "{o} loyiha, m": {
+    "ru": "{o} проект, м",
+    "en": "{o} design, m"
+  },
+  "{o} haqiqiy, m": {
+    "ru": "{o} факт, м",
+    "en": "{o} actual, m"
+  },
+  "plan bo‘yicha {n} mm": {
+    "ru": "в плане {n} мм",
+    "en": "in plan {n} mm"
+  },
+  "balandlik {n} mm": {
+    "ru": "по высоте {n} мм",
+    "en": "in height {n} mm"
+  },
+  "Sxema fayli yoki surati (DWG, DXF, PDF, rasm)": {
+    "ru": "Файл или фото схемы (DWG, DXF, PDF, снимок)",
+    "en": "Scheme file or photo (DWG, DXF, PDF, picture)"
+  },
+  "+ Yana o‘lchov": {
+    "ru": "+ Ещё замер",
+    "en": "+ Another measurement"
+  },
+  "+ Yana nuqta": {
+    "ru": "+ Ещё точка",
+    "en": "+ Another point"
+  },
+  "ma’lumotnomada yo‘q": {
+    "ru": "нет в справочнике",
+    "en": "not in the directory"
+  },
+  "Dopuskni loyiha yoki norma bo‘yicha yozing; oxirgi aktingizdagi qiymat o‘zi turadi.": {
+    "ru": "Впишите допуск по проекту или норме; значение из вашего последнего акта уже стоит.",
+    "en": "Enter the tolerance from the design or the code; the value from your last act is already filled in."
+  },
+  "Dopuskda": {
+    "ru": "В допуске",
+    "en": "Within tolerance"
+  },
+  "Dopuskdan chiqdi": {
+    "ru": "Вне допуска",
+    "en": "Out of tolerance"
+  },
+  "Dopusk yozilmagan — baho yo‘q": {
+    "ru": "Допуск не указан — оценки нет",
+    "en": "No tolerance entered — no verdict"
+  },
+  "Kamida bitta o‘lchov yoki sxema fayli kerak": {
+    "ru": "Нужен хотя бы один замер или файл схемы",
+    "en": "At least one measurement or a scheme file is needed"
+  },
+  "Ijro sxemasi va geodezik aktlar": {
+    "ru": "Исполнительные схемы и геодезические акты",
+    "en": "As-built schemes and survey acts"
+  },
+  "Geodezist ma’lumoti kutilgan shaklda emas": {
+    "ru": "Данные геодезиста пришли в неожиданном виде",
+    "en": "The surveyor data came in an unexpected form"
+  },
+  "Geodezist ekrani serverda hali yoqilmagan. Yoqilgach shu yerda ochiladi.": {
+    "ru": "Экран геодезиста на сервере ещё не включён. После включения он откроется здесь.",
+    "en": "The surveyor screen is not enabled on the server yet. It will open here once it is."
+  },
+  "Internet yo‘q yoki server javob bermadi.": {
+    "ru": "Нет интернета или сервер не ответил.",
+    "en": "No internet or the server did not answer."
+  },
+  "Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.": {
+    "ru": "Вы не закреплены за этим объектом. Скажите руководителю.",
+    "en": "You are not assigned to this site. Tell your manager."
+  },
+  "Faqat o‘zingiz yozgan hujjatni bekor qila olasiz.": {
+    "ru": "Отменить можно только свой документ.",
+    "en": "You can cancel only a document you recorded."
+  },
+  "Siz faqat o‘z obyektingizning ijro sxemasi yoki geodezik akt faylini (rasm, PDF, DWG, DXF) yuklay olasiz.": {
+    "ru": "Вы можете загрузить только файл исполнительной схемы или геодезического акта своего объекта (снимок, PDF, DWG, DXF).",
+    "en": "You can upload only an as-built scheme or survey act file for your own site (picture, PDF, DWG, DXF)."
+  },
+  "Fayl juda katta.": {
+    "ru": "Файл слишком большой.",
+    "en": "The file is too large."
+  }
+}

@@ -32,6 +32,7 @@ beforeEach(() => {
     if (nom === 't2_document_canonical_finalize_v1') return Response.json({ ok: true, revision_seq: 1, sha256: 'x', sha256_verified: true, versiya: 1 });
     if (nom) return Response.json({ ok: true });
     if (Number(u.searchParams.get('offset') ?? 0) > 0) return Response.json([]); // sb.ts oxirgi bo'sh sahifagacha o'qiydi
+    if (u.pathname.endsWith('/t2_obyekt_foydalanuvchi_ruxsat')) return Response.json([{ obyekt_id: 21 }]); // dala odami faqat biriktirilgan obyektini o'qiydi (dala-doira.test.ts)
     if (u.pathname.endsWith('/t2_obyekt')) return Response.json([{ id: 21, kompaniya_id: 8 }]);
     if (u.pathname.endsWith('/t2_qator_holat')) {
       const s = (u.searchParams.get('select') ?? '*').split(',');

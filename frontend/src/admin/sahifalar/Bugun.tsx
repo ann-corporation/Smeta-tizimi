@@ -26,7 +26,7 @@ const UstaBugun = lazy(() => import('./UstaBugun'));
 const DarvozaUyi = lazy(() => import('../darvoza/DarvozaUyi'));
 const IshchiBugun = lazy(() => import('../darvoza/IshchiBugun'));
 const HseBugun = lazy(() => import('../darvoza/HseBugun'));
-const ROL_EKRANI = { usta: UstaBugun, qorovul: DarvozaUyi, ishchi: IshchiBugun, hse: HseBugun, haydovchi: lazy(() => import('../yuk-tashish/HaydovchiSahifa')),
+const ROL_EKRANI = { usta: UstaBugun, geodezist: lazy(() => import('../quruvchi/GeodezistUyi')), qorovul: DarvozaUyi, ishchi: IshchiBugun, hse: HseBugun, haydovchi: lazy(() => import('../yuk-tashish/HaydovchiSahifa')),
   bosh_muhandis: lazy(() => import('../idora/BoshMuhandisBugun')), smetachi: lazy(() => import('../idora/SmetachiBugun')),
   kassir: lazy(() => import('../idora/KassirBugun')), mexanik: lazy(() => import('../idora/MexanikBugun')) } as const;
 

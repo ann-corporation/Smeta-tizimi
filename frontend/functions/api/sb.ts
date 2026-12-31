@@ -31,6 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { DALA_DOIRA_USTUNI, biriktirilganObyektlar, dalachimi, dalaYopiqJadval, dalaYopiqSoro, doiraFiltri, pulBoyichaSoro, pulsiz } from '../_shared/dala-doira';
 import { pulYashirish, soroPulTozala } from '../_shared/pul-yashirish';
 import { jsonPulsiz, NARXLI_SOROLAR, narxsizReja, pulKorinadi } from '../_shared/narxsiz-korinish';
 
@@ -186,6 +187,12 @@ export const onRequestPost: PagesFunction<{
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
     }
 
+    /* Dala odami (usta, brigadir): pul mazmunli yoki aktorsiz o'qish RPC lari yopiq (_shared/dala-doira.ts). */
+    if (so.soro && dalaYopiqSoro(String(so.soro))) {
+      const k = Number(so.kompaniya_id) || (so.obyekt_id ? await otaKompaniyasi(ctx.env, 't2_obyekt', Number(so.obyekt_id)).catch(() => null) : null);
+      if (k ? dalachimi(sess, k) : azoKompaniyalar(sess).some((x) => dalachimi(sess, x))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
+    }
+
     /* ══════════ O'QISH-RPC (AI konteksti) ══════════════════════════════
      * ⚠️ ATAYLAB O'TA TOR: bu yerda faqat SANAB O'TILGAN, FAQAT O'QIYDIGAN
      * funksiyalar. Ixtiyoriy RPC nomi qabul QILINMAYDI — aks holda bu
@@ -262,6 +269,9 @@ export const onRequestPost: PagesFunction<{
         /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati jurnali va ijro sxemalari / geodezik hujjatlar (obyekt bo'yicha). stable; a'zolik + document.read RPC ichida. */
         sklad_kirish_nazorat_royxat_v1: 'obyekt_kompaniya_actor',
         aosr_ijro_royxat_v1: 'obyekt_kompaniya_actor',
+        /* Geodezist ekrani (20270303202000): obyektlari + navbat manbalari (obyekt_id ixtiyoriy) va reja sanalari. stable; a'zolik, survey.write va biriktirish RPC ichida; pul yo'q. */
+        aosr_ijro_geodezist_v1: 'kompaniya_actor',
+        aosr_ijro_geodezist_reja_v1: 'obyekt_kompaniya_actor',
         /* Ijro reestri: aktlarga biriktirilgan fayllar (20270221153000) - stable; a'zolik + document.read bazada. */
         aosr_fayl_royxat_v1: 'obyekt_kompaniya_actor',
         /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
@@ -294,11 +304,17 @@ export const onRequestPost: PagesFunction<{
         hr_oylik_buxgalteriya_v1: 'kompaniya_actor',
         /* 2026-11-12: «Mening oyligim» (faqat o'z qatori; a'zolik yetarli) va KPI qoidalari/sozlama. */
         hr_men_v1: 'kompaniya_actor',
+        /* Brigada ulushi (20270303205100): pul ko'radigan - hammasi, boshqa a'zo - faqat o'z ulushi (RPC ichida). */
+        hr_taqsim_ol_v1: 'kompaniya_actor',
+        /* Pudratchi YUBORGAN kunlik hisobotlar (20270303205200): faqat o'z kompaniyasi va oy beriladi, begona obyekt raqami so'ralmaydi. */
+        tomon_kunlik_hisobot_v1: 'kompaniya_actor',
         hr_qoida_v1: 'kompaniya_actor',
         /* Mehnat muhofazasi (20270212011100): obyektlar + obyektdagi odamlar + instruktaj yozuvlari. `stable`; a'zolik + document.read RPC ichida. */
         hr_hse_royxat_v1: 'kompaniya_actor',
         /* Mehnat muhofazasi kengaytmasi (20270212014300): naryad-dopusk, СИЗ, guvohnomalar, hodisalar, choralar, bugungi tabel. `stable`; a'zolik + document.read|hr.read RPC ichida. */
         hse_kengaytma_v1: 'kompaniya_actor',
+        /* Xavf xabarlari va hodisa suratlari (20270303204000). `stable`; darvoza jurnalini ko'rish huquqi va obyekt doirasi RPC ichida. */
+        hse_xabarlar_v1: 'kompaniya_actor',
         /* Egasi 2026-11-04: buxgalteriya o'qishlari (reja, jurnal, ОСВ, kontragent hisob-kitobi, QQS reyestri, bank/kassa). `stable`; a'zolik + rol + accounting.read RPC ichida. */
         bux_holat_v1: 'kompaniya_actor',
         bux_jurnal_v1: 'kompaniya_actor',
@@ -598,7 +614,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1' || so.soro === 'hse_kengaytma_v1' || so.soro === 'narx_anomaliya_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
+      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1' || so.soro === 'hse_kengaytma_v1' || so.soro === 'hse_xabarlar_v1' || so.soro === 'narx_anomaliya_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
         const oid = Number(so.obyekt_id);
         if (!Number.isInteger(oid) || oid <= 0) return Response.json({ ok: false, error: 'obyekt_id noto\'g\'ri' });
         q.set('p_obyekt_id', String(oid));
@@ -632,7 +648,7 @@ export const onRequestPost: PagesFunction<{
         if (typeof oy !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(oy)) return Response.json({ ok: false, error: "oy majburiy (YYYY-MM)" });
         q.set('p_oy', oy);
       }
-      if (so.soro === 'hr_men_v1') {
+      if (so.soro === 'hr_men_v1' || so.soro === 'hr_taqsim_ol_v1' || so.soro === 'tomon_kunlik_hisobot_v1') {
         /* oy ixtiyoriy (sukut: joriy oy, serverda); berilsa YYYY-MM. */
         const oy = (so as { oy?: unknown }).oy;
         if (oy != null && oy !== '') {
@@ -773,6 +789,11 @@ export const onRequestPost: PagesFunction<{
           if (!Number.isInteger(n) || n < a || n > b) return Response.json({ ok: false, error: `${kalit} noto'g'ri` });
           q.set(param, String(n));
         }
+      }
+      if (so.soro === 'aosr_ijro_geodezist_v1' && so.obyekt_id != null) {
+        const id = Number(so.obyekt_id);
+        if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
+        q.set('p_obyekt_id', String(id));
       }
       if (so.soro === 'rahbar_panel_v1') {
         if (so.obyekt_id != null && String(so.obyekt_id) !== '') {
@@ -1047,7 +1068,7 @@ export const onRequestPost: PagesFunction<{
       }
       if (so.soro === 'maydon_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
-        if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
+        if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot', 'obyekt_odamlar'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
         const xf = (so as { filtr?: unknown }).filtr;
         const f = xf && typeof xf === 'object' && !Array.isArray(xf) ? xf as Record<string, unknown> : {};
         const filtr: Record<string, string | number> = {};
@@ -1101,7 +1122,7 @@ export const onRequestPost: PagesFunction<{
           },
         });
       if (!rr.ok) {
-        if (rr.status === 404 && ['prorab_bugun_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1', 'smeta_navbat_v1'].includes(String(so.soro))) {
+        if (rr.status === 404 && ['prorab_bugun_v1', 'hr_taqsim_ol_v1', 'tomon_kunlik_hisobot_v1', 'aosr_yetishmaydi_v1', 'bux_yozilmagan_v1', 'smeta_navbat_v1'].includes(String(so.soro))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu hisob bazada hali yoqilmagan (server yangilanmagan).' });
         }
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
@@ -1112,7 +1133,7 @@ export const onRequestPost: PagesFunction<{
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ish jurnali serverda hali yoqilmagan.' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
-        if (rr.status === 404 && (so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
+        if (rr.status === 404 && (so.soro.startsWith('aosr_ijro_geodezist_') || so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' });
         }
         return Response.json(
@@ -1148,6 +1169,7 @@ export const onRequestPost: PagesFunction<{
       return Response.json({ ok: false, code: qaror.code, error: qaror.error }, { status: qaror.status });
     }
     let otaKid: number | null = null;
+    let dalaKompaniyalar: number[] = [];
     if (qaror.ota) {
       let okid: number | null;
       try { okid = await otaKompaniyasi(ctx.env, qaror.ota.jadval, qaror.ota.id); }
@@ -1158,10 +1180,33 @@ export const onRequestPost: PagesFunction<{
       /* Hajm o'qishi: smeta.read yo'q odamga (usta, brigadir, omborchi, ta'minotchi) pul ustunlari UMUMAN o'qilmaydi. */
       if (hajmOqishi(so) && sess.rol !== 'superadmin' && sess.permissionsByCompany && !sess.permissionsByCompany[okid]?.includes('smeta.read')) so.ustunlar = hajmUstunlari(so.ustunlar);
       otaKid = okid;
+      if (dalachimi(sess, okid)) {
+        dalaKompaniyalar = [okid];
+        /* Dala odami: obyekt unga biriktirilgan bo'lishi shart (bazadagi _t2_obyekt_doira_ok bilan bir xil). */
+        if (qaror.ota.jadval === 't2_obyekt') {
+          const ob = await biriktirilganObyektlar(ctx.env, Number(sess.foydalanuvchi_id));
+          if (!ob) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', error: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+          if (!ob.includes(qaror.ota.id)) return Response.json({ ok: false, code: 'OBYEKT_BIRIKTIRILMAGAN', error: 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.' }, { status: 403 });
+        }
+      }
+    } else {
+      const soralgan = Number((so.filtr || '').match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/)?.[1] ?? 0);
+      const nishon = soralgan ? [soralgan] : azoKompaniyalar(sess);
+      dalaKompaniyalar = nishon.filter((k) => dalachimi(sess, k));
+      const ustun = DALA_DOIRA_USTUNI[jadval];
+      if (dalaKompaniyalar.length && ustun) {
+        const ob = await biriktirilganObyektlar(ctx.env, Number(sess.foydalanuvchi_id));
+        if (!ob) return Response.json({ ok: false, code: 'SCOPE_UNAVAILABLE', error: 'Server vaqtincha javob bermadi.' }, { status: 503 });
+        qaror.qoshimchaFiltr.push(doiraFiltri(ustun, ob, nishon.filter((k) => !dalachimi(sess, k))));
+      }
     }
     /* Qator ochiq, summa yopiq bo'lgan jadvallar (obyekt jami, shartnoma, kirim narxi, maosh): _shared/oqish-darajasi.ts PUL_USTUNLARI. */
     const pul = pulYashirish(jadval, so, sess);
     if (!pul.ok) return Response.json({ ok: false, code: pul.code, error: pul.error }, { status: pul.status });
+    /* Dala odamida ustiga: pul mazmunli jadvallar va umumiy ro'yxatda yo'q pul ustunlari ham yopiq. */
+    if (dalaKompaniyalar.length && (dalaYopiqJadval(jadval) || pulBoyichaSoro(so))) {
+      return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu ma’lumot uchun ruxsatingiz yo‘q.' }, { status: 403 });
+    }
     if (pul.ustunlar) so.ustunlar = pul.ustunlar;
     /* Pul huquqi yo'q a'zo (kuzatuvchi): qatorlar hajmi bilan, narx va summa null; pul ustuni bo'yicha filtr/tartib rad. */
     const birKompaniya = /(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/.exec(so.filtr || '');
@@ -1407,7 +1452,7 @@ export const onRequestPost: PagesFunction<{
     const korinish = pul.qolla(qatorlar);
     return Response.json({
       ok: true,
-      qatorlar: korinish.qatorlar,
+      qatorlar: dalaKompaniyalar.length ? pulsiz(korinish.qatorlar, dalaKompaniyalar) : korinish.qatorlar,
       ...(korinish.yashirin.length ? { yashirin: korinish.yashirin } : {}),
       soni: qatorlar.length,
       jamiServerda,

@@ -44,6 +44,7 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   const aq = (await one('select id from t2_akt_qator where akt_id = $1 order by id limit 1', [S.f2])).id;
   const iz = (await n('qator izohi', kim('B', 'boss'), T, { amal: 'qator_izoh', aloqa_id: al.B, manba_jadval: 't2_akt_qator', manba_id: aq, matn: 'Sirli izoh' })).id;
   const gr = (await one('select id from t2_tomon_grant order by id limit 1')).id;
+  const pr = (await one(`insert into t2_lab_protokol(kompaniya_id, obyekt_id, raqam, sana, natija) values ($1, $2, 'K-PROT', '2026-12-10', 'mos') returning id::int id`, [K, S.o])).id;
   const doc = await fayl('X', 'begona.pdf');
 
   /** K ning hamma raqami bitta yukda: har amal o'ziga kerakligini oladi. */
@@ -55,7 +56,7 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   /** Umumiy yuk yetmaydigan amallar: faqat farqi. */
   const FARQ = { holat: { harakat: 'yopish' }, grant_saqla: { grantlar: [{ resurs: 'f2', amallar: ['korish'], obyekt_id: S.o }] }, murojaat_yarat: { turi: 'remark' }, murojaat_qaror: { qaror: 'yopish' }, tolov_qaror: { qaror: 'tasdiq' },
     qator_izoh: { manba_jadval: 't2_akt_qator', manba_id: aq }, qator_izoh_hal: { hal: true }, sub_kun_hisobot: { hajm: 1 }, sub_kun_qaror: { qator_id: kq }, texnika_ijara_yarat: { tarif_birlik: 'soat', boshlanish: '2026-12-01', mashina_nom: 'Kran' }, texnika_kun_yoz: { soat: 8 }, texnika_kun_imzo: { sanalar: ['2026-12-10'] },
-    texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: [{ harakat: 'yubor', akt_id: ta }, { harakat: 'qabul', akt_id: ta }], sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: ty }, vakolat_bekor: { id: vk }, protokol_qayta_yubor: { murojaat_id: lp.id },
+    texnika_akt_yoz: { oy: '2026-12-01' }, texnika_akt_amal: [{ harakat: 'yubor', akt_id: ta }, { harakat: 'qabul', akt_id: ta }], sub_qamrov_qk_javob: { raqam: 1 }, aosr_remark: { turi: 'remark' }, natija: { murojaat_id: ls }, sub_topshiriq_bekor: { id: tp }, tayinlash_bekor: { id: ty }, vakolat_bekor: { id: vk }, protokol_qayta_yubor: { murojaat_id: lp.id }, aosr_ilova_yoz: [{ protokol_id: pr, ilova_amal: 'ula' }, { protokol_id: pr, ilova_amal: 'uz' }],
     shartnoma_muddat_yoz: { eski: null, yangi: '2027-06-01', asos: 'begona asos', operation_id: uuid() }, korik_chaqir: { aloqa_idlar: [al.T], sana: '2027-01-10', operation_id: uuid() } };
   rost('sahna: har amalning haqiqiy qatori bor', [m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp.id, lp.taqdim_id].every((v) => Number(v) > 0), { m, tq, tp, sa, kq, qm, tl, te, nm, ls, ao, ij, ta, aq, iz, gr, vk, ty, lp });
   const NISHONSIZ = { obyekt_id: undefined, qator_id: undefined, akt_id: undefined, loyiha_id: undefined };
@@ -122,7 +123,10 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
       rost(`ro'yxat, o'qish ${api}/${bolim}: o'z aloqasi bor begonaga K ma'lumoti chiqmaydi`, !sizdi && !javob.some((c) => /^(PERMISSION_DENIED|XATO|400)/.test(c)), { javob, sizdi });
     }
   }
-  const lab = kim('L', 'boss'); const lh = (await lab.ol(T, { bolim: 'hajm', aloqa_id: al.L, obyekt_id: S.o })).j; rost("laboratoriya ish nomini ko'radi, smeta, fakt va F-2 hajmini emas", lh.qatorlar?.length > 0 && lh.qatorlar.every((x) => x.smeta_hajm == null && x.fakt_hajm == null && x.joriy_hajm == null), lh);
+  const lab = kim('L', 'boss'); radKod("laboratoriya faqat so'rovni oladi: pudratchi obyekti hajmi yopiq", await lab.ol(T, { bolim: 'hajm', aloqa_id: al.L, obyekt_id: S.o }), 'TOPILMADI');
+  // Eski takliflarda shablon «obyekt holati»ni bergan va u saqlanib qolgan (qo'lda berilsa server «fakt»ni ham qo'shadi, bu yerda faqat eski holat).
+  await sql(`insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, actor_id) values ($1, $2, $3, 'obyekt_holat', array['korish'], $4, $5)`, [al.L, K, S.L.id, S.o, boss.id]);
+  const lh = (await lab.ol(T, { bolim: 'hajm', aloqa_id: al.L, obyekt_id: S.o })).j; rost("laboratoriya ish nomini ko'radi, smeta, fakt va F-2 hajmini emas", lh.qatorlar?.length > 0 && lh.qatorlar.every((x) => x.smeta_hajm == null && x.fakt_hajm == null && x.joriy_hajm == null), lh);
   const tek = { amal: 'tekshiruv_yoz', obyekt_id: S.o, ish_turi: 'beton', bandlar: [{ kod: 'a', nom: 'Band', natija: 'mos' }], yakunla: true };
   radKod('laboratoriya pudratchi obyektiga sayt tekshiruvi yoza olmaydi', await lab.yubor(T, { ...tek, aloqa_id: al.L }), 'TEKSHIRUV_ROL'); radKod('subpudratchi ham', await kim('P', 'boss').yubor(T, { ...tek, aloqa_id: al.P }), 'TEKSHIRUV_ROL');
   mumkin('buyurtmachi yoza oladi', await kim('B', 'boss').yubor(T, { ...tek, aloqa_id: al.B }));

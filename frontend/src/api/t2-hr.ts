@@ -70,8 +70,8 @@ async function oqi<T>(soro: string, kompaniyaId: number, oy?: string): Promise<T
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(oy ? { oy } : {}) }),
     });
-    const j = await r.json() as { ok: boolean; natija?: T; error?: string };
-    if (!j.ok || !j.natija) return { ok: false, error: j.error || 'HR ma‘lumotini o‘qib bo‘lmadi.' };
+    const j = await r.json() as { ok: boolean; natija?: T; error?: string; code?: string };
+    if (!j.ok || !j.natija) return { ok: false, ...(j.code ? { code: j.code } : {}), error: j.error || 'HR ma‘lumotini o‘qib bo‘lmadi.' };
     return j.natija;
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
@@ -90,6 +90,10 @@ export const hrBuxgalteriyaOl = (kid: number, oy: string) =>
 
 /** «Mening oyligim va KPI» — FAQAT o'z qatori (RPC t2_hr_men_v1: foydalanuvchi_id = sessiya). F2 aktlari/summasi berilmaydi. */
 export type HrMen = {
+  /** Shu oydagi brigada ulushi (KTU); null - taqsimot yo'q; kalit yo'q - server hali yangilanmagan. */
+  naryad_ulush?: number | null;
+  /** Naryad taqsimotdan keyin o'zgargan: eskirgan ulush `naryad_ulush` ga kirmagan. */
+  naryad_ulush_eskirgan?: boolean;
   ok: true; oy: string; bog_langan: boolean; hr_karta: boolean; holat?: 'tasdiqlangan' | 'taxminiy'; oylar: string[];
   qator?: Omit<HrKpiQator, 'aktlar' | 'f2_summa' | 'sxema_id' | 'f2_foiz' | 'f2_baza' | 'f2_rejim'> | null;
 };
@@ -97,9 +101,17 @@ export type HrQoidaQator = { rol: HrRol; korsatkich: HrKpiKod; ogirlik: number; 
 export type HrAzo = { foydalanuvchi_id: number; ism: string; rol: string; kadr_id: number | null };
 export type HrQoida = { ok: true; kpi_pulga_tasir: boolean; qoidalar: HrQoidaQator[]; azolar: HrAzo[] | null };
 export const hrMenOl = (kid: number, oy?: string) => oqi<HrMen>('hr_men_v1', kid, oy);
+/** Naryad pulining brigada a'zolariga taqsimoti (20270303205100). `hammasi: false` - faqat o'z ulushi keladi (usul, jami, versiya yo'q). */
+export type HrTaqsim = {
+  naryad_id: number; raqam: string; oy: string; usul?: 'teng' | 'soat' | 'ktu'; asos?: 'narx' | 'smeta'; jami?: number; versiya?: number; /** Naryad summasi keyin o'zgargan. */ eskirgan?: boolean;
+  qatorlar: Array<{ kadr_id: number; summa: number; ktu?: number; soat?: number | null }>;
+};
+export const hrTaqsimOl = async (kid: number, oy?: string) => royxatTekshir(await oqi<{ ok: true; hammasi: boolean; taqsimlar: HrTaqsim[] }>('hr_taqsim_ol_v1', kid, oy), ['taqsimlar']);
 export const hrQoidaOl = (kid: number) => oqi<HrQoida>('hr_qoida_v1', kid);
 
-export type HrYoz = AktNatija & { code?: string; kadr_id?: number; id?: number; sxema_id?: number; saqlandi?: number; yopiq_kadrlar?: number[]; qator_soni?: number; rad_etilgan?: Array<{ kadr_id: number; sabab: string; ogohlantirish?: string[] }> };
+/** Tabelda `kun_asos` bilan yuborilgan, lekin yozilmagan odam (qolganlari saqlangan). `hozir` - o'zgargan kunlardagi bugungi qiymat ('' - belgisiz). */
+export type HrOtkazildi = { kadr_id: number; sabab: 'ozgargan' | 'obyekt_emas' | 'brigada_emas' | 'topilmadi' | 'tabel_tasdiqlangan'; hozir?: Record<string, string> };
+export type HrYoz = AktNatija & { code?: string; kadr_id?: number; id?: number; sxema_id?: number; saqlandi?: number; yopiq_kadrlar?: number[]; otkazildi?: HrOtkazildi[]; qator_soni?: number; rad_etilgan?: Array<{ kadr_id: number; sabab: string; ogohlantirish?: string[] }> };
 
 export type HrXodimYuk = {
   kompaniyaId: number; kadrId: number | null; kutilganVersiya?: number | null;
@@ -118,7 +130,7 @@ export const hrKalendarSaqla = (p: {
   kompaniyaId: number; kunlar?: Array<{ sana: string; tur: 'bayram' | 'dam' | 'ish' | null; nom?: string | null }> | null;
   tatillar?: Array<{ id?: number | null; kadr_id: number; tur: HrTatil['tur']; dan: string; gacha: string; holat?: HrTatil['holat']; izoh?: string | null }> | null; operationId: string;
 }): Promise<HrYoz> => yozAmali({ amal: 'hr_kalendar_saqla_v1', kompaniya_id: p.kompaniyaId, kunlar: p.kunlar ?? null, tatillar: p.tatillar ?? null, operation_id: p.operationId });
-export const hrTabelSaqla = (p: { kompaniyaId: number; oy: string; qatorlar: Array<{ kadr_id: number; kunlar: Record<string, string>; holat?: 'qoralama' | 'tasdiqlangan' }>; operationId: string }): Promise<HrYoz> =>
+export const hrTabelSaqla = (p: { kompaniyaId: number; oy: string; qatorlar: Array<{ kadr_id: number; kunlar: Record<string, string>; holat?: 'qoralama' | 'tasdiqlangan'; kun_asos?: Record<string, string[]> }>; operationId: string }): Promise<HrYoz> =>
   yozAmali({ amal: 'hr_tabel_saqla_v1', kompaniya_id: p.kompaniyaId, oy: p.oy, qatorlar: p.qatorlar, operation_id: p.operationId });
 export const hrTuzatmaSaqla = (p: {
   kompaniyaId: number; kutilganVersiya?: number | null; operationId: string;
@@ -140,6 +152,7 @@ const XATO: Array<[RegExp, string]> = [
   [/OZ_YOZUVINI_TASDIQLAMAYDI/, 'O‘zingiz yaratgan yozuvni o‘zingiz tasdiqlay olmaysiz.'],
   [/SUMMA_YOKI_FOIZ/, 'Summa yoki foizdan aynan bittasini kiriting.'],
   [/SABAB_IZOH_KERAK/, 'Jarima sababini yozing.'],
+  [/KADR_DOIRADA_EMAS/, 'Bu xodim sizning obyektingizda emas.'],
   [/BRIGADA_BEGONA/, 'Faqat o‘z brigadangizdagi odamga yozasiz. Odamni brigadaga prorab yoki kadrlar xodimi qo‘shadi.'],
   [/PERMISSION_DENIED|42501/, 'Bu amal uchun ruxsatingiz yo‘q.'],
   [/FAQAT_QORALAMA_TAHRIR/, 'Faqat qoralama yozuvni tahrirlash mumkin.'],

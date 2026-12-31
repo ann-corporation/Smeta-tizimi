@@ -16,7 +16,7 @@ import { KadrBugun } from '../hr/KadrBugun';
 import { HrKalendar, HrTabel } from '../hr/HrTabelKalendar';
 import { HrIshHaqi, HrPanel, HrTuzatmalar } from '../hr/HrPul';
 import { HrMen } from '../hr/HrMen';
-import { HrMehnat, mehnatBolimOqi } from '../hr/HrMehnat';
+import { HrMehnat, mehnatBolimOqi, mehnatHavolaOqi } from '../hr/HrMehnat';
 import { HrBoshlash, type BoshlashQadam } from '../hr/HrBoshlash';
 import { HrBrigada } from '../hr/HrBrigada';
 import { HrTekshirBlok } from '../hr/HrTekshirBlok';
@@ -36,13 +36,14 @@ export const ishHaqiKorinadi = (permissions: readonly string[] | null | undefine
 const RUXSAT_YOQ = /PERMISSION_DENIED|42501|403|ruxsat/i;
 
 export default function Hr() {
-  const { joriy, superadmin } = useKompaniya();
+  const { joriy, superadmin, foydalanuvchi } = useKompaniya();
   const kid = joriy?.id ?? null;
   const maoshKorinadi = !!superadmin || ishHaqiKorinadi(joriy?.permissions);
   const [qs, setQs] = useSearchParams();
   const [tanlangan, setTanlangan] = useState<Tab | null>(() => { const x = qs.get('tab'); return x === 'men' || TABLAR.some(([k]) => k === x) ? (x as Tab) : null; });
   /* Bildirishnoma havolasi: ?tab=mehnat&bolim=guvohnoma — Mehnat muhofazasining kerakli bo'limi ochiladi. */
   const mehnatBolim = mehnatBolimOqi(qs.get('bolim'));
+  const mehnatHavola = mehnatHavolaOqi(qs);
   /* Shu sahifa ichidagi ?tab=… havolasi ham bo'limni ochadi (avval faqat birinchi ochilishda o'qilardi). */
   const qsTab = qs.get('tab');
   useEffect(() => { if (qsTab === 'men' || TABLAR.some(([k]) => k === qsTab)) setTanlangan(qsTab as Tab); }, [qsTab]);
@@ -73,7 +74,7 @@ export default function Hr() {
   /* AI sahifa konteksti: bo'lim (tab), oy; «ish haqi qoralamada» belgisi — faqat yuklangan KPI javobidan (maosh summasi yuborilmaydi). */
   useSahifaKontekst(sahifaHolati({ kalit: 'hr', kompaniyaId: kid, davr: OY_KERAK.has(tab) ? oy : null, filtr: { tab },
     belgilar: { oylik_ochiq: !!kpi.data?.saqlangan?.some((s) => s.holat === 'qoralama') } }));
-  const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ['mehnat', 'Mehnat muhofazasi']] : [['men', 'Mening oyligim va KPI'], ...TABLAR.filter(([k]) => (maoshKorinadi || !KPI_KERAK.has(k)) && (brigadaKorinadi || k !== 'brigada'))];
+  const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ...(superadmin || !joriy?.permissions || joriy.permissions.includes('document.read') ? [['mehnat', 'Mehnat muhofazasi'] as [Tab, string]] : [])] : [['men', 'Mening oyligim va KPI'], ...TABLAR.filter(([k]) => (maoshKorinadi || !KPI_KERAK.has(k)) && (brigadaKorinadi || k !== 'brigada'))];
 
   return (
     <Sahifa sarlavha={t('Kadrlar, KPI va ish haqi')} tavsif={t('Xodim kartasi, F2 bo‘yicha KPI, jarima/bonus, ish kalendari, tabel va oylik ish haqi qoralamasi.')}>
@@ -91,7 +92,7 @@ export default function Hr() {
         <XatoQutisi xato={xato} />
 
         {kid != null && tab === 'men' && <HrMen kid={kid} />}
-        {kid != null && tab === 'mehnat' && <HrMehnat key={mehnatBolim ?? ''} kid={kid} kompaniyaNom={kompaniyaNom} hr={xod.data} bolim={mehnatBolim} />}
+        {kid != null && tab === 'mehnat' && <HrMehnat key={mehnatBolim ?? ''} kid={kid} kompaniyaNom={kompaniyaNom} hr={xod.data} bolim={mehnatBolim} havola={mehnatHavola} menIsm={foydalanuvchi?.ism ?? null} />}
         {kid != null && xod.data && (tab === 'xodimlar' || tab === 'sozlama') && kadrYozadi && <HrBoshlash d={xod.data} tanla={boshlash} />}
         {kid != null && xod.data && tab === 'xodimlar' && kadrYozadi && xod.data.xodimlar.some((x) => x.hr_bor) && <KadrBugun kid={kid} xodimlar={xod.data.xodimlar} onKarta={(kadrId) => och({ kadrId })} onHujjat={(x) => och({ kadrId: x.kadrId, tur: x.tur })} onTabel={(o) => { setOy(o); setTab('tabel'); }} />}
         {kid != null && xod.data && tab === 'xodimlar' && <HrXodimlar key={`x${yangiXodim}:${ochilgan?.n ?? 0}`} ochish={ochilgan} kid={kid} d={xod.data} qayta={async () => { await Promise.all([xod.qayta(), qoida.qayta()]); }} azolar={qoida.data?.azolar ?? null} boshidaYangi={yangiXodim > 0} />}

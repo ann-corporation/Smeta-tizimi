@@ -505,6 +505,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_hse_bekor_v1"
     },
     {
+      "amal": "hse_xabar_yoz_v1",
+      "rpc": "t2_hse_xabar_yoz_v1"
+    },
+    {
+      "amal": "hse_hodisa_foto_v1",
+      "rpc": "t2_hse_hodisa_foto_v1"
+    },
+    {
       "amal": "bux_boshlash_v1",
       "rpc": "t2_bux_boshlash_v1"
     },
@@ -1597,8 +1605,20 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_maydon_naryad_imzo_v1"
     },
     {
+      "amal": "maydon_naryad_taqsim_v1",
+      "rpc": "t2_maydon_naryad_taqsim_v1"
+    },
+    {
       "amal": "maydon_kunlik_hisobot_v1",
       "rpc": "t2_maydon_kunlik_hisobot_v1"
+    },
+    {
+      "amal": "maydon_hisobot_yubor_v1",
+      "rpc": "t2_maydon_hisobot_yubor_v1"
+    },
+    {
+      "amal": "maydon_odam_biriktir_v1",
+      "rpc": "t2_obyekt_odam_biriktir_v1"
     },
     {
       "amal": "zayavka_sorov_v1",

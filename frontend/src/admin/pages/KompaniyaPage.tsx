@@ -47,6 +47,7 @@ import { useBolimlar } from '../../api/t2-bolim';
 import { MemberPermissionEditor } from '../components/MemberPermissionEditor';
 import { TaklifHavolalari } from '../components/TaklifHavolalari';
 import { OdamTakliflari } from '../components/OdamTakliflari';
+import { DalaOdamlari } from '../components/DalaOdamlari';
 import { KompaniyaOching } from '../components/KompaniyaOching';
 import { SinovBoshlash } from '../components/SinovBoshlash';
 import { KompaniyasizBosh } from '../../components/akkaunt/KompaniyasizBosh';
@@ -625,7 +626,7 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
       </div>
       <div role="tabpanel" className="mt-3 flex flex-col gap-3">
         {tab === 'profil' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaFaoliyat kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
-        {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+        {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><DalaOdamlari kompaniyaId={kompaniyaId} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
         {tab === 'bolimlar' && <BolimlarTab kompaniyaId={kompaniyaId} />}
         {tab === 'rollar' && <RollarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'modullar' && <ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
@@ -838,7 +839,7 @@ export function KompaniyaBolimi({ bolim, kompaniyaId, kompaniyaNom, isDirector }
   return (
     <div className="flex flex-col gap-3">
       {bolim === 'rekvizit' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaFaoliyat kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
-      {bolim === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><BolimlarTab kompaniyaId={kompaniyaId} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+      {bolim === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><BolimlarTab kompaniyaId={kompaniyaId} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><DalaOdamlari kompaniyaId={kompaniyaId} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
       {bolim === 'rollar' && <><RolTanlash kompaniyaId={kompaniyaId} isDirector={isDirector} /><RuxsatMatritsa /><ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
       {bolim === 'hujjatlar' && <KompaniyaSozlamaPanel kompaniyaId={kompaniyaId} />}
       {bolim === 'audit' && <AuditTab kompaniyaId={kompaniyaId} />}
