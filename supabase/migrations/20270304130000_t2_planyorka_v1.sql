@@ -5,9 +5,9 @@
 -- KIM YOZADI: faqat obyekt egasi bo'lgan kompaniya (hamkor yozishi egasi qaroriga ko'ra yopiq). KIM KO'RADI: obyekt egasi va bayonda qatnashgan,
 --   obyekt hali ham unga ochiq kompaniya; qoralama faqat egasiga. Aloqa yoki ruxsat tugasa bayon ham yopiladi.
 -- Begona xodim ismi ko'rsatilmaydi (faqat kompaniya nomi). PUL YO'Q. Yakunlangan bayon o'zgarmaydi: o'zgarish keyingi bayonda yoziladi.
--- MAVJUD FUNKSIYAGA TEGISH: t2_kutilmoqda_v1 nomi _t2_kutilmoqda_planyorkasiz_v1 ga o'tadi (tanasi o'zgarmaydi), ustiga «muddati o'tgan qaror» kartasi
---   qo'shadigan qobiq qo'yiladi. Rollback nomini qaytaradi.
--- Bog'liqlik: 20261106200000 (aloqa), 20261108600000 (topshiriq), 20261218300000 (vakolat), 20270206000100 (kutilmoqda).
+-- MAVJUD FUNKSIYAGA TEGISH: _t2_kutilmoqda_asos ning faqat oxirgi return satri yamaladi («muddati o'tgan qaror» kartasi qo'shiladi).
+--   Rollback aynan o'sha satrni qaytaradi. #1352 (20270303210000) dan oldin ham, keyin ham qo'llansa bo'ladi.
+-- Bog'liqlik: 20261106200000 (aloqa), 20261108600000 (topshiriq), 20261218300000 (vakolat), 20270227100000 (_t2_kutilmoqda_asos).
 
 create table if not exists public.t2_planyorka (
   id bigint generated always as identity primary key,
@@ -350,32 +350,36 @@ begin
   return v;
 end $$;
 
-do $$
-begin
-  if to_regprocedure('public.t2_kutilmoqda_v1(bigint,bigint,integer,integer,bigint)') is null then raise exception 't2_kutilmoqda_v1 yo''q: avval 20270206000100'; end if;
-  if position('_t2_kutilmoqda_planyorkasiz_v1' in pg_get_functiondef('public.t2_kutilmoqda_v1(bigint,bigint,integer,integer,bigint)'::regprocedure)) = 0 then
-    drop function if exists public._t2_kutilmoqda_planyorkasiz_v1(bigint, bigint, integer, integer, bigint);
-    alter function public.t2_kutilmoqda_v1(bigint, bigint, integer, integer, bigint) rename to _t2_kutilmoqda_planyorkasiz_v1;
-  end if;
-end $$;
-create or replace function public.t2_kutilmoqda_v1(p_kompaniya_id bigint, p_actor_id bigint, p_limit integer default 50, p_offset integer default 0, p_obyekt_id bigint default null)
+/* Navbat javobiga planyorka kartalarini qo'shadi: birinchi sahifa boshida; jami har sahifada bir xil. */
+create or replace function public._t2_planyorka_navbat_v1(p_javob jsonb, p_kompaniya_id bigint, p_actor_id bigint, p_offset integer, p_obyekt_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v jsonb := public._t2_kutilmoqda_planyorkasiz_v1(p_kompaniya_id, p_actor_id, p_limit, p_offset, p_obyekt_id); v_p jsonb;
+declare v jsonb := public._t2_planyorka_kechikkan_v1(p_kompaniya_id, p_actor_id, p_obyekt_id);
 begin
-  v_p := public._t2_planyorka_kechikkan_v1(p_kompaniya_id, p_actor_id, p_obyekt_id);
-  if jsonb_array_length(v_p) = 0 then return v; end if;
-  return v || jsonb_build_object('jami', (v->>'jami')::integer + jsonb_array_length(v_p),
-    'qatorlar', case when coalesce(p_offset, 0) <= 0 then v_p || (v->'qatorlar') else v->'qatorlar' end);
+  if jsonb_array_length(v) = 0 then return p_javob; end if;
+  return p_javob || jsonb_build_object('jami', (p_javob->>'jami')::integer + jsonb_array_length(v),
+    'qatorlar', case when coalesce(p_offset, 0) <= 0 then v || (p_javob->'qatorlar') else p_javob->'qatorlar' end);
 end $$;
+
+-- Yagona navbat yadrosining oxirgi satri yamaladi (tana ko'chirilmaydi): t2_kutilmoqda_v1 ni boshqa migratsiya qayta yozsa ham karta qoladi.
+do $do$
+declare f regprocedure := to_regprocedure('public._t2_kutilmoqda_asos(bigint,bigint,integer,integer,bigint)'); d text;
+  v_eski constant text := $q$return jsonb_build_object('ok', true, 'qatorlar', v_qator, 'jami', v_jami, 'oqilmagan', v_oqilmagan);$q$;
+  v_yangi constant text := $q$return public._t2_planyorka_navbat_v1(jsonb_build_object('ok', true, 'qatorlar', v_qator, 'jami', v_jami, 'oqilmagan', v_oqilmagan), p_kompaniya_id, p_actor_id, p_offset, p_obyekt_id);$q$;
+begin
+  if f is null then raise exception '_t2_kutilmoqda_asos yo''q: avval 20270227100000'; end if;
+  d := pg_get_functiondef(f);
+  if position('_t2_planyorka_navbat_v1' in d) > 0 then return; end if;
+  if (length(d) - length(replace(d, v_eski, ''))) <> length(v_eski) then raise exception 'KUTILMAGAN_TANA: _t2_kutilmoqda_asos'; end if;
+  execute replace(d, v_eski, v_yangi);
+end $do$;
 
 -- ───────────── ruxsatlar ─────────────
 do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
-            and (p.proname like '\_t2\_planyorka%' or p.proname like 't2\_planyorka%' or p.proname in ('t2_kutilmoqda_v1', '_t2_kutilmoqda_planyorkasiz_v1')) loop
+            and (p.proname like '\_t2\_planyorka%' or p.proname like 't2\_planyorka%') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-comment on function public.t2_kutilmoqda_v1(bigint, bigint, integer, integer, bigint) is 'versiya: texnik. Sizdan kutilmoqda + planyorka kechikkan qarorlari. Asos: _t2_kutilmoqda_planyorkasiz_v1.';

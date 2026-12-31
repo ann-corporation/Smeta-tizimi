@@ -25,7 +25,7 @@ const rpc = async (nom, args) => { const k = Object.keys(args); return (await on
 let n = 0;
 const teng = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok ' + m); };
 const rad = async (p, m) => { await assert.rejects(p, (e) => e.code === '42501', m); n++; console.log('  ok ' + m); };
-const KUT = 'public.t2_kutilmoqda_v1(bigint,bigint,integer,integer,bigint)';
+const KUT = 'public.t2_kutilmoqda_v1(bigint,bigint,integer,integer,bigint)', ASOS = 'public._t2_kutilmoqda_asos(bigint,bigint,integer,integer,bigint)';
 const def = async (f) => (await one(`select pg_get_functiondef('${f}'::regprocedure) d`)).d;
 
 // ── Fixture ──
@@ -48,10 +48,11 @@ const BL = (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, kod, n
 await q(`insert into t2_sub_topshiriq(kompaniya_id, sub_kompaniya_id, aloqa_id, obyekt_id, qator_id, hajm, kim_actor) values ($1, $2, $3, $4, $5, 1, $6)`, [P, S, AS, O1, BL, u.boss]);
 await q(`insert into t2_obyekt_foydalanuvchi_ruxsat(obyekt_id, foydalanuvchi_id, ruxsat, holat) values ($1, $2, 'write', 'faol')`, [O1, u.prorab]);
 
-const eskiKut = await def(KUT);
+const eskiKut = await def(KUT), eskiAsos = await def(ASOS);
 await db.exec(mig()); await db.exec(mig('.acceptance'));
 await db.exec(mig()); await db.exec(mig('.acceptance'));
-teng((await def('public._t2_kutilmoqda_planyorkasiz_v1(bigint,bigint,integer,integer,bigint)')).replace('_t2_kutilmoqda_planyorkasiz_v1', 't2_kutilmoqda_v1'), eskiKut, 'takror qo\'llash zararsiz, eski navbat tanasi o\'zgarmagan');
+const yamalgan = await def(ASOS);
+teng([await def(KUT), yamalgan.split('\n').filter((x) => !eskiAsos.split('\n').includes(x)).length, yamalgan.split('\n').length], [eskiKut, 1, eskiAsos.split('\n').length], 'takror qo\'llash zararsiz; navbat yadrosida faqat bitta satr o\'zgargan, t2_kutilmoqda_v1 ga tegilmagan');
 
 const kun = (d) => { const x = new Date(Date.now() + 5 * 3600e3 + d * 86400e3); return x.toISOString().slice(0, 10); };
 const saqla = (o = {}) => rpc('t2_planyorka_saqla_v1', { p_actor_id: o.u ?? u.pto, p_kompaniya_id: o.k ?? P, p_operation_id: o.op ?? randomUUID(), p_id: o.id ?? null, p_kutilgan_versiya: o.v ?? null,
@@ -143,6 +144,8 @@ teng([pl(kz).map((x) => x.sarlavha), kz.qatorlar.filter((x) => x.manba_jadval ==
 teng(pl(ks).map((x) => x.sarlavha), ['Planyorka: muddati o‘tgan qaror 2 ta'], 'subpudratchi: boshqalarniki ko\'rinadi, o\'zining rad etgani yo\'q');
 teng(pl(await kut(u.b, B)).length + pl(await kut(u.usta, P)).length, 0, 'begona firma va usta: karta yo\'q');
 teng([kp.jami, kp.qatorlar.length, pl(await kut(u.pto, P, null, 50)).length, (await kut(u.pto, P, null, 0, 1)).jami, pl(await kut(u.pto, P, O2)).length], [kp.qatorlar.length, kp.qatorlar.length, 0, kp.jami, 0], 'jami to\'g\'ri; ikkinchi sahifada takrorlanmaydi; obyekt filtri ishlaydi');
+await db.exec(eskiKut);
+teng(pl(await kut(u.pto, P)).length, 1, 'boshqa migratsiya t2_kutilmoqda_v1 ni qayta yozsa ham karta qoladi (#1352 dan oldin yoki keyin)');
 const r1 = (await roy(u.t, T)).qatorlar[0];
 teng([r1.jami, r1.ochiq, r1.kechikkan, r1.rad, r1.egasimi], [4, 2, 2, 1, false], 'ro\'yxat: 4 band, 2 ochiq, 2 kechikkan, 1 rad');
 
@@ -169,7 +172,7 @@ teng((await och(q1.id, u.pto, P)).ok, true, 'pudratchida bayon qoladi');
 for (const t of ['t2_planyorka', 't2_planyorka_tomon', 't2_planyorka_band']) for (const r of ['anon', 'authenticated']) {
   await db.exec(`set role ${r}`); await assert.rejects(db.query(`select * from public.${t}`), /permission denied/); await db.exec('reset role'); n++; }
 await db.exec(mig('.rollback'));
-teng([await def(KUT), (await one(`select to_regprocedure('public.t2_planyorka_v1(bigint,bigint,bigint)') f, (select count(*)::int from public.t2_planyorka) c, (select count(*)::int from public.t2_topshiriq) t`))], [eskiKut, { f: null, c: 4, t: 5 }], 'rollback: navbat aynan qaytdi, yozilgan bayon va topshiriqlar saqlandi');
+teng([await def(KUT), await def(ASOS), (await one(`select to_regprocedure('public.t2_planyorka_v1(bigint,bigint,bigint)') f, (select count(*)::int from public.t2_planyorka) c, (select count(*)::int from public.t2_topshiriq) t`))], [eskiKut, eskiAsos, { f: null, c: 4, t: 5 }], 'rollback: navbat aynan qaytdi, yozilgan bayon va topshiriqlar saqlandi');
 await db.exec(mig()); await db.exec(mig('.acceptance'));
 teng((await och(q1.id, u.pto, P)).bandlar.length, 4, 'qayta qo\'llanganda bayon o\'z joyida');
 await q('truncate t2_planyorka_band, t2_planyorka_tomon, t2_planyorka'); await db.exec(mig('.rollback'));

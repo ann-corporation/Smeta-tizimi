@@ -12,9 +12,9 @@ Yo'l: Murojaatlar sahifasi, «Planyorka bayonlari» bo'limi (`/admin/murojaatlar
 7. Bevosita aloqasi yo'q (buyurtmachi tayinlagan) nazoratchiga topshiriq berilmaydi: u bayonni ko'radi.
 
 ## Birinchi ekran
-`t2_kutilmoqda_v1` ustiga qobiq: har obyektga bitta karta, «muddati o'tgan qaror N ta» (egasiga rad etilganlar ham). O'z firmasi bajaradigan qaror bu yerda sanalmaydi, u topshiriq kartasi bo'lib chiqadi. Eski tana `_t2_kutilmoqda_planyorkasiz_v1` nomida o'zgarmay turadi.
+Navbat yadrosi `_t2_kutilmoqda_asos` ning oxirgi satri yamaladi (`_t2_planyorka_navbat_v1`): har obyektga bitta karta, «muddati o'tgan qaror N ta» (egasiga rad etilganlar ham). O'z firmasi bajaradigan qaror bu yerda sanalmaydi, u topshiriq kartasi bo'lib chiqadi.
 
-Qo'llash tartibi: #1352 ning `20270303210000` migratsiyasi `t2_kutilmoqda_v1` ni to'liq qayta yozadi, shuning uchun bu migratsiya undan **keyin** (raqam tartibida) qo'llanadi. Teskari bo'lsa karta yo'qoladi, migratsiyani qayta yurgizish tiklaydi.
+Qo'llash tartibi: #1352 ning `20270303210000` migratsiyasi `t2_kutilmoqda_v1` ni qayta yozadi, yadroga esa tegmaydi (faqat matn yamaydi). Shuning uchun u oldin, keyin yoki qayta qo'llansa ham planyorka kartasi yo'qolmaydi.
 
 ## Hujjat
 «ПРОТОКОЛ СОВЕЩАНИЯ» xlsx va PDF: qatnashganlar, qaror, mas'ul, muddat, chop etilgan kundagi holat, eski yopilmagan qarorlar, imzo joylari. Yuklab olish mavjud pullik yo'ldan (`hujjat` toifasining amaldagi narxi, yangi narx qatori yo'q).

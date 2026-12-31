@@ -23,5 +23,5 @@
     "docs/tomonlar/PLANYORKA_BAYONI.md",
     "ops/tasks/PLANYORKA-BAYONI-20261231.json"
   ],
-  "note": "Umumiy fayllar (kichik qo'shimcha): functions/api/tomon.ts, Murojaatlar.tsx, t2-tomon.ts, kutilmoqda.ts, amal.ts, domen.ts. Mavjud SQL: t2_kutilmoqda_v1 ustiga qobiq (#1352 dan keyin qo'llansin). Egasiga: buyurtmachi o'zi bayon yozishi hamkor yozishi ochilganda."
+  "note": "Umumiy fayllar (kichik qo'shimcha): functions/api/tomon.ts, Murojaatlar.tsx, t2-tomon.ts, kutilmoqda.ts, amal.ts, domen.ts. Mavjud SQL: _t2_kutilmoqda_asos ning oxirgi satri yamaladi (#1352 bilan tartib shart emas). Egasiga: buyurtmachi o'zi bayon yozishi hamkor yozishi ochilganda."
 }
