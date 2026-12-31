@@ -171,6 +171,10 @@
     "ru": "В документе не указана единица",
     "en": "The document gives no unit"
   },
+  "Hujjatda birlik «{b}» yozilgan: hajm to‘g‘riligini tekshiring": {
+    "ru": "В документе единица указана как «{b}»: проверьте объём",
+    "en": "The document gives the unit as “{b}”: check the quantity"
+  },
   "Hujjatda jami va uning qismi alohida yozilgan: ikkalasi olinsa hajm ikki marta sanaladi, bittasini chiqaring": {
     "ru": "В документе отдельно указаны итог и его часть: вместе они удвоят объём, исключите лишнее",
     "en": "The document lists a total and its part separately: taking both counts the quantity twice, exclude one"
@@ -178,6 +182,10 @@
   "Hujjatda miqdor yozilmagan": {
     "ru": "В документе не указано количество",
     "en": "The document gives no quantity"
+  },
+  "Hujjatda «{m}» yozilgan, to‘liq tushunilmadi: hajm shu birlikda ekanini tekshiring": {
+    "ru": "В документе указано «{m}», запись понята не полностью: проверьте, в какой единице дан объём",
+    "en": "The document says “{m}”, which was not fully understood: check which unit the quantity is in"
   },
   "Hujjatdagi shifr katalogda aniq topilmadi, nom bo‘yicha eng yaqin norma": {
     "ru": "Шифр из документа в каталоге точно не найден, ближайшая норма по названию",
@@ -387,9 +395,9 @@
     "ru": "В этом разделе списка выше уже есть такая же строка.",
     "en": "This section of the list already has the same row above."
   },
-  "Sarlavhada ko‘paytma bor (100, 1000 …), hajmni tekshiring": {
-    "ru": "В заголовке есть множитель (100, 1000 …), проверьте объём",
-    "en": "The heading has a multiplier (100, 1000 …), check the quantity"
+  "Sarlavha yoki izohda hajm masshtabi noaniq, tekshiring": {
+    "ru": "Масштаб объёма в заголовке или примечании неясен, проверьте",
+    "en": "The quantity scale in the heading or a note is unclear, check it"
   },
   "Smetada shu norma aynan shu hajm bilan bor: ro‘yxat ikkinchi marta qo‘shilmayaptimi?": {
     "ru": "В смете уже есть эта норма с таким же объёмом: список не добавляется второй раз?",
@@ -475,6 +483,10 @@
     "ru": "строка итога",
     "en": "total row"
   },
+  "mingga bo‘lib ko‘rsatilgan": {
+    "ru": "показано в тысячах",
+    "en": "shown in thousands"
+  },
   "qalinlik farqi": {
     "ru": "разница толщины",
     "en": "thickness difference"
@@ -490,6 +502,10 @@
   "tanilmadi": {
     "ru": "не распознано",
     "en": "not recognised"
+  },
+  "vaqt": {
+    "ru": "время",
+    "en": "time"
   },
   "{n} resurs uchun manba nomzodlari ro‘yxatda, tanlang (AI ishlatilmadi)": {
     "ru": "Для {n} ресурсов варианты из источников в списке, выберите (AI не использовался)",

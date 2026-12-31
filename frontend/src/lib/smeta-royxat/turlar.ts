@@ -10,7 +10,7 @@ export type RoyxatTuri = 'excel' | 'word' | 'pdf' | 'matn';
 export type RoyxatManba = { fayl: string; tur: RoyxatTuri; varaq?: string; sahifa?: number; /** 1 dan boshlanadi: Excel qatori / jadval qatori / matn satri */ qator: number };
 
 /** Qatorni o'qishda ko'rilgan shubha. NULL qiymat jimgina to'ldirilmaydi — shubha bilan foydalanuvchiga ko'rsatiladi. */
-export type RoyxatOgohi = /** Ustun sarlavhasida 100, 1000 … yozilgan: hajmga ko'paytirilishi noma'lum */ 'KOPAYTMA' | /** «Jami» va uning «shu jumladan» qismi: ikkalasi ham olinsa hajm ikki marta sanaladi */ 'ICHIDA' | 'HAJM_YOQ' | 'HAJM_NOANIQ' | 'BIRLIK_YOQ' | 'BIRLIK_NOMALUM' | 'NOM_QISQA' | 'KOP_QATORLI';
+export type RoyxatOgohi = /** Sarlavha yoki izohda 100, «тыс.» … yoki tushunilmagan yozuv bor: hajm masshtabi noma'lum */ 'KOPAYTMA' | /** «Jami» va uning «shu jumladan» qismi: ikkalasi ham olinsa hajm ikki marta sanaladi */ 'ICHIDA' | 'HAJM_YOQ' | 'HAJM_NOANIQ' | 'BIRLIK_YOQ' | 'BIRLIK_NOMALUM' | 'NOM_QISQA' | 'KOP_QATORLI';
 
 export type RoyxatIshi = {
   id: string;
@@ -28,8 +28,8 @@ export type RoyxatIshi = {
   izoh: string | null;
   manba: RoyxatManba;
   ogoh: RoyxatOgohi[];
-  /** `KOPAYTMA` manbasi: sarlavha yozuvi va uning koeffitsienti. */
-  kopaytma?: { matn: string; koef: number };
+  /** `KOPAYTMA` manbasi: hujjatdagi yozuv va undagi koeffitsient (o'qilmasa null). */
+  kopaytma?: { matn: string; koef: number | null };
   /** Foydalanuvchi tanlagan birlik; hujjatdagi `birlik` va masshtabi o'zgarmaydi. */
   birlikTanlangan?: Birlik;
   /** Shu ishning qalinlik qo'shimchasi hujjatda alohida qator: avtomatik qo'shilmaydi (qayta moslashda ham). */

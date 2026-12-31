@@ -17,7 +17,7 @@ export const harfSoni = (s: string): number => (s.match(/\p{L}/gu) ?? []).length
 /** Hajm birliklari (nom dumida ham, matn satrida ham ishonchli). мм/см/км/% bu yerda yo'q: ular odatda o'lcham. */
 const HAJM_BIRLIK = [
   String.raw`(?:кв|куб)\.?\s?м(?:етр\p{L}*)?`, String.raw`(?:kv|kub)\.?\s?m(?:etr\p{L}*)?`, String.raw`[мm]\.?\s?(?:кв|куб|kv|kub)`,
-  String.raw`[мm]\s?\^?\s?[23²³]`, String.raw`куб(?:ометр\p{L}*)?`, String.raw`kub`, String.raw`(?:пог|pog)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`,
+  String.raw`[мm]\s?\^?\s?[23²³]`, String.raw`куб(?:ометр\p{L}*|ов|а|ик\p{L}*)?`, String.raw`(?:квадратн?\p{L}*|kvadrat|кубическ\p{L}*)\s?(?:метр\p{L}*|metr)`, String.raw`kub`, String.raw`(?:пог|pog)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`, `pm`,
   String.raw`[мm]\.?\s?(?:пог|pog|п|p)`, String.raw`метр\p{L}*`, `metr`, String.raw`тонн\p{L}*`, `tonna`, `тн`, `tn`, `т`, `t`, `кг`, `kg`, `га`, `ga`, `gektar`, `гектар`, `сотка`, `sotix`,
   String.raw`штук\p{L}*`, `шт`, `sht`, `dona`, `дона`, `та`, `ta`, String.raw`комплект\p{L}*`, `компл`, `komplekt`, `kompl`, `к-?т`, `к-?кт`, "to'plam", 'тўплам', String.raw`литр\p{L}*`, `litr`, `л`, `l`,
   String.raw`рейс\p{L}*`, `reys`, String.raw`рулон\p{L}*`, `rulon`, String.raw`меш(?:ок|ка|ков)`, `qop`, `қоп`, 'пара', 'juft', 'жуфт', 'м', 'm',
@@ -44,11 +44,12 @@ export const mashinaBirligimi = (v: Xom): boolean => /^(?:маш|mash).*(?:ч|so
 // ---------------------------------------------------------------- miqdor
 const SON = String.raw`(?:\d{1,3}(?:\s\d{3})+(?!\d)(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`;
 const IFODA = String.raw`\(?\s?${SON}\s?\)?(?:\s?[*×xхXХ+/−-]\s?\(?\s?${SON}\s?\)?)+`;
-const B_DUM = new RegExp(String.raw`^(.*[\d)])\s*(${KOP}${B_HAJM})\.?$`, 'iu');
+const B_DUM = new RegExp(String.raw`^(.*[\d)])\s*(${KOP}(?:${B_HAJM}|км|km))\.?$`, 'iu');
 
 /** «0,95 100 м2»: kasrli sondan keyingi 100 — birlikning ko'paytuvchisi. */
 const B_KOPDUM = new RegExp(String.raw`^(.*[.,]\d+)\s+(1\s?0{1,3}\s?${B_HAJM})\.?$`, 'iu');
 
+const QOSH_KOP = /\d\s+1\s?0{1,3}$/;
 export type Hajm = { hajm: string | null; /** katakning o'zida yozilgan birlik */ birlik: string | null; noaniq: boolean };
 const YOQ: Hajm = { hajm: null, birlik: null, noaniq: false };
 
@@ -80,6 +81,8 @@ export function hajmOqi(v: Xom): Hajm {
   const bm = B_KOPDUM.exec(t) ?? B_DUM.exec(t);
   if (bm) { t = bm[1].trim(); birlik = bm[2].trim(); }
   t = t.replace(/(\d)[.,]$/, '$1');
+  // «95 100 м2»: 95 100 м2 mi yoki 95 × 100 м2 mi — bilib bo'lmaydi.
+  if (birlik && QOSH_KOP.test(t)) return { hajm: sonOqi(t), birlik, noaniq: true };
   const oddiy = sonOqi(t);
   if (oddiy != null) return musbat(oddiy, birlik);
   const noaniq: Hajm = { hajm: null, birlik, noaniq: true };
@@ -96,6 +99,8 @@ export function hajmOqi(v: Xom): Hajm {
       if (natija == null || Math.abs(Number(natija) - Number(qiymat)) > 0.5000001 * 10 ** -xona) return noaniq;
     }
     // «60х60» — plitka o'lchami ham bo'lishi mumkin: qiymat ko'rsatiladi, lekin tasdiq so'raladi.
+    // «5×10²» darajasi yo'qolib «5×102» bo'lib keladi.
+    if (qism.length === 1 && /[*×xхXХ]\s*10[2-9]$/.test(qism[0])) return { hajm: qiymat, birlik, noaniq: true };
     if (qism.length === 1 && /^\d{2,}\s*[xхXХ×]\s*\d{2,}$/.test(qism[0])) return { hajm: qiymat, birlik, noaniq: true };
     return musbat(qiymat, birlik);
   } catch { return noaniq; }
@@ -149,8 +154,13 @@ const YOLGIZ_HARF = /^[мmтtлl]\.?$/iu;
  * jadval katagida (erkin=false) aniq ajratgich talab qilinadi. Tanilmasa null.
  */
 export function satrOqi(matn: string, erkin: boolean): Satr | null {
+  const s = satrOqish(matn, erkin);
+  return s?.hajm && s.birlik && QOSH_KOP.test(s.hajm) ? { ...s, hajm: `${s.hajm} ${s.birlik}` } : s;
+}
+function satrOqish(matn: string, erkin: boolean): Satr | null {
   const t = toza(matn);
-  if (!/\d/.test(t)) return null;
+  // «h=1,1 м», «S=45 м2» — oldingi satrning o'lchami, ish emas.
+  if (!/\d/.test(t) || /^[\p{L}Øø∅]{1,2}\s*=/u.test(t)) return null;
   let m = S_AJR.exec(t);
   // Ajratgichdan keyin bitta son + bitta birlik: «Труба, 6 м» kabi o'lcham ham bo'lishi mumkin — faqat erkin matnda.
   if (m && (erkin || !/,\s*$|\(\s*$/.test(t.slice(m[1].length, t.indexOf(m[2], m[1].length))))) return { nom: nomTozala(m[1]), hajm: m[2], birlik: m[3].trim(), izoh: toza(m[4]) || null };
@@ -160,6 +170,8 @@ export function satrOqi(matn: string, erkin: boolean): Satr | null {
   }
   m = S_BIRLIK_OLDIN.exec(t);
   // «…, М-200», «… М200»: beton/qorishma markasi, miqdor emas.
+  // «Ферма Т-2», «Плита Пм-1»: marka.
+  if (m && m[4] === '-' && !m[2].trim() && /^\d{1,2}$/.test(m[5].trim())) m = null;
   if (m && /^[мm]$/iu.test(m[3].trim()) && !/^\s*[:;=,|–—]|\s-\s/.test(m[4]) && /^\d{2,3}$/.test(m[5].trim())) m = null;
   if (m) {
     const aniq = m[2].trim() !== '' || /[-–—:;=,|)]/.test(m[4]);
@@ -180,6 +192,23 @@ export function satrOqi(matn: string, erkin: boolean): Satr | null {
   return m ? { nom: nomTozala(m[1]), hajm: m[2], birlik: null, izoh: null } : null;
 }
 export const nomTozala = (s: string): string => toza(s).replace(/^[-–—•*·▪]+\s*/, '').replace(/[\s,;:–—|-]+$/, '').trim();
+
+const ERKIN_OLCHOV = new RegExp(String.raw`(\S+)?\s*[=:]?\s*(?<![\d.,])(${SON})\s*(${HAJM_BIRLIK.filter(b => !/^(?:т|t|л|l|га|ga)$/.test(b)).join('|')})(?![\p{L}\p{N}/])`, 'giu');
+/** Nom ichida yozilgan boshqa hajmlar («Замена труб ф20 - 35 м, ф25 …»): «высотой 3 м», «площадью до 5 м2» kabi o'lchamlar emas. */
+export const nomdagiHajmlar = (nom: string): Array<{ hajm: string; birlik: string }> => [...nom.matchAll(ERKIN_OLCHOV)].filter(m => !OLCHAM_SOZI.test(m[1] ?? '') && !/(?:^|[^\p{L}])[hнldbrδøt]=?$/iu.test(m[1] ?? '')).map(m => ({ hajm: sonOqi(m[2]) ?? m[2], birlik: m[3] }));
+/** Qavsdagi izoh hajmga tegishli bo'lishi mumkin: «(было 60)», «(секций 4)»; «(стена 380 мм)» emas. */
+export const izohdaSon = (s: string): boolean => /(?<![\p{L}\d.,])\d+(?:[.,]\d+)?(?!\d)(?!\s*(?:мм|см|mm|sm|cm)(?!\p{L}))/u.test(s);
+/** «120 м2» — nomsiz satr: oldingi satrdagi ishning o'lchovi. */
+const YOLGIZ_OLCHOV = new RegExp(`^(${SON})\\s*(${KOP}${B_HAJM})\\.?$`, 'iu');
+export const yolgizOlchov = (s: string): { hajm: string; birlik: string } | null => { const m = YOLGIZ_OLCHOV.exec(toza(s)); return m ? { hajm: m[1], birlik: m[2] } : null; };
+
+/** Prorab yozuvidagi noaniq birliklar («340 kv», «180 квадрат», «210 кв/м», «2 kamaz») va «км»: ish qatori bo'ladi, birligini foydalanuvchi aytadi. «10 кВ» — kuchlanish. */
+const NOANIQ_BIRLIK = /^(.*?\p{L}{3}.*?)(?:\s*[-–—:=]\s*|\s+)(\d{1,3}(?:\s\d{3})+|\d+(?:[.,]\d+)?)\s*((?:(?:тыс\.?|ming|минг)\s)?(?:кв|kv|кв\/м|kv\/m|квадрат(?:а|ов)?|kvadrat|км|km|километр\p{L}*|kilometr|камаз\p{L}*|kamaz|машин[аы]?|mashina|ведр\p{L}*|пач\p{L}*|pachka|qadoq))\.?$/iu;
+/** «… — 34 foo»: ajratilgan son yonida notanish so'z — ish, birligi noma'lum. */
+const NOTANISH_BIRLIK = /^(.*?\p{L}{3}.*?)(?:\s+[-–—]\s*|\s*[:=]\s*)(\d{1,3}(?:\s\d{3})+|\d+(?:[.,]\d+)?)\s*(?!(?:мм|см|дм|mm|sm|cm|этап|этаж|qavat|қават|секц|блок|год|г|лист|корпус|подъезд|очеред|захват|й|я|е)(?!\p{L}{4}))(\p{L}{1,12}(?:\s\p{L}{1,10})?)\.?$/iu;
+export const noaniqBirlik = (s: string): Satr | null => { const m = NOANIQ_BIRLIK.exec(toza(s)); const n = m ?? NOTANISH_BIRLIK.exec(toza(s)); return n && n[3] !== 'кВ' && !OLCHAM_SOZI.test(n[1]) ? { nom: nomTozala(n[1]), hajm: n[2], birlik: n[3], izoh: null } : null; };
+/** Messenjer belgisi: «[12:46, 28.12.2026] Ism: …», «28.12.2026, 12:46 - Ism: …». */
+export const xabarBelgisiz = (s: string): string => s.replace(/^\s*(?:\[\d{1,2}[:.][^\]]{3,30}\]|\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})? ?-?)\s*[^:\d]{1,40}:\s*/u, '');
 
 const NOM_DUMI = new RegExp(`^(.*\\p{L}{3}.*?)(?:\\s*[,;]\\s*|\\s+[-–—]\\s*|\\s*\\(\\s*)(${KOP}${B_HAJM})${CHEK}\\.?\\s*\\)?$`, 'iu');
 /** «Стяжка, м2» → nom «Стяжка» + birlik «м2». */

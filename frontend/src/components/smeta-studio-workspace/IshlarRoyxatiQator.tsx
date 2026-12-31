@@ -21,7 +21,7 @@ export type QatorAmallari = {
 
 const HOLAT_RANGI: Record<KorinishHolati, string> = { TAYYOR: 'fz-stamp--ok', TASDIQ: 'fz-stamp--warn', NORMA_YOQ: 'fz-stamp--danger', HAJM_YOQ: 'fz-stamp--warn', CHIQARILGAN: 'fz-stamp--draft' };
 const OGOH_MATNI: Record<RoyxatOgohi, () => string> = {
-  KOPAYTMA: () => t('Sarlavhada ko‘paytma bor (100, 1000 …), hajmni tekshiring'),
+  KOPAYTMA: () => t('Sarlavha yoki izohda hajm masshtabi noaniq, tekshiring'),
   ICHIDA: () => t('Jami va qismi alohida yozilgan'),
   HAJM_YOQ: () => t('Hujjatda miqdor yozilmagan'),
   HAJM_NOANIQ: () => t('Miqdor noaniq yozilgan, hujjat bilan solishtiring'),

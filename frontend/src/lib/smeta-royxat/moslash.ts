@@ -85,9 +85,10 @@ function bogla(q: RoyxatQatori, k: AiKatalog): RoyxatQatori {
   const tanlangan = niyat.tanlangan;
   let taxmin: string | null = null;
   if (q.ish.ogoh.includes('HAJM_NOANIQ')) taxmin = taxminQosh(taxmin, t('Hajm hujjatda noaniq yozilgan'));
-  if (q.ish.ogoh.includes('KOPAYTMA') && q.ish.kopaytma) taxmin = taxminQosh(taxmin, t('Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing', { m: q.ish.kopaytma.matn, k: q.ish.kopaytma.koef }));
+  if (q.ish.ogoh.includes('KOPAYTMA') && q.ish.kopaytma) taxmin = taxminQosh(taxmin, q.ish.kopaytma.koef == null ? t('Hujjatda «{m}» yozilgan, to‘liq tushunilmadi: hajm shu birlikda ekanini tekshiring', { m: q.ish.kopaytma.matn }) : t('Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing', { m: q.ish.kopaytma.matn, k: q.ish.kopaytma.koef }));
   if (q.ish.ogoh.includes('ICHIDA')) taxmin = taxminQosh(taxmin, t('Hujjatda jami va uning qismi alohida yozilgan: ikkalasi olinsa hajm ikki marta sanaladi, bittasini chiqaring'));
   if (q.ish.ibora) taxmin = taxminQosh(taxmin, q.ish.ibora === q.ish.nom ? t('Chizma jadvalidan olindi') : t('Chizmadagi element «{i}» ishi deb qidirildi', { i: q.ish.ibora }));
+  if (q.ish.birlikTanlangan && q.ish.birlik && !birlikOl(q.ish.birlik)) taxmin = taxminQosh(taxmin, t('Hujjatda birlik «{b}» yozilgan: hajm to‘g‘riligini tekshiring', { b: q.ish.birlik }));
   const qoshimchalar: AiIsh[] = [];
   if (tanlangan) {
     const w = k.allWorks?.().length ? ishTop(k, tanlangan.workId) : null;

@@ -56,6 +56,21 @@ function turAniqla(nom: string, b: Uint8Array): Tur | RoyxatXatosi {
   return t ? 'FAYL_BUZUQ' : 'FAYL_TURI';
 }
 
+/**
+ * Excel sonni boshqacha ko'rsatayotgan bo'lsa (sana, foiz, «0.0" тыс. м2"», mingga bo'lib ko'rsatish), o'quvchi ham ko'rinishini oladi:
+ * birlik o'qiladi, tushunilmagani esa miqdor bo'lib o'tib ketmaydi.
+ */
+export function formatliQiymat(n: number, format: string): Xom {
+  const f = format.split(';')[0], yozuv = [...f.matchAll(/"([^"]*)"|\\(.)|\[\$([^\]-]*)[^\]]*\]/g)].map(m => m[1] ?? m[2] ?? m[3] ?? '').join('').trim();
+  const kod = f.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, '');
+  if (/[dmyhsдмгч]/i.test(kod.replace(/general|основной/gi, ''))) {
+    const d = new Date(Math.round((n - 25569) * 86400000));
+    return Number.isNaN(d.getTime()) || n < 1 ? `${n} (${t('vaqt')})` : [d.getUTCDate(), d.getUTCMonth() + 1].map(x => String(x).padStart(2, '0')).join('.') + `.${d.getUTCFullYear()}`;
+  }
+  if (kod.includes('%')) return `${Number((n * 100).toPrecision(12))}%`;
+  if (/[\p{L}\d²³$€₽%]/u.test(yozuv)) return `${n} ${yozuv}`;
+  return /[0#],+(?![0#?])/.test(kod) ? `${n} (${t('mingga bo‘lib ko‘rsatilgan')})` : n;
+}
 const SOF_IFODA = /^[\d\s.,()+*/-]+$/;
 
 async function excelOqi(bytes: ArrayBuffer, fayl: string): Promise<RoyxatNatija> {
@@ -68,16 +83,20 @@ async function excelOqi(bytes: ArrayBuffer, fayl: string): Promise<RoyxatNatija>
     const yq = new Set(s.yashirinQatorlar), yu = new Set(s.yashirinUstunlar), manba = (qator: number) => ({ fayl, tur: 'excel' as const, varaq: s.name, qator });
     const ustunda = [...yu].some(c => s.rows.some(r => toza(r[c] as Xom)));
     if (ustunda) yashirin.push({ matn: t('Yashirin ustunlar o‘qilmadi: {u}', { u: [...yu].filter(c => s.rows.some(r => toza(r[c] as Xom))).map(ustunHarfi).join(', ') }), sabab: 'YASHIRIN', manba: manba(1) });
+    const birlashgan = new Set(s.merges.filter(m => m.r2 > m.r1 && s.rows.slice(m.r1 + 1, m.r2 + 1).some((r, i) => r.some((v, c) => toza(v as Xom) && !yq.has(m.r1 + 1 + i) && (c < m.c1 || c > m.c2)))).map(m => `${m.r1}:${m.c1}`));
+    // Ustidan chizilgan son yoki izoh (comment) qo'yilgan miqdor ham o'z-o'zidan olinmaydi.
+    for (const x of [...s.chizilgan ?? [], ...s.izohli ?? []]) birlashgan.add(x);
     const rows = s.rows.map((r, i): Xom[] => {
+      if (s.sonFormati?.[i]) r = r.map((v, c) => { const fmt = s.sonFormati![i]?.[c]; return typeof v === 'number' && fmt ? formatliQiymat(v, fmt) as typeof v : v; });
       const f = s.formulalar?.[i];
       if (!f) return r as Xom[];
       // Keshlangan qiymati yo'q formula: sof arifmetika hisoblanadi, qolgani «=…» ko'rinishida — miqdor noaniq bo'ladi.
       return Array.from({ length: Math.max(r.length, f.length) }, (_, c): Xom => (toza(r[c]) || !f[c] ? r[c] ?? null : SOF_IFODA.test(f[c]!) ? f[c]! : `=${f[c]}`));
     }).map(r => (yu.size ? r.map((v, c) => (yu.has(c) ? null : v)) : r));
-    if (!yq.size) return { nom: s.name, rows };
+    if (!yq.size) return { nom: s.name, rows, birlashgan };
     rows.forEach((r, i) => { const matn = r.map(toza).filter(Boolean).join(' | '); if (yq.has(i) && matn) yashirin.push({ matn, sabab: 'YASHIRIN', manba: manba(i + 1) }); });
     const qolgan = rows.flatMap((_, i) => (yq.has(i) ? [] : [i]));
-    return { nom: s.name, rows: qolgan.map(i => rows[i]), raqamlar: qolgan.map(i => i + 1) };
+    return { nom: s.name, rows: qolgan.map(i => rows[i]), raqamlar: qolgan.map(i => i + 1), birlashgan: new Set(qolgan.flatMap((i, j) => [...birlashgan].filter(b => b.startsWith(`${i}:`)).map(b => `${j}:${b.split(':')[1]}`))) };
   });
   // Yashirin varaq (odatda eski qoralama) o'qilmaydi, lekin borligi ko'rsatiladi.
   yashirin.push(...wb.sheets.filter(s => !korinadigan.includes(s) && s.rows.some(r => r.some(v => toza(v))))

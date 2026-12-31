@@ -29,6 +29,11 @@ export interface XlsxSheet {
   merges: Array<{ r1: number; c1: number; r2: number; c2: number }>;
   /** Excelda yashirin varaq (state=hidden/veryHidden) — odatda eski qoralama. */
   hidden?: boolean;
+  /** Sonli katakning Excel formati («General» dan boshqa bo'lsa): sana, foiz, «0.0" тыс. м2"». */
+  sonFormati?: Array<Array<string | undefined>>;
+  /** Ustidan chizilgan (bekor qilingan) va izoh (comment) yozilgan kataklar, «qator:ustun» 0 dan. */
+  chizilgan?: string[];
+  izohli?: string[];
   /** Yashirilgan (filtr yoki «Скрыть») qator va ustunlar, 0 dan; yo'q bo'lsa maydon ham yo'q. */
   yashirinQatorlar?: number[];
   yashirinUstunlar?: number[];
@@ -161,7 +166,7 @@ async function readWithSheetJs(buf: Uint8Array): Promise<XlsxWorkbook> {
   } catch {
     throw new Error('XLS_SPREADSHEET_READER_UNAVAILABLE: jadval formatini o‘qish kutubxonasi yuklanmadi.');
   }
-  const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellFormula: true, cellStyles: true });
+  const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellFormula: true, cellStyles: true, cellNF: true });
   const sheets: XlsxSheet[] = wb.SheetNames.map((name) => {
     const ws = wb.Sheets[name];
     const sourceRange = ws['!ref'] ? { s: { r: 0, c: 0 }, e: XLSX.utils.decode_range(ws['!ref']).e } : 0;
@@ -176,14 +181,22 @@ async function readWithSheetJs(buf: Uint8Array): Promise<XlsxWorkbook> {
     }));
     const hidden = !!wb.Workbook?.Sheets?.find((s) => s.name === name)?.Hidden;
     const formulalar: XlsxSheet['formulalar'] = [];
+    const sonFormati: NonNullable<XlsxSheet['sonFormati']> = [], izohli: string[] = [], chizilgan: string[] = [];
     for (const [address, cell] of Object.entries(ws)) {
+      if (!address.startsWith('!')) {
+        const c = cell as import('xlsx').CellObject & { c?: unknown[]; s?: { font?: { strike?: boolean } } }, a = XLSX.utils.decode_cell(address);
+        if (c.c?.length) izohli.push(`${a.r}:${a.c}`);
+        if (c.s?.font?.strike) chizilgan.push(`${a.r}:${a.c}`);
+      }
+      const z = address.startsWith('!') || (cell as import('xlsx').CellObject).t !== 'n' ? undefined : (cell as import('xlsx').CellObject).z;
+      if (typeof z === 'string' && z !== 'General') { const a = XLSX.utils.decode_cell(address); (sonFormati[a.r] ??= [])[a.c] = z; }
       if (address.startsWith('!') || !(cell as import('xlsx').CellObject).f) continue;
       const { r, c } = XLSX.utils.decode_cell(address);
       (formulalar[r] ??= [])[c] = (cell as import('xlsx').CellObject).f;
     }
     const outline = (ws['!rows'] ?? []).map((row) => row?.level);
     const yq = (ws['!rows'] ?? []).flatMap((x, i) => (x?.hidden ? [i] : [])), yu = (ws['!cols'] ?? []).flatMap((x, i) => (x?.hidden ? [i] : []));
-    return { name, rows, merges, formulalar, outline, ...(hidden ? { hidden } : {}), ...(yq.length ? { yashirinQatorlar: yq } : {}), ...(yu.length ? { yashirinUstunlar: yu } : {}) };
+    return { name, rows, merges, formulalar, outline, ...(sonFormati.length ? { sonFormati } : {}), ...(izohli.length ? { izohli } : {}), ...(chizilgan.length ? { chizilgan } : {}), ...(hidden ? { hidden } : {}), ...(yq.length ? { yashirinQatorlar: yq } : {}), ...(yu.length ? { yashirinUstunlar: yu } : {}) };
   });
   return { sheets, sheet: (name: string) => sheets.find((s) => s.name === name) ?? null };
 }
@@ -317,11 +330,25 @@ function colIdx(ref: string): number {
   return c - 1;
 }
 
-function parseSheetXml(xml: string, sharedStrings: string[]): Pick<XlsxSheet, 'rows' | 'merges' | 'formulalar' | 'outline' | 'numericText' | 'yashirinQatorlar' | 'yashirinUstunlar'> {
+/** ECMA-376 §18.8.30: yozilmaydigan ichki formatlardan ma'nosi sonni o'zgartiradiganlari (foiz, sana, vaqt). */
+const ICHKI_FORMAT: Record<number, string> = { 9: '0%', 10: '0.00%', 14: 'dd.mm.yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 18: 'h:mm', 19: 'h:mm:ss', 20: 'h:mm', 21: 'h:mm:ss', 22: 'dd.mm.yyyy h:mm', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mm:ss' };
+type Uslub = { format?: string; chizilgan?: boolean };
+/** `<c s="N">` → son formati va ustidan chizilganmi. */
+function parseFormats(xml: string | undefined): Uslub[] {
+  if (!xml) return [];
+  const shrift = [...(/<fonts\b[^>]*>([\s\S]*?)<\/fonts>/.exec(xml)?.[1] ?? '').matchAll(/<font\b[^>]*?(?:\/>|>([\s\S]*?)<\/font>)/g)].map(m => /<strike(?:\s*\/>|\s+val="(?:1|true)")/.test(m[1] ?? ''));
+  const maxsus = new Map([...xml.matchAll(/<numFmt\b[^>]*>/g)].map(m => { const a = xmlAttributes(m[0]); return [Number(a.numFmtId), a.formatCode ?? ''] as const; }));
+  const xfs = /<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/.exec(xml)?.[0] ?? '';
+  return [...xfs.matchAll(/<xf\b[^>]*>/g)].map(m => { const a = xmlAttributes(m[0]), n = Number(a.numFmtId ?? 0), f = maxsus.get(n) ?? ICHKI_FORMAT[n]; return { ...(f && f !== 'General' ? { format: f } : {}), ...(shrift[Number(a.fontId ?? 0)] ? { chizilgan: true } : {}) }; });
+}
+
+function parseSheetXml(xml: string, sharedStrings: string[], formats: Uslub[] = []): Pick<XlsxSheet, 'sonFormati' | 'chizilgan' | 'rows' | 'merges' | 'formulalar' | 'outline' | 'numericText' | 'yashirinQatorlar' | 'yashirinUstunlar'> {
   const rows: SheetGrid = [];
   const formulalar: NonNullable<XlsxSheet['formulalar']> = [];
   const outline: NonNullable<XlsxSheet['outline']> = [];
   const numericText: NonNullable<XlsxSheet['numericText']> = [];
+  const sonFormati: NonNullable<XlsxSheet['sonFormati']> = [];
+  const chizilgan: string[] = [];
   const yq: number[] = [], yu: number[] = [];
   for (const m of (/<cols>[\s\S]*?<\/cols>/.exec(xml)?.[0] ?? '').matchAll(/<col\b[^>]*>/g)) {
     const a = xmlAttributes(m[0]);
@@ -350,6 +377,9 @@ function parseSheetXml(xml: string, sharedStrings: string[]): Pick<XlsxSheet, 'r
       if (vm) v = decodeXmlEntities(vm[1]);
       else { const im = body.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/); if (im) v = decodeXmlEntities(im[1]); }
       if (vm && (t === '' || t === 'n')) (numericText[rIdx] ??= [])[cIdx] = decodeXmlEntities(vm[1]);
+      const uslub = formats[Number(/\ss="(\d+)"/.exec(` ${attrs}`)?.[1] ?? 0)], fmt = vm && (t === '' || t === 'n') ? uslub?.format : undefined;
+      if (uslub?.chizilgan && vm) chizilgan.push(`${rIdx}:${cIdx}`);
+      if (fmt) (sonFormati[rIdx] ??= [])[cIdx] = fmt;
       if (t === 's') v = sharedStrings[Number(v)] ?? '';
       else if (t !== 'str' && t !== 'inlineStr' && v !== '' && !isNaN(Number(v))) v = Number(v);
       arr[colIdx(refM[1])] = v;
@@ -367,7 +397,7 @@ function parseSheetXml(xml: string, sharedStrings: string[]): Pick<XlsxSheet, 'r
   for (const m of xml.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)) {
     merges.push({ r1: +m[2] - 1, c1: colIdx(m[1]), r2: +m[4] - 1, c2: colIdx(m[3]) });
   }
-  return { rows, merges, formulalar, outline, numericText, ...(yq.length ? { yashirinQatorlar: yq } : {}), ...(yu.length ? { yashirinUstunlar: yu } : {}) };
+  return { rows, merges, formulalar, outline, numericText, ...(sonFormati.length ? { sonFormati } : {}), ...(chizilgan.length ? { chizilgan } : {}), ...(yq.length ? { yashirinQatorlar: yq } : {}), ...(yu.length ? { yashirinUstunlar: yu } : {}) };
 }
 
 function parseWorkbookSheetList(xml: string, relsXml: string | undefined): Array<{ name: string; target: string; hidden: boolean }> {
@@ -426,14 +456,19 @@ export async function readXlsx(bytes: ArrayBuffer | Uint8Array): Promise<XlsxWor
   const relsXml = xmlPart('xl/_rels/workbook.xml.rels');
   const sharedStrings = parseSharedStrings(xmlPart('xl/sharedStrings.xml'));
 
+  const formats = parseFormats(xmlPart('xl/styles.xml'));
   const sheetList = parseWorkbookSheetList(workbookXml, relsXml);
   if (!sheetList.length) throw new Error('XLSX_NO_SHEETS: workbook contains no readable worksheets');
   const sheets: XlsxSheet[] = sheetList.map(({ name, target, hidden }) => {
     const path = 'xl/' + target;
     const xml = xmlPart(path);
     if (!xml) throw new Error('XLSX_SHEET_XML_MISSING: ' + path);
-    const parsed = parseSheetXml(xml, sharedStrings);
-    return { name, ...parsed, ...(hidden ? { hidden } : {}) };
+    const parsed = parseSheetXml(xml, sharedStrings, formats);
+    const rels = xmlPart(path.replace(/([^/]+)$/, '_rels/$1.rels'));
+    const izohYoli = rels ? [...rels.matchAll(/<Relationship\b[^>]*>/g)].map(m => xmlAttributes(m[0])).find(a => /\/comments$/.test(a.Type ?? ''))?.Target : undefined;
+    const izohXml = izohYoli ? xmlPart(izohYoli.startsWith('/') ? izohYoli.slice(1) : `xl/${izohYoli.replace(/^(?:\.\.\/)+/, '')}`) : undefined;
+    const izohli = izohXml ? [...izohXml.matchAll(/<comment\b[^>]*\bref="([A-Z]+)(\d+)"/g)].map(m => `${Number(m[2]) - 1}:${colIdx(m[1])}`) : [];
+    return { name, ...parsed, ...(izohli.length ? { izohli } : {}), ...(hidden ? { hidden } : {}) };
   });
 
   // Ayrim Excel/ABC/TN fayllarida varaq XML'i to'g'ri ochiladi, lekin

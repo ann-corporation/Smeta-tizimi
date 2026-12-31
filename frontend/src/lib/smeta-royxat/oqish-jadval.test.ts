@@ -19,7 +19,7 @@ describe('sarlavha', () => {
     const n = oqi([['ДЕФЕКТНЫЙ АКТ'], ['Объект: условный'], [], ['№ п/п', 'Наименование работ', 'Ед. изм.', 'Количество', null, 'Примечание'], [null, null, null, 'фактически', 'по смете', null], [1, 2, 3, 4, 5, 6],
       [1, 'Разработка грунта вручную', '100 м3', 9, '1 234,5', 'с погрузкой'], [2, 'Обратная засыпка', 'м3', null, '12*0,6*0,1']]);
     expect(ish(n)).toEqual([['1', 'Разработка грунта вручную', '100 м3', '1234.5'], ['2', 'Обратная засыпка', 'м3', '0.72']]);
-    expect(n.ishlar[0]).toMatchObject({ id: 'r1', izoh: 'с погрузкой', ogoh: [], manba: { fayl: 'namuna.xlsx', tur: 'excel', varaq: 'V1', qator: 7 } });
+    expect(n.ishlar[0]).toMatchObject({ id: 'r1', izoh: 'с погрузкой', ogoh: ['HAJM_NOANIQ'], manba: { fayl: 'namuna.xlsx', tur: 'excel', varaq: 'V1', qator: 7 } });
     expect(otk(n).map(o => o[0])).toEqual(['IZOH', 'IZOH', 'SARLAVHA', 'SARLAVHA', 'SARLAVHA']);
   });
   it('sarlavha takrorlanadi va har varaqda boshqacha', () => {

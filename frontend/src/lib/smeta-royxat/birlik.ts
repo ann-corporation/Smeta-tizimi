@@ -1,38 +1,28 @@
 /**
  * Hujjatdagi birlik -> Studio ishlatadigan jismoniy birlik va masshtab: «100 м2» -> м2 x100, «dona» -> шт, «кв.м» -> м2, «км» -> м x1000.
- * Noma'lum birlik — null (taxmin yo'q).
+ * Yozuv TO'LIQ tushunilishi shart: birlikdan tashqari raqam, belgi yoki noma'lum qisqartma («м2 х100», «т.м2», «м2/100») qolsa — null, foydalanuvchidan so'raladi.
  */
 import type { Birlik } from '../smeta-ai/protokol';
-import { birlikAsoslari } from '../smeta-ai/norm-moslash';
+import { BIRLIK_YOZUVI, birlikTavsifi } from './hajm-lugat';
 
 export type RoyxatBirligi = { birlik: Birlik; /** kanonik o'nlik matn */ koef: string };
-const UZ: Array<[RegExp, Birlik]> = [
-  [/^(?:kv\.?\s?(?:m|metr)\w*|[mм]\s?[²2]|metr\s?kvadrat|кв\.?\s?метр\S*|квадрат\s?метр\S*)$/, 'м2'], [/^(?:kub\.?(?:\s?(?:m|metr)\w*)?|[mм]\s?[³3]|metr\s?kub|куб(?:\.?\s?метр\S*)?)$/, 'м3'],
-  [/^(?:tonna|t|tn|тонна)$/, 'т'], [/^(?:kg|kilogramm)$/, 'кг'], [/^(?:m|metr|pog\.?\s?m\w*|p\.?\s?m|метр\S*|погонный метр|погонных метров)$/, 'м'],
-  [/^(?:dona|ta|sht|шт|дона|та|штук\S*)$/, 'шт'], [/^(?:komplekt|kompl|комплект\S*|компл|к-т)$/, 'компл'],
-];
-const ASOS: Record<string, Birlik> = { 'М3': 'м3', 'М2': 'м2', 'М': 'м', 'Т': 'т', 'КГ': 'кг', 'ШТ': 'шт', 'КОМПЛ': 'компл' };
+const YOZUV = BIRLIK_YOZUVI.map(([b, r]) => [b, new RegExp(`^(?:${r})\\.?(?=$|[ ,(])`, 'u')] as const);
 
 export function birlikOl(xom: string | null | undefined): RoyxatBirligi | null {
   const t = (xom ?? '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').replace(/\.$/, '');
   if (!t) return null;
   const m = /^(\d{1,3}(?: \d{3})+|\d+)(?:[.,]0+)?\s*(?=\D)/.exec(t);
   let asos = (m ? t.slice(m[0].length) : t).trim(), kop = m ? Number(m[1].replace(/ /g, '')) : 1;
-  const ming = /^(?:(тыс\.?|тысяч\p{L}*|ming|минг)|(?:млн\.?|миллион\p{L}*|mln|million))(?!\p{L})\s*/u.exec(asos);
-  if (ming) { kop *= ming[1] ? 1000 : 1_000_000; asos = asos.slice(ming[0].length); }
-  if (!kop) return null;
-  const koef = String(kop);
-  // «т·км», «чел.-ч», «м2/смена»: murakkab o'lchov, bitta jismoniy birlik emas.
-  if (/^[тt]\.?\s?[·*./xх-]?\s?(?:км|km)/.test(asos) || /\p{L}[\d²³]?\s*[*/·]\s*\p{L}/u.test(asos.replace(/к\/т|п\/м/g, ''))) return null;
-  for (const [re, b] of UZ) if (re.test(asos)) return { birlik: b, koef };
-  const a = [...birlikAsoslari(asos)];
-  // Kvadrat yoki kub belgisi bor, lekin pogon metr chiqdi: yozuv tushunilmagan. Taxmin 100 barobar xato berishi mumkin — so'raladi.
-  if (a[0] === 'М' && /кв|куб|kv|kub|\^|[23²³]/.test(asos)) return null;
-  if (a.length !== 1) return null;
-  if (a[0] === 'КМ') return { birlik: 'м', koef: String(Number(koef) * 1000) };
-  if (/компл|к-т/.test(asos)) return { birlik: 'компл', koef };
-  const b = ASOS[a[0]];
-  return b ? { birlik: b, koef } : null;
+  const soz = /^(?:(тыс\.?|тысяч\p{L}*|ming|минг)|(yuz|юз)|(?:млн\.?|миллион\p{L}*|mln|million))(?!\p{L})\s*/u.exec(asos);
+  if (soz) { kop *= soz[1] ? 1000 : soz[2] ? 100 : 1_000_000; asos = asos.slice(soz[0].length).replace(/^[. ]+/, ''); }
+  // «100 м2», «1000 шт» — masshtab; «6 м», «2 шт» esa buyum o'lchami yoki xato.
+  if (!/^10*$/.test(String(kop))) return null;
+  for (const [b, re] of YOZUV) {
+    const x = re.exec(asos);
+    if (!x || !birlikTavsifi(asos.slice(x[0].length))) continue;
+    return b === 'км' ? { birlik: 'м', koef: String(kop * 1000) } : { birlik: b, koef: String(kop) };
+  }
+  return null;
 }
 
 /** Norma birligi filtri uchun matn: bir o'lchamdagi birliklar birga («м» deb yozilgan quvur «км» li normani ham ko'radi). */

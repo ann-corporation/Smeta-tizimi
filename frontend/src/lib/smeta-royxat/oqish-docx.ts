@@ -9,7 +9,7 @@ const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apo
 const och = (s: string): string => s.replace(/&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, h?: string, d?: string, e?: string) => (e ? ENT[e.toLowerCase()] : String.fromCodePoint(h ? parseInt(h, 16) : Number(d))));
 const MAX_XML = 60 * 1024 * 1024;
 
-type Jadval = { rows: string[][]; qator: string[] | null; katak: { par: string[]; eni: number } | null };
+type Jadval = { rows: string[][]; qator: string[] | null; katak: { par: string[]; eni: number; davom: boolean } | null; /** ustun → birlashgan katak boshlangan qator */ bosh: Map<number, number>; birlashgan: Set<string> };
 
 /** Hujjat tartibida: jadvallar va ular orasidagi paragraflar (satrlar). Qator raqami — hujjatdagi umumiy tartib. */
 export function docxXmlVaraqlari(xml0: string): IchkiVaraq[] {
@@ -26,7 +26,7 @@ export function docxXmlVaraqlari(xml0: string): IchkiVaraq[] {
       v.rows.push([s]); v.raqamlar!.push(++n);
     }
   };
-  for (const m of xml.matchAll(/<(\/?)w:(tbl|tr|tc|p|t|tab|br|cr|noBreakHyphen|gridSpan|gridBefore)(?=[\s/>])([^>]*)>|([^<]+)|<[^>]+>/g)) {
+  for (const m of xml.matchAll(/<(\/?)w:(tbl|tr|tc|p|t|tab|br|cr|noBreakHyphen|gridSpan|gridBefore|vMerge|strike|dstrike)(?=[\s/>])([^>]*)>|([^<]+)|<[^>]+>/g)) {
     if (m[4] != null) { if (matnda) par += och(m[4]).replace(/\n/g, ' '); continue; }
     if (!m[2]) continue;
     const yop = m[1] === '/'; const ozi = m[3].endsWith('/'); const j = stek.at(-1);
@@ -38,20 +38,27 @@ export function docxXmlVaraqlari(xml0: string): IchkiVaraq[] {
       case 'noBreakHyphen': par += '-'; break;
       case 'p': if (yop) parYop(); break;
       case 'gridSpan': if (j?.katak) j.katak.eni = son(); break;
+      // `w:val` siz vMerge — yuqoridagi katakning davomi.
+      case 'vMerge': if (j?.katak) j.katak.davom = !/w:val="restart"/.test(m[3]); break;
+      case 'strike': case 'dstrike': if (j?.katak && j.qator && !/w:val="(?:0|false|none)"/.test(m[3])) j.birlashgan.add(`${j.rows.length}:${j.qator.length}:chizilgan`); break;
       case 'gridBefore': if (j?.qator) j.qator.push(...Array<string>(son()).fill('')); break;
       case 'tc':
         if (!j) break;
-        if (!yop) j.katak = { par: [], eni: 1 };
-        else if (j.katak && j.qator) { j.qator.push(j.katak.par.join('\n'), ...Array<string>(j.katak.eni - 1).fill('')); j.katak = null; }
+        if (!yop) j.katak = { par: [], eni: 1, davom: false };
+        else if (j.katak && j.qator) {
+          const c = j.qator.length;
+          if (!j.katak.davom) j.bosh.set(c, j.rows.length); else if (j.bosh.has(c)) j.birlashgan.add(`${j.bosh.get(c)}:${c}:${j.rows.length}`);
+          j.qator.push(j.katak.par.join('\n'), ...Array<string>(j.katak.eni - 1).fill('')); j.katak = null; }
         break;
       case 'tr': if (!j) break; if (!yop) j.qator = []; else if (j.qator) { j.rows.push(j.qator); j.qator = null; } break;
       case 'tbl':
-        if (!yop) stek.push({ rows: [], qator: null, katak: null });
+        if (!yop) stek.push({ rows: [], qator: null, katak: null, bosh: new Map(), birlashgan: new Set() });
         else {
           const t = stek.pop(); const ota = stek.at(-1);
           // Ichki jadval tashqi katak matniga satr bo'lib qo'shiladi.
           if (t && ota?.katak) ota.katak.par.push(...t.rows.map(r => r.filter(Boolean).join(' ')).filter(Boolean));
-          else if (t) out.push({ rows: t.rows, raqamlar: t.rows.map(() => ++n), davom: out.length > 0 });
+          else if (t) out.push({ rows: t.rows, raqamlar: t.rows.map(() => ++n), davom: out.length > 0,
+            birlashgan: new Set([...t.birlashgan].map(x => x.split(':')).filter(([, c, r]) => r === 'chizilgan' || t.rows[Number(r)].some((x, i) => i !== Number(c) && x.trim())).map(([b, c]) => `${b}:${c}`)) });
         }
         break;
     }
