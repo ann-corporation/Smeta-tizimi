@@ -19,7 +19,7 @@ export function F2Ogohlar({ d, obyektId }: { d: ReturnType<typeof useF2Ogoh>; ob
           {m.manba && <p className="text-[12px]">{t('Manba')}: {m.manba}</p>}
           <p className="text-[12px]">{m.qadam}{' '}
             {m.kod === 'SHARTNOMA_SUMMASI' && <><Link className="font-medium underline" to="/admin/shartnoma-liniya">{t('Shartnomalarni ochish')}</Link> · <Link className="font-medium underline" to={`/admin/nakopitelniy?obyekt=${obyektId}&ds=1#shartnoma-svod`}>{t('Kelishuvni kiritish')}</Link></>}
-            {(m.kod === 'KELISHUVSIZ_ISH' || m.kod === 'BOLIM_EKSPERTIZA') && <Link className="font-medium underline" to={`/admin/holat?obyekt=${obyektId}&korrektirovka=1`}>{t('Korrektirovkani ochish')}</Link>}</p>
+            {(m.kod === 'KELISHUVSIZ_ISH' || m.kod === 'BOLIM_EKSPERTIZA') && <Link className="font-medium underline" to={`/admin/holat/${obyektId}?korrektirovka=1`}>{t('Korrektirovkani ochish')}</Link>}</p>
         </div></div>
       );
     })}
