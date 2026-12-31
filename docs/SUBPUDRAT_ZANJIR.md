@@ -85,6 +85,10 @@ To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi 
 4. Bosh pudratchi pastdagi kompaniyalar **nomini ko'rmaydi**.
 5. Subpudratchi **prorabi hajmni ko'radi, narxni ko'rmaydi** (§4).
 
+### Egasidan so'raladi
+
+**O'z aktini qabul qilish.** Subpudratchida ham, bosh pudratchida ham a'zo odam subpudrat aktini o'zi qabul qila olsinmi? Bugun prodda qila oladi (sinovda takrorlandi). Bu tarmoqda yopilgan: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; boshqa hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Egasi shu qoidani F-2 uchun hal qilgan (20270303180000), usul o'sha.
+
 Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov

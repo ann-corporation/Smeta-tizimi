@@ -8,6 +8,7 @@ union all select 'ulgurji summa smeta puliga mutanosib', pg_get_functiondef('pub
 union all select 'subpudratchi avansi aktdan ayiriladi', pg_get_functiondef('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)'::regprocedure) like '%_t2_sub_avans_zachet_v1%'
              and pg_get_functiondef('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)'::regprocedure) not like '%KREDITOR_DARAJA_MOS_EMAS%'
 union all select 'subpudratchi prorabiga narx yopiq', pg_get_functiondef('public.t2_sub_ishlarim_v1(bigint,bigint)'::regprocedure) like '%_t2_sub_pul_korinadi_v1%'
+union all select 'o''z subpudrat aktini qabul qilish yopiq', pg_get_functiondef('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,text)'::regprocedure) like '%_t2_sub_oz_akt_rad_v1%'
 union all select 'ichki funksiyalar yopiq', not has_function_privilege('anon', 'public._t2_sub_oyna_zanjir_xato_v1(bigint,bigint,bigint)', 'execute')
              and not has_function_privilege('authenticated', 'public._t2_sub_qk_pastga_v1(bigint,jsonb,boolean)', 'execute')
 union all select 'o''qish faqat service_role', not has_function_privilege('authenticated', 'public.t2_sub_zanjir_v1(bigint,bigint,bigint)', 'execute')

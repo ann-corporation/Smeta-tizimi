@@ -12,7 +12,7 @@
 -- Yamalgan (aniq langar, siljisa xato): _t2_sub_qamrov_qur_v1, t2_sub_qamrov_qk_yubor_v1, t2_sub_qamrov_qk_javob_v1, _t2_sub_oyna_yarat_v1,
 --   t2_sub_qamrov_javob_v1, t2_sub_qamrov_tafsilot_v1, t2_sub_akt_royxat_v1, t2_sub_akt_tafsilot_v1, t2_sub_boshqaruv_v1, t2_sub_oy_xulosa_v1,
 --   t2_sub_tolov_holati_v1, t2_tomon_taqdim_tafsilot_v1, t2_tomon_taqdimlar_v1, _t2_kutilmoqda_asos (boshqaruvdan boshlab: narx ruxsati yo'q xodimga pul berilmaydi), t2_sub_topshir_v1 (ulgurji summa smeta puliga mutanosib),
---   _t2_akt_hisob_v1 (kreditor avans zachoti; t2_avans_zachet_v1, t2_tolov_zanjir_v1, t2_retention_holat_v1 shundan oladi).
+--   _t2_akt_hisob_v1 (kreditor avans zachoti; t2_avans_zachet_v1, t2_tolov_zanjir_v1, t2_retention_holat_v1 shundan oladi), t2_sub_akt_qaror_v1 (o'z aktini qabul qilish yopiladi).
 begin;
 set local lock_timeout = '5s';
 
@@ -468,6 +468,29 @@ begin
             where x.qamrov_id = m.id and x.raqam > m.versiya and x.holat = 'yuborilgan' and m.holat = 'imzolangan' order by x.raqam desc limit 1),
     'bp_xarajat', case when v_bp then m.bp_xarajat end);
 end $$;
+
+-- 7. Bir odam ikkala kompaniyada a'zo bo'lsa o'z subpudrat aktini o'zi qabul qilmaydi. Usul 20270303180000 dagi F-2 qoidasi (_t2_tomon_oz_f2_rad_v1) bilan bir xil:
+--    javob kim qabul qila olishini aytadi, hech kim bo'lmasa a'zo qo'shishni. EGASIDAN SO'RALADI: F-2 uchun hal qilingan, subpudrat akti uchun hali yo'q.
+create or replace function public._t2_sub_oz_akt_rad_v1(p_kompaniya_id bigint, p_yuboruvchi bigint)
+returns jsonb language sql stable security definer set search_path = public, pg_temp as $fn$
+  select jsonb_build_object('ok', false, 'code', 'OZ_AKT_QABUL', 'kim_qabul_qiladi', to_jsonb(x.kim), 'error',
+      'Siz bu aktni yuborgan kompaniyada ham a''zosiz, shuning uchun uni o''zingiz qabul qila olmaysiz. '
+      || case when cardinality(x.kim) = 0 then 'Hozir boshqa qabul qila oladigan a''zo yo''q: kompaniyangizga yana bir rahbar yoki PTO qo''shing'
+              else 'Qabul qila oladi: ' || array_to_string(x.kim[1:5], ', ') || case when cardinality(x.kim) > 5 then ' va yana ' || (cardinality(x.kim) - 5) || ' kishi' else '' end end)
+    from (select coalesce(array_agg(coalesce(nullif(btrim(f.ism), ''), f.login) order by f.ism, f.id), '{}'::text[]) as kim
+            from public.t2_azolik z join public.t2_foydalanuvchi f on f.id = z.foydalanuvchi_id and f.holat = 'faol'
+           where z.kompaniya_id = p_kompaniya_id and z.holat = 'faol' and public._t2_sub_rol_ok(z.rol, 'boshqarish')
+             and not exists (select 1 from public.t2_azolik y where y.kompaniya_id = p_yuboruvchi and y.foydalanuvchi_id = z.foydalanuvchi_id and y.holat = 'faol')) x
+$fn$;
+revoke all on function public._t2_sub_oz_akt_rad_v1(bigint, bigint) from public, anon, authenticated, service_role;
+select pg_temp.sub_yama('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,text)', array[
+  array[$a$  if v_yangi = 'qabul' then
+    if public._t2_sub_akt_xesh(a.id)$a$, $b$  -- Aktni yuborgan kompaniyada ham a'zo odam uni qabul qilmaydi (rad va tuzatish ochiq).
+  if v_yangi = 'qabul' and exists (select 1 from public.t2_azolik z where z.kompaniya_id = q.taqdim_etuvchi_kompaniya_id and z.foydalanuvchi_id = p_actor_id and z.holat = 'faol') then
+    return public._t2_sub_oz_akt_rad_v1(p_kompaniya_id, q.taqdim_etuvchi_kompaniya_id);
+  end if;
+  if v_yangi = 'qabul' then
+    if public._t2_sub_akt_xesh(a.id)$b$]]);
 
 comment on function public.t2_sub_zanjir_v1(bigint, bigint, bigint) is
   'versiya: tarix - kelishilgan qator nomi/birligi id bo''yicha; smeta narxi chiqmaydi; narx faqat aktor tomon bo''lgan bog''inda.';

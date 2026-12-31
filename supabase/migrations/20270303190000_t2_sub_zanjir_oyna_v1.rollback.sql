@@ -254,7 +254,17 @@ select pg_temp.sub_yama('public._t2_akt_hisob_v1(bigint,jsonb,jsonb,jsonb)', arr
       'shartnoma_id', v_sh, 'raqam', s.raqam,$a$, $b$    v_out := v_out || jsonb_build_array(jsonb_build_object(
       'shartnoma_id', v_sh, 'raqam', s.raqam,$b$]]);
 
+select pg_temp.sub_yama('public.t2_sub_akt_qaror_v1(bigint,bigint,bigint,text,text)', array[
+  array[$a$  -- Aktni yuborgan kompaniyada ham a'zo odam uni qabul qilmaydi (rad va tuzatish ochiq).
+  if v_yangi = 'qabul' and exists (select 1 from public.t2_azolik z where z.kompaniya_id = q.taqdim_etuvchi_kompaniya_id and z.foydalanuvchi_id = p_actor_id and z.holat = 'faol') then
+    return public._t2_sub_oz_akt_rad_v1(p_kompaniya_id, q.taqdim_etuvchi_kompaniya_id);
+  end if;
+  if v_yangi = 'qabul' then
+    if public._t2_sub_akt_xesh(a.id)$a$, $b$  if v_yangi = 'qabul' then
+    if public._t2_sub_akt_xesh(a.id)$b$]]);
+
 drop function if exists public._t2_sub_oyna_zanjir_qorovul();
+drop function if exists public._t2_sub_oz_akt_rad_v1(bigint, bigint);
 drop function if exists public._t2_sub_oyna_zanjir_xato_v1(bigint, bigint, bigint);
 drop function if exists public._t2_sub_qk_pastga_v1(bigint, jsonb, boolean);
 drop function if exists public._t2_sub_ish_smeta_v1(bigint);

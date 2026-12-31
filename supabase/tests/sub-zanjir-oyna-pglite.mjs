@@ -202,7 +202,7 @@ assert.deepEqual(await tarif(), oldin);
 await db.exec(oqi(MIG + '.sql'));
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 const ozg = oldin.fn.filter((x) => birinchi.fn.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '')).sort();
-assert.deepEqual(ozg, ['_t2_akt_hisob_v1', '_t2_kutilmoqda_asos', '_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
+assert.deepEqual(ozg, ['_t2_akt_hisob_v1', '_t2_kutilmoqda_asos', '_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_qaror_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
   't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_topshir_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1', 't2_tomon_taqdimlar_v1']);
 ok('migratsiya: takror qo\'llash, rollback (funksiya, indeks, trigger, huquq aynan avvalgidek), acceptance; o\'zgargan funksiyalar ro\'yxati aniq');
 
@@ -479,6 +479,36 @@ prJ = await prKor(34); for (const x of PUL.slice(0, 4)) assert.match(prJ, x, 'ra
 const gp = vaqtsiz(J([await call('t2_sub_boshqaruv_v1', 12, 1, 101), await call('t2_sub_akt_tafsilot_v1', 12, 1, yb.sub_akt_id)])); assert.match(gp, NARX.ab, 'bosh pudratchining o\'z obyektida prorab avvalgidek ko\'radi');
 await db.exec('rollback');
 ok('subpudratchi prorabi hajmni ko\'radi, yuqori va past shartnoma narxini ko\'rmaydi; rahbar alohida ruxsat bilan ochadi; bosh pudratchi prorabi o\'zgarmagan');
+
+// ───── Bir odam ikkala kompaniyada: o'z subpudrat aktini o'zi qabul qilmaydi (#1360 dagi F-2 qoidasi bilan bir xil; egasidan so'raladi) ─────
+await db.exec('begin');
+await db.exec(`insert into t2_foydalanuvchi(id, login, ism) values (41,'ikki','Ikki tomonli'),(42,'boshqa','Boshqa rahbar'),(43,'usta','Usta odam');
+  insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol) values (41,1,'rahbar'),(41,3,'rahbar'),(42,1,'pto'),(43,1,'usta')`);
+const ozT = await call('t2_sub_topshir_v1', 11, 1, 2, 102, J([{ qator_id: 11, hajm: 10, narx: 500 }]), null, 202, 12, null); assert.equal(ozT.ok, true, J(ozT));
+const ozTop = Number(await V(`select id from t2_sub_topshiriq where obyekt_id = 102 and holat = 'faol'`));
+const ozAkt = async (yuboruvchi, oy) => {
+  const y = await call('t2_sub_akt_yoz_v1', yuboruvchi, 3, 2, 102, oy, J([{ topshiriq_id: ozTop, hajm: 2 }]), null, null, null, randomUUID()); assert.equal(y.ok, true, J(y));
+  const u = await call('t2_sub_akt_yubor_v1', yuboruvchi, 3, Number(y.id), null, randomUUID()); assert.equal(u.ok, true, J(u));
+  return { akt: Number(y.id), taqdim: Number(await V('select taqdim_id from t2_sub_akt where id = $1', [Number(y.id)])) };
+};
+const [o1, o2, o3] = [await ozAkt(41, '2026-08-01'), await ozAkt(31, '2026-09-01'), await ozAkt(41, '2026-10-01')];
+const ozQ = (kim, o, qr = 'qabul', izoh = null) => call('t2_sub_akt_qaror_v1', kim, 1, o.taqdim, qr, izoh);
+const iz = async () => [Number(await V('select count(*) from t2_xarajat')), Number(await V('select count(*) from t2_qarz_asos')), Number(await V(`select count(*) from t2_akt where tur = 'fakt'`))];
+const izOldin = await iz();
+for (const o of [o1, o2]) { // o'zi yuborganini ham, hamkasbi yuborganini ham
+  const r = await ozQ(41, o); assert.equal(r.code, 'OZ_AKT_QABUL', J(r));
+  assert.deepEqual(r.kim_qabul_qiladi, ['Boshqa rahbar', 'G']); assert.match(r.error, /Qabul qila oladi: Boshqa rahbar, G$/);
+}
+assert.deepEqual(await iz(), izOldin, 'rad etilganda fakt, xarajat va qarz yozilmaydi');
+assert.equal((await ozQ(41, o1, 'korilmoqda')).ok, true); assert.equal((await ozQ(41, o2, 'tuzatish', 'Hajm noto\'g\'ri')).ok, true, 'qaytarish ochiq qoladi');
+assert.equal((await ozQ(42, o1)).holat, 'qabul'); assert.equal((await ozQ(41, o1)).qayta, true, 'qabul bo\'lgan aktga takror so\'rov avvalgidek');
+// Ikki firmada yagona bir odam: javob boshqa a'zo qo'shishni aytadi.
+await db.exec(`update t2_azolik set holat = 'chiqarilgan' where kompaniya_id = 1 and foydalanuvchi_id in (11, 42)`);
+const yakka = await ozQ(41, o3); assert.equal(yakka.code, 'OZ_AKT_QABUL'); assert.deepEqual(yakka.kim_qabul_qiladi, []); assert.match(yakka.error, /a'zo yo'q: kompaniyangizga yana bir rahbar yoki PTO qo'shing$/);
+await db.exec(`insert into t2_foydalanuvchi(id, login, ism) values (44,'yangi','Yangi PTO'); insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol) values (44,1,'pto')`);
+assert.equal((await ozQ(44, o3)).holat, 'qabul', 'qo\'shilgan a\'zo qabul qiladi');
+await db.exec('rollback');
+ok('ikkala kompaniyada a\'zo odam subpudrat aktini qabul qilmaydi, qaytara oladi; javob kim qabul qilishini yoki a\'zo qo\'shishni aytadi');
 
 // ───── To'lov holati: yozuv yo'q = 0 (qarz to'liq), summasi noma'lum yozuv = NULL ─────
 await db.exec('begin');
