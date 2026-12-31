@@ -38,20 +38,25 @@ it('har amal o‘z RPC siga boradi; aktor faqat sessiyadan', async () => {
     { nom: 't2_ombor_asbob_yoz_v1', body: { ...baza, p_amal: 'berish', p_yuk: BERISH.yuk, p_operation_id: OP } },
   ]);
 });
-it('bitta xodim qo‘lidagilar — ombor tanlanmaydi, HR (document.read) ham o‘qiydi', async () => {
+it('bitta xodim qo‘lidagilar — ombor tanlanmaydi, HR (hr.read) ham o‘qiydi; document.read ning o‘zi yetmaydi', async () => {
   expect((await post({ amal: 'asbob_kadr', kadr_id: 3, sklad_id: undefined }, mk(['document.read', 'hr.read']))).status).toBe(200);
   expect(rpclar).toEqual([{ nom: 't2_ombor_asbob_kadr_v1', body: { p_actor_id: 7, p_kompaniya_id: 1, p_kadr_id: 3 } }]);
   expect((await post({ amal: 'asbob_kadr', kadr_id: 'x' })).status).toBe(400);
   expect((await post({ amal: 'asbob_kadr', kadr_id: 3 }, mk(['financial.read']))).status).toBe(403);
+  expect((await post({ amal: 'asbob_kadr', kadr_id: 3 }, mk(['document.read']))).status).toBe(403);
   expect((await post({ amal: 'asbob_kadr', kadr_id: 3, kompaniya_id: 2 })).status).toBe(403);
   expect(rpclar.length).toBe(1);
 });
 it('anonim, ko‘ruvchi, begona kompaniya, omborsiz, operation_id siz — baza chaqirilmaydi', async () => {
   expect((await post(BERISH, null)).status).toBe(401); expect((await post(BERISH, mk(['warehouse.read', 'document.read']))).status).toBe(403);
+  expect((await post(BERISH, mk(['document.read', 'document.write', 'warehouse.read']))).status).toBe(403); // hujjat yozish asbob berish emas
   expect((await post({ ...BERISH, kompaniya_id: 2 })).status).toBe(403); expect((await post({ ...BERISH, sklad_id: null })).status).toBe(400);
   expect((await post({ ...BERISH, operation_id: 'x' })).status).toBe(400); expect((await post({ ...BERISH, harakat: 'yoq' })).status).toBe(400);
   expect((await post({ amal: 'asbob_tarix', asbob_id: "5' or 1=1" })).status).toBe(400);
   expect(rpclar).toEqual([]);
+});
+it('prorab (warehouse.receive) yozadi', async () => {
+  expect((await post(BERISH, mk(['document.read', 'document.write', 'warehouse.read', 'warehouse.receive']))).status).toBe(200);
 });
 it('noto‘g‘ri shakl rad etiladi', () => {
   const y = BERISH.yuk;

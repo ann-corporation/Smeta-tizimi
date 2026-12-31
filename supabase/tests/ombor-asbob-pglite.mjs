@@ -13,20 +13,23 @@ const q = async (s, p) => (await db.query(s, p)).rows;
 const tayyor = await sql('../migrations/20270101000000_t2_ombor_tayyor_v1.sql');
 const haqiqiy = (nom) => { const m = new RegExp(`CREATE OR REPLACE FUNCTION public\\.${nom}\\([\\s\\S]*?\\$function\\$;`).exec(tayyor); assert.ok(m, nom); return m[0]; };
 
-// 10 - omborchi, 11 - ko'ruvchi, 12 - ruxsatsiz a'zo, 20 - 2-kompaniya omborchisi
+// 10 - omborchi, 11 - ko'ruvchi (faqat document.read: kuzatuvchi/buyurtmachi/pudratchi), 12 - ruxsatsiz a'zo, 13 - usta (document.read, o'z xodim kartasi 2),
+// 17 - omborchi, faqat 8-obyektga biriktirilgan (doira),
+// 14 - kadrlar (hr.read), 15 - PTO (document.write, warehouse.read), 16 - prorab (warehouse.receive), 20 - 2-kompaniya omborchisi
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create table public.t2_kompaniya(id bigint primary key); insert into public.t2_kompaniya values (1), (2);
   create table public.t2_sklad_mustaqil(id bigint primary key, kompaniya_id bigint not null references public.t2_kompaniya(id) on delete cascade, nomi text, holat text default 'faol');
   insert into public.t2_sklad_mustaqil values (9, 1, 'Markaziy', 'faol'), (91, 1, 'Ikkinchi', 'faol'), (92, 1, 'Yopiq', 'bekor'), (99, 2, 'Begona', 'faol');
-  create table public.t2_kadr_mustaqil(id bigint primary key, kompaniya_id bigint not null, ism_sharif text, lavozim text, holat text not null default 'faol');
+  create table public.t2_kadr_mustaqil(id bigint primary key, kompaniya_id bigint not null, ism_sharif text, lavozim text, holat text not null default 'faol', foydalanuvchi_id bigint);
   create table public.t2_hr_xodim(kadr_id bigint primary key references public.t2_kadr_mustaqil(id), bosh_sana date);
   create table public.t2_document_registry(id bigint primary key, kompaniya_id bigint, status text);
   insert into public.t2_document_registry values (70, 1, 'active'), (71, 1, 'deleted'), (72, 2, 'active');
   create table public.t2_bux_os(id bigint primary key, kompaniya_id bigint, inv_raqam text); insert into public.t2_bux_os values (50, 1, 'OS-7'), (51, 2, 'OS-8');
   create function public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id bigint, p_actor_id bigint) returns text language plpgsql as $$
-    begin if (p_kompaniya_id = 1 and p_actor_id in (10, 11, 12)) or (p_kompaniya_id = 2 and p_actor_id = 20) then return 'azo'; end if; raise exception 'NOT_MEMBER' using errcode = '42501'; end $$;
-  create function public.t2_permission_allowed_v2(k bigint, a bigint, p text) returns boolean language sql as $$ select (a in (10, 20) and p in ('warehouse.write', 'warehouse.read')) or (a = 11 and p = 'document.read') $$;
+    begin if (p_kompaniya_id = 1 and p_actor_id between 10 and 17) or (p_kompaniya_id = 2 and p_actor_id = 20) then return 'azo'; end if; raise exception 'NOT_MEMBER' using errcode = '42501'; end $$;
+  create function public.t2_permission_allowed_v2(k bigint, a bigint, p text) returns boolean language sql as $$ select (a in (10, 17, 20) and p in ('warehouse.write', 'warehouse.read')) or (a in (11, 13) and p = 'document.read')
+    or (a = 14 and p in ('document.read', 'hr.read')) or (a = 15 and p in ('document.read', 'document.write', 'warehouse.read')) or (a = 16 and p in ('document.read', 'document.write', 'warehouse.read', 'warehouse.receive')) $$;
   create function public.t2_require_permission_v2(k bigint, a bigint, p text) returns void language plpgsql as $$
     begin if not public.t2_permission_allowed_v2(k, a, p) then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if; end $$;
 `);
@@ -34,6 +37,10 @@ await db.exec(auditFkSql());
 await db.exec('alter table public.t2_obyekt add column if not exists nom text');
 await db.exec("insert into public.t2_obyekt(id, kompaniya_id, nom) values (8, 1, 'Obyekt A'), (81, 1, 'Obyekt B'), (80, 2, 'Begona')");
 await db.exec(await sql(AUDIT_FK_MIGRATSIYA + '.sql'));
+await assert.rejects(db.exec(await sql('../migrations/20270303161000_t2_ombor_asbob_v1.sql')), /oldingi migratsiyalar/); await db.exec('rollback');
+await db.exec(`create table public.doira(actor bigint, obyekt bigint); insert into public.doira values (17, 8);
+  create function public._t2_obyekt_doira_ok(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint) returns boolean language sql stable as
+    $$ select not exists (select 1 from public.doira d where d.actor = p_actor_id) or exists (select 1 from public.doira d where d.actor = p_actor_id and d.obyekt = p_obyekt_id) $$;`);
 await db.exec(haqiqiy('t2_ombor_kalit_v1')); await db.exec(haqiqiy('t2_ombor_kirish_v1'));
 const mig = '../migrations/20270303161000_t2_ombor_asbob_v1';
 await db.exec(await sql(mig + '.sql'));
@@ -170,7 +177,7 @@ await rad('KADR_BOSHAGAN', 'topshirish', { kadr_id: 1, ga_kadr_id: 4, qatorlar: 
 await rad('QOLIDA_YETMAYDI', 'topshirish', { kadr_id: 2, ga_kadr_id: 1, qatorlar: [{ asbob_id: drel, obyekt_id: 8 }] });
 const top = await ok('topshirish', { kadr_id: 1, ga_kadr_id: 2, ga_obyekt_id: 81, sana: kun(-1), qatorlar: [{ asbob_id: drel, obyekt_id: 8 }] });
 {
-  const k = await kadr(2, { actor: 11 });
+  const k = await kadr(2, { actor: 14 });
   assert.deepEqual(k.asboblar.map((x) => [x.asbob_id, x.obyekt, x.soni, x.muddat, x.sklad]), [[drel, 'Obyekt B', 1, null, 'Markaziy']]);
   assert.deepEqual((await kadr(1)).asboblar.map((x) => x.asbob_id).sort((a, b) => a - b), [xomut, nivelir].sort((a, b) => a - b));
   assert.equal((await kadr(6)).code, 'KADR_BEGONA');
@@ -238,6 +245,85 @@ await ok('berish', { kadr_id: 2, sana: kun(-10), qatorlar: [{ asbob_id: bolga }]
   assert.equal((await royxat({ qidir: 'bolga' })).jami, 0);
   assert.deepEqual((await kimda({ s: 91 })).qatorlar.map((x) => [x.asbob_id, x.kadr_id]), [[bolga, 2]]);
   await ok('qaytarish', { kadr_id: 2, qatorlar: [{ asbob_id: bolga }] }, { s: 91 });
+}
+
+// --- Shaxsga oid ma'lumot: faqat ombor yoki kadr ruxsati; boshqalar faqat o'zinikini
+await db.query('update public.t2_kadr_mustaqil set foydalanuvchi_id = 13, lavozim = $1 where id = 2', ['Usta']);
+const arra = await qosh('Arra', { hisob_turi: 'soni', soni: 9, birlik: 'dona' });
+const arraOp = (await ok('berish', { kadr_id: 1, obyekt_id: 8, izoh: 'Birinchi uchun', qatorlar: [{ asbob_id: arra, soni: 2 }] })).operatsiya_id;
+await ok('berish', { kadr_id: 2, qatorlar: [{ asbob_id: arra, soni: 3 }] });
+{
+  const T = async (actor, a = [null, null], s = 9) => (await q('select public.t2_ombor_asbob_tarix_v1($1,1,$2,$3,$4) as r', [actor, s, ...a]))[0].r;
+  const arraQ = async (actor) => (await royxat({ qidir: 'arra' }, { actor })).qatorlar[0];
+  // 11: soni va holati ko'rinadi, kimdaligi va xodimlar ro'yxati - yo'q
+  assert.deepEqual([(await arraQ(11)).soni.kadr, (await arraQ(11)).kimda, (await royxat({}, { actor: 11 })).shaxs], [5, [], false]);
+  let k = await kimda({ actor: 11 }); assert.deepEqual([k.shaxs, k.qatorlar, k.xodimlar], [false, [], []]);
+  await assert.rejects(kadr(1, { actor: 11 }), /PERMISSION_DENIED/);
+  const matn = JSON.stringify([await royxat({}, { actor: 11, limit: 500 }), await kimda({ actor: 11 }), await T(11), await T(11, [arra, null]), await T(11, [null, arraOp])]);
+  for (const ism of ['Birinchi', 'Ikkinchi', 'Boshagan', 'Bugun ketadi', 'Usta']) assert.ok(!matn.includes(ism), `document.read ga ism chiqdi: ${ism}`);
+  assert.deepEqual((await T(11, [null, arraOp])).qatorlar.map((x) => [x.nom, x.soni, x.ga_kadr_id, x.ga_ism, x.izoh]), [['Arra', 2, null, null, null]]);
+  // 13: faqat o'zi olgani
+  assert.deepEqual((await arraQ(13)).kimda.map((x) => [x.ism, x.soni]), [['Ikkinchi', 3]]);
+  k = await kimda({ actor: 13 }); assert.deepEqual([k.qatorlar.map((x) => [x.kadr_id, x.soni]), k.xodimlar], [[[2, 3]], []]);
+  assert.equal((await kadr(2, { actor: 13 })).asboblar.length, 1); await assert.rejects(kadr(1, { actor: 13 }), /PERMISSION_DENIED/);
+  assert.deepEqual((await T(13, [arra, null])).qatorlar.map((x) => x.ga_ism), ['Ikkinchi', null, null]);
+  // 14 (kadrlar), 15 (PTO) - to'liq ko'radi
+  for (const actor of [14, 15]) { k = await kimda({ actor }); assert.equal(k.shaxs, true); assert.ok(k.xodimlar.length >= 3); assert.deepEqual((await arraQ(actor)).kimda.length, 2); }
+  // Yozish: document.write (PTO), kadrlar - yo'q; prorab (warehouse.receive) - ha
+  const yuk = { kadr_id: 2, qatorlar: [{ asbob_id: arra, soni: 1 }] };
+  for (const actor of [11, 13, 14, 15]) await assert.rejects(yoz('berish', yuk, { actor }), /PERMISSION_DENIED/);
+  await ok('berish', yuk, { actor: 16 }); await ok('qaytarish', yuk, { actor: 16 });
+}
+
+// --- Obyekt doirasi: 8-obyektga biriktirilgan omborchi 81-obyektdagi odam va yozuvni ko'rmaydi, unga yozmaydi; sonlar esa to'g'ri qoladi
+{
+  const rul = await qosh('Ruletka', { hisob_turi: 'soni', soni: 9 }); const A17 = { actor: 17 };
+  await ok('berish', { kadr_id: 1, obyekt_id: 8, qatorlar: [{ asbob_id: rul, soni: 2 }] });
+  const b81 = await ok('berish', { kadr_id: 2, obyekt_id: 81, izoh: 'Obyekt B uchun', qatorlar: [{ asbob_id: rul, soni: 3 }] });
+  let k = await kimda(A17); assert.deepEqual(k.qatorlar.filter((x) => x.asbob_id === rul).map((x) => [x.kadr_id, x.obyekt, x.soni]), [[1, 'Obyekt A', 2]]);
+  assert.ok(k.yashirin_soni >= 1); assert.equal((await kimda()).yashirin_soni, 0); // «boshqa obyektda yana bor» deb aytiladi
+  const x = (await royxat({ qidir: 'ruletka' }, A17)).qatorlar[0]; assert.deepEqual([x.soni.ombor, x.soni.kadr, x.kimda.map((h) => h.obyekt)], [4, 5, ['Obyekt A']]);
+  const t17 = (await q('select public.t2_ombor_asbob_tarix_v1(17,1,9,$1) as r', [rul]))[0].r;
+  assert.deepEqual(t17.qatorlar.map((h) => [h.amal, h.soni, h.ga_kadr_id, h.ga_ism, h.ga_obyekt, h.izoh]), [['berish', 3, null, null, null, null], ['berish', 2, 1, 'Birinchi', 'Obyekt A', null], ['kirim', 9, null, null, null, null]]);
+  assert.ok(!JSON.stringify([k, await royxat({}, { ...A17, limit: 500 }), t17]).includes('Obyekt B'));
+  const kd = (await kadr(2, A17)).asboblar.find((h) => h.asbob_id === rul); assert.deepEqual([kd.soni, kd.obyekt, kd.obyekt_yopiq], [3, null, true]); // xodimda asbob borligi yashirilmaydi
+  await rad('OBYEKT_BEGONA', 'berish', { kadr_id: 1, obyekt_id: 81, qatorlar: [{ asbob_id: rul, soni: 1 }] }, A17);
+  await rad('OBYEKT_BEGONA', 'qaytarish', { kadr_id: 2, qatorlar: [{ asbob_id: rul, obyekt_id: 81, soni: 1 }] }, A17);
+  await rad('OBYEKT_BEGONA', 'topshirish', { kadr_id: 1, ga_kadr_id: 2, ga_obyekt_id: 81, qatorlar: [{ asbob_id: rul, obyekt_id: 8, soni: 1 }] }, A17);
+  await rad('OBYEKT_BEGONA', 'storno', { harakat_id: b81.harakatlar[0].id, sabab: 'Xato' }, A17);
+  await ok('qaytarish', { kadr_id: 1, qatorlar: [{ asbob_id: rul, obyekt_id: 8, soni: 2 }] }, A17);
+}
+
+// --- Ombor almashganda eski akt o'zgarmaydi; ombor yopilganda odamdagi asbob boshqa faol omborga qaytadi
+{
+  const T = async (a, s) => (await q('select public.t2_ombor_asbob_tarix_v1(10,1,$1,$2,$3) as r', [s, ...a]))[0].r;
+  await db.query("insert into public.t2_sklad_mustaqil values (93, 1, 'Uchinchi', 'faol')");
+  const [x1, x2, x3] = [await ok('qosh', { nom: 'Shurup A', hisob_turi: 'dona' }, { s: 93 }), await ok('qosh', { nom: 'Shurup B', hisob_turi: 'dona' }, { s: 93 }), await ok('qosh', { nom: 'Shurup S', hisob_turi: 'soni', soni: 20 }, { s: 93 })].map((r) => r.asbob_id);
+  const op = (await ok('berish', { kadr_id: 1, qatorlar: [{ asbob_id: x1 }, { asbob_id: x2 }, { asbob_id: x3, soni: 6 }] }, { s: 93 })).operatsiya_id;
+  const akt = async (s) => (await T([null, op], s)).qatorlar.map((h) => [h.nom, h.soni, h.sklad]);
+  const kutilgan = [['Shurup S', 6, 'Uchinchi'], ['Shurup B', 1, 'Uchinchi'], ['Shurup A', 1, 'Uchinchi']];
+  assert.deepEqual(await akt(93), kutilgan);
+  await ok('tahrir', { asbob_id: x1, versiya: 1, yangi_sklad_id: 9 }, { s: 93 });
+  assert.deepEqual(await akt(93), kutilgan); // avval «Shurup A» tushib qolardi
+  assert.deepEqual(await akt(9), kutilgan);
+  assert.deepEqual((await T([x1, null], 9)).qatorlar.map((h) => [h.amal, h.sklad]), [['berish', 'Uchinchi'], ['kirim', 'Uchinchi']]); // kartaning o'z tarixi to'liq
+  // boshqa FAOL omborga qaytarib bo'lmaydi (qaysi omborda ekani noaniq qolmasin)
+  await rad('ASBOB_BOSHQA_OMBOR', 'qaytarish', { kadr_id: 1, qatorlar: [{ asbob_id: x2 }] }, { s: 9 });
+  await db.exec("update public.t2_sklad_mustaqil set holat = 'bekor' where id = 93");
+  await rad('WAREHOUSE_SCOPE_MISMATCH', 'qaytarish', { kadr_id: 1, qatorlar: [{ asbob_id: x2 }] }, { s: 93 });
+  const yopiq = async (s) => (await kimda({ s })).qatorlar.filter((h) => h.sklad_yopiq).map((h) => [h.nom, h.soni, h.sklad]);
+  assert.deepEqual(await yopiq(9), [['Shurup B', 1, 'Uchinchi'], ['Shurup S', 6, 'Uchinchi']]);
+  await rad('ASBOB_OMBORI_YOPIQ', 'berish', { kadr_id: 2, qatorlar: [{ asbob_id: x3, soni: 1 }] });
+  assert.equal((await ok('qaytarish', { kadr_id: 1, qatorlar: [{ asbob_id: x2 }] })).ok, true);
+  assert.deepEqual([(await soni(x2)).ombor, (await T([x2, null], 9)).qatorlar[0].sklad], [1, 'Markaziy']);
+  // ombordagilari: yopiq omborlar ro'yxatidan shu omborga o'tkaziladi (6 tasi hali odamda - birga o'tadi)
+  assert.deepEqual((await royxat({ belgi: 'yopiq_ombor' })).qatorlar.map((h) => [h.nom, h.soni.ombor, h.soni.kadr, h.sklad]), [['Shurup S', 14, 6, 'Uchinchi']]);
+  assert.equal((await royxat({ qidir: 'Shurup S' })).jami, 0);
+  await rad('WAREHOUSE_SCOPE_MISMATCH', 'tahrir', { asbob_id: x3, versiya: 1, yangi_sklad_id: 93 }, { s: 93 });
+  await ok('tahrir', { asbob_id: x3, versiya: 1, yangi_sklad_id: 9 });
+  assert.deepEqual([(await soni(x3)).ombor, (await royxat({ belgi: 'yopiq_ombor' })).jami, await yopiq(9)], [14, 0, []]);
+  await ok('qaytarish', { kadr_id: 1, qatorlar: [{ asbob_id: x3, soni: 6 }] });
+  assert.deepEqual(await akt(9), kutilgan);
 }
 
 // --- Tenant: 2-kompaniya 1-kompaniyaning hech narsasini ko'rmaydi

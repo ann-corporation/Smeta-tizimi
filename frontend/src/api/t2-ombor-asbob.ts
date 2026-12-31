@@ -4,8 +4,10 @@ import type { Asbob, AsbobHarakat, AsbobQolda, AsbobXodim, AsbobXulosa, KadrAsbo
 
 export type AsbobXato = { ok: false; code: string; nom?: string; bor?: number; kerak?: number; muddat?: string };
 export type AsbobFiltr = { qidir?: string; joy?: string; kategoriya?: string; belgi?: string };
-export type AsbobRoyxat = { ok: true; bugun: string; jami: number; xulosa: AsbobXulosa; qatorlar: Asbob[] };
-export type AsbobKimda = { ok: true; bugun: string; qatorlar: AsbobQolda[]; xodimlar: AsbobXodim[] };
+/** shaxs = false — kimdaligi yashirilgan (ombor/kadr ruxsati yo'q): «hech kimda yo'q» deyilmaydi. */
+export type AsbobRoyxat = { ok: true; bugun: string; shaxs?: boolean; jami: number; xulosa: AsbobXulosa; qatorlar: Asbob[] };
+/** yashirin_soni — sizga ochiq bo'lmagan obyektlardagi yozuvlar soni (ro'yxatga kirmagan). */
+export type AsbobKimda = { ok: true; bugun: string; shaxs?: boolean; yashirin_soni?: number; qatorlar: AsbobQolda[]; xodimlar: AsbobXodim[] };
 export type AsbobTarix = { ok: true; jami: number; qatorlar: AsbobHarakat[] };
 export type AsbobYozildi = { ok: true; takror: boolean; operatsiya_id: number; asbob_id?: number };
 

@@ -6,22 +6,26 @@ export type AsbobSoni = { jami: number } & Record<AsbobJoy, number>;
 export type Asbob = {
   id: number; nom: string; kategoriya: string; inv_raqam: string | null; zavod_raqam: string | null; hisob_turi: 'dona' | 'soni'; birlik: string;
   qiyoslash_muddat: string | null; qiyoslash_hujjat: string | null; /** null — muddat kiritilmagan (noma'lum) */ qiyoslash_otgan: boolean | null;
-  os_inv_raqam: string | null; izoh: string | null; versiya: number; kechikkan: number; soni: AsbobSoni; kimda: { kadr_id: number; ism: string; obyekt: string | null; soni: number }[];
+  os_inv_raqam: string | null; izoh: string | null; versiya: number; /** Karta hozir qaysi omborda. */ sklad?: string | null; kechikkan: number; soni: AsbobSoni; kimda: { kadr_id: number; ism: string; obyekt: string | null; soni: number }[];
 };
 export type AsbobXulosa = { asboblar: number; mavjud: number; qolda: number; kechikkan: number; yaroqsiz: number; qiyoslash_otgan: number };
 export type AsbobQolda = {
   asbob_id: number; nom: string; inv_raqam: string | null; zavod_raqam: string | null; hisob_turi: 'dona' | 'soni'; birlik: string; kadr_id: number; ism: string; lavozim: string | null; kadr_faol: boolean;
   obyekt_id: number | null; obyekt: string | null; soni: number; sana: string; muddat: string | null; kechikkan: number;
+  /** Asbobning ombori yopilgan: tanlangan faol omborga qaytariladi. */ sklad_yopiq?: boolean; sklad?: string | null;
 };
 export type AsbobXodim = { kadr_id: number; ism: string; lavozim: string | null };
 export type AsbobAmalTuri = 'kirim' | 'berish' | 'qaytarish' | 'topshirish' | 'shikast' | 'tamirga' | 'tamirdan' | 'yoqotish' | 'topildi' | 'chiqarish' | 'storno';
 export type AsbobHarakat = {
   id: number; operatsiya_id: number; asbob_id: number; nom: string; inv_raqam: string | null; zavod_raqam: string | null; birlik: string; amal: AsbobAmalTuri; soni: number; dan: string | null; ga: string | null; sana: string;
   qaytarish_muddati: string | null; dan_kadr_id: number | null; dan_ism: string | null; dan_obyekt: string | null; ga_kadr_id: number | null; ga_ism: string | null; ga_obyekt: string | null;
-  sabab: string | null; izoh: string | null; storno_of: number | null; bekor: boolean;
+  sabab: string | null; izoh: string | null; storno_of: number | null; bekor: boolean; /** Harakat bo'lgan ombor (asbob keyin boshqa omborga o'tgan bo'lishi mumkin). */ sklad?: string | null;
 };
-export type KadrAsbob = Pick<AsbobQolda, 'asbob_id' | 'nom' | 'inv_raqam' | 'zavod_raqam' | 'birlik' | 'obyekt_id' | 'obyekt' | 'soni' | 'sana' | 'muddat' | 'kechikkan'> & { sklad_id: number; sklad: string | null };
+export type KadrAsbob = Pick<AsbobQolda, 'asbob_id' | 'nom' | 'inv_raqam' | 'zavod_raqam' | 'birlik' | 'obyekt_id' | 'obyekt' | 'soni' | 'sana' | 'muddat' | 'kechikkan'> & { sklad_id: number; sklad: string | null; /** Obyekt sizga ochiq emas — nomi yashirilgan. */ obyekt_yopiq?: boolean };
 export type KadrAsboblari = { ok: true; bugun: string; kadr: AsbobXodim; asboblar: KadrAsbob[]; harakatlar_jami: number; harakatlar: AsbobHarakat[] };
+
+/** Asbob harakatini yozish: omborchi (warehouse.write) yoki prorab (warehouse.receive); server ham shuni tekshiradi. Ruxsatlar kelmagan eski sessiya — tugmalar ko'rinadi. */
+export const asbobYozadi = (p: readonly string[] | null | undefined): boolean => p == null || p.includes('warehouse.write') || p.includes('warehouse.receive');
 
 const GURUH = 'asbob_sarf';
 /** Kategoriya kodlari — material katalogining «Asbob, inventar» guruhi (ikkinchi ro'yxat yo'q). */

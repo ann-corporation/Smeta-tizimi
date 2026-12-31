@@ -96,6 +96,24 @@ describe('OmborAsbob', () => {
   });
 });
 
+describe('OmborAsbob — shaxs ma’lumoti va yopilgan ombor', () => {
+  it('ombor/kadr ruxsatisiz: «hech kimda yo‘q» deyilmaydi — sababi aytiladi, kartochka tugmasi yo‘q', async () => {
+    och(servis({ kimda: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', shaxs: false, qatorlar: [], xodimlar: [] })) }), false);
+    expect(await screen.findByText(/faqat o‘zingiz olgan asboblar/)).toBeTruthy(); expect(screen.queryByText('Hozir hech kimda asbob yo‘q.')).toBeNull(); cleanup();
+    och(servis({ kimda: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', shaxs: false, qatorlar: [LOT], xodimlar: [] })) }), false);
+    await screen.findByTestId('kimda-k1'); expect(screen.queryByRole('button', { name: 'Kartochka' })).toBeNull();
+  });
+  it('yopilgan ombordagi asbob: kimdada belgi, ro‘yxatda shu omborga o‘tkazish', async () => {
+    const s = och(servis({ kimda: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', shaxs: true, qatorlar: [{ ...LOT, sklad: 'Eski', sklad_yopiq: true }], xodimlar: [] })),
+      royxat: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', jami: 1, xulosa: XULOSA, qatorlar: [asb({ versiya: 4, sklad: 'Eski' })] })) }));
+    expect((await screen.findByTestId('kimda-k1')).textContent).toContain('ombori yopilgan: Eski');
+    fireEvent.click(screen.getByRole('tab', { name: 'Ro‘yxat' })); fireEvent.change(await screen.findByLabelText('Holat bo‘yicha'), { target: { value: 'yopiq_ombor' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Shu omborga o‘tkazish' }));
+    await waitFor(() => expect(s.yoz).toHaveBeenCalledWith(1, 9, 'tahrir', { asbob_id: 1, versiya: 4, yangi_sklad_id: 9 }, 'op-1'));
+    expect(s.royxat).toHaveBeenCalledWith(1, 9, { belgi: 'yopiq_ombor' }, 50, 0); expect(screen.queryByRole('button', { name: 'Harakat' })).toBeNull();
+  });
+});
+
 describe('HR kartasi: qo‘lidagi asboblar', () => {
   const A = { ...LOT, sklad_id: 9, sklad: 'Markaziy' }; const hr = (r: unknown, bosh = '') => render(<HrAsboblar kid={1} kadrId={1} boshSana={bosh} ol={(async () => r) as never} />);
   it('bo‘shash sanasi qo‘yilsa ogohlantiradi (ro‘yxat bilan); sana yo‘q — faqat ro‘yxat', async () => {

@@ -23,6 +23,7 @@ import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKi
 import { OmborAsbob } from '../components/ombor/OmborAsbob';
 import { OmborOxirgiHarakat } from '../components/ombor/OmborOxirgiHarakat';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
+import { asbobYozadi } from '../lib/ombor-asbob/model';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
@@ -261,7 +262,7 @@ export default function TestSklad() {
         {activeTab === 'asbob' && !ruxsat.korish && <p className="m-0 text-[12px] text-warn">{t('Omborni ko‘rish uchun «Hujjatlarni ko‘rish» huquqi kerak.')}</p>}
         {activeTab === 'asbob' && ruxsat.korish && !tanlanganSklad && <p className="m-0 text-[13px] text-text-mute">{skladlarYuklandi ? t('Yuqoridan omborni tanlang.') : t('Yuklanmoqda...')}</p>}
         {activeTab === 'asbob' && ruxsat.korish && tanlanganSklad && <OmborAsbob key={aktKomp + ':' + tanlanganSklad.id} kompaniyaId={aktKomp} kompaniyaNomi={joriy?.nom} skladId={tanlanganSklad.id} skladNomi={tanlanganSklad.nomi}
-          skladlar={markaziySkladlar.map((s) => ({ id: s.id, nom: s.nomi }))} obyektlar={obyektlar} yozishMumkin={ruxsat.yozish} />}
+          skladlar={markaziySkladlar.map((s) => ({ id: s.id, nom: s.nomi }))} obyektlar={obyektlar} yozishMumkin={asbobYozadi(joriy?.permissions)} />}
 
         {activeTab === 'konsolidatsiya' && (
           <div className="flex flex-col gap-3">

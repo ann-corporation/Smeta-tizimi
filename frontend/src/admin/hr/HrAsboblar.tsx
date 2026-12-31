@@ -26,7 +26,7 @@ export function HrAsboblar({ kid, kadrId, boshSana, ol = asbobKadr }: { kid: num
       {h.tur === 'ok' && h.asboblar.length > 0 && <>
         {boshSana && <p role="alert" className="fz-note fz-note--warn my-2">{t('Xodim {s} da bo‘shaydi, lekin unda asbob bor: {l}. Avval omborga qaytarib oling.', { s: kun(boshSana), l: h.asboblar.map(nom).join('; ') })}</p>}
         <ul className="m-0 list-none divide-y divide-border p-0">{h.asboblar.map((a) => <li key={`${a.asbob_id}:${a.obyekt_id ?? ''}`} className="py-1.5"><span className="break-words">{nom(a)}</span>
-          <span className="block text-[12px] text-text-mute">{[a.sklad, a.obyekt, t('{s} dan beri', { s: kun(a.sana) })].filter(Boolean).join(' · ')}{a.kechikkan > 0 && <span className="text-danger"> · {t('{s} da qaytishi kerak edi', { s: kun(a.muddat) })}</span>}</span></li>)}</ul>
+          <span className="block text-[12px] text-text-mute">{[a.sklad, a.obyekt_yopiq ? t('sizga ochiq bo‘lmagan obyektda') : a.obyekt, t('{s} dan beri', { s: kun(a.sana) })].filter(Boolean).join(' · ')}{a.kechikkan > 0 && <span className="text-danger"> · {t('{s} da qaytishi kerak edi', { s: kun(a.muddat) })}</span>}</span></li>)}</ul>
       </>}
     </section>
   );

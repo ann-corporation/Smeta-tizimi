@@ -14,7 +14,7 @@ export function asbobAkti(p: { tashkilot?: string | null; sklad: string; harakat
   if (!l.length) return null;
   const beruvchi = yagona(l.map((h) => h.dan_ism)), oluvchi = yagona(l.map((h) => h.ga_ism));
   const v = new RasmiyVaraq({ nom: 'Акт', kattaHarf: false, sarlavha: 'АКТ ПРИЁМА-ПЕРЕДАЧИ ИНСТРУМЕНТА (namuna)', ostSarlavha: [`№ ${l[0].operatsiya_id} от ${sana(l[0].sana)}`], titul: [
-    ['Организация', p.tashkilot], ['Склад', p.sklad], ['Сдал', beruvchi ?? 'склад'], ['Принял', oluvchi ?? 'склад'], ['Объект', yagona(l.map((h) => h.ga_obyekt ?? h.dan_obyekt))],
+    ['Организация', p.tashkilot], ['Склад', yagona(l.map((h) => h.sklad ?? null)) ?? p.sklad], ['Сдал', beruvchi ?? 'склад'], ['Принял', oluvchi ?? 'склад'], ['Объект', yagona(l.map((h) => h.ga_obyekt ?? h.dan_obyekt))],
     ...(l.some((h) => h.ga_kadr_id != null) ? [['Срок возврата', yagona(l.map((h) => sana(h.qaytarish_muddati)))] as const] : []),
   ], ustunlar: [
     { sarlavha: '№', kenglik: 5, tur: 'tartib' }, { sarlavha: 'Инструмент', kenglik: 40, tur: 'matn' }, { sarlavha: 'Инв. №', kenglik: 14, tur: 'matn' }, { sarlavha: 'Зав. №', kenglik: 14, tur: 'matn' },

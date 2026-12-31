@@ -9,6 +9,12 @@ drop function if exists public.t2_ombor_asbob_kadr_v1(bigint, bigint, bigint);
 do $$ begin
   if to_regclass('public.t2_ombor_asbob_harakat') is not null then execute 'drop function if exists public._t2_ombor_asbob_harakat_json_v1(public.t2_ombor_asbob_harakat)'; end if;
 end $$;
+drop function if exists public._t2_ombor_asbob_niqob_v1(jsonb, boolean, bigint[], bigint[]);
+drop function if exists public._t2_ombor_asbob_doira_v1(bigint, bigint);
+drop function if exists public._t2_ombor_asbob_shaxs_v1(bigint, bigint);
+drop function if exists public._t2_ombor_asbob_yozadi_v1(bigint, bigint);
+drop function if exists public._t2_ombor_asbob_ozim_v1(bigint, bigint);
+drop function if exists public._t2_ombor_asbob_yopiq_v1(bigint);
 drop function if exists public._t2_ombor_asbob_manfiy_v1(bigint);
 drop function if exists public._t2_ombor_asbob_qolida_v1(bigint, bigint, bigint);
 drop function if exists public._t2_ombor_asbob_satr_v1(bigint[]);

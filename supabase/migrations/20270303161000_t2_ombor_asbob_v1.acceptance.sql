@@ -6,7 +6,7 @@ with f as (
   select c.oid, c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relname in ('t2_ombor_asbob', 't2_ombor_asbob_operatsiya', 't2_ombor_asbob_harakat')
 )
-select 'beshta ochiq va beshta ichki funksiya bor' as tekshiruv, count(*) filter (where proname like 't2%') = 5 and count(*) filter (where proname like '\_%') = 5 as ok from f
+select 'beshta ochiq va o''n bitta ichki funksiya bor' as tekshiruv, count(*) filter (where proname like 't2%') = 5 and count(*) filter (where proname like '\_%') = 11 as ok from f
 union all
 select 'ochiq funksiyalar security definer, search_path qotirilgan, faqat service_role',
   coalesce(bool_and(prosecdef and proconfig::text like '%search_path%' and has_function_privilege('service_role', oid, 'execute') and not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute')), false)

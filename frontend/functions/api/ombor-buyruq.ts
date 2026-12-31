@@ -22,6 +22,7 @@
  *   vosita    — Jarvis/agent vositalari (ombor-vositalar.ts): yozuv faqat tasdiq tokeni bilan; qoralama hech narsa yozmaydi.
  *
  * Ruxsat: a'zolik + warehouse.write|document.write (yozish) / warehouse.read|write|document.read (o'qish) — middleware + RPC ichida takror.
+ * Asboblar: asbob_yoz — warehouse.write|warehouse.receive; asbob_kadr — warehouse.read|write|hr.read; ro'yxat/kimda/tarixda odam ismi ombor yoki kadr ruxsatisiz faqat o'ziniki (SQL).
  * Audit: yozuvchi RPC lar t2_audit_yoz ga yozadi; tahlil/tasdiq bu yerda ham auditlanadi (matn EMAS — faqat uzunlik/amal/holat).
  */
 import { tekshir, type Sess } from '../_shared/auth';
@@ -68,12 +69,14 @@ async function aktor(ctx: Context): Promise<Sess | Response> {
 }
 
 /** Yozish: warehouse.write | document.write; o'qish: warehouse.read | warehouse.write | document.read. Aniq rad etilgan ruxsat ustun. */
-function ruxsat(s: Sess, kid: number, yozish: boolean): Response | null {
+/** Asboblar: yozish - omborchi (warehouse.write) yoki prorab (warehouse.receive); bitta xodim qo'lidagilar - ombor yoki kadr ruxsati (document.read yetmaydi). Baza ham tekshiradi. */
+const ASBOB_YOZADI = ['warehouse.write', 'warehouse.receive'] as const, ASBOB_SHAXS = ['warehouse.read', 'warehouse.write', 'hr.read'] as const;
+function ruxsat(s: Sess, kid: number, yozish: boolean, faqat?: readonly string[]): Response | null {
   if (!s.foydalanuvchi_id || !s.permissionsByCompany) return fail('AUTHORITY_UNAVAILABLE', 503);
   if (!s.kompaniyalar?.some((c) => c.kompaniya_id === kid)) return fail('PERMISSION_DENIED', 403);
   const bor = s.permissionsByCompany[kid] ?? [];
   const rad = s.explicitDenialsByCompany?.[kid] ?? [];
-  const kerak = yozish ? ['warehouse.write', 'document.write'] : ['warehouse.read', 'warehouse.write', 'document.read'];
+  const kerak = faqat ?? (yozish ? ['warehouse.write', 'document.write'] : ['warehouse.read', 'warehouse.write', 'document.read']);
   const ruxsatli = kerak.find((p) => bor.includes(p) && !rad.includes(p));
   if (!ruxsatli) return fail('PERMISSION_DENIED', 403);
   if (yopiqModul(ruxsatli, [kid], s.modullarOffByCompany)) return fail('MODULE_DISABLED', 403);
@@ -254,7 +257,7 @@ async function asbob(env: Env, baza: Record<string, unknown>, b: Record<string, 
 /** Bitta xodim qo'lidagi asboblar - kompaniya darajasida (ombor tanlanmaydi): HR kartasi va ishdan bo'shash tekshiruvi. Faqat o'qish. */
 async function asbobKadr(env: Env, s: Sess, aid: number, b: Record<string, unknown>): Promise<Response> {
   const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
-  const rad = ruxsat(s, kid, false); if (rad) return rad;
+  const rad = ruxsat(s, kid, false, ASBOB_SHAXS); if (rad) return rad;
   const kadr = butun(b.kadr_id); if (!kadr) return fail('INVALID_INPUT', 400);
   const r = await rpc(env, 't2_ombor_asbob_kadr_v1', { p_actor_id: aid, p_kompaniya_id: kid, p_kadr_id: kadr });
   return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
@@ -293,7 +296,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
   const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir', 'qayd_yoz', 'zayavka_qaytar', 'asbob_yoz'].includes(amal);
   if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir', 'qayd_yoz', 'qayd_oxirgi', 'zayavka_qaytar', ...ASBOB_AMALLAR].includes(amal)) return fail('AMAL_NOMALUM', 400);
-  const rad = ruxsat(s, kid, false) ?? (yozish && amal !== 'tahlil' ? ruxsat(s, kid, true) : null);
+  const rad = ruxsat(s, kid, false) ?? (yozish && amal !== 'tahlil' ? ruxsat(s, kid, true, amal === 'asbob_yoz' ? ASBOB_YOZADI : undefined) : null);
   if (rad) return rad;
   const baza = { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid };
   const filtr = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => typeof x === 'string' || x == null).map(([k, x]) => [k, x ?? ''])) : {});

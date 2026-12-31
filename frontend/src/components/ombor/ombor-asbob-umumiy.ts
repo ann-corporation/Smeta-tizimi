@@ -25,6 +25,7 @@ export function asbobXatoMatni(x: AsbobXato): string {
     case 'ASBOB_TAMIRDA': return nom + t('ta’mirda, berib bo‘lmaydi.');
     case 'ASBOB_YOQOLGAN': return nom + t('yo‘qolgan deb yozilgan, berib bo‘lmaydi.');
     case 'ASBOB_CHIQARILGAN': return nom + t('hisobdan chiqarilgan.');
+    case 'ASBOB_OMBORI_YOPIQ': return nom + t('ombori yopilgan. Avval «Yopilgan ombordagilar» ro‘yxatidan shu omborga o‘tkazing.');
     case 'ASBOB_ALLAQACHON_BOR': return nom + t('allaqachon hisobda, ikkinchi kirim yozilmaydi.');
     case 'QIYOSLASH_OTGAN': return nom + t('qiyoslash muddati {s} da tugagan. Avval qiyoslashdan o‘tkazing va yangi muddatni yozing.', { s: kun(x.muddat) });
     case 'KADR_BOSHAGAN': return t('Bu xodim ishdan bo‘shagan, unga asbob berilmaydi.');

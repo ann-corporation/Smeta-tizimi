@@ -65,7 +65,7 @@ export function asbobYozuv(harakat: unknown, yuk: unknown): { amal: string; yuk:
 }
 
 const FILTR: Record<string, Tekshir> = {
-  qidir: matn(120), kategoriya: KARTA.kategoriya, joy: biri('ombor', 'kadr', 'yaroqsiz', 'tamir', 'yoqolgan', 'chiqarilgan'), belgi: biri('kechikkan', 'qiyoslash'),
+  qidir: matn(120), kategoriya: KARTA.kategoriya, joy: biri('ombor', 'kadr', 'yaroqsiz', 'tamir', 'yoqolgan', 'chiqarilgan'), belgi: biri('kechikkan', 'qiyoslash', 'yopiq_ombor'),
 };
 /** Filtr: noma'lum qiymat jimgina tashlanadi (ro'yxat ochilaveradi). */
 export const asbobFiltr = (v: unknown): Record<string, unknown> => (obyektmi(v) ? Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== '' && Object.hasOwn(FILTR, k) && FILTR[k](x))) : {});

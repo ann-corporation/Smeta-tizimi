@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { hujjatKorinishi } from '../hujjat-yozuvchi/korinish';
 import { hujjatKodi } from '../hujjat-katalog/turlar';
 import { asbobAkti, asbobKartochkasi } from './hujjat';
-import { asbobKategoriyalari, butunSon, kartochkaQatorlari, kimdaGuruhla, mumkinHarakatlar, olchovmi, qaytarishQatorlari, type AsbobHarakat, type AsbobQolda } from './model';
+import { asbobKategoriyalari, asbobYozadi, butunSon, kartochkaQatorlari, kimdaGuruhla, mumkinHarakatlar, olchovmi, qaytarishQatorlari, type AsbobHarakat, type AsbobQolda } from './model';
 
 // Faqat sintetik ma'lumot.
 const lot = (p: Partial<AsbobQolda>): AsbobQolda => ({ asbob_id: 1, nom: 'Drel', inv_raqam: 'I-1', zavod_raqam: null, hisob_turi: 'dona', birlik: 'шт', kadr_id: 1, ism: 'Birinchi', lavozim: null, kadr_faol: true, obyekt_id: null, obyekt: null, soni: 1, sana: '2026-12-01', muddat: null, kechikkan: 0, ...p });
@@ -51,6 +51,13 @@ describe('asbob hujjatlari (ruscha, namuna)', () => {
     const m = matn(b);
     for (const s of ['АКТ ПРИЁМА-ПЕРЕДАЧИ ИНСТРУМЕНТА (namuna)', '№ 7 от 01.12.2026', 'Sinov MCHJ', 'Birinchi', '10.12.2026', 'Obyekt A', 'Xomut', 'СДАЛ', 'ПРИНЯЛ']) expect(m).toContain(s);
     expect(m.indexOf('Drel')).toBeLessThan(m.indexOf('Xomut')); expect(m).not.toContain('Bekor asbob'); expect(m).not.toMatch(/сум|цена|стоимость/i);
+  });
+  it('akt ombori — harakatning o‘zidan: asbob keyin boshqa omborga o‘tsa ham eski akt o‘zgarmaydi', () => {
+    const m = matn(asbobAkti({ sklad: 'Yangi ombor', harakatlar: [har({ sklad: 'Eski ombor' })] })!);
+    expect(m).toContain('Eski ombor'); expect(m).not.toContain('Yangi ombor');
+  });
+  it('yozish: omborchi yoki prorab ruxsati; hujjat o‘qiydigan rol — yo‘q', () => {
+    expect([['warehouse.write'], ['warehouse.receive'], ['document.read', 'document.write', 'warehouse.read'], [], null].map(asbobYozadi)).toEqual([true, true, false, false, true]);
   });
   it('qaytarish aktida holat yoziladi; faqat ombor ichidagi harakatdan akt yo‘q', () => {
     const q = { dan: 'kadr', dan_kadr_id: 1, dan_ism: 'Birinchi', ga_kadr_id: null, ga_ism: null, ga_obyekt: null, qaytarish_muddati: null };
