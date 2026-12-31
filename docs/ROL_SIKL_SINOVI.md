@@ -25,7 +25,7 @@ Har PR da o'zi yuradi: baza va shlyuz `tomon-rol-contract-sql.yml` da, ekranlar 
 - `teshiklar.mjs`, `idora.mjs`: ruxsat teshiklari va to'rt yangi idora roli (rol bazada paydo bo'lsa sinov o'zi yoqiladi).
 
 ## Ma'lum nuqson belgisi
-`{ nuqson: 'R-XXX-n sabab' }` hozir yiqilishi kutilgan tekshiruv. Nuqson tuzalsa sinov uni `TUZALGAN` deb nomma-nom chiqaradi, lekin yiqilmaydi (parallel ishlar bir-birini qizil qilmasin): tuzatgan PR yoki undan keyingisi belgini olib tashlaydi, shundan keyin orqaga qaytsa sinov yiqiladi. Yangi yiqilishni belgi bilan yashirmang: yo tuzating, yo egasiga topilma qilib yozing.
+`{ nuqson: 'R-XXX-n sabab' }` hozir yiqilishi kutilgan tekshiruv. Nuqson tuzalsa sinov uni `TUZALGAN` deb nomma-nom chiqaradi, lekin yiqilmaydi (parallel ishlar bir-birini qizil qilmasin): tuzatgan PR yoki undan keyingisi belgini olib tashlaydi, shundan keyin orqaga qaytsa sinov yiqiladi. Tuzatish boshqa PR da bo'lsa `yopadi: '<migratsiya raqami>'` ham yoziladi: o'sha migratsiya repoga tushgach belgi o'z-o'zidan kuchini yo'qotadi va tekshiruv qat'iy bo'ladi (15 ta belgi #1360 ning 20270303180000 iga bog'langan, qo'lda olib tashlash shart emas). Yangi yiqilishni belgi bilan yashirmang: yo tuzating, yo egasiga topilma qilib yozing.
 
 ## Shu ishda tuzatildi
 | Nima edi | Qayerda |
@@ -43,10 +43,10 @@ Migratsiya mavjud funksiyalarning joriy ta'rifidagi faqat kerakli parchani almas
 ## Ochiq qolgan nuqsonlar
 Ro'yxat sinovning o'zida: `grep -rho "R-[A-Z0-9-]*-[0-9]*" supabase/tests/rollar frontend/e2e/rollar | sort | uniq -c`. Guruhlari:
 - **Ruxsat yadrosi** (idora ishi): R-IDORA-1..12, R-RUXSAT-1..3, R-OMBORCHI-3. Eng og'iri: kompaniya Diski va topshiriqlar har rolga ochiq, pul ruxsati yo'q rolga summa keladi.
-- **Hamkor roli** (#1360): R-HAMKOR-ROL-1 (predpisaniyani laboratoriya va subpudratchi ham yozadi), R-HAMKOR-ROL-2 (to'lov xabarini subpudratchi ham yozadi). Yozuvlar kaliti yopiq, prodda bosilmaydi.
+- **Hamkor roli** (#1360): R-HAMKOR-ROL-1 (predpisaniyani laboratoriya va subpudratchi ham yozadi), R-HAMKOR-ROL-2 (to'lov xabarini subpudratchi ham yozadi); ikkalasini, R-KUZATUVCHI-1 va R-BUYURTMACHI-2 ni #1360 yopadi. Yozuvlar kaliti yopiq, prodda bosilmaydi.
 - **Maydon:** R-DOIRA-1, R-PRORAB-1..2, R-USTA-2, R-LABORATORIYA-2. **Subpudrat:** R-BPSUB-2..5, R-SUB-2..4. **Logistika:** R-HAYDOVCHI-1..3. **Ombor:** R-OMBORCHI-2.
 - **Pul ko'rinishi:** R-BUGALTER-4, R-BOSS-1, R-BUYURTMACHI-2.
-- **Egasi qaror qiladi:** R-PTO-3 (pul ish qatorida bo'lsa ikki xil jami), R-RAHBAR-1 (rahbar F-2 yubora oladimi), R-KUZATUVCHI-1 (kuzatuvchi narx ko'radimi).
+- **Egasi qaror qiladi:** R-PTO-3 (pul ish qatorida bo'lsa ikki xil jami), R-RAHBAR-1 (rahbar F-2 yubora oladimi).
 
 ## Qabul qilingan F-2 summasi
 Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi. `20270303150100_t2_f2_muzlatish_v1`.
