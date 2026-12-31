@@ -18,6 +18,7 @@ import uz.anncorp.smeta.core.data.obj
 import uz.anncorp.smeta.core.data.sha256Hex
 import uz.anncorp.smeta.core.data.str
 import uz.anncorp.smeta.core.data.uploadForm
+import uz.anncorp.smeta.feature.naryad.toshkentVaqti
 import java.util.UUID
 
 /*
@@ -65,6 +66,9 @@ fun parseXavf(body: JsonElement?): XavfRoyxat? {
             (x["foto"] as? JsonPrimitive)?.booleanOrNull == true, matn(x["kim"]), x["holat"].str()?.takeIf { it in HOLATLAR } ?: return@mapNotNull null, matn(x["hodisa_raqam"]), matn(x["izoh"]))
     })
 }
+
+/** Why the list was not read: the refusal may be the endpoint's or the function's own. */
+fun xavfKodi(r: ApiResult): String? = r.code ?: r.body.obj()?.let { it["code"].str() ?: it["natija"].obj()?.get("code").str() }
 
 /** null = can be sent; otherwise the site key of what is missing. «Fixed» needs a short explanation (server: 3..500). */
 fun javobSababi(amal: String, izoh: String): String? = if (amal == "bartaraf" && izoh.trim().length < 3) "Sababni yozing (kamida 3 belgi)." else null
@@ -119,20 +123,55 @@ fun hodisaYuki(f: HodisaForma, obyektId: Long): JsonObject = buildJsonObject {
 /** One photo of the incident; [hujjatId] is filled after the upload, [ulandi] after it is linked to the incident. */
 data class HodisaSurati(val fayl: String, val sha256: String, val uploadOp: String, val ulashOp: String, val hujjatId: Long? = null, val ulandi: Boolean = false)
 
+/** The unfinished form, kept on the phone after every change: opening the camera may close the app on a weak phone. */
+data class HodisaQoralama(/** operation id of the incident, fixed when the form opens: however often «Save» reaches the queue, it is one incident */ val op: String, val obyektId: Long? = null, val yozuvId: Long? = null, val forma: HodisaForma = HodisaForma(), val suratlar: List<HodisaSurati> = emptyList()) {
+    fun toJson(): JsonObject = buildJsonObject {
+        put("op", op); obyektId?.let { put("obyekt_id", it) }; yozuvId?.let { put("yozuv_id", it) }
+        put("turi", forma.turi); put("sana", forma.sana); put("soat", forma.soat); put("joy", forma.joy); put("vid", forma.vid); put("tavsif", forma.tavsif); put("odamlar", forma.jabrlanuvchilar)
+        put("suratlar", buildJsonArray { suratlar.forEach { add(suratJson(it)) } })
+    }
+}
+
+fun parseQoralama(s: String?): HodisaQoralama? {
+    val o = s?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }.obj() ?: return null
+    fun m(k: String) = o[k].str().orEmpty()
+    return HodisaQoralama(o["op"].str() ?: return null, id(o["obyekt_id"]), id(o["yozuv_id"]), HodisaForma(m("turi").takeIf { it in HODISA_TURLARI } ?: "yaqin_xavf", m("sana"), m("soat"), m("joy"), m("vid"), m("tavsif"), m("odamlar")), o["suratlar"].arr().orEmpty().mapNotNull(::suratOqi))
+}
+
+/** Opens the form from a hazard report: place and text are carried over, the day is the day of the report (Tashkent). Kind and type stay the engineer's choice. */
+fun xabardanQoralama(x: XavfXabari, op: String): HodisaQoralama {
+    val v = Regex("^(\\d{2})\\.(\\d{2})\\.(\\d{4}) (\\d{2}:\\d{2})$").find(toshkentVaqti(x.vaqt))?.groupValues
+    return HodisaQoralama(op, x.obyektId, x.yozuvId, HodisaForma(sana = v?.let { "${it[3]}-${it[2]}-${it[1]}" }.orEmpty(), soat = v?.get(4).orEmpty(), tavsif = x.matn))
+}
+
+private fun suratJson(s: HodisaSurati): JsonObject = buildJsonObject { put("fayl", s.fayl); put("sha256", s.sha256); put("upload_op", s.uploadOp); put("ulash_op", s.ulashOp); s.hujjatId?.let { put("hujjat_id", it) }; put("ulandi", s.ulandi) }
+private fun suratOqi(e: JsonElement): HodisaSurati? {
+    val s = e.obj() ?: return null
+    return HodisaSurati(s["fayl"].str() ?: return null, s["sha256"].str() ?: return null, s["upload_op"].str() ?: return null, s["ulash_op"].str() ?: return null, id(s["hujjat_id"]), (s["ulandi"] as? JsonPrimitive)?.booleanOrNull == true)
+}
+
+/** An entry of this section on the phone: an incident (with its report, when opened from one) or an answer to a report. */
+data class HodisaNavbat(val id: String, val kind: String, val yozuvId: Long?, val holat: String, val kod: String?, val suratSoni: Int)
+
+fun hodisaNavbatdan(rowId: String, kind: String, payload: String, holat: String, info: String?, xato: String?): HodisaNavbat? {
+    if (!isHodisaKind(kind)) return null
+    val o = runCatching { Json.parseToJsonElement(payload) }.getOrNull().obj() ?: return null
+    val kod = info?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull().obj()?.get("kod").str() } ?: xato
+    return HodisaNavbat(rowId, kind, id(o["yozuv_id"]), holat, kod, o["suratlar"].arr()?.size ?: 0)
+}
+
 /** The whole queue entry. [yozuvId]: the incident is opened from this hazard report (report and incident are then closed in one server step). */
 data class HodisaIshi(val companyId: Long, val obyektId: Long, val yozuvId: Long?, val hodisa: JsonObject, val suratlar: List<HodisaSurati>, val hodisaId: Long? = null) {
     fun toJson(): JsonObject = buildJsonObject {
         put("kompaniya_id", companyId); put("obyekt_id", obyektId); yozuvId?.let { put("yozuv_id", it) }; put("hodisa", hodisa); hodisaId?.let { put("hodisa_id", it) }
-        put("suratlar", buildJsonArray { suratlar.forEach { s -> add(buildJsonObject { put("fayl", s.fayl); put("sha256", s.sha256); put("upload_op", s.uploadOp); put("ulash_op", s.ulashOp); s.hujjatId?.let { put("hujjat_id", it) }; put("ulandi", s.ulandi) }) } })
+        put("suratlar", buildJsonArray { suratlar.forEach { add(suratJson(it)) } })
     }
 }
 
 fun parseHodisaIshi(payload: String): HodisaIshi? {
     val o = runCatching { Json.parseToJsonElement(payload) }.getOrNull().obj() ?: return null
-    return HodisaIshi(id(o["kompaniya_id"]) ?: return null, id(o["obyekt_id"]) ?: return null, id(o["yozuv_id"]), o["hodisa"].obj() ?: return null, o["suratlar"].arr().orEmpty().map { e ->
-        val s = e.obj() ?: return null
-        HodisaSurati(s["fayl"].str() ?: return null, s["sha256"].str() ?: return null, s["upload_op"].str() ?: return null, s["ulash_op"].str() ?: return null, id(s["hujjat_id"]), (s["ulandi"] as? JsonPrimitive)?.booleanOrNull == true)
-    }, id(o["hodisa_id"]))
+    val rasmlar = o["suratlar"].arr().orEmpty().map { suratOqi(it) ?: return null }
+    return HodisaIshi(id(o["kompaniya_id"]) ?: return null, id(o["obyekt_id"]) ?: return null, id(o["yozuv_id"]), o["hodisa"].obj() ?: return null, rasmlar, id(o["hodisa_id"]))
 }
 
 fun yangiSurat(fayl: String, sha256: String, newId: () -> String = { UUID.randomUUID().toString() }) = HodisaSurati(fayl, sha256, newId(), newId())
@@ -186,8 +225,8 @@ suspend fun hodisaYubor(api: BffApi, operationId: String, payload: String, oqi: 
     return ApiResult(200, buildJsonObject { put("ok", true) })
 }
 
-/** The answer to a hazard report: same mapping of a refusal inside a 200. */
-fun xavfJavobNatijasi(r: ApiResult): ApiResult = radmi(r) ?: r
+/** Answer to a hazard report or a signature: a refusal inside a 200 becomes a visible rejection with the server's code. */
+fun sbYozNatijasi(r: ApiResult): ApiResult = radmi(r) ?: r
 
 /** Local files of an entry the person removes from the queue. */
 fun hodisaFayllari(kind: String, payload: String): List<String> = if (kind == KIND_HODISA) parseHodisaIshi(payload)?.suratlar?.filter { !it.ulandi }?.map { it.fayl }.orEmpty() else emptyList()

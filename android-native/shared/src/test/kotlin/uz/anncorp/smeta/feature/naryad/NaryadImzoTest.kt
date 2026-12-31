@@ -63,12 +63,24 @@ class NaryadImzoTest {
         assertNull(imzoNavbatdan("op", AMAL_NARYAD_USTA, "{}", OutboxState.PENDING, null, null))
     }
 
+    @Test fun a_delivered_signature_hides_the_row_until_the_volumes_change() {
+        val r = parseImzoRoyxat(javob)!!
+        fun yetdi(v: Int) = imzoNavbatdan("op", AMAL_NARYAD_IMZO, imzoPayload(9, 1, ORIN_USTA, v, "op").toString(), OutboxState.DONE, null, null)!!
+        assertTrue(imzoKutilgan(r, ORIN_USTA, listOf(yetdi(7))).none { it.naryad.id == 1L })
+        assertTrue("signed version 6, now it is 7", imzoKutilgan(r, ORIN_USTA, listOf(yetdi(6))).any { it.naryad.id == 1L })
+    }
+
     @Test fun foreman_sees_what_is_missing_before_acceptance() {
         val r = parseImzoRoyxat(javob)
         assertEquals(listOf(ImzoHolat.YOQ, ImzoHolat.YOQ), qabulImzolari(r, 1)!!.map { it.second })
         assertEquals(listOf(ImzoHolat.BOR, ImzoHolat.YOQ), qabulImzolari(r, 2)!!.map { it.second })
-        assertEquals("2026-12-30", qabulImzolari(r, 2)!!.first().third)
+        assertEquals("30.12.2026", qabulImzolari(r, 2)!!.first().third)
         assertEquals(ImzoHolat.ESKIRGAN, qabulImzolari(r, 3)!!.first().second)
+    }
+
+    @Test fun times_are_shown_in_tashkent() {
+        assertEquals("31.12.2026 02:30", toshkentVaqti("2026-12-30T21:30:00Z")); assertEquals("31.12.2026 02:30", toshkentVaqti("2026-12-30 21:30:00.123+00"))
+        assertEquals("kecha", toshkentVaqti("kecha"))
     }
 
     @Test fun small_firm_and_old_server_show_no_signature_block() {

@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -140,7 +141,7 @@ data class QabulUi(val naryadId: Long? = null, val busy: Boolean = false, val co
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, private val objects: ObjectsRepository, private val ctx: WorkContext, api: BffApi) : ViewModel() {
+class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, private val imzoRepo: ImzoRepository, private val objects: ObjectsRepository, private val ctx: WorkContext, api: BffApi) : ViewModel() {
     private data class Sync(val syncing: Boolean = true, val result: SyncResult? = null)
     private val qabulApi = NaryadQabul(JonliOqish(api))
     private val qabulOp = QabulOp { UUID.randomUUID().toString() }
@@ -174,6 +175,13 @@ class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, pr
     private val openId = MutableStateFlow<Long?>(null)
     val detail: StateFlow<NaryadDetail?> = openId.flatMapLatest { id -> if (id == null) flowOf(null) else repo.detail(id) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     private val _detailSync = MutableStateFlow<SyncResult?>(null)
+
+    /** Signatures of the open order's object, for whoever accepts; null = not read yet, or the server does not say. */
+    val imzolar: StateFlow<ImzoRoyxat?> = combine(detail, ctx.current) { d, w -> d to w }.flatMapLatest { (d, w) -> if (d == null || w == null || !canAcceptNaryad(w.rol)) flowOf(null) else imzoRepo.observe(w.companyId, d.obyektId) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    private val _imzoYangi = MutableStateFlow<Long?>(null)
+    /** Order id whose signatures were read from the server while its card is open: only then may a missing one hold the button. */
+    val imzoYangi: StateFlow<Long?> = _imzoYangi
     val detailSync: StateFlow<SyncResult?> = _detailSync
 
     init { viewModelScope.launch { company.collect { if (it != null) refresh() } } }
@@ -187,7 +195,13 @@ class NaryadViewModel @Inject constructor(private val repo: NaryadRepository, pr
         openId.value = id
         _detailSync.value = null
         val w = ctx.current.value
-        if (id != null && w != null) viewModelScope.launch { _detailSync.value = repo.refreshDetail(w.companyId, id) }
+        if (id != null && w != null) viewModelScope.launch {
+            _imzoYangi.value = null
+            _detailSync.value = repo.refreshDetail(w.companyId, id)
+            if (!canAcceptNaryad(w.rol)) return@launch
+            val oid = repo.detail(id).first()?.obyektId ?: return@launch
+            if (imzoRepo.refresh(w.companyId, oid) == SyncResult.Ok) _imzoYangi.value = id
+        }
     }
 
     /** null = queued, otherwise the wrong field. */
@@ -306,7 +320,20 @@ private fun DetailBody(d: NaryadDetail, canReport: Boolean, canAccept: Boolean, 
             if (last.faktNomalum) Text(stringResource(R.string.dl_nar_accept_fakt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
         }
         if (canAccept && acceptable(d.holat) && d.lines.isNotEmpty()) {
-            Button(onClick = { accepting = true }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.dl_nar_accept)) }
+            val imzoR by vm.imzolar.collectAsStateWithLifecycle()
+            val yangi by vm.imzoYangi.collectAsStateWithLifecycle()
+            val imzolar = qabulImzolari(imzoR, d.id)
+            val til = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+            imzolar?.forEach { (orin, h, sana) ->
+                val kim = uz.anncorp.smeta.core.i18n.SiteI18n.t(if (orin == ORIN_USTA) "Usta imzosi" else "Brigadir imzosi", til)
+                val holat = when (h) { ImzoHolat.BOR -> "qo‘yilgan"; ImzoHolat.ESKIRGAN -> "hajm o‘zgargan, qayta imzo kerak"; ImzoHolat.YOQ -> "hali yo‘q" }
+                Text((if (h == ImzoHolat.BOR) "✓ " else "○ ") + kim + ": " + uz.anncorp.smeta.core.i18n.SiteI18n.t(holat, til) + sana?.takeIf { h == ImzoHolat.BOR }?.let { " (" + formatIsoStamp(it) + ")" }.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium, color = if (h == ImzoHolat.BOR) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary)
+            }
+            // The server refuses acceptance without both signatures (IMZO_KERAK). The button is held only by a list read just now; an old copy never blocks.
+            val imzoYetmaydi = yangi == d.id && imzolar?.any { it.second != ImzoHolat.BOR } == true
+            Button(onClick = { accepting = true }, enabled = !imzoYetmaydi, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.dl_nar_accept)) }
+            if (imzoYetmaydi) Text(stringResource(R.string.dl_nar_e_sign), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         naryadSteps(d.holat).forEach { (c, s) ->
             Text((if (s > 0) "✓ " else if (s == 0) "● " else "○ ") + holatLabel(c), style = MaterialTheme.typography.bodyMedium, color = if (s < 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)

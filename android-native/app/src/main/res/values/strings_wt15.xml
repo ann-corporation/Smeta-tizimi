@@ -13,7 +13,7 @@
     <string name="dl_nar_e_state">Bu naryad qabul qilinadigan holatda emas.</string>
     <string name="dl_nar_e_perm">Qabul qilishga ruxsatingiz yo\'q.</string>
     <string name="dl_nar_e_volume">Hajmlarni tekshiring: har qatorda 0 yoki musbat son bo\'lsin.</string>
-    <string name="dl_nar_e_sign">Avval usta va brigadir imzolashi kerak. Ular saytdagi «Bugun» sahifasida imzolaydi.</string>
+    <string name="dl_nar_e_sign">Avval usta va brigadir imzolashi kerak. Ular ilovadagi «Naryad imzolari» yoki saytdagi «Bugun» sahifasida imzolaydi.</string>
     <string name="dl_nar_e_sign_volume">Hajm imzolangan hajmdan farq qiladi. Avval hajmni yangilang, keyin usta va brigadir qayta imzolaydi.</string>
     <string name="dl_nar_e_other">Qabul qilinmadi (%1$s).</string>
 

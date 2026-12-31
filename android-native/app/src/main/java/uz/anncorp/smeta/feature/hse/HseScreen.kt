@@ -191,7 +191,7 @@ class HseViewModel @Inject constructor(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun HseScreen(onBack: () -> Unit, vm: HseViewModel = hiltViewModel()) {
+fun HseScreen(onBack: () -> Unit, onHodisa: () -> Unit = {}, vm: HseViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val til = LocalConfiguration.current.locales[0].language
     val t: (String) -> String = { SiteI18n.t(it, til) }
@@ -225,6 +225,7 @@ fun HseScreen(onBack: () -> Unit, vm: HseViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         WorkTopBar(t("Mehnat muhofazasi"), onBack)
         if (bugunCid != null) uz.anncorp.qurai.ui.components.QListRow(t("HSE bugun"), sub = t("Naryad-dopusk, guvohnoma, SIZ"), onClick = { bugunOchiq = true })
+        if (bugunCid != null) uz.anncorp.qurai.ui.components.QListRow(t("Xavf va hodisalar"), sub = t("Xavf xabarlari, hodisani surati bilan qayd etish"), onClick = onHodisa)
         val obyektlar = ui.obyektlar
         when {
             obyektlar == null && ui.yuklanmoqda -> SkeletonList(4)

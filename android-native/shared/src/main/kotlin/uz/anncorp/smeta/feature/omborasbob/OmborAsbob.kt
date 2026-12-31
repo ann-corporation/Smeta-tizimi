@@ -187,13 +187,17 @@ fun asbobQidir(l: List<OmborAsbob>, s: String): List<OmborAsbob> { val q = s.tri
 
 /** Refusal -> site key. null = show the raw reason. */
 fun asbobXatoKaliti(kod: String?): String? = when (kod) {
-    "OMBORDA_YETMAYDI" -> "Omborda shuncha yo‘q: boshqa odamga berilgan bo‘lishi mumkin. Ro‘yxatni yangilang."
+    "OMBORDA_YETMAYDI", "HOLATDA_YETMAYDI" -> "Omborda shuncha yo‘q: boshqa odamga berilgan bo‘lishi mumkin. Ro‘yxatni yangilang."
     "QOLIDA_YETMAYDI" -> "Bu odamda shuncha yo‘q. Ro‘yxatni yangilang."
     "ASBOB_ODAMDA" -> "Asbob hozir odamda. Avval qaytarib oling."
     "ASBOB_YAROQSIZ", "ASBOB_TAMIRDA", "ASBOB_YOQOLGAN", "ASBOB_CHIQARILGAN" -> "Asbob shikastlangan, ta’mirda, yo‘qolgan yoki hisobdan chiqqan: berib bo‘lmaydi."
     "QIYOSLASH_OTGAN" -> "Qiyoslash muddati o‘tgan asbob berilmaydi."
     "KADR_BOSHAGAN" -> "Bu xodim ishdan bo‘shagan, unga asbob berilmaydi."
     "KADR_BEGONA", "KADR_KERAK" -> "Xodimni ro‘yxatdan tanlang."
+    "DATE_IN_FUTURE" -> "Sana noto‘g‘ri yoki kelajakda."
+    "MUDDAT_NOTOGRI" -> "Qaytarish kuni berilgan kundan oldin bo‘lishi mumkin emas."
+    "OBYEKT_BEGONA" -> "Avval obyektni tanlang."
+    "ASBOB_TOPILMADI", "ASBOB_BOSHQA_OMBOR", "ASBOB_OMBORI_YOPIQ", "WAREHOUSE_SCOPE_MISMATCH" -> "Bu asbob shu omborda emas. Ro‘yxatni yangilang."
     "SANA_TARTIBI" -> "Bu sanadan keyin boshqa harakat yozilgan. Sanani tekshiring."
     "SABAB_KERAK" -> "Nima bo‘lganini yozing (kamida 3 belgi)."
     "PERMISSION_DENIED" -> "Bu amal uchun ruxsatingiz yo‘q."

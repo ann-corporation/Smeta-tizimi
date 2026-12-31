@@ -84,6 +84,7 @@ fun parseImzoRoyxat(body: JsonElement?): ImzoRoyxat? {
 data class ImzoNavbat(val id: String, val naryadId: Long, val orin: String, val versiya: Int?, val holat: String, /** server code of the refusal */ val kod: String?, val sabab: String?) {
     val kutmoqda get() = holat == OutboxState.PENDING || holat == OutboxState.PAUSED
     val rad get() = holat == OutboxState.FAILED
+    val yetdi get() = holat == OutboxState.DONE
 }
 
 fun imzoNavbatdan(id: String, kind: String, payload: String, holat: String, info: String?, sabab: String?): ImzoNavbat? {
@@ -102,6 +103,8 @@ fun imzoKutilgan(r: ImzoRoyxat, orin: String, navbat: List<ImzoNavbat> = emptyLi
         val h = r.imzolar.firstOrNull { it.naryadId == n.id && it.orin == orin }
         if (h != null && !h.ozgargan) return@mapNotNull null
         val nav = navbat.filter { it.naryadId == n.id && it.orin == orin }
+        // Delivered from this phone for exactly these volumes, only the list here is older: not asked a second time. Without a version the list decides.
+        if (nav.any { it.yetdi && it.versiya == n.versiya } && (n.versiya != null || h == null)) return@mapNotNull null
         ImzoKutilgan(n, h != null, nav.firstOrNull { it.kutmoqda } ?: nav.firstOrNull { it.rad })
     }
 
@@ -114,6 +117,11 @@ fun imzoPayload(companyId: Long, naryadId: Long, orin: String, versiya: Int?, op
     put("izoh", JsonNull); put("operation_id", operationId)
 }
 
+/** Server time -> «31.12.2026 14:05» in Tashkent; a text that is not a time is returned as it came. */
+fun toshkentVaqti(iso: String): String = runCatching {
+    java.time.OffsetDateTime.parse(iso.trim().replace(' ', 'T').replace(Regex("([+-]\\d{2})$"), "$1:00")).atZoneSameInstant(java.time.ZoneId.of("Asia/Tashkent")).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+}.getOrDefault(iso)
+
 enum class ImzoHolat { BOR, ESKIRGAN, YOQ }
 
 /** What the foreman sees next to «Accept»: every required place and its state. null = nobody has to sign, or the server does not say. */
@@ -121,13 +129,13 @@ fun qabulImzolari(r: ImzoRoyxat?, naryadId: Long): List<Triple<String, ImzoHolat
     val kerak = r?.kerak?.takeIf { it.isNotEmpty() } ?: return null
     return kerak.map { o ->
         val h = r.imzolar.firstOrNull { it.naryadId == naryadId && it.orin == o }
-        Triple(o, if (h == null) ImzoHolat.YOQ else if (h.ozgargan) ImzoHolat.ESKIRGAN else ImzoHolat.BOR, h?.imzolandi?.take(10))
+        Triple(o, if (h == null) ImzoHolat.YOQ else if (h.ozgargan) ImzoHolat.ESKIRGAN else ImzoHolat.BOR, h?.imzolandi?.let(::toshkentVaqti)?.substringBefore(' '))
     }
 }
 
 /** Server refusal -> the site's own Uzbek key (KOD_MATNI in t2-maydon.ts). null = show the server's own text. */
 fun imzoXatoKaliti(kod: String?): String? = when (kod) {
-    "STALE_VERSION" -> "Naryad siz ko‘rgandan keyin o‘zgargan. Yangi hajmni ko‘rib, qayta imzolang."
+    "STALE_VERSION", "CONFLICT", "PT409", "40001" -> "Naryad siz ko‘rgandan keyin o‘zgargan. Yangi hajmni ko‘rib, qayta imzolang."
     "IMZO_ORNI_BOSHQA" -> "Bu o‘rin sizniki emas: usta usta o‘rnida, brigadir brigadir o‘rnida imzolaydi."
     "IMZO_EGASI_BOSHQA" -> "Bu naryad boshqa brigadirga yozilgan: brigadir imzosini o‘sha odam qo‘yadi."
     "IKKI_IMZO_BIR_ODAM" -> "Siz bu naryadga imzo qo‘ygansiz. Ikkinchi imzoni boshqa odam qo‘yadi."

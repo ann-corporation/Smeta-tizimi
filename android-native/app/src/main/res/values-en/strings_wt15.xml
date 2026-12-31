@@ -13,7 +13,7 @@
     <string name="dl_nar_e_state">This order is not in a state that can be accepted.</string>
     <string name="dl_nar_e_perm">You do not have permission to accept.</string>
     <string name="dl_nar_e_volume">Check the volumes: each line needs zero or a positive number.</string>
-    <string name="dl_nar_e_sign">The master and the crew leader must sign first. They sign on the website, on the Today page.</string>
+    <string name="dl_nar_e_sign">The master and the crew leader must sign first. They sign in the app (Work order signatures) or on the website, on the Today page.</string>
     <string name="dl_nar_e_sign_volume">The quantity differs from the signed one. Update the quantity first, then the master and the crew leader sign again.</string>
     <string name="dl_nar_e_other">Not accepted (%1$s).</string>
 

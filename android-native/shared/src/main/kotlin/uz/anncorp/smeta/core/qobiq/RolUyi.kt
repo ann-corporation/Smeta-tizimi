@@ -9,6 +9,7 @@ enum class RolTugma(val nom: String) {
     FAKT("Fakt kiritish"),
     FOTO("Foto"),
     M29("M-29"),
+    IMZO("Naryad imzolari"),
     DARVOZA("Darvoza"),
     BUGUN("Bugun"),
     SUHBAT("Suhbat"),
@@ -17,7 +18,7 @@ enum class RolTugma(val nom: String) {
 
 /** Null: this role keeps the full shell. */
 fun rolUyi(rol: String?): List<RolTugma>? = when (rol?.trim()?.lowercase()) {
-    "usta", "brigadir" -> listOf(RolTugma.FAKT, RolTugma.FOTO, RolTugma.M29, RolTugma.SUHBAT)
+    "usta", "brigadir" -> listOf(RolTugma.FAKT, RolTugma.FOTO, RolTugma.M29, RolTugma.IMZO, RolTugma.SUHBAT)
     "qorovul" -> listOf(RolTugma.DARVOZA, RolTugma.SUHBAT, RolTugma.BILDIRISHNOMA)
     "ishchi" -> listOf(RolTugma.BUGUN, RolTugma.SUHBAT, RolTugma.BILDIRISHNOMA)
     else -> null

@@ -110,7 +110,21 @@ class HodisaTest {
           {"yozuv_id":4,"obyekt_id":5,"vaqt":"2026-12-31T08:00:00Z","holat":"noma'lum"},{"obyekt_id":5}]}}"""))!!
         assertFalse(r.yopaOladi); assertEquals(1, r.xabarlar.size); assertTrue(r.xabarlar[0].ochiq); assertNull(r.xabarlar[0].kim)
         listOf("""{"ok":true,"natija":{"ok":false,"code":"OBYEKT_DOIRA"}}""", """{"ok":false}""", """{"ok":true,"natija":{"ok":true}}""").forEach { assertNull(parseXavf(j(it))) }
+        assertEquals("OBYEKT_DOIRA", xavfKodi(ApiResult(200, j("""{"ok":true,"natija":{"ok":false,"code":"OBYEKT_DOIRA"}}""")))); assertNull(xavfKodi(ApiResult(0, null)))
         assertEquals("Sababni yozing (kamida 3 belgi).", javobSababi("bartaraf", "ha")); assertNull(javobSababi("korildi", ""))
+    }
+
+    @Test fun unfinished_form_survives_and_a_report_opens_the_form_filled() {
+        val q = HodisaQoralama("op-7", 5, 88, f.copy(jabrlanuvchilar = "Aliyev A."), ish(2).suratlar)
+        assertEquals(q, parseQoralama(q.toJson().toString())); assertNull(parseQoralama(null)); assertNull(parseQoralama("buzuq"))
+        val x = xabardanQoralama(XavfXabari(88, 5, "A", "2026-12-30T21:30:00Z", "Panjara yo'q", true, null, "yangi", null, null), "op")
+        assertEquals("2026-12-31", x.forma.sana); assertEquals("02:30", x.forma.soat); assertEquals("Panjara yo'q", x.forma.tavsif); assertEquals(88L, x.yozuvId); assertEquals("", x.forma.vid)
+    }
+
+    @Test fun queue_rows_of_this_section() {
+        val n = hodisaNavbatdan("a", KIND_HODISA, ish(2, yozuv = 88).toJson().toString(), "FAILED", """{"kod":"OBYEKT_DOIRA"}""", "x")!!
+        assertEquals(88L, n.yozuvId); assertEquals(2, n.suratSoni); assertEquals("OBYEKT_DOIRA", n.kod)
+        assertNull(hodisaNavbatdan("a", "boshqa", "{}", "FAILED", null, null))
     }
 
     @Test fun who_writes_incidents() {

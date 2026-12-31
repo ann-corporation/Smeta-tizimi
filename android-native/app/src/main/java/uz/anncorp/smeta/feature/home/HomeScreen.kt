@@ -283,6 +283,7 @@ fun HomeScreen(
                 )
                 tab == TAB_OMBOR -> Column(Modifier.fillMaxSize()) {
                     QSahifaSarlavha(stringResource(R.string.mod_warehouse), { qoy(qobiqBolimga(TAB_ASBOB)) }, orqagaMatn = orqagaMatn)
+                    uz.anncorp.smeta.feature.ombor.OmborAsbobKirish(onOch = { onRoute("ombor-asbob") })
                     Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29, onKochirish = { onRoute("asbob/kochirish") }) }
                 }
                 tab == TAB_OBYEKTLAR -> Column(Modifier.fillMaxSize()) {
@@ -325,6 +326,7 @@ fun HomeScreen(
                         uz.anncorp.smeta.core.qobiq.RolTugma.FAKT -> onPickFakt()
                         uz.anncorp.smeta.core.qobiq.RolTugma.FOTO -> onPickPhoto()
                         uz.anncorp.smeta.core.qobiq.RolTugma.M29 -> onM29()
+                        uz.anncorp.smeta.core.qobiq.RolTugma.IMZO -> onRoute("imzo")
                         uz.anncorp.smeta.core.qobiq.RolTugma.DARVOZA -> och(QobiqNav.hal("/admin/darvoza", korinish.korinadi))
                         uz.anncorp.smeta.core.qobiq.RolTugma.BUGUN -> qoy(qobiqBolimga(TAB_BUGUN))
                         uz.anncorp.smeta.core.qobiq.RolTugma.SUHBAT -> qoy(qobiqBolimga(TAB_SUHBAT))

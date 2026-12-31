@@ -366,7 +366,10 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
         composable("haydovchi") { uz.anncorp.smeta.feature.haydovchi.HaydovchiScreen(onBack = { nav.popBackStack() }) }
         composable("logistika") { uz.anncorp.smeta.feature.logistika.LogistikaScreen(onBack = { nav.popBackStack() }, onReyslarim = { nav.navigate("haydovchi") }) }
-        composable("hse") { uz.anncorp.smeta.feature.hse.HseScreen(onBack = { nav.popBackStack() }) }
+        composable("imzo") { uz.anncorp.smeta.feature.naryad.ImzoScreen(onBack = { nav.popBackStack() }) }
+        composable("hse") { uz.anncorp.smeta.feature.hse.HseScreen(onBack = { nav.popBackStack() }, onHodisa = { nav.navigate("hodisa") }) }
+        composable("ombor-asbob") { uz.anncorp.smeta.feature.ombor.OmborAsbobScreen(onBack = { nav.popBackStack() }) }
+        composable("hodisa") { uz.anncorp.smeta.feature.hse.HodisaScreen(onBack = { nav.popBackStack() }) }
         composable("maydon?tab={tab}", listOf(navArgument("tab") { type = NavType.StringType; defaultValue = "bugun" })) { uz.anncorp.smeta.feature.maydon.MaydonScreen(onBack = { nav.popBackStack() }, onNaryad = { nav.navigate(NARYAD) }) }
         composable(QABUL) { uz.anncorp.smeta.feature.qabul.QabulScreen(onBack = { nav.popBackStack() }, onPhoto = { nav.navigate("photo/$it") }) }
         composable(PICK_PHOTO) { PickObjectScreen(R.string.mod_photo, onBack = { nav.popBackStack() }) { nav.navigate("photo/$it") } }
