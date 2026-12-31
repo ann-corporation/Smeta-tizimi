@@ -11672,6 +11672,7 @@
 "Naryad o‘zgargan: brigada ulushi qayta hisoblanmoqda va jami daromadga hozircha kirmagan.":"The work order changed: the crew share is being recalculated and is not in the total income yet.",
 "Naryad pulini brigada a’zolariga bo‘lish (KTU)":"Split work-order pay across the crew (KTU)",
 "Naryad qabul qilindi":"Work order accepted",
+"Naryad qabul qilingan: saqlangan narx keyin o‘zgarmaydi. {royxat}. To‘g‘rimi?":"This work order is accepted, so a saved price can’t be changed later. {royxat}. Is it correct?",
 "Naryad qabuli":"Accept work orders",
 "Naryad qabuli: master va brigadir imzosi":"Work order acceptance: foreman and crew leader signatures",
 "Naryad siz ko‘rgandan keyin o‘zgargan. Yangi hajmni ko‘rib, qayta imzolang.":"The work order changed after you opened it. Check the new volume and sign again.",

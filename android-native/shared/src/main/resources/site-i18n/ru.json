@@ -11672,6 +11672,7 @@
 "Naryad o‘zgargan: brigada ulushi qayta hisoblanmoqda va jami daromadga hozircha kirmagan.":"Наряд изменён: доля в бригаде пересчитывается и пока не входит в общий доход.",
 "Naryad pulini brigada a’zolariga bo‘lish (KTU)":"Распределить сумму наряда по бригаде (КТУ)",
 "Naryad qabul qilindi":"Наряд принят",
+"Naryad qabul qilingan: saqlangan narx keyin o‘zgarmaydi. {royxat}. To‘g‘rimi?":"Наряд уже принят: сохранённую цену потом не изменить. {royxat}. Всё верно?",
 "Naryad qabuli":"Приёмка нарядов",
 "Naryad qabuli: master va brigadir imzosi":"Приёмка наряда: подписи мастера и бригадира",
 "Naryad siz ko‘rgandan keyin o‘zgargan. Yangi hajmni ko‘rib, qayta imzolang.":"Наряд изменился после того, как вы его открыли. Проверьте новый объём и подпишите ещё раз.",

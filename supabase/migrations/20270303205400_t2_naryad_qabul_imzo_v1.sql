@@ -59,7 +59,7 @@ begin
   if n.holat = 'berildi' then
     return jsonb_build_object('ok', false, 'code', 'IMZO_KERAK', 'kutilmoqda', to_jsonb(v_kerak), 'error', format('Avval bajarilgan hajmni belgilang, keyin %s imzolaydi. Shundan so‘ng qabul qilinadi.', v_kim));
   end if;
-  if exists (select 1 from public.t2_naryad_qator q join jsonb_array_elements(coalesce(p_yuk -> 'qatorlar', '[]'::jsonb)) x on public._t2_naryad_son(x -> 'id') = q.id
+  if exists (select 1 from public.t2_naryad_qator q join jsonb_array_elements(coalesce(p_yuk -> 'qatorlar', '[]'::jsonb)) x on public._t2_naryad_son(x -> 'id')::bigint = q.id
               where q.naryad_id = n.id and public._t2_naryad_son(x -> 'qabul_hajm') <> q.bajarilgan_hajm) then
     return jsonb_build_object('ok', false, 'code', 'IMZODAN_FARQLI_HAJM', 'kutilmoqda', to_jsonb(v_kerak),
       'error', format('Qabul hajmi imzolangan hajmdan farq qiladi. Avval «Hajmni yangilash»ni bosing, keyin %s qayta imzolaydi.', v_kim));
@@ -108,7 +108,7 @@ begin
 /*/NQI*/    update public.t2_naryad set holat = 'qabul',$l$),
     ('t2_naryad_yoz_v1(bigint,bigint,uuid,text,bigint,integer,jsonb)', $l$    if n.holat not in ('berildi', 'bajarildi', 'qabul') then return jsonb_build_object('ok', false, 'code', 'HOLAT_NOTOGRI', 'holat', n.holat); end if;$l$,
       $l$    if n.holat not in ('berildi', 'bajarildi', 'qabul') then return jsonb_build_object('ok', false, 'code', 'HOLAT_NOTOGRI', 'holat', n.holat); end if;/*NQI*/
-    if n.holat = 'qabul' and exists (select 1 from public.t2_naryad_qator q join jsonb_array_elements(coalesce(p_yuk -> 'qatorlar', '[]'::jsonb)) x on public._t2_naryad_son(x -> 'id') = q.id
+    if n.holat = 'qabul' and exists (select 1 from public.t2_naryad_qator q join jsonb_array_elements(coalesce(p_yuk -> 'qatorlar', '[]'::jsonb)) x on public._t2_naryad_son(x -> 'id')::bigint = q.id
          where q.naryad_id = n.id and q.narx_qulf and not (case when public._t2_naryad_son(x -> 'usta_narx_birlik') is not null
            then public._t2_naryad_son(x -> 'usta_narx_birlik') is not distinct from q.usta_narx_birlik and coalesce(public._t2_naryad_son(x -> 'koef'), q.koef) is not distinct from q.koef
                 and coalesce(nullif(left(btrim(coalesce(x ->> 'usta_birlik', '')), 40), ''), q.usta_birlik) is not distinct from q.usta_birlik

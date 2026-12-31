@@ -10,6 +10,8 @@ begin
     ('public._t2_lab_aosr_holat(bigint)', $s$ and not public._t2_lab_protokol_rad_v1(r.taqdim_id)$s$, ''),
     ('public.t2_lab_sorov_natija_v1(bigint,bigint,bigint,integer,jsonb,bigint[])', $s$ and (v_natija = 'mos' or public._t2_lab_aosr_majburiy_v1(s.murojaat_id, v_natija) is not null)$s$, ''),
     ('public.t2_lab_sorov_natija_v1(bigint,bigint,bigint,integer,jsonb,bigint[])', $s$public._t2_lab_aosr_majburiy_v1(s.murojaat_id, v_natija))$s$, 's.aosr_id)'),
+    ('public.t2_lab_sorov_natija_v1(bigint,bigint,bigint,integer,jsonb,bigint[])', $s$  perform public._t2_lab_protokol_ozgardi_v1(s.murojaat_id, p_actor_id);
+$s$, ''),
     ('public._t2_lab_aosr_ula(bigint,bigint)', $s$ or exists (select 1 from public.t2_lab_sinov_sorov s where s.mirror_protokol_id = p.id and public._t2_lab_protokol_rad_v1(s.taqdim_id))$s$, '')
   ) t(fn, yangi, eski) loop
     if to_regprocedure(r.fn) is null then continue; end if;
@@ -19,5 +21,7 @@ begin
 end $do$;
 drop function if exists public._t2_lab_aosr_majburiy_v1(bigint, text);
 drop function if exists public._t2_lab_protokol_rad_v1(bigint);
+drop function if exists public._t2_lab_protokol_ozgardi_v1(bigint, bigint);
+alter table public.t2_lab_sinov_sorov drop column if exists qabul_natija;
 notify pgrst, 'reload schema';
 commit;

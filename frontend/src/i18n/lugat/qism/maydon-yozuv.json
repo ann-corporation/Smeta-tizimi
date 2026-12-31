@@ -168,6 +168,7 @@
   "Smetada mehnati yo‘q ishlar: {n} ta. Ularga naryadni o‘zingiz tuzasiz:": { "ru": "Работ без трудозатрат в смете: {n}. Наряд на них составьте сами:", "en": "Works with no labour in the estimate: {n}. Make the work order for them yourself:" },
   "Naryadlar sahifasi": { "ru": "Страница нарядов", "en": "Work orders page" },
   "imzosi eskirgan": { "ru": "подпись устарела", "en": "signature is out of date" },
+  "Naryad qabul qilingan: saqlangan narx keyin o‘zgarmaydi. {royxat}. To‘g‘rimi?": { "ru": "Наряд уже принят: сохранённую цену потом не изменить. {royxat}. Всё верно?", "en": "This work order is accepted, so a saved price can’t be changed later. {royxat}. Is it correct?" },
   "obyektga biriktirilmagan": { "ru": "не закреплён за объектом", "en": "not assigned to the site" },
   "Bu obyektga biriktirilmagan: {kim}. Avval «Odamlar» oynasidan qo‘shing, shunda imzolay oladi. Ruxsatingiz bo‘lmasa, rahbaringizga ayting.": { "ru": "За объектом не закреплён: {kim}. Сначала добавьте его в окне «Люди», тогда он сможет подписать. Если у вас нет права, скажите руководителю.", "en": "Not assigned to this site: {kim}. Add them in the “People” window first, then they can sign. If you don’t have access, tell your manager." },
   "imzo kutilmoqda": { "ru": "ждём подпись", "en": "waiting for signature" },

@@ -96,7 +96,7 @@ describe('tashqi laboratoriya: pudratchi obyekti', () => {
   });
   it.each([undefined, '0', 'true', ' 1'])('hamkor yozuvi kaliti yopiq (%s): saytning o\'z so\'rovi ham bazaga bormaydi; pudratchi so\'roviga javob va o\'qish ochiq', async (k) => {
     kalit = k;
-    for (const b of [{ ...YUKLA, hamkor_obyekt_id: 31 }, { ...YUKLA, obyekt_id: 21, hamkor_qator_id: 5 }, { ...NAMUNA, aloqa_id: 2, hamkor_obyekt_id: 31 }, { ...NAMUNA, amal: 'namuna_yoz', aloqa_id: 2, hamkor_obyekt_id: 31 }]) {
+    for (const b of [{ ...YUKLA, hamkor_obyekt_id: 31 }, { ...YUKLA, obyekt_id: 21, hamkor_qator_id: 5 }, { ...YUKLA, obyekt_id: 21, asl_sorov_id: 5 }, { ...YUKLA, obyekt_id: 21 }, { ...NAMUNA, sorov_id: '9999999999999999', aloqa_id: 2, hamkor_obyekt_id: 31 }, { ...NAMUNA, aloqa_id: 2, hamkor_obyekt_id: 31 }, { ...NAMUNA, amal: 'namuna_yoz', aloqa_id: 2, hamkor_obyekt_id: 31 }]) {
       const r = await lab(b); expect([r.status, r.json.code, r.json.sabab]).toEqual([403, 'PERMISSION_DENIED', 'HAMKOR_YOZISH_YOPIQ']);
     }
     expect(rpclar).toEqual([]);

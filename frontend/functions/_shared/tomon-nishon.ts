@@ -42,7 +42,7 @@ export const TOMON_OQISH: Readonly<Record<string, Royxat>> = {
 };
 
 const YOQ: ReadonlySet<string> = new Set();
-const sonmi = (v: unknown) => /^[1-9]\d{0,15}$/.test(String(v ?? ''));
+const sonmi = (v: unknown) => /^[1-9]\d{0,15}$/.test(String(v ?? '')) && Number.isSafeInteger(Number(v));
 const ol = (r: Readonly<Record<string, Royxat>>, api: string, amal: unknown): ReadonlySet<string> => {
   if (typeof amal !== 'string' || !Object.hasOwn(r, api) || !Object.hasOwn(r[api], amal)) return YOQ;
   return new Set(r[api][amal]);
@@ -63,6 +63,7 @@ export function qarshiTomonKalitlari(api: string, method: string, b: Record<stri
  */
 export function hamkorYozuviYopiq(api: string, method: string, b: Record<string, unknown>, yozish?: string): boolean {
   if (yozish === '1' || api !== 'laboratoriya' || method !== 'POST') return false;
+  if (b.amal === 'protokol_yukla') return true; // faqat hamkorga yozadi: obyektni `asl_sorov_id` ham beradi, yuborilgan `obyekt_id` ga ishonib bo'lmaydi
   if (b.amal === 'namuna_ol' && sonmi(b.sorov_id)) return false;
   return Object.keys(b).some((k) => k.startsWith('hamkor_') && b[k] != null && b[k] !== '');
 }
