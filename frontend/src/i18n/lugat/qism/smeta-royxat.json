@@ -103,6 +103,10 @@
     "ru": "Excel, Word или текстовый PDF. Достаточно, чтобы в строке были название работы, единица и количество.",
     "en": "Excel, Word or a text PDF. A row with the work name, unit and quantity is enough."
   },
+  "Excel’da yashirilgan": {
+    "ru": "Скрыто в Excel",
+    "en": "Hidden in Excel"
+  },
   "Faqat bepul manbalar (AI’siz)": {
     "ru": "Только бесплатные источники (без AI)",
     "en": "Free sources only (no AI)"
@@ -159,9 +163,17 @@
     "ru": "Вернуться к текущему списку",
     "en": "Back to the current list"
   },
+  "Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing": {
+    "ru": "В заголовке документа указано «{m}»: умножить объём на {k}? Если да, добавьте *{k} в формулу",
+    "en": "The document heading says “{m}”: multiply the quantity by {k}? If so, add *{k} to the formula"
+  },
   "Hujjatda birlik yozilmagan": {
     "ru": "В документе не указана единица",
     "en": "The document gives no unit"
+  },
+  "Hujjatda jami va uning qismi alohida yozilgan: ikkalasi olinsa hajm ikki marta sanaladi, bittasini chiqaring": {
+    "ru": "В документе отдельно указаны итог и его часть: вместе они удвоят объём, исключите лишнее",
+    "en": "The document lists a total and its part separately: taking both counts the quantity twice, exclude one"
   },
   "Hujjatda miqdor yozilmagan": {
     "ru": "В документе не указано количество",
@@ -215,6 +227,14 @@
     "ru": "Толщина в документе прочитана неоднозначно, в норме {n} мм: проверьте",
     "en": "The thickness was not read clearly from the document, the norm has {n} mm: please check"
   },
+  "Ishonchli taxminlarni birga tasdiqlash ({n})": {
+    "ru": "Подтвердить надёжные предположения вместе ({n})",
+    "en": "Confirm the reliable guesses together ({n})"
+  },
+  "Jami va qismi alohida yozilgan": {
+    "ru": "Итог и его часть указаны отдельно",
+    "en": "The total and its part are listed separately"
+  },
   "Katalog ishi yuklanmadi": {
     "ru": "Работа каталога не загрузилась",
     "en": "The catalogue work did not load"
@@ -222,10 +242,6 @@
   "Ko‘rib chiqiladigan ishlar": {
     "ru": "Работы на проверке",
     "en": "Works to review"
-  },
-  "Ko‘rinib turgan taxminlarni tasdiqlash ({n})": {
-    "ru": "Подтвердить видимые предположения ({n})",
-    "en": "Confirm the assumptions shown ({n})"
   },
   "Manbada resurs tarkibi yo‘q — bu norma hisobga qo‘shilmadi": {
     "ru": "В источнике нет состава ресурсов — норма не добавлена",
@@ -287,6 +303,10 @@
     "ru": "В норме указано {n}, в списке этого нет: выберите нужную строку таблицы",
     "en": "The norm states {n}, the list does not: pick the right row of the table"
   },
+  "Normada «{b}» ham yozilgan, ro‘yxatda aytilmagan": {
+    "ru": "В норме указано ещё «{b}», в списке этого нет",
+    "en": "The norm also says “{b}”, which the list does not mention"
+  },
   "Normalar moslanmoqda: {a} / {b}": {
     "ru": "Подбор норм: {a} / {b}",
     "en": "Matching norms: {a} / {b}"
@@ -306,6 +326,10 @@
   "Normativ ish: {i}": {
     "ru": "Нормативная работа: {i}",
     "en": "Norm: {i}"
+  },
+  "Ortiqcha bo‘lsa, belgidan chiqaring.": {
+    "ru": "Если строка лишняя, снимите отметку.",
+    "en": "If the row is extra, untick it."
   },
   "Qalinlik hujjatda {a} mm, normada {n} mm. Qo‘shimchasi hujjatda alohida qator, shuning uchun avtomatik qo‘shilmadi": {
     "ru": "Толщина в документе {a} мм, в норме {n} мм. Добавка есть в документе отдельной строкой, поэтому автоматически не добавлена",
@@ -343,6 +367,10 @@
     "ru": "В списке «{a}», в норме «{b}»",
     "en": "The list says “{a}”, the norm says “{b}”"
   },
+  "Ro‘yxatda «{a}», normada «{b}»: bir ishmi, tekshiring": {
+    "ru": "В списке «{a}», в норме «{b}»: проверьте, одна ли это работа",
+    "en": "The list says “{a}”, the norm says “{b}”: check that it is the same work"
+  },
   "Ro‘yxatdagi amal bilan normadagi amal boshqa ko‘rinadi": {
     "ru": "Действие в списке и в норме, похоже, разное",
     "en": "The action in the list and in the norm look different"
@@ -354,6 +382,18 @@
   "Ro‘yxatga qaytarish": {
     "ru": "Вернуть в список",
     "en": "Return to the list"
+  },
+  "Ro‘yxatning shu bo‘limida xuddi shunday qator yuqorida ham bor.": {
+    "ru": "В этом разделе списка выше уже есть такая же строка.",
+    "en": "This section of the list already has the same row above."
+  },
+  "Sarlavhada ko‘paytma bor (100, 1000 …), hajmni tekshiring": {
+    "ru": "В заголовке есть множитель (100, 1000 …), проверьте объём",
+    "en": "The heading has a multiplier (100, 1000 …), check the quantity"
+  },
+  "Smetada shu norma aynan shu hajm bilan bor: ro‘yxat ikkinchi marta qo‘shilmayaptimi?": {
+    "ru": "В смете уже есть эта норма с таким же объёмом: список не добавляется второй раз?",
+    "en": "The estimate already has this norm with the same quantity: is the list being added twice?"
   },
   "Smetaga olinadi: {i}": {
     "ru": "Берётся в смету: {i}",
@@ -391,9 +431,21 @@
     "ru": "Показать ещё (осталось {n})",
     "en": "Show more ({n} left)"
   },
+  "Yana qo‘shilsin": {
+    "ru": "Добавить ещё раз",
+    "en": "Add it again"
+  },
+  "Yana qo‘shilsin: {i}": {
+    "ru": "Добавить ещё раз: {i}",
+    "en": "Add it again: {i}"
+  },
   "Yangi ro‘yxat ochilsa, hozirgisi ({n} ta ish, tuzatishlari bilan) almashadi.": {
     "ru": "Новый список заменит текущий (работ: {n}, вместе с правками).",
     "en": "A new list will replace the current one ({n} works, with your corrections)."
+  },
+  "Yashirin ustunlar o‘qilmadi: {u}": {
+    "ru": "Скрытые столбцы не прочитаны: {u}",
+    "en": "Hidden columns were not read: {u}"
   },
   "Yoki jadvaldan nusxa olib, shu yerga qo‘ying": {
     "ru": "Или скопируйте из таблицы и вставьте сюда",

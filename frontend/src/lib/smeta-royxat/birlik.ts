@@ -26,6 +26,8 @@ export function birlikOl(xom: string | null | undefined): RoyxatBirligi | null {
   if (/^[тt]\.?\s?[·*./xх-]?\s?(?:км|km)/.test(asos) || /\p{L}[\d²³]?\s*[*/·]\s*\p{L}/u.test(asos.replace(/к\/т|п\/м/g, ''))) return null;
   for (const [re, b] of UZ) if (re.test(asos)) return { birlik: b, koef };
   const a = [...birlikAsoslari(asos)];
+  // Kvadrat yoki kub belgisi bor, lekin pogon metr chiqdi: yozuv tushunilmagan. Taxmin 100 barobar xato berishi mumkin — so'raladi.
+  if (a[0] === 'М' && /кв|куб|kv|kub|\^|[23²³]/.test(asos)) return null;
   if (a.length !== 1) return null;
   if (a[0] === 'КМ') return { birlik: 'м', koef: String(Number(koef) * 1000) };
   if (/компл|к-т/.test(asos)) return { birlik: 'компл', koef };

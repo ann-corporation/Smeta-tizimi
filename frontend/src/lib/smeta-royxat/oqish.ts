@@ -2,6 +2,7 @@
  * Ishlar ro'yxatini (defekt akt, ishlar hajmi vedomosti) fayldan yoki matndan o'qish — AI'siz, deterministik.
  * Fayl formati shu yerda ajratiladi; ma'no (ustun, bo'lim, jami, resurs) — oqish-jadval.ts yadrosida.
  */
+import { t } from '../../i18n/til';
 import type { MatnBo } from '../loyiha-smeta/jadval';
 import { chizmadan, shtampsiz } from './loyihadan';
 import { royxatMatndan, varaqlardan, type IchkiVaraq } from './oqish-jadval';
@@ -29,6 +30,7 @@ export function royxatPdfItemlardan(items: MatnBo[], fayl: string, sahifalar = i
   return { ...r, skanSahifalar: skan };
 }
 
+const ustunHarfi = (c: number): string => (c >= 26 ? ustunHarfi(Math.floor(c / 26) - 1) : '') + String.fromCharCode(65 + (c % 26));
 type Tur = 'excel' | 'word' | 'pdf' | 'matn';
 const KENGAYTMA: Record<string, Tur> = { xlsx: 'excel', xlsm: 'excel', xls: 'excel', docx: 'word', pdf: 'pdf', txt: 'matn', csv: 'matn', tsv: 'matn' };
 const boshi = (b: Uint8Array, ...s: number[]): boolean => s.every((x, i) => b[i] === x);
@@ -60,18 +62,26 @@ async function excelOqi(bytes: ArrayBuffer, fayl: string): Promise<RoyxatNatija>
   const { readXlsxFonda } = await import('../f2-import-parse/xlsxFonda');
   const wb = await readXlsxFonda(bytes);
   const korinadigan = wb.sheets.some(s => !s.hidden) ? wb.sheets.filter(s => !s.hidden) : wb.sheets;
-  const varaqlar: IchkiVaraq[] = korinadigan.map(s => ({
-    nom: s.name,
-    rows: s.rows.map((r, i) => {
+  const yashirin: OtkazilganSatr[] = [];
+  const varaqlar: IchkiVaraq[] = korinadigan.map(s => {
+    // Filtr yoki «Скрыть» bilan yashirilgan qator va ustun hisobga kirmaydi, lekin ro'yxatda ko'rinib turadi: kerak bo'lsa qo'lda olinadi.
+    const yq = new Set(s.yashirinQatorlar), yu = new Set(s.yashirinUstunlar), manba = (qator: number) => ({ fayl, tur: 'excel' as const, varaq: s.name, qator });
+    const ustunda = [...yu].some(c => s.rows.some(r => toza(r[c] as Xom)));
+    if (ustunda) yashirin.push({ matn: t('Yashirin ustunlar o‘qilmadi: {u}', { u: [...yu].filter(c => s.rows.some(r => toza(r[c] as Xom))).map(ustunHarfi).join(', ') }), sabab: 'YASHIRIN', manba: manba(1) });
+    const rows = s.rows.map((r, i): Xom[] => {
       const f = s.formulalar?.[i];
       if (!f) return r as Xom[];
       // Keshlangan qiymati yo'q formula: sof arifmetika hisoblanadi, qolgani «=…» ko'rinishida — miqdor noaniq bo'ladi.
       return Array.from({ length: Math.max(r.length, f.length) }, (_, c): Xom => (toza(r[c]) || !f[c] ? r[c] ?? null : SOF_IFODA.test(f[c]!) ? f[c]! : `=${f[c]}`));
-    }),
-  }));
+    }).map(r => (yu.size ? r.map((v, c) => (yu.has(c) ? null : v)) : r));
+    if (!yq.size) return { nom: s.name, rows };
+    rows.forEach((r, i) => { const matn = r.map(toza).filter(Boolean).join(' | '); if (yq.has(i) && matn) yashirin.push({ matn, sabab: 'YASHIRIN', manba: manba(i + 1) }); });
+    const qolgan = rows.flatMap((_, i) => (yq.has(i) ? [] : [i]));
+    return { nom: s.name, rows: qolgan.map(i => rows[i]), raqamlar: qolgan.map(i => i + 1) };
+  });
   // Yashirin varaq (odatda eski qoralama) o'qilmaydi, lekin borligi ko'rsatiladi.
-  const yashirin: OtkazilganSatr[] = wb.sheets.filter(s => !korinadigan.includes(s) && s.rows.some(r => r.some(v => toza(v))))
-    .map(s => ({ matn: s.name, sabab: 'TANILMADI', manba: { fayl, tur: 'excel', varaq: s.name, qator: 1 } }));
+  yashirin.push(...wb.sheets.filter(s => !korinadigan.includes(s) && s.rows.some(r => r.some(v => toza(v))))
+    .map((s): OtkazilganSatr => ({ matn: s.name, sabab: 'YASHIRIN', manba: { fayl, tur: 'excel', varaq: s.name, qator: 1 } })));
   return varaqlardan(varaqlar, { fayl, tur: 'excel' }, yashirin);
 }
 

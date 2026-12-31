@@ -10,7 +10,7 @@ export type RoyxatTuri = 'excel' | 'word' | 'pdf' | 'matn';
 export type RoyxatManba = { fayl: string; tur: RoyxatTuri; varaq?: string; sahifa?: number; /** 1 dan boshlanadi: Excel qatori / jadval qatori / matn satri */ qator: number };
 
 /** Qatorni o'qishda ko'rilgan shubha. NULL qiymat jimgina to'ldirilmaydi — shubha bilan foydalanuvchiga ko'rsatiladi. */
-export type RoyxatOgohi = 'HAJM_YOQ' | 'HAJM_NOANIQ' | 'BIRLIK_YOQ' | 'BIRLIK_NOMALUM' | 'NOM_QISQA' | 'KOP_QATORLI';
+export type RoyxatOgohi = /** Ustun sarlavhasida 100, 1000 … yozilgan: hajmga ko'paytirilishi noma'lum */ 'KOPAYTMA' | /** «Jami» va uning «shu jumladan» qismi: ikkalasi ham olinsa hajm ikki marta sanaladi */ 'ICHIDA' | 'HAJM_YOQ' | 'HAJM_NOANIQ' | 'BIRLIK_YOQ' | 'BIRLIK_NOMALUM' | 'NOM_QISQA' | 'KOP_QATORLI';
 
 export type RoyxatIshi = {
   id: string;
@@ -28,6 +28,8 @@ export type RoyxatIshi = {
   izoh: string | null;
   manba: RoyxatManba;
   ogoh: RoyxatOgohi[];
+  /** `KOPAYTMA` manbasi: sarlavha yozuvi va uning koeffitsienti. */
+  kopaytma?: { matn: string; koef: number };
   /** Foydalanuvchi tanlagan birlik; hujjatdagi `birlik` va masshtabi o'zgarmaydi. */
   birlikTanlangan?: Birlik;
   /** Shu ishning qalinlik qo'shimchasi hujjatda alohida qator: avtomatik qo'shilmaydi (qayta moslashda ham). */
@@ -37,7 +39,7 @@ export type RoyxatIshi = {
 };
 
 /** O'qilgan, lekin ish deb olinmagan satr: yashirilmaydi, sababi bilan sanaladi. */
-export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI' | /** Chizmaning eski tahriri yoki takrori */ 'NUSXA'; manba: RoyxatManba };
+export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI' | /** Chizmaning eski tahriri yoki takrori */ 'NUSXA' | /** Excel'da yashirilgan qator yoki ustun */ 'YASHIRIN'; manba: RoyxatManba };
 export type RoyxatXatosi = 'FAYL_TURI' | 'FAYL_KATTA' | 'FAYL_BUZUQ' | 'MATN_QATLAMI_YOQ' | 'JADVAL_TOPILMADI';
 export type RoyxatNatija = { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; /** Matn qatlami yo'q (skanerlangan) PDF sahifalari */ skanSahifalar: number[]; xato: RoyxatXatosi | null };
 
@@ -51,6 +53,12 @@ export type RoyxatQatori = {
   qoshimchalar: AiIsh[];
   /** Foydalanuvchi smetaga qo'shishdan chiqarib qo'ygan. */
   chiqarilgan: boolean;
+  /** Norma ishonchli tanlanmagan yoki hujjatga zid: umumiy tasdiq tugmasi bunga tegmaydi, faqat alohida javob. */
+  yakka?: true;
+  /** Foydalanuvchi shu qatorning o'ziga «ha» degan (umumiy tugma emas): faqat shunday tanlov keyingi smetalarga o'rgatiladi. */
+  yakkaTasdiq?: true;
+  /** Smetada yoki ro'yxatda xuddi shunday qator borligini ko'rib, qo'shishga ruxsat bergan. */
+  takrorRuxsat?: true;
   /** Birlik hujjatda yo'q yoki tanilmadi: foydalanuvchi tanlamaguncha hajm hisoblanmaydi. */
   birlikNomalum?: true;
 };

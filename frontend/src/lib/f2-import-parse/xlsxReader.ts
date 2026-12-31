@@ -29,6 +29,9 @@ export interface XlsxSheet {
   merges: Array<{ r1: number; c1: number; r2: number; c2: number }>;
   /** Excelda yashirin varaq (state=hidden/veryHidden) — odatda eski qoralama. */
   hidden?: boolean;
+  /** Yashirilgan (filtr yoki «Скрыть») qator va ustunlar, 0 dan; yo'q bo'lsa maydon ham yo'q. */
+  yashirinQatorlar?: number[];
+  yashirinUstunlar?: number[];
   /** Source formula/outline evidence for the universal document reader. */
   formulalar?: Array<Array<string | null | undefined>>;
   outline?: Array<number | undefined>;
@@ -179,7 +182,8 @@ async function readWithSheetJs(buf: Uint8Array): Promise<XlsxWorkbook> {
       (formulalar[r] ??= [])[c] = (cell as import('xlsx').CellObject).f;
     }
     const outline = (ws['!rows'] ?? []).map((row) => row?.level);
-    return { name, rows, merges, formulalar, outline, ...(hidden ? { hidden } : {}) };
+    const yq = (ws['!rows'] ?? []).flatMap((x, i) => (x?.hidden ? [i] : [])), yu = (ws['!cols'] ?? []).flatMap((x, i) => (x?.hidden ? [i] : []));
+    return { name, rows, merges, formulalar, outline, ...(hidden ? { hidden } : {}), ...(yq.length ? { yashirinQatorlar: yq } : {}), ...(yu.length ? { yashirinUstunlar: yu } : {}) };
   });
   return { sheets, sheet: (name: string) => sheets.find((s) => s.name === name) ?? null };
 }
@@ -313,15 +317,22 @@ function colIdx(ref: string): number {
   return c - 1;
 }
 
-function parseSheetXml(xml: string, sharedStrings: string[]): Pick<XlsxSheet, 'rows' | 'merges' | 'formulalar' | 'outline' | 'numericText'> {
+function parseSheetXml(xml: string, sharedStrings: string[]): Pick<XlsxSheet, 'rows' | 'merges' | 'formulalar' | 'outline' | 'numericText' | 'yashirinQatorlar' | 'yashirinUstunlar'> {
   const rows: SheetGrid = [];
   const formulalar: NonNullable<XlsxSheet['formulalar']> = [];
   const outline: NonNullable<XlsxSheet['outline']> = [];
   const numericText: NonNullable<XlsxSheet['numericText']> = [];
+  const yq: number[] = [], yu: number[] = [];
+  for (const m of (/<cols>[\s\S]*?<\/cols>/.exec(xml)?.[0] ?? '').matchAll(/<col\b[^>]*>/g)) {
+    const a = xmlAttributes(m[0]);
+    // Varaq oxirigacha cho'zilgan yashirin oraliq (bo'sh ustunlar) cheklanadi.
+    if (/^(?:1|true)$/.test(a.hidden ?? '')) for (let c = Number(a.min); c <= Math.min(Number(a.max), Number(a.min) + 255); c++) yu.push(c - 1);
+  }
   for (const rm of xml.matchAll(/<row[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)) {
     const rIdx = +rm[1] - 1;
     const level = rm[0].slice(0, rm[0].indexOf('>')).match(/outlineLevel="(\d+)"/);
     if (level) outline[rIdx] = Number(level[1]);
+    if (/\shidden="(?:1|true)"/.test(rm[0].slice(0, rm[0].indexOf('>')))) yq.push(rIdx);
     const arr: CellValue[] = [];
     for (const cm of rm[2].matchAll(/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = cm[1];
@@ -356,7 +367,7 @@ function parseSheetXml(xml: string, sharedStrings: string[]): Pick<XlsxSheet, 'r
   for (const m of xml.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)) {
     merges.push({ r1: +m[2] - 1, c1: colIdx(m[1]), r2: +m[4] - 1, c2: colIdx(m[3]) });
   }
-  return { rows, merges, formulalar, outline, numericText };
+  return { rows, merges, formulalar, outline, numericText, ...(yq.length ? { yashirinQatorlar: yq } : {}), ...(yu.length ? { yashirinUstunlar: yu } : {}) };
 }
 
 function parseWorkbookSheetList(xml: string, relsXml: string | undefined): Array<{ name: string; target: string; hidden: boolean }> {

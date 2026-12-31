@@ -6,7 +6,7 @@ import { sourceMeasureBasis } from '../smeta-studio/source-measure-basis';
 import { calcDoc } from '../smeta-studio/calc';
 import { avtoTanlov, type AiKatalog } from '../smeta-ai/worker';
 import { royxatMatndan } from './oqish';
-import { hajmQoy, normaTanla, qatorHolati, royxatMosla, royxatQoshish, type Moslovchi } from './moslash';
+import { birgaTasdiqlanadimi, hajmQoy, normaTanla, qatorHolati, royxatMosla, royxatQoshish, type Moslovchi } from './moslash';
 import type { RoyxatIshi } from './turlar';
 
 // Shifrlar ataylab yo'q bo'lim raqamlari (90+) bilan: sintetik katalog, haqiqiy smeta yoki narx emas.
@@ -118,6 +118,22 @@ describe('royxatMosla — hujjat qatori -> norma', () => {
     const [a, b] = await mosla(ish('Устройство стяжек цементных толщиной 20 мм', '1', 'м2', { kod: 'Е11-90-001-01' }), ish('Разборка облицовки стен из плиток', '1', 'м2', { kod: '15-93-001-01' }));
     expect([kod(a), qatorHolati(a)]).toEqual(['Е11-90-1-1', 'TAYYOR']);
     expect([kod(b), qatorHolati(b)]).toEqual(['Е15-93-1-1', 'TASDIQ']);
+  });
+});
+
+describe('hajm va norma shubhasi birga tasdiqlanmaydi', () => {
+  it('sarlavhadagi ko‘paytma va jami/qism: norma aniq bo‘lsa ham so‘raladi, sababida koeffitsient bor', async () => {
+    const x = (over: Partial<RoyxatIshi>) => ish('Устройство стяжек цементных толщиной 20 мм', '1.5', 'м2', over);
+    const [a, b, c] = await mosla(x({}), x({ ogoh: ['KOPAYTMA'], kopaytma: { matn: 'Кол-во, 100 м2', koef: 100 } }), x({ ogoh: ['ICHIDA'] }));
+    expect([a, b, c].map(qatorHolati)).toEqual(['TAYYOR', 'TASDIQ', 'TASDIQ']);
+    expect([a, b, c].map(birgaTasdiqlanadimi)).toEqual([true, false, false]);
+    expect(b.niyat.taxmin).toContain('Кол-во, 100 м2');
+    expect(b.niyat.hajm?.qiymat).toBe('1.5');
+  });
+  it('eng yaqin variant alohida tasdiqlanadi, foydalanuvchi tanlagani esa yo‘q', async () => {
+    const [a] = await mosla(ish('Устройство стяжек из пескобетона', '10', 'м2'));
+    expect([qatorHolati(a), birgaTasdiqlanadimi(a)]).toEqual(['TASDIQ', false]);
+    expect(birgaTasdiqlanadimi(normaTanla(a, a.niyat.nomzodlar[0].id, katalog))).toBe(true);
   });
 });
 

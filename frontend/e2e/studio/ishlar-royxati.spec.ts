@@ -41,8 +41,8 @@ test('Excel ro‘yxatidan smeta qoralamasigacha, pullik modelga murojaatsiz', as
     await rasm(page, '1-ochilish');
     await oyna.getByLabel('Ishlar ro‘yxati fayli').setInputFiles(royxatFayli());
     await expect(oyna.locator('.studio-royxat__qator')).toHaveCount(8, { timeout: 20_000 });
-    await expect(oyna.getByRole('button', { name: /^Tayyor 4$/ })).toBeVisible();
-    await expect(oyna.getByRole('button', { name: /^Tasdiq kerak 4$/ })).toBeVisible();
+    await expect(oyna.getByRole('button', { name: /^Tayyor 3$/ })).toBeVisible();
+    await expect(oyna.getByRole('button', { name: /^Tasdiq kerak 5$/ })).toBeVisible();
     await rasm(page, '2-normalar');
   });
 
@@ -62,8 +62,9 @@ test('Excel ro‘yxatidan smeta qoralamasigacha, pullik modelga murojaatsiz', as
     await v.getByRole('checkbox').uncheck();
   });
 
-  await test.step('foydalanuvchi qaror qiladi: ikkitasini tasdiqlaydi, birida boshqa qatorni tanlaydi', async () => {
+  await test.step('foydalanuvchi qaror qiladi: uchtasini tasdiqlaydi, birida boshqa qatorni tanlaydi', async () => {
     await qator('Стяжка цементная').getByRole('button', { name: /^Ha, to‘g‘ri/ }).click();
+    await qator('Полга кафель').getByRole('button', { name: /^Ha, to‘g‘ri/ }).click();
     await qator('Devorlarni suvoq').getByRole('button', { name: /^Ha, to‘g‘ri/ }).click();
     const tuproq = qator('Разработка грунта').getByRole('combobox', { name: /^Normativ ish/ });
     await tuproq.selectOption({ index: await tuproq.locator('option').evaluateAll(l => l.findIndex(o => /ГРУНТОВ 1/.test(o.textContent ?? ''))) });

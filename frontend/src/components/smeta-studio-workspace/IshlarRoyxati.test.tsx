@@ -5,8 +5,7 @@ import { emptyDoc, type EstimateDoc } from '../../lib/smeta-studio/model';
 import type { StudioCommand } from '../../lib/smeta-studio/commands';
 import type { AiIsh, AiKatalog } from '../../lib/smeta-ai/worker';
 import type { OtkazilganSatr, RoyxatIshi, RoyxatNatija, RoyxatQatori } from '../../lib/smeta-royxat/turlar';
-import { xotiraMatni } from '../../lib/smeta-ai/worker';
-import { xotiraBall, xotiraOl } from '../../lib/smeta-ai/norm-xotira';
+import { xotiraOl } from '../../lib/smeta-ai/norm-xotira';
 
 const m = vi.hoisted(() => ({ fayldan: vi.fn(), matndan: vi.fn(), mosla: vi.fn(), qosh: vi.fn() }));
 vi.mock('../../i18n/til', () => ({ t: (s: string, p?: Record<string, string | number>) => p ? s.replace(/\{(\w+)\}/g, (_m, k: string) => String(p[k])) : s }));
@@ -15,6 +14,7 @@ vi.mock('../../hujjat-maydoni/DiskdanTanlash', () => ({ DiskdanTanlashTugma: () 
 vi.mock('../../lib/smeta-royxat/oqish', () => ({ royxatFayldan: m.fayldan, royxatMatndan: m.matndan }));
 vi.mock('../../lib/smeta-royxat/moslash', () => ({
   royxatMosla: m.mosla, royxatQoshish: m.qosh,
+  birgaTasdiqlanadimi: (q: RoyxatQatori) => !q.yakka && !q.ish.ogoh.some(o => o === 'HAJM_NOANIQ' || o === 'KOPAYTMA' || o === 'ICHIDA'),
   qatorHolati: (q: RoyxatQatori) => !q.niyat.tanlangan ? 'NORMA_YOQ' : !q.niyat.hajm ? 'HAJM_YOQ' : q.niyat.taxmin && !q.niyat.tasdiqlandi ? 'TASDIQ' : 'TAYYOR',
   normaTanla: (q: RoyxatQatori, workId: string | null) => {
     const n = q.niyat.nomzodlar.find(x => x.id === workId);
@@ -79,22 +79,30 @@ it('faqat TAYYOR qatorlarni bitta BATCH bilan qo‘shadi, qolganini sababi bilan
   expect(m.qosh.mock.calls[0][1].map((q: RoyxatQatori) => q.ish.id)).toEqual(['r1']);
   expect(screen.getByText(/tasdiq kerak 1, norma topilmadi 1, hajm yo‘q 1/)).toBeTruthy();
   expect(screen.queryByRole('checkbox', { name: /Styajka/ })).toBeNull();
-  // Kompaniya xotirasi asosiy normani o‘rgandi; tajriba so‘rovi — yagona /api/smeta-ai amali va u model chaqirmaydi.
-  expect(xotiraBall(xotiraOl(7), xotiraMatni({ ...tayyor.niyat, qidiruv: ['Styajka'] })).size + Object.keys(xotiraOl(7).k).length).toBe(1);
-  expect(sorovlar.filter(s => s.url.includes('smeta-ai')).map(s => s.amal)).toEqual(['tajriba_yoz']);
+  // Tizim o‘zi topgan norma o‘rgatilmaydi: xato bo‘lsa, keyingi smetalarda o‘zini kuchaytirardi.
+  expect(Object.keys(xotiraOl(7).k)).toHaveLength(0);
+  expect(sorovlar.filter(s => s.url.includes('smeta-ai'))).toEqual([]);
+
+  // Foydalanuvchi alohida tasdiqlagan juft o‘rgatiladi; tajriba so‘rovi model chaqirmaydi.
+  fireEvent.click(screen.getByRole('button', { name: 'Ha, to‘g‘ri: Devor terish' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Smetaga qo‘shish (1)' }));
+  await waitFor(() => expect(sorovlar.filter(s => s.url.includes('smeta-ai')).map(s => s.amal)).toEqual(['tajriba_yoz']));
   expect(sorovlar.find(s => s.amal === 'tajriba_yoz')!.body!.tanlovlar).toHaveLength(1);
+  expect(Object.keys(xotiraOl(7).k)).toHaveLength(1);
   expect(sorovlar.filter(s => /ai|agent|parse/.test(s.url) && s.amal !== 'tajriba_yoz')).toEqual([]);
 });
 
 it('«hammasini tasdiqlash» faqat filtrda ko‘rinib turgan taxminlarga tegadi', async () => {
-  await och([qator(ish('r1', 'Bir'), { taxmin: 'A' }), qator(ish('r2', 'Ikki'), { taxmin: 'B' }), qator(ish('r3', 'Uch', { hajm: null }), { taxmin: 'C' })]);
+  await och([qator(ish('r1', 'Bir'), { taxmin: 'A' }), qator(ish('r2', 'Ikki'), { taxmin: 'B' }), qator(ish('r3', 'Uch', { hajm: null }), { taxmin: 'C' }),
+    // Ishonchsiz norma va noaniq hajm birga tasdiqlanmaydi.
+    { ...qator(ish('r4', 'Tort'), { taxmin: 'D' }), yakka: true }, qator(ish('r5', 'Besh', { ogoh: ['KOPAYTMA'] }), { taxmin: 'E' })]);
   fireEvent.click(screen.getByRole('button', { name: 'Ha, to‘g‘ri: Bir' }));
   expect(chip('Tayyor 1')).toBeTruthy();
   fireEvent.click(chip('Hajm yo‘q 1'));
   expect(screen.queryByRole('checkbox', { name: /Ikki/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Ko‘rinib turgan taxminlarni/ })).toBeNull();
-  fireEvent.click(chip('Tasdiq kerak 1'));
-  fireEvent.click(screen.getByRole('button', { name: 'Ko‘rinib turgan taxminlarni tasdiqlash (1)' }));
+  expect(screen.queryByRole('button', { name: /Ishonchli taxminlarni/ })).toBeNull();
+  fireEvent.click(chip('Tasdiq kerak 3'));
+  fireEvent.click(screen.getByRole('button', { name: 'Ishonchli taxminlarni birga tasdiqlash (1)' }));
   expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (2)' })).toBeTruthy();
   fireEvent.click(chip('Hajm yo‘q 1'));
   // Hajm yozilganda qator filtrdan sakrab ketmaydi, taxmini esa hali tasdiqlanmagan.
@@ -214,7 +222,7 @@ it('suhbatdan kelgan fayl darhol o‘qiladi, lekin tuzatilgan ro‘yxat ustiga s
 });
 
 it('katta ro‘yxat bo‘laklab ko‘rsatiladi, sanoq esa hammasi bo‘yicha', async () => {
-  await och(Array.from({ length: 160 }, (_, i) => qator(ish(`r${i + 1}`, `Ish ${i + 1}`))));
+  await och(Array.from({ length: 160 }, (_, i) => ({ ...qator(ish(`r${i + 1}`, `Ish ${i + 1}`)), yakkaTasdiq: true as const })));
   expect(chip('Tayyor 160')).toBeTruthy();
   expect(screen.getAllByRole('checkbox')).toHaveLength(150);
   fireEvent.click(screen.getByRole('button', { name: 'Yana ko‘rsatish (10 ta qoldi)' }));

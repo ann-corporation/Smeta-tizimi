@@ -16,6 +16,11 @@ export type Ustunlar = {
   tashlanadigan: number[];
   /** «Объем, м3» — birlik ustuni bo'lmasa sarlavhadagi birlik. */
   sarlavhaBirligi: string | null;
+  /**
+   * Sarlavhada yozilgan ko'paytma («Кол-во, 100 м2», «Объем (тыс. м2)», «Кол-во (х100)»): 100, 1000 … `birlik` ustuni bor bo'lsa u miqdorga
+   * tegishlimi yoki yo'qmi bilib bo'lmaydi, shuning uchun hajm jim o'tmaydi. `matn` — sarlavha yozuvi.
+   */
+  kopaytma: { matn: string; koef: number } | null;
   /** «Кол-во: на единицу» ustuni. Resurs vedomostida ishning o'z hajmi shu yerda turadi (loyiha ustuni bo'sh). */
   norma: number;
   /** «Наименование ресурсов/материалов» jadvali: ishlar emas. */
@@ -72,6 +77,16 @@ export function ustunRaqamlarimi(row: readonly Xom[], nom: number): boolean {
   return ketma >= Math.min(4, s.length) && ketma >= 2 && (ketma >= 3 || s.length === 2);
 }
 
+/** Sarlavha yozuvidagi ko'paytma: 10, 100, 1000 … yoki «тыс.», «млн»; bo'lmasa null. */
+export function kopaytmaOl(s: string): number | null {
+  const x = s.toLowerCase().replace(/ё/g, 'е');
+  const son = /(?:^|[^\d.,\p{L}])(1\s?0{1,3}(?:\s?000)?)(?![\d.,]*\d)\s*(?=[мm]|шт|т(?!\p{L})|тн|кг|п\.?\s?м|пог|кв|куб|ед|sht|dona|дона|\)|$|,)/u.exec(x) ?? /[хx×*]\s*(10+)(?!\d)/.exec(x);
+  let k = son ? Number(son[1].replace(/\s/g, '')) : 1;
+  if (/(?<!\p{L})(?:тыс|тысяч|ming|минг)(?!\p{Ll}{4})/u.test(x)) k *= 1000;
+  if (/(?<!\p{L})(?:млн|mln|миллион|million)/u.test(x)) k *= 1_000_000;
+  return k > 1 ? k : null;
+}
+
 /** Ustun sarlavhalarini turlarga ajratadi; ro'yxat sarlavhasi bo'lmasa null. */
 export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const tur = matnlar.map(ustunTuri);
@@ -86,11 +101,13 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const jami = hajmlar.find(i => JAMI_SOZ.test(soz(matnlar[i])));
   const loyiha = hajmlar.find(i => LOYIHA_SOZ.test(soz(matnlar[i])));
   const hajm = jami ?? loyiha ?? hajmlar[0] ?? -1;
+  const kopMatn = [hajm, birlik].filter(i => i >= 0).map(i => toza(matnlar[i])).find(s => kopaytmaOl(s) != null) ?? null;
   const hb = hajm >= 0 && birlik < 0 ? /[,(]\s*([^,()]+?)\)?$/.exec(toza(matnlar[hajm])) : null;
   return {
     tartib: bir('tartib'), nom, birlik, hajm, kod: bir('kod'), izoh: bir('izoh'),
     hajmBoshqa: hajmlar.filter(i => i !== hajm), hajmAniq: hajmlar.length < 2 || jami != null || loyiha != null,
     tashlanadigan: tur.flatMap((t, i) => (t === 'narx' || t === 'norma' || (t === 'jami' && !hajmlar.includes(i)) ? [i] : [])),
+    kopaytma: kopMatn ? { matn: kopMatn, koef: kopaytmaOl(kopMatn)! } : null,
     sarlavhaBirligi: hb && birlikKatagimi(hb[1]) ? hb[1] : null, norma: bir('norma'),
     resursJadvali: nom >= 0 && /ресурс|материал|оборудован|resurs|material|ашё/u.test(soz(matnlar[nom])) && !/работ|затрат|(?:^|\s)(?:ish|иш)/u.test(soz(matnlar[nom])),
   };
@@ -102,7 +119,7 @@ export type Sarlavha = { ustunlar: Ustunlar; oxir: number; /** blok ostidagi «1
 export function sarlavhaBloki(rows: readonly (readonly Xom[])[], bosh: number): Sarlavha | null {
   const r0 = rows[bosh] ?? [];
   const idx = toliq(r0);
-  if (idx.length < 2 || idx.some(i => typeof r0[i] === 'number' || birlikKatagimi(r0[i])) || !idx.some(i => ustunTuri(r0[i]) != null)) return null;
+  if (idx.length < 2 || idx.some(i => typeof r0[i] === 'number' || (birlikKatagimi(r0[i]) && ustunTuri(r0[i]) == null)) || !idx.some(i => ustunTuri(r0[i]) != null)) return null;
   let oxir = bosh;
   // Birlashtirilgan kataklar sarlavha qavatlari orasida bitta bo'sh qator qoldirishi mumkin.
   const keyingi = (i: number): number => (rows[i + 1] && !toliq(rows[i + 1]).length ? i + 2 : i + 1);
@@ -168,6 +185,6 @@ export function ustunTaxmin(rows: readonly (readonly Xom[])[], bor: Ustunlar | n
   return {
     tartib, nom, birlik, hajm, kod, izoh: bor?.izoh ?? -1, hajmBoshqa: bor?.hajmBoshqa ?? [], hajmAniq: bor && bor.hajm >= 0 ? bor.hajmAniq : true,
     tashlanadigan: bor?.tashlanadigan ?? [], sarlavhaBirligi: birlik < 0 ? bor?.sarlavhaBirligi ?? null : null,
-    norma: bor?.norma ?? -1, resursJadvali: bor?.resursJadvali ?? false,
+    kopaytma: bor?.kopaytma ?? null, norma: bor?.norma ?? -1, resursJadvali: bor?.resursJadvali ?? false,
   };
 }

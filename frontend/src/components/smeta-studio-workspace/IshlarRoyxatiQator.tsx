@@ -6,7 +6,7 @@ import type { IncludedWorkReview } from '../../lib/smeta-ai/included-work';
 import { BIRLIKLAR, type Birlik, type TanlovNomzodi } from '../../lib/smeta-ai/protokol';
 import type { RoyxatOgohi, RoyxatQatori } from '../../lib/smeta-royxat/turlar';
 import { KatalogQidiruv } from './KatalogQidiruv';
-import { HOLAT_NOMI, manbaMatni, type KorinishHolati } from './IshlarRoyxatiHolat';
+import { HOLAT_NOMI, manbaMatni, type KorinishHolati, type NusxaJoyi } from './IshlarRoyxatiHolat';
 
 export type QatorAmallari = {
   norma(id: string, workId: string | null): void;
@@ -15,11 +15,14 @@ export type QatorAmallari = {
   birlik(id: string, birlik: Birlik): void;
   tasdiqla(id: string): void;
   alohida(id: string): void;
+  takrorRuxsat(id: string): void;
   chiqar(id: string, chiqarilgan: boolean): void;
 };
 
 const HOLAT_RANGI: Record<KorinishHolati, string> = { TAYYOR: 'fz-stamp--ok', TASDIQ: 'fz-stamp--warn', NORMA_YOQ: 'fz-stamp--danger', HAJM_YOQ: 'fz-stamp--warn', CHIQARILGAN: 'fz-stamp--draft' };
 const OGOH_MATNI: Record<RoyxatOgohi, () => string> = {
+  KOPAYTMA: () => t('Sarlavhada ko‘paytma bor (100, 1000 …), hajmni tekshiring'),
+  ICHIDA: () => t('Jami va qismi alohida yozilgan'),
   HAJM_YOQ: () => t('Hujjatda miqdor yozilmagan'),
   HAJM_NOANIQ: () => t('Miqdor noaniq yozilgan, hujjat bilan solishtiring'),
   BIRLIK_YOQ: () => t('Hujjatda birlik yozilmagan'),
@@ -32,8 +35,8 @@ const vergul = (s: string) => s.replaceAll('.', ',');
 const taxminMatni = (i: AiIsh) => [i.taxmin, i.tanlangan?.taxmin && !i.tanlangan.qolda ? i.tanlangan.sabab : null].filter(Boolean).join(' · ');
 const alohidaIsh = (i: AiIsh) => /(?:armatur|арматур|qolip|opalub|опалуб)/i.test(`${i.tavsif} ${i.tanlangan?.nom ?? ''}`);
 
-export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, takror, sabab, katalog, amallar, qulf }: {
-  q: RoyxatQatori; holat: KorinishHolati; takror?: IncludedWorkReview; sabab?: string; katalog: AiKatalog; amallar: QatorAmallari;
+export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, takror, nusxa, sabab, katalog, amallar, qulf }: {
+  q: RoyxatQatori; holat: KorinishHolati; takror?: IncludedWorkReview; nusxa?: NusxaJoyi; sabab?: string; katalog: AiKatalog; amallar: QatorAmallari;
   /** Qo‘shilayotgan yoki qayta moslanayotgan qator o‘zgartirilmaydi: tuzatish jim yo‘qolmasin. */ qulf?: boolean;
 }) {
   const { ish, niyat } = q, id = ish.id, tanlangan = niyat.tanlangan;
@@ -89,7 +92,11 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
         <a href={`${takror.url}#page=${takror.page}`} target="_blank" rel="noreferrer">{takror.document} · {takror.page}</a></p>
       {alohidaIsh(niyat) && <button type="button" className="fz-btn fz-btn--sm" onClick={() => amallar.alohida(id)}>{t('Alohida ish, qo‘shilsin')}</button>}
     </div>}
-    {holat === 'TASDIQ' && (!takror || (!!taxmin && !niyat.tasdiqlandi)) && <div className="studio-royxat__savol">
+    {!q.chiqarilgan && nusxa && <div className="studio-royxat__savol">
+      <p>{nusxa === 'SMETA' ? t('Smetada shu norma aynan shu hajm bilan bor: ro‘yxat ikkinchi marta qo‘shilmayaptimi?') : t('Ro‘yxatning shu bo‘limida xuddi shunday qator yuqorida ham bor.')} {t('Ortiqcha bo‘lsa, belgidan chiqaring.')}</p>
+      <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Yana qo‘shilsin: {i}', { i: ish.nom })} onClick={() => amallar.takrorRuxsat(id)}>{t('Yana qo‘shilsin')}</button>
+    </div>}
+    {holat === 'TASDIQ' && ((!takror && !nusxa) || (!!taxmin && !niyat.tasdiqlandi)) && <div className="studio-royxat__savol">
       <p><b>{t('Tizim taxmini — to‘g‘rimi?')}</b> {taxmin || t('Norma va hajmni hujjat bilan solishtiring.')}</p>
       <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Ha, to‘g‘ri: {i}', { i: ish.nom })} onClick={() => amallar.tasdiqla(id)}>{t('Ha, to‘g‘ri')}</button>
     </div>}

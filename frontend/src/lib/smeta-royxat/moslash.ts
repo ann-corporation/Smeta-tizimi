@@ -15,7 +15,7 @@ import type { Birlik } from '../smeta-ai/protokol';
 import type { Xotira } from '../smeta-ai/norm-xotira';
 import { ishAsosBirligi, jadvalKalit, smetagaQoshish, tasdiqKerak, type AiIsh, type AiKatalog, type AvtoNatija, type IshMoslashSorovi, type QoshishNatija, type QoshniIsh, type TanlanganIsh } from '../smeta-ai/worker';
 import { birlikFiltri, birlikOl } from './birlik';
-import { normaShubhasi } from './shubha';
+import { shubhaOl } from './shubha';
 import type { QatorHolati, RoyxatIshi, RoyxatQatori } from './turlar';
 
 export type Moslovchi = { mosla(ishlar: IshMoslashSorovi[], qoshni: QoshniIsh[], xotira: Xotira | null): Promise<Array<AvtoNatija | null>> };
@@ -85,6 +85,8 @@ function bogla(q: RoyxatQatori, k: AiKatalog): RoyxatQatori {
   const tanlangan = niyat.tanlangan;
   let taxmin: string | null = null;
   if (q.ish.ogoh.includes('HAJM_NOANIQ')) taxmin = taxminQosh(taxmin, t('Hajm hujjatda noaniq yozilgan'));
+  if (q.ish.ogoh.includes('KOPAYTMA') && q.ish.kopaytma) taxmin = taxminQosh(taxmin, t('Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing', { m: q.ish.kopaytma.matn, k: q.ish.kopaytma.koef }));
+  if (q.ish.ogoh.includes('ICHIDA')) taxmin = taxminQosh(taxmin, t('Hujjatda jami va uning qismi alohida yozilgan: ikkalasi olinsa hajm ikki marta sanaladi, bittasini chiqaring'));
   if (q.ish.ibora) taxmin = taxminQosh(taxmin, q.ish.ibora === q.ish.nom ? t('Chizma jadvalidan olindi') : t('Chizmadagi element «{i}» ishi deb qidirildi', { i: q.ish.ibora }));
   const qoshimchalar: AiIsh[] = [];
   if (tanlangan) {
@@ -171,14 +173,16 @@ function qatorQur(ish: RoyxatIshi, r: AvtoNatija | null, s: IshMoslashSorovi, bi
   let tanlangan: TanlanganIsh | null = r?.avto ?? null;
   if (tanlangan && r?.holat === 'KOD' && !nomShifrgaMos(ish.nom, tanlangan.nom)) tanlangan = { ...tanlangan, taxmin: true, sabab: t('Hujjatdagi shifr topildi, lekin norma nomi ish nomiga o‘xshamaydi') };
   // Ball yuqori bo'lsa ham raqami, amali yoki belgisi boshqa norma o'zi «Tayyor» bo'lmaydi. Hujjatdagi shifr bilan topilgani bundan mustasno.
-  const shubha = tanlangan && !tanlangan.taxmin && r?.holat !== 'KOD' ? normaShubhasi(ish.ibora ?? ish.nom, { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom }, r!.nomzodlar) : null;
-  if (tanlangan && shubha) tanlangan = { ...tanlangan, taxmin: true, sabab: shubha };
+  const shubha = tanlangan && !tanlangan.taxmin && r?.holat !== 'KOD' ? shubhaOl(ish.ibora ?? ish.nom, { id: tanlangan.workId, kod: tanlangan.kod, nom: tanlangan.nom }, r!.nomzodlar) : null;
+  if (tanlangan && shubha) tanlangan = { ...tanlangan, taxmin: true, sabab: shubha.sabab };
+  // Ball chegaradan o'tib, faqat yengil shubha qolgan normagina birga tasdiqlanadi; eng yaqin variant, chizma elementi va ziddiyat — alohida.
+  const yakka = !r?.avto || !!r.avto.taxmin || !!tanlangan?.taxmin && !shubha?.yengil || !!ish.ibora;
   const birinchi = nomzodlar[0];
   if (!tanlangan && birinchi) tanlangan = { workId: birinchi.id, kod: birinchi.kod, nom: birinchi.nom, birlik: birinchi.birlik, taxmin: true,
     sabab: r?.kodTekshirish ? t('Hujjatdagi shifr katalogda aniq topilmadi, nom bo‘yicha eng yaqin norma') : birinchi.ishonch != null ? t('Eng yaqin variant (ishonch {f}%)', { f: Math.round(birinchi.ishonch * 100) }) : t('Eng yaqin variant') };
   const ifoda = hujjatHajmi(ish);
   const niyat: AiIsh = { id: ish.id, bolim: ish.bolim, tavsif: ish.nom, qidiruv: s.qidiruv, birlik: birlik ?? 'шт', hajmIzoh: null, material: null, holat: 'TAYYOR', toplam: [], ...hajmHisobla(ifoda), ...(birlik ? {} : { hajm: null }), nomzodlar, tanlangan };
-  return bogla({ ish, niyat, qoshimchalar: [], chiqarilgan: false, ...(birlik ? {} : { birlikNomalum: true }) }, k);
+  return bogla({ ish, niyat, qoshimchalar: [], chiqarilgan: false, ...(yakka ? { yakka: true as const } : {}), ...(birlik ? {} : { birlikNomalum: true }) }, k);
 }
 
 const PARTIYA = 25;
@@ -212,11 +216,14 @@ export function qatorHolati(q: RoyxatQatori): QatorHolati {
 
 /** Tanlovni almashtirish: qo'shimcha (qalinlik) normalari yangi normaga qarab qayta hisoblanadi. */
 export function normaTanla(q: RoyxatQatori, workId: string | null, katalog: AiKatalog): RoyxatQatori {
-  const { tasdiqlandi: _t, ...niyat } = q.niyat;
+  const { tasdiqlandi: _t, ...niyat } = q.niyat, { yakka: _y, yakkaTasdiq: _yt, ...qator } = q;
   const n = workId == null ? null : q.niyat.nomzodlar.find(x => x.id === workId) ?? null;
   const tanlangan: TanlanganIsh | null = n ? { workId: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, sabab: t('foydalanuvchi tanladi'), qolda: true } : null;
-  return bogla({ ...q, niyat: { ...niyat, tanlangan } }, katalog);
+  return bogla({ ...qator, niyat: { ...niyat, tanlangan } }, katalog);
 }
+
+/** Umumiy tugma bilan tasdiqlasa bo'ladimi: norma ishonchli va hajmga shubha yo'q. */
+export const birgaTasdiqlanadimi = (q: RoyxatQatori): boolean => !q.yakka && !q.ish.ogoh.some(o => o === 'HAJM_NOANIQ' || o === 'KOPAYTMA' || o === 'ICHIDA');
 
 export function hajmQoy(q: RoyxatQatori, ifoda: string, katalog: AiKatalog): RoyxatQatori {
   return bogla({ ...q, niyat: { ...q.niyat, ...hajmHisobla(ifoda), ...(q.birlikNomalum ? { hajm: null } : {}) } }, katalog);

@@ -57,11 +57,27 @@ export function holatYoz(kalit: string): void {
 export const yangiHolat = (fayl: string, n: RoyxatNatija): RoyxatHolati => ({ v: 1, fayl, kutmoqda: n.ishlar, qatorlar: [], otkazilgan: n.otkazilgan,
   skanSahifalar: n.skanSahifalar, sabablar: {}, formulalar: {}, qoshilgan: [] });
 
+/** Smetada (yoki ro'yxatning o'zida, shu bo'limda) xuddi shu norma xuddi shu hajm bilan bormi: bir ro'yxat ikki marta qo'shilsa, smeta ikki barobar bo'ladi. */
+export type NusxaJoyi = 'SMETA' | 'ROYXAT';
+export function nusxalar(qatorlar: readonly RoyxatQatori[], doc: EstimateDoc): Map<string, NusxaJoyi> {
+  const out = new Map<string, NusxaJoyi>(), bor = new Set<string>(), oldin = new Set<string>();
+  const kalit = (norma: string, son: number) => `${norma}|${Number(son.toPrecision(9))}`;
+  for (const o of Object.values(doc.occurrences)) if (o.quantity != null) bor.add(kalit(o.source.workId, Math.abs(Number(o.quantity))));
+  for (const q of qatorlar) {
+    const { tanlangan, hajm, birlikOtkazish } = q.niyat;
+    if (q.chiqarilgan || !tanlangan || !hajm) continue;
+    const k = kalit(tanlangan.workId, Number(hajm.qiymat) * Number(birlikOtkazish?.koef ?? 1)), r = `${q.ish.bolim}|${q.ish.nom.toLowerCase()}|${k}`;
+    if (!q.takrorRuxsat) { if (bor.has(k)) out.set(q.ish.id, 'SMETA'); else if (oldin.has(r)) out.set(q.ish.id, 'ROYXAT'); }
+    oldin.add(r);
+  }
+  return out;
+}
+
 /** Takrorlanish xavfi (norma tarkibidagi ish alohida ham turibdi) ham foydalanuvchi qarorini kutadi. */
-export function korinishHolati(q: RoyxatQatori, takror: IncludedWorkReview | undefined): KorinishHolati {
+export function korinishHolati(q: RoyxatQatori, takror: IncludedWorkReview | undefined, nusxa?: NusxaJoyi): KorinishHolati {
   if (q.chiqarilgan) return 'CHIQARILGAN';
   const h = qatorHolati(q);
-  return h === 'TAYYOR' && takror ? 'TASDIQ' : h;
+  return h === 'TAYYOR' && (takror || nusxa) ? 'TASDIQ' : h;
 }
 
 const joyi = (m: RoyxatManba) => `${m.fayl} ${m.varaq ?? ''} ${m.sahifa ?? ''}`;

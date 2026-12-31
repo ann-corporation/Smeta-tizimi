@@ -15,10 +15,10 @@ import { xotiraOl, xotiraSaqla, xotiraYoz } from '../../lib/smeta-ai/norm-xotira
 import { StudioMoslashFonda } from '../../lib/smeta-ai/studio-moslash-fonda';
 import { bepulNarxTaklif } from '../../lib/smeta-studio/narx-rejim';
 import { xotiraMatni, type AiKatalog } from '../../lib/smeta-ai/worker';
-import { hajmQoy, normaTanla, royxatMosla, royxatQoshish } from '../../lib/smeta-royxat/moslash';
+import { birgaTasdiqlanadimi, hajmQoy, normaTanla, royxatMosla, royxatQoshish } from '../../lib/smeta-royxat/moslash';
 import { royxatFayldan, royxatMatndan } from '../../lib/smeta-royxat/oqish';
 import type { OtkazilganSatr, RoyxatNatija, RoyxatQatori, RoyxatXatosi } from '../../lib/smeta-royxat/turlar';
-import { bekorQilingan, HOLAT_NOMI, HOLATLAR, holatEslab, holatOl, holatYoz, korinishHolati, manbaMatni, qatorlarniQoy, royxatKaliti, satrdanIsh, yangiHolat, type KorinishHolati, type QoshilganGuruh, type RoyxatHolati } from './IshlarRoyxatiHolat';
+import { bekorQilingan, HOLAT_NOMI, HOLATLAR, holatEslab, holatOl, holatYoz, korinishHolati, manbaMatni, nusxalar, qatorlarniQoy, royxatKaliti, satrdanIsh, yangiHolat, type KorinishHolati, type QoshilganGuruh, type RoyxatHolati } from './IshlarRoyxatiHolat';
 import { IshlarRoyxatiQator, type QatorAmallari } from './IshlarRoyxatiQator';
 
 const FAYLLAR = '.xlsx,.xls,.xlsm,.docx,.pdf', OQILADI = /\.(xlsx|xls|xlsm|docx|pdf)$/i;
@@ -32,7 +32,7 @@ const XATO: Record<RoyxatXatosi, () => string> = {
   JADVAL_TOPILMADI: () => t('Faylda ishlar ro‘yxati topilmadi. Ish nomi, birligi va miqdori ustunlari bor jadvalni yuklang yoki uni nusxalab pastdagi maydonga qo‘ying.'),
 };
 const SATR_SABABI: Record<OtkazilganSatr['sabab'], () => string> = { SARLAVHA: () => t('sarlavha'), JAMI: () => t('jami qatori'), RESURS: () => t('resurs, ish emas'),
-  IZOH: () => t('izoh'), TANILMADI: () => t('tanilmadi'), NUSXA: () => t('chizmaning eski tahriri yoki takrori') };
+  IZOH: () => t('izoh'), TANILMADI: () => t('tanilmadi'), YASHIRIN: () => t('Excel’da yashirilgan'), NUSXA: () => t('chizmaning eski tahriri yoki takrori') };
 
 type Props = {
   doc: EstimateDoc; katalog: AiKatalog | null; kompaniyaId: number | null;
@@ -140,7 +140,8 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
         const ish = { ...q.ish, birlikTanlangan: birlik, ogoh: q.ish.ogoh.filter(o => o !== 'BIRLIK_YOQ' && o !== 'BIRLIK_NOMALUM') };
         return { ...h, kutmoqda: [...h.kutmoqda.filter(x => x.id !== id), ish] };
       }),
-      tasdiqla: id => yangila(id, tasdiqlangan),
+      tasdiqla: id => yangila(id, q => ({ ...tasdiqlangan(q), yakkaTasdiq: true })),
+      takrorRuxsat: id => yangila(id, q => ({ ...q, takrorRuxsat: true })),
       alohida: id => yangila(id, q => ({ ...q, niyat: { ...q.niyat, takrorTasdiq: true } })),
       chiqar: (id, chiqarilgan) => yangila(id, q => ({ ...q, chiqarilgan })),
     };
@@ -148,7 +149,8 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
 
   const qatorlar = holat?.qatorlar;
   const takrorlar = useMemo(() => includedWorkReviews((qatorlar ?? []).filter(q => !q.chiqarilgan).map(q => q.niyat), doc), [qatorlar, doc]);
-  const holatlar = useMemo(() => new Map((qatorlar ?? []).map(q => [q.ish.id, korinishHolati(q, takrorlar.get(q.niyat.id))])), [qatorlar, takrorlar]);
+  const nusxa = useMemo(() => nusxalar(qatorlar ?? [], doc), [qatorlar, doc]);
+  const holatlar = useMemo(() => new Map((qatorlar ?? []).map(q => [q.ish.id, korinishHolati(q, takrorlar.get(q.niyat.id), nusxa.get(q.ish.id))])), [qatorlar, takrorlar, nusxa]);
   const soni = (h: KorinishHolati) => [...holatlar.values()].filter(x => x === h).length;
   // Qayta moslanayotgan qator (birligi almashgan) eski norma bilan qo‘shilmaydi.
   const kutilmoqda = new Set((kutmoqda ?? []).map(x => x.id));
@@ -156,7 +158,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
   // Filtr tanlangan paytdagi qatorlar turadi: tuzatilgan qator yozish o‘rtasida ko‘zdan yo‘qolmaydi.
   const saralangan = (qatorlar ?? []).filter(q => !filtr || filtr.idlar.has(q.ish.id));
   const korinadigan = saralangan.slice(0, chegara);
-  const tasdiqlanadigan = korinadigan.filter(q => !kutilmoqda.has(q.ish.id) && holatlar.get(q.ish.id) === 'TASDIQ' && !takrorlar.has(q.niyat.id));
+  const tasdiqlanadigan = korinadigan.filter(q => !kutilmoqda.has(q.ish.id) && holatlar.get(q.ish.id) === 'TASDIQ' && !takrorlar.has(q.niyat.id) && !nusxa.has(q.ish.id) && birgaTasdiqlanadimi(q));
   const bekor = holat ? bekorQilingan(holat, doc) : [];
 
   function filtrla(tur: KorinishHolati | null) {
@@ -216,7 +218,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
         {tasdiqlanadigan.length > 0 && <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => {
           const idlar = new Set(tasdiqlanadigan.map(q => q.ish.id));
           setHolat(h => h && { ...h, qatorlar: h.qatorlar.map(q => (idlar.has(q.ish.id) ? tasdiqlangan(q) : q)) });
-        }}>{t('Ko‘rinib turgan taxminlarni tasdiqlash ({n})', { n: tasdiqlanadigan.length })}</button>}
+        }}>{t('Ishonchli taxminlarni birga tasdiqlash ({n})', { n: tasdiqlanadigan.length })}</button>}
         <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={!tayyor.length || band || moslanmoqda} onClick={() => void qosh()}>
           {band ? t('Qo‘shilmoqda…') : t('Smetaga qo‘shish ({n})', { n: tayyor.length })}</button>
       </div>
@@ -237,7 +239,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       {korinadigan.length > 0 && <ul className="studio-royxat__jadval" aria-label={t('Ko‘rib chiqiladigan ishlar')}>
         {korinadigan.map((q, i) => [
           q.ish.bolim && q.ish.bolim !== korinadigan[i - 1]?.ish.bolim && <li key={`b:${q.ish.id}`} className="studio-royxat__bolim">{q.ish.bolim}</li>,
-          <IshlarRoyxatiQator key={q.ish.id} q={q} holat={holatlar.get(q.ish.id)!} takror={takrorlar.get(q.niyat.id)} sabab={holat.sabablar[q.ish.id]} katalog={katalog} amallar={amallar} qulf={band || kutilmoqda.has(q.ish.id)}/>,
+          <IshlarRoyxatiQator key={q.ish.id} q={q} holat={holatlar.get(q.ish.id)!} takror={takrorlar.get(q.niyat.id)} nusxa={nusxa.get(q.ish.id)} sabab={holat.sabablar[q.ish.id]} katalog={katalog} amallar={amallar} qulf={band || kutilmoqda.has(q.ish.id)}/>,
         ])}
       </ul>}
       {!korinadigan.length && !holat.kutmoqda.length && <p className="studio-empty">{holat.qoshilgan.length && !bekor.length ? t('Ro‘yxatdagi hamma ish smetaga o‘tdi.') : t('Bu holatda ish yo‘q.')}</p>}
@@ -253,9 +255,9 @@ const tasdiqlangan = (q: RoyxatQatori): RoyxatQatori => ({ ...q, niyat: { ...q.n
  * SmetaAiChat.qosh bilan bir xil o‘rganish: tanlov tajribasi (server, modelsiz va tokensiz) + kompaniya xotirasi (brauzer hisoblagichi).
  * Qalinlik qo‘shimchasi o‘rgatilmaydi: uning matni asosiy ishniki, xotira keyingi safar asosiy norma o‘rniga qo‘shimchani taklif qilib qo‘yardi.
  */
-/** Chizma elementi («Бетон кл. В20») umumiy nom: konstruksiyasiz o'rgatilsa boshqa smetalarda noto'g'ri normaga boshlaydi. */
+/** Faqat foydalanuvchi o'zi tanlagan yoki alohida tasdiqlagan juftlar: tizimning o'z taxmini va umumiy tasdiq o'rgatilsa, xato o'zini kuchaytiradi. Chizma elementi («Бетон кл. В20») umumiy nom: konstruksiyasiz o'rgatilsa boshqa smetalarda noto'g'ri normaga boshlaydi. */
 function orgat(kompaniyaId: number, qatorlar: readonly RoyxatQatori[]) {
-  const ishlar = qatorlar.flatMap(({ ish, niyat: i }) => (i.tanlangan && !ish.ibora ? [{ i, n: i.tanlangan }] : []));
+  const ishlar = qatorlar.flatMap(({ ish, niyat: i, yakkaTasdiq }) => (i.tanlangan && !ish.ibora && (i.tanlangan.qolda || yakkaTasdiq) ? [{ i, n: i.tanlangan }] : []));
   // Server bir so‘rovda 60 tagacha tanlovni oladi.
   for (let b = 0; b < ishlar.length; b += 60)
     void smetaTajribaYoz(kompaniyaId, ishlar.slice(b, b + 60).map(({ i, n }) => ({ kod: n.kod, tavsif: i.tavsif.slice(0, 400), birlik: i.birlik, manba: n.qolda ? 'qolda' as const : 'ai' as const })));

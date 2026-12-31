@@ -99,7 +99,20 @@ describe('royxatFayldan', () => {
     expect(ish(n)).toEqual([['1', 'Кровля', 'Разборка стяжки', 'м2', '10'], ['2', 'Кровля', 'Устройство стяжки', 'м2', '7.2'], ['3', 'Кровля', 'Монтаж воронок', 'шт', null], ['4', 'Кровля', 'Окраска труб', '100 м2', '0.125']]);
     expect(n.ishlar[2].ogoh).toEqual(['HAJM_NOANIQ']);
     expect(n.ishlar[0].manba).toEqual({ fayl: 'акт.xlsx', tur: 'excel', varaq: 'Акт', qator: 5 });
-    expect(n.otkazilgan.at(-1)).toMatchObject({ matn: 'eski', sabab: 'TANILMADI', manba: { varaq: 'eski' } });
+    expect(n.otkazilgan.at(-1)).toMatchObject({ matn: 'eski', sabab: 'YASHIRIN', manba: { varaq: 'eski' } });
+  });
+  it('xlsx: yashirilgan qator va ustun hisobga kirmaydi, lekin ko‘rinib turadi', async () => {
+    const { default: ExcelJS } = await import('exceljs');
+    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Акт');
+    ws.addRow(['№', 'Наименование работ', 'Ед. изм.', 'Старое кол-во', 'Количество']);
+    ws.addRow([1, 'Разборка стяжки', 'м2', 99, 10]); ws.addRow([2, 'Устройство стяжки', 'м2', 98, 20]); ws.addRow([3, 'Монтаж воронок', 'шт', 97, 3]);
+    ws.getRow(3).hidden = true; ws.getColumn(4).hidden = true;
+    const n = await royxatFayldan({ name: 'акт.xlsx', bytes: buf(new Uint8Array(await wb.xlsx.writeBuffer() as ArrayBuffer)) });
+    expect(n.ishlar.map(i => [i.nom, i.hajm, i.manba.qator])).toEqual([['Разборка стяжки', '10', 2], ['Монтаж воронок', '3', 4]]);
+    const y = n.otkazilgan.filter(o => o.sabab === 'YASHIRIN');
+    expect(y).toHaveLength(2);
+    expect(y.find(o => o.manba.qator === 3)!.matn).toContain('Устройство стяжки');
+    expect(y.find(o => o.manba.qator === 1)!.matn).toContain('D');
   });
   it('docx: jadval, birlashgan katak, jadvallar orasidagi bo‘lim, davom jadvali', async () => {
     const n = await royxatFayldan({ name: 'акт.docx', bytes: docx([p('ДЕФЕКТНЫЙ АКТ'), p('на ремонт условного здания'),
