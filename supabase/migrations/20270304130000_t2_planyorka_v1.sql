@@ -114,9 +114,9 @@ create or replace function public._t2_planyorka_band_json(p_kompaniya_id bigint,
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('id', b.id, 'tartib', b.tartib, 'matn', b.matn, 'ijrochi_kompaniya_id', b.ijrochi_kompaniya_id,
     'ijrochi_nom', (select k.nom from public.t2_kompaniya k where k.id = b.ijrochi_kompaniya_id),
-    'ijrochi_foydalanuvchi_id', case when b.ijrochi_kompaniya_id = p_kompaniya_id then b.ijrochi_foydalanuvchi_id end,
+    'ijrochi_foydalanuvchi_id', case when b.ijrochi_kompaniya_id = p_kompaniya_id then coalesce(t.ijrochi_foydalanuvchi_id, b.ijrochi_foydalanuvchi_id) end,
     'ijrochi_ism', case when b.ijrochi_kompaniya_id = p_kompaniya_id
-                        then (select coalesce(nullif(btrim(f.ism), ''), f.login) from public.t2_foydalanuvchi f where f.id = b.ijrochi_foydalanuvchi_id) end,
+                        then (select coalesce(nullif(btrim(f.ism), ''), f.login) from public.t2_foydalanuvchi f where f.id = coalesce(t.ijrochi_foydalanuvchi_id, b.ijrochi_foydalanuvchi_id)) end,
     'muddat', coalesce(t.muddat, b.muddat), 'topshiriq_id', b.topshiriq_id, 'holat', t.holat,
     'topshiriq_versiya', case when p_kompaniya_id in (t.kompaniya_id, t.ijrochi_kompaniya_id) then t.versiya end,
     'yonalish', case when t.ijrochi_kompaniya_id = p_kompaniya_id and t.kompaniya_id = p_kompaniya_id then 'ichki'

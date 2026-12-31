@@ -155,7 +155,7 @@ function Tafsilot({ d, kompaniyaId, yozaOladi, onYangila, onTahrir }: { d: Plany
   const [korish, setKorish] = useState<{ bytes: Uint8Array; faylNomi: string } | null>(null);
   const [band, setBand] = useState(false);
   const yasa = async () => (await import('../../lib/planyorka/hujjat')).planyorkaHujjat(d, bugunToshkent());
-  const bajar = async (f: () => Promise<void>) => { setBand(true); try { await f(); } catch { toast(t('Hujjatni tayyorlab bo‘lmadi'), 'danger'); } finally { setBand(false); } };
+  const bajar = async (f: { (): Promise<void> }) => { setBand(true); try { await f(); } catch { toast(t('Hujjatni tayyorlab bo‘lmadi'), 'danger'); } finally { setBand(false); } };
   /* Yuklab olish mavjud pullik yo'ldan: hujjat toifasining amaldagi narxi, alohida narx ochilmagan. */
   const yuklab = (pdf: boolean) => bajar(async () => {
     const f = await yasa();
@@ -258,9 +258,9 @@ export function Planyorka({ kompaniyaId, kompaniyaNom, boshId }: { kompaniyaId: 
               {keyingi && <li><button type="button" className={`${tugma} min-h-[44px] w-full`} onClick={() => void yukla(keyingi)}>{t('Yana ko‘rsatish')}</button></li>}</ul>)}
         </Bolim>
         <Bolim sarlavha="Bayon">
-          {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan bayonni tanlang')}</p> : dXato ? <YuklashXatosi xato={dXato} qayta={() => void och(tanlangan)} />
-            : !d ? <p className="text-sm text-text-dim">{t('Yuklanmoqda…')}</p>
-              : <Tafsilot key={d.bayon.id} d={d} kompaniyaId={kompaniyaId} yozaOladi={yozaOladi} onYangila={yangila} onTahrir={() => setTahrir({ q: qoralamadan(d), nom: d.bayon.obyekt_nom })} />}
+          {tanlangan != null && dXato && <YuklashXatosi xato={dXato} qayta={() => void och(tanlangan)} />}
+          {!d && !dXato && <p className="text-sm text-text-dim">{t(tanlangan == null ? 'Ro‘yxatdan bayonni tanlang' : 'Yuklanmoqda…')}</p>}
+          {d && <Tafsilot key={d.bayon.id} d={d} kompaniyaId={kompaniyaId} yozaOladi={yozaOladi} onYangila={yangila} onTahrir={() => setTahrir({ q: qoralamadan(d), nom: d.bayon.obyekt_nom })} />}
         </Bolim>
       </div>
     </div>
