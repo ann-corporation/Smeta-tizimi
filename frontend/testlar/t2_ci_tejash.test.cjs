@@ -144,6 +144,7 @@ const SNAPSHOT = {
   's0-baza-dieta-sql.yml': ["S0 baza dietasi SQL", ['s0-baza-dieta']],
   'shaxsiy-ish-joyi-sql.yml': ["Shaxsiy ish joyi SQL acceptance", ['shaxsiy-ish-joyi-sql']],
   'shartnoma-tolov-param-sql.yml': ["Shartnoma to'lov parametrlari SQL acceptance", ['shartnoma-tolov-param-sql']],
+  'sql-hammasi.yml': ["SQL testlar (hammasi)", ['sql-hammasi']],
   'sub-kunlik-sql.yml': ["Sub kunlik SQL acceptance", ['sub-kunlik-sql']],
   't2-qator-holat-zm-sql.yml': ["t2_qator_holat zm SQL equivalence", ['qator-holat-zm-sql']],
   'tarif-obuna-yoq-sql.yml': ["Tarif obuna yoq SQL acceptance", ['tarif-obuna-yoq-sql']],

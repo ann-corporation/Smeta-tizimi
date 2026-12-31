@@ -63,7 +63,9 @@ export async function aiHisobli(env: AiEnv & AgentRpcEnv, actor: number, kid: nu
 export function aiXatoMalumoti(e: unknown): { status: number; body: Record<string, unknown> } {
   if (e instanceof ByudjetXatosi) return { status: 402, body: { ok: false, code: e.kod, error: e.xabar, ...(aiOchiqKodmi(e.kod) ? { ai_ochirilgan: true } : {}) } };
   const p = aiPublicError(e);
-  return { status: p.code === 'not_configured' ? 503 : 502, body: { ok: false, code: p.code, error: p.message } };
+  /* Hisob muammosi Cloudflare jurnaliga alohida belgi bilan tushadi (monitor/egasi ko'radi); foydalanuvchiga qayta urinish taklif qilinmaydi. */
+  if (p.hisob) console.error(JSON.stringify({ tur: 'ai_provayder_hisob', status: (e as { status?: number }).status ?? null }));
+  return { status: p.code === 'not_configured' ? 503 : 502, body: { ok: false, code: p.code, error: p.message, ...(p.hisob ? { provayder_hisob: true } : {}) } };
 }
 export function aiXatoJavobi(e: unknown): Response {
   const m = aiXatoMalumoti(e);
