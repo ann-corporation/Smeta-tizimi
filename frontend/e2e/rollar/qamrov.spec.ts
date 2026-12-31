@@ -7,7 +7,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, kir, sog, matn, norm, pulsiz } from './yordam';
 
-test.describe.configure({ mode: 'serial', retries: 0 });
 const TEL = { width: 390, height: 844 };
 const KOM = { width: 1366, height: 1000 };
 const DAVR = '2026-11';
@@ -18,6 +17,8 @@ async function sigadi(page: Page) {
   expect.soft(o.s, 'sahifa ekrandan chiqmaydi').toBeLessThanOrEqual(o.w + 1);
 }
 const surat = async (page: Page, nom: string) => { const b = await page.screenshot({ type: 'jpeg', quality: 40, animations: 'disabled' }); console.log(`SURAT ${nom} ${b.toString('base64')}`); };
+/** M-29 ning o'z oy tanlovi (yuqori paneldagi umumiy oy emas). */
+const oy = (page: Page) => page.locator('main').getByRole('combobox', { name: 'Oy', exact: true }).selectOption(DAVR);
 /** OmborTanlov: tugma ochiladi, ro'yxatdan tanlanadi. */
 async function tanla(page: Page, nom: string, variant: RegExp | string) {
   await page.getByRole('combobox', { name: nom, exact: true }).last().click();
@@ -25,6 +26,7 @@ async function tanla(page: Page, nom: string, variant: RegExp | string) {
 }
 
 test.describe('M-29', () => {
+  test.describe.configure({ mode: 'serial', retries: 0 }); // har qadam oldingisining natijasidan boshlanadi
   test('bugalter obyektga moddiy javobgar shaxsni tayinlaydi, omborchi qabul qiladi va materialni beradi', async ({ page, k, S }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(KOM);
@@ -68,7 +70,7 @@ test.describe('M-29', () => {
     test.setTimeout(120_000);
     await page.setViewportSize(TEL);
     await kir(k, 'K', 'prorab', `/admin/m29?obyekt=${S.o}`);
-    await page.getByLabel('Oy', { exact: true }).selectOption(DAVR);
+    await oy(page);
     await page.getByRole('button', { name: 'Spisaniya tuzish' }).click();
     const qator = page.getByRole('row').filter({ hasText: 'Beton M300' }).filter({ has: page.getByLabel('Chiqim miqdori') });
     await expect(qator.getByLabel('Chiqim miqdori')).toHaveValue('6.12');
@@ -81,7 +83,7 @@ test.describe('M-29', () => {
 
     await page.setViewportSize(KOM);
     await kir(k, 'K', 'pto', `/admin/m29?obyekt=${S.o}`);
-    await page.getByLabel('Oy', { exact: true }).selectOption(DAVR);
+    await oy(page);
     const karta = page.getByTestId('obyekt-material');
     await expect(karta.getByText(/Beton M300: 6,5 m3 · norma 6,12/)).toBeVisible();
     await expect(karta.getByRole('button', { name: 'Tasdiqlash' })).toBeDisabled(); // sababsiz o'tmaydi
@@ -92,7 +94,7 @@ test.describe('M-29', () => {
 
     await page.setViewportSize(TEL);
     await kir(k, 'K', 'omborchi', `/admin/m29?obyekt=${S.o}`);
-    await page.getByLabel('Oy', { exact: true }).selectOption(DAVR);
+    await oy(page);
     await expect(matn(page, /Beton M300: 6,5 m3/)).toBeVisible();
     await sigadi(page); await surat(page, 'spisaniya-omborchi');
     await page.getByRole('button', { name: 'Imzolayman' }).click();
@@ -105,7 +107,7 @@ test.describe('M-29', () => {
     test.setTimeout(90_000);
     await page.setViewportSize(KOM);
     await kir(k, 'K', 'pto', `/admin/m29?obyekt=${S.o}`);
-    await page.getByLabel('Oy', { exact: true }).selectOption(DAVR);
+    await oy(page);
     const qator = page.getByRole('row').filter({ hasText: 'Beton M300' }).filter({ hasText: '6,12' }).first();
     await expect(qator).toContainText('6,5'); await expect(qator).toContainText(/0,38\s*ortiqcha/);
     await expect(qator).toContainText('Qolip oqizdi');
