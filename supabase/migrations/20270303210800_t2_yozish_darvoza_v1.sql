@@ -3,6 +3,7 @@
 -- NEGA:
 --   7.  document.write bitta keng ruxsat: geodezist (ijro sxemasi uchun) va smetachi (o'z hujjati uchun) shu bilan shartnomani ustidan yozar,
 --       AOSR, ombor kirimi/chiqimi amallaridan ham o'tardi. Endi bu sohalarda document.write ustiga SOHA ruxsati so'raladi.
+--       Ombor ish joyi eshigi (t2_ombor_kirish_v1: kirim, tuzatish, narx qo'yish, lug'at, sanoq), narx kuzatuvi, nom juftlari va obyektlararo ko'chirish ham shu qoidada.
 --   10. «Sizdan kutilmoqda» bajarilgan topshiriqda «Tasdiqlash» ni qaror rollariga ko'rsatardi, t2_topshiriq_otish_v1 esa fakt.write so'raydi
 --       (rahbar, bosh muhandis, buyurtmachi, inspektor rad etilardi); murojaat va izohda «Javob» rad etiladigan rollarga ham chiqardi.
 --       Tomon taqdimida tugma allaqachon _t2_tomon_navbat_v1 (_t2_tomon_rol_ok 'qaror' yoki quality.decide) dan: o'zgarmaydi, test isbotlaydi.
@@ -143,6 +144,15 @@ begin
       $s$PERFORM public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write'); PERFORM public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'ombor');$s$),
     ('t2_sklad_markaziy_berdim_v1', $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write'))$s$,
       $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') AND public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor'))$s$),
+    ('t2_ombor_kirish_v1', $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write')) THEN$s$,
+      $s$OR public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') AND public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor')) THEN$s$),
+    ('t2_haqiqiy_narx_yoz_v1', $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$,
+      $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') and public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor');$s$),
+    ('t2_narx_nom_juft_yoz_v1', $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write')) then$s$,
+      $s$or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'document.write') and public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor')) then$s$),
+    ('_t2_sklad_kochirish_ruxsat', $s$where coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, x.p), false)) then$s$,
+      $s$where coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, x.p), false))
+     or (p_yozish and not public._t2_yozuv_soha_v1(p_kompaniya_id, p_actor_id, 'ombor')) then$s$),
     ('t2_sklad_kirish_nazorat_yoz_v1', $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$,
       $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write'); perform public._t2_yozuv_soha_talab_v1(p_kompaniya_id, p_actor_id, 'kirish_nazorati');$s$),
     ('t2_sklad_kirish_nazorat_yop_v1', $s$perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');$s$,

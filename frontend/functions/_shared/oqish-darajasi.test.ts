@@ -74,10 +74,16 @@ describe('har rol: nima ochiq, nima yopiq', () => {
   });
   it('hujjat-nazorat GET: smeta, F-2 va Forma 3 summalari laborant va ustaga yopiq, PTO, prorab, buxgalterga ochiq', () => {
     for (const amal of Object.keys(NAZORAT_OQISH)) {
-      for (const rol of ['laborant', 'usta', 'omborchi', 'geodezist', 'kadr', 'inspektor'] as Rol[]) expect(otadi(rol, 'hujjat-nazorat', 'GET', {}, 'amal=' + amal), `${rol} ${amal}`).toBe(false);
+      for (const rol of ['laborant', 'usta', 'brigadir', 'mexanik', 'omborchi', 'geodezist', 'kadr', 'inspektor'] as Rol[]) expect(otadi(rol, 'hujjat-nazorat', 'GET', {}, 'amal=' + amal), `${rol} ${amal}`).toBe(false);
       for (const rol of ['boss', 'rahbar', 'pto', 'prorab', 'bugalter', 'bosh_muhandis', 'smetachi', 'kuzatuvchi'] as Rol[]) expect(otadi(rol, 'hujjat-nazorat', 'GET', {}, 'amal=' + amal), `${rol} ${amal}`).toBe(true);
     }
-    expect(requestPermission('hujjat-nazorat', 'GET', {}, q())).toBe('smeta.read'); expect(requestPermission('hujjat-nazorat', 'GET', {}, q('amal=pto-qarz'))).toBe('document.read');
+    expect(requestPermission('hujjat-nazorat', 'GET', {}, q())).toBe('smeta.read'); expect(requestPermission('hujjat-nazorat', 'GET', {}, q('amal=pto-qarz'))).toBe('smeta.read');
+  });
+  it('hujjat-nazorat handleridagi har GET amal ro‘yxatda bor; ro‘yxatda yo‘g‘i hech bir lavozimga ochilmaydi', () => {
+    const h = readFileSync(resolve(__dirname, '../api/hujjat-nazorat.ts'), 'utf8'); const get = izohsiz(h.slice(h.indexOf('onRequestGet'), h.indexOf('onRequestPost')));
+    const amallar = [...new Set([...get.matchAll(/(?:amal === |case )'([a-z0-9-]+)'/g)].map((m) => m[1]))];
+    expect(amallar.length).toBeGreaterThan(14); expect(amallar.filter((a) => !Object.hasOwn(NAZORAT_OQISH, a))).toEqual([]);
+    for (const rol of ROLLAR.filter((r) => r !== 'superadmin')) expect(otadi(rol, 'hujjat-nazorat', 'GET', {}, 'amal=yangi-nomalum'), rol).toBe(false);
   });
   it('yozish tasnifi o‘zgarmadi', () => { for (const n of ['sozlama_saqla', 'hr_xodim_saqla_v1', 'kadr_yarat', 'ozgarish']) expect(dataPermission(n, true)).not.toBe(OQISH_ANIQ[n] ?? ''); });
 });

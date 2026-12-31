@@ -2,7 +2,8 @@
 begin;
 do $t$ declare x text; f record; begin
   foreach x in array array['t2_shartnoma_oylik_paket_saqla_v1','t2_shartnoma_hujjat_bogla_v1','t2_shartnoma_hujjat_ajrat_v1','t2_aosr_yoz_v3','t2_shartnoma_saqla_v3',
-      't2_sklad_markaziy_prixod_import_v1','t2_sklad_markaziy_prixod_storno_v1','t2_sklad_markaziy_berdim_v1','t2_sklad_kirish_nazorat_yoz_v1','t2_sklad_kirish_nazorat_yop_v1'] loop
+      't2_sklad_markaziy_prixod_import_v1','t2_sklad_markaziy_prixod_storno_v1','t2_sklad_markaziy_berdim_v1',
+      't2_ombor_kirish_v1','t2_haqiqiy_narx_yoz_v1','t2_narx_nom_juft_yoz_v1','_t2_sklad_kochirish_ruxsat','t2_sklad_kirish_nazorat_yoz_v1','t2_sklad_kirish_nazorat_yop_v1'] loop
     if (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = x and position('_t2_yozuv_soha_' in pg_get_functiondef(p.oid)) > 0) <> 1 then
       raise exception 'ACCEPT_FAIL: % soha ruxsatini so''ramaydi', x; end if;
   end loop;

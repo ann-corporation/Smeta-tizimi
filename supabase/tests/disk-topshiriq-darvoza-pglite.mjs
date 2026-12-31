@@ -102,9 +102,12 @@ const reg = (id, tur, nom, ob = null) => db.query(`insert into public.t2_documen
 await reg(1, 'aosr', 'aosr_1.xlsx', 101); await reg(2, 'kompaniya_ish_haqi', 'ВЕДОМОСТЬ_ЗП_2026-10.xlsx'); await reg(3, 'kompaniya_kassa_order', 'Sinov_ПКО_2026_5.xlsx');
 await reg(4, 'kompaniya_bux_hisobot', 'Sinov_ФОРМА_1_БАЛАНС_2026.xlsx'); await reg(5, 'kompaniya_rahbar_panel', 'Panel_rukovoditelya_A_20261001.xlsx');
 await reg(6, 'nashr', 'ВЕДОМОСТЬ_ЗП_2026-10.xlsx'); await reg(7, 'nashr', 'Karimov_ПРИКАЗ_О_ПРИЁМЕ_2026-10-01.xlsx'); await reg(8, 'nashr', 'Karimov_ТРУДОВОЙ_ДОГОВОР_2026.xlsx'); await reg(9, 'nashr', 'Obyekt_АОСР_1.xlsx'); await reg(10, 'nashr', 'kadr-nomsiz.xlsx');
+// Smeta, F-2, shartnoma va yuk xati: fayl nomi ko'rinishi mumkin, qiymatini faqat ruxsati bor odam ochadi
+const QIYMATLI = ['smeta', 'narx_dalil', 'f2', 'nakopitelniy', 'faktura', 'shartnoma', 'nakladnoy'];
+for (const [i, t] of QIYMATLI.entries()) await reg(11 + i, t, `Sinov_${t}.xlsx`, 101);
 await db.exec(`insert into public.t2_nashr values (1,1,'hujjat',6),(2,1,'kadr_hujjati',7),(3,1,'kadr_hujjati',8),(4,1,'aosr',9),(5,1,'kadr_hujjati',10);
   insert into public.t2_nashr_manba values (1,2,'hr_qabul',1),(2,3,'hr_shartnoma',1),(3,5,'hr_shartnoma',2)`);
-for (let i = 1; i <= 10; i++) assert.equal((await fn('t2_disk_tizim_yoz_v1', EGA, 1, i, null, null, null, null, null)).ok, true, 'tizim hujjati ' + i);
+for (let i = 1; i <= 10 + QIYMATLI.length; i++) assert.equal((await fn('t2_disk_tizim_yoz_v1', EGA, 1, i, null, null, null, null, null)).ok, true, 'tizim hujjati ' + i);
 const F = Object.fromEntries((await q('select v.registry_id r, v.fayl_id f, f.papka_id p from public.t2_hm_versiya v join public.t2_hm_fayl f on f.id = v.fayl_id')).map((x) => [x.r, { f: Number(x.f), p: Number(x.p) }]));
 const KOMP = Number(await v(`select id from public.t2_fayl_papka where tizim_kalit = 'kompaniya'`)); const HAQI = Number(await v(`select id from public.t2_fayl_papka where tizim_kalit = 'kompaniya/tur:kompaniya_ish_haqi'`));
 let sn = 1000;
@@ -140,7 +143,7 @@ async function surat(a, k = 1) {
   const j = await fn('t2_hm_faoliyat_v1', a, k, null, 200); s.jurnalHaqi = j.ok ? j.royxat.some((x) => /ВЕДОМОСТЬ_ЗП/.test(x.tafsilot)) : j.code;
   s.tizim = nomlar(await fn('t2_hm_tizim_hujjat_v1', a, k, 200), 'royxat');
   s.markaz = await fn('t2_document_registry_v1', a, k, null, null, 500).then((r) => r.documents.length, rad);
-  for (const [nom, i] of [['aosr', 1], ['haqi', 2], ['kassa', 3], ['balans', 4], ['panel', 5], ['nashrHaqi', 6], ['nashrBuyruq', 7], ['nashrShartnoma', 8], ['nashrAosr', 9], ['nashrNomsiz', 10]]) {
+  for (const [nom, i] of [['aosr', 1], ['haqi', 2], ['kassa', 3], ['balans', 4], ['panel', 5], ['nashrHaqi', 6], ['nashrBuyruq', 7], ['nashrShartnoma', 8], ['nashrAosr', 9], ['nashrNomsiz', 10], ...QIYMATLI.map((t, i) => [t, 11 + i])]) {
     s['ol_' + nom] = await kod(() => fn('t2_hm_yuklab_v1', a, F[i].f, null)); s['kanon_' + nom] = await kod(() => fn('t2_document_canonical_get_v1', a, i));
   }
   s.savatga = await orqaga(() => kod(() => fn('t2_hm_fayl_amal_v1', a, UMUMIY, 'savat', null, null, null))); s.tizimSavat = await orqaga(() => kod(() => fn('t2_hm_fayl_amal_v1', a, F[1].f, 'savat', null, null, null)));
@@ -206,6 +209,17 @@ for (const r of ['usta', 'kassir', 'pto', 'kadr']) for (const [f, a] of [['t2_bo
   assert.ok(!JSON.stringify(await fn(f, ...a)).includes('ВЕДОМОСТЬ_ЗП'), `${f} ${r}`);
 assert.ok(JSON.stringify(await fn('t2_fayl_explorer_v1', K.bugalter, 1)).includes('ВЕДОМОСТЬ_ЗП'));
 assert.equal((await fn('t2_fayl_amal_v1', K.pto, 1, 'savat', 2, null, null, null)).code, Y); assert.equal((await fn('t2_document_canonical_get_v1', K.pto, 2)).message, 'Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.');
+// Kutilgan ro'yxat rol ruxsatidan emas, qo'lda yozilgan: usta, brigadir, mexanik, omborchi, laborant pul bor faylni ochmaydi; ish uchun kerak rollar yo'qotmaydi.
+const SM = ['pto', 'prorab', 'bosh_muhandis', 'smetachi', 'bugalter', 'buyurtmachi', 'pudratchi', 'kuzatuvchi', 'tender', 'ekspert'], F2KIM = ['pto', 'prorab', 'bosh_muhandis', 'smetachi', 'bugalter', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'];
+const QKORADI = { smeta: SM, narx_dalil: SM, f2: F2KIM, nakopitelniy: F2KIM, faktura: F2KIM, shartnoma: [...F2KIM, 'yurist', 'tender', 'ekspert'], nakladnoy: ['pto', 'prorab', 'bosh_muhandis', 'smetachi', 'bugalter', 'buyurtmachi', 'pudratchi', 'tender', 'ekspert', 'omborchi', 'taminotchi'] };
+if (process.env.QIYMAT) for (const t of QIYMATLI) console.log(t, ROLLAR.filter((r) => NEW[r]['ol_' + t] === 'ok').join(' '), '| OLDIN', ROLLAR.filter((r) => OLD[r]['ol_' + t] === 'ok').length);
+for (const [t, kim] of Object.entries(QKORADI)) for (const r of ROLLAR) {
+  const ochiq = RAHBARIYAT.includes(r) || kim.includes(r);
+  assert.equal(NEW[r]['ol_' + t], ochiq ? 'ok' : Y, `Disk ${t}: ${r}`); // sotuvchi: shartnoma turini baza ochadi (project.read), lekin document.read yo'q - /api/hujjat-ol shlyuzi yopadi
+  assert.equal(NEW[r]['kanon_' + t], ochiq || (t === 'shartnoma' && r === 'sotuvchi') ? 'ok' : 'DOCUMENT_FORBIDDEN', `hujjat-ol ${t}: ${r}`);
+}
+for (const r of ['usta', 'brigadir', 'mexanik', 'omborchi', 'laborant']) for (const t of ['smeta', 'f2', 'nakopitelniy']) assert.equal(OLD[r]['ol_' + t], 'ok', `eski: ${r} ${t} faylini ochardi`);
+ok('smeta, narx dalili, F-2, faktura, nakopitelniy, shartnoma, yuk xati: dala, ombor va laboratoriya ochmaydi; PTO, prorab, smetachi, buxgalter, nazorat avvalgidek');
 ok('ish haqi, kadr, kassa, balans, rahbar paneli: nomi ham, fayli ham faqat ruxsat egasiga (Disk, registry, eski menejer, qidiruv, jurnal, QR nusxa)');
 
 // ───── yopiq faylning ustiga yozish, papka bilan birga chiqarib yuborish ─────

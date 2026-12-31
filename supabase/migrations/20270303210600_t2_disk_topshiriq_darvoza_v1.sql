@@ -13,7 +13,8 @@
 --   document.write -> 3; rahbariyat (boss, admin, superadmin, rahbar) -> 4 (avvalgidek).
 --   Savat: 3 dan past odam faqat o'z faylini ko'radi.
 --   Maxfiy turlar (_t2_hm_maxfiy_turlar_v1 - yagona ro'yxat): ish haqi - payroll.read; mehnat shartnomasi - payroll.read yoki hr.write; kadr hujjati - hr.read; kassa orderi, balans, OSV,
---     bank, akt-sverka - accounting/financial(cash).read; rahbar paneli va boshqaruv hisoboti - financial.read. Ruxsati yo'q odamga nomi ham, mazmuni ham, qidiruv parchasi ham chiqmaydi:
+--     bank, akt-sverka - accounting/financial(cash).read; rahbar paneli va boshqaruv hisoboti - financial.read. Smeta va narx hujjatlari - smeta.read (narx.read);
+--     F-2, nakopitelniy - f2.read; F-3, faktura, oylik paket - f2.read/financial.read; shartnoma fayli - project.read ham; yuk xati va ombor kirimi - ombor, ta'minot yoki narx ruxsati. Ruxsati yo'q odamga nomi ham, mazmuni ham, qidiruv parchasi ham chiqmaydi:
 --     Disk, hujjat markazi (registry), kanonik yuklab olish va eski fayl menejerida BIR XIL. Shaxsiy ruxsat (t2_azolik_ruxsat_qoshimcha) ikkala tomonga ishlaydi.
 -- ENDI, TOPSHIRIQ:
 --   hammasini ko'radi: fakt.write (topshiriq beradigan), f2.approve (texnik qaror) yoki control.company.read (rahbariyat) egasi;
@@ -62,7 +63,21 @@ language sql immutable set search_path = public, pg_temp as $$
     ('akt_sverki', array['accounting.read', 'financial.read']),
     ('sverka_tomon', array['accounting.read', 'financial.read']),
     ('rahbar_panel', array['financial.read']),
-    ('boshqaruv_hisobot', array['financial.read'])) x(tur, kerak)
+    ('boshqaruv_hisobot', array['financial.read']),
+    ('moliya_tahlil', array['financial.read']), ('qarzdorlik', array['financial.read']),
+    -- Smeta va narx (qiymati bor hujjatlar)
+    ('smeta', array['smeta.read']), ('smeta_lrv', array['smeta.read']), ('smeta_res', array['smeta.read']), ('resurs_vedomost', array['smeta.read']), ('sverka_lrv_res', array['smeta.read']),
+    ('loyiha_smeta_fakt', array['smeta.read']), ('smeta_dava', array['smeta.read']), ('obosnovanie', array['smeta.read']), ('pereraschet', array['smeta.read']), ('studio_hujjat', array['smeta.read']),
+    ('ostatka', array['smeta.read']), ('slichitelniy', array['smeta.read']),
+    ('narx_dalil', array['narx.read', 'smeta.read']), ('narx_protokol', array['narx.read', 'smeta.read']), ('oferta', array['narx.read', 'smeta.read', 'procurement.read']), ('tender_bayonnoma', array['narx.read', 'procurement.read']),
+    -- F-2, F-3, shartnoma. Shartnoma matnini yurist ham o'qiydi (project.read).
+    ('f2', array['f2.read']), ('f2_hujjat', array['f2.read']), ('f2_akt', array['f2.read']), ('f2_portfel', array['f2.read']), ('nakopitelniy', array['f2.read']),
+    ('f3', array['f2.read', 'financial.read']), ('forma3', array['f2.read', 'financial.read']), ('esf', array['f2.read', 'financial.read']), ('faktura', array['f2.read', 'financial.read']), ('sub_akt', array['f2.read', 'financial.read']),
+    ('zakazchik_hisobot', array['f2.read', 'financial.read']), ('shartnoma_oylik_paket', array['f2.read', 'financial.read']), ('shartnoma_svod', array['f2.read', 'financial.read']), ('sverka', array['f2.read', 'financial.read']),
+    ('shartnoma', array['project.read', 'f2.read', 'financial.read']),
+    -- Yuk xati va kirim hujjatida material narxi bor
+    ('nakladnoy', array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read']), ('warehouse_receipt', array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read']),
+    ('ombor_qoralama', array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read'])) x(tur, kerak)
    where not (x.kerak && coalesce(p_ruxsat, '{}'::text[])) $$;
 
 create or replace function public._t2_hm_azo_ruxsat_v1(p_actor bigint, p_kompaniya bigint) returns text[]

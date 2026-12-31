@@ -234,7 +234,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'fakt-manba') return method === 'GET' ? 'fakt.read' : 'fakt.write';
   if (api === 'hujjat-nazorat' && method === 'POST' && MOLIYA_HUJJAT_AMALI.has(String(b.amal))) return 'document.write|financial.write';
   /* Smeta, F-2 va Forma 3 summalari: amal bo'yicha aniq huquq (bazadagi ba'zi funksiyalar faqat a'zolikni tekshiradi). Qolgan amallar o'z huquqini RPC da so'raydi. */
-  if (api === 'hujjat-nazorat' && method === 'GET') return NAZORAT_OQISH[q.get('amal') || 'workbench'] ?? 'document.read';
+  if (api === 'hujjat-nazorat' && method === 'GET') return NAZORAT_OQISH[q.get('amal') || 'workbench'] ?? 'control.global.read'; // noma'lum amal hech qaysi kompaniya roliga ochilmaydi
   if (api.startsWith('hujjat')) return method === 'GET' || b.amal === 'royxat' ? 'document.read' : 'document.write';
   return 'document.read';
 }

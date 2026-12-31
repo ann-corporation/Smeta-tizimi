@@ -40,7 +40,7 @@ export const ROL_PROFILLARI: readonly RolProfil[] = [
   { rol: 'mexanik', tugmalar: ['erp', 'logistika', 'topshiriqlar'] },
   { rol: 'kadr', tugmalar: ['hr', 'erp', 'topshiriqlar'] },
   { rol: 'inspektor', tugmalar: ['nazorat', 'aosr', 'laboratoriya', 'hujjat-nazorat', 'documents'] },
-  { rol: 'loyihachi', tugmalar: ['loyihachi', 'chizmalar', 'documents', 'hujjat-nazorat'] },
+  { rol: 'loyihachi', tugmalar: ['loyihachi', 'chizmalar', 'documents', 'topshiriqlar'] },
   { rol: 'laborant', tugmalar: ['laboratoriya', 'aosr', 'documents', 'topshiriqlar'] },
   { rol: 'sifat', tugmalar: ['nazorat', 'laboratoriya', 'aosr', 'maydon', 'documents'] },
   { rol: 'dispetcher', tugmalar: ['logistika', 'yuk-birjasi', 'darvoza', 'topshiriqlar'] },

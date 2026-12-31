@@ -27,15 +27,18 @@ export const OQISH_ANIQ: Readonly<Record<string, string>> = {
   hr_men_v1: 'company.read', modul_holat_v1: 'company.read',
 };
 
-/** /api/hujjat-nazorat GET amallari: bazadagi funksiyalarning bir qismi faqat a'zolikni tekshiradi, shuning uchun summa beradiganlari shu yerda yopiladi. */
+/** /api/hujjat-nazorat GET amallari: bazadagi funksiyalarning bir qismi faqat a'zolikni tekshiradi. Har amal shu yerda; ro'yxatda yo'g'i yopiq (test handlerdagi amallar bilan solishtiradi). */
 export const NAZORAT_OQISH: Readonly<Record<string, string>> = {
-  workbench: 'smeta.read', closeout: 'smeta.read|f2.read', 'ozgarish-royxat': 'smeta.read|f2.read',
+  workbench: 'smeta.read', nakopitelniy: 'f2.read', 'pto-nazorat': 'f2.read', 'raqam-nazorat': 'f2.read', 'raqam-hisob': 'f2.read', 'akt-rekvizit': 'f2.read', 'reestr-bekor-korish': 'f2.read',
+  'pto-qarz': 'smeta.read', 'obyekt-sinonim': 'smeta.read', closeout: 'smeta.read|f2.read', 'ozgarish-royxat': 'smeta.read|f2.read',
   'forma3-royxat': 'f2.read|financial.read', 'forma3-shartnoma-aktlar': 'f2.read|financial.read', 'forma3-shartnoma-royxat': 'f2.read|financial.read',
   'forma3-dastlabki': 'f2.read|financial.read', 'forma3-shartnoma-smeta': 'f2.read|financial.read',
 };
 
 export type PulUstun = { ustunlar: readonly string[]; ruxsat: string };
-const SUMMA = 'narx.read|financial.read'; // bazadagi _t2_tomon_pul_korinadi bilan bir xil qoida
+export const SUMMA = 'narx.read|financial.read'; // bazadagi _t2_tomon_pul_korinadi bilan bir xil qoida
+/** Ombor narxi: omborchi va ta'minotchi o'zi kiritgan narxni ko'radi. Usta, brigadir, mexanik, laborant - faqat hajm. */
+export const OMBOR_NARXI = SUMMA + '|procurement.read';
 /** Qator ochiq, summa ustuni alohida huquq bilan: bo'lmasa null + `yashirin` (0 emas), filtr va tartib ham shu ustun bo'yicha rad etiladi. */
 export const PUL_USTUNLARI: Readonly<Record<string, readonly PulUstun[]>> = {
   t2_obyekt_jami: [{ ustunlar: ['jami', 'chel', 'mash', 'mat', 'ob'], ruxsat: 'smeta.read|' + SUMMA }],
@@ -45,7 +48,7 @@ export const PUL_USTUNLARI: Readonly<Record<string, readonly PulUstun[]>> = {
     { ustunlar: ['spravka_tolangan', 'spravka_qarz', 'spravka_prognoz'], ruxsat: 'financial.read|accounting.read' },
   ],
   /* Omborchi va ta'minotchi (procurement.read) o'zi kiritgan kirim narxini ko'raveradi. */
-  t2_sklad_harakat: [{ ustunlar: ['narx'], ruxsat: SUMMA + '|procurement.read' }],
+  t2_sklad_harakat: [{ ustunlar: ['narx'], ruxsat: OMBOR_NARXI }],
   t2_kadr_royxat: [{ ustunlar: ['oylik_maosh'], ruxsat: 'payroll.read' }],
 };
 
@@ -68,7 +71,7 @@ export const HUJJAT_OQISHI: Readonly<Record<string, HujjatOqishi>> = {
   aosr_bog_taklif_v1: { pulsiz: 'akt-qator taklifi' }, aosr_yetishmaydi_v1: { pulsiz: 'yetishmagan aktlar' }, sklad_kirish_nazorat_royxat_v1: { pulsiz: 'kirish nazorati' },
   sklad_kirim_royxat_v1: { pulsiz: 'kirim hajmi, narxsiz' }, sklad_markaziy_qoldiq_v1: { pulsiz: 'material hajmi' }, sklad_mjsh_holat_v1: { rpc: 'warehouse.read' }, sklad_partiya_izi_v1: { rpc: 'warehouse.read' },
   sklad_navbatim_v1: { pulsiz: 'o‘z navbati, hajm' }, zayavka_navbatim_v1: { rpc: 'accounting.write' }, bajarilmadi_royxat_v1: { rpc: 'fakt.read' }, prorab_bugun_v1: { rpc: 'fakt.read' },
-  shartnoma_hujjat_royxat_v1: { pulsiz: 'shartnoma fayllari ro‘yxati' }, shartnoma_oylik_paket_tekshir_v1: { pulsiz: 'oy yopilganmi belgisi' }, fayl_explorer_v1: { pulsiz: 'fayl nomlari' },
+  shartnoma_hujjat_royxat_v1: { yashiradi: 'baza' }, shartnoma_oylik_paket_tekshir_v1: { pulsiz: 'oy yopilganmi belgisi' }, fayl_explorer_v1: { pulsiz: 'fayl nomlari' },
   hr_hse_royxat_v1: { pulsiz: 'ism, lavozim, instruktaj' }, hse_kengaytma_v1: { pulsiz: 'xavfsizlik yozuvlari' },
   yb_ol_v1: { rpc: 'procurement.read' }, ish_kartasi_ol_v1: { rpc: 'smeta.read' }, naryad_ol_v1: { rpc: 'self.work.write' },
   token_holat_v1: { pulsiz: 'dastur balansi (tannarx tizim-maxfiy.ts da tozalanadi)' }, token_kvitansiya_royxat_v1: { pulsiz: 'dastur xizmati kvitansiyasi' }, token_referal_holat_v1: { pulsiz: 'o‘z taklif kodi' },

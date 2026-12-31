@@ -5,6 +5,7 @@
 -- Yashirin summa = null + 'summa_yashirin': true (0 EMAS); qator (raqam, nom, tomonlar, obyektlar) avvalgidek qaytadi — hujjat yasovchi va tanlovlar ishlayveradi.
 -- Qayta ta'riflanadi (eng oxirgi tanadan): t2_bitim_ol_v1 (20270212001900), t2_bitim_kafolat_royxat_v1 (20270212004985), t2_shartnoma_liniya_v1 (20270126000001),
 --   t2_forma3_royxat_v1 (20260912120000), t2_tomon_tolov_royxat_v1 (20261214000000); t2_qarz_svod_v1 — jonli tanaga bitta satr yamasi (20270212014000 va 20270220160000 yamalari saqlanadi).
+-- Shuningdek: t2_shartnoma_hujjat_royxat_v1 (jami summa); yamaladi: t2_grafik_reja_v1 va t2_grafik_kalendar_ol_v1 (obyekt doirasi, pul ruxsati). Tomon grafigi (t2_tomon_grafik_v1) o'zgarmaydi.
 -- Jadval/satr o'zgarmaydi, pul hisobi o'zgarmaydi. versiya: tarix - t2_qator o'qilmaydi.
 begin;
 set local lock_timeout = '3s';
@@ -192,5 +193,73 @@ revoke all on function public.t2_bitim_ol_v1(bigint, bigint, bigint), public.t2_
 grant execute on function public.t2_bitim_ol_v1(bigint, bigint, bigint), public.t2_bitim_kafolat_royxat_v1(bigint, bigint, bigint, bigint, text, integer),
   public.t2_shartnoma_liniya_v1(bigint, bigint), public.t2_forma3_royxat_v1(bigint, bigint, bigint),
   public.t2_tomon_tolov_royxat_v1(bigint, bigint, text, text, integer), public.t2_qarz_svod_v1(bigint, bigint) to service_role;
+
+-- 7. Shartnoma fayllari ro'yxati: fayllar ochiq, shartnoma va qo'shimcha kelishuv summasi pul ruxsati bilan (20261203000900 tanasi + summa sharti).
+create or replace function public.t2_shartnoma_hujjat_royxat_v1(p_kompaniya_id bigint, p_actor_id bigint, p_shartnoma_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_sh public.t2_shartnoma%rowtype;
+begin
+  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.read');
+  select * into v_sh from public.t2_shartnoma where id = p_shartnoma_id and kompaniya_id = p_kompaniya_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'SHARTNOMA_NOT_FOUND'); end if;
+  return jsonb_build_object('ok', true, 'generated_at', now(),
+    'shartnoma', jsonb_build_object('id', v_sh.id, 'raqam', v_sh.raqam, 'sana', v_sh.sana, 'nom', v_sh.nom, 'predmet', v_sh.predmet,
+                   'jami_nds_bilan', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then v_sh.jami_nds_bilan end, 'summa_yashirin', not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id), 'holat', v_sh.holat, 'versiya', v_sh.versiya),
+    'ds', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'raqam', d.raqam, 'sana', d.sana, 'jami_nds_bilan', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then d.jami_nds_bilan end,
+                     'izoh', d.izoh, 'versiya', d.versiya) order by d.sana, d.id), '[]'::jsonb)
+             from public.t2_shartnoma_ds d where d.shartnoma_id = v_sh.id and d.kompaniya_id = p_kompaniya_id and d.holat = 'faol'),
+    'hujjatlar', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'ds_id', h.ds_id, 'tur', h.tur, 'izoh', h.izoh, 'yaratildi', h.yaratildi,
+                     'document_id', r.id, 'original_filename', r.original_filename, 'mime_type', r.mime_type, 'size_bytes', r.size_bytes,
+                     'sha256', r.sha256, 'saqlangan', r.canonical_storage_status = 'stored', 'yuklangan', r.created_at)
+                     order by h.ds_id nulls first, h.yaratildi, h.id), '[]'::jsonb)
+             from public.t2_shartnoma_hujjat h join public.t2_document_registry r on r.id = h.document_id
+            where h.shartnoma_id = v_sh.id and h.kompaniya_id = p_kompaniya_id and h.holat = 'faol'),
+    'boglanmagan', (select coalesce(jsonb_agg(jsonb_build_object('document_id', x.id, 'original_filename', x.original_filename,
+                     'size_bytes', x.size_bytes, 'yuklangan', x.created_at) order by x.created_at desc), '[]'::jsonb)
+             from (select r.id, r.original_filename, r.size_bytes, r.created_at from public.t2_document_registry r
+                    where r.kompaniya_id = p_kompaniya_id and r.document_type = 'shartnoma' and r.canonical_storage_status = 'stored' and r.status = 'active'
+                      and not exists (select 1 from public.t2_shartnoma_hujjat h where h.document_id = r.id and h.holat = 'faol')
+                    order by r.created_at desc limit 50) x));
+end $$;
+
+-- 8. Obyekt grafigi: obyekt doirasi; smeta va fakt summasi smeta.read, oylik F-2 f2.read, to'lovlar financial/accounting.read yoki F-2 tayyorlovchi (PTO, prorab avvalgidek). Bo'lmasa null (0 emas) va 'pul_yashirin'; smetasi yopiq odam bajarilish foizini ko'radi (summasiz).
+create or replace function public._t2_grafik_pulsiz_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint, p_j jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $f$
+declare v jsonb := p_j; v_smeta boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'smeta.read'); v_f2 boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.read');
+  v_tolov boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'accounting.read')
+    or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.prepare');
+begin
+  if not public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id) then raise exception 'OBYEKT_YOPIQ' using errcode = '42501'; end if;
+  if not coalesce(v_smeta, false) then
+    v := v || jsonb_build_object('paket_smeta', null, 'paket_fakt', null, 'razdellar', coalesce((select jsonb_agg(z.r || jsonb_build_object('summa', null, 'fakt_summa', null,
+        'fakt_foiz', round((z.r ->> 'fakt_summa')::numeric / nullif((z.r ->> 'summa')::numeric, 0), 3)) order by z.n)
+      from jsonb_array_elements(v -> 'razdellar') with ordinality z(r, n)), '[]'::jsonb));
+  end if;
+  if not coalesce(v_f2, false) then v := v || '{"f2_oylik":[]}'::jsonb; end if;
+  if not coalesce(v_tolov, false) then v := v || '{"tolov_oylik":[]}'::jsonb; end if;
+  return v || jsonb_build_object('pul_yashirin', not (coalesce(v_smeta, false) and coalesce(v_f2, false) and coalesce(v_tolov, false)));
+end $f$;
+revoke all on function public._t2_grafik_pulsiz_v1(bigint, bigint, bigint, jsonb) from public, anon, authenticated;
+do $mig2$
+declare x record; f record; d text; n integer; soni integer;
+begin
+  for x in select * from (values
+    ('t2_grafik_reja_v1', $s$return public._t2_grafik_json_v1(p_obyekt_id) || jsonb_build_object('tomon', false);$s$,
+      $s$return public._t2_grafik_pulsiz_v1(p_actor_id, p_kompaniya_id, p_obyekt_id, public._t2_grafik_json_v1(p_obyekt_id)) || jsonb_build_object('tomon', false);$s$),
+    ('t2_grafik_kalendar_ol_v1', $s$  select * into r from public.t2_grafik_kalendar g where g.obyekt_id = p_obyekt_id;$s$,
+      $s$  if not public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id) then raise exception 'OBYEKT_YOPIQ' using errcode = '42501'; end if;
+  select * into r from public.t2_grafik_kalendar g where g.obyekt_id = p_obyekt_id;$s$)) v(nom, eski, yangi) loop
+    soni := 0;
+    for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = x.nom loop
+      soni := soni + 1; d := pg_get_functiondef(f.oid);
+      continue when position(x.yangi in d) > 0;
+      n := (length(d) - length(replace(d, x.eski, ''))) / length(x.eski);
+      if n <> 1 then raise exception 'SUMMA_DARVOZA: % langari aynan 1 marta topilmadi (%)', x.nom, n; end if;
+      execute replace(d, x.eski, x.yangi);
+    end loop;
+    if soni <> 1 then raise exception 'SUMMA_DARVOZA: % (% ta)', x.nom, soni; end if;
+  end loop;
+end $mig2$;
 
 commit;

@@ -28,6 +28,8 @@ function Uchlik({ v, nisbat }: { v: number | null; nisbat: CashflowNatija['nisba
 const DAVR_NOMI: Record<OyQatori['davr'], string> = { otgan: 'o‘tgan', joriy: 'joriy oy', kelgusi: 'kelgusi' };
 
 export function GrafikPulOqimi({ malumot, cf }: { malumot: GrafikMalumot; cf: CashflowNatija }) {
+  // Bir qismi yopiq pul oqimi noto'g'ri jami beradi (to'lov 0 bo'lib ko'rinadi): umuman ko'rsatilmaydi
+  if (malumot.pulYashirin) return <p className="text-sm text-text-mute" data-testid="pul-oqimi-yopiq">{t('Pul oqimi sizning lavozimingizga yopiq. Ruxsatni direktor beradi.')}</p>;
   return (
     <section className="flex flex-col gap-3" data-testid="pul-oqimi" aria-label={t('Oylik pul oqimi prognozi')}>
       <div className="grid gap-3 sm:grid-cols-2">
