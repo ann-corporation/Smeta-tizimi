@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -136,6 +137,7 @@ class HodisaViewModel @Inject constructor(
         val cid = st.value.cid ?: return
         viewModelScope.launch {
             st.value = st.value.copy(yuklanmoqda = true)
+            if (navbat.first().any { it.holat != OutboxState.FAILED }) runCatching { processor.drain() }
             val r = api.bff("/api/sb", "POST", xavfBody(cid, null))
             val p = if (r.ok) parseXavf(r.body) else null
             if (p != null) { db.meta().put(MetaEntity(kesh(cid), r.body.toString())); st.value = st.value.copy(yuklanmoqda = false, oflayn = false, royxat = p, xato = null); return@launch }

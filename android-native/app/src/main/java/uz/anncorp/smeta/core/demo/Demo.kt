@@ -112,11 +112,15 @@ private class DemoBff(private val context: Context, private val json: Json, priv
     }
 
     private val f2Draft = DemoF2Draft(json)
+    /** The phone's own network: airplane mode is real for the on-site part of the demo. */
+    private fun tarmoqBor(): Boolean = context.getSystemService(android.net.ConnectivityManager::class.java)?.let { cm -> cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) } == true
+    private val maydon by lazy { DemoMaydon(File(context.noBackupFilesDir, Demo.scoped(context, "maydon")), ::tarmoqBor) }
     private fun asset(name: String): String = context.assets.open("demo/$name").bufferedReader().use { it.readText() }
     private fun feedAsset(key: String?): String? = key?.let { runCatching { asset("feed_$it.json") }.getOrNull() }
     private fun ok(text: String, etag: String? = null) = ApiResult(200, json.parseToJsonElement(text), null, etag)
 
     override suspend fun bff(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
+        maydon.javob(path, body)?.let { return it }
         val session = json.parseToJsonElement(asset("session.json")).jsonObject
         return when {
             path.startsWith("/api/sessiya") -> ApiResult(200, session["sessiya"])
@@ -571,7 +575,7 @@ private class DemoBff(private val context: Context, private val json: Json, priv
             else -> ApiResult(400, buildJsonObject { put("ok", false) })
         }
     }
-    override suspend fun upload(companyId: Long, obyektId: Long, body: okhttp3.RequestBody): ApiResult = ok("""{"ok":true,"document_id":777}""")
+    override suspend fun upload(companyId: Long, obyektId: Long, body: okhttp3.RequestBody): ApiResult = if (tarmoqBor()) ok("""{"ok":true,"document_id":777}""") else ApiResult(0, null)
     override suspend fun diskUpload(body: okhttp3.RequestBody): ApiResult = ok("""{"ok":true,"fayl_id":99}""")
 
     /** Demo document download: ids 9001/9002 are a generated 2-page PDF, 9003 an .xlsx stand-in (no preview), anything else is missing. */

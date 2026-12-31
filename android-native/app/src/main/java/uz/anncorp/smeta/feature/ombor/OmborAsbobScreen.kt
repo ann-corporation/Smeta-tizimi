@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -175,6 +176,7 @@ class OmborAsbobViewModel @Inject constructor(private val repo: OmborAsbobReposi
         val w = ctx.current.value ?: return
         viewModelScope.launch {
             hol.value = hol.value.copy(yuklanmoqda = true)
+            if (navbat.first().any { it.kutmoqda }) runCatching { processor.drain() }
             var r = repo.omborlarOl(w.companyId)
             val sid = tanlangan.value ?: r.takeIf { it.ok }?.let { parseOmborlar(it.body, w.companyId) }?.firstOrNull()?.id
             if (r.ok && sid != null) r = repo.ol(w.companyId, sid)

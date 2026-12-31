@@ -154,6 +154,8 @@ class ImzoViewModel @Inject constructor(private val repo: ImzoRepository, privat
         if (imzoOrni(w.rol) == null) return
         viewModelScope.launch {
             yuk.value = yuk.value.copy(yuklanmoqda = true)
+            // Pulling the list down also tries what is waiting, the person need not wait for the background worker.
+            if (repo.navbat.first().any { it.kutmoqda }) runCatching { processor.drain() }
             objects.refresh(w.companyId)
             var oflayn = false
             for (qism in objects.observe(w.companyId).first().chunked(4)) {
