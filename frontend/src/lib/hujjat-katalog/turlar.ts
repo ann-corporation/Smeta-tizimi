@@ -321,6 +321,8 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('texnika_pasport', 'texnika', 'Texnika pasporti / ro‘yxatdan o‘tish', 'Паспорт / регистрация техники', 'Machinery passport / registration'),
   y('texnika_ijara_akti', 'texnika', 'Texnika ijarasi bajarilish dalolatnomasi', 'Акт оказанных услуг по аренде техники', 'Machinery rental act'),
   y('texnika_tamir', 'texnika', 'Texnik xizmat / ta’mir dalolatnomasi', 'Акт ТО / ремонта техники', 'Maintenance / repair act'),
+  y('texnika_defekt_vedomost', 'texnika', 'Ta’mir uchun nuqsonlar vedomosti', 'Дефектная ведомость на ремонт', 'Repair defects statement'),
+  y('texnika_to_grafik', 'texnika', 'Texnik xizmat (TO) grafigi', 'График технического обслуживания', 'Maintenance schedule'),
   y('texnika_korik', 'texnika', 'Texnik ko‘rik / diagnostika dalolatnomasi', 'Акт техосмотра / диагностики', 'Inspection / diagnostics act'),
 
   /* ---- Boshqa ---- */

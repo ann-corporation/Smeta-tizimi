@@ -65,7 +65,7 @@ export const AMAL_ILOVA: Readonly<Record<string, IlovaKod>> = {
   // Logistika va ombor
   sklad_kirim_import_v1: 'logistika', sklad_kirim_storno_v1: 'logistika', skladga_yozish: 'logistika', sklad_mustaqil_yarat: 'logistika',
   // Kadrlar
-  kadr_mustaqil_yarat: 'hr', texnika_mustaqil_yarat: 'hr',
+  kadr_mustaqil_yarat: 'hr', texnika_mustaqil_yarat: 'hr', tr_tamir_yoz_v1: 'hr',
   hr_xodim_saqla_v1: 'hr', hr_sxema_saqla_v1: 'hr', hr_kalendar_saqla_v1: 'hr', hr_tabel_saqla_v1: 'hr', hr_tuzatma_saqla_v1: 'hr', hr_tuzatma_qaror_v1: 'hr', hr_oylik_v1: 'hr', hr_kpi_qoida_saqla_v1: 'hr',
   hse_instruktaj_yoz_v1: 'hr', hse_instruktaj_bekor_v1: 'hr',
   hse_sozlama_yoz_v1: 'hr', hse_naryad_yoz_v1: 'hr', hse_naryad_amal_v1: 'hr', hse_siz_yoz_v1: 'hr',
@@ -104,6 +104,7 @@ export const SORO_ILOVA: Readonly<Record<string, IlovaKod>> = {
   bux_ustama_holat_v1: 'moliya',
   bux_ish_haqi_holat_v1: 'moliya',
   yb_ol_v1: 'logistika',
+  tr_tamir_ol_v1: 'hr',
 };
 
 export function soroIlovasi(soro: string | null | undefined): IlovaKod | null {

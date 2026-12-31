@@ -8,6 +8,7 @@ import { t } from '../../i18n/til';
 import { useFaqatOqish } from '../../umumiy/kontekst/FaqatOqish';
 import { bugunManbaOl, brigadaManbaOl, haftalikManbaOl, ijroManbaOl, kirimlarOl, kuzatuvManbaOl } from '../../api/t2-quruvchi';
 import { texnikaMalumotOl } from '../../api/t2-texnika-hujjat';
+import { TexnikaTamirBelgisi } from '../texnika/TexnikaTamirBelgisi';
 import { bugunTaxta, type BugunTaxta } from '../../lib/quruvchi/bugun-taxta';
 import { brigadaHisoboti, type BrigadaHisobot, type BrigadaIsh } from '../../lib/quruvchi/brigada-hisobot';
 import { texnikaKunlik, type TexnikaKunlik } from '../../lib/quruvchi/texnika-kunlik';
@@ -165,7 +166,8 @@ export function TexnikaKorinish({ kompaniyaId, obyektId, dan, gacha, tayyor }: {
   if (r.yuk || !r.data) return <Yuklanmoqda />;
   if (!r.data.ok) return <Yoq sabab={r.data.error} />;
   if (!k) return null;
-  return (
+  return (<>
+    <TexnikaTamirBelgisi kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} jurnal={k.qatorlar} />
     <Bolim sarlavha="Texnika kunlik jurnali" soni={k.qatorlar.length} manba="Transport reyslari (bekatida shu obyekt bo‘lgan, bajarilgan reyslar)" havola="/admin/haydovchi" testId="maydon-texnika">
       <div className="mb-2 text-[13px]">{t('Mashinalar')}: <b>{k.mashinaSoni}</b> · {t('Reyslar')}: <b>{k.reysSoni}</b></div>
       {k.boglanmagan > 0 && <div className="mb-2 text-[12px] text-warn">{t('{n} ta reys hech bir obyektga bog‘lanmagan — bu ro‘yxatga kirmadi', { n: k.boglanmagan })}</div>}
@@ -179,7 +181,7 @@ export function TexnikaKorinish({ kompaniyaId, obyektId, dan, gacha, tayyor }: {
         ))}</ul>
       )}
     </Bolim>
-  );
+  </>);
 }
 
 /* ───── 4. Kirish nazorati ───── */

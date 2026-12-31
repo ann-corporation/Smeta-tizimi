@@ -31,6 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { texnikaTamirOlYuki } from '../_shared/texnika-tamir';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -404,6 +405,8 @@ export const onRequestPost: PagesFunction<{
         sklad_markaziy_qoldiq_v1: 'kompaniya_actor',
         /* TRANSPORT v1 (20261123000000): park, reyslar, tannarx, KPI. `stable`; a'zolik + logistics.read/machinery.read RPC ichida. */
         transport_ol_v1: 'kompaniya_actor',
+        /* TEXNIKA TO VA TA'MIR (20270303164100): park, muddat, ta'mir jurnali. `stable`; a'zolik + machinery.read/logistics.read RPC ichida; pul yo'q. */
+        tr_tamir_ol_v1: 'kompaniya_actor',
         /* YUK BIRJASI v1 (20261201000000): egasi tomoni ro'yxati/tafsiloti/narx sozlamasi. `stable`; a'zolik + procurement.read RPC ichida. */
         yb_ol_v1: 'kompaniya_actor',
         /* ISH KARTASI v1 (20261203000600): kartalar, bog'langan smeta qatorlari (+ qo'shnilar), smetadan ish qidirish. `stable`;
@@ -939,6 +942,12 @@ export const onRequestPost: PagesFunction<{
         q.set('p_bolim', bolim);
         q.set('p_filtr', JSON.stringify(filtr));
       }
+      if (so.soro === 'tr_tamir_ol_v1') {
+        const k = texnikaTamirOlYuki(so as Record<string, unknown>);
+        if (typeof k === 'string') return Response.json({ ok: false, error: k });
+        q.set('p_bolim', k.bolim);
+        q.set('p_filtr', JSON.stringify(k.filtr));
+      }
       if (so.soro === 'tender_tafsilot_v2') {
         const xs = so as Record<string, unknown>;
         const rid = Number(xs.rfq_id);
@@ -1107,6 +1116,9 @@ export const onRequestPost: PagesFunction<{
         /* Qurilish maydoni: migratsiya hali qo'llanmagan (PGRST202) — mijoz «server yangilanmagan» holatini ko'rsatadi. */
         if (so.soro === 'maydon_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Qurilish maydoni yozuvlari bu bazada hali yoqilmagan (server yangilanmagan).' });
+        }
+        if (so.soro === 'tr_tamir_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Texnika TO va ta’mir jurnali bu bazada hali yoqilmagan.' });
         }
         if (so.soro === 'm29_manba_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'M-29 qo‘shimcha manbalari serverda hali yoqilmagan.' });

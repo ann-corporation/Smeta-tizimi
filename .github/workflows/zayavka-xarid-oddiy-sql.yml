@@ -16,6 +16,9 @@ on:
       - 'supabase/tests/ombor-qayd-pglite.mjs'
       - 'supabase/migrations/*t2_ombor_asbob*'
       - 'supabase/tests/ombor-asbob-pglite.mjs'
+      - 'supabase/migrations/*t2_tr_tamir*'
+      - 'supabase/tests/texnika-tamir-pglite.mjs'
+      - 'frontend/src/lib/texnika-tamir/muddat-namunalar.json'
       - 'supabase/migrations/*t2_ombor_obyektga*'
       - 'supabase/tests/ombor-obyektga-pglite.mjs'
       - 'supabase/migrations/*t2_ai_oqish*'
@@ -56,6 +59,8 @@ jobs:
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-qayd-pglite.mjs
       - name: Asbob va uskunalar (kimda, qaytarish, storno, invariant)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-asbob-pglite.mjs
+      - name: Texnika TO va ta'mir (muddat, chiqim havolasi, bekor qilish)
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/texnika-tamir-pglite.mjs
       - name: Ombordan obyektga kochirish (juft yozuv, tuzatish)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-obyektga-pglite.mjs
       - name: Bepul AI savollari - oqish funksiyalari (tenant, ruxsat, pulsiz)

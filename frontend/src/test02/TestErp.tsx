@@ -1,8 +1,8 @@
 import { MoneyInput } from '../umumiy/ui/MoneyInput';
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Navigate } from 'react-router-dom';
 import { sbKadrYarat, sbTexnikalarOl, sbTexnikaYarat, sbResursBekor, type KadrMustaqil, type TexnikaMustaqil } from '../api/t2-resurs';
-import { Users, Truck, ShieldCheck, Plus, HardHat, RefreshCw, Save, Trash2, Network } from 'lucide-react';
+import { Users, Truck, ShieldCheck, Plus, HardHat, RefreshCw, Save, Trash2, Network, Wrench } from 'lucide-react';
 import { useKompaniya } from './KompaniyaTanlov';
 import { toast } from '../umumiy/ui/Toast';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
@@ -17,13 +17,14 @@ import { OpsBoshQator, OpsKpi, OpsKpiQator, OpsMaydon, OpsOyna, OpsQidiruv, OpsT
  * ERP — kompaniyaning markaziy kadrlari va texnika parki (egasi 2026-10-25: Firuza ko'rinishi).
  * Resurs obyektga biriktirilsa — «obyektda / ishlamoqda», aks holda — «zaxirada / garajda».
  */
-type Modul = 'kadrlar' | 'texnika' | 'sifat';
+type Modul = 'kadrlar' | 'texnika' | 'tamir' | 'sifat';
+const TexnikaTamir = lazy(() => import('../admin/texnika/TexnikaTamir').then((m) => ({ default: m.TexnikaTamir })));
 
 export default function TestErp() {
   /* Xodimlar ro'yxati YAGONA: /admin/hr (HR). ERP faqat texnika va sifat; eski havolalar (?modul=kadrlar) shu yerga yo'naltiriladi. */
   const [params] = useSearchParams();
   if (params.get('modul') === 'kadrlar') return <Navigate to="/admin/hr" replace />;
-  return <ErpResurslar boshModul={params.get('modul') === 'sifat' ? 'sifat' : 'texnika'} />;
+  return <ErpResurslar boshModul={params.get('modul') === 'sifat' ? 'sifat' : params.get('modul') === 'tamir' ? 'tamir' : 'texnika'} />;
 }
 
 function ErpResurslar({ boshModul }: { boshModul: Modul }) {
@@ -108,13 +109,13 @@ function ErpResurslar({ boshModul }: { boshModul: Modul }) {
       tavsif="Markaziy kadrlar va texnika parki — obyektlarga biriktiriladi; biriktirilmagani zaxirada turadi."
       amallar={<>
         <button type="button" onClick={() => void yukla()} className="fz-btn fz-btn--ghost" aria-label={t('Yangilash')}><RefreshCw className={yuklanmoqda ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
-        {modul !== 'sifat' && (
+        {modul !== 'sifat' && modul !== 'tamir' && (
           <button type="button" onClick={() => setIsFormOpen(true)} className="fz-btn fz-btn--primary"><Plus /> {modul === 'kadrlar' ? t('Yangi xodim') : t('Yangi texnika')}</button>
         )}
       </>}
     >
       <div className="flex flex-col gap-3">
-        <OpsKpiQator yorliq={t('ERP ko‘rsatkichlari')}>
+        {modul !== 'tamir' && <OpsKpiQator yorliq={t('ERP ko‘rsatkichlari')}>
           {modul === 'texnika' ? <>
             <OpsKpi nom={t('Texnikalar')} qiymat={texnikaList.length} />
             <OpsKpi nom={t('Ishlamoqda (obyektda)')} rang="var(--ok)" qiymat={texIshda} />
@@ -124,15 +125,18 @@ function ErpResurslar({ boshModul }: { boshModul: Modul }) {
             <OpsKpi nom={t('Obyektda')} rang="var(--ok)" qiymat={kadrObyektda} />
             <OpsKpi nom={t('Zaxirada')} rang="var(--border-strong)" qiymat={kadrlarList.length - kadrObyektda} ost={t('hech bir obyektga biriktirilmagan')} />
           </>}
-        </OpsKpiQator>
+        </OpsKpiQator>}
 
         <OpsTablar<Modul> yorliq={t('ERP bo‘limlari')} joriy={modul} onTanla={(m) => { if (m === 'kadrlar') { navigate('/admin/hr'); return; } setModul(m); setQidiruv(''); }} tablar={[
           { id: 'kadrlar', nom: t('Xodimlar va brigadalar'), ikon: <Users /> },
           { id: 'texnika', nom: t('Texnika parki'), ikon: <Truck /> },
+          { id: 'tamir', nom: t('TO va ta’mir'), ikon: <Wrench /> },
           { id: 'sifat', nom: t('Mehnat muhofazasi va sifat'), ikon: <ShieldCheck /> },
         ]} />
 
-        {modul !== 'sifat' && <OpsQidiruv qiymat={qidiruv} onChange={setQidiruv} placeholder={modul === 'kadrlar' ? t('F.I.Sh yoki lavozim bo‘yicha…') : t('Texnika nomi yoki davlat raqami bo‘yicha…')} />}
+        {modul === 'tamir' && (joriy ? <Suspense fallback={<p className="m-0 text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</p>}><TexnikaTamir key={joriy.id} kompaniyaId={joriy.id} kompaniyaNomi={joriy.nom ?? null} /></Suspense> : null)}
+
+        {modul !== 'sifat' && modul !== 'tamir' && <OpsQidiruv qiymat={qidiruv} onChange={setQidiruv} placeholder={modul === 'kadrlar' ? t('F.I.Sh yoki lavozim bo‘yicha…') : t('Texnika nomi yoki davlat raqami bo‘yicha…')} />}
 
         {modul === 'kadrlar' && (
           <div className="fz-table-wrap">
