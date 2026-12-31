@@ -34,7 +34,7 @@ async function oqi(so: Record<string, unknown>, qatorlar: Record<string, unknown
   const token = await imzola({ rol: rol as never, foydalanuvchi_id: 7, kompaniyalar: royxat }, KEY);
   const res = await onRequestPost({ request: new Request('https://x/api/sb', { method: 'POST', headers: { Cookie: 'sess=' + token }, body: JSON.stringify(so) }),
     env: { SUPABASE_URL: 'https://a.supabase.co', SUPABASE_KEY: 'k', SESSIYA_KALIT: KEY } } as never);
-  return { status: res.status, sorovlar, json: await res.json() as { ok: boolean; code?: string; error?: string; narx_yopiq?: boolean; qatorlar?: Record<string, unknown>[] } };
+  return { status: res.status, sorovlar, json: await res.json() as { ok: boolean; code?: string; error?: string; pul_yopiq?: boolean; qatorlar?: Record<string, unknown>[] } };
 }
 
 const DARAXT = { id: 1, kompaniya_id: 17, obyekt_id: 5, nom: 'Beton', hajm: 12.5, norma: 1.02, tartib: 3, narx: 1000, summa: 12500, narx_usul: 'qol' };
@@ -43,7 +43,7 @@ describe('/api/sb: pul huquqi yo‘q a’zo', () => {
   it('kuzatuvchi: narx va summa null, hajm/norma/tartib o‘zgarmaydi, sababi bayroqda', async () => {
     const { json } = await oqi({ jadval: 't2_daraxt', filtr: 'obyekt_id=eq.5' }, [DARAXT]);
     expect(json.qatorlar).toEqual([{ ...DARAXT, narx: null, summa: null }]);
-    expect(json.narx_yopiq).toBe(true);
+    expect(json.pul_yopiq).toBe(true);
   });
   it('t2_qator_holat (ota orqali, qatorda kompaniya_id yo‘q): hamma narx/summa yopiq, noma’lum qatorlar SONI qoladi', async () => {
     const h = { id: 1, smeta_hajm: 4, fakt_hajm: 2, f2_mumkin_hajm: 1, f2_summa_yoq: 0, fakt_summa_nomalum: 2 };
@@ -101,7 +101,7 @@ describe('/api/sb: pul huquqi bor a’zo — avvalgidek', () => {
   it.each(['pto', 'boss', 'rahbar'])('%s: narx, summa va pul bo‘yicha tartib', async (rol) => {
     const { json } = await oqi({ jadval: 't2_daraxt', filtr: 'obyekt_id=eq.5&narx=gt.100', tartib: 'summa.desc' }, [DARAXT], { 17: rol });
     expect(json.qatorlar).toEqual([DARAXT]);
-    expect(json).not.toHaveProperty('narx_yopiq');
+    expect(json).not.toHaveProperty('pul_yopiq');
   });
   it('superadmin — o‘zgarmaydi', async () => {
     const { json } = await oqi({ jadval: 't2_daraxt', filtr: 'obyekt_id=eq.5&narx=gt.100' }, [DARAXT], { 17: 'kuzatuvchi' }, true);

@@ -22,23 +22,20 @@ begin
       $q$m.beruvchi_kompaniya_id = p_kompaniya_id$q$),
     (5, 'public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer)', $q$_t2_murojaat_nomidan_v1$q$, 1, $q$((p_kompaniya_id in (m.beruvchi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)) and m.ijrochi_kompaniya_id = v_eg)$q$,
       $q$((m.beruvchi_kompaniya_id = p_kompaniya_id and m.ijrochi_kompaniya_id = v_eg)$q$),
-    (6, 'public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$else public._t2_murojaat_menda_v1(p_kompaniya_id, m, null) end$q$, 1, $q$m.holat in ('ochiq', 'bajarildi')
-     and case when m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) then p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id) else public._t2_murojaat_menda_v1(p_kompaniya_id, m, null) end$q$,
+    (6, 'public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$then p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id) else true end$q$, 1, $q$m.holat in ('ochiq', 'bajarildi')
+     and case when m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) then p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id) else true end$q$,
       $q$m.holat in ('ochiq', 'bajarildi') and p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id)$q$),
-    (7, 'public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish)$q$, 1, $q$case when m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)
+    (7, 'public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$else m.id in (select public._t2_murojaat_vakil_idlar_v1(p_kompaniya_id, p_yonalish, true)) end$q$, 1, $q$case when m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)
               then (p_yonalish is distinct from 'mendan' and m.ijrochi_kompaniya_id = p_kompaniya_id) or (p_yonalish is distinct from 'menga' and m.beruvchi_kompaniya_id = p_kompaniya_id)
-              else public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish) end$q$,
+              else m.id in (select public._t2_murojaat_vakil_idlar_v1(p_kompaniya_id, p_yonalish, true)) end$q$,
       $q$((p_yonalish is null and p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id))
             or (p_yonalish = 'menga' and m.ijrochi_kompaniya_id = p_kompaniya_id) or (p_yonalish = 'mendan' and m.beruvchi_kompaniya_id = p_kompaniya_id))$q$),
-    (8, 'public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$_t2_murojaat_aloqa_faol_v1$q$, 2, $q$on a.id = m.aloqa_id and p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, a.taklif_kompaniya_id, a.qabul_kompaniya_id)
-       and case when m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) then a.holat = 'faol' else public._t2_murojaat_aloqa_faol_v1(m) end$q$,
+    (8, 'public.t2_tomon_eslatmalar_v1(bigint,bigint,text,text,bigint,bigint,integer)', $q$_t2_murojaat_vakil_idlar_v1$q$, 2, $q$on a.id = m.aloqa_id and p_kompaniya_id in (m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, a.taklif_kompaniya_id, a.qabul_kompaniya_id)
+       and case when m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) then a.holat = 'faol' else m.id in (select public._t2_murojaat_vakil_idlar_v1(p_kompaniya_id, null, true)) end$q$,
       $q$on a.id = m.aloqa_id and a.holat = 'faol'$q$),
-    (9, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$_t2_murojaat_menda_v1$q$, 1, $q$((p_yonalish is distinct from 'mendan' and m.ijrochi_kompaniya_id = p_kompaniya_id)
+    (9, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$_t2_murojaat_vakil_idlar_v1$q$, 1, $q$((p_yonalish is distinct from 'mendan' and m.ijrochi_kompaniya_id = p_kompaniya_id)
          or (p_yonalish is distinct from 'menga' and m.beruvchi_kompaniya_id = p_kompaniya_id and exists (select 1 from public.t2_tomon_aloqa a where a.id = m.aloqa_id and p_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)))
-         or ((m.beruvchi_kompaniya_id = p_kompaniya_id
-              or m.aloqa_id in (select a.id from public.t2_tomon_aloqa a where a.taklif_kompaniya_id = p_kompaniya_id or a.qabul_kompaniya_id = p_kompaniya_id))
-             and not exists (select 1 from public.t2_tomon_aloqa a where a.id = m.aloqa_id and m.beruvchi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id) and m.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id))
-             and public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish)))$q$,
+         or m.id in (select public._t2_murojaat_vakil_idlar_v1(p_kompaniya_id, p_yonalish, false)))$q$,
       $q$((p_yonalish = 'menga' and m.ijrochi_kompaniya_id = p_kompaniya_id) or (p_yonalish = 'mendan' and m.beruvchi_kompaniya_id = p_kompaniya_id)
          or (coalesce(p_yonalish, '') not in ('menga','mendan') and (m.ijrochi_kompaniya_id = p_kompaniya_id or m.beruvchi_kompaniya_id = p_kompaniya_id)))$q$),
     (10, 'public.t2_tomon_murojaat_tafsilot_v1(bigint,bigint,bigint)', $q$_t2_murojaat_nomidan_v1$q$, 1, $q$'men_beruvchiman', m.beruvchi_kompaniya_id = p_kompaniya_id or coalesce(public._t2_murojaat_nomidan_v1(m) = p_kompaniya_id, false),$q$,
@@ -122,6 +119,7 @@ end $mig$;
 drop function if exists public._t2_vakil_hujjat_egasi_v1(bigint,bigint);
 drop function if exists public._t2_aosr_remark_rejim_v1(bigint,public.t2_tomon_taqdim);
 drop function if exists public._t2_tomon_hodisa_oluvchi_v1(bigint,bigint,bigint);
+drop function if exists public._t2_murojaat_vakil_idlar_v1(bigint,text,boolean);
 drop function if exists public._t2_murojaat_menda_v1(bigint,public.t2_tomon_murojaat,text);
 drop function if exists public._t2_murojaat_aloqa_faol_v1(public.t2_tomon_murojaat);
 drop function if exists public._t2_murojaat_tomoni_v1(bigint,public.t2_tomon_murojaat);

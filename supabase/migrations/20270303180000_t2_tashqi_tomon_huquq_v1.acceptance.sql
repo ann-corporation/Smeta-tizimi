@@ -4,10 +4,12 @@ declare f text; x record;
 begin
   foreach f in array array['public._t2_tomon_rolim_v1(bigint,bigint)',
     'public._t2_tomon_moliyachi_mi_v1(bigint,bigint)',
-    'public._t2_tomon_akt_qarorsiz_mi_v1(bigint,bigint)',
+    'public._t2_tomon_akt_qarorsiz_mi_v1(bigint,bigint,text)',
+    'public._t2_tomon_aloqa_obyekt_v1(bigint,bigint,bigint)',
+    'public._t2_tomon_boshqa_aloqada_v1(bigint,bigint,bigint)',
     'public._t2_tomon_buyurtmachi_mi_v1(bigint,bigint)',
     'public._t2_vakolat_amalda_v1(bigint)',
-    'public._t2_tomon_predpisaniya_mi_v1(bigint,bigint)',
+    'public._t2_tomon_predpisaniya_mi_v1(bigint,bigint,bigint)',
     'public._t2_tomon_pulsiz_mi_v1(bigint,bigint)',
     'public._t2_tomon_tolov_azo_v1(bigint,bigint)',
     'public._t2_yakka_texnadzor_mi_v1(bigint,bigint,text)'] loop
@@ -38,6 +40,8 @@ begin
     ('public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$_t2_tomon_buyurtmachi_mi_v1$q$),
     ('public.t2_nazorat_tayinlash_v1(bigint,bigint,bigint,bigint,uuid)', $q$t2_tomon_ruxsat_bor($q$),
     ('public._t2_tomon_navbat_v1(bigint,bigint,bigint)', $q$_t2_tomon_akt_qarorsiz_mi_v1$q$),
+    ('public._t2_tomon_navbat_v1(bigint,bigint,bigint)', $q$'qaror' = any (v.amallar) and public._t2_vakolat_amalda_v1(v.id)$q$),
+    ('public.t2_nazorat_tayinlar_v1(bigint,bigint)', $q$kv.id = x.vakil_kompaniya_id where x.holat = 'faol' and public._t2_vakolat_amalda_v1(x.id)$q$),
     ('public.t2_tomon_vakolat_ber_v1(bigint,bigint,bigint,bigint,text[],text[],uuid)', $q$INSPEKSIYA_FAQAT_KORISH$q$),
     ('public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$public._t2_tomon_rolim_v1(v_oluvchi, a.id)$q$),
     ('public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$'fakt', 'lab_natija']$q$),

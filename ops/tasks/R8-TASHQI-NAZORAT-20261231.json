@@ -16,7 +16,8 @@
     "frontend/src/api/t2-moliyachi.ts",
     "frontend/src/api/t2-shartnoma-muddat.ts",
     "frontend/src/api/t2-korik-chaqiruv.ts",
-    "frontend/functions/_shared/narxsiz-korinish.ts"
+    "frontend/functions/_shared/narxsiz-korinish.ts",
+    "frontend/functions/_shared/tomon-oqish.ts"
   ],
   "depends_on": [],
   "must_read": [
@@ -24,5 +25,5 @@
     "docs/HAR_TOMON.md"
   ],
   "production_write_allowed": false,
-  "note": "PR #1350 ustida. Migratsiyalar prodga qo'llanmagan: 20270302210000 dan keyin, 180000 -> 181000 -> 182000 -> 183000; rollback teskari tartibda."
+  "note": "PR #1350 ustida, #1354 dan keyin chiqadi. Migratsiyalar prodga qo'llanmagan: 20270302210000 dan keyin, 180000 -> 181000 -> 182000 -> 183000; rollback teskari tartibda."
 }

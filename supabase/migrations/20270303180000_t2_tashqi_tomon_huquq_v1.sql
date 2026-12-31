@@ -4,7 +4,8 @@
 -- 2) Davlat nazorati F-2/AOSR ni qabul qilmaydi (tekshiradi va predpisaniya yozadi), vakolat faqat 'korish', pul raqamlari NULL.
 -- 3) Bank, investor, sug'urta: faqat rahbar ochgan narsani ko'radi; fakt avto-ochilmaydi; qaror, tekshiruv, predpisaniya, to'lov xabari yo'q.
 -- 4) Grafik jami summalari faqat smeta ('shartnoma_xulosa') yoki fakt alohida ochilgan bo'lsa qaytadi.
--- 4b) Vakolatni faqat obyekt egasining buyurtmachisi beradi; har o'qish va qarorda qayta tekshiriladi. Obyekt egasi o'z ishiga nazoratchi bo'lmaydi. Yopilgan aloqada texnik qaror yo'q.
+-- 2b) Laboratoriya, subpudratchi, yetkazuvchi ham F-2/AOSR ni qabul qilmaydi; F-2 ni loyihachi, ekspertiza, mualliflik nazorati ham.
+-- 4b) Vakolatni faqat OBYEKTNING buyurtmachisi (subpudratchi obyektida - bosh pudratchi) beradi; har o'qish va qarorda qayta tekshiriladi. Obyekt egasi o'z ishiga nazoratchi bo'lmaydi. Yopilgan aloqada texnik qaror yo'q.
 -- 4c) Predpisaniya va tekshiruvni buyurtmachi va nazorat yozadi (laboratoriya, subpudratchi emas); qoralama tekshiruv faqat o'z obyektida davom etadi.
 -- 4d) Akt-sverka va grafik summasi: a'zoning o'zida pul huquqi (narx.read / financial.read) bo'lmasa NULL.
 -- 5) Kompaniyasiz texnadzor o'z shaxsiy ish joyi bilan taklifni STIRsiz qabul qiladi (boshqa rollarda STIR majburiy).
@@ -37,19 +38,43 @@ returns boolean language sql stable security definer set search_path = public, p
   select coalesce(public._t2_tomon_rolim_v1(p_kompaniya_id, p_aloqa_id) in ('bank', 'investor', 'sugurta'), false)
 $fn$;
 
--- F-2/AOSR bo'yicha qaror chiqarmaydigan tomon: davlat nazorati, bank, investor, sug'urta.
-create or replace function public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id bigint, p_aloqa_id bigint)
+-- F-2/AOSR bo'yicha qaror chiqarmaydigan tomon: davlat nazorati, bank, investor, sug'urta, laboratoriya, subpudratchi, yetkazuvchi, tashuvchi, texnika ijarasi.
+-- F-2 ni loyihachi, ekspertiza va mualliflik nazorati ham qabul qilmaydi. Pudratchi aktni shunday tomonga yuborsa buyurtmachisiz "tasdiqlangan" bo'lib qolmasin.
+create or replace function public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id bigint, p_aloqa_id bigint, p_resurs text)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $fn$
-  select coalesce(public._t2_tomon_rolim_v1(p_kompaniya_id, p_aloqa_id) = 'inspeksiya', false) or public._t2_tomon_moliyachi_mi_v1(p_kompaniya_id, p_aloqa_id)
+  select coalesce(r = any (array['inspeksiya', 'bank', 'investor', 'sugurta', 'laboratoriya', 'subpudratchi', 'brigada', 'yetkazuvchi', 'tashuvchi', 'texnika_ijarachi'])
+      or (p_resurs = 'f2' and r = any (array['loyihachi', 'ekspertiza', 'mualliflik_nazorati'])), false)
+    from (select public._t2_tomon_rolim_v1(p_kompaniya_id, p_aloqa_id) as r) z
 $fn$;
 
--- Shu kompaniya obyekt egasining BUYURTMACHISImi: amaldagi aloqada mening rolim buyurtmachi (davlat buyurtmachisi, direksiya ham).
--- _t2_tomon_mijoz_mi dan farqi: u «bosh pudratchi va sub emas» degani (bank, investor, laboratoriya ham o'tadi), bu esa aniq rol.
-create or replace function public._t2_tomon_buyurtmachi_mi_v1(p_kompaniya_id bigint, p_egasi bigint)
+-- Obyekt aynan SHU aloqa orqali ochilganmi (obyekt, loyiha yoki shartnoma darajasidagi amaldagi ruxsat). Ikki kompaniyada bir nechta aloqa bo'lsa (bank va buyurtmachi) rol aralashmasin.
+create or replace function public._t2_tomon_aloqa_obyekt_v1(p_aloqa_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $fn$
-  select p_kompaniya_id is distinct from p_egasi and exists (select 1 from public.t2_tomon_aloqa a
-    where a.holat = 'faol' and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = p_egasi) or (a.qabul_kompaniya_id = p_kompaniya_id and a.taklif_kompaniya_id = p_egasi))
-      and public._t2_tomon_rolim_v1(p_kompaniya_id, a.id) in ('buyurtmachi', 'buyurtmachi_davlat', 'direksiya'))
+  select exists (select 1 from public.t2_tomon_grant g
+      join public.t2_tomon_aloqa a on a.id = g.aloqa_id and a.holat = 'faol'
+      join public.t2_obyekt o on o.id = p_obyekt_id and o.kompaniya_id = g.beruvchi_kompaniya_id
+     where g.aloqa_id = p_aloqa_id and g.holat = 'faol' and g.oluvchi_kompaniya_id = p_kompaniya_id
+       and (g.obyekt_id = o.id or (g.loyiha_id is not null and o.loyiha_id = g.loyiha_id)
+            or (g.shartnoma_id is not null and exists (select 1 from public.t2_shartnoma_bog b where b.obyekt_id = o.id and b.shartnoma_id = g.shartnoma_id and b.holat = 'faol'))))
+$fn$;
+
+-- Obyekt menga ochilgan, lekin SHU aloqa orqali emas (boshqa aloqam orqali): bu aloqadagi rolim shu obyektga tegishli emas.
+create or replace function public._t2_tomon_boshqa_aloqada_v1(p_aloqa_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
+returns boolean language sql stable security definer set search_path = public, pg_temp as $fn$
+  select not public._t2_tomon_aloqa_obyekt_v1(p_aloqa_id, p_kompaniya_id, p_obyekt_id) and exists (select 1 from public.t2_obyekt o
+      join public.t2_tomon_aloqa a on a.holat = 'faol' and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = o.kompaniya_id) or (a.qabul_kompaniya_id = p_kompaniya_id and a.taklif_kompaniya_id = o.kompaniya_id))
+     where o.id = p_obyekt_id and a.id <> p_aloqa_id and public._t2_tomon_aloqa_obyekt_v1(a.id, p_kompaniya_id, o.id))
+$fn$;
+
+-- Shu kompaniya OBYEKTNING buyurtmachisimi: obyektni ochib bergan amaldagi aloqada mening rolim buyurtmachi (davlat buyurtmachisi, direksiya ham);
+-- subpudratchi obyektida esa unga ish bergan bosh pudratchi. Kompaniya bo'yicha emas, obyekt bo'yicha: 101 da bank, 102 da buyurtmachi bo'lgan tomon 101 da buyurtmachi emas.
+create or replace function public._t2_tomon_buyurtmachi_mi_v1(p_kompaniya_id bigint, p_obyekt_id bigint)
+returns boolean language sql stable security definer set search_path = public, pg_temp as $fn$
+  select exists (select 1 from public.t2_obyekt o
+      join public.t2_tomon_aloqa a on a.holat = 'faol' and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = o.kompaniya_id) or (a.qabul_kompaniya_id = p_kompaniya_id and a.taklif_kompaniya_id = o.kompaniya_id))
+     where o.id = p_obyekt_id and o.kompaniya_id <> p_kompaniya_id and public._t2_tomon_aloqa_obyekt_v1(a.id, p_kompaniya_id, o.id)
+      and (public._t2_tomon_rolim_v1(p_kompaniya_id, a.id) in ('buyurtmachi', 'buyurtmachi_davlat', 'direksiya')
+        or (public._t2_tomon_rolim_v1(p_kompaniya_id, a.id) = 'bosh_pudratchi' and public._t2_tomon_rolim_v1(o.kompaniya_id, a.id) in ('subpudratchi', 'brigada'))))
 $fn$;
 
 -- Vakolat haqiqatan amaldami: o'zi va aloqasi faol, bergan tomon obyekt egasining buyurtmachisi, vakil esa obyekt egasining o'zi emas.
@@ -60,15 +85,16 @@ returns boolean language sql stable security definer set search_path = public, p
       join public.t2_tomon_aloqa a on a.id = v.aloqa_id and a.holat = 'faol'
       join public.t2_obyekt o on o.id = v.obyekt_id
      where v.id = p_vakolat_id and v.holat = 'faol' and v.vakil_kompaniya_id <> o.kompaniya_id
-       and public._t2_tomon_buyurtmachi_mi_v1(v.beruvchi_kompaniya_id, o.kompaniya_id))
+       and public._t2_tomon_buyurtmachi_mi_v1(v.beruvchi_kompaniya_id, o.id))
 $fn$;
 
 -- Kim predpisaniya va tekshiruv yozadi: buyurtmachi, texnik/davlat/mualliflik nazorati, loyihachi; bosh pudratchi - faqat o'zi ish bergan tomonga.
 -- Laboratoriya, subpudratchi, yetkazuvchi, bank yozmaydi (savol va boshqa murojaat hammaga ochiq).
-create or replace function public._t2_tomon_predpisaniya_mi_v1(p_kompaniya_id bigint, p_aloqa_id bigint)
+create or replace function public._t2_tomon_predpisaniya_mi_v1(p_kompaniya_id bigint, p_aloqa_id bigint, p_obyekt_id bigint)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $fn$
   select coalesce(z.men in ('buyurtmachi', 'buyurtmachi_davlat', 'direksiya', 'texnadzor', 'inspeksiya', 'mualliflik_nazorati', 'loyihachi')
       or (z.men = 'bosh_pudratchi' and z.u in ('subpudratchi', 'brigada', 'yetkazuvchi', 'texnika_ijarachi', 'tashuvchi', 'laboratoriya')), false)
+     and not (p_obyekt_id is not null and public._t2_tomon_boshqa_aloqada_v1(p_aloqa_id, p_kompaniya_id, p_obyekt_id))
     from (select public._t2_tomon_rolim_v1(p_kompaniya_id, a.id) as men,
                  public._t2_tomon_rolim_v1(case when a.taklif_kompaniya_id = p_kompaniya_id then a.qabul_kompaniya_id else a.taklif_kompaniya_id end, a.id) as u
             from public.t2_tomon_aloqa a where a.id = p_aloqa_id) z
@@ -117,15 +143,15 @@ begin
     (1, 'public.t2_zakazchik_tolov_yoz_v1(bigint,bigint,bigint,bigint,numeric,date,text,text,uuid)', $q$_t2_tomon_tolov_azo_v1$q$, 1, $q$perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'qaror');$q$,
       $q$perform public._t2_tomon_tolov_azo_v1(p_actor_id, p_kompaniya_id);$q$),
     (2, 'public.t2_zakazchik_tolov_yoz_v1(bigint,bigint,bigint,bigint,numeric,date,text,text,uuid)', $q$not in ('texnadzor', 'inspeksiya'$q$, 1, $q$where a.holat = 'faol' and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = o.kompaniya_id)$q$,
-      $q$where a.holat = 'faol' and not public._t2_tomon_moliyachi_mi_v1(p_kompaniya_id, a.id)
+      $q$where a.holat = 'faol' and not public._t2_tomon_moliyachi_mi_v1(p_kompaniya_id, a.id) and not public._t2_tomon_boshqa_aloqada_v1(a.id, p_kompaniya_id, o.id)
      and coalesce(public._t2_tomon_rolim_v1(p_kompaniya_id, a.id), '') not in ('texnadzor', 'inspeksiya', 'mualliflik_nazorati', 'laboratoriya', 'loyihachi', 'ekspertiza')
      and ((a.taklif_kompaniya_id = p_kompaniya_id and a.qabul_kompaniya_id = o.kompaniya_id)$q$),
     (3, 'public.t2_zakazchik_tolov_bekor_v1(bigint,bigint,bigint)', $q$_t2_tomon_tolov_azo_v1$q$, 1, $q$perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'qaror');$q$,
       $q$perform public._t2_tomon_tolov_azo_v1(p_actor_id, p_kompaniya_id);$q$),
     (4, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$TOMON_QAROR_EMAS$q$, 1, $q$    if v_rol in ('texnadzor', 'inspeksiya') then v_tur := 'mustaqil';$q$,
       $q$    if p_qaror is distinct from 'korilmoqda' and q.resurs in ('f2', 'aosr')
-       and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, a.id) then
-      return jsonb_build_object('ok', false, 'code', 'TOMON_QAROR_EMAS', 'error', 'Davlat nazorati, bank va investor aktni qabul qilmaydi yoki rad etmaydi: bu buyurtmachi va texnik nazorat qarori');
+       and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, a.id, q.resurs) then
+      return jsonb_build_object('ok', false, 'code', 'TOMON_QAROR_EMAS', 'error', 'Bu tomon aktni qabul qilmaydi yoki rad etmaydi: qarorni buyurtmachi va texnik nazorat chiqaradi');
     end if;
     if v_rol in ('texnadzor', 'inspeksiya') then v_tur := 'mustaqil';$q$),
     (5, 'public.t2_tomon_qaror_v1(bigint,bigint,bigint,text,text)', $q$public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id)$q$, 1, $q$where v.holat = 'faol' and v.vakil_kompaniya_id = p_kompaniya_id and v.beruvchi_kompaniya_id = q.qabul_qiluvchi_kompaniya_id and v.obyekt_id = q.obyekt_id and q.resurs = any (v.resurslar)) then$q$,
@@ -133,8 +159,8 @@ begin
                    and public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id) is distinct from 'inspeksiya' and public._t2_vakolat_amalda_v1(v.id)) then$q$),
     (6, 'public.t2_nazorat_qaror_v1(bigint,bigint,bigint,text,text)', $q$TOMON_QAROR_EMAS$q$, 1, $q$  if q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id then
     if not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide') then$q$,
-      $q$  if q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id and q.resurs in ('f2', 'aosr') and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, q.aloqa_id) then
-    return jsonb_build_object('ok', false, 'code', 'TOMON_QAROR_EMAS', 'error', 'Davlat nazorati, bank va investor texnik qaror chiqarmaydi');
+      $q$  if q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id and q.resurs in ('f2', 'aosr') and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, q.aloqa_id, q.resurs) then
+    return jsonb_build_object('ok', false, 'code', 'TOMON_QAROR_EMAS', 'error', 'Bu tomon akt bo''yicha qaror chiqarmaydi: texnik qarorni buyurtmachi tayinlagan nazorat yozadi');
   end if;
   if q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id then
     if not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide') then$q$),
@@ -171,37 +197,41 @@ begin
          order by (v.vakil_kompaniya_id = p_kompaniya_id) desc, v.id limit 1;$q$),
     (19, 'public.t2_tomon_vakolat_ber_v1(bigint,bigint,bigint,bigint,text[],text[],uuid)', $q$BUYURTMACHI_EMAS$q$, 1, $q$  if v_ega is null or v_ega = p_kompaniya_id then return jsonb_build_object('ok', false, 'code', 'OBYEKT_NOTOGRI'); end if;$q$,
       $q$  if v_ega is null or v_ega = p_kompaniya_id then return jsonb_build_object('ok', false, 'code', 'OBYEKT_NOTOGRI'); end if;
-  if not public._t2_tomon_buyurtmachi_mi_v1(p_kompaniya_id, v_ega) then
+  if not public._t2_tomon_buyurtmachi_mi_v1(p_kompaniya_id, p_obyekt_id) then
     return jsonb_build_object('ok', false, 'code', 'BUYURTMACHI_EMAS', 'error', 'Nazoratchini faqat obyektning buyurtmachisi tayinlaydi');
   end if;
   if v_vakil = v_ega then
     return jsonb_build_object('ok', false, 'code', 'VAKIL_OBYEKT_EGASI', 'error', 'Obyektni qurayotgan kompaniya o''z ishiga nazoratchi bo''la olmaydi');
   end if;$q$),
     (20, 'public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$_t2_tomon_buyurtmachi_mi_v1$q$, 1, $q$if v_res is not null and v_ega <> v_oluvchi then$q$,
-      $q$if v_res is not null and v_ega <> v_oluvchi and public._t2_tomon_buyurtmachi_mi_v1(p_beruvchi, v_ega) then$q$),
+      $q$if v_res is not null and v_ega <> v_oluvchi and public._t2_tomon_buyurtmachi_mi_v1(p_beruvchi, v_ob) then$q$),
     (21, 'public.t2_nazorat_tayinlash_v1(bigint,bigint,bigint,bigint,uuid)', $q$t2_tomon_ruxsat_bor($q$, 1, $q$not public._t2_tomon_ruxsat_togri(p_kompaniya_id, v_ega, 'obyekt_holat', 'korish', p_obyekt_id)$q$,
       $q$not public.t2_tomon_ruxsat_bor(p_kompaniya_id, v_ega, 'obyekt_holat', 'korish', p_obyekt_id)$q$),
     (22, 'public._t2_tomon_navbat_v1(bigint,bigint,bigint)', $q$_t2_tomon_akt_qarorsiz_mi_v1$q$, 1, $q$v_mening := v_qaror and (v_tomon = 'qabul' or ($q$,
-      $q$v_mening := v_qaror and ((v_tomon = 'qabul' and not (q.resurs in ('f2', 'aosr') and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, q.aloqa_id))) or ($q$),
-    (23, 'public.t2_tomon_vakolat_ber_v1(bigint,bigint,bigint,bigint,text[],text[],uuid)', $q$INSPEKSIYA_FAQAT_KORISH$q$, 1, $q$  select kompaniya_id into v_ega from public.t2_obyekt where id = p_obyekt_id;$q$,
+      $q$v_mening := v_qaror and ((v_tomon = 'qabul' and not (q.resurs in ('f2', 'aosr') and public._t2_tomon_akt_qarorsiz_mi_v1(p_kompaniya_id, q.aloqa_id, q.resurs))) or ($q$),
+    (23, 'public._t2_tomon_navbat_v1(bigint,bigint,bigint)', $q$'qaror' = any (v.amallar) and public._t2_vakolat_amalda_v1(v.id)$q$, 1, $q$             and q.resurs = any (v.resurslar) and 'qaror' = any (v.amallar))));$q$,
+      $q$             and q.resurs = any (v.resurslar) and 'qaror' = any (v.amallar) and public._t2_vakolat_amalda_v1(v.id) and public._t2_tomon_rolim_v1(p_kompaniya_id, v.aloqa_id) is distinct from 'inspeksiya')));$q$),
+    (24, 'public.t2_nazorat_tayinlar_v1(bigint,bigint)', $q$kv.id = x.vakil_kompaniya_id where x.holat = 'faol' and public._t2_vakolat_amalda_v1(x.id)$q$, 1, $q$kv.id = x.vakil_kompaniya_id where x.holat = 'faol')$q$,
+      $q$kv.id = x.vakil_kompaniya_id where x.holat = 'faol' and public._t2_vakolat_amalda_v1(x.id))$q$),
+    (25, 'public.t2_tomon_vakolat_ber_v1(bigint,bigint,bigint,bigint,text[],text[],uuid)', $q$INSPEKSIYA_FAQAT_KORISH$q$, 1, $q$  select kompaniya_id into v_ega from public.t2_obyekt where id = p_obyekt_id;$q$,
       $q$  if public._t2_tomon_rolim_v1(v_vakil, a.id) = 'inspeksiya' and p_amallar && array['texnik_qaror', 'qaror'] then
     return jsonb_build_object('ok', false, 'code', 'INSPEKSIYA_FAQAT_KORISH', 'error', 'Davlat nazoratiga faqat ko''rish beriladi: akt bo''yicha qaror vakolati berilmaydi');
   end if;
   select kompaniya_id into v_ega from public.t2_obyekt where id = p_obyekt_id;$q$),
-    (24, 'public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$public._t2_tomon_rolim_v1(v_oluvchi, a.id)$q$, 1, $q$values (p_beruvchi, v_oluvchi, a.id, v_ob, v_res, array['korish', 'texnik_qaror'], p_actor_id)$q$,
+    (26, 'public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$public._t2_tomon_rolim_v1(v_oluvchi, a.id)$q$, 1, $q$values (p_beruvchi, v_oluvchi, a.id, v_ob, v_res, array['korish', 'texnik_qaror'], p_actor_id)$q$,
       $q$values (p_beruvchi, v_oluvchi, a.id, v_ob, v_res, case when public._t2_tomon_rolim_v1(v_oluvchi, a.id) = 'inspeksiya' then array['korish'] else array['korish', 'texnik_qaror'] end, p_actor_id)$q$),
-    (25, 'public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$'fakt', 'lab_natija']$q$, 1, $q$unnest(array['obyekt_holat', 'f2', 'aosr', 'hujjat', 'fakt']) x$q$,
+    (27, 'public._t2_tomon_doira_qollash(bigint,bigint,jsonb,bigint)', $q$'fakt', 'lab_natija']$q$, 1, $q$unnest(array['obyekt_holat', 'f2', 'aosr', 'hujjat', 'fakt']) x$q$,
       $q$unnest(array['obyekt_holat', 'f2', 'aosr', 'hujjat', 'fakt', 'lab_natija']) x$q$),
-    (26, 'public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) then$q$,
+    (28, 'public.t2_zakazchik_bugun_v1(bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) then$q$,
       $q$if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) or public._t2_tomon_pulsiz_mi_v1(p_kompaniya_id, v_egasi) then$q$),
-    (27, 'public.t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) then$q$,
+    (29, 'public.t2_zakazchik_obyektlar_v2(bigint,bigint,bigint,boolean)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) then$q$,
       $q$if public._t2_tomon_sub_mi(p_kompaniya_id, v_egasi) or public._t2_tomon_pulsiz_mi_v1(p_kompaniya_id, v_egasi) then$q$),
-    (28, 'public.t2_tomon_taqdim_tafsilot_v1(bigint,bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$if public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then v_u :=$q$,
+    (30, 'public.t2_tomon_taqdim_tafsilot_v1(bigint,bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$if public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then v_u :=$q$,
       $q$if public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) and q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id
      and not public._t2_tomon_pulsiz_mi_v1(p_kompaniya_id, q.taqdim_etuvchi_kompaniya_id) then v_u :=$q$),
-    (29, 'public.t2_zakazchik_sverka_v1(bigint,bigint,bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$  if v_eg is null then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Obyekt topilmadi yoki sizga ochilmagan'); end if;$q$,
+    (31, 'public.t2_zakazchik_sverka_v1(bigint,bigint,bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$  if v_eg is null then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Obyekt topilmadi yoki sizga ochilmagan'); end if;$q$,
       $q$  if v_eg is null or public._t2_tomon_pulsiz_mi_v1(p_kompaniya_id, v_eg) then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Obyekt topilmadi yoki sizga ochilmagan'); end if;$q$),
-    (30, 'public.t2_zakazchik_sverka_v1(bigint,bigint,bigint,bigint)', $q$'pul_korinadi', public._t2_tomon_pul_korinadi$q$, 1, $q$  return jsonb_build_object('ok', true, 'aktlar', v_akt,$q$,
+    (32, 'public.t2_zakazchik_sverka_v1(bigint,bigint,bigint,bigint)', $q$'pul_korinadi', public._t2_tomon_pul_korinadi$q$, 1, $q$  return jsonb_build_object('ok', true, 'aktlar', v_akt,$q$,
       $q$  -- A'zoning o'zida pul huquqi bo'lmasa: hujjat raqami va sanasi qoladi, summa NULL (0 emas).
   if not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then
     select jsonb_agg(e || jsonb_build_object('qqs_bilan', null) order by n) into v_akt from jsonb_array_elements(v_akt) with ordinality z(e, n);
@@ -211,46 +241,46 @@ begin
     v_tl := case when cardinality(v_tol) > 0 then coalesce(v_tl, '[]'::jsonb) end; v_f3 := case when cardinality(v_tol) > 0 then coalesce(v_f3, '[]'::jsonb) end;
   end if;
   return jsonb_build_object('pul_korinadi', public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id)) || jsonb_build_object('ok', true, 'aktlar', v_akt,$q$),
-    (31, 'public.t2_tomon_grafik_v1(bigint,bigint,bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$case when not v_sub and jsonb_typeof(v->k) = 'object' then$q$,
+    (33, 'public.t2_tomon_grafik_v1(bigint,bigint,bigint,bigint)', $q$_t2_tomon_pulsiz_mi_v1$q$, 1, $q$case when not v_sub and jsonb_typeof(v->k) = 'object' then$q$,
       $q$case when not v_sub and not public._t2_tomon_pulsiz_mi_v1(p_kompaniya_id, p_beruvchi_kompaniya_id)
              and public.t2_tomon_ruxsat_bor(p_kompaniya_id, p_beruvchi_kompaniya_id, case k when 'paket_smeta' then 'shartnoma_xulosa' else 'fakt' end, 'korish', p_obyekt_id)
              and public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id)
              and jsonb_typeof(v->k) = 'object' then$q$),
-    (32, 'public.t2_tomon_grafik_v1(bigint,bigint,bigint,bigint)', $q$(p_kompaniya_id, p_beruvchi_kompaniya_id) and public._t2_tomon_pul_korinadi($q$, 1, $q$not public._t2_tomon_mijoz_mi(p_kompaniya_id, p_beruvchi_kompaniya_id) then return v; end if;$q$,
+    (34, 'public.t2_tomon_grafik_v1(bigint,bigint,bigint,bigint)', $q$(p_kompaniya_id, p_beruvchi_kompaniya_id) and public._t2_tomon_pul_korinadi($q$, 1, $q$not public._t2_tomon_mijoz_mi(p_kompaniya_id, p_beruvchi_kompaniya_id) then return v; end if;$q$,
       $q$not public._t2_tomon_mijoz_mi(p_kompaniya_id, p_beruvchi_kompaniya_id) and public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then return v; end if;$q$),
-    (33, 'public.t2_tomon_grafik_v1(bigint,bigint,bigint,bigint)', $q$if v_sub or not public._t2_tomon_pul_korinadi($q$, 1, $q$  if v_sub or not public.t2_tomon_ruxsat_bor($q$,
+    (35, 'public.t2_tomon_grafik_v1(bigint,bigint,bigint,bigint)', $q$if v_sub or not public._t2_tomon_pul_korinadi($q$, 1, $q$  if v_sub or not public.t2_tomon_ruxsat_bor($q$,
       $q$  if v_sub or not public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) or not public.t2_tomon_ruxsat_bor($q$),
-    (34, 'public.t2_tomon_grant_saqla_v1(bigint,bigint,bigint,jsonb)', $q$MOLIYACHI_FAQAT_KORISH$q$, 1, $q$    v_loyiha := nullif(e->>'loyiha_id', '')::bigint; v_obyekt :=$q$,
+    (36, 'public.t2_tomon_grant_saqla_v1(bigint,bigint,bigint,jsonb)', $q$MOLIYACHI_FAQAT_KORISH$q$, 1, $q$    v_loyiha := nullif(e->>'loyiha_id', '')::bigint; v_obyekt :=$q$,
       $q$    if public._t2_tomon_moliyachi_mi_v1(v_qarshi, a.id) and not (v_amallar <@ array['korish', 'tafsilot']) then
       return jsonb_build_object('ok', false, 'code', 'MOLIYACHI_FAQAT_KORISH', 'error', 'Bank, investor va sug''urtaga faqat ko''rish ochiladi');
     end if;
     v_loyiha := nullif(e->>'loyiha_id', '')::bigint; v_obyekt :=$q$),
-    (35, 'public.t2_tomon_grant_saqla_v1(bigint,bigint,bigint,jsonb)', $q$and not public._t2_tomon_moliyachi_mi_v1(v_qarshi, a.id)
+    (37, 'public.t2_tomon_grant_saqla_v1(bigint,bigint,bigint,jsonb)', $q$and not public._t2_tomon_moliyachi_mi_v1(v_qarshi, a.id)
        and exists$q$, 1, $q$    if r.kalit = 'obyekt_holat' and 'korish' = any (v_amallar)
        and exists$q$,
       $q$    if r.kalit = 'obyekt_holat' and 'korish' = any (v_amallar)
        and not public._t2_tomon_moliyachi_mi_v1(v_qarshi, a.id)
        and exists$q$),
-    (36, 'public.t2_nazorat_tekshiruv_yoz_v1(bigint,bigint,uuid,bigint,bigint,bigint,date,text,text,jsonb,text,boolean,integer)', $q$_t2_tomon_predpisaniya_mi_v1$q$, 1, $q$    v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);$q$,
-      $q$    if not public._t2_tomon_predpisaniya_mi_v1(p_kompaniya_id, a.id) then
+    (38, 'public.t2_nazorat_tekshiruv_yoz_v1(bigint,bigint,uuid,bigint,bigint,bigint,date,text,text,jsonb,text,boolean,integer)', $q$_t2_tomon_predpisaniya_mi_v1$q$, 1, $q$    v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);$q$,
+      $q$    if not public._t2_tomon_predpisaniya_mi_v1(p_kompaniya_id, a.id, p_obyekt_id) then
       return jsonb_build_object('ok', false, 'code', 'ROL_NOTOGRI', 'error', 'Tekshiruvni buyurtmachi yoki nazorat tomoni yozadi');
     end if;
     v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);$q$),
-    (37, 'public.t2_nazorat_tekshiruv_yoz_v1(bigint,bigint,uuid,bigint,bigint,bigint,date,text,text,jsonb,text,boolean,integer)', $q$t.obyekt_id is distinct from p_obyekt_id$q$, 1, $q$  if t.holat = 'yakunlandi' then$q$,
+    (39, 'public.t2_nazorat_tekshiruv_yoz_v1(bigint,bigint,uuid,bigint,bigint,bigint,date,text,text,jsonb,text,boolean,integer)', $q$t.obyekt_id is distinct from p_obyekt_id$q$, 1, $q$  if t.holat = 'yakunlandi' then$q$,
       $q$  -- Qoralama faqat o'z obyekti va o'z aloqasida davom etadi (boshqa obyekt nomi bilan predpisaniya ketmasin).
   if t.obyekt_id is distinct from p_obyekt_id or (ob.kompaniya_id <> p_kompaniya_id and t.aloqa_id is distinct from p_aloqa_id) then
     return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Tekshiruv bu obyektga tegishli emas');
   end if;
   if t.holat = 'yakunlandi' then$q$),
-    (38, 'public.t2_tomon_murojaat_yarat_v1(bigint,bigint,bigint,text,text,text,text,date,bigint,text,uuid)', $q$_t2_tomon_predpisaniya_mi_v1$q$, 1, $q$  v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);$q$,
+    (40, 'public.t2_tomon_murojaat_yarat_v1(bigint,bigint,bigint,text,text,text,text,date,bigint,text,uuid)', $q$_t2_tomon_predpisaniya_mi_v1$q$, 1, $q$  v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);$q$,
       $q$  if p_turi in ('predpisaniya', 'remark') and public._t2_tomon_moliyachi_mi_v1(p_kompaniya_id, a.id) then
     return jsonb_build_object('ok', false, 'code', 'ROL_NOTOGRI', 'error', 'Bank va investor predpisaniya yoki remark yozmaydi');
   end if;
-  if p_turi = 'predpisaniya' and not public._t2_tomon_predpisaniya_mi_v1(p_kompaniya_id, a.id) then
+  if p_turi = 'predpisaniya' and not public._t2_tomon_predpisaniya_mi_v1(p_kompaniya_id, a.id, p_obyekt_id) then
     return jsonb_build_object('ok', false, 'code', 'ROL_NOTOGRI', 'error', 'Predpisaniyani buyurtmachi yoki nazorat tomoni yozadi. Savol yoki boshqa murojaat yozishingiz mumkin');
   end if;
   v_ij := public._t2_tomon_qarshi(a, p_kompaniya_id);$q$),
-    (39, 'public.t2_kompaniya_taklif_qabul_v1(bigint,text,text,bigint,text,text,text,uuid)', $q$/* yakka_texnadzor_v1 */$q$, 1, $q$  v_inn := coalesce(v_inn, a.qabul_inn);
+    (41, 'public.t2_kompaniya_taklif_qabul_v1(bigint,text,text,bigint,text,text,text,uuid)', $q$/* yakka_texnadzor_v1 */$q$, 1, $q$  v_inn := coalesce(v_inn, a.qabul_inn);
   if v_inn is null or v_inn !~ '^[0-9]{9}$' then$q$,
       $q$  v_inn := coalesce(v_inn, a.qabul_inn, case when v_rejim = 'mavjud' and public._t2_yakka_texnadzor_mi_v1(p_actor_id, p_mavjud_kompaniya_id, a.qabul_rol) /* yakka_texnadzor_v1 */
     then (select nullif(btrim(coalesce(k.inn, '')), '') from public.t2_kompaniya k where k.id = p_mavjud_kompaniya_id) end);
@@ -270,19 +300,23 @@ end $mig$;
 
 revoke all on function public._t2_tomon_rolim_v1(bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_tomon_moliyachi_mi_v1(bigint,bigint) from public, anon, authenticated;
-revoke all on function public._t2_tomon_akt_qarorsiz_mi_v1(bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_tomon_akt_qarorsiz_mi_v1(bigint,bigint,text) from public, anon, authenticated;
+revoke all on function public._t2_tomon_aloqa_obyekt_v1(bigint,bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_tomon_boshqa_aloqada_v1(bigint,bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_tomon_buyurtmachi_mi_v1(bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_vakolat_amalda_v1(bigint) from public, anon, authenticated;
-revoke all on function public._t2_tomon_predpisaniya_mi_v1(bigint,bigint) from public, anon, authenticated;
+revoke all on function public._t2_tomon_predpisaniya_mi_v1(bigint,bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_tomon_pulsiz_mi_v1(bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_tomon_tolov_azo_v1(bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_yakka_texnadzor_mi_v1(bigint,bigint,text) from public, anon, authenticated;
 grant execute on function public._t2_tomon_rolim_v1(bigint,bigint) to service_role;
 grant execute on function public._t2_tomon_moliyachi_mi_v1(bigint,bigint) to service_role;
-grant execute on function public._t2_tomon_akt_qarorsiz_mi_v1(bigint,bigint) to service_role;
+grant execute on function public._t2_tomon_akt_qarorsiz_mi_v1(bigint,bigint,text) to service_role;
+grant execute on function public._t2_tomon_aloqa_obyekt_v1(bigint,bigint,bigint) to service_role;
+grant execute on function public._t2_tomon_boshqa_aloqada_v1(bigint,bigint,bigint) to service_role;
 grant execute on function public._t2_tomon_buyurtmachi_mi_v1(bigint,bigint) to service_role;
 grant execute on function public._t2_vakolat_amalda_v1(bigint) to service_role;
-grant execute on function public._t2_tomon_predpisaniya_mi_v1(bigint,bigint) to service_role;
+grant execute on function public._t2_tomon_predpisaniya_mi_v1(bigint,bigint,bigint) to service_role;
 grant execute on function public._t2_tomon_pulsiz_mi_v1(bigint,bigint) to service_role;
 grant execute on function public._t2_tomon_tolov_azo_v1(bigint,bigint) to service_role;
 grant execute on function public._t2_yakka_texnadzor_mi_v1(bigint,bigint,text) to service_role;

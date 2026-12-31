@@ -20,21 +20,27 @@ begin
       $q$where m.aosr_id = p_aosr_id and$q$),
     (7, 'public.t2_aosr_qayta_yubor_v1(bigint,bigint,bigint,text,uuid)', $q$m.turi <> 'korik_chaqiruv'$q$, 1, $q$where m.aosr_id = a.id and m.turi <> 'korik_chaqiruv' and m.holat = 'ochiq'$q$,
       $q$where m.aosr_id = a.id and m.holat = 'ochiq'$q$),
-    (8, 'public._t2_aosr_tasdiq_qorovul()', $q$m.turi <> 'korik_chaqiruv'$q$, 1, $q$where m.aosr_id = new.id and m.turi <> 'korik_chaqiruv' and m.holat in$q$,
+    (8, 'public._t2_aosr_tasdiq_qorovul()', $q$Akt qabul qilindi$q$, 1, $q$    update public.t2_tomon_murojaat set holat = 'yopildi', yopildi_vaqti = now(), yopish_izoh = 'Akt qabul qilindi', versiya = versiya + 1, yangilandi = now()
+     where aosr_id = new.id and turi = 'korik_chaqiruv' and holat in ('ochiq', 'bajarildi');
+    v := public._t2_lab_aosr_holat(new.id);$q$,
+      $q$    v := public._t2_lab_aosr_holat(new.id);$q$),
+    (9, 'public._t2_aosr_tasdiq_qorovul()', $q$m.turi <> 'korik_chaqiruv'$q$, 1, $q$where m.aosr_id = new.id and m.turi <> 'korik_chaqiruv' and m.holat in$q$,
       $q$where m.aosr_id = new.id and m.holat in$q$),
-    (9, 'public.t2_tomon_murojaat_royxat_v1(bigint,bigint,text,text,bigint,integer)', $q$m.turi = 'korik_chaqiruv' and m.obyekt_id in$q$, 1, $q$             and public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish))
-         or (m.turi = 'korik_chaqiruv' and m.obyekt_id in (select v.obyekt_id from public.t2_tomon_vakolat v where v.vakil_kompaniya_id = p_kompaniya_id and v.holat = 'faol')
-             and public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish)))$q$,
-      $q$             and public._t2_murojaat_menda_v1(p_kompaniya_id, m, p_yonalish)))$q$),
-    (10, 'public._t2_tomon_hodisa_oluvchi_v1(bigint,bigint,bigint)', $q$_t2_chaqiruv_vakillari_v1$q$, 1, $q$unnest(array[m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)] || public._t2_chaqiruv_vakillari_v1(m)) x$q$,
+    (10, 'public._t2_murojaat_vakil_idlar_v1(bigint,text,boolean)', $q$x.turi = 'korik_chaqiruv'$q$, 1, $q$x.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)))
+        or (x.turi = 'korik_chaqiruv' and p_kompaniya_id not in (x.beruvchi_kompaniya_id, x.ijrochi_kompaniya_id)
+            and x.obyekt_id in (select v.obyekt_id from public.t2_tomon_vakolat v where v.vakil_kompaniya_id = p_kompaniya_id and v.holat = 'faol'))
+  ), k as$q$,
+      $q$x.ijrochi_kompaniya_id in (a.taklif_kompaniya_id, a.qabul_kompaniya_id)))
+  ), k as$q$),
+    (11, 'public._t2_tomon_hodisa_oluvchi_v1(bigint,bigint,bigint)', $q$_t2_chaqiruv_vakillari_v1$q$, 1, $q$unnest(array[m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)] || public._t2_chaqiruv_vakillari_v1(m)) x$q$,
       $q$unnest(array[m.beruvchi_kompaniya_id, m.ijrochi_kompaniya_id, public._t2_murojaat_nomidan_v1(m)]) x$q$),
-    (11, 'public._t2_murojaat_menda_v1(bigint,public.t2_tomon_murojaat,text)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$when 'menga' then p_m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)
+    (12, 'public._t2_murojaat_menda_v1(bigint,public.t2_tomon_murojaat,text)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$when 'menga' then p_m.ijrochi_kompaniya_id = p_kompaniya_id or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)
     when 'mendan' then (p_m.ijrochi_kompaniya_id <> p_kompaniya_id and not public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)) or$q$,
       $q$when 'menga' then p_m.ijrochi_kompaniya_id = p_kompaniya_id
     when 'mendan' then p_m.ijrochi_kompaniya_id <> p_kompaniya_id or$q$),
-    (12, 'public._t2_murojaat_tomoni_v1(bigint,public.t2_tomon_murojaat)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$    when n.id is null then p_kompaniya_id in (p_m.beruvchi_kompaniya_id, p_m.ijrochi_kompaniya_id) or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)$q$,
+    (13, 'public._t2_murojaat_tomoni_v1(bigint,public.t2_tomon_murojaat)', $q$_t2_chaqiruv_vakilimi_v1$q$, 1, $q$    when n.id is null then p_kompaniya_id in (p_m.beruvchi_kompaniya_id, p_m.ijrochi_kompaniya_id) or public._t2_chaqiruv_vakilimi_v1(p_kompaniya_id, p_m)$q$,
       $q$    when n.id is null then p_kompaniya_id in (p_m.beruvchi_kompaniya_id, p_m.ijrochi_kompaniya_id)$q$),
-    (13, 'public.t2_tomon_murojaat_yarat_v1(bigint,bigint,bigint,text,text,text,text,date,bigint,text,uuid)', $q$KORIK_SANA_KERAK$q$, 1, $q$  if p_turi = 'korik_chaqiruv' and (p_muddat is null or p_muddat < current_date
+    (14, 'public.t2_tomon_murojaat_yarat_v1(bigint,bigint,bigint,text,text,text,text,date,bigint,text,uuid)', $q$KORIK_SANA_KERAK$q$, 1, $q$  if p_turi = 'korik_chaqiruv' and (p_muddat is null or p_muddat < current_date
      or not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id) or not public._t2_chaqiruv_roli_v1(p_kompaniya_id, a.id)) then
     return jsonb_build_object('ok', false, 'code', 'KORIK_SANA_KERAK', 'error', 'Ko''rikka chaqirish uchun o''z obyektingizni, bugundan keyingi sanani va buyurtmachi yoki nazorat tomonini tanlang');
   end if;

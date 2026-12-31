@@ -1406,7 +1406,7 @@ export const onRequestPost: PagesFunction<{
       ms,
       ...(sekin ? { sekin: true } : {}),
       /* Ekran «0» yoki «narxsiz» o'rniga sababini ayta olsin. */
-      ...(narxYopiq ? { narx_yopiq: true } : {}),
+      ...(narxYopiq ? { pul_yopiq: true } : {}),
     });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);

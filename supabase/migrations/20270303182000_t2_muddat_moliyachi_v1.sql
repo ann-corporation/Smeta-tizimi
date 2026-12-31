@@ -79,6 +79,8 @@ returns jsonb language sql stable security definer set search_path = public, pg_
         from jsonb_each(z.e) k) end order by z.n), '[]'::jsonb)
     from jsonb_array_elements(coalesce(p_qatorlar, '[]'::jsonb)) with ordinality z(e, n)
     cross join (select public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) as pul) p
+    -- Bir kompaniya bilan ikki aloqa (bank va buyurtmachi): obyekt faqat uni ochgan aloqa qatorida qoladi, boshqa rol bilan to'liq ko'rinib ketmaydi.
+   where not public._t2_tomon_boshqa_aloqada_v1((z.e->>'aloqa_id')::bigint, p_kompaniya_id, (z.e->>'obyekt_id')::bigint)
 $fn$;
 
 create or replace function public.t2_shartnoma_muddat_ol_v1(p_actor_id bigint, p_kompaniya_id bigint, p_shartnoma_id bigint)
