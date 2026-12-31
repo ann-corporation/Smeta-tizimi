@@ -19,6 +19,8 @@ function sozlama() {
   s.soro.korrektirovka_nomzod_v1 = () => { const n = [NOM, OSHGAN].filter((x) => !satrlar.some((z) => z.qator_id === x.qator_id)); return { ok: true, soni: { qoshimcha: n.filter((x) => x.tur === 'qoshimcha').length, oshgan: n.filter((x) => x.tur === 'oshgan').length }, cheklandi: false, nomzodlar: n }; };
   s.soro.korrektirovka_ol_v1 = () => ({ ok: true, shartnoma, paketlar: bor ? [{ ...k, qator_soni: satrlar.length, qatorlar: satrlar,
     hisob: { qoshiladi: paket, ayriladi: null, jami: paket, narxsiz_soni: 0, smetasiz_soni: 0, toliq: true, qatorlar: Object.fromEntries(satrlar.map((x) => [x.id, { ustamasiz: 900_000 / satrlar.length, narxsiz: 0 }])) } }] : [] });
+  // Smeta qatlami bu sinovda kerak emas: sahifa jamini daraxtdan ko'rsatadi.
+  s.soro.smeta_ozgarish_qatlam_v1 = () => ({ ok: false, error: 'E2E_MOCK' });
   s.yoz.korrektirovka_yoz_v1 = (t) => {
     const m = t.malumot as Record<string, unknown>;
     if (t.korrektirovka_amal === 'yarat') bor = true;

@@ -15,7 +15,7 @@ export function F2Ogohlar({ d, obyektId }: { d: ReturnType<typeof useF2Ogoh>; ob
       return (
         <div key={`${m.kod}-${i}`} className="fz-note fz-note--warn" data-testid={`f2-ogoh-${m.kod}`}><ShieldAlert /><div className="min-w-0 space-y-1">
           <p><b>{m.sarlavha}.</b> {m.matn}</p>
-          {m.qismlar && m.qismlar.length > 0 && <ul className="list-disc pl-4 text-[12px]" aria-label={t('Hisoblangan qismlar')}>{m.qismlar.map((q) => <li key={`${q.tur}-${q.id}`} className="[overflow-wrap:anywhere]">{qismMatni(q)} <span className="fz-chip">{qismSababi(q)}</span></li>)}</ul>}
+          {m.qismlar && m.qismlar.length > 0 && <ul className="list-disc pl-4 text-[12px]" aria-label={t('Hisoblangan qismlar')}>{m.qismlar.map((q) => <li key={`${q.tur}-${q.id}`} className="[overflow-wrap:anywhere]">{qismMatni(q)} <b className="font-medium">({qismSababi(q)})</b></li>)}</ul>}
           {m.manba && <p className="text-[12px]">{t('Manba')}: {m.manba}</p>}
           <p className="text-[12px]">{m.qadam}{' '}
             {m.kod === 'SHARTNOMA_SUMMASI' && <><Link className="font-medium underline" to="/admin/shartnoma-liniya">{t('Shartnomalarni ochish')}</Link> · <Link className="font-medium underline" to={`/admin/nakopitelniy?obyekt=${obyektId}&ds=1#shartnoma-svod`}>{t('Kelishuvni kiritish')}</Link></>}
