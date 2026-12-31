@@ -43,4 +43,4 @@ export const ijaraKunImzo = (k: number, ijaraId: number, sanalar?: string[]) =>
 export const ijaraAktYoz = (k: number, ijaraId: number, oy: string) =>
   tomonYoz<{ id: number; soat_jami: number; miqdor: number; summa_qqs_siz: number; holat: IjaraAktHolat }>('texnika_akt_yoz', k, { ijara_id: ijaraId, oy });
 export const ijaraAktAmal = (k: number, aktId: number, amal: 'yubor' | 'qabul' | 'tuzatish', izoh?: string) =>
-  tomonYoz<{ holat: IjaraAktHolat; summa_qqs_siz?: number }>('texnika_akt_amal', k, { akt_id: aktId, amal, izoh: izoh || null });
+  tomonYoz<{ holat: IjaraAktHolat; summa_qqs_siz?: number }>('texnika_akt_amal', k, { akt_id: aktId, harakat: amal, izoh: izoh || null });

@@ -1,0 +1,34 @@
+{
+  "Norma — bajarilgan ish bo‘yicha; kelgan va sarflangan — obyekt skladi yozuvidan, «—» yozuv yo‘qligini bildiradi": {
+    "ru": "Норма — по выполненной работе; поступило и израсходовано — по записям склада объекта, «—» означает, что записи нет",
+    "en": "Norm is based on completed work; received and used come from the site store records, “—” means there is no record"
+  },
+  "obyektga kelgan": {
+    "ru": "поступило на объект",
+    "en": "received on site"
+  },
+  "sarflangan": {
+    "ru": "израсходовано",
+    "en": "used"
+  },
+  "Fakt va F2 ustamasiz ko‘rsatilmoqda.": {
+    "ru": "Факт и Ф2 показаны без наценки.",
+    "en": "Fact and F2 are shown without markup."
+  },
+  "Material hajmlari o‘qilmadi.": {
+    "ru": "Объёмы материалов не прочитаны.",
+    "en": "Material quantities could not be read."
+  },
+  "Rasmiy M-29 hujjati tasdiqlangan F-2 asosida tuziladi, uni PTO yoki prorab chiqaradi.": {
+    "ru": "Официальная М-29 составляется по утверждённой Ф-2, её выпускает ПТО или прораб.",
+    "en": "The official M-29 is based on the approved F-2 and is issued by the PTO or the foreman."
+  },
+  "Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.": {
+    "ru": "Вам открыт не весь проект: укажите подписанта на уровне объекта.",
+    "en": "The whole project is not open to you: set the signatory at object level."
+  },
+  "Buyurtmachi qabul qilgan F-2 summasi o‘zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.": {
+    "ru": "Сумма Ф-2, принятой заказчиком, не меняется. Для исправления составьте сторно или корректировочную Ф-2.",
+    "en": "The amount of an F-2 accepted by the customer does not change. To correct it, issue a reversal or a correction F-2."
+  }
+}

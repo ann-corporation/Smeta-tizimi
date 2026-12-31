@@ -541,8 +541,9 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       return { p_kompaniya_id, p_ijara_id: son(so.ijara_id), p_oy: String(so.oy) };
     case 'texnika_akt_amal':
       if (!sonmi(so.akt_id)) return 'akt_id kerak';
-      if (so.amal !== 'yubor' && so.amal !== 'qabul' && so.amal !== 'tuzatish') return 'amal: yubor | qabul | tuzatish';
-      return { p_kompaniya_id, p_akt_id: son(so.akt_id), p_amal: so.amal, p_izoh: matn(so.izoh, 1000) };
+      // `amal` so'rovda buyruq nomi bilan band: harakat alohida maydonda (ilgari akt hech qachon yuborilmasdi — 400).
+      if (!['yubor', 'qabul', 'tuzatish'].includes(String(so.harakat ?? so.amal))) return 'harakat: yubor | qabul | tuzatish';
+      return { p_kompaniya_id, p_akt_id: son(so.akt_id), p_amal: String(so.harakat ?? so.amal), p_izoh: matn(so.izoh, 1000) };
     case 'sub_akt_yubor':
       if (!sonmi(so.sub_akt_id)) return 'sub_akt_id kerak';
       return { p_kompaniya_id, p_sub_akt_id: son(so.sub_akt_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
@@ -750,6 +751,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   if (/AOSR_LAB_KUTILMOQDA/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_LAB_KUTILMOQDA', error: 'Sinov natijasi kutilmoqda — protokol kelmaguncha akt tasdiqlanmaydi' } };
   if (/LAB_SINOV_KUTILMOQDA/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_SINOV_KUTILMOQDA', error: 'Sinov natijasi kutilmoqda — protokol kelmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/LAB_MOS_EMAS/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_MOS_EMAS', error: 'Majburiy sinov natijasi «mos emas» — qayta sinovdan mos chiqmaguncha АОСР tasdiqqa yuborilmaydi' } };
+  if (code === 'P0001' && /^F2_SUMMA_ANIQLANMAGAN\b/.test(msg)) return { status: 409, body: { ok: false, code: 'F2_SUMMA_ANIQLANMAGAN', error: 'Bu F-2 summasi reestrdagi raqamdan farq qiladi. Avval pudratchi to‘g‘ri summani tasdiqlasin, shundan keyin qabul qilinadi' } };
   if (/AOSR_REMARK_OCHIQ/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_REMARK_OCHIQ', error: 'Akt bo‘yicha yopilmagan remark bor — avval remarklarni yoping' } };
   if (code === '23514' && /SUB_KUN_QABUL_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'SUB_KUN_QABUL_KERAK', error: 'Kunlik yozuvlar PTO tomonidan qabul qilinmagan - avval «Qabul qilinganlardan to‘ldirish»' } };
   if (code === '23514' && /ZANJIR_QABUL_QAROR_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'ZANJIR_QABUL_QAROR_KERAK', error: 'Pastki darajadagi subpudratchi aktini qabul qilish qoidasi hali tasdiqlanmagan — akt yuborilgan holatda qoladi' } };

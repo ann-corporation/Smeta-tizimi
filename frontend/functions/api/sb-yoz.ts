@@ -2459,6 +2459,9 @@ export const onRequestPost: PagesFunction<{
     /* ══════════ XARAJAT YOZISH ══════════ */
     } else if (amal === 'xarajat_yoz') {
       const summa = Number(so.summa);
+      /* Kompaniya har doim aniq: usiz SQL xarajatni bazadagi birinchi kompaniyaga yozardi. */
+      const xarajatKompaniya = Number(so.kompaniya_id) || (sess.kompaniyalar?.length === 1 ? sess.kompaniyalar[0].kompaniya_id : 0);
+      if (!xarajatKompaniya) return Response.json({ ok: false, code: 'KOMPANIYA_REQUIRED', error: 'Kompaniyani tanlang' }, { status: 400 });
       if (!Number.isFinite(summa) || summa === 0) {
         return Response.json({ ok: false, error: 'summa 0 yoki bo\'sh bo\'lishi mumkin emas' });
       }
@@ -2473,6 +2476,7 @@ export const onRequestPost: PagesFunction<{
         p_sana: so.sana || null,
         p_izoh: so.izoh ? String(so.izoh).slice(0, 500) : null,
         p_operation_id: so.operation_id,
+        p_kompaniya_id: xarajatKompaniya,
         p_manba: 'frontend',
         p_kim: sess.email || '',
       };
