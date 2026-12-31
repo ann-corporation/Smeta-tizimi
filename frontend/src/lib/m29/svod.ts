@@ -5,7 +5,7 @@
 import type { M29DavrHolati } from '../../api/t2-m29';
 import { m29PulKesim, m29PulNomalum } from '../m29-korinish';
 import type { KatKesim } from '../ustamali-summa';
-import { m29Hisobla, type M29Kirish, type M29Natija } from './index';
+import { m29Hisobla, type M29Alohida, type M29Kirish, type M29Natija } from './index';
 
 export type M29OyXulosa = {
   davr: string;
@@ -27,6 +27,8 @@ export type M29OyXulosa = {
   sababsizSoni: number | null;
   /** Smetada yo'q, shu oyda chiqarilgan material. */
   smetadaYoqSoni: number;
+  /** Shu oyda markaziy ombordan to'g'ridan berilgan (sarfi yozilmagan, faktga kirmagan) materiallar; null — o'qilmagan. */
+  togridanSoni: number | null;
   f2Tasdiq: number; f2Qoralama: number;
   /** Spisaniya va M-29 bajarilishi; null — o'qilmagan. */
   holat: { spisaniya: string | null; bajarildi: boolean } | null;
@@ -36,7 +38,8 @@ const EPS = 1e-9;
 
 export function m29OyXulosa(n: M29Natija, kirish: M29Kirish, davrlar: readonly M29DavrHolati[] | null): M29OyXulosa {
   const mats = n.guruhlar.flatMap((g) => g.materiallar);
-  const oyda = mats.filter((m) => m.normaOy == null || Math.abs(m.normaOy) > EPS || m.faktMalumOy != null || [m.balans?.kirim, m.balans?.chiqim, m.balans?.kochKirim, m.balans?.kochChiqim].some((x) => Math.abs(x ?? 0) > EPS));
+  const togridan = (m: { togridan?: M29Alohida | null }) => !!m.togridan && (m.togridan.oy == null || Math.abs(m.togridan.oy) > EPS);
+  const oyda = mats.filter((m) => togridan(m) || m.normaOy == null || Math.abs(m.normaOy) > EPS || m.faktMalumOy != null || [m.balans?.kirim, m.balans?.chiqim, m.balans?.kochKirim, m.balans?.kochChiqim].some((x) => Math.abs(x ?? 0) > EPS));
   const aktlar = new Map<string, boolean>();
   for (const f of kirish.f2) if (f.oy.slice(0, 7) === n.davr && f.akt_holat !== 'bekor') aktlar.set(String(f.akt_id ?? `${f.oy}|${f.akt_holat}`), f.akt_holat === 'tasdiqlangan');
   const tasdiq = [...aktlar.values()].filter(Boolean).length;
@@ -53,6 +56,7 @@ export function m29OyXulosa(n: M29Natija, kirish: M29Kirish, davrlar: readonly M
     tuzatishSoni: oyda.filter((m) => m.tuzatishOy != null).length,
     sababsizSoni: kirish.sabablar == null ? null : oyda.filter((m) => (m.farqOy ?? 0) > EPS && !m.sabab).length,
     smetadaYoqSoni: n.smetadaYoq.filter((s) => s.chiqimOy == null || s.chiqimOy > EPS).length,
+    togridanSoni: kirish.togridan === null ? null : oyda.filter(togridan).length + n.smetadaYoq.filter(togridan).length,
     f2Tasdiq: tasdiq, f2Qoralama: aktlar.size - tasdiq,
     holat: davrlar == null ? null : { spisaniya: h?.spisaniya ?? null, bajarildi: h?.bajarildi ?? false },
   };

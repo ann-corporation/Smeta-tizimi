@@ -10,7 +10,7 @@
  */
 import { sbOqi, yozAmali, yangiOperationId, type AktNatija } from './supabase';
 import { vaqtliOqish } from './vaqtli-fetch';
-import type { M29Kochirish, M29SababYozuvi, M29Sinonim } from '../lib/m29';
+import type { M29Kochirish, M29SababYozuvi, M29Sinonim, M29TogridanYozuv } from '../lib/m29';
 
 export type M29Hujjat = { id: number; obyekt_id: number; davr: string; holat: 'bajarildi' | 'bekor'; qator_soni: number; trigger_bekor_soni: number; manfiy_qoldiq: boolean; bajarildi: string };
 /** Smeta resurs qatori (t2_qator.id) — chiqim shu qatorga bog'lanadi. miqdor — faqat foydalanuvchi qo'lda taqsimlasa (yig'indi = chiqim). */
@@ -124,9 +124,9 @@ export async function m29IziOl(p: { kompaniyaId: number; obyektId: number }): Pr
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 
-/** M-29 qo'shimcha manbalari (20270303160000): og'ish sabablari, obyektlararo ko'chirish, tasdiqlangan nomlar, davrlar holati. Hisob yo'q. */
+/** M-29 qo'shimcha manbalari (20270303160000): og'ish sabablari, obyektlararo ko'chirish, markaziy ombordan to'g'ridan eski chiqimlar, tasdiqlangan nomlar, davrlar holati. Hisob yo'q. */
 export type M29DavrHolati = { davr: string; /** Oxirgi spisaniya holati; null — tuzilmagan. */ spisaniya: string | null; /** Shu davr M-29 si bajarilgan (ombordan chiqim yozilgan). */ bajarildi: boolean };
-export type M29Manba = { sabablar: M29SababYozuvi[]; kochirish: M29Kochirish[]; sinonimlar: M29Sinonim[]; sinonimKesildi: boolean; davrlar: M29DavrHolati[] };
+export type M29Manba = { sabablar: M29SababYozuvi[]; kochirish: M29Kochirish[]; /** null — javobda yo'q (o'qilmagan). */ togridan: M29TogridanYozuv[] | null; sinonimlar: M29Sinonim[]; sinonimKesildi: boolean; davrlar: M29DavrHolati[] };
 export type M29ManbaNatija = { ok: true; natija: M29Manba } | { ok: false; yoqilmagan: boolean };
 
 const matn = (v: unknown): string | null => (v == null ? null : String(v));
@@ -142,6 +142,7 @@ export async function m29ManbaOl(p: { kompaniyaId: number; obyektId: number }): 
     return { ok: true, natija: {
       sabablar: q(n.sabablar).map((s) => ({ manba: s.manba === 'pto' ? 'pto' as const : 'omborchi' as const, davr: String(s.davr ?? ''), sana: String(s.sana ?? ''), nomi: matn(s.nomi), birligi: matn(s.birligi), sabab: String(s.sabab ?? ''), ...(s.davr_manba === 'sana' ? { sanaBoyicha: true } : {}) })),
       kochirish: q(n.kochirish).map((s) => ({ sana: String(s.sana ?? ''), tomon: s.tomon === 'kirim' ? 'kirim' as const : 'chiqim' as const, nomi: matn(s.nomi), birligi: matn(s.birligi), miqdor: sonYoki(s.miqdor) })),
+      togridan: Array.isArray(n.togridan) ? q(n.togridan).map((s) => ({ davr: String(s.davr ?? ''), nomi: matn(s.nomi), birligi: matn(s.birligi), berildi: sonYoki(s.berildi), qaytdi: sonYoki(s.qaytdi), soni: Number(s.soni ?? 0) })) : null,
       sinonimlar: q(n.nomlar).map((s) => ({ alias: String(s.alias ?? ''), kanonik: String(s.kanonik ?? ''), birlik: matn(s.birlik) })),
       sinonimKesildi: n.nomlar_kesildi === true,
       davrlar: q(n.davrlar).map((s) => ({ davr: String(s.davr ?? ''), spisaniya: matn(s.spisaniya), bajarildi: s.bajarildi === true })),

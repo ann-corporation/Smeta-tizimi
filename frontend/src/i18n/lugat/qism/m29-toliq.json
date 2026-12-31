@@ -235,14 +235,6 @@
   "ru": "Движения склада прочитаны не полностью — графа «Фактически» остаётся пустой (неизвестно).",
   "en": "Warehouse movements were not read in full — the “Фактически” column stays empty (unknown)."
  },
- "Og‘ish sabablari, obyektlararo ko‘chirish va tasdiqlangan nomlar serverda hali yoqilmagan — hisobotga kirmadi.": {
-  "ru": "Причины отклонений, перемещения между объектами и подтверждённые названия на сервере ещё не включены — в отчёт не вошли.",
-  "en": "Variance reasons, site-to-site transfers and confirmed names are not enabled on the server yet — not in the report."
- },
- "Og‘ish sabablari, obyektlararo ko‘chirish va tasdiqlangan nomlar o‘qilmadi — hisobotga kirmadi.": {
-  "ru": "Причины отклонений, перемещения между объектами и подтверждённые названия не прочитаны — в отчёт не вошли.",
-  "en": "Variance reasons, site-to-site transfers and confirmed names could not be read — not in the report."
- },
  "Tasdiqlangan nomlar juda ko‘p — hammasi hisobga olinmadi.": {
   "ru": "Подтверждённых названий слишком много — учтены не все.",
   "en": "Too many confirmed names — not all were applied."

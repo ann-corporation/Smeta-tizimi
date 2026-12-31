@@ -67,4 +67,25 @@ describe('m29KirishOl', () => {
     expect(y.oylar).toEqual(['2026-09', '2026-10']); expect(y.ogoh).toBe(''); expect(y.davrlar).toHaveLength(1);
     expect(mat(y.kirish)).toMatchObject({ farqOy: 1, sabab: { matn: 'chiqindi', manba: 'pto', sana: '2026-09-30' } });
   });
+  it('markaziy ombordan to‘g‘ridan chiqim: alohida miqdor, oyi ham hisobot oyi; server yoqilmagan bo‘lsa — «o‘qilmagan»', async () => {
+    const natija = { sinonimlar: [], sinonimKesildi: false, davrlar: [], sabablar: [], kochirish: [], togridan: [{ davr: '2026-07', nomi: 'ЦЕМЕНТ', birligi: 'Т', berildi: 6, qaytdi: 0, soni: 1 }] };
+    D.manba.mockResolvedValueOnce({ ok: true, natija });
+    const y = await m29KirishOl(7, { kompaniyaId: 1 });
+    expect(y.oylar).toEqual(['2026-07', '2026-09']); expect(y.chala).toBeUndefined();
+    expect(mat(y.kirish)).toMatchObject({ faktJami: 11, togridan: { oy: 0, jami: 6, soniOy: 0, soniJami: 1 } });
+    const z = await m29KirishOl(7, { kompaniyaId: 1 });
+    expect(z.kirish.togridan).toBeNull(); expect(z.chala).toBeUndefined(); // migratsiya yo'q — doimiy holat, qayta o'qish yordam bermaydi
+    expect((await m29KirishOl(7)).kirish.togridan).toBeUndefined();
+  });
+  it('sklad hujjat belgisi bilan so‘raladi; eski Fakt-trigger teskarisi kirim bo‘lib chiqmaydi', async () => {
+    const q = (id: number, operatsiya: string, obyomi: number, manba: string | null, m29_hujjat_id: number | null) => ({ id, operatsiya, sana: '2026-09-10', nomi: 'ЦЕМЕНТ', birligi: 'Т', obyomi, manba, m29_hujjat_id });
+    D.sklad = { ok: true, toliq: true, qatorlar: [q(1, 'prixod', 20, null, null), q(2, 'rasxod', 10, 'trigger', null), q(3, 'prixod', 6, 'trigger', null), q(4, 'rasxod', 5, 'm29', 9)] };
+    const m = mat((await m29KirishOl(7)).kirish);
+    expect(D.sorovlar[0].ustunlar).toMatch(/manba,m29_hujjat_id/);
+    expect(m).toMatchObject({ kirimJami: 20, faktJami: 9, skladQoldiq: 11, hujjatsiz: { jami: 4, soniJami: 1 } }); // (10 − 6) + 5; 20 − 9
+  });
+  it('uzilish (sklad yoki manba o‘qilmadi) — natija «chala»: saqlab qo‘yilmaydi', async () => {
+    D.manba.mockResolvedValueOnce({ ok: false, yoqilmagan: false }); expect((await m29KirishOl(7, { kompaniyaId: 1 })).chala).toBe(true);
+    D.sklad = { ok: false }; expect((await m29KirishOl(7)).chala).toBe(true);
+  });
 });

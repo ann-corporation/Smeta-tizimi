@@ -14,11 +14,12 @@ import {
   RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sonRefs, sumRefs, toliqSumRefs, ustunHarfi,
   type ImzoNomlar, type Qiymat, type RasmiyUstun,
 } from '../hujjat-yozuvchi';
-import type { M29Natija, M29Sabab } from './index';
+import type { M29Alohida, M29Natija, M29Sabab } from './index';
 import { m29PulNomalum } from '../m29-korinish';
 
 type Kalit = 'no' | 'kod' | 'nom' | 'birlik' | 'norma' | 'hajmOy' | 'normaOy' | 'faktOy' | 'farqOy' | 'hajmJami' | 'normaJami' | 'faktJami' | 'farqJami'
-  | 'narx' | 'summa' | 'sabab' | 'kirimJami' | 'boshi' | 'kirimOy' | 'kochKirim' | 'chiqimOy' | 'kochChiqim' | 'oxiri';
+  | 'narx' | 'summa' | 'sabab' | 'kirimJami' | 'boshi' | 'kirimOy' | 'kochKirim' | 'chiqimOy' | 'kochChiqim' | 'oxiri'
+  | 'hsOy' | 'hsJami' | 'hsSoni' | 'tgOy' | 'tgJami' | 'tgSoni';
 type M29Ustun = RasmiyUstun & { kalit: Kalit };
 const OYLIK = 'ЗА ОТЧЁТНЫЙ МЕСЯЦ', JAMI = 'С НАЧАЛА СТРОИТЕЛЬСТВА', OMBOR = 'ДВИЖЕНИЕ ПО СКЛАДУ ОБЪЕКТА ЗА МЕСЯЦ';
 const OTKL = 'Отклонение (+ перерасход, − экономия)';
@@ -52,6 +53,14 @@ const balansUstunlari = (koch: boolean): M29Ustun[] => [
   ...(koch ? [{ kalit: 'kochChiqim', sarlavha: 'Передано на другие объекты', kenglik: 13, tur: 'hajm', guruh: OMBOR } satisfies M29Ustun] : []),
   { kalit: 'oxiri', sarlavha: 'Остаток на конец месяца', kenglik: 13, tur: 'hajm', guruh: OMBOR },
 ];
+/** Alohida miqdorlar (bo'lsagina): hujjatsiz — «Фактически» ichida; to'g'ridan — hech bir jamiga va qoldiqqa kirmaydi. */
+const alohidaUstunlari = (k: 'hs' | 'tg', bor: boolean, guruh: string): M29Ustun[] => (bor ? [
+  { kalit: `${k}Oy`, sarlavha: 'За месяц', kenglik: 13, tur: 'hajm', guruh },
+  { kalit: `${k}Jami`, sarlavha: 'С начала строительства', kenglik: 13, tur: 'hajm', guruh },
+  { kalit: `${k}Soni`, sarlavha: 'Записей', kenglik: 9, tur: 'hajm', guruh },
+] : []);
+const HUJJATSIZ = 'В ТОМ ЧИСЛЕ СПИСАНО БЕЗ ДОКУМЕНТА М-29', TOGRIDAN = 'ВЫДАНО НАПРЯМУЮ С ЦЕНТРАЛЬНОГО СКЛАДА (РАСХОД НЕ ПОДТВЕРЖДЁН, В ФАКТ И ОСТАТОК НЕ ВХОДИТ)';
+const alohidaKatak = (k: 'hs' | 'tg', x: M29Alohida | null | undefined): Partial<Record<Kalit, Qiymat>> => (x ? { [`${k}Oy`]: x.oy, [`${k}Jami`]: x.jami, [`${k}Soni`]: x.soniJami } : {});
 const SABAB_MANBA = { pto: 'ПТО', omborchi: 'кладовщик' } as const;
 export const m29SababMatni = (s: M29Sabab): string => `${s.matn} (${SABAB_MANBA[s.manba]}, ${s.sana.split('-').reverse().join('.')}${s.sanaBoyicha ? ', месяц — по дате записи' : ''})`;
 const TUZATISH = 'корректировка прошлых периодов';
@@ -87,9 +96,10 @@ export function m29Hujjat(n: M29Natija, o: M29ExportOpsiya): M29HujjatNatija {
   const oldingi = (o.oldingiOylar ?? []).filter((x) => x.oy < n.davr);
   const materiallar = n.guruhlar.flatMap((g) => g.materiallar);
   const koch = materiallar.some((m) => (m.balans?.kochKirim ?? 0) !== 0 || (m.balans?.kochChiqim ?? 0) !== 0);
+  const hs = materiallar.some((m) => m.hujjatsiz), tg = materiallar.some((m) => m.togridan);
   // Ustunlar: umumiy, keyin oldingi oylar (har biri 2 ustun), keyin hisobot oyi, с начала, narx, sabab, ombor harakati.
   const oyUstun: RasmiyUstun[] = oldingi.flatMap((x) => ['Расход по норме', 'Фактически'].map((sarlavha) => ({ sarlavha, kenglik: 13, tur: 'hajm' as const, guruh: m29DavrMatni(x.oy).toUpperCase() })));
-  const keyin = [...ASOSIY_USTUNLAR, ...balansUstunlari(koch)];
+  const keyin = [...ASOSIY_USTUNLAR, ...balansUstunlari(koch), ...alohidaUstunlari('hs', hs, HUJJATSIZ), ...alohidaUstunlari('tg', tg, TOGRIDAN)];
   const ustunlar: RasmiyUstun[] = [...BOSH_USTUNLAR, ...oyUstun, ...keyin].map((u) => { const { kalit: _k, ...qolgani } = u as M29Ustun; void _k; return qolgani; });
   const joy = new Map<Kalit, number>([...BOSH_USTUNLAR.map((u, i) => [u.kalit, i] as const), ...keyin.map((u, i) => [u.kalit, BOSH_USTUNLAR.length + oyUstun.length + i] as const)]);
   /** Ustun harfi (oldingi oylar va ko'chirish ustunlari sonidan qat'i nazar). */
@@ -145,7 +155,7 @@ export function m29Hujjat(n: M29Natija, o: M29ExportOpsiya): M29HujjatNatija {
         normaJami: bolaSum('normaJami', m.normaJami), faktJami: n0(m.faktJami), farqJami: farq(rr, 'faktJami', 'normaJami', m.farqJami),
         narx: n0(m.narx),
         summa: { f: `IF(OR(${H('farqJami')}${rr}="",${H('narx')}${rr}=""),"",ROUND(${H('farqJami')}${rr}*${H('narx')}${rr},2))`, v: m.farqSummaJami ?? '' },
-        sabab: sabab || null, kirimJami: n0(m.kirimJami),
+        sabab: sabab || null, kirimJami: n0(m.kirimJami), ...(hs ? alohidaKatak('hs', m.hujjatsiz) : {}), ...(tg ? alohidaKatak('tg', m.togridan) : {}),
         ...(b ? {
           boshi: b.boshi, kirimOy: b.kirim, chiqimOy: b.chiqim, ...(koch ? { kochKirim: n0(b.kochKirim), kochChiqim: n0(b.kochChiqim) } : {}),
           oxiri: { f: `${H('boshi')}${rr}+${H('kirimOy')}${rr}${koch ? `+${H('kochKirim')}${rr}` : ''}-${H('chiqimOy')}${rr}${koch ? `-${H('kochChiqim')}${rr}` : ''}`, v: b.oxiri },
@@ -177,13 +187,16 @@ export function m29Hujjat(n: M29Natija, o: M29ExportOpsiya): M29HujjatNatija {
   if (aniqmas) v.izoh(`Общая сумма отклонения не определена: нет нормы расхода или цены в смете, материалов: ${aniqmas} (в экономию и перерасход выше не входят).`);
   const yakunsiz = n.diqqat.filter((d) => d.tur === 'OY_CHIQIMI_YOQ').length;
   if (yakunsiz) v.izoh(`По ${yakunsiz} материал(ам) списание внесено не за все месяцы — итог с начала строительства по ним не окончательный.`);
+  const togriSoni = materiallar.filter((m) => m.togridan).length + n.smetadaYoq.filter((s) => s.togridan).length;
+  if (togriSoni) v.izoh(`Выдано напрямую с центрального склада без оприходования на объекте, материалов: ${togriSoni} — расход не подтверждён, в «Фактически», отклонение и остатки не входит.`);
+  if (n.togridanOqilmagan) v.izoh('Прямая выдача с центрального склада не прочитана — в отчёте не показана.');
   if (materiallar.some((m) => m.sabab === undefined)) v.izoh('Причины отклонений не прочитаны — графа «Причина отклонения» не заполнена.');
   if (materiallar.some((m) => m.balans && m.balans.kochKirim == null)) v.izoh('Перемещения между объектами не прочитаны и в остатках не учтены.');
 
   if (n.smetadaYoq.length) {
     v.bosh();
-    v.sarlavhaMatn(`МАТЕРИАЛЫ, СПИСАННЫЕ СО СКЛАДА, КОТОРЫХ НЕТ В СМЕТЕ (${n.smetadaYoq.length})`);
-    n.smetadaYoq.forEach((s, i) => v.izoh(`${i + 1}. ${s.nomi} (${s.birligi ?? '—'}): поступило ${fmt3(s.kirimJami)}, списано за месяц ${fmt3(s.chiqimOy)}, с начала ${fmt3(s.chiqimJami)} — укажите, где использовано.`));
+    v.sarlavhaMatn(`МАТЕРИАЛЫ, СПИСАННЫЕ ИЛИ ВЫДАННЫЕ СО СКЛАДА, КОТОРЫХ НЕТ В СМЕТЕ (${n.smetadaYoq.length})`);
+    n.smetadaYoq.forEach((s, i) => v.izoh(`${i + 1}. ${s.nomi} (${s.birligi ?? '—'}): поступило ${fmt3(s.kirimJami)}, списано за месяц ${fmt3(s.chiqimOy)}, с начала ${fmt3(s.chiqimJami)}${s.togridan ? `; выдано напрямую с центрального склада за месяц ${fmt3(s.togridan.oy)}, с начала ${fmt3(s.togridan.jami)} (записей: ${s.togridan.soniJami}, расход не подтверждён)` : ''} — укажите, где использовано.`));
   }
   v.diqqat(n.diqqat.map((d) => ({ nom: d.nom, sabab: d.sabab + (d.summa != null ? ` (${fmt2(d.summa)} сум)` : '') })));
   v.imzo(imzoTomonlari(['ПОДРЯДЧИК', 'СОСТАВИЛ', 'ПРОВЕРИЛ'], o.imzo));

@@ -16,7 +16,12 @@
  *     Qaysi biri ekani HAR AKT bo'yicha alohida hal qilinadi (bir aktda resurs
  *     yozilgan, boshqasida faqat ish bo'lsa — ikkalasi qo'shiladi).
  *   - HAQIQIY sarf — sklad chiqimi (`t2_sklad_harakat`, operatsiya='rasxod');
- *     kirim ('prixod') va obyektlararo ko'chirish — oy balansi uchun.
+ *     kirim ('prixod') va obyektlararo ko'chirish — oy balansi uchun. M-29 hujjatisiz
+ *     yozilgan chiqim ham obyekt skladidan ketgan: sarfda BIR marta sanaladi va
+ *     «hujjatsiz» qismi alohida aytiladi.
+ *   - MARKAZIY OMBORDAN TO'G'RIDAN (eski `ombor_chiqim_v1`, obyekt nomiga): obyekt
+ *     skladiga kirim qilinmagan, sarfi yozilmagan — sarf ham, qoldiq ham emas,
+ *     alohida miqdor (`togridan`) va diqqat.
  * Bog'lash: material = normNom(nom) + normBir(birlik) (M-29 materiallar
  * bo'yicha, kodlar farq qilsa ham bir material). Sklad yozuvi shu kalit,
  * tasdiqlangan sinonim va aniq birlik nisbati bilan (./moslash).
@@ -42,7 +47,10 @@ export interface M29SmetaQator {
   hajm: number | null; narx: number | null; norma?: number | null; kat: string | null;
 }
 export interface M29F2Qator { qator_id: number; oy: string; hajm: number | null; akt_holat: string; /** Bitta F-2 uchun M-29 (WP-10): qator qaysi aktdan. */ akt_id?: number; raqam?: string | null }
-export interface M29SkladQator { operatsiya: string; sana: string; nomi: string | null; birligi: string | null; obyomi: number | null }
+export interface M29SkladQator { operatsiya: string; sana: string; nomi: string | null; birligi: string | null; obyomi: number | null;
+  manba?: string | null; /** Qaysi M-29 hujjati yozgan; null — hujjatsiz (qo'lda yoki eski avtomatik); undefined — o'qilmagan. */ m29_hujjat_id?: number | null }
+/** Markaziy ombordan obyekt nomiga TO'G'RIDAN yozilgan eski chiqim (oy + nom + birlik jami). Obyekt skladiga kirim qilinmagan, sarfi yozilmagan. */
+export interface M29TogridanYozuv { davr: string; nomi: string | null; birligi: string | null; /** null — miqdori yozilmagan. */ berildi: number | null; qaytdi: number | null; /** Berish yozuvlari soni. */ soni: number }
 
 /** Obyektlararo ko'chirish (t2_sklad_kochirish_harakat) — t2_sklad_harakat ga yozilmaydi, shuning uchun alohida. */
 export interface M29Kochirish { sana: string; tomon: 'kirim' | 'chiqim'; nomi: string | null; birligi: string | null; miqdor: number | null }
@@ -57,6 +65,8 @@ export interface M29Kirish {
   tarix?: readonly M29SmetaQator[];
   /** null/yo'q — o'qilmagan (noma'lum): «sabab yozilmagan» deb da'vo qilinmaydi, ko'chirish ustunlari bo'sh qoladi. */
   kochirish?: readonly M29Kochirish[] | null;
+  /** null — o'qilmadi (hisobotda aytiladi); undefined — so'ralmagan. */
+  togridan?: readonly M29TogridanYozuv[] | null;
   sabablar?: readonly M29SababYozuvi[] | null;
   sinonimlar?: readonly M29Sinonim[] | null;
 }
@@ -94,6 +104,9 @@ export interface M29Balans {
   kochKirim: number | null; kochChiqim: number | null;
 }
 
+/** Alohida ko'rsatiladigan miqdor (hisobot oyi va boshidan) va yozuvlar soni. null — miqdori yozilmagan yozuv bor. */
+export interface M29Alohida { oy: number | null; jami: number | null; soniOy: number; soniJami: number }
+
 export interface M29Material {
   kalit: string; kat: M29Kat; kod: string | null; nom: string; birlik: string | null;
   /** Smeta narxi (hajm bo'yicha o'rtacha); farqli narxlar bo'lsa ham o'rtacha, izohda. */
@@ -122,19 +135,25 @@ export interface M29Material {
   balans?: M29Balans | null;
   /** Ombordagi o'z nomi/birligi (chiqim aynan shu nom bilan yozilishi kerak) va qoldig'i, koef: 1 ombor birligi = koef smeta birligi. */
   omborNomlari?: Array<{ nomi: string; birligi: string | null; koef: number; qoldiq: number }>;
+  /** Markaziy ombordan to'g'ridan berilgan (qaytgani ayirilgan): sarflangani NOMA'LUM — faktga, farqqa va obyekt qoldig'iga KIRMAYDI. null — yo'q. */
+  togridan?: M29Alohida | null;
+  /** «Haqiqiy» ning ICHIDA: M-29 hujjatisiz yozilgan chiqim (ustiga qo'shilmaydi). null — yo'q. */
+  hujjatsiz?: M29Alohida | null;
   kirimJami: number | null;
   /** Skladdagi qoldiq oy oxirida = kirim − chiqim ± ko'chirish (boshidan). */
   skladQoldiq: number | null;
   ishlar: M29Ish[];
 }
 
-export interface M29Diqqat { tur: 'PERERASXOD' | 'ASOSSIZ_CHIQIM' | 'NORMA_YOQ' | 'SMETADA_YOQ' | 'SKLAD_KIRITILMAGAN' | 'NARX_FARQLI' | 'OY_CHIQIMI_YOQ' | 'SABAB_YOQ' | 'F2_QATOR_YOQ' | 'MIQDOR_YOQ'; nom: string; sabab: string; summa?: number | null; /** Material kaliti (jadval qatoriga bog'lash). */ kalit?: string }
+export interface M29Diqqat { tur: 'PERERASXOD' | 'ASOSSIZ_CHIQIM' | 'NORMA_YOQ' | 'SMETADA_YOQ' | 'SKLAD_KIRITILMAGAN' | 'NARX_FARQLI' | 'OY_CHIQIMI_YOQ' | 'SABAB_YOQ' | 'F2_QATOR_YOQ' | 'MIQDOR_YOQ' | 'TOGRIDAN_CHIQIM'; nom: string; sabab: string; summa?: number | null; /** Material kaliti (jadval qatoriga bog'lash). */ kalit?: string }
 
 export interface M29Natija {
   davr: string;
   guruhlar: Array<{ kat: M29Kat; nom: string; materiallar: M29Material[]; farqSummaJami: number | null; normaSummaJami: number | null }>;
   /** Smetada yo'q, lekin skladdan chiqarilgan materiallar — "qayerga ishlatildi?". */
-  smetadaYoq: Array<{ nomi: string; birligi: string | null; /** null — miqdori yozilmagan yozuv bor (noma'lum). */ kirimJami: number | null; chiqimOy: number | null; chiqimJami: number | null; balans?: M29Balans | null }>;
+  smetadaYoq: Array<{ nomi: string; birligi: string | null; /** null — miqdori yozilmagan yozuv bor (noma'lum). */ kirimJami: number | null; chiqimOy: number | null; chiqimJami: number | null; balans?: M29Balans | null; togridan?: M29Alohida | null; hujjatsiz?: M29Alohida | null }>;
+  /** Markaziy ombordan to'g'ridan chiqimlar o'qilmadi — «yo'q» deb da'vo qilinmaydi. */
+  togridanOqilmagan?: true;
   diqqat: M29Diqqat[];
   jami: { farqSummaJami: number | null; tejashSumma: number; ortiqchaSumma: number; /** Shu oyning o'zi (farqSummaOy bo'yicha). */ tejashOy?: number; ortiqchaOy?: number };
 }
@@ -156,10 +175,21 @@ type Sklad = {
   /** Miqdori yozilmagan yozuvlar oylari (NULL ≠ 0). */
   miqdorsizChiqim: Set<string>; miqdorsizKirim: Set<string>; miqdorsizKoch: Set<string>;
   nomlar: Map<string, { nomi: string; birligi: string | null; koef: number; qoldiq: number }>;
+  hujjatsiz: M29Alohida;
+  /** Eski Fakt-trigger (manba 'trigger') yozmagan chiqim ham bor. */
+  qolChiqim: boolean;
 };
+const yangiAlohida = (): M29Alohida => ({ oy: 0, jami: 0, soniOy: 0, soniJami: 0 });
+/** Bitta miqdorsiz yozuv — jami ham noma'lum (null). */
+function alohidaQosh(x: M29Alohida, shuOy: boolean, miqdor: number | null, soni: number): void {
+  x.jami = miqdor == null || x.jami == null ? null : qoshA(x.jami, miqdor); x.soniJami += soni;
+  if (shuOy) { x.oy = miqdor == null || x.oy == null ? null : qoshA(x.oy, miqdor); x.soniOy += soni; }
+}
+const alohidaBor = (x: M29Alohida) => x.oy == null || x.jami == null || Math.abs(x.oy) > EPS || Math.abs(x.jami) > EPS;
+const alohidaOl = (x: M29Alohida | undefined): M29Alohida | null => (x && alohidaBor(x) ? { ...x, oy: x.oy == null ? null : r6(x.oy), jami: x.jami == null ? null : r6(x.jami) } : null);
 const yangiSklad = (nomi: string, birligi: string | null, noaniq: string[]): Sklad => ({
   nomi, birligi, noaniq, kirimOldin: 0, kirimOy: 0, chiqimOldin: 0, chiqimOy: 0, kochKirimOldin: 0, kochKirimOy: 0, kochChiqimOldin: 0, kochChiqimOy: 0,
-  chiqimBor: false, chiqimOylari: new Set(), miqdorsizChiqim: new Set(), miqdorsizKirim: new Set(), miqdorsizKoch: new Set(), nomlar: new Map(),
+  chiqimBor: false, chiqimOylari: new Set(), miqdorsizChiqim: new Set(), miqdorsizKirim: new Set(), miqdorsizKoch: new Set(), nomlar: new Map(), hujjatsiz: yangiAlohida(), qolChiqim: false,
 });
 const yig = (...x: number[]) => r6(x.reduce((s, v) => qoshA(s, v), 0));
 
@@ -288,7 +318,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
   const mosla = m29Moslagich(mats.values(), k.sinonimlar ?? []);
   const kochBor = k.kochirish != null;
   const skl = new Map<string, Sklad>();
-  const harakat = (nomi: string | null, birligi: string | null, sana: string, miqdor: number | null, tur: 'kirim' | 'chiqim' | 'kochKirim' | 'kochChiqim') => {
+  const harakat = (nomi: string | null, birligi: string | null, sana: string, miqdor: number | null, tur: 'kirim' | 'chiqim' | 'kochKirim' | 'kochChiqim', hujjatsizmi = false, avto = false) => {
     if (!sana) return;
     const oy = sana.slice(0, 7);
     if (oy > davr) return;
@@ -296,6 +326,8 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     const kalit = n.mos ? n.mos.kalit : matKalit(nomi, birligi), koef = n.mos?.koef ?? 1;
     const x = skl.get(kalit) ?? yangiSklad(nomi ?? '', birligi, n.mos ? [] : n.noaniq);
     skl.set(kalit, x);
+    if (tur === 'chiqim' && !avto) x.qolChiqim = true;
+    if (hujjatsizmi) alohidaQosh(x.hujjatsiz, oy === davr, miqdor == null ? null : koef === 1 ? miqdor : kopN(miqdor, koef, 9), miqdor == null || miqdor > 0 ? 1 : 0);
     if (miqdor == null) { // miqdori yozilmagan yozuv jim tashlanmaydi: jami noma'lum bo'ladi
       (tur === 'chiqim' ? x.miqdorsizChiqim : tur === 'kirim' ? x.miqdorsizKirim : x.miqdorsizKoch).add(oy);
       if (tur === 'chiqim') { x.chiqimBor = true; x.chiqimOylari.add(oy); }
@@ -311,9 +343,23 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
   };
   for (const s of k.sklad) {
     if (s.operatsiya === 'prixod') harakat(s.nomi, s.birligi, s.sana, s.obyomi, 'kirim');
-    else if (s.operatsiya === 'rasxod') harakat(s.nomi, s.birligi, s.sana, s.obyomi, 'chiqim');
+    else if (s.operatsiya === 'rasxod') harakat(s.nomi, s.birligi, s.sana, s.obyomi, 'chiqim', s.m29_hujjat_id === null, s.manba === 'trigger');
   }
   for (const s of k.kochirish ?? []) harakat(s.nomi, s.birligi, s.sana, s.miqdor, s.tomon === 'kirim' ? 'kochKirim' : 'kochChiqim');
+
+  // Markaziy ombordan to'g'ridan chiqim: sarf ham, kirim ham emas — alohida miqdor (balans va fakt o'zgarmaydi).
+  const togri = new Map<string, M29Alohida & { nomi: string; birligi: string | null; noaniq: string[] }>();
+  for (const s of k.togridan ?? []) {
+    if (!s.davr || s.davr > davr) continue;
+    const n = mosla(s.nomi, s.birligi), kalit = n.mos ? n.mos.kalit : matKalit(s.nomi, s.birligi), koef = n.mos?.koef ?? 1;
+    const x = togri.get(kalit) ?? { ...yangiAlohida(), nomi: s.nomi ?? '', birligi: s.birligi, noaniq: n.mos ? [] : n.noaniq };
+    togri.set(kalit, x);
+    const sof = s.berildi == null || s.qaytdi == null ? null : qoshA(s.berildi, -s.qaytdi);
+    alohidaQosh(x, s.davr === davr, sof == null || koef === 1 ? sof : kopN(sof, koef, 9), s.soni);
+  }
+  const togridanOl = (kalit: string): M29Alohida | null => { const x = togri.get(kalit); return x ? alohidaOl({ oy: x.oy, jami: x.jami, soniOy: x.soniOy, soniJami: x.soniJami }) : null; };
+  const togridanDiqqat = (nom: string, x: M29Alohida, oxiri: string, kalit?: string) => diqqat.push({ tur: 'TOGRIDAN_CHIQIM', nom, ...(kalit ? { kalit } : {}),
+    sabab: `с центрального склада выдано напрямую ${x.jami == null ? 'неизвестное количество' : fmt(x.jami)} (записей: ${x.soniJami}), на склад объекта не оприходовано; израсходовано ли — неизвестно: в «Фактически» и остаток не входит${oxiri}` });
 
   const smetadaYoq: M29Natija['smetadaYoq'] = [];
   for (const [kalit, x] of skl) {
@@ -329,7 +375,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
         sabab: `в складской записи ${yozuv} не указано количество (${miqdorsiz.map(oyMatni).join(', ')}) — ${oqibat}` });
     }
     if (!m) {
-      smetadaYoq.push({ nomi: x.nomi, birligi: x.birligi, kirimJami: kirimJ, chiqimOy, chiqimJami: chiqimJ, balans });
+      smetadaYoq.push({ nomi: x.nomi, birligi: x.birligi, kirimJami: kirimJ, chiqimOy, chiqimJami: chiqimJ, balans, togridan: togridanOl(kalit), hujjatsiz: alohidaOl(x.hujjatsiz) });
       if (chiqimJ != null && chiqimJ > EPS) {
         const izoh = x.noaniq.length ? ` (подходит несколько позиций сметы: ${x.noaniq.slice(0, 3).join('; ')} — уточните)` : '';
         diqqat.push({ tur: 'SMETADA_YOQ', nom: `${x.nomi} (${x.birligi ?? '—'})`, sabab: `со склада списано ${fmt(chiqimJ)}, но в смете такого материала нет — где использован?${izoh}` });
@@ -338,12 +384,24 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     }
     m.kirimJami = kirimJ; m.balans = balans; m.skladQoldiq = balans?.oxiri ?? null;
     m.omborNomlari = [...x.nomlar.values()].map((o) => ({ ...o, qoldiq: r6(o.qoldiq) })).sort((a, b) => kopN(b.qoldiq, b.koef, 9) - kopN(a.qoldiq, a.koef, 9));
+    m.hujjatsiz = alohidaOl(x.hujjatsiz);
     if (!x.chiqimBor) continue; // faqat kirim: haqiqiy sarf noma'lum (0 emas), kirim va qoldiq esa ma'lum
+    // Eski avtomatik chiqim keyin to'liq qaytarilgan, boshqa chiqim yo'q: sarf yozilmagan — «0, hammasi tejaldi» emas, noma'lum (balans oylari joyida).
+    if (!x.qolChiqim && chiqimJ != null && Math.abs(chiqimJ) <= EPS) continue;
     m.faktJami = chiqimJ;
     if (chiqimJ == null) m.faktMalumJami = chiqimMalum;
     if (chiqimOy == null) m.faktMalumOy = r6(x.chiqimOy);
     m.faktOy = x.chiqimOylari.has(davr) ? chiqimOy : m._nomalumOy || r6(m.normaOy) > EPS ? null : 0;
     m.chiqimsizOylar = [...m._oyNorma].filter(([oy, n]) => r6(n) > EPS && !x.chiqimOylari.has(oy)).map(([oy]) => oy).sort();
+  }
+
+  for (const [kalit, x] of togri) {
+    if (mats.has(kalit)) continue;
+    const a = togridanOl(kalit);
+    if (!a) continue;
+    // Obyekt skladida yozuvi yo'q: kirim va chiqim — yozilmagan (0), balans yo'q; to'g'ridan berilgani alohida ustunda.
+    if (!skl.has(kalit)) smetadaYoq.push({ nomi: x.nomi, birligi: x.birligi, kirimJami: 0, chiqimOy: 0, chiqimJami: 0, balans: null, togridan: a, hujjatsiz: null });
+    if (a.jami !== 0) togridanDiqqat(`${x.nomi} (${x.birligi ?? '—'})`, a, `; в смете такого материала нет${x.noaniq.length ? ` (подходит несколько позиций: ${x.noaniq.slice(0, 3).join('; ')} — уточните)` : ''}`);
   }
 
   const sababXarita = new Map<string, M29SababYozuvi[]>();
@@ -362,8 +420,9 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     const malumOy = r6(m0.normaOy), malumJami = r6(m0.normaJami);
     const m: M29Material = { ...m0, normaOy: _nomalumOy ? null : malumOy, normaJami: _nomalumJami ? null : malumJami,
       ...(_nomalumOy ? { normaMalumOy: malumOy } : {}), ...(_nomalumJami ? { normaMalumJami: malumJami } : {}) };
+    m.togridan = togridanOl(m.kalit);
     const b = m.balans;
-    const faol = m.ishlar.length > 0 || m.faktMalumJami != null || Math.abs(m.faktJami ?? 0) > EPS || (m.kirimJami ?? 0) > EPS || Math.abs(b?.oxiri ?? 0) > EPS || (b?.kochKirim ?? 0) > EPS || (b?.kochChiqim ?? 0) > EPS;
+    const faol = !!m.togridan || m.ishlar.length > 0 || m.faktMalumJami != null || Math.abs(m.faktJami ?? 0) > EPS || (m.kirimJami ?? 0) > EPS || Math.abs(b?.oxiri ?? 0) > EPS || (b?.kochKirim ?? 0) > EPS || (b?.kochChiqim ?? 0) > EPS;
     if (!faol) continue;
     m.narx = _narxH > 0 ? r6(_narxS / _narxH) : null;
     m.narxlarFarqli = _narxlar.size > 1;
@@ -383,6 +442,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
       if (m.normaJami! <= EPS) diqqat.push({ tur: 'ASOSSIZ_CHIQIM', nom: nomi, kalit, sabab: `со склада списано ${fmt(m.faktJami!)}, а работ с этим материалом по утверждённым Ф-2 нет — где использован?`, summa: m.farqSummaJami });
       else diqqat.push({ tur: 'PERERASXOD', nom: nomi, kalit, sabab: `перерасход ${fmt(m.farqJami)} (${fmt(m.farqJami / m.normaJami! * 100)} %) сверх нормы`, summa: m.farqSummaJami });
     }
+    if (m.togridan && m.togridan.jami !== 0) togridanDiqqat(nomi, m.togridan, (m.farqJami ?? 0) < -EPS ? '; экономия по материалу не окончательная' : '', kalit);
     if (m.faktJami != null && m.chiqimsizOylar?.length) {
       const shuOy = m.chiqimsizOylar.includes(davr), tejaldi = (m.farqJami ?? 0) < -EPS;
       if (shuOy || tejaldi) {
@@ -415,7 +475,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
   // Tartib: eng katta pul ta'siri birinchi.
   diqqat.sort((a, b) => Math.abs(b.summa ?? 0) - Math.abs(a.summa ?? 0));
   return {
-    davr, guruhlar: guruhlar.filter((g) => g.materiallar.length), smetadaYoq, diqqat,
+    davr, guruhlar: guruhlar.filter((g) => g.materiallar.length), smetadaYoq, diqqat, ...(k.togridan === null ? { togridanOqilmagan: true as const } : {}),
     jami: {
       farqSummaJami: farqJamiSum == null ? null : yaxlit2(farqJamiSum), tejashSumma: yaxlit2(tejash), ortiqchaSumma: yaxlit2(ortiqcha),
       tejashOy: yaxlit2(tejashOy), ortiqchaOy: yaxlit2(ortiqchaOy),
