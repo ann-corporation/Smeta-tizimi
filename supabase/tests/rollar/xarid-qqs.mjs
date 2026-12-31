@@ -36,7 +36,8 @@ await rolSinovi('xarid-qqs', async ({ S, kim, mumkin, taqiq, radKod, teng, rost,
   await ikki('5 t qoldi: 5 x 850 000 x 1,12', A.id, 4760000);
 
   const zh = async (id) => { const r = await one('select status, delivered_qty::float d from t2_erp_taminot where id = $1', [id]); const nv = ((await men.soro('zayavka_navbatim_v1')).j.natija.sotib_olish ?? []).find((q) => q.id === id); return [r.status, r.d, nv?.qolgan ?? null]; };
-  teng("so'rov holati buyurtmadan keyin (kutilgan: qisman, 5, qolgan 5)", await zh(A.z), ['partially_delivered', 5, 5], { nuqson: 'tadqiqot' });
+  teng("so'rov holati buyurtmadan keyin (kutilgan: qisman, 5, qolgan 5)", await zh(A.z), ['partially_delivered', 5, 5]);
+  const kop = await men.yoz('buyurtma_yarat_v1', { ijrochi_kompaniya_id: S.Y.id, obyekt_id: S.o, aloqa_id: S.aloqa.Y, tur: 'material', shart: {}, qatorlar: [{ nom: 'Sinov sement', birlik: 't', miqdor: 6, narx: 1, zayavka_id: A.z }] }); radKod('qolganidan ko‘p buyurtma berilmaydi', kop, 'MIQDOR_KOP'); radKod('qolganidan ko‘p xarid ham', await men.yoz('zayavka_xarid_oldim_v1', { zayavka_id: A.z, miqdor: 6, yetkazuvchi: 'Bozor' }), 'MIQDOR_KOP');
 
   // ── B. QQS noma'lum: qarz ham noma'lum; keyin 0 % tanlansa aniq
   const B = await buyr({}, { nom: 'Sinov qum', birlik: 'm3', miqdor: 4, narx: 120000 }); await yetkaz(B.id); const y = await qabul(men, B.id, 4);
