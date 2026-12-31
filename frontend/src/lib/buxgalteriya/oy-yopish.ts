@@ -18,7 +18,7 @@ export function oyQadamlari(k: {
   const { dan, gacha } = oyOraligi(k.oy);
   const q = `&dan=${dan}&gacha=${gacha}`;
   const n = k.davr ? davrHisobla(k.davr) : null;
-  const bandQil = (b: NonNullable<typeof n>['qoldi'][number]): QadamBand => ({ id: b.kod, nom: b.nom, soni: b.soni, summa: null, yol: b.yol, ost: b.ost ?? b.amal });
+  const bandQil = (b: NonNullable<typeof n>['qoldi'][number]): QadamBand => ({ id: b.kod, nom: b.nom, soni: b.soni, summa: b.summa, yol: b.yol, ost: b.ost ?? b.amal });
   const qadam = (id: Qadam['id'], nom: string, bandlar: QadamBand[], nomalum: string | null): Qadam =>
     ({ id, nom, bandlar, holat: bandlar.length ? 'qoldi' : nomalum ? 'nomalum' : 'toza', izoh: bandlar.length ? null : nomalum });
   const davrYoq = n ? null : t('Server tekshiruvini o‘qib bo‘lmadi.');

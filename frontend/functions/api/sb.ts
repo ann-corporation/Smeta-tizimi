@@ -325,6 +325,7 @@ export const onRequestPost: PagesFunction<{
   bux_ustama_holat_v1: 'kompaniya_actor',
   bux_m29_narxsiz_v1: 'kompaniya_actor',
   bux_obyekt_pnl_v1: 'kompaniya_actor',
+  bux_oy_solishtir_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-05: shartnoma kartasi — DS lar va asl fayllar (kanonik R2; yuklab olish /api/hujjat-ol). stable; a'zolik + document.read. */
@@ -681,6 +682,11 @@ export const onRequestPost: PagesFunction<{
         if (so.soro === 'bux_obyekt_pnl_v1' && qism != null && qism !== '') {
           if (typeof qism !== 'string' || !/^(daromad|NOMALUM|[A-Za-zЀ-ӿ]{2,8})$/.test(qism)) return Response.json({ ok: false, error: "qism noto'g'ri" });
           q.set('p_qism', qism);
+        }
+        if (so.soro === 'bux_oy_solishtir_v1') {
+          const oy = (so as Record<string, unknown>).oy;
+          if (typeof oy !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(oy)) return Response.json({ ok: false, error: 'oy majburiy (YYYY-MM)' });
+          q.set('p_oy', `${oy}-01`);
         }
         const lim = (so as Record<string, unknown>).limit;
         if (lim != null && lim !== '') {
@@ -1120,6 +1126,9 @@ export const onRequestPost: PagesFunction<{
         }
         if (so.soro === 'tr_shina_ol_v1' && rr.status === 404 && /PGRST202/.test(await rr.clone().text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Shina hisobi serverda hali yoqilmagan.' });
+        }
+        if (so.soro === 'bux_oy_solishtir_v1' && rr.status === 404 && /PGRST202/.test(await rr.clone().text().catch(() => ''))) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Tannarx va jurnal solishtiruvi serverda hali yoqilmagan.' });
         }
         if (so.soro === 'tr_mashina_tannarx_v1' && rr.status === 404 && /PGRST202/.test(await rr.text().catch(() => ''))) {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Mashina ishi hisobi serverda hali yoqilmagan.' });
