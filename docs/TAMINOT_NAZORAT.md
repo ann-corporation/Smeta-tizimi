@@ -81,7 +81,7 @@ Xulosa: narxning yo'qligi intizom muammosi emas. Kirimlarning asosiy qismi kelad
 
 ### 2.2. Yetkazuvchiga qaytarish, omborchi kirimi, kechikish (`20270303132000`, hech qayerda qo'llanmagan)
 
-- `t2_yetkazuvchiga_qaytar_v1` (`document.write`): kirish nazoratida rad etilgan partiya dalolatnoma (`ВП-n`, `t2_yetkazuvchi_qaytarish`) bilan qaytariladi. Bitta tranzaksiyada: qoldiq kamayadi (sarf emas), asl kirim `bekor` bo'lib qolganiga yangi kirim qatori yoziladi, so'rov yana ochiladi. Avval «Qaytarildi» faqat karantinni yechardi, mol qoldiqda qolardi.
+- `t2_yetkazuvchiga_qaytar_v1` (`document.write` va `fakt.write`, `quality.inspect` yoki `quality.decide` dan biri; buyurtma kirimida `t2_buyurtma_qator.qabul_miqdor` ham qaytarilganiga kamayadi): kirish nazoratida rad etilgan partiya dalolatnoma (`ВП-n`, `t2_yetkazuvchi_qaytarish`) bilan qaytariladi. Bitta tranzaksiyada: qoldiq kamayadi (sarf emas), asl kirim `bekor` bo'lib qolganiga yangi kirim qatori yoziladi, so'rov yana ochiladi. Avval «Qaytarildi» faqat karantinni yechardi, mol qoldiqda qolardi.
 - Xarid: to'lanmagan bo'lsa to'lanadigan miqdor omborda qolganiga tushadi (narx va hisob formulasi o'zgarmaydi); hammasi qaytsa xarid `bekor`. To'langan bo'lsa to'langan miqdorga tegilmaydi: dalolatnomada va «To'langan xaridlar» da belgi turadi, pulni qaytarib olish buxgalterniki.
 - Markaziy ombor kirimi mavjud `t2_ombor_tuzat_v1` orqali tuzatiladi. Dalolatnoma o'zgarmaydi va o'chmaydi; qaytarilgan kirim korzinkadan tiklanmaydi, uning xaridida «Kirimni bekor qilish» yopiq (`QAYTARISH_BOR`).
 - Rad etiladi: qoldiq yetmaydi, oy yopiq, qarz yoki provodka bor, ish jurnaliga bog'langan, moddiy javobgar tasdiqlagan, mol obyektga markaziy ombordan berilgan.

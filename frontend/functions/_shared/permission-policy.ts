@@ -1,12 +1,10 @@
 import { logistikaRuxsat } from './logistika';
-import { reyestrRuxsati, writeCommandPermission } from './write-command-policy';
+import { writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
-  /* Yozish: buyruq reyestrda bo'lsa ruxsat o'sha yerdan. Nom bo'yicha taxmin (pastda) middleware bilan farq qilib, o'tgan amalni sb-yoz da rad etardi. */
-  const aniq = write ? reyestrRuxsati(name) : undefined; if (aniq && !aniq.includes('|')) return aniq; // «a|b» ni sb-yoz writeCommandPermission dan o'zi oladi
   const n = name.replace(/^t2_/, '');
   /* TENDER (2026-11-03): mavjud xarid capability lari. Yetkazuvchi tomoni — supply.offer, tasdiq/g'olib/raund — procurement.approve,
      qolgani — procurement.write; o'qish — procurement.read (RPC ichida supply.offer/fulfil ham qabul qilinadi). write-command-policy.ts bilan bir xil. */
@@ -50,6 +48,9 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   /* Ish jurnallari (20270222180000): fakt yozuvi bilan bir xil ruxsat (RPC ham shuni tekshiradi). */
   if (/^aosr_jurnal_/.test(n)) return write ? 'fakt.write' : 'fakt.read';
   if (/^maydon_/.test(n)) return write ? writeCommandPermission(n, body).split('|')[0] : 'fakt.read';
+  /* Xarid oddiy yo'li: middleware write-command-policy dagi aniq ruxsatni (warehouse.receive, procurement.*, accounting.write) o'tkazardi, sb-yoz esa shu yerdagi umumiy
+     document.write ni talab qilib, qabul qiluvchi va ta'minotchini rad etardi. Faqat zayavka_* buyruqlari; RPC ham o'sha ruxsatni tekshiradi. */
+  if (write && /^zayavka_/.test(n)) return writeCommandPermission(n, body);
   if (n === 'naryad_yoz_v1') return write && body.naryad_amal === 'bajarildi' ? 'self.work.write|smeta.write' : 'smeta.write';
   if (write) {
     if (n === 'akt_tasdiqlash') return 'f2.approve';

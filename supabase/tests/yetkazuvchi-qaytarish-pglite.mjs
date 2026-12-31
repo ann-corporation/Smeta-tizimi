@@ -21,12 +21,14 @@ const num = v => (v == null ? v : Number(v));
 
 // 10 prorab (hujjat yozadi), 11 ta'minotchi, 12 omborchi, 13 buxgalter, 14 usta, 21 — begona kompaniya 2.
 const RUX = {
-  10: [1, ['procurement.write', 'procurement.read', 'warehouse.receive', 'warehouse.read', 'document.write', 'document.read']],
+  10: [1, ['procurement.write', 'procurement.read', 'warehouse.receive', 'warehouse.read', 'document.write', 'document.read', 'fakt.write']],
   11: [1, ['procurement.approve', 'procurement.write', 'procurement.read']],
   12: [1, ['warehouse.receive', 'warehouse.read', 'warehouse.write']],
   13: [1, ['accounting.write', 'accounting.read']],
   14: [1, ['self.work.write']],
-  21: [2, ['warehouse.receive', 'warehouse.write', 'document.write', 'document.read']],
+  15: [1, ['document.write', 'document.read']], // yurist, ekspert, loyihachi
+  16: [1, ['document.write', 'quality.inspect']], // laborant
+  21: [2, ['warehouse.receive', 'warehouse.write', 'document.write', 'document.read', 'fakt.write']],
 };
 
 try {
@@ -137,7 +139,8 @@ try {
   await rad('YETKAZUVCHI_KERAK', `update public.t2_sklad_harakat set postavshik = null where id = ${h7}`);
   await rad('SANA_NOTOGRI', null, null, { sana: '2030-01-01' }); await rad('FORMAT', null, null, { sana: 'ertaga' }); await rad('TALAB', null, null, { talab: 'x' });
   assert.equal((await qaytar(await nazorat(hk, null, 'qabul'))).code, 'RAD_EMAS'); assert.equal((await qaytar(999999)).code, 'TOPILMADI');
-  await xato(`select public.t2_yetkazuvchiga_qaytar_v1(12,1,$1,'{}',$2)`, [n7, op()], /PERMISSION_DENIED/); await xato(`select public.t2_yetkazuvchiga_qaytar_v1(21,1,$1,'{}',$2)`, [n7, op()], /AZO_EMAS/);
+  await xato(`select public.t2_yetkazuvchiga_qaytar_v1(12,1,$1,'{}',$2)`, [n7, op()], /PERMISSION_DENIED/); await xato(`select public.t2_yetkazuvchiga_qaytar_v1(15,1,$1,'{}',$2)`, [n7, op()], /PERMISSION_DENIED: kirish_nazorati/);
+  assert.equal((await qaytar(999999, {}, op(), 16)).code, 'TOPILMADI', 'sifat tekshiruvchi o\'tadi'); await xato(`select public.t2_yetkazuvchiga_qaytar_v1(21,1,$1,'{}',$2)`, [n7, op()], /AZO_EMAS/);
   assert.equal((await qaytar(n7, {}, op(), 21, 2)).code, 'TOPILMADI'); assert.equal((await r(`public.t2_yetkazuvchi_qaytarish_royxat_v1(21,2,100)`)).code, 'OBYEKT_BEGONA'); await xato(`select public.t2_yetkazuvchi_qaytarish_royxat_v1(14,1,100)`, [], /PERMISSION_DENIED/);
   assert.equal((await qaytar(n7, { yetkazuvchi: 'Zavod', yuk_xati: 'ТТН 77', yuk_xati_sana: '2026-01-05', sabab: 'Singan', sana: String((await q1(`select (now() at time zone 'Asia/Tashkent')::date::text d`)).d) })).ok, true); assert.equal(await qoldiq('G\'isht'), 90);
   assert.deepEqual((await q1(`select yetkazuvchi, yuk_xati, sabab, talab from public.t2_yetkazuvchi_qaytarish where nazorat_id=$1`, [n7])), { yetkazuvchi: 'Zavod', yuk_xati: 'ТТН 77', sabab: 'Singan', talab: 'kelishiladi' });
@@ -159,6 +162,34 @@ try {
   const nm1 = await nazorat(m1, 1); j = await qaytar(nm1); assert.deepEqual([j.ok, num(j.qolgan)], [true, 3]); assert.equal(await mq(), 3); assert.deepEqual(await zay(z8), ['partially_delivered', 3]);
   assert.equal((await r(`public.t2_sklad_kirish_nazorat_royxat_v1(10,1,100)`)).karantin.length, 0);
 
+  // Takror raqam: oldin shu operation_id bilan boshqa kirim tuzatilgan bo'lsa ombor o'zgarmaydi, demak dalolatnoma ham yozilmaydi.
+  const z10 = await sorov('Truba', 10, 't'); const t1 = await kirim('Truba', 10, 't', `заявка №${z10}`); await db.query(`update public.t2_sklad_harakat set narx = 1500 where id=$1`, [t1]);
+  assert.equal(num((await omKeldi(t1, z10)).delivered_qty), 10); const eskiOp = op(); const t0 = await kirim('Boshqa mol', 5, 't', 'Накладная');
+  assert.equal((await r(`public.t2_ombor_tuzat_v1(12,1,9,$1,'{"miqdor":4}','Xato yozilgan',$2)`, [t0, eskiOp])).ok, true);
+  const nt = await nazorat(t1, 3); const mt = await muhr(); assert.equal((await qaytar(nt, {}, eskiOp)).code, 'OPERATION_ID_CONFLICT'); assert.equal(await muhr(), mt, 'hech narsa yozilmadi');
+  // Qisman qaytarish: qolgan qator o'sha narxda va so'rovga ikkinchi marta qo'shilmaydi (omborda 7, so'rovda ham 7, 14 emas).
+  j = await qaytar(nt); assert.deepEqual([j.ok, num(j.qolgan)], [true, 7]); assert.deepEqual(await zay(z10), ['partially_delivered', 7]);
+  const t2 = await q1(`select id, narx, obyomi from public.t2_sklad_harakat where kompaniya_id=1 and operatsiya='prixod' and c11_juft_id=$1`, [t1]); assert.deepEqual([num(t2.narx), num(t2.obyomi)], [1500, 7]);
+  for (let i = 0; i < 2; i++) { j = await omKeldi(Number(t2.id), z10); assert.deepEqual([j.ok, j.takror, num(j.delivered_qty)], [true, true, 7]); }
+  const t3 = await kirim('Truba', 2, 't', `заявка №${z10}`); assert.equal(num((await omKeldi(t3, z10)).delivered_qty), 9, 'yangi kirim qo\'shiladi');
+  // Asli hali so'rovga tushmagan kirim tuzatilsa, yangi qatori to'liq sanaladi.
+  const z11 = await sorov('Kran', 10, 't'); const t4 = await kirim('Kran', 10, 't', `заявка №${z11}`); const tz = await r(`public.t2_ombor_tuzat_v1(12,1,9,$1,'{"miqdor":6}','Sanab chiqildi',$2)`, [t4, op()]);
+  assert.equal(num((await omKeldi(Number(tz.yangi_id), z11)).delivered_qty), 6);
+
+  // ── 7b. Buyurtma bo'yicha kelgan mol: qabul qilingan miqdor qaytarilganiga kamayadi (yetkazuvchi qarzi shundan), narx o'zgarmaydi
+  const majburiy = async (jadval) => (await db.query(`select column_name c from information_schema.columns where table_name=$1 and is_nullable='NO' and column_default is null and is_identity='NO'`, [jadval])).rows.map(t => t.c);
+  const qosh = async (jadval, q) => { for (const c of await majburiy(jadval)) assert.ok(c in q, `${jadval}.${c}`); const k = Object.keys(q);
+    return Number((await q1(`insert into public.${jadval} (${k.join(',')}) values (${k.map((_, i) => '$' + (i + 1)).join(',')}) returning id`, Object.values(q))).id); };
+  const by = await qosh('t2_buyurtma', { kompaniya_id: 1, ijrochi_kompaniya_id: 3, aloqa_id: 1, obyekt_id: 100, tur: 'material', yaratdi_actor_id: 10, operation_id: op(), holat: 'qabul_qilindi_yakuniy' });
+  const bq = await qosh('t2_buyurtma_qator', { buyurtma_id: by, kompaniya_id: 1, qator_no: 1, nom: 'Plita', birlik: 'dona', miqdor: 10, narx: 2000, qabul_miqdor: 10, qabul_holat: 'butun' });
+  const hb = await toqri('Plita', 10, 'Zavod'); await db.query(`update public.t2_sklad_harakat set buyurtma_id=$2, buyurtma_qator_id=$3, narx=2000 where id=$1`, [hb, by, bq]);
+  const bQator = async () => { const x = await q1(`select * from public.t2_buyurtma_qator where id=$1`, [bq]); return [num(x.qabul_miqdor), x.qabul_holat, num(x.miqdor), num(x.narx)]; };
+  j = await qaytar(await nazorat(hb, 4)); assert.equal(j.ok, true, JSON.stringify(j)); assert.deepEqual(await bQator(), [6, 'kam', 10, 2000]); assert.equal(await qoldiq('Plita'), 6);
+  const hb2 = await q1(`select id, obyomi, narx from public.t2_sklad_harakat where buyurtma_qator_id=$1 and holat='faol'`, [bq]); assert.deepEqual([num(hb2.obyomi), num(hb2.narx)], [6, 2000]);
+  const nb = await q1(`select id from public.t2_sklad_kirish_nazorat where sklad_harakat_id=$1 and holat='faol'`, [hb2.id]); assert.equal((await r(`public.t2_sklad_kirish_nazorat_yop_v1(10,1,$1,'bekor','Qayta tekshirildi',$2)`, [nb.id, op()])).ok, true);
+  j = await qaytar(await nazorat(Number(hb2.id), 6)); assert.equal(j.ok, true); assert.deepEqual(await bQator(), [0, 'kam', 10, 2000]);
+  await db.query('delete from public.t2_buyurtma_qator'); await db.query(`update public.t2_sklad_harakat set buyurtma_id=null, buyurtma_qator_id=null`); await db.query('delete from public.t2_buyurtma');
+
   // ── 8. Kechikish: har muddat uchun bir marta, faqat oxirgi 7 kun
   await db.exec('delete from public.t2_outbox');
   const b = '2026-06-20'; const kech = () => r(`public.t2_yetkazish_kechikish_v1($1::date)`, [b]);
@@ -175,6 +206,10 @@ try {
   assert.deepEqual([ch[0].k.map(Number), ch[2].k.map(Number)], [[1], [3]]); assert.equal(Number(ch[4].e), zk); assert.deepEqual([ch[4].p.muddat, ch[4].p.nomi], ['2026-06-19', 'Kabel']);
   assert.deepEqual(ch.slice(5).map(t => [Number(t.e), t.k.map(Number), t.f.map(Number)]), [[1, [1, 3], []], [4, [1], [78]]], 'firma xabari kompaniyaga, profilni ochgan odamga alohida emas'); assert.ok(!JSON.stringify(ch).includes('narx'));
   await kech(); assert.equal((await chiq()).length, 7, 'ikkinchi yurish takrorlamaydi'); await muddat(zk, '2026-06-18'); await kech(); assert.equal((await chiq()).length, 8, 'yangi muddat — yangi xabar');
+
+  // Aloqasi yopilgan yetkazuvchiga xabar bormaydi, xaridorga boradi.
+  await db.exec(`delete from public.t2_outbox; update public.t2_tomon_aloqa set holat='yopilgan'`); await kech();
+  assert.deepEqual([...new Set((await chiq()).map(t => t.mavzu))], ['buyurtma.kechikdi', 'taminot.kechikdi', 'yuk.kechikdi']);
 
   // ── 9. Rollback
   const holat = await qoldiq('Sement'); await db.exec(await tanasi(MIG + '.rollback.sql'));

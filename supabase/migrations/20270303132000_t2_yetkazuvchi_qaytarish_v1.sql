@@ -22,12 +22,12 @@ do $pre$
 declare t text;
 begin
   foreach t in array array['t2_sklad_kirish_nazorat', 't2_sklad_harakat', 't2_sklad_qoldiq', 't2_zayavka_xarid', 't2_erp_taminot', 't2_sklad_mjsh_kirim', 't2_bux_davr', 't2_bux_provodka',
-    't2_qarz_asos', 't2_aosr_jurnal_yozuv', 't2_korzinka', 't2_procurement_request_operation', 't2_outbox_mavzu_ruxsat', 't2_buyurtma', 't2_yb_yuk', 't2_yb_bron', 't2_yb_tashuvchi'] loop
+    't2_qarz_asos', 't2_aosr_jurnal_yozuv', 't2_korzinka', 't2_procurement_request_operation', 't2_outbox_mavzu_ruxsat', 't2_buyurtma', 't2_buyurtma_qator', 't2_tomon_aloqa', 't2_yb_yuk', 't2_yb_bron', 't2_yb_tashuvchi'] loop
     if to_regclass('public.' || t) is null then raise exception '20270303132000: jadval yo''q: %', t; end if;
   end loop;
   foreach t in array array['t2_ombor_tuzat_v1(bigint,bigint,bigint,bigint,jsonb,text,uuid)', 't2_ombor_zayavka_qaytar_v1(bigint,bigint,bigint,bigint,bigint)', 't2_ombor_kirish_v1(bigint,bigint,bigint,boolean)',
     't2_ombor_birlik_v1(text)', 't2_procurement_request_transition(bigint,bigint,integer,text,uuid,text,numeric)', 't2_actor_kompaniya_azo_tekshir(bigint,bigint)',
-    't2_require_permission_v2(bigint,bigint,text)', 't2_audit_yoz(bigint,text,text,bigint,text,text,text)',
+    't2_require_permission_v2(bigint,bigint,text)', 't2_permission_allowed_v2(bigint,bigint,text)', 't2_audit_yoz(bigint,text,text,bigint,text,text,text)',
     't2_outbox_yoz(bigint,text,text,bigint,jsonb,bigint,uuid,bigint,bigint,bigint[],bigint[])', '_t2_zayavka_kirim_qoriq_trg()'] loop
     if to_regprocedure('public.' || t) is null then raise exception '20270303132000: funksiya yo''q: %', t; end if;
   end loop;
@@ -81,7 +81,7 @@ comment on column public.t2_zayavka_xarid.storno_tarix is
   'Bekor bo''lgan kirimlar: harakat_id, miqdor, kim/qachon qabul qilgan, sabab, kim/qachon. t2_zayavka_xarid_storno_v1 (xato kirim) va t2_yetkazuvchiga_qaytar_v1 (qaytarish_id bilan) qo''shadi.';
 
 -- ===================================================================== 2. Qaytarish
--- Ruxsat: document.write — rad qarorining o'zi va avvalgi «Qaytarildi» belgisi bilan bir xil. Qulf tartibi 20270303131000 bilan bir xil: xarid(lar) -> so'rov -> kirim -> qoldiq.
+-- Ruxsat: document.write va yana fakt.write, quality.inspect yoki quality.decide dan biri (rad qarori va «Qaytarildi» belgisi ham 20270303210800 dan keyin shunday). Qulf tartibi 20270303131000 bilan bir xil: xarid(lar) -> so'rov -> kirim -> qoldiq.
 create or replace function public.t2_yetkazuvchiga_qaytar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_nazorat_id bigint, p_malumot jsonb, p_operation_id uuid)
 returns jsonb language plpgsql security definer set search_path to 'public', 'pg_temp'
 as $function$
@@ -94,6 +94,10 @@ begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'document.write');
+  -- Mol qoldig'ini o'zgartiradi: hujjat yozuvchi, lekin maydon yoki sifatga aloqasi yo'q rol (yurist, ekspert, loyihachi) qaytara olmaydi. 20270303210800 dagi 'kirish_nazorati' sohasi bilan bir xil.
+  if not (coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.write'), false) or coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.inspect'), false)
+       or coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide'), false)) then
+    raise exception 'PERMISSION_DENIED: kirish_nazorati' using errcode = '42501'; end if;
   if jsonb_typeof(m) <> 'object' then return jsonb_build_object('ok', false, 'code', 'FORMAT'); end if;
   v_iz := md5(jsonb_build_object('a', p_actor_id, 'n', p_nazorat_id, 'm', m)::text);
   perform pg_advisory_xact_lock(hashtextextended('yetkazuvchi_qaytarish:' || p_kompaniya_id, 0));
@@ -124,6 +128,8 @@ begin
     if not found then return jsonb_build_object('ok', false, 'code', 'KIRIM_BEKOR'); end if;
     select * into z from public.t2_erp_taminot where id = v_zid for update;
   end if;
+  -- Buyurtma kirimi: avval buyurtma qulflanadi (t2_buyurtma_qabul_yakunla_v1 bilan bir xil tartib).
+  perform 1 from public.t2_buyurtma b where b.kompaniya_id = p_kompaniya_id and b.id = (select q.buyurtma_id from public.t2_sklad_harakat q where q.id = n.sklad_harakat_id) for update;
   select * into h from public.t2_sklad_harakat where id = n.sklad_harakat_id and kompaniya_id = p_kompaniya_id and operatsiya = 'prixod' for update;
   if not found or coalesce(h.holat, 'faol') <> 'faol' then return jsonb_build_object('ok', false, 'code', 'KIRIM_BEKOR'); end if;
   select * into n from public.t2_sklad_kirish_nazorat where id = p_nazorat_id for update;
@@ -164,7 +170,11 @@ begin
     r := public.t2_ombor_tuzat_v1(p_actor_id, p_kompaniya_id, h.c11_sklad_id, h.id,
       case when v_qolgan > 0 then jsonb_build_object('miqdor', v_qolgan) else '{}'::jsonb end, left(v_belgi || '. ' || v_sabab, 500), p_operation_id);
     if coalesce((r->>'ok')::boolean, false) is not true then return r; end if;
+    -- Shu raqam bilan oldin boshqa tuzatish qilingan: ombor o'zgarmadi, demak dalolatnoma ham yozilmaydi.
+    if coalesce((r->>'takror')::boolean, false) then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_CONFLICT'); end if;
     v_yangi_h := (r->>'yangi_id')::bigint;
+    -- Qolgan mol o'sha partiya: kirim narxi yo'qolmasin.
+    if h.narx is not null then update public.t2_sklad_harakat set narx = h.narx where id = v_yangi_h and narx is null; end if;
     v_zid := substring(coalesce(h.izoh, '') from 'заявка №([0-9]{1,15})')::bigint;
     if not exists (select 1 from public.t2_erp_taminot t where t.id = v_zid and t.kompaniya_id = p_kompaniya_id) then v_zid := null; end if;
   else
@@ -199,6 +209,12 @@ begin
     update public.t2_sklad_harakat set holat = 'bekor', izoh = left(concat_ws(' | ', nullif(izoh, ''), v_belgi), 1000) where id = h.id;
     if v_yangi_h is not null and h.buyurtma_id is not null then
       update public.t2_sklad_harakat set buyurtma_id = h.buyurtma_id, buyurtma_qator_id = h.buyurtma_qator_id where id = v_yangi_h;
+    end if;
+    -- Buyurtmaning qabul qilingan miqdori ham kamayadi: yetkazuvchi qarzi va solishtirma shundan yig'iladi. Narxga tegilmaydi.
+    if h.buyurtma_qator_id is not null then
+      update public.t2_buyurtma_qator set qabul_miqdor = greatest(qabul_miqdor - n.rad_miqdor, 0), qabul_holat = case when qabul_holat = 'butun' then 'kam' else qabul_holat end,
+          izoh = left(concat_ws(' | ', nullif(izoh, ''), v_belgi || ' (' || n.rad_miqdor || ' ' || h.birligi || ')'), 1000)
+       where id = h.buyurtma_qator_id and qabul_miqdor is not null;
     end if;
     update public.t2_sklad_qoldiq set qoldiq = qoldiq - n.rad_miqdor, versiya = versiya + 1, oxirgi_harakat = now()
      where kompaniya_id = p_kompaniya_id and obyekt_id = h.obyekt_id and nomi = h.nomi;
@@ -250,7 +266,7 @@ begin
     'zayavka_holat', (select t.status from public.t2_erp_taminot t where t.id = v_zid), 'tolangan', d.tolangan);
 end $function$;
 comment on function public.t2_yetkazuvchiga_qaytar_v1(bigint, bigint, bigint, jsonb, uuid) is
-  'Rad etilgan partiyani yetkazuvchiga qaytarish: qoldiq kamayadi (sarf emas), kirim qolganiga almashadi, xarid va so''rov qolgani bo''yicha, dalolatnoma ВП-n yoziladi. Ruxsat document.write.';
+  'Rad etilgan partiyani yetkazuvchiga qaytarish: qoldiq kamayadi (sarf emas), kirim qolganiga almashadi, xarid va so''rov qolgani bo''yicha, dalolatnoma ВП-n yoziladi. Ruxsat document.write va (fakt.write, quality.inspect yoki quality.decide).';
 
 -- ===================================================================== 3. Dalolatnomalar ro'yxati (o'qish, narxsiz)
 create or replace function public.t2_yetkazuvchi_qaytarish_royxat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
@@ -344,13 +360,27 @@ begin
   if nullif(btrim(coalesce(z.unit, '')), '') is not null and regexp_replace(public.t2_ombor_birlik_v1(z.unit), '^tona?$', 'tn')
        is distinct from regexp_replace(public.t2_ombor_birlik_v1(h.birligi), '^tona?$', 'tn') then
     return jsonb_build_object('ok', false, 'code', 'BIRLIK_FARQ', 'zayavka_birligi', z.unit, 'kirim_birligi', h.birligi); end if;
+  if h.c11_juft_id is null then v_yangi := z.delivered_qty + h.obyomi;
+  else
+    -- Tuzatilgan yoki qisman qaytarilgan kirimning yangi qatori: asli allaqachon sanalgan bo'lishi mumkin. Shuning uchun qo'shilmaydi, so'rovning tirik kirimlari yig'indisi olinadi.
+    select coalesce(sum(q.obyomi), 0) into v_yangi from public.t2_sklad_harakat q
+     where q.kompaniya_id = p_kompaniya_id and q.operatsiya = 'prixod' and coalesce(q.holat, 'faol') = 'faol' and q.c11_storno_of_id is null and coalesce(q.manba, '') <> 'ombor_tuzat_storno_v1'
+       and ((q.c11_sklad_id is null and q.c11_taminot_id = z.id)
+         or (q.c11_sklad_id is not null and coalesce(q.izoh, '') ~ ('заявка №' || z.id || '([^0-9]|$)')
+           and not exists (select 1 from public.t2_sklad_harakat r2 where r2.kompaniya_id = q.kompaniya_id and r2.holat = 'faol'
+                 and ((r2.c11_juft_id = q.id and r2.manba = 'ombor_tuzat_storno_v1') or r2.c11_storno_of_id = q.id))));
+    v_yangi := greatest(v_yangi, z.delivered_qty);
+  end if;
+  v_yangi := least(z.requested_qty, v_yangi);
+  if v_yangi <= z.delivered_qty then -- so'rovda bor: faqat «sanaldi» belgisi qoladi
+    insert into public.t2_procurement_request_operation (kompaniya_id, operation_id, request_id, action, result_version) values (p_kompaniya_id, v_op, z.id, 'transition', z.version);
+    return jsonb_build_object('ok', true, 'takror', true, 'status', z.status, 'delivered_qty', z.delivered_qty); end if;
   if z.status = 'approved' then
     perform public.t2_procurement_request_transition(p_kompaniya_id, z.id, z.version, 'procurement', gen_random_uuid(), v_kim, null);
     select * into z from public.t2_erp_taminot where id = z.id; end if;
   if z.status = 'procurement' then
     perform public.t2_procurement_request_transition(p_kompaniya_id, z.id, z.version, 'ordered', gen_random_uuid(), v_kim, null);
     select * into z from public.t2_erp_taminot where id = z.id; end if;
-  v_yangi := least(z.requested_qty, z.delivered_qty + h.obyomi);
   if v_yangi >= z.requested_qty then perform public.t2_procurement_request_transition(p_kompaniya_id, z.id, z.version, 'delivered', v_op, v_kim, z.requested_qty);
   else perform public.t2_procurement_request_transition(p_kompaniya_id, z.id, z.version, 'partially_delivered', v_op, v_kim, v_yangi); end if;
   select * into z from public.t2_erp_taminot where id = z.id;
@@ -385,10 +415,12 @@ begin
     if v_m >= v_b or v_m < v_b - c_kun then continue; end if;
     perform public.t2_outbox_yoz(r.kompaniya_id, 'buyurtma.kechikdi', 't2_buyurtma', r.id, jsonb_build_object('buyurtma_id', r.id, 'muddat', v_m),
       null, md5('buyurtma-kech:' || r.id || ':' || v_m)::uuid, r.obyekt_id, r.aloqa_id, array[r.kompaniya_id], '{}'::bigint[]);
-    -- Yetkazuvchiga alohida mavzu: matni va sahifasi boshqa; xaridorning obyekt raqami unga berilmaydi.
+    v_n := v_n + 1;
+    -- Yetkazuvchiga alohida mavzu: matni va sahifasi boshqa; xaridorning obyekt raqami unga berilmaydi. Aloqasi to'xtatilgan yoki yopilgan yetkazuvchiga yuborilmaydi.
+    if exists (select 1 from public.t2_tomon_aloqa a where a.id = r.aloqa_id and a.holat <> 'faol') then continue; end if;
     perform public.t2_outbox_yoz(r.kompaniya_id, 'buyurtma.topshirish_kechikdi', 't2_buyurtma', r.id, jsonb_build_object('buyurtma_id', r.id, 'muddat', v_m),
       null, md5('buyurtma-kech:' || r.id || ':' || v_m)::uuid, null, r.aloqa_id, array[r.ijrochi_kompaniya_id], '{}'::bigint[]);
-    v_n := v_n + 2;
+    v_n := v_n + 1;
   end loop;
   -- c) yuk: tashuvchi tanlangan yoki yo'lda, muddat (kerak_vaqt, bo'lmasa sana_gacha) o'tdi. Yuk egasi va tashuvchi firma; yakka tashuvchi — o'zi.
   for r in select y.id, y.kompaniya_id, y.b_obyekt_id, y.nom, y.holat, coalesce((y.kerak_vaqt at time zone 'Asia/Tashkent')::date, y.sana_gacha) muddat, t.kompaniya_id tk, case when t.tur = 'yakka' then t.foydalanuvchi_id end tf
