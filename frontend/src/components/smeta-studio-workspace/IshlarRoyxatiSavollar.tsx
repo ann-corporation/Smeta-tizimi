@@ -25,10 +25,13 @@ const oqilgan = (q: RoyxatQatori) => (q.niyat.hajm ? `${vergul(q.niyat.hajm.qiym
 const ustunMatni = (ustun: string) => (ustun ? `«${ustun}»` : t('Hajm ustuni'));
 const KORINADI = 6;
 
+/** Norma bilan birga qo‘shiladigan qalinlik normasi: tasdiq uni ham yopadi, shuning uchun yonida ko‘rinadi. */
+const Qoshimcha = ({ q }: { q: RoyxatQatori }) => q.qoshimchalar.map(x => <small key={x.id}>{t('Qo‘shimcha norma: {k} × {m}', { k: x.tanlangan?.kod ?? '—', m: `${x.minus ? '−' : ''}${vergul(x.koeffitsientlar?.[0]?.qiymat ?? '1')}` })}</small>);
+
 const UstunSarlavhasi: Record<UstunSavoli['tur'], (s: UstunSavoli) => string> = {
   USTUN: s => (s.javoblar.length > 1 ? t('Hajm qaysi ustundan olinsin?') : t('Hajm shu ustundan olinganmi: {u}?', { u: s.javoblar[0] ?? '' })),
   ONLIK: () => t('Nuqta yoki vergul nimani bildiradi: kasrnimi yoki mingliklarnimi?'),
-  MASSHTAB: s => t('Hujjatda «{m}» yozilgan: hajm ko‘paytirilsinmi?', { m: s.qatorlar[0]?.ish.kopaytma?.matn ?? '' }),
+  MASSHTAB: s => t('Hujjatda «{m}» yozilgan: hajm ko‘paytirilsinmi?', { m: s.qatorlar[0]?.ish.kopaytma?.matn ?? s.birlik }),
   KOEF: () => t('Koeffitsient hajmga ko‘paytirilsinmi?'),
 };
 
@@ -61,16 +64,19 @@ function HajmKartasi({ guruhlar, amallar }: { guruhlar: HajmGuruhi[]; amallar: S
   </article>;
 }
 
+/** Javob hamma qatorga qo‘yiladi: qatorlar to‘liq ko‘rinmaguncha tugma chiqmaydi. */
 function UstunKartasi({ s, amallar }: { s: UstunSavoli; amallar: SavolAmallari }) {
+  const [hammasi, setHammasi] = useState(false), yashirin = hammasi ? 0 : Math.max(0, s.qatorlar.length - KORINADI);
   return <article className="studio-royxat__karta">
     <h3>{UstunSarlavhasi[s.tur](s)}</h3>
     <p>{[s.ustun && ustunMatni(s.ustun), s.birlik && `«${s.birlik}»`, t('{n} qator', { n: s.qatorlar.length })].filter(Boolean).join(' · ')}</p>
     <div className="studio-royxat__jadvalcha"><table>
       <thead><tr><th scope="col">{t('Ish')}</th><th scope="col">{t('Hujjatda')}</th>{s.javoblar.map(j => <th key={j} scope="col">{j}</th>)}</tr></thead>
-      <tbody>{s.qatorlar.slice(0, 4).map(q => <tr key={q.ish.id}><td>{q.ish.nom}</td><td><q>{aslMatni(q)}</q></td>{q.ish.hajmSavoli!.javoblar.map(j => <td key={j.nom}>{j.hajm ? vergul(j.hajm).replaceAll('*', ' × ') : '—'}</td>)}</tr>)}</tbody>
+      <tbody>{(yashirin ? s.qatorlar.slice(0, KORINADI) : s.qatorlar).map(q => <tr key={q.ish.id}><td>{q.ish.nom}</td><td><q>{aslMatni(q)}</q></td>{q.ish.hajmSavoli!.javoblar.map(j => <td key={j.nom}>{j.hajm ? vergul(j.hajm).replaceAll('*', ' × ') : '—'}</td>)}</tr>)}</tbody>
     </table></div>
     <div className="studio-royxat__tugmalar">
-      {s.javoblar.map(j => <button key={j} type="button" className="fz-btn fz-btn--sm" onClick={() => amallar.ustun(idlar(s.qatorlar), j)}>{s.javoblar.length > 1 ? j : t('Ha, to‘g‘ri')} ({s.qatorlar.length})</button>)}
+      {yashirin > 0 ? <button type="button" className="fz-btn fz-btn--sm" onClick={() => setHammasi(true)}>{t('Qolgan {n} qatorni ham ko‘rish', { n: yashirin })}</button>
+        : s.javoblar.map(j => <button key={j} type="button" className="fz-btn fz-btn--sm" onClick={() => amallar.ustun(idlar(s.qatorlar), j)}>{s.javoblar.length > 1 ? j : t('Ha, to‘g‘ri')} ({s.qatorlar.length})</button>)}
       <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => amallar.korsat(idlar(s.qatorlar))}>{t('Qatorlarini ko‘rish')}</button>
     </div>
   </article>;
@@ -111,7 +117,7 @@ function BirgaKartasi({ qatorlar, amallar }: { qatorlar: RoyxatQatori[]; amallar
     <h3>{t('Bu normalar yaqin, lekin har birida izoh bor. Bir ishmi?')}</h3>
     <p>{t('Chapda hujjatdagi nom, o‘ngda norma. Mos kelmaganining belgisini oling: u jadvalda alohida so‘raladi. Yana {n} ta qator navbatda.', { n: qatorlar.length - l.length })}</p>
     <ul className="studio-royxat__tanlov">{l.map(q => <li key={q.ish.id}><label><input type="checkbox" checked={!chetda.has(q.ish.id)} onChange={e => { const x = new Set(chetda); if (e.target.checked) x.delete(q.ish.id); else x.add(q.ish.id); setChetda(x); }}/>
-      <span>{q.ish.nom}{q.niyat.tanlangan?.sabab || q.niyat.taxmin ? <small>{q.niyat.taxmin ?? q.niyat.tanlangan?.sabab}</small> : null}</span></label><span>{q.niyat.tanlangan!.kod} · {q.niyat.tanlangan!.nom}</span></li>)}</ul>
+      <span>{q.ish.nom}{q.niyat.tanlangan?.sabab || q.niyat.taxmin ? <small>{q.niyat.taxmin ?? q.niyat.tanlangan?.sabab}</small> : null}</span></label><span>{q.niyat.tanlangan!.kod} · {q.niyat.tanlangan!.nom}<Qoshimcha q={q}/></span></li>)}</ul>
     <div className="studio-royxat__tugmalar"><button type="button" className="fz-btn fz-btn--sm" disabled={!olinadi.length} onClick={() => amallar.birga(idlar(olinadi), idlar(l.filter(q => chetda.has(q.ish.id))))}>{t('Belgilangan normalar to‘g‘ri ({n})', { n: olinadi.length })}</button></div>
   </article>;
 }
@@ -122,7 +128,7 @@ function NormaKartasi({ s, amallar }: { s: NormaSavoli; amallar: SavolAmallari }
   return <article className="studio-royxat__karta">
     <h3>{t('{n} ta qatorga bitta norma taklif qilindi. To‘g‘rimi?', { n: s.qatorlar.length })}</h3>
     <p><b>{n.kod}</b> · {n.nom}{n.birlik ? ` (${n.birlik})` : ''}</p>
-    <ul className="studio-royxat__namuna">{korinadi.map(q => <li key={q.ish.id}><span>{q.ish.nom}{q.niyat.taxmin || (q.niyat.tanlangan?.taxmin && q.niyat.tanlangan.sabab) ? <small>{[q.niyat.taxmin, q.niyat.tanlangan?.taxmin ? q.niyat.tanlangan.sabab : null].filter(Boolean).join(' · ')}</small> : null}</span><span>{oqilgan(q)}</span></li>)}</ul>
+    <ul className="studio-royxat__namuna">{korinadi.map(q => <li key={q.ish.id}><span>{q.ish.nom}{q.niyat.taxmin || (q.niyat.tanlangan?.taxmin && q.niyat.tanlangan.sabab) ? <small>{[q.niyat.taxmin, q.niyat.tanlangan?.taxmin ? q.niyat.tanlangan.sabab : null].filter(Boolean).join(' · ')}</small> : null}</span><span>{oqilgan(q)}<Qoshimcha q={q}/></span></li>)}</ul>
     <div className="studio-royxat__tugmalar">
       {!hammasi && s.qatorlar.length > KORINADI ? <button type="button" className="fz-btn fz-btn--sm" onClick={() => setHammasi(true)}>{t('Qolgan {n} qatorni ham ko‘rish', { n: s.qatorlar.length - KORINADI })}</button>
         : <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Shu norma to‘g‘ri: {k}', { k: n.kod })} onClick={() => amallar.norma(idlar(s.qatorlar), s.birXilNom)}>{t('Shu norma to‘g‘ri ({n})', { n: s.qatorlar.length })}</button>}

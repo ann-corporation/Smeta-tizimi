@@ -47,12 +47,36 @@ export function holatEslab(kalit: string, h: RoyxatHolati | null): void { if (h)
 export function holatYoz(kalit: string): void {
   try {
     const h = XOTIRA.get(kalit);
+    if (h) qoldiqYoz(kalit, h);
     if (h) sessionStorage.setItem(PREFIKS + kalit, JSON.stringify(h)); else sessionStorage.removeItem(PREFIKS + kalit);
   } catch {
     // Joy yetmadi: eski nusxa qolsa, sahifa yangilanganda qo‘shilgan qatorlar yana «qo‘shilmagan» bo‘lib chiqardi.
     try { sessionStorage.removeItem(PREFIKS + kalit); } catch { /* storage off */ }
   }
 }
+
+/** Ro'yxatning bir qismi smetaga o'tib, qolgani tasdiqlanmagan: smeta to'liq emas. Oyna yopilsa va sahifa qayta ochilsa ham eslab turiladi. */
+export type RoyxatQoldigi = { fayl: string; soni: number };
+type QoldiqYozuvi = RoyxatQoldigi & { /** Shu ro'yxatdan qo'shilgan ishlar: hammasi bekor qilingan bo'lsa, qoldiq hisoblanmaydi. */ idlar: string[] };
+const qoldiqKaliti = (kompaniyaId: number | string, draftId: string) => `smeta-royxat:qoldiq:v1:${kompaniyaId}:${draftId}`;
+export const tasdiqlanmagan = (h: RoyxatHolati): number => h.kutmoqda.filter(x => !h.qatorlar.some(q => q.ish.id === x.id)).length + h.qatorlar.filter(q => !q.chiqarilgan).length;
+function qoldiqOqi(k: string): QoldiqYozuvi | null {
+  try { const x = JSON.parse(localStorage.getItem(k) ?? 'null') as QoldiqYozuvi | null; return x && x.soni > 0 && Array.isArray(x.idlar) ? x : null; } catch { return null; }
+}
+function qoldiqYoz(kalit: string, h: RoyxatHolati): void {
+  const [kompaniyaId, draftId] = kalit.split(':'), k = qoldiqKaliti(kompaniyaId, draftId), soni = tasdiqlanmagan(h), eski = qoldiqOqi(k);
+  try {
+    const idlar = h.qoshilgan.flatMap(g => g.idlar);
+    if (soni && (idlar.length || eski?.fayl === h.fayl)) localStorage.setItem(k, JSON.stringify({ fayl: h.fayl, soni, idlar: [...new Set([...idlar, ...(eski?.fayl === h.fayl ? eski.idlar : [])])].slice(0, 500) } satisfies QoldiqYozuvi));
+    else if (!soni && (idlar.length || eski?.fayl === h.fayl)) localStorage.removeItem(k);
+  } catch { /* storage off */ }
+}
+export function royxatQoldigi(kompaniyaId: number | null, doc: EstimateDoc): RoyxatQoldigi | null {
+  const x = kompaniyaId == null ? null : qoldiqOqi(qoldiqKaliti(kompaniyaId, doc.draftId));
+  return x && x.idlar.some(id => doc.occurrences[id]) ? { fayl: x.fayl, soni: x.soni } : null;
+}
+/** Foydalanuvchi «qolgani kerak emas» dedi. */
+export function qoldiqYop(kompaniyaId: number, draftId: string): void { try { localStorage.removeItem(qoldiqKaliti(kompaniyaId, draftId)); } catch { /* storage off */ } }
 
 export const yangiHolat = (fayl: string, n: RoyxatNatija): RoyxatHolati => ({ v: 1, fayl, kutmoqda: n.ishlar, qatorlar: [], otkazilgan: n.otkazilgan,
   skanSahifalar: n.skanSahifalar, sabablar: {}, formulalar: {}, qoshilgan: [] });

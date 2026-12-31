@@ -48,7 +48,7 @@ export function savollar(qatorlar: readonly RoyxatQatori[]): Savollar {
   // Guruhda chiqarib qo'yilgan qator ham ko'rinadi: savol aynan «qaysi biri olinadi».
   const ochiq = new Set(l.filter(ichidaSavoli).map(q => q.ish.ichidaGuruh ?? q.ish.id));
   const ichida = guruhla(qatorlar.filter(q => ochiq.has(q.ish.ichidaGuruh ?? q.ish.id)), q => q.ish.ichidaGuruh ?? q.ish.id).map(([kalit, x]) => ({ kalit, qatorlar: x }));
-  const norma = guruhla(l.filter(normaSavoli), q => `${q.niyat.tanlangan!.workId}|${q.niyat.birlik}|${q.niyat.taxmin ?? ''}`).filter(([, x]) => x.length > 1).map(([kalit, x]): NormaSavoli => {
+  const norma = guruhla(l.filter(normaSavoli), q => `${q.niyat.tanlangan!.workId}|${q.niyat.birlik}|${q.niyat.taxmin ?? ''}|${q.qoshimchalar.map(x => `${x.tanlangan?.workId}*${x.minus ? '-' : ''}${x.koeffitsientlar?.map(k => k.qiymat).join('*') ?? ''}`).join('+')}`).filter(([, x]) => x.length > 1).map(([kalit, x]): NormaSavoli => {
     const n = new Map<string, TanlovNomzodi>();
     for (const q of x) for (const c of q.niyat.nomzodlar) if (!n.has(c.id)) n.set(c.id, c);
     return { kalit, tanlangan: x[0].niyat.tanlangan!, nomzodlar: [...n.values()].slice(0, 8), birXilNom: new Set(x.map(nomKaliti)).size === 1, qatorlar: x };

@@ -74,6 +74,7 @@ describe('ABC-shaped LRV + RES', () => {
     expect(Number(c.total.amount)).toBeCloseTo(Number(all.total.amount) - opSum, 2);
     expect(c.occurrences.o1.lines[1]).toMatchObject({ amount: null, price: null, issues: [] }); // still NULL, never 0
     const flat = sheet(abcHujjat(op, c, unitText).bytes, 'RES').map(x => x.join('|')).join('\n');
+    expect(sheet(abcHujjat(op, c, unitText, { tasdiqsizIsh: 3 }).bytes, 'RES').map(x => x.join('|')).join('\n')).toMatch(/СТАТУС СОСТАВА РАБОТ.*НЕПОЛНЫЙ: 3 работ/);
     expect(flat).not.toContain('НЕПОЛНЫЙ'); expect(flat).not.toContain('ИЗВЕСТНАЯ ЧАСТЬ');
     // A missing material price, an unknown operator quantity, or a work made only of operator hours is still a gap.
     op.occurrences.o1.overrides = { ...op.occurrences.o1.overrides, r5: {} };

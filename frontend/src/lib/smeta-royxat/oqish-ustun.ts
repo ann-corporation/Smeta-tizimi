@@ -210,6 +210,7 @@ export function sarlavhaBloki(rows: readonly (readonly Xom[])[], bosh: number): 
 
 /** Soni hajmga ta'sir qilmaydigan ustunlar: joyi, sanasi, markasi, chizma varag'i, og'irligi. */
 const BEZARAR_USTUN = /^№? ?(?:помещ|комнат|кабинет|каб|этаж|эт|блок|корпус|секци|подъезд|ось|оси|осях|участ|xona|qavat|blok|хона|қават)\p{L}*\.?(?: №)?$|лист|черт|отметк|дата|срок|начал|оконч|год(?:\s|$)|диаметр|толщ|марк|класс|^№|№$|^n$|номер|тип(?:\s|$)|группа|категор|sana|muddat|qalinl|diametr|marka|сана|муддат|қалинл|мощност|напряж|плотност|чел|бригад|дн(?:ей|и)|смен|kun|кун|вес ед|масса ед|расход|ссылка|единиц|приоритет|очередь|код|шифр|инв/u;
+export const zararsizUstun = (m: string): boolean => BEZARAR_USTUN.test(soz(m)) || OLCHAM_USTUNI.test(soz(m));
 /** Ishorali son ham («+12», «-1,1»): «Изменение», «Исключено» ustunlari. */
 export const ishoraliSon = (v: Xom): number | null => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;

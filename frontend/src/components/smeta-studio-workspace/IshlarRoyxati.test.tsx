@@ -250,6 +250,14 @@ it('hajm bir marta, ustun bo‘yicha solishtiriladi: usiz hech narsa smetaga o�
   expect(screen.getByRole('button', { name: 'Smetaga qo‘shish (3)' })).toBeTruthy();
 });
 
+it('uzun ustun savolida hamma qator ko‘rinmaguncha javob tugmasi chiqmaydi', async () => {
+  const onlik = (n: number) => ({ ogoh: ['HAJM_NOANIQ' as const], hajmSavoli: { tur: 'ONLIK' as const, javoblar: [{ nom: 'Kasr', hajm: `${n}.5` }, { nom: 'Ming', hajm: `${n}500` }] } });
+  await och([qator(ish('r9', 'Oddiy ish')), ...Array.from({ length: 8 }, (_, i) => qator(ish(`r${i + 1}`, `Ish ${'abdefghi'[i]}`, onlik(i + 1))))]);
+  expect(screen.queryByRole('button', { name: 'Kasr (8)' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Qolgan 2 qatorni ham ko‘rish' }));
+  expect(screen.getByRole('button', { name: 'Kasr (8)' })).toBeTruthy();
+});
+
 it('ustun savoliga bitta javob hamma qatorga o‘z qiymatini qo‘yadi; jami va qismlaridan belgilangani olinadi; bitta norma birga tasdiqlanadi', async () => {
   const ust = (a: string, b: string) => ({ ogoh: ['HAJM_NOANIQ' as const], hajmSavoli: { tur: 'USTUN' as const, javoblar: [{ nom: 'По смете', hajm: a }, { nom: 'Факт', hajm: b }] } });
   const bir = { tanlangan: { workId: 'n9', kod: 'Е9-1', nom: 'NORMA', birlik: 'М3', sabab: 'yaqin', taxmin: true } };

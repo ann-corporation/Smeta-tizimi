@@ -226,7 +226,7 @@ export async function royxatMosla(xomIshlar: readonly RoyxatIshi[], katalog: AiK
 export function qatorHolati(q: RoyxatQatori): QatorHolati {
   if (!q.niyat.tanlangan) return 'NORMA_YOQ';
   if (!q.niyat.hajm || Number(q.niyat.hajm.qiymat) === 0) return 'HAJM_YOQ';
-  return tasdiqKerak(q.niyat) || hajmSavolMatni(q) || ichidaSavoli(q) ? 'TASDIQ' : 'TAYYOR';
+  return tasdiqKerak(q.niyat) || hajmSavolMatni(q) || ichidaSavoli(q) || izohKutadi(q) ? 'TASDIQ' : 'TAYYOR';
 }
 
 /** Tanlovni almashtirish: qo'shimcha (qalinlik) normalari yangi normaga qarab qayta hisoblanadi. */

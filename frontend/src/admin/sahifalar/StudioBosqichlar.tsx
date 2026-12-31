@@ -43,6 +43,7 @@ import { researchKey, retainResearch } from '../../components/smeta-studio-works
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { mashinistMehnati } from '../../lib/narx-bildirishnoma';
+import { qoldiqYop, royxatQoldigi } from '../../components/smeta-studio-workspace/IshlarRoyxatiHolat';
 import { keyingiProtokolRaqam, protokolRaqamSaqla } from '../../lib/narx-protokol-raqam';
 
 type UnitText = (code: string | null) => string | null;
@@ -772,16 +773,19 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
   async function yukla(): Promise<string | null> {
     try {
       const { abcHujjat } = await import('../../lib/smeta-studio/abc-hujjat');
-      const r = abcHujjat(doc, hisob, { resource: unitText, work: workUnit }, { obyekt: doc.context.objectLabel || null, qurilish: doc.context.title || null, imzo: tomonlar });
-      const tx = await tokenBilanBer(r.bytes, hisob.total.unresolved ? `DRAFT_${r.faylNomi}` : r.faylNomi, 'LRV_RES', 'ЛРВ + РС + обоснование цен');
+      // Ro'yxatdagi ishning hajmi tasdiqlanmagan bo'lsa, narxlar to'liq bo'lsa ham smeta tayyor emas.
+      const qoldi = royxatQoldigi(kompaniyaId, doc);
+      const r = abcHujjat(doc, hisob, { resource: unitText, work: workUnit }, { obyekt: doc.context.objectLabel || null, qurilish: doc.context.title || null, imzo: tomonlar, ...(qoldi ? { tasdiqsizIsh: qoldi.soni } : {}) });
+      const tx = await tokenBilanBer(r.bytes, hisob.total.unresolved || qoldi ? `DRAFT_${r.faylNomi}` : r.faylNomi, 'LRV_RES', 'ЛРВ + РС + обоснование цен');
       if (tx == null) return null;
-      const m = (hisob.total.unresolved ? t('Qoralama yuklandi. Narx, hajm yoki norma aniqlanmagan qatorlar bor; yakuniy smeta summasi hali hisoblanmagan.') : t('LRV va RES yuklandi (tirik formulalar).')) + (tx ? ` · ${tx}` : '');
+      const m = (hisob.total.unresolved ? t('Qoralama yuklandi. Narx, hajm yoki norma aniqlanmagan qatorlar bor; yakuniy smeta summasi hali hisoblanmagan.') : qoldi ? t('Qoralama yuklandi: ishlar ro‘yxatidan {n} ta ish tasdiqlanmagan, smetaga kirmagan.', { n: qoldi.soni }) : t('LRV va RES yuklandi (tirik formulalar).')) + (tx ? ` · ${tx}` : '');
       setXabar(m); return m;
     } catch (e) {
       setXabar(e instanceof Error && e.message === 'LRV_BOSH' ? t('Hujjat uchun avval smetaga ish qo‘shing.') : t('Hujjat tayyorlanmadi. Qayta urinib ko‘ring.'));
       return null;
     }
   }
+  const [, setQoldiqYopildi] = useState(0), qoldiq = royxatQoldigi(kompaniyaId, doc);
   const hujjatRef = useRef({ yukla, protokolYukla });
   hujjatRef.current = { yukla, protokolYukla };
   useEffect(() => agentRegister('hujjat', async v => {
@@ -794,6 +798,8 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
   return <div className="space-y-3">
     <section aria-label={t('Resurs smeta (RES)')} className="fz-card space-y-2 p-3 text-[12.5px]">
       <strong className="fz-panel__h">{t('Resurs smeta (RES) — hisob')}</strong>
+      {qoldiq && kompaniyaId != null && <p role="status" className="text-warn">{t('«{f}» ro‘yxatidan {n} ta ish hali tasdiqlanmagan va smetaga kirmagan: smeta to‘liq emas.', { f: qoldiq.fayl, n: qoldiq.soni })}{' '}
+        <button type="button" className="fz-btn fz-btn--sm" onClick={() => { qoldiqYop(kompaniyaId, doc.draftId); setQoldiqYopildi(n => n + 1); }}>{t('Qolgani kerak emas')}</button></p>}
       {narxsiz > 0 && <p className="text-warn">{t('Narxsiz resurs qatorlari: {n} — jami faqat ma’lum qismdan', { n: narxsiz })}</p>}
       {aniqlanmagan > 0 && <p className="text-warn">{t('Kategoriyasi aniqlanmagan {n} qator ИТОГО-4 ga ustamasiz qo‘shildi — natija taxminiy (≈).', { n: aniqlanmagan })}</p>}
       <table className="w-full max-w-2xl"><tbody>

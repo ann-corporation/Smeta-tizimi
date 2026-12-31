@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiKatalog } from '../smeta-ai/worker';
-import { hajmSavolMatni, izohKutadi, royxatMosla } from './moslash';
+import { hajmSavolMatni, izohKutadi, qatorHolati, royxatMosla } from './moslash';
 import { royxatQatorlardan } from './oqish-jadval';
 import { hajmTasdiqla, hajmYakkaTasdiq, ichidaJavobi, izohJavobi, normaTasdiqla, qarorlar, savollar, ustunJavobi } from './savollar';
 import type { Xom } from './oqish-katak';
@@ -79,10 +79,20 @@ it('tushunilmagan izoh hajm yonida bir marta so‘raladi: o‘zgartirmasa yopila
   expect([q.map(izohKutadi), hajmSavolMatni(q[2]) != null]).toEqual([[true, true, true, false], true]);
   // Hajm tasdig'i izohni yopmaydi, izoh javobi hajmni tasdiqlamaydi.
   expect(q.map(hajmTasdiqla).filter(izohKutadi)).toHaveLength(3);
+  // Izohi ko'rilmagan qator hajmi tasdiqlansa ham «tayyor» emas.
+  expect(qatorHolati(hajmTasdiqla(q[0]))).not.toBe('TAYYOR');
   const yoq = izohJavobi(q, ['устранено'], new Set());
   expect([yoq.map(izohKutadi), yoq.some(x => x.hajmTasdiq)]).toEqual([[false, false, true, false], false]);
   const ha = izohJavobi(q.map(hajmTasdiqla), ['устранено'], new Set(['устранено']));
   expect(ha.map(x => [!!x.hajmTasdiq, hajmSavolMatni(x) != null])).toEqual([[false, true], [false, true], [true, false], [true, false]]);
   expect(savollar(ha).izoh.map(g => g.izoh)).not.toContain('устранено');
   expect(izohKutadi(hajmYakkaTasdiq(ha[0]))).toBe(false);
+});
+
+it('qalinlik qo‘shimchasi har xil bo‘lgan qatorlar bitta norma savoliga tushmaydi', async () => {
+  const q = (await mosla([['№', 'Наименование', 'Ед.', 'Кол-во'], [1, 'Стяжка', 'м2', 30], [2, 'Стяжка пола', 'м2', 50], [3, 'Стяжка полов', 'м2', 80]])).map((x, i) => {
+    const niyat = { ...x.niyat, taxmin: null, tanlangan: { workId: 'n1', kod: 'Е11-1', nom: 'СТЯЖКА', birlik: 'М2', sabab: 'yaqin', taxmin: true as const } };
+    return { ...x, niyat, qoshimchalar: [{ ...niyat, id: `${x.ish.id}:q`, koeffitsientlar: [{ nom: 'k', qiymat: i === 2 ? '6' : '2', qollanish: 'ALL' as const, asos: '' }] }] };
+  });
+  expect(savollar(q).norma.map(g => g.qatorlar.map(x => x.ish.raqam))).toEqual([['1', '2']]);
 });

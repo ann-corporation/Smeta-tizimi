@@ -43,6 +43,10 @@
     "ru": "Вопросы, которые решаются сразу",
     "en": "Questions settled together"
   },
+  "Birinchi satr ro‘yxat nomi bo‘lishi mumkin: {s}": {
+    "ru": "Первая строка может быть названием списка: {s}",
+    "en": "The first line may be the title of the list: {s}"
+  },
   "Birlik bu ishga to‘g‘ri kelmasligi mumkin": {
     "ru": "Единица может не подходить к этой работе",
     "en": "The unit may not fit this work"
@@ -54,6 +58,10 @@
   "Birlik: {i}": {
     "ru": "Единица: {i}",
     "en": "Unit: {i}"
+  },
+  "Birlikdagidek: {k} × {b}": {
+    "ru": "Как в единице: {k} × {b}",
+    "en": "As the unit says: {k} × {b}"
   },
   "Boshqa ro‘yxat": {
     "ru": "Другой список",
@@ -415,6 +423,14 @@
     "ru": "Название собрано из нескольких строк",
     "en": "The name was joined from several lines"
   },
+  "Nomda boshqa birlik yozilgan: {s}": {
+    "ru": "В названии указана другая единица: {s}",
+    "en": "The name gives another unit: {s}"
+  },
+  "Nomdagi yozuv hajmni o‘zgartirishi mumkin: {s}": {
+    "ru": "Запись в названии может менять объём: {s}",
+    "en": "Text in the name may change the volume: {s}"
+  },
   "Norma birligi yoki masshtabi isbotlanmagan": {
     "ru": "Единица или масштаб нормы не подтверждены",
     "en": "The norm’s unit or scale is not proven"
@@ -511,9 +527,21 @@
     "ru": "Показать ещё {n} строк",
     "en": "Show the other {n} rows"
   },
+  "Qolgani kerak emas": {
+    "ru": "Остальные не нужны",
+    "en": "The rest is not needed"
+  },
+  "Qoralama yuklandi: ishlar ro‘yxatidan {n} ta ish tasdiqlanmagan, smetaga kirmagan.": {
+    "ru": "Черновик скачан: {n} работ из списка не подтверждены и не вошли в смету.",
+    "en": "Draft downloaded: {n} works from the list are not confirmed and not in the estimate."
+  },
   "Qo‘shilgan {n} ta ish smetada yo‘q (bekor qilingan).": {
     "ru": "Добавленных работ ({n}) нет в смете (отменены).",
     "en": "The {n} added works are no longer in the estimate (undone)."
+  },
+  "Qo‘shimcha norma: {k} × {m}": {
+    "ru": "Дополнительная норма: {k} × {m}",
+    "en": "Added norm: {k} × {m}"
   },
   "Qo‘yilgan matn": {
     "ru": "Вставленный текст",
@@ -567,6 +595,10 @@
     "ru": "Норма верна: {k}",
     "en": "This norm is correct: {k}"
   },
+  "Shunday ish yonida kg bilan yozilgan: birligi adashmaganmi?": {
+    "ru": "Такая же работа рядом записана в кг: единица не перепутана?",
+    "en": "A similar work next to it is in kg: is the unit right?"
+  },
   "Smetada shu norma aynan shu hajm bilan bor: ro‘yxat ikkinchi marta qo‘shilmayaptimi?": {
     "ru": "В смете уже есть эта норма с таким же объёмом: список не добавляется второй раз?",
     "en": "The estimate already has this norm with the same quantity: is the list being added twice?"
@@ -578,6 +610,14 @@
   "Smetaga qo‘shish ({n})": {
     "ru": "Добавить в смету ({n})",
     "en": "Add to the estimate ({n})"
+  },
+  "Son {b} da yozilgan": {
+    "ru": "Число записано в {b}",
+    "en": "The number is in {b}"
+  },
+  "Soni × og‘irligi umumiy og‘irlikka teng emas": {
+    "ru": "Количество × масса единицы не равно общей массе",
+    "en": "Count × unit mass does not equal the total mass"
   },
   "Studio qo‘shishni qabul qilmadi. Oynani yopib, yuqoridagi xabarni ko‘ring.": {
     "ru": "Studio не приняла добавление. Закройте окно и посмотрите сообщение вверху.",
@@ -726,6 +766,10 @@
   "«{f}» o‘qilmoqda…": {
     "ru": "Читается «{f}»…",
     "en": "Reading “{f}”…"
+  },
+  "«{f}» ro‘yxatidan {n} ta ish hali tasdiqlanmagan va smetaga kirmagan: smeta to‘liq emas.": {
+    "ru": "Из списка «{f}» ещё {n} работ не подтверждены и не вошли в смету: смета неполная.",
+    "en": "{n} works from “{f}” are not confirmed yet and are not in the estimate: the estimate is incomplete."
   },
   "— birlikni tanlang —": {
     "ru": "— выберите единицу —",
