@@ -30,7 +30,7 @@ import { KattaSon, NuqtaKatta, OlchovKatta } from './geodezist-qator';
 import { QaytarishForma } from './Qaytarish';
 
 /** Asl fayl — kanonik yuklash (R2 + reyestr); fayl tanlanmagan bo‘lsa id = null. */
-async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
+export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt' | 'loyiha_ish_ishlab_chiqarish' | 'texnologik_karta') {
   if (!fayl) return { ok: true as const, id: null };
   const lr = await sbLoyihaUmumiy(kompaniyaId);
   if (!lr.ok || !lr.id) return { ok: false as const, xato: lr.error || 'Fayl uchun loyiha topilmadi' };
@@ -64,6 +64,10 @@ function useHolatXabari<H>(holat: H, onHolat: ((h: H) => void) | undefined) {
 const SXEMA_FAYL_TURI = 'image/*,application/pdf,.dwg,.dxf';
 
 /* ───── kichik bo'laklar ───── */
+/** Fayl tanlash maydoni; saqlash doim sifatFaylYukla (R2 + reyestr) orqali. */
+export const SifatFaylMaydoni = ({ onFayl }: { onFayl: (f: File | null) => void }) => (
+  <input type="file" className="mt-1 block min-h-[44px] text-[13px]" onChange={(e) => onFayl(e.target.files?.[0] ?? null)} />
+);
 const inp = 'mt-1 block min-h-[40px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
 const lbl = 'block text-[12px] text-text-dim';
 const NF = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });

@@ -1,0 +1,18 @@
+/* Kartali jadval (telefon): `table.fz-table--karta` — har qator bitta karta, katak oldida ustun nomi (`td[data-label]`).
+ * Keng jadval yonga surilib, kerakli ustunlar ko'rinmay qolmasin. Faqat <768px; desktopda jadval o'zgarmaydi. Faqat ko'rinish.
+ * Ikkala qobiq (AdminShell va QobiqShell) ulaydi: ilgari qoida faqat AdminShell da edi, yangi qobiqda jadval kesilib turardi. */
+@media (max-width: 767px) {
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) { display: block; overflow: visible; }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) thead { display: none; }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) :is(tbody, tfoot, tr) { display: block; }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) tr { padding: 6px 10px; border-top: 1px solid var(--border); }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) td {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    height: auto; padding: 3px 0; border: 0; text-align: right; white-space: normal; background: transparent;
+  }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) td:first-child { position: static; }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) td:first-child:not([data-label]) { font-weight: 600; text-align: left; }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) td[data-label]::before {
+    content: attr(data-label); flex: 0 0 42%; max-width: 42%; text-align: left; font-weight: 400; color: var(--text-mute); font-size: 11.5px;
+  }
+}

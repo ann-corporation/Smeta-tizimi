@@ -255,10 +255,6 @@
     "ru": "Объёмы работ не прочитаны",
     "en": "Work volumes were not read"
   },
-  "Ijro reestri va topshirish to‘plami uchun token narxi hali belgilanmagan — yuklab olish o‘chiq, ekrandagi reestr ishlaydi": {
-    "ru": "Цена в токенах для реестра и комплекта сдачи ещё не назначена — скачивание отключено, реестр на экране работает",
-    "en": "No token price is set yet for the register and handover package — downloads are off, the on-screen register works"
-  },
   "qaror kutilmoqda": {
     "ru": "ожидается решение",
     "en": "awaiting decision"

@@ -8,6 +8,7 @@
  *
  *   GET  /api/ruxsat?kompaniya_id=7[&obyekt_id=31][&limit=100]  -> t2_obyekt_ruxsat_royxat_v1
  *   POST { kompaniya_id, obyekt_id, id?, tur, beruvchi_nom?, raqam?, sana?, muddat?, holat?, masul_id?, fayl_id?, izoh?, operation_id } -> t2_obyekt_ruxsat_saqla_v1
+ *        + ariza_sana (kalit bo'lsa) -> t2_obyekt_ruxsat_saqla_v2 (20270303164000)
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -16,9 +17,12 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string };
 type Yuk = Record<string, unknown>;
 
-export const RPC = { royxat: 't2_obyekt_ruxsat_royxat_v1', saqla: 't2_obyekt_ruxsat_saqla_v1' } as const;
-export const TURLAR = ['qurilish_ruxsat', 'ekspertiza', 'gasn_xabarnoma', 'qabul_dalolatnoma', 'boshqa_ruxsat', 'elektr_tsh', 'suv_tsh', 'gaz_tsh', 'kanal_tsh', 'issiqlik_tsh'] as const;
-export const HOLATLAR = ['ariza', 'amalda', 'rad', 'bekor'] as const;
+export const RPC = { royxat: 't2_obyekt_ruxsat_royxat_v1', saqla: 't2_obyekt_ruxsat_saqla_v1', saqla2: 't2_obyekt_ruxsat_saqla_v2' } as const;
+export const TURLAR = ['qurilish_ruxsat', 'ekspertiza', 'gasn_xabarnoma', 'qabul_dalolatnoma', 'boshqa_ruxsat', 'elektr_tsh', 'suv_tsh', 'gaz_tsh', 'kanal_tsh', 'issiqlik_tsh',
+  /* 20270303164000 (hujjat katalogi, «ruxsat» guruhi kodlari): eski bazada RPC TUR_NOTOGRI qaytaradi. */
+  'foydalanish_topshirish', 'yer_ajratish', 'shaharsozlik_hujjati', 'buzish_ruxsatnomasi', 'daraxt_kesish_ruxsati', 'yol_qazish_ruxsati', 'ekologiya_xulosa',
+  'yong_xavfsizligi_xulosa', 'sanitariya_xulosa'] as const;
+export const HOLATLAR = ['tayyorlanmoqda', 'ariza', 'amalda', 'rad', 'bekor'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SANA = /^\d{4}-\d{2}-\d{2}$/;
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
@@ -42,16 +46,18 @@ export function ruxsatPost(b: Yuk): { rpc: string; yuk: Yuk } | string {
   if (b.id != null && b.id !== '' && !sonmi(b.id)) return 'id noto‘g‘ri';
   if (!TURLAR.includes(String(b.tur) as never)) return 'tur noto‘g‘ri';
   if (b.holat != null && b.holat !== '' && !HOLATLAR.includes(String(b.holat) as never)) return 'holat noto‘g‘ri';
-  if (sanaYaroqsiz(b.sana) || sanaYaroqsiz(b.muddat)) return 'sana YYYY-MM-DD bo‘lsin';
+  if (sanaYaroqsiz(b.sana) || sanaYaroqsiz(b.muddat) || sanaYaroqsiz(b.ariza_sana)) return 'sana YYYY-MM-DD bo‘lsin';
   for (const f of ['masul_id', 'fayl_id']) if (b[f] != null && b[f] !== '' && !sonmi(b[f])) return `${f} noto‘g‘ri`;
   const yangi = !sonmi(b.id);
   const opOk = UUID.test(String(b.operation_id || ''));
   if (yangi && !opOk) return 'operation_id UUID bo‘lishi kerak';
-  return { rpc: RPC.saqla, yuk: {
+  // Ariza sanasi yuborilgan bo'lsagina kengaytirilgan RPC (klient buni server `kengaytma` bergandagina yuboradi).
+  const ariza = 'ariza_sana' in b;
+  return { rpc: ariza ? RPC.saqla2 : RPC.saqla, yuk: {
     p_kompaniya_id: Number(b.kompaniya_id), p_obyekt_id: Number(b.obyekt_id), p_ruxsat_id: yangi ? null : Number(b.id), p_tur: String(b.tur),
     p_beruvchi_nom: matn(b.beruvchi_nom, 160), p_raqam: matn(b.raqam, 60), p_sana: sana(b.sana), p_muddat: sana(b.muddat), p_holat: matn(b.holat, 20),
     p_masul_id: sonmi(b.masul_id) ? Number(b.masul_id) : null, p_fayl_id: sonmi(b.fayl_id) ? Number(b.fayl_id) : null, p_izoh: matn(b.izoh, 500),
-    p_operation_id: opOk ? String(b.operation_id) : null } };
+    p_operation_id: opOk ? String(b.operation_id) : null, ...(ariza ? { p_ariza_sana: sana(b.ariza_sana) } : {}) } };
 }
 
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };

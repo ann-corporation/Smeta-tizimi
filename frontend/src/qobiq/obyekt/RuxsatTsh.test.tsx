@@ -57,6 +57,26 @@ describe('RuxsatTsh', () => {
     await waitFor(() => expect(m.royxat).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId('ruxsat-forma')).toBeNull();
   });
+  it('ariza bosqichi faqat server kengaytmasi bor bo‘lsa; yetishmagan rekvizit va yozuvsiz turlar ko‘rinadi', async () => {
+    m.royxat.mockResolvedValue({ ok: true, qatorlar: QATORLAR, tahrir: true });
+    const r = korsat();
+    fireEvent.click(await screen.findByTestId('ruxsat-qosh'));
+    expect(screen.queryByTestId('forma-ariza-sana')).toBeNull();
+    expect([...(screen.getByTestId('forma-holat') as HTMLSelectElement).options].map((o) => o.value)).toEqual(['ariza', 'amalda', 'rad', 'bekor']);
+    expect(screen.getByTestId('ruxsat-kam').textContent).toBe('Yetishmaydi: fayl yo‘q');
+    expect(screen.getByTestId('ruxsat-yozuvsiz').textContent).toBe('Reestrda yozuvi yo‘q: Qurilish ruxsatnomasi, Ekspertiza xulosasi, Qabul komissiyasi dalolatnomasi');
+    r.unmount();
+    m.royxat.mockResolvedValue({ ok: true, qatorlar: QATORLAR, tahrir: true, kengaytma: 1 });
+    m.saqla.mockResolvedValue({ ok: true, id: 9 });
+    korsat();
+    fireEvent.click(await screen.findByTestId('ruxsat-qosh'));
+    fireEvent.change(screen.getByTestId('forma-tur'), { target: { value: 'foydalanish_topshirish' } });
+    fireEvent.change(screen.getByTestId('forma-holat'), { target: { value: 'tayyorlanmoqda' } });
+    fireEvent.change(screen.getByTestId('forma-ariza-sana'), { target: { value: '2027-02-01' } });
+    fireEvent.click(screen.getByTestId('forma-saqla'));
+    await waitFor(() => expect(m.saqla).toHaveBeenCalledTimes(1));
+    expect(m.saqla.mock.calls[0][0]).toMatchObject({ keng: true, forma: { tur: 'foydalanish_topshirish', holat: 'tayyorlanmoqda', ariza_sana: '2027-02-01' } });
+  });
   it('mavjud yozuvni tahrirlashda id yuboriladi; server xatosi formada ko‘rinadi', async () => {
     m.royxat.mockResolvedValue({ ok: true, qatorlar: QATORLAR, tahrir: true });
     m.saqla.mockResolvedValue({ ok: false, error: 'Tahrir faqat direktor, PTO va admin uchun.' });

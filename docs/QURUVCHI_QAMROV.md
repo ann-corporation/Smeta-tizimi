@@ -6,6 +6,24 @@ Egasining yo'nalishi (22.12): QURAI ga birinchi bo'lib quruvchi va unga bog'liq 
 Belgilar: **T** — to'liq oqim (kiritish → hujjat/natija), **Q** — qisman (nima yetishmasligi yozilgan), **Y** — yo'q.
 «(yangi)» — shu o'tishda `/admin/maydon` («Qurilish maydoni») ichida qo'shilgan.
 
+## 0. 2026-12-31 qayta tekshiruv (kod bo'yicha, prod ko'rilmagan)
+
+1-bo'lim jadvali 22-dekabr holati. Undagi 66 ta Q/Y qatordan bugun 39 tasi T, 21 tasi Q, 6 tasi Y edi (main f4f368b1). `claude/r9-qurilish-qamrovi` tarmog'i qo'shgani (migratsiyalar qo'llangach ishlaydi):
+
+| Ish | Joy | Migratsiya |
+|---|---|---|
+| M-29: norma (akt bo'yicha), haqiqiy sarf, farq, sabab, oy boshi/oxiri qoldig'i, ishlar va kompaniya bo'yicha | `/admin/m29` | 20270303160000 |
+| Asbob va jihoz: berish, topshirish, qaytarish, shikast, yo'qolish, ta'mir, qiyoslash muddati | `/admin/logistika` → Asboblar; xodim kartasi | 20270303161000 |
+| АОСР hajmi faktga nisbatan (kam/ortiq/noma'lum), sertifikat zanjiri, reestrda yetishmayotganlar | `/admin/maydon` ijro/topshirish, `/admin/aosr` | 20270303162000 |
+| Texnazorat: sxema va sertifikat | nazorat qabul oynasi | 20270303182100 |
+| Kafolat ushlanmasi, avans zachoti, yakuniy qabul sanasi | To'lov zanjiri, shartnoma kartasi | 20270303163000 |
+| Kechikish sababi (to'xtalishlar bilan) | `/admin/grafik` | yo'q |
+| PPR, sifat rejasi, ruxsatnoma arizasi | `/admin/maydon?tab=reja`, obyekt ruxsatnomalari | 20270303164000 |
+| Texnika TO, ta'mir, ehtiyot qism | `/admin/erp?modul=tamir` | 20270303164100 |
+| Pretenziyalar reestri | shartnoma kartasi | 20270303164200 |
+
+Hali ochiq: 31 turdagi hujjat va topshirish to'plami yuklanmaydi (token narxi — egasi qarori); KTU serverda saqlanmaydi; buyurtmachiga kunlik hisobot yuborilmaydi; АОСР ko'rigiga sana bilan chaqiruv; yetkazuvchiga qaytarish akti; mashina ishi obyekt tannarxiga; ta'mir puli; cho'kish kuzatuvi; soliq deklaratsiyasi; planerka bayonnomasi.
+
 ## 1. Rol × ish xaritasi
 
 ### 1.1 Direktor (rahbar)
@@ -26,8 +44,8 @@ Belgilar: **T** — to'liq oqim (kiritish → hujjat/natija), **Q** — qisman (
 | Ijro hujjatlari to'liqligi (har ish) | hafta | Q (yangi) | `/admin/maydon?tab=ijro` | ijro sxemasi va sertifikat saqlanmaydi |
 | Remark / predpisaniya kuzatuvi | kun | Q (yangi) | `/admin/maydon?tab=eslatma` | HSE predpisaniya turi yo'q; eslatma (push) yo'q |
 | Chizma revizyalari | hafta | T | `/admin/chizmalar` | — |
-| PPR / texnologik karta | oy | Y | — | modul yo'q |
-| Sifat rejasi (ish bo'yicha nazorat nuqtalari) | oy | Y | — | modul yo'q |
+| PPR / texnologik karta | oy | T (20270303164000 qo'llangach) | `/admin/maydon?tab=reja` | — |
+| Sifat rejasi (ish bo'yicha nazorat nuqtalari) | oy | T (20270303164000 qo'llangach) | `/admin/maydon?tab=reja` | rejaning chop shakli yo'q |
 | Kechikayotgan ishlar | kun | Q | `/admin/grafik`, `/admin/maydon?tab=bugun` | sabab yozuvi yo'q |
 
 ### 1.3 PTO muhandisi
@@ -115,9 +133,9 @@ Belgilar: **T** — to'liq oqim (kiritish → hujjat/natija), **Q** — qisman (
 | Texnika reestri | oy | Q | `/admin/erp` (GAS) | asosiy bazada emas |
 | Putevoy list / raport / GSM | kun | T | Hujjat aylanishi → Texnika hujjati | — |
 | Texnika kunlik jurnali (obyekt kesimida) | kun | Q (yangi) | `/admin/maydon?tab=texnika` | bekatsiz reys obyektga tushmaydi |
-| TO / ta'mir rejasi | oy | Y | — | jadval yo'q |
+| TO / ta'mir rejasi | oy | Q (yangi, 20270303164100 qo'llanmagan) | `/admin/erp?modul=tamir` | ta'mir xarajati (pul) yo'q, eslatma yuborilmaydi |
 | Ijara texnika hisobi | oy | Q | reyslar | ijara shartnomasiga bog'lanmagan |
-| Ehtiyot qism / shina | oy | Y | — | — |
+| Ehtiyot qism / shina | oy | Q (yangi) | ta'mir kartasida ombor chiqimiga havola | shina hisobi (probeg bo'yicha) yo'q |
 
 ### 1.11 HSE (mehnat muhofazasi) muhandisi
 | Ish | Davr | Holat | Sahifa | Yetishmaydi |

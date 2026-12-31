@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import { reestrSuz, reestrYig, oqilmaganlar, bolimPapkasi, type Manbalar, type Yozuv } from './toplam';
 import { qamrovHisobi, boglanmaganlar } from './qamrov';
-import { reestrXlsx, toplamZip, zipReja, TOKEN_KALITI } from './hujjat';
+import { reestrXlsx, toplamZip, zipReja } from './hujjat';
 import { taqdimReestri } from './taqdim';
 import { aosrFayllarOl } from '../../api/t2-ijro-toplam';
 import { razdelXaritasi } from '../razdel-xaritasi';
@@ -45,6 +45,17 @@ describe('reestrYig', () => {
     const m = manbalar({ chizma: { ok: false, sabab: 'x' } });
     expect(oqilmaganlar(m)).toEqual([{ manba: 'chizma', bolimlar: ['chizma'], sabab: 'x' }]);
   });
+  it('PPR va ruxsatnoma: reviziya, tasdiq va ariza bosqichi ko‘rinadi; PPR manbasi berilmasa bo‘lim bo‘sh, xato emas', () => {
+    const p = { id: 1, tur: 'texkarta', nom: 'Armatura', raqam: 'TK-1', reviziya: '2', holat: 'tasdiqlangan', tasdiqladi: 'X', tasdiqSana: '2026-04-01', amalBoshi: '2026-04-01', amalTugash: null, oldingiId: null, documentId: 700, fayl: 'tk.pdf', izoh: null, versiya: 1, ishlar: [11], eskiIshlar: 0 };
+    const rx = { id: 9, obyekt_id: 7, tur: 'qurilish_ruxsat', beruvchi_nom: 'Organ', raqam: null, sana: null, holat: 'tayyorlanmoqda', holat_hosila: 'tayyorlanmoqda', fayl_id: null, fayl_nom: null };
+    const r = reestrYig(manbalar({ ppr: { ok: true, q: [p, { ...p, id: 2, holat: 'qoralama', tasdiqSana: null, documentId: null, fayl: null }, { ...p, id: 3, holat: 'almashtirilgan', amalTugash: '2026-05-01' }] as never }, ruxsat: { ok: true, q: [rx] as never } }));
+    expect(r.filter((x) => x.bolim === 'ppr').map((x) => [x.kalit, x.nom, x.raqam, x.holat, x.belgilar, x.qatorIds])).toEqual([
+      ['ppr:1', 'Технологическая карта: Armatura', 'TK-1, рев. 2', 'bor', [], [11]], ['ppr:3', 'Технологическая карта: Armatura', 'TK-1, рев. 2', 'bor', ['almashtirilgan'], [11]],
+      ['ppr:2', 'Технологическая карта: Armatura', 'TK-1, рев. 2', 'imzolanmagan', ['qoralama', 'fayl_yoq'], [11]]]);
+    expect(r.filter((x) => x.bolim === 'ruxsat').map((x) => [x.nom, x.holat, x.belgilar])).toEqual([['Разрешение на строительство — Organ', 'yoq', ['tayyorlanmoqda', 'fayl_yoq']]]);
+    expect(oqilmaganlar(manbalar())).toEqual([]);
+    expect(oqilmaganlar(manbalar({ ppr: { ok: false, sabab: 'x' } }))).toEqual([{ manba: 'ppr', bolimlar: ['ppr'], sabab: 'x' }]);
+  });
   it('razdel va davr filtri: bog‘lanmagan va sanasizlar sanaladi', () => {
     const x = razdelXaritasi(meta);
     const r = reestrSuz(y, { razdelId: 100, dan: null, gacha: null }, x);
@@ -56,6 +67,7 @@ describe('reestrYig', () => {
     expect(bolimPapkasi('aosr')).toMatch(/^01_/);
     expect(bolimPapkasi('lab')).toMatch(/^06_/);
     expect(bolimPapkasi('ruxsat')).toMatch(/^13_/);
+    expect(bolimPapkasi('ppr')).toMatch(/^14_/); // oxirida: oldingi papka raqamlari o'zgarmagan
   });
   it('bog‘lanmagan — faqat akt va protokollar', () => {
     expect(boglanmaganlar(y).map((i) => i.kalit)).toEqual(['aosr:2', 'lab:4']);
@@ -102,7 +114,6 @@ describe('rasmiy reestr va to‘plam', () => {
     expect(nomlar.filter((n) => n.startsWith('00_'))).toHaveLength(2);
     expect(z.faylNomi).toMatch(/\.zip$/);
   }, 60_000);
-  it('token narxi egasi qaroriga qadar yo‘q', () => expect(TOKEN_KALITI).toEqual({ reestr: null, toplam: null }));
 });
 
 describe('taqdimReestri', () => {

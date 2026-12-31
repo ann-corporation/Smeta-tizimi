@@ -10,12 +10,12 @@ export async function ruxsatRoyxat(kompaniyaId: number, obyektId: number): Promi
   return j;
 }
 
-export async function ruxsatSaqla(p: { kompaniyaId: number; obyektId: number; id?: number | null; forma: RuxsatForma; operationId?: string }): Promise<RuxsatNatija<{ id: number }>> {
+export async function ruxsatSaqla(p: { kompaniyaId: number; obyektId: number; id?: number | null; forma: RuxsatForma; /** Server `kengaytma` bergan bo'lsa ariza sanasi ham yuboriladi. */ keng?: boolean; operationId?: string }): Promise<RuxsatNatija<{ id: number }>> {
   const f = p.forma;
   try {
     const r = await fetch('/api/ruxsat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, id: p.id ?? undefined, tur: f.tur, beruvchi_nom: f.beruvchi_nom, raqam: f.raqam,
-      sana: f.sana || null, muddat: f.muddat || null, holat: f.holat, masul_id: f.masul_id ? Number(f.masul_id) : null, fayl_id: f.fayl_id, izoh: f.izoh,
+      ...(p.keng ? { ariza_sana: f.ariza_sana || null } : {}), sana: f.sana || null, muddat: f.muddat || null, holat: f.holat, masul_id: f.masul_id ? Number(f.masul_id) : null, fayl_id: f.fayl_id, izoh: f.izoh,
       operation_id: p.operationId ?? crypto.randomUUID() }) });
     const j = await r.json().catch(() => null) as { ok?: boolean; id?: number; error?: string; code?: string } | null;
     return j?.ok && j.id != null ? { ok: true, id: j.id } : { ok: false, error: j?.error || 'Saqlanmadi', code: j?.code };

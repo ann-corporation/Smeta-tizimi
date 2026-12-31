@@ -1,0 +1,522 @@
+{
+ "Aktga bog‘langan to‘lov yozilmagan": {
+  "ru": "Оплата, привязанная к акту, не записана",
+  "en": "No payment linked to the act"
+ },
+ "To‘langan: {s} (QQS bilan)": {
+  "ru": "Оплачено: {s} (с НДС)",
+  "en": "Paid: {s} (incl. VAT)"
+ },
+ "To‘langan {a}, sotuv summasi {b} (QQS bilan)": {
+  "ru": "Оплачено {a}, сумма реализации {b} (с НДС)",
+  "en": "Paid {a}, sales amount {b} (incl. VAT)"
+ },
+ "shartnomada aktga bog‘lanmagan {n} ta to‘lov bor, akt to‘langan bo‘lishi mumkin": {
+  "ru": "по договору есть платежи без привязки к акту: {n}, акт может быть оплачен",
+  "en": "the contract has {n} payments not linked to an act, so the act may be paid"
+ },
+ "Dalil biriktirilmagan.": {
+  "ru": "Доказательства не прикреплены.",
+  "en": "No evidence attached."
+ },
+ "yozuv keyin bekor qilingan": {
+  "ru": "запись позже отменена",
+  "en": "record was cancelled later"
+ },
+ "Dalil pretenziyadan olinadi, yozuvning o‘zi o‘chmaydi": {
+  "ru": "Доказательство убирается из претензии, сама запись не удаляется",
+  "en": "The evidence is removed from the claim; the record itself stays"
+ },
+ "Olish sababi": {
+  "ru": "Причина удаления",
+  "en": "Reason for removal"
+ },
+ "Dalilni olish": {
+  "ru": "Убрать доказательство",
+  "en": "Remove evidence"
+ },
+ "Dalil qo‘shish": {
+  "ru": "Добавить доказательство",
+  "en": "Add evidence"
+ },
+ "Fayl yuklash": {
+  "ru": "Загрузить файл",
+  "en": "Upload file"
+ },
+ "ko‘rishga ruxsat yo‘q": {
+  "ru": "нет права просмотра",
+  "en": "no permission to view"
+ },
+ "Biriktiriladigan yozuv yo‘q.": {
+  "ru": "Нет записей для прикрепления.",
+  "en": "No records to attach."
+ },
+ "Butun shartnoma bo‘yicha": {
+  "ru": "По всему договору",
+  "en": "Whole contract"
+ },
+ "Nima buzilgan (xatga rus tilida tushadi)": {
+  "ru": "Что нарушено (попадёт в письмо на русском)",
+  "en": "What was breached (goes into the letter in Russian)"
+ },
+ "Kelgan sana": {
+  "ru": "Дата получения",
+  "en": "Date received"
+ },
+ "Topshirilgan sana": {
+  "ru": "Дата вручения",
+  "en": "Date delivered"
+ },
+ "Mas’ul": {
+  "ru": "Ответственный",
+  "en": "Responsible"
+ },
+ "Xat fayli (shartnoma hujjatlaridan)": {
+  "ru": "Файл письма (из документов договора)",
+  "en": "Letter file (from contract documents)"
+ },
+ "Biriktirilmagan": {
+  "ru": "Не прикреплён",
+  "en": "Not attached"
+ },
+ "Javob muddatini shartnoma yoki xatga qarab o‘zingiz yozing: tizim muddatni o‘zi belgilamaydi.": {
+  "ru": "Срок ответа укажите сами по договору или письму: система срок не назначает.",
+  "en": "Enter the answer date yourself from the contract or letter: the system does not set it."
+ },
+ "Tuzatishni saqlash": {
+  "ru": "Сохранить исправление",
+  "en": "Save correction"
+ },
+ "Kelgan pretenziyani saqlash": {
+  "ru": "Сохранить полученную претензию",
+  "en": "Save received claim"
+ },
+ "Topshirildi deb belgilash": {
+  "ru": "Отметить как вручённую",
+  "en": "Mark as delivered"
+ },
+ "Javobni yozish": {
+  "ru": "Записать ответ",
+  "en": "Record the answer"
+ },
+ "Yopish: ish tugadi": {
+  "ru": "Закрыть: вопрос решён",
+  "en": "Close: matter settled"
+ },
+ "Pretenziya saqlandi": {
+  "ru": "Претензия сохранена",
+  "en": "Claim saved"
+ },
+ "Pretenziya qaydi": {
+  "ru": "Запись претензии",
+  "en": "Claim record"
+ },
+ "hali topshirilmagan": {
+  "ru": "ещё не вручена",
+  "en": "not delivered yet"
+ },
+ "butun shartnoma": {
+  "ru": "весь договор",
+  "en": "whole contract"
+ },
+ "Xat fayli": {
+  "ru": "Файл письма",
+  "en": "Letter file"
+ },
+ "Javobni tuzatish": {
+  "ru": "Исправить ответ",
+  "en": "Correct the answer"
+ },
+ "Xat loyihasi": {
+  "ru": "Проект письма",
+  "en": "Draft letter"
+ },
+ "Tizim xatni yubormaydi: imzolangan xatni o‘zingiz topshirgan bo‘lsangiz, shu yerda qayd qiling.": {
+  "ru": "Система письмо не отправляет: отметьте здесь, если вы сами вручили подписанное письмо.",
+  "en": "The system does not send the letter: record it here once you have delivered the signed letter yourself."
+ },
+ "Javob natijasi": {
+  "ru": "Результат ответа",
+  "en": "Answer outcome"
+ },
+ "Javob sanasi": {
+  "ru": "Дата ответа",
+  "en": "Answer date"
+ },
+ "Javob fayli (shartnoma hujjatlaridan)": {
+  "ru": "Файл ответа (из документов договора)",
+  "en": "Answer file (from contract documents)"
+ },
+ "Javob matni": {
+  "ru": "Текст ответа",
+  "en": "Answer text"
+ },
+ "Nima bilan tugadi": {
+  "ru": "Чем закончилось",
+  "en": "How it ended"
+ },
+ "Summa saqlandi": {
+  "ru": "Сумма сохранена",
+  "en": "Amount saved"
+ },
+ "Dalillar saqlandi": {
+  "ru": "Доказательства сохранены",
+  "en": "Evidence saved"
+ },
+ "Javob muddati yaqin pretenziyalar": {
+  "ru": "Претензии с близким сроком ответа",
+  "en": "Claims with an answer due soon"
+ },
+ "Javob muddati yaqin yoki o‘tgan pretenziyalar": {
+  "ru": "Претензии, где срок ответа близок или прошёл",
+  "en": "Claims with an answer due soon or overdue"
+ },
+ "Pretenziya qoralamasi saqlandi": {
+  "ru": "Черновик претензии сохранён",
+  "en": "Claim draft saved"
+ },
+ "Pretenziya qoralamasi saqlandi, to‘xtalishlar biriktirildi. Hech narsa yuborilmadi.": {
+  "ru": "Черновик претензии сохранён, простои прикреплены. Ничего не отправлено.",
+  "en": "Claim draft saved with the stoppages attached. Nothing was sent."
+ },
+ "Pretenziyani ochish": {
+  "ru": "Открыть претензию",
+  "en": "Open claim"
+ },
+ "Pretenziya qoralamasi": {
+  "ru": "Черновик претензии",
+  "en": "Claim draft"
+ },
+ "Pretenziya yozish uchun hujjat yozish huquqi kerak.": {
+  "ru": "Чтобы записать претензию, нужно право на запись документов.",
+  "en": "Recording a claim requires permission to write documents."
+ },
+ "Obyekt shartnomaga bog‘lanmagan: pretenziya shartnoma bo‘yicha yoziladi.": {
+  "ru": "Объект не привязан к договору: претензия оформляется по договору.",
+  "en": "The site is not linked to a contract: a claim is recorded under a contract."
+ },
+ "Shartnomalarni ochish": {
+  "ru": "Открыть договоры",
+  "en": "Open contracts"
+ },
+ "Kim javobgar bo‘lgan to‘xtalishlar biriktiriladi": {
+  "ru": "Простои по чьей вине прикрепить",
+  "en": "Attach stoppages caused by"
+ },
+ "{soat} soat": {
+  "ru": "{soat} ч",
+  "en": "{soat} h"
+ },
+ "Bir martada {n} tagacha yozuv biriktiriladi: davrni qisqartiring.": {
+  "ru": "За раз прикрепляется до {n} записей: сократите период.",
+  "en": "Up to {n} records can be attached at once: shorten the period."
+ },
+ "Asosi": {
+  "ru": "Основание",
+  "en": "Basis"
+ },
+ "Summani yozish": {
+  "ru": "Указать сумму",
+  "en": "Enter amount"
+ },
+ "Summani moliya huquqi bor xodim yozadi va ko‘radi.": {
+  "ru": "Сумму вносит и видит сотрудник с правом на финансы.",
+  "en": "The amount is entered and seen by staff with finance permission."
+ },
+ "Talab summasi": {
+  "ru": "Сумма требования",
+  "en": "Claimed amount"
+ },
+ "Tan olingan summa": {
+  "ru": "Признанная сумма",
+  "en": "Accepted amount"
+ },
+ "Summa qo‘lda, kiritilganicha saqlanadi: tizim jarimani hisoblamaydi. U qarz, to‘lov va buxgalteriya hisobiga kirmaydi.": {
+  "ru": "Сумма хранится так, как введена вручную: неустойку система не рассчитывает. В долги, платежи и бухгалтерию она не входит.",
+  "en": "The amount is kept as entered by hand: the system does not calculate penalties. It is not included in debts, payments or accounting."
+ },
+ "Talab summasi, so‘m": {
+  "ru": "Сумма требования, сум",
+  "en": "Claimed amount, UZS"
+ },
+ "Tan olingan summa, so‘m": {
+  "ru": "Признанная сумма, сум",
+  "en": "Accepted amount, UZS"
+ },
+ "Summani saqlash": {
+  "ru": "Сохранить сумму",
+  "en": "Save amount"
+ },
+ "«Noma‘lum» qilish": {
+  "ru": "Сделать «неизвестно»",
+  "en": "Set to unknown"
+ },
+ "javob muddati belgilanmagan": {
+  "ru": "срок ответа не указан",
+  "en": "answer date not set"
+ },
+ "javob muddati o‘tgan: {sana}": {
+  "ru": "срок ответа прошёл: {sana}",
+  "en": "answer overdue: {sana}"
+ },
+ "javob muddati: {sana}": {
+  "ru": "срок ответа: {sana}",
+  "en": "answer due: {sana}"
+ },
+ "summa noma‘lum": {
+  "ru": "сумма неизвестна",
+  "en": "amount unknown"
+ },
+ "yana {n} tasida summa noma‘lum": {
+  "ru": "ещё у {n} сумма неизвестна",
+  "en": "amount unknown for {n} more"
+ },
+ "tan olingan": {
+  "ru": "признано",
+  "en": "accepted"
+ },
+ "yana {n} tasida noma‘lum": {
+  "ru": "ещё у {n} неизвестно",
+  "en": "unknown for {n} more"
+ },
+ "xat": {
+  "ru": "письмо",
+  "en": "letter"
+ },
+ "{n} ta dalil": {
+  "ru": "доказательств: {n}",
+  "en": "evidence: {n}"
+ },
+ "Shartnomada qarshi tomon yozilmagan: avval pastdagi «Tomonlar» ga qo‘shing.": {
+  "ru": "В договоре не указана вторая сторона: сначала добавьте её ниже в разделе «Стороны».",
+  "en": "The contract has no other party: add it below under Parties first."
+ },
+ "Pretenziyalar (da‘volar)": {
+  "ru": "Претензии",
+  "en": "Claims"
+ },
+ "{n} ta muddati o‘tgan": {
+  "ru": "просрочено: {n}",
+  "en": "{n} overdue"
+ },
+ "Pretenziya qo‘shish": {
+  "ru": "Добавить претензию",
+  "en": "Add claim"
+ },
+ "Bu shartnoma bo‘yicha pretenziya yozilmagan.": {
+  "ru": "По этому договору претензий не записано.",
+  "en": "No claims recorded for this contract."
+ },
+ "Oxirgi {n} tasi ko‘rsatildi, jami {jami} ta.": {
+  "ru": "Показаны последние {n}, всего {jami}.",
+  "en": "Showing the latest {n} of {jami}."
+ },
+ "Pretenziya shu orada o‘zgargan. Yangilandi: tekshirib, qayta saqlang.": {
+  "ru": "Претензия за это время изменилась. Данные обновлены: проверьте и сохраните снова.",
+  "en": "The claim changed in the meantime. It has been reloaded: check it and save again."
+ },
+ "Pretenziyalar reestri serverda hali yoqilmagan.": {
+  "ru": "Реестр претензий на сервере ещё не включён.",
+  "en": "The claims register is not enabled on the server yet."
+ },
+ "Bu turdagi dalilni biriktirishga ruxsat yo‘q.": {
+  "ru": "Нет права прикреплять доказательства этого вида.",
+  "en": "You have no permission to attach this kind of evidence."
+ },
+ "Pretenziya mavzusini tanlang.": {
+  "ru": "Выберите тему претензии.",
+  "en": "Choose the claim subject."
+ },
+ "Qarshi tomonni shartnoma tomonlaridan tanlang.": {
+  "ru": "Выберите вторую сторону из сторон договора.",
+  "en": "Choose the other party from the contract parties."
+ },
+ "Pretenziya matnini yozing.": {
+  "ru": "Напишите текст претензии.",
+  "en": "Write the claim text."
+ },
+ "Matn juda uzun.": {
+  "ru": "Текст слишком длинный.",
+  "en": "The text is too long."
+ },
+ "Javob muddati pretenziya sanasidan oldin.": {
+  "ru": "Срок ответа раньше даты претензии.",
+  "en": "The answer date is before the claim date."
+ },
+ "Javob sanasi pretenziya sanasidan oldin.": {
+  "ru": "Дата ответа раньше даты претензии.",
+  "en": "The answer was dated before the claim."
+ },
+ "Javob natijasini tanlang.": {
+  "ru": "Выберите результат ответа.",
+  "en": "Choose the answer outcome."
+ },
+ "Sababini yozing (kamida 3 belgi).": {
+  "ru": "Укажите причину (не менее 3 символов).",
+  "en": "Write the reason (at least 3 characters)."
+ },
+ "Summa asosini yozing (shartnoma bandi, akt yoki hujjat).": {
+  "ru": "Укажите основание суммы (пункт договора, акт или документ).",
+  "en": "Write the basis of the amount (contract clause, act or document)."
+ },
+ "Summani musbat son bilan yozing.": {
+  "ru": "Введите сумму положительным числом.",
+  "en": "Enter the amount as a positive number."
+ },
+ "Tan olingan summa talab summasidan ko‘p bo‘lishi mumkin emas.": {
+  "ru": "Признанная сумма не может быть больше суммы требования.",
+  "en": "The accepted amount cannot exceed the claimed amount."
+ },
+ "Tan olingan summa javob «to‘liq» yoki «qisman» bo‘lgandagina yoziladi.": {
+  "ru": "Признанная сумма вводится, только если ответ «полностью» или «частично».",
+  "en": "An accepted amount can be entered only when the answer is full or partial."
+ },
+ "Avval tan olingan summani olib tashlash kerak (moliya huquqi bor xodim).": {
+  "ru": "Сначала нужно убрать признанную сумму (сотрудник с правом на финансы).",
+  "en": "The accepted amount must be removed first (by staff with finance permission)."
+ },
+ "Obyekt bu shartnomaga bog‘lanmagan.": {
+  "ru": "Объект не привязан к этому договору.",
+  "en": "The site is not linked to this contract."
+ },
+ "Dalil biriktirilgan: obyektni almashtirishdan oldin dalillarni oling.": {
+  "ru": "Прикреплены доказательства: уберите их перед сменой объекта.",
+  "en": "Evidence is attached: remove it before changing the site."
+ },
+ "Dalil topilmadi yoki bu shartnomaga tegishli emas.": {
+  "ru": "Доказательство не найдено или не относится к этому договору.",
+  "en": "The evidence was not found or does not belong to this contract."
+ },
+ "Hujjat shartnomaga biriktirilmagan.": {
+  "ru": "Документ не прикреплён к договору.",
+  "en": "The document is not attached to the contract."
+ },
+ "Mas’ul kompaniya a’zosi emas.": {
+  "ru": "Ответственный не является участником компании.",
+  "en": "The responsible person is not a company member."
+ },
+ "Pretenziyaning hozirgi holatida bu amal bajarilmaydi.": {
+  "ru": "В текущем статусе претензии это действие недоступно.",
+  "en": "This action is not available in the claim’s current status."
+ },
+ "Pretenziya topilmadi.": {
+  "ru": "Претензия не найдена.",
+  "en": "Claim not found."
+ },
+ "yozuv topilmadi": {
+  "ru": "запись не найдена",
+  "en": "record not found"
+ },
+ "Maydonlar pretenziya qaydidan to‘ldirildi. Bu loyiha matn: tekshiring, imzolang va o‘zingiz topshiring. Tizim xatni yubormaydi.": {
+  "ru": "Поля заполнены из записи претензии. Это проект: проверьте, подпишите и вручите сами. Система письмо не отправляет.",
+  "en": "The fields were filled from the claim record. This is a draft: check it, sign it and deliver it yourself. The system does not send it."
+ },
+ "Qarshi tomon shartnoma tomonlari orasida topilmadi: «Kimga» ni o‘zingiz tanlang.": {
+  "ru": "Вторая сторона не найдена среди сторон договора: выберите «Кому» сами.",
+  "en": "The other party was not found among the contract parties: choose the addressee yourself."
+ },
+ "Biz bergan": {
+  "ru": "Наши",
+  "en": "Issued by us"
+ },
+ "Bizga kelgan": {
+  "ru": "Полученные нами",
+  "en": "Received by us"
+ },
+ "Ish muddati kechikishi": {
+  "ru": "Нарушение сроков работ",
+  "en": "Work delay"
+ },
+ "Ish sifati": {
+  "ru": "Качество работ",
+  "en": "Work quality"
+ },
+ "To‘lov kechikishi": {
+  "ru": "Просрочка оплаты",
+  "en": "Late payment"
+ },
+ "Yetkazib bermaslik": {
+  "ru": "Непоставка",
+  "en": "Non-delivery"
+ },
+ "To‘liq tan olindi": {
+  "ru": "Признана полностью",
+  "en": "Accepted in full"
+ },
+ "Qisman tan olindi": {
+  "ru": "Признана частично",
+  "en": "Accepted in part"
+ },
+ "Tasdiqlangan F-2 aktlar": {
+  "ru": "Утверждённые акты Ф-2",
+  "en": "Approved F-2 acts"
+ },
+ "Qabul qilingan subpudrat aktlari": {
+  "ru": "Принятые акты субподрядчика",
+  "en": "Accepted subcontractor acts"
+ },
+ "Shartnoma hujjatlari": {
+  "ru": "Документы договора",
+  "en": "Contract documents"
+ },
+ "Javob yozildi": {
+  "ru": "Ответ записан",
+  "en": "Answer recorded"
+ },
+ "Talab summasi o‘zgardi": {
+  "ru": "Сумма требования изменена",
+  "en": "Claimed amount changed"
+ },
+ "Tan olingan summa o‘zgardi": {
+  "ru": "Признанная сумма изменена",
+  "en": "Accepted amount changed"
+ },
+ "Dalillar o‘zgardi": {
+  "ru": "Доказательства изменены",
+  "en": "Evidence changed"
+ },
+ "Pretenziya holati o‘zgardi": {
+  "ru": "Статус претензии изменён",
+  "en": "Claim status changed"
+ },
+ "Pretenziya summasi o‘zgardi": {
+  "ru": "Сумма претензии изменена",
+  "en": "Claim amount changed"
+ },
+ "Pretenziya dalillari o‘zgardi": {
+  "ru": "Доказательства претензии изменены",
+  "en": "Claim evidence changed"
+ },
+ "Yoki javob muddati (aniq sana)": {
+  "ru": "Или срок ответа (точная дата)",
+  "en": "Or answer due (exact date)"
+ },
+ "Pretenziya (da‘vo) qayd qilish": {
+  "ru": "Записать претензию",
+  "en": "Record a claim"
+ },
+ "Pretenziya summasini yozish": {
+  "ru": "Внести сумму претензии",
+  "en": "Enter claim amount"
+ },
+ "Javob berishimiz kerak": {
+  "ru": "Нужен наш ответ",
+  "en": "Our answer is due"
+ },
+ "Pretenziyalarning javob muddatlarini o‘qib bo‘lmadi.": {
+  "ru": "Не удалось прочитать сроки ответа по претензиям.",
+  "en": "Could not read the claim answer dates."
+ },
+ "Javob kutilayotgan pretenziyalar": {
+  "ru": "Претензии, ожидающие ответа",
+  "en": "Claims awaiting an answer"
+ },
+ "Pretenziya shartnoma kartasidagi «Pretenziyalar (da‘volar)» bo‘limida yoziladi.": {
+  "ru": "Претензия записывается в карточке договора, раздел «Претензии».",
+  "en": "A claim is recorded in the contract card, under Claims."
+ },
+ "{n} tasi ko‘rsatildi, jami {jami} ta.": {
+  "ru": "Показано {n}, всего {jami}.",
+  "en": "Showing {n} of {jami}."
+ }
+}

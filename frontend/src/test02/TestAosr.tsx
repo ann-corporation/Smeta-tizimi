@@ -21,7 +21,12 @@ import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTr
 import { BepulKorish } from '../components/f2-hujjat/BepulKorish';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { coverageTurBilan, resursKatmi } from '../lib/aosr-resurs';
-import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogSaqla, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, sbFaktSanalarOl, sbObyektManzilOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
+import { aktgaBogla, bogYozuvlari } from '../api/t2-aosr-hajm';
+import { nazoratRoyxatOl } from '../api/t2-sifat';
+import { aktHajmlari, aosrQamrovi, faolIshQatorlari, qolganHajmBilan } from '../lib/akt-hajm';
+import { AktHajmBelgisi } from './AktHajmBelgisi';
+import type { NazoratYozuv } from '../lib/quruvchi/sifat';
+import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, sbFaktSanalarOl, sbObyektManzilOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
 import {
   sbAosrV2Ol, sbAosrYozV2, sbLabProtokollarOl, sbLabProtokolYoz, sbLabProtokolBekor, sbLabProtokolBogSaqla,
   sbKompaniyaLogoOl, SINOV_TURI_NOM, SINOV_NATIJA_NOM,
@@ -165,8 +170,9 @@ export default function TestAosr() {
   const [faqatAktsiz, setFaqatAktsiz] = useState(false);
   const [qatorMeta, setQatorMeta] = useState<QatorMetaYozuv[]>([]);
   // Resurs belgisi smeta daraxtidagi turdan (kategoriyasiz material ish bilan adashmasin).
-  const coverage = useMemo(() => coverageTurBilan(coverageXom, qatorMeta), [coverageXom, qatorMeta]);
   const [bog, setBog] = useState<Map<number, number[]>>(new Map());
+  // Oraliq qabul / sinov akti yashirin ish aktining o'rnini bosmaydi (aosrQamrovi).
+  const coverage = useMemo(() => aosrQamrovi(coverageTurBilan(coverageXom, qatorMeta), aktlar, bog), [coverageXom, qatorMeta, aktlar, bog]);
   const [bekorKorsat, setBekorKorsat] = useState(false);
   const [paketBand, setPaketBand] = useState(false);
   /** «Sanasiz chop etish» — akt/boshlanish/tugash sanalari bo'sh (egasi o'zi qo'yadi). */
@@ -175,6 +181,16 @@ export default function TestAosr() {
   const [zanjirOchiq, setZanjirOchiq] = useState(false);
   /** Akt → qator → bog'langan hajm (ijro hajm hisobi ilovasi uchun). */
   const [bogHajm, setBogHajm] = useState<Map<number, Map<number, number | null>>>(new Map());
+  /** Kirish nazorati (material sifat hujjatlari): akt matni va ilova raqamlari uchun; o'qilmasa — bo'sh. */
+  const [nazorat, setNazorat] = useState<NazoratYozuv[]>([]);
+  useEffect(() => {
+    setNazorat([]);
+    if (!kompaniyaId || !obyektId) return;
+    let faol = true;
+    void nazoratRoyxatOl(kompaniyaId, obyektId).then((n) => { if (faol && n.ok) setNazorat(n.data.yozuvlar); }).catch(() => {});
+    return () => { faol = false; };
+  }, [kompaniyaId, obyektId]);
+  const otaOf = useMemo(() => new Map(qatorMeta.map((m) => [m.id, m.ota_id] as const)), [qatorMeta]);
   /** Reestr/paket sarlavhasidagi «Заказчик» — obyekt shartnomasidan (bo'sh qoldirilmasin). */
   const [zakazchikNomi, setZakazchikNomi] = useState<string | null>(null);
   useEffect(() => {
@@ -255,6 +271,12 @@ export default function TestAosr() {
   const guruhlar = useMemo(() => yetishmayotganlar(coverage, qatorMeta), [coverage, qatorMeta]);
   /* A-12: qamrov faqat ISHLAR bo'yicha — material/uskuna qatorlari sanalmaydi. */
   const ishCoverage = useMemo(() => faqatIshlar(coverage), [coverage]);
+  /* Akt hajmi ↔ fakt. Biror aktning hajmlari kelmagan bo'lsa (o'qish uzilgan) — hech qanday xulosa chiqarilmaydi. */
+  const aktHajm = useMemo(() => aktHajmlari({
+    aktlar: aktlar.map((a) => ({ id: a.id, holat: a.holat, tur: a.tur, qoralama: !!qoralamaSababi(a) })), bog,
+    hajm: [...bog].every(([id, q]) => !q.length || bogHajm.has(id)) ? bogHajm : null,
+    qamrov: ishCoverage, faolIshlar: new Set(faolIshQatorlari(qatorMeta).keys()),
+  }), [aktlar, bog, bogHajm, ishCoverage, qatorMeta]);
   const yashirinAktsiz = ishCoverage.filter((c) => c.yashirin && !c.akt_bor).length;
   /* Faqat muvaffaqiyatli o'qilgan ma'lumot sanaladi; yuklanmagan yoki o'qilmagan — noma'lum. */
   const ishTayyor = yuklandi && !oqishXato.ish;
@@ -350,11 +372,13 @@ export default function TestAosr() {
    * akt sanasi (oxirgi fakt sanasi yoki bugun, Toshkent), loyiha tashkiloti, keyingi ish, materiallar o'zi to'ladi. Forma darhol ochiladi;
    * ma'lumot kelgach faqat TEGILMAGAN maydonlar almashadi (foydalanuvchi yozganini bosmaydi).
    */
-  const yangiAkt = async (tanlanganlardan: boolean) => {
-    const q = tanlanganlardan ? coverage.filter((c) => belgilangan.has(c.qator_id)) : [];
+  const yangiAkt = async (tanlanganlardan: boolean, tur: AktForma['tur'] = 'aosr') => {
+    /* Hajmli akti bor ish: matnga faktning AKTSIZ QOLGAN qismi tushadi (faqat АОСР uchun — oraliq qabul alohida akt). */
+    const tanlangan = tanlanganlardan ? coverage.filter((c) => belgilangan.has(c.qator_id)) : [];
+    const q = tur === 'aosr' ? qolganHajmBilan(tanlangan, aktHajm) : tanlangan;
     const oxirgi = namunaAkt(faolAktlar);
     const asos: AktForma = {
-      tur: 'aosr', raqam: keyingiRaqam(), sana: bugunToshkent(), blank_varianti: oxirgi?.blank_varianti ?? 'subpudratchisiz',
+      tur, raqam: keyingiRaqam(), sana: bugunToshkent(), blank_varianti: oxirgi?.blank_varianti ?? 'subpudratchisiz',
       loyiha_tashkiloti: oxirgi?.loyiha_tashkiloti ?? '', chetlanishlar: 'Нет', komissiya: oxirgiKomissiya(),
       ...(q.length ? qoralamaTanlangandan(q) : {}),
     };
@@ -371,7 +395,7 @@ export default function TestAosr() {
       const imzochilar = imzo && imzo.ok ? imzo.natija.imzochilar : null;
       const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
       const m = qoralamaGuruhdan({ nom: razdel?.nom ?? '', resurslar: [] }, q, {
-        raqam: asos.raqam ?? '', sanalar: sanaOraligi(ids, fakt.links, fakt.aktlar), imzochilar, sukut, bugun: bugunToshkent(), keyingiIshlar: keyingiIshNomi(q, coverage, qatorMeta),
+        raqam: asos.raqam ?? '', sanalar: sanaOraligi(ids, fakt.links, fakt.aktlar), imzochilar, sukut, bugun: bugunToshkent(), keyingiIshlar: keyingiIshNomi(q, coverage, qatorMeta), nazorat, otaOf,
       });
       setForma((x) => {
         if (!x || x.id) return x;
@@ -383,6 +407,7 @@ export default function TestAosr() {
           blank_varianti: tegilmagan('blank_varianti') ? m.blank_varianti : x.blank_varianti,
           loyiha_tashkiloti: tegilmagan('loyiha_tashkiloti') ? m.loyiha_tashkiloti : x.loyiha_tashkiloti,
           komissiya: tegilmagan('komissiya') ? m.komissiya : x.komissiya,
+          materiallar: tegilmagan('materiallar') ? m.materiallar : x.materiallar,
           keyingi_ishlar: String(x.keyingi_ishlar ?? '').trim() ? x.keyingi_ishlar : m.keyingi_ishlar,
         };
       });
@@ -419,8 +444,9 @@ export default function TestAosr() {
     }
     // Yangi akt belgilangan ishlardan yaratilgan bo'lsa — ularni darhol bog'laymiz.
     if (!id && r.id && belgilangan.size) {
-      const b = await sbAosrBogSaqla([r.id], Array.from(belgilangan));
-      if (b && !b.ok) toast(t('Akt saqlandi, lekin ishlar bog‘lanmadi: {x}', { x: b.error || t('Xato') }), 'warn');
+      const b = await aktgaBogla(kompaniyaId, r.id, bogYozuvlari(malumot.ish_tavsifi, Array.from(belgilangan), coverage));
+      if (b.ok && b.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(b.hajmsizSabab) }), 'warn');
+      if (!b.ok) toast(t('Akt saqlandi, lekin ishlar bog‘lanmadi: {x}', { x: b.error || t('Xato') }), 'warn');
       else await dalilniBiriktir(kompaniyaId, r.id, Array.from(belgilangan), await dalilManbaOl(kompaniyaId, obyektId));
     }
     setSaqlanmoqda(false);
@@ -443,7 +469,7 @@ export default function TestAosr() {
     const ishlar = qIds.map((id) => coverage.find((c) => c.qator_id === id)).filter((c): c is AosrCoverage => !!c);
     const ilova = {
       hajm: hajmQatorlari(ishlar, bogHajm.get(a.id) ?? null, ishlar.map((c) => c.qator_id)),
-      lab: labIlovaQur(a, ishlar),
+      lab: labIlovaQur(a, ishlar, { qatorlar: ishlar.filter((c) => resursKatmi(c.kat)), nazorat, ishOf: (id) => otaOf.get(id) }),
     };
     return {
     ilova,
@@ -694,9 +720,15 @@ export default function TestAosr() {
 
   const ulash = async () => {
     if (!forma?.id || belgilangan.size === 0) { toast(t('Aktni oching va kamida bitta ish belgilang'), 'warn'); return; }
-    const r = await sbAosrBogSaqla([forma.id], Array.from(belgilangan));
-    if (r.ok) { toast(t('✓ {n} ta ish ulandi', { n: r.yangi_boglanish ?? 0 }), 'ok'); yukla(); }
-    else toast(r.error || t('Xato'), 'danger');
+    if (!kompaniyaId) return;
+    /* Allaqachon ulangan ishga tegilmaydi: uning yozilgan hajmi (natural hajmi ham) o'chib ketmasin. */
+    const bor = new Set(bog.get(forma.id) ?? []);
+    const yangi = Array.from(belgilangan).filter((id) => !bor.has(id));
+    const r = await aktgaBogla(kompaniyaId, forma.id, bogYozuvlari(forma.ish_tavsifi, yangi, coverage));
+    if (!r.ok) { toast(r.error || t('Xato'), 'danger'); return; }
+    toast(t('✓ {n} ta ish ulandi', { n: yangi.length }), 'ok');
+    if (r.hajmsizSabab) toast(t('Ish ulandi, lekin akt hajmi yozilmadi: {x}', { x: t(r.hajmsizSabab) }), 'warn');
+    yukla();
   };
 
   const bekorQil = async (a: AosrV2) => {
@@ -913,6 +945,7 @@ export default function TestAosr() {
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex items-center gap-1 text-[12px] text-text-dim"><input type="checkbox" checked={faqatAktsiz} onChange={(e) => setFaqatAktsiz(e.target.checked)} /> {t('faqat aktsiz')}</label>
                   <button type="button" onClick={() => yangiAkt(true)} disabled={belgilangan.size === 0} className="fz-btn fz-btn--sm fz-btn--primary"><Plus /> {t('Belgilanganlardan akt ({n})', { n: belgilangan.size })}</button>
+                  <button type="button" onClick={() => void yangiAkt(true, 'oraliq_qabul')} disabled={belgilangan.size === 0} className="fz-btn fz-btn--sm" data-testid="aosr-oraliq-tugma" title={t('Mas’ul konstruksiyani oraliq qabul qilish dalolatnomasi (акт промежуточной приёмки ответственных конструкций)')}><Plus /> {t('Oraliq qabul akti')}</button>
                   <button type="button" onClick={() => void ulash()} disabled={!forma?.id || belgilangan.size === 0} className="fz-btn fz-btn--sm" title={t('Ochiq aktga ulash')}><Link2 /> {t('Ochiq aktga ulash')}</button>
                   <button type="button" onClick={() => setZanjirOchiq(true)} disabled={belgilangan.size === 0} className="fz-btn fz-btn--sm" data-testid="aosr-zanjir-tugma"
                     title={t('Tanlangan ishning yashiriladigan bosqichlari bo‘yicha АОСР qoralamalari (zamin → … → qoplama asosi)')}><Layers /> {t('Zanjirli qoralama')}</button>
@@ -1109,6 +1142,7 @@ export default function TestAosr() {
                             {a.holat !== 'bekor' && (tekshiruv.akt.get(a.id) ?? []).some((x) => x.daraja !== 'malumot') && (
                               <span className={`fz-chip ${(tekshiruv.akt.get(a.id) ?? []).some((x) => x.daraja === 'xato') ? 'fz-chip--warn' : ''}`} data-testid="aosr-tekshiruv-chip" title={(tekshiruv.akt.get(a.id) ?? []).filter((x) => x.daraja !== 'malumot').map(topilmaMatni).join('; ')}>{t('{n} ta tekshiruv topilmasi', { n: (tekshiruv.akt.get(a.id) ?? []).filter((x) => x.daraja !== 'malumot').length })}</span>
                             )}
+                            {a.holat !== 'bekor' && <AktHajmBelgisi x={aktHajm.akt.get(a.id)} />}
                             {dublikat.has(a.id) && <span className="fz-chip fz-chip--warn" title={t('Shu obyektda bir xil ish nomli akt bor')}>{t('dublikat?')}</span>}
                             {a.holat !== 'bekor' && aosrSinovMatni(sinovHolat.get(a.id)) && (
                               <span className={`fz-chip ${sinovHolat.get(a.id)?.bloklangan ? 'fz-chip--warn' : ''}`} data-testid="aosr-sinov-chip" title={aosrSinovMatni(sinovHolat.get(a.id)) ?? ''}><AlertTriangle size={11} />{sinovHolat.get(a.id)?.holat.nomos.length ? t('Sinov mos emas') : t('Sinov natijasi kutilmoqda')}{sinovHolat.get(a.id)?.bloklangan ? ' · ' + t('yuborib bo‘lmaydi') : ''}</span>

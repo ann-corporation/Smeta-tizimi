@@ -21,6 +21,7 @@ const BEPUL: Record<string, string> = {
   'components/ombor/OmborHisobot.tsx': 'kirim-chiqim Excel: token SERVERDA yechiladi (/api/ombor-buyruq eksport tur=hisobot -> serverSarfla, mazmun xeshi bo‘yicha; qayta yuklash bepul) — klientda ikkinchi marta yechilmaydi',
   'admin/sahifalar/HujjatPaket.tsx': 'Hujjatlar paketi: yasaladigan hujjatlar /api/hujjat-yarat orqali (token SERVERDA yechiladi, serverSarfla; qayta yuklash bepul); Diskdagi versiyalar allaqachon tolangan (qayta yechilmaydi)',
   'lib/schet/schet-hujjat.ts': 'schet va akt PDF: token sotib olish hujjati (token yechish mantiqsiz), kompaniya o‘z schetini yuklaydi; egasi 2026-12-15 tasdiqladi',
+  'admin/quruvchi/TopshirishKorinish.tsx': 'ijro reestri va topshirish to‘plami (ZIP, jurnallari bilan): o‘z hujjatini topshirish bepul — egasi 2026-12-31; to‘plamdagi pullik fayl to‘lov dalilini /api/hujjat-ol da baribir so‘raydi',
   'lib/lrv-plus-export.ts': '`lrvPlusYuklab` — chaqiruvchisi yo‘q (LRV HolatNative orqali token bilan beriladi)',
 };
 

@@ -117,8 +117,9 @@ export function gcSub(p: SubKirish): ZanjirQator[] {
   ];
 }
 
-/* ───────────── 3) Platforma kutilmoqda (raqamsiz) ───────────── */
-export const PLATFORMA_KATAKLAR = ['sub_brigada', 'avans_zachet', 'retention', 'akt_tolov', 'sub_esf'] as const;
+/* ───────────── 3) Platforma kutilmoqda (raqamsiz) ─────────────
+ * Ushlanma, avans zachoti va aktga bog'langan to'lov endi shartnoma kesimida serverdan ko'rsatiladi (shart.ts, ShartnomaTolovShart). */
+export const PLATFORMA_KATAKLAR = ['sub_brigada', 'sub_esf'] as const;
 export type PlatformaKalit = typeof PLATFORMA_KATAKLAR[number];
 export const platformaQatorlar = (): Array<{ kalit: PlatformaKalit; katak: Katak }> => PLATFORMA_KATAKLAR.map((kalit) => ({ kalit, katak: PLATFORMA }));
 

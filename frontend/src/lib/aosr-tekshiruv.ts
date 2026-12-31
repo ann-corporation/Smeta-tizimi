@@ -97,7 +97,7 @@ export function normativIboralar(matn: string | null | undefined): string[] {
 }
 
 /** Matnda raqam + o'lchov birligi bormi («12,5 м3», «150 мм», «8 850 м»). */
-const OLCHAM = /\d[\d\s.,]*\s*(?:м[²³23]?|мм|см|км|т(?![а-я])|кг|шт|п\.?\s?м|м\.?\s?п|л(?![а-я])|%|град|°|мпа|кпа|бар|мин)/i;
+const OLCHAM = /\d[\d\s.,]*\s*(?:m[²³23]|(?:tn|kg|sht|dona|km|sm|mm|m)(?![a-z])|м[²³23]?|мм|см|км|т(?![а-я])|кг|шт|п\.?\s?м|м\.?\s?п|л(?![а-я])|%|град|°|мпа|кпа|бар|мин)/i;
 
 /* ── A-09: xona, o'q, belgi ────────────────────────────────────────────────────────────────────── */
 export type XonaBelgi = { tur: 'xona' | 'oq' | 'belgi'; qiymat: string };

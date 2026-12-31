@@ -69,6 +69,8 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     const zanjir = musbatId(p.zanjir_id);
     if (zanjir) return `/admin/hujjat-aylanish?zanjir=${zanjir}`;
     if (musbatId(p.murojaat_id)) return '/admin/murojaatlar';
+    const pretenziya = musbatId(p.pretenziya_id); const shartnoma = musbatId(p.shartnoma_id);
+    if (pretenziya && shartnoma) return `/admin/shartnoma-liniya?shartnoma=${shartnoma}&pretenziya=${pretenziya}`;
     return '/admin/hujjat-aylanish';
   }
   if (b.mavzu.startsWith('tekshiruv.')) {

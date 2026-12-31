@@ -9,13 +9,15 @@
 
 export type ImzoRol = 'ЗАКАЗЧИК' | 'ПОДРЯДЧИК' | 'СУБПОДРЯДЧИК' | 'ТЕХНАДЗОР' | 'ПРОЕКТИРОВЩИК' | 'ЭКСПЛУАТИРУЮЩАЯ ОРГАНИЗАЦИЯ' | 'ЛАБОРАТОРИЯ' | 'СОСТАВИЛ' | 'ПРОВЕРИЛ'
   /** Yuk tashish hujjatlari (заявка, договор перевозки, ТТН, путевой лист, акт) — lib/yuk-tashish/hujjat-eksport.ts. */
-  | 'ГРУЗООТПРАВИТЕЛЬ' | 'ПЕРЕВОЗЧИК' | 'ВОДИТЕЛЬ' | 'ГРУЗОПОЛУЧАТЕЛЬ';
+  | 'ГРУЗООТПРАВИТЕЛЬ' | 'ПЕРЕВОЗЧИК' | 'ВОДИТЕЛЬ' | 'ГРУЗОПОЛУЧАТЕЛЬ'
+  /** Qo'ldan qo'lga topshirish (asbob qabul-topshirish akti) — lib/ombor-asbob/hujjat.ts. */
+  | 'СДАЛ' | 'ПРИНЯЛ';
 
 export type ImzoTomon = { rol: ImzoRol; nom?: string | null; /** Hujjat turiga xos lavozim yorlig'i (masalan Ф-2: «Производитель работ») — izoh qatori (lavozim, Ф.И.О.). Berilmasa — umumiy izoh. */ lavozim?: string };
 
 /** Oferta va tomonlar nomi uchun qisqa kirish: tashkilot yoki F.I.O. */
 export type ImzoNomlar = { zakazchik?: string; pudratchi?: string; subpudratchi?: string; texnadzor?: string; loyihachi?: string; ekspluatatsiya?: string; laboratoriya?: string; tuzuvchi?: string; tekshiruvchi?: string;
-  jonatuvchi?: string; tashuvchi?: string; haydovchi?: string; oluvchi?: string };
+  jonatuvchi?: string; tashuvchi?: string; haydovchi?: string; oluvchi?: string; topshirdi?: string; qabulQildi?: string };
 
 export const IMZO_CHIZIQ = '________________________________________';
 export const IMZO_IMZO_CHIZIQ = '____________________';
@@ -48,6 +50,8 @@ export function imzoTomonlari(rollar: readonly ImzoRol[], nomlar?: ImzoNomlar, l
     ПЕРЕВОЗЧИК: nomlar?.tashuvchi,
     ВОДИТЕЛЬ: nomlar?.haydovchi,
     ГРУЗОПОЛУЧАТЕЛЬ: nomlar?.oluvchi,
+    СДАЛ: nomlar?.topshirdi,
+    ПРИНЯЛ: nomlar?.qabulQildi,
   };
   return rollar.map((rol) => ({ rol, nom: nomi[rol] ?? null, ...(lavozimlar?.[rol] ? { lavozim: lavozimlar[rol] } : {}) }));
 }

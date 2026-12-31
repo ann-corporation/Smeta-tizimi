@@ -29,7 +29,8 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   /* `maydon`: prorab -> brigadir -> usta -> ishchi yo'li telefon o'lchamida; boshqa sinovlar tekshiradigan raqamga tegmaydi, shuning uchun birga yuradi. */
-  projects: [{ name: 'rollar', testIgnore: 'maydon.spec.ts' }, { name: 'maydon', testMatch: 'maydon.spec.ts', retries: 0 }],
+  /* qamrov.spec omborni, M-29 ni va aktlarni o'zgartiradi: o'qish sinovlari tugagach yuradi (baza bitta). */
+  projects: [{ name: 'rollar', testIgnore: ['maydon.spec.ts', 'qamrov.spec.ts'] }, { name: 'maydon', testMatch: 'maydon.spec.ts', retries: 0 }, { name: 'qamrov', testMatch: 'qamrov.spec.ts', dependencies: ['rollar', 'maydon'] }],
   webServer: {
     command: `node ../supabase/tests/lib/jonli/server.mjs ${PORT}`,
     cwd: '../..',

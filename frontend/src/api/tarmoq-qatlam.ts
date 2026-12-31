@@ -34,13 +34,22 @@ const OQISH_POST = new Set(['kesh']);
  * Yozishdan keyin tozalanadigan mijoz keshlari (og'ir RPC keshi va h.k.): har yozish (`/api/sb-yoz`, boshqa POST) YUBORILGANDA va
  * JAVOB KELGANDA chaqiriladi — yozishdan keyingi o'qish hech qachon eski javobni olmaydi. Qaytaradi: obunani bekor qilish.
  */
-const yozishTinglovchilar = new Set<() => void>();
-export function yozishniKuzat(fn: () => void): () => void {
+/** Qaysi yozish bo'lgani: yo'l (`sb-yoz`, `ombor-buyruq`, ...), amal va obyekt (tanada aytilgan bo'lsa). Tinglovchi o'ziga tegishlisini ajratadi. */
+export type YozishBelgisi = { yol: string; amal: string | null; obyektId: number | null };
+const TANA_BOSHI = 400; // amal va obyekt_id tananing boshida; katta tana to'liq ko'rilmaydi
+export function yozishBelgisi(yol: string, tana: unknown): YozishBelgisi {
+  const b = typeof tana === 'string' ? tana.slice(0, TANA_BOSHI) : '';
+  const o = /"obyekt_id":(\d+)[,}]/.exec(b)?.[1];
+  return { yol, amal: /"amal":"([a-z0-9_]+)"/i.exec(b)?.[1] ?? null, obyektId: o ? Number(o) : null };
+}
+type YozishTinglovchi = (y?: YozishBelgisi) => void;
+const yozishTinglovchilar = new Set<YozishTinglovchi>();
+export function yozishniKuzat(fn: YozishTinglovchi): () => void {
   yozishTinglovchilar.add(fn);
   return () => { yozishTinglovchilar.delete(fn); };
 }
-function yozildi(): void {
-  for (const fn of yozishTinglovchilar) { try { fn(); } catch { /* tinglovchi xatosi yozishni to'smaydi */ } }
+function yozildi(y: YozishBelgisi): void {
+  for (const fn of yozishTinglovchilar) { try { fn(y); } catch { /* tinglovchi xatosi yozishni to'smaydi */ } }
 }
 const sarlavhaBor = (h: HeadersInit | undefined, nom: string): boolean => {
   if (!h) return false;
@@ -252,9 +261,10 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
       if (metod !== 'HEAD' && metod !== 'OPTIONS' && yol !== 'sb') {
         tozalaGet(); // avvalgidek: har qanday sb bo'lmagan yozuv GET keshini tozalaydi
         if (OQISH_POST.has(yol)) return asl(input, init);
-        yozildi();
-        const p = asl(input, init);
-        p.then(yozildi, yozildi);
+        const belgi = yozishBelgisi(yol, init?.body);
+        yozildi(belgi);
+        const p = asl(input, init), tugadi = () => yozildi(belgi);
+        p.then(tugadi, tugadi);
         return p;
       }
     } catch { /* qatlam xatosi so'rovni to'smasin */ }

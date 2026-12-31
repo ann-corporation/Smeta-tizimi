@@ -62,6 +62,7 @@ export function NazoratQabul({ kompaniyaId, aloqaId, obyektId, obyektNom, beruvc
   const matn = predpisaniyaMatni({ asos, chora, pozitsiyalar, tavsif });
   const sarlavha = (tavsif.trim() || chora.trim()).slice(0, 200);
 
+  const faylYoq = <span className="text-text-dim"> · {t('fayli sizga yuborilmagan')}</span>;
   const hajmUstun = (key: 'smeta_hajm' | 'oldingi_hajm' | 'joriy_hajm' | 'qoldiq_hajm', header: string): Column<QabulQator> =>
     ({ key, header, type: 'number', render: (q) => <Quantity value={q[key]} /> });
   const ustunlar: Column<QabulQator>[] = [
@@ -84,6 +85,16 @@ export function NazoratQabul({ kompaniyaId, aloqaId, obyektId, obyektNom, beruvc
         })}
         {q.foto.map((id, i) => <Fayl key={`f${id}`} id={id} nom={t('Ilova {n}', { n: i + 1 })} />)}
         {q.chizma.map((c) => <Link key={`c${c.taqdim_id}`} className="text-accent underline" to={`/admin/taqdimlar?id=${c.taqdim_id}`}>{t('Chizma {m}, rev. {r}', { m: `${c.marka}-${c.varaq}`, r: c.revizya })}</Link>)}
+        {(q.sxema ?? []).map((s) => {
+          const nom = `${t('Ijro sxemasi')} ${s.raqam ? `№ ${s.raqam}` : s.nom}${s.chetda_soni ? ` · ${t('dopuskdan chetda: {n}', { n: s.chetda_soni })}` : ''}`;
+          return <span key={`s${s.id}`} className={s.chetda_soni ? 'text-danger' : ''} title={s.nom}>{s.document_id ? <Fayl id={s.document_id} nom={nom} /> : nom}{!s.document_id && s.fayl_bor && faylYoq}</span>;
+        })}
+        {(q.sertifikat ?? []).map((s) => {
+          const nom = `${s.material}: ${s.raqam ? `№ ${s.raqam}${s.sana ? `, ${s.sana.split('-').reverse().join('.')}` : ''}` : t('sifat hujjati raqami yo‘q')}${s.natija === 'izohli' ? ` · ${t('izoh bilan qabul qilingan')}` : ''}`;
+          return <span key={`c${s.id}`} className={s.raqam ? '' : 'text-warn'} title={s.bergan ?? undefined}>{s.document_id ? <Fayl id={s.document_id} nom={nom} /> : nom}{!s.document_id && s.fayl_bor && faylYoq}</span>;
+        })}
+        {!!q.aosr_hujjat.length && q.sxema && !q.sxema.length && <span className="text-text-dim">{t('Ijro sxemasi yo‘q')}</span>}
+        {!!q.aosr_hujjat.length && q.sertifikat && !q.sertifikat.length && <span className="text-text-dim">{t('Material sifat hujjati yo‘q')}</span>}
         {!q.aosr_hujjat.length && <span className="text-text-dim">{t('AOSR yo‘q')}</span>}
       </span>) },
   ];

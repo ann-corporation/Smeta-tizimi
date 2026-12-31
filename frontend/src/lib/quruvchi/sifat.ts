@@ -229,7 +229,9 @@ export type IjroXarita = {
 const SX_DARAJA: Record<SxemaHolat, number> = { bor: 1, chetda: 2 };
 const SR_DARAJA: Record<SertifikatHolat, number> = { bor: 1, hujjatsiz: 2, izohli: 3, rad: 4 };
 
-export function ijroXaritasi(p: { ijro: IjroRoyxat; nazorat: readonly NazoratYozuv[] | null; aosrBog: ReadonlyMap<number, readonly number[]> }): IjroXarita {
+export function ijroXaritasi(p: { ijro: IjroRoyxat; nazorat: readonly NazoratYozuv[] | null; aosrBog: ReadonlyMap<number, readonly number[]>;
+  /** Smeta daraxti: material qatoriga bog'langan sifat hujjati shu material turgan ISHga ham hisoblanadi. */
+  meta?: readonly { id: number; ota_id: number | null; tur: string | null }[] }): IjroXarita {
   const sxemaQator = new Map<number, SxemaHolat>(); const aosrSxema = new Map<number, SxemaYozuv[]>(); const sertifikatQator = new Map<number, SertifikatHolat>();
   const sxQosh = (q: number, h: SxemaHolat) => { const e = sxemaQator.get(q); if (!e || SX_DARAJA[h] > SX_DARAJA[e]) sxemaQator.set(q, h); };
   for (const s of p.ijro.sxemalar) {
@@ -237,10 +239,16 @@ export function ijroXaritasi(p: { ijro: IjroRoyxat; nazorat: readonly NazoratYoz
     if (s.qatorId) sxQosh(s.qatorId, h);
     if (s.aosrId) { const l = aosrSxema.get(s.aosrId) ?? []; l.push(s); aosrSxema.set(s.aosrId, l); for (const q of p.aosrBog.get(s.aosrId) ?? []) sxQosh(q, h); }
   }
+  const metaX = new Map((p.meta ?? []).map((x) => [x.id, x] as const));
+  const ishgacha = (id: number): number[] => {
+    const yol = [id];
+    for (let x = metaX.get(id), n = 0; x && x.tur !== 'bl' && x.tur !== 'rz' && x.ota_id != null && n < 8; n++) { x = metaX.get(x.ota_id); if (x?.tur === 'bl') yol.push(x.id); }
+    return yol;
+  };
   for (const n of p.nazorat ?? []) {
     if (!n.qatorId || n.holat === 'qaytarildi') continue;
     const h: SertifikatHolat = n.natija === 'rad' ? 'rad' : n.natija === 'izohli' ? 'izohli' : n.sertifikatRaqam ? 'bor' : 'hujjatsiz';
-    const e = sertifikatQator.get(n.qatorId); if (!e || SR_DARAJA[h] > SR_DARAJA[e]) sertifikatQator.set(n.qatorId, h);
+    for (const q of ishgacha(n.qatorId)) { const e = sertifikatQator.get(q); if (!e || SR_DARAJA[h] > SR_DARAJA[e]) sertifikatQator.set(q, h); }
   }
   return { sxemaQator, sertifikatQator, aosrSxema };
 }
