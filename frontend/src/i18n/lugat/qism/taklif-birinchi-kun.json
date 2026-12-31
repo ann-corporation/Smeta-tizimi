@@ -1,0 +1,270 @@
+{
+ "Har kuni bajarilgan ishni yozasiz. Yozgan hajmingiz F-2 ga o‘tadi.": {
+  "ru": "Каждый день записываете выполненные работы. Ваши объёмы попадают в Ф-2.",
+  "en": "You record completed work every day. Your quantities go into the F-2."
+ },
+ "Smeta, bajarilgan ish va F-2 ni yuritasiz.": {
+  "ru": "Ведёте смету, выполненные работы и Ф-2.",
+  "en": "You manage the estimate, completed work and the F-2."
+ },
+ "Smeta tuzasiz va narxlaysiz.": {
+  "ru": "Составляете и расцениваете сметы.",
+  "en": "You prepare and price estimates."
+ },
+ "To‘lov, xarajat va shartnoma hisobini yuritasiz.": {
+  "ru": "Ведёте учёт оплат, расходов и договоров.",
+  "en": "You keep track of payments, expenses and contracts."
+ },
+ "Kelgan materialni qabul qilasiz va obyektga berasiz.": {
+  "ru": "Принимаете поступивший материал и выдаёте его на объект.",
+  "en": "You receive incoming materials and issue them to the site."
+ },
+ "Obyektlar so‘ragan materialni topib, yetkazasiz.": {
+  "ru": "Находите и доставляете материалы по заявкам объектов.",
+  "en": "You source and deliver the materials that sites request."
+ },
+ "Obyektlar qanday ketayotganini va F-2 larni ko‘rasiz.": {
+  "ru": "Видите ход работ на объектах и Ф-2.",
+  "en": "You see how the sites are progressing and the F-2 acts."
+ },
+ "Obyektlar, smeta va hujjatlarni ko‘rasiz.": {
+  "ru": "Видите объекты, сметы и документы.",
+  "en": "You see the sites, estimates and documents."
+ },
+ "Hamma obyekt va pul holatini ko‘rasiz.": {
+  "ru": "Видите состояние всех объектов и денег.",
+  "en": "You see the state of all sites and finances."
+ },
+ "Ishni joyida tekshirasiz, АОСР va F-2 bo‘yicha qaror berasiz.": {
+  "ru": "Проверяете работы на месте, принимаете решения по АОСР и Ф-2.",
+  "en": "You inspect work on site and decide on hidden-work acts and the F-2."
+ },
+ "Bugun bajargan ishingizni telefondan yozasiz.": {
+  "ru": "Записываете сделанную сегодня работу с телефона.",
+  "en": "You record the work you did today from your phone."
+ },
+ "Brigadangiz bajargan ishni telefondan yozasiz.": {
+  "ru": "Записываете работу бригады с телефона.",
+  "en": "You record your crew’s work from your phone."
+ },
+ "Chizmalarni yuklaysiz va savollarga javob berasiz.": {
+  "ru": "Загружаете чертежи и отвечаете на вопросы.",
+  "en": "You upload drawings and answer questions."
+ },
+ "Sinov so‘rovlarini olib, protokol yozasiz.": {
+  "ru": "Получаете заявки на испытания и оформляете протоколы.",
+  "en": "You receive test requests and write reports."
+ },
+ "Xodimlar, davomat va hujjatlarini yuritasiz.": {
+  "ru": "Ведёте сотрудников, табель и их документы.",
+  "en": "You manage employees, attendance and their documents."
+ },
+ "Texnika, yoqilg‘i va ta’mirni yuritasiz.": {
+  "ru": "Ведёте технику, топливо и ремонт.",
+  "en": "You manage machinery, fuel and repairs."
+ },
+ "Ish sifatini tekshirasiz va kamchilikni yozasiz.": {
+  "ru": "Проверяете качество работ и фиксируете замечания.",
+  "en": "You check work quality and record defects."
+ },
+ "Bajarilgan ishni yozish": {
+  "ru": "Записать выполненную работу",
+  "en": "Record completed work"
+ },
+ "Smeta tuzish": {
+  "ru": "Составить смету",
+  "en": "Prepare an estimate"
+ },
+ "Omborni ochish": {
+  "ru": "Открыть склад",
+  "en": "Open the warehouse"
+ },
+ "So‘rovlarni ochish": {
+  "ru": "Открыть заявки",
+  "en": "Open requests"
+ },
+ "Obyektlarni ko‘rish": {
+  "ru": "Посмотреть объекты",
+  "en": "View sites"
+ },
+ "Umumiy holatni ko‘rish": {
+  "ru": "Посмотреть общее состояние",
+  "en": "View the overview"
+ },
+ "Tekshiruvni boshlash": {
+  "ru": "Начать проверку",
+  "en": "Start an inspection"
+ },
+ "Bugungi ishimni yozish": {
+  "ru": "Записать сегодняшнюю работу",
+  "en": "Record today’s work"
+ },
+ "Chizmalarni ochish": {
+  "ru": "Открыть чертежи",
+  "en": "Open drawings"
+ },
+ "Sinov so‘rovlarini ochish": {
+  "ru": "Открыть заявки на испытания",
+  "en": "Open test requests"
+ },
+ "Xodimlarni ochish": {
+  "ru": "Открыть сотрудников",
+  "en": "Open employees"
+ },
+ "Texnikani ochish": {
+  "ru": "Открыть технику",
+  "en": "Open machinery"
+ },
+ "Obyekt qanday ketayotganini ko‘rasiz, F-2 va hujjatlar qaroringizga keladi.": {
+  "ru": "Видите ход работ на объекте, Ф-2 и документы приходят вам на решение.",
+  "en": "You see how the site is progressing; the F-2 and documents come to you for a decision."
+ },
+ "F-2 va АОСР sizga keladi, ishni tekshirib qaror berasiz.": {
+  "ru": "Ф-2 и АОСР приходят вам, вы проверяете работу и принимаете решение.",
+  "en": "The F-2 and hidden-work acts come to you; you check the work and decide."
+ },
+ "Sizga berilgan ishni ko‘rasiz, bajarganingizni yozasiz va akt yuborasiz.": {
+  "ru": "Видите порученные вам работы, записываете выполнение и отправляете акт.",
+  "en": "You see the work assigned to you, record what is done and send the act."
+ },
+ "Bu taklif havolasi topilmadi yoki bekor qilingan.": {
+  "ru": "Эта ссылка-приглашение не найдена или отменена.",
+  "en": "This invitation link was not found or has been cancelled."
+ },
+ "Bu taklif havolasining muddati tugagan.": {
+  "ru": "Срок действия этой ссылки-приглашения истёк.",
+  "en": "This invitation link has expired."
+ },
+ "Bu havola bilan qo‘shilish mumkin bo‘lgan joylar tugagan.": {
+  "ru": "По этой ссылке больше нельзя присоединиться: места закончились.",
+  "en": "This link has no places left."
+ },
+ "Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Ro‘yxat bo‘sh bo‘lsa, obyektni rahbaringiz ochib berishi kerak.": {
+  "ru": "Сначала выберите объект сверху, затем откроется список выполненных работ. Если список пуст, объект должен открыть вам руководитель.",
+  "en": "First choose a site above, then the list of completed work opens. If the list is empty, your manager needs to open a site for you."
+ },
+ "Bu raqam bilan hisob allaqachon bor. Avval o‘sha hisobga kiring, taklif o‘zi qayta ochiladi.": {
+  "ru": "С этим номером уже есть аккаунт. Сначала войдите в него, приглашение откроется снова само.",
+  "en": "An account with this number already exists. Sign in to it first and the invitation will reopen by itself."
+ },
+ "Havola orqali rahbar (boss) yoki admin berilmaydi.": {
+  "ru": "По ссылке нельзя назначить руководителя (boss) или администратора.",
+  "en": "The owner (boss) or admin role cannot be given through a link."
+ },
+ "«{nom}» sizni QURAI tizimiga taklif qildi. Lavozimingiz: {rol}.": {
+  "ru": "«{nom}» приглашает вас в систему QURAI. Ваша должность: {rol}.",
+  "en": "“{nom}” has invited you to QURAI. Your role: {rol}."
+ },
+ "Havolani oching, kiring yoki ro‘yxatdan o‘ting va «Qo‘shilish» ni bosing:": {
+  "ru": "Откройте ссылку, войдите или зарегистрируйтесь и нажмите «Присоединиться»:",
+  "en": "Open the link, sign in or sign up, and press “Join”:"
+ },
+ "Bu lavozim sizning kompaniyangiz ichidagi odam uchun. Alohida tashkilot bo‘lsa, pastdagi «Tashqi kompaniyani taklif qilish» dan yuboring: u o‘z ish joyida ishlaydi.": {
+  "ru": "Эта должность для человека внутри вашей компании. Если это отдельная организация, отправьте приглашение ниже, в блоке «Пригласить внешнюю компанию»: она будет работать в своём рабочем месте.",
+  "en": "This role is for someone inside your company. If it is a separate organisation, use “Invite an external company” below: they will work in their own workspace."
+ },
+ "Bu lavozim faqat o‘ziga biriktirilgan obyektni ko‘radi. Qo‘shilgandan keyin unga obyekt biriktiring, aks holda ekrani bo‘sh turadi.": {
+  "ru": "Эта должность видит только закреплённый за ней объект. После присоединения закрепите за человеком объект, иначе его экран будет пустым.",
+  "en": "This role only sees the site assigned to it. Assign a site after the person joins, otherwise their screen stays empty."
+ },
+ "Xabar matnini nusxalash": {
+  "ru": "Скопировать текст сообщения",
+  "en": "Copy the message text"
+ },
+ "Hali sizga obyekt biriktirilmagan. Buni shu kompaniya rahbari qiladi, keyin obyekt shu yerda ko‘rinadi.": {
+  "ru": "За вами ещё не закреплён объект. Это делает руководитель компании, затем объект появится здесь.",
+  "en": "No site has been assigned to you yet. The company’s manager does this, then the site appears here."
+ },
+ "Siz shu kompaniyaga a’zo sifatida qo‘shilgansiz. Uning obyektlari, F-2 va hujjatlarini «Obyektlar» sahifasida ko‘rasiz.": {
+  "ru": "Вы добавлены в эту компанию как участник. Её объекты, Ф-2 и документы видны на странице «Объекты».",
+  "en": "You have been added to this company as a member. Its sites, F-2 acts and documents are on the “Sites” page."
+ },
+ "«{nom}» taklifini qabul qilish uchun kiring.": {
+  "ru": "Войдите, чтобы принять приглашение «{nom}».",
+  "en": "Sign in to accept the invitation from “{nom}”."
+ },
+ "Taklifni qabul qilish uchun kiring.": {
+  "ru": "Войдите, чтобы принять приглашение.",
+  "en": "Sign in to accept the invitation."
+ },
+ "Hisobingiz bo‘lmasa, shu yerda ochasiz. Kirgach taklif o‘zi qayta ochiladi.": {
+  "ru": "Если аккаунта нет, создайте его здесь. После входа приглашение откроется само.",
+  "en": "If you have no account, create one here. The invitation reopens by itself after you sign in."
+ },
+ "Bosh sahifaga o‘tish": {
+  "ru": "Перейти на главную",
+  "en": "Go to the home page"
+ },
+ "Ish joyimga o‘tish": {
+  "ru": "Перейти в моё рабочее место",
+  "en": "Go to my workspace"
+ },
+ "Avval tizimga kiring yoki ro‘yxatdan o‘ting. Keyin shu taklif o‘zi qayta ochiladi.": {
+  "ru": "Сначала войдите или зарегистрируйтесь. Затем это приглашение откроется само.",
+  "en": "Sign in or sign up first. This invitation then reopens by itself."
+ },
+ "sizni taklif qildi.": {
+  "ru": "приглашает вас.",
+  "en": "has invited you."
+ },
+ "Lavozimingiz": {
+  "ru": "Ваша должность",
+  "en": "Your role"
+ },
+ "Sizni taklif qilgan odamdan yangi havola so‘rang. Shu havolani qayta ochish yordam bermaydi.": {
+  "ru": "Попросите новую ссылку у того, кто вас пригласил. Повторное открытие этой ссылки не поможет.",
+  "en": "Ask the person who invited you for a new link. Reopening this one will not help."
+ },
+ "Telefon orqali taklif hozircha yoqilmagan. Sizni taklif qilgan odamdan oddiy taklif havolasini so‘rang.": {
+  "ru": "Приглашение по телефону пока не включено. Попросите у пригласившего обычную ссылку-приглашение.",
+  "en": "Phone invitations are not enabled yet. Ask the person who invited you for a regular invitation link."
+ },
+ "Email kerak emas: o‘zingiz parol tanlaysiz, keyin telefon raqamingiz va shu parol bilan kirasiz.": {
+  "ru": "Email не нужен: вы сами задаёте пароль, а затем входите по номеру телефона и этому паролю.",
+  "en": "No email needed: choose a password, then sign in with your phone number and that password."
+ },
+ "Avval hisobingizga kiring. Kirgach shu taklif o‘zi ochiladi.": {
+  "ru": "Сначала войдите в свой аккаунт. После входа это приглашение откроется само.",
+  "en": "Sign in to your account first. This invitation then opens by itself."
+ },
+ "Bu mening hisobim emas: yangi hisob ochish": {
+  "ru": "Это не мой аккаунт: создать новый",
+  "en": "This is not my account: create a new one"
+ },
+ "Hisobim bor: avval kiraman": {
+  "ru": "У меня есть аккаунт: сначала войду",
+  "en": "I have an account: sign in first"
+ },
+ "Obyekt sizning shaxsiy ish joyingizda ochiladi. Hozir ishlayotgan kompaniyangiz buni ko‘rmaydi.": {
+  "ru": "Объект откроется в вашем личном рабочем месте. Компания, где вы сейчас работаете, этого не увидит.",
+  "en": "The site opens in your personal workspace. The company you work for now will not see it."
+ },
+ "Shaxsiy ish joyimda ochish": {
+  "ru": "Открыть в личном рабочем месте",
+  "en": "Open in my personal workspace"
+ },
+ "Birinchi kuningiz": {
+  "ru": "Ваш первый день",
+  "en": "Your first day"
+ },
+ "Quyidagi bo‘limlar sizga ochiq.": {
+  "ru": "Вам доступны разделы ниже.",
+  "en": "The sections below are open to you."
+ },
+ "Hali obyekt yo‘q. Obyekt oching va smetasini yuklang, keyin ish shu yerdan davom etadi.": {
+  "ru": "Объекта пока нет. Создайте объект и загрузите смету, дальше работа продолжится отсюда.",
+  "en": "There is no site yet. Create a site and upload its estimate, then work continues from here."
+ },
+ "Hali sizga obyekt ochilmagan. Buni rahbaringiz qiladi: obyekt ochiladi yoki sizga biriktiriladi, keyin shu yerda ko‘rinadi.": {
+  "ru": "Вам ещё не открыт объект. Это делает руководитель: создаёт объект или закрепляет его за вами, затем он появится здесь.",
+  "en": "No site is open to you yet. Your manager creates one or assigns it to you, then it appears here."
+ },
+ "Rahbarga yozish": {
+  "ru": "Написать руководителю",
+  "en": "Message the manager"
+ },
+ "Obyektni rahbaringiz ochadi yoki sizga biriktiradi, keyin shu yerda ko‘rinadi.": {
+  "ru": "Объект создаёт или закрепляет за вами руководитель, затем он появится здесь.",
+  "en": "Your manager creates or assigns a site, then it appears here."
+ }
+}

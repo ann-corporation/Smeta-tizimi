@@ -15,8 +15,7 @@ import { PublicEntry } from '../components/public-entry/PublicEntry';
 import { BONUS_TOKEN, sonFormat } from '../components/public-entry/narxlar';
 import { telefonHolat } from '../api/telefon-tasdiq';
 import { xushKelibsizMatni } from '../lib/sinov-bonus-xabar';
-import { kutilayotganTaklifKodi } from './kutilayotgan-kod';
-import { kutilayotganUlashKodi } from './kutilayotgan-kod';
+import { kutilayotganYol } from './kutilayotgan-kod';
 import { MAVJUD_FOYDALANUVCHI_KIRISH } from '../lib/nav/boshSahifa';
 import { holatdanQaytish, qaytishOlibTozalash, qaytishSaqla } from '../lib/nav/qaytish';
 import { sessiyaOl } from '../lib/sessiya-holat';
@@ -68,6 +67,14 @@ export default function KirishSahifa() {
   const yuk = yukNiyati(niyat);
   /* Faqat /yuk dagi «Haydovchi bo‘lish» yangi hisob shaklini ochadi; seansi tugab qaytgan haydovchiga oddiy kirish shakli qoladi. */
   const yangiHisob = yuk != null && (joyHolat.state as { yangi?: unknown } | null)?.yangi === true;
+  /* Taklif havolasidan kelgan odam (state.taklif — chaqirgan kompaniya nomi yoki bo'sh): reklama matni emas, darhol kirish shakli va kirgach nima bo'lishi. */
+  const taklifHolat = (joyHolat.state as { taklif?: unknown } | null)?.taklif;
+  const [taklifKutmoqda] = useState(() => typeof taklifHolat === 'string' || kutilayotganYol() != null);
+  useEffect(() => {
+    if (typeof taklifHolat !== 'string') return;
+    const id = window.setTimeout(() => document.getElementById('entry-account')?.scrollIntoView?.({ block: 'start' }), 60);
+    return () => window.clearTimeout(id);
+  }, [taklifHolat]);
   useEffect(() => {
     if (!yangiHisob) return;
     setIsLogin(false);
@@ -94,12 +101,12 @@ export default function KirishSahifa() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat birinchi ochilishda: niyat shu o'tishning holatidan olinadi
   }, []);
   /* «Telegram modeli» (2026-10-22): taklif havolasidan kelgan odam kirgach/ro'yxatdan o'tgach o'sha havolaga qaytadi.
-     Ustuvorlik: taklif kodi → ulash kodi → kirishdagi niyat (qaytish) → sukut manzil. Niyat bir marta ishlatiladi. */
+     Ustuvorlik: taklif/ulash havolasi (kutilayotganYol) → kirishdagi niyat (qaytish) → sukut manzil. Niyat bir marta ishlatiladi. */
   const navigate = (yol: string) => {
-    const kod = kutilayotganTaklifKodi(), ulash = kutilayotganUlashKodi();
+    const havola = kutilayotganYol();
     const qaytish = qaytishOlibTozalash() ?? niyat;
     window.dispatchEvent(new Event('qulf:yangila')); // kirish tugadi: ilova qulfi sessiyani yangidan o'qiydi
-    navigateAsl(kod ? `/qoshil/${encodeURIComponent(kod)}` : ulash ? `/ulash/${encodeURIComponent(ulash)}` : qaytish ?? yol);
+    navigateAsl(havola ?? qaytish ?? yol);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -169,6 +176,7 @@ export default function KirishSahifa() {
     <PublicEntry kirgan={kirgan} sessiyaKutilmoqda={sessiyaKutilmoqda && !kirgan} onOpenApp={() => navigate(MAVJUD_FOYDALANUVCHI_KIRISH)} onChooseAuth={(mode) => { setIsLogin(mode === "login"); setError(""); }}>
         <div className="entry-auth">
           {yuk && <p className="entry-auth-note" role="status" data-testid="yuk-niyati"><b>{yuk === 'haydovchi' ? t('Haydovchi bo‘lib kirasiz.') : t('Mashina chaqirish uchun kirasiz.')}</b> {yuk === 'haydovchi' ? t('Hisob ochilgach mashinangizni kiritasiz va yuklar ro‘yxati ochiladi. Kompaniya yoki taklif kodi kerak emas.') : t('Hisob ochilgach yukni belgilaysiz va haydovchilar ko‘radi.')}</p>}
+          {!yuk && taklifKutmoqda && <p className="entry-auth-note" role="status" data-testid="taklif-niyati"><b>{typeof taklifHolat === 'string' && taklifHolat ? t('«{nom}» taklifini qabul qilish uchun kiring.', { nom: taklifHolat }) : t('Taklifni qabul qilish uchun kiring.')}</b> {t('Hisobingiz bo‘lmasa, shu yerda ochasiz. Kirgach taklif o‘zi qayta ochiladi.')}</p>}
           <div className="entry-auth-switch">
             <button type="button" aria-pressed={isLogin} onClick={() => { setIsLogin(true); setError(''); }}>
               {isLogin && <motion.span layoutId="entry-auth-pill" className="entry-auth-pill" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
