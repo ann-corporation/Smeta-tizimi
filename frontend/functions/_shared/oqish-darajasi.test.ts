@@ -6,6 +6,7 @@ import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-
 import { KESH_RPC, keshAsl } from './kesh-rpc';
 import { HUJJAT_OQISHI, NAZORAT_OQISH, OQISH_ANIQ, PUL_USTUNLARI } from './oqish-darajasi';
 import { dataPermission, oqishRuxsati, requestPermission } from './permission-policy';
+import { pulYashirish } from './pul-yashirish';
 import { ruxsatBormi } from './role-authority';
 
 const izohsiz = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -84,6 +85,12 @@ describe('har rol: nima ochiq, nima yopiq', () => {
     const amallar = [...new Set([...get.matchAll(/(?:amal === |case )'([a-z0-9-]+)'/g)].map((m) => m[1]))];
     expect(amallar.length).toBeGreaterThan(14); expect(amallar.filter((a) => !Object.hasOwn(NAZORAT_OQISH, a))).toEqual([]);
     for (const rol of ROLLAR.filter((r) => r !== 'superadmin')) expect(otadi(rol, 'hujjat-nazorat', 'GET', {}, 'amal=yangi-nomalum'), rol).toBe(false);
+  });
+  it('hamkasblar emaili: faqat a’zolarni boshqaradigan yoki kadrlar bilan ishlaydiganga; ism va login ro‘yxatda qoladi', () => {
+    const q0 = { azolik_id: 1, kompaniya_id: 17, rol: 'pto', login: 'sinov', email: 'a@b.uz', ism: 'Sinov' };
+    const kor = (rol: Rol) => { const s = { rol, kompaniyalar: [{ kompaniya_id: 17, rol }], permissionsByCompany: { 17: [...ROLE_PERMISSIONS[rol]] } } as never; const r = pulYashirish('t2_azolik_royxat', { filtr: 'kompaniya_id=eq.17', tartib: 'login.asc' }, s); return r.ok ? r.qolla([q0]).qatorlar[0] as typeof q0 : null; };
+    for (const rol of ['boss', 'admin', 'kadr'] as Rol[]) expect(kor(rol)?.email, rol).toBe('a@b.uz');
+    for (const rol of ['usta', 'omborchi', 'ishchi', 'kassir', 'laborant', 'prorab'] as Rol[]) { expect(kor(rol)?.email, rol).toBe(ROLE_PERMISSIONS[rol].includes('hr.read' as never) ? 'a@b.uz' : null); expect(kor(rol)?.login, rol).toBe('sinov'); }
   });
   it('yozish tasnifi o‘zgarmadi', () => { for (const n of ['sozlama_saqla', 'hr_xodim_saqla_v1', 'kadr_yarat', 'ozgarish']) expect(dataPermission(n, true)).not.toBe(OQISH_ANIQ[n] ?? ''); });
 });

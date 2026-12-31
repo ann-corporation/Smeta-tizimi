@@ -5,7 +5,7 @@
 -- Yashirin summa = null + 'summa_yashirin': true (0 EMAS); qator (raqam, nom, tomonlar, obyektlar) avvalgidek qaytadi — hujjat yasovchi va tanlovlar ishlayveradi.
 -- Qayta ta'riflanadi (eng oxirgi tanadan): t2_bitim_ol_v1 (20270212001900), t2_bitim_kafolat_royxat_v1 (20270212004985), t2_shartnoma_liniya_v1 (20270126000001),
 --   t2_forma3_royxat_v1 (20260912120000), t2_tomon_tolov_royxat_v1 (20261214000000); t2_qarz_svod_v1 — jonli tanaga bitta satr yamasi (20270212014000 va 20270220160000 yamalari saqlanadi).
--- Shuningdek: t2_shartnoma_hujjat_royxat_v1 (jami summa); yamaladi: t2_grafik_reja_v1 va t2_grafik_kalendar_ol_v1 (obyekt doirasi, pul ruxsati). Tomon grafigi (t2_tomon_grafik_v1) o'zgarmaydi.
+-- Shuningdek: t2_shartnoma_hujjat_royxat_v1 (jami summa); yamaladi: t2_hujjat_paket_nomzod_v1 (hujjat paketi nomzodlari: F-2, F-3 raqami va obyekti - f2.read), t2_grafik_reja_v1 va t2_grafik_kalendar_ol_v1 (obyekt doirasi, pul ruxsati). Tomon grafigi (t2_tomon_grafik_v1) o'zgarmaydi.
 -- Jadval/satr o'zgarmaydi, pul hisobi o'zgarmaydi. versiya: tarix - t2_qator o'qilmaydi.
 begin;
 set local lock_timeout = '3s';
@@ -245,6 +245,10 @@ do $mig2$
 declare x record; f record; d text; n integer; soni integer;
 begin
   for x in select * from (values
+    ('t2_hujjat_paket_nomzod_v1', $s$_t2_hm_daraja_v1(p_actor, p_kompaniya, null, null, null) < 1 then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if (v_dan$s$,
+      $s$_t2_hm_daraja_v1(p_actor, p_kompaniya, null, null, null) < 1 or not public.t2_permission_allowed_v2(p_kompaniya, p_actor, 'f2.read') then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if (v_dan$s$),
     ('t2_grafik_reja_v1', $s$return public._t2_grafik_json_v1(p_obyekt_id) || jsonb_build_object('tomon', false);$s$,
       $s$return public._t2_grafik_pulsiz_v1(p_actor_id, p_kompaniya_id, p_obyekt_id, public._t2_grafik_json_v1(p_obyekt_id)) || jsonb_build_object('tomon', false);$s$),
     ('t2_grafik_kalendar_ol_v1', $s$  select * into r from public.t2_grafik_kalendar g where g.obyekt_id = p_obyekt_id;$s$,

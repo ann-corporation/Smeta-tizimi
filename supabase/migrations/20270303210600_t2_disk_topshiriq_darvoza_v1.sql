@@ -14,7 +14,8 @@
 --   Savat: 3 dan past odam faqat o'z faylini ko'radi.
 --   Maxfiy turlar (_t2_hm_maxfiy_turlar_v1 - yagona ro'yxat): ish haqi - payroll.read; mehnat shartnomasi - payroll.read yoki hr.write; kadr hujjati - hr.read; kassa orderi, balans, OSV,
 --     bank, akt-sverka - accounting/financial(cash).read; rahbar paneli va boshqaruv hisoboti - financial.read. Smeta va narx hujjatlari - smeta.read (narx.read);
---     F-2, nakopitelniy - f2.read; F-3, faktura, oylik paket - f2.read/financial.read; shartnoma fayli - project.read ham; yuk xati va ombor kirimi - ombor, ta'minot yoki narx ruxsati. Ruxsati yo'q odamga nomi ham, mazmuni ham, qidiruv parchasi ham chiqmaydi:
+--     F-2, nakopitelniy - f2.read; F-3, faktura, oylik paket - f2.read/financial.read; shartnoma fayli - project.read ham; yuk xati va ombor kirimi - ombor, ta'minot yoki narx ruxsati. Turlar RUXSAT RO'YXATI bilan: document.read faqat summasiz
+--     ish hujjatini ochadi (_t2_hm_ochiq_tur_v1); ro'yxatda yo'q tur faqat f2.read egasiga. Ruxsati yo'q odamga nomi ham, mazmuni ham, qidiruv parchasi ham chiqmaydi:
 --     Disk, hujjat markazi (registry), kanonik yuklab olish va eski fayl menejerida BIR XIL. Shaxsiy ruxsat (t2_azolik_ruxsat_qoshimcha) ikkala tomonga ishlaydi.
 -- ENDI, TOPSHIRIQ:
 --   hammasini ko'radi: fakt.write (topshiriq beradigan), f2.approve (texnik qaror) yoki control.company.read (rahbariyat) egasi;
@@ -49,36 +50,66 @@ language sql immutable set search_path = public, pg_temp as $$
     when p_nom ~ '^Management-\d+-' then 'boshqaruv_hisobot'
     else '' end $$;
 
--- Berilgan ruxsatlar bilan KO'RIB BO'LMAYDIGAN turlar (keraklilardan bittasi yetadi).
+-- O'zi yuklagan hujjat: turi aytilmagan yoki noma'lum bo'lsa o'ziga ochiq; aniq pulli turlar baribir yopiq.
+create or replace function public._t2_hm_ozi_yopiq_v1(p_yopiq text[]) returns text[]
+language sql immutable set search_path = public, pg_temp as $$
+  select coalesce(array_agg(x order by x), '{}'::text[]) from unnest(p_yopiq) x where x <> all (array['*', 'hujjat', 'boshqa', 'asl_boshqa', 'skan_nusxa']) $$;
+
+-- RUXSAT RO'YXATI. document.read bilan faqat shu yerdagi (summasiz ish hujjati) turlar ochiladi. Ro'yxatda ham, pastdagi pulli katalogda ham yo'q tur - noma'lum:
+-- ichida F-2 yoki shartnoma bo'lishi mumkin, shuning uchun faqat f2.read egasiga. Yangi tur qo'shilsa: yo shu yerga, yo katalogga (sinov lib/hujjat-katalog bilan solishtiradi).
+create or replace function public._t2_hm_ochiq_tur_v1(p_tur text) returns boolean
+language sql immutable set search_path = public, pg_temp as $$
+  select p_tur ~ '^(aosr|jurnal|lab|xavf|akt_sinov|loyiha)(_|$)' or p_tur = any (string_to_array(
+    'chizma chizma_reviziya texnik_topshiriq hajm_vedomosti defekt_vedomost kalendar_reja m29 kunlik_hisobot limit_zabor_karta zayavka foto_dalil tekshiruv_foto murojaat_dalil ijro_paket ijro_sxema ijro_geodeziya_sxema ijro_razbivka ijro_reestr geodezik_akt akt_osvidetelstvovaniya akt_oraliq_qabul akt_geodeziya_asos akt_yuvish ish_jurnali hse_jurnal tekshiruv_jurnal kirish_nazorat_akti kirish_nazorat_jurnal predpisaniya nomuvofiqlik_akti tuzatish_chorasi sifat_rejasi sifat_sertifikat sifat_pasporti sertifikat_muvofiqlik texnik_pasport gigiyena_sertifikat yong_sertifikat ishlab_chiqaruvchi_kafolat taminot_sertifikat_toplam namuna_akti namuna_akti_umumiy putevoy yuk_putevoy raport gsm texnika_pasport texnika_tamir texnika_korik esm7 lavozim_yoriqnoma sanitariya_xulosa litsenziya malaka_guvohnoma_tashkilot obyekt_pasporti bosh_reja_kelishuv buzish_ruxsatnomasi daraxt_kesish_ruxsati ekologiya_xulosa ekspertiza_xulosa geodeziya_asos muhandislik_izlanish qurilish_boshlash_xabarnomasi qurilish_ruxsatnomasi shaharsozlik_hujjati texnik_shart_aloqa texnik_shart_elektr texnik_shart_gaz texnik_shart_issiqlik texnik_shart_kanalizatsiya texnik_shart_suv texnik_shart_yomgir yer_ajratish yer_kadastr yol_qazish_ruxsati yong_xavfsizligi_xulosa yakuniy_qabul ishchi_komissiya_akti davlat_komissiya_akti foydalanish_topshirish ijro_topshirish_akti ekspluatatsiya_yoriqnoma nuqson_dalolatnoma nuqson_bartaraf_akti kafolat_majburiyat kafolat_nazorat kadastr_royxat', ' ')) $$;
+
+-- Berilgan ruxsatlar bilan KO'RIB BO'LMAYDIGAN turlar (keraklilardan bittasi yetadi). f2.read yo'q odamda '*' ham bor: noma'lum tur yopiq;
+-- unda ochiq qolgan pulli turlar '=tur' ko'rinishida keladi. O'qish faqat _t2_hm_tur_yopiq_v1 orqali.
 create or replace function public._t2_hm_maxfiy_turlar_v1(p_ruxsat text[]) returns text[]
 language sql immutable set search_path = public, pg_temp as $$
-  select coalesce(array_agg(x.tur order by x.tur), '{}'::text[]) from (values
-    ('ish_haqi', array['payroll.read']),
-    ('kadr_mehnat', array['payroll.read', 'hr.write']),
-    ('kadr', array['hr.read']),
-    ('kassa_order', array['cash.read', 'accounting.read', 'financial.read']),
-    ('bux_hisobot', array['accounting.read', 'financial.read']),
-    ('oborot_saldo', array['accounting.read', 'financial.read']),
-    ('asl_bank', array['accounting.read', 'financial.read']),
-    ('akt_sverki', array['accounting.read', 'financial.read']),
-    ('sverka_tomon', array['accounting.read', 'financial.read']),
-    ('rahbar_panel', array['financial.read']),
-    ('boshqaruv_hisobot', array['financial.read']),
-    ('moliya_tahlil', array['financial.read']), ('qarzdorlik', array['financial.read']),
+  with k as (select t.tur, x.kerak && coalesce(p_ruxsat, '{}'::text[]) as bor from (values
+    -- Ish haqi va kadrlar
+    (array['payroll.read'], 'ish_haqi ish_haqi_vedomost'),
+    (array['payroll.read', 'hr.write'], 'kadr_mehnat mehnat_shartnoma hr_shartnoma'),
+    (array['hr.read'], 'kadr kadr_hujjati qabul_buyruq bosh_buyruq tatil_buyruq shaxsiy_karta komandirovka_buyruq jazo_buyruq malaka_hujjat_xodim hr_qabul'),
+    (array['hr.read', 'payroll.read', 'hr.tabel.write', 'fakt.write'], 'tabel naryad'),
+    (array['hr.read', 'quality.inspect', 'document.write'], 'xavf_baxtsiz_hodisa xavf_tibbiy_korik'),
+    -- Kassa, bank, buxgalteriya
+    (array['cash.read', 'accounting.read', 'financial.read'], 'kassa_order'),
+    (array['accounting.read', 'financial.read'], 'bux_hisobot oborot_saldo asl_bank bank_vypiska tolov_topshiriqnoma avans_hisobot tolov_tasdiq akt_sverki akt_sverka sverka_tomon'),
+    (array['f2.read', 'accounting.read', 'financial.read'], 'schet tashkilot_rekvizit avans_kafolat_xat'),
+    (array['financial.read'], 'rahbar_panel boshqaruv_hisobot moliya_tahlil qarzdorlik asl_qarzdorlik'),
     -- Smeta va narx (qiymati bor hujjatlar)
-    ('smeta', array['smeta.read']), ('smeta_lrv', array['smeta.read']), ('smeta_res', array['smeta.read']), ('resurs_vedomost', array['smeta.read']), ('sverka_lrv_res', array['smeta.read']),
-    ('loyiha_smeta_fakt', array['smeta.read']), ('smeta_dava', array['smeta.read']), ('obosnovanie', array['smeta.read']), ('pereraschet', array['smeta.read']), ('studio_hujjat', array['smeta.read']),
-    ('ostatka', array['smeta.read']), ('slichitelniy', array['smeta.read']),
-    ('narx_dalil', array['narx.read', 'smeta.read']), ('narx_protokol', array['narx.read', 'smeta.read']), ('oferta', array['narx.read', 'smeta.read', 'procurement.read']), ('tender_bayonnoma', array['narx.read', 'procurement.read']),
-    -- F-2, F-3, shartnoma. Shartnoma matnini yurist ham o'qiydi (project.read).
-    ('f2', array['f2.read']), ('f2_hujjat', array['f2.read']), ('f2_akt', array['f2.read']), ('f2_portfel', array['f2.read']), ('nakopitelniy', array['f2.read']),
-    ('f3', array['f2.read', 'financial.read']), ('forma3', array['f2.read', 'financial.read']), ('esf', array['f2.read', 'financial.read']), ('faktura', array['f2.read', 'financial.read']), ('sub_akt', array['f2.read', 'financial.read']),
-    ('zakazchik_hisobot', array['f2.read', 'financial.read']), ('shartnoma_oylik_paket', array['f2.read', 'financial.read']), ('shartnoma_svod', array['f2.read', 'financial.read']), ('sverka', array['f2.read', 'financial.read']),
-    ('shartnoma', array['project.read', 'f2.read', 'financial.read']),
-    -- Yuk xati va kirim hujjatida material narxi bor
-    ('nakladnoy', array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read']), ('warehouse_receipt', array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read']),
-    ('ombor_qoralama', array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read'])) x(tur, kerak)
-   where not (x.kerak && coalesce(p_ruxsat, '{}'::text[])) $$;
+    (array['smeta.read'], 'smeta asl_smeta smeta_lrv smeta_res smeta_lokal smeta_obyekt smeta_yigma smeta_ekspertiza resurs_vedomost sverka_lrv_res lrv_sverka loyiha_smeta_fakt smeta_dava obosnovanie pereraschet studio_hujjat ozgarish_dalili zamena_akti ostatka slichitelniy bajarilmadi bajarilmadi_akti shartnoma_smeta_ilova'),
+    (array['narx.read', 'smeta.read'], 'narx_dalil narx_protokol narx_asoslash asl_narx'),
+    (array['narx.read', 'smeta.read', 'procurement.read'], 'oferta asl_oferta asl_kp kommersiya_taklifi taklif_solishtirma tender_hujjati'),
+    (array['narx.read', 'procurement.read'], 'tender_bayonnoma'),
+    -- F-2, F-3, shartnoma. Shartnoma matnini yurist ham o'qiydi (project.read)
+    (array['f2.read'], 'f2 asl_f2 f2_hujjat f2_akt f2_portfel nakopitelniy'),
+    (array['f2.read', 'quality.inspect'], 'texnadzor_solishtir'),
+    (array['f2.read', 'financial.read'], 'f3 forma3 f3_sotuv esf faktura sub_akt sotuv_akt zakazchik_hisobot shartnoma_oylik_paket shartnoma_svod sverka sverka_shartnoma texnika_ijara_akti'),
+    (array['project.read', 'f2.read', 'financial.read'], 'shartnoma shartnoma_asosiy shartnoma_ds shartnoma_ilova shartnoma_grafik_ilova shartnoma_kelishmovchilik shartnoma_bekor subpudrat_shartnoma bank_kafolat sugurta_polisi'),
+    -- Material narxi bor yuk va ombor hujjatlari; reys hisob-kitobi
+    (array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read'], 'nakladnoy tovar_nakladnoy warehouse_receipt ombor_qoralama ombor_hisobot ombor_qoldiq kirim_order chiqim_order qabul_dalolatnoma qaytarish_akti spisaniya_akti inventarizatsiya_royxat inventarizatsiya_solishtirma davalcheskiy_qabul davalcheskiy_hisobot taminot_buyurtma buyurtma gtd m4 m11 m15'),
+    (array['logistics.dispatch', 'procurement.read', 'f2.read', 'financial.read'], 'yuk_zayavka yuk_shartnoma yuk_akt yuk_sverka yuk_ttn yuk_ishonchnoma'),
+    -- Rasmiy yozishma: summa yoki da'vo bo'lishi mumkin
+    (array['document.write', 'f2.read', 'financial.read', 'quality.inspect', 'hr.read', 'procurement.read'], 'xat soprovod_xat talabnoma ogohlantirish javob_xati kiruvchi_xat chiquvchi_xat ariza pretenziya bildirishnoma muddat_uzaytirish_xat majlis_bayonnoma buyruq_farmoyish telefonogramma ishonchnoma'),
+    -- Turi aytilmagan hujjat: hujjat yozadigan lavozimlar ham (QR nusxada bu yo'l yopiq, _t2_hujjat_yopiq_v1)
+    (array['f2.read', 'document.write'], 'hujjat boshqa asl_boshqa skan_nusxa hujjat_aylanish zanjir_hujjat fikr_skrin')
+  ) x(kerak, turlar) cross join lateral unnest(string_to_array(x.turlar, ' ')) t(tur)),
+  n as (select not ('f2.read' = any (coalesce(p_ruxsat, '{}'::text[]))) as yopiq)
+  select coalesce(array_agg(y.tur order by y.tur), '{}'::text[]) from (
+    select k.tur from k where not k.bor
+    union all select '=' || k.tur from k, n where k.bor and n.yopiq
+    union all select '*' from n where n.yopiq) y $$;
+
+create or replace function public._t2_hm_tur_yopiq_v1(p_tur text, p_yopiq text[]) returns boolean
+language plpgsql immutable set search_path = public, pg_temp as $$
+declare t text := public._t2_hm_tur_asos_v1(p_tur);
+begin
+  if t = '' or coalesce(cardinality(p_yopiq), 0) = 0 then return false; end if; -- turi yo'q: Diskka qo'lda qo'yilgan fayl, papka ruxsati bilan
+  if t = any (p_yopiq) then return true; end if;
+  return '*' = any (p_yopiq) and not ('=' || t) = any (p_yopiq) and not public._t2_hm_ochiq_tur_v1(t);
+end $$;
 
 create or replace function public._t2_hm_azo_ruxsat_v1(p_actor bigint, p_kompaniya bigint) returns text[]
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -90,7 +121,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
 create or replace function public._t2_hm_kalit_yopiq_v1(p_kalit text, p_yopiq text[]) returns boolean
 language sql immutable set search_path = public, pg_temp as $$
   select coalesce(cardinality(p_yopiq), 0) > 0 and exists (
-    select 1 from regexp_matches(coalesce(p_kalit, ''), '(?:^|/)tur:([a-z0-9_]+)', 'g') m where public._t2_hm_tur_asos_v1(m[1]) = any (p_yopiq)) $$;
+    select 1 from regexp_matches(coalesce(p_kalit, ''), '(?:^|/)tur:([a-z0-9_]+)', 'g') m where public._t2_hm_tur_yopiq_v1(m[1], p_yopiq)) $$;
 
 create or replace function public._t2_hm_papka_yopiq_v1(p_papka bigint, p_yopiq text[]) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -106,10 +137,12 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_t text := public._t2_hm_tur_asos_v1(p_tur);
 begin
   if coalesce(cardinality(p_yopiq), 0) = 0 then return false; end if;
-  if v_t = any (p_yopiq) or public._t2_hm_nom_tur_v1(p_nom) = any (p_yopiq) then return true; end if;
-  if v_t <> 'nashr' then return false; end if;
+  if public._t2_hm_nom_tur_v1(p_nom) = any (p_yopiq) then return true; end if;
+  if v_t <> 'nashr' then return public._t2_hm_tur_yopiq_v1(v_t, p_yopiq); end if;
+  -- QR nusxa: asl turi t2_nashr da. Bog'lanmagan yoki turi noma'lum nusxa ichida F-2 bo'lishi mumkin - noma'lum tur qoidasi.
+  if '*' = any (p_yopiq) and not exists (select 1 from public.t2_nashr n where n.hujjat_id = p_id) then return true; end if;
   return exists (select 1 from public.t2_nashr n where n.hujjat_id = p_id and (
-    public._t2_hm_tur_asos_v1(n.turi) = any (p_yopiq)
+    public._t2_hm_tur_yopiq_v1(case when coalesce(btrim(n.turi), '') in ('', 'hujjat', 'boshqa') then 'nomalum' else n.turi end, p_yopiq)
     or ('kadr' = any (p_yopiq) and n.turi in ('kadr_hujjati', 'tabel'))
     or ('kadr_mehnat' = any (p_yopiq) and exists (select 1 from public.t2_nashr_manba m where m.nashr_id = n.id and m.manba_jadval = 'hr_shartnoma'))));
 end $$;
@@ -124,7 +157,7 @@ begin
   select x.kompaniya_id, x.papka_id, x.nom, x.manba_turi, x.hujjat_kalit into f from public.t2_hm_fayl x where x.id = p_fayl;
   if not found then return true; end if;
   if f.kompaniya_id is null then return false; end if;
-  if public._t2_hm_tur_asos_v1(f.manba_turi) = any (p_yopiq) or public._t2_hm_tur_asos_v1(split_part(f.hujjat_kalit, ':', 1)) = any (p_yopiq)
+  if (public._t2_hm_tur_asos_v1(f.manba_turi) <> 'nashr' and public._t2_hm_tur_yopiq_v1(f.manba_turi, p_yopiq)) or (public._t2_hm_tur_asos_v1(split_part(f.hujjat_kalit, ':', 1)) <> 'nashr' and public._t2_hm_tur_yopiq_v1(split_part(f.hujjat_kalit, ':', 1), p_yopiq))
      or public._t2_hm_nom_tur_v1(f.nom) = any (p_yopiq) then return true; end if;
   if exists (select 1 from public.t2_hm_versiya v join public.t2_document_registry d on d.id = v.registry_id
               where v.fayl_id = p_fayl and v.registry_id is not null and public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, p_yopiq)) then return true; end if;
@@ -177,6 +210,8 @@ begin
     -- maxfiy tur: ruxsati yo'q odamda a'zolik darajasi hisobga olinmaydi, faqat shu fayl yoki shu papkaning o'zi ulashilgan bo'lsa
     if p_papka is not null or p_fayl is not null then
       v_yopiq := public._t2_hm_maxfiy_turlar_v1(v_r);
+      -- o'zi yuklagan, turi aytilmagan hujjat o'ziga ochiq
+      if p_fayl is not null and exists (select 1 from public.t2_hm_fayl x where x.id = p_fayl and x.yaratdi_id = p_actor) then v_yopiq := public._t2_hm_ozi_yopiq_v1(v_yopiq); end if;
       if cardinality(v_yopiq) > 0 then
         v_maxfiy := (p_fayl is not null and public._t2_hm_fayl_yopiq_v1(p_fayl, v_yopiq, false)) or public._t2_hm_papka_yopiq_v1(p_papka, v_yopiq);
         if v_maxfiy then v := 0; end if;
@@ -280,7 +315,7 @@ begin
   return public._t2_disk_tizim_yoz_ich_v1($y$),
     ('t2_document_canonical_get_v1', 2, $y$  perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);$y$,
       $y$  perform public.t2_actor_kompaniya_azo_tekshir(d.kompaniya_id,p_actor_id);
-  if public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null)) then
+  if public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, case when d.actor_id = p_actor_id then public._t2_hm_ozi_yopiq_v1(public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null)) else public._t2_hm_yopiq_v1(p_actor_id, d.kompaniya_id, null) end) then
     return jsonb_build_object('ok',false,'code','DOCUMENT_FORBIDDEN','message','Bu hujjatni ko‘rish uchun ruxsatingiz yo‘q.'); end if;$y$),
     ('t2_document_registry_v1', 5, $y$      and d.status <> 'superseded'$y$,
       $y$      and d.status <> 'superseded'
@@ -335,6 +370,9 @@ end $do$;
 revoke all on function public._t2_hm_tur_asos_v1(text) from public, anon, authenticated;
 revoke all on function public._t2_hm_nom_tur_v1(text) from public, anon, authenticated;
 revoke all on function public._t2_hm_maxfiy_turlar_v1(text[]) from public, anon, authenticated;
+revoke all on function public._t2_hm_ozi_yopiq_v1(text[]) from public, anon, authenticated;
+revoke all on function public._t2_hm_ochiq_tur_v1(text) from public, anon, authenticated;
+revoke all on function public._t2_hm_tur_yopiq_v1(text, text[]) from public, anon, authenticated;
 revoke all on function public._t2_hm_azo_ruxsat_v1(bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_hm_kalit_yopiq_v1(text,text[]) from public, anon, authenticated;
 revoke all on function public._t2_hm_papka_yopiq_v1(bigint,text[]) from public, anon, authenticated;
@@ -348,6 +386,9 @@ revoke all on function public._t2_topshiriq_meniki_v1(bigint,bigint,bigint,bigin
 grant execute on function public._t2_hm_tur_asos_v1(text) to service_role;
 grant execute on function public._t2_hm_nom_tur_v1(text) to service_role;
 grant execute on function public._t2_hm_maxfiy_turlar_v1(text[]) to service_role;
+grant execute on function public._t2_hm_ozi_yopiq_v1(text[]) to service_role;
+grant execute on function public._t2_hm_ochiq_tur_v1(text) to service_role;
+grant execute on function public._t2_hm_tur_yopiq_v1(text, text[]) to service_role;
 grant execute on function public._t2_hm_azo_ruxsat_v1(bigint,bigint) to service_role;
 grant execute on function public._t2_hm_kalit_yopiq_v1(text,text[]) to service_role;
 grant execute on function public._t2_hm_papka_yopiq_v1(bigint,text[]) to service_role;

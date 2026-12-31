@@ -194,6 +194,10 @@ do $rb2$
 declare x record; f record; d text;
 begin
   for x in select * from (values
+    ('t2_hujjat_paket_nomzod_v1', $s$_t2_hm_daraja_v1(p_actor, p_kompaniya, null, null, null) < 1 then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if (v_dan$s$,
+      $s$_t2_hm_daraja_v1(p_actor, p_kompaniya, null, null, null) < 1 or not public.t2_permission_allowed_v2(p_kompaniya, p_actor, 'f2.read') then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;
+  if (v_dan$s$),
     ('t2_grafik_reja_v1', $s$return public._t2_grafik_json_v1(p_obyekt_id) || jsonb_build_object('tomon', false);$s$,
       $s$return public._t2_grafik_pulsiz_v1(p_actor_id, p_kompaniya_id, p_obyekt_id, public._t2_grafik_json_v1(p_obyekt_id)) || jsonb_build_object('tomon', false);$s$),
     ('t2_grafik_kalendar_ol_v1', $s$  select * into r from public.t2_grafik_kalendar g where g.obyekt_id = p_obyekt_id;$s$,

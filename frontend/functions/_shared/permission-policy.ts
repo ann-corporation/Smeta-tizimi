@@ -1,5 +1,5 @@
 import { logistikaRuxsat } from './logistika';
-import { writeCommandPermission } from './write-command-policy';
+import { reyestrRuxsati, writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
 import { NAZORAT_OQISH, OQISH_ANIQ } from './oqish-darajasi';
@@ -9,6 +9,8 @@ const KASSA_OQISH: Readonly<Record<string, string>> = { bux_kassa_kitob_v1: 'fin
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
+  /* Yozish: buyruq reyestrda bo'lsa ruxsat o'sha yerdan. Nom bo'yicha taxmin (pastda) middleware bilan farq qilib, o'tgan amalni sb-yoz da rad etardi. */
+  const aniq = write ? reyestrRuxsati(name) : undefined; if (aniq && !aniq.includes('|')) return aniq; // «a|b» ni sb-yoz writeCommandPermission dan o'zi oladi
   const n = name.replace(/^t2_/, '');
   /* Aniq huquqli o'qishlar (pul, kadr): regex va `document.read` sukutidan oldin. Sukutda qolganlar - HUJJAT_OQISHI (oqish-darajasi.ts). */
   if (!write && Object.hasOwn(OQISH_ANIQ, n)) return OQISH_ANIQ[n];

@@ -50,6 +50,8 @@ export const PUL_USTUNLARI: Readonly<Record<string, readonly PulUstun[]>> = {
   /* Omborchi va ta'minotchi (procurement.read) o'zi kiritgan kirim narxini ko'raveradi. */
   t2_sklad_harakat: [{ ustunlar: ['narx'], ruxsat: OMBOR_NARXI }],
   t2_kadr_royxat: [{ ustunlar: ['oylik_maosh'], ruxsat: 'payroll.read' }],
+  /* Pul emas, shaxsiy ma'lumot: hamkasb ro'yxati (ism, login, rol) ochiq, emaili a'zolarni boshqaradigan yoki kadrlar bilan ishlaydiganga. */
+  t2_azolik_royxat: [{ ustunlar: ['email'], ruxsat: 'company.member.manage|hr.read' }],
 };
 
 export type HujjatOqishi =

@@ -9,7 +9,7 @@ const nom = '20270303210700_t2_summa_darvoza_v1';
 const { db, S, one, ok, op, rpc, sql, pulSurat, f3 } = await ptoDunyo();
 const yurgiz = async (q = '') => db.exec(await readFile(migratsiya(`${nom}${q}.sql`), 'utf8'));
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
-const FN = ['t2_bitim_ol_v1', 't2_bitim_kafolat_royxat_v1', 't2_shartnoma_liniya_v1', 't2_forma3_royxat_v1', 't2_tomon_tolov_royxat_v1', 't2_qarz_svod_v1', 't2_shartnoma_hujjat_royxat_v1', 't2_grafik_reja_v1', 't2_grafik_kalendar_ol_v1'];
+const FN = ['t2_bitim_ol_v1', 't2_bitim_kafolat_royxat_v1', 't2_shartnoma_liniya_v1', 't2_forma3_royxat_v1', 't2_tomon_tolov_royxat_v1', 't2_qarz_svod_v1', 't2_shartnoma_hujjat_royxat_v1', 't2_grafik_reja_v1', 't2_grafik_kalendar_ol_v1', 't2_hujjat_paket_nomzod_v1'];
 const tana = async () => Object.fromEntries(await Promise.all(FN.map(async (f) => [f, (await one(`select pg_get_functiondef(oid) d from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [f])).d])));
 const YANGI = await tana();
 await yurgiz('.rollback'); const ESKI = await tana();
@@ -105,6 +105,9 @@ for (const r of ROLLAR) {
 await sql(`update t2_obyekt_foydalanuvchi_ruxsat set holat = 'bekor' where foydalanuvchi_id = $1`, [A.usta.u]);
 for (const fn of ['t2_grafik_reja_v1', 't2_grafik_kalendar_ol_v1']) { eq(/OBYEKT_YOPIQ/.test((await rpc(fn, { p_actor_id: A.usta.u, p_kompaniya_id: S.k, p_obyekt_id: S.o })).rad), true, fn + ': begona obyekt'); eq((await rpc(fn, { p_actor_id: A.pto.u, p_kompaniya_id: S.k, p_obyekt_id: S.o })).ok, true, fn + ' pto'); assert.ok((await rpc(fn, { p_actor_id: begona, p_kompaniya_id: S.k, p_obyekt_id: S.o })).rad); n++; }
 await sql(`update t2_obyekt_foydalanuvchi_ruxsat set holat = 'faol' where foydalanuvchi_id = $1`, [A.usta.u]);
+
+// Hujjat paketi nomzodlari (F-2, F-3 raqami, obyekt nomi): f2.read
+for (const r of ROLLAR) { const v = await rpc('t2_hujjat_paket_royxat_v1', { p_actor: A[r].u, p_kompaniya: S.k, p_filtr: { j: {} } }); const ochiq = ['boss', 'admin'].includes(r) || (await ruxsat(r)).includes('f2.read'); eq(v.rad ?? (v.ok ? 'ok' : v.code), ochiq ? 'ok' : 'RUXSAT_YOQ', `hujjat paketi: ${r}`); }
 
 // 3. Yashirin - null + belgi; qator va qolgan maydonlar aynan avvalgidek (hujjat tomonlari, obyektlar)
 const bir = async (r) => ({ b: (await oqi.bitim(A[r].u)).bitim, k: (await oqi.kafolat(A[r].u)).kafolatlar[0], l: await oqi.liniya(A[r].u), t: (await oqi.tolov(A[r].u))[0] });

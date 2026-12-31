@@ -219,6 +219,34 @@ for (const [t, kim] of Object.entries(QKORADI)) for (const r of ROLLAR) {
   assert.equal(NEW[r]['kanon_' + t], ochiq || (t === 'shartnoma' && r === 'sotuvchi') ? 'ok' : 'DOCUMENT_FORBIDDEN', `hujjat-ol ${t}: ${r}`);
 }
 for (const r of ['usta', 'brigadir', 'mexanik', 'omborchi', 'laborant']) for (const t of ['smeta', 'f2', 'nakopitelniy']) assert.equal(OLD[r]['ol_' + t], 'ok', `eski: ${r} ${t} faylini ochardi`);
+// ───── HAR TUR: hujjat katalogidagi hamma tur, eski yuklash turlari, prodda uchragan va noma'lum turlar. Kutilma toifadan olinadi, SQL ro'yxatidan emas ─────
+{
+  const L = (f) => readFileSync(new URL('../../frontend/src/lib/' + f, import.meta.url), 'utf8');
+  const KAT = [...L('hujjat-katalog/turlar.ts').matchAll(/^\s*y\('([a-z0-9_]+)', '([a-z_]+)'/gm)].map((m) => [m[1], m[2]]); assert.ok(KAT.length > 200, 'katalog o\'qildi: ' + KAT.length);
+  const PULLI_ISTISNO = new Set(['smeta', 'smeta_lrv', 'smeta_res', 'smeta_lokal', 'smeta_obyekt', 'smeta_yigma', 'smeta_ekspertiza', 'resurs_vedomost', 'lrv_sverka', 'narx_asoslash', 'narx_protokol', 'kommersiya_taklifi', 'loyiha_smeta_fakt',
+    'smeta_dava', 'obosnovanie', 'ozgarish_dalili', 'studio_hujjat', 'zamena_akti', 'bajarilmadi', 'bajarilmadi_akti', 'texnadzor_solishtir', 'sotuv_akt', 'texnika_ijara_akti', 'tashkilot_rekvizit', 'ishonchnoma', 'xavf_tibbiy_korik', 'xavf_baxtsiz_hodisa']);
+  const SUMMASIZ_TOIFA = new Set(['ruxsat', 'loyiha', 'ijro', 'sifat', 'xavfsizlik', 'topshirish', 'texnika']), OCHIQ_BOSHQA = new Set(['m29', 'zayavka', 'limit_zabor_karta', 'lavozim_yoriqnoma', 'foto_dalil', 'taminot_sertifikat_toplam', 'kalendar_reja', 'kunlik_hisobot']);
+  const dvig = L('hujjat-dvigatel/turlar.ts'); const DV = [...dvig.slice(dvig.indexOf('export type HujjatKalit'), dvig.indexOf('/** Tomon rollari')).matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
+  const asl = [...L('../api/t2-asl-fayl.ts').match(/export type AslFaylTuri = ([^;]+);/)[1].matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]); assert.ok(asl.length >= 7);
+  const YANA_YOPIQ = [...asl, 'f2_hujjat', 'f2_akt', 'f3', 'kompaniya_ish_haqi', 'kompaniya_bux_hisobot', 'kompaniya_boshqaruv_hisobot', 'shartnoma_oylik_paket', 'sverka', 'sverka_lrv_res', 'warehouse_receipt', 'hujjat', 'boshqa', 'zanjir_hujjat', 'fikr_skrin', 'yangi_nomalum_tur', 'yangi_tur_x', 'договор', 'свод'];
+  const YANA_OCHIQ = ['aosr', 'chizma', 'lab_protokol', 'ijro_paket', 'tekshiruv_foto', 'murojaat_dalil', 'hse_jurnal', 'ish_jurnali', 'jurnal_beton_parvarish', 'yuk_putevoy'];
+  const kutilma = new Map([...KAT.map(([k, g]) => [k, (SUMMASIZ_TOIFA.has(g) && !PULLI_ISTISNO.has(k)) || OCHIQ_BOSHQA.has(k)]), ...YANA_YOPIQ.map((k) => [k, false]), ...YANA_OCHIQ.map((k) => [k, true])]);
+  const rux = Object.fromEntries(await Promise.all(ROLLAR.map(async (r) => [r, await fn('t2_role_permissions_v2', r)]))); let soni = 0;
+  const yopiqmi = async (r) => { const x = await q(`select t.tur, public._t2_hm_tur_yopiq_v1(t.tur, public._t2_hm_maxfiy_turlar_v1($1)) y from unnest($2::text[]) t(tur)`, [rux[r], [...kutilma.keys(), ...DV]]); return Object.fromEntries(x.map((z) => [z.tur, z.y])); };
+  for (const r of ['usta', 'mexanik', 'sifat', 'dispetcher']) { const y = await yopiqmi(r); for (const [t, ochiq] of kutilma) { if (r !== 'usta' && /^(yuk_|xavf_tibbiy|xavf_baxtsiz|texnadzor_solishtir)/.test(t)) continue; if (r === 'sifat' && ['xat', 'soprovod_xat', 'talabnoma', 'ogohlantirish', 'javob_xati', 'kiruvchi_xat', 'chiquvchi_xat', 'ariza', 'pretenziya', 'bildirishnoma', 'muddat_uzaytirish_xat', 'majlis_bayonnoma', 'buyruq_farmoyish', 'telefonogramma', 'ishonchnoma'].includes(t)) continue; assert.equal(y[t], !ochiq, `${r}: ${t}`); soni++; } }
+  const PULLI_TURLAR = ['asl_f2', 'asl_smeta', 'asl_qarzdorlik', 'smeta_lokal', 'bank_vypiska', 'mehnat_shartnoma', 'ish_haqi_vedomost', 'tolov_topshiriqnoma', 'schet', 'akt_sverka', 'f2', 'f2_hujjat', 'forma3', 'nakopitelniy'];
+  for (const r of ['brigadir', 'omborchi', 'laborant', 'kadr', 'inspektor', 'loyihachi', 'taminotchi', 'mehnat_muhofaza', 'yurist', 'geodezist', 'kassir', 'ishchi', 'qorovul', 'haydovchi']) { const y = await yopiqmi(r); for (const t of PULLI_TURLAR) { if (r === 'kadr' && t === 'mehnat_shartnoma') continue; assert.equal(y[t], true, `${r}: ${t}`); soni++; } }
+  for (const r of ['boss', 'admin', 'rahbar', 'bugalter']) { const y = await yopiqmi(r); for (const [t, v] of Object.entries(y)) if (v) assert.ok(r === 'rahbar' || r === 'bugalter', `${r}: ${t}`); }
+  for (const r of ['pto', 'prorab']) { const y = await yopiqmi(r); const yop = Object.keys(y).filter((t) => y[t]).sort(); for (const t of ['f2', 'asl_f2', 'smeta', 'shartnoma_ds', 'nakladnoy', 'yangi_nomalum_tur']) assert.ok(!yop.includes(t), `${r} yo'qotmaydi: ${t}`); for (const t of ['ish_haqi_vedomost', 'mehnat_shartnoma', 'bank_vypiska', 'kompaniya_ish_haqi']) assert.ok(yop.includes(t), `${r}: ${t} yopiq`); }
+  if (process.env.QIYMAT) for (const r of ['pto', 'rahbar', 'bugalter', 'omborchi', 'laborant', 'yurist']) { const y = await yopiqmi(r); console.log(r, 'yopiq:', Object.keys(y).filter((t) => y[t]).join(' ')); }
+  for (const t of DV) assert.ok(kutilma.has(t) || ['yuk_ttn', 'buyurtma', 'm4', 'm11', 'm15', 'kirish_nazorat_jurnal', 'ish_jurnali', 'jurnal_qoziq'].includes(t), 'hujjat dvigatelidagi yangi tur qaror kutadi: ' + t);
+  // o'zi yuklagan noma'lum turdagi hujjat o'ziga ochiq, hamkasbiga yopiq; aniq yopiq tur o'zinikida ham yopiq; tursiz QR nusxa yopiq
+  await db.query(`insert into public.t2_document_registry(id, kompaniya_id, document_type, original_filename, mime_type, sha256, r2_key, actor_id, canonical_storage_status) values (901,1,'hujjat','x.pdf','a/b',$1,'k901',$4,'stored'),(902,1,'asl_f2','y.xlsx','a/b',$2,'k902',$4,'stored'),(903,1,'nashr','z.xlsx','a/b',$3,'k903',99,'stored')`, [sha(901), sha(902), sha(903), K.usta]);
+  const ol = async (kim, id) => (await fn('t2_document_canonical_get_v1', kim, id)).code ?? 'ok';
+  assert.deepEqual([await ol(K.usta, 901), await ol(K.mexanik, 901), await ol(K.usta, 902), await ol(K.mexanik, 902), await ol(K.usta, 903), await ol(K.pto, 903), await ol(K.pto, 902)], ['ok', 'DOCUMENT_FORBIDDEN', 'DOCUMENT_FORBIDDEN', 'DOCUMENT_FORBIDDEN', 'DOCUMENT_FORBIDDEN', 'ok', 'ok']);
+  await db.query('delete from public.t2_document_registry where id in (901,902,903)');
+  ok(`har hujjat turi: ${kutilma.size} tur, ${soni} tekshiruv; ro'yxatda yo'q yoki yangi tur tor lavozimga ochilmaydi`);
+}
 ok('smeta, narx dalili, F-2, faktura, nakopitelniy, shartnoma, yuk xati: dala, ombor va laboratoriya ochmaydi; PTO, prorab, smetachi, buxgalter, nazorat avvalgidek');
 ok('ish haqi, kadr, kassa, balans, rahbar paneli: nomi ham, fayli ham faqat ruxsat egasiga (Disk, registry, eski menejer, qidiruv, jurnal, QR nusxa)');
 
