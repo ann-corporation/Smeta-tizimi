@@ -42,7 +42,7 @@ export type Ustunlar = {
 };
 
 const JAMI_SOZ = /(?:^|\s)(?:всего|итого|общ\p{L}*|jami|жами|umumiy|умумий)(?!\p{L})/u;
-const LOYIHA_SOZ = /по смете|по проекту|сметн|проектн|(?:^|\s)(?:smeta|loyiha|смета|лойи[ҳх]а)/u;
+const LOYIHA_SOZ = /договор|контракт|(?:^|\s)тз(?:\s|$)|по ведомост|shartnoma|шартнома|по смете|по проекту|сметн|проектн|(?:^|\s)(?:smeta|loyiha|смета|лойи[ҳх]а)/u;
 
 /** Sarlavha katagining turi; sarlavha so'zi bo'lmasa null. */
 export function ustunTuri(v: Xom): UstunTuri | null {
@@ -61,7 +61,7 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   if (hajm) return 'hajm';
   if (birlik) return 'birlik';
   if (/примечан|(?:^|\s)(?:izoh|изоҳ|изох|eslatma|эслатма)|^(?:note|основание)/u.test(t)) return 'izoh';
-  if (/^(?:по\s+(?:смете|проекту|факту|акту|плану)|факт\p{L}*|план\p{L}*|(?:выполнен|остат|принят)\p{L}*|(?:smeta|loyiha|fakt|reja|смета|лойиҳа|факт|режа)(?:\s*(?:bo'yicha|бўйича))?|haqiqiy|ҳақиқий|amalda|амалда|\d+\s*-?\s*(?:й\s*)?(?:этаж|эт\.?|qavat|қават|кават))$/u.test(t)) return 'hajm';
+  if (/^(?:(?:по\s+)?(?:смете|проекту|факту|акту|плану|договору?|контракту?|тз|ведомости)|shartnoma(?:\s*bo'yicha)?|шартнома(?:\s*бўйича)?|факт\p{L}*|план\p{L}*|(?:выполнен|остат|принят)\p{L}*|(?:smeta|loyiha|fakt|reja|смета|лойиҳа|факт|режа)(?:\s*(?:bo'yicha|бўйича))?|haqiqiy|ҳақиқий|amalda|амалда|\d+\s*-?\s*(?:й\s*)?(?:этаж|эт\.?|qavat|қават|кават))$/u.test(t)) return 'hajm';
   if (/^(?:всего|итого|общ\p{L}*|jami|жами)$/u.test(t)) return 'jami';
   return null;
 }
@@ -117,7 +117,9 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const hajm = jami ?? loyiha ?? hajmlar[0] ?? -1;
   // Tanlangan ustun faqat bir qavatniki («Подвал | 1 этаж | Чердак»): yonidagi nomi notanish ustunlar ham shu ishning bo'laklari bo'lishi mumkin.
   const qavat = hajm >= 0 && /(?:этаж|эт\.?|qavat|қават|кават)$/u.test(soz(matnlar[hajm]));
-  const notanish = !qavat ? [] : tur.flatMap((t, i) => (t == null && toza(matnlar[i]) && !/толщ|высот|длин|ширин|диаметр|сечен|марк|qalin|balandl|uzunl|kengl|қалин|баландл|узунл|кенгл/u.test(soz(matnlar[i])) ? [i] : []));
+  // Tanlangan ustun «остаток», «выполнено», «факт»: yonidagi nomi notanish son asosiy miqdor bo'lishi mumkin.
+  const qisman = hajm >= 0 && !/кол|об[ъь']?ем|hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони|qty|quant|volume/u.test(soz(matnlar[hajm])) && hajm !== jami && hajm !== loyiha;
+  const notanish = !qavat && !qisman ? [] : tur.flatMap((t, i) => (t == null && toza(matnlar[i]) && !/толщ|высот|длин|ширин|диаметр|сечен|марк|qalin|balandl|uzunl|kengl|қалин|баландл|узунл|кенгл/u.test(soz(matnlar[i])) ? [i] : []));
   const hb = hajm >= 0 ? /[,(]\s*([^,()]+?)\)?$/.exec(toza(matnlar[hajm])) : null, hBirlik = hb && birlikOl(hb[1]) ? hb[1] : null;
   const sarlavhaBirligi = birlik < 0 && hb && birlikKatagimi(hb[1]) ? hb[1] : null;
   // «Кол-во, 100 м2», birlik ustuni yo'q: «100 м2» birlikning o'zi, qolgan yozuvi tushunarli bo'lsa savol qolmaydi.
@@ -128,7 +130,7 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
     hajmBoshqa: [...hajmlar.filter(i => i !== hajm), ...notanish], hajmAniq: (hajmlar.length < 2 && !notanish.length) || jami != null || loyiha != null,
     tashlanadigan: tur.flatMap((t, i) => (t === 'narx' || t === 'norma' || (t === 'jami' && !hajmlar.includes(i)) ? [i] : [])),
     kopaytma: kopMatn ? { matn: kopMatn, koef: kopaytmaOl(kopMatn) } : null, hajmBirligi: hBirlik, hajmTaxmin: false,
-    koef: matnlar.findIndex(m => /^(?:коэф|к-?т\s|koef)/u.test(soz(m))), rascenka: matnlar.findIndex(m => /^расценк\p{L}*$/u.test(soz(m))),
+    koef: matnlar.findIndex(m => /^(?:коэф|к-?т\s|кф|koef|кратн|множит|повтор|число повт|marta|марта)/u.test(soz(m))), rascenka: matnlar.findIndex(m => /^расценк\p{L}*$/u.test(soz(m))),
     hajmQavat: qavat,
     boshqaOlchov: birlik >= 0 || hajm < 0 ? [] : matnlar.flatMap((m, i) => { const x = i === hajm || tur[i] === 'nom' ? null : birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(m))?.[1]); return x && x.birlik !== birlikOl(sarlavhaBirligi)?.birlik ? [i] : []; }),
     sarlavhaBirligi, norma: bir('norma'),
