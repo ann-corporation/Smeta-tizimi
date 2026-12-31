@@ -190,7 +190,7 @@ function Hamkorlarim({ kompaniyaId }: { kompaniyaId: number }) {
         {qolgan.length === 0 && kutayotgan.length === 0
           ? <p className="text-[13px] text-text-dim">{t('Hali hamkor yo‘q. Katalogdan topib «Hamkor bo‘lish» ni bosing.')}</p>
           : <ul className="flex flex-col gap-2">{qolgan.map((a) => <HamkorQator key={a.id} a={a} kompaniyaId={kompaniyaId} onYangila={() => void yukla()} />)}</ul>}
-        <p className="mt-2 text-[12px] text-text-dim">{t('Ruxsat (grant) berish va shartnoma bo‘yicha aloqa — Kontragentlar sahifasida.')}</p>
+        <p className="mt-2 text-[12px] text-text-dim">{t('Ruxsat berish va shartnoma bo‘yicha aloqa — Kontragentlar sahifasida.')}</p>
       </section>
     </div>
   );
