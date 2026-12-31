@@ -60,7 +60,7 @@ export const ROLLAR: RolSahifalari[] = [
     { nom: 'ombor', yol: '/admin/logistika', asosiy: 't2_sklad_qoldiq', kor: ['Sinov ombor', /BERDIM/, /KELDI/] },
     { nom: 'yuk birjasi', yol: '/admin/yuk-birjasi', kor: ['Logist doskasi'] },
     { ...MOLIYA_YOPIQ }, RAD('rahbar paneli', '/admin/dashboard'), RAD('smeta', '/admin/holat/{o}'), RAD('F-2 tarixi', '/admin/f2-tarix' + O),
-    { nom: 'M-29: me‘yor va berilgani', yol: '/admin/m29' + O, asosiy: 't2_qator_holat', kor: ['Beton M300', /norma: 9,18 · obyektga kelgan: 6 · sarflangan: 0 m3/, /Rasmiy M-29 hujjati tasdiqlangan F-2/], yoq: ['Smeta o‘qilmadi'], radsiz: true },
+    { nom: 'M-29: me‘yor va berilgani', yol: '/admin/m29' + O, asosiy: 't2_qator_holat', kor: ['Beton M300', /norma: 9,18 · obyektga kelgan: 6 · sarflangan: —/, /Rasmiy M-29 hujjati tasdiqlangan F-2/], yoq: ['Smeta o‘qilmadi'], radsiz: true },
     { nom: 'ombor sahifasida ruxsat xatosi yo‘q', yol: '/admin/logistika' + O, asosiy: 't2_sklad_qoldiq', kor: ['Sinov ombor'], radsiz: true },
   ] },
   { komp: 'K', rol: 'taminotchi', bosh: ['Ombor', 'Tender / xarid', 'Yetkazuvchi: bugun'], pulsiz: true, sahifalar: [

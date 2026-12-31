@@ -5,7 +5,7 @@
   :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) { display: block; overflow: visible; }
   :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) thead { display: none; }
   :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) :is(tbody, tfoot, tr) { display: block; }
-  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) tr { padding: 6px 0; border-top: 1px solid var(--border); }
+  :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) tr { padding: 6px 10px; border-top: 1px solid var(--border); }
   :is(.os-workspace, [data-qobiq]) table.fz-table--karta:not(:is(.studio-desk) *) td {
     display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
     height: auto; padding: 3px 0; border: 0; text-align: right; white-space: normal; background: transparent;

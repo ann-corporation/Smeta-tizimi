@@ -28,7 +28,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     serviceWorkers: 'block',
   },
-  projects: [{ name: 'rollar' }],
+  /* qamrov.spec omborni, M-29 ni va aktlarni o'zgartiradi: o'qish sinovlari tugagach yuradi (baza bitta). */
+  projects: [{ name: 'rollar', testIgnore: 'qamrov.spec.ts' }, { name: 'qamrov', testMatch: 'qamrov.spec.ts', dependencies: ['rollar'] }],
   webServer: {
     command: `node ../supabase/tests/lib/jonli/server.mjs ${PORT}`,
     cwd: '../..',

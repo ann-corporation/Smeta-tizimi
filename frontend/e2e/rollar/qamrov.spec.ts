@@ -20,7 +20,6 @@ async function sigadi(page: Page) {
   const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, w: document.documentElement.clientWidth }));
   expect.soft(o.s, 'sahifa ekrandan chiqmaydi').toBeLessThanOrEqual(o.w + 1);
 }
-const surat = async (page: Page, nom: string) => { const b = await page.screenshot({ type: 'jpeg', quality: 40, animations: 'disabled' }); console.log(`SURAT ${nom} ${b.toString('base64')}`); };
 /** M-29 ning o'z oy tanlovi (yuqori paneldagi umumiy oy emas). */
 const oy = (page: Page) => page.locator('main').getByRole('combobox', { name: 'Oy', exact: true }).selectOption(DAVR);
 /** OmborTanlov: tugma ochiladi, ro'yxatdan tanlanadi. */
@@ -46,7 +45,7 @@ test.describe('M-29', () => {
     await kir(k, 'K', 'omborchi', `/admin/m29?obyekt=${S.o}`);
     await page.getByRole('button', { name: 'Qabul qildim' }).click();
     await expect(matn(page, /Moddiy javobgar shaxs: Sinov K omborchi/)).toBeVisible();
-    await sigadi(page); await pulsiz(page); await surat(page, 'm29-omborchi-qabul');
+    await sigadi(page); await pulsiz(page);
 
     await kir(k, 'K', 'omborchi', '/admin/logistika');
     await page.getByRole('button', { name: /BERDIM/ }).click();
@@ -55,7 +54,7 @@ test.describe('M-29', () => {
     await oyna.getByRole('option', { name: /Beton M300/ }).click();
     await oyna.getByLabel(/^Miqdor/).fill('4,2');
     await oyna.getByLabel('Sana').fill('2026-11-25');
-    await sigadi(page); await surat(page, 'berdim');
+    await sigadi(page);
     await oyna.getByRole('button', { name: 'Berdim → obyekt' }).click();
     await expect(oyna).toBeHidden();
     await sog(k, 'sklad_berdim_v1');
@@ -67,7 +66,7 @@ test.describe('M-29', () => {
       await t.first().click(); await k.tin();
     }
     await expect(matn(page, /obyektga kelgan: 10,2/)).toBeVisible();
-    await sigadi(page); await surat(page, 'm29-omborchi');
+    await sigadi(page);
   });
 
   test('prorab spisaniya tuzadi, PTO normadan oshganiga sabab yozadi, omborchi imzolaydi', async ({ page, k, S }) => {
@@ -80,7 +79,7 @@ test.describe('M-29', () => {
     await expect(qator.getByLabel('Chiqim miqdori')).toHaveValue('6.12');
     await qator.getByLabel('Chiqim miqdori').fill('6.5');
     for (const boshqa of await page.getByRole('row').filter({ has: page.getByLabel('Chiqim miqdori') }).filter({ hasNotText: 'Beton M300' }).all()) await boshqa.getByLabel('Chiqim miqdori').fill('0');
-    await sigadi(page); await surat(page, 'spisaniya-prorab');
+    await sigadi(page);
     await page.getByRole('button', { name: /Tasdiqqa yuborish/ }).click();
     await expect(matn(page, /PTO normani tekshirishi kutilmoqda/)).toBeVisible();
     await sog(k);
@@ -100,7 +99,7 @@ test.describe('M-29', () => {
     await kir(k, 'K', 'omborchi', `/admin/m29?obyekt=${S.o}`);
     await oy(page);
     await expect(matn(page, /Beton M300: 6,5 m3/)).toBeVisible();
-    await sigadi(page); await surat(page, 'spisaniya-omborchi');
+    await sigadi(page);
     await page.getByRole('button', { name: 'Imzolayman' }).click();
     await expect(matn(page, /Bugalter qabul qilishi kutilmoqda/)).toBeVisible();
     await expect(matn(page, /sarflangan: 6,5/)).toBeVisible();
@@ -117,14 +116,17 @@ test.describe('M-29', () => {
     await expect(qator).toContainText('Qolip oqizdi');
     /* Shu oy M-29 bilan yozib bo‘lingan beton «yetmaydi» ro‘yxatida turmaydi. */
     await expect(page.getByTestId('kam-signal')).toContainText('Armatura'); await expect(page.getByTestId('kam-signal')).not.toContainText('Beton M300');
-    await surat(page, 'm29-pto');
     await page.getByRole('button', { name: 'Ko‘rish', exact: true }).first().click();
     await expect(page.getByRole('dialog').getByText('Beton M300').first()).toBeVisible();
-    await surat(page, 'm29-hujjat');
     await page.keyboard.press('Escape');
-    /* Excel: fayl haqiqatan tushadi va sabab ichida. */
+    /* Sahnada token yo'q: Excel tushmaydi va sababi aytiladi (ko'rish esa bepul ochildi). */
+    const excel = page.getByRole('button', { name: /Excel М-29/ });
+    await excel.click();
+    await expect(page.getByText(/Token yetmaydi/).first()).toBeVisible();
+    /* Faqat token hisobi o'rniga soxta javob: fayl brauzerda yasaladi va haqiqatan tushadi. */
+    await page.route('**/api/sb-yoz', (r) => (/"token_(sarfla|yakunla)_v1"/.test(r.request().postData() ?? '') ? r.fulfill({ json: { ok: true, sarflandi: 0, bepul_takror: true } }) : r.fallback()));
     const tushdi = page.waitForEvent('download', { timeout: 30_000 });
-    await page.getByRole('button', { name: /Excel М-29/ }).click();
+    await excel.click();
     const fayl = await tushdi; const yol = await fayl.path();
     expect(fayl.suggestedFilename()).toMatch(/\.xlsx$/); expect(statSync(yol).size).toBeGreaterThan(5000);
     await sog(k);
@@ -153,11 +155,11 @@ test.describe('Asbob', () => {
     await oyna.getByRole('checkbox', { name: new RegExp(nom) }).check();
     await tanla(page, 'Kimga', /Sinov Usta Betonchi/);
     await tanla(page, 'Obyekt', 'Sinov obyekt');
-    await surat(page, 'asbob-berish');
+
     await oyna.getByRole('button', { name: 'Berish', exact: true }).click();
     await expect(bolim.getByText(/Yozildi: akt №/)).toBeVisible();
     await expect(bolim.getByText(new RegExp(nom)).first()).toBeVisible();
-    await sigadi(page); await surat(page, 'asbob-kimda');
+    await sigadi(page);
 
     await kir(k, 'K', 'prorab', '/admin/logistika');
     await page.locator('main').getByText('Sklad (qoldiq)', { exact: true }).click();
@@ -172,7 +174,7 @@ test.describe('Asbob', () => {
     await oyna.getByLabel(/holati$/).selectOption('shikastlangan');
     await expect(oyna.getByRole('button', { name: 'Qabul qilish' })).toBeDisabled(); // sababsiz shikast yozilmaydi
     await oyna.getByLabel(/nima bo‘ldi$/).fill('Patroni singan');
-    await surat(page, 'asbob-qaytarish');
+
     await oyna.getByRole('button', { name: 'Qabul qilish' }).click();
     await expect(matn(page, 'Hozir hech kimda asbob yo‘q.')).toBeVisible();
     await page.getByRole('tab', { name: 'Ro‘yxat' }).click();
@@ -201,12 +203,12 @@ test.describe('Akt va ijro reestri', () => {
     await expect(baribir.or(page.getByTestId('aosr-saqlandi')).first()).toBeVisible();
     if (await baribir.isVisible()) await baribir.click();
     await expect(page.getByTestId('aosr-saqlandi')).toBeVisible();
-    await sog(k); await surat(page, 'akt');
+    await sog(k);
 
     await page.setViewportSize(TEL);
     await kir(k, 'K', 'prorab', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
     await expect(matn(page, /Fakt o‘sgan: 1 m3 ga akt yo‘q \(akt 8, fakt 9\)/)).toBeVisible();
-    await sigadi(page); await surat(page, 'reestr-prorab');
+    await sigadi(page);
     await expect(page.getByTestId('qoralama-pto').first()).toBeVisible(); await expect(page.getByTestId('qolgan-hajm-akt')).toHaveCount(0);
     await sog(k); await pulsiz(page);
 
@@ -214,7 +216,6 @@ test.describe('Akt va ijro reestri', () => {
     await kir(k, 'K', 'pto', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
     await page.getByTestId('qolgan-hajm-akt').first().click();
     await expect(matn(page, /Qolgan hajmga qoralama bor: №/)).toBeVisible(); await expect(page.getByTestId('qolgan-hajm-akt')).toHaveCount(0);
-    await surat(page, 'reestr-pto'); await sog(k);
-    console.log('REESTR ' + norm(await page.locator('main').innerText()).slice(0, 3000));
+    await sog(k);
   });
 });
