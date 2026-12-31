@@ -6,7 +6,8 @@
 -- YANGI: jadval t2_tr_mashina_holat (holat jurnali); t2_tr_mashina_holat_v1, t2_tr_varaq_v1 (yozish, machinery.write, operation_id + t2_tr_operation + audit);
 --   t2_transport_mexanik_v1 (bitta o'qish, 500 mashinagacha, pulsiz, machinery.read).
 -- QAYTA YOZILGAN (oxirgi ta'rifidan, qolgan rollar uchun xulq o'zgarmagan): t2_transport_ol_v1 (pul maydonlari faqat logistics.read / logistics.dispatch /
---   financial.read bilan), _t2_texnika_ijara_rol_ok (mexanik soat yozadi), t2_texnika_ijara_royxat_v1 (mexanikka stavka va summa null).
+--   financial.read bilan), _t2_texnika_ijara_rol_ok (mexanik soat yozadi), t2_texnika_ijara_royxat_v1 (mexanik va bosh muhandisga stavka va summa null),
+--   t2_tr_mashina_saqla_v1, t2_tr_haydovchi_saqla_v1 (pulni ko'rmaydigan odam saqlasa stavkalar joyida qoladi).
 -- Varaq va soat uchun yangi jadval YO'Q: o'sha t2_tr_reys, shuning uchun raport, GSM qaydnomasi, maydon ekrani va dispetcher yopishi o'zi ishlaydi.
 -- Prodga QO'LLANMAGAN (egasi tasdiqlaydi). Mavjud ma'lumot o'zgarmaydi. Qaytarish: .rollback.sql.
 begin;
@@ -31,6 +32,9 @@ create index if not exists t2_tr_mashina_holat_k_idx on public.t2_tr_mashina_hol
 create index if not exists t2_texnika_ijara_mashina_idx on public.t2_texnika_ijara (mashina_id) where mashina_id is not null;
 alter table public.t2_tr_mashina_holat enable row level security;
 revoke all on table public.t2_tr_mashina_holat from public, anon, authenticated;
+-- Mexanik ochgan varaq (reys) belgisi: dispetcher reysini mexanik yopib yubormaydi; bekor qilinsa hisoblagich oldingi ko'rsatkichiga qaytadi.
+alter table public.t2_tr_reys add column if not exists varaq jsonb;
+comment on column public.t2_tr_reys.varaq is 'Mexanik yo''l varag''i (20270303210400): {moto_oldin, km_oldin} - shu yozuvdan oldingi hisoblagich. NULL - dispetcher reysi.';
 
 -- ───────────── 2. «Buzildi» / «Ishga qaytdi» ─────────────
 create or replace function public.t2_tr_mashina_holat_v1(p_kompaniya_id bigint, p_actor_id bigint, p_operation_id uuid, p_data jsonb)
@@ -87,11 +91,18 @@ begin
       if r.actor_id is distinct from p_actor_id then return jsonb_build_object('ok', false, 'code', 'BOSHQA_ODAM_VARAGI'); end if;
       if r.holat not in ('yolda', 'yetkazildi') or r.buyurtmachi_turi <> 'ichki' then return jsonb_build_object('ok', false, 'code', 'HOLAT_NOTOGRI', 'holat', r.holat); end if;
       if public._t2_tr_matn(p_data, 'sabab', 500) is null then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
+      -- Xato hisoblagich mashinani qulflab qolmasin: shu varaq qo'ygan oxirgi ko'rsatkich bo'lsa, oldingisiga qaytadi.
+      update public.t2_tr_mashina z set
+          motosoat = case when r.varaq ? 'moto_oldin' and z.motosoat = coalesce(r.moto_oxiri, r.moto_boshi) then (r.varaq ->> 'moto_oldin')::numeric else z.motosoat end,
+          odometr_km = case when r.varaq ? 'km_oldin' and z.odometr_km = coalesce(r.km_oxiri, r.km_boshi) then (r.varaq ->> 'km_oldin')::numeric else z.odometr_km end,
+          versiya = z.versiya + 1, yangilandi = now()
+       where z.id = r.mashina_id and ((r.varaq ? 'moto_oldin' and z.motosoat = coalesce(r.moto_oxiri, r.moto_boshi)) or (r.varaq ? 'km_oldin' and z.odometr_km = coalesce(r.km_oxiri, r.km_boshi)));
       update public.t2_tr_reys set holat = 'bekor', bekor_sabab = public._t2_tr_matn(p_data, 'sabab', 500), versiya = versiya + 1, yangilandi = now() where id = r.id;
       perform public.t2_audit_yoz(p_kompaniya_id, 'texnika_varaq_bekor', 'tr_reys', null, format('reys=%s', r.id), 'actor:' || p_actor_id, null);
       return public._t2_tr_saqla_op(p_kompaniya_id, p_operation_id, 'varaq', jsonb_build_object('ok', true, 'id', r.id, 'versiya', r.versiya + 1, 'raqam', r.raqam));
     end if;
     if r.holat <> 'yolda' or r.buyurtmachi_turi <> 'ichki' then return jsonb_build_object('ok', false, 'code', 'HOLAT_NOTOGRI', 'holat', r.holat); end if;
+    if r.varaq is null and not public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'logistics.dispatch') then return jsonb_build_object('ok', false, 'code', 'DISPETCHER_REYSI'); end if;
     select * into m from public.t2_tr_mashina where id = r.mashina_id for update;
     if v_soat is null and v_moto is null and v_km is null then return jsonb_build_object('ok', false, 'code', 'OLCHOV_KERAK'); end if;
     if v_moto is not null and r.moto_boshi is not null and v_moto < r.moto_boshi then return jsonb_build_object('ok', false, 'code', 'MOTO_KICHIK', 'boshi', r.moto_boshi); end if;
@@ -99,10 +110,16 @@ begin
     v_kunlar := greatest(1, v_bugun - r.sana + 1);
     if v_soat is null and v_moto is not null and r.moto_boshi is not null then v_soat := v_moto - r.moto_boshi; end if;
     if v_soat is not null and (v_soat <= 0 or v_soat > 24 * v_kunlar) then return jsonb_build_object('ok', false, 'code', 'SOAT_NOTOGRI'); end if;
+    -- 24 soat chegarasi mashinaning o'sha kunidagi hamma yozuviga birga.
+    select sum(case when moto_boshi is not null and moto_oxiri is not null then moto_oxiri - moto_boshi else ish_soat end) into v_bor
+      from public.t2_tr_reys where mashina_id = r.mashina_id and sana = r.sana and id <> r.id and holat in ('yetkazildi', 'yopildi');
+    if v_soat is not null and coalesce(v_bor, 0) + v_soat > 24 * v_kunlar then return jsonb_build_object('ok', false, 'code', 'SOAT_24', 'bor', v_bor); end if;
     -- Aytilgan soat hisoblagich farqiga teng bo'lmasa: boshlang'ich ko'rsatkich eskirgan - u olib tashlanadi, aytilgan soat hisobga kiradi.
     update public.t2_tr_reys set holat = 'yetkazildi', tugadi = now(), ish_soat = coalesce(v_soat, ish_soat), moto_oxiri = coalesce(v_moto, moto_oxiri),
       moto_boshi = case when v_moto - moto_boshi is distinct from v_soat and v_moto is not null then null else moto_boshi end, km_oxiri = coalesce(v_km, km_oxiri),
       yoqilgi_quyildi_l = coalesce(v_quy, yoqilgi_quyildi_l), yoqilgi_sarfi_l = coalesce(v_sarf, yoqilgi_sarfi_l), kutish_daqiqa = coalesce(v_kut::integer, kutish_daqiqa),
+      varaq = case when varaq is null then null else case when v_moto is null then '{}'::jsonb else jsonb_build_object('moto_oldin', m.motosoat) end
+        || case when v_km is null then '{}'::jsonb else jsonb_build_object('km_oldin', m.odometr_km) end || varaq end,
       izoh = coalesce(public._t2_tr_matn(p_data, 'ish_turi', 1000), izoh), versiya = versiya + 1, yangilandi = now() where id = r.id;
     update public.t2_tr_bekat set holat = 'bajarildi', ketish_vaqt = coalesce(ketish_vaqt, now()) where reys_id = r.id and holat in ('kutilmoqda', 'yetib_keldi');
     v_id := r.id; v_ver := r.versiya + 1;
@@ -126,10 +143,12 @@ begin
       if v_bor is not null and coalesce(p_data ->> 'qoshimcha', '') <> 'true' then return jsonb_build_object('ok', false, 'code', 'SOAT_BOR', 'bor', v_bor); end if;
       if v_moto is not null and m.motosoat is not null and v_moto < m.motosoat then return jsonb_build_object('ok', false, 'code', 'MOTO_KICHIK', 'boshi', m.motosoat); end if;
     end if;
-    insert into public.t2_tr_reys (kompaniya_id, sana, mashina_id, haydovchi_id, holat, buyurtmachi_turi, km_boshi, moto_boshi, ish_soat, boshlandi, yoqilgi_quyildi_l, yoqilgi_sarfi_l, kutish_daqiqa, izoh, actor_id)
+    insert into public.t2_tr_reys (kompaniya_id, sana, mashina_id, haydovchi_id, holat, buyurtmachi_turi, km_boshi, moto_boshi, ish_soat, boshlandi, yoqilgi_quyildi_l, yoqilgi_sarfi_l, kutish_daqiqa, izoh, actor_id, varaq, moto_oxiri, km_oxiri)
     values (p_kompaniya_id, v_sana, m.id, v_hid, case when v_h = 'och' then 'yolda' else 'yetkazildi' end, 'ichki',
       case when v_h = 'och' then coalesce(v_km, m.odometr_km) end, case when v_h = 'och' then coalesce(v_moto, m.motosoat) end, case when v_h = 'soat' then v_soat end,
-      case when v_h = 'och' and v_sana = v_bugun then now() end, v_quy, v_sarf, v_kut::integer, public._t2_tr_matn(p_data, 'ish_turi', 1000), p_actor_id)
+      case when v_h = 'och' and v_sana = v_bugun then now() end, v_quy, v_sarf, v_kut::integer, public._t2_tr_matn(p_data, 'ish_turi', 1000), p_actor_id,
+      case when v_moto is null then '{}'::jsonb else jsonb_build_object('moto_oldin', m.motosoat) end || case when v_km is null then '{}'::jsonb else jsonb_build_object('km_oldin', m.odometr_km) end,
+      case when v_h = 'soat' then v_moto end, case when v_h = 'soat' then v_km end)
     returning id into v_id;
     update public.t2_tr_reys set raqam = 'R-' || to_char(sana, 'YYMM') || '-' || lpad(v_id::text, 5, '0') where id = v_id;
     insert into public.t2_tr_bekat (reys_id, kompaniya_id, tartib, turi, nom, obyekt_id, holat)
@@ -159,14 +178,14 @@ begin
     select m.id, m.nomi, jsonb_build_object('id', m.id, 'nomi', m.nomi, 'raqam', m.davlat_raqami, 'turi', m.turi, 'holat', m.holat, 'versiya', m.versiya,
         'motosoat', m.motosoat, 'odometr_km', m.odometr_km, 'haydovchi_id', h.id, 'haydovchi', h.ism,
         'tamir', case when m.holat = 'remontda' and s.holat = 'remontda' then jsonb_build_object('sabab', s.sabab, 'izoh', s.izoh, 'sana', s.sana) end,
-        'varaq', case when v.id is not null then jsonb_build_object('id', v.id, 'versiya', v.versiya, 'raqam', v.raqam, 'sana', v.sana, 'obyekt', vo.nom, 'moto_boshi', v.moto_boshi, 'km_boshi', v.km_boshi) end,
+        'varaq', case when v.id is not null then jsonb_build_object('id', v.id, 'versiya', v.versiya, 'raqam', v.raqam, 'sana', v.sana, 'obyekt', vo.nom, 'moto_boshi', v.moto_boshi, 'km_boshi', v.km_boshi, 'dispetcher', v.varaq is null) end,
         'bugun', jsonb_build_object('yozuv', b.n, 'soat', b.soat),
         'oxirgi', case when o.sana is not null then jsonb_build_object('sana', o.sana, 'obyekt_id', oo.id, 'obyekt', oo.nom) end,
         'ijara', case when i.id is not null then jsonb_build_object('id', i.id, 'obyekt', io.nom, 'bugun_soat', ik.soat, 'oxirgi_sana', il.sana) end) as j
       from (select * from public.t2_tr_mashina where kompaniya_id = p_kompaniya_id and holat <> 'nofaol' order by nomi, id limit 500) m
       left join public.t2_tr_haydovchi h on h.id = m.haydovchi_id and h.kompaniya_id = p_kompaniya_id and h.holat = 'faol'
       left join lateral (select x.holat, x.sabab, x.izoh, x.sana from public.t2_tr_mashina_holat x where x.mashina_id = m.id order by x.id desc limit 1) s on true
-      left join lateral (select x.id, x.versiya, x.raqam, x.sana, x.moto_boshi, x.km_boshi,
+      left join lateral (select x.id, x.versiya, x.raqam, x.sana, x.moto_boshi, x.km_boshi, x.varaq,
           (select k.obyekt_id from public.t2_tr_bekat k where k.reys_id = x.id and k.obyekt_id is not null order by k.tartib desc limit 1) as obyekt_id
           from public.t2_tr_reys x where x.mashina_id = m.id and x.holat = 'yolda' order by x.sana desc, x.id desc limit 1) v on true
       left join public.t2_obyekt vo on vo.id = v.obyekt_id and vo.kompaniya_id = p_kompaniya_id
@@ -200,6 +219,33 @@ begin
     -- Muddat yozilgan mashinalar: yozilmaganini «joyida» deb ko'rsatmaslik uchun.
     'muddat_yozilgan', coalesce((select jsonb_agg(distinct egasi_id) from public.t2_tr_hujjat where kompaniya_id = p_kompaniya_id and holat = 'faol' and egasi_turi = 'mashina'), '[]'::jsonb));
 end $$;
+
+-- ───────────── 4a. Pulni ko'rmaydigan odam mashina yoki haydovchini saqlasa, stavkalar o'chmaydi va o'zgarmaydi ─────────────
+create or replace function public._t2_tr_pul_saqla_v1(p_kompaniya_id bigint, p_actor_id bigint, p_data jsonb, p_nima text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $f$
+declare v_k text[] := array['tolov_turi','tolov_stavka','ijtimoiy_foiz','kadr_id','foydalanuvchi_id']; -- haydovchi yozuvining pul va shaxs ustunlari
+  v_id bigint := public._t2_tr_son(p_data, 'id')::bigint; v_eski jsonb;
+begin
+  if public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'logistics.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'logistics.dispatch')
+     or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') then return p_data; end if;
+  if p_nima = 'mashina' then v_k := array['ijara_km','ijara_soat','ijara_kun','amort_km','amort_soat','kutish_soat_narx']; end if;
+  if v_id is not null then
+    if p_nima = 'mashina' then select to_jsonb(m) into v_eski from public.t2_tr_mashina m where m.id = v_id and m.kompaniya_id = p_kompaniya_id;
+    else select to_jsonb(h) into v_eski from public.t2_tr_haydovchi h where h.id = v_id and h.kompaniya_id = p_kompaniya_id; end if;
+  end if;
+  return (p_data - v_k) || coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(v_eski) e where e.key = any (v_k)), '{}'::jsonb);
+end $f$;
+revoke all on function public._t2_tr_pul_saqla_v1(bigint, bigint, jsonb, text) from public, anon, authenticated;
+do $mig$ declare x record; d text; begin
+  for x in select * from (values ('public.t2_tr_mashina_saqla_v1(bigint,bigint,uuid,jsonb)', 'mashina'), ('public.t2_tr_haydovchi_saqla_v1(bigint,bigint,uuid,jsonb)', 'haydovchi')) v(imzo, nima) loop
+    d := pg_get_functiondef(x.imzo::regprocedure);
+    continue when position('_t2_tr_pul_saqla_v1' in d) > 0;
+    if position(format($s$'%s'); if v_t is not null then return v_t; end if;$s$, x.nima) in d) = 0 then raise exception 'KUTILMAGAN_TANA: %', x.imzo; end if;
+    execute replace(d, format($s$'%s'); if v_t is not null then return v_t; end if;$s$, x.nima),
+      format($s$'%s'); if v_t is not null then return v_t; end if;
+  p_data := public._t2_tr_pul_saqla_v1(p_kompaniya_id, p_actor_id, p_data, '%s');$s$, x.nima, x.nima));
+  end loop;
+end $mig$;
 
 -- ───────────── 5. Mavjud funksiyalar: pul mexanikka chiqmaydi, soatni mexanik yozadi ─────────────
 create or replace function public.t2_transport_ol_v1(p_kompaniya_id bigint, p_actor_id bigint, p_bolim text, p_filtr jsonb default '{}'::jsonb)
@@ -333,8 +379,8 @@ create or replace function public.t2_texnika_ijara_royxat_v1(p_actor_id bigint, 
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare i public.t2_texnika_ijara; v jsonb; v_kun jsonb; v_akt jsonb; v_pul boolean;
 begin
-  -- Mexanik soat yozadi, stavka va summani ko'rmaydi (null = ko'rsatilmaydi). Boshqa rollar uchun avvalgidek.
-  v_pul := public._t2_texnika_ijara_azo(p_actor_id, p_kompaniya_id, 'korish') <> 'mexanik' or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read');
+  -- Mexanik soat yozadi; u va bosh muhandis stavka va summani ko'rmaydi (null = ko'rsatilmaydi). Boshqa rollar uchun avvalgidek.
+  v_pul := public._t2_texnika_ijara_azo(p_actor_id, p_kompaniya_id, 'korish') not in ('mexanik', 'bosh_muhandis') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read');
   if p_ijara_id is null then
     select coalesce(jsonb_agg(z.r order by z.id desc), '[]'::jsonb) into v from (
       select x.id, jsonb_build_object(

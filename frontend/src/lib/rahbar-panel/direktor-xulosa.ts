@@ -24,6 +24,9 @@ export function oyPuli(r: BuxTolovRoyxat, yonalish: 'kirim' | 'chiqim'): number 
   return yigindi2Qatiy(r.tolovlar.filter((x) => x.yonalish === yonalish).map((x) => (x.summa != null && x.tur === 'qaytarim' ? Math.abs(x.summa) : x.summa)));
 }
 
+/** Server ro'yxatlari qirqib beriladi (xavfli obyekt 5 ta, tasdiq 50 ta): chegaraga yetgan son «kamida». */
+const XAVFLI_CHEGARA = 5, TASDIQ_CHEGARA = 50;
+
 export function direktorXulosa(k: {
   pult: Manba<RahbarPult>; panel: Manba<RahbarPanel>; tolov: Manba<BuxTolovRoyxat>; muddat: Manba<BuxTolovMuddat>; bugun: string;
   /** F-2 ni o'zi tasdiqlay oladimi (rahbar rolida bu huquq yo'q: unga «sizdan» deyilmaydi). */
@@ -38,6 +41,7 @@ export function direktorXulosa(k: {
     const f2 = k.panel.tasdiq_kutmoqda.filter((x) => x.tur === 'f2'), z = k.panel.tasdiq_kutmoqda.filter((x) => x.tur !== 'f2');
     const n = f2.length + z.length;
     out.push({ id: 'qaror', savol: qs, holat: n ? 'ogoh' : 'toza',
+      izoh: n >= TASDIQ_CHEGARA ? t('Ro‘yxatda dastlabki {n} tasi: aslida ko‘proq bo‘lishi mumkin.', { n: TASDIQ_CHEGARA }) : undefined,
       gap: !n ? t('Tasdiq kutayotgan hujjat yo‘q.') : f2.length && z.length ? t('{a} ta F-2 va {b} ta zayavka tasdiq kutmoqda.', { a: f2.length, b: z.length }) : f2.length ? t('{n} ta F-2 tasdiq kutmoqda.', { n: f2.length }) : t('{n} ta zayavka tasdiq kutmoqda.', { n: z.length }),
       havolalar: [...(f2.length ? [{ nom: t('F-2 larni ochish'), yol: `/admin/f2-tarix${f2[0].obyekt_id ? `?obyekt=${f2[0].obyekt_id}` : ''}` }] : []), ...(z.length ? [{ nom: t('Zayavkalarni ochish'), yol: '/admin/xarid' }] : [])] });
   }
@@ -72,7 +76,7 @@ export function direktorXulosa(k: {
     const x = k.pult.xavfli;
     const nega = (o: (typeof x)[number]) => { const s = o.sabablar.map((y) => SABAB[y]?.()).find(Boolean) ?? (o.kritik ? t('{n} ta jiddiy signal', { n: o.kritik }) : null); return s ? `${o.nom} (${s})` : o.nom; };
     out.push({ id: 'obyekt', savol: os, holat: x.length ? (x.some((o) => o.kritik > 0) ? 'ogir' : 'ogoh') : 'toza',
-      gap: x.length ? `${t('E’tibor kerak')}: ${x.slice(0, 3).map(nega).join('; ')}${x.length > 3 ? ` ${t('va yana {n} ta', { n: x.length - 3 })}` : ''}.` : t('Hujjat va hajm bo‘yicha muammoli obyekt topilmadi.'),
+      gap: x.length ? `${t('E’tibor kerak')}: ${x.slice(0, 3).map(nega).join('; ')}${x.length > 3 ? ` ${x.length >= XAVFLI_CHEGARA ? t('va yana kamida {n} ta', { n: x.length - 3 }) : t('va yana {n} ta', { n: x.length - 3 })}` : ''}.` : t('Hujjat va hajm bo‘yicha muammoli obyekt topilmadi.'),
       izoh: t('Grafikdan orqada qolgani bu yerda hisoblanmaydi, uni «Bu oy nima kerak» ko‘rsatadi.'),
       havolalar: [...x.slice(0, 1).map((o) => ({ nom: t('Obyektni ochish'), yol: `/admin/holat/${o.obyekt_id}` })), { nom: t('Bu oy nima kerak'), yol: '/admin/moliya?tab=oy' }] });
   }

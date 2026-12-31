@@ -10,6 +10,7 @@
 -- YAMALGAN FUNKSIYALAR (faqat bosh_muhandis uchun; boshqa rollarga ta'siri yo'q):
 --   * _t2_suhbat_hujjat_karta_v1, t2_nashr_holat_v1: hujjat zanjiri qarori tugmasi (20270303210000 uni _t2_hujjat_azo da ruxsat bergan) endi suhbat
 --     kartasida va QR sahifasida ham chiqadi.
+--   * t2_akt_lifecycle_transition_v1, t2_akt_tasdiqlash_v1: bosh muhandis faqat o'ziga ochiq obyektning F-2 sini hal qiladi (boshqa rollar avvalgidek).
 -- Prodga QO'LLANMAGAN (egasi tasdiqlaydi). Ma'lumot yozilmaydi.
 begin;
 set local lock_timeout = '3s';
@@ -21,9 +22,23 @@ do $do$ declare x text; begin
   if not ('f2.approve' = any (public.t2_role_permissions_v2('bosh_muhandis'))) then raise exception 'AVVAL_20270303210000_KERAK'; end if;
 end $do$;
 
--- ───────────── 1. Hujjat zanjiri tugmasi: suhbat kartasi va QR sahifasi ─────────────
+-- ───────────── 1. Obyekt doirasi va hujjat zanjiri tugmasi (suhbat kartasi, QR sahifasi) ─────────────
+create or replace function public._t2_f2_doira_v1(p_kompaniya_id bigint, p_actor_id bigint, p_obyekt_id bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $f$
+  select not exists (select 1 from public.t2_azolik a where a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = p_actor_id and a.holat = 'faol' and a.rol = 'bosh_muhandis')
+      or public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id);
+$f$;
+revoke all on function public._t2_f2_doira_v1(bigint, bigint, bigint) from public, anon, authenticated;
 do $mig$ declare x record; d text; begin
   for x in select * from (values
+    ('public.t2_akt_lifecycle_transition_v1(bigint,bigint,text,bigint,integer,uuid,text)', '_t2_f2_doira_v1',
+     $s$if not found then return jsonb_build_object('ok', false, 'code', 'AKT_NOT_FOUND'); end if;$s$,
+     $s$if not found then return jsonb_build_object('ok', false, 'code', 'AKT_NOT_FOUND'); end if;
+  if not public._t2_f2_doira_v1(p_kompaniya_id, p_actor_id, v_akt.obyekt_id) then return jsonb_build_object('ok', false, 'code', 'AKT_NOT_FOUND'); end if;$s$),
+    ('public.t2_akt_tasdiqlash_v1(bigint,bigint,integer,uuid)', '_t2_f2_doira_v1',
+     $s$perform public.t2_require_permission_v2(v_akt.kompaniya_id, p_actor_id, 'f2.approve');$s$,
+     $s$perform public.t2_require_permission_v2(v_akt.kompaniya_id, p_actor_id, 'f2.approve');
+  if not public._t2_f2_doira_v1(v_akt.kompaniya_id, p_actor_id, v_akt.obyekt_id) then return jsonb_build_object('ok', false, 'sabab', 'yoq', 'xabar', 'Hujjat topilmadi: ' || p_akt_id); end if;$s$),
     ('public._t2_suhbat_hujjat_karta_v1(bigint,text,bigint)', 'bosh_muhandis',
      $s$.holat = 'jarayonda' and v_rol in ('superadmin', 'admin', 'boss', 'rahbar', 'director', 'pto',$s$,
      $s$.holat = 'jarayonda' and v_rol in ('superadmin', 'admin', 'boss', 'rahbar', 'director', 'bosh_muhandis', 'pto',$s$),
@@ -45,10 +60,11 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 declare
   v_lim integer := least(greatest(coalesce(p_limit, 50), 1), 100);
   v_off integer := least(greatest(coalesce(p_offset, 0), 0), 2000);
-  v_rol text; v_f2 boolean; v_sifat boolean; v_hujjat boolean; v_smeta boolean; v_murojaat boolean; v_taqdim boolean; v_super boolean; v_korp boolean;
+  v_rol text; v_f2 boolean; v_sifat boolean; v_hujjat boolean; v_smeta boolean; v_murojaat boolean; v_taqdim boolean; v_super boolean; v_korp boolean; v_f2yoz boolean;
   v jsonb; v_q jsonb := '[]'::jsonb; v_tugadi boolean := false; v_n integer; v_sahifa integer; v_out jsonb;
 begin
   v_f2 := coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.approve'), false);
+  v_f2yoz := coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.prepare'), false); -- qoralamani yakunlash uni tekshiruvga yuborishdan boshlanadi
   v_sifat := coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'quality.decide'), false);
   -- Texnik qaror huquqi yo'q odam (kassir, smetachi, geodezist, begona) bu navbatni ko'rmaydi.
   if not (v_f2 or v_sifat) then raise exception 'PERMISSION_DENIED: texnik qarorlar' using errcode = '42501'; end if;
@@ -81,11 +97,11 @@ begin
   u as (
     -- 1) F-2 tasdig'i (mavjud navbatdan). Korporativ rejimda PTO yubormagan yoki shu odam o'zi tekshirgan akt - uning qarori emas.
     select 'f2'::text as tur, n.mj, n.mid, n.ob, n.ob_nom, n.sarlavha, null::text as kimdan, n.muddat, n.vaqt,
-           case when a.lifecycle_status = 'rejected' then false when not v_korp then true when coalesce(a.lifecycle_status, 'draft') = 'draft' then false
+           case when a.lifecycle_status = 'rejected' then false when coalesce(a.lifecycle_status, 'draft') = 'draft' then not v_korp and v_f2yoz when not v_korp then true
                 else z.oxirgi is distinct from p_actor_id and z.yubor is distinct from p_actor_id end as meniki,
            case when a.lifecycle_status = 'rejected' then 'f2_qaytgan' when a.lifecycle_status = 'submitted' then 'f2_tekshirish' when a.lifecycle_status = 'checked' then 'f2_tasdiqlash'
-                when v_korp then 'f2_yuborilmagan' else 'f2_yakunlash' end as holat,
-           case when a.lifecycle_status = 'rejected' or (v_korp and coalesce(a.lifecycle_status, 'draft') = 'draft') then 'pto' else 'tasdiqlovchi' end as kim,
+                when v_korp or not v_f2yoz then 'f2_yuborilmagan' else 'f2_yakunlash' end as holat,
+           case when a.lifecycle_status = 'rejected' or ((v_korp or not v_f2yoz) and coalesce(a.lifecycle_status, 'draft') = 'draft') then 'pto' else 'tasdiqlovchi' end as kim,
            1::bigint as soni, jsonb_build_object('akt_id', a.id, 'oy', a.oy) as meta, n.oqilmagan, n.bid
       from n join public.t2_akt a on a.id = n.mid and a.kompaniya_id = p_kompaniya_id
       left join lateral (select max(h.actor_id) filter (where h.id = h.m_yubor) as yubor, max(h.actor_id) filter (where h.id = h.m_tek and a.lifecycle_status = 'checked') as oxirgi

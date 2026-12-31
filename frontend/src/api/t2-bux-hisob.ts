@@ -308,6 +308,7 @@ export const buxAmortYurgiz = (p: { kompaniyaId: number; oy: string; dry: boolea
 export function buxXato(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''} ${r?.xabar ?? ''}`;
   if (/PERMISSION_DENIED|insufficient_privilege/i.test(m)) return 'Bu amal uchun buxgalteriya ruxsati kerak.';
+  if (/SANA_CHEGARA/.test(m)) return 'Kassir bugun va oxirgi 3 kun uchun yozadi. Boshqa sanani buxgalter yozadi.';
   if (/BOSHLANMAGAN/.test(m)) return 'Avval hisoblar rejasini yarating («Boshlash»).';
   if (/HISOB_NOTOGRI/.test(m)) return 'Hisob kodi noto‘g‘ri yoki faol emas (Debet va Kredit har xil bo‘lishi kerak).';
   if (/HISOB_MOSLIKDA/.test(m)) return 'Bu hisob avto-provodka qoidasida ishlatiladi — avval qoidani o‘zgartiring.';

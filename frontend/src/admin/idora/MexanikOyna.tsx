@@ -31,6 +31,9 @@ export function MexanikOyna({ o, setO, ...u }: Umumiy & { o: Oyna; setO: (o: Oyn
   if (!m) return <Tanla {...u} tur={o.tur} tanla={(x) => setO({ tur: o.tur, ...x })} />;
   if (o.tur === 'karta') return <Karta {...u} m={m} setO={setO} />;
   if (o.tur === 'holat') return <HolatOyna {...u} m={m} />;
+  if (m.varaq?.dispetcher) return <ModalOyna sarlavha="Dispetcher reysi" yop={u.yop} kenglik={460}><div className="flex flex-col gap-3" data-testid="mexanik-dispetcher-reysi">
+    <b className="text-[17px] text-text">{[m.nomi, m.varaq.obyekt].filter(Boolean).join(' · ')}</b><OchiqVaraq m={m} />
+    <p className="m-0 text-[15px] text-text">{t(mexanikXato('DISPETCHER_REYSI'))}</p></div></ModalOyna>;
   if (m.varaq) return <VaraqYop {...u} m={m} />;
   if (o.tur === 'soat' && m.ijara) return <IjaraSoat {...u} id={m.ijara.id} nomi={m.nomi} obyekt={m.ijara.obyekt} bor={m.ijara.bugunSoat} />;
   return <VaraqYoz {...u} m={m} rejim={o.tur === 'varaq' ? 'och' : 'soat'} />;

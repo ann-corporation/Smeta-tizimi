@@ -114,5 +114,7 @@
   "Bu oy akti yuborilgan: soat o‘zgarmaydi.": { "ru": "Акт за этот месяц отправлен: часы не меняются.", "en": "This month's act has been sent: hours cannot change." },
   "Bu amal sizga ochiq emas.": { "ru": "Это действие вам недоступно.", "en": "This action is not available to you." },
   "Ish soati": { "ru": "Часы работы", "en": "Hours worked" },
-  "Yo‘l varag‘i hujjati": { "ru": "Документ «Путевой лист»", "en": "Waybill document" }
+  "Yo‘l varag‘i hujjati": { "ru": "Документ «Путевой лист»", "en": "Waybill document" },
+  "Dispetcher reysi": {"ru": "Рейс диспетчера", "en": "Dispatcher's trip"},
+  "Bu reysni dispetcher ochgan: uni dispetcher yopadi yoki bekor qiladi.": {"ru": "Этот рейс открыл диспетчер: закрывает или отменяет его диспетчер.", "en": "The dispatcher opened this trip: only the dispatcher closes or cancels it."}
 }

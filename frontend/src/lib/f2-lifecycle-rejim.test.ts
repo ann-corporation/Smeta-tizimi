@@ -1,18 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { f2BevositaTasdiq, f2HolatYorligi, f2KeyingiQadam, f2LifecycleError, f2QadamTugmasi, f2TasdiqRejimi } from './f2-lifecycle-workflow';
+import { f2HolatYorligi, f2KeyingiQadam, f2LifecycleError, f2QadamTugmasi, f2TasdiqRejimi } from './f2-lifecycle-workflow';
 
 /* Audit 2026-10-21 ARC-02, egasi ADR-2: shaxsiy — bir bosishda yakunlash (kompaniya tasdig'i emas);
    korporativ — har bosqich alohida, tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi bazada. */
 describe('F2 tasdiqlash rejimlari', () => {
-  it('to‘g‘ridan tasdiq: faqat shaxsiy rejim, qoralama, f2.approve bor va f2.prepare yo‘q (bosh muhandis)', () => {
-    const bm = { mayPrepare: false, mayApprove: true };
-    expect(f2BevositaTasdiq('shaxsiy', 'draft', 'approved', bm)).toBe(true);
-    expect(f2BevositaTasdiq('korporativ', 'draft', 'approved', bm)).toBe(false);
-    expect(f2BevositaTasdiq('shaxsiy', 'draft', 'approved', { mayPrepare: true, mayApprove: true })).toBe(false);
-    expect(f2BevositaTasdiq('shaxsiy', 'draft', 'approved', { mayPrepare: false, mayApprove: false })).toBe(false);
-    for (const h of ['submitted', 'checked', 'rejected'] as const) expect(f2BevositaTasdiq('shaxsiy', h, 'approved', bm)).toBe(false);
-    expect(f2BevositaTasdiq('shaxsiy', 'draft', 'rejected', bm)).toBe(false);
-  });
   it('rejim faqat aniq «korporativ» bo‘lsa korporativ; qolgani — shaxsiy', () => {
     expect(f2TasdiqRejimi('korporativ')).toBe('korporativ');
     expect(f2TasdiqRejimi(null)).toBe('shaxsiy');

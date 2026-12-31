@@ -32,11 +32,6 @@ export function f2KeyingiQadam(current: PtoLifecycleStatus): 'submitted' | 'chec
   return null;
 }
 
-/** Shaxsiy rejimda qoralamani to'g'ridan tasdiqlash (akt_tasdiqlash): f2.approve bor, f2.prepare yo'q odam uchun. Korporativ rejimda hech qachon. */
-export function f2BevositaTasdiq(rejim: F2TasdiqRejimi, current: PtoLifecycleStatus, target: string | undefined, r: { mayPrepare: boolean; mayApprove: boolean }): boolean {
-  return rejim === 'shaxsiy' && target === 'approved' && current === 'draft' && r.mayApprove && !r.mayPrepare;
-}
-
 /** Tugma matni (o'zbekcha manba; chaqiruvchi t() bilan tarjima qiladi). */
 export function f2QadamTugmasi(rejim: F2TasdiqRejimi, current: PtoLifecycleStatus): string | null {
   if (rejim === 'shaxsiy') return current === 'approved' || current === 'cancelled' || current === 'superseded' ? null : 'Yakunlash (pudratchi, tasdiq emas)';

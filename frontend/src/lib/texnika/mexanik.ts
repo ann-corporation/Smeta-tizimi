@@ -14,7 +14,7 @@ export type MxMashina = {
   id: number; nomi: string; raqam: string | null; turi: string | null; holat: 'faol' | 'remontda'; versiya: number; motosoat: number | null; odometr: number | null;
   haydovchiId: number | null; haydovchi: string | null;
   tamir: { sabab: string | null; izoh: string | null; sana: string | null } | null;
-  varaq: { id: number; versiya: number; raqam: string | null; sana: string; obyekt: string | null; motoBoshi: number | null; kmBoshi: number | null } | null;
+  varaq: { id: number; versiya: number; raqam: string | null; sana: string; obyekt: string | null; motoBoshi: number | null; kmBoshi: number | null; /** Dispetcher ochgan reys: mexanik yopmaydi. */ dispetcher: boolean } | null;
   bugun: { yozuv: number; soat: number | null }; oxirgi: { sana: string; obyektId: number | null; obyekt: string | null } | null;
   ijara: { id: number; obyekt: string | null; bugunSoat: number | null; oxirgiSana: string | null } | null;
 };
@@ -83,7 +83,7 @@ export const MEXANIK_XATO: Readonly<Record<string, string>> = {
   MASHINA_TAMIRDA: 'Mashina ta’mirda: avval «Ishga qaytdi» deb belgilang.', MASHINA_NOFAOL: 'Bu mashina hisobdan chiqarilgan.', HAYDOVCHI_YOQ: 'Haydovchini tanlang yoki ismini yozing.', HAYDOVCHI_INVALID: 'Bu haydovchi faol emas. Boshqasini tanlang.',
   OBYEKT_KERAK: 'Obyektni tanlang.', OBYEKT_SCOPE_MISMATCH: 'Bu obyekt sizga ochiq emas.', VARAQ_OCHIQ: 'Bu mashinada yopilmagan yo‘l varag‘i bor: avval uni yoping.', OLCHOV_KERAK: 'Ish soati, moto-soat yoki spidometrdan bittasini yozing.',
   MOTO_KICHIK: 'Moto-soat oldingi ko‘rsatkichdan kichik. Hisoblagichni qayta qarang.', ODOMETR_KICHIK: 'Spidometr oldingi ko‘rsatkichdan kichik. Qayta qarang.', SOAT_NOTOGRI: 'Ish soati noto‘g‘ri: bir kunda 24 soatdan oshmaydi.',
-  SOAT_24: 'Shu kun uchun yozilgan soat bilan birga 24 dan oshib ketadi.', HOLAT_NOTOGRI: 'Bu varaq allaqachon yopilgan. Ro‘yxat yangilandi.', BOSHQA_ODAM_VARAGI: 'Bu varaqni boshqa odam ochgan: uni faqat o‘sha odam yoki dispetcher bekor qiladi.',
+  SOAT_24: 'Shu kun uchun yozilgan soat bilan birga 24 dan oshib ketadi.', HOLAT_NOTOGRI: 'Bu varaq allaqachon yopilgan. Ro‘yxat yangilandi.', DISPETCHER_REYSI: 'Bu reysni dispetcher ochgan: uni dispetcher yopadi yoki bekor qiladi.', BOSHQA_ODAM_VARAGI: 'Bu varaqni boshqa odam ochgan: uni faqat o‘sha odam yoki dispetcher bekor qiladi.',
   NOMI_REQUIRED: 'Mashina nomini yozing.', ISM_REQUIRED: 'Haydovchi ismini yozing.', MUDDAT_REQUIRED: 'Muddat sanasini tanlang.', IMZOLANGAN: 'Bu kun prorab imzosi bilan yopilgan, o‘zgarmaydi.', AKT_QULF: 'Bu oy akti yuborilgan: soat o‘zgarmaydi.',
   FUNKSIYA_YOQ: 'Bu bo‘lim serverda hali yoqilmagan.', PERMISSION_DENIED: 'Bu amal sizga ochiq emas.',
 };

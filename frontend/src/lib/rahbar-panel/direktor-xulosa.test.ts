@@ -25,6 +25,12 @@ describe('direktorXulosa', () => {
     expect(top({ panel: p }, 'qaror')).toMatchObject({ holat: 'ogoh', savol: 'Sizning qaroringiz', gap: '2 ta F-2 va 1 ta zayavka tasdiq kutmoqda.' });
     expect(top({ panel: p, tasdiqlaydi: false }, 'qaror').savol).toBe('Tasdiq navbati');
   });
+  it('qirqilgan ro‘yxat jami deb ko‘rsatilmaydi', () => {
+    const n = (k: number) => panel(Array.from({ length: k }, (_, i) => tasdiq('f2', i + 1)));
+    expect(top({ panel: n(49) }, 'qaror').izoh).toBeUndefined(); expect(top({ panel: n(50) }, 'qaror').izoh).toContain('ko‘proq bo‘lishi mumkin');
+    const x = (k: number) => pult({ xavfli: Array.from({ length: k }, (_, i) => ({ obyekt_id: i + 1, nom: `O${i + 1}`, kritik: 1, ogoh: 0, sabablar: [] })) });
+    expect(top({ pult: x(4) }, 'obyekt').gap).toContain('va yana 1 ta'); expect(top({ pult: x(5) }, 'obyekt').gap).toContain('va yana kamida 2 ta');
+  });
   it('pul: yozuv yo‘q — noma’lum va sababi, 0 emas; bor bo‘lsa yo‘nalish bo‘yicha', () => {
     expect(top({}, 'pul')).toMatchObject({ holat: 'nomalum', pul: [{ summa: null, sabab: 'shu oy to‘lov yozilmagan' }, { summa: null }, { summa: null, sabab: 'ochiq qarz yozilmagan' }] });
     const r = top({ tolov: royxat([tolov(1, 500, 'kirim'), tolov(2, 300, 'chiqim'), tolov(3, -50, 'chiqim', 'qaytarim')]), muddat: muddat({ muddatli_soni: 1, hafta_summa: 80, royxat: [{ muddat: '2026-12-01', hafta: true } as never] }) }, 'pul');

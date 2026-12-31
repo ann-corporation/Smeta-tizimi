@@ -18,7 +18,7 @@ function mashina(x: X): MxMashina | null {
   return {
     id, nomi, versiya, holat: x.holat, raqam: matn(x.raqam), turi: matn(x.turi), motosoat: son(x.motosoat), odometr: son(x.odometr_km), haydovchiId: son(x.haydovchi_id), haydovchi: matn(x.haydovchi),
     tamir: tm && { sabab: matn(tm.sabab), izoh: matn(tm.izoh), sana: matn(tm.sana) },
-    varaq: v && son(v.id) != null && son(v.versiya) != null && matn(v.sana) ? { id: son(v.id)!, versiya: son(v.versiya)!, raqam: matn(v.raqam), sana: matn(v.sana)!, obyekt: matn(v.obyekt), motoBoshi: son(v.moto_boshi), kmBoshi: son(v.km_boshi) } : null,
+    varaq: v && son(v.id) != null && son(v.versiya) != null && matn(v.sana) ? { id: son(v.id)!, versiya: son(v.versiya)!, raqam: matn(v.raqam), sana: matn(v.sana)!, obyekt: matn(v.obyekt), motoBoshi: son(v.moto_boshi), kmBoshi: son(v.km_boshi), dispetcher: v.dispetcher === true } : null,
     bugun: { yozuv: son(b.yozuv) ?? 0, soat: son(b.soat) }, oxirgi: o && matn(o.sana) ? { sana: matn(o.sana)!, obyektId: son(o.obyekt_id), obyekt: matn(o.obyekt) } : null,
     ijara: i && son(i.id) != null ? { id: son(i.id)!, obyekt: matn(i.obyekt), bugunSoat: son(i.bugun_soat), oxirgiSana: matn(i.oxirgi_sana) } : null,
   };

@@ -39,7 +39,10 @@ begin
     for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.nom loop
       soni := soni + 1; d := pg_get_functiondef(f.oid);
       -- Allaqachon capability bilan ochilgan (20261017100629 bog'lashi shu bazada kuchda yoki bu migratsiya qayta qo'llanyapti) — tegilmaydi.
-      if position('t2_permission_allowed_v2(' in d) > 0 then continue; end if;
+      if position('t2_permission_allowed_v2(' in d) > 0 then
+        if position('smetachi' in d) = 0 then raise notice 'TEKSHIRING: % allaqachon ruxsat bo''yicha ishlaydi, bu migratsiya unga tegmadi', r.nom; end if;
+        continue;
+      end if;
       n := (length(d) - length(replace(d, a, ''))) / length(a);
       if n <> 1 then raise exception 'KUTILMAGAN_TANA: % (langar % marta)', r.nom, n; end if;
       execute replace(d, a, b);

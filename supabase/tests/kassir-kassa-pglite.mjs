@@ -137,6 +137,8 @@ assert.deepEqual(yangi.j.map((x) => x.code).filter(Boolean), ['DUBLIKAT_OGOH', '
 tek('buxgalter, boss, rahbar: javob, jurnal, audit va radlar migratsiyasiz baza bilan aynan bir xil');
 
 // ───── 2. Kassir: ro'yxat, kirim, chiqim, kitob ─────
+/* Kassir faqat oxirgi 3 kun va bugunga yozadi: sanalar shu oynadan. */
+const [D3, D2, D1, D0, ERTAGA, D4] = (await b.q(`select ((now() at time zone 'Asia/Tashkent')::date + x)::text d from unnest(array[-3,-2,-1,0,1,-4]) with ordinality t(x, n) order by n`)).map((x) => x.d);
 const ry = await b.r1('select public.t2_bux_kassa_royxat_v1(1,$1) r', [KS]);
 assert.deepEqual(Object.keys(ry).sort(), ['hisoblar', 'kassa_hisob', 'kesildi', 'kontragentlar', 'ok', 'xodimlar']);
 assert.deepEqual([ry.kontragentlar, ry.xodimlar, ry.kassa_hisob], [[{ id: 1, nom: 'Mijoz MChJ' }, { id: 2, nom: 'Taminot MChJ' }], ['Aliyev A.'], '5010']);
@@ -144,43 +146,49 @@ assert.deepEqual(Object.keys(ry.hisoblar[0]).sort(), ['kod', 'kontragent_analiti
 assert.ok(ry.hisoblar.some((h) => h.kod === '4010') && !ry.hisoblar.some((h) => /^50/.test(h.kod)));
 for (const x of ['333333333', '20208', '7777777', 'usta', 'B mijoz', 'Begona']) assert.ok(!JSON.stringify(ry).includes(x), 'ortiqcha: ' + x);
 const op1 = randomUUID();
-const ki = await b.kassa(KS, 'kirim', '2026-04-01', 700000, '4010', { kid: 1, op: op1, asos: 'Tushum' });
-const ch = await b.kassa(KS, 'chiqim', '2026-04-01', 50000, '6010', { kid: 2 });
+const ki = await b.kassa(KS, 'kirim', D3, 700000, '4010', { kid: 1, op: op1, asos: 'Tushum' });
+const ch = await b.kassa(KS, 'chiqim', D3, 50000, '6010', { kid: 2 });
 assert.deepEqual([ki.ok, ki.tur, ch.ok, ch.tur], [true, 'kirim', true, 'chiqim']);
-assert.deepEqual(await b.kassa(KS, 'kirim', '2026-04-01', 700000, '4010', { kid: 1, op: op1 }), ki, 'uzilib qayta bosilsa o\'sha order');
-const kt = await b.kitob(KS, '2026-04-01', '2026-04-30');
+assert.deepEqual(await b.kassa(KS, 'kirim', D3, 700000, '4010', { kid: 1, op: op1 }), ki, 'uzilib qayta bosilsa o\'sha order');
+const kt = await b.kitob(KS, D3, D0);
 assert.deepEqual([kt.orderlar.length, Number(kt.kunlar[0].kirim), Number(kt.kunlar[0].chiqim), Number(kt.yopilish) - Number(kt.ochilish)], [2, 700000, 50000, 650000]);
-assert.deepEqual(kt, await b.kitob(BX, '2026-04-01', '2026-04-30'), 'kassir va buxgalter bitta kitobni ko\'radi');
+assert.deepEqual(kt, await b.kitob(BX, D3, D0), 'kassir va buxgalter bitta kitobni ko\'radi');
 assert.deepEqual((await b.q('select dt_kod, kt_kod, summa::int s, aktor_id::int a from public.t2_bux_provodka where manba_tur = $1 and manba_id = $2', ['kassa', ki.id]))[0], { dt_kod: '5010', kt_kod: '4010', s: 700000, a: KS });
 assert.equal((await b.q(`select count(*)::int c from public.t2_audit_log where amal_turi = 'bux_kassa_yoz' and kim = 'actor:13'`))[0].c, 2);
-assert.equal((await b.kassa(KS, 'chiqim', '2026-04-01', 99999999, '6010')).code, 'KASSA_MANFIY');
+assert.equal((await b.kassa(KS, 'chiqim', D3, 99999999, '6010')).code, 'KASSA_MANFIY');
+for (const d of [ERTAGA, D4, '2001-01-01', '2099-12-31']) assert.equal((await b.kassa(KS, 'kirim', d, 10, '4010', { tasdiq: true })).code, 'SANA_CHEGARA', d);
+for (const x of [0.001, 0, -5]) assert.equal((await b.kassa(KS, 'kirim', D0, x, '4010')).code, 'KASSA_MAYDON', String(x));
+tek('kassir: kelajak, 3 kundan eski sana va tiyindan kichik summa rad');
 tek('kassir: nomlar ro\'yxati (INN, rekvizit, oylik yo\'q), kirim, chiqim, takror so\'rov, kitob, provodka va audit, kassa manfiyga tushmaydi');
 
 // ───── 3. Ogohlantirish va takror javob ortiqcha narsa aytmaydi ─────
-await b.qolda('2026-04-02', '2010', '6710', 123456, 'oylik');
-const oy = await b.kassa(KS, 'chiqim', '2026-04-02', 200000, '6710');
-assert.equal(oy.ok, true, 'ish haqi qarzi kassirga aytilmaydi'); assert.ok(!JSON.stringify(oy).includes('123456'));
-const bn = await b.kassa(KS, 'kirim', '2026-04-02', 77000000, '5110');
-assert.equal(bn.ok, true); assert.ok(!('bank_manfiy' in bn) && !('mavjud' in bn), 'bank qoldig\'i aytilmaydi');
+await b.qolda(D2, '2010', '6710', 123456, 'oylik');
+const oy = await b.kassa(KS, 'chiqim', D2, 200000, '6710');
+const OGOH = ['buxgalter_ogoh', 'code', 'ok', 'tasdiq_kerak', 'xabar'];
+assert.deepEqual([oy.ok, oy.code, oy.buxgalter_ogoh, Object.keys(oy).sort()], [false, 'BUXGALTER_OGOH', true, OGOH], 'so\'roqsiz o\'tmaydi, sababi va summasi aytilmaydi'); assert.doesNotMatch(JSON.stringify(oy), /123456|oylik|bank/i);
+assert.equal((await b.kassa(KS, 'chiqim', D2, 200000, '6710', { tasdiq: true })).ok, true);
+const bn = await b.kassa(KS, 'kirim', D2, 77000000, '5110');
+assert.deepEqual([bn.code, Object.keys(bn).sort()], ['BUXGALTER_OGOH', OGOH], 'bank qoldig\'i aytilmaydi');
+const bt = await b.kassa(KS, 'kirim', D2, 77000000, '5110', { tasdiq: true }); assert.equal(bt.ok, true); assert.ok(!('bank_manfiy' in bt) && !('mavjud' in bt));
 const au = (await b.q(`select tafsilot from public.t2_audit_log where kim = 'actor:13' order by id desc limit 2`)).map((x) => x.tafsilot);
 assert.match(au[0], /kassirga_aytilmagan=BANK_MANFIY_OGOH/); assert.match(au[1], /kassirga_aytilmagan=OYLIK_HISOBLANMAGAN/);
-await b.r1('select public.t2_bux_ish_haqi_hujjat_yoz_v1(3,1,\'avans\',1,\'2026-04-01\',\'2026-04-03\',31000,\'5010\',null,$1) r', [randomUUID()]);
-const du = await b.kassa(KS, 'chiqim', '2026-04-03', 31000, '6710');
+await b.r1('select public.t2_bux_ish_haqi_hujjat_yoz_v1(3,1,\'avans\',1,date_trunc(\'month\', $2::date)::date,$2::date,31000,\'5010\',null,$1) r', [randomUUID(), D1]);
+const du = await b.kassa(KS, 'chiqim', D1, 31000, '6710');
 assert.deepEqual([du.code, du.hujjatlar, du.boshqa_yozuv], ['DUBLIKAT_OGOH', [], true], 'boshqa hujjat bor deyiladi, turi va nomi aytilmaydi');
-const d2 = await b.kassa(KS, 'kirim', '2026-04-01', 700000, '4010', { kid: 1 });
+const d2 = await b.kassa(KS, 'kirim', D3, 700000, '4010', { kid: 1 });
 assert.deepEqual([d2.code, d2.hujjatlar.length, d2.hujjatlar[0].manba_tur, d2.boshqa_yozuv], ['DUBLIKAT_OGOH', 1, 'kassa', false]);
-await b.qolda('2026-04-05', '5110', '4010', 45000);
-assert.equal((await b.kassa(KS, 'chiqim', '2026-04-05', 45000, '5110')).ok, true, 'kassaga tegmagan bank yozuvi haqida bilib bo\'lmaydi');
+await b.qolda(D0, '5110', '4010', 45000);
+assert.notEqual((await b.kassa(KS, 'chiqim', D0, 45000, '5110')).code, 'DUBLIKAT_OGOH', 'kassaga tegmagan bank yozuvi haqida bilib bo\'lmaydi');
 await b.db.exec(`insert into public.t2_bux_hisob(kompaniya_id, kod, nom_uz, nom_ru, tur) values (1,'5020','Valyuta kassasi','Касса валютная','aktiv')`);
-assert.equal((await b.kassa(KS, 'kirim', '2026-04-05', 1, '5020', { tasdiq: true })).code, 'HISOB_NOTOGRI', 'boshqa kassa yopiq');
+assert.equal((await b.kassa(KS, 'kirim', D0, 1, '5020', { tasdiq: true })).code, 'HISOB_NOTOGRI', 'boshqa kassa yopiq');
 // birovning operation_id si (buxgalter provodkasi, buxgalter orderi, boshqa kassir) — natija ham, yozuv ham berilmaydi
 const begona = [(await b.q(`select operation_id o from public.t2_onboarding_command_log where command = 'bux_qolda_provodka_v1' limit 1`))[0].o,
   (await b.q(`select operation_id o from public.t2_onboarding_command_log where command = 'bux_kassa_yoz_v1' and actor_id = 3 limit 1`))[0].o];
 let s0 = await soni(b);
-for (const op of begona) assert.deepEqual(await b.kassa(KS, 'kirim', '2026-04-06', 5, '4010', { op }), { ok: false, code: 'OPERATION_ID_BAND' });
-assert.equal((await b.kassa(14, 'kirim', '2026-04-06', 5, '4010', { op: op1 })).code, 'OPERATION_ID_BAND');
-await rad(() => b.kassa(4, 'kirim', '2026-04-06', 5, '4010', { op: op1 }));
-await rad(() => b.kassa(20, 'kirim', '2026-04-06', 5, '4010', { op: op1 }), /faol a.zosi emas|PERMISSION_DENIED/);
+for (const op of begona) assert.deepEqual(await b.kassa(KS, 'kirim', D0, 5, '4010', { op }), { ok: false, code: 'OPERATION_ID_BAND' });
+assert.equal((await b.kassa(14, 'kirim', D0, 5, '4010', { op: op1 })).code, 'OPERATION_ID_BAND');
+await rad(() => b.kassa(4, 'kirim', D0, 5, '4010', { op: op1 }));
+await rad(() => b.kassa(20, 'kirim', D0, 5, '4010', { op: op1 }), /faol a.zosi emas|PERMISSION_DENIED/);
 assert.deepEqual(await soni(b), s0);
 tek('ish haqi qarzi, bank qoldig\'i, boshqa hujjat nomi, birovning takror javobi kassirga ketmaydi; kodi auditda');
 
@@ -198,12 +206,12 @@ for (const f of rpc.filter((x) => !OCHIQ.has(x.nom))) {
   await rad(() => b.db.query(`select public.${f.nom}(${qiy.join(',')})`), /PERMISSION_DENIED|ROL_YETARLI_EMAS/); yopiq++;
 }
 assert.ok(yopiq >= 25, 'RPC ro\'yxati bo\'sh emas: ' + yopiq);
-for (const kim of [20, 21]) { await rad(() => b.kitob(kim, null, null), /faol a.zosi emas|PERMISSION_DENIED/); await rad(() => b.kassa(kim, 'kirim', '2026-04-06', 5, '4010'), /faol a.zosi emas|PERMISSION_DENIED/); await rad(() => b.r1('select public.t2_bux_kassa_royxat_v1(1,$1) r', [kim]), /faol a.zosi emas|PERMISSION_DENIED/); }
+for (const kim of [20, 21]) { await rad(() => b.kitob(kim, null, null), /faol a.zosi emas|PERMISSION_DENIED/); await rad(() => b.kassa(kim, 'kirim', D0, 5, '4010'), /faol a.zosi emas|PERMISSION_DENIED/); await rad(() => b.r1('select public.t2_bux_kassa_royxat_v1(1,$1) r', [kim]), /faol a.zosi emas|PERMISSION_DENIED/); }
 await rad(() => b.kitob(KS, null, null, 2), /faol a.zosi emas|PERMISSION_DENIED/);
 for (const kim of [RH, 4]) await rad(() => b.r1('select public.t2_bux_kassa_royxat_v1(1,$1) r', [kim]));
-assert.equal((await b.kassa(KS, 'kirim', '2026-04-06', 5, '4010', { kid: 3 })).code, 'ANALITIKA_NOTOGRI', 'begona kontragent');
+assert.equal((await b.kassa(KS, 'kirim', D0, 5, '4010', { kid: 3 })).code, 'ANALITIKA_NOTOGRI', 'begona kontragent');
 await b.db.exec(`insert into public.t2_azolik_ruxsat_qoshimcha values (13,'cash.write',false)`);
-await rad(() => b.kassa(KS, 'kirim', '2026-04-06', 5, '4010')); assert.equal((await b.kitob(KS, null, null)).ok, true);
+await rad(() => b.kassa(KS, 'kirim', D0, 5, '4010')); assert.equal((await b.kitob(KS, null, null)).ok, true);
 await b.db.exec('delete from public.t2_azolik_ruxsat_qoshimcha');
 assert.deepEqual(await soni(b), s0, 'radlardan keyin hech narsa yozilmagan');
 tek(`storno va yana ${yopiq} ta t2_bux_* RPC rad; boshqa kompaniya ikki tomonga yopiq; shaxsan yopilgan cash.write yozdirmaydi`);

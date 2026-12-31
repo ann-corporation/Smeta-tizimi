@@ -71,7 +71,7 @@ assert.equal((await royxat(A.mexanik)).ijaralar[0].narx, 300000);
 ok('oldin: mexanik soat yoza olmasdi, haydovchi haqi, reys narxi va ijara stavkasini esa ko\'rardi');
 const surat = async () => { const o = {}; for (const r of ['boss', 'pto', 'prorab', 'dispetcher']) o[r] = [await ol(A[r], 'park'), await ol(A[r], 'reyslar'), await ol(A[r], 'sozlama'), await ol(A[r], 'kpi'), await royxat(A[r]), await royxat(A[r], ijara)]; return o; };
 const ESKI = await surat();
-const TANA = ['t2_transport_ol_v1', '_t2_texnika_ijara_rol_ok', 't2_texnika_ijara_royxat_v1'];
+const TANA = ['t2_transport_ol_v1', '_t2_texnika_ijara_rol_ok', 't2_texnika_ijara_royxat_v1', 't2_tr_mashina_saqla_v1', 't2_tr_haydovchi_saqla_v1'];
 const tana = async () => Object.fromEntries(await Promise.all(TANA.map(async (f) => [f, await v(`select pg_get_functiondef(oid) from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [f])])));
 const T0 = await tana();
 
@@ -91,6 +91,7 @@ for (const r of ['mexanik', 'bosh_muhandis']) {
 }
 assert.equal((await ol(A.mexanik, 'park')).haydovchilar[0].ism, 'Sinov Haydovchi');
 const ro = await royxat(A.mexanik); assert.ok(ro.ijaralar.every((x) => x.narx === null)); assert.equal((await royxat(A.mexanik, ijara)).ijara.narx, null);
+assert.ok((await royxat(A.bosh_muhandis)).ijaralar.every((x) => x.narx === null), 'bosh muhandisga ham stavka yo\'q');
 assert.equal((await royxat(A.usta)).ijaralar[0].narx, 300000, 'usta avvalgidek');
 ok('mexanik va bosh muhandis: park va reyslar pulsiz, tarif va KPI rad; ijara stavkasi mexanikka null');
 
@@ -161,6 +162,37 @@ assert.equal((await rpc(V, 1, X, { harakat: 'bekor', id: vb.id, versiya: vb.vers
 assert.equal((await rpc(V, 1, X, { harakat: 'bekor', id: vb.id, versiya: vb.versiya, sabab: 'Mashina adashgan' })).ok, true);
 ok('o\'zi ochgan varaqni sabab bilan bekor qiladi, birovnikini emas');
 
+// ───── Nazorat topgan holatlar: stavka, hisoblagich, dispetcher reysi, kunlik 24 soat ─────
+const satr = async (j, id) => (await q(`select to_jsonb(x) j from public.${j} x where id = $1`, [id]))[0].j;
+const STAVKA = ['ijara_km', 'ijara_soat', 'ijara_kun', 'amort_km', 'amort_soat', 'kutish_soat_narx'], HAQ = ['tolov_turi', 'tolov_stavka', 'ijtimoiy_foiz', 'kadr_id', 'foydalanuvchi_id'];
+const tan = (o, k) => k.map((x) => o[x]);
+const mOld = await satr('t2_tr_mashina', m1), hOld = await satr('t2_tr_haydovchi', hay);
+assert.equal((await rpc('t2_tr_mashina_saqla_v1', 1, X, { id: m1, versiya: mOld.versiya, nomi: 'Mashina 1 yangi', turi: mOld.turi, amort_soat: 1, ijara_soat: null })).ok, true);
+assert.equal((await rpc('t2_tr_haydovchi_saqla_v1', 1, X, { id: hay, versiya: hOld.versiya, ism: hOld.ism, tolov_stavka: 1 })).ok, true);
+const mNew = await satr('t2_tr_mashina', m1), hNew = await satr('t2_tr_haydovchi', hay);
+assert.equal(mNew.nomi, 'Mashina 1 yangi'); assert.deepEqual(tan(mNew, STAVKA), tan(mOld, STAVKA)); assert.deepEqual(tan(hNew, HAQ), tan(hOld, HAQ));
+assert.equal((await rpc('t2_tr_mashina_saqla_v1', 1, A.boss, { ...mNew, amort_soat: 5500 })).ok, true); assert.equal(Number((await satr('t2_tr_mashina', m1)).amort_soat), 5500, 'direktor stavkani avvalgidek o\'zgartiradi');
+ok('mexanik mashina va haydovchini saqlasa stavka va haq joyida qoladi');
+const m6 = await mash({ nomi: 'Ekskavator 6', turi: 'ekskavator', haydovchi_id: hay, motosoat: 100, odometr_km: 900 });
+const moto = async () => tan(await satr('t2_tr_mashina', m6), ['motosoat', 'odometr_km']).map(Number);
+const xs = await rpc(V, 1, X, { harakat: 'soat', mashina_id: m6, obyekt_id: 101, soat: 5, moto: 99999, km: 1000 }); assert.equal(xs.ok, true); assert.deepEqual(await moto(), [99999, 1000]);
+assert.equal((await rpc(V, 1, X, { harakat: 'bekor', id: xs.id, versiya: xs.versiya, sabab: 'Hisoblagich xato' })).ok, true); assert.deepEqual(await moto(), [100, 900], 'xato ko\'rsatkich qaytdi');
+const xo = await rpc(V, 1, X, { harakat: 'och', mashina_id: m6, obyekt_id: 101, moto: 5000 }); assert.deepEqual((await moto())[0], 5000);
+const xy = await rpc(V, 1, X, { harakat: 'yop', id: xo.id, versiya: xo.versiya, moto: 5006 }); assert.equal(xy.soat, 6);
+assert.equal((await rpc(V, 1, X, { harakat: 'bekor', id: xo.id, versiya: xy.versiya, sabab: 'xato' })).ok, true); assert.deepEqual(await moto(), [100, 900], 'ochilishdagi xato ham qaytdi');
+const xa = await rpc(V, 1, X, { harakat: 'och', mashina_id: m6, obyekt_id: 101, moto: 7000 }); assert.equal((await rpc(V, 1, X, { harakat: 'bekor', id: xa.id, versiya: xa.versiya, sabab: 'xato' })).ok, true); assert.deepEqual(await moto(), [100, 900]);
+ok('xato hisoblagich bekor qilinganda oldingisiga qaytadi (soat, yopilgan va ochiq varaq)');
+const dr = await rpc('t2_tr_reys_saqla_v1', 1, A.dispetcher, { mashina_id: m6, haydovchi_id: hay, bekatlar: [{ nom: 'Baza', turi: 'yuklash' }, { nom: 'Obyekt 1', obyekt_id: 101 }], yuklar: [] }); assert.equal(dr.ok, true, dr.code);
+await db.query(`update public.t2_tr_reys set holat = 'yolda' where id = $1`, [dr.id]); const drv = (await satr('t2_tr_reys', dr.id)).versiya;
+b = await bug(); assert.equal(bir(m6).varaq.dispetcher, true);
+assert.equal((await rpc(V, 1, X, { harakat: 'yop', id: dr.id, versiya: drv, soat: 3 })).code, 'DISPETCHER_REYSI'); assert.equal((await satr('t2_tr_reys', dr.id)).holat, 'yolda');
+await db.query(`update public.t2_tr_reys set holat = 'bekor' where id = $1`, [dr.id]);
+const s1 = await rpc(V, 1, X, { harakat: 'och', mashina_id: m6, obyekt_id: 101 }); b = await bug(); assert.equal(bir(m6).varaq.dispetcher, false);
+const s2 = await rpc(V, 1, X, { harakat: 'yop', id: s1.id, versiya: s1.versiya, soat: 20 }); assert.equal(s2.ok, true);
+const s3 = await rpc(V, 1, X, { harakat: 'och', mashina_id: m6, obyekt_id: 101 });
+assert.equal((await rpc(V, 1, X, { harakat: 'yop', id: s3.id, versiya: s3.versiya, soat: 5 })).code, 'SOAT_24', 'ikki varaq birga 24 dan oshmaydi'); assert.equal((await rpc(V, 1, X, { harakat: 'yop', id: s3.id, versiya: s3.versiya, soat: 4 })).ok, true);
+ok('dispetcher reysini mexanik yopolmaydi; kunlik 24 soat hamma varaqqa birga');
+
 // ───── Ijara soati ─────
 assert.equal((await kunYoz(X, ijara, 8)).ok, true); assert.equal((await kunYoz(X, ijPark, 5)).ok, true); b = await bug();
 assert.equal(b.ijaralar[0].bugun_soat, 8); assert.equal(bir(m2).ijara.bugun_soat, 5);
@@ -191,5 +223,5 @@ assert.ok((await v('select count(*)::int from public.sinov_audit where kim = $1'
 await db.exec(fayl('.rollback.sql')); assert.deepEqual(await tana(), T0);
 assert.equal(await v(`select to_regclass('public.t2_tr_mashina_holat') is null and to_regprocedure('public.t2_transport_mexanik_v1(bigint,bigint)') is null`), true);
 await db.exec(fayl('.sql')); assert.deepEqual(await tana(), T1);
-ok('rollback eski uch funksiyani aynan qaytardi, qayta qo\'llash ishladi');
+ok('rollback eski funksiyalarni aynan qaytardi, qayta qo\'llash ishladi');
 console.log(`mexanik-bugun: ${n} tekshiruv o'tdi`);
