@@ -6,7 +6,7 @@ do $pre$
 declare v_h text;
 begin
   select md5(regexp_replace(p.prosrc, '\s+', '', 'g')) into v_h from pg_proc p where p.oid = to_regprocedure('public.t2_namuna_obyekt_yarat_v1(bigint,bigint,uuid)');
-  if v_h is null or v_h not in ('7532244708eb6f46fd457d6764e70248', '68507d7c20cfdc855b4f77c02f9d0f99') then
+  if v_h is null or v_h not in ('e405eda72e2907eaebabf9b662c7c3f6', '68507d7c20cfdc855b4f77c02f9d0f99') then
     raise exception 'NAMUNA_RESURSLAR: t2_namuna_obyekt_yarat_v1 kutilgan ta''rifda emas (%) - rollback qo''llanmaydi', v_h;
   end if;
 end $pre$;

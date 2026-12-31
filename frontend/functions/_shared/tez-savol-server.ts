@@ -77,10 +77,16 @@ function manba(ctx: Ctx, t: Tarjima): TezManba {
       return { ok: true, natija: { ...n, kartalar: { ...k, bajarildi: { ...baj, davr: summaPaket(baj.davr) } }, shartnomalar: Array.isArray(n.shartnomalar) ? n.shartnomalar : [] } as never };
     },
     obyektlar: async (k) => {
-      const j = await chaqir(ctx, 'sb', { jadval: 't2_obyekt_jami', filtr: `kompaniya_id=eq.${k}`, ustunlar: 'id,nom', limit: 5000 });
+      // Namuna (uydirma) obyekt sanoqqa kirmaydi. Belgisi o'qilmasa - ro'yxat avvalgidek butun.
+      const [j, nm] = await Promise.all([
+        chaqir(ctx, 'sb', { jadval: 't2_obyekt_jami', filtr: `kompaniya_id=eq.${k}`, ustunlar: 'id,nom', limit: 5000 }),
+        chaqir(ctx, 'sb', { jadval: 't2_obyekt', filtr: `kompaniya_id=eq.${k}&namuna=is.true`, ustunlar: 'id', limit: 200 }).catch(() => null),
+      ]);
       if (j?.ok !== true || !Array.isArray(j.qatorlar)) return { ok: false, error: sabab(j, t('Obyektlar ro‘yxatini o‘qib bo‘lmadi.')) };
-      const nomlar = (j.qatorlar as Tana[]).map((o) => String(o.nom ?? ''));
-      return { ok: true, jami: typeof j.jamiServerda === 'number' ? j.jamiServerda : nomlar.length, nomlar };
+      const namuna = new Set(nm?.ok === true && Array.isArray(nm.qatorlar) ? (nm.qatorlar as Tana[]).map((o) => Number(o.id)) : []);
+      const hammasi = j.qatorlar as Tana[]; const haqiqiy = hammasi.filter((o) => !namuna.has(Number(o.id)));
+      const jami = typeof j.jamiServerda === 'number' ? j.jamiServerda - (hammasi.length - haqiqiy.length) : haqiqiy.length;
+      return { ok: true, jami, nomlar: haqiqiy.map((o) => String(o.nom ?? '')) };
     },
     oqi: (s: Sorov) => ('query' in s ? chaqir(ctx, s.api, {}, s.query) : chaqir(ctx, s.api, s.tana)),
     omborKontekst: () => ombor({ amal: 'kontekst' }),

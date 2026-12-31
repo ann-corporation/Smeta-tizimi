@@ -8,6 +8,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { ArrowLeft, BarChart3, Bot, BriefcaseBusiness, ClipboardList, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
+import { haqiqiyObyektlar } from '../lib/namuna';
 import { useKorinadiganObyektlar } from './korinadiganObyektlar';
 import { SevimliTugma, YolBoshi, YolIzi } from './YolIzi';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
@@ -130,15 +131,17 @@ export function BoshBolim() {
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const { obyektlar, yuklanmoqda: ozYuklanmoqda } = useT2ObyektlarRoyxati(kid);
   const ozIdlar = useMemo(() => new Set(obyektlar.map((o) => o.id)), [obyektlar]);
+  /* «O'z obyekti bor» va sanoq: namuna (uydirma) obyekt hisoblanmaydi, ro'yxatda esa ko'rinadi. */
+  const ozSoni = useMemo(() => haqiqiyObyektlar(obyektlar).length, [obyektlar]);
   const ulashilgan = useUlashilgan(kid, ozIdlar);
   const tomonTur = useTomonTuri();
   /* Turi belgilanmagan, o'z obyekti yo'q: ulashilgan roldan (Texnik nazorat / Buyurtmachi). */
-  const tomonTez = tezAmallar(tomonTur.profil.length || ozYuklanmoqda || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat));
+  const tomonTez = tezAmallar(tomonTur.profil.length || ozYuklanmoqda || ozSoni ? tomonTur.profil : roldanProfil(ulashilgan.royxat));
   const kut = useKutilmoqda(kid);
   /* Subpudratchi ish joyi: Bosh'da avval «Mening ishlarim»; sahifa ko'rinmaydigan rolda hech narsa o'zgarmaydi. */
-  const sub = kid != null && !ozYuklanmoqda && subpudratchiIshJoyi(tomonTur.profil, ulashilgan.aloqalar, obyektlar.length) && !!sahifaKalitKorinadi('subpudratchi', nk);
+  const sub = kid != null && !ozYuklanmoqda && subpudratchiIshJoyi(tomonTur.profil, ulashilgan.aloqalar, ozSoni) && !!sahifaKalitKorinadi('subpudratchi', nk);
   /* Pudratchi bitta tur, rol obyektga qarab: «Menga taklif qilingan ishlar» har qanday pudratchi kompaniyada (turi belgilanmagani ham). */
-  const amalProfil = tomonTur.profil.length || ozYuklanmoqda || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
+  const amalProfil = tomonTur.profil.length || ozYuklanmoqda || ozSoni ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
   const pudratchi = amalProfil.length === 0 || amalProfil.some((p) => p.kod === 'bosh-pudratchi' || p.kod === 'subpudratchi');
   const taklifIshlar = kid != null && tomonTur.tayyor && !ozYuklanmoqda && pudratchi ? sahifaKalitKorinadi('subpudratchi', nk) : null;
   const oqilmaganSoni = usePushOqilmagan();
@@ -187,7 +190,7 @@ export function BoshBolim() {
   const qosh = <>{qoshishBandlari(nk).filter((x) => !tezTomon || x.kod !== 'obyekt').map((x) => <Link key={x.kod} to={x.qobiqYol} data-testid={`tez-${x.kod}`} className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t(x.nom)}</Link>)}</>;
 
   /* Tomon turi (belgilanmagan va o'z obyekti yo'q bo'lsa — ulashilgan rol): o'z asboblari Bosh'da birinchi. */
-  const uyProfil = kid == null || ozYuklanmoqda ? [] : tomonTur.profil.length || obyektlar.length ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
+  const uyProfil = kid == null || ozYuklanmoqda ? [] : tomonTur.profil.length || ozSoni ? tomonTur.profil : roldanProfil(ulashilgan.royxat);
   const uyBor = uyProfil.length > 0 && uyProfil[0].kod !== 'bosh-pudratchi';
   const pudratchiJoyi = !sub && !uyBor;
   const yangiKerak = useYangiMijozKerak(pudratchiJoyi);
@@ -211,7 +214,7 @@ export function BoshBolim() {
       <div className="min-h-0 flex-1"><PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} /></div>
     </div>
   );
-  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={(ulashilgan.yuklanmoqda || ozYuklanmoqda) && boshObyektlar.length === 0 ? '—': boshObyektlar.length + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} birinchi={sub || uyBor || (yangiMijoz && !mobil) ? <div className="flex flex-col gap-4">{!mobil && yangiMijoz}{sub && <MeningIshlarim kid={kid as number} />}{uyBor && <TomonUy id="uy" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} />}</div> : undefined} />;
+  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} tezTomon={tezTomon} obyektSoni={(ulashilgan.yuklanmoqda || ozYuklanmoqda) && boshObyektlar.length === 0 ? '—': ozSoni + ulashilgan.royxat.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} birinchi={sub || uyBor || (yangiMijoz && !mobil) ? <div className="flex flex-col gap-4">{!mobil && yangiMijoz}{sub && <MeningIshlarim kid={kid as number} />}{uyBor && <TomonUy id="uy" profil={uyProfil} nk={nk} ozBor={ozSoni > 0} />}</div> : undefined} />;
 
   /* Ulashilgan obyekt bor (yoki hali yuklanmoqda) — «hali obyekt yo'q» ekrani ko'rsatilmaydi. */
   const ulashilganBor = ulashilgan.yuklanmoqda || !!ulashilgan.royxat.length;
@@ -219,7 +222,7 @@ export function BoshBolim() {
   const tepaIchida = mobil && kid != null && yangiKerak;
   const tepaQotgan = tepaIchida ? <></> : tepa;
   /* Ulashilgan obyektlar aylanadigan ro'yxat ICHIDA: qotgan tepada tursa past oynada o'z obyektlariga joy qolmaydi. */
-  const royxatBoshi = <div className="px-2">{mobil && yangiMijoz}{tepaIchida && tepa}<UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} />{uyBor && <div className="py-2 md:hidden"><TomonUy id="uy-tel" profil={uyProfil} nk={nk} ozBor={obyektlar.length > 0} /></div>}</div>;
+  const royxatBoshi = <div className="px-2">{mobil && yangiMijoz}{tepaIchida && tepa}<UlashilganRoyxat u={ulashilgan} korinadi={boshObyektlar.length ? 2 : undefined} />{uyBor && <div className="py-2 md:hidden"><TomonUy id="uy-tel" profil={uyProfil} nk={nk} ozBor={ozSoni > 0} /></div>}</div>;
   const bosh: SuhbatBoshProps = {
     qidiruv: q, obyektlar: boshObyektlar, pinlar,
     onPin: (kalit) => setPinlar(pinAlmashtir(uid, kid, kalit)),
@@ -284,7 +287,7 @@ export function AsbobYoli() {
   const uid = k.foydalanuvchi?.id ?? null;
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const { obyektlar, yuklanmoqda: ozYuklanmoqda } = useT2ObyektlarRoyxati(kid);
-  const subObyektsiz = useSubObyektsiz(kid, obyektlar.length, ozYuklanmoqda);
+  const subObyektsiz = useSubObyektsiz(kid, haqiqiyObyektlar(obyektlar).length, ozYuklanmoqda);
   const splat = joy.pathname.replace(/^\/q\/a\/?/, '');
   const asosiy = oynaManzili(splat, joy.search);
   const bogliq = !!asosiy && obyektSahifasiMi(asosiy);
@@ -313,7 +316,7 @@ export function AsbobYoli() {
   };
   /* Ulashilganlar tanlagichga birinchi tegilganda (yoki o'z obyekti yo'qda) o'qiladi: sahifa ochilishi qo'shimcha so'rovsiz. Tanlagichda ulashilgan obyektlar ham bor: ular o'z sahifasida (kabinet ko'rinishi) ochiladi — PTO sahifasi begona obyektni o'qimaydi. */
   const [tanlagichTegildi, setTanlagichTegildi] = useState(false);
-  const ulashilganKerak = (!!bogliq || !!holatM) && (tanlagichTegildi || (!ozYuklanmoqda && obyektlar.length === 0));
+  const ulashilganKerak = (!!bogliq || !!holatM) && (tanlagichTegildi || (!ozYuklanmoqda && haqiqiyObyektlar(obyektlar).length === 0));
   const ulashilganlar = useKorinadiganObyektlar(ulashilganKerak ? kid : null).obyektlar.filter((o) => o.manba === 'ulashilgan');
   const korinadi = [...obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom)), ...ulashilganlar.map((o) => ({ id: o.id, nom: `${o.nom} (${t('ulashilgan')})` }))];
   const eslatma = subObyektsiz && sahifa && SUB_ESLATMA_SAHIFALARI.has(sahifa.kalit) ? <SubEslatma sahifa={sahifa.kalit} /> : null;

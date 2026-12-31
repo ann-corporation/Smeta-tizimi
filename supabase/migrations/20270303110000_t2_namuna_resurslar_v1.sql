@@ -5,7 +5,8 @@
 -- YECHIM: 1) har ishga resurslar (tur 'rs', ЧЕЛ/МАШ/МАТ): birlik narxi o'zgarmagan, to'g'ridan-to'g'ri xarajat jami avvalgidek 491 629 000 (ustamasiz, QQS siz);
 --   2) F-2 qoralama sahifaning o'z yo'li bilan yoziladi (t2_akt_yarat_v2 + native_f2_preparation): ish narxsiz, resurs narx va summa bilan, jami 113 787 000.
 -- Yangi pul formulasi yo'q: jami yadrodan (t2_rollup, t2_obyekt_jami, t2_akt_qator.summa). Beton va rastvor (М3) ni mavjud trigger БЕЗСКЛАД qiladi - bu ham material.
--- MAVJUD namunalar (eski shaklda) o'zgarmaydi: ularni egasi «Namuna - o'chirish» va qayta yaratish bilan yangilaydi.
+--   3) ESKI namuna (faol resurs qatori yo'q - F-2 si 0,00) shu tugma bosilganda yangisiga ALMASHADI: eskisi korzinkaga (holat='bekor', aktlari t2_akt_bekor bilan,
+--      ya'ni tarix saqlanadi), yangisi o'rniga. Hammasi bitta blokda: yangisi yaratilmasa eskisi ham joyida qoladi. Tasdiqlangan akti bor namunaga tegilmaydi.
 -- Domen: loyiha (t2_namuna_obyekt prefiksi). Applied: YO'Q (L0 qo'llaydi: avval acceptance, ROLLBACK).
 -- versiya: t2_qator o'quvchisi faqat versiya_holat='faol' (smeta asosi, A toifa).
 
@@ -16,7 +17,7 @@ do $pre$
 declare v_h text;
 begin
   select md5(regexp_replace(p.prosrc, '\s+', '', 'g')) into v_h from pg_proc p where p.oid = to_regprocedure('public.t2_namuna_obyekt_yarat_v1(bigint,bigint,uuid)');
-  if v_h is null or v_h not in ('68507d7c20cfdc855b4f77c02f9d0f99', '7532244708eb6f46fd457d6764e70248') then
+  if v_h is null or v_h not in ('68507d7c20cfdc855b4f77c02f9d0f99', 'e405eda72e2907eaebabf9b662c7c3f6') then
     raise exception 'NAMUNA_RESURSLAR: t2_namuna_obyekt_yarat_v1 kutilgan ta''rifda emas (%) - rollback ni yangilamasdan qo''llanmaydi', v_h;
   end if;
 end $pre$;
@@ -25,7 +26,7 @@ create or replace function public.t2_namuna_obyekt_yarat_v1(p_kompaniya_id bigin
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_prev jsonb; v_rol text; v_bor bigint; v_nom text := 'Namuna obyekt'; v_res jsonb; v_ob bigint; v_akt bigint; v_fakt jsonb;
-  v_rows jsonb; v_f2 jsonb; v_f2q jsonb; v_fk jsonb; v_oy date := date_trunc('month', current_date)::date;
+  v_rows jsonb; v_f2 jsonb; v_f2q jsonb; v_fk jsonb; v_oy date := date_trunc('month', current_date)::date; v_eski bigint; v_a record;
 begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   select natija into v_prev from public.t2_onboarding_command_log where operation_id = p_operation_id;
@@ -37,15 +38,26 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('t2_namuna_obyekt:' || p_kompaniya_id, 0));
   -- Kompaniyaga BITTA faol namuna: bor bo'lsa - o'sha (token ham, qator ham ikkinchi marta yaratilmaydi).
   select id into v_bor from public.t2_obyekt where kompaniya_id = p_kompaniya_id and namuna and holat <> 'bekor' limit 1;
+  -- Eski shakldagi namuna (resurs qatori yo'q): F-2 si 0,00 chiqadi - pastda yangisiga almashadi (tasdiqlangan F-2 si bo'lmasa).
+  if v_bor is not null and not exists (select 1 from public.t2_qator where obyekt_id = v_bor and tur = 'rs' and versiya_holat = 'faol')
+     and not exists (select 1 from public.t2_akt where obyekt_id = v_bor and tur = 'f2' and holat = 'tasdiqlangan') then
+    v_eski := v_bor; v_bor := null;
+  end if;
   if v_bor is not null then
     return jsonb_build_object('ok', true, 'takror', true, 'obyekt_id', v_bor,
       'akt_id', (select a.id from public.t2_akt a where a.obyekt_id = v_bor and a.tur = 'f2' and a.holat <> 'bekor' order by a.id limit 1));
   end if;
-  if exists (select 1 from public.t2_obyekt where kompaniya_id = p_kompaniya_id and nom = v_nom and holat <> 'bekor') then
+  if exists (select 1 from public.t2_obyekt where kompaniya_id = p_kompaniya_id and nom = v_nom and holat <> 'bekor' and id is distinct from v_eski) then
     v_nom := 'Namuna obyekt ' || to_char(now(), 'YYMMDDHH24MISS');
   end if;
 
   begin
+    if v_eski is not null then
+      for v_a in select id from public.t2_akt where obyekt_id = v_eski and holat <> 'bekor' order by id loop
+        perform public.t2_akt_bekor(v_a.id, 'namuna yangilandi', null, 'actor:' || p_actor_id);
+      end loop;
+      update public.t2_obyekt set holat = 'bekor' where id = v_eski;
+    end if;
     v_res := public.t2_obyekt_yarat_v1(p_kompaniya_id, p_actor_id, null, v_nom, md5(p_operation_id::text || ':obyekt')::uuid);
     if coalesce((v_res ->> 'ok')::boolean, false) is not true then raise exception 'NAMUNA_OBYEKT:%', coalesce(v_res ->> 'code', '?'); end if;
     v_ob := (v_res ->> 'obyekt_id')::bigint;
@@ -162,8 +174,8 @@ begin
     return jsonb_build_object('ok', false, 'code', 'NAMUNA_XATO', 'xato', left(sqlerrm, 200));
   end;
 
-  perform public.t2_audit_yoz(p_kompaniya_id, 'namuna_obyekt_yarat', 'obyekt', v_ob, format('obyekt=%s; akt=%s; actor_id=%s', v_ob, v_akt, p_actor_id), 'actor:' || p_actor_id, null);
-  v_prev := jsonb_build_object('ok', true, 'takror', false, 'obyekt_id', v_ob, 'akt_id', v_akt, 'nom', v_nom, 'qator_soni', jsonb_array_length(v_rows), 'token', 0);
+  perform public.t2_audit_yoz(p_kompaniya_id, 'namuna_obyekt_yarat', 'obyekt', v_ob, format('obyekt=%s; akt=%s; eski=%s; actor_id=%s', v_ob, v_akt, v_eski, p_actor_id), 'actor:' || p_actor_id, null);
+  v_prev := jsonb_build_object('ok', true, 'takror', false, 'obyekt_id', v_ob, 'akt_id', v_akt, 'nom', v_nom, 'qator_soni', jsonb_array_length(v_rows), 'token', 0, 'yangilandi', v_eski is not null);
   insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_operation_id, p_actor_id, 'namuna_obyekt_yarat', v_prev);
   return v_prev;
 end $$;

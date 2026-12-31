@@ -6,6 +6,7 @@ import { sbOqi, sbT2AktReestrKompaniyaOl, sbT2ObyektlarOlKomp } from './supabase
 import { sbT2ShartnomaBogOl, sbT2ShartnomalarOl, type ShartnomaBog } from './t2-shartnoma';
 import { sbT2LoyihalarOl } from './t2-loyiha';
 import { hujjatRoyxatOl, type CenterDocument } from './t2-hujjat-canonical';
+import { haqiqiyObyektlar, namunami } from '../lib/namuna';
 import { manbaAniqla, type ReestrAkt, type ReestrObyekt, type ReestrShartnoma } from '../lib/f2-reestr/reestr';
 
 /** Bir vaqtda ≤ n so'rov (obyekt/akt bo'yicha o'qishlar — kompaniyada o'nlab). */
@@ -42,7 +43,9 @@ export async function f2ReestrOl(kompaniyaId: number): Promise<ReestrMalumot> {
   if (!ak.ok || ak.toliq === false || (ak.jamiServerda != null && ak.jamiServerda > (ak.qatorlar?.length ?? 0))) throw new Error(ak.error || 'F2_OQILMADI');
   if (!sh.ok || sh.toliq === false) throw new Error(sh.error || 'SHARTNOMALAR_OQILMADI');
   if (!ly.ok || ly.toliq === false) throw new Error(ly.error || 'LOYIHALAR_OQILMADI');
-  const obyektlar: ReestrObyekt[] = (ob.qatorlar ?? []).map(o => ({ id: o.id, nom: o.nom, loyiha_id: o.loyiha_id, jami: o.jami, narxsiz: o.narxsiz }));
+  /* Namuna obyekt (uydirma smeta va F-2 qoralama) reestr, jami, ogohlantirish va paketlarga kirmaydi: obyekti ham, aktlari ham birga chiqariladi. */
+  const namunalar = new Set((ob.qatorlar ?? []).filter(namunami).map(o => o.id));
+  const obyektlar: ReestrObyekt[] = haqiqiyObyektlar(ob.qatorlar ?? []).map(o => ({ id: o.id, nom: o.nom, loyiha_id: o.loyiha_id, jami: o.jami, narxsiz: o.narxsiz }));
   const shById = new Map((sh.ok ? sh.qatorlar ?? [] : []).map(s => [s.id, { id: s.id, raqam: s.raqam, nom: s.nom, jami_nds_bilan: s.jami_nds_bilan, summa_bez_nds: s.summa_bez_nds }]));
   const loyihalar = new Map((ly.ok ? ly.qatorlar ?? [] : []).map(l => [l.id, l.nom]));
   // Obyekt → faol shartnoma bog'lanishlari. Gateway ota siyosati (obyekt_id=eq.N) in.() ni qabul qilmaydi, shuning uchun kompaniya
@@ -65,7 +68,7 @@ export async function f2ReestrOl(kompaniyaId: number): Promise<ReestrMalumot> {
   // Har akt manbasi: yangi t2_akt_reestr ustunlari (manba_bor/manba/import_job_id/hujjat_id) bor bo'lsa — qo'shimcha so'rovsiz.
   // Ustunlar yo'q (migratsiya qo'llanmagan) bo'lsa — eski yo'l: har aktning birinchi qatori raw_snapshot'i (N+1).
   let manbaXato = 0;
-  const xom = ak.qatorlar ?? [];
+  const xom = (ak.qatorlar ?? []).filter(a => !namunalar.has(a.obyekt_id));
   const ustunBor = xom.length === 0 || xom.every(a => typeof a.manba_bor === 'boolean');
   const manbalar = ustunBor
     ? xom.map(a => manbaAniqla(a.manba_bor ? { manba: a.manba, import_job_id: a.import_job_id, hujjat_id: a.hujjat_id } : null))

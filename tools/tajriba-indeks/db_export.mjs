@@ -17,7 +17,7 @@ const SQL = `
 select o.kompaniya_id, q.obyekt_id, q.id, q.tartib, q.kod, q.nom, q.birlik, p.nom as b1, g.nom as b2,
        extract(epoch from q.yaratildi)::bigint as t
 from public.t2_qator q
-join public.t2_obyekt o on o.id = q.obyekt_id and o.holat = 'faol' and o.tur = 'obyekt'
+join public.t2_obyekt o on o.id = q.obyekt_id and o.holat = 'faol' and o.tur = 'obyekt' and not o.namuna
 left join public.t2_qator p on p.id = q.ota_id
 left join public.t2_qator g on g.id = p.ota_id
 where q.tur = 'bl' and q.versiya_holat = 'faol' and q.kod is not null and q.kod <> '' and q.nom is not null

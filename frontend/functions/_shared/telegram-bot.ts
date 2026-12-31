@@ -63,9 +63,13 @@ export async function bugunSonlari(env: BotEnv, uid: number): Promise<BugunSonla
     { api: 'hujjat-aylanish', method: 'GET', query: { bolim: 'kiruvchi', kompaniya_id: a.kompaniya_id as number } }, middleware, aylanishGet)));
   for (const r of kir) if (r.status === 200 && r.body?.ok && Number.isFinite(r.body.sanoq?.zanjir)) tasdiq = (tasdiq ?? 0) + (r.body.sanoq?.zanjir as number);
   // F-2 va fakt qoralamalari: mavjud `sb` o'qish shlyuzi (tenant filtri + f2/fakt o'qish ruxsati serverda).
+  // Namuna (uydirma) obyektning qoralamasi kunlik ish emas: sanoqqa kirmaydi. Ro'yxat o'qilmasa — filtrsiz (avvalgidek).
+  const nr = await botChaqiruv<{ ok?: boolean; qatorlar?: { id?: unknown }[] }>(env, uid,
+    { api: 'sb', json: { jadval: 't2_obyekt', filtr: 'namuna=is.true', ustunlar: 'id', limit: 200 } }, middleware, sbPost);
+  const namunalar = nr.status === 200 && nr.body?.ok && Array.isArray(nr.body.qatorlar) ? nr.body.qatorlar.map((q) => Number(q.id)).filter((x) => Number.isSafeInteger(x) && x > 0) : [];
   const sanash = async (tur: string): Promise<number | null> => {
     const r = await botChaqiruv<{ ok?: boolean; soni?: number; jamiServerda?: number | null }>(env, uid,
-      { api: 'sb', json: { jadval: 't2_akt', filtr: `tur=eq.${tur}&lifecycle_status=eq.draft`, ustunlar: 'id', limit: 1000 } }, middleware, sbPost);
+      { api: 'sb', json: { jadval: 't2_akt', filtr: `tur=eq.${tur}&lifecycle_status=eq.draft${namunalar.length ? `&obyekt_id=not.in.(${namunalar.join(',')})` : ''}`, ustunlar: 'id', limit: 1000 } }, middleware, sbPost);
     if (r.status !== 200 || !r.body?.ok) return null;
     const n = r.body.jamiServerda ?? r.body.soni;
     return Number.isFinite(n) ? n as number : null;

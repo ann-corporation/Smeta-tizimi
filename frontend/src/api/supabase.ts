@@ -289,6 +289,8 @@ export type T2Obyekt = {
   /** ⚡ 2026-08-28: kartadan belgilangan lokatsiya (bo'lmasa NULL — hali belgilanmagan). */
   lat: number | null; lng: number | null;
   versiya: number; loyiha_id: number | null;
+  /** Namuna (uydirma) obyekt: ro'yxatda ko'rinadi, jamiga qo'shilmaydi (`lib/namuna`). Ustun 20270303111000 dan. */
+  namuna?: boolean | null;
 };
 
 /**
