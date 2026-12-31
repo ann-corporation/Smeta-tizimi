@@ -41,6 +41,9 @@ fun acceptVolume(s: String): BigDecimal? {
     return BigDecimal(if (t.startsWith(".")) "0$t" else t)
 }
 
+/** What the field means for this row: the untouched prefill is the reported volume with all its digits, anything typed goes through [acceptVolume]. */
+fun acceptValue(l: NaryadLine, s: String): BigDecimal? = if (s == acceptPrefill(l)) BigDecimal.valueOf(l.bajarilgan ?: l.hajm).takeIf { it.signum() >= 0 } else acceptVolume(s)
+
 /** Volumes go in the estimate unit (worker volume x koef, 8 significant digits like the web). Unknown current fact stays null. */
 fun acceptPayload(companyId: Long, naryadId: Long, versiya: Int, lines: List<Pair<NaryadLine, BigDecimal>>, faktHozir: Map<Long, Double?>, operationId: String): JsonObject = buildJsonObject {
     put("amal", AMAL_NARYAD_QABUL); put("kompaniya_id", companyId); put("naryad_amal", "qabul"); put("naryad_id", naryadId)
@@ -50,7 +53,8 @@ fun acceptPayload(companyId: Long, naryadId: Long, versiya: Int, lines: List<Pai
             lines.forEach { (l, q) ->
                 add(buildJsonObject {
                     put("id", l.id)
-                    put("qabul_hajm", q.multiply(BigDecimal.valueOf(l.koef)).round(MathContext(8)).toDouble())
+                    // Untouched row: the signed volume may have more digits than the field can hold, so the server takes its own reported volume.
+                    if (l.bajarilgan == null || BigDecimal.valueOf(l.bajarilgan).compareTo(q) != 0) put("qabul_hajm", q.multiply(BigDecimal.valueOf(l.koef)).round(MathContext(8)).toDouble())
                     val f = l.qatorId?.let { faktHozir[it] }
                     put("fakt_hozir", if (f == null) JsonNull else JsonPrimitive(f))
                 })

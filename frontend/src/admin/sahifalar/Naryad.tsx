@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RefreshCw, X } from 'lucide-react';
+import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
@@ -258,7 +259,11 @@ function NaryadTafsilot({ kid, n, band, ustama, obyektNom: _obyektNom, onQabul, 
 
       <NaryadImzoHolati holat={n.holat} satrlar={imzo.satrlar} qayta={imzo.qayta} />
       <div className="mt-3 flex flex-wrap gap-2">
-        {yangiNarxlar.length > 0 && <button type="button" className={tugma} disabled={band} onClick={() => onNarx(yangiNarxlar)}>{t('Usta narxini saqlash')}</button>}
+        {yangiNarxlar.length > 0 && <button type="button" className={tugma} disabled={band} onClick={async () => {
+          // Imzoli naryadda qabuldan keyin qo'yilgan narx saqlangan zahoti qulflanadi: xato terilgani keyin tuzatilmaydi.
+          if (n.holat === 'qabul' && !(await tasdiqSora({ matn: t('Naryad qabul qilingan: saqlangan narx keyin o‘zgarmaydi. {royxat}. To‘g‘rimi?', { royxat: yangiNarxlar.map((x) => pul(x.usta_narx)).join(', ') }) }))) return;
+          onNarx(yangiNarxlar);
+        }}>{t('Usta narxini saqlash')}</button>}
         {n.holat === 'berildi' && <button type="button" className={tugma} disabled={band} onClick={() => {
           const q = n.qatorlar.map((x) => ({ id: x.id, bajarilgan_hajm: sonOl(kirit1[x.id] ?? '') ?? x.bajarilgan_hajm ?? x.hajm }));
           onBajarildi(q);

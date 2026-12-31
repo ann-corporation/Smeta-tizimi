@@ -9,7 +9,7 @@ import { ozKompaniyaOqishi } from '../_shared/tomon-oqish';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
 import { azolikDarvoza } from '../_shared/azolik-doira';
-import { qarshiTomonKalitlari } from '../_shared/tomon-nishon';
+import { hamkorYozuviYopiq, qarshiTomonKalitlari } from '../_shared/tomon-nishon';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string; HAMKOR_YOZISH?:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -89,6 +89,7 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   // Resolve entity ownership even if a caller also supplies an allowed company_id.
   const entities:Record<string,string>={obyekt_id:'t2_obyekt',obyekt:'t2_obyekt',loyiha_id:'t2_loyiha',qator_id:'t2_qator',akt_id:'t2_akt',job_id:'t2_f2_import_job',document_id:'t2_document_registry',azolik_id:'t2_azolik'};
   /* Ikki kompaniya orasidagi amallarning aniq ro'yxati: obyekt/akt qarshi tomonniki — aloqa va grantni RPC tekshiradi (_shared/tomon-nishon.ts). */
+  if (hamkorYozuviYopiq(api,ctx.request.method,b,ctx.env.HAMKOR_YOZISH)) return Response.json({ok:false,code:'PERMISSION_DENIED',sabab:'HAMKOR_YOZISH_YOPIQ',error:'Pudratchi obyektiga so‘rovsiz yozish hali ochilmagan. Pudratchi sinov so‘rovi yuborsin, javobni o‘sha so‘rovda yozasiz.'},{status:403});
   const qarshiTomon=qarshiTomonKalitlari(api,ctx.request.method,b,url.searchParams,ctx.env.HAMKOR_YOZISH);
   for (const [key,table] of Object.entries(entities)) {
     if (qarshiTomon.has(key)) continue;

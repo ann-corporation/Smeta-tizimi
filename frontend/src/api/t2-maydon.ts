@@ -74,7 +74,7 @@ export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: strin
     ? { ...(q as unknown as MMaterial), miqdor: son(q.miqdor)!, keldi: son(q.keldi) } : null));
 
 /** Imzolanadigan naryad (pulsiz). Naryad bitta odamga yoziladi, imzo esa ustadan ham kerak: shu ro'yxat obyektdagi hammasini beradi. */
-export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null; kat?: NaryadKat | null }[]; /** odam ko'rgan holat: imzo bilan birga yuboriladi, orada o'zgargan bo'lsa server rad etadi */ versiya?: number; /** naryad boshqa brigadirga yozilgan: brigadir imzosini faqat o'sha odam qo'yadi */ boshqa_brigadirniki?: boolean };
+export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null; kat?: NaryadKat | null }[]; /** odam ko'rgan holat: imzo bilan birga yuboriladi, orada o'zgargan bo'lsa server rad etadi */ versiya?: number; /** shart o'rin, lekin obyektga bunday odam qo'yilmagan: imzo o'zi kelmaydi */ biriktirilmagan?: ImzoOrni[] | null; /** naryad yozilgan brigadir */ brigadir_ism?: string | null; /** naryad boshqa brigadirga yozilgan: brigadir imzosini faqat o'sha odam qo'yadi */ boshqa_brigadirniki?: boolean };
 export type ImzoOrni = 'master' | 'brigadir';
 /** `naryadlar` null - server hali yangilanmagan: chaqiruvchi naryadlar ro'yxatidan oladi. */
 export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ qatorlar: MImzo[]; naryadlar: ImzoNaryad[] | null; /** qabuldan oldin shart o'rinlar; null - server hali aytmaydi */ kerak: ImzoOrni[] | null }>> {
@@ -82,8 +82,8 @@ export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): P
   if (xatomi(r)) return r;
   if (!massiv(r.qatorlar)) return shakl;
   const kutilgan = new Set(massiv(r.naryadlar) ? r.naryadlar.filter(obj).filter((q) => q.holat === 'bajarildi').map((q) => q.id) : []);
-  // Qabulni kutayotgan naryadda server yaroqsiz degan imzo (eskirgan yoki o'rniga boshqa odam qo'ygan) qayta qo'yiladi: ekranda ham eskirgan ko'rinadi.
-  const imzolar = r.qatorlar.filter(obj).filter((q) => typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir')).map((q) => (q.yaroqli === false && kutilgan.has(q.naryad_id) ? { ...q, ozgargan: true } : q));
+  // Qabulni kutayotgan naryadda server yaroqsiz degan imzo (eskirgan yoki o'rniga boshqa odam qo'ygan) qayta qo'yiladi: ekranda ham eskirgan ko'rinadi. Qabuldan keyin imzo almashtirilmaydi.
+  const imzolar = r.qatorlar.filter(obj).filter((q) => typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir')).map((q) => (!massiv(r.naryadlar) ? q : { ...q, ozgargan: kutilgan.has(q.naryad_id) ? (q.yaroqli === false ? true : q.ozgargan) : false }));
   return { ok: true, qatorlar: imzolar as unknown as MImzo[], kerak: massiv(r.kerak) ? r.kerak.filter((x): x is ImzoOrni => x === 'master' || x === 'brigadir') : null,
     naryadlar: massiv(r.naryadlar) ? r.naryadlar.filter(obj).filter((q) => typeof q.id === 'number' && typeof q.raqam === 'string') as unknown as ImzoNaryad[] : null };
 }

@@ -17,6 +17,10 @@ it('faqat o‘z o‘rnida imzosi yo‘q yoki eskirgan naryad chiqadi; bosilganda
   render(<UstaImzo kompaniyaId={1} obyektId={8} orin="master" />); expect(await screen.findByText('Ish 1')).toBeTruthy(); expect(screen.queryByText('Ish 2')).toBeNull(); expect(screen.getByText('Ish 3')).toBeTruthy(); expect(screen.getByText(/qayta imzolang/)).toBeTruthy();
   fireEvent.click(screen.getAllByRole('button', { name: 'Imzolayman' })[0]); await waitFor(() => expect(m.imzola).toHaveBeenCalledWith({ kompaniyaId: 1, naryadId: 1, rol: 'master', versiya: 3 })); await waitFor(() => expect(m.ol).toHaveBeenCalledTimes(2));
 });
+it('qabul qilingan yoki hisoblangan naryad imzo kutmaydi', async () => {
+  m.ol.mockResolvedValue({ ok: true, naryadlar: [{ ...nar(1), holat: 'qabul' }, { ...nar(2), holat: 'hisoblandi' }, nar(3)], qatorlar: [imzo(1, 'master', true)] });
+  render(<UstaImzo kompaniyaId={1} obyektId={8} orin="master" />); await screen.findByText('Ish 3'); expect(screen.getAllByRole('button', { name: 'Imzolayman' })).toHaveLength(1);
+});
 it('server yangilanmagan yoki rad etsa: bo‘lim chiqmaydi; imzo rad etilsa sababi aytiladi', async () => {
   m.ol.mockResolvedValue({ ok: true, naryadlar: null, qatorlar: [] }); const { container, unmount } = render(<UstaImzo kompaniyaId={1} obyektId={8} orin="master" />); await waitFor(() => expect(m.ol).toHaveBeenCalled()); expect(container.textContent).toBe(''); unmount();
   m.ol.mockResolvedValue({ ok: true, naryadlar: [nar(1)], qatorlar: [] }); m.imzola.mockResolvedValue({ ok: false, code: 'IKKI_IMZO_BIR_ODAM' }); render(<UstaImzo kompaniyaId={1} obyektId={8} orin="brigadir" />);

@@ -15,6 +15,7 @@ begin
   grant execute on function public.t2_maydon_naryad_imzo_v1(bigint, bigint, uuid, bigint, text, text) to service_role;
 end $p$;
 drop function if exists public._t2_naryad_qabul_tosiq_v1(bigint, bigint, jsonb);
+drop function if exists public._t2_naryad_imzo_biriksiz_v1(bigint, text);
 drop function if exists public._t2_naryad_imzo_yaroqli_v1(bigint, text);
 drop function if exists public._t2_naryad_brigadir_egasi_v1(bigint);
 drop function if exists public._t2_naryad_imzo_kerak_v1(bigint, text);
