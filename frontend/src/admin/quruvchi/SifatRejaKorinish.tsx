@@ -20,7 +20,7 @@ import {
   BAJARILISH_NOMI, DALIL_HAVOLA, DALIL_NOMI, DALIL_TURLARI, ertaBoshlanadi, ishBoyicha, NUQTA_TUR_NOMI, NUQTA_TURLARI, PPR_HOLAT_NOMI, PPR_ISH_NOMI, PPR_TUR_NOMI, pprIshHolatlari, rejaIshlari, rejaXulosa, shablonNuqtalar,
   type Bajarilish, type DalilTur, type NuqtaTur, type NuqtaYozuv, type PprTur, type PprYozuv, type RejaIsh, type RejaRoyxat,
 } from '../../lib/quruvchi/sifat-reja';
-import { SChip, sifatFaylYukla, SifatYoqOgoh } from './sifat-korinish';
+import { SChip, SifatFaylMaydoni, sifatFaylYukla, SifatYoqOgoh } from './sifat-korinish';
 
 const inp = 'mt-1 block min-h-[44px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
 const lbl = 'block text-[12px] text-text-dim';
@@ -133,7 +133,7 @@ export function PprForma({ kompaniyaId, obyektId, onTayyor, onYop, ishlar, manba
         <label className={lbl}>{t('Reviziya')}<input className={inp} value={f.reviziya} maxLength={20} onChange={(e) => o('reviziya', e.target.value)} /></label>
       </div>
       <label className={lbl}>{t('Nomi')}<input className={inp} value={f.nom} maxLength={300} onChange={(e) => o('nom', e.target.value)} /></label>
-      <label className={lbl}>{t('Fayl (skan, PDF, DWG)')}<input type="file" className="mt-1 block min-h-[44px] text-[13px]" onChange={(e) => setFayl(e.target.files?.[0] ?? null)} />{rejim === 'tahrir' && manba?.fayl && !fayl && <span>{t('Hozirgi fayl')}: {manba.fayl}</span>}</label>
+      <label className={lbl}>{t('Fayl (skan, PDF, DWG)')}<SifatFaylMaydoni onFayl={setFayl} />{rejim === 'tahrir' && manba?.fayl && !fayl && <span>{t('Hozirgi fayl')}: {manba.fayl}</span>}</label>
       <label className={lbl}>{t('Izoh')}<input className={inp} value={f.izoh} maxLength={1000} onChange={(e) => o('izoh', e.target.value)} /></label>
       <IshTanla ishlar={ishlar} tanlov={tanlov} onTanlov={setTanlov} />
       <p className="m-0 text-[12px] text-text-mute">{t('Hujjat qoralama bo‘lib saqlanadi. Tasdiqni keyin alohida belgilaysiz.')}</p>
@@ -344,7 +344,10 @@ export function SifatRejaKorinish({ kompaniyaId, obyektId, bugun, tayyor }: { ko
   const guruhlar = ishBoyicha(korinadi);
   const u = { kompaniyaId, obyektId, onTayyor: yukla };
   const yop = () => setForma(null);
-  const qosh = (k: NonNullable<typeof forma>, nom: string) => !yozadi ? null : <button type="button" className={tugma} disabled={!ishlar.length} aria-expanded={forma === k} onClick={() => setForma(forma === k ? null : k)} data-testid={`reja-${k}`}>{t(nom)}</button>;
+  function qosh(k: NonNullable<typeof forma>, nom: string) {
+    if (!yozadi) return null;
+    return <button type="button" className={tugma} disabled={!ishlar.length} aria-expanded={forma === k} onClick={() => setForma(forma === k ? null : k)} data-testid={`reja-${k}`}>{t(nom)}</button>;
+  }
   const sonTugma = (k: Bajarilish, rang = '') => <button key={k} type="button" aria-pressed={filtr === k} onClick={() => setFiltr(filtr === k ? 'tugallanmagan' : k)} className={`fz-btn fz-btn--sm min-h-[44px] ${filtr === k ? 'fz-btn--primary' : ''}`} data-testid={`son-${k}`}>{t(BAJARILISH_NOMI[k])}: <b className={x[k] && filtr !== k ? rang : ''}>{x[k]}</b></button>;
   return (
     <div className="flex flex-col gap-3" data-testid="maydon-reja">

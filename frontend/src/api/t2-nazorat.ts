@@ -116,7 +116,7 @@ export type QabulQator = import('./t2-tomon').HajmQator & {
   lab: Array<{ protokol_id: number; raqam: string; sana: string | null; natija: string; document_id: number | null }>;
   foto: number[];
   chizma: Array<{ taqdim_id: number; marka: string; varaq: string; revizya: number }>;
-  /** 20270303162100 dan: yuborilgan AOSR ga tegishli sxema va sertifikatlar; eski serverda maydon yo'q. `document_id` — faqat fayl o'zi yuborilgan bo'lsa. */
+  /** 20270303182100 dan: yuborilgan AOSR ga tegishli sxema va sertifikatlar; eski serverda maydon yo'q. `document_id` — faqat fayl o'zi yuborilgan bo'lsa. */
   sxema?: Array<{ id: number; nom: string; raqam: string | null; varaq: string | null; sana: string; olchov_soni: number; chetda_soni: number; fayl_bor: boolean; document_id: number | null }>;
   sertifikat?: Array<{ id: number; material: string; turi: 'sertifikat' | 'pasport' | 'deklaratsiya' | null; raqam: string | null; sana: string | null; bergan: string | null; amal_gacha: string | null; natija: 'qabul' | 'izohli'; fayl_bor: boolean; document_id: number | null }>;
 };

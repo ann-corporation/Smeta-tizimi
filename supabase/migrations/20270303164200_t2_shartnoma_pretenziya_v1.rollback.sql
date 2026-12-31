@@ -51,6 +51,7 @@ drop function if exists public._t2_shartnoma_pretenziya_dalil_xato(bigint, bigin
 drop function if exists public._t2_shartnoma_pretenziya_dalil_obyekt(text, bigint);
 drop function if exists public._t2_shartnoma_pretenziya_obyektlar(bigint);
 drop function if exists public._t2_shartnoma_pretenziya_takror(uuid, bigint, text, jsonb);
+do $$ begin if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_shartnoma_pretenziya_tarix'; end if; end $$;
 drop table if exists public.t2_shartnoma_pretenziya_tarix;
 drop table if exists public.t2_shartnoma_pretenziya_dalil;
 drop table if exists public.t2_shartnoma_pretenziya;

@@ -18,6 +18,7 @@ const LOT2: AsbobQolda = { ...LOT, asbob_id: 1, nom: 'Drel', inv_raqam: 'I-1', h
 const HAR: AsbobHarakat = { id: 11, operatsiya_id: 7, asbob_id: 1, nom: 'Drel', inv_raqam: 'I-1', zavod_raqam: null, birlik: 'шт', amal: 'berish', soni: 1, dan: 'ombor', ga: 'kadr', sana: '2026-12-10', qaytarish_muddati: null, dan_kadr_id: null, dan_ism: null, dan_obyekt: null, ga_kadr_id: 1, ga_ism: 'Birinchi', ga_obyekt: null, sabab: null, izoh: null, storno_of: null, bekor: false };
 const XULOSA = { asboblar: 3, mavjud: 202, qolda: 30, kechikkan: 30, yaroqsiz: 0, qiyoslash_otgan: 1 };
 
+type Ish = (...a: unknown[]) => unknown;
 function servis(p: Partial<Record<keyof AsbobServis, unknown>> = {}) {
   let n = 0;
   return {
@@ -99,14 +100,14 @@ describe('OmborAsbob', () => {
 describe('OmborAsbob — o‘qish xatosi bo‘limni qulflamaydi', () => {
   const X = { ok: false, code: 'NETWORK' }; const qayta = () => fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
   it('ro‘yxat: xatodan keyin qidiruv maydoni va matni joyida, qayta urinish ishlaydi', async () => {
-    const asl = servis().royxat; const s = och(servis({ royxat: vi.fn().mockImplementationOnce(asl).mockResolvedValueOnce(X).mockImplementation(asl) }));
+    const asl = servis().royxat as Ish; const s = och(servis({ royxat: vi.fn().mockImplementationOnce(asl).mockResolvedValueOnce(X).mockImplementation(asl) }));
     fireEvent.click(screen.getByRole('tab', { name: 'Ro‘yxat' })); await screen.findByTestId('asbob-1');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dre' } }); await screen.findByRole('alert');
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('dre'); qayta(); await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(s.royxat).toHaveBeenLastCalledWith(1, 9, { qidir: 'dre' }, 50, 0);
   });
   it('kimda va tarix: qayta urinish', async () => {
-    const b = servis(); och(servis({ kimda: vi.fn().mockResolvedValueOnce(X).mockImplementation(b.kimda), tarix: vi.fn().mockResolvedValueOnce(X).mockImplementation(b.tarix) }));
+    const b = servis(); och(servis({ kimda: vi.fn().mockResolvedValueOnce(X).mockImplementation(b.kimda as Ish), tarix: vi.fn().mockResolvedValueOnce(X).mockImplementation(b.tarix as Ish) }));
     await screen.findByRole('alert'); qayta(); expect(await screen.findByTestId('kimda-k1')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Tarix' })); await screen.findByRole('alert'); qayta(); expect(await screen.findByTestId('harakat-11')).toBeTruthy();
   });

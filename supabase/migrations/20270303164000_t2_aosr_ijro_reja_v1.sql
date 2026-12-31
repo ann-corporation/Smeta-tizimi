@@ -47,7 +47,7 @@ create table if not exists public.t2_aosr_ijro_ppr (
   amal_tugash date,
   oldingi_id bigint references public.t2_aosr_ijro_ppr(id),
   zanjir_id bigint references public.t2_aosr_ijro_ppr(id),
-  almashtirdi_id bigint references public.t2_aosr_ijro_ppr(id),
+  almashtirgan_ppr_id bigint references public.t2_aosr_ijro_ppr(id),
   document_id bigint references public.t2_document_registry(id),
   izoh text check (izoh is null or length(izoh) <= 1000),
   bekor_sabab text check (bekor_sabab is null or length(bekor_sabab) <= 1000),
@@ -56,7 +56,7 @@ create table if not exists public.t2_aosr_ijro_ppr (
   yaratildi timestamptz not null default now(),
   yangilandi timestamptz not null default now(),
   constraint t2_aosr_ijro_ppr_tasdiq_chk check (holat in ('qoralama', 'bekor') or (tasdiqladi_fio is not null and tasdiq_sana is not null and amal_boshi is not null)),
-  constraint t2_aosr_ijro_ppr_almash_chk check ((holat = 'almashtirilgan') = (almashtirdi_id is not null)),
+  constraint t2_aosr_ijro_ppr_almash_chk check ((holat = 'almashtirilgan') = (almashtirgan_ppr_id is not null)),
   constraint t2_aosr_ijro_ppr_amal_chk check (amal_tugash is null or amal_tugash >= amal_boshi),
   constraint t2_aosr_ijro_ppr_bekor_chk check ((holat = 'bekor') = (bekor_sabab is not null))
 );
@@ -270,7 +270,7 @@ begin
       select * into a from public.t2_aosr_ijro_ppr x where coalesce(x.zanjir_id, x.id) = coalesce(p.zanjir_id, p.id) and x.holat = 'tasdiqlangan' for update;
       if a.id is not null and v_boshi < a.amal_boshi then return jsonb_build_object('ok', false, 'code', 'AMAL_OLDINGIDAN_ERTA', 'amal_boshi', a.amal_boshi, 'raqam', a.raqam, 'reviziya', a.reviziya); end if;
       if a.id is not null then
-        update public.t2_aosr_ijro_ppr x set holat = 'almashtirilgan', almashtirdi_id = p.id, amal_tugash = v_boshi, versiya = x.versiya + 1, yangilandi = now() where x.id = a.id;
+        update public.t2_aosr_ijro_ppr x set holat = 'almashtirilgan', almashtirgan_ppr_id = p.id, amal_tugash = v_boshi, versiya = x.versiya + 1, yangilandi = now() where x.id = a.id;
       end if;
       update public.t2_aosr_ijro_ppr x set holat = 'tasdiqlangan', oldingi_id = coalesce(a.id, x.oldingi_id), tasdiqladi_fio = _t2_aosr_ijro_matn_v1(m, 'tasdiqladi_fio'), tasdiq_sana = v_tsana, amal_boshi = v_boshi,
         versiya = x.versiya + 1, yangilandi = now() where x.id = p.id returning id, versiya into v_id, v_versiya;
@@ -283,8 +283,8 @@ begin
       if length(coalesce(_t2_aosr_ijro_matn_v1(m, 'sabab'), '')) not between 3 and 1000 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
       update public.t2_aosr_ijro_ppr x set holat = 'bekor', bekor_sabab = _t2_aosr_ijro_matn_v1(m, 'sabab'), versiya = x.versiya + 1, yangilandi = now() where x.id = p.id returning id, versiya into v_id, v_versiya;
       -- Tasdiqlangan yangi reviziya bekor qilinsa, u almashtirgan oldingisi yana amalda; bekor qilingandan ochilgan qoralama ham o'shanga bog'lanadi.
-      update public.t2_aosr_ijro_ppr x set holat = 'tasdiqlangan', almashtirdi_id = null, amal_tugash = null, versiya = x.versiya + 1, yangilandi = now()
-       where x.almashtirdi_id = p.id and x.holat = 'almashtirilgan' returning x.id into v_tiklandi;
+      update public.t2_aosr_ijro_ppr x set holat = 'tasdiqlangan', almashtirgan_ppr_id = null, amal_tugash = null, versiya = x.versiya + 1, yangilandi = now()
+       where x.almashtirgan_ppr_id = p.id and x.holat = 'almashtirilgan' returning x.id into v_tiklandi;
       if v_tiklandi is not null then
         update public.t2_aosr_ijro_ppr x set oldingi_id = v_tiklandi, yangilandi = now() where x.oldingi_id = p.id and x.holat = 'qoralama';
       end if;
@@ -400,7 +400,7 @@ begin
     return jsonb_build_object('ok', false, 'code', 'OBYEKT_BEGONA'); end if;
   return jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id,
     'pprlar', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'tur', p.tur, 'nom', p.nom, 'raqam', p.raqam, 'reviziya', p.reviziya, 'holat', p.holat, 'tasdiqladi_fio', p.tasdiqladi_fio,
-        'tasdiq_sana', p.tasdiq_sana, 'amal_boshi', p.amal_boshi, 'amal_tugash', p.amal_tugash, 'oldingi_id', p.oldingi_id, 'almashtirdi_id', p.almashtirdi_id, 'document_id', p.document_id,
+        'tasdiq_sana', p.tasdiq_sana, 'amal_boshi', p.amal_boshi, 'amal_tugash', p.amal_tugash, 'oldingi_id', p.oldingi_id, 'almashtirgan_ppr_id', p.almashtirgan_ppr_id, 'document_id', p.document_id,
         'fayl', d.original_filename, 'izoh', p.izoh, 'versiya', p.versiya,
         -- ish_faol = false: eski smeta versiyasidagi bog' (tarix), joriy ishga hisoblanmaydi
         'ishlar', coalesce((select jsonb_agg(jsonb_build_object('qator_id', b.qator_id, 'ish_faol', q.versiya_holat = 'faol') order by b.qator_id)

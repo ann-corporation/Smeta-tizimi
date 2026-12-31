@@ -114,11 +114,11 @@ eq((await ppr(11, 'reviziya', r1.id, { versiya: 3, nom: 'x2', reviziya: '2' })).
 p = await birPpr(r1.id); eq([p.holat, p.amal_tugash], ['tasdiqlangan', null], 'qoralama reviziya eskisini almashtirmaydi');
 eq((await ppr(11, 'tasdiqla', r2.id, { versiya: 1, tasdiqladi_fio: 'Bosh muhandis', tasdiq_sana: kun(-1), amal_boshi: kun(5) })).ok, true);
 p = await birPpr(r1.id);
-eq([p.holat, p.almashtirdi_id, p.amal_tugash], ['almashtirilgan', r2.id, kun(5)], 'eskisi yangisi kuchga kirguncha');
+eq([p.holat, p.almashtirgan_ppr_id, p.amal_tugash], ['almashtirilgan', r2.id, kun(5)], 'eskisi yangisi kuchga kirguncha');
 eq((await ppr(11, 'bekor', r2.id, { versiya: 2, sabab: 'x' })).code, 'SABAB_KERAK');
 eq((await ppr(11, 'bekor', r1.id, { versiya: p.versiya, sabab: 'Xato' })).code, 'HOLAT', 'almashtirilgan tarix o‘chmaydi');
 eq((await ppr(11, 'bekor', r2.id, { versiya: 2, sabab: 'Xato hujjat' })).tiklandi_id, r1.id, 'xato reviziya bekor — oldingisi yana amalda');
-p = await birPpr(r1.id); eq([p.holat, p.amal_tugash, p.almashtirdi_id], ['tasdiqlangan', null, null]);
+p = await birPpr(r1.id); eq([p.holat, p.amal_tugash, p.almashtirgan_ppr_id], ['tasdiqlangan', null, null]);
 eq(await birPpr(r2.id), undefined, 'bekor yozuv ro‘yxatda yo‘q');
 
 /* ───── 2b. Zanjirda bittadan ortiq amaldagi reviziya bo'lmaydi; amal davri teskari bo'lmaydi ───── */
@@ -142,7 +142,7 @@ eq(await birPpr(r2.id), undefined, 'bekor yozuv ro‘yxatda yo‘q');
   eq((await ppr(11, 'bekor', z3, { versiya: 2, sabab: 'Kuchga kirmadi' })).tiklandi_id, z2); eq((await tasdiq(z4, 1, kun(-2))).ok, true, 'oldingisi bekor qilinsa — mumkin');
   eq((await zanjir()).filter((x) => x[1] === 'tasdiqlangan'), [['4', 'tasdiqlangan', null]]);
   // Qoidani bazaning o'zi ham ushlaydi
-  await rad(db.query(`update t2_aosr_ijro_ppr set holat = 'tasdiqlangan', almashtirdi_id = null, amal_tugash = null where id = ${z2}`), /ppr_amalda_uq/);
+  await rad(db.query(`update t2_aosr_ijro_ppr set holat = 'tasdiqlangan', almashtirgan_ppr_id = null, amal_tugash = null where id = ${z2}`), /ppr_amalda_uq/);
   await rad(db.query(`update t2_aosr_ijro_ppr set amal_tugash = amal_boshi - 1 where id = ${z2}`), /ppr_amal_chk/);
 }
 

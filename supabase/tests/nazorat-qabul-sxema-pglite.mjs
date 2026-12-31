@@ -1,6 +1,6 @@
-// 20270303162100_t2_nazorat_qabul_sxema_sertifikat_v1 — nazoratchi ijro sxemasi va sertifikatni ko'radi. Sintetik ma'lumot; bazaga ulanmaydi.
+// 20270303182100_t2_nazorat_qabul_sxema_sertifikat_v1 — nazoratchi ijro sxemasi va sertifikatni ko'radi. Sintetik ma'lumot; bazaga ulanmaydi.
 //   PGLITE_DIR=<.../@electric-sql/pglite> node supabase/tests/nazorat-qabul-sxema-pglite.mjs
-// HAQIQIY: 20270302150000, 20270302210000 va 20270303162100 migratsiyalari. STUB: jadvallar, a'zolik, ruxsat jadvali.
+// HAQIQIY: 20270302150000, 20270302210000 va 20270303182100 migratsiyalari. STUB: jadvallar, a'zolik, ruxsat jadvali.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,7 +13,7 @@ const db = new PGlite();
 const q = async (s, p = []) => (await db.query(s, p)).rows;
 const V = async (s, p = []) => Object.values((await q(s, p))[0])[0];
 const ASOS = '20270302150000_t2_zakazchik_hajm_sverka_v1';
-const YANGI = '20270303162100_t2_nazorat_qabul_sxema_sertifikat_v1';
+const YANGI = '20270303182100_t2_nazorat_qabul_sxema_sertifikat_v1';
 const fayl = (tur, nom = '20270302210000_t2_nazorat_qabul_v1') => readFileSync(new URL(`../migrations/${nom}${tur ? '.' + tur : ''}.sql`, import.meta.url), 'utf8');
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok ' + m); };
 
@@ -128,4 +128,23 @@ for (const holat of ['yuborilgan', 'ko_rilmoqda', 'qabul', 'rad', 'tuzatish', 'q
 eq(holatlar, [['yuborilgan', true, true], ['ko_rilmoqda', true, true], ['qabul', true, true], ['rad', false, false], ['tuzatish', false, false], ['qaytarilgan', false, false]], "havola va fayl ochilishi har holatda mos (o'lik havola yo'q)");
 await db.exec("update t2_tomon_taqdim set holat = 'yuborilgan' where manba_id = 901; insert into t2_tomon_aloqa values (2,1,2,'pudratchi','buyurtmachi','uzilgan'); update t2_tomon_taqdim set aloqa_id = 2 where manba_id = 901");
 eq([await havola(), await ochiladi()], [null, false], "aloqa uzilgan: havola ham yo'q");
+// Buyurtmachi tomoni (20270303181000) oldin qo'llangan holat: qabul qiluvchi sharti _t2_tomon_qabul_tomoni_v1 ga almashgan. Qo'shilgan bo'lak ham o'sha shartni ishlatadi.
+await db.exec(fayl('rollback', YANGI));
+await db.exec(`create table public.sinov_vakil(vakil bigint, beruvchi bigint); insert into t2_kompaniya values (3,'Sinov Texnadzor',null);
+  create function public._t2_tomon_qabul_tomoni_v1(p_kompaniya_id bigint, p_t public.t2_tomon_taqdim) returns boolean language sql stable as
+    'select p_t.qabul_qiluvchi_kompaniya_id = p_kompaniya_id or exists (select 1 from public.sinov_vakil v where v.vakil = p_kompaniya_id and v.beruvchi = p_t.qabul_qiluvchi_kompaniya_id)';`);
+const bevosita = "t.qabul_qiluvchi_kompaniya_id = p_kompaniya_id and t.holat <> 'qaytarilgan'";
+const oldin181 = await tarif();
+assert.equal(oldin181.split(bevosita).length - 1, 3, '181000 kutgan satr 3 marta');
+await db.exec(oldin181.replaceAll(bevosita, "public._t2_tomon_qabul_tomoni_v1(p_kompaniya_id, t) and t.holat <> 'qaytarilgan'"));
+const keyin181 = await tarif();
+await db.exec(fayl('', YANGI)); await db.exec(fayl('', YANGI));
+const birga = await tarif();
+eq([birga.split(bevosita).length - 1, birga.split('_t2_tomon_qabul_tomoni_v1').length - 1], [0, 5], "181000 dan keyin: vakil sharti saqlandi va yangi bo'lakda ham bor");
+eq((await qabul(21, 2)).qatorlar.find((r) => r.qator_id === 2).sxema.map((s) => s.raqam), ['C-1', 'C-2'], '181000 dan keyin: natija bir xil');
+await db.exec(fayl('rollback', YANGI));
+eq(await tarif(), keyin181, "rollback 181000 o'zgarishini yo'qotmaydi");
+await db.exec(keyin181.replace('order by s.n), ', 'order by  s.n), '));
+await assert.rejects(db.exec(fayl('', YANGI)), /drift/); await db.exec('rollback');
+n++; console.log("  ok ta'rif kutilmagan bo'lsa to'xtaydi");
 console.log(`nazorat-qabul-sxema-pglite: ${n} tekshiruv OK`);

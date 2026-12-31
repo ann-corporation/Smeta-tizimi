@@ -15,7 +15,7 @@ Belgilar: **T** — to'liq oqim (kiritish → hujjat/natija), **Q** — qisman (
 | M-29: norma (akt bo'yicha), haqiqiy sarf, farq, sabab, oy boshi/oxiri qoldig'i, ishlar va kompaniya bo'yicha | `/admin/m29` | 20270303160000 |
 | Asbob va jihoz: berish, topshirish, qaytarish, shikast, yo'qolish, ta'mir, qiyoslash muddati | `/admin/logistika` → Asboblar; xodim kartasi | 20270303161000 |
 | АОСР hajmi faktga nisbatan (kam/ortiq/noma'lum), sertifikat zanjiri, reestrda yetishmayotganlar | `/admin/maydon` ijro/topshirish, `/admin/aosr` | 20270303162000 |
-| Texnazorat: sxema va sertifikat | nazorat qabul oynasi | 20270303162100 |
+| Texnazorat: sxema va sertifikat | nazorat qabul oynasi | 20270303182100 |
 | Kafolat ushlanmasi, avans zachoti, yakuniy qabul sanasi | To'lov zanjiri, shartnoma kartasi | 20270303163000 |
 | Kechikish sababi (to'xtalishlar bilan) | `/admin/grafik` | yo'q |
 | PPR, sifat rejasi, ruxsatnoma arizasi | `/admin/maydon?tab=reja`, obyekt ruxsatnomalari | 20270303164000 |

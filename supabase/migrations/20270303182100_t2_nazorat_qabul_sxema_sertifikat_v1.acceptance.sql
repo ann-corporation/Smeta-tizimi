@@ -1,4 +1,4 @@
--- Acceptance 20270303162100 (faqat o'qiydi). Aniq 3 qator qaytadi, har birida ok = true bo'lishi shart.
+-- Acceptance 20270303182100 (faqat o'qiydi). Aniq 3 qator qaytadi, har birida ok = true bo'lishi shart.
 with f(nom, imzo) as (values ('qabul', 'public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer)'), ('yuborilgan', 'public._t2_nazorat_hujjat_yuborilgan_v1(bigint,bigint,bigint)'))
 select 'faqat service_role: ' || nom as tekshiruv,
   coalesce(not has_function_privilege('anon', to_regprocedure(imzo), 'execute') and not has_function_privilege('authenticated', to_regprocedure(imzo), 'execute')

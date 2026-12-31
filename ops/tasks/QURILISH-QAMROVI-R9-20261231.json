@@ -13,6 +13,7 @@
     "android-native/shared/src/main/resources/site-i18n/en.json",
     "android-native/shared/src/main/resources/site-i18n/ru.json",
     "docs/QURUVCHI_QAMROV.md",
+    "frontend/functions/_shared/arxiv-siyosat.ts",
     "frontend/functions/_shared/ombor-asbob.ts",
     "frontend/functions/_shared/pretenziya-yuk.ts",
     "frontend/functions/_shared/sifat-yuk.test.ts",
@@ -123,6 +124,7 @@
     "frontend/src/i18n/lugat/qism/ombor-asbob.json",
     "frontend/src/i18n/lugat/qism/pretenziya.json",
     "frontend/src/i18n/lugat/qism/r9-tuzatish.json",
+    "frontend/src/i18n/lugat/qism/r9-tuzatish2.json",
     "frontend/src/i18n/lugat/qism/sifat-reja.json",
     "frontend/src/i18n/lugat/qism/texnika-tamir.json",
     "frontend/src/i18n/lugat/qism/ushlanma-kechikish.json",
@@ -219,6 +221,7 @@
     "frontend/yangiliklar/20270303-1610-ombor-asboblar.json",
     "frontend/yangiliklar/20270303-1640-sifat-rejasi.json",
     "frontend/yangiliklar/20270303-1641-texnika-to-va-tamir.json",
+    "frontend/yangiliklar/20270303-1650-m29-ijro-shartnoma.json",
     "ops/tasks/QURILISH-QAMROVI-R9-20261231.json",
     "supabase/migrations/20270303160000_t2_m29_manba_v1.acceptance.sql",
     "supabase/migrations/20270303160000_t2_m29_manba_v1.rollback.sql",
@@ -229,9 +232,6 @@
     "supabase/migrations/20270303162000_t2_aosr_hajm_sertifikat_v1.acceptance.sql",
     "supabase/migrations/20270303162000_t2_aosr_hajm_sertifikat_v1.rollback.sql",
     "supabase/migrations/20270303162000_t2_aosr_hajm_sertifikat_v1.sql",
-    "supabase/migrations/20270303162100_t2_nazorat_qabul_sxema_sertifikat_v1.acceptance.sql",
-    "supabase/migrations/20270303162100_t2_nazorat_qabul_sxema_sertifikat_v1.rollback.sql",
-    "supabase/migrations/20270303162100_t2_nazorat_qabul_sxema_sertifikat_v1.sql",
     "supabase/migrations/20270303163000_t2_shartnoma_yakuniy_qabul_v1.acceptance.sql",
     "supabase/migrations/20270303163000_t2_shartnoma_yakuniy_qabul_v1.rollback.sql",
     "supabase/migrations/20270303163000_t2_shartnoma_yakuniy_qabul_v1.sql",
@@ -244,11 +244,15 @@
     "supabase/migrations/20270303164200_t2_shartnoma_pretenziya_v1.acceptance.sql",
     "supabase/migrations/20270303164200_t2_shartnoma_pretenziya_v1.rollback.sql",
     "supabase/migrations/20270303164200_t2_shartnoma_pretenziya_v1.sql",
+    "supabase/migrations/20270303182100_t2_nazorat_qabul_sxema_sertifikat_v1.acceptance.sql",
+    "supabase/migrations/20270303182100_t2_nazorat_qabul_sxema_sertifikat_v1.rollback.sql",
+    "supabase/migrations/20270303182100_t2_nazorat_qabul_sxema_sertifikat_v1.sql",
     "supabase/tests/aosr-hajm-sertifikat-pglite.mjs",
     "supabase/tests/aosr-ijro-reja-pglite.mjs",
     "supabase/tests/m29-manba-pglite.mjs",
     "supabase/tests/nazorat-qabul-sxema-pglite.mjs",
     "supabase/tests/ombor-asbob-pglite.mjs",
+    "supabase/tests/onboarding-rpc-inventory.json",
     "supabase/tests/shartnoma-pretenziya-pglite.mjs",
     "supabase/tests/shartnoma-yakuniy-qabul-pglite.mjs",
     "supabase/tests/texnika-tamir-pglite.mjs"
@@ -259,5 +263,5 @@
     "docs/governance/CONSTITUTION.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiyalar 20270303160000, 161000, 162000, 162100, 163000, 164000, 164100, 164200 QO'LLANMAGAN (egasi tasdig'i kerak). 20270303162100 dan oldin 20270302210000 qo'llanishi shart. sayt-xaritasi/generated.ts va site-i18n ru/en skript bilan yig'ilgan."
+  "note": "Migratsiyalar 20270303160000, 161000, 162000, 163000, 164000, 164100, 164200, 182100 QO'LLANMAGAN (egasi tasdig'i kerak). 20270303182100 dan oldin 20270302210000 qo'llanishi shart. sayt-xaritasi/generated.ts va site-i18n ru/en skript bilan yig'ilgan."
 }

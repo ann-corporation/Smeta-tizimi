@@ -37,6 +37,10 @@ export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, doc
 }
 
 /* ───── kichik bo'laklar ───── */
+/** Fayl tanlash maydoni; saqlash doim sifatFaylYukla (R2 + reyestr) orqali. */
+export const SifatFaylMaydoni = ({ onFayl }: { onFayl: (f: File | null) => void }) => (
+  <input type="file" className="mt-1 block min-h-[44px] text-[13px]" onChange={(e) => onFayl(e.target.files?.[0] ?? null)} />
+);
 const inp = 'mt-1 block min-h-[40px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
 const lbl = 'block text-[12px] text-text-dim';
 const NF = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });

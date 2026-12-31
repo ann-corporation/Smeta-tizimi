@@ -687,3 +687,12 @@ do $$ declare f record; begin
     end if;
   end loop;
 end $$;
+-- Saqlash siyosati reyestri (yagona ro'yxat: functions/_shared/arxiv-siyosat.ts): pretenziya tarixi huquqiy dalil, o'chirilmaydi.
+do $$ begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+    ('t2_shartnoma_pretenziya_tarix', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'pretenziya tarixi: huquqiy dalil, o''chirilmaydi')
+    on conflict (jadval) do nothing;
+  end if;
+end $$;
+
