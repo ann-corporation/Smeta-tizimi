@@ -116,4 +116,6 @@ end $$;
 
 revoke all on function public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer) from public, anon, authenticated;
 grant execute on function public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer) to service_role;
+comment on function public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer) is
+  'versiya: tarix - t2_qator faqat id va ota-bola bog''i bo''yicha (yuborilgan akt materiali); hajm/narx o''qilmaydi. Texnik nazorat qabul oynasi.';
 commit;

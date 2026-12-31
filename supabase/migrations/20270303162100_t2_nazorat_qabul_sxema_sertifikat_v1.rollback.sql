@@ -72,5 +72,6 @@ end $$;
 
 revoke all on function public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer) from public, anon, authenticated;
 grant execute on function public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer) to service_role;
+comment on function public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer) is null;
 drop function if exists public._t2_nazorat_hujjat_yuborilgan_v1(bigint,bigint,bigint);
 commit;

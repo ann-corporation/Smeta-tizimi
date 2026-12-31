@@ -81,12 +81,14 @@ const Forma = ({ sarlavha, xato, band, matn, onSaqla, onYop, children, testId }:
   </div>
 );
 
+type YozVada = Promise<SifatYozNatija>;
+type YozOk = Extract<SifatYozNatija, { ok: true }>;
 type Umumiy = { kompaniyaId: number; obyektId: number; onTayyor: () => void; onYop: () => void };
 /** Yozish + natija xabari. Muvaffaqiyatda yopiladi va ro'yxat yangilanadi; versiya eskirgan bo'lsa ham ro'yxat yangilanadi. */
 function useYozish(onTayyor: () => void, onYop: () => void) {
   const [band, setBand] = useState(false);
   const op = useOperatsiya();
-  const yubor = async (yuk: unknown, f: (opId: string) => Promise<SifatYozNatija>, xabar: (r: Extract<SifatYozNatija, { ok: true }>) => string = () => t('Saqlandi')) => {
+  const yubor = async (yuk: unknown, f: (opId: string) => YozVada, xabar: (r: YozOk) => string = () => t('Saqlandi')) => {
     setBand(true);
     try {
       const r = await f(op(yuk));
@@ -340,7 +342,7 @@ export function SifatRejaKorinish({ kompaniyaId, obyektId, bugun, tayyor }: { ko
   const guruhlar = ishBoyicha(korinadi);
   const u = { kompaniyaId, obyektId, onTayyor: yukla };
   const yop = () => setForma(null);
-  const qosh = (k: NonNullable<typeof forma>, nom: string) => yozadi && <button type="button" className={tugma} disabled={!ishlar.length} aria-expanded={forma === k} onClick={() => setForma(forma === k ? null : k)} data-testid={`reja-${k}`}>{t(nom)}</button>;
+  const qosh = (k: NonNullable<typeof forma>, nom: string) => !yozadi ? null : <button type="button" className={tugma} disabled={!ishlar.length} aria-expanded={forma === k} onClick={() => setForma(forma === k ? null : k)} data-testid={`reja-${k}`}>{t(nom)}</button>;
   const sonTugma = (k: Bajarilish, rang = '') => <button key={k} type="button" aria-pressed={filtr === k} onClick={() => setFiltr(filtr === k ? 'tugallanmagan' : k)} className={`fz-btn fz-btn--sm min-h-[44px] ${filtr === k ? 'fz-btn--primary' : ''}`} data-testid={`son-${k}`}>{t(BAJARILISH_NOMI[k])}: <b className={x[k] && filtr !== k ? rang : ''}>{x[k]}</b></button>;
   return (
     <div className="flex flex-col gap-3" data-testid="maydon-reja">
