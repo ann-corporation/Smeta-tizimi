@@ -1,5 +1,6 @@
 // TOLOV-R9-YAKUNIY-QABUL: t2_shartnoma_tolov_qabul_yoz_v1 / _holat_v1 kontrakti (pglite, sintetik ma'lumot).
-// HAQIQIY: 20270303163000 (migratsiya, acceptance, rollback), 20270208000500 (ustunlar + _t2_akt_hisob_v1 hisobi), t2_onboarding_command_log DDL.
+// HAQIQIY: 20270303163000 (migratsiya, acceptance, rollback), 20270208000500 (ustunlar + _t2_akt_hisob_v1 hisobi), t2_onboarding_command_log DDL,
+//   20270208001300 (qayta ta'riflanadigan t2_shartnoma_tolov_param_v1), obyekt doirasi (_t2_topshiriq_doira, _t2_obyekt_doira_ok).
 // FIKSTURA (chegara): a'zolik, ruxsat, audit, svod/sub royxat (bo'sh), _t2_f2_ustamali (o'qiydigan stub).
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -27,6 +28,9 @@ try {
     create table public.t2_kompaniya (id bigint primary key, nom text);
     create table public.t2_foydalanuvchi (id bigint primary key, ism text);
     create table public.t2_obyekt (id bigint primary key, kompaniya_id bigint references public.t2_kompaniya(id), nom text);
+    create table public.t2_azolik (foydalanuvchi_id bigint, kompaniya_id bigint, holat text not null default 'faol', rol text);
+    create table public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id bigint, foydalanuvchi_id bigint, holat text not null default 'faol');
+    create function public.t2_platforma_superadmin(p_a bigint) returns boolean language sql stable as $f$ select false $f$;
     create table public.t2_qator (id bigint primary key);
     create table public.t2_tomon_aloqa (id bigint primary key);
     create table public.t2_tomon_taqdim (id bigint primary key, holat text, qaror_izoh text, taqdim_vaqti timestamptz, qaror_vaqti timestamptz);
@@ -47,9 +51,9 @@ try {
     create table public.audit (k bigint, amal text, matn text, kim text);
     create function public.t2_audit_yoz(p_k bigint, p_amal text, p_tur text, p_id bigint, p_matn text, p_kim text, p_x text) returns void language sql as $f$
       insert into public.audit values (p_k, p_amal, p_matn, p_kim) $f$;
-    -- 7 = 1-kompaniya buxgalteri (yozadi); 8 = a'zo, faqat o'qiydi; 9 = 3-kompaniya
+    -- 7 = 1-kompaniya buxgalteri (yozadi); 8 = a'zo, faqat o'qiydi; 9 = 3-kompaniya; 5 = buxgalter, faqat 100-obyekt; 4 = buxgalter, faqat 102-obyekt
     create function public.t2_actor_kompaniya_azo_tekshir(p_k bigint, p_a bigint) returns text language plpgsql as $f$
-    begin if (p_k = 1 and p_a in (7, 8, 6)) or (p_k = 3 and p_a = 9) then return 'boss'; end if; raise exception 'AZO_EMAS' using errcode = '42501'; end $f$;
+    begin if (p_k = 1 and p_a in (7, 8, 6, 5, 4)) or (p_k = 3 and p_a = 9) then return 'boss'; end if; raise exception 'AZO_EMAS' using errcode = '42501'; end $f$;
     create function public.t2_require_permission_v2(p_k bigint, p_a bigint, p_perm text) returns void language plpgsql as $f$
     begin if p_a = 8 and p_perm <> 'financial.read' then raise exception 'PERMISSION_DENIED: %', p_perm using errcode = '42501'; end if; end $f$;
     create function public._t2_f2_ustamali(p_k bigint, p_sh bigint, p_a bigint[]) returns jsonb language sql stable as $f$ select jsonb_build_object('ustamali', null) $f$;`);
@@ -57,14 +61,20 @@ try {
   for (const s of faylIboralari('20260912120000_t2_forma3_closeout_v1.sql', s => /^create table if not exists public\.t2_forma3_akt/i.test(s))) await db.exec(s);
   for (const [n, a] of [['_t2_sub_rol_ok', 2], ['_t2_sub_azo', 3], ['t2_sub_akt_royxat_v1', 3], ['t2_qarz_svod_v1', 2]]) await db.exec(songiTarif(n, a, { gacha: '20270208000500' }).sql);
   await db.exec((await sql('../migrations/20270208000500_t2_tolov_zanjir_v1.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*$/m, ''));
+  await db.exec((await sql('../migrations/20270208001300_t2_shartnoma_tolov_param_v1.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*$/m, ''));
+  const eskiParam = (await q1(`select pg_get_functiondef(p.oid) d from pg_proc p where proname = 't2_shartnoma_tolov_param_v1'`)).d;
+  await rad(async () => db.exec(await sql(MIG + '.sql')), /avval 20261108600000/);                  // obyekt doirasi funksiyasisiz qo'llanmaydi
+  for (const n of ['_t2_obyekt_doira_ok', '_t2_topshiriq_doira']) await db.exec(songiTarif(n, 3).sql);
   await db.exec(await sql(MIG + '.sql'));
   const acc = (await db.query(await sql(MIG + '.acceptance.sql'))).rows;
-  assert.equal(acc.length, 4); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
+  assert.equal(acc.length, 5); for (const r of acc) assert.equal(r.ok, true, r.tekshiruv);
 
   await db.exec(`
     insert into public.t2_kompaniya values (1,'GC'),(3,'Boshqa');
     insert into public.t2_foydalanuvchi values (6,'Test kishi 6'),(7,'Test kishi 7'),(9,'Test kishi 9');
-    insert into public.t2_obyekt (id,kompaniya_id,nom) values (100,1,'O-100'),(101,1,'O-101');
+    insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) select g, 1, 'bugalter' from generate_series(4, 8) g; insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (9, 3, 'boss');
+    insert into public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id, foydalanuvchi_id) values (100, 5), (102, 4);
+    insert into public.t2_obyekt (id,kompaniya_id,nom) values (100,1,'O-100'),(101,1,'O-101'),(102,1,'O-102'),(300,3,'X-300');
     insert into public.t2_shartnoma (id,kompaniya_id,raqam,sana,retention_foiz,kafolat_oy) values (10,1,'A-10','2025-03-01',5,12),(11,1,'A-11',null,null,null),(12,1,'A-12',null,null,null),(30,3,'X-30',null,null,null);
     update public.t2_shartnoma set holat = 'bekor' where id = 12;
     insert into public.t2_shartnoma_bog values (10,100,'faol'),(11,101,'faol');
@@ -152,6 +162,25 @@ try {
   assert.deepEqual((await holat(11)).obyekt_sanalari, [{ obyekt_id: 101, nom: 'O-101', sana: '2025-05-05' }]);
   assert.equal((await yoz(bugun.b, { v: 1, op: OP(7), sh: 11 })).ok, true);
 
+  // 9a. Obyekt doirasi. 13-shartnoma: 100 (asosiy bog') + 102 (qo'shimcha bog'); 14 - obyektsiz. 5 ga faqat 100, 4 ga faqat 102 ochiq
+  await db.exec(`insert into public.t2_shartnoma (id,kompaniya_id,raqam) values (13,1,'A-13'),(14,1,'A-14'),(15,1,'A-15');
+    insert into public.t2_shartnoma_bog values (13,100,'faol'),(13,101,'bekor'),(15,101,'faol'),(15,100,'faol'),(15,300,'faol'); insert into public.t2_shartnoma_qoshimcha_bog values (13,102,'faol');
+    update public.t2_obyekt set yakuniy_qabul_sana = '2025-06-06' where id = 100`);
+  const a13 = { v: 1, sh: 13 };
+  for (const a of [5, 4]) assert.equal(await kod('2026-06-30', { ...a13, op: OP(20), a }), 'DOIRA_YOQ');              // bittasi yopiq - yozilmaydi
+  assert.equal(await soni('t2_onboarding_command_log where operation_id = \'' + OP(20) + '\''), 0);
+  assert.equal((await yoz('2026-06-30', { ...a13, op: OP(20) })).ok, true);                         // cheklanmagan buxgalter yozadi
+  assert.equal(await kod('2026-06-30', { v: 4, sh: 10, op: OP(21), a: 4 }), 'DOIRA_YOQ'); assert.equal((await holat(10, 1, 4)).code, 'DOIRA_YOQ');   // birorta ochiq obyekt yo'q - o'qish ham yo'q
+  assert.equal(JSON.stringify(await holat(10, 1, 4)).includes('tarix'), false);
+  h = await holat(13, 1, 5); assert.deepEqual([h.sana, h.yopiq_obyekt_soni], ['2026-06-30', 1]);     // kamida bittasi ochiq - o'qiydi
+  assert.deepEqual([(await holat(13)).yopiq_obyekt_soni, (await holat(14, 1, 5)).yopiq_obyekt_soni], [0, 0]);
+  assert.deepEqual([(await holat(15, 1, 5)).obyekt_sanalari.map(o => o.nom), (await holat(15)).obyekt_sanalari.map(o => o.nom)], [['O-100'], ['O-100', 'O-101']]);   // yopiq obyekt sanasi va nomi chiqmaydi
+  assert.equal((await yoz('2026-06-30', { v: 1, sh: 14, op: OP(22), a: 5 })).ok, true);              // obyektsiz shartnoma - avvalgidek
+  // Doira toraygach eski operation_id ham javob bermaydi
+  assert.equal((await yoz('2026-06-30', { v: 1, sh: 15, op: OP(23), a: 6 })).ok, true);
+  await db.exec('insert into public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id, foydalanuvchi_id) values (102, 6)');
+  assert.equal(await kod('2026-06-30', { v: 1, sh: 15, op: OP(23), a: 6 }), 'DOIRA_YOQ');
+
   // 10. Shlyuz bu ikki o'qishni GET (faqat o'qish tranzaksiyasi) bilan chaqiradi - yozuvchi ibora bo'lmasligi shart
   await db.exec('commit; begin transaction read only;');
   assert.equal((await q1('select public.t2_tolov_zanjir_v1(1,7,null,10) r')).r.ok, true);
@@ -162,7 +191,8 @@ try {
   const rb = await sql(MIG + '.rollback.sql');
   await rad(() => db.exec(rb), /ROLLBACK_TOXTADI/);
   await db.exec('delete from public.t2_shartnoma_yakuniy_qabul'); await db.exec(rb);
-  assert.equal((await q1(`select count(*)::int n from pg_proc where proname like 't2_shartnoma_tolov_qabul%'`)).n, 0);
+  assert.equal((await q1(`select count(*)::int n from pg_proc where proname like '%t2_shartnoma_tolov_qabul%'`)).n, 0);
+  assert.equal((await q1(`select pg_get_functiondef(p.oid) d from pg_proc p where proname = 't2_shartnoma_tolov_param_v1'`)).d, eskiParam);
   assert.equal((await q1('select yakuniy_qabul_sana::text s from public.t2_shartnoma where id = 11')).s, bugun.b);
   await db.exec(await sql(MIG + '.sql')); await db.exec(await sql(MIG + '.sql'));
   console.log('shartnoma-yakuniy-qabul-pglite: OK');

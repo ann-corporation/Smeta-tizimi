@@ -11,7 +11,7 @@ import type { ShartnomaHisob, TolovParam, YakuniyQabul } from '../../lib/tolov-z
 const P: TolovParam = { versiya: 3, retention_foiz: null, retention_baza: null, avans_zachet_foiz: null, kafolat_oy: null, yakuniy_qabul_sana: null };
 const H: ShartnomaHisob = { yonalish: 'debitor', baza: 'f3_qqs', retentionFoiz: null, zachetFoiz: null, ushlanmaJami: null, ushlanmaNomalumAkt: 1, qaytarishSanasi: null, avansSoni: 0, avans: null, zachetJami: null, zachetNomalumAkt: 0, avansQoldiq: null,
   aktlar: [{ id: 1, raqam: '1', oy: '2026-01-01', ushlanma: { summa: null, holat: 'nomalum', qaytarishSanasi: null, bazaSabab: null }, zachet: { summa: null, sabab: 'AVANS_YOQ' }, tolangan: null }] };
-const Y: YakuniyQabul = { versiya: 3, sana: null, hujjatRef: null, kafolatOy: null, kafolatTugash: null, kafolatTugagan: null, obyektSanalari: [], tarix: [] };
+const Y: YakuniyQabul = { versiya: 3, sana: null, hujjatRef: null, kafolatOy: null, kafolatTugash: null, kafolatTugagan: null, yopiqObyektSoni: 0, obyektSanalari: [], tarix: [] };
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 beforeEach(() => { m.param.mockResolvedValue(ok(P)); m.hisob.mockResolvedValue(ok(H)); m.qabul.mockResolvedValue(ok(Y)); m.paramYoz.mockResolvedValue({ ok: true, versiya: 4 }); m.qabulYoz.mockResolvedValue({ ok: true, versiya: 4 }); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -29,6 +29,17 @@ describe('ShartnomaTolovShart', () => {
     expect((screen.getByLabelText('Ushlanma, %') as HTMLInputElement).value).toBe('');
     expect(screen.getByTestId('qabul-sana').textContent).toBe('belgilanmagan');
     expect(screen.getByTestId('qabul-kafolat').textContent).toContain('noma‘lum');
+  });
+
+  it('obyektlarining bir qismi yopiq: sana ko‘rinadi, yozish shakli va tuzatish yo‘q, sababi aytiladi', async () => {
+    m.qabul.mockResolvedValue(ok({ ...Y, sana: '2026-06-30', yopiqObyektSoni: 2 })); chiz();
+    expect((await screen.findByTestId('qabul-yopiq-obyekt')).textContent).toContain('2 ta obyekti sizga biriktirilmagan'); expect(screen.getByTestId('qabul-sana').textContent).toBe('2026-06-30');
+    expect(screen.queryByRole('button', { name: 'Sanani tuzatish' })).toBeNull(); cleanup();
+    m.qabul.mockResolvedValue(ok({ ...Y, yopiqObyektSoni: 1 })); chiz(); await screen.findByTestId('qabul-yopiq-obyekt'); expect(screen.queryByRole('button', { name: 'Qabul sanasini saqlash' })).toBeNull();
+  });
+  it('hamma obyekti yopiq (DOIRA_YOQ): sana boshqa yo‘l bilan ham ko‘rsatilmaydi', async () => {
+    m.param.mockResolvedValue(ok({ ...P, yakuniy_qabul_sana: '2026-06-30' })); m.qabul.mockResolvedValue({ ok: false, code: 'DOIRA_YOQ', error: 'DOIRA_YOQ' }); chiz();
+    const q = await screen.findByTestId('shart-qabul-yoq'); await screen.findByLabelText('Ushlanma, %'); expect(q.textContent).toBe('Shartnoma obyektlari sizga biriktirilmagan: yakuniy qabulni ularning hammasi ochiq xodim yuritadi.');
   });
 
   it('server hisobi o‘zi ko‘rsatiladi: 84 / 56 / 300 / 120 / 180', async () => {

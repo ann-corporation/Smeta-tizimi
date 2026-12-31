@@ -65,8 +65,9 @@ describe('server hisobi', () => {
 
 describe('yakuniy qabul', () => {
   it('kafolat muddati noma‘lum — tugash null; tarix saqlanadi', () => {
-    const y = yakuniyQabulTekshir({ versiya: 4, sana: '2026-06-30', hujjat_ref: 'Акт № 5', kafolat_oy: null, kafolat_tugash: null, kafolat_tugagan: null, obyekt_sanalari: [{ obyekt_id: 1, nom: 'O', sana: null }], tarix: [{ id: 1, amal: 'yozildi', sana: '2026-06-30' }, { id: 2, amal: 'x' }] })!;
+    const y = yakuniyQabulTekshir({ versiya: 4, sana: '2026-06-30', hujjat_ref: 'Акт № 5', kafolat_oy: null, kafolat_tugash: null, kafolat_tugagan: null, yopiq_obyekt_soni: 2, obyekt_sanalari: [{ obyekt_id: 1, nom: 'O', sana: null }], tarix: [{ id: 1, amal: 'yozildi', sana: '2026-06-30' }, { id: 2, amal: 'x' }] })!;
     expect([y.kafolatTugash, y.kafolatTugagan, y.obyektSanalari.length, y.tarix.length]).toEqual([null, null, 0, 1]);
+    expect([y.yopiqObyektSoni, yakuniyQabulTekshir({ versiya: 1, tarix: [] })!.yopiqObyektSoni]).toEqual([2, 0]);
     expect(yakuniyQabulTekshir({ versiya: 4 })).toBeNull();
   });
   it('tarix vaqti Toshkent sanasida: UTC da 20:30 — ertangi kun', () => {

@@ -125,6 +125,7 @@ export const avansQoldiqKatak = (h: ShartnomaHisob): HisobKatak => (h.avansSoni 
 export type QabulTarix = { id: number; amal: 'yozildi' | 'tuzatildi' | 'bekor'; sana: string | null; hujjatRef: string | null; oldingiSana: string | null; sabab: string | null; kim: string | null; yaratildi: string | null };
 export type YakuniyQabul = {
   versiya: number; sana: string | null; hujjatRef: string | null; kafolatOy: number | null; kafolatTugash: string | null; kafolatTugagan: boolean | null;
+  /** Shartnomaning odamga biriktirilmagan obyektlari soni: > 0 bo'lsa sanani bu odam yoza olmaydi (server DOIRA_YOQ). */ yopiqObyektSoni: number;
   obyektSanalari: Array<{ obyektId: number; nom: string; sana: string }>; tarix: QabulTarix[];
 };
 export function yakuniyQabulTekshir(x: unknown): YakuniyQabul | null {
@@ -133,6 +134,7 @@ export function yakuniyQabulTekshir(x: unknown): YakuniyQabul | null {
   return {
     versiya, sana: sana(q.sana), hujjatRef: matn(q.hujjat_ref), kafolatOy: son(q.kafolat_oy), kafolatTugash: sana(q.kafolat_tugash),
     kafolatTugagan: typeof q.kafolat_tugagan === 'boolean' ? q.kafolat_tugagan : null,
+    yopiqObyektSoni: son(q.yopiq_obyekt_soni) ?? 0,
     obyektSanalari: royxat(q.obyekt_sanalari).flatMap((o) => { const s = sana(o.sana); const id = son(o.obyekt_id); return s && id != null ? [{ obyektId: id, nom: matn(o.nom) ?? String(id), sana: s }] : []; }),
     tarix: royxat(q.tarix).flatMap((r): QabulTarix[] => { const id = son(r.id); const amal = r.amal;
       return id != null && (amal === 'yozildi' || amal === 'tuzatildi' || amal === 'bekor')

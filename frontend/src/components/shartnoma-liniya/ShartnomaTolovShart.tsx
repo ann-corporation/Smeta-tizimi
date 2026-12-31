@@ -40,7 +40,9 @@ const TARIX_AMAL: Record<QabulTarix['amal'], () => string> = { yozildi: () => t(
 function xatoMatni(r: { code?: string; error?: string } | null): string {
   const k = `${r?.code ?? ''} ${r?.error ?? ''}`;
   if (/STALE_VERSION/.test(k)) return t('Shartnoma shu orada o‘zgargan — yangilandi, qayta tekshirib saqlang.');
+  if (/OPERATION_ID_BAND/.test(k)) return t('Bu so‘rov raqami boshqa amalda ishlatilgan: hech narsa saqlanmadi. Sahifani yangilab, qayta urining.');
   if (/FUNKSIYA_YOQ/.test(k)) return t('Bu qism serverda hali yoqilmagan.');
+  if (/DOIRA_YOQ/.test(k)) return t('Shartnoma obyektlari sizga biriktirilmagan: yakuniy qabulni ularning hammasi ochiq xodim yuritadi.');
   if (/WRITE_ROLE_REQUIRED|PERMISSION_DENIED|42501|\b403\b/.test(k)) return t('Bu amal uchun ruxsat yo‘q.');
   if (/SANA_KELAJAKDA/.test(k)) return t('Yakuniy qabul sanasi kelajakda bo‘lishi mumkin emas.');
   if (/SANA_KERAK/.test(k)) return t('Yakuniy qabul sanasini kiriting.');
@@ -160,7 +162,8 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
     <Maydon k={k}><input className={kirish} inputMode={k === 'kafolat_oy' ? 'numeric' : 'decimal'} value={f![k]} placeholder={t('belgilanmagan')} aria-invalid={farq?.ok === false && farq.kalit === k}
       onChange={(e) => setF({ ...f!, [k]: e.target.value })} /></Maydon>);
   const ozgardi = !!farq && (!farq.ok || Object.keys(farq.param).length > 0);
-  const shaklOchiq = qabul?.ok && (joriySana == null || tuzat);
+  const yopiqObyekt = qabul?.ok ? qabul.data.yopiqObyektSoni : 0;
+  const shaklOchiq = qabul?.ok && yopiqObyekt === 0 && (joriySana == null || tuzat);
 
   return (
     <details open={ochildi} onToggle={(e) => setOchildi((e.currentTarget as HTMLDetailsElement).open)} className="fz-panel text-[12.5px]" data-testid="shartnoma-tolov-shart">
@@ -195,7 +198,7 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
             <h5 className="m-0 mb-1 text-[12.5px] font-semibold">{t('Yakuniy qabul')}</h5>
             {!qabul && <div className="skel h-24 rounded-md" aria-busy="true" />}
             {qabul && !qabul.ok && <p className="m-0 text-text-mute" data-testid="shart-qabul-yoq">
-              {t('Yakuniy qabul sanasi')}: <b>{param?.ok && param.data.yakuniy_qabul_sana ? param.data.yakuniy_qabul_sana : t('belgilanmagan')}</b><br />{xatoMatni(qabul)}</p>}
+              {qabul.code !== 'DOIRA_YOQ' && <>{t('Yakuniy qabul sanasi')}: <b>{param?.ok && param.data.yakuniy_qabul_sana ? param.data.yakuniy_qabul_sana : t('belgilanmagan')}</b><br /></>}{xatoMatni(qabul)}</p>}
             {qabul?.ok && (
               <div className="flex flex-col gap-2">
                 <div>
@@ -205,7 +208,8 @@ export function ShartnomaTolovShart({ kompaniyaId, shartnomaId, ochiq = false, o
                     {qabul.data.kafolatTugagan != null && <span className="text-text-mute"> · {qabul.data.kafolatTugagan ? t('tugagan') : t('davom etmoqda')}</span>}</div>
                   {qabul.data.sana == null && qabul.data.obyektSanalari.map((o) => <div key={o.obyektId} className="text-text-mute">{t('Obyekt bo‘yicha qabul sanasi')}: {o.nom} — {o.sana}</div>)}
                 </div>
-                {joriySana != null && !tuzat && <button type="button" className={tugma} onClick={() => { setTuzat(true); setQ({ sana: joriySana, hujjat: qabul.data.hujjatRef ?? '', sabab: '' }); }}>{t('Sanani tuzatish')}</button>}
+                {yopiqObyekt > 0 && <p className="m-0 text-text-mute" data-testid="qabul-yopiq-obyekt">{t('Shartnomaning {n} ta obyekti sizga biriktirilmagan: sanani hamma obyektlari ochiq xodim yozadi.', { n: yopiqObyekt })}</p>}
+                {joriySana != null && !tuzat && yopiqObyekt === 0 && <button type="button" className={tugma} onClick={() => { setTuzat(true); setQ({ sana: joriySana, hujjat: qabul.data.hujjatRef ?? '', sabab: '' }); }}>{t('Sanani tuzatish')}</button>}
                 {shaklOchiq && (
                   <>
                     <label className={yorliq}>{t('Yakuniy qabul sanasi')}<input type="date" className={kirish} max={bugunToshkent()} value={q.sana} onChange={(e) => setQ({ ...q, sana: e.target.value })} /></label>

@@ -1,17 +1,19 @@
 // Q2-SHARTNOMA-TOLOV-PARAM: t2_shartnoma_tolov_param_v1 kontrakti (pglite, sintetik ma'lumot).
-// HAQIQIY: yangi migratsiya to'liq, acceptance, rollback; t2_onboarding_command_log DDL migratsiyadan (nusxa emas).
+// HAQIQIY: yangi migratsiya to'liq, acceptance, rollback; t2_onboarding_command_log DDL migratsiyadan (nusxa emas); 20270303163000 (takror javobi va ruxsat tuzatishi);
+//   ruxsat zanjiri (t2_role_permissions_v2, _catalog_v2, _azolik_permissions_v2, _allowed_v2, _require_v2) va obyekt doirasi funksiyalari.
 // FIKSTURA (chegaradagi tashqi tizim): a'zolik (t2_actor_kompaniya_azo_tekshir), audit (t2_audit_yoz — jonli bazada, migratsiyada yo'q: chaqiruvni yozib qo'yadi);
 // t2_shartnoma — ishlatiladigan ustunlar + #897 (20270208000500) ustunlari va cheklovlari jonli sxemadagi kabi.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { jadvalDDL } from './lib/migratsiya-yuklash.mjs';
+import { jadvalDDL, songiTarif } from './lib/migratsiya-yuklash.mjs';
 
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
 const MIG = '../migrations/20270208001300_t2_shartnoma_tolov_param_v1';
+const MIG2 = '../migrations/20270303163000_t2_shartnoma_yakuniy_qabul_v1';
 const sql = f => readFile(new URL(f, import.meta.url), 'utf8');
 const q1 = async (s, p = []) => (await db.query(s, p)).rows[0];
 const OP = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -33,20 +35,44 @@ try {
       constraint t2_shartnoma_retention_baza_chk check (retention_baza is null or retention_baza in ('f3_qqs', 'f2_ustamali')),
       constraint t2_shartnoma_kafolat_oy_chk check (kafolat_oy is null or (kafolat_oy >= 0 and kafolat_oy <= 240)),
       constraint t2_shartnoma_avans_zachet_foiz_chk check (avans_zachet_foiz is null or (avans_zachet_foiz >= 0 and avans_zachet_foiz <= 100)));
-    -- actor 7 = 1-kompaniya boss; actor 8 = 1-kompaniya usta (yozish roli yo'q); actor 9 = 3-kompaniya boss; boshqasi a'zo emas
-    create function public.t2_actor_kompaniya_azo_tekshir(p_k bigint, p_a bigint) returns text language plpgsql as $f$
-    begin if p_k = 1 and p_a in (7, 8) then return case p_a when 7 then 'boss' else 'usta' end; end if;
-      if p_k = 3 and p_a = 9 then return 'boss'; end if;
-      raise exception 'AZO_EMAS' using errcode = '42501'; end $f$;
+    create table public.t2_foydalanuvchi (id bigint primary key, ism text, holat text not null default 'faol');
+    alter table public.t2_kompaniya add column faol boolean not null default true;
+    create table public.t2_azolik (id bigint generated always as identity primary key, foydalanuvchi_id bigint, kompaniya_id bigint, holat text not null default 'faol', rol text);
+    create table public.t2_azolik_ruxsat_qoshimcha (azolik_id bigint, ruxsat text, berilgan boolean);
+    create table public.t2_obyekt (id bigint primary key, kompaniya_id bigint, nom text, yakuniy_qabul_sana date);
+    create table public.t2_obyekt_foydalanuvchi_ruxsat (obyekt_id bigint, foydalanuvchi_id bigint, holat text not null default 'faol');
+    create table public.t2_shartnoma_bog (shartnoma_id bigint, obyekt_id bigint, holat text); create table public.t2_shartnoma_qoshimcha_bog (shartnoma_id bigint, obyekt_id bigint, holat text);
+    alter table public.t2_shartnoma add column holat text not null default 'faol', add column sana date;
+    create function public.t2_platforma_superadmin(p_a bigint) returns boolean language sql stable as $f$ select false $f$;
+    create function public.t2_actor_kompaniya_azo_tekshir(p_k bigint, p_a bigint) returns text language plpgsql as $f$ declare r text;
+    begin select rol into r from public.t2_azolik where kompaniya_id = p_k and foydalanuvchi_id = p_a and holat = 'faol'; if r is null then raise exception 'AZO_EMAS' using errcode = '42501'; end if; return r; end $f$;
     create table public.audit_chaqiruv (k bigint, amal text, matn text, kim text);
     create function public.t2_audit_yoz(p_k bigint, p_amal text, p_tur text, p_id bigint, p_matn text, p_kim text, p_x text) returns void language sql as $f$
       insert into public.audit_chaqiruv values (p_k, p_amal, p_matn, p_kim) $f$;`);
   await db.exec(jadvalDDL('t2_onboarding_command_log')[0].sql);
-  await db.exec(`insert into public.t2_kompaniya values (1,'GC'),(3,'Boshqa');
+  for (const [n, a] of [['t2_permission_catalog_v2', 0], ['t2_role_permissions_v2', 1], ['t2_azolik_permissions_v2', 1], ['t2_permission_allowed_v2', 3], ['t2_require_permission_v2', 3], ['_t2_obyekt_doira_ok', 3], ['_t2_topshiriq_doira', 3]])
+    await db.exec(songiTarif(n, a).sql);
+  // 7 = 1-kompaniya boss; 8 = usta; 5 = pto; 6 = bugalter; 4 = director; 9 = 3-kompaniya boss; 12 = ikkala kompaniyada boss; boshqasi a'zo emas
+  await db.exec(`insert into public.t2_foydalanuvchi select g, 'Kishi ' || g from generate_series(1, 12) g;
+    insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol) values (7,1,'boss'),(8,1,'usta'),(5,1,'pto'),(6,1,'bugalter'),(4,1,'director'),(9,3,'boss'),(12,1,'boss'),(12,3,'boss');
+    insert into public.t2_kompaniya values (1,'GC'),(3,'Boshqa');
     insert into public.t2_shartnoma (id,kompaniya_id,raqam) values (10,1,'A-10'),(11,1,'A-11'),(30,3,'X-30');`);
 
   await db.exec((await sql(MIG + '.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*$/m, ''));
-  await db.exec((await sql(MIG + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*$/m, ''));
+  const eskiAcc = (await sql(MIG + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*$/m, '');
+  await db.exec(eskiAcc);
+
+  // 0. 20270303163000 dan OLDIN (nuqson isboti): begona kompaniya a'zosi va umuman a'zo bo'lmagan odam operation_id bilan eski foizlarni olardi
+  const tarif = async () => (await q1(`select pg_get_functiondef(p.oid) d from pg_proc p where proname = 't2_shartnoma_tolov_param_v1'`)).d;
+  const eskiTarif = await tarif();
+  await db.exec('savepoint nuqson');
+  await yoz({ retention_foiz: 7.5 }, { op: OP(90) });
+  for (const a of [9, 11]) assert.equal((await yoz({ retention_foiz: 1 }, { a, k: 3, sh: 30, op: OP(90) })).ozgarish.retention_foiz.yangi, 7.5);
+  await db.exec('rollback to savepoint nuqson');
+  await db.exec(await sql(MIG2 + '.sql'));
+  for (const x of (await db.query(await sql(MIG2 + '.acceptance.sql'))).rows) assert.equal(x.ok, true, x.tekshiruv);
+  await db.exec(eskiAcc);                                                                          // imzo, huquqlar va so'rov shakli tekshiruvi o'sha
+  assert.notEqual(await tarif(), eskiTarif);
 
   // 1. Boshlang'ich holat: hammasi NULL
   assert.deepEqual(await holat(10), { f: null, b: null, z: null, k: null, v: 1 });
@@ -142,16 +168,33 @@ try {
   r = await yoz({ retention_foiz: 1 }, { k: 3, a: 9, sh: 10, op: OP(23) });                                    // 1-kompaniya shartnomasi 3-kompaniya orqali
   assert.equal(r.code, 'SHARTNOMA_NOT_FOUND');
   assert.equal((await holat(30)).f, null);
-  assert.equal((await yoz({ retention_foiz: 1 }, { a: 8, op: OP(24) })).code, 'WRITE_ROLE_REQUIRED');       // a'zo, yozish roli yo'q
+  // Ruxsat - financial.write: usta, pto (avval yozardi) va director (v2 da umuman ruxsati yo'q) yozmaydi, AI taklifini ham tekshira olmaydi; buxgalter yozadi
+  for (const a of [8, 5, 4]) { await xato({ retention_foiz: 1 }, { a, op: OP(24) }, /PERMISSION_DENIED/); await xato({ retention_foiz: 1 }, { a, manba: 'ai_taklif' }, /PERMISSION_DENIED/); }
   assert.equal((await holat(10)).f, '7');
   // boshqa kompaniya o'z shartnomasiga yozadi
   assert.equal((await yoz({ retention_foiz: 4 }, { k: 3, a: 9, sh: 30, op: OP(25) })).ok, true);
   assert.equal((await holat(30)).f, '4');
 
+  // 10a. Takror javobi: begona va a'zo bo'lmagan odam operation_id ni bilsa ham foizlarni olmaydi; boshqa odam, shartnoma, kompaniya yoki buyruq - OPERATION_ID_BAND
+  assert.equal((await yoz({ retention_foiz: 6.25 }, { a: 6, op: OP(40) })).ozgarish.retention_foiz.yangi, 6.25);
+  assert.equal((await yoz({ retention_foiz: 1 }, { a: 6, op: OP(40) })).ozgarish.retention_foiz.yangi, 6.25);         // o'zi - avvalgi natija
+  await xato({ retention_foiz: 1 }, { a: 9, k: 1, op: OP(40) }, /AZO_EMAS/); await xato({ retention_foiz: 1 }, { a: 11, k: 3, sh: 30, op: OP(40) }, /AZO_EMAS/);
+  await xato({ retention_foiz: 1 }, { a: 8, op: OP(40) }, /PERMISSION_DENIED/);
+  const band = { ok: false, code: 'OPERATION_ID_BAND' };
+  for (const o of [{ a: 9, k: 3, sh: 30 }, { a: 7 }, { a: 6, sh: 11 }]) assert.deepEqual(await yoz({ retention_foiz: 1 }, { ...o, op: OP(40) }), band);
+  await yoz({ retention_foiz: 6.5 }, { a: 12, op: OP(41) });
+  assert.deepEqual(await yoz({ retention_foiz: 1 }, { a: 12, k: 3, sh: 10, op: OP(41) }), band);   // o'sha odam, shartnoma so'ralgan kompaniyaniki emas
+  await db.query(`insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values ($1, 7, 'boshqa_v1', '{"ok": true, "id": "matn-id", "maxfiy": 1}'), ($2, 7, 'shartnoma_tolov_param_v1', '{"ok": true, "ozgarish": {}}'), ($3, 7, 'shartnoma_karta_v1', '{"ok": true, "id": 10, "maxfiy": 1}')`, [OP(42), OP(43), OP(44)]);
+  for (const n of [42, 43, 44]) assert.deepEqual(await yoz({ retention_foiz: 1 }, { op: OP(n) }), band);                  // boshqa buyruq (44 - shartnomasi ham o'sha); shartnomasi noma'lum eski yozuv
+  assert.equal((await holat(10)).f, '6.5');
+
+  // 10b. 20270303163000 rollback: funksiya eski ta'rifiga AYNAN qaytadi
+  await db.exec(await sql(MIG2 + '.rollback.sql')); assert.equal(await tarif(), eskiTarif); await db.exec(eskiAcc);
+
   // 11. Rollback (HAQIQIY fayl): funksiya yo'qoladi, ustun qiymatlari qoladi
   await db.exec((await sql(MIG + '.rollback.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*$/m, ''));
   assert.equal((await q1(`select count(*) n from pg_proc where proname = 't2_shartnoma_tolov_param_v1'`)).n, 0);
-  assert.equal((await holat(10)).f, '7');
+  assert.equal((await holat(10)).f, '6.5');
   await db.exec((await sql(MIG + '.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*$/m, '')); // qayta qo'llash mumkin
   assert.equal((await yoz({ retention_foiz: 8 }, { op: OP(30) })).ok, true);
 
