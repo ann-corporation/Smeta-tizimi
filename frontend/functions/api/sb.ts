@@ -247,6 +247,10 @@ export const onRequestPost: PagesFunction<{
         /* 20261203001300 (egasi 2026-11-06 «smeta — const»): asl smeta + asoslangan o'zgarishlar (qo'shimcha, zamena farqi,
            bajarilmaydi) + «smeta + o'zgarishlar» hosilasi. `stable`; a'zolik + smeta.read RPC ichida. */
         smeta_ozgarish_qatlam_v1: 'obyekt_actor',
+        /* Korrektirovka (20270303220000): nomzodlar, paketlar; F-2 tasdig'idan oldingi ogohlantirishlar. A'zolik + ruxsat RPC ichida ham. */
+        korrektirovka_nomzod_v1: 'obyekt_kompaniya_actor',
+        korrektirovka_ol_v1: 'obyekt_kompaniya_actor',
+        f2_ogoh_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261222400000): akt reestri (obyekt / kompaniya) va qator muhri farqi - view'lar o'rniga keshli RPC (iflos bo'lsa jonli view). `stable`; a'zolik + f2.read / smeta.read RPC ichida. */
         akt_reestr_obyekt_v1: 'obyekt_actor',
         akt_reestr_kompaniya_v1: 'kompaniya_actor',
@@ -632,6 +636,14 @@ export const onRequestPost: PagesFunction<{
           if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
           q.set('p_limit', String(lim));
         }
+      }
+      if (so.soro === 'korrektirovka_ol_v1' || so.soro === 'f2_ogoh_v1') {
+        const kalit = so.soro === 'f2_ogoh_v1' ? 'akt_id' : 'korrektirovka_id';
+        const v = (so as Record<string, unknown>)[kalit];
+        const id = Number(v);
+        const bor = v != null && v !== '';
+        if ((bor || so.soro === 'f2_ogoh_v1') && (!Number.isSafeInteger(id) || id <= 0)) return Response.json({ ok: false, error: `${kalit} noto'g'ri` });
+        if (bor) q.set(so.soro === 'f2_ogoh_v1' ? 'p_akt_id' : 'p_id', String(id));
       }
       if (so.soro === 'sklad_partiya_izi_v1') {
         const { nomi: nomiXom } = so as { nomi?: unknown };
@@ -1218,6 +1230,9 @@ export const onRequestPost: PagesFunction<{
         }
         if (rr.status === 404 && so.soro === 'aosr_ijro_reja_royxat_v1') {
           return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Sifat rejasi va PPR reestri bu bazada hali yoqilmagan.' });
+        }
+        if (rr.status === 404 && (so.soro === 'korrektirovka_nomzod_v1' || so.soro === 'korrektirovka_ol_v1' || so.soro === 'f2_ogoh_v1')) {
+          return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Korrektirovka bu bazada hali yoqilmagan (server yangilanmagan).' });
         }
         /* Sifat va geodeziya (20270212014200): migratsiya hali qo'llanmagan — FUNKSIYA_YOQ (UI eski «noma'lum» holatini sababi bilan ko'rsatadi). */
         if (rr.status === 404 && (so.soro.startsWith('aosr_ijro_geodezist_') || so.soro === 'sklad_kirish_nazorat_royxat_v1' || so.soro === 'yetkazuvchi_qaytarish_royxat_v1' || so.soro === 'aosr_ijro_royxat_v1' || so.soro === 'aosr_fayl_royxat_v1')) {

@@ -573,7 +573,7 @@ export const HUJJAT_TURLARI = {
   },
   shartnoma_ds: {
     kalit: 'shartnoma_ds', nom: 'Qo\u2018shimcha kelishuv (DS) — qo\u2018shimcha ish', nomRu: 'Дополнительное соглашение', holat: 'ishlaydi',
-    eksport: { modul: 'lib/hujjat-boshqa/dop-kelishuv.ts', izoh: 'Tasdiqlangan qo\u2018shimcha ish yozuvidan (smeta o\u2018zgarish qatlami); summa ustamasiz, QQS — hisob-yadro' },
+    eksport: { modul: 'lib/hujjat-boshqa/dop-kelishuv.ts', izoh: 'Tasdiqlangan qo\u2018shimcha ish yozuvidan (smeta o\u2018zgarish qatlami); summa ustamasiz, QQS — hisob-yadro. Bir nechta ish va ularning ro\u2018yxati (korrektirovka paketi): lib/hujjat-boshqa/korrektirovka.ts, pul server yadrosidan' },
     majburiy: [
       { kalit: 'shartnoma', nom: 'Asosiy shartnoma (raqam, sana)', manba: 'shartnoma' },
       { kalit: 'qatorlar', nom: 'Qo\u2018shimcha ish (nom, hajm)', manba: 'smeta' },

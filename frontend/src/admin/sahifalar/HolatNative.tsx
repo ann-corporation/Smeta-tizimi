@@ -60,6 +60,7 @@ const SlichitelniyTsikl = lazy(() => import('./SlichitelniyTsikl').then((m) => (
 const ObosnovaniePanel = lazy(() => import('./ObosnovaniePanel').then((m) => ({ default: m.ObosnovaniePanel })));
 const SmetaVersiyaFarq = lazy(() => import('./SmetaVersiyaFarq').then((m) => ({ default: m.SmetaVersiyaFarq })));
 const VersiyaAlmashtirilganBelgi = lazy(() => import('./SmetaVersiyaFarq').then((m) => ({ default: m.VersiyaAlmashtirilganBelgi })));
+const Korrektirovka = lazy(() => import('../../components/korrektirovka/Korrektirovka').then((m) => ({ default: m.Korrektirovka })));
 const IshVaraq = lazy(() => import('./IshVaraq').then((m) => ({ default: m.IshVaraq })));
 const TransportPanel = lazy(() => import('./TransportPanel').then((m) => ({ default: m.TransportPanel })));
 const NarxDinamikaPanel = lazy(() => import('./NarxDinamikaPanel').then((m) => ({ default: m.NarxDinamikaPanel })));
@@ -535,6 +536,8 @@ export function HolatNative() {
 
         {/* Firuza (egasi 2026-10-25): smeta anatomiyasi — daraxt ustida bir qarashda holat (smeta / fakt / F2 / qoldiq — yagona jami). */}
         {daraxtKorinadi && tree.length > 0 && activeTab === 'smeta' && panellar && <SmetaAnatomiya tree={tree} obyektId={obyektId} />}
+        {/* Smetasi umuman yo'q obyektda ham ko'rinadi: qurilgan ish shu yerdan yoziladi. */}
+        {validId && !loading && !error && activeTab === 'smeta' && panellar && <Korrektirovka obyektId={obyektId} />}
         {daraxtKorinadi && tree.length > 0 && activeTab === 'smeta' && panellar && <MuhrFarqXulosa royxat={muhr.royxat} />}
         {daraxtKorinadi && !loading && !error && activeTab === 'smeta' && panellar && joriy?.id != null && (
           <details className="fz-card" open={ochiqPanel === 'tayyorlik'} onToggle={(e) => setOchiqPanel(e.currentTarget.open ? 'tayyorlik' : null)}>
