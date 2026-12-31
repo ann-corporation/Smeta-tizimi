@@ -5,4 +5,4 @@ for(const [y,x] of S){ if(x.rad&&!x.xato.length)continue; const a=[]; if(x.xatoR
 console.log('-- havola'); for(const [h,x] of Object.entries(j.havolalar)) if(x.rad||x.xatoReq?.length||x.xato?.length) console.log(h,'<-',x.dan,x.nom,x.rad?'RAD':'',(x.xatoReq??[]).join(' ; ').slice(0,300),(x.xato??[]).join().slice(0,200));
 console.log('-- tugma', j.tugmalar.length); for(const t of j.tugmalar) if(!['ok','tanlangan','ochirilgan'].includes(t.holat)||t.xatoReq||t.xato) console.log(t.holat,t.y,'«'+t.nom+'»',t.tasir??'',t.bosX??'',(t.xatoReq??[]).join(' ; ').slice(0,300),(t.xato??[]).join().slice(0,200),'X:',(t.xabar??[]).join('|').slice(0,200));
 console.log('-- ochirilgan izohsiz',j.tugmalar.filter(t=>t.holat==='ochirilgan').map(t=>t.y.replace('/admin/','')+':'+t.nom+(t.izoh?'('+t.izoh.slice(0,60)+')':'')).join('; ').slice(0,2500));
-console.log('-- server',(j.server??[]).map(x=>x.status+' '+x.yol+' '+x.tana.slice(0,120)+' => '+x.javob.slice(0,200)).join('\n')); console.log('tashqi',j.tashqi);
+console.log('-- server',(j.server??[]).map(x=>x.status+' '+x.yol+' '+(x.tana??'').slice(0,120)+' => '+(x.javob??'').slice(0,200)).join('\n')); console.log('tashqi',j.tashqi);
