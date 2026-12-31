@@ -28,6 +28,12 @@ async function tanla(page: Page, nom: string, variant: RegExp | string) {
   await page.getByRole('dialog', { name: nom, exact: true }).getByRole('option', { name: variant }).click();
 }
 
+/** Fayl berilgandan keyin: sahnada fayl ombori (R2) yo'q, shuning uchun FAQAT nusxani omborga qo'yish shu sabab bilan yiqilishi mumkin. Boshqa har qanday 5xx — xato. */
+async function ombordanBoshqa5xxYoq(k: { tin(): Promise<void>; besh(): Array<{ status: number; nom: string; tana: string }> }) {
+  await k.tin();
+  expect(k.besh().filter((j) => !(j.nom.includes('/api/hujjat-yukla') && /R2_CANONICAL/.test(j.tana))).map((j) => `${j.status} ${j.nom} ${j.tana}`)).toEqual([]);
+}
+
 test.describe('M-29', () => {
   test.describe.configure({ mode: 'serial', retries: 0 }); // har qadam oldingisining natijasidan boshlanadi
   test('bugalter obyektga moddiy javobgar shaxsni tayinlaydi, omborchi qabul qiladi va materialni beradi', async ({ page, k, S }) => {
@@ -130,6 +136,7 @@ test.describe('M-29', () => {
     await excel.click();
     const fayl = await tushdi; const yol = await fayl.path();
     expect(fayl.suggestedFilename()).toMatch(/\.xlsx$/); expect(statSync(yol).size).toBeGreaterThan(5000);
+    await ombordanBoshqa5xxYoq(k);
   });
 });
 
@@ -226,6 +233,7 @@ test.describe('Akt va ijro reestri', () => {
       const fayl = await tushdi; expect(fayl.suggestedFilename()).toMatch(tur); expect(statSync(await fayl.path()).size).toBeGreaterThan(2000);
     }
     expect(k.javob.filter((j) => /token_sarfla/.test(j.nom)).map((j) => j.nom)).toEqual([]);
+    await ombordanBoshqa5xxYoq(k);
 
     /* Hamma bo'limni o'qiy olmaydigan rol to'plamni yig'a olmaydi. */
     await kir(k, 'K', 'omborchi', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
