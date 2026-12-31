@@ -65,7 +65,7 @@ const XATO: Record<string, string> = {
 const xato = (code: string, message?: string) => t(XATO[code] ?? message ?? 'AI hozir javob bermadi. Keyinroq qayta urinib ko‘ring.');
 const HOLAT_RANG: Record<AiIsh['holat'], string> = { TAYYOR: 'text-ok', HAJM_KERAK: 'text-warn', ANIQLASH_KERAK: 'text-warn' };
 /** Ishlar ro‘yxati sifatida AI’siz o‘qiladigan fayl turlari (rasm emas). */
-const ROYXAT_FAYLI = /\.(xlsx|xls|xlsm|docx|pdf)$/i;
+const ROYXAT_FAYLI = /\.(xlsx|xls|xlsm|docx|pdf|dxf)$/i;
 const saqlashKalit = (draftId: string) => `smeta-ai:${draftId}`;
 
 type SpeechRec = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };

@@ -5,7 +5,7 @@
 import type { Birlik } from '../smeta-ai/protokol';
 import type { AiIsh } from '../smeta-ai/worker';
 
-export type RoyxatTuri = 'excel' | 'word' | 'pdf' | 'matn';
+export type RoyxatTuri = 'excel' | 'word' | 'pdf' | 'dxf' | 'matn';
 /** Qator faylning qayerida turibdi (ekranda ko'rsatiladi, foydalanuvchi asl hujjat bilan solishtiradi). */
 export type RoyxatManba = { fayl: string; tur: RoyxatTuri; varaq?: string; sahifa?: number; /** 1 dan boshlanadi: Excel qatori / jadval qatori / matn satri */ qator: number };
 
@@ -55,7 +55,7 @@ export type RoyxatIshi = {
 export type OtkazilganSatr = { matn: string; sabab: 'SARLAVHA' | 'JAMI' | 'RESURS' | 'IZOH' | 'TANILMADI' | /** Chizmaning eski tahriri yoki takrori */ 'NUSXA' | /** Excel'da yashirilgan qator yoki ustun */ 'YASHIRIN'; manba: RoyxatManba; /** Ishga o'xshaydi (tanilmagan yoki ichida tushuntirilmagan soni bor): ochiq ko'rsatiladi, foydalanuvchi «ish» yoki «ish emas» deydi. */ oxshash?: true };
 /** Ishlar ro'yxati bo'lmagan sahifa yoki jadval (chizma, tushuntirish xati): satrlari «ishga o'xshaydi» deb so'ralmaydi, sababi bilan sanaladi. */
 export const oxshashsiz = (o: OtkazilganSatr): OtkazilganSatr => { const { oxshash: _, ...y } = o; return y; };
-export type RoyxatXatosi = 'FAYL_TURI' | 'FAYL_KATTA' | 'FAYL_BUZUQ' | 'MATN_QATLAMI_YOQ' | 'JADVAL_TOPILMADI';
+export type RoyxatXatosi = 'FAYL_TURI' | 'DXF_IKKILIK' | 'FAYL_KATTA' | 'FAYL_BUZUQ' | 'MATN_QATLAMI_YOQ' | 'JADVAL_TOPILMADI';
 export type RoyxatNatija = { ishlar: RoyxatIshi[]; otkazilgan: OtkazilganSatr[]; /** Matn qatlami yo'q (skanerlangan) PDF sahifalari */ skanSahifalar: number[]; xato: RoyxatXatosi | null };
 
 export type QatorHolati = 'TAYYOR' | 'TASDIQ' | 'NORMA_YOQ' | 'HAJM_YOQ';

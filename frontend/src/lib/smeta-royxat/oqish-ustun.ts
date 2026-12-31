@@ -115,6 +115,8 @@ export function kopaytmaOl(s: string): number | null {
 /** Ustun sarlavhalarini turlarga ajratadi; ro'yxat sarlavhasi bo'lmasa null. */
 export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const tur = matnlar.map(ustunTuri);
+  // «Позиция | Наименование и техническая характеристика»: nom ustuni alohida bo'lsa, «Позиция» — tartib raqami.
+  if (tur.filter(x => x === 'nom').length > 1) matnlar.forEach((m, i) => { if (/^позиция$/u.test(soz(m))) tur[i] = tur.includes('tartib') ? null : 'tartib'; });
   const bir = (t: UstunTuri) => tur.indexOf(t);
   // «Конструкция | Дефект | Мероприятия по устранению»: ish nomi — bajariladigan ish yozilgan ustun.
   const ishUst = matnlar.findIndex((m, i) => tur[i] === 'nom' && /мероприят|работ|(?<!\p{L})(?:ish|иш)/u.test(soz(m)));

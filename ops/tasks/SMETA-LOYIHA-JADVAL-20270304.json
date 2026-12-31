@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/smeta-loyiha-jadval",
   "base_sha": "2595b077",
-  "status": "in_progress",
+  "status": "ready_for_review",
   "owns": [
     "frontend/src/admin/sahifalar/F2ImportV3.tizim.test.tsx",
     "frontend/src/admin/sahifalar/F2ImportV3.tsx",
@@ -18,8 +18,14 @@
     "frontend/src/lib/f2-moslash-v3/f2v3.worker.ts",
     "frontend/src/lib/f2-moslash-v3/fonda.ts",
     "frontend/src/lib/hujjat-tekshir/oqish-jami.ts",
+    "frontend/src/lib/loyiha-smeta/dxf.ts",
+    "frontend/src/lib/loyiha-smeta/jadval.ts",
+    "frontend/src/lib/loyiha-smeta/pdf-oqish.ts",
     "frontend/src/lib/smeta-anatomiya/akt-daraxt.ts",
     "frontend/src/lib/smeta-anatomiya/varaq.ts",
+    "frontend/src/lib/smeta-royxat/chiziq-katak.ts",
+    "frontend/src/lib/smeta-royxat/loyiha-jadval.test.ts",
+    "frontend/src/lib/smeta-royxat/loyiha-jadval.ts",
     "frontend/src/lib/sverka-1c/tahlil.ts",
     "frontend/yangiliklar/20270304-1700-yopishgan-son.json",
     "ops/tasks/SMETA-LOYIHA-JADVAL-20270304.json"
