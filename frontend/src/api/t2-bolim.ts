@@ -1,6 +1,7 @@
 /** Haqiqiy bo'limlar klienti (egasi 08.12). Shlyuz: /api/company (GET ?bolimlar=, POST bolim_*). Ruxsat va qoidalar bazada (RPC). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { yangiOperationId } from './supabase';
+import { royxatlar, shaklXatosi } from './javob-shakli';
 
 export type BolimAzo = { azolik_id: number; foydalanuvchi_id: number; ism: string | null; login: string; rol: string; rahbar: boolean };
 export type Bolim = { id: number; kalit: string | null; nom: string; nom_ru: string | null; tartib: number; men: boolean; azolar: BolimAzo[] };
@@ -25,6 +26,7 @@ export async function bolimlarOl(kompaniyaId: number): Promise<BolimRoyxat> {
   const r = await fetch('/api/company?bolimlar=' + Number(kompaniyaId));
   const j = await r.json().catch(() => null);
   if (!r.ok || !j || j.ok !== true) throw new BolimXato(j?.code);
+  if (shaklXatosi(j, royxatlar('bolimlar'))) throw new BolimXato('JAVOB_SHAKLI');
   return j as BolimRoyxat;
 }
 export function useBolimlar(kompaniyaId: number | null | undefined) {

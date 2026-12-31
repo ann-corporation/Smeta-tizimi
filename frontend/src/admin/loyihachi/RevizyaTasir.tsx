@@ -1,8 +1,8 @@
 /**
  * Revizya oqimining ko'rinishi: komplekt farqi (nima o'zgardi), ishga berish nakladnoyi (ekranda, bepul chop etiladi) va
- * «bu reviziya nimaga ta'sir qiladi» kartasi. Ta'sir faqat mavjud bog'lanishlar va loyihachi belgilagan bo'limlardan — taxmin yo'q.
+ * «bu reviziya nimaga ta'sir qiladi» kartasi. Ta'sir faqat mavjud bog'lanishlar va loyihachi belgilagan bo'limlardan, varaq belgisining aniq mosligidan (TasirBelgi) — taxmin yo'q.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -16,6 +16,9 @@ import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { murojaatlarOl } from '../../api/t2-tomon';
 import { REESTR_BOSHI, RFI_BOSHI, reestrQatorlari, rfiQatorlari } from '../../lib/loyihachi/hujjat-toplami';
 import { ChopOyna } from './ChopOyna';
+import { nomdaBelgiBormi, varaqAniqBelgi } from '../../lib/loyihachi/varaq-mos';
+import { BelgiIshlari } from './TasirBelgi';
+import { bajarilganSoni, belgiSoni, useBelgiIshlari } from './belgi-holati';
 
 /* ───────────── Komplekt farqi ───────────── */
 const RANG: Record<FarqTuri, string> = { yangi: 'border-ok bg-ok/10 text-ok', ozgargan: 'border-warn bg-warn/10 text-warn', bekor: 'border-border text-text-mute line-through', ozgarishsiz: 'border-border text-text-dim' };
@@ -25,7 +28,7 @@ function Fayl({ r, nom }: { r: RevizyaKorinishi; nom: string }) {
   return <KorishHavola className="text-accent underline" url={hujjatYuklabOlishUrl(r.document_id)} nom={r.fayl} kalit={`doc:${r.document_id}`}>{nom} (rev. {r.revizya})</KorishHavola>;
 }
 
-export function KomplektFarqi({ toplamlar, onOch }: { toplamlar: ToplamKorinishi[]; onOch: (toplamId: number) => void }) {
+export function KomplektFarqi({ toplamlar, onOch, onSolishtir }: { toplamlar: ToplamKorinishi[]; onOch: (toplamId: number) => void; onSolishtir?: (toplamId: number, yangiId: number) => void }) {
   const royxat = komplektFarqi(toplamlar.filter((x) => x.egasi));
   if (!royxat.length) return null;
   return (
@@ -42,7 +45,8 @@ export function KomplektFarqi({ toplamlar, onOch }: { toplamlar: ToplamKorinishi
           <li key={q.toplamId} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1">
             <b>{k.marka}-{q.varaq}</b><span>{t(FARQ_NOMI[q.tur])}</span>
             {q.yangi?.ozgarish_izohi && <span className="text-text-dim">{q.yangi.ozgarish_izohi}</span>}
-            <span className="ml-auto flex flex-wrap gap-2">{q.eski && <Fayl r={q.eski} nom={t('Oldingi')} />}{q.yangi && <Fayl r={q.yangi} nom={t('Yangi')} />}</span>
+            <span className="ml-auto flex flex-wrap gap-2">{q.eski && <Fayl r={q.eski} nom={t('Oldingi')} />}{q.yangi && <Fayl r={q.yangi} nom={t('Yangi')} />}
+              {onSolishtir && q.eski && q.yangi && <button type="button" className="text-accent underline" onClick={() => onSolishtir(q.toplamId, q.yangi!.id)}>{t('Solishtirish')}</button>}</span>
           </li>))}
         </ul>
       </details>))}
@@ -66,6 +70,7 @@ function NakladnoyOyna({ toplam, r, menNom, yop }: { toplam: ToplamKorinishi; r:
 function Jadval({ sarlavha, boshi, qatorlar }: { sarlavha: string; boshi: string[]; qatorlar: string[][] }) {
   return (
     <>
+      <p style={{ textAlign: 'right', fontSize: 11, margin: 0 }}>{'НАМУНА (образец): форма не утверждена'}</p>
       <h2 style={{ textAlign: 'center', fontWeight: 700, margin: '0 0 12px' }}>{sarlavha}</h2>
       <table><thead><tr>{boshi.map((b) => <th key={b}>{b}</th>)}</tr></thead>
         <tbody>{qatorlar.length === 0 ? <tr><td colSpan={boshi.length}>{'Записей нет'}</td></tr> : qatorlar.map((q, i) => <tr key={i}>{q.map((x, j) => <td key={j}>{x}</td>)}</tr>)}</tbody></table>
@@ -114,7 +119,7 @@ export function NakladnoyTugma(p: { toplam: ToplamKorinishi; r: RevizyaKorinishi
 /* ───────────── Ta'sir kartasi ───────────── */
 type Holat<T> = { tur: 'yuklanmoqda' } | { tur: 'yoq' } | { tur: 'xato'; matn: string } | { tur: 'bor'; d: T };
 
-function BolimBelgilash({ kompaniyaId, revizyaId, onSaqlandi }: { kompaniyaId: number; revizyaId: number; onSaqlandi: () => void }) {
+function BolimBelgilash({ kompaniyaId, revizyaId, belgi, onSaqlandi }: { kompaniyaId: number; revizyaId: number; belgi: string | null; onSaqlandi: () => void }) {
   const [h, setH] = useState<Holat<BolimTanlovi>>({ tur: 'yuklanmoqda' });
   const [tanlangan, setTanlangan] = useState<string[]>([]);
   const [qolda, setQolda] = useState('');
@@ -142,17 +147,19 @@ function BolimBelgilash({ kompaniyaId, revizyaId, onSaqlandi }: { kompaniyaId: n
       {h.d.yopiq && <p className="text-text-dim">{t('Obyekt smetasi sizga ochilmagan — bo‘lim nomini qo‘lda yozing.')}</p>}
       <div className="flex max-h-40 flex-col gap-1 overflow-y-auto">{nomlar.map((n) => (
         <label key={n} className="inline-flex items-center gap-2 py-1"><input type="checkbox" checked={tanlangan.includes(n)}
-          onChange={(e) => setTanlangan((s) => (e.target.checked ? [...s, n] : s.filter((x) => x !== n)))} />{n}</label>))}</div>
+          onChange={(e) => setTanlangan((s) => (e.target.checked ? [...s, n] : s.filter((x) => x !== n)))} />{n}
+          {belgi && nomdaBelgiBormi(n, belgi) && <span className="fz-stamp fz-stamp--ok">{t('varaq belgisi mos: {belgi}', { belgi })}</span>}</label>))}</div>
       <input className={`${inp} block w-full`} value={qolda} onChange={(e) => setQolda(e.target.value)} placeholder={t('Boshqa bo‘lim nomi (ixtiyoriy)')} />
       <button type="button" className={tugma} disabled={band} onClick={() => void saqla()}>{t('Bo‘limlarni saqlash')}</button>
     </fieldset>
   );
 }
 
-function Qadam({ soni, nom }: { soni: number; nom: string }) {
+/** `soni` null — noma'lum: «—» (0 emas). */
+function Qadam({ soni, nom }: { soni: number | null; nom: string }) {
   return (
-    <div className={`min-w-0 flex-1 rounded border px-2 py-1.5 text-center ${soni > 0 ? 'border-warn bg-warn/10' : 'border-border text-text-mute'}`}>
-      <div className="text-lg font-semibold tabular-nums">{soni}</div><div className="text-[11px] leading-tight">{nom}</div>
+    <div className={`min-w-0 flex-1 basis-16 rounded border px-2 py-1.5 text-center ${soni != null && soni > 0 ? 'border-warn bg-warn/10' : 'border-border text-text-mute'}`}>
+      <div className="text-lg font-semibold tabular-nums">{soni ?? '—'}</div><div className="text-[11px] leading-tight">{nom}</div>
     </div>
   );
 }
@@ -165,28 +172,35 @@ export function TasirKartasi({ kompaniyaId, toplam, r, koruvchi = false }: { kom
     setH(x.ok ? { tur: 'bor', d: x.natija } : x.code === 'FUNKSIYA_YOQ' ? { tur: 'yoq' } : { tur: 'xato', matn: x.error });
   }, [kompaniyaId, r.id]);
   useEffect(() => { if (ochiq) void ol(); }, [ochiq, ol]);
+  const belgi = useMemo(() => varaqAniqBelgi(toplam.marka, toplam.varaq), [toplam.marka, toplam.varaq]);
+  const B = useBelgiIshlari(kompaniyaId, toplam, r.id, ochiq);
+  const topildi = belgiSoni(B.h);
   const d = h.tur === 'bor' ? h.d : null;
-  const bajarilgan = d ? d.qatorlar.filter((q) => q.fakt_hajm != null && Number(q.fakt_hajm) !== 0).length : 0;
+  const qolda = useMemo(() => new Set((d?.qatorlar ?? []).map((q) => q.qator_id)), [d]);
+  const bajarilgan = d ? bajarilganSoni(d.qatorlar) : 0;
   return (
     <div className="basis-full space-y-2">
       <button type="button" className={ochiq ? tugmaAsosiy : tugma} aria-expanded={ochiq} onClick={() => setOchiq((v) => !v)}>{t('Bu reviziya nimaga ta’sir qiladi')}</button>
       {ochiq && (
         <div className="space-y-2 rounded border border-border p-2" data-testid="tasir-kartasi">
-          {toplam.egasi && r.holat !== 'bekor' && <BolimBelgilash kompaniyaId={kompaniyaId} revizyaId={r.id} onSaqlandi={() => void ol()} />}
+          {toplam.egasi && r.holat !== 'bekor' && <BolimBelgilash kompaniyaId={kompaniyaId} revizyaId={r.id} belgi={belgi} onSaqlandi={() => void ol()} />}
+          <BelgiIshlari kompaniyaId={kompaniyaId} toplam={toplam} r={r} koruvchi={koruvchi} h={B.h} ol={B.ol} qolda={qolda} />
           {h.tur === 'yuklanmoqda' && <p className="text-text-dim">{t('Yuklanmoqda…')}</p>}
           {h.tur === 'yoq' && <p className="text-text-dim">{t('Ta’sir kartasi server yangilangach ochiladi.')}</p>}
           {h.tur === 'xato' && <p role="alert" className="text-danger">{h.matn} <button type="button" className="underline" onClick={() => void ol()}>{t('Qayta urinish')}</button></p>}
           {d && (
             <>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
+                <Qadam soni={topildi} nom={t('Varaq belgisi bo‘yicha ish')} />
                 <Qadam soni={d.bolimlar.length} nom={t('Belgilangan bo‘lim')} />
-                <Qadam soni={d.qatorlar.length} nom={t('Eski varaqqa tayangan smeta ishi')} />
+                <Qadam soni={d.qatorlar.length} nom={t('Qo‘lda bog‘langan smeta ishi')} />
                 <Qadam soni={bajarilgan} nom={t('Shundan bajarilgan')} />
                 <Qadam soni={d.aosr.length} nom="АОСР" />
               </div>
               <p>{d.bolimlar.length + d.qatorlar.length + d.aosr.length === 0
-                ? t('Bog‘langan ish topilmadi. Bo‘lim belgilanmagan va smeta qatori yoki АОСР bu varaqqa bog‘lanmagan.')
+                ? (topildi ? t('Qo‘lda bog‘langan ish yo‘q — yuqoridagi ishlar varaq belgisi bo‘yicha topildi.') : t('Qo‘lda bog‘langan ish yo‘q: bo‘lim belgilanmagan va smeta qatori yoki АОСР bu varaqqa bog‘lanmagan.'))
                 : t('Eski varaq bo‘yicha qilingan {ish} ta ish va {aosr} ta АОСР qayta ko‘rilishi kerak.', { ish: bajarilgan, aosr: d.aosr.length })}</p>
+              {d.qatorlar.length + d.aosr.length > 0 && <div className="font-semibold">{t('Qo‘lda bog‘langan (eski revizyaga)')}</div>}
               {d.bolimlar.length > 0 && <p><b>{t('Bo‘limlar')}:</b> {d.bolimlar.join('; ')}</p>}
               <ul className="space-y-1">
                 {d.qatorlar.map((q, i) => (

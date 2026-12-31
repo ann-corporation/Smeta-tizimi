@@ -42,6 +42,7 @@ export function TenderTahrir({ ochiq, kompaniyaId, tahrir, onYop, onSaqlandi }: 
   const [qabul, setQabul] = useState<number[]>([]);
   const [qatorlar, setQatorlar] = useState<Qator[]>([bosh()]);
   const [yetkazuvchilar, setYetkazuvchilar] = useState<TenderYetkazuvchi[]>([]);
+  const [yetXato, setYetXato] = useState(false);
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
   const [zayavkalar, setZayavkalar] = useState<ProcurementRequest[] | null>(null);
   const [zTanla, setZTanla] = useState<number[]>([]);
@@ -52,7 +53,7 @@ export function TenderTahrir({ ochiq, kompaniyaId, tahrir, onYop, onSaqlandi }: 
   useEffect(() => {
     if (!ochiq) return;
     setOp(yangiOperationId());
-    void tenderYetkazuvchilarOl(kompaniyaId).then((r) => { if (r.ok) setYetkazuvchilar(r.natija.qatorlar); });
+    void tenderYetkazuvchilarOl(kompaniyaId).then((r) => { setYetXato(!r.ok); if (r.ok) setYetkazuvchilar(r.natija.qatorlar); });
     void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => setObyektlar(r.qatorlar || []));
     if (!tahrir) {
       /* Sukut muddatlar (yangi tender): savol — 3 kun, taklif — 7 kun, soat 18:00 (o'zgartirish mumkin). */
@@ -161,7 +162,8 @@ export function TenderTahrir({ ochiq, kompaniyaId, tahrir, onYop, onSaqlandi }: 
           </div>
           {doira === 'taklif' && (
             <div className="mt-2 grid max-h-40 gap-1 overflow-auto sm:grid-cols-2">
-              {yetkazuvchilar.length === 0 && <p className="text-[12px] text-text-mute">{t('Faol aloqadagi yetkazuvchi yo‘q. Avval «Tomonlar» orqali aloqa o‘rnating yoki ochiq e’lonni tanlang.')}</p>}
+              {yetXato && <p role="alert" className="text-[12px] text-warn">{t('Yetkazuvchilar ro‘yxati o‘qilmadi. Oynani yopib, qayta oching.')}</p>}
+              {!yetXato && yetkazuvchilar.length === 0 && <p className="text-[12px] text-text-mute">{t('Faol aloqadagi yetkazuvchi yo‘q. Avval «Tomonlar» orqali aloqa o‘rnating yoki ochiq e’lonni tanlang.')}</p>}
               {yetkazuvchilar.map((y) => (
                 <label key={y.kompaniya_id} className="flex items-center gap-2 rounded border border-border px-2 py-1 text-[12.5px]">
                   <input type="checkbox" checked={qabul.includes(y.kompaniya_id)} onChange={(e) => setQabul(e.target.checked ? [...qabul, y.kompaniya_id] : qabul.filter((x) => x !== y.kompaniya_id))} />
