@@ -18,14 +18,14 @@ export type ParkMashina = {
   id: number; nomi: string; davlat_raqami: string | null; turi: string | null; tur_kod: string | null; egalik: string | null; holat: 'faol' | 'remontda' | 'nofaol'; texnika_id: number | null; versiya: number;
   km: number | null; km_sana: string | null; km_manba: 'karta' | 'reys' | null; motosoat: number | null; soat_sana: string | null; soat_manba: 'karta' | 'reys' | null; qoidalar: ToQoida[]; ochiq: OchiqTamir[];
 };
-export type TamirQism = { id: number; harakat_id: number | null; sana: string | null; nomi: string | null; birligi: string | null; miqdor: number | null; qaytgan: number | null; ombor: string | null; /** Ombor yozuvi o'chirilgan. */ yoq: boolean; /** Ombor uni teskari qilgan yoki to'liq qaytarib olgan. */ bekor: boolean };
+export type TamirQism = { id: number; harakat_id: number | null; sana: string | null; nomi: string | null; birligi: string | null; miqdor: number | null; qaytgan: number | null; ombor: string | null; /** Ombor yozuvi o'chirilgan. */ yoq: boolean; /** Ombor uni teskari qilgan yoki to'liq qaytarib olgan. */ bekor: boolean; /** Ombor yozuvini ko'rishga ruxsat yo'q yoki u boshqa (yopiq) obyektniki: faqat borligi keladi. */ yopiq?: boolean };
 export type Tamir = {
   id: number; mashina_id: number; obyekt_id: number | null; obyekt: string | null; prostoy_id: number | null; prostoy: { id: number; sana: string; soat: number; holat: string } | null; buzilgan_sana: string; xabar_bergan: string | null; tavsif: string | null; yopiq: boolean;
   km: number | null; motosoat: number | null; toxtagan_dan: string | null; toxtagan_gacha: string | null; toxtagan_kun: number | null; nima_qilindi: string | null; bajaruvchi_turi: 'oz' | 'tashqi' | null; bajaruvchi: string | null;
   tugagan_sana: string | null; holat: TamirHolat; bekor_sabab: string | null; versiya: number; qismlar: TamirQism[];
 };
 export type ToYozuv = { id: number; qoida_id: number; nom: string; sana: string; km: number | null; motosoat: number | null; boshlangich: boolean; bajaruvchi: string | null; izoh: string | null; holat: 'amalda' | 'bekor'; bekor_sabab: string | null };
-export type HisoblagichQaydi = { id: number; sana: string; km: number | null; motosoat: number | null; eski_km: number | null; eski_motosoat: number | null; izoh: string | null };
+export type HisoblagichQaydi = { id: number; sana: string; km: number | null; motosoat: number | null; eski_km: number | null; eski_motosoat: number | null; /** Shu qayddan keyingi karta qiymati; km dan farq qilsa — qayd kartani o'zgartirmagan. */ karta_km?: number | null; karta_motosoat?: number | null; izoh: string | null };
 export type MashinaKartasi = { bugun: string; mashina: ParkMashina; tamirlar: Tamir[]; tamirlar_jami: number; yozuvlar: ToYozuv[]; yozuvlar_jami: number; hisoblagich: HisoblagichQaydi[] };
 export type Bandlik = { tamir_id: number; mashina_id: number; nomi: string; davlat_raqami: string | null; obyekt_id: number | null; dan: string; gacha: string | null; ochiq: boolean };
 export type OmborChiqim = { id: number; sana: string; nomi: string; birligi: string | null; miqdor: number; qaytgan: number; kimga: string | null; izoh: string | null; ombor: string | null; obyekt: string | null };
@@ -101,7 +101,7 @@ export const obyektdaToxtagan = (l: readonly Bandlik[], obyektId: number, jurnal
   l.filter((b) => bandmi(b, sana) && (b.obyekt_id === obyektId || jurnalMashinalari.has(b.mashina_id)));
 
 /** Qismdan haqiqatda ketgani: ombor chiqimi − omborga qaytgani. Yozuv yo'q yoki bekor — null (noma'lum). */
-export const qismMiqdori = (q: Pick<TamirQism, 'miqdor' | 'qaytgan' | 'yoq' | 'bekor'>): number | null => (q.yoq || q.bekor || q.miqdor == null ? null : aniq(q.miqdor - (q.qaytgan ?? 0)));
+export const qismMiqdori = (q: Pick<TamirQism, 'miqdor' | 'qaytgan' | 'yoq' | 'bekor' | 'yopiq'>): number | null => (q.yopiq || q.yoq || q.bekor || q.miqdor == null ? null : aniq(q.miqdor - (q.qaytgan ?? 0)));
 
 /** Kiritilgan matn -> son: bo'sh — null (noma'lum), noto'g'ri yoki manfiy — undefined. Vergul ham qabul. */
 export function sonKirit(v: string): number | null | undefined {

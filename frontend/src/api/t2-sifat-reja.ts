@@ -24,6 +24,7 @@ export const REJA_XATO: Readonly<Record<string, string>> = {
   REVIZIYA_BOR: 'Bu hujjatning tasdiqlanmagan yangi reviziyasi bor — avval uni yakunlang.',
   TASDIQLADI_KERAK: 'Kim tasdiqlaganini yozing.',
   TASDIQ_SANA_KERAK: 'Tasdiqlangan sanani yozing.',
+  AMAL_OLDINGIDAN_ERTA: 'Yangi reviziya amaldagisi kuchga kirgan kundan oldin boshlanmaydi. Sanani tekshiring yoki oldingi reviziyani sabab bilan bekor qiling.',
   NUQTA_BOR: 'Bu ishda shunday nuqta allaqachon bor.',
   DALIL_KUTILADI: 'Bu nuqta tizimdagi hujjat bilan yopiladi — qo‘lda belgilanmaydi.',
   BELGI_BOR: 'Nuqta qabul qilingan. Avval belgini sabab bilan yeching.',

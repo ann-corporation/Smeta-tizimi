@@ -68,6 +68,9 @@ describe('PPR bo‘limi', () => {
     expect(f.textContent).toContain('Oldingi reviziya (0) shu kundan almashtirilgan bo‘ladi.');
     expect(within(f).getByTestId('ppr-tasdiq-saqla')).toHaveProperty('disabled', true);
     fireEvent.change(within(f).getByLabelText(/Kim tasdiqlagan/), { target: { value: 'Bosh muhandis' } });
+    // Oldingi reviziya 05.01.2027 dan amalda: undan erta boshlanadigan reviziya yuborilmaydi (bo'sh sana — tasdiqlangan kundan)
+    fireEvent.change(within(f).getByLabelText('Tasdiqlangan sana'), { target: { value: '2027-01-04' } });
+    expect(within(f).getByTestId('ppr-tasdiq-saqla')).toHaveProperty('disabled', true); expect(f.textContent).toContain('Oldingi reviziya 2027-01-05 dan amal qiladi');
     fireEvent.change(within(f).getByLabelText('Tasdiqlangan sana'), { target: { value: '2027-03-09' } });
     fireEvent.click(within(f).getByTestId('ppr-tasdiq-saqla'));
     await waitFor(() => expect(m.ppr).toHaveBeenCalledTimes(1));

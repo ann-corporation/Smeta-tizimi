@@ -17,6 +17,8 @@ type Kimda = { qatorlar: AsbobQolda[]; xodimlar: AsbobXodim[]; shaxs: boolean; y
 const SAHIFA = 50;
 const BOSH: readonly AsbobXodim[] = [];
 const Belgi = ({ rang, children }: { rang: 'ok' | 'warn' | 'danger'; children: React.ReactNode }) => <span className={`fz-stamp fz-stamp--${rang}`}>{children}</span>;
+/** O'qish xatosi: qayta urinish tugmasi bilan — aks holda bo'lim sahifa yangilanmaguncha xato holatida qolardi. */
+const OqishXatosi = ({ matn, qayta }: { matn: string; qayta: () => void }) => <div className="flex flex-wrap items-center gap-2"><p role="alert" className="m-0 text-[13px] text-danger">{matn}</p><button type="button" className="fz-btn min-h-[44px]" onClick={qayta}>{t('Qayta urinish')}</button></div>;
 const Yuklash = () => <p className="m-0 text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</p>;
 
 export function OmborAsbob({ kompaniyaId, kompaniyaNomi, skladId, skladNomi, skladlar, obyektlar, yozishMumkin, servis = ASBOB_SERVIS }: {
@@ -68,7 +70,7 @@ export function OmborAsbob({ kompaniyaId, kompaniyaNomi, skladId, skladNomi, skl
       {oxirgi != null && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2 text-[13px]"><span>{t('Yozildi: akt № {n}', { n: oxirgi })}</span>
         <button type="button" className="fz-btn min-h-[44px]" onClick={() => void aktKorsat(oxirgi)}><FileText size={16} aria-hidden="true" />{t('Aktni ko‘rish')}</button></div>}
       <div role="tablist" aria-label={t('Asboblar bo‘limi')} className="flex gap-1 rounded-lg border border-border p-1">{tab('kimda', t('Kimda'))}{tab('royxat', t('Ro‘yxat'))}{tab('tarix', t('Tarix'))}</div>
-      {xato && <p role="alert" className="m-0 text-[13px] text-danger">{xato.matn}</p>}
+      {xato && <OqishXatosi matn={xato.matn} qayta={() => setYangilash((n) => n + 1)} />}
 
       {korinish === 'kimda' && !xato && (kimda ? <KimdaKorinish shaxs={kimda.shaxs} yashirinSoni={kimda.yashirin} qatorlar={kimda.qatorlar} yozishMumkin={yozishMumkin} onAmal={(tur, lotlar) => setOyna({ tur, lotlar })} onKartochka={kimda.shaxs ? (k) => void kartochka(k) : undefined} /> : <Yuklash />)}
       {korinish === 'royxat' && <RoyxatKorinish kompaniyaId={kompaniyaId} skladId={skladId} servis={servis} yangilash={yangilash} yozishMumkin={yozishMumkin && !!kimda} onOyna={setOyna} onTarix={(x) => { setTarixAsbob(x); setKorinish('tarix'); }} onOzgardi={() => setYangilash((n) => n + 1)} />}
@@ -124,19 +126,19 @@ function GuruhKarta({ g, boyicha, yozishMumkin, onAmal, onKartochka }: { g: Guru
 }
 
 function RoyxatKorinish({ kompaniyaId, skladId, servis, yangilash, yozishMumkin, onOyna, onTarix, onOzgardi }: { kompaniyaId: number; skladId: number; servis: AsbobServis; yangilash: number; yozishMumkin: boolean; onOyna: (o: Oyna) => void; onTarix: (a: Asbob) => void; onOzgardi: () => void }) {
-  const [qidir, setQidir] = useState(''); const [filtr, setFiltr] = useState(''); const [chegara, setChegara] = useState(SAHIFA);
+  const [qidir, setQidir] = useState(''); const [filtr, setFiltr] = useState(''); const [chegara, setChegara] = useState(SAHIFA); const [qayta, setQayta] = useState(0);
   const [d, setD] = useState<{ jami: number; xulosa: AsbobXulosa; qatorlar: Asbob[] } | null>(null); const [xato, setXato] = useState<string | null>(null);
   useEffect(() => {
     let faol = true;
     const f = { ...(qidir.trim() ? { qidir: qidir.trim() } : {}), ...(filtr === 'kechikkan' || filtr === 'qiyoslash' || filtr === 'yopiq_ombor' ? { belgi: filtr } : filtr ? { joy: filtr } : {}) };
     const id = setTimeout(() => { void servis.royxat(kompaniyaId, skladId, f, chegara, 0).then((r) => { if (!faol) return; if (r.ok) { setD(r); setXato(null); } else setXato(asbobXatoMatni(r)); }); }, qidir ? 300 : 0);
     return () => { faol = false; clearTimeout(id); };
-  }, [kompaniyaId, skladId, servis, yangilash, qidir, filtr, chegara]);
+  }, [kompaniyaId, skladId, servis, yangilash, qidir, filtr, chegara, qayta]);
   const otkaz = useYuborish({ kompaniyaId, skladId, servis });
   /** Yopilgan ombordagi karta tanlangan (faol) omborga o'tadi — qo'ldagilari bilan. */
   const otkazish = async (a: Asbob) => { if (await otkaz.yubor('tahrir', { asbob_id: a.id, versiya: a.versiya, yangi_sklad_id: skladId }) != null) { toast(t('Asbob shu omborga o‘tkazildi'), 'ok'); onOzgardi(); } };
-  if (xato) return <p role="alert" className="m-0 text-[13px] text-danger">{xato}</p>;
-  if (!d) return <Yuklash />;
+  const xatosi = xato ? <OqishXatosi matn={xato} qayta={() => { setXato(null); setQayta((n) => n + 1); }} /> : null;
+  if (!d) return xatosi ?? <Yuklash />;
   const x = d.xulosa, yopiq = filtr === 'yopiq_ombor';
   return <>
     <p className="m-0 text-[13px] text-text-dim">{t('Hisobda: {a} nom, {m} ta; odamlarda: {q} ta; shikastlangan yoki ta’mirda: {y} ta', { a: x.asboblar, m: x.mavjud, q: x.qolda, y: x.yaroqsiz })}</p>
@@ -147,6 +149,7 @@ function RoyxatKorinish({ kompaniyaId, skladId, servis, yangilash, yozishMumkin,
       <option value="yaroqsiz">{t('Shikastlangan')}</option><option value="tamir">{t('Ta’mirda')}</option><option value="yoqolgan">{t('Yo‘qolgan')}</option><option value="chiqarilgan">{t('Hisobdan chiqarilgan')}</option>
       <option value="yopiq_ombor">{t('Yopilgan ombordagilar')}</option>
     </select>
+    {xatosi}
     {otkaz.xato && <p role="alert" className="fz-note fz-note--danger m-0">{otkaz.xato}</p>}
     <ul className="m-0 flex list-none flex-col gap-2 p-0">{d.qatorlar.map((a) => <AsbobKartasi key={a.id} a={a} yozishMumkin={yozishMumkin} onOyna={onOyna} onTarix={onTarix} otkazish={yopiq ? () => void otkazish(a) : undefined} band={otkaz.band} />)}</ul>
     {!d.qatorlar.length && <p className="m-0 text-[13px] text-text-mute">{qidir || filtr ? t('Mos asbob topilmadi.') : t('Hali asbob kiritilmagan. «Yangi asbob» tugmasi bilan boshlang.')}</p>}
@@ -179,19 +182,19 @@ function AsbobKartasi({ a, yozishMumkin, onOyna, onTarix, otkazish, band }: { a:
 function TarixKorinish({ kompaniyaId, skladId, servis, yangilash, asbob, yozishMumkin, onHammasi, onAkt, onOzgardi }: {
   kompaniyaId: number; skladId: number; servis: AsbobServis; yangilash: number; asbob: Asbob | null; yozishMumkin: boolean; onHammasi: () => void; onAkt: (operatsiyaId: number) => void; onOzgardi: () => void;
 }) {
-  const [d, setD] = useState<{ jami: number; qatorlar: AsbobHarakat[] } | null>(null); const [yuklash, setYuklash] = useState<string | null>(null); const [chegara, setChegara] = useState(SAHIFA);
+  const [d, setD] = useState<{ jami: number; qatorlar: AsbobHarakat[] } | null>(null); const [yuklash, setYuklash] = useState<string | null>(null); const [chegara, setChegara] = useState(SAHIFA); const [qayta, setQayta] = useState(0);
   const { band, xato, yubor } = useYuborish({ kompaniyaId, skladId, servis }); const asbobId = asbob?.id;
   useEffect(() => {
     let faol = true;
     void servis.tarix(kompaniyaId, skladId, { asbobId, limit: chegara }).then((r) => { if (!faol) return; if (r.ok) { setD(r); setYuklash(null); } else setYuklash(asbobXatoMatni(r)); });
     return () => { faol = false; };
-  }, [kompaniyaId, skladId, servis, yangilash, asbobId, chegara]);
+  }, [kompaniyaId, skladId, servis, yangilash, asbobId, chegara, qayta]);
   const bekor = async (h: AsbobHarakat) => {
     const sabab = await matnSora({ matn: t('«{nom}» yozuvi bekor qilinadi, asbob oldingi joyiga qaytadi. Nega?', { nom: h.nom }), yorliq: t('Sababi'), majburiy: true, minUzunlik: 3, tasdiqMatni: t('Yozuvni bekor qilish') });
     if (sabab == null || sabab.trim().length < 3) return;
     if (await yubor('storno', { harakat_id: h.id, sabab: sabab.trim() }) != null) { toast(t('Yozuv bekor qilindi'), 'ok'); onOzgardi(); }
   };
-  if (yuklash) return <p role="alert" className="m-0 text-[13px] text-danger">{yuklash}</p>;
+  if (yuklash) return <OqishXatosi matn={yuklash} qayta={() => { setYuklash(null); setQayta((n) => n + 1); }} />;
   if (!d) return <Yuklash />;
   return <>
     {asbob && <div className="flex flex-wrap items-center justify-between gap-2"><b className="min-w-0 break-words text-[14px]">{asbobNomi(asbob)}</b><button type="button" className="fz-btn min-h-[44px]" onClick={onHammasi}>{t('Hamma asboblar tarixi')}</button></div>}

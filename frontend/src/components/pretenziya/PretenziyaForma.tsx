@@ -8,8 +8,8 @@ import { toast } from '../../umumiy/ui/Toast';
 import { MAVZULAR, MAVZU_NOMI, YONALISHLAR, YONALISH_NOMI, qarshiTomonlar, sanaliMi, shaklXatosi, type Holat, type ManbaShartnoma, type Mavzu, type PretenziyaManba, type PretenziyaShakl } from '../../lib/pretenziya/model';
 import { Maydon, kirish, matnKirish, tugma, xatoMatni } from './umumiy';
 
-export function PretenziyaForma({ shartnoma, manba, bosh, joriy, bugun, band, onSaqla, onYop }: {
-  shartnoma: ManbaShartnoma; manba: PretenziyaManba; bosh: PretenziyaShakl;
+export function PretenziyaForma({ shartnoma, manba, bosh, obyektNom = null, joriy, bugun, band, onSaqla, onYop }: {
+  shartnoma: ManbaShartnoma; manba: PretenziyaManba; bosh: PretenziyaShakl; /** Tahrirda qayddagi obyekt nomi: u shartnomadan uzilgan bo'lsa ham tanlovda qoladi. */ obyektNom?: string | null;
   /** Tahrirdagi holat; null — yangi qayd. */
   joriy: Holat | null; bugun: string; band: boolean;
   onSaqla: (f: PretenziyaShakl, tomonRol: string | null) => void; onYop: () => void;
@@ -20,6 +20,7 @@ export function PretenziyaForma({ shartnoma, manba, bosh, joriy, bugun, band, on
   // Tahrirda qayddagi tomon shartnomadan olib tashlangan bo'lsa ham ro'yxatda qoladi (nusxasi saqlangan).
   const qarshi = qarshiTomonlar(shartnoma);
   const tomonlar = qarshi.some((x) => x.nom === f.tomonNom) || !f.tomonNom ? qarshi : [...qarshi, { nom: f.tomonNom, rol: null, inn: null, biz: false }];
+  const obyektlar = f.obyektId == null || shartnoma.obyektlar.some((o) => o.id === f.obyektId) ? shartnoma.obyektlar : [...shartnoma.obyektlar, { id: f.obyektId, nom: obyektNom ?? `#${f.obyektId}` }];
   const hujjatlar = manba.dalillar.hujjat ?? [];
   const saqla = () => {
     const x = shaklXatosi(f, bugun, joriy);
@@ -41,7 +42,7 @@ export function PretenziyaForma({ shartnoma, manba, bosh, joriy, bugun, band, on
         <Maydon nom={t('Qarshi tomon')}><select className={kirish} value={f.tomonNom} onChange={(e) => oz({ tomonNom: e.target.value })}>
           <option value="">{t('— tanlang —')}</option>{tomonlar.map((q, i) => <option key={`${i}|${q.nom}`} value={q.nom}>{q.nom}{q.rol ? ` (${q.rol})` : ''}</option>)}</select></Maydon>
         <Maydon nom={t('Obyekt (ixtiyoriy)')}><select className={kirish} value={f.obyektId ?? ''} onChange={(e) => oz({ obyektId: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">{t('Butun shartnoma bo‘yicha')}</option>{shartnoma.obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></Maydon>
+          <option value="">{t('Butun shartnoma bo‘yicha')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></Maydon>
         <Maydon nom={t('Xat raqami')}><input className={kirish} maxLength={60} value={f.raqam} onChange={(e) => oz({ raqam: e.target.value })} /></Maydon>
         <Maydon keng nom={t('Nima buzilgan (xatga rus tilida tushadi)')}><textarea className={matnKirish} rows={4} maxLength={4000} value={f.matn} onChange={(e) => oz({ matn: e.target.value })} /></Maydon>
         <Maydon keng nom={t('Talab')}><textarea className={matnKirish} rows={2} maxLength={2000} value={f.talab} onChange={(e) => oz({ talab: e.target.value })} /></Maydon>

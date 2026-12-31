@@ -65,10 +65,12 @@ export function PretenziyaDalillar({ kompaniyaId, tafsil, ochiqTahrir, band, onO
   const faylYukla = async (file: File | undefined) => {
     if (!file || yuklanmoqda) return;
     setYuklanmoqda(true);
-    const r = await shartnomaFaylYukla({ file, kompaniyaId, shartnomaId: p.shartnomaId, tur: 'ilova', hujjatTuri: 'pretenziya' });
-    setYuklanmoqda(false);
+    let r: Awaited<ReturnType<typeof shartnomaFaylYukla>>;
+    try { r = await shartnomaFaylYukla({ file, kompaniyaId, shartnomaId: p.shartnomaId, tur: 'ilova', hujjatTuri: 'pretenziya' }); }
+    catch (e) { r = { ok: false, xato: e instanceof Error ? e.message : 'Saqlab bo‘lmadi.' }; }
+    finally { setYuklanmoqda(false); }
     if (!r.ok) { toast(`${file.name}: ${t(r.xato)}`, 'danger'); return; }
-    await onOzgar({ qosh: [{ tur: 'hujjat', id: r.documentId }] });
+    if (!await onOzgar({ qosh: [{ tur: 'hujjat', id: r.documentId }] })) toast(t('Fayl shartnoma hujjatlariga saqlandi, lekin dalilga biriktirilmadi: «Dalil qo‘shish» orqali tanlang, qayta yuklamang.'), 'warn');
   };
 
   return (
@@ -81,10 +83,10 @@ export function PretenziyaDalillar({ kompaniyaId, tafsil, ochiqTahrir, band, onO
             <li key={d.id} className="flex items-center justify-between gap-2 border-t border-border/40 py-1" data-testid="dalil">
               <span className="min-w-0 break-words">{d.malumot?.documentId != null ? <a className="text-accent hover:underline" href={hujjatYuklabOlishUrl(d.malumot.documentId)} download>{dalilMatni(d.tur, d.malumot)}</a> : dalilMatni(d.tur, d.malumot)}
                 {d.malumot && !d.malumot.amalda && <b className="ml-1 text-warn">{t('yozuv keyin bekor qilingan')}</b>}
-                <TolovBelgi x={tolovi(d.tur, d.manbaId)} bogsiz={tolov?.bogsiz ?? 0} /></span>
-              {ochiqTahrir && <button type="button" className={`${tugma} fz-btn--ghost shrink-0`} disabled={band} onClick={() => { setOlish(d); setSabab(''); }}>{t('Olish')}</button>}
+                {!d.malumot?.yopiq && <TolovBelgi x={tolovi(d.tur, d.manbaId)} bogsiz={tolov?.bogsiz ?? 0} />}</span>
+              {ochiqTahrir && !d.malumot?.yopiq && <button type="button" className={`${tugma} fz-btn--ghost shrink-0`} disabled={band} onClick={() => { setOlish(d); setSabab(''); }}>{t('Olish')}</button>}
             </li>))}</ul></div>))}
-      {olish && (
+      {ochiqTahrir && olish && (
         <div className="mt-2 rounded-md border border-border p-2">
           <p className="m-0">{t('Dalil pretenziyadan olinadi, yozuvning o‘zi o‘chmaydi')}: {dalilMatni(olish.tur, olish.malumot)}</p>
           {p.holat !== 'qoralama' && <input className={`${kirish} mt-1`} aria-label={t('Olish sababi')} placeholder={t('Olish sababi')} maxLength={500} value={sabab} onChange={(e) => setSabab(e.target.value)} />}
@@ -95,7 +97,7 @@ export function PretenziyaDalillar({ kompaniyaId, tafsil, ochiqTahrir, band, onO
           <button type="button" className={tugma} onClick={() => setTanlash(true)}>{t('Dalil qo‘shish')}</button>
           <label className={`${tugma} inline-flex cursor-pointer items-center`}>{yuklanmoqda ? t('Yuklanmoqda…') : t('Fayl yuklash')}<input type="file" className="sr-only" disabled={yuklanmoqda || band} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; void faylYukla(x); }} /></label>
         </div>)}
-      {tanlash && (
+      {ochiqTahrir && tanlash && (
         <div className="mt-2 rounded-md border border-border p-2" data-testid="dalil-tanlash">
           {!manba && <div className="skel h-16 rounded-md" aria-busy="true" />}
           {manba && !manba.ok && <p role="alert" className="m-0 text-danger">{xatoMatni(manba)}</p>}

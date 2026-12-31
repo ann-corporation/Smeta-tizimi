@@ -88,5 +88,9 @@ describe('M29Kompaniya', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excel svod' }));
     await waitFor(() => expect(M.yukla).toHaveBeenCalled());
     expect(M.token.mock.calls[0][0]).toMatchObject({ kompaniyaId: 1, hujjat: 'M-29' });
+    // Tayyorlanayotganda ikkinchi bosish ikkinchi to'lov so'rovini ochmaydi; tugagach (xato bo'lsa ham) tugma yana ochiladi
+    let tugat: (x: unknown) => void = () => {}; M.token.mockReset(); M.token.mockImplementation(() => new Promise((_, rad) => { tugat = rad; }));
+    const b = screen.getByRole('button', { name: 'Excel svod' }) as HTMLButtonElement; await waitFor(() => expect(b.disabled).toBe(false));
+    fireEvent.click(b); fireEvent.click(b); expect(M.token).toHaveBeenCalledTimes(1); expect(b.disabled).toBe(true); tugat(new Error('uzildi')); await waitFor(() => expect(b.disabled).toBe(false));
   });
 });

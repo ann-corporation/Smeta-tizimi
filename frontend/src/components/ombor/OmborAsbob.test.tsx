@@ -96,6 +96,22 @@ describe('OmborAsbob', () => {
   });
 });
 
+describe('OmborAsbob — o‘qish xatosi bo‘limni qulflamaydi', () => {
+  const X = { ok: false, code: 'NETWORK' }; const qayta = () => fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
+  it('ro‘yxat: xatodan keyin qidiruv maydoni va matni joyida, qayta urinish ishlaydi', async () => {
+    const asl = servis().royxat; const s = och(servis({ royxat: vi.fn().mockImplementationOnce(asl).mockResolvedValueOnce(X).mockImplementation(asl) }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Ro‘yxat' })); await screen.findByTestId('asbob-1');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dre' } }); await screen.findByRole('alert');
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('dre'); qayta(); await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(s.royxat).toHaveBeenLastCalledWith(1, 9, { qidir: 'dre' }, 50, 0);
+  });
+  it('kimda va tarix: qayta urinish', async () => {
+    const b = servis(); och(servis({ kimda: vi.fn().mockResolvedValueOnce(X).mockImplementation(b.kimda), tarix: vi.fn().mockResolvedValueOnce(X).mockImplementation(b.tarix) }));
+    await screen.findByRole('alert'); qayta(); expect(await screen.findByTestId('kimda-k1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Tarix' })); await screen.findByRole('alert'); qayta(); expect(await screen.findByTestId('harakat-11')).toBeTruthy();
+  });
+});
+
 describe('OmborAsbob — shaxs ma’lumoti va yopilgan ombor', () => {
   it('ombor/kadr ruxsatisiz: «hech kimda yo‘q» deyilmaydi — sababi aytiladi, kartochka tugmasi yo‘q', async () => {
     och(servis({ kimda: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', shaxs: false, qatorlar: [], xodimlar: [] })) }), false);

@@ -47,15 +47,15 @@ export function PretenziyaKarta({ kompaniyaId, id, bugun, onOzgardi, onYop, onXa
     if (band) return false;
     setBand(true); const x = await ish(); setBand(false);
     if (!x.ok) { toast(xatoMatni(x), 'danger'); if (x.code === 'STALE_VERSION') void yukla(); return false; }
-    op.tozala(); toast(matn, 'ok'); setTahrir(false); setA(null); void yukla(); onOzgardi();
+    op.tozala(); toast(matn, 'ok'); setTahrir(false); setA(null); setManba(null); void yukla(); onOzgardi();
     return true;
   };
-  /** Tahrir va javob shakli uchun manba (a'zolar, hujjatlar) faqat kerak bo'lganda o'qiladi. */
-  const manbaOl = async (shartnomaId: number) => {
-    if (manba) return true;
+  /** Tahrir va javob shakli uchun manba (a'zolar, hujjatlar) faqat kerak bo'lganda o'qiladi; har saqlashdan keyin yangilanadi (yuklangan fayl tanlovda chiqsin). */
+  const manbaOl = async (shartnomaId: number): Promise<PretenziyaManba | null> => {
+    if (manba) return manba;
     const x = await pretenziyaManbaOl(kompaniyaId, { shartnomaId });
-    if (!x.ok) { toast(xatoMatni(x), 'danger'); return false; }
-    setManba(x.data); return true;
+    if (!x.ok) { toast(xatoMatni(x), 'danger'); return null; }
+    setManba(x.data); return x.data;
   };
 
   if (!r) return <div className="skel h-40 rounded-md" aria-busy="true" />;
@@ -63,6 +63,7 @@ export function PretenziyaKarta({ kompaniyaId, id, bugun, onOzgardi, onYop, onXa
   const { p } = r.data;
   const yopiq = p.holat === 'yopildi' || p.holat === 'bekor';
   const shartnoma = manba?.shartnomalar.find((s) => s.id === p.shartnomaId) ?? null;
+  const tahrirda = tahrir && shartnoma != null && manba != null; // shakl chizib bo'lmasa — karta va tugmalari joyida qoladi
   const javobTuzat = a?.amal === 'javob' && p.holat === 'javob_berildi';
   const sababKerak = a != null && (a.amal === 'yop' || a.amal === 'qayta_och' || a.amal === 'bekor' || javobTuzat);
 
@@ -70,6 +71,12 @@ export function PretenziyaKarta({ kompaniyaId, id, bugun, onOzgardi, onYop, onXa
     if (amal === 'javob' && !await manbaOl(p.shartnomaId)) return;
     setTahrir(false);
     setA({ amal, sana: amal === 'javob' ? p.javobSana ?? '' : '', muddat: p.javobMuddati ?? '', raqam: p.raqam ?? '', natija: amal === 'javob' ? p.natija ?? '' : '', matn: p.javobMatn ?? '', hujjat: p.javobDocumentId, sabab: '' });
+  };
+  const tuzatOch = async () => {
+    const x = await manbaOl(p.shartnomaId);
+    if (!x) return;
+    if (!x.shartnomalar.some((s) => s.id === p.shartnomaId)) { toast(xatoMatni({ code: 'SHARTNOMA_NOT_FOUND' }), 'danger'); return; }
+    setTahrir(true);
   };
   const amalYubor = async () => {
     if (!a) return;
@@ -96,8 +103,8 @@ export function PretenziyaKarta({ kompaniyaId, id, bugun, onOzgardi, onYop, onXa
         <button type="button" className={`${tugma} fz-btn--ghost shrink-0`} onClick={onYop}>{t('Yopish')}</button>
       </header>
 
-      {tahrir && shartnoma && manba ? (
-        <PretenziyaForma key={p.versiya} shartnoma={shartnoma} manba={manba} bosh={shaklQur(p)} joriy={p.holat} bugun={bugun} band={band} onYop={() => setTahrir(false)}
+      {tahrirda ? (
+        <PretenziyaForma key={p.versiya} shartnoma={shartnoma} manba={manba} bosh={shaklQur(p)} obyektNom={p.obyekt} joriy={p.holat} bugun={bugun} band={band} onYop={() => setTahrir(false)}
           onSaqla={(f, rol) => { const yuk = { id: p.id, versiya: p.versiya, malumot: shaklYuk(f, rol ?? p.tomonRol, p.holat), sabab: f.sabab.trim() || null }; void yubor(() => pretenziyaTuzat({ kompaniyaId, ...yuk, operationId: op(yuk) }), t('Pretenziya saqlandi')); }} />
       ) : (
         <section aria-label={t('Pretenziya qaydi')}>
@@ -113,10 +120,10 @@ export function PretenziyaKarta({ kompaniyaId, id, bugun, onOzgardi, onYop, onXa
             {p.javobDocumentId != null && <a className="block text-accent hover:underline" href={hujjatYuklabOlishUrl(p.javobDocumentId)} download>{p.javobFayl ?? `#${p.javobDocumentId}`}</a>}</Qator>}
         </section>)}
 
-      {!tahrir && !a && (
+      {!tahrirda && !a && (
         <div className="flex flex-wrap gap-2">
           {r.data.yozish && amallari(p).map((x, i) => <button key={x} type="button" className={`${tugma} ${i === 0 ? 'fz-btn--primary' : ''}`} disabled={band} onClick={() => void amalOch(x)}>{x === 'javob' && p.holat === 'javob_berildi' ? t('Javobni tuzatish') : AMAL_NOMI[x]()}</button>)}
-          {r.data.yozish && !yopiq && <button type="button" className={tugma} disabled={band} onClick={() => void manbaOl(p.shartnomaId).then((k) => { if (k) setTahrir(true); })}>{t('Tuzatish')}</button>}
+          {r.data.yozish && !yopiq && <button type="button" className={tugma} disabled={band} onClick={() => void tuzatOch()}>{t('Tuzatish')}</button>}
           {onXat && p.yonalish === 'bizdan' && p.holat !== 'bekor' && <button type="button" className={tugma} onClick={() => onXat(xatMaydonlari(r.data))}>{t('Xat loyihasi')}</button>}
         </div>)}
 

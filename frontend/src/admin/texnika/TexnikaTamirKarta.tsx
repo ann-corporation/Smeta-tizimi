@@ -14,6 +14,15 @@ type Oyna = { tur: 'qoida'; q: ToQoida | null } | { tur: 'to'; bosh: number | nu
 const T = 'fz-btn min-h-[44px]';
 const TAMIR_HOLAT = (h: Tamir['holat']) => (h === 'tugadi' ? { nom: t('tugagan'), rang: 'fz-stamp--ok' } : h === 'bekor' ? { nom: t('bekor qilingan'), rang: '' } : h === 'tamirda' ? { nom: t('ta’mirlanmoqda'), rang: 'fz-stamp--warn' } : { nom: t('xabar berilgan'), rang: 'fz-stamp--danger' });
 
+/** Qism qatori ombor yozuvidan: yopiq, o'chirilgan yoki bekor bo'lsa miqdor o'rniga sababi. */
+function QismMatni({ q }: { q: TamirQism }) {
+  if (q.yopiq) return <span className="text-text-mute">{t('ombor yozuvi sizga ochiq emas')}</span>;
+  if (q.yoq) return <span className="text-danger">{t('ombor yozuvi o‘chirilgan')}</span>;
+  return <>{q.nomi} · {q.bekor ? <span className="text-danger">{t('ombor chiqimni bekor qilgan')}</span> : <b className="font-medium">{son(qismMiqdori(q))} {q.birligi}</b>}<span className="text-[12px] text-text-mute"> · {kun(q.sana)}{q.ombor && ` · ${q.ombor}`}</span></>;
+}
+/** Kartaga o'tmagan qayd «eski → yangi» deb ko'rsatilmaydi. */
+const ozgarish = (eski: number | null, yangi: string, otdi: boolean) => (otdi ? `${son(eski)} → ${yangi}` : t('{q} (faqat tarixda)', { q: yangi }));
+
 export function TexnikaTamirKarta({ kompaniyaId, kompaniyaNomi, mashinaId, park, obyektlar, yozishMumkin, servis, onOrqaga, onOzgardi }: {
   kompaniyaId: number; kompaniyaNomi: string | null; mashinaId: number; park: readonly ParkMashina[]; obyektlar: readonly Nomli[]; yozishMumkin: boolean; servis: TamirServis; onOrqaga: () => void; onOzgardi: () => void;
 }) {
@@ -35,7 +44,7 @@ export function TexnikaTamirKarta({ kompaniyaId, kompaniyaNomi, mashinaId, park,
     if (await tasdiqSora({ sarlavha: t('Qismni ajratish'), matn: t('Qism bu ta’mirdan ajratiladi. Ombor yozuvi o‘zgarmaydi.'), tasdiqMatni: t('Ajratish'), bekorMatni: t('Qaytish') }) && await yubor('qism_ajrat', { id: q.id })) yozildi();
   };
   const orqaga = <button type="button" className={`${T} self-start`} onClick={onOrqaga}><ArrowLeft size={16} aria-hidden="true" />{t('Hamma mashinalar')}</button>;
-  if (!d) return <div className="flex flex-col gap-3">{orqaga}{xato ? <p role="alert" className="m-0 text-[13px] text-danger">{xato}</p> : <p className="m-0 text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</p>}</div>;
+  if (!d) return <div className="flex flex-col gap-3">{orqaga}{xato ? <><p role="alert" className="m-0 text-[13px] text-danger">{xato}</p><button type="button" className={`${T} self-start`} onClick={() => { setXato(null); setN((x) => x + 1); }}>{t('Qayta urinish')}</button></> : <p className="m-0 text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</p>}</div>;
   const m = d.mashina; const f = { kompaniyaId, servis, bugun: d.bugun, onYop: () => setOyna(null), onYozildi: yozildi };
 
   return <section className="flex min-w-0 flex-col gap-3" aria-label={mashinaNomi(m)}>
@@ -72,8 +81,8 @@ export function TexnikaTamirKarta({ kompaniyaId, kompaniyaNomi, mashinaId, park,
         x.bajaruvchi_turi === 'oz' ? t('o‘zimiz') : x.bajaruvchi_turi === 'tashqi' ? t('tashqi usta') : null, x.bajaruvchi, x.prostoy && t('to‘xtalish yozuvi: {s}, {n} soat', { s: kun(x.prostoy.sana), n: son(x.prostoy.soat) }) + (x.prostoy.holat === 'bekor' ? ` (${t('bekor qilingan')})` : ''),
         x.bekor_sabab && t('bekor sababi: {s}', { s: x.bekor_sabab })].filter(Boolean).join(' · ')}</p>
       {x.qismlar.length > 0 && <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0" aria-label={t('Ehtiyot qismlar')}>{x.qismlar.map((q) => <li key={q.id} className="flex min-h-[44px] items-center justify-between gap-2 border-t border-border/60 text-[13px]">
-        <span className="min-w-0 break-words">{q.yoq ? <span className="text-danger">{t('ombor yozuvi o‘chirilgan')}</span> : <>{q.nomi} · {q.bekor ? <span className="text-danger">{t('ombor chiqimni bekor qilgan')}</span> : <b className="font-medium">{son(qismMiqdori(q))} {q.birligi}</b>}<span className="text-[12px] text-text-mute"> · {kun(q.sana)}{q.ombor && ` · ${q.ombor}`}</span></>}</span>
-        {yozishMumkin && <button type="button" className={`${T} shrink-0`} disabled={band} onClick={() => void ajrat(q)}>{t('Ajratish')}</button>}</li>)}</ul>}
+        <span className="min-w-0 break-words"><QismMatni q={q} /></span>
+        {yozishMumkin && !q.yopiq && <button type="button" className={`${T} shrink-0`} disabled={band} onClick={() => void ajrat(q)}>{t('Ajratish')}</button>}</li>)}</ul>}
       {!x.yopiq && <div className="mt-2 flex flex-wrap gap-2">
         {yozishMumkin && ochiq && <><button type="button" className="fz-btn fz-btn--primary min-h-[44px]" onClick={() => setOyna({ tur: 'tugat', x })}>{t('Ta’mir tugadi')}</button><button type="button" className={T} aria-label={t('Ta’mirni tahrirlash')} onClick={() => setOyna({ tur: 'tamir', x })}><Pencil size={16} aria-hidden="true" /></button></>}
         {yozishMumkin && x.holat !== 'bekor' && <button type="button" className={T} onClick={() => setOyna({ tur: 'qism', x })}><Package size={16} aria-hidden="true" />{t('Ehtiyot qism')}</button>}
@@ -89,7 +98,7 @@ export function TexnikaTamirKarta({ kompaniyaId, kompaniyaNomi, mashinaId, park,
       {yozishMumkin && y.holat === 'amalda' && <button type="button" className={`${T} shrink-0`} disabled={band} aria-label={t('{nom}, {s}: bekor qilish', { nom: y.nom, s: kun(y.sana) })} onClick={() => void bekor('to_bekor', { id: y.id }, t('TO yozuvini bekor qilish'), t('Muddat avvalgi TO dan qayta hisoblanadi.'))}><Undo2 size={16} aria-hidden="true" /></button>}</li>)}</ul>
     {d.yozuvlar_jami > d.yozuvlar.length && <p className="m-0 text-[12px] text-text-mute">{t('Oxirgi {s} tasi ko‘rsatildi, jami {j} ta.', { s: d.yozuvlar.length, j: d.yozuvlar_jami })}</p>}
     {d.hisoblagich.length > 0 && <details className="text-[13px]"><summary className="min-h-[44px] cursor-pointer py-2">{t('Ko‘rsatkich qo‘lda o‘zgartirilgan: {n}', { n: d.hisoblagich.length })}</summary><ul className="m-0 flex list-none flex-col gap-1 p-0">{d.hisoblagich.map((h) => <li key={h.id} className="text-[12px] text-text-dim">
-      {[kun(h.sana), h.km != null && `${son(h.eski_km)} → ${t('{n} km', { n: son(h.km) })}`, h.motosoat != null && `${son(h.eski_motosoat)} → ${t('{n} moto-soat', { n: son(h.motosoat) })}`, h.izoh].filter(Boolean).join(' · ')}</li>)}</ul></details>}
+      {[kun(h.sana), h.km != null && ozgarish(h.eski_km, t('{n} km', { n: son(h.km) }), h.karta_km == null || h.karta_km === h.km), h.motosoat != null && ozgarish(h.eski_motosoat, t('{n} moto-soat', { n: son(h.motosoat) }), h.karta_motosoat == null || h.karta_motosoat === h.motosoat), h.izoh].filter(Boolean).join(' · ')}</li>)}</ul></details>}
 
     {oyna?.tur === 'qoida' && <QoidaForm {...f} mashina={m} qoida={oyna.q} />}
     {oyna?.tur === 'to' && <ToBajarildiForm {...f} mashina={m} bosh={oyna.bosh} />}

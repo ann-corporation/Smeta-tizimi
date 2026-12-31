@@ -119,7 +119,7 @@ function Sessiya({ companyId }: { companyId: number }) {
         </div>
         {/* Yashiriladi, olib tashlanmaydi: obyektga kirib qaytganda hisoblangan qatorlar yo'qolmaydi. */}
         {kompaniyaOchildi && <div hidden={korinishTuri !== 'kompaniya'}>
-          <M29Kompaniya kompaniyaId={companyId} kompaniyaNomi={pudratchi} obyektlar={objects} boshOy={davr || bugunToshkent().slice(0, 7)} onOch={(o, d) => {
+          <M29Kompaniya key={companyId} kompaniyaId={companyId} kompaniyaNomi={pudratchi} obyektlar={objects} boshOy={davr || bugunToshkent().slice(0, 7)} onOch={(o, d) => {
             setObjectId(String(o)); workspace.setObjectId(o); setDavr(d); setKorinishTuri('obyekt');
           }} />
         </div>}

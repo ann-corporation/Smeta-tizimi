@@ -17,7 +17,7 @@ import { nuqtaYoz, pprYoz, rejaRoyxatOl, type NuqtaMalumot, type NuqtaYuk, type 
 import type { QatorMeta } from '../../lib/razdel-xaritasi';
 import { qidiruvTayyorla } from '../../lib/qidiruv-normalizatsiya';
 import {
-  BAJARILISH_NOMI, DALIL_HAVOLA, DALIL_NOMI, DALIL_TURLARI, ishBoyicha, NUQTA_TUR_NOMI, NUQTA_TURLARI, PPR_HOLAT_NOMI, PPR_ISH_NOMI, PPR_TUR_NOMI, pprIshHolatlari, rejaIshlari, rejaXulosa, shablonNuqtalar,
+  BAJARILISH_NOMI, DALIL_HAVOLA, DALIL_NOMI, DALIL_TURLARI, ertaBoshlanadi, ishBoyicha, NUQTA_TUR_NOMI, NUQTA_TURLARI, PPR_HOLAT_NOMI, PPR_ISH_NOMI, PPR_TUR_NOMI, pprIshHolatlari, rejaIshlari, rejaXulosa, shablonNuqtalar,
   type Bajarilish, type DalilTur, type NuqtaTur, type NuqtaYozuv, type PprTur, type PprYozuv, type RejaIsh, type RejaRoyxat,
 } from '../../lib/quruvchi/sifat-reja';
 import { SChip, sifatFaylYukla, SifatYoqOgoh } from './sifat-korinish';
@@ -144,7 +144,9 @@ export function PprForma({ kompaniyaId, obyektId, onTayyor, onYop, ishlar, manba
 function TasdiqForma({ kompaniyaId, obyektId, onTayyor, onYop, p, bugun, almashtiradi }: Umumiy & { p: PprYozuv; bugun: string; almashtiradi: PprYozuv | null }) {
   const [fio, setFio] = useState(''); const [sana, setSana] = useState(''); const [boshi, setBoshi] = useState('');
   const { band, yubor } = useYozish(onTayyor, onYop);
-  const xato = fio.trim().length < 2 ? t('Kim tasdiqlaganini yozing.') : !sana ? t('Tasdiqlangan sanani yozing.') : boshi && boshi < sana ? t('Amal qilish sanasi tasdiqdan oldin bo‘lmaydi.') : null;
+  const erta = ertaBoshlanadi(almashtiradi, boshi || sana);
+  const xato = fio.trim().length < 2 ? t('Kim tasdiqlaganini yozing.') : !sana ? t('Tasdiqlangan sanani yozing.') : boshi && boshi < sana ? t('Amal qilish sanasi tasdiqdan oldin bo‘lmaydi.')
+    : erta ? t('Oldingi reviziya {d} dan amal qiladi: yangisi undan oldin boshlanmaydi.', { d: erta }) : null;
   const yuk: PprYuk = { kompaniyaId, obyektId, amal: 'tasdiqla', id: p.id, malumot: { versiya: p.versiya, tasdiqladi_fio: fio.trim(), tasdiq_sana: sana, amal_boshi: boshi || undefined } };
   return (
     <Forma testId="ppr-tasdiq" sarlavha={t('Tasdiqni belgilash')} xato={xato} band={band} matn={t('Tasdiqlangan deb belgilash')} onSaqla={() => void yubor(yuk, (id) => pprYoz(yuk, id))} onYop={onYop}>

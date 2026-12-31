@@ -4,7 +4,7 @@ import type { Dalil, DalilMalumot } from './model';
 import { tafsilNamuna } from './namuna.fixture';
 import { ilovalarMatni, toxtashMatni, xatMaydonlari, xatRollari } from './xat';
 
-const M = (p: Partial<DalilMalumot>): DalilMalumot => ({ sana: null, soat: null, sabab: null, javobgar: null, obyekt: null, raqam: null, oy: null, sarlavha: null, turi: null, turiRu: null, razdel: null, izoh: null, fayl: null, documentId: null, amalda: true, ...p });
+const M = (p: Partial<DalilMalumot>): DalilMalumot => ({ sana: null, soat: null, sabab: null, javobgar: null, obyekt: null, raqam: null, oy: null, sarlavha: null, turi: null, turiRu: null, razdel: null, izoh: null, fayl: null, documentId: null, amalda: true, yopiq: false, ...p });
 const D = (id: number, tur: Dalil['tur'], malumot: DalilMalumot | null): Dalil => ({ id, tur, manbaId: id, malumot });
 
 describe('pretenziya xati', () => {
@@ -17,6 +17,9 @@ describe('pretenziya xati', () => {
     const p = { sana: '2026-12-02', soat: 2, sabab: 'material_yoq' as const, javobgar: 'yetkazuvchi' as const };
     expect(ilovalarMatni([D(1, 'prostoy', M(p)), D(2, 'prostoy', M({ ...p, soat: 100, amalda: false })), D(3, 'akt', M({ raqam: '4', oy: '2026-11-01' })), D(4, 'foto', null), D(5, 'foto', M({})), D(6, 'hujjat', M({ fayl: 'письмо.pdf' })), D(7, 'murojaat', M({ turiRu: 'Предписание', sarlavha: 'Бетон', sana: '2026-12-05' }))]).split('\n')).toEqual([
       'Сведения о простоях по записям на объекте: 1 зап., 2 ч', 'Акт по форме № 2 № 4 за 11.2026', 'Предписание: Бетон (05.12.2026)', 'Фотофиксация: 1 шт.', 'письмо.pdf']);
+  });
+  it('ilovalar: boshqa (yopiq) obyekt dalili jim tushib qolmaydi — soni aytiladi, mazmuni yo‘q', () => {
+    expect(ilovalarMatni([D(1, 'foto', M({})), D(2, 'foto', M({ yopiq: true })), D(3, 'akt', M({ yopiq: true }))]).split('\n')).toEqual(['Фотофиксация: 1 шт.', 'Материалы по другим объектам: 2 шт. (содержание уточнить)']);
   });
   it('summa xatga faqat ko‘rinsa va ma‘lum bo‘lsa kiradi', () => {
     const p = { talabSumma: 1500000, talabAsos: 'п. 7.2 договора.' };

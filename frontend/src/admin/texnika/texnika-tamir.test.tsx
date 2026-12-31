@@ -9,6 +9,8 @@ const ruxsat = vi.hoisted(() => ({ yozadi: true }));
 vi.mock('../../umumiy/kontekst/useRuxsat', () => ({ useRuxsat: () => ruxsat.yozadi }));
 vi.mock('../../api/t2-obyektlar-kesh', () => { const obyektlar = [{ id: 8, nom: 'Obyekt A' }]; return { useT2ObyektlarRoyxati: () => ({ obyektlar }) }; });
 vi.mock('../../components/f2-hujjat/BepulKorish', () => ({ BepulKorish: ({ sarlavha }: { sarlavha: string }) => <div data-testid="hujjat">{sarlavha}</div> }));
+const xabar = vi.hoisted(() => ({ toast: vi.fn() }));
+vi.mock('../../umumiy/ui/Toast', () => ({ toast: xabar.toast }));
 import { TexnikaTamir } from './TexnikaTamir';
 import { TexnikaTamirBelgisi } from './TexnikaTamirBelgisi';
 
@@ -31,7 +33,7 @@ function servis(p: Partial<Record<keyof TamirServis, unknown>> = {}) {
 const och = (s = servis()) => { render(<TexnikaTamir kompaniyaId={1} kompaniyaNomi="Sinov" servis={s as unknown as TamirServis} />); return s; };
 const yoz = (o: HTMLElement, yorliq: string | RegExp, value: string) => fireEvent.change(within(o).getByLabelText(yorliq), { target: { value } });
 const tugma = (o: HTMLElement, name: string) => within(o).getByRole('button', { name }) as HTMLButtonElement;
-afterEach(() => { cleanup(); sinovUlagichOrnat(null); ruxsat.yozadi = true; });
+afterEach(() => { cleanup(); xabar.toast.mockReset(); sinovUlagichOrnat(null); ruxsat.yozadi = true; });
 
 describe('TexnikaTamir', () => {
   it('avval navbat: o‘tgan tepada, noma’lum yashirilmaydi; ta’mirdagi mashina va kunlari', async () => {
@@ -81,6 +83,29 @@ describe('TexnikaTamir', () => {
     yoz(o, 'Mashina', '1'); yoz(o, 'Nima buzildi', 'Chiroq yonmaydi'); fireEvent.click(tugma(o, 'Yozish'));
     await waitFor(() => expect(s.yoz).toHaveBeenCalled());
     expect(vi.mocked(s.yoz as TamirServis['yoz']).mock.calls[0][2]).toMatchObject({ mashina_id: 1, buzilgan_sana: BUGUN, toxtagan_dan: null, km: null, motosoat: null, holat: 'xabar', tavsif: 'Chiroq yonmaydi' });
+  });
+  it('ko‘rsatkich: oldingi kun bilan kichik qiymat — sabab so‘ralmaydi, kartaga o‘tmagani aytiladi va tarixda belgilanadi', async () => {
+    const y = vi.fn(async () => ({ ok: true, faqat_tarix: true }));
+    och(servis({ yoz: y, mashina: vi.fn(async () => karta(M({}), { hisoblagich: [{ id: 2, sana: '2027-02-20', km: null, motosoat: 1200, eski_km: null, eski_motosoat: 1251, karta_km: null, karta_motosoat: 1251, izoh: null }, { id: 1, sana: '2027-02-28', km: null, motosoat: 1251, eski_km: null, eski_motosoat: 1100, karta_km: null, karta_motosoat: 1251, izoh: null }] })) }));
+    fireEvent.click(await screen.findByTestId('mashina-1')); const r = (await screen.findByText(/qo‘lda o‘zgartirilgan: 2/)).closest('details')!;
+    expect([...r.querySelectorAll('li')].map((x) => x.textContent?.trim())).toEqual(['20.02.2027 · 1 200 moto-soat (faqat tarixda)', '28.02.2027 · 1 100 → 1 251 moto-soat']);
+    fireEvent.click(tugma(document.body, 'Ko‘rsatkichni yangilash')); const o = screen.getByRole('dialog');
+    yoz(o, 'Moto-soat', '1200'); expect(tugma(o, 'Saqlash').disabled).toBe(true); expect(within(o).getByLabelText('Sabab')).toBeTruthy(); // bugungi sana: kamayish — sabab bilan
+    yoz(o, 'Ko‘rilgan kun', '2027-02-20'); expect(within(o).queryByLabelText('Sabab')).toBeNull(); fireEvent.click(tugma(o, 'Saqlash'));
+    await waitFor(() => expect(y).toHaveBeenCalledWith(1, 'hisoblagich', { mashina_id: 1, versiya: 4, sana: '2027-02-20', km: null, motosoat: 1200, sabab: null }, 'op-1'));
+    await waitFor(() => expect(xabar.toast).toHaveBeenCalledWith(expect.stringContaining('kartadagisi o‘zgarmadi'), 'warn'));
+  });
+  it('ombor ruxsatisiz yoki boshqa obyekt qismi: nomi ham, soni ham yo‘q, ajratib bo‘lmaydi', async () => {
+    const qism = (id: number, p = {}) => ({ id, harakat_id: null, sana: null, nomi: null, birligi: null, miqdor: null, qaytgan: null, ombor: null, yoq: false, bekor: false, yopiq: true, ...p });
+    och(servis({ mashina: vi.fn(async () => karta(SAM, { tamirlar: [{ ...OCHIQ, qismlar: [qism(1), qism(2, { harakat_id: 41, nomi: 'Шланг', birligi: 'шт', miqdor: 2, qaytgan: 0, sana: '2027-02-27', yopiq: false })] }], tamirlar_jami: 1 })) }));
+    fireEvent.click(await screen.findByTestId('ochiq-7')); const l = within(await screen.findByRole('list', { name: 'Ehtiyot qismlar' })).getAllByRole('listitem');
+    expect(l[0].textContent).toBe('ombor yozuvi sizga ochiq emas'); expect(l[1].textContent).toContain('Шланг · 2 шт'); expect(within(l[1]).getByRole('button', { name: 'Ajratish' })).toBeTruthy();
+  });
+  it('o‘qish xatosidan keyin qayta urinish bor (park va mashina kartasi)', async () => {
+    const xatoli = (ok: unknown) => vi.fn().mockResolvedValueOnce({ ok: false, code: 'NETWORK' }).mockResolvedValue(ok);
+    och(servis({ park: xatoli({ ok: true, bugun: BUGUN, mashinalar: [M({}), SAM] }), mashina: xatoli(karta(M({}))) }));
+    await screen.findByRole('alert'); fireEvent.click(tugma(document.body, 'Qayta urinish')); fireEvent.click(await screen.findByTestId('mashina-1'));
+    await screen.findByRole('alert'); fireEvent.click(tugma(document.body, 'Qayta urinish')); expect(await screen.findByTestId('qoida-1')).toBeTruthy(); expect(screen.queryByRole('alert')).toBeNull();
   });
   it('TO yozuvini bekor qilish sabab bilan', async () => {
     sinovUlagichOrnat({ matn: () => 'xato raqam' }); const s = och(); fireEvent.click(await screen.findByTestId('mashina-1'));

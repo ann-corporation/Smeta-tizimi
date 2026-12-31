@@ -78,6 +78,8 @@ export function rejaRoyxatOqi(j: unknown): (RejaRoyxat & { tashlandi: number }) 
 }
 
 /* ───────────────────────── PPR qoplashi ───────────────────────── */
+/** Yangi reviziya amaldagisi kuchga kirgan kundan oldin boshlanmaydi (server: AMAL_OLDINGIDAN_ERTA). Erta bo'lsa — oldingisining sanasi. */
+export const ertaBoshlanadi = (oldingi: Pick<PprYozuv, 'amalBoshi'> | null, boshi: string): string | null => (oldingi?.amalBoshi && boshi < oldingi.amalBoshi ? oldingi.amalBoshi : null);
 /** Shu kuni amaldami: tasdiqlangan, kuchga kirgan va (almashtirilgan bo'lsa) yangi reviziya hali kuchga kirmagan. */
 export const pprAmalda = (p: Pick<PprYozuv, 'holat' | 'amalBoshi' | 'amalTugash'>, kun: string): boolean =>
   p.holat !== 'qoralama' && p.amalBoshi != null && p.amalBoshi <= kun && (p.holat === 'tasdiqlangan' || (p.amalTugash != null && kun < p.amalTugash));

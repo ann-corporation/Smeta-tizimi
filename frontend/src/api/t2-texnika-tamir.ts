@@ -39,7 +39,8 @@ export const tamirChiqimlar = (k: number, qidir: string) => ol<{ jami: number; q
 export const tamirProstoylar = (k: number) => ol<{ qatorlar: TexnikaProstoy[] }>(k, 'prostoylar', {}, (n) => (royxatmi(n.qatorlar) ? { qatorlar: n.qatorlar as unknown as TexnikaProstoy[] } : null));
 
 export type TamirAmal = 'qoida_saqla' | 'qoida_bekor' | 'to_bajarildi' | 'to_bekor' | 'hisoblagich' | 'tamir_och' | 'tamir_tahrir' | 'tamir_tugat' | 'tamir_bekor' | 'qism_bogla' | 'qism_ajrat';
-export type TamirYozildi = { ok: true; id?: number; mashina_id?: number };
+/** faqat_tarix — ko'rsatkich yozildi, lekin karta o'zgarmadi: keyingi sanada ko'rsatkich bor yoki hisoblagich almashgan. */
+export type TamirYozildi = { ok: true; id?: number; mashina_id?: number; faqat_tarix?: boolean };
 async function yoz(yuk: So): Promise<TamirYozildi | TamirXato> {
   const r = await yozAmali(yuk) as unknown;
   if (!obyektmi(r)) return SHAKL;

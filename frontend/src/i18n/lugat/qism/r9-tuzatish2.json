@@ -1,0 +1,11 @@
+{
+  "Yangi reviziya amaldagisi kuchga kirgan kundan oldin boshlanmaydi. Sanani tekshiring yoki oldingi reviziyani sabab bilan bekor qiling.": { "ru": "Новая ревизия не может начать действовать раньше, чем действующая вступила в силу. Проверьте дату или отмените прежнюю ревизию с указанием причины.", "en": "A new revision cannot take effect before the current one did. Check the date or cancel the earlier revision with a reason." },
+  "Oldingi reviziya {d} dan amal qiladi: yangisi undan oldin boshlanmaydi.": { "ru": "Прежняя ревизия действует с {d}: новая не может начаться раньше.", "en": "The earlier revision applies from {d}: the new one cannot start before that." },
+  "Ko‘rsatkich tarixga yozildi, kartadagisi o‘zgarmadi: undan keyingi sanada ko‘rsatkich bor yoki hisoblagich almashgan.": { "ru": "Показание записано в историю, в карточке не изменилось: есть показание с более поздней датой или счётчик заменён.", "en": "The reading was saved to history; the card is unchanged: there is a later reading or the meter was replaced." },
+  "ombor yozuvi sizga ochiq emas": { "ru": "складская запись вам недоступна", "en": "you have no access to this stock record" },
+  "{q} (faqat tarixda)": { "ru": "{q} (только в истории)", "en": "{q} (history only)" },
+  "Dalil sizga biriktirilmagan obyektniki.": { "ru": "Доказательство относится к объекту, который за вами не закреплён.", "en": "This evidence belongs to a site not assigned to you." },
+  "Shartnoma bekor qilingan: unga yangi pretenziya yozilmaydi.": { "ru": "Договор отменён: новую претензию по нему записать нельзя.", "en": "The contract is cancelled: no new claim can be recorded for it." },
+  "Yana {n} ta pretenziya sizga biriktirilmagan obyektlarda: ro‘yxat va jamiga kirmagan.": { "ru": "Ещё претензий: {n} — по объектам, которые за вами не закреплены; в список и итог не входят.", "en": "{n} more claims are on sites not assigned to you: not included in the list or totals." },
+  "Fayl shartnoma hujjatlariga saqlandi, lekin dalilga biriktirilmadi: «Dalil qo‘shish» orqali tanlang, qayta yuklamang.": { "ru": "Файл сохранён в документах договора, но к доказательствам не прикреплён: выберите его через «Добавить доказательство», повторно не загружайте.", "en": "The file was saved to the contract documents but not attached as evidence: pick it via “Add evidence”, do not upload it again." }
+}

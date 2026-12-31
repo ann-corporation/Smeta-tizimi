@@ -40,7 +40,7 @@ export type PretenziyaQator = {
   kechikkan: boolean; yaqin: boolean; dalilSoni: number; talab: number | null; qabul: number | null;
 };
 export type PretenziyaJami = { yonalish: Yonalish; holat: Holat; soni: number; talab: number | null; talabNomalum: number; qabul: number | null; qabulNomalum: number };
-export type PretenziyaRoyxat = { bugun: string; soni: number; kesilgan: boolean; summaKorinadi: boolean; yozish: boolean; qatorlar: PretenziyaQator[]; jami: PretenziyaJami[] };
+export type PretenziyaRoyxat = { bugun: string; soni: number; /** Odamga biriktirilmagan obyektlardagi pretenziyalar soni: ro'yxatda ham, jamida ham yo'q. */ yopiqSoni: number; kesilgan: boolean; summaKorinadi: boolean; yozish: boolean; qatorlar: PretenziyaQator[]; jami: PretenziyaJami[] };
 
 export function royxatTekshir(x: unknown): PretenziyaRoyxat | null {
   const n = obj(x); const bugun = sana(n?.bugun);
@@ -57,13 +57,14 @@ export function royxatTekshir(x: unknown): PretenziyaRoyxat | null {
     return y && h && soni != null ? [{ yonalish: y, holat: h, soni, talab: son(q.talab_summa), talabNomalum: son(q.talab_nomalum) ?? 0, qabul: son(q.qabul_summa), qabulNomalum: son(q.qabul_nomalum) ?? 0 }] : [];
   }).sort((a, b) => YONALISHLAR.indexOf(a.yonalish) - YONALISHLAR.indexOf(b.yonalish) || HOLATLAR.indexOf(a.holat) - HOLATLAR.indexOf(b.holat));
   const soni = son(n.soni) ?? qatorlar.length;
-  return { bugun, soni, kesilgan: soni > qatorlar.length, summaKorinadi: n.summa_korinadi, yozish: n.yozish === true, qatorlar, jami };
+  return { bugun, soni, yopiqSoni: son(n.yopiq_soni) ?? 0, kesilgan: soni > qatorlar.length, summaKorinadi: n.summa_korinadi, yozish: n.yozish === true, qatorlar, jami };
 }
 
 /* ───── Bitta pretenziya ───── */
 export type DalilMalumot = {
   sana: string | null; soat: number | null; sabab: ProstoySabab | null; javobgar: Javobgar | null; obyekt: string | null; raqam: string | null; oy: string | null;
   sarlavha: string | null; turi: string | null; turiRu: string | null; razdel: string | null; izoh: string | null; fayl: string | null; documentId: number | null; amalda: boolean;
+  /** Yozuv odamga biriktirilmagan obyektniki: borligi bilinadi, mazmuni kelmaydi. */ yopiq: boolean;
 };
 export type Dalil = { id: number; tur: DalilTur; manbaId: number; malumot: DalilMalumot | null };
 export type PretenziyaTarix = { id: number; amal: TarixAmal; kim: string | null; yaratildi: string | null; sabab: string | null; ozgarish: Record<string, unknown> | null };
@@ -79,7 +80,7 @@ export function dalilMalumot(x: unknown): DalilMalumot | null {
   const m = obj(x);
   if (!m) return null;
   return { sana: sana(m.sana), soat: son(m.soat), sabab: matn(m.sabab) as ProstoySabab | null, javobgar: matn(m.javobgar) as Javobgar | null, obyekt: matn(m.obyekt), raqam: matn(m.raqam), oy: sana(m.oy), sarlavha: matn(m.sarlavha),
-    turi: matn(m.turi), turiRu: matn(m.turi_ru), razdel: matn(m.razdel), izoh: matn(m.izoh), fayl: matn(m.fayl), documentId: son(m.document_id), amalda: m.amalda !== false };
+    turi: matn(m.turi), turiRu: matn(m.turi_ru), razdel: matn(m.razdel), izoh: matn(m.izoh), fayl: matn(m.fayl), documentId: son(m.document_id), amalda: m.amalda !== false, yopiq: m.yopiq === true };
 }
 export function tafsilTekshir(x: unknown): PretenziyaTafsil | null {
   const n = obj(x); const q = obj(n?.pretenziya);
@@ -99,7 +100,7 @@ export function tafsilTekshir(x: unknown): PretenziyaTafsil | null {
 
 /* ───── Shakl manbalari ───── */
 export type ManbaTomon = { nom: string; rol: string | null; inn: string | null; biz: boolean };
-export type ManbaShartnoma = { id: number; raqam: string; nom: string | null; asosiy: boolean; tomonlar: ManbaTomon[]; obyektlar: Array<{ id: number; nom: string }> };
+export type ManbaShartnoma = { id: number; raqam: string; nom: string | null; asosiy: boolean; /** Shartnoma bekor qilingan: yangi pretenziya yozilmaydi, ochig'i ishlayveradi. */ bekor: boolean; tomonlar: ManbaTomon[]; obyektlar: Array<{ id: number; nom: string }> };
 export type Nomzod = { id: number; malumot: DalilMalumot | null };
 export type PretenziyaManba = {
   yozish: boolean; shartnomalar: ManbaShartnoma[]; azolar: Array<{ id: number; ism: string }>;
@@ -113,7 +114,7 @@ export function manbaTekshir(x: unknown): PretenziyaManba | null {
   const nomzod = (v: unknown): Nomzod[] | null => (Array.isArray(v) ? royxat(v).flatMap((q) => { const id = son(q.id); return id == null ? [] : [{ id, malumot: dalilMalumot(q.malumot) }]; }) : null);
   return {
     yozish: n.yozish === true,
-    shartnomalar: royxat(n.shartnomalar).flatMap((s): ManbaShartnoma[] => { const id = son(s.id); return id == null ? [] : [{ id, raqam: matn(s.raqam) ?? String(id), nom: matn(s.nom), asosiy: s.asosiy === true,
+    shartnomalar: royxat(n.shartnomalar).flatMap((s): ManbaShartnoma[] => { const id = son(s.id); return id == null ? [] : [{ id, raqam: matn(s.raqam) ?? String(id), nom: matn(s.nom), asosiy: s.asosiy === true, bekor: s.bekor === true,
       tomonlar: royxat(s.tomonlar).flatMap((q) => { const nom = matn(q.nom); return nom ? [{ nom, rol: matn(q.rol), inn: matn(q.inn), biz: q.biz === true }] : []; }),
       obyektlar: royxat(s.obyektlar).flatMap((o) => { const i = son(o.id); return i == null ? [] : [{ id: i, nom: matn(o.nom) ?? String(i) }]; }) }]; }),
     azolar: royxat(n.azolar).flatMap((a) => { const id = son(a.id); return id == null ? [] : [{ id, ism: matn(a.ism) ?? `#${id}` }]; }),

@@ -95,7 +95,9 @@ export function KorsatkichForm({ mashina: m, ...f }: FormaAsos & { mashina: Park
   const { band, xato, yubor } = useTamirYuborish(f.kompaniyaId, f.servis);
   const [km, setKm] = useState(''); const [soat, setSoat] = useState(''); const [sana, setSana] = useState(f.bugun); const [sabab, setSabab] = useState('');
   const a = sonKirit(km), b = sonKirit(soat);
-  const kamaydi = (a != null && m.km_manba === 'karta' && m.km != null && a < m.km) || (b != null && m.soat_manba === 'karta' && m.motosoat != null && b < m.motosoat);
+  // Kartadagi qiymatdan oldingi kunniki kichik bo'lishi tabiiy: u tarixga yoziladi, sabab so'ralmaydi (server ham shunday).
+  const kichik = (n: number | null | undefined, manba: string | null, hozir: number | null, kuni: string | null) => n != null && manba === 'karta' && hozir != null && n < hozir && !(kuni != null && sana < kuni);
+  const kamaydi = kichik(a, m.km_manba, m.km, m.km_sana) || kichik(b, m.soat_manba, m.motosoat, m.soat_sana);
   const tayyor = a !== undefined && b !== undefined && (a != null || b != null) && a !== 0 && b !== 0 && !!sana && sana <= f.bugun && (!kamaydi || sabab.trim().length >= 3);
   const bajar = async () => { if (await yubor('hisoblagich', { mashina_id: m.id, versiya: m.versiya, sana, km: a, motosoat: b, sabab: matnQ(sabab) })) f.onYozildi(); };
   return <Oyna f={f} sarlavha={t('Ko‘rsatkichni yangilash')} band={band} taqiq={!tayyor} nom={t('Saqlash')} bajar={() => void bajar()} xato={xato}>

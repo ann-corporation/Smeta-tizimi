@@ -24,7 +24,7 @@ export function defektVedomosti(p: { tashkilot?: string | null; bugun: string; m
   v.qator('oddiy', [1, t.nima_qilindi ?? '', '', null, t.nima_qilindi ? '' : 'не указано']);
   v.bolim('Запасные части и материалы (по расходу со склада)');
   t.qismlar.forEach((q, i) => v.qator('oddiy', [i + 1, q.nomi ?? '', q.birligi ?? '', qismMiqdori(q),
-    q.yoq ? 'запись склада удалена' : q.bekor ? 'расход отменён складом' : [`расход № ${q.harakat_id} от ${sana(q.sana)}`, q.qaytgan ? `возвращено на склад: ${fmt(q.qaytgan)}` : null].filter(Boolean).join('; ')]));
+    q.yopiq ? 'запись склада вам недоступна' : q.yoq ? 'запись склада удалена' : q.bekor ? 'расход отменён складом' : [`расход № ${q.harakat_id} от ${sana(q.sana)}`, q.qaytgan ? `возвращено на склад: ${fmt(q.qaytgan)}` : null].filter(Boolean).join('; ')]));
   if (!t.qismlar.length) v.izoh('Расход запасных частей со склада к этому ремонту не привязан.');
   v.izoh('Стоимость в ведомости не указывается.');
   v.izoh(NAMUNA);

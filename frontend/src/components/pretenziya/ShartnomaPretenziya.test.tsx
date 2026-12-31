@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const m = vi.hoisted(() => ({ royxat: vi.fn(), ol: vi.fn(), manba: vi.fn(), tolov: vi.fn(), yarat: vi.fn(), tuzat: vi.fn(), holat: vi.fn(), dalil: vi.fn(), summa: vi.fn(), toast: vi.fn() }));
+const m = vi.hoisted(() => ({ royxat: vi.fn(), ol: vi.fn(), manba: vi.fn(), tolov: vi.fn(), yarat: vi.fn(), tuzat: vi.fn(), holat: vi.fn(), dalil: vi.fn(), summa: vi.fn(), fayl: vi.fn(), toast: vi.fn() }));
 vi.mock('../../api/t2-pretenziya', () => ({ pretenziyalarOl: m.royxat, pretenziyaOl: m.ol, pretenziyaManbaOl: m.manba, aktTolovlariOl: m.tolov, pretenziyaYarat: m.yarat, pretenziyaTuzat: m.tuzat, pretenziyaHolat: m.holat, pretenziyaDalil: m.dalil, pretenziyaSumma: m.summa }));
-vi.mock('../../api/t2-shartnoma-hujjat', () => ({ shartnomaFaylYukla: vi.fn() }));
+vi.mock('../../api/t2-shartnoma-hujjat', () => ({ shartnomaFaylYukla: m.fayl }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 import { ShartnomaPretenziya } from './ShartnomaPretenziya';
 import { PretenziyaMuddat } from './PretenziyaMuddat';
@@ -11,7 +11,7 @@ import { dalilMalumot, type PretenziyaQator, type PretenziyaRoyxat } from '../..
 import { manbaNamuna, tafsilNamuna } from '../../lib/pretenziya/namuna.fixture';
 
 const Q = (id: number, p: Partial<PretenziyaQator> = {}): PretenziyaQator => ({ id, shartnomaId: 9, shartnomaRaqam: 'T-9', obyekt: null, yonalish: 'bizdan', mavzu: 'sifat', tomon: 'ООО Т', raqam: null, matn: 'Брак', sana: '2026-12-10', javobMuddati: null, holat: 'ochiq', natija: null, javobSana: null, masul: null, kechikkan: false, yaqin: false, dalilSoni: 0, talab: null, qabul: null, ...p });
-const R = (p: Partial<PretenziyaRoyxat> = {}): PretenziyaRoyxat => ({ bugun: '2026-12-30', soni: 1, kesilgan: false, summaKorinadi: true, yozish: true, qatorlar: [Q(7)], jami: [], ...p });
+const R = (p: Partial<PretenziyaRoyxat> = {}): PretenziyaRoyxat => ({ bugun: '2026-12-30', soni: 1, yopiqSoni: 0, kesilgan: false, summaKorinadi: true, yozish: true, qatorlar: [Q(7)], jami: [], ...p });
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 beforeEach(() => { m.royxat.mockResolvedValue(ok(R())); m.ol.mockResolvedValue(ok(tafsilNamuna())); m.manba.mockResolvedValue(ok(manbaNamuna())); m.tolov.mockResolvedValue(ok({ akt: new Map(), subAkt: new Map(), bogsiz: 0 }));
   for (const k of ['yarat', 'tuzat', 'holat', 'dalil', 'summa'] as const) m[k].mockResolvedValue({ ok: true, id: 8, versiya: 3 }); });
@@ -93,6 +93,32 @@ describe('pretenziya kartasi', () => {
   it('xat loyihasi qayddan to‘ladi, hech narsa yozilmaydi', async () => {
     const onXat = vi.fn(); chiz({ onXat }); await screen.findByTestId('pretenziya-karta'); bos('Xat loyihasi');
     expect(onXat).toHaveBeenCalledWith({ id: 7, tomonNom: 'ООО Субподряд', maydon: { prRaqam: '12', prSana: '2026-12-10', buzilish: 'Нарушен срок работ', talab: 'Устранить отставание', javobSana: '2026-12-20' } }); expect(m.holat).not.toHaveBeenCalled();
+  });
+  it('shartnoma bekor qilingan: ochiq pretenziya tuzatiladi, javobi yoziladi; yangisi ochilmaydi', async () => {
+    const s = manbaNamuna().shartnomalar[0]; m.manba.mockResolvedValue(ok(manbaNamuna({ shartnomalar: [{ ...s, bekor: true, obyektlar: [] }] }))); await karta();
+    bos('Tuzatish'); const f = await screen.findByTestId('pretenziya-forma'); expect((within(f).getByLabelText('Obyekt (ixtiyoriy)') as HTMLSelectElement).selectedOptions[0].textContent).toBe('O-5'); // uzilgan obyekt «butun shartnoma» ga aylanmaydi
+    yoz(/^Nima buzilgan/, 'Исправленный текст'); yoz('Tuzatish sababi', 'опечатка'); bos('Tuzatishni saqlash'); await waitFor(() => expect(m.tuzat).toHaveBeenCalledTimes(1)); expect(m.tuzat.mock.calls[0][0].malumot).toMatchObject({ obyekt_id: 5, matn: 'Исправленный текст' });
+    await waitFor(() => expect(screen.queryByTestId('pretenziya-forma')).toBeNull()); bos('Javobni yozish'); await screen.findByTestId('amal-forma'); bos('Orqaga');
+    m.toast.mockClear(); bos('Pretenziya qo‘shish'); await waitFor(() => expect(m.toast).toHaveBeenCalledWith('Shartnoma bekor qilingan: unga yangi pretenziya yozilmaydi.', 'warn')); expect(screen.queryByTestId('pretenziya-forma')).toBeNull();
+  });
+  it('shartnoma manbada kelmasa: shakl yo‘q, lekin tugmalar ham yo‘qolmaydi', async () => {
+    m.manba.mockResolvedValue(ok(manbaNamuna({ shartnomalar: [] }))); await karta(); bos('Tuzatish'); await waitFor(() => expect(m.toast).toHaveBeenCalled());
+    expect(screen.queryByTestId('pretenziya-forma')).toBeNull(); for (const n of ['Tuzatish', 'Javobni yozish', 'Bekor qilish']) expect(screen.getByRole('button', { name: n })).toBeTruthy();
+  });
+  it('boshqa obyekt: karta — sababi aytiladi; dalil — «boshqa obyekt», olib bo‘lmaydi; ro‘yxatda soni', async () => {
+    m.royxat.mockResolvedValue(ok(R({ qatorlar: [], soni: 0, yopiqSoni: 2 }))); await karta({}, { dalillar: [{ id: 1, tur: 'akt', manbaId: 4, malumot: dalilMalumot({ yopiq: true }) }, { id: 2, tur: 'foto', manbaId: 5, malumot: dalilMalumot({ sana: '2026-12-02' }) }] });
+    const q = screen.getAllByTestId('dalil'); expect(q[0].textContent).toBe('boshqa obyekt'); expect(within(q[1]).getByRole('button', { name: 'Olish' })).toBeTruthy();
+    expect(screen.getByTestId('pretenziya-yopiq').textContent).toContain('Yana 2 ta pretenziya'); expect(screen.queryByText(/pretenziya yozilmagan/)).toBeNull();
+    cleanup(); m.ol.mockResolvedValue({ ok: false, code: 'DOIRA_YOQ', error: 'x' }); chiz(); expect(await screen.findByText('Bu obyekt sizga biriktirilmagan.')).toBeTruthy();
+  });
+  it('fayl yuklandi, biriktirish yiqildi — fayl yo‘qolmagani aytiladi; saqlashdan keyin manba qayta o‘qiladi', async () => {
+    m.fayl.mockResolvedValue({ ok: true, documentId: 77 }); m.dalil.mockResolvedValueOnce({ ok: false, code: 'SERVER', error: 'uzildi' }); await karta();
+    const yukla = () => fireEvent.change(screen.getByLabelText('Fayl yuklash'), { target: { files: [new File(['x'], 'javob.pdf')] } });
+    yukla(); await waitFor(() => expect(m.toast).toHaveBeenLastCalledWith(expect.stringContaining('dalilga biriktirilmadi'), 'warn'));
+    bos('Javobni yozish'); await screen.findByTestId('amal-forma'); bos('Orqaga'); expect(m.manba).toHaveBeenCalledTimes(1);
+    yukla(); await waitFor(() => expect(m.dalil).toHaveBeenCalledTimes(2)); await waitFor(() => expect(m.ol).toHaveBeenCalledTimes(2));
+    bos('Javobni yozish'); await screen.findByTestId('amal-forma'); expect(m.manba).toHaveBeenCalledTimes(2);   // yangi fayl javob fayli tanlovida chiqadi
+    m.fayl.mockRejectedValueOnce(new Error('tarmoq')); yukla(); await waitFor(() => expect(m.toast).toHaveBeenLastCalledWith('javob.pdf: tarmoq', 'danger')); expect(screen.getByLabelText('Fayl yuklash')).toHaveProperty('disabled', false);
   });
   it('eskirgan versiya: xabar va qayta o‘qish', async () => {
     m.holat.mockResolvedValue({ ok: false, code: 'STALE_VERSION', error: 'x' }); await karta(); bos('Bekor qilish'); await screen.findByTestId('amal-forma'); yoz('Sababi', 'ошибка'); bos('Saqlash'); await waitFor(() => expect(m.ol).toHaveBeenCalledTimes(2)); expect(m.toast.mock.calls[0][0]).toContain('shu orada o‘zgargan');

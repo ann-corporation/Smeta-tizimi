@@ -24,9 +24,9 @@ export function toxtashMatni(q: readonly Pick<MProstoy, 'sana' | 'soat' | 'sabab
   return `${obyekt ? `На объекте «${obyekt}» з` : 'З'}афиксированы простои за период ${ru(sanalar[0])} — ${ru(sanalar[sanalar.length - 1])}: ${sonRu(j.soat)} ч, дней с простоем: ${j.kun} (${j.guruhlar.map((g) => `${PROSTOY_RU[g.sabab].toLocaleLowerCase('ru')}, ${JAVOBGAR_RU[g.javobgar]} — ${sonRu(g.soat)} ч`).join('; ')})`;
 }
 
-/** Ilovalar ro'yxati: bekor qilingan yoki topilmagan manba xatga kirmaydi. */
+/** Ilovalar ro'yxati: bekor qilingan yoki topilmagan manba xatga kirmaydi. Boshqa (yopiq) obyekt dalili jim tushib qolmaydi: soni yoziladi. */
 export function ilovalarMatni(dalillar: readonly Dalil[]): string {
-  const bor = (t: Dalil['tur']) => dalillar.filter((d) => d.tur === t && d.malumot?.amalda).map((d) => d.malumot!);
+  const bor = (t: Dalil['tur']) => dalillar.filter((d) => d.tur === t && d.malumot?.amalda && !d.malumot.yopiq).map((d) => d.malumot!);
   const q: string[] = [];
   const pr = bor('prostoy').flatMap((m) => (m.sana && m.soat != null && m.sabab && m.javobgar ? [{ sana: m.sana, soat: m.soat, sabab: m.sabab, javobgar: m.javobgar }] : []));
   if (pr.length) q.push(`Сведения о простоях по записям на объекте: ${pr.length} зап., ${sonRu(toxtashJami(pr as unknown as MProstoy[]).soat)} ч`);
@@ -35,6 +35,7 @@ export function ilovalarMatni(dalillar: readonly Dalil[]): string {
   for (const m of bor('murojaat')) q.push(`${m.turiRu ?? 'Обращение'}: ${m.sarlavha ?? '—'} (${ru(m.sana)})`);
   const foto = bor('foto').length; if (foto) q.push(`Фотофиксация: ${foto} шт.`);
   for (const m of bor('hujjat')) if (m.fayl) q.push(m.fayl);
+  const yopiq = dalillar.filter((d) => d.malumot?.yopiq).length; if (yopiq) q.push(`Материалы по другим объектам: ${yopiq} шт. (содержание уточнить)`);
   return q.join('\n');
 }
 

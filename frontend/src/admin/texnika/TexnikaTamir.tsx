@@ -42,7 +42,7 @@ export function TexnikaTamir({ kompaniyaId, kompaniyaNomi, servis = TAMIR_SERVIS
 
   if (xato?.code === 'FUNKSIYA_YOQ') return <p role="status" className="fz-note fz-note--info m-0"><Wrench size={16} aria-hidden="true" />{xato.matn}</p>;
   if (tanlangan != null) return <TexnikaTamirKarta key={tanlangan} kompaniyaId={kompaniyaId} kompaniyaNomi={kompaniyaNomi} mashinaId={tanlangan} park={park} obyektlar={nomlar} yozishMumkin={yozishMumkin} servis={servis} onOrqaga={() => setTanlangan(null)} onOzgardi={yangila} />;
-  if (!d) return xato ? <p role="alert" className="m-0 text-[13px] text-danger">{xato.matn}</p> : <p className="m-0 text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</p>;
+  if (!d) return xato ? <div className="flex flex-col items-start gap-2"><p role="alert" className="m-0 text-[13px] text-danger">{xato.matn}</p><button type="button" className="fz-btn min-h-[44px]" onClick={() => { setXato(null); yangila(); }}>{t('Qayta urinish')}</button></div> : <p className="m-0 text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</p>;
   const f = { kompaniyaId, servis, bugun: d.bugun, onYop: () => setOyna(null), onYozildi: () => { setOyna(null); toast(t('Yozildi'), 'ok'); yangila(); } };
   const tamirda = park.filter((m) => m.ochiq.length);
 

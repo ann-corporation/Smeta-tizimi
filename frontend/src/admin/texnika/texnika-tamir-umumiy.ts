@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import { yangiOperationId } from '../../api/supabase';
+import { toast } from '../../umumiy/ui/Toast';
 import { omborXatoMatni } from '../../components/ombor/ombor-xato';
 import { parkMashinaQosh, tamirChiqimlar, tamirMashina, tamirPark, tamirProstoylar, tamirYoz, type TamirAmal, type TamirXato, type TamirYozildi } from '../../api/t2-texnika-tamir';
 import { sbTexnikalarOl } from '../../api/t2-resurs';
@@ -86,7 +87,11 @@ export function useTamirYuborish(kompaniyaId: number, servis: TamirServis) {
     yurmoqda.current = true; setBand(true); setXato(null);
     try {
       const r = await ish(op.current.id);
-      if (r.ok) { op.current = null; return true; }
+      if (r.ok) {
+        op.current = null;
+        if (r.faqat_tarix) toast(t('Ko‘rsatkich tarixga yozildi, kartadagisi o‘zgarmadi: undan keyingi sanada ko‘rsatkich bor yoki hisoblagich almashgan.'), 'warn');
+        return true;
+      }
       setXato(tamirXatoMatni(r)); return false;
     } finally { yurmoqda.current = false; setBand(false); }
   };

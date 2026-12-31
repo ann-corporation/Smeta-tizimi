@@ -77,6 +77,7 @@ export function ShartnomaPretenziya({ kompaniyaId, shartnomaId, bugun, ochiqId =
     setBand(true); const x = await pretenziyaManbaOl(kompaniyaId, { shartnomaId }); setBand(false);
     if (!x.ok) { toast(xatoMatni(x), 'danger'); return; }
     if (!x.data.shartnomalar.length) { toast(xatoMatni({ code: 'SHARTNOMA_NOT_FOUND' }), 'danger'); return; }
+    if (x.data.shartnomalar[0].bekor) { toast(xatoMatni({ code: 'SHARTNOMA_BEKOR' }), 'warn'); return; }
     if (!qarshiTomonlar(x.data.shartnomalar[0]).length) { toast(t('Shartnomada qarshi tomon yozilmagan: avval pastdagi «Tomonlar» ga qo‘shing.'), 'warn'); return; }
     setTanlangan(null); setYangi(x.data);
   };
@@ -98,7 +99,8 @@ export function ShartnomaPretenziya({ kompaniyaId, shartnomaId, bugun, ochiqId =
                 if (!x.ok) { toast(xatoMatni(x), 'danger'); return; }
                 op.tozala(); toast(t('Pretenziya saqlandi'), 'ok'); setYangi(null); setTanlangan(x.id ?? null); void yukla(); onOzgardi?.(); }); }} />}
             {tanlangan != null && <PretenziyaKarta key={tanlangan} kompaniyaId={kompaniyaId} id={tanlangan} bugun={bugun} onOzgardi={() => { void yukla(); onOzgardi?.(); }} onYop={() => setTanlangan(null)} onXat={onXat} />}
-            {d.qatorlar.length === 0 ? <p className="m-0 text-text-mute">{t('Bu shartnoma bo‘yicha pretenziya yozilmagan.')}</p>
+            {d.yopiqSoni > 0 && <p className="fz-note fz-note--info m-0" data-testid="pretenziya-yopiq">{t('Yana {n} ta pretenziya sizga biriktirilmagan obyektlarda: ro‘yxat va jamiga kirmagan.', { n: d.yopiqSoni })}</p>}
+            {d.qatorlar.length === 0 ? d.yopiqSoni > 0 ? null : <p className="m-0 text-text-mute">{t('Bu shartnoma bo‘yicha pretenziya yozilmagan.')}</p>
               : <ul className="m-0 flex list-none flex-col gap-2 p-0">{d.qatorlar.filter((q) => q.id !== tanlangan).map((q) => <PretenziyaQatori key={q.id} q={q} summa={d.summaKorinadi} onOch={() => { setYangi(null); setTanlangan(q.id); }} />)}</ul>}
             {d.kesilgan && <p className="m-0 text-warn">{t('Oxirgi {n} tasi ko‘rsatildi, jami {jami} ta.', { n: d.qatorlar.length, jami: d.soni })}</p>}
           </>}

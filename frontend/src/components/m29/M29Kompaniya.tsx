@@ -33,6 +33,7 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
   const [oy, setOy] = useState(boshOy);
   const [holatlar, setHolatlar] = useState<Record<number, Holat>>({});
   const [ishda, setIshda] = useState(false);
+  const [eksportda, setEksportda] = useState(false);
   const toxta = useRef(false);
   useEffect(() => { toxta.current = false; return () => { toxta.current = true; }; }, []);
 
@@ -58,11 +59,14 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
   const oyNomi = davrNomi(oy, tilLocale()) || oy;
 
   const eksport = async () => {
-    const h = m29SvodHujjat(qatorlar.map((q) => ({ obyekt: q.nom, x: q.holat.tur === 'tayyor' ? q.x ?? undefined : null })), { kompaniya: kompaniyaNomi, davr: oy });
+    if (eksportda) return; // ikki marta bosish — ikki fayl va ikki to'lov so'rovi bo'lmasin
+    setEksportda(true);
     try {
+      const h = m29SvodHujjat(qatorlar.map((q) => ({ obyekt: q.nom, x: q.holat.tur === 'tayyor' ? q.x ?? undefined : null })), { kompaniya: kompaniyaNomi, davr: oy });
       const tk = await hujjatTokenBilan({ kompaniyaId, bytes: h.bytes, hujjat: 'M-29', sabab: `М-29 свод · ${oy}` }, () => downloadBlob(h.bytes, h.faylNomi));
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) { toast(e instanceof Error ? e.message : t('M-29 tuzilmadi.'), 'danger'); }
+    finally { setEksportda(false); }
   };
 
   const son = (key: string, header: string, f: (x: M29OyXulosa) => number | null, yomon = false): Ustun => ({ key, header, type: 'number', value: (q) => (q.x ? f(q.x) : null),
@@ -100,7 +104,7 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
         {ishda
           ? <button type="button" className="fz-btn min-h-[44px] sm:min-h-0" onClick={() => { toxta.current = true; }}><Square />{t('To‘xtatish')}</button>
           : <button type="button" className="fz-btn fz-btn--primary min-h-[44px] sm:min-h-0" disabled={!obyektlar.length || tayyor.length === obyektlar.length} onClick={() => void hammasi()}><Calculator />{t('Hamma obyektni hisoblash')}</button>}
-        <button type="button" className="fz-btn min-h-[44px] sm:min-h-0" disabled={!bor.length || ishda} onClick={() => void eksport()}><Download />{t('Excel svod')}<TokenNarx kompaniyaId={kompaniyaId} amal="hujjat" /></button>
+        <button type="button" className="fz-btn min-h-[44px] sm:min-h-0" disabled={!bor.length || ishda || eksportda} onClick={() => void eksport()}><Download />{t('Excel svod')}<TokenNarx kompaniyaId={kompaniyaId} amal="hujjat" /></button>
         <span className="text-[12px] text-text-mute" role="status">{t('{a} / {b} obyekt hisoblandi', { a: tayyor.length, b: obyektlar.length })}</span>
       </div>
       <p className="m-0 text-[12px] text-text-mute">{t('{oy}: shu oyning o‘zi — norma tasdiqlangan F-2 dan, haqiqiy sarf obyekt skladi chiqimidan. Har obyekt to‘liq smetasi bilan o‘qiladi, shuning uchun hisob tugma bilan boshlanadi.', { oy: oyNomi })}</p>
