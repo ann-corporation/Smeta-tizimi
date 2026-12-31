@@ -10,7 +10,7 @@ const N = '20270303210200_t2_texnik_qaror_navbat_v1';
 const fayl = (s) => readFileSync(migratsiya(N + s), 'utf8');
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const tana = async () => Object.fromEntries((await sql(`select oid::regprocedure::text f, pg_get_functiondef(oid) || coalesce(proacl::text, '') d from pg_proc where pronamespace = 'public'::regnamespace
-  and proname in ('t2_akt_lifecycle_transition_v1','_t2_suhbat_hujjat_karta_v1','t2_nashr_holat_v1','t2_kutilmoqda_v1','_t2_kutilmoqda_asos','t2_texnik_qaror_navbat_v1','_t2_bosh_muhandis_yakunlaydi_v1') order by 1`)).map((x) => [x.f, x.d]));
+  and proname in ('_t2_suhbat_hujjat_karta_v1','t2_nashr_holat_v1','t2_kutilmoqda_v1','_t2_kutilmoqda_asos','t2_texnik_qaror_navbat_v1') order by 1`)).map((x) => [x.f, x.d]));
 
 // Dunyo: a'zolar. Yangi rollar to'g'ridan yoziladi (ular taklif orqali kiradi).
 const azo = async (rol, k = S.k) => {
@@ -32,9 +32,9 @@ const bor = (d, tur, mj) => d.qatorlar.filter((x) => x.tur === tur && (!mj || x.
 const YANGI = await tana();
 await db.exec(fayl('.rollback.sql'));
 const ESKI = await tana();
-eq(Object.keys(ESKI).length, 5, 'rollback yangi funksiyalarni olib tashlaydi');
+eq(Object.keys(ESKI).length, 4, 'rollback yangi funksiyalarni olib tashlaydi');
 const f1 = await f2Yarat('F2-12', 2);
-eq((await otkaz(f1, 'submitted', BM)).rad, 'PERMISSION_DENIED', 'OLDIN: f2.approve bor odam shaxsiy rejimda qoralamani yakunlay olmasdi');
+eq((await otkaz(f1, 'submitted', BM)).rad, 'PERMISSION_DENIED', 'qoralamani tekshiruvga yuborish f2.prepare so\'raydi: bosh muhandis to\'g\'ridan tasdiqlaydi');
 await db.exec(fayl('.sql')); eq(await tana(), YANGI, 'qayta qo\'llash');
 await db.exec(fayl('.sql')); eq(await tana(), YANGI, 'ikkinchi marta o\'zgartirmaydi');
 await db.exec(fayl('.acceptance.sql')); n++;
@@ -45,7 +45,8 @@ eq([d.ok, d.jami, bor(d, 'f2').map((x) => [x.manba_id, x.holat, x.meniki, x.meta
 for (const r of ['smetachi', 'kassir', 'geodezist', 'sifat', 'kuzatuvchi', 'bugalter']) for (const to of ['submitted', 'approved']) eq((await otkaz(f1, to, U[r])).rad, 'PERMISSION_DENIED', `${r} F-2 ni ${to} qila olmaydi`);
 eq((await otkaz(f1, 'cancelled', BM, 'sabab')).rad, 'PERMISSION_DENIED', 'bosh muhandis bekor qilmaydi (f2.cancel yo\'q)');
 eq((await rpc('t2_akt_lifecycle_transition_v1', { p_kompaniya_id: S.k, p_akt_id: f1, p_to_status: 'submitted', p_actor_id: S.begona, p_expected_version: 1, p_operation_id: op() })).ok, false, 'begona kompaniya bosh muhandisi');
-for (const to of ['submitted', 'checked', 'approved']) eq((await otkaz(f1, to, BM)).ok, true, 'bosh muhandis: ' + to);
+for (const r of ['smetachi', 'kassir', 'geodezist', 'kuzatuvchi']) eq((await rpc('t2_akt_tasdiqlash_v1', { p_akt_id: f1, p_actor_id: U[r], p_kutilgan_versiya: null, p_operation_id: op() })).ok, false, r + ' to\'g\'ridan tasdiqlay olmaydi');
+eq((await rpc('t2_akt_tasdiqlash_v1', { p_akt_id: f1, p_actor_id: BM, p_kutilgan_versiya: null, p_operation_id: op() })).ok, true, 'bosh muhandis tasdiqlaydi');
 eq([await holat(f1), (await navbat(BM)).jami], ['approved', 0], 'tasdiqlandi va navbatdan chiqdi');
 const f0 = await f2Yarat('F2-13', 1, '2026-10-01');
 eq((await rpc('t2_akt_tasdiqlash_v1', { p_akt_id: f0, p_actor_id: BM, p_kutilgan_versiya: null, p_operation_id: op() })).ok, true, 'to\'g\'ridan tasdiq (yordamchi yo\'li)');

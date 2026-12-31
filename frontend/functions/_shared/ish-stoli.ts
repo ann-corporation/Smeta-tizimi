@@ -138,8 +138,8 @@ export function tomonAniqla(rol: string | null | undefined, ruxsatlar?: readonly
     case 'taminotchi': case 'dispetcher': return 'taminotchi';
     /* Laborant, sifat va mehnat muhofazasi ham nazorat qiladi: avval ular «taklif kodi bilan qo'shiling» ekraniga tushardi. */
     case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': case 'laborant': case 'sifat': case 'mehnat_muhofaza':
-    /* Bosh muhandis ham qaror chiqaradi (tasdiqlash navbati); geodezist ijro sxemasini topshiradi. */
-    case 'bosh_muhandis': case 'geodezist': return 'texnadzor';
+    /* Bosh muhandis ham qaror chiqaradi (tasdiqlash navbati). */
+    case 'bosh_muhandis': return 'texnadzor';
     case 'pudratchi': return 'subpudratchi';
     case 'bugalter': case 'kassir': return 'buxgalter';
     default: {

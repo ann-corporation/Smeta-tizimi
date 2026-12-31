@@ -31,6 +31,8 @@ export const PERMISSIONS = [
   'gate.write',
   // Kassa daftari va orderi (20270303210000): qolgan moliya emas
   'cash.read','cash.write',
+  // Geodezist: ijro sxemasi va geodezik akt (20270303210000)
+  'survey.write',
 ] as const;
 export type PermissionCode = typeof PERMISSIONS[number];
 
@@ -145,12 +147,12 @@ export const ROLE_PERMISSIONS: Record<CompanyMembershipRole, PermissionCode[]> =
   ekspert: ['company.read','project.read','object.read','document.read','document.write','smeta.read','narx.read'],
   qorovul: ['company.read','self.work.read','gate.write'],
   ishchi: ['company.read','self.work.read'],
-  // Idora rollari (20270303210000) — ANIQ ro'yxat: bosh muhandis pul hisoboti va kadrni, smetachi fakt/F-2 yozishni, kassir kassadan boshqa hech narsani, geodezist narxni ko'rmaydi.
+  // Idora rollari (20270303210000) — ANIQ ro'yxat: bosh muhandis pul hisoboti va kadrni, smetachi fakt/F-2 yozishni, kassir kassadan boshqa hech narsani, geodezist faqat ijro sxemasi va geodezik aktni ko'radi.
   bosh_muhandis: ['company.read','project.read','object.read','document.read','document.write','smeta.read','narx.read','fakt.read','f2.read','f2.approve',
     'quality.read','quality.inspect','quality.decide','design.read','warehouse.read','machinery.read'],
   smetachi: ['company.read','project.read','object.read','document.read','document.write','smeta.read','smeta.write','narx.read','narx.write','fakt.read','f2.read','design.read'],
   kassir: ['company.read','cash.read','cash.write'],
-  geodezist: ['company.read','object.read','document.read','document.write','fakt.read','quality.read','design.read'],
+  geodezist: ['company.read','self.work.read','survey.write'],
 };
 
 const EKOTIZIM_ROLLARI = new Set<string>(['omborchi','mexanik','kadr','taminotchi','usta','brigadir','haydovchi','inspektor','loyihachi','sotuvchi',

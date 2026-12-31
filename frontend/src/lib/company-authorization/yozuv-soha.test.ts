@@ -23,9 +23,9 @@ describe('document.write ning o‘zi shartnoma, AOSR va omborga yetmaydi', () =>
   it.each(['geodezist', 'smetachi'])('%s hech bir sohaga document.write bilan kira olmaydi', (rol) => {
     for (const [amal, soha] of Object.entries(BUYRUQ_SOHASI)) if (soha !== 'savdo') expect([amal, otadi(rol, amal)]).toEqual([amal, false]);
   });
-  it('geodezist ijro sxemasi va geodeziya aktini, smetachi o‘z hujjatini yozaveradi', () => {
-    expect(otadi('geodezist', 'aosr_ijro_sxema_yoz_v1')).toBe(true);
-    expect(otadi('geodezist', 'aosr_ijro_geodez_yoz_v1')).toBe(true);
+  it('smetachi o‘z hujjatini yozaveradi; geodezistda document.write yo‘q (uning yo‘li survey.write)', () => {
+    expect(ROLE_PERMISSIONS.geodezist).toEqual(['company.read', 'self.work.read', 'survey.write']);
+    expect(otadi('geodezist', 'hujjat_yoz')).toBe(false);
     expect(otadi('smetachi', 'hujjat_yoz')).toBe(true);
   });
   it('shaxsiy ruxsat ikkala tomonga ishlaydi', () => {

@@ -28,7 +28,7 @@ for (const r of ROLLAR) S.u[r] ??= await azo(r, S.k);
 S.k2 = (await ok('t2_kompaniya_yarat_v1', { p_actor_id: S.super, p_nom: 'Sinov Boshqa', p_inn: '222222222', p_telefon: null, p_operation_id: op() })).kompaniya_id;
 const U = S.u, BEGONA = await azo('boss', S.k2);
 const azId = async (u, k = S.k) => (await one('select id from t2_azolik where foydalanuvchi_id = $1 and kompaniya_id = $2', [u, k])).id;
-const DW = ['boss', 'admin', 'pto', 'prorab', 'bosh_muhandis', 'smetachi', 'geodezist', 'yurist', 'loyihachi', 'laborant', 'mehnat_muhofaza', 'ekspert'];
+const DW = ['boss', 'admin', 'pto', 'prorab', 'bosh_muhandis', 'smetachi', 'yurist', 'loyihachi', 'laborant', 'mehnat_muhofaza', 'ekspert'];
 for (const r of ROLLAR) eq((await one(`select t2_permission_allowed_v2($1, $2, 'document.write') r`, [S.k, U[r]])).r, DW.includes(r), 'document.write: ' + r);
 
 // Ruxsat eshigi: har chaqiruv tranzaksiyada va qaytariladi; 'RAD' = ruxsat radi, 'OTDI' = eshikdan o'tdi (keyingi biznes javobi muhim emas).
@@ -124,7 +124,7 @@ const soxtaTugma = async () => {
 const eskiTugma = await soxtaTugma();
 eq(eskiTugma.y.t2_tomon_taqdim, undefined, 'taqdim: haqiqiy _t2_tomon_navbat_v1 bilan soxta tugma YO\'Q (topilma stub bilan chiqqan)');
 eq(eskiTugma.korgan.t2_tomon_taqdim.includes('bosh_muhandis'), false, 'taqdim: bosh muhandisga yakuniy tasdiq tugmasi chiqmaydi');
-eq(eskiTugma.y.t2_topshiriq.sort(), ['bosh_muhandis', 'buyurtmachi', 'inspektor', 'rahbar'], 'OLDIN: topshiriqda soxta «Tasdiqlash»');
+eq(eskiTugma.y.t2_topshiriq.sort(), ['bosh_muhandis', 'rahbar'], 'OLDIN: topshiriqda soxta «Tasdiqlash»');
 eq(eskiTugma.y.t2_tomon_murojaat.length > 0, true, 'OLDIN: murojaatda soxta «Javob»: ' + eskiTugma.y.t2_tomon_murojaat);
 eq(eskiTugma.y.t2_hujjat_zanjir, undefined, 'zanjir tugmasi avval ham to\'g\'ri');
 
@@ -164,9 +164,9 @@ const soha = async (r, s) => (await one('select _t2_yozuv_soha_v1($1, $2, $3) r'
 eq(await shaxsiy('geodezist', 'fakt.write', true, () => soha('geodezist', 'aosr')), true, 'shaxsan berilgan'); eq(await shaxsiy('yurist', 'document.write', false, () => soha('yurist', 'shartnoma')), false, 'shaxsan yopilgan');
 eq(await soha('geodezist', 'aosr'), false); eq((await rpc('_t2_yozuv_soha_v1', { p_kompaniya_id: S.k, p_actor_id: U.boss, p_soha: 'yoq' })).rad, 'SOHA_NOTOGRI: yoq');
 eq((await one('select _t2_yozuv_soha_v1($1, $2, $3) r', [S.k2, S.super, 'shartnoma'])).r, true, 'platforma superadmini');
-// Geodezist va smetachi o'z ishini qila oladi.
+// Smetachi ijro sxemasini yozaveradi. Geodezist: survey.write yo'li 20270303202000 (maydon ishlari) bilan ochiladi, document.write berilmaydi.
 const geo = (await one(`select proargnames a from pg_proc where proname = 't2_aosr_ijro_sxema_yoz_v1'`)).a;
-for (const r of ['geodezist', 'smetachi']) eq(radmi(await yurit('t2_aosr_ijro_sxema_yoz_v1', Object.fromEntries(geo.slice(0, 20).filter((x) => /^p_/.test(x)).map((x) => [x, x === 'p_actor_id' ? U[r] : x === 'p_kompaniya_id' ? S.k : x === 'p_obyekt_id' ? S.o : x === 'p_operation_id' ? op() : x === 'p_malumot' ? { j: {} } : null])))), 'OTDI', 'ijro sxemasi ochiq: ' + r);
+for (const r of ['smetachi']) eq(radmi(await yurit('t2_aosr_ijro_sxema_yoz_v1', Object.fromEntries(geo.slice(0, 20).filter((x) => /^p_/.test(x)).map((x) => [x, x === 'p_actor_id' ? U[r] : x === 'p_kompaniya_id' ? S.k : x === 'p_obyekt_id' ? S.o : x === 'p_operation_id' ? op() : x === 'p_malumot' ? { j: {} } : null])))), 'OTDI', 'ijro sxemasi ochiq: ' + r);
 guruh('7: shartnoma, AOSR, ombor, kirish nazorati — har rol ruxsat/rad, begona kompaniya, shaxsiy ruxsat, ijro sxemasi ochiq');
 
 const yt = await soxtaTugma();

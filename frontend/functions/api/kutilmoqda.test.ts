@@ -37,7 +37,7 @@ describe('/api/kutilmoqda', () => {
     const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'k', SESSIYA_KALIT: 's' };
     const chaqir = (b: unknown, status = 200) => {
       const f = vi.fn(async () => new Response(JSON.stringify(b), { status })); vi.stubGlobal('fetch', f);
-      return onRequestGet({ request: new Request('https://s/api/kutilmoqda?kompaniya_id=7&korinish=texnik&p_actor_id=999'), env, data: { roleAuthority: { foydalanuvchi_id: 5 } } } as never).then((r) => ({ r, f }));
+      return Promise.resolve(onRequestGet({ request: new Request('https://s/api/kutilmoqda?kompaniya_id=7&korinish=texnik&p_actor_id=999'), env, data: { roleAuthority: { foydalanuvchi_id: 5 } } } as never)).then((r) => ({ r, f }));
     };
     const { r, f } = await chaqir({ ok: true, jami: 0, qatorlar: [] });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];

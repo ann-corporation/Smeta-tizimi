@@ -5,7 +5,7 @@ do $do$ declare n bigint; begin
   select count(*) into n from public.t2_azolik where rol in ('bosh_muhandis','smetachi','kassir','geodezist'); if n > 0 then raise exception 'ROLLBACK_BLOCKED: yangi idora rolli % a''zo bor', n; end if;
   if to_regclass('public.t2_ish_joyi_taklif') is not null then select count(*) into n from public.t2_ish_joyi_taklif where rol in ('bosh_muhandis','smetachi','kassir','geodezist'); if n > 0 then raise exception 'ROLLBACK_BLOCKED: yangi idora rollari uchun % havola-taklif bor', n; end if; end if;
   if to_regclass('public.t2_kirish_taklif') is not null then select count(*) into n from public.t2_kirish_taklif where rol in ('bosh_muhandis','smetachi','kassir','geodezist'); if n > 0 then raise exception 'ROLLBACK_BLOCKED: yangi idora rollari uchun % telefon-taklif bor', n; end if; end if;
-  if to_regclass('public.t2_azolik_ruxsat_qoshimcha') is not null then select count(*) into n from public.t2_azolik_ruxsat_qoshimcha where ruxsat in ('cash.read','cash.write'); if n > 0 then raise exception 'ROLLBACK_BLOCKED: % a''zoda cash.* shaxsiy ruxsati bor', n; end if; end if;
+  if to_regclass('public.t2_azolik_ruxsat_qoshimcha') is not null then select count(*) into n from public.t2_azolik_ruxsat_qoshimcha where ruxsat in ('cash.read','cash.write','survey.write'); if n > 0 then raise exception 'ROLLBACK_BLOCKED: % a''zoda cash.* yoki survey.write shaxsiy ruxsati bor', n; end if; end if;
 end $do$;
 create or replace function public._t2_bux_ruxsat(p_kompaniya_id bigint, p_actor_id bigint, p_perm text) returns text
 language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -189,6 +189,14 @@ do $do$ declare f record; d text; n integer := 0; begin
     end if;
   end loop;
   if n = 0 then raise notice 't2_ish_joyi_taklif_yarat_v1 bu bazada yo''q'; end if;
+end $do$;
+do $do$ declare f record; d text; begin
+  for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = '_t2_obyekt_doira_ok' loop
+    d := pg_get_functiondef(f.oid);
+    if position($s$'inspektor', 'qorovul', 'ishchi', 'geodezist')$s$ in d) > 0 then
+      execute replace(d, $s$'inspektor', 'qorovul', 'ishchi', 'geodezist')$s$, $s$'inspektor', 'qorovul', 'ishchi')$s$);
+    end if;
+  end loop;
 end $do$;
 do $do$ begin
   if to_regclass('public.t2_ish_joyi_taklif') is not null then

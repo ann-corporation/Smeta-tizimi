@@ -8,9 +8,6 @@
 --     (F-2 summasi mavjud t2_f2_portfel_summa_v1 dan, ekran so'raganda).
 --   * har manba ko'pi bilan 100 qator; to'lib ketsa toliq=false (son «kamida» deb o'qiladi). Yangi jadval, indeks, trigger yo'q.
 -- YAMALGAN FUNKSIYALAR (faqat bosh_muhandis uchun; boshqa rollarga ta'siri yo'q):
---   * t2_akt_lifecycle_transition_v1: bosh muhandisda f2.approve bor, f2.prepare yo'q. Shaxsiy rejimda F-2 qoralamasi bitta bosishda
---     draft -> submitted -> checked -> approved yo'lidan o'tadi, birinchi qadam f2.prepare so'rab, uni to'xtatardi (t2_akt_tasdiqlash_v1 esa
---     qoralamani f2.approve bilan to'g'ridan tasdiqlaydi). Endi shaxsiy rejimda bu oraliq qadamga f2.approve yetadi; korporativ rejim o'zgarmaydi.
 --   * _t2_suhbat_hujjat_karta_v1, t2_nashr_holat_v1: hujjat zanjiri qarori tugmasi (20270303210000 uni _t2_hujjat_azo da ruxsat bergan) endi suhbat
 --     kartasida va QR sahifasida ham chiqadi.
 -- Prodga QO'LLANMAGAN (egasi tasdiqlaydi). Ma'lumot yozilmaydi.
@@ -24,20 +21,9 @@ do $do$ declare x text; begin
   if not ('f2.approve' = any (public.t2_role_permissions_v2('bosh_muhandis'))) then raise exception 'AVVAL_20270303210000_KERAK'; end if;
 end $do$;
 
--- ───────────── 1. Shaxsiy rejimda bosh muhandis F-2 ni o'zi yakunlaydi ─────────────
-create or replace function public._t2_bosh_muhandis_yakunlaydi_v1(p_kompaniya_id bigint, p_actor_id bigint) returns boolean
-language sql stable security definer set search_path = public, pg_temp as $f$
-  select exists (select 1 from public.t2_azolik a
-                  where a.kompaniya_id = p_kompaniya_id and a.foydalanuvchi_id = p_actor_id and a.holat = 'faol' and a.rol = 'bosh_muhandis')
-     and coalesce((select k.f2_tasdiq_rejimi from public.t2_kompaniya k where k.id = p_kompaniya_id), 'shaxsiy') <> 'korporativ';
-$f$;
-revoke all on function public._t2_bosh_muhandis_yakunlaydi_v1(bigint, bigint) from public, anon, authenticated;
-
+-- ───────────── 1. Hujjat zanjiri tugmasi: suhbat kartasi va QR sahifasi ─────────────
 do $mig$ declare x record; d text; begin
   for x in select * from (values
-    ('public.t2_akt_lifecycle_transition_v1(bigint,bigint,text,bigint,integer,uuid,text)', '_t2_bosh_muhandis_yakunlaydi_v1',
-     $s$WHEN p_to_status IN ('draft','submitted') THEN 'f2.prepare'$s$,
-     $s$WHEN p_to_status='submitted' AND public._t2_bosh_muhandis_yakunlaydi_v1(p_kompaniya_id,p_actor_id) THEN 'f2.approve' WHEN p_to_status IN ('draft','submitted') THEN 'f2.prepare'$s$),
     ('public._t2_suhbat_hujjat_karta_v1(bigint,text,bigint)', 'bosh_muhandis',
      $s$.holat = 'jarayonda' and v_rol in ('superadmin', 'admin', 'boss', 'rahbar', 'director', 'pto',$s$,
      $s$.holat = 'jarayonda' and v_rol in ('superadmin', 'admin', 'boss', 'rahbar', 'director', 'bosh_muhandis', 'pto',$s$),

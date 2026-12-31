@@ -173,10 +173,10 @@ if (process.env.MATRITSA) for (const r of [...ROLLAR, 'begona']) { const f = Obj
 
 // ───── rol jadvali: disk ─────
 const RAHBARIYAT = ['boss', 'admin', 'superadmin', 'rahbar'];
-const YOZUVCHI = ['pto', 'prorab', 'loyihachi', 'laborant', 'mehnat_muhofaza', 'bosh_muhandis', 'smetachi', 'geodezist', 'yurist', 'ekspert'];
+const YOZUVCHI = ['pto', 'prorab', 'loyihachi', 'laborant', 'mehnat_muhofaza', 'bosh_muhandis', 'smetachi', 'yurist', 'ekspert'];
 const ICHKI = ['usta', 'brigadir', 'omborchi', 'bugalter', 'kadr', 'taminotchi', 'mexanik', 'inspektor', 'sifat', 'dispetcher', 'tender'];
 const TASHQI = ['buyurtmachi', 'pudratchi', 'kuzatuvchi'];
-const HUJJATSIZ = ['haydovchi', 'qorovul', 'ishchi', 'kassir', 'sotuvchi'];
+const HUJJATSIZ = ['haydovchi', 'qorovul', 'ishchi', 'kassir', 'geodezist', 'sotuvchi'];
 assert.deepEqual([...RAHBARIYAT, ...YOZUVCHI, ...ICHKI, ...TASHQI, ...HUJJATSIZ].sort(), [...ROLLAR].sort(), 'har rol jadvalda');
 for (const r of RAHBARIYAT) assert.deepEqual(NEW[r], OLD[r], 'rahbariyat aynan avvalgidek: ' + r);
 const DISK = ['savatga', 'tizimSavat', 'papkaYarat', 'papkaNomla', 'yukla', 'ustiga', 'oziniSavat', 'izoh', 'ulash', 'bosh', 'ol_aosr'];

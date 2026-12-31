@@ -24,10 +24,10 @@ import {
 } from '../../api/supabase';
 import { sbT2F2TafsilotOl, type F2Tafsilot } from '../../api/t2-narx';
 import { t2AktLifecycleTransition, type PtoLifecycleStatus } from '../../api/t2-akt-lifecycle';
-import { avtoNarxsizSoni, f2HolatYorligi, f2KeyingiQadam, f2LifecyclePlan, f2LifecycleError, f2QadamTugmasi, f2RadRejasi, f2TasdiqRejimi, type F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
+import { avtoNarxsizSoni, f2BevositaTasdiq, f2HolatYorligi, f2KeyingiQadam, f2LifecyclePlan, f2LifecycleError, f2QadamTugmasi, f2RadRejasi, f2TasdiqRejimi, type F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
 import { f2Ierarxiya, type F2IerSmeta } from '../../lib/f2-ierarxiya';
 import { T2_DARAXT_USTUNLARI } from '../../api/t2-daraxt-ustunlar';
-import type { T2Qator } from '../../api/supabase';
+import { sbT2AktTasdiqlash, type T2Qator } from '../../api/supabase';
 import { bekorQatorlari } from '../../lib/f2-bekor-qator';
 import { aktPodvallariniOl } from '../../api/t2-akt-podval';
 import { aktPodvalXaritasi, type AktPodvalQator } from '../../lib/akt-podval';
@@ -326,6 +326,15 @@ export function F2TarixNative() {
         : (target === 'approved' || target === 'cancelled' ? f2LifecyclePlan(current.lifecycle_status, target) : null);
       if (plan === null) { toast('Bu hujjatning joriy holatida ushbu amal bajarilmaydi.', 'danger'); return; }
       let expectedVersion = current.versiya;
+      /* Shaxsiy rejimda tasdiqlay oladigan, lekin tayyorlamaydigan odam (bosh muhandis): qoralamani to'g'ridan tasdiqlaydi — bazadagi limit tekshiruvi bilan. */
+      if (f2BevositaTasdiq(rejim, current.lifecycle_status, target, { mayPrepare, mayApprove })) {
+        const opKalit = `${akt.id}:bevosita:${expectedVersion}`;
+        const operationId = opIdlar.current.get(opKalit) ?? yangiOperationId();
+        opIdlar.current.set(opKalit, operationId);
+        const r = await sbT2AktTasdiqlash(akt.id, expectedVersion, operationId);
+        if (!r.ok) { opIdlar.current.delete(opKalit); toast(tasdiqRadMatni(r as Parameters<typeof tasdiqRadMatni>[0]) ?? f2LifecycleError((r as { code?: string }).code), 'danger', undefined, 12000); return; }
+        opIdlar.current.delete(opKalit); bajarildi = true; plan.length = 0;
+      }
       for (const toStatus of plan) {
         // m6: shu (akt, bosqich, versiya) uchun avvalgi urinish operation_id si qayta ishlatiladi (javob yo'qolgan bo'lsa — idempotent).
         const opKalit = `${akt.id}:${toStatus}:${expectedVersion}`;

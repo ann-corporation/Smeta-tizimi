@@ -4,9 +4,8 @@ import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
 import { NAZORAT_OQISH, OQISH_ANIQ } from './oqish-darajasi';
 
-/** Kassir (20270303210100): faqat shu nomlar cash.* bilan ham o'tadi. Birinchisi — buxgalterniki (avvalgidek), RPC ham tekshiradi; storno va qolgan bux_* — faqat financial.*. */
+/** Kassir (20270303210100): o'qishda faqat shu nomlar cash.* bilan ham o'tadi; order yozish (bux_kassa_yoz_v1) — write-command-policy.ts. Birinchisi — buxgalterniki (avvalgidek), RPC ham tekshiradi; storno va qolgan bux_* — faqat financial.*. */
 const KASSA_OQISH: Readonly<Record<string, string>> = { bux_kassa_kitob_v1: 'financial.read|cash.read', bux_kassa_royxat_v1: 'financial.write|cash.write' };
-const KASSA_YOZISH: Readonly<Record<string, string>> = { bux_kassa_yoz_v1: 'financial.write|cash.write' };
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
@@ -64,7 +63,7 @@ export function dataPermission(name: string, write: boolean, body: Record<string
       const target=String(body.to_status||body.holat||'');
       /* Bosh muhandis (f2.approve bor, f2.prepare yo'q) shaxsiy rejimda F-2 ni o'zi yakunlaydi: oraliq «submitted» ga f2.approve ham yetadi.
          Boshqa rol yoki korporativ rejimda RPC f2.prepare talab qilib rad etadi (20270303210200). */
-      return target==='cancelled'?'f2.cancel':target==='superseded'?'f2.correct':target==='submitted'?'f2.prepare|f2.approve':target==='draft'?'f2.prepare':'f2.approve';
+      return target==='cancelled'?'f2.cancel':target==='superseded'?'f2.correct':['draft','submitted'].includes(target)?'f2.prepare':'f2.approve';
     }
     if (n === 'akt_bekor') return 'f2.cancel';
     if (/correction|tuzatish/.test(n) && /f2|akt/.test(n)) return 'f2.correct';
@@ -72,7 +71,7 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     if (n === 'akt_yarat') return body.tur === 'fakt' ? 'fakt.write' : 'f2.prepare';
     if (/f2|(^|_)akt_/.test(n)) return 'f2.prepare';
   } else if (/f2|(^|_)akt(?:_|$)|viborka|nakop/.test(n)) return 'f2.read';
-  const kassa = (write ? KASSA_YOZISH : KASSA_OQISH)[n];
+  const kassa = write ? undefined : KASSA_OQISH[n];
   if (kassa) return kassa;
   if (/tolov|xarajat|faktura|bux|debitor|financial|boss|rahbar_panel|rahbar_pult|moslash_qutisi/.test(n)) return write ? 'financial.write' : 'financial.read';
   if (/fakt/.test(n)) return write ? 'fakt.write' : 'fakt.read';

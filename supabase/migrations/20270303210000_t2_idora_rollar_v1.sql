@@ -9,7 +9,7 @@
 --   * bosh_muhandis hujjat aylanishida, tomonga taqdimda va «Sizdan kutilmoqda» da qaror chiqaradi (PTO va rahbar bilan bir qatorda).
 --   * kassir «Sizdan kutilmoqda» da faqat o'ziga berilgan topshiriqni ko'radi (kompaniyaga kelgan F-2 summalari unga ketmaydi).
 -- QAYTA YOZILGAN FUNKSIYALAR: t2_permission_catalog_v2, t2_role_permissions_v2, _t2_kirish_taklif_rol_yaroqli_v1, _t2_rol_daraja_v1, _t2_hujjat_azo, _t2_tomon_rol_ok,
---   _t2_bux_ruxsat, t2_kutilmoqda_v1; faqat ro'yxati yamaladi: t2_ish_joyi_taklif_yarat_v1, _t2_kutilmoqda_asos.
+--   _t2_bux_ruxsat, t2_kutilmoqda_v1; faqat ro'yxati yamaladi: t2_ish_joyi_taklif_yarat_v1, _t2_kutilmoqda_asos, _t2_obyekt_doira_ok (geodezist: faqat biriktirilgan obyekt).
 -- Prodga QO'LLANMAGAN (egasi tasdiqlaydi). Ma'lumot yozilmaydi (faqat bo'lim katalogidagi rol ro'yxati to'ldiriladi).
 begin;
 set local lock_timeout = '3s';
@@ -37,7 +37,9 @@ returns text[] language sql immutable set search_path = public, pg_temp as $$
     -- darvoza jurnali (20270220100000)
     'gate.write',
     -- kassa (20270303210000): faqat kassa daftari va orderlari, qolgan moliya emas
-    'cash.read','cash.write']::text[];
+    'cash.read','cash.write',
+    -- geodezist (20270303210000): ijro sxemasi va geodezik akt; hujjat, narx va fakt ruxsatisiz
+    'survey.write']::text[];
 $$;
 
 create or replace function public.t2_role_permissions_v2(p_rol text)
@@ -71,12 +73,12 @@ begin
     when 'qorovul'         then array['company.read','self.work.read','gate.write']
     when 'ishchi'          then array['company.read','self.work.read']
     -- Idora rollari (20270303210000) — aniq ro'yxat. Bosh muhandis: texnik qarorlar (F-2 tasdig'i, sifat, hujjat), pul hisoboti va kadr YO'Q;
-    -- smetachi: smeta va narx, fakt/F-2 faqat o'qish; kassir: faqat kassa; geodezist: ijro sxemasi va geodezik hujjat, narx YO'Q.
+    -- smetachi: smeta va narx, fakt/F-2 faqat o'qish; kassir: faqat kassa; geodezist: faqat ijro sxemasi va geodezik akt (document.read shartnoma va to'lov summasini ochardi).
     when 'bosh_muhandis'   then array['company.read','project.read','object.read','document.read','document.write','smeta.read','narx.read','fakt.read','f2.read','f2.approve',
                                       'quality.read','quality.inspect','quality.decide','design.read','warehouse.read','machinery.read']
     when 'smetachi'        then array['company.read','project.read','object.read','document.read','document.write','smeta.read','smeta.write','narx.read','narx.write','fakt.read','f2.read','design.read']
     when 'kassir'          then array['company.read','cash.read','cash.write']
-    when 'geodezist'       then array['company.read','object.read','document.read','document.write','fakt.read','quality.read','design.read']
+    when 'geodezist'       then array['company.read','self.work.read','survey.write']
     else null end;
   if p is not null then return p; end if;
 
@@ -136,6 +138,16 @@ do $do$ declare f record; d text; n integer := 0; begin
   end loop;
   if n = 0 then raise notice 't2_ish_joyi_taklif_yarat_v1 bu bazada yo''q'; end if;
 end $do$;
+do $do$ declare f record; d text; n integer := 0; begin
+  for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = '_t2_obyekt_doira_ok' loop
+    n := n + 1; d := pg_get_functiondef(f.oid);
+    if position($s$'geodezist'$s$ in d) = 0 then
+      if position($s$'inspektor', 'qorovul', 'ishchi')$s$ in d) = 0 then raise exception 'KUTILMAGAN_TANA: _t2_obyekt_doira_ok'; end if;
+      execute replace(d, $s$'inspektor', 'qorovul', 'ishchi')$s$, $s$'inspektor', 'qorovul', 'ishchi', 'geodezist')$s$);
+    end if;
+  end loop;
+  if n = 0 then raise notice '_t2_obyekt_doira_ok bu bazada yo''q'; end if;
+end $do$;
 create or replace function public._t2_kirish_taklif_rol_yaroqli_v1(p_rol text, p_huquq text) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $f$
   select p_rol is not null
@@ -174,7 +186,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_rol text;
 begin
   v_rol := public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
-  if p_amal = 'yozish' and v_rol in ('kuzatuvchi','usta','haydovchi','omborchi','kadr','mexanik') then
+  if p_amal = 'yozish' and v_rol in ('kuzatuvchi','usta','haydovchi','omborchi','kadr','mexanik','kassir','geodezist') then
     raise exception 'HUJJAT_ROL_YETARLI_EMAS: % roli yozolmaydi', v_rol using errcode = '42501';
   end if;
   if p_amal = 'qaror' and v_rol not in ('superadmin','admin','boss','rahbar','director','bosh_muhandis','pto','buyurtmachi','inspektor') then

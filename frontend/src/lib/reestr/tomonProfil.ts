@@ -47,7 +47,7 @@ export const ROL_PROFILLARI: readonly RolProfil[] = [
   { rol: 'bosh_muhandis', tugmalar: ['f2-tarix', 'nazorat', 'aosr', 'chizmalar', 'holat', 'obyektlar'] },
   { rol: 'smetachi', tugmalar: ['smeta-studio', 'smeta-narxlash', 'obyektlar', 'narx-manbalari', 'nakrutka', 'loyiha-smeta'] },
   { rol: 'kassir', tugmalar: ['bugun', 'topshiriqlar', 'akkaunt'] },
-  { rol: 'geodezist', tugmalar: ['aosr', 'chizmalar', 'laboratoriya', 'documents'] },
+  { rol: 'geodezist', tugmalar: ['bugun', 'topshiriqlar', 'akkaunt'] },
 ];
 
 /** Rolning «Bugun» tugmalari (kalitlar); rol topilmasa umumiy profil. */
