@@ -11,5 +11,8 @@
   "Sana yozilsa kechikkanda xabar beriladi": { "ru": "Если указать дату, при просрочке придёт уведомление", "en": "Set a date to be notified when it is late" },
   "Yetkazish sanasi o‘tib ketgan": { "ru": "Дата поставки уже прошла", "en": "The delivery date has already passed" },
   "Yetkazuvchi bilan kelishilgan stavkani tanlang. Saqlangach o‘zgartirilmaydi, qarz summasi shu stavka bilan yoziladi.": { "ru": "Выберите ставку, согласованную с поставщиком. После сохранения её изменить нельзя, сумма долга будет записана по этой ставке.", "en": "Choose the rate agreed with the supplier. It cannot be changed after saving, and the debt is recorded at this rate." },
-  "QQS stavkasi noma’lum: qarz summasi yozilmadi. Buyurtmalar ro‘yxatida «QQSni belgilash»ni bosing.": { "ru": "Ставка НДС неизвестна: сумма долга не записана. Нажмите «Указать НДС» в списке заказов.", "en": "The VAT rate is unknown, so the debt amount was not recorded. Press “Set VAT” in the order list." }
+  "QQS stavkasi noma’lum: qarz summasi yozilmadi. Buyurtmalar ro‘yxatida «QQSni belgilash»ni bosing.": { "ru": "Ставка НДС неизвестна: сумма долга не записана. Нажмите «Указать НДС» в списке заказов.", "en": "The VAT rate is unknown, so the debt amount was not recorded. Press “Set VAT” in the order list." },
+  "So‘rovda buncha qolmagan: bir qismi allaqachon buyurtma qilingan yoki sotib olingan.": { "ru": "В заявке столько не осталось: часть уже заказана или куплена.", "en": "The request does not have that much left: part of it is already ordered or bought." },
+  "So‘rov hali tasdiqlanmagan yoki yopilgan. Sahifani yangilang.": { "ru": "Заявка ещё не согласована или закрыта. Обновите страницу.", "en": "The request is not approved yet or is closed. Refresh the page." },
+  "So‘rov topilmadi. Sahifani yangilang.": { "ru": "Заявка не найдена. Обновите страницу.", "en": "Request not found. Refresh the page." }
 }

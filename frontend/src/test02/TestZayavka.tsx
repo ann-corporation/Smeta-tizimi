@@ -74,6 +74,8 @@ export default function TestZayavka() {
   /** Boshqaruvchi bo'lmagan so'rovchi (prorab, ta'minotchi) zayavkani «Material kerak» yo'li bilan beradi: darhol ta'minot tasdig'iga tushadi.
    *  Avval forma to'ldirilib, «Yuborish»da rad etilardi. */
   const soraydi = holatBoshqaradi || !!zPerm?.includes('procurement.write');
+  /** To'g'ridan-to'g'ri buyurtma: ta'minotdagi so'rovga; ta'minotchi tasdiqlangan so'rovga ham beradi (so'rovni «Ta’minotga» suradigan boshqaruvchini kutmaydi). */
+  const buyurtmaBeradi = (z: T2Zayavka) => z.status === 'procurement' ? soraydi : z.status === 'approved' && !holatBoshqaradi && soraydi;
   const smetaOqiydi = !zPerm || zPerm.includes('smeta.read');
   const [params] = useSearchParams();
   const ws = usePTOWorkspace();
@@ -121,7 +123,10 @@ export default function TestZayavka() {
     /* Holatni qo'lda surish - faqat boshqaruvchida; ta'minotchiga «qo'lda o'zgartiring» deyish foydasiz edi. */
     if (!holatBoshqaradi) { toast(t('Buyurtma yetkazuvchiga yuborildi. Javobi shu sahifadagi buyurtmalar ro‘yxatida ko‘rinadi.'), 'ok'); void yukla(); return; }
     try {
-      const natija = await sbZayavkaHolatYoz(joriy.id, z, 'ordered');
+      /* Baza buyurtma bilan birga so'rovni o'zi suradi (20270304100100): faqat hali ta'minotda tursa qo'lda suriladi, aks holda versiya to'qnashardi. */
+      const yangi = (await sbZayavkalarOl(joriy.id)).qatorlar.find((x) => x.id === z.id) ?? z;
+      if (yangi.status !== 'procurement') { void yukla(); return; }
+      const natija = await sbZayavkaHolatYoz(joriy.id, yangi, 'ordered');
       if (!natija.ok) toast(t('Buyurtma yuborildi, lekin zayavka holatini yangilab bo‘lmadi. Holatni qo‘lda o‘zgartiring.'), 'warn');
     } catch {
       toast(t('Buyurtma yuborildi, lekin zayavka holatini yangilab bo‘lmadi. Holatni qo‘lda o‘zgartiring.'), 'warn');
@@ -331,7 +336,7 @@ export default function TestZayavka() {
                 const tenderYol = `/admin/tender-ochiq?yarat=1&nom=${encodeURIComponent(z.itemText)}&birlik=${encodeURIComponent(z.unit ?? '')}&hajm=${qolgan != null && qolgan > 0 ? qolgan : z.requestedQty}&zayavka_id=${z.id}&obyekt_id=${z.obyektId}`;
                 const bandlar = (): Band[] => {
                   const amal: Band[] = amalId === z.id ? [] : [
-                    ...(z.status === 'procurement' ? [{ nom: t('Buyurtma berish'), bos: () => setBuyurtmaZ(z) }] : []),
+                    ...(buyurtmaBeradi(z) ? [{ nom: t('Buyurtma berish'), bos: () => setBuyurtmaZ(z) }] : []),
                     ...(['approved', 'procurement', 'ordered'].includes(z.status) ? [{ nom: t('Mashina top'), bos: () => navigate(yukHavola(z)) }] : []),
                     ...(z.status === 'approved' || z.status === 'procurement' ? [
                       { nom: t('Bozordan narx so‘rash'), bos: () => navigate(sorovHavolasi({ nom: z.itemText, birlik: z.unit ?? '', hajm: qolgan != null && qolgan > 0 ? qolgan : z.requestedQty, zayavka_id: z.id, obyekt_id: z.obyektId })) },
@@ -373,7 +378,7 @@ export default function TestZayavka() {
                         <span className="animate-pulse text-[12px] text-text-mute">{t('Kuting…')}</span>
                       ) : (
                         <span className="inline-flex flex-wrap items-center justify-end gap-1">
-                          {z.status === 'procurement' && (
+                          {buyurtmaBeradi(z) && (
                             <button type="button" onClick={() => setBuyurtmaZ(z)} className="fz-btn fz-btn--sm fz-btn--primary" title={t('Yetkazuvchiga buyurtma berish')}>{t('Buyurtma berish')}</button>
                           )}
                           {['approved', 'procurement', 'ordered'].includes(z.status) && (
