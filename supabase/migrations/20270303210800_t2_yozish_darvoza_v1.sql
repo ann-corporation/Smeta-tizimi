@@ -25,7 +25,7 @@ begin;
 set local lock_timeout = '3s';
 
 do $do$ begin
-  if not ('quality.decide' = any (public.t2_role_permissions_v2('bosh_muhandis'))) or to_regprocedure('public._t2_bosh_muhandis_yakunlaydi_v1(bigint,bigint)') is null then
+  if not ('quality.decide' = any (public.t2_role_permissions_v2('bosh_muhandis'))) or to_regprocedure('public.t2_texnik_qaror_navbat_v1(bigint,bigint,text,integer,integer)') is null then
     raise exception 'AVVAL_KERAK: 20270303210000 va 20270303210200';
   end if;
 end $do$;

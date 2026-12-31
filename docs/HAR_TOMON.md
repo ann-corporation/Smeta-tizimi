@@ -43,7 +43,7 @@ Jami 29 o'rin (quyidagi ikki jadval qatorlari). Eng katta bo'shliq obyektning o'
 | HR | `kadr` | Kadrlar: «Bugun sizdan kutilmoqda» (tabel, tibbiy ko'rik, buyruqsiz xodim) | Xodim, tabel, buyruq | Tabel, hujjat muddati | Ishga olish, bo'shatish, ta'til buyrug'i, shartnoma, T-13 | 5 hujjatni yuklab olish token narxini kutadi; shartnoma tugash sanasi va pasport muddati maydoni yo'q | CHALA → **BOR** |
 | Mehnat muhofazasi | `mehnat_muhofaza` | «Bugun N kishini ishga qo'ymang» | Instruktaj, naryad, hodisa | Kimga nima yetishmaydi, darvoza xabarlari | Instruktaj jurnali, naryad-ruxsat | Darvoza xabari hodisa jurnaliga o'zi o'tmaydi (egasi qarori) | CHALA → **YANGI** |
 | Laborant | `laborant` | Laboratoriya | Protokol to'ldirish | Kelgan so'rovlar | Sinov protokoli | «Taklif kodi» ekrani chiqardi, tuzatildi. Protokol АОСР ga qo'lda bog'lanadi | CHALA |
-| Geodezist | `geodezist` | «Bugun» tugmalari | Ijro sxemasi | Chizma, fakt, sifat; narx va pul yopiq | Ijro sxemasi, geodezik akt | O'z ekrani maydon ishlarida quriladi | YO'Q → CHALA |
+| Geodezist | `geodezist` | O'z ekrani maydon ishlari PR ida (#1359) | Ijro sxemasi | Faqat biriktirilgan obyekt; hujjat, narx, fakt va pul yopiq | Ijro sxemasi, geodezik akt | Yozish yo'li (`survey.write`) maydon migratsiyasi bilan ochiladi | YO'Q → CHALA |
 | **Qorovul** | `qorovul` | «Sizdan kutilmoqda»: yuk, propusk, aylanish | Kirdi, chiqdi, to'xtatdim, xavf | Kim ichkarida, kunning yozuvlari | Darvoza jurnali | Kechki aylanish oralig'i qotirilgan: 20:00–06:00, har 2 soat | YO'Q → **YANGI** |
 
 ## 3. Tashqi tomonlar

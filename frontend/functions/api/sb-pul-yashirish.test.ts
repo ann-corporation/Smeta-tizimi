@@ -45,7 +45,7 @@ const bitta = (rol: string, permissions?: readonly string[]): Azo[] => [{ kompan
 const K = { filtr: 'kompaniya_id=eq.17' };
 
 describe('obyektlar ro‘yxati', () => {
-  it.each(['laborant', 'usta', 'brigadir', 'omborchi', 'taminotchi', 'mexanik', 'kadr', 'inspektor', 'geodezist', 'sifat', 'dispetcher', 'yurist'])('%s: nom ko‘rinadi, summa null + belgi', async (rol) => {
+  it.each(['laborant', 'usta', 'brigadir', 'omborchi', 'taminotchi', 'mexanik', 'kadr', 'inspektor', 'sifat', 'dispetcher', 'yurist'])('%s: nom ko‘rinadi, summa null + belgi', async (rol) => {
     const r = await yubor(bitta(rol), { jadval: 't2_obyekt_jami', ...K });
     expect(r.json.qatorlar).toEqual([{ id: 1, nom: 'A', kompaniya_id: 17, jami: null, chel: null, mash: null, mat: null, ob: null, narxsiz: 2, pul_yashirin: true }]);
     expect(r.json.yashirin).toEqual(['jami', 'chel', 'mash', 'mat', 'ob']);

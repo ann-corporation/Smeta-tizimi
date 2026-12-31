@@ -34,7 +34,7 @@ async function chaqir(rol: string, body: Record<string, unknown>, yoqRpc: string
 const SHARTNOMA = { amal: 'shartnoma_saqla', kompaniya_id: 17, raqam: 'SH-1', nom: 'Sinov', operation_id: OP };
 
 describe('shartnoma_saqla', () => {
-  it.each(['geodezist', 'smetachi', 'laborant', 'mehnat_muhofaza', 'ekspert', 'bosh_muhandis'])('%s — 403, bazaga yetmaydi', async (rol) => {
+  it.each(['smetachi', 'laborant', 'mehnat_muhofaza', 'ekspert', 'bosh_muhandis'])('%s — 403, bazaga yetmaydi', async (rol) => {
     const { res, rpc, json } = await chaqir(rol, SHARTNOMA);
     expect(res.status).toBe(403);
     expect(json).toMatchObject({ code: 'PERMISSION_DENIED', soha: 'shartnoma' });

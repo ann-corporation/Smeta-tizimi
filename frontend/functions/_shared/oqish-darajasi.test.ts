@@ -65,7 +65,7 @@ describe('har rol: nima ochiq, nima yopiq', () => {
     ['hr_oy_v1', [...BOSH, 'brigadir', 'bugalter', 'kadr', 'prorab', 'pto', 'rahbar'].sort()],
   ] as [string, string[]][])('%s', (nom, rollar) => expect(kimga(nom)).toEqual([...rollar].sort()));
   it('qatori hammaga kerak bo‘lgan ro‘yxatlar avvalgidek ochiq (summasi alohida yashirinadi)', () => {
-    for (const rol of ['laborant', 'usta', 'brigadir', 'omborchi', 'taminotchi', 'mexanik', 'kadr', 'inspektor', 'sifat', 'mehnat_muhofaza', 'loyihachi', 'dispetcher', 'geodezist'] as Rol[])
+    for (const rol of ['laborant', 'usta', 'brigadir', 'omborchi', 'taminotchi', 'mexanik', 'kadr', 'inspektor', 'sifat', 'mehnat_muhofaza', 'loyihachi', 'dispetcher'] as Rol[])
       for (const nom of ['t2_obyekt_jami', 't2_shartnoma', 't2_sklad_harakat', 't2_sklad_qoldiq', 't2_kontragent_royxat', 't2_texnika_royxat', 't2_aosr_reestr_v2', 'shartnoma_liniya_v1', 'hr_hse_royxat_v1']) expect(kimga(nom), `${rol} ${nom}`).toContain(rol);
   });
   it('«Mening oyligim» va modul holati har a‘zoga: darvoza va sb.ts bir xil javob beradi', () => {
