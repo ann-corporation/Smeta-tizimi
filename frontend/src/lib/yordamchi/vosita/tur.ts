@@ -18,6 +18,8 @@ export type VositaApi = {
   bugun: () => Promise<Array<{ nom: string; soni: number; yol?: string }>>;
   solishtiruv: (obyektId: number | null) => Promise<{ ok: true; hisob: { yuqori_ochiq: number; ochiq: number; tushuntirildi: number }; royxat: Array<{ nom: string; tavsif: string; jiddiylik: string; obyekt_nom: string | null; havola: string }> } | { ok: false; error: string }>;
   aktlar: (obyektId: number) => Promise<Array<{ id: number; raqam: string | null; oy: string; holat: string; versiya: number; lifecycle_status?: string }> | null>;
+  /** Summa hajm × narxdan farq qilgan qatorlar matni; farq yo'q bo'lsa null. */
+  aktSummaFarqi?: (obyektId: number, aktId: number) => Promise<string | null>;
   aktTasdiqla: (aktId: number, versiya: number, operationId: string) => Promise<{ ok: boolean; error?: string }>;
   aktBekorQoralama: (aktId: number, sabab: string, versiya: number) => Promise<{ ok: boolean; error?: string }>;
   aktBekorLifecycle: (aktId: number, versiya: number, sabab: string, operationId: string) => Promise<{ ok: boolean; error?: string }>;

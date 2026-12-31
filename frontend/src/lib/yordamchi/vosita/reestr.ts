@@ -111,7 +111,8 @@ function f2Amal(kind: 'tasdiq' | 'bekor'): Vosita {
       const yorlik = `F2 № ${a.raqam ?? a.id} (${ob.nom}, ${a.oy.slice(0, 7)})`;
       const op = c.opId();
       if (kind === 'tasdiq') {
-        return { tur: 'taklif', nom: `F2 tasdiqlash · ${yorlik}`, izoh: 'Tasdiqlangach F2 muzlaydi (nakopitelniy/F3 shundan hisoblanadi).', pul: true, matn: `${yorlik} ni tasdiqlashni taklif qilaman. Hali tasdiqlanmagan.`,
+        const farq = await c.api.aktSummaFarqi?.(ob.id, a.id);
+        return { tur: 'taklif', nom: `F2 tasdiqlash · ${yorlik}`, izoh: 'Tasdiqlangach F2 muzlaydi (nakopitelniy/F3 shundan hisoblanadi).', pul: true, matn: `${yorlik} ni tasdiqlashni taklif qilaman. Hali tasdiqlanmagan.${farq ? `\n\nDiqqat: ${farq}` : ''}`,
           bajar: async () => nat(await c.api.aktTasdiqla(a.id, a.versiya, op), `${yorlik} tasdiqlandi`) };
       }
       const sabab = (slot.sabab as string | undefined) ?? (slot.__kutilgan === 'sabab' ? slot.__javob?.trim() : undefined) ?? soz(xom, 'sabab', 'причина');

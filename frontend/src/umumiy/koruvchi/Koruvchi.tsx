@@ -8,7 +8,7 @@ import { ChevronLeft, ChevronRight, Download, ExternalLink, FileQuestion, Link2,
 import { t } from '../../i18n/til';
 import { nusxala, useKontekstMenyu, type Band } from '../ui/KontekstMenyu';
 import { Holat } from './Asboblar';
-import { faylOl, ManbaXato } from './manba';
+import { faylOl, manbaXatoMatni } from './manba';
 import type { KeshYozuv } from './kesh';
 import type { RendererProps } from './renderer';
 import { formatAniqla, hajmMatni, type Aniqlangan, type Format, type KoruvFayl } from './turlar';
@@ -44,15 +44,6 @@ class Chegara extends Component<{ fayl: KoruvFayl; children: ReactNode }, { xato
   render() { return this.state.xato ? <Ochilmadi fayl={this.props.fayl} ogoh matn={t('Faylni ko‘rsatishda xato yuz berdi. Faylni yuklab oling.')} /> : this.props.children; }
 }
 
-const xatoMatni = (x: unknown): string => {
-  if (!(x instanceof ManbaXato)) return t('Faylni ochib bo‘lmadi.');
-  if (x.kod === 'KATTA') return t('Fayl juda katta — ichida ochilmaydi. Yuklab oling.');
-  if (x.kod === 'RUXSAT') return t('Bu faylga ruxsatingiz yo‘q.');
-  if (x.kod === 'TOPILMADI') return t('Fayl topilmadi.');
-  if (x.kod === 'TOLOV') return x.server ?? t('Bu hujjat uchun token to‘lovi kerak.');
-  return t('Aloqa xatosi. Internetni tekshirib, qayta urinib ko‘ring.');
-};
-
 type Ochilgan = { url: string; yozuv: KeshYozuv; tur: Aniqlangan; nom: string };
 
 function Ichi({ fayl, onMalumot }: { fayl: KoruvFayl; onMalumot(o: Ochilgan): void }) {
@@ -75,7 +66,7 @@ function Ichi({ fayl, onMalumot }: { fayl: KoruvFayl; onMalumot(o: Ochilgan): vo
         const natija = { url: f.url, yozuv, tur, nom };
         setO(natija); onMalumot(natija);
       })
-      .catch((e) => { if (!bekor.signal.aborted) setXato(xatoMatni(e)); });
+      .catch((e) => { if (!bekor.signal.aborted) setXato(manbaXatoMatni(e)); });
     return () => bekor.abort();
   }, [urinish, onMalumot]);
 

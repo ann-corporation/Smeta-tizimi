@@ -58,6 +58,9 @@ Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi; tasdiqlanga
 - **Hamma tasdiqlangan F-2 himoyada** (egasi 2026-12-31, 7-qoida), buyurtmachi tizimda bo'lmasa ham: undagi materialning transport usuli, kategoriyasi va bo'lim belgisi o'zgarmaydi, ishi «ustamasiz» kabi belgili bo'limga ko'chmaydi, fayldan podval tiklash ham tegmaydi (`F2_QABUL_QILINGAN`; rad javobi qator nomi va F-2 raqamini aytadi). Ommaviy amalda bitta shunday qator bo'lsa hammasi bekor bo'ladi.
 - **Ochiq qoladigani:** summasi hali aniqlanmagan F-2 (noto'g'ri raqam qulflanmaydi) va eski aktda bugungi summasi vaqtincha muzlagan, buyurtmachi qabul qilmagan F-2 ni asl fayldan tiklash. Himoyani faqat qabul qilinganlarga qaytarish: `t2_platforma_sozlama` da `f2_himoya_tasdiqlangan = false`.
 - **Puli tasdiqlangan F-2 da turgan resurssiz ishga** birinchi resurs qo'shilmaydi: aks holda ish «ota» bo'lib, summasi F-2 jamisidan chiqib ketardi.
+- **Teskarisi ham yopiq:** resursli ishning o'z puli jamiga kirmaydi; uning oxirgi resursi o'chirilmaydi va ko'chirilmaydi, aks holda shu pul tasdiqlangan F-2 ga qo'shilib ketardi. Oxirgisi bo'lmagan resurs va F-2 da yo'q ish erkin.
+- **Storno manbasi:** asl F-2 ning foizi hali muzlamagan bo'lsa storno tasdiqlanmaydi (`F2_SUMMA_ANIQLANMAGAN`), stornoning stornosi yo'q (`STORNO_MANBA_NOTOGRI`), bitta F-2 ning ikki stornosi bir vaqtda tasdiqlansa ikkinchisi birinchisini kutadi.
+- **«Ustamasiz» va subpudrat bo'limidagi mehnat (ЧЕЛ/МАШ)** saytda ham ustamasiz, server bilan bir xil; mehnat istisnosi faqat «svod» belgisida.
 - **Qayta ochilishi:** qatorning hamma tasdiqlangan F-2 lari storno bilan to'liq qaytarilgan bo'lsa transport usuli, kategoriya va belgi yana o'zgaradi. Ochishdan oldin o'sha F-2 va stornolarining jamisi muhrlanadi, shuning uchun ularning summasi qimirlamaydi. Yarim qaytarilgani yopiq qoladi.
 - **Storno:** har qator manba F-2 ni aytadi, summasi manba qatorining ulushi bo'ladi, foizi tasdiqda manbadan qayta olinadi, bir F-2 jami bir martadan ortiq qaytarilmaydi (`STORNO_ORTIQCHA`, `STORNO_MANBA_NOTOGRI`).
 - **Pul belgisining manbasi brauzer emas:** podvaldagi xizmat belgilari (`imzo`, `toldirildi`, `muzlatildi`, `svod_qoida`, `avto`, `storno_manba`, `hujjat_asl`) so'rovdan olib tashlanadi, `smeta` manbali foizni server o'zi hisoblaydi, tasdiqlangan F-2 ga fayldan tiklash faqat reestrda qo'lda yozilgan summaga 1 so'm aniqlikda teng chiqsa o'tadi (`F2_REESTRGA_MOS_EMAS`). Sinov: `supabase/tests/rollar/f2-brauzer-belgi.mjs`.
@@ -80,6 +83,12 @@ Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi; tasdiqlanga
 - **Tasdiqlangan F-2 lar:** belgisiz, eski qoidada muzlagan. Migratsiya har birining summasini oldin va keyin solishtiradi, bittasi ham farq qilsa o'zini bekor qiladi. Ular faqat «Imzolangan jamini tiklash» bilan, egasining «ha» sidan keyin o'zgaradi.
 - **Smetadan tuzilgan F-2** avvalgidek svod qoidasida, tasdiqda summasi siljimaydi.
 - **Shu yangilanish yana ikki tuzatishni o'chirgan, ular bu yerda QAYTARILMAGAN** (summa ko'rinishi o'zgaradi, alohida qaror kerak): `20261219030100` (svod bo'limida fakt F-2 bilan bir usulda) va `20261221620000` ning `_t2_summa_agg_v1` qismi (smetadan tashqari bo'lim obyekt qiymatiga kirmaydi).
+
+## Qator summasi hajm × narxga teng bo'lmasa
+`20270303150400_t2_f2_qator_farq_ogoh_v1`. Egasi (2026-12-31): faqat ogohlantirilsin, tasdiqlash to'xtamasin.
+- **Tasdiqdan oldin:** F-2 tarixida hujjat ostida va tasdiq oynasida qator nomi, hujjatdagi summa, hajm × narx va farqi chiqadi (`lib/f2-summa-farq.ts`). Yordamchi orqali tasdiqlashda ham karta shuni aytadi. Server javobida ham bor: `ogohlantirishlar`, `SUMMA_HAJM_NARX_FARQ`.
+- **Aytilmaydi:** 1 so'mgacha yoki narx tiyinga yaxlitlanganda chiqadigan farq (hajm × yarim tiyin), storno qatori (summasi manba F-2 dan) va narxsiz qator (u alohida aytiladi).
+- Hujjatdagi summa o'zgartirilmaydi, tasdiqlangan F-2 larga tegilmaydi.
 
 ## Sinalmaydi
 Didox va bank ulanishi, Telegram va SMS yetkazish, haqiqiy fayl ombori (R2 xotirada), AI javoblari, telefon ilovalari, yuklama ostidagi tezlik.

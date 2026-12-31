@@ -7,7 +7,11 @@
   "base_sha": "f4f368b12",
   "status": "in_progress",
   "depends_on": [],
-  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/ROL_SIKL_SINOVI.md"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/ROL_SIKL_SINOVI.md"
+  ],
   "owns": [
     "docs/ROL_SIKL_SINOVI.md",
     "docs/QURUVCHI_YOLI_SINOV.md",
@@ -30,6 +34,16 @@
     "supabase/migrations/20270303150100_t2_f2_muzlatish_v1*.sql",
     "supabase/migrations/20270303150200_t2_f2_imzolangan_jami_v1*.sql",
     "supabase/migrations/20270303150300_t2_f2_svod_qoida_v1*.sql",
+    "supabase/migrations/20270303150400_t2_f2_qator_farq_ogoh_v1*.sql",
+    "supabase/tests/f2-qator-farq-pglite.mjs",
+    "frontend/src/lib/f2-summa-farq.ts",
+    "frontend/src/lib/f2-summa-farq.test.ts",
+    "frontend/src/lib/f2-tasdiq-sabab.ts",
+    "frontend/src/api/t2-f2-summa-farq.ts",
+    "frontend/src/admin/sahifalar/F2TarixNative.tsx",
+    "frontend/src/admin/sahifalar/F2TarixNative.summa-farq.test.tsx",
+    "frontend/src/lib/reestr/amal-ijro.ts",
+    "frontend/src/lib/yordamchi/vosita/*.ts",
     "frontend/src/lib/f2-imzo.test.ts",
     "frontend/src/lib/f2-akt-eksport.yaxlit.test.ts",
     "frontend/src/lib/svod-yaxlit.ts",
@@ -58,7 +72,13 @@
     "frontend/src/admin/sahifalar/M29Ombor.tsx",
     "frontend/src/lib/usta/bugungi-ishlar.ts",
     "frontend/src/lib/usta/dala-qoldigi.ts",
-    "frontend/src/i18n/lugat/qism/rol-sikl-ekran.json"
+    "frontend/src/i18n/lugat/qism/rol-sikl-ekran.json",
+    "frontend/src/lib/forma3-export.ts",
+    "frontend/src/lib/hisob-yadro/kategoriya.ts",
+    "frontend/src/lib/hisob-yadro/korinish.ts",
+    "supabase/migrations/20270303150100_t2_f2_muzlatish_v1.acceptance.sql",
+    "supabase/migrations/20270303150100_t2_f2_muzlatish_v1.rollback.sql",
+    "supabase/migrations/20270303150100_t2_f2_muzlatish_v1.sql"
   ],
   "production_write_allowed": false,
   "note": "Migratsiyalar prodga qo'llanmagan. Boshqa ishlar egaligidagi topilmalar tuzatilmagan, ular docs/ROL_SIKL_SINOVI.md da. Umumiy fayl: frontend/functions/api/sb-yoz.ts da bitta kichik hunk (qator qo'shishda baza sabab kodi)."
