@@ -137,10 +137,10 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
           : <span className="text-text-dim">{t('Bu davr uchun hali bajarilmagan — ombor Fakt bilan emas, M-29 bilan kamayadi.')}</span>}
         <span className="ml-auto flex gap-1.5">
           {hujjat
-            ? <button type="button" disabled={band} onClick={() => void bekor()} className="fz-btn fz-btn--sm fz-btn--danger"><RotateCcw />{t('Bekor qilish')}</button>
+            ? <button type="button" disabled={band} onClick={() => void bekor()} className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--danger"><RotateCcw />{t('Bekor qilish')}</button>
             : null}
-          {hujjat && <button type="button" onClick={() => void iziniKor()} className="fz-btn fz-btn--sm"><Link2 />{iziOchiq ? t('Izni yopish') : t('Material izi')}</button>}
-          {!hujjat && !zanjir?.ochiq && <button type="button" disabled={band || !taklif.length} onClick={() => setOchiq((x) => !x)} className={`fz-btn fz-btn--sm ${ochiq ? '' : 'fz-btn--primary'}`}><PackageMinus />{ochiq ? t('Yopish') : zanjir && !zanjir.yoqilmagan ? t('Spisaniya tuzish') : t('Ombordan chiqim qilish')}</button>}
+          {hujjat && <button type="button" onClick={() => void iziniKor()} className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0"><Link2 />{iziOchiq ? t('Izni yopish') : t('Material izi')}</button>}
+          {!hujjat && !zanjir?.ochiq && <button type="button" disabled={band || !taklif.length} onClick={() => setOchiq((x) => !x)} className={`fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 ${ochiq ? '' : 'fz-btn--primary'}`}><PackageMinus />{ochiq ? t('Yopish') : zanjir && !zanjir.yoqilmagan ? t('Spisaniya tuzish') : t('Ombordan chiqim qilish')}</button>}
         </span>
       </div>
       {!hujjat && <M29KarantinOgoh kompaniyaId={kompaniyaId} obyektId={obyektId} />}
@@ -169,7 +169,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
                     <td className="fz-c-num">
                       <input type="number" min={0} step="any" aria-label={t('Chiqim miqdori')} value={Number.isFinite(q.miqdor) ? q.miqdor : 0}
                         onChange={(e) => { const v = Number(e.target.value); setQatorlar((s) => s.map((x, j) => (j === i ? { ...x, miqdor: Number.isFinite(v) && v > 0 ? v : 0 } : x))); }}
-                        className="h-7 w-32 px-2 text-right tabular-nums" />
+                        className="h-11 w-32 sm:h-7 px-2 text-right tabular-nums" />
                     </td>
                   </tr>
                 ))}
@@ -178,10 +178,10 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
           </div>
           <div className="flex justify-end">
             {zanjir && !zanjir.yoqilmagan
-              ? <button type="button" disabled={band} onClick={() => void yubor()} className="fz-btn fz-btn--primary">
+              ? <button type="button" disabled={band} onClick={() => void yubor()} className="fz-btn fz-btn--primary min-h-[44px] sm:min-h-0">
                   {band ? '…' : t('Tasdiqqa yuborish (PTO → MJSh → bugalter)')}
                 </button>
-              : <button type="button" disabled={band} onClick={() => void bajar()} className="fz-btn fz-btn--primary">
+              : <button type="button" disabled={band} onClick={() => void bajar()} className="fz-btn fz-btn--primary min-h-[44px] sm:min-h-0">
                   {band ? '…' : t('M-29 ni bajarish — ombordan chiqim')}
                 </button>}
           </div>

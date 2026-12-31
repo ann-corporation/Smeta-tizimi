@@ -129,13 +129,13 @@ function Sessiya({ companyId }: { companyId: number }) {
         <section className="fz-card grid gap-3 p-3 sm:grid-cols-[minmax(220px,2fr)_minmax(160px,1fr)_auto]">
           <label className="text-[12px] font-medium text-text-dim">{t('Obyekt')}
             <select aria-label={t('Obyekt')} value={objectId} onChange={(e) => { setObjectId(e.target.value); workspace.setObjectId(e.target.value ? Number(e.target.value) : null); }}
-              className="mt-1 block h-8 w-full px-2 text-[13px]">
+              className="mt-1 block h-11 w-full px-2 text-[13px] sm:h-8">
               <option value="">{t('Tanlang')}</option><ObyektOptionlari obyektlar={objects} />
             </select>
           </label>
           <label className="text-[12px] font-medium text-text-dim">{t('Oy')}
             <select aria-label={t('Oy')} value={davr} onChange={(e) => setDavr(e.target.value)} disabled={!oylar.length}
-              className="mt-1 block h-8 w-full px-2 text-[13px]">
+              className="mt-1 block h-11 w-full px-2 text-[13px] sm:h-8">
               {!oylar.length && <option value="">—</option>}
               {oylar.map((o) => <option key={o} value={o}>{oyNomi(o)}</option>)}
             </select>

@@ -25,10 +25,10 @@ async function tanla(page: Page, nom: string, variant: RegExp | string) {
 }
 
 test.describe('M-29', () => {
-  test('PTO obyektga moddiy javobgar shaxsni tayinlaydi, omborchi qabul qiladi va materialni beradi', async ({ page, k, S }) => {
+  test('bugalter obyektga moddiy javobgar shaxsni tayinlaydi, omborchi qabul qiladi va materialni beradi', async ({ page, k, S }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(KOM);
-    await kir(k, 'K', 'pto', `/admin/m29?obyekt=${S.o}`);
+    await kir(k, 'K', 'bugalter', `/admin/m29?obyekt=${S.o}`);
     const jav = page.getByTestId('obyekt-material');
     await jav.getByRole('button', { name: 'Tayinlash' }).first().click();
     await jav.getByLabel('Xodim').selectOption({ label: 'Sinov K omborchi' });

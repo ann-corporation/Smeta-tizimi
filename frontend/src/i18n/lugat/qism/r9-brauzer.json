@@ -1,0 +1,46 @@
+{
+  "Uni direktor yoki bugalter shu sahifada tayinlaydi.": {
+    "ru": "Его назначает на этой странице директор или бухгалтер.",
+    "en": "The director or the accountant assigns them on this page."
+  },
+  "Smeta ishlari ro‘yxati sizga ochiq emas: hujjatlar va nuqtalar ko‘rinadi, ishlar soni bu yerda hisoblanmaydi.": {
+    "ru": "Список работ сметы вам недоступен: документы и точки контроля видны, число работ здесь не считается.",
+    "en": "The list of estimate works is not open to you: documents and checkpoints are shown, the number of works is not counted here."
+  },
+  "Bu bo‘limlar sizning rolingizga ochiq emas. To‘liq to‘plamni PTO yig‘adi.": {
+    "ru": "Эти разделы недоступны вашей роли. Полный комплект собирает ПТО.",
+    "en": "These sections are not open to your role. The full set is assembled by the PTO department."
+  },
+  "Foto olish (ixtiyoriy)": {
+    "ru": "Сделать фото (необязательно)",
+    "en": "Take a photo (optional)"
+  },
+  "Boshqa foto": {
+    "ru": "Другое фото",
+    "en": "Another photo"
+  },
+  "Fotoni olib tashlash": {
+    "ru": "Убрать фото",
+    "en": "Remove the photo"
+  },
+  "Foto yuklanmadi": {
+    "ru": "Фото не загрузилось",
+    "en": "The photo did not upload"
+  },
+  "Foto yuklanmadi: {x}. Qayta urining yoki fotoni olib tashlang.": {
+    "ru": "Фото не загрузилось: {x}. Повторите или уберите фото.",
+    "en": "The photo did not upload: {x}. Try again or remove the photo."
+  },
+  "aloqa yo‘q": {
+    "ru": "нет связи",
+    "en": "no connection"
+  },
+  "Chop shaklini ko‘rish": {
+    "ru": "Посмотреть печатную форму",
+    "en": "View the printed form"
+  },
+  "Sifat rejasi (namuna)": {
+    "ru": "План контроля качества (образец)",
+    "en": "Quality plan (sample)"
+  }
+}

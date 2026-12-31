@@ -19,7 +19,7 @@ export type AsbobAmalTuri = 'kirim' | 'berish' | 'qaytarish' | 'topshirish' | 's
 export type AsbobHarakat = {
   id: number; operatsiya_id: number; asbob_id: number; nom: string; inv_raqam: string | null; zavod_raqam: string | null; birlik: string; amal: AsbobAmalTuri; soni: number; dan: string | null; ga: string | null; sana: string;
   qaytarish_muddati: string | null; dan_kadr_id: number | null; dan_ism: string | null; dan_obyekt: string | null; ga_kadr_id: number | null; ga_ism: string | null; ga_obyekt: string | null;
-  sabab: string | null; izoh: string | null; storno_of: number | null; bekor: boolean; /** Harakat bo'lgan ombor (asbob keyin boshqa omborga o'tgan bo'lishi mumkin). */ sklad?: string | null;
+  sabab: string | null; izoh: string | null; storno_of: number | null; bekor: boolean; /** Shu yozuvga biriktirilgan foto (hujjatlar reestri). */ document_id?: number | null; /** Harakat bo'lgan ombor (asbob keyin boshqa omborga o'tgan bo'lishi mumkin). */ sklad?: string | null;
 };
 export type KadrAsbob = Pick<AsbobQolda, 'asbob_id' | 'nom' | 'inv_raqam' | 'zavod_raqam' | 'birlik' | 'obyekt_id' | 'obyekt' | 'soni' | 'sana' | 'muddat' | 'kechikkan'> & { sklad_id: number; sklad: string | null; /** Obyekt sizga ochiq emas — nomi yashirilgan. */ obyekt_yopiq?: boolean };
 export type KadrAsboblari = { ok: true; bugun: string; kadr: AsbobXodim; asboblar: KadrAsbob[]; harakatlar_jami: number; harakatlar: AsbobHarakat[] };

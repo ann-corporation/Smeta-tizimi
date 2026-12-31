@@ -108,10 +108,12 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
   const ichida = useMemo(() => (data && razdelId != null ? razdelAvlodlari(data.meta, razdelId) : undefined), [data, razdelId]);
   const suz = useMemo(() => (hisob ? reestrSuz(hisob.yozuvlar, { razdelId, ichida, dan: dan || null, gacha: gacha || null }, hisob.razdel) : null), [hisob, razdelId, ichida, dan, gacha]);
 
-  if (xato) return <div className="text-[13px] text-danger" role="alert">{xato} <button type="button" className="fz-btn fz-btn--sm" onClick={yukla}>{t('Qayta urinish')}</button></div>;
+  if (xato) return <div className="text-[13px] text-danger" role="alert">{xato} <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" onClick={yukla}>{t('Qayta urinish')}</button></div>;
   if (!data || !hisob || !suz) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
 
   const { qamrov, razdellar, oqilmadi } = hisob;
+  /* Rol o'qiy olmaydigan bo'lim: server nosoz emas — «qayta urinish» va «administratorga yuboring» yordam bermaydi. */
+  const ruxsatsiz = oqilmadi.length > 0 && oqilmadi.every((o) => /ruxsat/i.test(o.sabab));
   const ishlar = qamrov ? qamrov.ishlar.filter((i) => !ichida || (i.razdel.id != null && ichida.has(i.razdel.id))) : [];
   const yetishmas = ishlar.filter((i) => !i.qoplangan);
   const bogsiz = boglanmaganlar(hisob.yozuvlar);
@@ -170,7 +172,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
                 return (
                   <li key={r.razdel.id ?? 0}>
                     <button type="button" disabled={r.razdel.id == null} aria-pressed={razdelId != null && razdelId === r.razdel.id} onClick={() => setRazdelId(razdelId === r.razdel.id ? null : r.razdel.id)}
-                      className="grid w-full grid-cols-[minmax(0,1fr)_minmax(80px,45%)_auto] items-center gap-2 rounded px-1 py-1 text-left text-[13px] enabled:hover:bg-surface2 aria-pressed:bg-surface2" data-testid="razdel-chiziq">
+                      className="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_minmax(80px,45%)_auto] items-center gap-2 rounded px-1 py-1 text-left text-[13px] enabled:hover:bg-surface2 aria-pressed:bg-surface2" data-testid="razdel-chiziq">
                       <span className="truncate">{r.razdel.nom || t('Razdelsiz')}</span><Chiziq qism={qoplangan} jami={jami} /><span className="text-[12px] tabular-nums text-text-mute">{qoplangan}/{jami}</span>
                     </button>
                   </li>
@@ -191,7 +193,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
                 </li>
               ))}
             </ul>
-            {yetishmas.length > 5 && <button type="button" className="fz-btn fz-btn--sm mt-1" onClick={() => setHammaYetishmas(!hammaYetishmas)}>{hammaYetishmas ? t('Qisqartirish') : t('Hammasini ko‘rsatish ({n})', { n: yetishmas.length })}</button>}
+            {yetishmas.length > 5 && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 mt-1" onClick={() => setHammaYetishmas(!hammaYetishmas)}>{hammaYetishmas ? t('Qisqartirish') : t('Hammasini ko‘rsatish ({n})', { n: yetishmas.length })}</button>}
           </div>
         )}
       </section>
@@ -229,7 +231,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
         <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" aria-expanded={paketOchiq && !oqilmadi.length} disabled={oqilmadi.length > 0} onClick={() => setPaketOchiq(!paketOchiq)} data-testid="toplam-tugma">{t('Topshirish to‘plamini yig‘ish')}</button>
       </div>
       {oqilmadi.length > 0 && (
-        <p className="text-[12px] text-warn" role="status" data-testid="toplam-yopiq">{t('Ba’zi bo‘limlar o‘qilmadi — to‘plam chala chiqmasligi uchun yig‘ish o‘chirilgan.')} <button type="button" className="fz-btn fz-btn--sm" onClick={yukla}>{t('Qayta urinish')}</button></p>
+        <p className="text-[12px] text-warn" role="status" data-testid="toplam-yopiq">{t('Ba’zi bo‘limlar o‘qilmadi — to‘plam chala chiqmasligi uchun yig‘ish o‘chirilgan.')} {!ruxsatsiz && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0" onClick={yukla}>{t('Qayta urinish')}</button>}</p>
       )}
       {paketOchiq && !oqilmadi.length && (
         <Toplam kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} razdelNom={razdelNom} dan={dan || null} gacha={gacha || null} pudratchi={pudratchi} yozuvlar={suz.yozuvlar}
@@ -244,7 +246,7 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
       {oqilmadi.length > 0 && (
         <ul className="rounded border border-border px-2 py-1.5 text-[12px] text-text-dim" data-testid="oqilmadi">
           {oqilmadi.map((o) => <li key={o.manba}>{o.bolimlar.map((b) => t(BOLIMLAR.find((x) => x.kod === b)!.nom)).join(', ')}: {t('o‘qilmadi')} ({t(o.sabab)})</li>)}
-          <li className="mt-1 text-text-mute" data-testid="oqilmadi-nima-qilish">{t('Bu siz kiritgan ma’lumot xatosi emas — server so‘rovni bajarmadi. «Qayta urinish»ni bosing; takrorlansa, shu satrni administratorga yuboring.')}</li>
+          <li className="mt-1 text-text-mute" data-testid="oqilmadi-nima-qilish">{ruxsatsiz ? t('Bu bo‘limlar sizning rolingizga ochiq emas. To‘liq to‘plamni PTO yig‘adi.') : t('Bu siz kiritgan ma’lumot xatosi emas — server so‘rovni bajarmadi. «Qayta urinish»ni bosing; takrorlansa, shu satrni administratorga yuboring.')}</li>
         </ul>
       )}
 
