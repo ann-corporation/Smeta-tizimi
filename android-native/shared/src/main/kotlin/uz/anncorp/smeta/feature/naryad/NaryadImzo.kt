@@ -142,5 +142,6 @@ fun imzoXatoKaliti(kod: String?): String? = when (kod) {
     "OBYEKT_DOIRA", "DOIRA_YOQ" -> "Bu obyekt sizga biriktirilmagan."
     "NARYAD_BAJARILMAGAN" -> "Naryad hali bajarilmagan — imzolab bo‘lmaydi."
     "PERMISSION_DENIED" -> "Bu amal uchun huquqingiz yo‘q."
+    "BOSHQA_ODAM" -> "Buni shu telefonda boshqa odam yozgan. U o‘z nomidan kirib, qayta yuborsin."
     else -> null
 }

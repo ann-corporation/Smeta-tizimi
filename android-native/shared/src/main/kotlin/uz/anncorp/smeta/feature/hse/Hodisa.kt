@@ -151,13 +151,13 @@ private fun suratOqi(e: JsonElement): HodisaSurati? {
 }
 
 /** An entry of this section on the phone: an incident (with its report, when opened from one) or an answer to a report. */
-data class HodisaNavbat(val id: String, val kind: String, val yozuvId: Long?, val holat: String, val kod: String?, val suratSoni: Int)
+data class HodisaNavbat(val id: String, val kind: String, val yozuvId: Long?, val holat: String, val kod: String?, val suratSoni: Int, /** raw last error */ val xato: String? = null)
 
 fun hodisaNavbatdan(rowId: String, kind: String, payload: String, holat: String, info: String?, xato: String?): HodisaNavbat? {
     if (!isHodisaKind(kind)) return null
     val o = runCatching { Json.parseToJsonElement(payload) }.getOrNull().obj() ?: return null
     val kod = info?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull().obj()?.get("kod").str() } ?: xato
-    return HodisaNavbat(rowId, kind, id(o["yozuv_id"]), holat, kod, o["suratlar"].arr()?.size ?: 0)
+    return HodisaNavbat(rowId, kind, id(o["yozuv_id"]), holat, kod, o["suratlar"].arr()?.size ?: 0, xato)
 }
 
 /** The whole queue entry. [yozuvId]: the incident is opened from this hazard report (report and incident are then closed in one server step). */
@@ -241,6 +241,7 @@ fun hodisaXatoKaliti(kod: String?): String? {
         bor("XABAR_YOPILGAN") -> "Bu xabar allaqachon yopilgan yoki hodisa ochilgan — ro‘yxatni yangilang."
         bor("XABAR_YOQ", "XABAR_TUZATILGAN") -> "Xabar topilmadi yoki yuborgan odam uni qaytarib olgan."
         bor("JABRLANUVCHI_KERAK", "ODAMLAR_NOTOGRI") -> "Baxtsiz hodisada jabrlanuvchini kiriting."
+        bor("BOSHQA_ODAM") -> "Buni shu telefonda boshqa odam yozgan. U o‘z nomidan kirib, qayta yuborsin."
         bor("SABAB_KERAK") -> "Sababni yozing (kamida 3 belgi)."
         bor("FILE_MISSING", "FILE_CORRUPT") -> "Hodisa yozildi, lekin surat telefonda topilmadi. Suratni saytda qo‘shing."
         else -> null

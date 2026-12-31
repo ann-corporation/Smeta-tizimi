@@ -201,6 +201,7 @@ fun asbobXatoKaliti(kod: String?): String? = when (kod) {
     "SANA_TARTIBI" -> "Bu sanadan keyin boshqa harakat yozilgan. Sanani tekshiring."
     "SABAB_KERAK" -> "Nima bo‘lganini yozing (kamida 3 belgi)."
     "PERMISSION_DENIED" -> "Bu amal uchun ruxsatingiz yo‘q."
+    "BOSHQA_ODAM" -> "Buni shu telefonda boshqa odam yozgan. U o‘z nomidan kirib, qayta yuborsin."
     "TARGET_INVALID", "MIGRATSIYA_YOQ" -> "Asboblar hisobi telefon uchun hali ochilmagan."
     else -> null
 }

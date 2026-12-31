@@ -11,6 +11,7 @@ class MaydonMatnTest {
     private val fayllar = listOf(
         "app/src/main/java/uz/anncorp/smeta/feature/naryad/ImzoScreen.kt", "app/src/main/java/uz/anncorp/smeta/feature/hse/HodisaScreen.kt", "app/src/main/java/uz/anncorp/smeta/feature/ombor/OmborAsbobScreen.kt",
         "shared/src/main/kotlin/uz/anncorp/smeta/feature/naryad/NaryadImzo.kt", "shared/src/main/kotlin/uz/anncorp/smeta/feature/hse/Hodisa.kt", "shared/src/main/kotlin/uz/anncorp/smeta/feature/omborasbob/OmborAsbob.kt",
+        "shared/src/main/kotlin/uz/anncorp/smeta/core/data/NavbatEgasi.kt",
     )
 
     @Test fun every_text_is_translated() {

@@ -134,14 +134,8 @@ object DataModule {
                 uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) -> uz.anncorp.smeta.feature.haydovchi.yukNatijasi(api.bff(uz.anncorp.smeta.feature.haydovchi.YT_PATH, "POST", json.parseToJsonElement(e.payloadJson)))
                 // HSE briefing (sb-yoz): a business rejection in a 200 answer becomes a visible FAILED entry, as on the site (`ok && code == null`).
                 uz.anncorp.smeta.feature.hse.isHseKind(e.kind) -> uz.anncorp.smeta.feature.hse.hseNatijasi(api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson)))
-                // Incident with photos: incident, upload, link; progress is kept in the entry, a local file goes only after the server has it linked.
-                e.kind == uz.anncorp.smeta.feature.hse.KIND_HODISA -> uz.anncorp.smeta.feature.hse.hodisaYubor(
-                    api, e.id, e.payloadJson, { f -> runCatching { File(f).takeIf { it.isFile }?.readBytes() }.getOrNull() }, { f -> runCatching { File(f).delete() } },
-                ) { p -> db.outbox().get(e.id)?.let { db.outbox().upsert(it.copy(payloadJson = p)) } }
-                e.kind == uz.anncorp.smeta.feature.hse.KIND_XAVF_JAVOB || uz.anncorp.smeta.feature.naryad.isImzoKind(e.kind) ->
-                    uz.anncorp.smeta.feature.hse.sbYozNatijasi(api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson)))
-                // Warehouse tools go to the warehouse command endpoint, exactly as on the site.
-                uz.anncorp.smeta.feature.omborasbob.isOmborAsbobKind(e.kind) -> api.bff(uz.anncorp.smeta.feature.omborasbob.OMBOR_BUYRUQ, "POST", json.parseToJsonElement(e.payloadJson))
+                // Signature, incident with photos, hazard answer, warehouse tool (MaydonYubor.kt).
+                maydonmi(e.kind) -> maydonYubor(e, db, api, json)
                 // Daily report: the entry holds only the intent; the report is composed from server reads at send time.
                 e.kind == uz.anncorp.smeta.feature.quruvchi.KIND_KUNLIK -> uz.anncorp.smeta.feature.quruvchi.kunlikYubor(api, json.parseToJsonElement(e.payloadJson))
                 else -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson))

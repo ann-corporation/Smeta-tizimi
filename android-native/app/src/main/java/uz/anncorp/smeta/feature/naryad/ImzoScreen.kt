@@ -47,6 +47,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import uz.anncorp.smeta.core.data.BffApi
 import uz.anncorp.smeta.core.data.ObjectsRepository
@@ -54,6 +56,9 @@ import uz.anncorp.smeta.core.data.OutboxProcessor
 import uz.anncorp.smeta.core.data.OutboxRepository
 import uz.anncorp.smeta.core.data.SyncResult
 import uz.anncorp.smeta.core.data.WorkContext
+import uz.anncorp.smeta.core.data.SESSIYA_KIM
+import uz.anncorp.smeta.core.data.egaBilan
+import uz.anncorp.smeta.core.data.navbatSababi
 import uz.anncorp.smeta.core.data.syncFailure
 import uz.anncorp.smeta.core.db.AppDb
 import uz.anncorp.smeta.core.db.MetaEntity
@@ -100,14 +105,16 @@ class ImzoRepository @Inject constructor(private val api: BffApi, private val db
 
     val navbat: Flow<List<ImzoNavbat>> = combine(outbox.active, outbox.recentDone) { a, d -> (a + d).mapNotNull { imzoNavbatdan(it.id, it.kind, it.payloadJson, it.state, it.info, it.lastError) } }
 
-    /** Returns the queue id. A refused earlier try of the same signature is replaced, one that still waits is left alone (null). */
-    suspend fun imzola(companyId: Long, obyektId: Long, obyektNom: String, orin: String, k: ImzoKutilgan): String? {
+    private val bosish = Mutex()
+
+    /** Returns the queue id. A second tap finds the first one's entry (lock) and adds nothing. A refused earlier try of the same signature is replaced, one that still waits is left alone (null). */
+    suspend fun imzola(companyId: Long, obyektId: Long, obyektNom: String, orin: String, k: ImzoKutilgan): String? = bosish.withLock {
         val hozir = navbat.first().filter { it.naryadId == k.naryad.id && it.orin == orin }
-        if (hozir.any { it.kutmoqda }) return null
+        if (hozir.any { it.kutmoqda || (it.yetdi && it.versiya == k.naryad.versiya && !k.qayta) }) return null
         hozir.filter { it.rad }.forEach { outbox.delete(it.id) }
         val op = UUID.randomUUID().toString()
-        outbox.enqueue(OutboxEntity(op, AMAL_NARYAD_IMZO, imzoPayload(companyId, k.naryad.id, orin, k.naryad.versiya, op).toString(), obyektId, "№ ${k.naryad.raqam} · $obyektNom", 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
-        return op
+        outbox.enqueue(OutboxEntity(op, AMAL_NARYAD_IMZO, egaBilan(imzoPayload(companyId, k.naryad.id, orin, k.naryad.versiya, op), db.meta().get(SESSIYA_KIM)?.toLongOrNull()).toString(), obyektId, "№ ${k.naryad.raqam} · $obyektNom", 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
+        op
     }
 }
 
@@ -166,7 +173,7 @@ class ImzoViewModel @Inject constructor(private val repo: ImzoRepository, privat
             yuk.value = yuk.value.copy(natija = when (outbox.get(op)?.state) {
                 OutboxState.DONE, null -> "Imzolandi"
                 OutboxState.FAILED -> null
-                else -> "Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi."
+                else -> outbox.get(op).let { navbatSababi(it?.state, it?.lastError) }
             })
             // Refused because the volumes changed: the new volumes are read at once, so the next tap signs what is on the screen.
             if (outbox.get(op)?.state == OutboxState.FAILED) repo.refresh(w.companyId, g.obyektId)
@@ -222,7 +229,7 @@ private fun ImzoKarta(k: ImzoKutilgan, t: (String) -> String, onImzo: () -> Unit
             if (k.qayta && nav?.kutmoqda != true) Text(t("Siz imzolagandan keyin hajm yoki narx o‘zgargan: qayta imzolang."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
             if (nav?.rad == true) Text(t("Rad etildi") + ": " + (imzoXatoKaliti(nav.kod)?.let(t) ?: nav.sabab.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             if (nav?.kutmoqda == true) {
-                Text(t("Imzoyingiz navbatda: internet bo‘lganda o‘zi yuboriladi."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+                Text(t("Imzoyingiz navbatda.") + " " + t(navbatSababi(nav.holat, nav.sabab)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
                 TextButton(onClick = { onBekor(nav.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Bekor qilish")) }
             } else Button(onClick = onImzo, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(t("Imzolayman"), style = MaterialTheme.typography.titleMedium) }
         }

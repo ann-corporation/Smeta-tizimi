@@ -62,6 +62,9 @@ import uz.anncorp.smeta.core.data.BffApi
 import uz.anncorp.smeta.core.data.OutboxProcessor
 import uz.anncorp.smeta.core.data.OutboxRepository
 import uz.anncorp.smeta.core.data.WorkContext
+import uz.anncorp.smeta.core.data.SESSIYA_KIM
+import uz.anncorp.smeta.core.data.egaBilan
+import uz.anncorp.smeta.core.data.navbatSababi
 import uz.anncorp.smeta.core.db.AppDb
 import uz.anncorp.smeta.core.db.MetaEntity
 import uz.anncorp.smeta.core.db.ObyektEntity
@@ -185,10 +188,10 @@ class OmborAsbobViewModel @Inject constructor(private val repo: OmborAsbobReposi
         val cid = s.cid ?: return
         val sid = s.skladId ?: return
         viewModelScope.launch {
-            outbox.enqueue(OutboxEntity(op, KIND_OMBOR_ASBOB, asbobYozBody(cid, sid, harakat, yuk, op).toString(), obyektId ?: 0, kim, 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
+            outbox.enqueue(OutboxEntity(op, KIND_OMBOR_ASBOB, egaBilan(asbobYozBody(cid, sid, harakat, yuk, op), db.meta().get(SESSIYA_KIM)?.toLongOrNull()).toString(), obyektId ?: 0, kim, 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
             runCatching { processor.drain() }
             val h = outbox.get(op)?.state
-            hol.value = hol.value.copy(natija = when (h) { OutboxState.DONE, null -> "Yozildi"; OutboxState.FAILED -> null; else -> "Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi." })
+            hol.value = hol.value.copy(natija = when (h) { OutboxState.DONE, null -> "Yozildi"; OutboxState.FAILED -> null; else -> outbox.get(op).let { navbatSababi(it?.state, it?.lastError) } })
             if (h == OutboxState.DONE || h == null || h == OutboxState.FAILED) load()
         }
     }
@@ -300,7 +303,7 @@ private fun AsbobNavbatKarta(n: AsbobNavbat, ui: OmborAsbobUi, t: (String) -> St
             Text(t(if (n.harakat == "qaytarish") "Asbob qaytarish" else "Asbob berish") + (if (kim.isNotEmpty()) " · $kim" else ""), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Text(n.qatorlar.joinToString(", ") { (nomlar[it.first] ?: "#${it.first}") + " × ${it.third}" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             if (n.rad) Text(t("Rad etildi") + ": " + (asbobXatoKaliti(n.kod)?.let(t) ?: n.sabab.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            else Text(t("Navbatda: internet bo‘lganda o‘zi yuboriladi."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+            else Text(t(navbatSababi(n.holat, n.sabab)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (n.rad) OutlinedButton(onClick = { vm.qayta(n.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Qayta yuborish")) }
                 TextButton(onClick = { vm.ochir(n.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Bekor qilish"), color = MaterialTheme.colorScheme.error) }

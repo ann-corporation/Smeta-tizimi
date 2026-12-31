@@ -1,5 +1,7 @@
 package uz.anncorp.smeta.core.data
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -120,7 +122,15 @@ class OutboxEngine(
     private val now: () -> Long = System::currentTimeMillis,
     private val noSummaryKinds: Set<String> = emptySet(),
 ) {
-    suspend fun drain(): DrainResult {
+    private val navbat = Mutex()
+
+    /**
+     * One drain at a time. The background worker and an open screen both start one; without the lock both would send the same entry, and the slower one
+     * (its photo already delivered and deleted by the other) would mark a delivered entry as failed.
+     */
+    suspend fun drain(): DrainResult = navbat.withLock { birma() }
+
+    private suspend fun birma(): DrainResult {
         while (true) {
             val e = store.nextPending() ?: return DrainResult.IDLE.also { store.purgeDoneBefore(now() - KEEP_DONE_MS) }
             val r = send(e)

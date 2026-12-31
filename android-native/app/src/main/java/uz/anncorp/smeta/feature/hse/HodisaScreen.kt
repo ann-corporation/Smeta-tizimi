@@ -62,6 +62,9 @@ import uz.anncorp.smeta.core.data.BffApi
 import uz.anncorp.smeta.core.data.OutboxProcessor
 import uz.anncorp.smeta.core.data.OutboxRepository
 import uz.anncorp.smeta.core.data.WorkContext
+import uz.anncorp.smeta.core.data.SESSIYA_KIM
+import uz.anncorp.smeta.core.data.egaBilan
+import uz.anncorp.smeta.core.data.navbatSababi
 import uz.anncorp.smeta.core.db.AppDb
 import uz.anncorp.smeta.core.db.MetaEntity
 import uz.anncorp.smeta.core.db.OutboxEntity
@@ -106,6 +109,7 @@ class HodisaViewModel @Inject constructor(
     val state: StateFlow<HodisaUi> = combine(st, navbat, obyektlar) { s, n, o -> s.copy(navbat = n, obyektlar = o) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HodisaUi())
 
     private fun papka() = File(app.noBackupFilesDir, uz.anncorp.smeta.core.demo.Demo.scoped(app, HODISA_PAPKA)).apply { mkdirs() }
+    private val javobda = mutableSetOf<Long>()
     private fun kesh(cid: Long) = "hse_xavf_$cid"
     private fun qoralamaKalit(cid: Long) = "hse_hodisa_q_$cid"
 
@@ -142,8 +146,8 @@ class HodisaViewModel @Inject constructor(
         }
     }
 
-    private suspend fun navbatga(op: String, kind: String, payload: String, oid: Long, nom: String, saqlandi: suspend () -> Unit = {}): String? {
-        outbox.enqueue(OutboxEntity(op, kind, payload, oid, nom, 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
+    private suspend fun navbatga(op: String, kind: String, payload: kotlinx.serialization.json.JsonObject, oid: Long, nom: String, saqlandi: suspend () -> Unit = {}): String? {
+        outbox.enqueue(OutboxEntity(op, kind, egaBilan(payload, db.meta().get(SESSIYA_KIM)?.toLongOrNull()).toString(), oid, nom, 1, OutboxState.PENDING, 0, null, null, System.currentTimeMillis()))
         saqlandi()
         runCatching { processor.drain() }
         return outbox.get(op)?.state
@@ -152,11 +156,13 @@ class HodisaViewModel @Inject constructor(
     fun javob(x: XavfXabari, amal: String, izoh: String) {
         val cid = st.value.cid ?: return
         if (javobSababi(amal, izoh) != null) return
+        // A second tap on the same report while the first is being written adds nothing.
+        if (!javobda.add(x.yozuvId)) return
         val op = UUID.randomUUID().toString()
         viewModelScope.launch {
             state.value.navbat.filter { it.kind == KIND_XAVF_JAVOB && it.yozuvId == x.yozuvId && it.holat == OutboxState.FAILED }.forEach { outbox.delete(it.id) }
-            val h = navbatga(op, KIND_XAVF_JAVOB, javobPayload(cid, x.yozuvId, amal, izoh, op).toString(), x.obyektId, x.obyekt)
-            st.value = st.value.copy(natija = when (h) { OutboxState.DONE, null -> if (amal == "korildi") "Belgilandi: xabar bergan odam ko‘rilganini biladi" else "Xabar yopildi"; OutboxState.FAILED -> null; else -> OFLAYN_SAQLANDI })
+            val h = try { navbatga(op, KIND_XAVF_JAVOB, javobPayload(cid, x.yozuvId, amal, izoh, op), x.obyektId, x.obyekt) } finally { javobda.remove(x.yozuvId) }
+            st.value = st.value.copy(natija = when (h) { OutboxState.DONE, null -> if (amal == "korildi") "Belgilandi: xabar bergan odam ko‘rilganini biladi" else "Xabar yopildi"; OutboxState.FAILED -> null; else -> qoldi(op) })
             if (h == OutboxState.DONE || h == null) load()
         }
     }
@@ -203,8 +209,8 @@ class HodisaViewModel @Inject constructor(
         // The form closes at once; its saved copy is erased only when the entry is in the queue, so nothing is lost if the app is closed in between.
         st.value = st.value.copy(qoralama = null, rasmXato = false)
         viewModelScope.launch {
-            val h = navbatga(q.op, KIND_HODISA, ish.toJson().toString(), oid, state.value.obyektlar.firstOrNull { it.id == oid }?.nom.orEmpty()) { db.meta().put(MetaEntity(qoralamaKalit(cid), "")) }
-            st.value = st.value.copy(natija = when (h) { OutboxState.DONE, null -> "Hodisa yozildi"; OutboxState.FAILED -> null; else -> OFLAYN_SAQLANDI })
+            val h = navbatga(q.op, KIND_HODISA, ish.toJson(), oid, state.value.obyektlar.firstOrNull { it.id == oid }?.nom.orEmpty()) { db.meta().put(MetaEntity(qoralamaKalit(cid), "")) }
+            st.value = st.value.copy(natija = when (h) { OutboxState.DONE, null -> "Hodisa yozildi"; OutboxState.FAILED -> null; else -> qoldi(q.op) })
             if (h == OutboxState.DONE || h == null) load()
         }
     }
@@ -212,7 +218,7 @@ class HodisaViewModel @Inject constructor(
     fun qayta(id: String) { viewModelScope.launch { outbox.retry(id); runCatching { processor.drain() }; load() } }
     fun ochir(id: String) { viewModelScope.launch { outbox.delete(id) } }
 
-    private companion object { const val OFLAYN_SAQLANDI = "Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi." }
+    private suspend fun qoldi(op: String) = outbox.get(op).let { navbatSababi(it?.state, it?.lastError) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -282,7 +288,7 @@ private fun NavbatKarta(n: HodisaNavbat, t: (String) -> String, vm: HodisaViewMo
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(t(if (n.kind == KIND_HODISA) "Hodisa" else "Xavf xabariga javob") + if (n.suratSoni > 0) " · " + t("surat") + ": " + n.suratSoni else "", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             if (rad) Text(t("Rad etildi") + ": " + (hodisaXatoKaliti(n.kod)?.let(t) ?: n.kod.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            else Text(t("Navbatda: internet bo‘lganda o‘zi yuboriladi."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+            else Text(t(navbatSababi(n.holat, n.xato)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
             if (rad) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { vm.qayta(n.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Qayta yuborish")) }
                 TextButton(onClick = { vm.ochir(n.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Bekor qilish"), color = MaterialTheme.colorScheme.error) }
