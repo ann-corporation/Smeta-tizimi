@@ -8,7 +8,7 @@
  * Akt hajmi (`aosrHajm` berilsa): fakt aktdan keyin o'sgan / akt hajmidan tushgan / hajm noma'lum — lib/akt-hajm.
  * Oraliq qabul (mas'ul konstruksiya), sinov va o'rnatish aktlari AOSR o'rnini bosmaydi: alohida sanaladi.
  */
-import { aktHajmlari, aosrTurimi, type AktHajm } from '../akt-hajm';
+import { aktHajmlari, aosrTurimi, type AktHajm, type EskiHajm } from '../akt-hajm';
 import type { IjroXarita, SertifikatHolat, SxemaHolat } from './sifat';
 
 export type QamrovKirish = { qator_id: number; kod: string | null; nom: string | null; birlik: string | null; fakt_hajm: number; yashirin: boolean; akt_bor: boolean; akt_holat?: 'yangi' | 'tasdiqlangan' | 'qogoz' | null };
@@ -51,6 +51,7 @@ const DARAJA: Record<string, number> = { tasdiqlangan: 3, qogoz: 2, yangi: 1 };
 export function ijroToliqlik(p: { qamrov: readonly QamrovKirish[]; aosrlar: readonly AosrKirish[]; aosrBog: ReadonlyMap<number, readonly number[]>; lab: readonly LabKirish[]; xarita?: IjroXarita | null;
   /** akt → qator → hajm (NULL = yozilmagan). null/berilmagan — hajm tekshirilmaydi. */
   aosrHajm?: ReadonlyMap<number, ReadonlyMap<number, number | null>> | null;
+  eskiHajm?: EskiHajm | null;
   /** Joriy smeta ishlari: fakti to'liq qaytarilgan, lekin akti bor ishni topish uchun. */
   faolIshlar?: ReadonlyMap<number, { kod?: string | null; nom: string | null; birlik?: string | null }>;
 }): IjroToliqlik {
@@ -73,7 +74,7 @@ export function ijroToliqlik(p: { qamrov: readonly QamrovKirish[]; aosrlar: read
       oraliq.set(q, o);
     }
   }
-  const hajmlar = aktHajmlari({ aktlar: p.aosrlar, bog: p.aosrBog, hajm: p.aosrHajm, qamrov: p.qamrov, faolIshlar: p.faolIshlar ? new Set(p.faolIshlar.keys()) : undefined }).qator;
+  const hajmlar = aktHajmlari({ aktlar: p.aosrlar, bog: p.aosrBog, hajm: p.aosrHajm, eski: p.eskiHajm, qamrov: p.qamrov, faolIshlar: p.faolIshlar ? new Set(p.faolIshlar.keys()) : undefined }).qator;
   /* Fakti to'liq qaytarilgan, akti qolgan ishlar: qamrovda yo'q — faqat shu belgi uchun qo'shiladi, sonlarga kirmaydi. */
   const korinadi = new Set(p.qamrov.filter((c) => c.fakt_hajm !== 0).map((c) => c.qator_id));
   const qaytgan: QamrovKirish[] = [...hajmlar].filter(([q, h]) => h.fakt === 0 && !korinadi.has(q)).map(([q]) => {

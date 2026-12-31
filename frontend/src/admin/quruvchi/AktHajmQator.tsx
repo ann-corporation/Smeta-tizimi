@@ -73,6 +73,7 @@ export function AktHajmQator({ kompaniyaId, obyektId, qatorId, birlik, hajm, akt
   return (
     <div className="mt-1 flex flex-col gap-1 text-[12px]" data-testid="akt-hajm" data-holat={hajm.holat}>
       <span className={RANG[hajm.holat]}>{aktHajmMatni(hajm, birlik)}</span>
+      {hajm.tasdiq != null && <span className="text-text-mute" data-testid="oldingi-tasdiq">{t('Shundan {x} {b} — eski aktlar bo‘yicha tasdiqlangan hajm', { x: hajmMatni(hajm.tasdiq), b: birlik ?? '' })}</span>}
       {hajm.holat === 'ortiq' && <span className="text-text-mute">{t('Akt o‘zi o‘zgartirilmaydi. Tekshiring: {x}', { x: hajm.aktlar.map(raqam).join(', ') })}</span>}
       {yozish && hajm.qoralamaMumkin && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] self-start" disabled={band} onClick={() => void qoralama()} data-testid="qolgan-hajm-akt">{band ? t('Tayyorlanmoqda…') : t('Qolgan hajmga akt qoralamasi')}</button>}
       {soraladi.map((id) => (aktlar.get(id)?.holat === 'yangi' && yozish ? (

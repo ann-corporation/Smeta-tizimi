@@ -65,6 +65,15 @@ describe('aktHajmlari', () => {
       { id: 4, holat: 'tasdiqlangan', tur: 'sinov', qoralama: false }, { id: 5, holat: 'yangi', tur: 'aosr', qoralama: true }];
     expect(aktHajmlari({ ...kirish(h, aktlar), qamrov: [{ qator_id: 11, fakt_hajm: 10 }] }).qator.get(11)).toMatchObject({ holat: 'kam', akt: 4, farq: 6, qoralamaMumkin: false });
   });
+  it('operator tasdig‘i: son sifatida hisobda, faqat aynan shu aktlar hajmsiz turganda', () => {
+    const k = { ...kirish(H({ 1: { 11: null }, 2: { 11: null }, 3: { 11: 1 } })), qamrov: [{ qator_id: 11, fakt_hajm: 10 }] };
+    const natija = (eski: Array<{ hajm: number; aktlar: number[] }>) => aktHajmlari({ ...k, eski: new Map([[11, eski]]) }).qator.get(11);
+    expect(aktHajmlari(k).qator.get(11)).toMatchObject({ holat: 'nomalum', farq: null, hajmsiz: [1, 2] });
+    // 6 (tasdiq) + 1 = 7; 10 - 7 = 3
+    expect(natija([{ hajm: 6, aktlar: [2, 1] }])).toMatchObject({ holat: 'kam', akt: 7, farq: 3, hajmsiz: [], tasdiq: 6, qoralamaMumkin: true });
+    expect(natija([{ hajm: 9, aktlar: [1, 2] }, { hajm: 6, aktlar: [1, 2] }])).toMatchObject({ holat: 'yetarli', akt: 10, tasdiq: 9 }); // yangisi ustun
+    for (const aktlar of [[1], [1, 2, 3], [1, 9]]) expect(natija([{ hajm: 6, aktlar }]), String(aktlar)).toMatchObject({ holat: 'nomalum', farq: null, hajmsiz: [1, 2] });
+  });
   it('hajmlar o‘qilmagan yoki minus qator — xulosa yo‘q', () => {
     const k = kirish(H({ 1: { 11: 5 } }));
     expect(aktHajmlari({ ...k, hajm: null, qamrov: [{ qator_id: 11, fakt_hajm: 9 }] }).qator.size).toBe(0);

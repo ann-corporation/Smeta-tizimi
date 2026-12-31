@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({ hajm: vi.fn(), saqla: vi.fn(), oqi: vi.fn() }));
 vi.mock('./t2-slichitelniy-asos', () => ({ aosrBogHajm: m.hajm }));
 vi.mock('./t2-aosr', () => ({ sbAosrBogSaqla: m.saqla }));
 vi.mock('./supabase', () => ({ sbOqi: m.oqi }));
-import { aktgaBogla, aosrBogHajmQatiy, bogHajmToldir, bogYozuvlari } from './t2-aosr-hajm';
+import { aktgaBogla, aosrBogHajmQatiy, bogHajmToldir, bogYozuvlari, eskiHajmOl } from './t2-aosr-hajm';
 
 beforeEach(() => { for (const f of Object.values(m)) f.mockReset(); });
 const c = (qator_id: number, nom: string, kat: string, fakt_hajm: number) => ({ qator_id, nom, kat, birlik: 'м3', fakt_hajm });
@@ -29,6 +29,12 @@ it('hajmlar qat’iy: xato yoki to‘liq kelmagan javob — null, NULL hajm — 
   expect([...(await aosrBogHajmQatiy(1, [1]))!.get(1)!]).toEqual([[2, 3.5], [4, null]]);
   m.oqi.mockResolvedValue({ ok: true, toliq: false, qatorlar: [] }); expect(await aosrBogHajmQatiy(1, [1])).toBeNull();
   m.oqi.mockResolvedValue({ ok: false }); expect(await aosrBogHajmQatiy(1, [1])).toBeNull();
+});
+it('eski akt tasdig‘i: yangisi oldinda; ustun hali yo‘q bo‘lsa — bo‘sh (hajm noma’lumligicha qoladi)', async () => {
+  m.oqi.mockResolvedValue({ ok: true, qatorlar: [{ id: 5, qator_id: 2, oldingi_hajm: '6', oldingi_aktlar: [1, 2] }, { id: 8, qator_id: 2, oldingi_hajm: 7, oldingi_aktlar: ['1', '2'] }] });
+  expect([...await eskiHajmOl(1, [1, 2])]).toEqual([[2, [{ hajm: 7, aktlar: [1, 2] }, { hajm: 6, aktlar: [1, 2] }]]]);
+  m.oqi.mockResolvedValue({ ok: false, error: 'column does not exist' }); expect((await eskiHajmOl(1, [1])).size).toBe(0);
+  m.oqi.mockRejectedValue(new Error('x')); expect((await eskiHajmOl(1, [1])).size).toBe(0);
 });
 it('natural hajmli bog‘ga tegilmaydi', async () => {
   m.oqi.mockResolvedValue({ ok: true, qatorlar: [{ hajm_natural: 222 }] });

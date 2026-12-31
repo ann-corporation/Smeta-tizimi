@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
 import { sbAosrCoverageOl, sbQatorMetaOl } from '../../api/t2-aosr';
 import { sbAosrV2Ol } from '../../api/t2-ijro';
-import { aosrBogHajmQatiy } from '../../api/t2-aosr-hajm';
+import { aosrBogHajmQatiy, eskiHajmOl } from '../../api/t2-aosr-hajm';
 import { aktHajmlari, aosrQamrovi } from '../../lib/akt-hajm';
 import { qoralamaSababi } from '../../lib/aosr-hayot';
 import { ishQamrovi } from '../../lib/aosr-resurs';
@@ -30,10 +30,11 @@ async function aktTakliflariOl(kompaniyaId: number, obyektId: number, qatorIds: 
     const aktlar = a.ok && Array.isArray(a.qatorlar) ? a.qatorlar : null;
     const hajm = aktlar && await aosrBogHajmQatiy(kompaniyaId, aktlar.map((x) => x.id));
     if (aktlar && hajm) {
+      const eski = await eskiHajmOl(kompaniyaId, aktlar.map((x) => x.id));
       const qisqa = aktlar.map((x) => ({ id: x.id, holat: x.holat, tur: x.tur, qoralama: !!qoralamaSababi(x) }));
       const bog = new Map([...hajm].map(([id, q]) => [id, [...q.keys()]] as const));
       ishlar = aosrQamrovi(ishlar, qisqa, bog);
-      for (const [q, h] of aktHajmlari({ aktlar: qisqa, bog, hajm, qamrov: ishlar }).qator) if (h.holat === 'kam' && h.farq != null) qolgan.set(q, h.farq);
+      for (const [q, h] of aktHajmlari({ aktlar: qisqa, bog, hajm, qamrov: ishlar, eski }).qator) if (h.holat === 'kam' && h.farq != null) qolgan.set(q, h.farq);
     }
   }
   return ishlar.filter((x) => !x.akt_bor || qolgan.has(x.qator_id)).map((x) => ({ qatorId: x.qator_id, nom: x.nom ?? `#${x.qator_id}`, birlik: x.birlik, qolgan: x.akt_bor ? qolgan.get(x.qator_id)! : null }));

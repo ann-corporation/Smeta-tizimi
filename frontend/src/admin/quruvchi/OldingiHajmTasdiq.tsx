@@ -25,7 +25,7 @@ export function OldingiHajmTasdiq({ otkaz, band, onTasdiq }: { otkaz: QoralamaOt
       </div>
       {kop && <span role="alert" className="text-danger">{t('Jami {j} {b} — bundan ko‘p bo‘lmaydi', { j: hajmMatni(otkaz.jami), b: otkaz.birlik ?? '' })}</span>}
       {otkaz.taklif != null && <span className="text-text-mute">{t('Akt ulushi bo‘yicha taxminan {n} {b} — tekshirib kiriting', { n: hajmMatni(otkaz.taklif), b: otkaz.birlik ?? '' })}</span>}
-      <span className="text-text-mute">{t('Eski akt o‘zgarmaydi. Kiritilgan hajm yangi akt izohiga yoziladi.')}</span>
+      <span className="text-text-mute">{t('Eski akt o‘zgarmaydi. Kiritilgan hajm saqlanadi va qayta so‘ralmaydi.')}</span>
     </div>
   );
 }

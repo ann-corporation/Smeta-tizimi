@@ -22,7 +22,8 @@ import { obyektImzochilarOl } from './obyekt-imzochi';
 import { shartnomaLiniyaOl } from './t2-shartnoma-liniya';
 import type { TitulKirish } from '../lib/jurnallar/hujjat';
 import { jurnalKodMatni, jurnalOl, type ServerKun } from './t2-jurnallar';
-import { aosrBogHajmQatiy } from './t2-aosr-hajm';
+import { aosrBogHajmQatiy, eskiHajmOl } from './t2-aosr-hajm';
+import type { EskiHajm } from '../lib/akt-hajm';
 import type { JurnalYozuv } from '../lib/jurnallar/taklif';
 import { jurnalQisqalari, type JurnalQisqa } from '../lib/jurnallar/reestr';
 import { bugunToshkent } from '../lib/aosr-sana';
@@ -63,13 +64,13 @@ async function jurnallarOl(kompaniyaId: number, obyektId: number): Promise<Oling
 }
 
 export type ToplamManba ={ manbalar: Manbalar; qamrov: Olingan<AosrCoverage[]>; meta: QatorMetaYozuv[];
-  /** akt → qator → hajm; null — o'qilmadi, undefined — so'ralmagan. */ aosrHajm?: Map<number, Map<number, number | null>> | null;
+  /** akt → qator → hajm; null — o'qilmadi, undefined — so'ralmagan. */ aosrHajm?: Map<number, Map<number, number | null>> | null; eskiHajm?: EskiHajm;
   /** Jurnal yozuvlari to'liq (to'plamga jurnal yasash uchun). */ jurnalToliq?: Pick<JurnalOqish, 'kunlar' | 'yozuvlar'> | null };
 
 export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promise<ToplamManba> {
   const aosr = await sb(sbAosrV2Ol(kompaniyaId, obyektId), 'AOSR reestri o‘qilmadi');
   const ids = aosr.ok ? aosr.q.filter((a) => a.holat !== 'bekor').map((a) => a.id) : [];
-  const [aosrFayl, aosrBog, lab, sxemaGeodez, nazorat, chizma, remark, f2, f3, foto, ruxsat, qamrov, meta, jurnal, aosrHajm, reja] = await Promise.all([
+  const [aosrFayl, aosrBog, lab, sxemaGeodez, nazorat, chizma, remark, f2, f3, foto, ruxsat, qamrov, meta, jurnal, aosrHajm, eskiHajm, reja] = await Promise.all([
     aosrFayllarOl(kompaniyaId, obyektId),
     ids.length ? sbAosrBogOl(kompaniyaId, ids).catch(() => new Map<number, number[]>()) : Promise.resolve(new Map<number, number[]>()),
     sb(sbLabProtokollarOl(kompaniyaId, obyektId), 'Laboratoriya protokollari o‘qilmadi'),
@@ -85,6 +86,7 @@ export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promi
     sbQatorMetaOl(obyektId).catch(() => [] as QatorMetaYozuv[]),
     tut(() => jurnallarOl(kompaniyaId, obyektId), 'Ish jurnallari o‘qilmadi'),
     aosrBogHajmQatiy(kompaniyaId, ids),
+    eskiHajmOl(kompaniyaId, ids),
     rejaRoyxatOl(kompaniyaId, obyektId),
   ]);
   return {
@@ -96,7 +98,7 @@ export async function ijroToplamOl(kompaniyaId: number, obyektId: number): Promi
       /* Bazada hali yoqilmagan bo'lsa bo'lim yo'q — to'plam yig'ishni to'xtatmaydi; haqiqiy o'qish xatosi esa ko'rinadi. */
       ...(reja.ok ? { ppr: { ok: true as const, q: reja.data.pprlar } } : reja.yoq ? {} : { ppr: { ok: false as const, sabab: reja.sabab } }),
     },
-    qamrov, meta, aosrHajm, jurnalToliq: jurnal.ok ? { kunlar: jurnal.q.kunlar, yozuvlar: jurnal.q.yozuvlar } : null,
+    qamrov, meta, aosrHajm, eskiHajm, jurnalToliq: jurnal.ok ? { kunlar: jurnal.q.kunlar, yozuvlar: jurnal.q.yozuvlar } : null,
   };
 }
 

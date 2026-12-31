@@ -85,14 +85,14 @@ export function TopshirishKorinish({ kompaniyaId, obyektId, obyektNom, pudratchi
     const faolIshlar = faolIshQatorlari(data.meta);
     const ishlar = data.qamrov.ok ? ishQamrovi(data.qamrov.q, data.meta).map((c) => ({ ...c, fakt_hajm: Number(c.fakt_hajm), yashirin: !!c.yashirin, akt_bor: !!c.akt_bor })) : [];
     const aktHajm = data.aosrHajm && data.qamrov.ok && m.aosr.ok ? aktHajmlari({
-      aktlar: m.aosr.q.map((a) => ({ id: a.id, holat: a.holat, tur: a.tur, qoralama: !!qoralamaSababi(a) })), bog: m.aosrBog, hajm: data.aosrHajm, qamrov: ishlar, faolIshlar: new Set(faolIshlar.keys()),
+      aktlar: m.aosr.q.map((a) => ({ id: a.id, holat: a.holat, tur: a.tur, qoralama: !!qoralamaSababi(a) })), bog: m.aosrBog, hajm: data.aosrHajm, eski: data.eskiHajm, qamrov: ishlar, faolIshlar: new Set(faolIshlar.keys()),
     }) : null;
     const yozuvlar = reestrYig(m, aktKamchiliklari(m, data.meta, aktHajm));
     let qamrov: Qamrov | null = null;
     if (data.qamrov.ok && m.aosr.ok) {
       qamrov = qamrovHisobi({
         // AOSR sahifasi bilan bir xil ro'yxat: material/uskuna qatorlari ish emas.
-        qamrov: ishlar, aosrHajm: data.aosrHajm, faolIshlar,
+        qamrov: ishlar, aosrHajm: data.aosrHajm, eskiHajm: data.eskiHajm, faolIshlar,
         aosrlar: m.aosr.q.map((a) => ({ id: a.id, raqam: a.raqam, holat: a.holat, tur: a.tur, qoralama: a.holat !== 'bekor' && !!qoralamaSababi(a), materiallar_soni: null })),
         aosrBog: m.aosrBog, lab: m.lab.ok ? m.lab.q : null,
         xarita: m.sxema.ok && m.geodez.ok ? ijroXaritasi({ ijro: { sxemalar: m.sxema.q, geodez: m.geodez.q }, nazorat: m.nazorat.ok ? m.nazorat.q : null, aosrBog: m.aosrBog, meta: data.meta }) : null,

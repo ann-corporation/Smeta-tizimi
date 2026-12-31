@@ -4,7 +4,7 @@
  * lib/quruvchi/ijro-toliqlik dan (bitta hisob). Faqat fakti bor ishlar.
  */
 import { LAB_TALAB_NOM, labTalablari } from '../ijro-qoida';
-import type { AktHajm } from '../akt-hajm';
+import type { AktHajm, EskiHajm } from '../akt-hajm';
 import type { IjroXarita } from '../quruvchi/sifat';
 import { ijroToliqlik, type AosrKirish, type LabKirish, type QamrovKirish } from '../quruvchi/ijro-toliqlik';
 import { RAZDELSIZ, type RazdelInfo } from '../razdel-xaritasi';
@@ -31,9 +31,10 @@ export function qamrovHisobi(p: {
   lab: readonly LabKirish[] | null;
   xarita?: IjroXarita | null; razdel: ReadonlyMap<number, RazdelInfo>;
   aosrHajm?: ReadonlyMap<number, ReadonlyMap<number, number | null>> | null;
+  eskiHajm?: EskiHajm | null;
   faolIshlar?: ReadonlyMap<number, { kod?: string | null; nom: string | null; birlik?: string | null }>;
 }): Qamrov {
-  const t = ijroToliqlik({ qamrov: p.qamrov, aosrlar: p.aosrlar, aosrBog: p.aosrBog, lab: p.lab ?? [], xarita: p.xarita, aosrHajm: p.aosrHajm, faolIshlar: p.faolIshlar });
+  const t = ijroToliqlik({ qamrov: p.qamrov, aosrlar: p.aosrlar, aosrBog: p.aosrBog, lab: p.lab ?? [], xarita: p.xarita, aosrHajm: p.aosrHajm, eskiHajm: p.eskiHajm, faolIshlar: p.faolIshlar });
   const ishlar: QamrovIsh[] = [];
   for (const q of t.qatorlar) {
     const talab = p.lab ? labTalablari(q.nom) : [];

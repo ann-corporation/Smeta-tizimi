@@ -70,7 +70,7 @@ export type AosrQamrov = {
   akt_id: number; qisqartirilgan: boolean;
   xulosa: { jami_qator: number; resurs_qatori: number; qoplangan: number; qisman: number; hajm_nomalum: number; kutmoqda: number; yoq: number; nomalum: number; kerak_emas: number; ochiq_soni: number; fakt_korinadi: boolean };
   qatorlar: Array<{ akt_qator_id: number; qator_id: number; kod: string | null; nom: string | null; birlik: string | null; f2_hajm: number | null; fakt_hajm: number | null; yashirin: boolean | null;
-    holat: QamrovHolat; tasdiq_hajm: number | null; aosrlar: Array<{ aosr_id: number; asos: string; hajm: number | null }> }>;
+    holat: QamrovHolat; tasdiq_hajm: number | null; /** Hajmsiz eski aktlar bo'yicha pudratchi operatori tasdiqlagan hajm (20270303162000). */ oldingi_tasdiq_hajm?: number; aosrlar: Array<{ aosr_id: number; asos: string; hajm: number | null }> }>;
 };
 export type AosrRemark = {
   id: number; turi: string; sarlavha: string; matn: string | null; muhimlik: Muhimlik; muddat: string | null; holat: 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor'; raund: number;

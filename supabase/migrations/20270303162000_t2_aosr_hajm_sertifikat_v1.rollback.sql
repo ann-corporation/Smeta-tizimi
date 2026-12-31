@@ -1,5 +1,87 @@
--- Rollback 20270303162000: olti funksiya oldingi ta'rifiga (20270212002200, 20270212009800) qaytadi, yordamchi o'chadi. Ma'lumot o'zgarmaydi.
+-- Rollback 20270303162000: yetti funksiya oldingi ta'rifiga (20270203000800, 20270212002200, 20270212009800) qaytadi, yordamchilar va hajm qorovuli o'chadi.
+-- Tasdiqlangan oldingi hajm yozilgan bo'lsa t2_aosr_bog ustunlari saqlanadi (ma'lumot yo'qolmaydi, eski kod ularni o'qimaydi).
 begin;
+drop trigger if exists t2_aosr_hajm_qorovul on public.t2_aosr;
+drop function if exists public._t2_aosr_hajm_qorovul_v1();
+create or replace function public.t2_f2_aosr_qamrov_v1(p_actor_id bigint, p_kompaniya_id bigint, p_akt_id bigint, p_taqdim_id bigint default null)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare q public.t2_tomon_taqdim; v_akt bigint; v_egasi bigint; v_obyekt bigint; v_fakt boolean; v_qatorlar jsonb; v_sum jsonb; v_jami integer;
+begin
+  perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'korish');
+  if p_taqdim_id is not null then
+    select * into q from public.t2_tomon_taqdim where id = p_taqdim_id;
+    if not found or q.resurs <> 'f2' or q.manba_jadval <> 't2_akt' or (q.taqdim_etuvchi_kompaniya_id <> p_kompaniya_id and q.qabul_qiluvchi_kompaniya_id <> p_kompaniya_id) then
+      return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'F2 taqdimi topilmadi');
+    end if;
+    v_akt := q.manba_id; v_egasi := q.taqdim_etuvchi_kompaniya_id; v_obyekt := q.obyekt_id;
+  else
+    select a.id, a.kompaniya_id, a.obyekt_id into v_akt, v_egasi, v_obyekt from public.t2_akt a where a.id = p_akt_id and a.kompaniya_id = p_kompaniya_id and a.tur = 'f2';
+    if v_akt is null then return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'F2 topilmadi'); end if;
+  end if;
+  v_fakt := v_egasi = p_kompaniya_id or public.t2_tomon_ruxsat_bor(p_kompaniya_id, v_egasi, 'fakt', 'korish', v_obyekt);
+
+  with ln as (
+    select aq.id as akt_qator_id, aq.qator_id, qq.tur, qq.kod, qq.nom, qq.birlik,
+           coalesce(aq.certified_quantity, aq.hajm) as f2_hajm,
+           (qq.tur in ('rs', 'mat', 'ob') and pq.tur = 'bl') as resurs,
+           case when qq.nom is null or btrim(qq.nom) = '' then null
+                when qq.tur not in ('bl', 'mat', 'ob') then false
+                else public.t2_yashirin_mi(qq.nom) end as yashirin
+      from public.t2_akt_qator aq
+      join public.t2_qator qq on qq.id = aq.qator_id
+      left join public.t2_qator pq on pq.id = qq.ota_id
+     where aq.akt_id = v_akt),
+  ax as (
+    select a.id, public._t2_aosr_asos_holat_v1(a.id, v_egasi) as asos
+      from public.t2_aosr a where a.kompaniya_id = v_egasi and a.obyekt_id = v_obyekt and a.holat <> 'bekor'),
+  cv as (
+    select l.akt_qator_id,
+           count(ax.id) as bog_soni,
+           count(ax.id) filter (where ax.asos in ('tasdiqlangan', 'qogoz')) as tasdiq_soni,
+           count(ax.id) filter (where ax.asos in ('tasdiqlangan', 'qogoz') and b.hajm is null) as tasdiq_hajmsiz,
+           sum(b.hajm) filter (where ax.asos in ('tasdiqlangan', 'qogoz')) as tasdiq_hajm,
+           coalesce(jsonb_agg(jsonb_build_object('aosr_id', ax.id, 'asos', ax.asos, 'hajm', b.hajm) order by ax.id) filter (where ax.id is not null), '[]'::jsonb) as aosrlar
+      from ln l
+      left join public.t2_aosr_bog b on b.qator_id = l.qator_id and not l.resurs
+      left join ax on ax.id = b.aosr_id
+     group by l.akt_qator_id),
+  r as (
+    select l.*, c.bog_soni, c.tasdiq_hajm, c.aosrlar,
+           case when l.resurs then 'resurs_qatori'
+                when c.tasdiq_soni > 0 then
+                  case when l.f2_hajm is null or (c.tasdiq_hajm is null) then 'hajm_nomalum'
+                       when c.tasdiq_hajm >= l.f2_hajm - 0.0005 then 'qoplangan'
+                       when c.tasdiq_hajmsiz > 0 then 'hajm_nomalum'
+                       else 'qisman' end
+                when c.bog_soni > 0 then 'kutmoqda'
+                when l.yashirin is true then 'yoq'
+                when l.yashirin is false then 'kerak_emas'
+                else 'nomalum' end as holat,
+           h.fakt_hajm
+      from ln l join cv c using (akt_qator_id)
+      left join public.t2_qator_holat h on h.qator_id = l.qator_id)
+  select jsonb_build_object(
+           'jami_qator', count(*),
+           'resurs_qatori', count(*) filter (where holat = 'resurs_qatori'),
+           'qoplangan', count(*) filter (where holat = 'qoplangan'),
+           'qisman', count(*) filter (where holat = 'qisman'),
+           'hajm_nomalum', count(*) filter (where holat = 'hajm_nomalum'),
+           'kutmoqda', count(*) filter (where holat = 'kutmoqda'),
+           'yoq', count(*) filter (where holat = 'yoq'),
+           'nomalum', count(*) filter (where holat = 'nomalum'),
+           'kerak_emas', count(*) filter (where holat = 'kerak_emas'),
+           'ochiq_soni', count(*) filter (where holat in ('qisman', 'hajm_nomalum', 'kutmoqda', 'yoq', 'nomalum')),
+           'fakt_korinadi', v_fakt),
+         (select coalesce(jsonb_agg(jsonb_build_object('akt_qator_id', z.akt_qator_id, 'qator_id', z.qator_id, 'kod', z.kod, 'nom', z.nom, 'birlik', z.birlik,
+                 'f2_hajm', z.f2_hajm, 'fakt_hajm', case when v_fakt then z.fakt_hajm end, 'yashirin', z.yashirin, 'holat', z.holat,
+                 'tasdiq_hajm', z.tasdiq_hajm, 'aosrlar', z.aosrlar) order by z.akt_qator_id), '[]'::jsonb)
+            from (select * from r order by akt_qator_id limit 1000) z),
+         count(*)::integer
+    into v_sum, v_qatorlar, v_jami from r;
+  return jsonb_build_object('ok', true, 'akt_id', v_akt, 'xulosa', v_sum, 'qatorlar', v_qatorlar, 'qisqartirilgan', v_jami > 1000);
+end $$;
+revoke all on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) to service_role;
 create or replace function public._t2_aosr_natural_ishlatilgan_v1(p_qator_id bigint, p_istisno_aosr_id bigint default null)
 returns numeric language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(sum(b.hajm_natural), 0)
@@ -309,4 +391,13 @@ grant execute on function public._t2_aosr_toldir_v1(bigint, bigint, bigint[]) to
 revoke all on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) from public, anon, authenticated;
 grant execute on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) to service_role;
 drop function if exists public._t2_aosr_material_kalit_v1(text);
+drop function if exists public._t2_aosr_eski_hajm_v1(bigint, boolean, bigint);
+do $$ begin
+  if exists (select 1 from public.t2_aosr_bog where oldingi_hajm is not null or oldingi_natural is not null) then
+    raise notice '20270303162000 rollback: oldingi hajm tasdiqlari bor - ustunlar saqlandi';
+  else
+    alter table public.t2_aosr_bog drop constraint if exists t2_aosr_bog_oldingi_ck, drop column if exists oldingi_hajm, drop column if exists oldingi_aktlar,
+      drop column if exists oldingi_natural, drop column if exists oldingi_natural_aktlar;
+  end if;
+end $$;
 commit;

@@ -4,7 +4,7 @@
  * yagona kamchilik ro'yxati, mehnat muhofazasi). Har javob chegarada tekshiriladi (qoida 16): kutilgan ro'yxat massiv bo'lmasa —
  * `{ ok: false, sabab }`, sahifa yiqilmaydi. Pul ustunlari so'ralmaydi / ishlatilmaydi.
  */
-import { faolIshQatorlari } from '../lib/akt-hajm';
+import { faolIshQatorlari, type EskiHajm } from '../lib/akt-hajm';
 import { sbOqi } from './supabase';
 import { omborHisobot, omborKontekst } from './t2-ombor';
 import { faktOl, odamOl, ishJurnaliManbalari } from './t2-ish-jurnali';
@@ -16,7 +16,7 @@ import { hrOyOl, hrXodimlarOl } from './t2-hr';
 import { sbAosrV2Ol, sbLabProtokollarOl } from './t2-ijro';
 import { haqiqiyAkt } from '../lib/aosr-hayot';
 import { sbAosrCoverageOl, sbQatorMetaOl, type QatorMetaYozuv } from './t2-aosr';
-import { aosrBogHajmQatiy } from './t2-aosr-hajm';
+import { aosrBogHajmQatiy, eskiHajmOl } from './t2-aosr-hajm';
 import { ishQamrovi } from '../lib/aosr-resurs';
 import { kamchiliklarKeshdan } from './t2-nuqson-royxat';
 import { hseRoyxatOl } from './t2-hse';
@@ -157,7 +157,7 @@ async function aosrBog(kompaniyaId: number, ids: readonly number[]): Promise<{ o
 }
 export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }): Promise<
   { ok: true; qamrov: QamrovKirish[]; aosrlar: AosrKirish[]; aosrBog: Map<number, number[]>; lab: LabKirish[]; labYoq: string | null;
-    /** akt → qator → hajm; null — o'qilmadi (hajm holati ko'rsatilmaydi). */ aosrHajm?: Map<number, Map<number, number | null>> | null;
+    /** akt → qator → hajm; null — o'qilmadi (hajm holati ko'rsatilmaydi). */ aosrHajm?: Map<number, Map<number, number | null>> | null; eskiHajm?: EskiHajm;
     meta?: QatorMetaYozuv[]; faolIshlar?: Map<number, { nom: string | null }> } | { ok: false; sabab: string }
 > {
   try {
@@ -168,6 +168,7 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
     const ids = a.qatorlar.filter((x) => x && x.holat !== 'bekor').map((x) => x.id);
     const [bog, aosrHajm] = ids.length ? await Promise.all([aosrBog(p.kompaniyaId, ids), aosrBogHajmQatiy(p.kompaniyaId, ids)]) : [{ ok: true as const, xarita: new Map<number, number[]>() }, new Map<number, Map<number, number | null>>()];
     if (!bog.ok) return bog;
+    const eskiHajm = ids.length ? await eskiHajmOl(p.kompaniyaId, ids) : undefined;
     return {
       ok: true,
       // AOSR sahifasi bilan bir xil qoida (ishQamrovi): material/uskuna qatorlari yashirin ISH sanalmaydi.
@@ -176,7 +177,7 @@ export async function ijroManbaOl(p: { kompaniyaId: number; obyektId: number }):
       aosrBog: bog.xarita,
       lab: l.ok ? l.qatorlar.filter(Boolean).map((x) => ({ id: x.id, raqam: x.raqam, natija: x.natija, holat: x.holat, aosr_ids: massiv(x.aosr_ids) ? x.aosr_ids : [], qator_ids: massiv(x.qator_ids) ? x.qator_ids : [] })) : [],
       labYoq: l.ok ? null : l.sabab,
-      aosrHajm, meta, faolIshlar: faolIshQatorlari(meta),
+      aosrHajm, eskiHajm, meta, faolIshlar: faolIshQatorlari(meta),
     };
   } catch { return yoq('Ijro hujjatlari o‘qilmadi'); }
 }

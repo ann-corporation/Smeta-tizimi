@@ -6,7 +6,7 @@
 import { sbAosrBogSaqla, type AosrCoverage, type AosrNatija } from './t2-aosr';
 import { aosrBogHajm, type BogYozuvi } from './t2-slichitelniy-asos';
 import { sbOqi } from './supabase';
-import { aktdagiHajmlar } from '../lib/akt-hajm';
+import { aktdagiHajmlar, type EskiHajm } from '../lib/akt-hajm';
 import { resursKatmi } from '../lib/aosr-resurs';
 
 export type BoglashNatija = { ok: true; hajmsizSabab: string | null } | { ok: false; error: string };
@@ -42,6 +42,21 @@ export async function aosrBogHajmQatiy(kompaniyaId: number, aosrIds: readonly nu
       out.set(Number(b.aosr_id), m);
     }
   }
+  return out;
+}
+
+/** Hajmsiz eski aktlar bo'yicha operator tasdiqlagan hajm (20270303162000). Ustun hali yo'q yoki o'qilmadi — bo'sh: hajm «noma'lum» bo'lib qolaveradi. */
+export async function eskiHajmOl(kompaniyaId: number, aosrIds: readonly number[]): Promise<EskiHajm> {
+  const xom: Array<{ id: number; q: number; hajm: number; aktlar: number[] }> = [];
+  for (let i = 0; i < aosrIds.length; i += 100) {
+    const r = await sbOqi<{ id: number; qator_id: number; oldingi_hajm: number | null; oldingi_aktlar: number[] | null }>({
+      jadval: 't2_aosr_bog', filtr: `kompaniya_id=eq.${kompaniyaId}&aosr_id=in.(${aosrIds.slice(i, i + 100).join(',')})&oldingi_hajm=not.is.null`, ustunlar: 'id,qator_id,oldingi_hajm,oldingi_aktlar', limit: 100000,
+    }).catch(() => null);
+    if (!r || !r.ok || !Array.isArray(r.qatorlar) || r.toliq === false) return new Map();
+    for (const b of r.qatorlar) if (b.oldingi_hajm != null && Array.isArray(b.oldingi_aktlar)) xom.push({ id: Number(b.id), q: Number(b.qator_id), hajm: Number(b.oldingi_hajm), aktlar: b.oldingi_aktlar.map(Number) });
+  }
+  const out = new Map<number, Array<{ hajm: number; aktlar: number[] }>>();
+  for (const b of xom.sort((a, c) => c.id - a.id)) out.set(b.q, [...(out.get(b.q) ?? []), { hajm: b.hajm, aktlar: b.aktlar }]);
   return out;
 }
 

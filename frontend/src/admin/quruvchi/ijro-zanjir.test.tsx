@@ -9,7 +9,7 @@ vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('../../umumiy/kontekst/useRuxsat', () => ({ useRuxsat: () => true }));
 vi.mock('../../umumiy/kontekst/FaqatOqish', () => ({ useFaqatOqish: () => false }));
 vi.mock('../../api/t2-slichitelniy-asos', async (asl) => ({ ...await asl<object>(), aosrQoralamalarYarat: m.qoralama }));
-vi.mock('../../api/t2-aosr-hajm', async (asl) => ({ ...await asl<object>(), bogHajmToldir: m.toldir, aosrBogHajmQatiy: m.hajm }));
+vi.mock('../../api/t2-aosr-hajm', async (asl) => ({ ...await asl<object>(), bogHajmToldir: m.toldir, aosrBogHajmQatiy: m.hajm, eskiHajmOl: async () => new Map() }));
 vi.mock('../../api/t2-aosr', async (asl) => ({ ...await asl<object>(), sbAosrCoverageOl: m.coverage, sbQatorMetaOl: m.meta }));
 vi.mock('../../api/t2-ijro', async (asl) => ({ ...await asl<object>(), sbAosrV2Ol: m.aosr }));
 vi.mock('../../api/obyekt-imzochi', () => ({ obyektImzochilarOl: async () => ({ ok: false }) }));
@@ -47,6 +47,13 @@ describe('IjroKorinish — akt hajmi', () => {
     expect(karta('Ish 4').textContent).toContain('Fakt akt hajmidan 2 м3 kam (akt 9, fakt 7)');
     expect(karta('Ish 4').textContent).toContain('Akt o‘zi o‘zgartirilmaydi. Tekshiring: № 104');
     expect(within(karta('Ish 4')).queryByTestId('qolgan-hajm-akt')).toBeNull();
+  });
+  it('eski akt hajmi bir marta tasdiqlangan: qayta so‘ralmaydi, qolgani ko‘rinadi', () => {
+    ichida(<IjroKorinish kompaniyaId={1} obyektId={7} tayyor={{ ...tayyor, eskiHajm: new Map([[3, [{ hajm: 2, aktlar: [103] }]]]) } as unknown as P['tayyor']} tayyorSifat={sifat} />);
+    expect(karta('Ish 3').textContent).toContain('Fakt o‘sgan: 3 м3 ga akt yo‘q (akt 2, fakt 5)');
+    expect(within(karta('Ish 3')).getByTestId('oldingi-tasdiq').textContent).toContain('Shundan 2 м3');
+    expect(within(karta('Ish 3')).queryByTestId('oldingi-hajm')).toBeNull();
+    expect(within(karta('Ish 3')).getByTestId('qolgan-hajm-akt')).toBeTruthy();
   });
   it('PPR holati: har ishda belgi, soni va «faqat shular»; o‘qilmasa «yo‘q» deyilmaydi', () => {
     const ppr = { id: 1, tur: 'ppr', nom: 'P', raqam: '1', reviziya: null, holat: 'tasdiqlangan', amalBoshi: '2026-01-01', amalTugash: null, ishlar: [1, 2] };

@@ -6,7 +6,6 @@
   "Tasdiqlash va qolganiga qoralama": { "ru": "Подтвердить и создать черновик на остаток", "en": "Confirm and draft the remainder" },
   "Jami {j} {b} — bundan ko‘p bo‘lmaydi": { "ru": "Всего {j} {b} — больше быть не может", "en": "The total is {j} {b} — it cannot be more" },
   "Akt ulushi bo‘yicha taxminan {n} {b} — tekshirib kiriting": { "ru": "По доле акта примерно {n} {b} — проверьте и введите", "en": "About {n} {b} by the act’s share — check and enter" },
-  "Eski akt o‘zgarmaydi. Kiritilgan hajm yangi akt izohiga yoziladi.": { "ru": "Прежний акт не меняется. Введённый объём записывается в примечание нового акта.", "en": "The earlier act stays unchanged. The volume you enter is recorded in the new act’s note." },
   "Oldingi hajm noto‘g‘ri: jami hajmdan ko‘p yoki 0": { "ru": "Прежний объём неверен: больше общего или 0", "en": "The earlier volume is wrong: above the total or 0" },
   "ayrim ishlarning smeta normasi noma’lum — miqdor faqat ma’lum qismi, tekshirib kiriting": { "ru": "у части работ норма по смете неизвестна — указано только известное количество, проверьте и введите", "en": "some works have no estimate norm — the quantity covers only the known part, check before entering" },
   "{n} ta material normasi noma’lum — farqi hisoblanmaydi": { "ru": "Материалов без нормы: {n} — отклонение не считается", "en": "{n} materials have no norm — variance not calculated" },
@@ -32,5 +31,8 @@
   "Asbob shu omborga o‘tkazildi": { "ru": "Инструмент перенесён на этот склад", "en": "Tool moved to this warehouse" },
   "Yopilgan ombordagilar": { "ru": "На закрытых складах", "en": "In closed warehouses" },
   "Shu omborga o‘tkazish": { "ru": "Перенести на этот склад", "en": "Move to this warehouse" },
-  "ombori yopilgan. Avval «Yopilgan ombordagilar» ro‘yxatidan shu omborga o‘tkazing.": { "ru": "склад закрыт. Сначала перенесите на этот склад из списка «На закрытых складах».", "en": "its warehouse is closed. First move it here from the “In closed warehouses” list." }
+  "ombori yopilgan. Avval «Yopilgan ombordagilar» ro‘yxatidan shu omborga o‘tkazing.": { "ru": "склад закрыт. Сначала перенесите на этот склад из списка «На закрытых складах».", "en": "its warehouse is closed. First move it here from the “In closed warehouses” list." },
+  "Eski akt o‘zgarmaydi. Kiritilgan hajm saqlanadi va qayta so‘ralmaydi.": { "ru": "Прежний акт не меняется. Введённый объём сохраняется, повторно спрашивать не будем.", "en": "The earlier act stays unchanged. The volume you enter is saved and won't be asked again." },
+  "Shundan {x} {b} — eski aktlar bo‘yicha tasdiqlangan hajm": { "ru": "Из них {x} {b} — подтверждённый объём по прежним актам", "en": "Of this, {x} {b} is the volume confirmed for earlier acts" },
+  "Eski aktlar bo‘yicha pudratchi tasdig‘i: {x}": { "ru": "Подтверждение подрядчика по прежним актам: {x}", "en": "Contractor's confirmation for earlier acts: {x}" }
 }

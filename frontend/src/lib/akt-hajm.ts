@@ -2,7 +2,9 @@
  * akt-hajm.ts — AOSR hajmi ↔ fakt hajmi (sof mantiq, tarmoq/UI yo'q, pul yo'q).
  *   yetarli — aktlardagi ma'lum hajm faktga teng; kam — fakt aktdan keyin o'sgan (qolgan hajmga akt kerak);
  *   ortiq — fakt akt hajmidan pastga tushgan (tuzatish/storno, to'liq qaytarish ham); nomalum — bog'da hajm yozilmagan (NULL).
- * NULL hech qachon 0 yoki «joyida» deb olinmaydi. Imzolangan akt bu yerda ham, serverda ham o'zi o'zgartirilmaydi — faqat belgi.
+ * NULL hech qachon 0 yoki «joyida» deb olinmaydi. Bu yerda hech narsa yozilmaydi — faqat belgi. Serverda tasdiqlangan akt bog'i qulflangan;
+ * qog'ozda imzolangan (qogoz) akt hajmini AOSR sahifasida tuzatish mumkin (reestrga ko'chirishdagi xato uchun), auditga yoziladi.
+ * Operator tasdig'i (`eski`): hajmsiz eski aktlar jami qancha yopgani; faqat AYNAN shu aktlar hajmsiz turganda kuchda (server: _t2_aosr_eski_hajm_v1).
  */
 export type AktHajmHolat = 'yetarli' | 'kam' | 'ortiq' | 'nomalum';
 export type AktHajm = {
@@ -18,7 +20,11 @@ export type AktHajm = {
   qoralamaMumkin: boolean;
   /** Hajmi yozilgan avto-qoralamalar (yig'indiga kirmaydi): bor bo'lsa oldingi hajm qayta so'ralmaydi. */
   qoralamalar?: number[];
+  /** Hajmsiz eski aktlar bo'yicha operator tasdiqlagan hajm (`akt` ichida). */
+  tasdiq?: number;
 };
+/** qator → tasdiqlar, yangisi oldinda. */
+export type EskiHajm = ReadonlyMap<number, ReadonlyArray<{ hajm: number; aktlar: readonly number[] }>>;
 
 /**
  * Hajm shovqini: smeta birligi «1000 m3» bo'lsa 0,0005 = 500 litr EMAS, yarim kub — farq hisoblanadi. Faqat suzuvchi nuqta/6-xona qoldig'i
@@ -55,6 +61,7 @@ export type AktHajmKirish = {
   qamrov: readonly { qator_id: number; fakt_hajm: number }[];
   /** Joriy smetadagi ish (bl) qatorlari: qamrovda yo'q bo'lsa — fakti to'liq qaytarilgan. Eski smeta qatori bu yerda yo'q — belgi qo'yilmaydi. */
   faolIshlar?: ReadonlySet<number>;
+  eski?: EskiHajm | null;
 };
 export type AktHajmXarita = { qator: Map<number, AktHajm>; akt: Map<number, Record<Exclude<AktHajmHolat, 'yetarli'>, number[]>> };
 
@@ -85,9 +92,11 @@ export function aktHajmlari(p: AktHajmKirish): AktHajmXarita {
       f = 0; // smetada bor, fakti qolmagan: akt hajmi asossiz qoldi
     }
     if (!Number.isFinite(f) || f < 0) continue; // minus qator — akt hajmi bilan solishtirilmaydi
-    const h = aktHajmHolati(f, l.map((x) => x.h));
-    const hajmsiz = l.filter((x) => x.h == null).map((x) => x.id);
-    out.qator.set(q, { ...h, fakt: f, hajmsiz, aktlar: l.map((x) => x.id), qoralamaMumkin: h.holat === 'kam' && hamma.every((x) => x.h != null),
+    const nomalumlar = hamma.filter((x) => x.h == null).map((x) => x.id);
+    const tasdiq = nomalumlar.length ? p.eski?.get(q)?.find((e) => e.aktlar.length === nomalumlar.length && nomalumlar.every((id) => e.aktlar.includes(id)))?.hajm : undefined;
+    const h = aktHajmHolati(f, tasdiq == null ? l.map((x) => x.h) : [...l.map((x) => x.h).filter((x) => x != null), tasdiq]);
+    const hajmsiz = tasdiq == null ? l.filter((x) => x.h == null).map((x) => x.id) : [];
+    out.qator.set(q, { ...h, fakt: f, hajmsiz, aktlar: l.map((x) => x.id), qoralamaMumkin: h.holat === 'kam' && (tasdiq != null || !nomalumlar.length), ...(tasdiq != null ? { tasdiq } : {}),
       ...(hamma.some((x) => x.q && x.h != null) ? { qoralamalar: hamma.filter((x) => x.q && x.h != null).map((x) => x.id) } : {}) });
     if (h.holat === 'yetarli') continue;
     /* «Noma'lum» faqat hajmi yozilmagan aktning o'zida ko'rinadi; kam/ortiq — hajmi bor hamma aktda. */
