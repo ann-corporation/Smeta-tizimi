@@ -139,6 +139,14 @@ it.each([['usta', 403], ['brigadir', 200]] as const)('tabel: %s -> %i', async (r
   expect((await yoz({ amal: 'hr_tabel_saqla_v1', kompaniya_id: 8, oy: '2026-12', qatorlar: [{ kadr_id: 3, kunlar: { 30: 'K' }, holat: 'qoralama' }], operation_id: OP })).status).toBe(kod);
 });
 
+it('tabel: ko\'ringan qiymat (kun_asos) bazaga yetadi, noto\'g\'risi rad; asossiz chaqiruv avvalgidek', async () => {
+  azolik = { 8: 'brigadir' };
+  const T = (qosh: Record<string, unknown>) => yoz({ amal: 'hr_tabel_saqla_v1', kompaniya_id: 8, oy: '2026-12', qatorlar: [{ kadr_id: 3, kunlar: { 30: 'K' }, holat: 'qoralama', ...qosh }], operation_id: OP });
+  expect((await T({ kun_asos: { 30: ['', 'N'] }, begona: 1 })).status).toBe(200); expect((await T({})).status).toBe(200);
+  expect(rpclar.filter((r) => r.nom === 't2_hr_tabel_saqla_v1').map((r) => (r.args.p_qatorlar as unknown[])[0])).toEqual([{ kadr_id: 3, kunlar: { 30: 'K' }, holat: 'qoralama', kun_asos: { 30: ['', 'N'] } }, { kadr_id: 3, kunlar: { 30: 'K' }, holat: 'qoralama' }]);
+  for (const kun_asos of ['x', [], { 30: 'N' }, { 30: ['KK'] }, { a: [''] }, { 30: [1] }]) expect((await T({ kun_asos })).status).toBe(400);
+});
+
 it('kadr xodimi HR yozuvi: document.write so\'ralmaydi (hr.write yetarli), brigadir ish haqini tasdiqlay olmaydi', async () => {
   azolik = { 8: 'kadr' };
   expect((await yoz({ amal: 'hr_tabel_saqla_v1', kompaniya_id: 8, oy: '2026-12', qatorlar: [{ kadr_id: 3, kunlar: { 30: 'K' } }], operation_id: OP })).status).toBe(200);

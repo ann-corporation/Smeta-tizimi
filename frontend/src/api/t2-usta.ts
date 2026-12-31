@@ -3,7 +3,7 @@
  * Yozish: /api/sb-yoz `usta_*_v1` (idempotent operation_id; ruxsat RPC ichida). O'qish: /api/sb `t2_usta_fakt_qoralama`.
  * Haqiqiy fakt faqat `fakt_yoz_v2` orqali yoziladi (fakt.write bor foydalanuvchi yoki prorab tasdig'i).
  */
-import { sbOqi, yozAmali, type AktNatija, type SbJavob } from './supabase';
+import { sbOqi, yangiOperationId, yozAmali, type AktNatija, type SbJavob } from './supabase';
 import { hujjatYukla } from './t2-hujjat-canonical';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
@@ -13,7 +13,7 @@ import type { ManbaYozuv } from '../lib/fakt-manba/joriy';
 import { naryadlarOl, naryadOl } from './t2-naryad';
 import { fotoYukla } from './t2-foto-dalil';
 import { hrOyOl, hrTabelSaqla, hrXato } from './t2-hr';
-import { kunBelgisi, type TabelBelgi } from '../lib/usta/tabel';
+import { kunBelgisi, tabelAjrat, tabelQoldiYuk, tabelXabari, type TabelQoldi, type TabelYuk } from '../lib/usta/tabel';
 import { qaytaUrinsaBoladi } from '../lib/qayta-urinish';
 import type { Naryad } from '../lib/naryad';
 import type { NavbatYozuv, YuborNatija } from '../lib/usta/navbat';
@@ -81,15 +81,26 @@ async function ishSurati(y: NavbatYozuv): Promise<number | null | 'keyin'> {
 }
 const SURAT_KEYIN: YuborNatija = { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
 
-/** Davomat: bitta kunning belgilari oyning HOZIRGI tabeliga qo'shiladi (oflayn yotgan yozuv boshqa kunlarni o'chirmaydi). operation_id takrori xavfsiz. */
+/** Davomat: bitta kunning belgilari oyning HOZIRGI tabeliga qo'shiladi (oflayn yotgan yozuv boshqa kunlarni o'chirmaydi). operation_id takrori xavfsiz.
+ * Belgilangandan keyin boshqa odam (kadrlar) o'zgartirgan kun ustidan yozilmaydi: avval shu yerda, so'ng qulf ostida serverda (kun_asos) tekshiriladi.
+ * Yozilmagan odam qolganlarni to'xtatmaydi: qolganlari saqlanadi, u esa ismi, sababi va hozirgi belgisi bilan yozuvda qoladi (jim yo'qolmaydi).
+ */
 async function tabelYubor(y: NavbatYozuv): Promise<YuborNatija> {
-  const p = y.payload as { sana: string; belgilar: Record<string, TabelBelgi> };
+  const p = y.payload as TabelYuk;
   const oy = p.sana.slice(0, 7);
   const o = await hrOyOl(y.kompaniyaId, oy);
   if (!('tabel' in o)) return /PERMISSION|ruxsat|\(40[03]\)/i.test(o.error) ? { ok: false, qayta: false, xato: 'Bu amal uchun ruxsatingiz yo‘q.' } : { ok: false, qayta: true, xato: 'Tabel o‘qilmadi.' };
-  const r = await hrTabelSaqla({ kompaniyaId: y.kompaniyaId, oy, qatorlar: kunBelgisi(o.tabel, p.sana, p.belgilar), operationId: y.id });
-  if (!r.ok) return { ok: false, qayta: vaqtinchalikXato(r.code), xato: hrXato(r) };
-  return r.yopiq_kadrlar?.length ? { ok: false, qayta: false, xato: 'Bu oy uchun ish haqi tasdiqlangan: davomat o‘zgarmadi. Kadrlar bo‘limiga ayting.' } : { ok: true };
+  const { yoziladi, zid } = tabelAjrat(o.tabel, p);
+  const qoldi: TabelQoldi[] = [...zid]; const soni = Object.keys(yoziladi).length;
+  if (soni) {
+    const r = await hrTabelSaqla({ kompaniyaId: y.kompaniyaId, oy, qatorlar: kunBelgisi(o.tabel, p.sana, yoziladi, p.asos), operationId: p.op ?? y.id });
+    if (!r.ok) return { ok: false, qayta: vaqtinchalikXato(r.code), xato: hrXato(r) };
+    qoldi.push(...(r.otkazildi ?? []), ...(r.yopiq_kadrlar ?? []).map((kadr_id) => ({ kadr_id, sabab: 'ish_haqi' as const })));
+  }
+  if (!qoldi.length) return { ok: true };
+  /* Yozuvda faqat saqlanmaganlar qoladi, yangi operation_id bilan: «Qayta yuborish» eski javobni emas, haqiqiy qayta tekshiruvni beradi. */
+  y.payload = tabelQoldiYuk(p, qoldi, yangiOperationId());
+  return { ok: false, qayta: false, xato: tabelXabari(p, qoldi, Object.keys(p.belgilar).length - qoldi.length) };
 }
 
 /** Navbat yozuvini serverga yuboradi: foto (bo'lsa) avval, keyin qoralama/zayavka/naryad. Hammasi o'z operation_id bilan. */

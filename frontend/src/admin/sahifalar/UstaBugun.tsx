@@ -23,7 +23,7 @@ import { UstaHajmMaydon } from './UstaHajmMaydon';
 import { OvozHajm } from '../../umumiy/ui/OvozHajm';
 import { faktTogriYoz, navbatYozuviniYubor, sbUstaQoralamalarOl } from '../../api/t2-usta';
 import { hrOyOl, hrXodimlarOl, type HrTabelQator } from '../../api/t2-hr';
-import { kunHolati, type TabelBelgi } from '../../lib/usta/tabel';
+import { kunHolati, tabelAsosi, type TabelBelgi, type TabelYuk } from '../../lib/usta/tabel';
 import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYubor, ozNavbati, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
 import { birlikIzohi, hajmMatni, QADAM } from '../../lib/usta/birlik';
 import { fotoSiq, suratYaroqli } from '../../lib/usta/foto-siq';
@@ -89,12 +89,23 @@ export default function UstaBugun() {
     setNavbatSoni(h.filter((y) => !y.xato).length); setRad(h.filter((y) => !!y.xato));
   }, []);
 
-  const yubor = useCallback(async (y: NavbatYozuv) => (faktYoza && y.tur === 'fakt' ? faktTogriYoz(y) : navbatYozuviniYubor(y)), [faktYoza]);
+  /** Davomat: serverdagi oxirgi ma'lum belgilar (yangi belgining asosi) va rad bo'lganda ro'yxatni qayta o'qish. */
+  const tabelServer = useRef<{ sana: string; belgi: Record<number, string> }>({ sana: '', belgi: {} }); const tabelYangila = useRef<(() => void) | null>(null);
+  const tabelNavbati = useRef<Promise<unknown>>(Promise.resolve());
+  const yubor = useCallback(async (y: NavbatYozuv) => {
+    if (y.tur !== 'tabel') return faktYoza && y.tur === 'fakt' ? faktTogriYoz(y) : navbatYozuviniYubor(y);
+    const r = await navbatYozuviniYubor(y); const p = y.payload as TabelYuk;
+    if (r.ok) { if (p.sana === tabelServer.current.sana) for (const [k, b] of Object.entries(p.belgilar)) tabelServer.current.belgi[Number(k)] = b; }
+    /* Kim yozilmagani darhol aytiladi (yuqoridagi ro'yxatda ham turadi: odamlar ro'yxati uzun, brigadir pastda bo'lishi mumkin). */
+    else if (!r.qayta) toast(t(r.xato), 'danger');
+    return r;
+  }, [faktYoza]);
   const sinxron = useCallback(async () => {
     const tabelsiz = (await ombor.current!.hammasi()).some((y) => !y.xato && y.tur !== 'tabel');
     const h = await navbatniYubor(ombor.current!, yubor);
     if (h.yuborildi > 0) toast(faktYoza || !tabelsiz ? t('{n} ta yozuv yuborildi', { n: h.yuborildi }) : t('{n} ta yozuv yuborildi — prorab tasdiqlashini kutmoqda', { n: h.yuborildi }), 'ok');
     await yangilaNavbat();
+    if (h.rad > 0) tabelYangila.current?.();
   }, [yubor, yangilaNavbat, faktYoza]);
 
   useEffect(() => {
@@ -251,14 +262,26 @@ export default function UstaBugun() {
       odamlar = k.odamlar; tabel = k.oy === bugun.slice(0, 7) ? k.tabel : [];
     }
     setXod(odamlar.filter((x) => obyektId == null || !x.obyektlar.length || x.obyektlar.includes(obyektId)));
+    tabelServer.current = { sana: bugun, belgi: kunHolati(tabel, bugun, []) };
     setBelgilar(kunHolati(tabel, bugun, await ombor.current!.hammasi()));
   };
+  /* Yozilmagan belgi ekranda «saqlangan»dek qolmasin: ro'yxat ochiq bo'lsa serverdagi holat qayta o'qiladi. */
+  tabelYangila.current = ekran === 'tabel' ? () => void tabelOch() : null;
   const tabelBelgila = async (yangi: Record<string, TabelBelgi>) => {
     if (kid == null || obyektId == null || !Object.keys(yangi).length) return;
     setBelgilar((o) => ({ ...o, ...yangi }));
-    await ombor.current!.qosh({ id: yangiOperationId(), tur: 'tabel', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, payload: { sana: mahalliySana(), belgilar: yangi } });
+    const sana = mahalliySana(), kadrlar = Object.keys(yangi);
+    const ismlar = Object.fromEntries(xod.filter((x) => yangi[x.kadr_id]).map((x) => [String(x.kadr_id), x.ism]));
+    /* Ketma-ket: tez-tez ikki marta bosilganda ikkinchisi birinchisini ko'rsin (o'z belgisi begona o'zgarish deb olinmasin). */
+    const qoy = tabelNavbati.current.then(async () => {
+      const asos = tabelAsosi(kadrlar, tabelServer.current.sana === sana ? tabelServer.current.belgi : {}, sana, await ombor.current!.hammasi());
+      await ombor.current!.qosh({ id: yangiOperationId(), tur: 'tabel', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, payload: { sana, belgilar: yangi, asos, ismlar } satisfies TabelYuk });
+    });
+    tabelNavbati.current = qoy.catch(() => undefined);
+    await qoy;
     await yangilaNavbat();
-    await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
+    const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
+    if (h.rad > 0) tabelYangila.current?.();
   };
   const belgisiz = xod.filter((x) => !belgilar[x.kadr_id]);
 
@@ -283,7 +306,7 @@ export default function UstaBugun() {
         <span>{t('Yuborilmagan: {n} ta', { n: navbatSoni })}</span>
         <button type="button" onClick={() => void sinxron()} disabled={!onlayn} className="fz-btn fz-btn--sm">{t('Hozir yuborish')}</button></div>}
       {rad.length > 0 && <div role="alert" className="rounded-[var(--radius-md)] border border-border bg-danger-soft p-3 text-[14px] text-text">
-        {rad.map((y) => <div key={y.id} className="flex items-center justify-between gap-2"><span>{t(y.xato ?? '')}</span>
+        {rad.map((y) => <div key={y.id} className="flex flex-wrap items-center justify-end gap-2"><span className="min-w-0 basis-full">{t(y.xato ?? '')}</span>
           <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ombor.current!.yangila({ ...y, xato: null, urinish: 0, birinchiXato: undefined }).then(sinxron)}>{t('Qayta yuborish')}</button>
           <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ombor.current!.ochir(y.id).then(yangilaNavbat)}>{t('Olib tashlash')}</button></div>)}</div>}
 

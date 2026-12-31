@@ -12,12 +12,13 @@ let op = 0;
 vi.mock('../../api/supabase', () => ({ sbOqi: vi.fn(async () => ({ ok: true, qatorlar: [{ qator_id: 401, kod: 'M1', nom: 'Sement', birlik: 't', smeta_hajm: 5, fakt_hajm: 0, qoldiq_hajm: 5 }] })), yangiOperationId: () => `op-${++op}` }));
 vi.mock('../../api/t2-usta', () => usta); vi.mock('../../api/t2-hr', () => hr); vi.mock('../../api/t2-men', () => men); vi.mock('../../api/t2-xarid', () => xarid);
 vi.mock('../../umumiy/ui/useIyerarxiya', async (asl) => ({ ...(await asl<object>()), useIyerarxiya: () => null }));
-vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn()); vi.mock('../../umumiy/ui/Toast', () => ({ toast }));
 import UstaBugun from './UstaBugun';
 
 const X = (id: number, ism: string, ob: number[]) => ({ kadr_id: id, ism, holat: 'faol', obyektlar: ob.map((obyekt_id) => ({ obyekt_id })) });
 const onlaynQoy = (v: boolean) => Object.defineProperty(navigator, 'onLine', { value: v, configurable: true });
 beforeEach(() => {
+  toast.mockReset();
   ctx.permissions = ['company.read', 'fakt.read', 'self.work.read', 'self.work.write', 'hr.tabel.write']; ctx.uid += 1; // har sinov - yangi odam: navbat va kesh aralashmaydi
   ctx.ob = { obyektlar: [{ id: 5, nom: 'A blok' }], yuklanmoqda: false, xato: '' };
   for (const m of [usta, hr, men, xarid]) Object.values(m).forEach((f) => f.mockReset());
@@ -75,6 +76,28 @@ describe('davomat', () => {
     await waitFor(() => expect(within(screen.getByText('Aliyev').parentElement!).getByRole('button', { name: 'Kelmadi' }).getAttribute('aria-pressed')).toBe('true'));
     onlaynQoy(true); fireEvent(window, new Event('online'));
     await waitFor(() => expect(usta.navbatYozuviniYubor).toHaveBeenCalledTimes(1));
+  });
+  const tugma = (ism: string, nom: string) => within(screen.getByText(ism).parentElement!).getByRole('button', { name: nom });
+  const yuk = (i: number) => usta.navbatYozuviniYubor.mock.calls[i][0].payload;
+  it('belgi bilan birga ko\'rib turilgan qiymat va ism ketadi; tez ikki marta bosilsa ikkinchisi birinchisini biladi', async () => {
+    let ozod: () => void = () => undefined; usta.navbatYozuviniYubor.mockImplementationOnce(() => new Promise((r) => { ozod = () => r({ ok: true }); }));
+    await och(/Davomat/); await screen.findByText('Karimov');
+    fireEvent.click(tugma('Karimov', 'Keldi')); fireEvent.click(tugma('Karimov', 'Kelmadi'));
+    await waitFor(() => expect(usta.navbatYozuviniYubor).toHaveBeenCalledTimes(1));
+    expect(yuk(0)).toMatchObject({ belgilar: { 4: 'K' }, asos: { 4: ['N'] }, ismlar: { 4: 'Karimov' } });
+    ozod(); await waitFor(() => expect(usta.navbatYozuviniYubor).toHaveBeenCalledTimes(2));
+    expect(yuk(1)).toMatchObject({ belgilar: { 4: 'N' }, asos: { 4: ['N', 'K'] } });
+    /* Ketgan belgi endi serverdagi qiymat: keyingisi faqat shunga tayanadi (eski asos bilan kadrlar tuzatishi bosilmasin). */
+    await waitFor(() => expect(screen.queryByTestId('usta-navbat')).toBeNull()); fireEvent.click(tugma('Karimov', 'Keldi'));
+    await waitFor(() => expect(usta.navbatYozuviniYubor).toHaveBeenCalledTimes(3)); expect(yuk(2).asos).toEqual({ 4: ['N'] });
+  });
+  it('yozilmagan odam: xabar ko\'rinadi va turadi, ekranda serverdagi belgi qaytadi', async () => {
+    await och(/Davomat/); await screen.findByText('Aliyev');
+    usta.navbatYozuviniYubor.mockResolvedValue({ ok: false, qayta: false, xato: 'Davomat yozilmadi: Aliyev' });
+    hr.hrOyOl.mockResolvedValue({ ok: true, tabel: [{ kadr_id: 1, kunlar: { [String(new Date().getDate())]: 'N' } }] });
+    fireEvent.click(tugma('Aliyev', 'Keldi'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Aliyev'); expect(toast).toHaveBeenCalledWith('Davomat yozilmadi: Aliyev', 'danger');
+    await waitFor(() => expect(tugma('Aliyev', 'Kelmadi').getAttribute('aria-pressed')).toBe('true')); expect(tugma('Aliyev', 'Keldi').getAttribute('aria-pressed')).toBe('false');
   });
   it('usta davomat tugmasini ko\'rmaydi', async () => {
     ctx.permissions = ['company.read', 'fakt.read', 'self.work.read', 'self.work.write'];

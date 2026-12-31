@@ -97,7 +97,9 @@ export type HrQoida = { ok: true; kpi_pulga_tasir: boolean; qoidalar: HrQoidaQat
 export const hrMenOl = (kid: number, oy?: string) => oqi<HrMen>('hr_men_v1', kid, oy);
 export const hrQoidaOl = (kid: number) => oqi<HrQoida>('hr_qoida_v1', kid);
 
-export type HrYoz = AktNatija & { code?: string; kadr_id?: number; id?: number; sxema_id?: number; saqlandi?: number; yopiq_kadrlar?: number[]; qator_soni?: number; rad_etilgan?: Array<{ kadr_id: number; sabab: string; ogohlantirish?: string[] }> };
+/** Tabelda `kun_asos` bilan yuborilgan, lekin yozilmagan odam (qolganlari saqlangan). `hozir` - o'zgargan kunlardagi bugungi qiymat ('' - belgisiz). */
+export type HrOtkazildi = { kadr_id: number; sabab: 'ozgargan' | 'obyekt_emas' | 'topilmadi' | 'tabel_tasdiqlangan'; hozir?: Record<string, string> };
+export type HrYoz = AktNatija & { code?: string; kadr_id?: number; id?: number; sxema_id?: number; saqlandi?: number; yopiq_kadrlar?: number[]; otkazildi?: HrOtkazildi[]; qator_soni?: number; rad_etilgan?: Array<{ kadr_id: number; sabab: string; ogohlantirish?: string[] }> };
 
 export type HrXodimYuk = {
   kompaniyaId: number; kadrId: number | null; kutilganVersiya?: number | null;
@@ -116,7 +118,7 @@ export const hrKalendarSaqla = (p: {
   kompaniyaId: number; kunlar?: Array<{ sana: string; tur: 'bayram' | 'dam' | 'ish' | null; nom?: string | null }> | null;
   tatillar?: Array<{ id?: number | null; kadr_id: number; tur: HrTatil['tur']; dan: string; gacha: string; holat?: HrTatil['holat']; izoh?: string | null }> | null; operationId: string;
 }): Promise<HrYoz> => yozAmali({ amal: 'hr_kalendar_saqla_v1', kompaniya_id: p.kompaniyaId, kunlar: p.kunlar ?? null, tatillar: p.tatillar ?? null, operation_id: p.operationId });
-export const hrTabelSaqla = (p: { kompaniyaId: number; oy: string; qatorlar: Array<{ kadr_id: number; kunlar: Record<string, string>; holat?: 'qoralama' | 'tasdiqlangan' }>; operationId: string }): Promise<HrYoz> =>
+export const hrTabelSaqla = (p: { kompaniyaId: number; oy: string; qatorlar: Array<{ kadr_id: number; kunlar: Record<string, string>; holat?: 'qoralama' | 'tasdiqlangan'; kun_asos?: Record<string, string[]> }>; operationId: string }): Promise<HrYoz> =>
   yozAmali({ amal: 'hr_tabel_saqla_v1', kompaniya_id: p.kompaniyaId, oy: p.oy, qatorlar: p.qatorlar, operation_id: p.operationId });
 export const hrTuzatmaSaqla = (p: {
   kompaniyaId: number; kutilganVersiya?: number | null; operationId: string;
@@ -138,6 +140,7 @@ const XATO: Array<[RegExp, string]> = [
   [/OZ_YOZUVINI_TASDIQLAMAYDI/, 'O‘zingiz yaratgan yozuvni o‘zingiz tasdiqlay olmaysiz.'],
   [/SUMMA_YOKI_FOIZ/, 'Summa yoki foizdan aynan bittasini kiriting.'],
   [/SABAB_IZOH_KERAK/, 'Jarima sababini yozing.'],
+  [/KADR_DOIRADA_EMAS/, 'Bu xodim sizning obyektingizda emas.'],
   [/PERMISSION_DENIED|42501/, 'Bu amal uchun ruxsatingiz yo‘q.'],
   [/FAQAT_QORALAMA_TAHRIR/, 'Faqat qoralama yozuvni tahrirlash mumkin.'],
   [/PROVODKA_YOZILGAN/, 'Buxgalteriyaga o‘tkazilgan — qaytarib bo‘lmaydi.'],

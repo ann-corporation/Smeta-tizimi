@@ -21,7 +21,8 @@ const one = async (s, p) => (await q(s, p))[0];
 const rpc = async (nom, args) => { const k = Object.keys(args); return (await one(`select public.${nom}(${k.map((x, i) => `${x} => $${i + 1}`).join(', ')}) as r`, Object.values(args))).r; };
 const def = async (f) => (await one(`select pg_get_functiondef('${f}'::regprocedure) d`)).d;
 const FN = ['public.t2_usta_fakt_qoralama_v1(bigint,bigint,bigint,date,jsonb,text,bigint,uuid)', 'public.t2_usta_zayavka_v1(bigint,bigint,bigint,text,numeric,text,date,text,uuid)',
-  'public.t2_hr_oy_v1(bigint,bigint,text)', 'public.t2_hr_tabel_saqla_v1(bigint,bigint,text,jsonb,uuid)'];
+  'public.t2_hr_oy_v1(bigint,bigint,text)', 'public.t2_hr_tabel_saqla_v1(bigint,bigint,text,jsonb,uuid)',
+  'public.t2_hr_xodimlar_v1(bigint,bigint)', 'public.t2_hr_tuzatma_saqla_v1(bigint,bigint,jsonb,integer,uuid)'];
 const RAD = /PERMISSION_DENIED|42501|AUTHORIZATION|a'zo|AZO|MEMBER/i;
 
 const kompaniya = async (kod) => (await one(`insert into t2_kompaniya(nom, toliq_nom, kod, faol) values ($1, $1, $1, true) returning id`, [kod])).id;
@@ -30,8 +31,10 @@ const odam = async (rol, k = K, n = 1) => {
   const u = (await one(`insert into t2_foydalanuvchi(login, ism, holat) values ($1, $1, 'faol') returning id`, [`dd_${rol}_${k}_${n}`])).id;
   await q(`insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol, holat) values ($1, $2, $3, 'faol')`, [u, k, rol]); return u;
 };
-const U = {}; for (const r of ['usta', 'brigadir', 'prorab', 'boss', 'taminotchi']) U[r] = await odam(r);
+const U = {}; for (const r of ['usta', 'brigadir', 'prorab', 'boss', 'taminotchi', 'kadr', 'bugalter', 'rahbar', 'pto']) U[r] = await odam(r);
 const boshUsta = await odam('usta', K, 2), begonaUsta = await odam('usta', K2);
+// Obyektga biriktirilgan prorab, PTO va kadr (ofis roli biriktirilsa doirasi torayadi; kadrlar - yo'q).
+const prorabA = await odam('prorab', K, 2), ptoA = await odam('pto', K, 2), kadrA = await odam('kadr', K, 2);
 const obyekt = async (nom, k = K) => { const l = (await one(`insert into t2_loyiha(kompaniya_id, nom) values ($1, $2) returning id`, [k, nom])).id;
   return (await one(`insert into t2_obyekt(kompaniya_id, loyiha_id, nom, holat) values ($1, $2, $3, 'faol') returning id`, [k, l, nom])).id; };
 const O1 = await obyekt('A blok'), O2 = await obyekt('B blok'), O3 = await obyekt('Begona', K2);
@@ -46,6 +49,11 @@ const hajm = (u, o, qid, foto = null, op = randomUUID(), k = K) => rpc('t2_usta_
 const material = (u, o, op = randomUUID(), k = K) => rpc('t2_usta_zayavka_v1', { p_actor_id: u, p_kompaniya_id: k, p_obyekt_id: o, p_item_text: 'Sement', p_requested_qty: 5, p_unit: 't', p_required_date: null, p_note: null, p_operation_id: op });
 const biriktir = (kim, u, o, ruxsat = 'write') => rpc('t2_mindmap_masul_v1', { p_actor_id: kim, p_kompaniya_id: K, p_obyekt_id: o, p_loyiha_id: null, p_foydalanuvchi_id: u, p_ruxsat: ruxsat, p_operation_id: randomUUID() });
 const tabel = (u, kadrId, kunlar, op = randomUUID()) => rpc('t2_hr_tabel_saqla_v1', { p_actor_id: u, p_kompaniya_id: K, p_oy: oy, p_qatorlar: JSON.stringify([{ kadr_id: kadrId, kunlar, holat: 'qoralama' }]), p_operation_id: op });
+/** Telefon navbati: bitta yozuvda ko'p odam, har birida belgilayotganda ko'ringan qiymatlar (kun_asos). */
+const navbat = (u, qatorlar, op = randomUUID(), k = K) => rpc('t2_hr_tabel_saqla_v1', { p_actor_id: u, p_kompaniya_id: k, p_oy: oy, p_qatorlar: JSON.stringify(qatorlar.map(([kadr_id, kunlar, kun_asos]) => ({ kadr_id, kunlar, kun_asos, holat: 'qoralama' }))), p_operation_id: op });
+const kunlari = async (k) => (await one(`select kunlar from t2_hr_tabel where kadr_id = $1 and oy = $2`, [k, `${oy}-01`]))?.kunlar ?? null;
+const xodimlar = async (u) => (await rpc('t2_hr_xodimlar_v1', { p_kompaniya_id: K, p_actor_id: u })).xodimlar.map((x) => x.ism).sort();
+const jarima = (u, kadr_id) => rpc('t2_hr_tuzatma_saqla_v1', { p_actor_id: u, p_kompaniya_id: K, p_tuzatma: JSON.stringify({ kadr_id, oy, tur: 'jarima', izoh: 'sinov', summa: 1000 }), p_kutilgan_versiya: null, p_operation_id: randomUUID() });
 const oyOl = (u) => rpc('t2_hr_oy_v1', { p_kompaniya_id: K, p_actor_id: u, p_oy: oy });
 /** Kanonik surat: reserve -> finalize (R2 bosqichi shlyuzda). */
 const surat = async (u, o, turi = 'hujjat') => {
@@ -61,20 +69,31 @@ const surat = async (u, o, turi = 'hujjat') => {
 const sana = async (j, shart = 'true') => Number((await one(`select count(*) n from ${j} where ${shart}`)).n);
 
 // ── Biriktirish: faqat rahbar/direktor yo'li; prorab, brigadir, usta - rad ──
-for (const u of [U.usta, U.brigadir]) assert.equal((await biriktir(U.boss, u, O1)).ok, true);
+for (const u of [U.usta, U.brigadir, prorabA, ptoA, kadrA]) assert.equal((await biriktir(U.boss, u, O1)).ok, true);
 for (const r of ['prorab', 'brigadir', 'usta']) assert.equal((await biriktir(U[r], boshUsta, O1)).code, 'AUTHORIZATION_DENIED', r);
 await q(`insert into t2_hr_tuzatma(kompaniya_id, kadr_id, oy, tur, sabab, izoh, summa, holat, yaratgan) values ($1, $2, $3, 'jarima', 'boshqa', 'sinov', 777000, 'qoralama', $4), ($1, $2, $3, 'bonus', 'boshqa', 'sinov', 55000, 'qoralama', $5)`, [K, X1, `${oy}-01`, U.boss, U.brigadir]);
+await q(`insert into t2_hr_tuzatma(kompaniya_id, kadr_id, oy, tur, sabab, izoh, summa, holat, yaratgan) values ($1, $2, $4, 'jarima', 'boshqa', 'sinov', 888000, 'qoralama', $5), ($1, $3, $4, 'bonus', 'boshqa', 'sinov', 999000, 'qoralama', $5)`, [K, X2, X0, `${oy}-01`, U.boss]);
+await q(`insert into t2_hr_tatil(kompaniya_id, kadr_id, tur, dan, gacha, holat, kim) values ($1, $2, 'kasal', $4, $4, 'reja', 'sinov'), ($1, $3, 'kasal', $4, $4, 'reja', 'sinov')`, [K, X1, X2, `${oy}-01`]);
 assert.equal((await tabel(U.boss, X2, { 1: 'K' })).ok, true);
 
 // ── OLDIN (amaldagi xulq): boshqa obyekt ochiq, begona pul ko'rinadi ──
 assert.equal((await hajm(boshUsta, O2, B2)).ok, true, 'oldin: biriktirilmagan usta istalgan obyektga yozardi');
 assert.equal((await material(boshUsta, O2)).ok, true);
 assert.ok(JSON.stringify(await oyOl(U.brigadir)).includes('777000'), 'oldin: brigadir birovning jarima summasini ko\'rardi');
+for (const u of [prorabA, ptoA]) {
+  const o = await oyOl(u); assert.ok(o.tabel.some((x) => Number(x.kadr_id) === X2) && JSON.stringify(o.tuzatmalar).includes('888000'), 'oldin: biriktirilgan prorab boshqa obyekt tabeli va summasini ko\'rardi');
+  assert.ok((await xodimlar(u)).includes('B odami'));
+}
+assert.equal((await tabel(prorabA, X2, { 1: 'K' })).ok, true, 'oldin: boshqa obyekt odamiga yozardi'); assert.equal((await tabel(U.boss, X2, { 1: 'K' })).ok, true);
+await assert.rejects(tabel(U.boss, 999999, { 1: 'K' }), /KADR_NOT_FOUND/);
+const hammasiKoradi = [U.boss, U.kadr, kadrA, U.bugalter, U.rahbar, U.prorab, U.pto]; const oldinOy = await Promise.all(hammasiKoradi.map(async (u) => [await oyOl(u), await rpc('t2_hr_xodimlar_v1', { p_kompaniya_id: K, p_actor_id: u })]));
 const eski = await Promise.all(FN.map(def));
 
 await db.exec(mig()); await db.exec(mig('.acceptance'));
 const yangi = await Promise.all(FN.map(def));
 await db.exec(mig()); assert.deepEqual(await Promise.all(FN.map(def)), yangi, 'takror qo\'llash o\'zgartirmaydi');
+// Kadrlar (biriktirilgan bo'lsa ham), ish haqi, rahbariyat va BIRIKTIRILMAGAN prorab/PTO: javob belgima-belgi avvalgisi.
+for (const [i, u] of hammasiKoradi.entries()) assert.deepEqual([await oyOl(u), await rpc('t2_hr_xodimlar_v1', { p_kompaniya_id: K, p_actor_id: u })], oldinOy[i], `o'zgarmagan: ${i}`);
 
 // ── QILA OLADI: surat -> hajm -> prorab ──
 for (const u of [U.usta, U.brigadir]) {
@@ -114,8 +133,64 @@ await assert.rejects(tabel(U.brigadir, X2, { 1: 'N' }), RAD, 'boshqa obyekt odam
 const b = await oyOl(U.brigadir);
 assert.deepEqual(b.tabel.map((x) => Number(x.kadr_id)).sort(), [X1, X0].map(Number).sort());
 assert.deepEqual(b.tuzatmalar.map((x) => Number(x.summa)), [55000]);
-const p = await oyOl(U.prorab); assert.deepEqual([p.tabel.length, p.tuzatmalar.length], [3, 2], 'hr.read egasiga javob o\'zgarmagan');
+const p = await oyOl(U.prorab); assert.deepEqual([p.tabel.length, p.tuzatmalar.length], [3, 4], 'hr.read egasiga javob o\'zgarmagan');
 assert.equal((await tabel(U.prorab, X2, { 1: 'K', 2: 'K' })).ok, true, 'prorab avvalgidek');
+
+// Obyektga biriktirilgan prorab: o'z obyekti va obyekti belgilanmagan odam; summa - faqat o'z obyektiga yozilganlarniki.
+for (const u of [prorabA, ptoA]) {
+  const o = await oyOl(u);
+  assert.deepEqual(o.tabel.map((x) => Number(x.kadr_id)).sort(), [X1, X0].map(Number).sort()); assert.deepEqual(o.tatillar.map((x) => Number(x.kadr_id)), [X1]);
+  assert.deepEqual(o.tuzatmalar.map((x) => Number(x.summa)).sort(), [55000, 777000], 'boshqa obyekt (888000) va obyektsiz odam (999000) summasi yo\'q');
+  const x = await rpc('t2_hr_xodimlar_v1', { p_kompaniya_id: K, p_actor_id: u });
+  assert.deepEqual([x.xodimlar.map((e) => e.ism).sort(), x.obyektlar.map((e) => e.nom), x.sxemalar], [['A odami', 'Obyektsiz'], ['A blok'], []]);
+}
+for (const x of [X1, X0]) assert.equal((await tabel(prorabA, x, { 1: 'K' })).ok, true);
+await assert.rejects(tabel(prorabA, X2, { 1: 'N' }), RAD, 'prorab boshqa obyekt odamiga yozmaydi'); assert.deepEqual(await kunlari(X2), { 1: 'K', 2: 'K' });
+await assert.rejects(tabel(ptoA, X1, { 1: 'N' }), RAD, 'PTO tabel yozmaydi');
+for (const u of [prorabA, U.brigadir]) {
+  assert.equal((await jarima(u, X2)).code, 'KADR_DOIRADA_EMAS'); const j = await jarima(u, X1); assert.equal(j.ok, true);
+  assert.ok((await oyOl(u)).tuzatmalar.some((x) => Number(x.id) === Number(j.id)), 'o\'zi yozganini ko\'radi');
+}
+assert.equal((await jarima(U.prorab, X2)).ok, true); assert.equal((await jarima(kadrA, X2)).ok, true); assert.equal((await tabel(kadrA, X2, { 1: 'K', 2: 'K' })).ok, true, 'kadrlar biriktirilgan bo\'lsa ham hammasiga yozadi');
+// Prorab hamma obyektga biriktirilsa - toraymagan; bittasi olinsa - yana torayadi.
+assert.equal((await biriktir(U.boss, prorabA, O2)).ok, true); assert.equal((await oyOl(prorabA)).tabel.length, 3);
+assert.equal((await biriktir(U.boss, prorabA, O2, null)).ok, true); assert.equal((await oyOl(prorabA)).tabel.length, 2);
+
+// ── Telefon navbati (kun_asos): kadrlar tuzatishi bosilmaydi, bitta odam butun kunni to'xtatmaydi ──
+{
+  const Y = []; for (let i = 0; i < 5; i++) Y.push(await kadr(`N${i}`, O1));
+  assert.equal((await tabel(U.kadr, Y[0], { 3: 'N', 4: 'O' })).ok, true);                                  // kadrlar tuzatgan: 3-kun N
+  assert.equal((await tabel(U.kadr, Y[1], { 2: 'B', 3: 'K' })).ok, true);                                  // o'zi avval yozgan K (asosda bor), 2-kun kasal
+  assert.equal((await rpc('t2_hr_tabel_saqla_v1', { p_actor_id: U.kadr, p_kompaniya_id: K, p_oy: oy, p_qatorlar: JSON.stringify([{ kadr_id: Y[2], kunlar: { 1: 'K' }, holat: 'tasdiqlangan' }]), p_operation_id: randomUUID() })).ok, true);
+  await q(`update t2_kadr_bog set obyekt_id = $1 where kadr_id = $2`, [O2, Y[3]]);                         // boshqa obyektga ko'chgan
+  const op = randomUUID();
+  const kun = [[Y[0], { 3: 'K' }, { 3: [''] }], [Y[1], { 3: 'N' }, { 3: ['', 'K'] }], [Y[2], { 3: 'K' }, { 3: [''] }], [Y[3], { 3: 'K' }, { 3: [''] }], [999999, { 3: 'K' }, { 3: [''] }], [Y[4], { 3: 'K' }, { 3: [''] }]];
+  const n = await navbat(U.brigadir, kun, op);
+  assert.deepEqual([n.ok, n.saqlandi, n.yopiq_kadrlar], [true, 2, []]);
+  assert.deepEqual(n.otkazildi, [{ kadr_id: Y[0], sabab: 'ozgargan', hozir: { 3: 'N' } }, { kadr_id: Y[2], sabab: 'tabel_tasdiqlangan' }, { kadr_id: Y[3], sabab: 'obyekt_emas' }, { kadr_id: 999999, sabab: 'topilmadi' }]);
+  const kutilgan = [{ 3: 'N', 4: 'O' }, { 2: 'B', 3: 'N' }, { 1: 'K' }, null, { 3: 'K' }];
+  assert.deepEqual(await Promise.all(Y.map(kunlari)), kutilgan, 'tuzatish va boshqa kunlar joyida, qolganlar saqlandi');
+  // Takror (javob yo'qolgan): o'sha natija, hatto orada baza o'zgargan bo'lsa ham; yozuv yo'q.
+  assert.equal((await tabel(U.kadr, Y[4], { 3: 'N' })).ok, true); assert.deepEqual(await navbat(U.brigadir, kun, op), n);
+  assert.deepEqual(await kunlari(Y[4]), { 3: 'N' }, 'takror kadrlar tuzatishini bosmaydi');
+  // Yangi qiymatni ko'rib turib qayta belgilasa - yoziladi; bir xil qiymat ziddiyat emas; asossiz kun va noto'g'ri asos.
+  assert.equal((await navbat(U.brigadir, [[Y[4], { 3: 'K' }, { 3: ['N'] }]])).saqlandi, 1); assert.deepEqual(await kunlari(Y[4]), { 3: 'K' });
+  assert.equal((await navbat(U.brigadir, [[Y[4], { 3: 'K' }, { 3: [''] }]])).saqlandi, 1);
+  assert.equal((await navbat(U.brigadir, [[Y[4], { 3: 'N' }, { 3: null }]])).otkazildi[0].sabab, 'ozgargan');
+  assert.equal((await navbat(U.brigadir, [[Y[4], { 3: 'K', 9: 'N' }, { 3: ['K'] }]])).saqlandi, 1); assert.deepEqual(await kunlari(Y[4]), { 3: 'K' }, 'asosda yo\'q kun yozilmaydi');
+  await assert.rejects(navbat(U.brigadir, [[Y[4], { 3: 'K' }, 'x']]), /KUNLAR_INVALID/);
+  await assert.rejects(navbat(U.brigadir, [[Y[4], { 3: 'X' }, { 3: ['K'] }]]), /KUN_INVALID/); assert.deepEqual(await kunlari(Y[4]), { 3: 'K' });
+  // Biriktirilgan prorab ham shu yo'lda; usta va begona - butunlay rad.
+  assert.deepEqual((await navbat(prorabA, [[X2, { 3: 'N' }, { 3: [''] }], [Y[4], { 3: 'N' }, { 3: ['K'] }]])).otkazildi, [{ kadr_id: X2, sabab: 'obyekt_emas' }]);
+  await assert.rejects(navbat(U.usta, [[Y[4], { 3: 'K' }, { 3: ['N'] }]]), RAD); await assert.rejects(navbat(begonaUsta, [[Y[4], { 3: 'K' }, { 3: ['N'] }]]), RAD);
+  // Ish haqi tasdiqlangan odam avvalgidek yopiq_kadrlar da, qolganlari yoziladi.
+  await q(`insert into t2_hr_oylik(kompaniya_id, kadr_id, oy, holat) values ($1, $2, $3, 'tasdiqlangan')`, [K, Y[1], `${oy}-01`]);
+  const yo = await navbat(U.brigadir, [[Y[1], { 3: 'K' }, { 3: ['N'] }], [Y[4], { 3: 'K' }, { 3: ['N'] }]]);
+  assert.deepEqual([yo.saqlandi, yo.yopiq_kadrlar, yo.otkazildi], [1, [Y[1]], []]);
+  // kun_asos siz (kadrlar ekrani) - avvalgidek: bitta notanish odam hammasini rad etadi, oy to'liq almashadi.
+  await assert.rejects(rpc('t2_hr_tabel_saqla_v1', { p_actor_id: U.brigadir, p_kompaniya_id: K, p_oy: oy, p_qatorlar: JSON.stringify([{ kadr_id: Y[4], kunlar: { 5: 'K' } }, { kadr_id: 999999, kunlar: {} }]), p_operation_id: randomUUID() }), /KADR_NOT_FOUND/);
+  assert.deepEqual(await kunlari(Y[4]), { 3: 'K' }); assert.equal((await tabel(U.kadr, Y[4], { 5: 'D' })).ok, true); assert.deepEqual(await kunlari(Y[4]), { 5: 'D' });
+}
 
 // ── RAD: boshqa obyekt, biriktirilmagan odam, boshqa kompaniya, begona surat ──
 const oldin = [await sana('t2_usta_fakt_qoralama'), await sana('t2_erp_taminot')];

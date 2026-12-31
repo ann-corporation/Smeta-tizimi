@@ -1496,7 +1496,11 @@ export const onRequestPost: PagesFunction<{
           if (!b || !Number.isSafeInteger(Number(b.kadr_id)) || Number(b.kadr_id) <= 0 || !kun || typeof kun !== 'object' || Array.isArray(kun) || Object.keys(kun).length > 31) return yaroqsiz('Tabel: qator noto‘g‘ri.');
           const kunlar: Record<string, string> = {};
           for (const [k, v] of Object.entries(kun as Record<string, unknown>)) { if (typeof v !== 'string' || v.length !== 1) return yaroqsiz('Tabel: kun belgisi noto‘g‘ri.'); kunlar[k.slice(0, 2)] = v; }
-          qatorlar.push({ ...b, kunlar });
+          /* Telefon navbati (20270303200000 DD-7/8): belgilayotganda ko'ringan qiymatlar - orada o'zgargan kun ustidan yozilmaydi. */
+          const ka = (q as Record<string, unknown>).kun_asos;
+          if (ka != null && (typeof ka !== 'object' || Array.isArray(ka) || Object.keys(ka).length > 31
+            || Object.entries(ka as Record<string, unknown>).some(([k, v]) => !/^\d{1,2}$/.test(k) || !Array.isArray(v) || v.length > 10 || v.some((x) => typeof x !== 'string' || x.length > 1)))) return yaroqsiz('Tabel: kun belgisi noto‘g‘ri.');
+          qatorlar.push({ ...b, kunlar, ...(ka != null ? { kun_asos: ka } : {}) });
         }
         yuk = { ...asos, p_oy: String(so.oy), p_qatorlar: qatorlar };
       } else if (amal === 'hr_tuzatma_saqla_v1') {
