@@ -18,8 +18,8 @@
  *   { ok: true, qatorlar: [...], soni: 1234, ms: 87 }
  *   { ok: false, error: "..." }
  */
-import { narxNiqob, oynaJadval } from '../_shared/oyna-narx';
 import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
+import { narxNiqob, oynaJadval } from '../_shared/oyna-narx';
 import { cachedAuthority, hajmOqishi, hajmUstunlari, muqobilRadmi, oqishRuxsati } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -1110,7 +1110,7 @@ export const onRequestPost: PagesFunction<{
         return Response.json(
           { ok: false, error: 'So\'rov bajarilmadi (' + rr.status + ')' });
       }
-      let natija: unknown = await rr.json();
+      let natija: unknown = narxNiqob(await rr.json(), sess.narxYopiqObyektlar);
       /* Egasi 2026-10-27: token tannarxi, foyda foizi va platforma ustamasi — faqat platforma superadmini. Bayroq RPC ning
          o'zidan (t2_platforma_superadmin(actor)) — superadmin bo'lmaganga javob SERVERDA tozalanadi. */
       if (so.soro === 'token_holat_v1' && (natija as { superadmin?: unknown } | null)?.superadmin !== true) natija = tokenHolatTozala(natija);
@@ -1118,7 +1118,7 @@ export const onRequestPost: PagesFunction<{
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
-      return Response.json({ ok: true, natija: narxNiqob(natija, sess.narxYopiqObyektlar), ms: Date.now() - t0 });
+      return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 
     const jadval = String(so.jadval || '');
@@ -1364,6 +1364,8 @@ export const onRequestPost: PagesFunction<{
       ? soro < MAX_SORO
       : qatorlar.length >= jamiServerda;
 
+    qatorlar = oyna.niqob(qatorlar); // subpudratchi prorabi (_shared/oyna-narx.ts)
+
     /* ⏱ TEZLIK BYUDJETI (2026-09-25, egasi: "har safar tezlatib berish yechim
        emas — tizim moslashishi kerak"). Byudjetdan oshgan o'qish jim qolmaydi:
        Cloudflare logiga tuzilgan yozuv (jadval, obyekt, qator soni, vaqt
@@ -1380,7 +1382,7 @@ export const onRequestPost: PagesFunction<{
 
     return Response.json({
       ok: true,
-      qatorlar: oyna.niqob(qatorlar),
+      qatorlar,
       soni: qatorlar.length,
       jamiServerda,
       toliq,

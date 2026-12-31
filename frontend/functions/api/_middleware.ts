@@ -2,12 +2,12 @@ import { tekshir } from '../_shared/auth';
 import { roleAuthority, sessiyaSekinmi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { SCOPED_APIS, muqobilRadmi, requestPermission, yopiqModul } from '../_shared/permission-policy';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { oynaNarxCheklov, type OynaNishon } from '../_shared/oyna-narx';
 import { webGate } from '../_shared/mobil-bilet';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
 import { azolikDarvoza } from '../_shared/azolik-doira';
-import { oynaNarxCheklov, type OynaNishon } from '../_shared/oyna-narx';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -74,6 +74,7 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   if (authority.rol==='superadmin') return ctx.next(); // Fresh DB fact, not a cookie role or membership label.
   if (permission.startsWith('control.global')) return fail('PLATFORM_ROLE_REQUIRED');
   if (!authority.permissionsByCompany) return fail('AUTHORITY_SCHEMA_REQUIRED',503);
+  const nishonlar:OynaNishon[]=[]; // so'ralgan obyekt / qator / akt: _shared/oyna-narx.ts uchun
   const targets=new Set<number>();
   if(api==='company') for(const key of ['profile','azolik_ruxsatlari']) { const id=positive(url.searchParams.get(key)); if(id)targets.add(id); }
   for (const key of ['kompaniya_id','company_id','tenant_id']) {
@@ -82,7 +83,6 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   const filter=String(b.filtr||'');
   const companyFilter=filter.match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/);
   if (companyFilter) targets.add(Number(companyFilter[1]));
-  const nishonlar:OynaNishon[]=[]; // so'ralgan obyekt / qator / akt: _shared/oyna-narx.ts uchun
   // Resolve entity ownership even if a caller also supplies an allowed company_id.
   const entities:Record<string,string>={obyekt_id:'t2_obyekt',obyekt:'t2_obyekt',loyiha_id:'t2_loyiha',qator_id:'t2_qator',akt_id:'t2_akt',job_id:'t2_f2_import_job',document_id:'t2_document_registry',azolik_id:'t2_azolik'};
   for (const [key,table] of Object.entries(entities)) {
