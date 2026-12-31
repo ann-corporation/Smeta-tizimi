@@ -146,6 +146,21 @@ begin
   return new;
 end $$;
 
+-- Bekor akt tiklangach kuchga kiradigan tasdiq: tiklanayotgan aktning o'z oldingi hajmi ham hisobda (_t2_aosr_eski_hajm_v1 uni bekor paytida ko'rmaydi).
+create or replace function public._t2_aosr_tiklash_eski_v1(p_qator_id bigint, p_natural boolean, p_aosr_id bigint)
+returns numeric language sql stable security definer set search_path = public, pg_temp as $$
+  with b as (
+    select b.*, case when p_natural then b.hajm_natural is null else b.hajm is null end as hajmsiz
+      from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.tur = 'aosr' and (a.holat <> 'bekor' or a.id = p_aosr_id)
+     where b.qator_id = p_qator_id),
+  n as (select array_agg(b.aosr_id order by b.aosr_id) as ids from b where b.hajmsiz)
+  select case when p_natural then b.oldingi_natural else b.oldingi_hajm end
+    from n join b on case when p_natural then b.oldingi_natural_aktlar else b.oldingi_aktlar end = n.ids
+   order by b.id desc limit 1
+$$;
+revoke all on function public._t2_aosr_tiklash_eski_v1(bigint, boolean, bigint) from public, anon, authenticated;
+grant execute on function public._t2_aosr_tiklash_eski_v1(bigint, boolean, bigint) to service_role;
+
 -- Hajm yozilgan akt: turi o'zgarmaydi, bekordan jamidan oshirib tiklanmaydi (har yozish yo'lida: t2_aosr_yoz_v2, tahrir, SQL).
 create or replace function public._t2_aosr_hajm_qorovul_v1() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -156,11 +171,15 @@ begin
     raise exception 'AOSR_TUR_HAJM: aktga ish hajmi yozilgan, turini o''zgartirib bo''lmaydi - hajm ikki marta sanaladi. Avval bog''dagi hajmni oling yoki aktni bekor qilib yangisini oching' using errcode = '23514';
   end if;
   if old.holat = 'bekor' and new.holat <> 'bekor' then
-    for x in select b.qator_id, b.hajm, b.hajm_natural, h.fakt_hajm, p.jami_natural from public.t2_aosr_bog b
+    for x in select b.qator_id, b.hajm, b.hajm_natural, h.fakt_hajm, p.jami_natural,
+                    -- shu akt tiklangach tasdiqlangan oldingi hajm qanchaga o'zgaradi (faqat AOSR)
+                    case when new.tur = 'aosr' then coalesce(public._t2_aosr_tiklash_eski_v1(b.qator_id, false, new.id), 0) - coalesce(public._t2_aosr_eski_hajm_v1(b.qator_id, false, new.id), 0) else 0 end as d_ulush,
+                    case when new.tur = 'aosr' then coalesce(public._t2_aosr_tiklash_eski_v1(b.qator_id, true, new.id), 0) - coalesce(public._t2_aosr_eski_hajm_v1(b.qator_id, true, new.id), 0) else 0 end as d_natural
+               from public.t2_aosr_bog b
                left join public.t2_qator_holat h on h.qator_id = b.qator_id and h.versiya_holat = 'faol' left join public.t2_aosr_pozitsiya p on p.qator_id = b.qator_id where b.aosr_id = new.id loop
       -- Akt hali 'bekor' - yig'indiga kirmaydi; tur sifatida shu aktniki olinadi.
-      if (x.hajm_natural is not null and x.jami_natural is not null and public._t2_aosr_natural_ishlatilgan_v1(x.qator_id, new.id) + x.hajm_natural > x.jami_natural)
-         or (x.hajm > 0 and x.fakt_hajm > 0 and public._t2_aosr_ulush_ishlatilgan_v1(x.qator_id, new.id) + x.hajm > x.fakt_hajm + greatest(0.000001, x.fakt_hajm * 0.000000001)) then
+      if (x.hajm_natural is not null and x.jami_natural is not null and public._t2_aosr_natural_ishlatilgan_v1(x.qator_id, new.id) + x.d_natural + x.hajm_natural > x.jami_natural)
+         or (x.hajm > 0 and x.fakt_hajm > 0 and public._t2_aosr_ulush_ishlatilgan_v1(x.qator_id, new.id) + x.d_ulush + x.hajm > x.fakt_hajm + greatest(0.000001, x.fakt_hajm * 0.000000001)) then
         raise exception 'AOSR_TIKLASH_ORTIQCHA: bu hajmga boshqa akt bor (qator %), bekor qilingan aktni tiklab bo''lmaydi', x.qator_id using errcode = '23514';
       end if;
     end loop;
@@ -468,7 +487,7 @@ begin
   return jsonb_build_object('ok', true, 'yaratildi', v_yar, 'otkazildi', v_otk, 'ogohlantirish', v_ogoh);
 end $$;
 
--- 20270203000800 dagi ta'rif; farq faqat tasdiqlangan oldingi hajm (ce).
+-- 20270203000800 dagi ta'rif; farq: tasdiqlangan oldingi hajm (ce) va faqat AOSR turi sanaladi (ax).
 create or replace function public.t2_f2_aosr_qamrov_v1(p_actor_id bigint, p_kompaniya_id bigint, p_akt_id bigint, p_taqdim_id bigint default null)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare q public.t2_tomon_taqdim; v_akt bigint; v_egasi bigint; v_obyekt bigint; v_fakt boolean; v_qatorlar jsonb; v_sum jsonb; v_jami integer;
@@ -499,7 +518,7 @@ begin
      where aq.akt_id = v_akt),
   ax as (
     select a.id, public._t2_aosr_asos_holat_v1(a.id, v_egasi) as asos
-      from public.t2_aosr a where a.kompaniya_id = v_egasi and a.obyekt_id = v_obyekt and a.holat <> 'bekor'),
+      from public.t2_aosr a where a.kompaniya_id = v_egasi and a.obyekt_id = v_obyekt and a.holat <> 'bekor' and a.tur = 'aosr'),   -- oraliq qabul va sinov akti yashirin ish hajmini yopmaydi
   cv as (
     select l.akt_qator_id,
            count(ax.id) as bog_soni,

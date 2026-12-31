@@ -155,9 +155,17 @@ await db.exec(`insert into public.t2_sklad_harakat(id, kompaniya_id, obyekt_id, 
   (915, 2, null, 'rasxod', '2026-08-09', 'Qum', 'м3', 999, 'ombor_chiqim_v1', 'faol', 3, null, null),
   (916, 1, null, 'rasxod', '2026-08-10', 'Gips', 'кг', 80, 'ombor_chiqim_v1', 'faol', 1, null, null),         -- tuzatilgan: 80 o'rniga 30
   (917, 1, null, 'prixod', '2026-08-10', 'Gips', 'кг', 80, 'ombor_tuzat_storno_v1', 'faol', null, null, 916),
-  (918, 1, null, 'rasxod', '2026-08-10', 'Gips', 'кг', 30, 'ombor_chiqim_v1', 'faol', 1, null, 916)`);
+  (918, 1, null, 'rasxod', '2026-08-10', 'Gips', 'кг', 30, 'ombor_chiqim_v1', 'faol', 1, null, 916),
+  -- avval qisman qaytgan (1,5), keyin ikki marta tuzatilgan: 6 -> 5 -> 5,5
+  (919, 1, null, 'rasxod', '2026-08-11', 'Ohak', 'т', 6, 'ombor_chiqim_v1', 'faol', 1, null, null),
+  (920, 1, null, 'prixod', '2026-08-12', 'Ohak', 'т', 1.5, 'ombor_chiqim_qaytarish_v1', 'faol', null, null, 919),
+  (921, 1, null, 'prixod', '2026-08-11', 'Ohak', 'т', 6, 'ombor_tuzat_storno_v1', 'faol', null, null, 919),
+  (922, 1, null, 'rasxod', '2026-08-11', 'Ohak', 'т', 5, 'ombor_chiqim_v1', 'faol', 1, null, 919),
+  (923, 1, null, 'prixod', '2026-08-11', 'Ohak', 'т', 5, 'ombor_tuzat_storno_v1', 'faol', null, null, 922),
+  (924, 1, null, 'rasxod', '2026-08-11', 'Ohak', 'т', 5.5, 'ombor_chiqim_v1', 'faol', 1, null, 922)`);
 assert.deepEqual((await manba(10)).togridan, [
   { davr: '2026-08', nomi: 'Gips', birligi: 'кг', berildi: 30, qaytdi: 0, soni: 1 }, // asl (80) emas, ikkalasi (110) ham emas
+  { davr: '2026-08', nomi: 'Ohak', birligi: 'т', berildi: 5.5, qaytdi: 1.5, soni: 1 }, // qaytarish tuzatishdan keyin ham saqlanadi, bir marta
   { davr: '2026-08', nomi: 'Qum', birligi: 'м3', berildi: 9, qaytdi: 0, soni: 1 },
   { davr: '2026-08', nomi: 'Sement', birligi: 'т', berildi: 8.5, qaytdi: 0, soni: 2 }, // 6 + 2,5; bekorlari yo'q
   { davr: '2026-09', nomi: 'Sement', birligi: 'т', berildi: 0, qaytdi: 1.5, soni: 0 },

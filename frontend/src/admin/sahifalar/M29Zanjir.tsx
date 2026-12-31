@@ -141,8 +141,8 @@ function MjshQator({ kompaniyaId, obyektId, h, band, bajar }: { kompaniyaId: num
         {h.mjsh
           ? <span>{t('Moddiy javobgar shaxs: {ism}', { ism: h.mjsh.ism ?? '—' })}{h.mjsh.men ? ' · ' + t('siz') : ''}</span>
           : <span className="text-text-dim">{t('Moddiy javobgar shaxs tayinlanmagan — spisaniyani imzolaydigan odam yo‘q.')}</span>}
-        {tayinlaydi ? <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 ml-auto" disabled={band} onClick={() => setTanlash((x) => !x)}>{tanlash ? t('Yopish') : h.mjsh ? t('Almashtirish') : t('Tayinlash')}</button>
-          : h.mjsh || h.kutilmoqda ? null : <span className="w-full text-text-dim">{t('Uni direktor yoki bugalter shu sahifada tayinlaydi.')}</span>}
+        {tayinlaydi && <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 ml-auto" disabled={band} onClick={() => setTanlash((x) => !x)}>{tanlash ? t('Yopish') : h.mjsh ? t('Almashtirish') : t('Tayinlash')}</button>}
+        {!tayinlaydi && !h.mjsh && !h.kutilmoqda && <span className="w-full text-text-dim">{t('Uni direktor yoki bugalter shu sahifada tayinlaydi.')}</span>}
       </div>
       {tanlash && (
         <div className="flex flex-wrap items-center gap-2">

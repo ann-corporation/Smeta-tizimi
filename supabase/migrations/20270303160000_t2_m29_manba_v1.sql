@@ -47,18 +47,23 @@ begin
    where h.kompaniya_id = p_kompaniya_id and h.obyekt_id is null and h.c11_hedef_obyekt_id = p_obyekt_id
      and h.operatsiya = 'rasxod' and h.manba = 'ombor_chiqim_v1' and coalesce(h.holat, 'faol') = 'faol';
   if v_idlar is not null then
-    with bog as materialized (
-      select coalesce(s.c11_storno_of_id, s.c11_juft_id) as asl, s.manba, s.sana, s.obyomi from public.t2_sklad_harakat s
+    with recursive bog as materialized (
+      select coalesce(s.c11_storno_of_id, s.c11_juft_id) as asl, s.manba, s.sana, s.birligi, s.obyomi from public.t2_sklad_harakat s
        where s.kompaniya_id = p_kompaniya_id and coalesce(s.holat, 'faol') = 'faol'
          and s.manba in ('c11_warehouse_storno_v1', 'ombor_tuzat_storno_v1', 'ombor_chiqim_qaytarish_v1')
          and coalesce(s.c11_storno_of_id, s.c11_juft_id) = any (v_idlar)
     ), a as (
       select h.id, h.sana, h.nomi, h.birligi, h.obyomi from public.t2_sklad_harakat h
        where h.id = any (v_idlar) and not exists (select 1 from bog b where b.asl = h.id and b.manba <> 'ombor_chiqim_qaytarish_v1')
+    ), avlod(asl, id) as (
+      -- Tuzatilgan chiqim: yangi yozuv eskisiga c11_juft_id bilan bog'langan. Eskisidan qaytgan mol yangisidan ayriladi (yo'qolmaydi).
+      select x, x from unnest(v_idlar) x
+      union
+      select v.asl, n.id from avlod v join public.t2_sklad_harakat n on n.c11_juft_id = v.id and n.id = any (v_idlar)
     ), y as (
       select to_char(a.sana, 'YYYY-MM') as davr, a.nomi, a.birligi, a.obyomi as berildi, 0::numeric as qaytdi, 1 as soni from a
       union all
-      select to_char(b.sana, 'YYYY-MM'), a.nomi, a.birligi, 0, b.obyomi, 0 from bog b join a on a.id = b.asl where b.manba = 'ombor_chiqim_qaytarish_v1'
+      select to_char(b.sana, 'YYYY-MM'), a.nomi, coalesce(b.birligi, a.birligi), 0, b.obyomi, 0 from bog b join avlod v on v.asl = b.asl join a on a.id = v.id where b.manba = 'ombor_chiqim_qaytarish_v1'
     ), g as (
       -- miqdori yozilmagan bitta yozuv ham bo'lsa jami null (noma'lum), 0 emas
       select y.davr, y.nomi, y.birligi, case when count(*) = count(y.berildi) then sum(y.berildi) end as berildi,
