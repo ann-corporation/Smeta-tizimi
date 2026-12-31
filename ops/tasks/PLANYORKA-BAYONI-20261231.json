@@ -1,0 +1,27 @@
+{
+  "id": "PLANYORKA-BAYONI-20261231",
+  "title": "Planyorka bayoni: pudratchi yozadi, buyurtmachi, nazorat va subpudratchi ko'radi; qaror mavjud topshiriq bo'ladi",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/r10-planyorka-bayoni",
+  "base_sha": "d5b373573",
+  "status": "review",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/tomonlar/PLANYORKA_BAYONI.md"],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270304130000_t2_planyorka_v1.sql",
+    "supabase/migrations/20270304130000_t2_planyorka_v1.rollback.sql",
+    "supabase/migrations/20270304130000_t2_planyorka_v1.acceptance.sql",
+    "supabase/tests/planyorka-pglite.mjs",
+    "frontend/src/admin/zakazchik/Planyorka.tsx",
+    "frontend/src/admin/zakazchik/planyorka.test.tsx",
+    "frontend/src/api/t2-planyorka.ts",
+    "frontend/src/lib/planyorka/**",
+    "frontend/functions/api/tomon-planyorka.test.ts",
+    "frontend/src/i18n/lugat/qism/planyorka-bayoni.json",
+    "docs/tomonlar/PLANYORKA_BAYONI.md",
+    "ops/tasks/PLANYORKA-BAYONI-20261231.json"
+  ],
+  "note": "Umumiy fayllar (kichik qo'shimcha): functions/api/tomon.ts, Murojaatlar.tsx, t2-tomon.ts, kutilmoqda.ts, amal.ts, domen.ts. Mavjud SQL: t2_kutilmoqda_v1 ustiga qobiq (#1352 dan keyin qo'llansin). Egasiga: buyurtmachi o'zi bayon yozishi hamkor yozishi ochilganda."
+}

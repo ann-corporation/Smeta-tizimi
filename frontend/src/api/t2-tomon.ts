@@ -56,7 +56,7 @@ export type ZakazchikObyekt = {
   kutayotgan_taqdim: number;
 };
 
-export type TomonJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
+export type TomonJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string; band?: number };
 type Xom = { ok?: boolean; natija?: unknown; error?: string; code?: string } & Record<string, unknown>;
 
 async function chaqir(url: string, init?: RequestInit): Promise<Xom> {
@@ -112,6 +112,9 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
   hajm: (n) => _kalit('qatorlar')(n) && ['ruxsat', 'xulosa'].every((k) => _obj((n as Record<string, unknown>)[k])),
   sverka: (n) => _obj(n) && ['pudratchi', 'buyurtmachi'].every((k) => _obj(n[k])) && ['aktlar', 'tolovlar', 'forma3'].every((k) => n[k] === null || _arr(n[k])),
   f2_eslatma_bayroq: _kalit('eslatmalar'),
+  planyorkalar: _kalit('qatorlar'),
+  planyorka: (n) => _kalit('tomonlar', 'bandlar', 'oldingi')(n) && _obj((n as Record<string, unknown>).bayon),
+  planyorka_tanlov: _kalit('tomonlar'),
   imzochilar: _kalit('imzochilar'),
   sub_ishlarim: _kalit('ishlar'),
   sub_boshqaruv: _kalit('topshiriqlar'),
@@ -127,7 +130,7 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
 
 export async function tomonYoz<T = Record<string, unknown>>(amal: string, kompaniyaId: number, yuk: Record<string, unknown> = {}): Promise<TomonJavob<T>> {
   const d = await chaqir('/api/tomon', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, kompaniya_id: kompaniyaId, ...yuk }) } as RequestInit);
-  if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
+  if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code, ...(typeof d.band === 'number' ? { band: d.band } : {}) };
   return { ok: true, natija: d as unknown as T };
 }
 

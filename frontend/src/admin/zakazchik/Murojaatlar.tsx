@@ -31,6 +31,7 @@ import { eslatmaYoz } from '../../api/t2-nazorat';
 import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 import { PredpisaniyaBlank } from '../nazorat/PredpisaniyaBlank';
 import { JavobMatni, VaraqTanlagich } from '../loyihachi/VaraqHavolasi';
+import { Planyorka } from './Planyorka';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
@@ -230,18 +231,26 @@ function ManzilKuzatuv({ ozgardi }: { ozgardi: (search: string) => void }) {
   return null;
 }
 
+const planyorkaManzil = (p: URLSearchParams): { id: number | null } | null => {
+  if (p.get('bolim') !== 'planyorka') return null;
+  const id = Number(p.get('id'));
+  return { id: Number.isSafeInteger(id) && id > 0 ? id : null };
+};
+
 export default function Murojaatlar() {
   const routerda = useInRouterContext();
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   /* Rol uyidan («Bugun») chuqur havola: ?turi=savol|mualliflik_remark&yonalish=menga|mendan. */
   const qidiruv = useMemo(() => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search), []);
+  /* ?bolim=planyorka&id= - obyekt yig'ilishi bayonlari shu sahifaning ikkinchi bo'limi. */
+  const [planyorka, setPlanyorka] = useState<{ id: number | null } | null>(() => planyorkaManzil(qidiruv));
   const [yonalish, setYonalish] = useState<'menga' | 'mendan'>(qidiruv.get('yonalish') === 'mendan' ? 'mendan' : 'menga');
   const [holat, setHolat] = useState('');
   const [royxat, setRoyxat] = useState<MurojaatQisqa[]>([]);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
   const [turlar, setTurlar] = useState<MurojaatTuri[]>([]);
-  const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
+  const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(planyorkaManzil(qidiruv) ? 0 : qidiruv.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');
   const [faqatKechikkan, setFaqatKechikkan] = useState(false);
   const [turFiltr, setTurFiltr] = useState(/^[a-z][a-z0-9_]{1,40}$/.test(qidiruv.get('turi') ?? '') ? (qidiruv.get('turi') as string) : '');
@@ -253,6 +262,9 @@ export default function Murojaatlar() {
   const ildiz = useRef<HTMLDivElement>(null);
   const manzilOzgardi = useCallback((search: string) => {
     const p = new URLSearchParams(search);
+    const pl = planyorkaManzil(p);
+    setPlanyorka(pl);
+    if (pl) return;
     const id = Number(p.get('id'));
     const y = p.get('yonalish');
     const tur = p.get('turi') ?? '';
@@ -304,6 +316,12 @@ export default function Murojaatlar() {
     <Sahifa sarlavha="Murojaatlar" tavsif="Remark, predpisaniya, savol va sinov so‘rovlari: yozing → ijrochi bajaradi va dalil qo‘yadi → siz yopasiz yoki qayta ochasiz">
       <div className="space-y-3" ref={ildiz}>
         {routerda && <ManzilKuzatuv ozgardi={manzilOzgardi} />}
+        <div className="inline-flex overflow-hidden rounded border text-sm" role="group" aria-label={t('Bo‘lim')}>
+          {[false, true].map((pl) => (
+            <button key={String(pl)} type="button" aria-pressed={!!planyorka === pl} onClick={() => { setPlanyorka(pl ? { id: null } : null); if (!pl) void yukla(); }}
+              className={'min-h-[44px] px-4 ' + (!!planyorka === pl ? 'bg-accent/15 text-accent' : '')}>{pl ? t('Planyorka bayonlari') : t('Murojaatlar')}</button>))}
+        </div>
+        {planyorka ? <Planyorka kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? ''} boshId={planyorka.id} /> : <>
         <Bolim sarlavha="Yangi murojaat"><Yaratish key={formaKaliti} kompaniyaId={kompaniyaId} aloqalar={aloqalar} turlar={turlar} onYaratildi={yaratildi} /></Bolim>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex overflow-hidden rounded border text-xs">
@@ -332,6 +350,7 @@ export default function Murojaatlar() {
             {tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan murojaatni tanlang')}</p> : <Tafsilot kompaniyaId={kompaniyaId} id={tanlangan} turlar={turlar} yangila={() => void yukla()} onOchildi={ochildi} />}
           </Bolim>
         </div>
+        </>}
       </div>
     </Sahifa>
   );
