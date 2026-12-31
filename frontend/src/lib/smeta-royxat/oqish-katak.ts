@@ -19,7 +19,7 @@ const HAJM_BIRLIK = [
   String.raw`(?:кв|куб)\.?\s?м(?:етр\p{L}*)?`, String.raw`(?:kv|kub)\.?\s?m(?:etr\p{L}*)?`, String.raw`[мm]\.?\s?(?:кв|куб|kv|kub)`,
   String.raw`[мm]\s?\^?\s?[23²³]`, String.raw`куб(?:ометр\p{L}*|ов|а|ик\p{L}*)?`, String.raw`(?:квадратн?\p{L}*|kvadrat|кубическ\p{L}*)\s?(?:метр\p{L}*|metr)`, String.raw`kub`, String.raw`(?:пог(?:он\p{L}*)?|pog(?:on\p{L}*)?)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`, `pm`,
   String.raw`[мm]\.?\s?(?:пог|pog|п|p)`, String.raw`метр\p{L}*`, `metr`, String.raw`тонн\p{L}*`, `tonna`, `тн`, `tn`, `т`, `t`, `кг`, `kg`, `га`, `ga`, `gektar`, `гектар`, `сотка`, `sotix`,
-  String.raw`штук\p{L}*`, `шт`, `sht`, `dona`, `дона`, `та`, `ta`, String.raw`комплект\p{L}*`, `компл`, `komplekt`, `kompl`, `к-?т`, `к-?кт`, "to'plam", 'тўплам', String.raw`литр\p{L}*`, `litr`, `л`, `l`,
+  String.raw`штук\p{L}*`, `pcs`, `шт`, `sht`, `dona`, `дона`, `та`, `ta`, String.raw`комплект\p{L}*`, `компл`, `komplekt`, `kompl`, `к-?т`, `к-?кт`, "to'plam", 'тўплам', String.raw`литр\p{L}*`, `litr`, `л`, `l`,
   String.raw`рейс\p{L}*`, `reys`, String.raw`рулон\p{L}*`, `rulon`, String.raw`меш(?:ок|ка|ков)`, `qop`, `қоп`, 'пара', 'juft', 'жуфт', 'м', 'm',
 ];
 /** Faqat birlik ustunida (katak butunlay birlik bo'lsa) tan olinadiganlar. */

@@ -37,6 +37,8 @@ export type RoyxatIshi = {
   /** Hujjatdagi asl yozuv: hajm katagi (matnda butun satr), birlik katagi va hajm ustunining sarlavhasi. O'qilgan qiymat yonida ko'rsatiladi. */
   asl?: { hajm: string; birlik: string; ustun: string };
   hajmSavoli?: HajmSavoli;
+  /** Shu qator yonidagi izoh, notanish ustun yozuvi («Согласовано: да, 30»), bo'lim yoki hujjat izohi («всего 6 таких колодцев»): o'qigich ma'nosini bilmaydi, hajmga ta'sir qiladimi — foydalanuvchi aytadi. */
+  hajmIzohlari?: string[];
   /** Birga hal qilinadigan qatorlar (jami va qismlari, variantlar, takror): guruh belgisi. */
   ichidaGuruh?: string;
   /** `KOPAYTMA` manbasi: hujjatdagi yozuv va undagi koeffitsient (o'qilmasa null). */
@@ -70,6 +72,10 @@ export type RoyxatQatori = {
   yakkaTasdiq?: true;
   /** Hajm hujjatdagi yozuv bilan solishtirilgan: ustun bo'yicha birga, alohida yoki foydalanuvchi o'zi yozgan. Usiz qator smetaga o'tmaydi. */
   hajmTasdiq?: true;
+  /** Ko'rilgan `hajmIzohlari`: hajmni o'zgartirmaydi yoki hajm qo'lda to'g'rilangan. Bittasi ko'rilmagan qator ham smetaga o'tmaydi. */
+  izohTasdiq?: string[];
+  /** Foydalanuvchi «bu izoh hajmni o'zgartiradi» degan: hajm shu qatorda alohida tekshiriladi. */
+  izohShubha?: true;
   /** Jami va qismlaridan qaysi biri olinishi hal qilingan. */
   ichidaTasdiq?: true;
   /** Smetada yoki ro'yxatda xuddi shunday qator borligini ko'rib, qo'shishga ruxsat bergan. */

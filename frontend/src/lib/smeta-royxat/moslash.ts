@@ -83,12 +83,16 @@ const taxminQosh = (eski: string | null | undefined, yangi: string) => (eski ? `
  */
 export function hajmSavolMatni(q: RoyxatQatori): string | null {
   if (q.hajmTasdiq) return null;
+  if (q.izohShubha) return t('Izoh hajmni o‘zgartiradi deb belgilandi: to‘g‘ri hajmni yozing');
   const { ish } = q, k = ish.kopaytma;
   if (ish.ogoh.includes('KOPAYTMA') && k) return k.koef == null ? t('Hujjatda «{m}» yozilgan, to‘liq tushunilmadi: hajm shu birlikda ekanini tekshiring', { m: k.matn }) : t('Hujjat sarlavhasida «{m}» yozilgan: hajm {k} ga ko‘paytirilsinmi? Kerak bo‘lsa formulaga *{k} qo‘shing', { m: k.matn, k: k.koef });
   if (ish.ogoh.includes('HAJM_NOANIQ')) return t('Hajm hujjatda noaniq yozilgan');
   if (ish.birlikTanlangan && ish.birlik && !birlikOl(ish.birlik)) return t('Hujjatda birlik «{b}» yozilgan: hajm to‘g‘riligini tekshiring', { b: ish.birlik });
   return null;
 }
+/** Hajmga ta'sir qiladimi — hali aytilmagan izohlar. */
+export const ochiqIzohlar = (q: RoyxatQatori): string[] => (q.ish.hajmIzohlari ?? []).filter(x => !q.izohTasdiq?.includes(x));
+export const izohKutadi = (q: RoyxatQatori): boolean => ochiqIzohlar(q).length > 0;
 export const ichidaSavoli = (q: RoyxatQatori): boolean => q.ish.ogoh.includes('ICHIDA') && !q.ichidaTasdiq;
 export const normaSavoli = (q: RoyxatQatori): boolean => !!q.niyat.tanlangan && (tasdiqKerak(q.niyat) || q.qoshimchalar.some(tasdiqKerak));
 
@@ -242,7 +246,7 @@ export function hajmQoy(q: RoyxatQatori, ifoda: string, katalog: AiKatalog): Roy
 
 /** Tayyor qatorlar (asosiy norma + qo'shimchasi) bitta BATCH uchun buyruqlarga aylanadi; asosiysi o'tmasa, qo'shimchasi ham o'tmaydi. */
 export async function royxatQoshish(doc: EstimateDoc, qatorlar: readonly RoyxatQatori[], katalog: AiKatalog, newId: () => string): Promise<QoshishNatija> {
-  const tayyor = qatorlar.filter(q => !q.chiqarilgan && q.hajmTasdiq && qatorHolati(q) === 'TAYYOR');
+  const tayyor = qatorlar.filter(q => !q.chiqarilgan && q.hajmTasdiq && !izohKutadi(q) && qatorHolati(q) === 'TAYYOR');
   const bir = await smetagaQoshish(doc, tayyor.flatMap(q => [q.niyat, ...q.qoshimchalar]), katalog, newId);
   const otmadi = new Set(bir.otkazildi.map(x => x.id));
   // Asosiy ish va uning qalinlik qo'shimchasi bitta birlik: yarmi qo'shilib qolmaydi.

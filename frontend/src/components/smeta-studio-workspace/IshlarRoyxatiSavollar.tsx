@@ -5,13 +5,14 @@
 import { useState } from 'react';
 import { t } from '../../i18n/til';
 import type { TanlovNomzodi } from '../../lib/smeta-ai/protokol';
-import { aslMatni, BIRGA_BOLAK, type HajmGuruhi, type IchidaSavoli, type NormaSavoli, type Savollar, type UstunSavoli } from '../../lib/smeta-royxat/savollar';
+import { aslMatni, BIRGA_BOLAK, type HajmGuruhi, type IchidaSavoli, type IzohGuruhi, type NormaSavoli, type Savollar, type UstunSavoli } from '../../lib/smeta-royxat/savollar';
 import type { RoyxatQatori } from '../../lib/smeta-royxat/turlar';
 
 export type SavolAmallari = {
   hajm(idlar: string[]): void;
   ustun(idlar: string[], javob: string): void;
   ichida(idlar: string[], olinadi: ReadonlySet<string>): void;
+  /** Izohi hajmni o‘zgartirmaydigan qatorlar yopiladi, o‘zgartiradiganlari alohida so‘raladi. */ izoh(korilgan: string[], ozgartiradi: ReadonlySet<string>): void;
   norma(idlar: string[], birXilNom: boolean): void;
   /** Belgilanganlari tasdiqlanadi, belgisi olinganlari alohida savolga o‘tadi. */ birga(togri: string[], alohida: string[]): void;
   boshqaNorma(idlar: string[], n: TanlovNomzodi): void;
@@ -32,11 +33,12 @@ const UstunSarlavhasi: Record<UstunSavoli['tur'], (s: UstunSavoli) => string> = 
 };
 
 export function IshlarRoyxatiSavollar({ s, amallar, qulf }: { s: Savollar; amallar: SavolAmallari; qulf: boolean }) {
-  if (!s.hajm.length && !s.ustun.length && !s.ichida.length && !s.norma.length && s.birga.length < 2) return null;
+  if (!s.hajm.length && !s.ustun.length && !s.ichida.length && !s.izoh.length && !s.norma.length && s.birga.length < 2) return null;
   return <section className="studio-royxat__savollar" aria-label={t('Birga hal qilinadigan savollar')}><fieldset className="studio-royxat__qulf" disabled={qulf}>
     {s.hajm.length > 0 && <HajmKartasi guruhlar={s.hajm} amallar={amallar}/>}
     {s.ustun.map(x => <UstunKartasi key={x.kalit} s={x} amallar={amallar}/>)}
     {s.ichida.map(x => <IchidaKartasi key={x.kalit} s={x} amallar={amallar}/>)}
+    {s.izoh.length > 0 && <IzohKartasi key={s.izoh[0].izoh} guruhlar={s.izoh} amallar={amallar}/>}
     {s.norma.map(x => <NormaKartasi key={x.kalit} s={x} amallar={amallar}/>)}
     {s.birga.length > 1 && <BirgaKartasi key={s.birga[0].ish.id} qatorlar={s.birga} amallar={amallar}/>}
   </fieldset></section>;
@@ -82,6 +84,22 @@ function IchidaKartasi({ s, amallar }: { s: IchidaSavoli; amallar: SavolAmallari
     <ul className="studio-royxat__tanlov">{s.qatorlar.map(q => <li key={q.ish.id}><label><input type="checkbox" checked={tanlov.has(q.ish.id)} onChange={e => { const x = new Set(tanlov); if (e.target.checked) x.add(q.ish.id); else x.delete(q.ish.id); setTanlov(x); }}/>
       <span>{q.ish.raqam ? `${q.ish.raqam}. ` : ''}{q.ish.nom}{q.ish.bolim ? <small>{q.ish.bolim}</small> : null}</span></label><span><q>{aslMatni(q)}</q> → <b>{oqilgan(q)}</b></span></li>)}</ul>
     <div className="studio-royxat__tugmalar"><button type="button" className="fz-btn fz-btn--sm" disabled={!tanlov.size} onClick={() => amallar.ichida(idlar(s.qatorlar), tanlov)}>{t('Belgilanganlari olinsin ({a} / {b})', { a: tanlov.size, b: s.qatorlar.length })}</button></div>
+  </article>;
+}
+
+/** Hujjatdagi har bir notanish izoh hajm yonida ko‘rsatiladi: o‘qigich uning ma’nosini taxmin qilmaydi. */
+function IzohKartasi({ guruhlar, amallar }: { guruhlar: IzohGuruhi[]; amallar: SavolAmallari }) {
+  const [ozgartiradi, setOzgartiradi] = useState<ReadonlySet<string>>(new Set());
+  const l = guruhlar.slice(0, BIRGA_BOLAK), tanlangan = l.filter(g => ozgartiradi.has(g.izoh));
+  return <article className="studio-royxat__karta">
+    <h3>{t('Bu izohlar hajmni o‘zgartiradimi?')}</h3>
+    <p>{t('Hajmni o‘zgartiradigan izohni belgilang: uning qatorlarida hajm alohida so‘raladi. Yana {n} ta izoh navbatda.', { n: guruhlar.length - l.length })}</p>
+    <ul className="studio-royxat__tanlov">{l.map(g => <li key={g.izoh}><label><input type="checkbox" checked={ozgartiradi.has(g.izoh)} onChange={e => { const x = new Set(ozgartiradi); if (e.target.checked) x.add(g.izoh); else x.delete(g.izoh); setOzgartiradi(x); }}/>
+      <span><q>{g.izoh}</q><small>{g.qatorlar.slice(0, 3).map(q => q.ish.nom).join(' · ')}{g.qatorlar.length > 3 ? ` · ${t('{n} qator', { n: g.qatorlar.length })}` : ''}</small></span></label><span>{g.qatorlar.slice(0, 3).map(oqilgan).join(' · ')}</span></li>)}</ul>
+    <div className="studio-royxat__tugmalar">
+      <button type="button" className="fz-btn fz-btn--sm" onClick={() => amallar.izoh(l.map(g => g.izoh), ozgartiradi)}>{tanlangan.length ? t('Belgilangan {n} tasi o‘zgartiradi, qolgani yo‘q', { n: tanlangan.length }) : t('Hech biri o‘zgartirmaydi ({n})', { n: l.length })}</button>
+      <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => amallar.korsat(l.flatMap(g => idlar(g.qatorlar)))}>{t('Qatorlarini ko‘rish')}</button>
+    </div>
   </article>;
 }
 

@@ -62,6 +62,8 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   const birlik = /ед\.?\s*изм|единиц\p{L}*\s+изм|^ед\.?$|^изм\.?$|birli[kg]|бирли[кг]|^birl\.?$|^бирл\.?$|^ed\.? ?izm|o'lchov|ўлчов|улчов|^o'lch|^ўлч|^unit/u.test(t);
   if (/^наименование\s+ед/u.test(t)) return 'birlik';
   if (/наименован|^наимен|(?:^|\s)(?:ish|иш)(?:lar|лар)?(?:ning|нинг)?\s+(?:nom|ном|tur|тур)|(?:^|\s)(?:nomi|номи|nomlanishi|номланиши)(?:$|[\s,/(])|вид\p{L}?\s+работ|перечень\s+работ|состав\s+работ|описание\s+работ|^(?:работ[аы]|описание|ishlar|ишлар|bajariladigan ish\p{L}*|бажариладиган иш\p{L}*|name|description|позиция|ish|иш|конструкци[яи]|элемент\p{L}*|конструктивн\p{L}* элемент\p{L}*|мероприят\p{L}*.*|(?:необходимые|требуемые) работы|наименование мероприят\p{L}*)$/u.test(t)) return 'nom';
+  // «Принято к оплате» — qabul qilingan hajm, pul emas.
+  if (/принят\p{L}* к оплате|к оплате,? ?(?:м|шт|т)(?!\p{L})/u.test(t)) return 'hajm';
   if (/^(?:rate|amount|price|unit price|total price|cost|sum)$|цена|расценк|тариф|стоимост|сумм|(?:^|\s)(?:narx|нарх|summa|qiymat|қиймат|baho|баҳо)|руб|сўм|so'm|(?:^|\s)сум(?:\s|$)|оплат|зарплат/u.test(t)) return 'narx';
   const hajm = /^кол\.?$|кол-?\s*-?\s*во|^к-?\s?во(?!\p{L})|количеств|об[ъь]?ем|(?:^|\s)(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони)|^(?:qty|quantity|volume|ob'?yom|obem)/u.test(t);
   if (/на\s*ед|на единицу|birligi(?:ga)? bo'yicha|(?:^|\s)(?:расход|norma|норма)(?:\s|$)/u.test(t)) return hajm || !birlik ? 'norma' : 'birlik';
@@ -203,7 +205,7 @@ export function sarlavhaBloki(rows: readonly (readonly Xom[])[], bosh: number): 
 }
 
 /** Soni hajmga ta'sir qilmaydigan ustunlar: joyi, sanasi, markasi, chizma varag'i, og'irligi. */
-const BEZARAR_USTUN = /^№? ?(?:помещ|комнат|кабинет|каб|этаж|эт|блок|корпус|секци|подъезд|ось|оси|осях|участ|xona|qavat|blok|хона|қават)\p{L}*\.?(?: №)?$|лист|черт|отметк|дата|срок|начал|оконч|год(?:\s|$)|диаметр|толщ|марк|класс|№|номер|тип(?:\s|$)|группа|категор|sana|muddat|qalinl|diametr|marka|сана|муддат|қалинл|мощност|напряж|плотност|чел|бригад|дн(?:ей|и)|смен|kun|кун|процент|готовност|%|foiz|фоиз|вес ед|масса ед|единиц|приоритет|очередь|код|шифр|инв/u;
+const BEZARAR_USTUN = /^№? ?(?:помещ|комнат|кабинет|каб|этаж|эт|блок|корпус|секци|подъезд|ось|оси|осях|участ|xona|qavat|blok|хона|қават)\p{L}*\.?(?: №)?$|лист|черт|отметк|дата|срок|начал|оконч|год(?:\s|$)|диаметр|толщ|марк|класс|^№|№$|^n$|номер|тип(?:\s|$)|группа|категор|sana|muddat|qalinl|diametr|marka|сана|муддат|қалинл|мощност|напряж|плотност|чел|бригад|дн(?:ей|и)|смен|kun|кун|вес ед|масса ед|расход|ссылка|единиц|приоритет|очередь|код|шифр|инв/u;
 /** Ishorali son ham («+12», «-1,1»): «Изменение», «Исключено» ustunlari. */
 export const ishoraliSon = (v: Xom): number | null => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;

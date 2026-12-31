@@ -15,8 +15,8 @@ import { xotiraOl, xotiraSaqla, xotiraYoz } from '../../lib/smeta-ai/norm-xotira
 import { StudioMoslashFonda } from '../../lib/smeta-ai/studio-moslash-fonda';
 import { bepulNarxTaklif } from '../../lib/smeta-studio/narx-rejim';
 import { xotiraMatni, type AiKatalog } from '../../lib/smeta-ai/worker';
-import { hajmTasdiqla, ichidaJavobi, normaJavobi, normaTasdiqla, savollar, ustunJavobi } from '../../lib/smeta-royxat/savollar';
-import { hajmQoy, normaTanla, royxatMosla, royxatQoshish } from '../../lib/smeta-royxat/moslash';
+import { hajmTasdiqla, hajmYakkaTasdiq, ichidaJavobi, izohJavobi, normaJavobi, normaTasdiqla, savollar, ustunJavobi } from '../../lib/smeta-royxat/savollar';
+import { hajmQoy, izohKutadi, normaTanla, royxatMosla, royxatQoshish } from '../../lib/smeta-royxat/moslash';
 import { royxatFayldan, royxatMatndan } from '../../lib/smeta-royxat/oqish';
 import type { OtkazilganSatr, RoyxatNatija, RoyxatQatori, RoyxatXatosi } from '../../lib/smeta-royxat/turlar';
 import { bekorQilingan, HOLAT_NOMI, HOLATLAR, holatEslab, holatOl, holatYoz, korinishHolati, manbaMatni, nusxalar, qatorlarniQoy, royxatKaliti, satrdanIsh, yangiHolat, type KorinishHolati, type QoshilganGuruh, type RoyxatHolati } from './IshlarRoyxatiHolat';
@@ -136,7 +136,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       norma: (id, workId) => yangila(id, q => normaTanla(q, workId, katalog)),
       qolda: (id, n) => yangila(id, q => normaTanla({ ...q, niyat: { ...q.niyat, nomzodlar: [...q.niyat.nomzodlar.filter(x => x.id !== n.id), n] } }, n.id, katalog)),
       // O‘zi yozgan hajm — uning qarori, qayta so‘ralmaydi.
-      hajm: (id, ifoda) => { yangila(id, q => hajmTasdiqla(hajmQoy(q, ifoda, katalog))); setHolat(h => h && { ...h, formulalar: { ...h.formulalar, [id]: ifoda } }); },
+      hajm: (id, ifoda) => { yangila(id, q => hajmYakkaTasdiq(hajmQoy(q, ifoda, katalog))); setHolat(h => h && { ...h, formulalar: { ...h.formulalar, [id]: ifoda } }); },
       birlik: (id, birlik) => setHolat(h => {
         const q = h?.qatorlar.find(x => x.ish.id === id);
         if (!h || !q) return h;
@@ -144,7 +144,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
         return { ...h, kutmoqda: [...h.kutmoqda.filter(x => x.id !== id), ish] };
       }),
       tasdiqla: id => yangila(id, q => normaTasdiqla(q, true)),
-      hajmTogri: id => yangila(id, hajmTasdiqla),
+      hajmTogri: id => yangila(id, hajmYakkaTasdiq),
       takrorRuxsat: id => yangila(id, q => ({ ...q, takrorRuxsat: true })),
       alohida: id => yangila(id, q => ({ ...q, niyat: { ...q.niyat, takrorTasdiq: true } })),
       chiqar: (id, chiqarilgan) => yangila(id, q => ({ ...q, chiqarilgan })),
@@ -157,6 +157,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
       hajm: idlar => yangila(idlar, hajmTasdiqla),
       ustun: (idlar, javob) => { const s = new Set(idlar); setHolat(h => { if (!h) return h; const qatorlar = h.qatorlar.map(q => (s.has(q.ish.id) ? ustunJavobi(q, javob, katalog) : q)); return { ...h, qatorlar, formulalar: { ...h.formulalar, ...Object.fromEntries(qatorlar.flatMap(q => (s.has(q.ish.id) && q.niyat.hajmIfoda != null ? [[q.ish.id, q.niyat.hajmIfoda]] : []))) } }; }); },
       ichida: (idlar, olinadi) => yangila(idlar, q => ichidaJavobi(q, olinadi.has(q.ish.id))),
+      izoh: (korilgan, ozgartiradi) => setHolat(h => h && { ...h, qatorlar: izohJavobi(h.qatorlar, korilgan, ozgartiradi) }),
       norma: (idlar, birXilNom) => yangila(idlar, q => normaTasdiqla(q, birXilNom)),
       birga: (togri, alohida) => { yangila(togri, q => normaTasdiqla(q, false)); yangila(alohida, q => ({ ...q, yakka: true })); },
       boshqaNorma: (idlar, n) => yangila(idlar, q => normaJavobi(q, n, katalog)),
@@ -173,7 +174,7 @@ function Oyna({ doc, katalog, kompaniyaId, command, newId, fayl, kalit, band, se
   const kutilmoqda = new Set((kutmoqda ?? []).map(x => x.id));
   const hammaTayyor = (qatorlar ?? []).filter(q => holatlar.get(q.ish.id) === 'TAYYOR' && !kutilmoqda.has(q.ish.id));
   // Hajmi hujjat bilan solishtirilmagan qator smetaga o‘tmaydi (yuqoridagi bitta savol yopadi).
-  const tayyor = hammaTayyor.filter(q => q.hajmTasdiq);
+  const tayyor = hammaTayyor.filter(q => q.hajmTasdiq && !izohKutadi(q));
   const guruhSavollari = useMemo(() => savollar(qatorlar ?? []), [qatorlar]);
   // Filtr tanlangan paytdagi qatorlar turadi: tuzatilgan qator yozish o‘rtasida ko‘zdan yo‘qolmaydi.
   const saralangan = (qatorlar ?? []).filter(q => !filtr || filtr.idlar.has(q.ish.id));

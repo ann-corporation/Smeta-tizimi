@@ -57,7 +57,7 @@ export const IshlarRoyxatiQator = memo(function IshlarRoyxatiQator({ q, holat, t
     <div className="studio-royxat__hujjat">
       <strong>{ish.raqam ? `${ish.raqam}. ` : ''}{ish.nom}</strong>
       <small>{manbaMatni(ish.manba)}{ish.asl || ish.hajm != null || ish.birlik ? <> · {t('hujjatda')}: <q>{aslMatni(q) || '—'}</q></> : null}{ish.kod ? ` · ${ish.kod}` : ''}</small>
-      {ish.izoh && <small>{ish.izoh}</small>}
+      {(ish.hajmIzohlari?.length || ish.izoh) && <small>{[...new Set([ish.izoh, ...(ish.hajmIzohlari ?? [])])].filter(Boolean).join(' · ')}</small>}
       {ish.ogoh.map(o => <small key={o} className="studio-royxat__ogoh">{OGOH_MATNI[o]()}</small>)}
     </div>
     <div className="studio-royxat__norma">
