@@ -7,6 +7,7 @@
 --   4. t2_sub_zanjir_v1 oynani biladi: bir qadam yuqori + bir qadam past, o'z fakt, yuborishga tayyor hajm.
 --   5. t2_sub_ishlarim_v1: oyna obyekt va fakt (prorab ekrani). Narx ko'rish ruxsati yo'q xodimga narx/summa berilmaydi.
 --   6. t2_sub_qamrov_hisob_kitob_v1: shartnomaning o'z ushlanmasi, qaytish sanasi, avans, aktga bog'langan to'lov.
+--      Qaytarim «-abs(summa)» bilan ayiriladi (20270220160000 qoidasi, 20270303100000 tuzatishi saqlanadi).
 -- Qayta yozilgan funksiyalar: t2_sub_zanjir_v1, t2_sub_ishlarim_v1, t2_sub_qamrov_hisob_kitob_v1.
 -- Yamalgan (aniq langar, siljisa xato): _t2_sub_qamrov_qur_v1, t2_sub_qamrov_qk_yubor_v1, t2_sub_qamrov_qk_javob_v1, _t2_sub_oyna_yarat_v1,
 --   t2_sub_qamrov_javob_v1, t2_sub_qamrov_tafsilot_v1, t2_sub_akt_royxat_v1, t2_sub_akt_tafsilot_v1, t2_sub_boshqaruv_v1, t2_sub_oy_xulosa_v1,
@@ -257,7 +258,9 @@ begin
       join public.t2_kompaniya k on k.id = t.kompaniya_id
       join public.t2_obyekt o on o.id = t.obyekt_id
       left join public.t2_sub_qamrov m on m.id = t.qamrov_id
-      left join lateral (select coalesce(sum(aq.hajm), 0) as jami, coalesce(sum(aq.hajm) filter (where a.sana = v_bugun), 0) as bugun
+      left join lateral (select coalesce(sum(aq.hajm), 0) as jami, coalesce(sum(aq.hajm) filter (where a.sana = v_bugun
+                             -- Pastdagi subpudratchidan qabul qilingan akt fakti prorabning bugungi yozuvi emas (u qabul kuni sanasi bilan tushadi).
+                             and not exists (select 1 from public.t2_sub_akt sa where sa.fakt_akt_id = a.id)), 0) as bugun
                            from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id
                           where aq.qator_id = t.oyna_qator_id and a.tur = 'fakt' and a.holat is distinct from 'bekor') f on t.oyna_qator_id is not null
      where t.sub_kompaniya_id = p_kompaniya_id and t.holat = 'faol'
@@ -305,7 +308,7 @@ begin
         or exists (select 1 from public.t2_sub_qamrov o where o.shartnoma_id = m.shartnoma_id and o.id <> m.id and o.holat = 'imzolangan') then
     v_sabab := 'SHARTNOMA_UMUMIY';
   else
-    select coalesce(sum(case when tl.tur = 'qaytarim' then -tl.summa else tl.summa end), 0) into v_tolangan
+    select coalesce(sum(case when tl.tur = 'qaytarim' then -abs(tl.summa) else tl.summa end), 0) into v_tolangan
       from public.t2_tolov tl where tl.kompaniya_id = m.kompaniya_id and tl.holat <> 'bekor' and tl.shartnoma_id = m.shartnoma_id;
   end if;
 
@@ -319,7 +322,7 @@ begin
     select coalesce(jsonb_agg(e.value || jsonb_build_object(
              'ushlanma', (select jsonb_build_object('foiz', r->'foiz', 'summa_qqs_siz', r->'summa', 'holat', r->'holat', 'qaytarish_sanasi', r->'qaytarish_sanasi', 'sana_sabab', r->'sana_sabab')
                             from jsonb_array_elements(v_h->'aktlar') x cross join lateral (select x.value->'retention' as r) z where (x.value->>'sub_akt_id')::bigint = (e.value->>'id')::bigint),
-             'tolangan_aktga_qqs_bilan', (select sum(case when tl.tur = 'qaytarim' then -tl.summa else tl.summa end) from public.t2_tolov tl
+             'tolangan_aktga_qqs_bilan', (select sum(case when tl.tur = 'qaytarim' then -abs(tl.summa) else tl.summa end) from public.t2_tolov tl
                             where tl.sub_akt_id = (e.value->>'id')::bigint and tl.kompaniya_id = m.kompaniya_id and tl.holat <> 'bekor')) order by e.n), '[]'::jsonb)
       into v_aktlar from jsonb_array_elements(v_aktlar) with ordinality e(value, n);
     v_shart := jsonb_build_object('retention_foiz', v_h->'parametr'->'retention_foiz', 'kafolat_oy', v_h->'parametr'->'kafolat_oy', 'avans_zachet_foiz', v_h->'parametr'->'avans_zachet_foiz',

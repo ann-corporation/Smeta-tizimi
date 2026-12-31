@@ -53,6 +53,7 @@ Ma'lumot bo'lmasa NULL («noma'lum»), 0 emas. Pul har bo'g'inda o'z F-2 sidan o
 ## 6. To'lov va ushlanma
 
 `t2_sub_qamrov_hisob_kitob_v1` ikki tomonga bir xil javob beradi: aktlar, to'langan, muddat, shartnomaning ushlanma foizi va summasi (QQS siz akt jamidan, `_t2_akt_hisob_v1`), qaytish sanasi, avans (QQS bilan), aktga bog'langan to'lov.
+Qaytarilgan pul to'langandan bir marta ayiriladi (`-abs(summa)`): forma uni manfiy, 1C importi musbat saqlaydi. Migratsiya ham, rollback ham 20270303100000 tuzatishini saqlaydi.
 Ushlanma QQS siz, to'lov va avans QQS bilan bo'lgani uchun ular bir-biridan ayirilmaydi: «hozir to'lanadigan sof summa» egasi qarorini kutadi (§8).
 
 ## 7. Egasi hal qilgan (26 va 28.12.2026)
