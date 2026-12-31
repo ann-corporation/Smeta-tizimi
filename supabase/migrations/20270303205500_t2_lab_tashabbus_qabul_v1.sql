@@ -29,6 +29,22 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select exists (select 1 from public.t2_tomon_taqdim q where q.id = p_taqdim_id and q.holat in ('rad', 'qaytarilgan'))
 $$;
 
+-- Tomonlar domenining nomli yozuvlari: laboratoriya funksiyalari taqdim va murojaat jadvaliga o'zi yozmaydi.
+create or replace function public._t2_tomon_taqdim_eskirdi_v1(p_taqdim_id bigint, p_kompaniya_id bigint, p_actor_id bigint, p_matn text) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_aloqa bigint;
+begin
+  update public.t2_tomon_taqdim set holat = 'qaytarilgan', versiya = versiya + 1, yangilandi = now()
+   where id = p_taqdim_id and holat in ('yuborilgan', 'ko_rilmoqda', 'qabul') returning aloqa_id into v_aloqa;
+  if not found then return; end if;
+  perform public._t2_tomon_hodisa_yoz(v_aloqa, p_taqdim_id, p_kompaniya_id, p_actor_id, 'qaytarish', p_matn);
+end $$;
+create or replace function public._t2_tomon_murojaat_akt_v1(p_id bigint, p_eski bigint, p_yangi bigint) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  update public.t2_tomon_murojaat set aosr_id = p_yangi, yangilandi = now()
+   where id = p_id and aosr_id is not distinct from p_eski and holat in ('qoralama', 'ochiq', 'bajarildi')
+$$;
+
 -- Topshirilgan protokol o'zgardi: eski taqdim qaytarib olinadi, yangisi ochiladi (tuzatishga qaytarilgani o'z yo'li bilan qayta yuboriladi).
 create or replace function public._t2_lab_protokol_ozgardi_v1(p_murojaat_id bigint, p_actor_id bigint) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -42,8 +58,7 @@ begin
        = jsonb_build_object('n', s.natija, 'r', s.protokol_raqam, 's', s.protokol_sana, 'm', s.maydon, 'x', s.xulosa)
      and jsonb_array_length(coalesce(q.snapshot->'hujjatlar', '[]'::jsonb)) = (select count(*) from public.t2_tomon_murojaat_hujjat h join public.t2_document_registry d on d.id = h.document_id where h.murojaat_id = s.murojaat_id) then return; end if;
   update public.t2_lab_sinov_sorov set taqdim_id = null where murojaat_id = s.murojaat_id;
-  update public.t2_tomon_taqdim set holat = 'qaytarilgan', versiya = versiya + 1, yangilandi = now() where id = q.id;
-  perform public._t2_tomon_hodisa_yoz(q.aloqa_id, q.id, s.lab_kompaniya_id, p_actor_id, 'qaytarish', 'Laboratoriya protokolni o‘zgartirdi');
+  perform public._t2_tomon_taqdim_eskirdi_v1(q.id, s.lab_kompaniya_id, p_actor_id, 'Laboratoriya protokolni o‘zgartirdi');
   perform public._t2_lab_taqdim_yoz(s.murojaat_id, p_actor_id, 'Protokol o‘zgardi: qayta ko‘rib chiqing', null, q.id);
 end $$;
 
@@ -81,13 +96,13 @@ begin
   if new.holat = 'qabul' then
     v_a := case when s.natija in ('mos_emas', 'nomalum') then public._t2_lab_aosr_majburiy_v1(s.murojaat_id, s.natija) end;
     if v_a is null then return new; end if;
-    update public.t2_tomon_murojaat set aosr_id = v_a, yangilandi = now() where id = s.predpisaniya_id and aosr_id is null and holat in ('qoralama', 'ochiq', 'bajarildi');
+    perform public._t2_tomon_murojaat_akt_v1(s.predpisaniya_id, null, v_a);
     if public._t2_lab_aosr_ochiq(v_a, false) then
       insert into public.t2_lab_protokol_bog (kompaniya_id, protokol_id, aosr_id)
       select s.kompaniya_id, s.mirror_protokol_id, v_a where s.mirror_protokol_id is not null and not exists (select 1 from public.t2_lab_protokol_bog b where b.protokol_id = s.mirror_protokol_id and b.aosr_id = v_a);
     end if;
   elsif s.natija = 'mos' or public._t2_lab_aosr_majburiy_v1(s.murojaat_id, s.natija) is null then
-    update public.t2_tomon_murojaat set aosr_id = null, yangilandi = now() where id = s.predpisaniya_id and aosr_id = s.aosr_id and holat in ('qoralama', 'ochiq', 'bajarildi');
+    perform public._t2_tomon_murojaat_akt_v1(s.predpisaniya_id, s.aosr_id, null);
     if public._t2_lab_aosr_ochiq(s.aosr_id, false) then
       delete from public.t2_lab_protokol_bog where protokol_id = s.mirror_protokol_id and aosr_id = s.aosr_id;
       update public.t2_lab_sinov_sorov set aosr_id = null, yangilandi = now() where murojaat_id = s.murojaat_id;
@@ -103,7 +118,8 @@ create trigger t2_lab_tashabbus_qaror after update of holat on public.t2_tomon_t
 do $g$
 declare f text;
 begin
-  foreach f in array array['_t2_lab_aosr_majburiy_v1(bigint,text)', '_t2_lab_protokol_rad_v1(bigint)', '_t2_lab_protokol_ozgardi_v1(bigint,bigint)', '_t2_lab_tashabbus_qaror_v1()'] loop
+  foreach f in array array['_t2_lab_aosr_majburiy_v1(bigint,text)', '_t2_lab_protokol_rad_v1(bigint)', '_t2_lab_protokol_ozgardi_v1(bigint,bigint)', '_t2_lab_tashabbus_qaror_v1()',
+    '_t2_tomon_taqdim_eskirdi_v1(bigint,bigint,bigint,text)', '_t2_tomon_murojaat_akt_v1(bigint,bigint,bigint)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;

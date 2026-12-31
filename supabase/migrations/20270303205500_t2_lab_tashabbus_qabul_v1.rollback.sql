@@ -22,6 +22,8 @@ end $do$;
 drop function if exists public._t2_lab_aosr_majburiy_v1(bigint, text);
 drop function if exists public._t2_lab_protokol_rad_v1(bigint);
 drop function if exists public._t2_lab_protokol_ozgardi_v1(bigint, bigint);
+drop function if exists public._t2_tomon_taqdim_eskirdi_v1(bigint, bigint, bigint, text);
+drop function if exists public._t2_tomon_murojaat_akt_v1(bigint, bigint, bigint);
 alter table public.t2_lab_sinov_sorov drop column if exists qabul_natija;
 notify pgrst, 'reload schema';
 commit;
