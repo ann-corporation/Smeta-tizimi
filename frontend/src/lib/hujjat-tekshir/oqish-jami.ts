@@ -37,6 +37,8 @@ export type KitobJami = {
   farqli: number;
   topilmadi: number;
   mos: number;
+  /** Bitta aniq soni yo'q kataklar («120 / 150»): qiymati olinmagan, faylda tuzatilishi kerak. */
+  noaniqSonlar?: Array<{ varaq: string; qator: number; izoh: string }>;
 };
 
 type Barg = { q: number; s: number };
@@ -184,7 +186,10 @@ export function varaqOqishJami(v: VaraqAnatomiyasi): VaraqJami | null {
 export function kitobOqishJami(varaqlar: readonly VaraqAnatomiyasi[], dublikat: readonly string[] = []): KitobJami {
   const tashqari = new Set(dublikat);
   const out = varaqlar.filter((v) => !tashqari.has(v.varaq)).map(varaqOqishJami).filter((x): x is VaraqJami => x != null);
+  const noaniqSonlar = varaqlar.filter((v) => !tashqari.has(v.varaq) && (v.rol === 'lrv' || v.rol === 'res'))
+    .flatMap((v) => v.review.filter((r) => r.kod === 'son_noaniq').map((r) => ({ varaq: v.varaq, qator: r.manzil?.qator ?? 0, izoh: r.izoh })));
   return {
+    ...(noaniqSonlar.length ? { noaniqSonlar } : {}),
     varaqlar: out,
     farqli: out.filter((x) => x.holat === 'farq').length,
     topilmadi: out.filter((x) => x.holat === 'topilmadi').length,
