@@ -4,7 +4,7 @@ import { yigindi2 } from '../hisob-yadro/yaxlit';
 import { m29DavrMatni } from './export';
 import type { M29OyXulosa } from './svod';
 
-export type M29SvodQator = { obyekt: string; /** null — obyekt hisoblanmagan / o'qilmagan; undefined — bu oyda ma'lumot yo'q. */ x: M29OyXulosa | null | undefined };
+export type M29SvodQator = { obyekt: string; /** null — obyekt hisoblanmagan / o'qilmagan; undefined — bu oyda ma'lumot yo'q. */ x: M29OyXulosa | null | undefined; /** Hisoblashga urinilgan, o'qilmagan (x = null). */ oqilmadi?: boolean };
 
 const SPISANIYA: Record<string, string> = {
   pto_kutmoqda: 'списание на проверке ПТО', mjsh_kutmoqda: 'ожидает подписи МОЛ', bugalter_kutmoqda: 'ожидает бухгалтера',
@@ -26,6 +26,7 @@ const USTUNLAR: RasmiyUstun[] = [
   { sarlavha: 'Экономия, сум', kenglik: 19, tur: 'pul', guruh: 'С НАЧАЛА СТРОИТЕЛЬСТВА' },
   { sarlavha: 'Фактический расход неизвестен, материалов', kenglik: 14, tur: 'hajm' },
   { sarlavha: 'Перерасход без причины, материалов', kenglik: 14, tur: 'hajm' },
+  { sarlavha: 'Выдано напрямую с центрального склада, расход не подтверждён, материалов', kenglik: 16, tur: 'hajm' },
   { sarlavha: 'Акты и списание', kenglik: 38, tur: 'matn' },
 ];
 
@@ -41,8 +42,8 @@ export function m29SvodHujjat(qatorlar: readonly M29SvodQator[], o: { kompaniya:
   qatorlar.forEach((q, i) => {
     const x = q.x;
     rlar.push(v.qator('ish', () => (x
-      ? [i + 1, q.obyekt, x.materialSoni, x.ortiqchaOy, x.tejashOy, x.ortiqchaJami, x.tejashJami, x.faktYoqSoni, x.sababsizSoni, m29HolatMatni(x)]
-      : [i + 1, q.obyekt, null, null, null, null, null, null, null, x === null ? 'не рассчитан — в итог не входит' : 'нет данных за месяц']) as Qiymat[]));
+      ? [i + 1, q.obyekt, x.materialSoni, x.ortiqchaOy, x.tejashOy, x.ortiqchaJami, x.tejashJami, x.faktYoqSoni, x.sababsizSoni, x.togridanSoni, m29HolatMatni(x)]
+      : [i + 1, q.obyekt, null, null, null, null, null, null, null, null, q.oqilmadi ? 'не прочитан — в итог не входит' : x === null ? 'не рассчитан — в итог не входит' : 'нет данных за месяц']) as Qiymat[]));
   });
   const bor = qatorlar.map((q) => q.x).filter((x): x is M29OyXulosa => !!x);
   const jami = (c: string, f: (x: M29OyXulosa) => number | null): Qiymat => {
@@ -50,12 +51,16 @@ export function m29SvodHujjat(qatorlar: readonly M29SvodQator[], o: { kompaniya:
     return bor.length && !l.length ? null : { f: sumRefs(c, rlar), v: yigindi2(l) };
   };
   v.qator('vsego', () => [null, 'ВСЕГО', null, jami('D', (x) => x.ortiqchaOy), jami('E', (x) => x.tejashOy), jami('F', (x) => x.ortiqchaJami), jami('G', (x) => x.tejashJami), jami('H', (x) => x.faktYoqSoni),
-    bor.some((x) => x.sababsizSoni == null) ? null : jami('I', (x) => x.sababsizSoni ?? 0), null]);
-  const narxsiz = bor.reduce((s, x) => s + x.narxsizSoni, 0), yoq = qatorlar.filter((q) => q.x === null).length;
+    bor.some((x) => x.sababsizSoni == null) ? null : jami('I', (x) => x.sababsizSoni ?? 0),
+    bor.some((x) => x.togridanSoni == null) ? null : jami('J', (x) => x.togridanSoni ?? 0), null]);
+  const narxsiz = bor.reduce((s, x) => s + x.narxsizSoni, 0), oqilmadi = qatorlar.filter((q) => q.x === null && q.oqilmadi).length, yoq = qatorlar.filter((q) => q.x === null).length - oqilmadi;
   if (narxsiz) v.izoh(`Материалов с отклонением без цены в смете: ${narxsiz} — в суммы не входят.`);
   const yig = (f: (x: M29OyXulosa) => number) => bor.reduce((s, x) => s + f(x), 0);
   if (yig((x) => x.normaYoqSoni)) v.izoh(`Материалов без нормы расхода: ${yig((x) => x.normaYoqSoni)} — отклонение по ним не определено и в суммы не входит.`);
   if (yig((x) => x.tuzatishSoni)) v.izoh(`Корректировка прошлых периодов по Ф-2, материалов: ${yig((x) => x.tuzatishSoni)} — перерасходом за месяц не считается.`);
+  if (bor.some((x) => x.togridanSoni == null)) v.izoh('Прямая выдача с центрального склада прочитана не по всем объектам — графа по ним не заполнена.');
+  else if (yig((x) => x.togridanSoni ?? 0)) v.izoh('Материалы, выданные напрямую с центрального склада без записи о расходе, в фактический расход, экономию и перерасход не входят.');
+  if (oqilmadi) v.izoh(`Не прочитано объектов: ${oqilmadi} — итог неполный.`);
   if (yoq) v.izoh(`Не рассчитано объектов: ${yoq} — итог неполный.`);
   v.imzo(imzoTomonlari(['СОСТАВИЛ', 'ПРОВЕРИЛ']));
   const { bytes } = rasmiyKitob([v], { tur: 'm29' });

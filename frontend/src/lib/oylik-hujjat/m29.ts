@@ -9,16 +9,19 @@ import { m29ManbaOl, type M29DavrHolati } from '../../api/t2-m29';
 import { t } from '../../i18n/til';
 import { m29Hisobla, type M29F2Qator, type M29Kirish, type M29SmetaQator, type M29SkladQator } from '../m29';
 import { m29Hujjat } from '../m29/export';
+import { skladToza } from '../m29/sklad';
 import type { ImzoNomlar } from '../hujjat-yozuvchi';
 
-export type M29Yuklangan = { kirish: M29Kirish; ogoh: string; oylar: string[]; /** Davrlar holati (spisaniya / bajarilgan M-29); null — o'qilmagan. */ davrlar: M29DavrHolati[] | null };
+export type M29Yuklangan = { kirish: M29Kirish; ogoh: string; oylar: string[]; /** Davrlar holati (spisaniya / bajarilgan M-29); null — o'qilmagan. */ davrlar: M29DavrHolati[] | null;
+  /** Biror manba shu safar o'qilmadi (uzilish, chala javob) — natija saqlab qo'yilmasin, keyingi so'rovda qayta o'qilsin. */ chala?: boolean };
 
-/** Hisobot oylari: tasdiqlangan F2 oylari va sklad harakati oylari (o'sish tartibida). */
+/** Hisobot oylari: tasdiqlangan F2 oylari va sklad harakati (markaziy ombordan to'g'ridan chiqim ham) oylari (o'sish tartibida). */
 export function m29Oylari(k: M29Kirish): string[] {
   return [...new Set([
     ...k.f2.filter((x) => x.akt_holat === 'tasdiqlangan').map((x) => x.oy.slice(0, 7)),
     ...k.sklad.map((x) => String(x.sana).slice(0, 7)),
     ...(k.kochirish ?? []).map((x) => String(x.sana).slice(0, 7)),
+    ...(k.togridan ?? []).map((x) => x.davr),
   ])].filter((x) => /^\d{4}-\d{2}$/.test(x)).sort();
 }
 
@@ -44,7 +47,7 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
   const [d, f, s, m] = await Promise.all([
     o?.yengil ? davalcheskiySmetaOl(oid) : sbT2DaraxtOl(oid),
     sbT2F2TafsilotOl({ obyektId: oid, tur: 'f2' }),
-    sbOqi<M29SkladQator>({ jadval: 't2_sklad_harakat', filtr: `obyekt_id=eq.${oid}&holat=eq.faol`, ustunlar: 'id,operatsiya,sana,nomi,birligi,obyomi', tartib: 'id.asc', limit: 100000 }),
+    sbOqi<M29SkladQator>({ jadval: 't2_sklad_harakat', filtr: `obyekt_id=eq.${oid}&holat=eq.faol`, ustunlar: 'id,operatsiya,sana,nomi,birligi,obyomi,manba,m29_hujjat_id', tartib: 'id.asc', limit: 100000 }),
     o?.kompaniyaId ? m29ManbaOl({ kompaniyaId: o.kompaniyaId, obyektId: oid }) : null,
   ]);
   if (!d.ok) throw new Error(t('Smeta o‘qilmadi.'));
@@ -53,19 +56,21 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
   const skladOk = s.ok && s.toliq !== false;
   if (!s.ok) ogohlar.push(t('Sklad harakatlari o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.'));
   else if (!skladOk) ogohlar.push(t('Sklad harakatlari to‘liq o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.'));
-  if (m && !m.ok) ogohlar.push(m.yoqilmagan ? t('Og‘ish sabablari, obyektlararo ko‘chirish va tasdiqlangan nomlar serverda hali yoqilmagan — hisobotga kirmadi.') : t('Og‘ish sabablari, obyektlararo ko‘chirish va tasdiqlangan nomlar o‘qilmadi — hisobotga kirmadi.'));
+  if (m && !m.ok) ogohlar.push(m.yoqilmagan ? t('Og‘ish sabablari, obyektlararo ko‘chirish, markaziy ombordan to‘g‘ridan chiqimlar va tasdiqlangan nomlar serverda hali yoqilmagan — hisobotga kirmadi.') : t('Og‘ish sabablari, obyektlararo ko‘chirish, markaziy ombordan to‘g‘ridan chiqimlar va tasdiqlangan nomlar o‘qilmadi — hisobotga kirmadi.'));
   if (m?.ok && m.natija.sinonimKesildi) ogohlar.push(t('Tasdiqlangan nomlar juda ko‘p — hammasi hisobga olinmadi.'));
   const smeta = (d.qatorlar || []) as unknown as M29SmetaQator[];
   const f2: M29F2Qator[] = (f.qatorlar || []).map((q) => ({ qator_id: q.qator_id, oy: String(q.oy), hajm: q.certified_quantity ?? q.hajm, akt_holat: q.akt_holat, akt_id: q.akt_id, raqam: q.raqam }));
-  const sklad = skladOk ? (s.qatorlar || []) : [];
-  let tarix: M29SmetaQator[] = [];
+  const sklad = skladOk ? skladToza(s.qatorlar || []) : [];
+  let tarix: M29SmetaQator[] = [], tarixOk = true;
   try { tarix = await tarixOl(oid, smeta, f2); }
-  catch { ogohlar.push(t('F-2 ning almashtirilgan smeta versiyasidagi qatorlari o‘qilmadi — ular bo‘yicha norma sarfi hisobga kirmadi (diqqat ro‘yxatida).')); }
+  catch { tarixOk = false; ogohlar.push(t('F-2 ning almashtirilgan smeta versiyasidagi qatorlari o‘qilmadi — ular bo‘yicha norma sarfi hisobga kirmadi (diqqat ro‘yxatida).')); }
   const kirish: M29Kirish = {
     smeta, f2, sklad, ...(tarix.length ? { tarix } : {}),
     ...(m?.ok ? { sabablar: m.natija.sabablar, sinonimlar: m.natija.sinonimlar, ...(skladOk ? { kochirish: m.natija.kochirish } : {}) } : {}),
+    ...(m ? { togridan: m.ok ? m.natija.togridan : null } : {}),
   };
-  return { kirish, ogoh: ogohlar.join(' '), oylar: m29Oylari(kirish), davrlar: m?.ok ? m.natija.davrlar : null };
+  return { kirish, ogoh: ogohlar.join(' '), oylar: m29Oylari(kirish), davrlar: m?.ok ? m.natija.davrlar : null,
+    ...(!skladOk || !tarixOk || (m && !m.ok && !m.yoqilmagan) ? { chala: true } : {}) };
 }
 
 export async function pudratchiNomiOl(kompaniyaId: number): Promise<string | null> {

@@ -1,4 +1,4 @@
--- 20270303160000 — M-29: og'ish sababi, obyektlararo ko'chirish, tasdiqlangan nomlar va spisaniya holati (bitta o'qish).
+-- 20270303160000 — M-29: og'ish sababi, obyektlararo ko'chirish, eski to'g'ridan chiqimlar, tasdiqlangan nomlar va spisaniya holati (bitta o'qish).
 -- QO'LLANMAGAN: egasi tasdig'i kerak.
 -- NEGA: M-29 jadvali va rasmiy shaklda (1) PTO majburiy yozgan sabab (t2_m29_tasdiq.pto_sabablar) va omborchi sababi
 --   (t2_ombor_qayd tur='perasxod') chiqmasdi; (2) obyektlararo ko'chirish (t2_sklad_kochirish_harakat) t2_sklad_harakat da yo'q -
@@ -7,6 +7,10 @@
 -- NIMA: 1) t2_m29_manba_v1 - yangi, FAQAT O'QISH (stable). Hisob yo'q: yozuvlar qanday bo'lsa shunday, taxminiy moslash yo'q.
 --       2) t2_sklad_mjsh_holat_v1 - 20270212009200 dagi ta'rif, bitta farq: 'qabul_qilindi' spisaniya qatorlari ham qaytadi
 --          (rad etilganlari avvalgidek null).
+--       'togridan' - markaziy ombordan obyekt nomiga to'g'ridan yozilgan ESKI chiqimlar (manba 'ombor_chiqim_v1', obyekt_id null, c11_hedef_obyekt_id = obyekt;
+--          20270301190000 gacha shunday yozilgan): obyekt skladiga kirim ham, M-29 chiqimi ham emas. Qoida 20270217100000 dagidek: obyekt OLGAN,
+--          sarflangani noma'lum. Shuning uchun alohida qaytadi (oy + nom + birlik, soni bilan), «sarf» yoki «kirim» deb qo'shilmaydi. Storno qilingani
+--          chiqadi, omborga qaytarilgani ('ombor_chiqim_qaytarish_v1') qaytgan oyida alohida turadi.
 --       Omborchi sababining oyi - yozuvning o'zida (malumot.davr, «YYYY-MM»); oyi yo'q eski yozuvda saqlangan sana oyi olinadi va davr_manba = 'sana' deb belgilanadi.
 -- Ruxsat: a'zolik + fakt.read yoki warehouse.read + obyekt doirasi (_t2_obyekt_doira_ok: brigadir faqat o'z obyekti); faqat service_role (/api/sb). Jadval, trigger, yozish YO'Q.
 -- Orqaga: .rollback.sql (eski ta'rif qaytadi). Tekshiruv: .acceptance.sql, supabase/tests/m29-manba-pglite.mjs.
@@ -19,14 +23,16 @@ begin
      or to_regclass('public.t2_ombor_lugat') is null or to_regclass('public.t2_material_alias') is null
      or to_regclass('public.t2_sklad_kochirish_harakat') is null
      or to_regprocedure('public.t2_sklad_mjsh_holat_v1(bigint,bigint,bigint)') is null
-     or to_regprocedure('public._t2_obyekt_doira_ok(bigint,bigint,bigint)') is null then
-    raise exception '20270303160000: avval 20270117000004, 20270212009200, 20270218140000, 20270220100000, 20270301170000 qo''llanishi kerak';
+     or to_regprocedure('public._t2_obyekt_doira_ok(bigint,bigint,bigint)') is null
+     or (select count(*) from information_schema.columns c where c.table_schema = 'public' and c.table_name = 't2_sklad_harakat'
+          and c.column_name in ('c11_hedef_obyekt_id', 'c11_juft_id', 'c11_storno_of_id')) <> 3 then
+    raise exception '20270303160000: avval 20261211110000, 20270117000004, 20270212009200, 20270218140000, 20270220100000, 20270301170000 qo''llanishi kerak';
   end if;
 end $$;
 
 create or replace function public.t2_m29_manba_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v jsonb;
+declare v jsonb; v_idlar bigint[]; v_togridan jsonb := '[]'::jsonb;
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'fakt.read')
@@ -35,6 +41,33 @@ begin
   if not exists (select 1 from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id)
      or not coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id), false) then
     return jsonb_build_object('ok', false, 'code', 'OBYEKT_BEGONA'); end if;
+
+  -- Eski to'g'ridan chiqimlar. Ko'p obyektda yo'q: unda ikkinchi so'rov (storno, qaytarish) umuman bajarilmaydi.
+  select array_agg(h.id) into v_idlar from public.t2_sklad_harakat h
+   where h.kompaniya_id = p_kompaniya_id and h.obyekt_id is null and h.c11_hedef_obyekt_id = p_obyekt_id
+     and h.operatsiya = 'rasxod' and h.manba = 'ombor_chiqim_v1' and coalesce(h.holat, 'faol') = 'faol';
+  if v_idlar is not null then
+    with bog as materialized (
+      select coalesce(s.c11_storno_of_id, s.c11_juft_id) as asl, s.manba, s.sana, s.obyomi from public.t2_sklad_harakat s
+       where s.kompaniya_id = p_kompaniya_id and coalesce(s.holat, 'faol') = 'faol'
+         and s.manba in ('c11_warehouse_storno_v1', 'ombor_tuzat_storno_v1', 'ombor_chiqim_qaytarish_v1')
+         and coalesce(s.c11_storno_of_id, s.c11_juft_id) = any (v_idlar)
+    ), a as (
+      select h.id, h.sana, h.nomi, h.birligi, h.obyomi from public.t2_sklad_harakat h
+       where h.id = any (v_idlar) and not exists (select 1 from bog b where b.asl = h.id and b.manba <> 'ombor_chiqim_qaytarish_v1')
+    ), y as (
+      select to_char(a.sana, 'YYYY-MM') as davr, a.nomi, a.birligi, a.obyomi as berildi, 0::numeric as qaytdi, 1 as soni from a
+      union all
+      select to_char(b.sana, 'YYYY-MM'), a.nomi, a.birligi, 0, b.obyomi, 0 from bog b join a on a.id = b.asl where b.manba = 'ombor_chiqim_qaytarish_v1'
+    ), g as (
+      -- miqdori yozilmagan bitta yozuv ham bo'lsa jami null (noma'lum), 0 emas
+      select y.davr, y.nomi, y.birligi, case when count(*) = count(y.berildi) then sum(y.berildi) end as berildi,
+             case when count(*) = count(y.qaytdi) then sum(y.qaytdi) end as qaytdi, sum(y.soni) as soni
+        from y group by y.davr, y.nomi, y.birligi
+    )
+    select coalesce(jsonb_agg(jsonb_build_object('davr', g.davr, 'nomi', g.nomi, 'birligi', g.birligi, 'berildi', g.berildi, 'qaytdi', g.qaytdi, 'soni', g.soni)
+             order by g.davr, g.nomi, g.birligi), '[]'::jsonb) into v_togridan from g;
+  end if;
 
   with sabab as (
     -- PTO: faqat kuchda bo'lgan spisaniya (rad etilganining sababi hisobotga chiqmaydi). davr - spisaniya oyi.
@@ -67,6 +100,7 @@ begin
         'raqam', k.raqam) order by k.sana, k.id, h.qator_no)
       from public.t2_sklad_kochirish_harakat h join public.t2_sklad_kochirish k on k.id = h.kochirish_id
      where h.obyekt_id = p_obyekt_id and k.kompaniya_id = p_kompaniya_id and k.holat = 'yozildi'), '[]'::jsonb),
+    'togridan', v_togridan,
     'nomlar', coalesce((select jsonb_agg(jsonb_build_object('alias', n.alias, 'kanonik', n.kanonik, 'birlik', n.birlik) order by n.umumiy, n.tartib, n.id desc) from nom_k n), '[]'::jsonb),
     'nomlar_kesildi', (select count(*) > 10000 from nom_k),
     -- Har davr uchun: bajarilgan M-29 (ombor chiqimi) va oxirgi spisaniya holati.
@@ -80,7 +114,7 @@ begin
   return v;
 end $$;
 comment on function public.t2_m29_manba_v1(bigint, bigint, bigint) is
-  'M-29 uchun qo''shimcha manbalar (faqat o''qish): og''ish sabablari (PTO, omborchi), obyektlararo ko''chirish, tasdiqlangan nomlar, davrlar holati. Hisob yo''q.';
+  'M-29 uchun qo''shimcha manbalar (faqat o''qish): og''ish sabablari (PTO, omborchi), obyektlararo ko''chirish, markaziy ombordan to''g''ridan eski chiqimlar, tasdiqlangan nomlar, davrlar holati. Hisob yo''q.';
 revoke all on function public.t2_m29_manba_v1(bigint, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.t2_m29_manba_v1(bigint, bigint, bigint) to service_role;
 

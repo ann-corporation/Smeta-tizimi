@@ -86,4 +86,12 @@ describe('m29ManbaOl', () => {
     server({ ok: true, natija: { ok: true, sabablar: null, kochirish: [], nomlar: [], davrlar: [] } });
     expect(await m29ManbaOl({ kompaniyaId: 1, obyektId: 2 })).toEqual({ ok: false, yoqilmagan: false });
   });
+  it('to‘g‘ridan chiqimlar: miqdorsiz — null; javobda ro‘yxat yo‘q — null (o‘qilmagan), bo‘sh emas', async () => {
+    const asos = { ok: true, sabablar: [], kochirish: [], nomlar: [], davrlar: [] };
+    server({ ok: true, natija: { ...asos, togridan: [{ davr: '2026-08', nomi: 'Sement', birligi: 'т', berildi: 8.5, qaytdi: 0, soni: 2 }, { davr: '2026-09', nomi: 'Qum', birligi: null, berildi: null, qaytdi: 0, soni: 1 }] } });
+    expect((await m29ManbaOl({ kompaniyaId: 1, obyektId: 2 }) as { natija: { togridan: unknown } }).natija.togridan).toEqual([
+      { davr: '2026-08', nomi: 'Sement', birligi: 'т', berildi: 8.5, qaytdi: 0, soni: 2 }, { davr: '2026-09', nomi: 'Qum', birligi: null, berildi: null, qaytdi: 0, soni: 1 }]);
+    server({ ok: true, natija: asos });
+    expect((await m29ManbaOl({ kompaniyaId: 1, obyektId: 2 }) as { natija: { togridan: unknown } }).natija.togridan).toBeNull();
+  });
 });
