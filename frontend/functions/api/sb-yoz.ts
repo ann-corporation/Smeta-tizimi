@@ -352,6 +352,7 @@ const AMALLAR = {
      RPC a'zolik + document.write ni o'zi tekshiradi; idempotent (operation_id). Bazada hali yo'q bo'lsa — FUNKSIYA_YOQ (501). */
   sklad_kirish_nazorat_yoz_v1: { rpc: 't2_sklad_kirish_nazorat_yoz_v1' },
   sklad_kirish_nazorat_yop_v1: { rpc: 't2_sklad_kirish_nazorat_yop_v1' },
+  yetkazuvchiga_qaytar_v1: { rpc: 't2_yetkazuvchiga_qaytar_v1' },
   aosr_ijro_sxema_yoz_v1: { rpc: 't2_aosr_ijro_sxema_yoz_v1' },
   aosr_ijro_geodez_yoz_v1: { rpc: 't2_aosr_ijro_geodez_yoz_v1' },
   aosr_ijro_bekor_v1: { rpc: 't2_aosr_ijro_bekor_v1' },
@@ -4406,12 +4407,14 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi.
-         Xarid yo'li (zayavka_*) ham: dataPermission ularni document.write / smeta.write deb tasniflaydi, bu ruxsat omborchi va ta'minotchida yo'q - «Keldi» va
-         «Sotib oldim» middleware'dan o'tib, shu yerda 403 olardi. Reyestrdagi capability RPC ichidagi bilan bir xil. */
-      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || /^zayavka_/.test(amal)) {
-        if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
-      } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Ruxsat middleware bilan bitta manbadan (write-command-policy reyestri). Platforma amali (control.global*) kompaniya ruxsati emas: faqat superadmin. */
+      const kerak = writeCommandPermission(amal, so);
+      const platforma = sess.rol === 'superadmin' && (!targets.size || kerak.startsWith('control.global'));
+      if (kerak.includes('|') && !platforma) { // ikki capability dan biri: maydon_*, ombor, sverka, naryad
+        if (!mayWriteCompanies(sess, [...targets], kerak)) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      } else if (!platforma) {
+        if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      }
     }
 
     /* Keep the public action names stable for old clients/tests, while

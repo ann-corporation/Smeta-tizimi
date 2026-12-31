@@ -27,6 +27,7 @@ export function stornoRadMatni(r: Rad): string {
     case 'ZAYAVKA_YOPILGAN': return t('So‘rov yopilgan: uning kirimi qaytarilmaydi. Kerak bo‘lsa yangi so‘rov yuboring.');
     case 'KIRIM_ALLAQACHON_BEKOR': return t('Bu kirim allaqachon bekor qilingan. Ro‘yxatni yangilang.');
     case 'TOLANGAN': return t('Xarid «to‘landi» deb belgilangan. Avval buxgalter «Xarid» → «To‘langan xaridlar» da to‘lov belgisini qaytarsin, keyin kirimni bekor qiling.');
+    case 'QAYTARISH_BOR': return t('Bu xariddan {n} {b} yetkazuvchiga dalolatnoma bilan qaytarilgan, shuning uchun kirimni bekor qilib bo‘lmaydi.', { n: n(j.miqdor), b: String(j.birligi ?? '') });
     case 'KIRIM_KORZINKADA': return t('Bu kirim korzinkada turibdi. Avval uni korzinkadan tiklang, keyin shu yerda bekor qiling.');
     case 'SOROV_TOLGAN': return t('So‘ralgan {n} {b} boshqa xaridlar bilan to‘liq olingan: bu kirim qaytarilsa ortiqcha xarid paydo bo‘ladi. Avval ortiqcha xaridni bekor qiling.', { n: n(j.soralgan), b: String(j.birligi ?? '') });
     case 'KIRIM_YOQ': return t('Bu xarid hali kelmagan, qaytariladigan kirim yo‘q. Kerak bo‘lsa «Xaridni bekor qilish» ni bosing.');
@@ -64,7 +65,7 @@ export function tolovBekorRadMatni(r: Rad): string {
   }
 }
 
-function umumiyRad(r: Rad): string {
+export function umumiyRad(r: Rad): string {
   switch (r.code) {
     case 'PERMISSION_DENIED': case 'FORBIDDEN': return t('Bu amal uchun ruxsatingiz yo‘q. Rahbardan so‘rang.');
     case 'XARID_TOPILMADI': case 'ZAYAVKA_TOPILMADI': return t('Yozuv topilmadi. Sahifani yangilang.');

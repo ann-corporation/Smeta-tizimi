@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QabulQilish } from './QabulQilish';
 
 const m = vi.hoisted(() => ({ tuzat: vi.fn(), keldi: vi.fn(), navbat: vi.fn(), storno: vi.fn() }));
-vi.mock('../../api/t2-ombor', () => ({ omborYoz: vi.fn(), omborTuzat: m.tuzat, omborZayavkaQaytar: vi.fn(), omborJoriyNarx: vi.fn(async () => ({ ok: false })), omborQoldiq: vi.fn(async () => ({ ok: true, qatorlar: [] })) }));
-vi.mock('../../api/t2-zayavka', () => ({ sbZayavkaHolatYoz: vi.fn(), sbZayavkalarOl: vi.fn(async () => ({ ok: true, qatorlar: [] })) }));
+vi.mock('../../api/t2-ombor', () => ({ omborYoz: vi.fn(), omborTuzat: m.tuzat, omborZayavkaKeldi: vi.fn(), omborZayavkaQaytar: vi.fn(), omborJoriyNarx: vi.fn(async () => ({ ok: false })), omborQoldiq: vi.fn(async () => ({ ok: true, qatorlar: [] })) }));
+vi.mock('../../api/t2-zayavka', () => ({ sbZayavkalarOl: vi.fn(async () => ({ ok: true, qatorlar: [] })) }));
 vi.mock('../../api/t2-xarid', () => ({ xaridKeldi: m.keldi, xaridNavbatOl: m.navbat }));
 vi.mock('../../api/t2-xarid-storno', () => ({ xaridKirimStorno: m.storno }));
 vi.mock('../../api/t2-darvoza', () => ({ darvozaOl: vi.fn(async () => ({ ok: false })) }));

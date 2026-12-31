@@ -1,5 +1,5 @@
 /**
- * «Kelgan xaridlar»: qabul qiluvchi oxirgi kirimlarni ko'radi va xatosini qaytaradi. Ro'yxat faqat ochilganda o'qiladi (30 tagacha, narxsiz).
+ * «Kelgan xaridlar»: qabul qiluvchi oxirgi kirimlarni ko'radi va xatosini qaytaradi. Ro'yxat faqat ochilganda o'qiladi (oxirgi 30 tasi, eskisi qidiruv bilan, narxsiz).
  * Server hali yangilanmagan bo'lsa — sababi aytiladi, sahifaning qolgani ishlaydi.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -9,6 +9,7 @@ import { kelganXaridlarOl, type KelganXarid } from '../../api/t2-xarid-storno';
 import { oqishRadMatni, stornoTayyorGaplari } from '../../lib/xarid-storno';
 import { nusxaBandi, useKontekstMenyu, type Band } from '../../umumiy/ui/KontekstMenyu';
 import { XaridKirimStorno } from './XaridKirimStorno';
+import { XaridQidir } from './XaridQidir';
 import { XaridZanjir } from './XaridZanjir';
 
 const n = (v: number | null) => (v == null ? '—' : raqamFormatla(v, { maximumFractionDigits: 3 }));
@@ -17,12 +18,13 @@ export function KelganXaridlar({ kompaniyaId, boglash, yangilash, onOzgardi }: {
   const [ochiq, setOchiq] = useState(false);
   const [data, setData] = useState<{ kirimlar: KelganXarid[]; jami: number } | null>(null);
   const [xato, setXato] = useState<string | null>(null);
+  const [izla, setIzla] = useState('');
   const [storno, setStorno] = useState<KelganXarid | null>(null);
   const [tamom, setTamom] = useState<string[]>([]);
   const yukla = useCallback(async () => {
-    const r = await kelganXaridlarOl(kompaniyaId);
+    const r = await kelganXaridlarOl(kompaniyaId, null, izla);
     if (r.ok) { setData(r); setXato(null); } else { setData(null); setXato(oqishRadMatni(r)); }
-  }, [kompaniyaId]);
+  }, [kompaniyaId, izla]);
   useEffect(() => { if (ochiq) void yukla(); }, [ochiq, yukla, yangilash]);
   return (
     <section className="space-y-2" aria-label={t('Kelgan xaridlar')} data-testid="kelgan-xaridlar">
@@ -30,7 +32,8 @@ export function KelganXaridlar({ kompaniyaId, boglash, yangilash, onOzgardi }: {
       {tamom.length > 0 && <ul role="status" className="m-0 list-none space-y-1 p-0 text-[13px] text-warn">{tamom.map((b) => <li key={b}>{b}</li>)}</ul>}
       {ochiq && xato && <p className="fz-note fz-note--info m-0">{xato}</p>}
       {ochiq && !xato && !data && <p className="m-0 text-text-dim">{t('Yuklanmoqda…')}</p>}
-      {ochiq && data && data.kirimlar.length === 0 && <p className="m-0 text-text-dim">{t('Hali kelgan xarid yo‘q.')}</p>}
+      {ochiq && data && (izla !== '' || data.jami > data.kirimlar.length) && <XaridQidir onQidir={setIzla} />}
+      {ochiq && data && data.kirimlar.length === 0 && <p className="m-0 text-text-dim">{izla ? t('Topilmadi.') : t('Hali kelgan xarid yo‘q.')}</p>}
       {ochiq && data?.kirimlar.map((x) => <KelganKarta key={x.id} x={x} kompaniyaId={kompaniyaId} boglash={boglash} onStorno={() => { setTamom([]); setStorno(x); }} />)}
       {ochiq && data && data.jami > data.kirimlar.length && <p className="m-0 text-[12px] text-text-mute">{t('Oxirgi {n} tasi ko‘rsatildi (jami {j}).', { n: data.kirimlar.length, j: data.jami })}</p>}
       {storno && <XaridKirimStorno kompaniyaId={kompaniyaId} xarid={{ id: storno.id, nomi: storno.nomi, birligi: storno.birligi, miqdor: storno.keldi_miqdor, obyekt: storno.obyekt }}

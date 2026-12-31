@@ -25,6 +25,7 @@ import { geodezistManbaOl, nazoratTanlovOl } from '../../api/t2-quruvchi';
 import type { KirishQator } from '../../lib/quruvchi/kirish-jurnal';
 import { hujjatYukla } from '../../api/t2-hujjat-canonical';
 import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
+import { QaytarishForma } from './Qaytarish';
 
 /** Asl fayl — kanonik yuklash (R2 + reyestr); fayl tanlanmagan bo‘lsa id = null. */
 async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
@@ -214,31 +215,40 @@ export function NazoratForma({ kompaniyaId, obyektId, q, yoqilgan, onSaqlandi, o
   );
 }
 
-/** Nazorat yozuvini yopish: rad partiya «Qaytarildi» yoki xato yozuvni «Bekor qilish» (sabab bilan). */
-export function NazoratYopish({ kompaniyaId, n, yoqilgan, onYopildi }: { kompaniyaId: number; n: NazoratYozuv; yoqilgan: boolean; onYopildi: () => void }) {
+/** Nazorat yozuvi ustidagi amal: rad partiyani yetkazuvchiga qaytarish (dalolatnoma bilan) yoki xato yozuvni «Bekor qilish» (sabab bilan). */
+export function NazoratYopish({ kompaniyaId, n, yoqilgan, aktBor = false, onYopildi }: { kompaniyaId: number; n: NazoratYozuv; yoqilgan: boolean; /** Shu yozuv bo'yicha dalolatnoma tuzilgan. */ aktBor?: boolean; onYopildi: () => void }) {
   const [amal, setAmal] = useState<'qaytarildi' | 'bekor' | null>(null);
   const [sabab, setSabab] = useState(''); const [band, setBand] = useState(false);
-  if (n.holat !== 'faol') return n.yopishSabab ? <div className="text-[12px] text-text-mute">{t('Qaytarildi')}: {n.yopishSabab}</div> : null;
+  const qaytarish = n.natija === 'rad' && !aktBor;
+  const forma = amal === 'qaytarildi' && <QaytarishForma kompaniyaId={kompaniyaId} n={n} onYozildi={() => { setAmal(null); onYopildi(); }} onYop={() => setAmal(null)} />;
+  if (n.holat !== 'faol') return (
+    <div className="mt-1 text-[12px] text-text-mute">
+      {n.yopishSabab && <div>{t('Qaytarildi')}: {n.yopishSabab}</div>}
+      {qaytarish && yoqilgan && !forma && <button type="button" className="fz-btn fz-btn--sm mt-1 min-h-[40px]" onClick={() => setAmal('qaytarildi')}>{t('Qaytarish dalolatnomasini tuzish')}</button>}
+      {forma}
+    </div>
+  );
   const yubor = async () => {
-    if (!amal || sabab.trim().length < 3) return;
+    if (amal !== 'bekor' || sabab.trim().length < 3) return;
     setBand(true);
     try {
       const r = await kirishNazoratYop({ kompaniyaId, nazoratId: n.id, amal, sabab: sabab.trim() });
       if (!r.ok) { toast(t(r.xato), 'danger'); return; }
-      toast(amal === 'qaytarildi' ? t('Qaytarildi — karantin yechildi.') : t('Yozuv bekor qilindi — kirimni qayta tekshirishingiz mumkin.'), 'ok');
+      toast(t('Yozuv bekor qilindi — kirimni qayta tekshirishingiz mumkin.'), 'ok');
       onYopildi();
     } finally { setBand(false); }
   };
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      {n.natija === 'rad' && <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" disabled={!yoqilgan} onClick={() => setAmal('qaytarildi')}>{t('Qaytarildi')}</button>}
-      <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" disabled={!yoqilgan} onClick={() => setAmal('bekor')}>{t('Bekor qilish')}</button>
-      {amal && (
+      {qaytarish && <button type="button" className="fz-btn fz-btn--sm fz-btn--primary min-h-[40px]" disabled={!yoqilgan} aria-expanded={amal === 'qaytarildi'} onClick={() => setAmal('qaytarildi')}>{t('Yetkazuvchiga qaytarish')}</button>}
+      <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" disabled={!yoqilgan} aria-expanded={amal === 'bekor'} onClick={() => setAmal('bekor')}>{t('Bekor qilish')}</button>
+      {amal === 'bekor' && (
         <span className="flex w-full flex-wrap gap-1">
-          <input className={`${inp} mt-0 flex-1`} placeholder={amal === 'qaytarildi' ? t('Qaytarish hujjati (masalan, TTN raqami)') : t('Bekor qilish sababi')} aria-label={t('Sabab')} value={sabab} onChange={(e) => setSabab(e.target.value)} />
+          <input className={`${inp} mt-0 flex-1`} placeholder={t('Bekor qilish sababi')} aria-label={t('Sabab')} value={sabab} onChange={(e) => setSabab(e.target.value)} />
           <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" disabled={band || sabab.trim().length < 3} onClick={() => void yubor()}>{t('Tasdiqlash')}</button>
         </span>
       )}
+      {forma}
     </div>
   );
 }

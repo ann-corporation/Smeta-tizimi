@@ -64,5 +64,10 @@
   "Hali to‘langan xarid yo‘q.": { "ru": "Оплаченных закупок пока нет.", "en": "No paid purchases yet." },
   "To‘lov belgisini qaytarish": { "ru": "Снять отметку об оплате", "en": "Remove the payment mark" },
   "To‘lov belgisi nega qaytariladi?": { "ru": "Почему снимается отметка об оплате?", "en": "Why remove the payment mark?" },
-  "To‘lov belgisi qaytarildi: xarid yana «To‘lash» ro‘yxatida.": { "ru": "Отметка об оплате снята: закупка снова в списке «К оплате».", "en": "Payment mark removed: the purchase is back in the “To pay” list." }
+  "To‘lov belgisi qaytarildi: xarid yana «To‘lash» ro‘yxatida.": { "ru": "Отметка об оплате снята: закупка снова в списке «К оплате».", "en": "Payment mark removed: the purchase is back in the “To pay” list." },
+  "Xaridni qidirish": { "ru": "Поиск закупки", "en": "Search purchases" },
+  "Material, yetkazuvchi, obyekt yoki №": { "ru": "Материал, поставщик, объект или №", "en": "Material, supplier, site or No." },
+  "Diqqat: bu to‘lov belgisi qo‘yilgan oy yopilgan.": { "ru": "Внимание: месяц, в котором поставлена эта отметка об оплате, закрыт.", "en": "Note: the month in which this payment mark was set is closed." },
+  "oy yopilgan": { "ru": "месяц закрыт", "en": "month closed" },
+  "To‘lov belgisi qaytarilgan": { "ru": "Отметка об оплате снята", "en": "Payment mark removed" }
 }

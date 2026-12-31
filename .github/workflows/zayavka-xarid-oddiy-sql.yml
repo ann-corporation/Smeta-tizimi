@@ -7,6 +7,9 @@ on:
       - 'supabase/tests/zayavka-xarid-oddiy-pglite.mjs'
       - 'supabase/migrations/*t2_zayavka_xarid_storno*'
       - 'supabase/tests/zayavka-xarid-storno-pglite.mjs'
+      - 'supabase/tests/zayavka-xarid-fikstura.mjs'
+      - 'supabase/migrations/*t2_yetkazuvchi_qaytarish*'
+      - 'supabase/tests/yetkazuvchi-qaytarish-pglite.mjs'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/*t2_ombor_manba_bir_xil_v1*'
       - 'supabase/tests/ombor-manba-bir-xil-pglite.mjs'
@@ -46,6 +49,8 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/zayavka-xarid-oddiy-pglite.mjs
       - name: Xarid kirimini qaytarish va smeta qatorigacha zanjir
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/zayavka-xarid-storno-pglite.mjs
+      - name: Yetkazuvchiga qaytarish, omborchi kirimi va yetkazish kechikishi
+        run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/yetkazuvchi-qaytarish-pglite.mjs
       - name: Markaziy ombor manbalari (tezkor kirim = ro'yxat = qoldiq = berish)
         run: PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/ombor-manba-bir-xil-pglite.mjs
       - name: Yuk - tashuvchining o'z reysi

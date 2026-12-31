@@ -57,6 +57,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   resurs: [
     't2_buyurtma', 't2_buyurtmalar', 't2_procurement', 't2_ombor', 't2_sklad', 't2_skladga', 't2_m29', 't2_texnika', 't2_zayavka', 't2_erp_taminot',
     't2_erp_texnika', 't2_viborka', 't2_bez_sklad', 't2_qator_bez_sklad', 't2_usta_zayavka',
+    't2_yetkazuvchi_qaytarish', 't2_yetkazuvchiga_qaytar', 't2_yetkazish_kechikish', 't2_qaytarish', // 20270303132000: qaytgan mol va yetkazish muddati
   ],
   moliya: [
     't2_bux', 't2_shartnoma', 't2_tolov', 't2_xarajat', 't2_faktura', 't2_qarz', 't2_qarzdorlik', 't2_debitor', 't2_overbilling',

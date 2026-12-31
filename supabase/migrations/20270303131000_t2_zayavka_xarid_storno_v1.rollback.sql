@@ -1,5 +1,5 @@
 -- Rollback 20270303131000: qo'shilgan funksiya, trigger va ustunlar olinadi, t2_korzinka avvalgi ta'rifiga qaytadi. storno paytida tushirilgan xarid miqdori qaytmaydi.
--- DIQQAT: storno_tarix (qaytarilgan kirimlar ro'yxati) va smeta_qator_id (qo'lda bog'lar) yo'qoladi. Qaytarilgan kirimlarning o'zi
+-- DIQQAT: storno_tarix (qaytarilgan kirimlar ro'yxati), tolov_tarix (qaytarilgan to'lov belgilari) va smeta_qator_id (qo'lda bog'lar) yo'qoladi. Qaytarilgan kirimlarning o'zi
 -- (t2_sklad_harakat, holat 'bekor'), qoldiq, so'rov holati, audit va buyruq jurnali QOLADI. Kerak bo'lsa oldin eksport qiling.
 begin;
 drop trigger if exists t2_zayavka_kirim_qoriq_upd on public.t2_sklad_harakat;
@@ -34,9 +34,10 @@ create or replace view public.t2_korzinka as
  union all
  select f.id, 'F2 ' || coalesce(f.raqam, ''), 't2_akt'::text, f.kompaniya_id, a.vaqt, a.kim_id
    from t2_akt f join t2_arxiv_yozuv a on a.tur = 'akt' and a.rid = f.id where f.holat = 'bekor';
-drop function if exists public.t2_zayavka_tolangan_v1(bigint, bigint);
+drop function if exists public.t2_zayavka_tolangan_v1(bigint, bigint, text);
 drop function if exists public.t2_zayavka_xarid_tolov_bekor_v1(bigint, bigint, bigint, text, uuid);
-drop function if exists public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint);
+drop function if exists public._t2_zayavka_oy_yopiq_v1(bigint, timestamptz);
+drop function if exists public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint, text);
 drop function if exists public.t2_zayavka_zanjir_v1(bigint, bigint, bigint, bigint);
 drop function if exists public._t2_zayavka_buyurtma_qatorlari_v1(bigint, bigint[], boolean);
 drop function if exists public._t2_zayavka_smeta_qator_v1(bigint, bigint);
@@ -46,5 +47,7 @@ drop function if exists public._t2_zayavka_takror_iz_v1(uuid, bigint, text, text
 drop index if exists public.t2_erp_taminot_smeta_qator_ix;
 alter table public.t2_erp_taminot drop column if exists smeta_qator_id;
 alter table public.t2_zayavka_xarid drop column if exists storno_tarix;
+alter table public.t2_zayavka_xarid drop column if exists tolov_tarix;
+alter table public.t2_zayavka_xarid drop column if exists qaytarilgan;
 notify pgrst, 'reload schema';
 commit;

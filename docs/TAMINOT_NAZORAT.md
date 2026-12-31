@@ -79,6 +79,15 @@ Xulosa: narxning yo'qligi intizom muammosi emas. Kirimlarning asosiy qismi kelad
 - `t2_zayavka_zanjir_v1` (faqat o'qish): smeta qatori → xarid / buyurtma → ombor kirimi → M-29. Faqat yozilgan bog'lar; nomdan taxmin yo'q, yo'q bo'g'in `null`. M-29 smeta qatori bo'yicha ko'rinadi: qaysi kirimdan sarflangani bazada yozilmaydi.
 - `t2_zayavka_qator_bogla_v1` (`procurement.write`): so'rovni smeta qatoriga ixtiyoriy bog'lash (`t2_erp_taminot.smeta_qator_id`). Smeta o'zgarmaydi.
 
+### 2.2. Yetkazuvchiga qaytarish, omborchi kirimi, kechikish (`20270303132000`, hech qayerda qo'llanmagan)
+
+- `t2_yetkazuvchiga_qaytar_v1` (`document.write`): kirish nazoratida rad etilgan partiya dalolatnoma (`ВП-n`, `t2_yetkazuvchi_qaytarish`) bilan qaytariladi. Bitta tranzaksiyada: qoldiq kamayadi (sarf emas), asl kirim `bekor` bo'lib qolganiga yangi kirim qatori yoziladi, so'rov yana ochiladi. Avval «Qaytarildi» faqat karantinni yechardi, mol qoldiqda qolardi.
+- Xarid: to'lanmagan bo'lsa to'lanadigan miqdor omborda qolganiga tushadi (narx va hisob formulasi o'zgarmaydi); hammasi qaytsa xarid `bekor`. To'langan bo'lsa to'langan miqdorga tegilmaydi: dalolatnomada va «To'langan xaridlar» da belgi turadi, pulni qaytarib olish buxgalterniki.
+- Markaziy ombor kirimi mavjud `t2_ombor_tuzat_v1` orqali tuzatiladi. Dalolatnoma o'zgarmaydi va o'chmaydi; qaytarilgan kirim korzinkadan tiklanmaydi, uning xaridida «Kirimni bekor qilish» yopiq (`QAYTARISH_BOR`).
+- Rad etiladi: qoldiq yetmaydi, oy yopiq, qarz yoki provodka bor, ish jurnaliga bog'langan, moddiy javobgar tasdiqlagan, mol obyektga markaziy ombordan berilgan.
+- `t2_ombor_zayavka_keldi_v1` (ombor kirimi ruxsati): omborchi qabul qilgan kirim so'rovning yetkazilganiga tushadi. Miqdor ekrandan emas, kirim yozuvidan olinadi; bir kirim bir marta; birlik boshqa bo'lsa qo'shilmaydi.
+- `t2_yetkazish_kechikish_v1` (har kuni 08:10, `pg_cron`): muddati oxirgi 7 kunda o'tgan so'rov (`required_date`), buyurtma (`shart.oyna_gacha`) va yuk (`kerak_vaqt` yoki `sana_gacha`) bo'yicha bir martadan bildirishnoma. Muddat surilsa, yangisi o'tganda yana bir marta.
+
 ## 3. Narx kiritish
 
 Tamoyil: bir marta kiritiladi, qolganini tizim qiladi.

@@ -37,6 +37,11 @@ end $pre$;
 -- Qaytarilgan kirimlar tarixi: [{harakat_id, miqdor, xarid_miqdor, keldi_kim, keldi_vaqt, sabab, kim, vaqt}] — xarid qayta kelganda ham eski kirim zanjirda ko'rinadi.
 alter table public.t2_zayavka_xarid add column if not exists storno_tarix jsonb not null default '[]'::jsonb;
 comment on column public.t2_zayavka_xarid.storno_tarix is 'Qaytarilgan (storno) kirimlar: harakat_id, miqdor, kim/qachon qabul qilgan, sabab, kim/qachon qaytargan. Faqat t2_zayavka_xarid_storno_v1 qo''shadi.';
+-- «To'landi» belgisi qaytarilganlari: xarid keyin bekor qilinsa ham iz xaridning o'zida qoladi.
+alter table public.t2_zayavka_xarid add column if not exists tolov_tarix jsonb not null default '[]'::jsonb;
+comment on column public.t2_zayavka_xarid.tolov_tarix is 'Qaytarilgan «to''landi» belgilari: belgilagan, belgilangan, izoh, oy_yopiq, sabab, kim, vaqt. Faqat t2_zayavka_xarid_tolov_bekor_v1 qo''shadi.';
+-- Yetkazuvchiga qaytarilgan miqdor (20270303132000 yozadi). 0 dan katta bo'lsa kirim stornosi yopiq: qaytarish dalolatnomasi shu kirimga tayangan.
+alter table public.t2_zayavka_xarid add column if not exists qaytarilgan numeric not null default 0 check (qaytarilgan >= 0);
 -- Smeta qatoriga ixtiyoriy bog': qator butunlay o'chirilsa bog' uziladi, so'rov qoladi.
 alter table public.t2_erp_taminot add column if not exists smeta_qator_id bigint references public.t2_qator(id) on delete set null;
 create index if not exists t2_erp_taminot_smeta_qator_ix on public.t2_erp_taminot (smeta_qator_id) where smeta_qator_id is not null;
@@ -88,6 +93,7 @@ begin
   if not found then return jsonb_build_object('ok', false, 'code', 'ZAYAVKA_TOPILMADI'); end if;
   if z.status = 'closed' then return jsonb_build_object('ok', false, 'code', 'ZAYAVKA_YOPILGAN'); end if;
   if x.tolov_holat = 'tolandi' then return jsonb_build_object('ok', false, 'code', 'TOLANGAN'); end if;
+  if x.qaytarilgan > 0 then return jsonb_build_object('ok', false, 'code', 'QAYTARISH_BOR', 'miqdor', x.qaytarilgan, 'birligi', x.birligi); end if;
   select * into h from public.t2_sklad_harakat where id = x.sklad_harakat_id and kompaniya_id = p_kompaniya_id and obyekt_id = x.obyekt_id
      and operatsiya = 'prixod' and manba = 'zayavka_xarid' for update;
   if not found then return jsonb_build_object('ok', false, 'code', 'KIRIM_TOPILMADI'); end if;
@@ -144,7 +150,8 @@ begin
   end loop;
 
   -- So'rovning yetkazilgani: qolgan kirimlar yig'indisi (ortiq kelganda miqdor so'ralgangacha kesilgan bo'lishi mumkin — faqat ayirish xato berardi).
-  select coalesce((select sum(y.keldi_miqdor) from public.t2_zayavka_xarid y where y.zayavka_id = z.id and y.holat = 'keldi'), 0)
+  -- Omborda qolgani bo'yicha: yetkazuvchiga qisman qaytarilgan qo'shni xaridda keldi_miqdor to'lov uchun, ombor yozuvi — haqiqatda qolgani.
+  select coalesce((select sum(q.obyomi) from public.t2_zayavka_xarid y join public.t2_sklad_harakat q on q.id = y.sklad_harakat_id where y.zayavka_id = z.id and y.holat = 'keldi'), 0)
        + coalesce((select sum(m.obyomi) from public.t2_sklad_harakat m
             where m.kompaniya_id = p_kompaniya_id and m.operatsiya = 'prixod' and m.holat = 'faol' and m.c11_sklad_id is not null and m.c11_storno_of_id is null
               and m.manba <> 'ombor_tuzat_storno_v1' and m.izoh ~ ('заявка №' || z.id || '([^0-9]|$)')
@@ -297,6 +304,9 @@ begin
       'smeta_noaniq', s.noaniq,
       'xaridlar', (select jsonb_agg(jsonb_build_object('id', x.id, 'holat', x.holat, 'miqdor', x.miqdor, 'birligi', x.birligi, 'yetkazuvchi', x.yetkazuvchi, 'olindi', x.olindi,
             'narx', case when v_nx then x.narx end,
+            -- To'lov ma'lumoti: narx kabi faqat narx ko'radigan odamga.
+            'tolov_tarix', case when v_nx and jsonb_array_length(x.tolov_tarix) > 0 then (select jsonb_agg(jsonb_build_object('belgilangan', e->'belgilangan', 'vaqt', e->'vaqt', 'sabab', e->'sabab') order by k)
+                  from jsonb_array_elements(x.tolov_tarix) with ordinality tt(e, k)) end,
             'kirimlar', (select jsonb_agg(w.r order by w.hid) from (
                 select h.id hid, jsonb_build_object('harakat_id', h.id, 'sana', h.sana, 'miqdor', h.obyomi, 'bekor', false, 'sabab', null) r
                   from public.t2_sklad_harakat h where h.id = x.sklad_harakat_id
@@ -327,30 +337,38 @@ comment on function public.t2_zayavka_zanjir_v1(bigint, bigint, bigint, bigint) 
   'Smeta qatori -> xarid/buyurtma -> ombor kirimi (qaytarilgani belgisi bilan) -> M-29. Faqat yozilgan bog''lar, nomdan taxmin yo''q; yo''q bo''g''in NULL. STABLE. versiya: tarix — qator id bo''yicha, versiya_holat qaytariladi.';
 
 -- ===================================================================== 6. Oxirgi kelgan xaridlar (o'qish, pulsiz)
-create or replace function public.t2_zayavka_kirimlar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint default null)
+create or replace function public.t2_zayavka_kirimlar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint default null, p_qidiruv text default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public', 'pg_temp'
 as $function$
-declare v jsonb; n int;
+declare v jsonb; n int; v_q text := lower(nullif(btrim(left(coalesce(p_qidiruv, ''), 100)), ''));
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'warehouse.receive');
-  select count(*) into n from public.t2_zayavka_xarid x where x.kompaniya_id = p_kompaniya_id and x.holat = 'keldi' and (p_obyekt_id is null or x.obyekt_id = p_obyekt_id);
+  select count(*) into n from public.t2_zayavka_xarid x join public.t2_obyekt o on o.id = x.obyekt_id
+   where x.kompaniya_id = p_kompaniya_id and x.holat = 'keldi' and (p_obyekt_id is null or x.obyekt_id = p_obyekt_id) and (v_q is null or position(v_q in lower(concat_ws(' ', x.nomi, x.yetkazuvchi, o.nom, '№' || x.id, '№' || x.zayavka_id))) > 0);
   select jsonb_agg(s.r order by s.keldi_vaqt desc, s.id desc) into v from (
     select x.id, x.keldi_vaqt, jsonb_build_object('id', x.id, 'zayavka_id', x.zayavka_id, 'obyekt_id', x.obyekt_id, 'obyekt', o.nom, 'nomi', x.nomi, 'birligi', x.birligi,
       'miqdor', x.miqdor, 'keldi_miqdor', x.keldi_miqdor, 'yetkazuvchi', x.yetkazuvchi, 'keldi_vaqt', x.keldi_vaqt, 'harakat_id', x.sklad_harakat_id) r
       from public.t2_zayavka_xarid x join public.t2_obyekt o on o.id = x.obyekt_id
-     where x.kompaniya_id = p_kompaniya_id and x.holat = 'keldi' and (p_obyekt_id is null or x.obyekt_id = p_obyekt_id)
+     where x.kompaniya_id = p_kompaniya_id and x.holat = 'keldi' and (p_obyekt_id is null or x.obyekt_id = p_obyekt_id) and (v_q is null or position(v_q in lower(concat_ws(' ', x.nomi, x.yetkazuvchi, o.nom, '№' || x.id, '№' || x.zayavka_id))) > 0)
      order by x.keldi_vaqt desc, x.id desc limit 30) s;
   return jsonb_build_object('ok', true, 'kirimlar', coalesce(v, '[]'::jsonb), 'jami', n);
 end $function$;
-comment on function public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint) is 'Qabul qiluvchiga oxirgi 30 ta kelgan xarid (kirimni qaytarish uchun). Narxsiz. STABLE; warehouse.receive.';
+comment on function public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint, text) is 'Qabul qiluvchiga oxirgi 30 ta kelgan xarid, eskisi p_qidiruv bilan topiladi (kirimni qaytarish uchun). Narxsiz. STABLE; warehouse.receive.';
 
 -- ===================================================================== 7. «To'landi» belgisini qaytarish (buxgalter)
 -- Faqat belgi: pul yozuvi yaratilmaydi ham, o'chmaydi ham («To'landi» ning o'zi kabi). Kim va qachon belgilagani audit yozuvida qoladi.
+-- Belgi qo'yilgan oy (Toshkent vaqti) buxgalteriyada yopilganmi. Faqat ogohlantirish uchun: belgi pul yozuvi emas, taqiq qo'yilmaydi.
+create or replace function public._t2_zayavka_oy_yopiq_v1(p_kompaniya_id bigint, p_vaqt timestamptz) returns boolean
+language sql stable security definer set search_path to 'public', 'pg_temp'
+as $function$
+  select exists (select 1 from public.t2_bux_davr d where d.kompaniya_id = p_kompaniya_id and d.holat = 'yopiq' and d.oy = date_trunc('month', p_vaqt at time zone 'Asia/Tashkent')::date)
+$function$;
+
 create or replace function public.t2_zayavka_xarid_tolov_bekor_v1(p_actor_id bigint, p_kompaniya_id bigint, p_xarid_id bigint, p_sabab text, p_operation_id uuid)
 returns jsonb language plpgsql security definer set search_path to 'public', 'pg_temp'
 as $function$
-declare v_prev jsonb; v_iz text; x public.t2_zayavka_xarid; v_natija jsonb; v_sabab text := nullif(btrim(coalesce(p_sabab, '')), '');
+declare v_prev jsonb; v_iz text; x public.t2_zayavka_xarid; v_natija jsonb; v_yopiq boolean; v_sabab text := nullif(btrim(coalesce(p_sabab, '')), '');
 begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
@@ -363,32 +381,39 @@ begin
   v_prev := public._t2_zayavka_takror_iz_v1(p_operation_id, p_actor_id, 'zayavka_xarid_tolov_bekor_v1', v_iz);
   if v_prev is not null then return v_prev; end if;
   if x.tolov_holat <> 'tolandi' then return jsonb_build_object('ok', false, 'code', 'TOLANMAGAN'); end if;
-  update public.t2_zayavka_xarid set tolov_holat = 'tolanmagan', tolagan = null, tolandi = null, tolov_izoh = null where id = x.id;
+  -- To'langan paytda qisman qaytarilgan mol: «kelgan» miqdor to'langanicha turgan edi, endi omborda qolganiga tenglashadi (qaytarilgani yana to'lovga chiqmasin).
+  v_yopiq := public._t2_zayavka_oy_yopiq_v1(p_kompaniya_id, x.tolandi);
+  update public.t2_zayavka_xarid set tolov_holat = 'tolanmagan', tolagan = null, tolandi = null, tolov_izoh = null,
+      tolov_tarix = tolov_tarix || jsonb_build_array(jsonb_build_object('belgilagan', x.tolagan, 'belgilangan', x.tolandi, 'izoh', x.tolov_izoh, 'oy_yopiq', v_yopiq, 'sabab', v_sabab, 'kim', p_actor_id, 'vaqt', now())),
+      keldi_miqdor = case when x.holat = 'keldi' and x.qaytarilgan > 0 then coalesce((select h.obyomi from public.t2_sklad_harakat h where h.id = x.sklad_harakat_id), x.keldi_miqdor) else x.keldi_miqdor end
+   where id = x.id;
   perform public.t2_audit_yoz(p_kompaniya_id, 'zayavka_xarid_tolov_bekor', 'taminot', x.obyekt_id,
-    format('xarid=%s; zayavka=%s; belgilagan=%s; belgilangan=%s; izoh=%s; sabab=%s; actor_id=%s; operation_id=%s', x.id, x.zayavka_id, coalesce(x.tolagan::text, '-'),
-      coalesce(x.tolandi::text, '-'), coalesce(x.tolov_izoh, '-'), v_sabab, p_actor_id, p_operation_id), 'actor:' || p_actor_id, null);
-  v_natija := jsonb_build_object('ok', true, 'xarid_id', x.id);
+    format('xarid=%s; zayavka=%s; belgilagan=%s; belgilangan=%s; oy_yopiq=%s; izoh=%s; sabab=%s; actor_id=%s; operation_id=%s', x.id, x.zayavka_id, coalesce(x.tolagan::text, '-'),
+      coalesce(x.tolandi::text, '-'), v_yopiq, coalesce(x.tolov_izoh, '-'), v_sabab, p_actor_id, p_operation_id), 'actor:' || p_actor_id, null);
+  v_natija := jsonb_build_object('ok', true, 'xarid_id', x.id, 'oy_yopiq', v_yopiq);
   perform public._t2_zayavka_jurnal(p_operation_id, p_actor_id, 'zayavka_xarid_tolov_bekor_v1', v_natija || jsonb_build_object('iz', v_iz));
   return v_natija;
 end $function$;
 comment on function public.t2_zayavka_xarid_tolov_bekor_v1(bigint, bigint, bigint, text, uuid) is '«To''landi» belgisini qaytarish (faqat belgi, pul yozuvi emas). Ruxsat «To''landi» bilan bir xil (accounting.write).';
 
-create or replace function public.t2_zayavka_tolangan_v1(p_actor_id bigint, p_kompaniya_id bigint)
+create or replace function public.t2_zayavka_tolangan_v1(p_actor_id bigint, p_kompaniya_id bigint, p_qidiruv text default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public', 'pg_temp'
 as $function$
-declare v jsonb; n int;
+declare v jsonb; n int; v_q text := lower(nullif(btrim(left(coalesce(p_qidiruv, ''), 100)), ''));
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'accounting.write');
-  select count(*) into n from public.t2_zayavka_xarid x where x.kompaniya_id = p_kompaniya_id and x.tolov_holat = 'tolandi';
+  select count(*) into n from public.t2_zayavka_xarid x join public.t2_obyekt o on o.id = x.obyekt_id where x.kompaniya_id = p_kompaniya_id and x.tolov_holat = 'tolandi' and (v_q is null or position(v_q in lower(concat_ws(' ', x.nomi, x.yetkazuvchi, o.nom, '№' || x.id, '№' || x.zayavka_id))) > 0);
   select jsonb_agg(s.r order by s.tolandi desc nulls last, s.id desc) into v from (
     select x.id, x.tolandi, jsonb_build_object('id', x.id, 'zayavka_id', x.zayavka_id, 'obyekt', o.nom, 'nomi', x.nomi, 'birligi', x.birligi, 'miqdor', coalesce(x.keldi_miqdor, x.miqdor),
-      'narx', x.narx, 'summa', case when x.narx is null then null else x.narx * coalesce(x.keldi_miqdor, x.miqdor) end, 'yetkazuvchi', x.yetkazuvchi, 'holat', x.holat, 'tolandi', x.tolandi) r
+      'narx', x.narx, 'summa', case when x.narx is null then null else x.narx * coalesce(x.keldi_miqdor, x.miqdor) end, 'yetkazuvchi', x.yetkazuvchi, 'holat', x.holat, 'qaytarilgan', x.qaytarilgan, 'tolandi', x.tolandi,
+      'oy_yopiq', public._t2_zayavka_oy_yopiq_v1(p_kompaniya_id, x.tolandi)) r
       from public.t2_zayavka_xarid x join public.t2_obyekt o on o.id = x.obyekt_id
-     where x.kompaniya_id = p_kompaniya_id and x.tolov_holat = 'tolandi' order by x.tolandi desc nulls last, x.id desc limit 30) s;
+     where x.kompaniya_id = p_kompaniya_id and x.tolov_holat = 'tolandi' and (v_q is null or position(v_q in lower(concat_ws(' ', x.nomi, x.yetkazuvchi, o.nom, '№' || x.id, '№' || x.zayavka_id))) > 0)
+     order by x.tolandi desc nulls last, x.id desc limit 30) s;
   return jsonb_build_object('ok', true, 'xaridlar', coalesce(v, '[]'::jsonb), 'jami', n);
 end $function$;
-comment on function public.t2_zayavka_tolangan_v1(bigint, bigint) is 'Buxgalterga oxirgi 30 ta «to''landi» deb belgilangan xarid (belgini qaytarish uchun). Narx QQS siz, noma''lum bo''lsa NULL. STABLE; accounting.write.';
+comment on function public.t2_zayavka_tolangan_v1(bigint, bigint, text) is 'Buxgalterga oxirgi 30 ta «to''landi» deb belgilangan xarid, eskisi p_qidiruv bilan topiladi (belgini qaytarish uchun). Narx QQS siz, noma''lum bo''lsa NULL. STABLE; accounting.write.';
 
 -- ===================================================================== 8. Korzinka qo'riqchisi
 -- Korzinka (document.write) stornoning barcha tekshiruvini chetlab o'tardi: qaytarilgan kirimni «tiklash» qoldiqni ikkinchi marta qo'shadi, «butunlay o'chirish» esa tarixni yo'qotadi.
@@ -445,21 +470,22 @@ create or replace view public.t2_korzinka as
    from t2_akt f join t2_arxiv_yozuv a on a.tur = 'akt' and a.rid = f.id where f.holat = 'bekor';
 
 -- ===================================================================== 9. Grantlar
+revoke all on function public._t2_zayavka_oy_yopiq_v1(bigint, timestamptz) from public, anon, authenticated;
 revoke all on function public._t2_zayavka_takror_iz_v1(uuid, bigint, text, text) from public, anon, authenticated;
 revoke all on function public._t2_zayavka_smeta_qator_v1(bigint, bigint) from public, anon, authenticated;
 revoke all on function public._t2_zayavka_buyurtma_qatorlari_v1(bigint, bigint[], boolean) from public, anon, authenticated;
 revoke all on function public.t2_zayavka_xarid_storno_v1(bigint, bigint, bigint, text, uuid) from public, anon, authenticated;
 revoke all on function public.t2_zayavka_qator_bogla_v1(bigint, bigint, bigint, bigint, uuid) from public, anon, authenticated;
 revoke all on function public.t2_zayavka_zanjir_v1(bigint, bigint, bigint, bigint) from public, anon, authenticated;
-revoke all on function public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint) from public, anon, authenticated;
+revoke all on function public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint, text) from public, anon, authenticated;
 revoke all on function public.t2_zayavka_xarid_tolov_bekor_v1(bigint, bigint, bigint, text, uuid) from public, anon, authenticated;
-revoke all on function public.t2_zayavka_tolangan_v1(bigint, bigint) from public, anon, authenticated;
+revoke all on function public.t2_zayavka_tolangan_v1(bigint, bigint, text) from public, anon, authenticated;
 revoke all on function public._t2_zayavka_kirim_qoriq_trg() from public, anon, authenticated;
 grant execute on function public.t2_zayavka_xarid_storno_v1(bigint, bigint, bigint, text, uuid) to service_role;
 grant execute on function public.t2_zayavka_qator_bogla_v1(bigint, bigint, bigint, bigint, uuid) to service_role;
 grant execute on function public.t2_zayavka_zanjir_v1(bigint, bigint, bigint, bigint) to service_role;
-grant execute on function public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint) to service_role;
+grant execute on function public.t2_zayavka_kirimlar_v1(bigint, bigint, bigint, text) to service_role;
 grant execute on function public.t2_zayavka_xarid_tolov_bekor_v1(bigint, bigint, bigint, text, uuid) to service_role;
-grant execute on function public.t2_zayavka_tolangan_v1(bigint, bigint) to service_role;
+grant execute on function public.t2_zayavka_tolangan_v1(bigint, bigint, text) to service_role;
 notify pgrst, 'reload schema';
 commit;

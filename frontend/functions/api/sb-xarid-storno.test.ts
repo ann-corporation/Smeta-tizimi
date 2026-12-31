@@ -141,6 +141,7 @@ describe('o‘qish shlyuzi', () => {
     ['zanjir: smeta qatori', { soro: 'zayavka_zanjir_v1', smeta_qator_id: 301 }, 't2_zayavka_zanjir_v1', { p_qator_id: '301' }],
     ['kirimlar', { soro: 'zayavka_kirimlar_v1' }, 't2_zayavka_kirimlar_v1', {}],
     ['to‘langanlar', { soro: 'zayavka_tolangan_v1' }, 't2_zayavka_tolangan_v1', {}],
+    ['to‘langanlar: qidiruv', { soro: 'zayavka_tolangan_v1', qidiruv: ' sement ' }, 't2_zayavka_tolangan_v1', { p_qidiruv: 'sement' }],
     ['kirimlar: obyekt', { soro: 'zayavka_kirimlar_v1', obyekt_id: 5 }, 't2_zayavka_kirimlar_v1', { p_obyekt_id: '5' }],
   ])('%s: actor sessiyadan, argumentlar imzoda bor', async (_n, body, fn, kut) => {
     const { json, rpc } = await chaqir('oqi', { ...body, kompaniya_id: 17, p_actor_id: 999 });

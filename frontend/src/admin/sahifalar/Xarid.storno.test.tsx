@@ -96,6 +96,14 @@ describe('Xarid — to‘lov belgisini qaytarish (buxgalter)', () => {
     fireEvent.click(tugma); await waitFor(() => expect(m.yoz).toHaveBeenCalledWith({ amal: 'zayavka_xarid_tolov_bekor_v1', kompaniya_id: 1, xarid_id: 9, sabab: 'boshqa xarid edi', operation_id: 'op-1' }));
     await waitFor(() => expect(m.navbat.mock.calls.length).toBeGreaterThan(1));
   });
+  it('30 tadan eskisi serverda qidiriladi; yopilgan oy sabab so‘raganda aytiladi', async () => {
+    m.navbat.mockResolvedValue(navbat({ tolov: true })); server({ zayavka_tolangan_v1: { ...TOLANGAN, jami: 45, xaridlar: [{ ...TOLANGAN.xaridlar[0], oy_yopiq: true }] } }); m.sora.mockResolvedValue(null);
+    render(<Xarid />); fireEvent.click(await screen.findByRole('button', { name: 'To‘langan xaridlar' }));
+    const karta = await screen.findByTestId('tolangan-karta'); expect(karta.textContent).toContain('oy yopilgan');
+    fireEvent.click(within(karta).getByRole('button', { name: 'To‘lov belgisini qaytarish' })); await waitFor(() => expect(m.sora.mock.calls.at(-1)?.[0].matn).toContain('oy yopilgan'));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Xaridni qidirish' }), { target: { value: ' Alfa ' } }); fireEvent.click(screen.getByRole('button', { name: 'Qidirish' }));
+    await waitFor(() => expect(m.oqi.mock.calls.some((c) => JSON.stringify(c).includes('Alfa') && !JSON.stringify(c).includes(' Alfa '))).toBe(true));
+  });
   it('to‘lov huquqi yo‘q odamda bo‘lim ko‘rinmaydi; to‘langan xarid stornosi buxgalterga yo‘llaydi', async () => {
     m.navbat.mockResolvedValue(navbat({ qabul: true })); server({ zayavka_kirimlar_v1: KIRIMLAR }); m.yoz.mockResolvedValue({ ok: false, code: 'TOLANGAN' });
     const oyna = await oynagacha(); expect(screen.queryByTestId('tolangan-xaridlar')).toBeNull();

@@ -80,7 +80,8 @@ function Bogin({ kompaniyaId, javob, boglash, yangila }: { kompaniyaId: number; 
         {xato && <p className="m-0 text-danger" role="alert">{xato}</p>}
       </Qadam>
       <Qadam nom={t('Xarid')}>
-        {z.xaridlar?.map((x) => <div key={x.id}>№{x.id} · {x.yetkazuvchi} · {n(x.miqdor)} {x.birligi} · {t(XARID_HOLAT[x.holat] ?? x.holat)}{narx(x.narx, javob.narxOchiq.xarid)}</div>)}
+        {z.xaridlar?.map((x) => <div key={x.id}>№{x.id} · {x.yetkazuvchi} · {n(x.miqdor)} {x.birligi} · {t(XARID_HOLAT[x.holat] ?? x.holat)}{narx(x.narx, javob.narxOchiq.xarid)}
+          {x.tolovBekorlar?.map((b, i) => <div key={i} className="text-warn">{t('To‘lov belgisi qaytarilgan')}{b.vaqt ? ' · ' + sanaFormatla(b.vaqt) : ''} · {b.sabab ?? '—'}</div>)}</div>)}
         {z.buyurtmalar?.map((b) => <div key={'b' + b.qator_id}>{t('buyurtma №{n}', { n: b.buyurtma_id })} · {b.yetkazuvchi ?? '—'} · {n(b.miqdor)} {b.birligi} · {t(BUYURTMA_HOLAT_NOMI[b.holat as BuyurtmaHolat] ?? b.holat)}{narx(b.narx, javob.narxOchiq.buyurtma)}</div>)}
         {!z.xaridlar && !z.buyurtmalar && <Yoq />}
       </Qadam>

@@ -97,6 +97,9 @@ export const omborYoz = (k: number, s: number, y: YozInput) =>
   chaqir<{ ok: true; takror?: boolean; harakat_id: number; qoldiq_keyin?: number; kochirildi?: boolean }>({ amal: 'yoz', ...asos(k, s), ...y });
 export const omborTuzat = (k: number, s: number, p: { harakat_id: number; yangi: Record<string, unknown> | null; sabab: string; operation_id: string }) =>
   chaqir<{ ok: true; takror?: boolean; teskari_id: number; yangi_id?: number }>({ amal: 'tuzat', ...asos(k, s), ...p });
+/** Ombor kirimini zayavkaning yetkazilganiga qo'shish (server yozuvdan tekshiradi; har kirim bir marta). Ruxsat ombor kirimi bilan bir xil. */
+export const omborZayavkaKeldi = (k: number, s: number, harakatId: number, zayavkaId: number) =>
+  chaqir<{ ok: true; status: string; delivered_qty: number; takror?: boolean }>({ amal: 'zayavka_keldi', ...asos(k, s), harakat_id: harakatId, zayavka_id: zayavkaId });
 /** Kirim storno qilingach zayavka holatini qaytarish (server yozuvdan tekshiradi; har kirim uchun bir marta). */
 export const omborZayavkaQaytar = (k: number, s: number, harakatId: number, zayavkaId: number | null) =>
   chaqir<{ ok: true; status: string | null; takror?: boolean }>({ amal: 'zayavka_qaytar', ...asos(k, s), harakat_id: harakatId, zayavka_id: zayavkaId });

@@ -10,8 +10,8 @@ import { t, raqamFormatla } from '../../i18n/til';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { yangiOperationId } from '../../api/supabase';
-import { omborTuzat, omborYoz, omborZayavkaQaytar } from '../../api/t2-ombor';
-import { sbZayavkaHolatYoz, sbZayavkalarOl, type ProcurementRequest, type ProcurementStatus } from '../../api/t2-zayavka';
+import { omborTuzat, omborYoz, omborZayavkaKeldi, omborZayavkaQaytar } from '../../api/t2-ombor';
+import { sbZayavkalarOl, type ProcurementRequest, type ProcurementStatus } from '../../api/t2-zayavka';
 import { xaridKeldi, type XaridQator } from '../../api/t2-xarid';
 import { kirishNazoratYop, kirishNazoratYoz } from '../../api/t2-sifat';
 import { hujjatYukla } from '../../api/t2-hujjat-canonical';
@@ -36,21 +36,6 @@ const n = (x: number) => raqamFormatla(x, { maximumFractionDigits: 3 });
 const KUTILAYOTGAN: ReadonlySet<ProcurementStatus> = new Set(['approved', 'procurement', 'ordered', 'partially_delivered']);
 type Maydon = 'obyekt' | 'nom' | 'birlik' | 'keldi' | 'yaroqsiz';
 type Natija = { q: QabulKirish; farq: number | null; bandlar: string[]; harakatId: number | null; nazoratId: number | null; zayavkaId: number | null; xaridId: number | null };
-
-/** Zayavkani kelgan miqdor bo'yicha oldinga suradi: tasdiqlangan → xaridda → buyurtma → qisman/yetkazildi (server holat mashinasi). */
-async function zayavkaSur(kompaniyaId: number, z: ProcurementRequest, keldi: number): Promise<'delivered' | 'partially_delivered' | null> {
-  const jami = (z.deliveredQty ?? 0) + keldi;
-  const yakun = z.requestedQty != null && jami >= z.requestedQty ? 'delivered' as const : 'partially_delivered' as const;
-  let x = z;
-  const yol: ProcurementStatus[] = x.status === 'approved' ? ['procurement', 'ordered'] : x.status === 'procurement' ? ['ordered'] : [];
-  for (const s of yol) {
-    const r = await sbZayavkaHolatYoz(kompaniyaId, x, s);
-    if (!r.ok) return null;
-    x = { ...x, status: s, version: x.version + 1 };
-  }
-  const miqdor = yakun === 'delivered' && z.requestedQty != null ? z.requestedQty : jami;
-  return (await sbZayavkaHolatYoz(kompaniyaId, x, yakun, miqdor)).ok ? yakun : null;
-}
 
 export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onYozildi }: { kompaniyaId: number; skladId: number; skladNomi: string; boshObyektId?: number; onYozildi: () => void }) {
   const [obyektId, setObyektId] = useState<number | null>(boshObyektId ?? null);
@@ -173,9 +158,12 @@ export function QabulQilish({ kompaniyaId, skladId, skladNomi, boshObyektId, onY
         harakatId = Number(r.harakat_id) > 0 ? Number(r.harakat_id) : null;
         bandlar.push(t('Kirim «{ombor}» omboriga yozildi: qoldiq, harakatlar tarixi va sanoqda ko‘rinadi.', { ombor: skladNomi }));
         if (z) {
-          const h = await zayavkaSur(kompaniyaId, z, kel).catch(() => null);
-          if (h != null) zayavkaId = z.id;
-          bandlar.push(h === 'delivered' ? t('Zayavka «yetkazildi» bo‘ldi.') : h ? t('Zayavka «qisman yetkazildi» bo‘ldi.') : t('Zayavka holati o‘zgarmadi.'));
+          // Zayavkani server kirim yozuvining o'zidan suradi (omborchi ruxsati bilan): miqdor bu yerdan yuborilmaydi.
+          const h = harakatId != null ? await omborZayavkaKeldi(kompaniyaId, skladId, harakatId, z.id).catch(() => null) : null;
+          if (h?.ok) zayavkaId = z.id;
+          bandlar.push(h?.ok ? (h.status === 'delivered' ? t('Zayavka «yetkazildi» bo‘ldi.') : t('Zayavka «qisman yetkazildi» bo‘ldi.'))
+            : h?.code === 'BIRLIK_FARQ' ? t('Zayavka holati o‘zgarmadi: zayavka «{a}» da, kirim «{b}» da yozilgan.', { a: z.unit ?? '—', b: birlik.trim() })
+            : h?.code === 'MIGRATSIYA_YOQ' ? t('Zayavka holati o‘zgarmadi: bu amal serverda hali yoqilmagan.') : t('Zayavka holati o‘zgarmadi.'));
         }
       }
       let documentId: number | undefined;

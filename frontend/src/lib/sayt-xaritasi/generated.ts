@@ -1225,6 +1225,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_sklad_kirish_nazorat_yop_v1"
     },
     {
+      "amal": "yetkazuvchiga_qaytar_v1",
+      "rpc": "t2_yetkazuvchiga_qaytar_v1"
+    },
+    {
       "amal": "aosr_ijro_sxema_yoz_v1",
       "rpc": "t2_aosr_ijro_sxema_yoz_v1"
     },
