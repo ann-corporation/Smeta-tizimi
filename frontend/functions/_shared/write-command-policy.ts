@@ -26,6 +26,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   qator_ish_abc_tahrir_v2: 'smeta.write',
   qator_resurs_ish_zamena_v1: 'smeta.write',
   smeta_bolim_yarat_v1: 'smeta.write',
+  korrektirovka_yoz_v1: 'smeta.write',
   ish_kartasi_saqla_v1: 'smeta.write',
   ish_kartasi_arxiv_v1: 'smeta.write',
   ish_kartasi_ulush_saqla_v1: 'smeta.write',
