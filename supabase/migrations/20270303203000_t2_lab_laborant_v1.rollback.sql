@@ -1,8 +1,10 @@
 -- Rollback 20270303203000: funksiyalar oldingi ta'rifiga qaytadi, yangi funksiya/trigger/ustunlar olib tashlanadi.
--- Yo'qoladi: namunaning o'z protokoliga bog'i, protokoldagi o'lchov maydonlari (maydon), ilova belgilari (aosr_avto). Protokol, akt bog'i va fayllar QOLADI.
+-- Yo'qoladi: namunaning o'z protokoliga bog'i, protokoldagi o'lchov maydonlari (maydon), ilova belgilari (aosr_avto, aosr_taklif), varaqlar ro'yxati (varaqlar):
+--   ikkinchi va keyingi varaq protokoldan ko'rinmay qoladi, fayllarning o'zi hujjat reestrida QOLADI. Protokol, birinchi fayl va akt bog'i QOLADI.
 begin;
 drop trigger if exists t2_lab_aosr_ula_sorov_trg on public.t2_lab_sinov_sorov;
 drop trigger if exists t2_lab_aosr_ula_bog_trg on public.t2_aosr_bog;
+drop trigger if exists t2_lab_aosr_ula_davr_trg on public.t2_aosr;
 drop function if exists public.t2_lab_aosr_ilova_yoz_v1(bigint, bigint, bigint, bigint, text, uuid);
 drop function if exists public.t2_lab_aosr_ilova_v1(bigint, bigint, bigint);
 drop function if exists public.t2_lab_oz_protokol_v1(bigint, bigint, bigint, text, bigint, integer, bigint, bigint, jsonb, bigint[], uuid);
@@ -12,6 +14,9 @@ drop function if exists public._t2_lab_aosr_ula_trg();
 drop function if exists public._t2_lab_aosr_ula(bigint, bigint);
 drop function if exists public._t2_lab_aosr_bogla(bigint, bigint, bigint, text);
 drop function if exists public._t2_lab_aosr_nomzod(bigint);
+drop function if exists public._t2_lab_aosr_sabab(bigint, bigint);
+drop function if exists public._t2_lab_aosr_moslik(bigint, bigint);
+drop function if exists public._t2_lab_namuna_sana(bigint);
 drop function if exists public._t2_lab_aosr_ochiq(bigint, boolean);
 
 create or replace function public._t2_lab_rol_ok(p_rol text, p_amal text) returns boolean
@@ -123,8 +128,89 @@ begin
 end $y$;
 drop function if exists public._t2_lab_pul_korinadi(bigint, bigint, boolean);
 
+create or replace function public.t2_lab_sozlama_saqla_v1(p_actor_id bigint, p_kompaniya_id bigint, p_klass_talab jsonb, p_standart text, p_kutilgan_versiya integer)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_k text; v_v text; v_ver integer;
+begin
+  perform public._t2_lab_azo(p_actor_id, p_kompaniya_id, 'natija');
+  if p_klass_talab is null or jsonb_typeof(p_klass_talab) <> 'object' then return jsonb_build_object('ok', false, 'code', 'FORMAT', 'error', 'Talab jadvali noto‘g‘ri'); end if;
+  for v_k, v_v in select key, value from jsonb_each_text(p_klass_talab) loop
+    if v_k !~ '^B[0-9]{1,2}(,5)?(@([1-9]|1[0-9]|2[0-7]))?$' then return jsonb_build_object('ok', false, 'code', 'FORMAT', 'error', 'Klass noto‘g‘ri: ' || left(v_k, 20)); end if;
+    if v_v is null or v_v !~ '^[0-9]{1,3}(\.[0-9]+)?$' or v_v::numeric <= 0 or v_v::numeric >= 200 then
+      return jsonb_build_object('ok', false, 'code', 'QIYMAT', 'error', 'Talab 0 dan katta va 200 MPa dan kichik bo‘lsin: ' || v_k);
+    end if;
+  end loop;
+  select versiya into v_ver from public.t2_lab_sozlama where kompaniya_id = p_kompaniya_id for update;
+  if coalesce(v_ver, 0) <> coalesce(p_kutilgan_versiya, 0) then
+    return jsonb_build_object('ok', false, 'code', 'VERSIYA', 'error', 'Sozlama boshqa joyda o‘zgargan - qayta yuklang');
+  end if;
+  insert into public.t2_lab_sozlama (kompaniya_id, klass_talab, standart, yangilagan_actor_id)
+  values (p_kompaniya_id, p_klass_talab, nullif(btrim(left(coalesce(p_standart, ''), 200)), ''), p_actor_id)
+  on conflict (kompaniya_id) do update set klass_talab = excluded.klass_talab, standart = excluded.standart, versiya = public.t2_lab_sozlama.versiya + 1,
+    yangilagan_actor_id = excluded.yangilagan_actor_id, yangilandi = now()
+  returning versiya into v_ver;
+  return jsonb_build_object('ok', true, 'versiya', v_ver);
+end $$;
+
+create or replace function public._t2_tomon_lab_fayl_biriktir_v1(p_murojaat_id bigint, p_protokol_id bigint, p_actor_id bigint) returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare p public.t2_lab_protokol; v_doc bigint; v_bor boolean;
+begin
+  select * into p from public.t2_lab_protokol where id = p_protokol_id;
+  if not found or p.fayl_document_id is null or p.fayl_document_id !~ '^[0-9]{1,18}$' then return false; end if;
+  -- faqat protokol egasining o'z, to'liq saqlangan hujjati. raund = 0: pudratchining «Bajarildi» foto-daliliga sanalmaydi.
+  select d.id into v_doc from public.t2_document_registry d
+   where d.id = p.fayl_document_id::bigint and d.kompaniya_id = p.kompaniya_id and d.canonical_storage_status = 'stored';
+  if v_doc is null then return false; end if;
+  insert into public.t2_tomon_murojaat_hujjat (murojaat_id, document_id, kompaniya_id, raund, actor_id)
+  values (p_murojaat_id, v_doc, p.kompaniya_id, 0, p_actor_id) on conflict do nothing;
+  select exists (select 1 from public.t2_tomon_murojaat_hujjat h where h.murojaat_id = p_murojaat_id and h.document_id = v_doc) into v_bor;
+  return v_bor;
+end $$;
+
+do $varaq$
+declare x record; d text;
+begin
+  for x in select * from (values
+    ('public.t2_nazorat_aosr_korik_v1(bigint,bigint,bigint)', $q$'marka', p.marka, 'natija', p.natija, 'laboratoriya'$q$,
+      $q$'marka', p.marka, 'natija', p.natija, 'varaqlar', public._t2_lab_varaq_royxat(p.fayl_document_id, p.varaqlar, q.taqdim_etuvchi_kompaniya_id), 'laboratoriya'$q$),
+    ('public.t2_nazorat_qabul_v1(bigint,bigint,bigint,bigint,integer,integer)', $q$then p.fayl_document_id::bigint end) order by p.sana, p.id)$q$,
+      $q$then p.fayl_document_id::bigint end, 'varaqlar', case when y.yuborilgan then to_jsonb(public._t2_lab_varaqlar(p.fayl_document_id, p.varaqlar)) end) order by p.sana, p.id)$q$),
+    ('public.t2_tomon_hujjat_ol_v1(bigint,bigint)', $q$p.fayl_document_id = p_document_id::text$q$, $q$p_document_id = any (public._t2_lab_varaqlar(p.fayl_document_id, p.varaqlar))$q$),
+    ('public.t2_tomon_hujjat_ol_v1(bigint,bigint)', $q$d0 on d0.id = s.fayl_document_id
+     where s.fayl_document_id = p_document_id and$q$, $q$d0 on d0.id = p_document_id
+     where (s.fayl_document_id = p_document_id or exists (select 1 from public.t2_lab_protokol lp where lp.id = s.mirror_protokol_id and p_document_id = any (public._t2_lab_varaqlar(lp.fayl_document_id, lp.varaqlar)))) and$q$)
+  ) as z(f, eski, yangi) loop
+    d := pg_get_functiondef(x.f::regprocedure);
+    continue when position(x.yangi in d) = 0;
+    execute replace(d, x.yangi, x.eski);
+  end loop;
+end $varaq$;
+
+-- Ko'rinishdan ustun olib tashlash uchun qayta yaratiladi; o'qish ruxsati avvalgidek faqat service_role.
+drop view if exists public.t2_lab_protokol_reestr;
+create or replace view public.t2_lab_protokol_reestr as
+select p.id, p.kompaniya_id, p.obyekt_id, o.nom as obyekt, p.laboratoriya_id,
+       k.nom as laboratoriya, k.inn as laboratoriya_inn,
+       p.raqam, p.sana, p.sinov_turi, p.konstruksiya, p.marka, p.hajm, p.birlik,
+       p.natija, p.invoys_raqam, p.invoys_sana, p.summa, p.fayl_document_id,
+       p.izoh, p.holat, p.versiya, p.yaratildi, p.yangilandi,
+       coalesce((select array_agg(b.aosr_id order by b.aosr_id) from public.t2_lab_protokol_bog b
+                  where b.protokol_id = p.id and b.aosr_id is not null), '{}') as aosr_ids,
+       coalesce((select array_agg(b.qator_id order by b.qator_id) from public.t2_lab_protokol_bog b
+                  where b.protokol_id = p.id and b.qator_id is not null), '{}') as qator_ids
+from public.t2_lab_protokol p
+join public.t2_obyekt o on o.id = p.obyekt_id
+left join public.t2_kontragent k on k.id = p.laboratoriya_id;
+revoke all on public.t2_lab_protokol_reestr from public, anon, authenticated;
+grant select on public.t2_lab_protokol_reestr to service_role;
+drop function if exists public._t2_lab_varaq_royxat(text, bigint[], bigint);
+drop function if exists public._t2_lab_varaqlar(text, bigint[]);
+drop function if exists public._t2_lab_talab_ozgardi(bigint, bigint, text, jsonb, text);
+drop function if exists public._t2_lab_klass(text);
+
 alter table public.t2_lab_namuna drop column if exists qator_id, drop column if exists protokol7_id, drop column if exists protokol28_id;
-alter table public.t2_lab_protokol drop column if exists aosr_avto, drop column if exists maydon;
+alter table public.t2_lab_protokol drop column if exists aosr_avto, drop column if exists maydon, drop column if exists aosr_taklif, drop column if exists varaqlar;
 drop index if exists public.t2_lab_protokol_bog_qator_idx;
 
 -- Berilgan lab_sorov ruxsatlari yozuv sifatida qoladi, resurs yopilgani uchun ishlamaydi.
