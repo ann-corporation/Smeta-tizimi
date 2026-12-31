@@ -17,7 +17,8 @@ import {
 } from '../../lib/quruvchi/geodezist-hajm';
 import { Katta } from '../darvoza/qismlar';
 import { belgiAlmash } from './geodezist-qator';
-import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son, useGeoMalumot, useQoralama, type BolimProps } from './geodezist-umumiy';
+import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, lbl, Maydon, SababliAmal, son, useGeoMalumot, useQoralama } from './geodezist-umumiy';
+import { almashtir as alm, type Amal, type BolimProps } from './geodezist-turlar';
 import { RasmiyKorinish, type AsbobMalumot } from './sifat-korinish';
 
 export type HajmShakli = { raqam: string; sana: string; oldingi: string; joy: string; reja: boolean; izoh: string; asbob: AsbobMalumot; bajardi: string; kiritma: Kiritma };
@@ -33,7 +34,8 @@ export function HajmBolimi({ boshlangich, onShakl, ...p }: BolimProps & { boshla
   const q = useQoralama<HajmShakli>(`${kalit}:qoralama`);
   const [shakl, setShakl] = useState<HajmShakli | null>(boshlangich ?? null); const [band, setBand] = useState(false); const [hammasi, setHammasi] = useState(false);
   useEffect(() => { onShakl?.(!!shakl); }, [shakl, onShakl]);
-  const yozuvlar = d.data?.yozuvlar ?? []; const tayyor = { bajardi: p.men ?? '', asbob: p.asboblar[0] ?? BOSH_ASBOB };
+  const yozuvlar = d.data?.yozuvlar ?? []; const oxirgi = yozuvlar.find((y) => !y.bekor);
+  const tayyor = { bajardi: p.men ?? oxirgi?.bajardi ?? '', asbob: p.asboblar[0] ?? (oxirgi ? { nom: oxirgi.asbobNom, raqam: oxirgi.asbobRaqam ?? '', tekshiruv: oxirgi.asbobTekshiruv, amal: oxirgi.asbobAmal } : BOSH_ASBOB) };
   const yangi = (usul: HajmUsul) => setShakl({ raqam: keyingiRaqam(yozuvlar), sana: bugunToshkent(), oldingi: '', joy: '', reja: false, izoh: '', kiritma: boshKiritma(usul), ...tayyor });
   const davom = async (y: HajmYozuv) => {
     setBand(true); const r = await hajmKiritmaOl(kid, oid, y); setBand(false);
@@ -64,7 +66,7 @@ export function HajmBolimi({ boshlangich, onShakl, ...p }: BolimProps & { boshla
 }
 
 /* ───── Shakl ───── */
-function HajmForma({ bosh, asboblar, onHolat, onYop, onSaqla }: { bosh: HajmShakli; asboblar: readonly AsbobMalumot[]; onHolat: (h: HajmShakli) => void; onYop: () => void; onSaqla: (f: HajmYuki, fayl: File | null) => Promise<void> }) {
+function HajmForma({ bosh, asboblar, onHolat, onYop, onSaqla }: { bosh: HajmShakli; asboblar: readonly AsbobMalumot[]; onHolat: (h: HajmShakli) => void; onYop: () => void; onSaqla: Amal<[HajmYuki, File | null]> }) {
   const [h, setH] = useState(bosh); const [fayl, setFayl] = useState<File | null>(null); const [band, setBand] = useState(false); const [ogoh, setOgoh] = useState<string[]>([]); const [importXato, setImportXato] = useState<string | null>(null);
   const oz = (x: Partial<HajmShakli>) => { const y = { ...h, ...x }; setH(y); onHolat(y); };
   const k = h.kiritma; const hisob = useMemo(() => hajmHisobla(k), [k]); const bugun = bugunToshkent();
@@ -114,7 +116,6 @@ const Son = ({ nom, qiymat, onQiymat, belgi }: { nom: string; qiymat: string; on
 const Och = ({ nom, onClick }: { nom: string; onClick: () => void }) => <button type="button" aria-label={nom} onClick={onClick} className="grid h-11 w-11 shrink-0 place-items-center text-text-mute"><X size={18} aria-hidden="true" /></button>;
 
 function KiritmaMaydoni({ k, onOzgar }: { k: Kiritma; onOzgar: (k: Kiritma) => void }) {
-  const alm = <T,>(l: readonly T[], i: number, x: Partial<T>): T[] => l.map((y, j) => (j === i ? { ...y, ...x } : y));
   if (k.usul === 'setka') {
     const olcham = (u: number, q: number) => { if (u >= 2 && q >= 2 && u * q <= 2000) onOzgar(setkaOlchami(k, u, q)); };
     const sanoq = (nom: string, v: number, f: (n: number) => void) => <span className={lbl}>{nom}<span className="flex items-center gap-1"><button type="button" className="fz-btn h-12 w-12" aria-label={`${nom} −1`} onClick={() => f(v - 1)}>−</button><b className="min-w-8 text-center text-[18px] text-text">{v}</b><button type="button" className="fz-btn h-12 w-12" aria-label={`${nom} +1`} onClick={() => f(v + 1)}>+</button></span></span>;
@@ -164,7 +165,7 @@ function HajmKarta({ y, ishlar, kompaniyaId, obyektId, obyektNom, yozadi, band: 
   const bekor = async (sabab: string) => { setBand(true); const r = await hajmHolat({ kompaniyaId, hajmId: y.id, amal: 'bekor', malumot: { sabab } }); setBand(false); toast(r.ok ? t('Bekor qilindi.') : t(r.xato), r.ok ? 'ok' : 'danger'); if (r.ok) onOzgardi(); };
   return (
     <li className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-3" data-testid="hajm-karta">
-      <div className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold text-text">{y.joy}<span className="block text-[13px] font-normal text-text-dim">№ {y.raqam} · {kunMatn(y.oldingiSana)} → {kunMatn(y.sana)} · {t(USUL_NOMI[y.usul])}</span></span>{y.bekor ? <Belgi rang="danger">{t('bekor qilingan')}</Belgi> : reja ? <Belgi rang="dim">{t('Reja')}</Belgi> : null}</div>
+      <div className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold text-text">{y.joy}<span className="block text-[13px] font-normal text-text-dim">№ {y.raqam} · {kunMatn(y.oldingiSana)} → {kunMatn(y.sana)} · {t(USUL_NOMI[y.usul])}</span></span>{y.bekor && <Belgi rang="danger">{t('bekor qilingan')}</Belgi>}{!y.bekor && reja && <Belgi rang="dim">{t('Reja')}</Belgi>}</div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">{(['kesish', 'tokish', 'maydon'] as const).filter((o) => y[o] != null).map((o) => <span key={o} className="text-[14px] text-text-dim">{t(OLCHOV_NOMI[o])}: <b className="text-[17px] text-text">{son(y[o])} {birlikM(o)}</b></span>)}</div>
       {y.bekor ? <p className="m-0 text-[14px] text-text-dim">{y.bekor}</p> : <>
         {y.boglar.length > 0 && <ul className="m-0 flex list-none flex-col gap-2 p-0">{y.boglar.map((b) => <BogQatori key={b.id} b={b} />)}</ul>}

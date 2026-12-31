@@ -2,16 +2,11 @@
 import { useCallback, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import type { GeoOqish } from '../../api/t2-geodezist';
-import type { GeodezYuk } from '../../lib/quruvchi/geodezist-navbat';
 import { asbobYaroqli } from '../../lib/quruvchi/sifat';
 import { keshOqi, keshYoz } from '../../lib/usta/navbat';
 import { vaqtinchalikXato } from '../../api/t2-usta';
+import { jadvalFayli } from './geodezist-turlar';
 import type { AsbobMalumot } from './sifat-korinish';
-
-export type GeoYuk = Extract<GeodezYuk, { shakl: 'hajm' | 'chokish' }> extends infer U ? (U extends unknown ? Omit<U, 'aktorId' | 'aosrId' | 'qatorId' | 'ish' | 'navbatKaliti'> : never) : never;
-export type SaqlashNatija = { t: 'ketdi'; oshgan?: number } | { t: 'telefonda' } | { t: 'rad'; xato: string };
-/** Bo'limga tashqaridan beriladigan narsalar. `yubor` — telefonda navbat orqali, ofisda to'g'ridan-to'g'ri. */
-export type BolimProps = { kompaniyaId: number; obyektId: number; obyektNom: string; uid: number | null; men: string | null; asboblar: readonly AsbobMalumot[]; yozadi: boolean; yangilik?: number; yubor: (y: GeoYuk, fayl: File | null) => Promise<SaqlashNatija> };
 
 /** O'qish: aloqa yo'q bo'lsa oxirgi saqlangan ko'rinish (vaqti bilan); ruxsat rad etilsa eski ma'lumot ko'rsatilmaydi. */
 export function useGeoMalumot<T>(kalit: string, ol: () => Promise<GeoOqish<T>>, parse: (x: unknown) => T | null, yangilik: number) {
@@ -71,12 +66,6 @@ export function AsbobQismi({ asbob, bajardi, sana, asboblar, onAsbob, onBajardi 
   );
 }
 
-/** Excel dan ko'chirilgan jadval, CSV, TXT yoki xlsx (birinchi varaq) → matn. */
-export async function jadvalFayli(f: File): Promise<string> {
-  if (!/\.xlsx?$/i.test(f.name)) return f.text();
-  const XLSX = await import('xlsx'); const w = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-  return XLSX.utils.sheet_to_csv(w.Sheets[w.SheetNames[0]], { FS: '\t', rawNumbers: true, blankrows: false });
-}
 export function JadvalOqish({ namuna, onMatn }: { namuna: string; onMatn: (matn: string) => void }) {
   const [matn, setMatn] = useState(''); const [xato, setXato] = useState<string | null>(null);
   return (
@@ -102,6 +91,6 @@ export function SababliAmal({ nom, savol, band, onTasdiq }: { nom: string; savol
   return <span className="flex w-full flex-wrap gap-2"><input className={`${inp} flex-1`} aria-label={savol} placeholder={savol} value={s} maxLength={500} onChange={(e) => setS(e.target.value)} />
     <button type="button" className="fz-btn min-h-12" disabled={band || s.trim().length < 3} onClick={() => onTasdiq(s.trim())}>{t('Tasdiqlash')}</button><button type="button" className="fz-btn fz-btn--ghost min-h-12" onClick={() => setOch(false)}>{t('Yopish')}</button></span>;
 }
-export const EskiOgoh = ({ xato, eski, onQayta }: { xato: string | null; eski: number | null; onQayta: () => void }) => (!xato ? null : (
+export const EskiOgoh = ({ xato, eski, onQayta }: { xato: string | null; eski: number | null; onQayta: () => void }) => xato && (
   <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--warn-soft)] p-3 text-[14px] text-text"><span>{t(xato)}{eski != null && ` · ${t('Ro‘yxat {s} dagi holat.', { s: new Date(eski).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) })}`}</span>
-    <button type="button" className="fz-btn min-h-11" onClick={onQayta}>{t('Qayta urinish')}</button></div>));
+    <button type="button" className="fz-btn min-h-11" onClick={onQayta}>{t('Qayta urinish')}</button></div>);

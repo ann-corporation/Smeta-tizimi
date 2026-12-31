@@ -797,8 +797,9 @@ export const onRequestPost: PagesFunction<{
         if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
         q.set('p_obyekt_id', String(id));
       }
-      if (so.soro === 'aosr_ijro_geodezist_hajm_v1' && so.yozuv_id != null) {
-        const id = Number(so.yozuv_id);
+      const yozuvId = (so as Record<string, unknown>).yozuv_id;
+      if (so.soro === 'aosr_ijro_geodezist_hajm_v1' && yozuvId != null) {
+        const id = Number(yozuvId);
         if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "yozuv_id noto'g'ri" });
         q.set('p_yozuv_id', String(id));
       }

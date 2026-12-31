@@ -12,7 +12,8 @@ import { chokishOqi, chokishXulosa, otmetkaImport, yozishFarqi, type Chokish, ty
 import { sonOqi } from '../../lib/quruvchi/geodezist-hajm';
 import { chokishHujjat } from '../../lib/quruvchi/geodezist-hujjat';
 import { Katta } from '../darvoza/qismlar';
-import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, Maydon, SababliAmal, son, useGeoMalumot, useQoralama, type BolimProps, type GeoYuk } from './geodezist-umumiy';
+import { AsbobQismi, asbobXatosi, asbobYuki, Belgi, BOSH_ASBOB, EskiOgoh, inp, JadvalOqish, kunMatn, Maydon, SababliAmal, son, useGeoMalumot, useQoralama } from './geodezist-umumiy';
+import type { Amal, BolimProps, GeoYuk, HaYoq } from './geodezist-turlar';
 import { RasmiyKorinish, type AsbobMalumot } from './sifat-korinish';
 
 export type SiklShakli = { sana: string; reper: string; yuklama: string; izoh: string; asbob: AsbobMalumot; bajardi: string; otmetka: Record<string, string> };
@@ -26,7 +27,7 @@ export function ChokishBolimi({ boshlangich, onShakl, ...p }: BolimProps & { bos
   const d = useGeoMalumot<Chokish>(kalit, () => chokishOl(kid, oid), chokishOqi, p.yangilik ?? 0); const q = useQoralama<SiklShakli>(`${kalit}:qoralama`);
   const [shakl, setShakl] = useState<SiklShakli | null>(boshlangich ?? null); const [och, setOch] = useState<'marka' | 'hujjat' | null>(null); const [tahrir, setTahrir] = useState<number | null>(null); const [band, setBand] = useState(false);
   useEffect(() => { onShakl?.(!!shakl); }, [shakl, onShakl]);
-  const yubor = async (y: GeoYuk, ok: string): Promise<boolean> => {
+  const yubor = async (y: GeoYuk, ok: string): HaYoq => {
     setBand(true); const r = await p.yubor(y, null); setBand(false);
     if (r.t === 'rad') { toast(t(r.xato), 'danger'); return false; }
     d.yangila(); toast(r.t === 'telefonda' ? t('Telefonga yozildi, internet kelganda o‘zi ketadi') : r.oshgan ? t('Saqlandi. {n} ta markada cho‘kish loyihadagi chegaradan oshgan.', { n: r.oshgan }) : t(ok), r.t === 'telefonda' || r.oshgan ? 'warn' : 'ok'); return true;
@@ -63,7 +64,7 @@ export function ChokishBolimi({ boshlangich, onShakl, ...p }: BolimProps & { bos
           </li>))}</ul>}
         {c.sikllar.length > 0 && <section aria-label={t('O‘lchov sikllari')} className="flex flex-col gap-2"><h3 className="m-0 text-[15px] font-bold text-text">{t('O‘lchov sikllari')}</h3><ul className="m-0 flex list-none flex-col gap-2 p-0">{[...c.sikllar].reverse().map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[14px]" data-testid="sikl"><span className="min-w-0 text-text"><b>{kunMatn(s.sana)}</b> · {t('{n} ta marka', { n: s.olchovlar.filter((o) => o.h != null).length })}{s.yuklama && ` · ${s.yuklama}`}<span className="block text-[13px] text-text-dim">{t('Reper')}: {s.reper} · {s.asbobNom} · {s.bajardi}{s.izoh && ` · ${s.izoh}`}</span></span>
-            {s.bekor ? <Belgi rang="danger">{t('bekor qilingan')}: {s.bekor}</Belgi> : p.yozadi && <SababliAmal nom={t('Bekor qilish')} savol={t('Bekor qilish sababi')} band={band} onTasdiq={(sabab) => void yubor({ shakl: 'chokish', forma: { amal: 'bekor', malumot: { yozuv_id: s.id, sabab } } }, 'Bekor qilindi.')} />}</li>))}</ul></section>}
+            {s.bekor && <Belgi rang="danger">{t('bekor qilingan')}: {s.bekor}</Belgi>}{!s.bekor && p.yozadi && <SababliAmal nom={t('Bekor qilish')} savol={t('Bekor qilish sababi')} band={band} onTasdiq={(sabab) => void yubor({ shakl: 'chokish', forma: { amal: 'bekor', malumot: { yozuv_id: s.id, sabab } } }, 'Bekor qilindi.')} />}</li>))}</ul></section>}
       </>}
     </div>
   );
@@ -83,7 +84,7 @@ function ChokishChizigi({ m }: { m: Marka }) {
   );
 }
 
-function MarkaForma({ marka, band, onSaqla, onYop, onHolat }: { marka?: Marka; band: boolean; onSaqla: (m: MarkaYuki[]) => Promise<void>; onYop?: () => void; onHolat?: (sabab: string) => Promise<void> }) {
+function MarkaForma({ marka, band, onSaqla, onYop, onHolat }: { marka?: Marka; band: boolean; onSaqla: Amal<[MarkaYuki[]]>; onYop?: () => void; onHolat?: Amal<[string]> }) {
   const [nom, setNom] = useState(marka?.nom ?? ''); const [joy, setJoy] = useState(marka?.joy ?? ''); const [ch, setCh] = useState(marka?.chegaraMm != null ? String(marka.chegaraMm) : ''); const [manba, setManba] = useState(marka?.chegaraManba ?? '');
   /* Bir nechta marka birdan: «M1, M2, M3». Joyi keyin har birida yoziladi. */
   const nomlar = marka ? [nom.trim()].filter(Boolean) : [...new Set(nom.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean))]; const c = sonOqi(ch);
@@ -102,7 +103,7 @@ function MarkaForma({ marka, band, onSaqla, onYop, onHolat }: { marka?: Marka; b
   );
 }
 
-function SiklForma({ bosh, markalar, asboblar, band, onHolat, onYop, onSaqla }: { bosh: SiklShakli; markalar: readonly Marka[]; asboblar: readonly AsbobMalumot[]; band: boolean; onHolat: (h: SiklShakli) => void; onYop: () => void; onSaqla: (f: SiklYuki) => Promise<void> }) {
+function SiklForma({ bosh, markalar, asboblar, band, onHolat, onYop, onSaqla }: { bosh: SiklShakli; markalar: readonly Marka[]; asboblar: readonly AsbobMalumot[]; band: boolean; onHolat: (h: SiklShakli) => void; onYop: () => void; onSaqla: Amal<[SiklYuki]> }) {
   const [h, setH] = useState(bosh); const [xabar, setXabar] = useState<string[]>([]); const oz = (x: Partial<SiklShakli>) => { const y = { ...h, ...x }; setH(y); onHolat(y); };
   const yozilgan = markalar.filter((m) => (h.otmetka[m.id] ?? '').trim()); const buzuq = yozilgan.find((m) => Number.isNaN(sonOqi(h.otmetka[m.id]) ?? NaN));
   const xato = buzuq ? 'Raqam noto‘g‘ri' : !yozilgan.length ? 'Kamida bitta markaning otmetkasini yozing.' : !h.reper.trim() ? 'Qaysi reperdan o‘lchanganini yozing.' : asbobXatosi(h.asbob, h.bajardi, h.sana);

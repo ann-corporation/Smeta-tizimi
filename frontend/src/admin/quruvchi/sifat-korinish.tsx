@@ -28,7 +28,7 @@ import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
 import { KattaSon, NuqtaKatta, OlchovKatta } from './geodezist-qator';
 
 /** Asl fayl — kanonik yuklash (R2 + reyestr); fayl tanlanmagan bo‘lsa id = null. */
-async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
+export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
   if (!fayl) return { ok: true as const, id: null };
   const lr = await sbLoyihaUmumiy(kompaniyaId);
   if (!lr.ok || !lr.id) return { ok: false as const, xato: lr.error || 'Fayl uchun loyiha topilmadi' };

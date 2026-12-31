@@ -1,0 +1,698 @@
+{
+  "Hajm hisoblandi va saqlandi": {
+    "ru": "Объём посчитан и сохранён",
+    "en": "Volume calculated and saved"
+  },
+  "Yangi hajm hisobi": {
+    "ru": "Новый расчёт объёма",
+    "en": "New volume calculation"
+  },
+  "Hajm hisoblari": {
+    "ru": "Расчёты объёмов",
+    "en": "Volume calculations"
+  },
+  "Hali hajm hisobi yo‘q. Usulni tanlab birinchisini yozing.": {
+    "ru": "Расчётов объёма ещё нет. Выберите способ и внесите первый.",
+    "en": "No volume calculations yet. Choose a method and enter the first one."
+  },
+  "Joy nomini yozing (masalan: kotlovan, PK 0–PK 5)": {
+    "ru": "Укажите место (например: котлован, ПК 0–ПК 5)",
+    "en": "Enter the location (for example: pit, station 0 to 5)"
+  },
+  "Oldingi syomka sanasi hozirgisidan oldin bo‘lsin": {
+    "ru": "Дата предыдущей съёмки должна быть раньше текущей",
+    "en": "The previous survey date must be before the current one"
+  },
+  "Boshqa dastur natijasi uchun hisob faylini biriktiring.": {
+    "ru": "Для результата из другой программы приложите файл расчёта.",
+    "en": "Attach the calculation file for a result from another program."
+  },
+  "{n} ta nuqta o‘qildi.": {
+    "ru": "Прочитано точек: {n}.",
+    "en": "{n} points read."
+  },
+  "Nuqta setka tugunidan eng ko‘pi {n} m siljigan, hisob tugun bo‘yicha.": {
+    "ru": "Наибольшее смещение точки от узла сетки {n} м, расчёт ведётся по узлам.",
+    "en": "The largest offset of a point from a grid node is {n} m; the calculation uses the nodes."
+  },
+  "{n} ta tugun jadvalda yo‘q: otmetkasini yozing yoki «tashqarida» deb belgilang.": {
+    "ru": "В таблице нет узлов: {n}. Впишите отметку или отметьте «вне контура».",
+    "en": "{n} nodes are missing from the table: enter their levels or mark them as outside."
+  },
+  "Joyi": {
+    "ru": "Место",
+    "en": "Location"
+  },
+  "masalan: kotlovan, PK 0–PK 5": {
+    "ru": "например: котлован, ПК 0–ПК 5",
+    "en": "for example: pit, station 0 to 5"
+  },
+  "Nimani hisoblaysiz?": {
+    "ru": "Что считаете?",
+    "en": "What are you calculating?"
+  },
+  "Jadvalning {n}-qatori o‘qilmadi. Tuzatib qayta qo‘ying.": {
+    "ru": "Строка {n} таблицы не прочитана. Исправьте и вставьте снова.",
+    "en": "Row {n} of the table could not be read. Fix it and paste again."
+  },
+  "H1 — oldingi otmetka, H2 — hozirgi (yoki loyiha) otmetka, metrda.": {
+    "ru": "H1 — предыдущая отметка, H2 — текущая (или проектная) отметка, в метрах.",
+    "en": "H1 is the previous level, H2 is the current (or design) level, in metres."
+  },
+  "O‘rtacha qalinlik": {
+    "ru": "Средняя толщина",
+    "en": "Average thickness"
+  },
+  "Chegaradagi {n} ta katak uchburchak bo‘lib hisoblandi.": {
+    "ru": "Граничных ячеек, посчитанных как треугольник: {n}.",
+    "en": "{n} boundary cells were calculated as triangles."
+  },
+  "Syomka sanasi": {
+    "ru": "Дата съёмки",
+    "en": "Survey date"
+  },
+  "Oldingi syomka sanasi": {
+    "ru": "Дата предыдущей съёмки",
+    "en": "Previous survey date"
+  },
+  "Bo‘sh qolsa hajm ish boshidan beri deb olinadi. Shu davrda faktga yozilgani taklifdan ayiriladi.": {
+    "ru": "Если пусто, объём считается с начала работ. Уже внесённое в факт за этот период вычитается из предложения.",
+    "en": "If empty, the volume counts from the start of the work. What is already recorded for the period is deducted from the offer."
+  },
+  "Prorab tasdig‘ini kutmoqda": {
+    "ru": "Ждёт подтверждения прораба",
+    "en": "Waiting for the foreman"
+  },
+  "Faktga yozildi": {
+    "ru": "Записано в факт",
+    "en": "Recorded as actual"
+  },
+  "Prorab rad etdi": {
+    "ru": "Прораб отклонил",
+    "en": "Rejected by the foreman"
+  },
+  "faktda bor edi": {
+    "ru": "уже было в факте",
+    "en": "already recorded"
+  },
+  "Faktda o‘lchangandan kam emas: prorab bilan solishtiring": {
+    "ru": "В факте не меньше измеренного: сверьте с прорабом",
+    "en": "The recorded amount is not less than measured: check with the foreman"
+  },
+  "Faqat solishtirilgan": {
+    "ru": "Только сверено",
+    "en": "Compared only"
+  },
+  "Smeta bilan solishtirish": {
+    "ru": "Сверить со сметой",
+    "en": "Compare with the estimate"
+  },
+  "Smeta ishiga bog‘lash": {
+    "ru": "Связать с работой сметы",
+    "en": "Link to an estimate item"
+  },
+  "Keyingi syomka": {
+    "ru": "Следующая съёмка",
+    "en": "Next survey"
+  },
+  "Qism umumiy hajmdan katta bo‘lmasin.": {
+    "ru": "Часть не может быть больше общего объёма.",
+    "en": "The part cannot exceed the total volume."
+  },
+  "Tonnaga o‘tkazish uchun zichlikni va uning manbasini yozing.": {
+    "ru": "Для перевода в тонны укажите плотность и её источник.",
+    "en": "To convert to tonnes, enter the density and its source."
+  },
+  "Faktda o‘lchangandan kam emas: taklif yuborilmadi, farq kartada.": {
+    "ru": "В факте не меньше измеренного: предложение не отправлено, разница на карточке.",
+    "en": "The recorded amount is not less than measured: no offer was sent, the difference is on the card."
+  },
+  "Prorabga yuborildi. U tasdiqlagach faktga o‘tadi.": {
+    "ru": "Отправлено прорабу. После подтверждения попадёт в факт.",
+    "en": "Sent to the foreman. It becomes actual once confirmed."
+  },
+  "Solishtirildi": {
+    "ru": "Сверено",
+    "en": "Compared"
+  },
+  "Bu hisobda hajm 0: bog‘lash uchun narsa yo‘q.": {
+    "ru": "В этом расчёте объём 0: связывать нечего.",
+    "en": "The volume here is 0: there is nothing to link."
+  },
+  "Qaysi hajm?": {
+    "ru": "Какой объём?",
+    "en": "Which volume?"
+  },
+  "Qaysi smeta ishi?": {
+    "ru": "Какая работа сметы?",
+    "en": "Which estimate item?"
+  },
+  "Birligi mos ish topilmadi (hajm: m³ yoki t, maydon: m²).": {
+    "ru": "Работа с подходящей единицей не найдена (объём: м³ или т, площадь: м²).",
+    "en": "No item with a matching unit was found (volume: m³ or t, area: m²)."
+  },
+  "Shu ishga tegishli qismi, {b}": {
+    "ru": "Часть, относящаяся к этой работе, {b}",
+    "en": "Part that belongs to this item, {b}"
+  },
+  "Bo‘sh qolsa hammasi: {n}": {
+    "ru": "Если пусто, берётся всё: {n}",
+    "en": "If empty, all of it: {n}"
+  },
+  "Zichlik, t/m³": {
+    "ru": "Плотность, т/м³",
+    "en": "Density, t/m³"
+  },
+  "Zichlik manbasi": {
+    "ru": "Источник плотности",
+    "en": "Density source"
+  },
+  "laboratoriya bayonnomasi №": {
+    "ru": "протокол лаборатории №",
+    "en": "lab report No."
+  },
+  "Syomkada": {
+    "ru": "По съёмке",
+    "en": "Surveyed"
+  },
+  "Faktda (jami)": {
+    "ru": "В факте (всего)",
+    "en": "Recorded (total)"
+  },
+  "Prorabga fakt deb taklif qilish": {
+    "ru": "Предложить прорабу как факт",
+    "en": "Offer to the foreman as actual"
+  },
+  "Faqat solishtirish": {
+    "ru": "Только сверить",
+    "en": "Compare only"
+  },
+  "{n} mm ko‘tarildi": {
+    "ru": "поднялась на {n} мм",
+    "en": "rose {n} mm"
+  },
+  "{n} mm cho‘kdi": {
+    "ru": "осела на {n} мм",
+    "en": "settled {n} mm"
+  },
+  "Saqlandi. {n} ta markada cho‘kish loyihadagi chegaradan oshgan.": {
+    "ru": "Сохранено. Марок с осадкой выше проектного предела: {n}.",
+    "en": "Saved. Settlement exceeds the design limit at {n} marks."
+  },
+  "O‘lchov saqlandi": {
+    "ru": "Измерение сохранено",
+    "en": "Reading saved"
+  },
+  "Cho‘kish loyihadagi chegaradan oshgan": {
+    "ru": "Осадка превысила проектный предел",
+    "en": "Settlement exceeds the design limit"
+  },
+  "PTO va loyihachiga darhol xabar bering.": {
+    "ru": "Сразу сообщите ПТО и проектировщику.",
+    "en": "Tell the technical office and the designer right away."
+  },
+  "Sikllar": {
+    "ru": "Циклы",
+    "en": "Cycles"
+  },
+  "Tugallanmagan o‘lchov": {
+    "ru": "Незавершённое измерение",
+    "en": "Unfinished reading"
+  },
+  "Yangidan": {
+    "ru": "Заново",
+    "en": "Start over"
+  },
+  "Yangi o‘lchov": {
+    "ru": "Новое измерение",
+    "en": "New reading"
+  },
+  "Markalar saqlandi": {
+    "ru": "Марки сохранены",
+    "en": "Marks saved"
+  },
+  "Hali marka yo‘q. Avval kuzatuv markalarini qo‘shing, keyin birinchi o‘lchovni yozing.": {
+    "ru": "Марок ещё нет. Сначала добавьте осадочные марки, затем внесите первое измерение.",
+    "en": "No marks yet. Add the settlement marks first, then enter the first reading."
+  },
+  "Markalar": {
+    "ru": "Марки",
+    "en": "Marks"
+  },
+  "joyi yozilmagan": {
+    "ru": "место не указано",
+    "en": "location not given"
+  },
+  "Chegaradan oshgan": {
+    "ru": "Выше предела",
+    "en": "Over the limit"
+  },
+  "Chegara ichida": {
+    "ru": "В пределах",
+    "en": "Within the limit"
+  },
+  "Chegara yozilmagan": {
+    "ru": "Предел не указан",
+    "en": "No limit given"
+  },
+  "Ikkinchi o‘lchov kerak": {
+    "ru": "Нужно второе измерение",
+    "en": "A second reading is needed"
+  },
+  "Hali o‘lchanmagan": {
+    "ru": "Ещё не измерялась",
+    "en": "Not measured yet"
+  },
+  "Birinchi o‘lchov: {h} m, {s}": {
+    "ru": "Первое измерение: {h} м, {s}",
+    "en": "First reading: {h} m, {s}"
+  },
+  "Oxirgi siklda ({s})": {
+    "ru": "В последнем цикле ({s})",
+    "en": "In the last cycle ({s})"
+  },
+  "chegara {n} mm": {
+    "ru": "предел {n} мм",
+    "en": "limit {n} mm"
+  },
+  "Marka saqlandi": {
+    "ru": "Марка сохранена",
+    "en": "Mark saved"
+  },
+  "O‘lchov sikllari": {
+    "ru": "Циклы измерений",
+    "en": "Reading cycles"
+  },
+  "{n} ta marka": {
+    "ru": "марок: {n}",
+    "en": "{n} marks"
+  },
+  "Reper": {
+    "ru": "Репер",
+    "en": "Benchmark"
+  },
+  "{nom}: cho‘kish vaqt bo‘yicha, oxirgisi {n} mm": {
+    "ru": "{nom}: осадка по времени, последняя {n} мм",
+    "en": "{nom}: settlement over time, latest {n} mm"
+  },
+  "Marka nomini yozing.": {
+    "ru": "Укажите имя марки.",
+    "en": "Enter the mark name."
+  },
+  "Raqam noto‘g‘ri": {
+    "ru": "Неверное число",
+    "en": "Invalid number"
+  },
+  "Chegara loyihadan olinadi: qaysi varaq yoki hujjatdan ekanini yozing.": {
+    "ru": "Предел берётся из проекта: укажите лист или документ.",
+    "en": "The limit comes from the design: enter the sheet or document."
+  },
+  "Marka nomi": {
+    "ru": "Имя марки",
+    "en": "Mark name"
+  },
+  "Marka nomlari (vergul bilan)": {
+    "ru": "Имена марок (через запятую)",
+    "en": "Mark names (comma separated)"
+  },
+  "Loyihadagi chegara, mm": {
+    "ru": "Предел по проекту, мм",
+    "en": "Design limit, mm"
+  },
+  "Qaysi varaqdan": {
+    "ru": "С какого листа",
+    "en": "From which sheet"
+  },
+  "Chegarani bilmasangiz bo‘sh qoldiring: tizim o‘zidan qo‘ymaydi.": {
+    "ru": "Если предел неизвестен, оставьте пустым: система сама его не подставит.",
+    "en": "If you do not know the limit, leave it empty: the system will not fill it in."
+  },
+  "Marka yo‘qolgan": {
+    "ru": "Марка утрачена",
+    "en": "Mark lost"
+  },
+  "Ortiqcha marka": {
+    "ru": "Лишняя марка",
+    "en": "Extra mark"
+  },
+  "Kamida bitta markaning otmetkasini yozing.": {
+    "ru": "Впишите отметку хотя бы одной марки.",
+    "en": "Enter the level of at least one mark."
+  },
+  "Qaysi reperdan o‘lchanganini yozing.": {
+    "ru": "Укажите, от какого репера измерено.",
+    "en": "Enter the benchmark used."
+  },
+  "{n} ta marka o‘qildi.": {
+    "ru": "Прочитано марок: {n}.",
+    "en": "{n} marks read."
+  },
+  "Ro‘yxatda yo‘q: {r}": {
+    "ru": "Нет в списке: {r}",
+    "en": "Not in the list: {r}"
+  },
+  "{n} ta qator o‘qilmadi.": {
+    "ru": "Не прочитано строк: {n}.",
+    "en": "{n} rows could not be read."
+  },
+  "Qaysi reperdan": {
+    "ru": "От какого репера",
+    "en": "From which benchmark"
+  },
+  "Shu kungacha qurilgani (yuklama)": {
+    "ru": "Построено на эту дату (нагрузка)",
+    "en": "Built so far (load)"
+  },
+  "masalan: 3-qavat plitasi quyilgan": {
+    "ru": "например: залита плита 3-го этажа",
+    "en": "for example: 3rd floor slab poured"
+  },
+  "{nom} otmetkasi, m": {
+    "ru": "Отметка {nom}, м",
+    "en": "Level of {nom}, m"
+  },
+  "Birinchisidan": {
+    "ru": "От первого",
+    "en": "From the first"
+  },
+  "oldingisidan": {
+    "ru": "от предыдущего",
+    "en": "from the previous"
+  },
+  "chegaradan oshdi": {
+    "ru": "выше предела",
+    "en": "over the limit"
+  },
+  "O‘lchanmagan markani bo‘sh qoldiring: «o‘lchanmagan» bo‘lib yoziladi.": {
+    "ru": "Неизмеренную марку оставьте пустой: она запишется как «не измерена».",
+    "en": "Leave an unmeasured mark empty: it is recorded as not measured."
+  },
+  "Jadvaldan o‘qish (Excel, CSV, asbob fayli)": {
+    "ru": "Прочитать из таблицы (Excel, CSV, файл прибора)",
+    "en": "Read from a table (Excel, CSV, instrument file)"
+  },
+  "Ustunlar tartibi": {
+    "ru": "Порядок столбцов",
+    "en": "Column order"
+  },
+  "Jadvalni shu yerga qo‘ying": {
+    "ru": "Вставьте таблицу сюда",
+    "en": "Paste the table here"
+  },
+  "O‘lchov va hisob": {
+    "ru": "Измерения и расчёты",
+    "en": "Readings and calculations"
+  },
+  "Syomkadan hajm": {
+    "ru": "Объём по съёмке",
+    "en": "Volume from survey"
+  },
+  "Cho‘kish kuzatuvi": {
+    "ru": "Наблюдение за осадкой",
+    "en": "Settlement monitoring"
+  },
+  "Kvadratlar (setka)": {
+    "ru": "Квадраты (сетка)",
+    "en": "Squares (grid)"
+  },
+  "Ko‘ndalang kesimlar": {
+    "ru": "Поперечные сечения",
+    "en": "Cross sections"
+  },
+  "Qatlam qalinligi": {
+    "ru": "Толщина слоя",
+    "en": "Layer thickness"
+  },
+  "Boshqa dastur natijasi": {
+    "ru": "Результат другой программы",
+    "en": "Result from another program"
+  },
+  "Kotlovan, maydon tekislash: har tugunda ikki otmetka.": {
+    "ru": "Котлован, планировка: две отметки в каждом узле.",
+    "en": "Pit, site grading: two levels at each node."
+  },
+  "Yo‘l, transheya, kanal: har piketda kesim.": {
+    "ru": "Дорога, траншея, канал: сечение на каждом пикете.",
+    "en": "Road, trench, canal: a section at each station."
+  },
+  "Yo‘l asosi, qum yoki shag‘al to‘shama: maydon va qalinlik.": {
+    "ru": "Основание дороги, песчаная или щебёночная подушка: площадь и толщина.",
+    "en": "Road base, sand or gravel bed: area and thickness."
+  },
+  "Hajm Credo, Civil 3D kabi dasturda chiqqan: faylini biriktiring.": {
+    "ru": "Объём получен в программе типа Credo, Civil 3D: приложите файл.",
+    "en": "The volume came from a program such as Credo or Civil 3D: attach the file."
+  },
+  "Qazish": {
+    "ru": "Выемка",
+    "en": "Cut"
+  },
+  "To‘kish": {
+    "ru": "Насыпь",
+    "en": "Fill"
+  },
+  "Otmetka yozilmagan": {
+    "ru": "Отметка не указана",
+    "en": "Level is missing"
+  },
+  "Kesimda kamida ikki nuqta kerak": {
+    "ru": "В сечении нужны минимум две точки",
+    "en": "A section needs at least two points"
+  },
+  "Masofalar chapdan o‘ngga oshib borsin": {
+    "ru": "Расстояния должны возрастать слева направо",
+    "en": "Distances must increase from left to right"
+  },
+  "Setka qadamini yozing (m)": {
+    "ru": "Укажите шаг сетки (м)",
+    "en": "Enter the grid step (m)"
+  },
+  "Setka kamida 2 × 2 tugun bo‘lsin": {
+    "ru": "Сетка должна быть не меньше 2 × 2 узлов",
+    "en": "The grid needs at least 2 × 2 nodes"
+  },
+  "Birorta to‘liq katak yo‘q": {
+    "ru": "Нет ни одной полной ячейки",
+    "en": "There is no complete cell"
+  },
+  "Kamida ikki kesim kerak": {
+    "ru": "Нужно минимум два сечения",
+    "en": "At least two sections are needed"
+  },
+  "Piket masofasini yozing (m)": {
+    "ru": "Укажите расстояние пикета (м)",
+    "en": "Enter the station distance (m)"
+  },
+  "Piketlar oshib borsin": {
+    "ru": "Пикеты должны возрастать",
+    "en": "Stations must increase"
+  },
+  "Kesim yuzasi yozilmagan (yo‘q bo‘lsa 0 yozing)": {
+    "ru": "Площадь сечения не указана (если её нет, впишите 0)",
+    "en": "Section area is missing (enter 0 if there is none)"
+  },
+  "Maydonni yoki uzunlik va enini yozing": {
+    "ru": "Укажите площадь или длину и ширину",
+    "en": "Enter the area, or the length and width"
+  },
+  "Kamida bitta o‘lchov kerak": {
+    "ru": "Нужно хотя бы одно измерение",
+    "en": "At least one reading is needed"
+  },
+  "Qatlam usti tagidan past chiqdi": {
+    "ru": "Верх слоя оказался ниже низа",
+    "en": "The top of the layer is below its bottom"
+  },
+  "Qatlam qalinligi 0": {
+    "ru": "Толщина слоя 0",
+    "en": "Layer thickness is 0"
+  },
+  "Dastur nomini yozing": {
+    "ru": "Укажите название программы",
+    "en": "Enter the program name"
+  },
+  "Hajmni yozing": {
+    "ru": "Укажите объём",
+    "en": "Enter the volume"
+  },
+  "Jadvalda o‘qiladigan qator topilmadi": {
+    "ru": "В таблице нет читаемых строк",
+    "en": "No readable rows were found in the table"
+  },
+  "Nuqtalar bu qadamli setkaga tushmadi: qadamni yozib qayta o‘qing": {
+    "ru": "Точки не легли на сетку с таким шагом: укажите шаг и прочитайте снова",
+    "en": "The points do not fit a grid with this step: enter the step and read again"
+  },
+  "Ikki nuqta bitta tugunga tushdi: setka qadamini tekshiring": {
+    "ru": "Две точки попали в один узел: проверьте шаг сетки",
+    "en": "Two points fell on one node: check the grid step"
+  },
+  "Sana kelajakda bo‘lmasin, oldingi syomka sanasi hozirgisidan oldin bo‘lsin.": {
+    "ru": "Дата не может быть в будущем, а предыдущая съёмка должна быть раньше текущей.",
+    "en": "The date cannot be in the future, and the previous survey must be before the current one."
+  },
+  "Bitta otmetkasi yozilmagan nuqta bor. Yozing yoki «tashqarida» deb belgilang.": {
+    "ru": "Есть точка без одной из отметок. Впишите её или отметьте «вне контура».",
+    "en": "A point is missing one of its levels. Enter it or mark the point as outside."
+  },
+  "O‘lchamlar to‘liq emas: setka qadami, kesimlar tartibi yoki maydonni tekshiring.": {
+    "ru": "Размеры неполные: проверьте шаг сетки, порядок сечений или площадь.",
+    "en": "The dimensions are incomplete: check the grid step, section order or area."
+  },
+  "Raqamlardan biri noto‘g‘ri yozilgan.": {
+    "ru": "Одно из чисел записано неверно.",
+    "en": "One of the numbers is not valid."
+  },
+  "Qatlam usti otmetkasi tagidan past chiqdi. Otmetkalarni tekshiring.": {
+    "ru": "Отметка верха слоя ниже отметки низа. Проверьте отметки.",
+    "en": "The top level of the layer is below the bottom level. Check the levels."
+  },
+  "Bu hisobda tanlangan tomon (qazish, to‘kish yoki maydon) hajmi yo‘q.": {
+    "ru": "В этом расчёте нет объёма для выбранной части (выемка, насыпь или площадь).",
+    "en": "This calculation has no volume for the chosen part (cut, fill or area)."
+  },
+  "Ish birligi tanlangan o‘lchovga to‘g‘ri kelmaydi (hajm: m³ yoki t, maydon: m²).": {
+    "ru": "Единица работы не подходит к выбранному измерению (объём: м³ или т, площадь: м²).",
+    "en": "The item unit does not match the chosen measure (volume: m³ or t, area: m²)."
+  },
+  "Bu ish bo‘yicha taklif allaqachon yuborilgan.": {
+    "ru": "Предложение по этой работе уже отправлено.",
+    "en": "An offer for this item has already been sent."
+  },
+  "Loyiha sirtigacha hisoblangan hajm reja: faktga taklif qilinmaydi.": {
+    "ru": "Объём до проектной поверхности это план: в факт он не предлагается.",
+    "en": "A volume calculated to the design surface is a plan: it is not offered as actual."
+  },
+  "Shu davrda bu ish bo‘yicha tasdiq kutayotgan boshqa hajm bor. Avval prorab uni hal qilsin, keyin yuboring.": {
+    "ru": "За этот период по этой работе уже есть объём, ждущий подтверждения. Пусть прораб сначала решит по нему, затем отправьте.",
+    "en": "Another volume for this item and period is waiting for confirmation. Let the foreman decide on it first, then send."
+  },
+  "Hajm faktga o‘tgan. Avval prorab faktni bekor qilsin.": {
+    "ru": "Объём уже в факте. Сначала прораб должен отменить факт.",
+    "en": "The volume is already recorded as actual. The foreman must cancel that first."
+  },
+  "Yozuv topilmadi yoki bekor qilingan.": {
+    "ru": "Запись не найдена или отменена.",
+    "en": "The record was not found or was cancelled."
+  },
+  "Bu nomli marka shu obyektda bor.": {
+    "ru": "Марка с таким именем на объекте уже есть.",
+    "en": "A mark with this name already exists on this site."
+  },
+  "Marka topilmadi. Ro‘yxatni yangilang.": {
+    "ru": "Марка не найдена. Обновите список.",
+    "en": "Mark not found. Refresh the list."
+  },
+  "Yo‘qolgan markaga o‘lchov yozib bo‘lmaydi.": {
+    "ru": "По утраченной марке измерение внести нельзя.",
+    "en": "You cannot enter a reading for a lost mark."
+  },
+  "Bu markada o‘lchov bor: o‘chirilmaydi, «yo‘qolgan» deb belgilang.": {
+    "ru": "По этой марке есть измерения: её нельзя удалить, отметьте как «утрачена».",
+    "en": "This mark has readings: it cannot be removed, mark it as lost."
+  },
+  "Bu kunda o‘lchov sikli bor.": {
+    "ru": "На эту дату цикл измерений уже есть.",
+    "en": "There is already a reading cycle for this date."
+  },
+  "Syomka hajmi yuborilgandan keyin shu davrga fakt yozilgan yoki boshqa hajm birga tanlangan. Hajm ikki marta kirmasligi uchun syomka hajmini rad eting: geodezist qayta yuborsa farqi o‘zi hisoblanadi.": {
+    "ru": "После отправки объёма съёмки за этот период внесён факт или вместе выбран другой объём. Чтобы объём не попал дважды, отклоните объём съёмки: при повторной отправке геодезистом разница посчитается сама.",
+    "en": "After the survey volume was sent, an actual was recorded for the period or another volume was selected with it. To avoid counting twice, reject the survey volume: when the surveyor sends it again, the difference is calculated automatically."
+  },
+  "Marka qo‘shish": {
+    "ru": "Добавить марку",
+    "en": "Add a mark"
+  },
+  "oldin": {
+    "ru": "раньше",
+    "en": "before"
+  },
+  "Reja: loyiha sirtigacha": {
+    "ru": "План: до проектной поверхности",
+    "en": "Plan: down to the design surface"
+  },
+  "Qadam X, m": {
+    "ru": "Шаг X, м",
+    "en": "Step X, m"
+  },
+  "Qadam Y, m": {
+    "ru": "Шаг Y, м",
+    "en": "Step Y, m"
+  },
+  "Ustun": {
+    "ru": "Столбцы",
+    "en": "Columns"
+  },
+  "{n}-tugun tashqarida": {
+    "ru": "Узел {n} вне контура",
+    "en": "Node {n} is outside"
+  },
+  "tashqarida": {
+    "ru": "вне контура",
+    "en": "outside"
+  },
+  "{n}-kesim: boshidan masofa, m": {
+    "ru": "Сечение {n}: расстояние от начала, м",
+    "en": "Section {n}: distance from the start, m"
+  },
+  "{n}-kesimni olib tashlash": {
+    "ru": "Убрать сечение {n}",
+    "en": "Remove section {n}"
+  },
+  "Qazish yuzasi, m²": {
+    "ru": "Площадь выемки, м²",
+    "en": "Cut area, m²"
+  },
+  "To‘kish yuzasi, m²": {
+    "ru": "Площадь насыпи, м²",
+    "en": "Fill area, m²"
+  },
+  "{n}-nuqta masofa": {
+    "ru": "Точка {n}: расстояние",
+    "en": "Point {n}: distance"
+  },
+  "Otmetkalar bo‘yicha hisoblash": {
+    "ru": "Считать по отметкам",
+    "en": "Calculate from levels"
+  },
+  "+ Kesim": {
+    "ru": "+ Сечение",
+    "en": "+ Section"
+  },
+  "Eni, m": {
+    "ru": "Ширина, м",
+    "en": "Width, m"
+  },
+  "yoki maydoni, m²": {
+    "ru": "или площадь, м²",
+    "en": "or area, m²"
+  },
+  "Loyiha qalinligi, mm": {
+    "ru": "Проектная толщина, мм",
+    "en": "Design thickness, mm"
+  },
+  "{n}-nuqta qalinlik, mm": {
+    "ru": "Точка {n}: толщина, мм",
+    "en": "Point {n}: thickness, mm"
+  },
+  "Otmetkalar o‘rniga shurf yoki kerndan o‘lchangan qalinlikni (mm) yozsangiz ham bo‘ladi.": {
+    "ru": "Вместо отметок можно вписать толщину из шурфа или керна (мм).",
+    "en": "Instead of levels you can enter the thickness from a pit or core (mm)."
+  },
+  "Dastur nomi": {
+    "ru": "Название программы",
+    "en": "Program name"
+  },
+  "Qazish, m³": {
+    "ru": "Выемка, м³",
+    "en": "Cut, m³"
+  },
+  "To‘kish, m³": {
+    "ru": "Насыпь, м³",
+    "en": "Fill, m³"
+  },
+  "faktda": {
+    "ru": "в факте",
+    "en": "recorded"
+  }
+}

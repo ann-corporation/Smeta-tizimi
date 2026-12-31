@@ -1,0 +1,22 @@
+/** Hajm va cho'kish bo'limlarining turlari va jadval faylini o'qish (telefon va ofis uchun bitta). */
+import type { GeodezYuk } from '../../lib/quruvchi/geodezist-navbat';
+import type { AsbobMalumot } from './sifat-korinish';
+
+type Toza<U> = U extends unknown ? Omit<U, 'aktorId' | 'aosrId' | 'qatorId' | 'ish' | 'navbatKaliti'> : never;
+export type GeoYuk = Toza<Extract<GeodezYuk, { shakl: 'hajm' | 'chokish' }>>;
+export type SaqlashNatija = { t: 'ketdi'; oshgan?: number } | { t: 'telefonda' } | { t: 'rad'; xato: string };
+/** Bo'limga tashqaridan beriladigan narsalar. `yubor` — telefonda navbat orqali, ofisda to'g'ridan-to'g'ri. */
+export type BolimProps = { kompaniyaId: number; obyektId: number; obyektNom: string; uid: number | null; men: string | null; asboblar: readonly AsbobMalumot[]; yozadi: boolean; yangilik?: number; yubor: (y: GeoYuk, fayl: File | null) => Promise<SaqlashNatija> };
+/** Javobi kutiladigan amal (forma saqlangach yopiladi). */
+export type Amal<A extends unknown[]> = (...a: A) => Promise<void>;
+export type HaYoq = Promise<boolean>;
+
+/** Ro'yxatning bitta elementini almashtirish. */
+export const almashtir = <T,>(l: readonly T[], i: number, x: Partial<T>): T[] => l.map((y, j) => (j === i ? { ...y, ...x } : y));
+
+/** Excel dan ko'chirilgan jadval, CSV, TXT yoki xlsx (birinchi varaq) → matn. */
+export async function jadvalFayli(f: File): Promise<string> {
+  if (!/\.xlsx?$/i.test(f.name)) return f.text();
+  const XLSX = await import('xlsx'); const w = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+  return XLSX.utils.sheet_to_csv(w.Sheets[w.SheetNames[0]], { FS: '\t', rawNumbers: true, blankrows: false });
+}
