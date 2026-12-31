@@ -11,7 +11,7 @@ export type Rekvizit = { nom: string; toliq_nom: string | null; inn: string | nu
 /** Xaridor qabul qilgan buyurtma. `qabul_yozilgan=false` — qabul miqdori umuman yozilmagan: summa noma'lum (0 emas). */
 export type QabulQarzi = {
   buyurtma_id: number; xaridor_kompaniya_id: number; xaridor_nom: string; holat: 'qabul_qilindi_yakuniy' | 'qisman'; yaratildi: string; qqs_foiz: number | null;
-  yetkazish_narx: number | null; valyuta: string; tolov_sharti: string | null; qabul_yozilgan: boolean; qabul: Array<{ miqdor: number | null; narx: number | null }>;
+  yetkazish_narx: number | null; valyuta: string; tolov_sharti: string | null; qabul_yozilgan: boolean; qabul: Array<{ miqdor: number | null; narx: number | null; narx_qqs_bilan?: number | null }>;
 };
 type Javob<T> = ({ ok: true } & T) | { ok: false; error: string };
 

@@ -1,14 +1,15 @@
 /**
  * Xaridor bilan solishtirma (sof): yetkazuvchining o'z qabul qilingan buyurtmalari + xaridor ochgan to'lov holati. Buxgalteriya moduli shart emas.
- * Yangi pul formulasi yo'q: qatorSumma, yigindi2Qatiy, ayirma2 (hisob-yadro) va pulJuft. Noma'lum — null (0 emas); to'langan noma'lum bo'lsa qoldiq ham noma'lum.
+ * Yangi pul formulasi yo'q: yigindi2Qatiy, ayirma2 (hisob-yadro) va kelishuvJuft (hisob varag'i bilan bitta jami). Noma'lum — null (0 emas); to'langan noma'lum bo'lsa qoldiq ham noma'lum.
  */
 import type { QabulQarzi } from '../../api/t2-yetkazuvchi';
-import { ayirma2, qatorSumma, yigindi2Qatiy } from '../hisob-yadro';
-import { pulJuft, type PulJuft } from '../tender/pul';
+import { ayirma2, yigindi2Qatiy } from '../hisob-yadro';
+import { kelishuvJuft, pulJuft, type PulJuft } from '../tender/pul';
 import type { XaridorQarzi } from './qarz';
 
 /** Bitta buyurtmaning qabul qilingan summasi. Qabul miqdori yozilmagan yoki narx noma'lum — null. QQS stavkasi yozilmagan bo'lsa (to'g'ridan buyurtma) faqat QQSsiz summa ma'lum. */
-export const qabulJuft = (x: QabulQarzi): PulJuft => pulJuft(x.qabul_yozilgan ? yigindi2Qatiy(x.qabul.map((s) => qatorSumma(s.miqdor, s.narx))) : null, x.qqs_foiz);
+export const qabulJuft = (x: QabulQarzi): PulJuft => x.qabul_yozilgan
+  ? kelishuvJuft(x.qabul.map((s) => ({ miqdor: s.miqdor, narx: s.narx, narxQqsBilan: s.narx_qqs_bilan })), x.qqs_foiz) : pulJuft(null, x.qqs_foiz);
 export const qabulSummasi = (x: QabulQarzi): number | null => qabulJuft(x).qqsBilan;
 
 export type SolishtirmaQatori = { buyurtmaId: number; sana: string; holat: QabulQarzi['holat']; summa: number | null; yetkazish: number | null };

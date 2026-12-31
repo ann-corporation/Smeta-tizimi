@@ -96,7 +96,7 @@ export function tenderYuk(amal: string, so: Record<string, unknown>, actorId: nu
     }
     case 'tender_taklif_v2': {
       if (!rfq) return bad('rfq_id noto‘g‘ri');
-      const ql = qatorlar(so.qatorlar, 200, { rfq_qator_id: 'id', narx: 'son', muddat_kun: 'int', mavjud_miqdor: 'son', izoh: 'matn' });
+      const ql = qatorlar(so.qatorlar, 200, { rfq_qator_id: 'id', narx: 'son', narx_qqs_bilan: 'son', muddat_kun: 'int', mavjud_miqdor: 'son', izoh: 'matn' });
       if (!ql || ql.some((q) => q.rfq_qator_id == null || q.narx == null)) return bad('Har qator uchun rfq_qator_id va narx majburiy (narxsiz qator yuborilmaydi)');
       const s = obj(so.shart) ?? {};
       const yet = son(s.yetkazish_narx), qqs = son(s.qqs_foiz);

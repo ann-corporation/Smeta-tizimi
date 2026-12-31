@@ -4,8 +4,7 @@
  * Hisob: qabul qilingan miqdordan, qabulgacha «Предварительный счёт» buyurtma miqdorida (lib/yetkazuvchi/hisob-qatorlari). Nakladnaya: jo'natishda yozilgan raqam, sana, miqdor, transport, haydovchi.
  */
 import type { BuyurtmaTafsilot } from '../../api/t2-buyurtma';
-import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
-import { pulJuft } from '../../lib/tender/pul';
+import { kelishuvJuft, kelishuvQatorSumma, qqsliKelishuv } from '../../lib/tender/pul';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { izohTozasi, jonatmaOqi, sanaKo } from '../../lib/yetkazuvchi/jonatma';
@@ -35,8 +34,11 @@ export function RasmiyHujjat({ tur, kompaniyaId, kompaniyaNom, xaridorNom, tafsi
   const nomi = !h ? RH.yukxati : h.yakuniy ? RH.hisob : RH.hisobDastlabki;
   const jonatma = hisob ? null : jonatmaOqi(b.izoh, tafsilot.qatorlar);
   const qatorlar = h?.qatorlar ?? tafsilot.qatorlar.map((x, i) => ({ ...x, hisobMiqdor: jonatma?.miqdorlar[i] ?? x.miqdor }));
-  const summalar = qatorlar.map((x) => qatorSumma(x.hisobMiqdor, x.narx));
-  const jami = pulJuft(yigindi2Qatiy(summalar), b.qqs_foiz);
+  /* Narx QQS bilan kelishilgan bo'lsa ustunlar ham, jami ham o'sha narxdan: qarz va to'lov bilan bitta summa. */
+  const kelishuv = qatorlar.map((x) => ({ miqdor: x.hisobMiqdor, narx: x.narx, narxQqsBilan: x.narx_qqs_bilan }));
+  const qqsli = qqsliKelishuv(kelishuv);
+  const summalar = kelishuv.map((x) => kelishuvQatorSumma(x, qqsli));
+  const jami = kelishuvJuft(kelishuv, b.qqs_foiz);
   const farqBor = !hisob && qatorlar.some((x) => x.qabul_miqdor != null && (x.qabul_miqdor !== x.hisobMiqdor || x.qabul_holat === 'shikast'));
   const eslatma = h?.eslatma ? HISOB_ESLATMA[h.eslatma] : null;
   const miqdorYozilmagan = !hisob && (!jonatma || jonatma.miqdorlar.some((x) => x == null));
@@ -69,9 +71,9 @@ export function RasmiyHujjat({ tur, kompaniyaId, kompaniyaNom, xaridorNom, tafsi
       )}
       <div className="overflow-x-auto">
         <table>
-          <thead><tr>{RH.ustun.map((s, i) => <th key={s} className={i > 2 ? 'son' : undefined}>{s}</th>)}</tr></thead>
+          <thead><tr>{(qqsli ? RH.ustunQqsli : RH.ustun).map((s, i) => <th key={s} className={i > 2 ? 'son' : undefined}>{s}</th>)}</tr></thead>
           <tbody>{qatorlar.map((x, i) => (
-            <tr key={x.id}><td>{i + 1}</td><td>{x.nom}</td><td>{x.birlik}</td><td className="son"><FmtN val={x.hisobMiqdor} /></td><td className="son">{pul(x.narx)}</td><td className="son">{pul(summalar[i])}</td></tr>))}</tbody>
+            <tr key={x.id}><td>{i + 1}</td><td>{x.nom}</td><td>{x.birlik}</td><td className="son"><FmtN val={x.hisobMiqdor} /></td><td className="son">{pul(qqsli ? x.narx_qqs_bilan ?? null : x.narx)}</td><td className="son">{pul(summalar[i])}</td></tr>))}</tbody>
         </table>
       </div>
       <p className="m-0 text-right" data-testid="hujjat-jami">

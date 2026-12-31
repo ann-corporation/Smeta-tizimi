@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { FmtN } from '../../lib/format';
 import { t, tilLocale } from '../../i18n/til';
 import type { TenderHolat } from '../../lib/tender/holat';
-import { pulJuft } from '../../lib/tender/pul';
+import { pulJuft, type PulJuft } from '../../lib/tender/pul';
 import { TENDER_XATO_XABARI, type TenderTur } from '../../api/t2-tender';
 
 export const HOLAT_KO: Readonly<Record<TenderHolat, { nom: string; stamp: string }>> = {
@@ -34,8 +34,8 @@ export const MEZON_NOM: Readonly<Record<string, string>> = {
 };
 
 /** Asosiy raqam — QQS BILAN (egasi qoidasi), pastida QQS siz. Noma'lum — «kiritilmagan» (0 emas). */
-export function TenderPul({ ndsSiz, foiz, valyuta = 'UZS', kichik = false }: { ndsSiz: number | null | undefined; foiz: number | null | undefined; valyuta?: string; kichik?: boolean }) {
-  const p = pulJuft(ndsSiz, foiz);
+export function TenderPul({ ndsSiz, foiz, juft, valyuta = 'UZS', kichik = false }: { ndsSiz?: number | null; foiz?: number | null; /** tayyor juft (QQS bilan kelishilgan narx): qayta hisoblanmaydi */ juft?: PulJuft; valyuta?: string; kichik?: boolean }) {
+  const p = juft ?? pulJuft(ndsSiz, foiz);
   if (p.qqsBilan == null && p.qqsSiz == null) return <span className="text-text-mute">{t('kiritilmagan')}</span>;
   return (
     <span className="inline-flex flex-col leading-tight">
@@ -44,6 +44,18 @@ export function TenderPul({ ndsSiz, foiz, valyuta = 'UZS', kichik = false }: { n
         : <span className="text-[12px] text-text-mute">{t('QQS stavkasi noma’lum')}</span>}
       <span className="text-[11px] text-text-mute">{t('QQS siz')}: <FmtN val={p.qqsSiz} /></span>
     </span>
+  );
+}
+
+/** Narx qaysi usulda yoziladi. QQS stavkasi yozilmaguncha «QQS bilan» tanlanmaydi: QQSsiz qismi noma'lum bo'lib qoladi. */
+export function NarxUsuli({ qqsli, foiz, ozgardi }: { qqsli: boolean; foiz: number | null; ozgardi: (qqsli: boolean) => void }) {
+  const yopiq = foiz == null || foiz >= 100;
+  return (
+    <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0 text-[12.5px]" data-testid="narx-usuli"><legend className="p-0">{t('Narxlarni qanday yozasiz?')}</legend>
+      <label className="inline-flex items-center gap-1"><input type="radio" name="narx-usuli" checked={!qqsli} disabled={yopiq && !qqsli} onChange={() => ozgardi(false)} /> {t('QQS siz')}</label>
+      <label className="inline-flex items-center gap-1"><input type="radio" name="narx-usuli" checked={qqsli} disabled={yopiq} onChange={() => ozgardi(true)} /> {t('QQS bilan')}</label>
+      <span className="text-text-mute">{yopiq ? t('«QQS bilan» uchun avval QQS stavkasini yozing') : qqsli ? t('Hisobda jami aynan shu narxdan chiqadi: miqdor × narx') : ''}</span>
+    </fieldset>
   );
 }
 

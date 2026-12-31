@@ -13,7 +13,7 @@ import { faylIboralari, jadvalDDL, oqi, songiTarif } from './lib/migratsiya-yukl
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
-const G = { gacha: '20270302230000_z' };
+const G = { gacha: '20270302230000_z' }; // 10-bo'lim 20270303134000 ni ustiga qo'llaydi
 const J = JSON.stringify;
 const q = async (s, p = []) => (await db.query(s, p)).rows;
 const rpc = async (fn, ...a) => (await q(`select public.${fn}(${a.map((_, i) => `$${i + 1}`).join(',')}) r`, a))[0].r;
@@ -164,4 +164,64 @@ eq((await rpc('t2_yet_tolov_holati_v1', ...B)).qatorlar, [], 'begona to\'lov hol
 /* 9. Aloqa yopilsa: buyurtma va rekvizit yopiladi, yetkazuvchining o'z qarzi ko'rinib turadi */
 await db.exec("update t2_tomon_aloqa set holat = 'yopilgan'");
 eq([(await tafsil(Y)).code, (await rpc('t2_yet_rekvizit_v1', ...Y, BID)).code, (await rpc('t2_yet_qarz_v1', ...Y)).qatorlar.length], ['TOPILMADI', 'TOPILMADI', 1], 'aloqa yopilgach rekvizit yopiq, qarz yo\'qolmaydi');
+
+/* 10. QQS bilan kelishilgan narx (20270303134000): hisob, qarz va to'lov holati bitta summa; eski yozuvlar qayta hisoblanmaydi */
+await db.exec("update t2_tomon_aloqa set holat = 'faol'");
+const M = '20270303134000_t2_qqs_bilan_narx_v1';
+const YAMA = ['t2_tender_taklif_ber_v1', 't2_tender_golib_v1', 't2_tender_golib_v2', 't2_tender_tafsilot_v2', '_t2_buyurtma_yarat_ichki', 't2_buyurtma_tafsilot_v1', 't2_buyurtma_qabul_yakunla_v1', 't2_yet_qarz_v1'];
+const tariflar = () => q('select proname, pg_get_functiondef(oid) d from pg_proc where proname = any ($1) order by 1', [YAMA]);
+const oldingi = await tariflar(); const eskiQarz = J(await q('select * from t2_qarz_asos order by id'));
+await db.exec(songiTarif('_t2_pul_yaxlit_v1', 1, G).sql);
+await db.exec(`do $$ declare f record; begin for f in select oid::regprocedure x from pg_proc where proname = any ('{${YAMA}}') loop execute format('revoke all on function %s from public, anon, authenticated', f.x); end loop; end $$`);
+await db.exec(oqi(M + '.sql')); await db.exec(oqi(M + '.sql')); await db.exec(oqi(M + '.acceptance.sql'));
+eq(J((await q('select * from t2_qarz_asos order by id')).map(({ ...x }) => x)), eskiQarz, 'migratsiya mavjud qarz yozuviga tegmaydi (ikki marta qo\'llansa ham)');
+
+const elon = async (tur, qatorlar) => {
+  let x = await rpc('t2_tender_saqla_v1', ...X, op(), null, null, tur, 'taklif', [7], 100, new Date(Date.now() + 86400000).toISOString(), J({ sarlavha: 'Sinov', qqs_foiz: 12 }), J(qatorlar));
+  const id = x.id; for (const ga of ['tasdiqlashda', 'elon']) { x = await rpc('t2_tender_otish_v1', ...X, op(), id, x.versiya, ga); assert.equal(x.ok, true, J(x)); }
+  return [id, (await rpc('t2_tender_tafsilot_v2', ...Y, id))];
+};
+/** Taklif -> g'olib -> buyurtma -> topshirildi -> qabul -> yakunlash. Qaytadi: [buyurtma id, yakunlash javobi]. */
+const zanjir = async (id, qat, foiz, qabullar) => {
+  let x = await rpc('t2_tender_taklif_v2', ...Y, op(), id, J(qat), null, J({ qqs_foiz: foiz })); assert.equal(x.ok, true, J(x));
+  await db.exec(`update t2_birja_rfq set muddat = now() - interval '1 minute' where id = ${id}`);
+  x = await rpc('t2_tender_otish_v1', ...X, op(), id, (await q('select versiya from t2_birja_rfq where id = $1', [id]))[0].versiya, 'baholash'); assert.equal(x.ok, true, J(x));
+  const tk = (await rpc('t2_tender_tafsilot_v2', ...X, id)).takliflar.find((y) => y.holat === 'berildi').id;
+  x = await rpc('t2_tender_golib_v2', ...X, op(), id, x.versiya, J([{ taklif_id: tk }]), 'Yagona va mos taklif', true, null); assert.equal(x.ok, true, J(x));
+  const b = x.buyurtma_idlar[0]; const taf = () => rpc('t2_buyurtma_tafsilot_v1', ...Y, b); let y = await taf();
+  const ot = async (h) => { const w = await rpc('t2_buyurtma_otish_v1', ...Y, op(), b, y.buyurtma.versiya, h, null, null, null); assert.equal(w.ok, true, J(w)); y = await taf(); };
+  await ot('qabul_qilindi'); await ot('bajarilmoqda');
+  assert.equal((await rpc('t2_buyurtma_olish_yoz_v1', ...Y, op(), b, y.buyurtma.versiya, J({ manzil: 'Ombor' }))).ok, true); y = await taf(); await ot('tayyor'); await ot('topshirildi');
+  x = await rpc('t2_buyurtma_qabul_v1', ...X, op(), b, y.buyurtma.versiya, J(y.qatorlar.map((w, i) => ({ buyurtma_qator_id: w.id, qabul_miqdor: qabullar[i] }))), null, null); assert.equal(x.ok, true, J(x));
+  return [b, await rpc('t2_buyurtma_qabul_yakunla_v1', ...X, op(), b)];
+};
+const qarzi = async (b) => (await q('select a.hajm::float8 h, a.narx::float8 n, a.summa::float8 s from t2_qarz_asos a join t2_buyurtma_qator x on x.id = a.buyurtma_qator_id where x.buyurtma_id = $1 order by x.qator_no', [b])).map((x) => [x.h, x.n, x.s]);
+const holatida = async (b) => (await rpc('t2_yet_tolov_holati_v1', ...Y)).qatorlar.find((x) => x.buyurtma_id === b).qabul_qqs_bilan;
+const N12 = (x) => Math.round((x * 100) / 112 * 100) / 100;
+
+let [e1, t1] = await elon('material', [{ nom: 'Sement', birlik: 'т', miqdor: 25 }, { nom: 'Qum', birlik: 'м3', miqdor: 7.5 }]);
+eq(t1.rfq.qqs_bilan_narx, true, 'material so\'rovida narxni QQS bilan yozish mumkin');
+const [s1, s2] = t1.qatorlar.map((x) => x.id);
+const kod = async (id, qat, foiz) => { const x = await rpc('t2_tender_taklif_v2', ...Y, op(), id, J(qat), null, J({ qqs_foiz: foiz })); return [x.code, x.maydon]; };
+const YOMON = ['QATOR_NARX', 'narx_qqs_bilan'];
+eq(await kod(e1, [{ rfq_qator_id: s1, narx: 1000000, narx_qqs_bilan: 1150000 }], 12), YOMON, 'QQSsiz narx QQS bilan narxdan chiqmagan bo\'lsa rad');
+eq(await kod(e1, [{ rfq_qator_id: s1, narx: N12(1150000), narx_qqs_bilan: 1150000 }, { rfq_qator_id: s2, narx: 80000 }], 12), YOMON, 'bitta taklifda ikki usul aralashmaydi');
+eq(await kod(e1, [{ rfq_qator_id: s1, narx: 1, narx_qqs_bilan: 1.125 }], 12), YOMON, 'tiyindan mayda narx rad');
+const [b1, y1] = await zanjir(e1, [{ rfq_qator_id: s1, narx: N12(1150000), narx_qqs_bilan: 1150000 }, { rfq_qator_id: s2, narx: N12(89999.99), narx_qqs_bilan: 89999.99 }], 12, [25, 7.3333]);
+eq([y1.qarz_soni, await qarzi(b1)], [2, [[25, 1150000, 28750000], [7.3333, 89999.99, 659996.93]]], 'qarz: 25 x 1 150 000 = 28 750 000,00; qisman qabul 7,3333 x 89 999,99');
+eq(await holatida(b1), 29409996.93, 'to\'lov holati shu summani ko\'rsatadi');
+const o1 = (await rpc('t2_yet_qarz_v1', ...Y)).qatorlar.find((x) => x.buyurtma_id === b1);
+eq(o1.qabul.map((x) => [x.miqdor, x.narx_qqs_bilan]), [[25, 1150000], [7.3333, 89999.99]], 'yetkazuvchi ekrani ham shu narxni oladi');
+eq((await rpc('t2_buyurtma_tafsilot_v1', ...Y, b1)).buyurtma.summa_nds_siz, N12(28750000 + 674999.93), 'buyurtmaning QQSsiz jami umumiy summadan ajratilgan');
+eq([(await rpc('t2_buyurtma_qabul_yakunla_v1', ...X, op(), b1)).takror, (await qarzi(b1)).length], [true, 2], 'qayta yakunlash qarzni takrorlamaydi va o\'zgartirmaydi');
+
+let [e2, t2] = await elon('material', [{ nom: 'Sement', birlik: 'т', miqdor: 25 }]);
+const [b2] = await zanjir(e2, [{ rfq_qator_id: t2.qatorlar[0].id, narx: 1026785.71 }], 12, [25]);
+eq([await qarzi(b2), (await rpc('t2_buyurtma_tafsilot_v1', ...Y, b2)).qatorlar[0].narx_qqs_bilan], [[[25, 1150000, 28749999.88]], null], 'narx QQSsiz kelishilgan bo\'lsa hisob avvalgidek');
+let [e3, t3] = await elon('xizmat', [{ nom: 'Yuklash', birlik: 'т', miqdor: 5 }]);
+eq([t3.rfq.qqs_bilan_narx, await kod(e3, [{ rfq_qator_id: t3.qatorlar[0].id, narx: 100, narx_qqs_bilan: 112 }], 12)], [false, YOMON], 'materialdan boshqa so\'rovda bu usul yo\'q');
+
+await db.exec(oqi(M + '.rollback.sql'));
+eq(await tariflar(), oldingi, 'rollback: sakkiz funksiya aynan avvalgisi');
+eq([(await qarzi(b1))[0][2], (await q("select count(*)::int c from information_schema.columns where column_name = 'narx_qqs_bilan'"))[0].c], [28750000, 2], 'rollback yozilgan narx va qarzni o\'chirmaydi');
 console.log(`yetkazuvchi-toliq: ${n} tekshiruv o'tdi`);

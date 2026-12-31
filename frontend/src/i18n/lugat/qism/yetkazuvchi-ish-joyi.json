@@ -135,5 +135,11 @@
   "QQSsiz, QQS stavkasi noma’lum": { "ru": "без НДС, ставка НДС неизвестна", "en": "excl. VAT, VAT rate unknown" },
   "QQSsiz jami": { "ru": "Итого без НДС", "en": "Total excl. VAT" },
   "Ba’zi buyurtmalarda QQS stavkasi yozilmagan — QQS bilan qoldiq hisoblanmaydi": { "ru": "В некоторых заказах не указана ставка НДС — остаток с НДС не рассчитывается", "en": "Some orders have no VAT rate — the balance incl. VAT is not calculated" },
-  "Ro‘yxat shu orada o‘zgardi. Qayta saqlang.": { "ru": "Список за это время изменился. Сохраните ещё раз.", "en": "The list changed in the meantime. Save again." }
+  "Ro‘yxat shu orada o‘zgardi. Qayta saqlang.": { "ru": "Список за это время изменился. Сохраните ещё раз.", "en": "The list changed in the meantime. Save again." },
+  "Narxlarni qanday yozasiz?": { "ru": "Как указываете цены?", "en": "How do you enter prices?" },
+  "«QQS bilan» uchun avval QQS stavkasini yozing": { "ru": "Для цен с НДС сначала укажите ставку НДС", "en": "Enter the VAT rate first to use prices incl. VAT" },
+  "Hisobda jami aynan shu narxdan chiqadi: miqdor × narx": { "ru": "Итог в счёте считается именно от этой цены: количество × цена", "en": "The invoice total is taken from this exact price: quantity × price" },
+  "Narx kiritilmagan pozitsiya taklifga kirmaydi.": { "ru": "Позиция без цены в предложение не войдёт.", "en": "Items without a price are left out of the offer." },
+  "Birlik narxi (QQS bilan)": { "ru": "Цена за единицу (с НДС)", "en": "Unit price (incl. VAT)" },
+  "Narx (QQS bilan)": { "ru": "Цена (с НДС)", "en": "Price (incl. VAT)" }
 }

@@ -125,6 +125,17 @@ describe('hujjatlar: ikki alohida shakl', () => {
     await waitFor(() => expect(matn()).toContain('300000002'));
     expect(matn()).toContain('Предварительный счёт'); expect(screen.getByRole('alert').textContent).toContain('nizo');
   });
+  it('narx QQS bilan kelishilgan: hisobda ustun ham, jami ham o‘sha narxdan, qarz bilan tiyinigacha teng', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, natija: { ok: true, xaridor: { nom: 'Q', toliq_nom: null, inn: '300000002', manzil: null }, tolov_sharti: null, valyuta: 'UZS' } }))));
+    const d = tafsilot(null, 'qabul_qilindi_yakuniy');
+    const qatorlar = [{ id: 1, nom: 'Sement', birlik: 'т', miqdor: 25, narx: 1026785.71, narx_qqs_bilan: 1150000, qabul_miqdor: 25, qabul_holat: 'butun' }] as unknown as BuyurtmaTafsilot['qatorlar'];
+    render(<RasmiyHujjat tur="hisob" kompaniyaId={7} kompaniyaNom="B" xaridorNom="Q" tafsilot={{ ...d, qatorlar }} sana="2026-12-30" yop={() => {}} />);
+    await waitFor(() => expect(matn()).toContain('300000002'));
+    expect(matn()).toContain('Цена с НДС'); expect(matn()).not.toContain('Цена без НДС');
+    const jami = screen.getByTestId('hujjat-jami').textContent!.replace(/[\s\u00a0\u202f]/g, '');
+    expect(jami).toContain('28750000'); expect(jami).toMatch(/25669642[.,]86/); expect(jami).toMatch(/3080357[.,]14/); expect(jami).not.toContain('28749999');
+    expect(qabulJuft({ qabul_yozilgan: true, qqs_foiz: 12, qabul: [{ miqdor: 25, narx: 1026785.71, narx_qqs_bilan: 1150000 }] } as unknown as Parameters<typeof qabulJuft>[0]).qqsBilan).toBe(28750000);
+  });
   it('hisob qatorlari qarz bilan bir xil qoida: shikast va 0 kirmaydi, miqdor yozilmasa dastlabki, hech narsa olinmasa chop etilmaydi', async () => {
     const q = (id: number, miqdor: number, narx: number | null, qabul_miqdor: number | null, qabul_holat: string | null) => ({ id, nom: `M${id}`, birlik: 'т', miqdor, narx, qabul_miqdor, qabul_holat }) as unknown as BuyurtmaTafsilot['qatorlar'][number];
     const hammasi = [q(1, 10, 1000.55, 10, 'butun'), q(2, 5, 2000, 3, 'kam'), q(3, 4, 500, 4, 'shikast'), q(4, 7, null, 0, 'kam'), q(5, 2, 900, null, null)];
@@ -247,9 +258,4 @@ describe('logistika: material yetkazuvchi haydovchi ekraniga tushmaydi', () => {
     expect(muhitTanla(p, false, null)).toBe('haydovchi');
     expect(muhitTanla(new URLSearchParams('m=jonatma'), true, null)).toBe('doska');
   });
-});
-
-/* EGASI QARORI KERAK (PR tavsifi): pul hisobi o‘zgartirilmadi. */
-describe('pul qoidalari — egasi qarori kutilmoqda', () => {
-  it.todo('QQS bilan kiritilgan narxda jami = round(miqdor x narx_QQS_bilan, 2): 25 x 1 150 000 = 28 750 000,00, 28 749 999,88 emas');
 });

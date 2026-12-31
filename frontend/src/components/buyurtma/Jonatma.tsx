@@ -5,8 +5,7 @@
 import { useState } from 'react';
 import type { BuyurtmaTafsilot } from '../../api/t2-buyurtma';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { qatorSumma, yigindi2Qatiy } from '../../lib/hisob-yadro';
-import { pulJuft } from '../../lib/tender/pul';
+import { kelishuvJuft, kelishuvQatorSumma, qqsliKelishuv } from '../../lib/tender/pul';
 import { FmtN } from '../../lib/format';
 import { jonatmaIzohi, jonatmaSoni, miqdorMatni, sanaKo } from '../../lib/yetkazuvchi/jonatma';
 import { t } from '../../i18n/til';
@@ -52,15 +51,17 @@ export function JonatmaForma({ tafsilot, band, yubor, yop }: {
   );
 }
 
-export type HujjatQatori = { nom: string; birlik: string; miqdor: number; narx: number | null };
+export type HujjatQatori = { nom: string; birlik: string; miqdor: number; narx: number | null; narxQqsBilan?: number | null };
 
 /** Ekrandagi hujjat: tijorat taklifi. Ko'rish va brauzer orqali chop etish bepul. */
 export function SavdoHujjati({ sarlavha, raqam, sana, beruvchi, oluvchi, qatorlar, qqsFoiz, yetkazishNarx, valyuta = 'UZS', shartlar, yop }: {
   sarlavha: string; raqam: string; sana: string; beruvchi: string; oluvchi: string; qatorlar: HujjatQatori[]; qqsFoiz: number | null; yetkazishNarx: number | null;
   valyuta?: string; shartlar: Array<[string, string | null | undefined]>; yop: () => void;
 }) {
-  const summalar = qatorlar.map((q) => qatorSumma(q.miqdor, q.narx));
-  const jami = pulJuft(yigindi2Qatiy(summalar), qqsFoiz);
+  /* Narx yozilmagan qator taklifga kirmaydi: usul yozilgan qatorlar bo'yicha. */
+  const qqsli = qqsliKelishuv(qatorlar.filter((q) => q.narx != null));
+  const summalar = qatorlar.map((q) => kelishuvQatorSumma(q, qqsli));
+  const jami = kelishuvJuft(qatorlar, qqsFoiz);
   const pul = (v: number | null) => (v == null ? t('kiritilmagan') : <FmtN val={v} />);
   return (
     <HujjatOynasi sarlavha={sarlavha} testId="savdo-hujjat" yop={yop}>
@@ -68,9 +69,9 @@ export function SavdoHujjati({ sarlavha, raqam, sana, beruvchi, oluvchi, qatorla
       <p className="m-0 text-[13px]">{t('Sana')}: {sanaKo(sana)}<br />{t('Yetkazuvchi')}: <b>{beruvchi}</b><br />{t('Xaridor')}: <b>{oluvchi}</b></p>
       <div className="overflow-x-auto">
         <table>
-          <thead><tr><th>№</th><th>{t('Nomi')}</th><th>{t('Birlik')}</th><th className="son">{t('Miqdor')}</th><th className="son">{t('Narx (QQS siz)')}</th><th className="son">{t('Summa (QQS siz)')}</th></tr></thead>
+          <thead><tr><th>№</th><th>{t('Nomi')}</th><th>{t('Birlik')}</th><th className="son">{t('Miqdor')}</th><th className="son">{qqsli ? t('Narx (QQS bilan)') : t('Narx (QQS siz)')}</th><th className="son">{qqsli ? t('Summa (QQS bilan)') : t('Summa (QQS siz)')}</th></tr></thead>
           <tbody>{qatorlar.map((q, i) => (
-            <tr key={i}><td>{i + 1}</td><td>{q.nom}</td><td>{q.birlik}</td><td className="son"><FmtN val={q.miqdor} /></td><td className="son">{pul(q.narx)}</td><td className="son">{pul(summalar[i])}</td></tr>))}</tbody>
+            <tr key={i}><td>{i + 1}</td><td>{q.nom}</td><td>{q.birlik}</td><td className="son"><FmtN val={q.miqdor} /></td><td className="son">{pul(qqsli ? q.narxQqsBilan ?? null : q.narx)}</td><td className="son">{pul(summalar[i])}</td></tr>))}</tbody>
         </table>
       </div>
       <p className="m-0 text-[13px]" data-testid="hujjat-jami">

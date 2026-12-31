@@ -14,7 +14,8 @@ import { DateText, ErrorState, LoadingState, Quantity } from '../../umumiy/ui/ti
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
-import { tenderXato } from '../tender/tender-ui';
+import { NarxUsuli, tenderXato } from '../tender/tender-ui';
+import { narxniOgir, taklifNarxi } from '../../lib/tender/pul';
 
 const son = (v: string): number | null => {
   const s = v.replace(/\s/g, '').replace(',', '.');
@@ -28,6 +29,7 @@ export function SorovTaklif({ kompaniyaId, kompaniyaNom, egasiNom, rfqId, tarixI
   const [d, setD] = useState<TenderTafsilot | null>(null);
   const [xato, setXato] = useState('');
   const [narx, setNarx] = useState<Record<number, string>>({});
+  const [qqsli, setQqsli] = useState(false);
   const [manba, setManba] = useState<Record<number, OzNarx>>({});
   const [praysdan, setPraysdan] = useState<Record<number, PraysQator>>({});
   const [kun, setKun] = useState<Record<number, string>>({});
@@ -42,7 +44,7 @@ export function SorovTaklif({ kompaniyaId, kompaniyaNom, egasiNom, rfqId, tarixI
 
   useEffect(() => {
     let tirik = true;
-    setD(null); setXato('');
+    setD(null); setXato(''); setQqsli(false);
     void (async () => {
       const r = await tenderTafsilotOl(kompaniyaId, rfqId);
       if (!tirik) return;
@@ -76,15 +78,23 @@ export function SorovTaklif({ kompaniyaId, kompaniyaNom, egasiNom, rfqId, tarixI
 
   const yozilgan = d.qatorlar.filter((q) => (narx[q.id] ?? '').trim());
   const notogri = yozilgan.some((q) => !((son(narx[q.id]) ?? 0) > 0));
-  const hujjatQatorlari = d.qatorlar.map((q) => ({ nom: q.nom, birlik: q.birlik, miqdor: Number(q.miqdor), narx: son(narx[q.id] ?? '') }));
+  const foiz = son(qqs);
+  const hujjatNarxi = (n: number | null) => { if (n == null) return { narx: null }; const x = taklifNarxi(n, qqsli, foiz); return { narx: x.narx, narxQqsBilan: x.narx_qqs_bilan }; };
+  const hujjatQatorlari = d.qatorlar.map((q) => ({ nom: q.nom, birlik: q.birlik, miqdor: Number(q.miqdor), ...hujjatNarxi(son(narx[q.id] ?? '')) }));
+  const usul = (v: boolean) => {
+    if (v === qqsli || foiz == null) return;
+    setNarx((x) => Object.fromEntries(Object.entries(x).map(([k, m]) => { const n = son(m); return [k, n == null ? m : String(narxniOgir(n, v, foiz))]; })));
+    setQqsli(v);
+  };
 
   const yubor = async () => {
     if (!yozilgan.length || notogri) { toast(t('Narxlarni musbat son bilan yozing'), 'danger'); return; }
+    if (qqsli && foiz == null) { toast(t('«QQS bilan» uchun avval QQS stavkasini yozing'), 'danger'); return; }
     if (amal && amalKuni(amal, bugunToshkent()) == null) { toast(t('Amal qilish sanasi ertadan boshlab bo‘lsin'), 'danger'); return; }
     setBand(true);
     const r = await tenderTaklifBer(kompaniyaId, {
       rfqId,
-      qatorlar: yozilgan.map((q) => ({ rfq_qator_id: q.id, narx: son(narx[q.id])!, muddat_kun: son(kun[q.id] ?? ''), mavjud_miqdor: null })),
+      qatorlar: yozilgan.map((q) => ({ rfq_qator_id: q.id, ...taklifNarxi(son(narx[q.id])!, qqsli, foiz), muddat_kun: son(kun[q.id] ?? ''), mavjud_miqdor: null })),
       shart: { yetkazish_narx: son(yetkazish), qqs_foiz: son(qqs), tolov_sharti: tolov.trim(), amal_kun: amal ? amalKuni(amal, bugunToshkent()) : null },
     });
     setBand(false);
@@ -97,6 +107,7 @@ export function SorovTaklif({ kompaniyaId, kompaniyaNom, egasiNom, rfqId, tarixI
     <div className="space-y-2 text-[12.5px]" data-testid="sorov-taklif">
       {d.rfq.izoh && <p className="m-0 whitespace-pre-wrap">{d.rfq.izoh}</p>}
       {d.rfq.muddat && <p className="m-0 text-text-mute">{t('Taklif qabul qilish muddati')}: <DateText value={d.rfq.muddat} /></p>}
+      {d.rfq.qqs_bilan_narx && <NarxUsuli qqsli={qqsli} foiz={foiz} ozgardi={usul} />}
       <ul className="divide-y divide-border rounded-md border border-border">
         {d.qatorlar.map((q) => (
           <li key={q.id} className="grid gap-2 p-2 sm:grid-cols-[minmax(0,1fr)_150px_110px]">
@@ -108,7 +119,7 @@ export function SorovTaklif({ kompaniyaId, kompaniyaNom, egasiNom, rfqId, tarixI
               {praysdan[q.id] && narx[q.id] === String(praysdan[q.id].narx) && <p className="m-0 text-[11.5px] text-ok" data-testid={`narx-manba-${q.id}`}>{t('Prays-listingizdan')}: «{praysdan[q.id].nom}» — {t('tekshirib yuboring')}</p>}
               {!(narx[q.id] ?? '').trim() && <p className="m-0 text-[11.5px] text-text-mute">{t('Narx topilmadi: qo‘lda yozing. Prays-listga kiritsangiz keyingi safar o‘zi chiqadi. Bo‘sh qator taklifga kirmaydi.')}</p>}
             </div>
-            <label className="flex flex-col gap-1">{t('Narx (QQS siz)')}<MoneyInput aria-label={`${t('Narx (QQS siz)')}: ${q.nom}`} value={narx[q.id] ?? ''} onValueChange={(v) => setNarx((x) => ({ ...x, [q.id]: v }))} /></label>
+            <label className="flex flex-col gap-1">{qqsli ? t('Narx (QQS bilan)') : t('Narx (QQS siz)')}<MoneyInput aria-label={`${qqsli ? t('Narx (QQS bilan)') : t('Narx (QQS siz)')}: ${q.nom}`} value={narx[q.id] ?? ''} onValueChange={(v) => setNarx((x) => ({ ...x, [q.id]: v }))} /></label>
             <label className="flex flex-col gap-1">{t('Yetkazish, kun')}<input inputMode="numeric" aria-label={`${t('Yetkazish, kun')}: ${q.nom}`} value={kun[q.id] ?? ''} onChange={(e) => setKun((x) => ({ ...x, [q.id]: e.target.value }))} /></label>
           </li>
         ))}

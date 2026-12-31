@@ -16,7 +16,7 @@ export type BuyurtmaRoyxatQator = {
   xaridor_kompaniya_id: number; ijrochi_kompaniya_id: number; qator_soni: number;
 };
 export type BuyurtmaQator = {
-  id: number; qator_no: number; nom: string; birlik: string; miqdor: number; narx: number | null; muddat_kun: number | null;
+  id: number; qator_no: number; nom: string; birlik: string; miqdor: number; narx: number | null; /** QQS bilan kelishilgan birlik narxi; yo'q yoki null — narx QQSsiz kelishilgan. */ narx_qqs_bilan?: number | null; muddat_kun: number | null;
   resurs_kodi: string | null; qabul_miqdor: number | null; qabul_holat: QabulQatorHolat | null;
 };
 export type BuyurtmaTafsilot = {

@@ -28,7 +28,7 @@ export type TenderQatorServer = {
   yetkazish_joyi: string | null; spets: string | null; resurs_kodi: string | null; zayavka_id?: number | null;
   golib_taklif_qator_id?: number | null; mening_yutganim?: boolean | null;
 };
-export type TenderTaklifQatorServer = { rfq_qator_id: number; taklif_qator_id: number; narx: number; muddat_kun: number | null; mavjud_miqdor: number | null; izoh: string | null };
+export type TenderTaklifQatorServer = { rfq_qator_id: number; taklif_qator_id: number; narx: number; narx_qqs_bilan?: number | null; muddat_kun: number | null; mavjud_miqdor: number | null; izoh: string | null };
 export type TenderTaklifServer = {
   id: number; yetkazuvchi_kompaniya_id: number; yetkazuvchi_nom: string | null; holat: string; versiya: number; raund: number;
   narx: number | null; yetkazish_narx: number | null; qqs_foiz: number | null; tolov_sharti: string | null; amal_kun: number | null; kafolat_oy: number | null;
@@ -44,7 +44,7 @@ export type TenderTafsilot = {
   egasi: boolean; ochilgan: boolean; ruxsat: { yoz: boolean; tasdiq: boolean; taklif: boolean };
   rfq: {
     id: number; raqam: string | null; nom: string; tur: TenderTur; holat: TenderHolat; effektiv_holat: TenderHolat; doira: TenderDoira; muddat: string | null; savol_muddat: string | null;
-    izoh: string | null; tolov_sharti: string | null; valyuta: Valyuta; qqs_foiz: number; baholash_usuli: BaholashUsuli; meyor: Meyor; raund: number; versiya: number;
+    izoh: string | null; tolov_sharti: string | null; valyuta: Valyuta; qqs_foiz: number; /** server narxni QQS bilan qabul qiladi (material so'rovi); eski serverda yo'q */ qqs_bilan_narx?: boolean; baholash_usuli: BaholashUsuli; meyor: Meyor; raund: number; versiya: number;
     ochilgan_vaqt: string | null; byudjet_qqs_bilan: number | null; byudjet_korsatish: boolean; obyekt_id: number | null; shartnoma_id: number | null;
     qabul_kompaniya_idlar: number[] | null; golib_asos: string | null; tasdiq_vaqt: string | null; yaratildi: string; yuborgan_actor_id: number | null; tasdiq_actor_id: number | null;
   };
@@ -96,7 +96,7 @@ export function tafsilotTaqqoslashga(t: Pick<TenderTafsilot, 'qatorlar' | 'takli
     id: x.id, yetkazuvchiId: x.yetkazuvchi_kompaniya_id, nom: x.yetkazuvchi_nom ?? '', qqsFoiz: x.qqs_foiz == null ? null : Number(x.qqs_foiz),
     yetkazishNarx: x.yetkazish_narx == null ? null : Number(x.yetkazish_narx), amalKun: x.amal_kun, kafolatOy: x.kafolat_oy,
     reyting: x.reyting?.ball == null ? null : Number(x.reyting.ball),
-    qatorlar: x.qatorlar.map((q) => ({ rfqQatorId: q.rfq_qator_id, narx: Number(q.narx), muddatKun: q.muddat_kun, mavjudMiqdor: q.mavjud_miqdor == null ? null : Number(q.mavjud_miqdor) })),
+    qatorlar: x.qatorlar.map((q) => ({ rfqQatorId: q.rfq_qator_id, narx: Number(q.narx), narxQqsBilan: q.narx_qqs_bilan == null ? null : Number(q.narx_qqs_bilan), muddatKun: q.muddat_kun, mavjudMiqdor: q.mavjud_miqdor == null ? null : Number(q.mavjud_miqdor) })),
   }));
   return { qatorlar, takliflar };
 }
@@ -122,7 +122,7 @@ export const tenderOtish = (kompaniyaId: number, p: { rfqId: number; kutilganVer
   yoz('tender_otish_v1', kompaniyaId, { rfq_id: p.rfqId, kutilgan_versiya: p.kutilganVersiya, ga: p.ga, izoh: p.izoh ?? null, shartnoma_id: p.shartnomaId ?? null }, operationId);
 export const tenderRaund = (kompaniyaId: number, p: { rfqId: number; kutilganVersiya: number; muddat: string; izoh: string }, operationId?: string) =>
   yoz('tender_raund_v1', kompaniyaId, { rfq_id: p.rfqId, kutilgan_versiya: p.kutilganVersiya, muddat: p.muddat, izoh: p.izoh }, operationId);
-export type TenderTaklifYozuv = { rfq_qator_id: number; narx: number; muddat_kun?: number | null; mavjud_miqdor?: number | null; izoh?: string };
+export type TenderTaklifYozuv = { rfq_qator_id: number; narx: number; narx_qqs_bilan?: number; muddat_kun?: number | null; mavjud_miqdor?: number | null; izoh?: string };
 export const tenderTaklifBer = (kompaniyaId: number, p: { rfqId: number; qatorlar: TenderTaklifYozuv[]; izoh?: string;
   shart?: { yetkazish_narx?: number | null; qqs_foiz?: number | null; tolov_sharti?: string; amal_kun?: number | null; kafolat_oy?: number | null } }, operationId?: string) =>
   yoz('tender_taklif_v2', kompaniyaId, { rfq_id: p.rfqId, qatorlar: p.qatorlar, izoh: p.izoh ?? null, shart: p.shart ?? {} }, operationId);

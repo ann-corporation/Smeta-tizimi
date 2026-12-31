@@ -115,7 +115,7 @@ export function TenderTaqqos({ kompaniyaId, td, onSaqlandi }: { kompaniyaId: num
               <td className={`${hujayra} font-semibold`}>{t('Jami')}</td>
               {tartib.map((id) => { const j = jadval.jami.find((x) => x.taklifId === id)!; const tk = takliflar.find((x) => x.id === id)!;
                 return <td key={id} className={`${hujayra} text-right ${jadval.engArzonToliqId === id ? 'text-ok' : ''}`}>
-                  <TenderPul ndsSiz={j.jamiNdsSiz} foiz={tk.qqsFoiz} valyuta={td.rfq.valyuta} />
+                  <TenderPul juft={j.juft} valyuta={td.rfq.valyuta} />
                   {!j.toliq && <span className="block text-[11px] text-warn">{t('To‘liq emas')}: {j.yopilgan}/{j.jamiQator}</span>}
                   {tk.yetkazishNarx != null && <span className="block text-[11px] text-text-mute">{t('shu jumladan yetkazish')}: <FmtN val={pulJuft(tk.yetkazishNarx, tk.qqsFoiz).qqsBilan} /></span>}
                 </td>; })}
