@@ -108,9 +108,11 @@ test.describe('M-29', () => {
     await page.setViewportSize(KOM);
     await kir(k, 'K', 'pto', `/admin/m29?obyekt=${S.o}`);
     await oy(page);
-    const qator = page.getByRole('row').filter({ hasText: 'Beton M300' }).filter({ hasText: '6,12' }).first();
+    const qator = page.getByRole('row').filter({ hasText: 'Beton M300' }).filter({ hasText: 'ortiqcha' }).first();
     await expect(qator).toContainText('6,5'); await expect(qator).toContainText(/0,38\s*ortiqcha/);
     await expect(qator).toContainText('Qolip oqizdi');
+    /* Shu oy M-29 bilan yozib bo‘lingan beton «yetmaydi» ro‘yxatida turmaydi. */
+    await expect(page.getByTestId('kam-signal')).toContainText('Armatura'); await expect(page.getByTestId('kam-signal')).not.toContainText('Beton M300');
     await surat(page, 'm29-pto');
     await page.getByRole('button', { name: 'Ko‘rish', exact: true }).first().click();
     await expect(page.getByRole('dialog').getByText('Beton M300').first()).toBeVisible();
@@ -172,7 +174,8 @@ test.describe('Asbob', () => {
 });
 
 test.describe('Akt va ijro reestri', () => {
-  test('PTO 8 m3 ga akt yozadi (fakt 9): reestrda 1 m3 aktsiz qoladi, qoralama qolganini yopadi', async ({ page, k, S }) => {
+  test.describe.configure({ retries: 0 }); // qayta urinishda birinchi akt allaqachon bor
+  test('PTO 8 m3 ga akt yozadi (fakt 9): reestrda 1 m3 aktsiz qoladi, prorabga kim yozishi aytiladi, PTO qoralamasi qolganini yopadi', async ({ page, k, S }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(KOM);
     await kir(k, 'K', 'pto', `/admin/aosr?obyekt=${S.o}`);
@@ -194,13 +197,13 @@ test.describe('Akt va ijro reestri', () => {
     await kir(k, 'K', 'prorab', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
     await expect(matn(page, /Fakt o‘sgan: 1 m3 ga akt yo‘q \(akt 8, fakt 9\)/)).toBeVisible();
     await sigadi(page); await surat(page, 'reestr-prorab');
-    await page.getByTestId('qolgan-hajm-akt').first().click();
-    await expect(matn(page, /Akt hajmi yetarli: 9 m3/)).toBeVisible();
+    await expect(page.getByTestId('qoralama-pto').first()).toBeVisible(); await expect(page.getByTestId('qolgan-hajm-akt')).toHaveCount(0);
     await sog(k); await pulsiz(page);
 
     await page.setViewportSize(KOM);
     await kir(k, 'K', 'pto', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
-    await expect(matn(page, /Beton quyish/)).toBeVisible();
+    await page.getByTestId('qolgan-hajm-akt').first().click();
+    await expect(matn(page, /Qolgan hajmga qoralama bor: №/)).toBeVisible(); await expect(page.getByTestId('qolgan-hajm-akt')).toHaveCount(0);
     await surat(page, 'reestr-pto'); await sog(k);
     console.log('REESTR ' + norm(await page.locator('main').innerText()).slice(0, 3000));
   });

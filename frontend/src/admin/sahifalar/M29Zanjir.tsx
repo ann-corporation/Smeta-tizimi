@@ -142,7 +142,7 @@ function MjshQator({ kompaniyaId, obyektId, h, band, bajar }: { kompaniyaId: num
           ? <span>{t('Moddiy javobgar shaxs: {ism}', { ism: h.mjsh.ism ?? '—' })}{h.mjsh.men ? ' · ' + t('siz') : ''}</span>
           : <span className="text-text-dim">{t('Moddiy javobgar shaxs tayinlanmagan — spisaniyani imzolaydigan odam yo‘q.')}</span>}
         {tayinlaydi ? <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 ml-auto" disabled={band} onClick={() => setTanlash((x) => !x)}>{tanlash ? t('Yopish') : h.mjsh ? t('Almashtirish') : t('Tayinlash')}</button>
-          : !h.mjsh && !h.kutilmoqda && <span className="w-full text-text-dim">{t('Uni direktor yoki bugalter shu sahifada tayinlaydi.')}</span>}
+          : h.mjsh || h.kutilmoqda ? null : <span className="w-full text-text-dim">{t('Uni direktor yoki bugalter shu sahifada tayinlaydi.')}</span>}
       </div>
       {tanlash && (
         <div className="flex flex-wrap items-center gap-2">
@@ -172,15 +172,15 @@ function AktQabul({ kompaniyaId, akt, band, bajar }: { kompaniyaId: number; akt:
     <div className="space-y-2 rounded-lg border border-border p-2">
       <div className="font-medium">{t('Sizga obyekt topshirilmoqda: {n} ta material. Sanab, farq bo‘lsa haqiqiy miqdorni yozing.', { n: qoldiq.length })}</div>
       {qoldiq.length > 0 && (
-        <div className="fz-table-wrap max-h-[40vh]">
-          <table className="fz-table">
+        <div className="fz-table-wrap sm:max-h-[40vh]">
+          <table className="fz-table fz-table--karta">
             <thead><tr><th>{t('Material')}</th><th className="fz-c-num">{t('Hujjatda')}</th><th className="fz-c-num">{t('Haqiqatda')}</th></tr></thead>
             <tbody>
               {qoldiq.map((q, i) => (
                 <tr key={q.nomi + '|' + q.birligi}>
                   <td>{q.nomi}</td>
-                  <td className="fz-c-num">{fmt(q.qoldiq)} {q.birligi ?? ''}</td>
-                  <td className="fz-c-num">
+                  <td className="fz-c-num" data-label={t('Hujjatda')}>{fmt(q.qoldiq)} {q.birligi ?? ''}</td>
+                  <td className="fz-c-num" data-label={t('Haqiqatda')}>
                     <input type="number" min={0} step="any" aria-label={t('Haqiqatda')} value={haqiqiy[i] ?? q.qoldiq}
                       onChange={(e) => { const v = Number(e.target.value); setHaqiqiy((s) => ({ ...s, [i]: Number.isFinite(v) && v >= 0 ? v : 0 })); }}
                       className="h-11 w-28 sm:h-7 px-2 text-right tabular-nums" />
@@ -208,16 +208,16 @@ function KirimTasdiq({ kompaniyaId, kirimlar, band, bajar }: { kompaniyaId: numb
   return (
     <div className="space-y-1.5">
       <div className="inline-flex items-center gap-1.5 font-medium"><PackageCheck size={14} />{t('Kelgan materiallar — sanab tasdiqlang ({n} ta)', { n: kirimlar.length })}</div>
-      <div className="fz-table-wrap max-h-[40vh]">
-        <table className="fz-table">
+      <div className="fz-table-wrap sm:max-h-[40vh]">
+        <table className="fz-table fz-table--karta">
           <thead><tr><th>{t('Sana')}</th><th>{t('Material')}</th><th className="fz-c-num">{t('Hujjatda')}</th><th className="fz-c-num">{t('Haqiqatda')}</th><th /></tr></thead>
           <tbody>
             {kirimlar.slice(0, 50).map((k) => (
               <tr key={k.sklad_harakat_id}>
-                <td className="whitespace-nowrap">{String(k.sana).slice(0, 10)}</td>
-                <td>{k.nomi}</td>
-                <td className="fz-c-num">{fmt(k.miqdor)} {k.birligi ?? ''}</td>
-                <td className="fz-c-num">
+                <td className="whitespace-nowrap" data-label={t('Sana')}>{String(k.sana).slice(0, 10)}</td>
+                <td data-label={t('Material')}>{k.nomi}</td>
+                <td className="fz-c-num" data-label={t('Hujjatda')}>{fmt(k.miqdor)} {k.birligi ?? ''}</td>
+                <td className="fz-c-num" data-label={t('Haqiqatda')}>
                   <input type="number" min={0} step="any" aria-label={t('Haqiqatda')} value={haqiqiy[k.sklad_harakat_id] ?? k.miqdor}
                     onChange={(e) => { const v = Number(e.target.value); setHaqiqiy((s) => ({ ...s, [k.sklad_harakat_id]: Number.isFinite(v) && v >= 0 ? v : 0 })); }}
                     className="h-11 w-28 sm:h-7 px-2 text-right tabular-nums" />

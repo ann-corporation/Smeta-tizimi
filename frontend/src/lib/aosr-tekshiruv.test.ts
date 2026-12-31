@@ -85,6 +85,8 @@ describe('A-08 matn', () => {
   it('o‘lchamsiz tavsif', () => {
     expect(kodlar(toliq({ ish_tavsifi: 'Выполнена кладка стен' }))).toContain('matn_olcham_yoq');
     expect(kodlar(toliq({ ish_tavsifi: 'Выполнена кладка стен — 40 м3' }))).not.toContain('matn_olcham_yoq');
+    // Smeta birligi lotincha yozilgan bo'lsa ham o'lcham bor.
+    for (const b of ['m3', 'm2', 'tn', 'sht']) expect(kodlar(toliq({ ish_tavsifi: `Beton quyish — 8 ${b}` }))).not.toContain('matn_olcham_yoq');
   });
 });
 

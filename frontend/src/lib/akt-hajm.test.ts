@@ -65,6 +65,10 @@ describe('aktHajmlari', () => {
       { id: 4, holat: 'tasdiqlangan', tur: 'sinov', qoralama: false }, { id: 5, holat: 'yangi', tur: 'aosr', qoralama: true }];
     expect(aktHajmlari({ ...kirish(h, aktlar), qamrov: [{ qator_id: 11, fakt_hajm: 10 }] }).qator.get(11)).toMatchObject({ holat: 'kam', akt: 4, farq: 6, qoralamaMumkin: false });
   });
+  it('hajmi yozilgan avto-qoralama: yig‘indiga kirmaydi, lekin hajmi alohida aytiladi', () => {
+    const aktlar = [{ id: 1, holat: 'yangi', tur: 'aosr', qoralama: false }, { id: 2, holat: 'yangi', tur: 'aosr', qoralama: true }];
+    expect(aktHajmlari({ ...kirish(H({ 1: { 11: 8 }, 2: { 11: 1 } }), aktlar), qamrov: [{ qator_id: 11, fakt_hajm: 9 }] }).qator.get(11)).toMatchObject({ holat: 'kam', akt: 8, farq: 1, qoralamalar: [2], qoralamaHajm: 1 });
+  });
   it('operator tasdig‘i: son sifatida hisobda, faqat aynan shu aktlar hajmsiz turganda', () => {
     const k = { ...kirish(H({ 1: { 11: null }, 2: { 11: null }, 3: { 11: 1 } })), qamrov: [{ qator_id: 11, fakt_hajm: 10 }] };
     const natija = (eski: Array<{ hajm: number; aktlar: number[] }>) => aktHajmlari({ ...k, eski: new Map([[11, eski]]) }).qator.get(11);

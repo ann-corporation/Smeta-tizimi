@@ -42,5 +42,9 @@
   "Sifat rejasi (namuna)": {
     "ru": "План контроля качества (образец)",
     "en": "Quality plan (sample)"
+  },
+  "Qolgan hajmga aktni PTO yozadi.": {
+    "ru": "Акт на оставшийся объём составляет ПТО.",
+    "en": "The act for the remaining quantity is drawn up by the PTO engineer."
   }
 }

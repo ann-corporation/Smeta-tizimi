@@ -149,24 +149,24 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
       {!hujjat && ochiq && (
         <div className="space-y-2">
           <p className="text-text-mute">{t('Miqdor — davrning norma bo‘yicha sarfi; haqiqatda boshqacha bo‘lsa o‘zgartiring. 0 — chiqim qilinmaydi.')}</p>
-          <div className="fz-table-wrap max-h-[50vh]">
-            <table className="fz-table">
+          <div className="fz-table-wrap sm:max-h-[50vh]">
+            <table className="fz-table fz-table--karta">
               <thead>
                 <tr><th>{t('Material')}</th><th>{t('Birlik')}</th><th className="fz-c-num">{t('Smeta qatori')}</th><th className="fz-c-num">{t('Chiqim miqdori')}</th></tr>
               </thead>
               <tbody>
                 {qatorlar.map((q, i) => (
                   <tr key={q.nomi + '|' + q.birligi + '|' + i} {...bog(() => [nusxaBandi(t('Nomni nusxalash'), q.nomi)], { nom: q.nomi })}>
-                    <td>{q.nomi}
+                    <td><div>{q.nomi}
                       {q.smetaNomi && <span className="block text-[11px] text-text-mute">{t('smetada: {nom}', { nom: `${q.smetaNomi} (${q.smetaBirligi ?? '—'})` })}</span>}
                       {q.normaChala && <span className="block text-[11px] text-warn">{t('ayrim ishlarning smeta normasi noma’lum — miqdor faqat ma’lum qismi, tekshirib kiriting')}</span>}
                       {q.oyChiqimi != null && <span className="block text-[11px] text-warn">{t('shu oyda allaqachon {n} {b} chiqim yozilgan — ikki marta yozilmasin', { n: fmt(q.oyChiqimi), b: q.smetaBirligi ?? '' })}</span>}
-                    </td>
-                    <td className="fz-c-unit">{q.birligi ?? '—'}</td>
-                    <td className="fz-c-num" title={(q.qatorlar?.length ?? 0) > 1 ? t('Bir nechta smeta qatori — taqsim noma’lum qoladi, uydirilmaydi.') : undefined}>
+                    </div></td>
+                    <td className="fz-c-unit" data-label={t('Birlik')}>{q.birligi ?? '—'}</td>
+                    <td className="fz-c-num" data-label={t('Smeta qatori')} title={(q.qatorlar?.length ?? 0) > 1 ? t('Bir nechta smeta qatori — taqsim noma’lum qoladi, uydirilmaydi.') : undefined}>
                       {q.qatorlar?.length ? t('{n} ta', { n: q.qatorlar.length }) : <span className="text-text-mute">{t('bog‘lanmaydi')}</span>}
                     </td>
-                    <td className="fz-c-num">
+                    <td className="fz-c-num" data-label={t('Chiqim miqdori')}>
                       <input type="number" min={0} step="any" aria-label={t('Chiqim miqdori')} value={Number.isFinite(q.miqdor) ? q.miqdor : 0}
                         onChange={(e) => { const v = Number(e.target.value); setQatorlar((s) => s.map((x, j) => (j === i ? { ...x, miqdor: Number.isFinite(v) && v > 0 ? v : 0 } : x))); }}
                         className="h-11 w-32 sm:h-7 px-2 text-right tabular-nums" />

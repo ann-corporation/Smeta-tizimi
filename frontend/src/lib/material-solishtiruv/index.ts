@@ -102,6 +102,37 @@ export type KamQator = { nomi: string; birligi: string | null; kerak: number; bo
  * Har qatorda sabab (T-13): kirim yo'q / kam / birlik nizosi / noma'lum.
  * `kerak` — shu F-2 ning norma sarfi. Yetarli materiallar ro'yxatga kirmaydi.
  */
+/**
+ * Shu F-2 uchun hali KERAK bo'ladigan miqdor: oy M-29 hujjati bilan yozib bo'lingan sarf qayta talab qilinmaydi (aks holda ishlatilgan
+ * material «yetmaydi» bo'lib chiqadi). Oyda bir nechta F-2 bo'lsa: oy ehtiyojining yozilmagan qismidan oshmaydi. Birligi mos kelmagan yozuv ayrilmaydi.
+ */
+export function qolganKerak(kerak: readonly MiqdorQator[], oyKerak: readonly MiqdorQator[], oyYozilgan: readonly MiqdorQator[], lugat?: BirlikLugati): MiqdorQator[] {
+  const hammasi = [...kerak, ...oyKerak, ...oyYozilgan];
+  const birlik = materialBirliklari(hammasi.map((q, indeks) => ({ indeks, nomi: q.nomi, birligi: q.birligi })), lugat);
+  const yig = (l: readonly MiqdorQator[], kl: string): number | null => {
+    let s = 0;
+    for (const q of l) {
+      if (bosh(q.nomi) || nomKaliti(q.nomi as string) !== kl) continue;
+      const m = q.miqdor == null ? null : asosiyMiqdor(q.miqdor, q.birligi, birlik.get(kl), lugat);
+      if (m == null) return null;
+      s += m;
+    }
+    return s;
+  };
+  const korilgan = new Set<string>();
+  const out: MiqdorQator[] = [];
+  for (const q of kerak) {
+    if (bosh(q.nomi)) { out.push(q); continue; }
+    const kl = nomKaliti(q.nomi as string);
+    const y = yig(oyYozilgan, kl), oy = yig(oyKerak, kl), shu = yig(kerak, kl), asosiy = birlik.get(kl)?.asosiy ?? null;
+    if (!y || oy == null || shu == null || !asosiy) { out.push(q); continue; }
+    if (korilgan.has(kl)) continue;
+    korilgan.add(kl);
+    out.push({ nomi: q.nomi, birligi: asosiy, miqdor: r6(Math.min(shu, Math.max(0, oy - y))) });
+  }
+  return out;
+}
+
 export function kamMateriallar(kerak: readonly MiqdorQator[], solishtiruv: readonly SolishtirQator[], lugat?: BirlikLugati): KamQator[] {
   const birlik = materialBirliklari(kerak.map((q, indeks) => ({ indeks, nomi: q.nomi, birligi: q.birligi })), lugat);
   const byKalit = new Map(solishtiruv.map((s) => [s.kalit, s]));

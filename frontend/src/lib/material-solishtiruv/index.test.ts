@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kamMateriallar, materialSolishtir, solishtiruvKirishiQur } from './index';
+import { kamMateriallar, materialSolishtir, solishtiruvKirishiQur, qolganKerak } from './index';
 
 const q = (nomi: string, birligi: string, miqdor: number | null) => ({ nomi, birligi, miqdor });
 
@@ -76,5 +76,26 @@ describe('kamMateriallar — T-11 / T-13', () => {
   });
   it('kerak 0 yoki bo\'sh — signal yo\'q', () => {
     expect(kamMateriallar([q('Sement', 'tn', 0), q('Qum', 'm3', null)], sol)).toEqual([]);
+  });
+});
+
+describe('qolganKerak — M-29 bilan yozib bo\'lingan sarf qayta so\'ralmaydi', () => {
+  it('oyda bitta F-2: norma 6,12, yozilgan 6,5 -> kerak 0', () => {
+    const n = [q('Beton M300', 'm3', 6.12)];
+    expect(qolganKerak(n, n, [q('Beton M300', 'm3', 6.5)])).toEqual([{ nomi: 'Beton M300', birligi: expect.any(String), miqdor: 0 }]);
+  });
+  it('qisman yozilgan: 10 dan 4 tasi -> 6 qoladi; yozilmagan material o\'zgarmaydi', () => {
+    const n = [q('Qum', 'm3', 10), q('Sement', 'tn', 2)];
+    const r = qolganKerak(n, n, [q('Qum', 'm3', 4)]);
+    expect(r.map((x) => x.miqdor)).toEqual([6, 2]);
+  });
+  it('oyda ikki F-2 (6 + 4), 5 yozilgan: 4 lik F-2 ga ko\'pi bilan 4, 6 likka 5', () => {
+    const oy = [q('Qum', 'm3', 6), q('Qum', 'm3', 4)], y = [q('Qum', 'm3', 5)];
+    expect(qolganKerak([q('Qum', 'm3', 4)], oy, y)[0].miqdor).toBe(4);
+    expect(qolganKerak([q('Qum', 'm3', 6)], oy, y)[0].miqdor).toBe(5);
+  });
+  it('birlik mos emas yoki oy ehtiyoji noma\'lum — ayrilmaydi', () => {
+    expect(qolganKerak([q('Plyonka', 'm2', 20)], [q('Plyonka', 'm2', 20)], [q('Plyonka', 'rulon', 1)])[0].miqdor).toBe(20);
+    expect(qolganKerak([q('Qum', 'm3', 4)], [q('Qum', 'm3', null)], [q('Qum', 'm3', 4)])[0].miqdor).toBe(4);
   });
 });
