@@ -73,11 +73,29 @@ ok('summa bazada naryad satrlaridan topiladi (reja, bajarilgan, qabul; usta birl
 
 // ── Kim nimani ko'radi
 for (const r of ['boss', 'bugalter', 'kadr', 'prorab']) { const x = await ol(U[r]); assert.equal(x.hammasi, true, r); assert.deepEqual([x.taqsimlar[0].jami, x.taqsimlar[0].usul, x.taqsimlar[0].qatorlar.length], [1000, 'teng', 3], r); }
-const oz = await ol(U.ishchi); assert.deepEqual(oz, { ok: true, hammasi: false, taqsimlar: [{ naryad_id: N, raqam: nar.raqam ?? oz.taqsimlar[0].raqam, oy: '2026-12', qatorlar: [{ kadr_id: X1, summa: 500 }] }] });
+const oz = await ol(U.ishchi); assert.deepEqual(oz, { ok: true, hammasi: false, taqsimlar: [{ naryad_id: N, raqam: nar.raqam ?? oz.taqsimlar[0].raqam, oy: '2026-12', eskirgan: false, qatorlar: [{ kadr_id: X1, summa: 500 }] }] });
 { const x = (u, oy) => rpc('t2_hr_men_v1', { p_kompaniya_id: K, p_actor_id: u, p_oy: oy }); assert.equal((await x(U.ishchi, '2026-12')).naryad_ulush, 500); assert.equal((await x(U.brigadir, '2026-12')).naryad_ulush, 0); assert.equal((await x(U.ishchi, '2026-11')).naryad_ulush, null); }
 assert.deepEqual((await ol(U.brigadir)).taqsimlar[0].qatorlar, [{ kadr_id: XB, summa: 0 }]); assert.deepEqual((await ol(U.kuzatuvchi)).taqsimlar, []); assert.deepEqual((await ol(PB)).taqsimlar, []);
 assert.deepEqual((await ol(U.boss, '2026-11')).taqsimlar, []); assert.equal((await ol(U.boss, '2026-13')).code, 'OY_NOTOGRI'); assert.equal(await kod(ol(BEGONA)), 'RUXSAT'); assert.deepEqual((await ol(BEGONA, null, K2)).taqsimlar, []);
 ok('buxgalter va rahbar hammasini, ishchi, usta va brigadir faqat o\'z ulushini ko\'radi (umumiy summa, KTU va boshqalar yo\'q); boshqa obyekt prorabi va begona kompaniya ko\'rmaydi');
+
+// ── Naryad keyin o'zgargan: ulush eskirgan, daromadga kirmaydi
+{ const x = async (u) => { const r = await rpc('t2_hr_men_v1', { p_kompaniya_id: K, p_actor_id: u, p_oy: '2026-12' }); return [r.naryad_ulush, r.naryad_ulush_eskirgan]; }, belgi = async (u) => (await ol(u)).taqsimlar[0].eskirgan;
+  assert.deepEqual([await x(U.ishchi), await belgi(U.ishchi), await belgi(U.bugalter)], [[500, false], false, false]);
+  await q(`update t2_naryad_qator set hajm = 0.2 where naryad_id = $1`, [N]); assert.deepEqual([await x(U.ishchi), await x(U.brigadir), await belgi(U.ishchi), await belgi(U.bugalter)], [[null, true], [null, true], true, true]);
+  await q(`update t2_naryad_qator set hajm = 1, usta_narx = null where naryad_id = $1`, [N]); assert.deepEqual([await x(U.ishchi), await belgi(U.boss)], [[null, true], true], 'narx noma\'lum bo\'lib qolsa ham eskirgan');
+  await q(`update t2_naryad_qator set usta_narx = 200 where naryad_id = $1`, [N]); assert.equal((await yoz(U.kadr, { p_kutilgan_versiya: 2, p_jami: 200, p_qatorlar: Q(120, 80) })).versiya, 3); assert.deepEqual([await x(U.ishchi), await belgi(U.boss)], [[120, false], false], 'qayta saqlangach yana daromadda');
+  await q(`update t2_naryad_qator set usta_narx = 1000 where naryad_id = $1`, [N]); assert.equal((await yoz(U.kadr, { p_kutilgan_versiya: 3, p_usul: 'teng', p_qatorlar: Q(500, 500) })).versiya, 4); await q('update t2_maydon_naryad_taqsim set versiya = 2 where naryad_id = $1', [N]); }
+ok('naryad hajmi yoki narxi keyin o\'zgarsa ulush eskirgan deb belgilanadi va ishchining daromadiga kirmaydi; qayta saqlansa yana kiradi');
+
+// ── O'ziga ulushni o'zi yozmaydi
+{ const XP = await kadr('Prorab kadri', U.prorab), XBoss = await kadr('Boss kadri', U.boss); const y = (k, s = 1000) => ({ p_kutilgan_versiya: 2, p_qatorlar: [{ kadr_id: X1, ktu: 1, summa: 1000 - s }, { kadr_id: k, ktu: 1, summa: s }] });
+  assert.equal(await kod(yoz(U.prorab, y(XP))), 'OZIGA_ULUSH'); assert.equal(await kod(yoz(U.prorab, y(XP, 0.01))), 'OZIGA_ULUSH'); assert.equal(await kod(yoz(U.boss, y(XBoss))), 'OZIGA_ULUSH', 'rahbar ham');
+  assert.equal(await kod(yoz(U.prorab, { ...y(XP, 0), p_kutilgan_versiya: 99 })), 'VERSION_CONFLICT', 'nol ulush bilan turishi mumkin'); assert.equal((await yoz(U.kadr, y(XP, 400))).versiya, 3); await q('update t2_maydon_naryad_taqsim set versiya = 2 where naryad_id = $1', [N]);
+  // Boshqa vakolatli odam yo'q (yakka kompaniya): o'zi yozadi. Obyektni ko'rmaydigan yoki bloklangan prorab hisobga olinmaydi.
+  await q(`update t2_azolik set holat = 'bekor' where kompaniya_id = $1 and foydalanuvchi_id = any($2)`, [K, [U.prorab, U.kadr]]); assert.equal((await yoz(U.boss, y(XBoss))).versiya, 3);
+  await q(`update t2_azolik set holat = 'faol' where kompaniya_id = $1`, [K]); await q('update t2_maydon_naryad_taqsim set versiya = 2 where naryad_id = $1', [N]); assert.equal(await kod(yoz(U.boss, y(XBoss))), 'OZIGA_ULUSH'); assert.equal(await kod(yoz(U.kadr, { p_kutilgan_versiya: 2, p_usul: 'teng', p_qatorlar: Q(500, 500) })), 'ok'); await q('update t2_maydon_naryad_taqsim set versiya = 2 where naryad_id = $1', [N]); }
+ok('o\'z ulushini o\'zi yozmaydi (prorab ham, rahbar ham), boshqa vakolatli yozadi; yakka kompaniyada ish to\'xtamaydi');
 
 // ── Tasdiqlangan oy muzlagan, bekor naryad
 await q(`insert into t2_hr_oylik(kompaniya_id, kadr_id, oy, holat, tafsilot) values ($1, $2, '2026-12-01', 'tasdiqlangan', '{}')`, [K, X2]).catch(async () => {

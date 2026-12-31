@@ -139,7 +139,8 @@ export function LoyihaStack({ qatorlar }: { qatorlar: readonly StackQator[] }) {
   );
 }
 
-export type HisobQator = { kalit: string; nom: string; tolov: number; qarz: number; qolgan: number };
+/** `tolov: null` — to'lovlar shu odamga yopiq: `qarz` ustunida butun F3 keladi, «to‘lanmagan» deb nomlanmaydi. */
+export type HisobQator = { kalit: string; nom: string; tolov: number | null; qarz: number; qolgan: number };
 
 /**
  * Shartnoma zanjiri (loyiha darajasi): to‘langan | hisoblangan, to‘lanmagan (F3) | hali hisoblanmagan.
@@ -149,7 +150,8 @@ export function HisobStack({ qatorlar }: { qatorlar: readonly HisobQator[] }) {
   const kam = useReducedMotion();
   const data = useMemo(() => qatorlar.map((q) => ({ ...q, nom: q.nom.length > 26 ? `${q.nom.slice(0, 25)}…` : q.nom })).slice(0, 12), [qatorlar]);
   if (!data.length) return null;
-  const nomTolov = t('to‘langan'), nomQarz = t('hisoblangan, to‘lanmagan'), nomQolgan = t('hali hisoblanmagan');
+  const yopiq = qatorlar.some((q) => q.tolov == null);
+  const nomTolov = t('to‘langan'), nomQarz = yopiq ? t('hisoblangan (F3)') : t('hisoblangan, to‘lanmagan'), nomQolgan = t('hali hisoblanmagan');
   const tick = { fill: 'var(--text-mute)', fontSize: 11 };
   return (
     <section className="fz-panel" aria-label={t('Shartnoma bo‘yicha hisob — stack ustunlar')}>
@@ -163,7 +165,7 @@ export function HisobStack({ qatorlar }: { qatorlar: readonly HisobQator[] }) {
             <Tooltip cursor={{ fill: 'var(--surface-2)' }}
               contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', fontSize: 12 }}
               formatter={(v) => Number(v ?? 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 })} />
-            <Bar dataKey="tolov" name={nomTolov} stackId="h" fill="var(--ok)" isAnimationActive={!kam} animationDuration={700} />
+            {!yopiq && <Bar dataKey="tolov" name={nomTolov} stackId="h" fill="var(--ok)" isAnimationActive={!kam} animationDuration={700} />}
             <Bar dataKey="qarz" name={nomQarz} stackId="h" fill="var(--accent)" isAnimationActive={!kam} animationDuration={700} />
             <Bar dataKey="qolgan" name={nomQolgan} stackId="h" fill="var(--surface-3)" stroke="var(--border-strong)" isAnimationActive={!kam} animationDuration={700} />
           </BarChart>

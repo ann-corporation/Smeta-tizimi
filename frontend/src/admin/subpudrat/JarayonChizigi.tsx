@@ -8,6 +8,7 @@ import './subpudrat.css';
 export function tolovSababMatni(sabab: string | null, tomon: Tomon): string | null {
   if (sabab == null) return null;
   if (sabab === 'RUXSAT_YOQ') return t('Bosh pudratchi to‘lov holatini ko‘rishga ruxsat bermagan.');
+  if (sabab === 'LAVOZIM_YOPIQ') return t('To‘lov va qarz sizga yopiq: ularni rahbar va buxgalter ko‘radi.');
   if (sabab === 'SHARTNOMA_YOQ') return tomon === 'bp' ? t('To‘lovlarni sanash uchun subpudrat shartnomasini bog‘lang.') : t('Bosh pudratchi subpudrat shartnomasini hali bog‘lamagan.');
   return t('Shartnoma bir nechta ishga tegishli — bu ish bo‘yicha to‘lovni ajratib bo‘lmaydi.');
 }

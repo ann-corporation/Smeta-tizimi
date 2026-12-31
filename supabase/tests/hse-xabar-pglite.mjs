@@ -128,6 +128,10 @@ const royxatda = async (u, d) => (await rpc('t2_document_registry_v1', { p_actor
 /** Hujjat nomi chiqadigan qolgan ro'yxatlar: Fayllar, Disk tizim papkasi, rahbar hujjatlari (ruxsat bo'lmasa null). */
 const nomda = async (u, d) => { const f = (await rpc('t2_fayl_explorer_v1', { p_actor_id: u, p_kompaniya_id: K })).fayllar.some((x) => Number(x.id) === d), t = await rpc('t2_hm_tizim_hujjat_v1', { p_actor: u, p_kompaniya: K });
   const b = await rpc('t2_boss_documents_v1', { p_kompaniya_id: K, p_actor_id: u, p_loyiha_id: null, p_obyekt_id: null, p_without_project: false, p_before_id: null, p_limit: 100 }).catch(() => null); return [f, t.ok ? t.royxat.some((x) => Number(x.document_id) === d) : null, b ? new RegExp(`"id": ?"?${d}\\b`).test(JSON.stringify(b)) : null].filter((x) => x !== null); };
+// Har yuklangan hujjat Diskka ham yoziladi: hodisa surati u yerga tushmaydi (papka ruxsati bor odam ochib olardi), oddiy hujjat tushadi; kunlik ulash ham qo'shmaydi va aylanib qolmaydi
+const diskka = (d) => rpc('t2_disk_tizim_yoz_v1', { p_actor: HSE, p_kompaniya: K, p_registry_id: d, p_manba_turi: null, p_manba_id: null, p_hujjat_kalit: null, p_shartnoma_id: null, p_nom: null }), diskda = async (d) => (await one('select count(*)::int n from t2_hm_versiya where registry_id = $1', [d])).n;
+r = await diskka(DS); assert.deepEqual([r.ok, r.code, r.fayl_id, await diskda(DS)], [true, 'DISKKA_TUSHMAYDI', null, 0]); r = await diskka(ODDIY); assert.deepEqual([r.ok, r.code, await diskda(ODDIY)], [true, undefined, 1], JSON.stringify(r));
+await rpc('t2_disk_yetim_ishla_v1', { p_limit: 500, p_kutish_daqiqa: 0 }); assert.equal((await rpc('t2_disk_yetim_ishla_v1', { p_limit: 500, p_kutish_daqiqa: 0 })).korildi, 0, 'navbat bo\'shaydi'); assert.equal((await one(`select count(*)::int n from t2_hm_versiya v join t2_document_registry d on d.id = v.registry_id where d.document_type = 'hse_hodisa_surat'`)).n, 0);
 for (const [rl, u] of Object.entries(BEGONALAR)) {
   assert.ok((await nomda(u, DS)).every((x) => !x), rl + ' surat nomi'); assert.ok((await nomda(u, ODDIY))[0], rl + ' oddiy hujjat'); assert.ok((await nomda(HSE, DS))[0]);
   const h = await shuHodisa(u); assert.ok(h, rl); assert.equal(h.yopiq, true, rl); assert.equal(h.mast, null, rl); assert.ok(!/SIR-|"mast"\]/.test(JSON.stringify(h)), rl); assert.deepEqual([h.raqam, h.holat, h.joy], [HS.raqam, 'tergov', '3-qavat'], rl);
@@ -213,7 +217,7 @@ ok('muhandis va ishchida F-2, smeta, narx, maosh va tabel huquqi yo\'q; prorabda
 
 // ── Rollback ──
 await rad(db.exec(mig(M1, '.rollback')), /HSE_XABAR_ROLLBACK_NONEMPTY/); await db.exec('rollback');
-await rad(db.exec(mig(M3, '.rollback')), /HSE_SHAXSIY_ROLLBACK_NONEMPTY/); await db.exec('rollback'); await db.exec('delete from t2_hse_hodisa_foto; delete from t2_document_registry');
+await rad(db.exec(mig(M3, '.rollback')), /HSE_SHAXSIY_ROLLBACK_NONEMPTY/); await db.exec('rollback'); await db.exec('delete from t2_hse_hodisa_foto; update t2_hm_fayl set joriy_versiya_id = null; delete from t2_hm_versiya; delete from t2_hm_fayl; delete from t2_document_registry');
 await db.exec(mig(M3, '.rollback')); await db.exec(mig(M2, '.rollback')); for (const f of YAMOQ) assert.equal(await def(f), ESKI[f], f);
 await db.exec('delete from t2_hse_hodisa_foto; delete from t2_hse_xabar; delete from t2_hr_kun_xabar'); await db.exec(mig(M1, '.rollback'));
 assert.equal((await one(`select to_regclass('public.t2_hse_xabar') t`)).t, null);

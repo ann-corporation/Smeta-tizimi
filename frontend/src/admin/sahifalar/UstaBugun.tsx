@@ -36,7 +36,7 @@ import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 type Ekran = 'bosh' | 'ishlar' | 'kirit' | 'zayavka' | 'tabel';
 
-type TabelXodim = { kadr_id: number; ism: string; obyektlar: number[] };
+type TabelXodim = { kadr_id: number; ism: string; obyektlar: number[]; ozim?: boolean };
 
 const KESH = 'smeta-usta-ishlar-v1';
 const mahalliySana = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -253,7 +253,7 @@ export default function UstaBugun() {
     const [a, b] = await Promise.all([hrXodimlarOl(kid), hrOyOl(kid, bugun.slice(0, 7))]);
     let odamlar: TabelXodim[], tabel: Pick<HrTabelQator, 'kadr_id' | 'kunlar'>[];
     if ('xodimlar' in a && 'tabel' in b) {
-      odamlar = a.xodimlar.filter((x) => x.holat !== 'ketgan').map((x) => ({ kadr_id: x.kadr_id, ism: x.ism, obyektlar: x.obyektlar.map((o) => o.obyekt_id) }));
+      odamlar = a.xodimlar.filter((x) => x.holat !== 'ketgan').map((x) => ({ kadr_id: x.kadr_id, ism: x.ism, obyektlar: x.obyektlar.map((o) => o.obyekt_id), ozim: menId != null && x.foydalanuvchi_id === menId }));
       tabel = b.tabel.map((x) => ({ kadr_id: x.kadr_id, kunlar: x.kunlar }));
       void idbKeshYoz(kalit, { oy: bugun.slice(0, 7), odamlar, tabel });
     } else {
@@ -390,7 +390,7 @@ export default function UstaBugun() {
             <Katta aria-pressed={b === 'K'} onClick={() => void tabelBelgila({ [x.kadr_id]: 'K' })} className={b === 'K' ? 'bg-ok-soft' : ''}>{t('Keldi')}</Katta>
             <Katta aria-pressed={b === 'N'} onClick={() => void tabelBelgila({ [x.kadr_id]: 'N' })} className={b === 'N' ? 'bg-danger-soft' : ''}>{t('Kelmadi')}</Katta>
           </div></div>; })}
-        {!tabelXato && xod.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu obyektga xodim yozilmagan. Kadrlar bo‘limiga ayting.')}</p>}
+        {!tabelXato && xod.every((x) => x.ozim) && <p data-testid="tabel-brigadasiz" className="text-[15px] text-text-dim">{t('Brigadangizga hali odam yozilmagan. Prorab yoki kadrlar xodimi qo‘shsa, shu yerda chiqadi.')}</p>}
       </section>}
     </div>
   );

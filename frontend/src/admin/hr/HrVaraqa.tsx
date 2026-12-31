@@ -14,16 +14,18 @@ import { jamiDaromad, naryadUlushi, tolovVariantlari, type VaraqaQator } from '.
 
 const VARIANT_NOMI = { vaqtbay: 'Vaqtbay (kun/oklad)', donabay: 'Donabay (naryad)', aralash: 'Aralash' } as const;
 
-export function HrVaraqa({ kid, kompaniyaNom, oy, q, ulush, tasdiqlangan, xodimUserId }: {
+export function HrVaraqa({ kid, kompaniyaNom, oy, q, ulush, eskirgan = false, tasdiqlangan, xodimUserId }: {
   kid: number; kompaniyaNom: string | null; oy: string; q: VaraqaQator; ulush: number | null; tasdiqlangan: boolean;
+  /** Naryad taqsimotdan keyin o'zgargan: ulush qayta saqlanguncha jamiga kirmaydi. */
+  eskirgan?: boolean;
   /** Berilsa — «Xodimga yuborish» ko'rsatiladi; null — xodim hisobga ulanmagan. */
   xodimUserId?: number | null;
 }) {
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [band, setBand] = useState(false);
   const [yuborildi, setYuborildi] = useState(false);
-  const naryad = naryadUlushi(q, ulush);
-  const jami = jamiDaromad(q, ulush);
+  const naryad = naryadUlushi(q, ulush, eskirgan);
+  const jami = jamiDaromad(q, ulush, eskirgan);
   const ulushlar: Array<[string, number | null, string]> = [
     ['Qo‘lga (tabel)', q.sof, 'var(--ok)'], ['Ushlanma', q.ndfl == null || q.inps == null || q.hisoblangan == null || q.sof == null ? null : q.hisoblangan - q.sof, 'var(--warn)'], ['Naryad', naryad, 'var(--info)'],
   ];
@@ -31,7 +33,7 @@ export function HrVaraqa({ kid, kompaniyaNom, oy, q, ulush, tasdiqlangan, xodimU
 
   const korish = async () => {
     const { hisobVaraqaHujjat } = await import('../../lib/hr/zanjir-hujjat');
-    setBytes(hisobVaraqaHujjat({ kompaniya: kompaniyaNom, oy, tasdiqlangan, q, ulush, til: tilLocale().startsWith('ru') ? 'ru' : 'uz' }));
+    setBytes(hisobVaraqaHujjat({ kompaniya: kompaniyaNom, oy, tasdiqlangan, q, ulush, eskirgan, til: tilLocale().startsWith('ru') ? 'ru' : 'uz' }));
   };
   const yubor = async () => {
     if (!xodimUserId) return;
@@ -57,8 +59,9 @@ export function HrVaraqa({ kid, kompaniyaNom, oy, q, ulush, tasdiqlangan, xodimU
         {ulushlar.map(([nom, v, rang]) => <span key={nom} className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ background: rang }} />{t(nom)}: <b className="tabular-nums"><FmtN val={v} /></b></span>)}
         <span className="text-text-mute">{t('Kunlar: {k} / {n}', { k: q.kun_ishlagan ?? '—', n: q.norma_kun })}</span>
       </div>
+      {eskirgan && <p role="status" data-testid="varaqa-eskirgan" className="m-0 rounded-md bg-warn-soft px-2 py-1.5 text-[13px] text-text">{t('Naryad o‘zgargan: brigada ulushi qayta hisoblanmoqda va jami daromadga hozircha kirmagan.')}</p>}
       <div className="grid grid-cols-3 gap-2" data-testid="varaqa-variantlar">
-        {tolovVariantlari(q, ulush).map((v) => (
+        {tolovVariantlari(q, ulush, eskirgan).map((v) => (
           <div key={v.kod} className={`rounded-md border p-2 text-[12px] ${v.joriy ? 'border-accent' : 'border-border'}`}>
             <div className="text-text-mute">{t(VARIANT_NOMI[v.kod])}{v.joriy ? ` · ${t('hozirgi')}` : ''}</div>
             <div className="font-semibold tabular-nums"><FmtN val={v.summa} /></div>

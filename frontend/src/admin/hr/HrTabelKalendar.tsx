@@ -71,7 +71,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
       const ism = (id: number) => xodimlar.find((x) => x.kadr_id === id)?.ism ?? t('{n}-raqamli xodim', { n: id });
       const zid = qoldi.filter((x) => x.sabab === 'ozgargan').map((x) => ism(x.kadr_id)); const boshqa = qoldi.filter((x) => x.sabab !== 'ozgargan').map((x) => ism(x.kadr_id));
       toast([t('{n} xodim saqlandi.', { n: r.saqlandi ?? qatorlar.length - qoldi.length }), zid.length ? t('Orada boshqa odam o‘zgartirgan: {kim}. Yangi belgilarni ko‘rib, qayta saqlang.', { kim: zid.join(', ') }) : '',
-        boshqa.length ? t('Saqlanmadi (boshqa obyektda, tasdiqlangan yoki ro‘yxatda yo‘q): {kim}.', { kim: boshqa.join(', ') }) : ''].filter(Boolean).join(' '), 'warn', undefined, 10000);
+        boshqa.length ? t('Saqlanmadi (boshqa obyekt yoki brigadada, tasdiqlangan yoki ro‘yxatda yo‘q): {kim}.', { kim: boshqa.join(', ') }) : ''].filter(Boolean).join(' '), 'warn', undefined, 10000);
       setTahrir((p) => tahrirQoldi(p, qoldi)); setHolatlar({}); await qayta(); return false;
     }
     if (yozNatija(r, tasdiq ? 'Tabel tasdiqlandi' : 'Tabel saqlandi')) { setTahrir({}); setHolatlar({}); await qayta(); return true; }

@@ -31,6 +31,8 @@ export type HrTabelQator = { kadr_id: number; kunlar: Record<string, string>; ho
 export type HrTatil = { id: number; kadr_id: number; tur: 'otpusk' | 'otgul' | 'kasal'; dan: string; gacha: string; holat: 'reja' | 'tasdiqlangan' | 'bekor'; izoh: string | null };
 export type HrTuzatma = {
   id: number; kadr_id: number; tur: 'jarima' | 'bonus'; sabab: string; izoh: string | null; summa: number | null; foiz: number | null;
+  /** Summa shu odamga yopiq (oylik huquqi yo'q va qoralama o'ziniki emas): summa va foiz null. */
+  summa_yashirin?: boolean;
   obyekt_id: number | null; akt_id: number | null; sifat_id: number | null; fayl_id: string | null;
   holat: 'qoralama' | 'tasdiqlangan' | 'rad' | 'bekor'; yaratgan: number | null; qaror_kim: number | null; qaror_izoh: string | null; versiya: number;
 };
@@ -90,6 +92,8 @@ export const hrBuxgalteriyaOl = (kid: number, oy: string) =>
 export type HrMen = {
   /** Shu oydagi brigada ulushi (KTU); null - taqsimot yo'q; kalit yo'q - server hali yangilanmagan. */
   naryad_ulush?: number | null;
+  /** Naryad taqsimotdan keyin o'zgargan: eskirgan ulush `naryad_ulush` ga kirmagan. */
+  naryad_ulush_eskirgan?: boolean;
   ok: true; oy: string; bog_langan: boolean; hr_karta: boolean; holat?: 'tasdiqlangan' | 'taxminiy'; oylar: string[];
   qator?: Omit<HrKpiQator, 'aktlar' | 'f2_summa' | 'sxema_id' | 'f2_foiz' | 'f2_baza' | 'f2_rejim'> | null;
 };
@@ -99,14 +103,14 @@ export type HrQoida = { ok: true; kpi_pulga_tasir: boolean; qoidalar: HrQoidaQat
 export const hrMenOl = (kid: number, oy?: string) => oqi<HrMen>('hr_men_v1', kid, oy);
 /** Naryad pulining brigada a'zolariga taqsimoti (20270303205100). `hammasi: false` - faqat o'z ulushi keladi (usul, jami, versiya yo'q). */
 export type HrTaqsim = {
-  naryad_id: number; raqam: string; oy: string; usul?: 'teng' | 'soat' | 'ktu'; asos?: 'narx' | 'smeta'; jami?: number; versiya?: number;
+  naryad_id: number; raqam: string; oy: string; usul?: 'teng' | 'soat' | 'ktu'; asos?: 'narx' | 'smeta'; jami?: number; versiya?: number; /** Naryad summasi keyin o'zgargan. */ eskirgan?: boolean;
   qatorlar: Array<{ kadr_id: number; summa: number; ktu?: number; soat?: number | null }>;
 };
 export const hrTaqsimOl = async (kid: number, oy?: string) => royxatTekshir(await oqi<{ ok: true; hammasi: boolean; taqsimlar: HrTaqsim[] }>('hr_taqsim_ol_v1', kid, oy), ['taqsimlar']);
 export const hrQoidaOl = (kid: number) => oqi<HrQoida>('hr_qoida_v1', kid);
 
 /** Tabelda `kun_asos` bilan yuborilgan, lekin yozilmagan odam (qolganlari saqlangan). `hozir` - o'zgargan kunlardagi bugungi qiymat ('' - belgisiz). */
-export type HrOtkazildi = { kadr_id: number; sabab: 'ozgargan' | 'obyekt_emas' | 'topilmadi' | 'tabel_tasdiqlangan'; hozir?: Record<string, string> };
+export type HrOtkazildi = { kadr_id: number; sabab: 'ozgargan' | 'obyekt_emas' | 'brigada_emas' | 'topilmadi' | 'tabel_tasdiqlangan'; hozir?: Record<string, string> };
 export type HrYoz = AktNatija & { code?: string; kadr_id?: number; id?: number; sxema_id?: number; saqlandi?: number; yopiq_kadrlar?: number[]; otkazildi?: HrOtkazildi[]; qator_soni?: number; rad_etilgan?: Array<{ kadr_id: number; sabab: string; ogohlantirish?: string[] }> };
 
 export type HrXodimYuk = {

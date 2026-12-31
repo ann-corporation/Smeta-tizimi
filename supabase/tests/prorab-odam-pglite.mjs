@@ -77,6 +77,10 @@ assert.equal(await kod(chiqar(pA, rU)), 'RAHBAR_BIRIKTIRGAN'); await rahbar(rU, 
 await rahbar(D.qorovul, O1, null); assert.equal(await kod(biriktir(pA, D.qorovul)), 'RAHBAR_CHIQARGAN'); // prorab qo'shgan, rahbar chiqargan
 await rahbar(D.qorovul, O1); assert.equal(await koradi(D.qorovul, O1), true);
 assert.equal(await kod(chiqar(pA, yangi)), 'ok'); assert.equal(await yozuv(yangi), undefined); // yo'q odamni chiqarish yozuv yaratmaydi
+{ // Biriktirgan rahbar keyin prorab bo'lib qoladi: qarori rahbar qarori bo'lib turadi. Prorab keyin rahbar bo'lsa, u qo'shgan odamni boshqa prorab chiqara oladi.
+  const eskiRahbar = await odam('eski_rahbar', 'boss'), u1 = await odam('u1', 'usta'), u2 = await odam('u2', 'usta'); await rahbar(u1, O1, 'write', eskiRahbar); await q(`update t2_azolik set rol = 'prorab' where foydalanuvchi_id = $1`, [eskiRahbar]);
+  assert.equal(await kod(chiqar(pA, u1)), 'RAHBAR_BIRIKTIRGAN'); assert.equal((await royxat(pA)).odamlar.find((x) => x.id === u1).ozgartira_oladi, false);
+  assert.equal(await kod(biriktir(pA2, u2)), 'ok'); await q(`update t2_azolik set rol = 'boss' where foydalanuvchi_id = $1`, [pA2]); assert.equal(await kod(chiqar(pA, u2)), 'ok'); await q(`update t2_azolik set rol = 'prorab' where foydalanuvchi_id = $1`, [pA2]); }
 ok('rahbar biriktirganini prorab chiqarmaydi, rahbar chiqarganini qaytarmaydi, rahbar bergan daraja o\'zgarmaydi');
 
 // ── Takror bosish va iz
@@ -95,6 +99,6 @@ assert.equal(await kod(royxat(pB)), 'DOIRA_YOQ'); assert.equal(await kod(royxat(
 ok('ro\'yxat faqat biriktira oladigan prorabga, ism va rol bilan; qolganlarga bo\'sh');
 
 const qoldi = await sana(); await db.exec(mig('.rollback')); assert.equal(await def(), ESKI); assert.equal(await sana(), qoldi);
-assert.equal((await one(`select count(*)::int n from pg_proc where proname in ('t2_obyekt_odam_biriktir_v1', '_t2_obyekt_prorabmi_v1', '_t2_obyekt_prorabniki_v1', '_t2_obyekt_dala_odami_v1', '_t2_obyekt_dala_odamlari_v1')`)).n, 0); await db.exec(mig()); await db.exec(mig('.acceptance'));
+assert.equal((await one(`select count(*)::int n from pg_proc where proname in ('t2_obyekt_odam_biriktir_v1', '_t2_obyekt_prorabmi_v1', '_t2_obyekt_prorab_yozgani_v1', '_t2_obyekt_prorabniki_v1', '_t2_obyekt_dala_odami_v1', '_t2_obyekt_dala_odamlari_v1')`)).n, 0); await db.exec(mig()); await db.exec(mig('.acceptance'));
 ok('rollback eski funksiyani belgisigacha qaytaradi, biriktirilgan odamlar qoladi; qayta qo\'llanadi');
 console.log(`prorab-odam: ${n} guruh OK`);

@@ -11,5 +11,6 @@ drop function if exists public.t2_obyekt_odam_biriktir_v1(bigint, bigint, uuid, 
 drop function if exists public._t2_obyekt_dala_odamlari_v1(bigint, bigint, bigint);
 drop function if exists public._t2_obyekt_dala_odami_v1(bigint, bigint);
 drop function if exists public._t2_obyekt_prorabniki_v1(bigint, bigint, bigint);
+drop function if exists public._t2_obyekt_prorab_yozgani_v1(bigint, uuid);
 drop function if exists public._t2_obyekt_prorabmi_v1(bigint, bigint);
 commit;

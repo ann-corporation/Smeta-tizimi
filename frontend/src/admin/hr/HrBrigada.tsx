@@ -356,7 +356,7 @@ function Taqsimot({ kid, n, b, obyektNom, saqlangan, rejim, onSaqlandi }: { kid:
     toast(t('Taqsimot saqlandi: buxgalter va ishchilar hisob varaqasida shuni ko‘radi'), 'ok');
     await onSaqlandi();
   };
-  const eskirgan = saqlangan?.jami != null && jami != null && saqlangan.asos === asos && Math.round(saqlangan.jami * 100) !== Math.round(jami * 100);
+  const eskirgan = saqlangan?.eskirgan === true || saqlangan?.jami != null && jami != null && saqlangan.asos === asos && Math.round(saqlangan.jami * 100) !== Math.round(jami * 100);
   const korNaryad = async () => {
     const { naryadHujjat } = await import('../../lib/naryad/hujjat');
     setBytes({ b: naryadHujjat(n, { obyektNom }).bytes, nom: `${t('Naryad')} ${n.raqam}` });
@@ -402,7 +402,7 @@ function Taqsimot({ kid, n, b, obyektNom, saqlangan, rejim, onSaqlandi }: { kid:
               </div>
             </div>
           ))}
-          {eskirgan && <p className="m-0 text-[12px] text-warn">{t('Naryad summasi saqlangan taqsimotdan keyin o‘zgargan: qayta saqlang.')}</p>}
+          {eskirgan && <p className="m-0 text-[12px] text-warn">{t('Naryad summasi saqlangan taqsimotdan keyin o‘zgargan: qayta saqlang. Ungacha ulushlar daromadga kirmaydi.')}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {rejim === 'server' && <button type="button" className="fz-btn fz-btn--primary min-h-11" disabled={band || !usul || v[usul].some((x) => x == null)} onClick={() => void saqla()}>{band ? t('Saqlanmoqda…') : t('Taqsimotni saqlash')}</button>}
             <button type="button" className="fz-btn min-h-11" disabled={!usul || v[usul].some((x) => x == null)} onClick={() => void korTaqsim()}><Eye size={14} /> {t('Taqsimot varag‘i')}</button>

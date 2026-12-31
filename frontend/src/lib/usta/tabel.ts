@@ -48,6 +48,7 @@ export function tabelXabari(p: TabelYuk, qoldi: readonly TabelQoldi[], saqlandi:
   const odam = (q: TabelQoldi): string => {
     const ism = p.ismlar?.[String(q.kadr_id)] ?? t('{n}-raqamli xodim', { n: q.kadr_id });
     if (q.sabab === 'obyekt_emas') return t('{ism} - endi sizning obyektingizda emas', { ism });
+    if (q.sabab === 'brigada_emas') return t('{ism} - endi sizning brigadangizda emas', { ism });
     if (q.sabab === 'topilmadi') return t('{ism} - xodimlar ro‘yxatida topilmadi', { ism });
     if (q.sabab === 'tabel_tasdiqlangan') return t('{ism} - bu oy tabeli tasdiqlangan', { ism });
     if (q.sabab === 'ish_haqi') return t('{ism} - bu oy ish haqi tasdiqlangan', { ism });

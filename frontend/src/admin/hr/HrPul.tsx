@@ -93,7 +93,7 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid
               {o.tuzatmalar.map((x) => (
                 <tr key={x.id}>
                   <td>{nomi(x.kadr_id)}</td><td>{x.tur === 'jarima' ? t('Jarima') : t('Bonus')}</td><td>{t(SABAB_NOMI[x.sabab] ?? x.sabab)}</td>
-                  <td className="fz-c-num">{x.summa != null ? <FmtN val={x.summa} /> : `${x.foiz}%`}</td>
+                  <td className="fz-c-num">{x.summa_yashirin ? <span className="text-text-mute">{t('sizga yopiq')}</span> : x.summa != null ? <FmtN val={x.summa} /> : `${x.foiz}%`}</td>
                   <td className="max-w-[260px] truncate" title={x.izoh ?? ''}>{x.izoh ?? ''}{x.akt_id ? ` · F2 #${x.akt_id}` : ''}{x.sifat_id ? ` · ${t('sifat')} #${x.sifat_id}` : ''}</td>
                   <td>{t(HOLAT_NOMI[x.holat] ?? x.holat)}</td>
                   <td className="flex gap-1">
@@ -120,11 +120,11 @@ function Ogoh({ q }: { q: HrKpiQator }) {
 }
 
 export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: { kid: number; oy: string; kompaniyaNom: string; kpi: HrKpi; qayta: Qayta; xodimlar?: ReadonlyArray<{ kadr_id: number; foydalanuvchi_id: number | null }> }) {
-  const { ulushlar, xato: ulushXato } = useNaryadUlush(kid, oy);
+  const { ulushlar, eskirgan: ulushEskirgan, xato: ulushXato } = useNaryadUlush(kid, oy);
   const [vedomost, setVedomost] = useState<Uint8Array | null>(null);
   const vedomostKorish = async () => {
     const { hisoblashVedomosti } = await import('../../lib/hr/zanjir-hujjat');
-    setVedomost(hisoblashVedomosti(kompaniyaNom || null, oy, kpi.qatorlar, ulushlar));
+    setVedomost(hisoblashVedomosti(kompaniyaNom || null, oy, kpi.qatorlar, ulushlar, ulushEskirgan));
   };
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [band, setBand] = useState(false);
@@ -167,6 +167,7 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: 
 
   return (
     <div className="flex flex-col gap-3">
+      {ulushEskirgan.size > 0 && <p role="status" data-testid="ulush-eskirgan" className="m-0 text-[12px] text-warn">{t('{n} kishining brigada ulushi eskirgan: naryad keyin o‘zgargan. «Brigada va naryad» bo‘limida qayta saqlanguncha jami daromadga kirmaydi.', { n: ulushEskirgan.size })}</p>}
       {ulushXato && <p role="status" className="m-0 text-[12px] text-warn">{t('Brigada ulushi o‘qilmadi: varaqada naryad puli taqsimotsiz ko‘rinadi.')}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Yozadi kod="payroll.write"><button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => void amal('hisobla')}><RefreshCw size={14} /> {t('Hisoblash (qoralama)')}</button></Yozadi>
@@ -205,7 +206,7 @@ export function HrIshHaqi({ kid, oy, kompaniyaNom, kpi, qayta, xodimlar = [] }: 
                   </tr>
                   {och && (
                     <tr><td /><td colSpan={13}>
-                      <div className="sticky left-2 w-[min(640px,calc(100vw-4.5rem))] whitespace-normal py-1"><HrVaraqa kid={kid} kompaniyaNom={kompaniyaNom || null} oy={oy} q={q} ulush={ulushlar.get(q.kadr_id) ?? null} tasdiqlangan={kpi.saqlangan?.some((s) => s.holat === 'tasdiqlangan') ?? false} xodimUserId={xodimlar.find((x) => x.kadr_id === q.kadr_id)?.foydalanuvchi_id ?? null} /></div>
+                      <div className="sticky left-2 w-[min(640px,calc(100vw-4.5rem))] whitespace-normal py-1"><HrVaraqa kid={kid} kompaniyaNom={kompaniyaNom || null} oy={oy} q={q} ulush={ulushlar.get(q.kadr_id) ?? null} eskirgan={ulushEskirgan.has(q.kadr_id)} tasdiqlangan={kpi.saqlangan?.some((s) => s.holat === 'tasdiqlangan') ?? false} xodimUserId={xodimlar.find((x) => x.kadr_id === q.kadr_id)?.foydalanuvchi_id ?? null} /></div>
                       <div className="py-1 text-[12px] text-text-mute">
                         {q.sxema ? t('Sxema: {nom}, F2 bonus {foiz}% ({baza})', { nom: q.sxema, foiz: q.f2_foiz ?? '—', baza: q.f2_baza === 'ustamali' ? t('ustamali') : t('ustamasiz') }) : t('KPI sxemasi biriktirilmagan.')}
                         {' · '}{t('Tabel: keldi {k}, kelmadi {n}, otpusk {o}, kasal {b}, otgul {d}', { k: q.kun_ishlagan ?? '—', n: q.kun_kelmadi ?? '—', o: q.kun_otpusk ?? '—', b: q.kun_kasal ?? '—', d: q.kun_otgul ?? '—' })}

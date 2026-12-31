@@ -36,6 +36,12 @@ it('saqlangan taqsimot boshqa qurilmada ham ochiladi: usul, KTU, versiya; naryad
   fireEvent.click(screen.getByRole('button', { name: 'Taqsimotni saqlash' })); await waitFor(() => expect(m.yoz.mock.calls[0][0]).toMatchObject({ kutilganVersiya: 4, jami: 1000 }));
 });
 
+it('server «eskirgan» desa summa teng ko\'rinsa ham qayta saqlash so\'raladi; o\'z ulushi rad etilsa sababi chiqadi', async () => {
+  m.ol.mockResolvedValue({ ok: true, hammasi: true, taqsimlar: [{ naryad_id: 5, raqam: 'N-5', oy: '2026-12', usul: 'teng', asos: 'narx', jami: 1000, versiya: 1, eskirgan: true, qatorlar: [{ kadr_id: 1, ktu: 1, soat: null, summa: 500 }, { kadr_id: 2, ktu: 1, soat: null, summa: 500 }] }] });
+  m.yoz.mockResolvedValue({ ok: false, code: 'OZIGA_ULUSH', error: 'server matni' }); await och(); expect(screen.getByText(/Ungacha ulushlar daromadga kirmaydi/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Taqsimotni saqlash' })); await waitFor(() => expect(m.toast).toHaveBeenCalled()); expect(m.toast.mock.calls[0][0]).toMatch(/ulushingizni o‘zingiz yozmaysiz|server matni/);
+});
+
 it('o\'qilmasa saqlash yopiq va sababi ko\'rinadi; server yangilanmagan bo\'lsa eskicha ishlaydi', async () => {
   m.ol.mockResolvedValue({ ok: false, error: 'Tarmoq xatosi' }); await och(); expect(screen.getByText(/Saqlangan taqsimotlar o‘qilmadi/)).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Taqsimotni saqlash' })).toBeNull(); cleanup();
   m.ol.mockResolvedValue({ ok: false, code: 'FUNKSIYA_YOQ', error: 'x' }); await och(); expect(screen.queryByRole('button', { name: 'Taqsimotni saqlash' })).toBeNull();

@@ -3,6 +3,8 @@
 --   telefon almashsa yo'qolardi. ENDI: bitta yozuv - usul, asos, har a'zoning KTU si, soati va ulushi. Buxgalter shuni, ishchi faqat o'z ulushini ko'radi.
 -- Pul hisobi YANGI EMAS: ulushlar ekrandagi mavjud formula bilan (lib/hr/zanjir.ts) keladi; baza naryad summasini O'ZI, naryad satrlaridan topadi va
 --   yig'indi shunga tengligini, odamlar shu naryad obyektida ishlashini va shu oyning oyligi hali tasdiqlanmaganini tekshiradi. Brauzer yuborgan jami dalil emas. To'lov ham, provodka ham yozilmaydi.
+-- O'ziga ulushni o'zi yozmaydi: boshqa vakolatli odam (rahbar, kadrlar, boshqa prorab) yozadi. Kompaniyada boshqa vakolatli odam bo'lmasa - o'zi yozadi.
+-- Naryad keyin o'zgarsa eski ulush ESKIRGAN deb belgilanadi va daromadga qo'shilmaydi, toki qayta saqlanmaguncha.
 -- Yozadi: hr.tabel.write VA pul ko'radigan huquq (smeta.write, hr.write yoki payroll.write), o'z obyekti doirasida. O'qiydi: shular va payroll.read - hammasini; qolganlar - faqat o'z ulushini.
 begin;
 set local lock_timeout = '3s';
@@ -74,6 +76,13 @@ begin
      and not exists (select 1 from public.t2_kadr_bog b where b.kadr_id = k.id and b.holat = 'faol' and b.obyekt_id = n.obyekt_id)
      and not exists (select 1 from public.t2_maydon_davomat d where d.kompaniya_id = p_kompaniya_id and d.kadr_id = k.id and d.obyekt_id = n.obyekt_id and d.soat > 0);
   if v_begona is not null then return jsonb_build_object('ok', false, 'code', 'KADR_BEGONA_OBYEKT', 'odamlar', v_begona); end if;
+  -- O'ziga ulush: boshqa vakolatli va shu obyektni ko'radigan odam bo'lsa, shu odam yozadi.
+  if exists (select 1 from jsonb_array_elements(v_q) x join public.t2_kadr_mustaqil k on k.id = (x->>'kadr_id')::bigint where k.foydalanuvchi_id = p_actor_id and (x->>'summa')::numeric > 0)
+     and exists (select 1 from public.t2_azolik a join public.t2_foydalanuvchi u on u.id = a.foydalanuvchi_id and u.holat = 'faol'
+                  where a.kompaniya_id = p_kompaniya_id and a.holat = 'faol' and a.foydalanuvchi_id <> p_actor_id
+                    and public._t2_naryad_taqsim_yozadi_v1(p_kompaniya_id, a.foydalanuvchi_id) and coalesce(public._t2_obyekt_doira_ok(a.foydalanuvchi_id, p_kompaniya_id, n.obyekt_id), false)) then
+    return jsonb_build_object('ok', false, 'code', 'OZIGA_ULUSH');
+  end if;
   v_oy := to_char(n.kun, 'YYYY-MM');
   select * into e from public.t2_maydon_naryad_taqsim where naryad_id = n.id for update;
   if coalesce(e.versiya, 0) <> coalesce(p_kutilgan_versiya, 0) then return jsonb_build_object('ok', false, 'code', 'VERSION_CONFLICT', 'versiya', coalesce(e.versiya, 0)); end if;
@@ -103,6 +112,11 @@ language sql stable security definer set search_path = public, pg_temp as $$
       cross join lateral (select case when n.holat = 'berildi' then q.hajm else coalesce(q.qabul_hajm, q.bajarilgan_hajm, q.hajm) end as x) h
      where n.id = p_naryad_id) z $$;
 
+-- Saqlangan ulush naryadning hozirgi puliga to'g'ri kelmaydimi (hajm yoki narx keyin o'zgargan, yoki pul noma'lum bo'lib qolgan).
+create or replace function public._t2_naryad_ulush_eskirgan_v1(p_naryad_id bigint, p_asos text, p_jami numeric) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(abs(p.jami - p_jami) > 0.01 * p.satr, true) from public._t2_naryad_puli_v1(p_naryad_id, p_asos) p $$;
+
 -- O'qish: hammasini ko'radigan - to'liq yozuv; boshqa a'zo - faqat o'z ulushi (boshqa odam, KTU va umumiy summa berilmaydi).
 create or replace function public.t2_hr_taqsim_ol_v1(p_kompaniya_id bigint, p_actor_id bigint, p_oy text default null) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -111,14 +125,14 @@ begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if p_oy is not null and p_oy !~ '^\d{4}-(0[1-9]|1[0-2])$' then return jsonb_build_object('ok', false, 'code', 'OY_NOTOGRI'); end if;
   if coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'payroll.read'), false) or public._t2_naryad_taqsim_yozadi_v1(p_kompaniya_id, p_actor_id) then
-    select coalesce(jsonb_agg(jsonb_build_object('naryad_id', t.naryad_id, 'raqam', t.raqam, 'oy', t.oy, 'usul', t.usul, 'asos', t.asos, 'jami', t.jami, 'versiya', t.versiya, 'qatorlar', t.qatorlar) order by t.naryad_id desc), '[]'::jsonb)
+    select coalesce(jsonb_agg(jsonb_build_object('naryad_id', t.naryad_id, 'raqam', t.raqam, 'oy', t.oy, 'usul', t.usul, 'asos', t.asos, 'jami', t.jami, 'versiya', t.versiya, 'eskirgan', public._t2_naryad_ulush_eskirgan_v1(t.naryad_id, t.asos, t.jami), 'qatorlar', t.qatorlar) order by t.naryad_id desc), '[]'::jsonb)
       into v from (select x.*, n.raqam from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id
                     where x.kompaniya_id = p_kompaniya_id and n.holat <> 'bekor' and (p_oy is null or x.oy = p_oy) and coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, n.obyekt_id), false)
                     order by x.naryad_id desc limit 1000) t;
     return jsonb_build_object('ok', true, 'hammasi', true, 'taqsimlar', v);
   end if;
   select k.id into v_kadr from public.t2_kadr_mustaqil k where k.kompaniya_id = p_kompaniya_id and k.foydalanuvchi_id = p_actor_id and coalesce(k.holat, 'faol') <> 'bekor' order by k.id limit 1;
-  select coalesce(jsonb_agg(jsonb_build_object('naryad_id', x.naryad_id, 'raqam', n.raqam, 'oy', x.oy, 'qatorlar', jsonb_build_array(jsonb_build_object('kadr_id', v_kadr, 'summa', q->'summa'))) order by x.naryad_id desc), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('naryad_id', x.naryad_id, 'raqam', n.raqam, 'oy', x.oy, 'eskirgan', public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami), 'qatorlar', jsonb_build_array(jsonb_build_object('kadr_id', v_kadr, 'summa', q->'summa'))) order by x.naryad_id desc), '[]'::jsonb)
     into v from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) q
    where x.kompaniya_id = p_kompaniya_id and n.holat <> 'bekor' and (p_oy is null or x.oy = p_oy) and (q->>'kadr_id')::bigint = v_kadr;
   return jsonb_build_object('ok', true, 'hammasi', false, 'taqsimlar', v);
@@ -131,12 +145,16 @@ begin
   if position('/*TQS*/' in d) = 0 then
     if (length(d) - length(replace(d, l, ''))) / length(l) <> 1 then raise exception 'TQS langari bitta emas'; end if;
     execute replace(d, l, l || $l$/*TQS*/, 'naryad_ulush', (select sum((e->>'summa')::numeric) from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) e
-      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat <> 'bekor' and (e->>'kadr_id')::bigint = v_kadr)/*/TQS*/$l$);
+      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat <> 'bekor' and (e->>'kadr_id')::bigint = v_kadr and not public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami)),
+      'naryad_ulush_eskirgan', exists (select 1 from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) e
+      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat <> 'bekor' and (e->>'kadr_id')::bigint = v_kadr and public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami))/*/TQS*/$l$);
   end if;
 end $p$;
 
 revoke all on function public._t2_naryad_puli_v1(bigint, text) from public, anon, authenticated;
 grant execute on function public._t2_naryad_puli_v1(bigint, text) to service_role;
+revoke all on function public._t2_naryad_ulush_eskirgan_v1(bigint, text, numeric) from public, anon, authenticated;
+grant execute on function public._t2_naryad_ulush_eskirgan_v1(bigint, text, numeric) to service_role;
 revoke all on function public._t2_naryad_taqsim_yozadi_v1(bigint, bigint) from public, anon, authenticated;
 revoke all on function public.t2_maydon_naryad_taqsim_v1(bigint, bigint, uuid, bigint, integer, text, text, numeric, jsonb) from public, anon, authenticated;
 revoke all on function public.t2_hr_taqsim_ol_v1(bigint, bigint, text) from public, anon, authenticated;

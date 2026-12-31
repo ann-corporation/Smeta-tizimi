@@ -277,8 +277,8 @@ private fun ContractSheet(q: SvodQator, objNames: Map<Long, String>) {
             val f3 = sotuvF3lar(sv)
             if (f3.isEmpty()) Row1(stringResource(R.string.na1_svod_none))
             f3.forEach { Row1("№ ${it.raqam ?: "—"}  ·  ${formatDate(it.sotuvSana)}  ·  ${formatMoney(it.sotuvSumma)}") }
-            Head(stringResource(R.string.na1_svod_pay))
-            if (sv.tolovlar.isEmpty()) Row1(stringResource(R.string.na1_svod_none))
+            if (!sv.tolovYopiq) Head(stringResource(R.string.na1_svod_pay))
+            if (!sv.tolovYopiq && sv.tolovlar.isEmpty()) Row1(stringResource(R.string.na1_svod_none))
             sv.tolovlar.forEach { Row1("${formatDate(it.sana)}  ·  ${it.tur ?: "—"}  ·  ${formatMoney(it.summa)}") }
         }
     }

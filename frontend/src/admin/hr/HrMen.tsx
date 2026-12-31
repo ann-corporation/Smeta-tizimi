@@ -52,7 +52,7 @@ export function HrMen({ kid }: { kid: number }) {
                 <Karta nom={t('Ish turi')} matn={`${t(ROL_NOMI[q.rol] ?? q.rol)} · ${t(BAZA_TURI_NOMI[q.baza_turi] ?? q.baza_turi)}`} />
               </div>
 
-              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={d.naryad_ulush !== undefined ? d.naryad_ulush : oyUlushlari(kid, oy).get(q.kadr_id) ?? null} tasdiqlangan={d.holat === 'tasdiqlangan'} />
+              <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={d.naryad_ulush !== undefined ? d.naryad_ulush : oyUlushlari(kid, oy).get(q.kadr_id) ?? null} eskirgan={d.naryad_ulush_eskirgan === true} tasdiqlangan={d.holat === 'tasdiqlangan'} />
 
               <section className="rounded-md border border-border bg-surface p-3">
                 <h3 className="mb-2 text-[14px] font-semibold text-text">{t('Hisob-kitob')}</h3>

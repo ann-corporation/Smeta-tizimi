@@ -19,6 +19,7 @@ const brigada = (kim, id, ver, nom, bosh, holat = 'faol') => fn('t2_maydon_briga
 const azo = (kim, b, k, amal = 'qosh', sana = '2026-11-03') => fn('t2_maydon_brigada_azo_v1', kim, K, randomUUID(), b, k, amal, sana);
 const bonus = async (kim, k, tur = 'bonus', oy = OY, id = null) => fn('t2_hr_tuzatma_saqla_v1', kim, K, JSON.stringify({ id, kadr_id: k, oy, tur, summa: 5000000, izoh: 'sinov' }), null, randomUUID());
 const tabel = async (kim, ...k) => fn('t2_hr_tabel_saqla_v1', kim, K, OY, JSON.stringify(k.map((x) => ({ kadr_id: x, kunlar: { 4: 'K' } }))), randomUUID());
+await sql(`insert into t2_hr_xodim(kadr_id, kompaniya_id, rol) values ($1, $2, 'ishchi')`, [X.bosh, K]); // kadrlar kartasida ishchi
 // bugungi sana chegarasi (62 kun) uchun sinov kuni qotiriladi
 await db.exec(`create or replace function public._t2_maydon_bugun() returns date language sql stable as $$ select date '2026-11-20' $$`);
 
@@ -48,7 +49,16 @@ assert.equal(kod(await bonus(U.brig1, X.bosh)), 'BRIGADA_BEGONA', 'o\'zi qo\'shg
 for (const [r, izoh] of [[await azo(U.brig1, b1, X.b), 'boshqa brigadaning odamini o\'tkazish'], [await azo(U.brig1, b2, X.bosh), 'boshqa brigadaga qo\'shish'], [await azo(U.brig1, b2, X.b, 'chiqar'), 'boshqa brigadadan chiqarish'],
   [await brigada(U.brig1, b2, 1, 'Armatura', X.brig1), 'boshqa brigadani egallash'], [await brigada(U.brig1, b1, 1, 'Beton', X.brig2), 'brigadirni almashtirish'], [await brigada(U.brig1, null, null, 'Yangi', X.brig2), 'boshqani brigadir qilish']]) assert.equal(kod(r), 'BRIGADA_BEGONA', izoh);
 assert.equal(kod(await brigada(U.brig1, b1, 1, 'Beton ishlari', X.brig1)), 'ok', 'o\'z brigadasi nomini o\'zgartiradi');
-const y = await brigada(U.brigsiz, null, null, 'O\'zim ochdim', X.brigsiz); assert.equal(kod(y), 'ok'); assert.equal(kod(await azo(U.brigsiz, y.id, X.buxgalter)), 'ok'); assert.equal(kod(await bonus(U.brigsiz, X.buxgalter)), 'BRIGADA_BEGONA', 'o\'zi brigada ochib buxgalterga bonus yozolmaydi');
+const y = await brigada(U.brigsiz, null, null, 'O\'zim ochdim', X.brigsiz); assert.equal(kod(y), 'ok'); assert.equal(kod(await bonus(U.brigsiz, X.buxgalter)), 'BRIGADA_BEGONA', 'o\'zi brigada ochib buxgalterga bonus yozolmaydi');
+// Idora xodimi va lavozimi noma'lum odam: brigadir o'zi qo'shmaydi, prorab qo'shadi
+const hisobsiz = await kadr('Hisobsiz noma\'lum'), pto = await kadr('Hisobsiz PTO'), obyektda = await kadr('Obyektdagi ishchi'), begonaOb = await kadr('Boshqa obyektda'), ustaK = await kadr('Usta hisobli', U.usta), ikki = await odam('usta', 'ikki_rol'), ikkiK = await kadr('Ikki rolli', ikki);
+await sql(`insert into t2_hr_xodim(kadr_id, kompaniya_id, rol) values ($1, $2, 'pto')`, [pto, K]); await sql(`insert into t2_azolik(foydalanuvchi_id, kompaniya_id, rol, holat) values ($1, $2, 'bugalter', 'faol')`, [ikki, K]).catch(async () => { await sql(`update t2_azolik set rol = 'bugalter' where foydalanuvchi_id = $1`, [ikki]); });
+const O2 = Number((await one(`insert into t2_obyekt(kompaniya_id, loyiha_id, nom, holat) values ($1, $2, 'Ikkinchi', 'faol') returning id`, [K, S.loyiha])).id);
+await sql(`insert into t2_obyekt_foydalanuvchi_ruxsat(obyekt_id, foydalanuvchi_id, ruxsat, holat) values ($1, $2, 'write', 'faol')`, [S.o, U.brigsiz]);
+await sql(`insert into t2_kadr_bog(kadr_id, obyekt_id, holat) values ($1, $2, 'faol'), ($3, $4, 'faol')`, [obyektda, S.o, begonaOb, O2]);
+for (const [k, izoh] of [[X.buxgalter, 'buxgalter'], [hisobsiz, 'lavozimi noma\'lum'], [pto, 'kartada PTO'], [begonaOb, 'boshqa obyekt odami'], [ikkiK, 'idora roli ham bor'], [999999, 'yo\'q odam']]) assert.equal(kod(await azo(U.brigsiz, y.id, k)), 'BRIGADA_BEGONA', izoh);
+assert.deepEqual([kod(await azo(U.brigsiz, y.id, obyektda)), kod(await azo(U.brigsiz, y.id, ustaK)), kod(await azo(U.prorab, y.id, hisobsiz))], ['ok', 'ok', 'ok'], 'obyektdagi ishchi va dala rolidagi odamni o\'zi, qolganini prorab qo\'shadi');
+assert.equal(kod(await tabel(U.brigsiz, X.buxgalter)), 'BRIGADA_BEGONA', 'brigada ochib ham buxgalter tabelini yozolmaydi');
 assert.equal(kod(await brigada(U.prorab, b2, 1, 'Armatura', X.brig1)), 'ok'); assert.equal(kod(await bonus(U.brig1, X.b)), 'ok', 'prorab tayinlasa yozadi'); assert.equal(kod(await bonus(U.brig2, X.b)), 'BRIGADA_BEGONA');
 assert.equal(kod(await brigada(U.prorab, b2, 2, 'Armatura', X.brig2)), 'ok');
 ok('aylanib o\'tish yopiq: brigadani egallash, brigadirni almashtirish, begona odamni o\'tkazish, o\'zi qo\'shgan odamga bonus');
@@ -57,6 +67,20 @@ ok('aylanib o\'tish yopiq: brigadani egallash, brigadirni almashtirish, begona o
 const surat = async () => JSON.stringify(await sql('select kadr_id, kunlar, versiya from t2_hr_tabel order by kadr_id'));
 const s0 = await surat(); assert.equal(kod(await tabel(U.brig1, X.a, X.b)), 'BRIGADA_BEGONA'); assert.equal(await surat(), s0, 'bitta begona qator bo\'lsa hech narsa yozilmaydi');
 assert.deepEqual([kod(await tabel(U.brig1, X.a, X.brig1)), kod(await tabel(U.brig2, X.b)), kod(await tabel(U.prorab, X.a, X.b, X.buxgalter)), kod(await tabel(U.kadr, X.buxgalter)), kod(await tabel(U.usta, X.a))], ['ok', 'ok', 'ok', 'ok', 'RAD']);
-await brigada(U.prorab, y.id, 1, 'O\'zim ochdim', null, 'yopilgan'); assert.equal(kod(await tabel(U.brigsiz, X.a)), 'ok', 'brigadaga hali biriktirilmagan brigadir: tabel avvalgidek (tasdiq hr.write da)');
-ok('tabel: o\'z odamlari va o\'zi; brigadasi hali yo\'q brigadir avvalgidek yozadi; prorab va kadr cheklanmagan');
+await brigada(U.prorab, y.id, 1, 'O\'zim ochdim', null, 'yopilgan'); 
+await sql('update t2_maydon_brigada_azo set gacha = dan where brigada_id = $1', [y.id]); await sql(`update t2_maydon_brigada_azo set dan = '2026-10-01', gacha = '2026-10-02' where brigada_id = $1`, [y.id]);
+await sql(`insert into t2_hr_tabel(kadr_id, oy, kompaniya_id, kunlar, holat, kim) values ($1, '2026-11-01', $2, '{"4":"B"}', 'qoralama', 'kadr')`, [X.bosh, K]).catch(() => sql(`update t2_hr_tabel set kunlar = '{"4":"B"}' where kadr_id = $1`, [X.bosh]));
+for (const [k, izoh] of [[X.a, 'boshqa brigada odami'], [X.bosh, 'kadrlar «kasal» yozgan odam'], [X.buxgalter, 'buxgalter']]) assert.equal(kod(await tabel(U.brigsiz, k)), 'BRIGADA_BEGONA', `brigadasiz: ${izoh}`);
+assert.equal((await one('select kunlar from t2_hr_tabel where kadr_id = $1', [X.bosh])).kunlar[4], 'B'); assert.equal(kod(await tabel(U.brigsiz, X.brigsiz)), 'ok', 'brigadasiz brigadir o\'z qatorini yozadi');
+// Telefon navbati: brigadadan chiqqan odam nomma-nom qaytadi, qolganlari saqlanadi
+const navbat = await fn('t2_hr_tabel_saqla_v1', U.brig1, K, OY, JSON.stringify([X.a, X.b].map((k) => ({ kadr_id: k, kunlar: { 6: 'K' }, kun_asos: { 6: [''] } }))), randomUUID());
+assert.deepEqual([navbat.ok, navbat.saqlandi, navbat.otkazildi], [true, 1, [{ kadr_id: X.b, sabab: 'brigada_emas' }]]); assert.equal((await one('select kunlar from t2_hr_tabel where kadr_id = $1', [X.b])).kunlar[6], undefined);
+// Kunlik davomat ham shu qoidada
+const davomat = (kim, k) => fn('t2_maydon_davomat_yoz_v1', kim, K, randomUUID(), S.o, '2026-11-12', JSON.stringify([{ kadr_id: k, soat: 8, sabab: null, izoh: null }]));
+await sql(`insert into t2_obyekt_foydalanuvchi_ruxsat(obyekt_id, foydalanuvchi_id, ruxsat, holat) values ($1, $2, 'write', 'faol')`, [S.o, U.brig1]);
+assert.deepEqual([kod(await davomat(U.brig1, X.a)), kod(await davomat(U.brig1, X.b)), kod(await davomat(U.brigsiz, X.a)), kod(await davomat(U.brigsiz, X.brigsiz)), kod(await davomat(U.prorab, X.b))], ['ok', 'BRIGADA_BEGONA', 'BRIGADA_BEGONA', 'ok', 'ok']);
+// Ro'yxat: brigadir faqat yoza oladigan odamini ko'radi; sinov oyi o'tib ketgani uchun a'zolik ochiq (gacha yo'q)
+const idlar = async (kim) => (await fn('t2_hr_xodimlar_v1', K, kim)).xodimlar.map((x) => x.kadr_id).sort((p, q) => p - q);
+assert.deepEqual(await idlar(U.brig1), [X.a, X.brig1, X.bosh].sort((p, q) => p - q)); assert.deepEqual(await idlar(U.brigsiz), [X.brigsiz]); assert.ok((await idlar(U.kadr)).includes(X.buxgalter)); assert.ok((await idlar(U.prorab)).includes(X.b));
+ok('tabel: o\'z odamlari va o\'zi; brigadasi yo\'q brigadir faqat o\'ziga; telefon navbatida begona odam qolganlarni to\'xtatmaydi; prorab va kadr cheklanmagan');
 console.log(`OK brigadir-doira: ${n} guruh`);

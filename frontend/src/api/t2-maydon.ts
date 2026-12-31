@@ -173,6 +173,7 @@ export const KOD_MATNI: Record<string, string> = {
   SHAKL: 'Server javobi kutilgan shaklda emas.',
   DOIRA_YOQ: 'Bu obyekt sizga biriktirilmagan.',
   OBYEKT_DOIRA: 'Bu obyekt sizga biriktirilmagan.',
+  OZIGA_ULUSH: 'O‘z ulushingizni o‘zingiz yozmaysiz. Rahbar, kadrlar xodimi yoki boshqa prorab saqlasin.',
   OBYEKT_SIZGA_EMAS: 'Bu obyekt sizga biriktirilmagan. Rahbar sizni biriktirsa, dala odamlarini o‘zingiz qo‘shasiz.',
   FAQAT_PRORAB: 'Bu yo‘l faqat obyekt prorabi uchun.',
   DALA_ODAMI_EMAS: 'Faqat kompaniyadagi dala odamini biriktirasiz: usta, brigadir, ishchi, haydovchi, qorovul yoki geodezist.',

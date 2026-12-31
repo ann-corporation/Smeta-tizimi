@@ -3,7 +3,7 @@ import type { MDavomat } from '../quruvchi/maydon';
 import type { SmetaQator } from '../ish-kartasi';
 import type { Naryad } from '../naryad';
 import {
-  davomatdanTabel, davrSoati, jamiDaromad, naryaddagiHajm, naryadTakliflari, naryadUlushi, oyUlushlari, taqsimla, taqsimVariantlari,
+  davomatdanTabel, davrSoati, eskirganUlushlar, serverUlushlari, jamiDaromad, naryaddagiHajm, naryadTakliflari, naryadUlushi, oyUlushlari, taqsimla, taqsimVariantlari,
   taqsimotYoz, taqsimotlarOl, tolovVariantlari, yetishmayotganBayramlar, type VaraqaQator,
 } from './zanjir';
 
@@ -82,6 +82,12 @@ describe('hisob varaqasi', () => {
     expect(naryadUlushi({ ...q, naryad_summa: 500 }, 0)).toBe(0);
     expect(jamiDaromad(q, 200)).toBe(1200);
     expect(jamiDaromad({ ...q, hisoblangan: null }, 200)).toBeNull();
+  });
+  it('eskirgan ulush: yig‘indiga kirmaydi, o‘rniga butun naryad summasi chiqmaydi (noma’lum, 0 emas)', () => {
+    const t = [{ oy: '2026-12', eskirgan: true, qatorlar: [{ kadr_id: 1, summa: 600 }] }, { oy: '2026-12', eskirgan: false, qatorlar: [{ kadr_id: 1, summa: 50 }, { kadr_id: 2, summa: 70 }] }, { oy: '2026-11', eskirgan: true, qatorlar: [{ kadr_id: 2, summa: 9 }] }];
+    expect([...serverUlushlari(t, '2026-12')]).toEqual([[1, 50], [2, 70]]); expect([...eskirganUlushlar(t, '2026-12')]).toEqual([1]);
+    const x = { hisoblangan: 1000, naryad_summa: 900 } as unknown as VaraqaQator;
+    expect([naryadUlushi(x, null, true), jamiDaromad(x, null, true), jamiDaromad(x, 50, true), jamiDaromad(x, null)]).toEqual([null, 1000, 1050, 1900]);
   });
   it('to‘lov turi variantlari: noma’lum qism bo‘lsa aralash ham noma’lum', () => {
     expect(tolovVariantlari(q, 200).map((v) => [v.kod, v.summa, v.joriy])).toEqual([['vaqtbay', 1000, false], ['donabay', 200, false], ['aralash', 1200, true]]);

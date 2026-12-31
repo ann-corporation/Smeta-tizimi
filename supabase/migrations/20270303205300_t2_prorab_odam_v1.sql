@@ -23,6 +23,12 @@ language sql stable security definer set search_path = public, pg_temp as $$
                   where r.obyekt_id = p_obyekt_id and r.foydalanuvchi_id = p_actor_id and r.holat = 'faol' and r.ruxsat in ('write', 'manage')
                     and o.kompaniya_id = p_kompaniya_id and o.holat <> 'bekor') $$;
 
+-- Obyektdagi yozuvning oxirgi qarorini prorab yo'li bilan qabul qilinganmi. Yozgan odamning HOZIRGI roli emas, o'sha paytdagi amali qaraladi:
+-- rahbar keyin prorab bo'lib qolsa ham u biriktirgan odam rahbar qarori bo'lib turadi (va aksincha).
+create or replace function public._t2_obyekt_prorab_yozgani_v1(p_kompaniya_id bigint, p_operation_id uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.t2_maydon_operation x where x.kompaniya_id = p_kompaniya_id and x.operation_id = p_operation_id and x.amal = 'odam_biriktir') $$;
+
 -- Prorab biriktira oladigan odamning roli; null - bunday odam yo'q, faol emas yoki dala odami emas.
 create or replace function public._t2_obyekt_dala_odami_v1(p_kompaniya_id bigint, p_foydalanuvchi_id bigint) returns text
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -59,7 +65,7 @@ begin
   select * into r from public.t2_obyekt_foydalanuvchi_ruxsat x where x.obyekt_id = p_obyekt_id and x.foydalanuvchi_id = p_foydalanuvchi_id for update;
   if not v_yangi and (r.id is not null and (r.holat = 'faol') is distinct from p_biriktir) then
     -- Mavjud yozuvni o'zgartirish: oxirgi qarorni prorab qabul qilgan bo'lsa mumkin, rahbar (yoki noma'lum) bo'lsa - yo'q.
-    if r.berilgan_by is null or not public._t2_obyekt_prorabmi_v1(p_kompaniya_id, r.berilgan_by) then
+    if not public._t2_obyekt_prorab_yozgani_v1(p_kompaniya_id, r.operation_id) then
       return jsonb_build_object('ok', false, 'code', case when p_biriktir then 'RAHBAR_CHIQARGAN' else 'RAHBAR_BIRIKTIRGAN' end);
     end if;
     update public.t2_obyekt_foydalanuvchi_ruxsat x set holat = case when p_biriktir then 'faol' else 'bekor' end, ruxsat = case when p_biriktir then 'write' else x.ruxsat end,
@@ -80,7 +86,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select case when public._t2_obyekt_prorabniki_v1(p_kompaniya_id, p_actor_id, p_obyekt_id) then
     jsonb_build_object('ok', true, 'bolim', 'obyekt_odamlar', 'biriktiradi', true, 'odamlar', coalesce((
       select jsonb_agg(jsonb_build_object('id', o.id, 'nom', o.nom, 'rol', o.rol, 'biriktirilgan', coalesce(r.holat = 'faol', false),
-               'ozgartira_oladi', r.id is null or (r.berilgan_by is not null and public._t2_obyekt_prorabmi_v1(p_kompaniya_id, r.berilgan_by))) order by o.nom, o.id)
+               'ozgartira_oladi', r.id is null or public._t2_obyekt_prorab_yozgani_v1(p_kompaniya_id, r.operation_id)) order by o.nom, o.id)
         from (select u.id, coalesce(nullif(btrim(u.ism), ''), 'Foydalanuvchi ' || u.id) as nom, public._t2_obyekt_dala_odami_v1(p_kompaniya_id, u.id) as rol
                 from public.t2_foydalanuvchi u where u.id <> p_actor_id and u.id in (select a.foydalanuvchi_id from public.t2_azolik a where a.kompaniya_id = p_kompaniya_id and a.holat = 'faol')) o
         left join public.t2_obyekt_foydalanuvchi_ruxsat r on r.obyekt_id = p_obyekt_id and r.foydalanuvchi_id = o.id
@@ -101,11 +107,13 @@ begin
 end $p$;
 
 revoke all on function public._t2_obyekt_prorabmi_v1(bigint, bigint) from public, anon, authenticated;
+revoke all on function public._t2_obyekt_prorab_yozgani_v1(bigint, uuid) from public, anon, authenticated;
 revoke all on function public._t2_obyekt_prorabniki_v1(bigint, bigint, bigint) from public, anon, authenticated;
 revoke all on function public._t2_obyekt_dala_odami_v1(bigint, bigint) from public, anon, authenticated;
 revoke all on function public._t2_obyekt_dala_odamlari_v1(bigint, bigint, bigint) from public, anon, authenticated;
 revoke all on function public.t2_obyekt_odam_biriktir_v1(bigint, bigint, uuid, bigint, bigint, boolean) from public, anon, authenticated;
 grant execute on function public._t2_obyekt_prorabmi_v1(bigint, bigint) to service_role;
+grant execute on function public._t2_obyekt_prorab_yozgani_v1(bigint, uuid) to service_role;
 grant execute on function public._t2_obyekt_prorabniki_v1(bigint, bigint, bigint) to service_role;
 grant execute on function public._t2_obyekt_dala_odami_v1(bigint, bigint) to service_role;
 grant execute on function public._t2_obyekt_dala_odamlari_v1(bigint, bigint, bigint) to service_role;

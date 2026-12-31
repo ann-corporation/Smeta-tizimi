@@ -1,4 +1,4 @@
--- 20270303204200 — BAXTSIZ HODISA: SHAXSIY MA'LUMOT FAQAT KERAKLI ODAMGA. Mavjud 9 funksiyaga matn yamog'i (HSH belgilar orasida), jadval yo'q.
+-- 20270303204200 — BAXTSIZ HODISA: SHAXSIY MA'LUMOT FAQAT KERAKLI ODAMGA. Mavjud 11 funksiyaga matn yamog'i (HSH belgilar orasida), jadval yo'q.
 --
 -- NEGA: jabrlanuvchining ismi, tashxisi, mastlik belgisi va hodisa tavsifi document.read bor HAR KIMGA (usta, omborchi, laborant, kuzatuvchi) qaytardi,
 --   hodisa surati esa oddiy 'hujjat' turida edi: obyektdagi har qanday usta ocha olardi.
@@ -6,6 +6,7 @@
 --   Qolganlarga hodisaning o'zi qoladi (raqam, sana, joy, turi, og'irligi, sabab kodlari, holat) - xavfsizlik uchun shu yetarli; shaxsiy maydonlar NULL / bo'sh, 'yopiq': true.
 --   Yopiq hodisani tahrirlab ham, bekor qilib ham bo'lmaydi (aks holda bo'sh shakl saqlanib, jabrlanuvchi yozuvi o'chib ketardi).
 --   Surat turi 'hse_hodisa_surat': hujjatni ochish va hamma ro'yxat (hujjatlar, Fayllar, Disk tizim papkasi) ham shu qoida bilan: ko'ra olmaydigan odam nomini ham ko'rmaydi (hamma yuklab olish yo'li t2_document_canonical_get_v1 dan o'tadi).
+--   Hodisa surati DISKKA TUSHMAYDI: har yuklangan hujjat Disk papkasiga ham yozilardi va u yerdagi ro'yxat, qidiruv, yuklab olish faqat papka ruxsatiga qarardi. Surat hodisaning o'zida turadi.
 --   Darvoza jurnalida xavf xabarini KIM bergani faqat muhandis, rahbariyat va o'ziga ko'rinadi.
 -- Hisob, matn, raqam o'zgarmaydi. Talab: 20270303204000, 20270303204100.
 
@@ -44,7 +45,11 @@ begin
     ('public.t2_hm_tizim_hujjat_v1(bigint,bigint,integer)', $l$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'$l$,
       $l$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya, p_actor, d.id, d.actor_id))/*/HSH*/$l$),
     ('public.t2_boss_documents_v1(bigint,bigint,bigint,bigint,boolean,bigint,integer)', $l$and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)$l$,
-      $l$and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya_id, p_actor_id, d.id, d.actor_id))/*/HSH*/$l$)
+      $l$and d.status<>'superseded' and (p_loyiha_id is null or d.loyiha_id=p_loyiha_id)/*HSH*/ and (d.document_type is distinct from 'hse_hodisa_surat' or public._t2_hse_surat_ochiq_v1(p_kompaniya_id, p_actor_id, d.id, d.actor_id))/*/HSH*/$l$),
+    ('public._t2_disk_tizim_yoz_ich_v1(bigint,bigint,bigint,text,bigint,text,bigint,text)', $l$'code', 'HUJJAT_TOPILMADI'); end if;$l$,
+      $l$'code', 'HUJJAT_TOPILMADI'); end if;/*HSH*/ if d.document_type = 'hse_hodisa_surat' then return jsonb_build_object('ok', true, 'code', 'DISKKA_TUSHMAYDI', 'fayl_id', null); end if;/*/HSH*/$l$),
+    ('public.t2_disk_yetim_ishla_v1(integer,integer)', $l$where d.canonical_storage_status = 'stored'$l$,
+      $l$where d.canonical_storage_status = 'stored'/*HSH*/ and d.document_type is distinct from 'hse_hodisa_surat'/*/HSH*/$l$)
   ) v(f, langar, yangi) loop
     d := pg_get_functiondef(r.f::regprocedure);
     if position('/*HSH*/' in d) > 0 then continue; end if;

@@ -32,6 +32,8 @@ export type SvodShartnoma = {
   id: number; loyiha_id: number | null; raqam: string; nom: string | null; asosiy: boolean; holat: string;
   jami_nds_bilan: number | null;
   obyektlar: SvodObyekt[]; ds: SvodDs[]; f2: SvodF2[]; f3: SvodF3[]; tolovlar: SvodTolov[];
+  /** To'lovlar shu odamga yopiq (`financial.read` yo'q): `tolovlar` bo'sh keladi, bu «to'lov yo'q» degani EMAS. */
+  tolov_yopiq?: boolean;
 };
 /** Sotuv asosidagi F3 (sana va summa majburiy). */
 export type SotuvF3 = SvodF3 & { manba: 'sotuv'; sotuv_sana: string; sotuv_summa: number };
@@ -45,6 +47,8 @@ export function tiyin(x: number | null | undefined): number {
   return x < 0 ? -a : a;
 }
 export const somga = (t: number): number => t / 100;
+/** Noma'lum yoki yopiq summa null bo'lib qoladi (0 emas). */
+export const somgaYoki = (t: number | null): number | null => (t == null ? null : somga(t));
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
 export function tolovTiyin(t: Pick<SvodTolov, 'summa' | 'tur'>): number {
@@ -123,7 +127,9 @@ export type ShartnomaSvodi = {
   shartnoma: SvodShartnoma;
   joriy: JoriySumma;
   /** Tiyinda. f2 — nakrutkasiz to'g'ri xarajat (tizim), qolganlari — QQS bilan. */
-  f2: number; f3: number; tolov: number; qoldiq: number;
+  f2: number; f3: number;
+  /** null — to'lovlar shu odamga yopiq (0 emas); u holda qoldiq (qarz) ham null. */
+  tolov: number | null; qoldiq: number | null;
   /** F3 − joriy shartnoma summasi (> 0 — DS kerak); noma'lum — null. */
   f3Oshish: number | null;
   f3Foiz: number | null;
@@ -140,7 +146,7 @@ export function shartnomaSvodi(sh: SvodShartnoma): ShartnomaSvodi {
   const sotuv = sotuvF3lar(sh);
   const f2 = sum(sh.f2.map((a) => tiyin(a.hujjat_jami)));
   const f3 = sum(sotuv.map((s) => tiyin(s.sotuv_summa)));
-  const tolov = sum(sh.tolovlar.map(tolovTiyin));
+  const tolov = sh.tolov_yopiq ? null : sum(sh.tolovlar.map(tolovTiyin));
 
   const oylar = new Map<string, { soni: number; summa: number }>();
   for (const a of sh.f2) {
@@ -158,14 +164,14 @@ export function shartnomaSvodi(sh: SvodShartnoma): ShartnomaSvodi {
   const ogoh: SvodOgohlantirish[] = [];
   if (shT == null) ogoh.push({ kod: 'SHARTNOMA_SUMMASI_YOQ', matn: 'Shartnoma summasi kiritilmagan — oshish hisoblanmaydi.' });
   if (shT != null && f3 > shT) ogoh.push({ kod: 'F3_SHARTNOMADAN_OSHDI', matn: `Sotuv (F3) shartnomadan ${somMatn(f3 - shT)} so‘m ko‘p — qo‘shimcha kelishuv (DS) kerak.` });
-  if (tolov > f3) ogoh.push({ kod: 'AVANS_ISHLANMAGAN', matn: `To‘lov sotuvdan ${somMatn(tolov - f3)} so‘m ko‘p — ishlanmagan avans.` });
+  if (tolov != null && tolov > f3) ogoh.push({ kod: 'AVANS_ISHLANMAGAN', matn: `To‘lov sotuvdan ${somMatn(tolov - f3)} so‘m ko‘p — ishlanmagan avans.` });
   const summasiz = sh.f2.filter((a) => a.hujjat_jami == null).length;
   if (summasiz) ogoh.push({ kod: 'F2_SUMMASIZ', matn: `${summasiz} ta tasdiqlangan F2 da hujjat summasi yo‘q.` });
   const imzosiz = sotuv.filter((s) => s.holat !== 'imzolangan').length;
   if (imzosiz) ogoh.push({ kod: 'F3_IMZOLANMAGAN', matn: `${imzosiz} ta F3 buyurtmachi tomonidan imzolanmagan.` });
 
   return {
-    shartnoma: sh, joriy, f2, f3, tolov, qoldiq: f3 - tolov,
+    shartnoma: sh, joriy, f2, f3, tolov, qoldiq: tolov == null ? null : f3 - tolov,
     f3Oshish: shT == null ? null : f3 - shT,
     f3Foiz: shT ? Math.round((f3 / shT) * 10000) / 100 : null,
     f2Oylar, f2Soni: sh.f2.length, f2SummasizSoni: summasiz,
@@ -174,13 +180,16 @@ export function shartnomaSvodi(sh: SvodShartnoma): ShartnomaSvodi {
   };
 }
 
-export type SvodJami = { shartnomaSumma: number; shartnomaNomalum: number; f2: number; f3: number; tolov: number; qoldiq: number };
+export type SvodJami = { shartnomaSumma: number; shartnomaNomalum: number; f2: number; f3: number; tolov: number | null; qoldiq: number | null };
+
+/** Bittasi ham yopiq bo'lsa jami ham noma'lum (null): qisman yig'indi yolg'on qarz ko'rsatadi. */
+const hammasi = (x: (number | null)[]): number | null => (x.every((n): n is number => n != null) ? sum(x) : null);
 
 export function svodJami(svodlar: readonly ShartnomaSvodi[]): SvodJami {
   const bor = svodlar.filter((s) => s.joriy.summa != null);
   return {
     shartnomaSumma: sum(bor.map((s) => tiyin(s.joriy.summa))), shartnomaNomalum: svodlar.length - bor.length,
-    f2: sum(svodlar.map((s) => s.f2)), f3: sum(svodlar.map((s) => s.f3)), tolov: sum(svodlar.map((s) => s.tolov)), qoldiq: sum(svodlar.map((s) => s.qoldiq)),
+    f2: sum(svodlar.map((s) => s.f2)), f3: sum(svodlar.map((s) => s.f3)), tolov: hammasi(svodlar.map((s) => s.tolov)), qoldiq: hammasi(svodlar.map((s) => s.qoldiq)),
   };
 }
 

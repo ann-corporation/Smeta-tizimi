@@ -10,6 +10,7 @@ end $p$;
 drop function if exists public.t2_hr_taqsim_ol_v1(bigint, bigint, text);
 drop function if exists public.t2_maydon_naryad_taqsim_v1(bigint, bigint, uuid, bigint, integer, text, text, numeric, jsonb);
 drop function if exists public._t2_naryad_taqsim_yozadi_v1(bigint, bigint);
+drop function if exists public._t2_naryad_ulush_eskirgan_v1(bigint, text, numeric);
 drop function if exists public._t2_naryad_puli_v1(bigint, text);
 do $$ begin
   if to_regclass('public.t2_maydon_naryad_taqsim') is not null and not exists (select 1 from public.t2_maydon_naryad_taqsim) then drop table public.t2_maydon_naryad_taqsim; end if;
