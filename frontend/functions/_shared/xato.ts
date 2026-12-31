@@ -20,7 +20,8 @@ const XABAR: Record<string, string> = {
   F2_HAJM_NOL: 'F2 qatorida hajm 0 — bunday qator yozilmaydi. Hajmi 0 qatorni olib tashlang yoki hajm kiriting.',
   F2_QABUL_QILINGAN: 'Bu qator summasi qotirilgan F-2 da bor, shuning uchun o‘zgarmaydi: aks holda F-2 summasi o‘zgarib ketadi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.',
   STORNO_ORTIQCHA: 'Bu F-2 qatori allaqachon qaytarilgan: stornolar birga asl F-2 dan oshib ketadi. Oldingi stornoni ko‘ring.',
-  STORNO_MANBA_NOTOGRI: 'Storno faqat shu obyektning tasdiqlangan F-2 sidan qilinadi.',
+  STORNO_MANBA_NOTOGRI: 'Storno faqat shu obyektning tasdiqlangan oddiy F-2 sidan qilinadi. Stornoning o‘zi qaytarilmaydi, kerak bo‘lsa uni bekor qiling.',
+  F2_SUMMA_ANIQLANMAGAN: 'Asl F-2 ning summasi hali aniqlanmagan: hisoblangani reestrdagi raqamdan farq qiladi. Avval to‘g‘ri summani tasdiqlang, keyin storno qiling.',
   F2_REESTRGA_MOS_EMAS: 'Tasdiqlangan F-2 summasi faqat reestrda qo‘lda yozilgan imzolangan summaga teng bo‘lsa fayldan tiklanadi. Avval reestrdagi raqamni tekshiring.',
   QATOR_ALMASHTIRILGAN: 'Qator yangi smeta versiyasi bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Sahifani yangilang.',
   /* Zayavka (t2_procurement_request_*) va umumiy baza xatolari — «yuklab bo‘lmadi» emas, sababi bilan (AUDIT 121). */
@@ -52,7 +53,7 @@ function bazaKodiXavfsiz(candidate: string): string | null {
  *  - 23514 + t2_akt_qator_hajm_check → F2_HAJM_NOL;
  *  - P0001 «QATOR_ALMASHTIRILGAN: …» (versiya qo‘riqchisi triggeri) → QATOR_ALMASHTIRILGAN.
  */
-export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'F2_QABUL_QILINGAN' | 'STORNO_ORTIQCHA' | 'STORNO_MANBA_NOTOGRI' | 'F2_REESTRGA_MOS_EMAS' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK';
+export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'F2_QABUL_QILINGAN' | 'STORNO_ORTIQCHA' | 'STORNO_MANBA_NOTOGRI' | 'F2_SUMMA_ANIQLANMAGAN' | 'F2_REESTRGA_MOS_EMAS' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK';
 export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
   try {
     const j = JSON.parse(matn) as { code?: unknown; message?: unknown };
@@ -64,6 +65,7 @@ export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
       if (/^F2_QABUL_QILINGAN\b/.test(m)) return 'F2_QABUL_QILINGAN';
       if (/^STORNO_ORTIQCHA\b/.test(m)) return 'STORNO_ORTIQCHA';
       if (/^STORNO_MANBA_NOTOGRI\b/.test(m)) return 'STORNO_MANBA_NOTOGRI';
+      if (/^F2_SUMMA_ANIQLANMAGAN\b/.test(m)) return 'F2_SUMMA_ANIQLANMAGAN';
       if (/^F2_REESTRGA_MOS_EMAS\b/.test(m)) return 'F2_REESTRGA_MOS_EMAS';
       if (/^STIR_TASDIQ_KERAK\b/.test(m)) return 'STIR_TASDIQ_KERAK';
       if (/^requested_by is required/.test(m)) return 'ZAYAVKA_KIM_YOQ';

@@ -5,7 +5,7 @@
  *  - Qoldiq = smeta − F2 − almashtirilgan; smeta summasi noma'lum — qoldiq ham noma'lum (0 emas).
  *  - Fakt hajmi yozilganidek (F2 dan chiqarilmaydi); tasdiqlangan F2 bor qatorda fakt summasi F2 narxida: `faktSummaF2Narxda`.
  */
-import { bosKesim, f2YaxlitdanChiqadi, kesimgaQosh, type Kesim } from './kategoriya';
+import { bosKesim, f2Yaxlitmi, kesimgaQosh, type Kesim, type YaxlitIdlar } from './kategoriya';
 import { ayir, kopN, qatorSumma, yaxlit2, yaxlitFloat8 } from './yaxlit';
 
 export type Korinish = 'smeta' | 'fakt' | 'f2' | 'f2_qoralama' | 'qoldiq' | 'oy' | 'jamlanma';
@@ -109,9 +109,9 @@ export function korinishSummasi(q: KorinishQator, k: Korinish, o: KorinishOpsiya
 }
 
 /** Ko'rinish kesimi: har qator summasi `korinishSummasi` dan; `yaxlitIdlar` — svod yaxlit avlodlari (ustamasiz). */
-export function korinishKesim(qatorlar: Iterable<KorinishQator>, k: Korinish, o: KorinishOpsiya & { yaxlitIdlar?: ReadonlySet<number> | null } = {}): Kesim {
+export function korinishKesim(qatorlar: Iterable<KorinishQator>, k: Korinish, o: KorinishOpsiya & { yaxlitIdlar?: YaxlitIdlar | null } = {}): Kesim {
   const kes = bosKesim();
   const f2m = k === 'f2' || k === 'f2_qoralama';
-  for (const q of qatorlar) kesimgaQosh(kes, q.kat, korinishSummasi(q, k, o), !!o.yaxlitIdlar?.has(q.id) && !(f2m && f2YaxlitdanChiqadi(q.kat)));
+  for (const q of qatorlar) kesimgaQosh(kes, q.kat, korinishSummasi(q, k, o), f2m ? f2Yaxlitmi(o.yaxlitIdlar, q.id, q.kat) : !!o.yaxlitIdlar?.has(q.id));
   return kes;
 }

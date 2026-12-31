@@ -11,5 +11,5 @@ select 'yama: ' || fn as nom, count(oid)::int as tekshirilgan, count(oid) = 1 an
 union all select 'ichki funksiyalar bor va yopiq', count(oid)::int, count(oid) = 10 and bool_and(not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute')) from yangi
 union all select 'tasdiqlangan F-2 muzlagan yoki reestr farqi bilan egasini kutadi (soni)', (select count(*)::int from kutadi), (select count(*) from siz) = (select count(*) from kutadi)
 union all select 'buyurtmachi qabul qilgan F-2 hammasi muzlagan', count(*)::int, count(*) = 0 from siz s where exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = s.id and q.holat = 'qabul')
-union all select 'qabul himoyasi triggerlari', count(*)::int, count(*) = 4 from pg_trigger where tgname in ('t2_qator_f2_qabul_trg', 't2_qator_f2_qabul_ins_trg', 't2_svod_yaxlit_f2_qabul_trg', 't2_tomon_taqdim_f2_muzlagan_trg') and tgenabled <> 'D'
+union all select 'qabul himoyasi triggerlari', count(*)::int, count(*) = 5 from pg_trigger where tgname in ('t2_qator_f2_qabul_trg', 't2_qator_f2_qabul_ins_trg', 't2_qator_f2_qabul_del_trg', 't2_svod_yaxlit_f2_qabul_trg', 't2_tomon_taqdim_f2_muzlagan_trg') and tgenabled <> 'D'
 order by 1;

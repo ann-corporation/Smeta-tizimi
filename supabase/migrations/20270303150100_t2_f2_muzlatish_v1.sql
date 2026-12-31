@@ -43,6 +43,11 @@ begin
     end if;
     if r.blok <> '' and not p_toldirish then
       if v_src is null then raise exception 'STORNO_MANBA_NOTOGRI: %', r.blok using errcode = 'P0001'; end if;
+      -- Bir F-2 ning ikki stornosi bir vaqtda tasdiqlansa ikkinchisi birinchisini kutadi va quyida uning qatorlarini ko'radi.
+      perform 1 from public.t2_akt m where m.id = v_src for update;
+      if not exists (select 1 from public.t2_akt_qator m where m.akt_id = v_src and coalesce(m.raw_snapshot->>'stornoOf', '') = '') then
+        raise exception 'STORNO_MANBA_NOTOGRI: storno %', r.blok using errcode = 'P0001'; -- stornoning stornosi yo'q: u bekor qilinadi
+      end if;
       select left(coalesce(nullif(btrim(q.nom), ''), '#' || q.id), 120) || ' (F-2 № ' || coalesce(nullif(m.raqam, ''), '#' || m.id) || ')' into v_ortiq
         from (select k.qator_id, sum(k.hajm) as h, sum(k.summa) as s from public._t2_f2_qaytim_v1(v_src) k group by k.qator_id) k
         left join (select a.qator_id, sum(coalesce(a.certified_quantity, a.hajm)) as h, sum(coalesce(a.certified_amount, a.summa)) as s from public.t2_akt_qator a
@@ -54,6 +59,8 @@ begin
     end if;
     v_x := coalesce(v_x, public._t2_obyekt_nk_v1(v_a.obyekt_id));
     if v_x is null or jsonb_typeof(v_x->'nk') is distinct from 'object' then return v_n; end if;
+    -- Manbaning o'z foizi hali muzlamagan (summasi egasini kutyapti): storno bugungi foizda qotib qolsa, keyin asl F-2 ga teng chiqmay qoldiq qoladi.
+    if r.blok <> '' and not p_toldirish and v_nk is null then raise exception 'F2_SUMMA_ANIQLANMAGAN: akt %', v_src using errcode = 'P0001'; end if;
     insert into public.t2_akt_podval as t (akt_id, blok, kompaniya_id, obyekt_id, manba, manba_akt_id, ishora, nk, qatorlar, nds_foiz, masshtab, tekshiruv, actor_id)
     values (p_akt_id, r.blok, v_a.kompaniya_id, v_a.obyekt_id, case when r.blok = '' then 'smeta' else 'storno' end, v_src, case when r.blok = '' then 1 else -1 end,
             coalesce(v_nk, v_x->'nk'), '[]'::jsonb, (coalesce(v_nk, v_x->'nk')->>'НДС')::numeric, 1,
@@ -140,6 +147,18 @@ comment on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) is 'versiya: 
 create or replace function public._t2_f2_qabul_himoya_v1() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
 declare v_id bigint; v_raqam text; v_akt bigint[]; v_b1 bigint[]; v_b2 bigint[];
 begin
+  -- Bolasi bor ishning puli hisobga kirmaydi (u resurslarida). Oxirgi bolasi o'chsa yoki ko'chsa ish yana «resurssiz» bo'lib, o'z summasi F-2 jamisiga qo'shilib ketadi.
+  -- Ishning o'zi o'chayotgandagi kaskadga tegmaydi: u paytda ota qator endi yo'q va _t2_f2_himoya_tosiq_v1 uni topmaydi.
+  if tg_table_name = 't2_qator' and tg_op in ('DELETE', 'UPDATE') then
+   if old.ota_id is not null and (tg_op = 'DELETE' or new.ota_id is distinct from old.ota_id)
+     and exists (select 1 from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
+                  where aq.qator_id = old.ota_id and coalesce(aq.certified_amount, aq.summa, 0) <> 0)
+     and not exists (select 1 from public.t2_qator b where b.ota_id = old.ota_id and b.id <> old.id) then
+    v_raqam := public._t2_f2_himoya_tosiq_v1(old.ota_id, false);
+    if v_raqam is not null then raise exception 'F2_QABUL_QILINGAN: %', v_raqam using errcode = 'P0001'; end if;
+   end if;
+   if tg_op = 'DELETE' then return old; end if;
+  end if;
   -- Resurssiz ish (yoki material) F-2 da o'z summasi bilan turgan bo'lsa, unga birinchi bola qator qo'shilgach u «ota» bo'ladi va F-2 jamisidan butunlay chiqib ketadi.
   if tg_table_name = 't2_qator' then
    if new.ota_id is not null and (tg_op = 'INSERT' or new.ota_id is distinct from old.ota_id)
@@ -182,7 +201,9 @@ drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
 create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat, ota_id on public.t2_qator for each row
   when (old.transport_usul is distinct from new.transport_usul or old.kat is distinct from new.kat or old.ota_id is distinct from new.ota_id) execute function public._t2_f2_qabul_himoya_v1();
 drop trigger if exists t2_qator_f2_qabul_ins_trg on public.t2_qator;
+drop trigger if exists t2_qator_f2_qabul_del_trg on public.t2_qator;
 create trigger t2_qator_f2_qabul_ins_trg before insert on public.t2_qator for each row when (new.ota_id is not null) execute function public._t2_f2_qabul_himoya_v1();
+create trigger t2_qator_f2_qabul_del_trg before delete on public.t2_qator for each row when (old.ota_id is not null) execute function public._t2_f2_qabul_himoya_v1();
 drop trigger if exists t2_svod_yaxlit_f2_qabul_trg on public.t2_svod_yaxlit;
 create trigger t2_svod_yaxlit_f2_qabul_trg before insert or update of faol, turi, qator_id on public.t2_svod_yaxlit for each row execute function public._t2_f2_qabul_himoya_v1();
 

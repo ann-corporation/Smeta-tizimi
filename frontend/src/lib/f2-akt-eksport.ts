@@ -13,7 +13,7 @@ import type { F2HujjatKonteksti } from '../api/f2-hujjat-kontekst';
 import { f2AktKirish, otaIdlari } from './f2-akt-hujjat';
 import { eskiBloklarHujjat, pereraschetBloklari, stornosizQatorlar, type PereraschetAktQator, type PereraschetBlok } from './f2-pereraschet';
 import { aktPodvalImzoOl, aktSvodQoidaOl, type AktPodvalQator } from './akt-podval';
-import { NDS_SUKUT_FOIZ, bosKesim, f2Baholash, f2YaxlitdanChiqadi, kesimgaQosh, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok } from './hisob-yadro';
+import { NDS_SUKUT_FOIZ, bosKesim, f2Baholash, f2Yaxlitmi, kesimgaQosh, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok, type YaxlitIdlar } from './hisob-yadro';
 import { katKesimYigish } from './ustamali-summa';
 import { yaxlitQatorIdlariAkt } from './svod-yaxlit';
 import { y6, type F2Bolim, type F2Qator } from './f2-tayyor';
@@ -55,7 +55,7 @@ export type F2AktTayyor = {
   /** Transport-% bazasidan chiqariladigan materiallar (tkm / narx_ichida): qator id → usul. Podval hisobi (2AktBaho) shundan foydalanadi. */
   transportUsul?: ReadonlyMap<number, string>;
   opsiya: F2HujjatOpsiya;
-  /** Svod yaxlit bo'limi ichidagi qator idlari (ustamasiz, faqat QQS) — f2YaxlitdanChiqadi (ЧЕЛ/МАШ) bundan mustasno. */
+  /** Svod yaxlit bo'limi ichidagi qator idlari (ustamasiz, faqat QQS) — f2Yaxlitmi (ЧЕЛ/МАШ) bundan mustasno. */
   yaxlitIds?: ReadonlySet<number>;
 };
 
@@ -83,7 +83,7 @@ export function aktPodvalNkOl(podvallar: F2AktEksportKirish['podvallar'], aktId:
 }
 
 /** F2 qatori svod yaxlit bo'limida (ustamasiz)? ЧЕЛ/МАШ — oddiy kategoriya (server `_t2_summa_agg_v1` bilan aynan). */
-export const f2YaxlitQator = (ids: ReadonlySet<number>, x: { id: number; kat?: string | null }): boolean => ids.has(x.id) && !f2YaxlitdanChiqadi(x.kat);
+export const f2YaxlitQator = (ids: YaxlitIdlar, x: { id: number; kat?: string | null }): boolean => f2Yaxlitmi(ids, x.id, x.kat);
 
 /** Ф-2 hujjati kirishi. Aktda chiqariladigan qator bo'lmasa null. */
 export function f2AktTayyorla(k: F2AktEksportKirish): F2AktTayyor | null {

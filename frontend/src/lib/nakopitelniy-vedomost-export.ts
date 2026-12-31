@@ -37,7 +37,7 @@ import {
   NAKRUTKA_KATLAR, NOMALUM_KAT, kategoriyaKf, nakrutkaKat, nakrutkaPodvaliYoz, podvalNdsFoiz, podvalQatorRaqami,
   type KatSummalar, type NakrutkaHisobJS,
 } from './nakrutka-podval';
-import { aktPodvaliPodval, f2YaxlitdanChiqadi, serverMerosKoefQoy, yaxlitKOplate, yaxlitQatorlarga, type AktPodvalNk, type Podval } from './hisob-yadro';
+import { aktPodvaliPodval, f2Yaxlitmi, serverMerosKoefQoy, yaxlitKOplate, yaxlitQatorlarga, type AktPodvalNk, type Podval } from './hisob-yadro';
 import { narxBildirishnomaKerak, narxsizSoni } from './narx-bildirishnoma';
 import { bargUslubi } from './qator-uslubi';
 import { bajarilmadiSababRu } from './bajarilmadi-export';
@@ -392,9 +392,9 @@ export function nakopitelniyVedomostHujjat(
   const ndsFoiz = podvalNdsFoiz(podval, nk);
   const yaxIds = yaxlitQatorIdlari(qatorlar.map((q) => ({ id: q.qator_id, ota_id: q.ota_id })), o.svodYaxlit);
   /* Svod yaxlit bo'limi: SMETA ustunida (G va остаток) bo'limning BARCHA avlodlari yaxlit; F2/fakt ustunlarida ЧЕЛ/МАШ
-   * oddiy kategoriya — server `_t2_summa_agg_v1` va F3 bilan aynan (`f2YaxlitdanChiqadi`). */
+   * oddiy kategoriya — server `_t2_summa_agg_v1` va F3 bilan aynan (`f2Yaxlitmi`). */
   const yaxlitmiG = (q: NakopitelniyQator) => yaxIds.has(q.qator_id);
-  const yaxlitmi = (q: NakopitelniyQator) => yaxIds.has(q.qator_id) && !f2YaxlitdanChiqadi(q.kat);
+  const yaxlitmi = (q: NakopitelniyQator) => f2Yaxlitmi(yaxIds, q.qator_id, q.kat);
   /* Aralash bo'lim (yaxlit bo'lim ichida ЧЕЛ/МАШ bor): kategoriya belgisi smeta va F2 ustunlari uchun har xil bo'la olmaydi —
    * podval kategoriya yig'indilari SUMIF o'rniga qiymat bilan yoziladi (F3 podvali kabi). */
   const aralash = qatorlar.some((q) => (BARG.has(q.tur) || q.qator_id < 0) && yaxlitmiG(q) && !yaxlitmi(q));

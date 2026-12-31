@@ -102,6 +102,7 @@ select pg_temp.muz_yama('public.t2_pul_tahlil_v1', array[
 delete from public.t2_akt_podval where tekshiruv ? 'muzlatildi' and not tekshiruv ? 'imzo'; -- imzolangan jami yozilgani saqlanadi
 drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
 drop trigger if exists t2_qator_f2_qabul_ins_trg on public.t2_qator;
+drop trigger if exists t2_qator_f2_qabul_del_trg on public.t2_qator;
 drop trigger if exists t2_svod_yaxlit_f2_qabul_trg on public.t2_svod_yaxlit;
 drop trigger if exists t2_tomon_taqdim_f2_muzlagan_trg on public.t2_tomon_taqdim;
 drop function if exists public._t2_f2_qabul_muzlagan_v1();
