@@ -125,9 +125,22 @@ const kk = await oqi(bux, null), oo = await oqi(); assert.equal(kk.hujjatlar, nu
 assert.ok('smeta_mash' in oo && 'f2_mash' in oo);
 ok('kompaniya va obyekt yig‘indisi bir xil');
 
+// 10a. Yuk birjasi: ko'rinadi, bu yerdan yozilmaydi; o'sha tashish reysda ham bo'lsa ikkalasida ogohlantirish; yuk sahifasi yozgani «yozilgan»
+await db.exec(`set session_replication_role = replica`); // begona domen zanjiri (tashuvchi, taklif) sinov uchun kerak emas
+const zid = (await one(`insert into t2_erp_taminot(kompaniya_id, obyekt_id, item_text) values ($1, $2, 'Qum') returning id`, [S.k, S.o])).id;
+const yukId = (await one(`insert into t2_yb_yuk(kompaniya_id, yaratuvchi_id, nom, zayavka_id, holat) values ($1, $2, 'Qum tashish', $3, 'yetkazildi') returning id`, [S.k, S.u.boss, zid])).id;
+const yr = await reys(oz2, '2026-07-14', 900000);
+const bron = (await one(`insert into t2_yb_bron(yuk_id, taklif_id, tashuvchi_id, mashina_id, narx_qqs_siz, qqs_foiz, tolov_shakli, qabul_kod, holat, tr_reys_id, yetkazildi_vaqt) values ($1, 1, 1, 1, 900000, 12, 'otkazma', '1234', 'yetkazildi', $2, '2026-07-14T09:00:00Z') returning id`, [yukId, yr.r])).id;
+await db.exec(`set session_replication_role = origin`);
+v = await oqi(); let yk = top(v, 'yuk', bron); assert.equal(yk.holat, 'yozilmagan'); assert.equal(Number(yk.summa), 900000); assert.ok(yk.shubha.includes('REYS_HAM_BOR'), JSON.stringify(yk)); assert.ok(top(v, 'reys', yr.q).shubha.includes('YUK_HAM_BOR'));
+assert.equal((await yoz('yuk', bron, yk.shubha)).ok, false); assert.equal((await yoz('reys', yr.q)).code, 'SHUBHA');
+await sql(`insert into t2_xarajat(kompaniya_id, obyekt_id, kat, summa, sana, holat, operation_id) values ($1, $2, 'МАШ', 900000, '2026-07-14', 'faol', md5('yb-reys-xarajat:' || $3::text)::uuid)`, [S.k, S.o, bron]);
+assert.equal(top(await oqi(), 'yuk', bron).holat, 'yozilgan');
+ok('yuk birjasi: bu yerdan yozilmaydi, reys bilan ikki marta sanalishi aytiladi, yozilgani taniladi');
+
 // 11. Rollback: yozilgan akt bor — bog'lanish saqlanadi, xarajatga tegilmaydi; qayta qo'llanadi
-const old = await xarajatSoni(); await db.exec(await fayl('.rollback')); assert.equal(await xarajatSoni(), old);
+const old = await xarajatSoni(), oldin = (await oqi()).obyektlar; await db.exec(await fayl('.rollback')); assert.equal(await xarajatSoni(), old);
 assert.equal(Number((await one('select count(*) n from t2_texnika_ijara_akt where xarajat_id is not null')).n) > 0, true);
-await db.exec(await fayl('')); await db.exec(await fayl('.acceptance')); assert.deepEqual((await oqi()).obyektlar, oo.obyektlar);
+await db.exec(await fayl('')); await db.exec(await fayl('.acceptance')); assert.deepEqual((await oqi()).obyektlar, oldin);
 ok('rollback xarajatni o‘chirmaydi, qayta qo‘llanganda holat o‘sha');
 console.log(`\n${soni} ta tekshiruv o'tdi`); process.exit(0);
