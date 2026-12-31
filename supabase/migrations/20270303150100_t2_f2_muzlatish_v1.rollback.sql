@@ -60,9 +60,12 @@ delete from public.t2_akt_podval where tekshiruv ? 'muzlatildi';
 drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
 drop trigger if exists t2_svod_yaxlit_f2_qabul_trg on public.t2_svod_yaxlit;
 drop function if exists public._t2_f2_qabul_himoya_v1();
-drop function if exists public._t2_f2_muzlat_toldir_v1(bigint);
+drop function if exists public._t2_f2_himoyada_v1(bigint);
+drop function if exists public._t2_f2_muzlat_toldir_v1(bigint, bigint[]);
 drop function if exists public._t2_f2_ustama_aktlar_v1(bigint, jsonb, jsonb, date, date, text, boolean);
+drop function if exists public._t2_f2_foiz_farqli_v1(jsonb, jsonb);
 drop function if exists public._t2_akt_podval_muzlat_v1(bigint, boolean);
+delete from public.t2_platforma_sozlama where kalit = 'f2_himoya_tasdiqlangan';
 
 notify pgrst, 'reload schema';
 commit;

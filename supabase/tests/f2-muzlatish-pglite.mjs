@@ -27,6 +27,16 @@ insert into t2_akt_qator(akt_id, qator_id, obyekt_id, kompaniya_id, hajm, narx, 
   (932, 921, 911, 901, 5, 1000.37, 5, 1000.37, 5001.85, null), (932, 921, 911, 901, -1, 1000.37, -1, 1000.37, -1000.37, '{"stornoOf": 931}'), (933, 921, 911, 901, 1, 1000.37, 1, 1000.37, 1000.37, null), (934, 922, 912, 902, 1, 1000, 1, 1000, 1000, null);
 insert into t2_akt_podval(akt_id, blok, kompaniya_id, obyekt_id, manba, nk, nds_foiz) values (934, '', 902, 912, 'import', '{"НДС": 12, "РИСК": 3}', 12);
 set session_replication_role = origin;`);
+// 3-kompaniya: F-2 reestri. Har aktning hozirgi QQS bilan jamisi bir xil (qator 1 x 1 000 000); reestrda: qo'lda aynan / qo'lda 900 so'm farq / qo'lda katta farq / faqat QQS siz, katta farq / yozuvsiz / katta farqlining stornosi / bekor yozuv.
+await db.exec(`set session_replication_role = replica;
+insert into t2_kompaniya(id, kod, nom) values (903, 'sinov-3', 'Sinov 3'); insert into t2_obyekt(id, kompaniya_id, nom) values (913, 903, 'R'); insert into t2_shartnoma(id, kompaniya_id, raqam) values (943, 903, 'R-1');
+insert into t2_qator(id, obyekt_id, kompaniya_id, tur, kat, nom, birlik, hajm, narx, summa, versiya_holat) values (923, 913, 903, 'rs', 'МАТ', 'Beton', 'm3', 100, 1000000, 100000000, 'faol');
+insert into t2_akt(id, obyekt_id, kompaniya_id, tur, raqam, oy, holat, lifecycle_status) select 950 + g, 913, 903, 'f2', 'R' || g, date '2026-01-01' + make_interval(months => g), 'tasdiqlangan', 'approved' from generate_series(1, 7) g;
+insert into t2_akt_qator(akt_id, qator_id, obyekt_id, kompaniya_id, hajm, narx, certified_quantity, certified_unit_price, certified_amount, raw_snapshot) select 950 + g, 923, 913, 903, s, 1000000, s, 1000000, s * 1000000, case when g = 6 then '{"stornoOf": 953}'::jsonb end from (select g, case when g = 6 then -1 else 1 end s from generate_series(1, 7) g) x;
+set session_replication_role = origin;`);
+const birQ = (await q(`select (paket->>'qqs_bilan')::numeric b, (paket->>'ustamali')::numeric u from _t2_summa_paket_v1(array[913]::bigint[], 'aktlar', array[951]::bigint[])`))[0];
+await db.query(`insert into t2_f2_reestr_jami(kompaniya_id, shartnoma_id, akt_id, raqam, oy, qqssiz, qqs_bilan, holat, kim) select 903, 943, a, a::text, '2026-01-01', u, b, h, k from (values
+  (951::bigint, null::numeric, $1::numeric, 'faol', 'pto'), (952, null, $1::numeric - 900, 'faol', 'pto'), (953, null, $1::numeric + 380000, 'faol', 'pto'), (954, $2::numeric - 5000, null, 'faol', null), (957, null, 1, 'bekor', 'pto')) v(a, u, b, h, k)`, [birQ.b, birQ.u]);
 const jami = async () => { const r = []; for (const [a, ob] of [[931, 911], [932, 911], [933, 911], [934, 912]]) r.push((await q(`select paket->>'ustamali' u, paket->>'qqs_bilan' b from _t2_summa_paket_v1(array[$1]::bigint[], 'aktlar', array[$2]::bigint[])`, [ob, a]))[0]); return JSON.stringify(r); };
 const [eski, pEski, jEski] = [await rasm(), JSON.stringify(await podval()), await jami()];
 
@@ -35,12 +45,16 @@ const jYangi = JSON.parse(await jami()), jOld = JSON.parse(jEski), farq = (a, b)
 ok("F-2 summalari tiyinigacha o'sha; o'z qatori va storno aralash aktda ko'pi bilan 2 tiyin (ikki qism alohida yaxlitlanadi)", [0, 2, 3].every((i) => farq(jYangi[i], jOld[i]) === 0) && farq(jYangi[1], jOld[1]) === 2, JSON.stringify([jOld, jYangi]));
 ok("tiyin farqi jim emas: migratsiya xabarida ikkala raqami bilan aytiladi", /"yaxlitlash": \[\{"keyin": 5676\.6\d, "oldin": 5676\.64, "akt_id": 932\}\]/.test(xabar) && /"farqli": \[\]/.test(xabar)
   && (await q(`select count(*)::int n from t2_audit_log where amal_turi = 'f2_muzlatish' and kompaniya_id = 901`))[0].n === 1, xabar);
-const p = await podval(); ok("faqat tasdiqlangan va yozuvsiz F-2 muzladi: 931, 932 (o'zi + storno bloki)", JSON.stringify(p.map((x) => [x.a, x.b, x.m])) === JSON.stringify([[931, '', 'smeta'], [932, '', 'smeta'], [932, '931', 'storno'], [934, '', 'import']]), JSON.stringify(p));
+const X = JSON.parse(xabar.replace(/^.*?F2_MUZLATISH: /s, '')), idlar = (l) => l.map((x) => x.akt_id).join(), r3 = (l, id) => l.find((x) => x.akt_id === id) ?? {}, uch = (await q(`select akt_id::int a from t2_akt_podval where kompaniya_id = 903 order by 1`)).map((x) => x.a).join();
+ok("reestrdagi raqami 1000 so'mdan ortiq farqli akt (qo'lda kiritilgani ham) muzlamadi, ikkala raqami bilan aytildi", idlar(X.reestr_farq) === '953,954' && r3(X.reestr_farq, 953).qolda === true && Number(r3(X.reestr_farq, 953).hozir) === Number(birQ.b) && Number(r3(X.reestr_farq, 953).reestrda) === Number(birQ.b) + 380000 && r3(X.reestr_farq, 954).qqs_bilan === false, xabar);
+ok('uning stornosi ham birga kutadi', idlar(X.manba_kutilmoqda) === '956', xabar); ok("aynan, 900 so'm farqli va yozuvsiz (bekor yozuvli ham) aktlar muzladi", uch === '951,952,955,957' && idlar(X.siljigan) === '952' && idlar(X.reestrsiz) === '931,932,955,957', `${uch} ${xabar}`);
+const p = (await podval()).filter((x) => x.a < 950); ok("faqat tasdiqlangan va yozuvsiz F-2 muzladi: 931, 932 (o'zi + storno bloki)", JSON.stringify(p.map((x) => [x.a, x.b, x.m])) === JSON.stringify([[931, '', 'smeta'], [932, '', 'smeta'], [932, '931', 'storno'], [934, '', 'import']]), JSON.stringify(p));
 ok("qo'lda/hujjatdan yozilgan podvalga tegilmadi", JSON.stringify(p.filter((x) => x.a === 934)) === pEski.replace(/^\[|\]$/g, (m) => m));
-const acc = await q(o('.acceptance')); ok(`acceptance (${acc.length} qator)`, acc.length === FN.length + 3 && acc.every((x) => x.ok), JSON.stringify(acc.filter((x) => !x.ok)));
+const acc = await q(o('.acceptance')); ok(`acceptance (${acc.length} qator), egasini kutayotgani: 3`, acc.length === FN.length + 3 && acc.every((x) => x.ok) && acc.find((x) => /kutadi/.test(x.nom)).tekshirilgan === 3, JSON.stringify(acc.filter((x) => !x.ok)));
 await db.exec(`insert into t2_nakrutka_koef(kompaniya_id, koef_kod, qiymat) values (901, 'РИСК', 5)`); const j2 = JSON.parse(await jami()), j1 = jYangi;
 ok("foiz o'zgardi: tasdiqlanganlar joyida, qoralama o'zgardi", JSON.stringify([j2[0], j2[1], j2[3]]) === JSON.stringify([j1[0], j1[1], j1[3]]) && j2[2].b !== j1[2].b, JSON.stringify([j1, j2]));
-await db.exec(o('')); ok("takror qo'llash hech narsani o'zgartirmaydi", (await rasm()) === yangi && JSON.stringify(await podval()) === JSON.stringify(p));
+await db.exec(o('')); ok("takror qo'llash hech narsani o'zgartirmaydi", (await rasm()) === yangi && JSON.stringify((await podval()).filter((x) => x.a < 950)) === JSON.stringify(p));
+await db.exec(`select _t2_f2_muzlat_toldir_v1(903, array[953, 954])`); ok("egasi tasdiqlagach ular ham, stornosi ham muzladi", (await q(`select count(distinct akt_id)::int n from t2_akt_podval where kompaniya_id = 903`))[0].n === 7);
 await db.exec(`delete from t2_nakrutka_koef where kompaniya_id = 901`);
 await db.exec(o('.rollback')); ok("rollback: ta'riflar va yozuvlar aynan eski, summalar ham", (await rasm()) === eski && JSON.stringify(await podval()) === pEski && (await jami()) === jEski);
 await db.exec(o('.rollback')); ok('takror rollback xavfsiz', (await rasm()) === eski);

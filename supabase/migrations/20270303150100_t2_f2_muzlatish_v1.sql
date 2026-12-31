@@ -47,22 +47,29 @@ end $f$;
 revoke all on function public._t2_akt_podval_muzlat_v1(bigint, boolean) from public, anon, authenticated;
 
 -- 2) F-2 yig'indisi aktlarning o'z foizidan. p_cats: hamma F-2 ning kategoriya jamisi; foizi joriy (p_nk) dan farq qiladigan aktlar alohida hisoblanadi.
+create or replace function public._t2_f2_foiz_farqli_v1(p_a jsonb, p_b jsonb) returns boolean language sql immutable set search_path = public, pg_temp as $f$
+  select exists (select 1 from jsonb_object_keys(public.t2_nakrutka_default_v1()) k(k) where k.k <> 'ЗТР_СОЦСТРАХ'
+                   and coalesce((p_a->>k.k)::numeric, 0) is distinct from coalesce((p_b->>k.k)::numeric, 0));
+$f$;
+revoke all on function public._t2_f2_foiz_farqli_v1(jsonb, jsonb) from public, anon, authenticated;
+
 create or replace function public._t2_f2_ustama_aktlar_v1(p_obyekt_id bigint, p_cats jsonb, p_nk jsonb, p_dan date, p_gacha date, p_kk text, p_faqat_resurs boolean)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $f$
-declare g record; v_qol jsonb := p_cats; v_jam jsonb; v_h jsonb;
+declare g record; v_qol jsonb := p_cats; v_jam jsonb; v_h jsonb; v_a bigint[];
 begin
+  -- Avval foizi joriydan farq qiladigan aktlar (odatda yo'q): bo'lmasa akt qatorlari umuman o'qilmaydi.
+  select array_agg(distinct a.id) into v_a from public.t2_akt a join public.t2_akt_podval p on p.akt_id = a.id
+   where a.obyekt_id = p_obyekt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan' and (p_dan is null or a.oy >= p_dan) and (p_gacha is null or a.oy <= p_gacha)
+     and public._t2_f2_foiz_farqli_v1(p.nk, p_nk);
+  if v_a is null then return public.t2_nakrutka_hisobla_v1(p_cats, p_nk); end if;
   for g in
+    with f as materialized (select p.akt_id, p.blok, p.nk from public.t2_akt_podval p where p.akt_id = any(v_a) and public._t2_f2_foiz_farqli_v1(p.nk, p_nk))
     select x.nk, jsonb_build_object('chel', coalesce(sum(x.s) filter (where x.kk = 'ЧЕЛ'), 0), 'mash', coalesce(sum(x.s) filter (where x.kk = 'МАШ'), 0),
              'mat', coalesce(sum(x.s) filter (where x.kk in ('МАТ_ODDIY', 'М/К', 'КАБ', 'БЕЗСКЛАД')), 0), 'ob', coalesce(sum(x.s) filter (where x.kk = 'ОБ'), 0),
              'mk', coalesce(sum(x.s) filter (where x.kk = 'М/К'), 0), 'kab', coalesce(sum(x.s) filter (where x.kk = 'КАБ'), 0), 'bez', coalesce(sum(x.s) filter (where x.kk = 'БЕЗСКЛАД'), 0)) as cats
-      from (select p.nk, coalesce(aq.certified_amount, aq.summa) as s, case when q.kat = 'МАТ' then 'МАТ_ODDIY' else q.kat end as kk
-              from public.t2_akt a
-              join public.t2_akt_qator aq on aq.akt_id = a.id
-              join public.t2_qator q on q.id = aq.qator_id and q.obyekt_id = p_obyekt_id and (not p_faqat_resurs or q.tur in ('rs', 'mat', 'ob'))
-              join public.t2_akt_podval p on p.akt_id = a.id and p.blok = coalesce(aq.raw_snapshot->>'stornoOf', '')
-             where a.obyekt_id = p_obyekt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan' and (p_dan is null or a.oy >= p_dan) and (p_gacha is null or a.oy <= p_gacha)
-               and exists (select 1 from jsonb_object_keys(public.t2_nakrutka_default_v1()) k(k) where k.k <> 'ЗТР_СОЦСТРАХ'
-                            and coalesce((p.nk->>k.k)::numeric, 0) is distinct from coalesce((p_nk->>k.k)::numeric, 0))) x
+      from (select f.nk, coalesce(aq.certified_amount, aq.summa) as s, case when q.kat = 'МАТ' then 'МАТ_ODDIY' else q.kat end as kk
+              from f join public.t2_akt_qator aq on aq.akt_id = f.akt_id and coalesce(aq.raw_snapshot->>'stornoOf', '') = f.blok
+              join public.t2_qator q on q.id = aq.qator_id and q.obyekt_id = p_obyekt_id and (not p_faqat_resurs or q.tur in ('rs', 'mat', 'ob'))) x
      where p_kk is null or x.kk = p_kk
      group by x.nk
   loop
@@ -78,14 +85,21 @@ end $f$;
 revoke all on function public._t2_f2_ustama_aktlar_v1(bigint, jsonb, jsonb, date, date, text, boolean) from public, anon, authenticated;
 comment on function public._t2_f2_ustama_aktlar_v1(bigint, jsonb, jsonb, date, date, text, boolean) is 'versiya: tarix (tasdiqlangan F-2 qatorlari t2_akt_qator orqali: almashtirilgan smeta qatori ham hisobda qoladi).';
 
--- 3) Summa foizdan tashqari qatorning transport usuli, kategoriyasi va bo'lim belgisiga ham bog'liq. Buyurtmachi QABUL QILGAN F-2 da bor qatorda bular
---    endi o'zgarmaydi (bitta material = bitta transport usuli). Faqat summaga ta'sir qiladigan o'zgarish to'xtatiladi; tuzatish: storno yoki korrektirovka F-2.
+-- 3) Summa foizdan tashqari qatorning transport usuli, kategoriyasi va bo'lim belgisiga ham bog'liq. Himoyadagi F-2 da bor qatorda bular o'zgarmaydi
+--    (bitta material = bitta transport usuli). Faqat summaga ta'sir qiladigan o'zgarish to'xtatiladi; tuzatish: storno yoki korrektirovka F-2.
+--    Himoyada: buyurtmachi tizimda QABUL QILGAN F-2. Har qanday TASDIQLANGAN F-2 ga kengaytirish - kalit, egasi qaroriga qadar O'CHIQ:
+--      insert into t2_platforma_sozlama(kalit, qiymat) values ('f2_himoya_tasdiqlangan', 'true') on conflict (kalit) do update set qiymat = excluded.qiymat;
+create or replace function public._t2_f2_himoyada_v1(p_akt_id bigint) returns boolean language sql stable security definer set search_path = public, pg_temp as $f$
+  select exists (select 1 from public.t2_akt a where a.id = p_akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
+     and (exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = a.id and q.holat = 'qabul')
+          or exists (select 1 from public.t2_platforma_sozlama z where z.kalit = 'f2_himoya_tasdiqlangan' and z.qiymat = 'true'::jsonb)));
+$f$;
+revoke all on function public._t2_f2_himoyada_v1(bigint) from public, anon, authenticated;
+
 create or replace function public._t2_f2_qabul_himoya_v1() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
-declare v_id bigint; v_raqam text;
+declare v_id bigint; v_raqam text; v_nom text; v_akt bigint[]; v_b1 bigint[]; v_b2 bigint[];
 begin
-  if tg_table_name = 't2_qator' then
-    if new.kat is not distinct from old.kat and (coalesce(new.transport_usul, '') in ('tkm', 'narx_ichida', 'ish')) = (coalesce(old.transport_usul, '') in ('tkm', 'narx_ichida', 'ish')) then return new; end if;
-    v_id := old.id;
+  if tg_table_name = 't2_qator' then v_id := old.id;
   elsif tg_op = 'INSERT' then
     if not new.faol then return new; end if;
     v_id := new.qator_id;
@@ -93,36 +107,68 @@ begin
     if (new.faol, new.turi, new.qator_id) is not distinct from (old.faol, old.turi, old.qator_id) then return new; end if;
     v_id := old.qator_id;
   end if;
+  select array_agg(a.id) into v_akt from public.t2_akt a where a.obyekt_id = new.obyekt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan' and public._t2_f2_himoyada_v1(a.id);
+  if v_akt is null then return new; end if;
+  if tg_table_name = 't2_qator' then
+    if new.kat is not distinct from old.kat and (coalesce(new.transport_usul, '') in ('tkm', 'narx_ichida', 'ish')) = (coalesce(old.transport_usul, '') in ('tkm', 'narx_ichida', 'ish')) then
+      if new.ota_id is not distinct from old.ota_id then return new; end if;
+      -- Boshqa bo'limga ko'chirish faqat belgili (svod/subpudrat/ustamasiz) bo'limga kirsa yoki undan chiqsa summaga ta'sir qiladi.
+      with recursive o as (select old.ota_id as id union select q.ota_id from public.t2_qator q join o on q.id = o.id where q.ota_id is not null)
+      select array_agg(y.id order by y.id) into v_b1 from o join public.t2_svod_yaxlit y on y.qator_id = o.id and y.faol;
+      with recursive o as (select new.ota_id as id union select q.ota_id from public.t2_qator q join o on q.id = o.id where q.ota_id is not null)
+      select array_agg(y.id order by y.id) into v_b2 from o join public.t2_svod_yaxlit y on y.qator_id = o.id and y.faol;
+      if v_b1 is not distinct from v_b2 then return new; end if;
+    end if;
+  end if;
   with recursive t as (select v_id as id union select q.id from public.t2_qator q join t on q.ota_id = t.id)
-  select coalesce(nullif(a.raqam, ''), '#' || a.id) into v_raqam
-    from t join public.t2_akt_qator aq on aq.qator_id = t.id and coalesce(aq.certified_amount, aq.summa, 0) <> 0
-    join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
-   where exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = a.id and q.holat = 'qabul') limit 1;
+  select coalesce(nullif(a.raqam, ''), '#' || a.id), left(coalesce(nullif(btrim(x.nom), ''), '#' || x.id), 120) into v_raqam, v_nom
+    from t join public.t2_qator x on x.id = t.id join public.t2_akt_qator aq on aq.qator_id = t.id and aq.akt_id = any(v_akt) and coalesce(aq.certified_amount, aq.summa, 0) <> 0
+    join public.t2_akt a on a.id = aq.akt_id limit 1;
   if v_raqam is not null then
-    raise exception 'F2_QABUL_QILINGAN: qator % buyurtmachi qabul qilgan F-2 (%) da bor, summasi o''zgarib ketadi', v_id, v_raqam using errcode = 'P0001';
+    raise exception 'F2_QABUL_QILINGAN: % (F-2 № %)', v_nom, v_raqam using errcode = 'P0001';
   end if;
   return new;
 end $f$;
 revoke all on function public._t2_f2_qabul_himoya_v1() from public, anon, authenticated;
 comment on function public._t2_f2_qabul_himoya_v1() is 'versiya: tarix (qabul qilingan F-2 dagi qator qaysi versiyada bo''lsa ham himoyalanadi).';
 drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
-create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat on public.t2_qator for each row
-  when (old.transport_usul is distinct from new.transport_usul or old.kat is distinct from new.kat) execute function public._t2_f2_qabul_himoya_v1();
+create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat, ota_id on public.t2_qator for each row
+  when (old.transport_usul is distinct from new.transport_usul or old.kat is distinct from new.kat or old.ota_id is distinct from new.ota_id) execute function public._t2_f2_qabul_himoya_v1();
 drop trigger if exists t2_svod_yaxlit_f2_qabul_trg on public.t2_svod_yaxlit;
 create trigger t2_svod_yaxlit_f2_qabul_trg before insert or update of faol, turi, qator_id on public.t2_svod_yaxlit for each row execute function public._t2_f2_qabul_himoya_v1();
 
 -- 4) Shu ish chiqqunga qadar tasdiqlangan F-2 lar: BUGUN KO'RINIB TURGAN summasi muzlaydi.
---    Har akt oldin va keyin hisoblanadi: 5 tiyindan ortiq farq chiqsa o'sha akt qaytariladi va 'farqli' da aytiladi. Bitta aktda o'z qatori va storno aralash
---    bo'lsa ikki qism alohida yaxlitlanadi, 1-2 tiyin farq shundan (QQS bilan): muzlaydi va 'yaxlitlash' da ikkala raqami bilan aytiladi. Tasdiq onidagi avto reestr summasidan
---    allaqachon siljib ketgan akt ham bugungi summasida to'xtaydi va 'siljigan' da aytiladi (qaysi biri to'g'ri: egasi hal qiladi). Qayta chaqirish zararsiz.
-create or replace function public._t2_f2_muzlat_toldir_v1(p_kompaniya_id bigint default null)
+--    a) Har akt F-2 reestridagi faol yozuvi bilan solishtiriladi (qo'lda kiritilgani ham, avto ham). 1000 so'mdan ortiq farq qilsa akt MUZLAMAYDI va 'reestr_farq' da
+--       ikkala raqami bilan aytiladi: qaysi biri imzolanganini egasi aytadi. Uning stornosi ham birga kutadi ('manba_kutilmoqda').
+--       Qaror «hozirgi raqam to'g'ri» bo'lsa: select _t2_f2_muzlat_toldir_v1(null, array[<akt id>]). «Reestrdagi to'g'ri» bo'lsa: asl foizlar F-2 faylidan tiklanadi.
+--    b) Kichik farq muzlaydi, 'siljigan' da aytiladi. Reestrda yozuvi yo'q akt muzlaydi, 'reestrsiz' da aytiladi (solishtirishga raqam yo'q).
+--    v) Har akt oldin va keyin hisoblanadi: 5 tiyindan ortiq farq chiqsa o'sha akt qaytariladi ('farqli'). Bitta aktda o'z qatori va storno aralash bo'lsa ikki qism
+--       alohida yaxlitlanadi, 1-2 tiyin farq shundan (QQS bilan): muzlaydi, 'yaxlitlash' da aytiladi. Qayta chaqirish zararsiz.
+create or replace function public._t2_f2_muzlat_toldir_v1(p_kompaniya_id bigint default null, p_tasdiq bigint[] default '{}')
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $f$
-declare r record; v_o jsonb; v_k jsonb; v_n integer; v_soni integer := 0; v_bor integer := 0; v_farq jsonb := '[]'::jsonb; v_yax jsonb := '[]'::jsonb; v_sil jsonb := '[]'::jsonb; v_xato text; v_qb numeric;
+declare r record; v_o jsonb; v_k jsonb; v_n integer; v_soni integer := 0; v_bor integer := 0; v_farq jsonb := '[]'::jsonb; v_yax jsonb := '[]'::jsonb; v_sil jsonb := '[]'::jsonb; v_rf jsonb := '[]'::jsonb; v_kut jsonb := '[]'::jsonb; v_siz jsonb := '[]'::jsonb;
+  v_xato text; v_j record; v_bir jsonb; v_f numeric; v_ush bigint[] := '{}';
 begin
   for r in select a.id, a.obyekt_id from public.t2_akt a where a.tur = 'f2' and a.holat = 'tasdiqlangan' and a.obyekt_id is not null and (p_kompaniya_id is null or a.kompaniya_id = p_kompaniya_id) order by a.id loop
+    if not exists (select 1 from (select distinct coalesce(q.raw_snapshot->>'stornoOf', '') as blok from public.t2_akt_qator q where q.akt_id = r.id) b
+                    where not exists (select 1 from public.t2_akt_podval p where p.akt_id = r.id and p.blok = b.blok))
+       and exists (select 1 from public.t2_akt_podval p where p.akt_id = r.id) then v_bor := v_bor + 1; continue; end if;
+    select x.paket into v_o from public._t2_summa_paket_v1(array[r.obyekt_id], 'aktlar', array[r.id]) x;
+    v_f := null; v_bir := null;
+    select j.qqs_bilan, j.qqssiz, coalesce(j.kim, '') not like 'avto:%' as qolda into v_j from public.t2_f2_reestr_jami j
+     where j.akt_id = r.id and j.holat = 'faol' and (j.qqs_bilan is not null or j.qqssiz is not null) limit 1;
+    if found then
+      -- QQS bilan jami bo'lmasa QQS siz jami solishtiriladi. Hozirgi summa noma'lum bo'lsa farq ham noma'lum: muzlamaydi.
+      v_f := abs(case when v_j.qqs_bilan is not null then (v_o->>'qqs_bilan')::numeric - v_j.qqs_bilan else (v_o->>'ustamali')::numeric - v_j.qqssiz end);
+      v_bir := jsonb_build_object('akt_id', r.id, 'reestrda', coalesce(v_j.qqs_bilan, v_j.qqssiz), 'hozir', case when v_j.qqs_bilan is not null then v_o->'qqs_bilan' else v_o->'ustamali' end,
+                                  'qqs_bilan', v_j.qqs_bilan is not null, 'qolda', v_j.qolda);
+      if (v_f is null or v_f > 1000) and not r.id = any (coalesce(p_tasdiq, '{}')) then v_rf := v_rf || v_bir; v_ush := v_ush || r.id; continue; end if;
+    end if;
+    if exists (select 1 from public.t2_akt_qator q where q.akt_id = r.id and q.raw_snapshot->>'stornoOf' = any (v_ush::text[])) and not r.id = any (coalesce(p_tasdiq, '{}')) then
+      v_kut := v_kut || jsonb_build_object('akt_id', r.id, 'hozir', v_o->'qqs_bilan'); v_ush := v_ush || r.id; continue;
+    end if;
     v_xato := null;
     begin
-      select x.paket into v_o from public._t2_summa_paket_v1(array[r.obyekt_id], 'aktlar', array[r.id]) x;
       v_n := public._t2_akt_podval_muzlat_v1(r.id, true);
       if v_n > 0 then
         select x.paket into v_k from public._t2_summa_paket_v1(array[r.obyekt_id], 'aktlar', array[r.id]) x;
@@ -138,19 +184,17 @@ begin
     if (v_o->'ustamali', v_o->'qqs_bilan') is distinct from (v_k->'ustamali', v_k->'qqs_bilan') then
       v_yax := v_yax || jsonb_build_object('akt_id', r.id, 'oldin', v_o->'qqs_bilan', 'keyin', v_k->'qqs_bilan');
     end if;
-    select j.qqs_bilan into v_qb from public.t2_f2_reestr_jami j where j.akt_id = r.id and j.holat = 'faol' and j.kim like 'avto:%' limit 1;
-    if v_qb is not null and v_qb is distinct from (v_o->>'qqs_bilan')::numeric then
-      v_sil := v_sil || jsonb_build_object('akt_id', r.id, 'tasdiqda', v_qb, 'hozir', v_o->'qqs_bilan');
-    end if;
+    if v_bir is null then v_siz := v_siz || jsonb_build_object('akt_id', r.id, 'hozir', v_o->'qqs_bilan'); elsif v_f is distinct from 0 then v_sil := v_sil || v_bir; end if;
   end loop;
   -- Diqqat talab qiladigan aktlar o'z kompaniyasi auditida ham qoladi (migratsiya xabari yo'qolsa ham).
   for r in select e.value as v, t.tur, a.id, a.kompaniya_id, a.obyekt_id
-             from (values ('farqli', v_farq), ('yaxlitlash', v_yax), ('siljigan', v_sil)) t(tur, l) cross join lateral jsonb_array_elements(t.l) e join public.t2_akt a on a.id = (e.value->>'akt_id')::bigint loop
+             from (values ('farqli', v_farq), ('yaxlitlash', v_yax), ('siljigan', v_sil), ('reestr_farq', v_rf), ('manba_kutilmoqda', v_kut)) t(tur, l) cross join lateral jsonb_array_elements(t.l) e join public.t2_akt a on a.id = (e.value->>'akt_id')::bigint loop
     perform public.t2_audit_yoz(r.kompaniya_id, 'f2_muzlatish', 'f2', r.obyekt_id, (r.v || jsonb_build_object('tur', r.tur))::text, 'avto:podval', null);
   end loop;
-  return jsonb_build_object('ok', true, 'muzlatildi', v_soni, 'allaqachon', v_bor, 'farqli', v_farq, 'yaxlitlash', v_yax, 'siljigan', v_sil);
+  return jsonb_build_object('ok', true, 'muzlatildi', v_soni, 'allaqachon', v_bor, 'farqli', v_farq, 'yaxlitlash', v_yax, 'siljigan', v_sil,
+    'reestr_farq', v_rf, 'manba_kutilmoqda', v_kut, 'reestrsiz', v_siz);
 end $f$;
-revoke all on function public._t2_f2_muzlat_toldir_v1(bigint) from public, anon, authenticated;
+revoke all on function public._t2_f2_muzlat_toldir_v1(bigint, bigint[]) from public, anon, authenticated;
 
 create or replace function pg_temp.muz_yama(p_fn text, p_juft text[]) returns void language plpgsql as $y$
 declare v_fn oid; d text; i integer;
@@ -205,7 +249,7 @@ select pg_temp.muz_yama('public.t2_pul_tahlil_v1', array[
   array[$eski$nf := public.t2_nakrutka_hisobla_v1(public.t2_pul_cats_v1(r.kkk, r.f2), c);$eski$, $yangi$nf := public._t2_f2_ustama_aktlar_v1(r.o_id, public.t2_pul_cats_v1(r.kkk, r.f2), c, v_dan, v_gacha, r.kkk, false);$yangi$],
   array[$eski$nf := public.t2_nakrutka_hisobla_v1(v_cf, c);$eski$, $yangi$nf := public._t2_f2_ustama_aktlar_v1(v_n, v_cf, c, v_dan, v_gacha, null, false);$yangi$]]);
 
--- Natija bazaning o'zida ko'rinadi: nechta F-2 muzladi, farqli, yaxlitlangan va siljiganlari (raqamlari bilan).
+-- Natija bazaning o'zida ko'rinadi: nechta F-2 muzladi, farqli, yaxlitlangan, siljigan va reestrdagi raqami boshqa (muzlamagan) lari, raqamlari bilan.
 do $t$ declare v jsonb; begin v := public._t2_f2_muzlat_toldir_v1(null); raise notice 'F2_MUZLATISH: %', v; end $t$;
 
 notify pgrst, 'reload schema';

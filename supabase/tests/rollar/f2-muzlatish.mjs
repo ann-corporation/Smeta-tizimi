@@ -58,13 +58,32 @@ await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one
     mumkin('buyurtmachi qabul qiladi', await buyurtmachi.yubor(T, { amal: 'qaror', taqdim_id: t, qaror: 'qabul' }));
     const jami = async () => { const d = (await buyurtmachi.ol(T, { bolim: 'taqdim', taqdim_id: t })).j; return [d.mijoz_jami?.ustamali, d.mijoz_jami?.qqs_bilan]; };
     teng('buyurtmachi 31 976 611,88 ni ko\'radi', await jami(), NOY);
-    radKod("qabul qilingan F-2 materialining transport usuli o'zgarmaydi", await usul(r['Beton M300'], 'narx_ichida'), 'F2_QABUL_QILINGAN');
+    const rad = await usul(r['Beton M300'], 'narx_ichida'); radKod("qabul qilingan F-2 materialining transport usuli o'zgarmaydi", rad, 'F2_QABUL_QILINGAN');
+    rost('rad javobi qaysi material va qaysi F-2 ekanini aytadi', /Beton M300 \(F-2 № .+\)/.test(rad.j.xabar ?? ''), rad.j);
     const belgi = await rpc('t2_ustamasiz_belgila_v1', { p_kompaniya_id: K, p_actor_id: boss.id, p_qator_id: S.bolim, p_turi: 'ustamasiz', p_kontragent_id: null, p_kontragent_nom: null, p_sabab: 'sinov', p_dalil: null, p_operation_id: uuid() }).catch((e) => ({ xato: e.message }));
     rost("bo'lim ham «ustamasiz» deb belgilanmaydi", /F2_QABUL_QILINGAN/.test(belgi.xato ?? ''), belgi);
+    // Bo'limga ko'chirish: belgisiz bo'limga mumkin (summa o'zgarmaydi), «ustamasiz» bo'limga yo'q.
+    const bolim = async (nom) => (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, daraja, tartib) values ($1, $2, 'rz', $3, 0, 9000) returning id`, [o, K, nom])).id;
+    const kochir = (id, ota) => sql(`update t2_qator set ota_id = $2 where id = $1`, [id, ota]).then(() => 'ok').catch((e) => (/F2_QABUL_QILINGAN/.test(e.message) ? 'rad' : e.message));
+    const oddiy = await bolim('Oddiy'), belgili = await bolim('Belgili'); await sql(`insert into t2_svod_yaxlit(kompaniya_id, obyekt_id, qator_id, turi, faol, sabab) values ($1, $2, $3, 'ustamasiz', true, 'sinov')`, [K, o, belgili]);
+    const ota0 = (await one(`select ota_id from t2_qator where id = $1`, [S.ishA.id])).ota_id;
+    teng("ish belgisiz bo'limga ko'chadi va qaytadi, «ustamasiz» bo'limga ko'chmaydi", [await kochir(S.ishA.id, oddiy), await kochir(S.ishA.id, belgili), await kochir(S.ishA.id, ota0)], ['ok', 'rad', 'ok']);
+    teng("bo'limning o'zi ham «ustamasiz» ichiga kirmaydi", await kochir(S.bolim, belgili), 'rad'); teng("F-2 ga kirmagan ish erkin ko'chadi", await kochir(S.ishC.id, belgili), 'ok'); await kochir(S.ishC.id, ota0);
     mumkin("F-2 ga kirmagan material (g'isht) erkin", await usul(Object.values(S.ishC.res)[0], 'narx_ichida')); mumkin("g'isht qaytariladi", await usul(Object.values(S.ishC.res)[0], 'foiz'));
     const podval = { nk: { 'НДС': 12, 'РИСК': 50 }, qatorlar: [], tekshiruv: { toliq: true } };
     radKod("fayldan podval tiklash qabul qilingan F-2 ga tegmaydi", await pto.yoz('akt_podval_yoz_v1', { kompaniya_id: K, akt_id: S.f2, blok: '', manba: 'backfill', podval }), 'F2_QABUL_QILINGAN');
     await foiz('СТРАХОВАНИЕ', 1); teng("foiz yana o'zgardi: buyurtmachi ko'radigan summa o'sha", await jami(), NOY); teng('hamma joyda ham', await joylar(), hammasi(yig(NOY, DEK))); await foiz('СТРАХОВАНИЕ', 0.32);
+  });
+
+  await qadam("himoyani hamma tasdiqlangan F-2 ga kengaytirish kaliti (egasi qaroriga qadar o'chiq)", async () => {
+    const kalit = (v) => sql(`insert into t2_platforma_sozlama(kalit, qiymat) values ('f2_himoya_tasdiqlangan', $1::jsonb) on conflict (kalit) do update set qiymat = excluded.qiymat`, [v]);
+    // Qabulni vaqtincha olib turamiz: qatorlar endi faqat TASDIQLANGAN (qabul qilinmagan) F-2 larda.
+    const tq = (h) => sql(`set session_replication_role = replica`).then(() => sql(`update t2_tomon_taqdim set holat = $2 where manba_jadval = 't2_akt' and manba_id = $1`, [S.f2, h])).then(() => sql(`set session_replication_role = origin`));
+    const h0 = (await one(`select holat from t2_tomon_taqdim where manba_jadval = 't2_akt' and manba_id = $1`, [S.f2])).holat; await tq('yuborilgan');
+    const usul = (u) => pto.yubor('/api/transport', { amal: 'belgila', obyekt_id: o, qator_idlar: [r['Beton M300']], usul: u });
+    mumkin("kalit o'chiq: tasdiqlangan, lekin qabul qilinmagan F-2 da usul o'zgaradi (hozirgi qoida)", await usul('narx_ichida')); mumkin('qaytariladi', await usul('foiz'));
+    await kalit('true'); radKod("kalit yoqilgach o'zgarmaydi", await usul('narx_ichida'), 'F2_QABUL_QILINGAN'); teng('summa joyida', await akt(S.f2), NOY);
+    await kalit('false'); mumkin("kalit o'chirilsa yana ochiq", await usul('narx_ichida')); mumkin('qaytariladi', await usul('foiz')); await tq(h0);
   });
 
   await qadam('tuzatish: storno asl summani aynan qaytaradi, korrektirovka yangi hujjat', async () => {
@@ -83,12 +102,14 @@ await rolSinovi('F-2 muzlashi', async ({ S, kim, mumkin, radKod, teng, rost, one
     await sql(`delete from t2_akt_podval where akt_id = any($1::bigint[])`, [[S.f2, f2]]); await foiz('РИСК', 0); await foiz('ПРОЧИЕ_ПОДРЯДЧИК', 18);
     const oldin = [await akt(S.f2), await akt(f2)], surat = async () => JSON.stringify((await one(`select _t2_nashr_manba_holat_v1('t2_akt', $1) x`, [S.f2])).x); const s0 = await surat();
     teng('noyabr standart foizda turibdi, dekabr esa siljigan (eski kamchilik)', oldin, [NOY, kas(150000, 5130000)]);
-    const n = await one(`select _t2_f2_muzlat_toldir_v1(null) x`).then((x) => x.x);
-    teng("to'ldirish: 2 akt muzladi, summasi o'zgargan akt yo'q", [n.muzlatildi, n.farqli], [2, []]); teng("bugungi summalar tiyinigacha o'sha", [await akt(S.f2), await akt(f2)], oldin);
-    teng("tasdiqdagidan siljigan akt nomma-nom aytiladi", n.siljigan.map((x) => [x.akt_id, son(x.tasdiqda), son(x.hozir)]), [[Number(f2), DEK[1], oldin[1][1]]]);
-    teng("chop etilgan hujjat «eskirgan» bo'lib qolmadi", await surat(), s0);
+    const toldir = async (tasdiq = []) => (await one(`select _t2_f2_muzlat_toldir_v1(null, $1::bigint[]) x`, [tasdiq])).x, farq = (x) => [x.akt_id, son(x.reestrda), son(x.hozir)];
+    const n = await toldir();
+    teng("reestr bilan bir xil akt muzladi, 1000 so'mdan ortiq farqlisi muzlamadi va ikkala raqami bilan aytildi", [n.muzlatildi, n.farqli, n.siljigan, n.reestr_farq.map(farq)], [1, [], [], [[Number(f2), DEK[1], oldin[1][1]]]]);
+    teng("bugungi summalar tiyinigacha o'sha", [await akt(S.f2), await akt(f2)], oldin); teng("chop etilgan hujjat «eskirgan» bo'lib qolmadi", await surat(), s0);
     const nom = await rpc('t2_akt_podval_nomzod_v1', { p_obyekt_id: o, p_actor_id: pto.id }); teng("fayldan tiklash oynasida nomzod bo'lib qoladi", nom.aktlar.filter((x) => [Number(S.f2), Number(f2)].includes(x.akt_id)).map((x) => x.podval_manba), [null, null]);
-    await foiz('РИСК', 9); teng("endi foiz o'zgarsa ham qimirlamaydi", [await akt(S.f2), await akt(f2)], oldin);
-    teng("ikkinchi marta to'ldirish hech narsa yozmaydi", (await one(`select _t2_f2_muzlat_toldir_v1(null) x`)).x.muzlatildi, 0);
+    await foiz('РИСК', 9); teng("foiz o'zgarsa muzlagani qimirlamaydi, qaror kutayotgani esa hali ochiq", [(await akt(S.f2))[1], (await akt(f2))[1] !== oldin[1][1]], [NOY[1], true]);
+    await foiz('РИСК', 0); const n2 = await toldir([f2]); teng("egasi hozirgi raqamni tasdiqladi: endi u ham muzladi, farqi yozuvda qoladi", [n2.muzlatildi, n2.reestr_farq, n2.siljigan.map(farq)], [1, [], [[Number(f2), DEK[1], oldin[1][1]]]]);
+    await foiz('РИСК', 9); teng("endi foiz o'zgarsa ham ikkalasi qimirlamaydi", [await akt(S.f2), await akt(f2)], oldin);
+    teng("ikkinchi marta to'ldirish hech narsa yozmaydi", (await toldir()).muzlatildi, 0);
   });
 });

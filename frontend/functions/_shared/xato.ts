@@ -18,7 +18,7 @@ const XABAR: Record<string, string> = {
   UPSTREAM: 'Ma’lumotni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.',
   /* F2 yozish (audit 2026-11-06, A-8): baza CHECK/trigger xatolari umumiy «yuklab bo‘lmadi» emas, sababi bilan. */
   F2_HAJM_NOL: 'F2 qatorida hajm 0 — bunday qator yozilmaydi. Hajmi 0 qatorni olib tashlang yoki hajm kiriting.',
-  F2_QABUL_QILINGAN: 'Bu qator buyurtmachi qabul qilgan F-2 da bor, shuning uchun o‘zgarmaydi: aks holda qabul qilingan summa o‘zgarib ketadi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.',
+  F2_QABUL_QILINGAN: 'Bu qator summasi qotirilgan F-2 da bor, shuning uchun o‘zgarmaydi: aks holda F-2 summasi o‘zgarib ketadi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.',
   QATOR_ALMASHTIRILGAN: 'Qator yangi smeta versiyasi bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Sahifani yangilang.',
   /* Zayavka (t2_procurement_request_*) va umumiy baza xatolari — «yuklab bo‘lmadi» emas, sababi bilan (AUDIT 121). */
   ZAYAVKA_KIM_YOQ: 'Sessiyada foydalanuvchi nomi yo‘q — zayavka kim nomidan yozilishi noma’lum. Chiqib, qaytadan kiring.',
@@ -71,8 +71,15 @@ export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
   return null;
 }
 
-/** Biznes kodining foydalanuvchiga ko‘rsatiladigan matni (yagona manba: XABAR). */
-export const bazaBiznesXabari = (kod: BazaBiznesKodi): string => XABAR[kod] ?? XABAR.UPSTREAM;
+/** Biznes kodining foydalanuvchiga ko‘rsatiladigan matni (yagona manba: XABAR).
+ * F2_QABUL_QILINGAN da qaysi qator to‘xtatgani ham aytiladi (ommaviy amal bitta qator sabab bekor bo‘lganda topish uchun): matnni bizning trigger yozadi, qator so‘ralgan obyektniki. */
+export const bazaBiznesXabari = (kod: BazaBiznesKodi, matn?: string): string => {
+  const asos = XABAR[kod] ?? XABAR.UPSTREAM;
+  if (kod !== 'F2_QABUL_QILINGAN' || !matn) return asos;
+  let m: unknown; try { m = (JSON.parse(matn) as { message?: unknown }).message; } catch { return asos; }
+  const q = typeof m === 'string' ? /^F2_QABUL_QILINGAN: (.{1,200})$/s.exec(m)?.[1] : undefined;
+  return q ? `${asos} Qator: ${q}.` : asos;
+};
 
 /** Upstream payloaddan foydalanuvchiga chiqishi mumkin bo‘lgan barqaror kodlar.
  * PostgREST/SQL/HTTP ichki kodlari hech qachon tashqariga ko‘chirilmaydi. */
@@ -116,7 +123,7 @@ export function xavfsizXato(code: string, status: number, xom?: unknown): Respon
     try { console.error('[api xato]', code, status, typeof xom === 'string' ? xom.slice(0, 500) : xom); }
     catch { /* ignore */ }
   }
-  const xabar = XABAR[code] || XABAR.UPSTREAM;
+  const xabar = code === 'F2_QABUL_QILINGAN' && typeof xom === 'string' ? bazaBiznesXabari(code, xom) : XABAR[code] || XABAR.UPSTREAM;
   /* `error` eski frontend kontraktlari uchun saqlanadi, lekin qiymati
      har doim whitelistdagi xavfsiz xabar bo‘ladi. */
   return Response.json({ ok: false, code, xato: xabar, error: xabar }, { status });
