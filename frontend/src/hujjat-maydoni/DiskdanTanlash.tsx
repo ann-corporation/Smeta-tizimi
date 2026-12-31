@@ -75,7 +75,7 @@ export function DiskdanTanlash({ onYop, onTanlandi, kopmi = false, accept }: {
     setQ(s);
     if (joy === 'ulashilgan' || s.trim().length < 2) { setNatija(null); return; }
     const r = await hmQidir(s.trim(), joy === 'kompaniya' ? kompId : null);
-    if (r.ok) setNatija(r.royxat.map((x) => ({ id: x.id, nom: x.nom, mime: x.mime, bayt: null, versiya: null })));
+    if (r.ok) setNatija(r.royxat.map((x) => ({ id: x.id, nom: x.nom, mime: x.mime, bayt: null, versiya: null }))); else setXato(r.xato ?? t('Amal bajarilmadi.'));
   };
 
   const royxat: Qator[] = (natija ?? (joy === 'ulashilgan'

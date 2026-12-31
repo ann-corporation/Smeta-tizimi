@@ -6,6 +6,8 @@
  */
 import { hajmMatni, pulMatni } from '../format-yagona';
 import { javobsizmi, rfiKechikdi, type RfiLike } from '../loyihachi/rfi';
+import { varaqHolati } from '../loyihachi/chizma-davom';
+import { amalToplam, type RuxsatRevizya } from '../loyihachi/chizma-ruxsat';
 import { yigindi2 } from '../hisob-yadro/yaxlit';
 import { sinovNavbati } from '../laboratoriya/sinov-navbat';
 import { diqqatYoli } from '../rahbar-panel/markaz';
@@ -21,7 +23,9 @@ export type RolTur = typeof ROL_TURLAR[number];
 /** 20270302190000 va logistika qaydi (20270302100000) o'qishlari. Funksiya serverda bo'lmasa javob «hali javob bera olmayman», son emas. */
 export const QOSHIMCHA_TURLAR = ['prorabBugun', 'aosrYoq', 'buxYozilmagan', 'yukBosh', 'hujjatMuddat', 'reysBugun'] as const;
 export type QoshimchaTur = typeof QOSHIMCHA_TURLAR[number];
-export type NiyatTur = RolTur | QoshimchaTur;
+/** Chizma savoli: reyestr va «Bugun» sanog'i (yangi server funksiyasi kerak emas). */
+export const CHIZMA_TURLAR = ['chizmaEskirgan'] as const;
+export type NiyatTur = RolTur | QoshimchaTur | typeof CHIZMA_TURLAR[number];
 export type RolNiyat = { tur: NiyatTur; material?: string };
 
 /** Bitta o'qish so'rovi: qaysi shlyuz va nima. GET shlyuzlarida `query`, qolganlarida `tana`. */
@@ -102,6 +106,7 @@ const ANDOZALAR: Andoza[] = [
   { tur: 'buxYozilmagan', shart: [w('provodka\\p{L}*|проводк\\p{L}*'), YOQLIK], lugat: w('hujjat\\p{L}*|документ\\p{L}*') },
   { tur: 'yukBosh', shart: [w('bosh|бўш|свободн\\p{L}*|free|idle'), MASHINA] },
   { tur: 'hujjatMuddat', shart: [w('muddat\\p{L}*|муддат\\p{L}*|tugayotgan|tugayapti|tugamoqda|tugagan|tugaydigan|истек\\p{L}*|истёк\\p{L}*|истека\\p{L}*|срок\\p{L}*|expir\\p{L}*'), w('sugurta\\p{L}*|texkoruv\\p{L}*|ruxsatnoma\\p{L}*|guvohnoma\\p{L}*|страхов\\p{L}*|техосмотр\\p{L}*|права|прав|insurance|licen\\p{L}*|hujjat\\p{L}*|документ\\p{L}*|documents?')], lugat: w(`${MASHINA.source.slice(4, -2)}|otgan|ўтган|yaqin\\p{L}*|действия|у|каких|qaysilar`) },
+  { tur: 'chizmaEskirgan', shart: [w('chizma\\p{L}*|чизма\\p{L}*|чертеж\\p{L}*|чертёж\\p{L}*|drawings?'), w('eskirgan\\p{L}*|эскирган\\p{L}*|almashtirilgan\\p{L}*|алмаштирилган|устарел\\p{L}*|устаревш\\p{L}*|заменен\\p{L}*|заменён\\p{L}*|outdated|superseded|obsolete')], lugat: w('ish\\p{L}*|tayangan|bog\\p{L}*|reviziya\\p{L}*|revizya\\p{L}*|ревизи\\p{L}*|работ\\p{L}*|revisions?') },
   { tur: 'reysBugun', shart: [REYS, w('yetkazildi|yetkazilgan|yakunlandi|yakunlangan|tugadi|етказилди|доставлен\\p{L}*|завершен\\p{L}*|delivered|completed|finished')] },
 ];
 
@@ -184,6 +189,8 @@ function butun(n: Qator, kalit: string, t: Tarjima): number {
 const massivMatn = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : '');
 const pul = (v: number) => `**${pulMatni(v)}**`;
 const d = (v: number | string) => `**${v}**`;
+
+type ChizmaVaragi = { id: number; marka: string; varaq: string; egasi: boolean; revizyalar: Array<RuxsatRevizya & { id: number; revizya: number }> };
 
 const OCHIQ_HOLAT = new Set(['submitted', 'approved', 'procurement', 'ordered', 'partially_delivered']);
 const JONATILADI = new Set(['qabul_qilindi', 'bajarilmoqda', 'tayyor']);
@@ -613,6 +620,21 @@ const H: Record<NiyatTur, Hisoblagich> = {
         ? t('Muddati o‘tgan hujjat: {a} ta, 30 kun ichida tugaydigani: {b} ta.', { a: d(otgan), b: d(yaqin) })
         : t('Mashina va haydovchi hujjatlarining muddati kiritilmagan.'),
       qanday: t('Mashina sug‘urtasi, texko‘rik, ruxsatnoma va haydovchilik guvohnomasining kiritilgan muddatlari.'), kerak: otgan + yaqin > 0, yol: '/admin/yuk-dispetcher', yolNom: t('Dispetcher'),
+    };
+  },
+  chizmaEskirgan: async ({ k, oqi, t }) => {
+    const q = { kompaniya_id: String(k.kompaniyaId) };
+    const n = await och(oqi, t, { api: 'loyihachi', query: { bolim: 'royxat', ...q } });
+    /* Reyestr ekrani bilan bir ta'rif: tasdiqlanmagan revizya joriy emas, undan pasti eskirgan emas. */
+    const varaqlar = (massiv(n, 'toplamlar', t) as unknown as ChizmaVaragi[]).filter((x) => Array.isArray(x.revizyalar));
+    const eski = varaqlar.map((x) => ({ x, h: varaqHolati(amalToplam(x)) })).filter((v) => v.h.almashtirilgan.length > 0);
+    const b = await och(oqi, t, { api: 'loyihachi', query: { bolim: 'bugun', ...q } });
+    const tayangan = butun(b, 'eskirgan_boglanish', t);
+    const nomlar = eski.slice(0, 3).map((v) => `${v.x.marka}-${v.x.varaq} (rev. ${v.h.joriy})`).join(', ');
+    return {
+      gap: (eski.length ? t('Eskirgan revizyasi bor chizma varag‘i: {n} ta, amaldagisi: {r}.', { n: d(eski.length), r: nomlar + (eski.length > 3 ? '…' : '') }) : t('Eskirgan revizyali chizma varag‘i yo‘q.'))
+        + ` ${t('Hali eski revizyaga bog‘langan smeta ishi va АОСР: {m} ta.', { m: d(tayangan) })}` + (varaqlar.length >= 400 ? ` ${t('Faqat birinchi 400 varaq ko‘rildi.')}` : ''),
+      qanday: t('Chizmalar reyestridagi amaldagi revizyadan past revizyalar va ularga bog‘langan ishlar.'), kerak: tayangan > 0, yol: '/admin/chizmalar?holat=eskirgan', yolNom: t('Chizmalar'),
     };
   },
   reysBugun: async ({ k, oqi, t }) => {

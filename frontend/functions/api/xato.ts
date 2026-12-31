@@ -13,11 +13,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     return Response.json({ ok: false, code: 'ORIGIN_INVALID' }, { status: 403 });
   }
   if (Number(ctx.request.headers.get('content-length') ?? 0) > 8000) return Response.json({ ok: false, code: 'PAYLOAD_TOO_LARGE' }, { status: 413 });
-  if (!ctx.env.GAS_URL || !ctx.env.GAS_TOKEN) return Response.json({ ok: false, code: 'NOT_CONFIGURED' }, { status: 503 });
   try {
     const raw = await ctx.request.text();
     if (raw.length > 8000) return Response.json({ ok: false, code: 'PAYLOAD_TOO_LARGE' }, { status: 413 });
     const req = JSON.parse(raw) as { manba?: unknown; xabar?: unknown; url?: unknown; line?: unknown };
+    /* Har doim Cloudflare jurnaliga (GAS sozlanmagan yoki o'chgan bo'lsa ham iz qoladi): bitta qator, cheklangan uzunlik. */
+    console.error(JSON.stringify({ tur: 'frontend_xato', manba: qisqa(req.manba || 'FRONTEND', 60), xabar: qisqa(req.xabar, 500), url: qisqa(req.url, 200) }));
+    if (!ctx.env.GAS_URL || !ctx.env.GAS_TOKEN) return Response.json({ ok: true, jurnal: 'konsol' });
     await fetch(ctx.env.GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
