@@ -467,6 +467,8 @@ async function tahlil(ctx: Context, s: Sess, kid: number, sid: number, b: Record
   else {
     if (audio) { const t = await matnOl(ctx, audio, kid, String(b.til ?? 'auto')); if (t instanceof Response) return t; matn = t.matn.slice(0, 1000); manba = 'ovoz'; }
     if (!matn) return fail('MATN_YOQ', 400);
+    // Manfiy miqdor tahlil va AI dan OLDIN rad etiladi: deterministik tahlil minusni tashlab yuborardi, AI esa token so'rardi.
+    if (/(^|\s)[-−]\d/.test(matn)) return json({ ok: false, code: 'MIQDOR_MANFIY', xabar: 'Miqdor musbat bo‘lishi kerak.', matn }, 400);
     // 1) deterministik (bepul) tahlil; 2) aniq bo'lmasa LLM (ombor tarixidan ishora bilan); 3) hali ham noaniq bo'lsa — bitta aniqlovchi savol.
     const o = oddiyTahlil(matn);
     buyruq = o.buyruq; qisman = o.qisman ?? null;

@@ -35,6 +35,7 @@ import { lgBekatlar, lgBekatSaqla, lgKerakSaqla, lgXato } from '../../api/t2-log
 import { qulayTartib } from '../../lib/logistika/tartib';
 import { chiziqMasofaKm } from '../../lib/yuk-tashish/geo';
 import { vaqtMatni } from './vaqt-matni';
+import { sanaYaroqli } from '../../lib/yuk-tashish/sana-tekshir';
 import type { TanlanganJoy } from '../../lib/logistika/joylar';
 import { JoyTanlash } from '../../components/logistika/JoyTanlash';
 import { BekatTartib } from '../../components/logistika/BekatTartib';
@@ -211,6 +212,7 @@ export default function YukChaqirish() {
   /** 1-bosish: tekshiradi va tasdiq oynasini ochadi (narx + sabab). E'lon faqat «Tasdiqlash» bilan. */
   const chaqir = () => {
     if (!nom.trim() || !a.p || !b.p || !miqdorBor) { toast(t('Yuk nomi, tonna va ikkala manzilni kiriting.'), 'warn'); return; }
+    if (sanaDan && !sanaYaroqli(sanaDan)) { toast(t('Sana noto‘g‘ri. Yilni to‘liq yozing.'), 'warn'); return; }
     if (!masofa) { if (!yolXato) setKutish(nuqtaKalit); toast(t(yolXato ? 'Yo‘l masofasi hisoblanmadi — qayta urinish' : 'Yo‘l hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && yakuniy == null && tn.faol && !tn.natija) { toast(t('Narx hisoblanmoqda…'), 'warn'); return; }
     if (rejim === 'qat_iy' && !(yakuniy && yakuniy > 0)) { toast(t('Narxni kiriting (QQS siz).'), 'warn'); return; }
@@ -341,7 +343,7 @@ export default function YukChaqirish() {
             {(yakuniy != null || !tn.faol) && <b className="dz-narx mt-1 block" data-testid="narx">{yakuniy != null ? <><FmtN val={yakuniy} /> <span className="dz-narx__birlik">UZS · {t('QQS siz')}</span></> : '—'}</b>}
           </div>
           {kompaniyaId > 0 && masofa && <TarifVariantlar kompaniyaId={kompaniyaId} km={masofa.km} tonna={sonOl(tonna) ?? null} daqiqa={masofa.daqiqa ?? null} />}
-          {tn.faol && <TizimNarxi h={tn}kmQolda={masofa?.manba === 'qolda'} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
+          {tn.faol && <TizimNarxi h={tn} kmQolda={masofa?.manba === 'qolda'} qolda={tanlangan.manba === 'qolda'} onTizimga={() => setQatiy('')} onOzgardi={() => setTasdiq(false)} />}
           {!tn.faol && sababMatn && <div className="dz-izoh">{t('Sabab')}: {sababMatn}</div>}
           {!tn.faol && yakuniy == null && <div className="dz-izoh">{t('Narx hali yo‘q: {n}.', { n: narxYetishmaydi(baho, p2).map((x) => t(x)).join(', ') || t('ma’lumot yetishmaydi') })}</div>}
           {tanlangan.manba === 'taxminiy' && <div className="dz-izoh">{t('Bu taxminiy baho; yakuniy narxni o‘zingiz belgilaysiz.')}</div>}

@@ -6,28 +6,30 @@ import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
 import { daromad, type DaromadQism } from '../../lib/yuk-tashish/holat-qatori';
+import { firmaHaydovchilari, type OzPark } from '../../lib/yuk-tashish/park';
 import type { MashinaQator, MenikiBron, ParkHaydovchi } from '../../api/t2-yuk-tashish';
 
-type Kirish = { park: { haydovchilar: ParkHaydovchi[]; mashinalar: MashinaQator[] }; reyslar: MenikiBron[]; /** null — lenta serveri yo'q. */ ochiq: number | null };
+type Kirish = { park: { haydovchilar: ParkHaydovchi[]; mashinalar: MashinaQator[] }; reyslar: MenikiBron[]; /** null — lenta serveri yo'q. */ ochiq: number | null; /** Haydovchi kartochkalari; null — serveri yo'q yoki hali o'qilmagan. */ oz?: OzPark | null };
 
 /** Sonlar va keyingi ish — sof, sinov uchun alohida. */
-export function tashuvchiHolati({ park, reyslar, ochiq }: Kirish) {
+export function tashuvchiHolati({ park, reyslar, ochiq, oz = null }: Kirish) {
   const mashina = park.mashinalar.filter((m) => m.holat === 'faol').length;
-  const haydovchi = park.haydovchilar.filter((h) => h.holat === 'faol');
+  const haydovchi = firmaHaydovchilari(park.haydovchilar, oz);
   const faolReys = reyslar.filter((b) => b.holat === 'bron' || b.holat === 'yolda');
   const bandId = new Set(faolReys.map((b) => b.haydovchi_id).filter((x): x is number => x != null));
-  const bosh = haydovchi.filter((h) => !bandId.has(h.foydalanuvchi_id)).length;
-  const tayinlanmagan = faolReys.filter((b) => b.haydovchi_id == null).length;
+  const bandKarta = new Set(faolReys.map((b) => b.haydovchi_karta_id).filter((x): x is number => x != null));
+  const bosh = haydovchi.filter((h) => !(h.foydalanuvchiId != null && bandId.has(h.foydalanuvchiId)) && !(h.karta != null && bandKarta.has(h.karta))).length;
+  const tayinlanmagan = faolReys.filter((b) => b.haydovchi_id == null && b.haydovchi_karta_id == null).length;
   const keyingi = mashina === 0 ? 'mashina' as const : haydovchi.length === 0 ? 'haydovchi' as const : tayinlanmagan > 0 ? 'tayinla' as const : ochiq ? 'buyurtma' as const : 'kutish' as const;
   return { mashina, haydovchi: haydovchi.length, bosh, faolReys: faolReys.length, tayinlanmagan, keyingi };
 }
 
 const tugma = 'dz-btn dz-btn--keng dz-btn--asosiy';
 /** Shu sahifadagi bo'limga (yangi qobiqda `#` havola yo'lni buzmasin). */
-const surish = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const surish = (id: string, zaxira?: string) => () => (document.getElementById(id) ?? (zaxira ? document.getElementById(zaxira) : null))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-export function TashuvchiBosh({ park, reyslar, ochiq }: Kirish) {
-  const h = tashuvchiHolati({ park, reyslar, ochiq });
+export function TashuvchiBosh({ park, reyslar, ochiq, oz }: Kirish) {
+  const h = tashuvchiHolati({ park, reyslar, ochiq, oz });
   const pul = daromad(reyslar.filter((b) => b.holat === 'yetkazildi' || b.holat === 'yopildi'), new Date().toISOString());
   const summa = (q: DaromadQism) => (q.soni > 0 && q.soni === q.narxsiz ? '—' : <FmtN val={q.summa} kasr={Number.isInteger(q.summa) ? 0 : 2} />);
   const karta = (nom: string, qiymat: React.ReactNode, izoh: string) => (
@@ -42,11 +44,12 @@ export function TashuvchiBosh({ park, reyslar, ochiq }: Kirish) {
         {karta(t('Faol reyslar'), h.faolReys, t('bugun yetkazildi: {n}', { n: pul.bugun.soni }))}
         {karta(t('Shu hafta (QQS siz)'), summa(pul.hafta), t('{n} ta reys, kelishilgan narx', { n: pul.hafta.soni }))}
       </div>
-      {h.keyingi === 'mashina' && <Link className={tugma} to="?m=haydovchi">{t('Mashina qo‘shish')}</Link>}
-      {h.keyingi === 'haydovchi' && <Link className={tugma} to="?m=haydovchi">{t('Haydovchi qo‘shish')}</Link>}
+      {h.keyingi === 'mashina' && <button type="button" className={tugma} onClick={surish('mashinalar-s', 'park-s')}>{t('Mashina qo‘shish')}</button>}
+      {h.keyingi === 'haydovchi' && <button type="button" className={tugma} onClick={surish('haydovchilar-s', 'park-s')}>{t('Haydovchi qo‘shish')}</button>}
       {h.keyingi === 'tayinla' && <button type="button" className={tugma} onClick={surish('reys-s')}>{t('{n} ta reysga haydovchi tayinlang', { n: h.tayinlanmagan })}</button>}
       {h.keyingi === 'buyurtma' && <button type="button" className={tugma} onClick={surish('lenta-s')}>{t('Ochiq buyurtmalarni ko‘rish')}</button>}
       {h.keyingi === 'kutish' && <Link className={tugma} to="?m=haydovchi">{t('Yuk qidirish')}</Link>}
+      {reyslar.some((b) => b.holat === 'yetkazildi' || b.holat === 'yopildi') && <button type="button" className="dz-havola self-start" onClick={surish('haqim-s')}>{t('Menga kim qancha to‘laydi')}</button>}
       <p className="dz-izoh m-0">{t('Mashinaning band yoki ta’mirda ekani va to‘lov tushgani tizimda hali saqlanmaydi.')}</p>
     </section>
   );

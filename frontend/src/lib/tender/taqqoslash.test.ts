@@ -25,6 +25,12 @@ describe('taqqoslash jadvali', () => {
     const x = taqqoslashJadvali([qatorlar[0]], [D, E]);
     expect(x.satrlar[0].engTaklifIdlar).toEqual([5]);
   });
+  it('QQS bilan kelishilgan taklif: jami aynan o‘sha narxdan (hisob va qarz bilan bitta), yetkazish alohida qo‘shiladi', () => {
+    const F = { ...mk(6, 'F', { q: [] }), yetkazishNarx: 100000, qatorlar: [{ rfqQatorId: 1, narx: 1026785.71, narxQqsBilan: 1150000, muddatKun: null, mavjudMiqdor: 25 }] };
+    const x = taqqoslashJadvali([qatorlar[0]], [F]);
+    expect([x.satrlar[0].kataklar[0].narxQqsBilan, x.satrlar[0].kataklar[0].summaQqsBilan]).toEqual([1150000, 28750000]);
+    expect([x.jami[0].jamiQqsBilan, x.jami[0].jamiNdsSiz, x.jami[0].qqsSumma]).toEqual([28862000, 25769642.86, 3092357.14]);
+  });
   it('jami: NDS siz va QQS bilan, to\'liqlik', () => {
     const a = j.jami.find((x) => x.taklifId === 1)!;
     expect(a.jamiNdsSiz).toBe(26000000);       // 10*1 000 000 + 2*8 000 000

@@ -40,12 +40,12 @@ export function taxminiyMarshrut(bekatlar: Array<Partial<Nuqta>>, koef = YOL_KOE
 
 export type YolOlish = (pts: Nuqta[], signal?: AbortSignal) => Promise<MarshrutNatija | null>;
 
-/** Ochiq OSRM (kalitsiz). `baza` — masalan https://router.project-osrm.org yoki o'z serveringiz. Jamoat demo-serveri yengil foydalanish uchun. */
+/** Ochiq OSRM (kalitsiz). Chiziq soddalashtirilgan: uzoq yo'lda to'liq chiziq megabaytlab bo'ladi, masofa va vaqtga ta'siri yo'q. `baza` — masalan https://router.project-osrm.org yoki o'z serveringiz. Jamoat demo-serveri yengil foydalanish uchun. */
 export function osrmAdapter(baza: string, fetchFn: typeof fetch = fetch): YolOlish {
   return async (pts, signal) => {
     if (pts.length < 2) return null;
     const yol = pts.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
-    const r = await fetchFn(`${baza.replace(/\/$/, '')}/route/v1/driving/${yol}?overview=full&geometries=geojson`, { signal });
+    const r = await fetchFn(`${baza.replace(/\/$/, '')}/route/v1/driving/${yol}?overview=simplified&geometries=geojson`, { signal });
     if (!r.ok) return null;
     const j = await r.json() as { code?: string; routes?: Array<{ distance: number; duration: number; geometry?: { coordinates: Array<[number, number]> } }> };
     const m = j.routes?.[0];
