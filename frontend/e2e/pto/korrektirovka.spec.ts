@@ -46,7 +46,7 @@ const sigadi = (page: Page, id: string) => page.getByTestId(id).evaluate((el) =>
 for (const [yol, en, boy] of [['/admin/holat', 1280, 800], ['/q/a/holat', 390, 844]] as const) {
   test(`korrektirovka: ro‘yxat → asos → kelishuv → bog‘lash (${en}px)`, async ({ page }, info) => {
     test.setTimeout(90_000);
-    const xato: string[] = []; page.on('pageerror', (e) => xato.push(e.message));
+    const xato: string[] = []; page.on('console', (m) => { if (m.type() === 'error') console.log('KONSOL', m.text().slice(0, 1500)); }); page.on('pageerror', (e) => xato.push(e.message));
     await page.setViewportSize({ width: en, height: boy });
     await mockBffOrnat(page, sozlama());
     await page.goto(`${yol}?obyekt=${OBYEKT_ID}&korrektirovka=1`); await yop(page);
