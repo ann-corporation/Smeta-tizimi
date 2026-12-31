@@ -166,5 +166,12 @@
   "Donabay (naryad): brigadadagi ulush": { "ru": "Сдельно (наряд): доля в бригаде", "en": "Piecework (work order): crew share" },
   "Tabel bo‘yicha qism: brigada ulushi alohida ko‘rsatilgan.": { "ru": "Часть по табелю: доля в бригаде показана отдельно.", "en": "The timesheet part: the crew share is shown separately." },
   "Smetada mehnati yo‘q ishlar: {n} ta. Ularga naryadni o‘zingiz tuzasiz:": { "ru": "Работ без трудозатрат в смете: {n}. Наряд на них составьте сами:", "en": "Works with no labour in the estimate: {n}. Make the work order for them yourself:" },
-  "Naryadlar sahifasi": { "ru": "Страница нарядов", "en": "Work orders page" }
+  "Naryadlar sahifasi": { "ru": "Страница нарядов", "en": "Work orders page" },
+  "imzosi eskirgan": { "ru": "подпись устарела", "en": "signature is out of date" },
+  "imzo kutilmoqda": { "ru": "ждём подпись", "en": "waiting for signature" },
+  "Qabul imzodan keyin ochiladi: ular telefonidagi «Bugun» sahifasida imzolaydi.": { "ru": "Приёмка откроется после подписей: они подписывают в телефоне на странице «Сегодня».", "en": "Acceptance opens after the signatures: they sign on the “Today” page on their phones." },
+  "Avval bajarilgan hajmni belgilang. Keyin usta va brigadir telefonidagi «Bugun» sahifasida imzolaydi, shundan so‘ng qabul qilasiz.": { "ru": "Сначала укажите выполненный объём. Затем мастер и бригадир подпишут в телефоне на странице «Сегодня», после этого вы примете работу.", "en": "First enter the completed quantity. Then the master and the crew leader sign on the “Today” page on their phones, and after that you accept the work." },
+  "Qabuldan oldin usta va brigadir imzolashi kerak.": { "ru": "До приёмки должны подписать мастер и бригадир.", "en": "The master and the crew leader must sign before acceptance." },
+  "Qabuldan oldin usta imzolashi kerak.": { "ru": "До приёмки должен подписать мастер.", "en": "The master must sign before acceptance." },
+  "Qabuldan oldin brigadir imzolashi kerak.": { "ru": "До приёмки должен подписать бригадир.", "en": "The crew leader must sign before acceptance." }
 }

@@ -74,13 +74,17 @@ export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: strin
     ? { ...(q as unknown as MMaterial), miqdor: son(q.miqdor)!, keldi: son(q.keldi) } : null));
 
 /** Imzolanadigan naryad (pulsiz). Naryad bitta odamga yoziladi, imzo esa ustadan ham kerak: shu ro'yxat obyektdagi hammasini beradi. */
-export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null };
+export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null }[] };
+export type ImzoOrni = 'master' | 'brigadir';
 /** `naryadlar` null - server hali yangilanmagan: chaqiruvchi naryadlar ro'yxatidan oladi. */
-export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ qatorlar: MImzo[]; naryadlar: ImzoNaryad[] | null }>> {
+export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ qatorlar: MImzo[]; naryadlar: ImzoNaryad[] | null; /** qabuldan oldin shart o'rinlar; null - server hali aytmaydi */ kerak: ImzoOrni[] | null }>> {
   const r = await ol(kompaniyaId, 'naryad_imzo', { obyekt_id: obyektId });
   if (xatomi(r)) return r;
   if (!massiv(r.qatorlar)) return shakl;
-  return { ok: true, qatorlar: r.qatorlar.filter(obj).filter((q) => typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir')) as unknown as MImzo[],
+  const kutilgan = new Set(massiv(r.naryadlar) ? r.naryadlar.filter(obj).filter((q) => q.holat === 'bajarildi').map((q) => q.id) : []);
+  // Qabulni kutayotgan naryadda server yaroqsiz degan imzo (eskirgan yoki o'rniga boshqa odam qo'ygan) qayta qo'yiladi: ekranda ham eskirgan ko'rinadi.
+  const imzolar = r.qatorlar.filter(obj).filter((q) => typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir')).map((q) => (q.yaroqli === false && kutilgan.has(q.naryad_id) ? { ...q, ozgargan: true } : q));
+  return { ok: true, qatorlar: imzolar as unknown as MImzo[], kerak: massiv(r.kerak) ? r.kerak.filter((x): x is ImzoOrni => x === 'master' || x === 'brigadir') : null,
     naryadlar: massiv(r.naryadlar) ? r.naryadlar.filter(obj).filter((q) => typeof q.id === 'number' && typeof q.raqam === 'string') as unknown as ImzoNaryad[] : null };
 }
 

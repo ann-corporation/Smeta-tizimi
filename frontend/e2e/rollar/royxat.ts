@@ -38,7 +38,7 @@ export const ROLLAR: RolSahifalari[] = [
     { nom: 'F-2 tayyorlash', yol: '/admin/f2-tayyorlash' + O, asosiy: 't2_qator_holat', kor: ['F2 tayyorlash', PUL.f2, 'Beton quyish'] },
     { nom: 'nakopitelniy', yol: '/admin/nakopitelniy' + O, asosiy: 'amal=nakopitelniy', kor: ['Nakopitelniy vedomost', PUL.f2] },
     { nom: 'F-2 tarixi', yol: '/admin/f2-tarix' + O, asosiy: 't2_akt_qator', kor: [/№ F2-11/, PUL.f2Beton] },
-    { nom: 'buxgalteriya: raqam yo‘q', yol: '/admin/buxgalteriya', kor: [/ruxsatingiz yo‘q/], yoq: ['Boshlash'] },
+    { nom: 'buxgalteriya: raqam yo‘q', yol: '/admin/buxgalteriya', kor: [/ruxsatingiz yo‘q|faqat rahbar, buxgalter va moliya xodimlari uchun ochiq/], yoq: ['Boshlash'] },
     { nom: 'obyektlar: rad etiladigan so‘rov va tugma yo‘q', yol: '/admin/obyektlar', asosiy: '/api/object-financials', kor: ['Fakt va F2 ustamasiz ko‘rsatilmoqda.'], yoq: ['QQS bilan hisoblash'], radsiz: true },
   ] },
   { komp: 'K', rol: 'prorab', bosh: ['Fakt', 'Obyektlar', 'M-29', 'Ombor'], sahifalar: [

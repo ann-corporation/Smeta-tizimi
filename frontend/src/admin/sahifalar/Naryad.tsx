@@ -29,6 +29,7 @@ import {
 import type { SmetaQator, UstamaKirish } from '../../lib/ish-kartasi';
 import { HOLAT_NOMI, NARYAD_HOLATLAR, faktTaklif, katUchlik, mehnatUchlik, naryadJami, qatorKatBirlik, qatorSurati, satrTahlil, ustaNarxTaklif, type Harakat, type Naryad, type NaryadKat, type NaryadHolat, type NaryadQisqa } from '../../lib/naryad';
 import { naryadHujjat } from '../../lib/naryad/hujjat';
+import { NaryadImzoHolati, useNaryadImzolari } from './NaryadImzoHolati';
 import { QABUL_XATO_MATNI, qabulTekshir } from '../../lib/naryad/qabul-tekshir';
 import { kelishuvHisob, koefTaklif, ustaBirlikNorm } from '../../lib/naryad/kelishuv';
 import { birlikOdam, lugatKengaytir, lugatOrnat, odamNomi } from '../../lib/qurilish-lugat';
@@ -193,6 +194,7 @@ function NaryadTafsilot({ kid, n, band, ustama, obyektNom: _obyektNom, onQabul, 
   const [kirit1, setKirit1] = useState<Record<number, string>>({});
   const [narxKirit, setNarxKirit] = useState<Record<number, string>>({});
   useEffect(() => { setKirit1({}); setNarxKirit({}); }, [n.id, n.versiya]);
+  const imzo = useNaryadImzolari(kid, n);
   const narxYozilgan = n.holat !== 'hisoblandi' && n.holat !== 'bekor';
   const yangiNarxlar = n.qatorlar.flatMap((q) => { const v = sonOl(narxKirit[q.id] ?? ''); return v != null && v >= 0 ? [{ id: q.id, usta_narx: v }] : []; });
   const rejim = n.holat === 'berildi' ? 'reja' : 'amalda';
@@ -254,6 +256,7 @@ function NaryadTafsilot({ kid, n, band, ustama, obyektNom: _obyektNom, onQabul, 
         </div>
       )}
 
+      <NaryadImzoHolati holat={n.holat} satrlar={imzo.satrlar} qayta={imzo.qayta} />
       <div className="mt-3 flex flex-wrap gap-2">
         {yangiNarxlar.length > 0 && <button type="button" className={tugma} disabled={band} onClick={() => onNarx(yangiNarxlar)}>{t('Usta narxini saqlash')}</button>}
         {n.holat === 'berildi' && <button type="button" className={tugma} disabled={band} onClick={() => {
@@ -261,7 +264,7 @@ function NaryadTafsilot({ kid, n, band, ustama, obyektNom: _obyektNom, onQabul, 
           onBajarildi(q);
         }}>{t('Bajarildi (usta)')}</button>}
         {n.holat === 'bajarildi' && <button type="button" className={tugma} disabled={band} onClick={() => onBajarildi(n.qatorlar.map((x) => ({ id: x.id, bajarilgan_hajm: sonOl(kirit1[x.id] ?? '') ?? x.bajarilgan_hajm ?? x.hajm })))}>{t('Hajmni yangilash')}</button>}
-        {tahrir && <button type="button" className={asosiyTugma} disabled={band} onClick={() => {
+        {tahrir && <button type="button" className={asosiyTugma} disabled={band || imzo.kutilmoqda.length > 0} onClick={() => {
           // Maydonda ko'rinib turgan qiymatning o'zi yuboriladi: bo'sh maydon reja hajmiga jim almashtirilmaydi.
           const h = n.qatorlar.map((x) => sonOl(qiymat(x.id, x.bajarilgan_hajm)));
           const xato = qabulTekshir(h);
