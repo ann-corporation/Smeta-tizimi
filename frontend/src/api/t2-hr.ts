@@ -138,6 +138,7 @@ const XATO: Array<[RegExp, string]> = [
   [/OZ_YOZUVINI_TASDIQLAMAYDI/, 'O‘zingiz yaratgan yozuvni o‘zingiz tasdiqlay olmaysiz.'],
   [/SUMMA_YOKI_FOIZ/, 'Summa yoki foizdan aynan bittasini kiriting.'],
   [/SABAB_IZOH_KERAK/, 'Jarima sababini yozing.'],
+  [/BRIGADA_BEGONA/, 'Faqat o‘z brigadangizdagi odamga yozasiz. Odamni brigadaga prorab yoki kadrlar xodimi qo‘shadi.'],
   [/PERMISSION_DENIED|42501/, 'Bu amal uchun ruxsatingiz yo‘q.'],
   [/FAQAT_QORALAMA_TAHRIR/, 'Faqat qoralama yozuvni tahrirlash mumkin.'],
   [/PROVODKA_YOZILGAN/, 'Buxgalteriyaga o‘tkazilgan — qaytarib bo‘lmaydi.'],

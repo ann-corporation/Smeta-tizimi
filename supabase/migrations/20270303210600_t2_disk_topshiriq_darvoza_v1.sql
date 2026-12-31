@@ -60,7 +60,7 @@ language sql immutable set search_path = public, pg_temp as $$
 create or replace function public._t2_hm_ochiq_tur_v1(p_tur text) returns boolean
 language sql immutable set search_path = public, pg_temp as $$
   select p_tur ~ '^(aosr|jurnal|lab|xavf|akt_sinov|loyiha)(_|$)' or p_tur = any (string_to_array(
-    'chizma chizma_reviziya texnik_topshiriq hajm_vedomosti defekt_vedomost kalendar_reja m29 kunlik_hisobot limit_zabor_karta zayavka foto_dalil tekshiruv_foto murojaat_dalil ijro_paket ijro_sxema ijro_geodeziya_sxema ijro_razbivka ijro_reestr geodezik_akt akt_osvidetelstvovaniya akt_oraliq_qabul akt_geodeziya_asos akt_yuvish ish_jurnali hse_jurnal tekshiruv_jurnal kirish_nazorat_akti kirish_nazorat_jurnal predpisaniya nomuvofiqlik_akti tuzatish_chorasi sifat_rejasi sifat_sertifikat sifat_pasporti sertifikat_muvofiqlik texnik_pasport gigiyena_sertifikat yong_sertifikat ishlab_chiqaruvchi_kafolat taminot_sertifikat_toplam namuna_akti namuna_akti_umumiy putevoy yuk_putevoy raport gsm texnika_pasport texnika_tamir texnika_korik esm7 lavozim_yoriqnoma sanitariya_xulosa litsenziya malaka_guvohnoma_tashkilot obyekt_pasporti bosh_reja_kelishuv buzish_ruxsatnomasi daraxt_kesish_ruxsati ekologiya_xulosa ekspertiza_xulosa geodeziya_asos muhandislik_izlanish qurilish_boshlash_xabarnomasi qurilish_ruxsatnomasi shaharsozlik_hujjati texnik_shart_aloqa texnik_shart_elektr texnik_shart_gaz texnik_shart_issiqlik texnik_shart_kanalizatsiya texnik_shart_suv texnik_shart_yomgir yer_ajratish yer_kadastr yol_qazish_ruxsati yong_xavfsizligi_xulosa yakuniy_qabul ishchi_komissiya_akti davlat_komissiya_akti foydalanish_topshirish ijro_topshirish_akti ekspluatatsiya_yoriqnoma nuqson_dalolatnoma nuqson_bartaraf_akti kafolat_majburiyat kafolat_nazorat kadastr_royxat', ' ')) $$;
+    'chizma chizma_reviziya texnik_topshiriq hajm_vedomosti defekt_vedomost kalendar_reja kunlik_hisobot limit_zabor_karta zayavka foto_dalil tekshiruv_foto murojaat_dalil ijro_sxema ijro_geodeziya_sxema ijro_razbivka ijro_reestr geodezik_akt akt_osvidetelstvovaniya akt_oraliq_qabul akt_geodeziya_asos akt_yuvish ish_jurnali hse_jurnal tekshiruv_jurnal kirish_nazorat_akti kirish_nazorat_jurnal predpisaniya nomuvofiqlik_akti tuzatish_chorasi sifat_rejasi sifat_sertifikat sifat_pasporti sertifikat_muvofiqlik texnik_pasport gigiyena_sertifikat yong_sertifikat ishlab_chiqaruvchi_kafolat taminot_sertifikat_toplam namuna_akti namuna_akti_umumiy putevoy yuk_putevoy raport texnika_pasport texnika_korik lavozim_yoriqnoma sanitariya_xulosa litsenziya malaka_guvohnoma_tashkilot obyekt_pasporti bosh_reja_kelishuv buzish_ruxsatnomasi daraxt_kesish_ruxsati ekologiya_xulosa ekspertiza_xulosa geodeziya_asos muhandislik_izlanish qurilish_boshlash_xabarnomasi qurilish_ruxsatnomasi shaharsozlik_hujjati texnik_shart_aloqa texnik_shart_elektr texnik_shart_gaz texnik_shart_issiqlik texnik_shart_kanalizatsiya texnik_shart_suv texnik_shart_yomgir yer_ajratish yer_kadastr yol_qazish_ruxsati yong_xavfsizligi_xulosa yakuniy_qabul ishchi_komissiya_akti davlat_komissiya_akti foydalanish_topshirish ijro_topshirish_akti ekspluatatsiya_yoriqnoma nuqson_dalolatnoma nuqson_bartaraf_akti kafolat_majburiyat kafolat_nazorat kadastr_royxat', ' ')) $$;
 
 -- Berilgan ruxsatlar bilan KO'RIB BO'LMAYDIGAN turlar (keraklilardan bittasi yetadi). f2.read yo'q odamda '*' ham bor: noma'lum tur yopiq;
 -- unda ochiq qolgan pulli turlar '=tur' ko'rinishida keladi. O'qish faqat _t2_hm_tur_yopiq_v1 orqali.
@@ -84,9 +84,11 @@ language sql immutable set search_path = public, pg_temp as $$
     (array['narx.read', 'smeta.read', 'procurement.read'], 'oferta asl_oferta asl_kp kommersiya_taklifi taklif_solishtirma tender_hujjati'),
     (array['narx.read', 'procurement.read'], 'tender_bayonnoma'),
     -- F-2, F-3, shartnoma. Shartnoma matnini yurist ham o'qiydi (project.read)
-    (array['f2.read'], 'f2 asl_f2 f2_hujjat f2_akt f2_portfel nakopitelniy'),
+    -- M-29 va ijro hujjatlari paketi ichida material narxi va summasi bor (nomi summasiz ko'rinsa ham)
+    (array['f2.read'], 'f2 asl_f2 f2_hujjat f2_akt f2_portfel nakopitelniy m29 ijro_paket'),
     (array['f2.read', 'quality.inspect'], 'texnadzor_solishtir'),
-    (array['f2.read', 'financial.read'], 'f3 forma3 f3_sotuv esf faktura sub_akt sotuv_akt zakazchik_hisobot shartnoma_oylik_paket shartnoma_svod sverka sverka_shartnoma texnika_ijara_akti'),
+    (array['f2.read', 'financial.read'], 'f3 forma3 f3_sotuv esf faktura sub_akt sotuv_akt zakazchik_hisobot shartnoma_oylik_paket shartnoma_svod sverka sverka_shartnoma texnika_ijara_akti esm7'),
+    (array['machinery.read', 'f2.read', 'financial.read'], 'gsm texnika_tamir'),
     (array['project.read', 'f2.read', 'financial.read'], 'shartnoma shartnoma_asosiy shartnoma_ds shartnoma_ilova shartnoma_grafik_ilova shartnoma_kelishmovchilik shartnoma_bekor subpudrat_shartnoma bank_kafolat sugurta_polisi'),
     -- Material narxi bor yuk va ombor hujjatlari; reys hisob-kitobi
     (array['warehouse.write', 'warehouse.receive', 'procurement.read', 'narx.read', 'financial.read'], 'nakladnoy tovar_nakladnoy warehouse_receipt ombor_qoralama ombor_hisobot ombor_qoldiq kirim_order chiqim_order qabul_dalolatnoma qaytarish_akti spisaniya_akti inventarizatsiya_royxat inventarizatsiya_solishtirma davalcheskiy_qabul davalcheskiy_hisobot taminot_buyurtma buyurtma gtd m4 m11 m15'),
@@ -106,7 +108,7 @@ create or replace function public._t2_hm_tur_yopiq_v1(p_tur text, p_yopiq text[]
 language plpgsql immutable set search_path = public, pg_temp as $$
 declare t text := public._t2_hm_tur_asos_v1(p_tur);
 begin
-  if t = '' or coalesce(cardinality(p_yopiq), 0) = 0 then return false; end if; -- turi yo'q: Diskka qo'lda qo'yilgan fayl, papka ruxsati bilan
+  if t = '' or coalesce(cardinality(p_yopiq), 0) = 0 then return false; end if; -- turi yo'q: qo'lda qo'yilgan faylni _t2_hm_fayl_yopiq_v1 'hujjat' deb tekshiradi
   if t = any (p_yopiq) then return true; end if;
   return '*' = any (p_yopiq) and not ('=' || t) = any (p_yopiq) and not public._t2_hm_ochiq_tur_v1(t);
 end $$;
@@ -148,7 +150,13 @@ begin
 end $$;
 create index if not exists t2_nashr_hujjat_ix on public.t2_nashr (hujjat_id) where hujjat_id is not null;
 
--- Disk fayli. Topilmagan (butunlay o'chirilgan) fayl - yopiq: jurnalda nomi qolgan bo'lishi mumkin.
+-- Diskka qo'lda qo'yilgan fayl: turi hech qayerda yozilmagan (ichida F-2 yoki shartnoma bo'lishi mumkin).
+create or replace function public._t2_hm_fayl_tursiz_v1(p_fayl bigint) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.t2_hm_fayl f where f.id = p_fayl and coalesce(btrim(f.manba_turi), '') = '' and coalesce(btrim(f.hujjat_kalit), '') = ''
+    and not exists (select 1 from public.t2_hm_versiya v where v.fayl_id = f.id and v.registry_id is not null)) $$;
+
+-- Disk fayli. Turi yozilmagan fayl - 'hujjat' qoidasi: hujjat yozadigan yoki f2.read lavozimlar; boshqalarga faqat o'ziniki va ulashilgani. Topilmagan (butunlay o'chirilgan) fayl - yopiq: jurnalda nomi qolgan bo'lishi mumkin.
 create or replace function public._t2_hm_fayl_yopiq_v1(p_fayl bigint, p_yopiq text[], p_papka_ham boolean) returns boolean
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare f record;
@@ -159,6 +167,7 @@ begin
   if f.kompaniya_id is null then return false; end if;
   if (public._t2_hm_tur_asos_v1(f.manba_turi) <> 'nashr' and public._t2_hm_tur_yopiq_v1(f.manba_turi, p_yopiq)) or (public._t2_hm_tur_asos_v1(split_part(f.hujjat_kalit, ':', 1)) <> 'nashr' and public._t2_hm_tur_yopiq_v1(split_part(f.hujjat_kalit, ':', 1), p_yopiq))
      or public._t2_hm_nom_tur_v1(f.nom) = any (p_yopiq) then return true; end if;
+  if public._t2_hm_tur_yopiq_v1('hujjat', p_yopiq) and public._t2_hm_fayl_tursiz_v1(p_fayl) then return true; end if;
   if exists (select 1 from public.t2_hm_versiya v join public.t2_document_registry d on d.id = v.registry_id
               where v.fayl_id = p_fayl and v.registry_id is not null and public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, p_yopiq)) then return true; end if;
   return coalesce(p_papka_ham, false) and f.papka_id is not null and public._t2_hm_papka_yopiq_v1(f.papka_id, p_yopiq);
@@ -186,7 +195,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
 
 create or replace function public._t2_hm_daraja_v1(p_actor bigint, p_kompaniya bigint, p_egasi bigint, p_papka bigint, p_fayl bigint)
 returns integer language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v integer := 0; v_rol text; v_g integer; v_az bigint; v_r text[] := '{}'::text[]; v_yopiq text[]; v_maxfiy boolean := false;
+declare v integer := 0; v_rol text; v_g integer; v_az bigint; v_r text[] := '{}'::text[]; v_yopiq text[]; v_maxfiy boolean := false; v_tursiz boolean := false;
 begin
   if p_actor is null or p_actor <= 0 then return 0; end if;
   if not exists (select 1 from public.t2_foydalanuvchi where id = p_actor and holat = 'faol') then return 0; end if;
@@ -214,7 +223,12 @@ begin
       if p_fayl is not null and exists (select 1 from public.t2_hm_fayl x where x.id = p_fayl and x.yaratdi_id = p_actor) then v_yopiq := public._t2_hm_ozi_yopiq_v1(v_yopiq); end if;
       if cardinality(v_yopiq) > 0 then
         v_maxfiy := (p_fayl is not null and public._t2_hm_fayl_yopiq_v1(p_fayl, v_yopiq, false)) or public._t2_hm_papka_yopiq_v1(p_papka, v_yopiq);
-        if v_maxfiy then v := 0; end if;
+        if v_maxfiy then
+          v := 0;
+          -- faqat turi yozilmagani uchun yopilgan fayl: istalgan ustki papka ulashilgan bo'lsa ochiladi (yopiq turdagi papka ichida - pastdagi umumiy qoida)
+          v_tursiz := p_fayl is not null and public._t2_hm_nom_tur_v1((select x.nom from public.t2_hm_fayl x where x.id = p_fayl)) <> all (v_yopiq)
+            and public._t2_hm_fayl_tursiz_v1(p_fayl) and not public._t2_hm_papka_yopiq_v1(p_papka, v_yopiq);
+        end if;
       end if;
     end if;
   end if;
@@ -227,7 +241,7 @@ begin
   select coalesce(max(case u.daraja when 'korish' then 1 when 'izoh' then 2 when 'tahrir' then 3 end), 0) into v_g
     from public.t2_hm_ulashish u
    where u.bekor is null and (u.tugaydi is null or u.tugaydi > now()) and u.subyekt_turi <> 'havola'
-     and ((u.nishon_turi = 'papka' and u.nishon_id in (select z.id from z where not v_maxfiy or z.d <= (select max(y.d) from z y where y.y)))
+     and ((u.nishon_turi = 'papka' and u.nishon_id in (select z.id from z where not v_maxfiy or v_tursiz or z.d <= (select max(y.d) from z y where y.y)))
           or (u.nishon_turi = 'fayl' and p_fayl is not null and u.nishon_id = p_fayl))
      and ((u.subyekt_turi = 'foydalanuvchi' and u.subyekt_id = p_actor)
           or (u.subyekt_turi = 'kompaniya' and exists (select 1 from public.t2_azolik a
@@ -235,6 +249,21 @@ begin
           or (u.subyekt_turi = 'rol' and exists (select 1 from public.t2_azolik a
                 where a.kompaniya_id = u.subyekt_id and a.foydalanuvchi_id = p_actor and a.holat = 'faol' and a.rol = u.rol)));
   return greatest(v, v_g);
+end $$;
+
+-- Ro'yxat va qidiruvdan yashirish: turi yopiq VA shu odamga ochilmagan (o'zi yuklagan yoki nomma-nom ulashilgan fayl ko'rinadi).
+create or replace function public._t2_hm_fayl_yashirin_v1(p_actor bigint, p_fayl bigint, p_yopiq text[], p_papka_ham boolean) returns boolean
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare f record;
+begin
+  if not public._t2_hm_fayl_yopiq_v1(p_fayl, p_yopiq, p_papka_ham) then return false; end if;
+  select x.kompaniya_id, x.egasi_foydalanuvchi_id, x.papka_id, x.yaratdi_id into f from public.t2_hm_fayl x where x.id = p_fayl;
+  if not found then return true; end if;
+  -- Tez yo'l (katta papkalar): boshqaning fayli va u ham, kompaniya papkalari ham hech kimga ulashilmagan - daraja hisoblanmaydi
+  if f.yaratdi_id is distinct from p_actor and not exists (select 1 from public.t2_hm_ulashish u where u.bekor is null and u.nishon_turi = 'fayl' and u.nishon_id = p_fayl)
+     and not (f.papka_id is not null and exists (select 1 from public.t2_hm_ulashish u join public.t2_fayl_papka p on p.id = u.nishon_id where u.bekor is null and u.nishon_turi = 'papka' and p.kompaniya_id = f.kompaniya_id)) then
+    return true; end if;
+  return public._t2_hm_daraja_v1(p_actor, f.kompaniya_id, f.egasi_foydalanuvchi_id, f.papka_id, p_fayl) < 1;
 end $$;
 
 -- ───────────── 3. Topshiriq: kim ko'radi, kim bajaradi ─────────────
@@ -277,25 +306,25 @@ begin
     ('t2_hm_royxat_v1', 4, $y$and (p_savat or f.papka_id is not distinct from p_papka);$y$,
       $y$and (p_savat or f.papka_id is not distinct from p_papka)
      and (not p_savat or v_d >= 3 or f.yaratdi_id = p_actor)
-     and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yopiq_v1(f.id, v_yopiq, p_savat));$y$),
+     and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yashirin_v1(p_actor, f.id, v_yopiq, p_savat));$y$),
     ('t2_hm_royxat_v1', 4, $y$'daraja', v_d, 'kompaniya_id', v_k,$y$,
       $y$'daraja', v_d, 'yuklay_oladi', v_d >= 3 or v_qosh, 'cheklangan', cardinality(v_yopiq) > 0, 'kompaniya_id', v_k,$y$),
     ('t2_hm_qidir_v1', 4, $y$v_w text[]; v_tsq tsquery;$y$,
       $y$v_w text[]; v_tsq tsquery; v_yopiq text[] := public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null);$y$),
     ('t2_hm_qidir_v1', 4, $y$or m.fayl_id is not null)$y$,
       $y$or m.fayl_id is not null)
-               and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yopiq_v1(f.id, v_yopiq, true))$y$),
+               and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yashirin_v1(p_actor, f.id, v_yopiq, true))$y$),
     ('t2_hm_faoliyat_v1', 4, $y$declare f public.t2_hm_fayl%rowtype;$y$,
       $y$declare f public.t2_hm_fayl%rowtype; v_yopiq text[] := public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null);$y$),
     ('t2_hm_faoliyat_v1', 4, $y$and p_kompaniya is not null and h.kompaniya_id = p_kompaniya)$y$,
       $y$and p_kompaniya is not null and h.kompaniya_id = p_kompaniya
-                    and (cardinality(v_yopiq) = 0 or h.fayl_id is null or not public._t2_hm_fayl_yopiq_v1(h.fayl_id, v_yopiq, true)))$y$),
+                    and (cardinality(v_yopiq) = 0 or h.fayl_id is null or not public._t2_hm_fayl_yashirin_v1(p_actor, h.fayl_id, v_yopiq, true)))$y$),
     ('t2_hm_tizim_hujjat_v1', 3, $y$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'$y$,
       $y$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'
                and not public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null)))$y$),
     ('t2_disk_yetim_royxat_v1', 3, $y$where f.kompaniya_id = p_kompaniya and f.papka_id = v_p and f.savatda is null$y$,
       $y$where f.kompaniya_id = p_kompaniya and f.papka_id = v_p and f.savatda is null
-       and not public._t2_hm_fayl_yopiq_v1(f.id, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, v_p)), false)$y$),
+       and not public._t2_hm_fayl_yashirin_v1(p_actor, f.id, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, v_p)), false)$y$),
     ('t2_hm_yuklash_reserve_v1', 9, $y$v_kv jsonb; v_raqam integer;$y$,
       $y$v_d integer; v_kv jsonb; v_raqam integer;$y$),
     ('t2_hm_yuklash_reserve_v1', 9, $y$    if public._t2_hm_daraja_v1(p_actor, v_k, v_e, p_papka, null) < 3 then return jsonb_build_object('ok', false, 'code', 'RUXSAT_YOQ'); end if;$y$,
@@ -378,6 +407,8 @@ revoke all on function public._t2_hm_kalit_yopiq_v1(text,text[]) from public, an
 revoke all on function public._t2_hm_papka_yopiq_v1(bigint,text[]) from public, anon, authenticated;
 revoke all on function public._t2_hujjat_yopiq_v1(bigint,text,text,text[]) from public, anon, authenticated;
 revoke all on function public._t2_hm_fayl_yopiq_v1(bigint,text[],boolean) from public, anon, authenticated;
+revoke all on function public._t2_hm_fayl_tursiz_v1(bigint) from public, anon, authenticated;
+revoke all on function public._t2_hm_fayl_yashirin_v1(bigint,bigint,text[],boolean) from public, anon, authenticated;
 revoke all on function public._t2_hm_yopiq_v1(bigint,bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_hm_qosha_oladi_v1(bigint,bigint) from public, anon, authenticated;
 revoke all on function public._t2_topshiriq_hammasi_v1(bigint,bigint) from public, anon, authenticated;
@@ -394,6 +425,8 @@ grant execute on function public._t2_hm_kalit_yopiq_v1(text,text[]) to service_r
 grant execute on function public._t2_hm_papka_yopiq_v1(bigint,text[]) to service_role;
 grant execute on function public._t2_hujjat_yopiq_v1(bigint,text,text,text[]) to service_role;
 grant execute on function public._t2_hm_fayl_yopiq_v1(bigint,text[],boolean) to service_role;
+grant execute on function public._t2_hm_fayl_tursiz_v1(bigint) to service_role;
+grant execute on function public._t2_hm_fayl_yashirin_v1(bigint,bigint,text[],boolean) to service_role;
 grant execute on function public._t2_hm_yopiq_v1(bigint,bigint,bigint) to service_role;
 grant execute on function public._t2_hm_qosha_oladi_v1(bigint,bigint) to service_role;
 grant execute on function public._t2_topshiriq_hammasi_v1(bigint,bigint) to service_role;

@@ -9,6 +9,8 @@ do $t$ declare x text; r record; n integer; begin
     '_t2_hm_papka_yopiq_v1(bigint,text[])',
     '_t2_hujjat_yopiq_v1(bigint,text,text,text[])',
     '_t2_hm_fayl_yopiq_v1(bigint,text[],boolean)',
+    '_t2_hm_fayl_tursiz_v1(bigint)',
+    '_t2_hm_fayl_yashirin_v1(bigint,bigint,text[],boolean)',
     '_t2_hm_yopiq_v1(bigint,bigint,bigint)',
     '_t2_hm_qosha_oladi_v1(bigint,bigint)',
     '_t2_topshiriq_hammasi_v1(bigint,bigint)',

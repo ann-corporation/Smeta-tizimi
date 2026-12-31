@@ -6,5 +6,7 @@
   "Siz F-2 ni faqat ko‘rasiz: taklif yozish tekshiruvchida, qaror PTO da.": {
     "ru": "Вы только просматриваете Ф-2: предложения пишет проверяющий, решение принимает ПТО.",
     "en": "You can only view this F-2: the reviewer writes suggestions and the PTO decides."
-  }
+  },
+  "Faqat o‘z brigadangizdagi odamga yozasiz. Odamni brigadaga prorab yoki kadrlar xodimi qo‘shadi.": { "ru": "Запись только по людям вашей бригады. В бригаду человека добавляет прораб или кадровик.", "en": "You can only record people in your own crew. The foreman or HR adds a person to the crew." },
+  "Bu odam yoki brigada sizniki emas. Uni prorab yoki kadrlar xodimi o‘zgartiradi.": { "ru": "Этот человек или бригада не ваши. Изменить может прораб или кадровик.", "en": "This person or crew is not yours. The foreman or HR can change it." }
 }

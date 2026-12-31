@@ -13,7 +13,10 @@ on:
       - 'supabase/tests/disk-topshiriq-darvoza-pglite.mjs'
       - 'supabase/tests/summa-darvoza-pglite.mjs'
       - 'supabase/tests/yozish-darvoza-pglite.mjs'
+      - 'supabase/tests/fayl-yollari-pglite.mjs'
+      - 'supabase/tests/brigadir-doira-pglite.mjs'
       - 'supabase/tests/idora-zanjir-pglite.mjs'
+      - 'frontend/functions/api/hujjat-ol.ts'
       - 'supabase/baseline/inventory/**'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
@@ -66,6 +69,12 @@ jobs:
       - name: "Write gate: contract, AOSR, warehouse, member ranks, F-2 review"
         if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
         run: node supabase/tests/yozish-darvoza-pglite.mjs
+      - name: "Every path that returns a file: nine low roles refused, new path must use the shared check"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/fayl-yollari-pglite.mjs
+      - name: "Crew leader: bonus, penalty and timesheet only for own crew"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/brigadir-doira-pglite.mjs
       - name: "All office migrations forward, back and again"
         if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
         run: node supabase/tests/idora-zanjir-pglite.mjs
