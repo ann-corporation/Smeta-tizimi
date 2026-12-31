@@ -101,9 +101,28 @@ comment on column public.t2_zayavka_xarid.storno_tarix is
   'Bekor bo''lgan kirimlar: harakat_id, miqdor, kim/qachon qabul qilgan, sabab, kim/qachon. t2_zayavka_xarid_storno_v1 (xato kirim) va t2_yetkazuvchiga_qaytar_v1 (qaytarish_id bilan) qo''shadi.';
 
 -- Kirimdan joriy oyga yozib qaytarilgani (asl kirim yozuvi to'liq turadi, shuning uchun hisobda ayriladi).
-create or replace function public._t2_kirim_qaytarilgan_v1(p_harakat_id bigint) returns numeric
+create or replace function public._t2_sklad_qaytarilgan_v1(p_harakat_id bigint) returns numeric
 language sql stable security definer set search_path to 'public', 'pg_temp'
 as $function$ select coalesce(sum(q.miqdor), 0) from public.t2_yetkazuvchi_qaytarish q where q.kirim_harakat_id = p_harakat_id and q.qaytarish_harakat_id is not null $function$;
+
+-- Qarz yozuvi moliyaniki: qaytarishning minus qatorini faqat shu funksiya yozadi (ombor uni chaqiradi). Asl qarz qatoriga tegilmaydi.
+-- Oxirgi qaytarishda qoldiq summa to'liq yopiladi; summa noma'lum bo'lsa noma'lumligicha.
+create or replace function public._t2_qarz_asos_qaytar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_kirim_id bigint, p_qaytish_id bigint, p_miqdor numeric, p_kirim_miqdor numeric,
+  p_hammasi boolean, p_raqam text, p_sana date, p_belgi text, p_operation_id uuid) returns integer
+language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
+declare a public.t2_qarz_asos; v_soni integer := 0;
+begin
+  for a in select q.* from public.t2_qarz_asos q where q.kompaniya_id = p_kompaniya_id and q.sklad_harakat_id = p_kirim_id and q.holat = 'faol' and q.tur = 'yetkazib_berish' order by q.id for update loop
+    insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, hujjat_raqam, sana, nomi, birlik, hajm, narx, summa, izoh, sklad_harakat_id, tartib, operation_id, kim, buyurtma_qator_id)
+      values (a.kompaniya_id, a.shartnoma_id, a.tur, 'ВП-' || p_raqam, p_sana, a.nomi, a.birlik, -(a.hajm * p_miqdor / p_kirim_miqdor), a.narx,
+        case when not p_hammasi then public._t2_pul_yaxlit_v1(-(a.summa * p_miqdor / p_kirim_miqdor))
+          else -(a.summa + coalesce((select sum(k.summa) from public.t2_qarz_asos k join public.t2_yetkazuvchi_qaytarish y on y.qaytarish_harakat_id = k.sklad_harakat_id
+            where y.kirim_harakat_id = p_kirim_id and k.holat = 'faol' and k.shartnoma_id = a.shartnoma_id and k.buyurtma_qator_id is not distinct from a.buyurtma_qator_id), 0)) end,
+        left(p_belgi || '. Asl yozuv #' || a.id || coalesce(', ' || to_char(a.sana, 'DD.MM.YYYY'), ''), 1000), p_qaytish_id, a.tartib, md5('yetkazuvchi_qaytarish_qarz:' || p_operation_id || ':' || a.id)::uuid, 'actor:' || p_actor_id, a.buyurtma_qator_id);
+    v_soni := v_soni + 1;
+  end loop;
+  return v_soni;
+end $$;
 
 -- ===================================================================== 2. Qaytarish
 -- Ruxsat: quality.decide YOKI (document.write va fakt.write | quality.inspect). Rad qarori va «Qaytarildi» belgisi ham shunday (8-bo'lim va 20270303210800). Qulf tartibi 20270303131000 bilan bir xil: xarid(lar) -> so'rov -> kirim -> qoldiq.
@@ -115,7 +134,7 @@ declare
   x public.t2_zayavka_xarid; z public.t2_erp_taminot; r jsonb; v_bugun date := (now() at time zone 'Asia/Tashkent')::date;
   v_sana date; v_xat_sana date; v_talab text; v_sabab text; v_yetk text; v_xat text; v_raqam int; v_bor numeric; v_rad numeric; v_qolgan numeric; v_yangi_h bigint;
   v_sof numeric; v_yangi numeric; v_holat text; v_belgi text; v_xaridli boolean := false; v_zid bigint;
-  v_joriy boolean := false; v_net numeric; v_qayt_h bigint; v_naz_h bigint; v_qz public.t2_qarz_asos;
+  v_joriy boolean := false; v_net numeric; v_qayt_h bigint; v_naz_h bigint;
 begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
@@ -162,7 +181,7 @@ begin
   if not found or coalesce(h.holat, 'faol') <> 'faol' then return jsonb_build_object('ok', false, 'code', 'KIRIM_BEKOR'); end if;
   select * into n from public.t2_sklad_kirish_nazorat where id = p_nazorat_id for update;
   if n.natija <> 'rad' or n.holat = 'bekor' then return jsonb_build_object('ok', false, 'code', 'HOLAT'); end if;
-  v_net := h.obyomi - public._t2_kirim_qaytarilgan_v1(h.id);
+  v_net := h.obyomi - public._t2_sklad_qaytarilgan_v1(h.id);
   if n.rad_miqdor > v_net then return jsonb_build_object('ok', false, 'code', 'RAD_MIQDOR'); end if;
   if v_sana > v_bugun or v_sana < h.sana then return jsonb_build_object('ok', false, 'code', 'SANA_NOTOGRI'); end if;
 
@@ -276,14 +295,7 @@ begin
 
   -- Yopiq oy: yetkazuvchi qarzi joriy oyga minus qator bilan kamayadi (oxirgi qaytarishda qoldiq summa to'liq yopiladi). Summa noma'lum bo'lsa noma'lumligicha.
   if v_joriy then
-    for v_qz in select * from public.t2_qarz_asos q where q.kompaniya_id = p_kompaniya_id and q.sklad_harakat_id = h.id and q.holat = 'faol' and q.tur = 'yetkazib_berish' order by q.id for update loop
-      insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, hujjat_raqam, sana, nomi, birlik, hajm, narx, summa, izoh, sklad_harakat_id, tartib, operation_id, kim, buyurtma_qator_id)
-        values (v_qz.kompaniya_id, v_qz.shartnoma_id, v_qz.tur, 'ВП-' || v_raqam, v_sana, v_qz.nomi, v_qz.birlik, -(v_qz.hajm * n.rad_miqdor / h.obyomi), v_qz.narx,
-          case when v_qolgan > 0 then public._t2_pul_yaxlit_v1(-(v_qz.summa * n.rad_miqdor / h.obyomi))
-            else -(v_qz.summa + coalesce((select sum(k.summa) from public.t2_qarz_asos k join public.t2_yetkazuvchi_qaytarish y on y.qaytarish_harakat_id = k.sklad_harakat_id
-              where y.kirim_harakat_id = h.id and k.holat = 'faol' and k.shartnoma_id = v_qz.shartnoma_id and k.buyurtma_qator_id is not distinct from v_qz.buyurtma_qator_id), 0)) end,
-          left(v_belgi || '. Asl yozuv #' || v_qz.id || coalesce(', ' || to_char(v_qz.sana, 'DD.MM.YYYY'), ''), 1000), v_qayt_h, v_qz.tartib, md5('yetkazuvchi_qaytarish_qarz:' || p_operation_id || ':' || v_qz.id)::uuid, 'actor:' || p_actor_id, v_qz.buyurtma_qator_id);
-    end loop;
+    perform public._t2_qarz_asos_qaytar_v1(p_actor_id, p_kompaniya_id, h.id, v_qayt_h, n.rad_miqdor, h.obyomi, v_qolgan <= 0, v_raqam::text, v_sana, v_belgi, p_operation_id);
   end if;
 
   update public.t2_sklad_kirish_nazorat set holat = 'qaytarildi', yopish_sabab = left(coalesce(nullif(yopish_sabab, '') || ' | ', '') || v_belgi, 1000),
@@ -305,7 +317,7 @@ begin
   elsif v_zid is not null then
     select * into z from public.t2_erp_taminot where id = v_zid for update;
     if z.status in ('partially_delivered', 'delivered') then
-      select coalesce(sum(q.obyomi - case when q.c11_sklad_id is not null then public._t2_kirim_qaytarilgan_v1(q.id) else 0 end), 0) into v_sof from public.t2_sklad_harakat q
+      select coalesce(sum(q.obyomi - case when q.c11_sklad_id is not null then public._t2_sklad_qaytarilgan_v1(q.id) else 0 end), 0) into v_sof from public.t2_sklad_harakat q
        where q.kompaniya_id = p_kompaniya_id and q.operatsiya = 'prixod' and coalesce(q.holat, 'faol') = 'faol' and q.c11_storno_of_id is null and coalesce(q.manba, '') <> 'ombor_tuzat_storno_v1'
          and ((q.c11_sklad_id is null and q.c11_taminot_id = z.id)
            or (q.c11_sklad_id is not null and coalesce(q.izoh, '') ~ ('заявка №' || z.id || '([^0-9]|$)')
@@ -453,7 +465,7 @@ begin
   if h.c11_juft_id is null then v_yangi := z.delivered_qty + h.obyomi;
   else
     -- Tuzatilgan yoki qisman qaytarilgan kirimning yangi qatori: asli allaqachon sanalgan bo'lishi mumkin. Shuning uchun qo'shilmaydi, so'rovning tirik kirimlari yig'indisi olinadi.
-    select coalesce(sum(q.obyomi - case when q.c11_sklad_id is not null then public._t2_kirim_qaytarilgan_v1(q.id) else 0 end), 0) into v_yangi from public.t2_sklad_harakat q
+    select coalesce(sum(q.obyomi - case when q.c11_sklad_id is not null then public._t2_sklad_qaytarilgan_v1(q.id) else 0 end), 0) into v_yangi from public.t2_sklad_harakat q
      where q.kompaniya_id = p_kompaniya_id and q.operatsiya = 'prixod' and coalesce(q.holat, 'faol') = 'faol' and q.c11_storno_of_id is null and coalesce(q.manba, '') <> 'ombor_tuzat_storno_v1'
        and ((q.c11_sklad_id is null and q.c11_taminot_id = z.id)
          or (q.c11_sklad_id is not null and coalesce(q.izoh, '') ~ ('заявка №' || z.id || '([^0-9]|$)')
@@ -556,7 +568,8 @@ do $grant$ declare f text; begin
   end loop;
 end $grant$;
 revoke all on function public._t2_qaytarish_kirim_qoriq_trg() from public, anon, authenticated;
-revoke all on function public._t2_kirim_qaytarilgan_v1(bigint) from public, anon, authenticated;
+revoke all on function public._t2_sklad_qaytarilgan_v1(bigint) from public, anon, authenticated;
+revoke all on function public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, boolean, text, date, text, uuid) from public, anon, authenticated;
 revoke all on function public._t2_qaytarish_narx_trg() from public, anon, authenticated;
 
 -- ===================================================================== 8. Rad qarori: sifat qarori egasi (quality.decide) ham yozadi
@@ -585,21 +598,21 @@ declare r record; f oid; d text; k int;
 begin
   for r in select * from (values
     ('t2_sklad_kirish_nazorat_yoz_v1', $a$where sklad_harakat_id = h.id and holat <> 'bekor';$a$, $a$where sklad_harakat_id = h.id and holat <> 'bekor' and not exists (select 1 from public.t2_yetkazuvchi_qaytarish yq where yq.nazorat_id = t2_sklad_kirish_nazorat.id);$a$, 1),
-    ('t2_sklad_kirish_nazorat_yoz_v1', $a$x.birligi, x.obyomi into h from$a$, $a$x.birligi, x.obyomi - public._t2_kirim_qaytarilgan_v1(x.id) as obyomi into h from$a$, 1),
+    ('t2_sklad_kirish_nazorat_yoz_v1', $a$x.birligi, x.obyomi into h from$a$, $a$x.birligi, x.obyomi - public._t2_sklad_qaytarilgan_v1(x.id) as obyomi into h from$a$, 1),
     ('t2_sklad_navbatim_v1', $a$and h.sana > current_date - 60$a$, $a$and h.sana > current_date - 60 and h.obyomi > 0$a$, 1),
     ('t2_sklad_mjsh_holat_v1', $a$and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'$a$, $a$and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0$a$, 2),
     ('_t2_pul_material_v1', $a$case when h.operatsiya = 'prixod' then h.narx end as narx,$a$, $a$case when h.operatsiya = 'prixod' and h.obyomi > 0 then h.narx end as narx,$a$, 1),
     ('_t2_pul_material_v1', $a$h.operatsiya = 'prixod' and h.narx is null as narxsiz$a$, $a$h.operatsiya = 'prixod' and h.obyomi > 0 and h.narx is null as narxsiz$a$, 1),
     ('t2_sklad_partiya_izi_v1', $a$select h.* from public.t2_sklad_harakat h
-$a$, $a$select nx.* from public.t2_sklad_harakat h cross join lateral jsonb_populate_record(h, jsonb_build_object('obyomi', h.obyomi - public._t2_kirim_qaytarilgan_v1(h.id))) nx
+$a$, $a$select nx.* from public.t2_sklad_harakat h cross join lateral jsonb_populate_record(h, jsonb_build_object('obyomi', h.obyomi - public._t2_sklad_qaytarilgan_v1(h.id))) nx
 $a$, 1),
     ('t2_sklad_partiya_izi_v1', $a$and h.operatsiya in ('prixod', 'rasxod')$a$, $a$and h.operatsiya in ('prixod', 'rasxod') and h.obyomi > 0$a$, 1),
     ('t2_pul_narx_tarixi_v1', $a$h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.sana is not null$a$, $a$h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0 and h.sana is not null$a$, 1),
     ('_t2_narx_nazorat_kirim_v1', $a$h.operatsiya = 'prixod' and h.sana is not null$a$, $a$h.operatsiya = 'prixod' and h.obyomi > 0 and h.sana is not null$a$, 1),
     ('_t2_nashr_manba_holat_v2', $a$and h.holat = 'faol' and h.operatsiya = c.operatsiya and h.sana is not distinct from c.sana$a$, $a$and h.holat = 'faol' and h.operatsiya = c.operatsiya and h.obyomi > 0 and h.sana is not distinct from c.sana$a$, 1),
-    ('t2_ombor_zayavka_qaytar_v1', $a$select coalesce(sum(x.obyomi), 0) into v_sof$a$, $a$select coalesce(sum(x.obyomi - public._t2_kirim_qaytarilgan_v1(x.id)), 0) into v_sof$a$, 1),
-    ('t2_zayavka_xarid_storno_v1', $a$(select sum(q.obyomi) from public.t2_zayavka_xarid y$a$, $a$(select sum(q.obyomi - public._t2_kirim_qaytarilgan_v1(q.id)) from public.t2_zayavka_xarid y$a$, 1),
-    ('t2_zayavka_xarid_storno_v1', $a$(select sum(m.obyomi) from public.t2_sklad_harakat m$a$, $a$(select sum(m.obyomi - public._t2_kirim_qaytarilgan_v1(m.id)) from public.t2_sklad_harakat m$a$, 1)
+    ('t2_ombor_zayavka_qaytar_v1', $a$select coalesce(sum(x.obyomi), 0) into v_sof$a$, $a$select coalesce(sum(x.obyomi - public._t2_sklad_qaytarilgan_v1(x.id)), 0) into v_sof$a$, 1),
+    ('t2_zayavka_xarid_storno_v1', $a$(select sum(q.obyomi) from public.t2_zayavka_xarid y$a$, $a$(select sum(q.obyomi - public._t2_sklad_qaytarilgan_v1(q.id)) from public.t2_zayavka_xarid y$a$, 1),
+    ('t2_zayavka_xarid_storno_v1', $a$(select sum(m.obyomi) from public.t2_sklad_harakat m$a$, $a$(select sum(m.obyomi - public._t2_sklad_qaytarilgan_v1(m.id)) from public.t2_sklad_harakat m$a$, 1)
   ) as t(fn, eski, yangi, soni) loop
     select p.oid into strict f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
     d := pg_get_functiondef(f);

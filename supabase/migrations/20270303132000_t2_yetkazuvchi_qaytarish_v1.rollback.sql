@@ -24,21 +24,21 @@ declare r record; d text;
 begin
   for r in select * from (values
     ('t2_sklad_kirish_nazorat_yoz_v1', $a$where sklad_harakat_id = h.id and holat <> 'bekor' and not exists (select 1 from public.t2_yetkazuvchi_qaytarish yq where yq.nazorat_id = t2_sklad_kirish_nazorat.id);$a$, $a$where sklad_harakat_id = h.id and holat <> 'bekor';$a$, 1),
-    ('t2_sklad_kirish_nazorat_yoz_v1', $a$x.birligi, x.obyomi - public._t2_kirim_qaytarilgan_v1(x.id) as obyomi into h from$a$, $a$x.birligi, x.obyomi into h from$a$, 1),
+    ('t2_sklad_kirish_nazorat_yoz_v1', $a$x.birligi, x.obyomi - public._t2_sklad_qaytarilgan_v1(x.id) as obyomi into h from$a$, $a$x.birligi, x.obyomi into h from$a$, 1),
     ('t2_sklad_navbatim_v1', $a$and h.sana > current_date - 60 and h.obyomi > 0$a$, $a$and h.sana > current_date - 60$a$, 1),
     ('t2_sklad_mjsh_holat_v1', $a$and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0$a$, $a$and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'$a$, 2),
     ('_t2_pul_material_v1', $a$case when h.operatsiya = 'prixod' and h.obyomi > 0 then h.narx end as narx,$a$, $a$case when h.operatsiya = 'prixod' then h.narx end as narx,$a$, 1),
     ('_t2_pul_material_v1', $a$h.operatsiya = 'prixod' and h.obyomi > 0 and h.narx is null as narxsiz$a$, $a$h.operatsiya = 'prixod' and h.narx is null as narxsiz$a$, 1),
-    ('t2_sklad_partiya_izi_v1', $a$select nx.* from public.t2_sklad_harakat h cross join lateral jsonb_populate_record(h, jsonb_build_object('obyomi', h.obyomi - public._t2_kirim_qaytarilgan_v1(h.id))) nx
+    ('t2_sklad_partiya_izi_v1', $a$select nx.* from public.t2_sklad_harakat h cross join lateral jsonb_populate_record(h, jsonb_build_object('obyomi', h.obyomi - public._t2_sklad_qaytarilgan_v1(h.id))) nx
 $a$, $a$select h.* from public.t2_sklad_harakat h
 $a$, 1),
     ('t2_sklad_partiya_izi_v1', $a$and h.operatsiya in ('prixod', 'rasxod') and h.obyomi > 0$a$, $a$and h.operatsiya in ('prixod', 'rasxod')$a$, 1),
     ('t2_pul_narx_tarixi_v1', $a$h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyomi > 0 and h.sana is not null$a$, $a$h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.sana is not null$a$, 1),
     ('_t2_narx_nazorat_kirim_v1', $a$h.operatsiya = 'prixod' and h.obyomi > 0 and h.sana is not null$a$, $a$h.operatsiya = 'prixod' and h.sana is not null$a$, 1),
     ('_t2_nashr_manba_holat_v2', $a$and h.holat = 'faol' and h.operatsiya = c.operatsiya and h.obyomi > 0 and h.sana is not distinct from c.sana$a$, $a$and h.holat = 'faol' and h.operatsiya = c.operatsiya and h.sana is not distinct from c.sana$a$, 1),
-    ('t2_ombor_zayavka_qaytar_v1', $a$select coalesce(sum(x.obyomi - public._t2_kirim_qaytarilgan_v1(x.id)), 0) into v_sof$a$, $a$select coalesce(sum(x.obyomi), 0) into v_sof$a$, 1),
-    ('t2_zayavka_xarid_storno_v1', $a$(select sum(q.obyomi - public._t2_kirim_qaytarilgan_v1(q.id)) from public.t2_zayavka_xarid y$a$, $a$(select sum(q.obyomi) from public.t2_zayavka_xarid y$a$, 1),
-    ('t2_zayavka_xarid_storno_v1', $a$(select sum(m.obyomi - public._t2_kirim_qaytarilgan_v1(m.id)) from public.t2_sklad_harakat m$a$, $a$(select sum(m.obyomi) from public.t2_sklad_harakat m$a$, 1)
+    ('t2_ombor_zayavka_qaytar_v1', $a$select coalesce(sum(x.obyomi - public._t2_sklad_qaytarilgan_v1(x.id)), 0) into v_sof$a$, $a$select coalesce(sum(x.obyomi), 0) into v_sof$a$, 1),
+    ('t2_zayavka_xarid_storno_v1', $a$(select sum(q.obyomi - public._t2_sklad_qaytarilgan_v1(q.id)) from public.t2_zayavka_xarid y$a$, $a$(select sum(q.obyomi) from public.t2_zayavka_xarid y$a$, 1),
+    ('t2_zayavka_xarid_storno_v1', $a$(select sum(m.obyomi - public._t2_sklad_qaytarilgan_v1(m.id)) from public.t2_sklad_harakat m$a$, $a$(select sum(m.obyomi) from public.t2_sklad_harakat m$a$, 1)
   ) as t(fn, hozir, eski, soni) loop
     select pg_get_functiondef(p.oid) into strict d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
     if position(r.hozir in d) > 0 then execute replace(d, r.hozir, r.eski); end if;
@@ -94,7 +94,8 @@ drop function if exists public.t2_yetkazish_kechikish_v1(date);
 drop function if exists public.t2_ombor_zayavka_keldi_v1(bigint, bigint, bigint, bigint, bigint);
 drop function if exists public.t2_yetkazuvchi_qaytarish_royxat_v1(bigint, bigint, bigint);
 drop function if exists public.t2_yetkazuvchiga_qaytar_v1(bigint, bigint, bigint, jsonb, uuid);
-drop function if exists public._t2_kirim_qaytarilgan_v1(bigint);
+drop function if exists public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, boolean, text, date, text, uuid);
+drop function if exists public._t2_sklad_qaytarilgan_v1(bigint);
 -- Eski yagonalik indekslari: yopiq oydan qaytarilganda qo'shilgan ikkinchi yozuvlar sig'ishi uchun nazoratning «qaytarildi» yozuvi 'bekor' bo'ladi, minus qarz qatori buyurtma qatoridan uziladi
 -- (summasi va shartnomasi qoladi).
 update public.t2_sklad_kirish_nazorat n set holat = 'bekor' where n.holat = 'qaytarildi' and exists (select 1 from public.t2_sklad_kirish_nazorat k where k.sklad_harakat_id = n.sklad_harakat_id and k.id > n.id and k.holat <> 'bekor');
