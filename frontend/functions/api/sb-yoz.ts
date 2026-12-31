@@ -34,6 +34,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
+import { pretenziyaAmalmi, pretenziyaYuk } from '../_shared/pretenziya-yuk';
 import { jurnalAmalmi, jurnalYuk } from '../_shared/jurnal-yuk';
 import { kirishRadBlokXabari, sifatAmalmi, sifatFunksiyaYoqmi, sifatYuk } from '../_shared/sifat-yuk';
 import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
@@ -163,6 +164,11 @@ const AMALLAR = {
   /* Ushlanma/avans/kafolat parametrlari (20270208001300) va yakuniy qabul sanasi (20270303163000). RPC a'zolik va rol/financial.write ni o'zi tekshiradi; idempotent. */
   shartnoma_tolov_param_v1: { rpc: 't2_shartnoma_tolov_param_v1' },
   shartnoma_tolov_qabul_yoz_v1: { rpc: 't2_shartnoma_tolov_qabul_yoz_v1' },
+  /* Shartnoma pretenziyalari (20270303164200): qayd, holat, dalil — document.write; summa — financial.write. Yuk: _shared/pretenziya-yuk.ts. */
+  shartnoma_pretenziya_saqla_v1: { rpc: 't2_shartnoma_pretenziya_saqla_v1' },
+  shartnoma_pretenziya_holat_v1: { rpc: 't2_shartnoma_pretenziya_holat_v1' },
+  shartnoma_pretenziya_dalil_v1: { rpc: 't2_shartnoma_pretenziya_dalil_v1' },
+  shartnoma_pretenziya_summa_v1: { rpc: 't2_shartnoma_pretenziya_summa_v1' },
   /* Egasi 2026-11-03: UY SOTISH (20261124000000) — inventar, narx, bitim, bron, grafik, to'lov. Yuk: _shared/sotuv-yuk.ts (oq ro'yxat);
      RPC a'zolik + sales.* ni o'zi tekshiradi; idempotent (operation_id). */
   sotuv_loyiha_saqla_v1: { rpc: 't2_sotuv_loyiha_saqla_v1' },
@@ -4408,6 +4414,11 @@ export const onRequestPost: PagesFunction<{
       const y = sotuvYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
       if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
       yuk = y;
+    } else if (pretenziyaAmalmi(amal)) {
+      /* Shartnoma pretenziyalari: yuk oq ro'yxatdan (_shared/pretenziya-yuk.ts); actor sessiyadan. */
+      const y = pretenziyaYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
+      if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
+      yuk = y;
     } else if (jurnalAmalmi(amal)) {
       /* Ish jurnallari: yuk oq ro'yxatdan (_shared/jurnal-yuk.ts); actor sessiyadan. */
       const y = jurnalYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
@@ -4438,9 +4449,10 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi. */
-      /* Texnika: mexanikda document.write yo'q, reyestrdagi capability — machinery.write (RPC ham shuni tekshiradi). */
-      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || amal === 'tr_tamir_yoz_v1' || amal === 'transport_mashina_saqla_v1') {
+      /* Ikki capability dan biri («a|b»: maydon_* va ombor yozuvlari) - write-command-policy (middleware bilan bir xil); dataPermission bitta capability ga tasniflaydi.
+         Texnika: mexanikda document.write yo'q, reyestrdagi capability — machinery.write (RPC ham shuni tekshiradi).
+         Pretenziya summasi (financial.write) ham aniq reyestrdan: nomi bo'yicha document.write bo'lib qolardi. */
+      if (/^maydon_/.test(amal) || amal === 'sklad_berdim_v1' || amal === 'skladga_yozish' || amal === 'tr_tamir_yoz_v1' || amal === 'transport_mashina_saqla_v1' || pretenziyaAmalmi(amal)) {
         if (!mayWriteCompanies(sess, [...targets], writeCommandPermission(amal, so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
       } else if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
     }
@@ -4508,6 +4520,9 @@ export const onRequestPost: PagesFunction<{
     }
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'shartnoma_tolov_param_v1' || amal === 'shartnoma_tolov_qabul_yoz_v1')) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Ushlanma va yakuniy qabul yozuvi bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && pretenziyaAmalmi(amal)) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Pretenziyalar reestri bu bazada hali yoqilmagan.' }, { status: 501 });
     }
     /* Mehnat muhofazasi kengaytmasi: migratsiya (20270212014300) hali qo'llanmagan — aniq 501 + FUNKSIYA_YOQ. */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal.startsWith('hse_') && !amal.startsWith('hse_instruktaj_')) {

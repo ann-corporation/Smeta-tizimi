@@ -40,7 +40,7 @@ export const ILOVA_MAYDONLARI: Record<Exclude<HujjatTur, 'shartnoma'>, readonly 
   pretenziya: [
     { kalit: 'prRaqam', nom: 'Xat raqami' }, { kalit: 'prSana', nom: 'Xat sanasi', tur: 'sana' },
     { kalit: 'buzilish', nom: 'Qaysi majburiyat buzilgan (tavsif)', tur: 'kop' }, { kalit: 'talab', nom: 'Talab', tur: 'kop' },
-    { kalit: 'javobKun', nom: 'Javob muddati (kun)', tur: 'son' }, { kalit: 'ilovalar', nom: 'Ilovalar', tur: 'kop', ixtiyoriy: true },
+    { kalit: 'javobKun', nom: 'Javob muddati (kun)', tur: 'son' }, { kalit: 'javobSana', nom: 'Yoki javob muddati (aniq sana)', tur: 'sana', ixtiyoriy: true }, { kalit: 'ilovalar', nom: 'Ilovalar', tur: 'kop', ixtiyoriy: true },
   ],
 };
 
@@ -74,7 +74,7 @@ const sanaRu = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.
 export const pulMatn = (n: number) => n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u00a0\u202f]/g, ' ');
 const NUSXA: Record<2 | 3, string> = { 2: 'двух', 3: 'трёх' };
 
-const SANA_MAYDON = new Set(['sana', 'boshlanish', 'tugash', 'dsSana', 'bekorSana', 'aktSana', 'davrDan', 'davrGacha', 'prSana']);
+const SANA_MAYDON = new Set(['sana', 'boshlanish', 'tugash', 'dsSana', 'bekorSana', 'aktSana', 'davrDan', 'davrGacha', 'prSana', 'javobSana']);
 
 function yordamchi(k: MatnKirish, yet: Yetishmaydi[], nomlar: ReadonlyMap<string, string>): Y {
   const qiymat = (kalit: string) => {
@@ -279,6 +279,8 @@ function ilovaModeli(k: MatnKirish): HujjatModeli {
   const kimga = k.pretenziya?.kimga ?? k.sxema.rollar.find((r) => r !== kimdan) ?? k.sxema.rollar[0];
   const A = k.tomonlar[kimdan], B = k.tomonlar[kimga];
   const il = qatorlar(y.ixt('ilovalar'));
+  // Aniq sana yozilgan bo'lsa o'sha (reestrdagi muddat); aks holda kun soni. Muddatni tizim o'zi belgilamaydi.
+  const javobGacha = y.ixt('javobSana');
   rek([kimdan]);
   if (!B?.nom.v) yet.push({ nom: `${ROLLAR[kimga].ru.im}: ${REKVIZIT_RU.nom}`, sabab: 'не указан адресат' });
   return {
@@ -288,7 +290,7 @@ function ilovaModeli(k: MatnKirish): HujjatModeli {
     kirish: `Между ${A?.nom.v ?? CHIZIQ} («${ROLLAR[kimdan].ru.im}») и ${B?.nom.v ?? CHIZIQ} («${ROLLAR[kimga].ru.im}») заключён договор № ${y.m('raqam')} от ${y.m('sana')} (${t.nomRu.toLocaleLowerCase('ru-RU')}).`,
     bolimlar: [
       { nom: 'СУТЬ ПРЕТЕНЗИИ', bandlar: [`Нарушение обязательств: ${y.m('buzilish')}.`, `Требование: ${y.m('talab')}.`] },
-      { nom: 'СРОК ОТВЕТА', bandlar: [`Просим рассмотреть претензию и дать письменный ответ в течение ${y.m('javobKun')} дней с даты её получения. В случае неудовлетворения требований спор будет передан на рассмотрение экономического суда.`] },
+      { nom: 'СРОК ОТВЕТА', bandlar: [`Просим рассмотреть претензию и дать письменный ответ ${javobGacha ? `в срок до ${javobGacha}` : `в течение ${y.m('javobKun')} дней с даты её получения`}. В случае неудовлетворения требований спор будет передан на рассмотрение экономического суда.`] },
       ...(il.length ? [{ nom: 'ПРИЛОЖЕНИЯ', bandlar: il.map((x, i) => `${i + 1}) ${x}`) }] : []),
     ],
     imzolar: imzolar([kimdan], k), yetishmaydi: yet, faylNomi: fayl('ПРЕТЕНЗИЯ', k.maydon.prSana),
