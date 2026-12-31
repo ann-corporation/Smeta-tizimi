@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../_shared/auth', () => ({ tekshir: async () => ({ foydalanuvchi_id: 7 }) }));
 import { onRequestPost } from './yuk-tashish';
-import { YT_XATO } from '../../src/api/t2-yuk-tashish';
+import { YT_XATO } from '../../src/lib/yuk-tashish/xato-matn';
 
 const chaqir = async (so: unknown, yol: Response) => {
   vi.stubGlobal('fetch', vi.fn(async (u: string) => (String(u).includes('/rpc/') ? Response.json({ ok: true, yuklar: [{ id: 1, a_lat: 41.3, a_lng: 69.2 }] }) : yol.clone())));
