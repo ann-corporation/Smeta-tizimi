@@ -34,6 +34,8 @@ describe('prays.narx', () => {
     ['Armatura 12 120 000 so‘m', null], ['Armatura 12 1200 ga', null], ['Sement M400 narxini o‘zgartir', null], ['narxini 5 ga yoki 7 ga', null], ['12 gacha arzon', null],
     ['Sement narxini 2 mln 500 ming so‘m qil', null], ['narxini 2 mln va 500 ming so‘m qil', null], ['narxini ikki million 500 ming so‘m qil', null], ['Armatura 12 ga narxini o‘zgartir', null], ['Armatura 12 ga prays narxini 1200 ga o‘zgartir', null],
     ['Sement narxini 500 so‘mga oshir', null], ['Sement narxini 500 so‘mga ko‘tar', null], ['Sement narxini 1200 ga tushir', null], ['narxini 10 foizga oshir', null], ['увеличить цену на цемент на 500 сум', null], ['снизить цену до 1200', null], ['narxini 5% ga', null],
+    ['Sement narxiga 500 so‘m qo‘sh', null], ['Sement narxidan 500 so‘m ayir', null], ['Sementni 500 so‘mga qimmat qil', null], ['цемент дороже на 500 сум', null], ['цемент дешевле на 500 сум', null],
+    ['Truba 32 ga prays 1200', null], ['Qo‘shimcha armatura narxini 1200 ga o‘zgartir', 1200], ['добавка для бетона цена 1200 сум', 1200],
     ['Tushirgich narxini 1200 ga', null], ['Oshxona plitasi narxini 1200 ga o‘zgartir', 1200], ['narxini 2 mln so‘m qil', 2_000_000],
   ])('narx taxmin qilinmaydi: %s → %s', (s, n) => { expect(narxAjrat(s)).toBe(n); });
   it('savolga javob: butun yozuv bitta narx; «985,000» qaytariladi', async () => {

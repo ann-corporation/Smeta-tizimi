@@ -60,15 +60,15 @@ select pg_temp.yb_yama('public.t2_yb_p5_taklif_javob_v1(bigint,uuid,jsonb)', arr
 select pg_temp.yb_yama('public.t2_yb_p2_qabul_v1(bigint,uuid,jsonb)', array[
   array[$e$v_tid := (public._t2_yb_tashuvchi_ozim(p_actor_id)).id;$e$, $n$select id into v_tid from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id;$n$]]);
 select pg_temp.yb_yama('public.t2_yb_tashuvchi_saqla_v1(bigint,uuid,jsonb)', array[
-  array[$e$  -- Firma profili allaqachon bor: shu firmaning dispetcheri unga mashina qo'shadi (nomi, telefoni o'zgarmaydi); profilni ochgan odam ketgan bo'lsa profil shu dispetcherga o'tadi.
+  array[$e$  -- Eski firmasidan ketgan odam yakka profil yoki boshqa firmada profil ochyapti: eski firma profili eski firmada qoladi.
+  perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id and t.tur = 'firma' and t.kompaniya_id is distinct from v_kid;
+  -- Firma profili allaqachon bor: shu firmaning dispetcheri unga mashina qo'shadi (nomi, telefoni o'zgarmaydi); profilni ochgan odam ketgan bo'lsa profil shu dispetcherga o'tadi.
   if v_kid is not null then
-    select * into tsh from public.t2_yb_tashuvchi where kompaniya_id = v_kid and tur = 'firma' order by (foydalanuvchi_id = p_actor_id) desc, id limit 1 for update;
+    select * into tsh from public.t2_yb_tashuvchi where kompaniya_id = v_kid and tur = 'firma' order by (foydalanuvchi_id = p_actor_id) desc nulls last, id limit 1 for update;
   end if;
-  if tsh.id is not null and tsh.foydalanuvchi_id <> p_actor_id then
+  if tsh.id is not null and tsh.foydalanuvchi_id is distinct from p_actor_id then
     perform public._t2_yb_profil_topshir(tsh.id, p_actor_id);
   else
-  -- Firmadan ketgan odam o'ziga yakka profil ochyapti: firma profili firmada qoladi.
-  if v_kid is null then perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id and t.tur = 'firma'; end if;
   select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
   if not found then
     insert$e$, $n$  select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
@@ -83,7 +83,14 @@ $n$]]);
 do $b$ begin if to_regprocedure('public.t2_lg_bekat_ol_v1(bigint,jsonb)') is not null then -- logistika markazi (20270219160000) qo'llanmagan bazada yo'q
   perform pg_temp.yb_yama('public.t2_lg_bekat_ol_v1(bigint,jsonb)', array[array[$e$v_tsh := (public._t2_yb_tashuvchi_ozim(p_actor_id)).id is not null$e$, $n$v_tsh := exists (select 1 from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id)$n$]]); end if; end $b$;
 drop function if exists public._t2_yb_tashuvchi_ozim(bigint);
+drop trigger if exists t2_yb_azolik_upd on public.t2_azolik;
+drop trigger if exists t2_yb_azolik_del on public.t2_azolik;
+drop function if exists public._t2_yb_azolik_trg();
 drop function if exists public._t2_yb_profil_topshir(bigint, bigint);
+alter table public.t2_yb_tashuvchi drop constraint if exists t2_yb_tashuvchi_yakka_egasi_ck;
+-- Egasiz qolgan firma profili bo'lsa NOT NULL qaytarilmaydi: parkni o'chirmaymiz, birovga ham yozmaymiz.
+do $n$ begin if exists (select 1 from public.t2_yb_tashuvchi where foydalanuvchi_id is null) then raise notice 't2_yb_tashuvchi: egasiz firma profili bor, foydalanuvchi_id NULL ruxsatli qoldi';
+  else alter table public.t2_yb_tashuvchi alter column foydalanuvchi_id set not null; end if; end $n$;
 -- Qayta yozilgan to'rt funksiyaning avvalgi matni (20261201000000, 20261216410000, 20270302190000).
 create or replace function public._t2_yb_tashuvchi_ruxsat(p_t public.t2_yb_tashuvchi, p_actor bigint) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$

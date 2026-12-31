@@ -19,6 +19,8 @@ select 'RPC lar security definer va search_path bilan', (select count(*) from pg
 union all
 select 'bir kompaniyada bitta firma profili (qo''riqchi trigger)', (select count(*) from pg_trigger where tgrelid = 'public.t2_yb_tashuvchi'::regclass and tgname in ('t2_yb_profil_qoriq_ins', 't2_yb_profil_qoriq_upd')) = 2
 union all
+select 'a''zolik to''xtaganda profil topshiriladi', (select count(*) from pg_trigger where tgrelid = 'public.t2_azolik'::regclass and tgname in ('t2_yb_azolik_upd', 't2_yb_azolik_del')) = 2
+union all
 select 'kartali reysda haydovchi nusxasi bor', not exists (select 1 from public.t2_yb_bron where haydovchi_karta_id is not null and karta_ism is null)
 union all
 select 'firma profili faqat ruxsat bilan', pg_get_functiondef('public._t2_yb_tashuvchi_ruxsat(public.t2_yb_tashuvchi,bigint)'::regprocedure) like '%p_t.tur = ''yakka''%'

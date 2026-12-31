@@ -8,7 +8,8 @@
 --    akkauntga bog'lansa — ochiq reys o'sha haydovchiga o'tadi.
 -- 5) Bitta firma — bitta profil: ikkinchi dispetcher mavjud firma profilida ishlaydi (mashina qo'shadi, yuk topadi), takror profil ochilmaydi; reysi bor yakka profil firmaga
 --    aylanmaydi, reysi, mashinasi, haydovchisi yoki taklifi bor firma profili yakkaga yoki boshqa kompaniyaga o'tmaydi. Profilni ochgan odam firmadan chiqsa, profil
---    hozirgi dispetcherga topshiriladi (_t2_yb_profil_topshir): bildirishnoma ketgan odamga bormaydi, u o'ziga yangi yakka profil ocha oladi.
+--    hozirgi dispetcherga topshiriladi, u ham bo'lmasa egasiz qoladi (_t2_yb_profil_topshir; t2_azolik ga 2 trigger, foydalanuvchi_id NOT NULL emas): bildirishnoma ketgan odamga bormaydi,
+--    u o'ziga yakka yoki boshqa firmada yangi profil ocha oladi.
 -- QAYTA YOZILGAN MAVJUD FUNKSIYALAR (4 ta, imzo va javob shakli o'sha; .rollback.sql avvalgi matnini qaytaradi):
 --   _t2_yb_tashuvchi_ruxsat — firma profili faqat hozirgi logistics.dispatch ruxsati bilan (profilni ochgan odam firmadan chiqsa ko'rmaydi);
 --   _t2_yb_tashuvchi_tanla — o'z profili yo'q dispetcher yagona firmasining profilini oladi; t2_yb_p2_reys_v1 — firmadan chiqqan odamga reyslar ko'rinmaydi;
@@ -123,20 +124,42 @@ begin
   return v;
 end $$;
 
+-- Egasi ketgan firma profili vaqtincha egasiz bo'lishi mumkin; yakka profil doim odamniki.
+alter table public.t2_yb_tashuvchi alter column foydalanuvchi_id drop not null;
+alter table public.t2_yb_tashuvchi drop constraint if exists t2_yb_tashuvchi_yakka_egasi_ck;
+alter table public.t2_yb_tashuvchi add constraint t2_yb_tashuvchi_yakka_egasi_ck check (tur = 'firma' or foydalanuvchi_id is not null);
+
 -- Firma profilini ochgan odam endi dispetcher bo'lmasa, profil p_kimga ga (NULL — firmaning profilsiz dispetcherlaridan biriga) topshiriladi. Mashina, haydovchi, reyslarga tegilmaydi.
 create or replace function public._t2_yb_profil_topshir(p_tashuvchi_id bigint, p_kimga bigint) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v public.t2_yb_tashuvchi; v_k bigint;
 begin
   select * into v from public.t2_yb_tashuvchi where id = p_tashuvchi_id and tur = 'firma' and kompaniya_id is not null for update;
-  if not found or public.t2_permission_allowed_v2(v.kompaniya_id, v.foydalanuvchi_id, 'logistics.dispatch') then return; end if;
+  if not found or (v.foydalanuvchi_id is not null and public.t2_permission_allowed_v2(v.kompaniya_id, v.foydalanuvchi_id, 'logistics.dispatch')) then return; end if;
   select a.foydalanuvchi_id into v_k from public.t2_azolik a
    where a.kompaniya_id = v.kompaniya_id and a.holat = 'faol' and (p_kimga is null or a.foydalanuvchi_id = p_kimga)
      and public.t2_permission_allowed_v2(v.kompaniya_id, a.foydalanuvchi_id, 'logistics.dispatch')
      and not exists (select 1 from public.t2_yb_tashuvchi x where x.foydalanuvchi_id = a.foydalanuvchi_id)
    order by a.foydalanuvchi_id limit 1;
-  if v_k is not null then update public.t2_yb_tashuvchi set foydalanuvchi_id = v_k, versiya = versiya + 1 where id = v.id; end if;
+  -- Mos dispetcher yo'q: profil egasiz qoladi (xabar hech kimga bormaydi), firmaning birinchi dispetcheri mashina saqlaganda unga o'tadi. Joy belgisi ketgan odamniki edi.
+  if v_k is not null or v.foydalanuvchi_id is not null then
+    update public.t2_yb_tashuvchi set foydalanuvchi_id = v_k, onlayn = false, joy_lat = null, joy_lng = null, joy_vaqt = null, versiya = versiya + 1 where id = v.id; end if;
 end $$;
+
+-- A'zolik to'xtasa yoki roli o'zgarsa darhol topshiriladi: yuk xabarlari ketgan odamga bormasin. Xato a'zolik amalini to'xtatmaydi.
+create or replace function public._t2_yb_azolik_trg() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = old.foydalanuvchi_id and t.tur = 'firma' and t.kompaniya_id = old.kompaniya_id;
+  return null;
+exception when others then
+  raise warning 't2_yb profil topshirish xatosi: %', sqlerrm;
+  return null;
+end $$;
+drop trigger if exists t2_yb_azolik_upd on public.t2_azolik;
+create trigger t2_yb_azolik_upd after update on public.t2_azolik for each row when (to_jsonb(old) is distinct from to_jsonb(new)) execute function public._t2_yb_azolik_trg();
+drop trigger if exists t2_yb_azolik_del on public.t2_azolik;
+create trigger t2_yb_azolik_del after delete on public.t2_azolik for each row execute function public._t2_yb_azolik_trg();
 
 -- Reyslar: tayinlangan haydovchi, yakka egasi yoki firmaning hozirgi dispetcheri.
 -- Narx: yakka egasi va firma dispetcheriga. Firma tayinlagan haydovchiga NULL va pul_korinadi=false (docs/YUK_TAKSI.md; reys hujjati t2_yb_hujjat_ol_v1 bilan bir xil qoida).
@@ -233,15 +256,15 @@ select pg_temp.yb_yama('public.t2_yb_p2_qabul_v1(bigint,uuid,jsonb)', array[
 select pg_temp.yb_yama('public.t2_yb_tashuvchi_saqla_v1(bigint,uuid,jsonb)', array[
   array[$e$  select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
   if not found then
-    insert$e$, $n$  -- Firma profili allaqachon bor: shu firmaning dispetcheri unga mashina qo'shadi (nomi, telefoni o'zgarmaydi); profilni ochgan odam ketgan bo'lsa profil shu dispetcherga o'tadi.
+    insert$e$, $n$  -- Eski firmasidan ketgan odam yakka profil yoki boshqa firmada profil ochyapti: eski firma profili eski firmada qoladi.
+  perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id and t.tur = 'firma' and t.kompaniya_id is distinct from v_kid;
+  -- Firma profili allaqachon bor: shu firmaning dispetcheri unga mashina qo'shadi (nomi, telefoni o'zgarmaydi); profilni ochgan odam ketgan bo'lsa profil shu dispetcherga o'tadi.
   if v_kid is not null then
-    select * into tsh from public.t2_yb_tashuvchi where kompaniya_id = v_kid and tur = 'firma' order by (foydalanuvchi_id = p_actor_id) desc, id limit 1 for update;
+    select * into tsh from public.t2_yb_tashuvchi where kompaniya_id = v_kid and tur = 'firma' order by (foydalanuvchi_id = p_actor_id) desc nulls last, id limit 1 for update;
   end if;
-  if tsh.id is not null and tsh.foydalanuvchi_id <> p_actor_id then
+  if tsh.id is not null and tsh.foydalanuvchi_id is distinct from p_actor_id then
     perform public._t2_yb_profil_topshir(tsh.id, p_actor_id);
   else
-  -- Firmadan ketgan odam o'ziga yakka profil ochyapti: firma profili firmada qoladi.
-  if v_kid is null then perform public._t2_yb_profil_topshir(t.id, null) from public.t2_yb_tashuvchi t where t.foydalanuvchi_id = p_actor_id and t.tur = 'firma'; end if;
   select * into tsh from public.t2_yb_tashuvchi where foydalanuvchi_id = p_actor_id for update;
   if not found then
     insert$n$],
@@ -346,7 +369,7 @@ begin
 end $$;
 
 do $g$ declare f text; begin
-  foreach f in array array['_t2_yb_karta_trg()', '_t2_yb_karta_surat_trg()', '_t2_yb_profil_qoriq_trg()', '_t2_yb_tashuvchi_ozim(bigint)', '_t2_yb_profil_topshir(bigint,bigint)'] loop
+  foreach f in array array['_t2_yb_karta_trg()', '_t2_yb_karta_surat_trg()', '_t2_yb_profil_qoriq_trg()', '_t2_yb_tashuvchi_ozim(bigint)', '_t2_yb_profil_topshir(bigint,bigint)', '_t2_yb_azolik_trg()'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
   foreach f in array array['t2_yb_karta_tayinla_v1(bigint,uuid,jsonb)', 't2_yb_karta_qadam_v1(bigint,uuid,jsonb)', 't2_yb_karta_reys_ol_v1(bigint,jsonb)',

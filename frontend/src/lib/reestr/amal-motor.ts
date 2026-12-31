@@ -125,7 +125,7 @@ function narxSon(yozuv: string, kopaytma: string | undefined): number | null {
   return n != null && Number.isFinite(n) && n > 0 ? yaxlit2(n * (KO_PAYTMA[(kopaytma ?? '').toLowerCase()] ?? 1)) : null;
 }
 /** Farq («500 so‘mga oshir», «10% tushir») yangi narx emas; «1200 ga tushir» esa ikki ma'noli. Ikkalasida ham yangi narx so'raladi. */
-const FARQ = new RegExp(`(?<!\\p{L})(?:oshir|ko${OB}tar|ko${OB}pay|kamay|tushir|pasay|arzonla|qimmatla|chegir|skidk|скид|повыс|подним|подня|увелич|прибав|сниз|уменьш|пониз|убав|raise|increase|lower|reduce|decrease)|%|(?<!\\p{L})(?:foiz|protsent|процент|percent)`, 'iu');
+const FARQ = new RegExp(`(?<!\\p{L})(?:oshir|ko${OB}tar|ko${OB}pay|kamay|tushir|pasay|arzon|qimmat|chegir|qo${OB}sh(?!im)|ayir|ustiga|(?:по|у)?дорож|(?:по|у)?дешев|добав(?!к)|вычт|skidk|скид|повыс|подним|подня|увелич|прибав|сниз|уменьш|пониз|убав|raise|increase|lower|reduce|decrease)|%|(?<!\\p{L})(?:foiz|protsent|процент|percent)`, 'iu');
 /** Buyruq ichidan narx: faqat ANIQ belgili bitta son — «1200 ga», «1200 so‘m», «1200 qil», «до 1200». Aks holda null (so'raladi): nomdagi «12 mm», «М400» narx emas;
  *  qo'shma son («2 mln 500 ming») va «narx» so'zidan oldingi son («Armatura 12 ga narxini o‘zgartir») ham taxmin qilinmaydi. */
 export function narxAjrat(matn: string): number | null {
@@ -135,7 +135,7 @@ export function narxAjrat(matn: string): number | null {
     /* «Armatura 12 120 000 so‘m»: bo‘shliqli son oldidan nom turgan bo‘lsa, birinchi guruh nomniki bo‘lishi mumkin. */
     const oldin = matn.slice(0, m.index).trim();
     if (/(?:mlrd|mln|million|milliard|ming|yuz|млрд|млн|миллион\p{L}*|тыс\p{L}*)\.?(?:[\s-]*(?:u|yu|va|и))?$/iu.test(oldin)) return null;
-    if (/(?:narx|нарх|цен[аыуе]|price)/iu.test(matn.slice((m.index ?? 0) + m[0].length))) return null;
+    if (/(?:narx|нарх|prays|прайс|цен[аыуе]|price)/iu.test(matn.slice((m.index ?? 0) + m[0].length))) return null;
     return /\s/.test(m[1].trim()) && !m[0].startsWith('до') && oldin !== '' && !/(?:narx\p{L}*|цен\p{L}*|price|yangi|endi|=|:|-)$/iu.test(oldin) ? null : narxSon(m[1], m[2]);
   }))];
   return s.length === 1 ? s[0] : null;
