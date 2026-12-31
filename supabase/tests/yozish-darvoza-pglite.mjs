@@ -200,7 +200,7 @@ for (const r of TAKLIF) for (const kim of ['boss', 'admin']) {
 }
 { const o = op(); await db.exec('begin'); const a = await rolOzg(U.boss, AZ.usta, 'geodezist', o); eq(await rolOzg(U.boss, AZ.usta, 'geodezist', o), a, 'takror so\'rov'); eq((await rolOzg(U.boss, AZ.usta, 'kassir', o)).code, 'OPERATION_CONFLICT');
   eq((await one(`select natija->>'rol' r from t2_onboarding_command_log where operation_id = $1`, [o])).r, 'geodezist', 'buyruq jurnali'); await db.exec('rollback'); }
-await db.exec('begin'); eq((await rpc('t2_azolik_qosh_v1', { p_actor_id: U.admin, p_kompaniya_id: S.k, p_login: 'yangi_kassir', p_rol: 'kassir', p_email: null, p_ism: null, p_operation_id: op() })).rol, 'kassir', 'qo\'shish ham'); await db.exec('rollback');
+await db.exec('begin'); for (const [r, k] of [['kassir', 'ROLE_INVALID'], ['omborchi', 'ROLE_INVALID'], ['bugalter', undefined]]) eq((await rpc('t2_azolik_qosh_v1', { p_actor_id: U.admin, p_kompaniya_id: S.k, p_login: `yangi_${r}`, p_rol: r, p_email: null, p_ism: null, p_operation_id: op() })).code, k, `to'g'ridan qo'shish avvalgidek: ${r}`); await db.exec('rollback');
 const kod = async (kim, a, rol) => { const v = await yurit('t2_azolik_rol_ozgartir_v1', { p_actor_id: kim, p_azolik_id: a, p_yangi_rol: rol, p_operation_id: op() }); return v.ok ? 'OK' : v.code ?? v.rad; };
 const och = async (kim, a) => { const v = await yurit('t2_azolik_ochir_v1', { p_actor_id: kim, p_azolik_id: a, p_operation_id: op() }); return v.ok ? 'OK' : v.code ?? v.rad; };
 const boss2 = await azId(await azo('boss', S.k, 'ikkinchi_boss')), admin2 = await azId(await azo('admin', S.k, 'ikkinchi_admin'));

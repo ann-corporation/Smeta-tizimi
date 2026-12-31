@@ -40,7 +40,7 @@ begin
     ('_t2_kutilmoqda_asos', $s$'["ochish","izoh"]'::jsonb, null::numeric, i.yaratildi$s$,
       $s$case when public.t2_platforma_superadmin(p_actor_id) or public._t2_tomon_rol_ok(v_rol, 'izoh') then '["ochish","izoh"]'::jsonb else '["ochish"]'::jsonb end, null::numeric, i.yaratildi$s$),
     ('t2_membership_command_v3', $s$requested_role not in ('boss','admin','rahbar','bugalter','pto','prorab','buyurtmachi','pudratchi','kuzatuvchi')) then return jsonb_build_object('ok',false,'code','ROLE_INVALID'); end if;$s$,
-      $s$not (requested_role in ('boss','admin') or public._t2_kirish_taklif_rol_yaroqli_v1(requested_role,'boshqaruv'))) then return jsonb_build_object('ok',false,'code','ROLE_INVALID'); end if;
+      $s$not (case when p_command='azolik_qosh' then requested_role in ('boss','admin','rahbar','bugalter','pto','prorab','buyurtmachi','pudratchi','kuzatuvchi') else requested_role in ('boss','admin') or public._t2_kirish_taklif_rol_yaroqli_v1(requested_role,'boshqaruv') end)) then return jsonb_build_object('ok',false,'code','ROLE_INVALID'); end if;
  if p_command<>'azolik_ochir' and not public._t2_azo_daraja_yetadi_v1(company_id,p_actor_id,requested_role) then return jsonb_build_object('ok',false,'code','ROLE_RANK_LIMIT'); end if;$s$),
     ('t2_membership_command_v3', $s$  if p_command='azolik_ochir' then
    update public.t2_azolik set holat='bekor'$s$,
