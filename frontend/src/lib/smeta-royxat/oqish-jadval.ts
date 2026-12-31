@@ -6,7 +6,7 @@
  * Bo'sh bo'lmagan har qator ishlar yoki otkazilgan ichida qoladi.
  */
 import { t } from '../../i18n/til';
-import { birlikKatagimi, birlikTanildimi, hajmOqi, harfSoni, ishKodimi, izohdaSon, kodOqi, mashinaBirligimi, mehnatBirligimi, nomTozala, nomdagiHajmlar, nomdanBirlik, nomdanKod, raqamOqi, resursKodimi, satrOqi, soz, noaniqBirlik, toza, xabarBelgisiz, yolgizOlchov, type Xom } from './oqish-katak';
+import { birlikKatagimi, birlikTanildimi, hajmOqi, harfSoni, ishKodimi, izohdaSon, kodOqi, mashinaBirligimi, mehnatBirligimi, mingSon, nomTozala, nomdagiHajmlar, nomdanBirlik, nomdanKod, raqamOqi, resursKodimi, satrOqi, soz, noaniqBirlik, toza, xabarBelgisiz, yolgizOlchov, type Xom } from './oqish-katak';
 import { begonaUstunlar, ishoraliSon, kopaytmaOl, sarlavhaBloki, ustunlarniAjrat, ustunTaxmin, ustunTuri, type Ustunlar } from './oqish-ustun';
 import { birlikOl } from './birlik';
 import { aralashOlchov, ayirmaNomi, binoTavsifi, chiqarilganBolim, faqatQism, hajmShubhasi, boshqaAsos, namunami, izohMasshtabi, izohTasiri, izohBezarar, ikkiTomon, foizli, hujjatIzohimi, sozliHajm, takroriy, qavsliIzoh, birlikZid, belgili, qismUstuni, ustunOlchami, obyektOlchami, ortiqchaSon, masshtabBolagi, masshtabIzohimi, normaYozuvisiz, bolimTakrori, hisobXato, izohSoni, nusxaIzohi, nusxaVaraq, qismHajmlari, takrorBolimi, takrorIzohi, tuzatishmi, umumiyKoef, variantmi } from './hajm-lugat';
@@ -248,6 +248,8 @@ function satrYozuvi(matn: string, oldRaqam: string | null, asos: Pick<Yozuv, 'ma
   if (!s || (!s.birlik && noaniqBirlik(t))) s = noaniqBirlik(t);
   if (s) { y.nom = s.nom; y.birlik = s.birlik ?? ''; y.hajm = s.hajm; y.izoh = s.izoh ?? ''; }
   else y.nom = toza(t).replace(/^[-–—•*·▪]+\s+/, '');
+  // Ajratgichsiz «Асфальт 12 000 м2»: o'n ikki mingmi yoki «12» va «000» — bir marta tasdiqlanadi.
+  if (s?.hajm && mingSon(s.hajm) && !/^\s*\(?\s*[-–—:;=,|]/.test(t.slice(t.indexOf(s.nom) + s.nom.length))) y.hajmFarqli = true;
   // Bir satrda bir necha hajm yoki hajmdan keyin sonli izoh: qaysi biri shu ishniki — noma'lum.
   if (s && s.hajm && (nomdagiHajmlar(y.nom).length || BOSHQA_ISH_TONNA.test(y.nom) || izohdaSon(y.izoh) || /^\d/.test(y.izoh) || takrorIzohi(asl) || hajmShubhasi(normaYozuvisiz(asl)) || (/\d/.test(y.nom) && ortiqchaSon(y.nom)) || hisobXato(asl) || aralashOlchov(y.nom, birlikOl(y.birlik)?.birlik ?? '') || qismHajmlari(y.nom) || /\s\d+(?:[.,]\d+)?$/.test(y.nom) && !/^\s*[-–—:;,=]/.test(t.slice(t.indexOf(y.nom) + y.nom.length)))) y.hajmFarqli = true;
   // Miqdor boshda va undan oldin yana son: «1.4 100 м2 …», «4 12 шт …», «1 200 м2 …» — tartib raqamimi yoki miqdorning o'zi.

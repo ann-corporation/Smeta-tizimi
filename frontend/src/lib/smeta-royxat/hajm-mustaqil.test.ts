@@ -445,3 +445,6 @@ T('kelishilgan hajm bo‘sh yoki so‘z', [['№', 'Наименование', '
 T('holat ustuni', [['№', 'Ишлар номи', 'Ўлч.бир', 'Ҳажми', 'Ҳолати'], [1, 'Деворларни бўяш', 'м2', 1260, '50 %'], [2, 'Томни ёпиш', 'м2', 540, '']], [['Деворларни', null], ['Томни', 540, 'м2']]);
 for (const [nom, matn, ish] of [['raqami aytilgan bekor qilish', '1. Монтаж люстр 14 шт\n2. Монтаж датчиков 38 шт\n3. Прокладка гофры 900 м\nпункт 2 убрать, заказчик сам делает', 'датчиков'], ['yozishmada tuzatish', 'Гулнора: полы наливные 1420 м2\nГулнора: краска стен 3100 м2\nГулнора: ой, полы 1240 м2', 'полы наливные'], ['«yo‘q» bilan tuzatish', "Suvoq 120 kv.m\nYo'q, suvoq 140 kv.m ekan", 'Suvoq'], ['bir ish ikki hajm', 'Suvoq 120 m2\nKafel 30 m2\nSuvoq 140 m2', 'Suvoq'], ['qavat soni satrda', 'Покраска коридоров, 3 этажа, на этаж 145 м2', 'коридоров'], ['nomsiz qoldiq', 'Қолгани 25 куб', 'Қолгани']] as const)
   it(`matn: ${nom}`, () => { const x = royxatMatndan(matn).ishlar.find(i => i.nom.includes(ish))!; expect(jim(x)).toBe(false); });
+it('mingliklari bo‘sh joyli hajm yo‘qolmaydi, qiymati bilan so‘raladi', () => {
+  expect(royxatMatndan('Асфальт 12 000 м2\nТруба 3х4 130 м').ishlar.map(i => [i.nom, i.hajm, jim(i)])).toEqual([['Асфальт', '12000', false], ['Труба 3х4 130 м', null, false]]);
+});

@@ -149,6 +149,8 @@ const S_BOSHLIQ = new RegExp(`^(.*?\\p{L}\\S*)\\s+((?:.*?\\s)??)(${IFODA}|${SON}
 const S_HAJM_OLDIN = new RegExp(`^(${IFODA}|${SON})\\s*(${KOP}${B_HAJM})${CHEK}\\.?\\s*[-–—:,]?\\s*(\\p{L}.+)$`, 'iu');
 const S_BIRLIKSIZ = new RegExp(`^(.*?\\p{L}.*?)(?:\\s*[:;=|]\\s*|\\s+[-–—]+\\s*)(${IFODA}|${SON})\\s*$`, 'iu');
 const S_BIRINCHI = new RegExp(`^([^\\d(]*\\p{L}{3}[^\\d(]*?)\\s*[-–—:]?\\s(${SON})\\s*(${B_HAJM})${CHEK}\\s*((?:[xх×*]\\s*\\d[\\d\\s.,]*(?:=.*)?)|\\(${SON}\\s*${B_HAJM}\\))$`, 'iu');
+/** «1 250», «12 000,5»: guruhlangan mingliklar yoki yonma-yon ikki son. */
+export const mingSon = (s: string): boolean => /^[1-9]\d{0,2}(?:\s\d{3})+(?:[.,]\d+)?$/.test(s.trim());
 /** Sondan oldin turganda son o'lcham bo'ladigan so'zlar («толщиной 50», «на 10», «до 4»). */
 const OLCHAM_SOZI = /(?:^|\s)(?:до|от|на|по|в|из|с|со|за|при|свыше|более|менее|через|марки|класса|тип|типа|толщ\S*|высот\S*|глубин\S*|ширин\S*|длин\S*|диаметр\S*|пролет\S*|сечени\S*|массой|весом|объемом|площадью|qalinlig\S*|balandlig\S*|diametr\S*|uzunlig\S*|kenglig\S*|markali|қалинлиг\S*|баландлиг\S*)$/iu;
 const YOLGIZ_HARF = /^[мmтtлl]\.?$/iu;
@@ -193,6 +195,8 @@ function satrOqish(matn: string, erkin: boolean): Satr | null {
     const oldi = toza(`${m[1]} ${m[2]}`);
     const son = m[3];
     // «… 50 120 м2», «плитка 60х60 м2» — miqdormi yoki o'lchammi, bilib bo'lmaydi.
+    // «Асфальт 12 000 м2»: mingliklari bo'sh joyli son bo'lishi ehtimoli katta — qiymat ko'rsatiladi, `mingSon` bo'yicha baribir so'raladi. «3х4 130 м» emas.
+    if (mingSon(son) && /\p{L}{2}$/u.test(oldi)) return { nom: nomTozala(oldi), hajm: son.trim(), birlik: m[4].trim(), izoh: toza(m[5]) || null };
     if (/\s/.test(son.trim()) || /[*×xх+/−-]/iu.test(son)) return { nom: t, hajm: `${son.trim()}?`, birlik: m[4].trim(), izoh: null };
     if (OLCHAM_SOZI.test(oldi)) return null;
     if (YOLGIZ_HARF.test(m[4]) && /(?:ой|ом|ью|ами|ими)$/iu.test(oldi)) return null;
