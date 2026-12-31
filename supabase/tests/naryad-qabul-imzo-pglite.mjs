@@ -63,7 +63,7 @@ const A = await firma(['usta', 'brigadir', 'ishchi']); for (const r of ['usta', 
 }
 {
   const id = await A.naryad(); await A.bajar(id); await A.imzo('usta', id, 'master'); await A.imzo('brigadir', id, 'brigadir');
-  let r = await A.qabul(id, 3); assert.equal(r.code, 'IMZODAN_FARQLI_HAJM'); assert.deepEqual(await holat(id), ['bajarildi', null]);
+  let r = await A.yoz('prorab', 'qabul', id, { qatorlar: [{ id: (await A.satr(id)) + 0.4, qabul_hajm: 3 }] }); assert.equal(r.code, 'IMZODAN_FARQLI_HAJM'); r = await A.qabul(id, 3); assert.equal(r.code, 'IMZODAN_FARQLI_HAJM'); assert.deepEqual(await holat(id), ['bajarildi', null]);
   await A.bajar(id, 3); r = await A.qabul(id, 3); assert.deepEqual([r.code, r.kutilmoqda], ['IMZO_KERAK', ['master', 'brigadir']]);
   const l = await A.royxat('usta'); assert.deepEqual(l.qatorlar.filter((x) => x.naryad_id === id).map((x) => [x.ozgargan, x.yaroqli]), [[true, false], [true, false]]);
   await A.imzo('usta', id, 'master'); await A.imzo('brigadir', id, 'brigadir'); assert.equal((await A.qabul(id, 3)).ok, true); assert.deepEqual(await holat(id), ['qabul', 3]); ok('hajm imzodan keyin o‘zgarsa imzo hisobga o‘tmaydi, qayta imzolangach o‘tadi');
@@ -115,6 +115,7 @@ const A = await firma(['usta', 'brigadir', 'ishchi']); for (const r of ['usta', 
   assert.equal((await A.yoz('boss', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 1 }] })).code, 'NARX_QULFLANGAN'); assert.deepEqual(await narx(), [100000, null]);
   r = await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 100000 }, { id: s[1], usta_narx: 7000 }] }); assert.equal(r.ok, true, JSON.stringify(r)); assert.deepEqual(await narx(), [100000, 7000]);
   assert.equal((await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0], usta_narx: 1 }] })).code, 'NARX_QULFLANGAN');
+  r = await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[0] + 0.4, usta_narx: 1 }] }); assert.deepEqual([r.ok, r.code], [false, 'NARX_QULFLANGAN']); assert.deepEqual(await narx(), [100000, 7000]); // kasr id qulfni aylanib o'tmaydi
   // Keyin qo'yilgan birinchi narx ham qulflanadi; imzolar esa almashtirilmaydi (boshqa usta ham, o'zi ham)
   const izlar = () => q('select id, rol, imzoladi_actor_id, imzolandi from t2_maydon_naryad_imzo where naryad_id = $1 order by id', [id]); const oldin = await izlar();
   assert.equal((await A.yoz('prorab', 'narx', id, { qatorlar: [{ id: s[1], usta_narx: 999000 }] })).code, 'NARX_QULFLANGAN'); assert.deepEqual(await narx(), [100000, 7000]);
