@@ -50,6 +50,9 @@ export const BUYURTMA_XATO_XABARI: Readonly<Record<string, string>> = {
   SHARTNOMA_NOTOGRI: 'Tanlangan shartnoma yetkazuvchi shartnomasi emas.',
   QQS_NOTOGRI: 'QQS stavkasi 0 dan 99,99 gacha bo‘lishi kerak',
   QQS_KELISHILGAN: 'QQS stavkasi allaqachon yozilgan. Sahifani yangilang.',
+  MIQDOR_KOP: 'So‘rovda buncha qolmagan: bir qismi allaqachon buyurtma qilingan yoki sotib olingan.',
+  ZAYAVKA_HOLAT: 'So‘rov hali tasdiqlanmagan yoki yopilgan. Sahifani yangilang.',
+  ZAYAVKA_TOPILMADI: 'So‘rov topilmadi. Sahifani yangilang.',
 };
 export function buyurtmaXatosi(r: { code?: string; error?: string } | null | undefined): string {
   if (!r) return 'Xato yuz berdi';
