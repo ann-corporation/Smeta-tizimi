@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Calculator, Download, Square } from 'lucide-react';
+import { Calculator, Download, RefreshCw, Square } from 'lucide-react';
 import { t, tilLocale } from '../../i18n/til';
 import type { T2Obyekt } from '../../api/supabase';
-import { m29KirishOl } from '../../lib/oylik-hujjat/m29';
-import { m29OyXulosalari, type M29OyXulosa } from '../../lib/m29/svod';
+import type { M29OyXulosa } from '../../lib/m29/svod';
+import { m29SvodEskirganda, m29SvodKeshda, m29SvodKeshdan, type M29ObyektSvod } from '../../lib/m29/svod-kesh';
 import { m29SvodHujjat } from '../../lib/m29/svod-export';
-import { OGIR_USTUVOR, ogirRpc, ogirXabar } from '../../lib/og-ir-rpc-navbat';
+import { ogirXabar } from '../../lib/og-ir-rpc-navbat';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
@@ -14,7 +15,8 @@ import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { toast } from '../../umumiy/ui/Toast';
 import { DataTable, StatusBadge, type Column } from '../../umumiy/ui/tizim';
 
-type Holat = { tur: 'kutmoqda' | 'yuklanmoqda' } | { tur: 'xato'; xato: string } | { tur: 'tayyor'; oylar: Record<string, M29OyXulosa>; ogoh: string };
+/** eskirdi — hisoblangan edi, keyin shu varaqdan M-29/ombor/F-2/smetaga yozildi: eski son ko'rsatilmaydi, qayta hisoblash kerak. */
+type Holat = { tur: 'kutmoqda' | 'yuklanmoqda' | 'eskirdi' } | { tur: 'xato'; xato: string } | ({ tur: 'tayyor' } & M29ObyektSvod);
 type Qator = { id: number; nom: string; holat: Holat; x: M29OyXulosa | null };
 type Ustun = Column<Qator>;
 
@@ -25,7 +27,8 @@ const SPISANIYA: Record<string, string> = {
 
 /**
  * M-29 kompaniya bo'yicha (oy): har obyekt — bitta qator, hammasi o'sha obyektning `m29Hisobla` natijasidan. Og'ir o'qish: smeta va F-2 to'liq
- * kerak, shuning uchun faqat tugma bilan, obyektma-obyekt va mavjud og'ir so'rovlar navbati orqali. Bir marta hisoblangach oy erkin almashadi.
+ * kerak, shuning uchun faqat tugma bilan, obyektma-obyekt va mavjud og'ir so'rovlar navbati orqali. Bir marta hisoblangach oy erkin almashadi
+ * (hamma oy birdan hisoblanadi) va sahifaga qaytganda keshdan ko'rinadi (`lib/m29/svod-kesh`): vaqti yozib qo'yiladi, «Yangilash» qayta o'qiydi.
  */
 export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, onOch }: {
   kompaniyaId: number; kompaniyaNomi: string | null; obyektlar: readonly T2Obyekt[]; boshOy: string; onOch: (obyektId: number, oy: string) => void;
@@ -36,25 +39,41 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
   const [eksportda, setEksportda] = useState(false);
   const toxta = useRef(false);
   useEffect(() => { toxta.current = false; return () => { toxta.current = true; }; }, []);
+  const { foydalanuvchi } = useKompaniya();
+  const foydalanuvchiId = foydalanuvchi?.id ?? null;
 
-  const hisobla = async (id: number) => {
+  /** Obyektga tegishli yozish davri: o'qish davomida yozilgan bo'lsa — kelgan natija ham eskirgan. */
+  const davrlar = useRef(new Map<number, number>());
+  const yozishDavri = (id: number) => davrlar.current.get(id) ?? 0;
+  // Oldin hisoblangani (shu odam, shu kompaniya) — so'rovsiz ko'rinadi; foydalanuvchi almashsa hammasi boshidan.
+  useEffect(() => {
+    setHolatlar(Object.fromEntries(obyektlar.flatMap((o) => { const x = m29SvodKeshda({ foydalanuvchiId, kompaniyaId }, o.id); return x ? [[o.id, { tur: 'tayyor', ...x }]] : []; })));
+  }, [obyektlar, foydalanuvchiId, kompaniyaId]);
+  useEffect(() => m29SvodEskirganda((tasir) => {
+    for (const o of obyektlar) if (tasir === 'hammasi' || tasir === o.id) davrlar.current.set(o.id, (davrlar.current.get(o.id) ?? 0) + 1);
+    setHolatlar((s) => Object.fromEntries(Object.entries(s).map(([id, h]) => [id, h.tur === 'tayyor' && (tasir === 'hammasi' || tasir === Number(id)) ? { tur: 'eskirdi' as const } : h])));
+  }), [obyektlar]);
+
+  const hisobla = async (id: number, yangi = false) => {
     setHolatlar((s) => ({ ...s, [id]: { tur: 'yuklanmoqda' } }));
+    const davr0 = yozishDavri(id);
     try {
-      const natija = await ogirRpc(`m29-svod:${kompaniyaId}:${id}`, async () => {
-        const y = await m29KirishOl(id, { kompaniyaId });
-        return { oylar: await m29OyXulosalari(y.kirish, y.oylar, y.davrlar), ogoh: y.ogoh };
-      }, { ustuvor: OGIR_USTUVOR.rahbar, ttlMs: 0 });
-      setHolatlar((s) => ({ ...s, [id]: { tur: 'tayyor', ...natija } }));
+      const natija = await m29SvodKeshdan({ foydalanuvchiId, kompaniyaId }, id, yangi);
+      setHolatlar((s) => ({ ...s, [id]: davr0 === yozishDavri(id) ? { tur: 'tayyor', ...natija } : { tur: 'eskirdi' } }));
     } catch (e) { setHolatlar((s) => ({ ...s, [id]: { tur: 'xato', xato: ogirXabar(e, t('Yuklanmadi.')) } })); }
   };
-  const hammasi = async () => {
+  /** Bittalab: bir vaqtda bitta obyekt o'qiladi. `yangi` — hisoblanganlar (va o'qilmaganlar) keshsiz qayta o'qiladi. */
+  const hammasi = async (yangi = false) => {
     toxta.current = false; setIshda(true);
-    try { for (const o of obyektlar) { if (toxta.current) break; if (holatlar[o.id]?.tur !== 'tayyor') await hisobla(o.id); } }
+    const royxat = obyektlar.filter((o) => { const h = holatlar[o.id]?.tur; return yangi ? h != null : h !== 'tayyor'; });
+    try { for (const o of royxat) { if (toxta.current) break; await hisobla(o.id, yangi); } }
     finally { setIshda(false); }
   };
 
   const qatorlar: Qator[] = obyektlar.map((o) => { const holat = holatlar[o.id] ?? { tur: 'kutmoqda' as const }; return { id: o.id, nom: o.nom, holat, x: holat.tur === 'tayyor' ? holat.oylar[oy] ?? null : null }; });
   const tayyor = qatorlar.filter((q) => q.holat.tur === 'tayyor');
+  const xatolar = qatorlar.filter((q) => q.holat.tur === 'xato').length, eskilar = qatorlar.filter((q) => q.holat.tur === 'eskirdi').length;
+  const engEski = tayyor.reduce<number | null>((s, q) => { const v = q.holat.tur === 'tayyor' ? q.holat.vaqt : null; return v == null ? s : s == null ? v : Math.min(s, v); }, null);
   const bor = tayyor.map((q) => q.x).filter((x): x is M29OyXulosa => !!x);
   const oyNomi = davrNomi(oy, tilLocale()) || oy;
 
@@ -62,7 +81,7 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
     if (eksportda) return; // ikki marta bosish — ikki fayl va ikki to'lov so'rovi bo'lmasin
     setEksportda(true);
     try {
-      const h = m29SvodHujjat(qatorlar.map((q) => ({ obyekt: q.nom, x: q.holat.tur === 'tayyor' ? q.x ?? undefined : null })), { kompaniya: kompaniyaNomi, davr: oy });
+      const h = m29SvodHujjat(qatorlar.map((q) => ({ obyekt: q.nom, x: q.holat.tur === 'tayyor' ? q.x ?? undefined : null, oqilmadi: q.holat.tur === 'xato' })), { kompaniya: kompaniyaNomi, davr: oy });
       const tk = await hujjatTokenBilan({ kompaniyaId, bytes: h.bytes, hujjat: 'M-29', sabab: `М-29 свод · ${oy}` }, () => downloadBlob(h.bytes, h.faylNomi));
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) { toast(e instanceof Error ? e.message : t('M-29 tuzilmadi.'), 'danger'); }
@@ -78,13 +97,15 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
       render: (q) => <span>{q.nom}
         {q.holat.tur === 'tayyor' && !q.x && <small className="block text-text-mute">{t('bu oyda ma’lumot yo‘q')}</small>}
         {q.holat.tur === 'tayyor' && q.holat.ogoh && <small className="block text-warn">{q.holat.ogoh}</small>}
-        {q.holat.tur === 'xato' && <small className="block text-danger">{q.holat.xato}</small>}</span> },
+        {q.holat.tur === 'eskirdi' && <small className="block text-warn">{t('ma’lumot o‘zgardi — qayta hisoblang')}</small>}
+        {q.holat.tur === 'xato' && <small className="block text-danger"><b>{t('o‘qilmadi')}</b> · <span>{q.holat.xato}</span></small>}</span> },
     son('material', t('Materiallar'), (x) => x.materialSoni),
     pul('ortiqcha', t('Ortiqcha sarf'), (x) => x.ortiqchaOy, (x) => x.ortiqchaKesim),
     pul('tejash', t('Tejash'), (x) => x.tejashOy, (x) => x.tejashKesim),
     son('faktyoq', t('Fakti noma’lum'), (x) => x.faktYoqSoni, true),
     son('sababsiz', t('Sabab yozilmagan'), (x) => x.sababsizSoni, true),
     son('smetadayoq', t('Smetada yo‘q'), (x) => x.smetadaYoqSoni, true),
+    son('togridan', t('To‘g‘ridan berilgan, sarfi noma’lum'), (x) => x.togridanSoni, true),
     { key: 'holat', header: t('Akt va spisaniya'), minWidth: 180, render: (q) => (!q.x ? <span className="text-text-mute">—</span> : <span className="flex flex-col gap-0.5 text-[12px]">
       <span>{q.x.f2Tasdiq ? t('F-2 tasdiqlangan: {n}', { n: q.x.f2Tasdiq }) : t('tasdiqlangan F-2 yo‘q')}{q.x.f2Qoralama ? ' · ' + t('qoralama: {n}', { n: q.x.f2Qoralama }) : ''}</span>
       {!q.x.holat ? <span className="text-text-mute">{t('spisaniya holati noma’lum')}</span>
@@ -104,10 +125,14 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
         {ishda
           ? <button type="button" className="fz-btn min-h-[44px] sm:min-h-0" onClick={() => { toxta.current = true; }}><Square />{t('To‘xtatish')}</button>
           : <button type="button" className="fz-btn fz-btn--primary min-h-[44px] sm:min-h-0" disabled={!obyektlar.length || tayyor.length === obyektlar.length} onClick={() => void hammasi()}><Calculator />{t('Hamma obyektni hisoblash')}</button>}
+        <button type="button" className="fz-btn min-h-[44px] sm:min-h-0" disabled={ishda || !(tayyor.length + xatolar + eskilar)} onClick={() => void hammasi(true)} title={t('Hisoblangan obyektlar serverdan qayta o‘qiladi')}><RefreshCw />{t('Yangilash')}</button>
         <button type="button" className="fz-btn min-h-[44px] sm:min-h-0" disabled={!bor.length || ishda || eksportda} onClick={() => void eksport()}><Download />{t('Excel svod')}<TokenNarx kompaniyaId={kompaniyaId} amal="hujjat" /></button>
         <span className="text-[12px] text-text-mute" role="status">{t('{a} / {b} obyekt hisoblandi', { a: tayyor.length, b: obyektlar.length })}</span>
+        {engEski != null && <span className="text-[12px] text-text-mute">{t('ma’lumot vaqti: {v}', { v: new Date(engEski).toLocaleTimeString(tilLocale(), { hour: '2-digit', minute: '2-digit' }) })}</span>}
       </div>
       <p className="m-0 text-[12px] text-text-mute">{t('{oy}: shu oyning o‘zi — norma tasdiqlangan F-2 dan, haqiqiy sarf obyekt skladi chiqimidan. Har obyekt to‘liq smetasi bilan o‘qiladi, shuning uchun hisob tugma bilan boshlanadi.', { oy: oyNomi })}</p>
+      {(xatolar > 0 || eskilar > 0) && <p className="fz-note fz-note--warn m-0" data-testid="m29-kompaniya-chala">{[
+        xatolar > 0 ? t('{n} ta obyekt o‘qilmadi — jamiga kirmagan', { n: xatolar }) : '', eskilar > 0 ? t('{n} ta obyekt ma’lumoti o‘zgardi — qayta hisoblang', { n: eskilar }) : ''].filter(Boolean).join(' · ')}</p>}
       {bor.length > 0 && (
         <div className="flex flex-wrap gap-1.5 text-[12px]">
           <span className="fz-chip fz-chip--danger">{t('{n} ta obyektda ortiqcha sarf', { n: bor.filter((x) => x.ortiqchaSoni > 0).length })}</span>
@@ -115,6 +140,7 @@ export function M29Kompaniya({ kompaniyaId, kompaniyaNomi, obyektlar, boshOy, on
           {bor.some((x) => x.normaYoqSoni > 0) && <span className="fz-chip fz-chip--warn">{t('{n} ta material normasi noma’lum — farqi hisoblanmaydi', { n: bor.reduce((s, x) => s + x.normaYoqSoni, 0) })}</span>}
           {bor.some((x) => x.tuzatishSoni > 0) && <span className="fz-chip">{t('{n} ta materialda oldingi davrlar tuzatmasi — ortiqcha sarf emas', { n: bor.reduce((s, x) => s + x.tuzatishSoni, 0) })}</span>}
           {bor.every((x) => x.sababsizSoni != null) && <span className="fz-chip fz-chip--warn">{t('{n} ta ortiqcha sarfda sabab yozilmagan', { n: bor.reduce((s, x) => s + (x.sababsizSoni ?? 0), 0) })}</span>}
+          {bor.some((x) => (x.togridanSoni ?? 0) > 0) && <span className="fz-chip fz-chip--warn">{t('{n} ta material markaziy ombordan to‘g‘ridan berilgan — sarfi noma’lum', { n: bor.reduce((s, x) => s + (x.togridanSoni ?? 0), 0) })}</span>}
           {bor.some((x) => x.narxsizSoni > 0) && <span className="fz-chip">{t('{n} ta materialning narxi yo‘q — summaga kirmagan', { n: bor.reduce((s, x) => s + x.narxsizSoni, 0) })}</span>}
         </div>
       )}

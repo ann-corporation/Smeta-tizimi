@@ -25,7 +25,7 @@
 import { t2ToliqOqiParallel } from './t2-toliq-oqish';
 import { obyektlarEskirdi, obyektlarModuldaKesh } from './obyektlar-kesh-belgi';
 import { ogirYuklashKut } from './ogir-sorov-navbat';
-import { USTUVOR_SARLAVHA, sahifaAlmashdiMi } from './tarmoq-qatlam';
+import { USTUVOR_SARLAVHA, sahifaAlmashdiMi, yozishBelgisi } from './tarmoq-qatlam';
 import { lrvPozitsiyaRaqamlari, ozgarishBor, ozgarishXaritasi } from '../lib/lrv-ozgarish';
 
 export type SbJavob<T> = {
@@ -769,7 +769,7 @@ export async function yozAmali(yuk: Record<string, unknown>): Promise<AktNatija>
     if (r.status === 401) { j.ok = false; j.code = 'SESSION_EXPIRED'; j.error = SESSIYA_TUGAGAN; }
     else if (!r.ok) { j.ok = false; if (!j.error) j.error = `HTTP ${r.status}: yozish so'rovi rad etildi`; if (!j.code) j.code = r.status >= 500 ? 'SERVER' : r.status === 403 ? 'FORBIDDEN' : undefined; }
     /* Har muvaffaqiyatli yozish obyektlar ro'yxati jami (qator soni, summa, narxsiz) ni o'zgartirishi mumkin. */
-    if (j.ok) { obyektlarEskirdi(); ogirYozildi(); }
+    if (j.ok) { obyektlarEskirdi(); ogirYozildi(yozishBelgisi('sb-yoz', tana)); }
     return { ...j, ms: ms() };
   } catch (e) {
     if (chegaraOtdimi(e)) return { ok: false, code: 'TIMEOUT', error: 'Server 90 soniyada javob bermadi — amal serverda bajarilgan bo‘lishi mumkin. Sahifani yangilab tekshiring; qayta saqlash xavfsiz (bir xil amal ID, ikkinchi hujjat yaratilmaydi).', ms: ms() };
