@@ -9,7 +9,7 @@ import { dxfdanMatn, dxfmi, ikkilikDxf } from '../loyiha-smeta/dxf';
 import type { Chiziq } from '../loyiha-smeta/pdf-oqish';
 import { chiziqKataklari } from './chiziq-katak';
 import { chizmadan, shtampsiz, spesdanIshlar, spesTuri } from './loyihadan';
-import { excelKataklari, maxsusJadvallar, toliqJadvallar, type MaxsusBosh, type MaxsusJadval } from './loyiha-jadval';
+import { excelKataklari, ikkiManba, maxsusJadvallar, toliqJadvallar, type MaxsusBosh, type MaxsusJadval } from './loyiha-jadval';
 import { royxatMatndan, varaqlardan, type IchkiVaraq } from './oqish-jadval';
 import { soz, toza, type Xom } from './oqish-katak';
 import { pdfVaraqlari, skanlar } from './oqish-pdf';
@@ -68,7 +68,7 @@ export function royxatPdfItemlardan(hammasi: MatnBo[], fayl: string, sahifalar =
   const o = oddiy.length ? oqi(oddiy) : bosh, k = o.ishlar.length || c.ishlar.length ? null : chizmadan(items, fayl, oqi, true, maxsus);
   const r: RoyxatNatija = k?.ishlar.length ? { ...bosh, ishlar: k.ishlar, otkazilgan: k.otkazilgan }
     : { ...bosh, ishlar: [...o.ishlar, ...c.ishlar], otkazilgan: [...(c.ishlar.length && !o.ishlar.length ? o.otkazilgan.map(oxshashsiz) : o.otkazilgan), ...c.otkazilgan], xato: o.ishlar.length + c.ishlar.length || maxsus.size || c.otkazilgan.some(x => x.sabab === 'RESURS') ? null : o.xato ?? 'JADVAL_TOPILMADI' };
-  return { ...r, skanSahifalar: skan };
+  return { ...r, ishlar: ikkiManba(r.ishlar, [...maxsus.values()].flat()), skanSahifalar: skan };
 }
 
 const ustunHarfi = (c: number): string => (c >= 26 ? ustunHarfi(Math.floor(c / 26) - 1) : '') + String.fromCharCode(65 + (c % 26));
@@ -158,7 +158,7 @@ async function excelOqi(bytes: ArrayBuffer, fayl: string): Promise<RoyxatNatija>
   if (!maxsus.length && !spes.size) return r;
   const ishlar = maxsus.flatMap(m => m.ishlar), otkazilgan = [...r.otkazilgan, ...maxsus.flatMap(m => m.otkazilgan)];
   for (const i of r.ishlar) { const s = spes.get(i.manba.varaq ?? ''); if (!s) { ishlar.push(i); continue; } const e = spesdanIshlar([i], s === 'uskuna' ? 'ТХ-' : ''); ishlar.push(...e.ishlar); otkazilgan.push(...e.resurs); }
-  return { ...r, ishlar, otkazilgan, xato: ishlar.length || maxsus.length ? null : r.xato };
+  return { ...r, ishlar: ikkiManba(ishlar, maxsus), otkazilgan, xato: ishlar.length || maxsus.length ? null : r.xato };
 }
 
 /** DXF chizma: yozuv va chiziqlari PDF bilan bitta yo'ldan o'tadi; manba — layout (varaq) nomi. */

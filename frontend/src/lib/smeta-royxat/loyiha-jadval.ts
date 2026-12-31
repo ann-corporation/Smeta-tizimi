@@ -192,7 +192,7 @@ function tanaOqi(k: readonly JKatak[], bosh: MaxsusBosh, y: number, tol: number,
   const ishlar = [...guruh.values()].map((g, i): RoyxatIshi => {
     const y = g[0], qoshma = g.map(x => (/[+]/.test(x.hajm!) ? `(${x.hajm})` : x.hajm)).join('+');
     let hajm = y.hajm == null ? null : g.length === 1 ? y.hajm : qoshma.length <= 240 ? qoshma : ifodaHisobla(qoshma, 1e5).qiymat, birlik = y.birlik;
-    const izoh = [g.length > 1 ? t('{n} ta joyda: {x}', { n: g.length, x: g.map(x => `${x.xona} — ${x.asl}`).join('; ').slice(0, 400) }) : y.xona, ...y.izoh], hajmIzohlari: string[] = [];
+    const joylar = g.map(x => `${x.xona} — ${x.asl}`).join('; '), izoh = [g.length > 1 ? t('{n} ta joyda: {x}', { n: g.length, x: joylar.length > 400 ? `${joylar.slice(0, 400)}…` : joylar }) : y.xona, ...y.izoh], hajmIzohlari: string[] = [];
     if (y.sirt === 'Пол' && HAJMIY.test(soz(y.nom))) {
       // Beton va shag'al qatlami normada м3: qalinligi mm da yozilgan bo'lsagina maydonga ko'paytiriladi.
       const q = [...y.nom.matchAll(QALIN)];
@@ -260,4 +260,20 @@ export function toliqJadvallar(k: readonly JKatak[], tol: number, kerak: (sarlav
     if (rows.length > 1) out.push({ rows, raqamlar, sarlavha, quti: { x0, x1, y0, y1: oxir } });
   }
   return out;
+}
+
+const SINF: ReadonlyArray<readonly [RegExp, string]> = [[/плинтус|plintus/u, 'plintus'], [/стяжк|styajka/u, 'styajka'], [/гидроизол|gidroizol/u, 'gidro'], [/утепл|теплоизол|звукоизол/u, 'issiq'], [/штукат|suvoq|suvash/u, 'suvoq'], [/шпа[тк]|shpak/u, 'shpaklyovka'], [/затир/u, 'zatirka'], [/грунт(?!\p{L}*\s*(?:основ|растит))/u, 'grunt'],
+  [/подвесн|натяжн|армстронг|грильято/u, 'osma'], [/обо(?:и|я|ев)|oboy/u, 'oboy'], [/линолеум/u, 'linoleum'], [/ламинат|паркет/u, 'laminat'], [/плитк|керам|кафел|kafel|гранит/u, 'plitka'], [/побел|извест|oqlash/u, 'oqlash'], [/окрас|краск|эмал|bo'y[ao]/u, 'boyoq'], [/щебен|щебн|подстил/u, 'shagal'], [/бетонн\p{L}* подготов/u, 'podgotovka']];
+const SIRT_SOZI: ReadonlyArray<readonly [RegExp, string]> = [[/потол|shift/u, 'shift'], [/стен|перегород|devor/u, 'devor'], [/(?<!\p{L})пол(?:а|ов|ы)?(?!\p{L})|(?<!\p{L})pol(?!\p{L})|наполь/u, 'pol']];
+/**
+ * Bitta hujjatda ham ishlar vedomosti, ham pardoz yoki pol jadvali bo'lsa, bir ish ikki marta kiradi (hajmi bir oz farq qilsa ham). Bir sinfdagi va sirti zid bo'lmagan
+ * qatorlar bitta savolga yig'iladi: qaysi biri olinishini foydalanuvchi aytadi.
+ */
+export function ikkiManba(ishlar: readonly RoyxatIshi[], maxsus: readonly MaxsusJadval[]): RoyxatIshi[] {
+  const manba = new Map(maxsus.flatMap(m => (m.tur === 'spes' ? [] : m.ishlar.map(i => [i.id, m.tur] as const))));
+  if (!manba.size) return [...ishlar];
+  const q = ishlar.map((i, n) => { const s = soz(i.ibora ?? i.nom), sinf = SINF.find(([r]) => r.test(soz(i.nom)))?.[1] ?? null; return { n, sinf, sirt: SIRT_SOZI.find(([r]) => r.test(s))?.[1] ?? null, m: manba.get(i.id) ?? 'boshqa' }; }).filter(x => x.sinf);
+  const guruh = new Map<number, string>();
+  for (const a of q) for (const b of q) if (a.m !== 'boshqa' && a.m !== b.m && a.sinf === b.sinf && (!a.sirt || !b.sirt || a.sirt === b.sirt)) { const g = `loyiha:${a.sinf}:${a.sirt ?? b.sirt ?? ''}`; for (const x of [a, b]) if (!guruh.has(x.n)) guruh.set(x.n, g); }
+  return ishlar.map((i, n) => (!guruh.has(n) || i.ichidaGuruh ? i : { ...i, ichidaGuruh: guruh.get(n)!, ogoh: i.ogoh.includes('ICHIDA') ? i.ogoh : [...i.ogoh, 'ICHIDA'] }));
 }

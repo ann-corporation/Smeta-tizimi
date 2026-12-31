@@ -117,6 +117,18 @@ describe('spetsifikatsiya sarlavhasi', () => {
   });
 });
 
+describe('bir ish ikki jadvalda', () => {
+  it('ishlar vedomosti va pardoz jadvali bitta faylda: bir xil sinfdagi ish ikki marta jim qo‘shilmaydi', async () => {
+    const { default: ExcelJS } = await import('exceljs');
+    const wb = new ExcelJS.Workbook(), v = (nom: string, rows: unknown[][]) => { const w = wb.addWorksheet(nom); rows.forEach(r => w.addRow(r)); };
+    v('Отделка', [['№ помещения', 'Потолок', M, 'Стены', M], ['1', 'Окраска ВД', 10, 'Штукатурка', 30]]);
+    v('Работы', [['№', 'Наименование работ', 'Ед. изм.', 'Кол-во'], [1, 'Штукатурка стен', 'м2', 31], [2, 'Окраска стен', 'м2', 31], [3, 'Монтаж дверей', 'шт', 4]]);
+    const b = new Uint8Array(await wb.xlsx.writeBuffer() as ArrayBuffer), r = await royxatFayldan({ name: 'l.xlsx', bytes: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer });
+    expect(r.ishlar.map(i => [i.nom, i.ogoh.includes('ICHIDA')])).toEqual([['Окраска ВД', false], ['Штукатурка', true], ['Штукатурка стен', true], ['Окраска стен', false], ['Монтаж дверей', false]]);
+    expect(r.ishlar[1].ichidaGuruh).toBe(r.ishlar[2].ichidaGuruh);
+  });
+});
+
 describe('DXF', () => {
   const g = (...a: Array<string | number>) => { const o: string[] = []; for (let i = 0; i < a.length; i += 2) o.push(String(a[i]), String(a[i + 1])); return o.join('\r\n'); };
   const katak = ([x0, y0, x1, y1, m]: K) => [g(0, 'LWPOLYLINE', 8, 0, 90, 4, 70, 1, 10, x0, 20, -y0, 10, x1, 20, -y0, 10, x1, 20, -y1, 10, x0, 20, -y1), ...(m ? [g(0, 'MTEXT', 8, 0, 10, (x0 + x1) / 2, 20, -(y0 + y1) / 2, 40, 8, 71, 5, 1, m.replace(/\n/g, '\\P'))] : [])].join('\r\n');
