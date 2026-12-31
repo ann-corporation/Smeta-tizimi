@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
-import { t, tilLocale, raqamFormatla } from '../../i18n/til';
+import { t, tilLocale } from '../../i18n/til';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { meyorHajmdan } from '../../lib/maydon-bugun/model';
@@ -16,7 +16,8 @@ import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
  * M-29 sahifasi smeta va F-2 ochiq bo'lmagan odam uchun (omborchi, ko'pincha moddiy javobgar shaxs). Avval sahifa smetani so'rab «Smeta o'qilmadi» bilan to'xtardi
  * va kirim tasdig'i, spisaniya imzosi ham ko'rinmasdi. Bu yerda pul yo'q: me'yor (bajarilgan ish × norma), obyektga kelgani va sarflangani, keyin o'z qadamlari.
  */
-const son = (x: number | null) => (x == null ? '—' : raqamFormatla(x, { maximumFractionDigits: 3 }));
+/* M-29 sahifasining boshqa bo'laklari bilan bir xil ko'rinish: brauzerda «uz» kasr belgisi yo'q bo'lsa 9.18 chiqib qolmasin. */
+const son = (x: number | null) => (x == null ? '—' : x.toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
 
 export function M29Ombor({ kompaniyaId }: { kompaniyaId: number }) {
   const workspace = usePTOWorkspace();
