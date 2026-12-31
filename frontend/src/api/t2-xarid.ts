@@ -16,7 +16,8 @@ import { vaqtliOqish } from './vaqtli-fetch';
 export type XaridImkon = { sorov: boolean; tasdiq: boolean; xarid: boolean; qabul: boolean; tolov: boolean };
 
 type ZayavkaAsos = { id: number; obyekt_id: number; obyekt: string | null; nomi: string; miqdor: number; birligi: string | null; kerak_sana: string | null; izoh: string | null };
-export type TasdiqQator = ZayavkaAsos & { kim: string | null; sana: string };
+/** ozSorovi: null — so'rov boshqa odamniki (yoki server aytmadi); ro'yxat — so'rovni ko'rayotgan odamning o'zi yuborgan, ichida tasdiqlay oladigan boshqalar (bo'sh — hech kim yo'q, o'zi tasdiqlaydi). */
+export type TasdiqQator = ZayavkaAsos & { kim: string | null; sana: string; ozSorovi?: string[] | null };
 export type SotibQator = ZayavkaAsos & { holat: string; qolgan: number };
 export type XaridQator = {
   id: number; zayavka_id: number; obyekt_id: number; obyekt: string | null; nomi: string; birligi: string; miqdor: number;
@@ -44,6 +45,7 @@ export const XARID_XATOLAR: Readonly<Record<string, string>> = {
   HOLAT_NOTOGRI: 'Bu so‘rov hozir bu bosqichda emas — sahifani yangilang.',
   SABAB_KERAK: 'Sababini yozing.',
   QAROR_NOTOGRI: 'Qaror noto‘g‘ri.',
+  OZ_SOROVI: 'Bu so‘rovni o‘zingiz yuborgansiz: uni boshqa odam tasdiqlaydi.',
   MIQDOR_NOTOGRI: 'Miqdor noto‘g‘ri (0 dan katta son bo‘lsin).',
   MIQDOR_KOP: 'So‘ralganidan ko‘p sotib olib bo‘lmaydi.',
   NARX_NOTOGRI: 'Narx noto‘g‘ri.',
@@ -112,7 +114,8 @@ const xaridQator = (o: Record<string, unknown>): XaridQator => ({
 export function xaridNavbatTozala(n: Record<string, unknown>): XaridNavbat {
   const im = obyektmi(n.imkon) ? n.imkon : {};
   const j = obyektmi(n.jami) ? n.jami : {};
-  const tasdiqlash = royxat(n.tasdiqlash).map((o) => ({ ...asos(o), kim: matnYoki(o.kim), sana: String(o.sana ?? '') }));
+  const tasdiqlash = royxat(n.tasdiqlash).map((o) => ({ ...asos(o), kim: matnYoki(o.kim), sana: String(o.sana ?? ''),
+    ozSorovi: Array.isArray(o.oz_sorovi) ? o.oz_sorovi.map(String) : null }));
   const sotib_olish = royxat(n.sotib_olish).map((o) => ({ ...asos(o), holat: String(o.holat ?? ''), qolgan: son(o.qolgan) }));
   const kelishi = royxat(n.kelishi).map(xaridQator);
   const tolash = royxat(n.tolash).map(xaridQator);

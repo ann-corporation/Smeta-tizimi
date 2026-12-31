@@ -367,3 +367,8 @@ it('tasdiq (matn/Jarvis): QQS bilan hisoblangan qiymat kuzatuvga nds_bilan + xom
   await post({ amal: 'vosita', nom: 'ombor_tasdiq', kompaniya_id: 1, sklad_id: 9, args: { token: d.token, tasdiqlayman: true } });
   expect(yozuvlar()[0].body).toMatchObject({ p_narx: 1120, p_nds_holati: 'nds_siz', p_narx_xom: null, p_ishonch: 'kuzatilgan' });
 });
+it('yetkazuvchiga qaytarilgan kirimni tuzatish: baza rad etsa aniq kod qaytadi, xom matn chiqmaydi', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: unknown) => (/rpc\/t2_ombor_tuzat_v1/.test(String(url)) ? Response.json({ code: 'P0001', message: 'KIRIM_QAYTARILGAN' }, { status: 400 }) : Response.json(null))));
+  const r = await post({ amal: 'tuzat', kompaniya_id: 1, sklad_id: 9, harakat_id: 5, yangi: null, sabab: 'Adashdim', operation_id: crypto.randomUUID() });
+  expect([r.status, ((await r.json()) as { code: string }).code]).toEqual([409, 'KIRIM_QAYTARILGAN']);
+});

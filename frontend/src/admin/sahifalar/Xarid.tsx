@@ -261,20 +261,25 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
     if (sabab) await bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'rad', izoh: sabab }), 'Rad etildi.');
   };
   const tasdiqla = () => void bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'tasdiq' }), 'Tasdiqlandi.');
+  // O'z so'rovi (20270303133000): boshqa tasdiqlovchi bo'lsa tugma o'rniga kim tasdiqlashi; bo'lmasa o'zi tasdiqlaydi va bu yozilib qoladi.
+  const oziniki = z.ozSorovi != null, yopiq = !!z.ozSorovi?.length;
   const { bog, menyu } = useKontekstMenyu();
   const bandlar = (): Band[] => [
-    ...(band ? [] : [{ nom: t('Tasdiqlash'), belgi: <Check size={16} />, tasdiq: t('«{nom}» tasdiqlansinmi?', { nom: z.nomi }), bos: tasdiqla }]),
+    ...(band || yopiq ? [] : [{ nom: t('Tasdiqlash'), belgi: <Check size={16} />, tasdiq: t('«{nom}» tasdiqlansinmi?', { nom: z.nomi }), bos: tasdiqla }]),
     nusxaBandi(t('Nomni nusxalash'), z.nomi),
     ...(band ? [] : [{ nom: t('Rad etish'), belgi: <X size={16} />, xavfli: true, bos: () => void rad() }]),
   ];
   return (<>
     {menyu}
-    <div {...bog(bandlar, { nom: z.nomi })} className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
+    <div {...bog(bandlar, { nom: z.nomi })} className="fz-card flex flex-wrap items-center gap-2 p-3" data-testid="tasdiq-karta">
       <Qator z={z} />
       <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void rad()} aria-label={t('Rad etish')}><X /></button>
-      <button type="button" className="fz-btn fz-btn--primary" disabled={band}
-        onClick={tasdiqla}><Check />{t('Tasdiqlash')}</button>
+      {!yopiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band}
+        onClick={tasdiqla}><Check />{t('Tasdiqlash')}</button>}
+      {oziniki && <p className="m-0 w-full text-[12px] text-text-dim" data-testid="oz-sorovi">{yopiq
+        ? t('Bu so‘rovni o‘zingiz yuborgansiz. Tasdiqlashi mumkin: {kim}.', { kim: z.ozSorovi!.slice(0, 5).join(', ') + (z.ozSorovi!.length > 5 ? '…' : '') })
+        : t('Bu so‘rovni o‘zingiz yuborgansiz. Boshqa tasdiqlovchi yo‘q, shuning uchun o‘zingiz tasdiqlaysiz va bu so‘rov tarixiga yoziladi.')}</p>}
     </div>
   </>);
 }

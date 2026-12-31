@@ -31,5 +31,9 @@
   "Zayavka holati o‘zgarmadi: zayavka «{a}» da, kirim «{b}» da yozilgan.": { "ru": "Статус заявки не изменился: заявка в «{a}», а приход в «{b}».", "en": "The request status did not change: the request is in “{a}” and the receipt in “{b}”." },
   "Zayavka holati o‘zgarmadi: bu amal serverda hali yoqilmagan.": { "ru": "Статус заявки не изменился: это действие на сервере ещё не включено.", "en": "The request status did not change: this action is not enabled on the server yet." },
   "Bu xariddan {n} {b} yetkazuvchiga dalolatnoma bilan qaytarilgan, shuning uchun kirimni bekor qilib bo‘lmaydi.": { "ru": "Из этой закупки {n} {b} возвращено поставщику по акту, поэтому приход отменить нельзя.", "en": "{n} {b} of this purchase was returned to the supplier with an act, so the receipt cannot be reversed." },
-  "yetkazuvchiga qaytarilgan: {n} {b}": { "ru": "возвращено поставщику: {n} {b}", "en": "returned to the supplier: {n} {b}" }
+  "yetkazuvchiga qaytarilgan: {n} {b}": { "ru": "возвращено поставщику: {n} {b}", "en": "returned to the supplier: {n} {b}" },
+  "Dalolatnoma sanasi tushgan oy ({oy}) buxgalteriyada yopilgan. Ochiq oydagi sanani tanlang.": {"ru": "Месяц даты акта ({oy}) в бухгалтерии закрыт. Выберите дату в открытом месяце.", "en": "The month of the act date ({oy}) is closed in accounting. Choose a date in an open month."},
+  "Kirim oyi ({oy}) yopilgan: qaytarish shu dalolatnoma sanasiga yozildi.": {"ru": "Месяц поступления ({oy}) закрыт: возврат записан датой этого акта.", "en": "The receipt month ({oy}) is closed: the return is recorded on the date of this act."},
+  "kirim oyi yopilgan, qaytarish shu sanada hisobda": {"ru": "месяц поступления закрыт, возврат учтён этой датой", "en": "receipt month is closed, the return is booked on this date"},
+  "Bu kirimdan yetkazuvchiga dalolatnoma bilan qaytarilgan: uni tuzatib bo‘lmaydi.": {"ru": "Из этого прихода товар возвращён поставщику по акту: исправить его нельзя.", "en": "Goods from this receipt were returned to the supplier under an act, so it cannot be corrected."}
 }

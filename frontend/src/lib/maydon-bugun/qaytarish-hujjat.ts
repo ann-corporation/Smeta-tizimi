@@ -27,6 +27,7 @@ export function qaytarishVaragi(q: Qaytarish, p: { tashkilot: string | null; oby
   v.izoh(`Причина возврата: ${q.sabab}.`.replace(/\.\.$/, '.'));
   v.izoh(`Требование покупателя: ${TALAB_RU[q.talab]}.`);
   if (q.tolangan != null) v.izoh(q.tolangan ? 'По учёту покупателя товар оплачен.' : 'По учёту покупателя товар не оплачен.');
+  if (q.aslOyYopiq) v.izoh('Месяц поступления в учёте закрыт: возврат учитывается датой настоящего акта.');
   v.izoh('Цена и сумма в акте не указаны: их заполняет бухгалтерия.');
   for (const [rol, fio] of [['Сдал (представитель покупателя)', q.topshirdi], ['Принял (представитель поставщика)', q.qabul]] as const) {
     v.bosh(); v.blok([{ c1: 0, c2: 5, matn: `${rol}: ${fio || CHIZIQ}   ______________ (подпись)   «____» ____________ 20__ г.`, tur: 'imzo' }], 24);

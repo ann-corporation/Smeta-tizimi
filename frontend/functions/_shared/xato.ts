@@ -25,6 +25,7 @@ const XABAR: Record<string, string> = {
   ZAYAVKA_MIQDOR: 'Material nomi va miqdor (0 dan katta) kiritilishi shart.',
   ZAYAVKA_MUHIMLIK: 'Muhimlik qiymati noto‘g‘ri. «Past», «O‘rta», «Yuqori» dan birini tanlang.',
   ZAYAVKA_OPERATION: 'Bu amal identifikatori boshqa amal uchun ishlatilgan. Sahifani yangilab, qayta urinib ko‘ring.',
+  OZ_SOROVI: 'Bu so‘rovni o‘zingiz yuborgansiz: uni boshqa odam tasdiqlaydi.',
   STIR_TASDIQ_KERAK: 'Bu amal faqat STIR i tasdiqlangan kompaniyalar uchun. Kompaniya profilida STIR ni kiriting — administrator tekshiradi va «tasdiqlangan» belgisi beriladi.',
   BAZA_MAJBURIY: 'Majburiy maydon to‘ldirilmagan.',
   BAZA_BOGLIQ: 'Bog‘langan yozuv (obyekt, shartnoma yoki kompaniya) topilmadi.',
@@ -48,7 +49,7 @@ function bazaKodiXavfsiz(candidate: string): string | null {
  *  - 23514 + t2_akt_qator_hajm_check → F2_HAJM_NOL;
  *  - P0001 «QATOR_ALMASHTIRILGAN: …» (versiya qo‘riqchisi triggeri) → QATOR_ALMASHTIRILGAN.
  */
-export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK';
+export type BazaBiznesKodi = 'F2_HAJM_NOL' | 'QATOR_ALMASHTIRILGAN' | 'ZAYAVKA_KIM_YOQ' | 'ZAYAVKA_OBYEKT' | 'ZAYAVKA_MIQDOR' | 'ZAYAVKA_MUHIMLIK' | 'ZAYAVKA_OPERATION' | 'STIR_TASDIQ_KERAK' | 'OZ_SOROVI';
 export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
   try {
     const j = JSON.parse(matn) as { code?: unknown; message?: unknown };
@@ -58,6 +59,7 @@ export function bazaBiznesKodi(matn: string): BazaBiznesKodi | null {
     /* t2_procurement_request_* RAISE EXCEPTION matnlari (20260829051300) */
     if (j.code === 'P0001') {
       if (/^STIR_TASDIQ_KERAK\b/.test(m)) return 'STIR_TASDIQ_KERAK';
+      if (/^OZ_SOROVI\b/.test(m)) return 'OZ_SOROVI'; // 20270303133000
       if (/^requested_by is required/.test(m)) return 'ZAYAVKA_KIM_YOQ';
       if (/^kompaniya_id and obyekt_id are required/.test(m)) return 'ZAYAVKA_OBYEKT';
       if (/^item_text and requested_qty/.test(m)) return 'ZAYAVKA_MIQDOR';

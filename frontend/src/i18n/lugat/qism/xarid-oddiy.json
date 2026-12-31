@@ -258,5 +258,17 @@
   "Xaridga o‘tish": {
     "ru": "Перейти к закупкам",
     "en": "Go to purchasing"
+  },
+  "Bu so‘rovni o‘zingiz yuborgansiz: uni boshqa odam tasdiqlaydi.": {
+    "ru": "Эту заявку отправили вы сами: её утверждает другой человек.",
+    "en": "You sent this request yourself, so someone else approves it."
+  },
+  "Bu so‘rovni o‘zingiz yuborgansiz. Tasdiqlashi mumkin: {kim}.": {
+    "ru": "Эту заявку отправили вы сами. Утвердить могут: {kim}.",
+    "en": "You sent this request yourself. It can be approved by: {kim}."
+  },
+  "Bu so‘rovni o‘zingiz yuborgansiz. Boshqa tasdiqlovchi yo‘q, shuning uchun o‘zingiz tasdiqlaysiz va bu so‘rov tarixiga yoziladi.": {
+    "ru": "Эту заявку отправили вы сами. Другого утверждающего нет, поэтому утверждаете вы, и это будет записано в истории заявки.",
+    "en": "You sent this request yourself. Nobody else can approve it, so you approve it and this is recorded in the request history."
   }
 }

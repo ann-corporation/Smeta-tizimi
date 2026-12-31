@@ -17,6 +17,9 @@ describe('qaytarish: rad kodi -> oddiy gap', () => {
     expect(kodlar).toEqual(expect.arrayContaining(['QOLDIQ_YETMAYDI', 'QARZ_ASOSI_BOR', 'DAVR_YOPIQ', 'MJSH_TASDIQLAGAN', 'OMBORDAN_BERILGAN', 'DALOLATNOMA_BOR']));
     for (const c of kodlar) { const m = qaytarishRadMatni(rad(c)); expect(m, c).not.toBe(qaytarishRadMatni(rad('NOMALUM'))); expect(m, c).not.toMatch(/undefined|NaN|[A-Z]{3,}_/); }
   });
+  it('yopiq oy: kirim oyini ochish emas, ochiq oydagi sana so‘raladi', () => {
+    const m = qaytarishRadMatni(rad('DAVR_YOPIQ', { oy: '2026-12' })); expect(m).toContain('2026-12'); expect(m).toContain('Ochiq oydagi sanani tanlang');
+  });
   it('qoldiq yetmasa sonlar aytiladi; markaziy ombor javobida son yo‘q — 0 deb ko‘rsatilmaydi', () => {
     expect(qaytarishRadMatni(rad('QOLDIQ_YETMAYDI', { qoldiq: 2, kirim: 3, birligi: 't' }))).toMatch(/2 t .*3 t/); expect(qaytarishRadMatni(rad('QOLDIQ_YETMAYDI'))).not.toMatch(/0|—/);
   });
@@ -29,6 +32,7 @@ describe('Акт возврата', () => {
   it('raqam, sana, miqdorlar, sabab, talab va tomonlar; narx ustuni yo‘q', () => {
     const m = matn(q); for (const s of ['ВП-4', '31.12.2026', '30.12.2026', 'Sinov Qurilish', 'Maktab', 'Sinov MChJ', 'ТТН 15', 'Синтетик цемент', 'Намок', 'вернуть уплаченные деньги', 'Заявка №20', 'Sinov O.', 'представитель поставщика']) expect(m).toContain(s);
     expect(m).not.toMatch(/undefined|null ?г|NaN/); expect(m).not.toContain('оплачен.'); // to'lov noma'lum — hech narsa deyilmaydi
+    expect(m).not.toContain('закрыт'); expect(matn({ ...q, aslOyYopiq: true })).toContain('возврат учитывается датой настоящего акта');
   });
   it('to‘langanlik faqat ma‘lum bo‘lsa aytiladi; kompaniya nomi yo‘q — bo‘sh chiziq', () => {
     expect(matn({ ...q, tolangan: true })).toContain('товар оплачен'); expect(matn({ ...q, tolangan: false })).toContain('товар не оплачен'); expect(matn(q, null)).toContain('____');

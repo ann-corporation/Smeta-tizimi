@@ -10,7 +10,8 @@ export function qaytarishRadMatni(r: Rad): string {
   switch (r.code) {
     case 'QOLDIQ_YETMAYDI': return j.kirim == null ? t('Omborda bu materialning qoldig‘i yetmaydi: mol ishlatilgan yoki berilgan. Avval o‘sha chiqimni qaytaring.')
       : t('Omborda {q} {b} qolgan, qaytariladigani esa {k} {b}: mol ishlatilgan yoki ko‘chirilgan. Avval o‘sha chiqimni qaytaring.', { q: n(j.qoldiq), k: n(j.kirim), b: String(j.birligi ?? '') });
-    case 'MJSH_TASDIQLAGAN': case 'DAVR_YOPIQ': case 'QARZ_ASOSI_BOR': case 'PROVODKA_BOR': case 'AOSR_BOGLANGAN': return stornoRadMatni(r);
+    case 'DAVR_YOPIQ': return t('Dalolatnoma sanasi tushgan oy ({oy}) buxgalteriyada yopilgan. Ochiq oydagi sanani tanlang.', { oy: String(j.oy ?? '—') });
+    case 'MJSH_TASDIQLAGAN': case 'QARZ_ASOSI_BOR': case 'PROVODKA_BOR': case 'AOSR_BOGLANGAN': return stornoRadMatni(r);
     case 'OMBORDAN_BERILGAN': return t('Bu mol obyektga markaziy ombordan berilgan. Avval omborda o‘sha chiqimni tuzating, keyin mol kelgan kirimni «Kirish nazorati»da rad etib qaytaring.');
     case 'KIRIM_BEKOR': case 'ALREADY_REVERSED': case 'MOVEMENT_NOT_FOUND': return t('Bu kirim bekor qilingan. Sahifani yangilang.');
     case 'MOVEMENT_NOT_CORRECTABLE': return t('Bu ombor kirimini shu yerdan qaytarib bo‘lmaydi. Omborchi ombor bo‘limida tuzatsin.');

@@ -93,6 +93,8 @@ async function rest<T>(env: Env, yol: string): Promise<T[] | null> {
 const rpcNatija = (r: { status: number; data: Record<string, unknown> | null }): Response => {
   if (r.status === 403 || (r.data && (r.data as { code?: string }).code === '42501')) return fail('PERMISSION_DENIED', 403);
   if (!r.data || r.status >= 500) return fail('SERVER_XATO', 502);
+  // Yetkazuvchiga qaytarilgan kirim tuzatilmaydi (20270303132000 triggeri).
+  if (r.status >= 400 && /^KIRIM_QAYTARILGAN\b/.test(String((r.data as { message?: unknown }).message ?? ''))) return fail('KIRIM_QAYTARILGAN', 409);
   if (r.status >= 400) return fail(String((r.data as { code?: string }).code ?? 'RPC_XATO'), 400);
   return json(r.data, (r.data as { ok?: boolean }).ok === false ? 409 : 200);
 };
