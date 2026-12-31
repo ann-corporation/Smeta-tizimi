@@ -1,0 +1,35 @@
+# VAQTINCHA: faqat sinov/r10-korrektirovka tarmog'ida (PR ga kirmaydi).
+name: Sinov korrektirovka brauzer
+on:
+  push:
+    branches: ['sinov/r10-korrektirovka']
+permissions:
+  contents: read
+concurrency:
+  group: sinov-korrektirovka
+  cancel-in-progress: true
+jobs:
+  brauzer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx vite build
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      - run: npx playwright install --with-deps chromium
+      - name: Sinov
+        run: |
+          npx playwright test e2e/pto --retries=0 || true
+          find test-results -name error-context.md | while read f; do echo "=== $f"; head -c 14000 "$f"; done
+          sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
+          find test-results -name '*.png' | while read f; do convert "$f" -quality 55 /tmp/s.jpg && echo "SURAT $(basename "$f") $(base64 -w0 /tmp/s.jpg)"; done
