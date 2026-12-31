@@ -1,7 +1,8 @@
 /**
  * OBYEKTGA ODAM BIRIKTIRISH (prorab/direktor uchun oddiy oyna): tugma -> odamni bosish = biriktirildi (2 bosish).
  * Ma'lumot va yozuv mindmap bilan BIR XIL: `t2_mindmap_grafi_v4` (odamlar + masul_obyekt) va `t2_mindmap_masul_v1`.
- * Huquq ham o'sha (`mindmapMasulRuxsati`); huquqi yo'q prorab/PTO faqat ko'radi. Rol - a'zoning kompaniyadagi roli (obyektga alohida rol yo'q).
+ * Huquq ham o'sha (`mindmapMasulRuxsati`). PRORAB o'zi biriktirilgan obyektga kompaniyadagi dala odamini o'zi qo'shadi (`t2_obyekt_odam_biriktir_v1`,
+ * 20270303205300): kimni qo'sha va chiqara olishini server aytadi. PTO faqat ko'radi. Rol - a'zoning kompaniyadagi roli (obyektga alohida rol yo'q).
  * So'rov faqat oyna ochilganda.
  */
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, UserPlus, Users, X } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { sbMindmapGrafOl, sbMindmapMasul, type MindmapGraf } from '../../api/t2-mindmap';
+import { kodMatni, obyektOdamlariOl, odamBiriktir } from '../../api/t2-maydon';
 import { mindmapMasulRuxsati } from '../../lib/mindmap-ruxsat';
 import { rolNomi } from '../../components/mindmap/jamoa-nomlar';
 import { ModalOyna } from '../../components/pto-workspace/ModalOyna';
@@ -39,24 +41,36 @@ const Aylana = ({ nom, dala }: { nom: string; dala: boolean }) => (
   <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${dala ? 'border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]' : 'bg-surface-2 text-text-dim'}`}>{harflar(nom)}</span>
 );
 
-function Oyna({ kid, oid, obyektNom, mumkin, yop }: { kid: number; oid: number; obyektNom: string; mumkin: boolean; yop: () => void }) {
+function Oyna({ kid, oid, obyektNom, rahbar, prorab, yop }: { kid: number; oid: number; obyektNom: string; rahbar: boolean; prorab: boolean; yop: () => void }) {
   const [qidiruv, setQidiruv] = useState('');
   const [hammasi, setHammasi] = useState(false);
   const [band, setBand] = useState<number | null>(null);
   const [xato, setXato] = useState('');
   const graf = useOdamGrafi(kid);
   const odamlar = graf.data ? obyektOdamlari(graf.data, oid) : null;
+  const dala = useQuery({ queryKey: ['qobiq-obyekt', 'prorab-odamlar', kid, oid], enabled: prorab, staleTime: 0, retry: false, refetchOnWindowFocus: false, queryFn: () => obyektOdamlariOl(kid, oid) });
+  const ruxsat = dala.data?.ok ? dala.data : null; // server hukmi; javob kelmaguncha hech narsa va'da qilinmaydi
+  const ozi = prorab && !!ruxsat?.biriktiradi;
+  const mumkin = rahbar || ozi;
+  const dalaOdam = new Map((ruxsat?.odamlar ?? []).map((o) => [o.id, o]));
+  const chiqaraOladi = (id: number) => rahbar || (ozi && !!dalaOdam.get(id)?.ozgartira_oladi);
+  const rahbarChiqargan = ozi ? [...dalaOdam.values()].filter((o) => !o.biriktirilgan && !o.ozgartira_oladi) : [];
   const biriktirilgan = odamlar?.filter((o) => o.biriktirilgan) ?? [];
   const q = qidiruv.trim().toLowerCase();
-  const nomzodlar = (odamlar ?? []).filter((o) => !o.biriktirilgan && (q ? kodTeng(o.nom, q) || o.nom.toLowerCase().includes(q) : hammasi || dalaRolimi(o.rol)));
-  const yashirin = (odamlar ?? []).filter((o) => !o.biriktirilgan && !dalaRolimi(o.rol)).length;
+  const tanlov: ObyektOdam[] = ozi ? [...dalaOdam.values()].filter((o) => o.ozgartira_oladi) : (odamlar ?? []);
+  const nomzodlar = tanlov.filter((o) => !o.biriktirilgan && (q ? kodTeng(o.nom, q) || o.nom.toLowerCase().includes(q) : hammasi || dalaRolimi(o.rol)));
+  const yashirin = tanlov.filter((o) => !o.biriktirilgan && !dalaRolimi(o.rol)).length;
 
   const saqla = async (o: ObyektOdam, ruxsat: 'write' | null) => {
     if (ruxsat === null && !(await tasdiqSora({ matn: t('{nom} shu obyektdan chiqarilsinmi?', { nom: o.nom }), tasdiqMatni: 'Chiqarish', xavfli: true }))) return;
     setBand(o.id); setXato('');
-    const r = await sbMindmapMasul(kid, { obyektId: oid, foydalanuvchiId: o.id, ruxsat });
-    if (!r.ok) setXato(r.error || t('Saqlanmadi'));
-    else { await graf.refetch(); setQidiruv(''); }
+    let rad: string | null = null;
+    if (ozi) { const r = await odamBiriktir({ kompaniyaId: kid, obyektId: oid, foydalanuvchiId: o.id, biriktir: ruxsat !== null }); if (!r.ok) rad = t(kodMatni(r.code)); }
+    else { const r = await sbMindmapMasul(kid, { obyektId: oid, foydalanuvchiId: o.id, ruxsat }); if (!r.ok) rad = r.error || t('Saqlanmadi'); }
+    if (rad != null) setXato(rad);
+    else setQidiruv('');
+    // Rad bo'lsa ham qayta o'qiladi: ro'yxat ochiq turganda rahbar o'zgartirgan bo'lishi mumkin.
+    await Promise.all([graf.refetch(), ...(prorab ? [dala.refetch()] : [])]);
     setBand(null);
   };
 
@@ -75,11 +89,13 @@ function Oyna({ kid, oid, obyektNom, mumkin, yop }: { kid: number; oid: number; 
                 <li key={o.id} className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--accent-soft)] p-2">
                   <Aylana nom={o.nom} dala={dalaRolimi(o.rol)} />
                   <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold text-text">{o.nom}</span><span className="block text-[12px] text-text-dim">{rolNomi(o.rol)}</span></span>
-                  {mumkin && <button type="button" disabled={band != null} onClick={() => void saqla(o, null)} aria-label={t('{nom}ni chiqarish', { nom: o.nom })} className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface-2"><X size={18} aria-hidden="true" /></button>}
+                  {chiqaraOladi(o.id) && <button type="button" disabled={band != null} onClick={() => void saqla(o, null)} aria-label={t('{nom}ni chiqarish', { nom: o.nom })} className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface-2"><X size={18} aria-hidden="true" /></button>}
                 </li>
               ))}
             </ul>
-            {!mumkin && <p data-testid="odam-faqat-korish" className="m-0 text-[13px] text-text-dim">{t('Biriktirishni direktor yoki administrator qiladi.')}</p>}
+            {prorab && dala.data && !dala.data.ok && dala.data.code !== 'FUNKSIYA_YOQ' && <p role="alert" className="m-0 text-[14px] text-warn">{t('Biriktiriladigan odamlar ro‘yxati ochilmadi.')} <button type="button" className="underline" onClick={() => { void dala.refetch(); }}>{t('Qayta urinish')}</button></p>}
+            {!mumkin && !(prorab && (dala.isPending || (dala.data && !dala.data.ok && dala.data.code !== 'FUNKSIYA_YOQ'))) && (
+              <p data-testid="odam-faqat-korish" className="m-0 text-[13px] text-text-dim">{ruxsat ? t('Bu obyekt sizga biriktirilmagan. Rahbar sizni biriktirsa, dala odamlarini o‘zingiz qo‘shasiz.') : t('Biriktirishni direktor yoki administrator qiladi.')}</p>)}
             {mumkin && (
               <>
                 <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Ism bo‘yicha qidiring')} aria-label={t('Ism bo‘yicha qidiring')} className="input h-11 w-full px-3 text-[16px]" />
@@ -99,6 +115,7 @@ function Oyna({ kid, oid, obyektNom, mumkin, yop }: { kid: number; oid: number; 
                 {(hammasi || q) && yashirin > 0 && <p className="m-0 text-[12px] text-text-mute">{t('Diqqat: ofis xodimiga birinchi biriktirish uning ko‘rinishini faqat biriktirilgan obyektlar bilan cheklaydi.')}</p>}
               </>
             )}
+            {rahbarChiqargan.length > 0 && <p data-testid="odam-rahbar-chiqargan" className="m-0 text-[13px] text-text-dim">{t('Rahbar chiqargan, qaytarishni undan so‘rang: {ismlar}', { ismlar: rahbarChiqargan.map((o) => o.nom).join(', ') })}</p>}
             {xato && <p role="alert" className="m-0 text-[14px] text-danger">{xato}</p>}
           </>
         )}
@@ -114,16 +131,17 @@ export function ObyektOdamTugmasi({ oid, obyektNom }: { oid: number; obyektNom: 
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   if (kid == null) return null;
   const mumkin = mindmapMasulRuxsati({ superadmin: k.superadmin, joriy: k.joriy, kompaniyaId: kid });
-  if (!mumkin && !['prorab', 'pto'].includes(String(k.joriy?.rol ?? ''))) return null;
-  const nom = mumkin ? t('Odam biriktirish') : t('Obyektdagi odamlar');
+  const prorab = !mumkin && k.joriy?.rol === 'prorab';
+  if (!mumkin && !prorab && k.joriy?.rol !== 'pto') return null;
+  const nom = mumkin || prorab ? t('Odam biriktirish') : t('Obyektdagi odamlar');
   return (
     <>
       <button type="button" data-testid="obyekt-odam-tugma" aria-label={nom} onClick={() => setOchiq(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[14px] font-semibold hover:bg-surface-2">
-        {mumkin ? <UserPlus size={16} aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
+        {mumkin || prorab ? <UserPlus size={16} aria-hidden="true" /> : <Users size={16} aria-hidden="true" />}
         <span className="hidden sm:inline">{nom}</span>
         <span className="sm:hidden">{t('Odamlar')}</span>
       </button>
-      {ochiq && <Oyna kid={kid} oid={oid} obyektNom={obyektNom} mumkin={mumkin} yop={() => setOchiq(false)} />}
+      {ochiq && <Oyna kid={kid} oid={oid} obyektNom={obyektNom} rahbar={mumkin} prorab={prorab} yop={() => setOchiq(false)} />}
     </>
   );
 }

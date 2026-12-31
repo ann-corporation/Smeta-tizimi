@@ -13,6 +13,7 @@ on:
       - 'supabase/tests/maydon-yozuv-doira-pglite.mjs'
       - 'supabase/tests/naryad-taqsim-pglite.mjs'
       - 'supabase/tests/hisobot-yubor-pglite.mjs'
+      - 'supabase/tests/prorab-odam-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -39,3 +40,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/maydon-yozuv-doira-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/naryad-taqsim-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/hisobot-yubor-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/kutilmoqda-db/node_modules/@electric-sql/pglite" node supabase/tests/prorab-odam-pglite.mjs

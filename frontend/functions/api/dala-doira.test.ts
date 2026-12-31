@@ -226,3 +226,20 @@ describe('kunlik hisobot buyurtmachiga', () => {
     for (const rol of ['usta', 'buyurtmachi']) { azolik = { 8: rol }; vakolatKeshTozala(); expect([rol, (await yoz(Y)).status]).toEqual([rol, 403]); }
   });
 });
+
+describe('prorab o\'z obyektiga odam biriktiradi', () => {
+  const B = { amal: 'maydon_odam_biriktir_v1', kompaniya_id: 8, obyekt_id: 21, foydalanuvchi_id: 9, biriktir: true, operation_id: OP, p_actor_id: 99 };
+  it('prorab: actor sessiyadan, ro\'yxat ham; dala va idora rollari, begona kompaniya - rad', async () => {
+    azolik = { 8: 'prorab' }; expect((await yoz(B)).status).toBe(200);
+    expect(rpclar.find((r) => r.nom === 't2_obyekt_odam_biriktir_v1')!.args).toEqual({ p_actor_id: MEN, p_kompaniya_id: 8, p_operation_id: OP, p_obyekt_id: 21, p_foydalanuvchi_id: 9, p_biriktir: true });
+    expect((await oqi({ soro: 'maydon_ol_v1', kompaniya_id: 8, bolim: 'obyekt_odamlar', filtr: { obyekt_id: 21 } })).status).toBe(200);
+    rpclar = []; expect((await yoz({ ...B, kompaniya_id: 9, obyekt_id: 31 })).status).toBe(403);
+    for (const rol of ['usta', 'brigadir', 'ishchi', 'qorovul', 'kuzatuvchi', 'buyurtmachi', 'omborchi']) { azolik = { 8: rol }; vakolatKeshTozala(); expect([rol, (await yoz(B)).status]).toEqual([rol, 403]); }
+    expect(ishRpc().filter((r) => r.nom === 't2_obyekt_odam_biriktir_v1')).toEqual([]);
+  });
+  it('rahbar buyrug\'i prorabga ochilmagan; shakli buzuq - 400', async () => {
+    azolik = { 8: 'prorab' };
+    expect((await yoz({ amal: 'mindmap_masul', kompaniya_id: 8, obyekt_id: 21, foydalanuvchi_id: 9, ruxsat: 'manage', operation_id: OP })).status).toBe(403);
+    for (const x of [{ biriktir: 'ha' }, { obyekt_id: 0 }, { foydalanuvchi_id: null }, { operation_id: 'x' }]) expect([x, (await yoz({ ...B, ...x })).status]).toEqual([x, 400]);
+  });
+});

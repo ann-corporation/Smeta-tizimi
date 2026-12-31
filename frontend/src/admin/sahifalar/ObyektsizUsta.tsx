@@ -18,7 +18,7 @@ export function ObyektsizUsta({ kompaniyaId, onYangila }: { kompaniyaId: number;
     <div role="status" data-testid="usta-obyektsiz" className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-4">
       <p className="m-0 text-[17px] font-semibold text-text">{t('Sizga hali obyekt biriktirilmagan')}</p>
       <p className="m-0 text-[15px] text-text">{kimlar.length ? t('Sizni obyektga {kim} biriktiradi. Unga ayting.', { kim: kimlar.join(', ') }) : t('Sizni obyektga kompaniya rahbari biriktiradi. Unga ayting.')}</p>
-      <p className="m-0 text-[14px] text-text-dim">{t('U obyektni ochib, «Odam biriktirish» tugmasidan sizni tanlaydi. Shundan keyin ishlaringiz shu yerda chiqadi.')}</p>
+      <p className="m-0 text-[14px] text-text-dim">{t('Obyekt prorabi ham biriktira oladi: obyektni ochib, «Odam biriktirish» tugmasidan sizni tanlaydi. Shundan keyin ishlaringiz shu yerda chiqadi.')}</p>
       <button type="button" onClick={onYangila} className="min-h-[56px] rounded-[var(--radius-md)] border border-border bg-surface-2 text-[16px] font-semibold text-text">{t('Biriktirildi, tekshirish')}</button>
     </div>
   );

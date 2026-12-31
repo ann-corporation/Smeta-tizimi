@@ -336,6 +336,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   maydon_naryad_taqsim_v1: 'hr.tabel.write',
   maydon_kunlik_hisobot_v1: 'fakt.write',
   maydon_hisobot_yubor_v1: 'fakt.write',
+  maydon_odam_biriktir_v1: 'fakt.write', // faqat prorab, o'z obyekti va dala odami: chegarani RPC tekshiradi (20270303205300)
   /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
   zayavka_sorov_v1: 'procurement.write',
   zayavka_tasdiq_v1: 'procurement.approve',

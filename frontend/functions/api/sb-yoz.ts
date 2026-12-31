@@ -472,6 +472,7 @@ const AMALLAR = {
   maydon_naryad_taqsim_v1: { rpc: 't2_maydon_naryad_taqsim_v1' },
   maydon_kunlik_hisobot_v1: { rpc: 't2_maydon_kunlik_hisobot_v1' },
   maydon_hisobot_yubor_v1: { rpc: 't2_maydon_hisobot_yubor_v1' },
+  maydon_odam_biriktir_v1: { rpc: 't2_obyekt_odam_biriktir_v1' },
   /* Xarid oddiy yo'li (egasi 2026-12-14, 20270212009300): prorab so'rovi -> tasdiq -> sotib oldim (yetkazuvchi tizimda bo'lmasa ham)
      -> keldi (obyekt kirimi) -> to'landi belgisi. Har biri operation_id bilan idempotent; ruxsat va holat qoidalari RPC ichida. */
   zayavka_sorov_v1: { rpc: 't2_zayavka_sorov_v1' },
@@ -4023,6 +4024,9 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'maydon_hisobot_yubor_v1') {
         if (!id(so.hisobot_id)) return yomon('hisobot_id kerak');
         yuk = { ...asos, p_hisobot_id: id(so.hisobot_id) };
+      } else if (amal === 'maydon_odam_biriktir_v1') {
+        if (!id(so.obyekt_id) || !id(so.foydalanuvchi_id) || typeof so.biriktir !== 'boolean') return yomon('obyekt_id, foydalanuvchi_id va biriktir (true | false) kerak');
+        yuk = { ...asos, p_obyekt_id: id(so.obyekt_id), p_foydalanuvchi_id: id(so.foydalanuvchi_id), p_biriktir: so.biriktir };
       } else if (amal === 'maydon_kunlik_hisobot_v1') {
         if (!id(so.obyekt_id) || !SANA_RE.test(String(so.sana || ''))) return yomon('obyekt_id va sana kerak');
         const b = so.bolimlar && typeof so.bolimlar === 'object' && !Array.isArray(so.bolimlar) ? so.bolimlar as Record<string, unknown> : {};

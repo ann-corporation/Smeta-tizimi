@@ -9,6 +9,10 @@ vi.mock('../../api/t2-mindmap', () => ({
   sbMindmapGrafOl: vi.fn(async () => ({ ok: true, graf: API.graf })),
   sbMindmapMasul: vi.fn(async (kid: number, a: unknown) => { API.masul.push([kid, a]); return { ok: true }; }),
 }));
+const D = vi.hoisted(() => ({ javob: { ok: true, biriktiradi: false, odamlar: [] } as unknown, yozuv: [] as unknown[], natija: { ok: true } as unknown }));
+vi.mock('../../api/t2-maydon', async (asl) => ({ ...(await asl<typeof import('../../api/t2-maydon')>()),
+  obyektOdamlariOl: vi.fn(async () => D.javob), odamBiriktir: vi.fn(async (p: unknown) => { D.yozuv.push(p); return D.natija; }) }));
+vi.mock('../../umumiy/ui/Tasdiq', () => ({ tasdiqSora: vi.fn(async () => true) }));
 import { ObyektOdamTugmasi } from './ObyektOdamlar';
 
 const odam = (id: number, nom: string, rol: string) => ({ id: `foydalanuvchi:${id}`, tur: 'foydalanuvchi', nom, meta: { rol }, x: null, y: null });
@@ -18,7 +22,7 @@ const och = () => {
   render(<QueryClientProvider client={new QueryClient()}><ObyektOdamTugmasi oid={5} obyektNom="Anor" /></QueryClientProvider>);
   fireEvent.click(screen.getByTestId('obyekt-odam-tugma'));
 };
-beforeEach(() => { API.graf = GRAF; API.masul = []; K.joriy = { id: 1, rol: 'boss', permissions: ['company.member.manage'] }; });
+beforeEach(() => { API.graf = GRAF; API.masul = []; D.javob = { ok: true, biriktiradi: false, odamlar: [] }; D.yozuv = []; D.natija = { ok: true }; K.joriy = { id: 1, rol: 'boss', permissions: ['company.member.manage'] }; });
 afterEach(cleanup);
 
 describe('Obyektga odam biriktirish', () => {
@@ -51,6 +55,44 @@ describe('Obyektga odam biriktirish', () => {
     await screen.findByTestId('odam-faqat-korish');
     expect(screen.queryByTestId('odam-nomzodlar')).toBeNull();
     expect(screen.queryByRole('button', { name: /chiqarish/ })).toBeNull();
+  });
+  describe('prorab o‘z obyektida', () => {
+    const dala = (id: number, nom: string, rol: string, biriktirilgan: boolean, ozgartira_oladi: boolean) => ({ id, nom, rol, biriktirilgan, ozgartira_oladi });
+    beforeEach(() => {
+      K.joriy = { id: 1, rol: 'prorab', permissions: ['document.write'] };
+      API.graf = { ...GRAF, bogichlar: [13, 12, 14].map((id) => ({ manba: `foydalanuvchi:${id}`, maqsad: 'obyekt:5', tur: 'masul_obyekt', uzsa_boladi: false })) };
+      D.javob = { ok: true, biriktiradi: true, odamlar: [dala(11, 'Aliyev Sardor', 'usta', false, true), dala(13, 'Toshev Olim', 'brigadir', true, true), dala(12, 'Karimov Anvar', 'haydovchi', true, false), dala(15, 'Ketgan Usta', 'usta', false, false)] };
+    });
+    it('dala odamini o‘zi qo‘shadi: prorab yo‘li bilan, rahbar buyrug‘isiz', async () => {
+      och();
+      const royxat = await screen.findByTestId('odam-nomzodlar');
+      expect(royxat.textContent).toContain('Aliyev Sardor'); expect(royxat.textContent).not.toContain('Ketgan');
+      expect(screen.getByTestId('odam-rahbar-chiqargan').textContent).toContain('Ketgan Usta');
+      expect(screen.queryByRole('button', { name: 'Boshqa xodimlar ham' })).toBeNull();
+      fireEvent.click(within(royxat).getByRole('button', { name: /Aliyev Sardor/ }));
+      await waitFor(() => expect(D.yozuv).toEqual([{ kompaniyaId: 1, obyektId: 5, foydalanuvchiId: 11, biriktir: true }]));
+      expect(API.masul).toEqual([]);
+    });
+    it('faqat prorab qo‘shganini chiqaradi: rahbar biriktirgani va PTO da tugma yo‘q', async () => {
+      och();
+      await screen.findByTestId('odam-nomzodlar');
+      expect(screen.getAllByRole('button', { name: /chiqarish/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Toshev Olimni chiqarish']);
+      fireEvent.click(screen.getByRole('button', { name: 'Toshev Olimni chiqarish' }));
+      await waitFor(() => expect(D.yozuv).toEqual([{ kompaniyaId: 1, obyektId: 5, foydalanuvchiId: 13, biriktir: false }]));
+    });
+    it('server rad etsa sababi oddiy tilda chiqadi', async () => {
+      D.natija = { ok: false, code: 'RAHBAR_CHIQARGAN' }; och();
+      fireEvent.click(within(await screen.findByTestId('odam-nomzodlar')).getByRole('button', { name: /Aliyev Sardor/ }));
+      expect((await screen.findByRole('alert')).textContent).toContain('rahbar chiqargan');
+    });
+    it('biriktirilmagan prorab - nima qilishni o‘qiydi; ro‘yxat ochilmasa - qayta urinish; eski server - faqat ko‘rish', async () => {
+      D.javob = { ok: true, biriktiradi: false, odamlar: [] }; och();
+      expect((await screen.findByTestId('odam-faqat-korish')).textContent).toContain('Rahbar sizni biriktirsa'); cleanup();
+      D.javob = { ok: false, code: 'TARMOQ' }; och();
+      expect((await screen.findByRole('alert')).textContent).toContain('ochilmadi'); expect(screen.queryByTestId('odam-faqat-korish')).toBeNull(); cleanup();
+      D.javob = { ok: false, code: 'FUNKSIYA_YOQ' }; och();
+      expect((await screen.findByTestId('odam-faqat-korish')).textContent).toContain('direktor'); expect(screen.queryByTestId('odam-nomzodlar')).toBeNull();
+    });
   });
   it('usta tugmani ko‘rmaydi', () => {
     K.joriy = { id: 1, rol: 'usta', permissions: ['self.work.write'] };

@@ -1067,7 +1067,7 @@ export const onRequestPost: PagesFunction<{
       }
       if (so.soro === 'maydon_ol_v1') {
         const bolim = String((so as { bolim?: unknown }).bolim ?? '');
-        if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
+        if (!['brigadalar', 'davomat', 'prostoy', 'ishlar', 'ish_resurs', 'material', 'naryad_imzo', 'hisobotlar', 'hisobot', 'obyekt_odamlar'].includes(bolim)) return Response.json({ ok: false, error: "bolim noto'g'ri" });
         const xf = (so as { filtr?: unknown }).filtr;
         const f = xf && typeof xf === 'object' && !Array.isArray(xf) ? xf as Record<string, unknown> : {};
         const filtr: Record<string, string | number> = {};

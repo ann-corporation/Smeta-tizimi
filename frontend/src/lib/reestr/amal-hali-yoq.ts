@@ -54,6 +54,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   mindmap_bog_ochir: "Mindmap pult amali: lib/mindmap-pult.ts alohida reestr (4-qadamda birlashtiriladi)",
   mindmap_joylashuv_saqla: "Mindmap pult amali: lib/mindmap-pult.ts alohida reestr (4-qadamda birlashtiriladi)",
   mindmap_masul: "Mindmap pult amali: lib/mindmap-pult.ts alohida reestr (4-qadamda birlashtiriladi)",
+  maydon_odam_biriktir_v1: "Ko‘rish huquqini beradi: prorab odamni ko‘rib, obyekt sahifasidagi «Odam biriktirish» oynasida o‘zi tanlaydi, AI taklif qilmaydi",
   mindmap_tugun_ochir: "Mindmap pult amali: lib/mindmap-pult.ts alohida reestr (4-qadamda birlashtiriladi)",
   obuna_belgila_v1: "Billing/token: AI orqali bajarilmaydi (egasi/superadmin sahifasi)",
   platforma_narx_manba_bekor: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",

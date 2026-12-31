@@ -134,6 +134,18 @@ export const kunlikHisobotYoz = (p: { kompaniyaId: number; obyektId: number; san
 export const hisobotYubor = (p: { kompaniyaId: number; hisobotId: number; operationId?: string }) =>
   yoz('maydon_hisobot_yubor_v1', { kompaniya_id: p.kompaniyaId, hisobot_id: p.hisobotId, operation_id: p.operationId });
 
+/** Prorab o'z obyektiga biriktira oladigan dala odamlari. `biriktiradi: false` - bu obyekt unga biriktirilmagan (server hukmi). */
+export type ObyektDalaOdami = { id: number; nom: string; rol: string; biriktirilgan: boolean; ozgartira_oladi: boolean };
+export async function obyektOdamlariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ biriktiradi: boolean; odamlar: ObyektDalaOdami[] }>> {
+  const r = await ol(kompaniyaId, 'obyekt_odamlar', { obyekt_id: obyektId });
+  if (xatomi(r)) return r;
+  if (typeof r.biriktiradi !== 'boolean' || !massiv(r.odamlar)) return shakl;
+  return { ok: true, biriktiradi: r.biriktiradi, odamlar: r.odamlar.filter(obj).filter((o) => typeof o.id === 'number' && typeof o.nom === 'string' && typeof o.rol === 'string')
+    .map((o) => ({ id: o.id as number, nom: o.nom as string, rol: o.rol as string, biriktirilgan: o.biriktirilgan === true, ozgartira_oladi: o.ozgartira_oladi === true })) };
+}
+export const odamBiriktir = (p: { kompaniyaId: number; obyektId: number; foydalanuvchiId: number; biriktir: boolean; operationId?: string }) =>
+  yoz('maydon_odam_biriktir_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, foydalanuvchi_id: p.foydalanuvchiId, biriktir: p.biriktir, operation_id: p.operationId });
+
 /** Buyurtmachi tomoni: unga yuborilgan kunlik hisobotlar (ism, sabab, narx va ichki izohsiz). */
 export type KelganHisobot = {
   id: number; obyekt_id: number; obyekt: string; beruvchi: string; sana: string; raqam: string; versiya: number; yuborildi: string; odam_soni: number | null; odam_soat: number | null;
@@ -161,6 +173,12 @@ export const KOD_MATNI: Record<string, string> = {
   SHAKL: 'Server javobi kutilgan shaklda emas.',
   DOIRA_YOQ: 'Bu obyekt sizga biriktirilmagan.',
   OBYEKT_DOIRA: 'Bu obyekt sizga biriktirilmagan.',
+  OBYEKT_SIZGA_EMAS: 'Bu obyekt sizga biriktirilmagan. Rahbar sizni biriktirsa, dala odamlarini o‘zingiz qo‘shasiz.',
+  FAQAT_PRORAB: 'Bu yo‘l faqat obyekt prorabi uchun.',
+  DALA_ODAMI_EMAS: 'Faqat kompaniyadagi dala odamini biriktirasiz: usta, brigadir, ishchi, haydovchi, qorovul yoki geodezist.',
+  OZINI_MUMKIN_EMAS: 'O‘zingizni obyektga rahbar biriktiradi yoki chiqaradi.',
+  RAHBAR_BIRIKTIRGAN: 'Bu odamni rahbar biriktirgan. Chiqarishni undan so‘rang.',
+  RAHBAR_CHIQARGAN: 'Bu odamni obyektdan rahbar chiqargan. Qaytarishni undan so‘rang.',
   IKKI_IMZO_BIR_ODAM: 'Siz bu naryadga imzo qo‘ygansiz. Ikkinchi imzoni boshqa odam qo‘yadi.',
   IMZO_ORNI_BOSHQA: 'Bu o‘rin sizniki emas: usta usta o‘rnida, brigadir brigadir o‘rnida imzolaydi.',
   OBYEKT_BEGONA: 'Obyekt bu kompaniyaga tegishli emas.',

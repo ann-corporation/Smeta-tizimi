@@ -1617,6 +1617,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_maydon_hisobot_yubor_v1"
     },
     {
+      "amal": "maydon_odam_biriktir_v1",
+      "rpc": "t2_obyekt_odam_biriktir_v1"
+    },
+    {
       "amal": "zayavka_sorov_v1",
       "rpc": "t2_zayavka_sorov_v1"
     },

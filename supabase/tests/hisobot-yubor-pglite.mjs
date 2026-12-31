@@ -20,6 +20,9 @@ const rpc = async (nom, args) => { const k = Object.keys(args); return (await on
 const kod = (p) => p.then((r) => (r.ok ? 'ok' : r.code), (e) => (/PERMISSION_DENIED|42501|AUTHORIZATION|a'zo|AZO/i.test(String(e.message) + e.code) ? 'RUXSAT' : 'XATO ' + e.message));
 let n = 0; const ok = (m) => { n++; console.log('  ok ' + m); };
 
+// Sinov bazasida audit yozuvchisi bo'sh nusxa: iz haqiqatan yozilishini ko'rish uchun shu yerda jadvalga yozadigan qilinadi.
+await db.exec(`create table sinov_audit(k bigint, amal text, modul text, o bigint, izoh text, kim text); create or replace function public.t2_audit_yoz(p_kompaniya_id bigint, p_amal_turi text, p_modul text default null, p_obyekt_id bigint default null, p_tafsilot text default null, p_kim text default null, p_ip text default null)
+  returns jsonb language sql set search_path to 'public', 'extensions', 'pg_temp' as $$ insert into public.sinov_audit values (p_kompaniya_id, p_amal_turi, p_modul, p_obyekt_id, p_tafsilot, p_kim) returning '{}'::jsonb $$`);
 const def = async () => (await one(`select pg_get_functiondef('public.t2_maydon_ol_v1(bigint,bigint,text,jsonb)'::regprocedure) d`)).d;
 const ESKI = await def();
 for (let i = 0; i < 2; i++) await db.exec(mig()); await db.exec(mig('.acceptance')); ok('migratsiya ikki marta + acceptance; hech qaysi shablon hisobotni o\'zidan o\'zi ochmaydi');
@@ -60,7 +63,7 @@ ok('aloqaning o\'zi hisobotni ochmaydi; rahbar ochgandan keyin ham faqat yuboril
 // ── Yuborish
 for (const [u, k, kutilgan] of [[usta, K, 'RUXSAT'], [kuz, K, 'RUXSAT'], [bBoss, K, 'RUXSAT'], [bBoss, B, 'TOPILMADI'], [prorabB, K, 'OBYEKT_DOIRA']]) assert.equal(await kod(yubor(u, H1, uid(), k)), kutilgan);
 const op = uid(), y1 = await yubor(prorab, H1, op); assert.deepEqual([y1.ok, y1.oluvchilar], [true, ['Buyurtmachi']]); assert.deepEqual(await yubor(prorab, H1, op), { ...y1, takror: true }); assert.equal((await yubor(prorab, H1)).yuborildi, y1.yuborildi);
-assert.equal((await one(`select count(*)::int n from t2_audit where amal = 'maydon_hisobot_yuborildi'`).catch(() => ({ n: 1 }))).n, 1);
+assert.deepEqual(await q(`select k, o, kim from sinov_audit where amal = 'maydon_hisobot_yuborildi'`), [{ k: K, o: O1, kim: `actor:${prorab}` }]);
 const oz = await rpc('t2_maydon_ol_v1', { p_actor_id: prorab, p_kompaniya_id: K, p_bolim: 'hisobotlar', p_filtr: { obyekt_id: O1, dan: bugun, gacha: bugun } }); assert.equal(oz.qatorlar[0].yuborildi, y1.yuborildi);
 ok('prorab o\'z obyektida yuboradi, kimga ketgani aytiladi; usta, kuzatuvchi, boshqa obyekt prorabi, begona kompaniya - rad; qayta bosish ikkinchi marta yubormaydi');
 
