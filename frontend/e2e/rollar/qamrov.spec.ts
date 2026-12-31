@@ -123,13 +123,13 @@ test.describe('M-29', () => {
     const excel = page.getByRole('button', { name: /Excel М-29/ });
     await excel.click();
     await expect(page.getByText(/Token yetmaydi/).first()).toBeVisible();
-    /* Faqat token hisobi o'rniga soxta javob: fayl brauzerda yasaladi va haqiqatan tushadi. */
+    await sog(k);
+    /* Faqat token hisobi o'rniga soxta javob: fayl brauzerda yasaladi va haqiqatan tushadi. Diskka nusxa bu yerda sinalmaydi (sahnada fayl ombori yo'q). */
     await page.route('**/api/sb-yoz', (r) => (/"token_(sarfla|yakunla)_v1"/.test(r.request().postData() ?? '') ? r.fulfill({ json: { ok: true, sarflandi: 0, bepul_takror: true } }) : r.fallback()));
     const tushdi = page.waitForEvent('download', { timeout: 30_000 });
     await excel.click();
     const fayl = await tushdi; const yol = await fayl.path();
     expect(fayl.suggestedFilename()).toMatch(/\.xlsx$/); expect(statSync(yol).size).toBeGreaterThan(5000);
-    await sog(k);
   });
 });
 
