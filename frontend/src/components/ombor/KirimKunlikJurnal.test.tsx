@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { KirimKunlikJurnal } from './KirimKunlikJurnal';
+import { harakatHujjatiQuruvchi, KirimKunlikJurnal } from './KirimKunlikJurnal';
 
 const api = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('../../api/supabase', () => ({ sbOqi: api.read }));
@@ -27,6 +27,14 @@ describe('KirimKunlikJurnal', () => {
       ustunlar: expect.stringContaining('yaratildi,kim,manba,m29_hujjat_id'),
       tartib: 'yaratildi.desc,id.desc',
     }));
+  });
+
+  it('yetkazuvchiga qaytarish (minus kirim) «KELDI» emas, М-4 hujjatiga kirmaydi', async () => {
+    api.read.mockResolvedValue({ ok: true, qatorlar: [row({ id: 95, operatsiya: 'prixod', holat: 'faol', obyomi: -3 })] });
+    render(<KirimKunlikJurnal kompaniyaId={17} obyektId={41} />);
+    expect(await screen.findByText('Yetkazuvchiga qaytarish')).toBeTruthy(); expect(screen.queryByText('KELDI')).toBeNull();
+    const k = { kompaniyaNomi: 'Sinov', obyektNomi: 'Maktab' } as never; const kirim = row({ id: 1, operatsiya: 'prixod', holat: 'faol', obyomi: 10 }) as never, minus = row({ id: 2, operatsiya: 'prixod', holat: 'faol', obyomi: -3 }) as never;
+    expect(harakatHujjatiQuruvchi(minus, [kirim, minus], k)).toBeNull(); expect(JSON.stringify(harakatHujjatiQuruvchi(kirim, [kirim, minus], k)!())).not.toContain('-3');
   });
 
   it('ignores a late response from the previous company/object scope', async () => {

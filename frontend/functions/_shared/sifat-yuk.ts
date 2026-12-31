@@ -25,6 +25,8 @@ function oq(x: unknown, kalitlar: readonly string[], n = 300): Yuk | null {
 
 const NAZORAT_KALIT = ['natija', 'izoh', 'rad_miqdor', 'yetkazuvchi_hujjat', 'yetkazuvchi_hujjat_sana', 'sertifikat_turi', 'sertifikat_raqam',
   'sertifikat_sana', 'sertifikat_bergan', 'sertifikat_amal_gacha', 'tekshirdi_fio', 'tekshiruv_sana', 'lab_namuna'] as const;
+/** Qaytarish dalolatnomasi (20270303132000). Bo'sh maydonni baza nazorat va xarid yozuvidan oladi. */
+const QAYTARISH_KALIT = ['talab', 'sana', 'sabab', 'yetkazuvchi', 'yuk_xati', 'yuk_xati_sana', 'topshirdi_fio', 'qabul_fio'] as const;
 const SXEMA_KALIT = ['nom', 'raqam', 'varaq', 'sana', 'chizdi_fio', 'tekshirdi_fio'] as const;
 const CHETLANISH_KALIT = ['nom', 'loyiha', 'haqiqiy', 'birlik', 'dopusk_minus', 'dopusk_plus'] as const;
 const GEODEZ_KALIT = ['tur', 'raqam', 'sana', 'joy', 'asbob_nom', 'asbob_raqam', 'asbob_tekshiruv_sana', 'asbob_amal_gacha', 'dopusk_plan_mm',
@@ -35,6 +37,7 @@ const IMZO_ROLLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'texnadzor', 'loy
 export const SIFAT_AMALLAR = {
   sklad_kirish_nazorat_yoz_v1: 't2_sklad_kirish_nazorat_yoz_v1',
   sklad_kirish_nazorat_yop_v1: 't2_sklad_kirish_nazorat_yop_v1',
+  yetkazuvchiga_qaytar_v1: 't2_yetkazuvchiga_qaytar_v1',
   aosr_ijro_sxema_yoz_v1: 't2_aosr_ijro_sxema_yoz_v1',
   aosr_ijro_geodez_yoz_v1: 't2_aosr_ijro_geodez_yoz_v1',
   aosr_ijro_bekor_v1: 't2_aosr_ijro_bekor_v1',
@@ -64,6 +67,11 @@ export function sifatYuk(amal: SifatAmal, so: So, actorId: number): Yuk | string
       const nid = id(so.nazorat_id); const sabab = typeof so.sabab === 'string' ? so.sabab.trim() : '';
       if (!nid || !['qaytarildi', 'bekor'].includes(String(so.yop_amal)) || sabab.length < 3) return 'Yozuv, amal (qaytarildi | bekor) va sabab kerak';
       return { ...bosh, p_nazorat_id: nid, p_amal: so.yop_amal, p_sabab: sabab.slice(0, 1000), p_operation_id: op };
+    }
+    case 'yetkazuvchiga_qaytar_v1': {
+      const nid = id(so.nazorat_id); const m = oq(so.malumot ?? {}, QAYTARISH_KALIT, 1000);
+      if (!nid || !m || !['almashtirish', 'pul', 'kelishiladi'].includes(String(m.talab))) return 'Yozuv va talab (almashtirish | pul | kelishiladi) kerak';
+      return { ...bosh, p_nazorat_id: nid, p_malumot: m, p_operation_id: op };
     }
     case 'aosr_ijro_sxema_yoz_v1': {
       const oid = id(so.obyekt_id); const aid = ixtiyoriyId(so.aosr_id); const qid = ixtiyoriyId(so.qator_id); const did = ixtiyoriyId(so.document_id);

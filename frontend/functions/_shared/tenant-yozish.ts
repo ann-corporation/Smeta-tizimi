@@ -42,6 +42,7 @@ export const ID_JADVAL: Readonly<Record<string, string>> = {
   p_naryad_id: 't2_naryad',
   /* Buyurtma (20261108410000): p_qatorlar[].zayavka_id (t2_erp_taminot) shlyuzda ham kompaniya bo'yicha tekshiriladi (RPC faqat FK tekshiradi). */
   p_zayavka_id: 't2_erp_taminot',
+  p_nazorat_id: 't2_sklad_kirish_nazorat', // rad qarorini yopish va yetkazuvchiga qaytarish
 };
 /** Massiv argumentlar. */
 export const IDLAR_JADVAL: Readonly<Record<string, string>> = { p_aosr_ids: 't2_aosr', p_qator_ids: 't2_qator', p_obyektlar: 't2_obyekt', p_birlik_ids: 't2_sotuv_birlik' };

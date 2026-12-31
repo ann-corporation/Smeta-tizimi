@@ -37,6 +37,10 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'xavfsizlik.yangi_qurilma': 'Yangi qurilmadan kirildi',
   'hse.guvohnoma_yaqin': 'Guvohnoma yoki tibbiy ko‘rik muddati yaqinlashmoqda',
   'hse.guvohnoma_tugadi': 'Guvohnoma yoki tibbiy ko‘rik muddati tugadi',
+  'taminot.kechikdi': 'So‘ralgan material muddatida yetib kelmadi',
+  'buyurtma.kechikdi': 'Buyurtmaning yetkazish muddati o‘tdi',
+  'buyurtma.topshirish_kechikdi': 'Xaridorga yetkazish muddati o‘tdi',
+  'yuk.kechikdi': 'Yuk belgilangan muddatda yetib bormadi',
   'darvoza.hodisa': 'Darvozadan xavf haqida xabar keldi',
   'darvoza.material_toxtatildi': 'Darvozada propuski yo‘q material to‘xtatildi',
   'darvoza.yuk_keldi': 'Kutilgan yuk darvozaga keldi',
@@ -82,6 +86,10 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     const bitim = musbatId(p.bitim_id);
     return bitim ? `/admin/bitimlar?bitim=${bitim}` : '/admin/bitimlar';
   }
+  if (b.mavzu === 'taminot.kechikdi') return '/admin/xarid';
+  if (b.mavzu === 'buyurtma.kechikdi') return '/admin/logistika';
+  if (b.mavzu === 'buyurtma.topshirish_kechikdi') return '/admin/yetkazuvchi';
+  if (b.mavzu === 'yuk.kechikdi') { const id = musbatId(p.yuk_id); return id ? `/admin/yuk-birjasi?id=${id}` : '/admin/yuk-birjasi'; }
   if (b.mavzu.startsWith('darvoza.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/darvoza?obyekt=${ob}` : '/admin/darvoza'; }
   if (b.mavzu === 'xavfsizlik.yangi_qurilma') return '/admin/akkaunt?bolim=xavfsizlik';
   if (b.mavzu.startsWith('hse.')) return '/admin/hr?tab=mehnat&bolim=guvohnoma';
