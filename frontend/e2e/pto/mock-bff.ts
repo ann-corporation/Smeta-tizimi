@@ -12,11 +12,21 @@ export type SoroqLog = { method: string; yol: string; tana: Record<string, unkno
 export const KOMPANIYA_ID = 7;
 export const OBYEKT_ID = 1001;
 
+/**
+ * Sinov soati: brauzer sahifasi SHU vaqtda yashaydi, haqiqiy kalendar emas. Soxta serverdagi oy va sanalar ham shundan hisoblanadi,
+ * shuning uchun yil yoki oy almashganda sinov o'zidan-o'zi yiqilmaydi. Boshqa vaqt kerak bo'lsa: `MockSozlama.soat`.
+ */
+export const SINOV_SOATI = '2026-12-28T14:00:00+05:00';
+/** Vaqtning Toshkentdagi oyi «YYYY-MM» (ilova va server oyni Toshkent vaqti bilan oladi). Ilova kodi ataylab chaqirilmaydi. */
+export const toshkentOyi = (soat: string): string => new Date(Date.parse(soat) + 5 * 3600_000).toISOString().slice(0, 7);
+
 export type MockHolat = {
   jadvallar: Record<string, Qator[]>;
   log: SoroqLog[];
   /** Hech kimga mos kelmagan so'rovlar (yozish bo'lsa test yiqiladi). */
   mosKelmadi: SoroqLog[];
+  /** Sahifa va soxta server soati (ISO). */
+  soat: string;
 };
 
 export type MockSozlama = {
@@ -27,6 +37,8 @@ export type MockSozlama = {
   /** boshqa GET/POST yo'llar: `/api/<nom>` -> JSON. */
   yol?: Record<string, (tana: Record<string, unknown> | null, url: URL, h: MockHolat) => unknown>;
   jadvallar: Record<string, Qator[]>;
+  /** Sinov soati (ISO, vaqt mintaqasi bilan); berilmasa SINOV_SOATI. */
+  soat?: string;
 };
 
 /** PostgREST uslubidagi eng sodda filtr: `ustun=eq.5&id=gt.3` (faqat shu loyihada ishlatiladigan operatorlar). */
@@ -70,7 +82,9 @@ function tartibla(qatorlar: Qator[], tartib: string | undefined): Qator[] {
 }
 
 export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHolat> {
-  const h: MockHolat = { jadvallar: structuredClone(s.jadvallar), log: [], mosKelmadi: [] };
+  const h: MockHolat = { jadvallar: structuredClone(s.jadvallar), log: [], mosKelmadi: [], soat: s.soat ?? SINOV_SOATI };
+  // Soat belgilanadi, lekin to'xtamaydi: taymerlar odatdagidek yuradi, sahifa almashganda ham saqlanadi.
+  await page.clock.setSystemTime(new Date(h.soat));
   const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
   // Faqat /api/... (dev serverda /src/api/*.ts modullari ham **/api/** ga mos kelardi).
