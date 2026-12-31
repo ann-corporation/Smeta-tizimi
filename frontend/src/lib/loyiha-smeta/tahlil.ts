@@ -7,7 +7,7 @@ import { PROFILLAR, profilBilanOqi, profilSahifagaMos, type Element, type Profil
 import { satrdanOqi } from './satr';
 
 const BELGI_PREFIKS = ['КЖ', 'КР', 'КМ', 'КД', 'АР', 'АС', 'ГП', 'ЭО', 'ЭМ', 'ЭС', 'ВК', 'ОВ', 'ТХ', 'СС', 'ПБ', 'ТС', 'АУПТ', 'ПОС'];
-const LATIN_KIRILL: Record<string, string> = { K: 'К', P: 'Р', R: 'Р', A: 'А', E: 'Э', O: 'О', B: 'В', C: 'С', M: 'М', X: 'Х', T: 'Т', H: 'Н', J: 'Ж' };
+export const LATIN_KIRILL: Record<string, string> = { K: 'К', P: 'Р', R: 'Р', A: 'А', E: 'Э', O: 'О', B: 'В', C: 'С', M: 'М', X: 'Х', T: 'Т', H: 'Н', J: 'Ж' };
 
 /** «kr 5» / «КР-5» / «KR-5.1» -> «КР-5» (kirill, bosh harf, tire); varaq belgisini yagona kalitga keltiradi. */
 export function varaqKalit(s: string): string {
