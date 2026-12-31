@@ -38,13 +38,13 @@ const HAJMIY = /^(?:подстил|щебен|щебн|грав|песк|пес�
 /** «1. Затирка 2. Окраска», «Штукатурка, шпаклевка, окраска ВД» -> alohida ishlar; satrga sig'may uzilgan yozuv ulanadi. */
 export function pardozBolaklari(matn: string): string[] {
   const satr = matn.split('\n').map(toza).filter(Boolean), out: string[] = [];
-  for (const s of satr) {
+  for (const [n, s] of satr.entries()) {
     const raqamli = /^(?:\d{1,2}[.)]|[-–—•])\s*(?=\p{L})/u.test(s);
     for (const [i, b] of s.split(/(?<=\p{L}[^.,;]*)\s+(?=\d{1,2}[.)]\s*\p{Lu})|;\s*|,\s+(?=\p{L})/u).entries()) {
       const x = toza(b.replace(/^(?:\d{1,2}[.)]|[-–—•])\s*(?=\p{L})/u, '').replace(/[,;.\s]+$/u, ''));
       if (!x) continue;
-      const alohida = !out.length || (i === 0 ? raqamli || /^\p{Lu}/u.test(x) || (PARDOZ.test(soz(x)) && /[,;.]$/u.test(satr[satr.indexOf(s) - 1] ?? '')) : PARDOZ.test(soz(x)) || /^\d{1,2}[.)]/.test(b));
-      if (alohida) out.push(x); else out[out.length - 1] += `${i === 0 ? ' ' : ', '}${x}`;
+      const alohida = !out.length || (i === 0 ? raqamli || /^\p{Lu}/u.test(x) || (PARDOZ.test(soz(x)) && /[,;.]$/u.test(satr[n - 1] ?? '')) : PARDOZ.test(soz(x)) || /^\d{1,2}[.)]/.test(b));
+      if (alohida) out.push(x); else out[out.length - 1] += `${i === 0 && !/,$/u.test(satr[n - 1] ?? '') ? ' ' : ', '}${x}`;
     }
   }
   return out;

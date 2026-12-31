@@ -6,6 +6,8 @@
   "base_sha": "2595b077",
   "status": "ready_for_review",
   "owns": [
+    "frontend/e2e/studio/loyiha-fixture.ts",
+    "frontend/e2e/studio/loyiha-jadval.spec.ts",
     "frontend/src/admin/sahifalar/F2ImportV3.tizim.test.tsx",
     "frontend/src/admin/sahifalar/F2ImportV3.tsx",
     "frontend/src/admin/sahifalar/F2SonSavollari.test.tsx",

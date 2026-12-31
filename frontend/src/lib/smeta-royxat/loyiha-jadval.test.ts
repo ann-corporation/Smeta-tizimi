@@ -48,6 +48,7 @@ describe('pardoz vedomosti', () => {
   it('yozuvni bo‘laklash va qidiruv iborasi', () => {
     expect(pardozBolaklari('1. Затирка 2. Окраска ВД, цвет белый')).toEqual(['Затирка', 'Окраска ВД, цвет белый']);
     expect(pardozBolaklari('Керамическая плитка\nна высоту 1,8 м')).toEqual(['Керамическая плитка на высоту 1,8 м']);
+    expect(pardozBolaklari('Окраска ВД,\nцвет белый')).toEqual(['Окраска ВД, цвет белый']);
     expect(['Краска ВД', 'Обои', 'Плитка', 'Окраска стен ВД'].map(n => pardozIborasi(n, 'Стены'))).toEqual(['Окраска стен: Краска ВД', 'Оклейка обоями стен: Обои', 'Облицовка стен: Плитка', 'Окраска стен ВД']);
   });
 });
