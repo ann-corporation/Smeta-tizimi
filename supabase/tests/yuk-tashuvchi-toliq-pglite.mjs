@@ -230,6 +230,9 @@ await q(`insert into t2_foydalanuvchi(id, ism, login) values (7, 'Yangi Akkaunt'
 eq((await rpc('t2_yb_haydovchi_bogla_v1', 2, op(), { haydovchi_karta_id: H7, login: 'yangi' })).ok, true);
 eq((await q('select haydovchi_id::int h, haydovchi_karta_id k, karta_ism i from t2_yb_bron where id=$1', [B3]))[0], { h: 7, k: null, i: null });
 eq((await rpc('t2_yb_p2_reys_v1', 7)).bronlar.map((x) => [Number(x.id), x.mening]), [[Number(B3), true]]);
+/* Firma tayinlagan haydovchi o'z reysida narxni ko'rmaydi (0 emas, null); dispetcher ko'radi. */
+eq((await rpc('t2_yb_p2_reys_v1', 7)).bronlar.map((x) => [x.narx_qqs_siz, x.pul_korinadi]), [[null, false]]);
+{ const x = (await rpc('t2_yb_p2_reys_v1', 2)).bronlar.find((z) => Number(z.id) === Number(B3)); eq([Number(x.narx_qqs_siz) > 0, x.pul_korinadi], [true, true]); }
 eq((await q(`select meta->>'sabab' s from t2_yb_hodisa where bron_id=$1 and tur='tayinlandi' order by id desc limit 1`, [B3]))[0].s, 'akkaunt_boglandi');
 /* Profilni ochgan odam firmadan chiqdi: park, haq, reyslar, telefon ko'rinmaydi; ikkinchi dispetcher ishlayveradi. */
 await q(`update t2_azolik set holat='nofaol' where kompaniya_id=20 and foydalanuvchi_id=2`);

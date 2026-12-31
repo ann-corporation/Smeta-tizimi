@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../_shared/auth', () => ({ tekshir: async () => ({ foydalanuvchi_id: 7 }) }));
 import { onRequestPost } from './yuk-tashish';
+import { YT_XATO } from '../../src/api/t2-yuk-tashish';
 
 const chaqir = async (so: unknown, yol: Response) => {
   vi.stubGlobal('fetch', vi.fn(async (u: string) => (String(u).includes('/rpc/') ? Response.json({ ok: true, yuklar: [{ id: 1, a_lat: 41.3, a_lng: 69.2 }] }) : yol.clone())));
@@ -21,6 +22,14 @@ describe('profil qo‘riqchisi xatosi', () => {
     expect(await saqla({ code: 'P0001', message: 'YB_FIRMA_BOR' })).toEqual([409, 'YB_FIRMA_BOR']);
     expect(await saqla({ code: 'P0001', message: 'YB_PROFIL_REYSLI' })).toEqual([409, 'YB_PROFIL_REYSLI']);
     expect(await saqla({ code: 'P0001', message: 'ichki matn' })).toEqual([500, 'SERVER_XATO']);
+  });
+  it('qat’iy narxli yukni olishdagi rad: sababi keladi (sig‘im, mashina, band), begona matn chiqmaydi', async () => {
+    for (const kod of ['SIGIM_YETMAYDI', 'MASHINA_KERAK', 'HOLAT', 'TASHUVCHI_BLOKLANGAN']) {
+      expect(await saqla({ code: 'P0001', message: 'YB_BRON_RAD:' + kod })).toEqual([409, kod]);
+      expect(YT_XATO[kod], kod).toBeTruthy();
+    }
+    for (const m of ['YB_BRON_RAD:', 'YB_BRON_RAD:select 1', 'YB_BRON_RAD:' + 'A'.repeat(60)]) expect(await saqla({ code: 'P0001', message: m })).toEqual([500, 'SERVER_XATO']);
+    expect(await saqla({ code: 'XX000', message: 'YB_BRON_RAD:HOLAT' })).toEqual([500, 'SERVER_XATO']);
   });
 });
 

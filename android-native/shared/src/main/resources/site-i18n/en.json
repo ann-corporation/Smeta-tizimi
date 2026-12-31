@@ -15183,6 +15183,7 @@
 "Reys ma‘lumoti hozir mavjud emas.":"Trip data is not available right now.",
 "Reys narxi":"Trip price",
 "Reys narxi kiritilmagan.":"The trip price is not set.",
+"Reys narxini firma dispetcheri ko‘radi. Sizda reyslar soni va yo‘li turadi.":"The firm dispatcher sees the trip price. You see the number of trips and the route.",
 "Reys qadamlarini belgilab borasiz va yetkazganingizni foto bilan tasdiqlaysiz.":"Mark the trip steps and confirm delivery with a photo.",
 "Reys tanlanmagan":"No trip selected",
 "Reys topilmadi yoki sizga ko‘rinmaydi":"Trip not found or not visible to you",

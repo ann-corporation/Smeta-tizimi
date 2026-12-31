@@ -85,6 +85,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       const e = await r.json().catch(() => null) as { code?: string; message?: string } | null;
       /* Profil qo'riqchisi (20270303130000): takror firma yoki reysi bor profilni aylantirish — sababi aytiladi. */
       if (e?.code === 'P0001' && (e.message === 'YB_FIRMA_BOR' || e.message === 'YB_PROFIL_REYSLI')) return json({ ok: false, code: e.message }, 409);
+      /* Qat'iy narxli yukni olishda bron rad etilsa (sig'im, mashina, band) RPC hamma yozuvni qaytaradi va sababini shu xabarda beradi. */
+      const bronRad = e?.code === 'P0001' ? /^YB_BRON_RAD:([A-Z][A-Z_]{1,39})$/.exec(e.message ?? '')?.[1] : undefined;
+      if (bronRad) return json({ ok: false, code: bronRad }, 409);
       const st = xatoHolati(e?.code);
       return json({ ok: false, code: st === 403 ? 'PERMISSION_DENIED' : st === 404 ? 'YB_TASHUVCHI_YOQ' : 'SERVER_XATO' }, st);
     }

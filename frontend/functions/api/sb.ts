@@ -31,6 +31,7 @@ import { boshlangichReja, oraliqgaQosh, prefiksYigi, qaytaBol } from '../_shared
 /* Ota yozuv kompaniyasi (60 s kesh) — `_shared/ota-kompaniya` (obyekt-paket.ts bilan umumiy). */
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { versiyaFiltri } from '../_shared/versiya-oqish';
+import { transportOqishi, transportPulTozala } from '../_shared/transport-oqish';
 
 /* Faqat shu jadvallar o'qiladi. Yangi jadval kerak bo'lsa SHU YERGA va `_shared/tenant-oqish.ts` dagi
    OQISH_SIYOSATI ga (aniq izolyatsiya siyosati bilan) qo'shiladi — ikkalasi bir xil bo'lishi testda majburiy.
@@ -180,7 +181,7 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
+      const permission=transportOqishi(so.soro)??(so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so));
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
     }
 
@@ -1123,6 +1124,8 @@ export const onRequestPost: PagesFunction<{
          o'zidan (t2_platforma_superadmin(actor)) — superadmin bo'lmaganga javob SERVERDA tozalanadi. */
       if (so.soro === 'token_holat_v1' && (natija as { superadmin?: unknown } | null)?.superadmin !== true) natija = tokenHolatTozala(natija);
       /* Egasi 18.12: obuna — mijozga faqat foiz, vaqt, reja nomi va narx (QQS siz). Limit token soni / tannarx hech kimga (oq ro'yxat). */
+      /* Haydovchi o'z reysini ko'radi, narx va tannarxni emas. */
+      natija = transportPulTozala(so.soro, natija, Number(q.get('p_kompaniya_id')), sess);
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
       if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);

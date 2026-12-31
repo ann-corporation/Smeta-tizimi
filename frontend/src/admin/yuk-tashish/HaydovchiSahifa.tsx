@@ -146,6 +146,8 @@ export default function HaydovchiSahifa() {
 
   const mashinaTayyor = mashinalar.some((m) => m.holat === 'faol' && m.yuk_t != null);
   const yakunlangan = bronlar.filter((b) => b.holat === 'yetkazildi' || b.holat === 'yopildi');
+  /* Firma tayinlagan haydovchi: hamma reysida narx yopiq (server beradi) — daromad kartasi 0 yoki chiziqcha ko'rsatmaydi. */
+  const narxYopiq = yakunlangan.length > 0 && yakunlangan.every((b) => b.pul_korinadi === false);
 
   const rozilikK = bor('yuklar', 'reys') && rozilik == null && (faol || onlayn || liniyaKutadi) && <JoyRozilikKarta onJavob={(v) => { rozilikYoz(v); setRozilik(v); setLiniyaKutadi(false); if (liniyaKutadi) void holatBer(true); else if (v === 'ha') void qurilmaJoy(); }} />;
   /* Xaritadan keyingi bo'laklar: har tabda faqat o'z ishi, oddiy qobiqda hammasi bir varaqda. */
@@ -156,13 +158,13 @@ export default function HaydovchiSahifa() {
     {tab === 'reys' && yakunlangan.length > 0 && <OtganReyslar reyslar={yakunlangan} />}
     {bor('daromad') && <section aria-label={t('Daromad')} className="dz-karta flex flex-col gap-3">
       {menyu}
-      <DaromadKarta reyslar={yakunlangan} />
+      {narxYopiq ? <p className="dz-izoh m-0">{t('Reys narxini firma dispetcheri ko‘radi. Sizda reyslar soni va yo‘li turadi.')}</p> : <DaromadKarta reyslar={yakunlangan} />}
       <h2 className="dz-sarlavha">{t('Yetkazilgan reyslar')} ({yakunlangan.length})</h2>
       {yakunlangan.length === 0 && <p className="dz-izoh">{t('Hali yetkazilgan reys yo‘q.')}</p>}
       {yakunlangan.length > 0 && <ul className="dz-royxat">
-        {yakunlangan.map((b) => <li key={b.id} {...bog(() => reysNusxaBandlari(b), { nom: b.yuk })} className="dz-qator"><span className="dz-avatar dz-avatar--ok dz-avatar--kichik"><Check aria-hidden="true" className="!h-4 !w-4" /></span><span className="dz-qator__o break-words text-[15px] font-medium">{b.yuk}</span><span className="text-right text-[15px] font-semibold"><FmtN val={b.narx_qqs_siz} /><span className="dz-izoh block font-normal">{t('QQS siz')}</span></span></li>)}
+        {yakunlangan.map((b) => <li key={b.id} {...bog(() => reysNusxaBandlari(b), { nom: b.yuk })} className="dz-qator"><span className="dz-avatar dz-avatar--ok dz-avatar--kichik"><Check aria-hidden="true" className="!h-4 !w-4" /></span><span className="dz-qator__o break-words text-[15px] font-medium">{b.yuk}</span>{b.pul_korinadi !== false && <span className="text-right text-[15px] font-semibold"><FmtN val={b.narx_qqs_siz} /><span className="dz-izoh block font-normal">{t('QQS siz')}</span></span>}</li>)}
       </ul>}
-      <p className="dz-izoh">{t('Daromad hisobi: tomonlar kelishgan narx, QQS siz. To‘lov platformada ushlanmaydi — to‘lov holati tomonlar o‘rtasida.')}</p>
+      {!narxYopiq && <p className="dz-izoh">{t('Daromad hisobi: tomonlar kelishgan narx, QQS siz. To‘lov platformada ushlanmaydi — to‘lov holati tomonlar o‘rtasida.')}</p>}
     </section>}
     {(tab === 'men' || (tab == null && mashinaTayyor)) && <Mashinalarim profil={profil} mashinalar={mashinalar} onYangila={yangila} />}
     {tab === 'men' && tor && <HaydovchiMen telefon={profil.telefon} faqat={tor.faqat} onOddiy={tor.yop} />}
@@ -364,7 +366,7 @@ export function ReysKarta({ bron, onYangila, nomidan }: { bron: MenikiBron; onYa
       <ReysQaydQatori qayd={qayd} />
       {qadam !== 'yetkazdi' && qadam !== 'keldi' && <NavigatorTugma katta nuqtalar={[manzil.p, ...(manzil.p ? manzil.yoldagilar : [])]} nom={manzil.nom} />}
       <div {...bog(reysBandlari, { nom: bron.yuk })} className="dz-karta flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-4"><div className="min-w-0 flex-1"><YolChizigi a={bron.a_nom} b={bron.b_nom} /></div><p className="m-0 shrink-0 text-right"><NarxKatta kichik qiymat={bron.narx_qqs_siz} /></p></div>
+        <div className="flex items-start justify-between gap-4"><div className="min-w-0 flex-1"><YolChizigi a={bron.a_nom} b={bron.b_nom} /></div>{bron.narx_qqs_siz != null && <p className="m-0 shrink-0 text-right"><NarxKatta kichik qiymat={bron.narx_qqs_siz} /></p>}</div>
         {ega && (ega.nom || ega.telefon) && <div className="flex items-center gap-3 border-t border-border pt-4" data-testid="reys-egasi"><Avatar nom={ega.nom} /><span className="min-w-0 flex-1"><span className="dz-izoh block">{t('Yuk egasi')}</span><b className="block break-words text-[15px] font-semibold leading-5">{ega.nom ?? '—'}</b></span>{ega.telefon && <a className="dz-btn dz-btn--kichik dz-btn--yumshoq shrink-0" href={`tel:${ega.telefon.replace(/[^+\d]/g, '')}`}><Phone aria-hidden="true" />{t('Qo‘ng‘iroq')}</a>}</div>}
       </div>
       {joriyBekat && (

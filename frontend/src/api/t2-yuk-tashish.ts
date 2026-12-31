@@ -22,7 +22,7 @@ export type YaqinYuk = {
   narx_taklif_qqs_siz: number | null; qqs_foiz: number; holat: string; joydan_km: number;
 };
 export type MenikiBron = {
-  id: number; yuk_id: number; holat: string; qadam: YtQadam; narx_qqs_siz: number; yuk: string; a_nom: string | null; b_nom: string | null;
+  id: number; yuk_id: number; holat: string; qadam: YtQadam; /** null va pul_korinadi=false: firma tayinlagan haydovchiga narx berilmaydi. */ narx_qqs_siz: number | null; pul_korinadi?: boolean; yuk: string; a_nom: string | null; b_nom: string | null;
   a_lat: number | null; a_lng: number | null; b_lat: number | null; b_lng: number | null; yetkazildi_vaqt: string | null; baholangan: boolean;
   haydovchi_id: number | null; haydovchi: string | null; mening: boolean; buyurtma_id: number | null;
   /** Akkauntsiz haydovchi (kartochka, 20270303130000): qadamlarni dispetcher uning nomidan belgilaydi. */ haydovchi_karta_id?: number | null;

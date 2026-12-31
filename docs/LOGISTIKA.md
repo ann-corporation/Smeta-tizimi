@@ -51,6 +51,7 @@ Kelgan buyurtmalar, o'z mashinasi va haydovchisini biriktirish, hujjatlar — **
 | Firma ochish | «Tashuvchi» tabida: nom kompaniyadan, birinchi mashina | bor (oldin firma profilini ochadigan ekran yo'q edi) |
 | Haydovchi | ism va telefon; login ixtiyoriy. Son hamma joyda bitta ta'rifdan (`firmaHaydovchilari`) | bor |
 | Akkauntsiz haydovchini reysga tayinlash, qadamni uning nomidan belgilash (kim belgilagani yoziladi) | reys qatorida «Qadamni belgilash» | yozilgan, `20270303130000` **qo'llanmagan** — qo'llanguncha sababi ko'rsatiladi |
+| Haydovchi va pul | firma reysida narxni firma dispetcheri ko'radi, haydovchi yo'l va reys sonini (server narxni bermaydi, `pul_korinadi`). Yakka tashuvchi o'z narxini ko'radi. Haydovchi firma transportidagi o'z ishlarini o'qiydi, tannarx va reys puli unga yuborilmaydi | yozilgan; reys kartasi `20270303130000` bilan |
 | Menga kim qancha to'laydi | mijoz bo'yicha kelishilgan summa (QQS siz, QQS alohida) | o'sha migratsiyada. To'lov tushgani tizimda saqlanmaydi — ekran shuni ochiq aytadi |
 | Bepul savollar | faol reys, bo'sh mashina, hujjat muddati | bor (modelsiz) |
 

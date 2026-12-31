@@ -139,16 +139,19 @@ begin
 end $$;
 
 -- Reyslar: tayinlangan haydovchi, yakka egasi yoki firmaning hozirgi dispetcheri.
+-- Narx: yakka egasi va firma dispetcheriga. Firma tayinlagan haydovchiga NULL va pul_korinadi=false (docs/YUK_TAKSI.md; reys hujjati t2_yb_hujjat_ol_v1 bilan bir xil qoida).
 create or replace function public.t2_yb_p2_reys_v1(p_actor_id bigint)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   if p_actor_id is null or not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then raise exception 'PERMISSION_DENIED' using errcode = '42501'; end if;
   return jsonb_build_object('ok', true, 'bronlar', coalesce((select jsonb_agg(z order by z.id desc) from (
-    select b.id, b.yuk_id, b.holat, b.qadam, b.narx_qqs_siz, y.nom as yuk, y.a_nom, y.b_nom, y.a_lat, y.a_lng, y.b_lat, y.b_lng, b.yetkazildi_vaqt, b.haydovchi_id,
+    select b.id, b.yuk_id, b.holat, b.qadam, case when p.kor then b.narx_qqs_siz end as narx_qqs_siz, p.kor as pul_korinadi,
+      y.nom as yuk, y.a_nom, y.b_nom, y.a_lat, y.a_lng, y.b_lat, y.b_lng, b.yetkazildi_vaqt, b.haydovchi_id,
       (select f.ism from public.t2_foydalanuvchi f where f.id = b.haydovchi_id) as haydovchi, y.buyurtma_id,
       public._t2_yb_p2_bron_ruxsat(b, p_actor_id) as mening,
       exists (select 1 from public.t2_yb_baho h where h.bron_id = b.id and h.kimdan_turi = 'tashuvchi') as baholangan
     from public.t2_yb_bron b join public.t2_yb_yuk y on y.id = b.yuk_id join public.t2_yb_tashuvchi t on t.id = b.tashuvchi_id
+      cross join lateral (select public._t2_yb_tashuvchi_ruxsat(t, p_actor_id) as kor) p
     where b.holat <> 'bekor' and (b.haydovchi_id = p_actor_id or (t.tur = 'yakka' and t.foydalanuvchi_id = p_actor_id)
       or (t.kompaniya_id is not null and public.t2_permission_allowed_v2(t.kompaniya_id, p_actor_id, 'logistics.dispatch')))
     order by b.id desc limit 50) z), '[]'::jsonb));
