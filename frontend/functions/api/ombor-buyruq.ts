@@ -299,10 +299,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const pul = pulKorinadi(s, kid);
   // Hisobot faylida narx va summa ustunlari bor: ekrandagi (narxsiz) hisobot ochiq qoladi.
   if (!pul && amal === 'eksport' && b.tur === 'hisobot') return fail('NARX_YOPIQ', 403);
-  const javob = await bajar();
-  return pul ? javob : pulsizJavob(javob);
-
-  async function bajar(): Promise<Response> {
+  const bajar = async (): Promise<Response> => {
   switch (amal) {
     case 'qoldiq':
       if (typeof b.sana === 'string' && b.sana) return qoldiqSana(ctx.env, kid, sid, b.sana, filtr(b.filtr), lim, off);
@@ -373,7 +370,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     case 'tasdiq': return tasdiq(ctx, s, kid, sid, b);
     default: return fail('AMAL_NOMALUM', 400);
   }
-  }
+  };
+  const javob = await bajar();
+  return pul ? javob : pulsizJavob(javob);
 };
 
 /**
