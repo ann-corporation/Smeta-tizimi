@@ -4,7 +4,7 @@
  * mo'ljallangan va «НАИМЕНОВАНИЕ» + ≥3 ustun talab qiladi; defekt akt sarlavhalari kengroq, shuning uchun lug'at alohida.
  */
 import { birlikOl } from './birlik';
-import { masshtabBormi, sarlavhaTushunarli } from './hajm-lugat';
+import { masshtabBormi, sarlavhaTushunarli, ustunOlchami } from './hajm-lugat';
 import { birlikKatagimi, hajmOqi, harfSoni, kodOqi, raqamOqi, soz, toza, type Xom } from './oqish-katak';
 
 export type UstunTuri = 'tartib' | 'nom' | 'birlik' | 'hajm' | 'jami' | 'kod' | 'izoh' | 'narx' | 'norma';
@@ -63,7 +63,7 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   if (/^наименование\s+ед/u.test(t)) return 'birlik';
   if (/наименован|^наимен|(?:^|\s)(?:ish|иш)(?:lar|лар)?(?:ning|нинг)?\s+(?:nom|ном|tur|тур)|(?:^|\s)(?:nomi|номи|nomlanishi|номланиши)(?:$|[\s,/(])|вид\p{L}?\s+работ|перечень\s+работ|состав\s+работ|описание\s+работ|^(?:работ[аы]|описание|ishlar|ишлар|bajariladigan ish\p{L}*|бажариладиган иш\p{L}*|name|description|позиция|ish|иш|конструкци[яи]|элемент\p{L}*|конструктивн\p{L}* элемент\p{L}*|мероприят\p{L}*.*|(?:необходимые|требуемые) работы|наименование мероприят\p{L}*)$/u.test(t)) return 'nom';
   // «Принято к оплате» — qabul qilingan hajm, pul emas.
-  if (/принят\p{L}* к оплате|к оплате,? ?(?:м|шт|т)(?!\p{L})/u.test(t)) return 'hajm';
+  if (/принят\p{L}* к оплате|(?:об[ъь]?ем|кол-? ?во)[^|]*к оплате|к оплате,? ?(?:м|шт|т)(?!\p{L})/u.test(t)) return 'hajm';
   if (/^(?:rate|amount|price|unit price|total price|cost|sum)$|цена|расценк|тариф|стоимост|сумм|(?:^|\s)(?:narx|нарх|summa|qiymat|қиймат|baho|баҳо)|руб|сўм|so'm|(?:^|\s)сум(?:\s|$)|оплат|зарплат/u.test(t)) return 'narx';
   const hajm = /^кол\.?$|кол-?\s*-?\s*во|^к-?\s?во(?!\p{L})|количеств|об[ъь]?ем|(?:^|\s)(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони)|^(?:qty|quantity|volume|ob'?yom|obem)/u.test(t);
   if (/на\s*ед|на единицу|birligi(?:ga)? bo'yicha|(?:^|\s)(?:расход|norma|норма)(?:\s|$)/u.test(t)) return hajm || !birlik ? 'norma' : 'birlik';
@@ -125,6 +125,8 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const birlik = bir('birlik');
   // «Наименование | Площадь, м2»: miqdor ustuni «кол-во» deb nomlanmagan, lekin birligi yozilgan yagona ustun.
   if (!hajmlar.length && nom >= 0 && birlik < 0) { const c = matnlar.flatMap((m, i) => (tur[i] == null && birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(m))?.[1]) && !/толщ|диаметр|qalinl|қалинл/u.test(soz(m)) ? [i] : [])); if (c.length === 1) { hajmlar.push(c[0]); tur[c[0]] = 'hajm'; } }
+  // «Ед. | Длина | Ширина | Площадь», «Ед. | Масса»: miqdor ustuni o'lcham nomi bilan atalgan, u bitta bo'lsa shu olinadi (birligi mos kelmagan qator so'raladi).
+  if (!hajmlar.length && nom >= 0 && birlik >= 0) { const c = matnlar.flatMap((m, i) => (tur[i] == null && ustunOlchami(m) && !/ед|1 /u.test(soz(m)) ? [i] : [])); if (c.length === 1) { hajmlar.push(c[0]); tur[c[0]] = 'hajm'; } }
   const turlar = new Set(tur.filter(Boolean));
   if (nom < 0 ? !(birlik >= 0 && hajmlar.length) : turlar.size < 2) return null;
   const jami = hajmlar.find(i => JAMI_SOZ.test(soz(matnlar[i])));

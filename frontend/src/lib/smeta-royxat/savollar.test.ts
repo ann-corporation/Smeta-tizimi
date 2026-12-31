@@ -13,11 +13,11 @@ const mosla = (rows: Xom[][]): Promise<RoyxatQatori[]> => royxatMosla(royxatQato
 const hajmlar = (l: readonly RoyxatQatori[]) => l.map(q => q.niyat.hajm?.qiymat ?? null);
 
 describe('hajm savollari ustun va birlik bo‘yicha guruhlanadi', () => {
-  it('oddiy ro‘yxat: har birlikka bitta guruh, asl yozuv va eng kichik-katta qiymat ko‘rinadi, tasdiqdan keyin savol qolmaydi', async () => {
+  it('oddiy ro‘yxat: har birlikka bitta guruh, har qatorning asl yozuvi o‘qilgan hajm yonida, tasdiqdan keyin savol qolmaydi', async () => {
     const q = await mosla([['№', 'Наименование', 'Ед.', 'Кол-во'], [1, 'Штукатурка стен', '100 м2', '3,4'], [2, 'Окраска потолка', '100 м2', 12], [3, 'Обои', '100 м2', 0.5], [4, 'Кладка стен', 'м3', 7]]);
     const s = savollar(q);
     expect(s.hajm.map(g => [g.ustun, g.birlik, g.olchov, g.koef, g.qatorlar.length])).toEqual([['Кол-во', '100 м2', 'м2', '100', 3], ['Кол-во', 'м3', 'м3', '1', 1]]);
-    expect(s.hajm[0].namuna.map(x => [x.ish.asl?.hajm, x.niyat.hajm?.qiymat])).toEqual([['3,4', '340'], ['0.5', '50'], ['12', '1200']]);
+    expect(s.hajm[0].qatorlar.map(x => [x.ish.asl?.hajm, x.niyat.hajm?.qiymat])).toEqual([['3,4', '340'], ['12', '1200'], ['0.5', '50']]);
     expect(qarorlar(q).hajm).toBe(1);
     expect(qarorlar(q.map(hajmTasdiqla)).hajm).toBe(0);
   });

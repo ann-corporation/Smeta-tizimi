@@ -17,7 +17,7 @@ export const harfSoni = (s: string): number => (s.match(/\p{L}/gu) ?? []).length
 /** Hajm birliklari (nom dumida ham, matn satrida ham ishonchli). мм/см/км/% bu yerda yo'q: ular odatda o'lcham. */
 const HAJM_BIRLIK = [
   String.raw`(?:кв|куб)\.?\s?м(?:етр\p{L}*)?`, String.raw`(?:kv|kub)\.?\s?m(?:etr\p{L}*)?`, String.raw`[мm]\.?\s?(?:кв|куб|kv|kub)`,
-  String.raw`[мm]\s?\^?\s?[23²³]`, String.raw`куб(?:ометр\p{L}*|ов|а|ик\p{L}*)?`, String.raw`(?:квадратн?\p{L}*|kvadrat|кубическ\p{L}*)\s?(?:метр\p{L}*|metr)`, String.raw`kub`, String.raw`(?:пог(?:он\p{L}*)?|pog(?:on\p{L}*)?)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`, `pm`,
+  String.raw`[мm]\s?\^?\s?[23²³](?![.,]\d)`, String.raw`куб(?:ометр\p{L}*|ов|а|ик\p{L}*)?`, String.raw`(?:квадратн?\p{L}*|kvadrat|кубическ\p{L}*)\s?(?:метр\p{L}*|metr)`, String.raw`kub`, String.raw`(?:пог(?:он\p{L}*)?|pog(?:on\p{L}*)?)\.?\s?[мm](?:етр\p{L}*|etr\p{L}*)?`, String.raw`[пp]\.\s?[мm]`, String.raw`пм`, `pm`,
   String.raw`[мm]\.?\s?(?:пог|pog|п|p)`, String.raw`метр\p{L}*`, `metr`, String.raw`тонн\p{L}*`, `tonna`, `тн`, `tn`, `т`, `t`, `кг`, `kg`, `га`, `ga`, `gektar`, `гектар`, `сотка`, `sotix`,
   String.raw`штук\p{L}*`, `pcs`, `шт`, `sht`, `dona`, `дона`, `та`, `ta`, String.raw`комплект\p{L}*`, `компл`, `komplekt`, `kompl`, `к-?т`, `к-?кт`, "to'plam", 'тўплам', String.raw`литр\p{L}*`, `litr`, `л`, `l`,
   String.raw`рейс\p{L}*`, `reys`, String.raw`рулон\p{L}*`, `rulon`, String.raw`меш(?:ок|ка|ков)`, `qop`, `қоп`, 'пара', 'juft', 'жуфт', 'м', 'm',
@@ -176,6 +176,9 @@ function satrOqish(matn: string, erkin: boolean): Satr | null {
   // «Ферма Т-2», «Плита Пм-1»: marka.
   if (m && m[4] === '-' && !m[2].trim() && /^\d{1,2}$/.test(m[5].trim())) m = null;
   if (m && /^[мm]$/iu.test(m[3].trim()) && !/^\s*[:;=,|–—]|\s-\s/.test(m[4]) && /^\d{2,3}$/.test(m[5].trim())) m = null;
+  // «Монтаж дверей 7 шт 250000»: miqdor birlikdan oldin, keyingisi narx bo'lishi mumkin.
+  const oldin = m && erkin && !m[2].trim() && !/[-–—:;=,|)]/.test(m[4]) ? new RegExp(`^(.*\\p{L}.*?)\\s(${SON})$`, 'u').exec(m[1].trim()) : null;
+  if (m && oldin) return { nom: nomTozala(oldin[1]), hajm: oldin[2], birlik: m[3].trim(), izoh: m[5] };
   if (m) {
     const aniq = m[2].trim() !== '' || /[-–—:;=,|)]/.test(m[4]);
     if (aniq || (erkin && !YOLGIZ_HARF.test(m[3]))) return { nom: nomTozala(m[1]), hajm: m[5], birlik: m[3].trim(), izoh: null };

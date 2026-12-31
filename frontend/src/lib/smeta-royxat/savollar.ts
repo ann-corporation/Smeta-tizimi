@@ -15,7 +15,7 @@ export const aslYozuv = (q: RoyxatQatori): Asl => q.ish.asl ?? { hajm: q.ish.haj
 /** Hujjatdagi asl yozuv, birligi bilan. */
 export const aslMatni = (q: RoyxatQatori): string => { const a = aslYozuv(q); return q.ish.manba.tur === 'matn' && !a.ustun ? a.hajm : `${a.hajm} ${a.birlik}`.trim(); };
 /** Bir ustun va bir birlikdagi, shubhasiz o'qilgan qatorlar: «м2» haqiqatan м2 ekani va sonlar to'g'ri o'qilgani bir marta ko'riladi. */
-export type HajmGuruhi = { kalit: string; ustun: string; birlik: string; koef: string; olchov: string; qatorlar: RoyxatQatori[]; /** Ko'rsatiladigan qatorlar: birinchisi, eng kichigi va eng kattasi — masshtab xatosi shu yerda ko'zga tashlanadi. */ namuna: RoyxatQatori[] };
+export type HajmGuruhi = { kalit: string; ustun: string; birlik: string; koef: string; olchov: string; qatorlar: RoyxatQatori[] };
 export type UstunSavoli = { kalit: string; tur: HajmSavoli['tur']; ustun: string; birlik: string; javoblar: string[]; qatorlar: RoyxatQatori[] };
 /** Bir xil izohli qatorlar. */
 export type IzohGuruhi = { izoh: string; qatorlar: RoyxatQatori[] };
@@ -31,7 +31,6 @@ function guruhla<T>(l: readonly T[], kalit: (x: T) => string): Array<[string, T[
   return [...m];
 }
 const nomKaliti = (q: RoyxatQatori): string => soz(q.ish.nom).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const qiymat = (q: RoyxatQatori): number => Math.abs(Number(q.niyat.hajm?.qiymat ?? 0));
 
 /** Oddiy o'qilgan, lekin hali hujjat bilan solishtirilmagan hajm. */
 export const hajmKutadi = (q: RoyxatQatori): boolean => !q.chiqarilgan && !q.hajmTasdiq && !!q.niyat.hajm && !q.birlikNomalum && hajmSavolMatni(q) == null;
@@ -41,8 +40,8 @@ export const hajmYakka = (q: RoyxatQatori): boolean => !q.chiqarilgan && (!q.ish
 export function savollar(qatorlar: readonly RoyxatQatori[]): Savollar {
   const l = qatorlar.filter(q => !q.chiqarilgan);
   const hajm = guruhla(l.filter(hajmKutadi), q => { const a = aslYozuv(q); return `${soz(a.ustun)}|${soz(a.birlik || q.ish.birlik)}|${q.niyat.birlik}`; }).map(([kalit, x]): HajmGuruhi => {
-    const a = aslYozuv(x[0]), t = [...x].sort((p, q) => qiymat(p) - qiymat(q));
-    return { kalit, ustun: a.ustun, birlik: a.birlik || (x[0].ish.birlik ?? ''), koef: birlikOl(x[0].ish.birlik)?.koef ?? '1', olchov: x[0].niyat.birlik, qatorlar: x, namuna: [...new Set([x[0], t[0], t[t.length - 1]])] };
+    const a = aslYozuv(x[0]);
+    return { kalit, ustun: a.ustun, birlik: a.birlik || (x[0].ish.birlik ?? ''), koef: birlikOl(x[0].ish.birlik)?.koef ?? '1', olchov: x[0].niyat.birlik, qatorlar: x };
   });
   const ustun = guruhla(l.filter(q => q.ish.hajmSavoli && !q.izohShubha && hajmSavolMatni(q) != null), q => { const a = aslYozuv(q), s = q.ish.hajmSavoli!; return `${s.tur}|${soz(a.ustun)}|${soz(q.ish.birlik)}|${s.javoblar.map(j => j.nom).join('|')}`; })
     .map(([kalit, x]): UstunSavoli => ({ kalit, tur: x[0].ish.hajmSavoli!.tur, ustun: aslYozuv(x[0]).ustun, birlik: x[0].ish.birlik ?? '', javoblar: x[0].ish.hajmSavoli!.javoblar.map(j => j.nom), qatorlar: x }));

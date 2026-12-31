@@ -390,6 +390,7 @@
 .studio-royxat__karta > ul > li + li { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .studio-royxat__namuna li, .studio-royxat__tanlov li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-3); padding: 3px 0; font-variant-numeric: tabular-nums; }
 .studio-royxat__namuna li > span, .studio-royxat__tanlov li > * { min-width: 0; overflow-wrap: anywhere; }
+.studio-royxat__namuna--uzun { max-height: 320px; overflow-y: auto; }
 .studio-royxat__namuna small, .studio-royxat__tanlov small { display: block; color: var(--text-mute); }
 .studio-royxat__tanlov label { display: flex; gap: var(--space-2); align-items: flex-start; }
 .studio-royxat__jadvalcha { overflow-x: auto; }

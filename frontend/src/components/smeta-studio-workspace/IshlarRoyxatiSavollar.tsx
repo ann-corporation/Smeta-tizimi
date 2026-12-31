@@ -48,10 +48,10 @@ function HajmKartasi({ guruhlar, amallar }: { guruhlar: HajmGuruhi[]; amallar: S
   const jami = guruhlar.reduce((a, g) => a + g.qatorlar.length, 0);
   return <article className="studio-royxat__karta">
     <h3>{t('Hajmlar shunday o‘qildi. To‘g‘rimi?')}</h3>
-    <p>{t('Chapda hujjatdagi yozuv, o‘ngda o‘qilgan hajm. Har guruhning eng kichik va eng katta hajmi ko‘rsatilgan. Tasdiqlanmagan hajm smetaga o‘tmaydi.')}</p>
+    <p>{t('Chapda hujjatdagi yozuv, o‘ngda o‘qilgan hajm. Hamma qatorni ko‘zdan kechiring: dastur faqat o‘zi shubhalangan joyni so‘raydi. Tasdiqlanmagan hajm smetaga o‘tmaydi.')}</p>
     <ul>{guruhlar.map(g => <li key={g.kalit}>
       <div><b>{ustunMatni(g.ustun)}</b> · {t('birlik «{a}» = {b}', { a: g.birlik || '—', b: g.koef === '1' ? g.olchov : `${g.olchov} × ${g.koef}` })} · {t('{n} qator', { n: g.qatorlar.length })}</div>
-      <ul className="studio-royxat__namuna">{g.namuna.map(q => <li key={q.ish.id}><span>{q.ish.nom}</span><span><q>{aslMatni(q)}</q> → <b>{oqilgan(q)}</b></span></li>)}</ul>
+      <ul className="studio-royxat__namuna studio-royxat__namuna--uzun" tabIndex={0} aria-label={t('Hajmlar: {i}', { i: `${ustunMatni(g.ustun)} ${g.birlik}` })}>{g.qatorlar.map(q => <li key={q.ish.id}><span>{q.ish.raqam ? `${q.ish.raqam}. ` : ''}{q.ish.nom}</span><span><q>{aslMatni(q)}</q> → <b>{oqilgan(q)}</b></span></li>)}</ul>
       <div className="studio-royxat__tugmalar">
         {guruhlar.length > 1 && <button type="button" className="fz-btn fz-btn--sm" aria-label={t('To‘g‘ri: {i}', { i: `${ustunMatni(g.ustun)} ${g.birlik}` })} onClick={() => amallar.hajm(idlar(g.qatorlar))}>{t('To‘g‘ri')}</button>}
         <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" aria-label={t('Qatorlarini ko‘rish: {i}', { i: `${ustunMatni(g.ustun)} ${g.birlik}` })} onClick={() => amallar.korsat(idlar(g.qatorlar))}>{t('Qatorlarini ko‘rish')}</button>
