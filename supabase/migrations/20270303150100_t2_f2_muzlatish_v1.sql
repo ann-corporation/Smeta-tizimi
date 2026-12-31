@@ -87,12 +87,14 @@ comment on function public._t2_f2_ustama_aktlar_v1(bigint, jsonb, jsonb, date, d
 
 -- 3) Summa foizdan tashqari qatorning transport usuli, kategoriyasi va bo'lim belgisiga ham bog'liq. Himoyadagi F-2 da bor qatorda bular o'zgarmaydi
 --    (bitta material = bitta transport usuli). Faqat summaga ta'sir qiladigan o'zgarish to'xtatiladi; tuzatish: storno yoki korrektirovka F-2.
---    Himoyada: buyurtmachi tizimda QABUL QILGAN F-2. Har qanday TASDIQLANGAN F-2 ga kengaytirish - kalit, egasi qaroriga qadar O'CHIQ:
---      insert into t2_platforma_sozlama(kalit, qiymat) values ('f2_himoya_tasdiqlangan', 'true') on conflict (kalit) do update set qiymat = excluded.qiymat;
+--    Himoyada: summasi muzlagan HAR QANDAY TASDIQLANGAN F-2, buyurtmachi tizimda bo'lmasa ham (egasi 2026-12-31, 7-qoida: «Tavsiya bo'yicha qil»).
+--    Summasi hali aniqlanmagan (podval yozuvi yo'q, reestr farqi egasini kutayotgan) akt ochiq qoladi: noto'g'ri raqam qulflanmaydi.
+--    Faqat QABUL QILINGANLARNI himoyalashga qaytish: t2_platforma_sozlama da 'f2_himoya_tasdiqlangan' = false.
 create or replace function public._t2_f2_himoyada_v1(p_akt_id bigint) returns boolean language sql stable security definer set search_path = public, pg_temp as $f$
   select exists (select 1 from public.t2_akt a where a.id = p_akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
      and (exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = a.id and q.holat = 'qabul')
-          or exists (select 1 from public.t2_platforma_sozlama z where z.kalit = 'f2_himoya_tasdiqlangan' and z.qiymat = 'true'::jsonb)));
+          or (exists (select 1 from public.t2_akt_podval p where p.akt_id = a.id)
+              and not exists (select 1 from public.t2_platforma_sozlama z where z.kalit = 'f2_himoya_tasdiqlangan' and z.qiymat = 'false'::jsonb))));
 $f$;
 revoke all on function public._t2_f2_himoyada_v1(bigint) from public, anon, authenticated;
 
@@ -157,19 +159,31 @@ create trigger t2_tomon_taqdim_f2_muzlagan_trg before insert or update of holat 
 -- 4) Shu ish chiqqunga qadar tasdiqlangan F-2 lar: BUGUN KO'RINIB TURGAN summasi muzlaydi.
 --    a) Har akt F-2 reestridagi faol yozuvi bilan solishtiriladi (qo'lda kiritilgani ham, avto ham). 1000 so'mdan ortiq farq qilsa akt MUZLAMAYDI va 'reestr_farq' da
 --       ikkala raqami bilan aytiladi: qaysi biri imzolanganini egasi aytadi. Uning stornosi ham birga kutadi ('manba_kutilmoqda').
---       Qaror «hozirgi raqam to'g'ri» bo'lsa: select _t2_f2_muzlat_toldir_v1(null, array[<akt id>]). «Reestrdagi to'g'ri» bo'lsa: asl foizlar F-2 faylidan tiklanadi.
+--       Qaror «hozirgi raqam to'g'ri» bo'lsa: select _t2_f2_muzlat_toldir_v1(null, array[<akt id>]). «Reestrdagi to'g'ri» bo'lsa: 20270303150200 (_t2_f2_imzo_tikla_v1).
+--       O'z podvali bor, lekin summasi reestrdan farq qiladigan akt 'podvalli_farq' da aytiladi.
 --    b) Kichik farq muzlaydi, 'siljigan' da aytiladi. Reestrda yozuvi yo'q akt muzlaydi, 'reestrsiz' da aytiladi (solishtirishga raqam yo'q).
 --    v) Har akt oldin va keyin hisoblanadi: 5 tiyindan ortiq farq chiqsa o'sha akt qaytariladi ('farqli'). Bitta aktda o'z qatori va storno aralash bo'lsa ikki qism
 --       alohida yaxlitlanadi, 1-2 tiyin farq shundan (QQS bilan): muzlaydi, 'yaxlitlash' da aytiladi. Qayta chaqirish zararsiz.
 create or replace function public._t2_f2_muzlat_toldir_v1(p_kompaniya_id bigint default null, p_tasdiq bigint[] default '{}')
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $f$
-declare r record; v_o jsonb; v_k jsonb; v_n integer; v_soni integer := 0; v_bor integer := 0; v_farq jsonb := '[]'::jsonb; v_yax jsonb := '[]'::jsonb; v_sil jsonb := '[]'::jsonb; v_rf jsonb := '[]'::jsonb; v_kut jsonb := '[]'::jsonb; v_siz jsonb := '[]'::jsonb;
+declare r record; v_o jsonb; v_k jsonb; v_n integer; v_soni integer := 0; v_bor integer := 0; v_farq jsonb := '[]'::jsonb; v_yax jsonb := '[]'::jsonb; v_pf jsonb := '[]'::jsonb; v_sil jsonb := '[]'::jsonb; v_rf jsonb := '[]'::jsonb; v_kut jsonb := '[]'::jsonb; v_siz jsonb := '[]'::jsonb;
   v_xato text; v_j record; v_bir jsonb; v_f numeric; v_ush bigint[] := '{}';
 begin
   for r in select a.id, a.obyekt_id from public.t2_akt a where a.tur = 'f2' and a.holat = 'tasdiqlangan' and a.obyekt_id is not null and (p_kompaniya_id is null or a.kompaniya_id = p_kompaniya_id) order by a.id loop
     if not exists (select 1 from (select distinct coalesce(q.raw_snapshot->>'stornoOf', '') as blok from public.t2_akt_qator q where q.akt_id = r.id) b
                     where not exists (select 1 from public.t2_akt_podval p where p.akt_id = r.id and p.blok = b.blok))
-       and exists (select 1 from public.t2_akt_podval p where p.akt_id = r.id) then v_bor := v_bor + 1; continue; end if;
+       and exists (select 1 from public.t2_akt_podval p where p.akt_id = r.id) then
+      v_bor := v_bor + 1;
+      -- O'z podvali bor, lekin hozirgi summasi reestrdagidan boshqa (masalan, bo'limga keyin «svod» belgisi qo'yilgan): tegilmaydi, faqat aytiladi.
+      if exists (select 1 from public.t2_f2_reestr_jami j where j.akt_id = r.id and j.holat = 'faol' and j.qqs_bilan is not null)
+         and not exists (select 1 from public.t2_akt_podval p where p.akt_id = r.id and (p.tekshiruv ? 'muzlatildi' or p.tekshiruv ? 'imzo')) then
+        select v_pf || jsonb_build_object('akt_id', r.id, 'reestrda', j.qqs_bilan, 'hozir', x.paket->'qqs_bilan', 'qqs_bilan', true, 'qolda', coalesce(j.kim, '') not like 'avto:%') into v_o
+          from public.t2_f2_reestr_jami j, public._t2_summa_paket_v1(array[r.obyekt_id], 'aktlar', array[r.id]) x
+         where j.akt_id = r.id and j.holat = 'faol' and j.qqs_bilan is not null and abs((x.paket->>'qqs_bilan')::numeric - j.qqs_bilan) > 1000 limit 1;
+        v_pf := coalesce(v_o, v_pf);
+      end if;
+      continue;
+    end if;
     select x.paket into v_o from public._t2_summa_paket_v1(array[r.obyekt_id], 'aktlar', array[r.id]) x;
     v_f := null; v_bir := null;
     select j.qqs_bilan, j.qqssiz, coalesce(j.kim, '') not like 'avto:%' as qolda into v_j from public.t2_f2_reestr_jami j
@@ -205,11 +219,11 @@ begin
   end loop;
   -- Diqqat talab qiladigan aktlar o'z kompaniyasi auditida ham qoladi (migratsiya xabari yo'qolsa ham).
   for r in select e.value as v, t.tur, a.id, a.kompaniya_id, a.obyekt_id
-             from (values ('farqli', v_farq), ('yaxlitlash', v_yax), ('siljigan', v_sil), ('reestr_farq', v_rf), ('manba_kutilmoqda', v_kut)) t(tur, l) cross join lateral jsonb_array_elements(t.l) e join public.t2_akt a on a.id = (e.value->>'akt_id')::bigint loop
+             from (values ('farqli', v_farq), ('yaxlitlash', v_yax), ('siljigan', v_sil), ('reestr_farq', v_rf), ('podvalli_farq', v_pf), ('manba_kutilmoqda', v_kut)) t(tur, l) cross join lateral jsonb_array_elements(t.l) e join public.t2_akt a on a.id = (e.value->>'akt_id')::bigint loop
     perform public.t2_audit_yoz(r.kompaniya_id, 'f2_muzlatish', 'f2', r.obyekt_id, (r.v || jsonb_build_object('tur', r.tur))::text, 'avto:podval', null);
   end loop;
   return jsonb_build_object('ok', true, 'muzlatildi', v_soni, 'allaqachon', v_bor, 'farqli', v_farq, 'yaxlitlash', v_yax, 'siljigan', v_sil,
-    'reestr_farq', v_rf, 'manba_kutilmoqda', v_kut, 'reestrsiz', v_siz);
+    'reestr_farq', v_rf, 'podvalli_farq', v_pf, 'manba_kutilmoqda', v_kut, 'reestrsiz', v_siz);
 end $f$;
 revoke all on function public._t2_f2_muzlat_toldir_v1(bigint, bigint[]) from public, anon, authenticated;
 
@@ -233,18 +247,19 @@ end $y$;
 select pg_temp.muz_yama('public._t2_akt_reestr_avto_trg_v1()', array[
   array[$eski$  if new.holat = 'tasdiqlangan' then v_r :=$eski$, $yangi$  if new.holat = 'tasdiqlangan' then perform public._t2_akt_podval_muzlat_v1(new.id, false); v_r :=$yangi$]]);
 
--- Ochiq fayldan podval tiklash: buyurtmachi QABUL QILGAN F-2 summasiga endi tegmaydi (tuzatish: storno yoki korrektirovka F-2).
+-- Ochiq fayldan podval tiklash himoyadagi F-2 summasiga endi tegmaydi (tuzatish: storno yoki korrektirovka F-2). Istisno: 'toldirildi' (eski aktda bugungi summa vaqtincha muzlagan, qabul qilinmagan) asl fayldan tiklanadi.
 select pg_temp.muz_yama('public.t2_akt_podval_yoz_v1', array[
   array[$eski$    if v_akt.holat = 'bekor' then return jsonb_build_object('ok', false, 'code', 'AKT_BEKOR'); end if;
 $eski$, $yangi$    if v_akt.holat = 'bekor' then return jsonb_build_object('ok', false, 'code', 'AKT_BEKOR'); end if;
-    if exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = p_akt_id and q.holat = 'qabul') then
-      return jsonb_build_object('ok', false, 'code', 'F2_QABUL_QILINGAN', 'xabar', 'Buyurtmachi qabul qilgan F-2 summasi o''zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.');
+    if public._t2_f2_himoyada_v1(p_akt_id) and (exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = p_akt_id and q.holat = 'qabul')
+         or exists (select 1 from public.t2_akt_podval p where p.akt_id = p_akt_id and p.blok = v_blok and not p.tekshiruv ? 'toldirildi')) then
+      return jsonb_build_object('ok', false, 'code', 'F2_QABUL_QILINGAN', 'xabar', 'Tasdiqlangan F-2 summasi o''zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.');
     end if;
 $yangi$]]);
 
 -- Muzlatilgan foiz hujjatdan o'qilgan podval EMAS: tiklash oynasida nomzod bo'lib, solishtirish qutisida «podvali yo'q» bo'lib qolaveradi.
 select pg_temp.muz_yama('public.t2_akt_podval_nomzod_v1', array[
-  array[$eski$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '')$eski$, $yangi$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '' and not p.tekshiruv ? 'muzlatildi')$yangi$]]);
+  array[$eski$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '')$eski$, $yangi$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '' and not (p.tekshiruv ? 'muzlatildi' and (p.tekshiruv ? 'toldirildi' or not public._t2_f2_himoyada_v1(a.id))))$yangi$]]);
 select pg_temp.muz_yama('public._t2_moslash_hisob_v1', array[
   array[$eski$from public.t2_akt_podval p where p.kompaniya_id = p_kompaniya_id and p.akt_id in (select id from ak) group by p.akt_id$eski$, $yangi$from public.t2_akt_podval p where p.kompaniya_id = p_kompaniya_id and p.akt_id in (select id from ak) and not p.tekshiruv ? 'muzlatildi' group by p.akt_id$yangi$]]);
 

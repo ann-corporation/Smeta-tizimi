@@ -601,10 +601,11 @@ export function F2TayyorlashNative() {
     : null;
   /** Blok foizlari: shu aktdagi blok nusxasi, bo'lmasa manba aktning o'z podvali; yo'q — null (smeta podvali). */
   const blokNk = useCallback((manbaId: number) => aktPodval.nkOl(aktId ?? -1, String(manbaId)) ?? aktPodval.nkOl(manbaId, ''), [aktPodval, aktId]);
+  const blokImzo = useCallback((manbaId: number) => aktPodval.blokImzoOl(aktId ?? -1, manbaId), [aktPodval, aktId]);
   const pereraschetBaho = useMemo(
     () => (eskiBloklar.length > 0 && ustama.holat === 'tayyor' && aktPodval.holat === 'tayyor'
-      ? pereraschetBaholash(eskiBloklar, blokNk, katKesim, { podval: ustama.podval, koef: ustama.koef }) : null),
-    [eskiBloklar, ustama.holat, ustama.podval, ustama.koef, aktPodval.holat, blokNk, katKesim]);
+      ? pereraschetBaholash(eskiBloklar, blokNk, katKesim, { podval: ustama.podval, koef: ustama.koef }, blokImzo) : null),
+    [eskiBloklar, ustama.holat, ustama.podval, ustama.koef, aktPodval.holat, blokNk, blokImzo, katKesim]);
   const dublikatlar = useMemo(() => {
     if (!validId || aktId != null || !qatorlar.length) return [];
     const yuk = f2Yuk(qatorlar, raqam);
@@ -949,7 +950,7 @@ export function F2TayyorlashNative() {
       nakrutka: nk?.ok ? nk.koeffitsientlar ?? null : null, podval, nkManba: nk?.ok ? nk.nk_manba ?? null : null, rows,
       // Svod yaxlit bo'lim qatorlari ustamasiz (imzolangan hujjat/server bilan bir xil).
       yaxlitIds: yaxlitQatorIdlari(rows, nk?.ok ? nk.svod_yaxlit ?? null : null),
-      eskiBloklar: eskiBloklar.length ? eskiBloklarHujjat(eskiBloklar, blokNk) : undefined,
+      eskiBloklar: eskiBloklar.length ? eskiBloklarHujjat(eskiBloklar, blokNk, blokImzo) : undefined,
     });
   };
   /* Bepul ko'rish (egasi 2026-12-25): saqlanmagan/qoralama Ф-2 shu yerda quriladi, qulflangan akt serverdan ko'rinish modeli

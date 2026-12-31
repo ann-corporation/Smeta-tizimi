@@ -23,18 +23,19 @@ end $y$;
 select pg_temp.muz_yama('public._t2_akt_reestr_avto_trg_v1()', array[
   array[$eski$  if new.holat = 'tasdiqlangan' then perform public._t2_akt_podval_muzlat_v1(new.id, false); v_r :=$eski$, $yangi$  if new.holat = 'tasdiqlangan' then v_r :=$yangi$]]);
 
--- Ochiq fayldan podval tiklash: buyurtmachi QABUL QILGAN F-2 summasiga endi tegmaydi (tuzatish: storno yoki korrektirovka F-2).
+-- Ochiq fayldan podval tiklash himoyadagi F-2 summasiga endi tegmaydi (tuzatish: storno yoki korrektirovka F-2). Istisno: 'toldirildi' (eski aktda bugungi summa vaqtincha muzlagan, qabul qilinmagan) asl fayldan tiklanadi.
 select pg_temp.muz_yama('public.t2_akt_podval_yoz_v1', array[
   array[$eski$    if v_akt.holat = 'bekor' then return jsonb_build_object('ok', false, 'code', 'AKT_BEKOR'); end if;
-    if exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = p_akt_id and q.holat = 'qabul') then
-      return jsonb_build_object('ok', false, 'code', 'F2_QABUL_QILINGAN', 'xabar', 'Buyurtmachi qabul qilgan F-2 summasi o''zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.');
+    if public._t2_f2_himoyada_v1(p_akt_id) and (exists (select 1 from public.t2_tomon_taqdim q where q.manba_jadval = 't2_akt' and q.manba_id = p_akt_id and q.holat = 'qabul')
+         or exists (select 1 from public.t2_akt_podval p where p.akt_id = p_akt_id and p.blok = v_blok and not p.tekshiruv ? 'toldirildi')) then
+      return jsonb_build_object('ok', false, 'code', 'F2_QABUL_QILINGAN', 'xabar', 'Tasdiqlangan F-2 summasi o''zgarmaydi. Tuzatish uchun storno yoki korrektirovka F-2 tuzing.');
     end if;
 $eski$, $yangi$    if v_akt.holat = 'bekor' then return jsonb_build_object('ok', false, 'code', 'AKT_BEKOR'); end if;
 $yangi$]]);
 
 -- Muzlatilgan foiz hujjatdan o'qilgan podval EMAS: tiklash oynasida nomzod bo'lib, solishtirish qutisida «podvali yo'q» bo'lib qolaveradi.
 select pg_temp.muz_yama('public.t2_akt_podval_nomzod_v1', array[
-  array[$eski$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '' and not p.tekshiruv ? 'muzlatildi')$eski$, $yangi$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '')$yangi$]]);
+  array[$eski$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '' and not (p.tekshiruv ? 'muzlatildi' and (p.tekshiruv ? 'toldirildi' or not public._t2_f2_himoyada_v1(a.id))))$eski$, $yangi$(select p.manba from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '')$yangi$]]);
 select pg_temp.muz_yama('public._t2_moslash_hisob_v1', array[
   array[$eski$from public.t2_akt_podval p where p.kompaniya_id = p_kompaniya_id and p.akt_id in (select id from ak) and not p.tekshiruv ? 'muzlatildi' group by p.akt_id$eski$, $yangi$from public.t2_akt_podval p where p.kompaniya_id = p_kompaniya_id and p.akt_id in (select id from ak) group by p.akt_id$yangi$]]);
 

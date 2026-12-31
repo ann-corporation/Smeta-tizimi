@@ -12,8 +12,8 @@ import type { F2Tafsilot } from '../api/t2-narx';
 import type { F2HujjatKonteksti } from '../api/f2-hujjat-kontekst';
 import { f2AktKirish, otaIdlari } from './f2-akt-hujjat';
 import { eskiBloklarHujjat, pereraschetBloklari, stornosizQatorlar, type PereraschetAktQator, type PereraschetBlok } from './f2-pereraschet';
-import type { AktPodvalQator } from './akt-podval';
-import { NDS_SUKUT_FOIZ, bosKesim, f2Baholash, f2YaxlitdanChiqadi, kesimgaQosh, yaxlit2, type AktPodvalNk, type F2Baho, type F2Blok } from './hisob-yadro';
+import { aktPodvalImzoOl, type AktPodvalQator } from './akt-podval';
+import { NDS_SUKUT_FOIZ, bosKesim, f2Baholash, f2YaxlitdanChiqadi, kesimgaQosh, yaxlit2, type AktImzoJami, type AktPodvalNk, type F2Baho, type F2Blok } from './hisob-yadro';
 import { katKesimYigish } from './ustamali-summa';
 import { yaxlitQatorIdlari } from './svod-yaxlit';
 import { y6, type F2Bolim, type F2Qator } from './f2-tayyor';
@@ -28,7 +28,7 @@ export type F2AktEksportKirish = {
   /** Shu aktning `t2_akt_qator` qatorlari (raw_snapshot bilan — storno bloklari uchun). */
   aktQatorlar: readonly PereraschetAktQator[];
   /** `aktPodvalXaritasi` natijasi: `akt:blok` → podval. */
-  podvallar: ReadonlyMap<string, Pick<AktPodvalQator, 'nk'>>;
+  podvallar: ReadonlyMap<string, Pick<AktPodvalQator, 'nk'> & Partial<AktPodvalQator>>;
   kontekst: F2HujjatKonteksti;
   /**
    * `holat` — akt holati. QORALAMA (egasi 2026-11-06, pereraschet «№ 23-С»): yangi hajmlar bloki TIRIK formulalar bilan
@@ -49,6 +49,9 @@ export type F2AktTayyor = {
   topilmagan: number;
   ozNk: AktPodvalNk | null;
   blokNk: (manbaAktId: number) => AktPodvalNk | null;
+  /** Imzolangan hujjat jamilari (o'z qatorlari va storno bloklari). */
+  ozImzo?: AktImzoJami | null;
+  blokImzo?: (manbaAktId: number) => AktImzoJami | null;
   /** Transport-% bazasidan chiqariladigan materiallar (tkm / narx_ichida): qator id → usul. Podval hisobi (2AktBaho) shundan foydalanadi. */
   transportUsul?: ReadonlyMap<number, string>;
   opsiya: F2HujjatOpsiya;
@@ -89,6 +92,7 @@ export function f2AktTayyorla(k: F2AktEksportKirish): F2AktTayyor | null {
   const otalar = otaIdlari(k.smeta);
   const eskiB = pereraschetBloklari(k.aktQatorlar, new Map(k.smeta.map((r) => [r.id, r] as const)), k.raqamlar).map((b) => bargQoidasiBilan(b, otalar, yaxlitQatorIdlari(k.smeta, k.kontekst.svodYaxlit)));
   const { oz: ozNk, blok: blokNk } = aktPodvalNkOl(k.podvallar, k.akt.id);
+  const { oz: ozImzo, blok: blokImzo } = aktPodvalImzoOl(k.podvallar, k.akt.id);
   const ozNakrutka = ozNk ? (Object.fromEntries(Object.entries(ozNk).filter(([, v]) => v != null).map(([kk, v]) => [kk, Number(v)])) as F2HujjatKonteksti['nakrutka']) : null;
   const ctx = k.kontekst;
   const qatorlar = resursBoglanishiniTikla(stornosizQatorlar(kir.qatorlar, eskiB), k.smeta);
@@ -97,12 +101,12 @@ export function f2AktTayyorla(k: F2AktEksportKirish): F2AktTayyor | null {
    * _t2_f2_ustamali (kesim.svod) bilan bir xil. Ilgari bu yerda hisobga olinmasdi: bronza F2 ga ustama (+309,8 mln) qo'shilardi. */
   const yaxlitIds = yaxlitQatorIdlari(k.smeta, ctx.svodYaxlit);
   return {
-    bolimlar: kir.bolimlar, qatorlar, eskiBloklar: eskiB, topilmagan: kir.topilmagan, ozNk, blokNk, yaxlitIds, transportUsul: transportUsulXaritasi(k.smeta as unknown as readonly TransportMaydon[]),
+    bolimlar: kir.bolimlar, qatorlar, eskiBloklar: eskiB, topilmagan: kir.topilmagan, ozNk, blokNk, ozImzo, blokImzo, yaxlitIds, transportUsul: transportUsulXaritasi(k.smeta as unknown as readonly TransportMaydon[]),
     opsiya: {
       obyektNom: k.obyektNom, davr: k.akt.oy || '', raqam: k.akt.raqam, imzo: ctx.imzo, shartnoma: ctx.shartnoma,
       // Hujjatning o'z podvali bo'lsa - uning foizlari (QQS ham o'ziniki); yo'q - obyekt podvali va tizim QQS stavkasi.
       ndsFoiz: ozNk ? null : NDS_SUKUT_FOIZ, nakrutka: ozNakrutka ?? ctx.nakrutka, podval: ozNk ? null : ctx.podval, nkManba: ozNk ? null : ctx.nkManba ?? null,
-      eskiBloklar: eskiB.length ? eskiBloklarHujjat(eskiB, blokNk) : undefined,
+      eskiBloklar: eskiB.length ? eskiBloklarHujjat(eskiB, blokNk, blokImzo) : undefined, imzoJami: ozImzo,
       // M4: o'z podvali yo'q storno bloki — yadro bahosi kabi obyekt smeta podvali (aktning o'z podvali bo'lsa ham).
       eskiSmetaPodval: { podval: ctx.podval, nakrutka: ctx.nakrutka, nkManba: ctx.nkManba ?? null, ndsFoiz: NDS_SUKUT_FOIZ },
       // Tasdiqlangan akt — tarix: faqat sertifikatlangan qiymatlar, formulasiz. Qoralama — tirik (keshlangan natija = sertifikatlangan qiymat).
@@ -137,12 +141,12 @@ function resursBoglanishiniTikla(qatorlar: F2Qator[], smeta: readonly T2Qator[])
 export function f2AktBaho(t: F2AktTayyor, kontekst: Pick<F2HujjatKonteksti, 'podval' | 'nakrutka'>): F2Baho & { qatorSoni: number; narxsizQator: number } {
   // B3: barg ish (o'z summasi bilan, `f2AktKirish`) ham pul qatori; bolasi bor ish — summasi null, kirmaydi.
   const yangi = t.qatorlar.filter((x) => (x.tur !== 'bl' || x.summa != null) && !x.xato);
-  const bloklar: F2Blok[] = t.eskiBloklar.map((b) => ({ kalit: `s:${b.manbaAktId}`, nom: b.raqam ?? String(b.manbaAktId), kesim: b.kesim, nk: t.blokNk(b.manbaAktId) }));
+  const bloklar: F2Blok[] = t.eskiBloklar.map((b) => ({ kalit: `s:${b.manbaAktId}`, nom: b.raqam ?? String(b.manbaAktId), kesim: b.kesim, nk: t.blokNk(b.manbaAktId), imzo: t.blokImzo?.(b.manbaAktId) ?? null }));
   let narxsiz = t.eskiBloklar.reduce((s, b) => qoshA(s, b.nomalum), 0);
   if (yangi.length) {
     const kesim = katKesimYigish(yangi, (x: F2Qator) => x.kat ?? null, (x: F2Qator) => (x.narxsiz ? null : x.summa), (x: F2Qator) => f2YaxlitQator(t.yaxlitIds ?? new Set<number>(), x), (x: F2Qator) => t.transportUsul?.get(x.id));
     narxsiz = qoshA(narxsiz, kesim.summasizSoni);
-    bloklar.push({ kalit: 'yangi', nom: 'yangi', kesim, nk: t.ozNk });
+    bloklar.push({ kalit: 'yangi', nom: 'yangi', kesim, nk: t.ozNk, imzo: t.ozImzo ?? null });
   }
   const baho = f2Baholash(bloklar, { podval: kontekst.podval, koef: kontekst.nakrutka });
   return { ...baho, qatorSoni: yangi.length + t.eskiBloklar.reduce((s, b) => qoshA(s, b.qatorlar.length), 0), narxsizQator: narxsiz };
