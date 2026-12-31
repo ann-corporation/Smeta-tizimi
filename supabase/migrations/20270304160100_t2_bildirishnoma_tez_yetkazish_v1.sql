@@ -15,7 +15,7 @@ do $net$ begin
 end $net$;
 
 create table if not exists public.t2_bildirishnoma_chipta (
-  xesh       bytea primary key,
+  xesh       text primary key check (xesh ~ '^[0-9a-f]{64}$'),
   yaratildi  timestamptz not null default now(),
   ishlatildi timestamptz
 );
@@ -43,7 +43,7 @@ begin
   delete from public.t2_bildirishnoma_chipta where yaratildi < now() - interval '1 day';
   if not public._t2_bildirishnoma_navbat_bormi_v1() then return jsonb_build_object('ok', true, 'turtildi', false); end if;
   v_chipta := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
-  insert into public.t2_bildirishnoma_chipta (xesh) values (sha256(convert_to(v_chipta, 'UTF8')));
+  insert into public.t2_bildirishnoma_chipta (xesh) values (encode(sha256(convert_to(v_chipta, 'UTF8')), 'hex'));
   -- So'rov tranzaksiya yakunlangach ketadi (pg_net navbati), shuning uchun sayt chiptani albatta ko'radi.
   perform net.http_post(url := 'https://qurai.uz/api/bildirishnoma-yetkaz', body := '{}'::jsonb, params := '{}'::jsonb,
     headers := jsonb_build_object('Content-Type', 'application/json', 'X-Yetkaz-Chipta', v_chipta), timeout_milliseconds := 55000);
@@ -58,7 +58,7 @@ language plpgsql security definer set search_path = public, pg_temp as $fn$
 begin
   if p_chipta is null or p_chipta !~ '^[0-9a-f]{64}$' then return jsonb_build_object('ok', false); end if;
   update public.t2_bildirishnoma_chipta set ishlatildi = now()
-   where xesh = sha256(convert_to(p_chipta, 'UTF8')) and ishlatildi is null and yaratildi > now() - interval '5 minutes';
+   where xesh = encode(sha256(convert_to(p_chipta, 'UTF8')), 'hex') and ishlatildi is null and yaratildi > now() - interval '5 minutes';
   return jsonb_build_object('ok', found);
 end $fn$;
 revoke all on function public.t2_bildirishnoma_chipta_ol_v1(text) from public, anon, authenticated;

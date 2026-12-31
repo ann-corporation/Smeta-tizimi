@@ -60,7 +60,7 @@ try {
   assert.equal((await turt()).turtildi, true);
   const [s] = await sorovlar(); const chipta = s.headers['X-Yetkaz-Chipta'];
   assert.equal(s.url, 'https://qurai.uz/api/bildirishnoma-yetkaz'); assert.match(chipta, /^[0-9a-f]{64}$/); assert.deepEqual(s.body, {}); ok('yangi xabar: bitta so‘rov, chipta bilan, tanasi bo‘sh');
-  assert.equal(await bitta(`select count(*)::int as r from t2_bildirishnoma_chipta where encode(xesh, 'hex') = '${chipta}'`), 0); ok('jadvalda chiptaning o‘zi yo‘q, faqat xeshi');
+  assert.equal(await bitta(`select count(*)::int as r from t2_bildirishnoma_chipta where xesh = '${chipta}'`), 0); ok('jadvalda chiptaning o‘zi yo‘q, faqat xeshi');
 
   for (const c of [null, 'x', 'ab'.repeat(32)]) assert.equal((await ol(c)).ok, false); ok('begona chipta o‘tmaydi');
   assert.equal((await ol(chipta)).ok, true); assert.equal((await ol(chipta)).ok, false); ok('chipta bir marta ishlaydi');
