@@ -4,6 +4,7 @@ union all select 'oyna indeksi', to_regclass('public.t2_sub_topshiriq_oyna_idx')
 union all select 'zanjir qorovuli', exists (select 1 from pg_trigger where tgname = 't2_sub_oyna_zanjir_qorovul' and tgrelid = 'public.t2_sub_topshiriq'::regclass)
 union all select 'qurishda halqa tekshiruvi', pg_get_functiondef('public._t2_sub_qamrov_qur_v1(bigint,bigint,bigint,text,jsonb,jsonb,jsonb,bigint,boolean)'::regprocedure) like '%_t2_sub_oyna_zanjir_xato_v1%'
 union all select 'qo''shimcha kelishuvda pastki hajm', pg_get_functiondef('public.t2_sub_qamrov_qk_javob_v1(bigint,bigint,bigint,integer,text,text)'::regprocedure) like '%_t2_sub_qk_pastga_v1%'
+union all select 'ulgurji summa smeta puliga mutanosib', pg_get_functiondef('public.t2_sub_topshir_v1(bigint,bigint,bigint,bigint,jsonb,bigint,bigint,numeric,numeric)'::regprocedure) like '%_t2_sub_ish_smeta_v1%'
 union all select 'ichki funksiyalar yopiq', not has_function_privilege('anon', 'public._t2_sub_oyna_zanjir_xato_v1(bigint,bigint,bigint)', 'execute')
              and not has_function_privilege('authenticated', 'public._t2_sub_qk_pastga_v1(bigint,jsonb,boolean)', 'execute')
 union all select 'o''qish faqat service_role', not has_function_privilege('authenticated', 'public.t2_sub_zanjir_v1(bigint,bigint,bigint)', 'execute')

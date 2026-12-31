@@ -73,7 +73,7 @@ export async function subZanjirOl(k: number, aloqaId: number): Promise<{ ok: tru
 }
 
 export const subTopshir = (k: number, p: { aloqaId: number; obyektId: number; qatorlar?: TopshirishQatori[]; bolimId?: number | null; shartnomaId?: number | null; qqsFoiz?: number | null; umumiySumma?: number | null }) =>
-  tomonYoz<{ yangi: number; yangilandi: number; grant_yaratildi: boolean }>('sub_topshir', k, {
+  tomonYoz<{ yangi: number; yangilandi: number; grant_yaratildi: boolean; taqsim?: 'smeta' | 'hajm'; narxsiz_ish?: number }>('sub_topshir', k, {
     aloqa_id: p.aloqaId, obyekt_id: p.obyektId, qatorlar: p.qatorlar ?? [], bolim_id: p.bolimId ?? null, shartnoma_id: p.shartnomaId ?? null, qqs_foiz: p.qqsFoiz ?? null, umumiy_summa: p.umumiySumma ?? null,
   });
 export const subTopshiriqBekor = (k: number, topshiriqId: number) => tomonYoz('sub_topshiriq_bekor', k, { topshiriq_id: topshiriqId });

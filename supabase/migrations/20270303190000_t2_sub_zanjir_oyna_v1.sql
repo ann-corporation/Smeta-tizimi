@@ -11,7 +11,7 @@
 -- Qayta yozilgan funksiyalar: t2_sub_zanjir_v1, t2_sub_ishlarim_v1, t2_sub_qamrov_hisob_kitob_v1.
 -- Yamalgan (aniq langar, siljisa xato): _t2_sub_qamrov_qur_v1, t2_sub_qamrov_qk_yubor_v1, t2_sub_qamrov_qk_javob_v1, _t2_sub_oyna_yarat_v1,
 --   t2_sub_qamrov_javob_v1, t2_sub_qamrov_tafsilot_v1, t2_sub_akt_royxat_v1, t2_sub_akt_tafsilot_v1, t2_sub_boshqaruv_v1, t2_sub_oy_xulosa_v1,
---   t2_sub_tolov_holati_v1, t2_tomon_taqdim_tafsilot_v1 (oxirgi to'rttasi: narx ruxsati yo'q xodimga pul berilmaydi).
+--   t2_sub_tolov_holati_v1, t2_tomon_taqdim_tafsilot_v1 (oxirgi to'rttasi: narx ruxsati yo'q xodimga pul berilmaydi), t2_sub_topshir_v1 (ulgurji summa smeta puliga mutanosib).
 begin;
 set local lock_timeout = '5s';
 
@@ -131,7 +131,11 @@ select pg_temp.sub_yama('public.t2_sub_boshqaruv_v1(bigint,bigint,bigint)', arra
 select pg_temp.sub_yama('public.t2_sub_oy_xulosa_v1(bigint,bigint,date,bigint)', array[
   array[$a$'summa_qqs_siz', case when c.qator_soni > 0 and not c.narxsiz then$a$, $b$'summa_qqs_siz', case when c.qator_soni > 0 and not c.narxsiz and public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then$b$]]);
 select pg_temp.sub_yama('public.t2_sub_tolov_holati_v1(bigint,bigint)', array[
-  array[$a$then z.e else z.e || jsonb_build_object('tolangan', null) end order by z.n)$a$, $b$then z.e else z.e || jsonb_build_object('tolangan', null) end
+  array[$a$then z.e else z.e || jsonb_build_object('tolangan', null) end order by z.n)$a$, $b$then z.e
+                 -- Shartnoma ma'lum va to'lov yozuvi umuman yo'q = 0 (qarz to'liq). Yozuv bor-u summasi noma'lum bo'lsa NULL qoladi.
+                 || case when z.e->>'shartnoma_id' is not null and z.e->>'tolangan' is null and not exists (select 1 from public.t2_tolov tl
+                           where tl.kompaniya_id = s.kompaniya_id and tl.shartnoma_id = (z.e->>'shartnoma_id')::bigint and tl.holat <> 'bekor') then '{"tolangan": 0}'::jsonb else '{}'::jsonb end
+               else z.e || jsonb_build_object('tolangan', null) end
       || case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then '{}'::jsonb else '{"ruxsat": false, "jami_qqs_siz": null, "shartnoma_id": null, "shartnoma_qabul_qqs_siz": null, "tolangan": null}'::jsonb end order by z.n)$b$]]);
 select pg_temp.sub_yama('public.t2_tomon_taqdim_tafsilot_v1(bigint,bigint,bigint)', array[
   array[$a$  if (v->>'ok') is distinct from 'true' then return v; end if;$a$, $b$  if (v->>'ok') is distinct from 'true' then return v; end if;
@@ -151,6 +155,41 @@ select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', a
   array[$a$'narx', coalesce(l.narx, t.narx), 'topshirilgan_hajm'$a$, $b$'narx', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then coalesce(l.narx, t.narx) end, 'topshirilgan_hajm'$b$]]);
 select pg_temp.sub_yama('public.t2_sub_akt_tafsilot_v1(bigint,bigint,bigint)', array[
   array[$a$'jami_qqs_siz', coalesce(a.summa_qqs_siz, case when v_narxsiz = 0 then v_jami end)$a$, $b$'jami_qqs_siz', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then coalesce(a.summa_qqs_siz, case when v_narxsiz = 0 then v_jami end) end$b$]]);
+
+-- 3a. Ulgurji summa smeta PULIGA mutanosib bo'linadi (ekrandagi va'da). Ish (bl) qatorida narx yo'q: puli resurslarida, shuning uchun ilgari HAJM bo'yicha bo'linardi.
+--     Qoida t2_sub_qamrov_hisob_v1 bilan bir xil: faol barglar summasi. narxsiz = puli noma'lum resurslar soni (0 emas, alohida aytiladi).
+create or replace function public._t2_sub_ish_smeta_v1(p_qator_id bigint, out birlik numeric, out narxsiz integer)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with recursive d(id) as (
+    select p_qator_id union all select x.id from d join public.t2_qator x on x.ota_id = d.id and x.versiya_holat = 'faol'
+  ), b as (
+    select b.hajm, b.summa from d join public.t2_qator b on b.id = d.id and b.versiya_holat = 'faol'
+     where not exists (select 1 from public.t2_qator c where c.ota_id = b.id and c.versiya_holat = 'faol')
+  )
+  select coalesce(q.narx, (select sum(b.summa) from b) / nullif(q.hajm, 0)),
+         case when q.narx is null then (select count(*)::integer from b where b.summa is null and coalesce(b.hajm, 0) <> 0) else 0 end
+    from public.t2_qator q where q.id = p_qator_id
+$$;
+comment on function public._t2_sub_ish_smeta_v1(bigint) is 'versiya: faqat faol smeta qatorlari (versiya_holat = faol).';
+revoke all on function public._t2_sub_ish_smeta_v1(bigint) from public, anon, authenticated, service_role;
+
+select pg_temp.sub_yama('public.t2_sub_topshir_v1(bigint,bigint,bigint,bigint,jsonb,bigint,bigint,numeric,numeric)', array[
+  array[$a$  -- 2-o'tish: yozish$a$, $b$  alter table _t2_sub_kir add column birlik numeric, add column narxsiz integer;
+  if p_umumiy_summa is not null then
+    update _t2_sub_kir k set (birlik, narxsiz) = (select z.birlik, z.narxsiz from public._t2_sub_ish_smeta_v1(k.qator_id) z);
+    -- Bir ishning smeta puli ma'lum, boshqasiniki umuman noma'lum: noma'lumi 0 so'm olib qolmasin.
+    if exists (select 1 from _t2_sub_kir where birlik > 0) and exists (select 1 from _t2_sub_kir where birlik is null) then
+      return jsonb_build_object('ok', false, 'code', 'SMETA_NARXI_YOQ', 'error', 'Ba''zi ishlarning smeta narxi yo''q: ulgurji summani bo''lib bo''lmaydi. Ularga narxni alohida yozing',
+        'qatorlar', (select jsonb_agg(jsonb_build_object('qator_id', k.qator_id, 'sabab', 'SMETA_NARXI_YOQ') order by k.qator_id) from _t2_sub_kir k where k.birlik is null));
+    end if;
+  end if;
+
+  -- 2-o'tish: yozish$b$],
+  array[$a$select sum(coalesce(q.narx, 0) * t.hajm), sum(t.hajm), count(*) into$a$, $b$select sum(coalesce(k.birlik, 0) * t.hajm), sum(t.hajm), count(*) into$b$],
+  array[$a$case when v_sw > 0 then coalesce(q.narx, 0) * t.hajm else t.hajm end as w$a$, $b$case when v_sw > 0 then coalesce(k.birlik, 0) * t.hajm else t.hajm end as w$b$],
+  array[$a$'grant_yaratildi', v_grant, 'sub_kompaniya_id', v_sub)$a$, $b$'grant_yaratildi', v_grant, 'sub_kompaniya_id', v_sub)
+    || case when p_umumiy_summa is null then '{}'::jsonb else jsonb_build_object('taqsim', case when v_sw > 0 then 'smeta' else 'hajm' end,
+         'narxsiz_ish', (select count(*) from _t2_sub_kir k where k.narxsiz > 0)) end$b$]]);
 
 -- 4. Zanjir ko'rinishi. Daraja raqami faqat bosh pudratchining o'ziga: pastdagilar yuqorida nechta kompaniya borligini bilmaydi.
 

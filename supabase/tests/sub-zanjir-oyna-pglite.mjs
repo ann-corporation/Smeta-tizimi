@@ -189,6 +189,7 @@ const ishoraTogri = async (qachon) => {
   assert.match(d, /then -abs\(tl\.summa\)/, qachon); assert.doesNotMatch(d, /'qaytarim'\s+then\s+-\s*\w+\.summa/, qachon);
 };
 await db.exec(ISHORA); await ishoraTogri('asos');
+await db.exec(ISHORA.replaceAll(HK, `'public._t2_sub_tolov_asos(bigint,bigint)'::regprocedure`)); // prodda 20270220160000 tuzatgan
 const oldin = await tarif();
 await db.exec(oqi(MIG + '.sql'));
 await ishoraTogri('migratsiyadan keyin');
@@ -202,7 +203,7 @@ await db.exec(oqi(MIG + '.sql'));
 for (const x of await q(yon('acceptance'))) assert.equal(x.ok, true, x.nom);
 const ozg = oldin.fn.filter((x) => birinchi.fn.find((y) => y.imzo === x.imzo)?.xesh !== x.xesh).map((x) => x.imzo.replace(/\(.*/, '')).sort();
 assert.deepEqual(ozg, ['_t2_sub_oyna_yarat_v1', '_t2_sub_qamrov_qur_v1', 't2_sub_akt_royxat_v1', 't2_sub_akt_tafsilot_v1', 't2_sub_boshqaruv_v1', 't2_sub_ishlarim_v1', 't2_sub_oy_xulosa_v1',
-  't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1']);
+  't2_sub_qamrov_hisob_kitob_v1', 't2_sub_qamrov_javob_v1', 't2_sub_qamrov_qk_javob_v1', 't2_sub_qamrov_qk_yubor_v1', 't2_sub_qamrov_tafsilot_v1', 't2_sub_tolov_holati_v1', 't2_sub_topshir_v1', 't2_sub_zanjir_v1', 't2_tomon_taqdim_tafsilot_v1']);
 ok('migratsiya: takror qo\'llash, rollback (funksiya, indeks, trigger, huquq aynan avvalgidek), acceptance; o\'zgargan funksiyalar ro\'yxati aniq');
 
 // ───── Yordamchilar ─────
@@ -401,6 +402,45 @@ await db.exec(`update t2_shartnoma set retention_foiz = null where id = 302`);
 const hn = await hk('C', bc.id);
 assert.equal(hn.aktlar[0].ushlanma.holat, 'nomalum'); assert.equal(hn.aktlar[0].ushlanma.summa_qqs_siz, null); assert.equal(hn.shartlar.retention_jami_qqs_siz, null);
 ok('ushlanma, qaytish sanasi, avans va aktga to\'lov har shartnomaning o\'zidan; kiritilmagan shart = noma\'lum, 0 emas');
+
+// ───── To'lov holati: yozuv yo'q = 0 (qarz to'liq), summasi noma'lum yozuv = NULL ─────
+await db.exec('begin');
+const tolovB = async (a = 31) => (await call('t2_sub_tolov_holati_v1', a, 3)).aktlar.filter((x) => x.akt_id === Number(yb.sub_akt_id))[0];
+assert.equal(Number((await tolovB()).tolangan), 50000 - 5000 - 3000, J(await tolovB()));
+await db.exec(`update t2_tolov set holat = 'bekor' where shartnoma_id = 202`);
+assert.equal((await tolovB()).tolangan, 0); assert.equal(Number((await tolovB()).shartnoma_id), 202);
+assert.equal((await tolovB(33)).tolangan, null, 'narx ruxsati yo\'q xodimga 0 ham aytilmaydi');
+await db.exec(`insert into t2_tolov(kompaniya_id, shartnoma_id, sana, summa, tur) values (1,202,'2026-12-25',null,'tolov')`);
+assert.equal((await tolovB()).tolangan, null, 'summasi noma\'lum to\'lov 0 emas');
+const shsiz = (await call('t2_sub_tolov_holati_v1', 71, 7)).aktlar; assert.ok(shsiz.length > 0);
+for (const x of shsiz) { assert.equal(x.shartnoma_id, null); assert.equal(x.tolangan, null, 'shartnomasiz: noma\'lum'); }
+await db.exec('rollback');
+ok('to\'lov holati: to\'lov kiritilmagan = 0, shartnoma yoki summa noma\'lum = NULL');
+
+// ───── Tez topshirish: ulgurji summa smeta PULIGA mutanosib (ish qatorining puli resurslarida) ─────
+await db.exec('begin');
+await db.exec(`insert into t2_obyekt(id, nom, kompaniya_id, loyiha_id, holat) values (103,'Ulgurji',1,1,'faol');
+  insert into t2_qator(id, obyekt_id, kompaniya_id, ota_id, tartib, tur, nom, birlik, hajm, narx, summa) values
+    (301,103,1,null,1,'rz','R',null,null,null,null),
+    (302,103,1,301,2,'bl','A','m3',10,null,null), (303,103,1,302,3,'rs','a1','t',20,880000,17600000), (304,103,1,302,4,'rs','qoplama','m2',20,null,null),
+    (305,103,1,301,5,'bl','C','m3',8,null,null), (306,103,1,305,6,'rs','c1','dona',3200,2500,8000000),
+    (307,103,1,301,7,'mat','Sim','t',4,1000,4000), (308,103,1,301,8,'bl','Narxsiz','m3',5,null,null), (309,103,1,308,9,'rs','n1','t',5,null,null),
+    (310,103,1,301,10,'bl','Narxsiz 2','m3',15,null,null);`);
+const ulgurji = async (ids, summa, o = {}) => { const r = await call('t2_sub_topshir_v1', 11, 1, 3, 103, J(ids.map((id) => ({ qator_id: id, ...(o[id] ?? {}) }))), null, null, 12, summa);
+  return { r, q: Object.fromEntries((await q(`select qator_id, hajm, narx from t2_sub_topshiriq where obyekt_id = 103 and holat = 'faol'`)).map((x) => [x.qator_id, x])) }; };
+const jam = (o, ids) => ids.reduce((a, id) => a + tiyin(Number(o[id].hajm) * Number(o[id].narx)), 0);
+const birga = async (f1) => { await db.exec('savepoint s'); await f1(); await db.exec('rollback to savepoint s'); };
+await birga(async () => { const { r, q: u } = await ulgurji([302, 305], 20480000);
+  assert.equal(r.ok, true, J(r)); assert.equal(r.taqsim, 'smeta'); assert.equal(Number(r.narxsiz_ish), 1, 'narxsiz resursli ish alohida aytiladi');
+  assert.equal(Number(u[302].narx), 1408000); assert.equal(Number(u[305].narx), 800000); assert.equal(jam(u, [302, 305]), tiyin(20480000)); });
+await birga(async () => { const { r, q: u } = await ulgurji([302, 305, 307], 1000000.01, { 302: { hajm: 3.333 } }); // qisman hajm + tiyin qoldig'i + o'z narxi bor material
+  assert.equal(r.ok, true, J(r)); const w = [3.333 * 1760000, 8000000, 4000], jw = w.reduce((a, b) => a + b);
+  assert.ok(Math.abs(Number(u[302].hajm) * Number(u[302].narx) - 1000000.01 * w[0] / jw) < 0.02); assert.equal(jam(u, [302, 305, 307]), tiyin(1000000.01)); });
+await birga(async () => { const { r, q: u } = await ulgurji([302, 308], 5000000); assert.equal(r.code, 'SMETA_NARXI_YOQ'); assert.deepEqual(r.qatorlar.map((x) => x.qator_id), [308]); assert.deepEqual(u, {}, 'hech narsa yozilmaydi'); });
+await birga(async () => { const { r, q: u } = await ulgurji([308, 310], 2000); assert.equal(r.taqsim, 'hajm'); assert.equal(Number(u[308].narx), 100); assert.equal(Number(u[310].narx), 100); });
+await birga(async () => { const { r } = await ulgurji([302, 308], null); assert.equal(r.ok, true, J(r)); assert.ok(!('taqsim' in r)); });
+await db.exec('rollback');
+ok('ulgurji summa smeta puliga mutanosib, tiyingacha teng; narxi noma\'lum ish 0 so\'m olmaydi');
 
 // ───── Qo'shimcha kelishuv: pastga berilgan hajm himoyasi ─────
 const ac2 = ac; const caId = Number(caIsh.id);

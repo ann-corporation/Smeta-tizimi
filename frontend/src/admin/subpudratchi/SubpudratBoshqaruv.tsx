@@ -9,6 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Handshake, HardHat, Inbox, RefreshCw } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { FaqatBoshqaruv, useSubBoshqaradi } from '../subpudrat/FaqatBoshqaruv';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
@@ -33,6 +34,7 @@ const ISH_TURLARI = new Set(['bl', 'mat', 'ob']);
 
 export default function SubpudratBoshqaruv() {
   const { joriy } = useKompaniya();
+  const boshqaradi = useSubBoshqaradi();
   const kid = joriy?.id ?? null;
   const { obyektlar } = useT2ObyektlarRoyxati(kid);
   const [obyektId, setObyektId] = useState<number | null>(null);
@@ -116,6 +118,9 @@ export default function SubpudratBoshqaruv() {
     setBand(false);
     if (!r.ok) { toast(t(r.error), 'danger'); return; }
     toast(t('Topshirildi: yangi {n}, yangilandi {m}', { n: r.natija.yangi, m: r.natija.yangilandi }), 'ok');
+    /* Taqsimot smeta puliga to'liq tayanmagan bo'lsa — aytiladi, jim o'tilmaydi. */
+    if (r.natija.taqsim === 'hajm') toast(t('Smetada narx yo‘q: ulgurji summa hajm bo‘yicha bo‘lindi. Narxlarni tekshiring.'), 'warn');
+    else if (r.natija.narxsiz_ish) toast(t('{n} ta ishda narxsiz resurs bor: ulush ma’lum narxlar bo‘yicha hisoblandi. Narxlarni tekshiring.', { n: r.natija.narxsiz_ish }), 'warn');
     setTanlangan(new Set()); setKalit((k) => k + 1);
   }
   const ulgurjiSon = ulgurji.trim() === '' || Number.isNaN(Number(ulgurji)) ? null : Number(ulgurji);
@@ -183,13 +188,13 @@ export default function SubpudratBoshqaruv() {
             <Link to="/admin/kontragentlar?tab=aloqa" className="fz-btn fz-btn--primary mt-auto w-full text-center">{t('Subpudratchi taklif qilish')}</Link></section>
           <section className="fz-panel flex flex-col gap-1"><div className="flex items-center gap-2 text-[13px] text-text-mute"><HardHat size={16} />{t('Topshirilgan ishlar')}</div>
             <div className="text-[30px] font-semibold tabular-nums leading-none">{topshiriqlar ? topshiriqlar.length : '—'}</div>
-            <a href="#topshirish" className="fz-btn fz-btn--primary mt-auto w-full text-center">{t('Ish topshirish')}</a></section>
+            <FaqatBoshqaruv><a href="#topshirish" className="fz-btn fz-btn--primary mt-auto w-full text-center">{t('Ish topshirish')}</a></FaqatBoshqaruv></section>
           <section className="fz-panel flex flex-col gap-1"><div className="flex items-center gap-2 text-[13px] text-text-mute"><Inbox size={16} />{t('Kelgan aktlar')}</div>
             <div className={`text-[30px] font-semibold tabular-nums leading-none ${kutilmoqda.length ? 'text-warn' : ''}`}>{aktlar ? kutilmoqda.length : '—'}</div>
             <a href="#aktlar" className="fz-btn fz-btn--primary mt-auto w-full text-center">{t('Aktlarni ko‘rish')}</a></section>
         </div>
 
-        <section id="topshirish" className="fz-panel" aria-label={t('Ish topshirish')}>
+        {boshqaradi && <section id="topshirish" className="fz-panel" aria-label={t('Ish topshirish')}>
           <div className="fz-panel__h"><span>{t('Ishni subpudratchiga topshirish')}</span></div>
           <div className="mb-2 flex flex-wrap items-end gap-2">
             <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[12px] text-text-mute">{t('Shartnoma (ixtiyoriy)')}
@@ -228,7 +233,7 @@ export default function SubpudratBoshqaruv() {
                 onClick={() => void topshir([...tanlangan].map((id) => ({ qator_id: id })), null, ulgurjiSon)}>{t('Tanlanganlarni topshirish')} ({tanlangan.size})</button>
             </>
           )}
-        </section>
+        </section>}
 
         <section className="fz-panel" aria-label={t('Topshirilgan ishlar va marja')}>
           <div className="fz-panel__h"><span>{t('Topshirilgan ishlar va marja')}</span><span>{(topshiriqlar ?? []).length}</span></div>
@@ -246,10 +251,10 @@ export default function SubpudratBoshqaruv() {
                     {x.narx_yopiq ? <span className="text-text-mute">{t('narx sizga ochilmagan')}</span> : <>
                     <span>{t('Smeta narxi')}: {pulKorsat(x.smeta_narx)}</span>
                     <label className="flex items-center gap-1">{t('Kelishilgan narx (QQS siz)')}
-                      <MoneyInput className="w-[120px] px-2 py-1 text-right text-[13px]" aria-label={t('Kelishilgan narx')} value={narxlar[x.id] ?? (x.narx == null ? '' : String(x.narx))}
+                      <MoneyInput className="w-[120px] px-2 py-1 text-right text-[13px]" aria-label={t('Kelishilgan narx')} disabled={!boshqaradi} value={narxlar[x.id] ?? (x.narx == null ? '' : String(x.narx))}
                         onValueChange={(v) => setNarxlar((s) => ({ ...s, [x.id]: v }))} /></label>
-                    <button type="button" className="fz-btn fz-btn--sm" disabled={band || narxlar[x.id] === undefined} onClick={() => void narxSaqla(x)}>{t('Narxni saqlash')}</button></>}
-                    <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" disabled={band} onClick={() => void bekorQil(x)}>{t('Qaytarib olish')}</button>
+                    <FaqatBoshqaruv jim><button type="button" className="fz-btn fz-btn--sm" disabled={band || narxlar[x.id] === undefined} onClick={() => void narxSaqla(x)}>{t('Narxni saqlash')}</button></FaqatBoshqaruv></>}
+                    <FaqatBoshqaruv jim><button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" disabled={band} onClick={() => void bekorQil(x)}>{t('Qaytarib olish')}</button></FaqatBoshqaruv>
                   </div>
                   <div className="flex flex-wrap gap-3 text-[12.5px] tabular-nums text-text-mute">
                     {!x.narx_yopiq && <><span>{t('Smeta puli')}: {pulKorsat(m.smetaSumma)}</span><span>{t('Subpudrat narxi')}: {pulKorsat(m.subSumma)}</span><span>{t('Farq')}: <b>{pulKorsat(m.farq)}</b></span></>}
@@ -288,7 +293,8 @@ export default function SubpudratBoshqaruv() {
                           <span className="tabular-nums">{hajmKorsat(q.hajm)} {q.birlik} × {pulKorsat(q.narx)}</span></li>
                       ))}
                     </ul>
-                    {a.holat === 'yuborilgan' && (
+                    {a.holat === 'yuborilgan' && !boshqaradi && <FaqatBoshqaruv>{null}</FaqatBoshqaruv>}
+                    {a.holat === 'yuborilgan' && boshqaradi && (
                       <div className="mt-2 flex flex-col gap-2">
                         <p className="text-[12px] text-text-mute">{t('Qabul qilsangiz: hajm faktga bir marta yoziladi va subpudrat xarajati qo‘shiladi.')}</p>
                         <input className="px-2 py-1 text-[13px]" maxLength={2000} placeholder={t('Qaytarish sababi (tuzatish yoki rad uchun)')} value={qaytarIzoh} onChange={(e) => setQaytarIzoh(e.target.value)} />

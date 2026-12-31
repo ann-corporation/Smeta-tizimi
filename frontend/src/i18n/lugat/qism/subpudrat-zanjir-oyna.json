@@ -39,5 +39,10 @@
   "shartnomada har aktdan {f}% hisobga olinadi": {"ru": "по договору засчитывается {f}% с каждого акта", "en": "the contract offsets {f}% from each act"},
   "qaytarish vaqti kelgan": {"ru": "наступил срок возврата", "en": "due for release"},
   "Shu aktga to‘langan": {"ru": "Оплачено по этому акту", "en": "Paid for this act"},
-  "aktga bog‘langan to‘lov yo‘q": {"ru": "нет оплаты, привязанной к акту", "en": "no payment linked to this act"}
+  "aktga bog‘langan to‘lov yo‘q": {"ru": "нет оплаты, привязанной к акту", "en": "no payment linked to this act"},
+  "Buni kompaniya rahbari yoki PTO bajaradi.": {"ru": "Это делает руководитель компании или ПТО.", "en": "This is done by the company head or the PTO engineer."},
+  "Hajmni kiritib qoralamani saqlang. Aktni bosh pudratchiga rahbar yoki PTO yuboradi.": {"ru": "Введите объём и сохраните черновик. Акт генподрядчику отправит руководитель или ПТО.", "en": "Enter the volume and save the draft. The company head or the PTO engineer sends the act to the general contractor."},
+  "Smetada narx yo‘q: ulgurji summa hajm bo‘yicha bo‘lindi. Narxlarni tekshiring.": {"ru": "В смете нет цен: общая сумма распределена по объёму. Проверьте цены.", "en": "The estimate has no prices: the lump sum was split by volume. Check the prices."},
+  "{n} ta ishda narxsiz resurs bor: ulush ma’lum narxlar bo‘yicha hisoblandi. Narxlarni tekshiring.": {"ru": "В {n} работах есть ресурсы без цены: доля рассчитана по известным ценам. Проверьте цены.", "en": "{n} works have resources without a price: the share was calculated from the known prices. Check the prices."},
+  "Ba'zi ishlarning smeta narxi yo'q: ulgurji summani bo'lib bo'lmaydi. Ularga narxni alohida yozing": {"ru": "У некоторых работ нет сметной цены: общую сумму нельзя распределить. Укажите для них цену отдельно", "en": "Some works have no estimate price, so the lump sum cannot be split. Enter their prices separately"}
 }

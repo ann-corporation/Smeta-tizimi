@@ -45,6 +45,11 @@ D akti (C-D narxi) -> C oynasida fakt -> C F-2 (B-C narxi) -> B oynasida fakt ->
   Kelishuv, zanjir, sub akti, uning taqdim nusxasi, oylik xulosa, to'lov holati va boshqaruv ro'yxati — hammasi `_t2_tomon_pul_korinadi` bilan.
 * `t2_sub_zanjir_v1`: bir qadam yuqori + bir qadam past. Daraja raqami faqat bosh pudratchiga chiqadi.
 
+### Kim bajaradi
+
+Topshirish, taklif, aktni yuborish va qaytarib olish, qabul, qo'shimcha kelishuv, to'lov muddati: rahbar, direktor, admin, PTO (`_t2_sub_rol_ok`, `_t2_tomon_rol_ok`). Prorab, brigadir, usta faqat hajm yozadi va akt qoralamasini saqlaydi.
+`f2.prepare` prorabda ham bor, shuning uchun ekran va amal reestri qo'shimcha `SUB_BOSHQARUV_ROLLARI` (`lib/subpudratchi/ruxsat.ts`) bilan tekshiradi; ro'yxat SQL bilan sinovda solishtiriladi. Tugma o'rniga kim bajarishi yoziladi.
+
 ## 5. Hajm hisobi (server, aniq numeric)
 
 `berilgan = pastga + o'zimda`; `yuborishga tayyor = o'z fakt + pastdan qabul - yuqoriga qabul - yuqorida kutilmoqda`.
@@ -53,6 +58,8 @@ Ma'lumot bo'lmasa NULL («noma'lum»), 0 emas. Pul har bo'g'inda o'z F-2 sidan o
 ## 6. To'lov va ushlanma
 
 `t2_sub_qamrov_hisob_kitob_v1` ikki tomonga bir xil javob beradi: aktlar, to'langan, muddat, shartnomaning ushlanma foizi va summasi (QQS siz akt jamidan, `_t2_akt_hisob_v1`), qaytish sanasi, avans (QQS bilan), aktga bog'langan to'lov.
+To'lov holatida shartnoma ma'lum va to'lov yozuvi yo'q bo'lsa to'langan = 0 (qarz to'liq); shartnoma yoki summa noma'lum bo'lsa NULL.
+Tez topshirishda ulgurji summa smeta puliga mutanosib bo'linadi: ish qatorining puli resurslaridan (`_t2_sub_ish_smeta_v1`). Bir ishning smeta puli ma'lum, boshqasiniki umuman yo'q bo'lsa `SMETA_NARXI_YOQ` rad; hech birida yo'q bo'lsa hajm bo'yicha bo'linadi va ekranda aytiladi. Narxsiz resursli ishlar soni ham aytiladi.
 Qaytarilgan pul to'langandan bir marta ayiriladi (`-abs(summa)`): forma uni manfiy, 1C importi musbat saqlaydi. Migratsiya ham, rollback ham 20270303100000 tuzatishini saqlaydi.
 Ushlanma QQS siz, to'lov va avans QQS bilan bo'lgani uchun ular bir-biridan ayirilmaydi: «hozir to'lanadigan sof summa» egasi qarorini kutadi (§8).
 

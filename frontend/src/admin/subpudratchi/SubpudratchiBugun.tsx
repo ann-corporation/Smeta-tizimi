@@ -12,6 +12,7 @@ import SpHisoblar from '../subpudrat/SpHisoblar';
 import { ClipboardList, FileCheck2, HardHat, RefreshCw, Wallet, Handshake } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { FaqatBoshqaruv, useSubBoshqaradi } from '../subpudrat/FaqatBoshqaruv';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
@@ -29,6 +30,7 @@ const bugungiOy = () => bugungiOyToshkent();
 
 export default function SubpudratchiBugun() {
   const { joriy } = useKompaniya();
+  const boshqaradi = useSubBoshqaradi();
   const kid = joriy?.id ?? null;
   const [ishlar, setIshlar] = useState<SubIsh[] | null>(null);
   const [aktlar, setAktlar] = useState<SubAktQisqa[] | null>(null);
@@ -230,10 +232,11 @@ export default function SubpudratchiBugun() {
                 {tahrirlanadi && (
                   <span className="flex gap-2">
                     <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void saqla(false)}>{t('Qoralamani saqlash')}</button>
-                    <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band || jami.qqsSiz == null} onClick={() => void saqla(true)}>{t('Bosh pudratchiga yuborish')}</button>
+                    <FaqatBoshqaruv jim><button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={band || jami.qqsSiz == null} onClick={() => void saqla(true)}>{t('Bosh pudratchiga yuborish')}</button></FaqatBoshqaruv>
                   </span>
                 )}
               </div>
+              {tahrirlanadi && !boshqaradi && <p className="m-0 text-[12.5px] text-text-mute">{t('Hajmni kiritib qoralamani saqlang. Aktni bosh pudratchiga rahbar yoki PTO yuboradi.')}</p>}
               {tahrirlanadi && <input className="px-2 py-1 text-[13px]" maxLength={1000} placeholder={t('Izoh (ixtiyoriy)')} value={izoh} onChange={(e) => setIzoh(e.target.value)} />}
               <p className="text-[12px] text-text-mute">{t('Foto, АОСР va laboratoriya natijasi kerak bo‘lsa — hujjatlar bo‘limidan qo‘shing.')} <Link className="underline" to="/admin/aosr">{t('АОСР va laboratoriya')}</Link></p>
               </>}
@@ -251,7 +254,7 @@ export default function SubpudratchiBugun() {
                   {a.holat === 'tuzatish' && a.qaror_izoh && <span className="block text-warn">{a.qaror_izoh}</span>}</span>
                 <span className="flex items-center gap-2 tabular-nums">{pulKorsat(a.jami_qqs_siz)}
                   {(a.holat === 'qoralama' || a.holat === 'tuzatish') && <button type="button" className="fz-btn fz-btn--sm" onClick={() => aktBoshqaOy(a)}>{t('Tahrirlash')}</button>}
-                  {a.holat === 'yuborilgan' && <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void qaytarib(a)}>{t('Qaytarib olish')}</button>}
+                  {a.holat === 'yuborilgan' && <FaqatBoshqaruv jim><button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => void qaytarib(a)}>{t('Qaytarib olish')}</button></FaqatBoshqaruv>}
                   {a.holat !== 'qoralama' && <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => void excel(a)}>{t('Excel')}</button>}</span>
               </li>
             ))}

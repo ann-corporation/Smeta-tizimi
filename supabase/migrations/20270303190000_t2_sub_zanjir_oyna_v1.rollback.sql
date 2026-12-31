@@ -55,8 +55,29 @@ select pg_temp.sub_yama('public.t2_sub_boshqaruv_v1(bigint,bigint,bigint)', arra
   array[$a$'narx', case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then t.narx end, 'qqs_foiz'$a$, $b$'narx', t.narx, 'qqs_foiz'$b$]]);
 select pg_temp.sub_yama('public.t2_sub_oy_xulosa_v1(bigint,bigint,date,bigint)', array[
   array[$a$'summa_qqs_siz', case when c.qator_soni > 0 and not c.narxsiz and public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then$a$, $b$'summa_qqs_siz', case when c.qator_soni > 0 and not c.narxsiz then$b$]]);
+select pg_temp.sub_yama('public.t2_sub_topshir_v1(bigint,bigint,bigint,bigint,jsonb,bigint,bigint,numeric,numeric)', array[
+  array[$a$  alter table _t2_sub_kir add column birlik numeric, add column narxsiz integer;
+  if p_umumiy_summa is not null then
+    update _t2_sub_kir k set (birlik, narxsiz) = (select z.birlik, z.narxsiz from public._t2_sub_ish_smeta_v1(k.qator_id) z);
+    -- Bir ishning smeta puli ma'lum, boshqasiniki umuman noma'lum: noma'lumi 0 so'm olib qolmasin.
+    if exists (select 1 from _t2_sub_kir where birlik > 0) and exists (select 1 from _t2_sub_kir where birlik is null) then
+      return jsonb_build_object('ok', false, 'code', 'SMETA_NARXI_YOQ', 'error', 'Ba''zi ishlarning smeta narxi yo''q: ulgurji summani bo''lib bo''lmaydi. Ularga narxni alohida yozing',
+        'qatorlar', (select jsonb_agg(jsonb_build_object('qator_id', k.qator_id, 'sabab', 'SMETA_NARXI_YOQ') order by k.qator_id) from _t2_sub_kir k where k.birlik is null));
+    end if;
+  end if;
+
+  -- 2-o'tish: yozish$a$, $b$  -- 2-o'tish: yozish$b$],
+  array[$a$select sum(coalesce(k.birlik, 0) * t.hajm), sum(t.hajm), count(*) into$a$, $b$select sum(coalesce(q.narx, 0) * t.hajm), sum(t.hajm), count(*) into$b$],
+  array[$a$case when v_sw > 0 then coalesce(k.birlik, 0) * t.hajm else t.hajm end as w$a$, $b$case when v_sw > 0 then coalesce(q.narx, 0) * t.hajm else t.hajm end as w$b$],
+  array[$a$'grant_yaratildi', v_grant, 'sub_kompaniya_id', v_sub)
+    || case when p_umumiy_summa is null then '{}'::jsonb else jsonb_build_object('taqsim', case when v_sw > 0 then 'smeta' else 'hajm' end,
+         'narxsiz_ish', (select count(*) from _t2_sub_kir k where k.narxsiz > 0)) end$a$, $b$'grant_yaratildi', v_grant, 'sub_kompaniya_id', v_sub)$b$]]);
 select pg_temp.sub_yama('public.t2_sub_tolov_holati_v1(bigint,bigint)', array[
-  array[$a$then z.e else z.e || jsonb_build_object('tolangan', null) end
+  array[$a$then z.e
+                 -- Shartnoma ma'lum va to'lov yozuvi umuman yo'q = 0 (qarz to'liq). Yozuv bor-u summasi noma'lum bo'lsa NULL qoladi.
+                 || case when z.e->>'shartnoma_id' is not null and z.e->>'tolangan' is null and not exists (select 1 from public.t2_tolov tl
+                           where tl.kompaniya_id = s.kompaniya_id and tl.shartnoma_id = (z.e->>'shartnoma_id')::bigint and tl.holat <> 'bekor') then '{"tolangan": 0}'::jsonb else '{}'::jsonb end
+               else z.e || jsonb_build_object('tolangan', null) end
       || case when public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) then '{}'::jsonb else '{"ruxsat": false, "jami_qqs_siz": null, "shartnoma_id": null, "shartnoma_qabul_qqs_siz": null, "tolangan": null}'::jsonb end order by z.n)$a$, $b$then z.e else z.e || jsonb_build_object('tolangan', null) end order by z.n)$b$]]);
 select pg_temp.sub_yama('public.t2_tomon_taqdim_tafsilot_v1(bigint,bigint,bigint)', array[
   array[$a$  if (v->>'ok') is distinct from 'true' then return v; end if;
@@ -214,6 +235,7 @@ end $$;
 drop function if exists public._t2_sub_oyna_zanjir_qorovul();
 drop function if exists public._t2_sub_oyna_zanjir_xato_v1(bigint, bigint, bigint);
 drop function if exists public._t2_sub_qk_pastga_v1(bigint, jsonb, boolean);
+drop function if exists public._t2_sub_ish_smeta_v1(bigint);
 drop index if exists public.t2_sub_topshiriq_oyna_idx;
 create unique index if not exists t2_sub_topshiriq_qator_ildiz_faol_uq on public.t2_sub_topshiriq (qator_id) where holat = 'faol' and ota_topshiriq_id is null;
 commit;
