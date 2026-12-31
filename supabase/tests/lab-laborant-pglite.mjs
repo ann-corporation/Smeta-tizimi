@@ -411,4 +411,18 @@ assert.equal((await namunaOl(L2.laborant, LB, { sorov_id: s3.id, konstruksiya: '
 assert.equal((await tafsilot(L2.laborant, LB, s1.id)).ok, true);
 ok('aloqa uzilgach: ochiq so\'rov ko\'rinmaydi, natija va namuna rad; o\'zi topshirgan protokol arxivda qoladi');
 
+// ───── So'ralmagan natija (20270303205500): migratsiya aylanmasi. Xulqi haqiqiy darvoza orqali: rollar/laboratoriya.mjs. ─────
+{
+  const mig2 = (t = '') => readFileSync(new URL(`../migrations/20270303205500_t2_lab_tashabbus_qabul_v1${t}.sql`, import.meta.url), 'utf8');
+  const F = ['_t2_lab_aosr_holat', 't2_lab_sorov_natija_v1', '_t2_lab_aosr_ula'];
+  const tana = async () => (await q(`select oid::regprocedure::text f, pg_get_functiondef(oid) d, proacl::text a from pg_proc where proname = any($1) order by 1`, [F]));
+  const sanoq = async () => [(await one('select count(*)::int c from pg_trigger where not tgisinternal')).c, (await one(`select count(*)::int c from pg_proc p join pg_namespace x on x.oid = p.pronamespace where x.nspname = 'public'`)).c];
+  const T = await tana(), S = await sanoq(); assert.equal(T.length, 3);
+  await db.exec(mig2()); const Y = await tana(); await db.exec(mig2()); assert.deepEqual(await tana(), Y); assert.notDeepEqual(Y, T);
+  const r2 = (await db.exec(mig2('.acceptance'))).at(-1).rows; assert.deepEqual(r2.filter((x) => !x.ok), []);
+  await db.exec(mig2('.rollback')); assert.deepEqual(await tana(), T); assert.deepEqual(await sanoq(), S);
+  await db.exec(mig2()); assert.deepEqual(await tana(), Y);
+  ok(`so'ralmagan natija: migratsiya ikki marta, acceptance (${r2.length}), rollback aynan oldingi tana, qayta qo'llash`);
+}
+
 console.log(`lab-laborant-pglite: ${n} tekshiruv o'tdi`);

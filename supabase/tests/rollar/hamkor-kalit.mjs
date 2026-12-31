@@ -18,13 +18,18 @@ await rolSinovi('hamkor kaliti', async ({ G, S, kim, teng, rost, mumkin, one, sq
   const holat = async () => JSON.stringify(await one('select ' + jadvallar.map((j) => `(select count(*) || ':' || coalesce(sum(hashtext(t::text)::bigint), 0) from public."${j}" t) as "${j}"`).join(', ')));
   const oqishlar = async (nom) => { for (const [api, r] of Object.entries(OQI)) for (const [bolim, [k, q]] of Object.entries(r)) { const x = await kim(k, 'boss').ol('/api/' + api, { obyekt_id: o, ...q, bolim }); rost(`${nom}: o'qish ishlaydi — ${api}/${bolim} (${k})`, x.status === 200 && x.j?.ok !== false, x); } };
   // t2_sub_akt_qator raqami t2_qator raqamiga to'g'ri kelib qolsa umumiy qoida uni K ning o'z qatori deb o'tkazadi (qaror K ning o'ziniki, hamkor yozuvi emas): yopiq holatda natijasi raqamga bog'liq, shuning uchun faqat ochiq holatda sinaladi.
+  const hamkorKalitda = ({ obyekt_id, qator_id, ...b }) => ({ ...b, hamkor_obyekt_id: obyekt_id, ...(qator_id ? { hamkor_qator_id: qator_id } : {}) });
+  const saytLab = Object.entries(YOZ.laboratoriya).map(([amal, [, , b]]) => [amal, hamkorKalitda({ ...b, protokol_raqam: b.protokol_raqam && b.protokol_raqam + '-S', operation_id: uuid() })]);
   const RAQAMGA_BOGLIQ = new Set(['sub_kun_qaror']);
   for (const [nom, qiymat] of [["kalit yozilmagan", undefined], ['kalit "0"', '0'], ['kalit "true"', 'true']]) {
     G.env.HAMKOR_YOZISH = qiymat; const oldin = await holat(), rad = {};
     for (const [api, r] of Object.entries(YOZ)) for (const [amal, [k, rol, b]] of Object.entries(r)) { if (RAQAMGA_BOGLIQ.has(amal)) continue; const x = await kim(k, rol).yubor('/api/' + api, { amal, ...b }); if (x.status !== 403 || x.j?.code !== 'PERMISSION_DENIED') rad[amal] = [x.status, x.j]; }
+    // Saytning laboratoriya ekrani obyektni `hamkor_obyekt_id` da yuboradi: u ham shu kalitda.
+    for (const [amal, b] of saytLab) { const x = await kim('L', 'boss').yubor('/api/laboratoriya', { amal, ...b }); if (x.status !== 403 || x.j?.code !== 'PERMISSION_DENIED') rad['sayt:' + amal] = [x.status, x.j]; }
     teng(`${nom}: hamkorning har yozuvi darvozada yopiq`, rad, {}); rost(`${nom}: bazada hech narsa o'zgarmadi`, (await holat()) === oldin, 'jadval o\'zgardi'); await oqishlar(nom);
   }
   G.env.HAMKOR_YOZISH = '1';
   for (const [api, r] of Object.entries(YOZ)) for (const [amal, [k, rol, b]] of Object.entries(r)) mumkin(`kalit "1": ${api}/${amal} (${k})`, await kim(k, rol).yubor('/api/' + api, { amal, ...b }));
+  for (const [amal, b] of saytLab) mumkin(`kalit "1": laboratoriya/${amal} saytning o'z so'rovi bilan`, await kim('L', 'boss').yubor('/api/laboratoriya', { amal, ...b }));
   await oqishlar('kalit "1"');
 });

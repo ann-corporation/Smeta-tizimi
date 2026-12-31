@@ -15,11 +15,11 @@ import { ROLE_PERMISSIONS } from '../../src/lib/company-authorization/effective-
 
 const KEY = 'k'.repeat(32);
 const OP = '00000000-0000-4000-8000-000000000001';
-let rol = 'laborant';
+let rol = 'laborant', kalit: string | undefined = '1';
 let rpclar: Array<{ nom: string; yuk: Record<string, any> }> = [];
 
 beforeEach(() => {
-  rol = 'laborant'; rpclar = [];
+  rol = 'laborant'; kalit = '1'; rpclar = [];
   vakolatKeshTozala(); otaKeshTozala(); vebKeshTozala();
   vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
     const u = new URL(String(raw));
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vakolatKeshTozala(); otaKeshTozala(); vebKeshTozala(); });
 
-const env = () => ({ SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-only', SESSIYA_KALIT: KEY, GAS_URL: 'https://synthetic.invalid', GAS_TOKEN: 's' });
+const env = () => ({ SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-only', SESSIYA_KALIT: KEY, GAS_URL: 'https://synthetic.invalid', GAS_TOKEN: 's', HAMKOR_YOZISH: kalit });
 async function chaqir(api: string, h: (c: never) => unknown, init: RequestInit, qs = '') {
   const cookie = 'sess=' + await imzola({ rol: 'prorab', foydalanuvchi_id: 7 }, KEY);
   const request = new Request(`https://site.test/api/${api}${qs}`, { ...init, headers: { 'Content-Type': 'application/json', Cookie: cookie } });
@@ -87,12 +87,22 @@ describe('laborant: o\'z laboratoriyasi', () => {
 
 describe('tashqi laboratoriya: pudratchi obyekti', () => {
   it('pudratchi obyekti `obyekt_id` bilan kelsa umumiy darvoza to\'xtatadi; `hamkor_obyekt_id` bazagacha yetadi (ruxsatni baza beradi)', async () => {
-    expect((await lab({ ...YUKLA, obyekt_id: 31 })).json.code).toBe('PERMISSION_DENIED');
+    kalit = '0'; expect((await lab({ ...YUKLA, obyekt_id: 31 })).json.code).toBe('PERMISSION_DENIED'); kalit = '1';
     expect((await lab({ ...YUKLA, hamkor_obyekt_id: 31 })).status).toBe(200);
     expect((await lab({ ...NAMUNA, aloqa_id: 2, hamkor_obyekt_id: 31 })).status).toBe(200);
     expect((await lab({ ...NAMUNA, sorov_id: 77 })).status).toBe(200);
     expect(rpclar.map((x) => [x.nom, x.yuk.p_kompaniya_id, x.yuk.p_obyekt_id ?? x.yuk.p_malumot.obyekt_id, x.yuk.p_malumot.sorov_id ?? null])).toEqual([
       ['t2_lab_protokol_yukla_v1', 8, 31, null], ['t2_lab_namuna_ol_v1', 8, 31, null], ['t2_lab_namuna_ol_v1', 8, null, 77]]);
+  });
+  it.each([undefined, '0', 'true', ' 1'])('hamkor yozuvi kaliti yopiq (%s): saytning o\'z so\'rovi ham bazaga bormaydi; pudratchi so\'roviga javob va o\'qish ochiq', async (k) => {
+    kalit = k;
+    for (const b of [{ ...YUKLA, hamkor_obyekt_id: 31 }, { ...YUKLA, obyekt_id: 21, hamkor_qator_id: 5 }, { ...NAMUNA, aloqa_id: 2, hamkor_obyekt_id: 31 }, { ...NAMUNA, amal: 'namuna_yoz', aloqa_id: 2, hamkor_obyekt_id: 31 }]) {
+      const r = await lab(b); expect([r.status, r.json.code, r.json.sabab]).toEqual([403, 'PERMISSION_DENIED', 'HAMKOR_YOZISH_YOPIQ']);
+    }
+    expect(rpclar).toEqual([]);
+    expect((await lab({ ...NAMUNA, sorov_id: 77, aloqa_id: 2, hamkor_obyekt_id: 31 })).status).toBe(200);
+    expect((await lab({ ...NAMUNA, obyekt_id: 21 })).status).toBe(200); expect((await lab({ ...OZ })).status).toBe(200);
+    expect((await chaqir('laboratoriya', onRequestGet as never, { method: 'GET' }, '?bolim=royxat&kompaniya_id=8&yonalish=kelgan&hamkor_obyekt_id=31')).status).toBe(200);
   });
   it('kelgan so\'rovlarni pudratchi obyekti bo\'yicha ajratadi', async () => {
     const r = await chaqir('laboratoriya', onRequestGet as never, { method: 'GET' }, '?bolim=royxat&kompaniya_id=8&yonalish=kelgan&hamkor_obyekt_id=31');

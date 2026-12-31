@@ -18,7 +18,7 @@ export function UstaImzo({ kompaniyaId, obyektId, orin, belgi }: { kompaniyaId: 
     let faol = true;
     void naryadImzolariOl(kompaniyaId, obyektId).then((r) => {
       if (!faol || !r.ok) return;
-      setRoyxat((r.naryadlar ?? []).filter((x) => orin !== 'brigadir' || !x.boshqa_brigadirniki).map((x) => ({ x, h: naryadImzolari(r.qatorlar, x.id)[orin] })).filter(({ h }) => !h || h.ozgargan === true).map(({ x, h }) => ({ ...x, qayta: !!h })));
+      setRoyxat((r.naryadlar ?? []).filter((x) => x.holat === 'bajarildi').filter((x) => orin !== 'brigadir' || !x.boshqa_brigadirniki).map((x) => ({ x, h: naryadImzolari(r.qatorlar, x.id)[orin] })).filter(({ h }) => !h || h.ozgargan === true).map(({ x, h }) => ({ ...x, qayta: !!h })));
     }, () => undefined);
     return () => { faol = false; };
   }, [kompaniyaId, obyektId, orin, belgi, n]);

@@ -64,6 +64,21 @@ class Wt15Test {
         assertEquals("35.0", q["qabul_hajm"]!!.jsonPrimitive.content); assertEquals("25.0", q["fakt_hozir"]!!.jsonPrimitive.content)
     }
 
+    /** The signed volume can have more digits than the field accepts: an untouched row sends no volume, a changed one does. */
+    @Test fun untouchedRowKeepsTheSignedVolume() = runBlocking {
+        val uzun = line.copy(bajarilgan = 1.23456789)
+        assertEquals(0, acceptValue(uzun, acceptPrefill(uzun))!!.compareTo(BigDecimal("1.23456789")))
+        assertNull(acceptValue(uzun, "2m"))
+        suspend fun satr(l: NaryadLine, v: BigDecimal): JsonObject {
+            val api = Fake { _, _ -> ApiResult(200, j("""{"ok":true,"natija":{"ok":true}}""")) }
+            NaryadQabul(api).qabul(7, detail.copy(lines = listOf(l)), mapOf(11L to v), "op-1")
+            return api.calls.last().second!!.jsonObject["yuk"]!!.jsonObject["qatorlar"]!!.jsonArray[0].jsonObject
+        }
+        assertNull(satr(uzun, acceptValue(uzun, acceptPrefill(uzun))!!)["qabul_hajm"])
+        assertEquals("12.0", satr(uzun, BigDecimal("1.2"))["qabul_hajm"]!!.jsonPrimitive.content)
+        assertEquals("100.0", satr(uzun.copy(bajarilgan = null), BigDecimal.TEN)["qabul_hajm"]!!.jsonPrimitive.content)
+    }
+
     /** A bare {ok:true} fact answer is not data: the fact stays unknown, never 0. */
     @Test fun okOnlyFactAnswerStaysUnknown() = runBlocking {
         val api = Fake { _, _ -> ApiResult(200, j("""{"ok":true}""")) }
