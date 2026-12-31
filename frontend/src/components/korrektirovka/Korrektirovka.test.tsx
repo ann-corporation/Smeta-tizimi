@@ -8,7 +8,7 @@ vi.mock('../../umumiy/kontekst/useRuxsat', () => ({ useRuxsat: (k: string) => h.
 vi.mock('../../api/t2-korrektirovka', () => ({ korrektirovkaOl: h.ol, nomzodlarOl: h.nomzod, korrektirovkaYoz: h.yoz, f2OgohOl: h.ogoh }));
 import { Korrektirovka } from './Korrektirovka';
 import { F2Ogohlar } from './F2Ogohlar';
-import { useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
+import { f2OgohTez, useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
 
 /* Hamma ma'lumot o'ylab topilgan. */
 const HISOB = { qoshiladi: null, ayriladi: null, jami: null, narxsiz_soni: 0, smetasiz_soni: 0, toliq: false, qatorlar: {} };
@@ -98,6 +98,10 @@ describe('F-2 ogohlantirishlari', () => {
     h.ogoh.mockResolvedValue({ ok: true, natija: { akt_id: 30, shu_f2_qqs_bilan: 1, tekshirilmadi: [{ kod: 'SHARTNOMA_SUMMASI', sabab: 'SHARTNOMA_SUMMA_YOQ' }], ogohlar: [{ kod: 'KELISHUVSIZ_ISH', soni: 1, yangi_soni: 1, oshgan_soni: 0, kutilmoqda_soni: 0, yangi_qqs_bilan: 5, qatorlar: [] }] } });
     chizO(); expect(within(await screen.findByTestId('f2-ogoh-KELISHUVSIZ_ISH')).getByRole('link').getAttribute('href')).toBe('/admin/holat/9?korrektirovka=1');
     expect(screen.getByTestId('f2-ogoh-tekshirilmadi').textContent).toContain('summa kiritilmagan');
+  });
+  it('tasdiq oynasi kechikkan ogohlantirishni kutib qolmaydi', async () => {
+    h.ogoh.mockReturnValue(new Promise(() => undefined)); expect(await f2OgohTez(7, 9, 30, 5)).toBeNull();
+    h.ogoh.mockRejectedValue(new Error('x')); expect(await f2OgohTez(7, 9, 30, 5)).toBeNull(); h.ogoh.mockResolvedValue({ ok: true, natija: { ogohlar: [] } }); expect((await f2OgohTez(7, 9, 30))?.ok).toBe(true);
   });
   it('bazada yoqilmagan bo‘lsa jim, boshqa xatoda aytadi', async () => {
     h.ogoh.mockResolvedValue({ ok: false, code: 'FUNKSIYA_YOQ', error: 'x' }); const a = chizO(); await waitFor(() => expect(h.ogoh).toHaveBeenCalled()); expect(a.container.textContent).toBe(''); cleanup();

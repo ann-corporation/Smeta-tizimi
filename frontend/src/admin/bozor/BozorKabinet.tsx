@@ -171,20 +171,25 @@ export default function BozorKabinet() {
   const [buyurtmalar, setBuyurtmalar] = useState<MeningBuyurtma[]>([]);
   const [sorovlar, setSorovlar] = useState<OchiqSorov[]>([]);
   const [xato, setXato] = useState('');
+  /** O'qilmagan ro'yxatlar: ular «bo'sh» deb ko'rsatilmaydi. */
+  const [oqilmadi, setOqilmadi] = useState({ kabinet: false, sorov: false });
   const yukla = useCallback(async () => {
     const p = await bzProfilOl();
     if (!p.ok) { setXato(p.code); setProfil(null); return; }
+    setXato('');
     setProfil(p.natija.profil);
     if (!p.natija.profil) return;
     const [k, s] = await Promise.all([bzKabinet(), bzSorovOchiq()]);
     if (k.ok) { setElonlar(k.natija.elonlar); setTakliflar(k.natija.takliflar); setBuyurtmalar(k.natija.buyurtmalar); }
     if (s.ok) setSorovlar(s.natija.sorovlar);
+    setOqilmadi({ kabinet: !k.ok, sorov: !s.ok });
   }, []);
   useEffect(() => { void yukla(); }, [yukla]);
 
   if (profil === undefined) return <Sahifa sarlavha={t('Bozor kabineti')}><p className="p-4 text-text-mute">{t('Yuklanmoqda…')}</p></Sahifa>;
   if (xato) return <Sahifa sarlavha={t('Bozor kabineti')}><p className="p-4" role="alert">{t('Kabinet ochilmadi. Hisobga kirganingizni tekshiring.')}</p></Sahifa>;
   if (!profil) return <Sahifa sarlavha={t('Bozor kabineti')}><div className="p-4"><ProfilForma boshlangich={null} onSaqla={() => void yukla()} /></div></Sahifa>;
+  const yoq = tab === 'sorov' ? oqilmadi.sorov : oqilmadi.kabinet;
   const tabs: Array<[typeof tab, string, number]> = [['elon', 'E‘lonlarim', elonlar.length], ['sorov', 'Ochiq so‘rovlar', sorovlar.length], ['taklif', 'Takliflarim', takliflar.length], ['buyurtma', 'Buyurtmalarim', buyurtmalar.length]];
   return (
     <Sahifa sarlavha={t('Bozor kabineti')} tavsif={t('E‘lon bering, so‘rovlarga narx taklif qiling, buyurtmalarni yuriting.')}>
@@ -193,14 +198,15 @@ export default function BozorKabinet() {
           {tabs.map(([k, nom, n]) => <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`h-11 rounded-lg border px-3 text-[14px] ${tab === k ? 'border-blue-600 font-semibold' : 'border-border'}`}>{t(nom)} ({n})</button>)}
           <Link to="/bozor" className="flex h-11 items-center rounded-lg border border-border px-3 text-[14px]">{t('Vitrina')}</Link>
         </div>
+        {yoq && <p role="alert" className="text-warn">{t('Ro‘yxat yuklanmadi.')} <button type="button" className="underline" onClick={() => void yukla()}>{t('Qayta urinish')}</button></p>}
         {tab === 'elon' && (<>
           <TezElon onYaratildi={() => void yukla()} />
           <ul className="flex flex-col gap-2">{elonlar.map((e) => <ElonQator key={e.id} e={e} yangila={() => void yukla()} />)}</ul>
           <details><summary className="cursor-pointer text-[14px] text-text-mute">{t('Profilni tahrirlash')}</summary><div className="pt-2"><ProfilForma boshlangich={profil} onSaqla={() => void yukla()} /></div></details>
         </>)}
-        {tab === 'sorov' && (sorovlar.length ? <ul className="flex flex-col gap-2">{sorovlar.map((s) => <SorovQator key={`${s.id}:${s.mening_narxim}`} s={s} yangila={() => void yukla()} />)}</ul> : <p className="text-text-mute">{t('Hozircha ochiq so‘rov yo‘q.')}</p>)}
-        {tab === 'taklif' && (takliflar.length ? <ul className="flex flex-col gap-2">{takliflar.map((x) => <li key={x.id} className="rounded-xl border border-border p-3 text-[14px]"><b>{x.sorov_nom}</b> — <FmtN val={x.narx_qqs_siz} /> / {x.birlik} ({t(x.holat === 'tanlandi' ? 'Tanlandi' : x.holat === 'rad' ? 'Rad etildi' : 'Yuborildi')})</li>)}</ul> : <p className="text-text-mute">{t('Hali taklif bermadingiz.')}</p>)}
-        {tab === 'buyurtma' && (buyurtmalar.length ? <ul className="flex flex-col gap-2">{buyurtmalar.map((b) => <BuyurtmaQator key={b.id} b={b} yangila={() => void yukla()} />)}</ul> : <p className="text-text-mute">{t('Hali buyurtma yo‘q.')}</p>)}
+        {tab === 'sorov' && !yoq && (sorovlar.length ? <ul className="flex flex-col gap-2">{sorovlar.map((s) => <SorovQator key={`${s.id}:${s.mening_narxim}`} s={s} yangila={() => void yukla()} />)}</ul> : <p className="text-text-mute">{t('Hozircha ochiq so‘rov yo‘q.')}</p>)}
+        {tab === 'taklif' && !yoq && (takliflar.length ? <ul className="flex flex-col gap-2">{takliflar.map((x) => <li key={x.id} className="rounded-xl border border-border p-3 text-[14px]"><b>{x.sorov_nom}</b> — <FmtN val={x.narx_qqs_siz} /> / {x.birlik} ({t(x.holat === 'tanlandi' ? 'Tanlandi' : x.holat === 'rad' ? 'Rad etildi' : 'Yuborildi')})</li>)}</ul> : <p className="text-text-mute">{t('Hali taklif bermadingiz.')}</p>)}
+        {tab === 'buyurtma' && !yoq && (buyurtmalar.length ? <ul className="flex flex-col gap-2">{buyurtmalar.map((b) => <BuyurtmaQator key={b.id} b={b} yangila={() => void yukla()} />)}</ul> : <p className="text-text-mute">{t('Hali buyurtma yo‘q.')}</p>)}
       </div>
     </Sahifa>
   );

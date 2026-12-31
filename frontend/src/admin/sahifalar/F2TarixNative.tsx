@@ -55,8 +55,7 @@ import { OyniTopshirish } from './OyniTopshirish';
 import { f2ImportAktlari, f2ImportQilinganmi } from '../../lib/f2-manba';
 import { f2BekorMumkin } from '../../lib/f2-bekor';
 import { F2Ogohlar } from '../../components/korrektirovka/F2Ogohlar';
-import { useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
-import { f2OgohOl } from '../../api/t2-korrektirovka';
+import { f2OgohTez, useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
 import { ogohMatni } from '../../lib/korrektirovka/matn';
 import { F2BekorOyna, type F2BekorOynaAkt } from './F2BekorOyna';
 import { F2StornoOyna, type F2StornoAkt } from './F2StornoOyna';
@@ -424,7 +423,7 @@ export function F2TarixNative() {
   const yakuniyTasdiqSora = async (akt: T2AktReestr) => {
     const kompaniyaId = workspace.companyId ?? joriy?.id;
     let ogohlar = f2Ogoh?.aktId === akt.id ? f2Ogoh.natija?.ogohlar : undefined;
-    if (!ogohlar && kompaniyaId) { /* Tasdiq oynasi ogohlantirishni uzoq kutmaydi: kechiksa u F-2 sahifasining o'zida chiqadi. */ const r = await Promise.race([f2OgohOl(kompaniyaId, obyektId, akt.id).catch(() => null), new Promise<null>((ha) => { setTimeout(() => ha(null), 2500); })]); if (r?.ok) ogohlar = r.natija.ogohlar; }
+    if (!ogohlar && kompaniyaId) { const r = await f2OgohTez(kompaniyaId, obyektId, akt.id); if (r?.ok) ogohlar = r.natija.ogohlar; }
     return tasdiqSora({
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
     matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) })

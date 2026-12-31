@@ -68,6 +68,7 @@ function Satr({ q, p, pulYopiq, tahrir, band, kompaniyaId, obyektId, yoz }: { q:
   const [hajm, setHajm] = useState(String(q.farq_hajm)); const [asos, setAsos] = useState(q.asos_matn ?? '');
   const [smetaga, setSmetaga] = useState(false); const [sana, setSana] = useState(bugunToshkent());
   const summa = p.hisob.qatorlar[String(q.id)];
+  const summaYoq = pulYopiq ? '—' : q.tur === 'yozma' ? t('smetada yo‘q') : t('narxi yo‘q');
   const saqla = (x: Record<string, unknown>) => yoz('qator_tahrir', { satr_id: q.id, ...x });
   function hajmSaqla() {
     const n = Number(hajm.replace(/\s/g, '').replace(',', '.'));
@@ -91,7 +92,7 @@ function Satr({ q, p, pulYopiq, tahrir, band, kompaniyaId, obyektId, yoz }: { q:
       <td data-label={t('Asos')}>{tahrir ? <input className={`${kir} w-full min-w-0 md:min-w-[150px]`} aria-label={t('Asos')} placeholder={t('kim aytgan, qaysi xat')} value={asos} maxLength={2000} disabled={band} onChange={(e) => setAsos(e.target.value)}
         onBlur={() => { if (asos.trim() !== (q.asos_matn ?? '')) void saqla({ asos_matn: asos }); }} /> : <span className="[overflow-wrap:anywhere]">{q.asos_matn ?? '—'}</span>}</td>
       <td data-label={t('Dalil')}><DalilTanlov kompaniyaId={kompaniyaId} obyektId={obyektId} qiymat={q.hujjat_id} nom={q.hujjat_nom} yopiq={!tahrir || band} onTanla={(id) => void saqla({ hujjat_id: id })} /></td>
-      <td data-label={t('Summa (ustamasiz)')} className="fz-c-num">{summa && summa.narxsiz === 0 ? <FmtN val={summa.ustamasiz} kasr={0} /> : pulYopiq ? '—' : <span className="text-warn">{q.tur === 'yozma' ? t('smetada yo‘q') : t('narxi yo‘q')}</span>}</td>
+      <td data-label={t('Summa (ustamasiz)')} className="fz-c-num">{summa && summa.narxsiz === 0 ? <FmtN val={summa.ustamasiz} kasr={0} /> : <span className="text-warn">{summaYoq}</span>}</td>
       {tahrir && <td><button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" data-sorovli="" aria-label={t('Ro‘yxatdan olish')} title={t('Ro‘yxatdan olish')} disabled={band} onClick={() => void yoz('qator_olib_tashla', { satr_id: q.id })}><Trash2 /></button></td>}
     </tr>
   );
