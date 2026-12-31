@@ -15,7 +15,7 @@ import { birlikAsoslari } from '../smeta-ai/norm-moslash';
 import type { OtkazilganSatr, RoyxatIshi, RoyxatManba, RoyxatNatija, RoyxatOgohi, RoyxatTuri, HajmSavoli } from './turlar';
 
 /** O'qigich ma'nosini bilmaydigan ustunlar: hajmga aloqasi yo'qligi sarlavhasidan ko'rinib tursa (sana, varaq, marka, ijrochi) so'ralmaydi. */
-const IZOH_USTUNI_BEZARAR = /дата|срок|начал|оконч|лист|черт|марк|класс|гост|поставщ|производит|изготов|ответств|исполнит|бригад|фото|sana|muddat|rasm|mas'ul|ijrochi|сана|муддат|расм|масъул|ижрочи|помещ|комнат|кабинет|этаж|корпус|секци|подъезд|(?:^|\s)ос[иья]|xona|qavat|blok|хона|қават|блок|материал|диаметр|толщ|размер|цвет|элемент|характерист|параметр|зона|захватк|участ|раздел|вид работ|^№|шифр|код|обоснов|asos|асос|дефект|состоян|поврежд|holat|nuqson|причин|ссылка|расч[её]т|sabab|сабаб|^item|ҳолат|нуқсон/u;
+const IZOH_USTUNI_BEZARAR = /дата|срок|начал|оконч|лист|черт|марк|класс|гост|поставщ|производит|изготов|ответств|исполнит|бригад|фото|sana|muddat|rasm|mas'ul|ijrochi|сана|муддат|расм|масъул|ижрочи|помещ|комнат|кабинет|этаж|корпус|секци|подъезд|(?:^|\s)ос[иья]|xona|qavat|blok|хона|қават|блок|материал|диаметр|толщ|размер|цвет|элемент|характерист|параметр|зона|захватк|участ|раздел|вид работ|^№|шифр|код|обоснов|asos|асос|дефект|состоян|поврежд|nuqson|причин|ссылка|расч[её]т|sabab|сабаб|^item|нуқсон/u;
 export type Varaq = { nom?: string; sahifa?: number; rows: Xom[][] };
 /** Ichki ko'rinish: PDF/Word o'z manba raqamlarini va bir oqimligini beradi. */
 export type IchkiVaraq = Varaq & {
@@ -142,6 +142,8 @@ function yozuvOl(row: readonly Xom[], u: Ustunlar, asos: Pick<Yozuv, 'manba' | '
   // Miqdor × narx yozilgan summaga teng emas: hajm yoki narx xato bo'lishi mumkin.
   const pul = u.tashlanadigan.flatMap(i => { const x = hajmOqi(row[i]).hajm; return x == null ? [] : [Number(x)]; }), hn = Number(hajmOqi(y.hajm).hajm ?? 0);
   if (hn > 0 && pul.length === 2 && u.tashlanadigan.every(i => ustunTuri(u.nomlar[i]) === 'narx') && pul[0] > 0 && Math.abs(hn * pul[0] - pul[1]) > pul[1] * 0.01 && Math.abs(hn * pul[1] - pul[0]) > pul[0] * 0.01) korilmagan.push(t('Miqdor × narx yozilgan summaga teng emas'));
+  // Boshqa miqdor ustunida son o'rnida so'z («на рассмотрении»).
+  for (const i of u.hajmBoshqa) if (/\p{L}{2}/u.test(k(i)) && ishoraliSon(row[i]) == null) korilmagan.push(`${u.nomlar[i] ?? ''}: ${k(i)}`);
   if (u.tartib >= 0 && !y.raqam) { const m = /^(\d{1,3}(?:\.\d{1,3})*)[\s(].*\p{L}/u.exec(k(u.tartib)); if (m && y.nom.startsWith(k(u.tartib)) && k(u.nom)) { y.raqam = m[1]; y.nom = k(u.nom); } }
   if (korilmagan.length) y.korilmagan = korilmagan.map(x => x.slice(0, 240));
   if (!y.kod) { const n = nomdanKod(y.nom); y.kod = n.kod; y.nom = n.nom; }
@@ -170,7 +172,7 @@ function yozuvOl(row: readonly Xom[], u: Ustunlar, asos: Pick<Yozuv, 'manba' | '
   // «сущ. | новое | всего»: yig'indisi to'g'ri bo'lsa ham ish faqat bittasi bo'lishi mumkin.
   const qayta = u.hajmBoshqa.some(i => /сущ|нов(?:ы|о)|демонт|выполн|остат|bajar|qoldi|бажар|қолди|mavjud|yangi|мавжуд|янги/u.test(soz(u.nomlar[i])));
   // «План | Факт» da fakt katagi bo'sh: bajarilmagan bo'lishi mumkin.
-  const fakt = u.hajmBoshqa.filter(i => /факт|выполн|принят|предъяв|bajar|бажар|amalda|амалда|qabul|қабул/u.test(soz(u.nomlar[i])));
+  const fakt = u.hajmBoshqa.filter(i => /факт|выполн|принят|предъяв|согласов|утвержд|bajar|бажар|amalda|амалда|qabul|қабул|kelish|келиш/u.test(soz(u.nomlar[i])));
   const yaqin = (a: number) => Math.abs(a - Number(h.hajm)) <= Number(h.hajm) * 1e-3 + 1e-9;
   if (h.hajm != null && ((boshqa.length > 0 && !(u.hajmAniq && boshqa.every(yaqin)) && !(!u.hajmQavat && !u.hajmTaxmin && u.nomlar.length > 0 && boshqa.length > 1 && !qayta && u.hajmBoshqa.every(i => qismUstuni(u.nomlar[i])) && yaqin(boshqa.reduce((a, b) => a + b, 0)))) || (fakt.length > 0 && fakt.some(i => !(Number(ishoraliSon(row[i])) > 0))) || u.hajmTaxmin)) {
     const ustunlar = [u.hajm, ...u.hajmBoshqa].sort((a, b) => a - b), son = (i: number) => (i === u.hajm ? h.hajm : ishoraliSon(row[i])?.toString()) ?? '';
@@ -582,6 +584,10 @@ function ichidaBelgila(ishlar: RoyxatIshi[], chiziqli: ReadonlySet<string>, nusx
     const a = ozaklar(x.nom), oxshash = q.flatMap((y, j) => (j !== i && ozaklar(y.x.nom).some(o => a.includes(o)) ? [j] : []));
     belgila(i, ...(oxshash.length ? oxshash : i ? [i - 1] : []));
   });
+  // «пункт 2 убрать, заказчик сам делает» boshqa qatorga yopishgan bo'lsa ham, raqami aytilgan ish so'raladi.
+  ishlar.forEach((x, i) => { for (const z of x.hajmIzohlari ?? []) for (const m of soz(z).matchAll(/(?:(?<!\p{L})п\.|пункт\p{L}*|поз\p{L}*\.?)\s*№?\s*(\d+(?:\.\d+)*)|(\d+)\s*-?\s*(?:band|банд)/gu)) { const j = ishlar.findIndex(y => y.raqam === (m[1] ?? m[2]) && y.manba.varaq === x.manba.varaq); if (j >= 0 && j !== i) izohQosh(ishlar[j], z); } });
+  // Yozishmada bir xil ish va birlik, hajmi boshqa: keyingisi oldingisini tuzatgan bo'lishi mumkin («Suvoq 120», «Suvoq 140»).
+  q.forEach(({ x, b, n }, i) => { if (n == null || x.manba.tur !== 'matn') return; for (let j = i + 1; j < q.length; j++) if (q[j].b === b && q[j].n != null && q[j].n !== n && q[j].x.bolim === x.bolim && nomKaliti(q[j].x.nom) === nomKaliti(x.nom)) belgila(i, j); });
   q.forEach(({ x }, i) => { if (namunami(x.nom) || namunami(x.manba.varaq ?? '')) belgila(i); });
   // «взамен п.1», «вместо поз. 3»: almashtirgan qator ham, almashtirilgani ham so'raladi.
   q.forEach(({ x }, i) => {
