@@ -20,6 +20,8 @@ export type AktHajm = {
   qoralamaMumkin: boolean;
   /** Hajmi yozilgan avto-qoralamalar (yig'indiga kirmaydi): bor bo'lsa oldingi hajm qayta so'ralmaydi. */
   qoralamalar?: number[];
+  /** Shu qoralamalardagi hajm jami. */
+  qoralamaHajm?: number;
   /** Hajmsiz eski aktlar bo'yicha operator tasdiqlagan hajm (`akt` ichida). */
   tasdiq?: number;
 };
@@ -97,7 +99,7 @@ export function aktHajmlari(p: AktHajmKirish): AktHajmXarita {
     const h = aktHajmHolati(f, tasdiq == null ? l.map((x) => x.h) : [...l.map((x) => x.h).filter((x) => x != null), tasdiq]);
     const hajmsiz = tasdiq == null ? l.filter((x) => x.h == null).map((x) => x.id) : [];
     out.qator.set(q, { ...h, fakt: f, hajmsiz, aktlar: l.map((x) => x.id), qoralamaMumkin: h.holat === 'kam' && (tasdiq != null || !nomalumlar.length), ...(tasdiq != null ? { tasdiq } : {}),
-      ...(hamma.some((x) => x.q && x.h != null) ? { qoralamalar: hamma.filter((x) => x.q && x.h != null).map((x) => x.id) } : {}) });
+      ...(hamma.some((x) => x.q && x.h != null) ? { qoralamalar: hamma.filter((x) => x.q && x.h != null).map((x) => x.id), qoralamaHajm: r6(hamma.reduce((j, x) => j + (x.q ? x.h ?? 0 : 0), 0)) } : {}) });
     if (h.holat === 'yetarli') continue;
     /* «Noma'lum» faqat hajmi yozilmagan aktning o'zida ko'rinadi; kam/ortiq — hajmi bor hamma aktda. */
     for (const x of l) {

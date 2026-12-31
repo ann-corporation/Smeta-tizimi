@@ -391,6 +391,7 @@ grant execute on function public._t2_aosr_toldir_v1(bigint, bigint, bigint[]) to
 revoke all on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) from public, anon, authenticated;
 grant execute on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) to service_role;
 drop function if exists public._t2_aosr_material_kalit_v1(text);
+drop function if exists public._t2_aosr_tiklash_eski_v1(bigint, boolean, bigint);
 drop function if exists public._t2_aosr_eski_hajm_v1(bigint, boolean, bigint);
 do $$ begin
   if exists (select 1 from public.t2_aosr_bog where oldingi_hajm is not null or oldingi_natural is not null) then

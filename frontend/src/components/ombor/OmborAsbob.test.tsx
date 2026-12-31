@@ -25,7 +25,7 @@ function servis(p: Partial<Record<keyof AsbobServis, unknown>> = {}) {
     kimda: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', qatorlar: [LOT2, LOT], xodimlar: [{ kadr_id: 1, ism: 'Birinchi', lavozim: 'Usta' }, { kadr_id: 2, ism: 'Ikkinchi', lavozim: null }] })),
     royxat: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', jami: 3, xulosa: XULOSA, qatorlar: [asb({}), XOMUT, NIVELIR] })),
     tarix: vi.fn(async () => ({ ok: true, jami: 1, qatorlar: [HAR] })), kadr: vi.fn(async () => ({ ok: true, bugun: '2026-12-26', kadr: { kadr_id: 1, ism: 'Birinchi', lavozim: null }, asboblar: [], harakatlar_jami: 0, harakatlar: [] })),
-    yoz: vi.fn(async () => ({ ok: true, takror: false, operatsiya_id: 41 })), operationId: vi.fn(() => `op-${++n}`), ...p,
+    yoz: vi.fn(async () => ({ ok: true, takror: false, operatsiya_id: 41 })), operationId: vi.fn(() => `op-${++n}`), foto: vi.fn(async () => ({ ok: true, id: 77 })), ...p,
   };
 }
 const och = (s = servis(), yozish = true) => { render(<OmborAsbob kompaniyaId={1} kompaniyaNomi="Sinov" skladId={9} skladNomi="Markaziy" skladlar={[{ id: 9, nom: 'Markaziy' }]} obyektlar={[{ id: 8, nom: 'Obyekt A' }]} yozishMumkin={yozish} servis={s as unknown as AsbobServis} />); return s; };
@@ -140,5 +140,27 @@ describe('HR kartasi: qo‘lidagi asboblar', () => {
   it('server yo‘q yoki ruxsat yo‘q — blok yo‘q; aloqa xatosi «asbob yo‘q» deb ko‘rsatilmaydi', async () => {
     hr({ ok: false, code: 'MIGRATSIYA_YOQ' }); await waitFor(() => expect(screen.queryByTestId('hr-asboblar')).toBeNull()); cleanup();
     hr({ ok: false, code: 'NETWORK' }); const x = await screen.findByRole('status'); expect(x.textContent).toContain('olib bo‘lmadi'); expect(screen.queryByText('Ombor hisobida bu xodimda asbob yo‘q.')).toBeNull();
+  });
+
+  it('foto: avval yuklanadi, raqami yozuvga tushadi; yozuv yiqilsa qayta bosishda foto ikkinchi marta yuklanmaydi; foto yiqilsa yozuv yozilmaydi', async () => {
+    const yoz = vi.fn<Ish>().mockResolvedValueOnce({ ok: false, code: 'NETWORK' }).mockResolvedValue({ ok: true, takror: false, operatsiya_id: 41 });
+    const foto = vi.fn<Ish>().mockResolvedValueOnce({ ok: false, xato: 'Fayl katta' }).mockResolvedValue({ ok: true, id: 77 });
+    const s = och(servis({ yoz, foto })); const k = await screen.findByTestId('kimda-k1');
+    fireEvent.click(within(k).getByRole('button', { name: 'Qaytarishni qabul qilish' }));
+    const o = screen.getByRole('dialog'); fireEvent.click(within(o).getByRole('button', { name: 'Hammasini belgilash' }));
+    fireEvent.change(within(o).getByLabelText(/Foto olish/), { target: { files: [new File(['x'], 'singan.jpg', { type: 'image/jpeg' })] } });
+    expect(within(o).getByTestId('asbob-foto').textContent).toBe('singan.jpg');
+    const saqla = within(o).getByRole('button', { name: 'Qabul qilish' });
+    fireEvent.click(saqla); expect((await within(o).findByRole('alert')).textContent).toContain('Foto yuklanmadi: Fayl katta'); expect(yoz).not.toHaveBeenCalled();
+    fireEvent.click(saqla); await waitFor(() => expect(yoz).toHaveBeenCalledTimes(1)); await waitFor(() => expect((saqla as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(saqla); await waitFor(() => expect(yoz).toHaveBeenCalledTimes(2));
+    expect(foto).toHaveBeenCalledTimes(2); expect(yoz.mock.calls.map((c) => (c[3] as { document_id: number }).document_id)).toEqual([77, 77]);
+    expect(yoz.mock.calls[0][4]).toBe(yoz.mock.calls[1][4]); void s;
+  });
+  it('tarix: fotosi bor yozuvda «Foto» tugmasi bor, fotosizda yo‘q', async () => {
+    och(servis({ tarix: vi.fn(async () => ({ ok: true, jami: 2, qatorlar: [{ ...HAR, document_id: 77 }, { ...HAR, id: 12, document_id: null }] })) })); await screen.findByTestId('kimda-k1');
+    fireEvent.click(screen.getByRole('tab', { name: 'Tarix' }));
+    expect(within(await screen.findByTestId('harakat-11')).getByRole('button', { name: 'Foto' })).toBeTruthy();
+    expect(within(screen.getByTestId('harakat-12')).queryByRole('button', { name: 'Foto' })).toBeNull();
   });
 });

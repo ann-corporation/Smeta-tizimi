@@ -1,9 +1,11 @@
 /** Asboblar va uskunalar: hozir kimda, ro'yxat, tarix. Hamma son serverdagi harakatlardan (t2_ombor_asbob_*), pul yo'q. Telefon birinchi (390 px, 44 px bosish). */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Pencil, Plus, Printer, Undo2, UserCheck, Wrench } from 'lucide-react';
+import { Camera, FileText, Pencil, Plus, Printer, Undo2, UserCheck, Wrench } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { qidiruvdaBor } from '../../i18n/lotin-kirill';
 import { toast } from '../../umumiy/ui/Toast';
+import { useKoruvchi } from '../../umumiy/koruvchi/useKoruvchi';
+import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import { matnSora } from '../../umumiy/ui/tasdiq-yadro';
 import { BepulKorish } from '../f2-hujjat/BepulKorish';
 import { asbobAkti, asbobKartochkasi, aktgaKiradi } from '../../lib/ombor-asbob/hujjat';
@@ -183,7 +185,7 @@ function TarixKorinish({ kompaniyaId, skladId, servis, yangilash, asbob, yozishM
   kompaniyaId: number; skladId: number; servis: AsbobServis; yangilash: number; asbob: Asbob | null; yozishMumkin: boolean; onHammasi: () => void; onAkt: (operatsiyaId: number) => void; onOzgardi: () => void;
 }) {
   const [d, setD] = useState<{ jami: number; qatorlar: AsbobHarakat[] } | null>(null); const [yuklash, setYuklash] = useState<string | null>(null); const [chegara, setChegara] = useState(SAHIFA); const [qayta, setQayta] = useState(0);
-  const { band, xato, yubor } = useYuborish({ kompaniyaId, skladId, servis }); const asbobId = asbob?.id;
+  const { band, xato, yubor } = useYuborish({ kompaniyaId, skladId, servis }); const asbobId = asbob?.id; const koruvchi = useKoruvchi();
   useEffect(() => {
     let faol = true;
     void servis.tarix(kompaniyaId, skladId, { asbobId, limit: chegara }).then((r) => { if (!faol) return; if (r.ok) { setD(r); setYuklash(null); } else setYuklash(asbobXatoMatni(r)); });
@@ -197,12 +199,14 @@ function TarixKorinish({ kompaniyaId, skladId, servis, yangilash, asbob, yozishM
   if (yuklash) return <OqishXatosi matn={yuklash} qayta={() => { setYuklash(null); setQayta((n) => n + 1); }} />;
   if (!d) return <Yuklash />;
   return <>
+    {koruvchi.oyna}
     {asbob && <div className="flex flex-wrap items-center justify-between gap-2"><b className="min-w-0 break-words text-[14px]">{asbobNomi(asbob)}</b><button type="button" className="fz-btn min-h-[44px]" onClick={onHammasi}>{t('Hamma asboblar tarixi')}</button></div>}
     {xato && <p role="alert" className="fz-note fz-note--danger m-0">{xato}</p>}
     <ul className="m-0 list-none divide-y divide-border border-y border-border p-0 text-[13px]">{d.qatorlar.map((h) => <li key={h.id} className={`flex flex-col gap-1 py-2 ${h.bekor ? 'text-text-mute' : ''}`} data-testid={`harakat-${h.id}`}>
       <span className="break-words"><b>{kun(h.sana)}</b> · {HARAKAT_NOMI(h.amal, h.dan)}{!asbob && <> · {asbobNomi(h)}</>}{h.soni > 1 && <> · {h.soni} {h.birlik}</>} {h.bekor && <Belgi rang="warn">{t('bekor qilingan')}</Belgi>}</span>
       <span className="break-words text-[12px] text-text-mute">{[h.dan_ism && h.ga_ism ? `${h.dan_ism} → ${h.ga_ism}` : h.ga_ism ?? h.dan_ism, h.ga_obyekt ?? h.dan_obyekt, h.qaytarish_muddati ? t('{s} gacha', { s: kun(h.qaytarish_muddati) }) : null, h.sabab, h.izoh].filter(Boolean).join(' · ')}</span>
-      {(aktgaKiradi(h) || (yozishMumkin && !h.bekor && h.amal !== 'storno')) && <span className="flex flex-wrap gap-2">
+      {(h.document_id != null || aktgaKiradi(h) || (yozishMumkin && !h.bekor && h.amal !== 'storno')) && <span className="flex flex-wrap gap-2">
+        {h.document_id != null && <button type="button" className="fz-btn min-h-[44px]" onClick={() => koruvchi.och([{ url: hujjatYuklabOlishUrl(h.document_id!), nom: `${h.nom} ${kun(h.sana)}.jpg`, kalit: `doc:${h.document_id}` }])}><Camera size={16} aria-hidden="true" />{t('Foto')}</button>}
         {aktgaKiradi(h) && <button type="button" className="fz-btn min-h-[44px]" onClick={() => onAkt(h.operatsiya_id)}><FileText size={16} aria-hidden="true" />{t('Akt')}</button>}
         {yozishMumkin && !h.bekor && h.amal !== 'storno' && <button type="button" className="fz-btn min-h-[44px]" disabled={band} onClick={() => void bekor(h)}><Undo2 size={16} aria-hidden="true" />{t('Bekor qilish')}</button>}
       </span>}

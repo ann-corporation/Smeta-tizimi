@@ -20,6 +20,8 @@ import {
   BAJARILISH_NOMI, DALIL_HAVOLA, DALIL_NOMI, DALIL_TURLARI, ertaBoshlanadi, ishBoyicha, NUQTA_TUR_NOMI, NUQTA_TURLARI, PPR_HOLAT_NOMI, PPR_ISH_NOMI, PPR_TUR_NOMI, pprIshHolatlari, rejaIshlari, rejaXulosa, shablonNuqtalar,
   type Bajarilish, type DalilTur, type NuqtaTur, type NuqtaYozuv, type PprTur, type PprYozuv, type RejaIsh, type RejaRoyxat,
 } from '../../lib/quruvchi/sifat-reja';
+import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
+import { sifatRejaVaragi } from '../../lib/quruvchi/sifat-reja-hujjat';
 import { SChip, SifatFaylMaydoni, sifatFaylYukla, SifatYoqOgoh } from './sifat-korinish';
 
 const inp = 'mt-1 block min-h-[44px] w-full rounded border border-border bg-transparent px-2 text-[14px]';
@@ -313,15 +315,17 @@ function NuqtaKarta({ kompaniyaId, obyektId, onTayyor, n, yozadi, bugun }: { kom
 
 /* ───── Sahifa ───── */
 export type RejaTayyor = { reja: SifatOqish<RejaRoyxat>; meta: QatorMeta[] };
-export function SifatRejaKorinish({ kompaniyaId, obyektId, bugun, tayyor }: { kompaniyaId: number; obyektId: number; bugun: string; tayyor?: RejaTayyor }) {
+export function SifatRejaKorinish({ kompaniyaId, obyektId, obyektNom, tashkilot, bugun, tayyor }: { kompaniyaId: number; obyektId: number; obyektNom?: string | null; tashkilot?: string | null; bugun: string; tayyor?: RejaTayyor }) {
   const [data, setData] = useState<RejaTayyor | null>(tayyor ?? null);
   const [xato, setXato] = useState<string | null>(null);
   const [forma, setForma] = useState<'ppr' | 'nuqta' | 'shablon' | null>(null);
   const [filtr, setFiltr] = useState<Bajarilish | 'tugallanmagan' | 'hammasi'>('tugallanmagan');
   const [pprsizOchiq, setPprsizOchiq] = useState(false);
+  const [chop, setChop] = useState<Uint8Array | null>(null);
   const joriy = useRef(0);
   const faqatOqish = useFaqatOqish();
   const ruxsat = useRuxsat('document.write');
+  const smetaOqiydi = useRuxsat('smeta.read');
   const yukla = useCallback(() => {
     if (tayyor) return;
     const id = ++joriy.current; setXato(null);
@@ -352,8 +356,10 @@ export function SifatRejaKorinish({ kompaniyaId, obyektId, bugun, tayyor }: { ko
   return (
     <div className="flex flex-col gap-3" data-testid="maydon-reja">
       {data.reja.tashlandi > 0 && <p className="m-0 text-[12px] text-warn" role="status">{t('{n} ta yozuv o‘qilmadi (shakli noto‘g‘ri)', { n: data.reja.tashlandi })}</p>}
-      {!ishlar.length && <p className="m-0 text-[13px] text-text-mute">{t('Bu obyektning joriy smetasida ish topilmadi — avval smeta yuklang.')}</p>}
+      {!ishlar.length && <p className="m-0 text-[13px] text-text-mute">{smetaOqiydi ? t('Bu obyektning joriy smetasida ish topilmadi — avval smeta yuklang.') : t('Smeta ishlari ro‘yxati sizga ochiq emas: hujjatlar va nuqtalar ko‘rinadi, ishlar soni bu yerda hisoblanmaydi.')}</p>}
 
+      {(pprlar.length > 0 || nuqtalar.length > 0) && <button type="button" className={`${tugma} self-start`} onClick={() => setChop(sifatRejaVaragi({ tashkilot, obyekt: obyektNom ?? '', bugun, reja: { pprlar, nuqtalar }, ishlar }))}>{t('Chop shaklini ko‘rish')}</button>}
+      {chop && <BepulKorish bytes={chop} sarlavha={t('Sifat rejasi (namuna)')} onClose={() => setChop(null)} />}
       <section className="rounded-md border border-border p-3" aria-label={t('PPR va texnologik kartalar')} data-testid="ppr-bolim">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-[14px] font-semibold">{t('PPR va texnologik kartalar')} <span className="text-[12px] font-normal text-text-mute">({pprlar.length})</span></h3>{qosh('ppr', 'Hujjat qo‘shish')}</div>
         {ishlar.length > 0 && <p className="m-0 text-[13px]" data-testid="ppr-qamrov">{t('{n} ta ishdan {m} tasi tasdiqlangan PPR yoki texnologik karta bilan', { n: ishlar.length, m: ishlar.length - pprsiz.length })}</p>}

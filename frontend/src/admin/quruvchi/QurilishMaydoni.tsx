@@ -91,7 +91,7 @@ export default function QurilishMaydoni() {
       <div className="flex flex-col gap-3 p-3 md:p-4" data-testid="maydon">
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label={t('Qurilish maydoni bo‘limlari')}>
           {MAYDON_TABLAR.map((m) => (
-            <button key={m.kod} type="button" role="tab" aria-selected={tab === m.kod} className={`fz-chip shrink-0 ${tab === m.kod ? 'fz-chip--accent' : ''}`} onClick={() => setTab(m.kod)} data-testid={`maydon-tab-${m.kod}`}>{t(m.nom)}</button>
+            <button key={m.kod} type="button" role="tab" aria-selected={tab === m.kod} className={`fz-chip min-h-[44px] shrink-0 sm:min-h-0 ${tab === m.kod ? 'fz-chip--accent' : ''}`} onClick={() => setTab(m.kod)} data-testid={`maydon-tab-${m.kod}`}>{t(m.nom)}</button>
           ))}
         </div>
         <Tanlov>
@@ -131,7 +131,7 @@ export default function QurilishMaydoni() {
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} />}
-            {tab === 'reja' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><SifatRejaKorinish key={obyektId} kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></Suspense>}
+            {tab === 'reja' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><SifatRejaKorinish key={obyektId} kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} tashkilot={joriy?.nom} bugun={bugun} /></Suspense>}
             {tab === 'topshirish' && <TopshirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} pudratchi={joriy?.nom} />}
             {tab === 'jurnal' && <Suspense fallback={<div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}><IshJurnali key={obyektId} kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} obyekt={obyektId} /></Suspense>}
             {tab === 'geodezist' &&<GeodezistKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} bugun={bugun} />}

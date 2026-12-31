@@ -216,14 +216,14 @@ export function M29Korinish({ natija, obyektId, kompaniyaId, sinonimlar, yangila
         <div className="flex flex-wrap items-center gap-2 border-b border-border" role="tablist">
           {tablar.map(([k, nom]) => (
             <button key={k} type="button" role="tab" aria-selected={oyna === k} onClick={() => setOyna(k)}
-              className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium ${oyna === k ? 'border-accent text-text' : 'border-transparent text-text-dim hover:text-text'}`}>
+              className={`-mb-px inline-flex min-h-[44px] items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] sm:min-h-0 font-medium ${oyna === k ? 'border-accent text-text' : 'border-transparent text-text-dim hover:text-text'}`}>
               {nom}{k === 'diqqat' && muhimDiqqat ? <span className="fz-chip fz-chip--danger">{muhimDiqqat}</span> : null}
             </button>
           ))}
           {oyna === 'jadval' && (
             <div className="ml-auto flex items-center gap-2 pb-1 text-[12px]">
-              <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => hammasiniOch(true)}>{t('Hammasini ochish')}</button>
-              <button type="button" className="fz-btn fz-btn--sm fz-btn--ghost" onClick={() => hammasiniOch(false)}>{t('Yopish')}</button>
+              <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--ghost" onClick={() => hammasiniOch(true)}>{t('Hammasini ochish')}</button>
+              <button type="button" className="fz-btn fz-btn--sm min-h-[44px] sm:min-h-0 fz-btn--ghost" onClick={() => hammasiniOch(false)}>{t('Yopish')}</button>
               <label className="inline-flex items-center gap-1.5 text-text-dim"><input type="checkbox" checked={faqatMuammo} onChange={(e) => setFaqatMuammo(e.target.checked)} /> {t('faqat muammolilar')}</label>
             </div>
           )}

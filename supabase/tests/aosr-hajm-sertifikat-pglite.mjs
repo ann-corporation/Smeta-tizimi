@@ -239,6 +239,22 @@ const b1 = await akt('aosr', '43', 'bekor'); await bog(b1, 1207, 6); const b2 = 
 await assert.rejects(tahrir(b1, { holat: 'yangi' }), /AOSR_TIKLASH_ORTIQCHA/); checks++;
 await db.query("update t2_aosr set holat = 'bekor' where id = $1", [b2]); eq((await tahrir(b1, { holat: 'yangi' })).ok, true);
 
+// tiklanayotgan aktning O'Z oldingi tasdig'i ham hisobda: fakt 10, eski akt 5 (tasdiq bekor aktda), o'zi 5, boshqa akt 5 = 15
+await bog(await akt('aosr', '45', 'qogoz'), 1208, null);
+r = await qoralama(1208, { 1208: { oldingi_hajm: 5 } }); eq(r.yaratildi[0].hajm, 5);
+const t1 = r.yaratildi[0].aosr_id; await db.query("update t2_aosr set holat = 'bekor' where id = $1", [t1]);
+const t2 = await akt('aosr', '46'); await bog(t2, 1208, 5);
+await assert.rejects(tahrir(t1, { holat: 'yangi' }), /AOSR_TIKLASH_ORTIQCHA/); checks++;
+await db.query("update t2_aosr set holat = 'bekor' where id = $1", [t2]); eq((await tahrir(t1, { holat: 'yangi' })).ok, true, '5 + 5 = 10: tiklanadi');
+eq((await rpc('_t2_aosr_ulush_ishlatilgan_v1', 1208, null)) * 1, 10);
+// F-2 qamrovi faqat AOSR ni sanaydi: AOSR 5 + oraliq qabul 5 F-2 dagi 10 ni yopmaydi
+await db.query('insert into t2_akt(id, obyekt_id, tur, holat, kompaniya_id) values (901, 153, $1, $2, 123)', ['f2', 'tasdiqlangan']);
+await db.exec("insert into t2_qator select 1209, 153, 1000, 'bl', 'E10-1209', 'Ish 1209', 'm3', 1209; insert into t2_akt_qator(akt_id, qator_id, obyekt_id, hajm) values (901, 1209, 153, 10)");
+const q3 = await akt('oraliq_qabul', '47', 'qogoz'); await bog(q3, 1209, 5);
+const f2b = async () => { const q = (await rpc('t2_f2_aosr_qamrov_v1', 100, 123, 901, null)).qatorlar[0]; return [q.holat, q.tasdiq_hajm, (q.aosrlar ?? []).length]; };
+eq((await f2b()).slice(1), [null, 0], 'faqat oraliq qabul akti: AOSR yo\'q');
+await bog(await akt('aosr', '48', 'qogoz'), 1209, 5); eq(await f2b(), ['qisman', 5, 1]);
+
 // 11) rollback tasdiqlarni yo'qotmaydi; qayta qo'llanadi
 await db.exec(await mig(YANGI, '.rollback')); eq(await tariflar(), eski);
 eq((await db.query('select count(*)::int n from t2_aosr_bog where oldingi_hajm is not null or oldingi_natural is not null')).rows[0].n > 0, true);

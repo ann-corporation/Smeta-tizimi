@@ -1,6 +1,6 @@
 /** Asboblar bo'limining oynalari: berish, qaytarish/topshirish, karta, bitta asbob harakati. Bir xil ma'lumot = bir xil operation_id (qayta bosish ikkinchi yozuv yaratmaydi). */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { Camera, ShieldAlert, X } from 'lucide-react';
 import { t, tilOl } from '../../i18n/til';
 import { OpsOyna } from '../kompaniya-ops/OpsUi';
 import { OmborTanlov } from './OmborTanlov';
@@ -26,13 +26,22 @@ const Tugmalar = ({ onYop, band, taqiq, nom, bajar }: { onYop: () => void; band:
   <button type="button" className="fz-btn min-h-[48px] px-4" onClick={onYop} disabled={band}>{t('Bekor qilish')}</button>
   <button type="button" className="fz-btn fz-btn--primary min-h-[48px] px-4" disabled={taqiq || band} onClick={bajar}>{band ? t('Yozilmoqda…') : nom}</button>
 </>;
+/** Asbob holati fotosi: telefonda kamera ochiladi, ixtiyoriy. */
+function Foto({ fayl, band, onFayl }: { fayl: File | null; band: boolean; onFayl: (f: File | null) => void }) {
+  return <div className="flex min-w-0 items-center gap-2 text-[13px]">
+    <label className="fz-btn min-h-[48px] cursor-pointer"><Camera size={16} aria-hidden="true" />{fayl ? t('Boshqa foto') : t('Foto olish (ixtiyoriy)')}
+      <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={band} onChange={(e) => { const f = e.target.files?.[0]; if (f) onFayl(f); e.target.value = ''; }} /></label>
+    {fayl && <><span className="min-w-0 flex-1 truncate" data-testid="asbob-foto">{fayl.name}</span>
+      <button type="button" className="fz-btn fz-btn--icon min-h-[44px] min-w-[44px]" aria-label={t('Fotoni olib tashlash')} disabled={band} onClick={() => onFayl(null)}><X size={16} /></button></>}
+  </div>;
+}
 const xodimVariant = (l: readonly AsbobXodim[]) => l.map((x) => ({ value: String(x.kadr_id), label: x.lavozim ? `${x.ism} — ${x.lavozim}` : x.ism }));
 const obyektVariant = (l: readonly Nomli[]) => [{ value: '', label: t('Obyekt ko‘rsatilmasin') }, ...l.map((o) => ({ value: String(o.id), label: o.nom }))];
 const SANA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** BERISH: asbob(lar) -> odam -> obyekt -> qaytarish kuni. */
 export function AsbobBerishForm({ xodimlar, obyektlar, bosh, ...a }: Asos & { xodimlar: readonly AsbobXodim[]; obyektlar: readonly Nomli[]; bosh?: Asbob | null }) {
-  const { band, xato, yubor } = useYuborish(a); const bugun = bugunToshkent();
+  const { band, xato, fotoBilan } = useYuborish(a); const bugun = bugunToshkent(); const [foto, setFoto] = useState<File | null>(null);
   const [tanlov, setTanlov] = useState<Record<number, { a: Asbob; soni: string }>>(bosh ? { [bosh.id]: { a: bosh, soni: bosh.hisob_turi === 'dona' ? '1' : '' } } : {});
   const [qidir, setQidir] = useState(''); const [royxat, setRoyxat] = useState<Asbob[] | null>(null); const [jami, setJami] = useState(0); const [yuklash, setYuklash] = useState<string | null>(null);
   const [kadr, setKadr] = useState(''); const [obyekt, setObyekt] = useState(''); const [muddat, setMuddat] = useState(''); const [sana, setSana] = useState(bugun);
@@ -50,7 +59,7 @@ export function AsbobBerishForm({ xodimlar, obyektlar, bosh, ...a }: Asos & { xo
   const notogri = (x: { a: Asbob; soni: string }) => { const s = butunSon(x.soni); return s == null || s > x.a.soni.ombor; };
   const tayyor = !!olingan.length && !olingan.some(notogri) && !!kadr && SANA.test(sana) && sana <= bugun && (!muddat || muddat >= sana);
   const bajar = async () => {
-    const id = await yubor('berish', { kadr_id: Number(kadr), ...(obyekt ? { obyekt_id: Number(obyekt) } : {}), sana, ...(muddat ? { qaytarish_muddati: muddat } : {}), qatorlar: olingan.map((x) => ({ asbob_id: x.a.id, soni: butunSon(x.soni) })) });
+    const id = await fotoBilan('berish', { kadr_id: Number(kadr), ...(obyekt ? { obyekt_id: Number(obyekt) } : {}), sana, ...(muddat ? { qaytarish_muddati: muddat } : {}), qatorlar: olingan.map((x) => ({ asbob_id: x.a.id, soni: butunSon(x.soni) })) }, foto, obyekt ? Number(obyekt) : null);
     if (id != null) a.onYozildi(id, true);
   };
   return (
@@ -80,6 +89,7 @@ export function AsbobBerishForm({ xodimlar, obyektlar, bosh, ...a }: Asos & { xo
         <Maydon nom={t('Berilgan kun')}><input type="date" value={sana} max={bugun} onChange={(e) => setSana(e.target.value)} className={KIRIT} /></Maydon>
         <Maydon nom={t('Qaytarish kuni (ixtiyoriy)')}><input type="date" value={muddat} min={sana} onChange={(e) => setMuddat(e.target.value)} className={KIRIT} /></Maydon>
       </div>
+      <Foto fayl={foto} band={band} onFayl={setFoto} />
       {!xodimlar.length && <p className="m-0 text-[12px] text-warn">{t('Ishlayotgan xodim yo‘q. Xodimni avval «Kadrlar» bo‘limida qo‘shing.')}</p>}
       <Xato matn={xato} />
     </OpsOyna>
@@ -90,7 +100,7 @@ const HOLATLAR = (): readonly [QaytarishHolati, string][] => [['yaroqli', t('Yar
 
 /** QAYTARISH (bir nechtasi birga, har biri o'z holati bilan) yoki boshqa odamga TOPSHIRISH. */
 export function AsbobQaytarishForm({ rejim, lotlar, xodimlar, obyektlar, ...a }: Asos & { rejim: 'qaytarish' | 'topshirish'; lotlar: readonly AsbobQolda[]; xodimlar: readonly AsbobXodim[]; obyektlar: readonly Nomli[] }) {
-  const { band, xato, yubor } = useYuborish(a); const bugun = bugunToshkent(); const top = rejim === 'topshirish';
+  const { band, xato, fotoBilan } = useYuborish(a); const [foto, setFoto] = useState<File | null>(null); const bugun = bugunToshkent(); const top = rejim === 'topshirish';
   const boshi = (q: AsbobQolda, olindi: boolean): QaytarishTanlovi => ({ olindi, soni: String(q.soni), holat: 'yaroqli', sabab: '' });
   const [tanlov, setTanlov] = useState<Record<string, QaytarishTanlovi>>(() => Object.fromEntries(lotlar.map((q) => [lotKaliti(q), boshi(q, lotlar.length === 1)])));
   const [sana, setSana] = useState(bugun); const [kadr, setKadr] = useState(''); const [obyekt, setObyekt] = useState(''); const [muddat, setMuddat] = useState('');
@@ -101,7 +111,7 @@ export function AsbobQaytarishForm({ rejim, lotlar, xodimlar, obyektlar, ...a }:
   const bajar = async () => {
     if (!qatorlar || !odam) return;
     const q = qatorlar.map(({ holat, sabab, obyekt_id, ...x }) => ({ ...x, ...(obyekt_id != null ? { obyekt_id } : {}), ...(top ? {} : { holat, ...(sabab ? { sabab } : {}) }) }));
-    const id = await yubor(rejim, { kadr_id: odam.kadr_id, sana, ...(top ? { ga_kadr_id: Number(kadr), ...(obyekt ? { ga_obyekt_id: Number(obyekt) } : {}), ...(muddat ? { qaytarish_muddati: muddat } : {}) } : {}), qatorlar: q });
+    const id = await fotoBilan(rejim, { kadr_id: odam.kadr_id, sana, ...(top ? { ga_kadr_id: Number(kadr), ...(obyekt ? { ga_obyekt_id: Number(obyekt) } : {}), ...(muddat ? { qaytarish_muddati: muddat } : {}) } : {}), qatorlar: q }, foto, qatorlar.find((x) => x.obyekt_id != null)?.obyekt_id ?? null);
     if (id != null) a.onYozildi(id, true);
   };
   if (!odam) return null;
@@ -129,6 +139,7 @@ export function AsbobQaytarishForm({ rejim, lotlar, xodimlar, obyektlar, ...a }:
         <Maydon nom={t('Qaytarish kuni (ixtiyoriy)')}><input type="date" value={muddat} min={sana} onChange={(e) => setMuddat(e.target.value)} className={KIRIT} /></Maydon>
       </div>}
       <Maydon nom={t('Sana')}><input type="date" value={sana} max={bugun} onChange={(e) => setSana(e.target.value)} className={KIRIT} /></Maydon>
+      <Foto fayl={foto} band={band} onFayl={setFoto} />
       <Xato matn={xato} />
     </OpsOyna>
   );
@@ -185,14 +196,14 @@ const TANLOV_NOMI = (amal: OmborHarakati, dan: string | null): string => {
 
 /** Bitta asbob bilan ombordagi harakat: ta'mir, shikast, yo'qolish, topilish, kirim, hisobdan chiqarish. */
 export function AsbobHarakatForm({ asbob, ...a }: Asos & { asbob: Asbob }) {
-  const { band, xato, yubor } = useYuborish(a); const bugun = bugunToshkent();
+  const { band, xato, fotoBilan } = useYuborish(a); const [foto, setFoto] = useState<File | null>(null); const bugun = bugunToshkent();
   const l = mumkinHarakatlar(asbob).filter((x) => x.amal !== 'berish');
   const [i, setI] = useState(''); const [soni, setSoni] = useState(asbob.hisob_turi === 'dona' ? '1' : ''); const [sabab, setSabab] = useState(''); const [sana, setSana] = useState(bugun); const [tuzaldi, setTuzaldi] = useState(true);
   const x = i === '' ? null : l[Number(i)]; const son = butunSon(soni);
   const tayyor = !!x && son != null && (x.chegara == null || son <= x.chegara) && (!sababKerak(x.amal) || sabab.trim().length >= 3) && SANA.test(sana) && sana <= bugun;
   const bajar = async () => {
     if (!x) return;
-    const id = await yubor(x.amal, { sana, ...(sabab.trim() ? { sabab: sabab.trim() } : {}), qatorlar: [{ asbob_id: asbob.id, soni: son, ...(x.amal === 'tamirga' || x.amal === 'chiqarish' ? { dan: x.dan } : {}), ...(x.amal === 'tamirdan' ? { ga: tuzaldi ? 'ombor' : 'yaroqsiz' } : {}) }] });
+    const id = await fotoBilan(x.amal, { sana, ...(sabab.trim() ? { sabab: sabab.trim() } : {}), qatorlar: [{ asbob_id: asbob.id, soni: son, ...(x.amal === 'tamirga' || x.amal === 'chiqarish' ? { dan: x.dan } : {}), ...(x.amal === 'tamirdan' ? { ga: tuzaldi ? 'ombor' : 'yaroqsiz' } : {}) }] }, foto, null);
     if (id != null) a.onYozildi(id, false);
   };
   return (
@@ -203,6 +214,7 @@ export function AsbobHarakatForm({ asbob, ...a }: Asos & { asbob: Asbob }) {
       {x?.amal === 'tamirdan' && <Maydon nom={t('Natija')}><select value={tuzaldi ? '1' : '0'} onChange={(e) => setTuzaldi(e.target.value === '1')} className={KIRIT}><option value="1">{t('Tuzaldi — ishlatsa bo‘ladi')}</option><option value="0">{t('Tuzalmadi — yaroqsiz')}</option></select></Maydon>}
       {x && <Maydon nom={sababKerak(x.amal) ? t('Sababi') : t('Izoh (ixtiyoriy)')}><input value={sabab} maxLength={500} onChange={(e) => setSabab(e.target.value)} className={KIRIT} /></Maydon>}
       {x && <Maydon nom={t('Sana')}><input type="date" value={sana} max={bugun} onChange={(e) => setSana(e.target.value)} className={KIRIT} /></Maydon>}
+      {x && <Foto fayl={foto} band={band} onFayl={setFoto} />}
       {x?.amal === 'chiqarish' && <p className="m-0 text-[12px] text-text-dim">{t('Bu faqat ombor hisobi: buxgalteriyaga hech narsa yozilmaydi.')}</p>}
       <Xato matn={xato} />
     </OpsOyna>

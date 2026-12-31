@@ -3,10 +3,17 @@ import { useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import { omborXatoMatni } from './ombor-xato';
 import { yangiOperationId } from '../../api/supabase';
+import { hujjatYukla } from '../../api/t2-hujjat-canonical';
 import { asbobKadr, asbobKimda, asbobRoyxat, asbobTarix, asbobYoz, type AsbobXato } from '../../api/t2-ombor-asbob';
 
-export type AsbobServis = { royxat: typeof asbobRoyxat; kimda: typeof asbobKimda; tarix: typeof asbobTarix; kadr: typeof asbobKadr; yoz: typeof asbobYoz; operationId: () => string };
-export const ASBOB_SERVIS: AsbobServis = { royxat: asbobRoyxat, kimda: asbobKimda, tarix: asbobTarix, kadr: asbobKadr, yoz: asbobYoz, operationId: yangiOperationId };
+/** Holat fotosi avval hujjatlar reestriga tushadi, asbob yozuvi uning raqamini oladi. */
+export async function asbobFotoYukla(fayl: File, p: { kompaniyaId: number; obyektId: number | null }): Promise<{ ok: true; id: number } | { ok: false; xato: string }> {
+  const r = await hujjatYukla({ file: fayl, kompaniyaId: p.kompaniyaId, obyektId: p.obyektId, documentType: 'hujjat' });
+  return r.ok ? { ok: true, id: r.data.document_id } : { ok: false, xato: r.xato || t('Foto yuklanmadi') };
+}
+
+export type AsbobServis = { royxat: typeof asbobRoyxat; kimda: typeof asbobKimda; tarix: typeof asbobTarix; kadr: typeof asbobKadr; yoz: typeof asbobYoz; operationId: () => string; foto: typeof asbobFotoYukla };
+export const ASBOB_SERVIS: AsbobServis = { royxat: asbobRoyxat, kimda: asbobKimda, tarix: asbobTarix, kadr: asbobKadr, yoz: asbobYoz, operationId: yangiOperationId, foto: asbobFotoYukla };
 
 type Yuk = Record<string, unknown>;
 export const kun = (s: string | null | undefined) => (s ? s.split('-').reverse().join('.') : '—');
@@ -49,6 +56,23 @@ export function asbobXatoMatni(x: AsbobXato): string {
 export function useYuborish({ kompaniyaId, skladId, servis }: { kompaniyaId: number; skladId: number; servis: AsbobServis }) {
   const [band, setBand] = useState(false); const [xato, setXato] = useState<string | null>(null);
   const op = useRef<{ key: string; id: string } | null>(null); const yurmoqda = useRef(false);
+  /** Yuklangan foto qayta yuborishda ikkinchi marta yuklanmaydi (shu fayl — shu hujjat, operation_id ham o'zgarmaydi). */
+  const yuklangan = useRef<{ fayl: File; id: number } | null>(null);
+  /** Foto (bo'lsa) bilan yuborish. Foto yuklanmasa yozuv ham yozilmaydi: sabab ko'rsatiladi, odam fotosiz davom etishi mumkin. */
+  const fotoBilan = async (harakat: string, yuk: Yuk, fayl: File | null, obyektId: number | null): Promise<number | null> => {
+    if (!fayl) return yubor(harakat, yuk);
+    if (yurmoqda.current) return null;
+    if (yuklangan.current?.fayl !== fayl) {
+      yurmoqda.current = true; setBand(true); setXato(null);
+      try {
+        const r = await servis.foto(fayl, { kompaniyaId, obyektId });
+        if (!r.ok) { setXato(t('Foto yuklanmadi: {x}. Qayta urining yoki fotoni olib tashlang.', { x: t(r.xato) })); return null; }
+        yuklangan.current = { fayl, id: r.id };
+      } catch { setXato(t('Foto yuklanmadi: {x}. Qayta urining yoki fotoni olib tashlang.', { x: t('aloqa yo‘q') })); return null; }
+      finally { yurmoqda.current = false; setBand(false); }
+    }
+    return yubor(harakat, { ...yuk, document_id: yuklangan.current.id });
+  };
   const yubor = async (harakat: string, yuk: Yuk): Promise<number | null> => {
     if (yurmoqda.current) return null;
     const key = JSON.stringify([kompaniyaId, skladId, harakat, yuk]);
@@ -60,7 +84,7 @@ export function useYuborish({ kompaniyaId, skladId, servis }: { kompaniyaId: num
       setXato(asbobXatoMatni(r)); return null;
     } finally { yurmoqda.current = false; setBand(false); }
   };
-  return { band, xato, yubor };
+  return { band, xato, yubor, fotoBilan };
 }
 
 export const HARAKAT_NOMI = (amal: string, dan?: string | null): string => {

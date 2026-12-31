@@ -7,7 +7,7 @@ import { m29HujjatQur, m29KirishOl, m29Oylari, pudratchiNomiOl } from '../../lib
 import { t, tilLocale } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
-import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
+import { BepulKorish } from '../../components/f2-hujjat/BepulKorish';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { EmptyState, ErrorState, LoadingState } from '../../umumiy/ui/tizim';
@@ -38,7 +38,6 @@ import { bugunToshkent } from '../../lib/aosr-sana';
  */
 function Sessiya({ companyId }: { companyId: number }) {
   const workspace = usePTOWorkspace();
-  const korinish = useHujjatKorinish();
   const [objects, setObjects] = useState<T2Obyekt[]>([]);
   const [objectId, setObjectId] = useState('');
   const [tomonlar, setTomonlar, imzoTafsilot] = useHujjatTomonlari(companyId, Number(objectId) || null);
@@ -86,15 +85,18 @@ function Sessiya({ companyId }: { companyId: number }) {
   }, [kirish]);
   const natija: M29Natija | null = useMemo(() => (kirish && davr ? m29Hisobla(kirish, davr) : null), [kirish, davr]);
   const obyektNom = objects.find((o) => String(o.id) === objectId)?.nom ?? '';
+  const [bepul, setBepul] = useState<Uint8Array | null>(null);
   async function eksport(korish: boolean) {
     if (!natija) return;
     try {
       // Egasi 2026-09-30: hisobot oyidan oldingi har oy — alohida ustun (lib/oylik-hujjat/m29: paket bilan bir xil quruvchi).
       if (!kirish) return;
       const h = m29HujjatQur({ kirish, davr, obyektNom, pudratchi, imzo: tomonlar });
+      // Ekranda ko'rish bepul (egasi 2026-12-25): xuddi shu baytlar, yuklab olishsiz. Token faqat faylga.
+      if (korish) { setBepul(h.bytes); return; }
       const tk = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'M-29', sabab: `М-29 · ${obyektNom} · ${davr}`, obyekt: objectId,
           disk: { turi: 'm29', obyektId: Number(objectId), faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: obyektHujjatManba({ tur: 'm29', obyektId: Number(objectId), obyekt: obyektNom, oy: davr }) } },
-        () => { const qr = { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }; if (korish) korinish.ochish(h.bytes, h.faylNomi, qr); else downloadBlob(h.bytes, h.faylNomi, undefined, qr); });
+        () => { const qr = { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }; downloadBlob(h.bytes, h.faylNomi, undefined, qr); });
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) { setXato(e instanceof Error ? t('M-29 tuzilmadi: {x}', { x: e.message }) : t('M-29 tuzilmadi.')); }
   }
@@ -105,11 +107,11 @@ function Sessiya({ companyId }: { companyId: number }) {
   useSahifaKontekst(sahifaHolati({ kalit: 'm29', kompaniyaId: companyId, davr: davr || null, belgilar: { m29_qoralama: zanjir.ochiqSpisaniya } }));
 
   return (
-    <>{korinish.oyna}<Sahifa
+    <>{bepul && <BepulKorish bytes={bepul} sarlavha={`М-29 · ${obyektNom} · ${davr}`} onClose={() => setBepul(null)} />}<Sahifa
       sarlavha="М-29 · Materiallar: norma ↔ fakt"
       tavsif="Norma — tasdiqlangan F2 bo‘yicha (ish hajmi × norma) · haqiqiy — obyekt skladidan chiqim"
       amallar={korinishTuri === 'obyekt' && <>
-        <button type="button" className="fz-btn" disabled={!natija || busy} onClick={() => eksport(true)} title={t('Hujjatni saytda ko‘rish')}><Eye /> {t('Ko‘rish')}</button>
+        <button type="button" className="fz-btn" disabled={!natija || busy} onClick={() => eksport(true)} title={t('Bepul — faqat ekranda')}><Eye /> {t('Ko‘rish')}</button>
         <button type="button" className="fz-btn fz-btn--primary" disabled={!natija || busy} onClick={() => eksport(false)}><Download /> {t('Excel М-29')}<TokenNarx kompaniyaId={companyId} amal="hujjat" /></button>
       </>}
     >
@@ -129,13 +131,13 @@ function Sessiya({ companyId }: { companyId: number }) {
         <section className="fz-card grid gap-3 p-3 sm:grid-cols-[minmax(220px,2fr)_minmax(160px,1fr)_auto]">
           <label className="text-[12px] font-medium text-text-dim">{t('Obyekt')}
             <select aria-label={t('Obyekt')} value={objectId} onChange={(e) => { setObjectId(e.target.value); workspace.setObjectId(e.target.value ? Number(e.target.value) : null); }}
-              className="mt-1 block h-8 w-full px-2 text-[13px]">
+              className="mt-1 block h-11 w-full px-2 text-[13px] sm:h-8">
               <option value="">{t('Tanlang')}</option><ObyektOptionlari obyektlar={objects} />
             </select>
           </label>
           <label className="text-[12px] font-medium text-text-dim">{t('Oy')}
             <select aria-label={t('Oy')} value={davr} onChange={(e) => setDavr(e.target.value)} disabled={!oylar.length}
-              className="mt-1 block h-8 w-full px-2 text-[13px]">
+              className="mt-1 block h-11 w-full px-2 text-[13px] sm:h-8">
               {!oylar.length && <option value="">—</option>}
               {oylar.map((o) => <option key={o} value={o}>{oyNomi(o)}</option>)}
             </select>
