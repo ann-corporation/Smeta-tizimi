@@ -12,9 +12,9 @@ export type SifatOqish<T> = { ok: true; data: T; tashlandi: number } | { ok: fal
 export const SIFAT_YOQ_SABAB = 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan (server yangilanishi kutilmoqda).';
 
 type Oqildi = { ok: true; natija: unknown } | { ok: false; yoq: boolean; sabab: string; code?: string | null };
-export async function sbOqish(soro: string, kompaniyaId: number, obyektId: number | null): Promise<Oqildi> {
+export async function sbOqish(soro: string, kompaniyaId: number, obyektId: number | null, qoshimcha: Record<string, unknown> = {}): Promise<Oqildi> {
   try {
-    const r = await fetch('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(obyektId == null ? {} : { obyekt_id: obyektId }) }) });
+    const r = await fetch('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, kompaniya_id: kompaniyaId, ...(obyektId == null ? {} : { obyekt_id: obyektId }), ...qoshimcha }) });
     const j = await r.json().catch(() => null) as { ok?: unknown; code?: unknown; error?: unknown; natija?: unknown } | null;
     if (!j || j.ok !== true) {
       const yoq = j?.code === 'FUNKSIYA_YOQ';
@@ -57,13 +57,38 @@ export const SIFAT_XATO: Readonly<Record<string, string>> = {
   RAQAM_BAND: 'Bu raqamli akt shu obyektda allaqachon bor.',
   OBYEKT_DOIRA: 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.',
   BEGONA_YOZUV: 'Faqat o‘zingiz yozgan hujjatni bekor qila olasiz.',
+  JOY_KERAK: 'Joy nomini yozing (masalan: kotlovan, PK 0–PK 5)',
+  SANA_NOTOGRI: 'Sana kelajakda bo‘lmasin, oldingi syomka sanasi hozirgisidan oldin bo‘lsin.',
+  FAYL_KERAK: 'Boshqa dastur natijasi uchun hisob faylini biriktiring.',
+  HISOB_OTMETKA: 'Bitta otmetkasi yozilmagan nuqta bor. Yozing yoki «tashqarida» deb belgilang.',
+  HISOB_SHAKL: 'O‘lchamlar to‘liq emas: setka qadami, kesimlar tartibi yoki maydonni tekshiring.',
+  HISOB_SON: 'Raqamlardan biri noto‘g‘ri yozilgan.',
+  HISOB_QALINLIK: 'Qatlam usti otmetkasi tagidan past chiqdi. Otmetkalarni tekshiring.',
+  OLCHOV_YOQ: 'Bu hisobda tanlangan tomon (qazish, to‘kish yoki maydon) hajmi yo‘q.',
+  QISM_KOP: 'Qism umumiy hajmdan katta bo‘lmasin.',
+  BIRLIK_MOS_EMAS: 'Ish birligi tanlangan o‘lchovga to‘g‘ri kelmaydi (hajm: m³ yoki t, maydon: m²).',
+  ZICHLIK_KERAK: 'Tonnaga o‘tkazish uchun zichlikni va uning manbasini yozing.',
+  TAKLIF_BOR: 'Bu ish bo‘yicha taklif allaqachon yuborilgan.',
+  LOYIHA_SIRTI: 'Loyiha sirtigacha hisoblangan hajm reja: faktga taklif qilinmaydi.',
+  KUTAYOTGAN_BOR: 'Shu davrda bu ish bo‘yicha tasdiq kutayotgan boshqa hajm bor. Avval prorab uni hal qilsin, keyin yuboring.',
+  FAKTGA_OTGAN: 'Hajm faktga o‘tgan. Avval prorab faktni bekor qilsin.',
+  TOPILMADI: 'Yozuv topilmadi yoki bekor qilingan.',
+  MARKA_KERAK: 'Marka nomini yozing.',
+  MARKA_BAND: 'Bu nomli marka shu obyektda bor.',
+  MARKA_BEGONA: 'Marka topilmadi. Ro‘yxatni yangilang.',
+  MARKA_YOQOLGAN: 'Yo‘qolgan markaga o‘lchov yozib bo‘lmaydi.',
+  MARKA_OLCHANGAN: 'Bu markada o‘lchov bor: o‘chirilmaydi, «yo‘qolgan» deb belgilang.',
+  CHEGARA_MANBA: 'Chegara loyihadan olinadi: qaysi varaq yoki hujjatdan ekanini yozing.',
+  REPER_KERAK: 'Qaysi reperdan o‘lchanganini yozing.',
+  OLCHOV_KERAK: 'Kamida bitta markaning otmetkasini yozing.',
+  SANA_BAND: 'Bu kunda o‘lchov sikli bor.',
   PERMISSION_DENIED: 'Bu amal uchun ruxsatingiz yo‘q (hujjat yozish huquqi kerak).',
 };
 
-export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean } | { ok: false; yoq: boolean; code: string | null; xato: string;
+export type SifatYozNatija ={ ok: true; id: number | null; ogoh: string[]; chetda: number | null; qayta: boolean; /** Amalning o'z javobi (hajm hisobi, taklif). */ xom?: Record<string, unknown> } | { ok: false; yoq: boolean; code: string | null; xato: string;
   /** Tarmoq/server/sessiya sababli — keyinroq o'sha operation_id bilan qayta yuborsa bo'ladi. */ vaqtincha?: boolean };
 
-async function yoz(yuk: Record<string, unknown>): Promise<SifatYozNatija> {
+export async function sifatYoz(yuk: Record<string, unknown>): Promise<SifatYozNatija> {
   try {
     const r = await fetch('/api/sb-yoz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk) });
     const j = await r.json().catch(() => null) as Record<string, unknown> | null;
@@ -76,7 +101,7 @@ async function yoz(yuk: Record<string, unknown>): Promise<SifatYozNatija> {
     }
     const id = typeof n.id === 'number' && Number.isSafeInteger(n.id) ? n.id : null;
     const chetda = typeof n.chetda_soni === 'number' ? n.chetda_soni : null;
-    return { ok: true, id, ogoh: Array.isArray(n.ogoh) ? n.ogoh.filter((x): x is string => typeof x === 'string') : [], chetda, qayta: n.qayta === true };
+    return { ok: true, id, ogoh: Array.isArray(n.ogoh) ? n.ogoh.filter((x): x is string => typeof x === 'string') : [], chetda, qayta: n.qayta === true, xom: n };
   } catch (e) { return { ok: false, yoq: false, code: null, vaqtincha: true, xato: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }
 
@@ -88,15 +113,15 @@ export type NazoratForma = {
 const toza = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ''));
 
 export const kirishNazoratYoz = (p: { kompaniyaId: number; obyektId: number; harakatId: number; qatorId?: number | null; documentId?: number | null; protokolId?: number | null; forma: NazoratForma; operationId?: string }) =>
-  yoz({ amal: 'sklad_kirish_nazorat_yoz_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, harakat_id: p.harakatId, qator_id: p.qatorId ?? null,
+  sifatYoz({ amal: 'sklad_kirish_nazorat_yoz_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, harakat_id: p.harakatId, qator_id: p.qatorId ?? null,
     document_id: p.documentId ?? null, protokol_id: p.protokolId ?? null, malumot: toza(p.forma), operation_id: p.operationId ?? yangiOperationId() });
 
 export const kirishNazoratYop = (p: { kompaniyaId: number; nazoratId: number; amal: 'qaytarildi' | 'bekor'; sabab: string }) =>
-  yoz({ amal: 'sklad_kirish_nazorat_yop_v1', kompaniya_id: p.kompaniyaId, nazorat_id: p.nazoratId, yop_amal: p.amal, sabab: p.sabab, operation_id: yangiOperationId() });
+  sifatYoz({ amal: 'sklad_kirish_nazorat_yop_v1', kompaniya_id: p.kompaniyaId, nazorat_id: p.nazoratId, yop_amal: p.amal, sabab: p.sabab, operation_id: yangiOperationId() });
 
 export const ijroSxemaYoz = (p: { kompaniyaId: number; obyektId: number; aosrId?: number | null; qatorId?: number | null; documentId?: number | null;
   forma: { nom: string; raqam?: string; varaq?: string; sana?: string; chizdi_fio: string; tekshirdi_fio?: string; chetlanishlar: ChetlanishKirish[] }; operationId?: string }) =>
-  yoz({ amal: 'aosr_ijro_sxema_yoz_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, aosr_id: p.aosrId ?? null, qator_id: p.qatorId ?? null, document_id: p.documentId ?? null,
+  sifatYoz({ amal: 'aosr_ijro_sxema_yoz_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, aosr_id: p.aosrId ?? null, qator_id: p.qatorId ?? null, document_id: p.documentId ?? null,
     malumot: { ...toza({ ...p.forma, chetlanishlar: undefined }), chetlanishlar: p.forma.chetlanishlar }, operation_id: p.operationId ?? yangiOperationId() });
 
 export type GeodezForma = {
@@ -104,8 +129,8 @@ export type GeodezForma = {
   dopusk_plan_mm?: string; dopusk_balandlik_mm?: string; bajardi_fio: string; izoh?: string; nuqtalar: NuqtaKirish[]; imzochi_rollar: string[];
 };
 export const geodezYoz = (p: { kompaniyaId: number; obyektId: number; aosrId?: number | null; qatorId?: number | null; documentId?: number | null; forma: GeodezForma; operationId?: string }) =>
-  yoz({ amal: 'aosr_ijro_geodez_yoz_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, aosr_id: p.aosrId ?? null, qator_id: p.qatorId ?? null, document_id: p.documentId ?? null,
+  sifatYoz({ amal: 'aosr_ijro_geodez_yoz_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, aosr_id: p.aosrId ?? null, qator_id: p.qatorId ?? null, document_id: p.documentId ?? null,
     malumot: { ...toza({ ...p.forma, nuqtalar: undefined, imzochi_rollar: undefined }), nuqtalar: p.forma.nuqtalar, imzochi_rollar: p.forma.imzochi_rollar }, operation_id: p.operationId ?? yangiOperationId() });
 
 export const ijroBekor = (p: { kompaniyaId: number; tur: 'sxema' | 'geodez'; yozuvId: number; sabab: string }) =>
-  yoz({ amal: 'aosr_ijro_bekor_v1', kompaniya_id: p.kompaniyaId, tur: p.tur, yozuv_id: p.yozuvId, sabab: p.sabab, operation_id: yangiOperationId() });
+  sifatYoz({ amal: 'aosr_ijro_bekor_v1', kompaniya_id: p.kompaniyaId, tur: p.tur, yozuv_id: p.yozuvId, sabab: p.sabab, operation_id: yangiOperationId() });
