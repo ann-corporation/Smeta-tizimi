@@ -76,6 +76,7 @@ begin
   return (select jsonb_object_agg(e.key, e.value::numeric + coalesce((v_h->>e.key)::numeric, 0)) from jsonb_each_text(v_jam) e);
 end $f$;
 revoke all on function public._t2_f2_ustama_aktlar_v1(bigint, jsonb, jsonb, date, date, text, boolean) from public, anon, authenticated;
+comment on function public._t2_f2_ustama_aktlar_v1(bigint, jsonb, jsonb, date, date, text, boolean) is 'versiya: tarix (tasdiqlangan F-2 qatorlari t2_akt_qator orqali: almashtirilgan smeta qatori ham hisobda qoladi).';
 
 -- 3) Summa foizdan tashqari qatorning transport usuli, kategoriyasi va bo'lim belgisiga ham bog'liq. Buyurtmachi QABUL QILGAN F-2 da bor qatorda bular
 --    endi o'zgarmaydi (bitta material = bitta transport usuli). Faqat summaga ta'sir qiladigan o'zgarish to'xtatiladi; tuzatish: storno yoki korrektirovka F-2.
@@ -103,6 +104,7 @@ begin
   return new;
 end $f$;
 revoke all on function public._t2_f2_qabul_himoya_v1() from public, anon, authenticated;
+comment on function public._t2_f2_qabul_himoya_v1() is 'versiya: tarix (qabul qilingan F-2 dagi qator qaysi versiyada bo''lsa ham himoyalanadi).';
 drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
 create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat on public.t2_qator for each row
   when (old.transport_usul is distinct from new.transport_usul or old.kat is distinct from new.kat) execute function public._t2_f2_qabul_himoya_v1();
