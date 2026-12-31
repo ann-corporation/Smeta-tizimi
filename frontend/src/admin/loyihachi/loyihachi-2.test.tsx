@@ -37,20 +37,18 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const BOLIM = [{ id: 1, nom: 'Poydevor (КЖ-12)' }, { id: 2, nom: 'Tom (КЖ-120)' }];
 const ish = (x: object) => ({ qator_id: 7, kod: 'E6-1', nom: 'Sinov beton', birlik: 'm3', bolim: 'Poydevor (КЖ-12)', manba: 'belgi', fakt_hajm: 12.5, ...x });
-const belgiJavobi = (qatorlar: object[], x: object = {}) => (q: URLSearchParams) => q.get('qadam') === 'ishlar'
-  ? { ok: true, yopiq: false, oz_obyekt: true, fakt_ochiq: true, jami: qatorlar.length, bolimlar: [], qatorlar, ...x }
-  : { ok: true, yopiq: false, oz_obyekt: true, fakt_ochiq: true, jami: null, bolimlar: BOLIM, qatorlar: [], ...x };
+const belgiJavobi = (qatorlar: object[], x: object = {}) => ({ ok: true, yopiq: false, oz_obyekt: true, fakt_ochiq: true, jami: qatorlar.length, bolimlar: qatorlar.length ? [] : BOLIM, qatorlar, ...x });
 const karta = (t = top([]), koruvchi = false) => { render(<MemoryRouter><TasirKartasi kompaniyaId={3} toplam={t} r={rev(11, 1, 'ruxsat')} koruvchi={koruvchi} /></MemoryRouter>); fireEvent.click(screen.getByRole('button', { name: 'Bu reviziya nimaga ta’sir qiladi' })); };
 
 describe('ta’sir kartasi: varaq belgisi bo‘yicha', () => {
   beforeEach(() => { javoblar.tasir_karta = { ok: true, revizya: 1, egasi: false, bolimlar: [], qatorlar: [], aosr: [] }; });
-  it('faqat aniq mos bo‘lim yuboriladi; ishlar bo‘lim bo‘yicha, hajm va manba yorlig‘i bilan', async () => {
+  it('faqat revizya so‘raladi (belgi va bo‘limni server aniqlaydi); ishlar bo‘lim bo‘yicha, hajm va manba yorlig‘i bilan', async () => {
     javoblar.tasir_karta = { ok: true, revizya: 1, egasi: false, bolimlar: [], aosr: [], qatorlar: [{ qator_id: 7, kod: 'E6-1', nom: 'Sinov beton', birlik: 'm3', ishlatilgan: 0, obyekt_id: 5, kompaniya_nom: null, bolim: null, fakt_hajm: 12.5 }] };
     javoblar.tasir_belgi = belgiJavobi([ish({}), ish({ qator_id: 8, nom: 'Sinov suvoq', bolim: 'Pardoz', manba: 'xarita', fakt_hajm: 0 })]);
     karta();
     const b = await screen.findByTestId('belgi-ishlari');
     await within(b).findByText(/\(КЖ-12\): 2$/);
-    expect(sorovlar.filter((q) => q.get('bolim') === 'tasir_belgi').map((q) => [q.get('belgi'), q.get('qadam'), q.get('bolim_idlar')])).toEqual([['КЖ-12', null, null], ['КЖ-12', 'ishlar', '1']]);
+    expect(sorovlar.filter((q) => q.get('bolim') === 'tasir_belgi').map((q) => [q.get('revizya_id'), q.get('belgi'), q.get('bolim_idlar')])).toEqual([['11', null, null]]);
     expect(b.textContent).toContain('Bajarilgan: 12,5 m3');
     expect(b.textContent).toContain('Bo‘lim nomidagi belgi bo‘yicha'); expect(b.textContent).toContain('PTO shu varaqqa bog‘lagan bo‘lim');
     await waitFor(() => expect(within(b).getAllByText('qo‘lda ham bog‘langan')).toHaveLength(1));

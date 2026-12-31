@@ -45,6 +45,8 @@
   "Smetada «{belgi}» belgisi topilmadi — ta’sir qilgan ishlar noma’lum.": { "ru": "Марка «{belgi}» в смете не найдена — затронутые работы неизвестны.", "en": "The mark “{belgi}” was not found in the estimate — the affected works are unknown." },
   "Bajarilgan hajm sizga ochilmagan (pudratchi «fakt» ruxsatini bermagan).": { "ru": "Выполненный объём вам не открыт (подрядчик не дал доступ «факт»).", "en": "The completed volume is not shared with you (the contractor has not granted “actual” access)." },
   "Birinchi {n} ta ish ko‘rsatildi, jami {jami} ta.": { "ru": "Показаны первые {n} работ из {jami}.", "en": "Showing the first {n} works of {jami}." },
+  "Birinchi {n} tasi ko‘rsatildi, jami {jami} ta. Obyektni tanlang.": { "ru": "Показаны первые {n} из {jami}. Выберите объект.", "en": "Showing the first {n} of {jami}. Choose a project." },
+  "Yetkazuvchilar ro‘yxati o‘qilmadi. Oynani yopib, qayta oching.": { "ru": "Список поставщиков не прочитан. Закройте и откройте окно заново.", "en": "The supplier list could not be read. Close the window and open it again." },
   "bajarilgani {n} ta": { "ru": "выполнено: {n}", "en": "{n} with completed volume" },
   "qo‘lda ham bog‘langan": { "ru": "связано также вручную", "en": "also linked by hand" },
   "Bo‘lim nomidagi belgi bo‘yicha": { "ru": "По марке в названии раздела", "en": "By the mark in the section name" },

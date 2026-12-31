@@ -12,7 +12,8 @@ export function KutilganRevizyalar({ holat }: { holat: KutilganHolat }) {
   if (!holat.royxat.length) return null;
   return (
     <section className="space-y-1 rounded-lg border border-warn/40 p-3 text-xs" data-testid="kutilgan-revizyalar">
-      <h3 className="text-sm font-semibold">{t('Buyurtmachi tasdig‘i kutilmoqda')} ({holat.royxat.length})</h3>
+      <h3 className="text-sm font-semibold">{t('Buyurtmachi tasdig‘i kutilmoqda')} ({holat.jami})</h3>
+      {holat.jami > holat.royxat.length && <p className="text-warn">{t('Birinchi {n} tasi ko‘rsatildi, jami {jami} ta. Obyektni tanlang.', { n: holat.royxat.length, jami: holat.jami })}</p>}
       <p className="text-text-dim">{t('Loyihachi chiqargan, lekin buyurtmachi hali tasdiqlamagan. Fayl tasdiqdan keyin ochiladi — unga qadar bu revizya bo‘yicha ishlamang va АОСР ga asos qilmang.')}</p>
       <ul className="space-y-1">{holat.royxat.map((k) => (
         <li key={`${k.toplam_id}-${k.revizya}`} className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1">

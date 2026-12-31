@@ -1,14 +1,14 @@
-/** Varaq belgisi bo'yicha ta'sir ishlarini o'qish: avval faol smeta bo'limlari, so'ng aniq mos kelganlari ichidagi ishlar. */
+/** Varaq belgisi bo'yicha ta'sir ishlarini o'qish. Belgi va mos bo'limlar serverda aniqlanadi; bu yerdagi belgi — faqat ko'rsatish va behuda so'rov yubormaslik uchun. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { tasirBelgiOl, type BelgiJavobi, type ToplamKorinishi } from '../../api/t2-loyihachi';
-import { mosBolimlar, varaqAniqBelgi } from '../../lib/loyihachi/varaq-mos';
+import { varaqAniqBelgi } from '../../lib/loyihachi/varaq-mos';
 
 export type BelgiHolati =
   | { tur: 'yuklanmoqda' } | { tur: 'server_yoq' } | { tur: 'xato'; matn: string }
   /** Varaq raqami bitta aniq belgi emas (oraliq, matn). */
   | { tur: 'belgisiz' }
   | { tur: 'yopiq'; belgi: string }
-  | { tur: 'bor'; belgi: string; d: BelgiJavobi; bolimlar: BelgiJavobi['bolimlar'] };
+  | { tur: 'bor'; belgi: string; d: BelgiJavobi };
 
 export function useBelgiIshlari(kompaniyaId: number, toplam: Pick<ToplamKorinishi, 'marka' | 'varaq'>, revizyaId: number, yoqilgan: boolean): { h: BelgiHolati; ol: () => void } {
   const belgi = useMemo(() => varaqAniqBelgi(toplam.marka, toplam.varaq), [toplam.marka, toplam.varaq]);
@@ -20,14 +20,10 @@ export function useBelgiIshlari(kompaniyaId: number, toplam: Pick<ToplamKorinish
     let bekor = false;
     setH({ tur: 'yuklanmoqda' });
     void (async () => {
-      const a = await tasirBelgiOl(kompaniyaId, revizyaId, belgi);
+      const a = await tasirBelgiOl(kompaniyaId, revizyaId);
       if (bekor) return;
       if (!a.ok) { setH(a.code === 'FUNKSIYA_YOQ' ? { tur: 'server_yoq' } : { tur: 'xato', matn: a.error }); return; }
-      if (a.natija.yopiq) { setH({ tur: 'yopiq', belgi }); return; }
-      const b = await tasirBelgiOl(kompaniyaId, revizyaId, belgi, mosBolimlar(a.natija.bolimlar, belgi).slice(0, 100).map((x) => x.id));
-      if (bekor) return;
-      if (!b.ok) { setH({ tur: 'xato', matn: b.error }); return; }
-      setH(b.natija.yopiq || b.natija.jami == null ? { tur: 'yopiq', belgi } : { tur: 'bor', belgi, d: b.natija, bolimlar: a.natija.bolimlar });
+      setH(a.natija.yopiq || a.natija.jami == null ? { tur: 'yopiq', belgi } : { tur: 'bor', belgi, d: a.natija });
     })();
     return () => { bekor = true; };
   }, [kompaniyaId, revizyaId, belgi, yoqilgan, tick]);

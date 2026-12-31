@@ -114,7 +114,7 @@ const taqdimId = async (rev, al) => Number(await V(`select id from t2_tomon_taqd
 
 
 const kut = async (actor, komp, obyekt = null) => (await call('t2_chizma_kutilmoqda_v1', actor, komp, obyekt)).kutilmoqda;
-const belgi = async (actor, komp, rev, b, idlar) => V(`select public.t2_chizma_tasir_belgi_v1($1, $2, $3, $4, ${idlar == null ? 'null' : `array[${idlar.join(',')}]::bigint[]`})`, [actor, komp, rev, b]);
+const belgi = (actor, komp, rev) => call('t2_chizma_tasir_belgi_v1', actor, komp, rev);
 
 // ───── 1. Kutilmoqda ─────
 const r0 = await revizya(null);
@@ -126,7 +126,7 @@ ok(Object.keys(k[0]).sort().join() === ['bosqich', 'egasi_nom', 'marka', 'nom', 
   && !JSON.stringify(k).includes(String(r0.doc)) && !JSON.stringify(k).match(/sinov-\d+\.pdf|ichki izoh|sha-|r2\//), 'fayl, hujjat id, izoh, xesh javobda yo`q');
 const yopiq = async (rev, m) => ok((await royxat(31, 3)).flatMap((t) => t.revizyalar).every((x) => x.id !== rev.id) && (await fayl(31, rev.doc)).code === 'DOCUMENT_FORBIDDEN'
   && (await call('t2_chizma_boglash_v1', 31, 3, toplam, Number(await V('select revizya from t2_chizma_revizya where id=$1', [rev.id])), 500, null, 7, 'qosh')).ok === false
-  && (await belgi(31, 3, rev.id, 'KJ-1', null)).code === 'TOPILMADI', m);
+  && (await belgi(31, 3, rev.id)).code === 'TOPILMADI', m);
 await db.exec(`insert into t2_aosr(id, kompaniya_id, obyekt_id, holat, ish_nomi, raqam) values (7,3,500,'faol','Sinov yashirin ish','A-1')`);
 await yopiq(r0, 'tasdiqdan oldin: reyestr, fayl, АОСР asosi va ta`sir kartasi yopiq');
 await assert.rejects(kut(91, 3), (e) => e.code === '42501' || /42501|AZO|azo/i.test(e.message + (e.stderr ?? '')));
@@ -169,30 +169,55 @@ await db.exec(`
     (10,3,501,1,null,'Boshqa obyekt (KJ-1)','','rz',null,'faol'), (11,3,501,2,'E6-9','Boshqa obyekt ishi','m3','bl',10,'faol');
   insert into t2_qator_holat(qator_id, obyekt_id, fakt_hajm) values (2,500,12.5),(4,500,0),(6,500,3),(7,500,4);
 `);
-const b0 = await belgi(31, 3, r3.id, 'KJ-1', null);
-ok(b0.ok && b0.oz_obyekt === true && b0.bolimlar.map((x) => x.id).join() === '1,3,5' && b0.jami === null, 'bo`limlar: faqat shu obyektning faol smetasi; jami noma`lum (0 emas)');
-let b1 = await belgi(31, 3, r3.id, 'KJ-1', [1, 8, 10]);
+let b1 = await belgi(31, 3, r3.id);
 ok(b1.jami === 2 && b1.qatorlar.map((x) => x.qator_id).join() === '2,4' && Number(b1.qatorlar[0].fakt_hajm) === 12.5 && b1.qatorlar[1].bolim === 'Ichki bolim'
-  && b1.qatorlar.every((x) => x.manba === 'belgi'), 'ishlar: bo`lim ichi, eski versiya va boshqa obyekt id si o`tmaydi');
-ok((await belgi(31, 3, r3.id, 'KJ-1', [])).jami === 0, 'mos bo`lim yo`q — 0 topildi');
+  && b1.qatorlar.every((x) => x.manba === 'belgi') && b1.oz_obyekt === true, 'ishlar: belgi serverda topildi (KJ-1 = КЖ-1), bo`lim ichi bilan; eski versiya va boshqa obyekt o`tmaydi');
+ok(b1.bolimlar.length === 0, 'topilgan bo`lsa bo`limlar ro`yxati berilmaydi');
+await db.exec(`update t2_qator set nom = 'Poydevor' where id = 1`);
+const b0 = await belgi(31, 3, r3.id);
+ok(b0.jami === 0 && b0.bolimlar.map((x) => x.id).join() === '1,3,5', 'belgi topilmadi: 0 va obyekt egasiga bog`lash uchun faqat faol bo`limlar');
+const Lb = await belgi(11, 1, r3.id);
+ok(Lb.ok && Lb.yopiq === false && Lb.jami === 0 && Lb.bolimlar.length === 0 && Lb.qatorlar.length === 0 && !JSON.stringify(Lb).match(/Poydevor|Tom|Sinov/), 'loyihachi: mos bo`lim yo`q - birorta bo`lim yoki ish nomi berilmaydi');
 await db.exec(`
-  insert into t2_loyiha_varaq_xarita(kompaniya_id, obyekt_id, varaq, bolim_qator_id, actor_id) values (3,500,'kj-1',5,31), (3,500,'KJ-10',1,31), (9,500,'KJ-1',1,91);
+  insert into t2_loyiha_varaq_xarita(kompaniya_id, obyekt_id, varaq, bolim_qator_id, actor_id) values (3,500,'kj-1',5,31), (3,500,'KJ-10',1,31), (9,500,'KJ-1',1,91), (3,500,'КЖ-100',1,31);
   insert into t2_loyiha_miqdor(kompaniya_id, obyekt_id, varaq, nom, birlik, miqdor, holat, kalit, yaratdi_actor_id) values (3,500,'KJ-1','a','m2',1,'tasdiqlangan','a',31), (3,500,'KJ-1','b','m2',1,'taklif','b',31);
   insert into t2_loyiha_moslik(kompaniya_id, miqdor_id, qator_id, actor_id) values (3,1,7,31),(3,2,4,31);
 `);
-b1 = await belgi(31, 3, r3.id, 'KJ-1', []);
+b1 = await belgi(31, 3, r3.id);
 ok(b1.qatorlar.map((x) => `${x.qator_id}:${x.manba}`).join() === '6:xarita,7:miqdor', 'xarita (registr farqsiz, aniq belgi) va tasdiqlangan miqdor; KJ-10, begona kompaniya va taklif hisobga olinmaydi');
 ok(!JSON.stringify(b1).match(/narx|summa/), 'javobda pul yo`q');
 
-const L = await belgi(11, 1, r3.id, 'KJ-1', [1]);
+await db.exec(`update t2_qator set nom = 'Poydevor (KJ-1)' where id = 1`);
+const L = await belgi(11, 1, r3.id);
 ok(L.ok && L.oz_obyekt === false && L.jami === 4 && L.fakt_ochiq === false && L.qatorlar.every((x) => x.fakt_hajm === null), 'loyihachi (obyekt ochilgan): ishlar bor, fakt ruxsatsiz NULL (0 emas)');
 await db.exec(`insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, berdi_actor_id) values (${AP},3,1,'fakt','{korish}',500,31)`);
 await db.exec(`update t2_tomon_resurs set faol = true where kalit = 'fakt'`);
-const L2 = await belgi(11, 1, r3.id, 'KJ-1', [1]);
+const L2 = await belgi(11, 1, r3.id);
 ok(L2.fakt_ochiq === true && Number(L2.qatorlar[0].fakt_hajm) === 12.5, 'fakt ruxsati berilgach hajm ko`rinadi');
 await db.exec(`update t2_tomon_grant set holat = 'bekor' where resurs = 'obyekt_holat' and oluvchi_kompaniya_id = 1`);
-const L3 = await belgi(11, 1, r3.id, 'KJ-1', [1]);
+const L3 = await belgi(11, 1, r3.id);
 ok(L3.yopiq === true && L3.jami === null && L3.qatorlar.length === 0 && L3.bolimlar.length === 0, 'obyekt yopilsa: yopiq, jami noma`lum');
-ok((await belgi(91, 9, r3.id, 'KJ-1', [1])).code === 'TOPILMADI' && (await belgi(41, 5, r3.id, 'KJ-1', [1])).code === 'TOPILMADI', 'begona va olmagan pudratchiga yopiq');
-ok((await belgi(31, 3, r3.id, '  ', [1])).code === 'BELGI', 'belgisiz so`rov rad');
+ok((await belgi(91, 9, r3.id)).code === 'TOPILMADI' && (await belgi(41, 5, r3.id)).code === 'TOPILMADI', 'begona va olmagan pudratchiga yopiq');
+await db.exec(`update t2_chizma_toplam set varaq = '1-5' where id = ${toplam}`);
+ok((await belgi(31, 3, r3.id)).code === 'BELGI', 'varaq raqami oraliq - taxmin qilinmaydi');
+await db.exec(`update t2_chizma_toplam set varaq = '1' where id = ${toplam}`);
+
+// Belgi qoidasi: JS egizagi (lib/loyihachi/varaq-mos.ts) bilan bir xil namunalar.
+const N = JSON.parse(readFileSync(new URL('./varaq-belgi-namunalar.json', import.meta.url), 'utf8'));
+for (const [m, v, kutilgan] of N.varaq) assert.equal(await V('select public._t2_chizma_varaq_belgi_v1($1, $2)', [m, v]), kutilgan, `${m} + ${v}`);
+for (const [nom, b, kutilgan] of N.nom) assert.equal(await V('select public._t2_chizma_nomda_belgi_v1($1, $2)', [nom, b]), kutilgan, `${nom} ~ ${b}`);
+ok(true, `belgi qoidasi: ${N.varaq.length + N.nom.length} namuna JS bilan bir xil`);
+
+// Ko'p revizyali bitta obyekt boshqasini siqib chiqarmaydi: 205 ta 500-obyektda, 1 ta 501-obyektda (id si eng katta).
+await db.exec(`
+  insert into t2_chizma_toplam(kompaniya_id, obyekt_id, aloqa_id, bosqich, marka, varaq, yaratdi_actor_id) select 1, case when g <= 205 then 500 else 501 end, ${AP}, 'RD', 'АР', (1000 + g)::text, 11 from generate_series(1, 206) g;
+  insert into t2_chizma_revizya(toplam_id, revizya, holat, ruxsat_vaqti, buyurtmachi_aloqa_id, kutilgan_aloqalar, yaratdi_actor_id)
+    select id, 0, 'ruxsat', now(), ${AB}, array[${AP}]::bigint[], 11 from t2_chizma_toplam where marka = 'АР' order by id;`);
+await db.exec(`insert into t2_tomon_taqdim(aloqa_id, taqdim_etuvchi_kompaniya_id, qabul_qiluvchi_kompaniya_id, resurs, manba_jadval, manba_id, nom, holat, taqdim_actor_id)
+  select ${AB}, 1, 2, (select resurs from t2_tomon_taqdim where manba_jadval = 't2_chizma_revizya' limit 1), 't2_chizma_revizya', r.id, 'АР', 'yuborilgan', 11
+    from t2_chizma_revizya r join t2_chizma_toplam t on t.id = r.toplam_id where t.marka = 'АР'`);
+const kop = async (o) => call('t2_chizma_kutilmoqda_v1', 31, 3, o);
+const [k500, k501, kHamma] = [await kop(500), await kop(501), await kop(null)];
+ok(k501.kutilmoqda.length === 1 && k501.jami === 1, 'boshqa obyektda 205 ta bo`lsa ham bu obyektniki ko`rinadi');
+ok(k500.kutilmoqda.length === 200 && k500.jami === 205 && kHamma.kutilmoqda.length === 200 && kHamma.jami === 206, '200 tadan ko`pi jim qirqilmaydi: jami beriladi');
 console.log(`chizma-kutilmoqda-pglite: ${n} tekshiruv OK`);

@@ -28,7 +28,8 @@
     "frontend/src/api/javob-shakli.ts",
     "frontend/src/api/javob-shakli.test.tsx",
     "frontend/src/qobiq/nativ/javob-shakli-sahifa.test.tsx",
-    "frontend/src/lib/loyihachi/partiya-kasbi.ts"
+    "frontend/src/lib/loyihachi/partiya-kasbi.ts",
+    "supabase/tests/varaq-belgi-namunalar.json"
   ],
   "note": "Migratsiya faylda, qo'llanmagan. Ko'rinish qoidasi (taqdim yo'q = fayl ham yo'q) o'zgarmagan."
 }

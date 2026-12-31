@@ -11,7 +11,7 @@ import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import type { RevizyaKorinishi, ToplamKorinishi } from '../../api/t2-loyihachi';
 import { pdfOch, type PdfHujjat } from '../../lib/loyihachi/chizma-pdf';
 import { FARQ_NOMI, type FarqTuri } from '../../lib/loyihachi/reviziya-farq';
-import { royxatFarqi, solishtiriladigan, sukutJuftlik, type RoyxatQatori } from '../../lib/loyihachi/revizya-solishtirish';
+import { chiqarilgan, royxatFarqi, solishtiriladigan, sukutJuftlik, type RoyxatQatori } from '../../lib/loyihachi/revizya-solishtirish';
 import { Holat, Masshtab, Tugma } from '../../umumiy/koruvchi/Asboblar';
 import { faylOl, manbaXatoMatni } from '../../umumiy/koruvchi/manba';
 import { formatAniqla, kengaytma } from '../../umumiy/koruvchi/turlar';
@@ -100,7 +100,7 @@ function Kutish({ m, qayta, r }: { m: Manba; qayta: () => void; r: RevizyaKorini
 
 const RANG: Record<FarqTuri, string> = { yangi: 'text-ok', ozgargan: 'text-warn', bekor: 'text-danger', ozgarishsiz: 'text-text-dim' };
 
-function Malumotlar({ eski, yangi, royxat }: { eski: RevizyaKorinishi; yangi: RevizyaKorinishi; royxat: RoyxatQatori[] }) {
+function Malumotlar({ eski, yangi, royxat, egasi }: { egasi: boolean; eski: RevizyaKorinishi; yangi: RevizyaKorinishi; royxat: RoyxatQatori[] }) {
   const qator = (nom: string, f: (r: RevizyaKorinishi) => string | null) => <tr key={nom}><th scope="row" className="pr-2 text-left font-normal text-text-dim">{nom}</th><td>{f(eski) || '—'}</td><td>{f(yangi) || '—'}</td></tr>;
   const ozgargan = royxat.filter((q) => q.tur !== 'ozgarishsiz');
   return (
@@ -110,7 +110,7 @@ function Malumotlar({ eski, yangi, royxat }: { eski: RevizyaKorinishi; yangi: Re
         <tbody>
           {qator(t('Fayl'), (r) => r.fayl)}
           {qator(t('Format'), (r) => kengaytma(r.fayl ?? '').toUpperCase())}
-          {qator(t('Chiqarilgan sana'), (r) => (r.ruxsat_vaqti ? sana(r.ruxsat_vaqti) : t('hali chiqarilmagan')))}
+          {qator(t('Chiqarilgan sana'), (r) => (chiqarilgan(r, egasi) ? sana(chiqarilgan(r, egasi)!) : t('hali chiqarilmagan')))}
           {qator(t('Nima o‘zgardi'), (r) => r.ozgarish_izohi)}
           {qator(t('Smetaga ta’siri'), (r) => r.taasir_izoh)}
         </tbody></table></div>
@@ -253,10 +253,10 @@ export default function RevizyaSolishtirish({ toplam, toplamlar, yangiId, onYop 
                   {chizildi(E.m) ? <Holat>rev. {eski.revizya}: {t('tayyor')}</Holat> : <Kutish m={E.m} qayta={E.qayta} r={eski} />}
                   {chizildi(Y.m) ? <Holat>rev. {yangi.revizya}: {t('tayyor')}</Holat> : <Kutish m={Y.m} qayta={Y.qayta} r={yangi} />}</div>}
                 <div className="flex flex-wrap gap-2">{yuklab(eski)}{yuklab(yangi)}</div>
-                <Malumotlar eski={eski} yangi={yangi} royxat={royxat} />
+                <Malumotlar egasi={toplam.egasi} eski={eski} yangi={yangi} royxat={royxat} />
               </div>)}
         </div>
-        {ikkalasi && <details className="max-h-[45vh] overflow-auto px-3 py-2 text-xs"><summary className="cursor-pointer font-semibold">{t('Revizya ma’lumotlari va varaqlar farqi')}</summary><Malumotlar eski={eski} yangi={yangi} royxat={royxat} /></details>}
+        {ikkalasi && <details className="max-h-[45vh] overflow-auto px-3 py-2 text-xs"><summary className="cursor-pointer font-semibold">{t('Revizya ma’lumotlari va varaqlar farqi')}</summary><Malumotlar egasi={toplam.egasi} eski={eski} yangi={yangi} royxat={royxat} /></details>}
         {ikkalasi && <p className="px-3 pb-2 text-[11px] text-text-dim">{t('Tizim chizmadagi farqni o‘zi aniqlamaydi — ko‘z bilan solishtiring.')}</p>}
       </div>
     </div>, document.body);

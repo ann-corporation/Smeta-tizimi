@@ -95,15 +95,17 @@ function Lot({ kid, rfqId, yangila }: { kid: number; rfqId: number; yangila: () 
   const [xabarMatn, setXabarMatn] = useState('');
   const [asos, setAsos] = useState('');
   const [band, setBand] = useState(false);
+  const [xato, setXato] = useState('');
   const yukla = useCallback(async () => {
     const r = await tenderTafsilotOl(kid, rfqId);
-    if (!r.ok) return;
+    if (!r.ok) { setXato(r.error); return; }
+    setXato('');
     setD(r.natija);
     if (r.natija.ochilgan) { const bb = await tnBayonnoma(kid, rfqId); setB(bb.ok ? bb.natija : null); } else setB(null);
   }, [kid, rfqId]);
   useEffect(() => { void yukla(); }, [yukla]);
   const taqqos = useMemo(() => (b ? taqqosQatorlari(b) : []), [b]);
-  if (!d) return <p className="text-text-mute">{t('Yuklanmoqda…')}</p>;
+  if (!d) return xato ? <p role="alert" className="text-warn">{t(xato)} <button type="button" className="underline" onClick={() => void yukla()}>{t('Qayta urinish')}</button></p> : <p className="text-text-mute">{t('Yuklanmoqda…')}</p>;
   const r = d.rfq;
   const muddatOtgan = r.muddat != null && new Date(r.muddat).getTime() <= Date.now();
   const otish = async (ga: 'tasdiqlashda' | 'elon' | 'baholash') => {

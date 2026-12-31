@@ -67,7 +67,7 @@ export function BelgiIshlari({ kompaniyaId, toplam, r, koruvchi, h, ol, qolda }:
         <div className={ogoh}>
           <p className="font-semibold">{t('Smetada «{belgi}» belgisi topilmadi — ta’sir qilgan ishlar noma’lum.', { belgi: h.belgi })}</p>
           <Belgilash belgi={h.belgi} toplam={toplam} r={r} koruvchi={koruvchi} />
-          {h.d.oz_obyekt && !koruvchi && h.bolimlar.length > 0 && <BolimBoglash kompaniyaId={kompaniyaId} obyektId={toplam.obyekt_id} belgi={h.belgi} bolimlar={h.bolimlar} onSaqlandi={ol} />}
+          {h.d.oz_obyekt && !koruvchi && h.d.bolimlar.length > 0 && <BolimBoglash kompaniyaId={kompaniyaId} obyektId={toplam.obyekt_id} belgi={h.belgi} bolimlar={h.d.bolimlar} onSaqlandi={ol} />}
         </div>)}
       {h.tur === 'bor' && h.d.jami! > 0 && <>
         {!h.d.fakt_ochiq && <p className="text-warn">{t('Bajarilgan hajm sizga ochilmagan (pudratchi «fakt» ruxsatini bermagan).')}</p>}

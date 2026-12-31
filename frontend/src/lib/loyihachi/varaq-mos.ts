@@ -1,6 +1,7 @@
 /**
  * Chizma varag'i (marka + raqam) ↔ smeta bo'limi nomidagi varaq belgisi: FAQAT aniq normallashgan moslik, taxmin yo'q.
  * Alifbo xaritasi mavjud `lib/loyiha-smeta/tahlil.ts` dan (KJ → КЖ), belgi shakli PTO xaritasidagi (`t2_loyiha_varaq_xarita`) bilan bir xil: «КЖ-12».
+ * SERVER EGIZAGI: smetani qidirish serverda (`_t2_chizma_varaq_belgi_v1`, `_t2_chizma_nomda_belgi_v1`); qoida o'zgarsa ikkalasi va umumiy namunalar fayli birga o'zgaradi.
  * Oraliq («КЖ-5…7», «КЖ-5-1») noaniq deb olinadi — mos hisoblanmaydi, foydalanuvchiga nima belgilash kerakligi aytiladi.
  */
 import { LATIN_KIRILL } from '../loyiha-smeta/tahlil';
@@ -28,5 +29,3 @@ export function nomdaBelgiBormi(nom: string, belgi: string): boolean {
   for (const x of norm(nom).matchAll(re)) if (x[1].split(',').some((q) => q.trim() === v)) return true;
   return false;
 }
-
-export const mosBolimlar = <B extends { nom: string }>(bolimlar: readonly B[], belgi: string): B[] => bolimlar.filter((b) => nomdaBelgiBormi(b.nom, belgi));

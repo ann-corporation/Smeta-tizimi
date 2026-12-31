@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { royxatFarqi, solishtiriladigan, sukutJuftlik } from './revizya-solishtirish';
+import { chiqarilgan, royxatFarqi, solishtiriladigan, sukutJuftlik } from './revizya-solishtirish';
 import type { RevizyaKorinishi, ToplamKorinishi } from '../../api/t2-loyihachi';
 
 const rev = (id: number, revizya: number, holat: string, vaqt: string | null = null) => ({ id, revizya, holat, ruxsat_vaqti: vaqt, fayl: null, document_id: id }) as RevizyaKorinishi;
@@ -37,5 +37,18 @@ describe('varaqlar ro‘yxati farqi (ikki sana orasida)', () => {
     const t = top(1, '1', [rev(1, 0, 'ruxsat', D(1)), rev(2, 1, 'qoralama')]);
     const q = royxatFarqi([t, hammasi[6]], t, t.revizyalar[0], t.revizyalar[1]);
     expect(q.map((x) => `${x.varaq}:${x.tur}`)).toEqual(['1:ozgargan', '6:yangi']);
+  });
+});
+
+describe('buyurtmachi tasdiqlamagan revizya «chiqarilgan» emas', () => {
+  const zanjirli = (id: number, n: number, sana: string, holat: string) => ({ ...rev(id, n, 'ruxsat', sana), zanjir: { holat, pudratchilar: [] } }) as unknown as RevizyaKorinishi;
+  it('qaytarilgan revizya komplekt farqida hisobga olinmaydi, sanasi ham chiqarilgan sana emas', () => {
+    const A = top(1, '1', [zanjirli(1, 0, '2026-01-01', 'qabul'), zanjirli(2, 1, '2026-03-01', 'qabul')]);
+    const qaytgan = zanjirli(4, 1, '2026-02-01', 'qaytarilgan');
+    const B = top(2, '2', [zanjirli(3, 0, '2026-01-01', 'qabul'), qaytgan]);
+    const [a, b] = A.revizyalar;
+    expect(royxatFarqi([A, B], A, a, b).find((x) => x.toplamId === 2)).toMatchObject({ tur: 'ozgarishsiz', eskiRev: 0, yangiRev: 0 });
+    expect(chiqarilgan(qaytgan, true)).toBeNull(); expect(chiqarilgan(a, true)).toBe('2026-01-01');
+    expect(chiqarilgan(rev(9, 0, 'ruxsat', '2026-01-01'), true)).toBe('2026-01-01');
   });
 });

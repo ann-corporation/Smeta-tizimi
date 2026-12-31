@@ -65,7 +65,11 @@ export const bzFiltr = () => ochiq<{ kategoriyalar: Array<{ kalit: string; soni:
 export const bzRasmUrl = (kalit: string) => '/api/bozor-rasm?k=' + encodeURIComponent(kalit);
 
 /* Sotuvchi */
-export const bzProfilOl = () => chaqir<{ profil: Profil | null; sozlama?: Record<string, unknown> }>('profil_ol', {});
+export const bzProfilOl = async (): Promise<BzNatija<{ profil: Profil | null; sozlama?: Record<string, unknown> }>> => {
+  const r = await chaqir<{ profil: Profil | null; sozlama?: Record<string, unknown> }>('profil_ol', {});
+  // `profil: null` — profil hali yo'q; maydonning o'zi yo'q bo'lsa javob o'qilmadi (sahifa abadiy «Yuklanmoqda…» da qolardi).
+  return r.ok && r.natija?.profil === undefined ? { ok: false, code: 'JAVOB_SHAKLI' } : r;
+};
 export const bzProfilSaqla = (d: { nom: string; tur: string; telefon?: string; hudud?: string; tavsif?: string; kompaniya_id?: number | null }) => yoz<{ foydalanuvchi_id: number }>('profil_saqla', d);
 export type ElonForma = { id?: number; tur: ElonTur; holat?: 'qoralama' | 'faol' | 'toxtatilgan'; sarlavha: string; tavsif?: string; kategoriya?: string; birlik: string; narx_qqs_siz?: string | number | null; qqs_bor?: boolean; min_hajm?: string | number | null; hudud?: string; radius_km?: number | null; rasmlar?: string[] };
 export const bzElonSaqla = (d: ElonForma) => yoz<{ id: number; holat: string }>('elon_saqla', d as unknown as Record<string, unknown>);
