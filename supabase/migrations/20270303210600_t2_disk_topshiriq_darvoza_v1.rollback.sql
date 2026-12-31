@@ -67,18 +67,18 @@ begin
       $y$v_d integer; v_kv jsonb; v_raqam integer;$y$),
     ('t2_disk_yetim_royxat_v1', 3, $y$where f.kompaniya_id = p_kompaniya and f.papka_id = v_p and f.savatda is null$y$,
       $y$where f.kompaniya_id = p_kompaniya and f.papka_id = v_p and f.savatda is null
-       and not public._t2_hm_fayl_yopiq_v1(f.id, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, v_p)), false)$y$),
+       and not public._t2_hm_fayl_yashirin_v1(p_actor, f.id, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, v_p)), false)$y$),
     ('t2_hm_tizim_hujjat_v1', 3, $y$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'$y$,
       $y$where d.kompaniya_id = p_kompaniya and d.canonical_storage_status = 'stored'
                and not public._t2_hujjat_yopiq_v1(d.id, d.document_type, d.original_filename, (select public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null)))$y$),
     ('t2_hm_faoliyat_v1', 4, $y$and p_kompaniya is not null and h.kompaniya_id = p_kompaniya)$y$,
       $y$and p_kompaniya is not null and h.kompaniya_id = p_kompaniya
-                    and (cardinality(v_yopiq) = 0 or h.fayl_id is null or not public._t2_hm_fayl_yopiq_v1(h.fayl_id, v_yopiq, true)))$y$),
+                    and (cardinality(v_yopiq) = 0 or h.fayl_id is null or not public._t2_hm_fayl_yashirin_v1(p_actor, h.fayl_id, v_yopiq, true)))$y$),
     ('t2_hm_faoliyat_v1', 4, $y$declare f public.t2_hm_fayl%rowtype;$y$,
       $y$declare f public.t2_hm_fayl%rowtype; v_yopiq text[] := public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null);$y$),
     ('t2_hm_qidir_v1', 4, $y$or m.fayl_id is not null)$y$,
       $y$or m.fayl_id is not null)
-               and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yopiq_v1(f.id, v_yopiq, true))$y$),
+               and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yashirin_v1(p_actor, f.id, v_yopiq, true))$y$),
     ('t2_hm_qidir_v1', 4, $y$v_w text[]; v_tsq tsquery;$y$,
       $y$v_w text[]; v_tsq tsquery; v_yopiq text[] := public._t2_hm_yopiq_v1(p_actor, p_kompaniya, null);$y$),
     ('t2_hm_royxat_v1', 4, $y$'daraja', v_d, 'kompaniya_id', v_k,$y$,
@@ -86,7 +86,7 @@ begin
     ('t2_hm_royxat_v1', 4, $y$and (p_savat or f.papka_id is not distinct from p_papka);$y$,
       $y$and (p_savat or f.papka_id is not distinct from p_papka)
      and (not p_savat or v_d >= 3 or f.yaratdi_id = p_actor)
-     and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yopiq_v1(f.id, v_yopiq, p_savat));$y$),
+     and not (cardinality(v_yopiq) > 0 and public._t2_hm_fayl_yashirin_v1(p_actor, f.id, v_yopiq, p_savat));$y$),
     ('t2_hm_royxat_v1', 4, $y$'izohlar', (select count(*) from public.t2_hm_izoh z where z.fayl_id = f.id))$y$,
       $y$'daraja', case when v_qosh and f.yaratdi_id = p_actor and f.hujjat_kalit is null then 3 else v_d end,
       'izohlar', (select count(*) from public.t2_hm_izoh z where z.fayl_id = f.id))$y$),
@@ -147,9 +147,11 @@ end $$;
 drop function if exists public._t2_topshiriq_meniki_v1(bigint,bigint,bigint,bigint,bigint,bigint);
 drop function if exists public._t2_topshiriq_ijrochi_v1(bigint,bigint,bigint,bigint);
 drop function if exists public._t2_topshiriq_hammasi_v1(bigint,bigint);
+drop function if exists public._t2_hm_fayl_yashirin_v1(bigint,bigint,text[],boolean);
 drop function if exists public._t2_hm_qosha_oladi_v1(bigint,bigint);
 drop function if exists public._t2_hm_yopiq_v1(bigint,bigint,bigint);
 drop function if exists public._t2_hm_fayl_yopiq_v1(bigint,text[],boolean);
+drop function if exists public._t2_hm_fayl_tursiz_v1(bigint);
 drop function if exists public._t2_hujjat_yopiq_v1(bigint,text,text,text[]);
 drop function if exists public._t2_hm_papka_yopiq_v1(bigint,text[]);
 drop function if exists public._t2_hm_kalit_yopiq_v1(text,text[]);

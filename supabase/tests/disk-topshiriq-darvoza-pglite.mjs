@@ -146,6 +146,7 @@ async function surat(a, k = 1) {
   for (const [nom, i] of [['aosr', 1], ['haqi', 2], ['kassa', 3], ['balans', 4], ['panel', 5], ['nashrHaqi', 6], ['nashrBuyruq', 7], ['nashrShartnoma', 8], ['nashrAosr', 9], ['nashrNomsiz', 10], ...QIYMATLI.map((t, i) => [t, 11 + i])]) {
     s['ol_' + nom] = await kod(() => fn('t2_hm_yuklab_v1', a, F[i].f, null)); s['kanon_' + nom] = await kod(() => fn('t2_document_canonical_get_v1', a, i));
   }
+  s.ol_umumiy = await kod(() => fn('t2_hm_yuklab_v1', a, UMUMIY, null));
   s.savatga = await orqaga(() => kod(() => fn('t2_hm_fayl_amal_v1', a, UMUMIY, 'savat', null, null, null))); s.tizimSavat = await orqaga(() => kod(() => fn('t2_hm_fayl_amal_v1', a, F[1].f, 'savat', null, null, null)));
   s.papkaYarat = await orqaga(() => kod(() => fn('t2_hm_papka_amal_v1', a, k, 'yarat', null, 'Yangi', null))); s.papkaNomla = await orqaga(() => kod(() => fn('t2_hm_papka_amal_v1', a, k, 'nomla', PAPKA, 'Boshqa', null)));
   s.yukla = await orqaga(() => kod(() => yukla(a, 'yangi ' + a + '.pdf', PAPKA, k))); s.ustiga = await orqaga(() => kod(() => yukla(a, 'umumiy.pdf', PAPKA, k)));
@@ -190,7 +191,11 @@ for (const r of YOZUVCHI) assert.deepEqual([NEW[r].papkada, NEW[r].savat], [OLD[
 kut(ICHKI, 1, [Y, Y, Y, Y, 'ok', 'NOM_BAND', 'ok', Y, Y, Y, 'ok']);
 kut(TASHQI, 1, [Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, 'ok']);
 kut([...HUJJATSIZ, 'begona'], 0, DISK.map(() => Y));
-for (const r of [...ICHKI, ...TASHQI]) assert.deepEqual([NEW[r].papkada, NEW[r].savat], [['umumiy.pdf'], []], 'ko\'radi, savatda boshqaning fayli yo\'q: ' + r);
+// Qo'lda qo'yilgan faylning turi yozilmagan: uni hujjat yozadigan yoki f2.read lavozim ko'radi, qolgan ichki xodimga faqat o'ziniki va ulashilgani.
+const TURSIZ_OCHIQ = [...RAHBARIYAT, ...YOZUVCHI, ...TASHQI, 'bugalter'];
+for (const r of [...ICHKI, ...TASHQI]) assert.deepEqual([NEW[r].papkada, NEW[r].savat], [TURSIZ_OCHIQ.includes(r) ? ['umumiy.pdf'] : [], []], 'savatda boshqaning fayli yo\'q: ' + r);
+for (const r of ROLLAR) assert.equal(NEW[r].ol_umumiy, TURSIZ_OCHIQ.includes(r) ? 'ok' : Y, 'turi yozilmagan fayl: ' + r);
+for (const r of ['usta', 'brigadir', 'mexanik', 'omborchi']) assert.equal(OLD[r].ol_umumiy, 'ok', 'eski: ' + r);
 for (const r of [...HUJJATSIZ, 'begona']) for (const x of ['papkada', 'savat', 'haqiPapka', 'kompPapkalar', 'qidirHaqi', 'jurnalHaqi', 'tizim']) assert.equal(NEW[r][x], Y, `${r} ${x}: bo'sh ro'yxat emas, aniq rad`);
 ok(`disk: ${YOZUVCHI.length} yozuvchi, ${ICHKI.length} ichki (faqat o'z fayli), ${TASHQI.length} tashqi, ${HUJJATSIZ.length} hujjatsiz rol; boshqa kompaniya yopiq`);
 
@@ -224,17 +229,19 @@ for (const r of ['usta', 'brigadir', 'mexanik', 'omborchi', 'laborant']) for (co
   const L = (f) => readFileSync(new URL('../../frontend/src/lib/' + f, import.meta.url), 'utf8');
   const KAT = [...L('hujjat-katalog/turlar.ts').matchAll(/^\s*y\('([a-z0-9_]+)', '([a-z_]+)'/gm)].map((m) => [m[1], m[2]]); assert.ok(KAT.length > 200, 'katalog o\'qildi: ' + KAT.length);
   const PULLI_ISTISNO = new Set(['smeta', 'smeta_lrv', 'smeta_res', 'smeta_lokal', 'smeta_obyekt', 'smeta_yigma', 'smeta_ekspertiza', 'resurs_vedomost', 'lrv_sverka', 'narx_asoslash', 'narx_protokol', 'kommersiya_taklifi', 'loyiha_smeta_fakt',
-    'smeta_dava', 'obosnovanie', 'ozgarish_dalili', 'studio_hujjat', 'zamena_akti', 'bajarilmadi', 'bajarilmadi_akti', 'texnadzor_solishtir', 'sotuv_akt', 'texnika_ijara_akti', 'tashkilot_rekvizit', 'ishonchnoma', 'xavf_tibbiy_korik', 'xavf_baxtsiz_hodisa']);
-  const SUMMASIZ_TOIFA = new Set(['ruxsat', 'loyiha', 'ijro', 'sifat', 'xavfsizlik', 'topshirish', 'texnika']), OCHIQ_BOSHQA = new Set(['m29', 'zayavka', 'limit_zabor_karta', 'lavozim_yoriqnoma', 'foto_dalil', 'taminot_sertifikat_toplam', 'kalendar_reja', 'kunlik_hisobot']);
+    'smeta_dava', 'obosnovanie', 'ozgarish_dalili', 'studio_hujjat', 'zamena_akti', 'bajarilmadi', 'bajarilmadi_akti', 'texnadzor_solishtir', 'sotuv_akt', 'texnika_ijara_akti', 'tashkilot_rekvizit', 'ishonchnoma', 'xavf_tibbiy_korik', 'xavf_baxtsiz_hodisa',
+    // Nomi summasiz, lekin ichida narx yoki summa bor (hujjat generatorlari o'qib chiqilgan)
+    'ijro_paket', 'esm7', 'gsm', 'texnika_tamir']);
+  const SUMMASIZ_TOIFA = new Set(['ruxsat', 'loyiha', 'ijro', 'sifat', 'xavfsizlik', 'topshirish', 'texnika']), OCHIQ_BOSHQA = new Set(['zayavka', 'limit_zabor_karta', 'lavozim_yoriqnoma', 'foto_dalil', 'taminot_sertifikat_toplam', 'kalendar_reja', 'kunlik_hisobot']);
   const dvig = L('hujjat-dvigatel/turlar.ts'); const DV = [...dvig.slice(dvig.indexOf('export type HujjatKalit'), dvig.indexOf('/** Tomon rollari')).matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
   const asl = [...L('../api/t2-asl-fayl.ts').match(/export type AslFaylTuri = ([^;]+);/)[1].matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]); assert.ok(asl.length >= 7);
   const YANA_YOPIQ = [...asl, 'f2_hujjat', 'f2_akt', 'f3', 'kompaniya_ish_haqi', 'kompaniya_bux_hisobot', 'kompaniya_boshqaruv_hisobot', 'shartnoma_oylik_paket', 'sverka', 'sverka_lrv_res', 'warehouse_receipt', 'hujjat', 'boshqa', 'zanjir_hujjat', 'fikr_skrin', 'yangi_nomalum_tur', 'yangi_tur_x', 'договор', 'свод'];
-  const YANA_OCHIQ = ['aosr', 'chizma', 'lab_protokol', 'ijro_paket', 'tekshiruv_foto', 'murojaat_dalil', 'hse_jurnal', 'ish_jurnali', 'jurnal_beton_parvarish', 'yuk_putevoy'];
+  const YANA_OCHIQ = ['aosr', 'chizma', 'lab_protokol', 'tekshiruv_foto', 'murojaat_dalil', 'hse_jurnal', 'ish_jurnali', 'jurnal_beton_parvarish', 'yuk_putevoy'];
   const kutilma = new Map([...KAT.map(([k, g]) => [k, (SUMMASIZ_TOIFA.has(g) && !PULLI_ISTISNO.has(k)) || OCHIQ_BOSHQA.has(k)]), ...YANA_YOPIQ.map((k) => [k, false]), ...YANA_OCHIQ.map((k) => [k, true])]);
   const rux = Object.fromEntries(await Promise.all(ROLLAR.map(async (r) => [r, await fn('t2_role_permissions_v2', r)]))); let soni = 0;
   const yopiqmi = async (r) => { const x = await q(`select t.tur, public._t2_hm_tur_yopiq_v1(t.tur, public._t2_hm_maxfiy_turlar_v1($1)) y from unnest($2::text[]) t(tur)`, [rux[r], [...kutilma.keys(), ...DV]]); return Object.fromEntries(x.map((z) => [z.tur, z.y])); };
-  for (const r of ['usta', 'mexanik', 'sifat', 'dispetcher']) { const y = await yopiqmi(r); for (const [t, ochiq] of kutilma) { if (r !== 'usta' && /^(yuk_|xavf_tibbiy|xavf_baxtsiz|texnadzor_solishtir)/.test(t)) continue; if (r === 'sifat' && ['xat', 'soprovod_xat', 'talabnoma', 'ogohlantirish', 'javob_xati', 'kiruvchi_xat', 'chiquvchi_xat', 'ariza', 'pretenziya', 'bildirishnoma', 'muddat_uzaytirish_xat', 'majlis_bayonnoma', 'buyruq_farmoyish', 'telefonogramma', 'ishonchnoma'].includes(t)) continue; assert.equal(y[t], !ochiq, `${r}: ${t}`); soni++; } }
-  const PULLI_TURLAR = ['asl_f2', 'asl_smeta', 'asl_qarzdorlik', 'smeta_lokal', 'bank_vypiska', 'mehnat_shartnoma', 'ish_haqi_vedomost', 'tolov_topshiriqnoma', 'schet', 'akt_sverka', 'f2', 'f2_hujjat', 'forma3', 'nakopitelniy'];
+  for (const r of ['usta', 'mexanik', 'sifat', 'dispetcher']) { const y = await yopiqmi(r); for (const [t, ochiq] of kutilma) { if (r !== 'usta' && /^(yuk_|xavf_tibbiy|xavf_baxtsiz|texnadzor_solishtir|gsm$|texnika_tamir$)/.test(t)) continue; if (r === 'sifat' && ['xat', 'soprovod_xat', 'talabnoma', 'ogohlantirish', 'javob_xati', 'kiruvchi_xat', 'chiquvchi_xat', 'ariza', 'pretenziya', 'bildirishnoma', 'muddat_uzaytirish_xat', 'majlis_bayonnoma', 'buyruq_farmoyish', 'telefonogramma', 'ishonchnoma'].includes(t)) continue; assert.equal(y[t], !ochiq, `${r}: ${t}`); soni++; } }
+  const PULLI_TURLAR = ['asl_f2', 'asl_smeta', 'asl_qarzdorlik', 'smeta_lokal', 'bank_vypiska', 'mehnat_shartnoma', 'ish_haqi_vedomost', 'tolov_topshiriqnoma', 'schet', 'akt_sverka', 'f2', 'f2_hujjat', 'forma3', 'nakopitelniy', 'm29', 'ijro_paket', 'esm7'];
   for (const r of ['brigadir', 'omborchi', 'laborant', 'kadr', 'inspektor', 'loyihachi', 'taminotchi', 'mehnat_muhofaza', 'yurist', 'geodezist', 'kassir', 'ishchi', 'qorovul', 'haydovchi']) { const y = await yopiqmi(r); for (const t of PULLI_TURLAR) { if (r === 'kadr' && t === 'mehnat_shartnoma') continue; assert.equal(y[t], true, `${r}: ${t}`); soni++; } }
   for (const r of ['boss', 'admin', 'rahbar', 'bugalter']) { const y = await yopiqmi(r); for (const [t, v] of Object.entries(y)) if (v) assert.ok(r === 'rahbar' || r === 'bugalter', `${r}: ${t}`); }
   for (const r of ['pto', 'prorab']) { const y = await yopiqmi(r); const yop = Object.keys(y).filter((t) => y[t]).sort(); for (const t of ['f2', 'asl_f2', 'smeta', 'shartnoma_ds', 'nakladnoy', 'yangi_nomalum_tur']) assert.ok(!yop.includes(t), `${r} yo'qotmaydi: ${t}`); for (const t of ['ish_haqi_vedomost', 'mehnat_shartnoma', 'bank_vypiska', 'kompaniya_ish_haqi']) assert.ok(yop.includes(t), `${r}: ${t} yopiq`); }
@@ -264,7 +271,8 @@ ok('PTO: ish haqi papkasiga yuklay olmaydi, ustiga yozolmaydi, ichida yopiq hujj
 // ───── o'z fayli ─────
 const men = await yukla(K.omborchi, 'nakladnoy.pdf', PAPKA), biz = (await yukla(K.usta, 'surat.pdf', PAPKA)).fayl_id; assert.equal(men.ok, true);
 const rx = await fn('t2_hm_royxat_v1', K.omborchi, 1, PAPKA, false);
-assert.deepEqual([rx.daraja, rx.yuklay_oladi, Object.fromEntries(rx.fayllar.map((x) => [x.nom, x.daraja]))], [1, true, { 'nakladnoy.pdf': 3, 'surat.pdf': 1, 'umumiy.pdf': 1 }]);
+assert.deepEqual([rx.daraja, rx.yuklay_oladi, Object.fromEntries(rx.fayllar.map((x) => [x.nom, x.daraja]))], [1, true, { 'nakladnoy.pdf': 3 }]);
+assert.deepEqual([(await fn('t2_hm_yuklab_v1', K.usta, men.fayl_id, null)).code, (await fn('t2_hm_yuklab_v1', K.omborchi, men.fayl_id, null)).ok, (await fn('t2_hm_yuklab_v1', K.prorab, men.fayl_id, null)).ok], [Y, true, true], 'turi yozilmagan fayl: hamkasb usta ochmaydi, egasi va prorab ochadi');
 assert.deepEqual([(await fn('t2_hm_royxat_v1', K.kuzatuvchi, 1, PAPKA, false)).yuklay_oladi, (await fn('t2_hm_royxat_v1', K.pto, 1, PAPKA, false)).yuklay_oladi], [false, true]);
 // ro'yxat to'liq emasligi aytiladi (bo'sh papka deb ko'rsatilmaydi); rahbarda va shaxsiy diskda cheklov yo'q
 assert.deepEqual(await Promise.all([[K.pto, 1], [K.boss, 1], [K.usta, null]].map(async ([a, k]) => (await fn('t2_hm_royxat_v1', a, k, null, false)).cheklangan)), [true, false, false]);
@@ -285,6 +293,7 @@ await orqaga(async () => {
   await ulash('papka', HAQI, 'foydalanuvchi', K.kadr, null, 'korish'); assert.equal((await fn('t2_hm_yuklab_v1', K.kadr, F[2].f, null)).ok, true, 'ish haqi papkasining o\'zi nomma-nom ulashilsa ochiladi');
   const h = await fn('t2_hm_royxat_v1', K.kadr, 1, HAQI, false); assert.deepEqual([h.daraja, h.papkalar.map((x) => x.nom)], [1, ['2026-10']]);
   await ulash('fayl', F[4].f, 'foydalanuvchi', K.usta, null, 'korish'); assert.equal((await fn('t2_hm_yuklab_v1', K.usta, F[4].f, null)).ok, true);
+  await ulash('papka', PAPKA, 'foydalanuvchi', K.usta, null, 'korish'); assert.ok(nomlar(await fn('t2_hm_royxat_v1', K.usta, 1, PAPKA, false)).includes('umumiy.pdf')); assert.equal((await fn('t2_hm_yuklab_v1', K.usta, UMUMIY, null)).ok, true, 'papka ulashilsa ichidagi turi yozilmagan fayl ham ochiladi');
   await ulash('papka', PAPKA, 'kompaniya', 2, null, 'korish'); assert.deepEqual([await fn('_t2_hm_daraja_v1', BEGONA, 1, null, PAPKA, null), (await yukla(BEGONA, 'x.pdf', PAPKA)).code], [1, Y], 'hamkor faqat ko\'radi');
 });
 ok('ulashish: nomma-nom ochadi, ustki papka orqali maxfiy hujjat ochilmaydi, hamkor kompaniya yozmaydi');

@@ -204,6 +204,7 @@ export const KOD_MATNI: Record<string, string> = {
   KADR_BEGONA: 'Xodim bu kompaniyada yo‘q.',
   KEYINGI_AZOLIK_BOR: 'Bu xodimning keyingi sanadan boshlangan a’zoligi bor.',
   BRIGADA_YOPILGAN: 'Brigada yopilgan.',
+  BRIGADA_BEGONA: 'Bu odam yoki brigada sizniki emas. Uni prorab yoki kadrlar xodimi o‘zgartiradi.',
   PERMISSION_DENIED: 'Bu amal uchun huquqingiz yo‘q.',
 };
 export const kodMatni = (code: string | undefined): string => KOD_MATNI[code ?? ''] ?? 'Saqlanmadi. Qayta urinib ko‘ring.';

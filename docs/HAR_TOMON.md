@@ -94,7 +94,7 @@ Reys / buyurtma / propusk  ->  qorovul ekranida tayyor turadi  ->  «Kirdi»
 5. Bank va investor uchun bitta o'qish sahifasi.
 6. ~~Darvozadan kirgan yukdan ombor kirimi qoralamasi~~ — tayyor (20270303201000, qo'llanmagan). Qoldi: «Sotib oldim» xaridi qorovul ro'yxatida kutilgan yuk bo'lib chiqmaydi.
 7. ~~KTU taqsimoti faqat brauzer xotirasida~~, ~~kunlik hisobot buyurtmachiga yetmaydi~~: ikkalasi ham tayyor (20270303205100, 205200, qo'llanmagan). Hisobotni rahbar «Tomonlar bilan aloqa»da obyekt bo'yicha ochadi. Ulush summasini baza naryad satrlaridan o'zi topadi. Buyurtmachiga faqat son va asl smetadagi nom ketadi; qo'lda yozilgan matn (brigada, mashina, smetada yo'q ish nomi) ketmaydi, keyin ulangan kompaniya eski hisobotni ko'rmaydi.
-   Egasi qarori: naryadni qabul qilishdan oldin ikki imzo shart bo'lsinmi (hozir shart emas; imzodan keyin son o'zgarsa imzo eskiradi); brigadir tabeli faqat o'z brigadasiga cheklansinmi (hozir obyekt bo'yicha).
+   Egasi qarori: naryadni qabul qilishdan oldin ikki imzo shart bo'lsinmi (hozir shart emas; imzodan keyin son o'zgarsa imzo eskiradi). Brigadir tabeli, bonus va jarimasi o'z brigadasi bilan cheklandi (20270303210950, #1352): brigadasi hali tuzilmagan brigadir tabelni obyekt bo'yicha yozadi.
 
 ## 7. Tekshirilmagan
 
