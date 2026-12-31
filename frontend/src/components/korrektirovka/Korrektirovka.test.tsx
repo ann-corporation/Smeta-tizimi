@@ -8,7 +8,7 @@ vi.mock('../../umumiy/kontekst/useRuxsat', () => ({ useRuxsat: (k: string) => h.
 vi.mock('../../api/t2-korrektirovka', () => ({ korrektirovkaOl: h.ol, nomzodlarOl: h.nomzod, korrektirovkaYoz: h.yoz, f2OgohOl: h.ogoh }));
 import { Korrektirovka } from './Korrektirovka';
 import { F2Ogohlar } from './F2Ogohlar';
-import { useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
+import { f2OgohTez, useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
 
 /* Hamma ma'lumot o'ylab topilgan. */
 const HISOB = { qoshiladi: null, ayriladi: null, jami: null, narxsiz_soni: 0, smetasiz_soni: 0, toliq: false, qatorlar: {} };
@@ -61,6 +61,21 @@ describe('Korrektirovka', () => {
     fireEvent.change(within(d).getByLabelText('Qo‘shimcha kelishuv'), { target: { value: '5' } }); fireEvent.click(within(d).getByRole('button', { name: 'Bog‘lash' }));
     await waitFor(() => expect(h.yoz).toHaveBeenCalledWith(expect.objectContaining({ amal: 'ds_bogla', malumot: { ds_id: 5 } })));
   });
+  it('kelishuv kiritilgan, lekin bog‘lanmagan: korrektirovka ikkinchi marta qo‘shilmaydi', async () => {
+    h.ol.mockResolvedValue({ ok: true, natija: { paketlar: [paket({ holat: 'kelishildi', kelishgan_kim: 'Testov', kelishuv_sana: '2026-05-02', muhrlandi: true, asos_shartnoma_jami: 800, hisob: { ...HISOB, toliq: true, jami: null } })], shartnoma: SH } });
+    chiz('/x?korrektirovka=1'); fireEvent.click(await screen.findByRole('button', { name: /K-1/ })); const d = await screen.findByTestId('korr-ds');
+    expect(within(d).getByTestId('korr-shartnoma-ozgardi')).toBeTruthy(); expect(screen.queryByTestId('korr-yangi-jami')).toBeNull(); expect(within(d).getByRole('link', { name: 'Yangi kelishuvni kiritish' }).getAttribute('href')).not.toContain('ds_summa');
+  });
+  it('bog‘langan kelishuv bekor qilingan: «qoplangan» demaydi, uzish mumkin', async () => {
+    h.ol.mockResolvedValue({ ok: true, natija: { paketlar: [paket({ holat: 'kelishildi', kelishgan_kim: 'Testov', kelishuv_sana: '2026-05-02', ds: { id: 5, raqam: '2', sana: '2026-06-01', jami_nds_bilan: 1000, holat: 'bekor' } })], shartnoma: SH } });
+    chiz('/x?korrektirovka=1'); fireEvent.click(await screen.findByRole('button', { name: /K-1/ })); const d = await screen.findByTestId('korr-ds-holat');
+    expect(d.textContent).toContain('bekor qilingan'); expect(d.textContent).not.toContain('qoplangan'); expect(within(d).getByRole('button', { name: 'Kelishuvdan uzish' })).toBeTruthy();
+  });
+  it('pul huquqi yo‘q: summa «yopiq», hujjat tugmalari yo‘q', async () => {
+    h.ruxsat = new Set(); h.ol.mockResolvedValue({ ok: true, natija: { paketlar: [paket()], shartnoma: { ...SH, jami_nds_bilan: null }, pul_yashirin: true } });
+    chiz('/x?korrektirovka=1'); fireEvent.click(await screen.findByRole('button', { name: /K-1/ })); const p = await screen.findByTestId('korr-paket');
+    expect(p.textContent).toContain('summa sizga yopiq'); expect(within(p).queryByRole('button', { name: 'Qo‘shimcha kelishuv matni' })).toBeNull();
+  });
   it('smeta yozish huquqi yo‘q: faqat sonlar', async () => {
     h.ruxsat = new Set(); chiz('/x?korrektirovka=1'); await waitFor(() => expect(screen.getByTestId('korrektirovka').textContent).toContain('Smetada yo‘q: 2'));
     expect(screen.queryByTestId('korr-nomzodlar')).toBeNull();
@@ -83,6 +98,10 @@ describe('F-2 ogohlantirishlari', () => {
     h.ogoh.mockResolvedValue({ ok: true, natija: { akt_id: 30, shu_f2_qqs_bilan: 1, tekshirilmadi: [{ kod: 'SHARTNOMA_SUMMASI', sabab: 'SHARTNOMA_SUMMA_YOQ' }], ogohlar: [{ kod: 'KELISHUVSIZ_ISH', soni: 1, yangi_soni: 1, oshgan_soni: 0, kutilmoqda_soni: 0, yangi_qqs_bilan: 5, qatorlar: [] }] } });
     chizO(); expect(within(await screen.findByTestId('f2-ogoh-KELISHUVSIZ_ISH')).getByRole('link').getAttribute('href')).toBe('/admin/holat/9?korrektirovka=1');
     expect(screen.getByTestId('f2-ogoh-tekshirilmadi').textContent).toContain('summa kiritilmagan');
+  });
+  it('tasdiq oynasi kechikkan ogohlantirishni kutib qolmaydi', async () => {
+    h.ogoh.mockReturnValue(new Promise(() => undefined)); expect(await f2OgohTez(7, 9, 30, 5)).toBeNull();
+    h.ogoh.mockRejectedValue(new Error('x')); expect(await f2OgohTez(7, 9, 30, 5)).toBeNull(); h.ogoh.mockResolvedValue({ ok: true, natija: { ogohlar: [] } }); expect((await f2OgohTez(7, 9, 30))?.ok).toBe(true);
   });
   it('bazada yoqilmagan bo‘lsa jim, boshqa xatoda aytadi', async () => {
     h.ogoh.mockResolvedValue({ ok: false, code: 'FUNKSIYA_YOQ', error: 'x' }); const a = chizO(); await waitFor(() => expect(h.ogoh).toHaveBeenCalled()); expect(a.container.textContent).toBe(''); cleanup();

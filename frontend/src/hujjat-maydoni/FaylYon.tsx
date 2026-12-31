@@ -29,6 +29,7 @@ export function FaylYon(p: {
   const [ulashlar, setUlashlar] = useState<HmUlash[]>([]);
   const [havolaRuxsat, setHavolaRuxsat] = useState(false);
   const [faol, setFaol] = useState<HmFaoliyat[]>([]);
+  const [xato, setXato] = useState('');
   const [matn, setMatn] = useState('');
   const [odamlar, setOdamlar] = useState<HmOdam[]>([]);
   const [eslatilgan, setEslatilgan] = useState<number[]>([]);
@@ -38,14 +39,15 @@ export function FaylYon(p: {
   const [taqdimOchiq, setTaqdimOchiq] = useState(false);
 
   const yukla = useCallback(async () => {
-    if (tab === 'versiya') { const r = await hmVersiyalar(fayl.id); if (r.ok) setVersiyalar(r.versiyalar); }
-    if (tab === 'izoh') { const r = await hmIzohlar(fayl.id); if (r.ok) setIzohlar(r.izohlar); }
-    if (tab === 'ulashish' && daraja >= 4) { const r = await hmUlashRoyxat('fayl', fayl.id); if (r.ok) { setUlashlar(r.royxat); setHavolaRuxsat(r.havola_ruxsat); } }
-    if (tab === 'faoliyat') { const r = await hmFaoliyat({ faylId: fayl.id }); if (r.ok) setFaol(r.royxat); }
+    setXato('');
+    if (tab === 'versiya') { const r = await hmVersiyalar(fayl.id); if (r.ok) setVersiyalar(r.versiyalar); else setXato(xm(r)); }
+    if (tab === 'izoh') { const r = await hmIzohlar(fayl.id); if (r.ok) setIzohlar(r.izohlar); else setXato(xm(r)); }
+    if (tab === 'ulashish' && daraja >= 4) { const r = await hmUlashRoyxat('fayl', fayl.id); if (r.ok) { setUlashlar(r.royxat); setHavolaRuxsat(r.havola_ruxsat); } else setXato(xm(r)); }
+    if (tab === 'faoliyat') { const r = await hmFaoliyat({ faylId: fayl.id }); if (r.ok) setFaol(r.royxat); else setXato(xm(r)); }
   }, [tab, fayl.id, daraja]);
   useEffect(() => { void yukla(); }, [yukla]);
   useEffect(() => { setYangiHavola(null); setEslatilgan([]); setMatn(''); }, [fayl.id]);
-  useEffect(() => { if (tab === 'izoh' || tab === 'ulashish') void hmOdamlar(p.kompaniyaId, qid).then((r) => { if (r.ok) setOdamlar(r.royxat); }); }, [tab, p.kompaniyaId, qid]);
+  useEffect(() => { if (tab === 'izoh' || tab === 'ulashish') void hmOdamlar(p.kompaniyaId, qid).then((r) => { if (r.ok) setOdamlar(r.royxat); else setXato(xm(r)); }); }, [tab, p.kompaniyaId, qid]);
 
   const amal = async (op: FaylOp, q: { nom?: string; papkaId?: number | null; raqam?: number } = {}) => {
     const r = await hmFaylAmal(fayl.id, op, q);
@@ -94,6 +96,8 @@ export function FaylYon(p: {
             {t(k === 'versiya' ? 'Versiyalar' : k === 'izoh' ? 'Izohlar' : k === 'ulashish' ? 'Ulashish' : 'Faoliyat')}</button>))}
       </div>
 
+      {xato && <p role="alert" className="mt-2 text-warn">{t('Ma’lumot o‘qilmadi')}{xato !== 'Ma’lumot o‘qilmadi' && xato !== 'JAVOB_SHAKLI' ? `: ${t(xato)}` : ''} <button type="button" className="underline" onClick={() => void yukla()}>{t('Qayta urinish')}</button></p>}
+
       {tab === 'versiya' && <ul className="mt-2 space-y-1.5">{versiyalar.map((v) => (
         <li key={v.raqam} className="flex items-center gap-2"><span className="w-8 font-semibold">v{v.raqam}</span><span className="min-w-0 flex-1 truncate text-text-dim">{v.kim ?? '—'} · {new Date(v.yaratildi).toLocaleDateString(tilLocale())} · {hmHajm(v.bayt)}</span>
           <KorishTugma url={hmOlUrl(fayl.id, v.raqam)} nom={fayl.nom} mime={v.mime} bayt={v.bayt} kalit={`hm:${fayl.id}:v${v.raqam}:${v.yaratildi}`} className="fz-btn" />
@@ -103,7 +107,7 @@ export function FaylYon(p: {
       {tab === 'izoh' && (
         <div className="mt-2">
           <ul className="max-h-60 space-y-2 overflow-auto">{izohlar.map((i) => (<li key={i.id}><div className="text-[11px] text-text-mute">{i.ism ?? '—'} · {new Date(i.yaratildi).toLocaleString(tilLocale())}</div><div className="whitespace-pre-wrap">{i.matn}</div></li>))}
-            {!izohlar.length && <li className="text-text-mute">{t('Izoh yo‘q.')}</li>}</ul>
+            {!izohlar.length && !xato && <li className="text-text-mute">{t('Izoh yo‘q.')}</li>}</ul>
           {daraja >= 2 && (
             <div className="mt-2 space-y-1.5">
               <textarea value={matn} onChange={(e) => setMatn(e.target.value)} rows={2} maxLength={2000} className="input w-full text-[12px]" aria-label={t('Izoh')} placeholder={t('Izoh yozing…')} />
@@ -125,7 +129,7 @@ export function FaylYon(p: {
             <button type="button" className="fz-btn" onClick={async () => { await hmUlashBekor(u.id); void yukla(); }}>{t('Bekor qilish')}</button></li>))}</ul>
         </div>))}
 
-      {tab === 'faoliyat' && <ul className="mt-2 space-y-1">{faol.map((a) => <li key={a.id}><span className="text-text-mute">{new Date(a.vaqt).toLocaleString(tilLocale())}</span> <b>{a.ism ?? '—'}</b> {a.amal}{a.tafsilot ? `: ${a.tafsilot}` : ''}</li>)}{!faol.length && <li className="text-text-mute">{t('Faoliyat yo‘q.')}</li>}</ul>}
+      {tab === 'faoliyat' && <ul className="mt-2 space-y-1">{faol.map((a) => <li key={a.id}><span className="text-text-mute">{new Date(a.vaqt).toLocaleString(tilLocale())}</span> <b>{a.ism ?? '—'}</b> {a.amal}{a.tafsilot ? `: ${a.tafsilot}` : ''}</li>)}{!faol.length && !xato && <li className="text-text-mute">{t('Faoliyat yo‘q.')}</li>}</ul>}
       {taqdimOchiq && p.kompaniyaId && <TaqdimDialog kompaniyaId={p.kompaniyaId} nishonTuri="fayl" nishonId={fayl.id} nom={fayl.nom} onYop={() => setTaqdimOchiq(false)} />}
     </aside>
   );

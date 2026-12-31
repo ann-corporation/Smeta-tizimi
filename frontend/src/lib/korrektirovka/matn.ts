@@ -80,7 +80,7 @@ export function ogohMatni(o: F2Ogoh): OgohMatni {
     manba: null, qadam: t('Bo‘lim qoldig‘ini imzolangan F-2 qog‘ozlari bilan solishtiring.'),
   };
   const yangi = o.yangi_soni > 0 ? t('{n} ta ish smetada yo‘q', { n: String(o.yangi_soni) }) + (son(o.yangi_qqs_bilan) != null ? ` (${t('{s} so‘m, QQS bilan', { s: pulMatn(o.yangi_qqs_bilan) })})` : '') : '';
-  const oshgan = o.oshgan_soni > 0 ? t('{n} ta ishning hajmi smetadan oshgan', { n: String(o.oshgan_soni) }) : '';
+  const oshgan = o.oshgan_soni > 0 ? t('{n} ta ishning hajmi smeta va kelishuvdagidan ko‘p', { n: String(o.oshgan_soni) }) : '';
   return {
     kod: o.kod, sarlavha: t('Qo‘shimcha kelishuvga bog‘lanmagan ishlar bor'),
     matn: `${[yangi, oshgan].filter(Boolean).join(', ')}.${o.kutilmoqda_soni > 0 ? ` ${t('Ulardan {n} tasi korrektirovkada kelishuvni kutmoqda.', { n: String(o.kutilmoqda_soni) })}` : ''}`,
@@ -88,7 +88,9 @@ export function ogohMatni(o: F2Ogoh): OgohMatni {
   };
 }
 
-export const TEKSHIRILMADI_MATN = (kod: string, sabab?: string | null): string | null => {
+export const TEKSHIRILMADI_MATN = (kod: string, sabab?: string | null, soni?: number): string | null => {
+  if (kod === 'HAJM_NOMALUM') return t('{n} ta ishning smeta hajmi yozilmagan, oshgan-oshmagani tekshirilmadi.', { n: String(soni ?? 1) });
+  if (kod === 'PUL_YOPIQ') return t('Shartnoma va ekspertiza summalari sizga ochiq emas, shu qismi ko‘rsatilmadi.');
   if (kod !== 'SHARTNOMA_SUMMASI') return null;
   if (sabab === 'SHARTNOMA_BOG_YOQ') return t('Shartnoma summasi tekshirilmadi: obyekt shartnomaga bog‘lanmagan.');
   if (sabab === 'SHARTNOMA_SUMMA_YOQ') return t('Shartnoma summasi tekshirilmadi: shartnomaga summa kiritilmagan.');

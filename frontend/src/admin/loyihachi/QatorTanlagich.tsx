@@ -37,7 +37,8 @@ export function QatorTanlagich({ obyektId, tanlangan, onTanla }: { obyektId: num
   }
   return (
     <div className="relative">
-      <input className={`${inp} w-64`} placeholder={t('Smeta qatorini qidiring (shifr yoki nom)')} value={q} onFocus={() => setOchiq(true)} onChange={(e) => { setQ(e.target.value); setOchiq(true); }} />
+      <input className={`${inp} w-64`} placeholder={t('Smeta qatorini qidiring (shifr yoki nom)')} value={q} onFocus={() => setOchiq(true)} onChange={(e) => { setQ(e.target.value); setOchiq(true); }}
+        onKeyDown={(e) => { if (e.key === 'Escape' && ochiq) { e.stopPropagation(); setOchiq(false); } }} />
       {xato && <div className="text-[11px] text-danger">{xato}</div>}
       {ochiq && topilgan.length > 0 && (
         <ul className="absolute z-20 mt-1 max-h-56 w-96 overflow-auto rounded border border-border bg-surface text-xs shadow-lg">

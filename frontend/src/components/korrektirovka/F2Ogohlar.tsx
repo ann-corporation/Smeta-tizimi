@@ -8,7 +8,7 @@ import { TEKSHIRILMADI_MATN, ogohMatni, qismMatni, qismSababi } from '../../lib/
 export function F2Ogohlar({ d, obyektId }: { d: ReturnType<typeof useF2Ogoh>; obyektId: number }) {
   if (!d) return null;
   if (d.xato || !d.natija) return d.xato ? <p className="fz-note fz-note--warn" role="status" data-testid="f2-ogoh-xato"><ShieldAlert />{t('Shartnoma va ekspertiza chegarasi tekshirilmadi: {x}', { x: d.xato })}</p> : null;
-  const tekshirilmadi = d.natija.tekshirilmadi.map((x) => TEKSHIRILMADI_MATN(x.kod, x.sabab)).filter((x): x is string => !!x);
+  const tekshirilmadi = d.natija.tekshirilmadi.map((x) => TEKSHIRILMADI_MATN(x.kod, x.sabab, x.soni)).filter((x): x is string => !!x);
   return <>
     {d.natija.ogohlar.map((o, i) => {
       const m = ogohMatni(o);

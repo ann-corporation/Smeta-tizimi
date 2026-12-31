@@ -31,13 +31,16 @@ export type Korrektirovka = {
   id: number; raqam: string; sana: string; nom: string; izoh: string | null; holat: KorrektirovkaHolat; versiya: number;
   kelishgan_kim: string | null; kelishuv_sana: string | null; kelishuv_hujjat_id: number | null; kelishuv_hujjat_nom: string | null;
   ds: DsQisqa | null; qator_soni: number; hisob: KorrektirovkaHisob; qatorlar?: KorrektirovkaQator[];
+  /** Kelishilgan paketda `hisob` o'sha paytdagi (muhrlangan) summa; `asos_shartnoma_jami` — o'shandagi shartnoma summasi. */
+  muhrlandi?: boolean; asos_shartnoma_jami?: number | null;
 };
 export type ShartnomaQism = {
   tur: 'shartnoma' | 'boshqa_shartnoma' | 'ds'; id: number; shartnoma_id: number; raqam: string | null; sana: string | null; turi?: string | null;
   jami_nds_bilan: number | null; izoh: string | null; olindi: boolean; joriy: boolean; mos: boolean;
 };
 export type ShartnomaQismlar = { shartnoma_id: number | null; jami_nds_bilan: number | null; boshqa_soni: number; boshqa_nds_bilan: number | null; qismlar: ShartnomaQism[] };
-export type KorrektirovkaRoyxat = { paketlar: Korrektirovka[]; shartnoma: ShartnomaQismlar };
+/** `pul_yashirin` — odamda pul ko'rish huquqi yo'q: summalar null (0 emas). */
+export type KorrektirovkaRoyxat = { paketlar: Korrektirovka[]; shartnoma: ShartnomaQismlar; pul_yashirin?: boolean };
 
 type Manba = { fayl?: string | null; hujjat?: string | null; varaq?: string | null; katak?: string | null } | null;
 export type F2Ogoh =
@@ -47,7 +50,7 @@ export type F2Ogoh =
   | { kod: 'BOLIM_OLDINGI_F2'; bolim_qator_id: number; bolim: string | null; aktlar: Array<{ akt_id: number; raqam: string | null; oy: string | null }> }
   | { kod: 'KELISHUVSIZ_ISH'; soni: number; yangi_soni: number; oshgan_soni: number; kutilmoqda_soni: number; yangi_qqs_bilan: number | null;
       qatorlar: Array<{ qator_id: number; nom: string | null; birlik: string | null; yangi: boolean; smeta_hajm: number | null; f2_jami_hajm: number | null; kelishilgan_hajm: number; ortiq_hajm: number | null; kutilmoqda_hajm: number; ustamasiz: number | null }> };
-export type F2OgohJavob = { akt_id: number | null; shu_f2_qqs_bilan: number | null; ogohlar: F2Ogoh[]; tekshirilmadi: Array<{ kod: string; sabab?: string | null }> };
+export type F2OgohJavob = { akt_id: number | null; shu_f2_qqs_bilan: number | null; ogohlar: F2Ogoh[]; tekshirilmadi: Array<{ kod: string; sabab?: string | null; soni?: number }> };
 
 export type Javob<T> = { ok: true; natija: T } | { ok: false; code?: string; error: string };
 
@@ -72,7 +75,7 @@ export async function nomzodlarOl(kompaniyaId: number, obyektId: number): Promis
 export async function korrektirovkaOl(kompaniyaId: number, obyektId: number, id?: number | null): Promise<Javob<KorrektirovkaRoyxat>> {
   const r = await ol<KorrektirovkaRoyxat>('korrektirovka_ol_v1', { kompaniya_id: kompaniyaId, obyekt_id: obyektId, korrektirovka_id: id ?? null });
   if (!r.ok) return r;
-  return { ok: true, natija: { shartnoma: { ...BOSH_SHARTNOMA, ...r.natija.shartnoma, qismlar: r.natija.shartnoma?.qismlar ?? [] }, paketlar: (r.natija.paketlar ?? []).map((k) => ({ ...k, hisob: hisobTozala(k.hisob) })) } };
+  return { ok: true, natija: { pul_yashirin: r.natija.pul_yashirin === true, shartnoma: { ...BOSH_SHARTNOMA, ...r.natija.shartnoma, qismlar: r.natija.shartnoma?.qismlar ?? [] }, paketlar: (r.natija.paketlar ?? []).map((k) => ({ ...k, hisob: hisobTozala(k.hisob) })) } };
 }
 
 export async function f2OgohOl(kompaniyaId: number, obyektId: number, aktId: number): Promise<Javob<F2OgohJavob>> {

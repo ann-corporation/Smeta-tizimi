@@ -106,7 +106,7 @@ function Ichki({ kompaniyaId, obyektId }: { kompaniyaId: number; obyektId: numbe
         {d.paketlar.map((k) => <button key={k.id} type="button" className={`fz-btn ${tanlangan === k.id ? 'fz-btn--primary' : ''}`} aria-pressed={tanlangan === k.id} onClick={() => setTanlangan((v) => (v === k.id ? null : k.id))}>
           {k.raqam} · {HOLAT_NOMI(k.holat)} · {t('{n} ta ish', { n: String(k.qator_soni) })}{k.hisob.toliq && k.hisob.jami ? ` · ${t('{s} so‘m', { s: pulMatn(k.hisob.jami.qqs_bilan) })}` : ''}</button>)}
       </div>}
-      {tanlangan != null && (paket ? <KorrektirovkaPaket key={`${paket.id}:${paket.versiya}`} p={paket} shartnoma={d.shartnoma} kompaniyaId={kompaniyaId} obyektId={obyektId} yozadi={yozadi} moliyaYozadi={moliyaYozadi} band={band} yoz={paketgaYoz} />
+      {tanlangan != null && (paket ? <KorrektirovkaPaket key={`${paket.id}:${paket.versiya}`} p={paket} shartnoma={d.shartnoma} pulYopiq={d.pul_yashirin === true} kompaniyaId={kompaniyaId} obyektId={obyektId} yozadi={yozadi} moliyaYozadi={moliyaYozadi} band={band} yoz={paketgaYoz} />
         : <p role="status" className="text-[12px] text-text-mute">{t('O‘qilmoqda…')}</p>)}
       <div className="space-y-2">
         <b className="text-[13px]">{t('Korrektirovkaga kirmagan farqlar')}</b>

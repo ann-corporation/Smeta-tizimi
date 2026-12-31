@@ -13,3 +13,10 @@ export function useF2Ogoh(kompaniyaId: number | null, obyektId: number, aktId: n
   }, [kompaniyaId, obyektId, aktId, versiya]);
   return d && d.aktId === aktId ? d : null;
 }
+
+/** Tasdiq oynasi uchun: ogohlantirishni uzoq kutmaydi. Kechiksa null (tasdiq to'xtamaydi, ogohlantirish F-2 sahifasining o'zida chiqadi). */
+export async function f2OgohTez(kompaniyaId: number, obyektId: number, aktId: number, kutish = 2500) {
+  let vaqt: ReturnType<typeof setTimeout> | undefined;
+  const kech = new Promise<null>((ha) => { vaqt = setTimeout(() => ha(null), kutish); });
+  try { return await Promise.race([f2OgohOl(kompaniyaId, obyektId, aktId), kech]); } catch { return null; } finally { clearTimeout(vaqt); }
+}

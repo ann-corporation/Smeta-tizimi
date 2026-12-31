@@ -7,7 +7,7 @@ import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { tasdiqSora } from '../../umumiy/ui/tasdiq-yadro';
 import { HujjatTugma } from '../../admin/hujjat-boshqa/HujjatTugma';
 import { korrektirovkaHujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
-import { korrektirovkaModeli } from '../../lib/hujjat-boshqa/korrektirovka';
+import { faolDs, korrektirovkaModeli } from '../../lib/hujjat-boshqa/korrektirovka';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { HOLAT_NOMI, SABABLAR, SABAB_NOMI, TUR_NOMI, kunMatn, pulMatn } from '../../lib/korrektirovka/matn';
 import type { PaketYoz as Yoz } from '../../lib/korrektirovka/turlar';
@@ -17,8 +17,8 @@ import { DalilTanlov } from './DalilTanlov';
 const kir = 'input h-8 px-2 text-[12.5px]';
 
 /** Bitta korrektirovka: ishlar, asoslar, kelishuv holati, qo'shimcha kelishuvga bog'lash va hujjatlar. */
-export function KorrektirovkaPaket({ p, shartnoma, kompaniyaId, obyektId, yozadi, moliyaYozadi, band, yoz }: {
-  p: Korrektirovka; shartnoma: ShartnomaQismlar; kompaniyaId: number; obyektId: number; yozadi: boolean; moliyaYozadi: boolean; band: boolean; yoz: Yoz;
+export function KorrektirovkaPaket({ p, shartnoma, pulYopiq, kompaniyaId, obyektId, yozadi, moliyaYozadi, band, yoz }: {
+  p: Korrektirovka; shartnoma: ShartnomaQismlar; /** Pul ko'rish huquqi yo'q: summa o'rnida «yopiq». */ pulYopiq: boolean; kompaniyaId: number; obyektId: number; yozadi: boolean; moliyaYozadi: boolean; band: boolean; yoz: Yoz;
 }) {
   const qatorlar = p.qatorlar ?? [];
   const tahrir = yozadi && p.holat === 'qoralama';
@@ -32,7 +32,8 @@ export function KorrektirovkaPaket({ p, shartnoma, kompaniyaId, obyektId, yozadi
         {p.ds && <span className="fz-chip">{t('Qo‘shimcha kelishuv')} № {p.ds.raqam ?? '—'} · {kunMatn(p.ds.sana)}{p.ds.holat !== 'faol' ? ` · ${t('bekor qilingan')}` : ''}</span>}
       </div>
       <div className="flex flex-wrap items-start gap-4">
-        <div data-testid="korr-jami"><span className="block text-[11.5px] text-text-mute">{t('Shartnoma summasiga ta’siri')}</span>{h.jami ? <SummaJuft paket={h.jami} kichik /> : '—'}</div>
+        <div data-testid="korr-jami"><span className="block text-[11.5px] text-text-mute">{t('Shartnoma summasiga ta’siri')}</span>{h.jami ? <SummaJuft paket={h.jami} kichik /> : pulYopiq ? t('summa sizga yopiq') : '—'}
+          {p.muhrlandi && <small className="block text-text-mute">{t('Kelishilgan paytdagi summa, keyingi narx o‘zgarishi unga ta’sir qilmaydi')}</small>}</div>
         {!h.toliq && qatorlar.length > 0 && <p className="fz-note fz-note--warn min-w-[220px] flex-1 text-[12px]" role="note"><AlertTriangle aria-hidden="true" /><span>
           {t('Summa hali to‘liq emas.')} {h.narxsiz_soni > 0 && t('{n} ta ishda narx yo‘q.', { n: String(h.narxsiz_soni) })} {h.smetasiz_soni > 0 && t('{n} ta ish smetaga kiritilmagan.', { n: String(h.smetasiz_soni) })}</span></p>}
       </div>
@@ -41,15 +42,15 @@ export function KorrektirovkaPaket({ p, shartnoma, kompaniyaId, obyektId, yozadi
         <div className="fz-table-wrap" style={{ maxHeight: 520 }}>
           <table className="fz-table fz-table--karta">
             <thead><tr><th>{t('Ish')}</th><th style={{ textAlign: 'right' }}>{t('Farq')}</th><th>{t('Sababi')}</th><th>{t('Asos')}</th><th>{t('Dalil')}</th><th style={{ textAlign: 'right' }}>{t('Summa (ustamasiz)')}</th>{tahrir && <th />}</tr></thead>
-            <tbody>{qatorlar.map((q) => <Satr key={q.id} q={q} p={p} tahrir={tahrir} band={band} kompaniyaId={kompaniyaId} obyektId={obyektId} yoz={yoz} />)}</tbody>
+            <tbody>{qatorlar.map((q) => <Satr key={q.id} q={q} p={p} pulYopiq={pulYopiq} tahrir={tahrir} band={band} kompaniyaId={kompaniyaId} obyektId={obyektId} yoz={yoz} />)}</tbody>
           </table>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <HujjatTugma kalit="shartnoma_ds" kid={kompaniyaId} obyektId={obyektId} sabab={`Ведомость изменений ${p.raqam}`} yorliq={t('O‘zgarishlar ro‘yxati')} tayyorla={() => korrektirovkaHujjatTayyorla('vedomost', kompaniyaId, obyektId, p, shartnoma)} />
+        {!pulYopiq && <><HujjatTugma kalit="shartnoma_ds" kid={kompaniyaId} obyektId={obyektId} sabab={`Ведомость изменений ${p.raqam}`} yorliq={t('O‘zgarishlar ro‘yxati')} tayyorla={() => korrektirovkaHujjatTayyorla('vedomost', kompaniyaId, obyektId, p, shartnoma)} />
         <HujjatTugma kalit="shartnoma_ds" kid={kompaniyaId} obyektId={obyektId} sabab={`Доп. соглашение, ${p.raqam}`} yorliq={t('Qo‘shimcha kelishuv matni')} manba={p.ds ? { jadval: 't2_shartnoma_ds', id: p.ds.id } : null}
-          tayyorla={() => korrektirovkaHujjatTayyorla('kelishuv', kompaniyaId, obyektId, p, shartnoma)} />
+          tayyorla={() => korrektirovkaHujjatTayyorla('kelishuv', kompaniyaId, obyektId, p, shartnoma)} /></>}
         {yozadi && p.holat === 'qoralama' && qatorlar.length > 0 && <button type="button" className="fz-btn fz-btn--primary" disabled={band || asossiz > 0} onClick={() => void yoz('holat', { holat: 'kelishuvda' })}>{t('Kelishuvga berish')}</button>}
         {yozadi && (p.holat === 'kelishuvda' || (p.holat === 'kelishildi' && !p.ds)) && <button type="button" className="fz-btn" disabled={band} onClick={() => void yoz('holat', { holat: 'qoralama' })}>{t('Tahrirga qaytarish')}</button>}
         {yozadi && (p.holat === 'qoralama' || p.holat === 'kelishuvda') && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void (async () => {
@@ -63,10 +64,11 @@ export function KorrektirovkaPaket({ p, shartnoma, kompaniyaId, obyektId, yozadi
   );
 }
 
-function Satr({ q, p, tahrir, band, kompaniyaId, obyektId, yoz }: { q: KorrektirovkaQator; p: Korrektirovka; tahrir: boolean; band: boolean; kompaniyaId: number; obyektId: number; yoz: Yoz }) {
+function Satr({ q, p, pulYopiq, tahrir, band, kompaniyaId, obyektId, yoz }: { q: KorrektirovkaQator; p: Korrektirovka; pulYopiq: boolean; tahrir: boolean; band: boolean; kompaniyaId: number; obyektId: number; yoz: Yoz }) {
   const [hajm, setHajm] = useState(String(q.farq_hajm)); const [asos, setAsos] = useState(q.asos_matn ?? '');
   const [smetaga, setSmetaga] = useState(false); const [sana, setSana] = useState(bugunToshkent());
   const summa = p.hisob.qatorlar[String(q.id)];
+  const summaYoq = pulYopiq ? '—' : q.tur === 'yozma' ? t('smetada yo‘q') : t('narxi yo‘q');
   const saqla = (x: Record<string, unknown>) => yoz('qator_tahrir', { satr_id: q.id, ...x });
   function hajmSaqla() {
     const n = Number(hajm.replace(/\s/g, '').replace(',', '.'));
@@ -90,7 +92,7 @@ function Satr({ q, p, tahrir, band, kompaniyaId, obyektId, yoz }: { q: Korrektir
       <td data-label={t('Asos')}>{tahrir ? <input className={`${kir} w-full min-w-0 md:min-w-[150px]`} aria-label={t('Asos')} placeholder={t('kim aytgan, qaysi xat')} value={asos} maxLength={2000} disabled={band} onChange={(e) => setAsos(e.target.value)}
         onBlur={() => { if (asos.trim() !== (q.asos_matn ?? '')) void saqla({ asos_matn: asos }); }} /> : <span className="[overflow-wrap:anywhere]">{q.asos_matn ?? '—'}</span>}</td>
       <td data-label={t('Dalil')}><DalilTanlov kompaniyaId={kompaniyaId} obyektId={obyektId} qiymat={q.hujjat_id} nom={q.hujjat_nom} yopiq={!tahrir || band} onTanla={(id) => void saqla({ hujjat_id: id })} /></td>
-      <td data-label={t('Summa (ustamasiz)')} className="fz-c-num">{summa && summa.narxsiz === 0 ? <FmtN val={summa.ustamasiz} kasr={0} /> : <span className="text-warn">{q.tur === 'yozma' ? t('smetada yo‘q') : t('narxi yo‘q')}</span>}</td>
+      <td data-label={t('Summa (ustamasiz)')} className="fz-c-num">{summa && summa.narxsiz === 0 ? <FmtN val={summa.ustamasiz} kasr={0} /> : <span className="text-warn">{summaYoq}</span>}</td>
       {tahrir && <td><button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" data-sorovli="" aria-label={t('Ro‘yxatdan olish')} title={t('Ro‘yxatdan olish')} disabled={band} onClick={() => void yoz('qator_olib_tashla', { satr_id: q.id })}><Trash2 /></button></td>}
     </tr>
   );
@@ -114,7 +116,8 @@ function DsBogla({ p, shartnoma, obyektId, yozadi, moliyaYozadi, band, yoz }: { 
   const dslar = shartnoma.qismlar.filter((x) => x.tur === 'ds' && x.shartnoma_id === shartnoma.shartnoma_id);
   const [ds, setDs] = useState('');
   if (p.ds) return (
-    <div className="flex flex-wrap items-center gap-2 text-[12.5px]"><span>{t('Bu ishlar kelishuv bilan qoplangan, F-2 da ogohlantirish chiqmaydi.')}</span>
+    <div className="flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="korr-ds-holat">{faolDs(p) ? <span>{t('Bu ishlar kelishuv bilan qoplangan, F-2 da ogohlantirish chiqmaydi.')}</span>
+      : <span className="fz-note fz-note--warn"><AlertTriangle aria-hidden="true" /><span>{t('Bog‘langan kelishuv bekor qilingan: bu ishlar F-2 da yana kelishuvsiz deb chiqadi. Uni uzib, amaldagi kelishuvga bog‘lang.')}</span></span>}
       {yozadi && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={band} onClick={() => void yoz('ds_bogla', { ds_id: null })}>{t('Kelishuvdan uzish')}</button>}</div>
   );
   if (shartnoma.shartnoma_id == null) return <p className="fz-note fz-note--warn text-[12.5px]"><AlertTriangle aria-hidden="true" /><span>{t('Obyekt shartnomaga bog‘lanmagan.')} <Link className="underline" to="/admin/shartnoma-liniya">{t('Shartnomalar')}</Link></span></p>;
@@ -124,6 +127,7 @@ function DsBogla({ p, shartnoma, obyektId, yozadi, moliyaYozadi, band, yoz }: { 
     <div className="space-y-2 text-[12.5px]" data-testid="korr-ds">
       <p>{t('Imzolangan qo‘shimcha kelishuvga bog‘lang, shundan keyin F-2 bu ishlarni kelishilgan deb oladi.')}</p>
       {m.oldingiJami != null && m.yangiJami != null && <p data-testid="korr-yangi-jami">{t('Hozir kiritilgan shartnoma summasi {a} so‘m, korrektirovka bilan {b} so‘m bo‘ladi (QQS bilan).', { a: pulMatn(m.oldingiJami), b: pulMatn(m.yangiJami) })}</p>}
+      {m.shartnomaOzgardi && <p className="fz-note fz-note--warn" role="note" data-testid="korr-shartnoma-ozgardi"><AlertTriangle aria-hidden="true" /><span>{t('Shartnoma summasi kelishilgandan keyin o‘zgargan. Shu ishlar uchun yangi kelishuv kiritilgan bo‘lsa, uni pastdan tanlab bog‘lang.')}</span></p>}
       {yozadi && <div className="flex flex-wrap items-center gap-2">
         <select className={kir} aria-label={t('Qo‘shimcha kelishuv')} value={ds} onChange={(e) => setDs(e.target.value)}><option value="">{dslar.length ? t('kelishuvni tanlang') : t('kelishuv kiritilmagan')}</option>
           {dslar.map((x) => <option key={x.id} value={x.id}>№ {x.raqam ?? '—'} · {kunMatn(x.sana)} · {x.jami_nds_bilan == null ? t('summa kiritilmagan') : pulMatn(x.jami_nds_bilan)}</option>)}</select>
