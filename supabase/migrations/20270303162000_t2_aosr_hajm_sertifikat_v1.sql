@@ -51,15 +51,21 @@ comment on column public.t2_aosr_bog.oldingi_natural is 'Xuddi shu, pozitsiyanin
 
 -- Kuchdagi tasdiq: hajmsiz AOSR lar to'plami tasdiqda sanalgan bilan AYNAN bir xil bo'lsa - eng yangi qiymat, aks holda NULL (noma'lum).
 -- p_istisno shu to'plamda bo'lsa NULL: uning hajmi yozilayapti, tasdiq endi unga tegishli emas.
+-- Tasdiq hajmi yozilgan aktlardan QOLGANIDAN oshmaydi: boshqa hajmsiz akt bekor qilinsa yoki unga hajm yozilsa eski tasdiq qayta kuchga kiradi, shu orada
+-- bo'shagan hajm yangi aktga berilgan bo'lsa bitta hajm ikki marta yopilmasin (10 o'rniga 14). Yozilgan son (oldingi_hajm) o'zgarmaydi.
 create or replace function public._t2_aosr_eski_hajm_v1(p_qator_id bigint, p_natural boolean default false, p_istisno_aosr_id bigint default null)
 returns numeric language sql stable security definer set search_path = public, pg_temp as $$
   with n as (
     select array_agg(b.aosr_id order by b.aosr_id) as ids
       from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr'
      where b.qator_id = p_qator_id and case when p_natural then b.hajm_natural is null else b.hajm is null end)
-  select case when p_natural then b.oldingi_natural else b.oldingi_hajm end
+  select case when p_natural then greatest(least(b.oldingi_natural, (select p.jami_natural from public.t2_aosr_pozitsiya p where p.qator_id = p_qator_id) - y.natural_hajm), 0)
+              else greatest(least(b.oldingi_hajm, (select h.fakt_hajm from public.t2_qator_holat h where h.qator_id = p_qator_id and h.versiya_holat = 'faol' and h.fakt_hajm > 0) - y.hajm), 0) end
     from n join public.t2_aosr_bog b on b.qator_id = p_qator_id and case when p_natural then b.oldingi_natural_aktlar else b.oldingi_aktlar end = n.ids
     join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' and a.tur = 'aosr'
+    cross join (select coalesce(sum(x.hajm), 0) as hajm, coalesce(sum(x.hajm_natural), 0) as natural_hajm
+                  from public.t2_aosr_bog x join public.t2_aosr xa on xa.id = x.aosr_id and xa.holat <> 'bekor' and xa.tur = 'aosr'
+                 where x.qator_id = p_qator_id and (p_istisno_aosr_id is null or x.aosr_id <> p_istisno_aosr_id)) y
    where p_istisno_aosr_id is null or not (p_istisno_aosr_id = any (n.ids))
    order by b.id desc limit 1
 $$;
@@ -178,8 +184,9 @@ begin
                from public.t2_aosr_bog b
                left join public.t2_qator_holat h on h.qator_id = b.qator_id and h.versiya_holat = 'faol' left join public.t2_aosr_pozitsiya p on p.qator_id = b.qator_id where b.aosr_id = new.id loop
       -- Akt hali 'bekor' - yig'indiga kirmaydi; tur sifatida shu aktniki olinadi.
-      if (x.hajm_natural is not null and x.jami_natural is not null and public._t2_aosr_natural_ishlatilgan_v1(x.qator_id, new.id) + x.d_natural + x.hajm_natural > x.jami_natural)
-         or (x.hajm > 0 and x.fakt_hajm > 0 and public._t2_aosr_ulush_ishlatilgan_v1(x.qator_id, new.id) + x.d_ulush + x.hajm > x.fakt_hajm + greatest(0.000001, x.fakt_hajm * 0.000000001)) then
+      -- Hajmi yozilmagan eski akt ham tekshiriladi: tiklansa unga bog'langan tasdiq qayta kuchga kiradi (d > 0) va shu hajm boshqa aktga berilgan bo'lishi mumkin.
+      if ((x.hajm_natural is not null or x.d_natural > 0) and x.jami_natural is not null and public._t2_aosr_natural_ishlatilgan_v1(x.qator_id, new.id) + x.d_natural + coalesce(x.hajm_natural, 0) > x.jami_natural)
+         or ((x.hajm > 0 or x.d_ulush > 0) and x.fakt_hajm > 0 and public._t2_aosr_ulush_ishlatilgan_v1(x.qator_id, new.id) + x.d_ulush + coalesce(x.hajm, 0) > x.fakt_hajm + greatest(0.000001, x.fakt_hajm * 0.000000001)) then
         raise exception 'AOSR_TIKLASH_ORTIQCHA: bu hajmga boshqa akt bor (qator %), bekor qilingan aktni tiklab bo''lmaydi', x.qator_id using errcode = '23514';
       end if;
     end loop;

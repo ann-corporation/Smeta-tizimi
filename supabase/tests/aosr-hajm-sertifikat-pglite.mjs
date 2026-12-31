@@ -247,6 +247,37 @@ const t2 = await akt('aosr', '46'); await bog(t2, 1208, 5);
 await assert.rejects(tahrir(t1, { holat: 'yangi' }), /AOSR_TIKLASH_ORTIQCHA/); checks++;
 await db.query("update t2_aosr set holat = 'bekor' where id = $1", [t2]); eq((await tahrir(t1, { holat: 'yangi' })).ok, true, '5 + 5 = 10: tiklanadi');
 eq((await rpc('_t2_aosr_ulush_ishlatilgan_v1', 1208, null)) * 1, 10);
+{
+// HAJMI YOZILMAGAN eski akt: tasdiq 4 + yangi 6 = 10; eskisi bekor, bo'shagan 4 boshqa aktga berildi. Tiklansa tasdiq qayta kuchga kirib 14 bo'lardi
+await db.exec("insert into t2_qator select g, 153, 1000, 'bl', 'E10-' || g, 'Ish ' || g, 'm3', g from generate_series(1210, 1214) g; insert into t2_qator_holat(qator_id, obyekt_id, versiya_holat, fakt_hajm) select g, 153, 'faol', 10 from generate_series(1210, 1214) g");
+const h1 = await akt('aosr', '49', 'qogoz'); await bog(h1, 1210, null);
+r = await qoralama(1210, { 1210: { oldingi_hajm: 4 } }); eq(r.yaratildi[0].hajm, 6);
+const holat = (id, h) => db.query('update t2_aosr set holat = $2 where id = $1', [id, h]);
+const ulush = async (q) => (await rpc('_t2_aosr_ulush_ishlatilgan_v1', q, null)) * 1;
+await holat(h1, 'bekor'); eq(await ulush(1210), 6);
+const h2 = await akt('aosr', '50'); await bog(h2, 1210, 4); eq(await ulush(1210), 10);
+await assert.rejects(tahrir(h1, { holat: 'yangi' }), /AOSR_TIKLASH_ORTIQCHA/, '6 + 4 + tasdiq 4 = 14 > 10'); checks++;
+eq(await ulush(1210), 10, 'rad etilganda hajm o\'zgarmaydi');
+await holat(h2, 'bekor'); eq((await tahrir(h1, { holat: 'yangi' })).ok, true, '6 + 4 = 10: tiklanadi'); eq(await ulush(1210), 10);
+// boshqa ikki yo'l: ikkinchi hajmsiz akt tasdiqni to'xtatadi, 4 yangi aktga beriladi, keyin o'sha hajmsiz akt bekor bo'ladi yoki unga hajm yoziladi
+for (const [q, yol] of [[1213, 'bekor'], [1214, 'hajm']]) {
+  await bog(await akt('aosr', `55-${q}`, 'qogoz'), q, null); eq((await qoralama(q, { [q]: { oldingi_hajm: 4, hajm: 4 } })).yaratildi[0].hajm, 4); eq(await ulush(q), 8);
+  const x = await akt('aosr', `56-${q}`, 'qogoz'); await bog(x, q, null); eq(await rpc('_t2_aosr_eski_hajm_v1', q, false, null), null);
+  await bog(await akt('aosr', `57-${q}`), q, 4);
+  if (yol === 'bekor') await holat(x, 'bekor'); else eq((await rpc('t2_aosr_bog_hajm_v1', 100, 123, x, JSON.stringify([{ qator_id: q, hajm: 1 }]), op())).ok, true);
+  eq([await ulush(q), (await rpc('_t2_aosr_eski_hajm_v1', q, false, null)) * 1], yol === 'bekor' ? [10, 2] : [10, 1], `${yol}: tasdiq 4 qoldiqdan oshmaydi`);
+  eq((await rpc('t2_aosr_bog_hajm_v1', 100, 123, await akt('aosr', `58-${q}`), JSON.stringify([{ qator_id: q, hajm: 1 }]), op())).code, 'HAJM_ORTIQCHA');
+}
+// xuddi shu natural birlikda: jami 20, tasdiq 8 + yangi 12; bo'shagan 8 boshqa aktda
+const n1 = await akt('aosr', '51', 'qogoz'); await bog(n1, 1211, null);
+r = await qoralama(1211, { 1211: { jami_natural: 20, birlik: 'dona', hajm_natural: 12, oldingi_natural: 8 } }); eq(r.yaratildi[0].hajm_natural, 12);
+await holat(n1, 'bekor'); const n2 = await akt('aosr', '52'); eq((await rpc('t2_aosr_bog_hajm_v1', 100, 123, n2, JSON.stringify([{ qator_id: 1211, hajm_natural: 8 }]), op())).ok, true);
+await assert.rejects(tahrir(n1, { holat: 'yangi' }), /AOSR_TIKLASH_ORTIQCHA/, '12 + 8 + tasdiq 8 = 28 > 20'); checks++;
+await holat(n2, 'bekor'); eq((await tahrir(n1, { holat: 'yangi' })).ok, true, '12 + 8 = 20: tiklanadi');
+// tasdig'i yo'q hajmsiz aktni tiklash hajm qo'shmaydi: avvalgidek ochiq
+const h3 = await akt('aosr', '53', 'bekor'); await bog(h3, 1212, null); await bog(await akt('aosr', '54'), 1212, 10);
+eq((await tahrir(h3, { holat: 'yangi' })).ok, true, 'tasdiqsiz hajmsiz akt tiklanadi'); eq(await ulush(1212), 10);
+}
 // F-2 qamrovi faqat AOSR ni sanaydi: AOSR 5 + oraliq qabul 5 F-2 dagi 10 ni yopmaydi
 await db.query('insert into t2_akt(id, obyekt_id, tur, holat, kompaniya_id) values (901, 153, $1, $2, 123)', ['f2', 'tasdiqlangan']);
 await db.exec("insert into t2_qator select 1209, 153, 1000, 'bl', 'E10-1209', 'Ish 1209', 'm3', 1209; insert into t2_akt_qator(akt_id, qator_id, obyekt_id, hajm) values (901, 1209, 153, 10)");
