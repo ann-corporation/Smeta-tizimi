@@ -39,8 +39,10 @@ try {
   await db.exec(await M('20270203000500_t2_outbox_yetkazish_v1.sql'));
   await db.exec(await M('20270212010600_t2_bildirishnoma_sozlama_v1.sql'));
 
-  await assert.rejects(M(F + '.sql').then((s) => db.exec(s)), /T2_PG_NET_YOQ/); await db.exec('rollback');
-  assert.equal(await bitta(`select to_regclass('public.t2_bildirishnoma_chipta') is null as r`), true); ok('pg_net bo‘lmasa migratsiya to‘xtaydi, iz qolmaydi');
+  await db.exec(await M(F + '.sql'));
+  await db.exec(`insert into t2_bildirishnoma (foydalanuvchi_id, kompaniya_id, outbox_id, mavzu, sarlavha_kalit) values (1, 1, 999, 'hujjat.tasdiqlandi', 'x')`);
+  assert.deepEqual(await turt(), { ok: false, code: 'PG_NET_YOQ', turtildi: false }); assert.equal(await bitta('select count(*)::int as r from t2_bildirishnoma_chipta'), 0);
+  await db.exec(`delete from t2_bildirishnoma`); ok('pg_net bo‘lmagan bazada qo‘llanadi, turtki yiqilmaydi va chipta yaratmaydi');
 
   await db.exec(`create schema net; create table net.sorov (id bigint generated always as identity primary key, url text, body jsonb, headers jsonb, kutish integer);
     create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000) returns bigint

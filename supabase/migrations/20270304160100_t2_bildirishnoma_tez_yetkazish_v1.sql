@@ -9,9 +9,9 @@
 begin;
 set local lock_timeout = '3s';
 
+-- pg_net umuman yo'q bazada (mahalliy sinov) migratsiya to'xtamaydi: turtki shunchaki PG_NET_YOQ qaytaradi. Prodda acceptance `pg_net_bor` ni tekshiradi.
 do $net$ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_net') then create extension if not exists pg_net; end if;
-  if to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then raise exception 'T2_PG_NET_YOQ: pg_net o''rnatilmadi'; end if;
 end $net$;
 
 create table if not exists public.t2_bildirishnoma_chipta (
@@ -42,6 +42,7 @@ declare v_chipta text;
 begin
   delete from public.t2_bildirishnoma_chipta where yaratildi < now() - interval '1 day';
   if not public._t2_bildirishnoma_navbat_bormi_v1() then return jsonb_build_object('ok', true, 'turtildi', false); end if;
+  if to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then return jsonb_build_object('ok', false, 'code', 'PG_NET_YOQ', 'turtildi', false); end if;
   v_chipta := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   insert into public.t2_bildirishnoma_chipta (xesh) values (encode(sha256(convert_to(v_chipta, 'UTF8')), 'hex'));
   -- So'rov tranzaksiya yakunlangach ketadi (pg_net navbati), shuning uchun sayt chiptani albatta ko'radi.
