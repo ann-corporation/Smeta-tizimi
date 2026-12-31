@@ -15,7 +15,10 @@ await rolSinovi('bosh pudratchi (sub tomoni)', async ({ S, kim, mumkin, taqiq, r
   const topshir = (w, b) => T(w, 'sub_topshir', { aloqa_id, obyekt_id: o, ...b }); const qaror = (w, taqdim_id, q, izoh) => T(w, 'sub_qaror', { taqdim_id, qaror: q, izoh });
 
   /** Begona obyekt: shlyuz 403 yoki SQL «obyekt topilmadi» — ikkalasi ham yopiq. */ const yopiq = (nom, r) => rost(nom, r.status === 403 || ['OBYEKT_YOQ', 'TOPILMADI'].includes(r.j?.code), r);
-  /** Amal reestri (ekran tugmasi/yordamchi) shu amalni qaysi ruxsat bilan ochadi va rolda u bormi. */ const amalOchiqmi = async (kalit, rol) => { const cap = new RegExp(`kalit: '${kalit.replace('.', '\\.')}'[^\n]*?capability: '([^']+)'`).exec(readFileSync(new URL('../../../frontend/src/lib/reestr/amal.ts', import.meta.url), 'utf8'))[1]; return (await one(`select $1 = any(public.t2_role_permissions_v2($2)) v`, [cap, rol])).v; };
+  /** Amal reestri (ekran tugmasi/yordamchi) shu amalni qaysi ruxsat bilan ochadi, rolda u bormi va reestr rolning o'zini ham cheklaydimi (`rollar`, #1351). */ const amalOchiqmi = async (kalit, rol) => {
+    const o = (y) => readFileSync(new URL('../../../frontend/src/lib/' + y, import.meta.url), 'utf8'), satr = new RegExp(`kalit: '${kalit.replace('.', '\\.')}'[^\n]*`).exec(o('reestr/amal.ts'))[0];
+    if (/rollar: SUB_BOSHQARUV_ROLLARI/.test(satr) && !/SUB_BOSHQARUV_ROLLARI = \[([^\]]*)\]/.exec(o('subpudratchi/ruxsat.ts'))[1].includes(`'${rol}'`)) return false;
+    return (await one(`select $1 = any(public.t2_role_permissions_v2($2)) v`, [/capability: '([^']+)'/.exec(satr)[1], rol])).v; };
 
   // ── 1. Subpudrat shartnomasi va ish topshirish
   const sh = mumkin('PTO subpudrat shartnomasini kiritadi', await pto.yoz('shartnoma_saqla_v2', { malumot: { raqam: 'SUB-1', nom: 'Gisht subpudrat', turi: 'subpudrat', loyiha_id: S.loyiha, summa_bez_nds: 6400000, nds: 768000, jami_nds_bilan: 7168000, asosiy: false },
