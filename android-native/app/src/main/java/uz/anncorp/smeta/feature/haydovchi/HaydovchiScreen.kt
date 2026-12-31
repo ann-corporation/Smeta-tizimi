@@ -506,7 +506,7 @@ private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: L
                 ManzilBlok(manzil, lang)
                 BekatRoyxati(bekatlar, lang)
                 // Hidden where there is nowhere to drive (same as the site) or the place has no point.
-                if (joriy != "keldi" && joriy != "yetkazdi" && manzil.yol.isNotEmpty()) NavigatorTugma(lang, { naviYoq = !navigatorOch(ctx, navigatorHavolalar(manzil.yol)) })
+                if (joriy != "keldi" && joriy != "yetkazdi" && manzil.yol.isNotEmpty()) NavigatorTugma(lang, { naviYoq = !navigatorOch(ctx, navigatorHavolalar(manzil.yol, manzil.nom)) })
                 if (naviYoq) Text(SiteI18n.t("Telefonda xarita ilovasi topilmadi.", lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             } else {
                 Text((r.aNom ?: "—") + " → " + (r.bNom ?: "—"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
