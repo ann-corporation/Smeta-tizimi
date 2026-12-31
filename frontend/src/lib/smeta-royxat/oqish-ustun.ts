@@ -50,7 +50,7 @@ const OLCHAM_USTUNI = /^(?:длин|ширин|высот|глубин|разм�
 const JAMI_SOZ = /(?:^|\s)(?:всего|итого|общ\p{L}*|jami|жами|umumiy|умумий)(?!\p{L})/u;
 const LOYIHA_SOZ = /договор|контракт|(?:^|\s)тз(?:\s|$)|по ведомост|shartnoma|шартнома|по смете|по проекту|сметн|проектн|(?:^|\s)(?:smeta|loyiha|смета|лойи[ҳх]а)/u;
 
-const KARRA = /(?:кол|число)\S* ?(?:сло|этажей|секций|подъезд|захват|повтор|раз(?!\p{L}))|(?:qatlam|marta|qavat|seksiya|қатлам|марта|қават)\p{L}* ?(?:soni|сони)/u;
+const KARRA = /(?:кол|число)\S* ?(?:сло|этажей|секций|подъезд|захват|повтор|мест(?!н)|раз(?!\p{L}))|(?:qatlam|marta|qavat|seksiya|қатлам|марта|қават)\p{L}* ?(?:soni|сони)/u;
 /** Sarlavha katagining turi; sarlavha so'zi bo'lmasa null. */
 export function ustunTuri(v: Xom): UstunTuri | null {
   if (typeof v === 'number') return null;
@@ -59,11 +59,11 @@ export function ustunTuri(v: Xom): UstunTuri | null {
   if (/обоснов|шифр|(?:^|[\s№])(?:код|kod)(?!\p{L}{3})|(?:^|\s)(?:asos|асос)(?:i|и|lash|лаш)?(?!\p{L})|^№\s*(?:норм|расценк)|^норматив/u.test(t) && !/стоимост|цена/u.test(t)) return 'kod';
   if (/^(?:№+|n|no|номер|т\/р|t\/r|п\/п|пп)(?:[\s.]*(?:[пpтt]\s*[/.\\]?\s*[пpрr]\.?|поз\p{L}*\.?|qator|қатор))?\.?$/u.test(t) || /^№\s*(?:п|поз|пункт|т)/u.test(t) || /^(?:марка,?\s*)?поз\.?$/u.test(t) || /^(?:tartib|тартиб)\s+(?:raqam|рақам|ракам)/u.test(t)) return 'tartib';
   if (/наименование\s+(?:объекта|стройки|организац|заказчик|подрядчик)/u.test(t)) return null;
-  const birlik = /ед\.?\s*изм|единиц\p{L}*\s+изм|^ед\.?$|^изм\.?$|birli[kg]|бирли[кг]|o'lchov|ўлчов|улчов|^o'lch|^ўлч|^unit/u.test(t);
+  const birlik = /ед\.?\s*изм|единиц\p{L}*\s+изм|^ед\.?$|^изм\.?$|birli[kg]|бирли[кг]|^birl\.?$|^бирл\.?$|^ed\.? ?izm|o'lchov|ўлчов|улчов|^o'lch|^ўлч|^unit/u.test(t);
   if (/^наименование\s+ед/u.test(t)) return 'birlik';
-  if (/наименован|^наимен|(?:^|\s)(?:ish|иш)(?:lar|лар)?(?:ning|нинг)?\s+(?:nom|ном|tur|тур)|(?:^|\s)(?:nomi|номи|nomlanishi|номланиши)(?:$|[\s,/(])|вид\p{L}?\s+работ|перечень\s+работ|состав\s+работ|описание\s+работ|^(?:работ[аы]|описание|ishlar|ишлар|bajariladigan ish\p{L}*|бажариладиган иш\p{L}*|name|description|позиция)$/u.test(t)) return 'nom';
-  if (/цена|расценк|тариф|стоимост|сумм|(?:^|\s)(?:narx|нарх|summa|qiymat|қиймат|baho|баҳо)|руб|сўм|so'm|(?:^|\s)сум(?:\s|$)|оплат|зарплат/u.test(t)) return 'narx';
-  const hajm = /^кол\.?$|кол-?\s*-?\s*во|^к-?\s?во(?!\p{L})|количеств|об[ъь]?ем|(?:^|\s)(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони)|^(?:qty|quantity|volume)/u.test(t);
+  if (/наименован|^наимен|(?:^|\s)(?:ish|иш)(?:lar|лар)?(?:ning|нинг)?\s+(?:nom|ном|tur|тур)|(?:^|\s)(?:nomi|номи|nomlanishi|номланиши)(?:$|[\s,/(])|вид\p{L}?\s+работ|перечень\s+работ|состав\s+работ|описание\s+работ|^(?:работ[аы]|описание|ishlar|ишлар|bajariladigan ish\p{L}*|бажариладиган иш\p{L}*|name|description|позиция|ish|иш|конструкци[яи]|элемент\p{L}*|конструктивн\p{L}* элемент\p{L}*|мероприят\p{L}*.*|(?:необходимые|требуемые) работы|наименование мероприят\p{L}*)$/u.test(t)) return 'nom';
+  if (/^(?:rate|amount|price|unit price|total price|cost|sum)$|цена|расценк|тариф|стоимост|сумм|(?:^|\s)(?:narx|нарх|summa|qiymat|қиймат|baho|баҳо)|руб|сўм|so'm|(?:^|\s)сум(?:\s|$)|оплат|зарплат/u.test(t)) return 'narx';
+  const hajm = /^кол\.?$|кол-?\s*-?\s*во|^к-?\s?во(?!\p{L})|количеств|об[ъь]?ем|(?:^|\s)(?:hajm|ҳажм|хажм|miqdor|миқдор|микдор|soni|сони)|^(?:qty|quantity|volume|ob'?yom|obem)/u.test(t);
   if (/на\s*ед|на единицу|birligi(?:ga)? bo'yicha|(?:^|\s)(?:расход|norma|норма)(?:\s|$)/u.test(t)) return hajm || !birlik ? 'norma' : 'birlik';
   // «Кол-во слоёв», «Количество этажей», «Qatlam soni»: hajm emas, necha marta takrorlanishi.
   if (hajm && KARRA.test(t)) return null;
@@ -114,7 +114,9 @@ export function kopaytmaOl(s: string): number | null {
 export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   const tur = matnlar.map(ustunTuri);
   const bir = (t: UstunTuri) => tur.indexOf(t);
-  const nom = bir('nom');
+  // «Конструкция | Дефект | Мероприятия по устранению»: ish nomi — bajariladigan ish yozilgan ustun.
+  const ishUst = matnlar.findIndex((m, i) => tur[i] === 'nom' && /мероприят|работ|(?<!\p{L})(?:ish|иш)/u.test(soz(m)));
+  const nom = ishUst >= 0 ? ishUst : bir('nom');
   const narxBor = tur.includes('narx');
   // Yolg'iz «всего/jami»: pul ustunlari bo'lsa summa, aks holda jami miqdor.
   const hajmlar = tur.flatMap((t, i) => (t === 'hajm' || (t === 'jami' && (!narxBor || tur[i - 1] === 'hajm')) ? [i] : []));
@@ -125,7 +127,9 @@ export function ustunlarniAjrat(matnlar: readonly string[]): Ustunlar | null {
   if (nom < 0 ? !(birlik >= 0 && hajmlar.length) : turlar.size < 2) return null;
   const jami = hajmlar.find(i => JAMI_SOZ.test(soz(matnlar[i])));
   const loyiha = hajmlar.find(i => LOYIHA_SOZ.test(soz(matnlar[i])));
-  const hajm = jami ?? loyiha ?? hajmlar.find(i => !/в день|в месяц|за смен|kuniga|кунига|на ед/u.test(soz(matnlar[i]))) ?? hajmlar[0] ?? -1;
+    // Birlik ustuni yo'q: «Кол-во | Объем, м3» da birligi yozilgani hajm, ikkinchisi elementlar soni.
+  const birlikli = birlik < 0 && hajmlar.length > 1 ? hajmlar.filter(i => /^м[23]$/.test(birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(toza(matnlar[i]))?.[1])?.birlik ?? '')) : [];
+  const hajm = jami ?? loyiha ?? (birlikli.length === 1 ? birlikli[0] : undefined) ?? hajmlar.find(i => !/в день|в месяц|за смен|kuniga|кунига|на ед/u.test(soz(matnlar[i]))) ?? hajmlar[0] ?? -1;
   // Tanlangan ustun faqat bir qavatniki («Подвал | 1 этаж | Чердак»): yonidagi nomi notanish ustunlar ham shu ishning bo'laklari bo'lishi mumkin.
   const qavat = hajm >= 0 && /(?:этаж|эт\.?|qavat|қават|кават)$/u.test(soz(matnlar[hajm]));
   // Tanlangan ustun «остаток», «выполнено», «факт»: yonidagi nomi notanish son asosiy miqdor bo'lishi mumkin.
@@ -218,6 +222,9 @@ export function begonaUstunlar(rows: readonly (readonly Xom[])[], u: Ustunlar): 
     if (BEZARAR_USTUN.test(s) || !v.length || v.filter(x => ishoraliSon(x) != null).length < v.length / 2) return;
     boshqa.push(c);
   });
+  // «Длина | Ширина | Высота | Кол-во | Объем, м3»: soni ham ko'paytuvchi, alohida hajm emas.
+  const soni = olchamlar.length && u.birlik < 0 ? u.hajmBoshqa.filter(i => /^(?:кол|к-?\s?во|soni|сони|qty)/u.test(soz(u.nomlar[i])) && !birlikOl(/[,(]\s*([^,()]+?)\)?$/.exec(u.nomlar[i])?.[1])) : [];
+  if (soni.length) { olchamlar.push(...soni); u = { ...u, hajmBoshqa: u.hajmBoshqa.filter(i => !soni.includes(i)) }; }
   return boshqa.length || olchamlar.length ? { ...u, hajmBoshqa: [...u.hajmBoshqa, ...boshqa], olchamlar } : u;
 }
 
