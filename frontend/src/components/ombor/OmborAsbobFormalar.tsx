@@ -1,10 +1,11 @@
 /** Asboblar bo'limining oynalari: berish, qaytarish/topshirish, karta, bitta asbob harakati. Bir xil ma'lumot = bir xil operation_id (qayta bosish ikkinchi yozuv yaratmaydi). */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Camera, ShieldAlert, X } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { t, tilOl } from '../../i18n/til';
 import { OpsOyna } from '../kompaniya-ops/OpsUi';
 import { OmborTanlov } from './OmborTanlov';
 import { asbobNomi, asbobXatoMatni, kun, useYuborish, type AsbobServis } from './ombor-asbob-umumiy';
+import { AsbobFoto as Foto } from './AsbobFoto';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import {
   asbobKategoriyalari, butunSon, lotKaliti, mumkinHarakatlar, olchovmi, qaytarishQatorlari, sababKerak,
@@ -26,15 +27,6 @@ const Tugmalar = ({ onYop, band, taqiq, nom, bajar }: { onYop: () => void; band:
   <button type="button" className="fz-btn min-h-[48px] px-4" onClick={onYop} disabled={band}>{t('Bekor qilish')}</button>
   <button type="button" className="fz-btn fz-btn--primary min-h-[48px] px-4" disabled={taqiq || band} onClick={bajar}>{band ? t('Yozilmoqda…') : nom}</button>
 </>;
-/** Asbob holati fotosi: telefonda kamera ochiladi, ixtiyoriy. */
-function Foto({ fayl, band, onFayl }: { fayl: File | null; band: boolean; onFayl: (f: File | null) => void }) {
-  return <div className="flex min-w-0 items-center gap-2 text-[13px]">
-    <label className="fz-btn min-h-[48px] cursor-pointer"><Camera size={16} aria-hidden="true" />{fayl ? t('Boshqa foto') : t('Foto olish (ixtiyoriy)')}
-      <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={band} onChange={(e) => { const f = e.target.files?.[0]; if (f) onFayl(f); e.target.value = ''; }} /></label>
-    {fayl && <><span className="min-w-0 flex-1 truncate" data-testid="asbob-foto">{fayl.name}</span>
-      <button type="button" className="fz-btn fz-btn--icon min-h-[44px] min-w-[44px]" aria-label={t('Fotoni olib tashlash')} disabled={band} onClick={() => onFayl(null)}><X size={16} /></button></>}
-  </div>;
-}
 const xodimVariant = (l: readonly AsbobXodim[]) => l.map((x) => ({ value: String(x.kadr_id), label: x.lavozim ? `${x.ism} — ${x.lavozim}` : x.ism }));
 const obyektVariant = (l: readonly Nomli[]) => [{ value: '', label: t('Obyekt ko‘rsatilmasin') }, ...l.map((o) => ({ value: String(o.id), label: o.nom }))];
 const SANA = /^\d{4}-\d{2}-\d{2}$/;

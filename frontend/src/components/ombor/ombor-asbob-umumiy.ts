@@ -3,14 +3,8 @@ import { useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import { omborXatoMatni } from './ombor-xato';
 import { yangiOperationId } from '../../api/supabase';
-import { hujjatYukla } from '../../api/t2-hujjat-canonical';
+import { asbobFotoYukla } from './AsbobFoto';
 import { asbobKadr, asbobKimda, asbobRoyxat, asbobTarix, asbobYoz, type AsbobXato } from '../../api/t2-ombor-asbob';
-
-/** Holat fotosi avval hujjatlar reestriga tushadi, asbob yozuvi uning raqamini oladi. */
-export async function asbobFotoYukla(fayl: File, p: { kompaniyaId: number; obyektId: number | null }): Promise<{ ok: true; id: number } | { ok: false; xato: string }> {
-  const r = await hujjatYukla({ file: fayl, kompaniyaId: p.kompaniyaId, obyektId: p.obyektId, documentType: 'hujjat' });
-  return r.ok ? { ok: true, id: r.data.document_id } : { ok: false, xato: r.xato || t('Foto yuklanmadi') };
-}
 
 export type AsbobServis = { royxat: typeof asbobRoyxat; kimda: typeof asbobKimda; tarix: typeof asbobTarix; kadr: typeof asbobKadr; yoz: typeof asbobYoz; operationId: () => string; foto: typeof asbobFotoYukla };
 export const ASBOB_SERVIS: AsbobServis = { royxat: asbobRoyxat, kimda: asbobKimda, tarix: asbobTarix, kadr: asbobKadr, yoz: asbobYoz, operationId: yangiOperationId, foto: asbobFotoYukla };
