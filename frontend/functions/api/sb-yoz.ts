@@ -470,8 +470,9 @@ const AMALLAR = {
   zayavka_xarid_keldi_v1: { rpc: 't2_zayavka_xarid_keldi_v1' },
   zayavka_xarid_tolandi_v1: { rpc: 't2_zayavka_xarid_tolandi_v1' },
   zayavka_xarid_bekor_v1: { rpc: 't2_zayavka_xarid_bekor_v1' },
-  /* 20270303131000: kelgan xarid kirimini qaytarish va so'rovni smeta qatoriga ixtiyoriy bog'lash. */
+  /* 20270303131000: kelgan xarid kirimini qaytarish, «To'landi» belgisini qaytarish va so'rovni smeta qatoriga ixtiyoriy bog'lash. */
   zayavka_xarid_storno_v1: { rpc: 't2_zayavka_xarid_storno_v1' },
+  zayavka_xarid_tolov_bekor_v1: { rpc: 't2_zayavka_xarid_tolov_bekor_v1' },
   zayavka_qator_bogla_v1: { rpc: 't2_zayavka_qator_bogla_v1' },
   fakt_belgila_v2: { rpc: 't2_fakt_belgila_v2' },
   fakt_belgila: { rpc: 't2_fakt_belgila' },
@@ -4001,7 +4002,7 @@ export const onRequestPost: PagesFunction<{
        warehouse.receive, accounting.write), tenant va holat qoidalari RPC ichida. */
     } else if (amal === 'zayavka_sorov_v1' || amal === 'zayavka_tasdiq_v1' || amal === 'zayavka_xarid_oldim_v1'
         || amal === 'zayavka_xarid_keldi_v1' || amal === 'zayavka_xarid_tolandi_v1' || amal === 'zayavka_xarid_bekor_v1'
-        || amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_qator_bogla_v1') {
+        || amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_xarid_tolov_bekor_v1' || amal === 'zayavka_qator_bogla_v1') {
       const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const kid = Number(so.kompaniya_id);
       const opId = String(so.operation_id || '');
@@ -4038,7 +4039,7 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'zayavka_xarid_tolandi_v1') {
         if (!butun(so.xarid_id)) return Response.json({ ok: false, error: 'Xarid kerak.' }, { status: 400 });
         yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_izoh: matn(so.izoh, 1000) };
-      } else if (amal === 'zayavka_xarid_storno_v1') {
+      } else if (amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_xarid_tolov_bekor_v1') {
         // Sabab kesilmaydi: uzun yoki qisqa bo'lsa RPC aniq kod bilan rad etadi.
         if (!butun(so.xarid_id) || typeof so.sabab !== 'string') return Response.json({ ok: false, error: 'Xarid va sabab kerak.' }, { status: 400 });
         yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_sabab: so.sabab.trim().slice(0, 2000) };
@@ -4502,8 +4503,13 @@ export const onRequestPost: PagesFunction<{
         : code === '42501' ? 'Bu amal uchun ruxsat yo‘q.'
         : 'Qator yaratilmadi. Bog‘lanish, tartib va kiritilgan ma’lumotlarni tekshiring.' }, { status: code === '42501' ? 403 : 409 });
     }
+    /* Korzinka qaytarilgan xarid kirimini tiriltirmaydi va o'chirmaydi, xaridga bog'langan kirimni esa o'ziga olmaydi (20270303131000 triggeri). */
+    if (!r.ok && /^(korzinkaga_tashlash|korzinkadan_tiklash|butunlay_ochirish)$/.test(amal)) {
+      if (matn.includes('KIRIM_QAYTARILGAN')) return Response.json({ ok: false, code: 'KIRIM_QAYTARILGAN', error: 'Bu kirim «Xarid» bo‘limida bekor qilingan: uni tiklab ham, o‘chirib ham bo‘lmaydi. Mol kelgan bo‘lsa «Xarid» da qayta qabul qiling.' }, { status: 409 });
+      if (matn.includes('KIRIM_XARIDDAN')) return Response.json({ ok: false, code: 'KIRIM_XARIDDAN', error: 'Bu kirim xaridga bog‘langan. Uni «Xarid» → «Kelgan xaridlar» da «Kirimni bekor qilish» bilan qaytaring.' }, { status: 409 });
+    }
     /* Xarid kirimini qaytarish / smeta bog'i: migratsiya (20270303131000) hali qo'llanmagan — FUNKSIYA_YOQ (UI sababini aytadi, qolgani ishlaydi). */
-    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_qator_bogla_v1')) {
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && (amal === 'zayavka_xarid_storno_v1' || amal === 'zayavka_xarid_tolov_bekor_v1' || amal === 'zayavka_qator_bogla_v1')) {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Bu amal serverda hali yoqilmagan (server yangilanmagan).' }, { status: 501 });
     }
     /* Xarid oddiy yo'li: migratsiya (20270212009300) hali qo'llanmagan bo'lsa — tushunarli kod, xom matn qaytmaydi. */

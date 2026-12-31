@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 // Faqat sintetik ma'lumot. t2-xarid-storno klienti haqiqiy: faqat tarmoq (yozAmali, fetch) mock.
-const m = vi.hoisted(() => ({ navbat: vi.fn(), yoz: vi.fn(), oqi: vi.fn(), qatorlar: vi.fn() }));
+const m = vi.hoisted(() => ({ navbat: vi.fn(), yoz: vi.fn(), oqi: vi.fn(), qatorlar: vi.fn(), sora: vi.fn() }));
+vi.mock('../../umumiy/ui/Tasdiq', async (asl) => ({ ...(await asl<Record<string, unknown>>()), matnSora: m.sora }));
 vi.mock('../../api/t2-xarid', () => ({ xaridNavbatOl: m.navbat, navbatJami: () => 1, materialSora: vi.fn(), xaridBekor: vi.fn(), xaridKeldi: vi.fn(), xaridOldim: vi.fn(), xaridTolandi: vi.fn(), zayavkaTasdiq: vi.fn() }));
 vi.mock('../../api/supabase', async (asl) => ({ ...(await asl<Record<string, unknown>>()), yozAmali: m.yoz, yangiOperationId: () => 'op-1' }));
 vi.mock('../../api/vaqtli-fetch', async (asl) => ({ ...(await asl<Record<string, unknown>>()), vaqtliOqish: m.oqi }));
@@ -44,7 +45,7 @@ async function oynagacha() {
 describe('Xarid — kelgan kirimni bekor qilish', () => {
   it('oqibat aytiladi, sababsiz bosilmaydi; tasdiqdan keyin yoziladi va ro‘yxat yangilanadi', async () => {
     m.navbat.mockResolvedValue(navbat({ qabul: true })); server({ zayavka_kirimlar_v1: KIRIMLAR });
-    m.yoz.mockResolvedValue({ ok: true, miqdor: 5, birligi: 't', qoldiq_keyin: 2, zayavka_holat: 'ordered', nazorat_bekor: true, tolangan: true });
+    m.yoz.mockResolvedValue({ ok: true, miqdor: 5, birligi: 't', qoldiq_keyin: 2, zayavka_holat: 'ordered', nazorat_bekor: true, xarid_oldin: 10, xarid_miqdor: 6 });
     const oyna = await oynagacha();
     expect(within(oyna).getByTestId('storno-oqibat').textContent).toContain('5 t «Sinov obyekt»');
     const ha = within(oyna).getByRole('button', { name: 'Ha, kirimni bekor qilish' }) as HTMLButtonElement;
@@ -54,7 +55,7 @@ describe('Xarid — kelgan kirimni bekor qilish', () => {
     fireEvent.click(ha);
     await waitFor(() => expect(m.yoz).toHaveBeenCalledWith({ amal: 'zayavka_xarid_storno_v1', kompaniya_id: 1, xarid_id: 9, sabab: 'boshqa mol kelgan', operation_id: 'op-1' }));
     const holat = await screen.findByText(/obyekt omborida 2 t qoldi/);
-    expect(holat).toBeTruthy(); expect(screen.getByText(/«to‘landi» deb belgilangan, belgi o‘zgarmadi/)).toBeTruthy();
+    expect(holat).toBeTruthy(); expect(screen.getByText(/Xarid miqdori 10 t emas, endi 6 t/)).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(m.navbat.mock.calls.length).toBeGreaterThan(1));
   });
@@ -80,6 +81,26 @@ describe('Xarid — kelgan kirimni bekor qilish', () => {
   it('qabul huquqi yo‘q odamda bo‘lim ko‘rinmaydi', async () => {
     m.navbat.mockResolvedValue(navbat({}, [z])); render(<Xarid />);
     await screen.findByTestId('meniki-karta'); expect(screen.queryByTestId('kelgan-xaridlar')).toBeNull(); expect(m.oqi).not.toHaveBeenCalled();
+  });
+});
+
+describe('Xarid — to‘lov belgisini qaytarish (buxgalter)', () => {
+  const TOLANGAN = { ok: true, jami: 1, xaridlar: [{ id: 9, zayavka_id: 20, obyekt: 'Sinov obyekt', nomi: 'Sinov sement', birligi: 't', miqdor: 5, narx: null, summa: null, yetkazuvchi: 'Alfa', holat: 'keldi', tolandi: '2026-12-21T05:00:00Z' }] };
+  it('sabab so‘raladi, keyin yoziladi va navbat yangilanadi; noma‘lum summa «—»', async () => {
+    m.navbat.mockResolvedValue(navbat({ tolov: true })); server({ zayavka_tolangan_v1: TOLANGAN }); m.yoz.mockResolvedValue({ ok: true });
+    m.sora.mockResolvedValueOnce(null).mockResolvedValueOnce('xat').mockResolvedValueOnce(' boshqa xarid edi ');
+    render(<Xarid />); fireEvent.click(await screen.findByRole('button', { name: 'To‘langan xaridlar' }));
+    const karta = await screen.findByTestId('tolangan-karta'); expect(karta.textContent).toContain('— so‘m'); expect(karta.textContent).not.toContain('0 so‘m');
+    const tugma = within(karta).getByRole('button', { name: 'To‘lov belgisini qaytarish' });
+    fireEvent.click(tugma); await waitFor(() => expect(m.sora).toHaveBeenCalledTimes(1)); fireEvent.click(tugma); await waitFor(() => expect(m.sora).toHaveBeenCalledTimes(2)); expect(m.yoz).not.toHaveBeenCalled();
+    fireEvent.click(tugma); await waitFor(() => expect(m.yoz).toHaveBeenCalledWith({ amal: 'zayavka_xarid_tolov_bekor_v1', kompaniya_id: 1, xarid_id: 9, sabab: 'boshqa xarid edi', operation_id: 'op-1' }));
+    await waitFor(() => expect(m.navbat.mock.calls.length).toBeGreaterThan(1));
+  });
+  it('to‘lov huquqi yo‘q odamda bo‘lim ko‘rinmaydi; to‘langan xarid stornosi buxgalterga yo‘llaydi', async () => {
+    m.navbat.mockResolvedValue(navbat({ qabul: true })); server({ zayavka_kirimlar_v1: KIRIMLAR }); m.yoz.mockResolvedValue({ ok: false, code: 'TOLANGAN' });
+    const oyna = await oynagacha(); expect(screen.queryByTestId('tolangan-xaridlar')).toBeNull();
+    fireEvent.change(within(oyna).getByRole('textbox'), { target: { value: 'boshqa mol kelgan' } }); fireEvent.click(within(oyna).getByRole('button', { name: 'Ha, kirimni bekor qilish' }));
+    expect((await within(oyna).findByRole('alert')).textContent).toContain('Avval buxgalter');
   });
 });
 

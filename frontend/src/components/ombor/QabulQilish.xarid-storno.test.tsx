@@ -23,7 +23,7 @@ describe('QabulQilish — xarid kirimini qaytarish', () => {
     const yozildi = vi.fn();
     m.navbat.mockResolvedValue({ ok: true, natija: { imkon: { qabul: true }, kelishi: [{ id: 9, zayavka_id: 4, obyekt_id: 3, nomi: 'Sement', birligi: 't', miqdor: 5, narx: 100, yetkazuvchi: 'Alfa' }] } });
     m.keldi.mockResolvedValue({ ok: true, javob: { harakat_id: 55 } });
-    m.storno.mockResolvedValueOnce({ ok: false, code: 'FUNKSIYA_YOQ', javob: {} }).mockResolvedValue({ ok: true, takror: false, miqdor: 5, birligi: 't', qoldiqKeyin: 0, zayavkaHolat: 'ordered', nazoratBekor: true, tolangan: false });
+    m.storno.mockResolvedValueOnce({ ok: false, code: 'FUNKSIYA_YOQ', javob: {} }).mockResolvedValue({ ok: true, takror: false, miqdor: 5, birligi: 't', qoldiqKeyin: 0, zayavkaHolat: 'ordered', nazoratBekor: true, xaridOldin: 5, xaridMiqdor: 5 });
     render(<QabulQilish kompaniyaId={1} skladId={2} skladNomi="Sklad" boshObyektId={3} onYozildi={yozildi} />);
     fireEvent.click(await screen.findByRole('button', { name: /Sement — 5 t · Alfa/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Qabul qildim' }));

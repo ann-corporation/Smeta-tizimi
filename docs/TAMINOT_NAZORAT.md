@@ -72,7 +72,10 @@ Xulosa: narxning yo'qligi intizom muammosi emas. Kirimlarning asosiy qismi kelad
 ### 2.1. Xarid kirimini qaytarish va zanjir (`20270303131000`, hech qayerda qo'llanmagan)
 
 - `t2_zayavka_xarid_storno_v1` (`warehouse.receive`, sabab majburiy): «Keldi» ning teskarisi bitta tranzaksiyada. Teskari harakat, obyekt qoldig'i, kirish nazorati, so'rovning yetkazilgan miqdori va holati qaytadi; xarid yana `olindi`. Asl harakat o'chirilmaydi, qaytarilgan kirimlar `t2_zayavka_xarid.storno_tarix` da turadi. 0-bo'lim 5-qoidasiga ko'ra shu kirimning amaldagi narx kuzatuvi ham bekor bo'ladi.
-- Rad etiladi: qoldiq yetmaydi, oy yopiq, qarz yoki provodka bor, ish jurnali yoki laboratoriya protokoli bog'langan, moddiy javobgar shaxs tasdiqlagan, so'rov yopilgan. Har birida keyingi qadam `lib/xarid-storno.ts` da.
+- Kam kelgan xaridning yetishmagani boshqa xarid bilan olingan bo'lsa, qaytarilgan xarid miqdori so'rovning qolganigacha tushadi (avvalgisi `storno_tarix.xarid_miqdor` da): kutilayotgan jami so'ralgandan oshmaydi.
+- `t2_zayavka_xarid_tolov_bekor_v1` (`accounting.write`, sabab majburiy): «To'landi» belgisini qaytaradi, pul yozuvi yaratmaydi va o'chirmaydi. To'langan xarid kirimi qaytarilmaydi (`TOLANGAN`): avval buxgalter belgini qaytaradi. Ro'yxat: `t2_zayavka_tolangan_v1`.
+- Korzinka: qaytarilgan kirim `t2_korzinka` da ko'rinmaydi, tiklanmaydi va butunlay o'chirilmaydi; xaridga bog'langan faol kirim korzinkaga tashlanmaydi. Qoida bazada (`t2_sklad_harakat` trigger), shlyuz faqat gapini aytadi.
+- Rad etiladi: to'langan, qoldiq yetmaydi, oy yopiq, qarz yoki provodka bor, ish jurnali yoki laboratoriya protokoli bog'langan, moddiy javobgar shaxs tasdiqlagan, so'rov yopilgan. Har birida keyingi qadam `lib/xarid-storno.ts` da.
 - `t2_zayavka_zanjir_v1` (faqat o'qish): smeta qatori → xarid / buyurtma → ombor kirimi → M-29. Faqat yozilgan bog'lar; nomdan taxmin yo'q, yo'q bo'g'in `null`. M-29 smeta qatori bo'yicha ko'rinadi: qaysi kirimdan sarflangani bazada yozilmaydi.
 - `t2_zayavka_qator_bogla_v1` (`procurement.write`): so'rovni smeta qatoriga ixtiyoriy bog'lash (`t2_erp_taminot.smeta_qator_id`). Smeta o'zgarmaydi.
 

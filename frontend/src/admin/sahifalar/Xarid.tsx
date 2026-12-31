@@ -16,6 +16,7 @@ import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { HujjatdanToldirish } from '../../components/ombor/HujjatdanToldirish';
 import { OmborHujjatTugma } from '../../components/ombor/OmborHujjatTugma';
+import { TolanganXaridlar } from '../../components/ombor/TolanganXaridlar';
 import { KelganXaridlar } from '../../components/ombor/KelganXaridlar';
 import { XaridZanjir } from '../../components/ombor/XaridZanjir';
 import { buyurtmaModeli, zayavkaModeli } from '../../lib/ombor-hujjat/model';
@@ -129,6 +130,7 @@ export default function Xarid() {
               {n.tolash.map((x) => <TolashKarta key={x.id} x={x} kompaniyaId={kid} band={band} bajar={bajar} />)}
             </Bolim>
           )}
+          {n.imkon.tolov && <TolanganXaridlar kompaniyaId={kid} yangilash={n} onOzgardi={() => void yukla()} />}
           {n.meniki.length > 0 && (
             <Bolim nom={t('Mening so‘rovlarim')} soni={n.jami.meniki}>
               <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} boglash={n.imkon.xarid} xaridBor={[...n.kelishi, ...n.tolash].some((x) => x.zayavka_id === z.id)} band={band} bajar={bajar} />} />

@@ -26,6 +26,9 @@ export function stornoRadMatni(r: Rad): string {
     case 'MJSH_TASDIQLAGAN': return t('Moddiy javobgar shaxs bu kirimni tasdiqlagan, shuning uchun qaytarib bo‘lmaydi. Farqni u va buxgalter bilan dalolatnomada rasmiylashtiring.');
     case 'ZAYAVKA_YOPILGAN': return t('So‘rov yopilgan: uning kirimi qaytarilmaydi. Kerak bo‘lsa yangi so‘rov yuboring.');
     case 'KIRIM_ALLAQACHON_BEKOR': return t('Bu kirim allaqachon bekor qilingan. Ro‘yxatni yangilang.');
+    case 'TOLANGAN': return t('Xarid «to‘landi» deb belgilangan. Avval buxgalter «Xarid» → «To‘langan xaridlar» da to‘lov belgisini qaytarsin, keyin kirimni bekor qiling.');
+    case 'KIRIM_KORZINKADA': return t('Bu kirim korzinkada turibdi. Avval uni korzinkadan tiklang, keyin shu yerda bekor qiling.');
+    case 'SOROV_TOLGAN': return t('So‘ralgan {n} {b} boshqa xaridlar bilan to‘liq olingan: bu kirim qaytarilsa ortiqcha xarid paydo bo‘ladi. Avval ortiqcha xaridni bekor qiling.', { n: n(j.soralgan), b: String(j.birligi ?? '') });
     case 'KIRIM_YOQ': return t('Bu xarid hali kelmagan, qaytariladigan kirim yo‘q. Kerak bo‘lsa «Xaridni bekor qilish» ni bosing.');
     case 'HOLAT_NOTOGRI': return t('Bu xarid bekor qilingan, kirimi yo‘q. Ro‘yxatni yangilang.');
     case 'KIRIM_TOPILMADI': return t('Ombordagi kirim yozuvi topilmadi. Sahifani yangilang; takrorlansa administratorga ayting.');
@@ -51,6 +54,16 @@ export function oqishRadMatni(r: Rad): string {
   return umumiyRad(r);
 }
 
+/** «To'landi» belgisini qaytarish. */
+export function tolovBekorRadMatni(r: Rad): string {
+  switch (r.code) {
+    case 'TOLANMAGAN': return t('Bu xaridda to‘lov belgisi yo‘q. Ro‘yxatni yangilang.');
+    case 'SABAB_QISQA': return t('Sababni yozing (kamida {n} belgi).', { n: SABAB_KAMIDA });
+    case 'FUNKSIYA_YOQ': return t('Bu amal serverda hali yoqilmagan (server yangilanmagan). Qolgan amallar ishlayveradi.');
+    default: return umumiyRad(r);
+  }
+}
+
 function umumiyRad(r: Rad): string {
   switch (r.code) {
     case 'PERMISSION_DENIED': case 'FORBIDDEN': return t('Bu amal uchun ruxsatingiz yo‘q. Rahbardan so‘rang.');
@@ -67,6 +80,7 @@ export function stornoTayyorGaplari(r: StornoTayyor, nomi: string): string[] {
     t('«{nom}» kirimi bekor qilindi: obyekt omborida {q} {b} qoldi.', { nom: nomi, q: n(r.qoldiqKeyin), b: r.birligi }),
     r.zayavkaHolat === 'cancelled' ? t('So‘rovning o‘zi bekor qilinganligicha qoldi.') : t('Xarid yana kutilayotganlar ro‘yxatida.'),
     ...(r.nazoratBekor ? [t('Kirish nazorati yozuvi ham bekor qilindi.')] : []),
-    ...(r.tolangan ? [t('Diqqat: xarid «to‘landi» deb belgilangan, belgi o‘zgarmadi. Pul qaytishini buxgalter bilan hal qiling.')] : []),
+    ...(r.xaridOldin != null && r.xaridMiqdor != null && r.xaridMiqdor < r.xaridOldin
+      ? [t('Xarid miqdori {a} {b} emas, endi {c} {b}: qolgani boshqa xarid bilan olingan.', { a: n(r.xaridOldin), c: n(r.xaridMiqdor), b: r.birligi })] : []),
   ];
 }

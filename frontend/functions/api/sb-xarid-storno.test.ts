@@ -23,6 +23,8 @@ const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key'
 const OP = '22222222-2222-4222-8222-222222222222';
 const IZIN: Record<string, string[]> = {
   omborchi: ['company.read', 'object.read', 'document.read', 'warehouse.read', 'warehouse.receive'],
+  bugalter: ['company.read', 'object.read', 'document.read', 'accounting.read', 'accounting.write'],
+  rahbar: ['company.read', 'object.read', 'document.read', 'document.write'],
   taminotchi: ['company.read', 'object.read', 'document.read', 'procurement.read', 'procurement.write'],
   kuzatuvchi: ['company.read', 'object.read', 'document.read'],
 };
@@ -49,17 +51,20 @@ async function chaqir(qayer: 'yoz' | 'oqi', body: unknown, { rol = 'omborchi', r
 }
 const PGRST202 = { rpcStatus: 404, rpcJavob: { code: 'PGRST202', message: 'Could not find the function' } };
 const STORNO = { amal: 'zayavka_xarid_storno_v1', kompaniya_id: 17, operation_id: OP, xarid_id: 9, sabab: ' boshqa mol kelgan ' };
+const TOLOV = { amal: 'zayavka_xarid_tolov_bekor_v1', kompaniya_id: 17, operation_id: OP, xarid_id: 9, sabab: ' xato belgi ' };
 const BOGLA = { amal: 'zayavka_qator_bogla_v1', kompaniya_id: 17, operation_id: OP, zayavka_id: 4, qator_id: 301 };
 
 describe('ruxsat reyestri', () => {
   it('RPC ichidagi capability bilan bir xil', () => {
     expect(writeCommandPermission('zayavka_xarid_storno_v1')).toBe('warehouse.receive');
     expect(writeCommandPermission('zayavka_qator_bogla_v1')).toBe('procurement.write');
-    for (const s of ['zayavka_zanjir_v1', 'zayavka_kirimlar_v1']) expect(dataPermission(s, false, {})).toBe('document.read');
+    expect(writeCommandPermission('zayavka_xarid_tolov_bekor_v1')).toBe('accounting.write');
+    for (const s of ['zayavka_zanjir_v1', 'zayavka_kirimlar_v1', 'zayavka_tolangan_v1']) expect(dataPermission(s, false, {})).toBe('document.read');
     const tana = (fn: string) => SQL.slice(SQL.indexOf(`function public.${fn}(`)).split('$function$')[1];
     expect(tana('t2_zayavka_xarid_storno_v1')).toContain("t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'warehouse.receive')");
     expect(tana('t2_zayavka_qator_bogla_v1')).toContain("t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'procurement.write')");
     expect(tana('t2_zayavka_kirimlar_v1')).toContain("t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'warehouse.receive')");
+    for (const f of ['t2_zayavka_xarid_tolov_bekor_v1', 't2_zayavka_tolangan_v1']) expect(tana(f)).toContain("t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'accounting.write')");
   });
 });
 
@@ -69,6 +74,16 @@ describe('yozish shlyuzi', () => {
     expect(res.status).toBe(200); expect(json).toMatchObject({ ok: true, holat: 'olindi' });
     expect(rpc).toEqual([{ fn: 't2_zayavka_xarid_storno_v1', args: { p_actor_id: 7, p_kompaniya_id: 17, p_operation_id: OP, p_xarid_id: 9, p_sabab: 'boshqa mol kelgan' } }]);
     expect(Object.keys(rpc[0].args).sort()).toEqual(imzo('t2_zayavka_xarid_storno_v1').hammasi);
+  });
+  it('to‘lov belgisini qaytarish: faqat buxgalter, argumentlar migratsiya imzosi bilan bir xil', async () => {
+    const { rpc } = await chaqir('yoz', TOLOV, { rol: 'bugalter' });
+    expect(rpc).toEqual([{ fn: 't2_zayavka_xarid_tolov_bekor_v1', args: { p_actor_id: 7, p_kompaniya_id: 17, p_operation_id: OP, p_xarid_id: 9, p_sabab: 'xato belgi' } }]);
+    expect(Object.keys(rpc[0].args).sort()).toEqual(imzo('t2_zayavka_xarid_tolov_bekor_v1').hammasi);
+    expect((await chaqir('yoz', TOLOV, { rol: 'bugalter', ...PGRST202 })).json).toMatchObject({ ok: false, code: 'FUNKSIYA_YOQ' });
+  });
+  it.each([['korzinkadan_tiklash', 'KIRIM_QAYTARILGAN'], ['butunlay_ochirish', 'KIRIM_QAYTARILGAN'], ['korzinkaga_tashlash', 'KIRIM_XARIDDAN']])('korzinka %s: qaytarilgan yoki xaridga bog‘langan kirim — 409 %s va yo‘l-yo‘riq', async (amal, code) => {
+    const { res, json } = await chaqir('yoz', { amal, jadval: 't2_sklad_harakat', id: 55 }, { rol: 'rahbar', rpcStatus: 400, rpcJavob: { code: 'P0001', message: code } });
+    expect(res.status).toBe(409); expect(json).toMatchObject({ ok: false, code }); expect(String(json.error)).toContain('Xarid');
   });
   it('rad kodi va raqamlari ekranga to‘liq yetadi', async () => {
     const { json } = await chaqir('yoz', STORNO, { rpcJavob: { ok: false, code: 'QOLDIQ_YETMAYDI', qoldiq: 2, karantin: 0, kirim: 5, birligi: 't' } });
@@ -92,7 +107,7 @@ describe('yozish shlyuzi', () => {
     expect(res.status).toBe(400); expect(rpc).toHaveLength(0);
   });
   // Har holat alohida test: vakolat keshi (foydalanuvchi bo'yicha) orada tozalanadi.
-  it.each([[STORNO, 'taminotchi'], [STORNO, 'kuzatuvchi'], [BOGLA, 'omborchi'], [BOGLA, 'kuzatuvchi']] as const)('ruxsatsiz rol RPC ga yetmaydi (%#)', async (body, rol) => {
+  it.each([[STORNO, 'taminotchi'], [STORNO, 'kuzatuvchi'], [TOLOV, 'omborchi'], [TOLOV, 'taminotchi'], [BOGLA, 'omborchi'], [BOGLA, 'kuzatuvchi']] as const)('ruxsatsiz rol RPC ga yetmaydi (%#)', async (body, rol) => {
     const { res, rpc } = await chaqir('yoz', body, { rol });
     expect(res.status).toBe(403); expect(rpc).toHaveLength(0);
   });
@@ -125,6 +140,7 @@ describe('o‘qish shlyuzi', () => {
     ['zanjir: so‘rov', { soro: 'zayavka_zanjir_v1', zayavka_id: 4 }, 't2_zayavka_zanjir_v1', { p_zayavka_id: '4' }],
     ['zanjir: smeta qatori', { soro: 'zayavka_zanjir_v1', smeta_qator_id: 301 }, 't2_zayavka_zanjir_v1', { p_qator_id: '301' }],
     ['kirimlar', { soro: 'zayavka_kirimlar_v1' }, 't2_zayavka_kirimlar_v1', {}],
+    ['to‘langanlar', { soro: 'zayavka_tolangan_v1' }, 't2_zayavka_tolangan_v1', {}],
     ['kirimlar: obyekt', { soro: 'zayavka_kirimlar_v1', obyekt_id: 5 }, 't2_zayavka_kirimlar_v1', { p_obyekt_id: '5' }],
   ])('%s: actor sessiyadan, argumentlar imzoda bor', async (_n, body, fn, kut) => {
     const { json, rpc } = await chaqir('oqi', { ...body, kompaniya_id: 17, p_actor_id: 999 });
@@ -140,7 +156,7 @@ describe('o‘qish shlyuzi', () => {
       expect(json.ok).toBe(false); expect(rpc).toHaveLength(0);
     }
   });
-  it.each(['zayavka_zanjir_v1', 'zayavka_kirimlar_v1'])('%s: migratsiya qo‘llanmagan — FUNKSIYA_YOQ', async (soro) => {
+  it.each(['zayavka_zanjir_v1', 'zayavka_kirimlar_v1', 'zayavka_tolangan_v1'])('%s: migratsiya qo‘llanmagan — FUNKSIYA_YOQ', async (soro) => {
     const { json } = await chaqir('oqi', { soro, kompaniya_id: 17, ...(soro === 'zayavka_zanjir_v1' ? { zayavka_id: 4 } : {}) }, PGRST202);
     expect(json).toMatchObject({ ok: false, code: 'FUNKSIYA_YOQ' }); expect(JSON.stringify(json)).not.toContain('Could not find');
   });

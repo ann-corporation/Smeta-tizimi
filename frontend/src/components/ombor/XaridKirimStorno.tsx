@@ -38,7 +38,7 @@ export function XaridKirimStorno({ kompaniyaId, xarid, onYop, onTayyor }: { komp
         <li>{t('{n} {b} «{obyekt}» obyekt ombori qoldig‘idan chiqadi.', { n, b: xarid.birligi, obyekt: xarid.obyekt ?? '—' })}</li>
         <li>{t('Xarid yana «sotib olindi, kelishi kutilmoqda» holatiga qaytadi: to‘g‘ri miqdor bilan qayta qabul qilish yoki xaridni bekor qilish mumkin.')}</li>
         <li>{t('Kirish nazorati yozuvi ham bekor bo‘ladi. Asl kirim o‘chirilmaydi, tarixda «bekor» bo‘lib qoladi.')}</li>
-        <li>{t('Xarid «to‘landi» deb belgilangan bo‘lsa, belgi o‘zgarmaydi.')}</li>
+        <li>{t('Xarid «to‘landi» deb belgilangan bo‘lsa, avval buxgalter to‘lov belgisini qaytaradi.')}</li>
       </ul>
       <label className="block text-[12px] font-medium text-text-dim">{t('Sabab (majburiy)')}
         <textarea value={sabab} maxLength={500} placeholder={t('Masalan: boshqa mol kelgan')} onChange={(e) => { setSabab(e.target.value); setXato(null); }}

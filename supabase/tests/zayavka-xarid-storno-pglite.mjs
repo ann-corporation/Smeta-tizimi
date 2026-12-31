@@ -14,6 +14,7 @@ const { PGlite } = await import(runtime);
 const db = new PGlite();
 const XARID = '../migrations/20270212009300_t2_zayavka_xarid_oddiy_v1';
 const MIG = '../migrations/20270303131000_t2_zayavka_xarid_storno_v1';
+const KORZINKA = '../migrations/20270212003800_t2_korzinka_30kun_v1.sql';
 const oqi = f => readFile(new URL(f, import.meta.url), 'utf8');
 const tanasi = async f => (await oqi(f)).replace(/^begin;\s*$/m, '').replace(/^(commit|rollback);\s*$/m, '');
 const q1 = async (s, p = []) => (await db.query(s, p)).rows[0];
@@ -90,12 +91,37 @@ try {
   }
   await db.exec(`create trigger t2_erp_taminot_touch before update on public.t2_erp_taminot for each row execute function public.t2_procurement_request_touch();`);
   await db.exec(await tanasi(XARID + '.sql'));
+  // Korzinka: ko'rinish haqiqiy migratsiyadan; uch funksiya migratsiyalarda yo'q (bazaviy), shuning uchun prod ta'rifining ombor tarmog'i shu yerda.
+  await db.exec(`alter table public.t2_obyekt add column holat text default 'faol', add column yangilandi timestamptz default now(); alter table public.t2_kontragent add column holat text default 'faol';
+    alter table public.t2_akt add column kompaniya_id bigint, add column raqam text, add column holat text; alter table public.t2_shartnoma add column kompaniya_id bigint, add column raqam text, add column nom text, add column holat text;
+    create table public.t2_shaxsiy_smeta (id bigint primary key, nom text, kompaniya_id bigint, yangilandi timestamptz, holat text); create table public.t2_loyiha (id bigint primary key, nom text, kompaniya_id bigint, holat text);
+    create table if not exists public.t2_aosr (id bigint primary key, raqam text, kompaniya_id bigint, holat text); create table public.t2_arxiv_yozuv (tur text, rid bigint, vaqt timestamptz, kim_id bigint);
+    create function public.t2_korzinkaga_tashlash(p_jadval text, p_id bigint, p_kim text default null) returns jsonb language plpgsql security definer set search_path to 'public', 'extensions', 'pg_temp' as $f$
+    declare v_harakat t2_sklad_harakat%rowtype; begin
+      select * into v_harakat from t2_sklad_harakat where id = p_id and holat = 'faol' for update;
+      if not found then return jsonb_build_object('ok', false, 'error', 'Topilmadi yoki allaqachon korzinkada'); end if;
+      update t2_sklad_qoldiq set qoldiq = qoldiq + (case when v_harakat.operatsiya = 'rasxod' then v_harakat.obyomi else -v_harakat.obyomi end), versiya = versiya + 1, oxirgi_harakat = now()
+       where obyekt_id = v_harakat.obyekt_id and nomi = v_harakat.nomi;
+      update t2_sklad_harakat set holat = 'bekor' where id = p_id; return jsonb_build_object('ok', true); end $f$;
+    create function public.t2_korzinkadan_tiklash(p_jadval text, p_id bigint, p_kim text default null) returns jsonb language plpgsql security definer set search_path to 'public', 'extensions', 'pg_temp' as $f$
+    declare v_harakat t2_sklad_harakat%rowtype; begin
+      select * into v_harakat from t2_sklad_harakat where id = p_id and holat = 'bekor' for update;
+      if not found then return jsonb_build_object('ok', false, 'error', 'Korzinkada topilmadi'); end if;
+      update t2_sklad_qoldiq set qoldiq = qoldiq + (case when v_harakat.operatsiya = 'rasxod' then -v_harakat.obyomi else v_harakat.obyomi end), versiya = versiya + 1, oxirgi_harakat = now()
+       where obyekt_id = v_harakat.obyekt_id and nomi = v_harakat.nomi;
+      update t2_sklad_harakat set holat = 'faol' where id = p_id; return jsonb_build_object('ok', true); end $f$;
+    create function public.t2_butunlay_ochirish(p_jadval text, p_id bigint, p_kim text default null) returns jsonb language plpgsql security definer set search_path to 'public', 'extensions', 'pg_temp' as $f$
+    begin delete from t2_sklad_harakat where id = p_id and holat = 'bekor'; return jsonb_build_object('ok', found); end $f$;`);
+  await db.exec(/create or replace view public\.t2_korzinka as[\s\S]*?;/.exec(await oqi(KORZINKA))[0]);
+  const korzinkaUst = async () => (await db.query(`select column_name c, data_type t from information_schema.columns where table_name='t2_korzinka' order by ordinal_position`)).rows;
+  const korzinkaOldin = { ust: await korzinkaUst(), def: (await q1(`select pg_get_viewdef('public.t2_korzinka'::regclass) d`)).d };
   const oldinFn = (await db.query(`select p.oid::regprocedure::text n, md5(p.prosrc) h from pg_proc p where pronamespace='public'::regnamespace order by 1`)).rows;
   await db.exec(await tanasi(MIG + '.sql'));
   await db.exec(await tanasi(MIG + '.acceptance.sql'));
   const keyinFn = new Map((await db.query(`select p.oid::regprocedure::text n, md5(p.prosrc) h from pg_proc p where pronamespace='public'::regnamespace`)).rows.map(x => [x.n, x.h]));
   for (const f of oldinFn) assert.equal(keyinFn.get(f.n), f.h, `mavjud funksiya o'zgarmagan: ${f.n}`);
   await db.exec(await tanasi(MIG + '.sql'));   // qayta qo'llash xavfsiz
+  assert.deepEqual(await korzinkaUst(), korzinkaOldin.ust, 't2_korzinka ustunlari o\'zgarmagan');
 
   await db.exec(`insert into public.t2_kompaniya values (1,'Quruvchi'),(2,'Begona'),(3,'Yetkazuvchi MChJ');
     insert into public.t2_obyekt values (100,1,'Maktab'),(101,1,'Bog''cha'),(200,2,'Begona obyekt');
@@ -136,7 +162,7 @@ try {
   assert.equal((await r(`public.t2_zayavka_xarid_storno_v1(12,1,$1,'Boshqa mol kelgan',null)`, [x1])).code, 'OPERATION_ID_REQUIRED');
   const v1 = (await zay(z1)).version; const o1 = op();
   const s1 = await storno(x1, 'Boshqa mol kelgan', o1);
-  assert.deepEqual([s1.ok, num(s1.miqdor), num(s1.qoldiq_keyin), s1.zayavka_holat, num(s1.yetkazildi), s1.nazorat_bekor, s1.tolangan], [true, 9, 0, 'ordered', 0, true, false]);
+  assert.deepEqual([s1.ok, num(s1.miqdor), num(s1.qoldiq_keyin), s1.zayavka_holat, num(s1.yetkazildi), s1.nazorat_bekor, num(s1.xarid_oldin), num(s1.xarid_miqdor)], [true, 9, 0, 'ordered', 0, true, 10, 10]);
   assert.equal('iz' in s1, false);
   assert.equal(await qoldiq('Sement M400'), 0);
   const h1 = await q1('select holat, izoh, obyomi::float8 m from public.t2_sklad_harakat where id=$1', [k1.harakat_id]);
@@ -204,15 +230,53 @@ try {
   await vaqtincha('MJSH_TASDIQLAGAN', [`insert into public.t2_sklad_mjsh_kirim (kompaniya_id, obyekt_id, sklad_harakat_id, mjsh_id, hujjat_miqdor, haqiqiy, kim, operation_id) values (1,100,$1,1,100,100,12,$2)`, [h3, op()]], [`delete from public.t2_sklad_mjsh_kirim`]);
   // 5f) yopilgan so'rov
   await vaqtincha('ZAYAVKA_YOPILGAN', [`update public.t2_erp_taminot set status='closed' where id=$1`, [z3]], [`update public.t2_erp_taminot set status='delivered' where id=$1`, [z3]]);
-  // 5g) «To'landi» qaytarishni to'smaydi, belgi qoladi; keyingi «Xaridni bekor qilish» esa yopiq
-  assert.equal((await r(`public.t2_zayavka_xarid_tolandi_v1(13,1,$1,null,$2)`, [x3, op()])).ok, true);
-  const s3 = await storno(x3); assert.equal(s3.ok, true); assert.equal(s3.tolangan, true); assert.equal((await xar(x3)).tolov_holat, 'tolandi');
-  assert.equal((await r(`public.t2_zayavka_xarid_bekor_v1(11,1,$1,'Kerak emas',$2)`, [x3, op()])).code, 'TOLANGAN');
+  // 5g) to'langan xarid: avval buxgalter belgini qaytaradi (sabab bilan, takror xavfsiz), keyin kirim qaytariladi va xarid bekor qilinadi — boshi berk emas.
+  assert.equal((await r(`public.t2_zayavka_xarid_tolandi_v1(13,1,$1,'PP 15',$2)`, [x3, op()])).ok, true);
+  await rad(x3, 'TOLANGAN');
+  const tb = (xid, sabab = 'Boshqa xarid edi', o = op(), a = 13, k = 1) => r(`public.t2_zayavka_xarid_tolov_bekor_v1($1,$2,$3,$4,$5)`, [a, k, xid, sabab, o]);
+  await xato(`select public.t2_zayavka_xarid_tolov_bekor_v1(12,1,$1,'Boshqa xarid edi',$2)`, [x3, op()], /PERMISSION_DENIED/); await xato(`select public.t2_zayavka_xarid_tolov_bekor_v1(21,1,$1,'Boshqa xarid edi',$2)`, [x3, op()], /AZO_EMAS/);
+  assert.equal((await tb(x3, 'xat')).code, 'SABAB_QISQA'); assert.equal((await tb(x3, 'a'.repeat(501))).code, 'IZOH_UZUN'); assert.equal((await tb(999999)).code, 'XARID_TOPILMADI'); assert.equal((await tb(xk)).code, 'TOLANMAGAN');
+  assert.equal((await tb(x3, 'Boshqa xarid edi', null)).code, 'OPERATION_ID_REQUIRED');
+  const tl = await r('public.t2_zayavka_tolangan_v1(13,1)'); assert.deepEqual([tl.jami, tl.xaridlar.length, Number(tl.xaridlar[0].id), tl.xaridlar[0].narx, tl.xaridlar[0].summa], [1, 1, x3, null, null], 'narxi noma\'lum — null, 0 emas');
+  await xato('select public.t2_zayavka_tolangan_v1(12,1)', [], /PERMISSION_DENIED/); await xato('select public.t2_zayavka_tolangan_v1(21,1)', [], /AZO_EMAS/);
+  const ot = op(); assert.equal((await tb(x3, 'Boshqa xarid edi', ot)).ok, true); assert.equal((await tb(x3, 'Boshqa xarid edi', ot)).takror, true); assert.equal((await tb(x3, 'Butunlay boshqa', ot)).code, 'OPERATION_ID_CONFLICT');
+  const xt = await xar(x3); assert.deepEqual([xt.tolov_holat, xt.tolagan, xt.tolandi, xt.tolov_izoh, xt.holat], ['tolanmagan', null, null, null, 'keldi']);
+  assert.match((await q1(`select tafsilot from public.audit where amal='zayavka_xarid_tolov_bekor'`)).tafsilot, /belgilagan=13; .*izoh=PP 15; sabab=Boshqa xarid edi; actor_id=13/);
+  assert.equal((await r('public.t2_zayavka_navbatim_v1(13,1)')).tolash.some(t => Number(t.id) === x3), true, 'xarid yana «To\'lash» ro\'yxatida');
+  const s3 = await storno(x3); assert.equal(s3.ok, true); assert.equal((await r(`public.t2_zayavka_xarid_bekor_v1(11,1,$1,'Kerak emas',$2)`, [x3, op()])).ok, true);
   assert.equal(await qoldiq('G\'isht'), 5, 'boshqa kirim joyida');
+
+  // ── 5h. Korzinka stornoni chetlab o'tolmaydi: qaytarilgan kirim ko'rinmaydi, tirilmaydi, o'chmaydi; faol xarid kirimi korzinkaga tashlanmaydi.
+  const korz = async (amal, id) => { await db.exec('savepoint kz'); try { const j = await r(`public.${amal}('t2_sklad_harakat', $1, 'sinov')`, [id]); await db.exec('release savepoint kz'); return j.ok; }
+    catch (e) { await db.exec('rollback to savepoint kz'); return e.message; } };
+  const korzIdlar = async () => (await db.query(`select id::int from public.t2_korzinka where jadval='t2_sklad_harakat' order by id`)).rows.map(x => x.id);
+  let kzOldin = await surat();
+  assert.equal(await korz('t2_korzinkadan_tiklash', h3), 'KIRIM_QAYTARILGAN'); assert.equal(await korz('t2_butunlay_ochirish', h3), 'KIRIM_QAYTARILGAN');
+  assert.equal(await korz('t2_korzinkaga_tashlash', kk.harakat_id), 'KIRIM_XARIDDAN'); assert.equal(await surat(), kzOldin, 'uchala urinishda hech narsa o\'zgarmadi');
+  assert.deepEqual(await korzIdlar(), [], 'qaytarilgan kirimlar korzinka ro\'yxatida yo\'q');
+  // Xaridga aloqasi yo'q harakatlarda korzinka avvalgidek ishlaydi.
+  const oddiy = Number((await r(`public.t2_skladga_yozish(1,'prixod',100,'mat',current_date,'Oddiy','t',5,null,null,null,null,$1,'x','x')`, [op()])).harakat_id);
+  assert.equal(await korz('t2_korzinkaga_tashlash', oddiy), true); assert.deepEqual(await korzIdlar(), [oddiy]); assert.equal(await korz('t2_korzinkadan_tiklash', oddiy), true); assert.equal(await qoldiq('Oddiy'), 5);
+  assert.equal(await korz('t2_korzinkaga_tashlash', oddiy), true); assert.equal(await korz('t2_butunlay_ochirish', oddiy), true);
+  // Shu migratsiyadan OLDIN korzinkaga tashlangan kirim: storno yo'lni aytadi, tiklangach odatdagidek qaytariladi.
+  await db.exec('savepoint eski; alter table public.t2_sklad_harakat disable trigger t2_zayavka_kirim_qoriq_upd'); assert.equal(await korz('t2_korzinkaga_tashlash', kk.harakat_id), true); await db.exec('alter table public.t2_sklad_harakat enable trigger t2_zayavka_kirim_qoriq_upd');
+  await rad(xk, 'KIRIM_KORZINKADA'); assert.deepEqual(await korzIdlar(), [Number(kk.harakat_id)]); assert.equal(await korz('t2_korzinkadan_tiklash', kk.harakat_id), true); assert.equal((await storno(xk)).ok, true); assert.equal((await xar(xk)).holat, 'olindi');
+  await db.exec('rollback to savepoint eski');
+
+  // ── 5i. Ortiqcha majburiyat: 100 so'raldi, 60 keldi, yetishmagan 40 boshqa xarid bilan olindi (rol-sikl tuzatishidan keyingi holat). Birinchi kirim qaytarilsa 140 emas, 100 kutiladi.
+  const z6 = await sorov('Shag\'al', 100); const x6 = await oldim(z6, 100, 50); await keldi(x6, 60);
+  const x6b = Number((await q1(`insert into public.t2_zayavka_xarid (kompaniya_id, zayavka_id, obyekt_id, nomi, birligi, miqdor, narx, yetkazuvchi, oldi, operation_id) values (1,$1,100,'Shag''al','t',40,50,'Bozor',11,$2) returning id`, [z6, op()])).id);
+  const s6 = await storno(x6); assert.deepEqual([s6.ok, num(s6.xarid_oldin), num(s6.xarid_miqdor), s6.zayavka_holat], [true, 100, 60, 'ordered']);
+  assert.equal(num((await q1(`select sum(miqdor) s from public.t2_zayavka_xarid where zayavka_id=$1 and holat='olindi'`, [z6])).s), 100, 'kutilayotgani so\'ralganidan oshmaydi');
+  assert.equal(num((await xar(x6)).storno_tarix[0].xarid_miqdor), 100, 'avvalgi miqdor tarixda'); assert.equal(num((await xar(x6)).narx), 50, 'narx o\'zgarmaydi');
+  assert.equal((await keldi(x6, 60)).zayavka_holat, 'partially_delivered'); assert.equal((await keldi(x6b, 40)).zayavka_holat, 'delivered'); assert.equal(await qoldiq('Shag\'al'), 100);
+  // Boshqa xaridlar so'rovni to'liq yopib bo'lgan: qaytarilsa hammasi ortiqcha bo'lardi — rad, sababi bilan.
+  await db.query(`update public.t2_zayavka_xarid set miqdor=100, keldi_miqdor=100 where id=$1`, [x6b]); const jt = await rad(x6, 'SOROV_TOLGAN'); assert.deepEqual([num(jt.soralgan), num(jt.boshqa), jt.birligi], [100, 100, 't']);
+  await db.query(`update public.t2_zayavka_xarid set miqdor=40, keldi_miqdor=40 where id=$1`, [x6b]);
 
   // ── 6. Oxirgi kelgan xaridlar: faqat kelgani, narxsiz; ruxsat — qabul qiluvchi
   const kl = await r('public.t2_zayavka_kirimlar_v1(12,1,null)');
-  assert.equal(kl.ok, true); assert.equal(kl.jami, 2); assert.deepEqual(kl.kirimlar.map(t => Number(t.id)).sort((a, b) => a - b), [xb, xk]); assert.equal(JSON.stringify(kl).includes('narx'), false);
+  assert.equal(kl.ok, true); assert.equal(kl.jami, 4); assert.deepEqual(kl.kirimlar.map(t => Number(t.id)).sort((a, b) => a - b), [xb, xk, x6, x6b]); assert.equal(JSON.stringify(kl).includes('narx'), false);
   assert.equal((await r('public.t2_zayavka_kirimlar_v1(12,1,101)')).jami, 0);
   await xato('select public.t2_zayavka_kirimlar_v1(13,1,null)', [], /PERMISSION_DENIED/); await xato('select public.t2_zayavka_kirimlar_v1(21,1,null)', [], /AZO_EMAS/);
 
@@ -281,9 +345,10 @@ try {
   assert.equal((await bogla(z2, 1004)).ok, true); await db.exec('delete from public.t2_birja_rfq_qator where smeta_qator_id=1004; delete from public.t2_qator where id=1004'); assert.equal(await bogi(z2), null);
 
   // ── 12. Rollback: qo'shilgani ketadi, qaytarilgan kirimlar va qoldiq qoladi
-  const bekorSoni = (await q1(`select count(*)::int n from public.t2_sklad_harakat where holat='bekor'`)).n; assert.equal(bekorSoni, 5);
+  const bekorSoni = (await q1(`select count(*)::int n from public.t2_sklad_harakat where holat='bekor'`)).n; assert.equal(bekorSoni, 6);
   await db.exec(await tanasi(MIG + '.rollback.sql'));
   const oxirFn = (await db.query(`select p.oid::regprocedure::text n, md5(p.prosrc) h from pg_proc p where pronamespace='public'::regnamespace order by 1`)).rows; assert.deepEqual(oxirFn, oldinFn);
+  assert.equal((await q1(`select pg_get_viewdef('public.t2_korzinka'::regclass) d`)).d, korzinkaOldin.def); assert.equal((await q1(`select count(*)::int n from pg_trigger where tgname like 't2_zayavka_kirim_qoriq%'`)).n, 0);
   assert.equal((await q1(`select count(*)::int n from information_schema.columns where column_name in ('storno_tarix','smeta_qator_id') and table_name in ('t2_zayavka_xarid','t2_erp_taminot')`)).n, 0);
   assert.equal((await q1(`select count(*)::int n from public.t2_sklad_harakat where holat='bekor'`)).n, bekorSoni);
   await db.exec('rollback');

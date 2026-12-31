@@ -52,7 +52,7 @@ export const XARID_XATOLAR: Readonly<Record<string, string>> = {
   BIRLIK_KERAK: 'O‘lchov birligini yozing (masalan: t, m3, dona).',
   KONTRAGENT_BEGONA: 'Tanlangan yetkazuvchi bu kompaniyaniki emas.',
   ALLAQACHON_TOLANGAN: 'Bu xarid allaqachon to‘langan deb belgilangan.',
-  TOLANGAN: 'To‘langan xaridni bekor qilib bo‘lmaydi.',
+  TOLANGAN: 'To‘langan xarid bekor qilinmaydi: avval buxgalter «To‘langan xaridlar» da to‘lov belgisini qaytarsin.',
   IZOH_UZUN: 'Izoh juda uzun.',
   SKLAD_XATO: 'Omborga kirim yozilmadi.',
   OPERATION_ID_REQUIRED: 'Dastur xatosi: so‘rov raqami yo‘q — sahifani yangilang.',

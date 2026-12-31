@@ -1,5 +1,6 @@
 /**
  * Xarid kirimini qaytarish va xarid zanjiri (migratsiya 20270303131000). t2-xarid.ts davomi:
+ *   to'langan xarid -> «To'lov belgisini qaytarish» (zayavka_xarid_tolov_bekor_v1, accounting.write), faqat shundan keyin kirimi qaytariladi;
  *   kelgan xarid -> «Kirimni bekor qilish» (zayavka_xarid_storno_v1, warehouse.receive) -> xarid yana «olindi», qayta qabul yoki «Xaridni bekor qilish»;
  *   so'rov -> smeta qatori (zayavka_qator_bogla_v1, procurement.write, ixtiyoriy); smeta -> xarid -> kirim -> M-29 (zayavka_zanjir_v1, faqat o'qish).
  * Server hali yangilanmagan bo'lsa code = 'FUNKSIYA_YOQ': ekran ishlayveradi va sababini aytadi. Noma'lum son — null (0 emas).
@@ -8,7 +9,8 @@ import { yozAmali, yangiOperationId, type AktNatija } from './supabase';
 import { vaqtliOqish } from './vaqtli-fetch';
 
 export type Rad = { ok: false; code?: string; error?: string; javob: Record<string, unknown> };
-export type StornoTayyor = { ok: true; takror: boolean; miqdor: number | null; birligi: string; qoldiqKeyin: number | null; zayavkaHolat: string; nazoratBekor: boolean; tolangan: boolean };
+export type StornoTayyor = { ok: true; takror: boolean; miqdor: number | null; birligi: string; qoldiqKeyin: number | null; zayavkaHolat: string; nazoratBekor: boolean;
+  /** Yetishmagan qismi boshqa xarid bilan olingan bo'lsa server xarid miqdorini so'rovning qolganigacha tushiradi. */ xaridOldin: number | null; xaridMiqdor: number | null };
 export type StornoNatija = StornoTayyor | Rad;
 
 export type KelganXarid = { id: number; zayavka_id: number; obyekt_id: number; obyekt: string | null; nomi: string; birligi: string; miqdor: number | null; keldi_miqdor: number | null; yetkazuvchi: string; keldi_vaqt: string | null };
@@ -43,8 +45,12 @@ export async function xaridKirimStorno(p: { kompaniyaId: number; xaridId: number
   if (!r.ok) return r;
   const j = r.javob;
   return { ok: true, takror: j.takror === true, miqdor: sonYoki(j.miqdor), birligi: String(j.birligi ?? ''), qoldiqKeyin: sonYoki(j.qoldiq_keyin), zayavkaHolat: String(j.zayavka_holat ?? ''),
-    nazoratBekor: j.nazorat_bekor === true, tolangan: j.tolangan === true };
+    nazoratBekor: j.nazorat_bekor === true, xaridOldin: sonYoki(j.xarid_oldin), xaridMiqdor: sonYoki(j.xarid_miqdor) };
 }
+
+/** «To'landi» belgisini qaytarish (accounting.write): faqat belgi, pul yozuvi emas. To'langan xarid kirimini qaytarishdan oldin kerak. */
+export const xaridTolovBekor = (p: { kompaniyaId: number; xaridId: number; sabab: string; operationId?: string }) =>
+  yoz({ amal: 'zayavka_xarid_tolov_bekor_v1', kompaniya_id: p.kompaniyaId, xarid_id: p.xaridId, sabab: p.sabab, operation_id: p.operationId });
 
 /** qatorId = null — bog'ni olib tashlash. */
 export const zayavkaQatorBogla = (p: { kompaniyaId: number; zayavkaId: number; qatorId: number | null; operationId?: string }) =>
@@ -68,6 +74,15 @@ export async function kelganXaridlarOl(kompaniyaId: number, obyektId?: number | 
   const kirimlar = royxatYoki(r.natija.kirimlar, (o): KelganXarid => ({ id: son(o.id), zayavka_id: son(o.zayavka_id), obyekt_id: son(o.obyekt_id), obyekt: matnYoki(o.obyekt), nomi: String(o.nomi ?? '—'),
     birligi: String(o.birligi ?? ''), miqdor: sonYoki(o.miqdor), keldi_miqdor: sonYoki(o.keldi_miqdor), yetkazuvchi: String(o.yetkazuvchi ?? ''), keldi_vaqt: matnYoki(o.keldi_vaqt) })) ?? [];
   return { ok: true, kirimlar, jami: sonYoki(r.natija.jami) ?? kirimlar.length };
+}
+
+export type TolanganXarid = { id: number; obyekt: string | null; nomi: string; birligi: string; miqdor: number | null; summa: number | null; yetkazuvchi: string; keldi: boolean; tolandi: string | null };
+export async function tolanganXaridlarOl(kompaniyaId: number): Promise<{ ok: true; xaridlar: TolanganXarid[]; jami: number } | Rad> {
+  const r = await oqi({ soro: 'zayavka_tolangan_v1', kompaniya_id: kompaniyaId });
+  if (!r.ok) return r;
+  const xaridlar = royxatYoki(r.natija.xaridlar, (o): TolanganXarid => ({ id: son(o.id), obyekt: matnYoki(o.obyekt), nomi: String(o.nomi ?? '—'), birligi: String(o.birligi ?? ''), miqdor: sonYoki(o.miqdor),
+    summa: sonYoki(o.summa), yetkazuvchi: String(o.yetkazuvchi ?? ''), keldi: o.holat === 'keldi', tolandi: matnYoki(o.tolandi) })) ?? [];
+  return { ok: true, xaridlar, jami: sonYoki(r.natija.jami) ?? xaridlar.length };
 }
 
 const kirim = (o: Obyekt): ZanjirKirim => ({ harakat_id: son(o.harakat_id), sana: matnYoki(o.sana), miqdor: sonYoki(o.miqdor), bekor: o.bekor === true, sabab: matnYoki(o.sabab) });

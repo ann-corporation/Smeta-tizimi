@@ -1621,6 +1621,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_zayavka_xarid_storno_v1"
     },
     {
+      "amal": "zayavka_xarid_tolov_bekor_v1",
+      "rpc": "t2_zayavka_xarid_tolov_bekor_v1"
+    },
+    {
       "amal": "zayavka_qator_bogla_v1",
       "rpc": "t2_zayavka_qator_bogla_v1"
     },
