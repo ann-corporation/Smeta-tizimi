@@ -2,6 +2,8 @@ package uz.anncorp.smeta.feature.maydon
 
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.room.DatabaseConfiguration
 import androidx.room.InvalidationTracker
 import androidx.sqlite.db.SupportSQLiteOpenHelper
@@ -12,11 +14,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -75,7 +78,8 @@ class MaydonOflaynYolTest {
     private val papka: File = Files.createTempDirectory("maydon").toFile()
 
     @Before fun boshla() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun tugat() { Dispatchers.resetMain(); papka.deleteRecursively() }
+    private val ilovalar = mutableListOf<Ilova>()
+    @After fun tugat() { runBlocking { ilovalar.forEach { it.yop() } }; Dispatchers.resetMain(); papka.deleteRecursively() }
 
     /** Behaves like the site: a repeated operation id writes nothing twice. */
     private inner class Server : BffApi {
@@ -160,12 +164,15 @@ class MaydonOflaynYolTest {
         val outbox = OutboxRepository(navbat, object : OutboxScheduler { override fun schedule() = Unit })
         val processor = OutboxProcessor(navbat, { e -> maydonYubor(e, db, server, json) }, json)
         private val android: Context = object : ContextWrapper(null) { override fun getNoBackupFilesDir() = papka; override fun getFilesDir() = papka }
-        val imzo by lazy { ImzoViewModel(ImzoRepository(server, db, outbox), ObjectsRepository(server, db), processor, outbox, ctx).also { ochiq(it.state) } }
-        val hodisa by lazy { HodisaViewModel(android, server, db, outbox, processor, ctx, PhotoProcessor(android)).also { ochiq(it.state) } }
+        val imzo by lazy { ImzoViewModel(ImzoRepository(server, db, outbox), ObjectsRepository(server, db), processor, outbox, ctx).also { ochiq(it, it.state) } }
+        val hodisa by lazy { HodisaViewModel(android, server, db, outbox, processor, ctx, PhotoProcessor(android)).also { ochiq(it, it.state) } }
         private val kuzatuv = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         /** A screen that is open collects the state. */
-        private fun ochiq(f: Flow<*>) { kuzatuv.launch { f.collect { } } }
-        fun yop() = kuzatuv.cancel()
+        private fun ochiq(vm: ViewModel, f: Flow<*>) { ekranlar += vm; kuzatuv.launch { f.collect { } } }
+        private val ekranlar = mutableListOf<ViewModel>()
+        init { ilovalar += this }
+        /** The process ends: everything still running stops, nothing outlives the test. */
+        suspend fun yop() { (ekranlar.map { it.viewModelScope } + kuzatuv).forEach { it.coroutineContext.job.cancelAndJoin() } }
         /** The background worker: runs when the phone has network. */
         suspend fun fon() = processor.drain()
     }
