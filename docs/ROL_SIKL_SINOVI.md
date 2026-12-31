@@ -81,6 +81,12 @@ Egasi qarori (2026-12-31): F-2 qabul qilingach, summasi o'zgarmaydi; tasdiqlanga
 - **Smetadan tuzilgan F-2** avvalgidek svod qoidasida, tasdiqda summasi siljimaydi.
 - **Shu yangilanish yana ikki tuzatishni o'chirgan, ular bu yerda QAYTARILMAGAN** (summa ko'rinishi o'zgaradi, alohida qaror kerak): `20261219030100` (svod bo'limida fakt F-2 bilan bir usulda) va `20261221620000` ning `_t2_summa_agg_v1` qismi (smetadan tashqari bo'lim obyekt qiymatiga kirmaydi).
 
+## Qator summasi hajm × narxga teng bo'lmasa
+`20270303150400_t2_f2_qator_farq_ogoh_v1`. Egasi (2026-12-31): faqat ogohlantirilsin, tasdiqlash to'xtamasin.
+- **Tasdiqdan oldin:** F-2 tarixida hujjat ostida va tasdiq oynasida qator nomi, hujjatdagi summa, hajm × narx va farqi chiqadi (`lib/f2-summa-farq.ts`). Yordamchi orqali tasdiqlashda ham karta shuni aytadi. Server javobida ham bor: `ogohlantirishlar`, `SUMMA_HAJM_NARX_FARQ`.
+- **Aytilmaydi:** 1 so'mgacha yoki narx tiyinga yaxlitlanganda chiqadigan farq (hajm × yarim tiyin), storno qatori (summasi manba F-2 dan) va narxsiz qator (u alohida aytiladi).
+- Hujjatdagi summa o'zgartirilmaydi, tasdiqlangan F-2 larga tegilmaydi.
+
 ## Sinalmaydi
 Didox va bank ulanishi, Telegram va SMS yetkazish, haqiqiy fayl ombori (R2 xotirada), AI javoblari, telefon ilovalari, yuklama ostidagi tezlik.
 

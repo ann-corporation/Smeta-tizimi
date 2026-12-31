@@ -34,5 +34,25 @@
   "Tasdiqlangan F-2 faqat reestrda qo‘lda yozilgan imzolangan summaga teng chiqsa tiklanadi. Reestrdagi raqamni tekshiring.": {
     "ru": "Утверждённая Ф-2 восстанавливается, только если итог равен подписанной сумме, внесённой в реестр вручную. Проверьте сумму в реестре.",
     "en": "An approved F-2 is restored only if the total equals the signed amount entered by hand in the register. Check the amount in the register."
+  },
+  "hujjatda {a}, hajm × narx {b}, farq {c}": {
+    "ru": "в документе {a}, объём × цена {b}, разница {c}",
+    "en": "document {a}, quantity × price {b}, difference {c}"
+  },
+  "{n} ta qatorda summa hajm × narxga teng emas: ": {
+    "ru": "В {n} строках сумма не равна объём × цена: ",
+    "en": "In {n} rows the amount does not equal quantity × price: "
+  },
+  "Tasdiqlash to‘xtatilmaydi: summa hujjatdagidek qoladi. Xato bo‘lsa, avval qatorni tuzating.": {
+    "ru": "Утверждение не блокируется: сумма останется как в документе. Если это ошибка, сначала исправьте строку.",
+    "en": "Approval is not blocked: the amount stays as in the document. If it is a mistake, correct the row first."
+  },
+  "Qatorlar o‘qilmadi: summa hajm × narxga tengligi tekshirilmadi.": {
+    "ru": "Строки не прочитаны: равенство суммы объёму × цене не проверено.",
+    "en": "Rows were not read: whether the amount equals quantity × price was not checked."
+  },
+  "Diqqat:": {
+    "ru": "Внимание:",
+    "en": "Attention:"
   }
 }

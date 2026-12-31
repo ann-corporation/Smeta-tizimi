@@ -11,6 +11,7 @@ import { kodBilanQabul, murojaatTurlariOl, murojaatYarat, taqdimlarOl, taqdimQar
 import { hrOylikAmal } from '../../api/t2-hr';
 import { sbT2AktReestrOl, sbT2AktTasdiqlash } from '../../api/supabase';
 import { tasdiqRadMatni } from '../f2-tasdiq-sabab';
+import { f2SummaFarqOl } from '../../api/t2-f2-summa-farq';
 import { buyurtmaQabul, buyurtmaTafsilotOl, buyurtmalarOl } from '../../api/t2-buyurtma';
 import { chizmaBuyurtmachilariOl, chizmalarOl, revizyaChiqar, revizyaChiqarBuyurtmachiga } from '../../api/t2-loyihachi';
 import { buyurtmachiSukut } from '../loyihachi/chizma-ruxsat';
@@ -235,7 +236,9 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
         return mos.slice(0, 3).map((a): Nomzod => ({ id: a.id, nom: `F2 № ${a.raqam ?? a.id} (${String(a.oy).slice(0, 7)})` }));
       },
     },
-    korinish: (p, ctx, s) => ({ matn: `F2 TASDIQLANADI: ${String((s?.malumot.aktNom as string) ?? `#${String(p.akt)}`)} - obyekt: ${obyektNomi(ctx, p.obyekt)}. Tasdiqlangach F2 muzlaydi (nakopitelniy/F3 shundan hisoblanadi).` }),
+    // Egasi 2026-12-31: summa hajm × narxga teng bo'lmasa tasdiqdan OLDIN aytiladi, to'xtatilmaydi.
+    tekshir: async (p, _ctx, s) => { s.malumot.farq = await f2SummaFarqOl(Number(p.obyekt), Number(p.akt)); return null; },
+    korinish: (p, ctx, s) => ({ matn: `F2 TASDIQLANADI: ${String((s?.malumot.aktNom as string) ?? `#${String(p.akt)}`)} - obyekt: ${obyektNomi(ctx, p.obyekt)}. Tasdiqlangach F2 muzlaydi (nakopitelniy/F3 shundan hisoblanadi).${s?.malumot.farq ? `\nDiqqat: ${String(s.malumot.farq)}` : ''}` }),
     ijro: async (p, _ctx, operationId) => {
       const r = await sbT2AktReestrOl(Number(p.obyekt), 'f2');
       const akt = r.ok ? (r.qatorlar ?? []).find((a) => a.id === Number(p.akt)) : undefined;
