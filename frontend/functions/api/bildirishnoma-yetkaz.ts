@@ -4,6 +4,7 @@
  *
  *  • Kirish FAQAT `X-Cron-Kalit` sarlavhasi bilan: Cloudflare Pages sirri `BILDIRISHNOMA_CRON_KALIT` (kamida 24 belgi) ga teng bo'lishi shart.
  *    Sir sozlanmagan → 503, noto'g'ri → 403 (fail closed). Sessiya/foydalanuvchi yo'q — hech qanday kompaniya ma'lumoti qaytmaydi.
+ *    Yoki `X-Yetkaz-Chipta`: baza yaratgan bir martalik chipta (5 daqiqa, 20270304160100) - GitHub jadvali kechiksa ham xabar bir necha daqiqada ketadi.
  *  • `TELEGRAM_BOT_TOKEN` yo'q → navbat OLINMAYDI (qatorlar keyinga qoladi), javob `telegram: false`.
  *  • Navbat/holat bazada: t2_bildirishnoma_tg_navbat_v1 → yetkazPartiya → t2_bildirishnoma_tg_natija_v1 (migratsiya 20261203000500).
  *    Ilova ichidagi qo'ng'iroqcha bunga bog'liq emas: t2_outbox → t2_bildirishnoma ni pg_cron (t2-outbox-bildirishnoma) bajaradi.
@@ -33,6 +34,14 @@ export function cronKalitTekshir(req: Request, sir: string | undefined): 'ok' | 
   if (kutilgan.length < KALIT_MIN) return 'sozlanmagan';
   const kelgan = req.headers.get('X-Cron-Kalit') || '';
   return tengSatr(kelgan, kutilgan) ? 'ok' : 'rad';
+}
+
+/** Baza turtkisi (t2_bildirishnoma_turt_v1, pg_net): bir martalik chipta. Shakli noto'g'ri bo'lsa bazaga umuman borilmaydi. */
+export async function chiptaTekshir(req: Request, env: TgEnv): Promise<boolean> {
+  const chipta = req.headers.get('X-Yetkaz-Chipta') || '';
+  if (!/^[0-9a-f]{64}$/.test(chipta) || !env.SUPABASE_URL || !env.SUPABASE_KEY) return false;
+  const r = await tgRpc<{ ok?: boolean }>(env, 't2_bildirishnoma_chipta_ol_v1', { p_chipta: chipta }).catch(() => null);
+  return r?.ok === true;
 }
 
 export function bogliqlik(env: Env): Bogliqlik {
@@ -95,13 +104,14 @@ async function pushQismi(env: Env): Promise<Qism> {
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const env = ctx.env;
   const k = cronKalitTekshir(ctx.request, env.BILDIRISHNOMA_CRON_KALIT);
-  if (k === 'sozlanmagan') return javob({ ok: false, code: 'SOZLANMAGAN' }, 503);
-  if (k === 'rad') return javob({ ok: false, code: 'RAD' }, 403);
+  const turtki = k !== 'ok' && await chiptaTekshir(ctx.request, env);
+  if (!turtki && k === 'sozlanmagan') return javob({ ok: false, code: 'SOZLANMAGAN' }, 503);
+  if (!turtki && k === 'rad') return javob({ ok: false, code: 'RAD' }, 403);
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return javob({ ok: false, code: 'SERVER_SOZLANMAGAN' }, 503);
   const tgYoq = !tokenBormi(env);
   const pushYoq = !fcmBormi(env);
   // Faollashtirish eslatmalari (1 va 3-kun): shu tikda, alohida kanal; xatosi boshqa ishlarni to'xtatmaydi. FAOLLIK_ESLATMA=1 bo'lmasa - hech narsa.
-  const faollik = await faollikNudgeYubor(env).catch(() => ({ xato: 'istisno' }));
+  const faollik = turtki ? null : await faollikNudgeYubor(env).catch(() => ({ xato: 'istisno' })); // eslatma maromi o'zgarmasin: faqat GitHub tikida
   const faollikHisob = faollik ? { faollik } : {};
   if (tgYoq && pushYoq) return javob({ ok: true, telegram: false, push: false, olindi: 0, ...faollikHisob });
 

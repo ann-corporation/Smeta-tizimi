@@ -95,3 +95,32 @@ describe('/api/bildirishnoma-yetkaz', () => {
     expect(f.mock.calls.some((c) => String(c[0]).includes('/rpc/t2_bildirishnoma_tg_navbat_v1'))).toBe(false);
   });
 });
+
+describe('baza turtkisi: bir martalik chipta', () => {
+  const CHIPTA = 'ab'.repeat(32);
+  const chiptaBilan = (chipta: string, e = env()) =>
+    onRequestPost({ request: new Request('https://t/api/bildirishnoma-yetkaz', { method: 'POST', headers: { 'X-Yetkaz-Chipta': chipta } }), env: e } as never);
+  const baza = (chiptaOk: boolean) => vi.fn(async (u: string) => {
+    if (String(u).endsWith('/rpc/t2_bildirishnoma_chipta_ol_v1')) return json({ ok: chiptaOk });
+    if (String(u).endsWith('/rpc/t2_bildirishnoma_tg_navbat_v1')) return json({ ok: true, navbatga: 0, qatorlar: [] });
+    return json({ ok: false });
+  });
+  it('yaroqli chipta: navbat ishlanadi, GitHub siri sozlanmagan bo‘lsa ham', async () => {
+    for (const e of [env(), env({ BILDIRISHNOMA_CRON_KALIT: undefined })]) {
+      const f = baza(true); vi.stubGlobal('fetch', f);
+      const r = await chiptaBilan(CHIPTA, e);
+      expect(r.status).toBe(200);
+      expect(f.mock.calls.map((c) => String(c[0]).split('/').pop())).toEqual(['t2_bildirishnoma_chipta_ol_v1', 't2_bildirishnoma_tg_navbat_v1']);
+    }
+  });
+  it('baza rad etgan (ishlatilgan, eskirgan) chipta: 403, navbatga tegilmaydi', async () => {
+    const f = baza(false); vi.stubGlobal('fetch', f);
+    expect((await chiptaBilan(CHIPTA)).status).toBe(403);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('shakli noto‘g‘ri chipta: 403, bazaga ham borilmaydi', async () => {
+    const f = vi.fn(); vi.stubGlobal('fetch', f);
+    for (const c of ['x', 'AB'.repeat(32), 'ab'.repeat(33)]) expect((await chiptaBilan(c)).status).toBe(403);
+    expect(f).not.toHaveBeenCalled();
+  });
+});
