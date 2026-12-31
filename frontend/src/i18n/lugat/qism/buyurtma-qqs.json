@@ -14,5 +14,6 @@
   "QQS stavkasi noma’lum: qarz summasi yozilmadi. Buyurtmalar ro‘yxatida «QQSni belgilash»ni bosing.": { "ru": "Ставка НДС неизвестна: сумма долга не записана. Нажмите «Указать НДС» в списке заказов.", "en": "The VAT rate is unknown, so the debt amount was not recorded. Press “Set VAT” in the order list." },
   "So‘rovda buncha qolmagan: bir qismi allaqachon buyurtma qilingan yoki sotib olingan.": { "ru": "В заявке столько не осталось: часть уже заказана или куплена.", "en": "The request does not have that much left: part of it is already ordered or bought." },
   "So‘rov hali tasdiqlanmagan yoki yopilgan. Sahifani yangilang.": { "ru": "Заявка ещё не согласована или закрыта. Обновите страницу.", "en": "The request is not approved yet or is closed. Refresh the page." },
-  "So‘rov topilmadi. Sahifani yangilang.": { "ru": "Заявка не найдена. Обновите страницу.", "en": "Request not found. Refresh the page." }
+  "So‘rov topilmadi. Sahifani yangilang.": { "ru": "Заявка не найдена. Обновите страницу.", "en": "Request not found. Refresh the page." },
+  "Xarid xodimi qabul qiladi": { "ru": "Примет сотрудник закупок", "en": "Purchasing staff will accept it" }
 }

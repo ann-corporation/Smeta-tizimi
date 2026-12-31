@@ -15,8 +15,9 @@ import { ytBuyurtmaYuklar, type BuyurtmaYuk } from '../../api/t2-yuk-tashish';
  * Berilgan buyurtmalar (xaridor tomoni, zayavka sahifasida): holat yorlig'i bilan. Yetkazuvchi «Topshirdim» desa -
  * shu qatorda bitta tugma: «Qabul qildim». Summa NDS siz; narx kiritilmagan bo'lsa - «narx noma'lum» (0 emas).
  */
-export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzgardi }: {
+export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzgardi, xaridQiladi = true }: {
   kompaniyaId: number; yetkazuvchilar: Yetkazuvchi[] | null; yangilash: number; onOzgardi?: () => void;
+  /** Xarid ruxsati (procurement.write): server qabul va QQSni faqat shundan oladi. Yo'q bo'lsa tugma o'rniga kim qabul qilishi aytiladi. */ xaridQiladi?: boolean;
 }) {
   const [qatorlar, setQatorlar] = useState<BuyurtmaRoyxatQator[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
   // Reys kartasidan «Omborga qabul qilish» (?qabul=<buyurtma>): qabul oynasi o'zi ochiladi — faqat yetkazuvchi topshirgan buyurtmada.
   const [sp, setSp] = useSearchParams();
   const havolaId = Number(sp.get('qabul')) || 0;
-  const ochiq = qabul ?? qatorlar?.find((q) => q.id === havolaId && q.holat === 'topshirildi') ?? null;
+  const ochiq = qabul ?? qatorlar?.find((q) => xaridQiladi && q.id === havolaId && q.holat === 'topshirildi') ?? null;
   const yop = () => {
     setQabul(null);
     if (havolaId) { const n = new URLSearchParams(sp); n.delete('qabul'); setSp(n, { replace: true }); }
@@ -52,7 +53,8 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
 
   const harakat = (b: BuyurtmaRoyxatQator) => {
     // Qabul bo'lgan, narxi bor, lekin QQS aytilmagan: qarz summasi shu tanlovgacha noma'lum turadi.
-    if ((b.holat === 'qabul_qilindi_yakuniy' || b.holat === 'qisman') && b.qqs_foiz == null && b.tur === 'material') return <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQqs(b)}>{t('QQSni belgilash')}</button>;
+    if ((b.holat === 'qabul_qilindi_yakuniy' || b.holat === 'qisman') && b.qqs_foiz == null && b.tur === 'material' && xaridQiladi) return <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQqs(b)}>{t('QQSni belgilash')}</button>;
+    if (b.holat === 'topshirildi' && !xaridQiladi) return <span className="text-[12px] text-text-mute">{t('Xarid xodimi qabul qiladi')}</span>;
     if (b.holat === 'topshirildi') return <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => setQabul(b)}>{yuklar[b.id]?.holat === 'yetkazildi' ? t('Yetkazildi — qabul qiling') : t('Qabul qildim')}</button>;
     if (b.holat === 'qisman' || b.holat === 'nizo') return <span className="text-[12px] text-text-mute">{t('Yetkazuvchi bilan kelishiladi')}</span>;
     const y = yuklar[b.id];

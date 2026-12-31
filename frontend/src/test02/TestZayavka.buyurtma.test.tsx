@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 const zay = vi.hoisted(() => ({ sbZayavkalarOl: vi.fn(), sbZayavkaYoz: vi.fn(), sbZayavkaHolatYoz: vi.fn() }));
 const buy = vi.hoisted(() => ({ buyurtmalarOl: vi.fn(), buyurtmaTafsilotOl: vi.fn(), buyurtmaYarat: vi.fn(), buyurtmaQabul: vi.fn(), buyurtmaQabulYakunla: vi.fn() }));
 const tomon = vi.hoisted(() => ({ aloqalarOl: vi.fn() }));
-vi.mock('./KompaniyaTanlov', () => ({ useKompaniya: () => ({ joriy: { id: 17, nom: 'Xaridor MChJ' } }) }));
+const komp = vi.hoisted(() => ({ permissions: undefined as string[] | undefined }));
+vi.mock('./KompaniyaTanlov', () => ({ useKompaniya: () => ({ joriy: { id: 17, nom: 'Xaridor MChJ', ...(komp.permissions ? { permissions: komp.permissions } : {}) } }) }));
 vi.mock('../api/t2-zayavka', () => zay);
 const sbOqi = vi.hoisted(() => vi.fn());
 vi.mock('../api/supabase', () => ({ sbOqi, sbT2ObyektlarOlKomp: vi.fn(async () => ({ qatorlar: [{ id: 5, nom: 'Obyekt A' }] })), yangiOperationId: () => 'op-1' }));
@@ -23,6 +24,7 @@ const buyurtma = (ustiga: Record<string, unknown> = {}) => ({ id: 9, tur: 'mater
 const faolAloqa = { id: 8, holat: 'faol', turi: 'shartnoma', nom: null, qarshi_kompaniya_id: 31, qarshi_nom: 'Yetkazuvchi MChJ' };
 
 beforeEach(() => {
+  komp.permissions = undefined;
   [zay, buy, tomon].forEach((m) => Object.values(m).forEach((f) => f.mockReset()));
   toast.mockReset();
   sbOqi.mockReset();
@@ -56,6 +58,22 @@ describe('Zayavka sahifasi: Buyurtma berish', () => {
     await screen.findByText('Armatura');
     expect(screen.getAllByRole('button', { name: 'Buyurtma berish' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Buyurtma' })).toBeNull();
+  });
+
+  it('ta\'minotchi tasdiqlangan so\'rovga o\'zi buyurtma beradi; xarid ruxsati yo\'q odamga (omborchi) tugma ham, qabul ham chiqmaydi', async () => {
+    zay.sbZayavkalarOl.mockResolvedValue({ qatorlar: [zayavka({ id: 1, status: 'approved' }), zayavka({ id: 2, status: 'procurement', itemText: 'Armatura' }), zayavka({ id: 3, status: 'ordered', itemText: 'Qum' })] });
+    buy.buyurtmalarOl.mockResolvedValue({ ok: true, qatorlar: [buyurtma({ id: 9, holat: 'topshirildi' })], keyingi_id: null });
+    komp.permissions = ['procurement.read', 'procurement.write']; const { unmount } = ochish();
+    await screen.findByText('Armatura'); expect(screen.getAllByRole('button', { name: 'Buyurtma berish' })).toHaveLength(2); expect(await screen.findByRole('button', { name: 'Qabul qildim' })).toBeTruthy(); unmount();
+    komp.permissions = ['procurement.read', 'warehouse.receive']; ochish();
+    await screen.findByText('Armatura'); expect(screen.queryByRole('button', { name: 'Buyurtma berish' })).toBeNull(); expect(await screen.findByText('Xarid xodimi qabul qiladi')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Qabul qildim' })).toBeNull();
+  });
+
+  it('baza so\'rovni buyurtma bilan birga surgan bo\'lsa holat ikkinchi marta yuborilmaydi (versiya to\'qnashmasin)', async () => {
+    buy.buyurtmaYarat.mockResolvedValue({ ok: true, id: 9 }); ochish(); fireEvent.click(await jadvaldagiTugma()); const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Yetkazuvchi MChJ' })).toBeTruthy()); fireEvent.change(within(dialog).getByLabelText('Yetkazuvchi'), { target: { value: '31' } });
+    zay.sbZayavkalarOl.mockResolvedValue({ qatorlar: [zayavka({ status: 'ordered', version: 3 })] }); const n = zay.sbZayavkalarOl.mock.calls.length;
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Buyurtma berish' }).at(-1)!); await waitFor(() => expect(zay.sbZayavkalarOl.mock.calls.length).toBeGreaterThanOrEqual(n + 2)); expect(zay.sbZayavkaHolatYoz).not.toHaveBeenCalled();
   });
 
   it('faol aloqali yetkazuvchi yo\'q: tushunarli xabar + taklif havolasi, yuborish tugmasi o\'chiq', async () => {
