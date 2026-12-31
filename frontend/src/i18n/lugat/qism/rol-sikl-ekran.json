@@ -22,5 +22,9 @@
   "Rasmiy M-29 hujjati tasdiqlangan F-2 asosida tuziladi, uni PTO yoki prorab chiqaradi.": {
     "ru": "Официальная М-29 составляется по утверждённой Ф-2, её выпускает ПТО или прораб.",
     "en": "The official M-29 is based on the approved F-2 and is issued by the PTO or the foreman."
+  },
+  "Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.": {
+    "ru": "Вам открыт не весь проект: укажите подписанта на уровне объекта.",
+    "en": "The whole project is not open to you: set the signatory at object level."
   }
 }
