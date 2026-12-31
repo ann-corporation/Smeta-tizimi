@@ -44,7 +44,8 @@ begin
     if r.blok <> '' and not p_toldirish then
       if v_src is null then raise exception 'STORNO_MANBA_NOTOGRI: %', r.blok using errcode = 'P0001'; end if;
       -- Bir F-2 ning ikki stornosi bir vaqtda tasdiqlansa ikkinchisi birinchisini kutadi va quyida uning qatorlarini ko'radi.
-      perform 1 from public.t2_akt m where m.id = v_src for update;
+      perform 1 from public.t2_akt m where m.id = v_src and m.holat = 'tasdiqlangan' for update;
+      if not found then raise exception 'STORNO_MANBA_NOTOGRI: %', r.blok using errcode = 'P0001'; end if; -- kutib turganda manba bekor qilingan
       if not exists (select 1 from public.t2_akt_qator m where m.akt_id = v_src and coalesce(m.raw_snapshot->>'stornoOf', '') = '') then
         raise exception 'STORNO_MANBA_NOTOGRI: storno %', r.blok using errcode = 'P0001'; -- stornoning stornosi yo'q: u bekor qilinadi
       end if;
@@ -144,16 +145,49 @@ end $f$;
 revoke all on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) from public, anon, authenticated;
 comment on function public._t2_f2_himoya_tosiq_v1(bigint, boolean) is 'versiya: tarix (F-2 dagi qator qaysi versiyada bo''lsa ham himoyalanadi).';
 
+-- Yuborilgan/tekshirilgan (hali tasdiqlanmagan) F-2: summasini o'zgartiradigan smeta tahriri TO'XTATILMAYDI, lekin akt versiyasi oshadi. Tasdiqlovchi eski raqamni ko'rib
+-- turgan bo'lsa tasdiq STALE_VERSION bilan qaytadi va u yangi summani ko'radi. Versiyani t2_akt_versiya triggeri oshiradi, bitta tranzaksiyada bir marta (now()).
+-- Akt qatori shu yerda qulflanadi: bir vaqtda ketayotgan tasdiqni kutadi, shuning uchun himoya tekshiruvidan OLDIN chaqiriladi.
+create or replace function public._t2_f2_korilgan_eskirt_v1(p_qator_id bigint) returns void language sql volatile security definer set search_path = public, pg_temp as $f$
+  update public.t2_akt a set yangilandi = now()
+   where a.tur = 'f2' and a.lifecycle_status in ('submitted', 'checked')
+     and a.id in (with recursive t as (select p_qator_id as id union select q.id from public.t2_qator q join t on q.ota_id = t.id)
+                  select aq.akt_id from t join public.t2_akt_qator aq on aq.qator_id = t.id and coalesce(aq.certified_amount, aq.summa, 0) <> 0);
+$f$;
+revoke all on function public._t2_f2_korilgan_eskirt_v1(bigint) from public, anon, authenticated;
+comment on function public._t2_f2_korilgan_eskirt_v1(bigint) is 'versiya: tarix (F-2 dagi qator qaysi versiyada bo''lsa ham).';
+
+-- Foiz ham shunday: o'z podval yozuvi yo'q F-2 tasdiqqacha shartnoma/kompaniya foizidan hisoblanadi, tasdiqlovchi ko'rgandan keyin foiz almashsa versiya oshadi.
+create or replace function public._t2_f2_foiz_eskirt_v1() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v jsonb := to_jsonb(case when tg_op = 'DELETE' then old else new end);
+begin
+  if tg_op = 'UPDATE' and (to_jsonb(new) - array['yangilandi', 'versiya']) is not distinct from (to_jsonb(old) - array['yangilandi', 'versiya']) then return null; end if;
+  update public.t2_akt a set yangilandi = now()
+   where a.kompaniya_id = (v->>'kompaniya_id')::bigint and a.tur = 'f2' and a.lifecycle_status in ('submitted', 'checked')
+     and not exists (select 1 from public.t2_akt_podval p where p.akt_id = a.id and p.blok = '')
+     and ((v->>'obyekt_id') is null or a.obyekt_id = (v->>'obyekt_id')::bigint)
+     and ((v->>'shartnoma_id') is null or exists (select 1 from public.t2_shartnoma_bog b where b.obyekt_id = a.obyekt_id and b.shartnoma_id = (v->>'shartnoma_id')::bigint and b.holat = 'faol'));
+  return null;
+end $f$;
+revoke all on function public._t2_f2_foiz_eskirt_v1() from public, anon, authenticated;
+drop trigger if exists t2_nakrutka_koef_f2_eskirt_trg on public.t2_nakrutka_koef;
+create trigger t2_nakrutka_koef_f2_eskirt_trg after insert or update or delete on public.t2_nakrutka_koef for each row execute function public._t2_f2_foiz_eskirt_v1();
+drop trigger if exists t2_nakrutka_podval_f2_eskirt_trg on public.t2_nakrutka_podval;
+create trigger t2_nakrutka_podval_f2_eskirt_trg after insert or update or delete on public.t2_nakrutka_podval for each row execute function public._t2_f2_foiz_eskirt_v1();
+
 create or replace function public._t2_f2_qabul_himoya_v1() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
-declare v_id bigint; v_raqam text; v_akt bigint[]; v_b1 bigint[]; v_b2 bigint[];
+declare v_id bigint; v_raqam text; v_ob bigint; v_b1 bigint[]; v_b2 bigint[];
 begin
   -- Bolasi bor ishning puli hisobga kirmaydi (u resurslarida). Oxirgi bolasi o'chsa yoki ko'chsa ish yana «resurssiz» bo'lib, o'z summasi F-2 jamisiga qo'shilib ketadi.
+  -- Hisob bolani faqat ishning O'Z obyektidan sanaydi: begona obyektdagi bola sanalmaydi, bolaning boshqa obyektga o'tishi esa o'chirish (qaytishi - qo'shish) bilan teng.
   -- Ishning o'zi o'chayotgandagi kaskadga tegmaydi: u paytda ota qator endi yo'q va _t2_f2_himoya_tosiq_v1 uni topmaydi.
   if tg_table_name = 't2_qator' and tg_op in ('DELETE', 'UPDATE') then
-   if old.ota_id is not null and (tg_op = 'DELETE' or new.ota_id is distinct from old.ota_id)
-     and exists (select 1 from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
+   if old.ota_id is not null and (tg_op = 'DELETE' or (new.ota_id, new.obyekt_id) is distinct from (old.ota_id, old.obyekt_id))
+     and exists (select 1 from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and (a.holat = 'tasdiqlangan' or a.lifecycle_status in ('submitted', 'checked'))
                   where aq.qator_id = old.ota_id and coalesce(aq.certified_amount, aq.summa, 0) <> 0)
-     and not exists (select 1 from public.t2_qator b where b.ota_id = old.ota_id and b.id <> old.id) then
+     and exists (select 1 from public.t2_qator o where o.id = old.ota_id and o.obyekt_id = old.obyekt_id)
+     and not exists (select 1 from public.t2_qator b where b.ota_id = old.ota_id and b.id <> old.id and b.obyekt_id = old.obyekt_id) then
+    perform public._t2_f2_korilgan_eskirt_v1(old.ota_id);
     v_raqam := public._t2_f2_himoya_tosiq_v1(old.ota_id, false);
     if v_raqam is not null then raise exception 'F2_QABUL_QILINGAN: %', v_raqam using errcode = 'P0001'; end if;
    end if;
@@ -161,16 +195,19 @@ begin
   end if;
   -- Resurssiz ish (yoki material) F-2 da o'z summasi bilan turgan bo'lsa, unga birinchi bola qator qo'shilgach u «ota» bo'ladi va F-2 jamisidan butunlay chiqib ketadi.
   if tg_table_name = 't2_qator' then
-   if new.ota_id is not null and (tg_op = 'INSERT' or new.ota_id is distinct from old.ota_id)
-     and exists (select 1 from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
+   if new.ota_id is not null and (tg_op = 'INSERT' or (new.ota_id, new.obyekt_id) is distinct from (old.ota_id, old.obyekt_id))
+     and exists (select 1 from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id and a.tur = 'f2' and (a.holat = 'tasdiqlangan' or a.lifecycle_status in ('submitted', 'checked'))
                   where aq.qator_id = new.ota_id and coalesce(aq.certified_amount, aq.summa, 0) <> 0)
-     and not exists (select 1 from public.t2_qator b where b.ota_id = new.ota_id and b.id <> new.id) then
+     and exists (select 1 from public.t2_qator o where o.id = new.ota_id and o.obyekt_id = new.obyekt_id)
+     and not exists (select 1 from public.t2_qator b where b.ota_id = new.ota_id and b.id <> new.id and b.obyekt_id = new.obyekt_id) then
+    perform public._t2_f2_korilgan_eskirt_v1(new.ota_id);
     v_raqam := public._t2_f2_himoya_tosiq_v1(new.ota_id, false);
     if v_raqam is not null then raise exception 'F2_QABUL_QILINGAN: %', v_raqam using errcode = 'P0001'; end if;
    end if;
    if tg_op = 'INSERT' then return new; end if;
   end if;
-  if tg_table_name = 't2_qator' then v_id := old.id;
+  v_ob := new.obyekt_id;
+  if tg_table_name = 't2_qator' then v_id := old.id; v_ob := old.obyekt_id;
   elsif tg_op = 'INSERT' then
     if not new.faol then return new; end if;
     v_id := new.qator_id;
@@ -178,9 +215,10 @@ begin
     if (new.faol, new.turi, new.qator_id) is not distinct from (old.faol, old.turi, old.qator_id) then return new; end if;
     v_id := old.qator_id;
   end if;
-  select array_agg(a.id) into v_akt from public.t2_akt a where a.obyekt_id = new.obyekt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan' and public._t2_f2_himoyada_v1(a.id);
-  if v_akt is null then return new; end if;
-  if tg_table_name = 't2_qator' then
+  if not exists (select 1 from public.t2_akt a where a.obyekt_id = v_ob and a.tur = 'f2' and (a.lifecycle_status in ('submitted', 'checked') or (a.holat = 'tasdiqlangan' and public._t2_f2_himoyada_v1(a.id)))) then
+    return new;
+  end if;
+  if tg_table_name = 't2_qator' and new.obyekt_id is not distinct from old.obyekt_id then -- boshqa obyektga o'tgan qator F-2 jamisidan butunlay chiqadi: doim tekshiriladi
     if new.kat is not distinct from old.kat and (coalesce(new.transport_usul, '') in ('tkm', 'narx_ichida', 'ish')) = (coalesce(old.transport_usul, '') in ('tkm', 'narx_ichida', 'ish')) then
       if new.ota_id is not distinct from old.ota_id then return new; end if;
       -- Boshqa bo'limga ko'chirish faqat belgili (svod/subpudrat/ustamasiz) bo'limga kirsa yoki undan chiqsa summaga ta'sir qiladi.
@@ -191,6 +229,7 @@ begin
       if v_b1 is not distinct from v_b2 then return new; end if;
     end if;
   end if;
+  perform public._t2_f2_korilgan_eskirt_v1(v_id);
   v_raqam := public._t2_f2_himoya_tosiq_v1(v_id, true);
   if v_raqam is not null then raise exception 'F2_QABUL_QILINGAN: %', v_raqam using errcode = 'P0001'; end if;
   return new;
@@ -198,8 +237,8 @@ end $f$;
 revoke all on function public._t2_f2_qabul_himoya_v1() from public, anon, authenticated;
 comment on function public._t2_f2_qabul_himoya_v1() is 'versiya: tarix (qabul qilingan F-2 dagi qator qaysi versiyada bo''lsa ham himoyalanadi).';
 drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
-create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat, ota_id on public.t2_qator for each row
-  when (old.transport_usul is distinct from new.transport_usul or old.kat is distinct from new.kat or old.ota_id is distinct from new.ota_id) execute function public._t2_f2_qabul_himoya_v1();
+create trigger t2_qator_f2_qabul_trg before update of transport_usul, kat, ota_id, obyekt_id on public.t2_qator for each row
+  when (old.transport_usul is distinct from new.transport_usul or old.kat is distinct from new.kat or old.ota_id is distinct from new.ota_id or old.obyekt_id is distinct from new.obyekt_id) execute function public._t2_f2_qabul_himoya_v1();
 drop trigger if exists t2_qator_f2_qabul_ins_trg on public.t2_qator;
 drop trigger if exists t2_qator_f2_qabul_del_trg on public.t2_qator;
 create trigger t2_qator_f2_qabul_ins_trg before insert on public.t2_qator for each row when (new.ota_id is not null) execute function public._t2_f2_qabul_himoya_v1();
@@ -317,6 +356,16 @@ begin
   end loop;
   execute d;
 end $y$;
+
+-- Snapshotga qaytarish: t2_akt_podval nusxada yo'q, shuning uchun keyin tuzilgan akt o'chirilganda uning foiz yozuvi yetim qolib, qaytarish FK tekshiruvida butunlay bekor
+-- bo'lardi (tasdiq endi foiz yozgani uchun bu har obyektga tegishli bo'lib qoldi). Akt bilan foizi ham ketadi (FK ON DELETE CASCADE bilan bir xil; triggerlar o'chiq payt).
+-- Nusxada hali qoralama bo'lgan akt qoralamaga qaytsa, tasdiq onida muzlagan foizi ham ketadi: u yana joriy foizdan hisoblanadi.
+select pg_temp.muz_yama('snapshot.qaytar(bigint,text,text)', array[
+  array[$eski$  execute format('set local session_replication_role = %s', v_srr);
+  perform public._t2_kesh_belgila_v1($eski$, $yangi$  delete from public.t2_akt_podval p where p.obyekt_id = v_s.obyekt_id
+     and not exists (select 1 from public.t2_akt a where a.id = p.akt_id and not (a.holat = 'qoralama' and p.blok = '' and coalesce(p.tekshiruv->>'muzlatildi', '') = 'true'));
+  execute format('set local session_replication_role = %s', v_srr);
+  perform public._t2_kesh_belgila_v1($yangi$]]);
 
 -- Tasdiqlash onida muzlatish: reestr yozuvidan OLDIN, shartnoma bor-yo'qligiga qaramay. Muzlatib bo'lmasa tasdiq ham bekor bo'ladi (yarim holat qolmaydi).
 select pg_temp.muz_yama('public._t2_akt_reestr_avto_trg_v1()', array[

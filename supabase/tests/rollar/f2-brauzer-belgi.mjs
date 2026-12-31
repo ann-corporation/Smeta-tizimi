@@ -106,6 +106,57 @@ await rolSinovi('F-2 pul belgilari', async ({ S, kim, mumkin, radKod, teng, rost
     const yangi = await qoralama('Q-3', [q(m, 10, 100000)]); rost("yangi F-2 esa yangi usul bilan hisoblanadi", (await akt(yangi))[1] < Q[1], [await akt(yangi), Q]);
   });
 
+  await qadam("tasdiqlovchi ko'rgan summa jimgina o'zgarmaydi", async () => {
+    // Yuborilgan/tekshirilgan F-2 da smeta tahriri to'xtamaydi, lekin akt versiyasi oshadi: eski raqamni ko'rib turgan tasdiqlovchi STALE_VERSION oladi.
+    const V = async (id) => (await one('select versiya v from t2_akt where id = $1', [id])).v, bilan = (id, to, v) => boss.yoz('akt_lifecycle_transition_v1', { akt_id: id, to_status: to, kutilgan_versiya: v });
+    const tur = async (tur, nom, narx, ota = S.bolim, ob = o) => (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib, ota_id) values ($1, $2, $3, $4, 'm3', 10, $5::numeric, $5::numeric * 10, $6, 1, 9400, $7) returning id`, [ob, K, tur, nom, narx, tur === 'bl' ? 'МАШ' : 'МАТ', ota])).id;
+    const ish = await tur('bl', 'Kutilayotgan ish', 9000000), bola = await tur('rs', 'Kutilayotgan resurs', 1000, ish), bola2 = await tur('rs', 'Ikkinchi resurs', 1000, ish);
+    const f = await qoralama('K-0', [...std(), q(ish, 10, 9000000)]); await holatga(pto, f, 'submitted'); await holatga(boss, f, 'checked');
+    const v = await V(f), A = await akt(f); teng("ishning o'z puli hali jamida yo'q", A, await akt(await qoralama('K-N')));
+    await sql('delete from t2_qator where id = $1', [bola2]); teng("oxirgisi bo'lmagan resurs: summa ham, versiya ham joyida", [await akt(f), await V(f)], [A, v]);
+    await sql('delete from t2_qator where id = $1', [bola]); rost("oxirgi resurs o'chirildi: ishning o'z puli jamiga qo'shildi", (await akt(f))[1] > A[1] + 9e7, [A, await akt(f)]);
+    radKod("rahbar ko'rgan versiya bilan tasdiqlanmaydi", await bilan(f, 'approved', v), 'STALE_VERSION'); teng('F-2 hali tekshirilgan holatda', (await one('select lifecycle_status s from t2_akt where id = $1', [f])).s, 'checked');
+    const v2 = await V(f), qosh = await tur('rs', 'Qaytarilgan resurs', 1000, ish); teng("resurs qo'shildi: summa yana avvalgidek", await akt(f), A); radKod("bu ham o'zgarish: eski versiya o'tmaydi", await bilan(f, 'approved', v2), 'STALE_VERSION');
+    mumkin("yangi summani ko'rgach tasdiqlanadi", await holatga(boss, f, 'approved')); teng('va u muzladi', await akt(f), A); let x = null; try { await sql('delete from t2_qator where id = $1', [qosh]); } catch (e) { x = String(e.message); } rost("tasdiqdan keyin oxirgi resurs o'chmaydi", /F2_QABUL_QILINGAN/.test(x ?? ''), x);
+    // Material usuli va foiz ham summani o'zgartiradi. F-2 da yo'q qator tahriri versiyaga tegmaydi.
+    const m = await tur('mat', 'Chaqiq tosh', 100000), boshqa = await tur('mat', 'F-2 siz material', 5), g = await qoralama('K-1', [q(m, 10, 100000)]); await holatga(pto, g, 'submitted'); const G = await akt(g); let w = await V(g);
+    await sql(`update t2_qator set transport_usul = 'narx_ichida' where id = $1`, [boshqa]); await sql(`update t2_qator set nom = 'Chaqiq tosh 5-20' where id = $1`, [m]); teng("aloqasiz tahrir: versiya o'sha", await V(g), w);
+    await sql(`update t2_qator set transport_usul = 'narx_ichida' where id = $1`, [m]); rost("usul almashdi: summa kamaydi", (await akt(g))[1] < G[1], [G, await akt(g)]); radKod("tekshiruvchi eski raqam bilan o'tkaza olmaydi", await bilan(g, 'checked', w), 'STALE_VERSION');
+    w = await V(g); mumkin('shartnoma foizi almashdi', await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 3 })); radKod('foizdan keyin ham shunday', await bilan(g, 'checked', w), 'STALE_VERSION');
+    w = await V(g); mumkin("o'sha foiz qayta saqlansa versiya o'zgarmaydi", await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 3 })); teng("o'zgarmadi", await V(g), w);
+    mumkin('foiz qaytarildi', await pto.yoz('nakrutka_koef_saqla', { shartnoma_id: S.sh, koef_kod: 'РИСК', qiymat: 0 })); teng("tasdiqlangan F-2 foizdan qimirlamadi", await akt(f), A);
+  });
+
+  await qadam("begona obyektdagi bola F-2 ni aldamaydi", async () => {
+    // Hisob bolani faqat ishning o'z obyektidan sanaydi. Bolaning boshqa obyektga o'tishi o'chirish bilan teng, begona bola esa himoyani ochmaydi.
+    const ob2 = (await one(`insert into t2_obyekt(kompaniya_id, loyiha_id, nom) select kompaniya_id, loyiha_id, 'Yon obyekt' from t2_obyekt where id = $1 returning id`, [o])).id;
+    const ish = (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib, ota_id) values ($1, $2, 'bl', 'Bolasi bor ish', 'm3', 10, 9000000, 90000000, 'МАШ', 1, 9500, $3) returning id`, [o, K, S.bolim])).id;
+    const bola = async (ob) => (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib, ota_id) values ($1, $2, 'rs', 'Bola', 'm3', 1, 1, 1, 'МАТ', 2, 9501, $3) returning id`, [ob, K, ish])).id;
+    const oz = await bola(o), f = await qoralama('E-0', [...std(), q(ish, 10, 9000000)]); await tasdiq(f); const A = await akt(f);
+    const rad = async (nom, s, p) => { let x = null; try { await sql(s, p); } catch (e) { x = String(e.message); } rost(nom, /F2_QABUL_QILINGAN/.test(x ?? ''), x); teng('jami joyida', await akt(f), A); };
+    const begona = await bola(ob2); teng('begona bola osildi: jami joyida', await akt(f), A);
+    await rad("begona bola turganda ham o'z oxirgi bolasi o'chmaydi", 'delete from t2_qator where id = $1', [oz]);
+    await rad("o'z bolasining obyekti almashtirilmaydi", 'update t2_qator set obyekt_id = $2 where id = $1', [oz, ob2]);
+    await rad("ishning o'zi ham boshqa obyektga o'tmaydi", 'update t2_qator set obyekt_id = $2 where id = $1', [ish, ob2]);
+    await sql('delete from t2_qator where id = $1', [begona]); teng("begona bolaning o'zi erkin o'chadi", await akt(f), A);
+  });
+
+  await qadam("tasdiqdan oldingi nusxaga qaytish", async () => {
+    // Smeta podvali yo'q obyekt: tasdiq foizni t2_akt_podval ga yozadi, nusxada esa bu jadval yo'q. Ilgari qaytarish FK tekshiruvida butunlay bekor bo'lardi.
+    // (Shartnomali obyektda nusxadan keyin TASDIQLANGAN yangi F-2 reestr yozuvi bilan himoyalangan: u eski qoida, tegilmagan.)
+    const ob = (await one(`insert into t2_obyekt(kompaniya_id, loyiha_id, nom) select kompaniya_id, loyiha_id, 'Nusxa obyekti' from t2_obyekt where id = $1 returning id`, [o])).id;
+    const m = (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, nom, birlik, hajm, narx, summa, kat, daraja, tartib) values ($1, $2, 'mat', 'Beton', 'm3', 10, 500000, 5000000, 'МАТ', 1, 1) returning id`, [ob, K])).id;
+    const f2 = async (raqam, oy) => mumkin(`F-2 ${raqam}`, await pto.yoz('akt_yarat_v2', { obyekt_id: ob, oy, raqam, operation_id: uuid(), qatorlar: [q(m, 2, 500000)] })).akt_id;
+    const pod = () => sql(`select akt_id, blok, nk from t2_akt_podval where obyekt_id = $1 order by 1, 2`, [ob]);
+    const oldin = await f2('NU-0', '2026-09-01'); await tasdiq(oldin); const bor = await f2('NU-1', '2026-10-01'), B = await akt(bor), P = await pod();
+    const nusxa = Number((await one(`select snapshot.ol($1, 'qolda', 'sinov', 'sinov') id`, [ob])).id);
+    const yangi = await f2('NU-2', '2026-11-01'); await tasdiq(yangi); await tasdiq(bor); teng('uchala F-2 ning foizi yozilgan', (await pod()).length, 3);
+    let j = null, x = null; try { j = (await one(`select snapshot.qaytar($1, $2, 'sinov') j`, [nusxa, `QAYTAR ${nusxa}`])).j; } catch (e) { x = String(e.message); }
+    rost('nusxaga qaytdi', Number(j?.snapshot_id) === nusxa, x); teng("keyingi F-2 ketdi, nusxadagi qoralama yana qoralama", [(await sql('select id from t2_akt where id = $1', [yangi])).length, (await one('select holat h from t2_akt where id = $1', [bor])).h], [0, 'qoralama']);
+    teng("nusxadan oldin tasdiqlangan F-2 ning foizi joyida, qolgani yo'q", await pod(), P); teng('qoralama summasi joyida', await akt(bor), B);
+    if (j) { await tasdiq(bor); teng('qayta tasdiqlanadi va muzlaydi', [await akt(bor), (await pod()).length], [B, 2]); }
+  });
+
   await qadam("summa hajm × narxga teng emas: faqat ogohlantirish (egasi 2026-12-31)", async () => {
     // 2 × 500 000 = 1 000 000, hujjatda 100 000 000. Tasdiqlovchi ikkala raqamni ko'radi, tasdiq o'tadi, hujjat summasi o'zgarmaydi.
     const katta = [{ ...q(r['Beton M300'], 2, 500000), certified_amount: 1e8 }, q(r.Ishchi, 10, 10000)], ogoh = (j) => (j.ogohlantirishlar ?? []).filter((x) => x.code === 'SUMMA_HAJM_NARX_FARQ');
