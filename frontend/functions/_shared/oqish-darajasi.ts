@@ -23,7 +23,7 @@ export const OQISH_ANIQ: Readonly<Record<string, string>> = {
   shartnoma_karta_royxat_v1: 'financial.read', qarzdorlik_royxat_v1: 'financial.read', pul_tahlil_v2: 'financial.read', moliya_tahlil_v1: 'financial.read', solishtiruv_v1: 'financial.read',
   qarz_svod_v1: 'financial.read|accounting.read',
   /* Kadrlar: ro'yxat hr.read; maosh ustuni alohida (PUL_USTUNLARI). «Mening oyligim» - har a'zo faqat o'z qatorini oladi. */
-  kadr_royxat: 'hr.read', hr_xodimlar_v1: 'hr.read|payroll.read', hr_oy_v1: 'hr.read|hr.tabel.write', hr_kpi_v1: 'payroll.read', hr_qoida_v1: 'hr.read|payroll.read|hr.write',
+  kadr_royxat: 'hr.read', hr_xodimlar_v1: 'hr.read|payroll.read|hr.tabel.write', hr_oy_v1: 'hr.read|hr.tabel.write', hr_kpi_v1: 'payroll.read', hr_qoida_v1: 'hr.read|payroll.read|hr.write',
   hr_men_v1: 'company.read', modul_holat_v1: 'company.read',
 };
 

@@ -63,6 +63,7 @@ describe('har rol: nima ochiq, nima yopiq', () => {
     ['qarz_svod_v1', [...BOSH, 'bugalter', 'buyurtmachi', 'rahbar'].sort()], ['qarzdorlik_royxat_v1', [...BOSH, 'bugalter', 'buyurtmachi', 'rahbar'].sort()],
     ['t2_kadr_royxat', [...BOSH, 'bugalter', 'kadr', 'prorab', 'pto', 'rahbar'].sort()], ['hr_kpi_v1', [...BOSH, 'bugalter', 'rahbar'].sort()],
     ['hr_oy_v1', [...BOSH, 'brigadir', 'bugalter', 'kadr', 'prorab', 'pto', 'rahbar'].sort()],
+    ['hr_xodimlar_v1', [...BOSH, 'brigadir', 'bugalter', 'kadr', 'prorab', 'pto', 'rahbar'].sort()], // brigadir davomat yozadi: maoshsiz ro'yxatni baza o'zi toraytiradi
   ] as [string, string[]][])('%s', (nom, rollar) => expect(kimga(nom)).toEqual([...rollar].sort()));
   it('qatori hammaga kerak bo‘lgan ro‘yxatlar avvalgidek ochiq (summasi alohida yashirinadi)', () => {
     for (const rol of ['laborant', 'usta', 'brigadir', 'omborchi', 'taminotchi', 'mexanik', 'kadr', 'inspektor', 'sifat', 'mehnat_muhofaza', 'loyihachi', 'dispetcher'] as Rol[])
