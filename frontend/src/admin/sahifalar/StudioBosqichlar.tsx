@@ -42,6 +42,7 @@ import { PriceResearchQueue } from '../../components/smeta-studio-workspace/Pric
 import { researchKey, retainResearch } from '../../components/smeta-studio-workspace/price-research-store';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { mashinistMehnati } from '../../lib/narx-bildirishnoma';
 import { keyingiProtokolRaqam, protokolRaqamSaqla } from '../../lib/narx-protokol-raqam';
 
 type UnitText = (code: string | null) => string | null;
@@ -692,7 +693,7 @@ function katSummalari(doc: EstimateDoc, hisob: DocCalc, unitText: UnitText): { k
   for (const o of Object.values(doc.occurrences)) for (const l of hisob.occurrences[o.id]?.lines ?? []) {
     if (!l.resource) continue;
     const kat: NakrutkaKat | null = qatorKategoriyasi(o, l.recipeId, l.resource, unitText);
-    if (l.amount == null) { if (l.price == null) narxsiz++; continue; }
+    if (l.amount == null) { if (l.price == null && !mashinistMehnati({ nom: l.resource.name })) narxsiz++; continue; }
     if (!kat) { aniqlanmagan++; nomalumSumma = yaxlit2(nomalumSumma + Number(l.amount)); continue; }
     ks[kat] = yaxlit2(ks[kat] + Number(l.amount));
   }

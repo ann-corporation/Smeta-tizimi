@@ -66,6 +66,23 @@ describe('ABC-shaped LRV + RES', () => {
     expect(Number(String(r1[5]).replace(/\s/g, '').replace(',', '.'))).toBeCloseTo(12.700098, 5);
   });
 
+  it('owner 2026-12-31: machinists\' labour without its own price leaves the estimate complete and the sum unchanged; any other gap does not', () => {
+    const all = calcDoc(draft()), op = draft();
+    op.occurrences.o1.overrides = { ...op.occurrences.o1.overrides, r2: {} };
+    const c = calcDoc(op), opSum = Number(all.occurrences.o1.lines[1].amount);
+    expect(c.total).toEqual({ amount: c.total.knownAmount, knownAmount: c.total.knownAmount, unresolved: 0 });
+    expect(Number(c.total.amount)).toBeCloseTo(Number(all.total.amount) - opSum, 2);
+    expect(c.occurrences.o1.lines[1]).toMatchObject({ amount: null, price: null, issues: [] }); // still NULL, never 0
+    const flat = sheet(abcHujjat(op, c, unitText).bytes, 'RES').map(x => x.join('|')).join('\n');
+    expect(flat).not.toContain('НЕПОЛНЫЙ'); expect(flat).not.toContain('ИЗВЕСТНАЯ ЧАСТЬ');
+    // A missing material price, an unknown operator quantity, or a work made only of operator hours is still a gap.
+    op.occurrences.o1.overrides = { ...op.occurrences.o1.overrides, r5: {} };
+    expect(calcDoc(op).total).toMatchObject({ amount: null, unresolved: 1 });
+    const noQty = draft(); noQty.occurrences.o1.overrides.r2 = {}; noQty.occurrences.o1.recipe = recipe.map(x => (x.recipeId === 'r2' ? { ...x, norm: null } : x));
+    expect(calcDoc(noQty).total).toMatchObject({ amount: null, unresolved: 1 });
+    const only = draft(); only.occurrences.o1.recipe = [recipe[1]]; only.occurrences.o1.overrides = {};
+    expect(calcDoc(only).total.amount).toBeNull();
+  });
   it('RES: labour / machines (with operators) / materials sub-groups; ВСЕГО equals the studio total', () => {
     const d = draft(), c = calcDoc(d), r = abcHujjat(d, c, unitText);
     const flat = sheet(r.bytes, 'RES').map(x => x.join('|'));
