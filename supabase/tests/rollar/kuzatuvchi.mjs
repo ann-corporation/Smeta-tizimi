@@ -8,7 +8,7 @@ const reyestr = readFileSync(new URL('../../../frontend/functions/_shared/write-
 const bosh = reyestr.indexOf('WRITE_COMMAND_POLICY'); const BUYRUQ = [...reyestr.slice(bosh, reyestr.indexOf('\n};', bosh)).matchAll(/(?:^|[\s,])([a-z0-9_]+): '([a-z0-9_.|]+)'/gm)].map((x) => [x[1], x[2]]);
 /** Kuzatuvchining company.read huquqi yetadigan 8 buyruq: shaxsiy token/obuna/o'rganish. Ro'yxat uzaysa sinov yiqiladi — yangi yozish yo'li ongli qo'shilsin. */
 const SHAXSIY = ['obuna_ortiqcha_v1', 'obuna_sorov_v1', 'osuvchi_yoz_v1', 'token_qaytar_v1', 'token_referal_bogla_v1', 'token_referal_kod_ol_v1', 'token_sarfla_v1', 'token_yakunla_v1'];
-const NARX = { nuqson: 'R-KUZATUVCHI-1 narx.read olib tashlangan (20270212004905), lekin tannarx smeta.read / f2.read / document.read orqali keladi' };
+const NARX = { nuqson: 'R-KUZATUVCHI-1 narx.read olib tashlangan (20270212004905), lekin tannarx smeta.read / f2.read / document.read orqali keladi', yopadi: '20270303180000' };
 
 await rolSinovi('kuzatuvchi', async ({ S, kim, mumkin, taqiq, teng, rost, one, sql }) => {
   const men = kim('K', 'kuzatuvchi'), begona = kim('B', 'kuzatuvchi'), K = men.kid, o = S.o; const kf = `kompaniya_id=eq.${K}`, of = `obyekt_id=eq.${o}`;
