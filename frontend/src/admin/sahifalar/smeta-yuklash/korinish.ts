@@ -138,33 +138,137 @@ export function oldindanKorinish(tree: readonly KorinishTugun[], oqish: PodvalOq
   };
 }
 
-/** Tarmoq/server xato kodlarini oddiy o'zbekchaga o'giradi (texnik so'z yo'q). `qadam` — qaysi bosqichda yiqilgani. */
-export function importXatoMatni(kodKirish: string | undefined, xato?: string, qadam?: string): string {
-  const q = qadam ? `${qadam}: ` : '';
-  /* Brauzer/JS ning inglizcha xatolari (tarmoq uzilishi, HTML 502 sahifasi) foydalanuvchiga xom ko'rinmasin. */
-  const kod = kodKirish
-    || (xato && /Failed to fetch|NetworkError|Load failed|network/i.test(xato) ? 'NETWORK' : undefined)
-    || (xato && /Unexpected token|not valid JSON|JSON\.parse|Unexpected end/i.test(xato) ? 'BAD_RESPONSE' : undefined);
+/** Xato yonidagi bitta amal: mavjud smeta bor — versiya sifatida saqlash; sabab noma'lum — «Kamchilik ayting». */
+export type XatoAmal = 'versiya' | 'kamchilik';
+
+/** Foydalanuvchiga tayyor matnli xato: `catch` da qayta tarjima qilinmaydi (`ushlanganXato`). */
+export class ImportXato extends Error {
+  readonly amal?: XatoAmal;
+  constructor(matn: string, amal?: XatoAmal) { super(matn); this.name = 'ImportXato'; this.amal = amal; }
+}
+
+/** Javob tanasida kod bo'lmasa (HTML 502, proksi rad etishi) — HTTP holatidan. Noma'lum holat — vaqtinchalik server xatosi. */
+export function httpXatoKodi(status: number): string {
+  if (status === 401) return 'AUTH_REQUIRED';
+  if (status === 403) return 'PERMISSION_DENIED';
+  if (status === 413) return 'FILE_TOO_LARGE';
+  if (status === 429) return 'KOP_SOROV';
+  return 'BAD_RESPONSE';
+}
+
+/** Brauzer/JS ichki xatosi (inglizcha) — foydalanuvchiga ko'rsatilmaydi. */
+const JS_XATO = /HTTP \d|Cannot |is not |undefined|\bnull\b|call stack|Invalid |Unexpected |out of memory|allocation|aborted|timed? ?out|violates|duplicate key|denied|\bfailed\b/i;
+const texnikmi = (x: string): boolean => /[A-Z_]{4,}/.test(x) || JS_XATO.test(x);
+
+/** Kutish yordam bermasligi mumkin bo'lgan server rad etishlari — qayta urinish yonida «Kamchilik ayting» ham chiqadi. */
+const KAMCHILIK_KODLARI = new Set(['IMPORT_RPC_FAILED', 'DOCUMENT_RESERVE_FAILED', 'DOCUMENT_FINALIZE_FAILED']);
+
+/** Tarmoq/server xato kodlarini oddiy o'zbekchaga o'giradi (texnik so'z yo'q): nima bo'ldi va bitta keyingi qadam. null — kod notanish. */
+function kodMatni(kod: string | undefined): string | null {
   switch (kod) {
-    case 'NETWORK': return q + t('Internet aloqasi uzildi. Aloqani tekshirib, qayta urinib ko‘ring — yuborilgan qismlar saqlangan.');
-    case 'BAD_RESPONSE': return q + t('Server javob bermadi. Birozdan keyin qayta urinib ko‘ring.');
-    case 'AUTH_REQUIRED': return q + t('Sessiya tugagan. Sahifani yangilab, qaytadan kiring.');
-    case 'SMETA_ALREADY_EXISTS': return q + t('Bu obyektda smeta allaqachon bor — ustidan yozilmaydi. Yangi fayl versiya sifatida saqlanadi.');
-    case 'TOO_MANY_ROWS': return q + t('Fayl juda katta: qatorlar soni chegaradan oshdi. Faylni bo‘lib (uchastkalar bo‘yicha) yuklang.');
-    case 'MISSING_ROWS': case 'MISSING_TREE': return q + t('Fayldan bironta ham qator o‘qilmadi. Varaq turini tekshiring.');
-    case 'TOKEN_YETMAYDI': return q + t('Token yetmaydi. Hisobni to‘ldirib, qayta urinib ko‘ring.');
-    case 'BAD_CHUNK_SIZE': return q + t('Qatorlar bo‘lagi juda katta. Sahifani yangilab, qayta urinib ko‘ring.');
-    default: return q + (xato && !/[A-Z_]{4,}/.test(xato) ? xato : t('Kutilmagan xato. Qayta urinib ko‘ring; takrorlansa, fayl nomini yozib qo‘llab-quvvatlashga yuboring.'));
+    case 'NETWORK': return t('Internet aloqasi uzildi. Aloqani tekshirib, qayta urinib ko‘ring — hech narsa ikki marta yozilmaydi.');
+    case 'BAD_RESPONSE': return t('Server javob bermadi. Birozdan keyin qayta urinib ko‘ring.');
+    case 'AUTHORITY_UNAVAILABLE': case 'SCOPE_UNAVAILABLE': case 'AUTHORITY_SCHEMA_REQUIRED': case 'BAZA_BAND': case 'KOP_SOROV': case 'TIMEOUT':
+    case 'IMPORT_RPC_UNREACHABLE': case 'IMPORT_GUARD_UNREACHABLE': case 'IMPORT_GUARD_UNAVAILABLE':
+    case 'UPLOAD_FAILED': case 'TOKEN_TEKSHIRIB_BOLMADI':
+      return t('Server hozir band yoki vaqtincha ishlamayapti. Birozdan keyin qayta urinib ko‘ring — hech narsa ikki marta yozilmaydi.');
+    case 'IMPORT_RPC_FAILED': case 'DOCUMENT_RESERVE_FAILED': case 'DOCUMENT_FINALIZE_FAILED':
+      return t('Server smetani saqlay olmadi. Qayta urinib ko‘ring; takrorlansa, «Kamchilik ayting» tugmasini bosing.');
+    case 'AUTH_REQUIRED': return t('Sessiya tugagan. Sahifani yangilab, qaytadan kiring.');
+    case 'PERMISSION_DENIED': case 'WRITE_ROLE_REQUIRED': case 'COMPANY_ACCESS_DENIED': case 'TARGET_SCOPE_INVALID': case 'PLATFORM_ROLE_REQUIRED':
+      return t('Sizda bu kompaniyaga smeta yuklash ruxsati yo‘q. Ruxsatni kompaniya rahbaridan so‘rang.');
+    case 'MODULE_DISABLED': return t('Bu modul ish joyingizda o‘chirilgan. Uni Kompaniya → Modullar bo‘limida yoqing.');
+    case 'OBJECT_ACCESS_DENIED': case 'OBYEKT_NOT_FOUND': case 'SOURCE_DOCUMENT_SCOPE_MISMATCH':
+      return t('Obyekt topilmadi yoki boshqa kompaniyaga tegishli. Obyektlar ro‘yxatidan obyektni qayta oching.');
+    case 'SMETA_ALREADY_EXISTS': return t('Bu obyektda smeta allaqachon bor, ustidan yozilmaydi. Shu faylni yangi versiya sifatida saqlang.');
+    case 'SOURCE_DOCUMENT_ALREADY_IMPORTED': return t('Bu fayl shu obyektga avval yozilgan: javob yo‘lda uzilgan bo‘lishi mumkin. Sahifani yangilab, smetani tekshiring.');
+    case 'PACKAGE_ALREADY_EXISTS': return t('Shu nomli paket avval boshlangan. Sahifani yangilab, smeta yozilgan-yozilmaganini tekshiring, keyin fayllarni qayta tanlang.');
+    case 'IMPORT_SESSION_CLOSED': case 'IMPORT_SESSION_NOT_FOUND': return t('Oldingi yuklash yopilgan. Avval sahifani yangilab, smeta yozilganini tekshiring; yozilmagan bo‘lsa, faylni qayta yuklang.');
+    case 'TOO_MANY_ROWS': return t('Fayl juda katta: qatorlar soni chegaradan oshdi. Faylni bo‘lib (uchastkalar bo‘yicha) yuklang.');
+    case 'FILE_TOO_LARGE': case 'TANA_KATTA': return t('Fayl server qabul qiladigan hajmdan katta. Uni uchastkalar bo‘yicha bo‘lib yuklang.');
+    case 'SIZE_MISMATCH': case 'CANONICAL_HASH_MISMATCH': return t('Fayl serverga to‘liq yetib bormadi. Yuklash tugmasini yana bosing.');
+    case 'MISSING_ROWS': case 'MISSING_TREE': case 'IMPORT_EMPTY': return t('Fayldan bironta ham qator o‘qilmadi. Varaq turini tekshiring.');
+    case 'TOKEN_YETMAYDI': return t('Token yetmaydi. Hisobni to‘ldirib, qayta urinib ko‘ring.');
+    case 'BAD_CHUNK_SIZE': return t('Qatorlar bo‘lagi juda katta. Sahifani yangilab, qayta urinib ko‘ring.');
+    default: return null;
   }
 }
 
+/** `qadam` — qaysi bosqichda yiqilgani (matn boshida). Notanish kod: server matni (texnik bo'lmasa), aks holda «Kamchilik ayting» amali bilan. */
+export function importXato(kodKirish: string | undefined, xato?: string, qadam?: string): ImportXato {
+  const q = qadam ? `${qadam}: ` : '';
+  /* Brauzer/JS ning inglizcha xatolari (tarmoq uzilishi, HTML 502 sahifasi) foydalanuvchiga xom ko'rinmasin; 42501 — bazaning ruxsat rad etishi. */
+  const kod = (xato && /\b42501\b/.test(xato) ? 'PERMISSION_DENIED' : undefined)
+    || kodKirish
+    || (xato && /Failed to fetch|NetworkError|Load failed|network/i.test(xato) ? 'NETWORK' : undefined)
+    || (xato && /Unexpected token|not valid JSON|JSON\.parse|Unexpected end/i.test(xato) ? 'BAD_RESPONSE' : undefined);
+  const matn = kodMatni(kod);
+  if (matn) return new ImportXato(q + matn, kod === 'SMETA_ALREADY_EXISTS' ? 'versiya' : KAMCHILIK_KODLARI.has(String(kod)) ? 'kamchilik' : undefined);
+  if (xato && !texnikmi(xato)) return new ImportXato(q + xato);
+  return new ImportXato(q + t('Kutilmagan xato. Qayta urinib ko‘ring; takrorlansa, «Kamchilik ayting» tugmasini bosing.'), 'kamchilik');
+}
+
+export function importXatoMatni(kod: string | undefined, xato?: string, qadam?: string): string {
+  return importXato(kod, xato, qadam).message;
+}
+
+/** `catch (e)` uchun: tayyor matn o'zgarmaydi, qolgani (JS/tarmoq) oddiy tilga o'giriladi. */
+export function ushlanganXato(e: unknown, qadam?: string): ImportXato {
+  return e instanceof ImportXato ? e : importXato(undefined, e instanceof Error ? e.message : undefined, qadam);
+}
+
+/** Tanlangan fayl haqida ma'lum narsalar — xato matnini aniqlashtirish uchun (o'qish mantig'iga ta'sir qilmaydi). */
+export type FaylBelgisi = { nom: string; hajm?: number; boshi?: string };
+
+const EXCEL_TURLARI = ['xlsx', 'xlsm', 'xls'];
+
+/** Fayl o'qilmagandan KEYIN: turi aniq boshqa bo'lsa, shuni aytadi. */
+function faylTuriXatosi(f: FaylBelgisi): string | null {
+  const tur = /\.([^.\\/]+)$/.exec(f.nom)?.[1]?.toLowerCase() ?? '';
+  if (/^~\$/.test(f.nom)) return t('Bu Excelning vaqtinchalik fayli (~$). Excelni yopib, asosiy .xlsx faylni tanlang.');
+  if (f.hajm === 0) return t('Fayl bo‘sh (0 bayt) — to‘liq saqlanmagan yoki yuklab olinmagan. Uni asl joyidan qayta oling va tanlang.');
+  if (tur === 'pdf') return t('Bu PDF fayl, smeta esa faqat Excel fayldan o‘qiladi. Smetaning Excel (.xlsx) nusxasini tanlang.');
+  if (['doc', 'docx', 'rtf', 'odt'].includes(tur)) return t('Bu Word fayl, smeta esa faqat Excel fayldan o‘qiladi. Smetaning Excel (.xlsx) nusxasini tanlang.');
+  if (['zip', 'rar', '7z'].includes(tur)) return t('Bu arxiv fayl. Ichidagi Excel faylni chiqarib oling va o‘shani tanlang.');
+  if (['csv', 'tsv', 'txt', 'ods', 'xlsb', 'numbers'].includes(tur)) return t('.{tur} fayl o‘qilmaydi. Uni Excelda ochib, «Boshqacha saqlash» orqali .xlsx qiling va o‘shani tanlang.', { tur });
+  if (!EXCEL_TURLARI.includes(tur)) return t('Bu Excel fayl emas. .xlsx, .xlsm yoki .xls faylni tanlang.');
+  if (/^\uFEFF?\s*(<|MIME-Version:)/i.test(f.boshi ?? '')) return t('Fayl nomi Excel, lekin ichi veb-sahifa (HTML). Uni Excelda ochib, «Boshqacha saqlash» orqali .xlsx qiling va o‘shani tanlang.');
+  return null;
+}
+
 /** Fayl tanlanganda o'qib bo'lmagan sabab — «Fayl o'qilmadi» umumiy matni o'rniga. */
-export function faylOqishXatosi(e: unknown, maxMb: number): string {
+export function faylOqishXatosi(e: unknown, maxMb: number, fayl?: FaylBelgisi): string {
+  if (e instanceof ImportXato) return e.message;
   const m = e instanceof Error ? e.message : '';
+  const nom = e instanceof Error || e instanceof DOMException ? e.name : '';
   if (/dan katta/.test(m)) return t('Fayl juda katta ({mb} MB dan oshiq). Uni uchastkalar bo‘yicha bo‘lib yuklang.', { mb: maxMb });
-  if (/XLSX_NOT_A_ZIP|End-of-central-directory|not a zip/i.test(m)) return t('Bu haqiqiy Excel fayli emas yoki Excel uni hali band qilgan. Faylni yopib, asosiy .xlsx faylni tanlang.');
-  if (/password|encrypt|parol/i.test(m)) return t('Fayl parol bilan himoyalangan. Parolni olib tashlab, qayta saqlang.');
+  if (/password|encrypt|parol/i.test(m)) return t('Fayl parol bilan himoyalangan. Parolni olib tashlab, qayta saqlang va tanlang.');
+  if (/READER_UNAVAILABLE|dynamically imported|Loading chunk|importing a module/i.test(m)) return t('Eski .xls faylni o‘qiydigan qism yuklanmadi. Internet aloqasini tekshirib, sahifani yangilang va faylni qayta tanlang.');
+  if (nom === 'NotReadableError' || nom === 'NotFoundError') return t('Fayl boshqa dasturda ochiq, ko‘chirilgan yoki tanlangandan keyin o‘zgargan. Excelni yopib, faylni qayta tanlang.');
+  const tur = fayl ? faylTuriXatosi(fayl) : null;
+  if (tur) return tur;
+  const kesilgan = fayl?.boshi?.startsWith('PK'); // haqiqiy .xlsx boshlangan, lekin oxiri yo'q — «Excel emas» deyish noto'g'ri
+  if (!kesilgan && /XLSX_NOT_A_ZIP|End-of-central-directory|not a zip/i.test(m)) return t('Bu haqiqiy Excel fayli emas yoki Excel uni hali band qilgan. Faylni yopib, asosiy .xlsx faylni tanlang.');
+  if (/XLSX_NO_SHEETS/.test(m)) return t('Faylda o‘qiladigan varaq yo‘q. Uni Excelda ochib tekshiring va to‘g‘ri faylni tanlang.');
   return t('Fayl o‘qilmadi. Uni Excelda ochib, yangi .xlsx sifatida saqlang va qayta tanlang.');
 }
 
+/** Brauzerdagi `File` uchun `faylOqishXatosi`: HTML ekanini bilish uchun boshidagi baytlar ham qaraladi. */
+export async function faylXatosi(e: unknown, maxMb: number, file: File): Promise<string> {
+  let boshi = '';
+  try { boshi = new TextDecoder().decode(await file.slice(0, 256).arrayBuffer()); } catch { /* fayl umuman o'qilmaydi */ }
+  return faylOqishXatosi(e, maxMb, { nom: file.name, hajm: file.size, boshi });
+}
 
+/** Ko'p faylli paket: tanlov tekshiruvi kodi → nima qilish kerak. */
+export function paketTanlovMatni(kod: string, varaq?: string): string {
+  const nom = varaq || '—';
+  switch (kod) {
+    case 'PACKAGE_CONFIRMATION_REQUIRED': return t('Varaqlar tanlovi o‘zgargan. «Tahlil va manba bog‘lanishini tasdiqlash» tugmasini bosing.');
+    case 'PACKAGE_SHEET_ROLE_REQUIRED': return t('«{varaq}» varag‘ining turi tanlanmagan. «Rol» ustunida LRV, RES yoki «E’tiborsiz»ni tanlang.', { varaq: nom });
+    case 'PACKAGE_LRV_REQUIRED': return t('Ish va hajmlar varag‘i tanlanmagan. Kamida bitta varaqni LRV deb belgilang.');
+    case 'PACKAGE_RES_TARGET_REQUIRED': case 'PACKAGE_RES_TARGET_INVALID': case 'PACKAGE_INTERNAL_RES_TARGET_MISMATCH':
+      return t('«{varaq}» narx varag‘i qaysi LRV ga tegishli ekani belgilanmagan. «RES qaysi LRVga» ustunida belgilang.', { varaq: nom });
+    default: return t('Paket tarkibida xato bor. Varaqlarni olib tashlab, fayllarni qaytadan tanlang.');
+  }
+}

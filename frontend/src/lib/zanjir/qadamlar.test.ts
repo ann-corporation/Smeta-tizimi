@@ -202,7 +202,7 @@ describe('zanjirHisobla — obyekt darajasi vs oy darajasi (Stella va haykal xat
     const k = zanjirKirishYasa({ obyekt: { jami: 100, narxsiz: 0 }, aktlar: [], oy: '2026-11', aosrReestr: { jami: 0, boglanmagan: 0 } });
     const h = Object.fromEntries(zanjirHisobla(k).qadamlar.map((q) => [q.id, q]));
     expect(h.aosr).toMatchObject({ holat: 'blocked', izoh: 'Avval fakt kerak' });
-    expect(h.f2).toMatchObject({ holat: 'blocked', izoh: 'Avval fakt kerak' });
+    expect(h.f2).toMatchObject({ holat: 'blocked', izoh: 'Fakt yo‘q: hajmni F-2 da qo‘lda yozasiz' });
     expect(h.f3).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 yakunlanishi kerak' });
     expect(h.slichitelniy).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 yakunlanishi kerak' });
   });
@@ -263,7 +263,7 @@ describe('zanjirHisobla — fakt holatda bor, fakt hujjatlari qoralama (Stella 1
   it('holatda ham fakt yo‘q va hujjat yo‘q — «Avval fakt kerak» saqlanadi', () => {
     const h = qad(zanjirKirishYasa({ ...asos, aktlar: [], faktHolatda: false, aosrReestr: { jami: 0, boglanmagan: 0 } }));
     expect(h.aosr).toMatchObject({ holat: 'blocked', izoh: 'Avval fakt kerak' });
-    expect(h.f2).toMatchObject({ holat: 'blocked', izoh: 'Avval fakt kerak' });
+    expect(h.f2).toMatchObject({ holat: 'blocked', izoh: 'Fakt yo‘q: hajmni F-2 da qo‘lda yozasiz' });
   });
   it('zanjirDaraxtdan: fakt_summa > 0 (hajm 0) ham fakt hisoblanadi; hammasi 0 — yo‘q', () => {
     const rows = [{ id: 2, tur: 'bl' }];

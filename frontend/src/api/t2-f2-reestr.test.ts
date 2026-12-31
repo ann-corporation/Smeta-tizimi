@@ -34,7 +34,12 @@ describe('F2 register read integrity', () => {
     api.links.mockResolvedValueOnce({ ok: false });
     await expect(f2ReestrOl(900001)).rejects.toThrow('SHARTNOMA_BOGLANISHLARI_OQILMADI');
   });
-
+  it('sample object and its acts never reach the company register', async () => {
+    api.objects.mockResolvedValue({ ok: true, qatorlar: [{ id: 900001, nom: 'SYNTHETIC', loyiha_id: null, jami: 5, narxsiz: 0, namuna: false }, { id: 900009, nom: 'Namuna obyekt', loyiha_id: null, jami: 491629000, narxsiz: 0, namuna: true }] });
+    api.akt.mockResolvedValue({ ok: true, qatorlar: [{ id: 900002, obyekt_id: 900001, holat: 'qoralama', hujjat_jami: 3 }, { id: 900010, obyekt_id: 900009, holat: 'qoralama', hujjat_jami: 113787000 }], toliq: true });
+    const r = await f2ReestrOl(900001);
+    expect(r.obyektlar.map(o => o.id)).toEqual([900001]); expect(r.aktlar.map(a => a.id)).toEqual([900002]);
+  });
 });
 describe('F2 register query count (no N+1)', () => {
   const N = 27, M = 41;

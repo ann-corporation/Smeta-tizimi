@@ -12,6 +12,7 @@ import { asbobKalitYoli, asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } fro
 import { faqatBuyurtmachiYokiNazorat, ishingizBirinchi, OZ_OBYEKT_ASBOBLARI, ozObyektsizKatalog, ozObyektsizYashirin, SUB_OBYEKTSIZ_ASBOBLARI } from './tomon/asbobProfil';
 import { useSevimlilar } from './sevimli';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
+import { haqiqiyObyektlar } from '../lib/namuna';
 import { useModullar } from '../api/t2-modul';
 import { sahifaKalitKorinadi } from './reestr';
 import { SUB_AMALLAR, subpudratchiIshJoyi } from './subpudratchi/aniqlash';
@@ -41,7 +42,9 @@ export function AsboblarBolim() {
   const [boshqaOchiq, setBoshqaOchiq] = useState(() => KORINISH.get(korinishKaliti)?.boshqaOchiq ?? false);
   useEffect(() => { KORINISH.set(korinishKaliti, { guruh, boshqaOchiq }); }, [korinishKaliti, guruh, boshqaOchiq]);
   /* Buyurtmachi/nazorat ish joyida o'z obyekti bo'lmasa, o'z obyektini o'qiydigan asboblar taklif qilinmaydi (ro'yxat kelguncha ham). */
-  const { obyektlar: ozObyektlar, yuklanmoqda } = useT2ObyektlarRoyxati(kid);
+  const { obyektlar: hammaObyektlar, yuklanmoqda } = useT2ObyektlarRoyxati(kid);
+  /* Namuna (uydirma) obyekt «o'z obyekti bor» degani emas. */
+  const ozObyektlar = useMemo(() => haqiqiyObyektlar(hammaObyektlar), [hammaObyektlar]);
   /* Ro'yxat tartibiga ta'sir qiladigan hamma javob kelguncha skelet: kartalar chizilgandan keyin siljimasin. */
   const ozKutilmoqda = !tomon.tayyor || (yuklanmoqda && ozObyektlar.length === 0);
   const ulashilgan = useUlashilgan(ozKutilmoqda || tomon.profil.length || ozObyektlar.length ? null : kid, useMemo(() => new Set(ozObyektlar.map((o) => o.id)), [ozObyektlar]));

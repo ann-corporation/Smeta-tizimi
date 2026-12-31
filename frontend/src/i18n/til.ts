@@ -25,15 +25,18 @@ export const TILLAR: { kod: Til; nom: string; qisqa: string }[] = [
 /* Tez yuklash (2026-10-30): ru/en lug'ati (~1 MB) boshlang'ich bundle'da emas — faqat kerak bo'lganda
  * dinamik yuklanadi. O'zbek (lotin/kirill) lug'atsiz ishlaydi. `main.tsx` tanlangan tilni render'dan
  * OLDIN `tilTayyorla()` bilan yuklaydi — tarjimasiz «miltillash» bo'lmaydi. */
-let lugatVada: Promise<void> | null = null;
-function lugatKerak(til: Til): til is 'ru' | 'en' { return til === 'ru' || til === 'en'; }
+type LugatTili = 'ru' | 'en';
+const lugatVada: Partial<Record<LugatTili, Promise<void>>> = {};
+function lugatKerak(til: Til): til is LugatTili { return til === 'ru' || til === 'en'; }
+const lugatBor = (til: LugatTili): boolean => lugatHolat.lugat?.[til] !== undefined;
 
-/** ru/en lug'atini yuklaydi (bir marta). */
-export function lugatniYukla(): Promise<void> {
-  if (lugatHolat.lugat) return Promise.resolve();
-  lugatVada ??= import('./lugat').then((m) => { lugatHolat.lugat = { ru: m.LUGAT_RU, en: m.LUGAT_EN }; })
-    .catch((e) => { lugatVada = null; throw e; });
-  return lugatVada;
+/** Lug'atni yuklaydi (har til bir marta). `til` berilsa — faqat o'sha til (2026-12-30: rus tilidagi odam ingliz lug'atini kutmaydi). */
+export function lugatniYukla(til?: LugatTili): Promise<void> {
+  if (!til) return Promise.all([lugatniYukla('ru'), lugatniYukla('en')]).then(() => undefined);
+  if (lugatBor(til)) return Promise.resolve();
+  return lugatVada[til] ??= (til === 'ru' ? import('./lugat/til-ru') : import('./lugat/til-en'))
+    .then((m) => { lugatHolat.lugat = { ...lugatHolat.lugat, [til]: m.default }; })
+    .finally(() => { delete lugatVada[til]; });
 }
 let kutilayotgan: Til | null = null; // lug'at yuklanayotganda oxirgi so'ralgan til
 const ISTISNO = kirillIstisno as { sozlar: Record<string, string>; matnlar: Record<string, string> };
@@ -60,10 +63,10 @@ const kirillKesh = new Map<string, string>();
 
 function yangila(til: Til, saqla: boolean): void {
   // Lug'at hali yuklanmagan bo'lsa — avval yuklab, keyin almashtiramiz (yarim tarjima ko'rinmasin).
-  if (lugatKerak(til) && !lugatHolat.lugat) {
+  if (lugatKerak(til) && !lugatBor(til)) {
     kutilayotgan = til;
     xabarBer(); // til tanlagichi «yuklanmoqda» holatini ko'rsatadi
-    void lugatniYukla().then(
+    void lugatniYukla(til).then(
       () => {
         if (kutilayotgan !== til) return;
         kutilayotgan = null;
@@ -95,7 +98,7 @@ export function tilOl(): Til { return joriy; }
 
 /** Ilova chizilishidan oldin: joriy til ru/en bo'lsa lug'atni yuklaydi. Xato bo'lsa ham ilova ochiladi (o'zbekcha). */
 export function tilTayyorla(): Promise<void> {
-  return lugatKerak(joriy) ? lugatniYukla().catch((e) => console.error('[til] lug\'at yuklanmadi', e)) : Promise.resolve();
+  return lugatKerak(joriy) ? lugatniYukla(joriy).catch((e) => console.error('[til] lug\'at yuklanmadi', e)) : Promise.resolve();
 }
 
 export function tilQoy(til: Til): void {
@@ -105,7 +108,7 @@ export function tilQoy(til: Til): void {
 function tilObuna(f: () => void): () => void { tinglovchilar.add(f); return () => { tinglovchilar.delete(f); }; }
 
 /** Joriy til uchun lug'at tayyormi (uz/uz-Cyrl — doim). `TilChegarasi` kaliti: lug'at kech kelsa ham qayta chiziladi. */
-export function lugatTayyormi(): boolean { return !lugatKerak(joriy) || lugatHolat.lugat !== null; }
+export function lugatTayyormi(): boolean { return !lugatKerak(joriy) || lugatBor(joriy); }
 /** Lug'at yuklanayotgan bo'lsa — so'ralgan til (til tanlagichidagi kichik «yuklanmoqda» holati uchun). */
 export function kutilayotganTil(): Til | null { return kutilayotgan; }
 export function useTilHolati(): { tayyor: boolean; kutilayotgan: Til | null } {
@@ -128,7 +131,7 @@ export function t(manba: string, p?: Record<string, string | number>): string {
     s = kirillKesh.get(manba) ?? '';
     if (!s) { s = ISTISNO.matnlar?.[manba] ?? lotinKirill(manba); kirillKesh.set(manba, s); }
   } else {
-    const tarjima = lugatHolat.lugat?.[joriy][manba];
+    const tarjima = lugatHolat.lugat?.[joriy]?.[manba];
     if (tarjima !== undefined) s = tarjima;
     else if (joriy === 'ru') s = manba.includes('AOSR') ? manba.replace(AOSR_LOT, AOSR_KIR) : manba;
     else s = manba.includes(AOSR_KIR) ? manba.replaceAll(AOSR_KIR, 'AOSR') : manba;

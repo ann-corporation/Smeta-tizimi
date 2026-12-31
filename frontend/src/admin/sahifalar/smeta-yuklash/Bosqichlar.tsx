@@ -113,14 +113,22 @@ export function YopishqoqPanel({ children }: { children: ReactNode }) {
 }
 
 /** Import natijasi: nima yozildi, muammolar, keyingi qadamlar. */
-export function NatijaEkrani({ qatorSoni, sanoq, muammolar, rollupXato, narxsizSoni = 0, transportMatn, transportOgoh, onSmeta, onFakt, onNarxlash, onYana }: {
+export function NatijaEkrani({ qatorSoni, sanoq, muammolar, rollupXato, narxsizSoni = 0, transportMatn, transportOgoh, onF2, onSmeta, onFakt, onNarxlash, onYana }: {
   qatorSoni: number; sanoq: YuklashSanoq | null; muammolar: readonly Muammo[]; rollupXato?: boolean;
   /** Narxsiz qolgan resurslar soni — keyingi qadam «narxlash» bo‘lishini aytadi. */
   narxsizSoni?: number;
   /** Transport hisobi varag'i topilsa: t·km taklifi tayyor ekani; transportOgoh — hamroh perevozka bilan ikki marta xavfi. */
   transportMatn?: string; transportOgoh?: string;
-  onSmeta?: () => void; onFakt?: () => void; onNarxlash?: () => void; onYana?: () => void;
+  /** F-2 ni shu zahoti tayyorlash (fakt shart emas: hajm smeta qoldig'idan). Faqat ruxsati borga beriladi. */
+  onF2?: () => void; onSmeta?: () => void; onFakt?: () => void; onNarxlash?: () => void; onYana?: () => void;
 }) {
+  const n = narxsizSoni.toLocaleString('ru-RU');
+  const keyingi = onF2
+    ? t('F-2 ni hozir tayyorlash mumkin. Fakt kiritilmagan bo‘lsa, hajmlar smeta qoldig‘idan taklif qilinadi; qoralama va ekranda ko‘rish bepul.')
+      + (narxsizSoni > 0 ? ' ' + t('{n} ta resursda narx yo‘q: ular qoralamaga narxsiz tushadi, F-2 ni tasdiqlashdan oldin narx kiriting yoki «narxsiz» deb belgilang.', { n }) : '')
+    : narxsizSoni > 0
+      ? t('{n} ta resursga narx qo‘ying (narxlash) — shundan keyin smeta jami to‘liq bo‘ladi. So‘ng fakt (bajarilgan hajm) kiritiladi.', { n })
+      : t('smetani ko‘zdan kechiring, so‘ng fakt (bajarilgan hajm) kiritishni boshlang.');
   return (
     <section role="status" className="fz-panel" data-testid="yuklash-natija" style={{ borderColor: 'color-mix(in srgb, var(--ok) 45%, transparent)' }}>
       <div className="flex items-center gap-2"><span className="fz-stamp fz-stamp--ok">{t('Smeta yuklandi')}</span></div>
@@ -133,14 +141,12 @@ export function NatijaEkrani({ qatorSoni, sanoq, muammolar, rollupXato, narxsizS
       <div className="fz-note fz-note--info" data-testid="keyingi-qadam">
         <Info aria-hidden="true" />
         <span>
-          <b>{t('Keyingi qadam:')}</b>{' '}
-          {narxsizSoni > 0
-            ? t('{n} ta resursga narx qo‘ying (narxlash) — shundan keyin smeta jami to‘liq bo‘ladi. So‘ng fakt (bajarilgan hajm) kiritiladi.', { n: narxsizSoni.toLocaleString('ru-RU') })
-            : t('smetani ko‘zdan kechiring, so‘ng fakt (bajarilgan hajm) kiritishni boshlang.')}
+          <b>{t('Keyingi qadam:')}</b> {keyingi}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {onSmeta && <button type="button" className="fz-btn fz-btn--primary" onClick={onSmeta}>{t('Smetani ochish')}</button>}
+        {onF2 && <button type="button" className="fz-btn fz-btn--primary" data-testid="natija-f2" onClick={onF2}>{t('F-2 tayyorlash')}</button>}
+        {onSmeta && <button type="button" className={onF2 ? 'fz-btn' : 'fz-btn fz-btn--primary'} onClick={onSmeta}>{t('Smetani ochish')}</button>}
         {onNarxlash && narxsizSoni > 0 && <button type="button" className="fz-btn" onClick={onNarxlash}>{t('Narxlashga o‘tish')}</button>}
         {onFakt && <button type="button" className="fz-btn" onClick={onFakt}>{t('Faktga o‘tish')}</button>}
         {onYana && <button type="button" className="fz-btn" onClick={onYana}>{t('Yana fayl yuklash')}</button>}
@@ -194,14 +200,20 @@ export function JamiKorinish({ k }: { k: OldindanKorinish }) {
   );
 }
 
-/** Faylda «Ish va hajm» varag‘i topilmadi: foydalanuvchi qotib qolmasin — sabab, varaqlar va chiqish yo‘li. */
-export function IshVarogiTopilmadi({ varaqlar, onYana, children }: { varaqlar: readonly string[]; onYana: () => void; children?: ReactNode }) {
+/** Faylda «Ish va hajm» varag‘i topilmadi: foydalanuvchi qotib qolmasin — sabab, varaqlar va chiqish yo‘li. `bosh` — varaqlarda umuman yozuv yo‘q. */
+export function IshVarogiTopilmadi({ varaqlar, bosh, onYana, children }: { varaqlar: readonly string[]; bosh?: boolean; onYana: () => void; children?: ReactNode }) {
   return (
-    <section className="fz-panel" role="alert" data-testid="lrv-topilmadi">
-      <div className="flex items-center gap-2"><span className="fz-stamp fz-stamp--warn">{t('Ish va hajm varag‘i topilmadi')}</span></div>
-      <p className="text-[13px]">{t('Bu faylda ishlar va hajmlar jadvali (LRV) topilmadi. Faylda {n} ta varaq bor: {nomlar}.', { n: varaqlar.length, nomlar: varaqlar.slice(0, 8).join(', ') || '—' })}</p>
-      <p className="text-[12px] text-text-mute">{t('Bu svod, titul yoki dastur sarlavhasi bo‘lishi mumkin. Agar ish va hajmlar boshqa faylda bo‘lsa — o‘shani tanlang. Varaq turini o‘zingiz belgilash uchun quyida ro‘yxat bor.')}</p>
-      {children}
+    <section className="fz-panel" role="alert" data-testid={bosh ? 'fayl-bosh' : 'lrv-topilmadi'}>
+      <div className="flex items-center gap-2"><span className="fz-stamp fz-stamp--warn">{bosh ? t('Fayl bo‘sh') : t('Ish va hajm varag‘i topilmadi')}</span></div>
+      {bosh ? (
+        <p className="text-[13px]">{t('Fayl ochildi, lekin varaqlarida bitta ham yozuv yo‘q ({nomlar}). Smeta jadvali bor faylni tanlang.', { nomlar: varaqlar.slice(0, 8).join(', ') || '—' })}</p>
+      ) : (
+        <>
+          <p className="text-[13px]">{t('Bu faylda ishlar va hajmlar jadvali (LRV) topilmadi. Faylda {n} ta varaq bor: {nomlar}.', { n: varaqlar.length, nomlar: varaqlar.slice(0, 8).join(', ') || '—' })}</p>
+          <p className="text-[12px] text-text-mute">{t('Bu svod, titul yoki dastur sarlavhasi bo‘lishi mumkin. Agar ish va hajmlar boshqa faylda bo‘lsa — o‘shani tanlang. Varaq turini o‘zingiz belgilash uchun quyida ro‘yxat bor.')}</p>
+          {children}
+        </>
+      )}
       <div className="flex flex-wrap gap-2"><button type="button" className="fz-btn fz-btn--primary" onClick={onYana}>{t('Boshqa fayl tanlash')}</button></div>
     </section>
   );

@@ -36,6 +36,7 @@ import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
 import { jurnalAmalmi, jurnalYuk } from '../_shared/jurnal-yuk';
 import { kirishRadBlokXabari, sifatAmalmi, sifatFunksiyaYoqmi, sifatYuk } from '../_shared/sifat-yuk';
+import { namunaAktXabari } from '../_shared/namuna-akt';
 import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
 import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
@@ -4479,6 +4480,8 @@ export const onRequestPost: PagesFunction<{
     if (!r.ok) {
       const rad = kirishRadBlokXabari(matn);
       if (rad) return Response.json({ ok: false, code: 'KIRISH_RAD_BLOK', error: rad }, { status: 409 });
+      const namuna = namunaAktXabari(matn);
+      if (namuna) return Response.json({ ok: false, code: 'NAMUNA_AKT', error: namuna }, { status: 409 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';

@@ -30,7 +30,8 @@ import { AkkauntTugmasi } from '../components/akkaunt/AkkauntTugmasi';
 import { Qongiroqcha } from '../components/hujjat-aylanish/Qongiroqcha';
 import { OrqaOldinga } from '../umumiy/ui/OrqaOldinga';
 import { SIDEBAR_HODISA } from '../components/akkaunt/korinish-sozlama';
-import { AiHelper, AiHelperTugma, KamchilikTugma } from '../umumiy/ui/AiHelper';
+import { AiHelperTugma, KamchilikTugma } from '../umumiy/ui/AiTugmalar';
+import { useAiYuklagich } from '../umumiy/ui/AiYuklagich';
 import { CommandPalette } from '../umumiy/ui/CommandPalette';
 import { QollanmaBoshqaruv } from '../components/qollanma/QollanmaKarta';
 import { KursYordam } from '../components/kurs/KursYordam';
@@ -78,6 +79,10 @@ const IKONKALAR: Record<NavIkonka, typeof Crown> = {
  * HECH QANDAY `.write` ruxsati yo'q. `boss` BU YERDA YO'Q — u to'liq
  * yozish huquqiga ega. */
 const YOZA_OLMAYDIGAN_ROLLAR = new Set(['rahbar', 'buyurtmachi', 'pudratchi', 'kuzatuvchi']);
+
+/* Yordamchi (~300 KB) qobiq bilan birga emas: kirgan odam brauzerda darhol /q ga o'tadi, bu yerda faqat ilova ichi/iframe qoladi —
+ * u holda sessiya kelgach fonda yuklanadi; undan oldin so'ralsa ham ochiladi. */
+function AiHelper() { return useAiYuklagich(!!useSessiya().data); }
 
 export default function AdminShell() {
   return (

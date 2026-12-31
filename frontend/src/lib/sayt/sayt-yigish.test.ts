@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { REKVIZIT, demoHavola, rekvizitParse } from './rekvizit';
-import { BONUS_TOKEN, HUJJAT_NARXLARI, TOKEN_SOM } from '../../components/public-entry/narxlar';
+import { BONUS_TOKEN, HUJJAT_NARXLARI, TOKEN_SOM, sonFormat } from '../../components/public-entry/narxlar';
 
 const oqi = (p: string) => readFileSync(resolve(__dirname, '../../../', p), 'utf8');
 const json = <T,>(p: string) => JSON.parse(oqi(p)) as T;
@@ -45,7 +45,7 @@ describe('sayt-yigish: ochiq sahifalar manbadan yig\'iladi', () => {
     expect(h).toContain('hreflang="uz" href="https://qurai.uz/"');
     expect(h).toContain('hreflang="ru" href="https://qurai.uz/ru"');
     expect(h).toContain('Импорт сметы — за минуты');
-    expect(h).toContain('Ф-2 — в один клик');
+    expect(h).toContain('Введите объём — Ф-2 посчитается');
     expect(h).toContain('Всё — в одном чате');
     expect(h).toContain('Для кого');
     expect(h).toContain('href="/?til=ru#entry-account"');
@@ -64,13 +64,15 @@ describe('sayt-yigish: ochiq sahifalar manbadan yig\'iladi', () => {
 });
 
 describe('/narx: paketlar placeholder bo\'lganda raqamsiz; token jadvali kod konstantalaridan', () => {
-  it.each([['public/narx.html', "Narxlar tez orada e'lon qilinadi — bepul 1000 token bilan boshlang"], ['public/ru/narx.html', 'Цены скоро будут опубликованы — начните с 1000 бесплатных токенов']])('%s', (f, xabar) => {
+  it.each([['public/narx.html', "bosh sahifadagi «Narxlar» bo'limida"], ['public/ru/narx.html', 'на главной, в разделе «Цены»']])('%s', (f, xabar) => {
     const h = oqi(f);
     expect(BONUS_TOKEN).toBe(1000);
     expect(h).toContain(xabar);
     expect(h).toContain('id="narx-paketlar"');
     expect(h).toMatch(/data-narx-jadval hidden/);                      // paket raqamlari faqat API tasdiqlasa ochiladi
-    for (const hn of HUJJAT_NARXLARI) expect(h).toContain(`≈ ${Math.ceil(hn.som / TOKEN_SOM)}`);
+    for (const hn of HUJJAT_NARXLARI) { expect(h).toContain(`≈ ${Math.ceil(hn.som / TOKEN_SOM)}`); expect(h).toContain(`${sonFormat(hn.som)} ${f.includes('/ru/') ? 'сум' : "so'm"}`); }   // bosh sahifadagi so'm narxi bilan bir xil
+    expect(h).not.toMatch(/tez orada|скоро/);                            // narx bosh sahifada ochiq — ikki xil gap yo'q
+    expect(h).toMatch(f.includes('/ru/') ? /подтвердите телефон/ : /telefoningizni tasdiqla/);   // bonus sharti ochiq
     expect(h).not.toMatch(/50[  ]?000|100[  ]?000|300[  ]?000/);   // paket so'mlari statik HTML da yo'q
   });
   it('sayt.js paketlarni FAQAT /api/narx-ochiq placeholder=false deganda ko\'rsatadi', () => {

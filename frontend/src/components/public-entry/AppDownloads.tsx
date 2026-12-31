@@ -4,6 +4,7 @@ import { tilLocale, useTil } from '../../i18n/til';
 import { DesktopDownloadDetails, useDesktopRelease } from './DesktopDownload';
 import { androidReleaseLinks, parseMobileRelease, macReleaseLinks, type AndroidRelease, type IosRelease, type MacRelease, type MobileRelease } from './mobile-release';
 import { detectPlatform, type Platform } from './platform';
+import { releaseManifest } from './release-manifest';
 
 type T = ReturnType<typeof useTil>['t'];
 
@@ -11,15 +12,11 @@ type T = ReturnType<typeof useTil>['t'];
 export function useMobileRelease(): MobileRelease {
   const [release, setRelease] = useState<MobileRelease>({ android: null, ios: null, macos: null });
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch(new URL('/mobile-release.json', window.location.origin), {
-      signal: controller.signal, mode: 'same-origin', redirect: 'error', cache: 'no-cache',
-    }).then(async response => {
-      if (!response.ok) return;
-      const data = parseMobileRelease(await response.json());
-      if (!controller.signal.aborted) setRelease(data);
+    let tirik = true;
+    void releaseManifest('/mobile-release.json').then(json => {
+      if (json !== null && tirik) setRelease(parseMobileRelease(json));
     }).catch(() => { /* manifest yo‘q — kartalar «tez orada» holatida qoladi */ });
-    return () => controller.abort();
+    return () => { tirik = false; };
   }, []);
   return release;
 }

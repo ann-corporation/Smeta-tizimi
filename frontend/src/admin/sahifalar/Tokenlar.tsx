@@ -13,6 +13,7 @@ import { TokenKvitansiyalar } from './TokenKvitansiyalar';
 import { SchetBolim } from './SchetBolim';
 import { ObunaBolim } from './ObunaBolim';
 import { SinovToldirish } from '../../components/sinov/SinovToldirish';
+import { TelefonBonusKarta } from '../../components/telefon/TelefonBonusKarta';
 import { SINOV_REJIMI } from '../../lib/sayt/rekvizit';
 import { t, tilLocale } from '../../i18n/til';
 import { DiskRejalari } from '../../hujjat-maydoni/DiskRejalari';
@@ -151,6 +152,8 @@ export function Tokenlar() {
     <Sahifa sarlavha="Tokenlar va obuna" tavsif="Fayllarni qayta ishlash, hujjatlar va AI — tokenlar bilan" onYangila={() => void yukla()} yangilanmoqda={yuk}>
       {!kid && <section className="fz-card p-4 text-text-dim">{t('Avval kompaniyani tanlang.')}</section>}
       {xato && <section role="alert" className="fz-note fz-note--danger">{xato}</section>}
+      {/* Token yetmasa odam shu yerga keladi: ushlangan bepul bonus bo'lsa, uni olish yo'li eng tepada. */}
+      <TelefonBonusKarta />
       {h && (
         <div className="space-y-3">
           {h.superadmin && (
