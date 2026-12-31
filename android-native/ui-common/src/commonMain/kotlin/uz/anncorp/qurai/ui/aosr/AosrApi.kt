@@ -11,6 +11,7 @@ import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KRes
 import uz.anncorp.qurai.ui.kompaniya.KTransport
 import uz.anncorp.qurai.ui.kompaniya.arr
+import uz.anncorp.qurai.ui.kompaniya.bool
 import uz.anncorp.qurai.ui.kompaniya.lng
 import uz.anncorp.qurai.ui.kompaniya.obj
 import uz.anncorp.qurai.ui.kompaniya.out
@@ -139,6 +140,10 @@ class AosrApi(internal val tr: KTransport, val kompaniyaId: Long, internal val n
     /** Create (id null; operation id = replay guard) or edit (id + version = CAS). Returns the act id. */
     suspend fun saqla(o: Long, f: AosrForma): KOut<Long?> =
         call("/api/sb-yoz", "POST", AosrWire.yoz(kompaniyaId, o, f, if (f.id == null) newId() else null)) { b -> (b["natija"].obj() ?: b)["id"].lng() ?: f.id }
+
+    /** A new act under the form's own operation id: (act id, was it a repeat of an earlier press). */
+    suspend fun yangiYoz(o: Long, f: AosrForma, opId: String): KOut<Pair<Long, Boolean>> =
+        call("/api/sb-yoz", "POST", AosrWire.yoz(kompaniyaId, o, f, opId)) { b -> val r = b["natija"].obj() ?: b; r["id"].lng()?.let { it to (r["takror"].bool() == true) } }
 
     suspend fun boglash(aosrId: Long, qatorIds: List<Long>): KOut<Unit> =
         call("/api/sb-yoz", "POST", AosrWire.bogSaqla(listOf(aosrId), qatorIds)) { Unit }
