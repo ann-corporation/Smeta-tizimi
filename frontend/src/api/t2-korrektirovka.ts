@@ -44,7 +44,7 @@ export type F2Ogoh =
   | ({ kod: 'SHARTNOMA_SUMMASI'; kiritilgan_qqs_bilan: number; f2_jami_qqs_bilan: number; shu_f2_qqs_bilan: number | null; farq_qqs_bilan: number; obyekt_soni: number } & ShartnomaQismlar)
   | { kod: 'BOLIM_USTAMA'; bolim_qator_id: number; bolim: string | null; turi: string; ustamasiz: number; ustamali: number; ustama: number; manba: Manba; sabab: string | null }
   | { kod: 'BOLIM_EKSPERTIZA'; bolim_qator_id: number; bolim: string | null; chegara_qqs_bilan: number; f2_jami_qqs_bilan: number; farq_qqs_bilan: number; manba: Manba }
-  | { kod: 'BOLIM_OLDINGI_F2'; bolim_qator_id: number; bolim: string | null; aktlar: Array<{ akt_id: number; raqam: string | null; oy: string | null; bolim_qqs_bilan: number | null }> }
+  | { kod: 'BOLIM_OLDINGI_F2'; bolim_qator_id: number; bolim: string | null; aktlar: Array<{ akt_id: number; raqam: string | null; oy: string | null }> }
   | { kod: 'KELISHUVSIZ_ISH'; soni: number; yangi_soni: number; oshgan_soni: number; kutilmoqda_soni: number; yangi_qqs_bilan: number | null;
       qatorlar: Array<{ qator_id: number; nom: string | null; birlik: string | null; yangi: boolean; smeta_hajm: number | null; f2_jami_hajm: number | null; kelishilgan_hajm: number; ortiq_hajm: number | null; kutilmoqda_hajm: number; ustamasiz: number | null }> };
 export type F2OgohJavob = { akt_id: number | null; shu_f2_qqs_bilan: number | null; ogohlar: F2Ogoh[]; tekshirilmadi: Array<{ kod: string; sabab?: string | null }> };
@@ -62,18 +62,22 @@ async function ol<T>(soro: string, tana: Record<string, unknown>): Promise<Javob
 
 const hisobTozala = (h: KorrektirovkaHisob): KorrektirovkaHisob => ({ ...h, qoshiladi: summaPaket(h?.qoshiladi), ayriladi: summaPaket(h?.ayriladi), jami: summaPaket(h?.jami), qatorlar: h?.qatorlar ?? {} });
 
-export function nomzodlarOl(kompaniyaId: number, obyektId: number): Promise<Javob<Nomzodlar>> {
-  return ol<Nomzodlar>('korrektirovka_nomzod_v1', { kompaniya_id: kompaniyaId, obyekt_id: obyektId });
+const BOSH_SHARTNOMA: ShartnomaQismlar = { shartnoma_id: null, jami_nds_bilan: null, boshqa_soni: 0, boshqa_nds_bilan: null, qismlar: [] };
+
+export async function nomzodlarOl(kompaniyaId: number, obyektId: number): Promise<Javob<Nomzodlar>> {
+  const r = await ol<Nomzodlar>('korrektirovka_nomzod_v1', { kompaniya_id: kompaniyaId, obyekt_id: obyektId });
+  return r.ok ? { ok: true, natija: { soni: r.natija.soni ?? {}, cheklandi: !!r.natija.cheklandi, nomzodlar: r.natija.nomzodlar ?? [] } } : r;
 }
 
 export async function korrektirovkaOl(kompaniyaId: number, obyektId: number, id?: number | null): Promise<Javob<KorrektirovkaRoyxat>> {
   const r = await ol<KorrektirovkaRoyxat>('korrektirovka_ol_v1', { kompaniya_id: kompaniyaId, obyekt_id: obyektId, korrektirovka_id: id ?? null });
   if (!r.ok) return r;
-  return { ok: true, natija: { ...r.natija, paketlar: (r.natija.paketlar ?? []).map((k) => ({ ...k, hisob: hisobTozala(k.hisob) })) } };
+  return { ok: true, natija: { shartnoma: { ...BOSH_SHARTNOMA, ...r.natija.shartnoma, qismlar: r.natija.shartnoma?.qismlar ?? [] }, paketlar: (r.natija.paketlar ?? []).map((k) => ({ ...k, hisob: hisobTozala(k.hisob) })) } };
 }
 
-export function f2OgohOl(kompaniyaId: number, obyektId: number, aktId: number): Promise<Javob<F2OgohJavob>> {
-  return ol<F2OgohJavob>('f2_ogoh_v1', { kompaniya_id: kompaniyaId, obyekt_id: obyektId, akt_id: aktId });
+export async function f2OgohOl(kompaniyaId: number, obyektId: number, aktId: number): Promise<Javob<F2OgohJavob>> {
+  const r = await ol<F2OgohJavob>('f2_ogoh_v1', { kompaniya_id: kompaniyaId, obyekt_id: obyektId, akt_id: aktId });
+  return r.ok ? { ok: true, natija: { ...r.natija, ogohlar: r.natija.ogohlar ?? [], tekshirilmadi: r.natija.tekshirilmadi ?? [] } } : r;
 }
 
 export type KorrektirovkaAmal = 'yarat' | 'sarlavha' | 'qator_qosh' | 'qator_tahrir' | 'qator_olib_tashla' | 'qator_ish' | 'qator_bogla' | 'holat' | 'ds_bogla';

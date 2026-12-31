@@ -34,7 +34,7 @@ describe('F-2 ogohlantirish matni', () => {
     expect(u.manba).toBe('svod.xlsx, свод, O20'); expect(u.matn).toContain('130'); expect(u.matn).toContain('yakuniy');
     expect(ogohMatni({ kod: 'BOLIM_USTAMA', bolim_qator_id: 1, bolim: 'A', turi: 'ustamasiz', ustamasiz: 100, ustamali: 130, ustama: 30, manba: { hujjat: 'xat' }, sabab: null })).toMatchObject({ manba: 'xat' });
     expect(ogohMatni({ kod: 'BOLIM_EKSPERTIZA', bolim_qator_id: 1, bolim: 'A', chegara_qqs_bilan: 100, f2_jami_qqs_bilan: 150, farq_qqs_bilan: 50, manba: null }).matn).toContain('50 so‘m');
-    expect(ogohMatni({ kod: 'BOLIM_OLDINGI_F2', bolim_qator_id: 1, bolim: 'A', aktlar: [{ akt_id: 9, raqam: '30', oy: '2026-03-01', bolim_qqs_bilan: 1 }] }).matn).toContain('30 (2026-03)');
+    expect(ogohMatni({ kod: 'BOLIM_OLDINGI_F2', bolim_qator_id: 1, bolim: 'A', aktlar: [{ akt_id: 9, raqam: '30', oy: '2026-03-01' }] }).matn).toContain('30 (2026-03)');
   });
   it('kelishuvsiz ish: soni, summasi, kutilayotgani', () => {
     const m = ogohMatni({ kod: 'KELISHUVSIZ_ISH', soni: 3, yangi_soni: 2, oshgan_soni: 1, kutilmoqda_soni: 1, yangi_qqs_bilan: 500, qatorlar: [] });

@@ -122,12 +122,17 @@ await sql(`update t2_shartnoma_ds set holat = 'faol' where id = $1`, [DS]);
 const eski = await f2([[S1.b, 4], [S1.m, 4, 1000000]], 'tasdiqlangan', '30');
 await sql(`insert into t2_svod_yaxlit(kompaniya_id, obyekt_id, qator_id, svod_summa, qqs_stavka, dalil, sabab, turi) values ($1, $2, $3, 8960000, 12, '{"fayl":"ekspertiza.xlsx","varaq":"свод","katak":"O20"}', 'Ekspertiza svodi', 'svod')`, [K, O, RS]);
 await sql(`update t2_shartnoma_ds set jami_nds_bilan = 900000000 where id = $1`, [DS]);
-r = await ogoh(null, yuk([[S1.b, 3], [S1.m, 3, 1000000]])); eq(kodlar(r), ['BOLIM_OLDINGI_F2'], '(4 + 3) mln x 1,12 = 7,84 mln < 8,96 mln: chegara jim, lekin eski F-2 aytiladi'); eq(top(r, 'BOLIM_OLDINGI_F2').aktlar.map((x) => [x.raqam, son(x.bolim_qqs_bilan)]), [['30', 4480000]]);
+r = await ogoh(null, yuk([[S1.b, 3], [S1.m, 3, 1000000]])); eq(kodlar(r), ['BOLIM_OLDINGI_F2'], '(4 + 3) mln x 1,12 = 7,84 mln < 8,96 mln: chegara jim, lekin eski F-2 aytiladi'); eq(top(r, 'BOLIM_OLDINGI_F2').aktlar.map((x) => x.raqam), ['30']);
 r = await ogoh(null, yuk([[S1.b, 6], [S1.m, 6, 1000000]])); w = top(r, 'BOLIM_EKSPERTIZA'); eq([son(w.chegara_qqs_bilan), son(w.f2_jami_qqs_bilan), son(w.farq_qqs_bilan), w.manba.katak], [8960000, 11200000, 2240000, 'O20'], '(4 + 6) x 1,12');
 const chel = await qator(O, 'rs', 'Ishchi', { ota_id: S1.b, birlik: 'soat', hajm: 100, narx: 10000, kat: 'ЧЕЛ' });
 r = await ogoh(await f2([[S1.b, 1], [S1.m, 1, 1000000], [chel, 10, 10000]], 'qoralama', '32')); w = top(r, 'BOLIM_USTAMA'); ok(w, 'svod bo‘limidagi mehnatga ustama qo‘yildi: aytiladi'); eq(son(w.ustamasiz), 1100000); eq(son(w.ustama), Math.round((son(w.ustamali) - 1100000) * 100) / 100); ok(son(w.ustama) > 1);
 const qo = await f2([[S1.b, 6], [S1.m, 6, 1000000]], 'qoralama', '31'); r = await ogoh(qo); eq([son(top(r, 'BOLIM_EKSPERTIZA').f2_jami_qqs_bilan), r.akt_id], [11200000, qo], 'saqlangan qoralama ham xuddi shu raqam');
 await db.exec(`set session_replication_role = replica; update t2_akt set holat = 'tasdiqlangan', lifecycle_approved_at = now() + interval '1 minute' where id = ${qo}; set session_replication_role = origin`); eq(son(top(await ogoh(qo), 'BOLIM_EKSPERTIZA').f2_jami_qqs_bilan), 11200000, 'tasdiqlangan F-2 ikki marta sanalmaydi');
+// Bitta qator ikkita tasdiqlangan aktda (30 va 31): birga o'qilganda ham qo'shiladi.
+r = await ogoh(null, yuk([[S1.b, 1], [S1.m, 1, 1000000]])); eq(son(top(r, 'BOLIM_EKSPERTIZA').f2_jami_qqs_bilan), 12320000, '(4 + 6 + 1) x 1,12');
+// Akt o'z podvaliga (blok '') ega bo'lsa alohida o'qiladi: koeffitsientlari obyektnikidan olingan, shuning uchun yig'indi o'zgarmaydi.
+await db.exec(`insert into t2_akt_podval(akt_id, blok, kompaniya_id, obyekt_id, manba, nk) select a.id, '', a.kompaniya_id, a.obyekt_id, 'smeta', _t2_obyekt_nk_v1(a.obyekt_id)->'nk' from t2_akt a where a.id = ${qo}`);
+r = await ogoh(null, yuk([[S1.b, 1], [S1.m, 1, 1000000]])); eq(son(top(r, 'BOLIM_EKSPERTIZA').f2_jami_qqs_bilan), 12320000, 'o‘z podvali bor akt bilan ham (4 + 6 + 1) x 1,12');
 await assert.rejects(ogoh(qo, null, U.begona)); checks++; eq((await ogoh(qo, null, U.begona, X, OX)).code, 'AKT_YOQ'); eq((await ogoh(null, yuk([[A.b, 1]]), U.begona, X, OX)).code, 'QATOR_YOQ');
 
 // 8) rollback: yozuv bor bo'lsa jadval saqlanadi; qayta qo'llanadi

@@ -462,7 +462,7 @@ grant execute on function public._t2_akt_qator_yuk_v1(bigint, bigint[]) to servi
 create or replace function public.t2_f2_ogoh_v1(p_kompaniya_id bigint, p_actor_id bigint, p_obyekt_id bigint, p_akt_id bigint default null, p_qatorlar jsonb default null)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp set statement_timeout to '20s' as $$
 declare v_akt public.t2_akt; v_yuk jsonb := p_qatorlar; v_usul text := 'qoralama_yangi'; v_tasdiq boolean := false; v_ogoh jsonb := '[]'::jsonb; v_tekshirilmadi jsonb := '[]'::jsonb;
-        v_lim jsonb; v_ozi jsonb; b record; v_idlar bigint[]; v_oz jsonb; v_p jsonb; v_yig jsonb; v_jam jsonb; r record; v_f numeric; v_old jsonb; v_x jsonb; v_soni int;
+        v_lim jsonb; v_ozi jsonb; b record; v_idlar bigint[]; v_oz jsonb; v_p jsonb; v_yig jsonb; v_jam jsonb; r record; v_f numeric; v_old jsonb; v_x jsonb; v_soni int; v_oddiy bigint[]; v_podvalli bigint[];
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'f2.read');
@@ -500,13 +500,21 @@ begin
         'manba', b.dalil, 'sabab', b.sabab);
     end if;
     if b.svod_summa is not null then
-      v_yig := '[]'::jsonb; v_old := '[]'::jsonb;
-      for r in select a.id, a.raqam, a.oy, a.lifecycle_approved_at from public.t2_akt a where a.obyekt_id = p_obyekt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
-                 and exists (select 1 from public.t2_akt_qator aq where aq.akt_id = a.id and aq.qator_id = any (v_idlar)) order by a.id loop
+      v_yig := '[]'::jsonb;
+      select array_agg(a.id order by a.id) filter (where not exists (select 1 from public.t2_akt_podval ap where ap.akt_id = a.id)), array_agg(a.id order by a.id) filter (where exists (select 1 from public.t2_akt_podval ap where ap.akt_id = a.id)),
+             -- Belgidan OLDIN tasdiqlangan F-2: imzolangan summada ustama bo'lishi mumkin, yadro esa uni ustamasiz ko'rsatadi.
+             coalesce(jsonb_agg(jsonb_build_object('akt_id', a.id, 'raqam', a.raqam, 'oy', a.oy) order by a.oy, a.id) filter (where a.lifecycle_approved_at < b.yaratildi), '[]'::jsonb)
+        into v_oddiy, v_podvalli, v_old from public.t2_akt a where a.obyekt_id = p_obyekt_id and a.tur = 'f2' and a.holat = 'tasdiqlangan'
+         and exists (select 1 from public.t2_akt_qator aq where aq.akt_id = a.id and aq.qator_id = any (v_idlar));
+      -- O'z podvali yo'q aktlar bir xil koeffitsient oladi: hamma qatori BITTA chaqiruvda (akt boshiga chaqirish katta obyektda sekin). O'z podvali bor akt alohida.
+      if v_oddiy is not null then
+        select jsonb_agg(e) into v_x from unnest(v_oddiy) o(id) cross join lateral jsonb_array_elements(public._t2_akt_qator_yuk_v1(o.id, v_idlar)) e;
+        select x.paket into v_x from public._t2_summa_paket_v1(array[p_obyekt_id], 'aktlar', array[v_oddiy[1]], null, null, v_x) x limit 1;
+        if v_x is not null then v_yig := v_yig || jsonb_build_array(v_x); end if;
+      end if;
+      for r in select o.id from unnest(coalesce(v_podvalli, '{}'::bigint[])) o(id) loop
         select x.paket into v_x from public._t2_summa_paket_v1(array[p_obyekt_id], 'aktlar', array[r.id], null, null, public._t2_akt_qator_yuk_v1(r.id, v_idlar)) x limit 1;
         if v_x is not null then v_yig := v_yig || jsonb_build_array(v_x); end if;
-        -- Belgidan OLDIN tasdiqlangan F-2: imzolangan summada ustama bo'lishi mumkin, yadro esa uni ustamasiz ko'rsatadi.
-        if r.lifecycle_approved_at < b.yaratildi then v_old := v_old || jsonb_build_object('akt_id', r.id, 'raqam', r.raqam, 'oy', r.oy, 'bolim_qqs_bilan', v_x->'qqs_bilan'); end if;
       end loop;
       v_jam := public._t2_summa_paket_jam_v1(case when v_tasdiq then v_yig else v_yig || jsonb_build_array(v_p) end);
       v_f := public._t2_pul_farq_v1((v_jam->>'qqs_bilan')::numeric, b.svod_summa);
