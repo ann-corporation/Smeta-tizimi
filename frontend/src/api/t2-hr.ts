@@ -31,6 +31,8 @@ export type HrTabelQator = { kadr_id: number; kunlar: Record<string, string>; ho
 export type HrTatil = { id: number; kadr_id: number; tur: 'otpusk' | 'otgul' | 'kasal'; dan: string; gacha: string; holat: 'reja' | 'tasdiqlangan' | 'bekor'; izoh: string | null };
 export type HrTuzatma = {
   id: number; kadr_id: number; tur: 'jarima' | 'bonus'; sabab: string; izoh: string | null; summa: number | null; foiz: number | null;
+  /** Summa shu odamga yopiq (oylik huquqi yo'q va qoralama o'ziniki emas): summa va foiz null. */
+  summa_yashirin?: boolean;
   obyekt_id: number | null; akt_id: number | null; sifat_id: number | null; fayl_id: string | null;
   holat: 'qoralama' | 'tasdiqlangan' | 'rad' | 'bekor'; yaratgan: number | null; qaror_kim: number | null; qaror_izoh: string | null; versiya: number;
 };

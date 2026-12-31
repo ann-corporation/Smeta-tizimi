@@ -97,7 +97,7 @@ export async function shartnomaSvodAnswer(rpc: JarvisReadRpc, scope: JarvisObjec
   const r = await rpc('t2_shartnoma_svod_v1', { p_kompaniya_id: scope.company, p_actor_id: scope.actor }).catch(() => null);
   if (!r?.ok || r.data.ok !== true || !Array.isArray(r.data.shartnomalar)) return rpcFail(c, r);
   const rows = arr(r.data.shartnomalar);
-  const lines = rows.slice(0, 8).map(s => `- ${plain(s.raqam)} ${plain(s.nom)} · ${c.text('QQS bilan', 'с НДС')}: ${c.money(s.jami_nds_bilan)} · F-2: ${arr(s.f2).length} · F-3: ${arr(s.f3).length} · ${c.text('to‘lovlar', 'платежи')}: ${arr(s.tolovlar).length}`);
+  const lines = rows.slice(0, 8).map(s => `- ${plain(s.raqam)} ${plain(s.nom)} · ${c.text('QQS bilan', 'с НДС')}: ${c.money(s.jami_nds_bilan)} · F-2: ${arr(s.f2).length} · F-3: ${arr(s.f3).length}${s.tolov_yopiq === true ? '' : ` · ${c.text('to‘lovlar', 'платежи')}: ${arr(s.tolovlar).length}`}`);
   if (!lines.length) lines.push(c.text('Shartnoma topilmadi.', 'Договоры не найдены.'));
   if (rows.length > 8) lines.push(c.text('… yana {n} ta shartnoma', '… ещё договоров: {n}', { n: rows.length - 8 }));
   return { javob: c.text('**Shartnomalar svodi** ({n} ta)\n\n', '**Свод по договорам** ({n})\n\n', { n: rows.length }) + lines.join('\n') + '\n\n' + c.text('[Shartnoma liniyasi](/admin/shartnoma-liniya)', '[Линия договоров](/admin/shartnoma-liniya)'),

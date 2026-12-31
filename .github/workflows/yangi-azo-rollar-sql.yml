@@ -15,8 +15,10 @@ on:
       - 'supabase/tests/yozish-darvoza-pglite.mjs'
       - 'supabase/tests/fayl-yollari-pglite.mjs'
       - 'supabase/tests/brigadir-doira-pglite.mjs'
+      - 'supabase/tests/tolov-oylik-yopiq-pglite.mjs'
       - 'supabase/tests/idora-zanjir-pglite.mjs'
       - 'frontend/functions/api/hujjat-ol.ts'
+      - 'mcp/smeta-mcp/src/tools/kadr-hr.ts'
       - 'supabase/baseline/inventory/**'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
@@ -75,6 +77,9 @@ jobs:
       - name: "Crew leader: bonus, penalty and timesheet only for own crew"
         if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
         run: node supabase/tests/brigadir-doira-pglite.mjs
+      - name: "Foreman and PTO: payments, debt and pay closed; estimate and F-2 open"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/tolov-oylik-yopiq-pglite.mjs
       - name: "All office migrations forward, back and again"
         if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
         run: node supabase/tests/idora-zanjir-pglite.mjs

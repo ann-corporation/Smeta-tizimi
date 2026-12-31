@@ -5,7 +5,7 @@
 -- Yashirin summa = null + 'summa_yashirin': true (0 EMAS); qator (raqam, nom, tomonlar, obyektlar) avvalgidek qaytadi — hujjat yasovchi va tanlovlar ishlayveradi.
 -- Qayta ta'riflanadi (eng oxirgi tanadan): t2_bitim_ol_v1 (20270212001900), t2_bitim_kafolat_royxat_v1 (20270212004985), t2_shartnoma_liniya_v1 (20270126000001),
 --   t2_forma3_royxat_v1 (20260912120000), t2_tomon_tolov_royxat_v1 (20261214000000); t2_qarz_svod_v1 — jonli tanaga bitta satr yamasi (20270212014000 va 20270220160000 yamalari saqlanadi).
--- Shuningdek: t2_shartnoma_hujjat_royxat_v1 (jami summa); yamaladi: t2_hujjat_paket_nomzod_v1 (hujjat paketi nomzodlari: F-2, F-3 raqami va obyekti - f2.read), t2_grafik_reja_v1 va t2_grafik_kalendar_ol_v1 (obyekt doirasi, pul ruxsati). Tomon grafigi (t2_tomon_grafik_v1) o'zgarmaydi.
+-- Shuningdek: t2_shartnoma_hujjat_royxat_v1 (jami summa); yamaladi: t2_hujjat_paket_nomzod_v1 (hujjat paketi nomzodlari: F-2, F-3 raqami va obyekti - f2.read), t2_grafik_reja_v1 va t2_grafik_kalendar_ol_v1 (obyekt doirasi, pul ruxsati). Tomon grafigi (t2_tomon_grafik_v1) bu yerda o'zgarmaydi (to'lovi 20270303210970 da).
 -- Jadval/satr o'zgarmaydi, pul hisobi o'zgarmaydi. versiya: tarix - t2_qator o'qilmaydi.
 begin;
 set local lock_timeout = '3s';
@@ -156,7 +156,8 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 declare v jsonb; v_pul boolean; v_lim integer := least(greatest(coalesce(p_limit, 100), 1), 300);
 begin
   perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'korish');
-  v_pul := public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id);
+  -- To'lov summasi: narxni ko'radigan, lekin moliya huquqi yo'q odamga (pto, prorab) yopiq (egasi 2026-12-31).
+  v_pul := public._t2_tomon_pul_korinadi(p_actor_id, p_kompaniya_id) and (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'accounting.read'));
   select coalesce(jsonb_agg(x order by (x->>'id')::bigint desc), '[]'::jsonb) into v from (
     select jsonb_build_object('id', t.id, 'aloqa_id', t.aloqa_id, 'obyekt_id', t.obyekt_id,
         'obyekt_nom', (select o.nom from public.t2_obyekt o where o.id = t.obyekt_id),
@@ -223,12 +224,11 @@ begin
                     order by r.created_at desc limit 50) x));
 end $$;
 
--- 8. Obyekt grafigi: obyekt doirasi; smeta va fakt summasi smeta.read, oylik F-2 f2.read, to'lovlar financial/accounting.read yoki F-2 tayyorlovchi (PTO, prorab avvalgidek). Bo'lmasa null (0 emas) va 'pul_yashirin'; smetasi yopiq odam bajarilish foizini ko'radi (summasiz).
+-- 8. Obyekt grafigi: obyekt doirasi; smeta va fakt summasi smeta.read, oylik F-2 f2.read, to'lovlar financial/accounting.read (PTO va prorabga yopiq: egasi 2026-12-31). Smeta yoki F-2 yopiq bo'lsa null (0 emas) va 'pul_yashirin'; faqat to'lov yopiq bo'lsa 'tolov_yashirin' (reja va F-2 ko'rinaveradi); smetasi yopiq odam bajarilish foizini ko'radi (summasiz).
 create or replace function public._t2_grafik_pulsiz_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint, p_j jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $f$
 declare v jsonb := p_j; v_smeta boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'smeta.read'); v_f2 boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.read');
-  v_tolov boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'accounting.read')
-    or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'f2.prepare');
+  v_tolov boolean := public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'financial.read') or public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'accounting.read');
 begin
   if not public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, p_obyekt_id) then raise exception 'OBYEKT_YOPIQ' using errcode = '42501'; end if;
   if not coalesce(v_smeta, false) then
@@ -238,7 +238,7 @@ begin
   end if;
   if not coalesce(v_f2, false) then v := v || '{"f2_oylik":[]}'::jsonb; end if;
   if not coalesce(v_tolov, false) then v := v || '{"tolov_oylik":[]}'::jsonb; end if;
-  return v || jsonb_build_object('pul_yashirin', not (coalesce(v_smeta, false) and coalesce(v_f2, false) and coalesce(v_tolov, false)));
+  return v || jsonb_build_object('pul_yashirin', not (coalesce(v_smeta, false) and coalesce(v_f2, false)), 'tolov_yashirin', not coalesce(v_tolov, false));
 end $f$;
 revoke all on function public._t2_grafik_pulsiz_v1(bigint, bigint, bigint, jsonb) from public, anon, authenticated;
 do $mig2$

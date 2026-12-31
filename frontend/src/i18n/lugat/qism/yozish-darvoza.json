@@ -8,5 +8,12 @@
     "en": "You can only view this F-2: the reviewer writes suggestions and the PTO decides."
   },
   "Faqat o‘z brigadangizdagi odamga yozasiz. Odamni brigadaga prorab yoki kadrlar xodimi qo‘shadi.": { "ru": "Запись только по людям вашей бригады. В бригаду человека добавляет прораб или кадровик.", "en": "You can only record people in your own crew. The foreman or HR adds a person to the crew." },
-  "Bu odam yoki brigada sizniki emas. Uni prorab yoki kadrlar xodimi o‘zgartiradi.": { "ru": "Этот человек или бригада не ваши. Изменить может прораб или кадровик.", "en": "This person or crew is not yours. The foreman or HR can change it." }
+  "Bu odam yoki brigada sizniki emas. Uni prorab yoki kadrlar xodimi o‘zgartiradi.": { "ru": "Этот человек или бригада не ваши. Изменить может прораб или кадровик.", "en": "This person or crew is not yours. The foreman or HR can change it." },
+  "sizga yopiq": { "ru": "закрыто для вас", "en": "not available to you" },
+  "hisoblangan (F3)": { "ru": "начислено (Ф-3)", "en": "billed (F3)" },
+  "Jami sotuv (F3)": { "ru": "Итого реализация (Ф-3)", "en": "Total billed (F3)" },
+  "Sizga yopiq: to‘lov va qarz moliya xodimlariga ochiq": { "ru": "Закрыто для вас: оплаты и долги видят финансисты", "en": "Not available to you: payments and debts are visible to finance staff" },
+  "To‘lov va qarz sizga yopiq: ularni rahbar va buxgalter ko‘radi.": { "ru": "Оплаты и долги вам закрыты: их видят руководитель и бухгалтер.", "en": "Payments and debts are hidden from you: the manager and the accountant can see them." },
+  "To‘lov va qarz sizga yopiq: ularni rahbar va buxgalter ko‘radi. Shartnoma, F2 va F3 ochiq.": { "ru": "Оплаты и долги вам закрыты: их видят руководитель и бухгалтер. Договор, Ф-2 и Ф-3 открыты.", "en": "Payments and debts are hidden from you: the manager and the accountant can see them. The contract, F2 and F3 are open." },
+  "To‘lov holati sizga ochilmagan.": { "ru": "Состояние оплат вам не открыто.", "en": "Payment status is not open to you." }
 }

@@ -28,6 +28,8 @@ export type GrafikMalumot = {
   bugun: string; tomon: boolean;
   /** Server pulning bir qismini shu lavozimga yopgan: 0 yoki to'liq jami deb ko'rsatilmaydi. */
   pulYashirin?: boolean;
+  /** Faqat to'lovlar yopiq (moliya huquqi yo'q): reja va F-2 ko'rinadi, to'langan va qarz null. */
+  tolovYashirin?: boolean;
   obyekt: { id: number; nom: string };
   razdellar: RazdelXom[];
   paketSmeta: SummaPaket | null; paketFakt: SummaPaket | null;
@@ -53,7 +55,7 @@ export function grafikMalumot(raw: unknown): GrafikMalumot | null {
   const oid = son(raw.obyekt.id);
   if (!bugun || oid == null) return null;
   return {
-    bugun, tomon: raw.tomon === true, ...(raw.pul_yashirin === true ? { pulYashirin: true } : {}),
+    bugun, tomon: raw.tomon === true, ...(raw.pul_yashirin === true ? { pulYashirin: true } : {}), ...(raw.tolov_yashirin === true ? { tolovYashirin: true } : {}),
     obyekt: { id: oid, nom: String(raw.obyekt.nom ?? '') },
     razdellar: massiv(raw.razdellar).map((r) => ({
       id: son(r.id) ?? 0, ota_id: son(r.ota_id), daraja: son(r.daraja) ?? 0, tartib: son(r.tartib) ?? 0, nom: String(r.nom ?? ''), kod: r.kod == null ? null : String(r.kod),
@@ -248,8 +250,10 @@ export type CashflowNatija = {
   oylar: OyQatori[];
   /** Ustamali va ustamasiz nisbatlari: paketdagi (qqs_bilan) ga nisbatan - oylik reja uchlikni shu nisbat bilan taqsimlaydi. */
   nisbat: { ustamali: number; ustamasiz: number } | null;
-  jamiReja: number | null; jamiHisoblangan: number; jamiTolangan: number;
-  hisoblanmaganFakt: number | null; tolanmaganQoldiq: number;
+  jamiReja: number | null; jamiHisoblangan: number;
+  /** null — to'lovlar shu odamga yopiq (0 emas). */
+  jamiTolangan: number | null;
+  hisoblanmaganFakt: number | null; tolanmaganQoldiq: number | null;
   grafiksizSumma: number | null;
   sana: { bosh: string | null };
 };
@@ -300,7 +304,7 @@ export function cashflowHisobla(m: GrafikMalumot, g: GrafikNatija, bugun: string
     }
   }
   const jamiHisob = m.f2Oylik.reduce((s, x) => s + (x.qqs_bilan ?? 0), 0);
-  const jamiTolov = m.tolovOylik.reduce((s, x) => s + x.summa, 0);
+  const jamiTolov = m.tolovYashirin ? null : m.tolovOylik.reduce((s, x) => s + x.summa, 0);
   const faktQqs = m.paketFakt ? m.paketFakt.qqs_bilan : null;
   const otganReja = oylar.filter((o) => o.davr === 'otgan').reduce((s, o) => s + (o.reja ?? 0), 0);
   const hisoblanmaganFakt = faktQqs != null ? Math.max(0, faktQqs - jamiHisob) : null;
@@ -314,7 +318,7 @@ export function cashflowHisobla(m: GrafikMalumot, g: GrafikNatija, bugun: string
   const grafiksizUlush = g.grafiksizSummaUlush;
   return {
     oylar, nisbat, jamiReja: paket && jamiVazn > 0 ? [...reja.values()].reduce((s, v) => s + v, 0) : null,
-    jamiHisoblangan: jamiHisob, jamiTolangan: jamiTolov, hisoblanmaganFakt, tolanmaganQoldiq: Math.max(0, jamiHisob - jamiTolov),
+    jamiHisoblangan: jamiHisob, jamiTolangan: jamiTolov, hisoblanmaganFakt, tolanmaganQoldiq: jamiTolov == null ? null : Math.max(0, jamiHisob - jamiTolov),
     grafiksizSumma: paket && grafiksizUlush != null ? paket.qqs_bilan * grafiksizUlush : null,
     sana: { bosh: g.boshSana },
   };

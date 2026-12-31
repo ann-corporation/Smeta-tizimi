@@ -58,7 +58,7 @@ const kor = async (f, u) => { const v = await oqi[f](u); return v === 'rad' ? 'r
 // Shartnoma fayllari va obyekt grafigi: alohida jadval (grafikda uch xil pul bor)
 const fayllar = async (r) => { const v = await rpc('t2_shartnoma_hujjat_royxat_v1', { p_kompaniya_id: S.k, p_actor_id: A[r].u, p_shartnoma_id: S.sh }); return rad(v) ?? N(v.shartnoma.jami_nds_bilan); };
 const grafikOl = (u, o = S.o, k = S.k) => rpc('t2_grafik_reja_v1', { p_actor_id: u, p_kompaniya_id: k, p_obyekt_id: o });
-const grafik = async (r) => { const v = await grafikOl(A[r].u); if (v.rad) return v.rad; return { smeta: v.paket_smeta !== null && v.paket_fakt !== null, f2: v.f2_oylik.length > 0, tolov: v.tolov_oylik.length > 0, nomlar: v.razdellar.length, belgi: v.pul_yashirin }; };
+const grafik = async (r) => { const v = await grafikOl(A[r].u); if (v.rad) return v.rad; return { smeta: v.paket_smeta !== null && v.paket_fakt !== null, f2: v.f2_oylik.length > 0, tolov: v.tolov_oylik.length > 0, nomlar: v.razdellar.length, belgi: v.pul_yashirin, tb: v.tolov_yashirin }; };
 const jadval = async () => { const j = {}; for (const r of ROLLAR) { j[r] = {}; for (const f of Object.keys(oqi)) j[r][f] = await kor(f, A[r].u); } return j; };
 
 // 1. ESKI holat: topilmalar takrorlanadi
@@ -70,7 +70,7 @@ for (const r of ['bosh_muhandis', 'smetachi', 'pto', 'prorab', 'kuzatuvchi']) eq
 for (const r of ['laborant', 'usta', 'mexanik', 'omborchi', 'yurist']) eq(await fayllar(r), 1120000, `eski: ${r} shartnoma jami summasini ko'rardi`);
 const GOLDIN = Object.fromEntries(await Promise.all(ROLLAR.map(async (r) => [r, await grafik(r)])));
 const RZ = GOLDIN.boss.nomlar; assert.ok(RZ > 0, 'grafikda bo\'lim bor');
-for (const r of ROLLAR) eq(GOLDIN[r], { smeta: true, f2: true, tolov: true, nomlar: RZ, belgi: undefined }, `eski: ${r} grafikda smeta, F-2 va to'lovlarni ko'rardi`);
+for (const r of ROLLAR) eq(GOLDIN[r], { smeta: true, f2: true, tolov: true, nomlar: RZ, belgi: undefined, tb: undefined }, `eski: ${r} grafikda smeta, F-2 va to'lovlarni ko'rardi`);
 
 // 2. YANGI holat
 await yurgiz(); eq(await tana(), YANGI, 'rollback -> qayta qo\'llash aynan bir xil tana');
@@ -82,19 +82,20 @@ for (const r of ROLLAR) {
   const p = r === 'boss' || r === 'admin' ? ['narx.read', 'financial.read', 'accounting.read', 'f2.read'] : await ruxsat(r); const bor = (...x) => x.some((y) => p.includes(y));
   const pul = bor('narx.read', 'financial.read');
   for (const f of ['bitim', 'kafolat', 'liniya']) eq(KEYIN[r][f], pul ? 'summa' : 'yashirin', `${r} ${f}`);
-  eq(KEYIN[r].tolov, OLDIN[r].tolov === 'rad' ? 'rad' : pul ? 'summa' : 'yashirin', `${r} tolov`);
+  // Egasi 2026-12-31: to'lov summasi faqat moliya huquqiga; narx.read (pto, prorab) endi yetmaydi
+  eq(KEYIN[r].tolov, OLDIN[r].tolov === 'rad' ? 'rad' : bor('financial.read') ? 'summa' : 'yashirin', `${r} tolov`);
   eq(KEYIN[r].forma3, bor('f2.read', 'financial.read', 'accounting.read') ? 'summa' : 'rad', `${r} forma3`);
   eq(KEYIN[r].qarz, bor('financial.read', 'accounting.read') ? 'summa' : 'rad', `${r} qarz`);
 }
 // Kundalik pul bilan ishlaydigan rollar hech narsa yo'qotmaydi (PTO/prorabda faqat qarz svodi yopiladi)
 for (const r of ['boss', 'admin', 'rahbar', 'bugalter', 'buyurtmachi']) eq(KEYIN[r], OLDIN[r], `${r} o'zgarmadi`);
-for (const r of ['pto', 'prorab', 'bosh_muhandis', 'smetachi']) eq(KEYIN[r], { ...OLDIN[r], qarz: 'rad' }, `${r}: faqat qarz svodi yopildi`);
+for (const r of ['pto', 'prorab', 'bosh_muhandis', 'smetachi']) eq(KEYIN[r], { ...OLDIN[r], qarz: 'rad', tolov: 'yashirin' }, `${r}: faqat qarz svodi va to'lov summasi yopildi`);
 
 // Grafik: kim nimani ko'radi (qo'lda yozilgan jadval)
-const HAMMASI = ['boss', 'admin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi'], SMETALI = ['bosh_muhandis', 'smetachi', 'kuzatuvchi', 'pudratchi', 'tender', 'ekspert'];
+const HAMMASI = ['boss', 'admin', 'rahbar', 'bugalter', 'buyurtmachi'], SMETALI = ['pto', 'prorab', 'bosh_muhandis', 'smetachi', 'kuzatuvchi', 'pudratchi', 'tender', 'ekspert'];
 for (const r of ROLLAR) {
-  const h = HAMMASI.includes(r), sm = h || SMETALI.includes(r), f2 = h || ['bosh_muhandis', 'smetachi', 'kuzatuvchi', 'pudratchi'].includes(r);
-  eq(await grafik(r), { smeta: sm, f2, tolov: h, nomlar: RZ, belgi: !h }, `grafik: ${r}`);
+  const h = HAMMASI.includes(r), sm = h || SMETALI.includes(r), f2 = h || ['pto', 'prorab', 'bosh_muhandis', 'smetachi', 'kuzatuvchi', 'pudratchi'].includes(r);
+  eq(await grafik(r), { smeta: sm, f2, tolov: h, nomlar: RZ, belgi: !(sm && f2), tb: !h }, `grafik: ${r}`);
   eq(await fayllar(r), KEYIN[r].liniya === 'summa' ? 1120000 : (await ruxsat(r)).includes('document.read') || ['boss', 'admin'].includes(r) ? null : 'rad', `shartnoma fayllari: ${r}`);
 }
 { const a = await grafikOl(A.pto.u), b2 = await grafikOl(A.usta.u), qoldi = (v) => v.razdellar.map(({ summa: _s, fakt_summa: _f, fakt_foiz: _z, ...q }) => q);
@@ -113,7 +114,7 @@ for (const r of ROLLAR) { const v = await rpc('t2_hujjat_paket_royxat_v1', { p_a
 const bir = async (r) => ({ b: (await oqi.bitim(A[r].u)).bitim, k: (await oqi.kafolat(A[r].u)).kafolatlar[0], l: await oqi.liniya(A[r].u), t: (await oqi.tolov(A[r].u))[0] });
 const L = await bir('laborant'), P = await bir('pto');
 eq([L.b.summa_yashirin, L.b.summa_qqs_siz, 'summa_yashirin' in P.b], [true, null, false], 'bitim belgisi');
-eq([L.k.summa_yashirin, P.k.summa_yashirin], [true, false], 'kafolat belgisi'); eq([L.t.summa_yashirin, P.t.summa_yashirin], [true, false], 'to\'lov belgisi');
+eq([L.k.summa_yashirin, P.k.summa_yashirin], [true, false], 'kafolat belgisi'); eq([L.t.summa_yashirin, P.t.summa_yashirin, (await bir('bugalter')).t.summa_yashirin], [true, true, false], 'to\'lov belgisi');
 eq([L.l.summa_yashirin, 'summa_yashirin' in P.l], [true, false], 'liniya belgisi');
 const sh = (x) => { const { summa_bez_nds, nds, jami_nds_bilan, ...q } = x.shartnomalar[0]; return [q, [summa_bez_nds, nds, jami_nds_bilan].map(N)]; };
 eq(sh(L.l), [sh(P.l)[0], [null, null, null]], 'liniya: raqam, nom, tomonlar, obyektlar qoladi, uch summa yashirin'); eq(sh(P.l)[1], [1000000, 120000, 1120000], 'PTO uchun summalar');
@@ -124,7 +125,7 @@ eq(/1000000|1120000|120000|50000|300000/.test(JSON.stringify(L)), false, 'yashir
 // 4. Shaxsiy ruxsat/taqiq ikki tomonga ham ishlaydi
 const shaxsiy = async (r, x, v, fn) => { await sql(`insert into t2_azolik_ruxsat_qoshimcha(azolik_id, ruxsat, berilgan) values ($1, $2, $3)`, [A[r].a, x, v]); try { await fn(); } finally { await sql('delete from t2_azolik_ruxsat_qoshimcha where azolik_id = $1', [A[r].a]); } };
 await shaxsiy('laborant', 'narx.read', true, async () => { eq([await kor('bitim', A.laborant.u), await kor('liniya', A.laborant.u), await kor('qarz', A.laborant.u)], ['summa', 'summa', 'rad'], 'laborantga narx.read berildi'); });
-await shaxsiy('pto', 'financial.read', true, async () => { eq(await kor('qarz', A.pto.u), 'summa', 'PTO ga financial.read berildi'); });
+await shaxsiy('pto', 'financial.read', true, async () => { eq([await kor('qarz', A.pto.u), await kor('tolov', A.pto.u)], ['summa', 'summa'], 'PTO ga financial.read berildi'); });
 await shaxsiy('smetachi', 'narx.read', false, async () => { eq([await kor('bitim', A.smetachi.u), await kor('kafolat', A.smetachi.u)], ['yashirin', 'yashirin'], 'smetachidan narx.read olindi'); });
 await shaxsiy('bugalter', 'financial.read', false, async () => { eq(await kor('qarz', A.bugalter.u), 'summa', 'accounting.read yetadi'); });
 eq(await kor('bitim', A.laborant.u), 'yashirin', 'shaxsiy ruxsat olingach yana yashirin');

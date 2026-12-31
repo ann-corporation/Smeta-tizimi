@@ -93,7 +93,7 @@ export function HrTuzatmalar({ kid, oy, d, o, qayta, tasdiqlaydi = true }: { kid
               {o.tuzatmalar.map((x) => (
                 <tr key={x.id}>
                   <td>{nomi(x.kadr_id)}</td><td>{x.tur === 'jarima' ? t('Jarima') : t('Bonus')}</td><td>{t(SABAB_NOMI[x.sabab] ?? x.sabab)}</td>
-                  <td className="fz-c-num">{x.summa != null ? <FmtN val={x.summa} /> : `${x.foiz}%`}</td>
+                  <td className="fz-c-num">{x.summa_yashirin ? <span className="text-text-mute">{t('sizga yopiq')}</span> : x.summa != null ? <FmtN val={x.summa} /> : `${x.foiz}%`}</td>
                   <td className="max-w-[260px] truncate" title={x.izoh ?? ''}>{x.izoh ?? ''}{x.akt_id ? ` · F2 #${x.akt_id}` : ''}{x.sifat_id ? ` · ${t('sifat')} #${x.sifat_id}` : ''}</td>
                   <td>{t(HOLAT_NOMI[x.holat] ?? x.holat)}</td>
                   <td className="flex gap-1">
