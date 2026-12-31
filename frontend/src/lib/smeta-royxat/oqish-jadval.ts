@@ -274,6 +274,9 @@ function satrYozuvi(matn: string, oldRaqam: string | null, asos: Pick<Yozuv, 'ma
   // «кладка сто двадцать пять квадратов», «beton yarim kub»: soni so'z bilan — ish yo'qolmaydi, hajmini foydalanuvchi yozadi.
   const sozli = s || o || kv || /\d/.test(t) ? null : sozliHajm(t);
   if (sozli && !IZOH_RE.test(soz(t)) && !BOLIM_RE.test(soz(t)) && !JAMI_RE.test(soz(t))) { y.hajm = '?'; y.birlik = sozli; y.mustaqil = true; }
+  // «Pol 4x5»: xona o'lchami — ish yo'qolmaydi, birligi so'raladi. «Плитка 60х60» — buyum o'lchami.
+  const xona = s || o || kv || sozli ? null : /^(.*\p{L}{3}.*?)\s(\d{1,2}(?:[.,]\d+)?)\s?[xхXХ×*]\s?(\d{1,2}(?:[.,]\d+)?)$/u.exec(t);
+  if (xona && [xona[2], xona[3]].every(z => Number(z.replace(',', '.')) <= 30) && !IZOH_RE.test(soz(t)) && !BOLIM_RE.test(soz(t))) { y.nom = xona[1]; y.hajm = `${xona[2]}*${xona[3]}`; y.birlik = ''; y.hajmFarqli = y.mustaqil = true; }
   if (chizilgan) y.hajmFarqli = true;
   if (toza(y.hajm) && boshqaAsos(asl, birlikOl(y.birlik)?.birlik ?? '')) y.hajmFarqli = true;
   if (ich && toza(y.hajm)) { y.hajmFarqli = true; y.izoh = ich[2]; }

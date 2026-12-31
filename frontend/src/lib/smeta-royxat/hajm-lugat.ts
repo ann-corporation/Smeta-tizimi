@@ -135,11 +135,13 @@ export const ortiqchaSon = (nom: string): boolean => /\d/.test(NOM_SONI.reduce((
 const SANOQ_SONI = /(?<![\d.,\p{L}/-])\d+ (?:одинаков|типов|bir xil|бир хил)?\p{L}* ?(?:этаж(?:ей|ах)|секци(?:й|и|ях)|подъезд(?:а|ов|ах)|корпус(?:а|ов|ах)|блок(?:а|ов|ах)|колонн?|опор|колодц\p{L}+|домов|домах|нит(?:ок|ки|ках)|квартир(?:ах|ы)?(?!н)|комнат(?:ах|ы)?(?!н)|помещени(?:й|я|ях)|узл(?:ов|а|ах)|захват\p{L}*|qavatli|ta (?:qavat|blok|seksiya|xona|uy)|та (?:қават|блок|секция|хона|уй))(?!\p{L})/u;
 /** «на 1 узел», «площадь одной 40 м2», «har biri 12 m2»: yozilgan son bitta qismniki bo'lishi mumkin. */
 const BITTASI = /(?<!\p{L})на (?:1|один|одну|одно) (?!слой|раз|сторон|мм|см|м(?!\p{L})|м2|м3|т(?!\p{L})|кг)\p{L}{3,}|(?<!\p{L})(?:площад\p{L}*|об[ъь']?ем\p{L}*|длин\p{L}*) (?:одн|кажд)\p{L}*|(?<!\p{L})по \d+ на \p{L}{3,}|(?<!\p{L})(?:har biri|bittasi|ҳар бири|хар бири|биттаси)(?!\p{L})/u;
+/** «всего 2×200», «корпусов А и Б (одинаковые)», «1/2 кровли» («1/2 кирпича» — qalinlik): jami, bir xil qismlar yoki ulush. */
+const ULUSH = /(?<!\p{L})(?:всего|итого|jami|жами) ?[-–:=]? ?\d[^,;)]*|(?<!\p{L})(?:одинаков\p{L}*|bir xil|бир хил)(?!\p{L})|(?<![\d.,\p{L}/])[1-3]\/[2-5] (?!кирп|g'isht|ғишт|дюйм|du(?!\p{L})|на |м)\p{L}{4,}/u;
 /** «yarmi bajarildi», «половина сделана», «выполнено»: son butun ishnikimi yoki qolganinikimi. */
 const QISMAN = /(?<!\p{L})(?:yarmi|ярми|половин[ауы]|bajarildi|бажарилди|bajarilgan|бажарилган|выполнен[оа]?|сделан[оа]?|остал[оа]сь|осталс[яь]|qoldi|қолди)(?!\p{L})/u;
 /** «Фундамент Ф-1 (8 шт) | м3 | 1,2», «Колодец (3 шт) | шт | 4»: nomdagi dona soni hajmga teng emas. */
 export const nomdagiDona = (nom: string, hajm: number, birlik: string): string | null => { const m = /(?<![\d.,\p{L}-])(\d+) ?-?(?:шт|sht|dona|дона|компл)(?!\p{L})/u.exec(kichik(nom)); return m && Number(m[1]) > 1 && !(/^(?:шт|компл)$/.test(birlik) && Number(m[1]) === hajm) ? m[0] : null; };
-export const muqobilSon = (nom: string): string | null => { const x = kichik(nom); return /радиатор|radiator|(?:дом|здани|корпус)\p{L}* на \d/u.test(x) ? null : (SANOQ_SONI.exec(x) ?? BITTASI.exec(x) ?? QISMAN.exec(x) ?? (takroriy(x) ? /этаж\p{L}* ?\d+ ?[-–—,] ?\d+|\d+ ?[-–—] ?\d+ ?-?(?:й |го )?этаж\p{L}*/u.exec(x) : null))?.[0].trim() ?? null; };
+export const muqobilSon = (nom: string): string | null => { const x = kichik(nom); return /радиатор|radiator|(?:дом|здани|корпус)\p{L}* на \d/u.test(x) ? null : (SANOQ_SONI.exec(x) ?? BITTASI.exec(x) ?? ULUSH.exec(x) ?? QISMAN.exec(x) ?? (takroriy(x) ? /этаж\p{L}* ?\d+ ?[-–—,] ?\d+|\d+ ?[-–—] ?\d+ ?-?(?:й |го )?этаж\p{L}*/u.exec(x) : null))?.[0].trim() ?? null; };
 /** Nomda (vergul, qavs yoki chiziqchadan keyin) boshqa o'lchamdagi birlik: «Кладка стен, м3» va birlik м2. */
 export const muqobilBirlik = (nom: string, birlik: string): string | null => {
   for (const [k, r] of BIRLIK_YOZUVI) {
@@ -179,9 +181,9 @@ export const birlikTavsifi = (s: string): boolean => { const w = s.replace(/[(),
 /** Izoh to'liq tanish va hajmga aloqasi yo'q: chizma varag'i, me'yor, sana, marka, rang, xona raqami, qalinlik. Qolgan har qanday yozuv hajm yonida ko'rsatib so'raladi. */
 const IZOH_BEZARAR = new RegExp(`${BOSH}(?:${[
   String.raw`(?:рд|рп|ар|кж|км|кмд|ов|вк|эом|эс|ас|гп|тх|аи|см|чертеж\p{L}*|черт|лист\p{L}*|л|кс|узел|узлу|прил\p{L}*|тп|поз\p{L}*|серия|гост|снип|шнк|қмқ|кмк|ту|dst|раздел|стр|форм\p{L}*|chizma|varaq|чизма|варақ)\.? ?№? ?[\d./-]*\p{L}?`,
-  String.raw`\d{1,2}\.\d{1,2}\.(?:20)?\d\d`, String.raw`(?:марк\p{L}*|класс\p{L}*|кл|цвет\p{L}*|тип|ral|rang\p{L}*|marka\p{L}*|ранг\p{L}*|фракци\p{L}*|фр)\.? ?[\p{L}]?-?[\d.,-]*`, String.raw`[вbмm]-?\d{2,3}(?:[.,]\d)?`,
+  String.raw`(?:цвет\p{L}*|rangi?|ранги?) \p{L}{3,}`, String.raw`\d{1,2}\.\d{1,2}\.(?:20)?\d\d`, String.raw`(?:марк\p{L}*|класс\p{L}*|кл|цвет\p{L}*|тип|ral|rang\p{L}*|marka\p{L}*|ранг\p{L}*|фракци\p{L}*|фр)\.? ?[\p{L}]?-?[\d.,-]*`, String.raw`[вbмm]-?\d{2,3}(?:[.,]\d)?`,
   String.raw`(?:толщ\p{L}*|qalinl\p{L}*|қалинл\p{L}*|диаметр\p{L}*|ду|ø)?\.? ?\d+(?:[.,]\d+)?(?: ?[-–xх×] ?\d+)* ?(?:мм|mm)`, String.raw`обмер\p{L}*`, String.raw`(?:гипсов|цементн|цементно-песчан|известков|полимерцементн|акрилов|латексн|водоэмульсионн|масл[яе]н|силиконов|полусух|ручн|механизированн|механическ|вручную)\p{L}*`,
-  String.raw`(?:qo'lda|mexanizm\p{L}*|қўлда|механизм\p{L}*|gips\p{L}*|sement\p{L}*)`, 'раствор', 'смесь', 'способ', 'по', 'и', 'из', 'на', 'см', 'смотри', "bo'yicha", 'бўйича',
+  String.raw`(?:qo'lda|mexanizm\p{L}*|қўлда|механизм\p{L}*|gips\p{L}*|sement\p{L}*)`, 'раствор', 'смесь', 'способ', String.raw`(?:срочно|shoshilinch|шошилинч|латун|фланцев|оцинкован|нержаве|керамик|фанер|импорт|отечеств|led)\p{L}*`, String.raw`(?:gost|гост р) ?[\d.-]*`, 'проекту', 'проект', String.raw`[tλρδ] ?= ?\d+(?:[.,]\d+)?(?: ?мм)?`, 'по', 'и', 'из', 'на', 'см', 'смотри', "bo'yicha", 'бўйича',
 ].join('|')})(?![\\p{L}\\d])`, 'gu');
 export const izohBezarar = (s: string): boolean => !/[\p{L}\p{N}?~±%]/u.test(kichik(s).replace(IZOH_BEZARAR, ' '));
 /** Nomdagi «с двух сторон», «ikki tomondan»: hajm ikkala tomon uchun hisoblanganmi. */
