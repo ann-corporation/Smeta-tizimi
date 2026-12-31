@@ -184,8 +184,8 @@ private fun SvodDetail(q: SvodQator) {
             val f3 = sotuvF3lar(sv)
             if (f3.isEmpty()) QHint(T("F-3 sotuv yo'q."))
             f3.forEach { f -> Text("№ ${f.raqam ?: Tx.dash} · ${formatDate(f.sotuvSana)} · ${money(f.sotuvSumma)}" + (f.holat?.let { " · $it" } ?: ""), style = Q.type.bodyMedium, color = Q.colors.text) }
-            QSectionLabel(T("To'lovlar"))
-            if (sv.tolovlar.isEmpty()) QHint(T("To'lov yo'q."))
+            if (!sv.tolovYopiq) QSectionLabel(T("To'lovlar"))
+            if (!sv.tolovYopiq && sv.tolovlar.isEmpty()) QHint(T("To'lov yo'q."))
             sv.tolovlar.forEach { t -> Text("${formatDate(t.sana)} · ${t.tur ?: Tx.dash} · ${money(t.summa)}", style = Q.type.bodyMedium, color = Q.colors.text) }
         }
     }

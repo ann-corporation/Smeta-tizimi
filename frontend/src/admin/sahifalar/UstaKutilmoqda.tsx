@@ -4,7 +4,7 @@
  */
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useState } from 'react';
-import { yangiOperationId } from '../../api/supabase';
+import { sbOqi, yangiOperationId } from '../../api/supabase';
 import { sbUstaQaror, sbUstaQoralamalarOl, ustaXatoMatni, type UstaQoralama } from '../../api/t2-usta';
 import { hajmMatni } from '../../lib/usta/birlik';
 import { naryadOl, naryadlarOl } from '../../api/t2-naryad';
@@ -22,8 +22,10 @@ export const qoralamaYoshi = (createdAt: string, hozir = Date.now()): number => 
 
 export type UstaQatorNomi = { id: number; nom: string | null; birlik?: string | null };
 
-export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi }: {
+export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi, ochiq, onSoni }: {
   kompaniyaId: number; obyektId: number; qatorlar: readonly UstaQatorNomi[]; onTasdiqlandi?: () => void;
+  /** Prorabning «Bugun»ida ro'yxat darhol ochiq; fakt jadvali ustida yopiq turadi. */
+  ochiq?: boolean; onSoni?: (n: number) => void;
 }) {
   const [royxat, setRoyxat] = useState<UstaQoralama[]>([]);
   const [band, setBand] = useState(false);
@@ -58,6 +60,19 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
     return () => { faol = false; };
   }, [yozuvBor, kompaniyaId]);
 
+  /** Chaqiruvchi ro'yxatida yo'q ish (qoldig'i tugagan, boshqa sahifa) nomi serverdan olinadi: prorab nomsiz hajmni tasdiqlamasin. */
+  const [topilgan, setTopilgan] = useState<readonly UstaQatorNomi[]>([]);
+  const nomsiz = royxat.map((x) => x.qator_id).filter((id, i, a) => a.indexOf(id) === i && !qatorlar.some((q) => q.id === id)).sort((a, b) => a - b).slice(0, 100).join(',');
+  useEffect(() => {
+    if (!nomsiz) return;
+    let faol = true;
+    void sbOqi<{ qator_id: number; nom: string | null; birlik: string | null }>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&qator_id=in.(${nomsiz})`, ustunlar: 'qator_id,nom,birlik', limit: 100 })
+      .then((r) => { if (faol && r.ok) setTopilgan((r.qatorlar ?? []).map((x) => ({ id: Number(x.qator_id), nom: x.nom, birlik: x.birlik }))); }, () => undefined);
+    return () => { faol = false; };
+  }, [nomsiz, obyektId]);
+  const jami = royxat.length + naryadlar.length;
+  useEffect(() => { onSoni?.(jami); }, [jami, onSoni]);
+
   const qaror = async (idlar: number[], q: 'tasdiqlangan' | 'rad') => {
     if (!idlar.length || band) return;
     let sabab: string | null = null;
@@ -78,12 +93,12 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
       <button type="button" className="fz-btn fz-btn--sm" onClick={() => void yukla()}>{t('Qayta urinish')}</button>
     </div>);
   if (!royxat.length && !naryadlar.length) return xatoQatori || null;
-  const nom = (id: number) => qatorlar.find((x) => x.id === id);
+  const nom = (id: number) => qatorlar.find((x) => x.id === id) ?? topilgan.find((x) => x.id === id);
   return (
     <section className="fz-card flex flex-col px-3 py-1.5" aria-label={t('Tasdiqlash kutilmoqda')} data-testid="usta-tasdiq-kutilmoqda">
       {xatoQatori}
       {/* Yopiq turadi: ro'yxat fakt jadvalini ekrandan surib yubormasin. */}
-      <details>
+      <details open={ochiq || undefined}>
       <summary className="cursor-pointer py-0.5 text-[13px] font-semibold text-warn">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</summary>
       {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm my-1">{t('Hammasini tasdiqlash')}</button>}
       <p className="m-0 mb-1 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>

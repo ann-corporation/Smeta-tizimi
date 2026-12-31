@@ -387,6 +387,8 @@ private fun AcceptDialog(d: NaryadDetail, last: QabulUi?, vm: NaryadViewModel, o
 
 @Composable
 private fun acceptError(code: String): String = when (code) {
+    "IMZO_KERAK" -> stringResource(R.string.dl_nar_e_sign)
+    "IMZODAN_FARQLI_HAJM" -> stringResource(R.string.dl_nar_e_sign_volume)
     "NETWORK" -> stringResource(R.string.dl_nar_e_net)
     "STALE_VERSION" -> stringResource(R.string.dl_nar_e_stale)
     "HOLAT_NOTOGRI" -> stringResource(R.string.dl_nar_e_state)

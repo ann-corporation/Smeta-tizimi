@@ -16,17 +16,26 @@ import { SorovlarRoyxati } from './SorovlarRoyxati';
 import { LabStol } from './LabStol';
 import { NamunaNavbat } from './NamunaNavbat';
 import { NamunaEslatma } from './NamunaEslatma';
+import { LabBugun } from './LabBugun';
+import { useLabNavbat } from './useLabNavbat';
 import { XatoQayta } from './holat';
 
-type Rejim = 'kelgan' | 'yuborilgan' | 'stol' | 'namuna';
+type Rejim = 'bugun' | 'kelgan' | 'yuborilgan' | 'stol' | 'namuna';
 const REJIM_KALIT = 'qurai-lab-rejim';
 /** Sahifa qayta yuklansa tanlangan bo'lim qoladi. */
-const eslanganRejim = (): Rejim | null => { try { const v = sessionStorage.getItem(REJIM_KALIT); return v === 'kelgan' || v === 'yuborilgan' || v === 'stol' || v === 'namuna' ? v : null; } catch { return null; } };
+const eslanganRejim = (): Rejim | null => { try { const v = sessionStorage.getItem(REJIM_KALIT); return v === 'bugun' || v === 'kelgan' || v === 'yuborilgan' || v === 'stol' || v === 'namuna' ? v : null; } catch { return null; } };
 
 export default function LabKabinet() {
-  const { joriy } = useKompaniya();
-  const kompaniyaId = joriy?.id ?? null;
-  const [rejim, setRejim] = useState<Rejim>(() => eslanganRejim() ?? 'kelgan');
+  const { joriy, foydalanuvchi } = useKompaniya();
+  return joriy?.id ? <Ichi key={joriy.id} joriy={joriy} uid={foydalanuvchi?.id ?? null} /> : <KompaniyaKerak nima="Laboratoriya" />;
+}
+
+/** Laborantning kuni «Bugun»dan boshlanadi; boshqalar (nazorat, sifat, pudratchi) uchun bu sahifa so'rovlar ro'yxati. */
+const boshRejim = (rol?: string): Rejim => (rol === 'laborant' ? 'bugun' : 'kelgan');
+
+function Ichi({ joriy, uid }: { joriy: { id: number; nom: string; rol?: string }; uid: number | null }) {
+  const kompaniyaId = joriy.id;
+  const [rejim, setRejim] = useState<Rejim>(() => eslanganRejim() ?? boshRejim(joriy.rol));
   useEffect(() => { try { sessionStorage.setItem(REJIM_KALIT, rejim); } catch { /* ixtiyoriy */ } }, [rejim]);
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const [yangilash, setYangilash] = useState(0);
@@ -55,23 +64,26 @@ export default function LabKabinet() {
       const kl = k.natija;
       setSoni({ kelgan: kl.length, kechikkan: kl.filter((x) => x.kechikkan).length, yuborilgan: y.natija.length });
       // Faqat bitta yo'nalishda so'rov bo'lsa — shuni ko'rsatamiz (laboratoriya kompaniyasi kelganlarni, pudratchi yuborganlarini).
-      if (!kl.length && y.natija.length && (eslanganRejim() ?? 'kelgan') === 'kelgan') setRejim('yuborilgan');
+      if (!kl.length && y.natija.length && joriy.rol !== 'laborant' && (eslanganRejim() ?? 'kelgan') === 'kelgan') setRejim('yuborilgan');
     });
     return () => { tirik = false; };
-  }, [kompaniyaId, yangilash]);
+  }, [kompaniyaId, yangilash, joriy.rol]);
 
-  if (!kompaniyaId) return <KompaniyaKerak nima="Laboratoriya" />;
   const tayyor = () => { setYangilash((x) => x + 1); };
+  const navbat = useLabNavbat(kompaniyaId, uid, tayyor);
+  const sorovda = rejim === 'kelgan' || rejim === 'yuborilgan';
   return (
     <Sahifa sarlavha="Laboratoriya" tavsif="Sinov so‘rovlari: pudratchi so‘raydi → laboratoriya protokolni to‘ldiradi → protokol АОСР va ish qatoriga o‘zi ilova bo‘ladi">
       <div className="space-y-3">
-        <div className="flex gap-2" role="tablist" aria-label={t('Laboratoriya bo‘limlari')}>
-          <button type="button" role="tab" aria-selected={rejim !== 'stol' && rejim !== 'namuna'} className={`fz-btn fz-btn--sm ${rejim !== 'stol' && rejim !== 'namuna' ? 'fz-btn--primary' : ''}`} onClick={() => setRejim('kelgan')}>{t('So‘rovlar')}</button>
-          <button type="button" role="tab" aria-selected={rejim === 'stol'} className={`fz-btn fz-btn--sm ${rejim === 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('stol'); setTanlangan(null); setQayta(null); }}>{t('Laboratoriya stoli')}</button>
-          <button type="button" role="tab" aria-selected={rejim === 'namuna'} className={`fz-btn fz-btn--sm ${rejim === 'namuna' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }}>{t('Sinov navbati')}</button>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('Laboratoriya bo‘limlari')}>
+          <button type="button" role="tab" aria-selected={rejim === 'bugun'} className={`fz-btn min-h-[44px] ${rejim === 'bugun' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('bugun'); setTanlangan(null); setQayta(null); }}>{t('Bugun')}</button>
+          <button type="button" role="tab" aria-selected={sorovda} className={`fz-btn min-h-[44px] ${sorovda ? 'fz-btn--primary' : ''}`} onClick={() => setRejim('kelgan')}>{t('So‘rovlar')}</button>
+          <button type="button" role="tab" aria-selected={rejim === 'stol'} className={`fz-btn min-h-[44px] ${rejim === 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('stol'); setTanlangan(null); setQayta(null); }}>{t('Laboratoriya stoli')}</button>
+          <button type="button" role="tab" aria-selected={rejim === 'namuna'} className={`fz-btn min-h-[44px] ${rejim === 'namuna' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }}>{t('Sinov navbati')}</button>
         </div>
-        {rejim !== 'namuna' && <NamunaEslatma kompaniyaId={kompaniyaId} onOchish={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }} />}
-        {rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} labNom={joriy?.nom} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} labNom={joriy?.nom} yangilash={yangilash} /> : (<>
+        {rejim !== 'namuna' && rejim !== 'bugun' && <NamunaEslatma kompaniyaId={kompaniyaId} onOchish={() => { setRejim('namuna'); setTanlangan(null); setQayta(null); }} />}
+        {rejim === 'bugun' ? <LabBugun kompaniyaId={kompaniyaId} labNom={joriy.nom} uid={uid} navbat={navbat} yangilash={yangilash} onNamuna={() => setRejim('namuna')} onOzgardi={tayyor} />
+          : rejim === 'namuna' ? <NamunaNavbat kompaniyaId={kompaniyaId} labNom={joriy.nom} uid={uid} laborant={joriy.rol === 'laborant'} saqla={navbat.saqla} /> : rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} uid={uid} labNom={joriy.nom} yangilash={yangilash} /> : (<>
         {sanoqXato && <XatoQayta matn={sanoqXato} qayta={() => { setSanoqXato(''); tayyor(); }} />}
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('Bugun')}>
           <button type="button" onClick={() => { setRejim('kelgan'); setTanlangan(null); setQayta(null); }} className={`fz-card p-4 text-left ${rejim === 'kelgan' ? 'ring-2 ring-accent' : ''}`}>
@@ -98,7 +110,7 @@ export default function LabKabinet() {
                 onYuborildi={() => { setQayta(null); tayyor(); }} onYopish={() => setQayta(null)} />
             ) : tanlangan == null ? <p className="text-sm text-text-dim">{t('Ro‘yxatdan so‘rovni tanlang')}</p> : (
               <>
-                <ProtokolForma kompaniyaId={kompaniyaId} id={tanlangan} onTayyor={tayyor} />
+                <ProtokolForma kompaniyaId={kompaniyaId} uid={uid} id={tanlangan} onTayyor={tayyor} />
                 <div className="mt-3"><button type="button" className={tugma} onClick={() => setTanlangan(null)}>{t('Yopish')}</button></div>
               </>
             )}

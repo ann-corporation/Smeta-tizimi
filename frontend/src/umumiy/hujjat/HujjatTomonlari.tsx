@@ -189,6 +189,7 @@ export const MAYDONLAR: Array<{ k: keyof ImzoNomlar; rol: string; ru: string; iz
 ];
 
 function saqlashXatosi(code: string): string {
+  if (code === 'LOYIHA_YOPIQ') return t('Sizga butun loyiha ochilmagan: imzochini obyekt darajasida kiriting.');
   if (code === 'NOT_YOUR_SIDE') return t('Bu tomonni faqat shu tomonning o‘zi tayinlay oladi.');
   if (code === 'ROL_BAND') return t('Bu rolni boshqa kompaniya allaqachon tayinlagan.');
   if (code === 'RAZDEL_TOPILMADI' || code === 'LOYIHA_YOQ') return t('Tanlangan daraja mavjud emas.');

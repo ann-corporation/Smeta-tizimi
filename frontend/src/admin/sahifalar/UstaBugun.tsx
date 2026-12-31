@@ -10,20 +10,24 @@ import { kodTeng } from '../../i18n/lotin-kirill';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Camera, ClipboardList, Hammer, Mic, Minus, Plus, Users, WifiOff } from 'lucide-react';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
-import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
+import { useT2ObyektlarRoyxati, type ObyektNomi } from '../../api/t2-obyektlar-kesh';
 import { yangiOperationId } from '../../api/supabase';
 import { bugungiIshlarManbasi, type BugunQator } from '../../lib/usta/bugungi-ishlar';
 import { bajarildiYuk, type NaryadSatr } from '../../lib/usta/naryad-ish';
 import { UstaNaryad } from './UstaNaryad';
 import { UstaMeniki } from './UstaMeniki';
+import { UstaSoraganlari } from './UstaSoraganlari';
+import { ObyektsizUsta } from './ObyektsizUsta';
+import { UstaImzo } from './UstaImzo';
 import type { MeningYozuvim } from '../../lib/usta/meniki';
 import { UstaHajmMaydon } from './UstaHajmMaydon';
 import { OvozHajm } from '../../umumiy/ui/OvozHajm';
 import { faktTogriYoz, navbatYozuviniYubor, sbUstaQoralamalarOl } from '../../api/t2-usta';
-import { hrOyOl, hrTabelSaqla, hrXodimlarOl, hrXato, type HrOy, type HrXodim } from '../../api/t2-hr';
-import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
+import { hrOyOl, hrXodimlarOl, type HrTabelQator } from '../../api/t2-hr';
+import { kunHolati, tabelAsosi, type TabelBelgi, type TabelYuk } from '../../lib/usta/tabel';
+import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYubor, ozNavbati, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
 import { birlikIzohi, hajmMatni, QADAM } from '../../lib/usta/birlik';
-import { fotoSiq } from '../../lib/usta/foto-siq';
+import { fotoSiq, suratYaroqli } from '../../lib/usta/foto-siq';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { useFaktManba } from './fakt-manba/useFaktManba';
@@ -32,6 +36,8 @@ import { manbaTekshir } from '../../lib/fakt-manba/mantiq';
 import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 type Ekran = 'bosh' | 'ishlar' | 'kirit' | 'zayavka' | 'tabel';
+
+type TabelXodim = { kadr_id: number; ism: string; obyektlar: number[]; ozim?: boolean };
 
 const KESH = 'smeta-usta-ishlar-v1';
 const mahalliySana = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -50,13 +56,24 @@ const Katta = ({ className = '', ...p }: React.ButtonHTMLAttributes<HTMLButtonEl
   <button type="button" {...p} className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface px-4 text-[17px] font-semibold text-text active:scale-[0.99] disabled:opacity-50 ${className}`} />;
 
 export default function UstaBugun() {
-  const { joriy, superadmin, foydalanuvchi } = useKompaniya() as { joriy?: { id: number; nom: string; permissions?: string[] } | null; superadmin?: boolean; foydalanuvchi?: { id: number } | null };
+  const { joriy, superadmin, foydalanuvchi } = useKompaniya() as { joriy?: { id: number; nom: string; rol?: string; permissions?: string[] } | null; superadmin?: boolean; foydalanuvchi?: { id: number } | null };
   const menId = foydalanuvchi?.id ?? null;
   const kid = joriy?.id ?? null;
   const ruxsat = useCallback((p: string) => !!superadmin || !!joriy?.permissions?.includes(p), [superadmin, joriy]);
   const faktYoza = ruxsat('fakt.write');
   const tabelYoza = ruxsat('hr.tabel.write');
-  const { obyektlar, yuklanmoqda: obYuklanmoqda } = useT2ObyektlarRoyxati(kid);
+  const { obyektlar: serverdan, yuklanmoqda: obYuklanmoqda, xato: obXato } = useT2ObyektlarRoyxati(kid);
+  /* Internetsiz ochilganda ham obyektlari ko'rinsin (faqat id va nom): «biriktirilmagan» deb aldamaymiz. */
+  const [saqlangan, setSaqlangan] = useState<ObyektNomi[] | null>(null);
+  useEffect(() => {
+    if (kid == null || obYuklanmoqda) return;
+    const kalit = `obyektlar:${menId ?? 0}:${kid}`;
+    if (!obXato) { setSaqlangan(null); void idbKeshYoz(kalit, serverdan.map((o) => ({ id: o.id, nom: o.nom }))); return; }
+    let faol = true;
+    void idbKeshOqi<ObyektNomi[]>(kalit).then((k) => { if (faol) setSaqlangan(k ?? []); });
+    return () => { faol = false; };
+  }, [kid, menId, serverdan, obYuklanmoqda, obXato]);
+  const obyektlar: ObyektNomi[] = obXato && saqlangan ? saqlangan : serverdan;
 
   const [ekran, setEkran] = useState<Ekran>('bosh');
   const [obyektId, setObyektId] = useState<number | null>(null);
@@ -65,18 +82,31 @@ export default function UstaBugun() {
   const [rad, setRad] = useState<NavbatYozuv[]>([]);
   const [kutilmoqda, setKutilmoqda] = useState<number | null>(null);
   const ombor = useRef<NavbatOmbor | null>(null);
-  ombor.current ??= navbatOmbori();
+  const omborEgasi = useRef(menId);
+  if (!ombor.current || omborEgasi.current !== menId) { ombor.current = ozNavbati(navbatOmbori(), menId); omborEgasi.current = menId; }
 
   const yangilaNavbat = useCallback(async () => {
     const h = await ombor.current!.hammasi();
     setNavbatSoni(h.filter((y) => !y.xato).length); setRad(h.filter((y) => !!y.xato));
   }, []);
 
-  const yubor = useCallback(async (y: NavbatYozuv) => (faktYoza && y.tur === 'fakt' ? faktTogriYoz(y) : navbatYozuviniYubor(y)), [faktYoza]);
+  /** Davomat: serverdagi oxirgi ma'lum belgilar (yangi belgining asosi) va rad bo'lganda ro'yxatni qayta o'qish. */
+  const tabelServer = useRef<{ sana: string; belgi: Record<number, string> }>({ sana: '', belgi: {} }); const tabelYangila = useRef<(() => void) | null>(null);
+  const tabelNavbati = useRef<Promise<unknown>>(Promise.resolve());
+  const yubor = useCallback(async (y: NavbatYozuv) => {
+    if (y.tur !== 'tabel') return faktYoza && y.tur === 'fakt' ? faktTogriYoz(y) : navbatYozuviniYubor(y);
+    const r = await navbatYozuviniYubor(y); const p = y.payload as TabelYuk;
+    if (r.ok) { if (p.sana === tabelServer.current.sana) for (const [k, b] of Object.entries(p.belgilar)) tabelServer.current.belgi[Number(k)] = b; }
+    /* Kim yozilmagani darhol aytiladi (yuqoridagi ro'yxatda ham turadi: odamlar ro'yxati uzun, brigadir pastda bo'lishi mumkin). */
+    else if (!r.qayta) toast(t(r.xato), 'danger');
+    return r;
+  }, [faktYoza]);
   const sinxron = useCallback(async () => {
+    const tabelsiz = (await ombor.current!.hammasi()).some((y) => !y.xato && y.tur !== 'tabel');
     const h = await navbatniYubor(ombor.current!, yubor);
-    if (h.yuborildi > 0) toast(faktYoza ? t('{n} ta yozuv yuborildi', { n: h.yuborildi }) : t('{n} ta yozuv yuborildi — prorab tasdiqlashini kutmoqda', { n: h.yuborildi }), 'ok');
+    if (h.yuborildi > 0) toast(faktYoza || !tabelsiz ? t('{n} ta yozuv yuborildi', { n: h.yuborildi }) : t('{n} ta yozuv yuborildi — prorab tasdiqlashini kutmoqda', { n: h.yuborildi }), 'ok');
     await yangilaNavbat();
+    if (h.rad > 0) tabelYangila.current?.();
   }, [yubor, yangilaNavbat, faktYoza]);
 
   useEffect(() => {
@@ -189,9 +219,9 @@ export default function UstaBugun() {
   };
 
   /** «Bajardim» — naryad satri bo'yicha YAGONA kirish: navbatga (idempotent operation_id) → ajarildi; qabul — prorabda. */
-  const bajardim = async (s: NaryadSatr, hajmUsta: number, izohMatn: string | null, tugadi: boolean) => {
+  const bajardim = async (s: NaryadSatr, hajmUsta: number, izohMatn: string | null, tugadi: boolean, surat?: Blob | null) => {
     if (kid == null || obyektId == null) return;
-    const y: NavbatYozuv = { id: yangiOperationId(), tur: 'naryad', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0,
+    const y: NavbatYozuv = { id: yangiOperationId(), tur: 'naryad', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, foto: surat ?? null, fotoOperationId: surat ? yangiOperationId() : undefined,
       payload: { naryadId: s.naryadId, versiya: s.versiya, qatorlar: bajarildiYuk(naryadSatr.filter((x) => x.naryadId === s.naryadId), s.naryadQatorId, hajmUsta), tugadi, izoh: izohMatn } };
     await ombor.current!.qosh(y); await yangilaNavbat();
     const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
@@ -216,27 +246,52 @@ export default function UstaBugun() {
     }
   };
 
-  /* ───────── Tabel (brigadir) ───────── */
-  const [xod, setXod] = useState<HrXodim[]>([]); const [oyD, setOyD] = useState<HrOy | null>(null); const [tabelXato, setTabelXato] = useState('');
+  /* ───────── Tabel (brigadir): belgi avval telefonga yoziladi, internet kelganda ketadi (navbat, o'z operation_id si bilan) ───────── */
+  const [xod, setXod] = useState<TabelXodim[]>([]); const [belgilar, setBelgilar] = useState<Record<number, string>>({}); const [tabelXato, setTabelXato] = useState('');
   const tabelOch = async () => {
     if (kid == null) return; setEkran('tabel'); setTabelXato('');
-    const oy = mahalliySana().slice(0, 7);
-    const [a, b] = await Promise.all([hrXodimlarOl(kid), hrOyOl(kid, oy)]);
-    if (!a.ok || !('xodimlar' in a)) { setTabelXato(t('Xodimlar ro‘yxati ochilmadi (ruxsat yoki internet).')); return; }
-    setXod(a.xodimlar.filter((x) => x.holat !== 'ketgan' && (obyektId == null || !x.obyektlar.length || x.obyektlar.some((o) => o.obyekt_id === obyektId))));
-    if ('tabel' in b) setOyD(b); else setTabelXato(t('Tabel o‘qilmadi.'));
+    const bugun = mahalliySana(), kalit = `tabel:${menId ?? 0}:${kid}`;
+    const [a, b] = await Promise.all([hrXodimlarOl(kid), hrOyOl(kid, bugun.slice(0, 7))]);
+    let odamlar: TabelXodim[], tabel: Pick<HrTabelQator, 'kadr_id' | 'kunlar'>[];
+    if ('xodimlar' in a && 'tabel' in b) {
+      odamlar = a.xodimlar.filter((x) => x.holat !== 'ketgan').map((x) => ({ kadr_id: x.kadr_id, ism: x.ism, obyektlar: x.obyektlar.map((o) => o.obyekt_id), ozim: menId != null && x.foydalanuvchi_id === menId }));
+      tabel = b.tabel.map((x) => ({ kadr_id: x.kadr_id, kunlar: x.kunlar }));
+      void idbKeshYoz(kalit, { oy: bugun.slice(0, 7), odamlar, tabel });
+    } else {
+      const k = await idbKeshOqi<{ oy: string; odamlar: TabelXodim[]; tabel: typeof tabel }>(kalit);
+      if (!k) { setXod([]); setTabelXato(navigator.onLine ? t('Xodimlar ro‘yxati ochilmadi (ruxsat yoki internet).') : t('Internet yo‘q va ro‘yxat saqlanmagan. Avval internetda bir marta oching.')); return; }
+      odamlar = k.odamlar; tabel = k.oy === bugun.slice(0, 7) ? k.tabel : [];
+    }
+    setXod(odamlar.filter((x) => obyektId == null || !x.obyektlar.length || x.obyektlar.includes(obyektId)));
+    tabelServer.current = { sana: bugun, belgi: kunHolati(tabel, bugun, []) };
+    setBelgilar(kunHolati(tabel, bugun, await ombor.current!.hammasi()));
   };
-  const belgi = (kadr: number) => oyD?.tabel.find((x) => x.kadr_id === kadr)?.kunlar[String(new Date().getDate())] ?? null;
-  const tabelBelgila = async (kadr: number, harf: 'K' | 'N') => {
-    if (kid == null || !navigator.onLine) { toast(t('Tabel uchun internet kerak.'), 'warn'); return; }
-    const oy = mahalliySana().slice(0, 7); const mavjud = oyD?.tabel.find((x) => x.kadr_id === kadr);
-    const kunlar = { ...(mavjud?.kunlar ?? {}), [String(new Date().getDate())]: harf };
-    const r = await hrTabelSaqla({ kompaniyaId: kid, oy, qatorlar: [{ kadr_id: kadr, kunlar, holat: 'qoralama' }], operationId: yangiOperationId() });
-    if (!r.ok) { toast(t(hrXato(r)), 'danger'); return; }
-    setOyD((o) => (o ? { ...o, tabel: [...o.tabel.filter((x) => x.kadr_id !== kadr), { kadr_id: kadr, kunlar, holat: 'qoralama', versiya: (mavjud?.versiya ?? 0) + 1, yopiq: false }] } : o));
+  /* Yozilmagan belgi ekranda «saqlangan»dek qolmasin: ro'yxat ochiq bo'lsa serverdagi holat qayta o'qiladi. */
+  tabelYangila.current = ekran === 'tabel' ? () => void tabelOch() : null;
+  const tabelBelgila = async (yangi: Record<string, TabelBelgi>) => {
+    if (kid == null || obyektId == null || !Object.keys(yangi).length) return;
+    setBelgilar((o) => ({ ...o, ...yangi }));
+    const sana = mahalliySana(), kadrlar = Object.keys(yangi);
+    const ismlar = Object.fromEntries(xod.filter((x) => yangi[x.kadr_id]).map((x) => [String(x.kadr_id), x.ism]));
+    /* Ketma-ket: tez-tez ikki marta bosilganda ikkinchisi birinchisini ko'rsin (o'z belgisi begona o'zgarish deb olinmasin). */
+    const qoy = tabelNavbati.current.then(async () => {
+      const asos = tabelAsosi(kadrlar, tabelServer.current.sana === sana ? tabelServer.current.belgi : {}, sana, await ombor.current!.hammasi());
+      await ombor.current!.qosh({ id: yangiOperationId(), tur: 'tabel', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, payload: { sana, belgilar: yangi, asos, ismlar } satisfies TabelYuk });
+    });
+    tabelNavbati.current = qoy.catch(() => undefined);
+    await qoy;
+    await yangilaNavbat();
+    const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
+    if (h.rad > 0) tabelYangila.current?.();
   };
+  const belgisiz = xod.filter((x) => !belgilar[x.kadr_id]);
 
   /* ───────── Ko'rinish ───────── */
+  /** Yagona kamera tugmasi (fakt va internetsiz naryad). Asl nusxa faqat hujjat yozish huquqi borda; ustaning siqilgan surati ish bilan birga ketadi. */
+  const kamera = (yozuv: string, tanlandi: (b: Blob) => void) => <label className="flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface text-[16px] font-semibold text-text">
+    <Camera size={22} />{yozuv}
+    <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId: kid, turi: 'asl_boshqa' }); const b = await fotoSiq(f); if (!suratYaroqli(b)) { toast(t('Bu surat turi ochilmadi. Boshqa surat oling.'), 'warn'); return; } tanlandi(b); }} />
+  </label>;
   const orqaga = () => { if (ekran === 'zayavka' && tanlangan) { setTanlangan(null); setHajm(0); } else if (ekran === 'zayavka') { tozala(); setRejim('ish'); setEkran('ishlar'); if (obyektId != null) void qatorlarniOl(obyektId, 'bl'); } else if (ekran === 'kirit') { tozala(); setEkran('ishlar'); } else if (ekran === 'tabel') setEkran('ishlar'); else { setEkran('bosh'); setObyektId(null); } };
   const sarlavha = ekran === 'bosh' ? t('Bugun') : ekran === 'tabel' ? t('Bugungi davomat') : obyekt?.nom ?? t('Obyekt');
 
@@ -252,14 +307,15 @@ export default function UstaBugun() {
         <span>{t('Yuborilmagan: {n} ta', { n: navbatSoni })}</span>
         <button type="button" onClick={() => void sinxron()} disabled={!onlayn} className="fz-btn fz-btn--sm">{t('Hozir yuborish')}</button></div>}
       {rad.length > 0 && <div role="alert" className="rounded-[var(--radius-md)] border border-border bg-danger-soft p-3 text-[14px] text-text">
-        {rad.map((y) => <div key={y.id} className="flex items-center justify-between gap-2"><span>{y.xato}</span>
+        {rad.map((y) => <div key={y.id} className="flex flex-wrap items-center justify-end gap-2"><span className="min-w-0 basis-full">{t(y.xato ?? '')}</span>
           <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ombor.current!.yangila({ ...y, xato: null, urinish: 0, birinchiXato: undefined }).then(sinxron)}>{t('Qayta yuborish')}</button>
           <button type="button" className="fz-btn fz-btn--sm" onClick={() => void ombor.current!.ochir(y.id).then(yangilaNavbat)}>{t('Olib tashlash')}</button></div>)}</div>}
 
       {ekran === 'bosh' && <section className="flex flex-col gap-3" aria-label={t('Mening obyektlarim')}>
-        <p className="m-0 text-[15px] text-text-dim">{t('Qaysi obyektda ishlayapsiz?')}</p>
+        {obyektlar.length > 0 && <p className="m-0 text-[15px] text-text-dim">{t('Qaysi obyektda ishlayapsiz?')}</p>}
         {obYuklanmoqda && <div className="skel h-14 rounded-[var(--radius-md)]" />}
-        {!obYuklanmoqda && obyektlar.length === 0 && <p className="text-[15px] text-text-dim">{t('Sizga obyekt biriktirilmagan. Prorabingizga ayting.')}</p>}
+        {!obYuklanmoqda && obXato && <p role="alert" className="m-0 text-[14px] text-danger">{obyektlar.length ? t('Ro‘yxat yangilanmadi: oxirgi ko‘rilgan obyektlaringiz.') : t('Obyektlaringiz ro‘yxati ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.')}</p>}
+        {!obYuklanmoqda && !obXato && obyektlar.length === 0 && kid != null && <ObyektsizUsta kompaniyaId={kid} onYangila={() => window.location.reload()} />}
         <GuruhliBandlar bandlar={obyektlar} obyektId={(o) => o.id} band={(o) => <Katta key={o.id} onClick={() => obyektTanla(o.id)}><Hammer />{o.nom}</Katta>} />
       </section>}
 
@@ -270,10 +326,11 @@ export default function UstaBugun() {
         </div>
         {kutilmoqda != null && kutilmoqda > 0 && <p data-testid="usta-kutilmoqda" className="m-0 rounded-[var(--radius-md)] bg-surface-2 p-3 text-[14px] text-text-dim">{t('Prorab tasdiqlashini kutayotgan yozuvlar: {n} ta', { n: kutilmoqda })}</p>}
         {!faktYoza && onlayn && kid != null && obyektId != null && menId != null && <UstaMeniki kompaniyaId={kid} actorId={menId} obyektId={obyektId} belgi={navbatSoni} onQayta={qaytaKirit} />}
+        {onlayn && kid != null && obyektId != null && (joriy?.rol === 'usta' || joriy?.rol === 'brigadir') && <UstaImzo kompaniyaId={kid} obyektId={obyektId} orin={joriy.rol === 'usta' ? 'master' : 'brigadir'} belgi={navbatSoni} />}
         <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Ishni qidiring…')} aria-label={t('Ishni qidiring')} className="input h-12 w-full px-3 text-[16px]" />
         <OvozHajm ishlar={mosIshlar.map((x) => ({ id: x.qator_id, nom: x.nom, birlik: x.birlik }))}
           onQollash={(i, h) => { const q = ishlar.find((x) => x.qator_id === i.id); if (q) { setTanlangan(q); setHajm(h); setEkran('kirit'); } }} />
-        {kid != null && naryadSatr.length > 0 && <UstaNaryad kid={kid} satrlar={naryadSatr} onlayn={onlayn} onBajardim={bajardim} />}
+        {kid != null && naryadSatr.length > 0 && <UstaNaryad kid={kid} satrlar={naryadSatr} onlayn={onlayn} onBajardim={bajardim} kamera={kamera} />}
         <p className="m-0 text-[13px] font-semibold uppercase tracking-wide text-text-mute">{naryadSatr.length > 0 ? t('Boshqa ishlar (naryadsiz)') : t('Bugungi ishlar')}</p>
         {yuk && ishlar.length === 0 && <div className="skel h-20 rounded-[var(--radius-md)]" />}
         {ishXato && <p role="alert" className="m-0 text-[14px] text-danger">{ishXato}</p>}
@@ -287,6 +344,7 @@ export default function UstaBugun() {
       </section>}
 
       {ekran === 'zayavka' && tanlangan === null && <section className="flex flex-col gap-3" aria-label={t('Material tanlang')}>
+        {onlayn && kid != null && obyektId != null && <UstaSoraganlari kompaniyaId={kid} obyektId={obyektId} belgi={navbatSoni} />}
         <p className="m-0 text-[15px] text-text-dim">{t('Smetadagi materiallardan tanlang:')}</p>
         <input type="search" value={qidiruv} onChange={(e) => setQidiruv(e.target.value)} placeholder={t('Materialni qidiring…')} aria-label={t('Materialni qidiring')} className="input h-12 w-full px-3 text-[16px]" />
         {rejim === 'mat' && korinadigan.map((q) => <Katta key={q.qator_id} onClick={() => { setTanlangan(q); setHajm(1); }} className="justify-start text-left text-[16px]">{q.nom}<span className="ml-auto text-[13px] font-normal text-text-dim">{birlikIzohi(q.birlik) ? q.birlik : q.birlik ?? ''}</span></Katta>)}
@@ -314,10 +372,7 @@ export default function UstaBugun() {
         {ekran === 'kirit' && manbaKerak && <ManbaTanlovi qiymat={manbaT} onOzgar={setManbaT} katta />}
         {ekran === 'kirit' && faktYoza && manbaHolati.t === 'yoq' && <p data-testid="usta-manba-yoq" className="m-0 text-center text-[12px] text-text-mute">{t('Fakt manbasi yashirin')}: {t(manbaHolati.sabab)}</p>}
         {ekran === 'kirit' && <div className="grid grid-cols-2 gap-2">
-          <label className="flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface text-[16px] font-semibold text-text">
-            <Camera size={22} />{foto ? t('Foto bor') : t('Foto')}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; /* Asl nusxa faqat hujjat yozish huquqi borda; ustaning siqilgan surati ish bilan birga ketadi. */ if (ruxsat('document.write')) void aslFaylSaqla(f, { kompaniyaId: kid, turi: 'asl_boshqa' }); const b = await fotoSiq(f); setFoto(b); setFotoUrl(URL.createObjectURL(b)); }} />
-          </label>
+          {kamera(foto ? t('Foto bor') : t('Foto'), (b) => { setFoto(b); setFotoUrl(URL.createObjectURL(b)); })}
           {ovozBor() ? <Katta onClick={ovozBoshla} className={yozmoqda ? 'bg-danger-soft' : ''} aria-pressed={yozmoqda}><Mic size={22} />{yozmoqda ? t('Eshityapman…') : t('Gapirib yozish')}</Katta> : <div />}
         </div>}
         {fotoUrl && <img src={fotoUrl} alt={t('Foto')} className="max-h-40 w-full rounded-[var(--radius-md)] object-cover" />}
@@ -329,13 +384,15 @@ export default function UstaBugun() {
 
       {ekran === 'tabel' && <section className="flex flex-col gap-2" aria-label={t('Davomat')}>
         {tabelXato && <p role="alert" className="m-0 text-[14px] text-danger">{tabelXato}</p>}
-        {xod.map((x) => { const b = belgi(x.kadr_id); return <div key={x.kadr_id} className="rounded-[var(--radius-md)] border border-border bg-surface p-3">
+        {xod.length > 0 && <p data-testid="tabel-sanoq" className="m-0 text-[15px] text-text-dim">{t('Keldi: {k} · Kelmadi: {n} · Belgilanmagan: {b}', { k: xod.filter((x) => belgilar[x.kadr_id] === 'K').length, n: xod.filter((x) => belgilar[x.kadr_id] === 'N').length, b: belgisiz.length })}</p>}
+        {belgisiz.length > 1 && <Katta onClick={() => void tabelBelgila(Object.fromEntries(belgisiz.map((x) => [x.kadr_id, 'K' as const])))} className="!bg-accent !text-[var(--on-accent)]"><Users size={20} />{t('Qolgan {n} kishi keldi', { n: belgisiz.length })}</Katta>}
+        {xod.map((x) => { const b = belgilar[x.kadr_id]; return <div key={x.kadr_id} className="rounded-[var(--radius-md)] border border-border bg-surface p-3">
           <div className="mb-2 text-[16px] font-semibold text-text">{x.ism}</div>
           <div className="grid grid-cols-2 gap-2">
-            <Katta onClick={() => void tabelBelgila(x.kadr_id, 'K')} className={b === 'K' ? 'bg-ok-soft' : ''}>{t('Keldi')}</Katta>
-            <Katta onClick={() => void tabelBelgila(x.kadr_id, 'N')} className={b === 'N' ? 'bg-danger-soft' : ''}>{t('Kelmadi')}</Katta>
+            <Katta aria-pressed={b === 'K'} onClick={() => void tabelBelgila({ [x.kadr_id]: 'K' })} className={b === 'K' ? 'bg-ok-soft' : ''}>{t('Keldi')}</Katta>
+            <Katta aria-pressed={b === 'N'} onClick={() => void tabelBelgila({ [x.kadr_id]: 'N' })} className={b === 'N' ? 'bg-danger-soft' : ''}>{t('Kelmadi')}</Katta>
           </div></div>; })}
-        {!tabelXato && xod.length === 0 && <p className="text-[15px] text-text-dim">{t('Xodimlar topilmadi.')}</p>}
+        {!tabelXato && xod.every((x) => x.ozim) && <p data-testid="tabel-brigadasiz" className="text-[15px] text-text-dim">{t('Brigadangizga hali odam yozilmagan. Prorab yoki kadrlar xodimi qo‘shsa, shu yerda chiqadi.')}</p>}
       </section>}
     </div>
   );

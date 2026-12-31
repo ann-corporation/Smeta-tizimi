@@ -64,12 +64,15 @@ const KATALOG: readonly AmalTarif[] = [
   { id: 'f2_tayyorlash', nom: 'F-2 tayyorlash', ikonka: 'f2', ruxsat: 'f2.prepare', maqsad: W('f2', '/admin/f2-tayyorlash') },
   { id: 'f2_reestr', nom: 'F-2 reestri', ikonka: 'f2reestr', ruxsat: 'f2.read', maqsad: W('f2reestr', '/admin/f2-reestr') },
   { id: 'moliya', nom: 'Moliya', ikonka: 'moliya', ruxsat: 'financial.read|financial.write', modul: 'module.moliya', maqsad: W('moliya', '/admin/moliya') },
+  { id: 'kassa', nom: 'Kassa', ikonka: 'moliya', ruxsat: 'cash.write', maqsad: W('bugun', '/admin/bugun') },
   { id: 'hisobot', nom: 'Rahbar paneli', ikonka: 'hisobot', ruxsat: 'control.company.read|financial.write', maqsad: N('rahbar') },
   { id: 'xarid', nom: 'Tender va xarid', ikonka: 'tender', ruxsat: 'procurement.read|supply.offer', modul: 'module.xarid', maqsad: W('tender', '/admin/tender') },
   { id: 'logistika', nom: 'Logistika', ikonka: 'logistika', ruxsat: 'logistics.read|warehouse.read|procurement.read', modul: 'module.logistika', maqsad: W('logistika', '/admin/logistika') },
   { id: 'nazorat', nom: 'Texnik nazorat', ikonka: 'nazorat', ruxsat: 'quality.inspect|quality.read', maqsad: W('nazorat', '/admin/nazorat') },
   { id: 'buyurtmachi_kabinet', nom: 'Buyurtmachi kabineti', ikonka: 'obyektlar', ruxsat: 'company.read', maqsad: W('zakazchik', '/admin/zakazchik') },
   { id: 'subpudrat_ishlari', nom: 'Subpudrat ishlarim', ikonka: 'obyektlar', ruxsat: 'company.read', maqsad: W('subpudrat', '/admin/subpudrat') },
+  { id: 'xodimlar', nom: 'Xodimlar', ikonka: 'kompaniya', ruxsat: 'hr.read', maqsad: W('hr', '/admin/hr') },
+  { id: 'tabel', nom: 'Tabel', ikonka: 'tasdiq', ruxsat: 'hr.tabel.write', maqsad: W('tabel', '/admin/hr?tab=tabel') },
   { id: 'taklif_qoshil', nom: 'Taklif kodi bilan qo‘shilish', ikonka: 'kompaniya', ruxsat: '', maqsad: N('onboarding') },
 ];
 const KAT = new Map(KATALOG.map((a) => [a.id, a]));
@@ -118,7 +121,7 @@ const MATRITSA: Readonly<Record<Tomon, TomonTarif>> = {
   ] },
   buxgalter: { rejim: 'standart', birlamchi: 'moliya', bolimlar: [
     { id: 'kpi', tur: 'kpi', nom: 'Moliya xulosasi', manba: 'moliya.xulosa', amal: 'moliya' },
-    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['moliya', 'xarid_navbat', 'hujjat_yarat', 'f2_reestr', 'jarvis'] },
+    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['moliya', 'kassa', 'xarid_navbat', 'hujjat_yarat', 'f2_reestr', 'jarvis'] },
     { id: 'tasdiq', tur: 'royxat', nom: 'Tasdiqlash navbati', manba: 'tasdiq.navbat', amal: 'tasdiqlash' },
   ] },
   ishchi: { rejim: 'standart', birlamchi: 'taklif_qoshil', bolimlar: [
@@ -131,14 +134,16 @@ const MATRITSA: Readonly<Record<Tomon, TomonTarif>> = {
 export function tomonAniqla(rol: string | null | undefined, ruxsatlar?: readonly string[] | null): Tomon {
   switch (rol) {
     case 'boss': case 'admin': case 'rahbar': case 'superadmin': return 'rahbar';
-    case 'pto': case 'loyihachi': return 'pto';
+    case 'pto': case 'loyihachi': case 'smetachi': return 'pto';
     case 'prorab': case 'usta': case 'brigadir': case 'mexanik': case 'haydovchi': return 'prorab';
     case 'omborchi': return 'omborchi';
     case 'taminotchi': case 'dispetcher': return 'taminotchi';
     /* Laborant, sifat va mehnat muhofazasi ham nazorat qiladi: avval ular «taklif kodi bilan qo'shiling» ekraniga tushardi. */
-    case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': case 'laborant': case 'sifat': case 'mehnat_muhofaza': return 'texnadzor';
+    case 'buyurtmachi': case 'inspektor': case 'kuzatuvchi': case 'laborant': case 'sifat': case 'mehnat_muhofaza':
+    /* Bosh muhandis ham qaror chiqaradi (tasdiqlash navbati). */
+    case 'bosh_muhandis': return 'texnadzor';
     case 'pudratchi': return 'subpudratchi';
-    case 'bugalter': return 'buxgalter';
+    case 'bugalter': case 'kassir': return 'buxgalter';
     default: {
       const p = ruxsatlar ?? [];
       if (p.includes('f2.prepare') || p.includes('smeta.write')) return 'pto';
@@ -173,6 +178,12 @@ export type IshStoliKirish = {
   kompaniyaId?: number | null;
 };
 
+/** Kompaniya a'zosi, lekin lavozimiga alohida stol yo'q (kadrlar xodimi, qorovul): u allaqachon ish joyida, «taklif kodi bilan qo'shiling» ko'rsatilmaydi. */
+const AZO_TARIF: TomonTarif = { rejim: 'standart', birlamchi: 'xodimlar', bolimlar: [
+  { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['xodimlar', 'tabel', 'hujjat_yarat', 'xarid_navbat', 'bugun', 'jarvis'] },
+] };
+const AZO_NOM = 'Kompaniya xodimi';
+
 export function kabinetlarQur(k: IshStoliKirish): Omit<Kabinet, 'joriy'>[] {
   const out: Omit<Kabinet, 'joriy'>[] = [];
   const bor = new Set<string>();
@@ -182,7 +193,7 @@ export function kabinetlarQur(k: IshStoliKirish): Omit<Kabinet, 'joriy'>[] {
     const t = shaxsiy ? 'ishchi' : tomonAniqla(j.rol, k.ruxsatlar?.[j.kompaniya_id]);
     // Shaxsiy ish joyida ham a'zolik roli (egasi) ishlaydi: to'liq funksiya (kompaniyasiz ishchi ham to'liq ishlaydi).
     const tomon: Tomon = shaxsiy && j.rol ? tomonAniqla(j.rol, k.ruxsatlar?.[j.kompaniya_id]) : t;
-    qosh({ id: `${j.kompaniya_id}:${tomon}`, kompaniya_id: j.kompaniya_id, nom: j.nom, tomon, tomon_nom: TOMON_NOM[tomon], manba: shaxsiy ? 'shaxsiy' : 'azolik' });
+    qosh({ id: `${j.kompaniya_id}:${tomon}`, kompaniya_id: j.kompaniya_id, nom: j.nom, tomon, tomon_nom: !shaxsiy && tomon === 'ishchi' ? AZO_NOM : TOMON_NOM[tomon], manba: shaxsiy ? 'shaxsiy' : 'azolik' });
     for (const a of k.aloqalar?.[j.kompaniya_id] ?? []) {
       if (a.holat !== 'faol') continue;
       const at = aloqaTomoni(a.men_rol);
@@ -207,7 +218,7 @@ export function ishStoliQur(k: IshStoliKirish): IshStoli {
   const off = new Set(kid == null ? [] : (k.modullarOff?.[kid] ?? []));
   const super_ = !!k.superadmin;
   const mumkin = (a: AmalTarif) => (super_ || bittasi(ruxsat, a.ruxsat)) && !(a.modul && off.has(a.modul));
-  const m = MATRITSA[tanlangan.tomon];
+  const m = tanlangan.manba === 'azolik' && tanlangan.tomon === 'ishchi' ? AZO_TARIF : MATRITSA[tanlangan.tomon];
   const ochiq = new Map<string, Amal>();
   const ber = (id: string): Amal | null => {
     const t = KAT.get(id);

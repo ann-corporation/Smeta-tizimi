@@ -4,6 +4,7 @@
  */
 import { sbOqi, sbT2DaraxtOl, sbT2KompaniyalarOl, type T2Kompaniya } from '../../api/supabase';
 import { sbT2F2TafsilotOl } from '../../api/t2-narx';
+import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
 import { davalcheskiySmetaOl } from '../../api/t2-davalcheskiy';
 import { t } from '../../i18n/til';
 import { m29Hisobla, type M29Kirish, type M29SmetaQator, type M29SkladQator } from '../m29';
@@ -35,6 +36,23 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
   const sklad = s.ok ? (s.qatorlar || []) : [];
   const kirish: M29Kirish = { smeta, f2, sklad };
   return { kirish, ogoh, oylar: m29Oylari(kirish) };
+}
+
+/**
+ * Smeta va F-2 ochiq bo'lmagan odam (omborchi) uchun: material hajmi pulsiz (t2_qator_holat, HAJM_USTUNLARI). Me'yor - serverdagi bajarilgan ish × norma
+ * (resurs qatorining `fakt_hajm`), chiqim - obyekt skladidan. Rasmiy M-29 emas: u tasdiqlangan F-2 bilan tuziladi (m29KirishOl).
+ */
+export async function m29HajmKirishOl(oid: number, davr: string): Promise<{ kirish: M29Kirish; ogoh: string }> {
+  type Hajm = { qator_id: number; kod: string | null; nom: string | null; birlik: string | null; tur: string | null; kat: string | null; smeta_hajm: number | null; fakt_hajm: number | null };
+  const [r, s] = await Promise.all([
+    t2ToliqOqi<Hajm>(sbOqi, { jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${oid}&tur=in.(mat,rs)`, ustunlar: 'qator_id,kod,nom,birlik,tur,kat,smeta_hajm,fakt_hajm', limit: 50000 }, 'qator_id'),
+    sbOqi<M29SkladQator>({ jadval: 't2_sklad_harakat', filtr: `obyekt_id=eq.${oid}&holat=eq.faol`, ustunlar: 'operatsiya,sana,nomi,birligi,obyomi', limit: 100000 }),
+  ]);
+  if (!r.ok || r.toliq === false || !Array.isArray(r.qatorlar)) throw new Error(t('Material hajmlari o‘qilmadi.'));
+  const son = (x: number | null) => (x == null ? null : Number(x));
+  const smeta = r.qatorlar.map((q): M29SmetaQator => ({ id: Number(q.qator_id), ota_id: null, tur: q.tur, kod: q.kod, nom: q.nom, birlik: q.birlik, hajm: son(q.smeta_hajm), narx: null, kat: q.kat }));
+  const f2 = r.qatorlar.filter((q) => q.fakt_hajm != null).map((q) => ({ qator_id: Number(q.qator_id), oy: davr, hajm: son(q.fakt_hajm), akt_holat: 'tasdiqlangan' }));
+  return { kirish: { smeta, f2, sklad: s.ok ? (s.qatorlar || []).map((x) => ({ ...x, obyomi: son(x.obyomi) })) : [] }, ogoh: s.ok ? '' : t('Sklad harakatlari o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.') };
 }
 
 export async function pudratchiNomiOl(kompaniyaId: number): Promise<string | null> {

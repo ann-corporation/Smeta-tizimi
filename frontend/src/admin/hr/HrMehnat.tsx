@@ -5,7 +5,7 @@
  * Baza (migratsiya 20270212011100) qo'llanmaguncha: HR ro'yxati va hujjatlar ishlaydi, instruktajni saqlash o'chirilgan va sababi aytiladi.
  */
 import { Yozadi } from '../../umumiy/ui/FaqatKorish';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import { useHrYukla } from './yukla';
 import { toast } from '../../umumiy/ui/Toast';
@@ -25,6 +25,9 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { matnSora } from '../../umumiy/ui/Tasdiq';
+import { oxirgiObyektOl, oxirgiObyektYoz } from '../../umumiy/kontekst/oxirgiObyekt';
+import { useMobilEkran } from '../../lib/mobil/useMobilEkran';
 
 const HUJJAT_NOMI: Record<HseTuri, string> = {
   vvodniy_jurnal: 'Kirish instruktaji jurnali', ish_joyi_jurnal: 'Ish joyidagi instruktaj jurnali', naryad_dopusk: 'Xavfli ishlar uchun naryad-ruxsatnoma',
@@ -36,7 +39,11 @@ const HOLAT_NOMI: Record<Holat, string> = {
 const sanaKorinish = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '');
 
 type MehnatBolim = 'instruktaj' | HseBolim;
-type Props = { kid: number; kompaniyaNom: string; hr: HrXodimlarJavob | null; bolim?: MehnatBolim | null };
+/** Havoladan: qaysi obyekt ('hammasi' — ataylab hammasi), qaysi xodim, yangi shakl ochiqmi, qaysi xavf xabari bo'yicha hodisa. */
+export type MehnatHavola = { obyekt: number | 'hammasi' | null; kadr: number | null; yangi: boolean; xabar: number | null };
+type Props = { kid: number; kompaniyaNom: string; hr: HrXodimlarJavob | null; bolim?: MehnatBolim | null; havola?: MehnatHavola | null; /** Kirgan odam: instruktaj o'tkazuvchi sifatida oldindan yoziladi (o'zgartirsa bo'ladi). */ menIsm?: string | null };
+const raqamOqi = (v: string | null): number | null => { const n = Number(v); return v && Number.isSafeInteger(n) && n > 0 ? n : null; };
+export const mehnatHavolaOqi = (q: URLSearchParams): MehnatHavola => ({ obyekt: q.get('obyekt') === 'hammasi' ? 'hammasi' : raqamOqi(q.get('obyekt')), kadr: raqamOqi(q.get('kadr')), yangi: q.get('yangi') === '1', xabar: raqamOqi(q.get('xabar')) });
 export const MEHNAT_BOLIMLAR: readonly MehnatBolim[] = ['bugun', 'instruktaj', 'naryad', 'siz', 'guvohnoma', 'hodisa'];
 export const mehnatBolimOqi = (v: string | null | undefined): MehnatBolim | null => (MEHNAT_BOLIMLAR as readonly string[]).includes(v ?? '') ? (v as MehnatBolim) : null;
 
@@ -91,16 +98,16 @@ type Forma = {
 const BOSH_FORMA = (nom: string, bugun: string): Forma => ({ raqam: bosh, sana: bugun, tashkilot: nom, ishNomi: bosh, ishJoyi: bosh, xavf: bosh, muddatDan: bosh, muddatGacha: bosh, chora: bosh, beruvchi: bosh, rahbar: bosh, ishlabChiqaruvchi: bosh,
   zakazchik: bosh, uchastka: bosh, ishlar: bosh, xavfZona: bosh, zakazchikVakili: bosh, pudratchiVakili: bosh, rahbarIsm: bosh, berilganSana: bugun, manzil: bosh });
 
-export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
-  const bugun = bugunToshkent();
-  const [obyektId, setObyektId] = useState<number | null>(null);
+export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh, havola, menIsm }: Props) {
+  const bugun = bugunToshkent(); const mobil = useMobilEkran();
+  const [obyektId, setObyektId] = useState<number | null>(typeof havola?.obyekt === 'number' ? havola.obyekt : null);
   const [dan, setDan] = useState(`${bugun.slice(0, 7)}-01`);
   const [gacha, setGacha] = useState(bugun);
   const [davr, setDavr] = useState<number | null>(() => davrOqiOmbor(globalThis.localStorage, kid));
-  const [tanlangan, setTanlangan] = useState<ReadonlySet<number>>(new Set());
+  const [tanlangan, setTanlangan] = useState<ReadonlySet<number>>(() => new Set(havola?.kadr != null && bolimBosh === 'instruktaj' ? [havola.kadr] : []));
   const [tur, setTur] = useState<InstruktajTuri>('takroriy');
   const [sana, setSana] = useState(bugun);
-  const [instruktor, setInstruktor] = useState('');
+  const [instruktor, setInstruktor] = useState(menIsm?.trim() ?? '');
   const [mavzu, setMavzu] = useState('');
   const [band, setBand] = useState(false);
   const [hujjat, setHujjat] = useState<HseTuri>('ish_joyi_jurnal');
@@ -118,6 +125,19 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
   const odamlar = useMemo(() => odamlarXom.filter((o) => davrdaMi(o, dan, gacha)), [odamlarXom, dan, gacha]);
   const g = useMemo(() => guruhlar(odamlar, yozuvlar, bugun, davr), [odamlar, yozuvlar, bugun, davr]);
   const obyektNomi = obyektlar.find((o) => o.id === obyektId)?.nom ?? '';
+  /* Obyekt har kirganda qayta so'ralmaydi: yagona obyekt yoki shu odam oxirgi ishlagani o'zi tanlanadi. Havola aniq aytgan bo'lsa — o'sha. */
+  const obyektHal = useRef(havola?.obyekt != null);
+  useEffect(() => {
+    if (obyektHal.current || !hseData?.obyektlar.length) return;
+    obyektHal.current = true;
+    const o = hseData.obyektlar.length === 1 ? hseData.obyektlar[0].id : oxirgiObyektOl(kid)?.objectId;
+    if (o != null && hseData.obyektlar.some((x) => x.id === o)) setObyektId((e) => e ?? o);
+  }, [hseData, kid]);
+  const obyektTanla = (v: string) => {
+    const id = v ? Number(v) : null; obyektHal.current = true;
+    setObyektId(id); setTanlangan(new Set());
+    if (id != null) { const e = oxirgiObyektOl(kid); oxirgiObyektYoz(kid, id, e?.objectId === id ? e.periodId : null); }
+  };
   const faqatXato = !!hse.xato && !qollanmagan;
 
   const belgila = (id: number, bor: boolean) => setTanlangan((s) => { const n = new Set(s); if (bor) n.add(id); else n.delete(id); return n; });
@@ -126,6 +146,8 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
   const davrOzgar = (v: string) => { const oy = davrOyOqi(v); setDavr(oy); davrYozOmbor(globalThis.localStorage, kid, oy); };
   /* Kengaytma (naryad, СИЗ, guvohnoma, hodisa, bugun). Qo'llanmagan bo'lsa — bo'limlar sababini aytadi, instruktaj bo'limi avvalgidek ishlaydi. */
   const [bolim, setBolim] = useState<MehnatBolim>(bolimBosh ?? 'instruktaj');
+  /* Havola faqat birinchi ochilishga tegishli: bo'lim almashgach shakl qayta o'zi ochilmaydi. */
+  const [bolimOzgardi, setBolimOzgardi] = useState(false);
   const keng = useHrYukla(() => hseKengaytmaOl(kid, obyektId), [kid, obyektId]);
   const kengData = keng.data as HseKengData | null;
   const kengYoq = hseQollanmagan(keng.xato);
@@ -153,7 +175,7 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
     if (r.ok && r.code == null) { toast(t('Instruktaj yozildi'), 'ok'); setTanlangan(new Set()); await hse.qayta(); } else toast(t(hseXato(r)), 'danger', undefined, 8000);
   };
   const bekor = async (y: Yozuv) => {
-    const s = globalThis.prompt?.(t('Bekor qilish sababi (kamida 3 belgi):')) ?? '';
+    const s = await matnSora({ matn: t('Bekor qilish sababi'), tasdiqMatni: t('Bekor qilish'), xavfli: true, majburiy: true, minUzunlik: 3 }) ?? '';
     if (s.trim().length < 3) return;
     const r = await hseInstruktajBekor({ kompaniyaId: kid, id: y.id, sabab: s.trim(), operationId: yangiOperationId() });
     if (r.ok && r.code == null) { toast(t('Yozuv bekor qilindi'), 'ok'); await hse.qayta(); } else toast(t(hseXato(r)), 'danger', undefined, 8000);
@@ -182,6 +204,16 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
     </label>
   );
 
+  const sozlamalar = (
+    <>
+        <label className="text-xs text-text-dim">{t('Davr: dan')}<input type="date" className="input mt-1 block h-10 w-full" value={dan} onChange={(e) => setDan(e.target.value)} /></label>
+        <label className="text-xs text-text-dim">{t('Davr: gacha')}<input type="date" className="input mt-1 block h-10 w-full" value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
+        <label className="text-xs text-text-dim">{t('Takroriy instruktaj davri (oy)')}
+          <input inputMode="numeric" className="input mt-1 block h-10 w-full" value={davr ?? ''} placeholder={t('kiritilmagan')} onChange={(e) => davrOzgar(e.target.value)} onBlur={() => void davrSaqla()} />
+          <span className="block text-[11px] text-text-mute" data-testid="manba-davr">{serverDavr != null && davr === serverDavr ? `← ${t('kompaniya sozlamasi')}` : t('Korxona qoidangiz bo‘yicha kiriting; tizim o‘zi taxmin qilmaydi.')}</span></label>
+    </>
+  );
+
   return (
     <section className="flex flex-col gap-4" aria-label={t('Mehnat muhofazasi')} data-testid="hr-mehnat">
       <p className="rounded-md border border-border p-2 text-[12px] text-text-mute">
@@ -193,25 +225,22 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
 
       <div className="grid gap-2 md:grid-cols-4">
         <label className="text-xs text-text-dim">{t('Obyekt')}
-          <select className="input mt-1 block h-10 w-full" value={obyektId ?? ''} onChange={(e) => { setObyektId(e.target.value ? Number(e.target.value) : null); setTanlangan(new Set()); }}>
+          <select className="input mt-1 block h-10 w-full" value={obyektId ?? ''} onChange={(e) => obyektTanla(e.target.value)}>
             <option value="">{t('Obyektni tanlang')}</option>
             <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select></label>
-        <label className="text-xs text-text-dim">{t('Davr: dan')}<input type="date" className="input mt-1 block h-10 w-full" value={dan} onChange={(e) => setDan(e.target.value)} /></label>
-        <label className="text-xs text-text-dim">{t('Davr: gacha')}<input type="date" className="input mt-1 block h-10 w-full" value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
-        <label className="text-xs text-text-dim">{t('Takroriy instruktaj davri (oy)')}
-          <input inputMode="numeric" className="input mt-1 block h-10 w-full" value={davr ?? ''} placeholder={t('kiritilmagan')} onChange={(e) => davrOzgar(e.target.value)} onBlur={() => void davrSaqla()} />
-          <span className="block text-[11px] text-text-mute" data-testid="manba-davr">{serverDavr != null && davr === serverDavr ? `← ${t('kompaniya sozlamasi')}` : t('Korxona qoidangiz bo‘yicha kiriting; tizim o‘zi taxmin qilmaydi.')}</span></label>
+        {/* Telefonda kunlik ish tepada tursin: jurnal davri va takroriy muddat yig'iq, kerak bo'lsa ochiladi. */}
+        {mobil ? <details data-testid="mehnat-sozlama"><summary className="min-h-[44px] cursor-pointer py-2 text-[13px] text-text-dim">{t('Jurnal davri va takroriy instruktaj muddati')}</summary><div className="flex flex-col gap-2">{sozlamalar}</div></details> : sozlamalar}
       </div>
 
       <nav className="flex flex-wrap gap-1" aria-label={t('Mehnat muhofazasi bo‘limlari')} data-testid="mehnat-nav">
         {MEHNAT_BOLIMLAR.map((b) => (
-          <button key={b} type="button" aria-pressed={bolim === b} className={`fz-btn min-h-[40px] ${bolim === b ? 'fz-btn--primary' : 'fz-btn--ghost'}`} onClick={() => setBolim(b)}>
+          <button key={b} type="button" aria-pressed={bolim === b} className={`fz-btn min-h-[40px] ${bolim === b ? 'fz-btn--primary' : 'fz-btn--ghost'}`} onClick={() => { setBolim(b); setBolimOzgardi(true); }}>
             {t(b === 'instruktaj' ? 'Instruktaj' : HSE_BOLIMLAR.find((x) => x[0] === b)![1])}</button>))}
       </nav>
 
       {bolim !== 'instruktaj' ? <HseKengaytma kid={kid} kompaniyaNom={kompaniyaNom} bolim={bolim} obyektId={obyektId} obyektNomi={obyektNomi || kengData?.obyektlar.find((o) => o.id === obyektId)?.nom || ''}
-          data={kengData} qollanmagan={kengYoq} xato={keng.xato} qayta={keng.qayta} />
+          data={kengData} qollanmagan={kengYoq} xato={keng.xato} qayta={keng.qayta} havola={bolimOzgardi ? null : havola} />
         : obyektId == null ?<p className="text-[13px] text-text-mute">{t('Obyektni tanlang: xodimlar va instruktaj muddatlari shu yerda chiqadi.')}</p> : <>
         <div className="flex flex-wrap items-center gap-2 text-[13px]" data-testid="xulosa">
           <span>{t('Xodimlar')}: {odamlar.length}</span>
@@ -225,6 +254,10 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
           <button type="button" className="fz-btn fz-btn--ghost" disabled={!tanlangan.size} onClick={() => setTanlangan(new Set())}>{t('Belgini olib tashlash')}</button>
         </div>
         <OdamlarJadvali qatorlar={g.qatorlar} tanlangan={tanlangan} belgila={belgila} />
+        {/* Telefon: odamlar ro'yxati uzun — belgilangach saqlash tugmasi har doim qo'l ostida. */}
+        {mobil && tanlangan.size > 0 && <Yozadi kod="document.write"><div className="sticky bottom-0 z-20 -mx-1 rounded-md border border-border bg-surface p-2 shadow-lg" data-testid="instruktaj-panel">
+          <button type="button" className="fz-btn fz-btn--primary min-h-[52px] w-full justify-center text-[15px]" disabled={band || !!sabab()} onClick={() => void saqla()}>{t('{tur}: {n} kishi — o‘tkazildi', { tur: t(INSTRUKTAJ_NOMI[tur]), n: tanlangan.size })}</button>
+          {sabab() && <p className="m-0 mt-1 text-center text-[12px] text-text-dim">{sabab()}</p>}</div></Yozadi>}
 
         <div className="rounded-md border border-border p-3" data-testid="instruktaj-forma">
           <h3 className="mb-2 text-[14px] font-semibold">{t('Instruktaj o‘tkazildi')}</h3>

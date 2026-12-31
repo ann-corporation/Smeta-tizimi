@@ -3,6 +3,7 @@
  * o'ziga biriktirilgan obyektga, tizim hujjati shaxsisiz, haqiqiy rasm. Kompaniya hujjati EMAS; document.write kengaytirilmaydi.
  * OMBOR/TA'MINOT (omborchi, ta'minotchi; document.write yo'q): faqat kirim hujjatining asl fayli - nakladnoy surati/PDF, ESF JSON, prixod Excel
  * (KIRIM_TURLAR). Smeta, shartnoma, F-2 va boshqa kompaniya hujjati - rad; tizim hujjati maydonlari - rad.
+ * GEODEZIST (survey.write; document.write yo'q): faqat ijro sxemasi / geodezik akt fayli (GEODEZ_TURLAR) - rasm, PDF, DWG yoki DXF, faqat biriktirilgan obyektga.
  * Yozuv actor_id = sessiya egasi (reserve RPC); obyekt-kompaniya mosligini ham o'sha RPC tekshiradi.
  */
 import { supabaseBaseUrl } from './supabase-url';
@@ -16,6 +17,9 @@ export const KIRIM_MAX_BYTES = 25 * 1024 * 1024; // prixod Excel (PrixodKitobPre
 const KIRIM_TURLAR = new Set(['asl_boshqa', 'warehouse_receipt']);
 const KIRIM_RUXSAT = ['warehouse.write', 'warehouse.receive', 'procurement.write'];
 
+export const GEODEZ_MAX_BYTES = 25 * 1024 * 1024;
+const GEODEZ_TURLAR = new Set(['ijro_sxema', 'geodezik_akt']);
+
 const rad = (code: string, xato: string, status = 403) => Response.json({ ok: false, code, xato, error: xato }, { status });
 
 const rasmmi = (b: Uint8Array) => (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)
@@ -26,6 +30,20 @@ const bosh = (b: Uint8Array) => String.fromCharCode(...b);
 /** Rasm, PDF, Excel (xlsx/xls) yoki JSON - baytlar bo'yicha; fayl nomi va MIME ga ishonilmaydi (HTML/SVG/EXE o'tmaydi). */
 const kirimFayliMi = (b: Uint8Array) => rasmmi(b) || bosh(b.slice(0, 5)) === '%PDF-' || (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4)
   || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) || /^(?:\xef\xbb\xbf)?\s*[[{]/.test(bosh(b));
+
+/** Rasm, PDF, DWG (AC10xx) yoki DXF (matnli / binar) - baytlar bo'yicha. */
+const sxemaFayliMi = (b: Uint8Array) => rasmmi(b) || bosh(b.slice(0, 5)) === '%PDF-' || /^AC10\d\d/.test(bosh(b.slice(0, 6)))
+  || bosh(b).startsWith('AutoCAD Binary DXF') || /^\s*(?:999\r?\n[^\n]*\n\s*)*0\r?\n\s*SECTION/.test(bosh(b));
+
+/** Odam shu obyektga aniq (faol) biriktirilganmi; yo'q bo'lsa rad javobi. */
+async function biriktirishRadi(env: { SUPABASE_URL: string; SUPABASE_KEY: string }, sess: Sess, obyektId: number): Promise<Response | null> {
+  const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + `/rest/v1/t2_obyekt_foydalanuvchi_ruxsat?obyekt_id=eq.${obyektId}&foydalanuvchi_id=eq.${Number(sess.foydalanuvchi_id)}&holat=eq.faol&select=obyekt_id&limit=1`,
+    { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } });
+  if (!r.ok) return rad('SCOPE_UNAVAILABLE', 'Server vaqtincha javob bermadi.', 503);
+  const qator = await r.json() as unknown[];
+  if (!Array.isArray(qator) || qator.length === 0) return rad('OBYEKT_BIRIKTIRILMAGAN', 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.');
+  return null;
+}
 
 /** null - odatdagi yuklash (yoki o'z ishi surati qoidalariga mos); aks holda rad javobi. Kompaniya FORMADAN - query'ga ishonilmaydi. */
 export async function ozIshTekshir(env: { SUPABASE_URL: string; SUPABASE_KEY: string }, sess: Sess, form: FormData, file: File, p: { kompaniyaId: number; obyektId: number | null; turi: string }): Promise<Response | null> {
@@ -38,6 +56,14 @@ export async function ozIshTekshir(env: { SUPABASE_URL: string; SUPABASE_KEY: st
     if (!kirimFayliMi(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return rad('KIRIM_FAQAT_ASL_FAYL', 'Faqat surat, PDF, Excel yoki ЭСФ JSON qabul qilinadi.');
     return null;
   }
+  if (ruxsat?.includes('survey.write') && (GEODEZ_TURLAR.has(p.turi) || !ruxsat.includes('self.work.write'))) {
+    const faqatSxema = () => rad('GEODEZ_FAQAT_SXEMA', 'Siz faqat o‘z obyektingizning ijro sxemasi yoki geodezik akt faylini (rasm, PDF, DWG, DXF) yuklay olasiz.');
+    if (!GEODEZ_TURLAR.has(p.turi) || !Number.isSafeInteger(p.obyektId) || (p.obyektId as number) <= 0) return faqatSxema();
+    if (TAQIQ.some((k) => String(form.get(k) ?? '') !== '')) return faqatSxema();
+    if (file.size > GEODEZ_MAX_BYTES) return rad('FILE_TOO_LARGE', 'Fayl juda katta.', 413);
+    if (!sxemaFayliMi(new Uint8Array(await file.slice(0, 256).arrayBuffer()))) return faqatSxema();
+    return biriktirishRadi(env, sess, p.obyektId as number);
+  }
   if (!ruxsat?.includes('self.work.write') && KIRIM_RUXSAT.some((r) => ruxsat?.includes(r))) return rad('KIRIM_FAQAT_ASL_FAYL', 'Siz faqat kirim hujjatining asl faylini yuklay olasiz.');
   if (!ruxsat?.includes('self.work.write')) return rad('PERMISSION_DENIED', 'Bu amal uchun ruxsatingiz yo‘q.');
   const faqatSurat = () => rad('OZ_ISH_FAQAT_SURAT', 'Siz faqat o‘z ishingiz suratini yuklay olasiz.');
@@ -46,12 +72,7 @@ export async function ozIshTekshir(env: { SUPABASE_URL: string; SUPABASE_KEY: st
   if (TAQIQ.some((k) => String(form.get(k) ?? '') !== '')) return faqatSurat();
   if (file.size > OZ_ISH_MAX_BYTES) return rad('FILE_TOO_LARGE', 'Surat juda katta.', 413);
   if (!rasmmi(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return faqatSurat();
-  const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + `/rest/v1/t2_obyekt_foydalanuvchi_ruxsat?obyekt_id=eq.${obyektId}&foydalanuvchi_id=eq.${Number(sess.foydalanuvchi_id)}&holat=eq.faol&select=obyekt_id&limit=1`,
-    { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } });
-  if (!r.ok) return rad('SCOPE_UNAVAILABLE', 'Server vaqtincha javob bermadi.', 503);
-  const qator = await r.json() as unknown[];
-  if (!Array.isArray(qator) || qator.length === 0) return rad('OBYEKT_BIRIKTIRILMAGAN', 'Siz bu obyektga biriktirilmagansiz. Rahbaringizga ayting.');
-  return null;
+  return biriktirishRadi(env, sess, obyektId as number);
 }
 
 /** Ko'rish uchun ham faqat shu rastr turlar (yuklash qoidasi `rasmmi` bilan bir xil). */

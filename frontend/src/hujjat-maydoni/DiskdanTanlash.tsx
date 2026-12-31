@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Folder, Search, X } from 'lucide-react';
 import { t, tilLocale } from '../i18n/til';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
-import { hmBaytlar, hmHajm, hmQidir, hmRoyxat, hmUlashilgan, type HmFayl, type HmPapka, type HmUlashilgan } from '../api/t2-hujjat-maydoni';
+import { hmBaytlar, hmHajm, hmQidir, hmRoyxat, hmUlashilgan, HM_KOMPANIYA_YOPIQ, type HmFayl, type HmPapka, type HmUlashilgan } from '../api/t2-hujjat-maydoni';
 
 export type DiskTanlov = { faylId: number; versiya: number | null; nom: string; mime: string; bayt: number | null };
 type Joy = 'shaxsiy' | 'kompaniya' | 'ulashilgan';
@@ -61,7 +61,7 @@ export function DiskdanTanlash({ onYop, onTanlandi, kopmi = false, accept }: {
       if (r.ok) {
         setPapkalar(r.papkalar); setYol(r.yol);
         setFayllar(r.fayllar.map((f: HmFayl) => ({ id: f.id, nom: f.nom, mime: f.mime, bayt: f.bayt, versiya: f.versiya })));
-      } else setXato(r.xato ?? t('Amal bajarilmadi.'));
+      } else { setPapkalar([]); setYol([]); setFayllar([]); setXato(joy === 'kompaniya' && r.code === 'RUXSAT_YOQ' ? t(HM_KOMPANIYA_YOPIQ) : t(r.xato ?? 'Amal bajarilmadi.')); }
     } catch { setXato(t('Aloqa xatosi. Internetni tekshirib, qayta urinib ko‘ring.')); } finally { setYuk(false); }
   }, [joy, kompId, papkaId]);
   useEffect(() => { void yangila(); }, [yangila]);

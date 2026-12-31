@@ -14,7 +14,7 @@ const qid = (s) => '"' + s.replace(/"/g, '""') + '"';
 
 export const BOSHLANG_SQL = `
   set check_function_bodies = off;
-  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role authenticator noinherit login;
   create schema if not exists auth; create schema if not exists extensions; create schema if not exists storage; create schema if not exists cron;
   create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create or replace function auth.role() returns text language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon') $$;
@@ -27,6 +27,12 @@ export const BOSHLANG_SQL = `
   -- HARNESS STUB: t2_kat_birlik ham prod'da bor, repoda ta'rifi yo'q (resurs kategoriyasini birlik/nomdan taxmin qiladi). null qaytaradi —
   -- t2_ish_abc_saqla_v1 kategoriyani keyin p_resurslar[].kat dan o'zi yozadi, shuning uchun pul hisobiga ta'sir qilmaydi.
   create or replace function public.t2_kat_birlik(p_birlik text, p_nom text) returns text language sql as $$ select null::text $$;
+  -- HARNESS STUB: pg_cron PGlite da yo'q. Jadval va imzolar bor, hech narsa rejalashtirilmaydi.
+  create table cron.job(jobid bigserial primary key, schedule text, command text, nodename text, nodeport int, database text, username text, active boolean default true, jobname text unique);
+  create table cron.job_run_details(jobid bigint, runid bigserial, job_pid int, database text, username text, command text, status text, return_message text, start_time timestamptz, end_time timestamptz);
+  create function cron.schedule(p_nom text, p_reja text, p_buyruq text) returns bigint language sql as $$ insert into cron.job(jobname, schedule, command) values (p_nom, p_reja, p_buyruq) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
+  create function cron.unschedule(p_nom text) returns boolean language sql as $$ with d as (delete from cron.job where jobname = p_nom returning 1) select exists(select 1 from d) $$;
+  create function cron.unschedule(p_id bigint) returns boolean language sql as $$ with d as (delete from cron.job where jobid = p_id returning 1) select exists(select 1 from d) $$;
   grant usage on schema public, auth to anon, authenticated, service_role;
 `;
 
@@ -65,10 +71,11 @@ const tozalaBosh = (s) => s.replace(/^(\s*--[^\n]*\n)+/g, '').trim();
 const SKIP = /^(begin|commit|rollback|start transaction)\s*;?$/i;
 
 /** HAMMA migratsiya (rollback/acceptance/reconciliation dan tashqari) iborama-ibora. Natija: statistika + xato ro'yxati. */
-export async function migratsiyalarniYurgiz(db, { gacha } = {}) {
+export async function migratsiyalarniYurgiz(db, { gacha, tanla = () => true } = {}) {
   const st = { fayl: 0, ibora: 0, yiqildi: 0, xatolar: [], faylXato: new Map() };
   for (const f of fayllar) {
     if (gacha && f > gacha) break;
+    if (!tanla(f)) continue;
     st.fayl++;
     for (const raw of boL(oqi(f))) {
       const s = tozalaBosh(raw);
@@ -88,4 +95,93 @@ export async function migratsiyalarniYurgiz(db, { gacha } = {}) {
   }
   st.xatolar = qolgan; st.yiqildi = qolgan.length;
   return st;
+}
+
+/* ───────────── PROD TUZILMASI (2026-12-30) ─────────────
+ * Migratsiyalar o'zi prodni to'liq tiklamaydi: 103 funksiya, 27 trigger, 29 view va 82 indeksning ta'rifi repoda yo'q, yana 86 funksiya
+ * proddan farqli chiqardi. baseline/inventory/prod_tuzilma_2026-12-30.json shu farqni yopadi (SELECT-only olingan, ma'lumotsiz). */
+export const PROD_TUZILMA = json('prod_tuzilma_2026-12-30.json');
+/** Suratga olingan paytda prodga QO'LLANMAGAN migratsiyalar (funksiyalari prodda yo'q): prod surati ustidan yurgiziladi. */
+const KUTAYOTGAN = ['20270212014400', '20270212014500', '20270218110000'];
+export const kutayotganmi = (f) => { const v = f.split('_')[0]; return v > PROD_TUZILMA.oxirgi_migratsiya || KUTAYOTGAN.includes(v); };
+
+/** Prodda GENERATED bo'lgan kalit ustunlar: migratsiyalardan OLDIN qo'yiladi (keyin ularga view va indekslar tayanadi). */
+export async function generatedUstunlar(db, jurnal) {
+  const urin = async (nom, s) => { try { await db.exec(s); } catch (e) { jurnal.push(`${nom}: ${e.message}`); } };
+  for (const [nom, tarif] of PROD_TUZILMA.funksiyalar) if (nom === 't2_nom_key' || nom === 't2_birlik_key') await urin(nom, tarif);
+  // Prodda aniqligi cheklangan ustunlar (inventory faqat «numeric» deydi): yaxlitlash miqdor va pulga ta'sir qiladi.
+  for (const [t, c, tip] of [['t2_birja_rfq', 'hajm', '15,4'], ['t2_birja_taklif', 'narx', '15,2'], ['t2_faktura', 'summa', '15,2'], ['t2_ish_turi', 'norma', '15,6'],
+    ['t2_ish_turi', 'narx', '15,2'], ['t2_loyiha', 'byudjet', '20,2'], ['t2_sklad_harakat', 'obyomi', '15,4'], ['t2_sklad_qoldiq', 'qoldiq', '15,4']]) {
+    await urin(`aniqlik ${t}.${c}`, `alter table public.${t} alter column ${c} type numeric(${tip})`);
+  }
+  // Prodda GENERATED bo'lgan ustunlar (inventory buni ko'rsatmaydi): kalitlar bo'sh qolsa narx va qoldiq bog'lanmaydi.
+  for (const [t, c, tip, ifoda] of [['t2_qator', 'nom_key', 'text', 't2_nom_key(nom)'], ['t2_qator', 'birlik_key', 'text', 't2_birlik_key(birlik)'],
+    ['t2_narx_sana', 'nom_key', 'text', 't2_nom_key(nom)'], ['t2_narx_sana', 'birlik_key', 'text', 't2_birlik_key(birlik)'],
+    ['t2_viborka', 'nom_key', 'text', 't2_nom_key(nom)'], ['t2_viborka', 'birlik_key', 'text', 't2_birlik_key(birlik)'],
+    ['t2_viborka', 'summa', 'numeric', 'case when narx is null then null::numeric else qabul_hajm * narx end']]) {
+    await urin(`generated ${t}.${c}`, `alter table public.${t} drop column ${c}; alter table public.${t} add column ${c} ${tip} generated always as (${ifoda}) stored`);
+  }
+}
+
+export async function prodTuzilmaQoy(db, jurnal) {
+  const T = PROD_TUZILMA;
+  const urin = async (nom, s) => { try { await db.exec(s); return true; } catch (e) { jurnal.push(`${nom}: ${e.message}`); return false; } };
+  // Qaytish turi yoki argument nomi o'zgargan bo'lsa CREATE OR REPLACE rad etiladi: xuddi shu imzoli eskisi olib tashlanadi (bog'liqlari bilan emas).
+  for (const [nom, tarif] of T.funksiyalar) {
+    try { await db.exec(tarif); } catch (e) {
+      const m = /cannot change (?:return type|name of input parameter)/.test(e.message);
+      if (!m) { jurnal.push(`prod funksiya ${nom}: ${e.message}`); continue; }
+      const imzo = (await db.query(`select oid::regprocedure::text i from pg_proc where pronamespace = 'public'::regnamespace and proname = $1`, [nom])).rows;
+      for (const { i } of imzo) await urin(`eski ${i}`, `drop function ${i}`);
+      await urin(`prod funksiya ${nom}`, tarif);
+    }
+  }
+  // View lar bir-biriga tayanadi: yangi o'tmaguncha aylanadi.
+  let qoldi = [...T.viewlar]; let oldingi = -1;
+  while (qoldi.length && qoldi.length !== oldingi) {
+    oldingi = qoldi.length; const keyin = [];
+    for (const v of qoldi) { try { await db.exec(`create or replace view public.${qid(v[0])} as ${v[1]}`); } catch (e) { v[2] = e.message; keyin.push(v); } }
+    qoldi = keyin;
+  }
+  for (const v of qoldi) jurnal.push(`prod view ${v[0]}: ${v[2]}`);
+  await db.exec('set search_path = public, extensions');
+  for (const [nom, s] of T.indekslar) await urin(`prod indeks ${nom}`, s.replace(/^CREATE (UNIQUE )?INDEX /, (x) => x + 'IF NOT EXISTS '));
+  for (const [t, nom, s] of T.triggerlar) await urin(`prod trigger ${nom}`, `drop trigger if exists ${qid(nom)} on public.${qid(t)}; ${s}`);
+  await db.exec('set search_path = public');
+  for (const x of T.ortiqcha) {
+    const [nom, n] = x.split('/');
+    const r = (await db.query(`select oid::regprocedure::text i from pg_proc where pronamespace = 'public'::regnamespace and proname = $1 and ($2::int is null or pronargs = $2::int)`, [nom, n ?? null])).rows;
+    for (const { i } of r) await urin(`ortiqcha ${i}`, `drop function ${i} cascade`);
+  }
+}
+
+/** Prodga hali qo'llanmagan migratsiyalar: fayl BUTUNLIGICHA (o'z begin/commit i bilan), prodda qanday qo'llansa shunday. Xato — haqiqiy xato. */
+export async function kutayotganlarniQoy(db) {
+  const st = { fayl: 0, ibora: 0, yiqildi: 0, xatolar: [], fayllar: [] };
+  for (const f of fayllar.filter(kutayotganmi)) {
+    st.fayl++; st.fayllar.push(f);
+    try { await db.exec(oqi(f)); } catch (e) {
+      try { await db.exec('rollback'); } catch { /* tranzaksiya ochiq emas */ }
+      st.yiqildi++; st.xatolar.push({ fayl: f, xato: String(e.message).split('\n')[0].slice(0, 300), ibora: '(butun fayl)' });
+    }
+    await db.exec('reset role; set search_path = public');
+  }
+  return st;
+}
+
+/**
+ * To'liq sinov bazasi. rejim: 'prod' — bugungi prod tuzilmasi; 'main' (sukut) — prod + hali qo'llanmagan migratsiyalar (shu PR niki ham).
+ * snap: bootstrap natijasi keshi (fayl yo'li) — migratsiya yoki tuzilma o'zgarsa faylni o'chiring.
+ */
+export async function bazaQur(PGlite, { rejim = 'main', ext = {} } = {}) {
+  const boot = { jurnal: [], st: null, kutayotgan: null };
+  const db = new PGlite({ extensions: ext });
+  await db.exec(BOSHLANG_SQL);
+  for (const e of Object.keys(ext)) await db.exec(`create extension if not exists ${e} with schema extensions`);
+  await asosJadvallar(db, boot.jurnal);
+  await generatedUstunlar(db, boot.jurnal);
+  boot.st = await migratsiyalarniYurgiz(db, { tanla: (f) => !kutayotganmi(f) });
+  await prodTuzilmaQoy(db, boot.jurnal);
+  if (rejim === 'main') boot.kutayotgan = await kutayotganlarniQoy(db);
+  return { db, boot };
 }

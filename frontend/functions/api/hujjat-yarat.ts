@@ -24,7 +24,7 @@ import { serverQaytar, serverSarfla, sarfRad } from '../_shared/hujjat-sarf';
 import { HujjatIshlovchisiBand, ichkiRejimda } from '../_shared/hujjat-ichki';
 import { sbT2AktReestrOl } from '../../src/api/supabase';
 import { hujjatDizayniniYukla } from '../../src/api/f2-hujjat-kontekst';
-import { Rad, f2Yasa, rad, type Tayyor } from '../_shared/hujjat-f2';
+import { Rad, oqilmadiRad, f2Yasa, rad, type Tayyor } from '../_shared/hujjat-f2';
 import { shartnomaSvodOl } from '../../src/api/t2-nakopitelniy';
 import { f3Yasa, obyektHujjati } from '../_shared/hujjat-boshqa';
 import { sotuvF3lar } from '../../src/lib/nakopitelniy-svod';
@@ -89,7 +89,7 @@ async function nashrTokeni(env: Env, actorId: number, kompaniyaId: number, obyek
 
 async function royxat(kompaniyaId: number, obyektId: number) {
   const r = await sbT2AktReestrOl(obyektId, 'f2');
-  if (!r.ok || r.toliq === false) throw new Rad(502, 'REESTR_OQILMADI', 'F-2 reestri o‘qilmadi');
+  if (!r.ok || r.toliq === false) throw oqilmadiRad(r.ok ? undefined : r.code, 'REESTR_OQILMADI', 'F-2 reestri o‘qilmadi');
   const aktlar = (r.qatorlar ?? []).filter((a) => a.kompaniya_id === kompaniyaId);
   if (!aktlar.length && (r.qatorlar ?? []).length) throw new Rad(403, 'KOMPANIYA_MOS_EMAS', 'Obyekt shu kompaniyaga tegishli emas');
   const hujjatlar: Array<Record<string, unknown>> = aktlar.filter((a) => a.holat !== 'bekor').map((a) => ({

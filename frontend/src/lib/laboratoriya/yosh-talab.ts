@@ -4,7 +4,7 @@
  * xulosa ham, predpisaniya ham yo'q. Hech qanday foiz yoki norma o'ylab topilmaydi.
  */
 import { betonBelgilari } from '../aosr-ilova';
-import { kunQosh, type NavbatBandi } from './kub-statistika';
+import { kunQosh, sinovBajarildi, type NavbatBandi } from './kub-statistika';
 
 export const LOYIHA_YOSHI = 28;
 export const ORALIQ_YOSHLAR = [3, 7, 14] as const;
@@ -17,7 +17,7 @@ export function yoshTalab(qiymat: Record<string, string>, yosh: string | undefin
   return { erta: true, yosh: n, mpa: v == null ? '' : String(v) };
 }
 
-type JurnalNamuna = { quyish_sana: string; sinov7_id: number | null; sinov28_id: number | null; sinov7_natija?: string | null; sinov28_natija?: string | null; oraliq?: Record<string, { kublar?: Array<string | null>; sana?: string }> | null };
+type JurnalNamuna = { quyish_sana: string; sinov7_id: number | null; sinov28_id: number | null; sinov7_natija?: string | null; sinov28_natija?: string | null; protokol7_id?: number | null; protokol28_id?: number | null; oraliq?: Record<string, { kublar?: Array<string | null>; sana?: string }> | null };
 export type JurnalHolat = NavbatBandi<unknown>['holat'] | 'bajarildi';
 export type JurnalBandi<T> = { namuna: T; kun: 7 | 28; sana: string; holat: JurnalHolat; natija: string | null; oraliq: string | null };
 
@@ -28,12 +28,12 @@ export function jurnalQatorlari<T extends JurnalNamuna>(namunalar: readonly T[],
     const quyish = n.quyish_sana.slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(quyish)) continue;
     for (const kun of [7, 28] as const) {
-      const protokol = kun === 7 ? n.sinov7_id : n.sinov28_id;
+      const protokol = sinovBajarildi(n, kun);
       const o = n.oraliq?.[String(kun)];
       const sana = kunQosh(quyish, kun);
       out.push({ namuna: n, kun, sana,
-        holat: protokol != null || o ? 'bajarildi' : sana < bugun ? 'kechikkan' : sana === bugun ? 'bugun' : 'kelgusi',
-        natija: (kun === 7 ? n.sinov7_natija : n.sinov28_natija) ?? null, oraliq: o ? (o.kublar ?? []).filter(Boolean).join(' / ') : null });
+        holat: protokol || o ? 'bajarildi' : sana < bugun ? 'kechikkan' : sana === bugun ? 'bugun' : 'kelgusi',
+        natija: protokol ? (kun === 7 ? n.sinov7_natija : n.sinov28_natija) ?? null : null, oraliq: o ? (o.kublar ?? []).filter(Boolean).join(' / ') : null });
     }
   }
   return out.sort((a, b) => a.sana.localeCompare(b.sana));

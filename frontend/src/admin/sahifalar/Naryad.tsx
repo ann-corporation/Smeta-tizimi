@@ -10,6 +10,7 @@ import { Download, Plus, RefreshCw, X } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
+import { FotoDalil } from '../../components/foto-dalil/FotoDalil';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
@@ -28,6 +29,7 @@ import {
 import type { SmetaQator, UstamaKirish } from '../../lib/ish-kartasi';
 import { HOLAT_NOMI, NARYAD_HOLATLAR, faktTaklif, katUchlik, mehnatUchlik, naryadJami, qatorKatBirlik, qatorSurati, satrTahlil, ustaNarxTaklif, type Harakat, type Naryad, type NaryadKat, type NaryadHolat, type NaryadQisqa } from '../../lib/naryad';
 import { naryadHujjat } from '../../lib/naryad/hujjat';
+import { NaryadImzoHolati, useNaryadImzolari } from './NaryadImzoHolati';
 import { QABUL_XATO_MATNI, qabulTekshir } from '../../lib/naryad/qabul-tekshir';
 import { kelishuvHisob, koefTaklif, ustaBirlikNorm } from '../../lib/naryad/kelishuv';
 import { birlikOdam, lugatKengaytir, lugatOrnat, odamNomi } from '../../lib/qurilish-lugat';
@@ -124,7 +126,7 @@ export default function Naryad() {
     setBand(true);
     try {
       const r = await f();
-      if (!r.ok) { toast(`${t('Bajarilmadi')}: ${r.error ?? r.code ?? ''}`, 'danger'); return; }
+      if (!r.ok) { toast(`${t('Bajarilmadi')}: ${t(r.error ?? r.code ?? '')}`, 'danger'); return; }
       toast(ok, 'ok');
       await yangilash(id);
     } finally { setBand(false); }
@@ -156,7 +158,7 @@ export default function Naryad() {
           ))}
         </div>
         <div>
-          {ochiq && kid && <NaryadTafsilot n={ochiq} band={band} ustama={ustama} obyektNom={obyektNom}
+          {ochiq && kid && <NaryadTafsilot kid={kid} n={ochiq} band={band} ustama={ustama} obyektNom={obyektNom}
             onQabul={(qatorlar) => harakat(async () => {
               const h = await faktHozirOl(ochiq.obyekt_id, ochiq.qatorlar.map((q) => q.qator_id ?? 0));
               if (!h) toast(t('Hozirgi fakt o‘qilmadi — farq naryad boshidagi faktdan hisoblanadi'), 'danger');
@@ -184,14 +186,15 @@ export default function Naryad() {
   );
 }
 
-function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNarx, onBajarildi, onFakt, onHisobla, onBekor, onHujjat }: {
-  n: Naryad; band: boolean; ustama: UstamaKirish; obyektNom: string;
+function NaryadTafsilot({ kid, n, band, ustama, obyektNom: _obyektNom, onQabul, onNarx, onBajarildi, onFakt, onHisobla, onBekor, onHujjat }: {
+  kid: number; n: Naryad; band: boolean; ustama: UstamaKirish; obyektNom: string;
   onQabul: (q: Array<{ id: number; qabul_hajm: number }>) => void; onNarx: (q: Array<{ id: number; usta_narx: number }>) => void; onBajarildi: (q: Array<{ id: number; bajarilgan_hajm: number }>) => void;
   onFakt: () => void; onHisobla: () => void; onBekor: () => void; onHujjat: () => void;
 }) {
   const [kirit1, setKirit1] = useState<Record<number, string>>({});
   const [narxKirit, setNarxKirit] = useState<Record<number, string>>({});
   useEffect(() => { setKirit1({}); setNarxKirit({}); }, [n.id, n.versiya]);
+  const imzo = useNaryadImzolari(kid, n);
   const narxYozilgan = n.holat !== 'hisoblandi' && n.holat !== 'bekor';
   const yangiNarxlar = n.qatorlar.flatMap((q) => { const v = sonOl(narxKirit[q.id] ?? ''); return v != null && v >= 0 ? [{ id: q.id, usta_narx: v }] : []; });
   const rejim = n.holat === 'berildi' ? 'reja' : 'amalda';
@@ -209,6 +212,7 @@ function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNar
         <button type="button" className={tugma} onClick={onHujjat}><Download size={14} />{t('Hujjat (Excel)')}</button>
       </div>
         {n.usta_izoh && <p data-testid="naryad-usta-izoh" className="mb-2 mt-0 text-[12px] text-text-dim"><b>{t('Usta izohi')}:</b> {n.usta_izoh}</p>}
+      {n.holat !== 'berildi' && n.holat !== 'bekor' && <div className="mb-2" data-testid="naryad-surat"><FotoDalil kompaniyaId={kid} obyektId={n.obyekt_id} manba={{ turi: 'naryad', id: n.id }} yozish={false} ai={false} joylashuv={false} ixcham /></div>}
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[640px] text-[12px]">
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-text-mute">
@@ -252,6 +256,7 @@ function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNar
         </div>
       )}
 
+      <NaryadImzoHolati holat={n.holat} satrlar={imzo.satrlar} qayta={imzo.qayta} />
       <div className="mt-3 flex flex-wrap gap-2">
         {yangiNarxlar.length > 0 && <button type="button" className={tugma} disabled={band} onClick={() => onNarx(yangiNarxlar)}>{t('Usta narxini saqlash')}</button>}
         {n.holat === 'berildi' && <button type="button" className={tugma} disabled={band} onClick={() => {
@@ -259,7 +264,7 @@ function NaryadTafsilot({ n, band, ustama, obyektNom: _obyektNom, onQabul, onNar
           onBajarildi(q);
         }}>{t('Bajarildi (usta)')}</button>}
         {n.holat === 'bajarildi' && <button type="button" className={tugma} disabled={band} onClick={() => onBajarildi(n.qatorlar.map((x) => ({ id: x.id, bajarilgan_hajm: sonOl(kirit1[x.id] ?? '') ?? x.bajarilgan_hajm ?? x.hajm })))}>{t('Hajmni yangilash')}</button>}
-        {tahrir && <button type="button" className={asosiyTugma} disabled={band} onClick={() => {
+        {tahrir && <button type="button" className={asosiyTugma} disabled={band || imzo.kutilmoqda.length > 0} onClick={() => {
           // Maydonda ko'rinib turgan qiymatning o'zi yuboriladi: bo'sh maydon reja hajmiga jim almashtirilmaydi.
           const h = n.qatorlar.map((x) => sonOl(qiymat(x.id, x.bajarilgan_hajm)));
           const xato = qabulTekshir(h);
@@ -370,7 +375,7 @@ function YangiNaryad({ kid, obyektId, kartalar, ustama, onYop, onYaratildi }: { 
     for (const x of qatorlar) x.fakt_boshida = fakt?.get(x.qator_id)?.fakt_hajm ?? null;
     const r = await naryadYarat({ kompaniyaId: kid, operationId: yangiOperationId(), obyektId, ustaNom: usta.trim(), ustaFoydalanuvchiId: ustaId ? Number(ustaId) : null, brigada: brigada.trim() || null, davrDan: dan || null, davrGacha: gacha || null, qatorlar });
     setBand(false);
-    if (!r.ok || !r.id) { kuzatuv().xato(String(r.code ?? 'YARATILMADI')); toast(`${t('Yaratilmadi')}: ${r.error ?? r.code ?? ''}`, 'danger'); return; }
+    if (!r.ok || !r.id) { kuzatuv().xato(String(r.code ?? 'YARATILMADI')); toast(`${t('Yaratilmadi')}: ${t(r.error ?? r.code ?? '')}`, 'danger'); return; }
     kuzatuv().tugadi();
     /* O'rganish halqasi: foydalanuvchi tasdiqlagan tanlov (kat|usta birligi|koef) keyingi safar taklif bo'ladi. */
     for (const h of hisob) { const v = `${h.x.kat}|${h.ub ?? ''}|${h.ub && h.koef != null ? String(Number(h.koef.toPrecision(8))) : ''}`; void tajribaYoz({ domen: 'naryad_qator', kalit: qatorKalit(h.x.q), qiymat: v, ...tajribaNatija(h.x.tajribaT, v) }, { kompaniyaId: kid }); }

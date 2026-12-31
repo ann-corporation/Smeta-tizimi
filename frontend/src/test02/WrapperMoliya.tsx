@@ -5,6 +5,7 @@ import { t } from '../i18n/til';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { RahbarKartalari, type KartaId } from '../components/vizual/RahbarKartalari';
 import { ZanjirChizigi } from '../admin/components/ZanjirChizigi';
+import { BugalterBugun } from '../components/moliya/BugalterBugun';
 import TestTolov from './TestTolov';
 import TestFaktura from './TestFaktura';
 const FoydaZarar = lazy(() => import('../components/moliya/FoydaZarar'));
@@ -34,11 +35,15 @@ const YANA: readonly (readonly [Tab, LucideIcon])[] = [['foyda', TrendingUp], ['
 
 /** Bosh sahifa: beshta savol rasm bilan, qolgani «Yana» ostida (docs/VIZUAL.md). */
 function MoliyaBosh({ yol }: { yol: (x: Tab | null) => string }) {
-  const kid = useKompaniya().joriy?.id ?? null;
+  const { joriy, superadmin } = useKompaniya();
+  const kid = joriy?.id ?? null;
+  /* Navbat faqat uni bajara oladigan odamga: rahbar (o'qish) savollarni ko'radi, buxgalter ishini emas. */
+  const buxgalter = !!superadmin || !!joriy?.permissions?.includes('accounting.write');
   const qator = 'flex min-h-[48px] items-center gap-3 px-3 text-[14px] hover:bg-surface-2';
   return (
     <div className="h-full overflow-y-auto p-3 md:p-6" data-testid="moliya-bosh">
       <div className="mx-auto max-w-[1200px]">
+        {kid != null && buxgalter && <div className="mb-6"><BugalterBugun key={kid} kid={kid} /></div>}
         {kid == null ? <p className="p-3 text-[13px] text-text-mute">{t('Avval kompaniyani tanlang.')}</p> : <RahbarKartalari kid={kid} kartalar={BOSH} yol={yol} />}
         <h2 className="mb-1.5 mt-6 text-[13px] font-medium text-text-mute">{t('Yana')}</h2>
         <nav aria-label={t('Yana')} className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">

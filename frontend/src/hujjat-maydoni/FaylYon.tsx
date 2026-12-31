@@ -20,6 +20,7 @@ const xm = (x: { code: string; xato?: string }) => x.xato || x.code;
 
 export function FaylYon(p: {
   fayl: HmFayl; daraja: number; kompaniyaId: number | null; papkalar: HmPapka[]; yol: HmPapka[];
+  /** Joriy papkadagi daraja: ko'chirish faqat papkani tahrirlay oladiganga. Berilmasa - fayl darajasi. */ papkaDaraja?: number;
   onYop: () => void; onOzgardi: () => void; onYuklash: HmYuklaFn;
 }) {
   const { fayl, daraja } = p;
@@ -82,10 +83,10 @@ export function FaylYon(p: {
             : <button type="button" className="fz-btn" title={t('Faylni yuklab olib o‘z kompyuteringizda tahrirlash uchun qulflang; yangi versiyani yuklaganingizda qulf ochiladi.')} onClick={() => void amal('qulf')}><Lock size={13} /> {t('Tahrir uchun qulflash')}</button>}
           <label className="fz-btn cursor-pointer">{t('Yangi versiya yuklash')}
             <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const r = await p.onYuklash(f); if (!r.ok) toast(r.code === 'KVOTA_TUGADI' ? t('Disk to‘ldi. Joy bo‘shating yoki Tokenlar va obuna sahifasida disk rejasini oshiring.') : xm(r), 'danger'); else { toast(t('Yangi versiya yuklandi'), 'ok'); p.onOzgardi(); void yukla(); } e.target.value = ''; }} /></label>
-          <select className="input h-8 text-[12px]" aria-label={t('Ko‘chirish')} value="" onChange={(e) => { if (e.target.value !== '') void amal('kochir', { papkaId: e.target.value === '0' ? null : Number(e.target.value) }); }}>
+          {(p.papkaDaraja ?? daraja) >= 3 && <select className="input h-8 text-[12px]" aria-label={t('Ko‘chirish')} value="" onChange={(e) => { if (e.target.value !== '') void amal('kochir', { papkaId: e.target.value === '0' ? null : Number(e.target.value) }); }}>
             <option value="">{t('Ko‘chirish…')}</option><option value="0">{t('Ildiz')}</option>
             {p.yol.map((y) => <option key={'y' + y.id} value={y.id}>{y.nom}</option>)}{p.papkalar.map((y) => <option key={'p' + y.id} value={y.id}>{y.nom}</option>)}
-          </select>
+          </select>}
         </div>
       )}
       <div className="mt-3 flex gap-1 border-b border-border" role="tablist">

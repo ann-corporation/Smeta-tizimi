@@ -8,10 +8,13 @@ import type { naryadAmal } from './bir-marta';
 import type { HseKengaytma, HseNaryad } from './kengaytma';
 import type { KengHujjatKirish, KengHujjatTuri } from './kengaytma-hujjat';
 import type { HseBolim } from '../../admin/hr/HseKengaytma';
+import type { MehnatHavola } from '../../admin/hr/HrMehnat';
 
 export type Props = {
   kid: number; kompaniyaNom: string; bolim: HseBolim; obyektId: number | null; obyektNomi: string;
   data: HseKengaytma | null; qollanmagan: boolean; xato: string | null; qayta: () => Promise<void>;
+  /** Havoladan kelgan boshlang'ich holat (obyekt, xodim, yangi shakl, xavf xabari). */
+  havola?: MehnatHavola | null;
 };
 export type Ichki = Props & { data: HseKengaytma };
 export type Yuklash = (tur: KengHujjatTuri, k: Omit<KengHujjatKirish, 'tashkilot' | 'obyekt' | 'bugun' | 'odamlar'>, sabab: string) => Promise<void>;

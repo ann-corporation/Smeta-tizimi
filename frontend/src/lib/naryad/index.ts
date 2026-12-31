@@ -68,7 +68,7 @@ export function naryadTozala(n: Naryad): Naryad {
 
 /** Smeta qatori → 1 smeta birligiga mehnat puli (ustamasiz) va normativ чел-ч. Resursi yo'q / hajmi 0 — null (0 emas). */
 export function qatorMehnat(q: SmetaQator): { mehnatBirlik: number | null; chelSoatBirlik: number | null } {
-  const t = qatorHissalari({ qator_id: q.id, obyekt_id: q.obyekt_id, rol: 'asosiy', koef: 1, bosqich: null, material_guruh: null }, q);
+  const t = qatorHissalari({ qator_id: q.id, obyekt_id: q.obyekt_id, rol: 'asosiy', koef: 1, bosqich: null, material_guruh: null }, q, { qoshimchaBilan: true });   // naryad aynan shu ishga: qo'shimcha ish ham o'z mehnati bilan
   if (t.holat !== 'ok') return { mehnatBirlik: null, chelSoatBirlik: null };
   const tq = taqsimot(t.hissalar, SUKUT_ULUSH);
   const bor = t.hissalar.some((h) => h.guruh === 'mehnat');

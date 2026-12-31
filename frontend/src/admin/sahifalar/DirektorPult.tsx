@@ -5,7 +5,7 @@
  */
 import { qarz as buyurtmachiQarzi } from '../../lib/raqam-manba';
 import { QabulBelgisiz } from '../../lib/raqam-manba/QabulBelgisiz';
-import { useRaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
+import { useRaqamPanel, type RaqamPanel } from '../../lib/raqam-manba/useRaqamPanel';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, RefreshCw } from 'lucide-react';
@@ -21,6 +21,8 @@ import { SinovBoshlash } from '../components/SinovBoshlash';
 import { useRahbarPult, type RahbarPult } from '../../api/t2-rahbar-pult';
 import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 import { NarxXavfiPlitka } from './NarxXavfiPlitka';
+import { DirektorXulosa } from '../../components/rahbar-panel/DirektorXulosa';
+import { useRuxsat } from '../../umumiy/kontekst/useRuxsat';
 import { QarzSon } from '../../components/rahbar-panel/QarzSon';
 
 /** Plitka: sarlavha, katta raqam, izoh; butun plitka havola. */
@@ -42,10 +44,12 @@ export function Plitka({ yol, nom, children, ost, xavf = false, testId }: {
 const yoq = <span className="text-text-mute">—</span>;
 const soniMatn = (n: number) => String(n);
 
-export function PultPlitkalari({ d, kid }: { d: RahbarPult; kid?: number | null }) {
+/** `panel` — sahifa panelni o'zi o'qigan bo'lsa beradi (ikkinchi so'rov ketmaydi). */
+export function PultPlitkalari({ d, kid, panel: tayyorPanel }: { d: RahbarPult; kid?: number | null; panel?: RaqamPanel }) {
   const { portfel, bajarildi_oy: oy, hujjat, qarz, kechikkan, xavfli } = d;
   // Qarz — Rahbar paneli bilan bitta manba; panel o'qilmasa server pulti qiymati qoladi.
-  const panel = useRaqamPanel(kid).p;
+  const ozi = useRaqamPanel(tayyorPanel ? null : kid);
+  const panel = (tayyorPanel ?? ozi).p;
   const yagona = panel ? buyurtmachiQarzi(panel) : null;
   const deb = yagona ? { qiymat: yagona.qiymat, hujjatlangan: yagona.hujjat, tolangan: yagona.tolangan, yosh: yagona.yosh } : qarz.debitor;
   const kechSoni = kechikkan.predpisaniya.kechikkan + kechikkan.topshiriq.kechikkan;
@@ -118,6 +122,8 @@ export function PultXulosa({ kompaniyaId }: { kompaniyaId: number }) {
 export default function DirektorPult() {
   const { joriy } = useKompaniya();
   const q = useRahbarPult(joriy?.id);
+  const panel = useRaqamPanel(joriy?.id);
+  const tasdiqlaydi = useRuxsat('f2.approve');
   if (!joriy?.id) return <KompaniyaKerak nima={t('Direktor pulti')} />;
   const d = q.data;
   const yangilanmoqda = !!d && d.kesh.toza_soni < d.kesh.obyekt_soni;
@@ -131,6 +137,7 @@ export default function DirektorPult() {
       </>}>
       <div className="os-workbench mx-auto flex w-full max-w-[1280px] flex-col gap-4 text-text">
         <SinovBoshlash />
+        <DirektorXulosa key={joriy.id} kid={joriy.id} pult={d ?? (q.isError ? null : undefined)} panel={panel.p ?? (panel.holat === 'xato' ? null : undefined)} tasdiqlaydi={tasdiqlaydi} />
         {q.isLoading && !q.isError && <Skelet qatorlar={6} />}
         {q.isError && (
           <div role="alert" className="fz-note fz-note--danger">
@@ -139,7 +146,7 @@ export default function DirektorPult() {
             <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={() => void q.refetch()} disabled={q.isFetching}>{t('Qayta urinish')}</button>
           </div>
         )}
-        {d && <PultPlitkalari d={d} kid={joriy.id} />}
+        {d && <PultPlitkalari d={d} kid={joriy.id} panel={panel} />}
         {d && <RealFoydaPanel kompaniyaId={joriy.id} />}
         {/* Narx dinamikasi (F5): alohida endpoint, faqat keshdan; ruxsati yo'q rahbarda plitka yashirinadi. */}
         {d && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><NarxXavfiPlitka kompaniyaId={joriy.id} /></div>}
