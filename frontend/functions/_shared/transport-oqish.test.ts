@@ -23,6 +23,13 @@ describe('transport_ol_v1 eshigi', () => {
     for (const k of REYS_PUL) expect(n.reyslar[0], k).not.toHaveProperty(k);
     expect(JSON.stringify(n)).not.toMatch(/900000|272000|204000/);
   });
+  it('mexanikka hisobot va tariflarda ham pul kelmaydi: maydon null, km va reys soni qoladi', () => {
+    const h = ROLE_PERMISSIONS.mexanik;
+    const kpi = transportPulTozala('transport_ol_v1', { ok: true, bolim: 'kpi', qatorlar: [{ guruh: 'jami', reys: 3, km: 120, xarajat: 621000, daromad_qqs_siz: 800000, daromad_qqs_bilan: 896000, foyda: 179000, xarajat_daromadli: 621000, xarajat_tonna_km: 600000 }], bandlik: [{ foiz: 40 }] }, 17, sess(h, 'mexanik')) as { qatorlar: Record<string, unknown>[]; pul_yashirin: boolean };
+    expect(kpi.qatorlar[0]).toEqual({ guruh: 'jami', reys: 3, km: 120, xarajat: null, daromad_qqs_siz: null, daromad_qqs_bilan: null, foyda: null, xarajat_daromadli: null, xarajat_tonna_km: null }); expect(kpi.pul_yashirin).toBe(true);
+    const soz = transportPulTozala('transport_ol_v1', { ok: true, bolim: 'sozlama', tariflar: [{ id: 1, nom: 'Shahar', km_narx: 5000, reys_narx: 300000, marja_foiz: 15, qqs_foiz: 12 }], yoqilgi_narxlari: [{ narx: 11000 }] }, 17, sess(h, 'mexanik'));
+    expect(soz).toEqual({ ok: true, bolim: 'sozlama', tariflar: [{ id: 1, nom: 'Shahar', km_narx: null, reys_narx: null, marja_foiz: null, qqs_foiz: 12 }], yoqilgi_narxlari: [], pul_yashirin: true });
+  });
   it('dispetcher va superadmin hammasini ko‘radi; boshqa kompaniyadagi huquq hisobga olinmaydi', () => {
     const asl = { ok: true, reyslar: [reys()] };
     expect(transportPulTozala('transport_ol_v1', asl, 17, sess(['logistics.dispatch']))).toBe(asl);
