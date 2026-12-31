@@ -1,4 +1,5 @@
 /** T6 — mutaxassis profili va xizmat taklifi (/api/mutaxassis). */
+import { royxatlar, shaklXatosi, type Shakl } from './javob-shakli';
 export type Kasb = 'pto' | 'smetachi' | 'prorab' | 'loyihachi' | 'bugalter' | 'muhandis';
 export type XizmatRoli = 'pto' | 'prorab' | 'bugalter' | 'kuzatuvchi';
 export const KASB_NOMI: Record<Kasb, string> = { pto: 'PTO muhandisi', smetachi: 'Smetachi', prorab: 'Prorab', loyihachi: 'Loyihachi', bugalter: 'Buxgalter', muhandis: 'Muhandis' };
@@ -18,10 +19,11 @@ const XATOLAR: Record<string, string> = {
 };
 export const mutaxassisXato = (r: Javob) => (r.code && XATOLAR[r.code]) || r.xabar || r.error || 'Amal bajarilmadi.';
 
-async function ol<T>(params: Record<string, string>): Promise<T> {
+async function ol<T>(params: Record<string, string>, shakl: Shakl = {}): Promise<T> {
   const r = await fetch('/api/mutaxassis?' + new URLSearchParams(params).toString());
   const j = await r.json().catch(() => null) as (Javob & T) | null;
   if (!j?.ok) throw new Error(j ? mutaxassisXato(j) : 'Ma’lumot o‘qilmadi');
+  if (shaklXatosi(j, shakl)) throw new Error('Ma’lumot o‘qilmadi');
   return j;
 }
 async function yoz(body: Record<string, unknown>): Promise<Javob> {
@@ -34,11 +36,11 @@ async function yoz(body: Record<string, unknown>): Promise<Javob> {
 export const profilOl = () => ol<{ profil: MutaxassisKarta | null; statistika: Statistika }>({ bolim: 'profil' });
 export const profilSaqla = (p: { ochiq: boolean; kasb: Kasb; hudud: string; tajriba_yil: number | null; xizmatlar: string[]; haqida: string; statistika_korsat: boolean }) =>
   yoz({ amal: 'profil_saqla', ...p });
-export const kompaniyaQidir = (matn: string) => ol<{ kompaniyalar: TopilganKompaniya[] }>({ bolim: 'kompaniya_qidir', matn }).then((d) => d.kompaniyalar);
+export const kompaniyaQidir = (matn: string) => ol<{ kompaniyalar: TopilganKompaniya[] }>({ bolim: 'kompaniya_qidir', matn }, royxatlar('kompaniyalar')).then((d) => d.kompaniyalar);
 export const taklifYubor = (kompaniyaId: number, rol: XizmatRoli, xabar: string) => yoz({ amal: 'taklif_yubor', kompaniya_id: kompaniyaId, rol, xabar });
 export const taklifBekorQil = (taklifId: number) => yoz({ amal: 'taklif_bekor', taklif_id: taklifId });
-export const takliflarim = () => ol<{ takliflar: YuborilganTaklif[] }>({ bolim: 'takliflarim' }).then((d) => d.takliflar);
-export const kelganTakliflar = (kompaniyaId: number) => ol<{ takliflar: KelganTaklif[]; ochiq_profil?: boolean }>({ bolim: 'kelgan', kompaniya_id: String(kompaniyaId) })
+export const takliflarim = () => ol<{ takliflar: YuborilganTaklif[] }>({ bolim: 'takliflarim' }, royxatlar('takliflar')).then((d) => d.takliflar);
+export const kelganTakliflar = (kompaniyaId: number) => ol<{ takliflar: KelganTaklif[]; ochiq_profil?: boolean }>({ bolim: 'kelgan', kompaniya_id: String(kompaniyaId) }, royxatlar('takliflar'))
   .then((d) => ({ takliflar: d.takliflar, ochiqProfil: d.ochiq_profil === true }));
 export const taklifJavob = (kompaniyaId: number, taklifId: number, qabul: boolean, izoh?: string) => yoz({ amal: 'taklif_javob', kompaniya_id: kompaniyaId, taklif_id: taklifId, qabul, izoh: izoh ?? null });
 export const mutaxassislarQidir = (kompaniyaId: number, kasb: string, matn: string) =>

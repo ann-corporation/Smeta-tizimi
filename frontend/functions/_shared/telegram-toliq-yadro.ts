@@ -9,6 +9,7 @@
  */
 import { type TgEnv, type TgTil, tgApi, tgRpc, tgT } from './telegram';
 import { IJRO_ROLLARI, type BotJavob } from './telegram-bot';
+import { asosiyQatorlar } from './telegram-asosiy';
 
 export type BotEnv = TgEnv & Record<string, unknown>;
 export type CbNatija = { toast: string; xabar?: BotJavob; tugmalarniOlibTashla?: boolean; amal: string };
@@ -27,16 +28,18 @@ export const sonlar = (data: string, prefiks: string, kamida: number, kopi: numb
 };
 
 /* ───────── rol va kompaniyalar ───────── */
-export type Azolik = { id: number; nom: string; rol: string };
+export type Azolik = { id: number; nom: string; rol: string; /** Shu kompaniyadagi haqiqiy ruxsatlar (t2_men_v1 surati); kelmasa — bo'sh (yopiq). */ ruxsatlar: readonly string[] };
 export type RolMalumot = { ijro: boolean; superadmin: boolean; kompaniyalar: Azolik[]; jami: number };
-type Men = { ok?: boolean; platform_role?: string; azoliklar?: { kompaniya_id?: number; nom?: string; rol?: string; faol?: boolean }[] };
+type Men = { ok?: boolean; platform_role?: string; azoliklar?: { kompaniya_id?: number; nom?: string; rol?: string; faol?: boolean }[];
+  context_kompaniyalar?: { kompaniya_id?: number; permissions?: unknown }[] };
 
 export async function rolOl(env: BotEnv, uid: number): Promise<RolMalumot | null> {
   const m = await tgRpc<Men>(env, 't2_men_v1', { p_actor_id: uid });
   if (!m?.ok) return null;
   const faol = (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id));
+  const ruxsat = new Map((m.context_kompaniyalar ?? []).map((k) => [k.kompaniya_id, Array.isArray(k.permissions) ? k.permissions.map(String) : []]));
   const kompaniyalar = faol
-    .slice(0, 20).map((a) => ({ id: a.kompaniya_id as number, nom: bosh(a.nom, 40) || String(a.kompaniya_id), rol: String(a.rol ?? '') }));
+    .slice(0, 20).map((a) => ({ id: a.kompaniya_id as number, nom: bosh(a.nom, 40) || String(a.kompaniya_id), rol: String(a.rol ?? ''), ruxsatlar: ruxsat.get(a.kompaniya_id) ?? [] }));
   const superadmin = m.platform_role === 'superadmin';
   return { superadmin, kompaniyalar, jami: faol.length, ijro: superadmin || kompaniyalar.some((k) => IJRO_ROLLARI.has(k.rol)) };
 }
@@ -72,7 +75,9 @@ export function doimiyMenyu(til: TgTil, ijro: boolean) {
 }
 
 /** Inline asosiy menyu (g:m). */
-export function asosiyMenyuJavobi(til: TgTil, ijro: boolean, rollar: readonly string[] = []): BotJavob {
+export function asosiyMenyuJavobi(til: TgTil, ijro: boolean, kompaniyalar: readonly Azolik[] = []): BotJavob {
+  const savollar = asosiyQatorlar(til, kompaniyalar);
+  const rollar = kompaniyalar.map((k) => k.rol);
   const b = (kalit: string, data: string) => ({ text: tgT(kalit, til), callback_data: data });
   const bor = (...r: string[]) => rollar.some((x) => r.includes(x));
   // Yangi tomonlar: tugma faqat shu ishi bor odamga (kompaniyasiz odam — odatda haydovchi).
@@ -85,6 +90,7 @@ export function asosiyMenyuJavobi(til: TgTil, ijro: boolean, rollar: readonly st
     matn: [yol(til), tgT('Nimani bajaramiz? Obyektni tanlasangiz, keyingi amallar shu obyektda bajariladi.', til)].join('\n'),
     markup: { inline_keyboard: [
       [b('Sizdan kutilmoqda', 'g:w')],
+      ...savollar,
       ...(tomonlar.length ? [tomonlar] : []),
       [b('Obyektlar', 'g:o:0'), b('Obyekt qidirish', 'g:s')],
       ...(ijro ? [[b('Fakt kiritish', 'g:y'), b('F-2', 'g:f')]] : []),
@@ -138,8 +144,8 @@ export function xatoMatni(til: TgTil, status: number): string {
 }
 
 /* ───────── force_reply belgilari: [gs:kid] [gq:oid] [gh:oid:qid] [ge:oid:akt:qid] ───────── */
-export const BELGI = /\[(gs|gq|gh|ge|gz|gv|gy):(\d{1,15})(?::(\d{1,15}))?(?::(\d{1,15}))?\]/;
-export type GKontekst = { tur: 'gs' | 'gq' | 'gh' | 'ge' | 'gz' | 'gv' | 'gy'; a: number; b: number | null; c: number | null };
+export const BELGI = /\[(gs|gq|gh|ge|gz|gv|gy|gu):(\d{1,15})(?::(\d{1,15}))?(?::(\d{1,15}))?\]/;
+export type GKontekst = { tur: 'gs' | 'gq' | 'gh' | 'ge' | 'gz' | 'gv' | 'gy' | 'gu'; a: number; b: number | null; c: number | null };
 export function gKonteksti(reply: { from?: { is_bot?: boolean }; text?: string } | undefined): GKontekst | null {
   if (!reply?.from?.is_bot || typeof reply.text !== 'string') return null;
   const m = BELGI.exec(reply.text);
