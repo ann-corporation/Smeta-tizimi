@@ -405,7 +405,7 @@ export default function TestZayavka() {
           </table>
         </div>
 
-        {joriy && <BuyurtmaRoyxati kompaniyaId={joriy.id} yetkazuvchilar={yetkazuvchilar} yangilash={buyurtmaKalit} />}
+        {joriy && <BuyurtmaRoyxati kompaniyaId={joriy.id} yetkazuvchilar={yetkazuvchilar} yangilash={buyurtmaKalit} xaridQiladi={soraydi} />}
       </div>
 
       {menyu}
