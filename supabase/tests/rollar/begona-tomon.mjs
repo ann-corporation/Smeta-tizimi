@@ -123,7 +123,7 @@ await rolSinovi('begona tomon', async ({ S, kim, teng, rost, radKod, mumkin, one
   }
   const lab = kim('L', 'boss'); radKod("laboratoriya faqat so'rovni oladi: pudratchi obyekti hajmi yopiq", await lab.ol(T, { bolim: 'hajm', aloqa_id: al.L, obyekt_id: S.o }), 'TOPILMADI');
   // Eski takliflarda shablon «obyekt holati»ni bergan va u saqlanib qolgan (qo'lda berilsa server «fakt»ni ham qo'shadi, bu yerda faqat eski holat).
-  await sql(`insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, actor_id) values ($1, $2, $3, 'obyekt_holat', array['korish'], $4, $5)`, [al.L, K, S.L.id, S.o, boss.id]);
+  await sql(`insert into t2_tomon_grant(aloqa_id, beruvchi_kompaniya_id, oluvchi_kompaniya_id, resurs, amallar, obyekt_id, berdi_actor_id) values ($1, $2, $3, 'obyekt_holat', array['korish'], $4, $5)`, [al.L, K, S.L.id, S.o, boss.id]);
   const lh = (await lab.ol(T, { bolim: 'hajm', aloqa_id: al.L, obyekt_id: S.o })).j; rost("laboratoriya ish nomini ko'radi, smeta, fakt va F-2 hajmini emas", lh.qatorlar?.length > 0 && lh.qatorlar.every((x) => x.smeta_hajm == null && x.fakt_hajm == null && x.joriy_hajm == null), lh);
   const tek = { amal: 'tekshiruv_yoz', obyekt_id: S.o, ish_turi: 'beton', bandlar: [{ kod: 'a', nom: 'Band', natija: 'mos' }], yakunla: true };
   radKod('laboratoriya pudratchi obyektiga sayt tekshiruvi yoza olmaydi', await lab.yubor(T, { ...tek, aloqa_id: al.L }), 'TEKSHIRUV_ROL'); radKod('subpudratchi ham', await kim('P', 'boss').yubor(T, { ...tek, aloqa_id: al.P }), 'TEKSHIRUV_ROL');
