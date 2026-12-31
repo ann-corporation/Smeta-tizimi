@@ -7,7 +7,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali } from './supabase';
 import type { MBrigada, MDavomat, MImzo, MIsh, MKadr, MMaterial, MProstoy, MResurs, ProstoySabab, Javobgar, KelmaslikSabab } from '../lib/quruvchi/maydon';
-import type { Naryad } from '../lib/naryad';
+import type { Naryad, NaryadKat } from '../lib/naryad';
 import type { HisobotBolimlar, KunlikHisobot } from '../lib/quruvchi/kunlik-hisobot';
 
 export type MaydonXato = { ok: false; code: string; xato?: string };
@@ -74,7 +74,7 @@ export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: strin
     ? { ...(q as unknown as MMaterial), miqdor: son(q.miqdor)!, keldi: son(q.keldi) } : null));
 
 /** Imzolanadigan naryad (pulsiz). Naryad bitta odamga yoziladi, imzo esa ustadan ham kerak: shu ro'yxat obyektdagi hammasini beradi. */
-export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null; kat?: string | null }[]; /** odam ko'rgan holat: imzo bilan birga yuboriladi, orada o'zgargan bo'lsa server rad etadi */ versiya?: number; /** naryad boshqa brigadirga yozilgan: brigadir imzosini faqat o'sha odam qo'yadi */ boshqa_brigadirniki?: boolean };
+export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null; kat?: NaryadKat | null }[]; /** odam ko'rgan holat: imzo bilan birga yuboriladi, orada o'zgargan bo'lsa server rad etadi */ versiya?: number; /** naryad boshqa brigadirga yozilgan: brigadir imzosini faqat o'sha odam qo'yadi */ boshqa_brigadirniki?: boolean };
 export type ImzoOrni = 'master' | 'brigadir';
 /** `naryadlar` null - server hali yangilanmagan: chaqiruvchi naryadlar ro'yxatidan oladi. */
 export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ qatorlar: MImzo[]; naryadlar: ImzoNaryad[] | null; /** qabuldan oldin shart o'rinlar; null - server hali aytmaydi */ kerak: ImzoOrni[] | null }>> {
