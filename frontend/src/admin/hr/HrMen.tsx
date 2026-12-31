@@ -27,6 +27,7 @@ export function HrMen({ kid }: { kid: number }) {
   const ulush = d && q ? (d.naryad_ulush !== undefined ? d.naryad_ulush : oyUlushlari(kid, oy).get(q.kadr_id) ?? null) : null;
   const eskirgan = d?.naryad_ulush_eskirgan === true;
   const ulushli = ulush != null || eskirgan;
+  const kutilmoqda = d?.naryad_ulush_kutilmoqda ?? null;
 
   return (
     <div className="flex flex-col gap-3" data-testid="hr-men">
@@ -56,6 +57,7 @@ export function HrMen({ kid }: { kid: number }) {
                 <Karta nom={t('Ish turi')} matn={`${t(ROL_NOMI[q.rol] ?? q.rol)} · ${t(BAZA_TURI_NOMI[q.baza_turi] ?? q.baza_turi)}`} />
               </div>
 
+              {kutilmoqda != null && kutilmoqda > 0 && <p className="m-0 rounded-md border border-border bg-surface p-3 text-[13px] text-text-dim" role="status" data-testid="hr-men-kutilmoqda">{t('Qabul kutilmoqda: {summa}. Naryad qabul qilingach daromadingizga qo‘shiladi.', { summa: `${Math.round(kutilmoqda).toLocaleString('ru-RU')} ${t('so‘m')}` })}</p>}
               <HrVaraqa kid={kid} kompaniyaNom={null} oy={oy} q={q} ulush={ulush} eskirgan={eskirgan} tasdiqlangan={d.holat === 'tasdiqlangan'} />
 
               <section className="rounded-md border border-border bg-surface p-3">

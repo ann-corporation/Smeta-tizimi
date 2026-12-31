@@ -412,7 +412,7 @@ export function BrigadaYozuvlar({ kompaniyaId, obyektId, kun, tayyor }: { kompan
       {m.eski && <p role="status" className="m-0 text-[13px] text-warn" data-testid="tabel-eski">{t('Aloqa yo‘q: ro‘yxat oxirgi saqlangan holatda ({v}). Yozganingiz telefonda qoladi va keyin yuboriladi.', { v: xabarVaqti(new Date(m.eski.vaqt).toISOString()) })}</p>}
       <TabelShakl kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} b={m.brigadalar} davomat={m.davomat.ok ? m.davomat.qatorlar : []} davomatXato={m.davomat.ok ? null : m.davomat.code} yangila={yangila} />
       <TarkibShakl kompaniyaId={kompaniyaId} kun={kun} b={m.brigadalar} yangila={yangila} />
-      <ImzoShakl kompaniyaId={kompaniyaId} naryadlar={(m.imzolar.ok ? m.imzolar.naryadlar : null) ?? m.naryadlar} imzolar={m.imzolar.ok ? m.imzolar.qatorlar : []} kerak={(m.imzolar.ok ? m.imzolar.kerak : null) ?? []} yangila={yangila} />
+      <ImzoShakl kompaniyaId={kompaniyaId} naryadlar={(m.imzolar.ok ? m.imzolar.naryadlar : null) ?? /* eski baza: imzoda versiya qabul qilinmaydi */ m.naryadlar?.map((n) => ({ ...n, versiya: undefined })) ?? null} imzolar={m.imzolar.ok ? m.imzolar.qatorlar : []} kerak={(m.imzolar.ok ? m.imzolar.kerak : null) ?? []} yangila={yangila} />
     </div>
   );
 }
@@ -538,18 +538,20 @@ function TarkibShakl({ kompaniyaId, kun, b, yangila }: { kompaniyaId: number; ku
   );
 }
 
-function ImzoShakl({ kompaniyaId, naryadlar, imzolar, kerak, yangila }: { kompaniyaId: number; naryadlar: Pick<NaryadQisqa, 'id' | 'raqam' | 'usta_nom' | 'brigada' | 'holat'>[] | null; imzolar: MImzo[]; /** shu o'ringa faqat o'z lavozimidagi odam, o'z telefonida imzolaydi */ kerak: readonly ImzoOrni[]; yangila: () => void }) {
+function ImzoShakl({ kompaniyaId, naryadlar, imzolar, kerak, yangila }: { kompaniyaId: number; naryadlar: (Pick<NaryadQisqa, 'id' | 'raqam' | 'usta_nom' | 'brigada' | 'holat'> & { versiya?: number })[] | null; imzolar: MImzo[]; /** shu o'ringa faqat o'z lavozimidagi odam, o'z telefonida imzolaydi */ kerak: readonly ImzoOrni[]; yangila: () => void }) {
   const [x, setX] = useState<XabarT>(null);
   /** Shart o'ringa faqat o'z lavozimidagi odam o'z telefonida imzolaydi: bu yerda tugma emas, holat turadi. */
-  const orin = (naryadId: number, rol: ImzoOrni, i: MImzo | null) => {
+  const orin = ({ id: naryadId, versiya }: { id: number; versiya?: number }, rol: ImzoOrni, i: MImzo | null) => {
     const usta = rol === 'master';
     if (i && !i.ozgargan) return <span key={rol} className="inline-flex min-h-[40px] items-center rounded border border-ok px-2 text-[12px] text-ok">✓ {t(usta ? 'Master' : 'Brigadir')} · {i.imzolandi.slice(0, 10)}</span>;
     if (kerak.includes(rol)) return <span key={rol} className="inline-flex min-h-[40px] items-center rounded border border-border px-2 text-[12px] text-text-dim">{t(usta ? 'Usta' : 'Brigadir')}: {t('imzo kutilmoqda')}</span>;
-    return <button key={rol} type="button" className={kichik} onClick={() => imzola(naryadId, rol)}>{t(usta ? 'Master sifatida imzolash' : 'Brigadir sifatida imzolash')}</button>;
+    return <button key={rol} type="button" className={kichik} onClick={() => imzola(naryadId, rol, versiya)}>{t(usta ? 'Master sifatida imzolash' : 'Brigadir sifatida imzolash')}</button>;
   };
-  const royxat = (naryadlar ?? []).filter((n) => (IMZOLANADIGAN_HOLATLAR as readonly string[]).includes(n.holat)).slice(0, 30);
-  const imzola = async (naryadId: number, rol: 'master' | 'brigadir') => {
-    const r = await naryadImzola({ kompaniyaId, naryadId, rol });
+  const yaraydi = (naryadlar ?? []).filter((n) => (IMZOLANADIGAN_HOLATLAR as readonly string[]).includes(n.holat));
+  // Imzo kutayotgani hammasi va birinchi: eskisi yangilari ortida qolib ketmaydi; qabul qilinganidan oxirgi 30 tasi.
+  const royxat = [...yaraydi.filter((n) => n.holat === 'bajarildi'), ...yaraydi.filter((n) => n.holat !== 'bajarildi').slice(0, 30)];
+  const imzola = async (naryadId: number, rol: 'master' | 'brigadir', versiya?: number) => {
+    const r = await naryadImzola({ kompaniyaId, naryadId, rol, versiya });
     setX(r.ok ? { tur: 'ok', matn: r.allaqachon ? t('Bu rolda imzo allaqachon qo‘yilgan') : t('Imzolandi') } : xatoXabar(r)); if (r.ok) yangila();
   };
   return (
@@ -561,7 +563,7 @@ function ImzoShakl({ kompaniyaId, naryadlar, imzolar, kerak, yangila }: { kompan
             <li key={nr.id} className="rounded border border-border px-2 py-1.5 text-[13px]" data-testid="imzo-qator">
               <div className="font-medium">№ {nr.raqam} · {nr.usta_nom}{nr.brigada ? ` · ${nr.brigada}` : ''}</div>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {(['master', 'brigadir'] as const).map((rol) => orin(nr.id, rol, h[rol]))}
+                {(['master', 'brigadir'] as const).map((rol) => orin(nr, rol, h[rol]))}
               </div>
               {(h.master?.ozgargan || h.brigadir?.ozgargan) && <p className="m-0 mt-1 text-[12px] text-warn" role="status">{t('Imzodan keyin hajm yoki narx o‘zgargan: {kim} imzosi eskirgan, qayta imzolash kerak.', { kim: (['master', 'brigadir'] as const).filter((r) => h[r]?.ozgargan).map((r) => t(r === 'master' ? 'Master' : 'Brigadir')).join(', ') })}</p>}
             </li>

@@ -159,16 +159,16 @@ export function taqsimVariantlari(jami: number | null, azolar: readonly TaqsimAz
 }
 
 /* ───────── Tanlangan taqsimot: serverda (t2_maydon_naryad_taqsim); quyidagi qurilma xotirasi - faqat server hali yangilanmagan bo'lsa ───────── */
-/** Server yozuvlaridan oy bo'yicha kadr -> naryad ulushi yig'indisi. Eskirgani (naryad keyin o'zgargan) qo'shilmaydi: qayta saqlanguncha summasi noma'lum. */
-type ServerTaqsim = { oy: string; eskirgan?: boolean; qatorlar: ReadonlyArray<{ kadr_id: number; summa: number }> };
+/** Server yozuvlaridan oy bo'yicha kadr -> naryad ulushi yig'indisi. Eskirgani (naryad keyin o'zgargan) qo'shilmaydi: qayta saqlanguncha summasi noma'lum. Qabul qilinmagan naryad (`qabul: false`) ham daromad emas. */
+type ServerTaqsim = { oy: string; eskirgan?: boolean; qabul?: boolean; qatorlar: ReadonlyArray<{ kadr_id: number; summa: number }> };
 export function serverUlushlari(taqsimlar: ReadonlyArray<ServerTaqsim>, oy: string): Map<number, number> {
   const m = new Map<number, number[]>();
-  for (const x of taqsimlar) if (x.oy === oy && !x.eskirgan) for (const q of x.qatorlar) m.set(q.kadr_id, [...(m.get(q.kadr_id) ?? []), q.summa]);
+  for (const x of taqsimlar) if (x.oy === oy && !x.eskirgan && x.qabul !== false) for (const q of x.qatorlar) m.set(q.kadr_id, [...(m.get(q.kadr_id) ?? []), q.summa]);
   return new Map([...m].map(([k, v]) => [k, yigindi2(v)]));
 }
 /** Shu oyda ulushi eskirgan (naryad summasi keyin o'zgargan) odamlar. */
 export const eskirganUlushlar = (taqsimlar: ReadonlyArray<ServerTaqsim>, oy: string): Set<number> =>
-  new Set(taqsimlar.filter((x) => x.oy === oy && x.eskirgan).flatMap((x) => x.qatorlar.map((q) => q.kadr_id)));
+  new Set(taqsimlar.filter((x) => x.oy === oy && x.eskirgan && x.qabul !== false).flatMap((x) => x.qatorlar.map((q) => q.kadr_id)));
 
 export type TaqsimYozuv = { oy: string; usul: TaqsimUsul; raqam: string; ulush: Record<string, number> };
 type Ombor = Pick<Storage, 'getItem' | 'setItem'> | null;

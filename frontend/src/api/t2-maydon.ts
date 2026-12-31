@@ -7,7 +7,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali } from './supabase';
 import type { MBrigada, MDavomat, MImzo, MIsh, MKadr, MMaterial, MProstoy, MResurs, ProstoySabab, Javobgar, KelmaslikSabab } from '../lib/quruvchi/maydon';
-import type { Naryad } from '../lib/naryad';
+import type { Naryad, NaryadKat } from '../lib/naryad';
 import type { HisobotBolimlar, KunlikHisobot } from '../lib/quruvchi/kunlik-hisobot';
 
 export type MaydonXato = { ok: false; code: string; xato?: string };
@@ -74,7 +74,7 @@ export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: strin
     ? { ...(q as unknown as MMaterial), miqdor: son(q.miqdor)!, keldi: son(q.keldi) } : null));
 
 /** Imzolanadigan naryad (pulsiz). Naryad bitta odamga yoziladi, imzo esa ustadan ham kerak: shu ro'yxat obyektdagi hammasini beradi. */
-export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null }[] };
+export type ImzoNaryad = { id: number; raqam: string; usta_nom: string; brigada: string | null; holat: Naryad['holat']; ishlar: string | null; /** nimaga imzo qo'yilyapti: ish va hajm (narxsiz) */ satrlar?: { nom: string; birlik: string | null; hajm: number | null; kat?: NaryadKat | null }[]; /** odam ko'rgan holat: imzo bilan birga yuboriladi, orada o'zgargan bo'lsa server rad etadi */ versiya?: number; /** naryad boshqa brigadirga yozilgan: brigadir imzosini faqat o'sha odam qo'yadi */ boshqa_brigadirniki?: boolean };
 export type ImzoOrni = 'master' | 'brigadir';
 /** `naryadlar` null - server hali yangilanmagan: chaqiruvchi naryadlar ro'yxatidan oladi. */
 export async function naryadImzolariOl(kompaniyaId: number, obyektId: number): Promise<MaydonNatija<{ qatorlar: MImzo[]; naryadlar: ImzoNaryad[] | null; /** qabuldan oldin shart o'rinlar; null - server hali aytmaydi */ kerak: ImzoOrni[] | null }>> {
@@ -132,8 +132,8 @@ export const prostoyBekor = (p: { kompaniyaId: number; prostoyId: number; sabab:
 export const talabnomaYoz = (p: { kompaniyaId: number; obyektId: number; ishQatorId: number; resursQatorId: number; miqdor: number; kerakSana?: string | null; izoh?: string | null; operationId?: string }) =>
   yoz('maydon_material_sorov_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ish_qator_id: p.ishQatorId, resurs_qator_id: p.resursQatorId, miqdor: p.miqdor, kerak_sana: p.kerakSana ?? null, izoh: p.izoh ?? null, operation_id: p.operationId });
 
-export const naryadImzola = (p: { kompaniyaId: number; naryadId: number; rol: 'master' | 'brigadir'; izoh?: string | null; operationId?: string }) =>
-  yoz('maydon_naryad_imzo_v1', { kompaniya_id: p.kompaniyaId, naryad_id: p.naryadId, rol: p.rol, izoh: p.izoh ?? null, operation_id: p.operationId });
+export const naryadImzola = (p: { kompaniyaId: number; naryadId: number; rol: 'master' | 'brigadir'; /** ro'yxatda kelgan versiya */ versiya?: number; izoh?: string | null; operationId?: string }) =>
+  yoz('maydon_naryad_imzo_v1', { kompaniya_id: p.kompaniyaId, naryad_id: p.naryadId, rol: p.rol, ...(p.versiya == null ? {} : { versiya: p.versiya }), izoh: p.izoh ?? null, operation_id: p.operationId });
 
 /** Naryad pulining a'zolarga taqsimoti: ulushlar `lib/hr/zanjir.ts` formulasi bilan; server yig'indi va odamlarni tekshiradi. */
 export const naryadTaqsimYoz = (p: { kompaniyaId: number; naryadId: number; kutilganVersiya: number; usul: 'teng' | 'soat' | 'ktu'; asos: 'narx' | 'smeta'; jami: number;
@@ -194,6 +194,8 @@ export const KOD_MATNI: Record<string, string> = {
   RAHBAR_BIRIKTIRGAN: 'Bu odamni rahbar biriktirgan. Chiqarishni undan so‘rang.',
   RAHBAR_CHIQARGAN: 'Bu odamni obyektdan rahbar chiqargan. Qaytarishni undan so‘rang.',
   IKKI_IMZO_BIR_ODAM: 'Siz bu naryadga imzo qo‘ygansiz. Ikkinchi imzoni boshqa odam qo‘yadi.',
+  IMZO_EGASI_BOSHQA: 'Bu naryad boshqa brigadirga yozilgan: brigadir imzosini o‘sha odam qo‘yadi.',
+  STALE_VERSION: 'Naryad siz ko‘rgandan keyin o‘zgargan. Yangi hajmni ko‘rib, qayta imzolang.',
   IMZO_ORNI_BOSHQA: 'Bu o‘rin sizniki emas: usta usta o‘rnida, brigadir brigadir o‘rnida imzolaydi.',
   OBYEKT_BEGONA: 'Obyekt bu kompaniyaga tegishli emas.',
   OLUVCHI_YOQ: 'Bu obyekt hisoboti hali hech kimga ochilmagan. Rahbar «Tomonlar bilan aloqa»da buyurtmachiga «Kunlik hisobot»ni ochsin.',

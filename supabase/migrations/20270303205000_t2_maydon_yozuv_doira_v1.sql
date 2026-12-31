@@ -94,8 +94,9 @@ begin
     ('t2_maydon_ol_v1(bigint,bigint,text,jsonb)', $l$     where i.kompaniya_id = p_kompaniya_id and n.obyekt_id = v_obj;
     return jsonb_build_object('ok', true, 'bolim', p_bolim, 'qatorlar', v_q$l$, $l$     where i.kompaniya_id = p_kompaniya_id and n.obyekt_id = v_obj;
     return jsonb_build_object('ok', true, 'bolim', p_bolim, 'qatorlar', v_q/*MYD*/, 'naryadlar', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'raqam', z.raqam, 'usta_nom', z.usta_nom, 'brigada', z.brigada, 'holat', z.holat,
-      'ishlar', (select string_agg(distinct s.nom, ', ') from public.t2_naryad_qator s where s.naryad_id = z.id)) order by z.id desc), '[]'::jsonb)
-      from (select y.* from public.t2_naryad y where y.kompaniya_id = p_kompaniya_id and y.obyekt_id = v_obj and y.holat in ('bajarildi', 'qabul', 'hisoblandi') order by y.id desc limit 30) z)/*/MYD*/$l$),
+      'ishlar', (select string_agg(distinct s.nom, ', ') from public.t2_naryad_qator s where s.naryad_id = z.id)) order by z.holat = 'bajarildi' desc, z.id desc), '[]'::jsonb)
+      from (select y.* from public.t2_naryad y where y.kompaniya_id = p_kompaniya_id and y.obyekt_id = v_obj and (y.holat = 'bajarildi' -- imzo kutayotgani HAMMASI: eskisi yangilari ortida qolib ketmaydi
+         or y.id in (select w.id from public.t2_naryad w where w.kompaniya_id = p_kompaniya_id and w.obyekt_id = v_obj and w.holat in ('qabul', 'hisoblandi') order by w.id desc limit 30))) z)/*/MYD*/$l$),
     ('t2_addrepl_execute_v1(jsonb)', $l$ role_name := public.t2_actor_kompaniya_azo_tekshir(c,a);$l$,
       $l$ role_name := public.t2_actor_kompaniya_azo_tekshir(c,a);/*MYD*/
  if role_name = 'prorab' then

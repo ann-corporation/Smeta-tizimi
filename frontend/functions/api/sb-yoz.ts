@@ -4019,7 +4019,9 @@ export const onRequestPost: PagesFunction<{
           p_kerak_sana: kerak, p_izoh: matn(so.izoh, 300) };
       } else if (amal === 'maydon_naryad_imzo_v1') {
         if (!id(so.naryad_id) || !['master', 'brigadir'].includes(String(so.rol))) return yomon('naryad_id va rol (master | brigadir) kerak');
-        yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_rol: String(so.rol), p_izoh: matn(so.izoh, 500) };
+        if (so.versiya != null && !id(so.versiya)) return yomon('versiya noto\'g\'ri');
+        yuk = { ...asos, p_naryad_id: id(so.naryad_id), p_rol: String(so.rol), p_izoh: matn(so.izoh, 500),
+          /* Odam ko'rgan naryad versiyasi: faqat server ro'yxatda bergan bo'lsa keladi (eski bazada bu parametr yo'q). */ ...(so.versiya == null ? {} : { p_versiya: id(so.versiya) }) };
       } else if (amal === 'maydon_naryad_taqsim_v1') {
         /* Son va yig'indi qoidalari bazada; bu yerda faqat shakl va hajm. */
         const v = so.kutilgan_versiya == null ? 0 : Number(so.kutilgan_versiya);

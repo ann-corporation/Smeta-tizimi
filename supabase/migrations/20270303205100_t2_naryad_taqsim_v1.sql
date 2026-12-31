@@ -5,6 +5,7 @@
 --   yig'indi shunga tengligini, odamlar shu naryad obyektida ishlashini va shu oyning oyligi hali tasdiqlanmaganini tekshiradi. Brauzer yuborgan jami dalil emas. To'lov ham, provodka ham yozilmaydi.
 -- O'ziga ulushni o'zi yozmaydi: boshqa vakolatli odam (rahbar, kadrlar, boshqa prorab) yozadi. Kompaniyada boshqa vakolatli odam bo'lmasa - o'zi yozadi.
 -- Naryad keyin o'zgarsa eski ulush ESKIRGAN deb belgilanadi va daromadga qo'shilmaydi, toki qayta saqlanmaguncha.
+-- Qabul qilinmagan naryad ulushi ham daromadga qo'shilmaydi: «qabul kutilmoqda» deb alohida ko'rinadi (egasi: naryad ikki imzo va qabuldan keyin tan olinadi).
 -- Yozadi: hr.tabel.write VA pul ko'radigan huquq (smeta.write, hr.write yoki payroll.write), o'z obyekti doirasida. O'qiydi: shular va payroll.read - hammasini; qolganlar - faqat o'z ulushini.
 begin;
 set local lock_timeout = '3s';
@@ -125,14 +126,14 @@ begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if p_oy is not null and p_oy !~ '^\d{4}-(0[1-9]|1[0-2])$' then return jsonb_build_object('ok', false, 'code', 'OY_NOTOGRI'); end if;
   if coalesce(public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'payroll.read'), false) or public._t2_naryad_taqsim_yozadi_v1(p_kompaniya_id, p_actor_id) then
-    select coalesce(jsonb_agg(jsonb_build_object('naryad_id', t.naryad_id, 'raqam', t.raqam, 'oy', t.oy, 'usul', t.usul, 'asos', t.asos, 'jami', t.jami, 'versiya', t.versiya, 'eskirgan', public._t2_naryad_ulush_eskirgan_v1(t.naryad_id, t.asos, t.jami), 'qatorlar', t.qatorlar) order by t.naryad_id desc), '[]'::jsonb)
-      into v from (select x.*, n.raqam from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id
+    select coalesce(jsonb_agg(jsonb_build_object('naryad_id', t.naryad_id, 'raqam', t.raqam, 'oy', t.oy, 'qabul', t.nholat in ('qabul', 'hisoblandi'), 'usul', t.usul, 'asos', t.asos, 'jami', t.jami, 'versiya', t.versiya, 'eskirgan', public._t2_naryad_ulush_eskirgan_v1(t.naryad_id, t.asos, t.jami), 'qatorlar', t.qatorlar) order by t.naryad_id desc), '[]'::jsonb)
+      into v from (select x.*, n.raqam, n.holat as nholat from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id
                     where x.kompaniya_id = p_kompaniya_id and n.holat <> 'bekor' and (p_oy is null or x.oy = p_oy) and coalesce(public._t2_obyekt_doira_ok(p_actor_id, p_kompaniya_id, n.obyekt_id), false)
                     order by x.naryad_id desc limit 1000) t;
     return jsonb_build_object('ok', true, 'hammasi', true, 'taqsimlar', v);
   end if;
   select k.id into v_kadr from public.t2_kadr_mustaqil k where k.kompaniya_id = p_kompaniya_id and k.foydalanuvchi_id = p_actor_id and coalesce(k.holat, 'faol') <> 'bekor' order by k.id limit 1;
-  select coalesce(jsonb_agg(jsonb_build_object('naryad_id', x.naryad_id, 'raqam', n.raqam, 'oy', x.oy, 'eskirgan', public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami), 'qatorlar', jsonb_build_array(jsonb_build_object('kadr_id', v_kadr, 'summa', q->'summa'))) order by x.naryad_id desc), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('naryad_id', x.naryad_id, 'raqam', n.raqam, 'oy', x.oy, 'qabul', n.holat in ('qabul', 'hisoblandi'), 'eskirgan', public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami), 'qatorlar', jsonb_build_array(jsonb_build_object('kadr_id', v_kadr, 'summa', q->'summa'))) order by x.naryad_id desc), '[]'::jsonb)
     into v from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) q
    where x.kompaniya_id = p_kompaniya_id and n.holat <> 'bekor' and (p_oy is null or x.oy = p_oy) and (q->>'kadr_id')::bigint = v_kadr;
   return jsonb_build_object('ok', true, 'hammasi', false, 'taqsimlar', v);
@@ -145,9 +146,11 @@ begin
   if position('/*TQS*/' in d) = 0 then
     if (length(d) - length(replace(d, l, ''))) / length(l) <> 1 then raise exception 'TQS langari bitta emas'; end if;
     execute replace(d, l, l || $l$/*TQS*/, 'naryad_ulush', (select sum((e->>'summa')::numeric) from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) e
-      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat <> 'bekor' and (e->>'kadr_id')::bigint = v_kadr and not public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami)),
+      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat in ('qabul', 'hisoblandi') and (e->>'kadr_id')::bigint = v_kadr and not public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami)),
+      'naryad_ulush_kutilmoqda', (select sum((e->>'summa')::numeric) from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) e
+      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat in ('berildi', 'bajarildi') and (e->>'kadr_id')::bigint = v_kadr and not public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami)),
       'naryad_ulush_eskirgan', exists (select 1 from public.t2_maydon_naryad_taqsim x join public.t2_naryad n on n.id = x.naryad_id cross join lateral jsonb_array_elements(x.qatorlar) e
-      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat <> 'bekor' and (e->>'kadr_id')::bigint = v_kadr and public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami))/*/TQS*/$l$);
+      where x.kompaniya_id = p_kompaniya_id and x.oy = v_oy_t and n.holat in ('qabul', 'hisoblandi') and (e->>'kadr_id')::bigint = v_kadr and public._t2_naryad_ulush_eskirgan_v1(x.naryad_id, x.asos, x.jami))/*/TQS*/$l$);
   end if;
 end $p$;
 

@@ -94,6 +94,8 @@ export type HrMen = {
   naryad_ulush?: number | null;
   /** Naryad taqsimotdan keyin o'zgargan: eskirgan ulush `naryad_ulush` ga kirmagan. */
   naryad_ulush_eskirgan?: boolean;
+  /** Hali qabul qilinmagan naryadlardagi ulush: daromadga kirmagan, alohida ko'rsatiladi. */
+  naryad_ulush_kutilmoqda?: number | null;
   ok: true; oy: string; bog_langan: boolean; hr_karta: boolean; holat?: 'tasdiqlangan' | 'taxminiy'; oylar: string[];
   qator?: Omit<HrKpiQator, 'aktlar' | 'f2_summa' | 'sxema_id' | 'f2_foiz' | 'f2_baza' | 'f2_rejim'> | null;
 };
@@ -103,7 +105,7 @@ export type HrQoida = { ok: true; kpi_pulga_tasir: boolean; qoidalar: HrQoidaQat
 export const hrMenOl = (kid: number, oy?: string) => oqi<HrMen>('hr_men_v1', kid, oy);
 /** Naryad pulining brigada a'zolariga taqsimoti (20270303205100). `hammasi: false` - faqat o'z ulushi keladi (usul, jami, versiya yo'q). */
 export type HrTaqsim = {
-  naryad_id: number; raqam: string; oy: string; usul?: 'teng' | 'soat' | 'ktu'; asos?: 'narx' | 'smeta'; jami?: number; versiya?: number; /** Naryad summasi keyin o'zgargan. */ eskirgan?: boolean;
+  naryad_id: number; raqam: string; oy: string; usul?: 'teng' | 'soat' | 'ktu'; asos?: 'narx' | 'smeta'; jami?: number; versiya?: number; /** Naryad summasi keyin o'zgargan. */ eskirgan?: boolean; /** Naryad qabul qilingan; `false` - ulush hali daromad emas. */ qabul?: boolean;
   qatorlar: Array<{ kadr_id: number; summa: number; ktu?: number; soat?: number | null }>;
 };
 export const hrTaqsimOl = async (kid: number, oy?: string) => royxatTekshir(await oqi<{ ok: true; hammasi: boolean; taqsimlar: HrTaqsim[] }>('hr_taqsim_ol_v1', kid, oy), ['taqsimlar']);
