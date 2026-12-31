@@ -106,18 +106,20 @@ language sql stable security definer set search_path to 'public', 'pg_temp'
 as $function$ select coalesce(sum(q.miqdor), 0) from public.t2_yetkazuvchi_qaytarish q where q.kirim_harakat_id = p_harakat_id and q.qaytarish_harakat_id is not null $function$;
 
 -- Qarz yozuvi moliyaniki: qaytarishning minus qatorini faqat shu funksiya yozadi (ombor uni chaqiradi). Asl qarz qatoriga tegilmaydi.
--- Oxirgi qaytarishda qoldiq summa to'liq yopiladi; summa noma'lum bo'lsa noma'lumligicha.
+-- Qolgan qarz = qolgan miqdor bo'yicha summa (asl qator narxi summasiga aynan mos bo'lsa narxdan, aks holda ulush), minus qator — shungacha farq: hisob varag'i bilan
+-- tiyinigacha teng turadi, hammasi qaytsa qarz nol. Summa noma'lum bo'lsa noma'lumligicha.
 create or replace function public._t2_qarz_asos_qaytar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_kirim_id bigint, p_qaytish_id bigint, p_miqdor numeric, p_kirim_miqdor numeric,
-  p_hammasi boolean, p_raqam text, p_sana date, p_belgi text, p_operation_id uuid) returns integer
+  p_qolgan numeric, p_raqam text, p_sana date, p_belgi text, p_operation_id uuid) returns integer
 language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
 declare a public.t2_qarz_asos; v_soni integer := 0;
 begin
   for a in select q.* from public.t2_qarz_asos q where q.kompaniya_id = p_kompaniya_id and q.sklad_harakat_id = p_kirim_id and q.holat = 'faol' and q.tur = 'yetkazib_berish' order by q.id for update loop
     insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, hujjat_raqam, sana, nomi, birlik, hajm, narx, summa, izoh, sklad_harakat_id, tartib, operation_id, kim, buyurtma_qator_id)
       values (a.kompaniya_id, a.shartnoma_id, a.tur, 'ВП-' || p_raqam, p_sana, a.nomi, a.birlik, -(a.hajm * p_miqdor / p_kirim_miqdor), a.narx,
-        case when not p_hammasi then public._t2_pul_yaxlit_v1(-(a.summa * p_miqdor / p_kirim_miqdor))
-          else -(a.summa + coalesce((select sum(k.summa) from public.t2_qarz_asos k join public.t2_yetkazuvchi_qaytarish y on y.qaytarish_harakat_id = k.sklad_harakat_id
-            where y.kirim_harakat_id = p_kirim_id and k.holat = 'faol' and k.shartnoma_id = a.shartnoma_id and k.buyurtma_qator_id is not distinct from a.buyurtma_qator_id), 0)) end,
+        case when p_qolgan <= 0 then 0 when a.summa = public._t2_pul_yaxlit_v1(a.hajm * a.narx) then public._t2_pul_yaxlit_v1(a.hajm * p_qolgan * a.narx / p_kirim_miqdor)
+          else public._t2_pul_yaxlit_v1(a.summa * p_qolgan / p_kirim_miqdor) end
+          - a.summa - coalesce((select sum(k.summa) from public.t2_qarz_asos k join public.t2_yetkazuvchi_qaytarish y on y.qaytarish_harakat_id = k.sklad_harakat_id
+            where y.kirim_harakat_id = p_kirim_id and k.holat = 'faol' and k.shartnoma_id = a.shartnoma_id and k.buyurtma_qator_id is not distinct from a.buyurtma_qator_id), 0),
         left(p_belgi || '. Asl yozuv #' || a.id || coalesce(', ' || to_char(a.sana, 'DD.MM.YYYY'), ''), 1000), p_qaytish_id, a.tartib, md5('yetkazuvchi_qaytarish_qarz:' || p_operation_id || ':' || a.id)::uuid, 'actor:' || p_actor_id, a.buyurtma_qator_id);
     v_soni := v_soni + 1;
   end loop;
@@ -295,7 +297,7 @@ begin
 
   -- Yopiq oy: yetkazuvchi qarzi joriy oyga minus qator bilan kamayadi (oxirgi qaytarishda qoldiq summa to'liq yopiladi). Summa noma'lum bo'lsa noma'lumligicha.
   if v_joriy then
-    perform public._t2_qarz_asos_qaytar_v1(p_actor_id, p_kompaniya_id, h.id, v_qayt_h, n.rad_miqdor, h.obyomi, v_qolgan <= 0, v_raqam::text, v_sana, v_belgi, p_operation_id);
+    perform public._t2_qarz_asos_qaytar_v1(p_actor_id, p_kompaniya_id, h.id, v_qayt_h, n.rad_miqdor, h.obyomi, v_qolgan, v_raqam::text, v_sana, v_belgi, p_operation_id);
   end if;
 
   update public.t2_sklad_kirish_nazorat set holat = 'qaytarildi', yopish_sabab = left(coalesce(nullif(yopish_sabab, '') || ' | ', '') || v_belgi, 1000),
@@ -569,7 +571,7 @@ do $grant$ declare f text; begin
 end $grant$;
 revoke all on function public._t2_qaytarish_kirim_qoriq_trg() from public, anon, authenticated;
 revoke all on function public._t2_sklad_qaytarilgan_v1(bigint) from public, anon, authenticated;
-revoke all on function public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, boolean, text, date, text, uuid) from public, anon, authenticated;
+revoke all on function public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, numeric, text, date, text, uuid) from public, anon, authenticated;
 revoke all on function public._t2_qaytarish_narx_trg() from public, anon, authenticated;
 
 -- ===================================================================== 8. Rad qarori: sifat qarori egasi (quality.decide) ham yozadi

@@ -6,7 +6,7 @@ do $$
 declare n int; t text;
 begin
   foreach t in array array['t2_yetkazuvchiga_qaytar_v1(bigint,bigint,bigint,jsonb,uuid)', 't2_yetkazuvchi_qaytarish_royxat_v1(bigint,bigint,bigint)',
-    't2_ombor_zayavka_keldi_v1(bigint,bigint,bigint,bigint,bigint)', 't2_yetkazish_kechikish_v1(date)', '_t2_qaytarish_kirim_qoriq_trg()', '_t2_sklad_qaytarilgan_v1(bigint)', '_t2_qarz_asos_qaytar_v1(bigint,bigint,bigint,bigint,numeric,numeric,boolean,text,date,text,uuid)', '_t2_qaytarish_narx_trg()'] loop
+    't2_ombor_zayavka_keldi_v1(bigint,bigint,bigint,bigint,bigint)', 't2_yetkazish_kechikish_v1(date)', '_t2_qaytarish_kirim_qoriq_trg()', '_t2_sklad_qaytarilgan_v1(bigint)', '_t2_qarz_asos_qaytar_v1(bigint,bigint,bigint,bigint,numeric,numeric,numeric,text,date,text,uuid)', '_t2_qaytarish_narx_trg()'] loop
     if to_regprocedure('public.' || t) is null then raise exception '% yo''q', t; end if;
     if has_function_privilege('anon', 'public.' || t, 'execute') or has_function_privilege('authenticated', 'public.' || t, 'execute') then
       raise exception 'anon/authenticated % ni chaqira oladi', t; end if;

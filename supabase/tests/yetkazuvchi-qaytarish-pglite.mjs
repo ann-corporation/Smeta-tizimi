@@ -259,6 +259,10 @@ try {
   assert.deepEqual([num((await q1(`select qabul_miqdor q from public.t2_buyurtma_qator where id=$1`, [bq2])).q), await qoldiq('Eshik')], [7, 7]);
   const ne = Number((await q1(`select id from public.t2_sklad_kirish_nazorat where sklad_harakat_id=$1 and holat='faol'`, [he])).id); await r(`public.t2_sklad_kirish_nazorat_yop_v1(10,1,$1,'bekor','Hammasi yaroqsiz',$2)`, [ne, op()]);
   assert.equal((await qaytar(await nazorat(he))).ok, true); assert.equal(num((await q1(`select sum(summa) s from public.t2_qarz_asos where buyurtma_qator_id=$1`, [bq2])).s), 0, 'qarz to\'liq yopildi'); assert.equal(num((await q1(`select sum(hajm) s from public.t2_qarz_asos where buyurtma_qator_id=$1`, [bq2])).s), 0);
+  // Qisman qaytgach qolgan qarz = qolgan miqdor x kelishilgan narx (hisob varag'i shunday chiqadi): 10,2 x 649,44 = 6624,29; ulushdan olinsa 6624,28 bo'lardi.
+  const hs = await toqri('Sepma', 10.6, 'Zavod'); await eskiSana(hs);
+  await db.query(`insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, sana, nomi, birlik, hajm, narx, summa, sklad_harakat_id) values (1,1,'yetkazib_berish',$1,'Sepma','m3',10.6,649.44,6884.06,$2)`, [oyOldin, hs]);
+  assert.equal((await qaytar(await nazorat(hs, 0.4))).ok, true); assert.equal(num((await q1(`select sum(summa) s from public.t2_qarz_asos where nomi='Sepma'`)).s), 6624.29, 'qolgan qarz hisob bilan teng');
   // Narxi yozilmagan qarz: summa noma'lumligicha (0 emas).
   const hn = await toqri('Narxsiz', 4); await eskiSana(hn); await db.query(`insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, sana, nomi, birlik, hajm, sklad_harakat_id) values (1,1,'yetkazib_berish',$1,'Narxsiz','m3',4,$2)`, [oyOldin, hn]);
   assert.equal((await qaytar(await nazorat(hn, 1))).ok, true); assert.equal((await q1(`select summa from public.t2_qarz_asos where nomi='Narxsiz' and hajm<0`)).summa, null);

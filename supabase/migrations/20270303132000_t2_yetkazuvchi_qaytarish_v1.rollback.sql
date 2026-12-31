@@ -94,7 +94,7 @@ drop function if exists public.t2_yetkazish_kechikish_v1(date);
 drop function if exists public.t2_ombor_zayavka_keldi_v1(bigint, bigint, bigint, bigint, bigint);
 drop function if exists public.t2_yetkazuvchi_qaytarish_royxat_v1(bigint, bigint, bigint);
 drop function if exists public.t2_yetkazuvchiga_qaytar_v1(bigint, bigint, bigint, jsonb, uuid);
-drop function if exists public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, boolean, text, date, text, uuid);
+drop function if exists public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, numeric, text, date, text, uuid);
 drop function if exists public._t2_sklad_qaytarilgan_v1(bigint);
 -- Eski yagonalik indekslari: yopiq oydan qaytarilganda qo'shilgan ikkinchi yozuvlar sig'ishi uchun nazoratning «qaytarildi» yozuvi 'bekor' bo'ladi, minus qarz qatori buyurtma qatoridan uziladi
 -- (summasi va shartnomasi qoladi).
