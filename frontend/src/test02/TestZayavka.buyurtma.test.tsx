@@ -6,12 +6,15 @@ const zay = vi.hoisted(() => ({ sbZayavkalarOl: vi.fn(), sbZayavkaYoz: vi.fn(), 
 const buy = vi.hoisted(() => ({ buyurtmalarOl: vi.fn(), buyurtmaTafsilotOl: vi.fn(), buyurtmaYarat: vi.fn(), buyurtmaQabul: vi.fn(), buyurtmaQabulYakunla: vi.fn() }));
 const tomon = vi.hoisted(() => ({ aloqalarOl: vi.fn() }));
 const komp = vi.hoisted(() => ({ permissions: undefined as string[] | undefined }));
-vi.mock('./KompaniyaTanlov', () => ({ useKompaniya: () => ({ joriy: { id: 17, nom: 'Xaridor MChJ', ...(komp.permissions ? { permissions: komp.permissions } : {}) } }) }));
+/* joriy barqaror obyekt (haqiqiy kontekstdagidek): aks holda har chizishda ro'yxat o'zi qayta o'qilib, yangilanmaydigan joyni yashirardi. */
+vi.mock('./KompaniyaTanlov', () => { let j: Record<string, unknown> = {}; let p: unknown = 0; return { useKompaniya: () => { if (p !== komp.permissions) { p = komp.permissions; j = { id: 17, nom: 'Xaridor MChJ', ...(komp.permissions ? { permissions: komp.permissions } : {}) }; } return { joriy: j }; } }; });
 vi.mock('../api/t2-zayavka', () => zay);
 const sbOqi = vi.hoisted(() => vi.fn());
 vi.mock('../api/supabase', () => ({ sbOqi, sbT2ObyektlarOlKomp: vi.fn(async () => ({ qatorlar: [{ id: 5, nom: 'Obyekt A' }] })), yangiOperationId: () => 'op-1' }));
 vi.mock('../api/t2-buyurtma', async (asl) => ({ ...(await asl<typeof import('../api/t2-buyurtma')>()), ...buy }));
 vi.mock('../api/t2-tomon', () => tomon);
+const xar = vi.hoisted(() => ({ xaridNavbatOl: vi.fn() }));
+vi.mock('../api/t2-xarid', async (asl) => ({ ...(await asl<typeof import('../api/t2-xarid')>()), ...xar }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('../umumiy/ui/Toast', () => ({ toast }));
 
@@ -30,6 +33,7 @@ beforeEach(() => {
   sbOqi.mockReset();
   sbOqi.mockResolvedValue({ ok: true, qatorlar: [] });
   zay.sbZayavkalarOl.mockResolvedValue({ qatorlar: [zayavka()] });
+  xar.xaridNavbatOl.mockReset(); xar.xaridNavbatOl.mockResolvedValue({ ok: false, error: 'yo\'q' });
   zay.sbZayavkaHolatYoz.mockResolvedValue({ ok: true });
   buy.buyurtmalarOl.mockResolvedValue({ ok: true, qatorlar: [], keyingi_id: null });
   tomon.aloqalarOl.mockResolvedValue({ ok: true, natija: [faolAloqa] });
@@ -102,6 +106,23 @@ describe('Zayavka sahifasi: Buyurtma berish', () => {
       qatorlar: [{ nom: 'Sement M400', birlik: 'tonna', miqdor: 15, narx: null, zayavka_id: 44 }],
     }, 'op-1');
     await waitFor(() => expect(zay.sbZayavkaHolatYoz).toHaveBeenCalledWith(17, expect.objectContaining({ id: 44 }), 'ordered'));
+  });
+
+  it('kam kelgan yoki rad etilgan buyurtma: qolgan qismiga qayta buyurtma beriladi; hammasi yo\'lda bo\'lsa tugma yo\'q', async () => {
+    zay.sbZayavkalarOl.mockResolvedValue({ qatorlar: [zayavka({ status: 'partially_delivered', deliveredQty: 5, remainingQty: 15 }), zayavka({ id: 45, itemText: 'Qum', status: 'ordered', deliveredQty: 0, remainingQty: 20 })] });
+    xar.xaridNavbatOl.mockResolvedValue({ ok: true, natija: { sotib_olish: [{ id: 44, qolgan: 12 }] } });
+    ochish(); fireEvent.click(await waitFor(jadvaldagiTugma));   // faqat bitta qatorda: 45 hammasi buyurtmada
+    expect((within(await screen.findByRole('dialog')).getByLabelText('Miqdor') as HTMLInputElement).value).toBe('12');   // 3 tonnasi yo'lda
+  });
+
+  it('qabuldan keyin so\'rovlar ro\'yxati ham qayta o\'qiladi', async () => {
+    buy.buyurtmalarOl.mockResolvedValue({ ok: true, qatorlar: [buyurtma({ holat: 'topshirildi', versiya: 6 })], keyingi_id: null });
+    buy.buyurtmaTafsilotOl.mockResolvedValue({ ok: true, tomon: 'xaridor', buyurtma: { id: 9, versiya: 6 }, qatorlar: [{ id: 91, qator_no: 1, nom: 'Sement M400', birlik: 'tonna', miqdor: 15, narx: null }] });
+    buy.buyurtmaQabul.mockResolvedValue({ ok: true, holat: 'qabul_qilindi_yakuniy' }); let n = 0;
+    buy.buyurtmaQabulYakunla.mockImplementation(async () => { n = zay.sbZayavkalarOl.mock.calls.length; return { ok: true }; });
+    ochish(); fireEvent.click(await screen.findByRole('button', { name: 'Qabul qildim' }));
+    const tugma = await screen.findByRole('button', { name: 'Hammasi to‘liq keldi' }) as HTMLButtonElement; await waitFor(() => expect(tugma.disabled).toBe(false)); fireEvent.click(tugma);
+    await waitFor(() => expect(n).toBeGreaterThan(0)); await waitFor(() => expect(zay.sbZayavkalarOl.mock.calls.length).toBeGreaterThan(n));
   });
 
   it('yetkazuvchi tanlanmasa yoki baza rad etsa (ALOQA_KERAK) - buyurtma ketmaydi / xabar chiqadi, zayavka holati o\'zgarmaydi', async () => {

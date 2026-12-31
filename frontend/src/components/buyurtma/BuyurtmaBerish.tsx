@@ -21,11 +21,11 @@ import { QqsTanlash } from './QqsTanlash';
  * Narx NDS siz; bo'sh qoldirilsa NOMA'LUM (0 emas) yoziladi. QQS stavkasi ham shunday: tanlanmasa noma'lum (12 deb olinmaydi).
  * Yetkazish sanasi so'rovdagi kerakli sanadan boshlanadi: o'tib ketsa xaridor va yetkazuvchi ro'yxatida ko'rinadi, «yetkazish kechikdi» xabari ham shundan.
  */
-export function BuyurtmaBerish({ kompaniyaId, zayavka, yetkazuvchilar, onYop, onBerildi }: {
-  kompaniyaId: number; zayavka: T2Zayavka; yetkazuvchilar: Yetkazuvchi[] | null; onYop: () => void; onBerildi: (buyurtmaId: number | undefined) => void;
+export function BuyurtmaBerish({ kompaniyaId, zayavka, qolgan, yetkazuvchilar, onYop, onBerildi }: {
+  kompaniyaId: number; zayavka: T2Zayavka; /** Hali buyurtma qilinmagan qismi; berilmasa so'rovdan hisoblanadi. */ qolgan?: number; yetkazuvchilar: Yetkazuvchi[] | null; onYop: () => void; onBerildi: (buyurtmaId: number | undefined) => void;
 }) {
   const [tanlangan, setTanlangan] = useState('');
-  const [miqdor, setMiqdor] = useState(String(buyurtmaMiqdori(zayavka)));
+  const [miqdor, setMiqdor] = useState(String(qolgan && qolgan > 0 ? qolgan : buyurtmaMiqdori(zayavka)));
   const [narx, setNarx] = useState('');
   const [qqsTanlov, setQqsTanlov] = useState<QqsTanlov>('');
   const [qqsBoshqa, setQqsBoshqa] = useState('');
