@@ -57,7 +57,7 @@ describe('bazaBiznesKodi — F2 baza qoidalari sababli kod bilan (audit A-8)', (
     expect(bazaBiznesXabari('F2_HAJM_NOL', f2)).not.toContain('Beton');
     const st = JSON.stringify({ code: 'P0001', message: 'STORNO_ORTIQCHA: Qum (F-2 № 12)' });
     expect(bazaBiznesXabari(bazaBiznesKodi(st)!, st)).toMatch(/ Qator: Qum \(F-2 № 12\)\.$/);
-    for (const k of ['STORNO_MANBA_NOTOGRI', 'F2_REESTRGA_MOS_EMAS'] as const) {
+    for (const k of ['STORNO_MANBA_NOTOGRI', 'F2_SUMMA_ANIQLANMAGAN', 'F2_REESTRGA_MOS_EMAS'] as const) {
       const m = JSON.stringify({ code: 'P0001', message: `${k}: 41` });
       expect(bazaBiznesKodi(m)).toBe(k); expect(bazaBiznesXabari(k, m)).not.toContain('41'); // ichki raqam ko'rsatilmaydi
     }

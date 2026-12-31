@@ -20,6 +20,12 @@ begin
 end $y$;
 
 -- Tasdiqlash onida muzlatish: reestr yozuvidan OLDIN, shartnoma bor-yo'qligiga qaramay. Muzlatib bo'lmasa tasdiq ham bekor bo'ladi (yarim holat qolmaydi).
+select pg_temp.muz_yama('snapshot.qaytar(bigint,text,text)', array[
+  array[$eski$  delete from public.t2_akt_podval p where p.obyekt_id = v_s.obyekt_id
+     and not exists (select 1 from public.t2_akt a where a.id = p.akt_id and not (a.holat = 'qoralama' and p.blok = '' and coalesce(p.tekshiruv->>'muzlatildi', '') = 'true'));
+  execute format('set local session_replication_role = %s', v_srr);
+  perform public._t2_kesh_belgila_v1($eski$, $yangi$  execute format('set local session_replication_role = %s', v_srr);
+  perform public._t2_kesh_belgila_v1($yangi$]]);
 select pg_temp.muz_yama('public._t2_akt_reestr_avto_trg_v1()', array[
   array[$eski$  if new.holat = 'tasdiqlangan' then perform public._t2_akt_podval_muzlat_v1(new.id, false); v_r :=$eski$, $yangi$  if new.holat = 'tasdiqlangan' then v_r :=$yangi$]]);
 
@@ -102,10 +108,15 @@ select pg_temp.muz_yama('public.t2_pul_tahlil_v1', array[
 delete from public.t2_akt_podval where tekshiruv ? 'muzlatildi' and not tekshiruv ? 'imzo'; -- imzolangan jami yozilgani saqlanadi
 drop trigger if exists t2_qator_f2_qabul_trg on public.t2_qator;
 drop trigger if exists t2_qator_f2_qabul_ins_trg on public.t2_qator;
+drop trigger if exists t2_qator_f2_qabul_del_trg on public.t2_qator;
 drop trigger if exists t2_svod_yaxlit_f2_qabul_trg on public.t2_svod_yaxlit;
 drop trigger if exists t2_tomon_taqdim_f2_muzlagan_trg on public.t2_tomon_taqdim;
 drop function if exists public._t2_f2_qabul_muzlagan_v1();
+drop trigger if exists t2_nakrutka_koef_f2_eskirt_trg on public.t2_nakrutka_koef;
+drop trigger if exists t2_nakrutka_podval_f2_eskirt_trg on public.t2_nakrutka_podval;
 drop function if exists public._t2_f2_qabul_himoya_v1();
+drop function if exists public._t2_f2_korilgan_eskirt_v1(bigint);
+drop function if exists public._t2_f2_foiz_eskirt_v1();
 drop function if exists public._t2_f2_himoya_tosiq_v1(bigint, boolean);
 drop function if exists public._t2_f2_reestrga_mos_v1(bigint);
 drop function if exists public._t2_f2_qaytim_v1(bigint);

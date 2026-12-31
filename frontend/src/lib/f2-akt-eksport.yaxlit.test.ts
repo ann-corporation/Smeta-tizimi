@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { T2Qator } from '../api/supabase';
 import type { F2Tafsilot } from '../api/t2-narx';
 import type { F2HujjatKonteksti } from '../api/f2-hujjat-kontekst';
-import { bahoMoliya, f2AktBaho, f2AktTayyorla } from './f2-akt-eksport';
+import { bahoMoliya, f2AktBaho, f2AktTayyorla, f2YaxlitQator } from './f2-akt-eksport';
 import { f2Hujjat } from './f2-hujjat';
 import { hujjatTekshir, summaSozBilan } from './hujjat-yozuvchi';
-import { yaxlitQatorIdlariAkt } from './svod-yaxlit';
+import { svodKorinishKesimi, yaxlitQatorIdlari, yaxlitQatorIdlariAkt } from './svod-yaxlit';
 
 /**
  * Sinov (bronza VIP ART kabi): svod yaxlit belgili bo'lim ichidagi OB qatori. Imzolangan hujjat: ustama YO'Q, faqat QQS;
@@ -121,5 +121,14 @@ describe('F2 akti: imzolangan faylning o‘z podvali bo‘lsa svod bo‘limi ham
     const svod = { ...SVOD, bolimlar: [b(9, 2, 'ustamasiz'), b(1, 1, 'svod'), b(2, 3, 'subpudrat')] };
     expect([...yaxlitQatorIdlariAkt(q, svod, true)].sort()).toEqual([3, 4]);
     expect([...yaxlitQatorIdlariAkt(q, svod, false)].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('mehnat (ЧЕЛ/МАШ) istisnosi faqat «svod» belgisida: subpudrat va «ustamasiz» bo‘limda u ham ustamasiz (server b.turi = svod)', () => {
+    const qator = [{ id: 1, ota_id: null }, { id: 2, ota_id: 1 }];
+    for (const [turi, kut] of [['svod', false], [undefined, false], ['ustamasiz', true], ['subpudrat', true]] as const) {
+      const svod = { ...SVOD, bolimlar: [{ ...SVOD.bolimlar[0], id: 1, qator_id: 1, turi }] }, ids = yaxlitQatorIdlari(qator, svod);
+      expect([turi, f2YaxlitQator(ids, { id: 2, kat: 'ЧЕЛ' }), f2YaxlitQator(ids, { id: 2, kat: 'МАШ' }), f2YaxlitQator(ids, { id: 2, kat: 'МАТ' })]).toEqual([turi, kut, kut, true]);
+      const ks = svodKorinishKesimi(qator, [{ id: 2, kat: 'ЧЕЛ', s: 100 }], { id: (x) => x.id, kat: (x) => x.kat, summa: (x) => x.s, smeta: (x) => x.s }, svod, { f2: true, masshtab: false });
+      expect([turi, ks.yaxlit?.qqssiz ?? 0, ks.summalar.ЧЕЛ ?? 0]).toEqual([turi, kut ? 100 : 0, kut ? 0 : 100]);
+    }
   });
 });
