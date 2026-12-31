@@ -229,7 +229,8 @@ teng((await md(12, 1, null, '2020-01-01', null)).code, 'SANA_NOTOGRI', 'muddat s
 teng((await md(12, 1, null, '2027-06-01', null)).tugash, '2027-06-01', 'pudratchi PTO shartnoma muddatini kiritadi');
 teng((await md(12, 1, null, '2027-07-01', 'DS 1')).code, 'ESKIRGAN', 'eskirgan ekrandan ustiga yozilmaydi');
 teng((await md(12, 1, '2027-06-01', '2027-07-01', null)).code, 'ASOS_KERAK', 'o‘zgartirishga asos kerak');
-teng((await md(12, 1, '2027-06-01', '2027-07-01', 'DS 1')).ok, true, 'asos bilan uzaytiriladi');
+const opM = U(); teng((await md(12, 1, '2027-06-01', '2027-07-01', 'DS 1', opM)).ok, true, 'asos bilan uzaytiriladi');
+teng((await md(12, 1, '2027-06-01', '2027-07-01', 'DS 1', opM)).takror, true, 'takror yuborilsa ikkinchi yozuv yo‘q');
 teng(son(await V(`select count(*) from t2_audit_log where amal_turi = 'shartnoma_muddat'`)), 2, 'har o‘zgarish auditda');
 await rad(md(24, 11, '2027-07-01', '2028-01-01', 'x x x'), /RUXSAT/, 'huquqsiz a’zo muddat yozolmaydi');
 teng((await md(21, 11, '2027-07-01', '2028-01-01', 'begona')).code, 'TOPILMADI', 'buyurtmachi pudratchi shartnomasini o‘zgartirolmaydi');

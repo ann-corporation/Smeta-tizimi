@@ -3909,5 +3909,31 @@
   "holat": "xavfli",
   "sabab": "buxgalteriya jurnali: qayta o'tkazish, arxivlanmaydi",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_muddat_yoz_v1",
+  "imzo": "t2_shartnoma_muddat_yoz_v1(bigint,bigint,bigint,date,date,text,uuid)",
+  "command": "shartnoma_muddat",
+  "natija_kalitlari": [
+   "boshlanish",
+   "code",
+   "error",
+   "ok",
+   "qolgan_kun",
+   "ring",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_muddat",
+   "tugash"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/tomon.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "argument of OR must be type boolean, not type jsonb; takror supabase/tests/tashqi-tomon-pglite.mjs da haqiqiy ruxsat funksiyasi bilan sinaladi"
  }
 ]
