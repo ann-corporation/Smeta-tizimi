@@ -6,6 +6,8 @@ import { t } from '../../i18n/til';
 import { buyurtmalarOl, type BuyurtmaRoyxatQator } from '../../api/t2-buyurtma';
 import { BuyurtmaChip } from './BuyurtmaChip';
 import { BuyurtmaQabul } from './BuyurtmaQabul';
+import { BuyurtmaMuddat } from './BuyurtmaMuddat';
+import { BuyurtmaQqs } from './BuyurtmaQqs';
 import { kompaniyaNomi, type Yetkazuvchi } from './aloqalar';
 import { ytBuyurtmaYuklar, type BuyurtmaYuk } from '../../api/t2-yuk-tashish';
 
@@ -19,6 +21,7 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
   const [qatorlar, setQatorlar] = useState<BuyurtmaRoyxatQator[] | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [qabul, setQabul] = useState<BuyurtmaRoyxatQator | null>(null);
+  const [qqs, setQqs] = useState<BuyurtmaRoyxatQator | null>(null);
   const [kalit, setKalit] = useState(0);
   const [yuklar, setYuklar] = useState<Record<number, BuyurtmaYuk>>({});
 
@@ -48,6 +51,8 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
   };
 
   const harakat = (b: BuyurtmaRoyxatQator) => {
+    // Qabul bo'lgan, narxi bor, lekin QQS aytilmagan: qarz summasi shu tanlovgacha noma'lum turadi.
+    if ((b.holat === 'qabul_qilindi_yakuniy' || b.holat === 'qisman') && b.qqs_foiz == null && b.tur === 'material') return <button type="button" className="fz-btn fz-btn--sm" onClick={() => setQqs(b)}>{t('QQSni belgilash')}</button>;
     if (b.holat === 'topshirildi') return <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => setQabul(b)}>{yuklar[b.id]?.holat === 'yetkazildi' ? t('Yetkazildi — qabul qiling') : t('Qabul qildim')}</button>;
     if (b.holat === 'qisman' || b.holat === 'nizo') return <span className="text-[12px] text-text-mute">{t('Yetkazuvchi bilan kelishiladi')}</span>;
     const y = yuklar[b.id];
@@ -79,8 +84,8 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
                 <td><span className="fz-c-shifr">{'#' + b.id}</span></td>
                 <td>{kompaniyaNomi(yetkazuvchilar, b.ijrochi_kompaniya_id)}</td>
                 <td className="fz-c-num">{b.qator_soni}</td>
-                <td className="fz-c-num">{b.summa_nds_siz == null ? <span className="text-text-mute">{t('narx noma’lum')}</span> : <FmtN val={b.summa_nds_siz} />}</td>
-                <td><BuyurtmaChip holat={b.holat} /></td>
+                <td className="fz-c-num">{b.summa_nds_siz == null ? <span className="text-text-mute">{t('narx noma’lum')}</span> : <><FmtN val={b.summa_nds_siz} /><span className="block text-[11.5px] text-text-mute">{b.qqs_foiz == null ? t('QQS noma’lum') : t('QQS') + ' ' + b.qqs_foiz + ' %'}</span></>}</td>
+                <td><BuyurtmaChip holat={b.holat} /><span className="block"><BuyurtmaMuddat b={b} /></span></td>
                 <td className="text-right">
                   {harakat(b)}
                 </td>
@@ -89,6 +94,7 @@ export function BuyurtmaRoyxati({ kompaniyaId, yetkazuvchilar, yangilash, onOzga
           </tbody>
         </table>
       </div>
+      {qqs && <BuyurtmaQqs kompaniyaId={kompaniyaId} buyurtma={qqs} onYop={() => setQqs(null)} onTayyor={() => { setQqs(null); qaytaYukla(); onOzgardi?.(); }} />}
       {ochiq && <BuyurtmaQabul kompaniyaId={kompaniyaId} buyurtma={ochiq} onYop={yop} onTayyor={() => { yop(); qaytaYukla(); onOzgardi?.(); }} />}
     </section>
   );
