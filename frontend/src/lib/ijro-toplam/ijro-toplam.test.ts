@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import { reestrSuz, reestrYig, oqilmaganlar, bolimPapkasi, type Manbalar, type Yozuv } from './toplam';
 import { qamrovHisobi, boglanmaganlar } from './qamrov';
-import { reestrXlsx, toplamZip, zipReja, TOKEN_KALITI } from './hujjat';
+import { reestrXlsx, toplamZip, zipReja } from './hujjat';
 import { taqdimReestri } from './taqdim';
 import { aosrFayllarOl } from '../../api/t2-ijro-toplam';
 import { razdelXaritasi } from '../razdel-xaritasi';
@@ -109,7 +109,6 @@ describe('rasmiy reestr va to‘plam', () => {
     expect(nomlar.filter((n) => n.startsWith('00_'))).toHaveLength(2);
     expect(z.faylNomi).toMatch(/\.zip$/);
   }, 60_000);
-  it('token narxi egasi qaroriga qadar yo‘q', () => expect(TOKEN_KALITI).toEqual({ reestr: null, toplam: null }));
 });
 
 describe('taqdimReestri', () => {

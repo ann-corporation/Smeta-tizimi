@@ -31,7 +31,7 @@ import { ijroXaritasi } from '../../lib/quruvchi/sifat';
 import { BELGI_NOM, BOLIMLAR, HOLAT_NOM, oqilmaganlar, reestrSuz, reestrYig, yetishmasMatni, yozuvRazdellari, type BolimKod, type Holat, type Yozuv } from '../../lib/ijro-toplam/toplam';
 import { boglanmaganlar, hajmMatni, qamrovHisobi, type Qamrov, type QamrovIsh } from '../../lib/ijro-toplam/qamrov';
 import {
-  primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, AKTSIZ_SARLAVHA, REESTR_SARLAVHA, REESTR_USTUNLARI, TOKEN_KALITI, TOKEN_YOQ_SABAB, type ReestrSarlavha,
+  primechanie, raqamSana, reestrPdf, reestrXlsx, reestrgaKiradi, toplamZip, zipReja, titulQatorlari, AKTSIZ_SARLAVHA, REESTR_SARLAVHA, REESTR_USTUNLARI, type ReestrSarlavha,
 } from '../../lib/ijro-toplam/hujjat';
 import { ishQamrovi } from '../../lib/aosr-resurs';
 
@@ -337,14 +337,10 @@ function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudra
   const fayllar = zipReja(yozuvlar).length;
 
   const yuklab = async (tur: 'xlsx' | 'pdf' | 'zip') => {
-    const kalit = tur === 'zip' ? TOKEN_KALITI.toplam : TOKEN_KALITI.reestr;
-    if (!kalit) return;
     setBand(tur);
     try {
-      const [{ hujjatTokenBilan }, { downloadBlob }] = await Promise.all([import('../../lib/token-hujjat'), import('../../lib/construction-document-control/export/download-helper')]);
+      const { downloadBlob } = await import('../../lib/construction-document-control/export/download-helper');
       const x = reestrXlsx(yozuvlar, sarlavha);
-      let ber: () => void;
-      let hisob = x.bytes;
       if (tur === 'zip') {
         const jurnallar: JurnalYasovchi[] = jurnalYasovchilar({
           jurnal: data.jurnalToliq ?? null, nazorat: data.manbalar.nazorat.ok ? data.manbalar.nazorat.q : [], suzgich: { dan, gacha, qatorlar },
@@ -352,29 +348,24 @@ function Toplam({ kompaniyaId, obyektId, obyektNom, razdelNom, dan, gacha, pudra
           umumiy: (d, g) => ishJurnaliManbalari({ kompaniyaId, obyektId, obyektNom, dan: d, gacha: g }),
         });
         const z = await toplamZip(yozuvlar, sarlavha, faylBaytlari, undefined, { jurnallar });
-        ber = () => { downloadBlob(z.zip, z.faylNomi, 'application/zip'); if (z.qoshilmadi.length) toast(t('{n} ta fayl o‘qilmadi — reestrda ko‘rsatildi', { n: z.qoshilmadi.length }), 'warn'); };
+        downloadBlob(z.zip, z.faylNomi, 'application/zip');
+        if (z.qoshilmadi.length) toast(t('{n} ta fayl o‘qilmadi — reestrda ko‘rsatildi', { n: z.qoshilmadi.length }), 'warn');
       } else if (tur === 'pdf') {
         const p = await reestrPdf(x.bytes, x.faylNomi);
-        ber = () => downloadBlob(p.bytes, p.faylNomi, 'application/pdf');
-      } else {
-        hisob = x.bytes;
-        ber = () => downloadBlob(x.bytes, x.faylNomi);
-      }
-      const r = await hujjatTokenBilan({ kompaniyaId, bytes: hisob, hujjat: kalit, sabab: `Ijro reestri: ${obyektNom}`, obyekt: obyektId }, ber);
-      if (r.ok !== true) toast(r.xabar, 'danger');
+        downloadBlob(p.bytes, p.faylNomi, 'application/pdf');
+      } else downloadBlob(x.bytes, x.faylNomi);
     } catch (e) { toast(e instanceof Error ? e.message : t('Fayl yaratilmadi'), 'danger'); }
     finally { setBand(null); }
   };
-  const tugma = (tur: 'xlsx' | 'pdf' | 'zip', nom: string) => {
-    const kalit = tur === 'zip' ? TOKEN_KALITI.toplam : TOKEN_KALITI.reestr;
-    return <button type="button" className="fz-btn min-h-[44px] flex-1" disabled={!kalit || !!band || !bor.length} aria-describedby="toplam-sabab" onClick={() => void yuklab(tur)}>{band === tur ? t('Tayyorlanmoqda…') : t(nom)}</button>;
-  };
+  const tugma = (tur: 'xlsx' | 'pdf' | 'zip', nom: string) => (
+    <button type="button" className="fz-btn min-h-[44px] flex-1" disabled={!!band || !bor.length} onClick={() => void yuklab(tur)}>{band === tur ? t('Tayyorlanmoqda…') : t(nom)}</button>
+  );
 
   return (
     <section className="rounded-md border border-border p-3" data-testid="toplam">
       <p className="mb-2 text-[13px]">{t('To‘plamga {n} ta hujjat va {m} ta fayl kiradi', { n: bor.length, m: fayllar })}.</p>
       <div className="flex flex-wrap gap-2">{tugma('xlsx', 'Reestr (Excel)')}{tugma('pdf', 'Reestr (PDF)')}{tugma('zip', 'To‘plam (ZIP)')}</div>
-      {(!TOKEN_KALITI.reestr || !TOKEN_KALITI.toplam) && <p id="toplam-sabab" className="mt-1 text-[12px] text-text-mute" data-testid="yuklash-sabab">{t(TOKEN_YOQ_SABAB)}</p>}
+      <p className="mt-1 text-[12px] text-text-mute" data-testid="toplam-bepul">{t('Bepul — token yechilmaydi.')}</p>
       <details className="mt-2">
         <summary className="flex min-h-[40px] cursor-pointer items-center text-[13px] underline">{t('Rasmiy reestr ko‘rinishi')}</summary>
         <div className="max-h-[60vh] overflow-auto" data-testid="rasmiy-reestr">

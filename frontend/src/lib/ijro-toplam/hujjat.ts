@@ -3,6 +3,8 @@
  * Reestr faqat tizimdagi yozuvlardan; yo'q qiymat — bo'sh. «Листов» — ZIP yig'ilganda o'qilgan PDF lardan; o'qilmasa bo'sh.
  * Akti yo'q yashirin ishlar va har aktda nima yetishmasligi reestrning o'zida ko'rinadi.
  * ZIP ichiga saqlangan fayllar va mavjud yozuvchilar yasaydigan jurnallar kiradi.
+ * Reestr va to'plam BEPUL (egasi qarori 2026-12-31): token so'ralmaydi. To'plamdagi pullik hujjat faylini /api/hujjat-ol to'lov dalilisiz
+ * bermaydi - bu yerda bepul bo'lib qolmaydi, reestrda «файл не прочитан» deb ko'rinadi.
  */
 import {
   RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, type ImzoNomlar, type RasmiyUstun,
@@ -15,10 +17,6 @@ import { BELGI_NOM, BOLIMLAR, bolimPapkasi, yetishmasMatni, type Yozuv } from '.
 import { hajmMatni, type QamrovIsh } from './qamrov';
 import type { JurnalYasovchi } from './jurnal';
 import { pdfVaraqSoni } from './varaq-soni';
-
-/** Token narxi kalitlari — EGASI QARORI KUTILMOQDA (null: yuklab olish o'chiq, ekranda ko'rinish ishlaydi). Narx qatori qo'shilmaydi. */
-export const TOKEN_KALITI: { reestr: string | null; toplam: string | null } = { reestr: null, toplam: null };
-export const TOKEN_YOQ_SABAB = 'Ijro reestri va topshirish to‘plami uchun token narxi hali belgilanmagan — yuklab olish o‘chiq, ekrandagi reestr ishlaydi';
 
 export type ReestrSarlavha = {
   obyekt: string; loyiha?: string | null; razdel?: string | null; dan?: string | null; gacha?: string | null; sana?: string; imzo?: ImzoNomlar;

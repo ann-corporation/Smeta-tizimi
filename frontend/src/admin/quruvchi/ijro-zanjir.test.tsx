@@ -4,12 +4,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import type { ComponentProps, ReactNode } from 'react';
 
-const m = vi.hoisted(() => ({ qoralama: vi.fn(), toldir: vi.fn(), coverage: vi.fn(), meta: vi.fn(), aosr: vi.fn(), hajm: vi.fn(), toast: vi.fn() }));
+const m = vi.hoisted(() => ({ qoralama: vi.fn(), toldir: vi.fn(), coverage: vi.fn(), meta: vi.fn(), aosr: vi.fn(), hajm: vi.fn(), toast: vi.fn(), yuklab: vi.fn(), token: vi.fn() }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('../../umumiy/kontekst/useRuxsat', () => ({ useRuxsat: () => true }));
 vi.mock('../../umumiy/kontekst/FaqatOqish', () => ({ useFaqatOqish: () => false }));
 vi.mock('../../api/t2-slichitelniy-asos', async (asl) => ({ ...await asl<object>(), aosrQoralamalarYarat: m.qoralama }));
 vi.mock('../../api/t2-aosr-hajm', async (asl) => ({ ...await asl<object>(), bogHajmToldir: m.toldir, aosrBogHajmQatiy: m.hajm, eskiHajmOl: async () => new Map() }));
+vi.mock('../../lib/construction-document-control/export/download-helper', () => ({ downloadBlob: m.yuklab }));
+vi.mock('../../api/t2-token', async (asl) => ({ ...await asl<object>(), tokenSarfla: m.token }));
 vi.mock('../../api/t2-aosr', async (asl) => ({ ...await asl<object>(), sbAosrCoverageOl: m.coverage, sbQatorMetaOl: m.meta }));
 vi.mock('../../api/t2-ijro', async (asl) => ({ ...await asl<object>(), sbAosrV2Ol: m.aosr }));
 vi.mock('../../api/obyekt-imzochi', () => ({ obyektImzochilarOl: async () => ({ ok: false }) }));
@@ -129,11 +131,21 @@ describe('TopshirishKorinish', () => {
     expect(aosr.getAllByTestId('akt-yetishmaydi').map((x) => x.textContent).join('|')).toContain('fakt akt hajmidan ko‘p');
     expect(within(screen.getByTestId('bolim-oraliq')).getAllByTestId('yozuv')).toHaveLength(1);
   });
-  it('rasmiy reestr ko‘rinishida akti yo‘q yashirin ish; yuklash tugmalari egasi qaroriga qadar yopiq', () => {
+  it('rasmiy reestr ko‘rinishida akti yo‘q yashirin ish; reestr va to‘plam bepul yuklanadi (egasi 2026-12-31): token so‘ralmaydi', async () => {
     ichida(<TopshirishKorinish kompaniyaId={1} obyektId={7} obyektNom="Sintetik" tayyor={tayyor()} />);
     fireEvent.click(screen.getByTestId('toplam-tugma'));
     expect(screen.getByTestId('reestr-aktsiz').textContent).toContain('K5 Ish 5 — 3 м3');
-    for (const nom of ['Reestr (Excel)', 'Reestr (PDF)', 'To‘plam (ZIP)']) expect((screen.getByRole('button', { name: nom }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Reestr (Excel)' }));
+    await waitFor(() => expect(m.yuklab).toHaveBeenCalledWith(expect.any(Uint8Array), expect.stringMatching(/\.xlsx$/)));
+    expect(m.token).not.toHaveBeenCalled();
+    for (const nom of ['Reestr (PDF)', 'To‘plam (ZIP)']) await waitFor(() => expect((screen.getByRole('button', { name: nom }) as HTMLButtonElement).disabled).toBe(false));
+  });
+  it('bitta bo‘lim ham rolga yopiq bo‘lsa — to‘plam yig‘ilmaydi, yuklash tugmasi umuman chiqmaydi', () => {
+    const d = tayyor() as unknown as { manbalar: Record<string, unknown> }; d.manbalar.f2 = { ok: false, sabab: 'Bu amal uchun ruxsatingiz yo‘q' };
+    ichida(<TopshirishKorinish kompaniyaId={1} obyektId={7} obyektNom="Sintetik" tayyor={d as unknown as P['tayyor']} />);
+    expect((screen.getByTestId('toplam-tugma') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('toplam-tugma'));
+    expect(screen.queryByRole('button', { name: 'To‘plam (ZIP)' })).toBeNull();
   });
   it('akt hajmlari o‘qilmasa — hajm haqida hech narsa deyilmaydi', () => {
     ichida(<TopshirishKorinish kompaniyaId={1} obyektId={7} obyektNom="Sintetik" tayyor={tayyor({ aosrHajm: null })} />);

@@ -187,7 +187,7 @@ test.describe('Asbob', () => {
 
 test.describe('Akt va ijro reestri', () => {
   test.describe.configure({ retries: 0 }); // qayta urinishda birinchi akt allaqachon bor
-  test('PTO 8 m3 ga akt yozadi (fakt 9): reestrda 1 m3 aktsiz qoladi, prorabga kim yozishi aytiladi, PTO qoralamasi qolganini yopadi', async ({ page, k, S }) => {
+  test('PTO 8 m3 ga akt yozadi (fakt 9): reestrda 1 m3 aktsiz qoladi, PTO qoralamasi qolganini yopadi va to‘plamni bepul yuklaydi', async ({ page, k, S }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(KOM);
     await kir(k, 'K', 'pto', `/admin/aosr?obyekt=${S.o}`);
@@ -216,6 +216,20 @@ test.describe('Akt va ijro reestri', () => {
     await kir(k, 'K', 'pto', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
     await page.getByTestId('qolgan-hajm-akt').first().click();
     await expect(matn(page, /Qolgan hajmga qoralama bor: №/)).toBeVisible(); await expect(page.getByTestId('qolgan-hajm-akt')).toHaveCount(0);
+
+    /* Reestr va to'plam bepul (egasi 2026-12-31): fayl tushadi, token so'rovi umuman ketmaydi. */
+    await page.getByTestId('toplam-tugma').click();
+    for (const [nom, tur] of [['Reestr (Excel)', /\.xlsx$/], ['Reestr (PDF)', /\.pdf$/], ['To‘plam (ZIP)', /\.zip$/]] as const) {
+      const tushdi = page.waitForEvent('download', { timeout: 30_000 });
+      await page.getByRole('button', { name: nom, exact: true }).click();
+      const fayl = await tushdi; expect(fayl.suggestedFilename()).toMatch(tur); expect(statSync(await fayl.path()).size).toBeGreaterThan(2000);
+    }
+    expect(k.javob.filter((j) => /token_sarfla/.test(j.nom)).map((j) => j.nom)).toEqual([]);
     await sog(k);
+
+    /* Hamma bo'limni o'qiy olmaydigan rol to'plamni yig'a olmaydi. */
+    await kir(k, 'K', 'omborchi', `/admin/maydon?tab=topshirish&obyekt=${S.o}`);
+    await expect(page.getByTestId('toplam-tugma')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'To‘plam (ZIP)' })).toHaveCount(0);
   });
 });

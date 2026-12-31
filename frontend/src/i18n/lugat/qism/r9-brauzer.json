@@ -50,5 +50,9 @@
   "Bepul — faqat ekranda": {
     "ru": "Бесплатно — только на экране",
     "en": "Free — on screen only"
+  },
+  "Bepul — token yechilmaydi.": {
+    "ru": "Бесплатно — токены не списываются.",
+    "en": "Free — no tokens are charged."
   }
 }
