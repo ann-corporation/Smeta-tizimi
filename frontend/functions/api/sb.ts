@@ -182,7 +182,7 @@ export const onRequestPost: PagesFunction<{
     if (ilovaRad) return ilovaRad;
 
     if (sess.permissionsByCompany && sess.rol!=='superadmin') {
-      const permission=so.soro?oqishRuxsati({soro:so.soro},String(so.jadval||so.soro)):oqishRuxsati(so);
+      const permission=so.soro?oqishRuxsati({soro:so.soro,bolim:(so as { bolim?: unknown }).bolim},String(so.jadval||so.soro)):oqishRuxsati(so);
       sess={...sess,kompaniyalar:sess.kompaniyalar?.filter(a=>ruxsatBormi(sess!.permissionsByCompany![a.kompaniya_id],permission)&&!muqobilRadmi(permission,sess!.explicitDenialsByCompany?.[a.kompaniya_id]))};
     }
 

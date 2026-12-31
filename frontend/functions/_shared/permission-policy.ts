@@ -124,11 +124,13 @@ export const hajmUstunlari = (ustunlar?: string): string => {
   const q = !s.length || s.includes('*') ? [...HAJM_USTUNLARI] : s.filter(hajmUstuni);
   return (q.length ? q : ['qator_id']).join(',');
 };
+/** Brigada tarkibi (ismlar, pulsiz): dala faktini o'qiydigan yoki tabel yozadigan odam. Kadrlar xodimi brigadani tuzadi, lekin fakt.read yo'q edi (20270303210990). */
+const brigadaOqishi = (b: { soro?: unknown; bolim?: unknown }): string | null => (b.soro === 'maydon_ol_v1' && b.bolim === 'brigadalar' ? 'fakt.read|hr.tabel.write' : null);
 /** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
 /** Har a'zoga ochiq o'qish: javob faqat o'z qatori (hr_men_v1) yoki kompaniya modullari holati. */
 const AZO_OQISHI = new Set(['hr_men_v1', 'modul_holat_v1']);
-export const oqishRuxsati = (b: HajmSoro & { soro?: unknown }, nom = String(b.jadval || b.soro || '')): string =>
-  !b.jadval && AZO_OQISHI.has(String(b.soro ?? '')) ? 'company.read' : hajmOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
+export const oqishRuxsati = (b: HajmSoro & { soro?: unknown; bolim?: unknown }, nom = String(b.jadval || b.soro || '')): string =>
+  !b.jadval && AZO_OQISHI.has(String(b.soro ?? '')) ? 'company.read' : hajmOqishi(b) ?? brigadaOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
@@ -186,9 +188,9 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
   if (api === 'sb' && b.soro === 'hr_taqsim_ol_v1') return 'payroll.read|hr.tabel.write';
   if (api === 'sb' && !b.soro) { const h = hajmOqishi(b); if (h) return h; }
-  if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : muqobilBilan(dataPermission(String(b.jadval || b.soro || ''),false,b));
+  if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : brigadaOqishi(b) ?? muqobilBilan(dataPermission(String(b.jadval || b.soro || ''),false,b));
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.
-  if (api === 'kesh') return keshRpcmi(b.rpc) ? dataPermission(keshAsl(b.rpc), false, b) : 'document.read';
+  if (api === 'kesh') return keshRpcmi(b.rpc) ? muqobilBilan(dataPermission(keshAsl(b.rpc), false, b)) : 'document.read';
   if (api === 'sb-yoz') return writeCommandPermission(String(b.amal || 'qator_tahrir'),b);
   if (api === 'boshqaruv') return method === 'GET' ? 'control.global.read' : 'control.global.write';
   if (api === 'grafik') return method === 'GET' ? 'document.read' : 'project.write';

@@ -15,6 +15,8 @@ on:
       - 'supabase/tests/summa-darvoza-pglite.mjs'
       - 'supabase/tests/yozish-darvoza-pglite.mjs'
       - 'supabase/tests/fayl-yollari-pglite.mjs'
+      - 'supabase/tests/oyna-fayl-pglite.mjs'
+      - 'supabase/tests/oqish-yoli-pglite.mjs'
       - 'supabase/tests/brigadir-doira-pglite.mjs'
       - 'supabase/tests/tolov-oylik-yopiq-pglite.mjs'
       - 'supabase/tests/idora-zanjir-pglite.mjs'
@@ -76,6 +78,12 @@ jobs:
       - name: "Every path that returns a file: nine low roles refused, new path must use the shared check"
         if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
         run: node supabase/tests/fayl-yollari-pglite.mjs
+      - name: "Subcontractor foreman: agreed price closed in ready files, main contractor foreman and PTO unchanged"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/oyna-fayl-pglite.mjs
+      - name: "Accountant reads the object tree, HR reads crews, nobody else gains anything"
+        if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
+        run: node supabase/tests/oqish-yoli-pglite.mjs
       - name: "Crew leader: bonus, penalty and timesheet only for own crew"
         if: ${{ !cancelled() && env.PGLITE_DIR != '' }}
         run: node supabase/tests/brigadir-doira-pglite.mjs

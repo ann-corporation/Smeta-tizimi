@@ -35,6 +35,8 @@ const kecha = (sana: string) => new Date(Date.parse(`${sana}T00:00:00Z`) - 86_40
 
 export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodimlarJavob }) {
   const yozadi = useRuxsat('hr.tabel.write');
+  /* Naryad smetadan quriladi va smeta.read so'raydi: kadrlar xodimi faqat brigada tarkibini yuritadi. */
+  const naryadOqiydi = useRuxsat('smeta.read');
   const [brigadalar, setBrigadalar] = useState<MBrigada[] | null>(null);
   const [kadrlar, setKadrlar] = useState<MKadr[]>([]);
   const [xato, setXato] = useState('');
@@ -55,12 +57,13 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
     setXato(''); setBrigadalar(r.brigadalar.filter((b) => b.holat === 'faol')); setKadrlar(r.kadrlar);
   }, [kid]);
   const naryadYukla = useCallback(async () => {
+    if (!naryadOqiydi) return;
     const royxat = await naryadlarOl(kid, { limit: 60 });
     if (!royxat) { setNaryadXato(true); setNaryadlar([]); return; }
     const hammasi = await Promise.all(royxat.filter((n) => n.holat !== 'bekor').map((n) => naryadOl(kid, n.id)));
     setNaryadXato(hammasi.some((n) => !n));
     setNaryadlar(hammasi.filter((n): n is Naryad => !!n));
-  }, [kid]);
+  }, [kid, naryadOqiydi]);
   const taqsimYukla = useCallback(async () => {
     const r = await hrTaqsimOl(kid);
     if (r.ok === false) { const yoq = (r as { code?: string }).code === 'FUNKSIYA_YOQ'; setTaqsimlar(yoq ? null : undefined); setTaqsimXato(!yoq); return; }
@@ -162,14 +165,14 @@ export function HrBrigada({ kid, oy, d }: { kid: number; oy: string; d: HrXodiml
               )}
             </div>
           </section>
-          <YangiNaryad key={`n${b.id}`} kid={kid} oy={oy} d={d} b={b} naryadlar={naryadlar} naryadXato={naryadXato} onYaratildi={naryadYukla} />
-          <section className="flex flex-col gap-2">
+          {naryadOqiydi && <YangiNaryad key={`n${b.id}`} kid={kid} oy={oy} d={d} b={b} naryadlar={naryadlar} naryadXato={naryadXato} onYaratildi={naryadYukla} />}
+          {naryadOqiydi && <section className="flex flex-col gap-2">
             <h3 className="text-[14px] font-semibold text-text">{t('Naryadlar va taqsimot')}</h3>
             {naryadXato && <div className="text-[12px] text-warn">{t('Ba’zi naryadlar o‘qilmadi: ro‘yxat to‘liq emas.')}</div>}
             {naryadlar && brigadaNaryadlari.length === 0 && <div className="text-[13px] text-text-dim">{t('Bu brigadaga naryad hali yo‘q.')}</div>}
             {taqsimXato && <div className="text-[12px] text-warn">{t('Saqlangan taqsimotlar o‘qilmadi: hozir saqlab bo‘lmaydi. Sahifani yangilang.')}</div>}
             {taqsimlar !== undefined || taqsimXato ? brigadaNaryadlari.map((n) => { const s = taqsimlar?.find((x) => x.naryad_id === n.id); return <Taqsimot key={`${n.id}:${s?.versiya ?? 0}`} kid={kid} n={n} b={b} saqlangan={s} rejim={taqsimlar === null ? 'qurilma' : taqsimXato ? 'yopiq' : yozadi && pulKoradi ? 'server' : 'yopiq'} onSaqlandi={taqsimYukla} obyektNom={d.obyektlar.find((o) => o.id === n.obyekt_id)?.nom ?? n.obyekt_nom ?? ''} />; }) : null}
-          </section>
+          </section>}
         </>
       )}
     </div>
