@@ -12,7 +12,7 @@ export type Navbat = {
   amal?: 'texnik' | 'yakuniy' | 'tuzat' | 'tolov' | null; mening_navbatim?: boolean;
   kutilmoqda_kompaniya_id?: number | null; kutilmoqda_nom?: string | null; nomidan_nom?: string | null;
   ish?: ObyektIshi; soni?: number;
-  texnik_qaror?: 'qabul' | 'tuzatish' | 'rad' | null; texnik_izoh?: string | null; resurs?: string; sana?: string | null;
+  texnik_qaror?: 'qabul' | 'tuzatish' | 'rad' | null; texnik_izoh?: string | null; resurs?: string; sana?: string | null; qamrov_id?: number;
 };
 
 /** Obyektdagi kundalik ish (server 20270220130000): qaror mavjud sahifada chiqariladi. */
@@ -42,6 +42,8 @@ export function kartaHavolasi(k: Pick<Karta, 'manba_jadval' | 'manba_id'> & { na
     /* Tasdiq kutayotgan F-2 (manba_id = akt). */
     case 't2_akt': return `/admin/f2-tarix?obyekt=${k.obyekt_id ?? ''}`;
     case 't2_izoh': return '/admin/taqdimlar';
+    /* Subpudrat akti foizini tuzatish: javob kelishuvning «Hisob-kitob» qismida beriladi. */
+    case 't2_sub_akt_tuzatish': return k.navbat?.qamrov_id ? `/admin/subpudrat?bolim=kelishuv&id=${k.navbat.qamrov_id}` : '/admin/subpudrat';
     default: return '/admin/bugun';
   }
 }

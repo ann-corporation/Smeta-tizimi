@@ -102,11 +102,8 @@ To'lov buyurtmachi to'loviga bog'liq emas; har bo'g'inda o'z QQS i; akt summasi 
 6. Ayirilgan avans **akt qabul qilingan kuni qotadi**, faqat shu kungacha berilgan avansdan (§6). Aktdan keyin kiritilgan avans, orqa sana bilan bo'lsa ham, keyingi aktdan ayiriladi.
 7. Ikkala kompaniyada ham a'zo odam **o'z subpudrat aktini o'zi qabul qilmaydi**: `t2_sub_akt_qaror_v1` `OZ_AKT_QABUL` qaytaradi va kim qabul qila olishini aytadi; hech kim bo'lmasa a'zo qo'shishni so'raydi. Qaytarish ochiq. Aktni yozgan yoki yuborgan odam keyin subpudratchidan chiqib ketgan bo'lsa ham qabul qila olmaydi. Usul F-2 dagi bilan bir xil (20270303180000).
 
-Ma'lum cheklov: foiz xato yozilib, shu foiz bilan akt qabul qilinsa, foizni keyin tuzatish o'sha aktni o'zgartirmaydi. Ekran saqlashdan oldin foizni shartnoma bilan solishtirishni so'raydi. To'lov qo'lda kiritiladi, ya'ni xato foiz pulni o'zi ko'chirmaydi; kam ayirilgan avans qoldiqda turadi va keyingi aktlardan ayiriladi, ushlanma summasi esa o'sha aktda xato qoladi.
-F-2 dagi tuzatish yo'llari bunga yaramaydi (31.12.2026 da sinab ko'rildi):
-* **Storno** (manfiy qatorli F-2) hajmni qaytaradi, foiz esa akt qatorida emas, shartnomada turadi. Subpudrat akti manfiy hajmni qabul ham qilmaydi: `t2_sub_f2_yubor_v1` `F2_KELISHUVGA_MOS_EMAS` (`HAJM`) qaytaradi, jadvalda `hajm > 0` sharti bor.
-* **Tuzatuvchi F-2** (`t2_akt_correction_create_v1`) yangi akt bo'lib yuboriladi, eskisi esa qabul qilinganicha hajmni band qilib turadi: `HAJM_ORTIQ`.
-* Yo'l ochish uchun qabulda yozilgan fakt, xarajat, qarz va avans muhrining hammasiga teskari yozuv kerak. Bu yangi pul qoidasi, alohida ish.
+Foiz xato yozilib, shu foiz bilan akt qabul qilingan bo'lsa, shartnoma foizini keyin tuzatish o'sha aktni o'zgartirmaydi. Aktning o'zi **tuzatish akti** bilan tuzatiladi (§10).
+F-2 dagi storno va tuzatuvchi F-2 bunga yaramaydi: ular hajmni qaytaradi (`HAJM`, `HAJM_ORTIQ`), foiz esa akt qatorida emas, shartnomada turadi.
 Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir_v1`) `QATOR_BAND` deb rad etadi, bo'lish kelishuv orqali qilinadi.
 
 ## 9. Sinov
@@ -114,3 +111,25 @@ Ma'lum cheklov: bo'lib berilgan qatorni eski «tez topshirish» (`t2_sub_topshir
 `supabase/tests/sub-zanjir-oyna-pglite.mjs`: 5 kompaniya (A-B-C-D-E), kasr hajmlar, qayta yuborish va qabul, tuzatish, halqa va chuqurlik, qatorni bo'lish, qo'shimcha kelishuv, hamma o'qish funksiyasida narx va nom siri, ushlanma, avans zachoti (foiz, qoldiq chegarasi, tartib, takror, noma'lum shartlar), subpudratchi prorabi.
 `frontend/functions/_shared/oyna-narx.test.ts`, `oyna-narx-royxat.test.ts`: shlyuz uchidan uchigacha, ruxsat ro'yxatining to'liqligi, prorab, PTO, rahbar, alohida ruxsatli prorab.
 `frontend/functions/api/sb-ikki-filtr.test.ts`: ikki joyda ikki xil obyekt yuborilganda begona kompaniya puli chiqmaydi.
+`supabase/tests/sub-akt-tuzatish-pglite.mjs`: tuzatish akti (§10), shu jumladan 160 qadamli tasodifiy aralash holatlar. Muhit: `supabase/tests/fixtures/sub-oyna-muhit.mjs`.
+
+## 10. Aktdagi xato foizni tuzatish akti
+
+Migratsiya: `20270304140000_t2_sub_akt_tuzatish_v1.sql`, **qo'llanmagan**, 20270303190000 ustiga. Jadval `t2_sub_akt_tuzatish`; ekran `AktTuzatish.tsx` (ikkala tomonda «Hisob-kitob»); shlyuz amallari `sub_tuzatish_yubor`, `sub_tuzatish_javob`.
+
+1. Qabul qilingan akt, uning muhrlari, fakt, xarajat, qarz asosi va to'lov qatorlari **o'zgarmaydi**. Tuzatish akti faqat to'g'ri foizni, farqni va sababini olib yuradi. Bitta aktga ketma-ket bir nechta tuzatish bo'lishi mumkin, ochiq turgani bittadan oshmaydi.
+2. Istalgan firma yuboradi, **ikkinchisi** tasdiqlaydi yoki sababi bilan rad etadi; yuborgan firma qaytarib oladi. Yuborgan odam va yuborgan firmaning a'zosi tasdiqlay olmaydi (`OZ_TUZATISH_QABUL`). Huquq foiz yozish bilan bir xil: `financial.write` (PTO va prorab yozmaydi ham, ko'rmaydi ham).
+3. Yuborishdan oldin «oldin / keyin» ko'rsatiladi. U taxmin emas: tuzatish ichki tranzaksiyada qo'llanadi, ekran yadrosi o'qiladi va qaytariladi. Tasdiqda qayta hisoblanadi; orada biror raqam o'zgargan bo'lsa tuzatish eskiradi (`TUZATISH_ESKIRGAN`) va qayta yuboriladi.
+4. Ushlanma: to'g'ri foizda, QQS siz summadan. Avans: to'g'ri foizda, lekin akt qabul qilingan paytda bor bo'lgan avansdan (6-qoida) va hozirgi avans qoldig'idan oshmaydi. **Boshqa birorta aktning ayirmasi qimirlamaydi** (server tasdiqda buni tekshiradi, aks holda amal bekor bo'ladi).
+5. Qarz (akt summasi) o'zgarmaydi: foiz uni emas, qancha qismi hozir to'lanishini belgilaydi. `to'lanadi = akt (QQS bilan) - ushlanma - avans`.
+6. Pul ko'chirilmaydi. Yangi «to'lanadi» aktga to'langandan kam bo'lsa, ortiqcha summa yuborishdan oldin ko'rsatiladi.
+7. Buxgalteriya jurnali: farq tuzatish tasdiqlangan **kuni** yoziladi, eski oyga tegilmaydi. Tuzatish akti bor shartnomada jurnal aktlarning ayirmasini shartnomaning hozirgi foizidan emas, muhrdan oladi, ya'ni ekran bilan bir xil. Tuzatish akti yo'q shartnomada jurnal aynan avvalgidek.
+8. Tuzatilmaydi: foizi umuman yozilmagan akt (`FOIZ_YOZILMAGAN`: u shartnomada yoziladi va aktga ham kuchga kiradi), hisobi noma'lum akt (`HISOB_NOMALUM`), bir nechta kelishuvga umumiy shartnoma (`SHARTNOMA_UMUMIY`), kelishuvsiz topshirilgan ish akti. QQS foizi ham bu yerda tuzatilmaydi: u hisob-fakturani ham o'zgartiradi.
+
+### Ikki xil javobi bor qoidalar (xavfsizrog'i qurilgan, egasi hal qiladi)
+
+| Savol | Hozir qurilgani | Boshqa yo'l |
+|---|---|---|
+| To'g'ri foiz bo'yicha ko'proq avans ayirilishi kerak edi, lekin uni keyingi aktlar olib bo'lgan | Faqat hozirgi qoldiq qo'shiladi, keyingi aktlar o'zgarmaydi | Keyingi aktlarni ham qayta hisoblash |
+| Tuzatishdan keyin aktga ortiqcha to'langan bo'lib qoldi | Summasi ko'rsatiladi, pul yozilmaydi: firmalar o'zlari kelishadi | Keyingi aktning «to'lanadi»sidan avtomatik ayirish |
+| Jurnal hamma shartnomada muhrga o'tsinmi | Yo'q, faqat tuzatish akti bor shartnomada | Hamma subpudrat shartnomasida |

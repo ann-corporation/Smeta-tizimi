@@ -50,13 +50,14 @@ export function ShartlarXulosa({ s }: { s: Shartlar | null | undefined }) {
 }
 
 /** Bitta qabul qilingan akt: ushlangan summa, ayirilgan avans, to'lanadigan summa va shu aktga bog'langan to'lov. */
-export function AktUshlanma({ a, s }: { s?: Shartlar | null; a: Pick<HkAkt, 'holat' | 'ushlanma' | 'tolangan_aktga_qqs_bilan' | 'avans_zachet' | 'tolanadi_qqs_bilan' | 'tolanadi_sabab'> }) {
+export function AktUshlanma({ a, s }: { s?: Shartlar | null; a: Pick<HkAkt, 'holat' | 'ushlanma' | 'tolangan_aktga_qqs_bilan' | 'avans_zachet' | 'tolanadi_qqs_bilan' | 'tolanadi_sabab' | 'tuzatishlar'> }) {
   if (a.holat === 'qabul' && a.tolanadi_sabab === 'BOSHQA_SHARTNOMA') return <span className="w-full text-[12px] text-text-mute">{t('Bu akt boshqa shartnoma bo‘yicha qabul qilingan, hisobi o‘sha shartnomada')}</span>;
   if (a.holat !== 'qabul' || !a.ushlanma) return null;
   const u = a.ushlanma;
   const z = a.avans_zachet;
-  // Shartnoma foizi keyin almashgan: akt o'zi qabul qilingandagi foizda turibdi.
-  const eski = (akt: number | null | undefined, hozir: number | null | undefined) => akt != null && s != null && akt !== hozir && <> ({t('{f}%, akt qabul qilingandagi foiz', { f: akt })})</>;
+  const tuzatilgan = a.tuzatishlar?.some((x) => x.holat === 'qabul');
+  // Shartnoma foizi keyin almashgan: akt o'zi qabul qilingandagi foizda turibdi (yoki tuzatish akti bilan tuzatilgan).
+  const eski = (akt: number | null | undefined, hozir: number | null | undefined) => akt != null && s != null && akt !== hozir && <> ({tuzatilgan ? t('{f}%, tuzatilgan akt foizi', { f: akt }) : t('{f}%, akt qabul qilingandagi foiz', { f: akt })})</>;
   return (
     <span className="w-full text-[12px] text-text-mute" data-testid="akt-ushlanma">
       {u.holat !== 'yoq' && <>{t('Ushlanma')}{eski(u.foiz, s?.retention_foiz)}: {u.summa_qqs_siz == null ? t('noma‘lum') : <><Money value={u.summa_qqs_siz} /> {t('(QQS siz)')}</>}

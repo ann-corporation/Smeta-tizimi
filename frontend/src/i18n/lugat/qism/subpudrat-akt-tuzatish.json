@@ -1,0 +1,126 @@
+{
+  "Akt o‘zi o‘zgarmaydi. Farq alohida tuzatish aktiga yoziladi va ikkinchi firma tasdiqlagach kuchga kiradi.": {
+    "ru": "Сам акт не меняется. Разница записывается в отдельный акт исправления и вступает в силу после подтверждения второй стороной.",
+    "en": "The act itself does not change. The difference goes into a separate correction act and takes effect once the other company confirms it."
+  },
+  "Aktdagi foiz allaqachon shunday.": {
+    "ru": "В акте уже такой процент.",
+    "en": "The act already has this percent."
+  },
+  "Aktdagi foizni tuzatish": {
+    "ru": "Исправить процент в акте",
+    "en": "Correct the percent in this act"
+  },
+  "Avansning bir qismi keyingi aktlarda ayirib bo‘lingan, shuning uchun faqat hozirgi qoldiq qo‘shiladi.": {
+    "ru": "Часть аванса уже удержана в следующих актах, поэтому добавится только текущий остаток.",
+    "en": "Part of the advance has already been deducted in later acts, so only the current balance is added."
+  },
+  "Ayirilgan avans (QQS bilan)": {
+    "ru": "Удержанный аванс (с НДС)",
+    "en": "Advance deducted (incl. VAT)"
+  },
+  "Bu aktga ortiqcha to‘langan bo‘lib qoladi": {
+    "ru": "По этому акту получится переплата",
+    "en": "This act will be overpaid by"
+  },
+  "Foiz 0 dan 100 gacha bo‘lishi kerak.": {
+    "ru": "Процент должен быть от 0 до 100.",
+    "en": "The percent must be between 0 and 100."
+  },
+  "Foizni tuzatish akti № {n}": {
+    "ru": "Акт исправления процента № {n}",
+    "en": "Percent correction act No. {n}"
+  },
+  "Hisoblab ko‘rish": {
+    "ru": "Рассчитать",
+    "en": "Preview"
+  },
+  "Ikkinchi tomon tasdig‘i kutilmoqda": {
+    "ru": "Ожидается подтверждение второй стороны",
+    "en": "Waiting for the other company to confirm"
+  },
+  "Pul o‘zi qaytmaydi: qaytarish yoki keyingi aktda hisobga olishni o‘zingiz kelishasiz.": {
+    "ru": "Деньги сами не вернутся: о возврате или зачёте в следующем акте стороны договариваются сами.",
+    "en": "The money does not move by itself: agree on a refund or on offsetting it in the next act."
+  },
+  "Sizning tasdig‘ingiz kutilmoqda": {
+    "ru": "Ожидается ваше подтверждение",
+    "en": "Waiting for your confirmation"
+  },
+  "To‘g‘ri avans foizi, %": {
+    "ru": "Правильный процент аванса, %",
+    "en": "Correct advance percent, %"
+  },
+  "To‘g‘ri ushlanma foizi, %": {
+    "ru": "Правильный процент удержания, %",
+    "en": "Correct retention percent, %"
+  },
+  "To‘lanadi (QQS bilan)": {
+    "ru": "К оплате (с НДС)",
+    "en": "To pay (incl. VAT)"
+  },
+  "Ushlanma (QQS siz)": {
+    "ru": "Удержание (без НДС)",
+    "en": "Retention (excl. VAT)"
+  },
+  "Yangi foiz bo‘yicha ayirma": {
+    "ru": "Удержание аванса по новому проценту",
+    "en": "Deduction at the new percent"
+  },
+  "hozir {f}%": {
+    "ru": "сейчас {f}%",
+    "en": "now {f}%"
+  },
+  "shartnomada yozilmagan": {
+    "ru": "в договоре не указан",
+    "en": "not set in the contract"
+  },
+  "Akt foizini rahbar, direktor yoki buxgalter tuzatadi.": {
+    "ru": "Процент в акте исправляет руководитель, директор или бухгалтер.",
+    "en": "The percent in an act is corrected by a manager, director or accountant."
+  },
+  "Akt hisobining bir qismi noma‘lum. Avval foizlar, avans va qaytarilgan pul yozuvlarini to‘ldiring.": {
+    "ru": "Часть расчёта по акту неизвестна. Сначала заполните проценты, аванс и возвраты.",
+    "en": "Part of this act's calculation is unknown. Fill in the percents, advance and refund records first."
+  },
+  "Bu aktga javob kutayotgan tuzatish bor. Avval unga javob berilsin.": {
+    "ru": "По этому акту уже есть исправление, ожидающее ответа. Сначала ответьте на него.",
+    "en": "This act already has a correction waiting for an answer. Answer that one first."
+  },
+  "Bu foiz shartnomada hali yozilmagan. Uni shartnoma foizlarida yozing, aktga ham kuchga kiradi.": {
+    "ru": "Этот процент ещё не указан в договоре. Укажите его в процентах договора, он применится и к акту.",
+    "en": "This percent is not set in the contract yet. Set it in the contract percents and it will apply to the act too."
+  },
+  "Bu tuzatish hech qaysi summani o‘zgartirmaydi.": {
+    "ru": "Это исправление не меняет ни одной суммы.",
+    "en": "This correction does not change any amount."
+  },
+  "Bu tuzatishga javob berib bo‘lingan. Sahifani yangilang.": {
+    "ru": "На это исправление уже ответили. Обновите страницу.",
+    "en": "This correction has already been answered. Refresh the page."
+  },
+  "Faqat qabul qilingan akt tuzatiladi.": {
+    "ru": "Исправить можно только принятый акт.",
+    "en": "Only an accepted act can be corrected."
+  },
+  "O‘zingiz yuborgan tuzatishni o‘zingiz tasdiqlay olmaysiz.": {
+    "ru": "Нельзя подтвердить собственное исправление.",
+    "en": "You cannot confirm your own correction."
+  },
+  "Shartnoma bir nechta kelishuvga bog‘langan: tuzatishni bu yerda hisoblab bo‘lmaydi.": {
+    "ru": "Договор привязан к нескольким соглашениям: исправление здесь рассчитать нельзя.",
+    "en": "The contract is linked to several agreements, so the correction cannot be calculated here."
+  },
+  "To‘lov holati sizga ochilmagan. Tuzatishni bosh pudratchi yuboradi.": {
+    "ru": "Состояние оплаты вам не открыто. Исправление отправляет генподрядчик.",
+    "en": "Payment status is not open to you. The general contractor sends the correction."
+  },
+  "Tuzatish yuborilgandan keyin hisob o‘zgargan. U yopildi, yangi raqamlar bilan qayta yuboring.": {
+    "ru": "После отправки исправления расчёт изменился. Оно закрыто, отправьте заново с новыми цифрами.",
+    "en": "The calculation changed after the correction was sent. It is closed; send it again with the new figures."
+  },
+  "{f}%, tuzatilgan akt foizi": {
+    "ru": "{f}%, исправленный процент акта",
+    "en": "{f}%, corrected percent of this act"
+  }
+}
