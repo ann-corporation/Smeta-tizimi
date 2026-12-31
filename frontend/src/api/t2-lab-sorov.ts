@@ -145,16 +145,20 @@ export const protokolYukla = (k: number, p: ProtokolYuklash) =>
 /** O'z laboratoriyasi protokoli (taqdim va pul yo'q): reestrga yoziladi, «mos» bo'lsa ish qatori bo'yicha aktga o'zi ilova bo'ladi. */
 export const ozProtokolYoz = (k: number, p: { obyektId: number; sinovTuri: string; namunaId?: number | null; kun?: 7 | 28 | null; aosrId?: number | null; natija: 'mos' | 'mos_emas'; protokolRaqam: string; protokolSana: string;
   xulosa?: string; konstruksiya?: string; maydon: Record<string, string | number>; documentIds: number[]; operationId: string }) =>
-  yoz<{ id: number; aosr_id: number | null; aosr_raqam?: string | null; qayta?: boolean }>('oz_protokol', k, {
+  yoz<{ id: number; aosr_id: number | null; aosr_raqam?: string | null; aosr_sabab?: IlovaSababi | 'bir_nechta' | null; qayta?: boolean }>('oz_protokol', k, {
     obyekt_id: p.obyektId, sinov_turi: p.sinovTuri, namuna_id: p.namunaId ?? null, kun: p.kun ?? null, aosr_id: p.aosrId ?? null, natija: p.natija, protokol_raqam: p.protokolRaqam, protokol_sana: p.protokolSana,
     xulosa: p.xulosa || null, konstruksiya: p.konstruksiya || null, maydon: p.maydon, document_ids: p.documentIds, operation_id: p.operationId,
   });
 
 /* ───── Protokol → АОСР ilovasi (20270303203000): akt egasi ko'radi, uzadi, bir nechta akt mos kelsa bittasini tanlaydi ───── */
-type IlovaAsos = { protokol_id: number; raqam: string | null; sana: string | null; konstruksiya: string | null };
+/** Protokolning bitta varag'i (mavjud hujjat reestri id si). */
+export type Varaq = { document_id: number; fayl: string | null };
+/** Nega protokol aktga o'zi ulanmadi. sana_tashqari va yopiq - ulab bo'lmaydi; qolganini akt egasi hal qiladi. */
+export type IlovaSababi = 'sana_tashqari' | 'sana_nomalum' | 'ish_boshqa' | 'tasdiqlangan' | 'yopiq';
+type IlovaAsos = { protokol_id: number; raqam: string | null; sana: string | null; konstruksiya: string | null; varaqlar?: Varaq[] };
 export type AosrIlova = {
-  yoza_oladi: boolean; ilovalar: Array<IlovaAsos & { aosr_id: number; aosr_raqam: string | null; ish_nomi: string | null }>;
-  takliflar: Array<IlovaAsos & { aktlar: Array<{ id: number; raqam: string | null; sana: string | null; ish_nomi: string | null }> }>;
+  yoza_oladi: boolean; ilovalar: Array<IlovaAsos & { aosr_id: number; aosr_raqam: string | null; ish_nomi: string | null; sabab?: IlovaSababi | null }>;
+  takliflar: Array<IlovaAsos & { namuna_sana?: string | null; aktlar: Array<{ id: number; raqam: string | null; sana: string | null; ish_nomi: string | null; boshlanish_sana?: string | null; tugash_sana?: string | null; sabab?: IlovaSababi | null }> }>;
 };
 export const aosrIlovaOl = async (k: number, obyektId: number): Promise<LabJavob<AosrIlova>> => {
   const r = await oqi<AosrIlova>('aosr_ilova', k, { obyekt_id: obyektId });

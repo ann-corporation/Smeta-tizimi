@@ -43,17 +43,18 @@ await q(`insert into t2_shartnoma_bog(shartnoma_id, obyekt_id, holat) values ($1
 const qator = async (o, nom, k = K, b = 'м3') => (await one(`insert into t2_qator(obyekt_id, kompaniya_id, tur, kod, nom, birlik, hajm, narx, summa) values ($1, $2, 'bl', 'E1', $3, $4, 10, 98765, 987650) returning id`, [o, k, nom, b])).id;
 const Q1 = await qator(O1, 'Бетонирование фундамента В25'), Q2 = await qator(O1, 'Бетонирование колонн В30'), Q3 = await qator(O1, 'MAXFIY-SMETA-ISHI', K, 'м2'), Q4 = await qator(O2, 'YASHIRIN бетон'), QB = await qator(OB, 'Begona бетон', B);
 const Q5 = await qator(O1, 'Бетонирование стен'), Q6 = await qator(O1, 'Бетонирование плиты');
-const akt = async (o, ids, raqam, k = K, holat = 'yangi') => {
-  const a = (await one(`insert into t2_aosr(kompaniya_id, obyekt_id, raqam, ish_nomi, holat, tur, sana) values ($1, $2, $3, $4, $5, 'aosr', current_date) returning id`, [k, o, raqam, `Akt ishi ${raqam}`, holat])).id;
+/** davr - ish davri [boshlanish, tugash]; sinov betoni kun(-30) da quyilgan, shuning uchun sukut bo'yicha mos keladi. */
+const akt = async (o, ids, raqam, k = K, holat = 'yangi', davr = [kun(-40), kun(-1)]) => {
+  const a = (await one(`insert into t2_aosr(kompaniya_id, obyekt_id, raqam, ish_nomi, holat, tur, sana, boshlanish_sana, tugash_sana) values ($1, $2, $3, $4, $5, 'aosr', $8, $6, $7) returning id`, [k, o, raqam, `Akt ishi ${raqam}`, holat, davr[0], davr[1], davr[1] ?? kun(0)])).id;
   for (const i of ids) await q(`insert into t2_aosr_bog(aosr_id, qator_id, kompaniya_id) values ($1, $2, $3)`, [a, i, k]); return a;
 };
 let dn = 900000;
 const hujjat = async (k, st = 'stored') => { dn++; await q(`insert into t2_document_registry(id, kompaniya_id, document_type, status, canonical_storage_status, original_filename, mime_type) values ($1, $2, 'lab_protokol', 'active', $3, 'p.pdf', 'application/pdf')`, [dn, k, st]); return dn; };
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 /** Haqiqiy yo'l: pudratchi obyektga taklif qiladi, laboratoriya rahbari qabul qiladi. */
-const ulan = async (labBoss, lab, obs, inn) => {
+const ulan = async (labBoss, lab, obs, inn, rol = 'laboratoriya') => {
   const kod = hash('kod' + U());
-  const t = await rpc('t2_kompaniya_taklif_yarat_v2', { p_actor_id: P.boss, p_kompaniya_id: K, p_shartnoma_tomon_id: null, p_inn: null, p_nom: 'Lab', p_taklif_rol: 'pudratchi', p_qabul_rol: 'laboratoriya', p_muddat_kun: 7, p_kod_xesh: kod, p_obyekt_idlar: obs, p_shartnoma_id: null, p_operation_id: U() });
+  const t = await rpc('t2_kompaniya_taklif_yarat_v2', { p_actor_id: P.boss, p_kompaniya_id: K, p_shartnoma_tomon_id: null, p_inn: null, p_nom: 'Lab', p_taklif_rol: 'pudratchi', p_qabul_rol: rol, p_muddat_kun: 7, p_kod_xesh: kod, p_obyekt_idlar: obs, p_shartnoma_id: null, p_operation_id: U() });
   assert.equal(t.ok, true, JSON.stringify(t));
   const r = await rpc('t2_kompaniya_taklif_qabul_v1', { p_actor_id: labBoss, p_kod_xesh: kod, p_rejim: 'mavjud', p_mavjud_kompaniya_id: lab, p_nom: null, p_inn: inn, p_telefon: null, p_operation_id: U() });
   assert.equal(r.ok, true, JSON.stringify(r)); return { id: t.id, doira: t.doira };
@@ -94,8 +95,8 @@ assert.equal((await natija(A.boss, LA, eskiS.id, 30)).ok, true);
 assert.deepEqual(await bogAkt(await kozgu(eskiS.id)), []);
 ok('oldin: ish qatori ma\'lum bo\'lsa ham protokol aktga ulanmaydi');
 
-const FN = ['_t2_lab_rol_ok', 't2_lab_sorov_royxat_v1', 't2_lab_sorov_tafsilot_v1', 't2_lab_ish_v1', 't2_lab_beton_fakt_v1', 't2_lab_sorov_natija_v1'];
-const tariflar = async () => Promise.all(FN.map(async (f) => (await q(`select md5(pg_get_functiondef(oid)) d from pg_proc where proname = $1`, [f])).map((x) => x.d).join()));
+const FN = ['t2_lab_sozlama_saqla_v1', '_t2_tomon_lab_fayl_biriktir_v1', 't2_nazorat_aosr_korik_v1', 't2_nazorat_qabul_v1', 't2_tomon_hujjat_ol_v1', '_t2_lab_rol_ok', 't2_lab_sorov_royxat_v1', 't2_lab_sorov_tafsilot_v1', 't2_lab_ish_v1', 't2_lab_beton_fakt_v1', 't2_lab_sorov_natija_v1'];
+const tariflar = async () => [...await Promise.all(FN.map(async (f) => (await q(`select md5(pg_get_functiondef(oid)) d from pg_proc where proname = $1`, [f])).map((x) => x.d).join())), (await one(`select pg_get_viewdef('t2_lab_protokol_reestr'::regclass) d`)).d];
 const T0 = await tariflar();
 await db.exec(mig()); await db.exec(mig());
 const acc = (await db.exec(mig('.acceptance'))).at(-1).rows; assert.deepEqual(acc.filter((x) => !x.ok), []);
@@ -189,6 +190,114 @@ const p8 = await ozProtokol(P.laborant, K, O1, { qator: Q8 }); assert.equal(p8.a
 assert.equal((await ilova(P.pto, O1)).takliflar.some((x) => x.protokol_id === p8.id), true);
 ok('PTO tasdiqlagan (hali imzolanmagan) aktga ham o\'zi ulanmaydi - faqat taklif');
 
+// ───── 3a. Sana: namuna akt davridan bo'lmasa o'zi ulanmaydi; noma'lum sana «mos» deb olinmaydi ─────
+const taklif = async (pid, o = O1) => (await ilova(P.pto, o)).takliflar.find((x) => x.protokol_id === pid);
+const tahrir = (id, b, t) => q(`update t2_aosr set boshlanish_sana = $2, tugash_sana = $3 where id = $1`, [id, b, t]);
+const Q12 = await qator(O1, 'Бетон опор'); const A12 = await akt(O1, [Q12], 'A12', K, 'yangi', [kun(-400), kun(-380)]); const eskiA12 = await aktHolat(A12);
+const p12 = await ozProtokol(P.laborant, K, O1, { qator: Q12 });
+assert.deepEqual([p12.ok, p12.aosr_id, p12.aosr_sabab, await bogAkt(p12.id)], [true, null, 'sana_tashqari', []]);
+assert.deepEqual((await taklif(p12.id)).aktlar.map((x) => [x.id, x.sabab, x.boshlanish_sana, x.tugash_sana]), [[Number(A12), 'sana_tashqari', kun(-400), kun(-380)]]);
+assert.equal((await taklif(p12.id)).namuna_sana, kun(-30));
+const rad12 = await ilovaYoz(P.pto, p12.id, A12, 'ula'); assert.equal(rad12.code, 'SANA_TASHQARI'); assert.match(rad12.error, /boshqa davr/);
+const p12b = await ozProtokol(P.laborant, K, O1, { aosr: A12 });
+assert.deepEqual([p12b.ok, p12b.aosr_id, p12b.aosr_sabab, await bogAkt(p12b.id), await taklif(p12b.id)], [true, null, 'sana_tashqari', [], undefined]);
+await q(`delete from t2_aosr_bog where aosr_id = $1`, [A12]); await q(`insert into t2_aosr_bog(aosr_id, qator_id, kompaniya_id) values ($1, $2, $3)`, [A12, Q12, K]);
+assert.deepEqual(await bogAkt(p12.id), []); assert.deepEqual(await aktHolat(A12), eskiA12);
+ok('boshqa davr akti: laborant tanlasa ham, trigger orqali ham, PTO bossa ham ulanmaydi; sababi va sanalari ko\'rinadi, protokol saqlanadi');
+const A12b = await akt(O1, [Q12], 'A12b'); assert.deepEqual(await bogAkt(p12.id), [Number(A12b)]);
+ok('shu ishning o\'z davridagi akti tuzilganda protokol unga o\'zi ulanadi (boshqa davr akti xalaqit bermaydi)');
+
+const Q13 = await qator(O1, 'Бетон площадки'); const A13 = await akt(O1, [Q13], 'A13', K, 'yangi', [kun(-40), kun(-25)]);
+const p13 = await ozProtokol(P.laborant, K, O1, { qator: Q13 }); assert.deepEqual([p13.aosr_id, p13.aosr_sabab], [Number(A13), null]);
+ok('28 kunlik protokol akt davri va akt sanasidan keyin chiqsa ham ulanadi: quyilgan sana solishtiriladi');
+
+const Q14 = await qator(O1, 'Бетон ростверка'); const A14 = await akt(O1, [Q14], 'A14', K, 'yangi', [null, null]);
+const p14 = await ozProtokol(P.laborant, K, O1, { qator: Q14 }); assert.deepEqual([p14.aosr_id, p14.aosr_sabab], [null, 'sana_nomalum']);
+assert.deepEqual((await taklif(p14.id)).aktlar.map((x) => [x.id, x.sabab]), [[Number(A14), 'sana_nomalum']]);
+await tahrir(A14, kun(-35), null); assert.deepEqual(await bogAkt(p14.id), []);
+await tahrir(A14, kun(-35), kun(-29)); assert.deepEqual(await bogAkt(p14.id), [Number(A14)]);
+ok('akt davri yozilmagan yoki yarim: ulanmaydi, PTO ga sababi bilan taklif; davr yozilgach o\'zi ulanadi');
+const Q15 = await qator(O1, 'Бетон приямка'); const A15 = await akt(O1, [Q15], 'A15');
+const p15 = await ozProtokol(P.laborant, K, O1, { qator: Q15, m: { maydon: beton(27, 25, { quyma_sana: undefined }) } }); assert.deepEqual([p15.aosr_id, p15.aosr_sabab], [null, 'sana_nomalum']);
+assert.equal((await taklif(p15.id)).namuna_sana, null); assert.equal((await ilovaYoz(P.pto, p15.id, A15, 'ula')).ok, true); assert.deepEqual(await bogAkt(p15.id), [Number(A15)]);
+const n15 = await namunaOl(P.laborant, K, { obyekt_id: O1, qator_id: Q15, konstruksiya: 'Priyamok', klass: 'B25', quyish_sana: kun(-31) });
+assert.equal((await ozProtokol(P.laborant, K, O1, { namuna: n15.id, kun: 28 })).aosr_sabab, 'sana_nomalum');
+ok('quyma sanasi yozilmagan yoki namunadagidan boshqa: noma\'lum deb qoladi, PTO o\'zi qaror qiladi');
+const Q16 = await qator(O1, 'Уплотнение грунта'); await akt(O1, [Q16], 'A16', K, 'yangi', [kun(-3), kun(0)]);
+const grunt = { maydon: { qatlam: '1', olchangan_k: 0.97, talab_k: 0.95 } };
+assert.notEqual((await ozProtokol(P.laborant, K, O1, { turi: 'grunt_zichlik', qator: Q16, m: grunt })).aosr_id, null);
+assert.equal((await ozProtokol(P.laborant, K, O1, { turi: 'grunt_zichlik', qator: Q16, m: { ...grunt, protokol_sana: kun(-9) } })).aosr_sabab, 'sana_nomalum');
+const p16 = await ozProtokol(P.laborant, K, O1, { qator: Q16, aosr: A15 }); assert.deepEqual([p16.aosr_id, p16.aosr_sabab], [null, 'ish_boshqa']);
+assert.deepEqual((await taklif(p16.id)).aktlar.filter((x) => x.id === Number(A15)).map((x) => x.sabab), ['ish_boshqa']);
+ok('namuna sanasi yo\'q sinov: faqat protokol sanasi akt davrida bo\'lsa ulanadi; boshqa ishning akti tanlansa ulanmaydi, PTO ko\'radi');
+
+// ───── 3b. Laborant tasdiqlangan yoki imzolangan aktga tegmaydi, PTO ko'radi ─────
+const p8b = await ozProtokol(P.laborant, K, O1, { aosr: A8 }); assert.deepEqual([p8b.ok, p8b.aosr_id, p8b.aosr_sabab, await bogAkt(p8b.id)], [true, null, 'tasdiqlangan', []]);
+assert.deepEqual((await taklif(p8b.id)).aktlar.map((x) => [x.id, x.sabab]), [[Number(A8), 'tasdiqlangan']]);
+await rad(ilovaYoz(P.laborant, p8b.id, A8, 'ula'), /TOMON_ROL|42501/); assert.deepEqual(await bogAkt(p8b.id), []);
+assert.equal((await ilovaYoz(P.pto, p8b.id, A8, 'ula')).ok, true); assert.deepEqual(await bogAkt(p8b.id), [Number(A8)]);
+const p7b = await ozProtokol(P.laborant, K, O1, { aosr: A7 }); assert.deepEqual([p7b.ok, p7b.aosr_id, p7b.aosr_sabab, await bogAkt(p7b.id)], [true, null, 'yopiq', []]);
+assert.deepEqual((await taklif(p7b.id)).aktlar.map((x) => [x.id, x.sabab]), [[Number(A7), 'yopiq']]);
+assert.equal((await ilovaYoz(P.pto, p7b.id, A7, 'ula')).code, 'AKT_YOPIQ');
+ok('laborant tasdiqlangan/imzolangan aktni tanlasa: akt o\'zgarmaydi, protokol saqlanadi, PTO ga «ulash kerak» yoki «imzolangan» deb chiqadi');
+
+// ───── 3c. Ko'p varaqli protokol ─────
+const [v1, v2, v3] = [await hujjat(K), await hujjat(K), await hujjat(K)];
+const Q17 = await qator(O1, 'Бетон парапета'); const A17 = await akt(O1, [Q17], 'A17'); const opV = U();
+const pv = await ozProtokol(P.laborant, K, O1, { qator: Q17, docs: [v3, v1, v2, v1], op: opV }); assert.equal(pv.aosr_id, Number(A17));
+const reestr = async (id) => (await one(`select fayl_document_id f, varaqlar from t2_lab_protokol_reestr where id = $1`, [id]));
+assert.deepEqual(await reestr(pv.id), { f: String(v3), varaqlar: [v3, v1, v2] });
+assert.equal((await ozProtokol(P.laborant, K, O1, { qator: Q17, docs: [v1], op: opV })).id, pv.id); assert.deepEqual((await reestr(pv.id)).varaqlar, [v3, v1, v2]);
+const oz1 = (await rpc('t2_lab_ish_v1', { p_actor_id: P.laborant, p_kompaniya_id: K })).protokollar.find((x) => x.id === pv.id);
+assert.deepEqual([oz1.varaqlar.map((x) => x.document_id), oz1.aosr_raqam], [[v3, v1, v2], 'A17']); assert.ok(!/summa|invoys/.test(JSON.stringify(oz1)));
+assert.deepEqual((await ilova(P.pto, O1)).ilovalar.find((x) => x.protokol_id === pv.id).varaqlar.map((x) => x.document_id), [v3, v1, v2]);
+assert.deepEqual((await rpc('t2_lab_ish_v1', { p_actor_id: P.usta, p_kompaniya_id: K })).protokollar, []);
+assert.equal((await ozProtokol(P.laborant, K, O1, { docs: [v1, await hujjat(LA)] })).code, 'DALIL_BEGONA');
+assert.deepEqual((await reestr(p1.id)).varaqlar.length, 1);
+// eski yo'l: PTO bitta fayl bilan yozadi; keyin faylni almashtirsa eski varaqlar qolmaydi
+const eskiYoz = await rpc('t2_lab_protokol_yoz_v1', { p_kompaniya_id: K, p_obyekt_id: O1, p_malumot: { raqam: raqam(), fayl_document_id: String(v2) }, p_operation_id: U() }); assert.deepEqual((await reestr(eskiYoz.id)).varaqlar, [v2]);
+await rpc('t2_lab_protokol_yoz_v1', { p_kompaniya_id: K, p_obyekt_id: O1, p_malumot: { fayl_document_id: String(v2) }, p_id: pv.id, p_kutilgan_versiya: (await one(`select versiya v from t2_lab_protokol where id = $1`, [pv.id])).v });
+assert.deepEqual((await reestr(pv.id)).varaqlar, [v2]); await q(`update t2_lab_protokol set fayl_document_id = $2 where id = $1`, [pv.id, String(v3)]);
+ok('hamma varaq tartibi bilan saqlanadi, takror yuborish o\'zgartirmaydi, laborant va PTO ko\'radi; begona fayl rad; bitta faylli eski yo\'l avvalgidek');
+// texnadzor: aktga ilova sifatida hamma varaq ro'yxatda va ochiladi
+const T = await komp('Texnadzor', '305000005'), TI = await odam('inspektor', T), TB = await odam('boss', T);
+const alT = (await ulan(TB, T, [O1], '305000005', 'texnadzor')).id;
+const tqR = await rpc('t2_tomon_taqdim_yarat_v1', { p_actor_id: P.pto, p_kompaniya_id: K, p_aloqa_id: alT, p_resurs: 'aosr', p_manba_id: A17, p_izoh: null, p_operation_id: U() }); assert.equal(tqR.ok, true, JSON.stringify(tqR)); const tq = tqR.id;
+const korik = await rpc('t2_nazorat_aosr_korik_v1', { p_actor_id: TI, p_kompaniya_id: T, p_taqdim_id: tq });
+assert.deepEqual(korik.protokollar.map((x) => [x.document_id, x.varaqlar.map((y) => y.document_id)]), [[v3, [v3, v1, v2]]]);
+await q(`update t2_document_registry set r2_key = 'r2/' || id where id = any ($1)`, [[v1, v2, v3]]);
+const ol = (d) => rpc('t2_tomon_hujjat_ol_v1', { p_actor_id: TI, p_document_id: d });
+for (const d of [v1, v2, v3]) assert.equal((await ol(d)).ok, true, `varaq ${d}`);
+assert.equal((await ol(Number((await reestr(p8.id)).f))).code, 'DOCUMENT_FORBIDDEN');
+assert.equal((await rpc('t2_tomon_hujjat_ol_v1', { p_actor_id: BP.boss, p_document_id: v1 })).code, 'DOCUMENT_FORBIDDEN');
+ok('texnadzor yuborilgan aktda hamma varaqni ko\'radi va ochadi; yuborilmagan aktning protokoli va begona yopiq');
+// «mos emas»: predpisaniya qoralamasiga hamma varaq
+const [f1, f2] = [await hujjat(K), await hujjat(K)];
+const nomos = await ozProtokol(P.laborant, K, O1, { docs: [f1, f2], m: { natija: 'mos_emas', xulosa: 'Yetmadi', maydon: beton(18) } });
+assert.deepEqual((await q(`select h.document_id d from t2_tomon_murojaat m join t2_tomon_murojaat_hujjat h on h.murojaat_id = m.id where m.lab_protokol_id = $1 order by h.id`, [nomos.id])).map((x) => Number(x.d)), [f1, f2]);
+ok('«mos emas» protokolning hamma varag\'i predpisaniya qoralamasiga biriktiriladi');
+
+// ───── 3d. Talab (klass, MPa): laborant bo'shini kiritadi, borini o'zgartirmaydi ─────
+const soz = async () => (await rpc('t2_lab_ish_v1', { p_actor_id: P.boss, p_kompaniya_id: K })).sozlama;
+const sozla = async (u, j, st = null, k = K) => rpc('t2_lab_sozlama_saqla_v1', { p_actor_id: u, p_kompaniya_id: k, p_klass_talab: j, p_standart: st, p_kutilgan_versiya: (await soz()).versiya });
+assert.equal((await sozla(P.laborant, { B25: 25 })).ok, true);
+assert.equal((await sozla(P.pto, { B25: 26, 'B25@7': 17 }, 'GOST')).ok, true);
+assert.equal((await sozla(P.laborant, { B25: 26.0, 'B25@7': 17, B30: 30 }, 'GOST')).ok, true);
+for (const [j, st] of [[{ B25: 20, 'B25@7': 17, B30: 30 }, 'GOST'], [{ B25: 26, B30: 30 }, 'GOST'], [{ B25: 26, 'B25@7': 17, B30: 30 }, 'Boshqa']]) assert.equal((await sozla(P.laborant, j, st)).code, 'TALAB_OZGARMAYDI');
+assert.deepEqual((await soz()).klass_talab, { B25: 26, 'B25@7': 17, B30: 30 });
+assert.equal((await sozla(P.inspektor, { B25: 25, B30: 30 }, 'GOST')).ok, true); assert.equal((await sozla(P.boss, { B25: 25, 'B25@7': 17, B30: 30 }, 'GOST')).ok, true);
+await rad(sozla(P.prorab, {}), /TOMON_ROL/); await rad(sozla(P.usta, {}), /TOMON_ROL/); await rad(sozla(BP.laborant, { B25: 1 }), /42501|AZO|ACCESS/i);
+ok('talab jadvali: laborant yo\'q qiymatni qo\'shadi, borini o\'zgartirolmaydi va o\'chirolmaydi; rahbar, inspektor va PTO o\'zgartiradi; boshqa rol rad');
+assert.deepEqual([(await ozProtokol(P.laborant, K, O1, { m: { maydon: beton(22, 20) } })).code, (await ozProtokol(P.laborant, K, O1, { m: { maydon: beton(22, 20, { marka_sinf: 'В25 W6' }) } })).maydon], ['TALAB_OZGARMAYDI', 'talab_mpa']);
+assert.equal((await ozProtokol(P.boss, K, O1, { m: { maydon: beton(22, 20) } })).ok, true);
+assert.equal((await ozProtokol(P.laborant, K, O1, { m: { maydon: beton(22, 20, { marka_sinf: 'B22,5' }) } })).ok, true);   // jadvalda yo'q klass: kiritadi
+const nB = await namunaOl(P.boss, K, { obyekt_id: O1, konstruksiya: 'Boss namunasi', klass: 'B30', quyish_sana: kun(-30) });
+assert.equal((await ozProtokol(P.laborant, K, O1, { namuna: nB.id, kun: 28 })).maydon, 'marka_sinf');
+assert.equal((await ozProtokol(P.laborant, K, O1, { namuna: nB.id, kun: 28, m: { maydon: beton(31, 30, { marka_sinf: 'B30' }) } })).ok, true);
+const nL = await namunaOl(P.laborant, K, { obyekt_id: O1, konstruksiya: 'Klasssiz', quyish_sana: kun(-30) });
+assert.equal((await ozProtokol(P.laborant, K, O1, { namuna: nL.id, kun: 28 })).ok, true);
+ok('protokolda: jadvaldagi talabni va boshqa odam yozgan klassni laborant o\'zgartirolmaydi; bo\'sh yoki jadvalda yo\'q talabni kiritadi; rahbar avvalgidek');
+
 // ───── 4. Laborantning boshqa ishlarga ruxsati yo'q ─────
 const dry = { p_kompaniya_id: K, p_aosr_ids: [A1], p_qoralama: false, p_dry_run: false, p_operation_id: U() };
 await rad(rpc('t2_aosr_tasdiqla_v1', { p_actor_id: P.laborant, ...dry }), /TOMON_ROL|42501/);
@@ -223,7 +332,7 @@ assert.equal((await tafsilot(A.laborant, LA, s1.id)).code, 'TOPILMADI');
 await rad(royxat(L2.laborant, LA), /42501|AZO|ACCESS/i);
 ok('tashqi laborant faqat o\'ziga yuborilgan so\'rovni ko\'radi (obyekt, ish nomi, namuna); boshqa laboratoriyaniki yo\'q');
 
-const nS = await namunaOl(L2.laborant, LB, { sorov_id: s1.id, konstruksiya: 'Rigel R-1', klass: 'B25', quyish_sana: kun(-28) }); assert.equal(nS.ok, true, JSON.stringify(nS));
+const nS = await namunaOl(L2.laborant, LB, { sorov_id: s1.id, konstruksiya: 'Rigel R-1', klass: 'B25', quyish_sana: kun(-30) }); assert.equal(nS.ok, true, JSON.stringify(nS));
 assert.equal((await namunaOl(L2.laborant, LB, { sorov_id: s1.id, konstruksiya: 'x', quyish_sana: kun(-28) })).id, nS.id);
 assert.equal((await namunaOl(L2.laborant, LB, { sorov_id: sE.id, konstruksiya: 'x', quyish_sana: kun(0) })).code, 'TOPILMADI');
 assert.equal((await namunaOl(L2.laborant, LB, { obyekt_id: O1, aloqa_id: al, konstruksiya: 'x', quyish_sana: kun(0) })).code, 'OBYEKT_YOPIQ');
@@ -240,6 +349,16 @@ assert.equal(Number((await one(`select aosr_id a from t2_lab_sinov_sorov where m
 assert.deepEqual(await one(`select summa, invoys_raqam from t2_lab_sinov_sorov where murojaat_id = $1`, [s1.id]), { summa: null, invoys_raqam: null });
 nl = (await rpc('t2_lab_ish_v1', { p_actor_id: L2.laborant, p_kompaniya_id: LB })).namunalar[0]; assert.equal(nl.sinov28_natija, 'mos');
 ok('protokol qaytdi: aktga o\'zi ilova, namuna navbatdan chiqdi; laborant yozgan summa qabul qilinmadi');
+{ // tashqi laboratoriya: hamma varaq pudratchi reestrida; faylsiz tuzatish ularni o'chirmaydi; talab jadvalini laborant chetlab o'tolmaydi
+  const [e1, e2] = [await hujjat(LB), await hujjat(LB)]; const v = async () => (await one(`select versiya v from t2_lab_sinov_sorov where murojaat_id = $1`, [s1.id])).v;
+  const yoz = async (u, docs, maydon = beton(30)) => rpc('t2_lab_sorov_natija_v1', { p_actor_id: u, p_kompaniya_id: LB, p_murojaat_id: s1.id, p_kutilgan_versiya: await v(), p_document_ids: docs, p_malumot: { natija: 'mos', protokol_raqam: 'K-1', protokol_sana: kun(0), maydon } });
+  assert.equal((await yoz(L2.laborant, [e2, e1])).ok, true); assert.deepEqual((await reestr(await kozgu(s1.id))).varaqlar, [e2, e1]);
+  assert.equal((await yoz(L2.laborant, [])).ok, true); assert.deepEqual((await reestr(await kozgu(s1.id))).varaqlar, [e2, e1]);
+  const s = (j, u = L2.boss) => rpc('t2_lab_sozlama_saqla_v1', { p_actor_id: u, p_kompaniya_id: LB, p_klass_talab: j, p_standart: null, p_kutilgan_versiya: 0 });
+  assert.equal((await s({ B25: 25 })).ok, true); assert.equal((await yoz(L2.laborant, [], beton(22, 20))).code, 'TALAB_OZGARMAYDI'); assert.equal((await yoz(L2.boss, [], beton(22, 20))).ok, true);
+  assert.equal((await yoz(L2.laborant, [], beton(22, 20, { marka_sinf: 'B20' }))).ok, true);
+  ok('tashqi laboratoriya: hamma varaq saqlanadi, faylsiz tuzatishda qoladi; laborant o\'z rahbari yozgan talabni chetlab o\'tolmaydi');
+}
 assert.equal((await natija(L2.boss, LB, s1.id, 31, { m: { summa: 555000, invoys_raqam: 'INV-1' } })).ok, true);
 assert.equal((await natija(L2.laborant, LB, s1.id, 32)).ok, true);
 assert.deepEqual(await one(`select summa::int, invoys_raqam from t2_lab_sinov_sorov where murojaat_id = $1`, [s1.id]), { summa: 555000, invoys_raqam: 'INV-1' });
@@ -252,6 +371,10 @@ ok('laboratoriya hisobi laborant va ustaga ko\'rinmaydi, laborant tuzatishi uni 
 assert.equal((await ilovaYoz(P.pto, await kozgu(s1.id), A9, 'uz')).ok, true); assert.equal((await natija(L2.laborant, LB, s1.id, 33)).ok, true);
 assert.deepEqual(await bogAkt(await kozgu(s1.id)), []);
 ok('PTO uzgach laboratoriya protokolni tuzatsa ham qayta ulanmaydi');
+const Q18 = await qator(O1, 'Бетон лотка'); const A18 = await akt(O1, [Q18], 'A18', K, 'yangi', [kun(-400), kun(-380)]); const s18 = await sorov(P.pto, al, O1, { qator: Q18 });
+assert.equal((await natija(L2.laborant, LB, s18.id, 30)).ok, true); assert.deepEqual(await bogAkt(await kozgu(s18.id)), []);
+assert.deepEqual((await taklif(await kozgu(s18.id))).aktlar.map((x) => [x.id, x.sabab]), [[Number(A18), 'sana_tashqari']]);
+ok('tashqi laboratoriya protokoli ham boshqa davr aktiga o\'zi ulanmaydi, sababi PTO ga ko\'rinadi');
 const Q10 = await qator(O1, 'Бетон балок'); await akt(O1, [Q10], 'A10'); const s2 = await sorov(P.pto, al, O1, { qator: Q10 });
 assert.equal((await natija(L2.laborant, LB, s2.id, 12)).ok, true); assert.deepEqual(await bogAkt(await kozgu(s2.id)), []);
 ok('tashqi «mos emas» protokol ham aktga ulanmaydi (predpisaniya ochiladi)');

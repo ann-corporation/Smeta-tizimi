@@ -24,6 +24,15 @@ import { tizimProtokoliMumkin } from '../../lib/laboratoriya/kub-statistika';
 import { protokolTekshir, samaraliQiymat, serverXatosi, sonXatosi } from './protokol-tekshiruv';
 
 type Natija = 'mos' | 'mos_emas' | 'nomalum';
+/** Protokol saqlandi, lekin aktga o'zi ulanmadi: nega va endi kim nima qiladi. */
+const ULANMADI: Record<string, string> = {
+  tasdiqlangan: 'Protokol saqlandi. Aktni PTO tasdiqlagan: protokolni unga PTO ulaydi, u ro‘yxatida ko‘radi',
+  yopiq: 'Protokol saqlandi. Akt imzolangan yoki yuborilgan: unga qo‘shilmaydi, PTO ga xabar bering',
+  sana_tashqari: 'Protokol saqlandi, aktga ulanmadi: namuna olingan sana akt ishlari davridan tashqarida',
+  sana_nomalum: 'Protokol saqlandi. Namuna sanasi yoki akt davri yozilmagan: aktga PTO ulaydi',
+  ish_boshqa: 'Protokol saqlandi. Bu akt boshqa ish uchun tuzilgan: aktga PTO ulaydi',
+  bir_nechta: 'Protokol saqlandi. Bir nechta akt mos keladi: PTO bittasini tanlaydi',
+};
 const NATIJA_NOMI: Record<Natija, string> = { mos: 'Mos', mos_emas: 'Mos emas', nomalum: 'Noma‘lum' };
 
 /** Namuna navbatidan ochilganda bor ma'lumot qayta so'ralmaydi. */
@@ -138,7 +147,7 @@ export function LabProtokolYuklash({ kompaniyaId, aslSorov, oldindan, labNom, on
       setBand(false);
       if (!z.ok) { if (tarmoqXatosi(z)) { toast(saqlandi, 'danger'); return; } const x = serverXatosi(z.code, z.error, maydonlar); setRad(x); toast(x.matn, 'danger'); return; }
       toast(z.natija.qayta ? t('Bu protokol avval yuborilgan edi') : natijaJ !== 'mos' ? t('Protokol yozildi: natija «mos emas», aktga ilova qilinmadi')
-        : z.natija.aosr_id ? t('Protokol yozildi va АОСР № {n} ga ilova qilindi', { n: z.natija.aosr_raqam ?? z.natija.aosr_id }) : t('Protokol yozildi. Akt tuzilganda yoki tanlanganda ilova bo‘ladi'), natijaJ === 'mos' ? 'ok' : 'warn');
+        : z.natija.aosr_id ? t('Protokol yozildi va АОСР № {n} ga ilova qilindi', { n: z.natija.aosr_raqam ?? z.natija.aosr_id }) : t(ULANMADI[z.natija.aosr_sabab ?? ''] ?? 'Protokol yozildi. Akt tuzilganda yoki tanlanganda ilova bo‘ladi'), natijaJ === 'mos' && !z.natija.aosr_sabab ? 'ok' : 'warn');
       void qoralama.tozala();
       onTayyor();
       return;

@@ -80,6 +80,57 @@ describe('laborant: birinchi ekran', () => {
     expect(JSON.stringify(yozildi[0])).not.toMatch(/summa|invoys/);
     await waitFor(() => expect(m.toast).toHaveBeenCalledWith('Protokol yozildi va AOSR № 12 ga ilova qilindi', 'ok'));
   });
+  it('bir necha varaq: surat va fayllar bir-birini o‘chirmaydi, tartibi bilan hammasi ketadi, ulanmagan sababi aytiladi', async () => {
+    let n = 100; const asl = fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => (String(u).includes('/api/hujjat-yukla') ? Response.json({ ok: true, document_id: ++n }) : asl(u, i))));
+    javob.oz_protokol = { ok: true, id: 11, aosr_id: null, aosr_sabab: 'tasdiqlangan' };
+    render(<LabKabinet />);
+    fireEvent.click(await screen.findByText('Protokol yozish')); await screen.findByTestId('lab-yuklash');
+    for (const i of [1, 2, 3]) fireEvent.change(screen.getByLabelText(`${i}-kub`), { target: { value: '27' } });
+    fireEvent.change(screen.getByLabelText(/Protokol №/), { target: { value: 'L-2' } });
+    const pdf = (nom: string) => new File(['%PDF'], nom, { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('Protokol surati'), { target: { files: [new File(['x'], 'bet-1.jpg', { type: 'image/jpeg' })] } });
+    await screen.findByText('bet-1.jpg');
+    fireEvent.change(screen.getByLabelText('Protokol fayli'), { target: { files: [pdf('bet-2.pdf'), pdf('bet-3.pdf')] } });
+    expect(screen.getByTestId('tanlangan-fayllar').textContent).toMatch(/1-varaqbet-1\.jpg.*2-varaqbet-2\.pdf.*3-varaqbet-3\.pdf/);
+    const ochildi = vi.fn(); vi.stubGlobal('open', ochildi); URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn();
+    fireEvent.click(screen.getByText('bet-2.pdf')); expect(ochildi).toHaveBeenCalledWith('blob:x', '_blank', 'noopener');
+    fireEvent.click(screen.getByText('Protokolni saqlash'));
+    await waitFor(() => expect(yozildi).toHaveLength(1));
+    expect(yozildi[0].document_ids).toEqual([101, 102, 103]);
+    await waitFor(() => expect(m.toast).toHaveBeenCalledWith(expect.stringMatching(/PTO tasdiqlagan.*PTO ulaydi/), 'warn'));
+  });
+  it('10 tadan ko‘p varaq yuborilmaydi, sababi aytiladi', async () => {
+    render(<LabKabinet />);
+    fireEvent.click(await screen.findByText('Protokol yozish')); await screen.findByTestId('lab-yuklash');
+    for (const i of [1, 2, 3]) fireEvent.change(screen.getByLabelText(`${i}-kub`), { target: { value: '27' } });
+    fireEvent.change(screen.getByLabelText(/Protokol №/), { target: { value: 'L-3' } });
+    fireEvent.change(screen.getByLabelText('Protokol fayli'), { target: { files: Array.from({ length: 11 }, (_, i) => new File(['x'], `b${i}.pdf`, { type: 'application/pdf' })) } });
+    expect(screen.getByTestId('xato-fayl').textContent).toMatch(/ko‘pi bilan 10 ta varaq/);
+    fireEvent.click(screen.getByText('Protokolni saqlash'));
+    await waitFor(() => expect(m.toast).toHaveBeenCalledWith(expect.stringMatching(/ko‘pi bilan 10 ta varaq/), 'danger')); expect(yozildi).toEqual([]);
+  });
+  it('yozilgan protokolning hamma varag‘i ochiladi; talab jadvalida laborant faqat bo‘sh qiymatni kiritadi, rahbar hammasini', async () => {
+    javob.ish = { ...(javob.ish as Yuk), protokollar: [{ id: 5, raqam: 'L-1', sana: '2026-12-08', sinov_turi: 'beton', konstruksiya: 'Fm-1', natija: 'mos', obyekt_nom: 'Obyekt O', aosr_raqam: null, varaqlar: [{ document_id: 71, fayl: 'a.pdf' }, { document_id: 72, fayl: 'b.jpg' }] }] };
+    const r = render(<LabKabinet />); fireEvent.click(screen.getByRole('tab', { name: 'Sinov navbati' }));
+    const oz = await screen.findByTestId('oz-protokollar');
+    expect([...oz.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['1-varaq', expect.stringContaining('71')], ['2-varaq', expect.stringContaining('72')]]);
+    expect(oz.textContent).toMatch(/aktga ulanmagan/);
+    expect((screen.getByLabelText('Talab B25') as HTMLInputElement).readOnly).toBe(true); expect((screen.getByLabelText('Talab B30') as HTMLInputElement).readOnly).toBe(false);
+    expect(screen.getByTestId('talab-qulf')).toBeTruthy(); r.unmount(); sessionStorage.clear();
+    m.rol.v = 'boss'; render(<LabKabinet />); fireEvent.click(screen.getByRole('tab', { name: 'Sinov navbati' }));
+    expect((await screen.findByLabelText('Talab B25') as HTMLInputElement).readOnly).toBe(false); expect(screen.queryByTestId('talab-qulf')).toBeNull();
+  });
+  it('server talabni o‘zgartirishni rad etsa maydon ostida aytiladi', async () => {
+    javob.oz_protokol = { ok: false, code: 'TALAB_OZGARMAYDI', error: 'Talab jadvalida B25 uchun 25 MPa. Uni rahbar yoki PTO o‘zgartiradi' };
+    render(<LabKabinet />);
+    fireEvent.click(await screen.findByText('Protokol yozish')); await screen.findByTestId('lab-yuklash');
+    for (const i of [1, 2, 3]) fireEvent.change(screen.getByLabelText(`${i}-kub`), { target: { value: '27' } });
+    fireEvent.change(screen.getByLabelText(/Protokol №/), { target: { value: 'L-4' } });
+    fireEvent.change(screen.getByLabelText('Protokol fayli'), { target: { files: [new File(['%PDF'], 'p.pdf', { type: 'application/pdf' })] } });
+    fireEvent.click(screen.getByText('Protokolni saqlash'));
+    expect((await screen.findByTestId('xato-talab_mpa')).textContent).toMatch(/laborant faqat natijani yozadi/);
+  });
   it('so‘rovdan namuna: obyekt so‘ralmaydi, klass nomdan; namunasi olingan so‘rov qayta so‘ralmaydi', async () => {
     javob.ish = { ok: true, sozlama: { klass_talab: {}, standart: null, versiya: 0 }, namunalar: [] }; javob.royxat = { ok: true, natija: [sorov()] };
     render(<LabKabinet />);
@@ -224,6 +275,16 @@ describe('akt egasining kartasi', () => {
     await waitFor(() => expect(ozgardi).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByText('Uzish'));
     await waitFor(() => expect(yozildi[1]).toMatchObject({ protokol_id: 5, aosr_id: 4, ilova_amal: 'uz' }));
+  });
+  it('sababi yoziladi: ulab bo‘lmaydigan aktda tugma yo‘q, tasdiqlanganini PTO ulaydi; varaqlar ochiladi', async () => {
+    const varaqlar = [{ document_id: 71, fayl: 'a.pdf' }, { document_id: 72, fayl: null }];
+    const a = (id: number, sabab: string | null) => ({ id, raqam: String(id), sana: null, ish_nomi: 'I', boshlanish_sana: '2025-05-01', tugash_sana: null, sabab });
+    javob.aosr_ilova = holat({ ilovalar: [], takliflar: [{ protokol_id: 6, raqam: 'L-2', sana: '2026-12-29', namuna_sana: '2026-12-01', konstruksiya: 'Fm-2', varaqlar, aktlar: [a(21, 'sana_tashqari'), a(22, 'yopiq'), a(23, 'tasdiqlangan'), a(24, null), a(25, 'sana_nomalum')] }] });
+    render(<LabIlova kompaniyaId={8} obyektId={21} onOzgardi={vi.fn()} />);
+    const karta = await screen.findByTestId('lab-ilova');
+    expect(screen.getAllByRole('button').map((b) => /№ (\d+)/.exec(b.textContent!)![1])).toEqual(['23', '24', '25']);
+    expect(screen.getAllByTestId('ilova-sabab').map((x) => x.textContent)).toEqual([expect.stringMatching(/№ 21 .*davridan tashqarida/), expect.stringMatching(/№ 22 .*imzolangan/), expect.stringMatching(/№ 23 .*tasdiqlangan/), expect.stringMatching(/№ 25 .*noma‘lum/)]);
+    expect([...karta.querySelectorAll('a')].map((x) => x.textContent)).toEqual(['1-varaq', '2-varaq']);
   });
   it('huquqi yo‘qda tugma yo‘q; funksiya yo‘q yoki bo‘sh bo‘lsa hech narsa chizilmaydi', async () => {
     javob.aosr_ilova = holat({ yoza_oladi: false });
