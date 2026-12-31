@@ -1776,6 +1776,7 @@
 "Bepul tarif: {n} token — telefon raqamingizni tasdiqlagach. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.":"Бесплатный тариф: {n} токенов — после подтверждения телефона. Цена каждого документа — в таблице цен раздела «Токены». Затем тариф выбирается в разделе «Токены и подписка».",
 "Bepul tarif: {n} token. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.":"Бесплатный тариф: {n} токенов. Цена каждого документа — в таблице цен раздела «Токены». Затем выберите тариф в разделе «Токены и подписка».",
 "Bepul trafikdan oshgani tokenda hisoblanadi; yuklab olish hech qachon to‘xtatilmaydi.":"Превышение бесплатного трафика списывается токенами; скачивание никогда не блокируется.",
+"Bepul — faqat ekranda":"Бесплатно — только на экране",
 "Bepul — token sarflanmadi.":"Бесплатно — токены не потрачены.",
 "Berdim → obyekt":"Выдано → на объект",
 "Bergan":"Выдал",

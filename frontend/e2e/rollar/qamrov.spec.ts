@@ -4,6 +4,7 @@
  * Omborchi va prorab qadamlari telefon o'lchamida (390 px), PTO kompyuterda. Har qadam keyingi rolning ekranida ko'rinishi bilan tekshiriladi.
  * Bitta baza: qadamlar ketma-ket (serial). Sahna: 1-oy F-2 6 m3 beton => norma 6,12; omborga 10,2 kelgan, obyektga 6 berilgan.
  */
+import { statSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect, kir, sog, matn, norm, pulsiz } from './yordam';
 
@@ -13,6 +14,9 @@ const DAVR = '2026-11';
 
 /** Telefon ekrani yon tomonga surilmaydi. */
 async function sigadi(page: Page) {
+  /* Yonga suriladigan jadvalda kiritish maydoni ko'rinmay qolmasin. */
+  const kesik = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main table :is(input, select, button), [role="dialog"] table :is(input, select, button)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 1; }).length);
+  expect.soft(kesik, 'jadvaldagi maydonlar ekranda').toBe(0);
   const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, w: document.documentElement.clientWidth }));
   expect.soft(o.s, 'sahifa ekrandan chiqmaydi').toBeLessThanOrEqual(o.w + 1);
 }
@@ -117,6 +121,12 @@ test.describe('M-29', () => {
     await page.getByRole('button', { name: 'Ko‘rish', exact: true }).first().click();
     await expect(page.getByRole('dialog').getByText('Beton M300').first()).toBeVisible();
     await surat(page, 'm29-hujjat');
+    await page.keyboard.press('Escape');
+    /* Excel: fayl haqiqatan tushadi va sabab ichida. */
+    const tushdi = page.waitForEvent('download', { timeout: 30_000 });
+    await page.getByRole('button', { name: /Excel М-29/ }).click();
+    const fayl = await tushdi; const yol = await fayl.path();
+    expect(fayl.suggestedFilename()).toMatch(/\.xlsx$/); expect(statSync(yol).size).toBeGreaterThan(5000);
     await sog(k);
   });
 });

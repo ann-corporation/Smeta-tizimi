@@ -38,6 +38,7 @@ import { KursYurish } from '../components/kurs/KursYurish';
 import { NimaYangiBelgi } from '../components/qollanma/NimaYangiBelgi';
 import { MobilTabPanel } from '../components/mobil/MobilTabPanel';
 import '../dizayn/mobil.css';
+import '../dizayn/kartali-jadval.css';
 import { BolimTablariKontekst } from './bolimTablariKontekst';
 import { NAV_GURUHLAR, NAV_SAHIFALAR, navSahifa, type NavIkonka } from '../lib/nav/navReestr';
 import { menyuQur, ilovalarRoyxati, kundalikIshlar, type NavKontekst } from '../lib/nav/navFiltr';

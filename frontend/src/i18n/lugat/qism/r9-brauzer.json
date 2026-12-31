@@ -46,5 +46,9 @@
   "Qolgan hajmga aktni PTO yozadi.": {
     "ru": "Акт на оставшийся объём составляет ПТО.",
     "en": "The act for the remaining quantity is drawn up by the PTO engineer."
+  },
+  "Bepul — faqat ekranda": {
+    "ru": "Бесплатно — только на экране",
+    "en": "Free — on screen only"
   }
 }
