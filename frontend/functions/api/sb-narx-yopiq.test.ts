@@ -61,11 +61,19 @@ describe('/api/sb: pul huquqi yo‘q a’zo', () => {
   });
   it.each([
     ['t2_qator', { narx: 1, summa: 2 }], ['t2_f2_tafsilot', { narx: 1, summa: 2, certified_unit_price: 1, certified_amount: 2, gorunish_narx: 1, gorunish_summa: 2 }],
-    ['t2_f2_kat_oy', { jami_summa: 5, malum_summa: 5 }], ['t2_sklad_harakat', { narx: 3 }], ['t2_viborka', { narx: 3, summa: 6 }], ['t2_viborka_holat', { narx: 3, summa: 6 }],
-    ['t2_topilmaganlar', { boshqa_obyektda_narx: 3, taxminiy_summa: 6 }], ['t2_ish_turi', { narx: 3 }], ['t2_qoshimcha_ish', { smeta: 1, fakt: 2, f2_olingan: 3 }],
+    ['t2_f2_kat_oy', { jami_summa: 5, malum_summa: 5 }], ['t2_viborka', { narx: 3, summa: 6 }], ['t2_viborka_holat', { narx: 3, summa: 6 }],
+    ['t2_ish_turi', { narx: 3 }], ['t2_qoshimcha_ish', { smeta: 1, fakt: 2, f2_olingan: 3 }],
   ])('%s: pul null, miqdor joyida', async (jadval, pul) => {
     const { json } = await oqi({ jadval, filtr: 'kompaniya_id=eq.17' }, [{ id: 1, kompaniya_id: 17, hajm: 2, obyomi: 4, jami_hajm: 7, nomalum_soni: 0, ...pul }]);
     expect(json.qatorlar).toEqual([{ id: 1, kompaniya_id: 17, hajm: 2, obyomi: 4, jami_hajm: 7, nomalum_soni: 0, ...Object.fromEntries(Object.keys(pul).map((k) => [k, null])) }]);
+  });
+  it('t2_sklad_harakat: umumiy qatlam (_shared/pul-yashirish.ts) narxni yopadi va qatorda belgi qo‘yadi, miqdor joyida', async () => {
+    const { json } = await oqi({ jadval: 't2_sklad_harakat', filtr: 'kompaniya_id=eq.17' }, [{ id: 1, kompaniya_id: 17, hajm: 2, obyomi: 4, narx: 3 }]);
+    expect(json.qatorlar).toEqual([{ id: 1, kompaniya_id: 17, hajm: 2, obyomi: 4, narx: null, pul_yashirin: true }]);
+  });
+  it('t2_topilmaganlar: kuzatuvchiga jadvalning o‘zi yopiq (_shared/oqish-darajasi.ts), bazaga so‘rov ketmaydi', async () => {
+    const { status, json, sorovlar } = await oqi({ jadval: 't2_topilmaganlar', filtr: 'kompaniya_id=eq.17' }, [{ id: 1, kompaniya_id: 17, taxminiy_summa: 6 }]);
+    expect([status, json.ok, json.qatorlar, sorovlar.length]).toEqual([403, false, undefined, 0]);
   });
   it('t2_ozgarish: narx tahririning eski/yangi qiymati yopiq, hajm tahriri ochiq; `maydon` so‘ralmasa server o‘zi o‘qiydi', async () => {
     const q = [{ id: 1, maydon: 'narx', eski: '5', yangi: '6' }, { id: 2, maydon: 'hajm', eski: '1', yangi: '2' }];
@@ -87,9 +95,9 @@ describe('/api/sb: pul huquqi yo‘q a’zo', () => {
 });
 
 describe('/api/sb: ombor va RPC', () => {
-  it.each([['omborchi', 3], ['kuzatuvchi', null]])('kirim narxi: %s -> %s', async (rol, narx) => {
+  it.each([['omborchi', { narx: 3 }], ['kuzatuvchi', { narx: null, pul_yashirin: true }]])('kirim narxi: %s -> %j', async (rol, pul) => {
     const { json } = await oqi({ jadval: 't2_sklad_harakat', filtr: 'kompaniya_id=eq.17' }, [{ id: 1, kompaniya_id: 17, obyomi: 4, narx: 3 }], { 17: rol });
-    expect(json.qatorlar).toEqual([{ id: 1, kompaniya_id: 17, obyomi: 4, narx }]);
+    expect(json.qatorlar).toEqual([{ id: 1, kompaniya_id: 17, obyomi: 4, ...pul }]);
   });
   it('jsonPulsiz: F-2 aniq qatorlari (RPC) hajm bilan, narxsiz', () => {
     expect(jsonPulsiz({ ok: true, qatorlar: [{ akt_qator_id: 1, qator_id: 2, certified_quantity: 3, certified_unit_price: 4, certified_amount: 12, provenance: 'EXACT' }] }))
