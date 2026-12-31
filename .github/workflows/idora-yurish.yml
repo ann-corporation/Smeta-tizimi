@@ -3,6 +3,7 @@ name: Idora yurishi
 on:
   push:
     branches: [claude/r9-idora-brauzer]
+    paths: [".github/yurish-boshla"]
 permissions:
   contents: read
 concurrency:

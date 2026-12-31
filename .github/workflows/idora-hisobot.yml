@@ -1,0 +1,24 @@
+name: Idora hisoboti
+on:
+  push:
+    branches: [claude/r9-idora-brauzer]
+    paths: ['.github/workflows/idora-hisobot.yml', 'frontend/e2e/rollar/yurish-hisobot.mjs']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hisobot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        rol: [pto, smetachi, bugalter, kassir, kadr, taminotchi, prorab, bosh_muhandis, boss, mexanik]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: "yurish-${{ matrix.rol }}", path: yur, run-id: "52944219958", github-token: "${{ github.token }}" }
+      - run: YUR=yur node frontend/e2e/rollar/yurish-hisobot.mjs ${{ matrix.rol }} > h.txt && node frontend/e2e/rollar/yurish-izoh.mjs h.txt hisobot
+      - run: node -e "const j=JSON.parse(require('fs').readFileSync('yur/${{ matrix.rol }}.json'));let o='';for(const [y,x] of Object.entries(j.sahifalar))o+='=== '+y+(x.rad?' RAD':'')+'\n'+x.matn.slice(0,x.rad?300:3500)+'\n';require('fs').writeFileSync('m.txt',o)" && node frontend/e2e/rollar/yurish-izoh.mjs m.txt matn
