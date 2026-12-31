@@ -1,0 +1,15 @@
+{
+  "Yetkazish sanasi": { "ru": "Дата поставки", "en": "Delivery date" },
+  "{n} kun kechikdi": { "ru": "просрочено на {n} дн.", "en": "{n} days late" },
+  "QQSsiz (0 %)": { "ru": "Без НДС (0 %)", "en": "No VAT (0%)" },
+  "Boshqa stavka": { "ru": "Другая ставка", "en": "Other rate" },
+  "QQSni belgilash": { "ru": "Указать НДС", "en": "Set VAT" },
+  "QQS stavkasini tanlang": { "ru": "Выберите ставку НДС", "en": "Choose a VAT rate" },
+  "QQS stavkasi 0 dan 99,99 gacha bo‘lishi kerak": { "ru": "Ставка НДС должна быть от 0 до 99,99", "en": "The VAT rate must be between 0 and 99.99" },
+  "QQS stavkasi allaqachon yozilgan. Sahifani yangilang.": { "ru": "Ставка НДС уже указана. Обновите страницу.", "en": "The VAT rate is already set. Refresh the page." },
+  "Stavka yozilmasa qarz summasi noma’lum turadi": { "ru": "Без ставки сумма долга останется неизвестной", "en": "Without a rate the debt amount stays unknown" },
+  "Sana yozilsa kechikkanda xabar beriladi": { "ru": "Если указать дату, при просрочке придёт уведомление", "en": "Set a date to be notified when it is late" },
+  "Yetkazish sanasi o‘tib ketgan": { "ru": "Дата поставки уже прошла", "en": "The delivery date has already passed" },
+  "Yetkazuvchi bilan kelishilgan stavkani tanlang. Saqlangach o‘zgartirilmaydi, qarz summasi shu stavka bilan yoziladi.": { "ru": "Выберите ставку, согласованную с поставщиком. После сохранения её изменить нельзя, сумма долга будет записана по этой ставке.", "en": "Choose the rate agreed with the supplier. It cannot be changed after saving, and the debt is recorded at this rate." },
+  "QQS stavkasi noma’lum: qarz summasi yozilmadi. Buyurtmalar ro‘yxatida «QQSni belgilash»ni bosing.": { "ru": "Ставка НДС неизвестна: сумма долга не записана. Нажмите «Указать НДС» в списке заказов.", "en": "The VAT rate is unknown, so the debt amount was not recorded. Press “Set VAT” in the order list." }
+}

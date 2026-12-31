@@ -51,6 +51,12 @@ describe('buyurtma_yarat_v1', () => {
     const { rpc } = await chaqir(yarat({ qatorlar: [{ nom: 'Material', birlik: 'dona', miqdor: 3 }] }));
     expect((rpc[0].body.p_qatorlar as { narx: unknown }[])[0].narx).toBeNull();
   });
+  it('QQS stavkasi: yozilgani uzatiladi (0 ham ongli), bo\'sh qolgani umuman yuborilmaydi (noma\'lum, 12 emas)', async () => {
+    expect((await chaqir(yarat({ shart: { oyna_gacha: '2027-02-01', qqs_foiz: 12, begona: 1 } }))).rpc[0].body.p_shart).toEqual({ oyna_gacha: '2027-02-01', qqs_foiz: 12 });
+    expect((await chaqir(yarat({ shart: { qqs_foiz: 0 } }))).rpc[0].body.p_shart).toEqual({ qqs_foiz: 0 });
+    for (const qqs_foiz of ['', null, undefined]) expect((await chaqir(yarat({ shart: { qqs_foiz } }))).rpc[0].body.p_shart).toEqual({});
+    for (const qqs_foiz of [-1, 100, 12.345, 'o\'n ikki', true]) expect((await chaqir(yarat({ shart: { qqs_foiz } }))).res.status, String(qqs_foiz)).toBe(400);
+  });
   it('operation_id majburiy - RPC chaqirilmaydi', async () => {
     const { res, rpc } = await chaqir(yarat({ operation_id: 'uuid-emas' }));
     expect(res.status).toBe(400);
@@ -130,6 +136,8 @@ describe('buyurtma_otish_v1 / olish_yoz / qabul', () => {
     expect(yaxshi.res.status).toBe(200);
     expect(yaxshi.rpc[0].yol).toBe('/rest/v1/rpc/t2_buyurtma_qabul_yakunla_v1');
     expect(yaxshi.rpc[0].body).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_operation_id: OP, p_buyurtma_id: 9, p_shartnoma_id: 31 });
+    const stavkali = await chaqir({ ...asos, qqs_foiz: 15 }); expect(stavkali.rpc[0].body.p_qqs_foiz).toBe(15);   // noma'lum qolgan stavka keyin aytiladi
+    expect((await chaqir({ ...asos, qqs_foiz: 100 })).res.status).toBe(400);
     const shartnomasiz = await chaqir(asos);
     expect(shartnomasiz.rpc[0].body.p_shartnoma_id).toBeNull();
     for (const buzuq of [{ operation_id: 'uuid-emas' }, { buyurtma_id: 0 }, { buyurtma_id: undefined }, { shartnoma_id: -3 }]) {

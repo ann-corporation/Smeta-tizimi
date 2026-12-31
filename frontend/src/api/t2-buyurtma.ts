@@ -13,6 +13,7 @@ export type QabulQatorHolat = 'butun' | 'shikast' | 'kam';
 export type BuyurtmaRoyxatQator = {
   id: number; tur: string; holat: BuyurtmaHolat; bosqich: string | null; obyekt_id: number | null;
   summa_nds_siz: number | null; yetkazish_narx: number | null; qqs_foiz: number | null; versiya: number; yaratildi: string;
+  /** Kelishilgan yetkazish sanasi (shart.oyna_gacha). Yo'q — kelishilmagan. */ muddat?: string | null;
   xaridor_kompaniya_id: number; ijrochi_kompaniya_id: number; qator_soni: number;
 };
 export type BuyurtmaQator = {
@@ -47,6 +48,8 @@ export const BUYURTMA_XATO_XABARI: Readonly<Record<string, string>> = {
   QATOR_MIQDOR: 'Miqdor musbat son bo‘lishi kerak.',
   OBYEKT_YOQ: 'Buyurtmada obyekt ko‘rsatilmagan: skladga kirim yozib bo‘lmadi.',
   SHARTNOMA_NOTOGRI: 'Tanlangan shartnoma yetkazuvchi shartnomasi emas.',
+  QQS_NOTOGRI: 'QQS stavkasi 0 dan 99,99 gacha bo‘lishi kerak',
+  QQS_KELISHILGAN: 'QQS stavkasi allaqachon yozilgan. Sahifani yangilang.',
 };
 export function buyurtmaXatosi(r: { code?: string; error?: string } | null | undefined): string {
   if (!r) return 'Xato yuz berdi';
@@ -86,7 +89,7 @@ export type BuyurtmaQatorYozuv = {
   narx?: number | null; muddat_kun?: number | null; resurs_kodi?: string | null; zayavka_id?: number | null; izoh?: string | null;
 };
 export const buyurtmaYarat = (kompaniyaId: number, p: { ijrochiKompaniyaId: number; obyektId?: number | null; aloqaId?: number | null; tur?: string;
-  qatorlar: BuyurtmaQatorYozuv[]; shart?: { manzil?: string; oyna_dan?: string; oyna_gacha?: string } }, operationId?: string) =>
+  qatorlar: BuyurtmaQatorYozuv[]; shart?: { manzil?: string; oyna_dan?: string; oyna_gacha?: string; /** Bo'sh — noma'lum, 0 — QQSsiz. */ qqs_foiz?: number } }, operationId?: string) =>
   yoz('buyurtma_yarat_v1', kompaniyaId, { ijrochi_kompaniya_id: p.ijrochiKompaniyaId, obyekt_id: p.obyektId ?? null, aloqa_id: p.aloqaId ?? null,
     tur: p.tur ?? 'material', qatorlar: p.qatorlar, shart: p.shart ?? {} }, operationId);
 export const buyurtmaOtish = (kompaniyaId: number, p: { buyurtmaId: number; kutilganVersiya: number; holat: BuyurtmaHolat; bosqich?: string | null; izoh?: string | null }, operationId?: string) =>
@@ -96,8 +99,8 @@ export const buyurtmaOlishYoz = (kompaniyaId: number, p: { buyurtmaId: number; k
   yoz('buyurtma_olish_yoz_v1', kompaniyaId, { buyurtma_id: p.buyurtmaId, kutilgan_versiya: p.kutilganVersiya, olish: p.olish }, operationId);
 /** Qabuldan keyin: obyekt skladiga kirim + qarz asosi (20261211100000). Idempotent - qayta chaqirish xavfsiz. */
 export type BuyurtmaYakunlaNatija = BuyurtmaNatija & { sklad_soni?: number; qarz_soni?: number; qarz_kutilmoqda?: number; takror?: boolean };
-export const buyurtmaQabulYakunla = (kompaniyaId: number, p: { buyurtmaId: number; shartnomaId?: number | null }, operationId?: string) =>
-  yoz('buyurtma_qabul_yakunla_v1', kompaniyaId, { buyurtma_id: p.buyurtmaId, ...(p.shartnomaId ? { shartnoma_id: p.shartnomaId } : {}) }, operationId) as Promise<BuyurtmaYakunlaNatija>;
+export const buyurtmaQabulYakunla = (kompaniyaId: number, p: { buyurtmaId: number; shartnomaId?: number | null; /** Faqat buyurtmada QQS noma'lum bo'lsa. */ qqsFoiz?: number | null }, operationId?: string) =>
+  yoz('buyurtma_qabul_yakunla_v1', kompaniyaId, { buyurtma_id: p.buyurtmaId, ...(p.shartnomaId ? { shartnoma_id: p.shartnomaId } : {}), ...(p.qqsFoiz == null ? {} : { qqs_foiz: p.qqsFoiz }) }, operationId) as Promise<BuyurtmaYakunlaNatija>;
 export type BuyurtmaQabulQator = { buyurtma_qator_id: number; qabul_miqdor: number; holat?: QabulQatorHolat; izoh?: string };
 export const buyurtmaQabul = (kompaniyaId: number, p: { buyurtmaId: number; kutilganVersiya: number; qatorlar: BuyurtmaQabulQator[]; izoh?: string | null; hujjatIdlar?: number[] }, operationId?: string) =>
   yoz('buyurtma_qabul_v1', kompaniyaId, { buyurtma_id: p.buyurtmaId, kutilgan_versiya: p.kutilganVersiya, qatorlar: p.qatorlar, izoh: p.izoh ?? null,
