@@ -3,12 +3,11 @@ import { roleAuthority, sessiyaSekinmi, sessiyaYaroqsizmi, yaroqsizSessiyaJavob 
 import { SCOPED_APIS, muqobilRadmi, requestPermission, yopiqModul } from '../_shared/permission-policy';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { webGate } from '../_shared/mobil-bilet';
+import { ozSuratmi } from '../_shared/oz-ish-surati';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
 import { vebSeansTekshir } from '../_shared/veb-seans';
 import { azolikDarvoza } from '../_shared/azolik-doira';
-import { ozSuratmi } from '../_shared/oz-ish-surati';
-import { ozKompaniyaOqishi } from '../_shared/tomon-oqish';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -84,12 +83,8 @@ const inner = async (ctx:Parameters<PagesFunction<Env>>[0], oldindan:ReturnType<
   const companyFilter=filter.match(/(?:^|&)kompaniya_id=eq\.(\d+)(?=&|$)/);
   if (companyFilter) targets.add(Number(companyFilter[1]));
   // Resolve entity ownership even if a caller also supplies an allowed company_id.
-  /* Ikki kompaniya orasidagi uch o'qish: obyekt/akt QARSHI tomonniki (buyurtmachi pudratchi obyektini ko'radi). Ruxsat chaqiruvchining O'Z kompaniyasida tekshiriladi,
-   * aloqa, grant va taqdimni RPC o'zi tekshiradi (_shared/tomon-oqish.ts). Boshqa hamma so'rovda yozuv egasi avvalgidek hal qilinadi. */
-  const qarshiTomon = ozKompaniyaOqishi(api,ctx.request.method,url.searchParams);
   const entities:Record<string,string>={obyekt_id:'t2_obyekt',obyekt:'t2_obyekt',loyiha_id:'t2_loyiha',qator_id:'t2_qator',akt_id:'t2_akt',job_id:'t2_f2_import_job',document_id:'t2_document_registry',azolik_id:'t2_azolik'};
   for (const [key,table] of Object.entries(entities)) {
-    if (qarshiTomon && (key==='obyekt_id'||key==='akt_id')) continue;
     const filterId=filter.match(new RegExp(`(?:^|&)${key}=eq\\.(\\d+)(?=&|$)`))?.[1];
     const id=positive(b[key] ?? url.searchParams.get(key) ?? filterId); if (!id) continue;
     try {
