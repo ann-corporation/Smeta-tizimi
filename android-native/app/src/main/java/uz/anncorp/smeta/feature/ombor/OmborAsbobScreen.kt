@@ -160,7 +160,11 @@ class OmborAsbobViewModel @Inject constructor(private val repo: OmborAsbobReposi
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OmborAsbobUi())
 
-    init { viewModelScope.launch { ctx.current.collect { if (it != null) load() } } }
+    init {
+        viewModelScope.launch { ctx.current.collect { if (it != null) load() } }
+        // The background worker delivered something: the counts are read again, or a handed out tool would look free.
+        viewModelScope.launch { var oldin = 0; navbat.map { l -> l.count { it.kutmoqda } }.collect { n -> if (n < oldin) load(); oldin = n } }
+    }
 
     fun ombor(id: Long) { tanlangan.value = id; load() }
 

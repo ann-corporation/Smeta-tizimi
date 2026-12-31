@@ -117,6 +117,8 @@ class HodisaViewModel @Inject constructor(
             st.value = st.value.copy(cid = w.companyId, yozadi = hodisaYozadi(w.rol), qoralama = q)
             tozala(q)
             load()
+            var oldin = 0
+            navbat.map { l -> l.count { it.holat != OutboxState.FAILED } }.collect { n -> if (n < oldin) load(); oldin = n }
         }
     }
 
