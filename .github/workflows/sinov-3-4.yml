@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: r
-        run: node -e 'const j=JSON.parse(require("fs").readFileSync("../.github/yurish-boshla","utf8"));console.log("ish="+j.ish.join(" "));console.log("bolak="+JSON.stringify([...(j.ish.includes("toplam")?["1/4","2/4","3/4","4/4"]:[]),...(j.ish.includes("zanjir")?["zanjir"]:[]),...(j.ish.length?[]:["yoq"])]));console.log("guruh="+JSON.stringify(j.guruh.length?j.guruh:["yoq"]))' >> "$GITHUB_OUTPUT"
+        run: node -e 'const j=JSON.parse(require("fs").readFileSync("../.github/yurish-boshla","utf8"));console.log("ish="+j.ish.join(" "));console.log("bolak="+JSON.stringify([...(j.ish.includes("toplam")?["1/4","2/4","3/4","4/4"]:[]),...(j.ish.includes("zanjir")?["zanjir"]:[]),...(j.ish.includes("butun")?["butun-1","butun-2"]:[]),...(j.ish.length?[]:["yoq"])]));console.log("guruh="+JSON.stringify(j.guruh.length?j.guruh:["yoq"]))' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
@@ -34,7 +34,7 @@ jobs:
         with: { name: kesh, path: kesh, retention-days: 1 }
   toplam:
     needs: qur
-    if: contains(needs.qur.outputs.ish, 'toplam') || contains(needs.qur.outputs.ish, 'zanjir')
+    if: contains(needs.qur.outputs.ish, 'toplam') || contains(needs.qur.outputs.ish, 'zanjir') || contains(needs.qur.outputs.ish, 'butun')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -56,6 +56,8 @@ jobs:
           export PGLITE_DIR="$RUNNER_TEMP/baza/node_modules/@electric-sql/pglite" SINOV_KESH="${{ github.workspace }}/kesh"
           if [ "${{ matrix.bolak }}" = zanjir ]; then
             case "${{ needs.qur.outputs.ish }}" in *zanjir*) node e2e/rollar/zanjir.mjs;; esac
+          elif [ "${{ needs.qur.outputs.ish }}" = butun ]; then
+            npx playwright test -c e2e/rollar/playwright.config.ts --retries=0 || { find test-results/rollar -name error-context.md -exec sh -c 'echo "@@KONTEKST $1"; cat "$1"' _ {} \;; exit 1; }
           else
             case "${{ needs.qur.outputs.ish }}" in *toplam*) npx playwright test -c e2e/rollar/playwright.config.ts --retries=0 --shard=${{ matrix.bolak }};; esac
           fi
