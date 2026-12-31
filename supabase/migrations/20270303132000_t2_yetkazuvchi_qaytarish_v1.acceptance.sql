@@ -13,9 +13,9 @@ begin
     if t not like '\_%' and not has_function_privilege('service_role', 'public.' || t, 'execute') then raise exception 'service_role % ni chaqira olmaydi', t; end if;
   end loop;
   select count(*) into n from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
-     and proname in ('t2_yetkazuvchiga_qaytar_v1', 't2_yetkazuvchi_qaytarish_royxat_v1', 't2_ombor_zayavka_keldi_v1', 't2_yetkazish_kechikish_v1', '_t2_qaytarish_kirim_qoriq_trg', '_t2_sklad_qaytarilgan_v1', '_t2_qarz_asos_qaytar_v1', '_t2_qaytarish_narx_trg')
+     and proname in ('t2_yetkazuvchiga_qaytar_v1', 't2_yetkazuvchi_qaytarish_royxat_v1', 't2_ombor_zayavka_keldi_v1', 't2_yetkazish_kechikish_v1', '_t2_qaytarish_kirim_qoriq_trg', '_t2_sklad_qaytarilgan_v1', '_t2_qarz_asos_qaytar_v1', '_t2_qaytarish_narx_trg', '_t2_qarz_asos_qaytish_trg')
      and exists (select 1 from unnest(proconfig) c where c like 'search_path=%');
-  if n <> 8 then raise exception 'SECURITY DEFINER + search_path: 8 o''rniga %', n; end if;
+  if n <> 9 then raise exception 'SECURITY DEFINER + search_path: 9 o''rniga %', n; end if;
   if (select provolatile from pg_proc where oid = 'public.t2_yetkazuvchi_qaytarish_royxat_v1(bigint,bigint,bigint)'::regprocedure) <> 's' then raise exception 'o''qish funksiyasi STABLE emas'; end if;
   if not (select relrowsecurity from pg_class where oid = 'public.t2_yetkazuvchi_qaytarish'::regclass) then raise exception 'RLS o''chiq'; end if;
   if has_table_privilege('anon', 'public.t2_yetkazuvchi_qaytarish', 'select') or has_table_privilege('authenticated', 'public.t2_yetkazuvchi_qaytarish', 'select') then
@@ -34,8 +34,8 @@ begin
   select count(*) into n from pg_indexes where schemaname = 'public' and ((indexname = 't2_sklad_kirish_nazorat_harakat_uq' and indexdef like '%qaytarildi%') or (indexname = 't2_qarz_asos_buyurtma_qator_uq' and indexdef like '%hajm%'));
   if n <> 2 then raise exception 'yagonalik indekslari yangilanmagan: %', n; end if;
   select count(*) into n from pg_proc where pronamespace = 'public'::regnamespace and ((proname in ('t2_sklad_navbatim_v1', 't2_sklad_mjsh_holat_v1', '_t2_pul_material_v1', 't2_pul_narx_tarixi_v1', '_t2_narx_nazorat_kirim_v1', '_t2_nashr_manba_holat_v2') and prosrc like '%h.obyomi > 0%')
-     or (proname in ('t2_sklad_partiya_izi_v1', 't2_ombor_zayavka_qaytar_v1', 't2_zayavka_xarid_storno_v1', 't2_sklad_kirish_nazorat_yoz_v1', 't2_ombor_zayavka_keldi_v1', 't2_yetkazuvchiga_qaytar_v1') and prosrc like '%_t2_sklad_qaytarilgan_v1%'));
-  if n <> 12 then raise exception 'minus kirimni ko''rmaydigan o''quvchi bor: 12 o''rniga %', n; end if;
+     or (proname in ('t2_sklad_partiya_izi_v1', 't2_ombor_zayavka_qaytar_v1', 't2_zayavka_xarid_storno_v1', 't2_sklad_kirish_nazorat_yoz_v1', 't2_ombor_zayavka_keldi_v1', 't2_yetkazuvchiga_qaytar_v1', '_t2_sklad_obyekt_zaxira_v1', 't2_pul_qotgan_v1') and prosrc like '%_t2_sklad_qaytarilgan_v1%'));
+  if n <> 14 then raise exception 'minus kirimni ko''rmaydigan o''quvchi bor: 14 o''rniga %', n; end if;
   if to_regprocedure('public.t2_versiya_xabardorlik_audit_v1()') is not null then
     select count(*) into n from public.t2_versiya_xabardorlik_audit_v1();
     if n <> 0 then raise exception 'versiya qo''riqchisi % ta yozuv qaytardi', n; end if;

@@ -38,7 +38,19 @@ $a$, 1),
     ('_t2_nashr_manba_holat_v2', $a$and h.holat = 'faol' and h.operatsiya = c.operatsiya and h.obyomi > 0 and h.sana is not distinct from c.sana$a$, $a$and h.holat = 'faol' and h.operatsiya = c.operatsiya and h.sana is not distinct from c.sana$a$, 1),
     ('t2_ombor_zayavka_qaytar_v1', $a$select coalesce(sum(x.obyomi - public._t2_sklad_qaytarilgan_v1(x.id)), 0) into v_sof$a$, $a$select coalesce(sum(x.obyomi), 0) into v_sof$a$, 1),
     ('t2_zayavka_xarid_storno_v1', $a$(select sum(q.obyomi - public._t2_sklad_qaytarilgan_v1(q.id)) from public.t2_zayavka_xarid y$a$, $a$(select sum(q.obyomi) from public.t2_zayavka_xarid y$a$, 1),
-    ('t2_zayavka_xarid_storno_v1', $a$(select sum(m.obyomi - public._t2_sklad_qaytarilgan_v1(m.id)) from public.t2_sklad_harakat m$a$, $a$(select sum(m.obyomi) from public.t2_sklad_harakat m$a$, 1)
+    ('t2_zayavka_xarid_storno_v1', $a$(select sum(m.obyomi - public._t2_sklad_qaytarilgan_v1(m.id)) from public.t2_sklad_harakat m$a$, $a$(select sum(m.obyomi) from public.t2_sklad_harakat m$a$, 1),
+    ('_t2_sklad_obyekt_zaxira_v1', $a$h.birligi, h.obyomi - case when h.operatsiya = 'prixod' then public._t2_sklad_qaytarilgan_v1(h.id) else 0 end as obyomi, coalesce(nullif(h.narx, 0), kn.narx) as narx,$a$, $a$h.birligi, h.obyomi, coalesce(nullif(h.narx, 0), kn.narx) as narx,$a$, 1),
+    ('_t2_sklad_obyekt_zaxira_v1', $a$and (h.obyekt_id is null or h.obyekt_id = any (ob.ids)) and not exists (select 1 from public.t2_yetkazuvchi_qaytarish yq where yq.qaytarish_harakat_id = h.id)
+  ), oz as ($a$, $a$and (h.obyekt_id is null or h.obyekt_id = any (ob.ids))
+  ), oz as ($a$, 1),
+    ('t2_pul_qotgan_v1', $a$h.birligi, h.obyomi - case when h.operatsiya = 'prixod' then public._t2_sklad_qaytarilgan_v1(h.id) else 0 end as obyomi, coalesce(nullif(h.narx, 0), nk.narx) as narx,$a$, $a$h.birligi, h.obyomi, coalesce(nullif(h.narx, 0), nk.narx) as narx,$a$, 1),
+    ('t2_pul_qotgan_v1', $a$and (h.obyekt_id is null or h.obyekt_id = any (v_ob)) and not exists (select 1 from public.t2_yetkazuvchi_qaytarish yq where yq.qaytarish_harakat_id = h.id)
+  ), q as ($a$, $a$and (h.obyekt_id is null or h.obyekt_id = any (v_ob))
+  ), q as ($a$, 1),
+    ('_t2_bux_m29_hisobla', $a$p.sana, p.obyomi, case when p.obyomi < 0 then (select a.narx from public.t2_sklad_harakat a where a.id = p.c11_juft_id) else p.narx end as narx
+$a$, $a$p.sana, p.obyomi, p.narx
+$a$, 1),
+    ('_t2_bux_m29_hisobla', $a$and p.obyomi is not null and p.obyomi <> 0 and case when p.obyomi < 0 then (select a.narx from public.t2_sklad_harakat a where a.id = p.c11_juft_id) else p.narx end is not null$a$, $a$and p.narx is not null and p.obyomi is not null and p.obyomi > 0$a$, 1)
   ) as t(fn, hozir, eski, soni) loop
     select pg_get_functiondef(p.oid) into strict d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
     if position(r.hozir in d) > 0 then execute replace(d, r.hozir, r.eski); end if;
@@ -94,6 +106,8 @@ drop function if exists public.t2_yetkazish_kechikish_v1(date);
 drop function if exists public.t2_ombor_zayavka_keldi_v1(bigint, bigint, bigint, bigint, bigint);
 drop function if exists public.t2_yetkazuvchi_qaytarish_royxat_v1(bigint, bigint, bigint);
 drop function if exists public.t2_yetkazuvchiga_qaytar_v1(bigint, bigint, bigint, jsonb, uuid);
+drop trigger if exists t2_qarz_asos_qaytish on public.t2_qarz_asos;
+drop function if exists public._t2_qarz_asos_qaytish_trg();
 drop function if exists public._t2_qarz_asos_qaytar_v1(bigint, bigint, bigint, bigint, numeric, numeric, numeric, text, date, text, uuid);
 drop function if exists public._t2_sklad_qaytarilgan_v1(bigint);
 -- Eski yagonalik indekslari: yopiq oydan qaytarilganda qo'shilgan ikkinchi yozuvlar sig'ishi uchun nazoratning «qaytarildi» yozuvi 'bekor' bo'ladi, minus qarz qatori buyurtma qatoridan uziladi
@@ -107,6 +121,8 @@ create unique index t2_qarz_asos_buyurtma_qator_uq on public.t2_qarz_asos (buyur
 -- Minus yozuv bo'lsa eski shart ularga tegmaydi (NOT VALID), yangi yozuvlar yana faqat musbat.
 alter table public.t2_sklad_harakat drop constraint if exists t2_sklad_harakat_obyomi_check;
 alter table public.t2_sklad_harakat add constraint t2_sklad_harakat_obyomi_check check (obyomi > 0) not valid;
+drop index if exists public.t2_qarz_asos_asl_ix;
+alter table public.t2_qarz_asos drop column if exists asl_asos_id;
 drop table if exists public.t2_yetkazuvchi_qaytarish;
 notify pgrst, 'reload schema';
 commit;

@@ -34,6 +34,7 @@
   "yetkazuvchiga qaytarilgan: {n} {b}": { "ru": "возвращено поставщику: {n} {b}", "en": "returned to the supplier: {n} {b}" },
   "Dalolatnoma sanasi tushgan oy ({oy}) buxgalteriyada yopilgan. Ochiq oydagi sanani tanlang.": {"ru": "Месяц даты акта ({oy}) в бухгалтерии закрыт. Выберите дату в открытом месяце.", "en": "The month of the act date ({oy}) is closed in accounting. Choose a date in an open month."},
   "Kirim oyi ({oy}) yopilgan: qaytarish shu dalolatnoma sanasiga yozildi.": {"ru": "Месяц поступления ({oy}) закрыт: возврат записан датой этого акта.", "en": "The receipt month ({oy}) is closed: the return is recorded on the date of this act."},
-  "kirim oyi yopilgan, qaytarish shu sanada hisobda": {"ru": "месяц поступления закрыт, возврат учтён этой датой", "en": "receipt month is closed, the return is booked on this date"},
+  "qaytarish hisobda shu sana bilan": {"ru": "возврат учтён этой датой", "en": "the return is booked on this date"},
+  "Bu qator yetkazuvchiga qaytarish dalolatnomasidan yozilgan: uni alohida o‘zgartirib yoki o‘chirib bo‘lmaydi.": {"ru": "Эта строка создана актом возврата поставщику: отдельно изменить или удалить её нельзя.", "en": "This line comes from a return-to-supplier act: it cannot be changed or deleted on its own."},
   "Bu kirimdan yetkazuvchiga dalolatnoma bilan qaytarilgan: uni tuzatib bo‘lmaydi.": {"ru": "Из этого прихода товар возвращён поставщику по акту: исправить его нельзя.", "en": "Goods from this receipt were returned to the supplier under an act, so it cannot be corrected."}
 }

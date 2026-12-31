@@ -259,6 +259,10 @@
     "ru": "Перейти к закупкам",
     "en": "Go to purchasing"
   },
+  "So‘rovni kim yuborgani aniqlanmadi. Uni bekor qilib, qaytadan yuboring.": {
+    "ru": "Не удалось определить, кто отправил заявку. Отмените её и отправьте заново.",
+    "en": "Could not determine who sent this request. Cancel it and send it again."
+  },
   "Bu so‘rovni o‘zingiz yuborgansiz: uni boshqa odam tasdiqlaydi.": {
     "ru": "Эту заявку отправили вы сами: её утверждает другой человек.",
     "en": "You sent this request yourself, so someone else approves it."

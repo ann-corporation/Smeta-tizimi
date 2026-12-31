@@ -94,7 +94,7 @@ export function QaytarishRoyxati({ qaytarishlar, obyektNom }: { qaytarishlar: re
       <div className="text-[13px] font-medium">{t('Qaytarish dalolatnomalari')}: {qaytarishlar.length}</div>
       <ul className="mt-1 flex flex-col">{qaytarishlar.map((q) => (
         <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-1.5 text-[13px]">
-          <span className="min-w-0"><b>{qaytarishRaqami(q.raqam)}</b> · {sana(q.sana)} · {q.nomi} — {son(q.miqdor)} {q.birligi}<span className="block text-[12px] text-text-mute">{q.yetkazuvchi} · {t(TALAB_NOMI[q.talab])}{q.aslOyYopiq ? ` · ${t('kirim oyi yopilgan, qaytarish shu sanada hisobda')}` : ''}{q.tolangan ? ` · ${t('xarid to‘langan edi')}` : ''}</span></span>
+          <span className="min-w-0"><b>{qaytarishRaqami(q.raqam)}</b> · {sana(q.sana)} · {q.nomi} — {son(q.miqdor)} {q.birligi}<span className="block text-[12px] text-text-mute">{q.yetkazuvchi} · {t(TALAB_NOMI[q.talab])}{q.joriyYozuv ? ` · ${t('qaytarish hisobda shu sana bilan')}` : ''}{q.tolangan ? ` · ${t('xarid to‘langan edi')}` : ''}</span></span>
           <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" onClick={() => setAkt(q)}>{t('Dalolatnomani ko‘rish')}</button>
         </li>
       ))}</ul>

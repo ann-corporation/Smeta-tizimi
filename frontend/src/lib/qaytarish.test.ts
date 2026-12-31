@@ -32,7 +32,7 @@ describe('Акт возврата', () => {
   it('raqam, sana, miqdorlar, sabab, talab va tomonlar; narx ustuni yo‘q', () => {
     const m = matn(q); for (const s of ['ВП-4', '31.12.2026', '30.12.2026', 'Sinov Qurilish', 'Maktab', 'Sinov MChJ', 'ТТН 15', 'Синтетик цемент', 'Намок', 'вернуть уплаченные деньги', 'Заявка №20', 'Sinov O.', 'представитель поставщика']) expect(m).toContain(s);
     expect(m).not.toMatch(/undefined|null ?г|NaN/); expect(m).not.toContain('оплачен.'); // to'lov noma'lum — hech narsa deyilmaydi
-    expect(m).not.toContain('закрыт'); expect(matn({ ...q, aslOyYopiq: true })).toContain('возврат учитывается датой настоящего акта');
+    expect(m).not.toContain('не изменена'); expect(matn({ ...q, joriyYozuv: true })).toContain('возврат учитывается датой настоящего акта');
   });
   it('to‘langanlik faqat ma‘lum bo‘lsa aytiladi; kompaniya nomi yo‘q — bo‘sh chiziq', () => {
     expect(matn({ ...q, tolangan: true })).toContain('товар оплачен'); expect(matn({ ...q, tolangan: false })).toContain('товар не оплачен'); expect(matn(q, null)).toContain('____');

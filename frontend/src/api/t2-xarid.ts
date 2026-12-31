@@ -46,6 +46,7 @@ export const XARID_XATOLAR: Readonly<Record<string, string>> = {
   SABAB_KERAK: 'Sababini yozing.',
   QAROR_NOTOGRI: 'Qaror noto‘g‘ri.',
   OZ_SOROVI: 'Bu so‘rovni o‘zingiz yuborgansiz: uni boshqa odam tasdiqlaydi.',
+  ZAYAVKA_KIM_NOMALUM: 'So‘rovni kim yuborgani aniqlanmadi. Uni bekor qilib, qaytadan yuboring.',
   MIQDOR_NOTOGRI: 'Miqdor noto‘g‘ri (0 dan katta son bo‘lsin).',
   MIQDOR_KOP: 'So‘ralganidan ko‘p sotib olib bo‘lmaydi.',
   NARX_NOTOGRI: 'Narx noto‘g‘ri.',

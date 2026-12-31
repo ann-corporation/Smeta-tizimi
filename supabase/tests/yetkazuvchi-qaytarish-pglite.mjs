@@ -55,7 +55,10 @@ try {
   // O'quvchilar (9-bo'lim yamasi): ta'riflari migratsiyalardan; bu yerda bajariladiganlari — partiya izi va MJSH ro'yxati, qolganining matni tekshiriladi.
   for (const d of jadvalDDL('t2_ombor_narx_keyin')) await db.exec(d.sql);
   await db.exec('set local check_function_bodies = off');
-  for (const [n, a] of [['t2_sklad_navbatim_v1', 2], ['t2_sklad_mjsh_holat_v1', 3], ['_t2_pul_material_v1', 1], ['t2_sklad_partiya_izi_v1', 4], ['t2_pul_narx_tarixi_v1', 2], ['_t2_narx_nazorat_kirim_v1', 2], ['_t2_nashr_manba_holat_v2', 2], ['_t2_pul_yaxlit_v1', 1]])
+  await db.exec(`create table public.t2_sklad_kochirish (id bigint, kompaniya_id bigint, holat text); create table public.t2_sklad_kochirish_harakat (kochirish_id bigint, obyekt_id bigint, nomi text, birligi text, miqdor numeric, tomon text);
+    create function public._t2_pul_nazorat_obyekt_v1(bigint) returns bigint[] language sql stable as $f$ select array_agg(id) from public.t2_obyekt where kompaniya_id = $1 $f$`);
+  for (const [n, a] of [['t2_sklad_navbatim_v1', 2], ['t2_sklad_mjsh_holat_v1', 3], ['_t2_pul_material_v1', 1], ['t2_sklad_partiya_izi_v1', 4], ['t2_pul_narx_tarixi_v1', 2], ['_t2_narx_nazorat_kirim_v1', 2], ['_t2_nashr_manba_holat_v2', 2], ['_t2_pul_yaxlit_v1', 1],
+    ['_t2_pul_farq_v1', 2], ['_t2_sklad_summa_v1', 2], ['t2_resurs_nom_kalit', 1], ['t2_resurs_birlik_kalit', 1], ['_t2_bux_mat_kalit', 1], ['_t2_sklad_obyekt_zaxira_v1', 1], ['t2_pul_qotgan_v1', 2], ['_t2_bux_m29_hisobla', 4]])
     await db.exec(songiTarif(n, a, { gacha: '20270303131000' }).sql);
   await db.exec(await tanasi(STORNO + '.sql'));
   const oldinFn = (await db.query(`select p.oid::regprocedure::text n, md5(p.prosrc) h from pg_proc p where pronamespace='public'::regnamespace order by 1`)).rows;
@@ -63,7 +66,7 @@ try {
   await db.exec(await tanasi(MIG + '.sql'));
   await db.exec(await tanasi(MIG + '.acceptance.sql'));
   const keyinFn = new Map((await db.query(`select p.oid::regprocedure::text n, md5(p.prosrc) h from pg_proc p where pronamespace='public'::regnamespace`)).rows.map(x => [x.n, x.h]));
-  const RAD = /^(_t2_bildirishnoma_guruhlar_v1|t2_sklad_kirish_nazorat_yo[zp]_v1|t2_sklad_navbatim_v1|t2_sklad_mjsh_holat_v1|_t2_pul_material_v1|t2_sklad_partiya_izi_v1|t2_pul_narx_tarixi_v1|_t2_narx_nazorat_kirim_v1|_t2_nashr_manba_holat_v2|t2_ombor_zayavka_qaytar_v1|t2_zayavka_xarid_storno_v1)\(/;
+  const RAD = /^(_t2_bildirishnoma_guruhlar_v1|t2_sklad_kirish_nazorat_yo[zp]_v1|t2_sklad_navbatim_v1|t2_sklad_mjsh_holat_v1|_t2_pul_material_v1|t2_sklad_partiya_izi_v1|t2_pul_narx_tarixi_v1|_t2_narx_nazorat_kirim_v1|_t2_nashr_manba_holat_v2|t2_ombor_zayavka_qaytar_v1|t2_zayavka_xarid_storno_v1|_t2_sklad_obyekt_zaxira_v1|t2_pul_qotgan_v1|_t2_bux_m29_hisobla)\(/;
   for (const f of oldinFn) if (!RAD.test(f.n)) assert.equal(keyinFn.get(f.n), f.h, `mavjud funksiya o'zgarmagan: ${f.n}`);
   await db.exec(await tanasi(MIG + '.sql'));   // qayta qo'llash xavfsiz
 
@@ -238,7 +241,7 @@ try {
   assert.deepEqual(await xarid(xy), ['keldi', 7, 7, 3, 'tolanmagan']); assert.deepEqual(await zay(zy), ['partially_delivered', 7]);
   assert.equal(Number((await q1(`select sklad_harakat_id h from public.t2_zayavka_xarid where id=$1`, [xy])).h), hy, 'xarid asl kirimda qoladi');
   j = (await r(`public.t2_zayavka_zanjir_v1(10,1,$1,null)`, [zy])).zanjirlar[0]; assert.deepEqual(j.xaridlar.find(t => Number(t.id) === xy).kirimlar.map(t => [num(t.miqdor), t.bekor]), [[10, false], [3, true]]); assert.equal(j.ombor_kirimlari, null);
-  j = (await r(`public.t2_yetkazuvchi_qaytarish_royxat_v1(10,1,100)`)).qaytarishlar[0]; assert.deepEqual([j.asl_oy_yopiq, num(j.kirim_miqdor), num(j.miqdor), j.sana], [true, 10, 3, bugun]);
+  j = (await r(`public.t2_yetkazuvchi_qaytarish_royxat_v1(10,1,100)`)).qaytarishlar[0]; assert.deepEqual([j.joriy_yozuv, num(j.kirim_miqdor), num(j.miqdor), j.sana], [true, 10, 3, bugun]);
   // Himoya: asl kirim ham, minus yozuv ham bekor qilinmaydi, o'chirilmaydi, tuzatilmaydi; minus miqdor boshqa hech qayerga yozilmaydi.
   for (const h of [hy, Number(my.id)]) for (const u of [`update public.t2_sklad_harakat set holat='bekor' where id=$1`, `update public.t2_sklad_harakat set obyomi=1 where id=$1`, `delete from public.t2_sklad_harakat where id=$1`]) await xato(u, [h], /KIRIM_QAYTARILGAN|KIRIM_XARIDDAN/);
   await xato(`insert into public.t2_sklad_harakat (kompaniya_id, obyekt_id, operatsiya, nomi, obyomi) values (1,100,'prixod',$1,-1)`, ['x'], /obyomi_check/); await xato(`insert into public.t2_sklad_harakat (kompaniya_id, obyekt_id, operatsiya, nomi, obyomi, c11_juft_id) values (1,100,'rasxod',$1,-1,$2)`, ['x', hy], /obyomi_check/);
@@ -283,9 +286,40 @@ try {
   assert.equal((await r(`public.t2_ombor_tuzat_v1(12,1,9,$1,'{}','Boshqa mol',$2)`, [tm2, op()])).ok, true); j = await r(`public.t2_ombor_zayavka_qaytar_v1(12,1,9,$1,$2)`, [tm2, zm]); assert.equal(num(j.delivered_qty), 7, 'qo\'shni kirim qaytsa: 10 emas, omborda qolgan 7');
   await db.exec('savepoint chiq'); await db.query(`insert into public.t2_sklad_harakat (kompaniya_id, operatsiya, sana, nomi, birligi, obyomi, manba, holat, c11_sklad_id) values (1,'rasxod',$1,'Yopiq truba','t',6,'ombor_chiqim_v1','faol',9)`, [bugun]);
   const nk = Number((await q1(`select id from public.t2_sklad_kirish_nazorat where sklad_harakat_id=$1 and holat='faol'`, [tm])).id); await r(`public.t2_sklad_kirish_nazorat_yop_v1(10,1,$1,'bekor','Yana nuqson',$2)`, [nk, op()]); j = await qaytar(await nazorat(tm, 2)); assert.deepEqual([j.code, num(j.qoldiq)], ['QOLDIQ_YETMAYDI', 1]); await db.exec('rollback to savepoint chiq');
+  // Har xil narxli partiyalar: qimmat partiyadan 4 qaytdi. Ombordagi pul va M-29 o'rtacha narxi qolgani bo'yicha: 10 x 100 000 + 6 x 200 000.
+  const a1 = await toqri('Armatura', 10, 'Zavod'), a2 = await toqri('Armatura', 10, 'Zavod'); await db.query(`update public.t2_sklad_harakat set narx=100000 where id=$1`, [a1]); await db.query(`update public.t2_sklad_harakat set narx=200000 where id=$1`, [a2]); await eskiSana(a1); await eskiSana(a2);
+  assert.equal((await qaytar(await nazorat(a2, 4))).ok, true); const zax = async nom => (await q1(`select top from public._t2_sklad_obyekt_zaxira_v1(1) where obyekt_id=100`)).top.find(t => t.nomi === nom);
+  const za = await zax('Armatura'); assert.deepEqual([num(za.qoldiq), num(za.summa)], [16, 2200000], 'qoldiq o\'z partiyasi narxida');
+  await db.exec(`insert into public.t2_m29_hujjat (id, kompaniya_id, obyekt_id, davr, holat, operation_id, bajardi) overriding system value values (900,1,100,'2026-01','bajarildi','${op()}',10)`);
+  await db.query(`insert into public.t2_sklad_harakat (kompaniya_id, obyekt_id, operatsiya, sana, nomi, birligi, obyomi, holat, m29_hujjat_id) values (1,100,'rasxod',$1,'Armatura','t',8,'faol',900)`, [bugun]);
+  assert.equal(num((await q1(`select summa from public._t2_bux_m29_hisobla(1)`)).summa), 1100000, '8 x (2 200 000 / 16)');
   // Orqaga qaytarish shu yozuvlar bilan ham ishlaydi.
   await db.exec('set constraints all immediate; set constraints all deferred'); await db.exec(await tanasi(MIG + '.rollback.sql')); assert.equal(num((await q1(`select sum(summa) s from public.t2_qarz_asos where nomi='Eshik'`)).s), 0);
   await db.exec('rollback to savepoint yopiq');
+
+  // ── 7d. Oy OCHIQ, lekin qabul yakunlanib qarz yozilgan (eng ko'p uchraydigan hol): qaytarish o'tadi, asl qarz qatori turadi, minus qo'shiladi
+  await db.exec('savepoint qarzli'); {
+  const asos = (h, hajm, narx, summa) => db.query(`insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, hujjat_raqam, sana, nomi, birlik, hajm, narx, summa, sklad_harakat_id) values (1,1,'yetkazib_berish','buyurtma',$1,(select nomi from public.t2_sklad_harakat where id=$2),'t',$3,$4,$5,$2) returning id`, [bugun, h, hajm, narx, summa]).then(t => Number(t.rows[0].id));
+  const qol = async nom => { const t = await q1(`select sum(hajm) h, sum(summa) s from public.t2_qarz_asos where nomi=$1 and holat='faol'`, [nom]); return [num(t.h), num(t.s)]; };
+  const yana = async (h, m) => { const n = (await q1(`select id from public.t2_sklad_kirish_nazorat where sklad_harakat_id=$1 and holat='faol'`, [h]))?.id; if (n) await r(`public.t2_sklad_kirish_nazorat_yop_v1(10,1,$1,'bekor','Yana nuqson',$2)`, [Number(n), op()]); return qaytar(await nazorat(h, m)); };
+  const ho = await toqri('Ochiq mol', 10, 'Zavod'); const ao = await asos(ho, 10, 112000, 1120000);
+  j = await yana(ho, 3); assert.deepEqual([j.ok, num(j.qolgan), j.asl_oy], [true, 7, null], JSON.stringify(j)); assert.deepEqual(await qol('Ochiq mol'), [7, 784000]); assert.equal(await qoldiq('Ochiq mol'), 7);
+  assert.equal((await q1(`select holat from public.t2_sklad_harakat where id=$1`, [ho])).holat, 'faol', 'asl kirim turadi'); assert.equal((await yana(ho, 2)).ok, true); assert.deepEqual(await qol('Ochiq mol'), [5, 560000]);
+  // Minus qatorni yakka bekor qilib yoki o'zgartirib bo'lmaydi; izohini tahrirlash mumkin. Asl qator bekor bo'lsa minuslari ham.
+  const mqat = Number((await q1(`select id from public.t2_qarz_asos where asl_asos_id=$1 order by id limit 1`, [ao])).id);
+  for (const u of [`holat='bekor'`, 'summa=0', 'hajm=-1', 'asl_asos_id=null', 'sklad_harakat_id=null']) await xato(`update public.t2_qarz_asos set ${u} where id=$1`, [mqat], /QAYTARISH_QATORI/);
+  await db.query(`update public.t2_qarz_asos set izoh='x', hajm=round(hajm, 9) where id=$1`, [mqat]); await db.exec('savepoint aslb'); await db.query(`update public.t2_qarz_asos set holat='bekor' where id=$1`, [ao]);
+  assert.deepEqual(await qol('Ochiq mol'), [null, null]); await asos(ho, 5, 112000, 560000); assert.equal((await yana(ho, 1)).ok, true); assert.deepEqual(await qol('Ochiq mol'), [4, 448000], 'qayta yozilgan qarz ham to\'g\'ri kamayadi'); await db.exec('rollback to savepoint aslb');
+  assert.equal((await yana(ho)).ok, true); assert.deepEqual(await qol('Ochiq mol'), [0, 0]); assert.equal(await qoldiq('Ochiq mol'), 0);
+  // Qarz birinchi qaytarishdan KEYIN yozilgan: qatorda 7 turibdi, keyingi 2 shundan ayriladi (10 dan ulush olinsa 392 000 bo'lardi).
+  const hk = await toqri('Keyin qarz', 10, 'Zavod'); await eskiSana(hk); await db.query(`insert into public.t2_bux_davr (kompaniya_id, oy, holat) values (1, date_trunc('month', $1::date)::date, 'yopiq')`, [oyOldin]); assert.equal((await yana(hk, 3)).ok, true);
+  await asos(hk, 7, 112000, 784000); assert.equal((await yana(hk, 2)).ok, true); assert.deepEqual(await qol('Keyin qarz'), [5, 560000]); assert.equal((await yana(hk)).ok, true); assert.deepEqual(await qol('Keyin qarz'), [0, 0]);
+  // Bitta kirimga ikki qarz qatori: har biri o'ziniki bo'yicha kamayadi.
+  const h2 = await toqri('Ikki qator', 10, 'Zavod'); await asos(h2, 6, 100, 600); await asos(h2, 4, 200, 800); assert.equal((await yana(h2, 5)).ok, true); assert.deepEqual(await qol('Ikki qator'), [5, 700]);
+  // Yetkazib berishdan boshqa asos (masalan to'lov) bog'langan bo'lsa — avvalgidek rad.
+  const ht = await toqri('Tolovli', 4, 'Zavod'); await db.query(`insert into public.t2_qarz_asos (kompaniya_id, shartnoma_id, tur, sana, nomi, summa, sklad_harakat_id) values (1,1,'tolov',$1,'Tolovli',100,$2)`, [bugun, ht]); assert.equal((await yana(ht, 1)).code, 'QARZ_ASOSI_BOR');
+  }
+  await db.exec('rollback to savepoint qarzli');
 
   // ── 8. Kechikish: har muddat uchun bir marta, faqat oxirgi 7 kun
   await db.exec('delete from public.t2_outbox');
