@@ -52,7 +52,7 @@
             "oy": "2026-11-01",
             "sana": null,
             "raqam": "F2-11",
-            "akt_id": 5,
+            "akt_id": 3,
             "f3_qqs": null,
             "forma3": [
               {
@@ -94,10 +94,10 @@
           }
         ],
         "ustama": {
-          "ustamali": 0,
-          "ustamasiz": 0,
+          "ustamali": 28550546.32,
+          "ustamasiz": 22560000,
           "kategoriyasiz": 0,
-          "narxsiz_qator": 0
+          "narxsiz_qator": 1
         },
         "f3_soni": 0,
         "yonalish": "debitor",
@@ -108,11 +108,12 @@
           }
         ],
         "kontragent": "Sinov Buyurtmachi MChJ",
+        "qarz_sabab": "F3_YOQ",
         "tolov_soni": 1,
         "f2_ustamasiz": 22560000,
         "shartnoma_id": 1,
         "kontragent_rol": "zakazchik",
-        "qarz_qqs_bilan": -10000000,
+        "qarz_qqs_bilan": null,
         "oxirgi_tolov_sana": "2026-12-01",
         "f3_sotuv_qqs_bilan": null,
         "tolangan_qqs_bilan": 10000000,
@@ -121,7 +122,7 @@
         "aktga_bogsiz_tolov_qqs_bilan": 10000000
       }
     ],
-    "generated_at": "2026-12-22T17:29:31.978+00:00",
+    "generated_at": "2026-12-30T21:57:44.065+00:00",
     "sub_akt_chegara": 200,
     "platforma_kutilmoqda": [
       {

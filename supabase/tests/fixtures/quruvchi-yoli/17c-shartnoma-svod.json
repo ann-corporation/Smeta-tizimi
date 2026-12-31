@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-22T17:29:32.061+00:00",
+    "generated_at": "2026-12-30T21:57:44.109+00:00",
     "shartnomalar": [
       {
         "ds": [],
@@ -14,7 +14,7 @@
           {
             "oy": "2026-11-01",
             "raqam": "F2-11",
-            "akt_id": 5,
+            "akt_id": 3,
             "obyekt_id": 2,
             "hujjat_jami": 22560000
           }
@@ -32,7 +32,7 @@
             "davr_oxiri": "2026-11-30",
             "sotuv_sana": null,
             "sotuv_summa": null,
-            "bajarilgan_f2_summa": 0
+            "bajarilgan_f2_summa": 22560000
           }
         ],
         "id": 1,
@@ -42,7 +42,7 @@
         "asosiy": true,
         "tolovlar": [
           {
-            "id": 2,
+            "id": 1,
             "tur": "tolov",
             "izoh": "sinov",
             "sana": "2026-12-01",

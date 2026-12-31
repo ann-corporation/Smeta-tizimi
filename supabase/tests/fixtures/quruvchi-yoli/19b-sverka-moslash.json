@@ -6,7 +6,7 @@
   },
   "v": {
     "ok": true,
-    "generated_at": "2026-12-22T17:29:32.625+00:00",
+    "generated_at": "2026-12-30T21:57:44.48+00:00",
     "shartnomalar": [
       {
         "f2": [
@@ -14,10 +14,10 @@
             "oy": "2026-11-01",
             "holat": "tasdiqlangan",
             "raqam": "F2-11",
-            "akt_id": 5,
+            "akt_id": 3,
             "ustama": {
               "paket": {
-                "qqs": 0,
+                "qqs": 3426065.56,
                 "soat": {
                   "chel": 0,
                   "mash": 0,
@@ -25,8 +25,8 @@
                 },
                 "kesim": {
                   "ob": 0,
-                  "mat": 0,
-                  "chel": 0,
+                  "mat": 22260000,
+                  "chel": 300000,
                   "mash": 0,
                   "svod": 0,
                   "nomalum": 0,
@@ -35,55 +35,55 @@
                 },
                 "olchov": "aktlar",
                 "ustama": {
-                  "nds": 0,
+                  "nds": 3426065.56,
                   "risk": 0,
-                  "strax": 0,
+                  "strax": 91070.32,
                   "tr_ob": 0,
-                  "vsego": 0,
-                  "itogo1": 0,
-                  "itogo2": 0,
-                  "itogo3": 0,
-                  "itogo4": 0,
+                  "vsego": 31976611.88,
+                  "itogo1": 24118200,
+                  "itogo2": 28459476,
+                  "itogo3": 28459476,
+                  "itogo4": 28550546.32,
                   "skl_mk": 0,
                   "tr_kab": 0,
-                  "tr_mat": 0,
+                  "tr_mat": 1113000,
                   "zag_ob": 0,
-                  "prochie": 0,
-                  "skl_mat": 0
+                  "prochie": 4341276,
+                  "skl_mat": 445200
                 },
                 "nk_manba": "sukut",
                 "qqs_foiz": 12,
-                "ustamali": 0,
+                "ustamali": 28550546.32,
                 "podval_id": null,
-                "qqs_bilan": 0,
-                "ustamasiz": 0,
-                "qator_soni": 0,
-                "narxsiz_soni": 0,
+                "qqs_bilan": 31976611.88,
+                "ustamasiz": 22560000,
+                "qator_soni": 4,
+                "narxsiz_soni": 1,
                 "ustamasiz_qism": 0,
                 "subpudratchilar": [],
                 "yaxlit_qqs_bilan": null
               },
               "katsiz": 0,
               "podval": {
-                "nds": 0,
+                "nds": 3426065.56,
                 "risk": 0,
-                "strax": 0,
+                "strax": 91070.32,
                 "tr_ob": 0,
-                "vsego": 0,
-                "itogo1": 0,
-                "itogo2": 0,
-                "itogo3": 0,
-                "itogo4": 0,
+                "vsego": 31976611.88,
+                "itogo1": 24118200,
+                "itogo2": 28459476,
+                "itogo3": 28459476,
+                "itogo4": 28550546.32,
                 "skl_mk": 0,
                 "tr_kab": 0,
-                "tr_mat": 0,
+                "tr_mat": 1113000,
                 "zag_ob": 0,
-                "prochie": 0,
-                "skl_mat": 0
+                "prochie": 4341276,
+                "skl_mat": 445200
               },
-              "pryamye": 0,
-              "ustamali": 0,
-              "narxsiz_qator": 0
+              "pryamye": 22560000,
+              "ustamali": 28550546.32,
+              "narxsiz_qator": 1
             },
             "obyekt_id": 2,
             "hujjat_jami": 22560000
@@ -94,7 +94,7 @@
         "raqam": "SH-1",
         "tolovlar": [
           {
-            "id": 2,
+            "id": 1,
             "tur": "tolov",
             "izoh": "sinov",
             "sana": "2026-12-01",
@@ -104,7 +104,7 @@
             "taqsimot": [],
             "obyekt_id": 2,
             "hujjat_raqam": null,
-            "operation_id": "00000000-0000-4000-8000-563500000066"
+            "operation_id": "00000000-0000-4000-8000-563500000064"
           }
         ],
         "f2_reestr": [
@@ -112,14 +112,14 @@
             "id": 1,
             "oy": "2026-11-01",
             "lot": null,
-            "qqs": 0,
+            "qqs": 3426065.56,
             "davr": "Ноябрь 2026",
             "raqam": "1",
-            "akt_id": 5,
-            "qqssiz": 0,
+            "akt_id": 3,
+            "qqssiz": 28550546.32,
             "versiya": 1,
             "forma3_id": null,
-            "qqs_bilan": 0,
+            "qqs_bilan": 31976611.88,
             "holat_matn": "Активно",
             "obyekt_ish": "Sinov obyekt"
           }

@@ -2,7 +2,7 @@
  * maydon-bugun/model.ts — prorab «Bugun» va omborchi (qabul, sanoq, me'yor ↔ chiqim) ko'rinishlari uchun SOF hisoblar.
  * Faqat HAJM (pul yo'q). Noma'lum — null (0 emas). Smeta normasi: resurs.norma, bo'lmasa resurs hajmi / ish hajmi.
  */
-import { matKalit, m29Hisobla, m29Kat, type M29SkladQator, type M29SmetaQator } from '../m29';
+import { matKalit, m29Hisobla, m29Kat, type M29Kirish, type M29Natija, type M29SkladQator, type M29SmetaQator } from '../m29';
 import { r3 } from '../quruvchi/umumiy';
 
 export type IshQoldiq = { qator_id: number; kod: string | null; nom: string; birlik: string | null; smeta_hajm: number | null; fakt_hajm: number | null; qoldiq_hajm: number | null };
@@ -99,7 +99,7 @@ export function sanoqQatorlari(qoldiq: ReadonlyArray<{ kalit: string; nomi: stri
   });
 }
 
-export type MeyorQator = { kalit: string; nom: string; birlik: string | null; /** null — smeta normasi yo'q ish bor (noma'lum). */ norma: number | null; chiqim: number | null; farq: number | null; ortiqcha: boolean; ishlar: string[] };
+export type MeyorQator = { /** Obyekt skladiga kelgani (kirim). */ kirim?: number | null; kalit: string; nom: string; birlik: string | null; /** null — smeta normasi yo'q ish bor (noma'lum). */ norma: number | null; chiqim: number | null; farq: number | null; ortiqcha: boolean; ishlar: string[] };
 
 /**
  * Me'yor ↔ chiqim: asos — BAJARILGAN FAKT (F-2 tasdiqlanishini kutmasdan); norma hisobi M-29 yadrosi (m29Hisobla) bilan,
@@ -107,9 +107,17 @@ export type MeyorQator = { kalit: string; nom: string; birlik: string | null; /*
  */
 export function meyorChiqim(p: { smeta: readonly M29SmetaQator[]; ishlar: readonly IshQoldiq[]; sklad: readonly M29SkladQator[]; davr: string }): MeyorQator[] {
   const f2 = p.ishlar.filter((q) => (q.fakt_hajm ?? 0) > 0).map((q) => ({ qator_id: q.qator_id, oy: p.davr, hajm: q.fakt_hajm, akt_holat: 'tasdiqlangan' }));
-  const n = m29Hisobla({ smeta: p.smeta, f2, sklad: p.sklad }, p.davr);
+  return meyorRoyxat(m29Hisobla({ smeta: p.smeta, f2, sklad: p.sklad }, p.davr), true);
+}
+
+/** Smeta daraxti ochiq bo'lmagan odam (omborchi): me'yor material qatorining o'zida tayyor keladi (lib/oylik-hujjat/m29 `m29HajmKirishOl`), ish nomlari yo'q. */
+export function meyorHajmdan(kirish: M29Kirish, davr: string): MeyorQator[] {
+  return meyorRoyxat(m29Hisobla(kirish, davr), false);
+}
+
+function meyorRoyxat(n: M29Natija, ishNomi: boolean): MeyorQator[] {
   return n.guruhlar.flatMap((g) => g.materiallar).map((m): MeyorQator => ({
-    kalit: m.kalit, nom: m.nom, birlik: m.birlik, norma: m.normaJami, chiqim: m.faktJami, farq: m.farqJami,
-    ortiqcha: m.farqJami != null && m.farqJami > 1e-9, ishlar: m.ishlar.map((i) => i.nom),
+    kalit: m.kalit, nom: m.nom, birlik: m.birlik, norma: m.normaJami, kirim: m.kirimJami, chiqim: m.faktJami, farq: m.farqJami,
+    ortiqcha: m.farqJami != null && m.farqJami > 1e-9, ishlar: ishNomi ? m.ishlar.map((i) => i.nom) : [],
   })).sort((a, b) => Number(b.ortiqcha) - Number(a.ortiqcha) || a.nom.localeCompare(b.nom, 'ru'));
 }

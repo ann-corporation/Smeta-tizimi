@@ -1,10 +1,12 @@
 import { logistikaRuxsat } from './logistika';
-import { writeCommandPermission } from './write-command-policy';
+import { reyestrRuxsati, writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
+  /* Yozish: buyruq reyestrda bo'lsa ruxsat o'sha yerdan. Nom bo'yicha taxmin (pastda) middleware bilan farq qilib, o'tgan amalni sb-yoz da rad etardi. */
+  const aniq = write ? reyestrRuxsati(name) : undefined; if (aniq && !aniq.includes('|')) return aniq; // «a|b» ni sb-yoz writeCommandPermission dan o'zi oladi
   const n = name.replace(/^t2_/, '');
   /* TENDER (2026-11-03): mavjud xarid capability lari. Yetkazuvchi tomoni — supply.offer, tasdiq/g'olib/raund — procurement.approve,
      qolgani — procurement.write; o'qish — procurement.read (RPC ichida supply.offer/fulfil ham qabul qilinadi). write-command-policy.ts bilan bir xil. */
@@ -109,7 +111,10 @@ export const hajmUstunlari = (ustunlar?: string): string => {
   return (q.length ? q : ['qator_id']).join(',');
 };
 /** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
-export const oqishRuxsati = (b: HajmSoro & { soro?: unknown }, nom = String(b.jadval || b.soro || '')): string => hajmOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
+/** Har a'zoga ochiq o'qish: javob faqat o'z qatori (hr_men_v1) yoki kompaniya modullari holati. */
+const AZO_OQISHI = new Set(['hr_men_v1', 'modul_holat_v1']);
+export const oqishRuxsati = (b: HajmSoro & { soro?: unknown }, nom = String(b.jadval || b.soro || '')): string =>
+  !b.jadval && AZO_OQISHI.has(String(b.soro ?? '')) ? 'company.read' : hajmOqishi(b) ?? muqobilBilan(dataPermission(nom, false));
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
@@ -145,8 +150,7 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'men' || api === 'shaxsiy-ish-joyi' || api === 'foydalanuvchi-sozlama' || api === 'telefon-tasdiq') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
-  if (api === 'object-financials') return 'object.read';
-  if (api === 'object-ostatka') return 'object.read';
+  if (api === 'object-financials' || api === 'object-ostatka') return muqobilBilan('object.read'); // buxgalter obyekt ekranini pul tomondan ochadi
   if (api === 'suhbat-bog') return 'object.read';
   if (api === 'muhr-isit') return 'smeta.read'; // asl qiymatni R2 dan qaytaradi (xesh bilan tekshirilgan); biznes qiymatini o'zgartirmaydi, javobda qaytarmaydi
   if (api === 'obyekt-tugun-summa') return 'smeta.read'; // obyekt-paket bilan bir xil darvoza (handler f2.read + narx.read ni ham talab qiladi)

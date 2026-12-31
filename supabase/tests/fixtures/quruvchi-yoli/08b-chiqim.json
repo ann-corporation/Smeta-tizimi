@@ -18,7 +18,9 @@
   "v": {
     "ok": true,
     "takror": false,
-    "harakat_id": 2,
-    "qoldiq_keyin": 4.2
+    "harakat_id": 4,
+    "kochirildi": true,
+    "qoldiq_keyin": 4.2,
+    "obyekt_harakat_id": 3
   }
 }
