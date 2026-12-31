@@ -397,6 +397,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_smeta_bolim_yarat_v1"
     },
     {
+      "amal": "korrektirovka_yoz_v1",
+      "rpc": "t2_korrektirovka_yoz_v1"
+    },
+    {
       "amal": "ish_kartasi_saqla_v1",
       "rpc": "t2_ish_kartasi_saqla_v1"
     },

@@ -54,6 +54,10 @@ import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
 import { OyniTopshirish } from './OyniTopshirish';
 import { f2ImportAktlari, f2ImportQilinganmi } from '../../lib/f2-manba';
 import { f2BekorMumkin } from '../../lib/f2-bekor';
+import { F2Ogohlar } from '../../components/korrektirovka/F2Ogohlar';
+import { useF2Ogoh } from '../../lib/korrektirovka/useF2Ogoh';
+import { f2OgohOl } from '../../api/t2-korrektirovka';
+import { ogohMatni } from '../../lib/korrektirovka/matn';
 import { F2BekorOyna, type F2BekorOynaAkt } from './F2BekorOyna';
 import { F2StornoOyna, type F2StornoAkt } from './F2StornoOyna';
 import { stornoQilinadiAkt } from '../../lib/f2-storno';
@@ -223,6 +227,8 @@ export function F2TarixNative() {
     return tasdiqSabablari({ aktQatorlar: tasdiqAktQatorlar, holat: tasdiqHolat.qatorlar, avtoNarxsizIdlar: avtoIdlar, tuzatish: akt?.correction_of_akt_id != null });
   }, [tasdiqAktId, tasdiqHolat, tasdiqAktQatorlar, selectedAkt]);
   const tasdiqBlok = tasdiqBloklari(tasdiqSabablar);
+  /* Shartnoma summasi, ekspertiza bo'limi, ustama, kelishuvsiz ish: tasdiqdan oldin ko'rinadi, to'smaydi. */
+  const f2Ogoh = useF2Ogoh(workspace.companyId ?? joriy?.id ?? null, obyektId, tasdiqAktId, selectedAkt?.versiya);
   const ierarxiya = useMemo(() => f2Ierarxiya(selectedLines, smeta, pul), [selectedLines, smeta]);
   const selectedArithmeticIssues = useMemo(() => selectedLines.filter((line) => {
     const quantity = line.gorunish_hajm ?? line.certified_quantity ?? line.hajm;
@@ -415,11 +421,17 @@ export function F2TarixNative() {
   }
   /** Shaxsiy: bitta bosishda yakunlash. Korporativ: faqat keyingi bosqich (SoD bazada tekshiriladi). */
   /** Yakuniy tasdiq — bitta bosishda qaytarib bo'lmaydigan qadam, shuning uchun oldin so'raladi. */
-  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
+  const yakuniyTasdiqSora = async (akt: T2AktReestr) => {
+    const kompaniyaId = workspace.companyId ?? joriy?.id;
+    let ogohlar = f2Ogoh?.aktId === akt.id ? f2Ogoh.natija?.ogohlar : undefined;
+    if (!ogohlar && kompaniyaId) { const r = await f2OgohOl(kompaniyaId, obyektId, akt.id).catch(() => null); if (r?.ok) ogohlar = r.natija.ogohlar; }
+    return tasdiqSora({
     sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
     matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) })
-      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : ''),
-  });
+      + (akt.narxsiz_qator ? ' ' + t('Diqqat: {n} ta qator narxsiz — ularning summasi aktga kirmaydi.', { n: akt.narxsiz_qator }) : '')
+      + (ogohlar?.length ? ' ' + t('Tekshirib ko‘ring: {x}.', { x: ogohlar.map((o) => ogohMatni(o).sarlavha).join('; ') }) : ''),
+    });
+  };
   async function tasdiqlash(akt: T2AktReestr) {
     if (rejim === 'shaxsiy') { if (!(await yakuniyTasdiqSora(akt))) return; await holatniOzgartir(akt, ['submitted', 'checked', 'approved']); return; }
     const q = akt.lifecycle_status ? f2KeyingiQadam(akt.lifecycle_status) : null;
@@ -605,6 +617,7 @@ export function F2TarixNative() {
                     {(workspace.companyId ?? joriy?.id) != null && <F2Hujjatlar kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom} akt={selectedAkt} />}
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}
                     {avtoNarxsiz > 0 && <p className="fz-note fz-note--danger" data-testid="avto-narxsiz-ogoh"><ShieldAlert />{t('{n} ta qator narxsiz (avtomatik qoralama) — bunday F2 tasdiqlanmaydi. «Tizimda tahrirlash» orqali narx kiriting yoki qatorni ongli «narxsiz» deb belgilang.', { n: avtoNarxsiz })}{' '}<Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}`}>{t('Narx kiritish / narxsiz belgilash')}</Link></p>}
+                    {selectedAkt.holat === 'qoralama' && <F2Ogohlar d={f2Ogoh} obyektId={obyektId} />}
                     {selectedAkt.holat === 'qoralama' && tasdiqSabablar.filter((s) => s.kod !== 'avto_narxsiz').map((s) => (
                       <p key={s.kod} className={`fz-note fz-note--${s.daraja === 'blok' ? 'danger' : 'warn'}`} data-testid={`tasdiq-sabab-${s.kod}`}>
                         <ShieldAlert /><span>{s.matn} {s.qadam}

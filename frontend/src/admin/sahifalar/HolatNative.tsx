@@ -49,6 +49,7 @@ import NarxNazoratNative from './NarxNazoratNative';
 import { OstatkaIstisnoPanel, useOstatkaIstisnolari } from './OstatkaIstisnoPanel';
 import { BajarilmadiPanel } from './BajarilmadiPanel';
 import { ObosnovaniePanel } from './ObosnovaniePanel';
+import { Korrektirovka } from '../../components/korrektirovka/Korrektirovka';
 import { SmetaAnatomiya } from '../../components/smeta-hujjat/SmetaAnatomiya';
 import { SmetaVersiyaFarq, VersiyaAlmashtirilganBelgi } from './SmetaVersiyaFarq';
 import { yaxlitQatorIdlari } from '../../lib/svod-yaxlit';
@@ -532,6 +533,8 @@ export function HolatNative() {
 
         {/* Firuza (egasi 2026-10-25): smeta anatomiyasi — daraxt ustida bir qarashda holat (smeta / fakt / F2 / qoldiq — yagona jami). */}
         {daraxtKorinadi && tree.length > 0 && activeTab === 'smeta' && panellar && <SmetaAnatomiya tree={tree} obyektId={obyektId} />}
+        {/* Smetasi umuman yo'q obyektda ham ko'rinadi: qurilgan ish shu yerdan yoziladi. */}
+        {validId && !loading && !error && activeTab === 'smeta' && panellar && <Korrektirovka obyektId={obyektId} />}
         {daraxtKorinadi && tree.length > 0 && activeTab === 'smeta' && panellar && <MuhrFarqXulosa royxat={muhr.royxat} />}
         {daraxtKorinadi && !loading && !error && activeTab === 'smeta' && panellar && joriy?.id != null && (
           <details className="fz-card" open={ochiqPanel === 'tayyorlik'} onToggle={(e) => setOchiqPanel(e.currentTarget.open ? 'tayyorlik' : null)}>

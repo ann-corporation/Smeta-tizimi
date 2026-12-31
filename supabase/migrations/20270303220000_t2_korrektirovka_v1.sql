@@ -113,7 +113,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
     select d.satr_id, d.ildiz, d.farq, d.ulush, c.id, d.chuq + 1 from d join public.t2_qator c on c.ota_id = d.id where d.chuq < 30
   )
   -- versiya: tarix - paketdagi qator id bo'yicha olinadi (almashtirilgan smeta qatori ham o'z narxida qoladi).
-  select d.satr_id, q.id, q.hajm * d.ulush, q.narx, round(q.summa * d.ulush, 2), d.farq < 0
+  select d.satr_id, q.id, q.hajm * d.ulush, q.narx, public._t2_pul_yaxlit_v1(q.summa * d.ulush), d.farq < 0
     from d join public.t2_qator q on q.id = d.id
    where not exists (select 1 from public.t2_qator c where c.ota_id = q.id)
 $$;
