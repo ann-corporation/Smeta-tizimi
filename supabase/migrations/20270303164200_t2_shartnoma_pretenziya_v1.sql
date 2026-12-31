@@ -643,7 +643,7 @@ do $$ declare f record; begin
     execute format('revoke all on function %s from public, anon, authenticated', f.imzo);
     execute format('grant execute on function %s to service_role', f.imzo);
     if f.proname <> 't2_hujjat_eslatma_v1' then
-      execute format('comment on function %s is %L', f.imzo, 'versiya: texnik - t2_qator o''qilmaydi. Shartnoma pretenziyalari (20270303164200).');
+      execute format('comment on function %s is %L', f.imzo, 'versiya: texnik (smeta qatorlari o''qilmaydi). Shartnoma pretenziyalari (20270303164200).');
     end if;
   end loop;
 end $$;
